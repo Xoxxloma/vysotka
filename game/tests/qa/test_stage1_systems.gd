@@ -407,3 +407,30 @@ func test_hud_lists_every_tuning_key_the_game_uses() -> bool:
 	]:
 		check(hud.get_spin_box(key) != null, "`%s` is tunable from the first frame" % key)
 	return true
+
+
+## The playground has the same pause screen as the run.
+func test_pause_and_restart_from_the_pause_in_the_playground() -> bool:
+	if not await start_game():
+		return true
+	var old_scene := main
+	await place_player(2.0, 3.0)
+	await tap(&"pause", 1)
+	await frames(2)
+	check(tree.paused, "Esc pauses the playground")
+	var frozen_at := player.global_position
+	press(&"move_right")
+	await frames(20)
+	release_all()
+	check(player.global_position.distance_to(frozen_at) < 0.001, "the player does not move while paused")
+	await tap(&"restart")
+	await frames(6)
+	check(not is_instance_valid(old_scene), "R on the pause screen reloads the playground")
+	check(not tree.paused, "and does not leave it paused")
+	if not bind():
+		return true
+	press(&"move_right")
+	await physics_frames(20)
+	release_all()
+	check(player.velocity.x > 1.0 or player.global_position.x > arena.get_player_spawn().x + 0.5, "the reloaded playground is not frozen")
+	return true

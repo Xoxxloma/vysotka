@@ -180,37 +180,34 @@ func test_pause_during_the_implant_choice() -> bool:
 	return true
 
 
-func test_restart_from_the_pause_leaves_nothing_frozen() -> bool:
+func test_restart_and_new_run_from_the_pause_leave_nothing_frozen() -> bool:
 	if not await start_run(SEED):
 		return true
-	var old_scene := main
-	await tap(&"pause", 1)
-	await frames(2)
-	check(tree.paused, "control: the game is paused")
-	await tap(&"restart")
-	await frames(6)
-	var restarted := not is_instance_valid(old_scene)
-	print("QA restart from pause: scene reloaded = %s, tree paused = %s" % [restarted, tree.paused])
-	if restarted:
-		check(not tree.paused, "R from the pause does not leave the tree paused")
+	for action: StringName in [&"restart", &"new_run"]:
+		var old_scene := main
+		await tap(&"pause", 1)
+		await frames(2)
+		check(tree.paused, "control: the game is paused before %s" % action)
+		await tap(action)
+		await frames(6)
+		check(not is_instance_valid(old_scene), "%s on the pause screen reloads the run" % action)
+		check(not tree.paused, "%s from the pause does not leave the tree paused" % action)
 		if not bind():
 			return true
-		check_eq(director.run.run_seed, SEED, "R from the pause repeats the seed")
-		check_eq(director.state, RunDirector.State.FIGHT, "the restarted run is fighting")
+		if action == &"restart":
+			check_eq(director.run.run_seed, SEED, "R from the pause repeats the seed")
+		else:
+			check(director.run.run_seed != SEED, "N from the pause starts another seed")
+		check_eq(director.state, RunDirector.State.FIGHT, "the new run is fighting after %s" % action)
+		check_eq(director.run.current().number, RunPlanner.FIRST_FLOOR, "from floor 50")
 		var from := player.global_position
 		press(&"move_right")
 		for i in 20:
 			player.health.heal(99.0)
 			await physics_frames(1)
 		release_all()
-		check(player.global_position.x > from.x + 0.5, "the restarted game is not frozen")
-	else:
-		# R does nothing while paused: the game must simply resume on Esc.
-		check(tree.paused, "R is ignored while paused and the pause holds")
-		await tap(&"pause", 1)
-		await frames(2)
-		check(not tree.paused, "Esc resumes the game")
-	check(_time_is_normal(), "time is normal")
+		check(player.global_position.x > from.x + 0.5, "the game is not frozen after %s" % action)
+		check(_time_is_normal(), "time is normal after %s" % action)
 	return true
 
 
