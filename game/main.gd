@@ -71,6 +71,7 @@ func _ready() -> void:
 	waves = WaveDirector.new()
 	waves.name = "WaveDirector"
 	add_child(waves)
+	feel.bind_waves(waves)
 
 	director = RunDirector.new()
 	director.name = "RunDirector"
@@ -79,6 +80,7 @@ func _ready() -> void:
 	director.floor_started.connect(_on_floor_started)
 	director.state_changed.connect(_on_state_changed)
 	overlay.bind(director)
+	overlay.bind_waves(waves)
 
 	# After the wave director in the tree: a kill is counted before the hunt looks at the floor.
 	hunt = HuntDirector.new()
@@ -91,6 +93,7 @@ func _ready() -> void:
 	audio.name = "AudioDirector"
 	add_child(audio)
 	audio.bind(director)
+	audio.bind_waves(waves)
 
 	var run_seed := _take_seed()
 	var start_floor := _user_argument("floor", RunPlanner.FIRST_FLOOR)

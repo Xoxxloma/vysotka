@@ -14,9 +14,11 @@ const CELL := Vector2(30.0, 20.0)
 const WALL := 1.0
 ## Wide enough for the heavy with room to spare.
 const DOOR_WIDTH := 5.0
-## Low on purpose: a wall between halls must not hide the floor behind it from the
-## tilted camera. Still above the height attacks are cast at, so it stops bullets.
+## Above the height attacks are cast at, so walls and obstacles stop bullets.
 const WALL_HEIGHT := 1.4
+## Drawn lower than that: a wall across the view hides the floor behind it from
+## the tilted camera, about 0.7 m of it at this height, and half of whoever stands there.
+const WALL_VISUAL_HEIGHT := 1.0
 ## Doorways in the order of `doors`: north and south gaps of the north-south wall,
 ## west and east gaps of the west-east wall.
 const DOOR_NORTH := 0
@@ -70,6 +72,7 @@ static func compose(
 	layout.id = ID
 	layout.size = floor_size()
 	layout.obstacle_height = WALL_HEIGHT
+	layout.obstacle_visual_height = WALL_VISUAL_HEIGHT
 	var obstacles: Array[Rect2] = []
 	var all_spawns := PackedVector2Array()
 	for index in hall_count():

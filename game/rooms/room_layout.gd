@@ -14,6 +14,9 @@ const EDGE_EPS := 0.01
 ## Solid blocks; `position` is the min corner.
 @export var obstacles: Array[Rect2] = []
 @export var obstacle_height: float = 2.2
+## Height the obstacles are drawn at. Negative: as tall as they are. A big floor
+## draws its walls lower than they stop a bullet, so they hide less of the floor.
+@export var obstacle_visual_height: float = -1.0
 @export var player_spawn: Vector2 = Vector2(0.0, 4.5)
 @export var enemy_spawns: PackedVector2Array = PackedVector2Array()
 ## Loudspeakers of the hunt: points on the inner edge of the room (on a wall face).

@@ -72,7 +72,8 @@ func build(new_layout: RoomLayout) -> void:
 		var rect := layout.obstacles[i]
 		var centre := rect.get_center()
 		_add_block("Obstacle%d" % i, Vector3(centre.x, layout.obstacle_height * 0.5, centre.y),
-			Vector3(rect.size.x, layout.obstacle_height, rect.size.y), COLOR_OBSTACLE)
+			Vector3(rect.size.x, layout.obstacle_height, rect.size.y), COLOR_OBSTACLE,
+			layout.obstacle_visual_height)
 
 	if layout.halls.is_empty():
 		_add_accent_light("AccentWest", Vector3(-half.x + 1.5, 2.4, -half.y + 1.5), COLOR_ACCENT_A)
