@@ -1,0 +1,276 @@
+extends TestCase
+
+const PLAYER_SCENE := preload("res://player/player.tscn")
+const ACTIONS: Array[StringName] = [
+	&"move_left", &"move_right", &"move_up", &"move_down", &"dash",
+]
+const MAX_DASH_TICKS := 240
+
+
+func _release_all() -> void:
+	for action in ACTIONS:
+		Input.action_release(action)
+
+
+func _spawn() -> Player:
+	_release_all()
+	var player := PLAYER_SCENE.instantiate() as Player
+	add_node(player)
+	return player
+
+
+## A Tuning value the player has already registered. Never registers a default itself.
+func _tuned(key: StringName) -> float:
+	if not Tuning.has_key(key):
+		failures.append("Tuning key `%s` was never read by the player" % key)
+		return 0.0
+	return Tuning.f(key, 0.0)
+
+
+func _ticks(duration: float) -> int:
+	return ceili(duration * Engine.physics_ticks_per_second - 0.0001)
+
+
+## Waits for a dash to start and then to end. Returns the number of physics ticks it
+## lasted, or -1 on timeout. Resumes at the start of the tick right after the last dash tick.
+func _await_dash_end(player: Player) -> int:
+	var dash_ticks := 0
+	for i in MAX_DASH_TICKS:
+		await physics_frames(1)
+		if player.is_dashing():
+			dash_ticks += 1
+		elif dash_ticks > 0:
+			return dash_ticks
+	return -1
+
+
+func test_scene_matches_the_actor_contract() -> bool:
+	var player := _spawn()
+	check(player.is_in_group(&"player"), "player is in the `player` group")
+	check_eq(player.collision_layer, Layers.PLAYER_BODY, "body layer")
+	check_eq(player.collision_mask, Layers.WORLD | Layers.ENEMY_BODY, "body mask")
+	check_eq(player.hurtbox.collision_layer, Layers.PLAYER_HURTBOX, "hurtbox layer")
+	check_eq(player.hurtbox.collision_mask, 0, "hurtbox mask")
+	check(player.hurtbox.health == player.health, "hurtbox is wired to the player's Health")
+	check_near(player.health.max_hp, 6.0, "max hp")
+	check_near(player.health.hp, 6.0, "starts at full hp")
+	check_near(player.weapon_mount.position.y, 1.0, "weapon mount height")
+	check(player.control_enabled, "control is enabled at start")
+	return true
+
+
+func test_walk_reaches_run_speed_and_stops() -> bool:
+	var player := _spawn()
+	Input.action_press(&"move_right")
+	await physics_frames(30)
+	var speed := _tuned(&"player/speed")
+	check_near(player.velocity.length(), speed, "speed while holding move_right", 0.01)
+	check(player.velocity.x > 0.0, "move_right moves along +X")
+	check_near(player.velocity.z, 0.0, "no sideways drift")
+	check(player.global_position.x > 2.0, "the body actually moved")
+	check_near(player.global_position.y, 0.0, "stays on the floor plane")
+	Input.action_release(&"move_right")
+	await physics_frames(30)
+	check_near(player.velocity.length(), 0.0, "friction stops the player")
+	_release_all()
+	return true
+
+
+func test_move_up_is_minus_z() -> bool:
+	var player := _spawn()
+	Input.action_press(&"move_up")
+	await physics_frames(20)
+	check(player.velocity.z < 0.0, "move_up moves along -Z")
+	check_near(player.velocity.x, 0.0, "no sideways drift")
+	_release_all()
+	return true
+
+
+func test_diagonal_is_not_faster() -> bool:
+	var player := _spawn()
+	Input.action_press(&"move_right")
+	Input.action_press(&"move_up")
+	await physics_frames(30)
+	var speed := _tuned(&"player/speed")
+	check_near(player.velocity.length(), speed, "diagonal speed equals straight speed", 0.01)
+	check_near(player.velocity.x, speed / sqrt(2.0), "x half of the diagonal", 0.01)
+	check_near(player.velocity.z, -speed / sqrt(2.0), "z half of the diagonal", 0.01)
+	_release_all()
+	return true
+
+
+func test_dash_distance_and_invulnerability() -> bool:
+	var player := _spawn()
+	await physics_frames(2)
+	check(not player.health.invulnerable, "vulnerable before the dash")
+	var start := player.global_position
+	Input.action_press(&"dash")
+	var waited := 0
+	while not player.is_dashing() and waited < 5:
+		await physics_frames(1)
+		waited += 1
+	check(player.is_dashing(), "dash starts within a few ticks of the press")
+	# Seen right after the first dash tick: the body has moved by exactly one tick of dash.
+	var first_tick := _tuned(&"player/dash_speed") / Engine.physics_ticks_per_second
+	check_near(start.z - player.global_position.z, first_tick, "observed after one dash tick", 0.001)
+	check(player.health.invulnerable, "invulnerable from the first dash tick")
+	var blocked := player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE))
+	check(not blocked, "a hit during the dash is ignored")
+	check_near(player.health.hp, 6.0, "hp untouched during the dash")
+	var ended := await _await_dash_end(player)
+	check(ended > 0, "dash ends")
+	var expected := _tuned(&"player/dash_speed") * _tuned(&"player/dash_duration")
+	var travelled := player.global_position - start
+	# No movement input and no camera: the dash follows the default aim, -Z.
+	check_near(travelled.z, -expected, "dash distance = dash_speed * dash_duration", 0.01)
+	check_near(travelled.x, 0.0, "dash goes straight")
+	check(not player.health.invulnerable, "vulnerable again after the dash")
+	check(player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE)), "hits land after the dash")
+	_release_all()
+	return true
+
+
+func test_dash_follows_move_input() -> bool:
+	var player := _spawn()
+	await physics_frames(2)
+	var start := player.global_position
+	Input.action_press(&"move_right")
+	Input.action_press(&"dash")
+	var ended := await _await_dash_end(player)
+	check(ended > 0, "dash ends")
+	var travelled := player.global_position - start
+	var expected := _tuned(&"player/dash_speed") * _tuned(&"player/dash_duration")
+	# One walking tick may pass before the engine reports the press, hence the tolerance.
+	check_near(travelled.x, expected, "dash goes along the held direction", 0.05)
+	check_near(travelled.z, 0.0, "not along the aim")
+	_release_all()
+	return true
+
+
+func test_dash_cooldown_and_buffer() -> bool:
+	var player := _spawn()
+	await physics_frames(2)
+	Input.action_press(&"dash")
+	check(await _await_dash_end(player) > 0, "first dash ends")
+	# Now at the start of tick E+1, where E is the last dash tick.
+	var cooldown_ticks := _ticks(_tuned(&"player/dash_cooldown"))
+	var buffer_ticks := _ticks(_tuned(&"player/dash_buffer"))
+	check(cooldown_ticks > buffer_ticks * 2 + 6, "defaults leave room for this test")
+	check(buffer_ticks >= 5, "buffer is long enough for this test")
+
+	# A press early in the cooldown is forgotten once the buffer runs out.
+	Input.action_release(&"dash")
+	Input.action_press(&"dash")
+	var waited := 0
+	var dashed_early := false
+	while waited < buffer_ticks * 2:
+		await physics_frames(1)
+		waited += 1
+		dashed_early = dashed_early or player.is_dashing()
+	check(not dashed_early, "no dash during the cooldown")
+
+	# A press just before the cooldown ends is remembered and fires when it ends.
+	Input.action_release(&"dash")
+	var press_at := cooldown_ticks - 3
+	await physics_frames(press_at - waited)
+	waited = press_at
+	Input.action_press(&"dash")
+	await physics_frames(2)
+	waited += 2
+	check(not player.is_dashing(), "still on cooldown right after the buffered press")
+	await physics_frames(5)
+	check(player.is_dashing(), "the buffered press fires as soon as the cooldown ends")
+	_release_all()
+	return true
+
+
+func test_ray_to_floor() -> bool:
+	var straight := Player.ray_to_floor(Vector3(2.0, 10.0, -3.0), Vector3.DOWN)
+	check(straight.is_equal_approx(Vector3(2.0, 0.0, -3.0)), "straight down hits under the origin")
+	var slanted := Player.ray_to_floor(Vector3(0.0, 10.0, 10.0), Vector3(0.0, -1.0, -1.0).normalized())
+	check(slanted.is_equal_approx(Vector3.ZERO), "45 degree ray lands 10 m ahead")
+	var raised := Player.ray_to_floor(Vector3(1.0, 5.0, 0.0), Vector3(1.0, -1.0, 0.0).normalized(), 2.0)
+	check(raised.is_equal_approx(Vector3(4.0, 2.0, 0.0)), "custom floor height")
+	check(not Player.ray_to_floor(Vector3(0.0, 5.0, 0.0), Vector3.RIGHT).is_finite(), "parallel ray misses")
+	check(not Player.ray_to_floor(Vector3(0.0, 5.0, 0.0), Vector3.UP).is_finite(), "ray pointing away misses")
+	return true
+
+
+func test_aim_without_camera_is_never_zero() -> bool:
+	var player := _spawn()
+	check(tree.root.get_camera_3d() == null, "this test runs without a camera")
+	await physics_frames(3)
+	var direction := player.get_aim_direction()
+	check_near(direction.length(), 1.0, "aim direction is normalized")
+	check_near(direction.y, 0.0, "aim direction is flat")
+	check(player.get_aim_point().is_finite(), "aim point is finite")
+	var mount_forward := -player.weapon_mount.global_basis.z
+	check(mount_forward.is_equal_approx(direction), "weapon mount -Z follows the aim")
+	return true
+
+
+func test_aim_follows_the_camera_ray() -> bool:
+	var camera := Camera3D.new()
+	add_node(camera)
+	camera.global_position = Vector3(0.0, 20.0, 0.0)
+	camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	camera.make_current()
+	var player := _spawn()
+	player.global_position = Vector3(1.0, 0.0, 2.0)
+	await physics_frames(3)
+	var mouse := tree.root.get_mouse_position()
+	var expected := Player.ray_to_floor(
+		camera.project_ray_origin(mouse), camera.project_ray_normal(mouse)
+	)
+	check(expected.is_finite(), "the camera ray hits the floor")
+	check(player.get_aim_point().distance_to(expected) < 0.001, "aim point is the ray hit")
+	var to_point := expected - player.global_position
+	to_point.y = 0.0
+	check(to_point.length() > 0.1, "the cursor is not on top of the player")
+	var direction := player.get_aim_direction()
+	check(direction.is_equal_approx(to_point.normalized()), "aim direction points at the cursor")
+	check_near(direction.y, 0.0, "aim direction is flat")
+	var mount_forward := -player.weapon_mount.global_basis.z
+	check(mount_forward.is_equal_approx(direction), "weapon mount -Z follows the aim")
+	return true
+
+
+func test_hits_reach_the_event_bus() -> bool:
+	var player := _spawn()
+	var hit_count := [0]
+	var died_count := [0]
+	var on_hit := func(_hit: HitInfo) -> void: hit_count[0] += 1
+	var on_died := func(_hit: HitInfo) -> void: died_count[0] += 1
+	Events.player_hit.connect(on_hit)
+	Events.player_died.connect(on_died)
+	player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_BULLET))
+	check_eq(hit_count[0], 1, "player_hit emitted for a hit")
+	check_eq(died_count[0], 0, "not dead yet")
+	check(player.control_enabled, "control stays on after a non-lethal hit")
+	player.hurtbox.take_hit(HitInfo.make(99.0, HitInfo.KIND_BULLET))
+	check_eq(died_count[0], 1, "player_died emitted once")
+	check(not player.control_enabled, "death disables control")
+	Events.player_hit.disconnect(on_hit)
+	Events.player_died.disconnect(on_died)
+
+	Input.action_press(&"move_right")
+	Input.action_press(&"dash")
+	await physics_frames(10)
+	check_near(player.velocity.length(), 0.0, "a dead player ignores movement input")
+	check(not player.is_dashing(), "a dead player cannot dash")
+	_release_all()
+	return true
+
+
+func test_knockback() -> bool:
+	var player := _spawn()
+	await physics_frames(2)
+	player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, null, Vector3.RIGHT, 6.0))
+	check_near(player.velocity.x, 6.0, "a hit pushes along its direction")
+	await physics_frames(2)
+	check(player.global_position.x > 0.0, "knockback moves the body")
+	await physics_frames(30)
+	check_near(player.velocity.length(), 0.0, "knockback dies out")
+	player.apply_knockback(Vector3(0.0, 5.0, 0.0))
+	check_near(player.velocity.y, 0.0, "knockback never lifts the player")
+	return true
