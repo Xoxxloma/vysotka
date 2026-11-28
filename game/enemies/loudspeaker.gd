@@ -17,6 +17,9 @@ signal call_finished
 
 enum Flash { NONE, SILENCED, CALLED }
 
+## Every loudspeaker in the scene is in this group: how a snitch finds them.
+const GROUP := &"loudspeakers"
+
 ## How far into the room the speaker and its hurtbox reach from the wall.
 const REACH := 0.8
 ## The hurtbox is a slab on the wall, seen by bullets only during a call.
@@ -83,6 +86,7 @@ class SpeakerHurtbox:
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	# Fixed to the wall and redrawn in place: interpolation would only smear it.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_build_hurtbox()
