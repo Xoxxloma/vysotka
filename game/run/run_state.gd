@@ -10,7 +10,7 @@ const BUDGET_SCALE_KEY := &"run/budget_scale"
 ## 1: floors are four halls with a group of enemies in each; 0: one arena with
 ## waves, the first design. Read when a run starts.
 const BIG_FLOORS_KEY := &"run/big_floors"
-const BIG_FLOORS_DEFAULT := 0.0
+const BIG_FLOORS_DEFAULT := 1.0
 
 var run_seed: int = 0
 var floors: Array[FloorPlan] = []
