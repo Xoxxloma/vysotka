@@ -3,8 +3,9 @@
 ## the RunDirector.
 ##
 ## Everything is updated by signals (Health.changed, Events.ammo_changed,
-## Player.dash_charges_changed, RunDirector.floor_started, Events.wave_started);
-## nothing is polled per frame. The debug HUD (layer 100) stays above this layer.
+## Player.dash_charges_changed, RunDirector.floor_started, Events.wave_started,
+## Events.hunt_*); nothing is polled per frame. The debug HUD (layer 100) stays
+## above this layer.
 class_name RunOverlay
 extends CanvasLayer
 
@@ -39,6 +40,11 @@ func _ready() -> void:
 	Events.ammo_changed.connect(_on_ammo_changed)
 	Events.player_dry_fired.connect(_on_player_dry_fired)
 	Events.room_cleared.connect(_on_room_cleared)
+	Events.hunt_level_changed.connect(_on_hunt_level_changed)
+	Events.hunt_call_started.connect(_on_hunt_call_started)
+	Events.hunt_call_interrupted.connect(_on_hunt_call_ended)
+	Events.hunt_reinforcements_called.connect(_on_hunt_reinforcements_called)
+	Events.hunt_stopped.connect(_on_hunt_stopped)
 
 
 ## Call once, after the player is in the tree and before the director begins a run.
@@ -99,6 +105,8 @@ func _on_dash_charges_changed(current: int, maximum: int) -> void:
 func _on_floor_started(plan: FloorPlan) -> void:
 	choice.close()
 	end_screen.close()
+	# hunt_stopped comes from the HuntDirector; a new floor starts clean either way.
+	hud.clear_hunt()
 	hud.set_floor(plan.number, plan.is_boss)
 	hud.set_controls_hint_visible(plan.number == FIRST_FLOOR)
 
@@ -126,7 +134,28 @@ func _on_implant_taken(_implant: ImplantDef) -> void:
 	choice.close()
 
 
+func _on_hunt_level_changed(level: float) -> void:
+	hud.set_hunt_level(level)
+
+
+func _on_hunt_call_started(speaker: Node3D, duration_sec: float) -> void:
+	hud.start_hunt_call(speaker, duration_sec)
+
+
+func _on_hunt_call_ended(_speaker: Node3D) -> void:
+	hud.end_hunt_call()
+
+
+func _on_hunt_reinforcements_called(_speaker: Node3D, _count: int) -> void:
+	hud.end_hunt_call()
+
+
+func _on_hunt_stopped() -> void:
+	hud.clear_hunt()
+
+
 func _on_run_ended(summary: Dictionary) -> void:
 	choice.close()
 	hud.set_controls_hint_visible(false)
+	hud.clear_hunt()
 	end_screen.show_summary(summary)

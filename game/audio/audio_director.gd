@@ -5,6 +5,10 @@
 ## players limits how many sound at once, and the same effect is never started
 ## twice in one frame (five enemies hit by one swing give one hit sound).
 ##
+## A loudspeaker call (the hunt) is a row of short beeps that come faster as the
+## call runs out. They are ordinary effects started on a game-time schedule, so
+## the call pauses with the game and there is no looping voice to stop.
+##
 ## With the Dummy audio driver (headless runs, a machine with no sound device)
 ## nothing is mixed, so a started voice would never be released. There the
 ## director starts no voice at all and only keeps its own books: which slot is
@@ -18,9 +22,12 @@ const MAX_VOICES := 10
 ## Random pitch offset per play, so repeated hits do not sound stamped.
 const PITCH_SPREAD := 0.06
 ## These carry a melody: their pitch is never varied.
-const FIXED_PITCH: Array[StringName] = [&"room_cleared", &"implant"]
+const FIXED_PITCH: Array[StringName] = [&"room_cleared", &"implant", &"hunt_beep", &"hunt_arrive"]
+## Beeps of a call never come closer together than this, whatever the Tuning says.
+const MIN_BEEP_GAP := 0.05
 
-## The one place where the defaults of the audio Tuning keys live: 0 is silent, 1 is full.
+## The one place where the defaults of the audio Tuning keys live. `audio/<sound>`
+## is a level: 0 is silent, 1 is full.
 const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"audio/master": 0.8,
 	&"audio/swing": 0.45,
@@ -34,6 +41,12 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"audio/player_death": 1.0,
 	&"audio/room_cleared": 0.7,
 	&"audio/implant": 0.7,
+	&"audio/hunt_beep": 0.55,
+	&"audio/hunt_interrupt": 0.8,
+	&"audio/hunt_arrive": 0.9,
+	## Seconds between the beeps of a call: at its start and at its end.
+	&"audio/hunt_beep_gap_start": 0.6,
+	&"audio/hunt_beep_gap_end": 0.16,
 }
 
 var _streams: Dictionary[StringName, AudioStreamWAV] = {}
@@ -49,6 +62,11 @@ var _voice_ends_at: Array[float] = []
 var _last_frame: Dictionary[StringName, int] = {}
 var _play_counts: Dictionary[StringName, int] = {}
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+## The loudspeaker call that is sounding: game seconds left and until the next beep.
+var _call_active: bool = false
+var _call_duration: float = 0.0
+var _call_left: float = 0.0
+var _beep_in: float = 0.0
 
 
 func _ready() -> void:
@@ -56,7 +74,7 @@ func _ready() -> void:
 	for key in TUNING_DEFAULTS:
 		_tuned(key)
 	_silent = AudioServer.get_driver_name() == SILENT_DRIVER
-	set_process(_silent)
+	_update_processing()
 	_ensure_bus()
 	_streams = SfxSynth.make_all()
 	for i in MAX_VOICES:
@@ -77,10 +95,17 @@ func _ready() -> void:
 	Events.player_hit.connect(_on_player_hit)
 	Events.player_died.connect(_on_player_died)
 	Events.room_cleared.connect(play.bind(&"room_cleared"))
+	Events.hunt_call_started.connect(_on_hunt_call_started)
+	Events.hunt_call_interrupted.connect(_on_hunt_call_interrupted)
+	Events.hunt_reinforcements_called.connect(_on_hunt_reinforcements_called)
+	Events.hunt_stopped.connect(_stop_call)
 
 
+## Runs only with the silent driver (its clock) or during a loudspeaker call (its beeps).
 func _process(delta: float) -> void:
-	_clock += delta  # runs only with the silent driver
+	_clock += delta
+	if _call_active:
+		_advance_call(delta)
 
 
 func _exit_tree() -> void:
@@ -152,6 +177,18 @@ func playing_voices() -> int:
 	return count
 
 
+## True while the beeps of a loudspeaker call are being played.
+func is_call_sounding() -> bool:
+	return _call_active
+
+
+## Seconds from one beep of the call to the next, for the time that is left now.
+func beep_gap() -> float:
+	var progress := 1.0 - clampf(_call_left / _call_duration, 0.0, 1.0) if _call_duration > 0.0 else 1.0
+	var gap := lerpf(_tuned(&"audio/hunt_beep_gap_start"), _tuned(&"audio/hunt_beep_gap_end"), progress)
+	return maxf(gap, MIN_BEEP_GAP)
+
+
 ## True when the audio driver mixes nothing and no AudioStreamPlayer is ever started.
 func is_silent_driver() -> bool:
 	return _silent
@@ -165,6 +202,27 @@ func _is_busy(index: int) -> bool:
 
 func _tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING_DEFAULTS[key])
+
+
+func _update_processing() -> void:
+	set_process(_silent or _call_active)
+
+
+func _advance_call(delta: float) -> void:
+	_call_left -= delta
+	if _call_left <= 0.0:
+		# The HuntDirector reports the outcome; the beeps just never outlast their call.
+		_stop_call()
+		return
+	_beep_in -= delta
+	if _beep_in <= 0.0:
+		play(&"hunt_beep")
+		_beep_in = maxf(_beep_in + beep_gap(), 0.0)
+
+
+func _stop_call() -> void:
+	_call_active = false
+	_update_processing()
 
 
 ## The bus lives in the AudioServer, so it survives scene reloads: add it once.
@@ -214,3 +272,24 @@ func _on_player_died(_hit: HitInfo) -> void:
 
 func _on_implant_taken(_implant: ImplantDef) -> void:
 	play(&"implant")
+
+
+func _on_hunt_call_started(_speaker: Node3D, duration_sec: float) -> void:
+	if duration_sec <= 0.0:
+		return
+	_call_active = true
+	_call_duration = duration_sec
+	_call_left = duration_sec
+	play(&"hunt_beep")
+	_beep_in = beep_gap()
+	_update_processing()
+
+
+func _on_hunt_call_interrupted(_speaker: Node3D) -> void:
+	_stop_call()
+	play(&"hunt_interrupt")
+
+
+func _on_hunt_reinforcements_called(_speaker: Node3D, _count: int) -> void:
+	_stop_call()
+	play(&"hunt_arrive")

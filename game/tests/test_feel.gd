@@ -185,3 +185,38 @@ func test_requested_hit_stop_ends_while_time_is_slowed() -> bool:
 	check(waited >= 3 and waited <= 5, "after about 0.05 s of unscaled time (%d frames)" % waited)
 	_teardown()
 	return true
+
+
+func test_hunt_call_interrupt_and_arrival() -> bool:
+	_setup()
+	Tuning.remove_modifiers(&"test")
+	var speaker := Node3D.new()
+	add_node(speaker)
+
+	Events.hunt_call_started.emit(speaker, 3.0)
+	Events.hunt_level_changed.emit(0.5)
+	Events.hunt_stopped.emit()
+	check(not _feel.is_hit_stopped(), "a call, a level and a stop give no hit-stop")
+	check_near(_shake_total(), 0.0, "and no shake")
+
+	Events.hunt_call_interrupted.emit(speaker)
+	var stop := _tuned(&"feel/hunt_interrupt_stop")
+	check(stop > 0.0 and stop <= _tuned(&"feel/melee_hit_stop"), "the default interrupt stop is not longer than a melee hit")
+	check(_feel.is_hit_stopped(), "shooting the speaker stops time for a moment")
+	check_near(_feel.hit_stop_left(), stop, "for feel/hunt_interrupt_stop", 0.001)
+	check_near(_shake_total(), _tuned(&"feel/hunt_interrupt_shake"), "and shakes by feel/hunt_interrupt_shake")
+	await frames(8)
+	check(not _feel.is_hit_stopped(), "the stop ends by itself")
+
+	_shakes.clear()
+	Events.hunt_reinforcements_called.emit(speaker, 4)
+	check(not _feel.is_hit_stopped(), "arriving reinforcements do not stop time")
+	check_near(_shake_total(), _tuned(&"feel/hunt_arrive_shake"), "they shake by feel/hunt_arrive_shake")
+
+	Tuning.add_modifier(&"test", &"feel/hunt_interrupt_stop", Tuning.Op.SET, 0.15)
+	Events.hunt_call_interrupted.emit(speaker)
+	check_near(_feel.hit_stop_left(), _tuned(&"feel/melee_hit_stop"), "a longer setting is cut to a melee hit's stop", 0.001)
+	Tuning.remove_modifiers(&"test")
+	await frames(8)
+	_teardown()
+	return true

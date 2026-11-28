@@ -1,6 +1,7 @@
 ## In-fight HUD: health, ammo and dash charges as pips in the bottom-left corner,
-## floor and wave at the top centre. It only shows what it is told through the
-## set_* methods; RunOverlay feeds it from game events, nothing is polled.
+## floor, wave and the hunt line at the top centre, and during a loudspeaker call
+## an arrow at the screen edge towards the speaker. It only shows what it is told
+## through its methods; RunOverlay feeds it from game events, nothing is polled.
 class_name GameHud
 extends Control
 
@@ -15,6 +16,8 @@ var _dash: PipBar
 var _floor_label: Label
 var _wave_label: Label
 var _controls_label: Label
+var _hunt_meter: HuntMeter
+var _hunt_pointer: HuntPointer
 ## Rounds shown before the latest update; -1 until the first one.
 var _last_ammo: int = -1
 
@@ -28,6 +31,9 @@ func _ready() -> void:
 	_build_resources()
 	_build_floor_line()
 	_build_controls_hint()
+	_hunt_pointer = HuntPointer.new()
+	_hunt_pointer.name = "HuntPointer"
+	add_child(_hunt_pointer)
 
 
 func set_health(hp: float, max_hp: float) -> void:
@@ -76,6 +82,38 @@ func set_floor(number: int, is_boss: bool) -> void:
 ## `index` starts at 0; a floor with a single wave shows no wave line.
 func set_wave(index: int, total: int) -> void:
 	_wave_label.text = "волна %d из %d" % [index + 1, total] if total > 1 else ""
+
+
+## `level` is 0..1: how close the next call for reinforcements is. 0 hides the line.
+func set_hunt_level(level: float) -> void:
+	_hunt_meter.set_level(level)
+
+
+## A loudspeaker started calling: the hunt line counts `duration_sec` down and an
+## arrow points at the speaker while it is outside the frame.
+func start_hunt_call(speaker: Node3D, duration_sec: float) -> void:
+	_hunt_meter.start_call(duration_sec)
+	_hunt_pointer.track(speaker)
+
+
+## The call is over, whichever way: the countdown and the arrow go away.
+func end_hunt_call() -> void:
+	_hunt_meter.end_call()
+	_hunt_pointer.clear()
+
+
+## The hunt on this floor is over: nothing about it stays on the screen.
+func clear_hunt() -> void:
+	_hunt_meter.reset()
+	_hunt_pointer.clear()
+
+
+func get_hunt_meter() -> HuntMeter:
+	return _hunt_meter
+
+
+func get_hunt_pointer() -> HuntPointer:
+	return _hunt_pointer
 
 
 func get_health_bar() -> PipBar:
@@ -151,6 +189,9 @@ func _build_floor_line() -> void:
 	_wave_label = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_wave_label)
+	_hunt_meter = HuntMeter.new()
+	_hunt_meter.name = "HuntMeter"
+	column.add_child(_hunt_meter)
 
 
 func _build_controls_hint() -> void:

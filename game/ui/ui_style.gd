@@ -16,6 +16,11 @@ const COLOR_HEALTH_LOW := Color(1.0, 0.25, 0.5)
 const COLOR_AMMO := Color(1.0, 0.82, 0.2)
 const COLOR_DASH := Color(0.1, 0.9, 1.0)
 const COLOR_PIP_EMPTY := Color(0.55, 0.62, 0.72, 0.4)
+## The hunt: the house is looking for the player.
+const COLOR_HUNT := Color(1.0, 0.55, 0.15)
+## A loudspeaker is calling. One colour for the call in the whole game: the
+## speaker's own lamp, the arrow that points at it and the countdown.
+const COLOR_HUNT_CALL := Loudspeaker.ALARM
 
 ## Text sizes at the 1600 x 900 base. 18 is the smallest that carries information.
 const FONT_SMALL := 18

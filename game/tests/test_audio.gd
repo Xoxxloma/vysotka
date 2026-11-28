@@ -159,3 +159,85 @@ func test_volume_comes_from_tuning() -> bool:
 	await frames(1)
 	check(audio.play(&"dash"), "with the levels back it plays")
 	return true
+
+
+func test_hunt_call_beeps_faster_towards_its_end() -> bool:
+	var audio := _audio()
+	var speaker := Node3D.new()
+	add_node(speaker)
+	check(not audio.is_call_sounding(), "no call at start")
+	Events.hunt_call_started.emit(speaker, 4.0)
+	check(audio.is_call_sounding(), "a started call sounds")
+	check_eq(audio.play_count(&"hunt_beep"), 1, "the first beep comes at once")
+	check_near(audio.beep_gap(), Tuning.f(&"audio/hunt_beep_gap_start", 0.0), "the call starts with the slow gap")
+	check(Tuning.f(&"audio/hunt_beep_gap_end", 9.0) < Tuning.f(&"audio/hunt_beep_gap_start", 0.0), "the default gaps shrink")
+
+	await frames(120)  # the first half of the call at the fixed 60 fps of the test run
+	var first_half := audio.play_count(&"hunt_beep")
+	await frames(110)
+	var second_half := audio.play_count(&"hunt_beep") - first_half
+	check(first_half >= 3, "several beeps in the first half (%d)" % first_half)
+	check(second_half >= first_half + 2, "clearly more in the second half (%d after %d)" % [second_half, first_half])
+	check(audio.is_call_sounding(), "still sounding just before the end")
+
+	await frames(20)
+	check(not audio.is_call_sounding(), "the beeps never outlast their call, even with no outcome signal")
+	var total := audio.play_count(&"hunt_beep")
+	await frames(60)
+	check_eq(audio.play_count(&"hunt_beep"), total, "and no beep comes after it")
+	check_eq(audio.is_processing(), audio.is_silent_driver(), "per-frame work is back to what the driver needs")
+	check_eq(audio.play_count(&"hunt_interrupt") + audio.play_count(&"hunt_arrive"), 0, "the outcome sounds wait for their signals")
+	return true
+
+
+func test_hunt_call_outcomes_stop_the_beeps() -> bool:
+	var audio := _audio()
+	var speaker := Node3D.new()
+	add_node(speaker)
+
+	Events.hunt_call_started.emit(speaker, 4.0)
+	await frames(1)
+	Events.hunt_call_interrupted.emit(speaker)
+	check(not audio.is_call_sounding(), "a shot speaker stops the call")
+	check_eq(audio.play_count(&"hunt_interrupt"), 1, "and plays the interrupt sound")
+	var beeps := audio.play_count(&"hunt_beep")
+	await frames(60)
+	check_eq(audio.play_count(&"hunt_beep"), beeps, "no beep after the interrupt")
+
+	Events.hunt_call_started.emit(speaker, 4.0)
+	await frames(1)
+	Events.hunt_reinforcements_called.emit(speaker, 3)
+	check(not audio.is_call_sounding(), "arriving reinforcements stop the call")
+	check_eq(audio.play_count(&"hunt_arrive"), 1, "and play the arrival sound")
+	beeps = audio.play_count(&"hunt_beep")
+	await frames(60)
+	check_eq(audio.play_count(&"hunt_beep"), beeps, "no beep after the arrival")
+
+	Events.hunt_call_started.emit(speaker, 4.0)
+	await frames(1)
+	Events.hunt_stopped.emit()
+	check(not audio.is_call_sounding(), "hunt_stopped silences the call")
+	check_eq(audio.play_count(&"hunt_interrupt"), 1, "without an interrupt sound")
+	check_eq(audio.play_count(&"hunt_arrive"), 1, "and without an arrival sound")
+	beeps = audio.play_count(&"hunt_beep")
+	await frames(60)
+	check_eq(audio.play_count(&"hunt_beep"), beeps, "no beep after hunt_stopped")
+	return true
+
+
+func test_hunt_call_pauses_with_the_game() -> bool:
+	var audio := _audio()
+	var speaker := Node3D.new()
+	add_node(speaker)
+	Events.hunt_call_started.emit(speaker, 4.0)
+	await frames(2)
+	var beeps := audio.play_count(&"hunt_beep")
+	tree.paused = true
+	await frames(90)
+	tree.paused = false
+	check_eq(audio.play_count(&"hunt_beep"), beeps, "no beep while the game is paused")
+	check(audio.is_call_sounding(), "the call is still on after the pause")
+	await frames(60)
+	check(audio.play_count(&"hunt_beep") > beeps, "and goes on beeping")
+	Events.hunt_stopped.emit()
+	return true

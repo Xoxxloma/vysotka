@@ -18,6 +18,11 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"feel/shot_shake": 0.1,
 	&"feel/player_hit_stop": 0.12,
 	&"feel/player_hit_shake": 0.5,
+	## A loudspeaker call stopped by a shot. The freeze is never longer than feel/melee_hit_stop.
+	&"feel/hunt_interrupt_stop": 0.04,
+	&"feel/hunt_interrupt_shake": 0.3,
+	## The call ran out and reinforcements are coming.
+	&"feel/hunt_arrive_shake": 0.45,
 	## Engine.time_scale during a hit-stop.
 	&"feel/hit_stop_scale": 0.05,
 	## Longest unbroken freeze, however many hits overlap.
@@ -42,6 +47,8 @@ func _ready() -> void:
 	Events.player_hit.connect(_on_player_hit)
 	Events.player_shot.connect(_on_player_shot)
 	Events.hit_stop_requested.connect(_on_hit_stop_requested)
+	Events.hunt_call_interrupted.connect(_on_hunt_call_interrupted)
+	Events.hunt_reinforcements_called.connect(_on_hunt_reinforcements_called)
 
 
 func _exit_tree() -> void:
@@ -143,3 +150,12 @@ func _on_player_shot(_from: Vector3, _to: Vector3) -> void:
 
 func _on_hit_stop_requested(duration_sec: float) -> void:
 	request_hit_stop(duration_sec)
+
+
+func _on_hunt_call_interrupted(_speaker: Node3D) -> void:
+	request_hit_stop(minf(_tuned(&"feel/hunt_interrupt_stop"), _tuned(&"feel/melee_hit_stop")))
+	_shake(_tuned(&"feel/hunt_interrupt_shake"))
+
+
+func _on_hunt_reinforcements_called(_speaker: Node3D, _count: int) -> void:
+	_shake(_tuned(&"feel/hunt_arrive_shake"))

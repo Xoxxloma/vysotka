@@ -14,6 +14,7 @@ enum Wave { SINE, SQUARE, SAW }
 const SOUNDS: Array[StringName] = [
 	&"swing", &"melee_hit", &"bullet_hit", &"shot", &"dry", &"dash",
 	&"player_hit", &"enemy_death", &"player_death", &"room_cleared", &"implant",
+	&"hunt_beep", &"hunt_interrupt", &"hunt_arrive",
 ]
 
 
@@ -75,6 +76,22 @@ static func render(sound: StringName) -> PackedFloat32Array:
 			var notes: Array[float] = [523.25, 659.25, 783.99, 1046.5]
 			for i in notes.size():
 				_add_tone(buffer, 0.09 * i, 0.24, notes[i], notes[i], 0.55, 4.0, Wave.SINE)
+		&"hunt_beep":
+			# One blip of the loudspeaker's call: flat and harsh, repeated by AudioDirector.
+			buffer = _buffer(0.13)
+			_add_tone(buffer, 0.0, 0.13, 620.0, 620.0, 0.8, 1.0, Wave.SQUARE)
+			_add_tone(buffer, 0.0, 0.13, 930.0, 930.0, 0.4, 1.0, Wave.SAW)
+		&"hunt_interrupt":
+			# The speaker is shot: a crackle and a tone falling apart.
+			buffer = _buffer(0.35)
+			_add_noise(buffer, rng, 0.0, 0.12, 0.9, 7.0, 0.9, 0.5, false)
+			_add_tone(buffer, 0.0, 0.35, 900.0, 90.0, 0.7, 4.0, Wave.SQUARE)
+		&"hunt_arrive":
+			# The call got through: two low horn blasts.
+			buffer = _buffer(0.7)
+			_add_tone(buffer, 0.0, 0.3, 233.0, 220.0, 0.8, 1.5, Wave.SAW)
+			_add_tone(buffer, 0.3, 0.4, 175.0, 165.0, 0.8, 2.0, Wave.SAW)
+			_add_tone(buffer, 0.0, 0.7, 110.0, 82.0, 0.5, 2.0, Wave.SINE)
 		_:
 			return buffer
 	_normalize(buffer, PEAK)

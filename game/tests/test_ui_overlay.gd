@@ -337,3 +337,227 @@ func test_ammo_gain_pops_and_dry_fire_alerts() -> bool:
 	await frames(ceili(PipBar.ALERT_SEC * 60.0) + 4)
 	check(not ammo.is_alerting(), "the alert ends")
 	return true
+
+
+func _speaker(at: Vector3, parent: Node = null) -> Node3D:
+	var speaker := Node3D.new()
+	if parent == null:
+		add_node(speaker)
+	else:
+		parent.add_child(speaker)
+	speaker.global_position = at
+	return speaker
+
+
+## A camera straight above the origin: world +X is right on the screen, +Z is down.
+## At this height and angle about 12 m to each side and 7 m up and down are in the frame.
+func _top_camera(parent: Node = null) -> Camera3D:
+	var camera := Camera3D.new()
+	if parent == null:
+		add_node(camera)
+	else:
+		parent.add_child(camera)
+	camera.global_position = Vector3(0.0, 20.0, 0.0)
+	camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	camera.fov = 40.0
+	camera.make_current()
+	return camera
+
+
+func test_hunt_line_follows_the_level() -> bool:
+	var overlay := _overlay()
+	var meter := overlay.hud.get_hunt_meter()
+	check(not meter.visible, "no hunt line before any hunt")
+	Events.hunt_level_changed.emit(0.4)
+	check(meter.visible, "a level above zero shows the line")
+	check_near(meter.fill(), 0.4, "the bar shows the level")
+	check_eq(meter.get_caption_text(), HuntMeter.CAPTION_IDLE, "the caption names the hunt")
+	check(not meter.is_processing(), "the level alone needs no per-frame work")
+	Events.hunt_level_changed.emit(1.7)
+	check_near(meter.fill(), 1.0, "the level is clamped to a full bar")
+	Events.hunt_level_changed.emit(0.0)
+	check(not meter.visible, "level zero hides the line")
+	return true
+
+
+func test_hunt_call_counts_down_in_game_time() -> bool:
+	var overlay := _overlay()
+	var meter := overlay.hud.get_hunt_meter()
+	var speaker := _speaker(Vector3(40.0, 0.0, 0.0))
+	Events.hunt_call_started.emit(speaker, 3.0)
+	check(meter.visible, "a call shows the line even at level zero")
+	check(meter.is_calling(), "the line is in its call look")
+	check_near(meter.time_left(), 3.0, "the countdown starts at the duration from the signal")
+	check_eq(meter.get_caption_text(), "%s · 3.0" % HuntMeter.CAPTION_CALL, "the caption shows the seconds left")
+	check_near(meter.fill(), 1.0, "the bar starts full")
+
+	await frames(30)  # 0.5 s at the fixed 60 fps of the test run
+	check_near(meter.time_left(), 2.5, "half a second later", 0.05)
+	check_eq(meter.get_caption_text(), "%s · %.1f" % [HuntMeter.CAPTION_CALL, meter.time_left()], "the caption follows the countdown")
+	check_near(meter.fill(), meter.time_left() / 3.0, "the bar empties with the time")
+
+	var before := meter.time_left()
+	tree.paused = true
+	await frames(10)
+	tree.paused = false
+	check_near(meter.time_left(), before, "the countdown stands still while the game is paused")
+
+	before = meter.time_left()
+	Engine.time_scale = 0.5
+	await frames(12)
+	Engine.time_scale = 1.0
+	check_near(before - meter.time_left(), 0.1, "slowed time slows the countdown", 0.03)
+
+	meter.advance(10.0)
+	check_near(meter.time_left(), 0.0, "the countdown never goes below zero")
+	check(meter.is_calling(), "at zero the line waits for the outcome of the call")
+	check_near(meter.fill(), 0.0, "with an empty bar")
+	return true
+
+
+func test_hunt_call_ends_three_ways() -> bool:
+	var overlay := _overlay()
+	var director := _director()
+	overlay.bind(director)
+	_top_camera()
+	var meter := overlay.hud.get_hunt_meter()
+	var pointer := overlay.hud.get_hunt_pointer()
+	var speaker := _speaker(Vector3(40.0, 0.0, 0.0))
+	await frames(1)
+
+	Events.hunt_level_changed.emit(0.6)
+	Events.hunt_call_started.emit(speaker, 3.0)
+	check(pointer.is_arrow_visible(), "the arrow is up during the call")
+	Events.hunt_call_interrupted.emit(speaker)
+	check(not meter.is_calling(), "a shot speaker ends the countdown")
+	check_near(meter.time_left(), 0.0, "no time left to show")
+	check(not meter.is_processing(), "the line stops its per-frame work")
+	check_eq(meter.get_caption_text(), HuntMeter.CAPTION_IDLE, "the line is back in its level look")
+	check_near(meter.fill(), 0.6, "with the last level it was given")
+	check(not pointer.is_tracking(), "the arrow lets go of the speaker")
+	check(not pointer.is_arrow_visible(), "and is gone")
+	check(not pointer.is_processing(), "the arrow stops its per-frame work")
+
+	Events.hunt_call_started.emit(speaker, 3.0)
+	Events.hunt_reinforcements_called.emit(speaker, 4)
+	check(not meter.is_calling(), "the arriving reinforcements end the countdown")
+	check(not pointer.is_arrow_visible(), "and remove the arrow")
+	check(meter.visible, "the level line stays")
+
+	Events.hunt_call_started.emit(speaker, 3.0)
+	Events.hunt_stopped.emit()
+	check(not meter.is_calling(), "hunt_stopped ends the countdown")
+	check(not meter.visible, "and hides the whole line")
+	check_near(meter.level, 0.0, "the level is forgotten")
+	check(not pointer.is_arrow_visible(), "the arrow is gone too")
+
+	Events.hunt_level_changed.emit(0.5)
+	Events.hunt_call_started.emit(speaker, 3.0)
+	director.run_ended.emit(_summary(false))
+	check(not meter.visible, "the end screen shows no hunt line")
+	check(not pointer.is_arrow_visible(), "and no arrow")
+
+	Events.hunt_level_changed.emit(0.5)
+	Events.hunt_call_started.emit(speaker, 3.0)
+	var plan := FloorPlan.new()
+	plan.number = 49
+	director.floor_started.emit(plan)
+	check(not meter.visible, "a new floor starts with no hunt line")
+	check(not meter.is_calling(), "no call")
+	check(not pointer.is_arrow_visible(), "and no arrow")
+
+	check_eq(UiStyle.COLOR_HUNT_CALL, Loudspeaker.ALARM, "the call has one colour: the speaker's own")
+	return true
+
+
+func test_hunt_arrow_points_at_a_speaker_outside_the_frame() -> bool:
+	var overlay := _overlay()
+	var pointer := overlay.hud.get_hunt_pointer()
+	_top_camera()
+	await frames(1)
+	var view := pointer.size
+	var margin := HuntPointer.EDGE_MARGIN
+	check(not pointer.is_arrow_visible(), "no arrow without a call")
+	check(not pointer.is_processing(), "and no per-frame work")
+
+	var speaker := _speaker(Vector3(40.0, 0.0, 0.0))
+	Events.hunt_call_started.emit(speaker, 4.0)
+	check(pointer.is_tracking(), "the call gives the arrow its speaker")
+	check(pointer.is_arrow_visible(), "a speaker far to the right is outside the frame")
+	check(pointer.get_arrow_direction().x > 0.99, "the arrow points right")
+	check_near(pointer.get_arrow_position().x, view.x - margin, "the arrow sits at the right edge", 0.5)
+	check_near(pointer.get_arrow_position().y, view.y * 0.5, "level with the screen centre", 1.0)
+
+	speaker.global_position = Vector3(0.0, 0.0, 40.0)
+	await frames(2)
+	check(pointer.get_arrow_direction().y > 0.99, "the arrow follows the speaker: now it points down")
+	check_near(pointer.get_arrow_position().y, view.y - margin, "at the bottom edge", 0.5)
+
+	speaker.global_position = Vector3(-40.0, 0.0, -40.0)
+	await frames(2)
+	var at := pointer.get_arrow_position()
+	var direction := pointer.get_arrow_direction()
+	check(direction.x < -0.5 and direction.y < -0.5, "up and to the left")
+	check(Rect2(Vector2.ZERO, view).grow(-margin + 0.5).has_point(at), "the arrow stays inside the screen")
+	check(absf(at.y - margin) < 0.5 or absf(at.x - margin) < 0.5, "on the edge line")
+
+	speaker.global_position = Vector3(1.0, 0.0, 1.0)
+	await frames(2)
+	check(not pointer.is_arrow_visible(), "no arrow while the speaker is in the frame")
+	check(pointer.is_tracking(), "but the speaker is still watched")
+	speaker.global_position = Vector3(40.0, 0.0, 0.0)
+	await frames(2)
+	check(pointer.is_arrow_visible(), "the arrow returns when the speaker leaves the frame")
+
+	speaker.free()
+	await frames(2)
+	check(not pointer.is_arrow_visible(), "a removed speaker leaves no arrow behind")
+	Events.hunt_call_interrupted.emit(null)
+	check(not pointer.is_processing(), "the call is over")
+
+	var screen := Vector2(1600.0, 900.0)
+	check_eq(HuntPointer.edge_point(Vector2(5000.0, 450.0), screen, 64.0), Vector2(1536.0, 450.0), "edge point straight to the right")
+	check_eq(HuntPointer.edge_point(Vector2(800.0, -3000.0), screen, 64.0), Vector2(800.0, 64.0), "edge point straight up")
+	check(HuntPointer.is_in_frame(Vector2(800.0, 450.0), screen, 24.0), "the centre is in the frame")
+	check(not HuntPointer.is_in_frame(Vector2(1590.0, 450.0), screen, 24.0), "a point on the very edge is not")
+	return true
+
+
+func test_hunt_layout_holds_at_other_window_sizes() -> bool:
+	for ui_size in UI_SIZES:
+		var viewport := SubViewport.new()
+		viewport.size = ui_size
+		add_node(viewport)
+		var overlay := _overlay(viewport)
+		_top_camera(viewport)
+		var screen := Rect2(Vector2.ZERO, Vector2(ui_size))
+		var meter := overlay.hud.get_hunt_meter()
+		var pointer := overlay.hud.get_hunt_pointer()
+		var resources := overlay.hud.get_node(^"Resources") as Control
+		overlay.hud.set_health(8.0, 8.0)
+		overlay.hud.set_ammo(9, 9)
+		overlay.hud.set_dash_charges(2, 2)
+		overlay.hud.set_floor(41, true)
+		overlay.hud.set_wave(1, 3)
+		overlay.hud.set_hunt_level(0.5)
+		await frames(2)  # containers sort a frame later
+		check_near(meter.get_global_rect().get_center().x, ui_size.x * 0.5, "hunt line is centred at %s" % ui_size, 1.0)
+		check(meter.get_global_rect().position.y < 140.0, "hunt line is at the top at %s" % ui_size)
+		check(not meter.get_global_rect().intersects(resources.get_global_rect()), "hunt line does not cover the pips at %s" % ui_size)
+
+		# Every corner and side: the arrow and its word stay on the screen.
+		for at: Vector3 in [
+			Vector3(60.0, 0.0, 0.0), Vector3(-60.0, 0.0, 0.0), Vector3(0.0, 0.0, 60.0), Vector3(0.0, 0.0, -60.0),
+			Vector3(60.0, 0.0, 60.0), Vector3(-60.0, 0.0, 60.0), Vector3(60.0, 0.0, -60.0), Vector3(-60.0, 0.0, -60.0),
+		]:
+			var speaker := _speaker(at, viewport)
+			overlay.hud.start_hunt_call(speaker, 3.0)
+			await frames(2)
+			check(pointer.is_arrow_visible(), "arrow for a speaker at %s at %s" % [at, ui_size])
+			check(screen.grow(-HuntPointer.EDGE_MARGIN + 0.5).has_point(pointer.get_arrow_position()), "arrow for %s is on the screen at %s" % [at, ui_size])
+			check(not pointer.get_label_rect().grow(HuntPointer.ARROW_SIZE * 0.5).has_point(pointer.get_arrow_position()), "the word does not cover the arrow for %s at %s" % [at, ui_size])
+			for line in _off_screen(overlay.hud, screen):
+				failures.append("HUD off-screen during a call at %s, speaker %s: %s" % [ui_size, at, line])
+			overlay.hud.end_hunt_call()
+			speaker.queue_free()
+	return true
