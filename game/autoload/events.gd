@@ -10,6 +10,11 @@ signal player_died(hit: HitInfo)
 signal ammo_changed(current: int, maximum: int)
 ## The player's gun fired a round (hit or miss).
 signal player_shot(from: Vector3, to: Vector3)
+## The player started a melee swing (hit or miss).
+signal player_swung
+## The player pulled the trigger on an empty magazine.
+signal player_dry_fired
+signal player_dashed
 ## `index` starts at 0.
 signal wave_started(index: int, total: int)
 ## Last wave is dead and the clear beat has passed.
