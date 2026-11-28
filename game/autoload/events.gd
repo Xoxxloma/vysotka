@@ -8,6 +8,12 @@ signal enemy_died(enemy: Node3D, hit: HitInfo)
 signal player_hit(hit: HitInfo)
 signal player_died(hit: HitInfo)
 signal ammo_changed(current: int, maximum: int)
+## The player's gun fired a round (hit or miss).
+signal player_shot(from: Vector3, to: Vector3)
+## `index` starts at 0.
+signal wave_started(index: int, total: int)
+## Last wave is dead and the clear beat has passed.
+signal room_cleared
 ## Short gameplay freeze and camera shake requests (stage 2 game feel).
 signal hit_stop_requested(duration_sec: float)
 signal camera_shake_requested(trauma: float)
