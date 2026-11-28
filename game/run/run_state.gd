@@ -5,6 +5,8 @@ class_name RunState
 extends RefCounted
 
 const OFFER_SIZE := 3
+## Multiplier of every floor's enemy budget; read when a run starts.
+const BUDGET_SCALE_KEY := &"run/budget_scale"
 
 var run_seed: int = 0
 var floors: Array[FloorPlan] = []
@@ -19,7 +21,7 @@ static func start(p_seed: int) -> RunState:
 	Tuning.remove_modifiers_with_prefix(ImplantDef.SOURCE_PREFIX)
 	var run := RunState.new()
 	run.run_seed = p_seed
-	run.floors = RunPlanner.plan(p_seed)
+	run.floors = RunPlanner.plan(p_seed, Tuning.f(BUDGET_SCALE_KEY, 1.0))
 	return run
 
 

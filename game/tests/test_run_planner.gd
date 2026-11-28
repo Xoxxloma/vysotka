@@ -100,6 +100,23 @@ func test_difficulty_rises_floor_by_floor() -> bool:
 	return true
 
 
+func test_budget_scale_changes_enemy_count_but_not_rooms() -> bool:
+	var normal := RunPlanner.plan(42)
+	var doubled := RunPlanner.plan(42, 2.0)
+	var normal_enemies := 0
+	var doubled_enemies := 0
+	for index in normal.size():
+		check_eq(doubled[index].template_id, normal[index].template_id, "floor %d keeps its room" % normal[index].number)
+		check_eq(doubled[index].seed, normal[index].seed, "floor %d keeps its sub-seed" % normal[index].number)
+		if not normal[index].is_boss:
+			check_eq(doubled[index].budget, normal[index].budget * 2, "floor %d budget is doubled" % normal[index].number)
+		normal_enemies += normal[index].enemy_count()
+		doubled_enemies += doubled[index].enemy_count()
+	check(doubled_enemies > normal_enemies * 3 / 2, "a doubled budget brings many more enemies (%d vs %d)" % [doubled_enemies, normal_enemies])
+	check_eq(RunPlanner.describe(RunPlanner.plan(42, 2.0)), RunPlanner.describe(doubled), "a scaled plan is reproducible too")
+	return true
+
+
 func test_every_template_is_playable() -> bool:
 	var ids: Array[StringName] = RoomTemplates.IDS.duplicate()
 	ids.append(RoomTemplates.BOSS_ID)

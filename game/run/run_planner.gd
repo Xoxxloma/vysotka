@@ -34,7 +34,9 @@ static func floor_count() -> int:
 	return FIRST_FLOOR - LAST_FLOOR + 1
 
 
-static func plan(run_seed: int) -> Array[FloorPlan]:
+## `budget_scale` multiplies every floor's enemy budget (1.0 = the designed curve):
+## the one knob for "floors are too short / too long" on a playtest.
+static func plan(run_seed: int, budget_scale: float = 1.0) -> Array[FloorPlan]:
 	var seeds := RandomNumberGenerator.new()
 	seeds.seed = run_seed
 	var floors: Array[FloorPlan] = []
@@ -52,7 +54,7 @@ static func plan(run_seed: int) -> Array[FloorPlan]:
 			floor_plan.waves = [BOSS_WAVE.duplicate()]
 		else:
 			floor_plan.template_id = _pick_template(rng, index, previous_template)
-			floor_plan.budget = BUDGETS[mini(index, BUDGETS.size() - 1)]
+			floor_plan.budget = maxi(roundi(BUDGETS[mini(index, BUDGETS.size() - 1)] * budget_scale), 1)
 			floor_plan.waves = _make_waves(rng, index, floor_plan.budget)
 		previous_template = floor_plan.template_id
 		floors.append(floor_plan)
