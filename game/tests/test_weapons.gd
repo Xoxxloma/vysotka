@@ -408,3 +408,85 @@ func test_swing_and_dry_click_are_reported_for_sound() -> bool:
 	Events.player_swung.disconnect(on_swing)
 	Events.player_dry_fired.disconnect(on_dry)
 	return true
+
+
+## Owner that can dash and die, like the player.
+class DashingStub:
+	extends AimStub
+
+	var dashing: bool = false
+	var health: Health
+
+	func _init() -> void:
+		health = Health.new()
+		health.name = "Health"
+		add_child(health)
+
+	func is_dashing() -> bool:
+		return dashing
+
+
+func _make_dashing_loadout() -> Loadout:
+	var stub := DashingStub.new()
+	_aim = stub
+	var loadout := LOADOUT_SCENE.instantiate() as Loadout
+	stub.add_child(loadout)
+	add_node(stub)
+	return loadout
+
+
+func test_attacks_pressed_during_dash_come_out_after_it() -> bool:
+	var loadout := _make_dashing_loadout()
+	var stub := _aim as DashingStub
+	var dummy := _make_dummy(Vector3(0.0, 0.0, -1.5))
+	await physics_frames(SETTLE_FRAMES)
+	var swings := [0]
+	loadout.melee.swing_started.connect(func() -> void: swings[0] += 1)
+
+	stub.dashing = true
+	loadout.melee.press()
+	loadout.gun.press()
+	check(not loadout.melee.try_swing(), "a direct swing is refused during the dash")
+	check(not loadout.gun.try_fire(), "a direct shot is refused during the dash")
+	# Longer than both buffers (0.1 s): the press must outlive the whole dash.
+	await seconds(0.3)
+	check_eq(swings[0], 0, "no swing while the dash is running")
+	check_eq(loadout.gun.ammo, 6, "no shot while the dash is running")
+	check_near(dummy.health.hp, 10.0, "no damage out of the dash")
+	stub.dashing = false
+	await physics_frames(2)
+	check_eq(swings[0], 1, "the swing pressed during the dash starts right after it")
+	check_eq(loadout.gun.ammo, 5, "the shot pressed during the dash comes out right after it")
+	return true
+
+
+func test_disabling_cancels_swing_in_windup() -> bool:
+	var loadout := _make_loadout()
+	var dummy := _make_dummy(Vector3(0.0, 0.0, -1.5))
+	await physics_frames(SETTLE_FRAMES)
+	await _spend(loadout.gun, 3)
+	var resolved := [0]
+	loadout.melee.swing_resolved.connect(func(_hits: int, _kills: int) -> void: resolved[0] += 1)
+	check(loadout.melee.try_swing(), "swing started")
+	await physics_frames(1)
+	loadout.enabled = false
+	await physics_frames(SWING_FRAMES)
+	check_near(dummy.health.hp, 10.0, "a swing cancelled in its windup deals no damage")
+	check_eq(loadout.gun.ammo, 3, "and returns no ammo")
+	check_eq(resolved[0], 0, "it never lands")
+	loadout.enabled = true
+	check(not loadout.melee.try_swing(), "the cancelled swing still spent its cooldown")
+	return true
+
+
+func test_swing_of_dead_owner_deals_no_damage() -> bool:
+	var loadout := _make_dashing_loadout()
+	var stub := _aim as DashingStub
+	var dummy := _make_dummy(Vector3(0.0, 0.0, -1.5))
+	await physics_frames(SETTLE_FRAMES)
+	check(loadout.melee.try_swing(), "swing started")
+	# Dies in the windup; nobody has disabled the loadout yet.
+	stub.health.apply_hit(HitInfo.make(99.0, HitInfo.KIND_CONTACT))
+	await physics_frames(SWING_FRAMES)
+	check_near(dummy.health.hp, 10.0, "the swing of an owner who died in the windup deals no damage")
+	return true

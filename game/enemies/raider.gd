@@ -35,9 +35,7 @@ var _struck: Array[Hurtbox] = []
 
 func _ready() -> void:
 	super._ready()
-	telegraph = Telegraph.new()
-	telegraph.name = "Telegraph"
-	add_child(telegraph)
+	telegraph = make_telegraph()
 
 
 func _tuning() -> Dictionary[StringName, float]:

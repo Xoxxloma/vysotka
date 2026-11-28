@@ -260,6 +260,19 @@ func has_clear_line(point: Vector3) -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
+## Creates this enemy's floor telegraph as its child, cut to the room when the
+## room's rectangle is known.
+func make_telegraph() -> Telegraph:
+	var decal := Telegraph.new()
+	decal.name = "Telegraph"
+	if room_nav != null and room_nav.has_method(&"bounds"):
+		var room: Variant = room_nav.call(&"bounds")
+		if room is Rect2:
+			decal.clip_rect = room
+	add_child(decal)
+	return decal
+
+
 ## Player hurtboxes whose centre is within `radius` (flat) of `centre`.
 func player_hurtboxes_near(centre: Vector3, radius: float) -> Array[Hurtbox]:
 	var out: Array[Hurtbox] = []

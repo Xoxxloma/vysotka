@@ -52,7 +52,7 @@ func _ready() -> void:
 
 
 func is_ready_to_swing() -> bool:
-	return _cooldown_left <= 0.0 and not _swinging
+	return _cooldown_left <= 0.0 and not _swinging and not owner_is_dashing()
 
 
 ## Starts a swing; the hit lands after `melee/windup`. False while cooling down.
@@ -85,6 +85,12 @@ func _use() -> bool:
 	return try_swing()
 
 
+## The swing in its windup never lands. Its cooldown still runs.
+func _cancel() -> void:
+	_swinging = false
+	_windup_left = 0.0
+
+
 func _advance(delta: float) -> void:
 	_cooldown_left = maxf(_cooldown_left - delta, 0.0)
 	if _arc_left > 0.0:
@@ -99,6 +105,9 @@ func _advance(delta: float) -> void:
 
 func _resolve_swing() -> void:
 	_swinging = false
+	if owner_is_dead():
+		swing_resolved.emit(0, 0)
+		return
 	var origin := attack_origin()
 	var aim := aim_direction()
 	var reach := tune(&"melee/range")

@@ -24,7 +24,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"gun/empty_refill_mult": 1.0,
 }
 const TRACER_SEC := 0.06
-const TRACER_WIDTH := 0.05
+const TRACER_WIDTH := 0.08
 const TRACER_COLOR := Color(1.0, 0.95, 0.3, 0.9)
 
 var ammo: int = 0
@@ -77,9 +77,10 @@ func add_ammo(count: int) -> int:
 	return ammo - before
 
 
-## Fires one round. False while cooling down or empty (empty also emits dry_fired).
+## Fires one round. False while cooling down, while the owner dashes, or empty
+## (empty also emits dry_fired).
 func try_fire() -> bool:
-	if _cooldown_left > 0.0:
+	if _cooldown_left > 0.0 or owner_is_dashing():
 		return false
 	if ammo <= 0:
 		dry_fired.emit()
@@ -150,7 +151,7 @@ func _buffer_sec() -> float:
 
 ## A press waits out the cooldown, then is spent on a shot or on a dry click.
 func _use() -> bool:
-	if _cooldown_left > 0.0:
+	if _cooldown_left > 0.0 or owner_is_dashing():
 		return false
 	try_fire()
 	return true

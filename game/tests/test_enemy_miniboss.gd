@@ -105,12 +105,12 @@ func test_boss_follows_enemy_contract() -> bool:
 	var room_nav := RoomNav.new(layout)
 	var boss := _spawn_boss(Vector3.ZERO, null, room_nav)
 	check(boss.is_in_group(&"enemies"), "in group `enemies`")
-	check_near(boss.health.hp, 40.0, "boss/hp")
+	check_near(boss.health.hp, 90.0, "boss/hp")
 	check_eq(boss.display_name, "Управдом", "name for the death screen")
 	check_near(boss.nav.agent_radius, 0.9, "routes on a grid for its wide body")
-	check_eq((boss.get_node(^"HpLabel") as Label3D).text, "Управдом  40/40", "hp is shown above the head")
+	check_eq((boss.get_node(^"HpLabel") as Label3D).text, "Управдом  90/90", "hp is shown above the head")
 	boss.hurtbox.take_hit(_bullet_hit(3.0))
-	check_eq((boss.get_node(^"HpLabel") as Label3D).text, "Управдом  37/40", "the label follows the hp")
+	check_eq((boss.get_node(^"HpLabel") as Label3D).text, "Управдом  87/90", "the label follows the hp")
 	for key: StringName in Miniboss.TUNING:
 		check(Tuning.has_key(key), "boss key `%s` registered in _ready" % key)
 	return true
@@ -332,6 +332,22 @@ func test_volley_dies_on_cover() -> bool:
 	return true
 
 
+func test_boss_does_not_volley_at_a_target_behind_cover() -> bool:
+	_begin()
+	var target := _make_target(Vector3(0.0, 0.0, -16.0), 100.0)
+	_make_wall(Vector3(0.0, 1.5, -13.0), Vector3(40.0, 3.0, 1.0))
+	var boss := _spawn_boss(Vector3.ZERO, target)
+	var attacks: Array[Miniboss.Attack] = []
+	boss.attack_started.connect(func(started: Miniboss.Attack) -> void: attacks.append(started))
+	await seconds(1.5)
+	check_eq(attacks.size(), 0, "far away and no clear line: it keeps walking instead of firing into the wall")
+	check(boss.global_position.z < -3.0, "it closes in, z %s" % boss.global_position.z)
+	check(await _wait_until(func() -> bool: return not attacks.is_empty(), 240), "it attacks once it is near enough")
+	if not attacks.is_empty():
+		check_eq(attacks[0], Miniboss.Attack.CHARGE, "the first attack is the charge, not a volley")
+	return true
+
+
 func test_phase_two_summons_once() -> bool:
 	_begin()
 	var target := _make_target(Vector3(0.0, 0.0, -30.0), 100.0)
@@ -343,10 +359,10 @@ func test_phase_two_summons_once() -> bool:
 		outside_tree_at_signal[0] = outside_tree_at_signal[0] and not enemy.is_inside_tree()
 	)
 	await physics_frames(SETTLE_FRAMES)
-	boss.hurtbox.take_hit(_bullet_hit(19.0))
+	boss.hurtbox.take_hit(_bullet_hit(44.0))
 	await physics_frames(SETTLE_FRAMES)
 	check_eq(called.size(), 0, "no summons above boss/phase2_at")
-	check_eq(boss.phase, 1, "still phase one at 21/40")
+	check_eq(boss.phase, 1, "still phase one at 46/90")
 	check_near(boss.recovery_scale(), 1.0, "normal recoveries in phase one")
 
 	boss.hurtbox.take_hit(_bullet_hit(1.0))

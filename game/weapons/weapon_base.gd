@@ -13,12 +13,14 @@ const MIN_BUFFER_SEC := 0.001
 
 ## Node with get_aim_direction() (the player). Loadout sets it.
 var aimer: Node = null
-## False: input is ignored and a buffered press is dropped. Direct try_*() calls still work.
+## False: input is ignored, a buffered press is dropped and an attack in progress
+## is cancelled (the owner died, a menu opened). Direct try_*() calls still work.
 var enabled: bool = true:
 	set(value):
 		enabled = value
 		if not enabled:
 			_buffer_left = 0.0
+			_cancel()
 
 var _buffer_left: float = 0.0
 
@@ -34,6 +36,9 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed(_action()):
 		press()
 	if _buffer_left <= 0.0:
+		return
+	# A press made during the dash waits for the dash to end, however long it is.
+	if owner_is_dashing():
 		return
 	if _use():
 		_buffer_left = 0.0
@@ -51,6 +56,25 @@ func press() -> void:
 ## Reads one of this weapon's Tuning keys. An unknown key is a script error.
 func tune(key: StringName) -> float:
 	return Tuning.f(key, _tuning()[key])
+
+
+## True while the owner is in its dash: no attack comes out of the i-frames.
+func owner_is_dashing() -> bool:
+	if not is_instance_valid(aimer) or not aimer.has_method(&"is_dashing"):
+		return false
+	var dashing: Variant = aimer.call(&"is_dashing")
+	return dashing is bool and dashing
+
+
+## True when the owner has a Health child and it is dead.
+func owner_is_dead() -> bool:
+	if not is_instance_valid(aimer):
+		return false
+	var node := aimer.get_node_or_null(^"Health")
+	if node is Health:
+		var owner_health: Health = node
+		return owner_health.is_dead()
+	return false
 
 
 ## Flat, normalized, never zero.
@@ -108,6 +132,11 @@ func _buffer_sec() -> float:
 
 ## Advance cooldowns and visuals. Runs before input is read.
 func _advance(_delta: float) -> void:
+	pass
+
+
+## Drop an attack that has started but not landed yet.
+func _cancel() -> void:
 	pass
 
 

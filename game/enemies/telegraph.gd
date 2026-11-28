@@ -13,8 +13,13 @@ const FLOOR_Y := 0.04
 const CIRCLE_SEGMENTS := 48
 const ARC_SEGMENTS := 10
 const RING_WIDTH := 0.1
-const ALPHA_ZONE := 0.4
+const ALPHA_ZONE := 0.5
 const ALPHA_STRONG := 0.85
+
+## The room on XZ (x = world X, y = world Z). Everything drawn is cut to it, so
+## a zone never shows on top of a wall or outside the room. No area: nothing is cut.
+## Nobody can stand out there, so the cut never hides a place that takes damage.
+var clip_rect: Rect2 = Rect2()
 
 var _shape: ImmediateMesh
 
@@ -71,23 +76,22 @@ func show_circle(centre: Vector3, radius: float, fill: float) -> void:
 	_shape.clear_surfaces()
 	var outer := circle_points(centre, radius)
 	var inner := circle_points(centre, maxf(radius - RING_WIDTH, 0.0))
-	_shape.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	_shape.surface_set_color(Color(DANGER, ALPHA_STRONG))
+	# The ring is many short pieces: a piece that leaves the room is simply skipped.
+	var ring := PackedVector3Array()
 	for i in outer.size():
 		var next := (i + 1) % outer.size()
-		_vertex(outer[i])
-		_vertex(outer[next])
-		_vertex(inner[next])
-		_vertex(outer[i])
-		_vertex(inner[next])
-		_vertex(inner[i])
-	_shape.surface_end()
+		if not (_in_room(outer[i]) and _in_room(outer[next])):
+			continue
+		ring.append_array([outer[i], outer[next], inner[next], outer[i], inner[next], inner[i]])
+	if not ring.is_empty():
+		_shape.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+		_shape.surface_set_color(Color(DANGER, ALPHA_STRONG))
+		for point in ring:
+			_vertex(point)
+		_shape.surface_end()
 	var grown := radius * clampf(fill, 0.0, 1.0)
 	if grown > 0.01:
-		var disc := PackedVector3Array([centre])
-		disc.append_array(circle_points(centre, grown))
-		disc.append(disc[1])
-		_add_fan(disc, ALPHA_ZONE)
+		_add_fan(circle_points(centre, grown), ALPHA_ZONE)
 	visible = true
 
 
@@ -114,16 +118,45 @@ static func circle_points(centre: Vector3, radius: float) -> PackedVector3Array:
 	return out
 
 
+## Fills a convex outline, cut to the room.
 func _add_fan(points: PackedVector3Array, alpha: float) -> void:
-	if points.size() < 3:
-		return
-	_shape.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	_shape.surface_set_color(Color(DANGER, alpha))
-	for i in range(1, points.size() - 1):
-		_vertex(points[0])
-		_vertex(points[i])
-		_vertex(points[i + 1])
-	_shape.surface_end()
+	for piece in _cut_to_room(points):
+		if piece.size() < 3:
+			continue
+		_shape.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+		_shape.surface_set_color(Color(DANGER, alpha))
+		for i in range(1, piece.size() - 1):
+			_vertex(piece[0])
+			_vertex(piece[i])
+			_vertex(piece[i + 1])
+		_shape.surface_end()
+
+
+## A convex outline cut by a rectangle stays convex, so each piece can be fanned.
+func _cut_to_room(points: PackedVector3Array) -> Array[PackedVector3Array]:
+	var pieces: Array[PackedVector3Array] = []
+	if not clip_rect.has_area():
+		pieces.append(points)
+		return pieces
+	var outline := PackedVector2Array()
+	for point in points:
+		outline.append(Vector2(point.x, point.z))
+	var room := PackedVector2Array([
+		clip_rect.position,
+		Vector2(clip_rect.end.x, clip_rect.position.y),
+		clip_rect.end,
+		Vector2(clip_rect.position.x, clip_rect.end.y),
+	])
+	for cut: PackedVector2Array in Geometry2D.intersect_polygons(outline, room):
+		var piece := PackedVector3Array()
+		for corner in cut:
+			piece.append(Vector3(corner.x, 0.0, corner.y))
+		pieces.append(piece)
+	return pieces
+
+
+func _in_room(point: Vector3) -> bool:
+	return not clip_rect.has_area() or clip_rect.grow(0.001).has_point(Vector2(point.x, point.z))
 
 
 func _vertex(point: Vector3) -> void:

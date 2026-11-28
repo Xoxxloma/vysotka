@@ -20,7 +20,7 @@ enum Attack { NONE, SLAM, CHARGE, VOLLEY }
 const RAIDER_SCENE := preload("res://enemies/raider.tscn")
 const PROJECTILE_SCENE := preload("res://enemies/enemy_projectile.tscn")
 const TUNING: Dictionary[StringName, float] = {
-	&"boss/hp": 40.0,
+	&"boss/hp": 90.0,
 	&"boss/speed": 3.2,
 	&"boss/knockback_scale": 0.1,
 	&"boss/near_range": 4.0,
@@ -55,6 +55,8 @@ const AIM_LINE_LENGTH := 40.0
 ## The charge probe floats this far above the floor so the floor never blocks it.
 const PROBE_LIFT := 0.15
 const PROBE_SHRINK := 0.05
+## How soon it looks again for a clear line when a volley was due but the target is behind cover.
+const VOLLEY_RETRY_SEC := 0.25
 const TIMER_EPSILON := 0.00001
 
 var state: State = State.IDLE
@@ -83,9 +85,7 @@ var _struck: Array[Hurtbox] = []
 func _ready() -> void:
 	separation_enabled = false
 	super._ready()
-	telegraph = Telegraph.new()
-	telegraph.name = "Telegraph"
-	add_child(telegraph)
+	telegraph = make_telegraph()
 	if health != null:
 		health.changed.connect(_on_health_changed)
 		_on_health_changed(health.hp, health.max_hp)
@@ -218,8 +218,13 @@ func _enter_recovery(recovery_key: StringName) -> void:
 ## Short walk at the target between attacks, then the attack that fits the distance.
 func _stalk(delta: float) -> void:
 	if _timer_done(delta):
-		begin_attack(choose_attack(distance_to_target()))
-		return
+		var next := choose_attack(distance_to_target())
+		# No volley into a column: keep closing in until there is a clear line
+		# or the target is near enough for another attack.
+		if next != Attack.VOLLEY or has_clear_line(target.global_position):
+			begin_attack(next)
+			return
+		_state_left = VOLLEY_RETRY_SEC
 	if distance_to_target() > tune(&"boss/near_range") * STALK_STOP_RATIO:
 		walk_to(target.global_position, tune(&"boss/speed"), delta)
 		if move_velocity.length_squared() > 0.0001:

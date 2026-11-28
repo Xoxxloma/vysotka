@@ -170,6 +170,27 @@ func test_projectile_names_its_shooter_even_after_its_death() -> bool:
 	return true
 
 
+func test_telegraph_is_cut_to_the_room() -> bool:
+	_begin()
+	var decal := Telegraph.new()
+	_world.add_child(decal)
+	var corner := Vector3(9.0, 0.0, 5.0)
+	decal.show_circle(corner, 3.0, 1.0)
+	check_near(decal.mesh.get_aabb().end.x, 12.0, "without a room the circle is drawn whole", 0.01)
+	decal.clip_rect = Rect2(-10.0, -6.0, 20.0, 12.0)
+	decal.show_circle(corner, 3.0, 1.0)
+	var box := decal.mesh.get_aabb()
+	check(box.end.x <= 10.01 and box.end.z <= 6.01, "the circle stops at the room's walls, got %s" % box)
+	check_near(box.position.x, 6.0, "inside the room the circle is untouched", 0.01)
+	decal.show_polygon(Telegraph.sweep_outline(Vector3(0.0, 0.0, 4.0), Vector3.BACK, 1.6, deg_to_rad(50.0), 2.4))
+	check(decal.mesh.get_aabb().end.z <= 6.01, "a raider's zone stops at the wall too")
+	decal.show_line(Vector3(9.0, 0.0, 0.0), Vector3(14.0, 0.0, 0.0), 2.2, 0.4)
+	check(decal.mesh.get_aabb().end.x <= 10.01, "a lane stops at the wall too")
+	decal.show_circle(Vector3(40.0, 0.0, 0.0), 3.0, 1.0)
+	check(decal.visible, "a zone fully outside the room draws nothing and does not fail")
+	return true
+
+
 func test_spawn_in_keeps_enemy_inactive_and_invulnerable() -> bool:
 	_begin()
 	var target := _make_target(Vector3(0.0, 0.0, -1.9))

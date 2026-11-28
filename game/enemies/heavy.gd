@@ -31,9 +31,7 @@ var _slam_centre: Vector3 = Vector3.ZERO
 
 func _ready() -> void:
 	super._ready()
-	telegraph = Telegraph.new()
-	telegraph.name = "Telegraph"
-	add_child(telegraph)
+	telegraph = make_telegraph()
 
 
 ## Centre of the slam being telegraphed.
