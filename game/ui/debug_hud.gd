@@ -67,7 +67,7 @@ func get_spin_box(key: StringName) -> SpinBox:
 func changed_values_text() -> String:
 	var lines := PackedStringArray()
 	for key in Tuning.keys():
-		var value := Tuning.f(key, 0.0)
+		var value := Tuning.base(key, 0.0)
 		if not is_equal_approx(value, Tuning.default_of(key)):
 			lines.append("%s = %s (default %s)" % [key, snappedf(value, 0.001), Tuning.default_of(key)])
 	if lines.is_empty():
@@ -171,7 +171,8 @@ func _make_row(key: StringName, label_text: String) -> HBoxContainer:
 	spin.step = 0.01
 	spin.custom_arrow_step = _arrow_step(Tuning.default_of(key))
 	spin.custom_minimum_size.x = SPIN_WIDTH
-	spin.set_value_no_signal(Tuning.f(key, 0.0))
+	# The HUD edits base values; implant modifiers apply on top of them.
+	spin.set_value_no_signal(Tuning.base(key, 0.0))
 	spin.value_changed.connect(func(value: float) -> void: Tuning.set_value(key, value))
 	row.add_child(spin)
 	_spin_boxes[key] = spin
@@ -194,10 +195,10 @@ func _on_tuning_registered(_key: StringName) -> void:
 		_rebuild_rows.call_deferred()
 
 
-func _on_tuning_value_changed(key: StringName, value: float) -> void:
+func _on_tuning_value_changed(key: StringName, _value: float) -> void:
 	var spin: SpinBox = _spin_boxes.get(key)
 	if spin != null:
-		spin.set_value_no_signal(value)
+		spin.set_value_no_signal(Tuning.base(key, 0.0))
 
 
 func _on_ammo_changed(current: int, maximum: int) -> void:
