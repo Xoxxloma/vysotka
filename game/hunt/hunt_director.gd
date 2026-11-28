@@ -1,7 +1,11 @@
-## The house hunts the player. On every floor a meter fills with time; when it is
-## full, one of the room's loudspeakers calls for reinforcements. A bullet in the
-## calling loudspeaker stops the call. A call that runs out brings a wave, and
-## the next wave on this floor is bigger.
+## The house hunts the player: a loudspeaker calls for reinforcements. A bullet
+## in the calling loudspeaker stops the call. A call that runs out brings a wave,
+## and the next wave on this floor is bigger.
+##
+## What starts a call depends on the floor:
+##  - a big floor: a snitch who reached a loudspeaker (Events.hunt_call_requested).
+##    The call lasts only while he lives and stays at it;
+##  - one arena (the first design): a meter that fills with time.
 ## Rules and numbers: docs/features/hunt/design.md.
 ##
 ## Owns no visuals and no sound: the loudspeaker shows its own call, the HUD and
@@ -15,7 +19,7 @@ extends Node
 enum State {
 	## No hunt on this floor: boss floor, a room without loudspeakers, floor over.
 	OFF,
-	## The meter is filling.
+	## Between calls: the meter is filling (arena) or the house waits for a snitch (big floor).
 	RISING,
 	## A loudspeaker is counting down.
 	CALLING,
@@ -29,6 +33,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"hunt/wave_budget": 2.0,
 	&"hunt/wave_growth": 1.0,
 }
+## A caller pushed farther than this from his loudspeaker has dropped the call.
+const CALLER_REACH := 2.5
 
 var state: State = State.OFF
 ## 0..1: how close the next call is.
@@ -44,6 +50,12 @@ var _speaker_scene: PackedScene
 var _enemy_scenes: Dictionary[StringName, PackedScene] = {}
 var _speakers: Array[Node3D] = []
 var _calling: Node3D
+## Who holds the call in progress (a snitch), or null for a call the meter started.
+var _caller: Node3D
+## True for a call a caller holds; false for one the meter started.
+var _held: bool = false
+## False: calls start only on request, the meter stays empty.
+var _timed: bool = true
 ## Which loudspeaker calls next.
 var _rng: RandomNumberGenerator
 ## Who comes. A stream of its own: stopping a call must not change which loudspeaker calls next.
@@ -55,6 +67,7 @@ func _ready() -> void:
 	# Register every key now so the debug HUD lists them from the first frame.
 	for key in TUNING:
 		_tuned(key)
+	Events.hunt_call_requested.connect(request_call)
 
 
 func _physics_process(delta: float) -> void:
@@ -92,6 +105,7 @@ func start_floor(plan: FloorPlan) -> void:
 	_floor_index = RunPlanner.FIRST_FLOOR - plan.number
 	calls_completed = 0
 	calls_interrupted = 0
+	_timed = not plan.is_big()
 	if plan.is_boss or _speaker_scene == null:
 		return
 	var layout := _arena.layout
@@ -132,12 +146,32 @@ func advance(delta: float) -> void:
 			state = State.RISING
 			_calm()
 		return
-	if state != State.RISING:
+	if state == State.CALLING and _held and not _caller_holds():
+		_interrupt(_calling)
+		return
+	if state != State.RISING or not _timed:
 		return
 	level = minf(level + delta / maxf(_tuned(&"hunt/fill_time"), 0.01), 1.0)
 	Events.hunt_level_changed.emit(level)
 	if level >= 1.0:
 		_begin_call()
+
+
+## `caller` stands at `speaker` and calls the house. True when the call began;
+## false when the hunt is off, another call is in progress or the loudspeaker is
+## not one of this floor. The call is dropped when the caller dies or is pushed
+## away from the loudspeaker.
+func request_call(caller: Node3D, speaker: Node3D) -> bool:
+	if state != State.RISING or _tuned(&"hunt/enabled") < 0.5:
+		return false
+	if not is_instance_valid(caller) or not _speakers.has(speaker):
+		return false
+	if not _waves.is_running():
+		return false
+	_caller = caller
+	_held = true
+	_start_call(speaker)
+	return true
 
 
 ## The loudspeaker that is counting down right now, or null.
@@ -182,8 +216,14 @@ func _free_speakers() -> void:
 
 
 func _begin_call() -> void:
+	_caller = null
+	_held = false
+	_start_call(_speakers[_rng.randi() % _speakers.size()])
+
+
+func _start_call(speaker: Node3D) -> void:
 	var duration := maxf(_tuned(&"hunt/call_duration"), 0.0)
-	_calling = _speakers[_rng.randi() % _speakers.size()]
+	_calling = speaker
 	state = State.CALLING
 	Events.hunt_call_started.emit(_calling, duration)
 	# Last: a zero duration finishes the call inside start_call().
@@ -195,6 +235,8 @@ func _calm() -> void:
 	if is_instance_valid(_calling):
 		_calling.call(&"cancel_call")
 	_calling = null
+	_caller = null
+	_held = false
 	level = 0.0
 	Events.hunt_level_changed.emit(level)
 	Events.hunt_stopped.emit()
@@ -202,6 +244,8 @@ func _calm() -> void:
 
 func _restart_meter() -> void:
 	_calling = null
+	_caller = null
+	_held = false
 	level = 0.0
 	state = State.RISING
 	Events.hunt_level_changed.emit(level)
@@ -213,6 +257,25 @@ func _on_call_interrupted(speaker: Node3D) -> void:
 	calls_interrupted += 1
 	_restart_meter()
 	Events.hunt_call_interrupted.emit(speaker)
+
+
+## Stops the call in progress from this side: the caller is gone.
+func _interrupt(speaker: Node3D) -> void:
+	if is_instance_valid(speaker):
+		speaker.call(&"cancel_call")
+	_on_call_interrupted(speaker)
+
+
+## True while the snitch who started the call is alive and at his loudspeaker.
+func _caller_holds() -> bool:
+	if not is_instance_valid(_caller) or not _caller.is_inside_tree() or not is_instance_valid(_calling):
+		return false
+	var health := _caller.get_node_or_null(^"Health") as Health
+	if health != null and health.is_dead():
+		return false
+	var offset := _caller.global_position - _calling.global_position
+	offset.y = 0.0
+	return offset.length() <= CALLER_REACH
 
 
 func _on_call_finished(speaker: Node3D) -> void:

@@ -42,7 +42,7 @@ func test_composed_floor_is_four_halls_in_one_rectangle() -> bool:
 			check(layout.is_free(point, 0.6), "hall %d: post %s is free" % [index, point])
 		total_spawns += hall.enemy_spawns.size()
 	check_eq(layout.enemy_spawns.size(), total_spawns, "the floor lists every post of every hall")
-	check(layout.speakers.is_empty(), "a big floor has no loudspeakers yet")
+	check_eq(layout.speakers.size(), 4, "a loudspeaker for every hall")
 	check(layout.obstacle_height < 2.0, "walls between halls are low")
 	check(layout.obstacle_height > WeaponBase.ATTACK_HEIGHT, "and still stop a bullet")
 	return true
@@ -166,4 +166,27 @@ func test_run_state_reads_the_big_floors_switch() -> bool:
 	Tuning.add_modifier(SOURCE, RunState.BIG_FLOORS_KEY, Tuning.Op.SET, 0.0)
 	check(not RunState.start(42).floors[0].is_big(), "switched off: arenas")
 	Tuning.remove_modifiers(SOURCE)
+	return true
+
+
+func test_every_hall_has_a_loudspeaker_on_its_outer_wall() -> bool:
+	for run_seed in SEEDS:
+		for floor_plan in RunPlanner.plan(run_seed, 1.0, true):
+			if floor_plan.is_boss:
+				continue
+			var label := "seed %d floor %d" % [run_seed, floor_plan.number]
+			var layout := floor_plan.make_layout()
+			check_eq(layout.speakers.size(), layout.halls.size(), "%s: one loudspeaker per hall" % label)
+			for index in layout.speakers.size():
+				var point := layout.speakers[index]
+				var normal := layout.inward_normal(point)
+				check(normal != Vector2.ZERO, "%s: loudspeaker %d is on an outer wall" % [label, index])
+				# The wall nearest to the camera is a low curb: nothing can hang on it.
+				check(normal != Vector2(0.0, -1.0), "%s: loudspeaker %d is not on the near wall" % [label, index])
+				var front := point + normal * FloorComposer.SPEAKER_CLEARANCE
+				check(layout.halls[index].rect.has_point(front), "%s: loudspeaker %d belongs to its hall" % [label, index])
+				check(layout.is_free(front, 1.0), "%s: loudspeaker %d has free floor in front of it" % [label, index])
+				var nav := RoomNav.new(layout)
+				var path := nav.find_path(_vec3(layout.player_spawn), _vec3(front))
+				check(not path.is_empty(), "%s: loudspeaker %d can be walked to" % [label, index])
 	return true

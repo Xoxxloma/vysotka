@@ -28,6 +28,10 @@ const DOOR_COUNT := 4
 const DOOR_SHIFT_NS := 6.0
 const DOOR_SHIFT_WE := 9.0
 const ID := &"big"
+## Where a hall's loudspeaker may slide along its wall when the middle is taken.
+const SPEAKER_SHIFTS: Array[float] = [0.0, 3.0, -3.0, 6.0, -6.0]
+## Free floor a loudspeaker needs in front of itself: its own body and the snitch who calls from it.
+const SPEAKER_CLEARANCE := 1.3
 
 
 static func hall_count() -> int:
@@ -85,7 +89,29 @@ static func compose(
 	obstacles.append_array(_partitions(doors, closed_door))
 	layout.obstacles = obstacles
 	layout.enemy_spawns = all_spawns
+	for index in hall_count():
+		layout.speakers.append(_speaker_point(layout, cell_of(index)))
 	return layout
+
+
+## One loudspeaker per hall, on the hall's outer wall: the north wall for the far
+## halls, a side wall for the near ones (nothing hangs on the wall next to the camera).
+static func _speaker_point(layout: RoomLayout, cell: Vector2i) -> Vector2:
+	var half := layout.size * 0.5
+	var centre := cell_centre(cell)
+	var fallback := Vector2.ZERO
+	for shift in SPEAKER_SHIFTS:
+		var point: Vector2
+		if cell.y == 0:
+			point = Vector2(centre.x + shift, -half.y)
+		else:
+			point = Vector2(-half.x if cell.x == 0 else half.x, centre.y + shift)
+		if shift == 0.0:
+			fallback = point
+		var front := point + layout.inward_normal(point) * SPEAKER_CLEARANCE
+		if layout.is_free(front, SPEAKER_CLEARANCE - 0.05):
+			return point
+	return fallback
 
 
 ## The two walls between the halls, cut into pieces by the doorways.

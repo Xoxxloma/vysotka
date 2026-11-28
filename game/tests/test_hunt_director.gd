@@ -350,3 +350,104 @@ func test_stopping_calls_does_not_change_which_loudspeaker_calls_next() -> bool:
 	check_eq(orders[0], orders[1], "the order of calls is the floor's, whatever the player does")
 	_teardown()
 	return true
+
+
+## Builds a big floor of run 42 (by floor index) with one stub enemy alive and starts the hunt on it.
+func _start_big_floor(index: int = 1) -> FloorPlan:
+	var plan := RunPlanner.plan(42, 1.0, true)[index]
+	_arena.build(plan.make_layout())
+	var wave := WaveDef.new()
+	wave.add(StubEnemy.make_scene(), 1)
+	var waves: Array[WaveDef] = [wave]
+	_waves.start(waves, _arena, _player, plan.rng(FloorPlan.STREAM_SPAWNS))
+	_hunt.start_floor(plan)
+	return plan
+
+
+## A stub enemy standing at the loudspeaker, as a snitch does.
+func _caller_at(speaker: Node3D) -> Node3D:
+	var caller: Node3D = StubEnemy.new()
+	add_node(caller)
+	caller.global_position = speaker.global_position - speaker.global_basis.z * 1.0
+	return caller
+
+
+func test_on_a_big_floor_nobody_calls_until_a_snitch_asks() -> bool:
+	_build()
+	_start_big_floor()
+	check_eq(_hunt.get_speakers().size(), 4, "a loudspeaker in every hall")
+	_hunt.advance(FILL_TIME * 5.0)
+	check_near(_hunt.level, 0.0, "the meter does not fill by itself")
+	check(_started.is_empty(), "and nobody calls")
+	var speaker := _hunt.get_speakers()[2]
+	var caller := _caller_at(speaker)
+	Events.hunt_call_requested.emit(caller, speaker)
+	check_eq(_hunt.calling_speaker(), speaker, "the loudspeaker the snitch stands at calls")
+	check_eq(_started, [speaker] as Array[Node3D], "hunt_call_started names it")
+	check(not _hunt.request_call(caller, _hunt.get_speakers()[0]), "a second call cannot start during the first")
+	speaker.call(&"run_out")
+	check_eq(_arrived.size(), 1, "a call that runs out brings a wave")
+	check_eq(_hunt.calls_completed, 1, "and is counted")
+	check(_hunt.request_call(caller, speaker), "the snitch can call again afterwards")
+	_teardown()
+	return true
+
+
+func test_a_call_lasts_only_while_the_snitch_lives_and_stays() -> bool:
+	_build()
+	_start_big_floor()
+	var speaker := _hunt.get_speakers()[1]
+	var caller := _caller_at(speaker)
+	check(_hunt.request_call(caller, speaker), "the call starts")
+	_hunt.advance(0.1)
+	check_eq(_hunt.calling_speaker(), speaker, "it goes on while he stands there")
+	caller.global_position += Vector3(HuntDirector.CALLER_REACH + 0.5, 0.0, 0.0)
+	_hunt.advance(0.1)
+	check(_hunt.calling_speaker() == null, "pushed away from the loudspeaker: the call is dropped")
+	check_eq(_interrupted, [speaker] as Array[Node3D], "as an interrupted call")
+	check_eq(speaker.get(&"calls_cancelled"), 1, "the loudspeaker is silenced")
+	check(_arrived.is_empty(), "nobody comes")
+
+	caller.global_position = speaker.global_position - speaker.global_basis.z * 1.0
+	check(_hunt.request_call(caller, speaker), "he comes back and calls again")
+	(caller.get_node(^"Health") as Health).apply_hit(HitInfo.make(99.0, HitInfo.KIND_BULLET))
+	_hunt.advance(0.1)
+	check(_hunt.calling_speaker() == null, "killed: the call is dropped")
+	check_eq(_hunt.calls_interrupted, 2, "both drops are counted as stopped calls")
+	check(_arrived.is_empty(), "and nobody comes")
+	_teardown()
+	return true
+
+
+func test_a_bullet_in_the_loudspeaker_stops_a_snitch_call_too() -> bool:
+	_build()
+	_start_big_floor()
+	var speaker := _hunt.get_speakers()[3]
+	var caller := _caller_at(speaker)
+	_hunt.request_call(caller, speaker)
+	speaker.call(&"shoot")
+	check(_hunt.calling_speaker() == null, "the call is over")
+	check_eq(_interrupted, [speaker] as Array[Node3D], "hunt_call_interrupted names the loudspeaker")
+	check(_arrived.is_empty(), "nobody comes")
+	_hunt.advance(0.1)
+	check_eq(_interrupted.size(), 1, "the living snitch does not stop it a second time")
+	_teardown()
+	return true
+
+
+func test_a_request_is_refused_when_the_hunt_cannot_call() -> bool:
+	_build()
+	_start_big_floor()
+	var speaker := _hunt.get_speakers()[0]
+	var caller := _caller_at(speaker)
+	var stranger := Node3D.new()
+	add_node(stranger)
+	check(not _hunt.request_call(caller, stranger), "a node that is no loudspeaker of this floor")
+	Tuning.add_modifier(SOURCE, &"hunt/enabled", Tuning.Op.SET, 0.0)
+	check(not _hunt.request_call(caller, speaker), "the hunt is switched off")
+	Tuning.add_modifier(SOURCE, &"hunt/enabled", Tuning.Op.SET, 1.0)
+	_hunt.stop()
+	check(not _hunt.request_call(caller, speaker), "the hunt on this floor is over")
+	check(_started.is_empty(), "no call was announced")
+	_teardown()
+	return true
