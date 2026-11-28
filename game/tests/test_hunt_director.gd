@@ -82,7 +82,7 @@ static func _stub_scenes() -> Dictionary[StringName, PackedScene]:
 	var stub := StubEnemy.make_scene()
 	return {
 		RunPlanner.RAIDER: stub, RunPlanner.SHOOTER: stub,
-		RunPlanner.HEAVY: stub, RunPlanner.MINIBOSS: stub,
+		RunPlanner.HEAVY: stub, RunPlanner.MINIBOSS: stub, RunPlanner.SNITCH: stub,
 	}
 
 

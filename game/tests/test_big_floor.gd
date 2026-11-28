@@ -125,7 +125,9 @@ func test_big_plan_follows_the_floor_rules() -> bool:
 			for hall in 4:
 				var group: Array = floor_plan.groups[hall]
 				check(not group.is_empty(), "%s: hall %d is not empty" % [label, hall])
-				check(group.size() <= RunPlanner.MAX_PER_HALL, "%s: hall %d size cap" % [label, hall])
+				var fighters := group.size() - group.count(RunPlanner.SNITCH)
+				check(fighters <= RunPlanner.MAX_PER_HALL, "%s: hall %d size cap" % [label, hall])
+				check(fighters >= 1, "%s: hall %d has somebody to fight" % [label, hall])
 				check(group.count(RunPlanner.SHOOTER) <= RunPlanner.MAX_SHOOTERS_PER_WAVE, "%s: hall %d shooter cap" % [label, hall])
 				spent += RunPlanner.cost_of(group)
 				for id: StringName in group:
@@ -189,4 +191,39 @@ func test_every_hall_has_a_loudspeaker_on_its_outer_wall() -> bool:
 				var nav := RoomNav.new(layout)
 				var path := nav.find_path(_vec3(layout.player_spawn), _vec3(front))
 				check(not path.is_empty(), "%s: loudspeaker %d can be walked to" % [label, index])
+	return true
+
+
+func test_a_snitch_is_an_event_and_never_stands_in_the_start_hall() -> bool:
+	var floors_with := 0
+	var floors_total := 0
+	for run_seed in range(1, 41):
+		var floors := RunPlanner.plan(run_seed, 1.0, true)
+		for index in floors.size():
+			var floor_plan := floors[index]
+			var label := "seed %d floor %d" % [run_seed, floor_plan.number]
+			var snitches := 0
+			for hall in floor_plan.groups.size():
+				var count: int = floor_plan.groups[hall].count(RunPlanner.SNITCH)
+				snitches += count
+				if hall == floor_plan.start_hall:
+					check_eq(count, 0, "%s: no snitch in the start hall" % label)
+			check(snitches <= 1, "%s: at most one snitch" % label)
+			if index == 0 or floor_plan.is_boss:
+				check_eq(snitches, 0, "%s: no snitch on the first floor and at the boss" % label)
+			elif index == 1:
+				check_eq(snitches, 1, "%s: the floor that introduces the snitch always has one" % label)
+			else:
+				floors_total += 1
+				floors_with += snitches
+	check(floors_with * 100 >= floors_total * 35 and floors_with * 100 <= floors_total * 65,
+		"about half of the later floors have a snitch (%d of %d)" % [floors_with, floors_total])
+	var classic := RunPlanner.plan(42)
+	for floor_plan in classic:
+		for wave in floor_plan.waves:
+			check(not wave.has(RunPlanner.SNITCH), "arenas of the first design have no snitch")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for attempt in 50:
+		check(not RunPlanner.reinforcement(rng, 6, 12).has(RunPlanner.SNITCH), "reinforcements never bring a snitch")
 	return true

@@ -30,7 +30,7 @@ func _build() -> void:
 	var stub := StubEnemy.make_scene()
 	var scenes: Dictionary[StringName, PackedScene] = {
 		RunPlanner.RAIDER: stub, RunPlanner.SHOOTER: stub,
-		RunPlanner.HEAVY: stub, RunPlanner.MINIBOSS: stub,
+		RunPlanner.HEAVY: stub, RunPlanner.MINIBOSS: stub, RunPlanner.SNITCH: stub,
 	}
 	_director.setup(arena, _player, _waves, scenes)
 

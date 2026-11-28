@@ -10,13 +10,16 @@ const RAIDER := &"raider"
 const SHOOTER := &"shooter"
 const HEAVY := &"heavy"
 const MINIBOSS := &"miniboss"
+## Does not fight: runs to a loudspeaker and calls the house. Never bought out of
+## the budget and never picked at random: the planner places him (see _place_snitch).
+const SNITCH := &"snitch"
 
 ## What one enemy costs out of the floor budget.
-const COST: Dictionary[StringName, int] = {RAIDER: 1, SHOOTER: 2, HEAVY: 4}
+const COST: Dictionary[StringName, int] = {RAIDER: 1, SHOOTER: 2, HEAVY: 4, SNITCH: 0}
 ## How often an archetype is picked when it is affordable.
 const WEIGHT: Dictionary[StringName, int] = {RAIDER: 3, SHOOTER: 2, HEAVY: 1}
 ## Floors from the top (0 = floor 50) at which an archetype first appears.
-const UNLOCK_AT: Dictionary[StringName, int] = {RAIDER: 0, SHOOTER: 1, HEAVY: 3}
+const UNLOCK_AT: Dictionary[StringName, int] = {RAIDER: 0, SHOOTER: 1, HEAVY: 3, SNITCH: 1}
 ## Enemy budget per regular floor, from floor 50 down to 42: the difficulty curve.
 ## Sized from the soak bot: with the first curve (3..16) it cleared a floor in about
 ## 6 s, far under the 40-60 s target even allowing for a human being several times slower.
@@ -31,6 +34,9 @@ const BIG_BUDGETS: Array[int] = [16, 20, 26, 32, 38, 44, 50, 56, 62]
 const START_HALL_SHARE := 0.6
 ## Doorways sit on a grid of this many metres, so their position reads as a choice of a few.
 const DOOR_STEP := 3.0
+## A snitch is an event, not a fixture: the floor he first appears on always has
+## one, every later big floor has one this often.
+const SNITCH_CHANCE_PERCENT := 50
 ## From this floor index the last wave always opens with a heavy, so the hardest
 ## archetype is a certainty in the second half and not a lucky roll.
 const HEAVY_GUARANTEED_FROM := 5
@@ -173,6 +179,23 @@ static func _make_halls(rng: RandomNumberGenerator, index: int, floor_plan: Floo
 		if group.is_empty():
 			group.append(RAIDER)
 		floor_plan.groups[hall] = group
+	_place_snitch(rng, index, floor_plan)
+
+
+## Adds a snitch to one of the halls the player does not start in, on the floors
+## that have one. Rolled last, so it never changes the rest of the floor.
+static func _place_snitch(rng: RandomNumberGenerator, index: int, floor_plan: FloorPlan) -> void:
+	var roll := rng.randi() % 100
+	var pick := rng.randi()
+	if index < UNLOCK_AT[SNITCH]:
+		return
+	if index > UNLOCK_AT[SNITCH] and roll >= SNITCH_CHANCE_PERCENT:
+		return
+	var halls: Array[int] = []
+	for hall in floor_plan.groups.size():
+		if hall != floor_plan.start_hall:
+			halls.append(hall)
+	floor_plan.groups[halls[pick % halls.size()]].append(SNITCH)
 
 
 static func _make_waves(rng: RandomNumberGenerator, index: int, budget: int) -> Array[Array]:

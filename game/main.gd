@@ -15,6 +15,7 @@ const ENEMY_SCENES: Dictionary[StringName, PackedScene] = {
 	RunPlanner.SHOOTER: preload("res://enemies/shooter.tscn"),
 	RunPlanner.HEAVY: preload("res://enemies/heavy.tscn"),
 	RunPlanner.MINIBOSS: preload("res://enemies/miniboss.tscn"),
+	RunPlanner.SNITCH: preload("res://enemies/snitch.tscn"),
 }
 
 ## Seed for the next scene load; 0 means "pick a random one". Static, so it
