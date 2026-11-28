@@ -19,10 +19,13 @@ enum Flash { NONE, SILENCED, CALLED }
 
 ## How far into the room the speaker and its hurtbox reach from the wall.
 const REACH := 0.8
-## Float32 in the shape: 0.46 keeps it safely above the 0.45 the contract asks for.
-const HURT_RADIUS := 0.46
-## Hurtbox centre in front of the wall, so a shot meets it before the wall.
-const HURT_FORWARD := 0.34
+## The hurtbox is a slab on the wall, seen by bullets only during a call.
+## It must stay thinner than the player's body radius (0.4): the muzzle of a
+## player hugging the wall is then never inside it, so a shot fired away from
+## the speaker flies into the room instead of landing on the speaker.
+const HURT_DEPTH := 0.34
+const HURT_WIDTH := 1.0
+const HURT_HEIGHT := 1.0
 const TIMER_EPSILON := 0.00001
 
 ## Gun yellow: the one thing in the room that asks for a bullet.
@@ -61,11 +64,15 @@ var _bar_material: StandardMaterial3D
 
 
 ## Accepts bullets only, and only while `open`. Everything else is a miss, so a
-## melee or dash hit never earns ammo from a speaker.
+## melee or dash hit never earns ammo from a speaker. While closed it is on no
+## physics layer: a bullet passes through a silent speaker.
 class SpeakerHurtbox:
 	extends Hurtbox
 
-	var open: bool = false
+	var open: bool = false:
+		set(value):
+			open = value
+			collision_layer = Layers.ENEMY_HURTBOX if open else 0
 
 	func take_hit(hit: HitInfo) -> bool:
 		if not open or hit == null or hit.kind != HitInfo.KIND_BULLET:
@@ -170,12 +177,12 @@ func _set_hurtbox_open(value: bool) -> void:
 func _build_hurtbox() -> void:
 	var own := SpeakerHurtbox.new()
 	own.name = "Hurtbox"
-	own.collision_layer = Layers.ENEMY_HURTBOX
+	own.collision_layer = 0
 	own.collision_mask = 0
 	own.monitoring = false
-	own.position = Vector3(0.0, WeaponBase.ATTACK_HEIGHT, -HURT_FORWARD)
-	var shape := SphereShape3D.new()
-	shape.radius = HURT_RADIUS
+	own.position = Vector3(0.0, WeaponBase.ATTACK_HEIGHT, -HURT_DEPTH * 0.5)
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(HURT_WIDTH, HURT_HEIGHT, HURT_DEPTH)
 	var collider := CollisionShape3D.new()
 	collider.shape = shape
 	own.add_child(collider)

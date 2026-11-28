@@ -14,6 +14,8 @@ const SWING_FRAMES := 6
 const CALL_SEC := 0.5
 const CALL_TICKS := 30
 const LONG_CALL_SEC := 60.0
+## Body radius of the player: as close to a wall as its centre, and its muzzle, gets.
+const PLAYER_RADIUS := 0.4
 
 
 class AimStub:
@@ -86,25 +88,28 @@ func test_contract_and_placement() -> bool:
 	check(speaker.hurtbox != null, "has a hurtbox")
 	if speaker.hurtbox == null:
 		return true
-	check_eq(speaker.hurtbox.collision_layer, Layers.ENEMY_HURTBOX, "hurtbox layer")
+	check_eq(speaker.hurtbox.collision_layer, 0, "a quiet speaker is on no layer: bullets do not see it")
 	check_eq(speaker.hurtbox.collision_mask, 0, "hurtbox scans nothing")
 	check_near(speaker.hurtbox.position.y, WeaponBase.ATTACK_HEIGHT, "hurtbox centre at the attack height")
 	check_near(speaker.hurtbox.position.x, 0.0, "hurtbox centred across the speaker")
-	var forward := -speaker.hurtbox.position.z
-	check(forward >= 0.3 and forward <= 0.45, "hurtbox centre is in front of the wall, got %s" % forward)
-	var radius := 0.0
+	var slab := Vector3.ZERO
 	for child in speaker.hurtbox.get_children():
 		var collider := child as CollisionShape3D
-		if collider != null and collider.shape is SphereShape3D:
-			radius = (collider.shape as SphereShape3D).radius
-	check(radius >= 0.45, "hurtbox radius at least 0.45, got %s" % radius)
-	check(forward + radius <= Loudspeaker.REACH + 0.001, "hurtbox stays within reach of the wall")
+		if collider != null and collider.shape is BoxShape3D:
+			slab = (collider.shape as BoxShape3D).size
+	check(slab.x >= 0.9, "hurtbox at least 0.45 to each side of the axis, got %s" % slab)
+	var front := -speaker.hurtbox.position.z + slab.z * 0.5
+	var back := -speaker.hurtbox.position.z - slab.z * 0.5
+	check_near(back, 0.0, "the hurtbox starts at the wall", 0.01)
+	# The player's body radius is 0.4: its muzzle must never be inside the hurtbox.
+	check(front >= 0.25 and front <= PLAYER_RADIUS - 0.03, "the hurtbox is thinner than the player's body, got %s" % front)
 
 	# Nothing but the hurtbox takes part in physics: no body on `world`, nothing to walk into.
 	var colliders := speaker.find_children("*", "CollisionObject3D", true, false)
 	check_eq(colliders.size(), 1, "the hurtbox is the only collision object")
 
 	speaker.start_call(LONG_CALL_SEC)
+	check_eq(speaker.hurtbox.collision_layer, Layers.ENEMY_HURTBOX, "a calling speaker is on the enemy hurtbox layer")
 	await physics_frames(2)
 	for child in speaker.get_children():
 		var part := child as MeshInstance3D
@@ -113,6 +118,14 @@ func test_contract_and_placement() -> bool:
 		var box := part.transform * part.get_aabb()
 		check(box.position.z >= -Loudspeaker.REACH - 0.001, "%s stays within reach of the wall, got %s" % [part.name, box])
 		check(box.end.z <= 0.001, "%s does not go into the wall, got %s" % [part.name, box])
+	speaker.cancel_call()
+	check_eq(speaker.hurtbox.collision_layer, 0, "off the layer again after a cancel")
+	speaker.start_call(LONG_CALL_SEC)
+	speaker.hurtbox.take_hit(_hit(HitInfo.KIND_BULLET))
+	check_eq(speaker.hurtbox.collision_layer, 0, "off the layer again after an interruption")
+	speaker.start_call(0.0)
+	await physics_frames(2)
+	check_eq(speaker.hurtbox.collision_layer, 0, "off the layer again after the call ran out")
 	return true
 
 
@@ -242,7 +255,15 @@ func test_pause_stops_the_countdown() -> bool:
 	return true
 
 
-func test_real_gun_silences_a_speaker_on_a_wall() -> bool:
+func _make_dummy(at: Vector3) -> Dummy:
+	var dummy := DUMMY_SCENE.instantiate() as Dummy
+	dummy.respawn = false
+	dummy.position = at
+	add_node(dummy)
+	return dummy
+
+
+func test_real_gun_silences_a_calling_speaker_on_a_wall() -> bool:
 	var speaker := _make_speaker()
 	_make_wall_behind(Vector3.ZERO)
 	var heard := Listener.new(speaker)
@@ -252,48 +273,133 @@ func test_real_gun_silences_a_speaker_on_a_wall() -> bool:
 	var ends: Array[Vector3] = []
 	gun.fired.connect(func(_from: Vector3, to: Vector3) -> void: ends.append(to))
 
-	# Quiet speaker: the round is spent and stops on it, nothing else happens.
-	check(gun.try_fire(), "shot at the quiet speaker")
-	check_eq(heard.interrupted, 0, "a quiet speaker ignores the bullet")
-	check_eq(ends.size(), 1, "fired emitted")
-	if ends.size() == 1:
-		check(ends[0].z < -0.5, "the round stops on the speaker, before the wall, got %s" % ends[0])
-	await seconds(GUN_WAIT)
-
 	speaker.start_call(LONG_CALL_SEC)
-	await physics_frames(3)
-	check(gun.try_fire(), "shot at the calling speaker")
+	check(gun.try_fire(), "shot at the speaker in the very tick its call starts")
 	check_eq(heard.interrupted, 1, "the ray finds the speaker and silences it")
 	check(not speaker.is_calling(), "the call is over")
-	check_eq(gun.ammo, 4, "two rounds spent, none returned")
+	check_eq(gun.ammo, 5, "one round spent, none returned")
+	check_eq(ends.size(), 1, "fired emitted")
+	if ends.size() == 1:
+		check_near(ends[0].z, -Loudspeaker.HURT_DEPTH, "the round stops on the speaker, before the wall", 0.01)
 	await seconds(GUN_WAIT)
 
-	# Along the wall, from a player hugging it.
-	_aim.position = Vector3(-4.0, 0.0, -0.4)
-	_aim.direction = Vector3.RIGHT
+	# From the side, aimed at the speaker on the wall.
+	_aim.position = Vector3(-4.0, 0.0, -1.5)
+	_aim.direction = speaker.hurtbox.global_position - _aim.position
 	speaker.start_call(LONG_CALL_SEC)
 	await physics_frames(3)
-	check(gun.try_fire(), "shot along the wall")
-	check_eq(heard.interrupted, 2, "a shot along the wall silences it too")
+	check(gun.try_fire(), "shot from the side")
+	check_eq(heard.interrupted, 2, "a shot from the side silences it too")
 	await seconds(GUN_WAIT)
 
-	# Standing inside the speaker's own space: the muzzle is within the hurtbox.
-	_aim.position = Vector3(0.0, 0.0, -0.4)
+	# Point blank: the player's back cannot be closer, the muzzle is right at the speaker.
+	_aim.position = Vector3(0.0, 0.0, -PLAYER_RADIUS)
 	_aim.direction = Vector3.BACK
 	speaker.start_call(LONG_CALL_SEC)
 	await physics_frames(3)
-	check(gun.try_fire(), "point-blank shot")
+	check(gun.try_fire(), "point-blank shot at the speaker")
 	check_eq(heard.interrupted, 3, "a point-blank shot silences it too")
 	check_eq(heard.finished, 0, "no call ran out")
 	return true
 
 
+## QA Q6-1, case A: the player stands with the back to the wall under a silent
+## speaker and shoots into the room.
+func test_silent_speaker_does_not_swallow_shots_of_a_player_under_it() -> bool:
+	var speaker := _make_speaker()
+	_make_wall_behind(Vector3.ZERO)
+	var heard := Listener.new(speaker)
+	var dummy := _make_dummy(Vector3(0.0, 0.0, -6.5))
+	var loadout := _make_loadout(Vector3(0.0, 0.0, -0.5), Vector3.FORWARD)
+	await physics_frames(SETTLE_FRAMES)
+	var flights: Array[float] = []
+	loadout.gun.fired.connect(func(from: Vector3, to: Vector3) -> void: flights.append(from.distance_to(to)))
+	# Every place the report names: 0.4-0.6 m from the wall, up to 0.3 m off the axis.
+	var shots := 0
+	for from_wall: float in [PLAYER_RADIUS, 0.5, 0.6]:
+		for aside: float in [-0.3, 0.0, 0.3]:
+			_aim.position = Vector3(aside, 0.0, -from_wall)
+			_aim.direction = dummy.global_position - _aim.position
+			loadout.gun.add_ammo(1)
+			var hp := dummy.health.hp
+			check(loadout.gun.try_fire(), "shot fired %s m from the wall, %s m aside" % [from_wall, aside])
+			shots += 1
+			check(dummy.health.hp < hp or dummy.health.is_dead(), "the shot reaches the enemy from %s m, %s m aside" % [from_wall, aside])
+			dummy.health.reset()
+			await seconds(GUN_WAIT)
+	check_eq(flights.size(), shots, "every shot left the gun")
+	for flight in flights:
+		check(flight > 5.0, "the bullet flies into the room, it flew %s m" % flight)
+	check_eq(heard.interrupted, 0, "a silent speaker has nothing to interrupt")
+
+	# Into the wall through the silent speaker: the round reaches the wall.
+	var ends: Array[Vector3] = []
+	loadout.gun.fired.connect(func(_from: Vector3, to: Vector3) -> void: ends.append(to))
+	_aim.position = Vector3(0.0, 0.0, -4.0)
+	_aim.direction = Vector3.BACK
+	loadout.gun.add_ammo(1)
+	check(loadout.gun.try_fire(), "shot into the silent speaker")
+	if ends.size() == 1:
+		check_near(ends[0].z, 0.0, "the round passes the silent speaker and stops on the wall", 0.01)
+	return true
+
+
+## QA Q6-1, case B: an enemy at the wall beyond a silent speaker, the player
+## shoots at it along the wall.
+func test_silent_speaker_does_not_shield_an_enemy_at_the_wall() -> bool:
+	_make_speaker()
+	_make_wall_behind(Vector3.ZERO)
+	var loadout := _make_loadout(Vector3(-4.0, 0.0, -0.5), Vector3.RIGHT)
+	await physics_frames(SETTLE_FRAMES)
+	for from_wall: float in [0.45, 0.6]:
+		var dummy := _make_dummy(Vector3(1.2, 0.0, -from_wall))
+		await physics_frames(SETTLE_FRAMES)
+		_aim.direction = dummy.global_position - _aim.position
+		loadout.gun.add_ammo(1)
+		check(loadout.gun.try_fire(), "shot along the wall")
+		check(dummy.health.hp < 10.0, "the shot reaches the enemy %s m from the wall" % from_wall)
+		dummy.queue_free()
+		await seconds(GUN_WAIT)
+	return true
+
+
+## QA Q6-1, case C: the player stands under the calling speaker and shoots away
+## from it. The muzzle is outside the hurtbox, so the shot is an ordinary one.
+func test_shot_fired_away_from_a_calling_speaker_does_not_stop_it() -> bool:
+	var speaker := _make_speaker()
+	_make_wall_behind(Vector3.ZERO)
+	var heard := Listener.new(speaker)
+	var dummy := _make_dummy(Vector3(0.0, 0.0, -6.5))
+	var loadout := _make_loadout(Vector3(0.0, 0.0, -0.5), Vector3.FORWARD)
+	await physics_frames(SETTLE_FRAMES)
+	speaker.start_call(LONG_CALL_SEC)
+	await physics_frames(3)
+	for from_wall: float in [PLAYER_RADIUS, 0.5, 0.6]:
+		for aside: float in [-0.3, 0.0, 0.3]:
+			_aim.position = Vector3(aside, 0.0, -from_wall)
+			_aim.direction = dummy.global_position - _aim.position
+			loadout.gun.add_ammo(1)
+			var hp := dummy.health.hp
+			check(loadout.gun.try_fire(), "shot fired %s m from the wall, %s m aside" % [from_wall, aside])
+			check(dummy.health.hp < hp or dummy.health.is_dead(), "the shot reaches the enemy from %s m, %s m aside" % [from_wall, aside])
+			dummy.health.reset()
+			await seconds(GUN_WAIT)
+	# Along the wall, past the speaker, at an enemy on its other side.
+	var beyond := _make_dummy(Vector3(1.2, 0.0, -0.5))
+	await physics_frames(SETTLE_FRAMES)
+	_aim.position = Vector3(-4.0, 0.0, -0.5)
+	_aim.direction = Vector3.RIGHT
+	loadout.gun.add_ammo(1)
+	check(loadout.gun.try_fire(), "shot along the wall past the calling speaker")
+	check(beyond.health.hp < 10.0, "it reaches the enemy beyond the speaker")
+	check(speaker.is_calling(), "the call goes on: nobody shot at the speaker")
+	check_eq(heard.interrupted, 0, "no interruption")
+	return true
+
+
 func test_bullet_does_not_pass_through_the_speaker() -> bool:
 	var speaker := _make_speaker()
-	var dummy := DUMMY_SCENE.instantiate() as Dummy
-	dummy.respawn = false
-	dummy.position = Vector3(0.0, 0.0, 3.0)
-	add_node(dummy)
+	var dummy := _make_dummy(Vector3(0.0, 0.0, 3.0))
 	var loadout := _make_loadout(Vector3(0.0, 0.0, -6.0), Vector3.BACK)
 	await physics_frames(SETTLE_FRAMES)
 	speaker.start_call(LONG_CALL_SEC)
