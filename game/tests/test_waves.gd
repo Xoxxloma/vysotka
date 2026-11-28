@@ -35,13 +35,45 @@ class SummonerStub:
 	signal summoned(enemy: Node3D)
 
 
+## Follows the garrison contract of the real enemies: spawn_dormant / wake / is_dormant.
+class SleeperStub:
+	extends WaveStubEnemy
+
+	var dormant: bool = false
+	var put_to_sleep: bool = false
+	var wake_delay: float = -1.0
+	var wake_calls: int = 0
+
+	func spawn_dormant() -> void:
+		dormant = true
+		put_to_sleep = true
+
+	func wake(delay: float) -> void:
+		dormant = false
+		wake_delay = delay
+		wake_calls += 1
+
+	func is_dormant() -> bool:
+		return dormant
+
+
+## The halls of the garrison tests: a plain 40 x 20 m room, a hall at each end
+## and a corridor between them where the target starts.
+const WEST := Rect2(-20.0, -10.0, 12.0, 20.0)
+const EAST := Rect2(8.0, -10.0, 12.0, 20.0)
+const WEST_POSTS: Array[Vector3] = [Vector3(-15.0, 0.0, -5.0), Vector3(-15.0, 0.0, 5.0), Vector3(-12.0, 0.0, 0.0)]
+const EAST_POSTS: Array[Vector3] = [Vector3(15.0, 0.0, -5.0), Vector3(15.0, 0.0, 5.0), Vector3(12.0, 0.0, 0.0)]
+
 var _arena: Arena
 var _target: Node3D
 var _director: WaveDirector
 
 
-func _stub_node(kind: StringName, summoner: bool = false) -> WaveStubEnemy:
+func _stub_node(kind: StringName, summoner: bool = false, sleeper: bool = false) -> WaveStubEnemy:
 	var root: WaveStubEnemy = SummonerStub.new() if summoner else WaveStubEnemy.new()
+	if sleeper:
+		root.free()
+		root = SleeperStub.new()
 	root.name = "Stub"
 	root.set_meta(&"kind", kind)
 	var health := Health.new()
@@ -52,8 +84,8 @@ func _stub_node(kind: StringName, summoner: bool = false) -> WaveStubEnemy:
 	return root
 
 
-func _stub_scene(kind: StringName, summoner: bool = false) -> PackedScene:
-	var root := _stub_node(kind, summoner)
+func _stub_scene(kind: StringName, summoner: bool = false, sleeper: bool = false) -> PackedScene:
+	var root := _stub_node(kind, summoner, sleeper)
 	var scene := PackedScene.new()
 	var error := scene.pack(root)
 	root.free()
@@ -526,4 +558,375 @@ func test_same_seed_gives_the_same_reinforcement_points() -> bool:
 	for other_seed in [78, 79, 80, 81]:
 		different = different or _reinforcement_record(other_seed) != first
 	check(different, "other seeds change the reinforcement layout")
+	return true
+
+
+func _sleeper_scene(kind: StringName) -> PackedScene:
+	return _stub_scene(kind, false, true)
+
+
+func _garrison(scene: PackedScene, count: int, zone: Rect2, posts: Array[Vector3], awake: bool = false) -> WaveDef:
+	var def := WaveDef.new().add(scene, count)
+	def.zone = zone
+	def.posts = PackedVector3Array(posts)
+	def.awake_at_start = awake
+	return def
+
+
+## The plain two-hall room with the target in the corridor between the halls.
+func _setup_halls() -> void:
+	var layout := RoomLayout.new()
+	layout.size = Vector2(40.0, 20.0)
+	_setup(Vector3.ZERO, layout)
+
+
+func _garrison_kinds(index: int) -> String:
+	var kinds := ""
+	for node in _director.get_garrison_enemies(index):
+		kinds += String(node.get_meta(&"kind"))
+	return kinds
+
+
+func _dormant_count(index: int) -> int:
+	var count := 0
+	for node in _director.get_garrison_enemies(index):
+		if (node as SleeperStub).is_dormant():
+			count += 1
+	return count
+
+
+func test_garrisons_stand_asleep_from_the_start() -> bool:
+	_setup_halls()
+	check(_tuned(&"wave/alert_delay") > 0.0, "wave/alert_delay is registered")
+	var started := [0]
+	var woken: Array[int] = []
+	_director.wave_started.connect(func(_index: int, _total: int) -> void: started[0] += 1)
+	_director.garrison_woken.connect(func(index: int) -> void: woken.append(index))
+	var waves: Array[WaveDef] = [
+		_garrison(_sleeper_scene(&"w"), 3, WEST, WEST_POSTS),
+		_garrison(_sleeper_scene(&"e"), 2, EAST, EAST_POSTS),
+	]
+	check(waves[0].is_garrison(), "a wave with a zone is a garrison")
+	check(not WaveDef.new().is_garrison(), "a wave without a zone is not")
+	_director.start(waves, _arena, _target, _rng(1))
+
+	check(_director.is_running(), "a floor of garrisons is running")
+	check_eq(_director.garrison_count(), 2, "both garrisons are counted")
+	check_eq(_director.garrisons_cleared(), 0, "none is cleared")
+	check_eq(_director.wave_count, 0, "garrisons are not counted as waves")
+	check_eq(_director.wave_index, -1, "there is no current wave")
+	check_eq(started[0], 0, "no wave_started for a garrison")
+	check_eq(_director.alive_count(), 5, "every garrison is placed at start()")
+	check_eq(_director.get_enemies().size(), 5, "get_enemies includes the sleepers")
+	check_eq(_garrison_kinds(0), "www", "the first garrison has its own enemies")
+	check_eq(_garrison_kinds(1), "ee", "and the second its own")
+
+	var seen: Array[Vector3] = []
+	for index in 2:
+		var posts := WEST_POSTS if index == 0 else EAST_POSTS
+		check(not _director.is_garrison_awake(index), "garrison %d is asleep" % index)
+		for node in _director.get_garrison_enemies(index):
+			var enemy := node as SleeperStub
+			check(enemy.put_to_sleep and enemy.is_dormant(), "a garrison enemy is spawned dormant")
+			check_near(enemy.spawn_duration, -1.0, "and gets no spawn telegraph")
+			check(enemy.target == _target, "setup passes the target")
+			check(enemy.set_up_before_tree, "setup runs before add_child")
+			check(posts.has(enemy.global_position), "it stands on a post of its garrison")
+			check(not seen.has(enemy.global_position), "one enemy per post")
+			seen.append(enemy.global_position)
+
+	_director.advance(_tuned(&"wave/timeout") * 3.0)
+	check_eq(_dormant_count(0) + _dormant_count(1), 5, "time alone wakes nobody, the wave timeout included")
+	check_eq(woken.size(), 0, "no garrison_woken")
+	check(not _director.is_garrison_awake(-1) and not _director.is_garrison_awake(2), "an index out of range is not awake")
+	return true
+
+
+func test_target_entering_a_zone_wakes_only_that_garrison() -> bool:
+	_setup_halls()
+	var woken: Array[int] = []
+	_director.garrison_woken.connect(func(index: int) -> void: woken.append(index))
+	var waves: Array[WaveDef] = [
+		_garrison(_sleeper_scene(&"w"), 3, WEST, WEST_POSTS),
+		_garrison(_sleeper_scene(&"e"), 2, EAST, EAST_POSTS),
+	]
+	_director.start(waves, _arena, _target, _rng(1))
+	_target.global_position = Vector3(-7.5, 0.0, 0.0)
+	_director.advance(DT)
+	check_eq(woken.size(), 0, "half a metre outside the zone wakes nobody")
+
+	_target.global_position = Vector3(-8.5, 0.0, 9.0)
+	_director.advance(DT)
+	check_eq(str(woken), str([0]), "entering the west hall wakes garrison 0")
+	check(_director.is_garrison_awake(0), "it is awake")
+	check(not _director.is_garrison_awake(1), "the other garrison is not")
+	check_eq(_dormant_count(0), 0, "every member of the entered garrison is woken")
+	check_eq(_dormant_count(1), 2, "the other garrison sleeps on")
+	for node in _director.get_garrison_enemies(0):
+		var enemy := node as SleeperStub
+		check_near(enemy.wake_delay, _tuned(&"wave/alert_delay"), "wake gets wave/alert_delay")
+		check_eq(enemy.wake_calls, 1, "woken once")
+
+	_director.advance(DT)
+	_director.advance(DT)
+	check_eq(str(woken), str([0]), "staying in the zone does not wake it again")
+	check_eq((_director.get_garrison_enemies(0)[0] as SleeperStub).wake_calls, 1, "and wake is not called again")
+
+	_target.global_position = Vector3(10.0, 0.0, -3.0)
+	_director.advance(DT)
+	check_eq(str(woken), str([0, 1]), "the east hall wakes garrison 1")
+	check_eq(_dormant_count(1), 0, "all of it")
+	return true
+
+
+func test_hurting_a_member_wakes_its_garrison() -> bool:
+	_setup_halls()
+	var woken: Array[int] = []
+	_director.garrison_woken.connect(func(index: int) -> void: woken.append(index))
+	var waves: Array[WaveDef] = [
+		_garrison(_sleeper_scene(&"w"), 3, WEST, WEST_POSTS),
+		_garrison(_sleeper_scene(&"e"), 3, EAST, EAST_POSTS),
+	]
+	_director.start(waves, _arena, _target, _rng(1))
+	var west := _director.get_garrison_enemies(0)
+	(west[1].get_node(^"Health") as Health).apply_hit(HitInfo.make(0.25, HitInfo.KIND_BULLET))
+	check_eq(str(woken), str([0]), "a hurt member wakes its garrison at once, without a tick")
+	check_eq(_dormant_count(0), 0, "the whole group is up")
+	check_eq(_dormant_count(1), 3, "the other garrison is not")
+	(west[1].get_node(^"Health") as Health).apply_hit(HitInfo.make(0.25, HitInfo.KIND_BULLET))
+	(west[2].get_node(^"Health") as Health).apply_hit(HitInfo.make(0.25, HitInfo.KIND_BULLET))
+	check_eq(str(woken), str([0]), "more hits do not wake it again")
+	check_eq((west[0] as SleeperStub).wake_calls, 1, "wake is called once per enemy")
+
+	var east := _director.get_garrison_enemies(1)
+	_kill(east[0])
+	check_eq(str(woken), str([0, 1]), "killing a sleeper in one hit wakes the rest of its garrison")
+	check_eq(_director.get_garrison_enemies(1).size(), 2, "the dead one is no longer a member")
+	check_eq(_dormant_count(1), 0, "the survivors are awake")
+	return true
+
+
+func test_awake_at_start_garrison_fights_at_once() -> bool:
+	_setup_halls()
+	var woken: Array[int] = []
+	_director.garrison_woken.connect(func(index: int) -> void: woken.append(index))
+	var waves: Array[WaveDef] = [
+		_garrison(_sleeper_scene(&"w"), 2, WEST, WEST_POSTS, true),
+		_garrison(_sleeper_scene(&"e"), 2, EAST, EAST_POSTS),
+	]
+	_director.start(waves, _arena, _target, _rng(1))
+	check(_director.is_garrison_awake(0), "it is awake from the start")
+	check(not _director.is_garrison_awake(1), "the ordinary garrison is asleep")
+	for node in _director.get_garrison_enemies(0):
+		var enemy := node as SleeperStub
+		check(not enemy.put_to_sleep, "an awake garrison is never put to sleep")
+		check_near(enemy.spawn_duration, _tuned(&"wave/spawn_telegraph"), "it gets the usual spawn telegraph")
+		check(WEST_POSTS.has(enemy.global_position), "and still stands on its posts")
+	_target.global_position = Vector3(-12.0, 0.0, 3.0)
+	_director.advance(DT)
+	(_director.get_garrison_enemies(0)[0].get_node(^"Health") as Health).apply_hit(HitInfo.make(0.25, HitInfo.KIND_MELEE))
+	check_eq(woken.size(), 0, "a garrison that starts awake never reports waking")
+	check_eq((_director.get_garrison_enemies(0)[0] as SleeperStub).wake_calls, 0, "and wake is never called on it")
+	return true
+
+
+func test_garrison_without_the_dormant_contract_starts_awake() -> bool:
+	_setup_halls()
+	var woken: Array[int] = []
+	_director.garrison_woken.connect(func(index: int) -> void: woken.append(index))
+	var waves: Array[WaveDef] = [_garrison(_stub_scene(&"plain"), 2, WEST, WEST_POSTS)]
+	_director.start(waves, _arena, _target, _rng(1))
+	check_eq(_director.alive_count(), 2, "the garrison is placed")
+	check(_director.is_garrison_awake(0), "enemies that cannot sleep make an awake garrison")
+	for node in _director.get_garrison_enemies(0):
+		check_near((node as WaveStubEnemy).spawn_duration, _tuned(&"wave/spawn_telegraph"), "they come in through spawn_in")
+	_target.global_position = Vector3(-12.0, 0.0, 3.0)
+	_director.advance(DT)
+	check_eq(woken.size(), 0, "and it is not reported as woken later")
+	return true
+
+
+func test_floor_is_cleared_only_when_the_sleepers_are_dead() -> bool:
+	_setup_halls()
+	var cleared_count := [0]
+	var garrisons_done: Array[int] = []
+	_director.cleared.connect(func() -> void: cleared_count[0] += 1)
+	_director.garrison_cleared.connect(func(index: int) -> void: garrisons_done.append(index))
+	var waves: Array[WaveDef] = [
+		_garrison(_sleeper_scene(&"w"), 2, WEST, WEST_POSTS),
+		_garrison(_sleeper_scene(&"e"), 2, EAST, EAST_POSTS),
+	]
+	_director.start(waves, _arena, _target, _rng(1))
+	var east := _director.get_garrison_enemies(1)
+	_kill(east[0])
+	check_eq(garrisons_done.size(), 0, "one survivor keeps its garrison uncleared")
+	_kill(east[1])
+	check_eq(str(garrisons_done), str([1]), "garrison_cleared when its last member dies")
+	check_eq(_director.garrisons_cleared(), 1, "one garrison is cleared")
+	_director.advance(DT)
+	_director.advance(_tuned(&"wave/clear_beat") + 1.0)
+	check_eq(cleared_count[0], 0, "the floor is not cleared while a sleeping garrison lives")
+	check(_director.is_running(), "still running")
+	check_eq(_dormant_count(0), 2, "the far garrison is still asleep")
+
+	for enemy in _director.get_garrison_enemies(0):
+		_kill(enemy)
+	check_eq(str(garrisons_done), str([1, 0]), "the second garrison is cleared")
+	check_eq(_director.garrisons_cleared(), 2, "both are")
+	_director.advance(DT)
+	check_eq(cleared_count[0], 0, "not before the clear beat")
+	_director.advance(_tuned(&"wave/clear_beat") + 0.1)
+	check_eq(cleared_count[0], 1, "cleared when everybody is dead")
+	return true
+
+
+func test_ordinary_waves_run_next_to_a_garrison() -> bool:
+	_setup_halls()
+	var cleared_count := [0]
+	var started: Array[Vector2i] = []
+	_director.cleared.connect(func() -> void: cleared_count[0] += 1)
+	_director.wave_started.connect(func(index: int, total: int) -> void: started.append(Vector2i(index, total)))
+	var waves: Array[WaveDef] = [
+		_wave(_stub_scene(&"a"), 2),
+		_garrison(_sleeper_scene(&"g"), 2, EAST, EAST_POSTS),
+		_wave(_stub_scene(&"b"), 1),
+	]
+	_director.start(waves, _arena, _target, _rng(1))
+	check_eq(_director.wave_count, 2, "only the ordinary waves are counted")
+	check_eq(_director.garrison_count(), 1, "one garrison")
+	check_eq(_director.alive_count(), 4, "the first wave and the garrison are there from the start")
+	check_eq(str(started), str([Vector2i(0, 2)]), "wave_started(0, 2)")
+
+	for node in _director.get_enemies():
+		if node.get_meta(&"kind") == &"a":
+			_kill(node)
+	_director.advance(DT)
+	check_eq(_director.wave_index, 1, "a living garrison does not hold the next wave back")
+	check_eq(str(started), str([Vector2i(0, 2), Vector2i(1, 2)]), "wave_started(1, 2)")
+	for node in _director.get_enemies():
+		if node.get_meta(&"kind") == &"b":
+			_kill(node)
+	_director.advance(DT)
+	_director.advance(_tuned(&"wave/timeout") * 2.0)
+	check_eq(cleared_count[0], 0, "the waves are over but the garrison lives: not cleared")
+	check_eq(_dormant_count(0), 2, "and the timeout did not wake it")
+	check(_director.is_running(), "still running")
+	check_eq(_director.reinforce(_wave(_stub_scene(&"r"), 1)), 1, "a reinforcement can still come")
+	check_eq(_director.get_garrison_enemies(0).size(), 2, "it is not a member of the garrison")
+	_kill_all()
+	_director.advance(DT)
+	_director.advance(_tuned(&"wave/clear_beat") + 0.1)
+	check_eq(cleared_count[0], 1, "cleared once everybody is dead")
+	return true
+
+
+func test_wave_timeout_ignores_the_garrison() -> bool:
+	_setup_halls()
+	var waves: Array[WaveDef] = [
+		_garrison(_sleeper_scene(&"g"), 2, EAST, EAST_POSTS),
+		_wave(_stub_scene(&"a"), 2),
+		_wave(_stub_scene(&"b"), 1),
+	]
+	_director.start(waves, _arena, _target, _rng(1))
+	_director.advance(_tuned(&"wave/timeout") - 0.5)
+	check_eq(_director.wave_index, 0, "still the first wave before its timeout")
+	_director.advance(1.0)
+	check_eq(_director.wave_index, 1, "the timeout brings the next ordinary wave")
+	check_eq(_director.alive_count(), 5, "next to the survivors and the garrison")
+	check_eq(_dormant_count(0), 2, "the garrison sleeps through it")
+	return true
+
+
+func test_empty_floor_of_garrisons_is_cleared_at_once() -> bool:
+	_setup_halls()
+	var cleared_count := [0]
+	_director.cleared.connect(func() -> void: cleared_count[0] += 1)
+	var empty := WaveDef.new()
+	empty.zone = WEST
+	var waves: Array[WaveDef] = [empty]
+	_director.start(waves, _arena, _target, _rng(1))
+	check_eq(_director.garrison_count(), 1, "the empty garrison is counted")
+	check_eq(_director.garrisons_cleared(), 1, "and counts as cleared")
+	_director.advance(_tuned(&"wave/clear_beat") + 0.1)
+	check_eq(cleared_count[0], 1, "a floor with nobody on it is cleared after the beat")
+	return true
+
+
+func test_stop_forgets_the_garrisons_quietly() -> bool:
+	_setup_halls()
+	var signals := [0]
+	_director.garrison_cleared.connect(func(_index: int) -> void: signals[0] += 1)
+	_director.garrison_woken.connect(func(_index: int) -> void: signals[0] += 1)
+	var waves: Array[WaveDef] = [_garrison(_sleeper_scene(&"w"), 3, WEST, WEST_POSTS)]
+	_director.start(waves, _arena, _target, _rng(1))
+	var old := _director.get_garrison_enemies(0)
+	_director.stop()
+	check_eq(_director.garrison_count(), 0, "no garrisons after stop")
+	check_eq(_director.get_garrison_enemies(0).size(), 0, "and no members")
+
+	# The next floor starts in the same tick; the old enemies are still waiting to be freed.
+	_director.start(waves, _arena, _target, _rng(2))
+	(old[0].get_node(^"Health") as Health).apply_hit(HitInfo.make(0.25, HitInfo.KIND_BULLET))
+	check(not _director.is_garrison_awake(0), "a leftover of the old floor does not wake the new garrison")
+	await frames(2)
+	check_eq(signals[0], 0, "stop reports no garrison as cleared or woken")
+	check_eq(_director.alive_count(), 3, "the new garrison is intact")
+	return true
+
+
+## Positions of a garrison of `count` on three posts for one seed.
+func _garrison_record(seed_value: int, count: int = 5) -> Array[String]:
+	_setup_halls()
+	var waves: Array[WaveDef] = [_garrison(_sleeper_scene(&"w"), count, WEST, WEST_POSTS)]
+	_director.start(waves, _arena, _target, _rng(seed_value))
+	var record: Array[String] = []
+	for node in _director.get_garrison_enemies(0):
+		record.append("%.3f,%.3f" % [node.global_position.x, node.global_position.z])
+	return record
+
+
+func test_same_seed_gives_the_same_posts() -> bool:
+	seed(1)
+	var first := _garrison_record(77)
+	seed(2)  # the global generator must not matter
+	var second := _garrison_record(77)
+	check_eq(first.size(), 5, "all five stand")
+	check_eq(second, first, "same seed, same posts")
+	var different := false
+	for other_seed in [78, 79, 80, 81]:
+		different = different or _garrison_record(other_seed) != first
+	check(different, "other seeds change who stands where")
+	# Two enemies on three posts: nothing is spread, only the order of the posts differs.
+	var pair := _garrison_record(77, 2)
+	check_eq(_garrison_record(77, 2), pair, "same seed, same two posts")
+	var other_posts := false
+	for other_seed in [78, 79, 80, 81, 82, 83]:
+		other_posts = other_posts or _garrison_record(other_seed, 2) != pair
+	check(other_posts, "the order of the posts comes from the seed")
+	_garrison_record(77)
+	var spread := _tuned(&"wave/spawn_spread")
+	for node in _director.get_garrison_enemies(0):
+		var at := node.global_position
+		var nearest := INF
+		for post in WEST_POSTS:
+			nearest = minf(nearest, at.distance_to(post))
+		check(nearest <= spread + 0.001, "more enemies than posts: the extra ones stand around a post")
+		check(WEST.has_point(Vector2(at.x, at.z)), "inside the zone")
+	return true
+
+
+## The zone is a rectangle on the floor: its y is world Z, not height.
+func test_zone_is_measured_along_world_z() -> bool:
+	_setup_halls()
+	var north := Rect2(-20.0, -10.0, 40.0, 8.0)  # z from -10 to -2
+	var posts: Array[Vector3] = [Vector3(-5.0, 0.0, -6.0), Vector3(5.0, 0.0, -6.0)]
+	var waves: Array[WaveDef] = [_garrison(_sleeper_scene(&"n"), 2, north, posts)]
+	_target.global_position = Vector3(0.0, 0.0, 5.0)
+	_director.start(waves, _arena, _target, _rng(1))
+	_target.global_position = Vector3(0.0, 0.0, -1.0)
+	_director.advance(DT)
+	check(not _director.is_garrison_awake(0), "one metre south of the zone: asleep")
+	_target.global_position = Vector3(0.0, 0.0, -5.0)
+	_director.advance(DT)
+	check(_director.is_garrison_awake(0), "inside the zone along Z: awake")
 	return true

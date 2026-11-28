@@ -1,8 +1,21 @@
 ## One wave of a floor: which enemies come together. A floor is an Array[WaveDef].
+##
+## A wave with a `zone` is a garrison: its enemies stand in their hall from the
+## start of the floor and sleep until the player walks in or one of them is hurt.
 class_name WaveDef
 extends Resource
 
 @export var entries: Array[WaveEntry] = []
+## Has an area: this wave is a garrison. World XZ rectangle (x = world X, y = world Z) of its hall.
+@export var zone: Rect2
+## World positions the garrison stands at (inside the zone). More enemies than posts: spread around them as for a wave.
+@export var posts: PackedVector3Array
+## Garrison only. True: its enemies appear with the usual spawn telegraph and fight at once (the hall the player starts in).
+@export var awake_at_start: bool
+
+
+func is_garrison() -> bool:
+	return zone.has_area()
 
 
 ## Builder for waves made in code: WaveDef.new().add(RAIDER, 2).add(SHOOTER, 2).
