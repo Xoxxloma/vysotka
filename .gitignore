@@ -1,0 +1,18 @@
+# Godot
+game/.godot/
+*.translation
+export_credentials.cfg
+
+# Local tools and outputs
+.tools/
+.logs/
+build/
+
+# Claude local settings
+.claude/settings.local.json
+
+# OS / editors
+Thumbs.db
+.DS_Store
+*.tmp
+__pycache__/

@@ -1,0 +1,101 @@
+# The deterministic gate. One command, exit code 0 = everything is green.
+#
+#   powershell -ExecutionPolicy Bypass -File tools\check.ps1
+#   powershell -ExecutionPolicy Bypass -File tools\check.ps1 -Filter test_core   # tests only matching a name
+#
+# Steps: import -> project references -> script compilation -> tests -> smoke run of the main scene.
+# Logs of every step land in .logs\ (git-ignored).
+param(
+    [string]$Filter = "",
+    [int]$SmokeFrames = 300
+)
+
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent $PSScriptRoot
+$game = Join-Path $root "game"
+$logs = Join-Path $root ".logs"
+$compileCheck = Join-Path $root ".claude\skills\godot-gdscript\assets\check_scripts_compile.gd"
+$refCheck = Join-Path $root ".claude\skills\godot-nodes-scenes\scripts\check_godot_project.py"
+
+$godot = $env:GODOT_BIN
+if (-not $godot) {
+    $godot = Join-Path $root ".tools\godot\Godot_v4.7.2-stable_win64_console.exe"
+}
+if (-not (Test-Path $godot)) {
+    Write-Host "FAIL: Godot binary not found at $godot (set GODOT_BIN)"
+    exit 2
+}
+New-Item -ItemType Directory -Force $logs | Out-Null
+
+$script:failed = @()
+$errorPattern = 'SCRIPT ERROR|^\s*ERROR:|^FAIL |^BROKEN '
+
+function Invoke-Step {
+    param(
+        [string]$Name,
+        [string]$Exe,
+        [string[]]$Arguments,
+        [int]$TimeoutSec = 180,
+        [bool]$ScanLog = $true
+    )
+    $out = Join-Path $logs "$Name.out.log"
+    $err = Join-Path $logs "$Name.err.log"
+    $quoted = $Arguments | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }
+    $proc = Start-Process -FilePath $Exe -ArgumentList $quoted -NoNewWindow -PassThru `
+        -RedirectStandardOutput $out -RedirectStandardError $err
+    # Touch the handle now: without it ExitCode is empty after WaitForExit in PowerShell 5.1.
+    $null = $proc.Handle
+    $reasons = @()
+    if (-not $proc.WaitForExit($TimeoutSec * 1000)) {
+        try { $proc.Kill() } catch {}
+        $reasons += "timed out after $TimeoutSec s"
+    } else {
+        $proc.WaitForExit()
+        if ($proc.ExitCode -ne 0) { $reasons += "exit code $($proc.ExitCode)" }
+    }
+    $bad = @()
+    if ($ScanLog) {
+        $bad = @(Get-Content $out, $err -ErrorAction SilentlyContinue | Where-Object { $_ -match $errorPattern })
+        if ($bad.Count -gt 0) { $reasons += "$($bad.Count) error line(s) in the log" }
+    }
+    if ($reasons.Count -eq 0) {
+        Write-Host ("[ ok ] {0}" -f $Name)
+        return
+    }
+    $script:failed += $Name
+    Write-Host ("[FAIL] {0}: {1}" -f $Name, ($reasons -join "; "))
+    if ($bad.Count -gt 0) {
+        $bad | Select-Object -First 40 | ForEach-Object { Write-Host "       $_" }
+    } else {
+        Get-Content $out, $err -ErrorAction SilentlyContinue | Select-Object -Last 25 |
+            ForEach-Object { Write-Host "       $_" }
+    }
+    Write-Host "       logs: $out"
+}
+
+# The import step prints transient errors on a first run; its job is only to build .godot/.
+Invoke-Step -Name "1-import" -Exe $godot -ScanLog $false `
+    -Arguments @("--headless", "--path", $game, "--import")
+
+Invoke-Step -Name "2-references" -Exe "python" -ScanLog $false `
+    -Arguments @($refCheck, $game)
+
+Invoke-Step -Name "3-compile" -Exe $godot `
+    -Arguments @("--headless", "--path", $game, "--script", $compileCheck)
+
+$testArgs = @("--headless", "--path", $game, "--fixed-fps", "60", "--script", "res://tests/test_runner.gd")
+if ($Filter) { $testArgs += @("--", $Filter) }
+Invoke-Step -Name "4-tests" -Exe $godot -Arguments $testArgs
+
+Invoke-Step -Name "5-smoke" -Exe $godot `
+    -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--quit-after", "$SmokeFrames")
+
+if ($script:failed.Count -gt 0) {
+    Write-Host ""
+    Write-Host ("CHECK FAILED: {0}" -f ($script:failed -join ", "))
+    exit 1
+}
+$summary = Get-Content (Join-Path $logs "4-tests.out.log") | Where-Object { $_ -match '^Results:' } | Select-Object -Last 1
+Write-Host ""
+Write-Host "CHECK OK. $summary"
+exit 0
