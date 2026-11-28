@@ -241,6 +241,74 @@ func test_melee_and_dash_do_nothing_to_a_calling_speaker() -> bool:
 	return true
 
 
+## Rule 6: a bullet outside a call does nothing to a loudspeaker, and a silent
+## loudspeaker does nothing to a bullet (was Q6-1). The player
+## stands with the back to the wall under a silent loudspeaker and shoots into the room.
+func test_a_silent_speaker_does_not_swallow_the_shots_of_a_player_under_it() -> bool:
+	if not await start_hunt(SEED, 600.0, 5.0):
+		return true
+	var speaker := speakers()[0]
+	var into := inward(speaker)
+	var at := speaker.global_position + into * 0.5
+	await place_player(at.x, at.z)
+	var target := player.global_position + into * 6.0
+	var enemy := enemies()[0]
+	enemy.global_position = Vector3(target.x, enemy.global_position.y, target.z)
+	enemy.reset_physics_interpolation()
+	enemy.health.invulnerable = false
+	if not await aim_at(target):
+		return true
+	var hp := enemy.health.hp
+	var flights: Array[float] = []
+	listen(gun.fired, func(from: Vector3, to: Vector3) -> void: flights.append(from.distance_to(to)))
+	check(await fire(), "control: one round is fired")
+	check(enemy.health.hp < hp, "6: the shot reaches the enemy 6 m in front of the player (hp %.0f -> %.0f)" % [hp, enemy.health.hp])
+	check(not flights.is_empty() and flights[0] > 5.0, "6: the bullet flies into the room (it flew %.2f m)" % (flights[0] if not flights.is_empty() else -1.0))
+	return true
+
+
+## Was Q6-1. An enemy stands at the wall beyond a silent loudspeaker,
+## the player shoots at it along the wall.
+func test_a_silent_speaker_does_not_shield_an_enemy_at_the_wall() -> bool:
+	if not await start_hunt(SEED, 600.0, 5.0):
+		return true
+	var speaker := speakers()[0]
+	var into := inward(speaker)
+	var side := Vector3(-into.z, 0.0, into.x)
+	var enemy := enemies()[0]
+	var enemy_at := speaker.global_position + into * 0.5 - side * 1.2
+	enemy.global_position = Vector3(enemy_at.x, enemy.global_position.y, enemy_at.z)
+	enemy.reset_physics_interpolation()
+	enemy.health.invulnerable = false
+	var at := speaker.global_position + into * 0.5 + side * 4.0
+	await place_player(at.x, at.z)
+	if not await aim_at(enemy.global_position):
+		return true
+	var hp := enemy.health.hp
+	check(await fire(), "control: one round is fired")
+	check(enemy.health.hp < hp, "6: the shot along the wall reaches the enemy beyond the silent loudspeaker (hp %.0f -> %.0f)" % [hp, enemy.health.hp])
+	return true
+
+
+## Was Q6-1. Rule 5 asks for a bullet in the loudspeaker. The player
+## stands under the calling loudspeaker and shoots away from it.
+func test_a_shot_fired_away_from_a_calling_speaker_does_not_stop_it() -> bool:
+	if not await start_hunt(SEED, 0.5, 60.0):
+		return true
+	var speaker := await wait_call(200)
+	if speaker == null:
+		return true
+	var into := inward(speaker)
+	var at := speaker.global_position + into * 0.5
+	await place_player(at.x, at.z)
+	if not await aim_at(player.global_position + into * 6.0):
+		return true
+	check(await fire(), "control: one round is fired")
+	check(speaker.is_calling(), "5: a shot fired away from the loudspeaker does not stop its call")
+	check_eq(said("stopped"), 0, "5: and no stop is announced")
+	return true
+
+
 # --- rule 7: the line of fire ------------------------------------------------------
 
 func test_an_enemy_on_the_line_shields_the_speaker_and_the_piercer_goes_through() -> bool:
