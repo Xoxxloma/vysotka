@@ -1,20 +1,53 @@
-## Base of every enemy: body layers, Health + Hurtbox children, knockback, hit
-## flash and the global Events.
+## Base of every enemy: body layers, Health + Hurtbox children, spawn mark,
+## target and route following, separation, knockback, hit flash and the global Events.
 ##
-## Subclasses steer by setting `move_velocity` in _tick() and change what death
-## does in _die(). A subclass that overrides _ready() or _physics_process()
-## must call super.
+## Wave spawner contract:
+##     enemy.setup(player, arena.nav)   # before add_child
+##     parent.add_child(enemy)
+##     enemy.spawn_in(seconds)          # optional: floor mark, inactive and invulnerable
+##
+## Subclasses steer by setting `move_velocity` in _tick() (walk_to() / stop()),
+## list their Tuning keys in _tuning(), react to hits in _on_hit_taken() and
+## change what death does in _die(). A subclass that overrides _ready() or
+## _physics_process() must call super.
 class_name Enemy
 extends CharacterBody3D
 
 const GROUP := &"enemies"
 const FLASH_SEC := 0.08
+## Height of sight rays and attack queries: the middle of a standing actor.
+const EYE_HEIGHT := 1.0
+const REPATH_SEC := 0.3
+## The route is rebuilt early when the goal moved further than this.
+const REPATH_DISTANCE := 1.0
+const WAYPOINT_RADIUS := 0.15
+const MAX_ATTACK_TARGETS := 8
+const SPAWN_MARK_COLOR := Color(0.6, 0.95, 1.0, 0.6)
+const SPAWN_START_SCALE := 0.05
+## Keys every enemy uses. The only place their defaults live.
+const BASE_TUNING: Dictionary[StringName, float] = {
+	&"enemy/knockback_friction": 30.0,
+	&"enemy/separation_radius": 1.3,
+	&"enemy/separation_speed": 3.0,
+}
 
 ## Mesh that flashes white when the enemy takes damage. Optional.
 @export var flash_mesh: GeometryInstance3D
+## Node that turns towards `facing` and rises from the floor on spawn. Optional.
+@export var visual: Node3D
+## Radius of the spawn mark on the floor.
+@export var footprint_radius: float = 0.6
 
-## Velocity the AI wants this tick (XZ only). Knockback is added on top.
+## Velocity the AI wants this tick (XZ only). Separation and knockback are added on top.
 var move_velocity: Vector3 = Vector3.ZERO
+## Multiplier of every incoming knockback.
+var knockback_scale: float = 1.0
+## False while the enemy must stay exactly where it is (attack states).
+var separation_enabled: bool = true
+var target: Node3D
+var nav: RoomNav
+## Flat unit vector the enemy looks along.
+var facing: Vector3 = Vector3.FORWARD
 var health: Health
 var hurtbox: Hurtbox
 
@@ -22,6 +55,13 @@ var _knockback: Vector3 = Vector3.ZERO
 var _flash_left: float = 0.0
 var _flash_material: StandardMaterial3D
 var _normal_material: Material
+var _spawn_left: float = 0.0
+var _spawn_total: float = 0.0
+var _spawn_mark: MeshInstance3D
+var _path: PackedVector3Array = PackedVector3Array()
+var _path_index: int = 0
+var _path_goal: Vector3 = Vector3.INF
+var _repath_left: float = 0.0
 
 
 func _ready() -> void:
@@ -29,6 +69,10 @@ func _ready() -> void:
 	collision_layer = Layers.ENEMY_BODY
 	collision_mask = Layers.WORLD | Layers.PLAYER_BODY | Layers.ENEMY_BODY
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+	for key: StringName in BASE_TUNING:
+		tune(key)
+	for key: StringName in _tuning():
+		tune(key)
 
 	var health_node := get_node_or_null(^"Health")
 	var hurtbox_node := get_node_or_null(^"Hurtbox")
@@ -41,6 +85,10 @@ func _ready() -> void:
 	hurtbox.health = health
 	hurtbox.collision_layer = Layers.ENEMY_HURTBOX
 	hurtbox.collision_mask = 0
+	var hp := _max_hp()
+	if hp > 0.0:
+		health.max_hp = hp
+		health.reset()
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
 
@@ -52,20 +100,73 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _spawn_left > 0.0:
+		_spawn_left -= delta
+		if _spawn_left <= 0.0:
+			_finish_spawn()
+		else:
+			_show_spawn_progress()
+		return
 	_tick(delta)
-	velocity = Vector3(move_velocity.x + _knockback.x, 0.0, move_velocity.z + _knockback.z)
+	var total := move_velocity + _knockback
+	if separation_enabled:
+		total += _separation()
+	velocity = Vector3(total.x, 0.0, total.z)
 	move_and_slide()
-	var friction := Tuning.f(&"enemy/knockback_friction", 30.0)
-	_knockback = _knockback.move_toward(Vector3.ZERO, friction * delta)
+	_knockback = _knockback.move_toward(Vector3.ZERO, tune(&"enemy/knockback_friction") * delta)
 	if _flash_left > 0.0:
 		_flash_left -= delta
 		if _flash_left <= 0.0:
 			_end_flash()
 
 
-## Adds a push in m/s (flattened to XZ) that fades with `enemy/knockback_friction`.
+# --- spawner contract --------------------------------------------------------
+
+## Who to fight and how to get there. Call before add_child().
+## `p_nav` null: walk in straight lines. No live target: stand still.
+func setup(p_target: Node3D, p_nav: RoomNav) -> void:
+	target = p_target
+	nav = p_nav
+
+
+## Call right after add_child(): a mark on the floor, no actions and no damage
+## taken for `duration` seconds. Never called: the enemy is active at once.
+func spawn_in(duration: float) -> void:
+	if health == null or duration <= 0.0:
+		return
+	_spawn_total = duration
+	_spawn_left = duration
+	health.invulnerable = true
+	var disc := CylinderMesh.new()
+	disc.top_radius = footprint_radius
+	disc.bottom_radius = footprint_radius
+	disc.height = 0.02
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = SPAWN_MARK_COLOR
+	disc.material = material
+	_spawn_mark = MeshInstance3D.new()
+	_spawn_mark.name = "SpawnMark"
+	_spawn_mark.mesh = disc
+	_spawn_mark.position = Vector3(0.0, 0.03, 0.0)
+	_spawn_mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_spawn_mark.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(_spawn_mark)
+	_show_spawn_progress()
+
+
+## The spawn mark is over and the enemy is alive.
+func is_active() -> bool:
+	return _spawn_left <= 0.0 and health != null and not health.is_dead()
+
+
+# --- shared behaviour --------------------------------------------------------
+
+## Adds a push in m/s (flattened to XZ, scaled by the enemy's knockback scale)
+## that fades with `enemy/knockback_friction`.
 func apply_knockback(impulse: Vector3) -> void:
-	_knockback += Vector3(impulse.x, 0.0, impulse.z)
+	_knockback += Vector3(impulse.x, 0.0, impulse.z) * _knockback_scale()
 
 
 func knockback_velocity() -> Vector3:
@@ -76,14 +177,136 @@ func clear_knockback() -> void:
 	_knockback = Vector3.ZERO
 
 
+## Reads one of this enemy's Tuning keys. An unknown key is a script error.
+func tune(key: StringName) -> float:
+	var own := _tuning()
+	if own.has(key):
+		return Tuning.f(key, own[key])
+	return Tuning.f(key, BASE_TUNING[key])
+
+
+## True while the target exists and is not dead.
+func has_live_target() -> bool:
+	if not is_instance_valid(target) or not target.is_inside_tree():
+		return false
+	var node := target.get_node_or_null(^"Health")
+	if node is Health:
+		var target_health: Health = node
+		return not target_health.is_dead()
+	return true
+
+
+func distance_to_target() -> float:
+	return flat_distance(global_position, target.global_position)
+
+
+## Flat unit vector towards the target; `facing` when they share a position.
+func direction_to_target() -> Vector3:
+	var offset := flat(target.global_position) - flat(global_position)
+	if offset.length_squared() < 0.0001:
+		return facing
+	return offset.normalized()
+
+
+## Walks towards `goal` at `speed` along the room's route (a straight line
+## without nav). The route is rebuilt every REPATH_SEC or when the goal moved.
+func walk_to(goal: Vector3, speed: float, delta: float) -> void:
+	var here := flat(global_position)
+	var flat_goal := flat(goal)
+	_repath_left -= delta
+	if _repath_left <= 0.0 or _path_goal.distance_to(flat_goal) > REPATH_DISTANCE:
+		_path = nav.find_path(here, flat_goal) if nav != null else PackedVector3Array([flat_goal])
+		_path_index = 0
+		_path_goal = flat_goal
+		_repath_left = REPATH_SEC
+	var reach := maxf(WAYPOINT_RADIUS, speed * delta)
+	while _path_index < _path.size() and here.distance_to(flat(_path[_path_index])) <= reach:
+		_path_index += 1
+	if _path_index >= _path.size():
+		move_velocity = Vector3.ZERO
+		return
+	move_velocity = (flat(_path[_path_index]) - here).normalized() * speed
+
+
+func stop() -> void:
+	move_velocity = Vector3.ZERO
+
+
+func face(direction: Vector3) -> void:
+	var flat_direction := flat(direction)
+	if flat_direction.length_squared() < 0.0001:
+		return
+	facing = flat_direction.normalized()
+	if visual != null:
+		visual.rotation.y = atan2(-facing.x, -facing.z)
+
+
+## True when no `world` body is between this enemy and `point` at eye height.
+func has_clear_line(point: Vector3) -> bool:
+	var from := Vector3(global_position.x, EYE_HEIGHT, global_position.z)
+	var to := Vector3(point.x, EYE_HEIGHT, point.z)
+	var query := PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD)
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+## Player hurtboxes whose centre is within `radius` (flat) of `centre`.
+func player_hurtboxes_near(centre: Vector3, radius: float) -> Array[Hurtbox]:
+	var out: Array[Hurtbox] = []
+	if radius <= 0.0:
+		return out
+	var shape := SphereShape3D.new()
+	shape.radius = radius
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.transform = Transform3D(Basis.IDENTITY, Vector3(centre.x, EYE_HEIGHT, centre.z))
+	query.collision_mask = Layers.PLAYER_HURTBOX
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	for result: Dictionary in get_world_3d().direct_space_state.intersect_shape(query, MAX_ATTACK_TARGETS):
+		var collider: Variant = result.get("collider")
+		if collider is not Hurtbox:
+			continue
+		var found: Hurtbox = collider
+		if not out.has(found) and flat_distance(found.global_position, centre) <= radius:
+			out.append(found)
+	return out
+
+
+static func flat(point: Vector3) -> Vector3:
+	return Vector3(point.x, 0.0, point.z)
+
+
+static func flat_distance(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
 # --- for subclasses ---------------------------------------------------------
 
-## AI step: set `move_velocity` here. Runs every physics tick before the move.
+## AI step: set `move_velocity` here. Runs every physics tick once the enemy is active.
 func _tick(_delta: float) -> void:
 	pass
 
 
-## What death does. The default removes the enemy.
+## This script's Tuning keys with their defaults (the only place a default lives).
+func _tuning() -> Dictionary[StringName, float]:
+	return {}
+
+
+## Hit points at spawn; 0 keeps the value set in the scene.
+func _max_hp() -> float:
+	return 0.0
+
+
+func _knockback_scale() -> float:
+	return knockback_scale
+
+
+## Damage went through. Stagger and similar reactions go here.
+func _on_hit_taken(_hit: HitInfo) -> void:
+	pass
+
+
+## What death does. The default removes the enemy with everything it draws.
 func _die(_hit: HitInfo) -> void:
 	queue_free()
 
@@ -96,11 +319,52 @@ func _end_flash() -> void:
 
 # --- internals --------------------------------------------------------------
 
+func _show_spawn_progress() -> void:
+	if visual == null or _spawn_total <= 0.0:
+		return
+	var done := clampf(1.0 - _spawn_left / _spawn_total, 0.0, 1.0)
+	visual.scale = Vector3(1.0, lerpf(SPAWN_START_SCALE, 1.0, done), 1.0)
+
+
+func _finish_spawn() -> void:
+	_spawn_left = 0.0
+	health.invulnerable = false
+	if visual != null:
+		visual.scale = Vector3.ONE
+	if _spawn_mark != null:
+		_spawn_mark.queue_free()
+		_spawn_mark = null
+
+
+## Push away from active enemies closer than `enemy/separation_radius`.
+func _separation() -> Vector3:
+	var radius := tune(&"enemy/separation_radius")
+	if radius <= 0.0:
+		return Vector3.ZERO
+	var push := Vector3.ZERO
+	for node: Node in get_tree().get_nodes_in_group(GROUP):
+		if node == self or node is not Enemy:
+			continue
+		var other: Enemy = node
+		if not other.is_active():
+			continue
+		var away := flat(global_position) - flat(other.global_position)
+		var distance := away.length()
+		if distance >= radius:
+			continue
+		if distance < 0.001:
+			# Same spot: split along X in a stable order instead of dividing by zero.
+			away = Vector3.RIGHT if get_instance_id() > other.get_instance_id() else Vector3.LEFT
+		push += away.normalized() * (1.0 - distance / radius)
+	return push.limit_length(1.0) * tune(&"enemy/separation_speed")
+
+
 func _on_damaged(hit: HitInfo) -> void:
 	apply_knockback(hit.direction * hit.knockback)
 	if flash_mesh != null:
 		flash_mesh.material_override = _flash_material
 		_flash_left = FLASH_SEC
+	_on_hit_taken(hit)
 	Events.enemy_hit.emit(self, hit)
 
 

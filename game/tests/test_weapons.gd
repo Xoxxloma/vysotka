@@ -339,3 +339,53 @@ func test_disabled_loadout_ignores_input() -> bool:
 	check_eq(loadout.gun.ammo, 5, "enabled gun fires on the shoot action")
 	check_eq(swings[0], 1, "enabled melee swings on the melee action")
 	return true
+
+
+func test_melee_does_not_reach_through_walls() -> bool:
+	var loadout := _make_loadout()
+	var covered := _make_dummy(Vector3(0.0, 0.0, -1.8))
+	var open := _make_dummy(Vector3(1.2, 0.0, -1.2))
+	# Thin wall between the player and `covered` only.
+	_make_wall(Vector3(-0.5, 1.0, -0.9), Vector3(1.6, 3.0, 0.2))
+	await physics_frames(SETTLE_FRAMES)
+	await _spend(loadout.gun, 3)
+
+	loadout.melee.try_swing()
+	await physics_frames(SWING_FRAMES)
+	check_near(covered.health.hp, 10.0, "target behind a wall is not hit")
+	check_near(open.health.hp, 8.0, "target in the open is hit by the same swing")
+	check_eq(loadout.gun.ammo, 4, "only the landed hit returns a round")
+	return true
+
+
+func test_shot_is_reported_to_events() -> bool:
+	var loadout := _make_loadout()
+	await physics_frames(SETTLE_FRAMES)
+	var shots: Array[Vector3] = []
+	var on_shot := func(from: Vector3, to: Vector3) -> void:
+		shots.append(from)
+		shots.append(to)
+	Events.player_shot.connect(on_shot)
+	loadout.gun.try_fire()
+	check_eq(shots.size(), 2, "Events.player_shot emitted once per shot")
+	if shots.size() == 2:
+		check(shots[0].is_equal_approx(Vector3(0.0, 1.0, 0.0)), "from is the muzzle")
+		check(shots[1].is_equal_approx(Vector3(0.0, 1.0, -30.0)), "to is the end of the ray")
+	await seconds(GUN_WAIT)
+	await _spend(loadout.gun, 5)
+	check_eq(loadout.gun.ammo, 0, "magazine emptied")
+	shots.clear()
+	loadout.gun.try_fire()
+	check_eq(shots.size(), 0, "a dry click is not a shot")
+	Events.player_shot.disconnect(on_shot)
+	return true
+
+
+func test_tuning_keys_are_registered_at_start() -> bool:
+	_make_loadout()
+	await physics_frames(1)
+	for key: StringName in MeleeWeapon.TUNING:
+		check(Tuning.has_key(key), "melee key `%s` is registered before the first swing" % key)
+	for key: StringName in Gun.TUNING:
+		check(Tuning.has_key(key), "gun key `%s` is registered before the first shot" % key)
+	return true

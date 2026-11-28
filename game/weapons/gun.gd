@@ -8,6 +8,16 @@ signal dry_fired
 signal ammo_changed(current: int, maximum: int)
 
 const AMMO_MAX_KEY := &"gun/ammo_max"
+const TUNING: Dictionary[StringName, float] = {
+	&"gun/damage": 3.0,
+	&"gun/range": 30.0,
+	&"gun/cooldown": 0.18,
+	&"gun/ammo_max": 6.0,
+	&"gun/ammo_per_melee_hit": 1.0,
+	&"gun/ammo_per_melee_kill": 1.0,
+	&"gun/knockback": 2.0,
+	&"gun/buffer": 0.1,
+}
 const TRACER_SEC := 0.06
 const TRACER_WIDTH := 0.05
 const TRACER_COLOR := Color(1.0, 0.95, 0.3, 0.9)
@@ -20,6 +30,7 @@ var _tracer_left: float = 0.0
 
 
 func _ready() -> void:
+	super._ready()
 	var box := BoxMesh.new()
 	box.size = Vector3(TRACER_WIDTH, TRACER_WIDTH, 1.0)
 	_tracer = MeshInstance3D.new()
@@ -28,6 +39,8 @@ func _ready() -> void:
 	_tracer.material_override = make_glow_material(TRACER_COLOR)
 	_tracer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_tracer.top_level = true
+	# Appears in place: interpolation would smear it from the previous shot.
+	_tracer.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_tracer.visible = false
 	add_child(_tracer)
 
@@ -37,7 +50,15 @@ func _ready() -> void:
 
 
 func max_ammo() -> int:
-	return maxi(roundi(Tuning.f(AMMO_MAX_KEY, 6.0)), 0)
+	return maxi(roundi(tune(AMMO_MAX_KEY)), 0)
+
+
+## Rounds a landed melee hit gives back; a kill adds the bonus.
+func rounds_for_melee_hit(killed: bool) -> int:
+	var rounds := roundi(tune(&"gun/ammo_per_melee_hit"))
+	if killed:
+		rounds += roundi(tune(&"gun/ammo_per_melee_kill"))
+	return rounds
 
 
 ## Adds rounds up to the maximum. Returns how many were actually added.
@@ -56,12 +77,12 @@ func try_fire() -> bool:
 	if ammo <= 0:
 		dry_fired.emit()
 		return false
-	_cooldown_left = Tuning.f(&"gun/cooldown", 0.18)
+	_cooldown_left = tune(&"gun/cooldown")
 	_set_ammo(ammo - 1)
 
 	var from := attack_origin()
 	var aim := aim_direction()
-	var to := from + aim * Tuning.f(&"gun/range", 30.0)
+	var to := from + aim * tune(&"gun/range")
 	var query := PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD | Layers.ENEMY_HURTBOX)
 	query.collide_with_areas = true
 	query.collide_with_bodies = true
@@ -76,15 +97,20 @@ func try_fire() -> bool:
 		if collider is Hurtbox:
 			var hurtbox: Hurtbox = collider
 			hurtbox.take_hit(HitInfo.make(
-				Tuning.f(&"gun/damage", 3.0),
+				tune(&"gun/damage"),
 				HitInfo.KIND_BULLET,
 				attacker(),
 				aim,
-				Tuning.f(&"gun/knockback", 2.0)
+				tune(&"gun/knockback")
 			))
 	fired.emit(from, to)
+	Events.player_shot.emit(from, to)
 	_show_tracer(from, to)
 	return true
+
+
+func _tuning() -> Dictionary[StringName, float]:
+	return TUNING
 
 
 func _action() -> StringName:
@@ -92,7 +118,7 @@ func _action() -> StringName:
 
 
 func _buffer_sec() -> float:
-	return Tuning.f(&"gun/buffer", 0.1)
+	return tune(&"gun/buffer")
 
 
 ## A press waits out the cooldown, then is spent on a shot or on a dry click.

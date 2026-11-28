@@ -23,6 +23,12 @@ var enabled: bool = true:
 var _buffer_left: float = 0.0
 
 
+func _ready() -> void:
+	# Registers every key at start, so the debug HUD lists them before the first use.
+	for key: StringName in _tuning():
+		tune(key)
+
+
 func _physics_process(delta: float) -> void:
 	_advance(delta)
 	if Input.is_action_just_pressed(_action()):
@@ -40,6 +46,11 @@ func _physics_process(delta: float) -> void:
 func press() -> void:
 	if enabled:
 		_buffer_left = maxf(_buffer_sec(), MIN_BUFFER_SEC)
+
+
+## Reads one of this weapon's Tuning keys. An unknown key is a script error.
+func tune(key: StringName) -> float:
+	return Tuning.f(key, _tuning()[key])
 
 
 ## Flat, normalized, never zero.
@@ -80,6 +91,11 @@ static func make_glow_material(color: Color) -> StandardMaterial3D:
 
 
 # --- for subclasses ---------------------------------------------------------
+
+## This script's Tuning keys with their defaults (the only place a default lives).
+func _tuning() -> Dictionary[StringName, float]:
+	return {}
+
 
 ## Input action that triggers the weapon.
 func _action() -> StringName:

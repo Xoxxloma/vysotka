@@ -7,6 +7,15 @@ signal swing_started
 ## Emitted only when Hurtbox.take_hit() returned true.
 signal hit_landed(hurtbox: Hurtbox, hit: HitInfo)
 
+const TUNING: Dictionary[StringName, float] = {
+	&"melee/damage": 2.0,
+	&"melee/range": 2.2,
+	&"melee/arc_deg": 110.0,
+	&"melee/cooldown": 0.35,
+	&"melee/windup": 0.05,
+	&"melee/knockback": 6.0,
+	&"melee/buffer": 0.1,
+}
 const MAX_TARGETS := 32
 const ARC_SEGMENTS := 10
 const ARC_FLASH_SEC := 0.08
@@ -23,6 +32,7 @@ var _arc_left: float = 0.0
 
 
 func _ready() -> void:
+	super._ready()
 	_arc_mesh = ImmediateMesh.new()
 	_arc = MeshInstance3D.new()
 	_arc.name = "ArcFlash"
@@ -30,6 +40,8 @@ func _ready() -> void:
 	_arc.material_override = make_glow_material(ARC_COLOR)
 	_arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_arc.top_level = true
+	# Appears in place: interpolation would smear it from the previous swing.
+	_arc.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_arc.visible = false
 	add_child(_arc)
 
@@ -42,8 +54,8 @@ func is_ready_to_swing() -> bool:
 func try_swing() -> bool:
 	if not is_ready_to_swing():
 		return false
-	_cooldown_left = Tuning.f(&"melee/cooldown", 0.35)
-	_windup_left = Tuning.f(&"melee/windup", 0.05)
+	_cooldown_left = tune(&"melee/cooldown")
+	_windup_left = tune(&"melee/windup")
 	_swinging = true
 	swing_started.emit()
 	if _windup_left <= 0.0:
@@ -51,12 +63,16 @@ func try_swing() -> bool:
 	return true
 
 
+func _tuning() -> Dictionary[StringName, float]:
+	return TUNING
+
+
 func _action() -> StringName:
 	return &"melee"
 
 
 func _buffer_sec() -> float:
-	return Tuning.f(&"melee/buffer", 0.1)
+	return tune(&"melee/buffer")
 
 
 func _use() -> bool:
@@ -79,8 +95,8 @@ func _resolve_swing() -> void:
 	_swinging = false
 	var origin := attack_origin()
 	var aim := aim_direction()
-	var reach := Tuning.f(&"melee/range", 2.2)
-	var half_arc := deg_to_rad(Tuning.f(&"melee/arc_deg", 110.0)) * 0.5
+	var reach := tune(&"melee/range")
+	var half_arc := deg_to_rad(tune(&"melee/arc_deg")) * 0.5
 	if reach <= 0.0:
 		return
 	_show_arc(origin, aim, reach, half_arc)
@@ -94,10 +110,11 @@ func _resolve_swing() -> void:
 	query.collide_with_areas = true
 	query.collide_with_bodies = false
 
-	var damage := Tuning.f(&"melee/damage", 2.0)
-	var knockback := Tuning.f(&"melee/knockback", 6.0)
+	var damage := tune(&"melee/damage")
+	var knockback := tune(&"melee/knockback")
+	var space := get_world_3d().direct_space_state
 	var struck: Array[Hurtbox] = []
-	for result: Dictionary in get_world_3d().direct_space_state.intersect_shape(query, MAX_TARGETS):
+	for result: Dictionary in space.intersect_shape(query, MAX_TARGETS):
 		var collider: Variant = result.get("collider")
 		if collider is not Hurtbox:
 			continue
@@ -112,9 +129,20 @@ func _resolve_swing() -> void:
 			if aim.angle_to(push) > half_arc:
 				continue
 		struck.append(hurtbox)
+		if _wall_between(space, origin, hurtbox):
+			continue
 		var hit := HitInfo.make(damage, HitInfo.KIND_MELEE, attacker(), push, knockback)
 		if hurtbox.take_hit(hit):
 			hit_landed.emit(hurtbox, hit)
+
+
+## A swing does not reach through `world`: walls and obstacles cover the target.
+func _wall_between(space: PhysicsDirectSpaceState3D, origin: Vector3, hurtbox: Hurtbox) -> bool:
+	var centre := hurtbox.global_position
+	var query := PhysicsRayQueryParameters3D.create(
+		origin, Vector3(centre.x, origin.y, centre.z), Layers.WORLD
+	)
+	return not space.intersect_ray(query).is_empty()
 
 
 func _show_arc(origin: Vector3, aim: Vector3, reach: float, half_arc: float) -> void:

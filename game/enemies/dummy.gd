@@ -3,6 +3,11 @@
 class_name Dummy
 extends Enemy
 
+const TUNING: Dictionary[StringName, float] = {
+	&"dummy/hp": 10.0,
+	&"dummy/respawn_sec": 1.5,
+}
+
 ## False: the dummy is removed on death like a normal enemy.
 @export var respawn: bool = true
 
@@ -13,6 +18,7 @@ var _respawn_left: float = 0.0
 
 
 func _ready() -> void:
+	separation_enabled = false
 	super._ready()
 	if health == null:
 		return
@@ -30,11 +36,19 @@ func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 
 
+func _tuning() -> Dictionary[StringName, float]:
+	return TUNING
+
+
+func _max_hp() -> float:
+	return tune(&"dummy/hp")
+
+
 func _die(_hit: HitInfo) -> void:
 	if not respawn:
 		queue_free()
 		return
-	_respawn_left = Tuning.f(&"dummy/respawn_sec", 1.5)
+	_respawn_left = tune(&"dummy/respawn_sec")
 	_end_flash()
 	clear_knockback()
 	visible = false
@@ -45,11 +59,12 @@ func _die(_hit: HitInfo) -> void:
 
 func _revive() -> void:
 	global_position = _spawn_position
+	reset_physics_interpolation()
 	clear_knockback()
 	collision_layer = Layers.ENEMY_BODY
 	hurtbox.collision_layer = Layers.ENEMY_HURTBOX
 	visible = true
-	health.max_hp = Tuning.f(&"dummy/hp", 10.0)
+	health.max_hp = _max_hp()
 	health.reset()
 
 

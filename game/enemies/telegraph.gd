@@ -1,0 +1,121 @@
+## Floor decal that shows where an enemy attack will land. Every telegraph uses
+## the one danger colour, is fixed in the world (top_level) and is a child of
+## its enemy, so it disappears with it.
+##
+## The shapes drawn here are the real damage zones: enemies build the zone once
+## (sweep_outline, the slam circle, the aim line) and use the same numbers to hit.
+class_name Telegraph
+extends MeshInstance3D
+
+## Red-orange used by nothing else in a room.
+const DANGER := Color(1.0, 0.27, 0.05)
+const FLOOR_Y := 0.04
+const CIRCLE_SEGMENTS := 48
+const ARC_SEGMENTS := 10
+const RING_WIDTH := 0.1
+const ALPHA_ZONE := 0.4
+const ALPHA_STRONG := 0.85
+
+var _shape: ImmediateMesh
+
+
+func _init() -> void:
+	_shape = ImmediateMesh.new()
+	mesh = _shape
+	top_level = true
+	# Drawn in place, never moved by physics: interpolation would smear it.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	visible = false
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.vertex_color_use_as_albedo = true
+	material_override = material
+
+
+func clear() -> void:
+	_shape.clear_surfaces()
+	visible = false
+
+
+## Convex outline of flat world points.
+func show_polygon(points: PackedVector3Array, alpha: float = ALPHA_ZONE) -> void:
+	_shape.clear_surfaces()
+	_add_fan(points, alpha)
+	visible = true
+
+
+## Straight strip from `from` to `to`.
+func show_line(from: Vector3, to: Vector3, width: float, alpha: float) -> void:
+	_shape.clear_surfaces()
+	var along := Vector3(to.x - from.x, 0.0, to.z - from.z)
+	if along.length_squared() > 0.0001:
+		var side := along.normalized().cross(Vector3.UP) * width * 0.5
+		_add_fan(PackedVector3Array([from - side, from + side, to + side, to - side]), alpha)
+	visible = true
+
+
+## Full-size ring (the zone) and a disc that grows with `fill` 0..1 (the timer).
+func show_circle(centre: Vector3, radius: float, fill: float) -> void:
+	_shape.clear_surfaces()
+	var outer := circle_points(centre, radius)
+	var inner := circle_points(centre, maxf(radius - RING_WIDTH, 0.0))
+	_shape.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	_shape.surface_set_color(Color(DANGER, ALPHA_STRONG))
+	for i in outer.size():
+		var next := (i + 1) % outer.size()
+		_vertex(outer[i])
+		_vertex(outer[next])
+		_vertex(inner[next])
+		_vertex(outer[i])
+		_vertex(inner[next])
+		_vertex(inner[i])
+	_shape.surface_end()
+	var grown := radius * clampf(fill, 0.0, 1.0)
+	if grown > 0.01:
+		var disc := PackedVector3Array([centre])
+		disc.append_array(circle_points(centre, grown))
+		disc.append(disc[1])
+		_add_fan(disc, ALPHA_ZONE)
+	visible = true
+
+
+## Everything a sector (`radius`, `half_arc` up to 90 degrees) covers while its
+## apex moves `travel` metres along `direction`: a convex outline of flat world points.
+static func sweep_outline(
+	origin: Vector3, direction: Vector3, radius: float, half_arc: float, travel: float
+) -> PackedVector3Array:
+	var start := Vector3(origin.x, 0.0, origin.z)
+	var end := start + direction * travel
+	var out := PackedVector3Array([start, start + direction.rotated(Vector3.UP, half_arc) * radius])
+	for i in ARC_SEGMENTS + 1:
+		var angle := lerpf(half_arc, -half_arc, float(i) / ARC_SEGMENTS)
+		out.append(end + direction.rotated(Vector3.UP, angle) * radius)
+	out.append(start + direction.rotated(Vector3.UP, -half_arc) * radius)
+	return out
+
+
+static func circle_points(centre: Vector3, radius: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in CIRCLE_SEGMENTS:
+		var angle := TAU * float(i) / CIRCLE_SEGMENTS
+		out.append(Vector3(centre.x + cos(angle) * radius, 0.0, centre.z + sin(angle) * radius))
+	return out
+
+
+func _add_fan(points: PackedVector3Array, alpha: float) -> void:
+	if points.size() < 3:
+		return
+	_shape.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	_shape.surface_set_color(Color(DANGER, alpha))
+	for i in range(1, points.size() - 1):
+		_vertex(points[0])
+		_vertex(points[i])
+		_vertex(points[i + 1])
+	_shape.surface_end()
+
+
+func _vertex(point: Vector3) -> void:
+	_shape.surface_add_vertex(Vector3(point.x, FLOOR_Y, point.z))

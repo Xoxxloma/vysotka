@@ -49,7 +49,5 @@ func _push_state() -> void:
 
 
 func _on_melee_hit_landed(hurtbox: Hurtbox, _hit: HitInfo) -> void:
-	var rounds := roundi(Tuning.f(&"gun/ammo_per_melee_hit", 1.0))
-	if hurtbox.health != null and hurtbox.health.is_dead():
-		rounds += roundi(Tuning.f(&"gun/ammo_per_melee_kill", 1.0))
-	gun.add_ammo(rounds)
+	var killed := hurtbox.health != null and hurtbox.health.is_dead()
+	gun.add_ammo(gun.rounds_for_melee_hit(killed))
