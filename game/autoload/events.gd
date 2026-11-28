@@ -32,3 +32,8 @@ signal hunt_call_interrupted(speaker: Node3D)
 signal hunt_reinforcements_called(speaker: Node3D, count: int)
 ## The hunt on this floor is over (cleared, death, next floor): drop whatever shows or sounds it.
 signal hunt_stopped
+## A snitch broke away and runs to `speaker` to call the house. Emitted by the runner.
+signal hunt_runner_started(runner: Node3D, speaker: Node3D)
+## `caller` reached `speaker` and asks for a call. HuntDirector answers with
+## hunt_call_started when the call begins; no answer means the call was refused.
+signal hunt_call_requested(caller: Node3D, speaker: Node3D)
