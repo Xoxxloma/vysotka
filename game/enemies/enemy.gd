@@ -5,6 +5,9 @@
 ##     enemy.setup(player, arena.nav)   # before add_child
 ##     parent.add_child(enemy)
 ##     enemy.spawn_in(seconds)          # optional: floor mark, inactive and invulnerable
+## or, for an enemy that waits at its post:
+##     enemy.spawn_dormant()            # instead of spawn_in(): stands still, can be hurt
+##     enemy.wake(seconds)              # later: alert mark, then normal behaviour
 ##
 ## Subclasses steer by setting `move_velocity` in _tick() (walk_to() / stop()),
 ## list their Tuning keys in _tuning(), react to hits in _on_hit_taken() and
@@ -25,6 +28,17 @@ const MAX_ATTACK_TARGETS := 8
 const SPAWN_MARK_COLOR := Color(0.6, 0.95, 1.0, 0.6)
 const SPAWN_START_SCALE := 0.05
 const SPAWN_MARK_MARGIN := 0.25
+## White "!" above the head: unlike the spawn mark and the attack telegraphs it
+## is not on the floor and has no colour of its own.
+const ALERT_MARK_COLOR := Color(1.0, 1.0, 1.0)
+const ALERT_MARK_GAP := 0.95
+const ALERT_MARK_POP_SEC := 0.12
+const ALERT_MARK_POP_SCALE := 1.7
+## How far a dormant body's colour goes towards DORMANT_COLOR.
+const DORMANT_FADE := 0.8
+const DORMANT_COLOR := Color(0.2, 0.21, 0.26)
+const DORMANT_GLOW := 0.12
+const WAKE_EPSILON := 0.00001
 ## Clearance added to the body radius when a wider route grid is requested.
 const NAV_MARGIN := 0.05
 ## Keys every enemy uses. The only place their defaults live.
@@ -66,6 +80,14 @@ var _normal_material: Material
 var _spawn_left: float = 0.0
 var _spawn_total: float = 0.0
 var _spawn_mark: MeshInstance3D
+var _dormant: bool = false
+var _wake_left: float = 0.0
+var _wake_total: float = 0.0
+var _alert_mark: Label3D
+## What the body looks like awake, kept while the dormant look is on.
+var _awake_material: Material
+## Parts of `visual` hidden while dormant (visor and the like).
+var _dormant_hidden: Array[GeometryInstance3D] = []
 var _path: PackedVector3Array = PackedVector3Array()
 var _path_index: int = 0
 var _path_goal: Vector3 = Vector3.INF
@@ -115,9 +137,14 @@ func _physics_process(delta: float) -> void:
 		else:
 			_show_spawn_progress()
 		return
-	_tick(delta)
+	var standing := _dormant or _wake_left > 0.0
+	if standing:
+		_stand(delta)
+	else:
+		_tick(delta)
 	var total := move_velocity + _knockback
-	if separation_enabled:
+	# Dormant enemies keep their posts: neighbours do not push them around.
+	if separation_enabled and not standing:
 		total += _separation()
 	velocity = Vector3(total.x, 0.0, total.z)
 	move_and_slide()
@@ -167,9 +194,56 @@ func spawn_in(duration: float) -> void:
 	_show_spawn_progress()
 
 
-## The spawn mark is over and the enemy is alive.
+## Call right after add_child() instead of spawn_in(): the enemy stands at its
+## post, dimmed, and does nothing. It can be hurt, pushed and killed as usual
+## and does not wake from that on its own.
+func spawn_dormant() -> void:
+	if health == null or _dormant:
+		return
+	_dormant = true
+	_wake_left = 0.0
+	_drop_alert_mark()
+	stop()
+	_set_dormant_look(true)
+
+
+## Alert mark for `delay_sec`, then the enemy acts. It turns to the target at
+## once and can be hurt during the mark. Does nothing when not dormant.
+func wake(delay_sec: float) -> void:
+	if not _dormant:
+		return
+	_dormant = false
+	_set_dormant_look(false)
+	if has_live_target():
+		face(direction_to_target())
+	if delay_sec <= 0.0:
+		return
+	_wake_total = delay_sec
+	_wake_left = delay_sec
+	_alert_mark = Label3D.new()
+	_alert_mark.name = "AlertMark"
+	_alert_mark.text = "!"
+	_alert_mark.font_size = 96
+	_alert_mark.outline_size = 24
+	_alert_mark.pixel_size = 0.012
+	_alert_mark.modulate = ALERT_MARK_COLOR
+	_alert_mark.outline_modulate = Color.BLACK
+	_alert_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_alert_mark.no_depth_test = true
+	_alert_mark.position = Vector3(0.0, _body_height() + ALERT_MARK_GAP, 0.0)
+	_alert_mark.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(_alert_mark)
+	_show_wake_progress()
+
+
+## True from spawn_dormant() until wake() is called.
+func is_dormant() -> bool:
+	return _dormant
+
+
+## Alive and acting: not in its spawn mark, not dormant, not in its alert mark.
 func is_active() -> bool:
-	return _spawn_left <= 0.0 and health != null and not health.is_dead()
+	return _takes_space() and not _dormant and _wake_left <= 0.0
 
 
 # --- shared behaviour --------------------------------------------------------
@@ -350,6 +424,94 @@ func _show_spawn_progress() -> void:
 	visual.scale = Vector3(1.0, lerpf(SPAWN_START_SCALE, 1.0, done), 1.0)
 
 
+## Dormant or in the alert mark: no AI, only knockback moves the body.
+func _stand(delta: float) -> void:
+	stop()
+	if _dormant:
+		return
+	if has_live_target():
+		face(direction_to_target())
+	_wake_left -= delta
+	if _wake_left <= WAKE_EPSILON:
+		_wake_left = 0.0
+		_drop_alert_mark()
+	else:
+		_show_wake_progress()
+
+
+## The mark pops in large and settles.
+func _show_wake_progress() -> void:
+	if _alert_mark == null:
+		return
+	var shown := _wake_total - _wake_left
+	var pop := clampf(1.0 - shown / ALERT_MARK_POP_SEC, 0.0, 1.0)
+	_alert_mark.scale = Vector3.ONE * lerpf(1.0, ALERT_MARK_POP_SCALE, pop)
+
+
+func _drop_alert_mark() -> void:
+	if _alert_mark != null:
+		_alert_mark.queue_free()
+		_alert_mark = null
+
+
+## Dormant: the body loses its glow and most of its colour, the other parts of
+## `visual` go dark. Works together with the hit flash, which returns to
+## whichever look is current.
+func _set_dormant_look(dormant: bool) -> void:
+	if dormant:
+		_awake_material = _normal_material
+		_normal_material = _make_dormant_material()
+		if visual != null:
+			for node: Node in visual.find_children("*", "GeometryInstance3D", true, false):
+				var part: GeometryInstance3D = node
+				if part != flash_mesh and part.visible:
+					part.visible = false
+					_dormant_hidden.append(part)
+	else:
+		_normal_material = _awake_material
+		_awake_material = null
+		for part in _dormant_hidden:
+			if is_instance_valid(part):
+				part.visible = true
+		_dormant_hidden.clear()
+	if flash_mesh != null and _flash_left <= 0.0:
+		flash_mesh.material_override = _normal_material
+
+
+func _make_dormant_material() -> StandardMaterial3D:
+	var source: Material = _normal_material
+	if source == null and flash_mesh is MeshInstance3D:
+		var body: MeshInstance3D = flash_mesh
+		if body.mesh != null and body.mesh.get_surface_count() > 0:
+			source = body.mesh.surface_get_material(0)
+	var colour := DORMANT_COLOR
+	if source is BaseMaterial3D:
+		var base: BaseMaterial3D = source
+		colour = base.albedo_color.lerp(DORMANT_COLOR, DORMANT_FADE)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = colour
+	material.roughness = 0.9
+	material.emission_enabled = true
+	material.emission = colour
+	material.emission_energy_multiplier = DORMANT_GLOW
+	return material
+
+
+## Height of the body capsule; a standing actor's 1.8 m when there is none.
+func _body_height() -> float:
+	for child in get_children():
+		var collider := child as CollisionShape3D
+		if collider != null and collider.shape is CapsuleShape3D:
+			var capsule: CapsuleShape3D = collider.shape
+			return capsule.height
+	return 1.8
+
+
+## Past its spawn mark and alive: neighbours keep their distance from it.
+func _takes_space() -> bool:
+	return _spawn_left <= 0.0 and health != null and not health.is_dead()
+
+
 func _finish_spawn() -> void:
 	_spawn_left = 0.0
 	health.invulnerable = false
@@ -360,7 +522,7 @@ func _finish_spawn() -> void:
 		_spawn_mark = null
 
 
-## Push away from active enemies closer than `enemy/separation_radius`.
+## Push away from enemies closer than `enemy/separation_radius`, dormant ones included.
 func _separation() -> Vector3:
 	var radius := tune(&"enemy/separation_radius")
 	if radius <= 0.0:
@@ -370,7 +532,7 @@ func _separation() -> Vector3:
 		if node == self or node is not Enemy:
 			continue
 		var other: Enemy = node
-		if not other.is_active():
+		if not other._takes_space():
 			continue
 		var away := flat(global_position) - flat(other.global_position)
 		var distance := away.length()
