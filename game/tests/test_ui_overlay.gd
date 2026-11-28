@@ -5,7 +5,27 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 ## 1600 x 900 base: 1280 x 720 -> 1600 x 900, 2560 x 1080 -> 2133 x 900, 4:3 -> 1600 x 1200.
 const UI_SIZES: Array[Vector2i] = [Vector2i(1600, 900), Vector2i(2133, 900), Vector2i(1600, 1200)]
 
+## An enemy for the wave director in the HUD tests: the contract's methods and nothing else.
+class HudStubEnemy:
+	extends Node3D
+
+	func setup(_target: Node3D, _nav: RoomNav) -> void:
+		pass
+
+	func spawn_in(_duration: float) -> void:
+		pass
+
+	func spawn_dormant() -> void:
+		pass
+
+	func wake(_delay: float) -> void:
+		pass
+
+
+const WAVE_DT := 1.0 / 60.0
+
 var _picked: Array[int] = []
+var _floor_target: Node3D
 
 
 func _record_pick(index: int) -> void:
@@ -485,6 +505,8 @@ func test_hunt_arrow_points_at_a_speaker_outside_the_frame() -> bool:
 	check(pointer.is_tracking(), "the call gives the arrow its speaker")
 	check(pointer.is_arrow_visible(), "a speaker far to the right is outside the frame")
 	check(pointer.get_arrow_direction().x > 0.99, "the arrow points right")
+	check_eq(pointer.get_label_text(), HuntPointer.LABEL_TEXT, "the arrow is named after the speaker")
+	check_eq(pointer.get_color(), UiStyle.COLOR_HUNT_CALL, "and has the colour of the call")
 	check_near(pointer.get_arrow_position().x, view.x - margin, "the arrow sits at the right edge", 0.5)
 	check_near(pointer.get_arrow_position().y, view.y * 0.5, "level with the screen centre", 1.0)
 
@@ -540,6 +562,7 @@ func test_hunt_layout_holds_at_other_window_sizes() -> bool:
 		overlay.hud.set_floor(41, true)
 		overlay.hud.set_wave(1, 3)
 		overlay.hud.set_hunt_level(0.5)
+		overlay.hud.set_controls_hint_visible(true)
 		await frames(2)  # containers sort a frame later
 		check_near(meter.get_global_rect().get_center().x, ui_size.x * 0.5, "hunt line is centred at %s" % ui_size, 1.0)
 		check(meter.get_global_rect().position.y < 140.0, "hunt line is at the top at %s" % ui_size)
@@ -556,8 +579,256 @@ func test_hunt_layout_holds_at_other_window_sizes() -> bool:
 			check(pointer.is_arrow_visible(), "arrow for a speaker at %s at %s" % [at, ui_size])
 			check(screen.grow(-HuntPointer.EDGE_MARGIN + 0.5).has_point(pointer.get_arrow_position()), "arrow for %s is on the screen at %s" % [at, ui_size])
 			check(not pointer.get_label_rect().grow(HuntPointer.ARROW_SIZE * 0.5).has_point(pointer.get_arrow_position()), "the word does not cover the arrow for %s at %s" % [at, ui_size])
+			var arrow_box := Rect2(pointer.get_arrow_position(), Vector2.ZERO).grow(HuntPointer.ARROW_SIZE)
+			for block_name: String in ["FloorLine", "Resources", "ControlsHint"]:
+				var block := (overlay.hud.get_node(block_name) as Control).get_global_rect()
+				check(not arrow_box.intersects(block), "the arrow for %s keeps clear of %s at %s" % [at, block_name, ui_size])
+				check(not pointer.get_label_rect().intersects(block), "its word for %s keeps clear of %s at %s" % [at, block_name, ui_size])
 			for line in _off_screen(overlay.hud, screen):
 				failures.append("HUD off-screen during a call at %s, speaker %s: %s" % [ui_size, at, line])
 			overlay.hud.end_hunt_call()
 			speaker.queue_free()
+	return true
+
+
+func _hud_enemy_scene() -> PackedScene:
+	var root := HudStubEnemy.new()
+	root.name = "HudStub"
+	var health := Health.new()
+	health.name = "Health"
+	health.max_hp = 1.0
+	root.add_child(health)
+	health.owner = root
+	var scene := PackedScene.new()
+	scene.pack(root)
+	root.free()
+	return scene
+
+
+## A wide plain room, a target with Health at `target_at` and a wave director the overlay is bound to.
+func _floor(overlay: RunOverlay, target_at: Vector3) -> WaveDirector:
+	var arena := Arena.new()
+	var layout := RoomLayout.new()
+	layout.size = Vector2(160.0, 40.0)
+	arena.layout = layout
+	add_node(arena)
+	_floor_target = Node3D.new()
+	var health := Health.new()
+	health.name = "Health"
+	_floor_target.add_child(health)
+	add_node(_floor_target)
+	_floor_target.global_position = target_at
+	var waves := WaveDirector.new()
+	add_node(waves)
+	overlay.bind_waves(waves, _floor_target)
+	waves.set_meta(&"arena", arena)
+	return waves
+
+
+func _start_floor(waves: WaveDirector, defs: Array[WaveDef]) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	waves.start(defs, waves.get_meta(&"arena") as Arena, _floor_target, rng)
+
+
+func _hall(scene: PackedScene, posts: Array[Vector3]) -> WaveDef:
+	var def := WaveDef.new().add(scene, posts.size())
+	def.posts = PackedVector3Array(posts)
+	# The halls of these tests never contain the target: nobody wakes by entering.
+	def.zone = Rect2(posts[0].x - 1.0, posts[0].z - 1.0, 2.0, 2.0)
+	return def
+
+
+func _kill_enemy(enemy: Node3D) -> void:
+	(enemy.get_node(^"Health") as Health).apply_hit(HitInfo.make(99.0, HitInfo.KIND_MELEE))
+
+
+func test_halls_line_replaces_the_wave_line() -> bool:
+	var overlay := _overlay()
+	var director := _director()
+	overlay.bind(director)
+	var waves := _floor(overlay, Vector3.ZERO)
+	var scene := _hud_enemy_scene()
+	var plan := FloorPlan.new()
+	plan.number = 47
+
+	director.floor_started.emit(plan)
+	check_eq(overlay.hud.get_wave_text(), "", "nothing under the floor before the floor is placed")
+	var east: Array[Vector3] = [Vector3(40.0, 0.0, 0.0), Vector3(40.0, 0.0, 5.0)]
+	var west: Array[Vector3] = [Vector3(-40.0, 0.0, 0.0)]
+	var halls: Array[WaveDef] = [_hall(scene, east), _hall(scene, west)]
+	_start_floor(waves, halls)
+	check_eq(overlay.hud.get_wave_text(), "залы 0 из 2", "a floor of garrisons shows its halls")
+	var first := waves.get_garrison_enemies(0)
+	_kill_enemy(first[0])
+	check_eq(overlay.hud.get_wave_text(), "залы 0 из 2", "a hall with a survivor is not cleared")
+	_kill_enemy(first[1])
+	check_eq(overlay.hud.get_wave_text(), "залы 1 из 2", "the last kill in a hall counts it, with no frame in between")
+	_kill_enemy(waves.get_garrison_enemies(1)[0])
+	check_eq(overlay.hud.get_wave_text(), "залы 2 из 2", "both halls cleared")
+
+	director.floor_started.emit(plan)
+	check_eq(overlay.hud.get_wave_text(), "", "a new floor forgets the halls of the old one")
+	var mixed: Array[WaveDef] = [WaveDef.new().add(scene, 1), WaveDef.new().add(scene, 1), _hall(scene, west)]
+	_start_floor(waves, mixed)
+	check_eq(overlay.hud.get_wave_text(), "залы 0 из 1", "with both waves and halls the halls are shown")
+
+	director.floor_started.emit(plan)
+	var only_waves: Array[WaveDef] = [WaveDef.new().add(scene, 1), WaveDef.new().add(scene, 1)]
+	_start_floor(waves, only_waves)
+	check_eq(overlay.hud.get_wave_text(), "волна 1 из 2", "a floor without halls shows its waves as before")
+	waves.stop()
+	return true
+
+
+func test_enemy_arrow_points_at_the_nearest_enemy_out_of_the_frame() -> bool:
+	var overlay := _overlay()
+	var director := _director()
+	overlay.bind(director)
+	_top_camera()
+	var pointer := overlay.hud.get_enemy_pointer()
+	var delay_frames := ceili(EnemyPointer.SHOW_DELAY * 60.0)
+	check(not pointer.is_active(), "off before bind_waves")
+	var waves := _floor(overlay, Vector3.ZERO)
+	var scene := _hud_enemy_scene()
+	await frames(1)
+	check(not pointer.is_active(), "off before a floor is placed")
+	check(not pointer.is_processing(), "and no per-frame work")
+
+	# The camera sees about 12 m to each side: both enemies are far outside the frame.
+	var far: Array[WaveDef] = [_hall(scene, [Vector3(40.0, 0.0, 0.0)]), _hall(scene, [Vector3(-60.0, 0.0, 0.0)])]
+	_start_floor(waves, far)
+	check(pointer.is_active(), "on once the floor is placed")
+	await frames(10)
+	check(not pointer.is_arrow_visible(), "no arrow in the first moments without an enemy in the frame")
+	await frames(delay_frames)
+	check(pointer.is_arrow_visible(), "then the arrow comes up")
+	check(pointer.get_arrow_direction().x > 0.99, "towards the nearer enemy, on the right")
+	check_eq(pointer.get_label_text(), EnemyPointer.LABEL_TEXT, "the arrow is named")
+	check_eq(pointer.get_color(), UiStyle.COLOR_ENEMY, "and has the enemies' colour")
+	check_eq(pointer.get_pointed(), waves.get_garrison_enemies(0)[0], "it points at that enemy")
+
+	_floor_target.global_position = Vector3(-30.0, 0.0, 0.0)
+	await frames(2)
+	check(pointer.get_arrow_direction().x < -0.99, "nearest is measured from the player: now the one on the left")
+	_floor_target.global_position = Vector3.ZERO
+
+	var near := waves.get_garrison_enemies(0)[0]
+	near.global_position = Vector3(2.0, 0.0, 2.0)
+	await frames(2)
+	check(not pointer.is_arrow_visible(), "no arrow while an enemy is in the frame")
+	near.global_position = Vector3(40.0, 0.0, 0.0)
+	await frames(10)
+	check(not pointer.is_arrow_visible(), "an enemy that left the frame is not pointed at right away")
+	await frames(delay_frames)
+	check(pointer.is_arrow_visible(), "only after the delay")
+
+	_kill_enemy(near)
+	await frames(2)
+	check(pointer.is_arrow_visible(), "the arrow stays for the enemies that are left")
+	check(pointer.get_arrow_direction().x < -0.99, "and turns to the last one")
+	_kill_enemy(waves.get_garrison_enemies(1)[0])
+	await frames(2)
+	check(not pointer.is_arrow_visible(), "nobody left: no arrow")
+	waves.advance(WAVE_DT)
+	waves.advance(5.0)
+	check(not pointer.is_active(), "a cleared floor switches the arrow off")
+	check(not pointer.is_processing(), "and its per-frame work")
+
+	_start_floor(waves, far)
+	await frames(delay_frames + 10)
+	check(pointer.is_arrow_visible(), "the next floor has its arrow again")
+	director.run_ended.emit(_summary(false))
+	check(not pointer.is_arrow_visible(), "the end screen shows no arrow")
+	check(not pointer.is_active(), "and switches it off")
+	_start_floor(waves, far)
+	check(pointer.is_active(), "a new floor after that switches it on")
+	var plan := FloorPlan.new()
+	plan.number = 46
+	director.floor_started.emit(plan)
+	check(not pointer.is_active(), "between floor_started and the placed floor it is off")
+	waves.stop()
+	return true
+
+
+func _screen_point(node: Node3D) -> Vector2:
+	return tree.root.get_camera_3d().unproject_position(node.global_position)
+
+
+## The point of the floor that the top camera (20 m up) shows at `screen`.
+func _floor_under(screen: Vector2) -> Vector3:
+	return tree.root.get_camera_3d().project_position(screen, 20.0)
+
+
+## QA Q6-3 and N-5: the arrow lay on the floor block at the top centre, and a
+## speaker in the frame but under that block had no arrow at all.
+func test_arrows_step_aside_from_the_top_block() -> bool:
+	var overlay := _overlay()
+	_top_camera()
+	var pointer := overlay.hud.get_hunt_pointer()
+	overlay.hud.set_floor(45, false)
+	overlay.hud.set_wave(0, 3)
+	overlay.hud.set_hunt_level(0.5)
+	await frames(2)
+	var block := (overlay.hud.get_node(^"FloorLine") as Control).get_global_rect()
+	var view := pointer.size
+	var edge_spot := Vector2(view.x * 0.5, HuntPointer.EDGE_MARGIN)
+	check(block.has_point(edge_spot), "the top-centre edge point lies on the block: the case under test")
+
+	var speaker := _speaker(Vector3(0.0, 0.0, -40.0))
+	Events.hunt_call_started.emit(speaker, 4.0)
+	await frames(2)
+	block = (overlay.hud.get_node(^"FloorLine") as Control).get_global_rect()
+	var arrow_box := Rect2(pointer.get_arrow_position(), Vector2.ZERO).grow(HuntPointer.ARROW_SIZE)
+	check(pointer.is_arrow_visible(), "a speaker straight ahead still has its arrow")
+	check(pointer.get_arrow_direction().y < -0.99, "pointing up")
+	check(not arrow_box.intersects(block), "the arrow does not lie on the floor block (Q6-3)")
+	check(not pointer.get_label_rect().intersects(block), "and neither does its word")
+	check(Rect2(Vector2.ZERO, view).encloses(arrow_box), "the arrow is still on the screen")
+	check(pointer.get_arrow_position().distance_to(edge_spot) < 220.0, "it stepped aside, not across the screen")
+
+	# In the frame, but under the block.
+	speaker.global_position = _floor_under(block.get_center())
+	await frames(2)
+	var on_screen := _screen_point(speaker)
+	check(HuntPointer.is_in_frame(on_screen, view, HuntPointer.FRAME_INSET) and block.has_point(on_screen), "the speaker is in the frame and under the block: the case under test")
+	check(not pointer.is_point_seen(on_screen), "such a point does not count as seen")
+	arrow_box = Rect2(pointer.get_arrow_position(), Vector2.ZERO).grow(HuntPointer.ARROW_SIZE)
+	check(pointer.is_arrow_visible(), "a speaker hidden under the block has an arrow (N-5)")
+	check(not arrow_box.intersects(block), "next to the block, not on it")
+	check((on_screen - pointer.get_arrow_position()).normalized().dot(pointer.get_arrow_direction()) > 0.99, "pointing at the speaker")
+
+	speaker.global_position = Vector3(6.0, 0.0, -3.0)
+	await frames(2)
+	check(pointer.is_point_seen(_screen_point(speaker)), "a point in the open part of the frame is seen")
+	check(not pointer.is_arrow_visible(), "a speaker in plain sight has no arrow")
+
+	# A block that is not shown is not in the way: the controls hint in the bottom right.
+	var hint := overlay.hud.get_node(^"ControlsHint") as Control
+	speaker.global_position = Vector3(60.0, 0.0, 60.0)
+	await frames(2)
+	var corner_spot := HuntPointer.edge_point(_screen_point(speaker), view, HuntPointer.EDGE_MARGIN)
+	check(pointer.get_arrow_position().distance_to(corner_spot) < 0.5, "with the hint hidden the arrow sits in the corner")
+	overlay.hud.set_controls_hint_visible(true)
+	await frames(2)
+	arrow_box = Rect2(pointer.get_arrow_position(), Vector2.ZERO).grow(HuntPointer.ARROW_SIZE)
+	check(pointer.get_arrow_position().distance_to(corner_spot) > 5.0, "with the hint shown it steps out of the corner")
+	check(not arrow_box.intersects(hint.get_global_rect()), "and does not lie on the hint")
+	overlay.hud.set_controls_hint_visible(false)
+	Events.hunt_stopped.emit()
+
+	# The same rule for the enemy arrow: an enemy under the block is not "in the frame".
+	var waves := _floor(overlay, Vector3.ZERO)
+	await frames(2)
+	block = (overlay.hud.get_node(^"FloorLine") as Control).get_global_rect()
+	var hidden: Array[WaveDef] = [_hall(_hud_enemy_scene(), [_floor_under(block.get_center())])]
+	_start_floor(waves, hidden)
+	await frames(ceili(EnemyPointer.SHOW_DELAY * 60.0) + 10)
+	var enemy_pointer := overlay.hud.get_enemy_pointer()
+	block = (overlay.hud.get_node(^"FloorLine") as Control).get_global_rect()
+	check(block.has_point(_screen_point(waves.get_enemies()[0])), "the enemy is under the block: the case under test")
+	check(enemy_pointer.is_arrow_visible(), "an enemy hidden under the block gets the arrow")
+	var enemy_box := Rect2(enemy_pointer.get_arrow_position(), Vector2.ZERO).grow(EnemyPointer.ARROW_SIZE)
+	check(not enemy_box.intersects(block), "next to the block")
+	waves.stop()
 	return true

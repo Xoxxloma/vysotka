@@ -241,3 +241,16 @@ func test_hunt_call_pauses_with_the_game() -> bool:
 	check(audio.play_count(&"hunt_beep") > beeps, "and goes on beeping")
 	Events.hunt_stopped.emit()
 	return true
+
+
+func test_waking_hall_plays_its_alert() -> bool:
+	var audio := _audio()
+	var waves := WaveDirector.new()
+	add_node(waves)
+	audio.bind_waves(waves)
+	check_eq(audio.play_count(&"hall_alert"), 0, "silent until a hall wakes")
+	waves.garrison_woken.emit(0)
+	check_eq(audio.play_count(&"hall_alert"), 1, "a waking hall plays the alert")
+	waves.garrison_cleared.emit(0)
+	check_eq(audio.play_count(&"hall_alert"), 1, "a cleared hall does not")
+	return true

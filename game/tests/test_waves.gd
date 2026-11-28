@@ -930,3 +930,23 @@ func test_zone_is_measured_along_world_z() -> bool:
 	_director.advance(DT)
 	check(_director.is_garrison_awake(0), "inside the zone along Z: awake")
 	return true
+
+
+func test_started_is_sent_once_the_floor_is_placed() -> bool:
+	_setup_halls()
+	var seen: Array[Vector3i] = []
+	_director.started.connect(func() -> void:
+		seen.append(Vector3i(_director.alive_count(), _director.garrison_count(), _director.wave_index)))
+	var waves: Array[WaveDef] = [
+		_garrison(_sleeper_scene(&"w"), 3, WEST, WEST_POSTS),
+		_wave(_stub_scene(&"a"), 2),
+	]
+	_director.start(waves, _arena, _target, _rng(1))
+	check_eq(str(seen), str([Vector3i(5, 1, 0)]), "started comes once, after the garrisons and the first wave are in")
+	var empty: Array[WaveDef] = []
+	_director.start(empty, _arena, _target, _rng(1))
+	check_eq(seen.size(), 2, "an empty floor is started too")
+	(_target.get_node(^"Health") as Health).apply_hit(HitInfo.make(999.0, HitInfo.KIND_BULLET))
+	_director.start(waves, _arena, _target, _rng(1))
+	check_eq(seen.size(), 2, "nothing is started for a dead target")
+	return true

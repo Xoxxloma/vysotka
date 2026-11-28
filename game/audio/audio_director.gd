@@ -22,7 +22,7 @@ const MAX_VOICES := 10
 ## Random pitch offset per play, so repeated hits do not sound stamped.
 const PITCH_SPREAD := 0.06
 ## These carry a melody: their pitch is never varied.
-const FIXED_PITCH: Array[StringName] = [&"room_cleared", &"implant", &"hunt_beep", &"hunt_arrive"]
+const FIXED_PITCH: Array[StringName] = [&"room_cleared", &"implant", &"hunt_beep", &"hunt_arrive", &"hall_alert"]
 ## Beeps of a call never come closer together than this, whatever the Tuning says.
 const MIN_BEEP_GAP := 0.05
 
@@ -44,6 +44,7 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"audio/hunt_beep": 0.55,
 	&"audio/hunt_interrupt": 0.8,
 	&"audio/hunt_arrive": 0.9,
+	&"audio/hall_alert": 0.6,
 	## Seconds between the beeps of a call: at its start and at its end.
 	&"audio/hunt_beep_gap_start": 0.6,
 	&"audio/hunt_beep_gap_end": 0.16,
@@ -117,6 +118,11 @@ func _exit_tree() -> void:
 ## Hooks the sounds that come from the run itself (an implant was taken).
 func bind(director: RunDirector) -> void:
 	director.implant_taken.connect(_on_implant_taken)
+
+
+## Hooks the sounds that come from the floor itself (a sleeping hall woke up).
+func bind_waves(waves: WaveDirector) -> void:
+	waves.garrison_woken.connect(_on_garrison_woken)
 
 
 ## Starts an effect. False when it is unknown, muted, or already started this frame.
@@ -272,6 +278,10 @@ func _on_player_died(_hit: HitInfo) -> void:
 
 func _on_implant_taken(_implant: ImplantDef) -> void:
 	play(&"implant")
+
+
+func _on_garrison_woken(_index: int) -> void:
+	play(&"hall_alert")
 
 
 func _on_hunt_call_started(_speaker: Node3D, duration_sec: float) -> void:

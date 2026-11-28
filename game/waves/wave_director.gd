@@ -13,6 +13,9 @@
 class_name WaveDirector
 extends Node
 
+## start() has placed the floor: every garrison stands and the first wave, if
+## there is one, has begun. Not sent when the target was already dead.
+signal started
 signal wave_started(index: int, total: int)
 ## Last wave is dead and the clear beat has passed. Emitted once per start().
 signal cleared
@@ -108,6 +111,7 @@ func start(
 		_begin_wave(0)
 	elif _alive.is_empty():
 		_begin_clear_beat()
+	started.emit()
 
 
 ## Removes living enemies and forgets the floor (restart, floor change). Emits nothing.

@@ -23,6 +23,8 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"feel/hunt_interrupt_shake": 0.3,
 	## The call ran out and reinforcements are coming.
 	&"feel/hunt_arrive_shake": 0.45,
+	## A sleeping hall noticed the player.
+	&"feel/hall_wake_shake": 0.15,
 	## Engine.time_scale during a hit-stop.
 	&"feel/hit_stop_scale": 0.05,
 	## Longest unbroken freeze, however many hits overlap.
@@ -54,6 +56,11 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	# Scene restart or removal in the middle of a freeze must not leave time slowed.
 	_end_hit_stop()
+
+
+## Hooks the feedback that comes from the floor itself (a sleeping hall woke up).
+func bind_waves(waves: WaveDirector) -> void:
+	waves.garrison_woken.connect(_on_garrison_woken)
 
 
 ## Slows time for `duration` unscaled seconds. A request during a freeze keeps the
@@ -150,6 +157,10 @@ func _on_player_shot(_from: Vector3, _to: Vector3) -> void:
 
 func _on_hit_stop_requested(duration_sec: float) -> void:
 	request_hit_stop(duration_sec)
+
+
+func _on_garrison_woken(_index: int) -> void:
+	_shake(_tuned(&"feel/hall_wake_shake"))
 
 
 func _on_hunt_call_interrupted(_speaker: Node3D) -> void:

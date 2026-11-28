@@ -1,7 +1,8 @@
 ## In-fight HUD: health, ammo and dash charges as pips in the bottom-left corner,
-## floor, wave and the hunt line at the top centre, and during a loudspeaker call
-## an arrow at the screen edge towards the speaker. It only shows what it is told
-## through its methods; RunOverlay feeds it from game events, nothing is polled.
+## floor, wave (or cleared halls) and the hunt line at the top centre, and arrows
+## at the screen edge: towards a calling loudspeaker, and towards the nearest
+## enemy when none is in the frame. It only shows what it is told through its
+## methods; RunOverlay feeds it from game events, nothing is polled.
 class_name GameHud
 extends Control
 
@@ -18,6 +19,10 @@ var _wave_label: Label
 var _controls_label: Label
 var _hunt_meter: HuntMeter
 var _hunt_pointer: HuntPointer
+var _enemy_pointer: EnemyPointer
+## The two things the line under the floor can say; halls win when the floor has any.
+var _wave_text: String = ""
+var _halls_text: String = ""
 ## Rounds shown before the latest update; -1 until the first one.
 var _last_ammo: int = -1
 
@@ -31,9 +36,17 @@ func _ready() -> void:
 	_build_resources()
 	_build_floor_line()
 	_build_controls_hint()
+	_enemy_pointer = EnemyPointer.new()
+	_enemy_pointer.name = "EnemyPointer"
+	add_child(_enemy_pointer)
 	_hunt_pointer = HuntPointer.new()
 	_hunt_pointer.name = "HuntPointer"
 	add_child(_hunt_pointer)
+	# The arrows step aside from the HUD blocks instead of lying on them.
+	for pointer: EdgePointer in [_enemy_pointer, _hunt_pointer]:
+		pointer.add_keep_out(get_node(^"FloorLine") as Control)
+		pointer.add_keep_out(get_node(^"Resources") as Control)
+		pointer.add_keep_out(_controls_label)
 
 
 func set_health(hp: float, max_hp: float) -> void:
@@ -76,12 +89,25 @@ func set_floor(number: int, is_boss: bool) -> void:
 	_floor_label.text = "ЭТАЖ %d" % number
 	if is_boss:
 		_floor_label.text += " · УПРАВДОМ"
+	_halls_text = ""
 	set_wave(0, 0)
 
 
 ## `index` starts at 0; a floor with a single wave shows no wave line.
 func set_wave(index: int, total: int) -> void:
-	_wave_label.text = "волна %d из %d" % [index + 1, total] if total > 1 else ""
+	_wave_text = "волна %d из %d" % [index + 1, total] if total > 1 else ""
+	_refresh_wave_line()
+
+
+## A floor of halls with a garrison in each: `cleared` of `total` have nobody left.
+## Shown instead of the wave line; `total` 0 means the floor has no halls.
+func set_halls(cleared: int, total: int) -> void:
+	_halls_text = "залы %d из %d" % [clampi(cleared, 0, total), total] if total > 0 else ""
+	_refresh_wave_line()
+
+
+func get_enemy_pointer() -> EnemyPointer:
+	return _enemy_pointer
 
 
 ## `level` is 0..1: how close the next call for reinforcements is. 0 hides the line.
@@ -134,6 +160,10 @@ func get_floor_text() -> String:
 
 func get_wave_text() -> String:
 	return _wave_label.text
+
+
+func _refresh_wave_line() -> void:
+	_wave_label.text = _halls_text if not _halls_text.is_empty() else _wave_text
 
 
 func _build_resources() -> void:

@@ -4,8 +4,8 @@
 ##
 ## Everything is updated by signals (Health.changed, Events.ammo_changed,
 ## Player.dash_charges_changed, RunDirector.floor_started, Events.wave_started,
-## Events.hunt_*); nothing is polled per frame. The debug HUD (layer 100) stays
-## above this layer.
+## Events.hunt_*, and the WaveDirector's own signals once bind_waves() gave it);
+## nothing is polled per frame. The debug HUD (layer 100) stays above this layer.
 class_name RunOverlay
 extends CanvasLayer
 
@@ -21,6 +21,7 @@ var choice: ImplantChoice
 var end_screen: EndScreen
 
 var _director: RunDirector
+var _waves: WaveDirector
 
 
 func _ready() -> void:
@@ -57,6 +58,19 @@ func bind(director: RunDirector) -> void:
 	var player := get_tree().get_first_node_in_group(&"player")
 	if player != null:
 		bind_player(player)
+
+
+## Gives the HUD the floor in progress: the cleared halls of a floor of garrisons,
+## and the arrow towards the nearest enemy when none is in the frame. Without
+## this call the HUD shows waves only. `player` defaults to the `player` group member.
+func bind_waves(waves: WaveDirector, player: Node3D = null) -> void:
+	_waves = waves
+	if player == null:
+		player = get_tree().get_first_node_in_group(&"player") as Node3D
+	hud.get_enemy_pointer().bind(waves, player)
+	waves.started.connect(_on_waves_started)
+	waves.garrison_cleared.connect(_on_garrison_cleared)
+	waves.cleared.connect(_on_waves_cleared)
 
 
 ## Shows this actor's health and dash charges. bind() finds the player by its group;
@@ -107,6 +121,7 @@ func _on_floor_started(plan: FloorPlan) -> void:
 	end_screen.close()
 	# hunt_stopped comes from the HuntDirector; a new floor starts clean either way.
 	hud.clear_hunt()
+	hud.get_enemy_pointer().set_active(false)
 	hud.set_floor(plan.number, plan.is_boss)
 	hud.set_controls_hint_visible(plan.number == FIRST_FLOOR)
 
@@ -120,6 +135,24 @@ func _on_wave_started(index: int, total: int) -> void:
 
 func _on_room_cleared() -> void:
 	hud.set_controls_hint_visible(false)
+
+
+## The wave director has placed the floor: its garrisons are known from here on.
+func _on_waves_started() -> void:
+	_show_halls()
+	hud.get_enemy_pointer().set_active(true)
+
+
+func _on_garrison_cleared(_index: int) -> void:
+	_show_halls()
+
+
+func _on_waves_cleared() -> void:
+	hud.get_enemy_pointer().set_active(false)
+
+
+func _show_halls() -> void:
+	hud.set_halls(_waves.garrisons_cleared(), _waves.garrison_count())
 
 
 func _on_player_dry_fired() -> void:
@@ -158,4 +191,5 @@ func _on_run_ended(summary: Dictionary) -> void:
 	choice.close()
 	hud.set_controls_hint_visible(false)
 	hud.clear_hunt()
+	hud.get_enemy_pointer().set_active(false)
 	end_screen.show_summary(summary)

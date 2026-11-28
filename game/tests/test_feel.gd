@@ -220,3 +220,16 @@ func test_hunt_call_interrupt_and_arrival() -> bool:
 	await frames(8)
 	_teardown()
 	return true
+
+
+func test_waking_hall_shakes_a_little() -> bool:
+	_setup()
+	var waves := WaveDirector.new()
+	add_node(waves)
+	_feel.bind_waves(waves)
+	waves.garrison_woken.emit(1)
+	check(_tuned(&"feel/hall_wake_shake") > 0.0, "the default wake shake is not zero")
+	check_near(_shake_total(), _tuned(&"feel/hall_wake_shake"), "a waking hall shakes by feel/hall_wake_shake")
+	check(not _feel.is_hit_stopped(), "and does not stop time")
+	_teardown()
+	return true

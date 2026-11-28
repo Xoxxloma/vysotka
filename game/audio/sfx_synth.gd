@@ -14,7 +14,7 @@ enum Wave { SINE, SQUARE, SAW }
 const SOUNDS: Array[StringName] = [
 	&"swing", &"melee_hit", &"bullet_hit", &"shot", &"dry", &"dash",
 	&"player_hit", &"enemy_death", &"player_death", &"room_cleared", &"implant",
-	&"hunt_beep", &"hunt_interrupt", &"hunt_arrive",
+	&"hunt_beep", &"hunt_interrupt", &"hunt_arrive", &"hall_alert",
 ]
 
 
@@ -92,6 +92,12 @@ static func render(sound: StringName) -> PackedFloat32Array:
 			_add_tone(buffer, 0.0, 0.3, 233.0, 220.0, 0.8, 1.5, Wave.SAW)
 			_add_tone(buffer, 0.3, 0.4, 175.0, 165.0, 0.8, 2.0, Wave.SAW)
 			_add_tone(buffer, 0.0, 0.7, 110.0, 82.0, 0.5, 2.0, Wave.SINE)
+		&"hall_alert":
+			# A hall has noticed the player: two quick rising blips and a tick.
+			buffer = _buffer(0.28)
+			_add_tone(buffer, 0.0, 0.09, 520.0, 780.0, 0.7, 2.0, Wave.SQUARE)
+			_add_tone(buffer, 0.1, 0.18, 780.0, 1170.0, 0.7, 3.0, Wave.SQUARE)
+			_add_noise(buffer, rng, 0.0, 0.03, 0.4, 6.0, 0.9, 0.9, false)
 		_:
 			return buffer
 	_normalize(buffer, PEAK)
