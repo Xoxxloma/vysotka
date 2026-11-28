@@ -43,12 +43,16 @@ var _window_size_before: Vector2i = Vector2i.ZERO
 
 ## Loads the main scene as the current scene and waits until it has settled.
 func start_game() -> bool:
+	# Two game scenes at once would share the input, the player group and the Events.
+	if tree.current_scene != null:
+		await stop_game()
 	if _window_size_before == Vector2i.ZERO:
 		_window_size_before = tree.root.size
 	tree.root.size = WINDOW_SIZE
 	_reset_input()
 	Tuning.clear_modifiers()
 	Tuning.reset_all()
+	prepare()
 	var packed := load(scene_path()) as PackedScene
 	if packed == null:
 		failures.append("cannot load %s" % scene_path())
@@ -58,6 +62,12 @@ func start_game() -> bool:
 	tree.current_scene = scene
 	await physics_frames(3)
 	return bind()
+
+
+## Called after Tuning is back to its defaults and before the scene is loaded:
+## the place to tune what the scene reads in its first tick. Other bases override it.
+func prepare() -> void:
+	pass
 
 
 ## The scene these tests run. Other bases override it.
