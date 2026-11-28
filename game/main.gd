@@ -1,5 +1,5 @@
 ## Entry scene: the run from floor 50 down to 41. Owned by the architect.
-## Composes the room, the player, the camera, the weapons, the wave and run
+## Composes the room, the player, the camera, the weapons, the wave, run and hunt
 ## directors and the UI; the rules live in those systems, not here.
 ##
 ## Command line (after `--`): seed=123456 starts that run; floor=41 starts it on
@@ -9,6 +9,7 @@ extends Node3D
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CAMERA_SCENE := preload("res://camera/camera_rig.tscn")
 const LOADOUT_SCENE := preload("res://weapons/loadout.tscn")
+const SPEAKER_SCENE := preload("res://enemies/loudspeaker.tscn")
 const ENEMY_SCENES: Dictionary[StringName, PackedScene] = {
 	RunPlanner.RAIDER: preload("res://enemies/raider.tscn"),
 	RunPlanner.SHOOTER: preload("res://enemies/shooter.tscn"),
@@ -26,6 +27,7 @@ var camera_rig: CameraRig
 var loadout: Loadout
 var waves: WaveDirector
 var director: RunDirector
+var hunt: HuntDirector
 var hud: DebugHud
 var overlay: RunOverlay
 
@@ -77,6 +79,13 @@ func _ready() -> void:
 	director.floor_started.connect(_on_floor_started)
 	director.state_changed.connect(_on_state_changed)
 	overlay.bind(director)
+
+	# After the wave director in the tree: a kill is counted before the hunt looks at the floor.
+	hunt = HuntDirector.new()
+	hunt.name = "HuntDirector"
+	add_child(hunt)
+	hunt.setup(arena, waves, SPEAKER_SCENE, ENEMY_SCENES)
+	hunt.bind(director)
 
 	var audio := AudioDirector.new()
 	audio.name = "AudioDirector"

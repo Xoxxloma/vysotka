@@ -19,7 +19,7 @@ Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или переме
 Все сессии пишут в одну рабочую папку и одну ветку `main`, поэтому:
 
 1. **У каждой задачи есть список файлов-владений.** Пишешь только в них. Нужна правка чужого или общего файла — сообщение архитектору, не правка.
-2. **Общие файлы правит только архитектор:** `game/project.godot`, `game/export_presets.cfg`, `game/main.*`, `game/playground.*`, `game/stage.gd`, `game/autoload/*`, `game/core/*`, `game/rooms/*`, `game/run/*`, `game/implants/*`, `game/ui/debug_hud.gd`, `game/tests/test_runner.gd`, `game/tests/test_case.gd`, `tools/*`, `docs/*` (кроме `docs/qa/*`), `PLAN.md`.
+2. **Общие файлы правит только архитектор:** `game/project.godot`, `game/export_presets.cfg`, `game/main.*`, `game/playground.*`, `game/stage.gd`, `game/autoload/*`, `game/core/*`, `game/rooms/*`, `game/run/*`, `game/hunt/*`, `game/implants/*`, `game/ui/debug_hud.gd`, `game/tests/test_runner.gd`, `game/tests/test_case.gd`, `tools/*`, `docs/*` (кроме `docs/qa/*`), `PLAN.md`.
 3. **Коммит только своих путей:** `git add -- <свои пути>` и `git commit -m "..." -- <свои пути>`. Никаких `git add -A`, `git stash`, `git reset`, `git checkout --`, смены ветки. Если `index.lock` занят — подожди и повтори.
 4. **Перед коммитом `tools\check.ps1` зелёный.** Если красный из-за чужого файла — не чини, сообщи архитектору.
 5. **Готово = закоммичено + отчёт архитектору:** хэш коммита, что сделано, что не сделано, какие значения вынесены в `Tuning`.
@@ -93,6 +93,7 @@ Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или переме
 - `RoomTemplates` — пул комнат как данные (`RoomLayout`); `Arena.build(layout)` строит геометрию и `Arena.nav`.
 - `RunState` — сид, текущий этаж, взятые импланты, предложение `offer()`.
 - `RunDirector` — цикл этаж → волны (`WaveDirector`) → выбор импланта → следующий этаж; смерть и победа. Сигналы: `floor_started`, `offer_ready`, `implant_taken`, `run_ended(summary)`, `state_changed`. Интерфейс только слушает и вызывает `choose_index()`.
+- `HuntDirector` (`game/hunt/`) — розыск: шкала растёт от времени, на вершине динамик зовёт подкрепление (`WaveDirector.reinforce(wave)`), пуля в динамик срывает вызов. Привязывается к забегу через `bind(run_director)`; наружу шлёт только `Events.hunt_*`. Динамик — любая сцена `Node3D` с `start_call(duration_sec)`, `cancel_call()` и сигналами `call_interrupted`, `call_finished` (`res://enemies/loudspeaker.tscn`); его ставит на стену `HuntDirector` по точкам `RoomLayout.speakers`: корень на грани стены у пола, локальная `-Z` смотрит в комнату. Правила — `docs/features/hunt/design.md`.
 - Перезапуск — перезагрузка сцены: `Main.pending_seed` задаёт сид следующей загрузки (0 = случайный).
 
 ## Импланты
