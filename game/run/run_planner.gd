@@ -78,6 +78,17 @@ static func cost_of(wave: Array) -> int:
 	return total
 
 
+## Enemies the house sends to floor `index` (0 = floor 50) when a call for
+## reinforcements goes through: `budget` spent by the costs, unlocks and caps of a
+## planned wave. Never empty.
+static func reinforcement(rng: RandomNumberGenerator, index: int, budget: int) -> Array[StringName]:
+	var wave: Array[StringName] = []
+	_fill_wave(rng, index, maxi(budget, 1), wave, 1)
+	if wave.is_empty():
+		wave.append(RAIDER)
+	return wave
+
+
 ## The first floor is always the open room: the player learns the controls there.
 static func _pick_template(rng: RandomNumberGenerator, index: int, previous: StringName) -> StringName:
 	if index == 0:
@@ -103,43 +114,51 @@ static func _make_waves(rng: RandomNumberGenerator, index: int, budget: int) -> 
 	for wave_index in wave_count:
 		var wave: Array[StringName] = []
 		var left := shares[wave_index] + carry
-		var shooters := 0
-		var heavies := 0
-		var max_heavies := 1 if index < 7 else 2
 		if index >= HEAVY_GUARANTEED_FROM and wave_index == wave_count - 1 and left >= COST[HEAVY]:
 			wave.append(HEAVY)
 			left -= COST[HEAVY]
-			heavies += 1
-		while left > 0 and wave.size() < MAX_PER_WAVE:
-			var options: Array[StringName] = []
-			var total_weight := 0
-			for id: StringName in [RAIDER, SHOOTER, HEAVY]:
-				if index < UNLOCK_AT[id] or COST[id] > left:
-					continue
-				if id == SHOOTER and shooters >= MAX_SHOOTERS_PER_WAVE:
-					continue
-				if id == HEAVY and heavies >= max_heavies:
-					continue
-				options.append(id)
-				total_weight += WEIGHT[id]
-			if options.is_empty():
-				break
-			var roll := rng.randi() % total_weight
-			var picked := options[0]
-			for id in options:
-				roll -= WEIGHT[id]
-				if roll < 0:
-					picked = id
-					break
-			wave.append(picked)
-			left -= COST[picked]
-			if picked == SHOOTER:
-				shooters += 1
-			elif picked == HEAVY:
-				heavies += 1
+		left = _fill_wave(rng, index, left, wave, 1 if index < 7 else 2)
 		# Budget a full wave could not hold moves on to the next one.
 		carry = left
 		if wave.is_empty():
 			wave.append(RAIDER)
 		waves.append(wave)
 	return waves
+
+
+## Spends `budget` on enemies for floor `index` and appends them to `wave`, which
+## may already hold some. Returns the budget it could not spend.
+static func _fill_wave(
+	rng: RandomNumberGenerator, index: int, budget: int, wave: Array[StringName], max_heavies: int
+) -> int:
+	var left := budget
+	var shooters := wave.count(SHOOTER)
+	var heavies := wave.count(HEAVY)
+	while left > 0 and wave.size() < MAX_PER_WAVE:
+		var options: Array[StringName] = []
+		var total_weight := 0
+		for id: StringName in [RAIDER, SHOOTER, HEAVY]:
+			if index < UNLOCK_AT[id] or COST[id] > left:
+				continue
+			if id == SHOOTER and shooters >= MAX_SHOOTERS_PER_WAVE:
+				continue
+			if id == HEAVY and heavies >= max_heavies:
+				continue
+			options.append(id)
+			total_weight += WEIGHT[id]
+		if options.is_empty():
+			break
+		var roll := rng.randi() % total_weight
+		var picked := options[0]
+		for id in options:
+			roll -= WEIGHT[id]
+			if roll < 0:
+				picked = id
+				break
+		wave.append(picked)
+		left -= COST[picked]
+		if picked == SHOOTER:
+			shooters += 1
+		elif picked == HEAVY:
+			heavies += 1
+	return left

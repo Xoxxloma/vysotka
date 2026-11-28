@@ -22,3 +22,13 @@ signal room_cleared
 ## Short gameplay freeze and camera shake requests (stage 2 game feel).
 signal hit_stop_requested(duration_sec: float)
 signal camera_shake_requested(trauma: float)
+## The house hunts the player (docs/features/hunt/design.md). Emitted by HuntDirector.
+## `level` is 0..1: how close the next call for reinforcements is.
+signal hunt_level_changed(level: float)
+## A loudspeaker started calling; a bullet in it within `duration_sec` stops the call.
+signal hunt_call_started(speaker: Node3D, duration_sec: float)
+signal hunt_call_interrupted(speaker: Node3D)
+## The call ran out: `count` enemies are arriving.
+signal hunt_reinforcements_called(speaker: Node3D, count: int)
+## The hunt on this floor is over (cleared, death, next floor): drop whatever shows or sounds it.
+signal hunt_stopped

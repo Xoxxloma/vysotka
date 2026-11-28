@@ -3,6 +3,11 @@
 class_name RoomLayout
 extends Resource
 
+## How far into the room a loudspeaker reaches from its wall.
+const SPEAKER_DEPTH := 0.8
+## A point this close to an edge of the room counts as lying on that wall.
+const EDGE_EPS := 0.01
+
 @export var id: StringName = &"room"
 ## Inner playable size: x = width (world X), y = depth (world Z).
 @export var size: Vector2 = Vector2(24.0, 14.0)
@@ -11,10 +16,23 @@ extends Resource
 @export var obstacle_height: float = 2.2
 @export var player_spawn: Vector2 = Vector2(0.0, 4.5)
 @export var enemy_spawns: PackedVector2Array = PackedVector2Array()
+## Loudspeakers of the hunt: points on the inner edge of the room (on a wall face).
+@export var speakers: PackedVector2Array = PackedVector2Array()
 
 
 func bounds() -> Rect2:
 	return Rect2(-size * 0.5, size)
+
+
+## Unit vector pointing from the wall under `point` into the room, or zero when
+## `point` is not on the edge of the room. A corner belongs to the side wall.
+func inward_normal(point: Vector2) -> Vector2:
+	var half := size * 0.5
+	if absf(absf(point.x) - half.x) <= EDGE_EPS and absf(point.y) <= half.y + EDGE_EPS:
+		return Vector2(-signf(point.x), 0.0)
+	if absf(absf(point.y) - half.y) <= EDGE_EPS and absf(point.x) <= half.x + EDGE_EPS:
+		return Vector2(0.0, -signf(point.y))
+	return Vector2.ZERO
 
 
 ## True when a circle of `radius` at `point` is inside the room and clear of every obstacle.

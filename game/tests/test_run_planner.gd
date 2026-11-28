@@ -147,3 +147,61 @@ func test_mirroring_flips_left_and_right() -> bool:
 	check_eq(mirrored.obstacles.size(), plain.obstacles.size(), "same number of obstacles")
 	check_near(mirrored.obstacles[0].get_center().x, -plain.obstacles[0].get_center().x, "obstacle is flipped")
 	return true
+
+
+func test_every_room_has_loudspeakers_on_a_wall_the_camera_shows() -> bool:
+	for id in RoomTemplates.IDS:
+		for mirrored: bool in [false, true]:
+			var layout := RoomTemplates.make(id, mirrored)
+			var label := "%s%s" % [id, " mirrored" if mirrored else ""]
+			check_eq(layout.speakers.size(), 2, "%s: two loudspeakers" % label)
+			for point in layout.speakers:
+				var normal := layout.inward_normal(point)
+				check(normal != Vector2.ZERO, "%s: loudspeaker %s is on a wall" % [label, point])
+				# The wall nearest to the camera is a low curb: nothing can hang on it.
+				check(normal != Vector2(0.0, -1.0), "%s: loudspeaker %s is not on the near wall" % [label, point])
+				var body := point + normal * RoomLayout.SPEAKER_DEPTH * 0.5
+				check(layout.is_free(body, RoomLayout.SPEAKER_DEPTH * 0.5 - 0.01),
+					"%s: loudspeaker %s is clear of obstacles and corners" % [label, point])
+				for spawn in layout.enemy_spawns:
+					check(spawn.distance_to(point) >= 1.5, "%s: no enemy spawns inside loudspeaker %s" % [label, point])
+	check(RoomTemplates.make(RoomTemplates.BOSS_ID).speakers.is_empty(), "the boss arena has no loudspeakers")
+	var plain := RoomTemplates.make(&"split")
+	var flipped := RoomTemplates.make(&"split", true)
+	check_near(flipped.speakers[0].x, -plain.speakers[0].x, "mirroring flips the loudspeakers")
+	return true
+
+
+func test_inward_normal_points_into_the_room() -> bool:
+	var layout := RoomLayout.new()
+	layout.size = Vector2(20.0, 10.0)
+	check_eq(layout.inward_normal(Vector2(-10.0, 2.0)), Vector2(1.0, 0.0), "west wall")
+	check_eq(layout.inward_normal(Vector2(10.0, -3.0)), Vector2(-1.0, 0.0), "east wall")
+	check_eq(layout.inward_normal(Vector2(4.0, -5.0)), Vector2(0.0, 1.0), "north wall")
+	check_eq(layout.inward_normal(Vector2(4.0, 5.0)), Vector2(0.0, -1.0), "south wall")
+	check_eq(layout.inward_normal(Vector2(0.0, 0.0)), Vector2.ZERO, "the middle of the room is no wall")
+	check_eq(layout.inward_normal(Vector2(12.0, 0.0)), Vector2.ZERO, "a point outside the room is no wall")
+	return true
+
+
+func test_reinforcement_spends_its_budget_by_the_floor_rules() -> bool:
+	for index in RunPlanner.floor_count() - 1:
+		for budget in [1, 2, 3, 5, 8, 30]:
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 1000 + index * 31 + budget
+			var wave := RunPlanner.reinforcement(rng, index, budget)
+			var label := "floor index %d budget %d" % [index, budget]
+			check(not wave.is_empty(), "%s: never empty" % label)
+			check(wave.size() <= RunPlanner.MAX_PER_WAVE, "%s: wave size cap" % label)
+			check(RunPlanner.cost_of(wave) <= budget, "%s: costs %d" % [label, RunPlanner.cost_of(wave)])
+			check(wave.count(RunPlanner.HEAVY) <= 1, "%s: at most one heavy" % label)
+			check(wave.count(RunPlanner.SHOOTER) <= RunPlanner.MAX_SHOOTERS_PER_WAVE, "%s: shooter cap" % label)
+			for id: StringName in wave:
+				check(index >= RunPlanner.UNLOCK_AT[id], "%s: %s is unlocked" % [label, id])
+	var first := RandomNumberGenerator.new()
+	first.seed = 77
+	var again := RandomNumberGenerator.new()
+	again.seed = 77
+	check_eq(RunPlanner.reinforcement(first, 6, 9), RunPlanner.reinforcement(again, 6, 9), "the same stream gives the same enemies")
+	check_eq(RunPlanner.reinforcement(first, 0, 0), [RunPlanner.RAIDER] as Array[StringName], "a zero budget still sends one raider")
+	return true

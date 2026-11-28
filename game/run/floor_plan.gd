@@ -5,6 +5,7 @@ extends RefCounted
 ## Offsets added to `seed` for independent random streams on the floor.
 const STREAM_SPAWNS := 1
 const STREAM_IMPLANTS := 2
+const STREAM_HUNT := 3
 
 ## Floor number shown to the player: 50 at the top, 41 is the last one of the prototype.
 var number: int = 50
