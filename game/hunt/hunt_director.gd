@@ -1,0 +1,230 @@
+## The house hunts the player. On every floor a meter fills with time; when it is
+## full, one of the room's loudspeakers calls for reinforcements. A bullet in the
+## calling loudspeaker stops the call. A call that runs out brings a wave, and
+## the next wave on this floor is bigger.
+## Rules and numbers: docs/features/hunt/design.md.
+##
+## Owns no visuals and no sound: the loudspeaker shows its own call, the HUD and
+## the audio listen to Events.hunt_*.
+##
+## A loudspeaker is any Node3D scene with start_call(duration_sec), cancel_call()
+## and the signals call_interrupted and call_finished (enemies/loudspeaker.tscn).
+class_name HuntDirector
+extends Node
+
+enum State {
+	## No hunt on this floor: boss floor, a room without loudspeakers, floor over.
+	OFF,
+	## The meter is filling.
+	RISING,
+	## A loudspeaker is counting down.
+	CALLING,
+}
+
+## The one place where the defaults of the hunt Tuning keys live.
+const TUNING: Dictionary[StringName, float] = {
+	&"hunt/enabled": 1.0,
+	&"hunt/fill_time": 14.0,
+	&"hunt/call_duration": 3.0,
+	&"hunt/wave_budget": 2.0,
+	&"hunt/wave_growth": 1.0,
+}
+
+var state: State = State.OFF
+## 0..1: how close the next call is.
+var level: float = 0.0
+## Calls on this floor that ran out and brought enemies.
+var calls_completed: int = 0
+## Calls on this floor the player stopped with a shot.
+var calls_interrupted: int = 0
+
+var _arena: Arena
+var _waves: WaveDirector
+var _speaker_scene: PackedScene
+var _enemy_scenes: Dictionary[StringName, PackedScene] = {}
+var _speakers: Array[Node3D] = []
+var _calling: Node3D
+var _rng: RandomNumberGenerator
+var _floor_index: int = 0
+
+
+func _ready() -> void:
+	# Register every key now so the debug HUD lists them from the first frame.
+	for key in TUNING:
+		_tuned(key)
+
+
+func _physics_process(delta: float) -> void:
+	advance(delta)
+
+
+func _exit_tree() -> void:
+	_free_speakers()
+
+
+## `enemy_scenes` maps the archetype ids used by RunPlanner to scenes.
+func setup(
+	arena: Arena, waves: WaveDirector, speaker_scene: PackedScene,
+	enemy_scenes: Dictionary[StringName, PackedScene]
+) -> void:
+	_arena = arena
+	_waves = waves
+	_speaker_scene = speaker_scene
+	_enemy_scenes = enemy_scenes
+
+
+## Follows a run: the hunt starts with every floor and stops when the fight does.
+func bind(director: RunDirector) -> void:
+	director.floor_started.connect(start_floor)
+	director.state_changed.connect(_on_run_state_changed)
+
+
+## Puts the room's loudspeakers on the walls and starts the meter from zero.
+## The arena must already be built for `plan`.
+func start_floor(plan: FloorPlan) -> void:
+	stop()
+	_free_speakers()
+	_rng = plan.rng(FloorPlan.STREAM_HUNT)
+	_floor_index = RunPlanner.FIRST_FLOOR - plan.number
+	calls_completed = 0
+	calls_interrupted = 0
+	if plan.is_boss or _speaker_scene == null:
+		return
+	var layout := _arena.layout
+	for point in layout.speakers:
+		var normal := layout.inward_normal(point)
+		if normal == Vector2.ZERO:
+			push_error("HuntDirector: loudspeaker %s of room `%s` is not on a wall" % [point, layout.id])
+			continue
+		_add_speaker(point, normal)
+	if _speakers.is_empty():
+		return
+	state = State.RISING
+
+
+## Ends the hunt on this floor: the call in progress is dropped without a wave.
+## The loudspeakers stay on the walls until the next floor.
+func stop() -> void:
+	if state == State.OFF:
+		return
+	state = State.OFF
+	_calm()
+
+
+## One step of game time. Called from _physics_process; tests call it directly.
+func advance(delta: float) -> void:
+	if state == State.OFF:
+		return
+	if _tuned(&"hunt/enabled") < 0.5:
+		# Switched off in the debug HUD: quiet, and ready to start over when switched on.
+		if state == State.CALLING or level > 0.0:
+			state = State.RISING
+			_calm()
+		return
+	# With nobody left to fight the floor is as good as cleared: the house stops counting.
+	if state != State.RISING or not _waves.is_running() or _waves.alive_count() == 0:
+		return
+	level = minf(level + delta / maxf(_tuned(&"hunt/fill_time"), 0.01), 1.0)
+	Events.hunt_level_changed.emit(level)
+	if level >= 1.0:
+		_begin_call()
+
+
+## The loudspeaker that is counting down right now, or null.
+func calling_speaker() -> Node3D:
+	return _calling if state == State.CALLING and is_instance_valid(_calling) else null
+
+
+func get_speakers() -> Array[Node3D]:
+	return _speakers.duplicate()
+
+
+## Enemy budget of the next wave the house sends to this floor.
+func next_wave_budget() -> int:
+	return maxi(roundi(_tuned(&"hunt/wave_budget") + _tuned(&"hunt/wave_growth") * calls_completed), 1)
+
+
+func _tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
+func _add_speaker(point: Vector2, normal: Vector2) -> void:
+	var speaker := _speaker_scene.instantiate() as Node3D
+	if speaker == null:
+		push_error("HuntDirector: the loudspeaker scene is not a Node3D")
+		return
+	# On the wall face at floor level, local -Z looking into the room. Placed before
+	# add_child, so physics interpolation starts in place.
+	speaker.position = Vector3(point.x, 0.0, point.y)
+	speaker.rotation.y = atan2(-normal.x, -normal.y)
+	_arena.add_child(speaker)
+	speaker.connect(&"call_interrupted", _on_call_interrupted.bind(speaker))
+	speaker.connect(&"call_finished", _on_call_finished.bind(speaker))
+	_speakers.append(speaker)
+
+
+func _free_speakers() -> void:
+	for speaker in _speakers:
+		if is_instance_valid(speaker):
+			speaker.queue_free()
+	_speakers.clear()
+	_calling = null
+
+
+func _begin_call() -> void:
+	var duration := maxf(_tuned(&"hunt/call_duration"), 0.0)
+	_calling = _speakers[_rng.randi() % _speakers.size()]
+	state = State.CALLING
+	Events.hunt_call_started.emit(_calling, duration)
+	# Last: a zero duration finishes the call inside start_call().
+	_calling.call(&"start_call", duration)
+
+
+## Drops the call in progress and empties the meter, and says so once.
+func _calm() -> void:
+	if is_instance_valid(_calling):
+		_calling.call(&"cancel_call")
+	_calling = null
+	level = 0.0
+	Events.hunt_level_changed.emit(level)
+	Events.hunt_stopped.emit()
+
+
+func _restart_meter() -> void:
+	_calling = null
+	level = 0.0
+	state = State.RISING
+	Events.hunt_level_changed.emit(level)
+
+
+func _on_call_interrupted(speaker: Node3D) -> void:
+	if state != State.CALLING or speaker != _calling:
+		return
+	calls_interrupted += 1
+	_restart_meter()
+	Events.hunt_call_interrupted.emit(speaker)
+
+
+func _on_call_finished(speaker: Node3D) -> void:
+	if state != State.CALLING or speaker != _calling:
+		return
+	var wave := WaveDef.new()
+	for id in RunPlanner.reinforcement(_rng, _floor_index, next_wave_budget()):
+		var scene: PackedScene = _enemy_scenes.get(id)
+		if scene == null:
+			push_error("HuntDirector has no scene for enemy `%s`" % id)
+			continue
+		wave.add(scene, 1)
+	var count := _waves.reinforce(wave)
+	if count <= 0:
+		# The fight ended while the loudspeaker was counting: nobody comes.
+		stop()
+		return
+	calls_completed += 1
+	_restart_meter()
+	Events.hunt_reinforcements_called.emit(speaker, count)
+
+
+func _on_run_state_changed(run_state: RunDirector.State) -> void:
+	if run_state != RunDirector.State.FIGHT:
+		stop()
