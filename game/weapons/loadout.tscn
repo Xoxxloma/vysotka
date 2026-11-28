@@ -1,0 +1,14 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://weapons/loadout.gd" id="1_loadout"]
+[ext_resource type="Script" path="res://weapons/melee_weapon.gd" id="2_melee"]
+[ext_resource type="Script" path="res://weapons/gun.gd" id="3_gun"]
+
+[node name="Loadout" type="Node3D"]
+script = ExtResource("1_loadout")
+
+[node name="Melee" type="Node3D" parent="."]
+script = ExtResource("2_melee")
+
+[node name="Gun" type="Node3D" parent="."]
+script = ExtResource("3_gun")

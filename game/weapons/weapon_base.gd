@@ -1,0 +1,100 @@
+## Shared plumbing of the player's weapons: who aims, where an attack starts and
+## a buffered press of the weapon's input action.
+##
+## A weapon never knows the player class. It asks `aimer` (any node with
+## get_aim_direction()) and falls back to its own -Z.
+class_name WeaponBase
+extends Node3D
+
+## World height attacks are cast at: the middle of a standing actor (floor is y = 0).
+const ATTACK_HEIGHT := 1.0
+## A press is tried at least once even when the tuned buffer is zero.
+const MIN_BUFFER_SEC := 0.001
+
+## Node with get_aim_direction() (the player). Loadout sets it.
+var aimer: Node = null
+## False: input is ignored and a buffered press is dropped. Direct try_*() calls still work.
+var enabled: bool = true:
+	set(value):
+		enabled = value
+		if not enabled:
+			_buffer_left = 0.0
+
+var _buffer_left: float = 0.0
+
+
+func _physics_process(delta: float) -> void:
+	_advance(delta)
+	if Input.is_action_just_pressed(_action()):
+		press()
+	if _buffer_left <= 0.0:
+		return
+	if _use():
+		_buffer_left = 0.0
+	else:
+		_buffer_left = maxf(_buffer_left - delta, 0.0)
+
+
+## Same as pressing the weapon's action: remembered for the buffer time and
+## used on the first physics tick the weapon is able to act.
+func press() -> void:
+	if enabled:
+		_buffer_left = maxf(_buffer_sec(), MIN_BUFFER_SEC)
+
+
+## Flat, normalized, never zero.
+func aim_direction() -> Vector3:
+	if is_instance_valid(aimer) and aimer.has_method(&"get_aim_direction"):
+		var raw: Variant = aimer.call(&"get_aim_direction")
+		if raw is Vector3:
+			var aimed: Vector3 = raw
+			var flat := Vector3(aimed.x, 0.0, aimed.z)
+			if flat.length_squared() > 0.0001:
+				return flat.normalized()
+	var forward := -global_basis.z
+	forward.y = 0.0
+	if forward.length_squared() > 0.0001:
+		return forward.normalized()
+	return Vector3.FORWARD
+
+
+func attack_origin() -> Vector3:
+	var here := global_position
+	return Vector3(here.x, ATTACK_HEIGHT, here.z)
+
+
+## The node reported as HitInfo.source.
+func attacker() -> Node:
+	if is_instance_valid(aimer):
+		return aimer
+	return self
+
+
+static func make_glow_material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.albedo_color = color
+	return material
+
+
+# --- for subclasses ---------------------------------------------------------
+
+## Input action that triggers the weapon.
+func _action() -> StringName:
+	return &""
+
+
+func _buffer_sec() -> float:
+	return 0.0
+
+
+## Advance cooldowns and visuals. Runs before input is read.
+func _advance(_delta: float) -> void:
+	pass
+
+
+## Try to act on a buffered press. Return true when the press is consumed.
+func _use() -> bool:
+	return true
