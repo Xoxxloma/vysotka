@@ -6,6 +6,8 @@ extends WeaponBase
 signal swing_started
 ## Emitted only when Hurtbox.take_hit() returned true.
 signal hit_landed(hurtbox: Hurtbox, hit: HitInfo)
+## The swing has landed: how many enemies it damaged and how many of them it killed.
+signal swing_resolved(hits: int, kills: int)
 
 const TUNING: Dictionary[StringName, float] = {
 	&"melee/damage": 2.0,
@@ -15,6 +17,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"melee/windup": 0.05,
 	&"melee/knockback": 6.0,
 	&"melee/buffer": 0.1,
+	# Implant keys, off by default.
+	&"melee/multi_hit_bonus": 0.0,
+	&"melee/kills_per_heal": 0.0,
 }
 const MAX_TARGETS := 32
 const ARC_SEGMENTS := 10
@@ -58,6 +63,7 @@ func try_swing() -> bool:
 	_windup_left = tune(&"melee/windup")
 	_swinging = true
 	swing_started.emit()
+	Events.player_swung.emit()
 	if _windup_left <= 0.0:
 		_resolve_swing()
 	return true
@@ -98,6 +104,7 @@ func _resolve_swing() -> void:
 	var reach := tune(&"melee/range")
 	var half_arc := deg_to_rad(tune(&"melee/arc_deg")) * 0.5
 	if reach <= 0.0:
+		swing_resolved.emit(0, 0)
 		return
 	_show_arc(origin, aim, reach, half_arc)
 
@@ -114,6 +121,8 @@ func _resolve_swing() -> void:
 	var knockback := tune(&"melee/knockback")
 	var space := get_world_3d().direct_space_state
 	var struck: Array[Hurtbox] = []
+	var hits := 0
+	var kills := 0
 	for result: Dictionary in space.intersect_shape(query, MAX_TARGETS):
 		var collider: Variant = result.get("collider")
 		if collider is not Hurtbox:
@@ -133,7 +142,11 @@ func _resolve_swing() -> void:
 			continue
 		var hit := HitInfo.make(damage, HitInfo.KIND_MELEE, attacker(), push, knockback)
 		if hurtbox.take_hit(hit):
+			hits += 1
+			if hurtbox.health != null and hurtbox.health.is_dead():
+				kills += 1
 			hit_landed.emit(hurtbox, hit)
+	swing_resolved.emit(hits, kills)
 
 
 ## A swing does not reach through `world`: walls and obstacles cover the target.

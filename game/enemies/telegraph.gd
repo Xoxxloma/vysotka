@@ -49,11 +49,20 @@ func show_polygon(points: PackedVector3Array, alpha: float = ALPHA_ZONE) -> void
 
 ## Straight strip from `from` to `to`.
 func show_line(from: Vector3, to: Vector3, width: float, alpha: float) -> void:
+	show_lines(PackedVector3Array([from]), PackedVector3Array([to]), width, alpha)
+
+
+## Several strips at once: strip i runs from starts[i] to ends[i].
+func show_lines(starts: PackedVector3Array, ends: PackedVector3Array, width: float, alpha: float) -> void:
 	_shape.clear_surfaces()
-	var along := Vector3(to.x - from.x, 0.0, to.z - from.z)
-	if along.length_squared() > 0.0001:
+	for i in mini(starts.size(), ends.size()):
+		var along := Vector3(ends[i].x - starts[i].x, 0.0, ends[i].z - starts[i].z)
+		if along.length_squared() < 0.0001:
+			continue
 		var side := along.normalized().cross(Vector3.UP) * width * 0.5
-		_add_fan(PackedVector3Array([from - side, from + side, to + side, to - side]), alpha)
+		_add_fan(
+			PackedVector3Array([starts[i] - side, starts[i] + side, ends[i] + side, ends[i] - side]), alpha
+		)
 	visible = true
 
 

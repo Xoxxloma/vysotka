@@ -17,6 +17,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"gun/ammo_per_melee_kill": 1.0,
 	&"gun/knockback": 2.0,
 	&"gun/buffer": 0.1,
+	# Implant keys, off by default.
+	&"gun/ammo_per_gun_kill": 0.0,
+	&"gun/pierce": 0.0,
+	&"gun/last_round_mult": 1.0,
+	&"gun/empty_refill_mult": 1.0,
 }
 const TRACER_SEC := 0.06
 const TRACER_WIDTH := 0.05
@@ -53,11 +58,13 @@ func max_ammo() -> int:
 	return maxi(roundi(tune(AMMO_MAX_KEY)), 0)
 
 
-## Rounds a landed melee hit gives back; a kill adds the bonus.
-func rounds_for_melee_hit(killed: bool) -> int:
-	var rounds := roundi(tune(&"gun/ammo_per_melee_hit"))
-	if killed:
-		rounds += roundi(tune(&"gun/ammo_per_melee_kill"))
+## Rounds given back for `hits` enemies damaged in melee, `kills` of them killed.
+## While the magazine is empty the amount is scaled by `gun/empty_refill_mult`.
+func rounds_for_melee(hits: int, kills: int) -> int:
+	var rounds := hits * roundi(tune(&"gun/ammo_per_melee_hit"))
+	rounds += kills * roundi(tune(&"gun/ammo_per_melee_kill"))
+	if ammo <= 0:
+		rounds = roundi(rounds * tune(&"gun/empty_refill_mult"))
 	return rounds
 
 
@@ -76,33 +83,53 @@ func try_fire() -> bool:
 		return false
 	if ammo <= 0:
 		dry_fired.emit()
+		Events.player_dry_fired.emit()
 		return false
 	_cooldown_left = tune(&"gun/cooldown")
 	_set_ammo(ammo - 1)
 
 	var from := attack_origin()
 	var aim := aim_direction()
-	var to := from + aim * tune(&"gun/range")
-	var query := PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD | Layers.ENEMY_HURTBOX)
-	query.collide_with_areas = true
-	query.collide_with_bodies = true
-	# An enemy standing on top of the muzzle must still be hit.
-	query.hit_from_inside = true
-	var result := get_world_3d().direct_space_state.intersect_ray(query)
-	if not result.is_empty():
-		var position_hit: Variant = result.get("position")
-		if position_hit is Vector3:
-			to = position_hit
+	var reach_end := from + aim * tune(&"gun/range")
+	var to := reach_end
+	var damage := tune(&"gun/damage")
+	if ammo == 0:
+		damage *= tune(&"gun/last_round_mult")
+	var knockback := tune(&"gun/knockback")
+	var pierce_left := maxi(roundi(tune(&"gun/pierce")), 0)
+	var space := get_world_3d().direct_space_state
+	var passed: Array[RID] = []
+	var kills := 0
+	# One ray per enemy on the line: the first thing hit stops the round unless
+	# it is an enemy and the round can still pierce.
+	while true:
+		var query := PhysicsRayQueryParameters3D.create(from, reach_end, Layers.WORLD | Layers.ENEMY_HURTBOX)
+		query.collide_with_areas = true
+		query.collide_with_bodies = true
+		# An enemy standing on top of the muzzle must still be hit.
+		query.hit_from_inside = true
+		query.exclude = passed
+		var result := space.intersect_ray(query)
+		if result.is_empty():
+			break
 		var collider: Variant = result.get("collider")
+		var position_hit: Variant = result.get("position")
+		var stops_here := true
 		if collider is Hurtbox:
 			var hurtbox: Hurtbox = collider
-			hurtbox.take_hit(HitInfo.make(
-				tune(&"gun/damage"),
-				HitInfo.KIND_BULLET,
-				attacker(),
-				aim,
-				tune(&"gun/knockback")
-			))
+			passed.append(hurtbox.get_rid())
+			var hit := HitInfo.make(damage, HitInfo.KIND_BULLET, attacker(), aim, knockback)
+			if hurtbox.take_hit(hit) and hurtbox.health != null and hurtbox.health.is_dead():
+				kills += 1
+			if pierce_left > 0:
+				pierce_left -= 1
+				stops_here = false
+		if stops_here:
+			if position_hit is Vector3:
+				to = position_hit
+			break
+	if kills > 0:
+		add_ammo(kills * roundi(tune(&"gun/ammo_per_gun_kill")))
 	fired.emit(from, to)
 	Events.player_shot.emit(from, to)
 	_show_tracer(from, to)

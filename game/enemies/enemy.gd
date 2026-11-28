@@ -24,6 +24,9 @@ const WAYPOINT_RADIUS := 0.15
 const MAX_ATTACK_TARGETS := 8
 const SPAWN_MARK_COLOR := Color(0.6, 0.95, 1.0, 0.6)
 const SPAWN_START_SCALE := 0.05
+const SPAWN_MARK_MARGIN := 0.25
+## Clearance added to the body radius when a wider route grid is requested.
+const NAV_MARGIN := 0.05
 ## Keys every enemy uses. The only place their defaults live.
 const BASE_TUNING: Dictionary[StringName, float] = {
 	&"enemy/knockback_friction": 30.0,
@@ -35,8 +38,10 @@ const BASE_TUNING: Dictionary[StringName, float] = {
 @export var flash_mesh: GeometryInstance3D
 ## Node that turns towards `facing` and rises from the floor on spawn. Optional.
 @export var visual: Node3D
-## Radius of the spawn mark on the floor.
-@export var footprint_radius: float = 0.6
+## Radius of the body capsule: sizes the spawn mark and picks the route grid.
+@export var body_radius: float = 0.4
+## Shown on the death screen as the killer's name.
+@export var display_name: String = ""
 
 ## Velocity the AI wants this tick (XZ only). Separation and knockback are added on top.
 var move_velocity: Vector3 = Vector3.ZERO
@@ -45,7 +50,10 @@ var knockback_scale: float = 1.0
 ## False while the enemy must stay exactly where it is (attack states).
 var separation_enabled: bool = true
 var target: Node3D
+## Route grid for this body's radius.
 var nav: RoomNav
+## The room's grid as it was passed to setup(): what summoned enemies get.
+var room_nav: RoomNav
 ## Flat unit vector the enemy looks along.
 var facing: Vector3 = Vector3.FORWARD
 var health: Health
@@ -126,7 +134,10 @@ func _physics_process(delta: float) -> void:
 ## `p_nav` null: walk in straight lines. No live target: stand still.
 func setup(p_target: Node3D, p_nav: RoomNav) -> void:
 	target = p_target
+	room_nav = p_nav
 	nav = p_nav
+	if p_nav != null and body_radius + NAV_MARGIN > p_nav.agent_radius:
+		nav = p_nav.with_radius(body_radius + NAV_MARGIN)
 
 
 ## Call right after add_child(): a mark on the floor, no actions and no damage
@@ -138,8 +149,8 @@ func spawn_in(duration: float) -> void:
 	_spawn_left = duration
 	health.invulnerable = true
 	var disc := CylinderMesh.new()
-	disc.top_radius = footprint_radius
-	disc.bottom_radius = footprint_radius
+	disc.top_radius = body_radius + SPAWN_MARK_MARGIN
+	disc.bottom_radius = body_radius + SPAWN_MARK_MARGIN
 	disc.height = 0.02
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

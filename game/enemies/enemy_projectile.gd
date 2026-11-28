@@ -14,8 +14,11 @@ var direction: Vector3 = Vector3.FORWARD
 var speed: float = 0.0
 var damage: float = 0.0
 var knockback: float = 0.0
-## Reported as HitInfo.source while it still exists.
+## Reported as HitInfo.source while it still exists; afterwards the projectile
+## reports itself and carries the same `display_name`.
 var source: Node = null
+## Name of who fired it, for the death screen.
+var display_name: String = ""
 
 var _life_left: float = MAX_LIFE_SEC
 var _passed: Array[Hurtbox] = []
@@ -29,6 +32,10 @@ func launch(p_direction: Vector3, p_speed: float, p_damage: float, p_knockback: 
 	damage = p_damage
 	knockback = p_knockback
 	source = p_source
+	if p_source != null:
+		var source_name: Variant = p_source.get(&"display_name")
+		if source_name is String:
+			display_name = source_name
 
 
 func _ready() -> void:
@@ -70,7 +77,7 @@ func _physics_process(delta: float) -> void:
 		var found: Hurtbox = collider
 		if _passed.has(found):
 			continue
-		var attacker: Node = source if is_instance_valid(source) else null
+		var attacker: Node = source if is_instance_valid(source) else self
 		if found.take_hit(HitInfo.make(damage, HitInfo.KIND_BULLET, attacker, direction, knockback)):
 			queue_free()
 			return

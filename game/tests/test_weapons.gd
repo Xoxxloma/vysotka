@@ -389,3 +389,22 @@ func test_tuning_keys_are_registered_at_start() -> bool:
 	for key: StringName in Gun.TUNING:
 		check(Tuning.has_key(key), "gun key `%s` is registered before the first shot" % key)
 	return true
+
+
+func test_swing_and_dry_click_are_reported_for_sound() -> bool:
+	var loadout := _make_loadout()
+	await physics_frames(SETTLE_FRAMES)
+	var heard: Array[StringName] = []
+	var on_swing := func() -> void: heard.append(&"swing")
+	var on_dry := func() -> void: heard.append(&"dry")
+	Events.player_swung.connect(on_swing)
+	Events.player_dry_fired.connect(on_dry)
+	loadout.melee.try_swing()
+	loadout.melee.try_swing()
+	check_eq(heard, [&"swing"] as Array[StringName], "Events.player_swung once per started swing")
+	await _spend(loadout.gun, 6)
+	loadout.gun.try_fire()
+	check_eq(heard, [&"swing", &"dry"] as Array[StringName], "Events.player_dry_fired on an empty click")
+	Events.player_swung.disconnect(on_swing)
+	Events.player_dry_fired.disconnect(on_dry)
+	return true

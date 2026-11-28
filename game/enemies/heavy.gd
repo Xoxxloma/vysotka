@@ -1,6 +1,7 @@
-## Slow bruiser: walks at the target and slams an area. The circle is fixed on
-## the spot the target stood on when the telegraph began and grows on the floor
-## until it lands. Barely pushed by knockback and never staggered.
+## Slow bruiser: walks at the target and slams the area around itself. The
+## circle is fixed where the heavy stood when the telegraph began and grows on
+## the floor until it lands: hitting it up close is fine, staying is not.
+## Barely pushed by knockback and never staggered.
 class_name Heavy
 extends Enemy
 
@@ -91,7 +92,7 @@ func _enter(next: State) -> void:
 			stop()
 			separation_enabled = false
 			face(direction_to_target())
-			_slam_centre = flat(target.global_position)
+			_slam_centre = flat(global_position)
 			_state_total = tune(&"heavy/telegraph")
 			_state_left = _state_total
 			_draw_circle()
