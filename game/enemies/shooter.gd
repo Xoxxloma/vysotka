@@ -27,6 +27,7 @@ const RETREAT_PROBE := 2.0
 const RETREAT_ANGLES_DEG: Array[float] = [0.0, 35.0, -35.0, 70.0, -70.0, 100.0, -100.0]
 const AIM_LINE_LENGTH := 40.0
 const TIMER_EPSILON := 0.00001
+const FLASH_COLOR := Color(2.5, 2.5, 2.5)
 
 var state: State = State.IDLE
 var move_mode: MoveMode = MoveMode.HOLD
@@ -41,6 +42,10 @@ var _aim_locked: bool = false
 func _ready() -> void:
 	super._ready()
 	telegraph = make_telegraph()
+	# The body is nearly white, so the plain white hit flash would not show on
+	# it: this one is brighter than white and blooms.
+	if _flash_material != null:
+		_flash_material.albedo_color = FLASH_COLOR
 
 
 func cooldown_left() -> float:

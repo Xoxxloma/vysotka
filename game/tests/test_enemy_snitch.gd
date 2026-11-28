@@ -14,10 +14,12 @@ const GUN_WAIT := 0.25
 ## Longer than melee/windup: the swing has landed.
 const SWING_FRAMES := 6
 ## Speaker A hangs on a wall at z = 5 and faces -Z; B the same, 20 m to the right.
+## Both are further from START than snitch/min_run (14 m): A is 16 m away, B 26 m.
 const SPEAKER_A := Vector3(0.0, 0.0, 5.0)
 const SPEAKER_B := Vector3(20.0, 0.0, 5.0)
 const INTO_ROOM := Vector3(0.0, 0.0, -1.0)
-const START := Vector3(0.0, 0.0, -3.0)
+const START := Vector3(0.0, 0.0, -12.0)
+const TUNING_SOURCE := &"test_enemy_snitch"
 
 
 ## Stand-in for the player: a solid body with Health and a Hurtbox on `player_hurtbox`.
@@ -179,7 +181,7 @@ func test_snitch_follows_enemy_contract() -> bool:
 
 # --- the errand --------------------------------------------------------------
 
-func test_woken_snitch_runs_to_the_nearest_speaker_and_asks_once() -> bool:
+func test_woken_snitch_runs_to_the_nearest_far_speaker_and_asks_once() -> bool:
 	_begin()
 	var hunt := FakeHunt.new()
 	var near := _make_speaker(SPEAKER_A)
@@ -195,7 +197,7 @@ func test_woken_snitch_runs_to_the_nearest_speaker_and_asks_once() -> bool:
 	check_eq(hunt.runs.size(), 0, "it does not set off during the alert mark")
 	await physics_frames(15)
 	check_eq(hunt.runs, [snitch] as Array[Node3D], "hunt_runner_started once, with the runner")
-	check_eq(hunt.run_speakers, [near] as Array[Node3D], "it runs to the nearest loudspeaker")
+	check_eq(hunt.run_speakers, [near] as Array[Node3D], "it runs to the nearest of the loudspeakers that are far enough")
 	check_eq(snitch.state, Snitch.State.RUN, "it is running")
 	check_eq(hunt.requests.size(), 0, "no request on the way")
 
@@ -219,9 +221,45 @@ func test_woken_snitch_runs_to_the_nearest_speaker_and_asks_once() -> bool:
 	return true
 
 
-func test_snitch_picks_the_speaker_nearest_by_route() -> bool:
+func test_snitch_passes_over_a_speaker_that_is_too_close() -> bool:
 	_begin()
 	var hunt := FakeHunt.new()
+	var from := Vector3(0.0, 0.0, 0.0)
+	var close := _make_speaker(Vector3(0.0, 0.0, 5.0))
+	var far := _make_speaker(Vector3(0.0, 0.0, -25.0), Vector3(0.0, 0.0, 1.0))
+	check(from.distance_to(close.position) < 6.0 and from.distance_to(far.position) > 20.0, "control: one is 5 m away, the other 25 m")
+	var snitch := _make_snitch(from)
+	await physics_frames(SETTLE_FRAMES)
+	check_eq(hunt.run_speakers, [far] as Array[Node3D], "it runs to the far loudspeaker, not to the one next to it")
+	check(await _wait_until(func() -> bool: return not hunt.requests.is_empty(), RUN_FRAMES), "it gets there")
+	check(hunt.request_speakers[0] == far, "and asks at the far one")
+
+	# The call is interrupted: the other loudspeaker is far enough from here, it runs back.
+	Events.hunt_call_interrupted.emit(far)
+	check(await _wait_until(func() -> bool: return hunt.runs.size() >= 2, 90), "after the stun it sets off again")
+	check(hunt.run_speakers[1] == close, "to the other loudspeaker, now more than snitch/min_run away")
+	check(snitch.state == Snitch.State.RUN, "control: it is running")
+	return true
+
+
+func test_with_every_speaker_close_it_runs_to_the_farthest() -> bool:
+	_begin()
+	var hunt := FakeHunt.new()
+	var from := Vector3(0.0, 0.0, 0.0)
+	_make_speaker(Vector3(0.0, 0.0, 4.0))
+	var farthest := _make_speaker(Vector3(9.0, 0.0, 4.0))
+	_make_speaker(Vector3(-5.0, 0.0, 4.0))
+	_make_snitch(from)
+	await physics_frames(SETTLE_FRAMES)
+	check_eq(hunt.run_speakers, [farthest] as Array[Node3D], "all are closer than snitch/min_run: it takes the farthest")
+	return true
+
+
+func test_snitch_measures_the_run_by_route() -> bool:
+	_begin()
+	var hunt := FakeHunt.new()
+	# Both loudspeakers count as far enough here, so the route alone decides.
+	Tuning.add_modifier(TUNING_SOURCE, &"snitch/min_run", Tuning.Op.SET, 5.0)
 	var layout := RoomLayout.new()
 	layout.size = Vector2(24.0, 14.0)
 	# A long block between the snitch and the north wall, open only at its east end.
@@ -237,6 +275,7 @@ func test_snitch_picks_the_speaker_nearest_by_route() -> bool:
 	check(await _wait_until(func() -> bool: return not hunt.requests.is_empty(), RUN_FRAMES), "it gets there")
 	check(Enemy.flat_distance(snitch.global_position, east.position) < 2.0, "it stands at the east loudspeaker")
 	check_near(12.0 - snitch.global_position.x, 1.0, "about 1 m from the east wall", 0.25)
+	Tuning.remove_modifiers(TUNING_SOURCE)
 	return true
 
 

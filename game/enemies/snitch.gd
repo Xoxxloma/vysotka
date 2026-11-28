@@ -19,6 +19,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"snitch/stun": 1.0,
 	&"snitch/rest": 2.0,
 	&"snitch/retry": 1.0,
+	# Loudspeakers closer than this by route are passed over: the run has to be seen.
+	&"snitch/min_run": 14.0,
 }
 ## How long an asked call may stay unanswered before it counts as refused.
 const ANSWER_SEC := 0.5
@@ -128,10 +130,10 @@ func _tick(delta: float) -> void:
 
 # --- steps -------------------------------------------------------------------
 
-## Picks the nearest loudspeaker by route (any but `avoid` when there is a choice)
-## and runs to it. With no loudspeaker the snitch stays where it is.
+## Picks a loudspeaker (see _choose_speaker) and runs to it. With no loudspeaker
+## the snitch stays where it is.
 func _set_off(avoid: Node3D) -> void:
-	var chosen := _nearest_speaker(avoid)
+	var chosen := _choose_speaker(avoid)
 	if chosen == null:
 		_enter_idle()
 		return
@@ -240,7 +242,12 @@ func _is_usable(candidate: Node3D) -> bool:
 	return is_instance_valid(candidate) and candidate.is_inside_tree() and not candidate.is_queued_for_deletion()
 
 
-func _nearest_speaker(avoid: Node3D) -> Node3D:
+## Which loudspeaker to run to. Not the one next to it: the run must be long
+## enough for the player to see it and act. Among the loudspeakers at least
+## `snitch/min_run` away by route it takes the nearest; when all are closer, the
+## farthest. `avoid` is left out when there is a choice. One no route leads to is
+## taken only when there is no other.
+func _choose_speaker(avoid: Node3D) -> Node3D:
 	var found: Array[Node3D] = []
 	for node: Node in get_tree().get_nodes_in_group(Loudspeaker.GROUP):
 		var candidate := node as Node3D
@@ -248,18 +255,37 @@ func _nearest_speaker(avoid: Node3D) -> Node3D:
 			found.append(candidate)
 	if found.size() > 1 and avoid != null:
 		found.erase(avoid)
-	var best: Node3D = null
-	var best_length := INF
+	var min_run := tune(&"snitch/min_run")
+	var far_enough: Node3D = null
+	var far_enough_length := INF
+	var farthest: Node3D = null
+	var farthest_length := -1.0
+	var cut_off: Node3D = null
+	var cut_off_distance := INF
 	for candidate in found:
-		var length := _route_length(_post_at(candidate))
-		if best == null or length < best_length:
-			best = candidate
-			best_length = length
-	return best
+		var post := _post_at(candidate)
+		var length := _route_length(post)
+		if length == INF:
+			var straight := flat(global_position).distance_to(post)
+			if straight < cut_off_distance:
+				cut_off = candidate
+				cut_off_distance = straight
+			continue
+		if length >= min_run and length < far_enough_length:
+			far_enough = candidate
+			far_enough_length = length
+		if length > farthest_length:
+			farthest = candidate
+			farthest_length = length
+	if far_enough != null:
+		return far_enough
+	if farthest != null:
+		return farthest
+	return cut_off
 
 
-## Length of the route to `goal`; a straight line without a route grid. A goal
-## no route leads to counts as very far, but can still be chosen as the last resort.
+## Length of the route to `goal`; a straight line without a route grid. INF when
+## no route leads there.
 func _route_length(goal: Vector3) -> float:
 	var here := flat(global_position)
 	var straight := here.distance_to(flat(goal))
@@ -267,7 +293,7 @@ func _route_length(goal: Vector3) -> float:
 		return straight
 	var route := nav.find_path(here, goal)
 	if route.is_empty():
-		return straight if straight <= ARRIVE_RADIUS else 100000.0 + straight
+		return straight if straight <= ARRIVE_RADIUS else INF
 	var length := 0.0
 	var from := here
 	for point in route:
