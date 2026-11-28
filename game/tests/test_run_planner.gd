@@ -1,6 +1,8 @@
 extends TestCase
 
 const SEEDS: Array[int] = [1, 2, 3, 42, 2026, 777777, 123456789]
+## Body radius of the biggest enemy (the mini-boss) plus a little slack.
+const WIDEST_ENEMY_RADIUS := 0.9
 
 
 func test_same_seed_gives_the_same_run() -> bool:
@@ -115,6 +117,8 @@ func test_every_template_is_playable() -> bool:
 					"%s: enemy spawn %s is not on top of the player" % [label, point])
 				var path := nav.find_path(Vector3(point.x, 0.0, point.y), player)
 				check(not path.is_empty(), "%s: enemy spawn %s can reach the player" % [label, point])
+				var wide_path := nav.with_radius(WIDEST_ENEMY_RADIUS).find_path(Vector3(point.x, 0.0, point.y), player)
+				check(not wide_path.is_empty(), "%s: the widest enemy can reach the player from %s" % [label, point])
 	return true
 
 

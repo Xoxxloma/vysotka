@@ -4,7 +4,7 @@
 #   powershell -ExecutionPolicy Bypass -File tools\check.ps1 -Filter test_core   # tests only matching a name
 #
 # Steps: import -> project references -> script compilation -> tests -> smoke run of the main scene.
-# Logs of every step land in .logs\ (git-ignored).
+# Logs of every step land in .logs\check-<pid>\ (git-ignored); the path is printed at the end.
 param(
     [string]$Filter = "",
     [int]$SmokeFrames = 300
@@ -13,7 +13,9 @@ param(
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $game = Join-Path $root "game"
-$logs = Join-Path $root ".logs"
+# Each run writes into its own folder: several sessions run the gate in one tree at once.
+$logsRoot = Join-Path $root ".logs"
+$logs = Join-Path $logsRoot ("check-" + $PID)
 $compileCheck = Join-Path $root ".claude\skills\godot-gdscript\assets\check_scripts_compile.gd"
 $refCheck = Join-Path $root ".claude\skills\godot-nodes-scenes\scripts\check_godot_project.py"
 $smoke = Join-Path $root "tools\smoke.gd"
@@ -27,6 +29,10 @@ if (-not (Test-Path $godot)) {
     exit 2
 }
 New-Item -ItemType Directory -Force $logs | Out-Null
+# Drop log folders of runs that ended more than an hour ago.
+Get-ChildItem $logsRoot -Directory -Filter "check-*" -ErrorAction SilentlyContinue |
+    Where-Object { $_.LastWriteTime -lt (Get-Date).AddHours(-1) } |
+    ForEach-Object { Remove-Item -Recurse -Force $_.FullName -ErrorAction SilentlyContinue }
 
 $script:failed = @()
 $errorPattern = 'SCRIPT ERROR|^\s*ERROR:|^FAIL |^BROKEN '
@@ -115,6 +121,7 @@ Invoke-Step -Name "5-smoke" -Exe $godot -MustMatch @('^SMOKE DONE') `
 if ($script:failed.Count -gt 0) {
     Write-Host ""
     Write-Host ("CHECK FAILED: {0}" -f ($script:failed -join ", "))
+    Write-Host "logs: $logs"
     exit 1
 }
 $summary = Get-Content (Join-Path $logs "4-tests.out.log") | Where-Object { $_ -match '^Results:' } | Select-Object -Last 1

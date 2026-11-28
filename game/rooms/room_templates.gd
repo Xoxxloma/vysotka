@@ -61,7 +61,8 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 			])
 		&"split":
 			layout = _room(id, Vector2(26.0, 14.0), [
-				Rect2(-0.5, -7.0, 1.0, 4.0), Rect2(-0.5, -1.5, 1.0, 3.0), Rect2(-0.5, 3.0, 1.0, 4.0),
+				# Two 2.5 m doorways: wide enough for the heavy.
+				Rect2(-0.5, -7.0, 1.0, 3.5), Rect2(-0.5, -1.0, 1.0, 2.0), Rect2(-0.5, 3.5, 1.0, 3.5),
 			], Vector2(-9.0, 4.0), [
 				Vector2(9.0, -4.5), Vector2(9.0, 4.5), Vector2(5.0, 0.0),
 				Vector2(-9.0, -4.5), Vector2(-4.0, -5.0),

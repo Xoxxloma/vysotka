@@ -11,6 +11,8 @@ var agent_radius: float = 0.45
 var _layout: RoomLayout
 var _grid: AStarGrid2D
 var _origin: Vector2
+## Navs for other agent sizes, built on demand and shared by every enemy of that size.
+var _by_radius: Dictionary[int, RoomNav] = {}
 
 
 func _init(layout: RoomLayout, p_agent_radius: float = 0.45) -> void:
@@ -29,6 +31,18 @@ func _init(layout: RoomLayout, p_agent_radius: float = 0.45) -> void:
 			var cell := Vector2i(x, y)
 			if not layout.is_free(_cell_centre(cell), agent_radius):
 				_grid.set_point_solid(cell, true)
+
+
+## Pathfinding over the same room for a wider (or narrower) agent. Bigger enemies
+## must use this, or their routes cut corners their body cannot pass.
+## Returns this nav when the radius already matches; results are cached.
+func with_radius(radius: float) -> RoomNav:
+	if absf(radius - agent_radius) < 0.01:
+		return self
+	var bucket := roundi(radius * 100.0)
+	if not _by_radius.has(bucket):
+		_by_radius[bucket] = RoomNav.new(_layout, radius)
+	return _by_radius[bucket]
 
 
 ## True when an agent can walk the straight segment between two world points.

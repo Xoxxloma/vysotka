@@ -62,6 +62,23 @@ func test_same_inputs_give_the_same_path() -> bool:
 	return true
 
 
+func test_wider_agent_gets_its_own_route() -> bool:
+	var layout := RoomLayout.new()
+	layout.size = Vector2(20.0, 12.0)
+	# A 1.2 m gap between two blocks: a 0.45 m agent fits, a 0.7 m agent does not.
+	layout.obstacles = [Rect2(-1.0, -6.0, 2.0, 5.4), Rect2(-1.0, 0.6, 2.0, 5.4)]
+	var nav := RoomNav.new(layout, 0.45)
+	var wide := nav.with_radius(0.7)
+	check(nav.with_radius(0.45) == nav, "the same radius returns the same nav")
+	check(nav.with_radius(0.7) == wide, "navs for other sizes are cached")
+	var from := Vector3(-6.0, 0.0, 0.0)
+	var to := Vector3(6.0, 0.0, 0.0)
+	check(nav.is_walkable_line(from, to), "the small agent walks straight through the gap")
+	check(not wide.is_walkable_line(from, to), "the wide agent does not fit the gap")
+	check(wide.find_path(from, to).is_empty(), "and has no route when the gap is the only way")
+	return true
+
+
 func test_arena_exposes_nav_for_its_layout() -> bool:
 	var arena := Arena.new()
 	add_node(arena)
