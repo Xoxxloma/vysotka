@@ -3,7 +3,8 @@
 #   powershell -ExecutionPolicy Bypass -File tools\check.ps1
 #   powershell -ExecutionPolicy Bypass -File tools\check.ps1 -Filter test_core   # tests only matching a name
 #
-# Steps: import -> project references -> script compilation -> tests -> smoke run of the main scene.
+# Steps: import -> project references -> script compilation -> tests -> smoke run of the
+# main scene -> soak (a bot plays three whole runs; skipped with -Filter).
 # Logs of every step land in .logs\check-<pid>\ (git-ignored); the path is printed at the end.
 param(
     [string]$Filter = "",
@@ -19,6 +20,7 @@ $logs = Join-Path $logsRoot ("check-" + $PID)
 $compileCheck = Join-Path $root ".claude\skills\godot-gdscript\assets\check_scripts_compile.gd"
 $refCheck = Join-Path $root ".claude\skills\godot-nodes-scenes\scripts\check_godot_project.py"
 $smoke = Join-Path $root "tools\smoke.gd"
+$soak = Join-Path $root "tools\soak.gd"
 
 $godot = $env:GODOT_BIN
 if (-not $godot) {
@@ -117,6 +119,13 @@ Invoke-Step -Name "4-tests" -Exe $godot -Arguments $testArgs `
 
 Invoke-Step -Name "5-smoke" -Exe $godot -MustMatch @('^SMOKE DONE') `
     -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $smoke, "--", "$SmokeFrames")
+
+# A bot plays three whole runs of the real scene through real input: catches floors
+# that never clear and errors that only show up when systems meet.
+if (-not $Filter) {
+    Invoke-Step -Name "6-soak" -Exe $godot -TimeoutSec 300 -MustMatch @('^SOAK DONE') `
+        -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $soak, "--", "seeds=1,2,3")
+}
 
 if ($script:failed.Count -gt 0) {
     Write-Host ""

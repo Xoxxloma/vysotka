@@ -7,6 +7,10 @@ const PANEL_WIDTH := 330.0
 const SPIN_WIDTH := 100.0
 const HINT_CLOSED := "F1 — настройка   R — рестарт"
 
+## Whether the panel is open. Static, so it survives a scene reload: a restart in
+## the middle of a tuning session must not close the panel.
+static var panel_open: bool = false
+
 var _panel: PanelContainer
 var _hint: Label
 var _rows: VBoxContainer
@@ -44,8 +48,13 @@ func _process(_delta: float) -> void:
 
 
 func toggle() -> void:
-	_panel.visible = not _panel.visible
-	_hint.visible = not _panel.visible
+	set_panel_open(not panel_open)
+
+
+func set_panel_open(open: bool) -> void:
+	panel_open = open
+	_panel.visible = open
+	_hint.visible = not open
 
 
 func is_panel_visible() -> bool:
@@ -94,10 +103,12 @@ func _build_ui() -> void:
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_hint)
 
-	# The panel starts closed so it does not cover the arena.
+	# Closed on the first launch so it does not cover the arena; after that it
+	# keeps the state it had before the scene was reloaded.
+	_hint.visible = not panel_open
 	_panel = PanelContainer.new()
 	_panel.name = "Panel"
-	_panel.visible = false
+	_panel.visible = panel_open
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	_panel.offset_left = 8.0
 	_panel.offset_top = 8.0

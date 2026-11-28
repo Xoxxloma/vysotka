@@ -38,6 +38,7 @@ func test_spin_box_and_tuning_stay_in_sync() -> bool:
 
 
 func test_toggle_hides_panel_and_pointer_check() -> bool:
+	DebugHud.panel_open = false
 	var hud := _make_hud()
 	check(not hud.is_panel_visible(), "panel is closed at start so it does not cover the arena")
 	check(not hud.is_pointer_over(), "a hidden panel never captures the pointer")
@@ -45,6 +46,17 @@ func test_toggle_hides_panel_and_pointer_check() -> bool:
 	check(hud.is_panel_visible(), "toggle opens the panel")
 	hud.toggle()
 	check(not hud.is_panel_visible(), "toggle closes it again")
+	return true
+
+
+func test_panel_state_survives_a_new_hud() -> bool:
+	DebugHud.panel_open = false
+	var first := _make_hud()
+	first.toggle()
+	var second := _make_hud()
+	check(second.is_panel_visible(), "a HUD created after a reload opens in the state the last one had")
+	second.toggle()
+	check(not DebugHud.panel_open, "closing is remembered too")
 	return true
 
 
