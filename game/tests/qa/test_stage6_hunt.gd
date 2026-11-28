@@ -134,6 +134,8 @@ func test_every_regular_floor_has_two_speakers_a_bullet_can_reach() -> bool:
 			for speaker in speakers():
 				check_eq(await _wall_problem(speaker), "", "3: %s, loudspeaker at %s" % [label, _point_text(speaker.global_position)])
 			check_eq(hunt.state, HuntDirector.State.RISING, "1: the hunt runs (%s)" % label)
+			for enemy in enemies():
+				check(not enemy is Snitch, "an arena of the first design has no snitch (%s)" % label)
 			await play_floor()
 			if director.state != CHOOSING:
 				failures.append("%s did not end with an implant choice (state %s)" % [label, director.state])
