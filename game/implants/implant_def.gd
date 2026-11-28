@@ -3,6 +3,9 @@
 class_name ImplantDef
 extends RefCounted
 
+## Prefix of every implant's modifier source in Tuning.
+const SOURCE_PREFIX := "implant:"
+
 var id: StringName
 var title: String
 var text: String
@@ -14,7 +17,7 @@ var modifiers: Array[Dictionary] = []
 
 ## The id under which this implant's modifiers are registered in Tuning.
 func source() -> StringName:
-	return StringName("implant:" + String(id))
+	return StringName(SOURCE_PREFIX + String(id))
 
 
 func apply() -> void:

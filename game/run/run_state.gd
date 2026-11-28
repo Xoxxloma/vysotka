@@ -16,7 +16,7 @@ var kills: int = 0
 
 ## Starts a clean run: removes every implant effect left from the previous one.
 static func start(p_seed: int) -> RunState:
-	Tuning.clear_modifiers()
+	Tuning.remove_modifiers_with_prefix(ImplantDef.SOURCE_PREFIX)
 	var run := RunState.new()
 	run.run_seed = p_seed
 	run.floors = RunPlanner.plan(p_seed)

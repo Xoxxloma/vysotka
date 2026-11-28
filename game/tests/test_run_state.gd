@@ -54,7 +54,7 @@ func test_owned_implants_are_never_offered_again() -> bool:
 	check_eq(run.owned.size(), taken.size(), "owned list matches what was taken")
 	check(not run.take(taken[0]), "an owned implant cannot be taken twice")
 	check(not run.take(&"no_such_implant"), "an unknown implant cannot be taken")
-	Tuning.clear_modifiers()
+	Tuning.remove_modifiers_with_prefix(ImplantDef.SOURCE_PREFIX)
 	return true
 
 
@@ -65,9 +65,12 @@ func test_taking_an_implant_changes_tuning_and_a_new_run_clears_it() -> bool:
 	check_near(Tuning.f(&"gun/ammo_max", 6.0), base + 3.0, "magazine grows by 3")
 	check(run.take(&"long_arm"), "second implant taken")
 	check_near(Tuning.f(&"melee/arc_deg", 110.0), Tuning.base(&"melee/arc_deg", 110.0) + 40.0, "arc grows by 40 degrees")
+	Tuning.add_modifier(&"not_an_implant", &"runstatetest/other", Tuning.Op.ADD, 1.0)
 	RunState.start(2)
 	check_near(Tuning.f(&"gun/ammo_max", 6.0), base, "a new run starts without implant effects")
-	check(not Tuning.has_modifiers(&"melee/arc_deg"), "no modifiers are left")
+	check(not Tuning.has_modifiers(&"melee/arc_deg"), "no implant modifiers are left")
+	check(Tuning.has_modifiers(&"runstatetest/other"), "modifiers that are not implants survive a new run")
+	Tuning.remove_modifiers(&"not_an_implant")
 	return true
 
 

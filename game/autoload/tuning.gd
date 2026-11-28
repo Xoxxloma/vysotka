@@ -99,7 +99,20 @@ func remove_modifiers(source: StringName) -> void:
 		_refresh(key)
 
 
-## Removes all modifiers (start of a new run).
+## Removes the modifiers of every source whose id starts with `prefix`
+## (all implants: "implant:").
+func remove_modifiers_with_prefix(prefix: String) -> void:
+	var sources: Dictionary[StringName, bool] = {}
+	for key: StringName in _modifiers:
+		for modifier: Dictionary in _modifiers[key]:
+			var source: StringName = modifier["source"]
+			if String(source).begins_with(prefix):
+				sources[source] = true
+	for source in sources:
+		remove_modifiers(source)
+
+
+## Removes all modifiers, whoever added them.
 func clear_modifiers() -> void:
 	var touched: Array[StringName] = _modifiers.keys()
 	_modifiers.clear()
