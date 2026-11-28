@@ -15,6 +15,7 @@ const SOUNDS: Array[StringName] = [
 	&"swing", &"melee_hit", &"bullet_hit", &"shot", &"dry", &"dash",
 	&"player_hit", &"enemy_death", &"player_death", &"room_cleared", &"implant",
 	&"hunt_beep", &"hunt_interrupt", &"hunt_arrive", &"hall_alert",
+	&"hunt_runner",
 ]
 
 
@@ -98,6 +99,12 @@ static func render(sound: StringName) -> PackedFloat32Array:
 			_add_tone(buffer, 0.0, 0.09, 520.0, 780.0, 0.7, 2.0, Wave.SQUARE)
 			_add_tone(buffer, 0.1, 0.18, 780.0, 1170.0, 0.7, 3.0, Wave.SQUARE)
 			_add_noise(buffer, rng, 0.0, 0.03, 0.4, 6.0, 0.9, 0.9, false)
+		&"hunt_runner":
+			# A snitch breaks away: a short yelp, up and down again, with some breath in it.
+			buffer = _buffer(0.26)
+			_add_tone(buffer, 0.0, 0.12, 480.0, 1150.0, 0.8, 1.0, Wave.SAW)
+			_add_tone(buffer, 0.11, 0.15, 1150.0, 720.0, 0.7, 2.5, Wave.SAW)
+			_add_noise(buffer, rng, 0.0, 0.26, 0.25, 0.0, 0.4, 0.8, true)
 		_:
 			return buffer
 	_normalize(buffer, PEAK)

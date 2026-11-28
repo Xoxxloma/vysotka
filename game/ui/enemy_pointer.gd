@@ -5,6 +5,10 @@
 ##
 ## The arrow points straight at the enemy, through walls: it is a compass, not a route.
 ##
+## It gives way to the arrows of the hunt: while it is suppressed (a snitch is
+## running, a loudspeaker is calling) it shows nothing, so two arrows never lie
+## on one spot and the player is not sent two ways at once.
+##
 ## Works only while it is active (a floor is being fought): _process is off the
 ## rest of the time.
 class_name EnemyPointer
@@ -18,6 +22,7 @@ const SHOW_DELAY := 0.6
 var _waves: WaveDirector
 var _player: Node3D
 var _active: bool = false
+var _suppressed: bool = false
 var _unseen_for: float = 0.0
 
 
@@ -47,7 +52,23 @@ func is_active() -> bool:
 	return _active
 
 
+## While suppressed the arrow is not shown; afterwards it waits its usual delay again.
+func set_suppressed(suppressed: bool) -> void:
+	if suppressed == _suppressed:
+		return
+	_suppressed = suppressed
+	_unseen_for = 0.0
+	if suppressed:
+		point_at(null)
+
+
+func is_suppressed() -> bool:
+	return _suppressed
+
+
 func _update(delta: float) -> void:
+	if _suppressed:
+		return
 	var nearest := _nearest_when_none_in_frame()
 	if nearest == null:
 		_unseen_for = 0.0
@@ -58,8 +79,8 @@ func _update(delta: float) -> void:
 
 
 ## The living enemy nearest to the player, or null when some enemy is in sight
-## (in the frame and not under a HUD block), nobody lives, or there is no camera
-## to judge by.
+## (feet and body in the frame and not under a HUD block), nobody lives, or
+## there is no camera to judge by.
 func _nearest_when_none_in_frame() -> Node3D:
 	if not is_instance_valid(_waves) or not is_inside_tree():
 		return null
@@ -73,7 +94,7 @@ func _nearest_when_none_in_frame() -> Node3D:
 		if not is_instance_valid(enemy) or not enemy.is_inside_tree():
 			continue
 		var world := enemy.global_position
-		if not camera.is_position_behind(world) and is_point_seen(camera.unproject_position(world)):
+		if is_in_sight(enemy):
 			return null
 		var distance := Vector2(world.x - from.x, world.z - from.z).length_squared()
 		if distance < nearest_distance:

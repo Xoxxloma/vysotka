@@ -45,6 +45,7 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"audio/hunt_interrupt": 0.8,
 	&"audio/hunt_arrive": 0.9,
 	&"audio/hall_alert": 0.6,
+	&"audio/hunt_runner": 0.75,
 	## Seconds between the beeps of a call: at its start and at its end.
 	&"audio/hunt_beep_gap_start": 0.6,
 	&"audio/hunt_beep_gap_end": 0.16,
@@ -100,6 +101,7 @@ func _ready() -> void:
 	Events.hunt_call_interrupted.connect(_on_hunt_call_interrupted)
 	Events.hunt_reinforcements_called.connect(_on_hunt_reinforcements_called)
 	Events.hunt_stopped.connect(_stop_call)
+	Events.hunt_runner_started.connect(_on_hunt_runner_started)
 
 
 ## Runs only with the silent driver (its clock) or during a loudspeaker call (its beeps).
@@ -278,6 +280,11 @@ func _on_player_died(_hit: HitInfo) -> void:
 
 func _on_implant_taken(_implant: ImplantDef) -> void:
 	play(&"implant")
+
+
+## Each time a snitch sets off, the first loudspeaker or the next one.
+func _on_hunt_runner_started(_runner: Node3D, _speaker: Node3D) -> void:
+	play(&"hunt_runner")
 
 
 func _on_garrison_woken(_index: int) -> void:

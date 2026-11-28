@@ -22,6 +22,9 @@ var end_screen: EndScreen
 
 var _director: RunDirector
 var _waves: WaveDirector
+## The snitch that is running now and the loudspeaker it runs to; null when none is.
+var _runner: Node3D
+var _runner_speaker: Node3D
 
 
 func _ready() -> void:
@@ -46,6 +49,8 @@ func _ready() -> void:
 	Events.hunt_call_interrupted.connect(_on_hunt_call_ended)
 	Events.hunt_reinforcements_called.connect(_on_hunt_reinforcements_called)
 	Events.hunt_stopped.connect(_on_hunt_stopped)
+	Events.hunt_runner_started.connect(_on_hunt_runner_started)
+	Events.enemy_died.connect(_on_enemy_died)
 
 
 ## Call once, after the player is in the tree and before the director begins a run.
@@ -120,7 +125,7 @@ func _on_floor_started(plan: FloorPlan) -> void:
 	choice.close()
 	end_screen.close()
 	# hunt_stopped comes from the HuntDirector; a new floor starts clean either way.
-	hud.clear_hunt()
+	_clear_hunt()
 	hud.get_enemy_pointer().set_active(false)
 	hud.set_floor(plan.number, plan.is_boss)
 	hud.set_controls_hint_visible(plan.number == FIRST_FLOOR)
@@ -172,7 +177,34 @@ func _on_hunt_level_changed(level: float) -> void:
 
 
 func _on_hunt_call_started(speaker: Node3D, duration_sec: float) -> void:
+	# The snitch has reached its loudspeaker: from here on the call is the news.
+	if _runner != null and speaker == _runner_speaker:
+		_end_runner()
 	hud.start_hunt_call(speaker, duration_sec)
+
+
+## A snitch set off to a loudspeaker; it reports again each time it picks the next one.
+func _on_hunt_runner_started(runner: Node3D, speaker: Node3D) -> void:
+	_runner = runner
+	_runner_speaker = speaker
+	hud.start_hunt_runner(runner)
+
+
+func _on_enemy_died(enemy: Node3D, _hit: HitInfo) -> void:
+	if _runner != null and enemy == _runner:
+		_end_runner()
+
+
+func _end_runner() -> void:
+	_runner = null
+	_runner_speaker = null
+	hud.end_hunt_runner()
+
+
+func _clear_hunt() -> void:
+	_runner = null
+	_runner_speaker = null
+	hud.clear_hunt()
 
 
 func _on_hunt_call_ended(_speaker: Node3D) -> void:
@@ -184,12 +216,12 @@ func _on_hunt_reinforcements_called(_speaker: Node3D, _count: int) -> void:
 
 
 func _on_hunt_stopped() -> void:
-	hud.clear_hunt()
+	_clear_hunt()
 
 
 func _on_run_ended(summary: Dictionary) -> void:
 	choice.close()
 	hud.set_controls_hint_visible(false)
-	hud.clear_hunt()
+	_clear_hunt()
 	hud.get_enemy_pointer().set_active(false)
 	end_screen.show_summary(summary)

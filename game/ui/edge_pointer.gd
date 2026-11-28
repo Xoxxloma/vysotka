@@ -6,6 +6,11 @@
 ## steps aside instead of lying on them. A thing that is in the frame but under
 ## such a block counts as out of sight, and the arrow stands next to the block.
 ##
+## A thing is more than the point it stands on: with `aim_height` set, the part
+## that high above its origin (a lamp, a body) must be in sight as well. The
+## camera looks down at an angle, so that part is drawn higher on the screen and
+## can be under a HUD block while the foot of the thing is not.
+##
 ## The camera moves, so the arrow is placed every frame, but only while a
 ## subclass keeps _process on.
 class_name EdgePointer
@@ -21,6 +26,9 @@ const LABEL_GAP := 8.0
 const PULSE_HZ := 2.5
 ## Free space kept between the arrow centre and a HUD block.
 const KEEP_OUT_PAD := ARROW_SIZE * 1.2 + LABEL_GAP
+
+## Metres above the origin of the pointed thing that must be in sight too; 0: only the origin.
+var aim_height: float = 0.0
 
 var _pointed: Node3D
 var _keep_out: Array[Control] = []
@@ -89,6 +97,19 @@ func is_point_seen(point: Vector2) -> bool:
 	return true
 
 
+## True when the thing is in sight: its origin and the part `aim_height` above
+## it are both in the frame and not under a HUD block.
+func is_in_sight(node: Node3D) -> bool:
+	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if camera == null or not is_instance_valid(node) or not node.is_inside_tree():
+		return false
+	for probe in _probes(node.global_position):
+		# A point behind the camera is never projected: the engine reports an error for one in its plane.
+		if camera.is_position_behind(probe) or not is_point_seen(camera.unproject_position(probe)):
+			return false
+	return true
+
+
 ## Points at `node` from now on (null: at nothing) and places the arrow at once.
 func point_at(node: Node3D) -> void:
 	_pointed = node
@@ -126,10 +147,23 @@ func refresh() -> void:
 	if camera == null:
 		_set_arrow(false, _arrow_at, _arrow_direction)
 		return
-	var world := _pointed.global_position
-	var point := camera.unproject_position(world)
-	var behind := camera.is_position_behind(world)
-	if not behind and is_point_seen(point):
+	# The arrow aims at the first part of the thing that is out of sight.
+	var world := Vector3.ZERO
+	var point := Vector2.ZERO
+	var behind := false
+	var hidden := false
+	for probe in _probes(_pointed.global_position):
+		world = probe
+		behind = camera.is_position_behind(world)
+		# A point behind the camera is never projected: the engine reports an error for one in its plane.
+		if behind:
+			hidden = true
+			break
+		point = camera.unproject_position(world)
+		if not is_point_seen(point):
+			hidden = true
+			break
+	if not hidden:
 		_set_arrow(false, _arrow_at, _arrow_direction)
 		return
 	if not behind and is_in_frame(point, size, FRAME_INSET):
@@ -141,7 +175,9 @@ func refresh() -> void:
 	var centre := size * 0.5
 	var offset := point - centre
 	if behind:
-		offset = -offset  # a point behind the camera is projected mirrored
+		# Where it lies to the side of the view axis: right is +x, up is +y for the camera.
+		var local := camera.global_transform.affine_inverse() * world
+		offset = Vector2(local.x, -local.y)
 	if offset.length_squared() < 0.0001:
 		offset = Vector2.DOWN
 	_set_arrow(true, _clear_of_blocks(edge_point(centre + offset, size, EDGE_MARGIN)), offset.normalized())
@@ -164,6 +200,13 @@ static func edge_point(point: Vector2, view_size: Vector2, margin: float) -> Vec
 	if is_inf(factor):
 		return centre
 	return centre + offset * factor
+
+
+## The points of a thing that must be in sight, the upper one first.
+func _probes(origin: Vector3) -> Array[Vector3]:
+	if aim_height > 0.0:
+		return [origin + Vector3.UP * aim_height, origin]
+	return [origin]
 
 
 ## Rectangles of the visible HUD blocks, in this control's coordinates.

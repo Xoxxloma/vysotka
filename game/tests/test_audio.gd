@@ -254,3 +254,21 @@ func test_waking_hall_plays_its_alert() -> bool:
 	waves.garrison_cleared.emit(0)
 	check_eq(audio.play_count(&"hall_alert"), 1, "a cleared hall does not")
 	return true
+
+
+func test_running_snitch_has_its_own_signal() -> bool:
+	var audio := _audio()
+	var runner := Node3D.new()
+	add_node(runner)
+	var speaker := Node3D.new()
+	add_node(speaker)
+	check_eq(audio.play_count(&"hunt_runner"), 0, "silent until a snitch runs")
+	Events.hunt_runner_started.emit(runner, speaker)
+	check_eq(audio.play_count(&"hunt_runner"), 1, "a snitch setting off plays its signal")
+	check_eq(audio.play_count(&"hunt_beep") + audio.play_count(&"hall_alert"), 0, "and no other alarm sound")
+	check(not audio.is_call_sounding(), "a running snitch is not a call")
+	await frames(1)
+	Events.hunt_runner_started.emit(runner, speaker)
+	check_eq(audio.play_count(&"hunt_runner"), 2, "the next loudspeaker is announced too")
+	check(str(SfxSynth.render(&"hunt_runner")) != str(SfxSynth.render(&"hall_alert")), "it is not the hall alert")
+	return true

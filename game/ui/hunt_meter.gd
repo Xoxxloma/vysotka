@@ -1,7 +1,9 @@
 ## The hunt line of the HUD. While the house is only looking for the player it
 ## shows how close the next call for reinforcements is. While a loudspeaker is
 ## calling it changes its look and counts down the time left to stop the call.
-## Hidden when the level is 0 and nobody is calling.
+## While a snitch runs to a loudspeaker it says so, with no bar and no countdown:
+## how far the snitch still has to go is seen on the snitch itself.
+## Hidden when the level is 0, nobody is calling and no snitch is running.
 ##
 ## The countdown runs in game time: it stops with the pause and slows with a
 ## hit-stop, like the call itself. _process runs only during a call.
@@ -14,6 +16,7 @@ const BAR_HEIGHT := 10.0
 const CALL_BAR_HEIGHT := 16.0
 const CAPTION_IDLE := "РОЗЫСК"
 const CAPTION_CALL := "ВЫЗОВ"
+const CAPTION_RUNNER := "СТУКАЧ БЕЖИТ"
 const BLINK_HZ := 3.0
 ## Levels below this are "no hunt": the meter is hidden.
 const LEVEL_EPSILON := 0.001
@@ -22,6 +25,7 @@ const LEVEL_EPSILON := 0.001
 var level: float = 0.0
 
 var _calling: bool = false
+var _runner: bool = false
 var _call_duration: float = 0.0
 var _call_left: float = 0.0
 var _caption: Label
@@ -57,6 +61,18 @@ func set_level(value: float) -> void:
 	_refresh()
 
 
+## A snitch is on its way to a loudspeaker (or no longer is). A call in progress
+## is shown instead: its countdown matters more.
+func set_runner(running: bool) -> void:
+	_runner = running
+	_refresh()
+
+
+## True while the line says that a snitch is running.
+func is_runner_shown() -> bool:
+	return _runner and not _calling
+
+
 ## A loudspeaker started calling: count `duration_sec` of game time down from now.
 func start_call(duration_sec: float) -> void:
 	_calling = true
@@ -74,9 +90,10 @@ func end_call() -> void:
 	_refresh()
 
 
-## No hunt at all: no call and an empty level.
+## No hunt at all: no call, no snitch and an empty level.
 func reset() -> void:
 	level = 0.0
+	_runner = false
 	end_call()
 
 
@@ -109,7 +126,7 @@ func get_caption_text() -> String:
 
 
 func _refresh() -> void:
-	visible = _calling or level > LEVEL_EPSILON
+	visible = _calling or _runner or level > LEVEL_EPSILON
 	var text := CAPTION_IDLE
 	var color := UiStyle.COLOR_HUNT
 	var height := BAR_HEIGHT
@@ -119,6 +136,11 @@ func _refresh() -> void:
 		var lit := fposmod(_call_left * BLINK_HZ, 1.0) < 0.5
 		color = UiStyle.COLOR_HUNT_CALL if lit else UiStyle.COLOR_TEXT
 		height = CALL_BAR_HEIGHT
+	elif _runner:
+		text = CAPTION_RUNNER
+		color = UiStyle.COLOR_HUNT_CALL
+	# A running snitch has nothing to measure: the caption stands alone.
+	_bar.visible = _calling or not _runner
 	if _caption.text != text:
 		_caption.text = text
 	_caption.add_theme_color_override(&"font_color", color)

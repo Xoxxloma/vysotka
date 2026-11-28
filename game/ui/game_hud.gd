@@ -1,7 +1,8 @@
 ## In-fight HUD: health, ammo and dash charges as pips in the bottom-left corner,
 ## floor, wave (or cleared halls) and the hunt line at the top centre, and arrows
-## at the screen edge: towards a calling loudspeaker, and towards the nearest
-## enemy when none is in the frame. It only shows what it is told through its
+## at the screen edge: towards a running snitch, towards a calling loudspeaker,
+## and towards the nearest enemy when none is in the frame and the hunt shows no
+## arrow of its own. It only shows what it is told through its
 ## methods; RunOverlay feeds it from game events, nothing is polled.
 class_name GameHud
 extends Control
@@ -9,6 +10,10 @@ extends Control
 const EDGE_MARGIN := 28
 const CAPTION_WIDTH := 110.0
 ## Keys only. What a hit gives back is for the player to find out.
+## The part of a thing that must be in sight for it to need no arrow: the lamp
+## of a loudspeaker, the middle of a body.
+const SPEAKER_AIM_HEIGHT := 1.45
+const BODY_AIM_HEIGHT := 1.0
 const CONTROLS_TEXT := "WASD — движение  ·  ЛКМ — удар  ·  ПКМ — выстрел  ·  пробел — рывок  ·  Esc — пауза"
 
 var _health: PipBar
@@ -19,7 +24,11 @@ var _wave_label: Label
 var _controls_label: Label
 var _hunt_meter: HuntMeter
 var _hunt_pointer: HuntPointer
+var _runner_pointer: HuntPointer
 var _enemy_pointer: EnemyPointer
+## What of the hunt is on the screen now; either one silences the enemy arrow.
+var _call_shown: bool = false
+var _runner_shown: bool = false
 ## The two things the line under the floor can say; halls win when the floor has any.
 var _wave_text: String = ""
 var _halls_text: String = ""
@@ -38,12 +47,19 @@ func _ready() -> void:
 	_build_controls_hint()
 	_enemy_pointer = EnemyPointer.new()
 	_enemy_pointer.name = "EnemyPointer"
+	_enemy_pointer.aim_height = BODY_AIM_HEIGHT
 	add_child(_enemy_pointer)
 	_hunt_pointer = HuntPointer.new()
 	_hunt_pointer.name = "HuntPointer"
+	_hunt_pointer.aim_height = SPEAKER_AIM_HEIGHT
 	add_child(_hunt_pointer)
+	_runner_pointer = HuntPointer.new()
+	_runner_pointer.name = "RunnerPointer"
+	_runner_pointer.label_text = HuntPointer.RUNNER_LABEL_TEXT
+	_runner_pointer.aim_height = BODY_AIM_HEIGHT
+	add_child(_runner_pointer)
 	# The arrows step aside from the HUD blocks instead of lying on them.
-	for pointer: EdgePointer in [_enemy_pointer, _hunt_pointer]:
+	for pointer: EdgePointer in [_enemy_pointer, _hunt_pointer, _runner_pointer]:
 		pointer.add_keep_out(get_node(^"FloorLine") as Control)
 		pointer.add_keep_out(get_node(^"Resources") as Control)
 		pointer.add_keep_out(_controls_label)
@@ -120,18 +136,47 @@ func set_hunt_level(level: float) -> void:
 func start_hunt_call(speaker: Node3D, duration_sec: float) -> void:
 	_hunt_meter.start_call(duration_sec)
 	_hunt_pointer.track(speaker)
+	_call_shown = true
+	_refresh_enemy_arrow()
 
 
 ## The call is over, whichever way: the countdown and the arrow go away.
 func end_hunt_call() -> void:
 	_hunt_meter.end_call()
 	_hunt_pointer.clear()
+	_call_shown = false
+	_refresh_enemy_arrow()
+
+
+## A snitch runs to a loudspeaker: the hunt line says so and an arrow points at
+## the snitch while it is outside the frame.
+func start_hunt_runner(runner: Node3D) -> void:
+	_hunt_meter.set_runner(true)
+	_runner_pointer.track(runner)
+	_runner_shown = true
+	_refresh_enemy_arrow()
+
+
+## The snitch no longer runs: it reached its loudspeaker, or it is dead.
+func end_hunt_runner() -> void:
+	_hunt_meter.set_runner(false)
+	_runner_pointer.clear()
+	_runner_shown = false
+	_refresh_enemy_arrow()
 
 
 ## The hunt on this floor is over: nothing about it stays on the screen.
 func clear_hunt() -> void:
 	_hunt_meter.reset()
 	_hunt_pointer.clear()
+	_runner_pointer.clear()
+	_call_shown = false
+	_runner_shown = false
+	_refresh_enemy_arrow()
+
+
+func get_runner_pointer() -> HuntPointer:
+	return _runner_pointer
 
 
 func get_hunt_meter() -> HuntMeter:
@@ -160,6 +205,11 @@ func get_floor_text() -> String:
 
 func get_wave_text() -> String:
 	return _wave_label.text
+
+
+## The arrow to the nearest enemy gives way to the arrows of the hunt.
+func _refresh_enemy_arrow() -> void:
+	_enemy_pointer.set_suppressed(_call_shown or _runner_shown)
 
 
 func _refresh_wave_line() -> void:

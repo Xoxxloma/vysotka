@@ -377,6 +377,9 @@ func _top_camera(parent: Node = null) -> Camera3D:
 		add_node(camera)
 	else:
 		parent.add_child(camera)
+	# Like the game's camera rig: not interpolated. A camera made this frame would
+	# otherwise be drawn from the origin for one frame.
+	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	camera.global_position = Vector3(0.0, 20.0, 0.0)
 	camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 	camera.fov = 40.0
@@ -755,9 +758,25 @@ func _screen_point(node: Node3D) -> Vector2:
 	return tree.root.get_camera_3d().unproject_position(node.global_position)
 
 
-## The point of the floor that the top camera (20 m up) shows at `screen`.
+## The point of the floor that the current camera shows at `screen`.
 func _floor_under(screen: Vector2) -> Vector3:
-	return tree.root.get_camera_3d().project_position(screen, 20.0)
+	var camera := tree.root.get_camera_3d()
+	var from := camera.project_ray_origin(screen)
+	var along := camera.project_ray_normal(screen)
+	return from - along * (from.y / along.y)
+
+
+## The game's own view: 24 m away, tilted 55 degrees, looking north.
+func _tilted_camera() -> Camera3D:
+	var camera := Camera3D.new()
+	add_node(camera)
+	var pitch := deg_to_rad(55.0)
+	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	camera.global_position = Vector3(0.0, sin(pitch), cos(pitch)) * 24.0
+	camera.rotation = Vector3(-pitch, 0.0, 0.0)
+	camera.fov = 38.0
+	camera.make_current()
+	return camera
 
 
 ## QA Q6-3 and N-5: the arrow lay on the floor block at the top centre, and a
@@ -801,7 +820,21 @@ func test_arrows_step_aside_from_the_top_block() -> bool:
 	speaker.global_position = Vector3(6.0, 0.0, -3.0)
 	await frames(2)
 	check(pointer.is_point_seen(_screen_point(speaker)), "a point in the open part of the frame is seen")
+	check(pointer.is_in_sight(speaker), "and so is the speaker standing there")
 	check(not pointer.is_arrow_visible(), "a speaker in plain sight has no arrow")
+
+	# Seed 42, floor 49: a speaker on the north wall stands just below the block,
+	# but its lamp is drawn higher and is under it.
+	speaker.global_position = _floor_under(Vector2(view.x * 0.5, block.end.y + 15.0))
+	await frames(2)
+	var foot := _screen_point(speaker)
+	var lamp := tree.root.get_camera_3d().unproject_position(speaker.global_position + Vector3.UP * GameHud.SPEAKER_AIM_HEIGHT)
+	check(pointer.is_point_seen(foot) and block.has_point(lamp), "the foot is in the open and the lamp is under the block: the case under test")
+	check(not pointer.is_in_sight(speaker), "a speaker with a hidden lamp is not in sight")
+	arrow_box = Rect2(pointer.get_arrow_position(), Vector2.ZERO).grow(HuntPointer.ARROW_SIZE)
+	check(pointer.is_arrow_visible(), "it has an arrow")
+	check(not arrow_box.intersects(block), "next to the block")
+	check((lamp - pointer.get_arrow_position()).normalized().dot(pointer.get_arrow_direction()) > 0.99, "pointing at the lamp")
 
 	# A block that is not shown is not in the way: the controls hint in the bottom right.
 	var hint := overlay.hud.get_node(^"ControlsHint") as Control
@@ -830,5 +863,223 @@ func test_arrows_step_aside_from_the_top_block() -> bool:
 	check(enemy_pointer.is_arrow_visible(), "an enemy hidden under the block gets the arrow")
 	var enemy_box := Rect2(enemy_pointer.get_arrow_position(), Vector2.ZERO).grow(EnemyPointer.ARROW_SIZE)
 	check(not enemy_box.intersects(block), "next to the block")
+	# Feet in the open, body under the block: still not in sight.
+	var enemy := waves.get_enemies()[0]
+	enemy.global_position = _floor_under(Vector2(view.x * 0.5, block.end.y + 12.0))
+	await frames(2)
+	var body := tree.root.get_camera_3d().unproject_position(enemy.global_position + Vector3.UP * GameHud.BODY_AIM_HEIGHT)
+	check(enemy_pointer.is_point_seen(_screen_point(enemy)) and block.has_point(body), "the enemy's feet are in the open and its body under the block: the case under test")
+	check(enemy_pointer.is_arrow_visible(), "the arrow stays for an enemy whose body is hidden")
+	enemy.global_position = Vector3(5.0, 0.0, 2.0)
+	await frames(2)
+	check(not enemy_pointer.is_arrow_visible(), "and goes when the enemy is in plain sight")
 	waves.stop()
+	return true
+
+
+func test_running_snitch_has_its_line_and_arrow() -> bool:
+	var overlay := _overlay()
+	var director := _director()
+	overlay.bind(director)
+	_top_camera()
+	var meter := overlay.hud.get_hunt_meter()
+	var runner_arrow := overlay.hud.get_runner_pointer()
+	var speaker_arrow := overlay.hud.get_hunt_pointer()
+	var runner := _speaker(Vector3(40.0, 0.0, 0.0))
+	var speaker := _speaker(Vector3(40.0, 0.0, -5.0))
+	var other_speaker := _speaker(Vector3(-40.0, 0.0, -5.0))
+	await frames(1)
+	check(not meter.visible, "no hunt line before the snitch runs")
+	check(not runner_arrow.is_processing(), "and no per-frame work for its arrow")
+
+	Events.hunt_runner_started.emit(runner, speaker)
+	check(meter.visible, "a running snitch shows the hunt line, even at level zero")
+	check(meter.is_runner_shown(), "in its snitch look")
+	check_eq(meter.get_caption_text(), HuntMeter.CAPTION_RUNNER, "the line says that the snitch runs")
+	check(not meter.is_calling(), "there is no countdown")
+	check(not meter.is_processing(), "and no per-frame work for the line")
+	check(not (meter.get_node(^"Bar") as Control).visible, "the bar is not drawn: there is nothing to measure")
+	check(runner_arrow.is_arrow_visible(), "a snitch outside the frame has an arrow")
+	check(runner_arrow.get_arrow_direction().x > 0.99, "towards the snitch")
+	check_eq(runner_arrow.get_label_text(), HuntPointer.RUNNER_LABEL_TEXT, "named after the snitch")
+	check_eq(runner_arrow.get_color(), UiStyle.COLOR_HUNT_CALL, "in the colour of the alarm")
+	check(not speaker_arrow.is_tracking(), "the speaker arrow waits for the call")
+	await frames(2)
+	for line in _off_screen(overlay.hud, Rect2(Vector2.ZERO, overlay.hud.size)):
+		failures.append("HUD off-screen while the snitch runs: %s" % line)
+
+	runner.global_position = Vector3(3.0, 0.0, 2.0)
+	await frames(2)
+	check(not runner_arrow.is_arrow_visible(), "no arrow while the snitch is in the frame")
+	check(meter.is_runner_shown(), "the line stays")
+	# Feet in the open, body under the floor block: the snitch is not in sight.
+	var block := (overlay.hud.get_node(^"FloorLine") as Control).get_global_rect()
+	runner.global_position = _floor_under(Vector2(overlay.hud.size.x * 0.5, block.end.y + 12.0))
+	await frames(2)
+	var body := tree.root.get_camera_3d().unproject_position(runner.global_position + Vector3.UP * GameHud.BODY_AIM_HEIGHT)
+	check(runner_arrow.is_point_seen(_screen_point(runner)) and block.has_point(body), "the snitch's feet are in the open and its body under the block: the case under test")
+	check(runner_arrow.is_arrow_visible(), "a snitch whose body is under the floor block has an arrow")
+	runner.global_position = Vector3(40.0, 0.0, 0.0)
+	await frames(2)
+
+	# A call somewhere else does not mean that this snitch has arrived.
+	Events.hunt_call_started.emit(other_speaker, 3.0)
+	check(meter.is_calling(), "a call is shown instead of the snitch line")
+	check(not meter.is_runner_shown(), "one line at a time")
+	check(runner_arrow.is_tracking(), "but the snitch is still pointed at")
+	Events.hunt_call_interrupted.emit(other_speaker)
+	check(meter.is_runner_shown(), "and its line returns when that call is over")
+
+	Events.hunt_call_started.emit(speaker, 3.0)
+	check(not runner_arrow.is_tracking(), "the snitch reached its speaker: its arrow goes")
+	check(not runner_arrow.is_processing(), "with its per-frame work")
+	check(speaker_arrow.is_tracking(), "the speaker arrow takes over")
+	check(meter.is_calling(), "the line counts the call down")
+	Events.hunt_call_interrupted.emit(speaker)
+	check(not meter.visible, "after the call nothing of the snitch is left on the screen")
+
+	# The snitch picks the next speaker and reports again.
+	Events.hunt_runner_started.emit(runner, other_speaker)
+	check(meter.is_runner_shown(), "the next run brings the line back")
+	check(runner_arrow.is_tracking(), "and the arrow")
+	Events.enemy_died.emit(other_speaker, HitInfo.make(1.0, HitInfo.KIND_BULLET))
+	check(meter.is_runner_shown(), "somebody else dying changes nothing")
+	Events.enemy_died.emit(runner, HitInfo.make(1.0, HitInfo.KIND_BULLET))
+	check(not meter.visible, "the snitch is dead: the line goes")
+	check(not runner_arrow.is_tracking(), "and the arrow")
+	Events.hunt_call_started.emit(other_speaker, 3.0)
+	Events.hunt_call_interrupted.emit(other_speaker)
+	check(not meter.visible, "a dead snitch does not come back with a later call")
+
+	Events.hunt_runner_started.emit(runner, speaker)
+	Events.hunt_stopped.emit()
+	check(not meter.visible, "hunt_stopped removes the snitch line")
+	check(not runner_arrow.is_tracking(), "and its arrow")
+	Events.hunt_call_started.emit(speaker, 3.0)
+	Events.hunt_call_interrupted.emit(speaker)
+	check(not meter.visible, "and the snitch is forgotten")
+
+	Events.hunt_runner_started.emit(runner, speaker)
+	director.run_ended.emit(_summary(false))
+	check(not meter.visible, "the end screen shows no snitch line")
+	check(not runner_arrow.is_tracking(), "and no arrow")
+	Events.hunt_runner_started.emit(runner, speaker)
+	var plan := FloorPlan.new()
+	plan.number = 48
+	director.floor_started.emit(plan)
+	check(not meter.visible, "a new floor starts without a snitch line")
+	check(not runner_arrow.is_tracking(), "and without its arrow")
+
+	Events.hunt_runner_started.emit(runner, speaker)
+	runner.free()
+	await frames(2)
+	check(not runner_arrow.is_arrow_visible(), "a removed snitch leaves no arrow behind")
+	Events.hunt_stopped.emit()
+	return true
+
+
+func test_enemy_arrow_gives_way_to_the_hunt() -> bool:
+	var overlay := _overlay()
+	var director := _director()
+	overlay.bind(director)
+	_top_camera()
+	var enemy_arrow := overlay.hud.get_enemy_pointer()
+	var delay_frames := ceili(EnemyPointer.SHOW_DELAY * 60.0)
+	var waves := _floor(overlay, Vector3.ZERO)
+	var far: Array[WaveDef] = [_hall(_hud_enemy_scene(), [Vector3(40.0, 0.0, 0.0)])]
+	_start_floor(waves, far)
+	await frames(delay_frames + 10)
+	check(enemy_arrow.is_arrow_visible(), "the enemy arrow is up")
+	check(not enemy_arrow.is_suppressed(), "nothing holds it back")
+
+	var runner := _speaker(Vector3(-40.0, 0.0, 0.0))
+	var speaker := _speaker(Vector3(-40.0, 0.0, -5.0))
+	Events.hunt_runner_started.emit(runner, speaker)
+	check(enemy_arrow.is_suppressed(), "a running snitch holds the enemy arrow back")
+	check(not enemy_arrow.is_arrow_visible(), "it goes at once")
+	await frames(delay_frames + 10)
+	check(not enemy_arrow.is_arrow_visible(), "and stays away while the snitch runs")
+	check(overlay.hud.get_runner_pointer().is_arrow_visible(), "only the snitch arrow is on the screen")
+
+	Events.hunt_call_started.emit(speaker, 3.0)
+	check(enemy_arrow.is_suppressed(), "the call holds it back as well")
+	await frames(delay_frames + 10)
+	check(not enemy_arrow.is_arrow_visible(), "no enemy arrow during a call")
+	Events.hunt_call_interrupted.emit(speaker)
+	check(not enemy_arrow.is_suppressed(), "after the call it is free again")
+	await frames(10)
+	check(not enemy_arrow.is_arrow_visible(), "but it waits its usual delay first")
+	await frames(delay_frames)
+	check(enemy_arrow.is_arrow_visible(), "and then returns")
+
+	Events.hunt_runner_started.emit(runner, speaker)
+	Events.enemy_died.emit(runner, HitInfo.make(1.0, HitInfo.KIND_BULLET))
+	check(not enemy_arrow.is_suppressed(), "a dead snitch frees it")
+	Events.hunt_runner_started.emit(runner, speaker)
+	Events.hunt_stopped.emit()
+	check(not enemy_arrow.is_suppressed(), "and so does hunt_stopped")
+	waves.stop()
+	return true
+
+
+## With the game's tilted camera the upper part of a thing is drawn higher on the
+## screen: a speaker can stand under the pips with its lamp above them.
+func test_thing_with_hidden_foot_is_not_in_sight() -> bool:
+	var overlay := _overlay()
+	_tilted_camera()
+	var pointer := overlay.hud.get_hunt_pointer()
+	overlay.hud.set_health(6.0, 6.0)
+	overlay.hud.set_ammo(6, 6)
+	overlay.hud.set_dash_charges(1, 1)
+	await frames(2)
+	var pips := (overlay.hud.get_node(^"Resources") as Control).get_global_rect()
+	var speaker := _speaker(_floor_under(Vector2(pips.get_center().x, pips.position.y + 6.0)))
+	var foot := _screen_point(speaker)
+	var lamp := tree.root.get_camera_3d().unproject_position(speaker.global_position + Vector3.UP * GameHud.SPEAKER_AIM_HEIGHT)
+	check(pips.has_point(foot), "the foot of the speaker is under the pips: the case under test")
+	check(pointer.is_point_seen(lamp), "and its lamp is in the open above them")
+	check(lamp.y < foot.y - 20.0, "the tilted camera draws the lamp higher than the foot")
+	check(not pointer.is_in_sight(speaker), "a speaker with a hidden foot is not in sight")
+	Events.hunt_call_started.emit(speaker, 4.0)
+	await frames(2)
+	var arrow_box := Rect2(pointer.get_arrow_position(), Vector2.ZERO).grow(HuntPointer.ARROW_SIZE)
+	check(pointer.is_arrow_visible(), "it has an arrow")
+	check(not arrow_box.intersects(pips), "next to the pips, not on them")
+	speaker.global_position = _floor_under(Vector2(overlay.hud.size.x * 0.5, overlay.hud.size.y * 0.6))
+	await frames(2)
+	check(pointer.is_in_sight(speaker), "in the open floor the whole speaker is in sight")
+	check(not pointer.is_arrow_visible(), "and has no arrow")
+	Events.hunt_stopped.emit()
+	return true
+
+
+## A thing behind the camera, or exactly in its plane, cannot be projected on the
+## screen; the arrow still points the way to it and the engine reports no error.
+func test_arrow_for_a_thing_behind_the_camera() -> bool:
+	var overlay := _overlay()
+	_tilted_camera()
+	var pointer := overlay.hud.get_hunt_pointer()
+	await frames(1)
+	var view := pointer.size
+	var speaker := _speaker(Vector3(0.0, 0.0, 60.0))  # far to the south, behind the camera
+	check(tree.root.get_camera_3d().is_position_behind(speaker.global_position), "the speaker is behind the camera: the case under test")
+	check(not pointer.is_in_sight(speaker), "it is not in sight")
+	Events.hunt_call_started.emit(speaker, 4.0)
+	await frames(2)
+	check(pointer.is_arrow_visible(), "it has an arrow")
+	check(pointer.get_arrow_direction().y > 0.99, "pointing down the screen, towards the south")
+	check_near(pointer.get_arrow_position().x, view.x * 0.5, "in the middle of the bottom edge", 1.0)
+	speaker.global_position = Vector3(40.0, 0.0, 60.0)
+	await frames(2)
+	check(pointer.get_arrow_direction().x > 0.3 and pointer.get_arrow_direction().y > 0.3, "south-east of the camera: down and to the right")
+	check(Rect2(Vector2.ZERO, view).has_point(pointer.get_arrow_position()), "the arrow is on the screen")
+
+	# Exactly in the plane of the camera, to its right.
+	var camera := tree.root.get_camera_3d()
+	speaker.global_position = camera.global_position + camera.global_transform.basis.x * 5.0
+	await frames(2)
+	check(pointer.is_arrow_visible(), "a thing in the plane of the camera has an arrow too")
+	# The lamp above it is a little higher on the screen, so the arrow is not dead level.
+	check(pointer.get_arrow_direction().x > 0.95, "pointing right")
+	Events.hunt_stopped.emit()
 	return true
