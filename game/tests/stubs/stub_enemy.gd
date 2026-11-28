@@ -8,6 +8,9 @@ var display_name: String = "Заглушка"
 var target: Node3D
 var nav: RoomNav
 var spawn_duration: float = -1.0
+var dormant: bool = false
+## What wake() was called with, or -1 when it never was.
+var wake_delay: float = -1.0
 var health: Health
 
 
@@ -28,8 +31,22 @@ func spawn_in(duration: float) -> void:
 	spawn_duration = duration
 
 
+func spawn_dormant() -> void:
+	dormant = true
+
+
+func wake(delay_sec: float) -> void:
+	if dormant:
+		dormant = false
+		wake_delay = delay_sec
+
+
+func is_dormant() -> bool:
+	return dormant
+
+
 func is_active() -> bool:
-	return not health.is_dead()
+	return not dormant and not health.is_dead()
 
 
 ## A scene that instantiates one stub enemy.

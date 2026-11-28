@@ -7,6 +7,10 @@ extends RefCounted
 const OFFER_SIZE := 3
 ## Multiplier of every floor's enemy budget; read when a run starts.
 const BUDGET_SCALE_KEY := &"run/budget_scale"
+## 1: floors are four halls with a group of enemies in each; 0: one arena with
+## waves, the first design. Read when a run starts.
+const BIG_FLOORS_KEY := &"run/big_floors"
+const BIG_FLOORS_DEFAULT := 0.0
 
 var run_seed: int = 0
 var floors: Array[FloorPlan] = []
@@ -21,7 +25,9 @@ static func start(p_seed: int) -> RunState:
 	Tuning.remove_modifiers_with_prefix(ImplantDef.SOURCE_PREFIX)
 	var run := RunState.new()
 	run.run_seed = p_seed
-	run.floors = RunPlanner.plan(p_seed, Tuning.f(BUDGET_SCALE_KEY, 1.0))
+	run.floors = RunPlanner.plan(
+		p_seed, Tuning.f(BUDGET_SCALE_KEY, 1.0), Tuning.f(BIG_FLOORS_KEY, BIG_FLOORS_DEFAULT) >= 0.5
+	)
 	return run
 
 

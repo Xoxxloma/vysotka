@@ -314,3 +314,37 @@ func test_bound_to_a_run_the_hunt_follows_the_fight() -> bool:
 	_teardown()
 	Tuning.remove_modifiers_with_prefix(ImplantDef.SOURCE_PREFIX)
 	return true
+
+
+func test_killing_the_last_enemy_drops_the_call_at_once() -> bool:
+	_build()
+	_start_floor()
+	var speaker := _fill()
+	for enemy in _waves.get_enemies():
+		(enemy.get_node(^"Health") as Health).apply_hit(HitInfo.make(99.0, HitInfo.KIND_MELEE))
+	_hunt.advance(0.1)
+	check(_hunt.calling_speaker() == null, "nobody left to fight: the call is over")
+	if speaker != null:
+		check_eq(speaker.get(&"calls_cancelled"), 1, "the loudspeaker is silenced")
+	check_eq(_stopped.size(), 1, "hunt_stopped is sent, so the HUD and the beeps stop")
+	check_near(_hunt.level, 0.0, "the meter is empty")
+	check(_arrived.is_empty(), "and nobody comes")
+	_teardown()
+	return true
+
+
+func test_stopping_calls_does_not_change_which_loudspeaker_calls_next() -> bool:
+	_build()
+	var orders: Array[Array] = []
+	for stop_them: bool in [true, false]:
+		_start_floor(2)
+		var order: Array[int] = []
+		for call_index in 6:
+			var speaker := _fill()
+			order.append(_hunt.get_speakers().find(speaker))
+			if speaker != null:
+				speaker.call(&"shoot" if stop_them else &"run_out")
+		orders.append(order)
+	check_eq(orders[0], orders[1], "the order of calls is the floor's, whatever the player does")
+	_teardown()
+	return true

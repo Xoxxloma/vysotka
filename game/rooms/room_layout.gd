@@ -18,6 +18,8 @@ const EDGE_EPS := 0.01
 @export var enemy_spawns: PackedVector2Array = PackedVector2Array()
 ## Loudspeakers of the hunt: points on the inner edge of the room (on a wall face).
 @export var speakers: PackedVector2Array = PackedVector2Array()
+## Halls of a big floor (see FloorComposer). Empty: the room is one arena.
+@export var halls: Array[RoomHall] = []
 
 
 func bounds() -> Rect2:

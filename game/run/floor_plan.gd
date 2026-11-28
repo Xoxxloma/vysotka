@@ -6,6 +6,7 @@ extends RefCounted
 const STREAM_SPAWNS := 1
 const STREAM_IMPLANTS := 2
 const STREAM_HUNT := 3
+const STREAM_REINFORCEMENTS := 4
 
 ## Floor number shown to the player: 50 at the top, 41 is the last one of the prototype.
 var number: int = 50
@@ -17,10 +18,29 @@ var is_boss: bool = false
 ## Enemy budget spent on this floor (raider 1, shooter 2, heavy 4).
 var budget: int = 0
 ## One entry per wave; a wave is a list of archetype ids (&"raider", &"shooter", &"heavy", &"miniboss").
+## Empty on a big floor: its enemies stand in the halls (see `groups`).
 var waves: Array[Array] = []
+
+## A big floor (FloorComposer): one room template per hall, in cell order. Empty: one arena.
+var hall_templates: Array[StringName] = []
+var hall_mirrored: Array[bool] = []
+## The enemies of each hall, as lists of archetype ids; same order as `hall_templates`.
+var groups: Array[Array] = []
+## Shift of each doorway from the middle of its hall edge (FloorComposer.DOOR_*).
+var doors: PackedFloat32Array = PackedFloat32Array()
+## The doorway that is walled up on this floor, or -1.
+var closed_door: int = -1
+## The hall the player starts in; its group fights from the first second.
+var start_hall: int = 0
+
+
+func is_big() -> bool:
+	return not hall_templates.is_empty()
 
 
 func make_layout() -> RoomLayout:
+	if is_big():
+		return FloorComposer.compose(hall_templates, hall_mirrored, doors, closed_door, start_hall)
 	return RoomTemplates.make(template_id, mirrored)
 
 
@@ -35,12 +55,29 @@ func enemy_count() -> int:
 	var total := 0
 	for wave in waves:
 		total += wave.size()
+	for group in groups:
+		total += group.size()
 	return total
 
 
 ## One line that identifies the floor, for determinism checks and the death screen.
 func describe() -> String:
+	if is_big():
+		var hall_texts := PackedStringArray()
+		for index in hall_templates.size():
+			hall_texts.append("%s%s%s: %s" % [
+				hall_templates[index], "*" if hall_mirrored[index] else "",
+				" (start)" if index == start_hall else "", _join(groups[index]),
+			])
+		var door_texts := PackedStringArray()
+		for door in doors.size():
+			door_texts.append("x" if door == closed_door else "%+d" % roundi(doors[door]))
+		return "%d %s doors %s [%s]" % [number, template_id, ",".join(door_texts), " | ".join(hall_texts)]
 	var wave_texts := PackedStringArray()
 	for wave in waves:
-		wave_texts.append("+".join(PackedStringArray(wave.map(func(id: StringName) -> String: return String(id)))))
+		wave_texts.append(_join(wave))
 	return "%d %s%s [%s]" % [number, template_id, " (mirrored)" if mirrored else "", " | ".join(wave_texts)]
+
+
+static func _join(ids: Array) -> String:
+	return "+".join(PackedStringArray(ids.map(func(id: StringName) -> String: return String(id))))

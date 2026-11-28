@@ -44,7 +44,10 @@ var _speaker_scene: PackedScene
 var _enemy_scenes: Dictionary[StringName, PackedScene] = {}
 var _speakers: Array[Node3D] = []
 var _calling: Node3D
+## Which loudspeaker calls next.
 var _rng: RandomNumberGenerator
+## Who comes. A stream of its own: stopping a call must not change which loudspeaker calls next.
+var _wave_rng: RandomNumberGenerator
 var _floor_index: int = 0
 
 
@@ -85,6 +88,7 @@ func start_floor(plan: FloorPlan) -> void:
 	stop()
 	_free_speakers()
 	_rng = plan.rng(FloorPlan.STREAM_HUNT)
+	_wave_rng = plan.rng(FloorPlan.STREAM_REINFORCEMENTS)
 	_floor_index = RunPlanner.FIRST_FLOOR - plan.number
 	calls_completed = 0
 	calls_interrupted = 0
@@ -121,8 +125,14 @@ func advance(delta: float) -> void:
 			state = State.RISING
 			_calm()
 		return
-	# With nobody left to fight the floor is as good as cleared: the house stops counting.
-	if state != State.RISING or not _waves.is_running() or _waves.alive_count() == 0:
+	# With nobody left to fight the floor is as good as cleared: the house stops
+	# counting and a call in progress is dropped.
+	if not _waves.is_running() or _waves.alive_count() == 0:
+		if state == State.CALLING:
+			state = State.RISING
+			_calm()
+		return
+	if state != State.RISING:
 		return
 	level = minf(level + delta / maxf(_tuned(&"hunt/fill_time"), 0.01), 1.0)
 	Events.hunt_level_changed.emit(level)
@@ -209,7 +219,7 @@ func _on_call_finished(speaker: Node3D) -> void:
 	if state != State.CALLING or speaker != _calling:
 		return
 	var wave := WaveDef.new()
-	for id in RunPlanner.reinforcement(_rng, _floor_index, next_wave_budget()):
+	for id in RunPlanner.reinforcement(_wave_rng, _floor_index, next_wave_budget()):
 		var scene: PackedScene = _enemy_scenes.get(id)
 		if scene == null:
 			push_error("HuntDirector has no scene for enemy `%s`" % id)

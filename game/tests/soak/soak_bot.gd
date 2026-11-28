@@ -1,6 +1,7 @@
 ## Soak bot: plays whole runs of the real main scene through real input (move,
 ## melee, shoot, dash) and takes random implants. A loudspeaker that calls for
-## reinforcements is shot when the bot has a round and a line to it. It cannot die (it is healed
+## reinforcements is shot when the bot has a round and a line to it. On a big
+## floor it walks from hall to hall and wakes the groups. It cannot die (it is healed
 ## every tick), so every run reaches the end unless something is broken: a floor
 ## that never clears, a script error, a state that never changes.
 ##
@@ -22,6 +23,9 @@ const TUNING_SOURCE := &"soak"
 ## happen on every floor of the soak.
 const HUNT_FILL_SEC := 2.0
 const HUNT_CALL_SEC := 1.5
+## The last seed of a soak plays the first design (one arena with waves, where the
+## hunt lives); the others play big floors. Both stay covered by one soak.
+const ARENA_SOURCE := &"soak_arena"
 const TICK := 1.0 / 60.0
 
 var _tree: SceneTree
@@ -43,7 +47,11 @@ func run(tree: SceneTree, seeds: Array[int], floor_limit_sec: float) -> bool:
 	Tuning.add_modifier(TUNING_SOURCE, &"hunt/call_duration", Tuning.Op.SET, HUNT_CALL_SEC)
 	var main_script: GDScript = load("res://main.gd")
 	var main_scene: PackedScene = load("res://main.tscn")
-	for run_seed in seeds:
+	for index in seeds.size():
+		var run_seed := seeds[index]
+		var arenas := index == seeds.size() - 1
+		Tuning.add_modifier(ARENA_SOURCE, RunState.BIG_FLOORS_KEY, Tuning.Op.SET, 0.0 if arenas else 1.0)
+		print("seed %d plays %s" % [run_seed, "arenas with the hunt" if arenas else "big floors"])
 		main_script.set(&"pending_seed", run_seed)
 		var scene := main_scene.instantiate()
 		tree.root.add_child(scene)
@@ -56,6 +64,7 @@ func run(tree: SceneTree, seeds: Array[int], floor_limit_sec: float) -> bool:
 		await tree.process_frame
 	Events.player_hit.disconnect(_on_player_hit)
 	Tuning.remove_modifiers(TUNING_SOURCE)
+	Tuning.remove_modifiers(ARENA_SOURCE)
 	if _failures.is_empty() and (_calls_stopped == 0 or _calls_missed == 0):
 		_failures.append("the hunt was not exercised: %d calls stopped, %d missed" % [_calls_stopped, _calls_missed])
 	var expected_floors := seeds.size() * RunPlanner.floor_count()
@@ -182,19 +191,26 @@ func _speaker_to_shoot(player: Node3D, arena: Arena, hunt: Node) -> Node3D:
 	return speaker
 
 
+## The nearest enemy that fights. With none, the nearest one of any kind: on a
+## big floor that is a sleeping group, and walking up to it wakes it.
 func _nearest_enemy(player: Node3D, waves: WaveDirector) -> Node3D:
 	var best: Node3D = null
 	var best_distance := INF
+	var best_idle: Node3D = null
+	var best_idle_distance := INF
 	for enemy in waves.get_enemies():
 		if not is_instance_valid(enemy):
 			continue
-		if enemy.has_method(&"is_active") and not enemy.call(&"is_active"):
-			continue
 		var distance := enemy.global_position.distance_squared_to(player.global_position)
+		if enemy.has_method(&"is_active") and not enemy.call(&"is_active"):
+			if distance < best_idle_distance:
+				best_idle_distance = distance
+				best_idle = enemy
+			continue
 		if distance < best_distance:
 			best_distance = distance
 			best = enemy
-	return best
+	return best if best != null else best_idle
 
 
 func _set_move(direction: Vector3) -> void:

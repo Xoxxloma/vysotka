@@ -170,3 +170,29 @@ func test_clock_runs_only_while_fighting() -> bool:
 	check_near(_director.elapsed, at_choice, "the clock stops while choosing an implant")
 	_teardown()
 	return true
+
+
+func test_a_big_floor_puts_a_garrison_in_every_hall() -> bool:
+	_build()
+	Tuning.add_modifier(SOURCE, RunState.BIG_FLOORS_KEY, Tuning.Op.SET, 1.0)
+	_director.begin(42)
+	var plan := _director.run.current()
+	check(plan.is_big(), "the run starts on a big floor")
+	check_eq(_waves.garrison_count(), FloorComposer.hall_count(), "one garrison per hall")
+	check_eq(_waves.alive_count(), plan.enemy_count(), "every planned enemy stands on the floor from the start")
+	var layout := plan.make_layout()
+	for enemy in _waves.get_enemies():
+		var at := Vector2(enemy.global_position.x, enemy.global_position.z)
+		var inside := false
+		for hall in layout.halls:
+			inside = inside or hall.rect.has_point(at)
+		check(inside, "the enemy at %s stands in a hall" % at)
+	check(layout.halls[plan.start_hall].rect.has_point(Vector2(_player.global_position.x, _player.global_position.z)),
+		"the player is in the start hall")
+	var kills := await _clear_floor()
+	check_eq(kills, plan.enemy_count(), "killing every garrison clears the floor")
+	check_eq(_director.state, RunDirector.State.CHOOSING, "and the implant choice opens")
+	check(_director.choose_index(0), "descend")
+	check(_director.run.current().is_big(), "the next floor is big as well")
+	_teardown()
+	return true

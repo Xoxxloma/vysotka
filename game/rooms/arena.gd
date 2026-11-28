@@ -74,8 +74,20 @@ func build(new_layout: RoomLayout) -> void:
 		_add_block("Obstacle%d" % i, Vector3(centre.x, layout.obstacle_height * 0.5, centre.y),
 			Vector3(rect.size.x, layout.obstacle_height, rect.size.y), COLOR_OBSTACLE)
 
-	_add_accent_light("AccentWest", Vector3(-half.x + 1.5, 2.4, -half.y + 1.5), COLOR_ACCENT_A)
-	_add_accent_light("AccentEast", Vector3(half.x - 1.5, 2.4, -half.y + 1.5), COLOR_ACCENT_B)
+	if layout.halls.is_empty():
+		_add_accent_light("AccentWest", Vector3(-half.x + 1.5, 2.4, -half.y + 1.5), COLOR_ACCENT_A)
+		_add_accent_light("AccentEast", Vector3(half.x - 1.5, 2.4, -half.y + 1.5), COLOR_ACCENT_B)
+		return
+	# A big floor: every hall gets its own pair, the colours swap from hall to hall
+	# so two neighbours never look the same.
+	for index in layout.halls.size():
+		var rect := layout.halls[index].rect
+		var first := COLOR_ACCENT_A if index % 2 == 0 else COLOR_ACCENT_B
+		var second := COLOR_ACCENT_B if index % 2 == 0 else COLOR_ACCENT_A
+		_add_accent_light("Accent%dWest" % index,
+			Vector3(rect.position.x + 1.5, 2.4, rect.position.y + 1.5), first)
+		_add_accent_light("Accent%dEast" % index,
+			Vector3(rect.end.x - 1.5, 2.4, rect.position.y + 1.5), second)
 
 
 ## Inner playable rectangle on XZ (x = world X, y = world Z).

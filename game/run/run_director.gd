@@ -1,5 +1,5 @@
-## Drives one run: floor -> waves -> implant choice -> next floor, and the two
-## endings (death, victory). It owns no visuals: UI listens to its signals and
+## Drives one run: floor -> waves or hall garrisons -> implant choice -> next
+## floor, and the two endings (death, victory). It owns no visuals: UI listens to its signals and
 ## calls choose().
 ##
 ## The scene that composes the game (main.gd) creates the arena, the player, the
@@ -122,18 +122,36 @@ func _start_floor() -> void:
 	_waves.start(_make_waves(plan), _arena, _player, plan.rng(FloorPlan.STREAM_SPAWNS))
 
 
+## One arena: the planned waves, one after another. A big floor: a garrison for
+## every hall, standing at the hall's posts; only the start hall fights at once.
 func _make_waves(plan: FloorPlan) -> Array[WaveDef]:
 	var out: Array[WaveDef] = []
+	if plan.is_big():
+		var halls := _arena.layout.halls
+		for index in mini(plan.groups.size(), halls.size()):
+			var garrison := _wave_of(plan.groups[index])
+			var hall := halls[index]
+			var corner := _arena.to_global(Vector3(hall.rect.position.x, 0.0, hall.rect.position.y))
+			garrison.zone = Rect2(Vector2(corner.x, corner.z), hall.rect.size)
+			for point in hall.enemy_spawns:
+				garrison.posts.append(_arena.to_global(Vector3(point.x, 0.0, point.y)))
+			garrison.awake_at_start = index == plan.start_hall
+			out.append(garrison)
+		return out
 	for wave: Array in plan.waves:
-		var wave_def := WaveDef.new()
-		for id: StringName in wave:
-			var scene: PackedScene = _enemy_scenes.get(id)
-			if scene == null:
-				push_error("RunDirector has no scene for enemy `%s`" % id)
-				continue
-			wave_def.add(scene, 1)
-		out.append(wave_def)
+		out.append(_wave_of(wave))
 	return out
+
+
+func _wave_of(ids: Array) -> WaveDef:
+	var wave_def := WaveDef.new()
+	for id: StringName in ids:
+		var scene: PackedScene = _enemy_scenes.get(id)
+		if scene == null:
+			push_error("RunDirector has no scene for enemy `%s`" % id)
+			continue
+		wave_def.add(scene, 1)
+	return wave_def
 
 
 func _on_floor_cleared() -> void:
