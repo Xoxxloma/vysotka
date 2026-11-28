@@ -1,0 +1,163 @@
+## Builds the game's sound effects from maths: there are no audio files. Every
+## effect is a few layers of tone and filtered noise with a decay envelope,
+## rendered once into an AudioStreamWAV.
+##
+## Deterministic: the noise comes from a fixed seed, so a sound is the same on
+## every run. Pitch variation is added at playback by AudioDirector.
+class_name SfxSynth
+extends RefCounted
+
+const MIX_RATE := 22050
+const PEAK := 0.85
+enum Wave { SINE, SQUARE, SAW }
+
+const SOUNDS: Array[StringName] = [
+	&"swing", &"melee_hit", &"bullet_hit", &"shot", &"dry", &"dash",
+	&"player_hit", &"enemy_death", &"player_death", &"room_cleared", &"implant",
+]
+
+
+static func make_all() -> Dictionary[StringName, AudioStreamWAV]:
+	var streams: Dictionary[StringName, AudioStreamWAV] = {}
+	for sound in SOUNDS:
+		streams[sound] = to_stream(render(sound))
+	return streams
+
+
+## Samples in -1..1 for one effect; empty for an unknown name.
+static func render(sound: StringName) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(String(sound))
+	var buffer := PackedFloat32Array()
+	match sound:
+		&"swing":
+			buffer = _buffer(0.14)
+			_add_noise(buffer, rng, 0.0, 0.14, 1.0, 0.0, 0.12, 0.5, true)
+		&"melee_hit":
+			buffer = _buffer(0.15)
+			_add_tone(buffer, 0.0, 0.15, 150.0, 55.0, 1.0, 6.0, Wave.SINE)
+			_add_noise(buffer, rng, 0.0, 0.05, 0.7, 8.0, 0.6, 0.6, false)
+		&"bullet_hit":
+			buffer = _buffer(0.08)
+			_add_noise(buffer, rng, 0.0, 0.05, 0.8, 9.0, 0.9, 0.9, false)
+			_add_tone(buffer, 0.0, 0.08, 1200.0, 500.0, 0.5, 8.0, Wave.SINE)
+		&"shot":
+			buffer = _buffer(0.24)
+			_add_noise(buffer, rng, 0.0, 0.24, 1.0, 9.0, 0.7, 0.15, false)
+			_add_tone(buffer, 0.0, 0.16, 210.0, 60.0, 0.9, 7.0, Wave.SINE)
+		&"dry":
+			buffer = _buffer(0.07)
+			_add_tone(buffer, 0.0, 0.014, 1800.0, 1500.0, 0.8, 3.0, Wave.SQUARE)
+			_add_tone(buffer, 0.035, 0.014, 1300.0, 1100.0, 0.6, 3.0, Wave.SQUARE)
+		&"dash":
+			buffer = _buffer(0.2)
+			_add_noise(buffer, rng, 0.0, 0.2, 1.0, 0.0, 0.05, 0.6, true)
+			_add_tone(buffer, 0.0, 0.2, 250.0, 700.0, 0.22, 2.0, Wave.SINE)
+		&"player_hit":
+			buffer = _buffer(0.3)
+			_add_tone(buffer, 0.0, 0.3, 190.0, 80.0, 0.9, 5.0, Wave.SAW)
+			_add_noise(buffer, rng, 0.0, 0.12, 0.5, 9.0, 0.5, 0.5, false)
+		&"enemy_death":
+			buffer = _buffer(0.32)
+			_add_tone(buffer, 0.0, 0.32, 420.0, 70.0, 0.6, 4.0, Wave.SQUARE)
+			_add_noise(buffer, rng, 0.0, 0.2, 0.6, 6.0, 0.4, 0.4, false)
+		&"player_death":
+			buffer = _buffer(0.9)
+			_add_tone(buffer, 0.0, 0.9, 300.0, 40.0, 0.8, 3.0, Wave.SAW)
+			_add_tone(buffer, 0.0, 0.9, 150.0, 25.0, 0.6, 2.5, Wave.SINE)
+			_add_noise(buffer, rng, 0.0, 0.5, 0.3, 4.0, 0.3, 0.3, false)
+		&"room_cleared":
+			buffer = _buffer(0.5)
+			_add_tone(buffer, 0.0, 0.26, 660.0, 660.0, 0.7, 4.0, Wave.SINE)
+			_add_tone(buffer, 0.13, 0.37, 990.0, 990.0, 0.7, 4.0, Wave.SINE)
+		&"implant":
+			buffer = _buffer(0.55)
+			var notes: Array[float] = [523.25, 659.25, 783.99, 1046.5]
+			for i in notes.size():
+				_add_tone(buffer, 0.09 * i, 0.24, notes[i], notes[i], 0.55, 4.0, Wave.SINE)
+		_:
+			return buffer
+	_normalize(buffer, PEAK)
+	return buffer
+
+
+static func to_stream(samples: PackedFloat32Array) -> AudioStreamWAV:
+	var bytes := PackedByteArray()
+	bytes.resize(samples.size() * 2)
+	for i in samples.size():
+		bytes.encode_s16(i * 2, roundi(clampf(samples[i], -1.0, 1.0) * 32767.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = MIX_RATE
+	stream.stereo = false
+	stream.data = bytes
+	return stream
+
+
+static func duration_of(samples: PackedFloat32Array) -> float:
+	return float(samples.size()) / MIX_RATE
+
+
+static func peak_of(samples: PackedFloat32Array) -> float:
+	var peak := 0.0
+	for value in samples:
+		peak = maxf(peak, absf(value))
+	return peak
+
+
+static func _buffer(duration: float) -> PackedFloat32Array:
+	var buffer := PackedFloat32Array()
+	buffer.resize(int(duration * MIX_RATE))
+	return buffer
+
+
+## A tone gliding from `from_hz` to `to_hz` with an exponential decay and a 2 ms attack.
+static func _add_tone(
+	buffer: PackedFloat32Array, start: float, duration: float,
+	from_hz: float, to_hz: float, amplitude: float, decay: float, wave: Wave
+) -> void:
+	var first := int(start * MIX_RATE)
+	var count := mini(int(duration * MIX_RATE), buffer.size() - first)
+	var attack := maxi(int(0.002 * MIX_RATE), 1)
+	var phase := 0.0
+	for i in count:
+		var t := float(i) / float(count)
+		var hz := from_hz * pow(to_hz / from_hz, t)
+		phase += hz / MIX_RATE
+		var value := 0.0
+		match wave:
+			Wave.SINE:
+				value = sin(phase * TAU)
+			Wave.SQUARE:
+				value = 0.6 if fposmod(phase, 1.0) < 0.5 else -0.6
+			Wave.SAW:
+				value = (fposmod(phase, 1.0) * 2.0 - 1.0) * 0.7
+		# Fades to zero at the end so the layer never stops on a click.
+		var envelope := exp(-decay * t) * minf(float(i) / attack, 1.0) * minf((1.0 - t) * 20.0, 1.0)
+		buffer[first + i] += value * amplitude * envelope
+
+
+## White noise through a one-pole low-pass whose openness slides from `open_from`
+## to `open_to` (0 = muffled, 1 = raw). `hump` swells and fades instead of decaying.
+static func _add_noise(
+	buffer: PackedFloat32Array, rng: RandomNumberGenerator, start: float, duration: float,
+	amplitude: float, decay: float, open_from: float, open_to: float, hump: bool
+) -> void:
+	var first := int(start * MIX_RATE)
+	var count := mini(int(duration * MIX_RATE), buffer.size() - first)
+	var filtered := 0.0
+	for i in count:
+		var t := float(i) / float(count)
+		var openness := clampf(lerpf(open_from, open_to, t), 0.01, 1.0)
+		filtered += (rng.randf_range(-1.0, 1.0) - filtered) * openness
+		var envelope := sin(t * PI) if hump else exp(-decay * t) * minf((1.0 - t) * 20.0, 1.0)
+		buffer[first + i] += filtered * amplitude * envelope
+
+
+static func _normalize(buffer: PackedFloat32Array, peak: float) -> void:
+	var current := peak_of(buffer)
+	if current <= 0.00001:
+		return
+	var gain := peak / current
+	for i in buffer.size():
+		buffer[i] *= gain

@@ -13,7 +13,7 @@ extends Node3D
 ## The one place where the defaults of the camera's Tuning keys live.
 const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"camera/follow_sharpness": 10.0,
-	&"camera/aim_lead": 1.5,
+	&"camera/aim_lead": 1.0,
 	&"camera/aim_lead_range": 8.0,
 	&"camera/distance": 24.0,
 	&"camera/pitch_deg": 55.0,

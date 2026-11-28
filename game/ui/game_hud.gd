@@ -1,0 +1,169 @@
+## In-fight HUD: health, ammo and dash charges as pips in the bottom-left corner,
+## floor and wave at the top centre. It only shows what it is told through the
+## set_* methods; RunOverlay feeds it from game events, nothing is polled.
+class_name GameHud
+extends Control
+
+const EDGE_MARGIN := 28
+const CAPTION_WIDTH := 110.0
+## Keys only. What a hit gives back is for the player to find out.
+const CONTROLS_TEXT := "WASD — движение  ·  ЛКМ — удар  ·  ПКМ — выстрел  ·  пробел — рывок  ·  Esc — пауза"
+
+var _health: PipBar
+var _ammo: PipBar
+var _dash: PipBar
+var _floor_label: Label
+var _wave_label: Label
+var _controls_label: Label
+## Rounds shown before the latest update; -1 until the first one.
+var _last_ammo: int = -1
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_build_resources()
+	_build_floor_line()
+	_build_controls_hint()
+
+
+func set_health(hp: float, max_hp: float) -> void:
+	var pips := ceili(hp - 0.001)
+	_health.set_values(pips, ceili(max_hp - 0.001))
+	# The last pip changes colour and stays a pip: shape and count carry the meaning.
+	_health.set_color(UiStyle.COLOR_HEALTH_LOW if pips <= 1 else UiStyle.COLOR_HEALTH)
+
+
+## A round that comes back pops its pip: the eye catches it without reading a number.
+func set_ammo(current: int, maximum: int) -> void:
+	_ammo.set_values(current, maximum)
+	if _last_ammo >= 0 and _ammo.current > _last_ammo:
+		_ammo.flash_gain(_last_ammo, _ammo.current)
+	_last_ammo = _ammo.current
+
+
+## The trigger was pulled on an empty magazine.
+func show_ammo_empty() -> void:
+	_ammo.alert()
+
+
+func set_controls_hint_visible(shown: bool) -> void:
+	_controls_label.visible = shown
+
+
+func is_controls_hint_visible() -> bool:
+	return _controls_label.visible
+
+
+func get_controls_text() -> String:
+	return _controls_label.text
+
+
+func set_dash_charges(current: int, maximum: int) -> void:
+	_dash.set_values(current, maximum)
+
+
+func set_floor(number: int, is_boss: bool) -> void:
+	_floor_label.text = "ЭТАЖ %d" % number
+	if is_boss:
+		_floor_label.text += " · УПРАВДОМ"
+	set_wave(0, 0)
+
+
+## `index` starts at 0; a floor with a single wave shows no wave line.
+func set_wave(index: int, total: int) -> void:
+	_wave_label.text = "волна %d из %d" % [index + 1, total] if total > 1 else ""
+
+
+func get_health_bar() -> PipBar:
+	return _health
+
+
+func get_ammo_bar() -> PipBar:
+	return _ammo
+
+
+func get_dash_bar() -> PipBar:
+	return _dash
+
+
+func get_floor_text() -> String:
+	return _floor_label.text
+
+
+func get_wave_text() -> String:
+	return _wave_label.text
+
+
+func _build_resources() -> void:
+	var corner := UiStyle.margin(EDGE_MARGIN)
+	corner.name = "Resources"
+	corner.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	corner.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(corner)
+
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override(&"separation", 10)
+	rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	corner.add_child(rows)
+
+	_dash = _add_row(rows, "РЫВОК", PipBar.Shape.DIAMOND, Vector2(24.0, 24.0), UiStyle.COLOR_DASH)
+	_ammo = _add_row(rows, "ПАТРОНЫ", PipBar.Shape.SLIM, Vector2(11.0, 28.0), UiStyle.COLOR_AMMO)
+	_health = _add_row(rows, "ЗДОРОВЬЕ", PipBar.Shape.BLOCK, Vector2(26.0, 30.0), UiStyle.COLOR_HEALTH)
+
+
+func _add_row(rows: VBoxContainer, caption: String, shape: PipBar.Shape, pip_size: Vector2, color: Color) -> PipBar:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 12)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rows.add_child(row)
+
+	var label := UiStyle.label(caption, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	label.custom_minimum_size.x = CAPTION_WIDTH
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(label)
+
+	var bar := PipBar.new()
+	bar.shape = shape
+	bar.pip_size = pip_size
+	bar.color_full = color
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(bar)
+	return bar
+
+
+func _build_floor_line() -> void:
+	var column := VBoxContainer.new()
+	column.name = "FloorLine"
+	column.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	column.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	column.offset_top = 14.0
+	column.add_theme_constant_override(&"separation", 0)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(column)
+
+	_floor_label = UiStyle.label("", UiStyle.FONT_HEADING)
+	_floor_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(_floor_label)
+	_wave_label = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(_wave_label)
+
+
+func _build_controls_hint() -> void:
+	_controls_label = UiStyle.label(CONTROLS_TEXT, UiStyle.FONT_BODY)
+	_controls_label.name = "ControlsHint"
+	# Bottom right: the bottom left belongs to the pips, which grow with implants.
+	_controls_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_controls_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_controls_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_controls_label.offset_left = -EDGE_MARGIN
+	_controls_label.offset_right = -EDGE_MARGIN
+	_controls_label.offset_bottom = -EDGE_MARGIN
+	_controls_label.offset_top = -EDGE_MARGIN
+	_controls_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_controls_label.visible = false
+	add_child(_controls_label)

@@ -24,6 +24,17 @@ class TargetDummy:
 		knockbacks.append(impulse)
 
 
+## Runs a callable from _physics_process. Added after the player, it acts after
+## the player in every tick, like an enemy further down the tree.
+class AfterPlayerProbe:
+	extends Node
+
+	var on_tick: Callable
+
+	func _physics_process(_delta: float) -> void:
+		on_tick.call()
+
+
 func _spawn_enemy(at: Vector3) -> TargetDummy:
 	var enemy := TargetDummy.new()
 	enemy.collision_layer = Layers.ENEMY_BODY
@@ -173,7 +184,8 @@ func test_dash_distance_and_invulnerability() -> bool:
 	# No movement input and no camera: the dash follows the default aim, -Z.
 	check_near(travelled.z, -expected, "dash distance = dash_speed * dash_duration", 0.01)
 	check_near(travelled.x, 0.0, "dash goes straight")
-	check(not player.health.invulnerable, "vulnerable again after the dash")
+	await physics_frames(1)
+	check(not player.health.invulnerable, "vulnerable again one tick after the dash")
 	check(player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE)), "hits land after the dash")
 	_release_all()
 	return true
@@ -385,6 +397,7 @@ func test_hurt_invulnerability_end_keeps_dash_invulnerability() -> bool:
 	check(player.is_dashing(), "the dash is still going")
 	check(player.health.invulnerable, "the end of the hurt i-frames does not switch the dash i-frames off")
 	check(await _await_dash_end(player) > 0, "the dash ends")
+	await physics_frames(1)
 	check(not player.health.invulnerable, "vulnerable after both have ended")
 	_release_all()
 	return true
@@ -554,6 +567,7 @@ func test_cutting_dash_passes_through_and_hits_once() -> bool:
 	check_near(far_enemy.health.hp, 10.0, "an enemy off the path is untouched")
 	check_eq(player.collision_layer, layer_before, "the body layer is restored")
 	check_eq(player.collision_mask, mask_before, "the body mask is restored")
+	await physics_frames(1)
 	check(not player.health.invulnerable, "the dash i-frames are over")
 	Tuning.remove_modifiers(&"test")
 	_release_all()
@@ -626,4 +640,43 @@ func test_aim_override_replaces_the_mouse() -> bool:
 	player.set_aim_override(Vector3.BACK)
 	player.set_aim_override(Vector3.ZERO)
 	check(not player.has_aim_override(), "a zero direction clears the override")
+	return true
+
+
+func test_dash_iframes_cover_its_last_tick() -> bool:
+	var player := _spawn()
+	# One entry per tick, taken AFTER the player has moved: [dashing, invulnerable, hit landed].
+	var ticks: Array[Array] = []
+	var probe := AfterPlayerProbe.new()
+	var dash_seen := [false]
+	probe.on_tick = func() -> void:
+		dash_seen[0] = dash_seen[0] or player.is_dashing()
+		# Hit only from the dash on: an earlier hit would start the hurt i-frames instead.
+		var landed := false
+		if dash_seen[0]:
+			landed = player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_CONTACT))
+		ticks.append([player.is_dashing(), player.health.invulnerable, landed])
+	await physics_frames(2)
+	add_node(probe)
+	Input.action_press(&"dash")
+	var last_dash_tick := -1
+	for i in 60:
+		await physics_frames(1)
+		for index in ticks.size():
+			if index > 0 and ticks[index - 1][0] and not ticks[index][0]:
+				last_dash_tick = index
+		if last_dash_tick >= 0 and ticks.size() > last_dash_tick + 1:
+			break
+	probe.on_tick = func() -> void: pass
+	_release_all()
+	check(last_dash_tick > 0, "the probe saw the tick in which the dash ended")
+	if last_dash_tick <= 0 or ticks.size() <= last_dash_tick + 1:
+		return true
+	var landed_during := 0
+	for index in last_dash_tick + 1:
+		if ticks[index][2] and (ticks[index][0] or index == last_dash_tick):
+			landed_during += 1
+	check_eq(landed_during, 0, "no hit lands in any dash tick, the last one included")
+	check(ticks[last_dash_tick][1], "still invulnerable after the player's own step of the last tick")
+	check(ticks[last_dash_tick + 1][2], "the first tick after the dash is vulnerable again")
 	return true

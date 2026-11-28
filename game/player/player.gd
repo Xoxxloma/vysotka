@@ -72,6 +72,8 @@ var _body_mask: int = 0
 
 ## Two independent reasons to be invulnerable; Health.invulnerable is their OR.
 var _dash_invulnerable: bool = false
+## The dash has ended; its i-frames are dropped at the start of the next physics tick.
+var _dash_invuln_ending: bool = false
 var _hurt_invuln_left: float = 0.0
 var _hurt_flash_left: float = 0.0
 var _flash_material: StandardMaterial3D
@@ -119,6 +121,11 @@ func _physics_process(delta: float) -> void:
 	if delta <= 0.0:
 		return  # time scale 0: nothing moves
 	_clock += delta
+	if _dash_invuln_ending:
+		# The dash i-frames cover its whole last tick, whatever acts after the player in it.
+		_dash_invuln_ending = false
+		_dash_invulnerable = false
+		_refresh_invulnerability()
 	_tick_hurt_invulnerability(delta)
 	_tick_dash_charges(delta)
 	# Aim is updated in the physics step only: WeaponMount is physics-interpolated,
@@ -199,6 +206,9 @@ func apply_knockback(impulse: Vector3) -> void:
 func teleport(to: Vector3) -> void:
 	global_position = Vector3(to.x, FLOOR_Y, to.z)
 	_finish_dash_state()
+	_dash_invuln_ending = false
+	_dash_invulnerable = false
+	_refresh_invulnerability()
 	velocity = Vector3.ZERO
 	_dash_pressed_at = -INF
 	reset_physics_interpolation()
@@ -288,6 +298,7 @@ func _start_dash(input_direction: Vector3) -> void:
 	_dash_charges -= 1
 	dash_charges_changed.emit(_dash_charges, _dash_max_charges)
 	_dash_invulnerable = true
+	_dash_invuln_ending = false
 	_refresh_invulnerability()
 	_dash_cuts = _tuned(&"dash/damage") > 0.0
 	_dash_cut_done.clear()
@@ -336,8 +347,7 @@ func _finish_dash_state() -> void:
 	_dash_cut_done.clear()
 	collision_layer = _body_layer
 	collision_mask = _body_mask
-	_dash_invulnerable = false
-	_refresh_invulnerability()
+	_dash_invuln_ending = _dash_invulnerable
 
 
 ## Damages every enemy Hurtbox the player overlaps right now, once per dash each.
