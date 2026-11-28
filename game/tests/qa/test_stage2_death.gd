@@ -249,3 +249,41 @@ func test_player_and_last_enemy_dying_together_is_a_death() -> bool:
 		check(director.current_offer().is_empty(), "edge case (%s): no implants are offered" % order)
 		await stop_game()
 	return true
+
+
+## Implants show in the game HUD and are gone, with their numbers, after R and N.
+func test_implants_show_in_the_hud_and_are_dropped_by_r_and_n() -> bool:
+	if not await start_run(SEED):
+		return true
+	var ids: Array[StringName] = [&"extended_mag", &"subdermal", &"second_wind", &"blade_dash"]
+	for restart_action: StringName in [&"restart", &"new_run"]:
+		await frames(2)
+		check_eq(hud_health(), Vector2i(6, 6), "%s: the HUD starts at 6 of 6 hp" % restart_action)
+		check_eq(hud_ammo(), Vector2i(6, 6), "%s: 6 of 6 rounds" % restart_action)
+		var dash_bar := overlay.hud.get_dash_bar()
+		check_eq(Vector2i(dash_bar.current, dash_bar.maximum), Vector2i(1, 1), "%s: and one dash" % restart_action)
+		for id in ids:
+			check(director.run.take(id), "control: `%s` was taken" % id)
+		await physics_frames(3)
+		await frames(2)
+		check_eq(hud_health(), Vector2i(8, 8), "with the implants the HUD shows 8 of 8 hp")
+		check_eq(hud_ammo(), Vector2i(6, 9), "6 of 9 rounds")
+		check_eq(Vector2i(dash_bar.current, dash_bar.maximum), Vector2i(2, 2), "and two dashes")
+		check(Tuning.has_modifiers(&"dash/damage"), "control: the dash implant is in Tuning")
+
+		await tap(restart_action)
+		await frames(4)
+		if not bind():
+			return true
+		check(director.run.owned.is_empty(), "%s: the new run has no implants" % restart_action)
+		for key: StringName in [&"gun/ammo_max", &"player/max_hp", &"player/dash_charges", &"dash/damage"]:
+			check(not Tuning.has_modifiers(key), "%s: `%s` is not modified any more" % [restart_action, key])
+		check_near(player.health.max_hp, 6.0, "%s: six hp at most" % restart_action)
+		check_eq(gun.max_ammo(), 6, "%s: six rounds at most" % restart_action)
+		check_eq(player.get_max_dash_charges(), 1, "%s: one dash charge" % restart_action)
+	await frames(2)
+	check_eq(hud_health(), Vector2i(6, 6), "after N the HUD is back to 6 of 6 hp")
+	check_eq(hud_ammo(), Vector2i(6, 6), "6 of 6 rounds")
+	var bar := overlay.hud.get_dash_bar()
+	check_eq(Vector2i(bar.current, bar.maximum), Vector2i(1, 1), "and one dash")
+	return true
