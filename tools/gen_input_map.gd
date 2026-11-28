@@ -14,6 +14,10 @@ const KEY_ACTIONS: Dictionary[String, Key] = {
 	"restart": KEY_R,
 	"pause": KEY_ESCAPE,
 	"debug_toggle": KEY_F1,
+	"choose_1": KEY_1,
+	"choose_2": KEY_2,
+	"choose_3": KEY_3,
+	"new_run": KEY_N,
 }
 
 const MOUSE_ACTIONS: Dictionary[String, MouseButton] = {
