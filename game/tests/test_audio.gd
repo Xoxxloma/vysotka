@@ -95,14 +95,52 @@ func test_same_sound_is_not_stacked_in_one_frame() -> bool:
 func test_voices_are_limited() -> bool:
 	var audio := _audio()
 	check_eq(audio.get_child_count(), AudioDirector.MAX_VOICES, "a fixed pool of players")
-	for round_index in 4:
-		for sound in SfxSynth.SOUNDS:
-			audio.play(sound)
-		check(audio.playing_voices() <= AudioDirector.MAX_VOICES, "never more voices than the pool")
-		await frames(1)
+	check(SfxSynth.SOUNDS.size() > AudioDirector.MAX_VOICES, "there are more sounds than voices for this test")
+	check_eq(audio.playing_voices(), 0, "silent at start")
+	var started := 0
+	for sound in SfxSynth.SOUNDS:
+		if audio.play(sound):
+			started += 1
+	check_eq(started, SfxSynth.SOUNDS.size(), "every different sound starts in the same frame")
+	check_eq(audio.playing_voices(), AudioDirector.MAX_VOICES, "the pool is full and the extra sound took the oldest voice")
 	for child in audio.get_children():
 		check_eq((child as AudioStreamPlayer).bus, AudioDirector.BUS, "%s is routed to the SFX bus" % child.name)
 	check(AudioServer.get_bus_index(AudioDirector.BUS) != -1, "the SFX bus exists")
+	return true
+
+
+func test_voices_free_up_when_their_sound_ends() -> bool:
+	var audio := _audio()
+	if not audio.is_silent_driver():
+		check(true, "needs the silent driver's own clock; with a real driver the mixer decides")
+		return true
+	audio.play(&"dry")           # 0.07 s
+	audio.play(&"player_death")  # 0.9 s
+	check_eq(audio.playing_voices(), 2, "two voices are busy")
+	await frames(12)             # 0.2 s at the fixed 60 fps of the test run
+	check_eq(audio.playing_voices(), 1, "the short sound has ended, the long one has not")
+	await frames(60)
+	check_eq(audio.playing_voices(), 0, "all voices are free after the longest sound")
+	return true
+
+
+func test_silent_driver_starts_no_voice() -> bool:
+	var audio := _audio()
+	var dummy := AudioServer.get_driver_name() == AudioDirector.SILENT_DRIVER
+	check_eq(audio.is_silent_driver(), dummy, "the driver is read from the AudioServer")
+	for sound in SfxSynth.SOUNDS:
+		audio.play(sound)
+	var really_playing := 0
+	for child in audio.get_children():
+		if (child as AudioStreamPlayer).playing:
+			really_playing += 1
+	if dummy:
+		# The Dummy driver never mixes, so a started player would never be released.
+		check_eq(really_playing, 0, "no AudioStreamPlayer is started with the Dummy driver")
+		check_eq(audio.playing_voices(), AudioDirector.MAX_VOICES, "but the voice bookkeeping still runs")
+		check_eq(audio.play_count(&"shot"), 1, "and so do the play counters")
+	else:
+		check(really_playing > 0, "with a real driver the players do start")
 	return true
 
 
