@@ -115,6 +115,19 @@ func advance(delta: float) -> void:
 				Events.room_cleared.emit()
 
 
+## Adds enemies to the floor in progress. Returns how many were spawned.
+##
+## Works only while a wave is being fought; at any other time it does nothing and
+## returns 0. The enemies are placed by the rules of a normal wave and with the
+## floor's generator, so one seed still gives one layout. It is not a wave: the
+## wave index, the wave count and the wave timer stay as they are and no
+## wave_started is sent. The floor is not cleared while a reinforcement lives.
+func reinforce(wave: WaveDef) -> int:
+	if _state != State.FIGHTING or not is_instance_valid(_target):
+		return 0
+	return _spawn_wave(wave)
+
+
 ## Enemies spawned by this director that are still alive, from every wave.
 func alive_count() -> int:
 	return _alive.size()
@@ -164,12 +177,14 @@ func _begin_wave(index: int) -> void:
 	Events.wave_started.emit(index, wave_count)
 
 
-func _spawn_wave(wave: WaveDef) -> void:
+## Returns how many enemies were added to the tree.
+func _spawn_wave(wave: WaveDef) -> int:
 	if wave == null:
-		return
+		return 0
 	var scenes := wave.expand()
 	if scenes.is_empty():
-		return
+		return 0
+	var spawned := 0
 	var points := _pick_spawn_points()
 	var used_per_point: Dictionary[int, int] = {}
 	var placed: Array[Vector3] = []
@@ -179,7 +194,9 @@ func _spawn_wave(wave: WaveDef) -> void:
 		used_per_point[slot] = already + 1
 		var at := _spread(points[slot], already, placed)
 		placed.append(at)
-		_spawn_enemy(scenes[i], at)
+		if _spawn_enemy(scenes[i], at):
+			spawned += 1
+	return spawned
 
 
 ## Room spawn points not closer than wave/min_spawn_distance to the target, in a
@@ -240,13 +257,13 @@ func _is_apart(point: Vector3, others: Array[Vector3], min_distance: float) -> b
 	return true
 
 
-func _spawn_enemy(scene: PackedScene, at: Vector3) -> void:
+func _spawn_enemy(scene: PackedScene, at: Vector3) -> bool:
 	var node := scene.instantiate()
 	var enemy := node as Node3D
 	if enemy == null:
 		push_error("WaveDirector: %s is not a Node3D scene" % scene.resource_path)
 		node.free()
-		return
+		return false
 	if enemy.has_method(&"setup"):
 		enemy.call(&"setup", _target, _arena.nav)
 	else:
@@ -265,6 +282,7 @@ func _spawn_enemy(scene: PackedScene, at: Vector3) -> void:
 	# summoned(enemy) before it adds them to the tree.
 	if enemy.has_signal(&"summoned"):
 		enemy.connect(&"summoned", adopt)
+	return true
 
 
 ## An adopted enemy that was freed before it ever entered the tree leaves no signal behind.

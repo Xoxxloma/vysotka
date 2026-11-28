@@ -410,3 +410,120 @@ func test_adopt_is_ignored_when_not_running() -> bool:
 	_director.adopt(stray)
 	check_eq(_director.alive_count(), 0, "nothing is adopted before start()")
 	return true
+
+
+func test_reinforcement_joins_the_fight_and_holds_the_floor() -> bool:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	var cleared_count := [0]
+	var started_count := [0]
+	_director.cleared.connect(func() -> void: cleared_count[0] += 1)
+	var waves: Array[WaveDef] = [_wave(_stub_scene(&"a"), 2), _wave(_stub_scene(&"b"), 1)]
+	_director.start(waves, _arena, _target, _rng(1))
+	_director.advance(3.0)
+	_director.wave_started.connect(func(_index: int, _total: int) -> void: started_count[0] += 1)
+
+	var added := _director.reinforce(WaveDef.new().add(_stub_scene(&"r"), 2).add(_stub_scene(&"s"), 1))
+	check_eq(added, 3, "reinforce returns how many it spawned")
+	check_eq(_director.alive_count(), 5, "the reinforcement stands next to the wave")
+	check_eq(_director.wave_index, 0, "the wave index is untouched")
+	check_eq(_director.wave_count, 2, "the wave count is untouched")
+	check_eq(started_count[0], 0, "a reinforcement is not a wave: no wave_started")
+	var telegraph := _tuned(&"wave/spawn_telegraph")
+	var min_distance := _tuned(&"wave/min_spawn_distance")
+	var spread := _tuned(&"wave/spawn_spread")
+	var kinds := ""
+	for node in _director.get_enemies():
+		if node.get_meta(&"kind") == &"a":
+			continue
+		kinds += String(node.get_meta(&"kind"))
+		var enemy := node as WaveStubEnemy
+		check(enemy.target == _target, "a reinforcement gets the target")
+		check(enemy.set_up_before_tree, "setup runs before add_child")
+		check_near(enemy.spawn_duration, telegraph, "a reinforcement is telegraphed like a wave")
+		var from_target := enemy.global_position.distance_to(_target.global_position)
+		check(from_target >= min_distance - spread - 0.001, "a reinforcement keeps away from the target")
+	check_eq(kinds, "rrs", "reinforcements come in entry order")
+
+	# The wave timer was not reset: 3 s were spent before the reinforcement.
+	_director.advance(_tuned(&"wave/timeout") - 3.5)
+	check_eq(_director.wave_index, 0, "still the first wave just before its timeout")
+	_director.advance(1.0)
+	check_eq(_director.wave_index, 1, "the timeout counts from the wave start, not from the reinforcement")
+
+	for node in _director.get_enemies():
+		if node.get_meta(&"kind") == &"a" or node.get_meta(&"kind") == &"b":
+			_kill(node)
+	_director.advance(DT)
+	_director.advance(_tuned(&"wave/clear_beat") + 0.5)
+	check_eq(cleared_count[0], 0, "the floor is not cleared while the reinforcement lives")
+	check(_director.is_running(), "still running")
+	_kill_all()
+	_director.advance(DT)
+	_director.advance(_tuned(&"wave/clear_beat") + 0.1)
+	check_eq(cleared_count[0], 1, "cleared once the reinforcement is dead")
+	return true
+
+
+func test_reinforce_does_nothing_outside_a_fight() -> bool:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	var extra := _wave(_stub_scene(&"r"), 2)
+	check_eq(_director.reinforce(extra), 0, "nothing before start()")
+	check_eq(_director.alive_count(), 0, "and nobody was spawned")
+
+	var waves: Array[WaveDef] = [_wave(_stub_scene(&"a"), 1)]
+	_director.start(waves, _arena, _target, _rng(1))
+	check_eq(_director.reinforce(null), 0, "a null wave spawns nothing")
+	check_eq(_director.reinforce(WaveDef.new()), 0, "an empty wave spawns nothing")
+	_kill_all()
+	_director.advance(DT)
+	check_eq(_director.reinforce(extra), 0, "nothing during the clear beat")
+	_director.advance(_tuned(&"wave/clear_beat") + 0.1)
+	check_eq(_director.reinforce(extra), 0, "nothing on a cleared floor")
+	check_eq(_director.alive_count(), 0, "the cleared floor stays empty")
+
+	_director.start(waves, _arena, _target, _rng(1))
+	(_target.get_node(^"Health") as Health).apply_hit(HitInfo.make(999.0, HitInfo.KIND_BULLET))
+	check_eq(_director.reinforce(extra), 0, "nothing once the target is dead")
+	check_eq(_director.alive_count(), 1, "only the wave enemy is there")
+	_director.stop()
+	check_eq(_director.reinforce(extra), 0, "nothing after stop()")
+	return true
+
+
+## A target removed from the game between two ticks: the director has not noticed yet.
+func test_reinforce_does_nothing_when_the_target_is_gone() -> bool:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	var waves: Array[WaveDef] = [_wave(_stub_scene(&"a"), 1)]
+	_director.start(waves, _arena, _target, _rng(1))
+	check_eq(_director.alive_count(), 1, "the wave is being fought")
+	_target.free()
+	check_eq(_director.reinforce(_wave(_stub_scene(&"r"), 2)), 0, "nothing when the target is gone")
+	check_eq(_director.alive_count(), 1, "nobody was spawned for a missing target")
+	return true
+
+
+## Positions of a reinforcement called after the first wave of one seed.
+func _reinforcement_record(seed_value: int) -> Array[String]:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	var waves: Array[WaveDef] = [_wave(_stub_scene(&"a"), 2)]
+	_director.start(waves, _arena, _target, _rng(seed_value))
+	_director.reinforce(WaveDef.new().add(_stub_scene(&"r"), 3).add(_stub_scene(&"s"), 4))
+	var record: Array[String] = []
+	for node in _director.get_enemies():
+		if node.get_meta(&"kind") != &"a":
+			record.append("%s@%.3f,%.3f" % [node.get_meta(&"kind"), node.global_position.x, node.global_position.z])
+	return record
+
+
+func test_same_seed_gives_the_same_reinforcement_points() -> bool:
+	seed(1)
+	var first := _reinforcement_record(77)
+	seed(2)  # the global generator must not matter
+	var second := _reinforcement_record(77)
+	check_eq(first.size(), 7, "all seven reinforcements spawned")
+	check_eq(second, first, "same seed, same reinforcement positions")
+	var different := false
+	for other_seed in [78, 79, 80, 81]:
+		different = different or _reinforcement_record(other_seed) != first
+	check(different, "other seeds change the reinforcement layout")
+	return true
