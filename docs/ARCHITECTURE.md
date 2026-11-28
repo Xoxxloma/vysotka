@@ -19,7 +19,7 @@ Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или переме
 Все сессии пишут в одну рабочую папку и одну ветку `main`, поэтому:
 
 1. **У каждой задачи есть список файлов-владений.** Пишешь только в них. Нужна правка чужого или общего файла — сообщение архитектору, не правка.
-2. **Общие файлы правит только архитектор:** `game/project.godot`, `game/main.tscn`, `game/main.gd`, `game/autoload/*`, `game/core/*`, `game/tests/test_runner.gd`, `game/tests/test_case.gd`, `tools/*`, `docs/*`, `PLAN.md`.
+2. **Общие файлы правит только архитектор:** `game/project.godot`, `game/export_presets.cfg`, `game/main.*`, `game/playground.*`, `game/stage.gd`, `game/autoload/*`, `game/core/*`, `game/rooms/*`, `game/run/*`, `game/implants/*`, `game/ui/debug_hud.gd`, `game/tests/test_runner.gd`, `game/tests/test_case.gd`, `tools/*`, `docs/*` (кроме `docs/qa/*`), `PLAN.md`.
 3. **Коммит только своих путей:** `git add -- <свои пути>` и `git commit -m "..." -- <свои пути>`. Никаких `git add -A`, `git stash`, `git reset`, `git checkout --`, смены ветки. Если `index.lock` занят — подожди и повтори.
 4. **Перед коммитом `tools\check.ps1` зелёный.** Если красный из-за чужого файла — не чини, сообщи архитектору.
 5. **Готово = закоммичено + отчёт архитектору:** хэш коммита, что сделано, что не сделано, какие значения вынесены в `Tuning`.
@@ -64,7 +64,7 @@ Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или переме
 
 ## Ввод
 
-Только именованные действия: `move_left`, `move_right`, `move_up`, `move_down`, `dash`, `melee` (ЛКМ), `shoot` (ПКМ), `restart` (R), `pause` (Esc), `debug_toggle` (F1). Никаких кодов клавиш в игровом коде. Карту генерирует `tools/gen_input_map.gd`.
+Только именованные действия: `move_left`, `move_right`, `move_up`, `move_down`, `dash`, `melee` (ЛКМ), `shoot` (ПКМ), `restart` (R), `new_run` (N), `choose_1`…`choose_3` (1, 2, 3), `pause` (Esc), `debug_toggle` (F1). Никаких кодов клавиш в игровом коде. Карту генерирует `tools/gen_input_map.gd`.
 
 ## Контракты акторов
 
@@ -85,6 +85,31 @@ Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или переме
 Атаки врагов ищут только `Hurtbox` на слое `player_hurtbox`.
 
 Оружие — сцена, которая вешается под `WeaponMount` и не знает про класс игрока: направление берёт у владельца через `get_aim_direction()`.
+
+## Забег и сцены
+
+- `res://main.tscn` (`main.gd`) — игра: забег 50→41. `res://playground.tscn` — серая комната этапа 1 с манекенами для настройки боя. Общий свет и границы камеры — `Stage` (`stage.gd`). `main.gd` и `playground.gd` только собирают узлы; правил в них нет.
+- `RunPlanner.plan(seed) -> Array[FloorPlan]` — чистая функция: комнаты, волны и под-сиды всех этажей. `FloorPlan.rng(STREAM_*)` — независимые потоки случайности этажа. Глобальные `randf()`/`randi()` в геймплее запрещены: любой случай идёт от сида.
+- `RoomTemplates` — пул комнат как данные (`RoomLayout`); `Arena.build(layout)` строит геометрию и `Arena.nav`.
+- `RunState` — сид, текущий этаж, взятые импланты, предложение `offer()`.
+- `RunDirector` — цикл этаж → волны (`WaveDirector`) → выбор импланта → следующий этаж; смерть и победа. Сигналы: `floor_started`, `offer_ready`, `implant_taken`, `run_ended(summary)`, `state_changed`. Интерфейс только слушает и вызывает `choose_index()`.
+- Перезапуск — перезагрузка сцены: `Main.pending_seed` задаёт сид следующей загрузки (0 = случайный).
+
+## Импланты
+
+Имплант — строка в таблице `ImplantDb.ROWS`: id, название, текст и список модификаторов `[ключ Tuning, операция, значение]`. `RunState.take()` вешает их через `Tuning.add_modifier("implant:<id>", ...)`, новый забег снимает все источники `implant:*`. Поведение живёт в системе, которая читает ключ (`gun/pierce`, `dash/damage`, ...); ключ поведения по умолчанию «выключен». Новый имплант на существующих ключах — только новая строка таблицы.
+
+`Tuning.f()` возвращает значение с модификаторами, `Tuning.base()` — базу без них (её показывает и правит отладочный HUD).
+
+## Инструменты
+
+| Команда | Что делает |
+|---|---|
+| `tools\check.ps1` | гейт: импорт, ссылки, компиляция, тесты, смоук |
+| `tools\play.ps1 [-Seed N] [-Floor N] [-Playground]` | запуск в окне |
+| `tools\build.ps1` | сборка под Windows в `build\windows\cyber.exe` + смоук собранной игры + zip |
+| `tools\screenshot.gd` | кадр сцены в PNG (нужен GPU, без `--headless`) |
+| `tools\gen_input_map.gd` | карта ввода в `project.godot` |
 
 ## Тесты
 
