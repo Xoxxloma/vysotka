@@ -25,6 +25,10 @@ const REPATH_SEC := 0.3
 const REPATH_DISTANCE := 1.0
 const WAYPOINT_RADIUS := 0.15
 const MAX_ATTACK_TARGETS := 8
+## Directions a blast is traced in to find where walls cut it (blast_outline()).
+const BLAST_SEGMENTS := 96
+## A traced blast ends this far before the wall, so its drawing stays on the floor.
+const BLAST_WALL_GAP := 0.03
 const SPAWN_MARK_COLOR := Color(0.6, 0.95, 1.0, 0.6)
 const SPAWN_START_SCALE := 0.05
 const SPAWN_MARK_MARGIN := 0.25
@@ -328,10 +332,7 @@ func face(direction: Vector3) -> void:
 
 ## True when no `world` body is between this enemy and `point` at eye height.
 func has_clear_line(point: Vector3) -> bool:
-	var from := Vector3(global_position.x, EYE_HEIGHT, global_position.z)
-	var to := Vector3(point.x, EYE_HEIGHT, point.z)
-	var query := PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD)
-	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+	return _world_hit(global_position, point).is_empty()
 
 
 ## Creates this enemy's floor telegraph as its child, cut to the room when the
@@ -347,7 +348,8 @@ func make_telegraph() -> Telegraph:
 	return decal
 
 
-## Player hurtboxes whose centre is within `radius` (flat) of `centre`.
+## Player hurtboxes whose centre is within `radius` (flat) of `centre` and is not
+## hidden from it by a `world` body: walls and obstacles stop every blow.
 func player_hurtboxes_near(centre: Vector3, radius: float) -> Array[Hurtbox]:
 	var out: Array[Hurtbox] = []
 	if radius <= 0.0:
@@ -365,9 +367,40 @@ func player_hurtboxes_near(centre: Vector3, radius: float) -> Array[Hurtbox]:
 		if collider is not Hurtbox:
 			continue
 		var found: Hurtbox = collider
-		if not out.has(found) and flat_distance(found.global_position, centre) <= radius:
+		if out.has(found) or flat_distance(found.global_position, centre) > radius:
+			continue
+		if _world_hit(centre, found.global_position).is_empty():
 			out.append(found)
 	return out
+
+
+## What a blast of `radius` at `centre` reaches: the circle, cut where a `world`
+## body stands in the way. Points in order around the centre; the shape is seen
+## from the centre, not convex. The same rays decide who is hit
+## (player_hurtboxes_near()), so drawing this outline shows the real damage zone.
+func blast_outline(centre: Vector3, radius: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var from := flat(centre)
+	for i in BLAST_SEGMENTS:
+		var angle := TAU * float(i) / BLAST_SEGMENTS
+		var direction := Vector3(cos(angle), 0.0, sin(angle))
+		var reach := radius
+		var hit := _world_hit(from, from + direction * radius)
+		var hit_point: Variant = hit.get("position")
+		if hit_point is Vector3:
+			var wall: Vector3 = hit_point
+			reach = maxf(flat_distance(wall, from) - BLAST_WALL_GAP, 0.0)
+		out.append(from + direction * reach)
+	return out
+
+
+## The first `world` body on the straight line between two points at eye height;
+## empty when the line is clear.
+func _world_hit(from: Vector3, to: Vector3) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(
+		Vector3(from.x, EYE_HEIGHT, from.z), Vector3(to.x, EYE_HEIGHT, to.z), Layers.WORLD
+	)
+	return get_world_3d().direct_space_state.intersect_ray(query)
 
 
 static func flat(point: Vector3) -> Vector3:

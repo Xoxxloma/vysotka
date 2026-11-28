@@ -27,6 +27,8 @@ var telegraph: Telegraph
 var _state_left: float = 0.0
 var _state_total: float = 0.0
 var _slam_centre: Vector3 = Vector3.ZERO
+## The slam's circle cut by walls: what is drawn and what is hit.
+var _slam_outline: PackedVector3Array = PackedVector3Array()
 
 
 func _ready() -> void:
@@ -60,7 +62,8 @@ func _tick(delta: float) -> void:
 		State.IDLE:
 			_enter(State.CHASE)
 		State.CHASE:
-			if distance_to_target() <= tune(&"heavy/attack_range"):
+			# A wall in between stops the blow: keep to the route, it leads round the wall.
+			if distance_to_target() <= tune(&"heavy/attack_range") and has_clear_line(target.global_position):
 				_enter(State.TELEGRAPH)
 				return
 			walk_to(target.global_position, tune(&"heavy/speed"), delta)
@@ -91,6 +94,7 @@ func _enter(next: State) -> void:
 			separation_enabled = false
 			face(direction_to_target())
 			_slam_centre = flat(global_position)
+			_slam_outline = blast_outline(_slam_centre, tune(&"heavy/slam_radius"))
 			_state_total = tune(&"heavy/telegraph")
 			_state_left = _state_total
 			_draw_circle()
@@ -102,7 +106,7 @@ func _enter(next: State) -> void:
 
 func _draw_circle() -> void:
 	var done := 1.0 if _state_total <= 0.0 else 1.0 - _state_left / _state_total
-	telegraph.show_circle(_slam_centre, tune(&"heavy/slam_radius"), done)
+	telegraph.show_blast(_slam_centre, _slam_outline, tune(&"heavy/slam_radius"), done)
 
 
 func _slam() -> void:

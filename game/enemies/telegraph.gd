@@ -95,6 +95,47 @@ func show_circle(centre: Vector3, radius: float, fill: float) -> void:
 	visible = true
 
 
+## A zone seen from `centre`, such as a blast cut by walls: `outline` holds where
+## it ends in each direction, in order around the centre (it need not be convex).
+## The whole outline is drawn as a ring; the part within `fill` (0..1) of
+## `radius` is filled (the timer).
+func show_blast(centre: Vector3, outline: PackedVector3Array, radius: float, fill: float) -> void:
+	_shape.clear_surfaces()
+	var count := outline.size()
+	if count < 3:
+		visible = true
+		return
+	var edge := PackedVector3Array()
+	var inner := PackedVector3Array()
+	var filled := PackedVector3Array()
+	var grown := radius * clampf(fill, 0.0, 1.0)
+	for point in outline:
+		var kept := _pull_into_room(centre, point)
+		var offset := Vector3(kept.x - centre.x, 0.0, kept.z - centre.z)
+		var distance := offset.length()
+		var direction := offset / distance if distance > 0.0001 else Vector3.ZERO
+		edge.append(kept)
+		inner.append(centre + direction * maxf(distance - RING_WIDTH, 0.0))
+		filled.append(centre + direction * minf(distance, grown))
+	_shape.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	_shape.surface_set_color(Color(DANGER, ALPHA_STRONG))
+	for i in count:
+		var next := (i + 1) % count
+		for point: Vector3 in [edge[i], edge[next], inner[next], edge[i], inner[next], inner[i]]:
+			_vertex(point)
+	_shape.surface_end()
+	if grown > 0.01:
+		_shape.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+		_shape.surface_set_color(Color(DANGER, ALPHA_ZONE))
+		for i in count:
+			var next := (i + 1) % count
+			_vertex(centre)
+			_vertex(filled[i])
+			_vertex(filled[next])
+		_shape.surface_end()
+	visible = true
+
+
 ## Everything a sector (`radius`, `half_arc` up to 90 degrees) covers while its
 ## apex moves `travel` metres along `direction`: a convex outline of flat world points.
 static func sweep_outline(
@@ -153,6 +194,26 @@ func _cut_to_room(points: PackedVector3Array) -> Array[PackedVector3Array]:
 			piece.append(Vector3(corner.x, 0.0, corner.y))
 		pieces.append(piece)
 	return pieces
+
+
+## `point` moved towards `centre` until it is inside the room. Unchanged without
+## a room or when the centre itself is outside.
+func _pull_into_room(centre: Vector3, point: Vector3) -> Vector3:
+	if not clip_rect.has_area() or _in_room(point) or not _in_room(centre):
+		return point
+	var keep := 1.0
+	var from := Vector2(centre.x, centre.z)
+	var step := Vector2(point.x - centre.x, point.z - centre.z)
+	if step.x > 0.0:
+		keep = minf(keep, (clip_rect.end.x - from.x) / step.x)
+	elif step.x < 0.0:
+		keep = minf(keep, (clip_rect.position.x - from.x) / step.x)
+	if step.y > 0.0:
+		keep = minf(keep, (clip_rect.end.y - from.y) / step.y)
+	elif step.y < 0.0:
+		keep = minf(keep, (clip_rect.position.y - from.y) / step.y)
+	keep = clampf(keep, 0.0, 1.0)
+	return Vector3(centre.x + step.x * keep, 0.0, centre.z + step.y * keep)
 
 
 func _in_room(point: Vector3) -> bool:

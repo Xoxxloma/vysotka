@@ -70,6 +70,8 @@ var _state_left: float = 0.0
 var _state_total: float = 0.0
 var _attack_direction: Vector3 = Vector3.FORWARD
 var _slam_centre: Vector3 = Vector3.ZERO
+## The slam's circle cut by walls and obstacles: what is drawn and what is hit.
+var _slam_outline: PackedVector3Array = PackedVector3Array()
 var _charge_start: Vector3 = Vector3.ZERO
 ## How far the charge can go before `world` stops it, measured when the telegraph began.
 var _charge_travel: float = 0.0
@@ -128,6 +130,7 @@ func begin_attack(next: Attack) -> void:
 		Attack.SLAM:
 			_state_total = tune(&"boss/slam_telegraph")
 			_slam_centre = flat(global_position)
+			_slam_outline = blast_outline(_slam_centre, tune(&"boss/slam_radius"))
 		Attack.CHARGE:
 			_state_total = tune(&"boss/charge_telegraph")
 			_charge_start = flat(global_position)
@@ -217,15 +220,18 @@ func _enter_recovery(recovery_key: StringName) -> void:
 
 ## Short walk at the target between attacks, then the attack that fits the distance.
 func _stalk(delta: float) -> void:
+	var sees := has_clear_line(target.global_position)
 	if _timer_done(delta):
 		var next := choose_attack(distance_to_target())
-		# No volley into a column: keep closing in until there is a clear line
-		# or the target is near enough for another attack.
-		if next != Attack.VOLLEY or has_clear_line(target.global_position):
+		# No slam or volley into a column: neither reaches a target behind it.
+		# Keep closing in until the line is clear. The charge needs no line:
+		# its lane is measured against the room.
+		if next == Attack.CHARGE or sees:
 			begin_attack(next)
 			return
 		_state_left = VOLLEY_RETRY_SEC
-	if distance_to_target() > tune(&"boss/near_range") * STALK_STOP_RATIO:
+	# Behind cover the target is walked round to, however near it is.
+	if not sees or distance_to_target() > tune(&"boss/near_range") * STALK_STOP_RATIO:
 		walk_to(target.global_position, tune(&"boss/speed"), delta)
 		if move_velocity.length_squared() > 0.0001:
 			face(move_velocity)
@@ -262,7 +268,7 @@ func _draw_telegraph() -> void:
 	match attack:
 		Attack.SLAM:
 			var done := 1.0 if _state_total <= 0.0 else 1.0 - _state_left / _state_total
-			telegraph.show_circle(_slam_centre, tune(&"boss/slam_radius"), done)
+			telegraph.show_blast(_slam_centre, _slam_outline, tune(&"boss/slam_radius"), done)
 		Attack.CHARGE:
 			telegraph.show_line(
 				_charge_start,
