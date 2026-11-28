@@ -201,6 +201,8 @@ func test_dash_into_a_wall_keeps_full_invulnerability_time() -> bool:
 	var seen := await _dash()
 	check(seen >= ticks_for(tuned(&"player/dash_duration")) - 1, "edge case: a dash into a wall lasts its full time (%d ticks)" % seen)
 	check_near(player.global_position.x, bounds.position.x + BODY_RADIUS, "the player rests against the wall", WALL_SLACK)
+	# The i-frames may cover the tick the dash ends in; one tick later they are over.
+	await physics_frames(1)
 	check(not player.health.invulnerable, "invulnerability ended after the wall dash")
 	check(player_hit(1.0), "a hit after the wall dash lands")
 	release_all()

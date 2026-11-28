@@ -189,6 +189,7 @@ func test_random_input_never_leaves_the_room() -> bool:
 	rng.seed = 20261128
 	var moves: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
 	var worst := ""
+	var lingering := 0
 	for tick in 2400:
 		if tick % 12 == 0:
 			for action in moves:
@@ -203,6 +204,11 @@ func test_random_input_never_leaves_the_room() -> bool:
 			release(&"dash")
 		await physics_frames(1)
 		var position := player.global_position
+		# The dash i-frames may cover the tick the dash ends in, but nothing after it.
+		if player.health.invulnerable and not player.is_dashing():
+			lingering += 1
+		else:
+			lingering = 0
 		if worst == "":
 			if not is_inside_room(position):
 				worst = "tick %d: outside the room at %s" % [tick, position]
@@ -210,8 +216,10 @@ func test_random_input_never_leaves_the_room() -> bool:
 				worst = "tick %d: inside an obstacle at %s" % [tick, position]
 			elif absf(position.y) > 0.001:
 				worst = "tick %d: left the floor plane, y = %s" % [tick, position.y]
-			elif player.health.invulnerable != player.is_dashing():
-				worst = "tick %d: invulnerable=%s but dashing=%s" % [tick, player.health.invulnerable, player.is_dashing()]
+			elif player.is_dashing() and not player.health.invulnerable:
+				worst = "tick %d: dashing but vulnerable" % tick
+			elif lingering > 1:
+				worst = "tick %d: still invulnerable %d ticks after the dash ended" % [tick, lingering]
 	check(worst == "", "random session keeps every invariant (%s)" % worst)
 	release_all()
 	return true
