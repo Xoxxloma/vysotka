@@ -141,3 +141,30 @@ func test_shake_adds_up_and_decays_to_rest() -> bool:
 	check_near(rig.camera.v_offset, 0.0, "vertical offset returns to rest")
 	check_near(rig.camera.rotation.z, 0.0, "roll returns to rest")
 	return true
+
+
+func test_tuning_keys_are_registered_on_ready() -> bool:
+	_spawn_rig(_spawn_target())
+	for key: StringName in CameraRig.TUNING_DEFAULTS:
+		check(Tuning.has_key(key), "`%s` is registered in _ready" % key)
+	return true
+
+
+func test_rig_is_not_physics_interpolated() -> bool:
+	var rig := _spawn_rig(_spawn_target())
+	check_eq(rig.physics_interpolation_mode, Node.PHYSICS_INTERPOLATION_MODE_OFF, "the rig moves in _process, interpolation is off")
+	check(not rig.camera.is_physics_interpolated(), "the camera inherits it")
+	return true
+
+
+func test_snap_follows_a_teleported_target() -> bool:
+	var target := _spawn_target()
+	var rig := _spawn_rig(target)
+	await physics_frames(2)
+	target.global_position = Vector3(9.0, 0.0, -5.0)
+	target.reset_physics_interpolation()
+	rig.snap_to_target()
+	check(rig.get_focus().is_equal_approx(Vector3(9.0, 0.0, -5.0)), "snap lands on the new position at once")
+	rig.advance(DT)
+	check(rig.get_focus().distance_to(Vector3(9.0, 0.0, -5.0)) < 0.001, "and the next step does not slide back")
+	return true

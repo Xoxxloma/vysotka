@@ -1,0 +1,187 @@
+extends TestCase
+
+var _feel: FeelDirector
+var _shakes: Array[float] = []
+
+
+func _setup() -> void:
+	Engine.time_scale = 1.0
+	_feel = FeelDirector.new()
+	add_node(_feel)
+	_shakes = []
+	if not Events.camera_shake_requested.is_connected(_record_shake):
+		Events.camera_shake_requested.connect(_record_shake)
+
+
+# A method, not a lambda stored on the test: a lambda that captures the test would
+# keep it alive in a reference cycle and leak at exit.
+func _record_shake(trauma: float) -> void:
+	_shakes.append(trauma)
+
+
+## Every test ends here: no listener and no slowed time may leak into the next test.
+func _teardown() -> void:
+	if Events.camera_shake_requested.is_connected(_record_shake):
+		Events.camera_shake_requested.disconnect(_record_shake)
+	Engine.time_scale = 1.0
+
+
+func _shake_total() -> float:
+	var total := 0.0
+	for trauma in _shakes:
+		total += trauma
+	return total
+
+
+func _tuned(key: StringName) -> float:
+	if not Tuning.has_key(key):
+		failures.append("Tuning key `%s` is not registered by the director" % key)
+		return 0.0
+	return Tuning.f(key, 0.0)
+
+
+func _enemy(hp: float) -> Node3D:
+	var enemy := Node3D.new()
+	var health := Health.new()
+	health.name = "Health"
+	health.max_hp = hp
+	enemy.add_child(health)
+	add_node(enemy)
+	return enemy
+
+
+func _hit(kind: StringName) -> HitInfo:
+	return HitInfo.make(1.0, kind)
+
+
+func test_tuning_keys_are_registered_on_ready() -> bool:
+	_setup()
+	for key: StringName in FeelDirector.TUNING_DEFAULTS:
+		check(Tuning.has_key(key), "`%s` is registered in _ready" % key)
+	_teardown()
+	return true
+
+
+func test_melee_hit_stops_time_and_shakes() -> bool:
+	_setup()
+	Events.enemy_hit.emit(_enemy(5.0), _hit(HitInfo.KIND_MELEE))
+	check(_feel.is_hit_stopped(), "a melee hit starts a hit-stop")
+	check_near(Engine.time_scale, _tuned(&"feel/hit_stop_scale"), "time is slowed")
+	check_near(_shake_total(), _tuned(&"feel/melee_hit_shake"), "melee hit shake")
+	await frames(8)
+	check(not _feel.is_hit_stopped(), "the stop ends by itself")
+	check_near(Engine.time_scale, 1.0, "time is back after the stop")
+	_teardown()
+	return true
+
+
+func test_bullet_hit_never_stops_time() -> bool:
+	_setup()
+	var enemy := _enemy(5.0)
+	Events.enemy_hit.emit(enemy, _hit(HitInfo.KIND_BULLET))
+	Events.enemy_died.emit(enemy, _hit(HitInfo.KIND_BULLET))
+	check(not _feel.is_hit_stopped(), "bullets do not hit-stop")
+	check_near(Engine.time_scale, 1.0, "time is untouched")
+	var expected := _tuned(&"feel/bullet_hit_shake") + _tuned(&"feel/bullet_kill_shake")
+	check_near(_shake_total(), expected, "bullet shake follows its keys")
+	_teardown()
+	return true
+
+
+func test_melee_kill_gives_kill_feedback_only() -> bool:
+	_setup()
+	var enemy := _enemy(1.0)
+	var lethal := _hit(HitInfo.KIND_MELEE)
+	# The real order: Health emits damaged (enemy_hit) with hp already at 0, then died.
+	(enemy.get_node(^"Health") as Health).apply_hit(lethal)
+	Events.enemy_hit.emit(enemy, lethal)
+	check(not _feel.is_hit_stopped(), "the lethal hit itself gives no feedback")
+	Events.enemy_died.emit(enemy, lethal)
+	check(_feel.is_hit_stopped(), "the kill starts a hit-stop")
+	check_near(_shake_total(), _tuned(&"feel/melee_kill_shake"), "kill shake is not added to hit shake")
+	_teardown()
+	return true
+
+
+func test_player_hit_and_shot() -> bool:
+	_setup()
+	Events.player_shot.emit(Vector3.ZERO, Vector3.FORWARD)
+	check_near(_shake_total(), _tuned(&"feel/shot_shake"), "a shot shakes a little")
+	check(not _feel.is_hit_stopped(), "a shot does not stop time")
+	_shakes.clear()
+	Events.player_hit.emit(_hit(HitInfo.KIND_CONTACT))
+	check(_feel.is_hit_stopped(), "damage to the player stops time")
+	check_near(_shake_total(), _tuned(&"feel/player_hit_shake"), "player hit shake")
+	_teardown()
+	return true
+
+
+func test_overlapping_stops_keep_the_longer_remainder() -> bool:
+	_setup()
+	# Tests run at a fixed 60 fps: one process frame is 1/60 s of unscaled time.
+	_feel.request_hit_stop(0.1)
+	await frames(2)
+	_feel.request_hit_stop(0.05)
+	check_near(_feel.hit_stop_left(), 0.1 - 2.0 / 60.0, "a shorter second stop changes nothing", 0.02)
+	await frames(2)
+	check(_feel.is_hit_stopped(), "the first stop is not cut short")
+	await frames(4)
+	check(not _feel.is_hit_stopped(), "and not extended: 0.1 s in total")
+	check_near(Engine.time_scale, 1.0, "time is back to 1")
+
+	_feel.request_hit_stop(0.05)
+	await frames(1)
+	_feel.request_hit_stop(0.1)
+	check_near(_feel.hit_stop_left(), 0.1, "a longer second stop takes over, it is not added on top", 0.001)
+	await frames(4)
+	check(_feel.is_hit_stopped(), "the old shorter timer does not end the longer stop")
+	await frames(4)
+	check(not _feel.is_hit_stopped(), "the longer stop ends on time")
+	_teardown()
+	return true
+
+
+func test_hit_stop_cannot_be_extended_forever() -> bool:
+	_setup()
+	var longest := _tuned(&"feel/hit_stop_max")
+	var frames_stopped := 0
+	# A new 50 ms stop every frame.
+	for i in 120:
+		_feel.request_hit_stop(0.05)
+		await frames(1)
+		if not _feel.is_hit_stopped():
+			break
+		frames_stopped += 1
+	check(frames_stopped < 120, "a stream of hits still lets time go")
+	check(frames_stopped / 60.0 <= longest + 2.0 / 60.0, "the freeze is capped by feel/hit_stop_max (%d frames)" % frames_stopped)
+	check_near(Engine.time_scale, 1.0, "time is back to 1")
+	_teardown()
+	return true
+
+
+func test_time_returns_when_the_director_is_removed() -> bool:
+	_setup()
+	_feel.request_hit_stop(0.1)
+	check(Engine.time_scale < 1.0, "time is slowed")
+	_feel.free()
+	check_near(Engine.time_scale, 1.0, "removing the director restores time")
+	await frames(10)
+	check_near(Engine.time_scale, 1.0, "the orphaned timer changes nothing")
+	_teardown()
+	return true
+
+
+func test_requested_hit_stop_ends_while_time_is_slowed() -> bool:
+	_setup()
+	Events.hit_stop_requested.emit(0.05)
+	check(Engine.time_scale < 1.0, "hit_stop_requested slows time")
+	check_near(_feel.hit_stop_left(), 0.05, "for the requested duration", 0.001)
+	# Game time barely moves while slowed; the timer must ignore the time scale.
+	var waited := 0
+	while _feel.is_hit_stopped() and waited < 60:
+		await frames(1)
+		waited += 1
+	check_near(Engine.time_scale, 1.0, "time returns on its own")
+	check(waited >= 3 and waited <= 5, "after about 0.05 s of unscaled time (%d frames)" % waited)
+	_teardown()
+	return true

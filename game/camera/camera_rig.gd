@@ -4,8 +4,25 @@
 ## Follow is exponential (frame-rate independent), leads a little toward the
 ## target's aim point, and the rig centre can be confined to a rectangle on XZ.
 ## Shake is trauma based and is added last, on top of the follow.
+##
+## The rig moves in _process, so its physics interpolation is OFF (set in the
+## scene): it reads the target's interpolated transform and must not be smoothed twice.
 class_name CameraRig
 extends Node3D
+
+## The one place where the defaults of the camera's Tuning keys live.
+const TUNING_DEFAULTS: Dictionary[StringName, float] = {
+	&"camera/follow_sharpness": 10.0,
+	&"camera/aim_lead": 1.5,
+	&"camera/aim_lead_range": 8.0,
+	&"camera/distance": 24.0,
+	&"camera/pitch_deg": 55.0,
+	&"camera/fov": 38.0,
+	&"camera/shake_decay": 1.6,
+	&"camera/shake_frequency": 18.0,
+	&"camera/shake_max_offset": 0.35,
+	&"camera/shake_max_roll_deg": 1.2,
+}
 
 @export var target: Node3D
 
@@ -22,6 +39,9 @@ var _last_real_usec: int = 0
 
 
 func _ready() -> void:
+	# Register every key now so the debug HUD lists them from the first frame.
+	for key in TUNING_DEFAULTS:
+		_tuned(key)
 	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	_noise.frequency = 1.0
 	Events.camera_shake_requested.connect(add_trauma)
@@ -30,10 +50,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	# Shake decays in real time so it keeps settling during hit-stop.
+	# Shake decays in unscaled time so it keeps settling during hit-stop.
 	var now := Time.get_ticks_usec()
 	var real_delta := clampf(float(now - _last_real_usec) / 1_000_000.0, 0.0, 0.1)
 	_last_real_usec = now
+	if Engine.time_scale > 0.001:
+		real_delta = delta / Engine.time_scale  # exact, also in fixed-fps runs
 	advance(delta, real_delta)
 
 
@@ -42,8 +64,8 @@ func advance(delta: float, real_delta: float = -1.0) -> void:
 	if real_delta < 0.0:
 		real_delta = delta
 	if _has_target():
-		var desired := _clamp_to_bounds(_desired_focus())
-		var weight := 1.0 - exp(-Tuning.f(&"camera/follow_sharpness", 10.0) * delta)
+		var desired := _clamp_to_bounds(_desired_focus(_target_position(true)))
+		var weight := 1.0 - exp(-_tuned(&"camera/follow_sharpness") * delta)
 		_focus = _focus.lerp(desired, weight)
 	_focus = _clamp_to_bounds(_focus)
 	global_position = _focus
@@ -62,10 +84,11 @@ func clear_bounds() -> void:
 	_has_bounds = false
 
 
-## Hard cut to the target with no smoothing (spawn, restart, teleport).
+## Hard cut to the target with no smoothing (spawn, restart, teleport). Uses the
+## target's real position, not the interpolated one, which still trails after a teleport.
 func snap_to_target() -> void:
 	if _has_target():
-		_focus = _clamp_to_bounds(_desired_focus())
+		_focus = _clamp_to_bounds(_desired_focus(_target_position(false)))
 	global_position = _focus
 	_apply_lens()
 
@@ -84,19 +107,28 @@ func get_trauma() -> float:
 	return _trauma
 
 
+func _tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING_DEFAULTS[key])
+
+
 func _has_target() -> bool:
 	return is_instance_valid(target) and target.is_inside_tree()
 
 
-func _desired_focus() -> Vector3:
-	var target_position := target.get_global_transform_interpolated().origin
+func _target_position(interpolated: bool) -> Vector3:
+	if interpolated:
+		return target.get_global_transform_interpolated().origin
+	return target.global_position
+
+
+func _desired_focus(target_position: Vector3) -> Vector3:
 	var desired := Vector3(target_position.x, 0.0, target_position.z)
 	if target.has_method(&"get_aim_point"):
 		var aim_point: Vector3 = target.call(&"get_aim_point")
 		var to_aim := Vector3(aim_point.x - desired.x, 0.0, aim_point.z - desired.z)
 		# Full lead only when the cursor is far away, so it does not swing near the player.
-		var lead_range := maxf(Tuning.f(&"camera/aim_lead_range", 8.0), 0.01)
-		desired += to_aim.limit_length(lead_range) / lead_range * Tuning.f(&"camera/aim_lead", 1.5)
+		var lead_range := maxf(_tuned(&"camera/aim_lead_range"), 0.01)
+		desired += to_aim.limit_length(lead_range) / lead_range * _tuned(&"camera/aim_lead")
 	return desired
 
 
@@ -116,22 +148,22 @@ func _update_shake(real_delta: float) -> void:
 		camera.v_offset = 0.0
 		_shake_roll = 0.0
 		return
-	_trauma = maxf(_trauma - Tuning.f(&"camera/shake_decay", 1.6) * real_delta, 0.0)
-	_shake_time += real_delta * Tuning.f(&"camera/shake_frequency", 18.0)
+	_trauma = maxf(_trauma - _tuned(&"camera/shake_decay") * real_delta, 0.0)
+	_shake_time += real_delta * _tuned(&"camera/shake_frequency")
 	var shake := _trauma * _trauma
-	var max_offset: float = Tuning.f(&"camera/shake_max_offset", 0.35)
+	var max_offset := _tuned(&"camera/shake_max_offset")
 	camera.h_offset = _noise.get_noise_2d(_shake_time, 0.0) * shake * max_offset
 	camera.v_offset = _noise.get_noise_2d(_shake_time, 100.0) * shake * max_offset
 	_shake_roll = (
-		deg_to_rad(Tuning.f(&"camera/shake_max_roll_deg", 1.2))
+		deg_to_rad(_tuned(&"camera/shake_max_roll_deg"))
 		* shake
 		* _noise.get_noise_2d(_shake_time, 200.0)
 	)
 
 
 func _apply_lens() -> void:
-	var pitch := deg_to_rad(clampf(Tuning.f(&"camera/pitch_deg", 55.0), 10.0, 89.0))
-	var distance := maxf(Tuning.f(&"camera/distance", 24.0), 1.0)
-	camera.fov = clampf(Tuning.f(&"camera/fov", 38.0), 5.0, 120.0)
+	var pitch := deg_to_rad(clampf(_tuned(&"camera/pitch_deg"), 10.0, 89.0))
+	var distance := maxf(_tuned(&"camera/distance"), 1.0)
+	camera.fov = clampf(_tuned(&"camera/fov"), 5.0, 120.0)
 	camera.position = Vector3(0.0, sin(pitch), cos(pitch)) * distance
 	camera.rotation = Vector3(-pitch, 0.0, _shake_roll)

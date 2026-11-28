@@ -247,6 +247,7 @@ func test_hits_reach_the_event_bus() -> bool:
 	check_eq(hit_count[0], 1, "player_hit emitted for a hit")
 	check_eq(died_count[0], 0, "not dead yet")
 	check(player.control_enabled, "control stays on after a non-lethal hit")
+	await physics_frames(_ticks(_tuned(&"player/hurt_invuln")) + 2)
 	player.hurtbox.take_hit(HitInfo.make(99.0, HitInfo.KIND_BULLET))
 	check_eq(died_count[0], 1, "player_died emitted once")
 	check(not player.control_enabled, "death disables control")
@@ -273,4 +274,108 @@ func test_knockback() -> bool:
 	check_near(player.velocity.length(), 0.0, "knockback dies out")
 	player.apply_knockback(Vector3(0.0, 5.0, 0.0))
 	check_near(player.velocity.y, 0.0, "knockback never lifts the player")
+	return true
+
+
+func test_tuning_keys_are_registered_on_ready() -> bool:
+	var player := _spawn()
+	for key: StringName in Player.TUNING_DEFAULTS:
+		check(Tuning.has_key(key), "`%s` is registered in _ready" % key)
+	check(player.is_inside_tree(), "checked right after spawn, before any frame")
+	return true
+
+
+func test_hurt_invulnerability_after_a_hit() -> bool:
+	var player := _spawn()
+	await physics_frames(2)
+	check(player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_CONTACT)), "the first hit lands")
+	check(player.health.invulnerable, "invulnerable right after the hit")
+	check(player.is_hurt_invulnerable(), "the hurt i-frames are running")
+	check(not player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_CONTACT)), "a second hit is ignored")
+	check_near(player.health.hp, 5.0, "only one hit counted")
+	var invuln_ticks := _ticks(_tuned(&"player/hurt_invuln"))
+	await physics_frames(invuln_ticks - 3)
+	check(player.health.invulnerable, "still invulnerable just before the time is up")
+	await physics_frames(6)
+	check(not player.health.invulnerable, "vulnerable again after player/hurt_invuln")
+	check(player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_CONTACT)), "the next hit lands")
+	return true
+
+
+func test_dash_end_keeps_hurt_invulnerability() -> bool:
+	var player := _spawn()
+	await physics_frames(2)
+	player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_CONTACT))
+	Input.action_press(&"dash")
+	var dash_ticks := await _await_dash_end(player)
+	check(dash_ticks > 0, "the dash ran inside the hurt i-frames")
+	check(player.is_hurt_invulnerable(), "the hurt i-frames outlast the dash")
+	check(player.health.invulnerable, "the end of the dash does not switch them off")
+	check(not player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_CONTACT)), "hits are still ignored")
+	await physics_frames(_ticks(_tuned(&"player/hurt_invuln")))
+	check(not player.health.invulnerable, "vulnerable once the hurt i-frames end")
+	_release_all()
+	return true
+
+
+func test_hurt_invulnerability_end_keeps_dash_invulnerability() -> bool:
+	var player := _spawn()
+	await physics_frames(2)
+	player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_CONTACT))
+	var invuln_ticks := _ticks(_tuned(&"player/hurt_invuln"))
+	var dash_ticks := _ticks(_tuned(&"player/dash_duration"))
+	check(dash_ticks >= 6, "the default dash is long enough for this test")
+	# Start the dash so the hurt i-frames run out in the middle of it.
+	await physics_frames(invuln_ticks - dash_ticks / 2 - 2)
+	Input.action_press(&"dash")
+	var waited := 0
+	while player.is_hurt_invulnerable() and waited < 60:
+		await physics_frames(1)
+		waited += 1
+	check(not player.is_hurt_invulnerable(), "the hurt i-frames have ended")
+	check(player.is_dashing(), "the dash is still going")
+	check(player.health.invulnerable, "the end of the hurt i-frames does not switch the dash i-frames off")
+	check(await _await_dash_end(player) > 0, "the dash ends")
+	check(not player.health.invulnerable, "vulnerable after both have ended")
+	_release_all()
+	return true
+
+
+func test_aim_plane_height_is_tunable() -> bool:
+	var camera := Camera3D.new()
+	add_node(camera)
+	camera.global_position = Vector3(0.0, 20.0, 12.0)
+	camera.rotation_degrees = Vector3(-55.0, 0.0, 0.0)
+	camera.make_current()
+	var player := _spawn()
+	var key := &"player/aim_plane_height"
+	Tuning.set_value(key, 1.0)
+	await physics_frames(3)
+	var mouse := tree.root.get_mouse_position()
+	var origin := camera.project_ray_origin(mouse)
+	var normal := camera.project_ray_normal(mouse)
+	var raised := Player.ray_to_floor(origin, normal, 1.0)
+	var on_floor := Player.ray_to_floor(origin, normal, 0.0)
+	check(raised.is_finite() and on_floor.is_finite(), "the camera ray hits both planes")
+	check(Vector2(raised.x, raised.z).distance_to(Vector2(on_floor.x, on_floor.z)) > 0.3, "the two planes give different points under a tilted camera")
+	var aim_point := player.get_aim_point()
+	check_near(aim_point.y, 0.0, "the aim point is reported on the floor")
+	check_near(aim_point.x, raised.x, "x comes from the raised plane", 0.001)
+	check_near(aim_point.z, raised.z, "z comes from the raised plane", 0.001)
+	Tuning.set_value(key, Tuning.default_of(key))
+	await physics_frames(2)
+	check_near(player.get_aim_point().z, on_floor.z, "back on the floor plane with the default", 0.001)
+	return true
+
+
+func test_teleport_moves_and_stops_the_body() -> bool:
+	var player := _spawn()
+	Input.action_press(&"move_right")
+	await physics_frames(10)
+	_release_all()
+	player.teleport(Vector3(-5.0, 3.0, 2.0))
+	check(player.global_position.is_equal_approx(Vector3(-5.0, 0.0, 2.0)), "teleport lands on the floor plane")
+	check_near(player.velocity.length(), 0.0, "teleport stops the body")
+	await physics_frames(2)
+	check(player.global_position.is_equal_approx(Vector3(-5.0, 0.0, 2.0)), "and it stays there")
 	return true
