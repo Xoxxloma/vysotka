@@ -1,0 +1,72 @@
+extends TestCase
+
+
+func _layout_with_block() -> RoomLayout:
+	var layout := RoomLayout.new()
+	layout.size = Vector2(20.0, 12.0)
+	layout.obstacles = [Rect2(-1.0, -4.0, 2.0, 8.0)]
+	return layout
+
+
+func _path_is_clear(nav: RoomNav, from: Vector3, path: PackedVector3Array) -> bool:
+	var previous := from
+	for point in path:
+		if not nav.is_walkable_line(previous, point):
+			return false
+		previous = point
+	return true
+
+
+func test_open_line_is_one_waypoint() -> bool:
+	var nav := RoomNav.new(_layout_with_block())
+	var path := nav.find_path(Vector3(-8.0, 0.0, 5.0), Vector3(8.0, 0.0, 5.0))
+	check_eq(path.size(), 1, "a clear straight line needs only the goal")
+	if path.size() == 1:
+		check(path[0].is_equal_approx(Vector3(8.0, 0.0, 5.0)), "the waypoint is the goal")
+	return true
+
+
+func test_path_goes_around_an_obstacle() -> bool:
+	var nav := RoomNav.new(_layout_with_block())
+	var from := Vector3(-6.0, 0.0, 0.0)
+	var to := Vector3(6.0, 0.0, 0.0)
+	check(not nav.is_walkable_line(from, to), "the block is in the way")
+	var path := nav.find_path(from, to)
+	check(path.size() >= 2, "the route needs intermediate waypoints, got %d" % path.size())
+	check(_path_is_clear(nav, from, path), "every leg of the route is walkable")
+	if not path.is_empty():
+		check(path[path.size() - 1].is_equal_approx(to), "the route ends at the goal")
+	return true
+
+
+func test_blocked_goal_moves_to_nearest_open_spot() -> bool:
+	var nav := RoomNav.new(_layout_with_block())
+	var from := Vector3(-6.0, 0.0, 0.0)
+	var inside_block := Vector3(0.0, 0.0, 0.0)
+	var path := nav.find_path(from, inside_block)
+	check(not path.is_empty(), "a goal inside an obstacle still yields a route")
+	check(_path_is_clear(nav, from, path), "the route is walkable")
+	if not path.is_empty():
+		var last := path[path.size() - 1]
+		check(last.distance_to(inside_block) < 2.5, "the route ends next to the blocked goal")
+	var outside := nav.find_path(from, Vector3(-50.0, 0.0, 0.0))
+	check(not outside.is_empty(), "a goal outside the room is clamped into it")
+	return true
+
+
+func test_same_inputs_give_the_same_path() -> bool:
+	var first := RoomNav.new(_layout_with_block()).find_path(Vector3(-6.0, 0.0, 1.0), Vector3(6.0, 0.0, -1.0))
+	var second := RoomNav.new(_layout_with_block()).find_path(Vector3(-6.0, 0.0, 1.0), Vector3(6.0, 0.0, -1.0))
+	check_eq(first, second, "pathfinding is deterministic")
+	check(not first.is_empty(), "route exists")
+	return true
+
+
+func test_arena_exposes_nav_for_its_layout() -> bool:
+	var arena := Arena.new()
+	add_node(arena)
+	check(arena.nav != null, "arena builds nav")
+	var spawns := arena.get_enemy_spawns()
+	var path := arena.nav.find_path(spawns[0], arena.get_player_spawn())
+	check(not path.is_empty(), "enemy spawn can reach the player spawn")
+	return true

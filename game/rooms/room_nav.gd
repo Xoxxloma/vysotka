@@ -1,0 +1,119 @@
+## Grid pathfinding over a RoomLayout. Deterministic, no physics, no baking:
+## enemies ask for a list of waypoints and walk them.
+class_name RoomNav
+extends RefCounted
+
+const CELL := 0.5
+const SAMPLE_STEP := 0.25
+
+var agent_radius: float = 0.45
+
+var _layout: RoomLayout
+var _grid: AStarGrid2D
+var _origin: Vector2
+
+
+func _init(layout: RoomLayout, p_agent_radius: float = 0.45) -> void:
+	_layout = layout
+	agent_radius = p_agent_radius
+	var bounds := layout.bounds()
+	_origin = bounds.position
+	_grid = AStarGrid2D.new()
+	_grid.region = Rect2i(Vector2i.ZERO, Vector2i((bounds.size / CELL).ceil()))
+	_grid.cell_size = Vector2(CELL, CELL)
+	_grid.offset = _origin + Vector2(CELL, CELL) * 0.5
+	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_grid.update()
+	for y in _grid.region.size.y:
+		for x in _grid.region.size.x:
+			var cell := Vector2i(x, y)
+			if not layout.is_free(_cell_centre(cell), agent_radius):
+				_grid.set_point_solid(cell, true)
+
+
+## True when an agent can walk the straight segment between two world points.
+func is_walkable_line(from: Vector3, to: Vector3) -> bool:
+	return _segment_free(_flat(from), _flat(to))
+
+
+## Waypoints from `from` to `to` in world space (y = 0), without the start point.
+## The goal is moved to the nearest walkable spot when it is blocked or outside.
+## Empty when there is no route.
+func find_path(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var start := _flat(from)
+	var goal := _flat(to)
+	var out := PackedVector3Array()
+	if _layout.is_free(goal, agent_radius) and _segment_free(start, goal):
+		out.append(Vector3(goal.x, 0.0, goal.y))
+		return out
+
+	var start_cell := _nearest_open_cell(_to_cell(start))
+	var goal_cell := _nearest_open_cell(_to_cell(goal))
+	if start_cell.x < 0 or goal_cell.x < 0:
+		return out
+	var raw := _grid.get_point_path(start_cell, goal_cell)
+	if raw.is_empty():
+		return out
+	var points: Array[Vector2] = []
+	points.assign(raw)
+	if _layout.is_free(goal, agent_radius):
+		points.append(goal)
+
+	# String pulling: from the current anchor, skip to the farthest directly reachable point.
+	var anchor := start
+	var index := 0
+	while index < points.size():
+		var farthest := index
+		for candidate in range(points.size() - 1, index, -1):
+			if _segment_free(anchor, points[candidate]):
+				farthest = candidate
+				break
+		anchor = points[farthest]
+		out.append(Vector3(anchor.x, 0.0, anchor.y))
+		index = farthest + 1
+	return out
+
+
+func _segment_free(a: Vector2, b: Vector2) -> bool:
+	var steps := maxi(ceili(a.distance_to(b) / SAMPLE_STEP), 1)
+	for i in steps + 1:
+		if not _layout.is_free(a.lerp(b, float(i) / float(steps)), agent_radius):
+			return false
+	return true
+
+
+func _to_cell(point: Vector2) -> Vector2i:
+	var cell := Vector2i(((point - _origin) / CELL).floor())
+	return cell.clamp(Vector2i.ZERO, _grid.region.size - Vector2i.ONE)
+
+
+func _cell_centre(cell: Vector2i) -> Vector2:
+	return _origin + (Vector2(cell) + Vector2(0.5, 0.5)) * CELL
+
+
+## Closest non-solid cell by rings around `cell`; (-1, -1) when the grid is full.
+func _nearest_open_cell(cell: Vector2i) -> Vector2i:
+	if not _grid.is_point_solid(cell):
+		return cell
+	var max_ring := maxi(_grid.region.size.x, _grid.region.size.y)
+	for ring in range(1, max_ring + 1):
+		var best := Vector2i(-1, -1)
+		var best_distance := INF
+		for y in range(cell.y - ring, cell.y + ring + 1):
+			for x in range(cell.x - ring, cell.x + ring + 1):
+				if maxi(absi(x - cell.x), absi(y - cell.y)) != ring:
+					continue
+				var candidate := Vector2i(x, y)
+				if not _grid.is_in_boundsv(candidate) or _grid.is_point_solid(candidate):
+					continue
+				var distance := Vector2(candidate - cell).length_squared()
+				if distance < best_distance:
+					best_distance = distance
+					best = candidate
+		if best.x >= 0:
+			return best
+	return Vector2i(-1, -1)
+
+
+static func _flat(point: Vector3) -> Vector2:
+	return Vector2(point.x, point.z)

@@ -17,6 +17,9 @@ const COLOR_ACCENT_B := Color(0.1, 0.9, 1.0)
 
 @export var layout: RoomLayout
 
+## Pathfinding for the current layout; rebuilt by build().
+var nav: RoomNav
+
 var _geometry: Node3D
 
 
@@ -44,6 +47,7 @@ static func default_layout() -> RoomLayout:
 
 func build(new_layout: RoomLayout) -> void:
 	layout = new_layout
+	nav = RoomNav.new(layout)
 	if _geometry != null:
 		remove_child(_geometry)
 		_geometry.queue_free()
