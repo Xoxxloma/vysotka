@@ -17,15 +17,20 @@ func _initialize() -> void:
 	var user_args := OS.get_cmdline_user_args()
 	if not user_args.is_empty():
 		filter = user_args[0]
-	var files := _test_files(TEST_DIR)
+	var files := PackedStringArray()
+	for path in _test_files(TEST_DIR):
+		if filter == "" or path.contains(filter):
+			files.append(path)
 	files.sort()
-	var ran := 0
+	# The gate compares this number with passed + failed, so a run that ends early
+	# (a test calling quit(), a crash) cannot pass as green.
+	var planned := 0
 	for path in files:
-		if filter != "" and not path.contains(filter):
-			continue
-		ran += 1
+		planned += maxi(_test_names(load(path) as GDScript).size(), 1)
+	print("Planned: %d" % planned)
+	for path in files:
 		await _run_file(path)
-	if ran == 0:
+	if files.is_empty():
 		_failed += 1
 		printerr("FAIL no test files found in %s" % TEST_DIR)
 	print("Results: %d passed, %d failed" % [_passed, _failed])
@@ -42,6 +47,17 @@ func _test_files(dir: String) -> PackedStringArray:
 	return out
 
 
+func _test_names(script: GDScript) -> PackedStringArray:
+	var names := PackedStringArray()
+	if script == null:
+		return names
+	for method: Dictionary in script.get_script_method_list():
+		var method_name: String = method["name"]
+		if method_name.begins_with("test_") and not names.has(method_name):
+			names.append(method_name)
+	return names
+
+
 func _run_file(path: String) -> void:
 	var script := load(path) as GDScript
 	if script == null or not script.can_instantiate():
@@ -55,19 +71,19 @@ func _run_file(path: String) -> void:
 		return
 	var test_case: TestCase = instance
 	test_case.tree = self
-	var names := PackedStringArray()
-	for method: Dictionary in script.get_script_method_list():
-		var method_name: String = method["name"]
-		if method_name.begins_with("test_") and not names.has(method_name):
-			names.append(method_name)
+	var names := _test_names(script)
 	if names.is_empty():
 		_failed += 1
 		printerr("FAIL %s: no test_* methods" % path)
 		return
 	for method_name in names:
 		var label := "%s::%s" % [path.get_file(), method_name]
+		# Printed before the call: a test that hangs is the last "run" line in the log.
+		print("run  %s" % label)
 		var result: Variant = await test_case.call(method_name)
-		if result is not bool or result != true:
+		if result is bool and result == false:
+			test_case.failures.append("returned false (a test must end with `return true`)")
+		elif result is not bool:
 			test_case.failures.append("did not finish (runtime error or missing `return true`)")
 		elif test_case.checks == 0:
 			test_case.failures.append("made no checks")

@@ -16,6 +16,7 @@ $game = Join-Path $root "game"
 $logs = Join-Path $root ".logs"
 $compileCheck = Join-Path $root ".claude\skills\godot-gdscript\assets\check_scripts_compile.gd"
 $refCheck = Join-Path $root ".claude\skills\godot-nodes-scenes\scripts\check_godot_project.py"
+$smoke = Join-Path $root "tools\smoke.gd"
 
 $godot = $env:GODOT_BIN
 if (-not $godot) {
@@ -36,7 +37,9 @@ function Invoke-Step {
         [string]$Exe,
         [string[]]$Arguments,
         [int]$TimeoutSec = 180,
-        [bool]$ScanLog = $true
+        [bool]$ScanLog = $true,
+        # Regexes that must each match a stdout line: proof the step ran to its end.
+        [string[]]$MustMatch = @()
     )
     $out = Join-Path $logs "$Name.out.log"
     $err = Join-Path $logs "$Name.err.log"
@@ -58,6 +61,24 @@ function Invoke-Step {
         $bad = @(Get-Content $out, $err -ErrorAction SilentlyContinue | Where-Object { $_ -match $errorPattern })
         if ($bad.Count -gt 0) { $reasons += "$($bad.Count) error line(s) in the log" }
     }
+    $stdout = @(Get-Content $out -ErrorAction SilentlyContinue)
+    foreach ($pattern in $MustMatch) {
+        if (-not ($stdout | Where-Object { $_ -match $pattern })) {
+            $reasons += "the output has no line matching '$pattern' (the step ended early)"
+        }
+    }
+    if ($Name -eq "4-tests") {
+        # Every planned test must be accounted for: a test that calls quit() ends the run early.
+        $planned = $stdout | Where-Object { $_ -match '^Planned: (\d+)' } | Select-Object -Last 1
+        $results = $stdout | Where-Object { $_ -match '^Results: (\d+) passed, (\d+) failed' } | Select-Object -Last 1
+        if ($planned -and $results) {
+            $null = $planned -match '^Planned: (\d+)'
+            $plannedCount = [int]$Matches[1]
+            $null = $results -match '^Results: (\d+) passed, (\d+) failed'
+            $ranCount = [int]$Matches[1] + [int]$Matches[2]
+            if ($ranCount -ne $plannedCount) { $reasons += "$plannedCount tests planned but $ranCount reported" }
+        }
+    }
     if ($reasons.Count -eq 0) {
         Write-Host ("[ ok ] {0}" -f $Name)
         return
@@ -78,17 +99,18 @@ Invoke-Step -Name "1-import" -Exe $godot -ScanLog $false `
     -Arguments @("--headless", "--path", $game, "--import")
 
 Invoke-Step -Name "2-references" -Exe "python" -ScanLog $false `
-    -Arguments @($refCheck, $game)
+    -Arguments @($refCheck, $game, "--strict")
 
 Invoke-Step -Name "3-compile" -Exe $godot `
     -Arguments @("--headless", "--path", $game, "--script", $compileCheck)
 
 $testArgs = @("--headless", "--path", $game, "--fixed-fps", "60", "--script", "res://tests/test_runner.gd")
 if ($Filter) { $testArgs += @("--", $Filter) }
-Invoke-Step -Name "4-tests" -Exe $godot -Arguments $testArgs
+Invoke-Step -Name "4-tests" -Exe $godot -Arguments $testArgs `
+    -MustMatch @('^Planned: \d+', '^Results: \d+ passed, \d+ failed')
 
-Invoke-Step -Name "5-smoke" -Exe $godot `
-    -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--quit-after", "$SmokeFrames")
+Invoke-Step -Name "5-smoke" -Exe $godot -MustMatch @('^SMOKE DONE') `
+    -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $smoke, "--", "$SmokeFrames")
 
 if ($script:failed.Count -gt 0) {
     Write-Host ""
@@ -97,5 +119,9 @@ if ($script:failed.Count -gt 0) {
 }
 $summary = Get-Content (Join-Path $logs "4-tests.out.log") | Where-Object { $_ -match '^Results:' } | Select-Object -Last 1
 Write-Host ""
-Write-Host "CHECK OK. $summary"
+if ($Filter) {
+    Write-Host "CHECK OK (PARTIAL: only tests matching '$Filter'). $summary"
+} else {
+    Write-Host "CHECK OK. $summary"
+}
 exit 0
