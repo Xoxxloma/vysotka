@@ -6,6 +6,7 @@ extends "res://tests/qa/stage1_case.gd"
 
 const RUN_SCENE := "res://main.tscn"
 const MAIN_SCRIPT := "res://main.gd"
+const DESIGN_SOURCE := &"qa:design"
 ## Game ticks one floor may take in a played-through run before it counts as hung.
 const FLOOR_TICK_LIMIT := 3600
 
@@ -16,6 +17,19 @@ var overlay: RunOverlay
 
 func scene_path() -> String:
 	return RUN_SCENE
+
+
+## Which design of a floor the suite is about. False: the first one, one arena per
+## floor with waves and the hunt (stages 2-6). True: the big floor of four halls.
+## The suite must not depend on the default of run/big_floors.
+func big_floors() -> bool:
+	return false
+
+
+## The run reads run/big_floors when it starts, so the switch is set before the
+## scene loads. It stays for R and N; cleanup() removes every modifier.
+func prepare() -> void:
+	Tuning.add_modifier(DESIGN_SOURCE, RunState.BIG_FLOORS_KEY, Tuning.Op.SET, 1.0 if big_floors() else 0.0)
 
 
 ## Starts the run scene with this seed, the way a restart does.

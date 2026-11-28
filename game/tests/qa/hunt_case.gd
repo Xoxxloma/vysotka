@@ -36,6 +36,7 @@ func start_hunt(run_seed: int, fill_sec: float, call_sec: float, quiet: bool = t
 
 
 func prepare() -> void:
+	super.prepare()
 	for key in presets:
 		Tuning.add_modifier(QA_SOURCE, key, Tuning.Op.SET, presets[key])
 

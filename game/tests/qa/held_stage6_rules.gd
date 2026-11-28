@@ -1,5 +1,5 @@
 ## Stage 6 checks that fail on a defect of the game (docs/qa/stage6-acceptance.md,
-## Q6-1 ... Q6-3). Held out of the run: the runner picks up test_*.gd only.
+## Q6-1 and Q6-3). Held out of the run: the runner picks up test_*.gd only.
 ## To run them, copy this file as test_stage6_held.gd and use -Filter stage6_held.
 extends "res://tests/qa/hunt_case.gd"
 
@@ -70,26 +70,6 @@ func test_a_shot_fired_away_from_a_calling_speaker_does_not_stop_it() -> bool:
 	check(await fire(), "control: one round is fired")
 	check(speaker.is_calling(), "5: a shot fired away from the loudspeaker does not stop its call")
 	check_eq(said("stopped"), 0, "5: and no stop is announced")
-	return true
-
-
-## Q6-2. Edge case: the last enemy is killed during the countdown, the call is cut.
-func test_the_call_is_cut_when_the_last_enemy_dies() -> bool:
-	if not await start_hunt(SEED, 0.5, 3.0):
-		return true
-	kill_all()
-	await physics_frames(3)
-	var speaker := await wait_call(200)
-	if speaker == null:
-		return true
-	await physics_frames(30)
-	kill_all()
-	await physics_frames(3)
-	await frames(1)
-	check_eq(waves.alive_count(), 0, "control: nobody is left on the floor")
-	check_eq(speaker_noise(speaker), "", "the loudspeaker stops calling when the last enemy dies")
-	check(not overlay.hud.get_hunt_meter().is_calling(), "the countdown leaves the HUD")
-	check(not audio.is_call_sounding(), "the beeps stop")
 	return true
 
 

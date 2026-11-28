@@ -88,7 +88,7 @@ func test_a_full_meter_makes_one_of_two_wall_speakers_call() -> bool:
 	check_eq(all.size(), 2, "3: two loudspeakers in the room")
 	check_eq(loudspeakers_in_tree().size(), 2, "3: and no other loudspeaker in the scene")
 	for speaker in all:
-		check_eq(_wall_problem(speaker), "", "3: loudspeaker at %s" % _point_text(speaker.global_position))
+		check_eq(await _wall_problem(speaker), "", "3: loudspeaker at %s" % _point_text(speaker.global_position))
 		check_eq(speaker_noise(speaker), "", "4: a loudspeaker is quiet before the meter is full")
 	if all.size() != 2:
 		return true
@@ -132,7 +132,7 @@ func test_every_regular_floor_has_two_speakers_a_bullet_can_reach() -> bool:
 			check_eq(speakers().size(), 2, "3: two loudspeakers (%s)" % label)
 			check_eq(loudspeakers_in_tree().size(), 2, "3: the loudspeakers of the floor above are gone (%s)" % label)
 			for speaker in speakers():
-				check_eq(_wall_problem(speaker), "", "3: %s, loudspeaker at %s" % [label, _point_text(speaker.global_position)])
+				check_eq(await _wall_problem(speaker), "", "3: %s, loudspeaker at %s" % [label, _point_text(speaker.global_position)])
 			check_eq(hunt.state, HuntDirector.State.RISING, "1: the hunt runs (%s)" % label)
 			await play_floor()
 			if director.state != CHOOSING:
@@ -453,6 +453,26 @@ func test_clearing_the_floor_in_the_last_moments_of_a_call_brings_nobody() -> bo
 	return await _clear_during_a_call(1.0, 42)
 
 
+## Edge case: the last enemy is killed during the countdown, the call is cut at once (was Q6-2).
+func test_the_call_is_cut_when_the_last_enemy_dies() -> bool:
+	if not await start_hunt(SEED, 0.5, 3.0):
+		return true
+	kill_all()
+	await physics_frames(3)
+	var speaker := await wait_call(200)
+	if speaker == null:
+		return true
+	await physics_frames(30)
+	kill_all()
+	await physics_frames(3)
+	await frames(1)
+	check_eq(waves.alive_count(), 0, "control: nobody is left on the floor")
+	check_eq(speaker_noise(speaker), "", "the loudspeaker stops calling when the last enemy dies")
+	check(not overlay.hud.get_hunt_meter().is_calling(), "the countdown leaves the HUD")
+	check(not audio.is_call_sounding(), "the beeps stop")
+	return true
+
+
 func test_the_next_floor_starts_the_hunt_from_zero() -> bool:
 	const FILL := 0.5
 	if not await start_hunt(SEED, FILL, 0.5):
@@ -667,6 +687,34 @@ func test_one_seed_gives_the_same_calls_and_the_same_reinforcements() -> bool:
 	return true
 
 
+## Was observation N-1: which loudspeaker calls is set by the seed, not by whether
+## the player stops the calls or lets them run out.
+func test_the_order_of_calling_speakers_does_not_depend_on_the_player() -> bool:
+	var orders: Array[Array] = []
+	for stop_them: bool in [false, true]:
+		journal.clear()
+		if not await start_hunt(SEED, 0.3, 0.3):
+			return true
+		var order: Array[int] = []
+		for round_index in 6:
+			var speaker := await wait_call(300)
+			if speaker == null:
+				return true
+			order.append(speaker_index(speaker))
+			if stop_them:
+				# What a bullet does, without the aiming.
+				check(speaker.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_BULLET)), "control: the bullet is taken")
+			if not await wait_call_end(300):
+				return true
+		check_eq(said("stopped"), 6 if stop_them else 0, "control: stopped calls (%s)" % [journal])
+		check_eq(said("wave"), 0 if stop_them else 6, "control: missed calls (%s)" % [journal])
+		orders.append(order)
+		await stop_game()
+	check_eq(orders[1], orders[0], "4: the same loudspeakers call whether the calls are stopped or missed")
+	check(orders[0].has(0) and orders[0].has(1), "control: both loudspeakers got to call (%s)" % [orders[0]])
+	return true
+
+
 # --- helpers --------------------------------------------------------------------------
 
 func get_tick_seconds() -> float:
@@ -674,8 +722,8 @@ func get_tick_seconds() -> float:
 
 
 ## What is wrong with the place of a loudspeaker, or "" when it is fine: on a wall,
-## not on the wall nearest to the camera, facing the room, and open to a bullet
-## from the floor in front of it.
+## not on the wall nearest to the camera, facing the room, and, while it calls,
+## open to a bullet from the floor in front of it. Takes a few ticks.
 func _wall_problem(speaker: Loudspeaker) -> String:
 	var local := arena.to_local(speaker.global_position)
 	var point := Vector2(local.x, local.z)
@@ -691,6 +739,12 @@ func _wall_problem(speaker: Loudspeaker) -> String:
 	var stand := free_point_in_front(speaker)
 	if stand == Vector3.INF:
 		return "no free floor in front of it"
+	# A loudspeaker takes bullets only while it calls, so the line is looked at
+	# during a call of its own. The hunt did not start it and does not hear its end.
+	var was_calling := speaker.is_calling()
+	if not was_calling:
+		speaker.start_call(600.0)
+		await physics_frames(2)
 	var from := Vector3(stand.x, WeaponBase.ATTACK_HEIGHT, stand.z)
 	var to := speaker.global_position
 	to.y = WeaponBase.ATTACK_HEIGHT
@@ -702,6 +756,9 @@ func _wall_problem(speaker: Loudspeaker) -> String:
 		exclude.append(enemy.hurtbox.get_rid())
 	query.exclude = exclude
 	var result := arena.get_world_3d().direct_space_state.intersect_ray(query)
+	if not was_calling:
+		speaker.cancel_call()
+		await physics_frames(1)
 	if result.get("collider") != speaker.hurtbox:
 		return "a bullet from the floor in front of it meets %s first" % [result.get("collider")]
 	return ""
