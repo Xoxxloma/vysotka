@@ -72,7 +72,10 @@ func _ready() -> void:
 	director.state_changed.connect(_on_state_changed)
 	overlay.bind(director)
 
-	director.begin(_take_seed())
+	var run_seed := _take_seed()
+	# In the log on purpose: a bug report with this line can be replayed.
+	print("run started: seed=%d" % run_seed)
+	director.begin(run_seed)
 
 
 func _process(_delta: float) -> void:
@@ -109,7 +112,8 @@ func _take_seed() -> int:
 	return run_seed
 
 
-func _on_floor_started(_plan: FloorPlan) -> void:
+func _on_floor_started(plan: FloorPlan) -> void:
+	print("floor ", plan.describe())
 	camera_rig.set_bounds(Stage.camera_bounds(arena.get_bounds()))
 	camera_rig.snap_to_target()
 
