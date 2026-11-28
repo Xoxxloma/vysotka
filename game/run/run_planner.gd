@@ -18,7 +18,9 @@ const WEIGHT: Dictionary[StringName, int] = {RAIDER: 3, SHOOTER: 2, HEAVY: 1}
 ## Floors from the top (0 = floor 50) at which an archetype first appears.
 const UNLOCK_AT: Dictionary[StringName, int] = {RAIDER: 0, SHOOTER: 1, HEAVY: 3}
 ## Enemy budget per regular floor, from floor 50 down to 42: the difficulty curve.
-const BUDGETS: Array[int] = [3, 4, 5, 7, 8, 10, 12, 14, 16]
+## Sized from the soak bot: with the first curve (3..16) it cleared a floor in about
+## 6 s, far under the 40-60 s target even allowing for a human being several times slower.
+const BUDGETS: Array[int] = [4, 5, 7, 9, 11, 13, 15, 18, 20]
 ## Regular floors with index below this have two waves, the rest three.
 const THREE_WAVES_FROM := 3
 ## From this floor index the last wave always opens with a heavy, so the hardest
