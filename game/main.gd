@@ -75,6 +75,11 @@ func _ready() -> void:
 	director.state_changed.connect(_on_state_changed)
 	overlay.bind(director)
 
+	var audio := AudioDirector.new()
+	audio.name = "AudioDirector"
+	add_child(audio)
+	audio.bind(director)
+
 	var run_seed := _take_seed()
 	var start_floor := _user_argument("floor", RunPlanner.FIRST_FLOOR)
 	# In the log on purpose: a bug report with this line can be replayed.

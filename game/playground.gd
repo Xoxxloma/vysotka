@@ -47,6 +47,10 @@ func _ready() -> void:
 	feel.name = "FeelDirector"
 	add_child(feel)
 
+	var audio := AudioDirector.new()
+	audio.name = "AudioDirector"
+	add_child(audio)
+
 	for spawn in arena.get_enemy_spawns():
 		var dummy: Dummy = DUMMY_SCENE.instantiate()
 		dummy.position = spawn

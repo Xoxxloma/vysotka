@@ -1,6 +1,6 @@
 # cyber — Game Design Document
 
-**Version:** 0.1 · **Updated:** 2026-11-28 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log) · [Architecture](ARCHITECTURE.md)
+**Version:** 0.2 · **Updated:** 2026-11-28 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log) · [Architecture](ARCHITECTURE.md)
 
 ## Summary
 
@@ -38,20 +38,20 @@
 
 | Feature            | Status      | Scope | Summary                                                              | Docs                                      |
 | ------------------ | ----------- | ----- | -------------------------------------------------------------------- | ----------------------------------------- |
-| Движение и рывок   | in progress | MVP   | 8 направлений по осям мира; рывок с неуязвимостью и кулдауном         | [design](features/movement/design.md)     |
-| Бой и патроны      | in progress | MVP   | Удар по дуге и хитскан-выстрел; патроны только за попадания ударом    | [design](features/combat-core/design.md)  |
-| Камера             | in progress | MVP   | Фиксированный наклон, следует за игроком с опережением к прицелу      | —                                         |
-| Манекен            | in progress | MVP   | Неподвижная цель с возрождением для настройки боя                     | —                                         |
-| Отладочный HUD     | in progress | MVP   | F1: все настраиваемые числа правятся на лету                          | —                                         |
-| Комната-арена      | in progress | MVP   | Комната строится из данных: размер, препятствия, точки появления      | —                                         |
-| Враги и волны      | designed    | MVP   | Налётчик, стрелок, тяжёлый; у каждой атаки телеграф; враги приходят волнами | [design](features/enemies/design.md) |
-| Отдача от ударов   | idea        | MVP   | Хит-стоп и тряска камеры                                              | —                                         |
-| Забег              | in progress | MVP   | Этаж → зачистка → имплант → следующий этаж; сид забега и этажа        | [design](features/run/design.md)          |
-| Импланты           | in progress | MVP   | 15 апгрейдов как данные, выбор 1 из 3                                 | [design](features/implants/design.md)     |
-| Мини-босс          | idea        | MVP   | Бой на 41-м этаже, конец прототипа                                    | —                                         |
-| Игровой HUD        | idea        | MVP   | Здоровье, патроны, этаж                                               | —                                         |
-| Экран смерти       | idea        | MVP   | Этаж, причина смерти, сид                                             | —                                         |
-| Звук               | idea        | MVP   | Минимум: удар, выстрел, попадание, смерть                             | —                                         |
+| Движение и рывок   | implemented | MVP   | 8 направлений по осям мира; рывок с неуязвимостью и кулдауном         | [design](features/movement/design.md)     |
+| Бой и патроны      | implemented | MVP   | Удар по дуге и хитскан-выстрел; патроны только за попадания ударом    | [design](features/combat-core/design.md)  |
+| Камера             | implemented | MVP   | Фиксированный наклон, следует за игроком с опережением к прицелу      | —                                         |
+| Манекен            | implemented | MVP   | Неподвижная цель с возрождением для настройки боя                     | —                                         |
+| Отладочный HUD     | implemented | MVP   | F1: все настраиваемые числа правятся на лету                          | —                                         |
+| Комната-арена      | implemented | MVP   | Комната строится из данных: размер, препятствия, точки появления      | —                                         |
+| Враги и волны      | implemented | MVP   | Налётчик, стрелок, тяжёлый; у каждой атаки телеграф; враги приходят волнами | [design](features/enemies/design.md) |
+| Отдача от ударов   | implemented | MVP   | Хит-стоп и тряска камеры                                              | —                                         |
+| Забег              | implemented | MVP   | Этаж → зачистка → имплант → следующий этаж; сид забега и этажа        | [design](features/run/design.md)          |
+| Импланты           | implemented | MVP   | 15 апгрейдов как данные, выбор 1 из 3                                 | [design](features/implants/design.md)     |
+| Мини-босс          | implemented | MVP   | «Управдом» на 41-м этаже: удар по площади, рывок, залп, вторая фаза   | [design](features/enemies/design.md)      |
+| Игровой HUD        | implemented | MVP   | Здоровье, патроны, этаж                                               | —                                         |
+| Экран смерти       | implemented | MVP   | Этаж, кто убил, сид, время, импланты; экран победы                    | —                                         |
+| Звук               | implemented | MVP   | 11 синтезированных эффектов: удар, выстрел, попадание, рывок, смерть   | —                                         |
 | Метапрогрессия     | idea        | later | Что остаётся между забегами                                           | —                                         |
 | Биомы и боссы      | idea        | later | Смена обстановки каждые 10 этажей                                     | —                                         |
 | Геймпад            | idea        | later | Второй стик — прицел                                                  | —                                         |
@@ -87,5 +87,7 @@
   - 3D дороже 2D на старте — в M1 заложен запасной день.
 
 ## Change log
+
+**0.2 (2026-11-28):** прототип собран: враги, волны, забег 50→41, импланты, мини-босс, интерфейс, звук; заметки [враги](features/enemies/design.md), [забег](features/run/design.md), [импланты](features/implants/design.md).
 
 **0.1 (2026-11-28):** первый вариант; заметки [движение](features/movement/design.md) и [бой](features/combat-core/design.md); D-001…D-005.
