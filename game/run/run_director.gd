@@ -52,9 +52,11 @@ func setup(
 	_waves.cleared.connect(_on_floor_cleared)
 
 
-## Starts a new run on floor 50.
-func begin(run_seed: int) -> void:
+## Starts a new run on floor 50. `start_floor` (50..41) jumps straight to a lower
+## floor without implants: a debug entry for testing late floors and the boss.
+func begin(run_seed: int, start_floor: int = RunPlanner.FIRST_FLOOR) -> void:
 	run = RunState.start(run_seed)
+	run.floor_index = clampi(RunPlanner.FIRST_FLOOR - start_floor, 0, run.floors.size() - 1)
 	elapsed = 0.0
 	_killer = ""
 	_offer.clear()

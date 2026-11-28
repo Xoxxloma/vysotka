@@ -43,6 +43,20 @@ func apply_hit(hit: HitInfo) -> bool:
 	return true
 
 
+## Changes the maximum. A higher maximum also heals by the gain when `heal_gain`
+## is true (never a dead actor); a lower one clamps hp. Emits `changed` once.
+func set_max_hp(value: float, heal_gain: bool = true) -> void:
+	var new_max := maxf(value, 0.0)
+	if is_equal_approx(new_max, max_hp):
+		return
+	var gain := new_max - max_hp
+	max_hp = new_max
+	if gain > 0.0 and heal_gain and not _dead:
+		hp += gain
+	hp = minf(hp, max_hp)
+	changed.emit(hp, max_hp)
+
+
 func heal(amount: float) -> void:
 	if _dead or amount <= 0.0:
 		return

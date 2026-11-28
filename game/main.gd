@@ -2,7 +2,8 @@
 ## Composes the room, the player, the camera, the weapons, the wave and run
 ## directors and the UI; the rules live in those systems, not here.
 ##
-## Command line (after `--`): seed=123456 starts that run.
+## Command line (after `--`): seed=123456 starts that run; floor=41 starts it on
+## that floor (debug: late floors and the boss without playing through).
 extends Node3D
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -73,9 +74,10 @@ func _ready() -> void:
 	overlay.bind(director)
 
 	var run_seed := _take_seed()
+	var start_floor := _user_argument("floor", RunPlanner.FIRST_FLOOR)
 	# In the log on purpose: a bug report with this line can be replayed.
 	print("run started: seed=%d" % run_seed)
-	director.begin(run_seed)
+	director.begin(run_seed, start_floor)
 
 
 func _process(_delta: float) -> void:
@@ -104,12 +106,20 @@ func restart(run_seed: int) -> void:
 func _take_seed() -> int:
 	var run_seed := pending_seed
 	pending_seed = 0
-	for argument in OS.get_cmdline_user_args():
-		if run_seed == 0 and argument.begins_with("seed="):
-			run_seed = int(argument.trim_prefix("seed="))
+	if run_seed == 0:
+		run_seed = _user_argument("seed", 0)
 	if run_seed == 0:
 		run_seed = RunState.random_seed()
 	return run_seed
+
+
+## Integer value of `name=123` given after `--` on the command line, or `fallback`.
+static func _user_argument(argument_name: String, fallback: int) -> int:
+	var prefix := argument_name + "="
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with(prefix):
+			return int(argument.trim_prefix(prefix))
+	return fallback
 
 
 func _on_floor_started(plan: FloorPlan) -> void:

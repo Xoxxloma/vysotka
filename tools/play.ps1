@@ -5,6 +5,8 @@
 #   powershell -ExecutionPolicy Bypass -File tools\play.ps1 -Playground    # grey test room with dummies
 param(
     [int]$Seed = 0,
+    # Debug: start on this floor (50..41) without implants, e.g. -Floor 41 for the boss.
+    [int]$Floor = 0,
     [switch]$Playground
 )
 
@@ -21,5 +23,8 @@ if (-not (Test-Path $godot)) {
 
 $arguments = @("--path", $game)
 if ($Playground) { $arguments += "res://playground.tscn" }
-if ($Seed -ne 0) { $arguments += @("--", "seed=$Seed") }
+$userArgs = @()
+if ($Seed -ne 0) { $userArgs += "seed=$Seed" }
+if ($Floor -ne 0) { $userArgs += "floor=$Floor" }
+if ($userArgs.Count -gt 0) { $arguments += @("--") + $userArgs }
 & $godot @arguments

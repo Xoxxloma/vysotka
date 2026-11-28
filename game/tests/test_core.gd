@@ -61,6 +61,28 @@ func test_heal_clamps_and_skips_dead() -> bool:
 	return true
 
 
+func test_set_max_hp_heals_gain_and_clamps_loss() -> bool:
+	var health := _make_health(6.0)
+	health.apply_hit(HitInfo.make(4.0, HitInfo.KIND_MELEE))
+	var changes := [0]
+	health.changed.connect(func(_hp: float, _max: float) -> void: changes[0] += 1)
+	health.set_max_hp(8.0)
+	check_near(health.max_hp, 8.0, "maximum raised")
+	check_near(health.hp, 4.0, "raising the maximum heals by the gain (2 + 2)")
+	check_eq(changes[0], 1, "changed emitted once")
+	health.set_max_hp(10.0, false)
+	check_near(health.hp, 4.0, "heal_gain = false raises only the maximum")
+	health.set_max_hp(3.0)
+	check_near(health.hp, 3.0, "lowering the maximum clamps hp")
+	check(not health.is_dead(), "clamping does not kill")
+	health.set_max_hp(3.0)
+	check_eq(changes[0], 3, "setting the same maximum emits nothing")
+	health.apply_hit(HitInfo.make(99.0, HitInfo.KIND_MELEE))
+	health.set_max_hp(9.0)
+	check_near(health.hp, 0.0, "a dead actor is not healed by a higher maximum")
+	return true
+
+
 func test_hurtbox_forwards_to_health() -> bool:
 	var health := _make_health(4.0)
 	var hurtbox := Hurtbox.new()
