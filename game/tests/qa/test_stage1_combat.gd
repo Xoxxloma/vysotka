@@ -420,6 +420,34 @@ func test_swing_does_not_reach_through_an_obstacle() -> bool:
 	return true
 
 
+## Edge case: the player dies during the windup.
+func test_swing_of_a_player_who_died_in_the_windup_deals_no_damage() -> bool:
+	if not await start_game():
+		return true
+	var target := dummies[1]
+	await place_player(target.global_position.x, target.global_position.z + 1.5)
+	if not await aim_at(target.global_position):
+		return true
+	# A long windup makes the moment easy to hit; the rule does not depend on its length.
+	hud.get_spin_box(&"melee/windup").value = 0.2
+	var swings := [0]
+	listen(melee.swing_started, func() -> void: swings[0] += 1)
+	press(&"melee")
+	for i in 6:
+		await physics_frames(1)
+		if swings[0] > 0:
+			break
+	release(&"melee")
+	check_eq(swings[0], 1, "control: the swing started")
+	check_near(target.health.hp, tuned(&"dummy/hp"), "control: the hit has not landed yet")
+	check(player_hit(99.0), "control: the player took a lethal hit")
+	check(player.health.is_dead(), "control: the player is dead")
+	await physics_frames(40)
+	check_near(target.health.hp, tuned(&"dummy/hp"), "edge case: the swing of a dead player deals no damage")
+	check_eq(gun.ammo, roundi(tuned(&"gun/ammo_max")), "and returns no ammo")
+	return true
+
+
 ## A scripted random fight. The magazine is checked against a ledger kept from the
 ## outside: it may only go down by shots and up by melee hits that dealt damage.
 func test_random_fight_keeps_the_ammo_ledger() -> bool:

@@ -47,16 +47,33 @@ func start_game() -> bool:
 		_window_size_before = tree.root.size
 	tree.root.size = WINDOW_SIZE
 	_reset_input()
+	Tuning.clear_modifiers()
 	Tuning.reset_all()
-	var packed := load(MAIN_SCENE) as PackedScene
+	var packed := load(scene_path()) as PackedScene
 	if packed == null:
-		failures.append("cannot load %s" % MAIN_SCENE)
+		failures.append("cannot load %s" % scene_path())
 		return false
 	var scene := packed.instantiate()
 	tree.root.add_child(scene)
 	tree.current_scene = scene
 	await physics_frames(3)
 	return bind()
+
+
+## The scene these tests run. Other bases override it.
+func scene_path() -> String:
+	return MAIN_SCENE
+
+
+## Removes the scene before the test ends (to look at what it left behind).
+func stop_game() -> void:
+	_reset_input()
+	if is_instance_valid(tree.current_scene):
+		var scene := tree.current_scene
+		tree.current_scene = null
+		scene.queue_free()
+	main = null
+	await frames(3)
 
 
 ## Re-reads the nodes of the current scene (call again after a restart).
@@ -96,6 +113,8 @@ func cleanup() -> void:
 		var scene := tree.current_scene
 		tree.current_scene = null
 		scene.queue_free()
+	# Implants taken in a run stay in Tuning until the next run starts: not past this test.
+	Tuning.clear_modifiers()
 	Tuning.reset_all()
 	if tree != null and _window_size_before != Vector2i.ZERO:
 		tree.root.size = _window_size_before

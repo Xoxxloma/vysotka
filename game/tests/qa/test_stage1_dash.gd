@@ -209,6 +209,90 @@ func test_dash_into_a_wall_keeps_full_invulnerability_time() -> bool:
 	return true
 
 
+## Rule 8 (and combat rule 8): an attack pressed during the dash waits for its end.
+func test_attack_pressed_during_the_dash_comes_out_right_after_it() -> bool:
+	if not await start_game():
+		return true
+	await place_player(-8.0, 3.0)
+	if not await aim_at(Vector3(8.0, 0.0, 3.0)):
+		return true
+	var tick := [0]
+	var shot_ticks: Array[int] = []
+	var swing_ticks: Array[int] = []
+	var during_dash := [0]
+	listen(gun.fired, func(_from: Vector3, _to: Vector3) -> void:
+		shot_ticks.append(tick[0])
+		if player.is_dashing():
+			during_dash[0] += 1)
+	listen(melee.swing_started, func() -> void:
+		swing_ticks.append(tick[0])
+		if player.is_dashing():
+			during_dash[0] += 1)
+	var dash_end_tick := -1
+	var was_dashing := false
+	for i in 40:
+		tick[0] = i
+		if i == 0:
+			press(&"dash")
+		if i == 2:
+			release(&"dash")
+		if i == 4:
+			press(&"shoot")
+			press(&"melee")
+		if i == 6:
+			release(&"shoot")
+			release(&"melee")
+		await physics_frames(1)
+		if was_dashing and not player.is_dashing() and dash_end_tick < 0:
+			dash_end_tick = i
+		was_dashing = player.is_dashing()
+	check(dash_end_tick > 6, "control: the attacks were pressed while the dash was running")
+	check_eq(during_dash[0], 0, "rule 8: no attack comes out while the dash is running")
+	check_eq(shot_ticks.size(), 1, "rule 8: the shot pressed during the dash is not lost")
+	check_eq(swing_ticks.size(), 1, "rule 8: the swing pressed during the dash is not lost")
+	if shot_ticks.size() == 1 and swing_ticks.size() == 1:
+		check(shot_ticks[0] >= dash_end_tick and shot_ticks[0] <= dash_end_tick + 2, "rule 8: the shot comes out right after the dash")
+		check(swing_ticks[0] >= dash_end_tick and swing_ticks[0] <= dash_end_tick + 2, "rule 8: the swing comes out right after the dash")
+	return true
+
+
+## Edge case: damage that arrives in the last tick of the dash is ignored, even from
+## an attacker that acts after the player in that tick.
+func test_hit_in_the_last_dash_tick_is_ignored() -> bool:
+	if not await start_game():
+		return true
+	await place_player(-6.0, 2.0)
+	press(&"move_right")
+	await physics_frames(20)
+	var dash_step := tuned(&"player/dash_speed") / Engine.physics_ticks_per_second
+	var run_step := tuned(&"player/speed") / Engine.physics_ticks_per_second
+	var last := [player.global_position]
+	var full_ticks := [0]
+	var tried := [false]
+	var landed := [false]
+	var last_tick_step := [0.0]
+	var probe := TickProbe.new()
+	probe.on_tick = func() -> void:
+		var moved := player.global_position.distance_to(last[0])
+		last[0] = player.global_position
+		if moved >= dash_step * 0.95:
+			full_ticks[0] += 1
+		elif full_ticks[0] > 0 and not tried[0]:
+			# The tick right after the full-speed ones: the dash spends its remainder here.
+			tried[0] = true
+			last_tick_step[0] = moved
+			landed[0] = player_hit(1.0)
+	add_node(probe)
+	await tap(&"dash")
+	await physics_frames(20)
+	probe.on_tick = Callable()
+	release_all()
+	check(tried[0], "control: an attack was made in the tick where the dash ends")
+	check(last_tick_step[0] > run_step * 1.2, "control: the player still moved faster than a run in that tick")
+	check(not landed[0], "edge case: a hit in the last tick of the dash is ignored")
+	return true
+
+
 ## Movement design, rule 9 and its open question: in M1 enemy bodies are solid for
 ## the dash. Whatever the angle, the player never ends up inside the enemy.
 func test_dash_never_overlaps_an_enemy_body() -> bool:
