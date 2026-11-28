@@ -17,6 +17,9 @@ signal run_ended(summary: Dictionary)
 
 enum State { IDLE, FIGHT, CHOOSING, DEAD, VICTORY }
 
+## Group every enemy projectile joins (EnemyProjectile.GROUP).
+const ENEMY_PROJECTILE_GROUP := &"enemy_projectiles"
+
 var state: State = State.IDLE
 var run: RunState
 ## Seconds of fighting so far (the clock stops while choosing an implant).
@@ -136,6 +139,9 @@ func _make_waves(plan: FloorPlan) -> Array[WaveDef]:
 func _on_floor_cleared() -> void:
 	if state != State.FIGHT:
 		return
+	# A cleared floor is safe: a shot still in the air must not hit a player who
+	# can no longer move (implant choice, victory screen).
+	get_tree().call_group(ENEMY_PROJECTILE_GROUP, &"queue_free")
 	if run.is_last_floor():
 		_set_state(State.VICTORY)
 		run_ended.emit(summary())

@@ -43,6 +43,9 @@ func _ready() -> void:
 	var pause := PauseOverlay.new()
 	pause.name = "PauseOverlay"
 	add_child(pause)
+	# This scene gets no input while the tree is paused, so the pause screen forwards R and N.
+	pause.restart_requested.connect(func() -> void: restart(director.run.run_seed))
+	pause.new_run_requested.connect(func() -> void: restart(0))
 
 	arena = Arena.new()
 	arena.name = "Arena"

@@ -24,5 +24,10 @@ func _initialize() -> void:
 		printerr("FAIL smoke: the main scene left the tree before frame %d" % frame_count)
 		quit(1)
 		return
+	# Free the scene and let the audio server drop its voices before the process ends:
+	# a sound still playing at quit is reported as leaked objects and would hide a real leak.
+	scene.queue_free()
+	for i in 4:
+		await process_frame
 	print("SMOKE DONE frames=%d" % frame_count)
 	quit(0)

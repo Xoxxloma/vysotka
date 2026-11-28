@@ -33,6 +33,10 @@ func _initialize() -> void:
 	if files.is_empty():
 		_failed += 1
 		printerr("FAIL no test files found in %s" % TEST_DIR)
+	# Let freed nodes go and the audio server drop its voices before the process ends:
+	# a sound still playing at quit is reported as leaked objects and would hide a real leak.
+	for i in 4:
+		await process_frame
 	print("Results: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 

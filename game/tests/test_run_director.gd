@@ -141,6 +141,23 @@ func test_choose_rejects_what_is_not_on_offer() -> bool:
 	return true
 
 
+func test_clearing_a_floor_removes_enemy_shots_in_flight() -> bool:
+	_build()
+	_director.begin(42)
+	var shot := Node3D.new()
+	shot.add_to_group(RunDirector.ENEMY_PROJECTILE_GROUP)
+	add_node(shot)
+	await physics_frames(2)
+	check(is_instance_valid(shot), "a shot lives while the fight goes on")
+	await _clear_floor()
+	await frames(2)
+	check_eq(_director.state, RunDirector.State.CHOOSING, "floor cleared")
+	check(not is_instance_valid(shot), "a shot still in the air is removed when the floor is cleared")
+	check_eq(RunDirector.ENEMY_PROJECTILE_GROUP, EnemyProjectile.GROUP, "the director uses the projectile's own group")
+	_teardown()
+	return true
+
+
 func test_clock_runs_only_while_fighting() -> bool:
 	_build()
 	_director.begin(42)

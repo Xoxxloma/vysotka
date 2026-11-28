@@ -3,6 +3,11 @@
 class_name PauseOverlay
 extends CanvasLayer
 
+## R or N pressed on the pause screen. The scene that owns the overlay restarts;
+## while the tree is paused that scene gets no input of its own.
+signal restart_requested
+signal new_run_requested
+
 const CONTROLS := (
 	"WASD — движение        мышь — прицел\n"
 	+ "ЛКМ — удар        ПКМ — выстрел        пробел — рывок\n"
@@ -48,8 +53,18 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"pause"):
 		set_paused(not is_paused())
 		get_viewport().set_input_as_handled()
-	elif is_paused() and event.is_action_pressed(&"quit_game"):
+	elif not is_paused():
+		return
+	elif event.is_action_pressed(&"quit_game"):
 		get_tree().quit()
+	elif event.is_action_pressed(&"restart"):
+		set_paused(false)
+		get_viewport().set_input_as_handled()
+		restart_requested.emit()
+	elif event.is_action_pressed(&"new_run"):
+		set_paused(false)
+		get_viewport().set_input_as_handled()
+		new_run_requested.emit()
 
 
 func is_paused() -> bool:
