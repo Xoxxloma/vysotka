@@ -69,6 +69,8 @@ func test_wider_agent_gets_its_own_route() -> bool:
 	layout.obstacles = [Rect2(-1.0, -6.0, 2.0, 5.4), Rect2(-1.0, 0.6, 2.0, 5.4)]
 	var nav := RoomNav.new(layout, 0.45)
 	var wide := nav.with_radius(0.7)
+	check_eq(nav.bounds(), Rect2(-10.0, -6.0, 20.0, 12.0), "bounds are the room's inner rectangle")
+	check_eq(nav.with_radius(0.7).bounds(), nav.bounds(), "navs of other sizes share the room bounds")
 	check(nav.with_radius(0.45) == nav, "the same radius returns the same nav")
 	check(nav.with_radius(0.7) == wide, "navs for other sizes are cached")
 	var from := Vector3(-6.0, 0.0, 0.0)

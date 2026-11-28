@@ -33,6 +33,11 @@ func _init(layout: RoomLayout, p_agent_radius: float = 0.45) -> void:
 				_grid.set_point_solid(cell, true)
 
 
+## Inner rectangle of the room on XZ (x = world X, y = world Z), same as RoomLayout.bounds().
+func bounds() -> Rect2:
+	return _layout.bounds()
+
+
 ## Pathfinding over the same room for a wider (or narrower) agent. Bigger enemies
 ## must use this, or their routes cut corners their body cannot pass.
 ## Returns this nav when the radius already matches; results are cached.

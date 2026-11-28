@@ -22,6 +22,9 @@ func _ready() -> void:
 	hud = DebugHud.new()
 	hud.name = "DebugHud"
 	add_child(hud)
+	var pause := PauseOverlay.new()
+	pause.name = "PauseOverlay"
+	add_child(pause)
 
 	arena = Arena.new()
 	arena.name = "Arena"

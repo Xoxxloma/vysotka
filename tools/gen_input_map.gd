@@ -18,6 +18,8 @@ const KEY_ACTIONS: Dictionary[String, Key] = {
 	"choose_2": KEY_2,
 	"choose_3": KEY_3,
 	"new_run": KEY_N,
+	"quit_game": KEY_Q,
+	"toggle_fullscreen": KEY_F11,
 }
 
 const MOUSE_ACTIONS: Dictionary[String, MouseButton] = {

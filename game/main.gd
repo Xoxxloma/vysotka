@@ -40,6 +40,9 @@ func _ready() -> void:
 	overlay = RunOverlay.new()
 	overlay.name = "RunOverlay"
 	add_child(overlay)
+	var pause := PauseOverlay.new()
+	pause.name = "PauseOverlay"
+	add_child(pause)
 
 	arena = Arena.new()
 	arena.name = "Arena"
