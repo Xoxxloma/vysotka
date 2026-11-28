@@ -1,34 +1,45 @@
-## Entry scene. Owned by the architect: composes the room, the player, the
-## camera, the weapons, the targets and the debug HUD.
+## Entry scene: the run from floor 50 down to 41. Owned by the architect.
+## Composes the room, the player, the camera, the weapons, the wave and run
+## directors and the UI; the rules live in those systems, not here.
+##
+## Command line (after `--`): seed=123456 starts that run.
 extends Node3D
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CAMERA_SCENE := preload("res://camera/camera_rig.tscn")
 const LOADOUT_SCENE := preload("res://weapons/loadout.tscn")
-const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
+const ENEMY_SCENES: Dictionary[StringName, PackedScene] = {
+	RunPlanner.RAIDER: preload("res://enemies/raider.tscn"),
+	RunPlanner.SHOOTER: preload("res://enemies/shooter.tscn"),
+	RunPlanner.HEAVY: preload("res://enemies/heavy.tscn"),
+	# Stand-in until res://enemies/miniboss.tscn lands.
+	RunPlanner.MINIBOSS: preload("res://enemies/heavy.tscn"),
+}
 
-## Metres of floor the default lens shows around the focus (pitch 55, distance 24, fov 38).
-const CAMERA_MARGIN_X := 9.0
-const CAMERA_MARGIN_NORTH := 6.5
-const CAMERA_MARGIN_SOUTH := 7.0
-
-const COLOR_BACKGROUND := Color(0.02, 0.02, 0.04)
-const COLOR_AMBIENT := Color(0.35, 0.4, 0.6)
+## Seed for the next scene load; 0 means "pick a random one". Static, so it
+## survives reload_current_scene().
+static var pending_seed: int = 0
 
 var arena: Arena
 var player: Player
 var camera_rig: CameraRig
 var loadout: Loadout
+var waves: WaveDirector
+var director: RunDirector
 var hud: DebugHud
+var overlay: RunOverlay
 
 
 func _ready() -> void:
-	_setup_environment()
+	Stage.add_lighting(self)
 
-	# The HUD goes first: it must hear the gun announce its ammo in _ready().
+	# UI goes first: it must hear the gun announce its ammo in _ready().
 	hud = DebugHud.new()
 	hud.name = "DebugHud"
 	add_child(hud)
+	overlay = RunOverlay.new()
+	overlay.name = "RunOverlay"
+	add_child(overlay)
 
 	arena = Arena.new()
 	arena.name = "Arena"
@@ -44,66 +55,66 @@ func _ready() -> void:
 	camera_rig = CAMERA_SCENE.instantiate()
 	camera_rig.target = player
 	add_child(camera_rig)
-	camera_rig.set_bounds(camera_bounds(arena.get_bounds()))
-	camera_rig.snap_to_target()
 
-	for spawn in arena.get_enemy_spawns():
-		var dummy: Dummy = DUMMY_SCENE.instantiate()
-		dummy.position = spawn
-		add_child(dummy)
+	var feel := FeelDirector.new()
+	feel.name = "FeelDirector"
+	add_child(feel)
 
+	waves = WaveDirector.new()
+	waves.name = "WaveDirector"
+	add_child(waves)
 
-## Where the camera focus may travel so the view never shows the void outside the
-## room: the room shrunk by what the lens already sees around the focus. A room
-## smaller than the view pins the camera to one point.
-static func camera_bounds(room: Rect2) -> Rect2:
-	var left := room.position.x + CAMERA_MARGIN_X
-	var right := room.end.x - CAMERA_MARGIN_X
-	var top := room.position.y + CAMERA_MARGIN_NORTH
-	var bottom := room.end.y - CAMERA_MARGIN_SOUTH
-	if left > right:
-		left = (left + right) * 0.5
-		right = left
-	if top > bottom:
-		top = (top + bottom) * 0.5
-		bottom = top
-	return Rect2(left, top, right - left, bottom - top)
+	director = RunDirector.new()
+	director.name = "RunDirector"
+	add_child(director)
+	director.setup(arena, player, waves, ENEMY_SCENES)
+	director.floor_started.connect(_on_floor_started)
+	director.state_changed.connect(_on_state_changed)
+	overlay.bind(director)
+
+	director.begin(_take_seed())
 
 
 func _process(_delta: float) -> void:
-	# Clicks on the debug panel must not attack; a dead player does not attack either.
-	loadout.enabled = not player.health.is_dead() and not hud.is_pointer_over()
+	# Weapons work only in a fight, for a living player, and not through the debug panel.
+	loadout.enabled = (
+		director.state == RunDirector.State.FIGHT
+		and not player.health.is_dead()
+		and not hud.is_pointer_over()
+	)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"restart"):
-		# Tuning is an autoload, so tuned values survive the reload.
-		get_tree().reload_current_scene()
+		restart(director.run.run_seed)
+	elif event.is_action_pressed(&"new_run"):
+		restart(0)
 
 
-func _setup_environment() -> void:
-	var environment := Environment.new()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = COLOR_BACKGROUND
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = COLOR_AMBIENT
-	environment.ambient_light_energy = 0.7
-	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.glow_enabled = true
-	environment.glow_intensity = 0.6
-	environment.fog_enabled = true
-	environment.fog_light_color = Color(0.1, 0.12, 0.2)
-	environment.fog_density = 0.008
+## Reloads the scene and starts a run with `run_seed` (0 = a random seed).
+## Tuning is an autoload, so values tuned in the debug HUD survive.
+func restart(run_seed: int) -> void:
+	pending_seed = run_seed
+	get_tree().reload_current_scene()
 
-	var world := WorldEnvironment.new()
-	world.name = "WorldEnvironment"
-	world.environment = environment
-	add_child(world)
 
-	var sun := DirectionalLight3D.new()
-	sun.name = "KeyLight"
-	sun.rotation_degrees = Vector3(-58.0, 35.0, 0.0)
-	sun.light_energy = 0.9
-	sun.light_color = Color(0.85, 0.9, 1.0)
-	sun.shadow_enabled = true
-	add_child(sun)
+func _take_seed() -> int:
+	var run_seed := pending_seed
+	pending_seed = 0
+	for argument in OS.get_cmdline_user_args():
+		if run_seed == 0 and argument.begins_with("seed="):
+			run_seed = int(argument.trim_prefix("seed="))
+	if run_seed == 0:
+		run_seed = RunState.random_seed()
+	return run_seed
+
+
+func _on_floor_started(_plan: FloorPlan) -> void:
+	camera_rig.set_bounds(Stage.camera_bounds(arena.get_bounds()))
+	camera_rig.snap_to_target()
+
+
+func _on_state_changed(state: RunDirector.State) -> void:
+	# The player stands still while choosing an implant; death disables control by itself.
+	if not player.health.is_dead():
+		player.control_enabled = state == RunDirector.State.FIGHT

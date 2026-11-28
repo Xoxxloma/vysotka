@@ -15,8 +15,10 @@ func _initialize() -> void:
 	if args.size() > 1:
 		frame_count = maxi(int(args[1]), 1)
 	var scene_path: String = ProjectSettings.get_setting("application/run/main_scene")
-	if args.size() > 2:
-		scene_path = args[2]
+	# Other arguments (seed=42) are left for the scene to read.
+	for argument in args:
+		if argument.begins_with("res://"):
+			scene_path = argument
 
 	var packed := load(scene_path) as PackedScene
 	if packed == null:
