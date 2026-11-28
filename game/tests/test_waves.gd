@@ -27,13 +27,21 @@ class WaveStubEnemy:
 		return true
 
 
+## A boss-like stub: announces reinforcements with summoned() before they enter the tree.
+class SummonerStub:
+	extends WaveStubEnemy
+
+	@warning_ignore("unused_signal")
+	signal summoned(enemy: Node3D)
+
+
 var _arena: Arena
 var _target: Node3D
 var _director: WaveDirector
 
 
-func _stub_scene(kind: StringName) -> PackedScene:
-	var root := WaveStubEnemy.new()
+func _stub_node(kind: StringName, summoner: bool = false) -> WaveStubEnemy:
+	var root: WaveStubEnemy = SummonerStub.new() if summoner else WaveStubEnemy.new()
 	root.name = "Stub"
 	root.set_meta(&"kind", kind)
 	var health := Health.new()
@@ -41,6 +49,11 @@ func _stub_scene(kind: StringName) -> PackedScene:
 	health.max_hp = 1.0
 	root.add_child(health)
 	health.owner = root
+	return root
+
+
+func _stub_scene(kind: StringName, summoner: bool = false) -> PackedScene:
+	var root := _stub_node(kind, summoner)
 	var scene := PackedScene.new()
 	var error := scene.pack(root)
 	root.free()
@@ -336,4 +349,64 @@ func test_enemy_freed_without_dying_does_not_hold_the_wave() -> bool:
 	check_eq(_director.alive_count(), 0, "freed enemies are not counted")
 	_director.advance(DT)
 	check_eq(_director.wave_index, 1, "the next wave starts")
+	return true
+
+
+func test_summoned_enemy_holds_the_floor() -> bool:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	var cleared_count := [0]
+	_director.cleared.connect(func() -> void: cleared_count[0] += 1)
+	var waves: Array[WaveDef] = [_wave(_stub_scene(&"boss", true), 1)]
+	_director.start(waves, _arena, _target, _rng(1))
+	var boss := _director.get_enemies()[0]
+	check(boss.has_signal(&"summoned"), "the stub boss can summon")
+
+	# The boss announces the summon before adding it to the tree, as the contract says.
+	var summon := _stub_node(&"summon")
+	boss.emit_signal(&"summoned", summon)
+	check_eq(_director.alive_count(), 2, "the summon is counted before it enters the tree")
+	_director.add_child(summon)
+	boss.emit_signal(&"summoned", summon)
+	check_eq(_director.alive_count(), 2, "announcing it twice does not count it twice")
+
+	_kill(boss)
+	_director.advance(DT)
+	_director.advance(_tuned(&"wave/clear_beat") + 0.5)
+	check_eq(cleared_count[0], 0, "the floor is not cleared while the summon lives")
+	check(_director.is_running(), "still running")
+	_kill(summon)
+	_director.advance(DT)
+	_director.advance(_tuned(&"wave/clear_beat") + 0.1)
+	check_eq(cleared_count[0], 1, "cleared once the summon is dead")
+	_director.advance(5.0)
+	check_eq(cleared_count[0], 1, "and only once")
+	return true
+
+
+func test_adopted_enemy_freed_before_entering_the_tree() -> bool:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	var waves: Array[WaveDef] = [_wave(_stub_scene(&"a"), 1)]
+	_director.start(waves, _arena, _target, _rng(1))
+	var orphan := _stub_node(&"orphan")
+	_director.adopt(orphan)
+	check_eq(_director.alive_count(), 2, "adopted")
+	orphan.free()
+	_kill_all_valid()
+	_director.advance(DT)
+	check_eq(_director.alive_count(), 0, "a freed adoptee does not hold the floor")
+	return true
+
+
+func _kill_all_valid() -> void:
+	for enemy: Variant in _director.get_enemies():
+		if is_instance_valid(enemy):
+			_kill(enemy)
+
+
+func test_adopt_is_ignored_when_not_running() -> bool:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	var stray := _stub_node(&"stray")
+	add_node(stray)
+	_director.adopt(stray)
+	check_eq(_director.alive_count(), 0, "nothing is adopted before start()")
 	return true

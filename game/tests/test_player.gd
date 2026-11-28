@@ -12,7 +12,56 @@ func _release_all() -> void:
 		Input.action_release(action)
 
 
+## A body on the enemy layers with Health and a Hurtbox: enough for dash and shockwave rules.
+class TargetDummy:
+	extends StaticBody3D
+
+	var health: Health
+	var knockbacks: Array[Vector3] = []
+	var hits: Array[HitInfo] = []
+
+	func apply_knockback(impulse: Vector3) -> void:
+		knockbacks.append(impulse)
+
+
+func _spawn_enemy(at: Vector3) -> TargetDummy:
+	var enemy := TargetDummy.new()
+	enemy.collision_layer = Layers.ENEMY_BODY
+	enemy.collision_mask = 0
+	enemy.add_to_group(&"enemies")
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.4
+	capsule.height = 1.8
+	var body_shape := CollisionShape3D.new()
+	body_shape.shape = capsule
+	body_shape.position.y = 0.98
+	enemy.add_child(body_shape)
+	enemy.health = Health.new()
+	enemy.health.name = "Health"
+	enemy.health.max_hp = 10.0
+	enemy.add_child(enemy.health)
+	var hurtbox := Hurtbox.new()
+	hurtbox.name = "Hurtbox"
+	hurtbox.health = enemy.health
+	hurtbox.collision_layer = Layers.ENEMY_HURTBOX
+	hurtbox.collision_mask = 0
+	var hurt_shape := CollisionShape3D.new()
+	hurt_shape.shape = capsule
+	hurt_shape.position.y = 0.9
+	hurtbox.add_child(hurt_shape)
+	enemy.add_child(hurtbox)
+	enemy.health.damaged.connect(func(hit: HitInfo) -> void: enemy.hits.append(hit))
+	enemy.position = at
+	add_node(enemy)
+	return enemy
+
+
+func _flat_distance(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
 func _spawn() -> Player:
+	Tuning.remove_modifiers(&"test")
 	_release_all()
 	var player := PLAYER_SCENE.instantiate() as Player
 	add_node(player)
@@ -378,4 +427,203 @@ func test_teleport_moves_and_stops_the_body() -> bool:
 	check_near(player.velocity.length(), 0.0, "teleport stops the body")
 	await physics_frames(2)
 	check(player.global_position.is_equal_approx(Vector3(-5.0, 0.0, 2.0)), "and it stays there")
+	return true
+
+
+func test_hurt_blink_never_hides_the_body() -> bool:
+	var player := _spawn()
+	var body := player.get_node(^"Body") as MeshInstance3D
+	await physics_frames(2)
+	player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_CONTACT))
+	var looks: Dictionary[int, bool] = {}
+	var hidden := false
+	while player.is_hurt_invulnerable():
+		await frames(1)
+		hidden = hidden or not body.visible or not body.is_visible_in_tree()
+		var material := body.material_override
+		looks[material.get_instance_id() if material != null else 0] = true
+	check(not hidden, "the body stays visible through the whole hurt invulnerability")
+	check(looks.size() >= 3, "it flashes and then blinks between two looks (%d looks seen)" % looks.size())
+	await frames(2)
+	check(body.material_override == null, "the normal look is back afterwards")
+	return true
+
+
+func test_max_hp_follows_tuning() -> bool:
+	var player := _spawn()
+	await physics_frames(2)
+	check_near(player.health.max_hp, _tuned(&"player/max_hp"), "max hp comes from Tuning")
+	player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_CONTACT))
+	check_near(player.health.hp, 5.0, "one hit taken")
+	Tuning.add_modifier(&"test", &"player/max_hp", Tuning.Op.ADD, 2.0)
+	check_near(player.health.max_hp, 8.0, "a higher maximum applies at once")
+	check_near(player.health.hp, 7.0, "and heals by the gain")
+	Tuning.remove_modifiers(&"test")
+	check_near(player.health.max_hp, 6.0, "the maximum goes back")
+	check_near(player.health.hp, 6.0, "hp is cut to the lower maximum")
+	return true
+
+
+func test_dash_emits_player_dashed_once() -> bool:
+	var player := _spawn()
+	var dashed := [0]
+	var on_dashed := func() -> void: dashed[0] += 1
+	Events.player_dashed.connect(on_dashed)
+	await physics_frames(2)
+	Input.action_press(&"dash")
+	check(await _await_dash_end(player) > 0, "the dash ran")
+	Events.player_dashed.disconnect(on_dashed)
+	check_eq(dashed[0], 1, "player_dashed is emitted once per dash")
+	_release_all()
+	return true
+
+
+func test_dash_charges_recharge_one_at_a_time() -> bool:
+	var player := _spawn()
+	var seen: Array[Vector2i] = []
+	player.dash_charges_changed.connect(
+		func(current: int, maximum: int) -> void: seen.append(Vector2i(current, maximum))
+	)
+	await physics_frames(2)
+	check_eq(player.get_max_dash_charges(), 1, "one charge by default")
+	Tuning.add_modifier(&"test", &"player/dash_charges", Tuning.Op.ADD, 1.0)
+	await physics_frames(2)
+	check_eq(player.get_max_dash_charges(), 2, "the implant gives a second charge")
+	check_eq(player.get_dash_charges(), 2, "and it arrives full")
+	check_eq(str(seen), str([Vector2i(2, 2)]), "the HUD is told about the new maximum")
+
+	Input.action_press(&"dash")
+	check(await _await_dash_end(player) > 0, "first dash")
+	Input.action_release(&"dash")
+	Input.action_press(&"dash")
+	var waited := 0
+	while not player.is_dashing() and waited < 5:
+		await physics_frames(1)
+		waited += 1
+	check(player.is_dashing(), "the second charge dashes without waiting for the cooldown")
+	check(await _await_dash_end(player) >= 0, "second dash")
+	check_eq(player.get_dash_charges(), 0, "both charges are spent")
+
+	Input.action_release(&"dash")
+	Input.action_press(&"dash")
+	await physics_frames(6)
+	check(not player.is_dashing(), "no third dash without a charge")
+	Input.action_release(&"dash")
+
+	var cooldown_ticks := _ticks(_tuned(&"player/dash_cooldown"))
+	await physics_frames(cooldown_ticks)
+	check_eq(player.get_dash_charges(), 1, "one charge is back after one cooldown, not both")
+	await physics_frames(cooldown_ticks + 2)
+	check_eq(player.get_dash_charges(), 2, "the second one takes another cooldown")
+	Tuning.remove_modifiers(&"test")
+	await physics_frames(2)
+	check_eq(player.get_dash_charges(), 1, "without the implant the extra charge is gone")
+	_release_all()
+	return true
+
+
+func test_plain_dash_is_blocked_by_an_enemy() -> bool:
+	var player := _spawn()
+	var enemy := _spawn_enemy(Vector3(0.0, 0.0, -1.6))
+	await physics_frames(3)
+	Input.action_press(&"dash")
+	check(await _await_dash_end(player) > 0, "the dash ran")
+	check(player.global_position.z > -0.9, "an enemy body stops a normal dash")
+	check_near(enemy.health.hp, 10.0, "and it deals no damage")
+	_release_all()
+	return true
+
+
+func test_cutting_dash_passes_through_and_hits_once() -> bool:
+	var player := _spawn()
+	var enemy := _spawn_enemy(Vector3(0.0, 0.0, -1.6))
+	var far_enemy := _spawn_enemy(Vector3(3.0, 0.0, -1.6))
+	Tuning.add_modifier(&"test", &"dash/damage", Tuning.Op.SET, 2.0)
+	await physics_frames(3)
+	var layer_before := player.collision_layer
+	var mask_before := player.collision_mask
+	Input.action_press(&"dash")
+	check(await _await_dash_end(player) > 0, "the dash ran")
+	var expected := _tuned(&"player/dash_speed") * _tuned(&"player/dash_duration")
+	check(player.global_position.z < -expected + 0.05, "the dash went through the enemy")
+	check_near(enemy.health.hp, 8.0, "the enemy on the path takes dash/damage once")
+	check_eq(enemy.hits.size(), 1, "one hit per enemy per dash")
+	if enemy.hits.size() == 1:
+		check_eq(enemy.hits[0].kind, HitInfo.KIND_DASH, "the hit is a dash hit")
+		check(enemy.hits[0].source == player, "its source is the player")
+	check_near(far_enemy.health.hp, 10.0, "an enemy off the path is untouched")
+	check_eq(player.collision_layer, layer_before, "the body layer is restored")
+	check_eq(player.collision_mask, mask_before, "the body mask is restored")
+	check(not player.health.invulnerable, "the dash i-frames are over")
+	Tuning.remove_modifiers(&"test")
+	_release_all()
+	return true
+
+
+func test_cutting_dash_does_not_end_inside_an_enemy() -> bool:
+	var player := _spawn()
+	var reach := 22.0 * 0.16
+	# Right where a default dash would stop.
+	var enemy := _spawn_enemy(Vector3(0.0, 0.0, -reach))
+	Tuning.add_modifier(&"test", &"dash/damage", Tuning.Op.SET, 2.0)
+	await physics_frames(3)
+	Input.action_press(&"dash")
+	check(await _await_dash_end(player) > 0, "the dash ran")
+	var gap := _flat_distance(player.global_position, enemy.global_position)
+	check(gap >= 0.78, "the player ends clear of the enemy body (%.2f m apart)" % gap)
+	check_near(enemy.health.hp, 8.0, "and the enemy was cut on the way")
+	Tuning.remove_modifiers(&"test")
+	_release_all()
+	return true
+
+
+func test_hurt_shockwave_pushes_nearby_enemies() -> bool:
+	var player := _spawn()
+	var near := _spawn_enemy(Vector3(2.0, 0.0, 0.0))
+	var far := _spawn_enemy(Vector3(0.0, 0.0, 7.0))
+	await physics_frames(2)
+	player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_CONTACT))
+	check_eq(near.knockbacks.size(), 0, "no shockwave without the implant")
+	await physics_frames(_ticks(_tuned(&"player/hurt_invuln")) + 2)
+
+	Tuning.add_modifier(&"test", &"player/hurt_shockwave", Tuning.Op.SET, 1.0)
+	player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_CONTACT))
+	check_eq(near.knockbacks.size(), 1, "an enemy inside the radius is pushed")
+	if near.knockbacks.size() == 1:
+		var push := near.knockbacks[0]
+		check_near(push.length(), _tuned(&"player/shockwave_knockback"), "with the tuned force")
+		check(push.normalized().is_equal_approx(Vector3.RIGHT), "away from the player")
+	check_eq(far.knockbacks.size(), 0, "an enemy outside the radius is not")
+	check_near(near.health.hp, 10.0, "the shockwave deals no damage")
+	Tuning.remove_modifiers(&"test")
+	return true
+
+
+func test_aim_override_replaces_the_mouse() -> bool:
+	var camera := Camera3D.new()
+	add_node(camera)
+	camera.global_position = Vector3(0.0, 20.0, 0.0)
+	camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	camera.make_current()
+	var player := _spawn()
+	await physics_frames(3)
+	var mouse_direction := player.get_aim_direction()
+
+	player.set_aim_override(Vector3(3.0, 5.0, 4.0))
+	var expected := Vector3(0.6, 0.0, 0.8)
+	check(player.has_aim_override(), "the override is on")
+	check(player.get_aim_direction().is_equal_approx(expected), "the aim is the override, flat and normalized")
+	await physics_frames(3)
+	check(player.get_aim_direction().is_equal_approx(expected), "the mouse no longer changes it")
+	check((-player.weapon_mount.global_basis.z).is_equal_approx(expected), "the weapon mount follows the override")
+	var point := player.get_aim_point()
+	check(point.is_equal_approx(player.global_position + expected * Player.AIM_OVERRIDE_REACH), "the aim point is 5 m ahead")
+
+	player.clear_aim_override()
+	await physics_frames(3)
+	check(not player.has_aim_override(), "the override is off")
+	check(player.get_aim_direction().is_equal_approx(mouse_direction), "the mouse aims again")
+	player.set_aim_override(Vector3.BACK)
+	player.set_aim_override(Vector3.ZERO)
+	check(not player.has_aim_override(), "a zero direction clears the override")
 	return true

@@ -77,6 +77,7 @@ func start(
 
 ## Removes living enemies and forgets the floor (restart, floor change). Emits nothing.
 func stop() -> void:
+	_drop_freed_enemies()
 	for enemy in _alive.duplicate():
 		if is_instance_valid(enemy):
 			enemy.queue_free()
@@ -97,6 +98,7 @@ func advance(delta: float) -> void:
 				_state = State.TARGET_DEAD
 				return
 			_wave_time += delta
+			_drop_freed_enemies()
 			var is_last := wave_index >= wave_count - 1
 			if _alive.is_empty():
 				if is_last:
@@ -120,6 +122,23 @@ func alive_count() -> int:
 
 func get_enemies() -> Array[Node3D]:
 	return _alive.duplicate()
+
+
+## Counts an enemy this director did not spawn (a summon) like one of its own:
+## the floor is not cleared while it lives. The enemy may not be in the tree yet.
+func adopt(enemy: Node3D) -> void:
+	if enemy == null or _alive.has(enemy) or not is_running():
+		return
+	var health := enemy.get_node_or_null(^"Health") as Health
+	if health == null:
+		push_error("WaveDirector: %s has no Health child, the wave will not wait for it" % enemy.name)
+		return
+	if health.is_dead():
+		return
+	_alive.append(enemy)
+	health.died.connect(_on_enemy_died.bind(enemy), CONNECT_ONE_SHOT)
+	# One shot is not enough here: a summon enters the tree after it is adopted.
+	enemy.tree_exited.connect(_on_enemy_gone.bind(enemy))
 
 
 ## True from start() until the floor is cleared, stopped or the target dies.
@@ -241,13 +260,18 @@ func _spawn_enemy(scene: PackedScene, at: Vector3) -> void:
 		enemy.call(&"spawn_in", _tuned(&"wave/spawn_telegraph"))
 	else:
 		push_warning("WaveDirector: %s has no spawn_in(duration)" % enemy.name)
-	var health := enemy.get_node_or_null(^"Health") as Health
-	if health == null:
-		push_error("WaveDirector: %s has no Health child, the wave will not wait for it" % enemy.name)
-		return
-	_alive.append(enemy)
-	health.died.connect(_on_enemy_died.bind(enemy), CONNECT_ONE_SHOT)
-	enemy.tree_exiting.connect(_on_enemy_gone.bind(enemy), CONNECT_ONE_SHOT)
+	adopt(enemy)
+	# An enemy that calls reinforcements (the mini-boss) announces them with
+	# summoned(enemy) before it adds them to the tree.
+	if enemy.has_signal(&"summoned"):
+		enemy.connect(&"summoned", adopt)
+
+
+## An adopted enemy that was freed before it ever entered the tree leaves no signal behind.
+func _drop_freed_enemies() -> void:
+	for i in range(_alive.size() - 1, -1, -1):
+		if not is_instance_valid(_alive[i]):
+			_alive.remove_at(i)
 
 
 func _on_enemy_died(_hit: HitInfo, enemy: Node3D) -> void:
@@ -257,6 +281,8 @@ func _on_enemy_died(_hit: HitInfo, enemy: Node3D) -> void:
 ## An enemy removed without dying (freed by other code) must not hold the wave forever.
 func _on_enemy_gone(enemy: Node3D) -> void:
 	_alive.erase(enemy)
+	if is_instance_valid(enemy) and enemy.tree_exited.is_connected(_on_enemy_gone):
+		enemy.tree_exited.disconnect(_on_enemy_gone)
 
 
 func _on_target_died(_hit: HitInfo) -> void:
