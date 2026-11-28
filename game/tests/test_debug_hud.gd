@@ -1,0 +1,57 @@
+extends TestCase
+
+
+func _make_hud() -> DebugHud:
+	var hud := DebugHud.new()
+	add_node(hud)
+	return hud
+
+
+func test_lists_registered_keys_and_new_ones() -> bool:
+	Tuning.f(&"hudtest/first", 1.5)
+	var hud := _make_hud()
+	check(hud.get_spin_box(&"hudtest/first") != null, "key registered before the HUD has a row")
+	Tuning.f(&"hudtest/late", 3.0)
+	await frames(2)
+	var late := hud.get_spin_box(&"hudtest/late")
+	check(late != null, "key registered after the HUD gets a row")
+	if late != null:
+		check_near(late.value, 3.0, "row shows the current value")
+	return true
+
+
+func test_spin_box_and_tuning_stay_in_sync() -> bool:
+	Tuning.f(&"hudtest/sync", 2.0)
+	var hud := _make_hud()
+	var spin := hud.get_spin_box(&"hudtest/sync")
+	check(spin != null, "row exists")
+	if spin == null:
+		return true
+	spin.value = 4.25
+	check_near(Tuning.f(&"hudtest/sync", 2.0), 4.25, "editing the spin box writes Tuning")
+	Tuning.set_value(&"hudtest/sync", 0.5)
+	check_near(spin.value, 0.5, "Tuning changes update the spin box")
+	check(hud.changed_values_text().contains("hudtest/sync = 0.5"), "changed values are reported")
+	Tuning.reset_all()
+	check_near(spin.value, 2.0, "reset_all restores the spin box")
+	return true
+
+
+func test_toggle_hides_panel_and_pointer_check() -> bool:
+	var hud := _make_hud()
+	check(hud.is_panel_visible(), "panel is visible at start")
+	hud.toggle()
+	check(not hud.is_panel_visible(), "toggle hides the panel")
+	check(not hud.is_pointer_over(), "a hidden panel never captures the pointer")
+	hud.toggle()
+	check(hud.is_panel_visible(), "toggle shows it again")
+	return true
+
+
+func test_status_shows_ammo_from_events() -> bool:
+	var hud := _make_hud()
+	Events.ammo_changed.emit(3, 6)
+	await frames(2)
+	var status := hud.get_node(^"Status") as Label
+	check(status.text.contains("AMMO 3/6"), "status line shows ammo, got `%s`" % status.text)
+	return true

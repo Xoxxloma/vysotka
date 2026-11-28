@@ -53,6 +53,7 @@ Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или переме
 - `Health` (`game/core/health.gd`) — единственное место, где меняется hp. `invulnerable = true` игнорирует урон (рывок).
 - `Hurtbox.take_hit()` возвращает `true`, только если урон реально прошёл. На это опираются эффекты «при попадании» (восстановление патронов).
 - Актор сам слушает свой `Health.died` и сам себя убирает. Глобальные события шлёт в `Events`.
+- Отбрасывание применяет жертва: актор слушает свой `Health.damaged` и вызывает у себя `apply_knockback(hit.direction * hit.knockback)`. Атакующий `apply_knockback` не вызывает, иначе толчок удвоится.
 
 ## Автозагрузки
 
