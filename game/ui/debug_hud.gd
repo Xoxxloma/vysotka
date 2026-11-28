@@ -3,10 +3,12 @@
 class_name DebugHud
 extends CanvasLayer
 
-const PANEL_WIDTH := 380.0
-const SPIN_WIDTH := 110.0
+const PANEL_WIDTH := 330.0
+const SPIN_WIDTH := 100.0
+const HINT_CLOSED := "F1 — настройка   R — рестарт"
 
 var _panel: PanelContainer
+var _hint: Label
 var _rows: VBoxContainer
 var _status: Label
 var _spin_boxes: Dictionary[StringName, SpinBox] = {}
@@ -43,6 +45,7 @@ func _process(_delta: float) -> void:
 
 func toggle() -> void:
 	_panel.visible = not _panel.visible
+	_hint.visible = not _panel.visible
 
 
 func is_panel_visible() -> bool:
@@ -83,8 +86,18 @@ func _build_ui() -> void:
 	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_status)
 
+	_hint = Label.new()
+	_hint.name = "Hint"
+	_hint.text = HINT_CLOSED
+	_hint.position = Vector2(12.0, 8.0)
+	_hint.modulate = Color(1.0, 1.0, 1.0, 0.6)
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_hint)
+
+	# The panel starts closed so it does not cover the arena.
 	_panel = PanelContainer.new()
 	_panel.name = "Panel"
+	_panel.visible = false
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	_panel.offset_left = 8.0
 	_panel.offset_top = 8.0

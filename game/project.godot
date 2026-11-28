@@ -79,6 +79,10 @@ shoot={
 ]
 }
 
+[physics]
+
+common/physics_interpolation=true
+
 [layer_names]
 
 3d_physics/layer_1="world"
