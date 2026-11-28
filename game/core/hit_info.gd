@@ -5,6 +5,10 @@ extends RefCounted
 const KIND_MELEE := &"melee"
 const KIND_BULLET := &"bullet"
 const KIND_CONTACT := &"contact"
+## The player's dash passing through an enemy (implant). Refills ammo like a melee hit.
+const KIND_DASH := &"dash"
+## Damage with no attacker to blame: shockwaves, hazards.
+const KIND_AREA := &"area"
 
 var amount: float = 0.0
 var kind: StringName = KIND_MELEE
