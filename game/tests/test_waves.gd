@@ -179,6 +179,46 @@ func test_next_wave_on_timeout() -> bool:
 	return true
 
 
+## What the director said about the wave when wave_started went out, on itself and on the bus.
+var _reasons: PackedStringArray = []
+
+
+func _on_reason(index: int, _total: int) -> void:
+	_reasons.append("%d:%s" % [index, _director.last_start_reason])
+
+
+func _on_bus_reason(index: int, _total: int) -> void:
+	_reasons.append("bus %d:%s" % [index, _director.last_start_reason])
+
+
+func test_each_wave_says_why_it_began() -> bool:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	_reasons = PackedStringArray()
+	check_eq(_director.last_start_reason, &"", "no reason before the first wave")
+	_director.wave_started.connect(_on_reason)
+	Events.wave_started.connect(_on_bus_reason)
+	var waves: Array[WaveDef] = [
+		_wave(_stub_scene(&"a"), 1), _wave(_stub_scene(&"b"), 1), _wave(_stub_scene(&"c"), 1),
+	]
+	_director.start(waves, _arena, _target, _rng(1))
+	check_eq(_director.last_start_reason, WaveDirector.REASON_START, "the first wave of the room: start")
+	_kill_all()
+	_director.advance(DT)
+	check_eq(_director.last_start_reason, WaveDirector.REASON_CLEARED, "the wave before it died: cleared")
+	_director.advance(_tuned(&"wave/timeout") + 0.1)
+	check_eq(_director.wave_index, 2, "control: the third wave came by timeout")
+	check_eq(_director.last_start_reason, WaveDirector.REASON_TIMEOUT, "the wave before it ran out of time: timeout")
+	Events.wave_started.disconnect(_on_bus_reason)
+	check_eq(_reasons, PackedStringArray([
+		"0:start", "bus 0:start", "1:cleared", "bus 1:cleared", "2:timeout", "bus 2:timeout",
+	]), "the reason is set before wave_started goes out, on the director and on Events")
+	check_eq([String(WaveDirector.REASON_START), String(WaveDirector.REASON_CLEARED), String(WaveDirector.REASON_TIMEOUT)],
+		["start", "cleared", "timeout"], "the names the run log reads")
+	_director.stop()
+	check_eq(_director.last_start_reason, &"", "stop() forgets it")
+	return true
+
+
 func test_cleared_once_and_only_after_the_clear_beat() -> bool:
 	_setup(Vector3(0.0, 0.0, 4.5))
 	var cleared_count := [0]

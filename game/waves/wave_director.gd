@@ -21,6 +21,11 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"wave/min_spawn_distance": 5.0,
 	&"wave/spawn_spread": 1.2,
 }
+## Why a wave began (last_start_reason): the first wave of the room, the wave
+## before it died, or the wave before it ran out of `wave/timeout`.
+const REASON_START := &"start"
+const REASON_CLEARED := &"cleared"
+const REASON_TIMEOUT := &"timeout"
 ## Free space an enemy needs around its spawn position.
 const ENEMY_RADIUS := 0.5
 const SPREAD_TRIES := 8
@@ -31,6 +36,9 @@ const SPREAD_TRIES := 8
 ## Index of the current wave, -1 before start().
 var wave_index: int = -1
 var wave_count: int = 0
+## Why the current wave began: REASON_START, REASON_CLEARED or REASON_TIMEOUT.
+## Set before wave_started goes out; empty before the first wave and after stop().
+var last_start_reason: StringName = &""
 
 var _state: State = State.IDLE
 var _waves: Array[WaveDef] = []
@@ -72,7 +80,7 @@ func start(
 	_state = State.FIGHTING
 	_wave_time = 0.0
 	if wave_count > 0:
-		_begin_wave(0)
+		_begin_wave(0, REASON_START)
 	else:
 		_begin_clear_beat()
 
@@ -90,6 +98,7 @@ func stop() -> void:
 	_state = State.IDLE
 	wave_index = -1
 	wave_count = 0
+	last_start_reason = &""
 
 
 ## One step of game time. Called from _physics_process; tests call it directly.
@@ -106,9 +115,9 @@ func advance(delta: float) -> void:
 				if is_last:
 					_begin_clear_beat()
 				else:
-					_begin_wave(wave_index + 1)
+					_begin_wave(wave_index + 1, REASON_CLEARED)
 			elif not is_last and _wave_time >= _tuned(&"wave/timeout"):
-				_begin_wave(wave_index + 1)
+				_begin_wave(wave_index + 1, REASON_TIMEOUT)
 		State.CLEAR_BEAT:
 			_beat_left -= delta
 			if _beat_left <= 0.0:
@@ -140,9 +149,10 @@ func _begin_clear_beat() -> void:
 	_beat_left = _tuned(&"wave/clear_beat")
 
 
-func _begin_wave(index: int) -> void:
+func _begin_wave(index: int, reason: StringName) -> void:
 	_state = State.FIGHTING
 	wave_index = index
+	last_start_reason = reason
 	_wave_time = 0.0
 	_spawn_wave(_waves[index])
 	wave_started.emit(index, wave_count)
