@@ -166,6 +166,40 @@ func test_end_screen_takes_enter_and_r() -> bool:
 	return true
 
 
+func _pad_a() -> void:
+	var event := InputEventJoypadButton.new()
+	event.button_index = JOY_BUTTON_A
+	event.pressed = true
+	Input.parse_input_event(event)
+	var release := InputEventJoypadButton.new()
+	release.button_index = JOY_BUTTON_A
+	release.pressed = false
+	Input.parse_input_event(release)
+
+
+func test_end_screen_ignores_the_dash_button_for_a_moment() -> bool:
+	var overlay := _overlay()
+	var director := _director()
+	overlay.bind(director)
+	director.run = RunState.start(777)
+	director.run_ended.emit(_summary(false))
+	# A is also the dash: still mashed as the run ends, it must not skip the summary.
+	_pad_a()
+	await frames(2)
+	check_eq(_restarts.size(), 0, "A right after the end screen opens starts nothing")
+	check(overlay.end_screen.is_open(), "the summary stays")
+	_press(&"confirm")
+	await frames(2)
+	check_eq(_restarts, [0] as Array[int], "a key acts at once: Enter starts a new run")
+	_restarts.clear()
+	director.run_ended.emit(_summary(false))
+	await frames(RunOverlay.END_PAD_DELAY_FRAMES + 2)
+	_pad_a()
+	await frames(2)
+	check_eq(_restarts, [0] as Array[int], "after the moment A starts a new run like Enter")
+	return true
+
+
 ## Every visible control must be inside the screen; returns what is not.
 func _off_screen(root: Node, screen: Rect2) -> PackedStringArray:
 	var bad := PackedStringArray()

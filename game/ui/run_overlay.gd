@@ -58,6 +58,8 @@ const SESSION_CAPTION := "СЕССИЯ: %s"
 const SESSION_CAPTION_SEC := 2.0
 const SESSION_LINE := "%s · %s · %s"
 const NO_LABEL := "без метки"
+## Frames the end screen ignores gamepad buttons after it opens (about 0.6 s).
+const END_PAD_DELAY_FRAMES := 36
 
 ## The caption of a session switch for the run that the switch starts: the
 ## scene is reloaded in between. Empty when there is none.
@@ -73,6 +75,8 @@ var end_screen: EndScreen
 var _director: RunDirector
 ## The controls are shown from the start of a run until its first wave is dead.
 var _hint_pending: bool = true
+## Process frame the end screen opened on.
+var _end_opened_frame: int = 0
 
 
 func _ready() -> void:
@@ -216,6 +220,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not end_screen.is_open() or _director == null or PauseOverlay.is_menu_open(get_tree()):
 		return
+	# A on the gamepad is also the dash: a player still mashing it as the run ends
+	# would skip the summary. Gamepad buttons wait a moment; keys act at once.
+	if event is InputEventJoypadButton and Engine.get_process_frames() - _end_opened_frame < END_PAD_DELAY_FRAMES:
+		return
 	if event.is_action_pressed(&"confirm"):
 		get_viewport().set_input_as_handled()
 		_director.request_restart(true)
@@ -271,3 +279,4 @@ func _drop_hint() -> void:
 func _on_run_ended(summary: Dictionary) -> void:
 	_drop_hint()
 	end_screen.show_summary(summary)
+	_end_opened_frame = Engine.get_process_frames()
