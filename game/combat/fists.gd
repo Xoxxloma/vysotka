@@ -1,6 +1,9 @@
-## Close-range swing: an arc in front of the aim that damages every enemy
-## Hurtbox once. Landed hits are what refills the gun (see Loadout).
-class_name MeleeWeapon
+## The player's fists: a punch over an arc in front of the aim that damages
+## every enemy Hurtbox in it once. Stands under Player/WeaponMount.
+##
+## Damage is made only by PlayerDamage.hit(), so `player/damage_scale` applies;
+## `fists/damage_scale` is the fists' own multiplier (the rage module).
+class_name Fists
 extends WeaponBase
 
 signal swing_started
@@ -10,16 +13,15 @@ signal hit_landed(hurtbox: Hurtbox, hit: HitInfo)
 signal swing_resolved(hits: int, kills: int)
 
 const TUNING: Dictionary[StringName, float] = {
-	&"melee/damage": 2.0,
-	&"melee/range": 2.2,
-	&"melee/arc_deg": 110.0,
-	&"melee/cooldown": 0.35,
-	&"melee/windup": 0.05,
-	&"melee/knockback": 6.0,
-	&"melee/buffer": 0.1,
-	# Implant keys, off by default.
-	&"melee/multi_hit_bonus": 0.0,
-	&"melee/kills_per_heal": 0.0,
+	&"fists/damage": 10.0,
+	&"fists/damage_scale": 1.0,
+	&"fists/range": 2.2,
+	&"fists/arc_deg": 110.0,
+	## Seconds from the start of one punch to the start of the next.
+	&"fists/interval": 0.28,
+	&"fists/windup": 0.05,
+	&"fists/knockback": 3.0,
+	&"fists/buffer": 0.1,
 }
 const MAX_TARGETS := 32
 const ARC_SEGMENTS := 10
@@ -55,12 +57,12 @@ func is_ready_to_swing() -> bool:
 	return _cooldown_left <= 0.0 and not _swinging and not owner_is_dashing()
 
 
-## Starts a swing; the hit lands after `melee/windup`. False while cooling down.
+## Starts a punch; the hit lands after `fists/windup`. False until `fists/interval` has passed since the last one.
 func try_swing() -> bool:
 	if not is_ready_to_swing():
 		return false
-	_cooldown_left = tune(&"melee/cooldown")
-	_windup_left = tune(&"melee/windup")
+	_cooldown_left = tune(&"fists/interval")
+	_windup_left = tune(&"fists/windup")
 	_swinging = true
 	swing_started.emit()
 	Events.player_swung.emit()
@@ -74,11 +76,11 @@ func _tuning() -> Dictionary[StringName, float]:
 
 
 func _action() -> StringName:
-	return &"melee"
+	return &"punch"
 
 
 func _buffer_sec() -> float:
-	return tune(&"melee/buffer")
+	return tune(&"fists/buffer")
 
 
 func _use() -> bool:
@@ -110,8 +112,8 @@ func _resolve_swing() -> void:
 		return
 	var origin := attack_origin()
 	var aim := aim_direction()
-	var reach := tune(&"melee/range")
-	var half_arc := deg_to_rad(tune(&"melee/arc_deg")) * 0.5
+	var reach := tune(&"fists/range")
+	var half_arc := deg_to_rad(tune(&"fists/arc_deg")) * 0.5
 	if reach <= 0.0:
 		swing_resolved.emit(0, 0)
 		return
@@ -126,8 +128,8 @@ func _resolve_swing() -> void:
 	query.collide_with_areas = true
 	query.collide_with_bodies = false
 
-	var damage := tune(&"melee/damage")
-	var knockback := tune(&"melee/knockback")
+	var damage := tune(&"fists/damage") * tune(&"fists/damage_scale")
+	var knockback := tune(&"fists/knockback")
 	var space := get_world_3d().direct_space_state
 	var struck: Array[Hurtbox] = []
 	var hits := 0
@@ -149,7 +151,7 @@ func _resolve_swing() -> void:
 		struck.append(hurtbox)
 		if _wall_between(space, origin, hurtbox):
 			continue
-		var hit := HitInfo.make(damage, HitInfo.KIND_MELEE, attacker(), push, knockback)
+		var hit := PlayerDamage.hit(damage, HitInfo.KIND_MELEE, attacker(), push, knockback)
 		if hurtbox.take_hit(hit):
 			hits += 1
 			if hurtbox.health != null and hurtbox.health.is_dead():

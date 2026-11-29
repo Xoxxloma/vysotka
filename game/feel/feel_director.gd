@@ -1,5 +1,5 @@
-## Turns gameplay events into hit-stop and camera shake (docs/features/enemies,
-## "Feel and UI"). It never touches the simulation: hit-stop scales time and
+## Turns gameplay events into hit-stop and camera shake (rules, section 11).
+## It never touches the simulation: hit-stop scales time and
 ## shake is a request the camera rig answers.
 ##
 ## Hit-stop ends on a timer that ignores the time scale and the pause, so it
@@ -9,34 +9,14 @@ extends Node
 
 ## The one place where the defaults of the feel Tuning keys live.
 const TUNING_DEFAULTS: Dictionary[StringName, float] = {
-	&"feel/melee_hit_stop": 0.05,
-	&"feel/melee_hit_shake": 0.2,
-	&"feel/melee_kill_stop": 0.09,
-	&"feel/melee_kill_shake": 0.3,
-	&"feel/bullet_hit_shake": 0.0,
-	&"feel/bullet_kill_shake": 0.0,
-	&"feel/shot_shake": 0.1,
+	## A punch that landed and did not kill.
+	&"feel/punch_stop": 0.04,
+	&"feel/punch_shake": 0.15,
+	## An enemy died, whatever killed it.
+	&"feel/kill_stop": 0.09,
+	&"feel/kill_shake": 0.3,
 	&"feel/player_hit_stop": 0.12,
 	&"feel/player_hit_shake": 0.5,
-	## A loudspeaker call stopped by a shot. The freeze is never longer than feel/melee_hit_stop.
-	&"feel/hunt_interrupt_stop": 0.04,
-	&"feel/hunt_interrupt_shake": 0.3,
-	## The call ran out and reinforcements are coming.
-	&"feel/hunt_arrive_shake": 0.45,
-	## A sleeping hall noticed the player.
-	&"feel/hall_wake_shake": 0.15,
-	## The doors of the lift opened; with somebody stepping out of the cabin.
-	&"feel/lift_open_shake": 0.12,
-	&"feel/lift_cargo_shake": 0.4,
-	## A bullet in the weak slab, and the slab giving way.
-	&"feel/slab_crack_shake": 0.2,
-	&"feel/slab_break_stop": 0.06,
-	&"feel/slab_break_shake": 0.6,
-	## A carrier of an implant died, whatever killed it.
-	&"feel/carrier_kill_stop": 0.12,
-	&"feel/carrier_kill_shake": 0.45,
-	## The landing after the fall through the hole.
-	&"feel/hole_land_shake": 0.5,
 	## Engine.time_scale during a hit-stop.
 	&"feel/hit_stop_scale": 0.05,
 	## Longest unbroken freeze, however many hits overlap.
@@ -49,7 +29,6 @@ var _stop_timer: SceneTreeTimer
 var _stop_timer_wait: float = 0.0
 ## Unscaled seconds of the current freeze that passed before `_stop_timer` started.
 var _stop_elapsed: float = 0.0
-var _slabs: SlabWatch = SlabWatch.new()
 
 
 func _ready() -> void:
@@ -60,24 +39,12 @@ func _ready() -> void:
 	Events.enemy_hit.connect(_on_enemy_hit)
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.player_hit.connect(_on_player_hit)
-	Events.player_shot.connect(_on_player_shot)
 	Events.hit_stop_requested.connect(_on_hit_stop_requested)
-	Events.hunt_call_interrupted.connect(_on_hunt_call_interrupted)
-	Events.hunt_reinforcements_called.connect(_on_hunt_reinforcements_called)
-	Events.exit_lift_opened.connect(_on_exit_lift_opened)
-	Events.exit_slab_broken.connect(_on_exit_slab_broken)
-	Events.exit_taken.connect(_on_exit_taken)
-	Events.carrier_died.connect(_on_carrier_died)
 
 
 func _exit_tree() -> void:
 	# Scene restart or removal in the middle of a freeze must not leave time slowed.
 	_end_hit_stop()
-
-
-## Hooks the feedback that comes from the floor itself (a sleeping hall woke up).
-func bind_waves(waves: WaveDirector) -> void:
-	waves.garrison_woken.connect(_on_garrison_woken)
 
 
 ## Slows time for `duration` unscaled seconds. A request during a freeze keeps the
@@ -146,21 +113,14 @@ func _is_lethal(enemy: Node3D) -> bool:
 func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	if _is_lethal(enemy):
 		return
-	match hit.kind:
-		HitInfo.KIND_MELEE:
-			request_hit_stop(_tuned(&"feel/melee_hit_stop"))
-			_shake(_tuned(&"feel/melee_hit_shake"))
-		HitInfo.KIND_BULLET:
-			_shake(_tuned(&"feel/bullet_hit_shake"))
+	if hit.kind == HitInfo.KIND_MELEE:
+		request_hit_stop(_tuned(&"feel/punch_stop"))
+		_shake(_tuned(&"feel/punch_shake"))
 
 
-func _on_enemy_died(_enemy: Node3D, hit: HitInfo) -> void:
-	match hit.kind:
-		HitInfo.KIND_MELEE:
-			request_hit_stop(_tuned(&"feel/melee_kill_stop"))
-			_shake(_tuned(&"feel/melee_kill_shake"))
-		HitInfo.KIND_BULLET:
-			_shake(_tuned(&"feel/bullet_kill_shake"))
+func _on_enemy_died(_enemy: Node3D, _hit: HitInfo) -> void:
+	request_hit_stop(_tuned(&"feel/kill_stop"))
+	_shake(_tuned(&"feel/kill_shake"))
 
 
 func _on_player_hit(_hit: HitInfo) -> void:
@@ -168,44 +128,5 @@ func _on_player_hit(_hit: HitInfo) -> void:
 	_shake(_tuned(&"feel/player_hit_shake"))
 
 
-func _on_player_shot(_from: Vector3, _to: Vector3) -> void:
-	_shake(_tuned(&"feel/shot_shake"))
-	# The round has landed by now: a weak slab that took it cracks.
-	if _slabs.take_cracks(get_tree()) > 0:
-		_shake(_tuned(&"feel/slab_crack_shake"))
-
-
-func _on_exit_lift_opened(_lift: Node3D, cargo_count: int) -> void:
-	_shake(_tuned(&"feel/lift_cargo_shake") if cargo_count > 0 else _tuned(&"feel/lift_open_shake"))
-
-
-func _on_exit_slab_broken(_slab: Node3D) -> void:
-	request_hit_stop(_tuned(&"feel/slab_break_stop"))
-	_shake(_tuned(&"feel/slab_break_shake"))
-
-
-func _on_exit_taken(kind: StringName) -> void:
-	if kind == ExitSpot.HOLE:
-		_shake(_tuned(&"feel/hole_land_shake"))
-
-
-func _on_carrier_died(_enemy: Node3D, _at: Vector3) -> void:
-	request_hit_stop(_tuned(&"feel/carrier_kill_stop"))
-	_shake(_tuned(&"feel/carrier_kill_shake"))
-
-
 func _on_hit_stop_requested(duration_sec: float) -> void:
 	request_hit_stop(duration_sec)
-
-
-func _on_garrison_woken(_index: int) -> void:
-	_shake(_tuned(&"feel/hall_wake_shake"))
-
-
-func _on_hunt_call_interrupted(_speaker: Node3D) -> void:
-	request_hit_stop(minf(_tuned(&"feel/hunt_interrupt_stop"), _tuned(&"feel/melee_hit_stop")))
-	_shake(_tuned(&"feel/hunt_interrupt_shake"))
-
-
-func _on_hunt_reinforcements_called(_speaker: Node3D, _count: int) -> void:
-	_shake(_tuned(&"feel/hunt_arrive_shake"))

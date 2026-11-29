@@ -13,46 +13,14 @@ const COLOR_DEATH := Color(1.0, 0.25, 0.5)
 
 const COLOR_HEALTH := Color(0.35, 1.0, 0.6)
 const COLOR_HEALTH_LOW := Color(1.0, 0.25, 0.5)
-const COLOR_AMMO := Color(1.0, 0.82, 0.2)
 const COLOR_DASH := Color(0.1, 0.9, 1.0)
 const COLOR_PIP_EMPTY := Color(0.55, 0.62, 0.72, 0.4)
-## Where the enemies are (the arrow towards the nearest one): their own body colour.
-const COLOR_ENEMY := Color(1.0, 0.25, 0.9)
-## The hunt: the house is looking for the player.
-const COLOR_HUNT := Color(1.0, 0.55, 0.15)
-## A loudspeaker is calling. One colour for the call in the whole game: the
-## speaker's own lamp, the arrow that points at it and the countdown.
-const COLOR_HUNT_CALL := Loudspeaker.ALARM
-## The colours that mean one thing in the whole game (levels design, rule 12):
-## green is an exit, yellow an alarm, blue an implant. Nothing else uses them on a level.
-const COLOR_EXIT := Color(0.2, 1.0, 0.45)
-const COLOR_ALARM := Loudspeaker.ALARM
-const COLOR_IMPLANT := ImplantCase.COLOR
 
 ## Text sizes at the 1600 x 900 base. 18 is the smallest that carries information.
 const FONT_SMALL := 18
 const FONT_BODY := 20
 const FONT_HEADING := 28
 const FONT_TITLE := 46
-
-const TAG_NAMES: Dictionary[StringName, String] = {
-	&"gun": "СТВОЛ", &"melee": "УДАР", &"dash": "РЫВОК", &"body": "ТЕЛО",
-}
-## The group is always written out too: colour is never the only signal.
-const TAG_COLORS: Dictionary[StringName, Color] = {
-	&"gun": Color(1.0, 0.82, 0.2),
-	&"melee": Color(1.0, 0.3, 0.65),
-	&"dash": Color(0.1, 0.9, 1.0),
-	&"body": Color(0.35, 1.0, 0.6),
-}
-
-
-static func tag_name(tag: StringName) -> String:
-	return TAG_NAMES.get(tag, String(tag).to_upper())
-
-
-static func tag_color(tag: StringName) -> Color:
-	return TAG_COLORS.get(tag, COLOR_ACCENT)
 
 
 static func panel_box(border: Color, background: Color = COLOR_PANEL, border_width: int = 2) -> StyleBoxFlat:
@@ -65,7 +33,7 @@ static func panel_box(border: Color, background: Color = COLOR_PANEL, border_wid
 	return box
 
 
-## A small filled label background (implant group chips, key hints).
+## A small filled label background (key hints).
 static func chip_box(color: Color) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(color, 0.16)

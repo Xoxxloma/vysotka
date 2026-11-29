@@ -1,22 +1,22 @@
-## Slow bruiser: walks at the target and slams the area around itself. The
-## circle is fixed where the heavy stood when the telegraph began and grows on
-## the floor until it lands: hitting it up close is fine, staying is not.
-## Barely pushed by knockback and never staggered.
-class_name Heavy
+## The brute: walks at the target and slams the area around itself. The circle
+## is fixed where the brute stood when the telegraph began and grows on the
+## floor until it lands: hitting it up close is fine, staying is not.
+## Pushed four times weaker than others and never staggered by punches.
+class_name Brute
 extends Enemy
 
 enum State { IDLE, CHASE, TELEGRAPH, RECOVERY }
 
 const TUNING: Dictionary[StringName, float] = {
-	&"heavy/hp": 12.0,
-	&"heavy/speed": 2.8,
-	&"heavy/attack_range": 3.0,
-	&"heavy/telegraph": 0.9,
-	&"heavy/slam_radius": 3.2,
-	&"heavy/damage": 2.0,
-	&"heavy/recovery": 1.2,
-	&"heavy/knockback_scale": 0.25,
-	&"heavy/knockback": 8.0,
+	&"brute/hp": 120.0,
+	&"brute/speed": 2.8,
+	&"brute/attack_range": 3.0,
+	&"brute/telegraph": 1.1,
+	&"brute/slam_radius": 3.2,
+	&"brute/damage": 25.0,
+	&"brute/recovery": 1.2,
+	&"brute/knockback_scale": 0.25,
+	&"brute/knockback": 8.0,
 }
 const SLAM_SHAKE := 0.6
 const TIMER_EPSILON := 0.00001
@@ -29,6 +29,10 @@ var _state_total: float = 0.0
 var _slam_centre: Vector3 = Vector3.ZERO
 ## The slam's circle cut by walls: what is drawn and what is hit.
 var _slam_outline: PackedVector3Array = PackedVector3Array()
+
+
+func _init() -> void:
+	role = &"brute"
 
 
 func _ready() -> void:
@@ -46,16 +50,11 @@ func _tuning() -> Dictionary[StringName, float]:
 
 
 func _max_hp() -> float:
-	return tune(&"heavy/hp")
-
-
-## As a carrier it strikes a target in its doorway and hides from one further out.
-func _home_reach() -> float:
-	return tune(&"heavy/attack_range")
+	return tune(&"brute/hp")
 
 
 func _knockback_scale() -> float:
-	return tune(&"heavy/knockback_scale")
+	return tune(&"brute/knockback_scale")
 
 
 func _tick(delta: float) -> void:
@@ -68,10 +67,10 @@ func _tick(delta: float) -> void:
 			_enter(State.CHASE)
 		State.CHASE:
 			# A wall in between stops the blow: keep to the route, it leads round the wall.
-			if distance_to_target() <= tune(&"heavy/attack_range") and has_clear_line(target.global_position):
+			if distance_to_target() <= tune(&"brute/attack_range") and has_clear_line(target.global_position):
 				_enter(State.TELEGRAPH)
 				return
-			walk_to(target.global_position, tune(&"heavy/speed"), delta)
+			walk_to(target.global_position, tune(&"brute/speed"), delta)
 			if move_velocity.length_squared() > 0.0001:
 				face(move_velocity)
 		State.TELEGRAPH:
@@ -99,27 +98,27 @@ func _enter(next: State) -> void:
 			separation_enabled = false
 			face(direction_to_target())
 			_slam_centre = flat(global_position)
-			_slam_outline = blast_outline(_slam_centre, tune(&"heavy/slam_radius"))
-			_state_total = tune(&"heavy/telegraph")
+			_slam_outline = blast_outline(_slam_centre, tune(&"brute/slam_radius"))
+			_state_total = tune(&"brute/telegraph")
 			_state_left = _state_total
 			_draw_circle()
 		State.RECOVERY:
 			stop()
 			telegraph.clear()
-			_state_left = tune(&"heavy/recovery")
+			_state_left = tune(&"brute/recovery")
 
 
 func _draw_circle() -> void:
 	var done := 1.0 if _state_total <= 0.0 else 1.0 - _state_left / _state_total
-	telegraph.show_blast(_slam_centre, _slam_outline, tune(&"heavy/slam_radius"), done)
+	telegraph.show_blast(_slam_centre, _slam_outline, tune(&"brute/slam_radius"), done)
 
 
 func _slam() -> void:
-	for found in player_hurtboxes_near(_slam_centre, tune(&"heavy/slam_radius")):
+	for found in player_hurtboxes_near(_slam_centre, tune(&"brute/slam_radius")):
 		var outward := flat(found.global_position) - _slam_centre
 		var direction := outward.normalized() if outward.length_squared() > 0.0001 else facing
 		found.take_hit(HitInfo.make(
-			tune(&"heavy/damage"), HitInfo.KIND_MELEE, self, direction, tune(&"heavy/knockback")
+			tune(&"brute/damage"), HitInfo.KIND_AREA, self, direction, tune(&"brute/knockback")
 		))
 	# The ground shakes whether or not anyone was hit.
 	Events.camera_shake_requested.emit(SLAM_SHAKE)

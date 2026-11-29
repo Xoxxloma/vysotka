@@ -1,19 +1,15 @@
-## Pause (Esc): freezes the tree and shows the controls. Q quits while paused,
-## F11 toggles fullscreen at any time.
+## Pause (Esc): freezes the tree and shows the controls. From the menu R starts
+## the same run again, Enter a new one and Q quits; F11 toggles fullscreen at
+## any time.
 ##
-## The tree may already stand still when the menu opens: an implant is being
-## chosen in the middle of a floor. Closing the menu then leaves the tree as it
-## was found, so Esc never unfreezes the game under the choice. A restart or a
-## new run always lets the tree run.
-##
-## R and N also work while the tree stands still with the menu closed (on the
-## choice in the middle of a floor): the scene that restarts gets no input then.
-## While the tree runs they are that scene's own business.
+## The tree may already stand still when the menu opens (another screen paused
+## it). Closing the menu then leaves the tree as it was found, so Esc never
+## unfreezes the game under that screen. A restart always lets the tree run.
 class_name PauseOverlay
 extends CanvasLayer
 
-## R or N pressed on the pause screen. The scene that owns the overlay restarts;
-## while the tree is paused that scene gets no input of its own.
+## R or Enter pressed on the pause screen. The scene that owns the overlay
+## restarts; while the tree is paused that scene gets no input of its own.
 signal restart_requested
 signal new_run_requested
 
@@ -21,9 +17,8 @@ signal new_run_requested
 const GROUP := &"pause_menu"
 const CONTROLS := (
 	"WASD — движение        мышь — прицел\n"
-	+ "ЛКМ — удар        ПКМ — выстрел        пробел — рывок\n"
-	+ "1 / 2 / 3 — выбор импланта        Tab — план этажа\n"
-	+ "R — заново с тем же сидом        N — новый забег\n"
+	+ "ЛКМ — удар        пробел — рывок\n"
+	+ "R — заново с тем же сидом        Enter — новый забег\n"
 	+ "F1 — настройка чисел        F11 — полный экран"
 )
 
@@ -67,17 +62,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"pause"):
 		set_paused(not is_paused())
 		get_viewport().set_input_as_handled()
-	elif not is_paused() and not get_tree().paused:
+	elif not is_paused():
 		return
 	elif event.is_action_pressed(&"quit_game"):
-		# Only from the menu: Q on the choice of an implant must not end the game.
-		if is_paused():
-			get_tree().quit()
-	elif event.is_action_pressed(&"restart"):
+		get_tree().quit()
+	elif event.is_action_pressed(&"drum_spin"):
 		_close_and_run()
 		get_viewport().set_input_as_handled()
 		restart_requested.emit()
-	elif event.is_action_pressed(&"new_run"):
+	elif event.is_action_pressed(&"confirm"):
 		_close_and_run()
 		get_viewport().set_input_as_handled()
 		new_run_requested.emit()

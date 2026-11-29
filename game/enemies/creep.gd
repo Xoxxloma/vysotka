@@ -1,25 +1,25 @@
-## Melee rusher: runs at the target, winds up in place (the zone is drawn on the
+## The creep: runs at the target, winds up in place (the zone is drawn on the
 ## floor), lunges along the direction fixed at the start of the windup and
-## damages what its arc sweeps over. A player melee hit during the windup or
+## damages what its arc sweeps over. A punch of the player during the windup or
 ## the lunge staggers it and cancels the attack.
-class_name Raider
+class_name Creep
 extends Enemy
 
 enum State { IDLE, CHASE, WINDUP, LUNGE, RECOVERY, STAGGER }
 
 const TUNING: Dictionary[StringName, float] = {
-	&"raider/hp": 4.0,
-	&"raider/speed": 5.5,
-	&"raider/attack_range": 2.0,
-	&"raider/windup": 0.4,
-	&"raider/lunge_speed": 12.0,
-	&"raider/lunge_duration": 0.2,
-	&"raider/hit_range": 1.6,
-	&"raider/hit_arc_deg": 100.0,
-	&"raider/damage": 1.0,
-	&"raider/recovery": 0.6,
-	&"raider/stagger": 0.3,
-	&"raider/knockback": 4.0,
+	&"creep/hp": 30.0,
+	&"creep/speed": 5.5,
+	&"creep/attack_range": 2.0,
+	&"creep/windup": 0.4,
+	&"creep/lunge_speed": 12.0,
+	&"creep/lunge_duration": 0.2,
+	&"creep/hit_range": 1.6,
+	&"creep/hit_arc_deg": 100.0,
+	&"creep/damage": 8.0,
+	&"creep/recovery": 0.6,
+	&"creep/stagger": 0.3,
+	&"creep/knockback": 4.0,
 }
 const TIMER_EPSILON := 0.00001
 
@@ -33,6 +33,10 @@ var _zone: PackedVector2Array = PackedVector2Array()
 var _struck: Array[Hurtbox] = []
 
 
+func _init() -> void:
+	role = &"creep"
+
+
 func _ready() -> void:
 	super._ready()
 	telegraph = make_telegraph()
@@ -43,12 +47,7 @@ func _tuning() -> Dictionary[StringName, float]:
 
 
 func _max_hp() -> float:
-	return tune(&"raider/hp")
-
-
-## As a carrier it strikes a target in its doorway and hides from one further out.
-func _home_reach() -> float:
-	return tune(&"raider/attack_range")
+	return tune(&"creep/hp")
 
 
 func _tick(delta: float) -> void:
@@ -94,43 +93,43 @@ func _enter(next: State) -> void:
 			var outline := Telegraph.sweep_outline(
 				global_position,
 				_attack_direction,
-				tune(&"raider/hit_range"),
+				tune(&"creep/hit_range"),
 				_half_arc(),
-				tune(&"raider/lunge_speed") * tune(&"raider/lunge_duration")
+				tune(&"creep/lunge_speed") * tune(&"creep/lunge_duration")
 			)
 			_zone = PackedVector2Array()
 			for point in outline:
 				_zone.append(Vector2(point.x, point.z))
 			telegraph.show_polygon(outline)
-			_state_left = tune(&"raider/windup")
+			_state_left = tune(&"creep/windup")
 		State.LUNGE:
-			move_velocity = _attack_direction * tune(&"raider/lunge_speed")
-			_state_left = tune(&"raider/lunge_duration")
+			move_velocity = _attack_direction * tune(&"creep/lunge_speed")
+			_state_left = tune(&"creep/lunge_duration")
 		State.RECOVERY:
 			stop()
 			telegraph.clear()
-			_state_left = tune(&"raider/recovery")
+			_state_left = tune(&"creep/recovery")
 		State.STAGGER:
 			stop()
 			telegraph.clear()
-			_state_left = tune(&"raider/stagger")
+			_state_left = tune(&"creep/stagger")
 
 
 func _chase(delta: float) -> void:
-	if distance_to_target() <= tune(&"raider/attack_range") and has_clear_line(target.global_position):
+	if distance_to_target() <= tune(&"creep/attack_range") and has_clear_line(target.global_position):
 		_enter(State.WINDUP)
 		return
-	walk_to(target.global_position, tune(&"raider/speed"), delta)
+	walk_to(target.global_position, tune(&"creep/speed"), delta)
 	if move_velocity.length_squared() > 0.0001:
 		face(move_velocity)
 	else:
 		face(direction_to_target())
 
 
-## Damages each player hurtbox inside the arc in front of the raider, once per attack.
+## Damages each player hurtbox inside the arc in front of the creep, once per attack.
 func _strike() -> void:
 	var half_arc := _half_arc()
-	for found in player_hurtboxes_near(global_position, tune(&"raider/hit_range")):
+	for found in player_hurtboxes_near(global_position, tune(&"creep/hit_range")):
 		if _struck.has(found):
 			continue
 		var offset := flat(found.global_position) - flat(global_position)
@@ -140,14 +139,14 @@ func _strike() -> void:
 		if not Geometry2D.is_point_in_polygon(centre, _zone):
 			continue
 		var hit := HitInfo.make(
-			tune(&"raider/damage"), HitInfo.KIND_MELEE, self, _attack_direction, tune(&"raider/knockback")
+			tune(&"creep/damage"), HitInfo.KIND_CONTACT, self, _attack_direction, tune(&"creep/knockback")
 		)
 		if found.take_hit(hit):
 			_struck.append(found)
 
 
 func _half_arc() -> float:
-	return deg_to_rad(tune(&"raider/hit_arc_deg")) * 0.5
+	return deg_to_rad(tune(&"creep/hit_arc_deg")) * 0.5
 
 
 func _timer_done(delta: float) -> bool:

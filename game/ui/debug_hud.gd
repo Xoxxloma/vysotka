@@ -1,11 +1,11 @@
 ## Debug overlay (F1): every value registered in `Tuning` is editable live,
-## plus a status line with fps, player hp and ammo.
+## plus a status line with fps and player hp.
 class_name DebugHud
 extends CanvasLayer
 
 const PANEL_WIDTH := 330.0
 const SPIN_WIDTH := 100.0
-const HINT_CLOSED := "F1 — настройка   R — рестарт"
+const HINT_CLOSED := "F1 — настройка"
 
 ## Whether the panel is open. Static, so it survives a scene reload: a restart in
 ## the middle of a tuning session must not close the panel.
@@ -18,10 +18,9 @@ var _status: Label
 var _spin_boxes: Dictionary[StringName, SpinBox] = {}
 var _rebuild_queued: bool = false
 ## Keys registered while the panel was closed: the rows are built when it opens.
-## A new enemy brings a few dozen keys with it, and building their rows in the
+## A new enemy brings a dozen keys with it, and building their rows in the
 ## middle of a fight costs a visible hitch.
 var _rows_stale: bool = false
-var _ammo_text: String = "-"
 var _player_health: Health
 
 
@@ -31,7 +30,6 @@ func _ready() -> void:
 	_build_ui()
 	Tuning.registered.connect(_on_tuning_registered)
 	Tuning.value_changed.connect(_on_tuning_value_changed)
-	Events.ammo_changed.connect(_on_ammo_changed)
 	_rows_stale = true
 	if panel_open:
 		_rebuild_rows()
@@ -43,9 +41,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
-	_status.text = "FPS %d   HP %s   AMMO %s" % [
-		Engine.get_frames_per_second(), _health_text(), _ammo_text,
-	]
+	_status.text = "FPS %d   HP %s" % [Engine.get_frames_per_second(), _health_text()]
 	# Give the keyboard back to the game as soon as the pointer leaves the panel.
 	if not is_pointer_over():
 		var focused := get_viewport().gui_get_focus_owner()
@@ -69,7 +65,7 @@ func is_panel_visible() -> bool:
 	return _panel.visible
 
 
-## True while the mouse is over the open panel: clicks there must not attack.
+## True while the mouse is over the open panel.
 func is_pointer_over() -> bool:
 	if not _panel.visible:
 		return false
@@ -131,7 +127,7 @@ func _build_ui() -> void:
 	_panel.add_child(column)
 
 	var title := Label.new()
-	title.text = "TUNING  ·  F1 скрыть  ·  R рестарт"
+	title.text = "TUNING  ·  F1 скрыть"
 	column.add_child(title)
 
 	var buttons := HBoxContainer.new()
@@ -193,7 +189,7 @@ func _make_row(key: StringName, label_text: String) -> HBoxContainer:
 	spin.step = 0.01
 	spin.custom_arrow_step = _arrow_step(Tuning.default_of(key))
 	spin.custom_minimum_size.x = SPIN_WIDTH
-	# The HUD edits base values; implant modifiers apply on top of them.
+	# The HUD edits base values; modifiers apply on top of them.
 	spin.set_value_no_signal(Tuning.base(key, 0.0))
 	spin.value_changed.connect(func(value: float) -> void: Tuning.set_value(key, value))
 	row.add_child(spin)
@@ -224,10 +220,6 @@ func _on_tuning_value_changed(key: StringName, _value: float) -> void:
 	var spin: SpinBox = _spin_boxes.get(key)
 	if spin != null:
 		spin.set_value_no_signal(Tuning.base(key, 0.0))
-
-
-func _on_ammo_changed(current: int, maximum: int) -> void:
-	_ammo_text = "%d/%d" % [current, maximum]
 
 
 func _health_text() -> String:

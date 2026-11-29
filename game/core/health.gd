@@ -8,9 +8,15 @@ signal died(hit: HitInfo)
 
 @export var max_hp: float = 10.0
 
+## What a `non_lethal` hit leaves.
+const NON_LETHAL_FLOOR := 1.0
+
 var hp: float = 0.0
 ## While true every hit is ignored (dash i-frames, spawn protection).
 var invulnerable: bool = false
+## The owner's say before damage: `func(hit: HitInfo) -> bool`. It may change
+## `hit.amount`; false means the hit is absorbed. Not asked when `hit.true_damage`.
+var pre_hit: Callable = Callable()
 
 var _dead: bool = false
 
@@ -31,10 +37,23 @@ func reset() -> void:
 
 
 ## Returns true when the hit dealt damage. Emits `died` exactly once.
+##
+## `pre_hit` is asked first (never for a hit with `true_damage`): it may change
+## `hit.amount` or return false, and then the hit is absorbed. A `non_lethal`
+## hit leaves at least NON_LETHAL_FLOOR hp; at that floor already it does nothing.
 func apply_hit(hit: HitInfo) -> bool:
 	if _dead or invulnerable or hit.amount <= 0.0:
 		return false
-	hp = maxf(hp - hit.amount, 0.0)
+	if pre_hit.is_valid() and not hit.true_damage:
+		var passed: Variant = pre_hit.call(hit)
+		if (passed is bool and not passed) or hit.amount <= 0.0:
+			return false
+	var left := hp - hit.amount
+	if hit.non_lethal:
+		left = maxf(left, minf(hp, NON_LETHAL_FLOOR))
+		if left >= hp:
+			return false
+	hp = maxf(left, 0.0)
 	changed.emit(hp, max_hp)
 	damaged.emit(hit)
 	if hp <= 0.0:

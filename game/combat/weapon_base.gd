@@ -1,8 +1,10 @@
-## Shared plumbing of the player's weapons: who aims, where an attack starts and
-## a buffered press of the weapon's input action.
+## Shared plumbing of what the player attacks with: who aims, where an attack
+## starts and a buffered press of the input action.
 ##
 ## A weapon never knows the player class. It asks `aimer` (any node with
-## get_aim_direction()) and falls back to its own -Z.
+## get_aim_direction(); the nearest such parent when none is given) and falls
+## back to its own -Z. It does not act for an owner that is dead or has
+## `control_enabled` false, and a click on a panel of the interface is not a press.
 class_name WeaponBase
 extends Node3D
 
@@ -10,12 +12,7 @@ extends Node3D
 const ATTACK_HEIGHT := 1.0
 ## A press is tried at least once even when the tuned buffer is zero.
 const MIN_BUFFER_SEC := 0.001
-## A Hurtbox in this group is a thing in the room, not an enemy (the weak slab
-## in the floor). A round flies over it to the enemy behind and lands on it only
-## when it met no enemy on its line.
-const SCENERY_GROUP := &"scenery_hurtboxes"
-
-## Node with get_aim_direction() (the player). Loadout sets it.
+## Node with get_aim_direction() (the player). Empty: found among the parents in _ready().
 var aimer: Node = null
 ## False: input is ignored, a buffered press is dropped and an attack in progress
 ## is cancelled (the owner died, a menu opened). Direct try_*() calls still work.
@@ -30,6 +27,8 @@ var _buffer_left: float = 0.0
 
 
 func _ready() -> void:
+	if aimer == null:
+		aimer = _find_aimer()
 	# Registers every key at start, so the debug HUD lists them before the first use.
 	for key: StringName in _tuning():
 		tune(key)
@@ -37,8 +36,11 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_advance(delta)
-	if Input.is_action_just_pressed(_action()):
+	if Input.is_action_just_pressed(_action()) and not _pointer_on_interface():
 		press()
+	if not owner_in_control():
+		_buffer_left = 0.0
+		return
 	if _buffer_left <= 0.0:
 		return
 	# A press made during the dash waits for the dash to end, however long it is.
@@ -81,6 +83,17 @@ func owner_is_dead() -> bool:
 	return false
 
 
+## False when the owner is dead or its `control_enabled` is off (the run is over,
+## a screen is open): the weapon then starts nothing.
+func owner_in_control() -> bool:
+	if owner_is_dead():
+		return false
+	if not is_instance_valid(aimer):
+		return true
+	var control: Variant = aimer.get(&"control_enabled")
+	return control is not bool or control
+
+
 ## Flat, normalized, never zero.
 func aim_direction() -> Vector3:
 	if is_instance_valid(aimer) and aimer.has_method(&"get_aim_direction"):
@@ -107,6 +120,21 @@ func attacker() -> Node:
 	if is_instance_valid(aimer):
 		return aimer
 	return self
+
+
+func _find_aimer() -> Node:
+	var node := get_parent()
+	while node != null:
+		if node.has_method(&"get_aim_direction"):
+			return node
+		node = node.get_parent()
+	return null
+
+
+## True while the mouse is over a control that takes clicks (the debug panel).
+func _pointer_on_interface() -> bool:
+	var viewport := get_viewport()
+	return viewport != null and viewport.gui_get_hovered_control() != null
 
 
 static func make_glow_material(color: Color) -> StandardMaterial3D:

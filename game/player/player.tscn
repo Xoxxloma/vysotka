@@ -1,8 +1,9 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://core/health.gd" id="2_health"]
 [ext_resource type="Script" path="res://core/hurtbox.gd" id="3_hurtbox"]
+[ext_resource type="Script" path="res://combat/fists.gd" id="4_fists"]
 
 [sub_resource type="CapsuleShape3D" id="shape_body"]
 radius = 0.4
@@ -54,7 +55,7 @@ mesh = SubResource("mesh_body")
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("2_health")
-max_hp = 6.0
+max_hp = 100.0
 
 [node name="Hurtbox" type="Area3D" parent="." node_paths=PackedStringArray("health")]
 collision_layer = 8
@@ -69,6 +70,9 @@ shape = SubResource("shape_hurtbox")
 
 [node name="WeaponMount" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+
+[node name="Fists" type="Node3D" parent="WeaponMount"]
+script = ExtResource("4_fists")
 
 [node name="AimPivot" type="Node3D" parent="."]
 
