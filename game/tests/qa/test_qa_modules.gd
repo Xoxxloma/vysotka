@@ -260,6 +260,35 @@ func test_casing_absorbs_the_next_2_hits_whole_and_a_repeat_tops_it_up_to_2() ->
 	return true
 
 
+func test_casing_two_hits_at_once_spend_both_charges_question() -> bool:
+	# Question R-7: an absorbed hit is no hit taken, so it starts no 0.6 s of
+	# invulnerability (rules 1.3): two blows landing together take both charges.
+	await _setup(1616)
+	spawn(&"creep", Vector3(10.0, 0.0, 5.0))
+	await _fire(&"casing")
+	player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT))
+	player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT))
+	check_eq(player.get_casing(), 0, "R-7 two blows in one tick spend both charges")
+	check_near(player.health.hp, 100.0, "R-7 and neither hurts")
+	await finish()
+	return true
+
+
+func test_modules_reach_through_walls_question() -> bool:
+	# Question R-8: rules 2.4 keep the fists from reaching through walls and say
+	# nothing about modules. The wave hits a creep behind the corner of a block.
+	await start_main(1617, EXACT)
+	no_hit_stop()
+	await stage()
+	place_player(Vector3(4.55, 0.0, -2.0))
+	var hidden := spawn(&"creep", Vector3(5.6, 0.0, -3.0))
+	await physics_frames(2)
+	await _fire(&"wave")
+	check(not hits_on(hidden).is_empty(), "R-8 the wave reaches a creep behind the corner of a block")
+	await finish()
+	return true
+
+
 func test_heartburst_hits_7_m_for_60_throws_at_16_mps_and_adds_10_psychosis() -> bool:
 	await _setup(1610)
 	var near := spawn(&"brute", _ahead(6.8, 0.0))

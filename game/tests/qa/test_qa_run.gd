@@ -203,6 +203,60 @@ func test_cleared_room_heals_10_opens_the_far_doors_and_waits() -> bool:
 	return true
 
 
+## Stands the hero in the open doorway and holds the move input `degrees` off
+## straight into the wall (a stick: two actions at partial strength) for `hold_sec`.
+## Returns the seconds until the door took him, -1 when it did not.
+func _push_door(degrees: float, hold_sec: float) -> float:
+	var door: Door = null
+	for candidate in arena.get_doors():
+		if candidate.is_open() and door == null:
+			door = candidate
+	var into := -door.global_basis.z
+	place_player(door.get_entry_point())
+	await physics_frames(2)
+	var wanted := into.rotated(Vector3.UP, deg_to_rad(-degrees))
+	var taken := doors_taken.size()
+	for action: StringName in MOVES:
+		var strength := MOVES[action].dot(wanted)
+		if strength > 0.001:
+			Input.action_press(action, strength)
+	var start := clock.now
+	var took := -1.0
+	while clock.now - start < hold_sec:
+		await physics_frames(1)
+		if doors_taken.size() > taken:
+			took = clock.now - start
+			break
+	release_all()
+	await physics_frames(3)
+	return took
+
+
+func test_door_takes_a_push_into_the_wall_of_0_15_s_not_a_diagonal() -> bool:
+	# Rules 8.3 [РЕШЕНИЕ]: the hero stands in the doorway and pushes into the wall,
+	# no more than 30 degrees off, for 0.15 s; a keyboard diagonal is no push.
+	await _start(1921, FAST)
+	await clear_room()
+	for degrees: float in [45.0, 35.0, -35.0]:
+		var took := await _push_door(degrees, 1.0)
+		check_eq(took, -1.0, "§8.3 pushing %+.0f deg off the wall for 1 s does not go through the door" % degrees)
+	check_eq(director.run.room, 1, "control: still in 1·1")
+	var straight := await _push_door(0.0, 1.0)
+	check(straight > 0.0, "§8.3 a push straight into the wall goes through the door")
+	check_near(straight, 0.15, "§8.3 after 0.15 s of pushing", 2.0 * TICK)
+	check_eq(room_label(), "1·2", "control: in 1·2")
+	await clear_room()
+	var slanted := await _push_door(25.0, 1.0)
+	check(slanted > 0.0, "§8.3 a push 25 deg off the wall still goes through")
+	await clear_room()
+	# ДЕФЕКТ Q-2: по правилам (§8.3) толчок — не больше 30° от стены; игра
+	# принимает и 31° (порог cos = 0.85, это 31.8°). Тест проверяет нынешнее поведение.
+	var over := await _push_door(31.0, 1.0)
+	check(over > 0.0, "ДЕФЕКТ Q-2: §8.3 a push 31 deg off the wall should not count; the game takes it")
+	await finish()
+	return true
+
+
 func test_third_room_offers_rest_and_fight_the_rest_takes_25_psychosis_and_heals_nothing() -> bool:
 	await _start(1907, FAST.merged({&"psychosis/start_accumulated": 40.0}))
 	await _play(Door.KIND_FIGHT, 2)
@@ -239,6 +293,7 @@ func test_third_room_offers_rest_and_fight_the_rest_takes_25_psychosis_and_heals
 	await _play(Door.KIND_REST, 3)
 	check_eq(director.room_info()["kind"], &"rest", "control: in the rest room")
 	check_near(drum.psychosis_accumulated(), 0.0, "§5.3 accumulated never goes below 0")
+	check(has_caption_with(PackedStringArray(["ОТДЫХ", "10"])), "R-6 the caption on entering says what was really taken (10), the door said 25")
 	await finish()
 	return true
 
@@ -316,6 +371,25 @@ func test_death_ends_the_run_and_a_new_run_starts_with_the_starting_drum() -> bo
 	check_eq(drum.drum.module_ids(), [&"wave", &"chain", &"stim"] as Array[StringName], "§8.7 with the starting drum")
 	check_near(drum.psychosis_total(), 9.0, "§8.7 and the starting psychosis")
 	check_eq(director.run.scrap, 0, "§8.7 scrap starts over")
+	await finish()
+	return true
+
+
+func test_death_on_the_second_level_sends_the_new_run_back_to_1_1() -> bool:
+	# Rules 8.7 [АВТОР]: on the second level too, a death means 1·1.
+	await _start(1922, FAST)
+	await _play(Door.KIND_FIGHT, 6)
+	check_eq(room_label(), "2·1", "control: on the second level")
+	var asked: Array[int] = []
+	director.restart_requested.disconnect(main.restart)
+	director.restart_requested.connect(func(run_seed: int) -> void: asked.append(run_seed))
+	player.health.apply_hit(HitInfo.make(1000.0, HitInfo.KIND_AREA))
+	await physics_frames(2)
+	check_eq(director.state, RunDirector.State.DEAD, "§8.7 the run is over")
+	director.request_restart(true)
+	await finish()
+	await _start(asked[0] if asked.size() == 1 and asked[0] != 0 else 1923)
+	check_eq(room_label(), "1·1", "§8.7 the new run starts in 1·1")
 	await finish()
 	return true
 
@@ -417,6 +491,10 @@ func test_module_lies_where_the_elite_died_or_at_the_rim_and_vanishes_when_left(
 	check_eq(pickups.size(), 1, "control: one module dropped")
 	if pickups.size() == 1:
 		check(flat_distance(pickups[0].global_position, at) < 0.05, "§8.9 it lies where the elite died")
+		var named := false
+		for node in pickups[0].find_children("*", "Label3D", true, false):
+			named = named or (node as Label3D).text.contains(TITLES[pickups[0].module_id])
+		check(named, "§8.12 the module's name is written over it")
 	# An elite thrown down the shaft: its module lies at the rim.
 	place_player(Vector3(9.0, 0.0, -0.5))
 	aim(Vector3.FORWARD)
@@ -489,10 +567,11 @@ func test_pickup_pauses_one_install_a_level_then_scrap_and_scrap_counts() -> boo
 	var second := spawn(S, Vector3(-3.0, 0.0, 4.5), false, true)
 	kill(second)
 	await physics_frames(1)
+	var second_id: StringName = director.get_pickups()[0].module_id if director.get_pickups().size() == 1 else &"casing"
 	await tap(&"interact")
 	await physics_frames(1)
 	check_eq(director.state, RunDirector.State.FIGHT, "§8.12 after the install E sends the module to scrap: no pause")
-	check(has_caption_with(PackedStringArray(["В ЛОМ", "лимит яруса"])), "§8.12 with «В ЛОМ: … лимит яруса»")
+	check(has_caption_with(PackedStringArray(["В ЛОМ", TITLES[second_id], "лимит яруса"])), "§8.12 with «В ЛОМ: %s (лимит яруса)»" % TITLES[second_id])
 	check_eq(director.run.scrap, 2, "§8.13 +1 scrap")
 	check_eq(director.get_pickups().size(), 0, "§8.12 the module is gone")
 	await finish()

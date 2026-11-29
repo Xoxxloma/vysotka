@@ -192,6 +192,23 @@ func test_a_push_under_6_mps_never_drops_an_enemy() -> bool:
 	return true
 
 
+func test_a_push_of_7_mps_at_the_rim_does_not_drop_question() -> bool:
+	# Question R-2: «влетает в шахту быстрее 6 м/с». The game asks the speed when
+	# the enemy's centre crosses the edge, so a creep whose body touches the rim
+	# (centre 0.45 m from the edge) and is pushed at 7 m/s slows to 4.9 m/s by
+	# then and stays. Pinned as it is until the rule is settled.
+	await _setup(1409, {&"fists/knockback": 7.0})
+	place_player(Vector3(RIM_X, 0.0, -1.95))
+	aim(Vector3.FORWARD)
+	var creep := spawn(&"creep", Vector3(RIM_X, 0.0, -3.55))
+	await physics_frames(2)
+	await tap(&"punch")
+	await game_seconds(0.4)
+	check(not fell.has(creep) and is_instance_valid(creep), "R-2 a creep at the rim pushed at 7 m/s (over 6) does not fall")
+	await finish()
+	return true
+
+
 func test_wave_drops_a_creep_but_not_a_brute_at_the_rim() -> bool:
 	await _setup(1407)
 	place_player(Vector3(RIM_X, 0.0, -0.8))
