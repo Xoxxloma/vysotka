@@ -129,6 +129,12 @@ func is_outline_on() -> bool:
 	return _outline_on
 
 
+## Another size and strength for the spot (the hero's is bigger and denser).
+func set_spot_shape(radius: float, strength: float) -> void:
+	spot.size = Vector3(radius * 2.0, SPOT_DEPTH, radius * 2.0)
+	spot.albedo_mix = strength
+
+
 func set_spot_visible(shown: bool) -> void:
 	spot.visible = shown
 

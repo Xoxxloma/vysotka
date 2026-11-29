@@ -45,6 +45,20 @@ static func load_glb(path: String) -> Node3D:
 	return document.generate_scene(state) as Node3D
 
 
+## A picture of the art folder (PNG) as a texture with mipmaps, read now;
+## null with a warning when it is not there (or is a Git LFS pointer).
+static func load_texture(path: String) -> Texture2D:
+	if not FileAccess.file_exists(path):
+		push_warning("art test: no picture at %s" % path)
+		return null
+	var image := Image.load_from_file(path)
+	if image == null or image.is_empty():
+		push_warning("art test: cannot read the picture %s (a Git LFS pointer? run `git lfs pull`)" % path)
+		return null
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
+
 ## The state a GLB is read into: its textures stay in memory. The default
 ## extracts them as <name>_Image_N.png beside the GLB (a window run does).
 static func new_state() -> GLTFState:

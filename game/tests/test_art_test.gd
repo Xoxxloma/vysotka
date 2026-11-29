@@ -7,14 +7,18 @@ extends TestCase
 const ART_SCENE := preload("res://art_test/art_test.tscn")
 const ArtGlb := preload("res://art_test/art_glb.gd")
 const ArtProps := preload("res://art_test/art_props.gd")
+const ArtFlat := preload("res://art_test/art_flat.gd")
 const HERO_FILE := "assets/characters/hero/fixed.glb"
 const BRUTE_FILE := "assets/characters/brute/fixed.glb"
-## Task 1: thirteen props of the workers' tier.
-const PROP_COUNT := 13
+## The props of the workers' tier (the list of art_props.gd).
+const PROP_COUNT := 18
 
 
-func _scene() -> Node3D:
+## The art scene; `room` empty: the gutted flat, the default.
+func _scene(room: StringName = &"") -> Node3D:
 	var scene: Node3D = ART_SCENE.instantiate()
+	if not room.is_empty():
+		scene.set(&"room_kind", room)
 	add_node(scene)
 	return scene
 
@@ -42,7 +46,7 @@ func test_the_art_scene_loads_with_both_characters() -> bool:
 	_check_actor(scene.get(&"hero"), HERO_FILE, 1.8, "Walking", "the hero")
 	_check_actor(scene.get(&"brute"), BRUTE_FILE, 2.3, "Walking", "the brute")
 	var props: Array = scene.get(&"props")
-	check(props.size() >= PROP_COUNT, "every prop of task 1 is there, as a model or a box: %d" % props.size())
+	check_eq(props.size(), ArtFlat.PROPS.size(), "the flat stands every row of its table, as a model or a box")
 	var counter: String = scene.call(&"counter_text")
 	check(counter.contains("сцена:") and counter.contains("герой:"), "the triangle counter is on the screen")
 	check(scene.get(&"scene_triangles") > 0, "and counts something")
@@ -58,7 +62,8 @@ func test_outline_and_captions_switch() -> bool:
 	if meshes.is_empty():
 		return true
 	var mesh := meshes[0] as MeshInstance3D
-	check(mesh.material_overlay != null, "the outline is on at the start")
+	scene.call(&"set_highlight", &"outline")
+	check(mesh.material_overlay != null, "the outline mode puts it on")
 	var color: Color = (hero.call(&"outline_material") as ShaderMaterial).get_shader_parameter(&"outline_color")
 	check(color.g > color.r and color.b > color.r, "the hero's outline is turquoise: %s" % color)
 	var brute: Node = scene.get(&"brute")
@@ -113,9 +118,10 @@ func test_models_are_read_with_their_textures_in_memory() -> bool:
 
 func test_loading_writes_nothing_into_the_art_folder() -> bool:
 	# assets/ is the source of truth under Git LFS: only the asset skill writes
-	# there. GLTFDocument would extract the embedded images beside the GLB. The
-	# characters' folders, and the folder of every prop model the scene loads;
-	# the rest of assets/props is where the props are being made right now.
+	# there. GLTFDocument would extract the embedded images beside the GLB, as
+	# <name of the GLB>_<image>.png. The characters' folders and the folder of
+	# every prop model the scene loads; only such files are looked for, since
+	# the asset skill may be writing its own (logs, thumbnails) there meanwhile.
 	var watched := PackedStringArray([ArtGlb.asset_path("assets/characters")])
 	for name in ArtProps.found_models():
 		watched.append(ArtGlb.asset_path(ArtProps.FOLDER).path_join(name))
@@ -128,7 +134,9 @@ func test_loading_writes_nothing_into_the_art_folder() -> bool:
 	var appeared := PackedStringArray()
 	for folder in watched:
 		for path in _files_under(folder):
-			if not before.has(path):
+			var file := path.get_file()
+			var extracted := (file.begins_with("fixed_") or file.begins_with("model_")) and not file.begins_with("model_thumb")
+			if extracted and not before.has(path):
 				appeared.append(path)
 	# Not removed here: a file somebody else wrote meanwhile must not be lost.
 	check(appeared.is_empty(), "loading the models wrote nothing beside them: %s" % ", ".join(appeared))
@@ -162,7 +170,10 @@ func test_o_goes_through_the_four_highlights() -> bool:
 	await physics_frames(1)
 	var hero: Node = scene.get(&"hero")
 	var brute: Node = scene.get(&"brute")
-	check_eq(scene.call(&"highlight_mode"), &"outline", "the outline at the start")
+	check_eq(scene.call(&"highlight_mode"), &"spot", "the spot at the start: the author's choice for now")
+	check(hero.call(&"is_spot_visible") and brute.call(&"is_spot_visible"), "a spot under both")
+	scene.call(&"set_highlight", &"outline")
+	check_eq(scene.call(&"highlight_mode"), &"outline", "the outline")
 	check(hero.call(&"is_outline_on") and not hero.call(&"is_spot_visible"), "outline: an outline, no spot")
 	check(String(scene.call(&"highlight_text")).contains("обводка"), "the mode is written on the screen")
 	scene.call(&"cycle_highlight")
@@ -205,7 +216,9 @@ func test_the_spot_is_no_telegraph() -> bool:
 	check(hero_spot != null and brute_spot != null, "both have a spot")
 	if hero_spot == null or brute_spot == null:
 		return true
-	check_near(hero_spot.size.x * 0.5, 0.5, "the hero's spot is about 0.5 m across the radius", 0.08)
+	check_near(hero_spot.size.x * 0.5, 0.7, "the hero's spot: 0.7 m of radius", 0.01)
+	check_near(hero_spot.albedo_mix, 0.6, "and denser than an enemy's", 0.001)
+	check(brute_spot.albedo_mix < hero_spot.albedo_mix, "the enemy's stays as it was")
 	check(brute_spot.size.x > hero_spot.size.x, "the brute's is wider, by his body: %.2f m" % (brute_spot.size.x * 0.5))
 	# The telegraph of an attack is an unshaded fill at 0.5-0.85 with a bright
 	# ring that grows; the spot tints the lit floor, weaker, and never changes.
@@ -256,4 +269,78 @@ func test_the_enemy_in_focus() -> bool:
 	aside.global_position = Vector3(1.5, 0.0, -0.4)
 	check(ArtFocus.enemy_in_focus(hero_at, looks, [aside]) == aside, "75 degrees aside still is")
 	check(ArtFocus.enemy_in_focus(hero_at, Vector3.ZERO, [near]) == null, "no direction, no focus")
+	return true
+
+
+# --- the gutted communal flat ---------------------------------------------------
+
+const ArtMonitor := preload("res://art_test/art_monitor.gd")
+
+
+func test_the_flat_stands_its_props_by_the_table() -> bool:
+	var scene := _scene()
+	await physics_frames(1)
+	check_eq(scene.get(&"room_kind"), &"gutted_flat", "the gutted flat is the room by default")
+	var rows: Array = scene.get(&"props")
+	check_eq(rows.size(), ArtFlat.PROPS.size(), "a prop for every row of the table")
+	for index in mini(rows.size(), ArtFlat.PROPS.size()):
+		var spec: Dictionary = ArtFlat.PROPS[index]
+		var row: Dictionary = rows[index]
+		var node: Node3D = row["node"]
+		check_eq(row["name"], spec["name"], "row %d is %s" % [index, spec["name"]])
+		check_near(rad_to_deg(node.rotation.y), spec["turn"], "%s turned as the table says" % spec["name"], 0.01)
+		var size: Vector3 = row["size"]
+		var at: Vector3 = spec["at"]
+		if spec["wall"]:
+			# Against the wall: its back on the point of the table.
+			var back := node.position - ArtFlat.facing(spec["turn"]) * (size.z * 0.5 + 0.02)
+			check(back.distance_to(at) < 0.01, "%s has its back on the wall at %s: %s" % [spec["name"], at, back])
+		else:
+			check(node.position.distance_to(at) < 0.01, "%s stands at %s: %s" % [spec["name"], at, node.position])
+		check_near(size.y, spec["height"], "%s is %.2f m tall" % [spec["name"], spec["height"]], 0.02 + spec["height"] * 0.35)
+	var names: Array[String] = []
+	for spec: Dictionary in ArtFlat.PROPS:
+		names.append(spec["name"])
+	for name: String in ArtProps.LIST:
+		check(names.has(name), "%s of the list stands in the flat" % name)
+	return true
+
+
+func test_the_monitor_turns_its_pictures_and_a_glitch_ripples_it() -> bool:
+	var scene := _scene()
+	await physics_frames(1)
+	var monitors: Array = scene.get(&"monitors")
+	check_eq(monitors.size(), 1, "the flat has its wall monitor")
+	if monitors.is_empty():
+		return true
+	var screen: Node = monitors[0]
+	check(screen.is_in_group(ArtMonitor.GROUP), "every screen answers the glitch of the room")
+	var pictures: Array = screen.get(&"pictures")
+	if ArtGlb.is_glb(ArtGlb.asset_path(ArtProps.FOLDER).path_join("wall_monitor").path_join("model.glb")):
+		check(pictures.size() >= 2, "the pictures of _screens are read: %s" % screen.get(&"picture_names"))
+	if pictures.size() >= 2:
+		var first: int = screen.call(&"current_index")
+		screen.call(&"advance", ArtMonitor.PICTURE_SEC * 0.5)
+		check_eq(screen.call(&"current_index"), first, "a picture stays a few seconds")
+		screen.call(&"advance", ArtMonitor.PICTURE_SEC * 0.5 + 0.01)
+		check(screen.call(&"current_index") != first, "then the next one: %s" % screen.call(&"current_picture"))
+		check(screen.call(&"noise_amount") > 0.5, "with a short static between them")
+		screen.call(&"advance", ArtMonitor.NOISE_SEC)
+		check_near(screen.call(&"noise_amount"), 0.0, "which passes")
+	check_near(screen.call(&"glitch_amount"), 0.0, "no ripple without a glitch")
+	scene.call(&"glitch_monitors")
+	check_near(screen.call(&"glitch_amount"), 1.0, "G: every monitor goes violet")
+	screen.call(&"advance", ArtMonitor.GLITCH_SEC * 0.5)
+	check(screen.call(&"glitch_amount") > 0.3, "for a moment")
+	screen.call(&"advance", ArtMonitor.GLITCH_SEC)
+	check_near(screen.call(&"glitch_amount"), 0.0, "and back")
+	return true
+
+
+func test_the_old_arena_is_still_there() -> bool:
+	var scene := _scene(&"arena")
+	await physics_frames(1)
+	check_eq(scene.get(&"room_kind"), &"arena", "room=arena")
+	check_eq((scene.get(&"props") as Array).size(), PROP_COUNT, "every prop of the list along its walls")
+	check_eq((scene.get(&"monitors") as Array).size(), 0, "and no screens")
 	return true

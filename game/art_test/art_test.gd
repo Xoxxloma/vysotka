@@ -1,14 +1,17 @@
-## The art test (docs/tasks/01_test_room.md): one arena of the workers' tier
-## with the hero and the brute of the art folder, seen through the camera of
-## the prototype. Not a part of the game: nothing leads here from the main
+## The art test (docs/tasks/01_test_room.md): a room of the workers' tier with
+## the hero and the brute of the art folder, seen through the camera of the
+## prototype. The room is the gutted communal flat (art_flat.gd, the author's
+## measure of how much junk, wear and light a room has) or, with room=arena,
+## the first plain arena (art_room.gd). Not a part of the game: nothing leads here from the main
 ## scene and the export leaves art_test/* out. Start it with tools\art_test.ps1.
 ##
 ## The hero walks with WASD (Shift: slowly), the brute walks up to him and
-## stops. Keys: O the next way to pick the characters out (HIGHLIGHTS), L the
+## stops. Keys: O the next way to pick the characters out (HIGHLIGHTS; spot
+## first, the author's choice for now), G a glitch on every monitor, L the
 ## captions, Z the close-up (the same camera with a narrow lens: a crop of the
 ## game's frame), 1 / 2 the hero's animations, 3 / 4 the brute's, 0 both back
 ## to walking, H the help.
-## Command line (after `--`): pair (the two side by side, the brute in focus;
+## Command line (after `--`): room=arena|gutted_flat, pair (the two side by side, the brute in focus;
 ## pair_at=x,z puts the hero there, on a puddle say),
 ## zoom, highlight=outline|spot|focus|none (outline=off is none), labels=off,
 ## help=off, hud=off (only the name of the highlight stays on the screen),
@@ -20,10 +23,15 @@ const ArtActor := preload("res://art_test/art_actor.gd")
 const ArtRoom := preload("res://art_test/art_room.gd")
 const ArtProps := preload("res://art_test/art_props.gd")
 const ArtFocus := preload("res://art_test/art_focus.gd")
+const ArtFlat := preload("res://art_test/art_flat.gd")
+const ArtMonitor := preload("res://art_test/art_monitor.gd")
 const CAMERA_SCENE := preload("res://camera/camera_rig.tscn")
 
 ## The size of a fight room of the prototype.
 const ROOM_SIZE := Vector2(24.0, 16.0)
+const ROOM_FLAT := &"gutted_flat"
+const ROOM_ARENA := &"arena"
+const ROOMS: Array[StringName] = [ROOM_FLAT, ROOM_ARENA]
 const HERO_PATH := "assets/characters/hero/fixed.glb"
 const BRUTE_PATH := "assets/characters/brute/fixed.glb"
 const HERO_HEIGHT := 1.8
@@ -35,6 +43,10 @@ const ENEMY_OUTLINE := Color(1.0, 0.13, 0.08)
 ## (dull, unlike the bright red of an attack telegraph).
 const HERO_SPOT := Color(0.24, 0.62, 0.6)
 const ENEMY_SPOT := Color(0.42, 0.05, 0.04)
+## The hero's spot is bigger and denser than an enemy's (the author, after the
+## comparison of the highlights).
+const HERO_SPOT_RADIUS := 0.7
+const HERO_SPOT_STRENGTH := 0.6
 ## The ways to pick the characters out, in the order O goes through them:
 ## the glowing outline; a spot under every character; a spot under the hero
 ## and only under the enemy in focus (ArtFocus.enemy_in_focus()); nothing.
@@ -63,13 +75,18 @@ const BRUTE_UNUSABLE: PackedStringArray = ["Elbow_Strike"]
 const HELP := (
 	"АРТ-ТЕСТ · рабочий ярус\n"
 	+ "WASD — герой (Shift — шагом)\n"
-	+ "O — выделение   L — подписи   Z — крупно\n"
+	+ "O — выделение   G — сбой на мониторах   L — подписи   Z — крупно\n"
 	+ "1 / 2 — анимации героя   3 / 4 — громилы   0 — снова ходьба\n"
 	+ "H — скрыть подсказку"
 )
 
+## Which room: ROOM_FLAT or ROOM_ARENA; set it before the scene enters the
+## tree, or give room= on the command line. Empty: the flat.
+var room_kind: StringName = &""
 var hero: ArtActor
 var brute: ArtActor
+## The screens of the monitors (art_monitor.gd).
+var monitors: Array[Node3D] = []
 var camera_rig: CameraRig
 ## A row per prop: see ArtProps.place().
 var props: Array[Dictionary] = []
@@ -88,10 +105,17 @@ var _fov_before: float = 38.0
 
 
 func _ready() -> void:
-	ArtRoom.build(self, ROOM_SIZE)
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("room="):
+			room_kind = StringName(argument.trim_prefix("room="))
+	if not ROOMS.has(room_kind):
+		room_kind = ROOM_FLAT
+	if room_kind == ROOM_ARENA:
+		ArtRoom.build(self, ROOM_SIZE)
 	hero = ArtActor.new()
 	hero.name = "Hero"
 	hero.setup("Герой", ArtGlb.asset_path(HERO_PATH), HERO_HEIGHT, HERO_OUTLINE, HERO_SPOT)
+	hero.set_spot_shape(HERO_SPOT_RADIUS, HERO_SPOT_STRENGTH)
 	hero.position = Vector3(0.0, 0.0, 3.0)
 	add_child(hero)
 	brute = ArtActor.new()
@@ -100,14 +124,19 @@ func _ready() -> void:
 	brute.setup("Громила", ArtGlb.asset_path(BRUTE_PATH), BRUTE_HEIGHT, ENEMY_OUTLINE, ENEMY_SPOT)
 	brute.position = Vector3(6.0, 0.0, -4.0)
 	add_child(brute)
-	props = ArtProps.place(self, ArtRoom.prop_slots(ROOM_SIZE))
+	if room_kind == ROOM_ARENA:
+		props = ArtProps.place(self, ArtRoom.prop_slots(ROOM_SIZE))
+	else:
+		var flat := ArtFlat.build(self)
+		props = flat["props"]
+		monitors = flat["monitors"]
 	camera_rig = CAMERA_SCENE.instantiate()
 	camera_rig.target = hero
 	add_child(camera_rig)
-	camera_rig.set_bounds(Stage.camera_bounds(Rect2(-ROOM_SIZE * 0.5, ROOM_SIZE)))
+	camera_rig.set_bounds(_room_bounds())
 	scene_triangles = ArtGlb.triangle_count(self)
 	_build_hud()
-	set_highlight(HIGHLIGHT_OUTLINE)
+	set_highlight(HIGHLIGHT_SPOT)
 	_apply_arguments()
 	camera_rig.snap_to_target()
 
@@ -140,6 +169,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	match key.physical_keycode:
 		KEY_O:
 			cycle_highlight()
+		KEY_G:
+			glitch_monitors()
 		KEY_L:
 			set_captions(not _captions_on)
 		KEY_Z:
@@ -187,6 +218,11 @@ func set_highlight(mode: StringName) -> bool:
 	return true
 
 
+## The hero's drum glitched: every monitor of the room runs a violet ripple.
+func glitch_monitors() -> void:
+	get_tree().call_group(ArtMonitor.GROUP, &"glitch")
+
+
 func highlight_mode() -> StringName:
 	return _highlight
 
@@ -225,9 +261,17 @@ func set_zoom(on: bool) -> void:
 	if on:
 		_fov_before = Tuning.base(FOV_KEY, CameraRig.TUNING_DEFAULTS[FOV_KEY])
 		Tuning.set_value(FOV_KEY, ZOOM_FOV)
+		# A close look anywhere, also by the walls the game keeps the camera off.
+		camera_rig.clear_bounds()
 	else:
 		Tuning.set_value(FOV_KEY, _fov_before)
+		camera_rig.set_bounds(_room_bounds())
 	_zoomed = on
+
+
+## Where the game's camera may look: the room less the margins of the prototype.
+func _room_bounds() -> Rect2:
+	return Stage.camera_bounds(Rect2(-ROOM_SIZE * 0.5, ROOM_SIZE))
 
 
 ## The line of the triangle counter.
