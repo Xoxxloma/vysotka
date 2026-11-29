@@ -353,7 +353,7 @@ func test_stopping_calls_does_not_change_which_loudspeaker_calls_next() -> bool:
 
 
 ## Builds a big floor of run 42 (by floor index) with one stub enemy alive and starts the hunt on it.
-func _start_big_floor(index: int = 1) -> FloorPlan:
+func _start_big_floor(index: int = 0) -> FloorPlan:
 	var plan := RunPlanner.plan(42, 1.0, true)[index]
 	_arena.build(plan.make_layout())
 	var wave := WaveDef.new()

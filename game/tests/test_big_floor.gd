@@ -178,9 +178,16 @@ func test_every_hall_has_a_loudspeaker_on_its_outer_wall() -> bool:
 				continue
 			var label := "seed %d floor %d" % [run_seed, floor_plan.number]
 			var layout := floor_plan.make_layout()
-			check_eq(layout.speakers.size(), layout.halls.size(), "%s: one loudspeaker per hall" % label)
-			for index in layout.speakers.size():
-				var point := layout.speakers[index]
+			var silent := floor_plan.snitch_hall()
+			var expected := layout.halls.size() - (0 if silent < 0 else 1)
+			check_eq(layout.speakers.size(), expected, "%s: a loudspeaker for every hall but the one of the snitch" % label)
+			var speaker_halls: Array[int] = []
+			for hall in layout.halls.size():
+				if hall != silent:
+					speaker_halls.append(hall)
+			for slot in layout.speakers.size():
+				var index := speaker_halls[slot]
+				var point := layout.speakers[slot]
 				var normal := layout.inward_normal(point)
 				check(normal != Vector2.ZERO, "%s: loudspeaker %d is on an outer wall" % [label, index])
 				# The wall nearest to the camera is a low curb: nothing can hang on it.
@@ -188,9 +195,32 @@ func test_every_hall_has_a_loudspeaker_on_its_outer_wall() -> bool:
 				var front := point + normal * FloorComposer.SPEAKER_CLEARANCE
 				check(layout.halls[index].rect.has_point(front), "%s: loudspeaker %d belongs to its hall" % [label, index])
 				check(layout.is_free(front, 1.0), "%s: loudspeaker %d has free floor in front of it" % [label, index])
+				for post in layout.enemy_spawns:
+					check(post.distance_to(point) >= FloorComposer.SPEAKER_POST_DISTANCE,
+						"%s: no enemy post in front of loudspeaker %d (%s)" % [label, index, post])
 				var nav := RoomNav.new(layout)
 				var path := nav.find_path(_vec3(layout.player_spawn), _vec3(front))
 				check(not path.is_empty(), "%s: loudspeaker %d can be walked to" % [label, index])
+	return true
+
+
+func test_the_hall_of_the_snitch_has_no_loudspeaker() -> bool:
+	for run_seed in SEEDS:
+		for floor_plan in RunPlanner.plan(run_seed, 1.0, true):
+			var silent := floor_plan.snitch_hall()
+			if silent < 0:
+				continue
+			var label := "seed %d floor %d" % [run_seed, floor_plan.number]
+			var layout := floor_plan.make_layout()
+			check(floor_plan.groups[silent].has(RunPlanner.SNITCH), "%s: the silent hall is the one with the snitch" % label)
+			for point in layout.speakers:
+				var front := point + layout.inward_normal(point) * FloorComposer.SPEAKER_CLEARANCE
+				check(not layout.halls[silent].rect.has_point(front), "%s: no loudspeaker in the hall of the snitch" % label)
+	var plain := FloorComposer.compose(TEMPLATES, PLAIN, PackedFloat32Array([0.0, 0.0, 0.0, 0.0]), -1, 2)
+	var muted := FloorComposer.compose(TEMPLATES, PLAIN, PackedFloat32Array([0.0, 0.0, 0.0, 0.0]), -1, 2, 1)
+	check_eq(plain.speakers.size(), 4, "without a snitch every hall has a loudspeaker")
+	check_eq(muted.speakers.size(), 3, "with one, his hall has none")
+	check(not muted.speakers.has(plain.speakers[1]), "and it is his hall that lost it")
 	return true
 
 

@@ -34,6 +34,8 @@ const ID := &"big"
 const SPEAKER_SHIFTS: Array[float] = [0.0, 3.0, -3.0, 6.0, -6.0]
 ## Free floor a loudspeaker needs in front of itself: its own body and the snitch who calls from it.
 const SPEAKER_CLEARANCE := 1.3
+## The nearest enemy post to a loudspeaker.
+const SPEAKER_POST_DISTANCE := 3.5
 
 
 static func hall_count() -> int:
@@ -63,10 +65,11 @@ static func cell_rect(cell: Vector2i) -> Rect2:
 ## north-east, south-west, south-east). `doors` holds the shift of each doorway
 ## from the middle of its hall edge. `closed_door` (DOOR_* or -1) walls one
 ## doorway up; the other three still connect every hall. The player starts in
-## hall `start_hall`.
+## hall `start_hall`. Every hall gets a loudspeaker except `silent_hall` (-1: none
+## is silent): the hall a snitch stands in, so he has to leave it to call.
 static func compose(
 	templates: Array[StringName], mirrored: Array[bool], doors: PackedFloat32Array,
-	closed_door: int, start_hall: int
+	closed_door: int, start_hall: int, silent_hall: int = -1
 ) -> RoomLayout:
 	var layout := RoomLayout.new()
 	layout.id = ID
@@ -93,11 +96,12 @@ static func compose(
 	layout.obstacles = obstacles
 	layout.enemy_spawns = all_spawns
 	for index in hall_count():
-		layout.speakers.append(_speaker_point(layout, cell_of(index)))
+		if index != silent_hall:
+			layout.speakers.append(_speaker_point(layout, cell_of(index)))
 	return layout
 
 
-## One loudspeaker per hall, on the hall's outer wall: the north wall for the far
+## The loudspeaker of a hall, on the hall's outer wall: the north wall for the far
 ## halls, a side wall for the near ones (nothing hangs on the wall next to the camera).
 static func _speaker_point(layout: RoomLayout, cell: Vector2i) -> Vector2:
 	var half := layout.size * 0.5
@@ -112,9 +116,18 @@ static func _speaker_point(layout: RoomLayout, cell: Vector2i) -> Vector2:
 		if shift == 0.0:
 			fallback = point
 		var front := point + layout.inward_normal(point) * SPEAKER_CLEARANCE
-		if layout.is_free(front, SPEAKER_CLEARANCE - 0.05):
+		if layout.is_free(front, SPEAKER_CLEARANCE - 0.05) and _clear_of_posts(layout, point):
 			return point
 	return fallback
+
+
+## No enemy post right in front of the loudspeaker: a sleeper standing there would
+## shield it from every shot.
+static func _clear_of_posts(layout: RoomLayout, point: Vector2) -> bool:
+	for post in layout.enemy_spawns:
+		if post.distance_to(point) < SPEAKER_POST_DISTANCE:
+			return false
+	return true
 
 
 ## The two walls between the halls, cut into pieces by the doorways.

@@ -38,9 +38,20 @@ func is_big() -> bool:
 	return not hall_templates.is_empty()
 
 
+## The hall a snitch stands in, or -1 when the floor has none. That hall has no
+## loudspeaker: he has to run to another hall to call.
+func snitch_hall() -> int:
+	for hall in groups.size():
+		if groups[hall].has(RunPlanner.SNITCH):
+			return hall
+	return -1
+
+
 func make_layout() -> RoomLayout:
 	if is_big():
-		return FloorComposer.compose(hall_templates, hall_mirrored, doors, closed_door, start_hall)
+		return FloorComposer.compose(
+			hall_templates, hall_mirrored, doors, closed_door, start_hall, snitch_hall()
+		)
 	return RoomTemplates.make(template_id, mirrored)
 
 
