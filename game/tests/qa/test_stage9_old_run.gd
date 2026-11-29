@@ -16,6 +16,11 @@ func test_the_planned_run_has_nothing_of_the_levels() -> bool:
 	check_eq(tree.get_nodes_in_group(&"exits").size(), 0, "no exit stands in the scene")
 	check_eq(tree.get_nodes_in_group(&"carriers").size(), 0, "nobody carries an implant")
 	check_eq(hud_ammo().x, hud_ammo().y, "the gun is full at the start")
+	await frames(3)
+	check(not overlay.hud.get_plan().is_shown(), "no evacuation plan is shown")
+	check_eq(overlay.hud.get_exit_meter().get_text(), "", "no line of the lift")
+	check_eq(overlay.hud.get_carriers_text(), "", "no line of the carriers")
+	check(not overlay.hud.get_house_line().is_shown(), "no line of the house")
 	var said: Array[String] = []
 	listen(Events.house_said, func(text: String) -> void: said.append(text))
 	# The floor ends when it is cleared, the implant is offered between the floors.

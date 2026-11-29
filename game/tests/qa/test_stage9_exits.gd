@@ -4,6 +4,12 @@ extends "res://tests/qa/level_case.gd"
 
 ## Ticks a measured time may differ from the designed one.
 const TICK_SLACK := 2
+## The rules, in metres: the doorway is 4 m wide, the threshold reaches 2.5 m in
+## front of the doors and a metre to either side, the lift is called from 3 m.
+const DOORWAY_M := 4.0
+const THRESHOLD_M := 2.5
+const THRESHOLD_SIDE_M := 1.0
+const CALL_M := 3.0
 
 
 ## Rule 1: killing everybody does not end the floor; the lift does.
@@ -118,7 +124,7 @@ func test_walking_into_the_lift_hall_calls_the_lift() -> bool:
 		check_eq(exits.lift_state, IDLE, "6: floor %d: outside the hall the lift is not called" % number)
 		check(is_asleep(hall), "6: floor %d: and the hall sleeps" % number)
 		var inside := lift_hall_point()
-		check(from_doors(inside).length() > ExitDirector.CALL_DEPTH + 3.0, "control: a place in the hall far from the doors")
+		check(from_doors(inside).length() > CALL_M + 3.0, "control: a place in the hall far from the doors")
 		await put_player(inside)
 		check_eq(exits.lift_state, WAITING, "6: floor %d: walking into the lift hall calls the lift" % number)
 		check(not is_asleep(hall), "6: floor %d: and wakes its group in the same moment" % number)
@@ -315,7 +321,7 @@ func test_an_enemy_on_the_threshold_holds_the_doors() -> bool:
 	if not await call_and_open():
 		return true
 	await put_player(door_point(IN_CABIN, -1.2))
-	var half := ExitDirector.DOOR_WIDTH * 0.5
+	var half := DOORWAY_M * 0.5
 	var holding: Dictionary[String, Vector3] = {
 		"in front of the doors": door_point(1.0),
 		"at the far edge of the threshold": door_point(2.3),
@@ -329,7 +335,7 @@ func test_an_enemy_on_the_threshold_holds_the_doors() -> bool:
 		check(sleeper.is_dormant(), "control: the enemy is still asleep")
 		check(director.state == FIGHT and exits.blocked(), "8: a sleeping enemy %s holds the doors (state %s)" % [label, exits.lift_state])
 	# Beyond the threshold nobody holds anything.
-	pin(sleeper, door_point(ExitDirector.THRESHOLD_DEPTH + 0.6))
+	pin(sleeper, door_point(THRESHOLD_M + 0.6))
 	check(await wait_for(func() -> bool: return logged("taken:lift") == 1, ticks_for(tuned(&"exit/door_close") + 0.5)),
 		"8: an enemy 3.1 m in front of the doors does not hold them (state %s)" % exits.lift_state)
 	return true
@@ -346,8 +352,8 @@ func test_an_enemy_beside_the_threshold_does_not_hold_the_doors() -> bool:
 		return true
 	if not await call_and_open():
 		return true
-	var half := ExitDirector.DOOR_WIDTH * 0.5
-	pin(sleeper, door_point(1.0, half + ExitDirector.THRESHOLD_MARGIN + 0.6))
+	var half := DOORWAY_M * 0.5
+	pin(sleeper, door_point(1.0, half + THRESHOLD_SIDE_M + 0.6))
 	await put_player(door_point(IN_CABIN))
 	check(await wait_for(func() -> bool: return logged("taken:lift") == 1, ticks_for(tuned(&"exit/door_close") + 0.5)),
 		"8: an enemy 1.6 m to the side of the doorway does not hold the doors (state %s)" % exits.lift_state)
