@@ -2,7 +2,7 @@
 
 **Updated:** 2026-11-29 · [Design](design.md) · [Implementation](implementation.md)
 
-Гейт: `powershell -ExecutionPolicy Bypass -File tools\check.ps1` — импорт, компиляция, тесты разработчиков (`game/tests/test_*.gd`), приёмка тестировщика (`game/tests/qa/test_qa_*.gd`, 133 теста на настоящей `main.tscn` с настоящим вводом), прогон главной сцены и бот, который проходит оба уровня. Отчёт приёмки — [docs/qa/acceptance.md](../../qa/acceptance.md).
+Гейт: `powershell -ExecutionPolicy Bypass -File tools\check.ps1` — импорт, компиляция, тесты разработчиков (`game/tests/test_*.gd`), приёмка тестировщика (`game/tests/qa/test_qa_*.gd`, 130 тестов на настоящей `main.tscn` с настоящим вводом), прогон главной сцены и бот, который проходит оба уровня. Отчёт приёмки — [docs/qa/acceptance.md](../../qa/acceptance.md).
 
 ## Acceptance criteria
 
@@ -32,4 +32,4 @@
 ## History
 
 - 2026-11-29: критерии записаны после приёмки §1–§8.
-- 2026-11-29: второй проход приёмки, §8.11–§12; 133 теста.
+- 2026-11-29: второй проход приёмки, §8.11–§12; 130 тестов (в первом отчёте ошибочно 133).
