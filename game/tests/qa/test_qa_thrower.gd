@@ -6,7 +6,8 @@
 ## fire for 2 s: 4 every 0.5 s to everybody in it. The puddle gives no
 ## invulnerability, spends no casing, is not stopped by invulnerability, and is
 ## divided by the psychosis bonus. The bottle lands even if its thrower died, is
-## stunned or held. Thrown, the thrower drops its crate: a puddle where it fell.
+## stunned or held. Thrown, the thrower drops its crate: a puddle where it fell;
+## its own fire does not burn it (b902ede).
 ## Bottle and puddle hit enemies only with `enemy/friendly_fire` = 1.
 extends "res://tests/qa/qa_base.gd"
 
@@ -245,11 +246,11 @@ func test_the_bottle_lands_after_its_thrower_dies_is_stunned_or_held() -> bool:
 	return true
 
 
-## Thrown, the thrower drops its crate where it falls: a puddle there, it burns
-## in it, and it goes on throwing. (Health raised: 40 - 25 leaves 15, and four
-## ticks of its own fire are 16.)
-func test_thrown_it_drops_its_crate_burns_and_throws_on() -> bool:
-	await _setup(3209, {&"thrower/hp": 200.0})
+## Thrown, the thrower drops its crate where it falls: a puddle there; its own
+## fire does not burn it (rules 7, b902ede, Q-6), so with its 40 health it takes
+## only the 25 of the throw and goes on throwing.
+func test_thrown_it_drops_its_crate_is_spared_by_its_own_fire_and_throws_on() -> bool:
+	await _setup(3209)
 	var thrower := spawn(&"thrower", HERO + Vector3(1.3, 0.0, 0.0), true) as Thrower
 	var grab := player.weapon_mount.get_node(^"Grab") as Grab
 	await tap(&"grab")
@@ -270,10 +271,32 @@ func test_thrown_it_drops_its_crate_burns_and_throws_on() -> bool:
 		check(flat_distance(puddle.centre, thrower.global_position) < 0.3, "§7 where it fell")
 	await game_seconds(2.2)
 	var fire := hits_on(thrower).filter(func(h: Dictionary) -> bool: return h["tag"] == FirePuddle.FIRE_TAG)
-	check(fire.size() >= 1, "§7 it burns in its own puddle: %d ticks" % fire.size())
+	check_eq(fire.size(), 0, "§7 (Q-6) its own puddle does not burn it")
 	check(not hits_on(thrower).filter(func(h: Dictionary) -> bool: return is_equal_approx(h["amount"], 25.0)).is_empty(), "§2.11 thrown, it takes its 25")
+	check(is_instance_valid(thrower) and not thrower.health.is_dead(), "§7 (Q-6) with 40 health it lives through the throw and its fire")
+	check_near(hp_of(thrower), 15.0, "§7 40 - 25 = 15 left")
 	var next := await _next_bottle(4.0)
 	check(next != null, "§7 and it goes on throwing")
+	await finish()
+	return true
+
+
+## Another thrower's fire burns a thrower (rules 7: only its own spares it).
+func test_another_thrower_s_fire_burns_a_thrower() -> bool:
+	await _setup(3212)
+	spawn(&"thrower", HERO + Vector3(8.0, 0.0, 0.0), true)
+	var bottle := await _next_bottle(4.0)
+	check(bottle != null, "control: a bottle is thrown")
+	if bottle == null:
+		await finish()
+		return true
+	# A second thrower, without a target, stands where the bottle lands; the hero steps away.
+	var other := spawn(&"thrower", bottle.landing)
+	place_player(HERO + Vector3(0.0, 0.0, 4.0))
+	await _landing_of(bottle)
+	await game_seconds(2.2)
+	var amounts := hits_on(other).map(func(h: Dictionary) -> float: return h["amount"])
+	check_eq(amounts, [10.0, 4.0, 4.0, 4.0, 4.0], "§7/§7.4 another thrower's bottle and fire hit a thrower: 10 and 4 x 4")
 	await finish()
 	return true
 
@@ -297,24 +320,4 @@ func test_the_bottle_and_the_puddle_hit_enemies_only_with_friendly_fire() -> boo
 		else:
 			check_eq(amounts, [], "§7 with friendly fire 0 the creep is untouched")
 		await finish()
-	return true
-
-
-## With the health of the rules (40): thrown, 25 leaves 15, and it stays in its
-## puddle for all four ticks (16). The rule says it burns in its puddle and throws on.
-func test_thrown_at_40_health_it_lives_to_throw_on() -> bool:
-	await _setup(3211)
-	var thrower := spawn(&"thrower", HERO + Vector3(1.3, 0.0, 0.0), true) as Thrower
-	var grab := player.weapon_mount.get_node(^"Grab") as Grab
-	await tap(&"grab")
-	await physics_frames(1)
-	check(grab.held_enemy() == thrower, "control: the thrower is held")
-	await tap(&"grab")
-	await game_seconds(2.6)
-	var fire := hits_on(thrower).filter(func(h: Dictionary) -> bool: return h["tag"] == FirePuddle.FIRE_TAG)
-	check_eq(fire.size(), 4, "control: it burned for all four ticks of its puddle")
-	# ДЕФЕКТ Q-6: по правилу §7 брошенный метатель «горит в своей луже и бросает
-	# дальше»; с 40 здоровья 25 + 4 x 4 = 41 - он сгорает и больше не бросает.
-	check(not is_instance_valid(thrower) or thrower.health.is_dead(), "ДЕФЕКТ Q-6: §7 thrown with 40 health it should live to throw on; it burns to death in its own fire")
-	await finish()
 	return true

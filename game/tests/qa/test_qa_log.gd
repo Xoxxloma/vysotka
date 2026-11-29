@@ -623,10 +623,9 @@ func test_the_bottle_of_a_dead_thrower_is_still_the_thrower_s() -> bool:
 	check_near(await _until_hurt(hp, 10.0, 2.0), 10.0, "control: the bottle of the dead thrower hit the hero for 10")
 	await game_seconds(0.1)
 	var by_damage: Dictionary = _room(_read(), 0).get("damage_taken_by", {})
-	# ДЕФЕКТ Q-7: урон бутылки, долетевшей после смерти метателя, лог пишет в «other»
-	# (у удара нет источника), а не в «thrower_bottle»; лужа такой бутылки - в «puddle».
-	check(is_equal_approx(by_damage.get("other", -1.0), 10.0) and is_equal_approx(by_damage.get("thrower_bottle", -1.0), 0.0),
-		"ДЕФЕКТ Q-7: §12.3 the bottle of a dead thrower should be filed as thrower_bottle; it is filed as other: %s" % [by_damage])
+	# Q-7, fixed in 34d9a18: the bottle is filed by its tag even when its thrower is gone.
+	check_near(by_damage.get("thrower_bottle", -1.0), 10.0, "§12.3 (Q-7) the bottle of a dead thrower is filed as thrower_bottle", 0.01)
+	check_near(by_damage.get("other", -1.0), 0.0, "§12.3 (Q-7) and not as other", 0.01)
 	await finish()
 	_cleanup_dir()
 	return true
