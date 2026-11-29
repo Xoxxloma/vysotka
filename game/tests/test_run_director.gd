@@ -45,6 +45,9 @@ var _offers: Array[StringName] = []
 var _log: PackedStringArray = []
 var _wave_roles: Array[Dictionary] = []
 var _elites_seen: Array[String] = []
+## elites_ahead() when a module dropped, and what the rules expect then ("got/wanted").
+var _ahead_at_drop: PackedStringArray = []
+var _drop_expect: int = -1
 
 
 ## Stand-in for the player: a body with Health and the control switch.
@@ -94,6 +97,8 @@ func _build(with_drum: bool = true) -> void:
 	_log = PackedStringArray()
 	_wave_roles = []
 	_elites_seen = []
+	_ahead_at_drop = PackedStringArray()
+	_drop_expect = -1
 	_director.state_changed.connect(_on_state)
 	_director.room_started.connect(_on_room)
 	_director.run_ended.connect(_on_ended)
@@ -157,6 +162,8 @@ func _on_healed(amount: float) -> void:
 
 func _on_dropped(_pickup: Node3D) -> void:
 	_log.append("dropped")
+	if _drop_expect >= 0:
+		_ahead_at_drop.append("%d/%d" % [_director.elites_ahead(), _drop_expect])
 
 
 ## What the wave that has just begun is made of, and which of its enemies are elites.
@@ -299,6 +306,83 @@ func test_run_is_two_levels_of_six_rooms_with_the_waves_of_the_rules() -> bool:
 		check_eq(summary["kills"], expected_kills, "summary kills")
 		check_eq(summary["rest_taken"], 0, "no rest was taken")
 	check(not _player.control_enabled, "the player stands still on the end screen")
+	_teardown()
+	return true
+
+
+## Elites of `level` the rules' table (ELITES, three a level) still has for a player
+## in `room` who has killed its first `waves_killed` waves: the ones of later waves
+## of the room, and the ones of the rooms ahead, but not of the room behind the two
+## doors before it is chosen.
+func _elites_by_the_rules(level: int, room: int, waves_killed: int) -> int:
+	var count := 0
+	for entry in ELITES:
+		var parts := entry.split(".")
+		if int(parts[0]) != level:
+			continue
+		var at_room := int(parts[1])
+		var at_wave := int(parts[2])
+		if at_room == room and at_wave > waves_killed:
+			count += 1
+		elif at_room > room and at_room != 4:
+			count += 1
+	return count
+
+
+func test_elites_ahead_counts_the_elites_of_the_level_not_killed_yet() -> bool:
+	_build()
+	Tuning.add_modifier(SOURCE, &"loot/module_chance", Tuning.Op.SET, 1.0)
+	check_eq(_director.elites_ahead(), 0, "no run, no elites")
+	_director.begin(42)
+	for level in [1, 2]:
+		for room in [1, 2, 3, 4, 5, 6]:
+			var label := "%d.%d" % [level, room]
+			var waves: int = WAVES[level - 1][room - 1].size()
+			for killed in waves:
+				check_eq(_director.elites_ahead(), _elites_by_the_rules(level, room, killed),
+					"%s with %d wave(s) killed" % [label, killed])
+				_drop_expect = _elites_by_the_rules(level, room, killed + 1)
+				_kill_wave()
+				_drop_expect = -1
+				await physics_frames(2)
+			check_eq(_director.state, RunDirector.State.CLEARED if not (level == 2 and room == 6) else RunDirector.State.VICTORY,
+				"control: %s is cleared" % label)
+			check_eq(_director.elites_ahead(), _elites_by_the_rules(level, room, waves), "%s cleared" % label)
+			if level == 2 and room == 6:
+				break
+			var kinds: Array = _doors[_doors.size() - 1]
+			await _take_door(Door.KIND_FIGHT if kinds.has(Door.KIND_FIGHT) else Door.KIND_NEXT)
+	check_eq(_ahead_at_drop.size(), 6, "control: each of the six elites dropped a module")
+	for entry in _ahead_at_drop:
+		var parts := entry.split("/")
+		check_eq(parts[0], parts[1], "the elite that has just dropped a module is dead and not counted (got/wanted %s)" % entry)
+	_teardown()
+	return true
+
+
+func test_elites_ahead_skips_the_rest_and_follows_level_elites() -> bool:
+	_build()
+	Tuning.add_modifier(SOURCE, RunDirector.ELITES_KEY, Tuning.Op.SET, 5.0)
+	_director.begin(42)
+	# Rules §8, five places on the first level: 1·2 waves 1 and 2, 1·3 wave 2, 1·5 wave 2 twice.
+	check_eq(_director.elites_ahead(), 5, "five elites on the first level at level/elites 5")
+	await _go_to(1, 3)
+	check_eq(_director.elites_ahead(), 3, "in 1·3: its own and the two of 1·5")
+	await _clear_room()
+	check_eq(_director.elites_ahead(), 2, "1·3 cleared: the two of 1·5; the room behind the doors is not counted")
+	await _take_door(Door.KIND_REST)
+	check_eq(_director.room_info()["kind"], LevelTable.REST, "control: the rest room")
+	check_eq(_director.elites_ahead(), 2, "the rest room has none of its own")
+	await _take_door(Door.KIND_NEXT)
+	check_eq(_director.elites_ahead(), 2, "1·5: both still to come")
+	await _clear_room()
+	check_eq(_director.elites_ahead(), 0, "1·5 cleared: none left on the level")
+	_waves.stop()
+	_teardown()
+	_build()
+	_director.begin(42, 2)
+	check_eq(_director.elites_ahead(), 3, "a run that starts on the second level counts the second level's three")
+	_waves.stop()
 	_teardown()
 	return true
 
@@ -690,7 +774,8 @@ func test_replaced_module_is_scrap_and_the_next_pickups_hit_the_limit() -> bool:
 	check_eq(_director.state, RunDirector.State.FIGHT, "no install screen")
 	check(not tree.paused, "no pause")
 	check_eq(_director.run.scrap, 2, "the module is scrap")
-	check(_log.has("caption:В ЛОМ: лимит яруса:info"), "a caption says why")
+	var module_title := ModuleDb.get_def(second_id).title
+	check(_log.has("caption:В ЛОМ: %s (лимит яруса):info" % module_title), "a caption names the module and says why")
 	check(_log.has("resolved:%s:limit:-1" % second_id), "Events.module_resolved(limit)")
 	check(not _drum.drum.module_ids().has(second_id), "it is not in the drum")
 	check_eq(_offers.size(), 1, "nothing was offered")

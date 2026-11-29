@@ -130,6 +130,13 @@ func test_module_pickup_shows_what_it_is() -> bool:
 	check(pickup.is_in_group(ModulePickup.GROUP), "in the group of module pickups")
 	check_eq(pickup.letter(), ModuleDb.get_def(&"ram").title.substr(0, 1), "the letter is the first of the module's name")
 	check_eq((pickup.get_node(^"Letter") as Label3D).text, pickup.letter(), "and it is written on the block")
+	var title := pickup.get_node(^"Title") as Label3D
+	check(title != null and title.visible, "the whole name stands above the block")
+	check_eq(title.text if title != null else "", ModuleDb.get_def(&"ram").title, "it is the module's name")
+	var letter := pickup.get_node(^"Letter") as Label3D
+	var hint := pickup.get_node(^"Hint") as Label3D
+	check(title != null and letter.position.y < title.position.y and title.position.y < hint.position.y,
+		"the letter, the name and the key hint stand one above the other")
 	var block := pickup.get_node(^"Block") as MeshInstance3D
 	var material := (block.mesh as BoxMesh).material as StandardMaterial3D
 	check(material.albedo_color.is_equal_approx(ModuleDb.color_of(&"ram")), "the block has the colour of the module's category")

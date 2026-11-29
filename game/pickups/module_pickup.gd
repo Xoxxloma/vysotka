@@ -1,6 +1,6 @@
 ## A drum module lying on the floor: a block in the colour of its category with
-## the first letter of its name. Near it a hint shows the key (the button, when
-## the player uses a gamepad); `interact` within
+## the first letter of its name on it and the whole name above it. Near it a hint
+## shows the key (the button, when the player uses a gamepad); `interact` within
 ## REACH emits `picked`. What happens to the module is the RunDirector's business.
 class_name ModulePickup
 extends Node3D
@@ -21,6 +21,7 @@ var module_id: StringName = &""
 
 var _block: MeshInstance3D
 var _letter: Label3D
+var _title: Label3D
 var _hint: Label3D
 
 
@@ -43,7 +44,8 @@ func _ready() -> void:
 	add_child(_block)
 
 	_letter = _make_label("Letter", letter(), 96, 1.25, Color.WHITE)
-	_hint = _make_label("Hint", HINT_TEXT, 64, 1.9, color)
+	_title = _make_label("Title", title(), 40, 1.85, Color.WHITE)
+	_hint = _make_label("Hint", HINT_TEXT, 64, 2.4, color)
 	_hint.visible = false
 
 
@@ -63,6 +65,14 @@ func letter() -> String:
 	if def == null or def.title.is_empty():
 		return "?"
 	return def.title.substr(0, 1).to_upper()
+
+
+## The module's name as the drum table writes it; "?" for a module the table does not know.
+func title() -> String:
+	var def := ModuleDb.get_def(module_id)
+	if def == null or def.title.is_empty():
+		return "?"
+	return def.title
 
 
 ## What the hint says now: the key, or the button of the gamepad the player is using.

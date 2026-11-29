@@ -67,7 +67,8 @@ const LABEL_NEXT := "ДАЛЬШЕ"
 const LABEL_FIGHT := "БОЙ"
 const LABEL_REST := "ОТДЫХ: психоз −%d"
 const CAPTION_REST := "ОТДЫХ: психоз −%d"
-const CAPTION_LIMIT := "В ЛОМ: лимит яруса"
+## The name of the module that went to scrap because the install of the level is spent.
+const CAPTION_LIMIT := "В ЛОМ: %s (лимит яруса)"
 const CAPTION_KIND := &"info"
 const ACTION_INSTALL := &"install"
 const ACTION_SCRAP := &"scrap"
@@ -88,6 +89,9 @@ var _enemy_scenes: Dictionary[StringName, PackedScene] = {}
 var _drum: DrumController
 var _killer: String = ""
 var _room_info: Dictionary = {}
+## The waves of the room in progress as LevelTable.room() made them: each a list
+## of {role, elite}. Empty in a rest room.
+var _room_waves: Array = []
 var _loot_rng: RandomNumberGenerator
 ## Modules lying in the room.
 var _pickups: Array[ModulePickup] = []
@@ -200,6 +204,37 @@ func is_install_used() -> bool:
 	return run != null and run.install_used
 
 
+## Elites of this level the player has not killed yet (the install screen shows
+## the number): the ones alive in the room now, the ones of its waves that have
+## not come yet, and the ones of the rooms of this level still ahead. The room
+## behind the two doors counts only once the player has gone into it. A dead
+## elite, also one that has just dropped its module, is not counted.
+func elites_ahead() -> int:
+	if run == null:
+		return 0
+	var count := 0
+	for enemy in _waves.get_enemies():
+		if not is_instance_valid(enemy):
+			continue
+		var elite: Variant = enemy.get(&"is_elite")
+		var health := enemy.get_node_or_null(^"Health") as Health
+		if elite is bool and elite and (health == null or not health.is_dead()):
+			count += 1
+	# The waves of this room that are still to come; none once the waves are stopped.
+	if _waves.wave_index >= 0:
+		for index in range(_waves.wave_index + 1, _room_waves.size()):
+			for enemy: Dictionary in _room_waves[index]:
+				if enemy.get("elite", false):
+					count += 1
+	var elites := roundi(Tuning.f(ELITES_KEY, LevelTable.DEFAULTS[ELITES_KEY]))
+	for slot in LevelTable.elite_slots(run.level, elites):
+		var room: int = slot["room"]
+		# Ahead and not behind the doors of a choice the player has not made yet.
+		if room > run.room and not LevelTable.is_choice_room(room):
+			count += 1
+	return count
+
+
 ## Puts the offered module into `chamber` (0..5). The module it pushes out is
 ## scrap. False (and nothing changes) outside State.INSTALL and for a chamber
 ## the drum does not take the module in.
@@ -252,7 +287,8 @@ func _start_room(fight: bool) -> void:
 		_player.call(&"teleport", _arena.get_player_spawn())
 	else:
 		_player.global_position = _arena.get_player_spawn()
-	var waves := _make_waves(row["waves"])
+	_room_waves = row["waves"]
+	var waves := _make_waves(_room_waves)
 	var is_fight: bool = row["kind"] == LevelTable.FIGHT
 	_room_info = {
 		"level": run.level,
@@ -447,7 +483,7 @@ func _on_picked(pickup: ModulePickup) -> void:
 	if run.install_used:
 		# The install of this level is spent: the module is scrap at once.
 		run.scrap += 1
-		Events.caption_requested.emit(CAPTION_LIMIT, CAPTION_KIND)
+		Events.caption_requested.emit(CAPTION_LIMIT % pickup.title(), CAPTION_KIND)
 		_remove_pickup(pickup)
 		Events.module_resolved.emit(pickup.module_id, ACTION_LIMIT, -1)
 		return
