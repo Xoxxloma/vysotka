@@ -114,7 +114,8 @@ Invoke-Step -Name "3-compile" -Exe $godot `
 
 $testArgs = @("--headless", "--path", $game, "--fixed-fps", "60", "--script", "res://tests/test_runner.gd")
 if ($Filter) { $testArgs += @("--", $Filter) }
-Invoke-Step -Name "4-tests" -Exe $godot -Arguments $testArgs `
+# The acceptance suites start the real main scene several hundred times: minutes, not seconds.
+Invoke-Step -Name "4-tests" -Exe $godot -Arguments $testArgs -TimeoutSec 480 `
     -MustMatch @('^Planned: \d+', '^Results: \d+ passed, \d+ failed')
 
 Invoke-Step -Name "5-smoke" -Exe $godot -MustMatch @('^SMOKE DONE') `

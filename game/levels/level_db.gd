@@ -29,12 +29,16 @@ static func find(id: StringName) -> LevelDef:
 	return null
 
 
-## Floor 50, "the residential section". Teaches, in this order: a swing loads a
-## round (the watchman by the stairs), sleepers leave you alone (flat 5001 along
-## the west corridor), blue is worth a detour (the carrier in 5002), a bullet is
-## for those you cannot reach (the drying room), and you may leave with enemies
-## alive (the lift hall). The lift is behind the wall of the stairs; the short way
-## to it leads through the biggest group of the floor.
+## Floor 50, "the residential section". One way leads from the stairs, and it
+## teaches in this order: a swing loads a round (the watchman), sleepers leave
+## you alone (flat 5001 along the west corridor), blue is worth walking into (the
+## carrier in 5002, right by its door). Only then the floor forks: south through
+## the red corner straight to the lift, or on east to the drying room, where a
+## second carrier stands among shooters (a bullet is for those you cannot reach)
+## and the long east corridor brings you to the other door of the lift hall.
+## The lift is behind the wall of the stairs: seen from the first second, reached
+## last. It is called by walking into its hall, so the doors open in the middle
+## of the fight there and the player learns he may leave with enemies alive.
 static func _floor_50() -> LevelDef:
 	var level := LevelDef.new()
 	level.id = &"floor_50"
@@ -57,8 +61,8 @@ static func _floor_50() -> LevelDef:
 		".e..#..###..............#########...##",
 		"#####++###..e....e......##########..##",
 		"2.......##...........e..##########..##",
-		"..e.....++...o......o...##########...#",
-		"........++..............##########..##",
+		"..e.....##...o......o...##########...#",
+		"........##..............##########..##",
 		"........##..............##########..##",
 		"........######++#################...##",
 		"#####++###7.............##########..##",
@@ -74,16 +78,19 @@ static func _floor_50() -> LevelDef:
 	level.place("3", "Кв. 5001", RoomHall.ROOM, [RAIDER, RAIDER, RAIDER, RAIDER])
 	level.place("4", "Кв. 5002", RoomHall.ROOM, [RAIDER, RAIDER, RAIDER, RAIDER], 0,
 		"Семёнов, кв. 5002, грузчик. Привод не обслуживался 412 дней.")
-	level.place("5", "Сушилка", RoomHall.HALL, [SHOOTER, RAIDER, RAIDER, SHOOTER])
-	level.place("6", "Красный уголок", RoomHall.HALL, [SHOOTER, SHOOTER, RAIDER, RAIDER, RAIDER])
-	level.place("7", "Лифтовый холл", RoomHall.LIFT, [RAIDER, RAIDER, RAIDER, RAIDER])
+	level.place("5", "Сушилка", RoomHall.HALL, [RAIDER, SHOOTER, SHOOTER, RAIDER], 1,
+		"Тулеева, сушильщица. Прицельный модуль выдан под норму, которой больше нет.")
+	level.place("6", "Красный уголок", RoomHall.HALL, [SHOOTER, RAIDER, RAIDER, RAIDER, RAIDER])
+	level.place("7", "Лифтовый холл", RoomHall.LIFT, [RAIDER, RAIDER, RAIDER, SHOOTER])
 	return level
 
 
 ## Floor 49, "the common block". A figure of eight around the common hall, which
-## cannot be passed by. The snitch stands in that hall and runs down the straight
-## east corridor to the loudspeaker in the kitchen: chase him, shoot him in the
-## corridor, shoot the loudspeaker, or let him call and leave through the floor.
+## cannot be passed by. The snitch stands in the middle of that hall, in view from
+## any of its doors, and runs down the straight east corridor to the loudspeaker
+## in the kitchen: shoot him in the hall, catch him with a dash, shoot the
+## loudspeaker, or let him call and leave through the floor. A call that is shot
+## down sends him all the way west, to the loudspeaker in the laundry.
 ## Two carriers: a raider in the flat by the south corridor, and a shooter in the
 ## storage, behind the first heavy of the game (the other way in leads through
 ## the boiler room, where the weak slab lies in the middle of a group).
@@ -109,7 +116,7 @@ static func _floor_49() -> LevelDef:
 		".e.o..o...+.....+............#######5.p.......",
 		".....e....+.....+...o....o...#######........e.",
 		"...o..o...#######............+.....+......e...",
-		"........e.#######..e......e..+.....+....oo....",
+		"........e.#######..e...e.....+.....+....oo....",
 		"..........#######............##..###..........",
 		"##++#############...o....o...#...###...e...o..",
 		"##..#############.....e......##...##........e.",
@@ -144,9 +151,12 @@ static func _floor_49() -> LevelDef:
 ## machine hall in the middle (a heavy in its mouth), the ventilation and the
 ## workshop to the north, the pump hall and the switch room to the south. A fall
 ## from floor 49 ends in the pump hall, which is awake. The snitch stands with
-## the heavy carrier in the ventilation; his loudspeaker hangs in the freight
-## hall, and a call that goes through brings the freight lift with the house
-## manager in it. Otherwise the player calls it himself and picks his ground.
+## the heavy carrier in the ventilation, by its west door: come in from the east
+## (through the machine hall) and he runs at you. His loudspeaker hangs in the
+## freight hall, and a call that goes through brings the freight lift with the
+## house manager in it. Otherwise the player calls it himself: the lift is in the
+## far wall of the freight hall and answers only at its doors, so the manager
+## comes when the player has picked his ground, with every door at his back.
 static func _floor_48() -> LevelDef:
 	var level := LevelDef.new()
 	level.id = &"floor_48"
@@ -155,6 +165,7 @@ static func _floor_48() -> LevelDef:
 	level.intro = "Этаж 48. Технический. Грузовой лифт занят управдомом."
 	level.intro_hot = "Этаж 48. Потолок насосной пробит. Насосной: он у вас."
 	level.lift_wait = 12.0
+	level.lift_call_at_doors = true
 	level.lift_cargo = [MINIBOSS, RAIDER, RAIDER]
 	# The call brings the manager and his two; two more come with them.
 	level.call_crew = [RAIDER, RAIDER]
@@ -169,24 +180,24 @@ static func _floor_48() -> LevelDef:
 		"###..#..e.........###..##.###....e...e.###########",
 		"##...#............###..######..........###########",
 		"###..################..##############++###########",
-		"###...###############++##############++###LL######",
-		"###..#########2...............######7.........p...",
-		"###..#########..............e.######............e.",
-		"###++#########.........e......######......e.......",
-		"1.......######...o........o...######...o......o...",
-		"........######.......o........######..............",
-		"........##.###................######........e.....",
-		"........+....+................+....+..e...........",
-		"...S....+....+..e....e........+....+...o......o...",
-		"........######................###.##..............",
-		"........######........o.......######..............",
-		"........######...o........o...######.....e........",
-		"###++#########..........e.....######...o......o...",
-		"###..#########................######...........e..",
-		"###...########................######..............",
-		"##...################++#############..............",
+		"###...###############++##############++###########",
+		"###..#########2...............######7.........p..#",
+		"###..#########..............e.######...........e.#",
+		"###++#########.........e......######......e......#",
+		"1.......######...o........o...######...o....o....#",
+		"........######.......o........######.............#",
+		"........##.###................######........e....#",
+		"........+....+................+....+..e..........L",
+		"...S....+....+..e....e........+....+.............L",
+		"........######................###.##.............#",
+		"........######........o.......######.............#",
+		"........######...o........o...######...o....o....#",
+		"###++#########..........e.....######.....e.......#",
+		"###..#########....e...........######...........e.#",
+		"###...########................######.............#",
+		"##...################++#############.............#",
 		"###..#5...........###..#################++########",
-		"###..#......e...e.###..######6.........#..########",
+		"###..#..........e.###..######6.........#..########",
 		"###..+...o........###..###.##..e....e..#...#######",
 		"###..+.....F......+.........+....oo....+..########",
 		"######............+.........+..........+..########",
@@ -195,11 +206,11 @@ static func _floor_48() -> LevelDef:
 		"######............###########..........###########",
 	])
 	level.place("1", "Пассажирский лифт", RoomHall.STAIRS)
-	level.place("2", "Машинный зал", RoomHall.HALL, [SHOOTER, RAIDER, HEAVY, RAIDER, RAIDER])
-	level.place("3", "Венткамера", RoomHall.HALL, [SNITCH, SHOOTER, HEAVY, SHOOTER], 2,
+	level.place("2", "Машинный зал", RoomHall.HALL, [SHOOTER, RAIDER, HEAVY, RAIDER, RAIDER, RAIDER])
+	level.place("3", "Венткамера", RoomHall.HALL, [RAIDER, SHOOTER, HEAVY, SNITCH], 2,
 		"Дорохов, наладчик пресса. Силовой каркас числится за цехом номер три.")
 	level.place("4", "Мастерская", RoomHall.ROOM, [RAIDER, SHOOTER, RAIDER, SHOOTER])
-	level.place("5", "Насосная", RoomHall.HALL, [RAIDER, SHOOTER, RAIDER, RAIDER, RAIDER])
+	level.place("5", "Насосная", RoomHall.HALL, [SHOOTER, RAIDER, RAIDER, RAIDER])
 	level.place("6", "Щитовая", RoomHall.ROOM, [SHOOTER, SHOOTER, RAIDER, RAIDER], 3,
 		"Лемешев, электрик. Обслуживал себя сам, допуска не имел.")
 	level.place("7", "Грузовой холл", RoomHall.LIFT, [SHOOTER, RAIDER, RAIDER, HEAVY, RAIDER, SHOOTER])

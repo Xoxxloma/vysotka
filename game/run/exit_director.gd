@@ -64,6 +64,9 @@ var _slab_scene: PackedScene
 var _enemy_scenes: Dictionary[StringName, PackedScene] = {}
 var _lift: Node3D
 var _lift_spot: ExitSpot
+## Walking into this rectangle (layout coordinates) calls the lift: its hall.
+## No area: the lift is called only at its doors.
+var _call_hall: Rect2
 var _slabs: Array[Node3D] = []
 ## Slabs already reported as broken.
 var _broken: Array[Node3D] = []
@@ -122,6 +125,7 @@ func start_floor(plan: FloorPlan) -> void:
 		if spot.kind == ExitSpot.LIFT and _lift == null and _lift_scene != null:
 			_lift = _place(_lift_scene, spot)
 			_lift_spot = spot
+			_call_hall = Rect2() if plan.lift_call_at_doors else _hall_of(spot)
 			if _lift != null:
 				lift_state = LiftState.IDLE
 		elif spot.kind == ExitSpot.HOLE and _slab_scene != null:
@@ -326,10 +330,25 @@ func _from_doors(world_point: Vector3) -> Vector2:
 	return Vector2(offset.dot(Vector2(-facing.y, facing.x)), offset.dot(facing))
 
 
-## In front of the doors, or behind them: a player who got shut in calls the lift from inside.
+## In the hall of the lift (or, on a floor that asks for it, right in front of
+## the doors), or behind them: a player who got shut in calls the lift from inside.
 func _player_at_doors() -> bool:
 	var at := _from_doors(_player.global_position)
-	return absf(at.x) <= DOOR_WIDTH * 0.5 and at.y >= -CABIN_DEPTH and at.y <= CALL_DEPTH
+	if absf(at.x) <= DOOR_WIDTH * 0.5 and at.y >= -CABIN_DEPTH and at.y <= CALL_DEPTH:
+		return true
+	if not _call_hall.has_area():
+		return false
+	var local := _arena.to_local(_player.global_position)
+	return _call_hall.has_point(Vector2(local.x, local.z))
+
+
+## The lift hall the doors of `spot` open into, or no area when the level names none.
+func _hall_of(spot: ExitSpot) -> Rect2:
+	var front := spot.position + spot.facing * 1.0
+	for hall in _arena.layout.halls:
+		if hall.kind == RoomHall.LIFT and hall.rect.has_point(front):
+			return hall.rect
+	return Rect2()
 
 
 ## Between the hall and the cabin: past the door line, or about to cross it.

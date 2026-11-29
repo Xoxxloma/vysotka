@@ -31,7 +31,7 @@ static func _level() -> LevelDef:
 	return level
 
 
-func _build(cargo: Array[StringName] = [], lift_wait: float = -1.0) -> void:
+func _build(cargo: Array[StringName] = [], lift_wait: float = -1.0, at_doors: bool = true) -> void:
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"exit/lift_wait", Tuning.Op.SET, 2.0)
 	Tuning.add_modifier(SOURCE, &"exit/lift_open_time", Tuning.Op.SET, 3.0)
@@ -65,6 +65,7 @@ func _build(cargo: Array[StringName] = [], lift_wait: float = -1.0) -> void:
 	plan.level_id = &"test_exit"
 	plan.lift_wait = lift_wait
 	plan.lift_cargo = cargo
+	plan.lift_call_at_doors = at_doors
 	_exits.start_floor(plan)
 
 
@@ -119,6 +120,19 @@ func test_lift_is_called_by_coming_to_the_doors() -> bool:
 	check_eq(_exits.get_lift().get(&"times_opened"), 1, "open() was called once")
 	check_eq(called.size(), 1, "one call")
 	Events.exit_lift_called.disconnect(on_called)
+	_teardown()
+	return true
+
+
+func test_walking_into_the_lift_hall_calls_the_lift() -> bool:
+	_build([], -1.0, false)
+	# The whole map below the cabin row is the hall of the test level.
+	_step(0.1)
+	check_eq(_exits.lift_state, ExitDirector.LiftState.WAITING, "the player stands in the hall: the lift is coming")
+	_teardown()
+	_build([], -1.0, true)
+	_step(0.5)
+	check_eq(_exits.lift_state, ExitDirector.LiftState.IDLE, "a floor that asks for it is called at the doors only")
 	_teardown()
 	return true
 

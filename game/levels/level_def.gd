@@ -13,6 +13,8 @@ var rows: PackedStringArray = PackedStringArray()
 var places: Dictionary[String, LevelPlace] = {}
 ## Seconds the lift takes to arrive. Negative: the value of exit/lift_wait.
 var lift_wait: float = -1.0
+## True: the lift is called only at its doors. False: by walking into its hall.
+var lift_call_at_doors: bool = false
 ## Enemies that ride in the lift whatever the player does (the finale).
 var lift_cargo: Array[StringName] = []
 ## Who the house sends when a call of the snitch goes through. Empty: whoever

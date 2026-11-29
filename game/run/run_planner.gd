@@ -110,6 +110,7 @@ static func _plan_levels(seeds: RandomNumberGenerator) -> Array[FloorPlan]:
 		floor_plan.intro_hot = level.intro_hot
 		floor_plan.start_hall = -1
 		floor_plan.lift_wait = level.lift_wait
+		floor_plan.lift_call_at_doors = level.lift_call_at_doors
 		floor_plan.lift_cargo = level.lift_cargo.duplicate()
 		floor_plan.modifiers = level.modifiers.duplicate(true)
 		for label in level.places:
