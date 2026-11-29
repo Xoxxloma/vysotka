@@ -950,3 +950,218 @@ func test_started_is_sent_once_the_floor_is_placed() -> bool:
 	_director.start(waves, _arena, _target, _rng(1))
 	check_eq(seen.size(), 2, "nothing is started for a dead target")
 	return true
+
+
+## A floor the player leaves instead of clearing: it stays in the fight with nobody alive.
+func test_open_floor_is_never_cleared() -> bool:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	var cleared_count := [0]
+	var bus_count := [0]
+	var on_bus := func() -> void: bus_count[0] += 1
+	_director.cleared.connect(func() -> void: cleared_count[0] += 1)
+	Events.room_cleared.connect(on_bus)
+	check(not _director.keep_open, "a floor is cleared unless told otherwise")
+	_director.keep_open = true
+	var waves: Array[WaveDef] = [_wave(_stub_scene(&"a"), 2)]
+	_director.start(waves, _arena, _target, _rng(1))
+	check(_director.keep_open, "start() leaves the flag alone")
+	_kill_all()
+	_director.advance(DT)
+	_director.advance(_tuned(&"wave/clear_beat") + 0.5)
+	_director.advance(30.0)
+	check_eq(_director.alive_count(), 0, "nobody is alive")
+	check(_director.is_running(), "an open floor keeps running with nobody alive")
+	check_eq(cleared_count[0], 0, "cleared is not sent")
+	check_eq(bus_count[0], 0, "room_cleared is not sent on Events")
+
+	check_eq(_director.reinforce(_wave(_stub_scene(&"r"), 2)), 2, "reinforcements come to the empty open floor")
+	_kill_all()
+	_director.advance(DT)
+	_director.advance(_tuned(&"wave/clear_beat") + 0.5)
+	check(_director.is_running(), "and it stays open after they are dead")
+	check_eq(cleared_count[0], 0, "still no cleared")
+
+	_director.stop()
+	check(not _director.is_running(), "stop() ends an open floor")
+	check(_director.keep_open, "stop() leaves the flag alone")
+	_director.start(waves, _arena, _target, _rng(1))
+	(_target.get_node(^"Health") as Health).apply_hit(HitInfo.make(999.0, HitInfo.KIND_BULLET))
+	check(not _director.is_running(), "the death of the target ends an open floor")
+	check_eq(cleared_count[0], 0, "without cleared")
+	Events.room_cleared.disconnect(on_bus)
+	return true
+
+
+func test_open_floor_with_nobody_on_it_runs() -> bool:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	var counts := {"started": 0, "cleared": 0}
+	_director.started.connect(func() -> void: counts["started"] += 1)
+	_director.cleared.connect(func() -> void: counts["cleared"] += 1)
+	_director.keep_open = true
+	var nobody: Array[WaveDef] = []
+	_director.start(nobody, _arena, _target, _rng(1))
+	_director.advance(_tuned(&"wave/clear_beat") + 0.5)
+	check_eq(counts["started"], 1, "the empty open floor has started")
+	check(_director.is_running(), "and runs")
+	check_eq(counts["cleared"], 0, "it is not cleared at once")
+	var points: Array[Vector3] = [Vector3(3.0, 0.0, 0.0)]
+	check_eq(_director.reinforce_at(_wave(_stub_scene(&"r"), 1), points).size(), 1, "somebody can arrive on it")
+	return true
+
+
+func test_open_floor_of_garrisons_outlives_them() -> bool:
+	_setup_halls()
+	var counts := {"cleared": 0, "halls": 0}
+	_director.cleared.connect(func() -> void: counts["cleared"] += 1)
+	_director.garrison_cleared.connect(func(_index: int) -> void: counts["halls"] += 1)
+	_director.keep_open = true
+	var floor_waves: Array[WaveDef] = [_garrison(_sleeper_scene(&"w"), 2, WEST, WEST_POSTS)]
+	_director.start(floor_waves, _arena, _target, _rng(1))
+	_kill_all()
+	_director.advance(DT)
+	_director.advance(_tuned(&"wave/clear_beat") + 0.5)
+	check_eq(counts["halls"], 1, "the hall is reported as cleared")
+	check_eq(counts["cleared"], 0, "the floor is not")
+	check(_director.is_running(), "the open floor runs on")
+	return true
+
+
+## Closing the floor again lets it be cleared by the usual rules.
+func test_closing_an_open_floor_clears_it() -> bool:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	var cleared_count := [0]
+	_director.cleared.connect(func() -> void: cleared_count[0] += 1)
+	_director.keep_open = true
+	var waves: Array[WaveDef] = [_wave(_stub_scene(&"a"), 1)]
+	_director.start(waves, _arena, _target, _rng(1))
+	_kill_all()
+	_director.advance(5.0)
+	check_eq(cleared_count[0], 0, "open: not cleared")
+	_director.keep_open = false
+	_director.advance(DT)
+	check_eq(cleared_count[0], 0, "closed: the clear beat comes first")
+	_director.advance(_tuned(&"wave/clear_beat") + 0.1)
+	check_eq(cleared_count[0], 1, "then the floor is cleared")
+	return true
+
+
+func test_reinforce_at_puts_enemies_on_the_given_points_in_turn() -> bool:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	var cleared_count := [0]
+	var started_count := [0]
+	_director.cleared.connect(func() -> void: cleared_count[0] += 1)
+	var waves: Array[WaveDef] = [_wave(_stub_scene(&"a"), 1)]
+	_director.start(waves, _arena, _target, _rng(1))
+	_director.advance(3.0)
+	_director.wave_started.connect(func(_index: int, _total: int) -> void: started_count[0] += 1)
+
+	# The second point is right next to the target: the caller chose it, it is used.
+	var near := _target.global_position + Vector3(1.0, 0.0, 0.0)
+	var points: Array[Vector3] = [Vector3(-4.0, 0.0, -2.0), near]
+	var arrived := _director.reinforce_at(WaveDef.new().add(_sleeper_scene(&"r"), 2).add(_sleeper_scene(&"s"), 3), points)
+	check_eq(arrived.size(), 5, "everybody who appeared is returned")
+	check_eq(_director.alive_count(), 6, "they stand next to the wave")
+	check_eq(_director.wave_index, 0, "the wave index is untouched")
+	check_eq(started_count[0], 0, "not a wave: no wave_started")
+	var kinds := ""
+	for node in arrived:
+		kinds += String(node.get_meta(&"kind"))
+		var enemy := node as WaveStubEnemy
+		check(enemy.target == _target, "the arrival gets the target")
+		check(enemy.set_up_before_tree, "setup runs before add_child")
+		check(enemy.in_tree_at_spawn_in, "spawn_in runs in the tree")
+		check_near(enemy.spawn_duration, _tuned(&"wave/spawn_telegraph"), "the arrival is telegraphed like a wave")
+		check(_director.get_enemies().has(node), "and is counted as alive")
+		check(not (node as SleeperStub).put_to_sleep, "nobody arrives asleep")
+	check_eq(kinds, "rrsss", "returned in entry order")
+	check(arrived[0].global_position.distance_to(points[0]) < 0.001, "the first stands on the first point")
+	check(arrived[1].global_position.distance_to(points[1]) < 0.001, "the second on the second, however near the target")
+	var spread := _tuned(&"wave/spawn_spread")
+	for i in [2, 3, 4]:
+		var point := points[i % 2]
+		var from_point := arrived[i].global_position.distance_to(point)
+		check(from_point > 0.1 and from_point <= spread * 2.0 + 0.001, "extra enemy %d is spread around its point" % i)
+		check(_is_free_floor(arrived[i].global_position), "on free floor")
+		for j in i:
+			check(arrived[i].global_position.distance_to(arrived[j].global_position) > 0.5, "apart from enemy %d" % j)
+
+	_kill(_director.get_enemies()[0])
+	_director.advance(DT)
+	_director.advance(_tuned(&"wave/clear_beat") + 0.5)
+	check_eq(cleared_count[0], 0, "the floor is not cleared while an arrival lives")
+	for node in arrived:
+		_kill(node)
+	_director.advance(DT)
+	_director.advance(_tuned(&"wave/clear_beat") + 0.1)
+	check_eq(cleared_count[0], 1, "cleared once they are dead")
+	return true
+
+
+func _is_free_floor(world_point: Vector3) -> bool:
+	var local := _arena.to_local(world_point)
+	return _arena.layout.is_free(Vector2(local.x, local.z), WaveDirector.ENEMY_RADIUS)
+
+
+func test_reinforce_at_does_nothing_outside_a_fight() -> bool:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	var extra := _wave(_stub_scene(&"r"), 2)
+	var points: Array[Vector3] = [Vector3(3.0, 0.0, 0.0), Vector3(-3.0, 0.0, 0.0)]
+	check_eq(_director.reinforce_at(extra, points).size(), 0, "nothing before start()")
+
+	var waves: Array[WaveDef] = [_wave(_stub_scene(&"a"), 1)]
+	_director.start(waves, _arena, _target, _rng(1))
+	check_eq(_director.reinforce_at(null, points).size(), 0, "a null wave brings nobody")
+	check_eq(_director.reinforce_at(WaveDef.new(), points).size(), 0, "an empty wave brings nobody")
+	var no_points: Array[Vector3] = []
+	check_eq(_director.reinforce_at(extra, no_points).size(), 0, "nobody appears without points")
+	check_eq(_director.alive_count(), 1, "only the wave enemy is there")
+	_kill_all()
+	_director.advance(DT)
+	check_eq(_director.reinforce_at(extra, points).size(), 0, "nothing during the clear beat")
+	_director.advance(_tuned(&"wave/clear_beat") + 0.1)
+	check_eq(_director.reinforce_at(extra, points).size(), 0, "nothing on a cleared floor")
+	check_eq(_director.alive_count(), 0, "the cleared floor stays empty")
+
+	_director.start(waves, _arena, _target, _rng(1))
+	(_target.get_node(^"Health") as Health).apply_hit(HitInfo.make(999.0, HitInfo.KIND_BULLET))
+	check_eq(_director.reinforce_at(extra, points).size(), 0, "nothing once the target is dead")
+	_director.stop()
+	check_eq(_director.reinforce_at(extra, points).size(), 0, "nothing after stop()")
+	return true
+
+
+func test_reinforce_at_does_nothing_when_the_target_is_gone() -> bool:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	var extra := _wave(_stub_scene(&"r"), 2)
+	var points: Array[Vector3] = [Vector3(3.0, 0.0, 0.0), Vector3(-3.0, 0.0, 0.0)]
+	var waves: Array[WaveDef] = [_wave(_stub_scene(&"a"), 1)]
+	_director.start(waves, _arena, _target, _rng(1))
+	_target.free()
+	check_eq(_director.reinforce_at(extra, points).size(), 0, "nothing when the target is gone")
+	check_eq(_director.alive_count(), 1, "nobody was spawned for a missing target")
+	return true
+
+
+## Enough points for everybody: the floor's generator is not touched, so what
+## the seed gives afterwards does not depend on who arrived by lift.
+func test_reinforce_at_with_enough_points_leaves_the_seed_alone() -> bool:
+	var with_arrival := _record_after_arrival(true)
+	var without := _record_after_arrival(false)
+	check_eq(with_arrival.size(), 4, "the later reinforcement spawned")
+	check_eq(with_arrival, without, "the same later layout with and without the arrival")
+	return true
+
+
+func _record_after_arrival(arrive: bool) -> Array[String]:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	var waves: Array[WaveDef] = [_wave(_stub_scene(&"a"), 2)]
+	_director.start(waves, _arena, _target, _rng(55))
+	if arrive:
+		var points: Array[Vector3] = [Vector3(3.0, 0.0, 0.0), Vector3(-3.0, 0.0, 0.0)]
+		_director.reinforce_at(_wave(_stub_scene(&"lift"), 2), points)
+	_director.reinforce(_wave(_stub_scene(&"r"), 4))
+	var record: Array[String] = []
+	for node in _director.get_enemies():
+		if node.get_meta(&"kind") == &"r":
+			record.append("%.3f,%.3f" % [node.global_position.x, node.global_position.z])
+	return record

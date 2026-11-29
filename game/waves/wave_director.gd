@@ -8,6 +8,10 @@
 ## the wave order: the ordinary waves follow each other as if they were alone,
 ## and the floor is cleared when they are over and nobody is alive, asleep or not.
 ##
+## A floor the player leaves instead of clearing sets `keep_open`: it stays in
+## the fight with nobody alive, and whoever arrives later (reinforce_at()) is
+## fought on the same floor.
+##
 ## All randomness comes from the RandomNumberGenerator passed to start(), so one
 ## seed always gives the same spawn points and order.
 class_name WaveDirector
@@ -43,6 +47,11 @@ const SPREAD_TRIES := 8
 
 ## Where enemies are added. Empty: they become children of the director.
 @export var spawn_parent: Node
+## True: the floor is never cleared. With nobody alive it stays in the fight:
+## is_running() stays true, `cleared` and Events.room_cleared are not sent.
+## stop() and the death of the target work as usual. Set it before start();
+## start() and stop() leave it as it is.
+@export var keep_open: bool = false
 
 ## One garrison of the floor in progress.
 class GarrisonState:
@@ -109,7 +118,7 @@ func start(
 		_place_garrison(def)
 	if wave_count > 0:
 		_begin_wave(0)
-	elif _alive.is_empty():
+	elif _alive.is_empty() and not keep_open:
 		_begin_clear_beat()
 	started.emit()
 
@@ -147,7 +156,7 @@ func advance(delta: float) -> void:
 			if _wave_alive_count() == 0:
 				if not is_last:
 					_begin_wave(wave_index + 1)
-				elif _alive.is_empty():
+				elif _alive.is_empty() and not keep_open:
 					_begin_clear_beat()
 			elif not is_last and _wave_time >= _tuned(&"wave/timeout"):
 				_begin_wave(wave_index + 1)
@@ -170,6 +179,23 @@ func reinforce(wave: WaveDef) -> int:
 	if _state != State.FIGHTING or not is_instance_valid(_target):
 		return 0
 	return _spawn_wave(wave)
+
+
+## Like reinforce(), but the enemies stand at `points` (world positions) in turn,
+## in the order given. More enemies than points: the extra ones are spread around
+## the points as in a wave. They appear with the usual spawn telegraph. Returns
+## the enemies that appeared; outside a fight, or without points, an empty array.
+func reinforce_at(wave: WaveDef, points: Array[Vector3]) -> Array[Node3D]:
+	var none: Array[Node3D] = []
+	if _state != State.FIGHTING or not is_instance_valid(_target) or wave == null:
+		return none
+	var scenes := wave.expand()
+	if scenes.is_empty():
+		return none
+	if points.is_empty():
+		push_warning("WaveDirector: reinforce_at() was given no points, nobody appears")
+		return none
+	return _spawn_at(scenes, points, false)
 
 
 ## Enemies spawned by this director that are still alive, from every wave and
