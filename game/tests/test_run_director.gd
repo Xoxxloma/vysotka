@@ -7,7 +7,9 @@ const MAIN_SCENE := preload("res://main.tscn")
 const C := &"creep"
 const B := &"brute"
 const S := &"support"
-## The table of the rules: WAVES[level - 1][room - 1] is the waves of a fight room as {role: count}.
+## The table of the rules (section 8, D-035 with the places of the jumper and
+## the kamikaze empty, D-036): WAVES[level - 1][room - 1] is the waves of a
+## fight room as {role: count}.
 const WAVES: Array[Array] = [
 	[
 		[{C: 3}, {C: 4}],
@@ -15,15 +17,15 @@ const WAVES: Array[Array] = [
 		[{B: 1}, {B: 1, C: 3}],
 		[{C: 4}, {B: 1, C: 3}],
 		[{S: 1, C: 2}, {S: 1, B: 1, C: 3}],
-		[{C: 5}, {S: 1, B: 1, C: 4}],
+		[{C: 2}, {S: 1, B: 1, C: 3}],
 	],
 	[
-		[{S: 1, C: 4}, {B: 1, C: 4}],
-		[{C: 5}, {S: 1, B: 1, C: 3}],
-		[{B: 1, C: 3}, {B: 1, S: 1, C: 4}],
-		[{S: 1, C: 5}, {B: 2, C: 3}],
-		[{S: 2, C: 4}, {B: 2, C: 3}],
-		[{S: 1, C: 6}, {B: 1, S: 2, C: 3}, {B: 2, S: 1, C: 4}],
+		[{S: 1, C: 4}, {B: 1, C: 3}],
+		[{C: 3}, {S: 1, B: 1, C: 3}],
+		[{B: 1, C: 2}, {B: 1, S: 1, C: 3}],
+		[{S: 1, C: 4}, {B: 2, C: 2}],
+		[{S: 2, C: 3}, {B: 2, C: 2}],
+		[{S: 1, C: 4}, {B: 1, S: 2, C: 2}, {B: 2, S: 1, C: 2}],
 	],
 ]
 ## The first three elite places of each level, as "level.room.wave.role".

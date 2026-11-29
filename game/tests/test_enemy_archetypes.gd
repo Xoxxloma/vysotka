@@ -278,6 +278,51 @@ func test_creep_winds_up_lunges_and_hits_in_arc() -> bool:
 	return true
 
 
+## D-036: the lunge starts out of the reach of the fists, from 3.5 m: the
+## creep winds up where it stands and still lands its blow (2.4 m of lunge and
+## 1.6 m of arc reach 4 m).
+func test_creep_winds_up_from_out_of_fist_reach() -> bool:
+	_begin()
+	check(Tuning.default_of(&"creep/attack_range") > Tuning.f(&"fists/range", 2.2), "the windup starts beyond the reach of the fists")
+	var target := _make_target(Vector3(0.0, 0.0, -3.3))
+	var creep := _spawn(CREEP_SCENE, Vector3.ZERO, target) as Creep
+	check(await _wait_until(func() -> bool: return creep.state == Creep.State.WINDUP, 10), "at 3.3 m it winds up")
+	check(creep.global_position.distance_to(Vector3.ZERO) < 0.1, "where it stands, without coming closer")
+	check(creep.global_position.distance_to(target.global_position) > 2.2, "out of the fists' reach")
+	check(await _wait_until(func() -> bool: return creep.state == Creep.State.RECOVERY, 60), "lunges and recovers")
+	check_near(target.health.hp, TARGET_HP - 8.0, "the blow from 3.3 m lands")
+	creep.queue_free()
+	await frames(1)
+	# A step further than attack_range: it runs in first.
+	target.health.reset()
+	target.global_position = Vector3(0.0, 0.0, -4.2)
+	var far := _spawn(CREEP_SCENE, Vector3.ZERO, target) as Creep
+	check(await _wait_until(func() -> bool: return far.state == Creep.State.CHASE, 10), "at 4.2 m it chases")
+	check(await _wait_until(func() -> bool: return far.state == Creep.State.WINDUP, 40), "and winds up once in range")
+	var from := far.global_position.distance_to(target.global_position)
+	check(from <= 3.5 + 0.15 and from > 3.0, "the windup starts at about 3.5 m: %.2f" % from)
+	return true
+
+
+## windup_left(): what the bot of the gate reads to time its answer.
+func test_creep_tells_how_much_windup_is_left() -> bool:
+	_begin()
+	var target := _make_target(Vector3(0.0, 0.0, -3.0))
+	var creep := _spawn(CREEP_SCENE, Vector3.ZERO, target) as Creep
+	check_near(creep.windup_left(), 0.0, "no windup before the attack")
+	check(await _wait_until(func() -> bool: return creep.state == Creep.State.WINDUP, 10), "winds up")
+	var first := creep.windup_left()
+	check(first > 0.4 and first <= 0.5 + 0.001, "a fresh windup has about creep/windup left: %.3f" % first)
+	await physics_frames(12)
+	var later := creep.windup_left()
+	check_near(later, first - 12.0 / 60.0, "it counts down in game time", 0.02)
+	check(await _wait_until(func() -> bool: return creep.state == Creep.State.LUNGE, 30), "lunges")
+	check_near(creep.windup_left(), 0.0, "0 in the lunge")
+	check(await _wait_until(func() -> bool: return creep.state == Creep.State.RECOVERY, 30), "recovers")
+	check_near(creep.windup_left(), 0.0, "0 while it stands after the lunge")
+	return true
+
+
 func test_creep_misses_target_that_left_the_zone() -> bool:
 	_begin()
 	var target := _make_target(Vector3(0.0, 0.0, -1.9))
@@ -487,7 +532,7 @@ func test_numbers_come_from_the_rules() -> bool:
 	# Rules, section 7 and the Numbers table.
 	var expected: Dictionary[StringName, float] = {
 		&"creep/hp": 30.0, &"creep/speed": 5.5, &"creep/damage": 8.0,
-		&"creep/attack_range": 2.0, &"creep/windup": 0.4, &"creep/hit_range": 1.6,
+		&"creep/attack_range": 3.5, &"creep/windup": 0.5, &"creep/hit_range": 1.6,
 		&"creep/hit_arc_deg": 100.0, &"creep/recovery": 0.6, &"creep/stagger": 0.3,
 		&"brute/hp": 120.0, &"brute/speed": 2.8, &"brute/damage": 25.0,
 		&"brute/attack_range": 3.0, &"brute/telegraph": 1.1, &"brute/slam_radius": 3.2,

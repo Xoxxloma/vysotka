@@ -6,9 +6,33 @@ const CREEP := &"creep"
 const BRUTE := &"brute"
 const SUPPORT := &"support"
 
-## The wave table of the rules, typed as [creeps, brutes, supports] per wave.
-## WAVES[level - 1][room - 1]; room 4 is its fight variant.
+const LEGACY_KEY := &"level/waves_legacy"
+const SOURCE := &"test_level_table"
+
+## The wave table of the rules (D-035, section 8) with the places of the
+## jumper and the kamikaze empty (D-036), typed as [creeps, brutes, supports]
+## per wave. WAVES[level - 1][room - 1]; room 4 is its fight variant.
 const WAVES: Array[Array] = [
+	[
+		[[3, 0, 0], [4, 0, 0]],
+		[[4, 0, 0], [4, 0, 0]],
+		[[0, 1, 0], [3, 1, 0]],
+		[[4, 0, 0], [3, 1, 0]],
+		[[2, 0, 1], [3, 1, 1]],
+		[[2, 0, 0], [3, 1, 1]],
+	],
+	[
+		[[4, 0, 1], [3, 1, 0]],
+		[[3, 0, 0], [3, 1, 1]],
+		[[2, 1, 0], [3, 1, 1]],
+		[[4, 0, 1], [2, 2, 0]],
+		[[3, 0, 2], [2, 2, 0]],
+		[[4, 0, 1], [2, 1, 2], [2, 2, 1]],
+	],
+]
+
+## The table before D-036, for the author's "before / after" session.
+const WAVES_LEGACY: Array[Array] = [
 	[
 		[[3, 0, 0], [4, 0, 0]],
 		[[4, 0, 0], [4, 0, 0]],
@@ -82,11 +106,12 @@ func test_two_levels_of_six_rooms() -> bool:
 	return true
 
 
-func test_waves_match_the_rules_table() -> bool:
+## The waves of every room against `table`, with the knob as it is now.
+func _check_waves(table: Array[Array], what: String) -> void:
 	for level: int in [1, 2]:
 		for index in range(1, 7):
-			var label := "%d·%d" % [level, index]
-			var expected: Array = WAVES[level - 1][index - 1]
+			var label := "%s %d·%d" % [what, level, index]
+			var expected: Array = table[level - 1][index - 1]
 			var waves: Array = LevelTable.room(level, index, true, 0)["waves"]
 			check_eq(waves.size(), expected.size(), "%s: number of waves" % label)
 			check(waves.size() >= 2 and waves.size() <= 3, "%s: a room is 2-3 waves" % label)
@@ -98,6 +123,52 @@ func test_waves_match_the_rules_table() -> bool:
 				check_eq(_count(wave, BRUTE), want[1], "%s: brutes" % wave_label)
 				check_eq(_count(wave, SUPPORT), want[2], "%s: supports" % wave_label)
 				check_eq(wave.size(), want[0] + want[1] + want[2], "%s: nobody else" % wave_label)
+
+
+func test_waves_match_the_rules_table() -> bool:
+	Tuning.remove_modifiers(SOURCE)
+	check_near(LevelTable.DEFAULTS[LEGACY_KEY], 0.0, "the waves of the rules by default")
+	check(not LevelTable.waves_legacy(), "and the knob says so")
+	_check_waves(WAVES, "rules:")
+	return true
+
+
+## Rules, section 8: in a mixed wave 2-4 creeps, the rest of the room is for the other types.
+func test_mixed_waves_hold_two_to_four_creeps() -> bool:
+	Tuning.remove_modifiers(SOURCE)
+	for level: int in [1, 2]:
+		for index in range(1, 7):
+			var waves: Array = LevelTable.room(level, index, true, 0)["waves"]
+			for wave_index in waves.size():
+				var wave: Array = waves[wave_index]
+				var creeps := _count(wave, CREEP)
+				# Mixed: creeps and somebody else (a brute alone in 1·3 is no mixed wave).
+				if creeps == 0 or creeps == wave.size():
+					continue
+				check(creeps >= 2 and creeps <= 4, "%d·%d wave %d is mixed: %d creeps" % [level, index, wave_index + 1, creeps])
+	return true
+
+
+## level/waves_legacy = 1: the table before D-036, for the author's "before /
+## after" session; the elites stand where they did.
+func test_the_legacy_knob_puts_back_the_old_waves() -> bool:
+	Tuning.remove_modifiers(SOURCE)
+	var before := LevelTable.room(2, 6, true, 3)
+	check(Tuning.has_key(LEGACY_KEY), "building a room registers the knob: the F1 panel lists it")
+	Tuning.add_modifier(SOURCE, LEGACY_KEY, Tuning.Op.SET, 1.0)
+	check(LevelTable.waves_legacy(), "1: the old waves")
+	_check_waves(WAVES_LEGACY, "legacy:")
+	for level: int in [1, 2]:
+		for elites in range(1, 6):
+			var expected: Array[String] = []
+			for i in elites:
+				expected.append("%d.%d.%s" % ELITES[level - 1][i])
+			expected.sort()
+			check_eq(_elites_of_level(level, true, elites), expected, "legacy: level %d with %d elites in their places" % [level, elites])
+	check(LevelTable.room(2, 6, true, 3)["waves"] != before["waves"], "the old 2·6 is another room than the new one")
+	Tuning.remove_modifiers(SOURCE)
+	check(not LevelTable.waves_legacy(), "the knob back at 0: the rules' waves again")
+	check_eq(LevelTable.room(2, 6, true, 3)["waves"], before["waves"], "the same 2·6 as before")
 	return true
 
 
@@ -128,6 +199,7 @@ func test_new_roles_arrive_alone_or_nearly() -> bool:
 	check_eq(_count(brute_wave, BRUTE), 1, "1·3 wave 1 brings one brute")
 	check_eq(brute_wave.size(), 1, "and nobody else")
 	# The support comes first in 1·5, with two creeps.
+	Tuning.remove_modifiers(SOURCE)
 	for index: int in [1, 2, 3, 4]:
 		check(not _has_role(LevelTable.room(1, index, true, 3), SUPPORT), "no support in 1·%d" % index)
 	var support_wave: Array = LevelTable.room(1, 5, true, 3)["waves"][0]
@@ -141,6 +213,7 @@ func test_new_roles_arrive_alone_or_nearly() -> bool:
 
 
 func test_elite_count_equals_the_knob() -> bool:
+	Tuning.remove_modifiers(SOURCE)
 	for level: int in [1, 2]:
 		for elites in range(1, 6):
 			for fight: bool in [true, false]:

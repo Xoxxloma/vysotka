@@ -2,6 +2,12 @@
 ## Levels and rooms are numbered from 1, as in the rules ("1·3" is level 1, room 3)
 ## and in the `run/start_level` key; waves are numbered from 1 in ELITE_SLOTS.
 ## Rules: docs/features/drum-brawl/design.md, section 8.
+##
+## The waves are those of D-035 with the places of the jumper and the kamikaze
+## left empty (D-036): 2-4 creeps in a mixed wave. `level/waves_legacy` = 1 puts
+## back the table before it (up to 6 creeps in a mixed wave), for the author's
+## "before / after" session (docs/playtest/before-d036.cfg); the elite places
+## are the same in both.
 class_name LevelTable
 extends RefCounted
 
@@ -17,8 +23,11 @@ const ROOMS := 6
 ## The room behind the two doors: a fight or a rest, as the player chose.
 const CHOICE_ROOM := 4
 
+const LEGACY_KEY := &"level/waves_legacy"
 const DEFAULTS: Dictionary[StringName, float] = {
 	&"level/elites": 3.0,
+	## 1: the waves before D-036 (LEVEL_ROOMS_LEGACY); 0: those of the rules.
+	&"level/waves_legacy": 0.0,
 }
 
 ## The layout of the rest room, on both levels.
@@ -26,7 +35,66 @@ const REST_TEMPLATE := &"hall"
 
 ## LEVEL_ROOMS[level - 1][room - 1]: the RoomTemplates id, whether it is mirrored,
 ## and the waves as lists of [role, count] in the order of the rules table.
+## The jumper and the kamikaze are not in the code yet: their places are empty.
 const LEVEL_ROOMS: Array[Array] = [
+	[
+		{"template": &"open", "mirrored": false, "waves": [
+			[[CREEP, 3]],
+			[[CREEP, 4]],
+		]},
+		{"template": &"pillars", "mirrored": false, "waves": [
+			[[CREEP, 4]],
+			[[CREEP, 4]],
+		]},
+		{"template": &"block", "mirrored": false, "waves": [
+			[[BRUTE, 1]],
+			[[BRUTE, 1], [CREEP, 3]],
+		]},
+		{"template": &"lanes", "mirrored": false, "waves": [
+			[[CREEP, 4]],
+			[[BRUTE, 1], [CREEP, 3]],
+		]},
+		{"template": &"courtyard", "mirrored": false, "waves": [
+			[[SUPPORT, 1], [CREEP, 2]],
+			[[SUPPORT, 1], [BRUTE, 1], [CREEP, 3]],
+		]},
+		{"template": &"bunkers", "mirrored": false, "waves": [
+			[[CREEP, 2]],
+			[[SUPPORT, 1], [BRUTE, 1], [CREEP, 3]],
+		]},
+	],
+	[
+		{"template": &"lanes", "mirrored": true, "waves": [
+			[[SUPPORT, 1], [CREEP, 4]],
+			[[BRUTE, 1], [CREEP, 3]],
+		]},
+		{"template": &"bunkers", "mirrored": true, "waves": [
+			[[CREEP, 3]],
+			[[SUPPORT, 1], [BRUTE, 1], [CREEP, 3]],
+		]},
+		{"template": &"open", "mirrored": true, "waves": [
+			[[BRUTE, 1], [CREEP, 2]],
+			[[BRUTE, 1], [SUPPORT, 1], [CREEP, 3]],
+		]},
+		{"template": &"courtyard", "mirrored": true, "waves": [
+			[[SUPPORT, 1], [CREEP, 4]],
+			[[BRUTE, 2], [CREEP, 2]],
+		]},
+		{"template": &"pillars", "mirrored": true, "waves": [
+			[[SUPPORT, 2], [CREEP, 3]],
+			[[BRUTE, 2], [CREEP, 2]],
+		]},
+		{"template": &"block", "mirrored": true, "waves": [
+			[[SUPPORT, 1], [CREEP, 4]],
+			[[BRUTE, 1], [SUPPORT, 2], [CREEP, 2]],
+			[[BRUTE, 2], [SUPPORT, 1], [CREEP, 2]],
+		]},
+	],
+]
+
+## The waves before D-036, kept for the "before / after" session (`level/waves_legacy`).
+## The same rooms, layouts and elite places; more creeps in the mixed waves.
+const LEVEL_ROOMS_LEGACY: Array[Array] = [
 	[
 		{"template": &"open", "mirrored": false, "waves": [
 			[[CREEP, 3]],
@@ -129,8 +197,15 @@ static func elite_slots(level: int, count: int) -> Array[Dictionary]:
 	return out
 
 
+## True when `level/waves_legacy` asks for the waves before D-036. Reading it
+## registers the key (the F1 panel lists it from the first room on).
+static func waves_legacy() -> bool:
+	return Tuning.f(LEGACY_KEY, DEFAULTS[LEGACY_KEY]) >= 0.5
+
+
 ## Room `index` (1..6) of `level` (1..2). `fight` matters only for the choice
-## room: false makes it the rest room. `elites` is the value of `level/elites`.
+## room: false makes it the rest room. `elites` is the value of `level/elites`;
+## the waves are those of `level/waves_legacy`.
 ## Returns {level, index, kind, choice, template, mirrored, waves}:
 ##  - kind: FIGHT or REST;
 ##  - choice: the room is entered through one of two doors;
@@ -149,7 +224,8 @@ static func room(level: int, index: int, fight: bool, elites: int) -> Dictionary
 		info["mirrored"] = level % 2 == 0
 		info["waves"] = []
 		return info
-	var row: Dictionary = LEVEL_ROOMS[level - 1][index - 1]
+	var table: Array[Array] = LEVEL_ROOMS_LEGACY if waves_legacy() else LEVEL_ROOMS
+	var row: Dictionary = table[level - 1][index - 1]
 	var waves: Array = []
 	for groups: Array in row["waves"]:
 		var wave: Array[Dictionary] = []
