@@ -98,8 +98,8 @@ func _ready() -> void:
 	exits.setup(arena, waves, player, LIFT_SCENE, SLAB_SCENE, ENEMY_SCENES)
 	exits.bind(director)
 	director.bind_exits(exits, CASE_SCENE)
-	if overlay.has_method(&"bind_exits"):
-		overlay.call(&"bind_exits", exits)
+	overlay.bind_exits(exits)
+	overlay.bind_arena(arena, player)
 
 	# After the wave director in the tree: a kill is counted before the hunt looks at the floor.
 	hunt = HuntDirector.new()
