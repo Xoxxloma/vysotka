@@ -9,6 +9,9 @@
 ## and the carriers under the floor number, arrows to the called lift and to the
 ## case of an implant, the evacuation plan in the top left corner, the line the
 ## house speaks with at the bottom, and the opening of the floor.
+##
+## The top block, the pips and the small plan turn see-through while something
+## of the fight is drawn under them (BlockFader): a bullet under the text is seen.
 class_name GameHud
 extends Control
 
@@ -47,6 +50,7 @@ var _carriers_label: Label
 var _plan: EvacPlan
 var _house_line: HouseLine
 var _splash: FloorSplash
+var _fader: BlockFader
 ## What of the hunt is on the screen now; either one silences the enemy arrow.
 var _call_shown: bool = false
 var _runner_shown: bool = false
@@ -92,6 +96,13 @@ func _ready() -> void:
 		pointer.add_keep_out(_controls_label)
 		pointer.add_keep_out(_house_line)
 		pointer.add_keep_out(_plan.get_node(^"Frame") as Control)
+	_fader = BlockFader.new()
+	_fader.name = "BlockFader"
+	add_child(_fader)
+	_fader.add_block(get_node(^"FloorLine") as Control)
+	_fader.add_block(get_node(^"Resources") as Control)
+	# The large plan is opened on purpose and stays solid.
+	_fader.add_block(_plan.get_node(^"Frame") as Control, _plan, &"is_big")
 	# The opening of a floor lies over everything else of the HUD.
 	_splash = FloorSplash.new()
 	_splash.name = "FloorSplash"
@@ -219,6 +230,10 @@ func get_splash() -> FloorSplash:
 	return _splash
 
 
+func get_fader() -> BlockFader:
+	return _fader
+
+
 ## `level` is 0..1: how close the next call for reinforcements is. 0 hides the line.
 func set_hunt_level(level: float) -> void:
 	_hunt_meter.set_level(level)
@@ -307,6 +322,8 @@ func _refresh_enemy_arrow() -> void:
 
 func _refresh_wave_line() -> void:
 	_wave_label.text = _halls_text if not _halls_text.is_empty() else _wave_text
+	# An empty line takes no room: the block covers as little of the floor as it can.
+	_wave_label.visible = not _wave_label.text.is_empty()
 
 
 func _build_resources() -> void:
@@ -362,14 +379,23 @@ func _build_floor_line() -> void:
 	_wave_label = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_wave_label)
+	# The exit and the carriers share one row: every row of the block hides floor.
+	var row := HBoxContainer.new()
+	row.name = "ExitRow"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override(&"separation", 22)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(row)
 	_exit_meter = ExitMeter.new()
 	_exit_meter.name = "ExitMeter"
-	column.add_child(_exit_meter)
+	row.add_child(_exit_meter)
 	_carriers_label = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_IMPLANT)
 	_carriers_label.name = "Carriers"
-	_carriers_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_carriers_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_carriers_label.custom_minimum_size.y = 28.0
+	_carriers_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_carriers_label.visible = false
-	column.add_child(_carriers_label)
+	row.add_child(_carriers_label)
 	_hunt_meter = HuntMeter.new()
 	_hunt_meter.name = "HuntMeter"
 	column.add_child(_hunt_meter)

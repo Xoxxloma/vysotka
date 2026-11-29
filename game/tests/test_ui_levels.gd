@@ -512,7 +512,7 @@ func test_carriers_line_counts_the_dead() -> bool:
 	check_eq(EvacPlan.CARRIER_GROUP, Enemy.CARRIER_GROUP, "the group is the one carriers join")
 	await frames(2)
 	check_eq(overlay.hud.get_carriers_text(), "НОСИТЕЛИ: 0 из 2", "both carriers are counted")
-	var line := overlay.hud.get_node(^"FloorLine/Carriers") as Label
+	var line := overlay.hud.get_node(^"FloorLine/ExitRow/Carriers") as Label
 	check_eq(line.get_theme_color(&"font_color"), UiStyle.COLOR_IMPLANT, "in the colour of implants")
 	check_eq(UiStyle.COLOR_IMPLANT, Enemy.CARRIER_COLOR, "which is the colour of the carrier itself")
 
@@ -529,7 +529,7 @@ func test_carriers_line_counts_the_dead() -> bool:
 	_start_halls(waves, [Vector3(30.0, 0.0, 0.0)])
 	await frames(2)
 	check_eq(overlay.hud.get_carriers_text(), "", "a floor without carriers shows no line")
-	check(not (overlay.hud.get_node(^"FloorLine/Carriers") as Control).visible, "and it takes no room")
+	check(not (overlay.hud.get_node(^"FloorLine/ExitRow/Carriers") as Control).visible, "and it takes no room")
 	waves.stop()
 	return true
 
@@ -950,6 +950,8 @@ func test_arrows_keep_off_the_plan_and_the_wide_top_block() -> bool:
 	overlay.bind_arena(_plan_arena(), _thing(Vector3.ZERO))
 	director.floor_started.emit(_level_plan())
 	overlay.hud.set_carriers(1, 2)
+	# The hunt line makes the top block tall enough for a word to reach into it.
+	overlay.hud.set_hunt_level(0.5)
 	await frames(2)
 	var plan_rect := overlay.hud.get_plan().get_plan_rect()
 	var pointer := overlay.hud.get_lift_pointer()
@@ -983,6 +985,23 @@ func test_arrows_keep_off_the_plan_and_the_wide_top_block() -> bool:
 		var centre := pointer.get_arrow_position()
 		beside = beside or (word.size.x * 0.5 > absf(centre.x - block.position.x) - 2.0 and centre.x < block.position.x)
 		beside = beside or (word.size.x * 0.5 > absf(centre.x - block.end.x) - 2.0 and centre.x > block.end.x)
+	# Aimed so that the arrow lands on the top edge right next to a side of the block.
+	block = (overlay.hud.get_node(^"FloorLine") as Control).get_global_rect()
+	var centre_of_view := view * 0.5
+	for edge_x: float in [block.position.x - 20.0, block.end.x + 20.0]:
+		var towards := Vector2(edge_x, MarkPointer.EDGE_MARGIN) - centre_of_view
+		# The top camera: +X is right and +Z is down, a few centimetres per pixel.
+		case.global_position = Vector3(towards.x, 0.0, towards.y) * 0.12
+		await frames(2)
+		arrow_box = Rect2(pointer.get_arrow_position(), Vector2.ZERO).grow(MarkPointer.ARROW_SIZE)
+		var word := pointer.get_label_rect()
+		var at := pointer.get_arrow_position()
+		check(pointer.is_arrow_visible() and at.y < block.end.y, "the arrow stands beside the block, level with it (x %d)" % int(edge_x))
+		check(not arrow_box.intersects(block), "off the block")
+		check(not word.intersects(block), "and its word is off the block too")
+		check(Rect2(Vector2.ZERO, view).encloses(word), "and on the screen")
+		var gap := minf(absf(at.x - block.position.x), absf(at.x - block.end.x))
+		beside = beside or word.size.x * 0.5 > gap - 2.0
 	check(beside, "some arrow stood so close to the block that its word had to step aside: the case under test")
 	return true
 
@@ -1045,4 +1064,191 @@ func test_end_screens_of_a_run_of_levels() -> bool:
 
 func test_pause_menu_names_the_plan_key() -> bool:
 	check(PauseOverlay.CONTROLS.contains("Tab — план этажа"), "the pause menu lists the key of the plan")
+	return true
+
+
+## The point of the floor that the current camera shows at `screen`.
+func _floor_under(screen: Vector2) -> Vector3:
+	var camera := tree.root.get_camera_3d()
+	var from := camera.project_ray_origin(screen)
+	var along := camera.project_ray_normal(screen)
+	return from - along * (from.y / along.y)
+
+
+func test_top_block_is_compact() -> bool:
+	var overlay := _overlay()
+	var bound: Array = _level(overlay)
+	var exits: ExitsStub = bound[1]
+	overlay.hud.set_carriers(0, 2)
+	exits.lift_state = ExitDirector.LiftState.OPEN
+	exits.open = 6.0
+	await frames(3)
+	var block := overlay.hud.get_node(^"FloorLine") as Control
+	var meter := overlay.hud.get_exit_meter().get_global_rect()
+	var carriers := (overlay.hud.get_node(^"FloorLine/ExitRow/Carriers") as Control).get_global_rect()
+	check(not meter.intersects(carriers), "the exit line and the carriers do not overlap")
+	check(absf(meter.get_center().y - carriers.get_center().y) < 6.0, "they share one row")
+	check(block.size.y <= 80.0, "the block with the floor, the exit and the carriers is two rows high (%d px)" % int(block.size.y))
+	check(block.get_global_rect().encloses(meter) and block.get_global_rect().encloses(carriers), "both are inside the block")
+	check(absf(block.get_global_rect().get_center().x - overlay.hud.size.x * 0.5) < 2.0, "the block stays in the middle")
+	check_eq(overlay.hud.get_wave_text(), "", "no wave line on a level")
+	check(not (block.get_child(1) as Control).visible, "and the empty line takes no room")
+	overlay.hud.set_wave(1, 3)
+	check((block.get_child(1) as Control).visible, "a wave line that says something is shown")
+	return true
+
+
+func test_blocks_turn_see_through_over_the_fight() -> bool:
+	var overlay := _overlay()
+	_top_camera()
+	_level(overlay)
+	overlay.hud.set_health(6.0, 6.0)
+	overlay.hud.set_ammo(6, 6)
+	overlay.hud.set_dash_charges(1, 1)
+	await frames(3)
+	var fader := overlay.hud.get_fader()
+	var block := overlay.hud.get_node(^"FloorLine") as Control
+	var pips := overlay.hud.get_node(^"Resources") as Control
+	var settle := int(BlockFader.FADE_SEC * 60.0) + 4
+	check_near(block.modulate.a, 1.0, "the top block is solid with nothing under it")
+	check(not fader.is_covered(block), "nothing is under it")
+
+	# An enemy that is awake walks under the text.
+	var enemy := SleeperStub.new()
+	enemy.add_to_group(&"enemies")
+	var health := Health.new()
+	health.name = "Health"
+	enemy.add_child(health)
+	add_node(enemy)
+	enemy.global_position = _floor_under(block.get_global_rect().get_center())
+	await frames(settle)
+	check(fader.is_covered(block), "an enemy is under the top block: the case under test")
+	check_near(block.modulate.a, BlockFader.COVERED_ALPHA, "the block turns see-through")
+	check(BlockFader.COVERED_ALPHA <= 0.35, "enough for a bullet to be seen through the text")
+	check_near(pips.modulate.a, 1.0, "the pips, with nothing under them, stay solid")
+	check(block.visible, "the block is still there to be read")
+
+	enemy.dormant = true
+	await frames(settle)
+	check_near(block.modulate.a, 1.0, "a sleeper under the text threatens nobody: solid again")
+	enemy.dormant = false
+	await frames(settle)
+	check_near(block.modulate.a, BlockFader.COVERED_ALPHA, "awake again, see-through again")
+	health.apply_hit(HitInfo.make(99.0, HitInfo.KIND_MELEE))
+	await frames(settle)
+	check_near(block.modulate.a, 1.0, "a dead body does not count")
+	enemy.queue_free()
+
+	# A bullet of an enemy flies under the pips.
+	var bullet := _thing(_floor_under(pips.get_global_rect().get_center()) + Vector3.UP, &"enemy_projectiles")
+	await frames(settle)
+	check_near(pips.modulate.a, BlockFader.COVERED_ALPHA, "a bullet under the pips makes them see-through")
+	check_near(block.modulate.a, 1.0, "and leaves the top block alone")
+	bullet.global_position = Vector3(0.0, 1.0, 0.0)
+	await frames(settle)
+	check_near(pips.modulate.a, 1.0, "the bullet flew on: solid again")
+
+	# The player himself under the top block (the camera stops at the wall).
+	var player := _thing(_floor_under(block.get_global_rect().get_center()), &"player")
+	await frames(settle)
+	check_near(block.modulate.a, BlockFader.COVERED_ALPHA, "the player under the block is seen through it")
+	player.global_position = Vector3(40.0, 0.0, 40.0)
+	await frames(settle)
+	check_near(block.modulate.a, 1.0, "and it is solid when he walks on")
+	return true
+
+
+func test_small_plan_turns_see_through_and_the_large_one_does_not() -> bool:
+	var overlay := _overlay()
+	_top_camera()
+	var director := _director()
+	overlay.bind(director)
+	overlay.bind_arena(_plan_arena(), _thing(Vector3(40.0, 0.0, 40.0)))
+	director.floor_started.emit(_level_plan())
+	await frames(3)
+	var plan := overlay.hud.get_plan()
+	var settle := int(BlockFader.FADE_SEC * 60.0) + 4
+	check_near(plan.modulate.a, 1.0, "the plan is solid with nothing under it")
+	var enemy := _body(_floor_under(plan.get_plan_rect().get_center()), &"enemies")
+	await frames(settle)
+	check_near(plan.modulate.a, BlockFader.COVERED_ALPHA, "an enemy under the small plan is seen through it")
+	plan.set_big_forced(true)
+	enemy.global_position = _floor_under(plan.get_plan_rect().get_center())
+	await frames(settle)
+	check(plan.is_big() and overlay.hud.get_fader().is_covered(plan.get_node(^"Frame") as Control), "an enemy is under the large plan: the case under test")
+	check_near(plan.modulate.a, 1.0, "the large plan was opened to be read: it stays solid")
+	plan.set_big_forced(false)
+	return true
+
+
+func test_floor_name_gets_out_of_the_way_of_a_fight() -> bool:
+	var overlay := _overlay()
+	var director := _director()
+	overlay.bind(director)
+	var splash := overlay.hud.get_splash()
+	director.floor_started.emit(_level_plan(50, "Жилая секция"))
+	await frames(2)
+	var title := (splash.get_node(^"Title") as Control).get_global_rect()
+	var block := (overlay.hud.get_node(^"FloorLine") as Control).get_global_rect()
+	check(title.end.y < overlay.hud.size.y * 0.3, "the name stands in the upper third, far from the player")
+	check(not title.intersects(block), "under the top block, not on it")
+	check(FloorSplash.TITLE_SEC + FloorSplash.TITLE_FADE_SEC <= 1.5, "left alone, the name is gone in a second and a half")
+	await frames(int((FloorSplash.TITLE_SEC + FloorSplash.TITLE_FADE_SEC) * 60.0) + 4)
+	check_eq(splash.get_title_text(), "", "and it is")
+
+	# The first blow takes the name away at once, but not before the black has cleared.
+	var black_frames := int((FloorSplash.BLACK_HOLD_SEC + FloorSplash.BLACK_FADE_SEC) * 60.0)
+	var hurry_frames := int(FloorSplash.HURRY_FADE_SEC * 60.0)
+	director.floor_started.emit(_level_plan(50, "Жилая секция"))
+	await frames(4)
+	Events.player_hit.emit(HitInfo.make(1.0, HitInfo.KIND_BULLET))
+	await frames(black_frames - 10)
+	check_eq(splash.get_title_text(), "ЖИЛАЯ СЕКЦИЯ", "hit in the dark: the name is still read while the screen clears")
+	await frames(10 + hurry_frames + 4)
+	check_eq(splash.get_title_text(), "", "and is gone right after: well before its usual time")
+	check(float(black_frames + hurry_frames + 8) / 60.0 < FloorSplash.TITLE_SEC, "the case under test: earlier than a name left alone")
+
+	director.floor_started.emit(_level_plan(50, "Жилая секция"))
+	await frames(int(FloorSplash.TITLE_SEC * 60.0) - 6)
+	check_eq(splash.get_title_text(), "ЖИЛАЯ СЕКЦИЯ", "the next floor has its full time: the hurry of the one before is forgotten")
+	Events.enemy_hit.emit(_thing(Vector3.ZERO), HitInfo.make(1.0, HitInfo.KIND_MELEE))
+	await frames(hurry_frames + 3)
+	check_eq(splash.get_title_text(), "", "the player's own first blow takes it away as well")
+	return true
+
+
+func test_floor_name_goes_when_a_group_wakes() -> bool:
+	var overlay := _overlay()
+	var bound: Array = _level(overlay)
+	var director: RunDirector = bound[0]
+	var waves := _waves(overlay, Vector3.ZERO)
+	var splash := overlay.hud.get_splash()
+	var black_frames := int((FloorSplash.BLACK_HOLD_SEC + FloorSplash.BLACK_FADE_SEC) * 60.0)
+	var hurry_frames := int(FloorSplash.HURRY_FADE_SEC * 60.0)
+
+	director.floor_started.emit(_level_plan(49, "Общий блок"))
+	_start_halls(waves, [Vector3(30.0, 0.0, 0.0)])
+	await frames(black_frames + 6)
+	check_eq(splash.get_title_text(), "ОБЩИЙ БЛОК", "sleepers leave the name alone")
+	waves.garrison_woken.emit(0)
+	await frames(hurry_frames + 3)
+	check_eq(splash.get_title_text(), "", "a group that wakes takes it away")
+	waves.stop()
+
+	# A fall into a room that is awake: the floor begins in a fight.
+	director.floor_started.emit(_level_plan(49, "Общий блок"))
+	var def := WaveDef.new().add(_sleeper_scene(), 1)
+	def.posts = PackedVector3Array([Vector3(3.0, 0.0, 0.0)])
+	def.zone = Rect2(-5.0, -5.0, 10.0, 10.0)
+	def.awake_at_start = true
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var defs: Array[WaveDef] = [def]
+	waves.start(defs, waves.get_meta(&"arena") as Arena, _target, rng)
+	check(waves.is_garrison_awake(0), "the group is awake from the start: the case under test")
+	await frames(black_frames - 6)
+	check_eq(splash.get_title_text(), "ОБЩИЙ БЛОК", "the name is read while the screen clears")
+	await frames(6 + hurry_frames + 4)
+	check_eq(splash.get_title_text(), "", "and is gone as soon as the fight is seen")
+	waves.stop()
 	return true

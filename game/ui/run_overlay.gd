@@ -78,6 +78,8 @@ func _ready() -> void:
 	Events.implant_case_dropped.connect(_on_implant_case_dropped)
 	Events.implant_case_taken.connect(_on_implant_case_taken)
 	Events.house_said.connect(_on_house_said)
+	Events.player_hit.connect(_on_fight_started)
+	Events.enemy_hit.connect(_on_fight_started)
 
 
 ## Call once, after the player is in the tree and before the director begins a run.
@@ -102,6 +104,7 @@ func bind_waves(waves: WaveDirector, player: Node3D = null) -> void:
 	hud.get_enemy_pointer().bind(waves, player)
 	waves.started.connect(_on_waves_started)
 	waves.garrison_cleared.connect(_on_garrison_cleared)
+	waves.garrison_woken.connect(_on_garrison_woken)
 	waves.cleared.connect(_on_waves_cleared)
 
 
@@ -205,10 +208,23 @@ func _on_waves_started() -> void:
 	hud.get_enemy_pointer().set_active(true)
 	# The director marks the carriers right after the floor is placed.
 	_refresh_carriers.call_deferred()
+	# A floor that begins in a fight (a fall into a room that is awake).
+	for index in _waves.garrison_count():
+		if _waves.is_garrison_awake(index):
+			hud.get_splash().hurry()
 
 
 func _on_garrison_cleared(_index: int) -> void:
 	_show_halls()
+
+
+func _on_garrison_woken(_index: int) -> void:
+	hud.get_splash().hurry()
+
+
+## The first blow either way: the name of the floor gets out of the way.
+func _on_fight_started(_a: Variant = null, _b: Variant = null) -> void:
+	hud.get_splash().hurry()
 
 
 func _on_waves_cleared() -> void:
