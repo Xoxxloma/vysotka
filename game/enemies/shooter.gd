@@ -20,10 +20,16 @@ const TUNING: Dictionary[StringName, float] = {
 	&"shooter/projectile_speed": 14.0,
 	&"shooter/damage": 1.0,
 	&"shooter/knockback": 2.0,
+	# A shooter that carries cannot leave its room to come closer: it does not
+	# aim at a target outside the room and further than this, metres. A shot
+	# from beyond the edge of the screen is not a fair one.
+	&"carrier/shooter_range": 14.0,
 }
 ## Gap between "start moving" and "stop moving" distances, so it does not jitter at the edge.
 const KEEP_HYSTERESIS := 1.0
 const RETREAT_PROBE := 2.0
+## An aim begun inside `carrier/shooter_range` is finished up to this much beyond it.
+const RANGE_SLACK := 1.0
 const RETREAT_ANGLES_DEG: Array[float] = [0.0, 35.0, -35.0, 70.0, -70.0, 100.0, -100.0]
 const AIM_LINE_LENGTH := 40.0
 const TIMER_EPSILON := 0.00001
@@ -75,12 +81,20 @@ func _tick(delta: float) -> void:
 		State.IDLE:
 			_enter(State.MOVE)
 		State.MOVE:
-			if sees and _cooldown_left <= 0.0:
+			if sees and _cooldown_left <= 0.0 and _is_in_range(0.0):
 				_enter(State.AIM)
 			else:
 				_reposition(sees, delta)
 		State.AIM:
-			_aim(sees, delta)
+			_aim(sees and _is_in_range(RANGE_SLACK), delta)
+
+
+## False only for a carrier whose target is outside its room and further than
+## `carrier/shooter_range` plus `slack`.
+func _is_in_range(slack: float) -> bool:
+	if not is_outside_home(target.global_position):
+		return true
+	return distance_to_target() <= tune(&"carrier/shooter_range") + slack
 
 
 func _enter(next: State) -> void:

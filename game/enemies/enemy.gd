@@ -377,6 +377,11 @@ func is_carrier() -> bool:
 	return _carrier
 
 
+## True for a carrier with a room when `point` is outside that room.
+func is_outside_home(point: Vector3) -> bool:
+	return _home.has_area() and not _home.has_point(Vector2(point.x, point.z))
+
+
 # --- shared behaviour --------------------------------------------------------
 
 ## Adds a push in m/s (flattened to XZ, scaled by the enemy's knockback scale)

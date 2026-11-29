@@ -561,3 +561,76 @@ func test_carrier_with_nowhere_to_hide_waits_at_the_edge() -> bool:
 	check_near(carrier.global_position.x, 4.5, "it waits at the edge nearest to the target", STOP_EPS)
 	check_near(carrier.global_position.z, 1.0, "straight across from it", STOP_EPS)
 	return true
+
+
+# --- a shooter that carries does not shoot from beyond the screen -----------------
+
+func test_shooter_carrier_does_not_aim_at_a_far_target_outside_its_room() -> bool:
+	_begin()
+	# Open floor: the target is in plain view all the time.
+	var target := _make_target(Vector3(26.0, 0.0, 0.0))
+	var carrier := _spawn(SHOOTER_SCENE, Vector3(0.0, 0.0, 0.0), target) as Shooter
+	await physics_frames(SETTLE_FRAMES)
+	carrier.make_carrier(HOME)
+	var aimed := false
+	for i in 300:
+		await physics_frames(1)
+		aimed = aimed or carrier.state == Shooter.State.AIM
+	check(carrier.has_clear_line(target.global_position), "control: it sees the target")
+	check(carrier.distance_to_target() > 14.0, "control: from the edge of its room the target is %.1f m away" % carrier.distance_to_target())
+	check(not aimed, "it does not aim at a target outside its room and further than carrier/shooter_range")
+	check(_projectiles().is_empty(), "and does not shoot")
+	check_near(target.health.hp, TARGET_HP, "the target is not hurt")
+	check_near(carrier.global_position.x, 5.0 - carrier.body_radius - Enemy.HOME_MARGIN, "it waits at the edge nearest to the target", STOP_EPS)
+	check(Tuning.has_key(&"carrier/shooter_range"), "carrier/shooter_range is registered")
+
+	# The target comes within the range, still outside the room.
+	target.position = Vector3(16.0, 0.0, 0.0)
+	check(await _wait_until(func() -> bool: return target.health.hp < TARGET_HP, 240), "11 m from it, outside the room, the target is shot at")
+
+	# And goes away again.
+	target.position = Vector3(26.0, 0.0, 0.0)
+	await physics_frames(90)
+	var hp := target.health.hp
+	await physics_frames(240)
+	check_near(target.health.hp, hp, "far away again, it is left alone")
+	return true
+
+
+func test_shooter_carrier_range_follows_tuning_and_ends_at_its_room() -> bool:
+	_begin()
+	Tuning.add_modifier(TUNING_SOURCE, &"carrier/shooter_range", Tuning.Op.SET, 30.0)
+	var target := _make_target(Vector3(26.0, 0.0, 0.0))
+	var carrier := _spawn(SHOOTER_SCENE, Vector3(0.0, 0.0, 0.0), target)
+	await physics_frames(SETTLE_FRAMES)
+	carrier.make_carrier(HOME)
+	check(await _wait_until(func() -> bool: return target.health.hp < TARGET_HP, 360), "with carrier/shooter_range 30 the same target is shot at")
+	Tuning.remove_modifiers(TUNING_SOURCE)
+
+	# A long room: inside it there is no limit.
+	_begin()
+	var hall := Rect2(-20.0, -4.0, 40.0, 8.0)
+	var inside := _make_target(Vector3(18.0, 0.0, 0.0))
+	var master := _spawn(SHOOTER_SCENE, Vector3(-18.0, 0.0, 0.0), inside) as Shooter
+	await physics_frames(SETTLE_FRAMES)
+	master.make_carrier(hall)
+	var aimed_from := 0.0
+	for i in 120:
+		await physics_frames(1)
+		if master.state == Shooter.State.AIM:
+			aimed_from = maxf(aimed_from, master.distance_to_target())
+	check(aimed_from > 14.0, "a target inside the carrier's own room is aimed at from any distance (from %.1f m)" % aimed_from)
+	return true
+
+
+func test_ordinary_shooter_is_not_limited() -> bool:
+	_begin()
+	var target := _make_target(Vector3(26.0, 0.0, 0.0))
+	var shooter := _spawn(SHOOTER_SCENE, Vector3(0.0, 0.0, 0.0), target) as Shooter
+	var aimed_from := 0.0
+	for i in 60:
+		await physics_frames(1)
+		if shooter.state == Shooter.State.AIM:
+			aimed_from = maxf(aimed_from, shooter.distance_to_target())
+	check(aimed_from > 14.0, "a shooter that carries nothing aims as soon as it sees, as before (from %.1f m)" % aimed_from)
+	return true

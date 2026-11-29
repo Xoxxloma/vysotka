@@ -518,3 +518,14 @@ func test_summons_keep_their_distance_in_the_open() -> bool:
 	for raider in called:
 		check_near(Enemy.flat_distance(raider.global_position, from), Miniboss.SUMMON_DISTANCE, "with room around it a raider appears at the full distance", 0.2)
 	return true
+
+
+func test_boss_is_not_the_colour_of_a_way_out() -> bool:
+	_begin()
+	var boss := _spawn_boss(Vector3.ZERO, null)
+	await physics_frames(SETTLE_FRAMES)
+	var body := boss.flash_mesh as MeshInstance3D
+	var colour := (body.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color
+	check(colour.r > 0.8 and colour.g < 0.3 and colour.b < 0.5, "the manager's body is crimson, got %s" % colour)
+	check(colour.g < Lift.EXIT_COLOR.g * 0.5, "green is left to the way out")
+	return true
