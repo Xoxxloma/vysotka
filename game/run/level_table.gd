@@ -3,11 +3,11 @@
 ## and in the `run/start_level` key; waves are numbered from 1 in ELITE_SLOTS.
 ## Rules: docs/features/drum-brawl/design.md, section 8.
 ##
-## The waves are those of D-035 with the places of the jumper and the kamikaze
-## left empty (D-036): 2-4 creeps in a mixed wave. `level/waves_legacy` = 1 puts
-## back the table before it (up to 6 creeps in a mixed wave), for the author's
-## "before / after" session (docs/playtest/before-d036.cfg); the elite places
-## are the same in both.
+## Two wave tables, chosen by `level/waves_legacy`: 1 (the default since D-038,
+## the author's choice in his blind session) is the table before D-036, up to 6
+## creeps in a mixed wave (LEVEL_ROOMS_LEGACY); 0 is that of D-035 with the
+## places of the jumper and the kamikaze left empty, 2-4 creeps in a mixed wave
+## (LEVEL_ROOMS), kept for when they come. The elite places are the same in both.
 class_name LevelTable
 extends RefCounted
 
@@ -26,8 +26,9 @@ const CHOICE_ROOM := 4
 const LEGACY_KEY := &"level/waves_legacy"
 const DEFAULTS: Dictionary[StringName, float] = {
 	&"level/elites": 3.0,
-	## 1: the waves before D-036 (LEVEL_ROOMS_LEGACY); 0: those of the rules.
-	&"level/waves_legacy": 0.0,
+	## 1: the waves before D-036 (LEVEL_ROOMS_LEGACY), the rules' default since D-038;
+	## 0: those of D-035 without the jumper and the kamikaze (LEVEL_ROOMS).
+	&"level/waves_legacy": 1.0,
 }
 
 ## The layout of the rest room, on both levels.

@@ -9,9 +9,9 @@ const SUPPORT := &"support"
 const LEGACY_KEY := &"level/waves_legacy"
 const SOURCE := &"test_level_table"
 
-## The wave table of the rules (D-035, section 8) with the places of the
-## jumper and the kamikaze empty (D-036), typed as [creeps, brutes, supports]
-## per wave. WAVES[level - 1][room - 1]; room 4 is its fight variant.
+## The table of D-035 (section 8, `level/waves_legacy` = 0) with the places of
+## the jumper and the kamikaze empty, typed as [creeps, brutes, supports] per
+## wave. WAVES[level - 1][room - 1]; room 4 is its fight variant.
 const WAVES: Array[Array] = [
 	[
 		[[3, 0, 0], [4, 0, 0]],
@@ -31,7 +31,8 @@ const WAVES: Array[Array] = [
 	],
 ]
 
-## The table before D-036, for the author's "before / after" session.
+## The table of the rules by default since D-038 (`level/waves_legacy` = 1):
+## the one before D-036, the author's choice in his blind session.
 const WAVES_LEGACY: Array[Array] = [
 	[
 		[[3, 0, 0], [4, 0, 0]],
@@ -125,17 +126,20 @@ func _check_waves(table: Array[Array], what: String) -> void:
 				check_eq(wave.size(), want[0] + want[1] + want[2], "%s: nobody else" % wave_label)
 
 
+## D-038: by default the table the author chose, the one before D-036.
 func test_waves_match_the_rules_table() -> bool:
 	Tuning.remove_modifiers(SOURCE)
-	check_near(LevelTable.DEFAULTS[LEGACY_KEY], 0.0, "the waves of the rules by default")
-	check(not LevelTable.waves_legacy(), "and the knob says so")
-	_check_waves(WAVES, "rules:")
+	check_near(LevelTable.DEFAULTS[LEGACY_KEY], 1.0, "level/waves_legacy is 1 by default")
+	check(LevelTable.waves_legacy(), "and the knob says so")
+	_check_waves(WAVES_LEGACY, "rules:")
 	return true
 
 
-## Rules, section 8: in a mixed wave 2-4 creeps, the rest of the room is for the other types.
-func test_mixed_waves_hold_two_to_four_creeps() -> bool:
+## Rules, section 8: the table of D-035 holds 2-4 creeps in a mixed wave, the
+## rest of the room is for the other types.
+func test_mixed_waves_of_d035_hold_two_to_four_creeps() -> bool:
 	Tuning.remove_modifiers(SOURCE)
+	Tuning.add_modifier(SOURCE, LEGACY_KEY, Tuning.Op.SET, 0.0)
 	for level: int in [1, 2]:
 		for index in range(1, 7):
 			var waves: Array = LevelTable.room(level, index, true, 0)["waves"]
@@ -146,28 +150,29 @@ func test_mixed_waves_hold_two_to_four_creeps() -> bool:
 				if creeps == 0 or creeps == wave.size():
 					continue
 				check(creeps >= 2 and creeps <= 4, "%d·%d wave %d is mixed: %d creeps" % [level, index, wave_index + 1, creeps])
+	Tuning.remove_modifiers(SOURCE)
 	return true
 
 
-## level/waves_legacy = 1: the table before D-036, for the author's "before /
-## after" session; the elites stand where they did.
-func test_the_legacy_knob_puts_back_the_old_waves() -> bool:
+## level/waves_legacy = 0: the table of D-035 (without the jumper and the
+## kamikaze); the elites stand where they do in the default one.
+func test_the_knob_at_zero_gives_the_waves_of_d035() -> bool:
 	Tuning.remove_modifiers(SOURCE)
 	var before := LevelTable.room(2, 6, true, 3)
 	check(Tuning.has_key(LEGACY_KEY), "building a room registers the knob: the F1 panel lists it")
-	Tuning.add_modifier(SOURCE, LEGACY_KEY, Tuning.Op.SET, 1.0)
-	check(LevelTable.waves_legacy(), "1: the old waves")
-	_check_waves(WAVES_LEGACY, "legacy:")
+	Tuning.add_modifier(SOURCE, LEGACY_KEY, Tuning.Op.SET, 0.0)
+	check(not LevelTable.waves_legacy(), "0: the waves of D-035")
+	_check_waves(WAVES, "D-035:")
 	for level: int in [1, 2]:
 		for elites in range(1, 6):
 			var expected: Array[String] = []
 			for i in elites:
 				expected.append("%d.%d.%s" % ELITES[level - 1][i])
 			expected.sort()
-			check_eq(_elites_of_level(level, true, elites), expected, "legacy: level %d with %d elites in their places" % [level, elites])
-	check(LevelTable.room(2, 6, true, 3)["waves"] != before["waves"], "the old 2·6 is another room than the new one")
+			check_eq(_elites_of_level(level, true, elites), expected, "D-035: level %d with %d elites in their places" % [level, elites])
+	check(LevelTable.room(2, 6, true, 3)["waves"] != before["waves"], "the 2·6 of D-035 is another room than the default one")
 	Tuning.remove_modifiers(SOURCE)
-	check(not LevelTable.waves_legacy(), "the knob back at 0: the rules' waves again")
+	check(LevelTable.waves_legacy(), "the knob back at its default: the rules' waves again")
 	check_eq(LevelTable.room(2, 6, true, 3)["waves"], before["waves"], "the same 2·6 as before")
 	return true
 

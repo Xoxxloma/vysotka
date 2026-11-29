@@ -3,9 +3,9 @@
 ## damages what its arc sweeps over. A punch of the player during the windup or
 ## the lunge cancels the attack and stuns it for `creep/stagger`.
 ##
-## The windup starts from `creep/attack_range` (3.5 m), out of the reach of the
-## fists (D-036): the player decides, to step in and break the lunge with a
-## punch, or to step back and hit the creep while it stands after it.
+## The windup starts from `creep/attack_range` (2 m, D-038: the lunge from 3.5 m
+## of D-036 was rolled back by the author, the creep is faster and attacks more
+## often instead).
 class_name Creep
 extends Enemy
 
@@ -13,15 +13,15 @@ enum State { IDLE, CHASE, WINDUP, LUNGE, RECOVERY }
 
 const TUNING: Dictionary[StringName, float] = {
 	&"creep/hp": 30.0,
-	&"creep/speed": 5.5,
-	&"creep/attack_range": 3.5,
-	&"creep/windup": 0.5,
+	&"creep/speed": 6.6,
+	&"creep/attack_range": 2.0,
+	&"creep/windup": 0.4,
 	&"creep/lunge_speed": 12.0,
 	&"creep/lunge_duration": 0.2,
 	&"creep/hit_range": 1.6,
 	&"creep/hit_arc_deg": 100.0,
 	&"creep/damage": 8.0,
-	&"creep/recovery": 0.6,
+	&"creep/recovery": 0.4,
 	&"creep/stagger": 0.3,
 	&"creep/knockback": 4.0,
 }

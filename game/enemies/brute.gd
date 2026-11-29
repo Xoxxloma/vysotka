@@ -10,12 +10,12 @@ enum State { IDLE, CHASE, TELEGRAPH, RECOVERY }
 
 const TUNING: Dictionary[StringName, float] = {
 	&"brute/hp": 120.0,
-	&"brute/speed": 2.8,
+	&"brute/speed": 5.0,
 	&"brute/attack_range": 3.0,
-	&"brute/telegraph": 1.1,
+	&"brute/telegraph": 0.8,
 	&"brute/slam_radius": 3.2,
 	&"brute/damage": 25.0,
-	&"brute/recovery": 1.2,
+	&"brute/recovery": 0.8,
 	&"brute/knockback_scale": 0.25,
 	&"brute/knockback": 8.0,
 }

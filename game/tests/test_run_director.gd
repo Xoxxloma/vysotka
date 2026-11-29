@@ -7,9 +7,9 @@ const MAIN_SCENE := preload("res://main.tscn")
 const C := &"creep"
 const B := &"brute"
 const S := &"support"
-## The table of the rules (section 8, D-035 with the places of the jumper and
-## the kamikaze empty, D-036): WAVES[level - 1][room - 1] is the waves of a
-## fight room as {role: count}.
+## The table of the rules (section 8, D-038: the table the author chose in his
+## blind session, `level/waves_legacy` = 1): WAVES[level - 1][room - 1] is the
+## waves of a fight room as {role: count}.
 const WAVES: Array[Array] = [
 	[
 		[{C: 3}, {C: 4}],
@@ -17,15 +17,15 @@ const WAVES: Array[Array] = [
 		[{B: 1}, {B: 1, C: 3}],
 		[{C: 4}, {B: 1, C: 3}],
 		[{S: 1, C: 2}, {S: 1, B: 1, C: 3}],
-		[{C: 2}, {S: 1, B: 1, C: 3}],
+		[{C: 5}, {S: 1, B: 1, C: 4}],
 	],
 	[
-		[{S: 1, C: 4}, {B: 1, C: 3}],
-		[{C: 3}, {S: 1, B: 1, C: 3}],
-		[{B: 1, C: 2}, {B: 1, S: 1, C: 3}],
-		[{S: 1, C: 4}, {B: 1, C: 3}],
-		[{S: 2, C: 3}, {B: 2, C: 2}],
-		[{S: 1, C: 4}, {B: 1, S: 2, C: 2}, {B: 2, S: 1, C: 2}],
+		[{S: 1, C: 4}, {B: 1, C: 4}],
+		[{C: 5}, {S: 1, B: 1, C: 3}],
+		[{B: 1, C: 3}, {B: 1, S: 1, C: 4}],
+		[{S: 1, C: 5}, {B: 2, C: 3}],
+		[{S: 2, C: 4}, {B: 2, C: 3}],
+		[{S: 1, C: 6}, {B: 1, S: 2, C: 3}, {B: 2, S: 1, C: 4}],
 	],
 ]
 ## The first three elite places of each level, as "level.room.wave.role".
@@ -404,7 +404,7 @@ func test_states_and_signals_are_named_as_the_architecture_says() -> bool:
 func test_numbers_come_from_the_rules() -> bool:
 	_build()
 	var expected: Dictionary[StringName, float] = {
-		&"room/heal": 10.0, &"level/heal": 50.0, &"rest/heal": 0.0,
+		&"room/heal": 0.0, &"level/heal": 25.0, &"rest/heal": 30.0,
 		&"loot/module_chance": 0.6, &"run/start_level": 1.0,
 	}
 	for key: StringName in expected:
@@ -414,7 +414,7 @@ func test_numbers_come_from_the_rules() -> bool:
 	return true
 
 
-func test_cleared_room_heals_ten_and_opens_the_door() -> bool:
+func test_cleared_room_heals_nothing_and_opens_the_door() -> bool:
 	_build()
 	_director.begin(7)
 	for door in _arena.get_doors():
@@ -423,9 +423,12 @@ func test_cleared_room_heals_ten_and_opens_the_door() -> bool:
 	_player.health.apply_hit(HitInfo.make(50.0, HitInfo.KIND_AREA))
 	await _clear_room()
 	check_eq(_director.state, RunDirector.State.CLEARED, "the room is cleared")
-	# Rules: +10 health after a fight room.
-	check_near(_player.health.hp, 60.0, "50 hp + 10")
-	check(_log.has("healed:10"), "Events.player_healed(10)")
+	# Rules (D-038): a cleared fight room heals nothing.
+	check_near(_player.health.hp, 50.0, "50 hp, nothing added")
+	var healed := false
+	for line in _log:
+		healed = healed or line.begins_with("healed:")
+	check(not healed, "no Events.player_healed")
 	check_eq(_doors, [[Door.KIND_NEXT]], "doors_opened names one door further")
 	check_eq(_labels(), PackedStringArray(["ДАЛЬШЕ"]), "it is signed ДАЛЬШЕ")
 	check(_arena.get_doors()[0].is_open() and not _arena.get_doors()[1].is_open(), "the single door stands on the first place")
@@ -437,11 +440,7 @@ func test_cleared_room_heals_ten_and_opens_the_door() -> bool:
 	check_eq(_director.run.room, 2, "the second room begins")
 	check_eq(_director.state, RunDirector.State.FIGHT, "with a fight")
 	check(_player.global_position.is_equal_approx(_arena.get_player_spawn()), "the player stands at its entrance")
-	check_near(_player.health.hp, 60.0, "walking through a door heals nothing")
-	_player.health.heal(1000.0)
-	_log.clear()
-	await _clear_room()
-	check(not _log.has("healed:10") and not _log.has("healed:0"), "at full health nothing is announced")
+	check_near(_player.health.hp, 50.0, "walking through a door heals nothing")
 	_teardown()
 	return true
 
@@ -469,10 +468,11 @@ func test_two_doors_after_the_third_room_and_the_rest_takes_psychosis_off() -> b
 	check_eq(_director.state, RunDirector.State.CLEARED, "nobody to fight")
 	check_eq(_waves.alive_count(), 0, "no enemies")
 	check(not _arena.layout.has_shaft(), "and no shaft")
-	# Rules: accumulated psychosis -25 on entering; a rest room does not heal.
+	# Rules: accumulated psychosis -25 on entering; +30 health on entering (D-038).
 	check_near(_drum.psychosis_accumulated(), before - 25.0, "accumulated psychosis went down by 25")
 	check(_log.has("caption:ОТДЫХ: психоз −25:info"), "and a caption says so")
-	check_near(_player.health.hp, hp, "the rest room gives no health")
+	check_near(_player.health.hp, hp + 30.0, "the rest room gives 30 health")
+	check(_log.has("healed:30"), "Events.player_healed(30)")
 	check_eq(_labels(), PackedStringArray(["ДАЛЬШЕ"]), "one door leads on")
 	check(not _drum.combat_active, "the drum sleeps in a room without enemies")
 	await _take_door(Door.KIND_NEXT)
@@ -541,23 +541,23 @@ func test_no_rest_door_without_the_drum() -> bool:
 	return true
 
 
-func test_second_level_heals_fifty() -> bool:
+func test_second_level_heals_twenty_five() -> bool:
 	_build()
 	_director.begin(7)
 	await _go_to(1, 6)
 	_director.run.install_used = true
 	_player.health.apply_hit(HitInfo.make(70.0, HitInfo.KIND_AREA))
 	await _clear_room()
-	check_near(_player.health.hp, 40.0, "30 hp + 10 for the room")
+	check_near(_player.health.hp, 30.0, "30 hp, nothing for the room")
 	check_eq(_labels(), PackedStringArray(["ДАЛЬШЕ"]), "one door after the sixth room")
 	check_eq(_director.state, RunDirector.State.CLEARED, "the first level is no victory")
 	_log.clear()
 	await _take_door(Door.KIND_NEXT)
 	check_eq(_director.run.level, 2, "the second level")
 	check_eq(_director.run.room, 1, "its first room")
-	# Rules: +50 on entering the second level; the install of the level is free again.
-	check_near(_player.health.hp, 90.0, "40 hp + 50")
-	check(_log.has("healed:50"), "Events.player_healed(50)")
+	# Rules (D-038): +25 on entering the second level; the install of the level is free again.
+	check_near(_player.health.hp, 55.0, "30 hp + 25")
+	check(_log.has("healed:25"), "Events.player_healed(25)")
 	check(not _director.is_install_used(), "the install of the level is free again")
 	check_eq(_ended.size(), 0, "the run goes on")
 	_teardown()

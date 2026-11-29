@@ -52,9 +52,9 @@ const STREAM_DRUM := 10
 ## The one place where the defaults of these Tuning keys live.
 const TUNING: Dictionary[StringName, float] = {
 	## Health given back when a fight room is cleared, on entering the second level, in a rest room.
-	&"room/heal": 10.0,
-	&"level/heal": 50.0,
-	&"rest/heal": 0.0,
+	&"room/heal": 0.0,
+	&"level/heal": 25.0,
+	&"rest/heal": 30.0,
 	## The chance that a dead elite drops a module.
 	&"loot/module_chance": 0.6,
 	## The level a run starts on: 1 or 2.
