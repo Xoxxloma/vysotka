@@ -67,3 +67,19 @@ func test_status_shows_ammo_from_events() -> bool:
 	var status := hud.get_node(^"Status") as Label
 	check(status.text.contains("AMMO 3/6"), "status line shows ammo, got `%s`" % status.text)
 	return true
+
+
+func test_closed_panel_builds_no_rows_until_it_is_opened() -> bool:
+	DebugHud.panel_open = false
+	var hud := _make_hud()
+	var rows := hud.find_child("Panel", true, false).find_children("*", "SpinBox", true, false)
+	check_eq(rows.size(), 0, "a closed panel has built nothing")
+	for index in 30:
+		Tuning.f(StringName("hudtest/lazy_%d" % index), float(index))
+	await frames(2)
+	rows = hud.find_child("Panel", true, false).find_children("*", "SpinBox", true, false)
+	check_eq(rows.size(), 0, "new keys cost nothing while it is closed")
+	hud.toggle()
+	check(hud.get_spin_box(&"hudtest/lazy_29") != null, "opening the panel builds every row")
+	hud.toggle()
+	return true

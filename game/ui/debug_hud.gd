@@ -17,6 +17,10 @@ var _rows: VBoxContainer
 var _status: Label
 var _spin_boxes: Dictionary[StringName, SpinBox] = {}
 var _rebuild_queued: bool = false
+## Keys registered while the panel was closed: the rows are built when it opens.
+## A new enemy brings a few dozen keys with it, and building their rows in the
+## middle of a fight costs a visible hitch.
+var _rows_stale: bool = false
 var _ammo_text: String = "-"
 var _player_health: Health
 
@@ -28,7 +32,9 @@ func _ready() -> void:
 	Tuning.registered.connect(_on_tuning_registered)
 	Tuning.value_changed.connect(_on_tuning_value_changed)
 	Events.ammo_changed.connect(_on_ammo_changed)
-	_rebuild_rows()
+	_rows_stale = true
+	if panel_open:
+		_rebuild_rows()
 
 
 func _input(event: InputEvent) -> void:
@@ -53,6 +59,8 @@ func toggle() -> void:
 
 func set_panel_open(open: bool) -> void:
 	panel_open = open
+	if open and _rows_stale:
+		_rebuild_rows()
 	_panel.visible = open
 	_hint.visible = not open
 
@@ -69,6 +77,8 @@ func is_pointer_over() -> bool:
 
 
 func get_spin_box(key: StringName) -> SpinBox:
+	if _rows_stale:
+		_rebuild_rows()
 	return _spin_boxes.get(key)
 
 
@@ -149,6 +159,7 @@ func _build_ui() -> void:
 
 func _rebuild_rows() -> void:
 	_rebuild_queued = false
+	_rows_stale = false
 	for child in _rows.get_children():
 		_rows.remove_child(child)
 		child.queue_free()
@@ -200,6 +211,9 @@ static func _arrow_step(default_value: float) -> float:
 
 
 func _on_tuning_registered(_key: StringName) -> void:
+	if not panel_open:
+		_rows_stale = true
+		return
 	# Many keys register in the same frame at startup: rebuild once.
 	if not _rebuild_queued:
 		_rebuild_queued = true

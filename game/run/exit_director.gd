@@ -313,6 +313,7 @@ func _send_lift_away() -> void:
 	lift_state = LiftState.IDLE
 	_lift.call(&"close")
 	Events.exit_lift_left.emit(_lift)
+	Events.house_said.emit("Лифт с %d-го ушёл пустым. Жильцы, он ещё на этаже." % _floor_number)
 
 
 func _take(kind: StringName) -> void:
