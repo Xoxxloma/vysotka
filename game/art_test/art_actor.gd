@@ -1,6 +1,12 @@
 ## A character of the art test: the GLB of the art folder (or a grey capsule
 ## with its name when the file is not there), scaled to the height it should
-## have, with its own animations and the outline of its role.
+## have, with its own animations and two ways to be picked out: the outline of
+## its role, or a soft spot on the floor under its feet.
+##
+## The spot is a Decal: it only tints the floor's own colour, so it is lit like
+## the floor, gives no light, does not glow and is not mirrored by the wet stone.
+## The characters are on visual layer 2 and the decal paints layer 1 only, so
+## it never lands on a body.
 ##
 ## Every animation is made to loop and to play in place: the ones that carry
 ## the hips forward (rolls, fast runs) would slide off and snap back.
@@ -10,6 +16,15 @@ extends CharacterBody3D
 const ArtGlb := preload("res://art_test/art_glb.gd")
 const OUTLINE_SHADER := preload("res://art_test/outline.gdshader")
 const OUTLINE_WIDTH := 0.03
+## The visual layer of the characters; the floor, the walls and the props are on 1.
+const CHARACTER_LAYER := 2
+## The spot: radius from the width of the body, at least that of a person;
+## how strongly it tints the floor in its middle; how tall a box it projects from.
+const SPOT_RADIUS_SHARE := 0.55
+const SPOT_MIN_RADIUS := 0.5
+const SPOT_MAX_RADIUS := 1.2
+const SPOT_STRENGTH := 0.45
+const SPOT_DEPTH := 0.6
 const PLACEHOLDER_COLOR := Color(0.45, 0.47, 0.5)
 ## Locomotion names of the Meshy library.
 const WALK := "Walking"
@@ -33,6 +48,9 @@ var triangles: int = 0
 ## Empty: the animation follows the movement; otherwise the one picked by hand.
 var picked: String = ""
 
+## The spot under the feet; built by setup(), hidden until set_spot_visible().
+var spot: Decal
+
 var _outline: ShaderMaterial
 var _outline_on: bool = true
 var _meshes: Array[MeshInstance3D] = []
@@ -42,8 +60,9 @@ var _running: bool = false
 
 
 ## Loads the model of `glb_path` (absolute), scales it to `height` metres and
-## gives it an outline of `outline_color`. Call before add_child.
-func setup(title: String, glb_path: String, height: float, outline_color: Color) -> void:
+## gives it an outline of `outline_color` and a spot of `spot_color`. Call
+## before add_child.
+func setup(title: String, glb_path: String, height: float, outline_color: Color, spot_color: Color) -> void:
 	display_name = title
 	target_height = height
 	_outline = ShaderMaterial.new()
@@ -65,7 +84,10 @@ func setup(title: String, glb_path: String, height: float, outline_color: Color)
 	add_child(model)
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		_meshes.append(node as MeshInstance3D)
+		(node as MeshInstance3D).layers = 1 << (CHARACTER_LAYER - 1)
 	triangles = ArtGlb.triangle_count(model)
+	spot = _make_spot(spot_color, footprint_radius())
+	add_child(spot)
 	_label = Label3D.new()
 	_label.name = "Caption"
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -105,6 +127,27 @@ func set_outline(on: bool) -> void:
 
 func is_outline_on() -> bool:
 	return _outline_on
+
+
+func set_spot_visible(shown: bool) -> void:
+	spot.visible = shown
+
+
+func is_spot_visible() -> bool:
+	return spot.visible
+
+
+## The radius of the spot: by the width of the body in the file (arms and
+## iron included), never smaller than a person's.
+func footprint_radius() -> float:
+	var box := ArtGlb.bounds(model)
+	var width := maxf(box.size.x, box.size.z) * model.scale.x
+	return clampf(width * SPOT_RADIUS_SHARE, SPOT_MIN_RADIUS, SPOT_MAX_RADIUS)
+
+
+## Where the character looks, flat (the model looks along +Z).
+func facing() -> Vector3:
+	return Vector3(sin(model.rotation.y), 0.0, cos(model.rotation.y))
 
 
 func outline_material() -> ShaderMaterial:
@@ -248,6 +291,36 @@ func _pin_hips(animation: Animation) -> bool:
 			animation.track_set_key_value(track, key, Vector3(start.x, at.y, start.z))
 		return true
 	return false
+
+
+## A disc that fades from the middle to nothing: no rim, fixed size, dull.
+## Unlike the attack telegraph of the prototype (an unshaded fill that grows,
+## with a bright ring) it never changes and is lit like the floor it lies on.
+static func _make_spot(color: Color, radius: float) -> Decal:
+	var gradient := Gradient.new()
+	gradient.set_offset(0, 0.0)
+	gradient.set_color(0, Color(color, 1.0))
+	gradient.set_offset(1, 1.0)
+	gradient.set_color(1, Color(color, 0.0))
+	gradient.add_point(0.45, Color(color, 0.8))
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	texture.width = 128
+	texture.height = 128
+	var decal := Decal.new()
+	decal.name = "Spot"
+	decal.texture_albedo = texture
+	decal.albedo_mix = SPOT_STRENGTH
+	decal.modulate = Color.WHITE
+	decal.size = Vector3(radius * 2.0, SPOT_DEPTH, radius * 2.0)
+	decal.upper_fade = 0.0
+	decal.lower_fade = 0.0
+	decal.cull_mask = 1
+	decal.visible = false
+	return decal
 
 
 func _placeholder(_glb_path: String) -> Node3D:

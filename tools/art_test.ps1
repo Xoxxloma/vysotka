@@ -4,13 +4,17 @@
 #
 #   powershell -ExecutionPolicy Bypass -File tools\art_test.ps1
 #   powershell -ExecutionPolicy Bypass -File tools\art_test.ps1 -Pair -Zoom   # the two side by side, close up
+#   powershell -ExecutionPolicy Bypass -File tools\art_test.ps1 -Highlight spot   # outline, spot, focus or none
 #
-# Keys in the scene: WASD the hero (Shift: slowly), O the outline, L the captions,
+# Keys in the scene: WASD the hero (Shift: slowly), O the next highlight, L the captions,
 # Z close up, 1 / 2 the hero's animations, 3 / 4 the brute's, 0 back to walking, H the help.
 param(
     [switch]$Pair,
     [switch]$Zoom,
-    [switch]$NoOutline
+    [switch]$NoOutline,
+    # How the characters are picked out: outline, spot, focus or none.
+    [ValidateSet("", "outline", "spot", "focus", "none")]
+    [string]$Highlight = ""
 )
 
 $root = Split-Path -Parent $PSScriptRoot
@@ -29,5 +33,6 @@ $userArgs = @()
 if ($Pair) { $userArgs += "pair" }
 if ($Zoom) { $userArgs += "zoom" }
 if ($NoOutline) { $userArgs += "outline=off" }
+if ($Highlight) { $userArgs += "highlight=$Highlight" }
 if ($userArgs.Count -gt 0) { $arguments += @("--") + $userArgs }
 & $godot @arguments

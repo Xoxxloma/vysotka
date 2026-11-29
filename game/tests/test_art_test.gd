@@ -142,3 +142,118 @@ func test_the_export_leaves_the_art_test_out() -> bool:
 	check(filter.contains("art_test/*"), "the build has no art test: %s" % filter)
 	check(filter.contains("tests/*"), "nor tests")
 	return true
+
+
+# --- ways to pick the characters out (key O) -----------------------------------
+
+const ArtFocus := preload("res://art_test/art_focus.gd")
+
+
+func _stand(scene: Node3D, hero_at: Vector3, hero_looks: Vector3, brute_at: Vector3) -> void:
+	var hero: Node3D = scene.get(&"hero")
+	var brute: Node3D = scene.get(&"brute")
+	hero.global_position = hero_at
+	hero.call(&"face", hero_looks)
+	brute.global_position = brute_at
+
+
+func test_o_goes_through_the_four_highlights() -> bool:
+	var scene := _scene()
+	await physics_frames(1)
+	var hero: Node = scene.get(&"hero")
+	var brute: Node = scene.get(&"brute")
+	check_eq(scene.call(&"highlight_mode"), &"outline", "the outline at the start")
+	check(hero.call(&"is_outline_on") and not hero.call(&"is_spot_visible"), "outline: an outline, no spot")
+	check(String(scene.call(&"highlight_text")).contains("обводка"), "the mode is written on the screen")
+	scene.call(&"cycle_highlight")
+	check_eq(scene.call(&"highlight_mode"), &"spot", "O: the spot")
+	check(not hero.call(&"is_outline_on") and not brute.call(&"is_outline_on"), "spot: no outline")
+	check(hero.call(&"is_spot_visible") and brute.call(&"is_spot_visible"), "a spot under both")
+	check(String(scene.call(&"highlight_text")).contains("пятно"), "and says so")
+	# The brute in front of the hero, close: in focus.
+	_stand(scene, Vector3(0.0, 0.0, 2.0), Vector3(1.0, 0.0, 0.0), Vector3(2.0, 0.0, 2.0))
+	scene.call(&"cycle_highlight")
+	check_eq(scene.call(&"highlight_mode"), &"focus", "O: the focus")
+	await physics_frames(1)
+	check(hero.call(&"is_spot_visible"), "focus: the hero always has his spot")
+	check(brute.call(&"is_spot_visible"), "the brute in focus has his")
+	check(not brute.call(&"is_outline_on"), "and no outline")
+	# The hero turns away: the brute is behind him, out of focus.
+	hero.call(&"face", Vector3(-1.0, 0.0, 0.0))
+	await physics_frames(1)
+	check(not brute.call(&"is_spot_visible"), "an enemy out of focus has no spot")
+	check(hero.call(&"is_spot_visible"), "the hero still has his")
+	scene.call(&"cycle_highlight")
+	check_eq(scene.call(&"highlight_mode"), &"none", "O: nothing")
+	await physics_frames(1)
+	for actor: Node in [hero, brute]:
+		check(not actor.call(&"is_outline_on") and not actor.call(&"is_spot_visible"), "none: nothing on %s" % actor.name)
+	scene.call(&"cycle_highlight")
+	check_eq(scene.call(&"highlight_mode"), &"outline", "and round again")
+	check(not scene.call(&"set_highlight", &"sparkles"), "an unknown mode is refused")
+	check_eq(scene.call(&"highlight_mode"), &"outline", "and changes nothing")
+	return true
+
+
+func test_the_spot_is_no_telegraph() -> bool:
+	var scene := _scene()
+	await physics_frames(1)
+	var hero: Node = scene.get(&"hero")
+	var brute: Node = scene.get(&"brute")
+	var hero_spot: Decal = hero.get(&"spot")
+	var brute_spot: Decal = brute.get(&"spot")
+	check(hero_spot != null and brute_spot != null, "both have a spot")
+	if hero_spot == null or brute_spot == null:
+		return true
+	check_near(hero_spot.size.x * 0.5, 0.5, "the hero's spot is about 0.5 m across the radius", 0.08)
+	check(brute_spot.size.x > hero_spot.size.x, "the brute's is wider, by his body: %.2f m" % (brute_spot.size.x * 0.5))
+	# The telegraph of an attack is an unshaded fill at 0.5-0.85 with a bright
+	# ring that grows; the spot tints the lit floor, weaker, and never changes.
+	check(brute_spot.albedo_mix < 0.5, "the spot tints the floor less than a telegraph covers it")
+	check_eq(brute_spot.cull_mask, 1, "it lands on the floor (layer 1) only")
+	var meshes := brute.find_children("*", "MeshInstance3D", true, false)
+	check(not meshes.is_empty() and (meshes[0] as MeshInstance3D).layers == 2, "the characters are on layer 2, under no spot")
+	# A radial fill: 0 is the middle of the disc, 1 its edge (a headless run has
+	# no image of the texture, its gradient is what it is drawn from).
+	var gradient := (brute_spot.texture_albedo as GradientTexture2D).gradient
+	var middle := gradient.sample(0.0)
+	var edge := gradient.sample(1.0)
+	check(middle.a > 0.8 and edge.a < 0.05, "it fades from the middle to nothing: %.2f -> %.2f" % [middle.a, edge.a])
+	var steps := PackedFloat32Array()
+	for i in 11:
+		steps.append(gradient.sample(i / 10.0).a)
+	var never_up := true
+	for i in range(1, steps.size()):
+		never_up = never_up and steps[i] <= steps[i - 1] + 0.001
+	check(never_up, "with no rim on the way out: %s" % steps)
+	check(middle.r < 0.5 and middle.r > middle.g * 4.0, "the enemy's is dark red: %s" % middle)
+	var hero_middle := (hero_spot.texture_albedo as GradientTexture2D).gradient.sample(0.0)
+	check(hero_middle.g > hero_middle.r and hero_middle.b > hero_middle.r, "the hero's is turquoise: %s" % hero_middle)
+	return true
+
+
+func test_the_enemy_in_focus() -> bool:
+	var near := Node3D.new()
+	var far := Node3D.new()
+	var behind := Node3D.new()
+	var aside := Node3D.new()
+	for node: Node3D in [near, far, behind, aside]:
+		add_node(node)
+	var hero_at := Vector3(0.0, 0.0, 0.0)
+	var looks := Vector3(0.0, 0.0, -1.0)
+	near.global_position = Vector3(0.0, 0.0, -2.0)
+	far.global_position = Vector3(0.5, 0.0, -2.8)
+	behind.global_position = Vector3(0.0, 0.0, 1.0)
+	aside.global_position = Vector3(2.0, 0.0, 0.0)
+	check(ArtFocus.enemy_in_focus(hero_at, looks, [near, far, behind]) == near, "the nearest in front, wherever it is on the list")
+	check(ArtFocus.enemy_in_focus(hero_at, looks, [far, near]) == near, "first or last")
+	check(ArtFocus.enemy_in_focus(hero_at, looks, [behind]) == null, "not one behind, however close")
+	check(ArtFocus.enemy_in_focus(hero_at, looks, [far]) == far, "2.85 m in front is within reach")
+	far.global_position = Vector3(0.0, 0.0, -3.2)
+	check(ArtFocus.enemy_in_focus(hero_at, looks, [far]) == null, "3.2 m is too far")
+	# 90 degrees aside: outside the 160-degree arc (80 each way).
+	check(ArtFocus.enemy_in_focus(hero_at, looks, [aside]) == null, "not one straight to the side")
+	aside.global_position = Vector3(1.5, 0.0, -0.4)
+	check(ArtFocus.enemy_in_focus(hero_at, looks, [aside]) == aside, "75 degrees aside still is")
+	check(ArtFocus.enemy_in_focus(hero_at, Vector3.ZERO, [near]) == null, "no direction, no focus")
+	return true

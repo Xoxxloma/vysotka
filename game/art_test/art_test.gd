@@ -4,17 +4,22 @@
 ## scene and the export leaves art_test/* out. Start it with tools\art_test.ps1.
 ##
 ## The hero walks with WASD (Shift: slowly), the brute walks up to him and
-## stops. Keys: O the outline, L the captions, Z the close-up (the same camera
-## with a narrow lens: a crop of the game's frame), 1 / 2 the hero's animations,
-## 3 / 4 the brute's, 0 both back to walking, H the help.
-## Command line (after `--`): pair (the two side by side), zoom, outline=off,
-## labels=off, help=off, ssr=off and ssao=off (to see what the effects do).
+## stops. Keys: O the next way to pick the characters out (HIGHLIGHTS), L the
+## captions, Z the close-up (the same camera with a narrow lens: a crop of the
+## game's frame), 1 / 2 the hero's animations, 3 / 4 the brute's, 0 both back
+## to walking, H the help.
+## Command line (after `--`): pair (the two side by side, the brute in focus;
+## pair_at=x,z puts the hero there, on a puddle say),
+## zoom, highlight=outline|spot|focus|none (outline=off is none), labels=off,
+## help=off, hud=off (only the name of the highlight stays on the screen),
+## ssr=off and ssao=off (to see what the effects do).
 extends Node3D
 
 const ArtGlb := preload("res://art_test/art_glb.gd")
 const ArtActor := preload("res://art_test/art_actor.gd")
 const ArtRoom := preload("res://art_test/art_room.gd")
 const ArtProps := preload("res://art_test/art_props.gd")
+const ArtFocus := preload("res://art_test/art_focus.gd")
 const CAMERA_SCENE := preload("res://camera/camera_rig.tscn")
 
 ## The size of a fight room of the prototype.
@@ -26,6 +31,25 @@ const BRUTE_HEIGHT := 2.3
 ## Outlines (art bible, section 2): muted turquoise for the hero, red for enemies.
 const HERO_OUTLINE := Color(0.3, 0.85, 0.8)
 const ENEMY_OUTLINE := Color(1.0, 0.13, 0.08)
+## Spots under the feet: muted turquoise for the hero, dark red for an enemy
+## (dull, unlike the bright red of an attack telegraph).
+const HERO_SPOT := Color(0.24, 0.62, 0.6)
+const ENEMY_SPOT := Color(0.42, 0.05, 0.04)
+## The ways to pick the characters out, in the order O goes through them:
+## the glowing outline; a spot under every character; a spot under the hero
+## and only under the enemy in focus (ArtFocus.enemy_in_focus()); nothing.
+const HIGHLIGHT_OUTLINE := &"outline"
+const HIGHLIGHT_SPOT := &"spot"
+const HIGHLIGHT_FOCUS := &"focus"
+const HIGHLIGHT_NONE := &"none"
+const HIGHLIGHTS: Array[StringName] = [HIGHLIGHT_OUTLINE, HIGHLIGHT_SPOT, HIGHLIGHT_FOCUS, HIGHLIGHT_NONE]
+const HIGHLIGHT_CAPTIONS: Dictionary[StringName, String] = {
+	HIGHLIGHT_OUTLINE: "обводка",
+	HIGHLIGHT_SPOT: "пятно под ногами",
+	HIGHLIGHT_FOCUS: "пятно у героя и у врага в фокусе",
+	HIGHLIGHT_NONE: "без выделения",
+}
+const HIGHLIGHT_LINE := "выделение: %s  (%s) · O — дальше"
 ## Speeds of the prototype: the hero's run (player/speed) and the brute (brute/speed).
 const HERO_RUN_SPEED := 7.0
 const HERO_WALK_SPEED := 2.2
@@ -39,7 +63,7 @@ const BRUTE_UNUSABLE: PackedStringArray = ["Elbow_Strike"]
 const HELP := (
 	"АРТ-ТЕСТ · рабочий ярус\n"
 	+ "WASD — герой (Shift — шагом)\n"
-	+ "O — обводка   L — подписи   Z — крупно\n"
+	+ "O — выделение   L — подписи   Z — крупно\n"
 	+ "1 / 2 — анимации героя   3 / 4 — громилы   0 — снова ходьба\n"
 	+ "H — скрыть подсказку"
 )
@@ -55,8 +79,10 @@ var _hud: CanvasLayer
 var _help: Label
 var _counter: Label
 var _models: Label
+var _highlight_label: Label
 var _captions_on: bool = true
 var _outline_on: bool = true
+var _highlight: StringName = HIGHLIGHT_OUTLINE
 var _zoomed: bool = false
 var _fov_before: float = 38.0
 
@@ -65,13 +91,13 @@ func _ready() -> void:
 	ArtRoom.build(self, ROOM_SIZE)
 	hero = ArtActor.new()
 	hero.name = "Hero"
-	hero.setup("Герой", ArtGlb.asset_path(HERO_PATH), HERO_HEIGHT, HERO_OUTLINE)
+	hero.setup("Герой", ArtGlb.asset_path(HERO_PATH), HERO_HEIGHT, HERO_OUTLINE, HERO_SPOT)
 	hero.position = Vector3(0.0, 0.0, 3.0)
 	add_child(hero)
 	brute = ArtActor.new()
 	brute.name = "Brute"
 	brute.unusable = BRUTE_UNUSABLE
-	brute.setup("Громила", ArtGlb.asset_path(BRUTE_PATH), BRUTE_HEIGHT, ENEMY_OUTLINE)
+	brute.setup("Громила", ArtGlb.asset_path(BRUTE_PATH), BRUTE_HEIGHT, ENEMY_OUTLINE, ENEMY_SPOT)
 	brute.position = Vector3(6.0, 0.0, -4.0)
 	add_child(brute)
 	props = ArtProps.place(self, ArtRoom.prop_slots(ROOM_SIZE))
@@ -81,6 +107,7 @@ func _ready() -> void:
 	camera_rig.set_bounds(Stage.camera_bounds(Rect2(-ROOM_SIZE * 0.5, ROOM_SIZE)))
 	scene_triangles = ArtGlb.triangle_count(self)
 	_build_hud()
+	set_highlight(HIGHLIGHT_OUTLINE)
 	_apply_arguments()
 	camera_rig.snap_to_target()
 
@@ -102,6 +129,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		brute.walk(Vector3.ZERO, 0.0, false, delta)
 		brute.face(to_hero)
+	if _highlight == HIGHLIGHT_FOCUS:
+		brute.set_spot_visible(focused_enemy() == brute)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -110,7 +139,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	match key.physical_keycode:
 		KEY_O:
-			set_outline(not _outline_on)
+			cycle_highlight()
 		KEY_L:
 			set_captions(not _captions_on)
 		KEY_Z:
@@ -142,6 +171,38 @@ func set_outline(on: bool) -> void:
 
 func is_outline_on() -> bool:
 	return _outline_on
+
+
+## Picks the characters out the way of `mode` (one of HIGHLIGHTS). False for
+## an unknown mode.
+func set_highlight(mode: StringName) -> bool:
+	if not HIGHLIGHTS.has(mode):
+		push_warning("art test: no highlight `%s`; there are %s" % [mode, HIGHLIGHTS])
+		return false
+	_highlight = mode
+	set_outline(mode == HIGHLIGHT_OUTLINE)
+	hero.set_spot_visible(mode == HIGHLIGHT_SPOT or mode == HIGHLIGHT_FOCUS)
+	brute.set_spot_visible(mode == HIGHLIGHT_SPOT or (mode == HIGHLIGHT_FOCUS and focused_enemy() == brute))
+	_highlight_label.text = HIGHLIGHT_LINE % [String(mode), HIGHLIGHT_CAPTIONS[mode]]
+	return true
+
+
+func highlight_mode() -> StringName:
+	return _highlight
+
+
+## The next mode of HIGHLIGHTS (key O).
+func cycle_highlight() -> void:
+	set_highlight(HIGHLIGHTS[(HIGHLIGHTS.find(_highlight) + 1) % HIGHLIGHTS.size()])
+
+
+func highlight_text() -> String:
+	return _highlight_label.text
+
+
+## The enemy the hero's fist or grab would take now (ArtFocus.enemy_in_focus()).
+func focused_enemy() -> Node3D:
+	return ArtFocus.enemy_in_focus(hero.global_position, hero.facing(), [brute])
 
 
 ## The captions of the props and of the two characters.
@@ -178,18 +239,32 @@ func _apply_arguments() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	if arguments.has("pair"):
 		# Side by side as the brute would stop, a little apart for the camera.
-		hero.position = Vector3(0.0, 0.0, 1.5)
-		brute.position = Vector3(1.7, 0.0, 0.6)
+		var at := Vector3(0.0, 0.0, 1.5)
+		for argument in arguments:
+			if argument.begins_with("pair_at="):
+				var numbers := argument.trim_prefix("pair_at=").split(",")
+				if numbers.size() == 2:
+					at = Vector3(float(numbers[0]), 0.0, float(numbers[1]))
+		hero.position = at
+		brute.position = at + Vector3(1.7, 0.0, -0.9)
 		hero.face(Vector3(1.0, 0.0, -0.4))
 		brute.face(Vector3(-1.0, 0.0, 0.5))
 	if arguments.has("zoom"):
 		set_zoom(true)
 	if arguments.has("outline=off"):
-		set_outline(false)
+		set_highlight(HIGHLIGHT_NONE)
+	for argument in arguments:
+		if argument.begins_with("highlight="):
+			set_highlight(StringName(argument.trim_prefix("highlight=")))
 	if arguments.has("labels=off"):
 		set_captions(false)
 	if arguments.has("help=off"):
 		_help.visible = false
+	if arguments.has("hud=off"):
+		# For pictures to compare: only the name of the highlight stays.
+		_help.visible = false
+		_counter.visible = false
+		_models.visible = false
 	var world := find_child("WorldEnvironment", false, false) as WorldEnvironment
 	if arguments.has("ssr=off"):
 		world.environment.ssr_enabled = false
@@ -204,6 +279,8 @@ func _build_hud() -> void:
 	_help = _hud_label("Help", HELP, Control.PRESET_TOP_LEFT, HORIZONTAL_ALIGNMENT_LEFT)
 	_counter = _hud_label("Triangles", "", Control.PRESET_TOP_RIGHT, HORIZONTAL_ALIGNMENT_RIGHT)
 	_models = _hud_label("Models", "", Control.PRESET_BOTTOM_LEFT, HORIZONTAL_ALIGNMENT_LEFT)
+	_highlight_label = _hud_label("Highlight", "", Control.PRESET_CENTER_TOP, HORIZONTAL_ALIGNMENT_CENTER)
+	_highlight_label.add_theme_font_size_override(&"font_size", 22)
 	var lines := PackedStringArray()
 	lines.append("сцена: %d тр." % scene_triangles)
 	lines.append("герой: %d   громила: %d" % [hero.triangles, brute.triangles])
@@ -257,6 +334,9 @@ func _hud_label(label_name: String, text: String, preset: Control.LayoutPreset, 
 			label.offset_left = 12.0
 			label.offset_top = -8.0
 			label.offset_bottom = -8.0
+		Control.PRESET_CENTER_TOP:
+			label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+			label.offset_top = 8.0
 		_:
 			label.offset_left = 12.0
 			label.offset_top = 8.0
