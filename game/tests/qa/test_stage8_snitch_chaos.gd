@@ -298,6 +298,17 @@ func test_the_snitch_alone_gets_to_a_loudspeaker_on_many_floors() -> bool:
 	return true
 
 
+## Was Q8-2. The same twelve floors with everybody alive: the group of the snitch
+## runs the other way, the groups of other halls sleep at their posts on its
+## route. The snitch goes through other enemies.
+func test_the_snitch_gets_to_a_loudspeaker_with_everybody_in_the_way() -> bool:
+	if not await start_snitch_floor():
+		return true
+	var slowest := await run_many_floors(false)
+	check(slowest > 0.0 and slowest < 15.0, "3: the slowest snitch needed %.1f s from waking to the call" % slowest)
+	return true
+
+
 # --- what the player sees and hears -----------------------------------------------------------
 
 func test_the_hud_follows_the_snitch_from_the_run_to_the_call_and_never_shows_two_arrows() -> bool:
@@ -375,6 +386,27 @@ func test_the_hud_follows_the_snitch_from_the_run_to_the_call_and_never_shows_tw
 	check(not meter.visible, "the line goes when the snitch dies")
 	check(not runner_arrow.is_tracking(), "and the snitch arrow")
 	check(most <= 1, "two arrows are never on the screen at once (most at once: %d)" % most)
+	return true
+
+
+## Was Q8-3. Rule 13: with the hunt switched off the floor has no running snitch. The
+## switch is turned off while the snitch is on its run.
+func test_the_hud_drops_the_running_snitch_when_the_hunt_is_switched_off() -> bool:
+	if not await start_snitch_floor():
+		return true
+	await isolate_snitch()
+	check(await wait_for(func() -> bool: return heard("run") == 1, 90), "control: the snitch sets off")
+	await wait_for(func() -> bool: return false, 60)
+	# The same call the debug panel makes.
+	Tuning.set_value(&"hunt/enabled", 0.0)
+	await wait_for(func() -> bool: return false, 30)
+	var place := snitch.global_position
+	await wait_for(func() -> bool: return false, ticks_for(2.0))
+	await frames(2)
+	check(flat(snitch.global_position).distance_to(flat(place)) < 0.3, "control: the snitch stands where the switch found it")
+	check(not overlay.hud.get_hunt_meter().visible, "13: the line СТУКАЧ БЕЖИТ is gone while the hunt is off (%s)" % overlay.hud.get_hunt_meter().get_caption_text())
+	check(not overlay.hud.get_runner_pointer().is_tracking(), "13: the arrow СТУКАЧ is gone")
+	check(not overlay.hud.get_enemy_pointer().is_suppressed(), "13: the arrow to the enemies is free to show the way to it")
 	return true
 
 

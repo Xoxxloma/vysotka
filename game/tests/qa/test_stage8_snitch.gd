@@ -49,6 +49,7 @@ func test_the_plan_puts_one_snitch_on_floor_49_and_on_half_of_the_later_floors()
 	if not await start_run(SNITCH_SEED):
 		return true
 	check(find_snitch() == null, "1: no snitch on floor 50 of the run")
+	check_eq(speakers().size(), 4, "4: a floor without a snitch has a loudspeaker in every hall")
 	director.begin(SNITCH_SEED, SNITCH_FLOOR)
 	await physics_frames(3)
 	var found := 0
@@ -84,9 +85,7 @@ func test_the_snitch_sleeps_with_its_group_and_can_be_told_apart() -> bool:
 	check(tuned(&"snitch/speed") < tuned(&"player/speed"), "3: it is slower than the player")
 
 	var all := speakers()
-	# In transition: the hall of the snitch is losing its loudspeaker, so that the
-	# snitch always has to run to another hall.
-	check(all.size() == 4 or all.size() == 3, "4: a loudspeaker for every hall; the hall of the snitch may have none (%d)" % all.size())
+	check_eq(all.size(), 3, "4: three loudspeakers on a floor with a snitch")
 	var by_hall: Dictionary[int, int] = {}
 	var half := arena.layout.size * 0.5
 	for speaker in all:
@@ -100,10 +99,9 @@ func test_the_snitch_sleeps_with_its_group_and_can_be_told_apart() -> bool:
 		check_eq(speaker_noise(speaker), "", "5: a loudspeaker is silent until a snitch reaches it")
 	for index in halls().size():
 		if index == home:
-			check(int(by_hall.get(index, 0)) <= 1, "4: at most one loudspeaker in the hall of the snitch (%s)" % [by_hall])
+			check_eq(int(by_hall.get(index, 0)), 0, "4: no loudspeaker in the hall of the snitch: it has to run to another hall (%s)" % [by_hall])
 		else:
 			check_eq(int(by_hall.get(index, 0)), 1, "4: one loudspeaker in hall %d (%s)" % [index, by_hall])
-	check_eq(all.size(), 4 if by_hall.has(home) else 3, "4: and no loudspeaker besides those (%s)" % [by_hall])
 
 	var post := snitch.global_position
 	await wait_for(func() -> bool: return false, ticks_for(5.0))
@@ -416,10 +414,14 @@ func test_the_floor_waits_for_a_snitch_who_stands_far_away_with_the_hunt_off() -
 		return true
 	if not await burn_ammo_down_to(4):
 		return true
+	var post := snitch.global_position
 	await isolate_snitch()
-	# In transition: with the hunt off the snitch either runs to a loudspeaker and
-	# asks in vain, or stands where it is. Either way 14 s are enough to get anywhere.
-	await wait_for(func() -> bool: return false, ticks_for(14.0))
+	await wait_for(func() -> bool: return false, ticks_for(10.0))
+	check(not snitch.is_dormant(), "control: the group of the snitch was woken")
+	check_eq(hunt_log.size(), 0, "13: with the hunt off the snitch does not run and nothing is announced (%s)" % [hunt_log])
+	check(flat(snitch.global_position).distance_to(flat(post)) < 0.5, "13: it stands at its post")
+	check_eq(audio.play_count(&"hunt_runner"), 0, "13: no signal sounds")
+	check(not overlay.hud.get_hunt_meter().visible, "13: no hunt line on the HUD")
 	check_eq(heard("call") + heard("wave"), 0, "13: with the hunt off no loudspeaker calls (%s)" % [hunt_log])
 	for speaker in speakers():
 		check_eq(speaker_noise(speaker), "", "13: the loudspeakers are silent")
@@ -435,8 +437,8 @@ func test_the_floor_waits_for_a_snitch_who_stands_far_away_with_the_hunt_off() -
 	await frames(2)
 	var runner_arrow := overlay.hud.get_runner_pointer()
 	var enemy_arrow := overlay.hud.get_enemy_pointer()
-	var pointed := (runner_arrow.is_arrow_visible() and runner_arrow.get_pointed() == snitch) or (enemy_arrow.is_arrow_visible() and enemy_arrow.get_pointed() == snitch)
-	check(pointed, "11: an arrow on the HUD points at the snitch from across the floor")
+	check(enemy_arrow.is_arrow_visible() and enemy_arrow.get_pointed() == snitch, "11: the arrow to the enemies points at the snitch from across the floor")
+	check(not runner_arrow.is_tracking(), "13: with the hunt off there is no arrow of the hunt")
 
 	var beside := _free_spot_beside(snitch.global_position)
 	await place_player(beside.x, beside.z)
@@ -510,24 +512,40 @@ func test_death_and_the_end_of_the_floor_cut_the_call_without_a_wave() -> bool:
 
 # --- rule 13: the switch ---------------------------------------------------------------------------------
 
-func test_the_switch_turns_the_calls_off_and_on() -> bool:
+## Rule 13 and an edge case: with the hunt off the floor has no running snitch.
+## It stands where the switch found it and goes on when the hunt is back.
+func test_the_switch_stops_the_snitch_where_it_is_and_lets_it_go_on() -> bool:
 	presets[&"hunt/enabled"] = 0.0
 	if not await start_snitch_floor():
 		return true
+	var post := snitch.global_position
 	await isolate_snitch()
-	# In transition: switched off, the snitch either waits at a loudspeaker or
-	# stands at its post; switched on, it gets its call at once or after its run.
-	await wait_for(func() -> bool: return false, ticks_for(14.0))
-	check_eq(heard("call") + heard("wave"), 0, "13: switched off, no loudspeaker calls (%s)" % [hunt_log])
+	await wait_for(func() -> bool: return false, ticks_for(6.0))
+	check_eq(hunt_log.size(), 0, "13: switched off from the start, nothing of the hunt happens (%s)" % [hunt_log])
+	check(flat(snitch.global_position).distance_to(flat(post)) < 0.5, "13: the snitch stands at its post")
 	check_eq(waves.alive_count(), 1, "13: nobody comes")
-	# A later SET wins: the knob is back on.
+
+	# A later SET wins: the knob is on.
 	Tuning.add_modifier(&"qa:on", &"hunt/enabled", Tuning.Op.SET, 1.0)
-	var speaker := await wait_call(1800)
-	check(speaker != null, "13: switched on, the snitch gets its call")
+	check(await wait_for(func() -> bool: return heard("run") == 1, 60), "13: switched on, the snitch sets off (%s)" % [hunt_log])
+
+	# Off on the run.
+	await wait_for(func() -> bool: return false, 60)
+	Tuning.add_modifier(&"qa:off", &"hunt/enabled", Tuning.Op.SET, 0.0)
+	await wait_for(func() -> bool: return false, 20)
+	var place := snitch.global_position
+	var entries := hunt_log.size()
+	await wait_for(func() -> bool: return false, ticks_for(3.0))
+	check(flat(snitch.global_position).distance_to(flat(place)) < 0.3, "13: switched off on the run, the snitch stands where it was")
+	check(flat(snitch.global_position).distance_to(flat(post)) > 3.0, "control: and that is not its post")
+	check_eq(hunt_log.size(), entries, "13: and nothing is announced (%s)" % [hunt_log])
+	Tuning.remove_modifiers(&"qa:off")
+	check(await wait_for(func() -> bool: return heard("run") == 2, 60), "13: switched on, it sets off again (%s)" % [hunt_log])
+	var speaker := await wait_call()
 	if speaker == null:
 		return true
 
-	# Off again, during the call.
+	# Off during the call, then on: it asks again at the same loudspeaker.
 	await physics_frames(30)
 	Tuning.add_modifier(&"qa:off", &"hunt/enabled", Tuning.Op.SET, 0.0)
 	await physics_frames(3)
@@ -536,6 +554,10 @@ func test_the_switch_turns_the_calls_off_and_on() -> bool:
 	check_eq(heard("wave"), 0, "13: nobody comes for the cut call")
 	check_eq(heard("call"), 1, "13: no call while switched off")
 	check(snitch_alive() and flat(snitch.global_position).distance_to(flat(speaker.global_position)) < HuntDirector.CALLER_REACH, "13: the snitch stays at the loudspeaker")
+	Tuning.remove_modifiers(&"qa:off")
+	var again := await wait_call(ticks_for(tuned(&"snitch/retry") + Snitch.ANSWER_SEC) + 60)
+	check(again == speaker, "13: switched on, the snitch at the loudspeaker asks again and gets its call there (was Q8-1; %s)" % [hunt_log])
+	check_eq(heard("run"), 2, "13: without running anywhere")
 	return true
 
 

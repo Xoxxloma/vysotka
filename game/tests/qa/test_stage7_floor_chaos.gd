@@ -279,6 +279,47 @@ func test_a_heavy_behind_the_wall_cannot_hit_the_player() -> bool:
 	return true
 
 
+## Rule 3 on the boss floor (after Q7-1): a pillar of the arena stops the blows of
+## the mini-boss. The boss is held right behind a pillar, the player against it on
+## the other side, within the radius of the boss's slam.
+func test_the_miniboss_behind_a_pillar_cannot_hit_the_player() -> bool:
+	if not await start_run(SEED):
+		return true
+	director.begin(SEED, RunPlanner.LAST_FLOOR)
+	await physics_frames(3)
+	var boss: Miniboss = null
+	for enemy in enemies():
+		if enemy is Miniboss:
+			boss = enemy
+		else:
+			enemy.health.invulnerable = false
+			kill(enemy)
+	if boss == null:
+		failures.append("arrangement: no mini-boss on the boss floor")
+		return true
+	check(await wait_for(func() -> bool: return boss.is_active(), 120), "control: the mini-boss is active")
+	# The pillar nearest to the camera.
+	var pillar := Rect2()
+	for rect in arena.layout.obstacles:
+		if not pillar.has_area() or rect.position.y > pillar.position.y:
+			pillar = rect
+	var stand := Vector3(pillar.get_center().x, 0.0, pillar.end.y + 0.45)
+	var lair := Vector3(pillar.get_center().x, 0.0, pillar.position.y - boss.body_radius - 0.1)
+	var gap := stand.distance_to(lair)
+	check(gap < tuned(&"boss/slam_radius"), "control: the player is inside the radius of the slam (%.2f m of %.1f)" % [gap, tuned(&"boss/slam_radius")])
+	var from := Vector3(lair.x, WeaponBase.ATTACK_HEIGHT, lair.z)
+	var to := Vector3(stand.x, WeaponBase.ATTACK_HEIGHT, stand.z)
+	var blocked := not arena.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD)).is_empty()
+	check(blocked, "control: the pillar is between them")
+	var behind := await _held_boss_hits(boss, stand, lair)
+	check_eq(behind, 0, "3: the mini-boss behind a pillar does not hit the player through it (hits in 8 s)")
+	# The same distance with nothing between them: the test is not blind.
+	var open_stand := Vector3(0.0, 0.0, 2.0)
+	var open := await _held_boss_hits(boss, open_stand, open_stand + Vector3(0.0, 0.0, -gap))
+	check(open > 0, "control: from the same distance in the open the mini-boss does hit (hits in 8 s: %d)" % open)
+	return true
+
+
 # --- what the player sees and hears -------------------------------------------------------
 
 func test_the_halls_line_counts_cleared_halls() -> bool:
@@ -470,3 +511,20 @@ func _attacker_across_the_wall(scene: PackedScene) -> int:
 		attacker.queue_free()
 	await physics_frames(2)
 	return through
+
+
+## Holds the player at `stand` and the mini-boss at `lair` for 8 s. Returns how
+## many times the player was hit.
+func _held_boss_hits(boss: Miniboss, stand: Vector3, lair: Vector3) -> int:
+	await place_player(stand.x, stand.z)
+	boss.global_position = lair
+	boss.reset_physics_interpolation()
+	await physics_frames(2)
+	player_hits.clear()
+	for tick in ticks_for(8.0):
+		player.health.heal(99.0)
+		player.global_position = stand
+		if is_instance_valid(boss):
+			boss.global_position = lair
+		await physics_frames(1)
+	return player_hits.size()
