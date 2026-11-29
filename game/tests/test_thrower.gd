@@ -280,6 +280,8 @@ func test_the_bottle_lands_after_its_thrower_is_gone() -> bool:
 	await seconds(1.1)
 	check(not is_instance_valid(thrower), "control: the thrower is gone")
 	check_eq(_player_hits.size(), 1, "§7 its bottle still lands")
+	if _player_hits.size() == 1:
+		check_eq(RunLog.attack_of(_player_hits[0]), "thrower_bottle", "Q-7: the run log files it as the thrower's bottle")
 	check_eq(_puddles().size(), 1, "and burns")
 	_end()
 	return true
@@ -297,7 +299,24 @@ func test_thrown_it_drops_its_crate_where_it_lands() -> bool:
 		check_near(Enemy.flat_distance((puddles[0] as FirePuddle).centre, thrower.global_position), 0.0, "under it", 0.1)
 	check_near(thrower.health.hp, 40.0 - THROW_DAMAGE, "its landing: 25")
 	await seconds(1.0)
-	check_near(thrower.health.hp, 40.0 - THROW_DAMAGE - 8.0, "lying in its own fire, two ticks")
+	check_near(thrower.health.hp, 40.0 - THROW_DAMAGE, "§7 Q-6: lying in its own fire, it does not burn")
+	_end()
+	return true
+
+
+func test_another_throwers_fire_burns_it() -> bool:
+	_begin()
+	var burning := _thrower(Vector3(4.0, 0.0, 0.0), false)
+	var other := _thrower(Vector3(-6.0, 0.0, -4.0), false)
+	await physics_frames(2)
+	var puddle := FirePuddle.new().setup(other, burning.global_position, _circle(burning.global_position, 1.5), 1.5, null)
+	add_node(puddle)
+	puddle.burn()
+	check_near(burning.health.hp, 40.0 - 4.0, "the fire of another thrower burns it")
+	var own := FirePuddle.new().setup(burning, burning.global_position, _circle(burning.global_position, 1.5), 1.5, null)
+	add_node(own)
+	own.burn()
+	check_near(burning.health.hp, 40.0 - 4.0, "its own does not")
 	_end()
 	return true
 

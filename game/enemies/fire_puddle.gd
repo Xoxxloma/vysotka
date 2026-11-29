@@ -99,10 +99,13 @@ func elapsed() -> float:
 	return _elapsed
 
 
-## One tick of the fire on everyone in it.
+## One tick of the fire on everyone in it but the thrower whose fire it is
+## (rules §7, Q-6: thrown into its own puddle, it would always burn to death).
 func burn() -> void:
 	var by: Node = source if is_instance_valid(source) else null
 	for box in victims(get_world_3d(), centre, radius, outline):
+		if by != null and box.get_parent() == by:
+			continue
 		var hit := HitInfo.make(Thrower.tuned(&"thrower/puddle_damage"), HitInfo.KIND_AREA, by, Vector3.ZERO, 0.0, FIRE_TAG)
 		hit.lasting = true
 		box.take_hit(hit)

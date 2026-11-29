@@ -690,6 +690,9 @@ func _on_player_hit(hit: HitInfo) -> void:
 static func attack_of(hit: HitInfo) -> String:
 	if hit.tag == FirePuddle.FIRE_TAG:
 		return ATTACK_PUDDLE
+	# A bottle lands after its thrower may have died (Q-7): it is the thrower's all the same.
+	if hit.tag == FireBottle.BOTTLE_TAG:
+		return "thrower_bottle"
 	var enemy := hit.source as Enemy if is_instance_valid(hit.source) else null
 	if enemy == null or enemy.role == &"":
 		return ATTACK_OTHER
