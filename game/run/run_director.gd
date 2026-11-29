@@ -210,8 +210,9 @@ func _start_floor() -> void:
 	)
 	_mark_carriers(plan, garrison_halls)
 	_land_followers(spawn)
-	if not plan.intro.is_empty():
-		Events.house_said.emit(plan.intro)
+	var intro := plan.intro_hot if hot_hall >= 0 and not plan.intro_hot.is_empty() else plan.intro
+	if not intro.is_empty():
+		Events.house_said.emit(intro)
 
 
 ## One arena: the planned waves, one after another. A big floor: a garrison for

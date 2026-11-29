@@ -151,6 +151,7 @@ static func _floor_48() -> LevelDef:
 	level.number = 48
 	level.title = "Технический этаж"
 	level.intro = "Этаж 48. Технический. Грузовой лифт занят управдомом."
+	level.intro_hot = "Этаж 48. Потолок насосной пробит. Насосной: он у вас."
 	level.lift_wait = 12.0
 	level.lift_cargo = [MINIBOSS, RAIDER, RAIDER]
 	# The manager was sized for nine implants; here the player has two to five.

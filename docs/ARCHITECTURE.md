@@ -19,7 +19,7 @@ Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или переме
 Все сессии пишут в одну рабочую папку и одну ветку `main`, поэтому:
 
 1. **У каждой задачи есть список файлов-владений.** Пишешь только в них. Нужна правка чужого или общего файла — сообщение архитектору, не правка.
-2. **Общие файлы правит только архитектор:** `game/project.godot`, `game/export_presets.cfg`, `game/main.*`, `game/playground.*`, `game/stage.gd`, `game/autoload/*`, `game/core/*`, `game/rooms/*`, `game/run/*`, `game/hunt/*`, `game/implants/*`, `game/tests/soak/*`, `game/tests/stubs/*`, `game/ui/debug_hud.gd`, `game/tests/test_runner.gd`, `game/tests/test_case.gd`, `tools/*`, `docs/*` (кроме `docs/qa/*`), `PLAN.md`.
+2. **Общие файлы правит только архитектор:** `game/project.godot`, `game/export_presets.cfg`, `game/main.*`, `game/playground.*`, `game/stage.gd`, `game/autoload/*`, `game/core/*`, `game/rooms/*`, `game/levels/*`, `game/run/*`, `game/hunt/*`, `game/implants/*`, `game/tests/soak/*`, `game/tests/stubs/*`, `game/ui/debug_hud.gd`, `game/tests/test_runner.gd`, `game/tests/test_case.gd`, `tools/*`, `docs/*` (кроме `docs/qa/*`), `PLAN.md`.
 3. **Коммит только своих путей:** `git add -- <свои пути>` и `git commit -m "..." -- <свои пути>`. Никаких `git add -A`, `git stash`, `git reset`, `git checkout --`, смены ветки. Если `index.lock` занят — подожди и повтори.
 4. **Перед коммитом `tools\check.ps1` зелёный.** Если красный из-за чужого файла — не чини, сообщи архитектору.
 5. **Готово = закоммичено + отчёт архитектору:** хэш коммита, что сделано, что не сделано, какие значения вынесены в `Tuning`.
@@ -95,6 +95,9 @@ Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или переме
 - `RunDirector` — цикл этаж → волны (`WaveDirector`) → выбор импланта → следующий этаж; смерть и победа. Сигналы: `floor_started`, `offer_ready`, `implant_taken`, `run_ended(summary)`, `state_changed`. Интерфейс только слушает и вызывает `choose_index()`.
 - `FloorComposer` (`game/rooms/`) — большой этаж: четыре комнаты пула как залы 2×2 в одном `RoomLayout`, перегородки — обычные препятствия; `RoomLayout.halls` хранит прямоугольник и посты каждого зала. `RunDirector` ставит на зал гарнизон (`WaveDef.zone`, `posts`, `awake_at_start`), `WaveDirector` будит его целиком. Ручка `run/big_floors` (читается при старте забега) возвращает одну арену с волнами.
 - `HuntDirector` (`game/hunt/`) — розыск: динамик зовёт подкрепление (`WaveDirector.reinforce(wave)`), пуля в динамик срывает вызов. На большом этаже вызов начинается только по `Events.hunt_call_requested(caller, speaker)` от стукача (`res://enemies/snitch.tscn`) и держится, пока тот жив и стоит не дальше `CALLER_REACH` от динамика; на арене первого дизайна вызов запускает шкала от времени. Хёртбокс динамика тоньше радиуса тела игрока (`Loudspeaker.HURT_DEPTH` < 0.4), иначе игрок, прижатый к стене, стреляет изнутри него. Привязывается к забегу через `bind(run_director)`; наружу шлёт только `Events.hunt_*`. Динамик — любая сцена `Node3D` с `start_call(duration_sec)`, `cancel_call()` и сигналами `call_interrupted`, `call_finished` (`res://enemies/loudspeaker.tscn`); его ставит на стену `HuntDirector` по точкам `RoomLayout.speakers`: корень на грани стены у пола, локальная `-Z` смотрит в комнату. Правила — `docs/features/hunt/design.md`.
+- Уровни (`game/levels/`) — собранные этажи, основной режим (`run/levels` = 1; 0 — прежний забег 50→41 по сиду). `LevelDb` — карты из символов, клетка 2×2 м, и таблица мест; `LevelBuilder.build(def)` превращает карту в обычный `RoomLayout` (стены — препятствия, `halls` — места, `exits`, `speaker_normals`, `hot_spawn`), `LevelBuilder.check(def)` называет ошибки карты. `RoomLayout.build_index()` раскладывает препятствия по корзинам: у уровня их сотни. Правила — [заметка](features/levels/design.md).
+- `ExitDirector` (`game/run/`) — выходы уровня: лифт (вызов, ожидание, время открытых дверей, двери закрываются за героем, порог держит враг) и пролом. Положение героя и врагов считает по геометрии, сцены `exits/lift.tscn` и `exits/weak_slab.tscn` только показывают состояние. `bring_lift(ids)` — дом присылает людей лифтом; его зовёт `HuntDirector`, когда вызов стукача прошёл.
+- На уровне `RunDirector` кончает этаж по `ExitDirector.exit_taken`, а не по зачистке (`WaveDirector.keep_open`), роняет контейнер с убитого носителя и на время выбора импланта посреди этажа ставит дерево на паузу. Выход через пролом запоминается: следующий этаж начинается в `hot_spawn` с бодрой комнатой и преследователями.
 - Перезапуск — перезагрузка сцены: `Main.pending_seed` задаёт сид следующей загрузки (0 = случайный).
 
 ## Импланты
@@ -108,7 +111,7 @@ Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или переме
 | Команда | Что делает |
 |---|---|
 | `tools\check.ps1` | гейт: импорт, ссылки, компиляция, тесты, смоук |
-| `tools\play.ps1 [-Seed N] [-Floor N] [-Playground]` | запуск в окне |
+| `tools\play.ps1 [-Seed N] [-Floor N] [-Planned] [-Playground]` | запуск в окне: три собранных этажа; `-Planned` — прежний забег 50→41 |
 | `tools\build.ps1` | сборка под Windows в `build\windows\cyber.exe` + смоук собранной игры + zip |
 | `tools\screenshot.gd` | кадр сцены в PNG (нужен GPU, без `--headless`) |
 | `tools\gen_input_map.gd` | карта ввода в `project.godot` |

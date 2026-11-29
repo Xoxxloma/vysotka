@@ -17,6 +17,8 @@ var lift_wait: float = -1.0
 var lift_cargo: Array[StringName] = []
 ## What the house says when the floor begins. Empty: nothing.
 var intro: String = ""
+## The same for a player who fell through the floor above. Empty: `intro`.
+var intro_hot: String = ""
 ## Tuning changes that hold on this floor only: rows of [key, Tuning.Op, value].
 var modifiers: Array[Array] = []
 

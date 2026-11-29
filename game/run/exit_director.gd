@@ -183,6 +183,7 @@ func bring_lift(ids: Array[StringName]) -> int:
 	if not _active or lift_state == LiftState.NONE or not _waves.is_running():
 		return 0
 	_cargo.append_array(ids)
+	Events.house_said.emit("Вызов принят. Лифт на %d-м, встречайте." % _floor_number)
 	if lift_state == LiftState.OPEN or lift_state == LiftState.CLOSING:
 		return _unload()
 	return _open_lift()
@@ -226,6 +227,7 @@ func advance(delta: float) -> void:
 		if not _broken.has(slab):
 			_broken.append(slab)
 			Events.exit_slab_broken.emit(slab)
+			Events.house_said.emit("Перекрытие %d-го этажа нарушено. Этажу ниже: к вам гость." % _floor_number)
 		if _flat_distance(slab.global_position, _player.global_position) <= HOLE_RADIUS:
 			_take(ExitSpot.HOLE)
 			return

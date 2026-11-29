@@ -48,8 +48,10 @@ var carrier_notes: PackedStringArray = PackedStringArray()
 var lift_wait: float = -1.0
 ## Enemies that ride in the lift whatever the player does.
 var lift_cargo: Array[StringName] = []
-## What the house says when the floor begins.
+## What the house says when the floor begins...
 var intro: String = ""
+## ...and when the player came down through the hole. Empty: `intro`.
+var intro_hot: String = ""
 ## Tuning changes that hold on this floor only: rows of [key, Tuning.Op, value].
 var modifiers: Array[Array] = []
 
