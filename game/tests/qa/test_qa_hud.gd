@@ -1,5 +1,5 @@
-## Acceptance, second pass, rules 10 (the interface) and 11 (only that the
-## feel events go out: look and sound are for a human).
+## Acceptance, second pass, rules 10 (the interface) and 11 (the camera shake
+## goes out; the hit-stop is test_qa_feel.gd; look and sound are for a human).
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-8.0, 0.0, 5.0)
@@ -217,7 +217,6 @@ func test_feel_events_go_out_for_blows_throws_shots_glitches_and_deaths() -> boo
 	await physics_frames(2)
 	var punch := await _shake_of(_punch)
 	check(punch > 0.0, "§11 a punch shakes the camera")
-	check(Engine.time_scale < 1.0 or punch > 0.0, "§11 and stops time for a moment")
 	await game_seconds(0.3)
 	await _shake_of(_punch)
 	await game_seconds(0.3)

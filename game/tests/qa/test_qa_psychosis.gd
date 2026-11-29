@@ -153,6 +153,55 @@ func test_black_chamber_recharge_is_30_s_at_0_and_8_s_at_100_taken_when_it_start
 	return true
 
 
+## Rules 5.5: the recharge time of the black chamber, 30 s at psychosis 0 and 8 s at 100.
+static func _recharge_time(psychosis: float) -> float:
+	return 30.0 - 22.0 * psychosis / 100.0
+
+
+func test_psychosis_that_changes_during_a_recharge_does_not_change_its_time() -> bool:
+	# Rules 5.5: the time is taken by psychosis when the recharge begins. The run
+	# begins at psychosis 9; five seconds in it is raised to 43, and the glitch still
+	# loads after the time of 9. The glitch fired at 43 adds 12: the next recharge
+	# takes the time of 55, and psychosis lowered to 40 in the middle of it changes nothing.
+	# The first wave stays the whole time: no damage, health enough for the heartburst.
+	var knobs := {
+		&"creep/damage": 0.0, &"creep/hp": 1000.0, &"drum/mode": 1.0,
+		&"drum/misfire_per_strong": 0.0, &"drum/cooldown": 0.05,
+	}
+	await start_main(1722, knobs)
+	no_hit_stop()
+	var start := clock.now
+	check_near(drum.psychosis_total(), 9.0, "control: the run begins at psychosis 9")
+	await game_seconds(5.0)
+	# Three handmade modules into the empty chambers 2, 4 and 6: base 9 + 3 x 8 = 33.
+	drum.install(1, &"ram")
+	drum.install(3, &"arson")
+	drum.install(5, &"heartburst")
+	drum.drum.hammer = 5
+	await tap(&"drum_fire")
+	check_near(drum.psychosis_total(), 43.0, "control: psychosis raised to 33 + 10 of the heartburst in the middle of the recharge")
+	await _until_loaded(40.0)
+	check(drum.drum.glitch_loaded, "control: the glitch loads")
+	check_near(clock.now - start, _recharge_time(9.0), "§5.5 psychosis raised in the middle: the glitch still loads after the time of psychosis 9 (28.0 s)", 3.0 * TICK)
+	# The glitch fired at 43 adds 12: the next recharge begins at 55.
+	await game_seconds(0.1)
+	drum.drum.hammer = Drum.BLACK
+	await tap(&"drum_fire")
+	check_eq(fired[fired.size() - 1]["outcome"], Drum.OUT_GLITCH, "control: the glitch fires")
+	check_near(drum.psychosis_total(), 55.0, "control: 43 + 12")
+	var second := clock.now - TICK
+	await game_seconds(3.0)
+	# The handmade modules swapped for ordinary ones: base 33 - 3 x 5 = 18, psychosis 40.
+	drum.install(1, &"uppercut")
+	drum.install(3, &"casing")
+	drum.install(5, &"rewind")
+	check_near(drum.psychosis_total(), 40.0, "control: psychosis lowered to 40 in the middle of the second recharge")
+	await _until_loaded(40.0)
+	check_near(clock.now - second, _recharge_time(55.0), "§5.5 psychosis lowered in the middle: the glitch loads after the time of psychosis 55 (17.9 s)", 3.0 * TICK)
+	await finish()
+	return true
+
+
 func test_recharge_after_a_glitch_takes_the_psychosis_of_that_moment() -> bool:
 	await _setup(1709, {&"drum/mode": 1.0, &"psychosis/start_accumulated": 41.0})
 	spawn(&"creep", KEEPER)
