@@ -7,8 +7,9 @@
 ##
 ## Full: the brute is stunned `brute/stance_stun` seconds and takes
 ## `brute/stance_damage_scale` times the damage meanwhile; the stance starts
-## over at 0. With nothing added for `brute/stance_decay_delay` seconds it melts
-## by `brute/stance_decay` a second.
+## over at 0 and does not fill until the stun is over (no chain of breaks).
+## With nothing added for `brute/stance_decay_delay` seconds it melts by
+## `brute/stance_decay` a second.
 ##
 ## Hangs under the brute (brute.tscn). It only listens: to the brute's Health,
 ## to Events.throw_hit, Events.wall_slammed and Events.drum_fired; it stuns the
@@ -106,9 +107,10 @@ func is_broken() -> bool:
 	return _broken_left > 0.0
 
 
-## Adds `amount` for `reason`; a full bar breaks the stance. Nothing on a dead brute.
+## Adds `amount` for `reason`; a full bar breaks the stance. Nothing on a dead
+## brute, nothing while a break keeps him stunned (rules §7: no chain of breaks).
 func add(amount: float, reason: StringName) -> void:
-	if amount <= 0.0 or _brute == null or _brute.health == null or _brute.health.is_dead():
+	if amount <= 0.0 or is_broken() or _brute == null or _brute.health == null or _brute.health.is_dead():
 		return
 	_since_gain = 0.0
 	last_reason = reason

@@ -105,6 +105,14 @@ func test_a_full_stance_breaks() -> bool:
 	hp = brute.health.hp
 	_hit(brute, 10.0, HitInfo.KIND_MELEE)
 	check_near(brute.health.hp, hp - 15.0, "open: a punch of 10 takes 15 (x1.5)")
+	# No chain of breaks: nothing fills the stance while the break stuns him.
+	_hit(brute, 1.0, HitInfo.KIND_MELEE, Fists.FINISHER_TAG)
+	_hit(brute, 1.0, HitInfo.KIND_MELEE, Fists.DASH_STRIKE_TAG)
+	Events.throw_hit.emit(brute, brute)
+	Events.wall_slammed.emit(brute, HitInfo.make(1.0, HitInfo.KIND_AREA))
+	Events.drum_fired.emit({})
+	_hit(brute, 1.0, HitInfo.KIND_DRUM, &"wave")
+	check_near(stance.stance, 0.0, "while broken the stance does not fill")
 	await seconds(1.8)
 	check(brute.is_stunned(), "stunned for brute/stance_stun: still at 1.8 s")
 	await seconds(0.3)
@@ -113,6 +121,8 @@ func test_a_full_stance_breaks() -> bool:
 	hp = brute.health.hp
 	_hit(brute, 10.0, HitInfo.KIND_MELEE)
 	check_near(brute.health.hp, hp - 10.0, "damage is plain again")
+	_hit(brute, 15.0, HitInfo.KIND_MELEE, Fists.FINISHER_TAG)
+	check_near(stance.stance, 50.0, "and the stance fills again")
 	return true
 
 
