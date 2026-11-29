@@ -19,12 +19,16 @@ const COLOR_ACCENT_B := Color(0.1, 0.9, 1.0)
 const COLOR_LEVEL_A := Color(1.0, 0.15, 0.6)
 const COLOR_LEVEL_B := Color(0.45, 0.3, 1.0)
 const COLOR_STAIRS_LIGHT := Color(0.75, 0.8, 1.0)
+## On a level the walls are most of the picture: they are darker than any floor,
+## so the floor is what the eye follows.
+const COLOR_LEVEL_WALL := Color(0.07, 0.075, 0.1)
+const COLOR_LEVEL_FLOOR := Color(0.15, 0.16, 0.2)
 ## Floor of a place, by RoomHall kind; corridors keep the bare floor.
 const FLOOR_TINTS: Dictionary[StringName, Color] = {
-	RoomHall.ROOM: Color(0.15, 0.13, 0.17),
-	RoomHall.HALL: Color(0.13, 0.14, 0.19),
-	RoomHall.STAIRS: Color(0.15, 0.17, 0.2),
-	RoomHall.LIFT: Color(0.11, 0.17, 0.14),
+	RoomHall.ROOM: Color(0.2, 0.17, 0.22),
+	RoomHall.HALL: Color(0.17, 0.18, 0.25),
+	RoomHall.STAIRS: Color(0.19, 0.21, 0.25),
+	RoomHall.LIFT: Color(0.14, 0.22, 0.18),
 }
 const TINT_LIFT := 0.01
 
@@ -70,8 +74,10 @@ func build(new_layout: RoomLayout) -> void:
 
 	var half := layout.size * 0.5
 	var t := WALL_THICKNESS
+	var is_level := not layout.exits.is_empty()
 	_add_block("Floor", Vector3(0.0, -FLOOR_THICKNESS * 0.5, 0.0),
-		Vector3(layout.size.x + t * 2.0, FLOOR_THICKNESS, layout.size.y + t * 2.0), COLOR_FLOOR)
+		Vector3(layout.size.x + t * 2.0, FLOOR_THICKNESS, layout.size.y + t * 2.0),
+		COLOR_LEVEL_FLOOR if is_level else COLOR_FLOOR)
 	_add_block("WallNorth", Vector3(0.0, WALL_HEIGHT * 0.5, -half.y - t * 0.5),
 		Vector3(layout.size.x + t * 2.0, WALL_HEIGHT, t), COLOR_WALL)
 	_add_block("WallSouth", Vector3(0.0, WALL_HEIGHT * 0.5, half.y + t * 0.5),
@@ -84,7 +90,9 @@ func build(new_layout: RoomLayout) -> void:
 	for i in layout.obstacles.size():
 		var rect := layout.obstacles[i]
 		var centre := rect.get_center()
-		var color := COLOR_WALL if layout.obstacle_kind(i) == RoomLayout.KIND_WALL else COLOR_OBSTACLE
+		var color := COLOR_OBSTACLE
+		if layout.obstacle_kind(i) == RoomLayout.KIND_WALL:
+			color = COLOR_LEVEL_WALL if is_level else COLOR_WALL
 		_add_block("Obstacle%d" % i, Vector3(centre.x, layout.obstacle_height * 0.5, centre.y),
 			Vector3(rect.size.x, layout.obstacle_height, rect.size.y), color,
 			layout.obstacle_visual_height)
@@ -93,7 +101,7 @@ func build(new_layout: RoomLayout) -> void:
 		_add_accent_light("AccentWest", Vector3(-half.x + 1.5, 2.4, -half.y + 1.5), COLOR_ACCENT_A)
 		_add_accent_light("AccentEast", Vector3(half.x - 1.5, 2.4, -half.y + 1.5), COLOR_ACCENT_B)
 		return
-	if not layout.exits.is_empty():
+	if is_level:
 		_light_level()
 		return
 	# A big floor: every hall gets its own pair, the colours swap from hall to hall
