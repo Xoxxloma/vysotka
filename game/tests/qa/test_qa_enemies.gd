@@ -209,6 +209,9 @@ func test_brute_is_not_staggered_by_punches_but_modules_stun_it() -> bool:
 	return true
 
 
+## Rules 7: the support as it is in the code until D-035 reaches it (the paragraph
+## «what of D-035 is already in the code»): the aura - 12 every 3 s to every
+## wounded enemy within 6 m - and no shocker. Its injection comes with its code.
 func test_support_keeps_6_to_9_m_heals_12_every_3_s_within_6_m_and_never_attacks() -> bool:
 	await _setup(1806, {&"creep/hp": 200.0})
 	# Company far away, so the support keeps its distance.
@@ -221,7 +224,7 @@ func test_support_keeps_6_to_9_m_heals_12_every_3_s_within_6_m_and_never_attacks
 	await game_seconds(1.5)
 	distance = flat_distance(support.global_position, player.global_position)
 	check(distance >= 5.9 and distance <= 9.1, "§7 and stays there: %.2f m" % distance)
-	check_near(player.health.hp, 100.0, "§7 the support never attacks")
+	check_near(player.health.hp, 100.0, "§7 until D-035 (no shocker yet): the support never attacks")
 	await finish()
 	await _setup(1807, {&"creep/hp": 200.0})
 	var healer := spawn(&"support", HERO + Vector3(8.0, 0.0, 0.0))
@@ -237,13 +240,13 @@ func test_support_keeps_6_to_9_m_heals_12_every_3_s_within_6_m_and_never_attacks
 		await physics_frames(1)
 		if near.health.hp > last + 0.001:
 			heals.append(clock.now - appeared)
-			check_near(near.health.hp - last, 12.0, "§7 a pulse heals a wounded enemy within 6 m by 12")
+			check_near(near.health.hp - last, 12.0, "§7 until D-035, the aura: a pulse heals a wounded enemy within 6 m by 12")
 		last = near.health.hp
-	check_eq(heals.size(), 2, "§7 a pulse every 3 s: two in 6.3 s")
+	check_eq(heals.size(), 2, "§7 until D-035, the aura: a pulse every 3 s: two in 6.3 s")
 	if heals.size() == 2:
-		check_near(heals[1] - heals[0], 3.0, "§7 3 s apart", 2.0 * TICK)
-	check_near(far.health.hp, 160.0, "§7 an enemy 6.5 m away is not healed")
-	check_near(healer.health.hp, 10.0, "§7 the support does not heal itself")
+		check_near(heals[1] - heals[0], 3.0, "§7 until D-035, the aura: 3 s apart", 2.0 * TICK)
+	check_near(far.health.hp, 160.0, "§7 until D-035, the aura: an enemy 6.5 m away is not healed")
+	check_near(healer.health.hp, 10.0, "§7 the support does not heal itself (the aura until D-035)")
 	await finish()
 	return true
 

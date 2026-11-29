@@ -116,6 +116,7 @@ const RULES: Dictionary[StringName, float] = {
 	&"support/speed": 4.9,
 	&"support/keep_min": 6.0,
 	&"support/keep_max": 9.0,
+	# Until D-035 reaches the support (rules 7, "what of D-035 is already in the code"): the aura.
 	&"support/heal": 12.0,
 	&"support/heal_interval": 3.0,
 	&"support/heal_radius": 6.0,
