@@ -37,8 +37,9 @@ const KEYS: Dictionary[String, Array] = {
 	"session_drum": [KEY_F2],
 	"session_mode": [KEY_F3],
 	"session_peek": [KEY_F4],
-	# Only the pause menu listens to it, so it does not clash with drum_click.
-	"quit_game": [KEY_Q],
+	# Only the pause menu listens to it, and it only asks whether to leave. Not Q:
+	# in the revolver mode Q is a drum key, pressed in a hurry.
+	"quit_game": [KEY_BACKSPACE],
 	"toggle_fullscreen": [KEY_F11],
 }
 

@@ -59,6 +59,93 @@ func test_restart_and_new_run_work_from_the_pause_screen() -> bool:
 	return true
 
 
+var _quits: int = 0
+
+
+func _on_quit() -> void:
+	_quits += 1
+
+
+func test_q_quits_nothing_and_leaving_the_game_asks_first() -> bool:
+	var overlay := PauseOverlay.new()
+	overlay.quits_game = false
+	add_node(overlay)
+	_quits = 0
+	overlay.quit_confirmed.connect(_on_quit)
+	var restarts := [0]
+	overlay.restart_requested.connect(func() -> void: restarts[0] += 1)
+	for event in InputMap.action_get_events(&"quit_game"):
+		var key := event as InputEventKey
+		check(key == null or key.physical_keycode != KEY_Q, "quit_game is not on Q: in the revolver Q is a drum key")
+	overlay.set_paused(true)
+	_press(&"drum_click")
+	await frames(2)
+	check(overlay.is_paused() and not overlay.is_asking_to_quit(), "Q in the menu does nothing")
+	check_eq(_quits, 0, "and quits nothing")
+	_press(&"quit_game")
+	await frames(2)
+	check(overlay.is_asking_to_quit(), "quit_game asks first")
+	_press(&"drum_spin")
+	await frames(2)
+	check_eq(restarts[0], 0, "while it asks, R restarts nothing")
+	check(overlay.is_asking_to_quit(), "and the question stays")
+	_press(&"pause")
+	await frames(2)
+	check(overlay.is_paused() and not overlay.is_asking_to_quit(), "Esc goes back to the menu, still paused")
+	check(tree.paused, "the game stands still")
+	check_eq(_quits, 0, "nobody left")
+	(overlay.get_node(^"Dim/Centre/Menu/QuitButton") as Button).pressed.emit()
+	check(overlay.is_asking_to_quit(), "the button «Выйти из игры» asks too")
+	(overlay.get_node(^"Dim/Centre/Question/Answers/No") as Button).pressed.emit()
+	check(not overlay.is_asking_to_quit(), "«Остаться» goes back")
+	overlay.ask_quit()
+	_press(&"confirm")
+	await frames(2)
+	check_eq(_quits, 1, "Enter on the question leaves the game")
+	overlay.ask_quit()
+	(overlay.get_node(^"Dim/Centre/Question/Answers/Yes") as Button).pressed.emit()
+	check_eq(_quits, 2, "so does «Выйти»")
+	overlay.set_paused(false)
+	overlay.ask_quit()
+	check(not overlay.is_asking_to_quit(), "outside the menu nothing asks")
+	return true
+
+
+func test_the_menu_names_q_and_r_only_in_the_revolver() -> bool:
+	var keys: Array[StringName] = [&"drum/enabled", &"drum/mode"]
+	var overlay := PauseOverlay.new()
+	add_node(overlay)
+	for setting: Array in [[1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]:
+		Tuning.set_value(keys[0], setting[0])
+		Tuning.set_value(keys[1], setting[1])
+		overlay.set_paused(true)
+		var text := overlay.get_controls_text()
+		var label := "drum %d, mode %d" % [setting[0], setting[1]]
+		var revolver: bool = setting[0] > 0.5 and setting[1] > 0.5
+		check_eq(text.contains("Q — холостой щелчок"), revolver, "%s: Q named only in the revolver" % label)
+		check_eq(text.contains("R — прокрутка"), revolver, "%s: R as a drum key only in the revolver" % label)
+		check_eq(text.contains("F — выстрел"), setting[0] > 0.5, "%s: F only with a drum" % label)
+		check(text.contains("R — заново") and text.contains("Enter — новый забег"), "%s: the menu's own keys" % label)
+		check(not text.contains("F1 —") and not text.contains("настройка чисел"), "%s: no line about F1 in the pause" % label)
+		overlay.set_paused(false)
+	for key in keys:
+		Tuning.set_value(key, Tuning.default_of(key))
+	return true
+
+
+func test_the_session_line_stands_at_the_bottom() -> bool:
+	var overlay := PauseOverlay.new()
+	add_node(overlay)
+	var line := overlay.get_node(^"Dim/Session") as Label
+	check(not line.visible, "no line until there is a session")
+	overlay.set_session_text("Костя · Наган · 12:03")
+	check(line.visible and overlay.get_session_text() == "Костя · Наган · 12:03", "the host's line is shown")
+	check(line.get_theme_font_size(&"font_size") < 24, "smaller than the controls")
+	overlay.set_session_text("")
+	check(not line.visible, "an empty line hides it")
+	return true
+
+
 func test_removing_the_overlay_unpauses() -> bool:
 	var overlay := PauseOverlay.new()
 	add_node(overlay)
