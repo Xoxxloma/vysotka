@@ -84,7 +84,9 @@ Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или `GODOT_BIN`)
 - `set_casing(charges)`, `get_casing()` — заряды «Кожуха»; шлёт `Events.casing_changed`.
 - `launch(direction, distance, duration)` — управляемый пролёт с неуязвимостью («Таран»); упирается в `world` и `rail`.
 
-`Fists` (`game/combat/fists.gd`) — серия из трёх ударов. `Grab` (`game/combat/grab.gd`) — захват и бросок: `is_holding()`, `held_enemy()`, `drop(reason)`.
+- `get_move_input()` (ноль без управления), `has_control()`, `is_gamepad_mode()`.
+
+`Fists` (`game/combat/fists.gd`) — серия из трёх ударов; третий помечает `HitInfo.tag = &"finisher"`. `Grab` (`game/combat/grab.gd`) — захват и бросок: `is_holding()`, `held_enemy()`, `drop(reason)`, `target_in_reach()` (кого возьмёт нажатие сейчас).
 
 ## Враг
 
@@ -103,7 +105,7 @@ Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или `GODOT_BIN`)
 
 - `RoomLayout` — данные комнаты: размер, препятствия, `player_spawn`, `enemy_spawns`, `shaft: Rect2` (пустой — шахты нет), `doors: PackedVector2Array` (места дверей в дальней стене; одна дверь занимает первое или среднее место).
 - `RoomTemplates.make(id)` — пул комнат как данные. `Arena.build(layout)` строит геометрию, шахту (`rail`) и `Arena.nav`; `Arena.shaft_at(world_point) -> bool`.
-- `Door` (`game/rooms/door.tscn`) — проём с подписью; `open(kind, label)`, сигнал `entered(kind)`.
+- `Door` (`game/rooms/door.tscn`) — рамка с подписью у дальней стены и зона входа; `open(kind, label)`, `close()`, сигнал `entered(kind)`. Срабатывает толчком: игрок в зоне, `Player.get_move_input()` в пределах 30° от направления в стену, 0.15 с. Сама `Input` не читает.
 
 ## Барабан и психоз
 
@@ -127,7 +129,7 @@ Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или `GODOT_BIN`)
 - `ModulePickup` (`game/pickups/module_pickup.tscn`) — модуль на полу; `interact` рядом → `picked`.
 - `RunLog` (`game/run/run_log.gd`) — слушает `Events` и `RunDirector`, пишет JSON по §12 правил.
 - `main.gd` только собирает узлы; правил в нём нет. Перезапуск — перезагрузка сцены; `Main.pending_seed` задаёт сид.
-- `res://playground.tscn` — серая комната с манекенами для настройки боя.
+- `res://playground.tscn` — тестовая комната без забега: боевой шаблон `open` с шахтой, барабан (всегда в бою), крип, громила и поддержка, которые возвращаются через 2 с; ручка `playground/enemies_hunt` (0 — стоят). Барабан, эффекты и сбои собирает `Stage.add_drum(parent, player)` — одна сборка для обеих сцен.
 
 ## Интерфейс
 
@@ -139,7 +141,7 @@ Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или `GODOT_BIN`)
 |---|---|
 | `tools\check.ps1` | гейт |
 | `tools\play.ps1 [-Seed N] [-Level 2] [-Playground]` | запуск в окне |
-| `tools\build.ps1` | сборка под Windows в `build\windows\` + смоук собранной игры + zip |
+| `tools\build.ps1` | сборка под Windows: `build\windows\vysotka.exe`, смоук собранной игры, `build\vysotka-windows.zip` |
 | `tools\screenshot.gd` | кадр сцены в PNG (нужен GPU, без `--headless`) |
 | `tools\gen_input_map.gd` | карта ввода в `project.godot` |
 
