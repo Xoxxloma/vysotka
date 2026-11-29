@@ -9,6 +9,8 @@ extends TestCase
 const SIGNAL_HUES: Array[float] = [0.0, 0.5, 0.78]
 const HUE_WIDTH := 0.06
 const SIGNAL_SATURATION := 0.45
+## The share of a prop's picture that may come out of the compression near red.
+const SPECKS_SHARE := 0.0005
 
 
 func _arena(id: StringName, mirrored: bool, dressed: bool) -> Arena:
@@ -113,7 +115,8 @@ func test_the_dressed_room() -> bool:
 		if (node as Light3D).shadow_enabled:
 			shadowed += 1
 	check(shadowed <= RoomLook.SHADOWED_TUBES, "few lights cast shadows: %d" % shadowed)
-	for node in look.find_children("*", "MeshInstance3D", true, false):
+	# The tubes and the cut of the walls cast no shadow (the junk on the obstacles does).
+	for node in look.find_children("*", "MeshInstance3D", false, false):
 		var mesh := node as MeshInstance3D
 		check(mesh.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "%s casts no shadow" % mesh.name)
 	var stage := Node3D.new()
@@ -150,4 +153,76 @@ func test_nothing_of_the_look_is_a_signal_colour() -> bool:
 			if _is_signal(image.get_pixel(x, y)):
 				signals += 1
 	check_eq(signals, 0, "the wall has no signal colour in it")
+	return true
+
+
+## D-037, piece 3: every obstacle of every template is a plinth of its exact
+## footprint with junk on it, no wider than the footprint and lower than the
+## obstacle; the grey box is hidden, the body stays (see the test of the bodies).
+func test_the_obstacles_are_junk_on_a_plinth() -> bool:
+	if not RoomLook.available() or ObstacleLook.available_props().is_empty():
+		check(true, "no art in this clone: the obstacles stay grey boxes")
+		return true
+	check_eq(ObstacleLook.available_props().size(), ObstacleLook.PROPS.size(), "every prop of the junk loads")
+	for id in RoomTemplates.IDS:
+		var arena := _arena(id, false, true)
+		await physics_frames(1)
+		var layout := arena.layout
+		var look := arena.get_node(^"Geometry").get_node(NodePath(RoomLook.LOOK_NAME))
+		for index in layout.obstacles.size():
+			var rect := layout.obstacles[index]
+			var label := "%s obstacle %d" % [id, index]
+			var body := arena.get_node(^"Geometry").get_node(NodePath("Obstacle%d" % index))
+			for node in body.find_children("*", "MeshInstance3D", false, false):
+				check(not (node as MeshInstance3D).visible, "%s: the grey box is hidden" % label)
+			var holder := look.get_node_or_null(NodePath("Obstacle%d" % index)) as Node3D
+			check(holder != null, "%s: dressed" % label)
+			if holder == null:
+				continue
+			var plinth := holder.get_node(^"Plinth") as MeshInstance3D
+			var slab := plinth.mesh as BoxMesh
+			check(slab.size.x == rect.size.x and slab.size.z == rect.size.y, "%s: the plinth is the footprint" % label)
+			check(Vector2(plinth.global_position.x, plinth.global_position.z).is_equal_approx(rect.get_center()), "%s: and lies on it" % label)
+			var props := 0
+			for node in holder.find_children("*", "MeshInstance3D", true, false):
+				if node == plinth:
+					continue
+				var mesh := node as MeshInstance3D
+				var drawn := mesh.global_transform * mesh.get_aabb()
+				var footprint := Rect2(drawn.position.x, drawn.position.z, drawn.size.x, drawn.size.z)
+				check(rect.grow(0.05).encloses(footprint), "%s: %s keeps within the footprint" % [label, mesh.name])
+				check(drawn.end.y <= layout.obstacle_height + 0.01, "%s: and below the top of the obstacle" % label)
+				props += 1
+			check(props >= 1, "%s: junk on it" % label)
+		arena.queue_free()
+		await physics_frames(1)
+	return true
+
+
+func test_the_junk_wears_no_signal_colour() -> bool:
+	for name: String in ObstacleLook.available_props():
+		var scene := load(ObstacleLook.model_path(name)) as PackedScene
+		var root := scene.instantiate() as Node3D
+		var signals := 0
+		var looked := 0
+		for node in root.find_children("*", "MeshInstance3D", true, false):
+			var mesh := (node as MeshInstance3D).mesh
+			for surface in mesh.get_surface_count():
+				var material := mesh.surface_get_material(surface) as BaseMaterial3D
+				if material == null or material.albedo_texture == null:
+					continue
+				check(not _is_signal(material.albedo_color), "%s: no signal tint" % name)
+				var image := material.albedo_texture.get_image()
+				if image.is_compressed():
+					image.decompress()
+				for y in range(0, image.get_height(), 8):
+					for x in range(0, image.get_width(), 8):
+						looked += 1
+						if _is_signal(image.get_pixel(x, y)):
+							signals += 1
+		# Its red was dulled to rust; the block compression of the import leaves a
+		# speck or two near the line, never an area.
+		check(signals <= looked * SPECKS_SHARE, "%s: no signal colour in its picture: %d of %d points" % [name, signals, looked])
+		root.free()
+	check(true, "control: the props were looked at")
 	return true

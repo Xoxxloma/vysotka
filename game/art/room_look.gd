@@ -12,7 +12,8 @@ class_name RoomLook
 extends RefCounted
 
 ## The picture the walls are painted with (a copy of
-## assets/props/tier1_workers/_decals/wall_corridor_1.png).
+## assets/props/tier1_workers/_decals/wall_corridor_1.png, lightened by a gamma
+## of 0.7: in the cold tint its tone is 0.43, lighter than every character, Q-5).
 const WALL_TEXTURE_PATH := "res://art/textures/wall_corridor.png"
 ## Everything dress() adds hangs under a node of this name in the room's geometry.
 const LOOK_NAME := "Look"
@@ -22,9 +23,11 @@ const WALL_TILE := 3.0
 const TILE := 0.6
 const TILES_PER_TEXTURE := 8
 const TILE_TEXTURE_PIXELS := 1024
-const COLOR_TILE := Color(0.3, 0.315, 0.35)
-const COLOR_GROUT := Color(0.2, 0.21, 0.24)
-const COLOR_BROKEN_TILE := Color(0.25, 0.255, 0.27)
+## In the cold tint the tiles are about 0.45 in tone: lighter than every
+## character (art bible, section 2.3; rules §10.8; Q-5).
+const COLOR_TILE := Color(0.53, 0.56, 0.62)
+const COLOR_GROUT := Color(0.36, 0.38, 0.42)
+const COLOR_BROKEN_TILE := Color(0.42, 0.43, 0.46)
 ## The near (south) wall is a low curb. Lighter than every character, as the
 ## floor and the walls are (art bible, section 2.3; rules §10.8).
 const COLOR_CURB := Color(0.42, 0.45, 0.52)
@@ -147,6 +150,7 @@ static func dress(arena: Arena) -> void:
 		if lamp != null:
 			lamp.queue_free()
 	_tubes(look, layout)
+	ObstacleLook.dress(layout, geometry, look)
 
 
 ## The material of the mesh of the block `block_name` of the room's geometry.

@@ -1,0 +1,205 @@
+## The obstacles of a room in the look of the gutted flat (D-037). Each Rect2 of
+## the layout gets a low dark plinth of exactly its footprint, the edge the
+## bodies stop at, and on it the junk of the workers' tier: a grid of cells of
+## about CELL metres, one prop to a cell (a pair of barrels, crates stacked two
+## high), each turned to fit and no wider than its cell, chosen and turned by a
+## generator seeded with the obstacle's place: the same junk in every run.
+## The grey box of the obstacle is hidden; its body and shape stay as they are.
+##
+## The props are the copies of assets/props/tier1_workers in game/art/props,
+## their red turned grey (art bible, section 2: red is the enemies'). A prop
+## whose model does not load (a clone without Git LFS) is not used; with none,
+## the grey box stays.
+class_name ObstacleLook
+extends RefCounted
+
+const PROPS_DIR := "res://art/props"
+const MODEL_FILE := "model.glb"
+## The side of a cell the footprint is cut into, about.
+const CELL := 0.9
+## The share of its cell a prop may fill: the plinth shows round it.
+const FILL := 0.92
+## Never taller than this share of the obstacle's height.
+const MAX_HEIGHT_SHARE := 0.9
+const PLINTH_HEIGHT := 0.08
+## Darker than the floor: the footprint of the obstacle reads from above.
+const COLOR_PLINTH := Color(0.16, 0.17, 0.2)
+## Random turn of a prop off its quarter turns, degrees.
+const JITTER_DEG := 7.0
+const SEED := 1952
+## The junk: name -> height it really has (m), how often it is chosen, how
+## many stacked (the least and the most), barrels in pairs. A prop is brought to
+## its height unless its cell is narrower: then it fits the cell. Stacks make
+## the barricade read as one: a body cannot get over it.
+const PROPS: Dictionary[String, Dictionary] = {
+	"crate_scrap": {"height": 0.6, "weight": 3, "stack": [2, 3]},
+	"cardboard_stack": {"height": 1.0, "weight": 2, "stack": [1, 2]},
+	"trash_bags": {"height": 0.7, "weight": 2, "stack": [1, 1]},
+	"barrel": {"height": 0.9, "weight": 2, "stack": [1, 1], "pair": true},
+	"stove_gas": {"height": 0.85, "weight": 1, "stack": [1, 1]},
+	"fridge_old": {"height": 1.6, "weight": 1, "stack": [1, 1]},
+	"tire_stack": {"height": 0.9, "weight": 2, "stack": [1, 2]},
+	"rubble_pile": {"height": 0.6, "weight": 1, "stack": [1, 1]},
+}
+
+## name -> PackedScene (null: not there), and the model's box as drawn.
+static var _scenes: Dictionary[String, PackedScene] = {}
+static var _bounds: Dictionary[String, AABB] = {}
+
+
+## The path of the model of prop `name`.
+static func model_path(name: String) -> String:
+	return PROPS_DIR.path_join(name).path_join(MODEL_FILE)
+
+
+## Props whose model loads, in the order of PROPS.
+static func available_props() -> PackedStringArray:
+	var out := PackedStringArray()
+	for name: String in PROPS:
+		if _scene(name) != null:
+			out.append(name)
+	return out
+
+
+## Dresses every obstacle of `layout` in `geometry` (the room's, with its
+## Obstacle<i> bodies) under `look`. Returns how many props were placed; 0 and
+## nothing changed without the models.
+static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
+	var names := available_props()
+	if names.is_empty():
+		return 0
+	var placed := 0
+	for index in layout.obstacles.size():
+		var rect := layout.obstacles[index]
+		var body := geometry.get_node_or_null(NodePath("Obstacle%d" % index)) as Node3D
+		if body == null:
+			continue
+		var holder := Node3D.new()
+		holder.name = "Obstacle%d" % index
+		look.add_child(holder)
+		holder.add_child(_plinth(rect))
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([SEED, rect.position, rect.size])
+		var columns := maxi(1, roundi(rect.size.x / CELL))
+		var rows := maxi(1, roundi(rect.size.y / CELL))
+		var cell := Vector2(rect.size.x / columns, rect.size.y / rows)
+		var top := layout.obstacle_height * MAX_HEIGHT_SHARE
+		for column in columns:
+			for row in rows:
+				var centre := rect.position + cell * Vector2(column + 0.5, row + 0.5)
+				placed += _fill(holder, names[_pick(names, rng)], centre, cell, top, rng)
+		for node in body.find_children("*", "MeshInstance3D", false, false):
+			(node as MeshInstance3D).visible = false
+	return placed
+
+
+## Puts prop `name` into the cell at `centre` (flat x, z); a pair splits the
+## cell along its longer side. Returns how many models were placed.
+static func _fill(holder: Node3D, name: String, centre: Vector2, cell: Vector2, top: float, rng: RandomNumberGenerator) -> int:
+	if PROPS[name].get("pair", false):
+		var along := Vector2(cell.x * 0.25, 0.0) if cell.x >= cell.y else Vector2(0.0, cell.y * 0.25)
+		var half := Vector2(cell.x * 0.5, cell.y) if cell.x >= cell.y else Vector2(cell.x, cell.y * 0.5)
+		return _place(holder, name, centre - along, half, top, rng) + _place(holder, name, centre + along, half, top, rng)
+	return _place(holder, name, centre, cell, top, rng)
+
+
+## One prop (a stack of them for a crate) in the cell `cell` at `centre`: as
+## large as its real height allows, but its box, turned as it stands, inside
+## FILL of the cell and the whole stack under `top`.
+static func _place(holder: Node3D, name: String, centre: Vector2, cell: Vector2, top: float, rng: RandomNumberGenerator) -> int:
+	var box: AABB = _bounds[name]
+	var quarter := rng.randi_range(0, 3)
+	var stacks: Array = PROPS[name]["stack"]
+	var stack := rng.randi_range(int(stacks[0]), int(stacks[1]))
+	var yaws: Array[float] = []
+	for level in stack:
+		var yaw := quarter * PI * 0.5 + deg_to_rad(rng.randf_range(-JITTER_DEG, JITTER_DEG))
+		if level > 0:
+			yaw += deg_to_rad(rng.randf_range(-15.0, 15.0))
+		yaws.append(yaw)
+	var real: float = PROPS[name]["height"]
+	var scale := minf(real / maxf(box.size.y, 0.001), top / maxf(box.size.y * stack, 0.001))
+	for yaw in yaws:
+		# The footprint of the turned box on the floor's axes.
+		var width := absf(box.size.x * cos(yaw)) + absf(box.size.z * sin(yaw))
+		var depth := absf(box.size.x * sin(yaw)) + absf(box.size.z * cos(yaw))
+		scale = minf(scale, minf(cell.x * FILL / maxf(width, 0.001), cell.y * FILL / maxf(depth, 0.001)))
+	var count := 0
+	var lift := PLINTH_HEIGHT
+	for yaw in yaws:
+		var prop := _scene(name).instantiate() as Node3D
+		if prop == null:
+			break
+		prop.scale = Vector3.ONE * scale
+		prop.rotation.y = yaw
+		# The model's box stands on the plinth, its middle over the cell's.
+		var offset := Basis(Vector3.UP, yaw) * Vector3(-box.get_center().x, 0.0, -box.get_center().z) * scale
+		prop.position = Vector3(centre.x + offset.x, lift - box.position.y * scale, centre.y + offset.z)
+		holder.add_child(prop)
+		lift += box.size.y * scale
+		count += 1
+	return count
+
+
+static func _plinth(rect: Rect2) -> MeshInstance3D:
+	var slab := BoxMesh.new()
+	slab.size = Vector3(rect.size.x, PLINTH_HEIGHT, rect.size.y)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = COLOR_PLINTH
+	material.roughness = 0.9
+	slab.material = material
+	var plinth := MeshInstance3D.new()
+	plinth.name = "Plinth"
+	plinth.mesh = slab
+	plinth.position = Vector3(rect.get_center().x, PLINTH_HEIGHT * 0.5, rect.get_center().y)
+	return plinth
+
+
+## An index of `names` drawn by their weights.
+static func _pick(names: PackedStringArray, rng: RandomNumberGenerator) -> int:
+	var total := 0
+	for name in names:
+		total += int(PROPS[name]["weight"])
+	var roll := rng.randi_range(1, total)
+	for index in names.size():
+		roll -= int(PROPS[names[index]]["weight"])
+		if roll <= 0:
+			return index
+	return names.size() - 1
+
+
+## The scene of prop `name`, loaded once; null when the model is not there.
+static func _scene(name: String) -> PackedScene:
+	if _scenes.has(name):
+		return _scenes[name]
+	var scene: PackedScene = null
+	var path := model_path(name)
+	if ResourceLoader.exists(path):
+		scene = load(path) as PackedScene
+	_scenes[name] = scene
+	if scene != null:
+		_bounds[name] = _measure(scene)
+	return scene
+
+
+## The box of every mesh of `scene` as it is drawn, in the space of its root.
+static func _measure(scene: PackedScene) -> AABB:
+	var root := scene.instantiate() as Node3D
+	var box := AABB()
+	var first := true
+	if root != null:
+		for node in root.find_children("*", "MeshInstance3D", true, false):
+			var mesh := node as MeshInstance3D
+			var transform := Transform3D.IDENTITY
+			var at: Node = mesh
+			while at != null and at != root:
+				if at is Node3D:
+					transform = (at as Node3D).transform * transform
+				at = at.get_parent()
+			var drawn := transform * mesh.get_aabb()
+			box = drawn if first else box.merge(drawn)
+			first = false
+		root.free()
+	if first:
+		box = AABB(Vector3(-0.5, 0.0, -0.5), Vector3.ONE)
+	return box
