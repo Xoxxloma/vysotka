@@ -6,4 +6,6 @@
 *.glb binary
 assets/**/*.glb filter=lfs diff=lfs merge=lfs -text
 assets/**/*.png filter=lfs diff=lfs merge=lfs -text
+game/art/**/*.glb filter=lfs diff=lfs merge=lfs -text
+game/art/**/*.png filter=lfs diff=lfs merge=lfs -text
 docs/style-refs/*.png filter=lfs diff=lfs merge=lfs -text
