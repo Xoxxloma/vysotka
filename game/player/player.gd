@@ -106,9 +106,9 @@ func _ready() -> void:
 	_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash_material.albedo_color = Color.WHITE
 	_dim_material = StandardMaterial3D.new()
-	_dim_material.albedo_color = Color(0.0, 0.3, 0.35)
+	_dim_material.albedo_color = Palette.HERO_DIM
 	_dim_material.emission_enabled = true
-	_dim_material.emission = Color(0.0, 0.9, 1.0)
+	_dim_material.emission = Palette.HERO
 	_dim_material.emission_energy_multiplier = 0.12
 
 	health.max_hp = _max_hp()

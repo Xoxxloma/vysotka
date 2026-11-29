@@ -41,7 +41,8 @@ const FINISHER_TAG := &"finisher"
 const MAX_TARGETS := 32
 const ARC_SEGMENTS := 10
 const ARC_FLASH_SEC := 0.08
-const ARC_COLOR := Color(0.3, 1.0, 1.0, 0.55)
+## The swing is the hero's: his muted teal.
+const ARC_COLOR := Color(Palette.HERO, 0.55)
 ## Closer than this the target has no usable direction: it counts as in the arc.
 const POINT_BLANK := 0.05
 

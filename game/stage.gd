@@ -10,7 +10,7 @@ const CAMERA_MARGIN_NORTH := 6.5
 const CAMERA_MARGIN_SOUTH := 7.0
 
 const COLOR_BACKGROUND := Color(0.02, 0.02, 0.04)
-const COLOR_AMBIENT := Color(0.35, 0.4, 0.6)
+const COLOR_AMBIENT := Color(0.42, 0.46, 0.54)
 
 
 ## The drum of a scene: the controller and the two nodes that perform what it fires.

@@ -308,7 +308,7 @@ func _blast(id: StringName, radius: float, damage: float, knockback: float) -> v
 			continue
 		var away := _aim() if offset.length() < POINT_BLANK else offset.normalized()
 		_strike(enemy, damage, away, knockback, id)
-	_ring(centre, radius, ModuleDb.color_of(id), TRACE_SEC, 0.2)
+	_ring(centre, radius, Palette.HERO, TRACE_SEC, 0.2)
 
 
 ## A flight along the aim: everyone the player passes within half the lane's
@@ -323,7 +323,7 @@ func _ram() -> void:
 	_ram_flying = true
 	if is_instance_valid(_ram_trace):
 		_ram_trace.queue_free()
-	_ram_trace = _strip(_ram_start, _ram_start, _tune(&"mod/ram_width"), ModuleDb.color_of(&"ram"), 0.0)
+	_ram_trace = _strip(_ram_start, _ram_start, _tune(&"mod/ram_width"), Palette.HERO, 0.0)
 	if _player.has_method(&"launch"):
 		_player.call(&"launch", _ram_direction, _tune(&"mod/ram_distance"), _ram_left)
 	else:
@@ -343,7 +343,7 @@ func _advance_ram(delta: float) -> void:
 	_ram_flying = false
 	if is_instance_valid(_ram_trace):
 		# The lane stays for a moment after the flight, then fades like any trace.
-		_ram_trace.begin(_ram_trace.mesh, Color(ModuleDb.color_of(&"ram"), TRACE_ALPHA), TRACE_SEC)
+		_ram_trace.begin(_ram_trace.mesh, Color(Palette.HERO, TRACE_ALPHA), TRACE_SEC)
 		_traces.append(_ram_trace)
 	_ram_trace = null
 
@@ -392,7 +392,7 @@ func _uppercut() -> void:
 				continue
 		_strike(enemy, _tune(&"mod/uppercut_damage"), towards, 0.0, &"uppercut")
 		_stun(enemy, _tune(&"mod/uppercut_stun"))
-	_sector(centre, aim, reach, half_arc, ModuleDb.color_of(&"uppercut"))
+	_sector(centre, aim, reach, half_arc, Palette.HERO)
 
 
 ## A bolt to the nearest enemy that jumps on to the nearest one not hit yet.
@@ -401,7 +401,7 @@ func _chain() -> void:
 	var reach := _tune(&"mod/chain_first_range")
 	var left := maxi(roundi(_tune(&"mod/chain_targets")), 0)
 	var candidates := _targets()
-	var color := ModuleDb.color_of(&"chain")
+	var color := Palette.HERO
 	while left > 0:
 		var next: Node3D = null
 		var best := INF
@@ -442,7 +442,7 @@ func _arson() -> void:
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = Color(ModuleDb.color_of(&"arson").lerp(Color(1.0, 0.35, 0.05), 0.6), ZONE_ALPHA)
+	material.albedo_color = Color(Palette.ORANGE, ZONE_ALPHA)
 	zone.material = material
 	var floor_mark := MeshInstance3D.new()
 	floor_mark.name = "Floor"
@@ -507,7 +507,7 @@ func _end_rage() -> void:
 ## when the history is shorter), with the health of that moment if it was higher.
 func _rewind() -> void:
 	_drop_grab()
-	var color := ModuleDb.color_of(&"rewind")
+	var color := Palette.HERO
 	var from := _flat(_player.global_position)
 	_ring(from, SELF_RING_RADIUS, color, TRACE_SEC, 1.0)
 	if _history_time.is_empty():
@@ -637,9 +637,10 @@ func _ring(centre: Vector3, radius: float, color: Color, seconds: float, grow_fr
 	trace.scale = trace.base_scale * Vector3(grow_from, 1.0, grow_from)
 
 
-## The mark of a module that acts on the player himself.
-func _self_ring(id: StringName) -> void:
-	_ring(_flat(_player.global_position), SELF_RING_RADIUS, ModuleDb.color_of(id), TRACE_SEC, 0.2)
+## The mark of a module that acts on the player himself: in his teal, whatever
+## the module (art bible, section 2).
+func _self_ring(_id: StringName) -> void:
+	_ring(_flat(_player.global_position), SELF_RING_RADIUS, Palette.HERO, TRACE_SEC, 0.2)
 
 
 ## A lane on the floor from `from` to `to`. `seconds` 0: the caller times it.

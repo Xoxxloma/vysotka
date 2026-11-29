@@ -64,7 +64,8 @@ const MAX_ATTACK_TARGETS := 8
 const BLAST_SEGMENTS := 96
 ## A traced blast ends this far before the wall, so its drawing stays on the floor.
 const BLAST_WALL_GAP := 0.03
-const SPAWN_MARK_COLOR := Color(0.6, 0.95, 1.0, 0.6)
+## The mark of an enemy about to appear: red, a danger coming.
+const SPAWN_MARK_COLOR := Color(Palette.DANGER, 0.5)
 const SPAWN_START_SCALE := 0.05
 const SPAWN_MARK_MARGIN := 0.25
 ## Clearance added to the body radius when a wider route grid is requested.
@@ -79,9 +80,12 @@ const HOLD_DISTANCE := 1.1
 ## A thrown enemy strikes those whose body comes this close to its own.
 const THROW_HIT_MARGIN := 0.25
 ## The colour of an elite: nothing else in the game is gold.
-const ELITE_COLOR := Color(1.0, 0.7, 0.05)
+const ELITE_COLOR := Palette.ELITE
+## Said in red above a brute the grab cannot take: a danger, in the interface's red.
 const REFUSAL_TEXT := "НЕ ВЗЯТЬ"
 const REFUSAL_SEC := 0.8
+## The kind of the caption of an elite: ShotCaption writes it in gold.
+const CAPTION_ELITE := &"elite"
 ## Keys every enemy uses. The only place their defaults live.
 const BASE_TUNING: Dictionary[StringName, float] = {
 	&"enemy/knockback_friction": 30.0,
@@ -422,7 +426,7 @@ func refuse_grab() -> void:
 		_refusal.font_size = 64
 		_refusal.outline_size = 16
 		_refusal.pixel_size = 0.008
-		_refusal.modulate = Color.WHITE
+		_refusal.modulate = Palette.DANGER
 		_refusal.outline_modulate = Color.BLACK
 		_refusal.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		_refusal.no_depth_test = true
@@ -849,7 +853,7 @@ func _apply_elite() -> void:
 		augmentation.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		visual.add_child(augmentation)
 	Events.elite_spawned.emit(self)
-	Events.caption_requested.emit("ЭЛИТА", &"info")
+	Events.caption_requested.emit("ЭЛИТА", CAPTION_ELITE)
 
 
 func _restore_body() -> void:

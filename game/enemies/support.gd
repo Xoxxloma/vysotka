@@ -24,7 +24,8 @@ const RETREAT_STEP := 3.0
 ## Enraged, it comes this close and stops.
 const CLOSE_UP := 1.5
 const PULSE_SEC := 0.4
-const COLOR_HEAL := Color(0.3, 1.0, 0.55, 0.85)
+## Its healing: a dull green, no signal colour (red is the danger, not the help).
+const COLOR_HEAL := Color(Palette.HEAL, 0.85)
 const RING_WIDTH := 0.12
 const BEAM_HEIGHT := 1.0
 

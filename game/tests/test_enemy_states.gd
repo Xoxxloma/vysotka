@@ -241,7 +241,7 @@ func test_elite_has_double_health_gold_and_size() -> bool:
 	check(material != null and material.albedo_color.is_equal_approx(Enemy.ELITE_COLOR), "the body is gold")
 	check(elite.visual.get_node_or_null(^"Augmentation") != null, "with a glowing augmentation")
 	check_eq(spawned, [elite, brute] as Array[Node3D], "Events.elite_spawned for each")
-	check_eq(captions, ["ЭЛИТА/info", "ЭЛИТА/info"] as Array[String], "and the caption ELITE")
+	check_eq(captions, ["ЭЛИТА/elite", "ЭЛИТА/elite"] as Array[String], "and the caption ELITE, gold (kind elite)")
 	elite.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE))
 	await seconds(0.3)
 	check((elite.flash_mesh.material_override as StandardMaterial3D).albedo_color.is_equal_approx(Enemy.ELITE_COLOR), "after the hit flash the body is gold again")

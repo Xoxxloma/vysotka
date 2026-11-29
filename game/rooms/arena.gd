@@ -11,11 +11,12 @@ const WALL_THICKNESS := 1.0
 const NEAR_WALL_VISUAL_HEIGHT := 0.3
 const FLOOR_THICKNESS := 1.0
 
-const COLOR_FLOOR := Color(0.11, 0.12, 0.15)
-const COLOR_WALL := Color(0.19, 0.2, 0.26)
-const COLOR_OBSTACLE := Color(0.24, 0.25, 0.33)
-const COLOR_ACCENT_A := Color(1.0, 0.15, 0.6)
-const COLOR_ACCENT_B := Color(0.1, 0.9, 1.0)
+## Cold grey-blue, lighter than every character by at least a tone (art bible, section 2).
+const COLOR_FLOOR := Palette.FLOOR
+const COLOR_WALL := Palette.WALL
+const COLOR_OBSTACLE := Palette.OBSTACLE
+## The two lamps at the far wall: cold light, no colour of a signal.
+const COLOR_LAMP := Palette.LAMP
 const COLOR_SHAFT := Color(0.0, 0.0, 0.0)
 const COLOR_RAIL_WHITE := Color(0.95, 0.95, 0.95)
 const COLOR_RAIL_BLACK := Color(0.03, 0.03, 0.03)
@@ -96,8 +97,8 @@ func build(new_layout: RoomLayout) -> void:
 	for point in layout.doors:
 		_add_door(point)
 
-	_add_accent_light("AccentWest", Vector3(-half.x + 1.5, 2.4, -half.y + 1.5), COLOR_ACCENT_A)
-	_add_accent_light("AccentEast", Vector3(half.x - 1.5, 2.4, -half.y + 1.5), COLOR_ACCENT_B)
+	_add_accent_light("AccentWest", Vector3(-half.x + 1.5, 2.4, -half.y + 1.5), COLOR_LAMP)
+	_add_accent_light("AccentEast", Vector3(half.x - 1.5, 2.4, -half.y + 1.5), COLOR_LAMP)
 
 
 ## The doors of this room, closed until somebody opens them, in the order of RoomLayout.doors.
@@ -249,6 +250,6 @@ func _add_accent_light(light_name: String, at: Vector3, color: Color) -> void:
 	light.name = light_name
 	light.position = at
 	light.light_color = color
-	light.light_energy = 3.0
+	light.light_energy = 1.6
 	light.omni_range = 11.0
 	_geometry.add_child(light)

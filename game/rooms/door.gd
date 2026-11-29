@@ -36,10 +36,12 @@ const PUSH_EDGE := 0.000001
 const PUSH_MIN_INPUT := 0.2
 const COLOR_CLOSED := Color(0.05, 0.05, 0.07)
 const COLOR_FRAME := Color(0.3, 0.32, 0.4)
+## Neutral, as everything in a room that is not a character or a danger: the
+## sign says where a door leads; the rest is told by green, never by a signal colour.
 const COLORS: Dictionary[StringName, Color] = {
-	KIND_NEXT: Color(0.85, 0.95, 1.0),
-	KIND_FIGHT: Color(1.0, 0.3, 0.35),
-	KIND_REST: Color(0.3, 1.0, 0.6),
+	KIND_NEXT: Palette.WHITE,
+	KIND_FIGHT: Palette.WHITE,
+	KIND_REST: Palette.GREEN,
 }
 
 var kind: StringName = &""
