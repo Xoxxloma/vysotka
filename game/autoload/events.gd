@@ -58,3 +58,46 @@ signal implant_case_taken(case: Node3D)
 signal house_said(text: String)
 ## The lift left without the player: it has to be called again.
 signal exit_lift_left(lift: Node3D)
+
+# --- The drum-and-brawl prototype (docs/features/drum-brawl/design.md) -------------
+## The player took hold of `enemy`.
+signal grab_started(enemy: Node3D)
+## The hold is over: `reason` is &"throw", &"timeout", &"broken" or &"died".
+signal grab_ended(enemy: Node3D, reason: StringName)
+## The player tried to take an enemy that cannot be grabbed.
+signal grab_refused(enemy: Node3D)
+signal enemy_thrown(enemy: Node3D)
+## A thrown enemy flew into `victim`.
+signal throw_hit(victim: Node3D, thrown: Node3D)
+## `enemy` went down the lift shaft at `at`.
+signal enemy_fell(enemy: Node3D, at: Vector3)
+signal elite_spawned(enemy: Node3D)
+## A drum action resolved. Keys: outcome (&"module", &"misfire", &"glitch", &"skip"),
+## module (id or &""), chamber (0..6), tier (glitch only: 0, 1, 2).
+signal drum_fired(result: Dictionary)
+## The drum was spun (nagan mode).
+signal drum_spun
+## The cooldown ran out.
+signal drum_ready
+## A drum key was pressed while the drum could not act.
+signal drum_denied
+## Chambers, the glitch, the hammer, the install mark or the active state changed: redraw.
+signal drum_changed
+signal psychosis_changed(total: float, base: float, accumulated: float)
+## A glitch darkens the screen for `seconds`.
+signal blind_requested(seconds: float)
+signal player_stunned(seconds: float)
+## Charges of the casing module left on the player.
+signal casing_changed(charges: int)
+## A module lies on the floor.
+signal module_dropped(pickup: Node3D)
+## The player dealt with a module: `action` is &"install", &"scrap", &"leave" or &"limit";
+## `chamber` is 0..5 for an install, otherwise -1.
+signal module_resolved(module_id: StringName, action: StringName, chamber: int)
+## Big text in the middle of the screen for a second: `kind` is &"module", &"misfire",
+## &"glitch", &"skip" or &"info".
+signal caption_requested(text: String, kind: StringName)
+## The player walked through a door: `kind` is &"next", &"fight" or &"rest".
+signal door_taken(kind: StringName)
+## The player was healed by the run (room cleared, new level), not by a module.
+signal player_healed(amount: float)

@@ -1,6 +1,8 @@
 # Архитектура и правила команды
 
-Проект: roguelike-экшен `cyber`, Godot 4.7.2, GDScript. План — `PLAN.md`, дизайн — `docs/GDD.md`.
+Проект: прототип «Высотка: бой и барабан», Godot 4.7.2, GDScript. План — `PLAN.md`, правила игры — [features/drum-brawl/design.md](features/drum-brawl/design.md) (дальше — «правила»). Прежняя игра (ствол, розыск, лифты, импланты) лежит под тегом `pre-vysotka`.
+
+Этот документ описывает целевое устройство. Что из него уже есть в коде, сказано в `PLAN.md`.
 
 ## Проверка одной командой
 
@@ -8,27 +10,29 @@
 powershell -ExecutionPolicy Bypass -File tools\check.ps1
 ```
 
-Код выхода 0 — всё зелёное. Шаги: импорт → ссылки проекта → компиляция скриптов → тесты → прогон главной сцены 300 кадров. Логи шагов лежат в `.logs\`. Фильтр тестов: `-Filter test_player`.
+Код выхода 0 — всё зелёное. Шаги: импорт → ссылки проекта → компиляция скриптов → тесты → прогон главной сцены 300 кадров → бот проходит забег. Логи шагов — `.logs\check-<pid>\`. Только свои тесты: `-Filter test_drum` (бот при этом не запускается).
 
-Гейт краснеет на строках `ERROR:`, `SCRIPT ERROR`, `FAIL`, `BROKEN` в логе, на ненулевом коде выхода, на таймауте шага (180 с) и если прогон закончился раньше времени (число выполненных тестов не равно запланированному, нет маркера конца смоук-прогона). `push_warning()` и `printerr()` гейт не валят — это сознательно: предупреждение не блокирует работу, ошибку пиши через `push_error()`.
+Гейт краснеет на строках `ERROR:`, `SCRIPT ERROR`, `FAIL`, `BROKEN` в логе, на ненулевом коде выхода, на таймауте шага и если прогон кончился раньше времени. `push_warning()` гейт не валит; ошибку пиши через `push_error()`.
 
-Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или переменная `GODOT_BIN`). Проект Godot лежит в `game\`, это `res://`.
+Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или `GODOT_BIN`). Проект Godot лежит в `game\`, это `res://`.
 
 ## Правила работы в общем дереве
 
-Все сессии пишут в одну рабочую папку и одну ветку `main`, поэтому:
+Все сессии пишут в одну рабочую папку и одну ветку `vysotka-prototype`.
 
-1. **У каждой задачи есть список файлов-владений.** Пишешь только в них. Нужна правка чужого или общего файла — сообщение архитектору, не правка.
-2. **Общие файлы правит только архитектор:** `game/project.godot`, `game/export_presets.cfg`, `game/main.*`, `game/playground.*`, `game/stage.gd`, `game/autoload/*`, `game/core/*`, `game/rooms/*`, `game/levels/*`, `game/run/*`, `game/hunt/*`, `game/implants/*`, `game/tests/soak/*`, `game/tests/stubs/*`, `game/ui/debug_hud.gd`, `game/tests/test_runner.gd`, `game/tests/test_case.gd`, `tools/*`, `docs/*` (кроме `docs/qa/*`), `PLAN.md`.
-3. **Коммит только своих путей:** `git add -- <свои пути>` и `git commit -m "..." -- <свои пути>`. Никаких `git add -A`, `git stash`, `git reset`, `git checkout --`, смены ветки. Если `index.lock` занят — подожди и повтори.
-4. **Перед коммитом `tools\check.ps1` зелёный.** Если красный из-за чужого файла — не чини, сообщи архитектору.
-5. **Готово = закоммичено + отчёт архитектору:** хэш коммита, что сделано, что не сделано, какие значения вынесены в `Tuning`.
+1. **У каждой задачи есть список файлов-владений.** Пишешь только в них. Нужна правка чужого файла — напиши архитектору в отчёте, не правь.
+2. **Общие файлы** правит архитектор или тот, кому он отдал их в задаче: `game/project.godot`, `game/main.*`, `game/autoload/*`, `game/core/*`, `game/tests/test_runner.gd`, `game/tests/test_case.gd`, `tools/*`, `docs/*` (кроме `docs/qa/*`), `PLAN.md`.
+3. **Коммит только своих путей:** `git add -- <пути>` и `git commit -m "..." -- <пути>`. Никаких `git add -A`, `git stash`, `git reset`, `git checkout --`, смены ветки, `git push`. Если `index.lock` занят — подожди и повтори.
+4. **Перед коммитом `tools\check.ps1` зелёный.** Красный из-за чужого незакоммиченного файла — не чини; проверь свои тесты через `-Filter`, закоммить свои пути и напиши об этом в отчёте.
+5. **Готово = закоммичено + отчёт:** хэши, что сделано, что не сделано, какие ручки добавлены, что надо знать соседу.
+6. Новый `class_name` — сразу `--headless --path game --import`, иначе у соседа упадёт гейт.
 
 ## Мир и единицы
 
 - Геймплей на плоскости XZ, Y — вверх, пол на `y = 0`. Единица — метр. «Вперёд» на экране — `-Z`.
-- Камера фиксированная наклонная, не вращается. Направления движения привязаны к осям мира, а не к камере.
+- Камера фиксированная наклонная, не вращается. Направления движения привязаны к осям мира.
 - Все акторы — `CharacterBody3D`, движутся только по XZ.
+- Случай в геймплее идёт только от сида забега (`RandomNumberGenerator`, который система получила при создании). Глобальные `randf()` / `randi()` запрещены.
 
 ## Слои физики (`Layers`)
 
@@ -39,90 +43,113 @@ Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или переме
 | 3 | `enemy_body` | тела врагов |
 | 4 | `player_hurtbox` | `Hurtbox` игрока |
 | 5 | `enemy_hurtbox` | `Hurtbox` врагов |
-| 6 | `pickup` | резерв |
+| 6 | `pickup` | модуль на полу, двери |
+| 7 | `rail` | кромка шахты: держит игрока всегда, врага — пока он идёт сам |
 
 Атака никогда не ищет тела — только `Hurtbox` противоположной стороны.
 
 ## Урон: один путь
 
 ```
-атака (Area3D / ShapeCast / луч, маска = чужой hurtbox)
-  -> Hurtbox.take_hit(HitInfo) -> Health.apply_hit(HitInfo)
-       -> Health.damaged / Health.died
+атака (маска = чужой hurtbox) -> Hurtbox.take_hit(HitInfo) -> Health.apply_hit(HitInfo)
+     -> Health.damaged / Health.died
 ```
 
-- `HitInfo.make(amount, kind, source, direction, knockback)` — `game/core/hit_info.gd`.
-- `Health` (`game/core/health.gd`) — единственное место, где меняется hp. `invulnerable = true` игнорирует урон (рывок).
-- `Hurtbox.take_hit()` возвращает `true`, только если урон реально прошёл. На это опираются эффекты «при попадании» (восстановление патронов).
-- Актор сам слушает свой `Health.died` и сам себя убирает. Глобальные события шлёт в `Events`.
-- Отбрасывание применяет жертва: актор слушает свой `Health.damaged` и вызывает у себя `apply_knockback(hit.direction * hit.knockback)`. Атакующий `apply_knockback` не вызывает, иначе толчок удвоится.
+- `HitInfo` (`game/core/hit_info.gd`): `amount`, `kind`, `source`, `direction`, `knockback`, `tag` (id модуля или `&"shaft"`), `true_damage` (мимо защиты и «Кожуха»), `non_lethal` (оставляет 1 hp).
+- Виды: `KIND_MELEE` — кулаки, `KIND_THROW` — бросок и попадание брошенным, `KIND_DRUM` — эффект модуля, `KIND_GLITCH` — сбой, `KIND_CONTACT` и `KIND_AREA` — атаки врагов.
+- **Любой урон героя создаётся через `PlayerDamage.hit(...)`** (`game/combat/player_damage.gd`): он умножает на `player/damage_scale`. Психоз и ярость меняют урон только модификаторами `Tuning` (`player/damage_scale`, `fists/damage_scale`), а не своими умножениями.
+- `Health` — единственное место, где меняется hp. `Health.pre_hit: Callable(hit) -> bool` — перехват владельца до урона: может изменить `hit.amount` или вернуть `false` (удар поглощён). Игрок через него применяет `player/damage_taken_scale` и «Кожух». При `hit.true_damage` перехват не зовётся.
+- `Hurtbox.take_hit()` возвращает `true`, только если урон реально прошёл.
+- Отбрасывание применяет жертва: слушает свой `Health.damaged` и зовёт у себя `apply_knockback(hit.direction * hit.knockback)`.
+- Кто убил, читается из последнего `HitInfo` в `Events.enemy_died`: `kind` — источник для лога, `tag == &"shaft"` — смерть в шахте.
 
 ## Автозагрузки
 
-- `Events` — шина сигналов между системами, которые не знают друг о друге (`enemy_hit`, `enemy_died`, `player_hit`, `player_died`, `ammo_changed`, ...). Новые сигналы добавляет архитектор.
-- `Tuning` — настраиваемые числа. Читать в месте использования при каждом использовании: `Tuning.f(&"player/speed", 7.0)`. Не кэшировать — отладочный HUD меняет значения на лету. Ключи: `<система>/<параметр>`, snake_case. Ключ попадает в HUD при первом чтении, поэтому каждый скрипт в `_ready()` один раз читает все свои ключи — иначе до первого удара или выстрела их в HUD нет. Дефолт ключа задаётся в одном месте (константа или одна функция-геттер), а не повторяется в нескольких вызовах.
+- `Events` — шина сигналов между системами, которые не знают друг о друге. Новые сигналы добавляет архитектор.
+- `Tuning` — настраиваемые числа: `Tuning.f(&"fists/damage", 10.0)`, читать в месте использования, не кэшировать. Имена и стартовые значения — из раздела Numbers правил; дефолт ключа живёт в одном месте (словарь констант скрипта-владельца), каждый скрипт в `_ready()` один раз читает все свои ключи. `Tuning.add_modifier(source, key, op, value)` — временные изменения (психоз, ярость, ускорение от сбоя).
 
 ## Ввод
 
-Только именованные действия: `move_left`, `move_right`, `move_up`, `move_down`, `dash`, `melee` (ЛКМ), `shoot` (ПКМ), `restart` (R), `new_run` (N), `choose_1`…`choose_3` (1, 2, 3), `pause` (Esc), `debug_toggle` (F1). Никаких кодов клавиш в игровом коде. Карту генерирует `tools/gen_input_map.gd`.
+Только именованные действия, никаких кодов клавиш в игровом коде. Карту генерирует `tools/gen_input_map.gd`.
 
-## Контракты акторов
+`move_left`, `move_right`, `move_up`, `move_down`, `aim_left`, `aim_right`, `aim_up`, `aim_down` (правый стик), `punch`, `grab`, `dash`, `drum_fire`, `drum_click`, `drum_spin`, `interact`, `pause`, `confirm` (Enter), `debug_toggle` (F1), `session_drum` (F2), `session_mode` (F3), `session_peek` (F4), `quit_game`, `toggle_fullscreen`. Привязки — §9 правил.
 
-Игрок (`res://player/player.tscn`, корень `CharacterBody3D`, группа `player`):
+## Игрок
 
-- `get_aim_direction() -> Vector3` — плоское нормализованное направление на курсор (никогда не ноль).
-- `get_aim_point() -> Vector3` — точка курсора на плоскости пола.
-- дочерние узлы `Health` (тип `Health`), `Hurtbox` (тип `Hurtbox`), `WeaponMount` (`Node3D`, поворачивается по прицелу; сюда архитектор ставит оружие).
+`res://player/player.tscn`, `class_name Player`, группа `player`. Дочерние `Health`, `Hurtbox`, `WeaponMount` (поворачивается по прицелу; под ним `Fists` и `Grab`).
 
-Враг (`res://enemies/enemy.gd`, `class_name Enemy`, корень `CharacterBody3D`, группа `enemies`): дочерние `Health`, `Hurtbox`; метод `apply_knockback(impulse: Vector3)`. Контракт для спавнера волн:
+- `get_aim_direction()`, `get_aim_point()`, `set_aim_override(direction)`, `teleport(to)`, `apply_knockback(impulse)`, `is_dashing()`, `control_enabled`.
+- `stun(seconds)`, `is_stunned()` — без управления; шлёт `Events.player_stunned`.
+- `speed_scale: float` — множитель скорости ходьбы (ставит `Grab`).
+- `set_casing(charges)`, `get_casing()` — заряды «Кожуха»; шлёт `Events.casing_changed`.
+- `launch(direction, distance, duration)` — управляемый пролёт с неуязвимостью («Таран»); упирается в `world` и `rail`.
 
-- `setup(target: Node3D, nav: RoomNav)` — цель и навигация комнаты; вызывается до `add_child`. Без `nav` враг идёт по прямой.
-- `spawn_in(duration: float)` — вызывается сразу после `add_child`: враг показывает метку на полу, не действует и неуязвим `duration` секунд, затем включается.
-- `is_active() -> bool` — метка появления закончилась и враг жив.
+`Fists` (`game/combat/fists.gd`) — серия из трёх ударов. `Grab` (`game/combat/grab.gd`) — захват и бросок: `is_holding()`, `held_enemy()`, `drop(reason)`.
 
-Навигация: `Arena.nav` (`RoomNav`) — `find_path(from, to) -> PackedVector3Array` (точки маршрута без стартовой), `is_walkable_line(from, to) -> bool`. Детерминированная, без физики.
+## Враг
 
-Атаки врагов ищут только `Hurtbox` на слое `player_hurtbox`.
+`res://enemies/enemy.gd`, `class_name Enemy`, группа `enemies`. Сцены: `creep.tscn`, `brute.tscn`, `support.tscn`. Дочерние `Health`, `Hurtbox`.
 
-Оружие — сцена, которая вешается под `WeaponMount` и не знает про класс игрока: направление берёт у владельца через `get_aim_direction()`.
+- `setup(target, nav)` до `add_child`; `spawn_in(duration)` сразу после; `is_active()`.
+- `role: StringName` — `&"creep"`, `&"brute"`, `&"support"`; `display_name`.
+- `make_elite()` — до `add_child`: здоровье ×`elite/hp_scale`, золотой цвет, размер; `is_elite`.
+- `apply_knockback(impulse)`, `stun(seconds)`, `is_stunned()`, `enrage(seconds)`.
+- `can_be_grabbed()`, `grab(holder: Node3D)`, `release()`, `throw_along(direction: Vector3)`, `is_held()`, `is_thrown()`.
+- Шахта: враг сам проверяет `Arena.shaft_at(point)`; брошенный падает при любом пересечении, отброшенный — на скорости от `shaft/min_speed`. Падение — смертельный `HitInfo` того же `kind`, что отправил его в полёт, с `tag = &"shaft"`.
 
-## Забег и сцены
+Навигация: `Arena.nav` (`RoomNav`) — `find_path(from, to)`, `is_walkable_line(from, to)`. Шахта для неё — препятствие.
 
-- `res://main.tscn` (`main.gd`) — игра: забег 50→41. `res://playground.tscn` — серая комната этапа 1 с манекенами для настройки боя. Общий свет и границы камеры — `Stage` (`stage.gd`). `main.gd` и `playground.gd` только собирают узлы; правил в них нет.
-- `RunPlanner.plan(seed) -> Array[FloorPlan]` — чистая функция: комнаты, волны и под-сиды всех этажей. `FloorPlan.rng(STREAM_*)` — независимые потоки случайности этажа. Глобальные `randf()`/`randi()` в геймплее запрещены: любой случай идёт от сида.
-- `RoomTemplates` — пул комнат как данные (`RoomLayout`); `Arena.build(layout)` строит геометрию и `Arena.nav`.
-- `RunState` — сид, текущий этаж, взятые импланты, предложение `offer()`.
-- `RunDirector` — цикл этаж → волны (`WaveDirector`) → выбор импланта → следующий этаж; смерть и победа. Сигналы: `floor_started`, `offer_ready`, `implant_taken`, `run_ended(summary)`, `state_changed`. Интерфейс только слушает и вызывает `choose_index()`.
-- `FloorComposer` (`game/rooms/`) — большой этаж: четыре комнаты пула как залы 2×2 в одном `RoomLayout`, перегородки — обычные препятствия; `RoomLayout.halls` хранит прямоугольник и посты каждого зала. `RunDirector` ставит на зал гарнизон (`WaveDef.zone`, `posts`, `awake_at_start`), `WaveDirector` будит его целиком. Ручка `run/big_floors` (читается при старте забега) возвращает одну арену с волнами.
-- `HuntDirector` (`game/hunt/`) — розыск: динамик зовёт подкрепление (`WaveDirector.reinforce(wave)`), пуля в динамик срывает вызов. На большом этаже вызов начинается только по `Events.hunt_call_requested(caller, speaker)` от стукача (`res://enemies/snitch.tscn`) и держится, пока тот жив и стоит не дальше `CALLER_REACH` от динамика; на арене первого дизайна вызов запускает шкала от времени. Хёртбокс динамика тоньше радиуса тела игрока (`Loudspeaker.HURT_DEPTH` < 0.4), иначе игрок, прижатый к стене, стреляет изнутри него. Привязывается к забегу через `bind(run_director)`; наружу шлёт только `Events.hunt_*`. Динамик — любая сцена `Node3D` с `start_call(duration_sec)`, `cancel_call()` и сигналами `call_interrupted`, `call_finished` (`res://enemies/loudspeaker.tscn`); его ставит на стену `HuntDirector` по точкам `RoomLayout.speakers`: корень на грани стены у пола, локальная `-Z` смотрит в комнату. Правила — `docs/features/hunt/design.md`.
-- Уровни (`game/levels/`) — собранные этажи, основной режим (`run/levels` = 1; 0 — прежний забег 50→41 по сиду). `LevelDb` — карты из символов, клетка 2×2 м, и таблица мест; `LevelBuilder.build(def)` превращает карту в обычный `RoomLayout` (стены — препятствия, `halls` — места, `exits`, `speaker_normals`, `hot_spawn`), `LevelBuilder.check(def)` называет ошибки карты. `RoomLayout.build_index()` раскладывает препятствия по корзинам: у уровня их сотни. Правила — [заметка](features/levels/design.md).
-- `ExitDirector` (`game/run/`) — выходы уровня: лифт (вызов, ожидание, время открытых дверей, двери закрываются за героем, порог держит враг) и пролом. Положение героя и врагов считает по геометрии, сцены `exits/lift.tscn` и `exits/weak_slab.tscn` только показывают состояние. `bring_lift(ids)` — дом присылает людей лифтом; его зовёт `HuntDirector`, когда вызов стукача прошёл.
-- На уровне `RunDirector` кончает этаж по `ExitDirector.exit_taken`, а не по зачистке (`WaveDirector.keep_open`), роняет контейнер с убитого носителя и на время выбора импланта посреди этажа ставит дерево на паузу. Выход через пролом запоминается: следующий этаж начинается в `hot_spawn` с бодрой комнатой и преследователями.
-- Перезапуск — перезагрузка сцены: `Main.pending_seed` задаёт сид следующей загрузки (0 = случайный).
+## Комната
 
-## Импланты
+- `RoomLayout` — данные комнаты: размер, препятствия, `player_spawn`, `enemy_spawns`, `shaft: Rect2` (пустой — шахты нет), `doors: PackedVector2Array` (места дверей в дальней стене; одна дверь занимает первое или среднее место).
+- `RoomTemplates.make(id)` — пул комнат как данные. `Arena.build(layout)` строит геометрию, шахту (`rail`) и `Arena.nav`; `Arena.shaft_at(world_point) -> bool`.
+- `Door` (`game/rooms/door.tscn`) — проём с подписью; `open(kind, label)`, сигнал `entered(kind)`.
 
-Имплант — строка в таблице `ImplantDb.ROWS`: id, название, текст и список модификаторов `[ключ Tuning, операция, значение]`. `RunState.take()` вешает их через `Tuning.add_modifier("implant:<id>", ...)`, новый забег снимает все источники `implant:*`. Поведение живёт в системе, которая читает ключ (`gun/pierce`, `dash/damage`, ...); ключ поведения по умолчанию «выключен». Новый имплант на существующих ключах — только новая строка таблицы.
+## Барабан и психоз
 
-`Tuning.f()` возвращает значение с модификаторами, `Tuning.base()` — базу без них (её показывает и правит отладочный HUD).
+Модели без узлов и без времени (`game/drum/`), тестируются напрямую:
+
+- `ModuleDb` — таблица модулей: `get(id) -> ModuleDef` (`id`, `title`, `category`, `strong`, `handmade`, `text`), `ids()`, `loot_for(role, drum, rng) -> StringName`.
+- `Drum` — каморы, курок, сбой в чёрной каморе: `setup(start_modules)`, `fire(mode, rng, misfire_tax) -> Dictionary`, `dry_click() -> Dictionary`, `spin(rng)`, `install(chamber, id) -> StringName`, `under_hammer()`, `misfire_chance(mode, hammer_visible, tax)`, `strong_count()`, `module_ids()`, `glitch_loaded`. Результат выстрела: `{outcome, module, chamber}`, `outcome` — `&"module"`, `&"misfire"`, `&"glitch"`, `&"skip"`.
+- `Psychosis` — `base(drum)`, `accumulated`, `total(drum)`, `add(amount, drum)`, `relieve(amount)`, `bonus(drum)`, `tier(drum)`, `recharge_time(drum)`.
+
+Узлы:
+
+- `DrumController` (`game/drum/drum_controller.gd`) — держит `Drum` и `Psychosis`, кулдаун, перезарядку чёрной каморы, ввод `drum_fire` / `drum_click` / `drum_spin`. `combat_active: bool` ставит `RunDirector` (есть живые враги). Вешает модификаторы психоза на `player/damage_scale` и `player/damage_taken_scale`. Шлёт `Events.drum_*`, `Events.psychosis_changed`.
+- `ModuleEffects` (`game/drum/module_effects.gd`) — исполняет эффект модуля: `cast(id)`; `reset_history()` при входе в комнату.
+- `Glitches` (`game/drum/glitches.gd`) — исполняет сбой по уровню психоза.
+
+## Забег
+
+- `LevelTable` (`game/run/level_table.gd`) — данные двух уровней: комнаты, волны, места элит; `room(level, index, fight: bool) -> Dictionary`, `elite_slots(level, count)`.
+- `RunState` — сид, уровень, комната, лом, потрачена ли установка на уровне, счётчики.
+- `RunDirector` — цикл: комната → волны (`WaveDirector`) → зачистка, лечение, двери → следующая комната; выбор двери; отдых; лут элиты, пауза на установку; смерть и победа. Состояния: `FIGHT`, `CLEARED`, `INSTALL`, `DEAD`, `VICTORY`. Сигналы: `room_started(info)`, `doors_opened(kinds)`, `install_offered(module_id)`, `run_ended(summary)`, `state_changed`. Вызовы интерфейса: `install(chamber)`, `scrap()`, `leave()`.
+- `ModulePickup` (`game/pickups/module_pickup.tscn`) — модуль на полу; `interact` рядом → `picked`.
+- `RunLog` (`game/run/run_log.gd`) — слушает `Events` и `RunDirector`, пишет JSON по §12 правил.
+- `main.gd` только собирает узлы; правил в нём нет. Перезапуск — перезагрузка сцены; `Main.pending_seed` задаёт сид.
+- `res://playground.tscn` — серая комната с манекенами для настройки боя.
+
+## Интерфейс
+
+`GameHud` — здоровье, рывок, строка комнаты; `DrumWidget`, `PsychosisBar`, `ShotCaption`, `BlindOverlay`; `InstallScreen` (работает на паузе), `EndScreen`, `PauseOverlay`, `DebugHud` (F1: ручки, кнопки сессии, метка игрока, «Сохранить» / «Сбросить»). Интерфейс только слушает `Events` и директоров и зовёт их методы.
 
 ## Инструменты
 
 | Команда | Что делает |
 |---|---|
-| `tools\check.ps1` | гейт: импорт, ссылки, компиляция, тесты, смоук |
-| `tools\play.ps1 [-Seed N] [-Floor N] [-Planned] [-Playground]` | запуск в окне: три собранных этажа; `-Planned` — прежний забег 50→41 |
-| `tools\build.ps1` | сборка под Windows в `build\windows\cyber.exe` + смоук собранной игры + zip |
+| `tools\check.ps1` | гейт |
+| `tools\play.ps1 [-Seed N] [-Level 2] [-Playground]` | запуск в окне |
+| `tools\build.ps1` | сборка под Windows в `build\windows\` + смоук собранной игры + zip |
 | `tools\screenshot.gd` | кадр сцены в PNG (нужен GPU, без `--headless`) |
 | `tools\gen_input_map.gd` | карта ввода в `project.godot` |
 
 ## Тесты
 
-- Файл `game/tests/test_<область>.gd`, `extends TestCase`, методы `test_*`, в конце каждого `return true`.
+- Файл `game/tests/test_<область>.gd`, `extends TestCase`, методы `test_*`, в конце каждого `return true`. Приёмочные — `game/tests/qa/`, пишет тестировщик по правилам, а не по коду: метры, секунды и счётчики берутся из документа правил.
 - Проверки через `check`, `check_eq`, `check_near`. Узлы добавлять через `add_node()`. Ожидание — `await frames(n)`, `await physics_frames(n)`, `await seconds(t)`.
-- Раннер находит файлы сам, общий список править не нужно.
-- Тестируем правила (урон, патроны, кулдауны, сиды), а не «ощущения».
+- Раннер находит файлы сам.
+- Тестируем правила (урон, кулдауны, вероятности по сиду), а не «ощущения».
 
 ## Стиль GDScript
 
-Статическая типизация везде, табы, `class_name` для переиспользуемых типов, `@export` для настроек сцены, сигналы вместо прямых ссылок вверх по дереву.
+Статическая типизация везде, табы, `class_name` для переиспользуемых типов, сигналы вместо прямых ссылок вверх по дереву. Комментарии и имена в коде — по-английски, тексты для игрока — по-русски.
