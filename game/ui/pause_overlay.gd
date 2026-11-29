@@ -33,6 +33,14 @@ const LINES_FIGHT := (
 )
 const LINE_DRUM := "F — выстрел барабана        E — подобрать модуль"
 const LINE_REVOLVER := "Q — холостой щелчок        R — прокрутка барабана"
+## The same for a gamepad (rules, section 9): named once the last device touched is one.
+const LINES_FIGHT_PAD := (
+	"левый стик — движение        правый стик — прицел\n"
+	+ "X — удар        RT — захват / бросок        A — рывок"
+)
+const LINE_DRUM_PAD := "RB — выстрел барабана        Y — подобрать модуль"
+const LINE_REVOLVER_PAD := "LB — холостой щелчок        LT — прокрутка барабана"
+const LINE_MENU_PAD := "B или Start — продолжить"
 const LINES_MENU := (
 	"в этом меню: R — заново с тем же сидом        Enter — новый забег\n"
 	+ "Esc — продолжить        F11 — полный экран        Backspace — выйти из игры"
@@ -58,6 +66,8 @@ var _question: VBoxContainer
 var _session: Label
 ## The tree was already paused by somebody else when the menu opened.
 var _frozen_before: bool = false
+## The last device touched was a gamepad: the menu names its buttons.
+var _gamepad: bool = false
 
 
 func _ready() -> void:
@@ -122,6 +132,13 @@ func _exit_tree() -> void:
 func _process(_delta: float) -> void:
 	if is_paused():
 		_refresh_session()
+
+
+func _input(event: InputEvent) -> void:
+	var device := GameHud.device_of(event)
+	if device != GameHud.DEVICE_NONE and (device == GameHud.DEVICE_GAMEPAD) != _gamepad:
+		_gamepad = device == GameHud.DEVICE_GAMEPAD
+		_refresh_text()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -225,22 +242,30 @@ func get_session_text() -> String:
 	return _session.text
 
 
-## The controls: the drum keys only with a drum, Q and R only in the revolver mode.
-static func controls_text(drum_on: bool, revolver: bool) -> String:
-	var lines := PackedStringArray([TITLE, "", LINES_FIGHT])
+## The controls: the drum keys only with a drum, Q and R only in the revolver
+## mode; a gamepad's buttons for a gamepad. The menu's own keys stay: they are
+## the host's.
+static func controls_text(drum_on: bool, revolver: bool, gamepad: bool = false) -> String:
+	var lines := PackedStringArray([TITLE, "", LINES_FIGHT_PAD if gamepad else LINES_FIGHT])
 	if drum_on:
-		lines.append(LINE_DRUM)
+		lines.append(LINE_DRUM_PAD if gamepad else LINE_DRUM)
 		if revolver:
-			lines.append(LINE_REVOLVER)
+			lines.append(LINE_REVOLVER_PAD if gamepad else LINE_REVOLVER)
 	lines.append("")
+	if gamepad:
+		lines.append(LINE_MENU_PAD)
 	lines.append(LINES_MENU)
 	return "\n".join(lines)
+
+
+func is_gamepad() -> bool:
+	return _gamepad
 
 
 func _refresh_text() -> void:
 	var drum_on := Tuning.f(ENABLED_KEY, DrumController.TUNING[ENABLED_KEY]) > 0.5
 	var revolver := Tuning.f(MODE_KEY, DrumController.TUNING[MODE_KEY]) > 0.5
-	_text.text = controls_text(drum_on, drum_on and revolver)
+	_text.text = controls_text(drum_on, drum_on and revolver, _gamepad)
 
 
 ## The host's line: label, session, how long it has been going. Empty hides it.

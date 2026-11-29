@@ -60,6 +60,8 @@ const SESSION_LINE := "%s · %s · %s"
 const NO_LABEL := "без метки"
 ## Frames the end screen ignores gamepad buttons after it opens (about 0.6 s).
 const END_PAD_DELAY_FRAMES := 36
+## The controls hint stays on the screen through this many rooms of a run.
+const HINT_ROOMS := 2
 
 ## The caption of a session switch for the run that the switch starts: the
 ## scene is reloaded in between. Empty when there is none.
@@ -73,8 +75,10 @@ var install_screen: InstallScreen
 var end_screen: EndScreen
 
 var _director: RunDirector
-## The controls are shown from the start of a run until its first wave is dead.
-var _hint_pending: bool = true
+## Rooms of this run entered so far: the controls are shown in the first
+## HINT_ROOMS of them, whole (D-037: the author never found the grab when the
+## hint went away with the first wave).
+var _rooms_entered: int = 0
 ## Process frame the end screen opened on.
 var _end_opened_frame: int = 0
 
@@ -94,7 +98,6 @@ func _ready() -> void:
 	add_child(end_screen)
 
 	Events.wave_started.connect(_on_wave_started)
-	Events.room_cleared.connect(_on_room_cleared)
 	Events.casing_changed.connect(_on_casing_changed)
 	Events.module_resolved.connect(_on_module_resolved)
 	add_to_group(GROUP)
@@ -203,6 +206,13 @@ func _session_switched() -> void:
 		hud.shot_caption.show_caption(caption, &"info", SESSION_CAPTION_SEC)
 
 
+## The last device touched: the hint names its keys or buttons.
+func _input(event: InputEvent) -> void:
+	var device := GameHud.device_of(event)
+	if device != GameHud.DEVICE_NONE:
+		hud.set_gamepad(device == GameHud.DEVICE_GAMEPAD)
+
+
 ## The host's session keys work at any time; the end screen takes the restart
 ## keys: Enter starts a new run, R the same one again.
 func _unhandled_input(event: InputEvent) -> void:
@@ -257,26 +267,22 @@ func _on_room_started(info: Dictionary) -> void:
 	end_screen.close()
 	_refresh_install_mark()
 	hud.set_room(info.get("level", 1), info.get("room", 1), info.get("rooms", 1), not info.get("fight", true))
-	hud.set_controls_hint_visible(_hint_pending)
+	_rooms_entered += 1
+	hud.set_controls_hint_visible(_rooms_entered <= HINT_ROOMS)
 
 
 func _on_wave_started(index: int, total: int) -> void:
 	hud.set_wave(index, total)
-	if index > 0:
-		_drop_hint()
 
 
-func _on_room_cleared() -> void:
-	_drop_hint()
-
-
-## The first wave is dead: the player has used the controls.
-func _drop_hint() -> void:
-	_hint_pending = false
-	hud.set_controls_hint_visible(false)
+## True while the hint belongs on the screen: the first HINT_ROOMS rooms of the run.
+func is_hint_room() -> bool:
+	return _rooms_entered >= 1 and _rooms_entered <= HINT_ROOMS
 
 
 func _on_run_ended(summary: Dictionary) -> void:
-	_drop_hint()
+	# The next run starts counting its rooms again.
+	_rooms_entered = 0
+	hud.set_controls_hint_visible(false)
 	end_screen.show_summary(summary)
 	_end_opened_frame = Engine.get_process_frames()

@@ -19,12 +19,23 @@ const COLOR_CASING := Color(0.8, 0.9, 1.0)
 const HINT_LINE := 72
 ## The controls hint (rules, section 9): the fight on the first line, the drum on
 ## the second. The drum keys are named only when there is a drum, Q and R only
-## in the revolver mode.
+## in the revolver mode. The buttons of a gamepad once the last device touched
+## is one (device_of()).
 const HINT_FIGHT := "WASD — движение  ·  ЛКМ — удар  ·  ПКМ — захват / бросок  ·  пробел — рывок"
 const HINT_DRUM := "F — барабан  ·  E — подобрать модуль"
 const HINT_REVOLVER := "Q — пропуск  ·  R — прокрутка"
 const HINT_PAUSE := "Esc — пауза"
+const HINT_FIGHT_PAD := "левый стик — движение  ·  X — удар  ·  RT — захват / бросок  ·  A — рывок"
+const HINT_DRUM_PAD := "RB — барабан  ·  Y — подобрать модуль"
+const HINT_REVOLVER_PAD := "LB — пропуск  ·  LT — прокрутка"
+const HINT_PAUSE_PAD := "Start — пауза"
 const HINT_SEPARATOR := "  ·  "
+## What device_of() says of an input event.
+const DEVICE_NONE := -1
+const DEVICE_KEYBOARD := 0
+const DEVICE_GAMEPAD := 1
+## A stick moved less than this is no touch of the gamepad (drift).
+const STICK_TOUCH := 0.5
 ## The room line (rules, section 10.6): "Ярус 1 · комната 3/6 · волна 2/2"; a
 ## rest room says so instead of a wave.
 const ROOM_TEXT := "Ярус %d · комната %d/%d"
@@ -47,6 +58,7 @@ var _dash_maximum: int = 0
 var _room_label: Label
 var _controls_label: Label
 var _controller: DrumController
+var _gamepad: bool = false
 var _room_text: String = ""
 var _wave_text: String = ""
 
@@ -173,16 +185,41 @@ func get_controls_text() -> String:
 	return _controls_label.text
 
 
+## The hint names the buttons of a gamepad (true) or the keys (false).
+func set_gamepad(gamepad: bool) -> void:
+	if gamepad == _gamepad:
+		return
+	_gamepad = gamepad
+	_refresh_controls()
+
+
+func is_gamepad() -> bool:
+	return _gamepad
+
+
 ## The hint as the drum stands now: no drum keys without a drum, Q and R only
-## for the revolver.
-static func controls_text(has_drum: bool, revolver: bool) -> String:
+## for the revolver; the gamepad's buttons for a gamepad.
+static func controls_text(has_drum: bool, revolver: bool, gamepad: bool = false) -> String:
 	var second := PackedStringArray()
 	if has_drum:
-		second.append(HINT_DRUM)
+		second.append(HINT_DRUM_PAD if gamepad else HINT_DRUM)
 		if revolver:
-			second.append(HINT_REVOLVER)
-	second.append(HINT_PAUSE)
-	return "%s\n%s" % [HINT_FIGHT, HINT_SEPARATOR.join(second)]
+			second.append(HINT_REVOLVER_PAD if gamepad else HINT_REVOLVER)
+	second.append(HINT_PAUSE_PAD if gamepad else HINT_PAUSE)
+	return "%s\n%s" % [HINT_FIGHT_PAD if gamepad else HINT_FIGHT, HINT_SEPARATOR.join(second)]
+
+
+## Which device an input event comes from: DEVICE_GAMEPAD for a button or a
+## stick pushed past STICK_TOUCH, DEVICE_KEYBOARD for a key or the mouse,
+## DEVICE_NONE for anything else (a stick resting, a touch of the screen).
+static func device_of(event: InputEvent) -> int:
+	if event is InputEventJoypadButton:
+		return DEVICE_GAMEPAD
+	if event is InputEventJoypadMotion:
+		return DEVICE_GAMEPAD if absf((event as InputEventJoypadMotion).axis_value) >= STICK_TOUCH else DEVICE_NONE
+	if event is InputEventKey or event is InputEventMouseButton or event is InputEventMouseMotion:
+		return DEVICE_KEYBOARD
+	return DEVICE_NONE
 
 
 func _refresh_controls() -> void:
@@ -190,7 +227,7 @@ func _refresh_controls() -> void:
 		return
 	var has_drum := is_instance_valid(_controller) and _controller.is_enabled()
 	var revolver := has_drum and _controller.mode() == Drum.MODE_REVOLVER
-	_controls_label.text = controls_text(has_drum, revolver)
+	_controls_label.text = controls_text(has_drum, revolver, _gamepad)
 
 
 func _refresh_room_line() -> void:

@@ -127,6 +127,9 @@ func test_the_menu_names_q_and_r_only_in_the_revolver() -> bool:
 		check_eq(text.contains("F — выстрел"), setting[0] > 0.5, "%s: F only with a drum" % label)
 		check(text.contains("R — заново") and text.contains("Enter — новый забег"), "%s: the menu's own keys" % label)
 		check(not text.contains("F1 —") and not text.contains("настройка чисел"), "%s: no line about F1 in the pause" % label)
+		for key: String in ["ЛКМ — удар", "ПКМ — захват / бросок", "пробел — рывок"]:
+			check(text.contains(key), "%s: the pause names `%s`" % [label, key])
+		check_eq(text.contains("E — подобрать модуль"), setting[0] > 0.5, "%s: E with a drum" % label)
 		overlay.set_paused(false)
 	for key in keys:
 		Tuning.set_value(key, Tuning.default_of(key))
@@ -185,4 +188,34 @@ func test_restart_keys_do_nothing_while_another_screen_holds_the_tree() -> bool:
 	overlay.set_paused(false)
 	check(tree.paused, "closing the menu leaves the tree frozen for the other screen")
 	tree.paused = false
+	return true
+
+
+## Rules, section 9: a player with a gamepad reads its buttons in the pause.
+func test_pause_names_the_gamepad_buttons() -> bool:
+	Tuning.set_value(&"drum/enabled", 1.0)
+	Tuning.set_value(&"drum/mode", 1.0)
+	var overlay := PauseOverlay.new()
+	add_node(overlay)
+	overlay.set_paused(true)
+	check(not overlay.is_gamepad(), "the keys at first")
+	check(overlay.get_controls_text().contains("ЛКМ — удар"), "the keys are named")
+	var button := InputEventJoypadButton.new()
+	button.button_index = JOY_BUTTON_START
+	button.pressed = true
+	overlay._input(button)
+	check(overlay.is_gamepad(), "a button of the gamepad")
+	var text := overlay.get_controls_text()
+	for key: String in ["левый стик — движение", "правый стик — прицел", "X — удар", "RT — захват / бросок", "A — рывок",
+			"RB — выстрел барабана", "Y — подобрать модуль", "LB — холостой щелчок", "LT — прокрутка барабана", "B или Start — продолжить"]:
+		check(text.contains(key), "the pause names `%s`" % key)
+	check(not text.contains("ЛКМ"), "and not the mouse")
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_A
+	key.pressed = true
+	overlay._input(key)
+	check(not overlay.is_gamepad() and overlay.get_controls_text().contains("ЛКМ — удар"), "a key: the keys again")
+	overlay.set_paused(false)
+	Tuning.set_value(&"drum/enabled", Tuning.default_of(&"drum/enabled"))
+	Tuning.set_value(&"drum/mode", Tuning.default_of(&"drum/mode"))
 	return true

@@ -264,7 +264,9 @@ func test_hud_never_blocks_the_mouse() -> bool:
 	return true
 
 
-func test_controls_hint_only_until_the_first_wave_is_dead() -> bool:
+## D-037: the author never found the grab, the hint went away with the first
+## wave. Now it stays through the first two rooms of a run, whole.
+func test_controls_hint_through_the_first_two_rooms() -> bool:
 	var overlay := _overlay()
 	var director := _director()
 	overlay.bind(director)
@@ -272,20 +274,81 @@ func test_controls_hint_only_until_the_first_wave_is_dead() -> bool:
 	director.room_started.emit(_room(1, 1, 6))
 	check(overlay.hud.is_controls_hint_visible(), "shown in the first room")
 	var text := overlay.hud.get_controls_text()
-	for key: String in ["WASD", "ЛКМ", "пробел", "Esc"]:
+	for key: String in ["WASD", "ЛКМ — удар", "ПКМ — захват / бросок", "пробел — рывок", "Esc"]:
 		check(text.contains(key), "the hint names `%s`" % key)
 	check(not text.contains("выстрел") and not text.to_lower().contains("патрон"), "the hint has nothing about a gun")
 	Events.wave_started.emit(0, 2)
-	check(overlay.hud.is_controls_hint_visible(), "still shown during the first wave")
 	Events.wave_started.emit(1, 2)
-	check(not overlay.hud.is_controls_hint_visible(), "hidden once the first wave is dead")
+	Events.room_cleared.emit()
+	check(overlay.hud.is_controls_hint_visible(), "still shown when the first room is cleared")
 	director.room_started.emit(_room(1, 2, 6))
-	check(not overlay.hud.is_controls_hint_visible(), "not shown in later rooms")
+	check(overlay.hud.is_controls_hint_visible(), "and through the second room")
+	Events.wave_started.emit(1, 2)
+	Events.room_cleared.emit()
+	check(overlay.hud.is_controls_hint_visible(), "to its end")
+	director.room_started.emit(_room(1, 3, 6))
+	check(not overlay.hud.is_controls_hint_visible(), "not in the third room")
+	director.room_started.emit(_room(1, 4, 6))
+	check(not overlay.hud.is_controls_hint_visible(), "nor later")
 
+	director.run_ended.emit(_summary(false))
+	check(not overlay.hud.is_controls_hint_visible(), "the end of the run hides it")
+	director.room_started.emit(_room(1, 1, 6))
+	check(overlay.hud.is_controls_hint_visible(), "a new run shows it again")
+	director.room_started.emit(_room(1, 2, 6))
+	check(overlay.hud.is_controls_hint_visible(), "for its first two rooms")
+	# A run started on the second level: its own first two rooms.
 	var second := _overlay()
 	second.bind(director)
+	director.room_started.emit(_room(2, 1, 6))
+	check(second.hud.is_controls_hint_visible(), "a run from the second level shows it in its first room")
+	return true
+
+
+func _key_event() -> InputEventKey:
+	var event := InputEventKey.new()
+	event.physical_keycode = KEY_W
+	event.pressed = true
+	return event
+
+
+func _pad_button() -> InputEventJoypadButton:
+	var event := InputEventJoypadButton.new()
+	event.button_index = JOY_BUTTON_X
+	event.pressed = true
+	return event
+
+
+func _pad_stick(value: float) -> InputEventJoypadMotion:
+	var event := InputEventJoypadMotion.new()
+	event.axis = JOY_AXIS_LEFT_X
+	event.axis_value = value
+	return event
+
+
+## Rules, section 9: the gamepad's buttons once the player plays with one.
+func test_controls_hint_names_the_gamepad_buttons() -> bool:
+	var overlay := _overlay()
+	var director := _director()
+	overlay.bind(director)
 	director.room_started.emit(_room(1, 1, 6))
-	check(second.hud.is_controls_hint_visible(), "a new run shows it again")
-	director.run_ended.emit(_summary(false))
-	check(not second.hud.is_controls_hint_visible(), "the end of the run hides it")
+	check(not overlay.hud.is_gamepad(), "the keys at first")
+	overlay._input(_pad_stick(0.2))
+	check(not overlay.hud.is_gamepad(), "a resting stick is no touch")
+	overlay._input(_pad_button())
+	check(overlay.hud.is_gamepad(), "a button of the gamepad: its buttons")
+	var text := overlay.hud.get_controls_text()
+	for key: String in ["левый стик — движение", "X — удар", "RT — захват / бросок", "A — рывок", "Start — пауза"]:
+		check(text.contains(key), "the gamepad hint names `%s`: %s" % [key, text])
+	check(not text.contains("ЛКМ") and not text.contains("WASD"), "and no keys")
+	overlay._input(_key_event())
+	check(not overlay.hud.is_gamepad(), "a key: the keys again")
+	check(overlay.hud.get_controls_text().contains("ЛКМ — удар"), "named so")
+	overlay._input(_pad_stick(-0.9))
+	check(overlay.hud.is_gamepad(), "a stick pushed far: the gamepad")
+	# The drum buttons only with a drum, LB and LT only in the revolver.
+	check(GameHud.controls_text(false, false, true).find("RB") < 0, "no drum: no RB")
+	check(GameHud.controls_text(true, false, true).contains("RB — барабан") and GameHud.controls_text(true, false, true).contains("Y — подобрать модуль"), "a drum: RB and Y")
+	check(GameHud.controls_text(true, false, true).find("LB") < 0, "the roulette: no LB")
+	check(GameHud.controls_text(true, true, true).contains("LB — пропуск") and GameHud.controls_text(true, true, true).contains("LT — прокрутка"), "the revolver: LB and LT")
 	return true
