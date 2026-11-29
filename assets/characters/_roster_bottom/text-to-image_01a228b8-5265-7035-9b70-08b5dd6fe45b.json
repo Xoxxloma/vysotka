@@ -1,0 +1,16 @@
+{
+  "id": "01a228b8-5265-7035-9b70-08b5dd6fe45b",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A lineup of five enemy types from the bottom tier of a Soviet megablock in the year 2146: cyberpsychos, residents driven mad by cheap self-made augmentations, more monster than human. From left to right: 1) a skinny hunched twitchy psycho with long blade fingers welded to his hands; 2) a huge brute with a tiny bald head, giant shoulders and a crude hydraulic piston instead of the right forearm; 3) a psycho 'medic' with a hump-shaped generator and drip bags on his back, tubes running into his own arms, holding an injector gun; 4) a jumper crouched to leap on legs made of old car leaf springs; 5) a bloated kamikaze with gas cylinders and a car battery strapped to his chest, wires to a hand switch. Each type has a unique silhouette that is recognizable even as a tiny shape. Full bodies side by side, the same scale, seen from above at a high three-quarter angle, plain dark background, no text, no numbers.\nStyle: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy black shadows. Red is used only as a signal color for augmentations and eyes. Bold flat shapes, clean readable materials, strongly exaggerated stylized proportions, not realistic. Ink outlines, minimal fine detail, strong silhouette readable from far away.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795979498364,
+  "started_at": 1795979501072,
+  "finished_at": 1795979525577,
+  "expires_at": 1796238725577,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a228b8-5265-7035-9b70-08b5dd6fe45b_0.png?Expires=1796238725&Signature=PK7JjpMDHARMDlmLI7ymev-e5lorguhuc03wRE~Ih5MJdP-BF0WqmeGQD3SMONopeUaEDTPgkNUoAPvOPgNoOFlhCU0eeFcibrUt45hmd2XC1AU6HHyPdBzzpeGvRw9I3L1LN2lXxdTJBmAqsQmkWBcfCpP16bDymFEGPz7315t4wGtVGb3-FcFytvU2fdOdNfjYDn56OTpkwFIo1IXbZGftjzY9udu7KayfnP5D8lpI-2SJWP66AFy6zB20ygxQ004Qs2AheDgzn~HuCcAtXcg2aFRh9Bqc11E85umIXM4Jh31KcGqBzOBNrQ-4606hCvWfSKxMqd~nnZimQyxKAw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
