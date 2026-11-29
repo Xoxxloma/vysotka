@@ -59,8 +59,12 @@ static func add_drum(parent: Node, player: Node3D) -> DrumRig:
 	return rig
 
 
-## Adds the environment and the key light as children of `parent`.
+## Adds the environment and the key light as children of `parent`: the light of
+## the gutted flat when the art of the rooms is there (RoomLook, D-037), the grey
+## room's otherwise.
 static func add_lighting(parent: Node) -> void:
+	if RoomLook.add_lighting(parent):
+		return
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = COLOR_BACKGROUND

@@ -99,6 +99,8 @@ func build(new_layout: RoomLayout) -> void:
 
 	_add_accent_light("AccentWest", Vector3(-half.x + 1.5, 2.4, -half.y + 1.5), COLOR_LAMP)
 	_add_accent_light("AccentEast", Vector3(half.x - 1.5, 2.4, -half.y + 1.5), COLOR_LAMP)
+	# The look of the art bible over what was just built (D-037); grey without the art.
+	RoomLook.dress(self)
 
 
 ## The doors of this room, closed until somebody opens them, in the order of RoomLayout.doors.
