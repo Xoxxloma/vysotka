@@ -187,6 +187,8 @@ func test_casing_marks_follow_the_player() -> bool:
 	player.hurtbox.take_hit(HitInfo.make(25.0, HitInfo.KIND_AREA))
 	check_eq(overlay.hud.get_casing(), 1, "an absorbed hit takes one away")
 	check_eq(overlay.hud.get_health_text(), "100 / 100", "and no health")
+	# An absorbed hit gives the i-frames of a hit (rules §4): the next one comes after them.
+	await seconds(0.65)
 	player.hurtbox.take_hit(HitInfo.make(25.0, HitInfo.KIND_AREA))
 	check_eq(overlay.hud.get_casing(), 0, "the last charge is spent")
 	await frames(2)

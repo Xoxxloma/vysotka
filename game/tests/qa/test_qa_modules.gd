@@ -260,16 +260,16 @@ func test_casing_absorbs_the_next_2_hits_whole_and_a_repeat_tops_it_up_to_2() ->
 	return true
 
 
-func test_casing_two_hits_at_once_spend_both_charges_question() -> bool:
-	# Question R-7: an absorbed hit is no hit taken, so it starts no 0.6 s of
-	# invulnerability (rules 1.3): two blows landing together take both charges.
+func test_casing_two_hits_at_once_spend_one_charge() -> bool:
+	# R-7 (decided): rules 4, a hit the casing absorbs gives the usual 0.6 s of
+	# invulnerability after a hit (rules 1.3): two blows landing together take one charge.
 	await _setup(1616)
 	spawn(&"creep", Vector3(10.0, 0.0, 5.0))
 	await _fire(&"casing")
 	player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT))
 	player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT))
-	check_eq(player.get_casing(), 0, "R-7 two blows in one tick spend both charges")
-	check_near(player.health.hp, 100.0, "R-7 and neither hurts")
+	check_eq(player.get_casing(), 1, "§4 two blows in one tick spend one charge")
+	check_near(player.health.hp, 100.0, "§4 and neither hurts")
 	await finish()
 	return true
 

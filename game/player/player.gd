@@ -472,6 +472,12 @@ func _tick_hurt_invulnerability(delta: float) -> void:
 			_refresh_invulnerability()
 
 
+## `player/hurt_invuln` of i-frames after a hit, landed or absorbed by the casing.
+func _start_hurt_invulnerability() -> void:
+	_hurt_invuln_left = maxf(_tuned(&"player/hurt_invuln"), 0.0)
+	_refresh_invulnerability()
+
+
 func _refresh_invulnerability() -> void:
 	health.invulnerable = _dash_invulnerable or _launch_invulnerable or _hurt_invuln_left > 0.0
 
@@ -487,11 +493,15 @@ func _update_hurt_visual() -> void:
 	_body.material_override = material
 
 
-## Health.pre_hit: the casing absorbs the hit whole and spends a charge; without
-## it what the player takes is scaled before it lands. True damage never comes here.
+## Health.pre_hit: the casing absorbs the hit whole and spends a charge. The
+## absorbed hit still starts the i-frames of a hit (rules, section 4: two blows of
+## one tick cost one charge), but it neither pushes nor counts as a hit taken
+## (no Events.player_hit). Without a charge what the player takes is scaled
+## before it lands. True damage never comes here.
 func _before_hit(hit: HitInfo) -> bool:
 	if _casing > 0:
 		set_casing(_casing - 1)
+		_start_hurt_invulnerability()
 		return false
 	hit.amount *= maxf(_tuned(&"player/damage_taken_scale"), 0.0)
 	return hit.amount > 0.0
@@ -554,9 +564,8 @@ func _apply_aim_to_nodes() -> void:
 # --- signals ----------------------------------------------------------------------
 
 func _on_damaged(hit: HitInfo) -> void:
-	_hurt_invuln_left = maxf(_tuned(&"player/hurt_invuln"), 0.0)
 	_hurt_flash_left = HURT_FLASH_SEC
-	_refresh_invulnerability()
+	_start_hurt_invulnerability()
 	Events.player_hit.emit(hit)
 	if hit.knockback > 0.0 and not hit.direction.is_zero_approx():
 		apply_knockback(hit.direction * hit.knockback)
