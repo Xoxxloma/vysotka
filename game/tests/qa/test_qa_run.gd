@@ -479,6 +479,40 @@ func test_role_list_full_any_missing_module_drops() -> bool:
 	return true
 
 
+## Rules 8.10: the module is drawn from those neither in the drum nor lying on the
+## floor of this room. Creep elites die one after another and every module stays
+## where it fell: the three of the creep come first, each once, then the four
+## missing ones of the other roles, each once.
+func test_a_module_lying_in_the_room_does_not_drop_again() -> bool:
+	for run_seed: int in [1923, 1924]:
+		await _start(run_seed, {&"loot/module_chance": 1.0})
+		await stage()
+		spawn(&"creep", Vector3(10.0, 0.0, 5.0))
+		var order: Array[StringName] = []
+		for i in 7:
+			var elite := spawn(C, Vector3(-4.0 + i, 0.0, 3.0), false, true)
+			kill(elite)
+			await physics_frames(1)
+			var lying: Array[StringName] = []
+			for pickup in director.get_pickups():
+				lying.append(pickup.module_id)
+			check_eq(lying.size(), i + 1, "control: seed %d: %d modules lie in the room" % [run_seed, i + 1])
+			for id in lying:
+				if not order.has(id):
+					order.append(id)
+		var label := "seed %d, %s" % [run_seed, order]
+		check_eq(order.size(), 7, "§8.10 %s: seven elites, seven different modules: none drops while it lies on the floor" % label)
+		var creep_first := order.slice(0, 3)
+		creep_first.sort()
+		var creep_list: Array = LOOT[C].duplicate()
+		creep_list.sort()
+		check_eq(creep_first, creep_list, "§8.10 %s: the three of the creep's list come first" % label)
+		for id in order:
+			check(not drum.drum.module_ids().has(id), "§8.10 %s: nothing the drum holds drops (%s)" % [label, id])
+		await finish()
+	return true
+
+
 func test_module_lies_where_the_elite_died_or_at_the_rim_and_vanishes_when_left() -> bool:
 	await _start(1917, {&"loot/module_chance": 1.0})
 	await stage()
