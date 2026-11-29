@@ -33,6 +33,14 @@ const SOURCES: Dictionary[StringName, String] = {
 ## Anything else that hurts an enemy. No such hit exists in the rules: a number
 ## here is a bug to look at.
 const SOURCE_OTHER := "other"
+## Who hit the hero and with what (D-038, E): "<role>_<attack>". The attack is
+## named by the tag of the hit; untagged, by what the role has by default.
+const ATTACKS: Array[String] = ["creep_lunge", "brute_circle", "brute_piston", "thrower_bottle", "puddle", "other"]
+const ATTACK_BY_TAG: Dictionary[StringName, String] = {Brute.PISTON_TAG: "piston", FireBottle.BOTTLE_TAG: "bottle"}
+const ATTACK_BY_ROLE: Dictionary[StringName, String] = {&"creep": "lunge", &"brute": "circle"}
+## The fire of a puddle outlives the thrower that left it: filed apart from any role.
+const ATTACK_PUDDLE := "puddle"
+const ATTACK_OTHER := "other"
 const SHAFT_TAG := &"shaft"
 const MODE_NAMES: Array[String] = ["roulette", "revolver"]
 ## Glitch tiers (rules, section 6): below 40, 40-69, 70 and above.
@@ -138,6 +146,8 @@ var _enemy_shot: Dictionary[int, int] = {}
 var _grab_cooldown: float = 0.0
 var _grab_holding: bool = false
 var _refusals_since_sample: int = 0
+## The attack of the last hit the hero took (attack_of), for the death event.
+var _last_attack: String = ""
 
 
 func _notification(what: int) -> void:
@@ -247,6 +257,8 @@ func file_path() -> String:
 ##     grabs, grab_misses, grab_refused, throws, throw_hits,
 ##     dash_strikes (strikes out of a dash, D-038), dash_strike_hits (enemies they hit),
 ##     damage_taken, hits_taken (enemies), self_damage (the shock of a glitch),
+##     damage_taken_by / hits_taken_by {creep_lunge, brute_circle, brute_piston,
+##       thrower_bottle, puddle, other, and any other "<role>_<tag>"} (D-038, E),
 ##     psychosis_avg (over game time), psychosis_peak,
 ##     shots [{t, wall_time, chamber, module, outcome ("module" / "misfire" /
 ##       "glitch"), misfire_reason ("empty" / "black_empty" / "tax" / ""),
@@ -261,7 +273,8 @@ func file_path() -> String:
 ##     (choice, hp, psychosis), "module_dropped" (module, number_on_level),
 ##     "module" (module, action: install / scrap / leave / limit, chamber,
 ##     number_on_level, offers, screen_sec, and elites_ahead for install / scrap /
-##     leave), "tuning" (key, value), "death" (killer)
+##     leave), "tuning" (key, value), "death" (killer, attack: of the last hit
+##     the hero took, as in damage_taken_by)
 ##   result: outcome ("victory", "death", "restart", "session", "quit";
 ##     "running" while the run goes on), level, room, run_time_sec, wall_time and
 ##     what the director's summary gives (fight_time_sec, kills, scrap,
@@ -347,6 +360,7 @@ func _begin_run() -> void:
 	_level = 0
 	_seed = 0
 	_entered_by = &""
+	_last_attack = ""
 	var run: Variant = _director.get(&"run") if _director != null else null
 	if run is RunState:
 		_seed = (run as RunState).run_seed
@@ -434,6 +448,8 @@ func _on_room_started(info: Dictionary) -> void:
 		"dash_strike_hits": 0,
 		"damage_taken": 0.0,
 		"hits_taken": 0,
+		"damage_taken_by": _by_attack(0.0),
+		"hits_taken_by": _by_attack(0),
 		"self_damage": 0.0,
 		"psychosis_peak": _psychosis(),
 		"shots": [],
@@ -497,6 +513,8 @@ func _room_record(finished: bool) -> Dictionary:
 		"dash_strike_hits": _room["dash_strike_hits"],
 		"damage_taken": _round(_room["damage_taken"]),
 		"hits_taken": _room["hits_taken"],
+		"damage_taken_by": _rounded(_room["damage_taken_by"]),
+		"hits_taken_by": (_room["hits_taken_by"] as Dictionary).duplicate(),
 		"self_damage": _round(_room["self_damage"]),
 		"psychosis_avg": _round(average),
 		"psychosis_peak": _round(_room["psychosis_peak"]),
@@ -545,7 +563,7 @@ func _on_run_ended(summary: Dictionary) -> void:
 		return
 	var victory: bool = summary.get("victory", false)
 	if not victory:
-		_add_event("death", {"killer": String(summary.get("killer", ""))})
+		_add_event("death", {"killer": String(summary.get("killer", "")), "attack": _last_attack})
 	_end(OUTCOME_VICTORY if victory else OUTCOME_DEATH, summary)
 
 
@@ -660,6 +678,25 @@ func _on_player_hit(hit: HitInfo) -> void:
 		return
 	_room["damage_taken"] += hit.amount
 	_room["hits_taken"] += 1
+	_last_attack = attack_of(hit)
+	var by_damage: Dictionary = _room["damage_taken_by"]
+	var by_hits: Dictionary = _room["hits_taken_by"]
+	by_damage[_last_attack] = float(by_damage.get(_last_attack, 0.0)) + hit.amount
+	by_hits[_last_attack] = int(by_hits.get(_last_attack, 0)) + 1
+
+
+## Who hit the hero and with what: "<role>_<attack>" (ATTACKS), "puddle" for
+## the fire of a puddle, "other" when no enemy is to blame.
+static func attack_of(hit: HitInfo) -> String:
+	if hit.tag == FirePuddle.FIRE_TAG:
+		return ATTACK_PUDDLE
+	var enemy := hit.source as Enemy if is_instance_valid(hit.source) else null
+	if enemy == null or enemy.role == &"":
+		return ATTACK_OTHER
+	var attack: String = ATTACK_BY_TAG.get(hit.tag, String(hit.tag))
+	if hit.tag == &"":
+		attack = ATTACK_BY_ROLE.get(enemy.role, String(hit.kind))
+	return "%s_%s" % [enemy.role, attack]
 
 
 func _on_grab_started(_enemy: Node3D) -> void:
@@ -916,6 +953,20 @@ func _add_event(type: String, fields: Dictionary) -> void:
 	}
 	event.merge(fields)
 	_events.append(event)
+
+
+func _by_attack(zero: Variant) -> Dictionary:
+	var out := {}
+	for attack in ATTACKS:
+		out[attack] = zero
+	return out
+
+
+func _rounded(values: Dictionary) -> Dictionary:
+	var out := {}
+	for key: String in values:
+		out[key] = _round(values[key])
+	return out
 
 
 func _count(key: String) -> void:

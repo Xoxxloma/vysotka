@@ -26,6 +26,8 @@ var _effects: EffectsStub
 var _folder: String = ""
 ## The wall clock the log reads in these tests, in seconds.
 var _wall: float = 1000.0
+## Enemies made as the sources of hits (_enemy), outside the tree.
+var _sources: Array[Enemy] = []
 
 
 ## What the run director is to the log.
@@ -152,6 +154,10 @@ func _finish() -> void:
 	# Out of the tree first: what the log writes on its way out is removed too.
 	if is_instance_valid(_log):
 		_log.free()
+	for source in _sources:
+		if is_instance_valid(source):
+			source.free()
+	_sources.clear()
 	if not _folder.is_empty() and DirAccess.dir_exists_absolute(_folder):
 		for file in DirAccess.get_files_at(_folder):
 			DirAccess.remove_absolute(_folder.path_join(file))
@@ -174,6 +180,14 @@ func _read() -> Dictionary:
 
 func _hit(amount: float, kind: StringName, tag: StringName = &"") -> HitInfo:
 	return HitInfo.make(amount, kind, _player, Vector3.FORWARD, 0.0, tag)
+
+
+## An enemy of `role` as the source of a hit; freed with the test.
+func _enemy(role: StringName) -> Enemy:
+	var enemy := Enemy.new()
+	enemy.role = role
+	_sources.append(enemy)
+	return enemy
 
 
 func _number(value: Variant) -> float:
@@ -341,6 +355,52 @@ func test_kills_and_damage_by_source() -> bool:
 	check_near(_number(next.get("room")), 3.0, "room 3")
 	check_near(_number((next.get("kills", {}) as Dictionary).get("punch")), 0.0, "and starts from zero")
 	check_near(_number(next.get("dash_strikes")), 0.0, "its strikes out of a dash too")
+	_finish()
+	return true
+
+
+func test_who_hit_the_hero() -> bool:
+	_stage()
+	_begin()
+	_director.enter(1, 2, &"fight")
+	var creep := _enemy(&"creep")
+	var brute := _enemy(&"brute")
+	var thrower := _enemy(&"thrower")
+	Events.player_hit.emit(HitInfo.make(8.0, HitInfo.KIND_CONTACT, creep))
+	Events.player_hit.emit(HitInfo.make(8.0, HitInfo.KIND_CONTACT, creep))
+	Events.player_hit.emit(HitInfo.make(25.0, HitInfo.KIND_AREA, brute))
+	Events.player_hit.emit(HitInfo.make(20.0, HitInfo.KIND_AREA, brute, Vector3.FORWARD, 14.0, Brute.PISTON_TAG))
+	Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_AREA, thrower, Vector3.ZERO, 0.0, FireBottle.BOTTLE_TAG))
+	# The fire of a puddle: whether or not its thrower is still alive.
+	Events.player_hit.emit(HitInfo.make(2.5, HitInfo.KIND_AREA, thrower, Vector3.ZERO, 0.0, FirePuddle.FIRE_TAG))
+	Events.player_hit.emit(HitInfo.make(2.5, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, FirePuddle.FIRE_TAG))
+	# Nobody to blame; an attack the log has no name for; the shock of a glitch is apart.
+	Events.player_hit.emit(HitInfo.make(5.0, HitInfo.KIND_AREA))
+	Events.player_hit.emit(HitInfo.make(4.0, HitInfo.KIND_MELEE, creep, Vector3.ZERO, 0.0, &"spin"))
+	Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_GLITCH, null, Vector3.ZERO, 0.0, &"shock"))
+	_director.enter(1, 3, &"fight")
+	var rooms: Array = _read().get("rooms", [])
+	check_eq(rooms.size(), 2, "the finished room and the new one")
+	var room: Dictionary = rooms[0]
+	var damage: Dictionary = room.get("damage_taken_by", {})
+	var hits: Dictionary = room.get("hits_taken_by", {})
+	var expected := {
+		"creep_lunge": [16.0, 2.0], "brute_circle": [25.0, 1.0], "brute_piston": [20.0, 1.0],
+		"thrower_bottle": [10.0, 1.0], "puddle": [5.0, 2.0], "other": [5.0, 1.0], "creep_spin": [4.0, 1.0],
+	}
+	for attack: String in expected:
+		check_near(_number(damage.get(attack)), expected[attack][0], "damage by %s" % attack)
+		check_near(_number(hits.get(attack)), expected[attack][1], "hits by %s" % attack)
+	check_eq(damage.size(), expected.size(), "nothing else: the shock of a glitch is self_damage: %s" % damage)
+	var total := 0.0
+	for attack: String in damage:
+		total += _number(damage[attack])
+	check_near(total, _number(room.get("damage_taken")), "the parts add up to damage_taken")
+	var next: Dictionary = rooms[1]
+	var next_damage: Dictionary = next.get("damage_taken_by", {})
+	for attack in RunLog.ATTACKS:
+		check_near(_number(next_damage.get(attack)), 0.0, "a new room starts from zero: %s" % attack)
+		check_near(_number((next.get("hits_taken_by", {}) as Dictionary).get(attack)), 0.0, "and its hits")
 	_finish()
 	return true
 
@@ -589,6 +649,9 @@ func test_death_ends_the_log() -> bool:
 	_log.advance(30.0)
 	_director.enter(1, 2, &"fight")
 	_log.advance(12.0)
+	var brute := _enemy(&"brute")
+	Events.player_hit.emit(HitInfo.make(8.0, HitInfo.KIND_CONTACT, _enemy(&"creep")))
+	Events.player_hit.emit(HitInfo.make(20.0, HitInfo.KIND_AREA, brute, Vector3.FORWARD, 14.0, Brute.PISTON_TAG))
 	_director.kills = 9
 	_director.scrap = 1
 	_director.fight_time = 40.5
@@ -609,6 +672,7 @@ func test_death_ends_the_log() -> bool:
 		var death: Dictionary = events[0]
 		check_eq(death.get("type"), "death", "the death")
 		check_eq(death.get("killer"), "Громила", "and who did it")
+		check_eq(death.get("attack"), "brute_piston", "with what: the last hit the hero took")
 		check_near(_number(death.get("room")), 2.0, "in room 2")
 	var rooms: Array = data.get("rooms", [])
 	check_eq(rooms.size(), 2, "both rooms are in the file")

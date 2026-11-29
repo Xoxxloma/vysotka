@@ -19,6 +19,15 @@ from collections import defaultdict
 from pathlib import Path
 
 SESSION_ORDER = ["без барабана", "рулетка", "наган", "наган + подсм."]
+# Who hit the hero and with what: the keys of damage_taken_by in a room (D-038, E).
+ATTACK_NAMES = {
+    "creep_lunge": "крип, выпад",
+    "brute_circle": "громила, круг",
+    "brute_piston": "громила, поршень",
+    "thrower_bottle": "метатель, бутылка",
+    "puddle": "лужа огня",
+    "other": "прочее",
+}
 
 
 def session_of(header: dict) -> str:
@@ -67,6 +76,64 @@ def table(title: str, columns: list[str], rows: list[list[str]], note: str = "")
         out.append("| " + " | ".join(row) + " |")
     out.append("")
     return "\n".join(out)
+
+
+def attack_name(attack: str) -> str:
+    return ATTACK_NAMES.get(attack, attack)
+
+
+def who_hits(groups: dict[tuple[str, str], list[dict]], keys: list[tuple[str, str]]) -> str:
+    """Who hits the hero, by level: of the damage the hero took, what share each attack gave."""
+    attacks = list(ATTACK_NAMES)
+    for group in groups.values():
+        for run in group:
+            for room in run["rooms"]:
+                for attack in room.get("damage_taken_by", {}):
+                    if attack not in attacks:
+                        attacks.append(attack)
+    rows = []
+    unsorted_any = False
+    for key in keys:
+        levels: dict[int, dict] = defaultdict(
+            lambda: {"damage": 0.0, "hits": 0, "fight": 0.0, "by": defaultdict(float), "hits_by": defaultdict(int)}
+        )
+        for run in groups[key]:
+            for room in run["rooms"]:
+                level = levels[room.get("level", 0)]
+                level["damage"] += room.get("damage_taken", 0.0)
+                level["hits"] += room.get("hits_taken", 0)
+                if room.get("kind") == "fight":
+                    level["fight"] += room.get("duration_sec", 0.0)
+                for attack, value in room.get("damage_taken_by", {}).items():
+                    level["by"][attack] += value
+                for attack, value in room.get("hits_taken_by", {}).items():
+                    level["hits_by"][attack] += value
+        for number in sorted(levels):
+            level = levels[number]
+            damage = level["damage"]
+            cells = []
+            for attack in attacks:
+                part = level["by"][attack]
+                hits = level["hits_by"][attack]
+                cells.append("—" if part <= 0 and hits == 0 else f"{pct(part, damage)} · {num(part, 0)} · {hits} уд.")
+            # Logs written before the split (D-038, E) have the sum only.
+            unsorted = max(damage - sum(level["by"].values()), 0.0)
+            unsorted_any = unsorted_any or unsorted >= 0.5
+            rows.append([
+                key[0], key[1], str(number), f"{num(damage, 0)} ({level['hits']} уд.)",
+                "—" if level["fight"] <= 0 else num(damage / (level["fight"] / 60.0), 0),
+                *cells,
+                "—" if unsorted < 0.5 else num(unsorted, 0),
+            ])
+    return table(
+        "Кто бьёт героя, по уровням",
+        ["Сессия", "Игрок", "Уровень", "Урон героя", "Урона за минуту боя", *(attack_name(a) for a in attacks),
+         "Без разбивки"],
+        rows,
+        "В клетке — доля урона героя на уровне · урон · ударов. Удар током при сбое сюда не входит (это урон себе). "
+        + ("«Без разбивки» — урон из логов, записанных до разбивки по атакам." if unsorted_any else
+           "«Без разбивки» пуста: все логи с разбивкой по атакам."),
+    )
 
 
 def group_keys(runs: list[dict]) -> list[tuple[str, str]]:
@@ -324,12 +391,15 @@ def summarise(runs: list[dict]) -> str:
         "секунд или открыт повторно; установка при «элит впереди: 0» — не ожидание, а последний шанс.",
     ))
 
+    parts.append(who_hits(groups, keys))
+
     # Deaths.
     deaths: dict[str, int] = defaultdict(int)
     for run in runs:
         for event in run.get("events", []):
             if event.get("type") == "death":
-                deaths[f"{event.get('level')}·{event.get('room')} — {event.get('killer') or '?'}"] += 1
+                attack = f" ({attack_name(event['attack'])})" if event.get("attack") else ""
+                deaths[f"{event.get('level')}·{event.get('room')} — {event.get('killer') or '?'}{attack}"] += 1
     rows = [[place, str(count)] for place, count in sorted(deaths.items(), key=lambda item: -item[1])]
     parts.append(table("Где и от чего погибли", ["Комната — убийца", "Смертей"], rows or [["—", "0"]]))
     return "\n".join(parts)
