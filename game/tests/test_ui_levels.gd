@@ -568,8 +568,10 @@ func test_house_speaks_with_one_line() -> bool:
 	Events.house_said.emit("  ")
 	check(not line.is_shown(), "blank text shows nothing")
 	Events.house_said.emit("Этаж 49.")
+	Events.house_said.emit("Ждёт своей очереди.")
 	director.floor_started.emit(_level_plan(49))
 	check(not line.is_shown(), "a new floor starts in silence")
+	check_eq(line.get_pending_text(), "", "and nothing waits from the floor before")
 	Events.house_said.emit("Этаж 49.")
 	director.run_ended.emit({"victory": false, "floor": 49})
 	check(not line.is_shown(), "the end of the run silences the house")
@@ -595,8 +597,9 @@ func test_house_line_never_blinks_and_wraps_long_text() -> bool:
 	check(line.size.x <= HouseLine.MAX_WIDTH + 60.0, "a long line is wrapped, not run across the screen")
 	check(Rect2(Vector2.ZERO, overlay.hud.size).encloses(line.get_global_rect()), "and stays on the screen")
 	Events.house_said.emit("Коротко.")
-	await frames(2)
-	check(line.size.x < 300.0, "a short line after it is short again")
+	await frames(int(HouseLine.MIN_SHOW_SEC * 60.0) + 4)
+	check_eq(line.get_text(), "Коротко.", "the short line took its turn")
+	check(line.size.x < 300.0, "a short line after a long one is short again")
 	return true
 
 
@@ -904,6 +907,14 @@ func test_plan_is_large_while_the_key_is_held() -> bool:
 	check(large.get_center().distance_to(view.get_center()) < 2.0, "in the middle of the screen")
 	check_eq(str(plan.get_place_names()), str(PackedStringArray(["Вахта", "Лифтовый холл"])), "the places are named")
 	check_eq(plan.get_heading_text(), "ПЛАН ЭВАКУАЦИИ · ЭТАЖ 49", "and the floor")
+	var font := plan.get_theme_default_font()
+	for index in 2:
+		var label := plan.get_place_label_rect(index)
+		var title: String = plan.get_place_names()[index]
+		var whole := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, UiStyle.FONT_SMALL).x
+		check_near(label.size.x, whole, "the name `%s` is written whole" % title, 0.5)
+		label.position += plan.global_position
+		check(large.encloses(label), "inside the plan")
 	check(large.has_point(_mark_of(plan, EvacPlan.MARK_LIFT)["at"]), "the marks moved with the plan")
 	check(not get_tree_paused(), "the game goes on under the plan")
 	Input.action_release(EvacPlan.SHOW_ACTION)
@@ -1251,4 +1262,99 @@ func test_floor_name_goes_when_a_group_wakes() -> bool:
 	await frames(6 + hurry_frames + 4)
 	check_eq(splash.get_title_text(), "", "and is gone as soon as the fight is seen")
 	waves.stop()
+	return true
+
+
+## Lines that come one after another: the start of a floor, then the lift
+## called from the door of its hall.
+func test_house_lines_in_a_row_are_each_read() -> bool:
+	var overlay := _overlay()
+	var line := overlay.hud.get_house_line()
+	var min_frames := int(HouseLine.MIN_SHOW_SEC * 60.0)
+	check(HouseLine.MIN_SHOW_SEC >= 1.0 and HouseLine.MIN_SHOW_SEC <= 2.0, "the minimum is long enough to read a line and short enough not to hold up the next")
+	Events.house_said.emit("Первая.")
+	await frames(10)
+	Events.house_said.emit("Вторая.")
+	check_eq(line.get_text(), "Первая.", "a line that has just come up is not replaced at once")
+	check_eq(line.get_pending_text(), "Вторая.", "the next one waits")
+	Events.house_said.emit("Третья.")
+	check_eq(line.get_pending_text(), "Третья.", "of several that wait, the last one wins")
+	await frames(min_frames - 10 - 6)
+	check_eq(line.get_text(), "Первая.", "the first line has its minimum time")
+	await frames(10)
+	check_eq(line.get_text(), "Третья.", "then the last waiting line takes its place")
+	check_eq(line.get_pending_text(), "", "nothing waits any more")
+	check(line.modulate.a < 0.9, "it comes up like any line, from clear")
+
+	await frames(min_frames + 4)
+	Events.house_said.emit("Четвёртая.")
+	check_eq(line.get_text(), "Четвёртая.", "a line that has had its time is replaced at once")
+
+	Events.house_said.emit("Пятая.")
+	check_eq(line.get_pending_text(), "Пятая.", "the fifth waits")
+	Events.house_said.emit("")
+	check(not line.is_shown(), "blank text clears the line")
+	check_eq(line.get_pending_text(), "", "and whatever waited")
+	await frames(min_frames + 10)
+	check(not line.is_shown(), "nothing comes back after a clear")
+	return true
+
+
+## The scene that restarts gets no input while the tree stands still for a choice.
+func test_restart_keys_work_on_the_choice_in_the_middle_of_a_floor() -> bool:
+	var overlay := _overlay()
+	var menu := _pause_menu()
+	var asked := {"restart": 0, "new_run": 0}
+	menu.restart_requested.connect(func() -> void: asked["restart"] += 1)
+	menu.new_run_requested.connect(func() -> void: asked["new_run"] += 1)
+
+	tree.paused = true
+	overlay.choice.show_offer(_offer(), true, "")
+	check(not menu.is_paused(), "the pause menu is closed: the case under test")
+	await _press(&"quit_game")
+	check(tree.paused and overlay.choice.is_open(), "Q on the choice does not end the game")
+	await _press(&"restart")
+	check_eq(asked["restart"], 1, "R on the choice asks for a restart")
+	check(not tree.paused, "and lets the tree run")
+	check(not menu.is_paused(), "without opening the menu")
+
+	tree.paused = true
+	await _press(&"new_run")
+	check_eq(asked["new_run"], 1, "N on the choice asks for a new run")
+	check(not tree.paused, "and lets the tree run")
+
+	# While the tree runs these keys belong to the scene itself.
+	await _press(&"restart")
+	await _press(&"new_run")
+	check_eq(asked["restart"], 1, "R in a running game is not the menu's business")
+	check_eq(asked["new_run"], 1, "and neither is N")
+	return true
+
+
+## A room narrower than its name: the name runs over the walls, it is not cut.
+func test_plan_writes_a_long_place_name_whole() -> bool:
+	var overlay := _overlay()
+	var director := _director()
+	overlay.bind(director)
+	var arena := _plan_arena()
+	var narrow := RoomHall.new()
+	narrow.rect = Rect2(-20.0, -10.0, 4.0, 4.0)
+	narrow.title = "Пассажирский лифтовый холл"
+	arena.layout.halls.append(narrow)
+	var plan := overlay.hud.get_plan()
+	overlay.bind_arena(arena, _thing(Vector3.ZERO))
+	director.floor_started.emit(_level_plan(48))
+	plan.set_big_forced(true)
+	await frames(3)
+	var label := plan.get_place_label_rect(2)
+	var whole := plan.get_theme_default_font().get_string_size(narrow.title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, UiStyle.FONT_SMALL).x
+	var room_width := plan.to_plan(Vector3(-16.0, 0.0, 0.0)).x - plan.to_plan(Vector3(-20.0, 0.0, 0.0)).x
+	check(whole > room_width + 20.0, "the name is wider than its room: the case under test")
+	check_near(label.size.x, whole, "the name keeps its full width", 0.5)
+	label.position += plan.global_position
+	var frame := plan.get_plan_rect()
+	check(frame.encloses(label), "and stays inside the plan, though the room is in its corner")
+	check(plan.get_place_label_rect(7).size == Vector2.ZERO, "a place that does not exist has no label")
+	check_near(EvacPlan.COLOR_BACK_BIG.a, 1.0, "the large plan is solid: nothing under it shows through")
+	plan.set_big_forced(false)
 	return true

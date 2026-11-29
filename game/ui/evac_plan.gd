@@ -27,7 +27,8 @@ const PAD := 8.0
 const BIG_PAD := 20.0
 
 const COLOR_BACK := Color(0.02, 0.03, 0.05, 0.82)
-const COLOR_BACK_BIG := Color(0.02, 0.03, 0.05, 0.95)
+## Solid: whatever of the HUD lies under the large plan must not show through its legend.
+const COLOR_BACK_BIG := Color(0.02, 0.03, 0.05, 1.0)
 const COLOR_FRAME := Color(0.58, 0.66, 0.76, 0.5)
 ## Floor is lit, walls are dark: what can be walked reads first.
 const COLOR_FLOOR := Color(0.17, 0.2, 0.28)
@@ -196,6 +197,22 @@ func get_place_names() -> PackedStringArray:
 	return names
 
 
+## Where the name of place `index` is written on the large plan, in this
+## control's coordinates: centred on the place, as wide as the whole name (a name
+## longer than its room runs over the walls instead of being cut), inside the map.
+func get_place_label_rect(index: int) -> Rect2:
+	if _layout == null or index < 0 or index >= _layout.halls.size():
+		return Rect2()
+	var hall := _layout.halls[index]
+	var text_size := get_theme_default_font().get_string_size(
+		hall.title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, UiStyle.FONT_SMALL
+	)
+	var centre := _rect_to_plan(hall.rect).get_center()
+	var corner := centre - text_size * 0.5
+	corner.x = clampf(corner.x, _map_rect.position.x, maxf(_map_rect.end.x - text_size.x, _map_rect.position.x))
+	return Rect2(corner, text_size)
+
+
 func get_heading_text() -> String:
 	return _heading if is_big() else ""
 
@@ -275,13 +292,15 @@ func _draw_base() -> void:
 	if not _big:
 		return
 	var font := get_theme_default_font()
-	for hall in _layout.halls:
-		if hall.title.is_empty():
+	for index in _layout.halls.size():
+		var title := _layout.halls[index].title
+		if title.is_empty():
 			continue
-		var area := _rect_to_plan(hall.rect)
-		var at := Vector2(area.position.x, area.get_center().y + UiStyle.FONT_SMALL * 0.35)
-		_base.draw_string_outline(font, at, hall.title, HORIZONTAL_ALIGNMENT_CENTER, area.size.x, UiStyle.FONT_SMALL, 4, Color(0.0, 0.0, 0.0, 0.85))
-		_base.draw_string(font, at, hall.title, HORIZONTAL_ALIGNMENT_CENTER, area.size.x, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT)
+		var label := get_place_label_rect(index)
+		# draw_string takes the baseline of the text.
+		var at := Vector2(label.position.x, label.position.y + font.get_ascent(UiStyle.FONT_SMALL))
+		_base.draw_string_outline(font, at, title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, UiStyle.FONT_SMALL, 4, Color(0.0, 0.0, 0.0, 0.85))
+		_base.draw_string(font, at, title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT)
 	if not _heading.is_empty():
 		_base.draw_string(
 			font, Vector2(frame.position.x, frame.position.y + 26.0), _heading,

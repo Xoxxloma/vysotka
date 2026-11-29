@@ -1,6 +1,8 @@
 ## The house speaks: one line of text at the bottom of the screen, where it is
 ## read without covering the fight. It comes up, stays for a few seconds and
-## fades; a new line replaces the old one at once. It never blinks.
+## fades. A new line replaces the old one, but not before the old one has had
+## time to be read: lines that come one after another wait their turn, and of
+## several that wait only the last is shown. It never blinks.
 ##
 ## The time runs in game time: the line waits with the pause.
 class_name HouseLine
@@ -10,11 +12,15 @@ extends PanelContainer
 const SHOW_SEC := 4.5
 const FADE_IN_SEC := 0.2
 const FADE_OUT_SEC := 0.5
+## A line is on the screen at least this long before the next one takes its place.
+const MIN_SHOW_SEC := 1.2
 const MAX_WIDTH := 900.0
 
 var _label: Label
 var _age: float = 0.0
 var _shown: bool = false
+## The line that waits for the one on the screen to have its minimum time.
+var _pending: String = ""
 
 
 func _init() -> void:
@@ -39,12 +45,21 @@ func _process(delta: float) -> void:
 	advance(delta)
 
 
-## Shows `text` from now on, instead of whatever was shown. Empty text hides the line.
+## Shows `text` instead of whatever is shown: at once, or as soon as the line on
+## the screen has had MIN_SHOW_SEC. Empty text hides the line at once.
 func say(text: String) -> void:
 	var clean := text.strip_edges()
 	if clean.is_empty():
 		clear()
 		return
+	if _shown and _age < MIN_SHOW_SEC:
+		_pending = clean
+		return
+	_show(clean)
+
+
+func _show(clean: String) -> void:
+	_pending = ""
 	_label.text = clean
 	# A long line wraps instead of running across the whole screen.
 	var one_line := _label.get_theme_font(&"font").get_string_size(
@@ -66,6 +81,7 @@ func say(text: String) -> void:
 
 
 func clear() -> void:
+	_pending = ""
 	_shown = false
 	visible = false
 	set_process(false)
@@ -80,11 +96,19 @@ func get_text() -> String:
 	return _label.text if _shown else ""
 
 
+## The line that waits its turn; empty when none does.
+func get_pending_text() -> String:
+	return _pending
+
+
 ## One step of game time. Called from _process; tests call it directly.
 func advance(delta: float) -> void:
 	if not _shown:
 		return
 	_age += delta
+	if not _pending.is_empty() and _age >= MIN_SHOW_SEC:
+		_show(_pending)
+		return
 	var total := FADE_IN_SEC + SHOW_SEC + FADE_OUT_SEC
 	if _age >= total:
 		clear()

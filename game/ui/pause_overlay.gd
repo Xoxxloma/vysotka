@@ -5,6 +5,10 @@
 ## chosen in the middle of a floor. Closing the menu then leaves the tree as it
 ## was found, so Esc never unfreezes the game under the choice. A restart or a
 ## new run always lets the tree run.
+##
+## R and N also work while the tree stands still with the menu closed (on the
+## choice in the middle of a floor): the scene that restarts gets no input then.
+## While the tree runs they are that scene's own business.
 class_name PauseOverlay
 extends CanvasLayer
 
@@ -63,10 +67,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"pause"):
 		set_paused(not is_paused())
 		get_viewport().set_input_as_handled()
-	elif not is_paused():
+	elif not is_paused() and not get_tree().paused:
 		return
 	elif event.is_action_pressed(&"quit_game"):
-		get_tree().quit()
+		# Only from the menu: Q on the choice of an implant must not end the game.
+		if is_paused():
+			get_tree().quit()
 	elif event.is_action_pressed(&"restart"):
 		_close_and_run()
 		get_viewport().set_input_as_handled()
@@ -106,7 +112,8 @@ static func is_menu_open(tree: SceneTree) -> bool:
 ## Leaving the run from the menu: whatever froze the tree belongs to the old run.
 func _close_and_run() -> void:
 	_frozen_before = false
-	set_paused(false)
+	_dim.visible = false
+	get_tree().paused = false
 
 
 static func toggle_fullscreen() -> void:
