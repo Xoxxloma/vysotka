@@ -1,0 +1,269 @@
+## A character of the art test: the GLB of the art folder (or a grey capsule
+## with its name when the file is not there), scaled to the height it should
+## have, with its own animations and the outline of its role.
+##
+## Every animation is made to loop and to play in place: the ones that carry
+## the hips forward (rolls, fast runs) would slide off and snap back.
+## Neither model has an idle: standing still is the first frame of Walking.
+extends CharacterBody3D
+
+const ArtGlb := preload("res://art_test/art_glb.gd")
+const OUTLINE_SHADER := preload("res://art_test/outline.gdshader")
+const OUTLINE_WIDTH := 0.03
+const PLACEHOLDER_COLOR := Color(0.45, 0.47, 0.5)
+## Locomotion names of the Meshy library.
+const WALK := "Walking"
+const RUN := "Running"
+## Hips that travel further than this in an animation: root motion, taken out.
+const ROOT_MOTION_LIMIT := 0.3
+const BLEND_SEC := 0.15
+
+var display_name: String = ""
+## Animations the notes of the model say not to use.
+var unusable: PackedStringArray = PackedStringArray()
+var model: Node3D
+var animation_player: AnimationPlayer
+## Height of the model as the file has it, the height wanted, and the scale between.
+var file_height: float = 0.0
+var target_height: float = 1.8
+var model_scale: float = 1.0
+## Animations whose hips travelled (root motion that was taken out).
+var root_motion: PackedStringArray = PackedStringArray()
+var triangles: int = 0
+## Empty: the animation follows the movement; otherwise the one picked by hand.
+var picked: String = ""
+
+var _outline: ShaderMaterial
+var _outline_on: bool = true
+var _meshes: Array[MeshInstance3D] = []
+var _label: Label3D
+var _moving: bool = false
+var _running: bool = false
+
+
+## Loads the model of `glb_path` (absolute), scales it to `height` metres and
+## gives it an outline of `outline_color`. Call before add_child.
+func setup(title: String, glb_path: String, height: float, outline_color: Color) -> void:
+	display_name = title
+	target_height = height
+	_outline = ShaderMaterial.new()
+	_outline.shader = OUTLINE_SHADER
+	_outline.set_shader_parameter(&"outline_color", outline_color)
+	_outline.set_shader_parameter(&"width", OUTLINE_WIDTH)
+	var shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.35 * height / 1.8
+	capsule.height = height
+	shape.shape = capsule
+	shape.position.y = height * 0.5
+	add_child(shape)
+	model = ArtGlb.load_glb(glb_path)
+	if model == null:
+		model = _placeholder(glb_path)
+	else:
+		_take_model()
+	add_child(model)
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		_meshes.append(node as MeshInstance3D)
+	triangles = ArtGlb.triangle_count(model)
+	_label = Label3D.new()
+	_label.name = "Caption"
+	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_label.no_depth_test = true
+	_label.pixel_size = 0.006
+	_label.font_size = 40
+	_label.outline_size = 10
+	_label.position.y = height + 0.35
+	add_child(_label)
+	set_outline(true)
+
+
+func _ready() -> void:
+	# The animation player works once it is in the tree.
+	_apply_locomotion(true)
+
+
+## True when the GLB was there (not the grey capsule).
+func has_model() -> bool:
+	return animation_player != null
+
+
+func animations() -> PackedStringArray:
+	return animation_player.get_animation_list() if has_model() else PackedStringArray()
+
+
+## What plays now.
+func current_animation() -> String:
+	return String(animation_player.current_animation) if has_model() else ""
+
+
+func set_outline(on: bool) -> void:
+	_outline_on = on
+	for mesh in _meshes:
+		mesh.material_overlay = _outline if on else null
+
+
+func is_outline_on() -> bool:
+	return _outline_on
+
+
+func outline_material() -> ShaderMaterial:
+	return _outline
+
+
+func set_caption_visible(shown: bool) -> void:
+	_label.visible = shown
+
+
+## The next (or previous) animation by hand; it loops until set_automatic().
+func pick_animation(step: int) -> void:
+	var names := animations()
+	if names.is_empty():
+		return
+	var index := names.find(picked)
+	index = posmod(index + step, names.size()) if index >= 0 else (0 if step > 0 else names.size() - 1)
+	picked = names[index]
+	animation_player.speed_scale = 1.0
+	animation_player.play(picked, BLEND_SEC)
+	_refresh_caption()
+
+
+## Back to the animation that follows the movement.
+func set_automatic() -> void:
+	picked = ""
+	_apply_locomotion(true)
+
+
+## Moves along `direction` (flat, any length) at `speed`, turning to face it;
+## the animation follows unless one was picked by hand.
+func walk(direction: Vector3, speed: float, running: bool, delta: float) -> void:
+	var flat := Vector3(direction.x, 0.0, direction.z)
+	if flat.length() < 0.01 or speed <= 0.0:
+		velocity = Vector3.ZERO
+		_set_motion(false, running)
+	else:
+		velocity = flat.normalized() * speed
+		face(flat)
+		_set_motion(true, running)
+	move_and_slide()
+	if delta > 0.0 and has_model() and picked.is_empty() and _moving:
+		# The cycles of the Meshy library are made for a walk of 1.4 m/s and a
+		# run of 4.5 m/s at 1.8 m; faster or bigger moves play them faster.
+		var natural := (4.5 if running else 1.4) * model_scale
+		animation_player.speed_scale = clampf(speed / natural, 0.5, 2.5)
+
+
+## Turns the model to look along `direction` (the models look along +Z).
+func face(direction: Vector3) -> void:
+	if direction.length() < 0.01:
+		return
+	model.rotation.y = atan2(direction.x, direction.z)
+
+
+## Stands still: the first frame of Walking (there is no idle).
+func stand() -> void:
+	_set_motion(false, false)
+
+
+func _set_motion(moving: bool, running: bool) -> void:
+	var changed := moving != _moving or running != _running
+	_moving = moving
+	_running = running
+	if changed:
+		_apply_locomotion(false)
+
+
+func _apply_locomotion(force: bool) -> void:
+	if not has_model() or not picked.is_empty():
+		_refresh_caption()
+		return
+	var wanted := RUN if _running else WALK
+	if not animations().has(wanted):
+		wanted = animations()[0]
+	if _moving:
+		if force or animation_player.current_animation != wanted or not animation_player.is_playing():
+			animation_player.play(wanted, BLEND_SEC)
+	else:
+		animation_player.play(WALK if animations().has(WALK) else wanted, BLEND_SEC)
+		animation_player.seek(0.0, true)
+		animation_player.pause()
+	_refresh_caption()
+
+
+func _refresh_caption() -> void:
+	if _label == null:
+		return
+	var line := display_name
+	if not has_model():
+		_label.text = "%s\nнет модели" % display_name
+		return
+	if not picked.is_empty():
+		line += "\n%s (вручную)" % picked
+		if unusable.has(picked):
+			line += " · не использовать"
+		if root_motion.has(picked):
+			line += " · корень снят"
+	elif _moving:
+		line += "\n%s" % animation_player.current_animation
+	else:
+		line += "\nстоит (нет idle)"
+	_label.text = line
+
+
+## The GLB is in: scale to the height, animations in place and looping.
+func _take_model() -> void:
+	model.name = "Model"
+	var box := ArtGlb.bounds(model)
+	file_height = box.size.y
+	model_scale = target_height / file_height if file_height > 0.01 else 1.0
+	model.scale = Vector3.ONE * model_scale
+	var players := model.find_children("*", "AnimationPlayer", true, false)
+	if players.is_empty():
+		return
+	animation_player = players[0] as AnimationPlayer
+	for animation_name in animation_player.get_animation_list():
+		var animation := animation_player.get_animation(animation_name)
+		animation.loop_mode = Animation.LOOP_LINEAR
+		if _pin_hips(animation):
+			root_motion.append(String(animation_name))
+
+
+## Keeps the hips over the same spot on the floor (height and sway stay).
+## True when they travelled.
+func _pin_hips(animation: Animation) -> bool:
+	for track in animation.get_track_count():
+		if animation.track_get_type(track) != Animation.TYPE_POSITION_3D:
+			continue
+		if not String(animation.track_get_path(track)).ends_with("Hips"):
+			continue
+		var keys := animation.track_get_key_count(track)
+		if keys < 2:
+			return false
+		var start: Vector3 = animation.track_get_key_value(track, 0)
+		var end: Vector3 = animation.track_get_key_value(track, keys - 1)
+		if Vector2(end.x - start.x, end.z - start.z).length() < ROOT_MOTION_LIMIT:
+			return false
+		for key in keys:
+			var at: Vector3 = animation.track_get_key_value(track, key)
+			animation.track_set_key_value(track, key, Vector3(start.x, at.y, start.z))
+		return true
+	return false
+
+
+func _placeholder(_glb_path: String) -> Node3D:
+	var holder := Node3D.new()
+	holder.name = "Placeholder"
+	var capsule := MeshInstance3D.new()
+	var mesh := CapsuleMesh.new()
+	mesh.radius = 0.35 * target_height / 1.8
+	mesh.height = target_height
+	capsule.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = PLACEHOLDER_COLOR
+	capsule.material_override = material
+	capsule.position.y = target_height * 0.5
+	holder.add_child(capsule)
+	file_height = 0.0
+	model_scale = 1.0
+	# ArtGlb.load_glb() has said why already.
+	return holder

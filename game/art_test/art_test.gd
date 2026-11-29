@@ -1,0 +1,264 @@
+## The art test (docs/tasks/01_test_room.md): one arena of the workers' tier
+## with the hero and the brute of the art folder, seen through the camera of
+## the prototype. Not a part of the game: nothing leads here from the main
+## scene and the export leaves art_test/* out. Start it with tools\art_test.ps1.
+##
+## The hero walks with WASD (Shift: slowly), the brute walks up to him and
+## stops. Keys: O the outline, L the captions, Z the close-up (the same camera
+## with a narrow lens: a crop of the game's frame), 1 / 2 the hero's animations,
+## 3 / 4 the brute's, 0 both back to walking, H the help.
+## Command line (after `--`): pair (the two side by side), zoom, outline=off,
+## labels=off, help=off, ssr=off and ssao=off (to see what the effects do).
+extends Node3D
+
+const ArtGlb := preload("res://art_test/art_glb.gd")
+const ArtActor := preload("res://art_test/art_actor.gd")
+const ArtRoom := preload("res://art_test/art_room.gd")
+const ArtProps := preload("res://art_test/art_props.gd")
+const CAMERA_SCENE := preload("res://camera/camera_rig.tscn")
+
+## The size of a fight room of the prototype.
+const ROOM_SIZE := Vector2(24.0, 16.0)
+const HERO_PATH := "assets/characters/hero/fixed.glb"
+const BRUTE_PATH := "assets/characters/brute/fixed.glb"
+const HERO_HEIGHT := 1.8
+const BRUTE_HEIGHT := 2.3
+## Outlines (art bible, section 2): muted turquoise for the hero, red for enemies.
+const HERO_OUTLINE := Color(0.3, 0.85, 0.8)
+const ENEMY_OUTLINE := Color(1.0, 0.13, 0.08)
+## Speeds of the prototype: the hero's run (player/speed) and the brute (brute/speed).
+const HERO_RUN_SPEED := 7.0
+const HERO_WALK_SPEED := 2.2
+const BRUTE_SPEED := 2.8
+const BRUTE_STOP := 1.8
+## The close-up: the game's camera with a narrow lens, the same angle and place.
+const ZOOM_FOV := 13.0
+const FOV_KEY := &"camera/fov"
+## The brute's notes: Elbow_Strike lifts the rebar into the ceiling.
+const BRUTE_UNUSABLE: PackedStringArray = ["Elbow_Strike"]
+const HELP := (
+	"АРТ-ТЕСТ · рабочий ярус\n"
+	+ "WASD — герой (Shift — шагом)\n"
+	+ "O — обводка   L — подписи   Z — крупно\n"
+	+ "1 / 2 — анимации героя   3 / 4 — громилы   0 — снова ходьба\n"
+	+ "H — скрыть подсказку"
+)
+
+var hero: ArtActor
+var brute: ArtActor
+var camera_rig: CameraRig
+## A row per prop: see ArtProps.place().
+var props: Array[Dictionary] = []
+var scene_triangles: int = 0
+
+var _hud: CanvasLayer
+var _help: Label
+var _counter: Label
+var _models: Label
+var _captions_on: bool = true
+var _outline_on: bool = true
+var _zoomed: bool = false
+var _fov_before: float = 38.0
+
+
+func _ready() -> void:
+	ArtRoom.build(self, ROOM_SIZE)
+	hero = ArtActor.new()
+	hero.name = "Hero"
+	hero.setup("Герой", ArtGlb.asset_path(HERO_PATH), HERO_HEIGHT, HERO_OUTLINE)
+	hero.position = Vector3(0.0, 0.0, 3.0)
+	add_child(hero)
+	brute = ArtActor.new()
+	brute.name = "Brute"
+	brute.unusable = BRUTE_UNUSABLE
+	brute.setup("Громила", ArtGlb.asset_path(BRUTE_PATH), BRUTE_HEIGHT, ENEMY_OUTLINE)
+	brute.position = Vector3(6.0, 0.0, -4.0)
+	add_child(brute)
+	props = ArtProps.place(self, ArtRoom.prop_slots(ROOM_SIZE))
+	camera_rig = CAMERA_SCENE.instantiate()
+	camera_rig.target = hero
+	add_child(camera_rig)
+	camera_rig.set_bounds(Stage.camera_bounds(Rect2(-ROOM_SIZE * 0.5, ROOM_SIZE)))
+	scene_triangles = ArtGlb.triangle_count(self)
+	_build_hud()
+	_apply_arguments()
+	camera_rig.snap_to_target()
+
+
+func _exit_tree() -> void:
+	# The lens is a Tuning knob: leave it as it was.
+	if _zoomed:
+		Tuning.set_value(FOV_KEY, _fov_before)
+
+
+func _physics_process(delta: float) -> void:
+	var input := Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
+	var running := not Input.is_physical_key_pressed(KEY_SHIFT)
+	hero.walk(Vector3(input.x, 0.0, input.y), HERO_RUN_SPEED if running else HERO_WALK_SPEED, running, delta)
+	var to_hero := hero.global_position - brute.global_position
+	to_hero.y = 0.0
+	if to_hero.length() > BRUTE_STOP:
+		brute.walk(to_hero, BRUTE_SPEED, false, delta)
+	else:
+		brute.walk(Vector3.ZERO, 0.0, false, delta)
+		brute.face(to_hero)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	match key.physical_keycode:
+		KEY_O:
+			set_outline(not _outline_on)
+		KEY_L:
+			set_captions(not _captions_on)
+		KEY_Z:
+			set_zoom(not _zoomed)
+		KEY_H:
+			_help.visible = not _help.visible
+		KEY_1:
+			hero.pick_animation(-1)
+		KEY_2:
+			hero.pick_animation(1)
+		KEY_3:
+			brute.pick_animation(-1)
+		KEY_4:
+			brute.pick_animation(1)
+		KEY_0:
+			hero.set_automatic()
+			brute.set_automatic()
+		_:
+			return
+	get_viewport().set_input_as_handled()
+	_refresh_models()
+
+
+func set_outline(on: bool) -> void:
+	_outline_on = on
+	hero.set_outline(on)
+	brute.set_outline(on)
+
+
+func is_outline_on() -> bool:
+	return _outline_on
+
+
+## The captions of the props and of the two characters.
+func set_captions(on: bool) -> void:
+	_captions_on = on
+	hero.set_caption_visible(on)
+	brute.set_caption_visible(on)
+	for row in props:
+		(row["caption"] as Label3D).visible = on
+
+
+func are_captions_on() -> bool:
+	return _captions_on
+
+
+## The close-up: the game's camera, the same place and angle, a narrow lens.
+func set_zoom(on: bool) -> void:
+	if on == _zoomed:
+		return
+	if on:
+		_fov_before = Tuning.base(FOV_KEY, CameraRig.TUNING_DEFAULTS[FOV_KEY])
+		Tuning.set_value(FOV_KEY, ZOOM_FOV)
+	else:
+		Tuning.set_value(FOV_KEY, _fov_before)
+	_zoomed = on
+
+
+## The line of the triangle counter.
+func counter_text() -> String:
+	return _counter.text
+
+
+func _apply_arguments() -> void:
+	var arguments := OS.get_cmdline_user_args()
+	if arguments.has("pair"):
+		# Side by side as the brute would stop, a little apart for the camera.
+		hero.position = Vector3(0.0, 0.0, 1.5)
+		brute.position = Vector3(1.7, 0.0, 0.6)
+		hero.face(Vector3(1.0, 0.0, -0.4))
+		brute.face(Vector3(-1.0, 0.0, 0.5))
+	if arguments.has("zoom"):
+		set_zoom(true)
+	if arguments.has("outline=off"):
+		set_outline(false)
+	if arguments.has("labels=off"):
+		set_captions(false)
+	if arguments.has("help=off"):
+		_help.visible = false
+	var world := find_child("WorldEnvironment", false, false) as WorldEnvironment
+	if arguments.has("ssr=off"):
+		world.environment.ssr_enabled = false
+	if arguments.has("ssao=off"):
+		world.environment.ssao_enabled = false
+
+
+func _build_hud() -> void:
+	_hud = CanvasLayer.new()
+	_hud.name = "Hud"
+	add_child(_hud)
+	_help = _hud_label("Help", HELP, Control.PRESET_TOP_LEFT, HORIZONTAL_ALIGNMENT_LEFT)
+	_counter = _hud_label("Triangles", "", Control.PRESET_TOP_RIGHT, HORIZONTAL_ALIGNMENT_RIGHT)
+	_models = _hud_label("Models", "", Control.PRESET_BOTTOM_LEFT, HORIZONTAL_ALIGNMENT_LEFT)
+	var lines := PackedStringArray()
+	lines.append("сцена: %d тр." % scene_triangles)
+	lines.append("герой: %d   громила: %d" % [hero.triangles, brute.triangles])
+	for row in props:
+		if not row["model"]:
+			lines.append("%s: коробка (бюджет %d)" % [row["name"], row["budget"]])
+		elif row["budget"] <= 0:
+			lines.append("%s: %d (не из списка)" % [row["name"], row["triangles"]])
+		else:
+			var over: bool = row["triangles"] > row["budget"]
+			lines.append("%s: %d / %d%s" % [row["name"], row["triangles"], row["budget"], "  выше бюджета" if over else ""])
+	_counter.text = "\n".join(lines)
+	_refresh_models()
+
+
+func _refresh_models() -> void:
+	var lines := PackedStringArray()
+	for actor: ArtActor in [hero, brute]:
+		if not actor.has_model():
+			lines.append("%s: нет модели — серая капсула" % actor.display_name)
+			continue
+		lines.append("%s: в файле %.2f м → ×%.3f = %.2f м · %s" % [
+			actor.display_name, actor.file_height, actor.model_scale, actor.file_height * actor.model_scale,
+			actor.current_animation() if not actor.current_animation().is_empty() else "стоит",
+		])
+		if not actor.root_motion.is_empty():
+			lines.append("    корень снят: %s" % ", ".join(actor.root_motion))
+	_models.text = "\n".join(lines)
+
+
+func _hud_label(label_name: String, text: String, preset: Control.LayoutPreset, align: HorizontalAlignment) -> Label:
+	var label := Label.new()
+	label.name = label_name
+	label.text = text
+	label.horizontal_alignment = align
+	label.add_theme_font_size_override(&"font_size", 16)
+	label.add_theme_color_override(&"font_color", Color(0.85, 0.9, 1.0))
+	label.add_theme_color_override(&"font_outline_color", Color(0.0, 0.0, 0.0))
+	label.add_theme_constant_override(&"outline_size", 4)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.set_anchors_and_offsets_preset(preset)
+	# Anchored to a corner, the label grows away from it; only the margins are set.
+	match preset:
+		Control.PRESET_TOP_RIGHT:
+			label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+			label.offset_left = -12.0
+			label.offset_right = -12.0
+			label.offset_top = 8.0
+		Control.PRESET_BOTTOM_LEFT:
+			label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+			label.offset_left = 12.0
+			label.offset_top = -8.0
+			label.offset_bottom = -8.0
+		_:
+			label.offset_left = 12.0
+			label.offset_top = 8.0
+	_hud.add_child(label)
+	return label
