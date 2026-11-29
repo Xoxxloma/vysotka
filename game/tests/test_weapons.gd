@@ -490,3 +490,26 @@ func test_swing_of_dead_owner_deals_no_damage() -> bool:
 	await physics_frames(SWING_FRAMES)
 	check_near(dummy.health.hp, 10.0, "the swing of an owner who died in the windup deals no damage")
 	return true
+
+
+func test_set_ammo_loads_an_exact_count() -> bool:
+	var loadout := _make_loadout()
+	_make_dummy(Vector3(0.0, 0.0, -1.5))
+	await physics_frames(SETTLE_FRAMES)
+	var seen: Array[int] = []
+	var listen := func(current: int, _maximum: int) -> void: seen.append(current)
+	Events.ammo_changed.connect(listen)
+	check_eq(loadout.gun.ammo, 6, "control: a full magazine at the start")
+	loadout.set_ammo(2)
+	check_eq(loadout.gun.ammo, 2, "set_ammo() leaves exactly that many rounds")
+	check_eq(seen, [2] as Array[int], "and the change is announced once")
+	loadout.melee.try_swing()
+	await physics_frames(SWING_FRAMES)
+	check_eq(loadout.gun.ammo, 3, "a melee hit then lights the next round")
+	loadout.set_ammo(99)
+	check_eq(loadout.gun.ammo, 6, "more than the magazine holds is a full magazine")
+	loadout.set_ammo(-3)
+	check_eq(loadout.gun.ammo, 0, "less than nothing is an empty one")
+	check(not loadout.gun.try_fire(), "and an empty gun does not fire")
+	Events.ammo_changed.disconnect(listen)
+	return true

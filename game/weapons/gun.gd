@@ -68,6 +68,11 @@ func rounds_for_melee(hits: int, kills: int) -> int:
 	return rounds
 
 
+## Puts exactly `count` rounds in the magazine, between 0 and the maximum.
+func set_ammo(count: int) -> void:
+	_set_ammo(count)
+
+
 ## Adds rounds up to the maximum. Returns how many were actually added.
 func add_ammo(count: int) -> int:
 	if count <= 0:
@@ -101,6 +106,11 @@ func try_fire() -> bool:
 	var space := get_world_3d().direct_space_state
 	var passed: Array[RID] = []
 	var kills := 0
+	# The first scenery on the line (SCENERY_GROUP) and whether an enemy was met:
+	# a player fighting on the weak slab must hit the enemy, not the floor.
+	var scenery: Hurtbox = null
+	var scenery_at := from
+	var met_enemy := false
 	# One ray per enemy on the line: the first thing hit stops the round unless
 	# it is an enemy and the round can still pierce.
 	while true:
@@ -119,6 +129,13 @@ func try_fire() -> bool:
 		if collider is Hurtbox:
 			var hurtbox: Hurtbox = collider
 			passed.append(hurtbox.get_rid())
+			if hurtbox.is_in_group(SCENERY_GROUP):
+				if scenery == null:
+					scenery = hurtbox
+					if position_hit is Vector3:
+						scenery_at = position_hit
+				continue
+			met_enemy = true
 			var hit := HitInfo.make(damage, HitInfo.KIND_BULLET, attacker(), aim, knockback)
 			if hurtbox.take_hit(hit) and hurtbox.health != null and hurtbox.health.is_dead():
 				kills += 1
@@ -129,6 +146,9 @@ func try_fire() -> bool:
 			if position_hit is Vector3:
 				to = position_hit
 			break
+	if scenery != null and not met_enemy:
+		scenery.take_hit(HitInfo.make(damage, HitInfo.KIND_BULLET, attacker(), aim, knockback))
+		to = scenery_at
 	if kills > 0:
 		add_ammo(kills * roundi(tune(&"gun/ammo_per_gun_kill")))
 	fired.emit(from, to)

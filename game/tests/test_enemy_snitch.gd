@@ -732,3 +732,44 @@ func test_with_the_hunt_switched_off_the_snitch_does_nothing() -> bool:
 	check_eq(hunt.runs.size(), 2, "without running anywhere")
 	check(snitch.state != Snitch.State.STOPPED, "it never stops for good while the player lives")
 	return true
+
+
+# --- loudspeakers on inner walls (stage 9) ----------------------------------------
+
+func test_snitch_uses_loudspeakers_on_an_inner_wall() -> bool:
+	_begin()
+	var hunt := FakeHunt.new()
+	var layout := RoomLayout.new()
+	layout.size = Vector2(30.0, 20.0)
+	# A wall 2 m thick in the middle of the floor, open at both ends, with a
+	# loudspeaker on each face. No loudspeaker hangs on the edge of the floor.
+	layout.obstacles = [Rect2(-1.0, -6.0, 2.0, 12.0)]
+	var nav := RoomNav.new(layout)
+	var wall := StaticBody3D.new()
+	wall.collision_layer = Layers.WORLD
+	wall.collision_mask = 0
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(2.0, 2.0, 12.0)
+	var collider := CollisionShape3D.new()
+	collider.shape = shape
+	wall.add_child(collider)
+	wall.position = Vector3(0.0, 1.0, 0.0)
+	_world.add_child(wall)
+	var west := _make_speaker(Vector3(-1.0, 0.0, 0.0), Vector3(-1.0, 0.0, 0.0))
+	var east := _make_speaker(Vector3(1.0, 0.0, 0.0), Vector3(1.0, 0.0, 0.0))
+	var snitch := _make_snitch(Vector3(-8.0, 0.0, 0.0), null, nav)
+	await physics_frames(SETTLE_FRAMES)
+	# 7 m to the west face, about 18 m round the wall to the east one; snitch/min_run is 14.
+	check_eq(hunt.run_speakers, [east] as Array[Node3D], "it runs round the wall to the loudspeaker on its far face")
+	check(await _wait_until(func() -> bool: return not hunt.requests.is_empty(), RUN_FRAMES), "and gets there")
+	check_near(snitch.global_position.x, 1.0 + Snitch.POST_FORWARD, "it stands in front of the east face", 0.25)
+	check_near(absf(snitch.global_position.z), Snitch.POST_SIDE, "to one side of the loudspeaker", 0.25)
+	check(snitch.facing.dot(Vector3.LEFT) > 0.5, "and looks at it")
+	check_eq(snitch.state, Snitch.State.HOLD, "it holds the line")
+
+	# Shot down: the other one is on the other face of the same wall.
+	Events.hunt_call_interrupted.emit(east)
+	check(await _wait_until(func() -> bool: return hunt.requests.size() >= 2, RUN_FRAMES), "after a silenced call it reaches the other loudspeaker")
+	check(hunt.request_speakers[1] == west, "the one on the west face")
+	check_near(snitch.global_position.x, -1.0 - Snitch.POST_FORWARD, "it stands in front of the west face", 0.25)
+	return true

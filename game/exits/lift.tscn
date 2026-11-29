@@ -1,0 +1,115 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://exits/lift.gd" id="1_script"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_floor"]
+albedo_color = Color(0.24, 0.26, 0.3, 1)
+metallic = 0.4
+roughness = 0.5
+
+[sub_resource type="BoxMesh" id="BoxMesh_floor"]
+material = SubResource("StandardMaterial3D_floor")
+size = Vector3(4, 0.02, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_leaf"]
+albedo_color = Color(0.46, 0.5, 0.56, 1)
+roughness = 0.5
+
+[sub_resource type="BoxMesh" id="BoxMesh_leaf"]
+material = SubResource("StandardMaterial3D_leaf")
+size = Vector3(2, 1, 0.12)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_case"]
+albedo_color = Color(0.13, 0.14, 0.18, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_post"]
+material = SubResource("StandardMaterial3D_case")
+size = Vector3(0.14, 1.6, 0.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_header"]
+material = SubResource("StandardMaterial3D_case")
+size = Vector3(4.4, 0.2, 0.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_sign"]
+size = Vector3(4, 0.1, 0.36)
+
+[sub_resource type="BoxMesh" id="BoxMesh_threshold"]
+size = Vector3(4, 0.02, 0.2)
+
+[node name="Lift" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="CabinFloor" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 1)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_floor")
+
+[node name="Doors" type="StaticBody3D" parent="."]
+collision_mask = 0
+
+[node name="LeafLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0.5, 0.1)
+mesh = SubResource("BoxMesh_leaf")
+
+[node name="LeafRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0.5, 0.1)
+mesh = SubResource("BoxMesh_leaf")
+
+[node name="PostLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.08, 0.8, 0.1)
+mesh = SubResource("BoxMesh_post")
+
+[node name="PostRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.08, 0.8, 0.1)
+mesh = SubResource("BoxMesh_post")
+
+[node name="Header" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0.1)
+mesh = SubResource("BoxMesh_header")
+
+[node name="Sign" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.74, 0.1)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_sign")
+
+[node name="Threshold" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, -0.12)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_threshold")
+
+[node name="Light" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, -1)
+light_color = Color(0.2, 1, 0.45, 1)
+light_energy = 1.5
+omni_range = 7.0
+
+[node name="CabinLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 1)
+visible = false
+light_color = Color(0.75, 1, 0.85, 1)
+light_energy = 2.0
+omni_range = 4.0
+
+[node name="Board" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1, 0.1)
+visible = false
+pixel_size = 0.012
+billboard = 1
+no_depth_test = true
+text = "0"
+font_size = 96
+outline_size = 24
+
+[node name="Cargo" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0.1)
+
+[node name="CallZone" type="Area3D" parent="."]
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+
+[node name="CabinZone" type="Area3D" parent="."]
+collision_layer = 0
+collision_mask = 2
+monitorable = false

@@ -10,6 +10,10 @@ extends Node3D
 const ATTACK_HEIGHT := 1.0
 ## A press is tried at least once even when the tuned buffer is zero.
 const MIN_BUFFER_SEC := 0.001
+## A Hurtbox in this group is a thing in the room, not an enemy (the weak slab
+## in the floor). A round flies over it to the enemy behind and lands on it only
+## when it met no enemy on its line.
+const SCENERY_GROUP := &"scenery_hurtboxes"
 
 ## Node with get_aim_direction() (the player). Loadout sets it.
 var aimer: Node = null

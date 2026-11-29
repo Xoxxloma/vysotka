@@ -37,6 +37,12 @@ func _ready() -> void:
 	Events.enemy_hit.connect(_on_enemy_hit)
 
 
+## Puts exactly `count` rounds in the gun, between 0 and its maximum. Call after
+## the loadout is in the tree: the gun loads a full magazine in its _ready().
+func set_ammo(count: int) -> void:
+	gun.set_ammo(count)
+
+
 func _find_aimer() -> Node:
 	var node := get_parent()
 	while node != null:

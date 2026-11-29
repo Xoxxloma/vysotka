@@ -51,6 +51,7 @@ const SLAM_SHAKE := 0.6
 ## While stalking it stops this fraction of `boss/near_range` short of the target.
 const STALK_STOP_RATIO := 0.6
 const SUMMON_DISTANCE := 3.0
+const SUMMON_STEP := 0.5
 const AIM_LINE_LENGTH := 40.0
 ## The charge probe floats this far above the floor so the floor never blocks it.
 const PROBE_LIFT := 0.15
@@ -416,16 +417,18 @@ func _enter_phase_two() -> void:
 		raider.spawn_in(tune(&"boss/summon_telegraph"))
 
 
-## Points spread evenly around the boss, starting at its side; moved to the
-## nearest walkable spot when the room is in the way.
+## Points spread evenly around the boss, starting at its side. Where the room is
+## in the way the point comes closer to the boss until a straight walk leads to
+## it: on a floor of rooms and corridors a raider never appears behind a wall.
 func _summon_point(index: int, count: int) -> Vector3:
 	var angle := PI * 0.5 + TAU * float(index) / float(maxi(count, 1))
-	var point := flat(global_position) + facing.rotated(Vector3.UP, angle) * SUMMON_DISTANCE
+	var here := flat(global_position)
+	var direction := facing.rotated(Vector3.UP, angle)
+	var reach := SUMMON_DISTANCE
 	if room_nav != null:
-		var route := room_nav.find_path(global_position, point)
-		if not route.is_empty():
-			point = route[route.size() - 1]
-	return point
+		while reach > 0.0 and not room_nav.is_walkable_line(here, here + direction * reach):
+			reach -= SUMMON_STEP
+	return here + direction * maxf(reach, 0.0)
 
 
 func _timer_done(delta: float) -> bool:

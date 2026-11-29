@@ -440,3 +440,81 @@ func test_boss_stands_when_target_is_dead() -> bool:
 	await seconds(1.0)
 	check(boss.global_position.is_equal_approx(stopped_at), "the boss stands")
 	return true
+
+
+# --- on a floor of rooms and corridors (stage 9) ----------------------------------
+
+func test_boss_arriving_through_a_spawn_mark_reads_its_hp_then() -> bool:
+	_begin()
+	# The level sets the boss's hit points just before it steps out of the lift.
+	Tuning.add_modifier(&"test_enemy_miniboss", &"boss/hp", Tuning.Op.SET, 60.0)
+	var target := _make_target(Vector3(0.0, 0.0, -6.0), 100.0)
+	var boss := _spawn_boss(Vector3.ZERO, target)
+	boss.spawn_in(0.5)
+	check_near(boss.health.max_hp, 60.0, "boss/hp is read when the boss appears, not when its scene loads")
+	check_near(boss.health.hp, 60.0, "and it has all of them")
+	check(not boss.is_active(), "it arrives with a spawn mark")
+	check(not boss.hurtbox.take_hit(_bullet_hit(5.0)), "and cannot be hurt in it")
+	await physics_frames(20)
+	check_eq(boss.state, Miniboss.State.IDLE, "it does nothing in its spawn mark")
+	check(boss.global_position.is_equal_approx(Vector3.ZERO), "and does not move")
+	check_near(target.health.hp, 100.0, "the target is not hurt")
+	await physics_frames(20)
+	check(boss.is_active(), "after the mark it is active")
+	check(await _wait_until(func() -> bool: return boss.state == Miniboss.State.TELEGRAPH, 120), "and starts an attack")
+
+	# Phase two comes at half of the hit points it really has.
+	boss.hurtbox.take_hit(_bullet_hit(29.0))
+	await physics_frames(SETTLE_FRAMES)
+	check_eq(boss.phase, 1, "31 of 60 is still phase one")
+	boss.hurtbox.take_hit(_bullet_hit(1.0))
+	await physics_frames(SETTLE_FRAMES)
+	check_eq(boss.phase, 2, "30 of 60 is phase two")
+	Tuning.remove_modifiers(&"test_enemy_miniboss")
+	return true
+
+
+func test_summons_do_not_appear_behind_a_wall() -> bool:
+	_begin()
+	var layout := RoomLayout.new()
+	layout.size = Vector2(40.0, 20.0)
+	# A corridor 4 m wide along X. To the north a thick wall; to the south a thin
+	# one with a room behind it.
+	layout.obstacles = [Rect2(-20.0, -10.0, 40.0, 8.0), Rect2(-20.0, 2.0, 40.0, 0.5)]
+	var room_nav := RoomNav.new(layout)
+	var target := _make_target(Vector3(10.0, 0.0, 0.0), 100.0)
+	var boss := _spawn_boss(Vector3.ZERO, target, room_nav)
+	var called: Array[Enemy] = []
+	boss.summoned.connect(func(enemy: Enemy) -> void: called.append(enemy))
+	await physics_frames(SETTLE_FRAMES)
+	check(absf(boss.facing.dot(Vector3.RIGHT)) > 0.9, "control: the boss looks along the corridor, its sides are the walls")
+	var from := boss.global_position
+	boss.hurtbox.take_hit(_bullet_hit(45.0))
+	await physics_frames(SETTLE_FRAMES)
+	check_eq(called.size(), 2, "control: two raiders are called in")
+	for raider in called:
+		var at := raider.global_position
+		check(absf(at.z) < 2.0 - 0.4, "the raider appears in the corridor, at z = %.2f" % at.z)
+		check(room_nav.is_walkable_line(from, at), "with a straight walk between it and the boss")
+		check(Enemy.flat_distance(at, from) > 1.0, "and still beside the boss, not inside it")
+	if called.size() == 2:
+		check(called[0].global_position.z * called[1].global_position.z < 0.0, "one on each side")
+	return true
+
+
+func test_summons_keep_their_distance_in_the_open() -> bool:
+	_begin()
+	var layout := RoomLayout.new()
+	layout.size = Vector2(40.0, 20.0)
+	var room_nav := RoomNav.new(layout)
+	var target := _make_target(Vector3(10.0, 0.0, 0.0), 100.0)
+	var boss := _spawn_boss(Vector3.ZERO, target, room_nav)
+	var called: Array[Enemy] = []
+	boss.summoned.connect(func(enemy: Enemy) -> void: called.append(enemy))
+	await physics_frames(SETTLE_FRAMES)
+	var from := boss.global_position
+	boss.hurtbox.take_hit(_bullet_hit(45.0))
+	await physics_frames(SETTLE_FRAMES)
+	for raider in called:
+		check_near(Enemy.flat_distance(raider.global_position, from), Miniboss.SUMMON_DISTANCE, "with room around it a raider appears at the full distance", 0.2)
+	return true

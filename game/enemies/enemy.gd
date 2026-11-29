@@ -8,6 +8,8 @@
 ## or, for an enemy that waits at its post:
 ##     enemy.spawn_dormant()            # instead of spawn_in(): stands still, can be hurt
 ##     enemy.wake(seconds)              # later: alert mark, then normal behaviour
+## and, right after either, for the one that carries an implant:
+##     enemy.make_carrier(room_rect)    # marked, tougher, never leaves its room
 ##
 ## Subclasses steer by setting `move_velocity` in _tick() (walk_to() / stop()),
 ## list their Tuning keys in _tuning(), react to hits in _on_hit_taken() and
@@ -43,6 +45,18 @@ const DORMANT_FADE := 0.8
 const DORMANT_COLOR := Color(0.2, 0.21, 0.26)
 const DORMANT_GLOW := 0.12
 const WAKE_EPSILON := 0.00001
+## Every living carrier of an implant is in this group.
+const CARRIER_GROUP := &"carriers"
+## Blue means an implant: the carrier and the case it leaves.
+const CARRIER_COLOR := Color(0.1, 0.9, 1.0)
+const CARRIER_RING_MARGIN := 0.3
+const CARRIER_RING_WIDTH := 0.1
+const CARRIER_BEACON_GAP := 0.4
+const CARRIER_BEACON_SPIN := 3.0
+## A carrier's body stays this far inside the edge of its room, plus its radius.
+const HOME_MARGIN := 0.1
+## How fast a carrier that ended up outside its room goes back in, m/s.
+const HOME_RETURN_SPEED := 4.0
 ## Clearance added to the body radius when a wider route grid is requested.
 const NAV_MARGIN := 0.05
 ## Keys every enemy uses. The only place their defaults live.
@@ -50,6 +64,7 @@ const BASE_TUNING: Dictionary[StringName, float] = {
 	&"enemy/knockback_friction": 30.0,
 	&"enemy/separation_radius": 1.3,
 	&"enemy/separation_speed": 3.0,
+	&"carrier/hp_scale": 2.0,
 }
 
 ## Mesh that flashes white when the enemy takes damage. Optional.
@@ -100,6 +115,11 @@ var _path: PackedVector3Array = PackedVector3Array()
 var _path_index: int = 0
 var _path_goal: Vector3 = Vector3.INF
 var _repath_left: float = 0.0
+var _carrier: bool = false
+var _carrier_mark: Node3D
+var _carrier_beacon: Node3D
+## The room a carrier keeps to (x = world X, y = world Z). No area: it has none.
+var _home: Rect2 = Rect2()
 
 
 func _ready() -> void:
@@ -142,6 +162,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _carrier_beacon != null:
+		_carrier_beacon.rotate_y(CARRIER_BEACON_SPIN * delta)
 	if _spawn_left > 0.0:
 		_spawn_left -= delta
 		if _spawn_left <= 0.0:
@@ -158,6 +180,8 @@ func _physics_process(delta: float) -> void:
 	# Dormant enemies keep their posts: neighbours do not push them around.
 	if separation_enabled and not standing and not slips_through:
 		total += _separation()
+	if _home.has_area() and not standing:
+		total = _held_at_home(total, delta)
 	velocity = Vector3(total.x, 0.0, total.z)
 	move_and_slide()
 	_knockback = _knockback.move_toward(Vector3.ZERO, tune(&"enemy/knockback_friction") * delta)
@@ -242,7 +266,9 @@ func wake(delay_sec: float) -> void:
 	_alert_mark.outline_modulate = Color.BLACK
 	_alert_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_alert_mark.no_depth_test = true
-	_alert_mark.position = Vector3(0.0, _body_height() + ALERT_MARK_GAP, 0.0)
+	# Above the beacon of a carrier.
+	var lift := CARRIER_BEACON_GAP if _carrier else 0.0
+	_alert_mark.position = Vector3(0.0, _body_height() + ALERT_MARK_GAP + lift, 0.0)
 	_alert_mark.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_alert_mark)
 	_show_wake_progress()
@@ -256,6 +282,29 @@ func is_dormant() -> bool:
 ## Alive and acting: not in its spawn mark, not dormant, not in its alert mark.
 func is_active() -> bool:
 	return _takes_space() and not _dormant and _wake_left <= 0.0
+
+
+## Call right after spawn_in() or spawn_dormant(): this enemy carries an implant.
+## It gets a blue ring under its feet and a blue beacon above its head, both
+## seen on a dormant body too, `carrier/hp_scale` times the hit points, joins
+## CARRIER_GROUP and announces its death with Events.carrier_died.
+##
+## `home` is its room in the world (x = X, y = Z). A carrier is the master of
+## the flat, not a hunter: it never leaves that rectangle. With the target
+## outside it comes to the point of the room nearest to the target and fights
+## from there. Without an area the carrier goes wherever its kind goes.
+func make_carrier(home: Rect2 = Rect2()) -> void:
+	if _carrier or health == null or health.is_dead():
+		return
+	_carrier = true
+	_home = home
+	add_to_group(CARRIER_GROUP)
+	health.set_max_hp(health.max_hp * tune(&"carrier/hp_scale"))
+	_build_carrier_mark()
+
+
+func is_carrier() -> bool:
+	return _carrier
 
 
 # --- shared behaviour --------------------------------------------------------
@@ -309,7 +358,7 @@ func direction_to_target() -> Vector3:
 ## without nav). The route is rebuilt every REPATH_SEC or when the goal moved.
 func walk_to(goal: Vector3, speed: float, delta: float) -> void:
 	var here := flat(global_position)
-	var flat_goal := flat(goal)
+	var flat_goal := _kept_home(flat(goal))
 	_repath_left -= delta
 	if _repath_left <= 0.0 or _path_goal.distance_to(flat_goal) > REPATH_DISTANCE:
 		_path = nav.find_path(here, flat_goal) if nav != null else PackedVector3Array([flat_goal])
@@ -538,6 +587,84 @@ func _make_dormant_material() -> StandardMaterial3D:
 	return material
 
 
+## The ring lies on the floor and the beacon hangs above the head; neither is
+## part of `visual`, so the dormant look and the spawn mark leave them alone.
+func _build_carrier_mark() -> void:
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = CARRIER_COLOR
+	_carrier_mark = Node3D.new()
+	_carrier_mark.name = "CarrierMark"
+	add_child(_carrier_mark)
+
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = body_radius + CARRIER_RING_MARGIN
+	ring_mesh.outer_radius = body_radius + CARRIER_RING_MARGIN + CARRIER_RING_WIDTH
+	ring_mesh.rings = 32
+	ring_mesh.ring_segments = 4
+	ring_mesh.material = glow
+	var ring := MeshInstance3D.new()
+	ring.name = "Ring"
+	ring.mesh = ring_mesh
+	ring.position = Vector3(0.0, 0.04, 0.0)
+	ring.scale = Vector3(1.0, 0.2, 1.0)
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_carrier_mark.add_child(ring)
+
+	# A sphere of four segments and one ring is a diamond.
+	var beacon_mesh := SphereMesh.new()
+	beacon_mesh.radius = 0.2
+	beacon_mesh.height = 0.52
+	beacon_mesh.radial_segments = 4
+	beacon_mesh.rings = 1
+	beacon_mesh.material = glow
+	var beacon := MeshInstance3D.new()
+	beacon.name = "Beacon"
+	beacon.mesh = beacon_mesh
+	beacon.position = Vector3(0.0, _body_height() + CARRIER_BEACON_GAP, 0.0)
+	beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_carrier_mark.add_child(beacon)
+	_carrier_beacon = beacon
+
+	var light := OmniLight3D.new()
+	light.name = "Light"
+	light.light_color = CARRIER_COLOR
+	light.light_energy = 1.5
+	light.omni_range = 3.5
+	light.position = Vector3(0.0, _body_height() + CARRIER_BEACON_GAP, 0.0)
+	_carrier_mark.add_child(light)
+
+
+## The part of a carrier's room its centre may be in.
+func _home_inside() -> Rect2:
+	var margin := body_radius + HOME_MARGIN
+	var inside := _home.grow(-margin)
+	if inside.size.x <= 0.0 or inside.size.y <= 0.0:
+		# A room smaller than the body: its middle is all there is.
+		return Rect2(_home.get_center(), Vector2.ZERO)
+	return inside
+
+
+## `point` itself, or for a carrier with a room the nearest point of that room.
+func _kept_home(point: Vector3) -> Vector3:
+	if not _home.has_area():
+		return point
+	var inside := _home_inside()
+	var kept := Vector2(point.x, point.z).clamp(inside.position, inside.end)
+	return Vector3(kept.x, 0.0, kept.y)
+
+
+## What is left of `wanted` (m/s) when a carrier may not leave its room: the
+## step ends at the edge. One that is outside already (thrown out by a blow)
+## comes back at HOME_RETURN_SPEED.
+func _held_at_home(wanted: Vector3, delta: float) -> Vector3:
+	if delta <= 0.0:
+		return wanted
+	var here := flat(global_position)
+	var allowed := (_kept_home(here + flat(wanted) * delta) - here) / delta
+	return allowed.limit_length(maxf(flat(wanted).length(), HOME_RETURN_SPEED))
+
+
 ## Height of the body capsule; a standing actor's 1.8 m when there is none.
 func _body_height() -> float:
 	for child in get_children():
@@ -597,4 +724,12 @@ func _on_damaged(hit: HitInfo) -> void:
 
 func _on_died(hit: HitInfo) -> void:
 	Events.enemy_died.emit(self, hit)
+	if _carrier:
+		# A body that outlives its death (a respawning dummy) carries nothing more.
+		_carrier = false
+		remove_from_group(CARRIER_GROUP)
+		_carrier_mark.queue_free()
+		_carrier_mark = null
+		_carrier_beacon = null
+		Events.carrier_died.emit(self, global_position)
 	_die(hit)
