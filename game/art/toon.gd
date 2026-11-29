@@ -138,7 +138,9 @@ static func toon_material(source: Material, to_mode: Mode) -> ShaderMaterial:
 ## made once per texture and kept in its metadata.
 static func with_mipmaps(texture: Texture2D) -> Texture2D:
 	if texture.has_meta(META_MIPMAPPED):
-		return texture.get_meta(META_MIPMAPPED)
+		# true: the texture has its own mipmaps (a reference to itself would never be freed).
+		var kept: Variant = texture.get_meta(META_MIPMAPPED)
+		return texture if kept is bool else kept
 	var mipmapped := texture
 	var image := texture.get_image()
 	if image != null and not image.is_empty() and not image.has_mipmaps():
@@ -146,7 +148,7 @@ static func with_mipmaps(texture: Texture2D) -> Texture2D:
 			image.decompress()
 		image.generate_mipmaps()
 		mipmapped = ImageTexture.create_from_image(image)
-	texture.set_meta(META_MIPMAPPED, mipmapped)
+	texture.set_meta(META_MIPMAPPED, mipmapped if mipmapped != texture else true)
 	return mipmapped
 
 
