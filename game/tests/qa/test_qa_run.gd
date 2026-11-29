@@ -5,24 +5,8 @@ extends "res://tests/qa/qa_base.gd"
 const C := &"creep"
 const B := &"brute"
 const S := &"support"
-## The table of section 8 (D-036): the waves of every fight room. The places of
-## the jumper and the kamikaze stay empty while they are not in the game.
+## The table of section 8 (D-038: the author chose it; `level/waves_legacy` = 1 by default).
 const WAVES: Dictionary[String, Array] = {
-	"1·1": [{C: 3}, {C: 4}],
-	"1·2": [{C: 4}, {C: 4}],
-	"1·3": [{B: 1}, {B: 1, C: 3}],
-	"1·4": [{C: 4}, {B: 1, C: 3}],
-	"1·5": [{S: 1, C: 2}, {S: 1, B: 1, C: 3}],
-	"1·6": [{C: 2}, {S: 1, B: 1, C: 3}],
-	"2·1": [{S: 1, C: 4}, {B: 1, C: 3}],
-	"2·2": [{C: 3}, {S: 1, B: 1, C: 3}],
-	"2·3": [{B: 1, C: 2}, {B: 1, S: 1, C: 3}],
-	"2·4": [{S: 1, C: 4}, {B: 1, C: 3}],
-	"2·5": [{S: 2, C: 3}, {B: 2, C: 2}],
-	"2·6": [{S: 1, C: 4}, {B: 1, S: 2, C: 2}, {B: 2, S: 1, C: 2}],
-}
-## The table before D-036 (rules up to e2d75ca), which `level/waves_legacy` = 1 puts back.
-const WAVES_LEGACY: Dictionary[String, Array] = {
 	"1·1": [{C: 3}, {C: 4}],
 	"1·2": [{C: 4}, {C: 4}],
 	"1·3": [{B: 1}, {B: 1, C: 3}],
@@ -35,6 +19,22 @@ const WAVES_LEGACY: Dictionary[String, Array] = {
 	"2·4": [{S: 1, C: 5}, {B: 2, C: 3}],
 	"2·5": [{S: 2, C: 4}, {B: 2, C: 3}],
 	"2·6": [{S: 1, C: 6}, {B: 1, S: 2, C: 3}, {B: 2, S: 1, C: 4}],
+}
+## The table of D-035 under `level/waves_legacy` = 0 (section 8): the places of the
+## jumper and the kamikaze stay empty while they are not in the game.
+const WAVES_D035: Dictionary[String, Array] = {
+	"1·1": [{C: 3}, {C: 4}],
+	"1·2": [{C: 4}, {C: 4}],
+	"1·3": [{B: 1}, {B: 1, C: 3}],
+	"1·4": [{C: 4}, {B: 1, C: 3}],
+	"1·5": [{S: 1, C: 2}, {S: 1, B: 1, C: 3}],
+	"1·6": [{C: 2}, {S: 1, B: 1, C: 3}],
+	"2·1": [{S: 1, C: 4}, {B: 1, C: 3}],
+	"2·2": [{C: 3}, {S: 1, B: 1, C: 3}],
+	"2·3": [{B: 1, C: 2}, {B: 1, S: 1, C: 3}],
+	"2·4": [{S: 1, C: 4}, {B: 1, C: 3}],
+	"2·5": [{S: 2, C: 3}, {B: 2, C: 2}],
+	"2·6": [{S: 1, C: 4}, {B: 1, S: 2, C: 2}, {B: 2, S: 1, C: 2}],
 }
 ## The elite places of section 8 in the order `level/elites` switches them on.
 const ELITE_ORDER: Array[Array] = [
@@ -149,14 +149,14 @@ func test_whole_run_rooms_waves_shafts_and_three_elites() -> bool:
 	return true
 
 
-## `level/waves_legacy` = 1 (D-036, for the author's before / after session) puts
-## back the waves before D-036; the elites stand where they stood.
-func test_the_legacy_knob_puts_back_the_waves_before_d036() -> bool:
-	await _start(1925, FAST.merged({&"level/waves_legacy": 1.0}))
+## `level/waves_legacy` = 0 (section 8, D-038) gives the table of D-035 with the
+## places of the jumper and the kamikaze empty; the elites stand where they stand.
+func test_waves_legacy_0_gives_the_table_of_d035() -> bool:
+	await _start(1925, FAST.merged({&"level/waves_legacy": 0.0}))
 	await _play(Door.KIND_FIGHT)
 	check_eq(director.state, RunDirector.State.VICTORY, "control: the run is won")
-	for label: String in WAVES_LEGACY:
-		_check_waves(label, WAVES_LEGACY)
+	for label: String in WAVES_D035:
+		_check_waves(label, WAVES_D035)
 	_check_elites(3)
 	await finish()
 	return true
@@ -200,14 +200,14 @@ func test_next_wave_comes_when_the_last_one_dies_or_after_45_s() -> bool:
 	return true
 
 
-func test_cleared_room_heals_10_opens_the_far_doors_and_waits() -> bool:
+func test_cleared_room_heals_nothing_opens_the_far_doors_and_waits() -> bool:
 	await _start(1906, FAST)
 	player.health.apply_hit(HitInfo.make(50.0 * (1.0 + rules_bonus(9.0)), HitInfo.KIND_AREA))
 	check_near(player.health.hp, 50.0, "control: 50 health")
 	await clear_room()
 	await game_seconds(0.1)
 	check_eq(director.state, RunDirector.State.CLEARED, "§8.3 the room is cleared")
-	check_near(player.health.hp, 60.0, "§1.4/§8.3 +10 health after a fight room")
+	check_near(player.health.hp, 50.0, "§1.4/§8.3 a cleared fight room heals nothing (D-038)")
 	var open: Array[Door] = []
 	for door in arena.get_doors():
 		if door.is_open():
@@ -222,12 +222,7 @@ func test_cleared_room_heals_10_opens_the_far_doors_and_waits() -> bool:
 	check(player.control_enabled, "§8.3 he walks freely")
 	check(await walk_through(Door.KIND_NEXT), "§8.3 walking into the door takes him on")
 	check_eq(director.run.room, 2, "§8.3 to the next room")
-	check_near(player.health.hp, 60.0, "§1.4 a door heals nothing")
-	# At 95 the heal stops at the maximum.
-	player.health.heal(35.0)
-	await clear_room()
-	await game_seconds(0.1)
-	check_near(player.health.hp, 100.0, "§8.3 healing never goes over 100")
+	check_near(player.health.hp, 50.0, "§1.4 a door heals nothing")
 	await finish()
 	return true
 
@@ -285,7 +280,7 @@ func test_door_takes_a_push_into_the_wall_of_0_15_s_not_a_diagonal() -> bool:
 	return true
 
 
-func test_third_room_offers_rest_and_fight_the_rest_takes_25_psychosis_and_heals_nothing() -> bool:
+func test_third_room_offers_rest_and_fight_the_rest_takes_25_psychosis_and_heals_30() -> bool:
 	await _start(1907, FAST.merged({&"psychosis/start_accumulated": 40.0}))
 	await _play(Door.KIND_FIGHT, 2)
 	check_eq(room_label(), "1·3", "control: in 1·3")
@@ -295,9 +290,10 @@ func test_third_room_offers_rest_and_fight_the_rest_takes_25_psychosis_and_heals
 		if door.is_open():
 			labels.append(door.get_label())
 	check_eq(labels, PackedStringArray(["ОТДЫХ: психоз −25", "БОЙ"]), "§8.4 after the third room two doors, signed")
-	player.health.apply_hit(HitInfo.make(30.0, HitInfo.KIND_AREA))
+	player.health.apply_hit(HitInfo.make(60.0, HitInfo.KIND_AREA))
 	await game_seconds(0.7)
 	var hp := player.health.hp
+	check(hp < 70.0, "control: the hero is wounded: %.1f" % hp)
 	var accumulated := drum.psychosis_accumulated()
 	check(await walk_through(Door.KIND_REST), "control: through the rest door")
 	var info := director.room_info()
@@ -306,7 +302,7 @@ func test_third_room_offers_rest_and_fight_the_rest_takes_25_psychosis_and_heals
 	check_eq(waves.alive_count(), 0, "§8.5 no enemies")
 	check_near(drum.psychosis_accumulated(), accumulated - 25.0, "§5.3/§8.5 accumulated psychosis -25 on entering")
 	check(has_caption_with(PackedStringArray(["ОТДЫХ", "25"])), "§8.5 a caption says so")
-	check_near(player.health.hp, hp, "§1.4/§8.5 the rest room does not heal")
+	check_near(player.health.hp, hp + RULES[&"rest/heal"], "§1.4/§8.5 the rest room heals %s on entering (D-038)" % RULES[&"rest/heal"])
 	var open := 0
 	for door in arena.get_doors():
 		if door.is_open():
@@ -322,6 +318,7 @@ func test_third_room_offers_rest_and_fight_the_rest_takes_25_psychosis_and_heals
 	check_eq(director.room_info()["kind"], &"rest", "control: in the rest room")
 	check_near(drum.psychosis_accumulated(), 0.0, "§5.3 accumulated never goes below 0")
 	check(has_caption_with(PackedStringArray(["ОТДЫХ", "10"])), "§8.5 the caption on entering says what was really taken (10); the door says 25")
+	check_near(player.health.hp, player.health.max_hp, "§1.4 the rest's +30 never goes over the maximum (the hero came in whole)")
 	await finish()
 	return true
 
@@ -339,7 +336,7 @@ func test_fight_door_leads_to_an_ordinary_fight() -> bool:
 	return true
 
 
-func test_second_level_heals_50_resets_the_install_and_keeps_the_drum() -> bool:
+func test_second_level_heals_25_resets_the_install_and_keeps_the_drum() -> bool:
 	await _start(1910, FAST.merged({&"psychosis/start_accumulated": 20.0}))
 	drum.install(1, &"ram")
 	director.run.install_used = true
@@ -352,7 +349,7 @@ func test_second_level_heals_50_resets_the_install_and_keeps_the_drum() -> bool:
 	var accumulated := drum.psychosis_accumulated()
 	check(await walk_through(Door.KIND_NEXT), "control: through the door of 1·6")
 	check_eq(room_label(), "2·1", "§8.6 after 1·6 comes the second level")
-	check_near(player.health.hp, hp + 50.0, "§1.4/§8.6 +50 health on entering it")
+	check_near(player.health.hp, hp + RULES[&"level/heal"], "§1.4/§8.6 +%s health on entering it (D-038)" % RULES[&"level/heal"])
 	check(not director.is_install_used(), "§8.6 the install of the level is free again")
 	check_eq(drum.drum.module_at(1), &"ram", "§5.6 the modules live through both levels")
 	check_near(drum.psychosis_accumulated(), accumulated, "§5.6 psychosis too")

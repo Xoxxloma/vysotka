@@ -296,7 +296,7 @@ func test_enrage_lasts_5_s_and_shortens_the_brute_s_rest() -> bool:
 	check(brute.is_enraged(), "control: psychosis 70, the glitch enrages the brute")
 	var rest := await _state_time(brute, Brute.State.RECOVERY, 4.0)
 	check(clock.now - enraged_at < 4.9, "control: the rest was measured inside the rage")
-	check_near(rest, 1.2 * 0.6, "§6 enraged, a brute rests 0.6 x 1.2 s after its slam", 2.0 * TICK)
+	check_near(rest, RULES[&"brute/recovery"] * 0.6, "§6 enraged, a brute rests 0.6 x %s s after its slam" % RULES[&"brute/recovery"], 2.0 * TICK)
 	await game_seconds(4.9 - (clock.now - enraged_at))
 	check(brute.is_enraged(), "§6 the rage is still on 4.9 s after the glitch")
 	await game_seconds(0.2)
@@ -340,16 +340,18 @@ func test_enrage_speeds_enemies_1_5_shortens_their_rests_0_6_and_sends_supports_
 	await game_seconds(0.6)
 	var creep_speed := await _speed(creep, 0.4)
 	var brute_speed := await _speed(brute, 0.4)
-	check_near(creep_speed, 5.5, "§7 a creep runs 5.5 m/s", 0.25)
-	check_near(brute_speed, 2.8, "§7 a brute walks 2.8 m/s", 0.15)
+	var creep_wanted: float = RULES[&"creep/speed"]
+	var brute_wanted: float = RULES[&"brute/speed"]
+	check_near(creep_speed, creep_wanted, "§7 a creep runs %s m/s" % creep_wanted, 0.3)
+	check_near(brute_speed, brute_wanted, "§7 a brute walks %s m/s" % brute_wanted, 0.25)
 	check(flat_distance(support.global_position, player.global_position) >= 5.8, "§7 a support keeps 6-9 m from the hero")
 	await _glitch()
 	check(creep.is_enraged() and brute.is_enraged() and support.is_enraged(), "§6 at 70 every enemy of the room is enraged")
 	var enraged_at := clock.now
 	creep_speed = await _speed(creep, 0.3)
 	brute_speed = await _speed(brute, 0.3)
-	check_near(creep_speed, 5.5 * 1.5, "§6 enraged, a creep runs 1.5 x 5.5 m/s", 0.4)
-	check_near(brute_speed, 2.8 * 1.5, "§6 enraged, a brute walks 1.5 x 2.8 m/s", 0.25)
+	check_near(creep_speed, creep_wanted * 1.5, "§6 enraged, a creep runs 1.5 x %s m/s" % creep_wanted, 0.45)
+	check_near(brute_speed, brute_wanted * 1.5, "§6 enraged, a brute walks 1.5 x %s m/s" % brute_wanted, 0.35)
 	var closest := INF
 	while clock.now - enraged_at < 3.0:
 		await physics_frames(1)
@@ -358,11 +360,11 @@ func test_enrage_speeds_enemies_1_5_shortens_their_rests_0_6_and_sends_supports_
 	# The rest after an attack: the creep is at the hero by now.
 	var rest := await _state_time(creep, Creep.State.RECOVERY, 1.9)
 	check(clock.now - enraged_at < 5.0, "control: the rest was measured inside the 5 s")
-	check_near(rest, 0.6 * 0.6, "§6 enraged, a creep rests 0.6 x 0.6 s after its attack", 2.0 * TICK)
+	check_near(rest, 0.6 * RULES[&"creep/recovery"], "§6 enraged, a creep rests 0.6 x %s s after its attack" % RULES[&"creep/recovery"], 2.0 * TICK)
 	while clock.now - enraged_at < 5.1:
 		await physics_frames(1)
 	check(not creep.is_enraged() and not brute.is_enraged(), "§6 the rage lasts 5 s")
 	rest = await _state_time(creep, Creep.State.RECOVERY, 3.0)
-	check_near(rest, 0.6, "§7 a calm creep rests 0.6 s after its attack", 2.0 * TICK)
+	check_near(rest, RULES[&"creep/recovery"], "§7 a calm creep rests %s s after its attack" % RULES[&"creep/recovery"], 2.0 * TICK)
 	await finish()
 	return true

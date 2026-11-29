@@ -62,7 +62,7 @@ func test_no_damage_by_touch() -> bool:
 	return true
 
 
-func test_creep_winds_up_0_5_s_from_3_5_m_lunges_for_8_and_rests_0_6_s() -> bool:
+func test_creep_winds_up_0_4_s_from_2_m_lunges_for_8_and_rests_0_4_s() -> bool:
 	await _setup(1803)
 	var creep := spawn(&"creep", HERO + Vector3(6.0, 0.0, 0.0), true) as Creep
 	check_near(creep.health.max_hp, 30.0, "§7 a creep has 30 health")
@@ -71,21 +71,22 @@ func test_creep_winds_up_0_5_s_from_3_5_m_lunges_for_8_and_rests_0_6_s() -> bool
 		await physics_frames(1)
 		waited += 1
 	var from_hero := flat_distance(creep.global_position, player.global_position)
-	# Rules 7 (D-036): the windup begins 3.5 m from the hero.
-	check(from_hero <= 3.55 and from_hero > 3.0, "§7 the creep winds up from 3.5 m: %.2f m" % from_hero)
+	# Rules 7 (D-038): the windup begins 2 m from the hero.
+	var reach: float = RULES[&"creep/attack_range"]
+	check(from_hero <= reach + 0.05 and from_hero > reach - 0.5, "§7 the creep winds up from %s m: %.2f m" % [reach, from_hero])
 	check(creep.telegraph.visible, "§7 its arc is drawn on the floor")
 	var hp := player.health.hp
 	var windup := clock.now
 	while creep.state == Creep.State.WINDUP:
 		await physics_frames(1)
-	check_near(clock.now - windup, 0.5, "§7 the windup lasts 0.5 s", 2.0 * TICK)
+	check_near(clock.now - windup, RULES[&"creep/windup"], "§7 the windup lasts %s s" % RULES[&"creep/windup"], 2.0 * TICK)
 	while creep.state == Creep.State.LUNGE:
 		await physics_frames(1)
 	check_near(hp - player.health.hp, 8.0 / (1.0 + rules_bonus(START_PSYCHOSIS)), "§7 the lunge hits for 8 (less the psychosis defence)", 0.01)
 	var rest := clock.now
 	while creep.state == Creep.State.RECOVERY:
 		await physics_frames(1)
-	check_near(clock.now - rest, 0.6, "§7 then it stands 0.6 s", 2.0 * TICK)
+	check_near(clock.now - rest, RULES[&"creep/recovery"], "§7 then it stands %s s" % RULES[&"creep/recovery"], 2.0 * TICK)
 	# The direction is fixed when the windup begins: a step aside makes it miss.
 	await game_seconds(0.7)
 	waited = 0
@@ -140,7 +141,7 @@ func test_the_creep_lunges_2_4_m_and_strikes_1_6_m_from_where_it_is() -> bool:
 	return true
 
 
-func test_brute_slams_a_3_2_m_circle_after_1_1_s_for_25_and_rests_1_2_s() -> bool:
+func test_brute_slams_a_3_2_m_circle_after_0_8_s_for_25_and_rests_0_8_s() -> bool:
 	await _setup(1804)
 	var brute := spawn(&"brute", HERO + Vector3(5.0, 0.0, 0.0), true) as Brute
 	check_near(brute.health.max_hp, 120.0, "§7 a brute has 120 health")
@@ -158,12 +159,12 @@ func test_brute_slams_a_3_2_m_circle_after_1_1_s_for_25_and_rests_1_2_s() -> boo
 	var telegraph := clock.now
 	while brute.state == Brute.State.TELEGRAPH:
 		await physics_frames(1)
-	check_near(clock.now - telegraph, 1.1, "§7 the windup lasts 1.1 s", 2.0 * TICK)
+	check_near(clock.now - telegraph, RULES[&"brute/telegraph"], "§7 the windup lasts %s s" % RULES[&"brute/telegraph"], 2.0 * TICK)
 	check_near(hp - player.health.hp, 25.0 / (1.0 + rules_bonus(START_PSYCHOSIS)), "§7 3.1 m from the centre the slam hits for 25 (less the defence)", 0.01)
 	var rest := clock.now
 	while brute.state == Brute.State.RECOVERY:
 		await physics_frames(1)
-	check_near(clock.now - rest, 1.2, "§7 then it rests 1.2 s", 2.0 * TICK)
+	check_near(clock.now - rest, RULES[&"brute/recovery"], "§7 then it rests %s s" % RULES[&"brute/recovery"], 2.0 * TICK)
 	# The next slam, the hero 3.3 m from its centre: outside the circle.
 	waited = 0
 	while brute.state != Brute.State.TELEGRAPH and waited < 300:
