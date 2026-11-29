@@ -26,10 +26,12 @@ const HEIGHT := 2.6
 const DEPTH := 1.2
 ## How long the player has to push into the doorway to go through it.
 const PUSH_SEC := 0.15
-## The move input counts as pushing into the door from this cosine on: within
-## about 30 degrees of straight into the wall. A keyboard diagonal (45 degrees)
-## is running along the wall, not into it.
-const PUSH_COS := 0.85
+## The move input counts as pushing into the door within this many degrees of
+## straight into the wall, the edge included (rules, section 8.3). A keyboard
+## diagonal (45 degrees) is running along the wall, not into it.
+const PUSH_DEG := 30.0
+## Rounding slack of the edge: a push of exactly PUSH_DEG counts.
+const PUSH_EDGE := 0.000001
 ## A stick tilted less than this is not pushing anywhere.
 const PUSH_MIN_INPUT := 0.2
 const COLOR_CLOSED := Color(0.05, 0.05, 0.07)
@@ -162,6 +164,7 @@ func _player_pushes_in() -> bool:
 	if not _trigger.monitoring:
 		return false
 	var into := -global_basis.z
+	var edge := cos(deg_to_rad(PUSH_DEG)) - PUSH_EDGE
 	for body: Node3D in _trigger.get_overlapping_bodies():
 		var player := body as Player
 		if player == null:
@@ -169,6 +172,6 @@ func _player_pushes_in() -> bool:
 		var wanted := player.get_move_input()
 		if wanted.length() < PUSH_MIN_INPUT:
 			continue
-		if wanted.normalized().dot(into) >= PUSH_COS:
+		if wanted.normalized().dot(into) >= edge:
 			return true
 	return false

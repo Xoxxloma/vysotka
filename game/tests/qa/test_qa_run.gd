@@ -249,10 +249,9 @@ func test_door_takes_a_push_into_the_wall_of_0_15_s_not_a_diagonal() -> bool:
 	var slanted := await _push_door(25.0, 1.0)
 	check(slanted > 0.0, "§8.3 a push 25 deg off the wall still goes through")
 	await clear_room()
-	# ДЕФЕКТ Q-2: по правилам (§8.3) толчок — не больше 30° от стены; игра
-	# принимает и 31° (порог cos = 0.85, это 31.8°). Тест проверяет нынешнее поведение.
+	# Q-2 (fixed): rules 8.3, no more than 30 degrees off the wall; 31 is too much.
 	var over := await _push_door(31.0, 1.0)
-	check(over > 0.0, "ДЕФЕКТ Q-2: §8.3 a push 31 deg off the wall should not count; the game takes it")
+	check_eq(over, -1.0, "§8.3 a push 31 deg off the wall does not go through the door")
 	await finish()
 	return true
 

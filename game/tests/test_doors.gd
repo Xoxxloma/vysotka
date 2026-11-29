@@ -239,6 +239,37 @@ func test_sliding_along_the_wall_on_a_diagonal_key_does_not_leave() -> bool:
 	return true
 
 
+## Pushes from the doorway `degrees` off straight into the far wall (a stick) for
+## 0.4 s; true when the door took the player.
+func _push_at(degrees: float) -> bool:
+	var arena := _arena(&"open")
+	var door := arena.get_doors()[0]
+	door.open(Door.KIND_NEXT, "ДАЛЬШЕ")
+	var entered := [0]
+	door.entered.connect(func(_kind: StringName) -> void: entered[0] += 1)
+	var player := _player(Vector3(0.0, 0.0, -6.5))
+	await physics_frames(3)
+	var angle := deg_to_rad(degrees)
+	Input.action_press(&"move_up", cos(angle))
+	Input.action_press(&"move_right", sin(angle))
+	await seconds(0.4)
+	Input.action_release(&"move_up")
+	Input.action_release(&"move_right")
+	player.queue_free()
+	arena.queue_free()
+	await physics_frames(2)
+	return entered[0] == 1
+
+
+func test_a_push_counts_up_to_30_degrees_off_the_wall() -> bool:
+	# Rules 8.3: no more than 30 degrees off the wall, the edge included.
+	check(await _push_at(0.0), "straight into the wall goes through")
+	check(await _push_at(30.0), "30 degrees off still goes through")
+	check(not await _push_at(31.0), "31 degrees off does not")
+	check(not await _push_at(45.0), "nor does a keyboard diagonal")
+	return true
+
+
 func test_a_stunned_player_does_not_go_through() -> bool:
 	var arena := _arena(&"open")
 	var door := arena.get_doors()[0]
