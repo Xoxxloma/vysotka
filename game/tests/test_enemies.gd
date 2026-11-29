@@ -22,7 +22,7 @@ func test_dummy_follows_enemy_contract() -> bool:
 	check_eq(dummy.collision_layer, Layers.ENEMY_BODY, "body layer")
 	check_eq(
 		dummy.collision_mask,
-		Layers.WORLD | Layers.PLAYER_BODY | Layers.ENEMY_BODY,
+		Layers.WORLD | Layers.PLAYER_BODY | Layers.ENEMY_BODY | Layers.RAIL,
 		"body mask"
 	)
 	check(dummy.get_node_or_null(^"Health") is Health, "child Health")

@@ -1,7 +1,8 @@
 ## The brute: walks at the target and slams the area around itself. The circle
 ## is fixed where the brute stood when the telegraph began and grows on the
 ## floor until it lands: hitting it up close is fine, staying is not.
-## Pushed four times weaker than others and never staggered by punches.
+## Pushed four times weaker than others, never staggered by punches and never
+## grabbed; a thrown enemy stops at it. Modules stun it like anybody else.
 class_name Brute
 extends Enemy
 
@@ -45,6 +46,15 @@ func slam_centre() -> Vector3:
 	return _slam_centre
 
 
+## Too heavy to lift: the player's grab is refused.
+func can_be_grabbed() -> bool:
+	return false
+
+
+func stops_thrown() -> bool:
+	return true
+
+
 func _tuning() -> Dictionary[StringName, float]:
 	return TUNING
 
@@ -55,6 +65,11 @@ func _max_hp() -> float:
 
 func _knockback_scale() -> float:
 	return tune(&"brute/knockback_scale")
+
+
+## Stunned by a module: the slam being telegraphed never lands.
+func _interrupt() -> void:
+	_enter(State.IDLE)
 
 
 func _tick(delta: float) -> void:
@@ -70,7 +85,7 @@ func _tick(delta: float) -> void:
 			if distance_to_target() <= tune(&"brute/attack_range") and has_clear_line(target.global_position):
 				_enter(State.TELEGRAPH)
 				return
-			walk_to(target.global_position, tune(&"brute/speed"), delta)
+			walk_to(target.global_position, tune(&"brute/speed") * pace(), delta)
 			if move_velocity.length_squared() > 0.0001:
 				face(move_velocity)
 		State.TELEGRAPH:
@@ -105,7 +120,7 @@ func _enter(next: State) -> void:
 		State.RECOVERY:
 			stop()
 			telegraph.clear()
-			_state_left = tune(&"brute/recovery")
+			_state_left = tune(&"brute/recovery") * rest_scale()
 
 
 func _draw_circle() -> void:

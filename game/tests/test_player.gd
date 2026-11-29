@@ -108,7 +108,7 @@ func test_scene_matches_the_actor_contract() -> bool:
 	var player := _spawn()
 	check(player.is_in_group(&"player"), "player is in the `player` group")
 	check_eq(player.collision_layer, Layers.PLAYER_BODY, "body layer")
-	check_eq(player.collision_mask, Layers.WORLD | Layers.ENEMY_BODY, "body mask")
+	check_eq(player.collision_mask, Layers.WORLD | Layers.ENEMY_BODY | Layers.RAIL, "body mask")
 	check_eq(player.hurtbox.collision_layer, Layers.PLAYER_HURTBOX, "hurtbox layer")
 	check_eq(player.hurtbox.collision_mask, 0, "hurtbox mask")
 	check(player.hurtbox.health == player.health, "hurtbox is wired to the player's Health")

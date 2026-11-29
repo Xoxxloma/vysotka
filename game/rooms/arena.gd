@@ -1,5 +1,7 @@
-## Builds the placeholder geometry of one room from a RoomLayout:
-## floor, four walls and obstacle blocks, all StaticBody3D on the `world` layer.
+## Builds the placeholder geometry of one room from a RoomLayout: floor, four
+## walls and obstacle blocks, all StaticBody3D on the `world` layer, and the open
+## lift shaft: a black pit with a yellow-and-black edge and a body on the `rail`
+## layer, which holds the player always and an enemy while it walks by itself.
 class_name Arena
 extends Node3D
 
@@ -14,6 +16,16 @@ const COLOR_WALL := Color(0.19, 0.2, 0.26)
 const COLOR_OBSTACLE := Color(0.24, 0.25, 0.33)
 const COLOR_ACCENT_A := Color(1.0, 0.15, 0.6)
 const COLOR_ACCENT_B := Color(0.1, 0.9, 1.0)
+const COLOR_SHAFT := Color(0.0, 0.0, 0.0)
+const COLOR_RAIL_YELLOW := Color(1.0, 0.85, 0.0)
+const COLOR_RAIL_BLACK := Color(0.03, 0.03, 0.03)
+## The room is in this group: enemies ask it where the shaft is.
+const GROUP := &"arena"
+## The edge of the shaft: its width, its height and the length of one stripe.
+const RAIL_WIDTH := 0.25
+const RAIL_VISUAL_HEIGHT := 0.12
+const RAIL_STRIPE := 0.5
+const SHAFT_LIFT := 0.02
 
 @export var layout: RoomLayout
 
@@ -24,6 +36,7 @@ var _geometry: Node3D
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	if layout == null:
 		layout = default_layout()
 	build(layout)
@@ -75,8 +88,27 @@ func build(new_layout: RoomLayout) -> void:
 		_add_block("Obstacle%d" % i, Vector3(centre.x, layout.obstacle_height * 0.5, centre.y),
 			Vector3(rect.size.x, layout.obstacle_height, rect.size.y), COLOR_OBSTACLE)
 
+	if layout.has_shaft():
+		_add_shaft(layout.shaft)
+
 	_add_accent_light("AccentWest", Vector3(-half.x + 1.5, 2.4, -half.y + 1.5), COLOR_ACCENT_A)
 	_add_accent_light("AccentEast", Vector3(half.x - 1.5, 2.4, -half.y + 1.5), COLOR_ACCENT_B)
+
+
+## True when `world_point` is over the open lift shaft of this room.
+func shaft_at(world_point: Vector3) -> bool:
+	if layout == null or not layout.has_shaft():
+		return false
+	var local := to_local(world_point)
+	return layout.shaft.has_point(Vector2(local.x, local.z))
+
+
+## The shaft of this room in world coordinates (x = world X, y = world Z); no area when there is none.
+func get_shaft() -> Rect2:
+	if layout == null or not layout.has_shaft():
+		return Rect2()
+	var corner := to_global(Vector3(layout.shaft.position.x, 0.0, layout.shaft.position.y))
+	return Rect2(Vector2(corner.x, corner.z), layout.shaft.size)
 
 
 ## Inner playable rectangle on XZ (x = world X, y = world Z).
@@ -125,6 +157,66 @@ func _add_block(
 	mesh.material = material
 	mesh_instance.mesh = mesh
 	body.add_child(mesh_instance)
+
+
+## The pit, its striped edge and the body that keeps walkers out.
+func _add_shaft(rect: Rect2) -> void:
+	var centre := rect.get_center()
+	var body := StaticBody3D.new()
+	body.name = "Shaft"
+	body.collision_layer = Layers.RAIL
+	body.collision_mask = 0
+	body.position = Vector3(centre.x, WALL_HEIGHT * 0.5, centre.y)
+	_geometry.add_child(body)
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(rect.size.x, WALL_HEIGHT, rect.size.y)
+	var collision := CollisionShape3D.new()
+	collision.shape = shape
+	body.add_child(collision)
+
+	var pit_mesh := PlaneMesh.new()
+	pit_mesh.size = rect.size
+	var black := StandardMaterial3D.new()
+	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	black.albedo_color = COLOR_SHAFT
+	pit_mesh.material = black
+	var pit := MeshInstance3D.new()
+	pit.name = "Pit"
+	pit.mesh = pit_mesh
+	pit.position = Vector3(0.0, -WALL_HEIGHT * 0.5 + SHAFT_LIFT, 0.0)
+	body.add_child(pit)
+
+	# Stripes along the four sides, yellow and black in turn.
+	var yellow := StandardMaterial3D.new()
+	yellow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	yellow.albedo_color = COLOR_RAIL_YELLOW
+	var dark := StandardMaterial3D.new()
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dark.albedo_color = COLOR_RAIL_BLACK
+	var rail := Node3D.new()
+	rail.name = "Rail"
+	rail.position = Vector3(0.0, -WALL_HEIGHT * 0.5, 0.0)
+	body.add_child(rail)
+	var half := rect.size * 0.5
+	var count_x := maxi(roundi(rect.size.x / RAIL_STRIPE), 1)
+	var count_z := maxi(roundi(rect.size.y / RAIL_STRIPE), 1)
+	for side: float in [-1.0, 1.0]:
+		for i in count_x:
+			var stripe := BoxMesh.new()
+			stripe.size = Vector3(rect.size.x / count_x, RAIL_VISUAL_HEIGHT, RAIL_WIDTH)
+			stripe.material = yellow if i % 2 == 0 else dark
+			var piece := MeshInstance3D.new()
+			piece.mesh = stripe
+			piece.position = Vector3(-half.x + (float(i) + 0.5) * rect.size.x / count_x, RAIL_VISUAL_HEIGHT * 0.5, side * (half.y - RAIL_WIDTH * 0.5))
+			rail.add_child(piece)
+		for i in count_z:
+			var stripe := BoxMesh.new()
+			stripe.size = Vector3(RAIL_WIDTH, RAIL_VISUAL_HEIGHT, rect.size.y / count_z)
+			stripe.material = dark if i % 2 == 0 else yellow
+			var piece := MeshInstance3D.new()
+			piece.mesh = stripe
+			piece.position = Vector3(side * (half.x - RAIL_WIDTH * 0.5), RAIL_VISUAL_HEIGHT * 0.5, -half.y + (float(i) + 0.5) * rect.size.y / count_z)
+			rail.add_child(piece)
 
 
 func _add_accent_light(light_name: String, at: Vector3, color: Color) -> void:

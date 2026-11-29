@@ -1,15 +1,18 @@
 ## Base of every enemy: body layers, Health + Hurtbox children, spawn mark,
 ## target and route following, separation, knockback, hit flash and the global Events.
+## It also owns what the player can do to any enemy: stun, enrage, being held,
+## thrown and falling down the lift shaft.
 ##
 ## Wave spawner contract:
 ##     enemy.setup(player, arena.nav)   # before add_child
+##     enemy.make_elite()               # optional, before add_child
 ##     parent.add_child(enemy)
 ##     enemy.spawn_in(seconds)          # optional: floor mark, inactive and invulnerable
 ##
 ## Subclasses set `role` in _init(), steer by setting `move_velocity` in _tick()
 ## (walk_to() / stop()), list their Tuning keys in _tuning(), react to hits in
-## _on_hit_taken() and change what death does in _die(). A subclass that
-## overrides _ready() or _physics_process() must call super.
+## _on_hit_taken(), drop an attack in _interrupt() and change what death does in
+## _die(). A subclass that overrides _ready() or _physics_process() must call super.
 class_name Enemy
 extends CharacterBody3D
 
@@ -66,11 +69,36 @@ const SPAWN_START_SCALE := 0.05
 const SPAWN_MARK_MARGIN := 0.25
 ## Clearance added to the body radius when a wider route grid is requested.
 const NAV_MARGIN := 0.05
+const BODY_MASK := Layers.WORLD | Layers.PLAYER_BODY | Layers.ENEMY_BODY | Layers.RAIL
+## HitInfo.tag of the hit that kills an enemy fallen down the lift shaft.
+const SHAFT_TAG := &"shaft"
+## The room is found by this group (Arena.GROUP) to ask it where the shaft is.
+const ARENA_GROUP := &"arena"
+## How far in front of the holder a held enemy hangs.
+const HOLD_DISTANCE := 1.1
+## A thrown enemy strikes those whose body comes this close to its own.
+const THROW_HIT_MARGIN := 0.25
+## The colour of an elite: nothing else in the game is gold.
+const ELITE_COLOR := Color(1.0, 0.7, 0.05)
+const REFUSAL_TEXT := "НЕ ВЗЯТЬ"
+const REFUSAL_SEC := 0.8
 ## Keys every enemy uses. The only place their defaults live.
 const BASE_TUNING: Dictionary[StringName, float] = {
 	&"enemy/knockback_friction": 30.0,
 	&"enemy/separation_radius": 1.3,
 	&"enemy/separation_speed": 3.0,
+	## A glitch of the drum enrages every enemy: walking speed and pauses after attacks.
+	&"glitch/enrage_speed": 1.5,
+	&"glitch/enrage_recovery": 0.6,
+	&"throw/damage": 25.0,
+	&"throw/distance": 6.0,
+	&"throw/speed": 18.0,
+	&"throw/hit_knockback": 8.0,
+	&"throw/knockdown": 1.0,
+	## Knocked back at least this fast, an enemy goes over the edge of the shaft.
+	&"shaft/min_speed": 6.0,
+	&"elite/hp_scale": 2.0,
+	&"elite/size_scale": 1.15,
 }
 
 ## Mesh that flashes white when the enemy takes damage. Optional.
@@ -85,6 +113,8 @@ const BASE_TUNING: Dictionary[StringName, float] = {
 ## What kind of enemy this is: &"creep", &"brute" (later &"support"). Loot and the
 ## run log read it. Set by the subclass in _init().
 var role: StringName = &""
+## Set by make_elite() before the enemy enters the tree.
+var is_elite: bool = false
 
 ## Velocity the AI wants this tick (XZ only). Separation and knockback are added on top.
 var move_velocity: Vector3 = Vector3.ZERO
@@ -113,6 +143,25 @@ var _path: PackedVector3Array = PackedVector3Array()
 var _path_index: int = 0
 var _path_goal: Vector3 = Vector3.INF
 var _repath_left: float = 0.0
+var _stun_left: float = 0.0
+var _enrage_left: float = 0.0
+## Who holds this enemy in the air (the player's Grab); null when nobody does.
+var _holder: Node3D
+var _thrown: bool = false
+var _throw_direction: Vector3 = Vector3.FORWARD
+## Metres of the flight that are left.
+var _throw_left: float = 0.0
+## Instance ids of the enemies this flight has already struck.
+var _throw_struck: Dictionary[int, bool] = {}
+var _thrower: Node
+## The kind and the source of the player's last hit: what a fall down the shaft is blamed on.
+var _last_kind: StringName = HitInfo.KIND_MELEE
+var _last_source: Node
+var _fallen: bool = false
+var _arena: Node
+var _visual_scale: float = 1.0
+var _refusal: Label3D
+var _refusal_left: float = 0.0
 
 ## Which side a standing enemy is being passed on: -1 left, 1 right, 0 nobody is in the way.
 var _steer_side: float = 0.0
@@ -131,7 +180,7 @@ static var _search_metres: float = 0.0
 func _ready() -> void:
 	add_to_group(GROUP)
 	collision_layer = Layers.ENEMY_BODY
-	collision_mask = Layers.WORLD | Layers.PLAYER_BODY | Layers.ENEMY_BODY
+	collision_mask = BODY_MASK
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	for key: StringName in BASE_TUNING:
 		tune(key)
@@ -161,6 +210,8 @@ func _ready() -> void:
 	_flash_material.albedo_color = Color.WHITE
 	if flash_mesh != null:
 		_normal_material = flash_mesh.material_override
+	if is_elite:
+		_apply_elite()
 
 
 func _physics_process(delta: float) -> void:
@@ -171,17 +222,33 @@ func _physics_process(delta: float) -> void:
 		else:
 			_show_spawn_progress()
 		return
-	_tick(delta)
+	_enrage_left = maxf(_enrage_left - delta, 0.0)
+	_tick_marks(delta)
+	if _holder != null:
+		_follow_holder()
+		return
+	if _thrown:
+		_fly(delta)
+		return
+	if _stun_left > 0.0:
+		_stun_left = maxf(_stun_left - delta, 0.0)
+		stop()
+	else:
+		_tick(delta)
 	var total := move_velocity + _knockback
 	if separation_enabled:
 		total += _separation()
+	# The edge of the shaft holds whoever walks; a body knocked back hard goes over it.
+	var flung := _knockback.length() >= tune(&"shaft/min_speed")
+	if flung:
+		collision_mask &= ~Layers.RAIL
+	else:
+		collision_mask |= Layers.RAIL
 	velocity = Vector3(total.x, 0.0, total.z)
 	move_and_slide()
 	_knockback = _knockback.move_toward(Vector3.ZERO, tune(&"enemy/knockback_friction") * delta)
-	if _flash_left > 0.0:
-		_flash_left -= delta
-		if _flash_left <= 0.0:
-			_end_flash()
+	if flung and _over_shaft():
+		_fall()
 
 
 # --- spawner contract --------------------------------------------------------
@@ -228,11 +295,151 @@ func is_active() -> bool:
 	return _takes_space()
 
 
+## Call before add_child(): this enemy is an elite. Its hit points are multiplied
+## by `elite/hp_scale`, its body is gold, bigger by `elite/size_scale` and carries a
+## glowing augmentation; entering the tree it announces itself (Events.elite_spawned).
+func make_elite() -> void:
+	is_elite = true
+
+
+# --- what the player does to an enemy ------------------------------------------
+
+## For `seconds` the enemy does not move and does not attack; an attack that has
+## begun is dropped. A second call keeps the longer time. Nothing happens to an
+## enemy that is held, thrown or under its spawn mark.
+func stun(seconds: float) -> void:
+	if seconds <= 0.0 or health == null or health.is_dead():
+		return
+	if _holder != null or _thrown or _spawn_left > 0.0:
+		return
+	_stun_left = maxf(_stun_left, seconds)
+	_interrupt()
+	stop()
+
+
+func is_stunned() -> bool:
+	return _stun_left > 0.0
+
+
+## For `seconds` the enemy walks `glitch/enrage_speed` times faster and rests
+## `glitch/enrage_recovery` of the usual time after an attack. A second call keeps
+## the longer time.
+func enrage(seconds: float) -> void:
+	if seconds > 0.0:
+		_enrage_left = maxf(_enrage_left, seconds)
+
+
+func is_enraged() -> bool:
+	return _enrage_left > 0.0
+
+
+## Multiplier of the walking speed: more than 1 while enraged.
+func pace() -> float:
+	return tune(&"glitch/enrage_speed") if is_enraged() else 1.0
+
+
+## Multiplier of the pause after an attack: less than 1 while enraged.
+func rest_scale() -> float:
+	return tune(&"glitch/enrage_recovery") if is_enraged() else 1.0
+
+
+## True when the player's grab can take this enemy now.
+func can_be_grabbed() -> bool:
+	return _takes_space() and _holder == null and not _thrown
+
+
+## The enemy hangs in front of `holder` (along its -Z) until release() or
+## throw_along(). It does not act, is not pushed and is not stunned; hits still
+## damage it. A holder with attacker() names who is blamed for the throw.
+func grab(holder: Node3D) -> void:
+	if holder == null or not can_be_grabbed():
+		return
+	_holder = holder
+	_stun_left = 0.0
+	_knockback = Vector3.ZERO
+	_interrupt()
+	stop()
+	collision_layer = 0
+	collision_mask = 0
+	_follow_holder()
+
+
+## Let go: the enemy stands where it is and acts at once.
+func release() -> void:
+	if _holder == null:
+		return
+	_holder = null
+	_restore_body()
+
+
+## The enemy flies along `direction` for `throw/distance` at `throw/speed`, or
+## to a wall. It passes through other enemies and strikes each once; one that
+## stops_thrown() ends the flight. Over the lift shaft it falls. At the end it
+## takes `throw/damage` and lies stunned for `throw/knockdown`.
+func throw_along(direction: Vector3) -> void:
+	if health == null or health.is_dead() or _spawn_left > 0.0:
+		return
+	var along := flat(direction)
+	_thrower = target
+	if is_instance_valid(_holder) and _holder.has_method(&"attacker"):
+		_thrower = _holder.call(&"attacker")
+	_holder = null
+	_thrown = true
+	_throw_direction = along.normalized() if along.length_squared() > 0.0001 else facing
+	_throw_left = tune(&"throw/distance")
+	_throw_struck.clear()
+	_last_kind = HitInfo.KIND_THROW
+	_last_source = _thrower
+	_stun_left = 0.0
+	_knockback = Vector3.ZERO
+	_interrupt()
+	stop()
+	# In the air nothing but a wall stops it.
+	collision_layer = 0
+	collision_mask = Layers.WORLD
+	face(_throw_direction)
+
+
+func is_held() -> bool:
+	return _holder != null
+
+
+func is_thrown() -> bool:
+	return _thrown
+
+
+## A thrown enemy that flies into this one stops at it.
+func stops_thrown() -> bool:
+	return false
+
+
+## The grab was refused: says so above the head for a moment.
+func refuse_grab() -> void:
+	if _refusal == null:
+		_refusal = Label3D.new()
+		_refusal.name = "Refusal"
+		_refusal.text = REFUSAL_TEXT
+		_refusal.font_size = 64
+		_refusal.outline_size = 16
+		_refusal.pixel_size = 0.008
+		_refusal.modulate = Color.WHITE
+		_refusal.outline_modulate = Color.BLACK
+		_refusal.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_refusal.no_depth_test = true
+		_refusal.position = Vector3(0.0, 3.0, 0.0)
+		_refusal.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		add_child(_refusal)
+	_refusal.visible = true
+	_refusal_left = REFUSAL_SEC
+
+
 # --- shared behaviour --------------------------------------------------------
 
 ## Adds a push in m/s (flattened to XZ, scaled by the enemy's knockback scale)
-## that fades with `enemy/knockback_friction`.
+## that fades with `enemy/knockback_friction`. A held or thrown enemy is not pushed.
 func apply_knockback(impulse: Vector3) -> void:
+	if _holder != null or _thrown:
+		return
 	_knockback += Vector3(impulse.x, 0.0, impulse.z) * _knockback_scale()
 
 
@@ -325,7 +532,7 @@ func _steered(along: Vector3, speed: float, delta: float) -> Vector3:
 		var to := other.global_position - global_position
 		to.y = 0.0
 		if _squeezing:
-			if to.length() < body_radius + other.body_radius + STEER_GAP and other._takes_space():
+			if to.length() < body_radius + other.body_radius + STEER_GAP and other._blocks():
 				inside_somebody = true
 			continue
 		var ahead := to.dot(along)
@@ -335,7 +542,7 @@ func _steered(along: Vector3, speed: float, delta: float) -> Vector3:
 		var room := body_radius + other.body_radius + STEER_GAP
 		if ahead > room + STEER_AHEAD or absf(to.dot(right)) >= room:
 			continue
-		if not other._takes_space():
+		if not other._blocks():
 			continue
 		if flat(other.velocity).length() > STEER_SLOW_SPEED:
 			continue
@@ -551,6 +758,11 @@ func _knockback_scale() -> float:
 	return knockback_scale
 
 
+## Whatever the enemy was doing is dropped: it was stunned, grabbed or thrown.
+func _interrupt() -> void:
+	pass
+
+
 ## Damage went through. Stagger and similar reactions go here.
 func _on_hit_taken(_hit: HitInfo) -> void:
 	pass
@@ -573,22 +785,171 @@ func _show_spawn_progress() -> void:
 	if visual == null or _spawn_total <= 0.0:
 		return
 	var done := clampf(1.0 - _spawn_left / _spawn_total, 0.0, 1.0)
-	visual.scale = Vector3(1.0, lerpf(SPAWN_START_SCALE, 1.0, done), 1.0)
+	visual.scale = Vector3(1.0, lerpf(SPAWN_START_SCALE, 1.0, done), 1.0) * _visual_scale
 
 
-## Past its spawn mark and alive: neighbours keep their distance from it.
+## Past its spawn mark and alive.
 func _takes_space() -> bool:
 	return _spawn_left <= 0.0 and health != null and not health.is_dead()
+
+
+## On the floor and in the way: neighbours keep their distance from it and walk round it.
+func _blocks() -> bool:
+	return _takes_space() and _holder == null and not _thrown
 
 
 func _finish_spawn() -> void:
 	_spawn_left = 0.0
 	health.invulnerable = false
 	if visual != null:
-		visual.scale = Vector3.ONE
+		visual.scale = Vector3.ONE * _visual_scale
 	if _spawn_mark != null:
 		_spawn_mark.queue_free()
 		_spawn_mark = null
+
+
+## The hit flash and the refusal label run out whatever the enemy is doing.
+func _tick_marks(delta: float) -> void:
+	if _flash_left > 0.0:
+		_flash_left -= delta
+		if _flash_left <= 0.0:
+			_end_flash()
+	if _refusal_left > 0.0:
+		_refusal_left -= delta
+		if _refusal_left <= 0.0 and _refusal != null:
+			_refusal.visible = false
+
+
+func _apply_elite() -> void:
+	health.set_max_hp(health.max_hp * tune(&"elite/hp_scale"))
+	_visual_scale = tune(&"elite/size_scale")
+	var gold := StandardMaterial3D.new()
+	gold.albedo_color = ELITE_COLOR
+	gold.metallic = 0.6
+	gold.roughness = 0.35
+	gold.emission_enabled = true
+	gold.emission = ELITE_COLOR
+	gold.emission_energy_multiplier = 1.2
+	_normal_material = gold
+	if flash_mesh != null:
+		flash_mesh.material_override = gold
+	if visual != null:
+		visual.scale = Vector3.ONE * _visual_scale
+		# The augmentation: a bar of light across the shoulders.
+		var glow := StandardMaterial3D.new()
+		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glow.albedo_color = Color(1.0, 0.95, 0.6)
+		var bar := BoxMesh.new()
+		bar.size = Vector3(body_radius * 2.6, 0.12, 0.12)
+		bar.material = glow
+		var augmentation := MeshInstance3D.new()
+		augmentation.name = "Augmentation"
+		augmentation.mesh = bar
+		augmentation.position = Vector3(0.0, 1.5, body_radius)
+		augmentation.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		visual.add_child(augmentation)
+	Events.elite_spawned.emit(self)
+	Events.caption_requested.emit("ЭЛИТА", &"info")
+
+
+func _restore_body() -> void:
+	collision_layer = Layers.ENEMY_BODY
+	collision_mask = BODY_MASK
+	_squeezing = false
+	velocity = Vector3.ZERO
+
+
+## Held: the enemy hangs in front of the holder, never inside a wall.
+func _follow_holder() -> void:
+	if not is_instance_valid(_holder):
+		release()
+		return
+	var forward := flat(-_holder.global_basis.z)
+	forward = forward.normalized() if forward.length_squared() > 0.0001 else facing
+	var from := flat(_holder.global_position)
+	var reach := HOLD_DISTANCE
+	var query := PhysicsRayQueryParameters3D.create(
+		Vector3(from.x, EYE_HEIGHT, from.z),
+		Vector3(from.x, EYE_HEIGHT, from.z) + forward * (HOLD_DISTANCE + body_radius),
+		Layers.WORLD | Layers.RAIL
+	)
+	var wall := get_world_3d().direct_space_state.intersect_ray(query)
+	var wall_point: Variant = wall.get("position")
+	if wall_point is Vector3:
+		var hit_at: Vector3 = wall_point
+		reach = clampf(flat_distance(hit_at, from) - body_radius, 0.0, HOLD_DISTANCE)
+	global_position = from + forward * reach
+	velocity = Vector3.ZERO
+	face(forward)
+
+
+## One tick of the flight of a thrown enemy.
+func _fly(delta: float) -> void:
+	var step := minf(tune(&"throw/speed") * delta, _throw_left)
+	velocity = _throw_direction * (step / delta)
+	move_and_slide()
+	_throw_left -= step
+	if _over_shaft():
+		_fall()
+		return
+	var stopped := _strike_on_the_way()
+	for index in get_slide_collision_count():
+		# The floor under the feet is not a wall.
+		if absf(get_slide_collision(index).get_normal().y) < 0.5:
+			stopped = true
+	if stopped or _throw_left <= 0.0001:
+		_land()
+
+
+## Damages every enemy the flight passes through, once. True: one of them stopped the flight.
+func _strike_on_the_way() -> bool:
+	var stopped := false
+	for node: Node in get_tree().get_nodes_in_group(GROUP):
+		if node == self or node is not Enemy:
+			continue
+		var other: Enemy = node
+		if _throw_struck.has(other.get_instance_id()) or not other._blocks():
+			continue
+		if flat_distance(other.global_position, global_position) > body_radius + other.body_radius + THROW_HIT_MARGIN:
+			continue
+		_throw_struck[other.get_instance_id()] = true
+		other.hurtbox.take_hit(PlayerDamage.hit(
+			tune(&"throw/damage"), HitInfo.KIND_THROW, _thrower, _throw_direction, tune(&"throw/hit_knockback")
+		))
+		Events.throw_hit.emit(other, self)
+		if other.stops_thrown():
+			stopped = true
+	return stopped
+
+
+## The end of a flight: the thrown enemy takes its own damage and lies for a while.
+func _land() -> void:
+	_thrown = false
+	_restore_body()
+	hurtbox.take_hit(PlayerDamage.hit(tune(&"throw/damage"), HitInfo.KIND_THROW, _thrower, _throw_direction, 0.0))
+	if not health.is_dead():
+		stun(tune(&"throw/knockdown"))
+
+
+func _over_shaft() -> bool:
+	if not is_instance_valid(_arena):
+		_arena = get_tree().get_first_node_in_group(ARENA_GROUP)
+	var arena := _arena as Arena
+	return arena != null and arena.shaft_at(global_position)
+
+
+## Down the lift shaft: a lethal hit of the kind that sent the enemy flying.
+func _fall() -> void:
+	if _fallen or health.is_dead():
+		return
+	_fallen = true
+	_thrown = false
+	Events.enemy_fell.emit(self, global_position)
+	var hit := HitInfo.make(health.hp + health.max_hp, _last_kind, _last_source, Vector3.ZERO, 0.0, SHAFT_TAG)
+	hit.true_damage = true
+	health.invulnerable = false
+	health.apply_hit(hit)
+	_fallen = false
 
 
 ## Push away from enemies closer than `enemy/separation_radius`.
@@ -601,7 +962,7 @@ func _separation() -> Vector3:
 		if node == self or node is not Enemy:
 			continue
 		var other: Enemy = node
-		if not other._takes_space():
+		if not other._blocks():
 			continue
 		var away := flat(global_position) - flat(other.global_position)
 		var distance := away.length()
@@ -615,6 +976,9 @@ func _separation() -> Vector3:
 
 
 func _on_damaged(hit: HitInfo) -> void:
+	if hit.kind == HitInfo.KIND_MELEE or hit.kind == HitInfo.KIND_THROW or hit.kind == HitInfo.KIND_DRUM:
+		_last_kind = hit.kind
+		_last_source = hit.source
 	apply_knockback(hit.direction * hit.knockback)
 	if flash_mesh != null:
 		flash_mesh.material_override = _flash_material
@@ -624,5 +988,7 @@ func _on_damaged(hit: HitInfo) -> void:
 
 
 func _on_died(hit: HitInfo) -> void:
+	_holder = null
+	_thrown = false
 	Events.enemy_died.emit(self, hit)
 	_die(hit)

@@ -1,8 +1,25 @@
 ## The pool of hand-made room layouts. Pure data: adding a room is adding a
 ## function here and its id to IDS. Every layout is validated by tests
 ## (spawns free, every enemy spawn can reach the player spawn).
+##
+## A fight room has an open lift shaft of SHAFT_SIZE at its far (north) wall,
+## clear of the enemy spawn points and of the middle of that wall, where the
+## doors stand.
 class_name RoomTemplates
 extends RefCounted
+
+## Rooms with a lift shaft: the ones fights are held in.
+const FIGHT_IDS: Array[StringName] = [&"open", &"pillars", &"block", &"lanes", &"courtyard", &"bunkers"]
+const SHAFT_SIZE := Vector2(3.0, 3.0)
+## Where the west edge of the shaft is in each fight room (world X); it always touches the far wall.
+const SHAFT_X: Dictionary[StringName, float] = {
+	&"open": 7.5,
+	&"pillars": 2.0,
+	&"block": 3.5,
+	&"lanes": 3.5,
+	&"courtyard": 2.0,
+	&"bunkers": -7.0,
+}
 
 const IDS: Array[StringName] = [
 	&"open", &"pillars", &"hall", &"block", &"lanes", &"courtyard", &"split", &"bunkers",
@@ -77,6 +94,8 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 		_:
 			push_error("unknown room template `%s`" % id)
 			return make(&"open", mirrored)
+	if SHAFT_X.has(id):
+		layout.shaft = Rect2(Vector2(SHAFT_X[id], -layout.size.y * 0.5), SHAFT_SIZE)
 	if mirrored:
 		_mirror(layout)
 	return layout
@@ -106,3 +125,5 @@ static func _mirror(layout: RoomLayout) -> void:
 	for point in layout.enemy_spawns:
 		spawns.append(Vector2(-point.x, point.y))
 	layout.enemy_spawns = spawns
+	if layout.has_shaft():
+		layout.shaft = Rect2(-layout.shaft.end.x, layout.shaft.position.y, layout.shaft.size.x, layout.shaft.size.y)

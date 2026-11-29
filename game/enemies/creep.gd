@@ -1,11 +1,11 @@
 ## The creep: runs at the target, winds up in place (the zone is drawn on the
 ## floor), lunges along the direction fixed at the start of the windup and
 ## damages what its arc sweeps over. A punch of the player during the windup or
-## the lunge staggers it and cancels the attack.
+## the lunge cancels the attack and stuns it for `creep/stagger`.
 class_name Creep
 extends Enemy
 
-enum State { IDLE, CHASE, WINDUP, LUNGE, RECOVERY, STAGGER }
+enum State { IDLE, CHASE, WINDUP, LUNGE, RECOVERY }
 
 const TUNING: Dictionary[StringName, float] = {
 	&"creep/hp": 30.0,
@@ -67,14 +67,19 @@ func _tick(delta: float) -> void:
 			_strike()
 			if _timer_done(delta):
 				_enter(State.RECOVERY)
-		State.RECOVERY, State.STAGGER:
+		State.RECOVERY:
 			if _timer_done(delta):
 				_enter(State.CHASE)
 
 
 func _on_hit_taken(hit: HitInfo) -> void:
 	if hit.kind == HitInfo.KIND_MELEE and (state == State.WINDUP or state == State.LUNGE):
-		_enter(State.STAGGER)
+		stun(tune(&"creep/stagger"))
+
+
+## Stunned, grabbed or thrown: whatever it was doing is dropped.
+func _interrupt() -> void:
+	_enter(State.IDLE)
 
 
 func _enter(next: State) -> void:
@@ -108,18 +113,14 @@ func _enter(next: State) -> void:
 		State.RECOVERY:
 			stop()
 			telegraph.clear()
-			_state_left = tune(&"creep/recovery")
-		State.STAGGER:
-			stop()
-			telegraph.clear()
-			_state_left = tune(&"creep/stagger")
+			_state_left = tune(&"creep/recovery") * rest_scale()
 
 
 func _chase(delta: float) -> void:
 	if distance_to_target() <= tune(&"creep/attack_range") and has_clear_line(target.global_position):
 		_enter(State.WINDUP)
 		return
-	walk_to(target.global_position, tune(&"creep/speed"), delta)
+	walk_to(target.global_position, tune(&"creep/speed") * pace(), delta)
 	if move_velocity.length_squared() > 0.0001:
 		face(move_velocity)
 	else:
@@ -141,8 +142,12 @@ func _strike() -> void:
 		var hit := HitInfo.make(
 			tune(&"creep/damage"), HitInfo.KIND_CONTACT, self, _attack_direction, tune(&"creep/knockback")
 		)
-		if found.take_hit(hit):
-			_struck.append(found)
+		# A target in its i-frames may still be caught later in the lunge; anything
+		# else (a hit, or one absorbed by the target) is this attack's one strike.
+		if found.health != null and found.health.invulnerable:
+			continue
+		_struck.append(found)
+		found.take_hit(hit)
 
 
 func _half_arc() -> float:

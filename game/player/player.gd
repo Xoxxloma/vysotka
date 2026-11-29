@@ -1,15 +1,18 @@
 ## The player actor: 8-way movement on the XZ plane, a dash with i-frames and
-## mouse aim on a horizontal plane.
+## aim by the mouse or the gamepad on a horizontal plane.
 ##
 ## Public contract (docs/ARCHITECTURE.md): get_aim_direction(), get_aim_point(),
-## set_aim_override(), teleport(), apply_knockback(), is_dashing(), control_enabled
-## and the child nodes Health, Hurtbox, WeaponMount (Fists stands under it).
+## set_aim_override(), teleport(), apply_knockback(), is_dashing(), control_enabled,
+## stun() / is_stunned(), speed_scale, set_casing() / get_casing(), launch()
+## and the child nodes Health, Hurtbox, WeaponMount (Fists and Grab stand under it).
 ## Every tunable number is read from Tuning at the moment it is used.
 class_name Player
 extends CharacterBody3D
 
 ## The number of dash charges or its maximum changed (HUD pips).
 signal dash_charges_changed(current: int, maximum: int)
+## teleport() moved the body: whoever depends on where the player stands lets go.
+signal teleported
 
 const FLOOR_Y := 0.0
 ## The cursor closer than this to the player keeps the previous aim direction.
@@ -19,6 +22,8 @@ const AIM_OVERRIDE_REACH := 5.0
 ## White flash right after a hit, then blinking for the rest of the hurt i-frames.
 const HURT_FLASH_SEC := 0.1
 const HURT_BLINK_HZ := 10.0
+## The right stick aims from this deflection on.
+const AIM_STICK_MIN := 0.3
 
 ## The one place where the defaults of the player's Tuning keys live.
 const TUNING_DEFAULTS: Dictionary[StringName, float] = {
@@ -39,6 +44,8 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 
 ## False stops movement, dash and aim input (death, cutscenes). A dash in progress finishes.
 var control_enabled: bool = true
+## Multiplier of the walking speed (the Grab sets it while an enemy is held).
+var speed_scale: float = 1.0
 
 var _aim_direction: Vector3 = Vector3.FORWARD
 var _aim_point: Vector3 = Vector3.ZERO
@@ -63,6 +70,21 @@ var _dash_invulnerable: bool = false
 var _dash_invuln_ending: bool = false
 var _hurt_invuln_left: float = 0.0
 var _hurt_flash_left: float = 0.0
+var _stun_left: float = 0.0
+## Charges of the casing module: each absorbs one hit whole.
+var _casing: int = 0
+## launch(): a flight the player does not steer.
+var _launching: bool = false
+var _launch_direction: Vector3 = Vector3.FORWARD
+var _launch_speed: float = 0.0
+var _launch_left: float = 0.0
+var _launch_invulnerable: bool = false
+## The flight has ended; its i-frames are dropped at the start of the next physics tick.
+var _launch_invuln_ending: bool = false
+var _body_layer: int = 0
+var _body_mask: int = 0
+## The gamepad was touched last: the aim follows the sticks, not the mouse.
+var _gamepad: bool = false
 var _flash_material: StandardMaterial3D
 var _dim_material: StandardMaterial3D
 
@@ -78,6 +100,8 @@ func _ready() -> void:
 	for key in TUNING_DEFAULTS:
 		_tuned(key)
 	PlayerDamage.scale()
+	_body_layer = collision_layer
+	_body_mask = collision_mask
 	_flash_material = StandardMaterial3D.new()
 	_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash_material.albedo_color = Color.WHITE
@@ -106,18 +130,26 @@ func _physics_process(delta: float) -> void:
 	if delta <= 0.0:
 		return  # time scale 0: nothing moves
 	_clock += delta
-	if _dash_invuln_ending:
-		# The dash i-frames cover its whole last tick, whatever acts after the player in it.
+	if _dash_invuln_ending or _launch_invuln_ending:
+		# The i-frames of a dash or a flight cover its whole last tick, whatever acts after the player in it.
+		if _dash_invuln_ending:
+			_dash_invulnerable = false
+		if _launch_invuln_ending:
+			_launch_invulnerable = false
 		_dash_invuln_ending = false
-		_dash_invulnerable = false
+		_launch_invuln_ending = false
 		_refresh_invulnerability()
+	_stun_left = maxf(_stun_left - delta, 0.0)
 	_tick_hurt_invulnerability(delta)
 	_tick_dash_charges(delta)
 	# Aim is updated in the physics step only: WeaponMount is physics-interpolated,
 	# so turning it from _process would fight the interpolation.
 	_update_aim()
+	if _launching:
+		_launch_step(delta)
+		return
 	var input_direction := _read_move_input()
-	if control_enabled:
+	if _in_control():
 		if Input.is_action_just_pressed(&"dash"):
 			_dash_pressed_at = _clock
 	else:
@@ -128,6 +160,18 @@ func _physics_process(delta: float) -> void:
 		_dash_step(delta)
 	else:
 		_walk_step(input_direction, delta)
+
+
+## Which device aims: the last one touched.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion or event is InputEventMouseButton:
+		_gamepad = false
+	elif event is InputEventJoypadButton:
+		_gamepad = true
+	elif event is InputEventJoypadMotion:
+		var motion: InputEventJoypadMotion = event
+		if absf(motion.axis_value) >= AIM_STICK_MIN:
+			_gamepad = true
 
 
 ## Flat, normalized direction from the player to the cursor. Never zero.
@@ -179,9 +223,62 @@ func is_hurt_invulnerable() -> bool:
 	return _hurt_invuln_left > 0.0
 
 
-## Adds a flat velocity impulse in m/s. Ignored during the dash.
+## No control for `seconds`: the player does not walk, dash, aim or attack. A
+## dash or a flight in progress finishes. A second call keeps the longer time.
+func stun(seconds: float) -> void:
+	if seconds <= 0.0 or health.is_dead():
+		return
+	_stun_left = maxf(_stun_left, seconds)
+	_dash_pressed_at = -INF
+	Events.player_stunned.emit(seconds)
+
+
+func is_stunned() -> bool:
+	return _stun_left > 0.0
+
+
+## The casing module: each charge absorbs one hit whole (true damage goes past it).
+func set_casing(charges: int) -> void:
+	var value := maxi(charges, 0)
+	if value == _casing:
+		return
+	_casing = value
+	Events.casing_changed.emit(_casing)
+
+
+func get_casing() -> int:
+	return _casing
+
+
+## A flight of `distance` metres in `duration` seconds along `direction` that the
+## player does not steer and nothing hurts. The body passes through enemies and
+## stops at `world` and at the `rail` of the shaft; after it the player stands.
+func launch(direction: Vector3, distance: float, duration: float) -> void:
+	var along := _flat(direction)
+	if health.is_dead() or along.length() < 0.001 or distance <= 0.0 or duration <= 0.0:
+		return
+	_finish_dash_state()
+	_dash_invuln_ending = false
+	_dash_invulnerable = false
+	_dash_pressed_at = -INF
+	_launching = true
+	_launch_direction = along.normalized()
+	_launch_speed = distance / duration
+	_launch_left = duration
+	_launch_invulnerable = true
+	_launch_invuln_ending = false
+	collision_layer = 0
+	collision_mask = Layers.WORLD | Layers.RAIL
+	_refresh_invulnerability()
+
+
+func is_launching() -> bool:
+	return _launching
+
+
+## Adds a flat velocity impulse in m/s. Ignored during the dash and a flight.
 func apply_knockback(impulse: Vector3) -> void:
-	if _dashing:
+	if _dashing or _launching:
 		return
 	velocity += Vector3(impulse.x, 0.0, impulse.z)
 
@@ -191,12 +288,16 @@ func apply_knockback(impulse: Vector3) -> void:
 func teleport(to: Vector3) -> void:
 	global_position = Vector3(to.x, FLOOR_Y, to.z)
 	_finish_dash_state()
+	_finish_launch_state()
+	_launch_invuln_ending = false
+	_launch_invulnerable = false
 	_dash_invuln_ending = false
 	_dash_invulnerable = false
 	_refresh_invulnerability()
 	velocity = Vector3.ZERO
 	_dash_pressed_at = -INF
 	reset_physics_interpolation()
+	teleported.emit()
 
 
 ## Where a ray meets the horizontal plane y = floor_y. Returns Vector3.INF (check with
@@ -224,8 +325,13 @@ func _max_dash_charges() -> int:
 	return maxi(roundi(_tuned(&"player/dash_charges")), 1)
 
 
+## True while the player's input is obeyed.
+func _in_control() -> bool:
+	return control_enabled and _stun_left <= 0.0
+
+
 func _read_move_input() -> Vector3:
-	if not control_enabled:
+	if not _in_control():
 		return Vector3.ZERO
 	# get_vector caps the length at 1, so a diagonal is not faster than a straight line.
 	var input := Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
@@ -236,7 +342,7 @@ func _walk_step(input_direction: Vector3, delta: float) -> void:
 	var rate := _tuned(&"player/friction")
 	if not input_direction.is_zero_approx():
 		rate = _tuned(&"player/accel")
-	velocity = velocity.move_toward(input_direction * _tuned(&"player/speed"), rate * delta)
+	velocity = velocity.move_toward(input_direction * _tuned(&"player/speed") * maxf(speed_scale, 0.0), rate * delta)
 	velocity.y = 0.0
 	move_and_slide()
 
@@ -264,7 +370,7 @@ func _tick_dash_charges(delta: float) -> void:
 
 
 func _can_start_dash() -> bool:
-	if not control_enabled or _dash_charges <= 0:
+	if not _in_control() or _dash_charges <= 0:
 		return false
 	return _clock - _dash_pressed_at <= _tuned(&"player/dash_buffer")
 
@@ -311,6 +417,29 @@ func _finish_dash_state() -> void:
 	_dash_invuln_ending = _dash_invulnerable
 
 
+# --- flight ---------------------------------------------------------------------
+
+func _launch_step(delta: float) -> void:
+	# The last tick is shortened, so the flight covers its distance at any physics rate.
+	var step := minf(_launch_left, delta)
+	velocity = _launch_direction * _launch_speed * (step / delta)
+	move_and_slide()
+	_launch_left = maxf(_launch_left - step, 0.0)
+	if _launch_left <= 0.00001:
+		_finish_launch_state()
+		_launch_invuln_ending = _launch_invulnerable
+
+
+func _finish_launch_state() -> void:
+	if not _launching:
+		return
+	_launching = false
+	_launch_left = 0.0
+	collision_layer = _body_layer
+	collision_mask = _body_mask
+	velocity = Vector3.ZERO
+
+
 # --- health and i-frames --------------------------------------------------------
 
 ## Follows player/max_hp. A higher maximum heals by the gain, a lower one cuts hp.
@@ -327,7 +456,7 @@ func _tick_hurt_invulnerability(delta: float) -> void:
 
 
 func _refresh_invulnerability() -> void:
-	health.invulnerable = _dash_invulnerable or _hurt_invuln_left > 0.0
+	health.invulnerable = _dash_invulnerable or _launch_invulnerable or _hurt_invuln_left > 0.0
 
 
 ## The body is never hidden: the hurt i-frames blink between the normal and a dim look.
@@ -341,8 +470,12 @@ func _update_hurt_visual() -> void:
 	_body.material_override = material
 
 
-## Health.pre_hit: what the player takes is scaled before it lands. True damage never comes here.
+## Health.pre_hit: the casing absorbs the hit whole and spends a charge; without
+## it what the player takes is scaled before it lands. True damage never comes here.
 func _before_hit(hit: HitInfo) -> bool:
+	if _casing > 0:
+		set_casing(_casing - 1)
+		return false
 	hit.amount *= maxf(_tuned(&"player/damage_taken_scale"), 0.0)
 	return hit.amount > 0.0
 
@@ -350,11 +483,13 @@ func _before_hit(hit: HitInfo) -> bool:
 # --- aim --------------------------------------------------------------------------
 
 func _update_aim() -> void:
-	if control_enabled and has_aim_override():
+	if not _in_control():
+		pass
+	elif has_aim_override():
 		_aim_direction = _aim_override
 		_aim_point = _flat(global_position) + _aim_direction * AIM_OVERRIDE_REACH
 		_has_aim_point = true
-	elif control_enabled:
+	elif not _aim_by_gamepad():
 		var viewport := get_viewport()
 		var camera: Camera3D = viewport.get_camera_3d() if viewport != null else null
 		if camera != null:
@@ -371,6 +506,26 @@ func _update_aim() -> void:
 				if to_point.length() >= MIN_AIM_DISTANCE:
 					_aim_direction = to_point.normalized()
 	_apply_aim_to_nodes()
+
+
+## Gamepad aim (rules, section 9): the right stick when it is deflected, otherwise
+## the direction of movement. False: the mouse aims.
+func _aim_by_gamepad() -> bool:
+	var stick := Input.get_vector(&"aim_left", &"aim_right", &"aim_up", &"aim_down")
+	if stick.length() >= AIM_STICK_MIN:
+		# Only the stick is bound to these actions: it has been touched.
+		_gamepad = true
+	if not _gamepad:
+		return false
+	var wanted := Vector3(stick.x, 0.0, stick.y)
+	if stick.length() < AIM_STICK_MIN:
+		var move := Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
+		wanted = Vector3(move.x, 0.0, move.y)
+	if wanted.length() >= AIM_STICK_MIN:
+		_aim_direction = wanted.normalized()
+	_aim_point = _flat(global_position) + _aim_direction * AIM_OVERRIDE_REACH
+	_has_aim_point = true
+	return true
 
 
 func _apply_aim_to_nodes() -> void:

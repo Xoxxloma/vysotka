@@ -312,10 +312,10 @@ func test_melee_hit_during_windup_staggers_creep() -> bool:
 	creep.hurtbox.take_hit(_other_hit(1.0))
 	check_eq(creep.state, Creep.State.WINDUP, "a hit that is not a punch does not stagger")
 	creep.hurtbox.take_hit(_melee_hit(1.0))
-	check_eq(creep.state, Creep.State.STAGGER, "a melee hit during the windup staggers")
+	check(creep.is_stunned(), "a melee hit during the windup staggers")
 	check(not creep.telegraph.visible, "the telegraph is cancelled")
 	await seconds(0.25)
-	check_eq(creep.state, Creep.State.STAGGER, "stagger lasts creep/stagger")
+	check(creep.is_stunned(), "stagger lasts creep/stagger")
 	check_near(target.health.hp, TARGET_HP, "the cancelled attack deals no damage")
 	check(await _wait_until(func() -> bool: return creep.state == Creep.State.WINDUP, 12), "then the attack starts over")
 	return true
@@ -327,7 +327,7 @@ func test_melee_hit_during_lunge_cancels_it() -> bool:
 	var creep := _spawn(CREEP_SCENE, Vector3.ZERO, target) as Creep
 	check(await _wait_until(func() -> bool: return creep.state == Creep.State.LUNGE, 40), "lunges")
 	creep.hurtbox.take_hit(_melee_hit(1.0))
-	check_eq(creep.state, Creep.State.STAGGER, "a melee hit during the lunge staggers")
+	check(creep.is_stunned(), "a melee hit during the lunge staggers")
 	await seconds(0.25)
 	check_near(target.health.hp, TARGET_HP, "the interrupted lunge deals no damage")
 	return true
