@@ -133,16 +133,28 @@ func test_the_menu_names_q_and_r_only_in_the_revolver() -> bool:
 	return true
 
 
-func test_the_session_line_stands_at_the_bottom() -> bool:
+## "label · session" of a session line, without its clock.
+static func _without_clock(line: String) -> String:
+	return line.rsplit(" · ", true, 1)[0]
+
+
+func test_the_host_session_line_stands_at_the_bottom() -> bool:
 	var overlay := PauseOverlay.new()
 	add_node(overlay)
 	var line := overlay.get_node(^"Dim/Session") as Label
-	check(not line.visible, "no line until there is a session")
-	overlay.set_session_text("Костя · Наган · 12:03")
-	check(line.visible and overlay.get_session_text() == "Костя · Наган · 12:03", "the host's line is shown")
-	check(line.get_theme_font_size(&"font_size") < 24, "smaller than the controls")
-	overlay.set_session_text("")
-	check(not line.visible, "an empty line hides it")
+	check(not line.is_visible_in_tree(), "nothing shows while the menu is closed")
+	var mode := &"drum/mode"
+	for value: float in [0.0, 1.0]:
+		Tuning.set_value(mode, value)
+		overlay.set_paused(true)
+		await frames(2)
+		check(line.is_visible_in_tree(), "mode %d: the host's line shows in the menu" % value)
+		check_eq(_without_clock(overlay.get_session_text()), _without_clock(RunOverlay.session_text()),
+			"mode %d: it is the session line of the run overlay" % value)
+		check(overlay.get_session_text().contains(RunOverlay.session_name(true)), "mode %d: with the session's name" % value)
+		overlay.set_paused(false)
+	check(line.get_theme_font_size(&"font_size") < PauseOverlay.FONT_TEXT, "smaller than the controls")
+	Tuning.set_value(mode, Tuning.default_of(mode))
 	return true
 
 

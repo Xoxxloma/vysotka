@@ -6,7 +6,8 @@
 ##
 ## The drum keys are named only when there is a drum, Q and R only in the
 ## revolver mode; the text is written anew each time the menu opens. A small
-## line at the bottom tells the host's session (set_session_text()).
+## line at the bottom tells the host's session, RunOverlay.session_text(), and
+## its clock runs while the menu is open.
 ##
 ## The tree may already stand still when the menu opens (another screen paused
 ## it). Closing the menu then leaves the tree as it was found, so Esc never
@@ -117,6 +118,11 @@ func _exit_tree() -> void:
 	get_tree().paused = false
 
 
+func _process(_delta: float) -> void:
+	if is_paused():
+		_refresh_session()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"toggle_fullscreen"):
 		toggle_fullscreen()
@@ -160,6 +166,7 @@ func set_paused(paused: bool) -> void:
 	if paused:
 		_frozen_before = get_tree().paused
 		_refresh_text()
+		_refresh_session()
 	_show_question(false)
 	_dim.visible = paused
 	get_tree().paused = paused or _frozen_before
@@ -205,12 +212,7 @@ func get_controls_text() -> String:
 	return _text.text
 
 
-## The host's session line at the bottom of the menu; empty hides it.
-func set_session_text(text: String) -> void:
-	_session.text = text
-	_session.visible = not text.is_empty()
-
-
+## The host's session line at the bottom of the menu as it is shown now.
 func get_session_text() -> String:
 	return _session.text
 
@@ -231,6 +233,14 @@ func _refresh_text() -> void:
 	var drum_on := Tuning.f(ENABLED_KEY, DrumController.TUNING[ENABLED_KEY]) > 0.5
 	var revolver := Tuning.f(MODE_KEY, DrumController.TUNING[MODE_KEY]) > 0.5
 	_text.text = controls_text(drum_on, drum_on and revolver)
+
+
+## The host's line: label, session, how long it has been going. Empty hides it.
+func _refresh_session() -> void:
+	var text := RunOverlay.session_text()
+	if text != _session.text:
+		_session.text = text
+	_session.visible = not text.is_empty()
 
 
 func _show_question(shown: bool) -> void:
