@@ -1,0 +1,16 @@
+{
+  "id": "01a2288c-385b-75cb-b120-a4ecaba6e7a2",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Use the first reference image for the style, palette, lighting and the amount of wear and clutter. Use the second reference image for the layout: the same long residential corridor with apartment doors on both sides, seen from the same high 45-degree camera. Changes: the walls are shabby — peeling paint, cracked plaster, damp stains, patches where plaster fell off showing pale grey silicate bricks; only half as many posters, most of them heavily worn, faded and half torn off; instead of piles of garbage bags, scattered assorted junk: a broken chair, an old pram, a bicycle frame, a smashed old television, a stack of tyres, cardboard boxes, a rolled carpet, a few garbage bags; the doors are a mix: mostly padded leatherette doors in different states of damage, a few scary heavy steel doors, one doorway bricked up with pale grey bricks. Neon tube lamps glow cold white, small screens and indicator lights glow dim amber, one small red warning light. No readable text. No fog border around the image: the scene sits on plain black.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795976609723,
+  "started_at": 1795976609770,
+  "finished_at": 1795976631975,
+  "expires_at": 1796235831975,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2288c-385b-75cb-b120-a4ecaba6e7a2_0.png?Expires=1796235831&Signature=E2-nUsH4s5VjdMp1OLI4bNjE4WuFrHMsBu4iLiQ54AODO-R9NX6TJz-O1243hVJPuIEm6cpjQho3x46Nt-BVOcC9LHRJs5EaTbSeqD70bhWbkDS5WjA8fmBPYudhDM9jv3pE5VrppOhYP-B7sE3bbHrcmqv1yXAk1CDYRG6x04sPXCDYICsqXINeCrVnY3JVVYTQ82cwG43rlc7dczYm8OMF7W5fZwyGzWhnzLEqBaH~sZuVxhMNJgtlUWnt-xXRIEoLgQ5rSCVlZAfd2tFFR1HXmT1~42mcQmqE~OdfEOVBVPYw1ry~KPoYrih3m2KAcmAwbVOAmEVHZ3VkZgyY9w__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

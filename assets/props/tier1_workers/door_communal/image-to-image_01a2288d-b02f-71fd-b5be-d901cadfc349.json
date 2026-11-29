@@ -1,0 +1,16 @@
+{
+  "id": "01a2288d-b02f-71fd-b5be-d901cadfc349",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact door, damage, framing, colors and camera unchanged. Only change: the exposed stuffing under the torn leatherette is dirty dark grey padding, not yellow and not orange.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795976705570,
+  "started_at": 1795976705629,
+  "finished_at": 1795976719073,
+  "expires_at": 1796235919073,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2288d-b02f-71fd-b5be-d901cadfc349_0.png?Expires=1796235919&Signature=RKDC2TpmLsna0MLTMTO3Go6E7vtSKQiToGhPJasfvSnhJRp8RTU4YMjU6Ffm1PhVUGGu6ehE8MjVRDAJsbtgYy5ThmQEVEc-CpJWsa6z6SwFWS02KzGWhxd4hQkdCiHqVewC8eqpjCmiSSq-0E2WGePWN0At~c9xuOTyU3FKy~GHkOHOQZUrfc5uI4JqaVmqR2evE2EBtL797BAF8FW57vNLVlxXdEpL3xLkZ-dfJIQN79sXkRhlGjbyzL70IfcGtuyDmCM6gEQxBe8QLY2Uj242h9JfXCNCD3BE~ZymifSjByBouQ8-Jht~qxB6pB8LWIR9GK-npEdu7NekK9tmRQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

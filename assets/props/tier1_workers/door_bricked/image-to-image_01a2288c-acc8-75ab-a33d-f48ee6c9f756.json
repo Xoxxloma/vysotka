@@ -1,0 +1,16 @@
+{
+  "id": "01a2288c-acc8-75ab-a33d-f48ee6c9f756",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact object, design, colors, framing and camera unchanged. Only change: several bricks are knocked out leaving a jagged hole in the upper middle with darkness behind it, broken brick pieces on the floor below, cracks running through the mortar.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795976639046,
+  "started_at": 1795976639085,
+  "finished_at": 1795976659790,
+  "expires_at": 1796235859790,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2288c-acc8-75ab-a33d-f48ee6c9f756_0.png?Expires=1796235859&Signature=fBOYGVqcLrA7BjzLlB7RlehAhs03jFuQkG9dqit8Y~88NfPn476ti0QkWuB2KXi9sVesDjDgObZEZxUrqncjS8nsy1okBcwUJwZN9-5iX~RxM9CWVvI6MWUGQX1uqnBYt5Dvo9LAq4U9koeBb-zoKNZlrxMlYAwCvDPKfw7bhItcc4DnjyYdEcVAUE615DvssyrOaU~qWGwpSK~UqWuTOYG-LnpPwAuPWiO0CemMXXmhj4VOVDivOCAyP4OmEHvQ4PMg4a3e1T4p6TVfvtgXoo0S-gIX9btSX-OPvkpPlss3HFoaB2ohIXd8-VsW8Eq8qCOxbixecN48BxzQtXImMA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

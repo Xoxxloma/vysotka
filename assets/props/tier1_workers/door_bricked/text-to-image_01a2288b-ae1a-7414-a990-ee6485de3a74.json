@@ -1,0 +1,16 @@
+{
+  "id": "01a2288b-ae1a-7414-a990-ee6485de3a74",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An apartment doorway in a cracked concrete wall bricked up with pale grey-white silicate bricks laid crookedly with thick dark grey mortar, the old door frame still around the bricks, a dead card reader box with cut wires hanging beside it; the bricks are pale grey, not orange and not red, from a Soviet megablock in the year 2146. No logos, no text, no red color. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795976572658,
+  "started_at": 1795976572678,
+  "finished_at": 1795976600945,
+  "expires_at": 1796235800945,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2288b-ae1a-7414-a990-ee6485de3a74_0.png?Expires=1796235800&Signature=E9-LOXpKAR29qn5t3iYzW22c5qlaj9jCu~vfPs3Yfe115gFUA0mzIZRZ0aZR1R4NPuProEGLZwj4bhgTv8dbZkffcO0oPVaEJbxf-Z7ECgUit57E~xvlgi16R~dJKfKEKsDbjvJ7rceN7a0bMV4q9n2PGz4ua5cFhS4SSkzvF2bi0M934P9wKl7OJAtJkKeXkysiwO4k6AS0BaFcrMg6MZ0uvJIz-wNVmfA6m3mFpQesgiukodyYBg5jzqkC2gLvLXGyDcz65XUX4B3LiPBJSFIRvC3-ZGzWyXJY-oTbhfDTBgdDDOQjvFA2rFgRLRTJvF96rC0v9lSv0BLuFFpZvA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

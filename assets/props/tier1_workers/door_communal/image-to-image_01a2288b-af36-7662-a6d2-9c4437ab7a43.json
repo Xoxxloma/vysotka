@@ -1,0 +1,16 @@
+{
+  "id": "01a2288b-af36-7662-a6d2-9c4437ab7a43",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact object, design, colors, framing and camera unchanged. Only change: the leatherette padding is heavily slashed and torn, big pieces hanging off, stuffing pulled out, most nails missing, the number plate is gone, deep dents and scratches on the frame, the card reader is smashed with wires hanging.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795976573951,
+  "started_at": 1795976573989,
+  "finished_at": 1795976603016,
+  "expires_at": 1796235803016,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2288b-af36-7662-a6d2-9c4437ab7a43_0.png?Expires=1796235803&Signature=VEDIRomDVIhjunV9e676tdHaOkGHA9GeznGGMUOFMvXV4mzqMfx~pkT4IUqjcy5YTwA1KTM3W8o~aeYkVw9TG72ybN89JpwEVeO09DR8AKuUC-jdFeOMEXjLHDespKwJ0AB13Ts6YBNuuVeUAYAKtQPhyz1yxTGnHvnmh8gjJHfy3pyYlAD1eMVVr8VKCojHdXRoHjmIN4lpYEIBPVgLbF4a7Is82jJqwgF21gHCHNYXgI6XkbIt-mxZbUEQUgaD5iY4D6vXeHbycWg0Clo2E-GOtHuxiI84YhlmWTZIuURw9V3ZXW0p6AS90Jx5FW-5woL7uBtaGhPe31N9uK94Hg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

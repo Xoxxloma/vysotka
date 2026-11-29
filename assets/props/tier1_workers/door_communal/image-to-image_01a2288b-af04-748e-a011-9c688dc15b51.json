@@ -1,0 +1,16 @@
+{
+  "id": "01a2288b-af04-748e-a011-9c688dc15b51",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact object, design, colors, framing and camera unchanged. Only change: the leatherette padding is slightly torn in a few places with grey stuffing showing, a few upholstery nails are missing, scuffs and dirt near the handle and at the bottom.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795976573860,
+  "started_at": 1795976573885,
+  "finished_at": 1795976594826,
+  "expires_at": 1796235794826,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2288b-af04-748e-a011-9c688dc15b51_0.png?Expires=1796235794&Signature=TRRDJgz1Xi1P-2jMA6I9pMVD-lRViNjkewMxxtx5ASCsNpx1gajFVvxx39kvSPqP3i1rtw7rp0JtjfFPQNgsXSfmKarFoDS9c1g7NdB-EOk8-0TsXOzhYFfBIGs8VOgN6ZtmiFpm3Dn1hptT-llwrzVZ9nUEpgUya7OX991MWc8f0RfxIZf~ZYDAeayV5kBCXrY4dqCVh022gr7zSF1wQvG~GnholAtjuNSD3GsdMQDJyNbk5pNzxgDSPa0SMIUwYXVfHo1b7uCZ05VtixkGHTda9fn6eD8knSjOBkMjha9UKT2JiqBpQUBANTLwmPqpqSdApJQWqgcy8BJWxDT8Tg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

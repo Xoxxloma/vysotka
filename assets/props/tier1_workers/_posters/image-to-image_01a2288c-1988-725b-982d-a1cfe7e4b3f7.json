@@ -1,0 +1,16 @@
+{
+  "id": "01a2288c-1988-725b-982d-a1cfe7e4b3f7",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact poster design. Only change: it is heavily weathered and torn — long vertical rips, the upper left corner and a strip across the middle are torn away showing grey concrete behind, peeling edges, faded almost to grey, water stains.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795976602377,
+  "started_at": 1795976602402,
+  "finished_at": 1795976620045,
+  "expires_at": 1796235820045,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2288c-1988-725b-982d-a1cfe7e4b3f7_0.png?Expires=1796235820&Signature=QzeXhmcPp3y6IYu7xRLLpsTjy5sG5dRxd5KSQiSrWd89v6EUCvak9ZybmiN8vcHYX3lH4HKrReOc-5M0aQ7G3p~OMEKSJw3hXCjWsIivFAYpsSNObKrqfQNKWEEVkW1mN1r3dSfYnqzRlycF8jhjJuYd33NrBtnIFnfqTRL6WnWlc17lyVmUDKR3B12W534eziClihOm2L6O7jJuEgyqjhMhy2EXbpJm1i2VZj4r-ekB3O8N7pIvFv5CJfjKQLKBRSqzL9jK9T89UUcp8lu5Hbh822fdYCFyVtevF3Vh5Ex88ouD1F1pQuG-qS2Y2FSKtlYus0eBrhbBgxcYUJg2hA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

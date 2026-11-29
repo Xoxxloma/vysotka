@@ -1,0 +1,16 @@
+{
+  "id": "01a2288b-ae11-7662-9ddd-f169d3572027",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A scary heavy steel apartment door in its frame: dark grey riveted steel plates, crude welded reinforcement bars across it, a small round peephole, a massive bolt lock and a heavy handle, a crude grey steel card reader box screwed beside the lock with a small dim amber light, chipped dark paint, from a Soviet megablock in the year 2146. No logos, no text, no red color. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795976573234,
+  "started_at": 1795976573247,
+  "finished_at": 1795976594919,
+  "expires_at": 1796235794919,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2288b-ae11-7662-9ddd-f169d3572027_0.png?Expires=1796235794&Signature=I85~uQUlxdWqH9gelyzyzRQqOVSpSVhGFBHBrRfPsE5p5~zC8~N7P0-1MbE~efdr4k53t-oUcl0-WPOCn11nHZ2KDjKVG0nsPFCHNEryrJMIPl1hva1XrfqoFovV5WN6yfG8MOSCn5m18yqXXnYdkJD74uM4FlnMM1PYuE4DtgvvwzRLsc94GVb~qG05bncMnDiRJmyNJAx4doETv-9XuDCLcZg3RWKUOoz0Fmn215tFaAzKmJkfRPJEe9Or~YkaZMn9eQbGIqcgDDbTkEqEcxhJFqWO-qsIklWPYC-6TtrSOxI30yIFFAesvtB7bZq3V-5-uKz6hQBfCtZ8-6AK0Q__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
