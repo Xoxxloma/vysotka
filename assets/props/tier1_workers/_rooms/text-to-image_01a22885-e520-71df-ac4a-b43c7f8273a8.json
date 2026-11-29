@@ -1,0 +1,16 @@
+{
+  "id": "01a22885-e520-71df-ac4a-b43c7f8273a8",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A double-height inner street hall of the workers' tier inside a monumental Stalinist skyscraper in the year 2146. Once a garage and market, now a junkyard: a rear half of an old rounded Soviet utility van turned into an augmentation clinic, the stripped front half of an old boxy Soviet sedan welded into a barricade, a car engine generator with cables, a stack of old tyres, a slumped broken robot made of car parts, an augmentation repair machine, garbage bags, a forced-open server cabinet, balconies and apartment doors on the walls above. Seen from high above at a 45-degree angle, like a level in an isometric action game, a wide open floor area for combat. Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, wet dark stone, heavy black shadows. No rim light and no red outlines on architecture or objects. Red appears only as one or two small warning lights. Lamps are bare neon tubes glowing cold white; small screens and indicator lights glow dim amber. Propaganda posters are faded and desaturated. No readable text anywhere. Ink outlines, minimal fine detail.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795976193566,
+  "started_at": 1795976193633,
+  "finished_at": 1795976220379,
+  "expires_at": 1796235420379,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22885-e520-71df-ac4a-b43c7f8273a8_0.png?Expires=1796235420&Signature=ZceCValqmb2mtrHr3z6tuODVvSiuELzb2rWcTucg9fS2Gi5rcShO47an8z05PNTPiVuv4uNVVKsaDSNkFIAsX7mNOJBkszMtGcHzeP77oHDwd58UuvHp09KKSCqLMBb2P3vOd1Po~n98U927RJjZUC1-z9mMc794NkDqdBDm-Fjb7GzVlOVd7~u0shzQ93DV6kliQ9wun1tbDq7wLLGxHVZQAzz8pXzGPHL8YigQI5kyPupluxYZrN5z~HI9c7xCJ1-S4HA6oeMhgnn0PE4HMrVldEOlss73eP0LQC2s8gEi9zPRhU48qHgp-1AhBP8Jggs3tAwY7opnoY2XxX~cBQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

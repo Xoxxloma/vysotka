@@ -1,0 +1,16 @@
+{
+  "id": "01a22855-69cd-7362-9489-b945a779d319",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A low pile of broken concrete chunks with bent rusty grey rebar sticking out, dust and small debris, from a Soviet megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795973016273,
+  "started_at": 1795973016455,
+  "finished_at": 1795973043588,
+  "expires_at": 1796232243588,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22855-69cd-7362-9489-b945a779d319_0.png?Expires=1796232243&Signature=FU6uHk5b2mKtZVZUzPlXiAsSV8GnDFv8oVIuhNPTXUBm6eNMlownyMbPEFj2gpOgU-IAyZlT9Mw9U0u1aTxENOuuQP~SOC8l8MZdpAspuf1f2TPM9ZM7~hV43h0BZBJnuqS4PwPxMreUykU1VeEMCHd01VahVPkwyp2OVJ70Ab4PG91C5qPdEPM2RVdDItI~DGa8NWXrAMse55KL1L6hHRiMOeu1XZCp82d9ZQuJvbCXHUHWDIUdZeygO5qAGM-I7dQYvuLhNT4Y57sPgDnAMD2ERf4VTXIMP6Ko6XKrNeql9T74qYQhjvtQtLHSWkbSf3jucWRnE1z5YHdM703tMQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

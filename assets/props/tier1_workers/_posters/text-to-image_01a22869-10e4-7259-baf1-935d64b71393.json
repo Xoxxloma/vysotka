@@ -1,0 +1,16 @@
+{
+  "id": "01a22869-10e4-7259-baf1-935d64b71393",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A Soviet-style propaganda poster: a smiling worker family in a modest apartment, the father with a simple augmented hand, a window showing the city of megablocks. Flat front view of the whole poster, the poster fills the frame. No text, no letters, no numbers. Faded, desaturated, old paper with creases, stains and torn edges; any red is muted and dusty. Dark graphic noir game art, ink outlines.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795974304200,
+  "started_at": 1795974304242,
+  "finished_at": 1795974334799,
+  "expires_at": 1796233534799,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22869-10e4-7259-baf1-935d64b71393_0.png?Expires=1796233534&Signature=DAlEWuTrOwcJlWjIU8H9BPqJZqqycSbYdIK7anEXRQJj1UJwRJqv6JwVkZgAFullP92V5pHzLHe62SZ3MXxE9laFNl~hWS1l8VdfFNzav02eo~eY35Ht-jCCBITC743Usa-djpXRABZzYZE5o42E4GuPWCbKgwEIW01WVW5h7Noz7YOJZn4MNl6Re3u9EZVIzLly~RU72a3wgdF4yxVOpMki35iW2IvwH3bTu0DkWodPcd3pqQpubKGTNjplLqQZVc2KNl9TV4Z0TZcsAs2adf9ZFmWM4q5b7~vBjmDnPTrujOUxSBbAjX4KA7RFYaZsvCKKaL9-r629JNJ2oQwPXw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a22885-c032-7081-99a0-1c3dc5dda6b1",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A gutted communal apartment of the workers' tier inside a monumental Stalinist skyscraper in the year 2146. The partition walls between its rooms were knocked down into one big open space: broken wall stubs with exposed rebar, a shared kitchen corner with an old gas stove, a rounded fridge and a kitchen table with a half-repaired mechanical arm on it, a crate of ripped-out augmentations, a bench made of old car seats, a radiator, a cardboard pile, rubble from the walls, a neon tube lamp hanging from the ceiling. Seen from high above at a 45-degree angle, like a level in an isometric action game, a wide open floor area for combat. Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, wet dark stone, heavy black shadows. No rim light and no red outlines on architecture or objects. Red appears only as one or two small warning lights. Lamps are bare neon tubes glowing cold white; small screens and indicator lights glow dim amber. Propaganda posters are faded and desaturated. No readable text anywhere. Ink outlines, minimal fine detail.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795976184108,
+  "started_at": 1795976184157,
+  "finished_at": 1795976211374,
+  "expires_at": 1796235411374,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22885-c032-7081-99a0-1c3dc5dda6b1_0.png?Expires=1796235411&Signature=OCaFNkA~V0~E83BcVBWwOEpJ3vB7sPCmwyfuPhS84Kn0~GYlzdhhs60xYhGa-SpanW4hcq2SOq-ZUCmIkLYSNcW2~df3rJEoNC6XETnjPPJlQjZ6MjNtYAa4Hi-BMOywz4dBvtGxq4zqB33ez1c5A60diI~MMxrM1NvvLLkiC7D5KwvlA5JJU0z3TjBXFl3WJWgKEG9KcCQRZOCRn2IliPe52rzyW5NYGu6wPUKmtMQEjWAJ5nlJqz4uTZVVlvTzEqR~YNnscAK9BD2Xz3fBar~rj1gTJ2xOax-9F7SZqOsF7I9QyUiFVujkcV8GZlQRnURCdhDCUu9XHXbt-0w~uQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

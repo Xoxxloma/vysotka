@@ -1,0 +1,16 @@
+{
+  "id": "01a22856-cd2e-7609-9999-185fc8b01699",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A vertical cluster of three rusty grey steel pipes running floor to ceiling, joined with crude grey steel clamps, one round pressure gauge with a grey steel rim and two dark grey steel wheel valves, a leaking joint wrapped in dirty grey rags, no red color anywhere, from a Soviet megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795973107302,
+  "started_at": 1795973108158,
+  "finished_at": 1795973132297,
+  "expires_at": 1796232332297,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22856-cd2e-7609-9999-185fc8b01699_0.png?Expires=1796232332&Signature=UNNkOg1LHDr9eV-hkd3ds251d5GBbICzmkS26B1ODgiShLlZC7qgAkHwBuAr4n0WNxdrQBdk3ehnRtek76AqaXeoUWmKekm7Ih5yi-TCrCtACaclw9lwKRp5F3UON4shrPffIGGP2NGAxfx7NSj4ZzyBnUNUcB66Yru4SLOueh3R5Tu5nhSYu4TYeAU6gUvrAfK0TKpGiPfbXgvaTdL~shXA82SIT4D7v8uZtUd8rqwF7IBDKaGYt4FD7~ra3rrTeiYyzFYV9r7D9VooeviveIZ1sdfs8mfri05oSMdfl28fVRQXHT8IX7dadRX~2~iz5C8gTZQvyyQNL9MzewZmtA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

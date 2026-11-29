@@ -1,0 +1,16 @@
+{
+  "id": "01a22885-36d3-775e-b0ba-5ce10420b2e5",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact object, design, colors and camera unchanged. Only change: smash the windows — the windshield is cracked with a big hole, two side windows are completely gone leaving empty frames, the rest are shattered with spider-web cracks.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795976150190,
+  "started_at": 1795976150266,
+  "finished_at": 1795976186479,
+  "expires_at": 1796235386479,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22885-36d3-775e-b0ba-5ce10420b2e5_0.png?Expires=1796235386&Signature=bmvlZNQj8nCKMPWHnXXbX9QrZKzZvHkNB79nrYGf9CPdsR6bSzi39awQ-DbCZR6oZUE4bDQuBSNAYJLLdCHmccYK8cczurflmt0jtOBdNIh28xPlsBiC53yxvpaQBACkZ~8KJfrCS7dhhbOuX1MdH22y8FuoRu3NZ6RMYRarPEVsTppbYiXpGNoo~eZd55-dAN6rgW7RDs-KckbZUW7TsnMheXs4L0gYAI38Lqq6VyuX2qeBBwxnvlACRpKcse1MI1LN8I3ZH7-LKJQhAhj~epH-VHnOOjH1vgabkc4S8ByNJm6Z44JB8A6Pumjyha108-nlHPOWZxEzFG4KRimEaw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a22868-8789-777a-8e93-21d16c51261d",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A semi-legal augmentation repair machine standing against a wall: a tall battered grey steel cabinet with a small blank screen glowing dim amber, a heavy hinged service hatch, an opening with grey steel clamps inside where a mechanical arm is inserted, welded patches, black cables taped along the side, no logo, from a Soviet megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795974269085,
+  "started_at": 1795974269104,
+  "finished_at": 1795974297107,
+  "expires_at": 1796233497107,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22868-8789-777a-8e93-21d16c51261d_0.png?Expires=1796233497&Signature=KUUB3qwsIhlwq6eUEOwRCFokyBQGs-rppsqBdmQGQ4syMShnI0P~gtqRH8-Eijrehf3MIs0C5cV~7p~jiDAZTykMcydcDFQcBTEOnfSMOqvAocUxkS3D-fxAca2JllTR6oLm9D3txuyeRjWKX0TxK7NsD1dO0hpK0Ef5sZV~j77eTyP7S0JK~TAhVevnvYJgUTPayD~LsFldxb9FjqqLXPsBPQ-BCFdc~ae0tgxI6O9ounr01S~gT8NdqXODiF7C9XhmDr8MSLBwrp04NoHcf343uiRuPKJul32EWv7Pl3bHGQ-Dx-MJqqXvtjMX2QRsm4vOd4qlqLUEI~xTykvQRQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a22869-9b2e-717b-8c7c-c3c16a6dfc8f",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A building propaganda screen: the silhouette of a Stalinist skyscraper with a spire and radiating rays. Monochrome amber glow on a black background, like an old phosphor screen, scanlines, simple bold pictogram, flat front view filling the frame. No text, no letters, no numbers. Minimal detail, readable from far away.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795974339594,
+  "started_at": 1795974339608,
+  "finished_at": 1795974356643,
+  "expires_at": 1796233556643,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22869-9b2e-717b-8c7c-c3c16a6dfc8f_0.png?Expires=1796233556&Signature=OTjQgmQqhU51TWMGPtrT1NB5Vr~NwiXIO-vdqpZCMhRLn4fPuLcT8fHnk-B8lRPFvWd2rb7WzwMB4tsjzIl-V5-hpZ~qBZw1T66Ppreygw9infB1n0zUZg1tS4LF1rBwI-Fv8YjOG8RYYlAfEsj5yP8HsjovhVSuuVjlK3Fn-XEtdvvjnvoQdJpRX4h9aSJ9I3Ma4JLZHAc4DIUGm-oLFafXi5AU1NZCYtqzxQ~2ugkxKAW2tLZkwFIHvc~T3Ybgh4Bvn8u5II~wEdP5NQYQ1wnsOs6OBqbuHh0R2jWFSC1hlebL6YhpEM5U-AlwabnBAl-bIZ~aHdQKz883Otv3mQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

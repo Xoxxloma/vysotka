@@ -1,0 +1,16 @@
+{
+  "id": "01a22854-52e4-723e-9ad3-3a6e02c411b7",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A worn communal apartment door in its frame, padded with cracked dark grey leatherette and rows of grey steel upholstery nails, a blank tin number plate, a crude steel padlock hasp added later, from a Soviet megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795972944946,
+  "started_at": 1795972946045,
+  "finished_at": 1795972972619,
+  "expires_at": 1796232172619,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22854-52e4-723e-9ad3-3a6e02c411b7_0.png?Expires=1796232172&Signature=RPx4F-ozfDbtyceOdHq7J4vCMF2FPQjd~gUcJWv4ZYABh--upfDIr8mXLFG1E~MF3fhVxkkAM9qkgMddD~cpib8RPhMaugKIzrJKmQqvc-u~9ZGIGrCP75p5fV~HqetazshlR34ffqIElH8qdbPRu8qM69xzhoZzwoxDjW2yQskmym-zD3oDjhike69GYOtpTN5THgITqkfMb9ZLN3S6Qe9ZhDTyqj5YGSh9-RCLZjVpkJLkfDefscr-ok4hKgujORCbHwA6ZeyH6vyXMgzfG6pXf7wygARNyXRrBoq4xFg5aD8I093p5YqREPdvjhv~fpATAzcu2jFBY5Tl871B2Q__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

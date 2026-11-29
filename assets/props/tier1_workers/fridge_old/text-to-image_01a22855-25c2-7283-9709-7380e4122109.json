@@ -1,0 +1,16 @@
+{
+  "id": "01a22855-25c2-7283-9709-7380e4122109",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An old rounded refrigerator in yellowed off-white enamel with a big grey steel handle, a dent in the door, rust at the bottom, no logo, from a Soviet megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795972998870,
+  "started_at": 1795972998908,
+  "finished_at": 1795973023315,
+  "expires_at": 1796232223315,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22855-25c2-7283-9709-7380e4122109_0.png?Expires=1796232223&Signature=Ze3BLYngYaaW2~SE2hWI~n6tsyx-LlaDqvU523nAKA0Ge7X4FUnvxUCxOLOVQnxAaoF8yNAj5ys9oRSdpCpf1ObDur~b0eVAQ9noSf5xdYYZo32HoLAMIGyBTXYS56sK~60h4hl2andSmwzSjhWt0dOA7HYLTvi0b8wo3Ql17GzhLcwVhoG9ngP-Dn4A~RpjKRQ8uGLTQINADICVMYrxh26YAfSI9HucOmGo92TzkMo5h0Zqos1utfuuiiGTV4me39fbipS22qfpLJqiO5EmSBleCyGS9KSbCzGqDzyrO~NNsycgC2G6Yw7xD0T5EQqHVcC10mZON2eRAwULpUJKcQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

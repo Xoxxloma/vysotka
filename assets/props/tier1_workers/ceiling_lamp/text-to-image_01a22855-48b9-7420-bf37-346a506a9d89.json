@@ -1,0 +1,16 @@
+{
+  "id": "01a22855-48b9-7420-bf37-346a506a9d89",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A hanging industrial ceiling lamp: a bare bulb inside a grey steel wire cage under a dented enamel shade, on a short chain, from a Soviet megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795973007789,
+  "started_at": 1795973008743,
+  "finished_at": 1795973032503,
+  "expires_at": 1796232232503,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22855-48b9-7420-bf37-346a506a9d89_0.png?Expires=1796232232&Signature=e8FXLgTvHz3eC7rGmNSQMEmb0a9VFuUuxhIwk4C9GYdM9tAgirDwo5SWCS2nxmvWnBuODSKPv0KoAxr5J-43WDKHO5mIPOdo1Jvho67KwVo0EXb0vuyNpKIbLKgVgYmamcGakQKx4m0nGMh~~6S5Ppnxx9Jt~Fpvul9S1l0l9E1F7t~Hi00gE9hUXUFASjg-EchVaEFSxmiLW~RGuiu8AqZ6hBm18a8dn9s92PlULCndOBqlfm0VyWoYjdtLffBQ5s9DlWSWwJMQd7kcfzGEyrLg3XtlEkl09t9xgPN5Nz36P38f7wTcfR41ZAj-3k4pm5GykfaLfxD77pskzukfHg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a22869-0fa2-7156-a45d-7a110cc89ba6",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A Soviet-style propaganda poster: a heroic factory worker raising a crude mechanical augmented arm made of grey steel, a gear and the silhouette of a giant Stalinist skyscraper behind him. Flat front view of the whole poster, the poster fills the frame. No text, no letters, no numbers. Faded, desaturated, old paper with creases, stains and torn edges; any red is muted and dusty. Dark graphic noir game art, ink outlines.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795974303883,
+  "started_at": 1795974303903,
+  "finished_at": 1795974332576,
+  "expires_at": 1796233532576,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22869-0fa2-7156-a45d-7a110cc89ba6_0.png?Expires=1796233532&Signature=n~uRyC5Z-cY8PXgXdnw5ShlwAU1MpyIBYYszIuz3ZpMJ3mxvS54AlXR4adYQCEgqfbvbLPc-rv4awKYjFmg-RlYwOJEKyT2Kw3yMI-Hz9WR53JX3dwS0AEqgPwFSFdol9olXBTaImDHNXt0k9yd1Ww3V00Pc3sbiZLz~ygocY7CQHUHBq1KnrbWT03xZ0M5FA~mIgopLbBtj1QMDQB1cxmP8ssC1EB5190C5iLekOZ13szKYsgPSfHUO8vAGE-nmsWFqJA~Qr61BqlWnS-7fO3VdkUqDdiDOpznZkS1BMs-HEDHp3dQQewLTy1hucK2Yxk7v80d5hlE8BbyA6lvBvg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

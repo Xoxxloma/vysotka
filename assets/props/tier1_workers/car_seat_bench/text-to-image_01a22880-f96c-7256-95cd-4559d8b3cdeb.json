@@ -1,0 +1,16 @@
+{
+  "id": "01a22880-f96c-7256-95cd-4559d8b3cdeb",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "Two worn car seats in cracked dark grey vinyl taken out of an old boxy Soviet 1970s compact sedan with twin round headlights, a flat grille and faded pale grey-blue paint, bolted side by side onto a welded grey steel frame to make a bench, stuffing poking out of one seat, from a Soviet megablock in the year 2146. No logos, no badges, no license plates, no red color. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795975871090,
+  "started_at": 1795975871121,
+  "finished_at": 1795975897219,
+  "expires_at": 1796235097219,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22880-f96c-7256-95cd-4559d8b3cdeb_0.png?Expires=1796235097&Signature=S6AWI7zyftBFJ5m1-FHb0HA2lBg7HPFP7LgEaUesKynMhoozCJX15-PXOSWlMujwN3ig6Ag5KNSNnaNV2a5tUGwBsD3lfGH1ZBXID1bkVpR7SNm8Ijwb8qu0u4XnTlVUeeElGCc-TK-qRgbslX7XBk0iQddKilCjsabDZPPXbM5S5tvbbaZkUuJ7aCR0EVw8ro4qPsD6ftpnXdgWthTWj76AFxSUdLvHx88LaSWRWMxJ7riC1NeAFws~-aEaw09gpl1REDit7fgjphSAZVo6hu~BSLLXf3uez0Inj8sO2iJGvUIXx~4nESSFj6JM9HwT6hIVJ~Q3CVAPHahwQFp2Tg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

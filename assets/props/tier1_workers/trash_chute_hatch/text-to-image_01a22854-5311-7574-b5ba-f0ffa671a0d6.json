@@ -1,0 +1,16 @@
+{
+  "id": "01a22854-5311-7574-b5ba-f0ffa671a0d6",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A rusty grey steel garbage chute hatch set into a cracked concrete wall panel, heavy hinged lid with a handle, grime streaks below it, from a Soviet megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795972945726,
+  "started_at": 1795972947683,
+  "finished_at": 1795972971761,
+  "expires_at": 1796232171761,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22854-5311-7574-b5ba-f0ffa671a0d6_0.png?Expires=1796232171&Signature=Id54d840lPYt7BCLXk76PtIm8KZM3IddRhzchWpJvdfkl2nRj5Cva3YOS6By3aPEhZasjpo0le9x8pCCUOdySsdq85EKjk5Nf~92UhyiqsewJR6EnolH-7wAtv8H06Y-qbPLUafumJVNGG5JnM32scRDmVEaVaFrSN9tI48ARNxgFBHWpSdYpwzf4k9j79Rs~IcLnkCXHFbOET37c-ud4Nrgfknn1jXZ2jco4gKi4XJSiTJ9K18sPoPKc-gDWwzyv2RAn-ByaUFzfSkpl5oGYOuYGeDBpAkahranF~m6OhETCm0AiHMRoD2isTh84sAbNGkG2Cg50eq5Qio4EM21Ww__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

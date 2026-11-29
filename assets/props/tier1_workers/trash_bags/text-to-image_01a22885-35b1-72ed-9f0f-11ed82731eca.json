@@ -1,0 +1,16 @@
+{
+  "id": "01a22885-35b1-72ed-9f0f-11ed82731eca",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A heap of torn black and dark grey garbage bags with cardboard boxes, crushed tin cans and old rags spilling out, from a Soviet megablock in the year 2146. No logos, no text, no red color. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795976148767,
+  "started_at": 1795976148815,
+  "finished_at": 1795976178977,
+  "expires_at": 1796235378977,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22885-35b1-72ed-9f0f-11ed82731eca_0.png?Expires=1796235378&Signature=JqPHK3Fd6lHmOmhqOlLzCKfVbINe5niLFCfE6rwkMPNlK48v~QIvGzc1CKIWubV8mJrrTn5o5a7yw8e1FSCDu0kqvFpvE~gDLfJBMrUp1yeOKRXGDt8sRmKsdXZxE7OeDWT6B8U34Q7q0wv-PMJuquaWfphxJXAh39FwlLRbQnaliycz572unkfboYNZo7ilxeIG3AHFHjw7ZG5M92TPa9kktSOkyLV~hsUcE-kI-Gqa2kZYfIOwyZdcUQrT2BVxHDi7op-~WbkLYZ04y58MTcGs5o3VEuzXUEwuEfSjS~CXSpM5tVaYOHBBsys31QBuFFDojxZ0vxsYYiqtqiRyYQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

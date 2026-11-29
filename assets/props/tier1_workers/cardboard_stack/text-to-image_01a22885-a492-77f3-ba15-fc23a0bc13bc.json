@@ -1,0 +1,16 @@
+{
+  "id": "01a22885-a492-77f3-ba15-fc23a0bc13bc",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A sagging stack of soggy cardboard boxes tied with string, one box collapsed and spilling old newspapers and broken glass bottles, from a Soviet megablock in the year 2146. No logos, no text, no red color. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795976177039,
+  "started_at": 1795976177053,
+  "finished_at": 1795976207786,
+  "expires_at": 1796235407786,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22885-a492-77f3-ba15-fc23a0bc13bc_0.png?Expires=1796235407&Signature=MwW7IOGriHbn5R5Ro6pHtLsGpGAw7x7Xiai9CUYtvcbSOce0M5ruDubTdkuctuNkVgzEGozI~FLapGuGdfbp2GcJFdkRiHIE1eQ6oxXv7q0McFe0KG8TOOlNh6oECjtSxA~Rs71CgPrzSoJJ4Vsrx~qDRr2WhMJ-3MF~5RpP71TjxhzK56naUFHd67F6a6mNy1k91Fr3qg5iTw1AyFogeQWKwJuzac6ahN6Jg-WaucHI4TDZnZnSJsSHN6OXFFboPKPOlvL1Nf3s4CKejvzt6GUFZ8qbkAkFQh15X7e1puVnlRFXBHfMxAUqFWG9fnTYX5KQTFzkAVXa0uymAwPBmQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a22864-4fb9-72cd-8354-9b1318089f80",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A wall-mounted terminal of the building's AI caretaker: a heavy grey steel box with a round loudspeaker grille, a small blank screen glowing dim amber, and one round camera eye glowing red, black cables running into a cracked concrete wall panel, welded seams and old paint, from a Soviet megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795973992578,
+  "started_at": 1795973992882,
+  "finished_at": 1795974022386,
+  "expires_at": 1796233222386,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22864-4fb9-72cd-8354-9b1318089f80_0.png?Expires=1796233222&Signature=TXk~wOrByTTl1b9ltDbhHX6sL5MFyq1poUAJ2cuXexq~eVwLqm~R6HKGZOojP4xPH7WwUu4jM7g5mkRrMF7NLqxeEofbDO249hRJWaV4J2D3CXC9FbO70kKj6Xbp4XKDt8hAG2yC9FrYglXZZZLntt~qs-d87EhyErnGlntH8yVM2sxf63mcrAIA0n8vO6VM7LdIjPOvejuRooOX--ysMabIWYENTgzD~kyWgaQwfNBqevPQk9M9Q84IXzHZIlp8hXz9JlqWKr4qJ-m05mm7rpuU4gt2gS64STxuHMj4lcSH57W1AOWIiXRpYs-FWuG8vu0AQvfx7xJOKzRWKMiFCA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

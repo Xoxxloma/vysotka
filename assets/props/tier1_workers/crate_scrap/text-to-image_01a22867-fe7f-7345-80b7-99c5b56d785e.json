@@ -1,0 +1,16 @@
+{
+  "id": "01a22867-fe7f-7345-80b7-99c5b56d785e",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A battered wooden crate with grey steel corner brackets, filled with scrap of ripped-out crude cybernetic augmentations: a grey steel mechanical hand, servo motors, cracked circuit boards, tangled black wires and a few rebar pieces, from a Soviet megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795974233947,
+  "started_at": 1795974233967,
+  "finished_at": 1795974263190,
+  "expires_at": 1796233463190,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22867-fe7f-7345-80b7-99c5b56d785e_0.png?Expires=1796233463&Signature=VbVxHdZEk7IVeKMHFw8uzzwyY2T0H3xRg6zt91vDxYWCg-ZB8GhJUL~-lEYVpypNbWHyWW23kqSAMZ-5Likm-k6QlCcL67ol2TkrG4fFfL2sx7PNu-VExwL7Fe5TsbZqHC0nyMQZ2vxb-q~Np5wx3nF7BUAgrs0WcI53uU-3eXyrY027K81lTaVDO3OyCnSEaKDJx1fxaDCEliWDfRzacUr7KZG4pP6PEtbZ5PWxBHz7Ozs1VpWq9POdK2OVpxXUjeyeYQEXbUUq~weOd3zEnncE2KUmKLG-HeTYAcycWxDrVyS6h3jr3SYf2CSQeSxraig1KCp6gWJHwfxSUE16YQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

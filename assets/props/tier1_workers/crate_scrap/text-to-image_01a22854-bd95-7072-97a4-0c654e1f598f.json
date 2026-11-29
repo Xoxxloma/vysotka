@@ -1,0 +1,16 @@
+{
+  "id": "01a22854-bd95-7072-97a4-0c654e1f598f",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A battered wooden crate with grey steel corner brackets, filled with scrap metal: rebar pieces, gears, a broken pipe, from a Soviet megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795972972155,
+  "started_at": 1795972972713,
+  "finished_at": 1795972996628,
+  "expires_at": 1796232196628,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22854-bd95-7072-97a4-0c654e1f598f_0.png?Expires=1796232196&Signature=TByB6Aiujr6KXs6Bs6emerJrhU3VaGaDCM4QCX4BkxPvQw4b2-omRolABYFtbxCImxUDoWmbi-vG5FKlD7nPXa5gB9~C6ehAcHgBlSRPItSSX68mJrMtThN4eIvTRilXX7XIevnT3-Dawk3W9jb-1JKWsq-ozFUT4FDkWaBsv90fji6JhJKK5bmXT6b6CL9-WPkN6ymT342WwnBwlpYVvVHJlDK~~~uxV5XIJ4r8NaleouTeLvOuqW9JChfwvkdAAVzZySgwv8-OKj7m2LoGUjMlPBVphOLXyFC2IQefYFikTkMgA4RRZDEGDE9l9vwITqPlLKm92-wWa547Ftev8Q__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

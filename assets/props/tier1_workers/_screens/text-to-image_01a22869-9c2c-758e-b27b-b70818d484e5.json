@@ -1,0 +1,16 @@
+{
+  "id": "01a22869-9c2c-758e-b27b-b70818d484e5",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A building announcement screen: a human head in profile with a gear inside it and a warning triangle beside it. Monochrome amber glow on a black background, like an old phosphor screen, scanlines, simple bold pictogram, flat front view filling the frame. No text, no letters, no numbers. Minimal detail, readable from far away.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795974339854,
+  "started_at": 1795974339872,
+  "finished_at": 1795974355770,
+  "expires_at": 1796233555770,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22869-9c2c-758e-b27b-b70818d484e5_0.png?Expires=1796233555&Signature=UMYu-HfpLeQ-2ukL2WtUOkhWlKvHnKtzHB0hXIc~cPtsotukeFP8GPKEfkcAa0rMWj7lDe2lEjHPIuZ6hCJN-iZjTksDfw3E8s7D3ziuC0BP-SMEDxkB6kv3cs7vBlqRonaUQBtTOapxvwsXSLct2vZOg2v~B~VrsfRGOb61nAC~2yqM48FFCNWce5-de87YdNGTcV9imWQSZo7WU2fc6Kbr~bbq~mN254K4fOP10NJPBeWmYfMu2d0mTwCNb~CokNNqI3jjo-7rHb54o2~r4qr0fdL6FCdP2DuVxUq0JruLRJowmC8Ibv60QTlc1xZ09rpEr0T9Rl0ePNhluIWkWA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
