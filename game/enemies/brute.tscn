@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://enemies/brute.gd" id="1_script"]
 [ext_resource type="Script" path="res://core/health.gd" id="2_health"]
 [ext_resource type="Script" path="res://core/hurtbox.gd" id="3_hurtbox"]
+[ext_resource type="Script" path="res://enemies/brute_stance.gd" id="stance_script"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.65
@@ -50,6 +51,9 @@ mesh = SubResource("CapsuleMesh_body")
 [node name="Visor" type="MeshInstance3D" parent="Visual"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, -0.65)
 mesh = SubResource("BoxMesh_visor")
+
+[node name="Stance" type="Node3D" parent="."]
+script = ExtResource("stance_script")
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("2_health")
