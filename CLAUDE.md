@@ -24,3 +24,7 @@
 - `assets/characters/<имя>/` — персонажи: `fixed.glb` — рабочий файл для Godot, `notes.md` — статус и задачи.
 - `assets/props/<ярус>/<имя>/` — пропы.
 - В каждой папке ассета есть `notes.md`: читай его перед тем, как менять ассет.
+
+## Команда
+
+Над проектом работают пять сессий Claude Code: `lead` (геймдизайнер и архитектор), `game-developer`, `game-developer2`, `game-qa-setup` (тестировщик), `critic`. Роли и общие правила — `.claude/roles/`. Работу команды `lead` раздаёт этим сессиям через `SendMessage`, а не одноразовым подагентам. Открыть всех: `powershell -ExecutionPolicy Bypass -File tools\team.ps1` (первый раз — с `-New`).

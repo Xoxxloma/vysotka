@@ -144,6 +144,7 @@ Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или `GODOT_BIN`)
 | `tools\build.ps1` | сборка под Windows: `build\windows\vysotka.exe`, смоук собранной игры, `build\vysotka-windows.zip` |
 | `tools\screenshot.gd` | кадр сцены в PNG (нужен GPU, без `--headless`) |
 | `tools\gen_input_map.gd` | карта ввода в `project.godot` |
+| `tools\team.ps1 [-New] [-WithLead] [-Roles ...] [-PermissionMode m] [-DryRun]` | команда из сессий Claude Code во вкладках Windows Terminal: `-New` — новые сессии с ролями из `.claude\roles\`, без ключа — продолжить те же сессии по имени |
 
 ## Тесты
 
