@@ -1,0 +1,258 @@
+## Acceptance, rules section 7: the enemies.
+extends "res://tests/qa/qa_base.gd"
+
+const HERO := Vector3(-3.0, 0.0, 2.0)
+const START_PSYCHOSIS := 9.0
+const ELITE_GOLD := Color(1.0, 0.7, 0.05)
+
+
+func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
+	await start_main(run_seed, knobs)
+	no_hit_stop()
+	await stage()
+	place_player(HERO)
+	aim(Vector3.RIGHT)
+	await physics_frames(2)
+
+
+## How long `enemy` stays in `state` once it gets there (the first time within `limit`).
+func _state_time(enemy: Enemy, state: int, limit: float) -> float:
+	var until := clock.now + limit
+	while is_instance_valid(enemy) and enemy.get(&"state") != state and clock.now < until:
+		await physics_frames(1)
+	var start := clock.now
+	while is_instance_valid(enemy) and enemy.get(&"state") == state and clock.now < until:
+		await physics_frames(1)
+	return clock.now - start
+
+
+func test_enemies_appear_under_a_0_7_s_mark_inactive_and_invulnerable() -> bool:
+	await start_main(1801)
+	no_hit_stop()
+	var enemies := waves.get_enemies()
+	check_eq(enemies.size(), 3, "control: three creeps in the first wave of 1·1")
+	var first := enemies[0] as Enemy
+	var at := first.global_position
+	check(not first.is_active(), "§7 an enemy appears under a mark and does not act")
+	check(not first.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE, player)), "§7 and cannot be hurt")
+	check_near(first.health.hp, 30.0, "§7 its health is untouched")
+	var appeared_at := -1.0
+	while clock.now < 2.0:
+		if first.is_active():
+			appeared_at = clock.now
+			break
+		check(flat_distance(first.global_position, at) < 0.01, "§7 it does not move under its mark")
+		await physics_frames(1)
+	check_near(appeared_at, 0.7, "§7 the mark lasts 0.7 s", 2.0 * TICK)
+	check(first.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE, player)), "§7 after the mark it can be hurt")
+	await finish()
+	return true
+
+
+func test_no_damage_by_touch() -> bool:
+	await _setup(1802)
+	var creep := spawn(&"creep", HERO + Vector3(0.8, 0.0, 0.0))
+	var brute := spawn(&"brute", HERO + Vector3(-1.05, 0.0, 0.0))
+	await game_seconds(2.0)
+	check_near(player.health.hp, 100.0, "§7 standing body to body with enemies costs nothing")
+	check(is_instance_valid(creep) and is_instance_valid(brute), "control: they are still there")
+	await finish()
+	return true
+
+
+func test_creep_winds_up_0_4_s_from_2_m_lunges_100_deg_1_6_m_for_8_and_rests_0_6_s() -> bool:
+	await _setup(1803)
+	var creep := spawn(&"creep", HERO + Vector3(6.0, 0.0, 0.0), true) as Creep
+	check_near(creep.health.max_hp, 30.0, "§7 a creep has 30 health")
+	var waited := 0
+	while creep.state != Creep.State.WINDUP and waited < 180:
+		await physics_frames(1)
+		waited += 1
+	var from_hero := flat_distance(creep.global_position, player.global_position)
+	check(from_hero <= 2.05 and from_hero > 1.5, "§7 the creep winds up from 2 m: %.2f m" % from_hero)
+	check(creep.telegraph.visible, "§7 its arc is drawn on the floor")
+	var hp := player.health.hp
+	var windup := clock.now
+	while creep.state == Creep.State.WINDUP:
+		await physics_frames(1)
+	check_near(clock.now - windup, 0.4, "§7 the windup lasts 0.4 s", 2.0 * TICK)
+	while creep.state == Creep.State.LUNGE:
+		await physics_frames(1)
+	check_near(hp - player.health.hp, 8.0 / (1.0 + rules_bonus(START_PSYCHOSIS)), "§7 the lunge hits for 8 (less the psychosis defence)", 0.01)
+	var rest := clock.now
+	while creep.state == Creep.State.RECOVERY:
+		await physics_frames(1)
+	check_near(clock.now - rest, 0.6, "§7 then it stands 0.6 s", 2.0 * TICK)
+	# The direction is fixed when the windup begins: a step aside makes it miss.
+	await game_seconds(0.7)
+	waited = 0
+	while creep.state != Creep.State.WINDUP and waited < 180:
+		await physics_frames(1)
+		waited += 1
+	var towards := flat(player.global_position - creep.global_position).normalized()
+	var aside := Vector3(-towards.z, 0.0, towards.x)
+	place_player(player.global_position + aside * 2.2)
+	hp = player.health.hp
+	while creep.state == Creep.State.WINDUP or creep.state == Creep.State.LUNGE:
+		await physics_frames(1)
+	check_near(player.health.hp, hp, "§7 the lunge goes where the windup aimed: a hero who stepped aside is missed")
+	await finish()
+	return true
+
+
+func test_brute_slams_a_3_2_m_circle_after_1_1_s_for_25_and_rests_1_2_s() -> bool:
+	await _setup(1804)
+	var brute := spawn(&"brute", HERO + Vector3(5.0, 0.0, 0.0), true) as Brute
+	check_near(brute.health.max_hp, 120.0, "§7 a brute has 120 health")
+	var waited := 0
+	while brute.state != Brute.State.TELEGRAPH and waited < 300:
+		await physics_frames(1)
+		waited += 1
+	var from_hero := flat_distance(brute.global_position, player.global_position)
+	check(from_hero <= 3.05, "§7 the brute starts its slam from 3 m: %.2f m" % from_hero)
+	check(brute.telegraph.visible, "§7 the circle is drawn on the floor")
+	var centre := brute.slam_centre()
+	var outward := flat(player.global_position - centre).normalized()
+	place_player(centre + outward * 3.1)
+	var hp := player.health.hp
+	var telegraph := clock.now
+	while brute.state == Brute.State.TELEGRAPH:
+		await physics_frames(1)
+	check_near(clock.now - telegraph, 1.1, "§7 the windup lasts 1.1 s", 2.0 * TICK)
+	check_near(hp - player.health.hp, 25.0 / (1.0 + rules_bonus(START_PSYCHOSIS)), "§7 3.1 m from the centre the slam hits for 25 (less the defence)", 0.01)
+	var rest := clock.now
+	while brute.state == Brute.State.RECOVERY:
+		await physics_frames(1)
+	check_near(clock.now - rest, 1.2, "§7 then it rests 1.2 s", 2.0 * TICK)
+	# The next slam, the hero 3.3 m from its centre: outside the circle.
+	waited = 0
+	while brute.state != Brute.State.TELEGRAPH and waited < 300:
+		await physics_frames(1)
+		waited += 1
+	centre = brute.slam_centre()
+	outward = flat(player.global_position - centre).normalized()
+	place_player(centre + outward * 3.3)
+	await game_seconds(0.7)
+	hp = player.health.hp
+	while brute.state == Brute.State.TELEGRAPH:
+		await physics_frames(1)
+	await physics_frames(2)
+	check_near(player.health.hp, hp, "§7 3.3 m from the centre the slam misses")
+	await finish()
+	return true
+
+
+func test_brute_is_not_staggered_by_punches_but_modules_stun_it() -> bool:
+	await _setup(1805)
+	var brute := spawn(&"brute", HERO + Vector3(4.0, 0.0, 0.0), true) as Brute
+	var waited := 0
+	while brute.state != Brute.State.TELEGRAPH and waited < 300:
+		await physics_frames(1)
+		waited += 1
+	# Up close: the brute's slam started at 3 m, out of the fists' reach.
+	place_player(brute.global_position + flat(player.global_position - brute.global_position).normalized() * 1.6)
+	await physics_frames(1)
+	aim_at(brute.global_position)
+	var hp := player.health.hp
+	for i in 3:
+		await tap(&"punch")
+		await game_seconds(0.3)
+	check_eq(hits_on(brute).size(), 3, "control: three punches landed")
+	check(not brute.is_stunned(), "§7 punches do not stagger the brute")
+	while brute.state == Brute.State.TELEGRAPH:
+		await physics_frames(1)
+	await physics_frames(2)
+	check(player.health.hp < hp, "§7 its slam goes on and lands")
+	effects.cast(&"chain")
+	check(brute.is_stunned(), "§7 a module stuns it")
+	await finish()
+	return true
+
+
+func test_support_keeps_6_to_9_m_heals_12_every_3_s_within_6_m_and_never_attacks() -> bool:
+	await _setup(1806, {&"creep/hp": 200.0})
+	# Company far away, so the support keeps its distance.
+	spawn(&"creep", Vector3(10.0, 0.0, -2.0))
+	var support := spawn(&"support", HERO + Vector3(3.0, 0.0, 0.0), true)
+	check_near(support.health.max_hp, 50.0, "§7 a support has 50 health")
+	await game_seconds(2.0)
+	var distance := flat_distance(support.global_position, player.global_position)
+	check(distance >= 5.9 and distance <= 9.1, "§7 the support backs off to 6-9 m: %.2f m" % distance)
+	await game_seconds(1.5)
+	distance = flat_distance(support.global_position, player.global_position)
+	check(distance >= 5.9 and distance <= 9.1, "§7 and stays there: %.2f m" % distance)
+	check_near(player.health.hp, 100.0, "§7 the support never attacks")
+	await finish()
+	await _setup(1807, {&"creep/hp": 200.0})
+	var healer := spawn(&"support", HERO + Vector3(8.0, 0.0, 0.0))
+	var near := spawn(&"creep", HERO + Vector3(8.0, 0.0, 4.0))
+	var far := spawn(&"creep", HERO + Vector3(1.5, 0.0, 0.0))
+	var appeared := clock.now
+	await physics_frames(1)
+	for enemy: Enemy in [healer, near, far]:
+		enemy.health.apply_hit(HitInfo.make(40.0, HitInfo.KIND_MELEE, player))
+	var heals: Array[float] = []
+	var last := near.health.hp
+	while clock.now - appeared < 6.3:
+		await physics_frames(1)
+		if near.health.hp > last + 0.001:
+			heals.append(clock.now - appeared)
+			check_near(near.health.hp - last, 12.0, "§7 a pulse heals a wounded enemy within 6 m by 12")
+		last = near.health.hp
+	check_eq(heals.size(), 2, "§7 a pulse every 3 s: two in 6.3 s")
+	if heals.size() == 2:
+		check_near(heals[1] - heals[0], 3.0, "§7 3 s apart", 2.0 * TICK)
+	check_near(far.health.hp, 160.0, "§7 an enemy 6.5 m away is not healed")
+	check_near(healer.health.hp, 10.0, "§7 the support does not heal itself")
+	await finish()
+	return true
+
+
+func test_support_left_alone_stands_still() -> bool:
+	await _setup(1808)
+	var support := spawn(&"support", HERO + Vector3(7.0, 0.0, 0.0), true)
+	await game_seconds(0.5)
+	var at := support.global_position
+	# The hero walks up to it; nobody else is in the room.
+	place_player(at + Vector3(-2.0, 0.0, 0.0))
+	await game_seconds(1.5)
+	check(flat_distance(support.global_position, at) < 0.3, "§7 a support left alone does not back away")
+	await finish()
+	return true
+
+
+func test_elite_has_double_health_gold_size_1_15_and_says_elite() -> bool:
+	await _setup(1809)
+	var roles: Dictionary[StringName, float] = {&"creep": 30.0, &"brute": 120.0, &"support": 50.0}
+	var x := -8.0
+	for role: StringName in roles:
+		var before := captions.size()
+		var elite := spawn(role, Vector3(x, 0.0, -1.0), false, true)
+		x += 5.0
+		await physics_frames(1)
+		check(elite.is_elite, "control: the %s is an elite" % role)
+		check_near(elite.health.max_hp, roles[role] * 2.0, "§7 an elite %s has twice the health" % role)
+		check(elites_spawned.has(elite), "§7 an elite %s announces itself (the signal sound)" % role)
+		check(has_caption("ЭЛИТА", &"", before), "§7 with the caption «ЭЛИТА»")
+		check_near(elite.visual.scale.x, 1.15, "§7 an elite is 1.15 times bigger", 0.001)
+		var gold := elite.flash_mesh.material_override as StandardMaterial3D
+		check(gold != null and gold.albedo_color.is_equal_approx(ELITE_GOLD), "§7 an elite is gold")
+		check(elite.visual.find_child("Augmentation", true, false) != null, "§7 with a glowing augmentation")
+	# Same rules as its role: an elite brute is refused, an elite creep is taken.
+	var grab := player.weapon_mount.get_node(^"Grab") as Grab
+	place_player(Vector3(-3.0, 0.0, 1.0))
+	aim(Vector3.LEFT)
+	var elite_brute := spawn(&"brute", Vector3(-4.6, 0.0, 1.0), false, true)
+	await physics_frames(2)
+	await tap(&"grab")
+	await physics_frames(1)
+	check(not grab.is_holding(), "§7 an elite brute still cannot be grabbed")
+	kill(elite_brute)
+	await game_seconds(0.5)
+	var elite_creep := spawn(&"creep", Vector3(-4.5, 0.0, 1.0), false, true)
+	await physics_frames(2)
+	await tap(&"grab")
+	await physics_frames(1)
+	check(grab.held_enemy() == elite_creep, "§7 an elite creep can be grabbed")
+	await finish()
+	return true

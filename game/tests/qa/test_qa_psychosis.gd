@@ -78,7 +78,8 @@ func _fire_rage() -> void:
 
 func test_bonus_raises_every_damage_of_the_hero_and_lowers_what_he_takes() -> bool:
 	# 9 + 41 = 50: bonus 0.5 x 50 / 100 = 0.25.
-	await _setup(1705, {&"psychosis/start_accumulated": 41.0, &"brute/hp": 1000.0, &"drum/mode": 1.0})
+	var wave: float = RULES[&"mod/wave_damage"]
+	await _setup(1705, {&"psychosis/start_accumulated": 41.0, &"brute/hp": 1000.0, &"drum/mode": 1.0, &"mod/wave_damage": wave})
 	var bag := spawn(&"brute", _ahead(1.5, 0.0))
 	await physics_frames(2)
 	check_near(drum.psychosis_total(), 50.0, "control: psychosis 50")
@@ -89,7 +90,7 @@ func test_bonus_raises_every_damage_of_the_hero_and_lowers_what_he_takes() -> bo
 	var from := enemy_hits.size()
 	await game_seconds(0.5)
 	await tap(&"drum_fire")
-	check_near(damage_on(bag, from), 25.0, "§1.5/§5.4 the wave: 20 x 1.25", 0.001)
+	check_near(damage_on(bag, from), wave * 1.25, "§1.5/§5.4 the wave: its damage x 1.25", 0.001)
 	player.hurtbox.take_hit(HitInfo.make(25.0, HitInfo.KIND_AREA))
 	check_near(player.health.hp, 100.0 - 20.0, "§5.4 what the hero takes: 25 / 1.25", 0.001)
 	await finish()
@@ -175,7 +176,7 @@ func test_glitch_tier_goes_by_psychosis_at_the_shot_then_adds_12() -> bool:
 		var hp := player.health.hp
 		await _glitch()
 		var label := "§6 psychosis %d: " % row[1]
-		check(captions.has("СБОЙ|glitch"), label + "the caption says «СБОЙ»")
+		check(has_caption("СБОЙ", &"glitch"), label + "the caption says «СБОЙ»")
 		check_eq(fired[fired.size() - 1].get("tier", -1), row[2], label + "tier %d" % row[2])
 		check_near(drum.psychosis_total(), minf(row[1] + 12.0, 100.0), label + "+12 accumulated after the tier is chosen")
 		if row[2] == 0:

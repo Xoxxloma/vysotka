@@ -43,11 +43,13 @@ func _fire(id: StringName) -> void:
 	await tap(&"drum_fire")
 	var ok: bool = fired.size() == shots + 1 and fired[shots]["outcome"] == Drum.OUT_MODULE and fired[shots]["module"] == id
 	check(ok, "control: F fired `%s`" % id)
-	check(captions.has("%s|module" % TITLES[id]), "§3.5/§10.5 the caption names %s" % TITLES[id])
+	check(has_caption(TITLES[id], &"module"), "§3.5/§10.5 the caption names %s" % TITLES[id])
 
 
-func test_wave_hurts_everyone_within_4_5_m_for_20_and_throws_them_at_14_mps() -> bool:
-	await _setup(1601, {&"creep/hp": 200.0})
+func test_wave_hurts_everyone_within_4_5_m_and_throws_them_at_14_mps() -> bool:
+	# The damage knob is set to the rules' number here; its default is test_qa_numbers' business.
+	var damage: float = RULES[&"mod/wave_damage"]
+	await _setup(1601, {&"creep/hp": 200.0, &"mod/wave_damage": damage})
 	var east := spawn(&"creep", _ahead(4.3, 0.0))
 	var south := spawn(&"creep", _ahead(4.3, -90.0))
 	var west := spawn(&"creep", _ahead(4.7, 180.0))
@@ -58,7 +60,7 @@ func test_wave_hurts_everyone_within_4_5_m_for_20_and_throws_them_at_14_mps() ->
 	await _fire(&"wave")
 	await game_seconds(0.6)
 	for victim: Enemy in [east, south, brute]:
-		check_near(damage_on(victim), 20.0, "§4 wave: %s within 4.5 m takes 20" % victim.role, 0.001)
+		check_near(damage_on(victim), damage, "§4 wave: %s within 4.5 m takes %d" % [victim.role, damage], 0.001)
 		var hits := hits_on(victim)
 		check(hits.size() == 1 and hits[0]["kind"] == HitInfo.KIND_DRUM, "§4 wave: one drum hit")
 		check(hits.size() == 1 and is_equal_approx(hits[0]["knockback"], 14.0), "§4 wave: pushes at 14 m/s")
@@ -142,8 +144,10 @@ func test_uppercut_hits_a_120_deg_arc_of_3_m_for_15_and_leaves_them_helpless_1_s
 	return true
 
 
-func test_chain_hits_up_to_4_enemies_for_25_first_within_7_m_then_jumps_of_5_m() -> bool:
-	await start_main(1605, EXACT.merged({&"creep/hp": 200.0}))
+func test_chain_hits_up_to_4_enemies_first_within_7_m_then_jumps_of_5_m() -> bool:
+	# The damage knob is set to the rules' number here; its default is test_qa_numbers' business.
+	var damage: float = RULES[&"mod/chain_damage"]
+	await start_main(1605, EXACT.merged({&"creep/hp": 200.0, &"mod/chain_damage": damage}))
 	no_hit_stop()
 	await stage()
 	place_player(Vector3(-10.0, 0.0, 2.0))
@@ -159,7 +163,7 @@ func test_chain_hits_up_to_4_enemies_for_25_first_within_7_m_then_jumps_of_5_m()
 	await _fire(&"chain")
 	var cast_at := clock.now - TICK
 	for i in links.size():
-		check_near(damage_on(links[i]), 25.0, "§4 chain: link %d takes 25" % (i + 1), 0.001)
+		check_near(damage_on(links[i]), damage, "§4 chain: link %d takes %d" % [i + 1, damage], 0.001)
 		check(links[i].is_stunned(), "§4 chain: link %d is stunned" % (i + 1))
 	check(hits_on(fifth).is_empty(), "§4 chain: no more than 4 targets")
 	var order: Array[int] = []
@@ -173,7 +177,7 @@ func test_chain_hits_up_to_4_enemies_for_25_first_within_7_m_then_jumps_of_5_m()
 	check_near(clock.now - cast_at, 0.3, "§4 chain: stunned 0.3 s", 3.0 * TICK)
 	await finish()
 	# Reach: the first target 7.5 m away is out; a jump of 5.5 m is out.
-	await start_main(1606, EXACT.merged({&"creep/hp": 200.0}))
+	await start_main(1606, EXACT.merged({&"creep/hp": 200.0, &"mod/chain_damage": damage}))
 	no_hit_stop()
 	await stage()
 	place_player(Vector3(-10.0, 0.0, 2.0))
@@ -185,7 +189,7 @@ func test_chain_hits_up_to_4_enemies_for_25_first_within_7_m_then_jumps_of_5_m()
 	var jump_too_far := spawn(&"creep", Vector3(2.0, 0.0, 2.0))
 	await physics_frames(2)
 	await _fire(&"chain")
-	check_near(damage_on(too_far), 25.0, "§4 chain: a target 6.5 m away is hit", 0.001)
+	check_near(damage_on(too_far), damage, "§4 chain: a target 6.5 m away is hit", 0.001)
 	check(hits_on(jump_too_far).is_empty(), "§4 chain: a jump of 5.5 m does not happen")
 	await finish()
 	return true

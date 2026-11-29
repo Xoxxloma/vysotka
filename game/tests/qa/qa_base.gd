@@ -435,6 +435,31 @@ func walk_through(kind: StringName, limit: float = 2.0) -> bool:
 	return true
 
 
+## True when a caption of `kind` was shown whose text starts with `head`. The
+## head word is the rule («ОСЕЧКА», «СБОЙ», a module's name); what follows it
+## («ОСЕЧКА · пусто») is detail the suites do not pin.
+func has_caption(head: String, kind: StringName = &"", from: int = 0) -> bool:
+	for i in range(from, captions.size()):
+		var parts := captions[i].split("|")
+		if parts[0].begins_with(head) and (kind == &"" or parts[parts.size() - 1] == String(kind)):
+			return true
+	return false
+
+
+## True when a caption of `kind` was shown whose text contains every one of `parts`.
+func has_caption_with(parts: PackedStringArray, kind: StringName = &"") -> bool:
+	for entry in captions:
+		var pieces := entry.split("|")
+		if kind != &"" and pieces[pieces.size() - 1] != String(kind):
+			continue
+		var all := true
+		for part in parts:
+			all = all and pieces[0].contains(part)
+		if all:
+			return true
+	return false
+
+
 ## The life of `enemy` as a number (0 when it is gone).
 static func hp_of(enemy: Variant) -> float:
 	if not is_instance_valid(enemy):

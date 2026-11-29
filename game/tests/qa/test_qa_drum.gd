@@ -119,7 +119,7 @@ func test_f_acts_at_once_then_10_s_of_cooldown_after_a_module_a_misfire_and_a_cl
 		check_near(fired[0]["t"] - pressed, TICK, "§3.3 on the tick the key is read", TICK + 0.0001)
 		check_eq(fired[0]["outcome"], Drum.OUT_MODULE, "§3.4 a loaded chamber fires its module")
 	var last: float = fired[0]["t"] if fired.size() == 1 else clock.now
-	check(captions.has("Ударная волна|module"), "§3.5/§10.5 the caption names the module")
+	check(has_caption("Ударная волна", &"module"), "§3.5/§10.5 the caption names the module")
 	# Chamber 2: empty, a misfire; it comes 10 s after the shot.
 	denied = 0
 	var at := await _hammer(&"drum_fire", 11.0)
@@ -129,7 +129,7 @@ func test_f_acts_at_once_then_10_s_of_cooldown_after_a_module_a_misfire_and_a_cl
 	if fired.size() == 2:
 		check_eq(fired[1]["outcome"], Drum.OUT_MISFIRE, "§3.4 an empty chamber misfires")
 		check_eq(fired[1]["chamber"], 1, "§3.10 the second shot is chamber 2")
-	check(captions.has("ОСЕЧКА|misfire"), "§3.5 a misfire says «ОСЕЧКА»")
+	check(has_caption("ОСЕЧКА", &"misfire"), "§3.5 a misfire says «ОСЕЧКА»")
 	check_near(keeper.health.hp, enemy_hp, "§3.5 a misfire does nothing else: the enemy is untouched")
 	check_near(player.health.hp, hero_hp, "§3.5 the hero is untouched")
 	check_near(drum.psychosis_total(), psychosis, "§3.5 psychosis is unchanged")
@@ -165,7 +165,7 @@ func test_revolver_fires_chamber_after_chamber_and_goes_round() -> bool:
 	for i in mini(fired.size(), 8):
 		check_eq(fired[i]["chamber"], i % 7, "§3.10 shot %d is chamber %d" % [i + 1, i % 7 + 1])
 		check_eq(fired[i]["outcome"], wanted[i], "§3.4 shot %d (chamber %d)" % [i + 1, i % 7 + 1])
-	check(captions.has("Цепной разряд|module") and captions.has("Стимулятор|module"), "§3.5 the captions name the modules")
+	check(has_caption("Цепной разряд", &"module") and has_caption("Стимулятор", &"module"), "§3.5 the captions name the modules")
 	# The black chamber with a glitch: the glitch fires.
 	drum.drum.load_glitch()
 	for i in (Drum.BLACK - drum.drum.hammer + 7) % 7:
@@ -175,12 +175,12 @@ func test_revolver_fires_chamber_after_chamber_and_goes_round() -> bool:
 	await _hammer(&"drum_click", 1.0)
 	check(drum.drum.glitch_loaded, "§3.12 a click on the black chamber leaves the glitch in it")
 	check_eq(fired[fired.size() - 1]["outcome"], Drum.OUT_SKIP, "§3.12 the click is a skip")
-	check(captions.has("ПРОПУСК|skip"), "§3.12 the caption says «ПРОПУСК»")
+	check(has_caption("ПРОПУСК", &"skip"), "§3.12 the caption says «ПРОПУСК»")
 	for i in 6:
 		await _hammer(&"drum_click", 1.0)
 	await _hammer(&"drum_fire", 1.0)
 	check_eq(fired[fired.size() - 1]["outcome"], Drum.OUT_GLITCH, "§3.4 the black chamber with a glitch fires the glitch")
-	check(captions.has("СБОЙ|glitch"), "§6 the caption says «СБОЙ»")
+	check(has_caption("СБОЙ", &"glitch"), "§6 the caption says «СБОЙ»")
 	check(not drum.drum.glitch_loaded, "§5.5 the glitch is spent")
 	await finish()
 	return true
@@ -360,13 +360,13 @@ func test_modules_are_never_spent_and_fire_without_a_target() -> bool:
 	# The chain with nobody within 7 m, the stimulator at full health.
 	drum.drum.hammer = 2
 	await tap(&"drum_fire")
-	check(captions.has("Цепной разряд|module"), "§3.7 the chain without a target still goes off with its caption")
+	check(has_caption("Цепной разряд", &"module"), "§3.7 the chain without a target still goes off with its caption")
 	check(not drum.is_ready(), "§3.7 and costs the cooldown")
 	check_near(keeper.health.hp, 30.0, "control: nobody was in reach")
 	drum.advance(10.0)
 	drum.drum.hammer = 4
 	await tap(&"drum_fire")
-	check(captions.has("Стимулятор|module"), "§3.7 the stimulator at full health still goes off")
+	check(has_caption("Стимулятор", &"module"), "§3.7 the stimulator at full health still goes off")
 	check(not drum.is_ready(), "§3.7 and costs the cooldown")
 	for i in 5:
 		drum.advance(10.0)
