@@ -106,10 +106,12 @@ func test_numbers_come_from_the_rules() -> bool:
 	await physics_frames(1)
 	for key: StringName in Fists.TUNING:
 		check(Tuning.has_key(key), "fists key `%s` is registered before the first punch" % key)
-	# Rules, section 2 and the Numbers table: one punch for now.
+	# Rules, section 2 and the Numbers table.
 	var expected: Dictionary[StringName, float] = {
 		&"fists/damage": 10.0, &"fists/range": 2.2, &"fists/arc_deg": 110.0,
 		&"fists/interval": 0.28, &"fists/knockback": 3.0, &"fists/damage_scale": 1.0,
+		&"fists/finisher_damage": 15.0, &"fists/finisher_knockback": 12.0,
+		&"fists/combo_window": 0.6, &"fists/finisher_recovery": 0.45,
 	}
 	for key: StringName in expected:
 		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
@@ -190,14 +192,15 @@ func test_damage_is_made_by_player_damage() -> bool:
 	fists.try_swing()
 	await physics_frames(PUNCH_FRAMES)
 	check_near(dummy.health.hp, DUMMY_HP - 15.0, "player/damage_scale 1.5 makes a punch 15")
-	await seconds(0.3)
+	# Longer than the combo window: every punch here is the first of its series.
+	await seconds(0.7)
 	# Rage: the fists only.
 	Tuning.add_modifier(SOURCE, &"fists/damage_scale", Tuning.Op.MUL, 2.0)
 	fists.try_swing()
 	await physics_frames(PUNCH_FRAMES)
 	check_near(dummy.health.hp, DUMMY_HP - 15.0 - 30.0, "and with fists/damage_scale 2 the next one is 30")
 	Tuning.remove_modifiers(SOURCE)
-	await seconds(0.3)
+	await seconds(0.7)
 	fists.try_swing()
 	await physics_frames(PUNCH_FRAMES)
 	check_near(dummy.health.hp, DUMMY_HP - 15.0 - 30.0 - 10.0, "without modifiers a punch is 10 again")
@@ -386,8 +389,84 @@ func test_player_kills_a_creep_with_three_punches() -> bool:
 		# Rules: not less than 0.28 s between punches.
 		await seconds(0.32)
 	Events.enemy_died.disconnect(on_died)
-	check_eq(deaths.size(), 1, "a creep of 30 hp dies from three punches of 10")
+	check_eq(deaths.size(), 1, "a creep of 30 hp is dead after the series of three punches")
 	if deaths.size() == 1:
 		check_eq(deaths[0].kind, HitInfo.KIND_MELEE, "killed by a punch")
 		check(deaths[0].source == player, "by the player")
+	return true
+
+
+## Punches three times in a row and returns the hits that landed.
+func _series(fists: Fists, gap: float) -> Array[HitInfo]:
+	var hits: Array[HitInfo] = []
+	fists.hit_landed.connect(func(_hurtbox: Hurtbox, hit: HitInfo) -> void: hits.append(hit))
+	for i in 3:
+		if not fists.try_swing():
+			failures.append("punch %d of the series was refused" % (i + 1))
+		await seconds(gap)
+	return hits
+
+
+func test_series_of_three_is_10_10_15() -> bool:
+	var fists := _make_fists()
+	var dummy := _make_dummy(Vector3(0.0, 0.0, -1.0))
+	await physics_frames(SETTLE_FRAMES)
+	var steps: Array[int] = []
+	fists.swing_started.connect(func() -> void: steps.append(fists.combo_step()))
+	var hits := await _series(fists, 0.3)
+	check_eq(steps, [0, 1, 2] as Array[int], "the punches are the first, the second and the third")
+	check_eq(hits.size(), 3, "all three landed")
+	if hits.size() == 3:
+		# Rules, section 2.1-2.2.
+		check_near(hits[0].amount, 10.0, "first punch: 10")
+		check_near(hits[1].amount, 10.0, "second punch: 10")
+		check_near(hits[2].amount, 15.0, "third punch: 15")
+		check_near(hits[0].knockback, 3.0, "first punch pushes at 3 m/s")
+		check_near(hits[1].knockback, 3.0, "second punch pushes at 3 m/s")
+		check_near(hits[2].knockback, 12.0, "third punch knocks back at 12 m/s")
+		check_eq(hits[2].tag, Fists.FINISHER_TAG, "the third hit is marked as the finisher")
+		check_eq(hits[0].tag, &"", "the first is not")
+	check_near(dummy.health.hp, DUMMY_HP - 35.0, "35 damage in all")
+	return true
+
+
+func test_finisher_knocks_back_about_two_and_a_half_metres() -> bool:
+	var fists := _make_fists()
+	var dummy := _make_dummy(Vector3(0.0, 0.0, -1.0))
+	await physics_frames(SETTLE_FRAMES)
+	await _series(fists, 0.3)
+	await seconds(0.8)
+	# Rules: 12 m/s, about 2.4 m; the two light pushes add about 0.15 m each.
+	var travelled := -dummy.global_position.z - 1.0
+	check(travelled > 2.2 and travelled < 3.2, "the finisher threw the target back by about 2.4 m, got %.2f" % travelled)
+	return true
+
+
+func test_series_starts_over_after_the_window() -> bool:
+	var fists := _make_fists()
+	await physics_frames(SETTLE_FRAMES)
+	fists.try_swing()
+	await seconds(0.5)
+	check(fists.try_swing(), "0.5 s after the first punch")
+	check_eq(fists.combo_step(), 1, "inside the window of 0.6 s the series goes on")
+	await seconds(0.7)
+	check(fists.try_swing(), "0.7 s after the second punch")
+	check_eq(fists.combo_step(), 0, "past the window the series starts over")
+	check(not fists.is_finisher(), "so this punch is no finisher")
+	return true
+
+
+func test_pause_after_the_finisher() -> bool:
+	var fists := _make_fists()
+	await physics_frames(SETTLE_FRAMES)
+	for i in 2:
+		fists.try_swing()
+		await seconds(0.3)
+	check(fists.try_swing(), "the third punch")
+	check(fists.is_finisher(), "is the finisher")
+	await seconds(0.3)
+	check(not fists.try_swing(), "0.3 s after the finisher the fists still rest (the interval of a punch is not enough)")
+	await seconds(0.17)
+	check(fists.try_swing(), "0.47 s after it they punch again: the pause is 0.45 s")
+	check_eq(fists.combo_step(), 0, "and a new series begins")
 	return true

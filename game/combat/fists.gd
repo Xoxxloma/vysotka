@@ -1,8 +1,15 @@
-## The player's fists: a punch over an arc in front of the aim that damages
-## every enemy Hurtbox in it once. Stands under Player/WeaponMount.
+## The player's fists: a series of three punches over an arc in front of the aim.
+## Each punch damages every enemy Hurtbox in the arc once; the third one (the
+## finisher) hits harder and knocks back. Stands under Player/WeaponMount.
+##
+## The series goes on while the next punch starts within `fists/combo_window` of
+## the previous one; otherwise it starts over. After the finisher the fists rest
+## for `fists/finisher_recovery`. With an enemy in the hands (the Grab beside
+## this node) there is no punch.
 ##
 ## Damage is made only by PlayerDamage.hit(), so `player/damage_scale` applies;
-## `fists/damage_scale` is the fists' own multiplier (the rage module).
+## `fists/damage_scale` is the fists' own multiplier (the rage module). The hit
+## of a finisher carries HitInfo.tag = FINISHER_TAG.
 class_name Fists
 extends WeaponBase
 
@@ -14,15 +21,23 @@ signal swing_resolved(hits: int, kills: int)
 
 const TUNING: Dictionary[StringName, float] = {
 	&"fists/damage": 10.0,
+	&"fists/finisher_damage": 15.0,
 	&"fists/damage_scale": 1.0,
 	&"fists/range": 2.2,
 	&"fists/arc_deg": 110.0,
 	## Seconds from the start of one punch to the start of the next.
 	&"fists/interval": 0.28,
+	## The next punch of the series must start within this time of the previous one.
+	&"fists/combo_window": 0.6,
+	## Seconds from the start of the finisher to the next punch.
+	&"fists/finisher_recovery": 0.45,
 	&"fists/windup": 0.05,
 	&"fists/knockback": 3.0,
+	&"fists/finisher_knockback": 12.0,
 	&"fists/buffer": 0.1,
 }
+const SERIES := 3
+const FINISHER_TAG := &"finisher"
 const MAX_TARGETS := 32
 const ARC_SEGMENTS := 10
 const ARC_FLASH_SEC := 0.08
@@ -33,6 +48,11 @@ const POINT_BLANK := 0.05
 var _cooldown_left: float = 0.0
 var _windup_left: float = 0.0
 var _swinging: bool = false
+## Which punch of the series the next press throws: 0, 1 or 2 (the finisher).
+var _next_step: int = 0
+## Which punch of the series is in the air or landed last.
+var _step: int = 0
+var _since_swing: float = INF
 var _arc: MeshInstance3D
 var _arc_mesh: ImmediateMesh
 var _arc_left: float = 0.0
@@ -54,14 +74,20 @@ func _ready() -> void:
 
 
 func is_ready_to_swing() -> bool:
-	return _cooldown_left <= 0.0 and not _swinging and not owner_is_dashing()
+	return _cooldown_left <= 0.0 and not _swinging and not owner_is_dashing() and not _hands_full()
 
 
-## Starts a punch; the hit lands after `fists/windup`. False until `fists/interval` has passed since the last one.
+## Starts a punch; the hit lands after `fists/windup`. False until the interval
+## since the last punch has passed, in a dash and with an enemy in the hands.
 func try_swing() -> bool:
 	if not is_ready_to_swing():
 		return false
-	_cooldown_left = tune(&"fists/interval")
+	if _since_swing > tune(&"fists/combo_window"):
+		_next_step = 0
+	_step = _next_step
+	_next_step = (_step + 1) % SERIES
+	_since_swing = 0.0
+	_cooldown_left = tune(&"fists/finisher_recovery") if is_finisher() else tune(&"fists/interval")
 	_windup_left = tune(&"fists/windup")
 	_swinging = true
 	swing_started.emit()
@@ -69,6 +95,25 @@ func try_swing() -> bool:
 	if _windup_left <= 0.0:
 		_resolve_swing()
 	return true
+
+
+## Which punch of the series was thrown last: 0, 1 or 2.
+func combo_step() -> int:
+	return _step
+
+
+## True when the punch thrown last is the third of its series.
+func is_finisher() -> bool:
+	return _step == SERIES - 1
+
+
+## True while the Grab beside this node holds an enemy.
+func _hands_full() -> bool:
+	var parent := get_parent()
+	if parent == null:
+		return false
+	var grab := parent.get_node_or_null(^"Grab")
+	return grab != null and grab.has_method(&"is_holding") and grab.call(&"is_holding")
 
 
 func _tuning() -> Dictionary[StringName, float]:
@@ -84,6 +129,9 @@ func _buffer_sec() -> float:
 
 
 func _use() -> bool:
+	if _hands_full():
+		# The press is spent: it must not come out as a punch after the throw.
+		return true
 	return try_swing()
 
 
@@ -95,6 +143,7 @@ func _cancel() -> void:
 
 func _advance(delta: float) -> void:
 	_cooldown_left = maxf(_cooldown_left - delta, 0.0)
+	_since_swing += delta
 	if _arc_left > 0.0:
 		_arc_left -= delta
 		if _arc_left <= 0.0:
@@ -128,8 +177,10 @@ func _resolve_swing() -> void:
 	query.collide_with_areas = true
 	query.collide_with_bodies = false
 
-	var damage := tune(&"fists/damage") * tune(&"fists/damage_scale")
-	var knockback := tune(&"fists/knockback")
+	var finisher := is_finisher()
+	var damage := tune(&"fists/finisher_damage" if finisher else &"fists/damage") * tune(&"fists/damage_scale")
+	var knockback := tune(&"fists/finisher_knockback" if finisher else &"fists/knockback")
+	var tag := FINISHER_TAG if finisher else &""
 	var space := get_world_3d().direct_space_state
 	var struck: Array[Hurtbox] = []
 	var hits := 0
@@ -151,7 +202,7 @@ func _resolve_swing() -> void:
 		struck.append(hurtbox)
 		if _wall_between(space, origin, hurtbox):
 			continue
-		var hit := PlayerDamage.hit(damage, HitInfo.KIND_MELEE, attacker(), push, knockback)
+		var hit := PlayerDamage.hit(damage, HitInfo.KIND_MELEE, attacker(), push, knockback, tag)
 		if hurtbox.take_hit(hit):
 			hits += 1
 			if hurtbox.health != null and hurtbox.health.is_dead():
