@@ -63,7 +63,7 @@ def table(title: str, columns: list[str], rows: list[list[str]], note: str = "")
         out += [note, ""]
     out.append("| " + " | ".join(columns) + " |")
     out.append("| " + " | ".join("---" for _ in columns) + " |")
-    for row in rows:
+    for row in rows or [["нет забегов"] + ["—"] * (len(columns) - 1)]:
         out.append("| " + " | ".join(row) + " |")
     out.append("")
     return "\n".join(out)
@@ -92,41 +92,59 @@ def summarise(runs: list[dict]) -> str:
         furthest = max(
             (r.get("result", {}).get("level", 0), r.get("result", {}).get("room", 0)) for r in group
         )
+        waves = [w for r in group for room in r["rooms"] for w in room.get("waves", [])]
+        timeouts = sum(1 for w in waves if w.get("reason") == "timeout")
         rows.append([
             key[0], key[1], str(len(group)), num(fight / 60.0),
             ", ".join(f"{k} {v}" for k, v in sorted(outcomes.items())),
             f"{furthest[0]}·{furthest[1]}",
+            "—" if not waves else f"{timeouts} из {len(waves)}",
         ])
-    parts.append(table("Обзор", ["Сессия", "Игрок", "Забегов", "Боя, мин", "Итоги", "Дальше всего"], rows))
+    parts.append(table(
+        "Обзор",
+        ["Сессия", "Игрок", "Забегов", "Боя, мин", "Итоги", "Дальше всего", "Волн пришло по таймауту"],
+        rows,
+        "Итог «session» — забег прервала смена сессии ведущим, «restart» — перезапуск, «quit» — выход из игры. "
+        "Волна по таймауту приходит, пока предыдущая ещё жива: если их много, игроку тяжело.",
+    ))
 
     # Question 1 and 2: who kills.
     rows = []
     for key in keys:
         kills = defaultdict(int)
-        shaft = 0
+        shaft = rage = 0
         grabs = throws = 0
+        presses = defaultdict(int)
         fight = 0.0
         for r in groups[key]:
             for room in r["rooms"]:
                 for source, count in room.get("kills", {}).items():
                     kills[source] += count
                 shaft += sum(room.get("shaft_kills", {}).values())
+                rage += room.get("kills_under_rage", 0)
                 grabs += room.get("grabs", 0)
                 throws += room.get("throws", 0)
+                for action, count in room.get("presses", {}).items():
+                    presses[action] += count
                 if room.get("kind") == "fight":
                     fight += room.get("duration_sec", 0.0)
         total = sum(kills.values())
+        attack_presses = presses["punch"] + presses["grab"]
         rows.append([
             key[0], key[1], str(total), pct(kills["punch"], total), pct(kills["throw"], total),
-            pct(kills["drum"], total), pct(shaft, total),
+            pct(kills["drum"], total), pct(shaft, total), pct(rage, total),
             "—" if fight <= 0 else num(grabs / (fight / 60.0)),
             "—" if fight <= 0 else num(throws / (fight / 60.0)),
+            pct(presses["grab"], attack_presses),
         ])
     parts.append(table(
         "Вопросы 1 и 2: кто убивает",
-        ["Сессия", "Игрок", "Убийств", "Удар", "Бросок", "Барабан", "Из них в шахте", "Захватов в мин", "Бросков в мин"],
+        ["Сессия", "Игрок", "Убийств", "Удар", "Бросок", "Барабан", "Из них в шахте", "Ударом под «Яростью»",
+         "Захватов в мин", "Бросков в мин", "Доля ПКМ в нажатиях атаки"],
         rows,
-        "Тревога по вопросу 1: удар близок к 100 %, захватов почти нет. Шахта засчитывается тому, кто туда отправил.",
+        "Тревога по вопросу 1: удар близок к 100 %, доля ПКМ около нуля — спамят одну кнопку. Шахта засчитывается тому, "
+        "кто туда отправил; убийство засчитывается последнему удару, поэтому вклад барабана в колонке «Барабан» занижен "
+        "(добивания после разряда и удары под «Яростью» идут в «Удар»).",
     ))
 
     # Question 2: the drum.
@@ -135,30 +153,50 @@ def summarise(runs: list[dict]) -> str:
         if key[0] == "без барабана":
             continue
         shots = misfires = glitches = clicks = spins = 0
+        reasons = defaultdict(int)
+        wasted = drum_kills = 0
+        unused = 0.0
         delays: list[float] = []
         fight = 0.0
         for r in groups[key]:
             for room in r["rooms"]:
-                shots += room.get("shots", 0)
+                record = room.get("shots", 0)
+                if isinstance(record, list):  # format 2: one entry per shot
+                    shots += len(record)
+                    for shot in record:
+                        if shot.get("misfire_reason"):
+                            reasons[shot["misfire_reason"]] += 1
+                        wasted += bool(shot.get("wasted"))
+                        drum_kills += shot.get("kills", 0)
+                else:
+                    shots += record
                 misfires += room.get("misfires", 0)
                 glitches += room.get("glitches", 0)
                 clicks += room.get("clicks", 0)
                 spins += room.get("spins", 0)
                 delays += room.get("fire_delays_sec", [])
+                unused += room.get("drum_ready_unused_sec", 0.0)
                 if room.get("kind") == "fight":
                     fight += room.get("duration_sec", 0.0)
+        reason_text = " / ".join(
+            f"{name} {reasons[code]}" for code, name in (("empty", "пусто"), ("black_empty", "чёрная"), ("tax", "налог"))
+        ) if reasons else "—"
         rows.append([
             key[0], key[1],
             "—" if fight <= 0 else num(shots / (fight / 60.0)),
-            pct(misfires, shots), str(glitches), median(delays),
+            pct(misfires, shots), reason_text, pct(wasted, shots), str(drum_kills), str(glitches), median(delays),
             "—" if not delays else num(sorted(delays)[int(0.75 * (len(delays) - 1))]),
+            pct(unused, fight),
             str(clicks), str(spins),
         ])
     parts.append(table(
         "Вопрос 2: барабан",
-        ["Сессия", "Игрок", "Выстрелов в мин боя", "Осечек", "Сбоев", "Готов → F, медиана, с", "75-й процентиль, с", "Щелчков Q", "Прокруток R"],
+        ["Сессия", "Игрок", "Выстрелов в мин боя", "Осечек", "Причины осечек", "Впустую", "Убил выстрелами", "Сбоев",
+         "Готов → F, медиана, с", "75-й процентиль, с", "Готов, но не нажат, доля боя", "Щелчков Q", "Прокруток R"],
         rows,
-        "Тревога: выстрелов мало, задержка от готовности до нажатия растёт к концу блока — игрок забывает про F.",
+        "Тревога: выстрелов мало, задержка от готовности до нажатия растёт к концу блока, готовый барабан долго стоит "
+        "без нажатия — игрок забывает про F. «Впустую» — лечение на полном здоровье или модуль без цели. "
+        "«Убил выстрелами» считает и тех, кого выстрел отправил в шахту или добил «Поджогом».",
     ))
 
     # Revolver: dodged glitches.
@@ -250,6 +288,8 @@ def summarise(runs: list[dict]) -> str:
         dropped = 0
         actions = defaultdict(int)
         install_at: list[int] = []
+        ahead_at_install: list[int] = []
+        screen: list[float] = []
         hesitated = 0
         for r in groups[key]:
             for event in r.get("events", []):
@@ -260,21 +300,28 @@ def summarise(runs: list[dict]) -> str:
                     actions[action] += 1
                     if action == "install":
                         install_at.append(event.get("number_on_level", 0))
+                        if "elites_ahead" in event:
+                            ahead_at_install.append(event["elites_ahead"])
                     if event.get("offers", 0) > 1:
                         hesitated += 1
+                    if event.get("screen_sec", 0.0) > 0.0:
+                        screen.append(event["screen_sec"])
         by_number = defaultdict(int)
         for number in install_at:
             by_number[number] += 1
         rows.append([
             key[0], key[1], str(dropped), str(actions["install"]),
             ", ".join(f"{n}-й: {c}" for n, c in sorted(by_number.items())) or "—",
-            str(actions["scrap"]), str(actions["leave"]), str(actions["limit"]), str(hesitated),
+            ", ".join(str(n) for n in ahead_at_install) or "—",
+            str(actions["scrap"]), str(actions["leave"]), str(actions["limit"]), str(hesitated), median(screen),
         ])
     parts.append(table(
         "Вопрос 4: модули",
-        ["Сессия", "Игрок", "Упало", "Установлено", "Каким по счёту на уровне", "В лом", "Оставили лежать", "Ушли по лимиту", "Открывали экран повторно"],
+        ["Сессия", "Игрок", "Упало", "Установлено", "Каким по счёту на уровне", "Элит впереди при установке", "В лом",
+         "Оставили лежать", "Ушли по лимиту", "Открывали экран повторно", "Экран открыт, медиана, с"],
         rows,
-        "Тревога: всегда ставят 1-й упавший или никогда не ставят. «Открывали экран повторно» — игрок закрыл экран и вернулся: признак раздумья.",
+        "Тревога: всегда ставят 1-й упавший или никогда не ставят. Признаки раздумья — экран открыт дольше нескольких "
+        "секунд или открыт повторно; установка при «элит впереди: 0» — не ожидание, а последний шанс.",
     ))
 
     # Deaths.

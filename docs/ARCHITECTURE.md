@@ -117,7 +117,7 @@ Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или `GODOT_BIN`)
 
 Узлы:
 
-- `DrumController` (`game/drum/drum_controller.gd`) — держит `Drum` и `Psychosis`, кулдаун, перезарядку чёрной каморы, ввод `drum_fire` / `drum_click` / `drum_spin`. `combat_active: bool` ставит `RunDirector` (есть живые враги). Вешает модификаторы психоза на `player/damage_scale` и `player/damage_taken_scale`. Шлёт `Events.drum_*`, `Events.psychosis_changed`. `input_enabled = false` — клавиши ничего не делают, но нажатие сообщается сигналом `attempted(action, acted)` для лога. `last_spin` — что было под курком при прокрутке.
+- `DrumController` (`game/drum/drum_controller.gd`) — держит `Drum` и `Psychosis`, кулдаун, перезарядку чёрной каморы, ввод `drum_fire` / `drum_click` / `drum_spin`. `combat_active: bool` ставит `RunDirector` (есть живые враги). Вешает модификаторы психоза на `player/damage_scale` и `player/damage_taken_scale`. Шлёт `Events.drum_*`, `Events.psychosis_changed`. `input_enabled = false` — клавиши ничего не делают. `last_spin` — что было под курком при прокрутке; `DrumController.shot_caption(result)` — надпись выстрела по правилам §10.5.
 - `ModuleEffects` (`game/drum/module_effects.gd`) — исполняет эффект модуля: `cast(id)`; `reset_history()` при входе в комнату.
 - `Glitches` (`game/drum/glitches.gd`) — исполняет сбой по уровню психоза.
 
@@ -127,13 +127,13 @@ Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или `GODOT_BIN`)
 - `RunState` — сид, уровень, комната, лом, потрачена ли установка на уровне, счётчики.
 - `RunDirector` — цикл: комната → волны (`WaveDirector`) → зачистка, лечение, двери → следующая комната; выбор двери; отдых; лут элиты, пауза на установку; смерть и победа. Состояния: `FIGHT`, `CLEARED`, `INSTALL`, `DEAD`, `VICTORY`. Сигналы: `room_started(info)`, `doors_opened(kinds)`, `install_offered(module_id)`, `run_ended(summary)`, `state_changed`. Вызовы интерфейса: `install(chamber)`, `scrap()`, `leave()`.
 - `ModulePickup` (`game/pickups/module_pickup.tscn`) — модуль на полу; `interact` рядом → `picked`.
-- `RunLog` (`game/run/run_log.gd`) — слушает `Events`, `RunDirector` и `DrumController`, пишет JSON по §12 правил: `setup(director, drum, player)`, `flush()`, `snapshot()`, `file_path()`; `RunLog.player_label` — метка игрока из панели F1; `directory` пуст в headless, и тогда файл не пишется. Формат: `header`, `rooms[]`, `events[]`, `result`, версия в `header.format_version`.
+- `RunLog` (`game/run/run_log.gd`) — слушает `Events`, `RunDirector` и `DrumController`, пишет JSON по §12 правил: `setup(director, drum, player, waves, effects)`, `end_for_session()`, `flush()`, `snapshot()`, `file_path()`; метка игрока — `RunLog.set_player_label(text)`, хранится в `host.cfg` рядом с `tuning.cfg` и фиксируется в шапке на старте забега; `directory` пуст в headless, и тогда файл не пишется. Формат 2: `header`, `rooms[]` (со списками `shots[]` и `waves[]`), `events[]`, `result`; игровое время и настенное (`wall_time`). Причину волны лог берёт из `WaveDirector.last_start_reason`. Сводка логов — `tools/summarize_runs.py`.
 - `main.gd` только собирает узлы; правил в нём нет. Перезапуск — перезагрузка сцены; `Main.pending_seed` задаёт сид.
 - `res://playground.tscn` — тестовая комната без забега: боевой шаблон `open` с шахтой, барабан (всегда в бою), крип, громила и поддержка, которые возвращаются через 2 с; ручка `playground/enemies_hunt` (0 — стоят). Барабан, эффекты и сбои собирает `Stage.add_drum(parent, player)` — одна сборка для обеих сцен.
 
 ## Интерфейс
 
-`GameHud` — здоровье, рывок, строка комнаты; `DrumWidget`, `PsychosisBar`, `ShotCaption`, `BlindOverlay`; `InstallScreen` (создаёт `RunOverlay`, работает на паузе, отвечает директору `install` / `scrap` / `leave`), `EndScreen`, `PauseOverlay`, `DebugHud` (F1: ручки, кнопки сессии, метка игрока, «Сохранить» / «Сбросить»). Сессии (F2–F4 и кнопки) применяет `RunOverlay.apply_session(preset)` и начинает новый забег. Интерфейс только слушает `Events` и директоров и зовёт их методы.
+`GameHud` — здоровье, рывок, строка комнаты; `DrumWidget`, `PsychosisBar`, `ShotCaption`, `BlindOverlay`; `InstallScreen` (создаёт `RunOverlay`, работает на паузе, отвечает директору `install` / `scrap` / `leave`), `EndScreen`, `PauseOverlay`, `DebugHud` (F1: ручки, кнопки сессии, метка игрока, «Сохранить» / «Сбросить»). Сессии (F2–F4 и кнопки) применяет `RunOverlay.apply_session(preset)`: шлёт `session_switching` (лог закрывает забег итогом `session`), меняет ручки и начинает новый забег; `RunOverlay.session_text()` — строка «метка · режим · время сессии» для панели F1 и паузы. `Tuning.save_config(path, exclude)` в панели исключает ручки сессии, `reset_all(keep)` их сохраняет. Интерфейс только слушает `Events` и директоров и зовёт их методы.
 
 ## Инструменты
 
