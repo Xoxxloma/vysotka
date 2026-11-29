@@ -121,8 +121,9 @@ func _until_loaded(limit: float) -> float:
 
 func test_black_chamber_recharge_is_30_s_at_0_and_8_s_at_100_taken_when_it_starts() -> bool:
 	# The run starts with an empty black chamber; with psychosis 9 it takes 30 - 22 x 0.09.
-	# The first wave stays in the room (it does no damage for this test).
-	await start_main(1707, {&"creep/damage": 0.0})
+	# The first wave stays in the room the whole time: it does no damage and the
+	# modules fired later in this test must not kill it.
+	await start_main(1707, {&"creep/damage": 0.0, &"creep/hp": 1000.0})
 	no_hit_stop()
 	check(not drum.drum.glitch_loaded, "§5.5 the run starts with an empty black chamber")
 	var took := await _until_loaded(40.0)

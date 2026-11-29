@@ -210,7 +210,8 @@ func test_a_push_of_7_mps_at_the_rim_does_not_drop_question() -> bool:
 
 
 func test_wave_drops_a_creep_but_not_a_brute_at_the_rim() -> bool:
-	await _setup(1407)
+	# The creep must live through the wave's damage to be able to fall.
+	await _setup(1407, {&"creep/hp": 200.0})
 	place_player(Vector3(RIM_X, 0.0, -0.8))
 	var creep := spawn(&"creep", Vector3(RIM_X - 0.9, 0.0, -3.55))
 	var brute := spawn(&"brute", Vector3(RIM_X + 0.6, 0.0, -3.3))
