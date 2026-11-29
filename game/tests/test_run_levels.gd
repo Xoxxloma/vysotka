@@ -303,3 +303,27 @@ func test_planned_run_is_untouched_by_the_exit_code() -> bool:
 	check_eq(_director.run.floor_index, 1, "and the run descends")
 	_teardown()
 	return true
+
+
+func test_the_house_answers_one_call_on_a_level() -> bool:
+	if LevelDb.IDS.size() < 2:
+		check(true, "no level with a snitch yet")
+		return true
+	_build()
+	Tuning.add_modifier(SOURCE, &"hunt/call_duration", Tuning.Op.SET, 0.0)
+	_director.begin(42, 49)
+	var plan := _director.run.current()
+	check(plan.snitch_hall() >= 0, "floor 49 has a snitch")
+	var speakers := _hunt.get_speakers()
+	check(speakers.size() >= 2, "and loudspeakers")
+	var before := _waves.alive_count()
+	# Anybody may stand for the snitch: the hunt asks only that the caller lives.
+	var caller := _waves.get_enemies()[0]
+	check(_hunt.request_call(caller, speakers[0]), "the first call is taken")
+	speakers[0].call(&"run_out")
+	check_eq(_waves.alive_count(), before + plan.call_crew.size(), "the crew of the level came")
+	check_eq(_exits.lift_state, ExitDirector.LiftState.OPEN, "by lift")
+	check_eq(_hunt.state, HuntDirector.State.OFF, "the hunt on the floor is over")
+	check(not _hunt.request_call(caller, speakers[1]), "a second call is refused")
+	_teardown()
+	return true

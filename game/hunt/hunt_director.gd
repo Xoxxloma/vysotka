@@ -65,6 +65,8 @@ var _wave_rng: RandomNumberGenerator
 var _floor_index: int = 0
 ## Who comes on this floor when the floor itself says so (a level); empty: by budget.
 var _call_crew: Array[StringName] = []
+## A level: the house answers one call, and the hunt on the floor is over.
+var _single_call: bool = false
 ## On a level the house sends its people by lift.
 var _exits: ExitDirector
 
@@ -116,6 +118,7 @@ func start_floor(plan: FloorPlan) -> void:
 	_wave_rng = plan.rng(FloorPlan.STREAM_REINFORCEMENTS)
 	_floor_index = RunPlanner.FIRST_FLOOR - plan.number
 	_call_crew = plan.call_crew.duplicate()
+	_single_call = plan.is_level()
 	calls_completed = 0
 	calls_interrupted = 0
 	_timed = not plan.is_big()
@@ -323,6 +326,9 @@ func _on_call_finished(speaker: Node3D) -> void:
 	calls_completed += 1
 	_restart_meter()
 	Events.hunt_reinforcements_called.emit(speaker, count)
+	if _single_call:
+		# The house has heard: the snitch has nobody left to call.
+		stop()
 
 
 func _on_run_state_changed(run_state: RunDirector.State) -> void:
