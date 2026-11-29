@@ -35,17 +35,17 @@ func _fire_chamber(chamber: int) -> void:
 	await tap(&"drum_fire")
 
 
-func test_the_number_under_the_drum() -> bool:
+func test_the_number_in_the_centre_of_the_drum() -> bool:
 	await _setup(2301, NO_GLITCH)
 	# Roulette, the starting drum: chambers 2, 4, 6 and the empty black one misfire.
 	check_eq(_text(), "осечка %d %% · сбой %d %%" % [roundi(400.0 / 7.0), 0], "§10.3 roulette: «осечка 57 % · сбой 0 %»")
-	# ДЕФЕКТ Q-4: по правилам (§10.3) строка «осечка N % · сбой M %» стоит под
-	# барабаном; игра пишет её двумя строками без « · » в середине круга камор.
+	# Rules 10.3 (Q-4 of the second pass, decided: the rules took the game's look):
+	# in the centre of the drum, two lines, «осечка N %» and «сбой M %».
 	var label := widget.get_misfire_label()
 	check(label.text.contains("
-") and not label.text.contains(" · "), "ДЕФЕКТ Q-4: §10.3 the number should be one line «… · …»; the game breaks it in two")
+") and not label.text.contains(" · "), "§10.3 the number is two lines, «осечка N %» over «сбой M %»")
 	var circle_bottom := widget.get_global_rect().position.y + widget.circle_center().y + widget.circle_radius()
-	check(label.get_global_rect().end.y <= circle_bottom + 1.0, "ДЕФЕКТ Q-4: §10.3 the number should stand under the drum; it is inside the circle")
+	check(label.get_global_rect().end.y <= circle_bottom + 1.0, "§10.3 the number stands inside the circle of the chambers")
 	drum.drum.load_glitch()
 	check_eq(_text(), "осечка %d %% · сбой %d %%" % [roundi(300.0 / 7.0), roundi(100.0 / 7.0)], "§10.3 a glitch loaded: «осечка 43 % · сбой 14 %»")
 	# Two strong modules: a 20 % tax on the five loaded chambers.
