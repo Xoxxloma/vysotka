@@ -48,6 +48,8 @@ var carrier_notes: PackedStringArray = PackedStringArray()
 var lift_wait: float = -1.0
 ## Enemies that ride in the lift whatever the player does.
 var lift_cargo: Array[StringName] = []
+## Who the house sends when a call goes through. Empty: picked from the budget of the hunt.
+var call_crew: Array[StringName] = []
 ## What the house says when the floor begins...
 var intro: String = ""
 ## ...and when the player came down through the hole. Empty: `intro`.

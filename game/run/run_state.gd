@@ -17,7 +17,7 @@ const BIG_FLOORS_DEFAULT := 1.0
 ## through an exit and takes implants from carriers. 0: the planned run from
 ## floor 50 to the boss on 41. Read when a run starts.
 const LEVELS_KEY := &"run/levels"
-const LEVELS_DEFAULT := 0.0
+const LEVELS_DEFAULT := 1.0
 
 var run_seed: int = 0
 var floors: Array[FloorPlan] = []

@@ -166,6 +166,7 @@ func test_run_state_reads_the_big_floors_switch() -> bool:
 	Tuning.add_modifier(SOURCE, RunState.BIG_FLOORS_KEY, Tuning.Op.SET, 1.0)
 	check(RunState.start(42).floors[0].is_big(), "switched on: big floors")
 	Tuning.remove_modifiers(SOURCE)
+	Tuning.add_modifier(SOURCE, RunState.LEVELS_KEY, Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, RunState.BIG_FLOORS_KEY, Tuning.Op.SET, 0.0)
 	check(not RunState.start(42).floors[0].is_big(), "switched off: arenas")
 	Tuning.remove_modifiers(SOURCE)

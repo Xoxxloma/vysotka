@@ -63,6 +63,8 @@ var _rng: RandomNumberGenerator
 ## Who comes. A stream of its own: stopping a call must not change which loudspeaker calls next.
 var _wave_rng: RandomNumberGenerator
 var _floor_index: int = 0
+## Who comes on this floor when the floor itself says so (a level); empty: by budget.
+var _call_crew: Array[StringName] = []
 ## On a level the house sends its people by lift.
 var _exits: ExitDirector
 
@@ -113,6 +115,7 @@ func start_floor(plan: FloorPlan) -> void:
 	_rng = plan.rng(FloorPlan.STREAM_HUNT)
 	_wave_rng = plan.rng(FloorPlan.STREAM_REINFORCEMENTS)
 	_floor_index = RunPlanner.FIRST_FLOOR - plan.number
+	_call_crew = plan.call_crew.duplicate()
 	calls_completed = 0
 	calls_interrupted = 0
 	_timed = not plan.is_big()
@@ -298,7 +301,9 @@ func _caller_holds() -> bool:
 func _on_call_finished(speaker: Node3D) -> void:
 	if state != State.CALLING or speaker != _calling:
 		return
-	var ids := RunPlanner.reinforcement(_wave_rng, _floor_index, next_wave_budget())
+	var ids := _call_crew.duplicate()
+	if ids.is_empty():
+		ids = RunPlanner.reinforcement(_wave_rng, _floor_index, next_wave_budget())
 	var count := 0
 	if _exits != null and _exits.has_lift():
 		count = _exits.bring_lift(ids)

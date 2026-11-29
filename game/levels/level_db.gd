@@ -93,6 +93,8 @@ static func _floor_49() -> LevelDef:
 	level.number = 49
 	level.title = "Общий блок"
 	level.intro = "Этаж 49. Дежурному по блоку: о постороннем сообщить по громкой связи."
+	# No shooters among them: nobody to chase round the loops before the lift can leave.
+	level.call_crew = [RAIDER, RAIDER, RAIDER, RAIDER]
 	level.rows = PackedStringArray([
 		"######################################LL######",
 		"################################6.............",
@@ -154,6 +156,8 @@ static func _floor_48() -> LevelDef:
 	level.intro_hot = "Этаж 48. Потолок насосной пробит. Насосной: он у вас."
 	level.lift_wait = 12.0
 	level.lift_cargo = [MINIBOSS, RAIDER, RAIDER]
+	# The call brings the manager and his two; two more come with them.
+	level.call_crew = [RAIDER, RAIDER]
 	# The manager was sized for nine implants; here the player has two to five.
 	level.modifiers = [[&"boss/hp", Tuning.Op.SET, 60.0]]
 	level.rows = PackedStringArray([

@@ -15,6 +15,9 @@ var places: Dictionary[String, LevelPlace] = {}
 var lift_wait: float = -1.0
 ## Enemies that ride in the lift whatever the player does (the finale).
 var lift_cargo: Array[StringName] = []
+## Who the house sends when a call of the snitch goes through. Empty: whoever
+## the planner picks for the budget of the hunt.
+var call_crew: Array[StringName] = []
 ## What the house says when the floor begins. Empty: nothing.
 var intro: String = ""
 ## The same for a player who fell through the floor above. Empty: `intro`.

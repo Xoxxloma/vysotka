@@ -277,3 +277,27 @@ func test_planner_turns_levels_into_floors() -> bool:
 	check(other[0].seed != floors[0].seed, "the seed still feeds the floor's random streams")
 	check_eq(RunPlanner.plan(42, 1.0, true, false).size(), RunPlanner.floor_count(), "without levels the run is planned as before")
 	return true
+
+
+func test_levels_with_a_snitch_have_loudspeakers_and_a_crew() -> bool:
+	for id in LevelDb.IDS:
+		var level := LevelDb.find(id)
+		var layout := LevelBuilder.build(level)
+		var snitch_hall := -1
+		var index := 0
+		for label in level.places:
+			if level.places[label].group.has(RunPlanner.SNITCH):
+				snitch_hall = index
+			index += 1
+		if snitch_hall < 0:
+			check(layout.speakers.is_empty(), "%s: loudspeakers without a snitch" % id)
+			continue
+		check(not layout.speakers.is_empty(), "%s: a snitch needs a loudspeaker" % id)
+		check(not level.call_crew.is_empty(), "%s: the level says who comes on a call" % id)
+		for speaker in layout.speakers:
+			check(not layout.halls[snitch_hall].rect.grow(0.5).has_point(speaker),
+				"%s: a loudspeaker hangs in the snitch's own room" % id)
+		var plan := RunPlanner.plan(1, 1.0, true, true)[LevelDb.IDS.find(id)]
+		check_eq(plan.call_crew, level.call_crew, "%s: the plan carries the crew" % id)
+		check_eq(plan.snitch_hall(), snitch_hall, "%s: the plan knows where the snitch stands" % id)
+	return true

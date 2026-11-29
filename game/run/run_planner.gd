@@ -105,6 +105,7 @@ static func _plan_levels(seeds: RandomNumberGenerator) -> Array[FloorPlan]:
 		floor_plan.template_id = id
 		floor_plan.level_id = id
 		floor_plan.title = level.title
+		floor_plan.call_crew = level.call_crew.duplicate()
 		floor_plan.intro = level.intro
 		floor_plan.intro_hot = level.intro_hot
 		floor_plan.start_hall = -1
