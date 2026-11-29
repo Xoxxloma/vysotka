@@ -1,5 +1,6 @@
-## What every playable scene shares: lighting and the rule for where the camera
-## may travel. Used by main.gd (the run) and playground.gd (the grey test room).
+## What every playable scene shares: lighting, the drum and the rule for where
+## the camera may travel. Used by main.gd (the run) and playground.gd (the grey
+## test room).
 class_name Stage
 extends RefCounted
 
@@ -10,6 +11,14 @@ const CAMERA_MARGIN_SOUTH := 7.0
 
 const COLOR_BACKGROUND := Color(0.02, 0.02, 0.04)
 const COLOR_AMBIENT := Color(0.35, 0.4, 0.6)
+
+
+## The drum of a scene: the controller and the two nodes that perform what it fires.
+class DrumRig:
+	extends RefCounted
+	var drum: DrumController
+	var effects: ModuleEffects
+	var glitches: Glitches
 
 
 ## Where the camera focus may travel so the view never shows the void outside the
@@ -27,6 +36,27 @@ static func camera_bounds(room: Rect2) -> Rect2:
 		top = (top + bottom) * 0.5
 		bottom = top
 	return Rect2(left, top, right - left, bottom - top)
+
+
+## Adds the drum to `parent`, after its other children: the DrumController, then
+## ModuleEffects and Glitches, both bound to it and to `player`. Nothing is started:
+## whoever owns the run gives the controller its generator (DrumController.setup)
+## and says when there is a fight (`combat_active`, `input_enabled`). The widget
+## and the psychosis scale are the interface's: RunOverlay.bind_drum().
+static func add_drum(parent: Node, player: Node3D) -> DrumRig:
+	var rig := DrumRig.new()
+	rig.drum = DrumController.new()
+	rig.drum.name = "DrumController"
+	parent.add_child(rig.drum)
+	rig.effects = ModuleEffects.new()
+	rig.effects.name = "ModuleEffects"
+	parent.add_child(rig.effects)
+	rig.effects.setup(rig.drum, player)
+	rig.glitches = Glitches.new()
+	rig.glitches.name = "Glitches"
+	parent.add_child(rig.glitches)
+	rig.glitches.setup(rig.drum, player)
+	return rig
 
 
 ## Adds the environment and the key light as children of `parent`.
