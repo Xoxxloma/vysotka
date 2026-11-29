@@ -1,0 +1,160 @@
+extends TestCase
+## The models of the characters in the game (D-037): the hero, the creep with
+## blades and the brute wear their models at their height, with a spot under
+## their feet; `art/models` = 0 gives the grey capsules back. Gameplay is not
+## touched: the bodies, hurtboxes and numbers stay as they were.
+
+const CREEP_SCENE := preload("res://enemies/creep.tscn")
+const BRUTE_SCENE := preload("res://enemies/brute.tscn")
+const PLAYER_SCENE := preload("res://player/player.tscn")
+const SOURCE := &"test_character_visual"
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(SOURCE)
+	super.cleanup()
+
+
+func _enemy(scene: PackedScene, elite: bool = false) -> Enemy:
+	var enemy := scene.instantiate() as Enemy
+	enemy.setup(null, null)
+	if elite:
+		enemy.make_elite()
+	add_node(enemy)
+	return enemy
+
+
+func _look_of(character: Node) -> CharacterVisual:
+	var under_visual := character.get_node_or_null(^"Visual/Look") as CharacterVisual
+	return under_visual if under_visual != null else character.get_node_or_null(^"Look") as CharacterVisual
+
+
+## How tall the model is drawn: its box in the space of the look.
+func _drawn_height(look: CharacterVisual) -> float:
+	return ArtModel.bounds(look.model).size.y * look.model.scale.y
+
+
+## A body with a look and nothing else: its velocity is set by hand.
+func _walker(model_name: StringName, height: float) -> CharacterVisual:
+	var body := CharacterBody3D.new()
+	var look := CharacterVisual.new()
+	look.name = "Look"
+	look.model_name = model_name
+	look.height = height
+	look.walk_animation = "Sneaky_Walk"
+	look.run_animation = "Lean_Forward_Sprint"
+	look.run_from = 3.0
+	body.add_child(look)
+	add_node(body)
+	return look
+
+
+func test_the_three_wear_their_models() -> bool:
+	var creep := _enemy(CREEP_SCENE)
+	var brute := _enemy(BRUTE_SCENE)
+	var player := PLAYER_SCENE.instantiate() as Player
+	add_node(player)
+	await physics_frames(2)
+	var heights := {creep: 1.75, brute: 2.3, player: 1.8}
+	for character: Node3D in heights:
+		var look := _look_of(character)
+		check(look != null, "%s has a look" % character.name)
+		if look == null:
+			continue
+		check(look.has_model(), "%s wears its model" % character.name)
+		if not look.has_model():
+			continue
+		check_near(_drawn_height(look), heights[character], "%s is drawn at its height" % character.name, 0.05)
+		for mesh: MeshInstance3D in look.model.find_children("*", "MeshInstance3D", true, false):
+			check_eq(mesh.layers, 1 << (CharacterVisual.CHARACTER_LAYER - 1), "%s: its meshes on the layer the spot never paints" % character.name)
+		check(look.spot != null and look.spot.cull_mask == 1, "%s: a spot on the floor only" % character.name)
+	for part: NodePath in [^"Visual/Mesh", ^"Visual/Visor"]:
+		check(not (creep.get_node(part) as Node3D).visible, "the creep's capsule is hidden: %s" % part)
+		check(not (brute.get_node(part) as Node3D).visible, "the brute's capsule is hidden: %s" % part)
+	check(not (player.get_node(^"Body") as Node3D).visible, "the hero's capsule is hidden")
+	check(not (player.get_node(^"AimPivot/Nose") as Node3D).visible, "and its nose")
+	check((player.get_node(^"AimPivot/FloorArrow") as Node3D).visible, "the aim on the floor stays: it is gameplay")
+	check_eq(creep.get_node(^"CollisionShape3D").get_parent(), creep, "the body is the creep's own, untouched")
+	return true
+
+
+func test_the_spot_tells_who_is_who() -> bool:
+	var creep := _enemy(CREEP_SCENE)
+	var elite := _enemy(CREEP_SCENE, true)
+	var player := PLAYER_SCENE.instantiate() as Player
+	add_node(player)
+	await physics_frames(2)
+	var hero_spot := _look_of(player).spot_color
+	var enemy_spot := _look_of(creep).spot_color
+	var elite_spot := _look_of(elite).spot_color
+	check(hero_spot.g > hero_spot.r * 2.0 and hero_spot.b > hero_spot.r * 2.0, "turquoise under the hero: %s" % hero_spot)
+	check(enemy_spot.r > enemy_spot.g * 4.0 and enemy_spot.r < 0.6, "dark red under an enemy: %s" % enemy_spot)
+	check(elite_spot.r > 0.7 and elite_spot.g > 0.5 and elite_spot.b < 0.3, "gold under an elite: %s" % elite_spot)
+	return true
+
+
+func test_capsules_when_the_models_are_off() -> bool:
+	Tuning.add_modifier(SOURCE, ArtModel.MODELS_KEY, Tuning.Op.SET, 0.0)
+	var creep := _enemy(CREEP_SCENE)
+	var player := PLAYER_SCENE.instantiate() as Player
+	add_node(player)
+	await physics_frames(2)
+	for character: Node3D in [creep, player]:
+		var look := _look_of(character)
+		check(not look.has_model(), "%s: no model" % character.name)
+		check(look.spot == null, "%s: no spot either" % character.name)
+	check((creep.get_node(^"Visual/Mesh") as Node3D).visible, "the creep's capsule stays")
+	check((player.get_node(^"Body") as Node3D).visible, "the hero's too")
+	return true
+
+
+func test_the_walk_and_the_run_follow_the_speed() -> bool:
+	var look := _walker(&"creep_blades", 1.75)
+	var body := look.host
+	# The first pose blends in, then freezes.
+	await seconds(0.3)
+	check(look.has_model(), "the model is in")
+	check_eq(look.current_animation(), "Sneaky_Walk", "standing: a frame of the walk")
+	check(not look.animation_player.is_playing(), "held still")
+	body.velocity = Vector3(0.0, 0.0, -2.0)
+	await frames(3)
+	check_eq(look.current_animation(), "Sneaky_Walk", "at 2 m/s it walks")
+	check(look.animation_player.is_playing(), "and the walk plays")
+	var natural := look.natural_walk_speed
+	check_near(look.animation_player.speed_scale, clampf(2.0 / natural, 0.5, 2.5), "at the speed it is made for (%.2f m/s)" % natural)
+	body.velocity = Vector3(0.0, 0.0, -6.0)
+	await frames(3)
+	check_eq(look.current_animation(), "Lean_Forward_Sprint", "at 6 m/s it runs")
+	body.velocity = Vector3(0.0, 0.0, -2.8)
+	await frames(3)
+	check_eq(look.current_animation(), "Sneaky_Walk", "back to the walk under run_from")
+	check_near(look.animation_player.speed_scale, clampf(2.8 / natural, 0.5, 2.5), "a faster walk plays faster")
+	body.velocity = Vector3.ZERO
+	await seconds(0.3)
+	check(not look.animation_player.is_playing(), "stopped: held still again")
+	return true
+
+
+func test_a_hit_flashes_the_model() -> bool:
+	var creep := _enemy(CREEP_SCENE)
+	await physics_frames(2)
+	var look := _look_of(creep)
+	var mesh := look.model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	creep.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE))
+	await frames(1)
+	check(mesh.material_overlay != null, "a hit flashes the model white")
+	await seconds(0.2)
+	check(mesh.material_overlay == null, "for a moment only")
+	return true
+
+
+func test_the_hero_turns_to_where_it_goes() -> bool:
+	var player := PLAYER_SCENE.instantiate() as Player
+	add_node(player)
+	await physics_frames(2)
+	var look := _look_of(player)
+	look.face(Vector3.RIGHT)
+	check_near(look.rotation.y, atan2(-1.0, 0.0), "faces +X")
+	look.face(Vector3.FORWARD)
+	check_near(look.rotation.y, 0.0, "faces -Z, the game's forward")
+	return true

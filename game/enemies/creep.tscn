@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://enemies/creep.gd" id="1_script"]
 [ext_resource type="Script" path="res://core/health.gd" id="2_health"]
 [ext_resource type="Script" path="res://core/hurtbox.gd" id="3_hurtbox"]
+[ext_resource type="Script" path="res://art/character_visual.gd" id="look_script"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.4
@@ -64,3 +65,14 @@ health = NodePath("../Health")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("CapsuleShape3D_body")
+
+[node name="Look" type="Node3D" parent="Visual"]
+script = ExtResource("look_script")
+model_name = &"creep_blades"
+height = 1.75
+capsule_parts = Array[NodePath]([NodePath("Visual/Mesh"), NodePath("Visual/Visor")])
+walk_animation = "Sneaky_Walk"
+run_animation = "Lean_Forward_Sprint"
+run_from = 3.0
+spot_radius = 0.75
+pinned_animations = PackedStringArray("Thrust_Slash", "Double_Combo_Attack", "BeHit_FlyUp")

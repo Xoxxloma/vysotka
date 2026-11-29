@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://core/hurtbox.gd" id="3_hurtbox"]
 [ext_resource type="Script" path="res://combat/fists.gd" id="4_fists"]
 [ext_resource type="Script" path="res://combat/grab.gd" id="5_grab"]
+[ext_resource type="Script" path="res://art/character_visual.gd" id="look_script"]
 
 [sub_resource type="CapsuleShape3D" id="shape_body"]
 radius = 0.4
@@ -87,3 +88,16 @@ mesh = SubResource("mesh_nose")
 [node name="FloorArrow" type="MeshInstance3D" parent="AimPivot"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.03, -1.05)
 mesh = SubResource("mesh_arrow")
+
+[node name="Look" type="Node3D" parent="."]
+script = ExtResource("look_script")
+model_name = &"hero"
+height = 1.8
+capsule_parts = Array[NodePath]([NodePath("Body"), NodePath("AimPivot/Nose")])
+run_from = 3.5
+spot_color = Color(0.24, 0.62, 0.6, 1)
+spot_radius = 0.7
+spot_strength = 0.6
+turn_self = true
+mirror_mesh = NodePath("Body")
+pinned_animations = PackedStringArray("Punch_Combo_1", "Roll_Dodge_1", "Roll_Dodge_3")

@@ -1,0 +1,379 @@
+## The look of a character (D-037): the model of the art folder under the
+## character, scaled to its height, with its animations, and a spot on the floor
+## under its feet. Gameplay does not see it: bodies, hurtboxes, numbers and
+## timings stay the character's own. Without the model (a clone without Git LFS,
+## or `art/models` = 0) nothing changes: the grey capsule stays.
+##
+## It hangs under the node that turns the character (an enemy's `Visual`, which
+## Enemy turns and scales) or right under the character, then it turns itself
+## (`turn_self`). The models look along +Z, the game's "forward" is -Z: the model
+## is turned round under this node.
+##
+## The spot (art bible, section 2): turquoise under the hero, dark red under an
+## enemy, gold under an elite (Enemy.is_elite is set before the enemy enters the tree). A Decal tints only the floor's own colour: the
+## characters are on visual layer 2 and the decal paints layer 1 only, so it
+## never lands on a body.
+##
+## The animation of the movement follows the speed of the body: standing is a
+## frame of the walk (no model has an idle), a walk or a run is played at the
+## speed it is made for. A subclass drives what else the character does
+## (_drive()) through play_action() and the pose helpers.
+class_name CharacterVisual
+extends Node3D
+
+const CHARACTER_LAYER := 2
+const SPOT_DEPTH := 0.6
+## The body moves faster than this: it walks; faster than `run_from`: it runs.
+const MOVE_FROM := 0.3
+const BLEND_SEC := 0.15
+const FLASH_SEC := 0.08
+## The cycles of the Meshy library without a drift of their own are made for a
+## walk of 1.4 m/s and a run of 4.5 m/s at 1.8 m.
+const LIBRARY_WALK_SPEED := 1.4
+const LIBRARY_RUN_SPEED := 4.5
+const SPOT_COLOR_HERO := Color(0.24, 0.62, 0.6)
+const SPOT_COLOR_ENEMY := Color(0.42, 0.05, 0.04)
+const SPOT_COLOR_ELITE := Color(0.85, 0.65, 0.15)
+
+## Which model: a folder of game/art/characters.
+@export var model_name: StringName = &""
+## The height the model is shown at, in metres.
+@export var height: float = 1.8
+## The nodes of the grey capsule to hide once the model is in, from the character.
+@export var capsule_parts: Array[NodePath] = []
+@export var walk_animation: String = "Walking"
+@export var run_animation: String = "Running"
+## Above this speed of the body the run is played, below it the walk.
+@export var run_from: float = 3.5
+## The spot under the feet.
+@export var spot_color: Color = SPOT_COLOR_ENEMY
+@export var spot_radius: float = 0.6
+@export var spot_strength: float = 0.45
+## A faint light of its own: the floor of the flats is dark, a tint alone sinks in it.
+@export var spot_glow: float = 0.6
+## True: this node turns the model itself (the hero); false: its parent does.
+@export var turn_self: bool = false
+## Animations that keep their hips over the spot all through (the game moves the
+## body itself: a lunge, a dash); the walk and the run lose their drift only.
+@export var pinned_animations: PackedStringArray = PackedStringArray()
+## A mesh of the hidden capsule (from the character) whose look the model wears
+## over its own: the hero's flash and the blink of the hurt i-frames, which the
+## character draws on its capsule. Empty: nothing is copied.
+@export var mirror_mesh: NodePath = NodePath()
+## How much of the copied look shows over the model.
+const MIRROR_ALPHA := 0.7
+
+var model: Node3D
+var animation_player: AnimationPlayer
+var skeleton: Skeleton3D
+var spot: Decal
+## The character this look belongs to: the first CharacterBody3D up the tree.
+var host: CharacterBody3D
+## Height of the model as the file has it, and the scale between.
+var file_height: float = 0.0
+var model_scale: float = 1.0
+var natural_walk_speed: float = LIBRARY_WALK_SPEED
+var natural_run_speed: float = LIBRARY_RUN_SPEED
+## Where in its cycle this one's walk is (0..1): a crowd must not step in time.
+var anim_phase: float = 0.0
+
+var _meshes: Array[MeshInstance3D] = []
+var _action: String = ""
+var _action_left: float = 0.0
+var _moving: bool = false
+var _running: bool = false
+var _flash_left: float = 0.0
+var _flash_material: StandardMaterial3D
+var _mirror: MeshInstance3D
+## A look of the capsule -> the overlay that stands for it on the model.
+var _mirrored: Dictionary[Material, Material] = {}
+var _overlay: Material
+var _freeze_left: float = -1.0
+
+
+func _ready() -> void:
+	for key in ArtModel.TUNING_DEFAULTS:
+		Tuning.f(key, ArtModel.TUNING_DEFAULTS[key])
+	host = _find_host()
+	# Not the global generator: the look is no part of the run's chance.
+	anim_phase = fposmod(float(get_instance_id() % 9973) * 0.6180339, 1.0)
+	if ArtModel.models_on() and not model_name.is_empty():
+		_take_model(ArtModel.load_scene(ArtModel.character_path(model_name)))
+	# The capsule stays as it was, with no spot: the spot would tint its foot.
+	if has_model():
+		if host != null and host.get(&"is_elite") == true:
+			spot_color = SPOT_COLOR_ELITE
+		_build_spot()
+	set_process(has_model())
+
+
+func _process(delta: float) -> void:
+	if not has_model():
+		return
+	_flash_left = maxf(_flash_left - delta, 0.0)
+	_set_overlay(_wanted_overlay())
+	_drive(delta)
+	if not _action.is_empty():
+		_action_left -= delta
+		if _action_left <= 0.0:
+			_end_action()
+	elif _freeze_left >= 0.0:
+		_freeze_left -= delta
+		if _freeze_left < 0.0 and not _moving:
+			animation_player.pause()
+
+
+## True when the model is in (not the grey capsule).
+func has_model() -> bool:
+	return model != null and animation_player != null
+
+
+## What plays now: the action, or the animation of the movement; empty without a model.
+func current_animation() -> String:
+	if not has_model():
+		return ""
+	return _action if not _action.is_empty() else String(animation_player.assigned_animation)
+
+
+func current_action() -> String:
+	return _action
+
+
+## The spot tinted gold: the character is an elite.
+func set_elite(elite: bool) -> void:
+	spot_color = SPOT_COLOR_ELITE if elite else SPOT_COLOR_ENEMY
+	if spot != null:
+		spot.texture_albedo = _spot_texture(spot_color)
+		spot.texture_emission = _spot_texture(spot_color, true)
+
+
+## A white flash over the model: the character was hit.
+func flash() -> void:
+	if not has_model():
+		return
+	_flash_left = FLASH_SEC
+	_set_overlay(_wanted_overlay())
+
+
+## Plays `action_name` from `from_sec` of the clip so that it lasts `duration`
+## (the clip runs faster or slower to fit), then holds its last frame `hold_sec`
+## and goes back to the movement. False without such an animation.
+func play_action(action_name: String, duration: float = -1.0, from_sec: float = 0.0, to_sec: float = -1.0, hold_sec: float = 0.0) -> bool:
+	if not has_model() or not animation_player.has_animation(action_name):
+		return false
+	var clip := animation_player.get_animation(action_name)
+	var end := clip.length if to_sec < 0.0 else minf(to_sec, clip.length)
+	var span := maxf(end - from_sec, 0.01)
+	var speed := 1.0 if duration <= 0.0 else span / duration
+	_action = action_name
+	_action_left = span / speed + maxf(hold_sec, 0.0)
+	_freeze_left = -1.0
+	animation_player.speed_scale = speed
+	if animation_player.assigned_animation == action_name:
+		animation_player.stop()
+	animation_player.play(action_name, BLEND_SEC * 0.5)
+	animation_player.seek(from_sec, true)
+	return true
+
+
+## Holds `action_name` still at `at_sec` of its clip until the next action or
+## end_action(): a pose made of a frame (an arm stretched out).
+func hold_pose(action_name: String, at_sec: float) -> bool:
+	if not has_model() or not animation_player.has_animation(action_name):
+		return false
+	_action = action_name
+	_action_left = INF
+	_freeze_left = -1.0
+	animation_player.speed_scale = 1.0
+	animation_player.play(action_name, BLEND_SEC)
+	animation_player.seek(at_sec, true)
+	animation_player.pause()
+	return true
+
+
+## Stops the action now and goes back to the movement.
+func end_action() -> void:
+	if not _action.is_empty():
+		_end_action()
+
+
+## Turns the model to look along `direction` (flat); only for a look that turns itself.
+func face(direction: Vector3) -> void:
+	if not turn_self or Vector2(direction.x, direction.z).length() < 0.01:
+		return
+	rotation.y = atan2(-direction.x, -direction.z)
+
+
+## One frame of what the character does. The base plays the movement: a
+## subclass adds its actions and calls super.
+func _drive(_delta: float) -> void:
+	if not _action.is_empty() or host == null:
+		return
+	var flat := Vector2(host.velocity.x, host.velocity.z)
+	var speed := flat.length()
+	var moving := speed > MOVE_FROM
+	var running := moving and speed > run_from
+	if moving != _moving or running != _running:
+		_moving = moving
+		_running = running
+		_apply_movement(false)
+	if _moving:
+		var natural := natural_run_speed if _running else natural_walk_speed
+		animation_player.speed_scale = clampf(speed / natural, 0.5, 2.5)
+	if turn_self and moving:
+		face(host.velocity)
+
+
+func _end_action() -> void:
+	_action = ""
+	_action_left = 0.0
+	_apply_movement(true)
+
+
+func _apply_movement(force: bool) -> void:
+	if not has_model() or not _action.is_empty():
+		return
+	var wanted := run_animation if _running else walk_animation
+	if not animation_player.has_animation(wanted):
+		wanted = walk_animation
+	if _moving:
+		_freeze_left = -1.0
+		if force or animation_player.assigned_animation != wanted or not animation_player.is_playing():
+			animation_player.play(wanted, BLEND_SEC)
+			animation_player.seek(anim_phase * animation_player.current_animation_length, true)
+		return
+	# Standing: a frame of the walk of its own. From another animation the stand
+	# blends in first and freezes after: a paused player never ends a blend.
+	var from_other := animation_player.assigned_animation != walk_animation
+	animation_player.speed_scale = 1.0
+	animation_player.play(walk_animation, BLEND_SEC)
+	animation_player.seek(anim_phase * animation_player.current_animation_length, true)
+	if from_other:
+		_freeze_left = BLEND_SEC
+	else:
+		animation_player.pause()
+
+
+func _find_host() -> CharacterBody3D:
+	var walker := get_parent()
+	while walker != null:
+		if walker is CharacterBody3D:
+			return walker
+		walker = walker.get_parent()
+	return null
+
+
+func _take_model(scene: Node3D) -> void:
+	if scene == null:
+		return
+	model = scene
+	model.name = "Model"
+	var box := ArtModel.bounds(model)
+	file_height = box.size.y
+	model_scale = height / file_height if file_height > 0.01 else 1.0
+	model.scale = Vector3.ONE * model_scale
+	# The models look along +Z, the game along -Z.
+	model.rotation.y = PI
+	add_child(model)
+	animation_player = ArtModel.animation_player_of(model)
+	skeleton = ArtModel.skeleton_of(model)
+	if animation_player == null:
+		push_warning("art: %s has no animations, it stands still" % model_name)
+		model.queue_free()
+		model = null
+		return
+	for animation_name in animation_player.get_animation_list():
+		var animation := animation_player.get_animation(animation_name)
+		var name := String(animation_name)
+		var looping := name == walk_animation or name == run_animation
+		animation.loop_mode = Animation.LOOP_LINEAR if looping else Animation.LOOP_NONE
+		var how := ArtModel.Pin.ALL if pinned_animations.has(name) else ArtModel.Pin.DRIFT
+		ArtModel.pin_hips(animation, skeleton, model, how)
+	natural_walk_speed = ArtModel.natural_speed(animation_player, walk_animation, model_scale, LIBRARY_WALK_SPEED)
+	natural_run_speed = ArtModel.natural_speed(animation_player, run_animation, model_scale, LIBRARY_RUN_SPEED)
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		mesh.layers = 1 << (CHARACTER_LAYER - 1)
+		_meshes.append(mesh)
+	ArtToon.attach(model)
+	_flash_material = StandardMaterial3D.new()
+	_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_flash_material.albedo_color = Color(1.0, 1.0, 1.0, 0.85)
+	_flash_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if host != null:
+		for path in capsule_parts:
+			var part := host.get_node_or_null(path) as Node3D
+			if part != null:
+				part.visible = false
+		if not mirror_mesh.is_empty():
+			_mirror = host.get_node_or_null(mirror_mesh) as MeshInstance3D
+		var health := host.get_node_or_null(^"Health") as Health
+		if health != null:
+			health.damaged.connect(_on_damaged)
+	_apply_movement(true)
+
+
+func _on_damaged(_hit: HitInfo) -> void:
+	flash()
+
+
+## The own flash first, else the look the capsule wears now, else nothing.
+func _wanted_overlay() -> Material:
+	if _flash_left > 0.0:
+		return _flash_material
+	if _mirror == null or _mirror.material_override == null:
+		return null
+	var source := _mirror.material_override
+	if not _mirrored.has(source):
+		var copy := StandardMaterial3D.new()
+		copy.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		copy.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var base := source as BaseMaterial3D
+		var colour := base.albedo_color if base != null else Color.WHITE
+		if base != null and base.emission_enabled:
+			colour = colour.lerp(base.emission, 0.5)
+		copy.albedo_color = Color(colour, MIRROR_ALPHA)
+		_mirrored[source] = copy
+	return _mirrored[source]
+
+
+func _set_overlay(material: Material) -> void:
+	if material == _overlay:
+		return
+	_overlay = material
+	for mesh in _meshes:
+		if is_instance_valid(mesh):
+			mesh.material_overlay = material
+
+
+## A disc that fades from the middle to nothing: no rim, fixed size, dull.
+## The glow ignores alpha: its disc fades to black instead.
+func _build_spot() -> void:
+	spot = Decal.new()
+	spot.name = "Spot"
+	spot.texture_albedo = _spot_texture(spot_color)
+	spot.texture_emission = _spot_texture(spot_color, true)
+	spot.emission_energy = spot_glow
+	spot.albedo_mix = spot_strength
+	spot.size = Vector3(spot_radius * 2.0, SPOT_DEPTH, spot_radius * 2.0)
+	spot.upper_fade = 0.0
+	spot.lower_fade = 0.0
+	spot.cull_mask = 1
+	add_child(spot)
+
+
+static func _spot_texture(color: Color, glow: bool = false) -> GradientTexture2D:
+	var gradient := Gradient.new()
+	gradient.set_offset(0, 0.0)
+	gradient.set_color(0, Color(color, 1.0))
+	gradient.set_offset(1, 1.0)
+	gradient.set_color(1, Color.BLACK if glow else Color(color, 0.0))
+	gradient.add_point(0.45, color * 0.8 if glow else Color(color, 0.8))
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	texture.width = 128
+	texture.height = 128
+	return texture

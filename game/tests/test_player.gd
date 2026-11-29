@@ -446,20 +446,27 @@ func test_teleport_moves_and_stops_the_body() -> bool:
 
 func test_hurt_blink_never_hides_the_body() -> bool:
 	var player := _spawn()
-	var body := player.get_node(^"Body") as MeshInstance3D
 	await physics_frames(2)
+	# The body seen: the model of the hero (D-037), or the capsule without it; the
+	# model wears the capsule's look over its own.
+	var look := player.get_node_or_null(^"Look") as CharacterVisual
+	var model_mesh: MeshInstance3D = null
+	if look != null and look.has_model():
+		model_mesh = look.model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var body := model_mesh if model_mesh != null else player.get_node(^"Body") as MeshInstance3D
 	player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_CONTACT))
 	var looks: Dictionary[int, bool] = {}
 	var hidden := false
 	while player.is_hurt_invulnerable():
 		await frames(1)
 		hidden = hidden or not body.visible or not body.is_visible_in_tree()
-		var material := body.material_override
+		var material := body.material_overlay if model_mesh != null else body.material_override
 		looks[material.get_instance_id() if material != null else 0] = true
 	check(not hidden, "the body stays visible through the whole hurt invulnerability")
 	check(looks.size() >= 3, "it flashes and then blinks between two looks (%d looks seen)" % looks.size())
 	await frames(2)
-	check(body.material_override == null, "the normal look is back afterwards")
+	var after := body.material_overlay if model_mesh != null else body.material_override
+	check(after == null, "the normal look is back afterwards")
 	return true
 
 

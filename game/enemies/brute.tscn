@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://core/health.gd" id="2_health"]
 [ext_resource type="Script" path="res://core/hurtbox.gd" id="3_hurtbox"]
 [ext_resource type="Script" path="res://enemies/brute_stance.gd" id="stance_script"]
+[ext_resource type="Script" path="res://art/character_visual.gd" id="look_script"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.65
@@ -68,3 +69,12 @@ health = NodePath("../Health")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
 shape = SubResource("CapsuleShape3D_body")
+
+[node name="Look" type="Node3D" parent="Visual"]
+script = ExtResource("look_script")
+model_name = &"brute"
+height = 2.3
+capsule_parts = Array[NodePath]([NodePath("Visual/Mesh"), NodePath("Visual/Visor")])
+run_from = 4.0
+spot_radius = 0.9
+pinned_animations = PackedStringArray("Dead", "Fall_Dead_from_Abdominal_Injury")
