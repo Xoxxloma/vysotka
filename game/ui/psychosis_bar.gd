@@ -1,0 +1,184 @@
+## The psychosis scale on the HUD: a 0..100 bar with the two glitch thresholds,
+## the mark of the base and the current bonus in percent.
+## It listens to Events.psychosis_changed and reads the bonus from the
+## DrumController given to bind(). Everything is laid out from the control's `size`.
+## Rules: docs/features/drum-brawl/design.md, section 10.4.
+class_name PsychosisBar
+extends Control
+
+const SCALE_MAX := 100.0
+const CAPTION := "ПСИХОЗ"
+const VALUE_TEXT := "%d"
+const BONUS_TEXT := "+%s %%"
+
+const COLOR_BACK := Color(0.55, 0.62, 0.72, 0.25)
+const COLOR_LOW := Color(0.72, 0.55, 1.0)
+const COLOR_MID := Color(1.0, 0.6, 0.2)
+const COLOR_HIGH := Color(1.0, 0.15, 0.15)
+const COLOR_THRESHOLD := Color(1.0, 1.0, 1.0, 0.9)
+const COLOR_BASE := Color(0.1, 0.9, 1.0)
+
+## The bar takes this share of the height, the text line the rest above it.
+const BAR_SHARE := 0.45
+const MARK_WIDTH := 3.0
+
+var _controller: DrumController
+var _back: ColorRect
+var _fill: ColorRect
+var _mid_mark: ColorRect
+var _high_mark: ColorRect
+var _base_mark: ColorRect
+var _caption: Label
+var _bonus: Label
+var _total: float = 0.0
+var _base: float = 0.0
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	custom_minimum_size = Vector2(320.0, 56.0)
+
+
+func _ready() -> void:
+	_back = _rect("Back", COLOR_BACK)
+	_fill = _rect("Fill", COLOR_LOW)
+	_mid_mark = _rect("MidMark", COLOR_THRESHOLD)
+	_high_mark = _rect("HighMark", COLOR_THRESHOLD)
+	_base_mark = _rect("BaseMark", COLOR_BASE)
+	_caption = UiStyle.label(CAPTION, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	_caption.name = "Caption"
+	_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	add_child(_caption)
+	_bonus = UiStyle.label("", UiStyle.FONT_BODY)
+	_bonus.name = "Bonus"
+	_bonus.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_bonus.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	add_child(_bonus)
+	resized.connect(_layout)
+	Events.psychosis_changed.connect(_on_psychosis_changed)
+	Events.drum_changed.connect(refresh)
+	refresh()
+
+
+## The controller whose psychosis is shown.
+func bind(controller: DrumController) -> void:
+	_controller = controller
+	if is_node_ready():
+		refresh()
+
+
+## Rereads psychosis from the controller.
+func refresh() -> void:
+	if not is_node_ready():
+		return
+	if is_instance_valid(_controller):
+		visible = _controller.is_enabled()
+		_total = _controller.psychosis_total()
+		_base = _controller.psychosis_base()
+	_caption.text = "%s %s" % [CAPTION, VALUE_TEXT % roundi(_total)]
+	_bonus.text = bonus_text()
+	_fill.color = fill_color()
+	_layout()
+
+
+## Psychosis shown, 0..100.
+func shown_total() -> float:
+	return _total
+
+
+func shown_base() -> float:
+	return _base
+
+
+## The bonus as written next to the scale: "+4.5 %", "+50 %".
+func bonus_text() -> String:
+	var percent := 0.0
+	if is_instance_valid(_controller):
+		percent = _controller.psychosis_bonus() * 100.0
+	var whole := roundf(percent)
+	if absf(percent - whole) < 0.05:
+		return BONUS_TEXT % ("%d" % int(whole))
+	return BONUS_TEXT % ("%.1f" % percent)
+
+
+## The colour of the fill tells the glitch tier: calm, shock, shock with enraged enemies.
+func fill_color() -> Color:
+	if _total >= _threshold(&"psychosis/glitch_high"):
+		return COLOR_HIGH
+	if _total >= _threshold(&"psychosis/glitch_mid"):
+		return COLOR_MID
+	return COLOR_LOW
+
+
+func get_back() -> ColorRect:
+	return _back
+
+
+func get_fill() -> ColorRect:
+	return _fill
+
+
+func get_mid_mark() -> ColorRect:
+	return _mid_mark
+
+
+func get_high_mark() -> ColorRect:
+	return _high_mark
+
+
+func get_base_mark() -> ColorRect:
+	return _base_mark
+
+
+func get_bonus_label() -> Label:
+	return _bonus
+
+
+func get_caption_label() -> Label:
+	return _caption
+
+
+func _layout() -> void:
+	if _back == null:
+		return
+	var bar_height := size.y * BAR_SHARE
+	var bar_top := size.y - bar_height
+	_back.position = Vector2(0.0, bar_top)
+	_back.size = Vector2(size.x, bar_height)
+	_fill.position = _back.position
+	_fill.size = Vector2(size.x * clampf(_total / SCALE_MAX, 0.0, 1.0), bar_height)
+	_place_mark(_mid_mark, _threshold(&"psychosis/glitch_mid"), bar_top, bar_height)
+	_place_mark(_high_mark, _threshold(&"psychosis/glitch_high"), bar_top, bar_height)
+	# The base mark is taller than the bar, so it reads apart from the thresholds.
+	var lift := bar_height * 0.3
+	_place_mark(_base_mark, _base, bar_top - lift, bar_height + lift)
+	_caption.position = Vector2.ZERO
+	_caption.size = Vector2(size.x * 0.6, bar_top)
+	_bonus.position = Vector2(size.x * 0.6, 0.0)
+	_bonus.size = Vector2(size.x * 0.4, bar_top)
+
+
+## Centres a mark on `value` of the 0..100 scale.
+func _place_mark(mark: ColorRect, value: float, top: float, height: float) -> void:
+	var x := size.x * clampf(value / SCALE_MAX, 0.0, 1.0)
+	mark.position = Vector2(x - MARK_WIDTH / 2.0, top)
+	mark.size = Vector2(MARK_WIDTH, height)
+
+
+func _rect(node_name: String, color: Color) -> ColorRect:
+	var rect := ColorRect.new()
+	rect.name = node_name
+	rect.color = color
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(rect)
+	return rect
+
+
+func _threshold(key: StringName) -> float:
+	return Tuning.f(key, Psychosis.DEFAULTS[key])
+
+
+func _on_psychosis_changed(total: float, base: float, _accumulated: float) -> void:
+	_total = total
+	_base = base
+	refresh()
