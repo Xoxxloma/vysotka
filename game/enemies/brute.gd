@@ -73,6 +73,11 @@ func piston_outline() -> PackedVector3Array:
 	return PackedVector3Array([_piston_from - side, _piston_from + side, to + side, to - side])
 
 
+## Seconds of the piston's windup left before the blow; 0 when no piston is wound up.
+func piston_left() -> float:
+	return maxf(_state_left, 0.0) if state == State.PISTON else 0.0
+
+
 ## Which way the piston being wound up will strike.
 func piston_direction() -> Vector3:
 	return _piston_direction

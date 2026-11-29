@@ -611,7 +611,10 @@ func test_piston_from_three_to_seven_metres() -> bool:
 	check(brute.in_piston_strip(Vector3(0.0, 0.0, -6.9)) and not brute.in_piston_strip(Vector3(0.0, 0.0, -7.2)), "7 m long")
 	check(brute.in_piston_strip(Vector3(0.75, 0.0, -3.0)) and not brute.in_piston_strip(Vector3(0.9, 0.0, -3.0)), "1.6 m wide")
 	var from := brute.global_position
+	var left := brute.piston_left()
+	check(left > 0.8 and left <= 0.9, "piston_left: the windup's seconds to go, %.3f" % left)
 	await seconds(0.75)
+	check_near(brute.piston_left(), left - 0.75, "counting down", 0.03)
 	check_near(target.health.hp, TARGET_HP, "no damage during the windup")
 	check(brute.global_position.distance_to(from) < 0.05, "the brute stands while it winds up")
 	check(await _wait_until(func() -> bool: return brute.state == Brute.State.JAMMED, 20), "strikes, then is jammed")
@@ -622,6 +625,7 @@ func test_piston_from_three_to_seven_metres() -> bool:
 		check_eq(hits[0].kind, HitInfo.KIND_AREA, "a blow of an area")
 		check(hits[0].source == brute, "the brute's")
 	check(not brute.telegraph.visible, "the strip is gone")
+	check_near(brute.piston_left(), 0.0, "piston_left is 0 out of the windup")
 	from = brute.global_position
 	target.global_position = Vector3(0.0, 0.0, -2.5)
 	await seconds(1.25)
