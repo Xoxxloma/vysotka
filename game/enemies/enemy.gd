@@ -67,6 +67,10 @@ var move_velocity: Vector3 = Vector3.ZERO
 var knockback_scale: float = 1.0
 ## False while the enemy must stay exactly where it is (attack states).
 var separation_enabled: bool = true
+## True: the enemy slips through other enemies and they through it. Its body is
+## on no layer and does not scan `enemy_body`; separation leaves it out both
+## ways. Walls and the player still stop it. Set before _ready().
+var slips_through: bool = false
 var target: Node3D
 ## Route grid for this body's radius.
 var nav: RoomNav
@@ -100,8 +104,12 @@ var _repath_left: float = 0.0
 
 func _ready() -> void:
 	add_to_group(GROUP)
-	collision_layer = Layers.ENEMY_BODY
-	collision_mask = Layers.WORLD | Layers.PLAYER_BODY | Layers.ENEMY_BODY
+	if slips_through:
+		collision_layer = 0
+		collision_mask = Layers.WORLD | Layers.PLAYER_BODY
+	else:
+		collision_layer = Layers.ENEMY_BODY
+		collision_mask = Layers.WORLD | Layers.PLAYER_BODY | Layers.ENEMY_BODY
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	for key: StringName in BASE_TUNING:
 		tune(key)
@@ -148,7 +156,7 @@ func _physics_process(delta: float) -> void:
 		_tick(delta)
 	var total := move_velocity + _knockback
 	# Dormant enemies keep their posts: neighbours do not push them around.
-	if separation_enabled and not standing:
+	if separation_enabled and not standing and not slips_through:
 		total += _separation()
 	velocity = Vector3(total.x, 0.0, total.z)
 	move_and_slide()
@@ -565,7 +573,7 @@ func _separation() -> Vector3:
 		if node == self or node is not Enemy:
 			continue
 		var other: Enemy = node
-		if not other._takes_space():
+		if not other._takes_space() or other.slips_through:
 			continue
 		var away := flat(global_position) - flat(other.global_position)
 		var distance := away.length()

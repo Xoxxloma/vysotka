@@ -1,6 +1,8 @@
 extends TestCase
 
 const SNITCH_SCENE := preload("res://enemies/snitch.tscn")
+const RAIDER_SCENE := preload("res://enemies/raider.tscn")
+const HEAVY_SCENE := preload("res://enemies/heavy.tscn")
 const SPEAKER_SCENE := preload("res://enemies/loudspeaker.tscn")
 const LOADOUT_SCENE := preload("res://weapons/loadout.tscn")
 
@@ -169,6 +171,10 @@ func test_snitch_follows_enemy_contract() -> bool:
 	check_eq(snitch.display_name, "Стукач", "name for the death screen")
 	check_near(snitch.health.hp, 2.0, "snitch/hp")
 	check(snitch.body_radius < 0.4, "smaller than a raider")
+	check(snitch.slips_through, "it slips through other enemies")
+	check_eq(snitch.collision_layer, 0, "its body is on no layer: nobody runs into it")
+	check_eq(snitch.collision_mask, Layers.WORLD | Layers.PLAYER_BODY, "walls and the player stop it, enemies do not")
+	check_eq(snitch.hurtbox.collision_layer, Layers.ENEMY_HURTBOX, "it is hit like any enemy")
 	check(snitch.visual != null and snitch.flash_mesh != null, "visual nodes are wired")
 	for key: StringName in Snitch.TUNING:
 		check(Tuning.has_key(key), "snitch key `%s` registered in _ready" % key)
@@ -547,4 +553,182 @@ func test_spawn_in_snitch_sets_off_after_its_spawn_mark() -> bool:
 	check_eq(hunt.runs.size(), 0, "it does not set off in the spawn mark")
 	await physics_frames(20)
 	check_eq(hunt.runs, [snitch] as Array[Node3D], "after the mark it sets off")
+	return true
+
+
+# --- nimble (QA Q8-2) --------------------------------------------------------
+
+## Two walls along X, `width` apart, from x = -6 to x = 6: nobody passes side by side.
+func _make_corridor(width: float) -> void:
+	for side: float in [-1.0, 1.0]:
+		var wall := StaticBody3D.new()
+		wall.collision_layer = Layers.WORLD
+		wall.collision_mask = 0
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(12.0, 2.0, 1.0)
+		var collider := CollisionShape3D.new()
+		collider.shape = shape
+		wall.add_child(collider)
+		wall.position = Vector3(0.0, 1.0, side * (width * 0.5 + 0.5))
+		_world.add_child(wall)
+
+
+## A loudspeaker beyond the east end of the corridor, facing west.
+func _make_speaker_past_the_corridor() -> Loudspeaker:
+	return _make_speaker(Vector3(14.0, 0.0, 0.0), Vector3(-1.0, 0.0, 0.0))
+
+
+func test_snitch_and_an_oncoming_raider_pass_each_other_in_a_corridor() -> bool:
+	_begin()
+	var hunt := FakeHunt.new()
+	_make_corridor(1.5)
+	_make_speaker_past_the_corridor()
+	var target := _make_target(Vector3(-14.0, 0.0, 0.0))
+	var snitch := _make_snitch(Vector3(-9.0, 0.0, 0.0))
+	var raider := RAIDER_SCENE.instantiate() as Raider
+	raider.setup(target, null)
+	raider.position = Vector3(9.0, 0.0, 0.0)
+	_world.add_child(raider)
+	check(await _wait_until(func() -> bool: return not hunt.requests.is_empty(), RUN_FRAMES), "the snitch gets through the corridor to its loudspeaker")
+	check(snitch.global_position.x > 12.0, "it stands past the corridor, at x = %.1f" % snitch.global_position.x)
+	check(await _wait_until(func() -> bool: return raider.global_position.x < -6.0, RUN_FRAMES), "the raider gets through the other way, it is at x = %.1f" % raider.global_position.x)
+	return true
+
+
+func test_snitch_runs_through_dormant_enemies_on_its_route() -> bool:
+	_begin()
+	var hunt := FakeHunt.new()
+	_make_corridor(1.5)
+	_make_speaker_past_the_corridor()
+	var posts: Array[Vector3] = [Vector3(-1.0, 0.0, 0.0), Vector3(1.0, 0.0, 0.0)]
+	var sleepers: Array[Enemy] = []
+	for i in posts.size():
+		var sleeper := (HEAVY_SCENE if i == 0 else RAIDER_SCENE).instantiate() as Enemy
+		sleeper.setup(null, null)
+		sleeper.position = posts[i]
+		_world.add_child(sleeper)
+		sleeper.spawn_dormant()
+		sleepers.append(sleeper)
+	var snitch := _make_snitch(Vector3(-9.0, 0.0, 0.0))
+	check(await _wait_until(func() -> bool: return not hunt.requests.is_empty(), RUN_FRAMES), "the snitch gets past the dormant pair to its loudspeaker")
+	check(snitch.global_position.x > 12.0, "it stands past the corridor, at x = %.1f" % snitch.global_position.x)
+	for i in posts.size():
+		check(sleepers[i].global_position.is_equal_approx(posts[i]), "the dormant enemy %d was not pushed off its post" % i)
+		check(sleepers[i].is_dormant(), "and still sleeps")
+	return true
+
+
+func test_the_player_in_a_doorway_stops_the_snitch() -> bool:
+	_begin()
+	var hunt := FakeHunt.new()
+	_make_corridor(1.5)
+	_make_speaker_past_the_corridor()
+	var blocker := _make_target(Vector3(0.0, 0.0, 0.0))
+	var snitch := _make_snitch(Vector3(-9.0, 0.0, 0.0))
+	await physics_frames(300)
+	# Bodies touch 0.72 m apart; pressed to the corridor's side the snitch gets a little closer along X.
+	check(snitch.global_position.x < -0.5, "the player's body stops it, it is at x = %.2f" % snitch.global_position.x)
+	check(snitch.global_position.x > -1.5, "control: it ran right up to the player")
+	check_eq(snitch.state, Snitch.State.RUN, "it keeps trying")
+	check_eq(hunt.requests.size(), 0, "and has not reached its loudspeaker")
+	check_near(blocker.health.hp, TARGET_HP, "pressing into the player deals no damage")
+	blocker.position = Vector3(0.0, 0.0, 30.0)
+	check(await _wait_until(func() -> bool: return not hunt.requests.is_empty(), RUN_FRAMES), "the way is free: it runs on and asks")
+	return true
+
+
+# --- the hunt is cut or switched off (QA Q8-1, N-1) -----------------------------
+
+func test_cut_call_makes_it_ask_again_while_the_player_lives() -> bool:
+	_begin()
+	var hunt := FakeHunt.new()
+	_make_speaker(SPEAKER_A)
+	var player := _make_target(Vector3(-30.0, 0.0, -30.0))
+	var snitch := _make_snitch(START, player)
+	check(await _wait_until(func() -> bool: return snitch.state == Snitch.State.HOLD, RUN_FRAMES), "control: it holds the line")
+	var held_at := snitch.global_position
+
+	Events.hunt_stopped.emit()
+	check_eq(snitch.state, Snitch.State.WAIT, "the call was cut by somebody else: it waits")
+	# snitch/retry 1.0 s.
+	await physics_frames(55)
+	check_eq(hunt.requests.size(), 1, "no new request before the retry time")
+	await physics_frames(10)
+	check_eq(hunt.requests.size(), 2, "then it asks again")
+	check(hunt.request_speakers[1] == hunt.request_speakers[0], "at the same loudspeaker")
+	check(snitch.global_position.is_equal_approx(held_at), "without leaving its post")
+	check_eq(hunt.runs.size(), 1, "and without a new run")
+	check_eq(snitch.state, Snitch.State.HOLD, "it holds the line again")
+
+	# The player dies: the next stop is for good.
+	player.health.apply_hit(HitInfo.make(999.0, HitInfo.KIND_AREA))
+	Events.hunt_stopped.emit()
+	check_eq(snitch.state, Snitch.State.STOPPED, "with the player dead it stops for good")
+	await physics_frames(150)
+	check_eq(hunt.requests.size(), 2, "and asks for nothing more")
+	return true
+
+
+func test_cut_call_does_not_stop_a_snitch_on_its_way() -> bool:
+	_begin()
+	var hunt := FakeHunt.new()
+	_make_speaker(SPEAKER_A)
+	var player := _make_target(Vector3(-30.0, 0.0, -30.0))
+	var snitch := _make_snitch(START, player)
+	await physics_frames(10)
+	check_eq(snitch.state, Snitch.State.RUN, "control: it is running")
+	Events.hunt_stopped.emit()
+	check_eq(snitch.state, Snitch.State.RUN, "it runs on")
+	check(await _wait_until(func() -> bool: return not hunt.requests.is_empty(), RUN_FRAMES), "and asks when it gets there")
+	return true
+
+
+func test_with_the_hunt_switched_off_the_snitch_does_nothing() -> bool:
+	_begin()
+	var hunt := FakeHunt.new()
+	_make_speaker(SPEAKER_A)
+	_make_speaker(SPEAKER_B)
+	var player := _make_target(Vector3(-30.0, 0.0, -30.0))
+	Tuning.add_modifier(TUNING_SOURCE, &"hunt/enabled", Tuning.Op.SET, 0.0)
+	var snitch := _make_snitch(START, player)
+	snitch.spawn_dormant()
+	await physics_frames(SETTLE_FRAMES)
+	snitch.wake(0.0)
+	await physics_frames(120)
+	check(snitch.is_active(), "control: it is awake")
+	check(snitch.global_position.is_equal_approx(START), "with the hunt off it stays at its post")
+	check_eq(hunt.runs.size() + hunt.requests.size(), 0, "and says nothing")
+
+	Tuning.remove_modifiers(TUNING_SOURCE)
+	await physics_frames(3)
+	check_eq(hunt.runs.size(), 1, "the hunt is back: it sets off")
+
+	# Switched off in the middle of the run: it stands where that found it.
+	await physics_frames(30)
+	Tuning.add_modifier(TUNING_SOURCE, &"hunt/enabled", Tuning.Op.SET, 0.0)
+	await physics_frames(5)
+	var stopped_at := snitch.global_position
+	await physics_frames(120)
+	check(snitch.global_position.is_equal_approx(stopped_at), "switched off on the way, it stands still")
+	check_eq(hunt.requests.size(), 0, "and reaches no loudspeaker")
+	check_eq(hunt.runs.size(), 1, "and announces no run")
+
+	Tuning.remove_modifiers(TUNING_SOURCE)
+	check(await _wait_until(func() -> bool: return not hunt.requests.is_empty(), RUN_FRAMES), "switched on, it finishes the errand")
+	check_eq(hunt.runs.size(), 2, "as a new run")
+	check_eq(snitch.state, Snitch.State.HOLD, "control: it holds the line")
+
+	# Switched off at the loudspeaker, as the debug panel does during a call.
+	var held_at := snitch.global_position
+	Tuning.add_modifier(TUNING_SOURCE, &"hunt/enabled", Tuning.Op.SET, 0.0)
+	Events.hunt_stopped.emit()
+	await physics_frames(150)
+	check(snitch.global_position.is_equal_approx(held_at), "switched off at the loudspeaker, it stays there")
+	check_eq(hunt.requests.size(), 1, "and does not ask while the hunt is off")
+	Tuning.remove_modifiers(TUNING_SOURCE)
+	await physics_frames(3)
+	check_eq(hunt.requests.size(), 2, "switched on, it asks again at once")
+	check(hunt.request_speakers[1] == hunt.request_speakers[0], "at the loudspeaker it stands at")
+	check_eq(hunt.runs.size(), 2, "without running anywhere")
+	check(snitch.state != Snitch.State.STOPPED, "it never stops for good while the player lives")
 	return true

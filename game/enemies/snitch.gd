@@ -58,6 +58,12 @@ var _tip_material: StandardMaterial3D
 @onready var _tip: GeometryInstance3D = $Visual/Tip
 
 
+func _init() -> void:
+	# Nimble: it runs against the stream of its own group and through halls
+	# full of dormant enemies, and must not get stuck in either.
+	slips_through = true
+
+
 func _ready() -> void:
 	super._ready()
 	_tip_material = StandardMaterial3D.new()
@@ -101,10 +107,21 @@ func _tick(delta: float) -> void:
 	if speaker != null and state != State.STOPPED and not _is_usable(speaker):
 		# The loudspeaker is gone (the floor changed under it): start over.
 		_enter_idle()
+	if not _hunt_enabled():
+		# The hunt is switched off: a floor without a snitch. It stands where
+		# this found it and says nothing.
+		if state != State.STOPPED:
+			_stand_down()
+		stop()
+		return
 	match state:
 		State.IDLE:
 			stop()
-			_set_off(null)
+			if speaker != null and flat_distance(global_position, _post) <= POST_RADIUS:
+				# Still at the loudspeaker it stood at when the hunt was switched off.
+				_ask()
+			else:
+				_set_off(null)
 		State.RUN:
 			_run(delta)
 		State.ASK:
@@ -140,7 +157,6 @@ func _set_off(avoid: Node3D) -> void:
 	speaker = chosen
 	_post = _post_at(chosen)
 	state = State.RUN
-	separation_enabled = true
 	Events.hunt_runner_started.emit(self, chosen)
 
 
@@ -156,7 +172,6 @@ func _run(delta: float) -> void:
 ## At the post: turn to the loudspeaker, then ask unless its call already runs.
 func _arrive() -> void:
 	stop()
-	separation_enabled = false
 	_face_speaker()
 	if _calling == speaker:
 		state = State.HOLD
@@ -169,7 +184,6 @@ func _ask() -> void:
 	state = State.ASK
 	_state_left = ANSWER_SEC
 	stop()
-	separation_enabled = false
 	_face_speaker()
 	Events.hunt_call_requested.emit(self, speaker)
 
@@ -189,7 +203,6 @@ func _left_the_post() -> bool:
 		_face_speaker()
 		return false
 	state = State.RUN
-	separation_enabled = true
 	return true
 
 
@@ -197,8 +210,20 @@ func _enter_idle() -> void:
 	state = State.IDLE
 	speaker = null
 	_stunned = false
-	separation_enabled = true
 	stop()
+
+
+## Drops the errand but remembers the loudspeaker, in case the snitch is still
+## standing at it when the hunt comes back.
+func _stand_down() -> void:
+	state = State.IDLE
+	_stunned = false
+	stop()
+
+
+## The hunt's own switch. The key and its default belong to HuntDirector.
+func _hunt_enabled() -> bool:
+	return Tuning.f(&"hunt/enabled", HuntDirector.TUNING[&"hunt/enabled"]) >= 0.5
 
 
 # --- hunt events -------------------------------------------------------------
@@ -225,15 +250,21 @@ func _on_reinforcements_called(called: Node3D, _count: int) -> void:
 		_wait(tune(&"snitch/rest"), Then.RUN_ELSEWHERE, false)
 
 
-## The hunt is over: whatever the snitch was doing, it stands where it is. One
-## that has not set off yet (dormant, spawning, no loudspeaker) has nothing to drop.
+## The hunt dropped whatever was going on. With nobody left to hunt (the player
+## is dead) the snitch stands where it is for good. Otherwise the call was cut
+## by somebody else: a snitch at its loudspeaker waits `snitch/retry` and asks
+## again, one on its way just goes on. One that has not set off yet (dormant,
+## spawning, no loudspeaker) has nothing to drop.
 func _on_hunt_stopped() -> void:
 	_calling = null
 	if state == State.IDLE or state == State.STOPPED:
 		return
-	state = State.STOPPED
-	_stunned = false
-	stop()
+	if not has_live_target():
+		state = State.STOPPED
+		_stunned = false
+		stop()
+	elif state == State.ASK or state == State.HOLD:
+		_wait(tune(&"snitch/retry"), Then.ASK_AGAIN, false)
 
 
 # --- loudspeakers ------------------------------------------------------------
