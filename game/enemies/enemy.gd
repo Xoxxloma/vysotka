@@ -73,6 +73,10 @@ const NAV_MARGIN := 0.05
 const BODY_MASK := Layers.WORLD | Layers.PLAYER_BODY | Layers.ENEMY_BODY | Layers.RAIL
 ## HitInfo.tag of the hit that kills an enemy fallen down the lift shaft.
 const SHAFT_TAG := &"shaft"
+## The tag of the blow of a wall an enemy was knocked into (rules §2.15).
+const WALL_TAG := &"wall"
+## Kinds of the player's blows: a wall slam they cause is the player's damage too.
+const PLAYER_KINDS: Array[StringName] = [HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM]
 ## The room is found by this group (Arena.GROUP) to ask it where the shaft is.
 const ARENA_GROUP := &"arena"
 ## How far in front of the holder a held enemy hangs.
@@ -101,6 +105,15 @@ const BASE_TUNING: Dictionary[StringName, float] = {
 	&"throw/knockdown": 1.0,
 	## Knocked back at least this fast, an enemy goes over the edge of the shaft.
 	&"shaft/min_speed": 6.0,
+	## Knocked into a wall or an obstacle at least this fast (times the enemy's
+	## knockback scale: 1.5 m/s for the brute), an enemy takes the wall's blow and
+	## is stunned, once a push (rules §2.15).
+	&"enemy/wall_slam_speed": 6.0,
+	&"enemy/wall_slam_damage": 15.0,
+	&"enemy/wall_slam_stun": 0.6,
+	## 1: on the Bottom the blows of the brute (and later the kamikaze's blast and the
+	## thrower's fire) hurt and push enemies as they do the player (rules §7.4).
+	&"enemy/friendly_fire": 1.0,
 	&"elite/hp_scale": 2.0,
 	&"elite/size_scale": 1.15,
 }
@@ -162,6 +175,11 @@ var _thrower: Node
 var _last_kind: StringName = HitInfo.KIND_MELEE
 var _last_source: Node
 var _fallen: bool = false
+## The push being taken has already slammed the enemy into a wall: one slam a push.
+var _slam_spent: bool = false
+## The kind and the source of the hit that pushed the enemy last: its wall slam is theirs.
+var _push_kind: StringName = HitInfo.KIND_AREA
+var _push_source: Node
 var _arena: Node
 var _visual_scale: float = 1.0
 var _refusal: Label3D
@@ -249,7 +267,10 @@ func _physics_process(delta: float) -> void:
 	else:
 		collision_mask |= Layers.RAIL
 	velocity = Vector3(total.x, 0.0, total.z)
+	var pushed := _knockback
 	move_and_slide()
+	if not _slam_spent:
+		_check_wall_slam(pushed)
 	_knockback = _knockback.move_toward(Vector3.ZERO, tune(&"enemy/knockback_friction") * delta)
 	if flung and _over_shaft():
 		_fall()
@@ -441,10 +462,15 @@ func refuse_grab() -> void:
 
 ## Adds a push in m/s (flattened to XZ, scaled by the enemy's knockback scale)
 ## that fades with `enemy/knockback_friction`. A held or thrown enemy is not pushed.
+## A new push may slam the enemy into a wall again (rules §2.15).
 func apply_knockback(impulse: Vector3) -> void:
 	if _holder != null or _thrown:
 		return
-	_knockback += Vector3(impulse.x, 0.0, impulse.z) * _knockback_scale()
+	var push := Vector3(impulse.x, 0.0, impulse.z) * _knockback_scale()
+	if push.length_squared() < 0.0001:
+		return
+	_knockback += push
+	_slam_spent = false
 
 
 func knockback_velocity() -> Vector3:
@@ -704,6 +730,33 @@ func player_hurtboxes_near(centre: Vector3, radius: float) -> Array[Hurtbox]:
 	return out
 
 
+## Other enemies an area blow hurts (rules §7.4): alive, past their spawn mark,
+## not in flight (one held still takes damage, as from the player), with the
+## centre inside `outline` (a polygon on the floor, such as blast_outline() gives,
+## walls already cut out of it) and, when `origin` is finite, not hidden from it
+## by a `world` body. Empty while `enemy/friendly_fire` is 0.
+func enemies_in(outline: PackedVector3Array, origin: Vector3 = Vector3.INF) -> Array[Enemy]:
+	var out: Array[Enemy] = []
+	if tune(&"enemy/friendly_fire") <= 0.0 or outline.size() < 3:
+		return out
+	var polygon := PackedVector2Array()
+	for point in outline:
+		polygon.append(Vector2(point.x, point.z))
+	for node: Node in get_tree().get_nodes_in_group(GROUP):
+		if node == self or node is not Enemy:
+			continue
+		var other: Enemy = node
+		if not other._takes_space() or other._thrown:
+			continue
+		var at := other.global_position
+		if not Geometry2D.is_point_in_polygon(Vector2(at.x, at.z), polygon):
+			continue
+		if origin.is_finite() and not _world_hit(origin, at).is_empty():
+			continue
+		out.append(other)
+	return out
+
+
 ## What a blast of `radius` at `centre` reaches: the circle, cut where a `world`
 ## body stands in the way. Points in order around the centre; the shape is seen
 ## from the centre, not convex. The same rays decide who is hit
@@ -935,6 +988,47 @@ func _land() -> void:
 		stun(tune(&"throw/knockdown"))
 
 
+## Rules §2.15: knocked into a wall or an obstacle (a `world` body; not the edge
+## of the shaft, not a body) with `pushed` going into it at least
+## `enemy/wall_slam_speed` times the knockback scale. A push that only grazes the
+## wall slides along it.
+func _check_wall_slam(pushed: Vector3) -> void:
+	var threshold := tune(&"enemy/wall_slam_speed") * _knockback_scale()
+	if threshold <= 0.0 or pushed.length() < threshold or health == null or health.is_dead():
+		return
+	for index in get_slide_collision_count():
+		var collision := get_slide_collision(index)
+		var wall := collision.get_collider() as CollisionObject3D
+		if wall == null or wall.collision_layer & Layers.WORLD == 0:
+			continue
+		var normal := flat(collision.get_normal())
+		if normal.length_squared() < 0.25:
+			continue
+		normal = normal.normalized()
+		if -pushed.dot(normal) >= threshold:
+			_slam_into_wall(normal)
+			return
+
+
+## The wall's blow: `enemy/wall_slam_damage` and `enemy/wall_slam_stun`, then
+## Events.wall_slammed. The wall takes the push into it; along it the body still
+## slides. The blow is of the kind and the source of the push: the player's
+## damage, scaled like every blow of theirs, when they sent the body flying.
+func _slam_into_wall(normal: Vector3) -> void:
+	_slam_spent = true
+	_knockback -= normal * minf(_knockback.dot(normal), 0.0)
+	var amount := tune(&"enemy/wall_slam_damage")
+	var hit: HitInfo
+	if PLAYER_KINDS.has(_push_kind):
+		hit = PlayerDamage.hit(amount, _push_kind, _push_source, -normal, 0.0, WALL_TAG)
+	else:
+		hit = HitInfo.make(amount, _push_kind, _push_source, -normal, 0.0, WALL_TAG)
+	hurtbox.take_hit(hit)
+	if not health.is_dead():
+		stun(tune(&"enemy/wall_slam_stun"))
+	Events.wall_slammed.emit(self, hit)
+
+
 func _over_shaft() -> bool:
 	if not is_instance_valid(_arena):
 		_arena = get_tree().get_first_node_in_group(ARENA_GROUP)
@@ -983,6 +1077,9 @@ func _on_damaged(hit: HitInfo) -> void:
 	if hit.kind == HitInfo.KIND_MELEE or hit.kind == HitInfo.KIND_THROW or hit.kind == HitInfo.KIND_DRUM:
 		_last_kind = hit.kind
 		_last_source = hit.source
+	if hit.knockback > 0.0 and not hit.direction.is_zero_approx():
+		_push_kind = hit.kind
+		_push_source = hit.source
 	apply_knockback(hit.direction * hit.knockback)
 	if flash_mesh != null:
 		flash_mesh.material_override = _flash_material
