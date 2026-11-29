@@ -240,11 +240,9 @@ var restarts: Array[int] = []
 ## Starts res://main.tscn with `run_seed`; `knobs` are set before it is built.
 func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 	release_all()
-	if not _snapshot_taken:
+	var first_scene := not _snapshot_taken
+	if first_scene:
 		_snapshot_taken = true
-		_base_snapshot = {}
-		for key in Tuning.keys():
-			_base_snapshot[key] = Tuning.base(key, 0.0)
 		_saved_label = RunLog.player_label
 		_saved_config_path = Tuning.config_path
 	for key: StringName in knobs:
@@ -253,6 +251,11 @@ func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 	main_script.set(&"pending_seed", run_seed)
 	main = MAIN_SCENE.instantiate()
 	add_node(main)
+	if first_scene:
+		# After the scene is in: its scripts have registered their keys by now.
+		_base_snapshot = {}
+		for key in Tuning.keys():
+			_base_snapshot[key] = Tuning.base(key, 0.0)
 	clock = GameClock.new()
 	add_node(clock)
 	player = main.get(&"player")
