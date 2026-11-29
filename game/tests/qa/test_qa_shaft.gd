@@ -192,11 +192,11 @@ func test_a_push_under_6_mps_never_drops_an_enemy() -> bool:
 	return true
 
 
-func test_a_push_of_7_mps_at_the_rim_does_not_drop_question() -> bool:
-	# Question R-2: «влетает в шахту быстрее 6 м/с». The game asks the speed when
-	# the enemy's centre crosses the edge, so a creep whose body touches the rim
-	# (centre 0.45 m from the edge) and is pushed at 7 m/s slows to 4.9 m/s by
-	# then and stays. Pinned as it is until the rule is settled.
+func test_a_push_of_7_mps_at_the_rim_does_not_drop() -> bool:
+	# Rules 2.14 (question R-2 of the first pass, decided): what counts is the
+	# speed when the enemy's centre crosses the edge. A creep whose body touches
+	# the rim (centre 0.45 m from the edge) pushed at 7 m/s is down to 4.9 m/s by
+	# then and stays.
 	await _setup(1409, {&"fists/knockback": 7.0})
 	place_player(Vector3(RIM_X, 0.0, -1.95))
 	aim(Vector3.FORWARD)
@@ -204,7 +204,7 @@ func test_a_push_of_7_mps_at_the_rim_does_not_drop_question() -> bool:
 	await physics_frames(2)
 	await tap(&"punch")
 	await game_seconds(0.4)
-	check(not fell.has(creep) and is_instance_valid(creep), "R-2 a creep at the rim pushed at 7 m/s (over 6) does not fall")
+	check(not fell.has(creep) and is_instance_valid(creep), "§2.14 a creep at the rim pushed at 7 m/s slows under 6 before its centre crosses and does not fall")
 	await finish()
 	return true
 
@@ -219,7 +219,7 @@ func test_wave_drops_a_creep_but_not_a_brute_at_the_rim() -> bool:
 	effects.cast(&"wave")
 	await game_seconds(0.6)
 	check(fell.has(creep), "§2.14 the shock wave (14 m/s) sends a creep at the rim down the shaft")
-	check(not fell.has(brute) and is_instance_valid(brute), "§2.14 a brute is pushed four times weaker (3.5 m/s) and stays")
+	check(not fell.has(brute) and is_instance_valid(brute), "§2.14 a brute is pushed four times weaker (3.5 m/s): at today's numbers it never falls")
 	check(is_instance_valid(brute) and not arena.shaft_at(brute.global_position), "§2.14 the brute stands at the rim")
 	# The finisher on the brute at the rim: 3 m/s.
 	place_player(Vector3(brute.global_position.x, 0.0, brute.global_position.z + 1.9))

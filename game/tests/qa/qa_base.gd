@@ -224,6 +224,15 @@ var elites_spawned: Array = []
 
 var _base_saved: Dictionary[StringName, float] = {}
 var _listening: bool = false
+## Base values of every registered key when the test began: the game itself
+## edits base values (a session switch, «Сбросить»), finish() puts them back.
+var _base_snapshot: Dictionary[StringName, float] = {}
+## Static state of the scene's classes that outlives a scene and must not leak.
+var _saved_label: String = ""
+var _saved_config_path: String = ""
+var _snapshot_taken: bool = false
+## Seeds the run director asked to restart with (catch_restarts()).
+var restarts: Array[int] = []
 
 
 # --- the scene ---------------------------------------------------------------------
@@ -231,6 +240,13 @@ var _listening: bool = false
 ## Starts res://main.tscn with `run_seed`; `knobs` are set before it is built.
 func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 	release_all()
+	if not _snapshot_taken:
+		_snapshot_taken = true
+		_base_snapshot = {}
+		for key in Tuning.keys():
+			_base_snapshot[key] = Tuning.base(key, 0.0)
+		_saved_label = RunLog.player_label
+		_saved_config_path = Tuning.config_path
 	for key: StringName in knobs:
 		knob(key, knobs[key])
 	var main_script: GDScript = load("res://main.gd")
@@ -264,6 +280,15 @@ func finish() -> void:
 	for key: StringName in _base_saved:
 		Tuning.set_value(key, _base_saved[key])
 	_base_saved.clear()
+	if _snapshot_taken:
+		_snapshot_taken = false
+		for key: StringName in _base_snapshot:
+			if not is_equal_approx(Tuning.base(key, _base_snapshot[key]), _base_snapshot[key]):
+				Tuning.set_value(key, _base_snapshot[key])
+		RunLog.player_label = _saved_label
+		Tuning.config_path = _saved_config_path
+	RunOverlay.pending_session_caption = ""
+	DebugHud.panel_open = false
 	Engine.time_scale = 1.0
 	# Rules 5.6: psychosis and rage live in the run; a scene that is gone leaves nothing.
 	for key: StringName in [&"player/damage_scale", &"player/damage_taken_scale", &"fists/damage_scale"]:
@@ -504,6 +529,102 @@ static func flat(point: Vector3) -> Vector3:
 
 static func flat_distance(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+# --- the interface: real events ------------------------------------------------------
+
+## Takes the restarts of the run away from the scene (it would reload the tree's
+## current scene): the seeds asked for go to `restarts`; reload() plays the part
+## of the scene reload.
+func catch_restarts() -> void:
+	restarts = []
+	if director.restart_requested.is_connected(main.restart):
+		director.restart_requested.disconnect(main.restart)
+	director.restart_requested.connect(_on_restart_requested)
+
+
+func _on_restart_requested(run_seed: int) -> void:
+	restarts.append(run_seed)
+
+
+## What main.restart() does, for a scene that is not the tree's current one: the
+## scene goes, a new one comes with `run_seed`. Knobs, base values and the static
+## state of the classes (a pending session caption, the player label) survive.
+func reload(run_seed: int) -> void:
+	release_all()
+	_unlisten()
+	tree.paused = false
+	if is_instance_valid(main):
+		main.queue_free()
+	main = null
+	await frames(2)
+	await start_main(run_seed)
+
+
+## A key on the keyboard, pressed and let go (`physical` is the key's place).
+func press_key(code: Key) -> void:
+	key_event(code, true)
+	await frames(1)
+	key_event(code, false)
+	await frames(1)
+
+
+func key_event(code: Key, pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.keycode = code
+	event.pressed = pressed
+	Input.parse_input_event(event)
+
+
+## A gamepad button, pressed and let go.
+func press_pad(button: JoyButton) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = button
+		event.pressed = pressed
+		event.pressure = 1.0 if pressed else 0.0
+		Input.parse_input_event(event)
+		await frames(1)
+
+
+## Where the middle of `control` is in window coordinates.
+static func screen_point(control: Control) -> Vector2:
+	var in_viewport := control.get_global_transform_with_canvas() * (control.size * 0.5)
+	return control.get_viewport().get_final_transform() * in_viewport
+
+
+## A left click of the mouse on the middle of `control`.
+func click(control: Control) -> void:
+	var at := screen_point(control)
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	motion.global_position = at
+	Input.parse_input_event(motion)
+	await frames(1)
+	for pressed: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = at
+		event.global_position = at
+		event.pressed = pressed
+		event.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+		Input.parse_input_event(event)
+		await frames(1)
+
+
+## Texts of every visible Label and Button under `root`.
+static func visible_texts(root: Node) -> PackedStringArray:
+	var out := PackedStringArray()
+	for node in root.find_children("*", "", true, false):
+		var control := node as Control
+		if control == null or not control.is_visible_in_tree():
+			continue
+		if control is Label:
+			out.append((control as Label).text)
+		elif control is Button:
+			out.append((control as Button).text)
+	return out
 
 
 # --- listening ---------------------------------------------------------------------
