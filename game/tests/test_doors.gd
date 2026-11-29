@@ -13,7 +13,7 @@ func _arena(id: StringName, mirrored: bool = false) -> Arena:
 
 
 func _player(at: Vector3) -> Player:
-	for action: StringName in [&"move_up", &"move_down", &"move_left", &"move_right", &"interact"]:
+	for action: StringName in [&"move_up", &"move_down", &"move_left", &"move_right", &"interact", &"punch"]:
 		Input.action_release(action)
 	var player := PLAYER_SCENE.instantiate() as Player
 	player.position = at
@@ -94,7 +94,7 @@ func test_player_walks_through_an_open_door_once() -> bool:
 	Input.action_press(&"move_up")
 	await seconds(0.8)
 	Input.action_release(&"move_up")
-	check_eq(entered, [Door.KIND_REST] as Array[StringName], "walking in emits entered(kind) once")
+	check_eq(entered, [Door.KIND_REST] as Array[StringName], "walking into it emits entered(kind) once")
 	check(not door.is_open(), "the door is used up")
 	check_eq((door.get_node(^"Trigger") as Area3D).collision_layer, Layers.PICKUP, "the doorway is on the pickup layer")
 	return true
@@ -168,4 +168,109 @@ func test_interact_within_reach_picks_the_module() -> bool:
 	await physics_frames(3)
 	Input.action_release(&"interact")
 	check_eq(picked.size(), 1, "and picks nothing up")
+	return true
+
+
+func test_running_along_the_wall_through_the_doorway_does_not_leave() -> bool:
+	var arena := _arena(&"open")
+	var door := arena.get_doors()[0]
+	door.open(Door.KIND_NEXT, "ДАЛЬШЕ")
+	var entered := [0]
+	door.entered.connect(func(_kind: StringName) -> void: entered[0] += 1)
+	# Along the far wall, 0.5 m from it: right through the doorway in the middle.
+	var player := _player(Vector3(-4.0, 0.0, -6.5))
+	await physics_frames(3)
+	Input.action_press(&"move_right")
+	await seconds(1.2)
+	Input.action_release(&"move_right")
+	check(player.global_position.x > 3.0, "control: the player ran past the door, to x = %.1f" % player.global_position.x)
+	check_eq(entered[0], 0, "running along the wall through the doorway does not leave the room")
+	check(door.is_open(), "the door stays open")
+	# Standing in the doorway does nothing either.
+	player.teleport(Vector3(0.0, 0.0, -6.5))
+	await seconds(0.5)
+	check_eq(entered[0], 0, "standing in the doorway does not leave the room")
+	# A brush against the wall shorter than 0.15 s is not a decision.
+	Input.action_press(&"move_up")
+	await physics_frames(5)
+	Input.action_release(&"move_up")
+	await physics_frames(5)
+	check_eq(entered[0], 0, "0.08 s of pushing into the door is not enough")
+	Input.action_press(&"move_up")
+	await physics_frames(12)
+	Input.action_release(&"move_up")
+	check_eq(entered[0], 1, "0.2 s of pushing into it is: the player leaves")
+	return true
+
+
+func test_sliding_along_the_wall_on_a_diagonal_key_does_not_leave() -> bool:
+	var arena := _arena(&"open")
+	var door := arena.get_doors()[0]
+	door.open(Door.KIND_NEXT, "ДАЛЬШЕ")
+	var entered := [0]
+	door.entered.connect(func(_kind: StringName) -> void: entered[0] += 1)
+	# On the way to a module beside the door: up and right, pressed into the far wall.
+	var player := _player(Vector3(-4.0, 0.0, -6.0))
+	await physics_frames(3)
+	Input.action_press(&"move_up")
+	Input.action_press(&"move_right")
+	await seconds(1.5)
+	Input.action_release(&"move_up")
+	Input.action_release(&"move_right")
+	check(player.global_position.z < -6.4, "control: the player slid along the wall, z = %.2f" % player.global_position.z)
+	check(player.global_position.x > 2.0, "control: past the doorway, to x = %.1f" % player.global_position.x)
+	check_eq(entered[0], 0, "a diagonal key along the wall through the doorway does not leave the room")
+	# A stick tilted 20 degrees off straight into the wall is pushing into the door.
+	player.teleport(Vector3(-0.3, 0.0, -6.5))
+	await physics_frames(3)
+	Input.action_press(&"move_up", 1.0)
+	Input.action_press(&"move_right", 0.36)
+	await physics_frames(12)
+	Input.action_release(&"move_up")
+	Input.action_release(&"move_right")
+	check_eq(entered[0], 1, "a stick a little off the straight line goes through the door")
+	return true
+
+
+func test_a_stunned_player_does_not_go_through() -> bool:
+	var arena := _arena(&"open")
+	var door := arena.get_doors()[0]
+	door.open(Door.KIND_NEXT, "ДАЛЬШЕ")
+	var entered := [0]
+	door.entered.connect(func(_kind: StringName) -> void: entered[0] += 1)
+	var player := _player(Vector3(0.0, 0.0, -6.5))
+	await physics_frames(3)
+	player.stun(0.5)
+	Input.action_press(&"move_up")
+	await physics_frames(15)
+	check_eq(entered[0], 0, "a stunned player does not walk through a door")
+	# The stun runs out while the key is still held: the push counts from then.
+	await seconds(0.5)
+	check_eq(entered[0], 1, "after the stun the held key takes him through")
+	Input.action_release(&"move_up")
+	return true
+
+
+func test_pickup_hint_names_the_gamepad_button_in_gamepad_mode() -> bool:
+	var pickup := _pickup(&"ram", Vector3.ZERO)
+	var player := _player(Vector3(1.0, 0.0, 0.0))
+	await physics_frames(3)
+	check(not player.is_gamepad_mode(), "the mouse aims at first")
+	check_eq((pickup.get_node(^"Hint") as Label3D).text, "E", "with the keyboard the hint is E")
+	var press := InputEventJoypadButton.new()
+	press.button_index = JOY_BUTTON_X
+	press.pressed = true
+	Input.parse_input_event(press)
+	await physics_frames(3)
+	check(player.is_gamepad_mode(), "a gamepad button switches to the gamepad")
+	check_eq((pickup.get_node(^"Hint") as Label3D).text, "Y", "with the gamepad the hint is Y")
+	var release := InputEventJoypadButton.new()
+	release.button_index = JOY_BUTTON_X
+	release.pressed = false
+	Input.parse_input_event(release)
+	var motion := InputEventMouseMotion.new()
+	motion.relative = Vector2(3.0, 0.0)
+	Input.parse_input_event(motion)
+	await physics_frames(3)
+	check_eq((pickup.get_node(^"Hint") as Label3D).text, "E", "the mouse moved: E again")
 	return true

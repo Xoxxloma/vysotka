@@ -64,6 +64,13 @@ func cooldown_left() -> float:
 	return _cooldown_left
 
 
+## Whom a press would reach now: the nearest enemy within `grab/range` in the arc
+## in front of the aim that no wall covers, whether it can be grabbed or not (a
+## brute is refused). Null when nobody is there.
+func target_in_reach() -> Node3D:
+	return _nearest_in_reach()
+
+
 ## Lets the held enemy go without a throw: it stands where it is and acts at
 ## once. `reason` goes to Events.grab_ended (&"broken", &"timeout").
 func drop(reason: StringName) -> void:

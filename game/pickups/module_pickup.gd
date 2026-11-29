@@ -1,5 +1,6 @@
 ## A drum module lying on the floor: a block in the colour of its category with
-## the first letter of its name. Near it a hint shows the key; `interact` within
+## the first letter of its name. Near it a hint shows the key (the button, when
+## the player uses a gamepad); `interact` within
 ## REACH emits `picked`. What happens to the module is the RunDirector's business.
 class_name ModulePickup
 extends Node3D
@@ -11,6 +12,7 @@ signal picked(pickup: ModulePickup)
 const GROUP := &"module_pickups"
 const REACH := 1.6
 const HINT_TEXT := "E"
+const HINT_TEXT_GAMEPAD := "Y"
 const BLOCK_SIZE := Vector3(0.7, 0.45, 0.7)
 const SPIN := 1.2
 
@@ -49,6 +51,8 @@ func _physics_process(delta: float) -> void:
 	_block.rotate_y(SPIN * delta)
 	var near := _player_in_reach()
 	_hint.visible = near
+	if near:
+		_hint.text = hint_text()
 	if near and Input.is_action_just_pressed(&"interact"):
 		picked.emit(self)
 
@@ -59,6 +63,14 @@ func letter() -> String:
 	if def == null or def.title.is_empty():
 		return "?"
 	return def.title.substr(0, 1).to_upper()
+
+
+## What the hint says now: the key, or the button of the gamepad the player is using.
+func hint_text() -> String:
+	var player := get_tree().get_first_node_in_group(&"player")
+	if player != null and player.has_method(&"is_gamepad_mode") and player.call(&"is_gamepad_mode"):
+		return HINT_TEXT_GAMEPAD
+	return HINT_TEXT
 
 
 func is_hint_visible() -> bool:

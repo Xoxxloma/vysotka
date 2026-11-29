@@ -2,6 +2,11 @@
 ## room is fought; open(kind, label) lights it up and the player leaves by walking
 ## into it: `entered(kind)` is emitted once.
 ##
+## Walking past is not walking in: the player must stand in the doorway and push
+## into the wall (his move input points into the door) for PUSH_SEC without a
+## break. Somebody who runs along the wall and brushes the doorway stays in the
+## room, and so does one who slides along it on a diagonal key.
+##
 ## The node stands on the inner face of the wall and its +Z points into the room
 ## (Arena places it from RoomLayout.doors).
 class_name Door
@@ -19,6 +24,14 @@ const WIDTH := 2.4
 const HEIGHT := 2.6
 ## How far into the room the place the player walks into reaches.
 const DEPTH := 1.2
+## How long the player has to push into the doorway to go through it.
+const PUSH_SEC := 0.15
+## The move input counts as pushing into the door from this cosine on: within
+## about 30 degrees of straight into the wall. A keyboard diagonal (45 degrees)
+## is running along the wall, not into it.
+const PUSH_COS := 0.85
+## A stick tilted less than this is not pushing anywhere.
+const PUSH_MIN_INPUT := 0.2
 const COLOR_CLOSED := Color(0.05, 0.05, 0.07)
 const COLOR_FRAME := Color(0.3, 0.32, 0.4)
 const COLORS: Dictionary[StringName, Color] = {
@@ -30,6 +43,7 @@ const COLORS: Dictionary[StringName, Color] = {
 var kind: StringName = &""
 
 var _open: bool = false
+var _pushed: float = 0.0
 var _panel: MeshInstance3D
 var _panel_material: StandardMaterial3D
 var _label: Label3D
@@ -46,6 +60,7 @@ func _ready() -> void:
 func open(p_kind: StringName, label: String) -> void:
 	kind = p_kind
 	_open = true
+	_pushed = 0.0
 	_label.text = label
 	_show()
 
@@ -124,13 +139,36 @@ func _build() -> void:
 	collider.position = Vector3(0.0, 1.0, DEPTH * 0.5)
 	_trigger.add_child(collider)
 	add_child(_trigger)
-	_trigger.body_entered.connect(_on_body_entered)
 
 
-func _on_body_entered(body: Node3D) -> void:
-	if not _open or not body.is_in_group(&"player"):
+func _physics_process(delta: float) -> void:
+	if not _open:
 		return
-	# One doorway, one exit: whoever listens changes the room.
-	_open = false
-	_show()
-	entered.emit(kind)
+	if _player_pushes_in():
+		_pushed += delta
+	else:
+		_pushed = 0.0
+	if _pushed >= PUSH_SEC - 0.0001:
+		# One doorway, one exit: whoever listens changes the room.
+		_open = false
+		_pushed = 0.0
+		_show()
+		entered.emit(kind)
+
+
+## True while a player stands in the doorway and steers into the wall. A player
+## without control (stunned, dead, behind a screen) asks for no walk at all.
+func _player_pushes_in() -> bool:
+	if not _trigger.monitoring:
+		return false
+	var into := -global_basis.z
+	for body: Node3D in _trigger.get_overlapping_bodies():
+		var player := body as Player
+		if player == null:
+			continue
+		var wanted := player.get_move_input()
+		if wanted.length() < PUSH_MIN_INPUT:
+			continue
+		if wanted.normalized().dot(into) >= PUSH_COS:
+			return true
+	return false

@@ -1,10 +1,17 @@
 ## Soak bot: plays whole runs of the real main scene, both levels, through real
 ## input (move, punch, dash, the drum, interact). It walks to the nearest enemy
 ## along the room's route, punches it, dashes out of an attack that is about to
-## land and fires the drum whenever it is ready. In a cleared room it picks up a
-## module that lies there, then walks into a door: the rest on even seeds, the
-## fight on odd ones. On the install screen it answers through the director:
-## the first empty chamber.
+## land and fires the drum whenever it is ready. On odd seeds it goes for the
+## nearest creep or support instead, grabs it and throws it at once: at the lift
+## shaft when its nearest edge is within 6 m, otherwise at the nearest other
+## enemy; a brute it still punches. In a cleared room it picks up a module that
+## lies there, then lines up in front of a door and pushes straight into it: the
+## rest on even seeds, the fight on odd ones. On the install screen it answers
+## through the director: the first empty chamber.
+##
+## Each run prints its kills by the source of the last hit (Events.enemy_died:
+## melee, throw, drum) and how many of them went down the shaft: a number about
+## the balance of the throw against the fists.
 ##
 ## Healed seeds: the bot is healed every tick and cannot die, so the run reaches
 ## its end unless something is broken (a room that never ends, a script error, a
@@ -19,7 +26,7 @@
 extends RefCounted
 
 const MOVE_ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
-const PULSE_ACTIONS: Array[StringName] = [&"punch", &"dash", &"drum_fire", &"interact"]
+const PULSE_ACTIONS: Array[StringName] = [&"punch", &"dash", &"drum_fire", &"interact", &"grab"]
 ## The bot stops walking this close to its target: inside the reach of a punch.
 const PUNCH_DISTANCE := 1.9
 ## The bot gets out of a brute's circle when this much of its telegraph is left.
@@ -38,10 +45,13 @@ const WAYPOINT_SKIP := 0.2
 ## A direction key is held when the step has at least this share along its axis.
 const AXIS_PRESS := 0.22
 const CHAMBERS := 6
-## The bot lines up this far in front of a door before it walks in: along the
-## wall it would pass through the doorway beside the one it wants.
+## A shaft whose nearest edge is nearer than this is where the bot throws.
+const SHAFT_THROW_DISTANCE := 6.0
+## The bot lines up this far in front of a door, then pushes straight into it:
+## a door takes only a push into the wall, not a walk past it.
 const DOOR_LINE_UP := 3.0
 const DOOR_LANE := 0.7
+const KILL_KINDS: Array[StringName] = [HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM]
 
 var _tree: SceneTree
 var _room_limit_sec: float = 180.0
@@ -57,6 +67,14 @@ var _shots: Dictionary[StringName, int] = {}
 var _resolved: Dictionary[StringName, int] = {}
 var _doors: Dictionary[StringName, int] = {}
 var _doors_total: Dictionary[StringName, int] = {}
+var _grabs: int = 0
+var _throws: int = 0
+## Kills of the run in progress by the kind of the last hit, and those down the shaft.
+var _kills: Dictionary[StringName, int] = {}
+var _shaft_kills: int = 0
+var _grabs_total: int = 0
+var _throws_total: int = 0
+var _shaft_kills_total: int = 0
 var _shots_total: int = 0
 var _pickups_total: int = 0
 ## Instance id of a brute -> game seconds it has been telegraphing its slam.
@@ -74,6 +92,9 @@ func run(tree: SceneTree, seeds: Array[int], raw_seeds: Array[int], room_limit_s
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.module_resolved.connect(_on_module_resolved)
 	Events.door_taken.connect(_on_door_taken)
+	Events.grab_started.connect(_on_grab_started)
+	Events.enemy_thrown.connect(_on_enemy_thrown)
+	Events.enemy_died.connect(_on_enemy_died)
 	var main_script: GDScript = load("res://main.gd")
 	var main_scene: PackedScene = load("res://main.tscn")
 	var order: Array[int] = []
@@ -102,18 +123,26 @@ func run(tree: SceneTree, seeds: Array[int], raw_seeds: Array[int], room_limit_s
 	Events.drum_fired.disconnect(_on_drum_fired)
 	Events.module_resolved.disconnect(_on_module_resolved)
 	Events.door_taken.disconnect(_on_door_taken)
+	Events.grab_started.disconnect(_on_grab_started)
+	Events.enemy_thrown.disconnect(_on_enemy_thrown)
+	Events.enemy_died.disconnect(_on_enemy_died)
 	if _failures.is_empty() and _runs_won != seeds.size():
 		_failures.append("%d healed runs won, expected %d" % [_runs_won, seeds.size()])
 	if _failures.is_empty() and (_punches == 0 or _dashes == 0 or _shots_total == 0):
 		_failures.append("the input was not exercised: %d punches, %d dashes, %d drum shots" % [_punches, _dashes, _shots_total])
+	var grabbers := false
+	for run_seed in order:
+		grabbers = grabbers or _grabber(run_seed)
+	if _failures.is_empty() and grabbers and (_grabs_total == 0 or _throws_total == 0):
+		_failures.append("the grab was not exercised: %d grabs, %d throws" % [_grabs_total, _throws_total])
 	if _failures.is_empty() and not seeds.is_empty() and _restarts != 1:
 		_failures.append("the restart from the end screen was not exercised")
 	if _failures.is_empty() and not seeds.is_empty() and _doors_total.get(Door.KIND_NEXT, 0) == 0:
 		_failures.append("no door was walked through")
 	if _failures.is_empty():
-		print("SOAK DONE healed=%d raw=%d runs_won=%d rooms=%d punches=%d dashes=%d shots=%d pickups=%d rests=%d restarts=%d" % [
+		print("SOAK DONE healed=%d raw=%d runs_won=%d rooms=%d punches=%d dashes=%d shots=%d grabs=%d throws=%d shaft_kills=%d pickups=%d rests=%d restarts=%d" % [
 			seeds.size(), raw_seeds.size(), _runs_won, _rooms_total, _punches, _dashes, _shots_total,
-			_pickups_total, _doors_total.get(Door.KIND_REST, 0), _restarts,
+			_grabs_total, _throws_total, _shaft_kills_total, _pickups_total, _doors_total.get(Door.KIND_REST, 0), _restarts,
 		])
 		return true
 	for failure in _failures:
@@ -143,6 +172,23 @@ func _on_drum_fired(result: Dictionary) -> void:
 func _on_module_resolved(_id: StringName, action: StringName, _chamber: int) -> void:
 	_resolved[action] = _resolved.get(action, 0) + 1
 	_pickups_total += 1
+
+
+func _on_grab_started(_enemy: Node3D) -> void:
+	_grabs += 1
+	_grabs_total += 1
+
+
+func _on_enemy_thrown(_enemy: Node3D) -> void:
+	_throws += 1
+	_throws_total += 1
+
+
+func _on_enemy_died(_enemy: Node3D, hit: HitInfo) -> void:
+	_kills[hit.kind] = _kills.get(hit.kind, 0) + 1
+	if hit.tag == Enemy.SHAFT_TAG:
+		_shaft_kills += 1
+		_shaft_kills_total += 1
 
 
 func _on_door_taken(kind: StringName) -> void:
@@ -198,6 +244,10 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 	_shots = {}
 	_resolved = {}
 	_doors = {}
+	_grabs = 0
+	_throws = 0
+	_kills = {}
+	_shaft_kills = 0
 	_telegraphs.clear()
 
 	while outcome == "":
@@ -219,7 +269,7 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 			RunDirector.State.FIGHT:
 				run_time += step
 				room_time += step
-				_fight(frame, step, player, waves, arena, drum)
+				_fight(frame, step, player, waves, arena, drum, _grabber(run_seed))
 			RunDirector.State.CLEARED:
 				room_time += step
 				_leave(frame, player, arena, director, run_seed)
@@ -247,10 +297,16 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 		_runs_won += 1
 	elif healed and not outcome.begins_with("stuck"):
 		_failures.append("seed %d: the healed bot %s" % [run_seed, outcome])
-	print("seed %d (%s): %s, rooms %d/12, fight time %.0f s, longest room %s %.0f s, hits taken %d, hp left %d, kills %d, shots %d %s, modules %s, doors %s, scrap %d" % [
-		run_seed, mode, outcome, rooms_done, run_time, longest_room, longest, _hits, roundi(health.hp),
-		director.run.kills, _sum(_shots), _shots, _resolved, _doors, director.run.scrap,
+	print("seed %d (%s, %s): %s, rooms %d/12, fight time %.0f s, longest room %s %.0f s, hits taken %d, hp left %d, kills %d (%s), grabs %d, throws %d, shots %d %s, modules %s, doors %s, scrap %d" % [
+		run_seed, mode, "grab" if _grabber(run_seed) else "fists", outcome, rooms_done, run_time, longest_room, longest,
+		_hits, roundi(health.hp), _sum(_kills), _describe_kills(), _grabs, _throws, _sum(_shots), _shots,
+		_resolved, _doors, director.run.scrap,
 	])
+
+
+## Odd seeds grab and throw; even ones fight with the fists only.
+static func _grabber(run_seed: int) -> bool:
+	return absi(run_seed) % 2 == 1
 
 
 func _sum(counts: Dictionary[StringName, int]) -> int:
@@ -260,10 +316,33 @@ func _sum(counts: Dictionary[StringName, int]) -> int:
 	return total
 
 
+## "melee 12, throw 7, drum 3, shaft 4": every source, also one with no kills, then the shaft.
+func _describe_kills() -> String:
+	var parts := PackedStringArray()
+	for kind in KILL_KINDS:
+		parts.append("%s %d" % [kind, _kills.get(kind, 0)])
+	for kind: StringName in _kills:
+		if not KILL_KINDS.has(kind):
+			parts.append("%s %d" % [kind, _kills[kind]])
+	parts.append("shaft %d" % _shaft_kills)
+	return ", ".join(parts)
+
+
 func _fight(
-	frame: int, step: float, player: Node3D, waves: WaveDirector, arena: Arena, drum: DrumController
+	frame: int, step: float, player: Node3D, waves: WaveDirector, arena: Arena, drum: DrumController,
+	use_grab: bool
 ) -> void:
 	_set_action(&"interact", false)
+	var grab := player.get_node_or_null(^"WeaponMount/Grab") as Grab
+	if use_grab and grab != null and grab.is_holding():
+		# An enemy in the hands: turn to where it goes and throw.
+		_set_action(&"punch", false)
+		_set_action(&"dash", false)
+		_set_action(&"drum_fire", false)
+		_set_move(Vector3.ZERO)
+		_aim(player, _throw_direction(player, arena, waves, grab.held_enemy()))
+		_set_action(&"grab", frame % 2 == 0)
+		return
 	# The drum whenever it is ready: pressed on even frames, so every press is a new press.
 	var drum_ready := drum != null and drum.is_enabled() and drum.combat_active and drum.is_ready()
 	_set_action(&"drum_fire", drum_ready and frame % 2 == 0)
@@ -273,13 +352,15 @@ func _fight(
 		_aim(player, away)
 		_set_move(away)
 		_set_action(&"punch", false)
+		_set_action(&"grab", false)
 		_set_action(&"dash", frame % 2 == 0)
 		return
 	_set_action(&"dash", false)
-	var target := _nearest_enemy(player, waves)
+	var target := _nearest_enemy(player, waves, use_grab)
 	if target == null:
 		_set_move(Vector3.ZERO)
 		_set_action(&"punch", false)
+		_set_action(&"grab", false)
 		return
 	var to_target := _flat(target.global_position - player.global_position)
 	var distance := to_target.length()
@@ -289,7 +370,40 @@ func _fight(
 	if distance > PUNCH_DISTANCE:
 		move = _next_step(player, _route(arena, player.global_position, target.global_position))
 	_set_move(move)
-	_set_action(&"punch", frame % 2 == 0 and distance <= PUNCH_DISTANCE + 0.3)
+	# Whoever the grab would take now is taken, unless it is a brute (it would be
+	# refused); anybody else in reach, and everybody on a seed without the grab, is punched.
+	var grabs := false
+	if use_grab and grab != null and grab.cooldown_left() <= 0.0:
+		var reachable := grab.target_in_reach()
+		grabs = reachable != null and reachable.has_method(&"can_be_grabbed") and reachable.call(&"can_be_grabbed")
+	_set_action(&"grab", grabs and frame % 2 == 0)
+	_set_action(&"punch", not grabs and frame % 2 == 0 and distance <= PUNCH_DISTANCE + 0.3)
+
+
+## Where the held enemy is thrown: at the middle of the lift shaft when its
+## nearest edge is within SHAFT_THROW_DISTANCE, otherwise at the nearest other enemy.
+func _throw_direction(player: Node3D, arena: Arena, waves: WaveDirector, held: Node3D) -> Vector3:
+	var shaft := arena.get_shaft()
+	if shaft.has_area():
+		var here := Vector2(player.global_position.x, player.global_position.z)
+		var edge := Vector2(
+			clampf(here.x, shaft.position.x, shaft.end.x), clampf(here.y, shaft.position.y, shaft.end.y)
+		)
+		if here.distance_to(edge) < SHAFT_THROW_DISTANCE:
+			var centre := shaft.get_center()
+			return Vector3(centre.x - here.x, 0.0, centre.y - here.y)
+	var best := Vector3.ZERO
+	var best_distance := INF
+	for enemy in waves.get_enemies():
+		if not is_instance_valid(enemy) or enemy == held:
+			continue
+		var to_enemy := _flat(enemy.global_position - player.global_position)
+		if to_enemy.length() < best_distance:
+			best_distance = to_enemy.length()
+			best = to_enemy
+	if best != Vector3.ZERO:
+		return best
+	return _flat(held.global_position - player.global_position) if is_instance_valid(held) else Vector3.FORWARD
 
 
 ## A cleared room: the module that lies there first, then a door.
@@ -297,6 +411,7 @@ func _leave(frame: int, player: Node3D, arena: Arena, director: RunDirector, run
 	_set_action(&"punch", false)
 	_set_action(&"dash", false)
 	_set_action(&"drum_fire", false)
+	_set_action(&"grab", false)
 	var pickups := director.get_pickups()
 	if not pickups.is_empty():
 		var pickup := pickups[0]
@@ -319,9 +434,9 @@ func _leave(frame: int, player: Node3D, arena: Arena, director: RunDirector, run
 	if aside > DOOR_LANE:
 		_walk_to(player, arena, door.global_position + inward * DOOR_LINE_UP)
 	else:
-		# In front of the doorway: straight into it.
+		# In front of the doorway: straight into the wall, one key, until the door takes the push.
 		_aim(player, -inward)
-		_set_move(-from_door)
+		_set_move(-inward)
 
 
 ## The rest on even seeds, the fight on odd ones; otherwise the door there is.
@@ -407,25 +522,28 @@ func _aim(player: Node3D, direction: Vector3) -> void:
 		player.call(&"set_aim_override", flat.normalized())
 
 
-## The nearest enemy that is past its spawn mark; with none, the nearest one of any kind.
-func _nearest_enemy(player: Node3D, waves: WaveDirector) -> Node3D:
-	var best: Node3D = null
-	var best_distance := INF
-	var best_idle: Node3D = null
-	var best_idle_distance := INF
+## The nearest enemy that is past its spawn mark; with none, the nearest one of
+## any kind. `grabber`: a creep or a support first, a brute only when no other is up.
+func _nearest_enemy(player: Node3D, waves: WaveDirector, grabber: bool) -> Node3D:
+	# Ranks: 0 a creep or a support for the grab, 1 anybody active, 2 under the spawn mark.
+	var best: Array[Node3D] = [null, null, null]
+	var best_distance: Array[float] = [INF, INF, INF]
 	for enemy in waves.get_enemies():
 		if not is_instance_valid(enemy):
 			continue
 		var distance := enemy.global_position.distance_squared_to(player.global_position)
+		var rank := 1
 		if enemy.has_method(&"is_active") and not enemy.call(&"is_active"):
-			if distance < best_idle_distance:
-				best_idle_distance = distance
-				best_idle = enemy
-			continue
-		if distance < best_distance:
-			best_distance = distance
-			best = enemy
-	return best if best != null else best_idle
+			rank = 2
+		elif grabber and enemy is not Brute:
+			rank = 0
+		if distance < best_distance[rank]:
+			best_distance[rank] = distance
+			best[rank] = enemy
+	for found in best:
+		if found != null:
+			return found
+	return null
 
 
 func _set_move(direction: Vector3) -> void:

@@ -276,6 +276,23 @@ func is_launching() -> bool:
 	return _launching
 
 
+## True while the gamepad aims (it was touched last); false while the mouse does.
+func is_gamepad_mode() -> bool:
+	return _gamepad
+
+
+## The walk the player asks for now: flat, at most 1 long. Zero while his input is
+## not obeyed (stunned, dead, a screen took control away). Doors read it.
+func get_move_input() -> Vector3:
+	return _read_move_input()
+
+
+## True while the player's input is obeyed: `control_enabled` is on (death turns
+## it off) and he is not stunned.
+func has_control() -> bool:
+	return _in_control()
+
+
 ## Adds a flat velocity impulse in m/s. Ignored during the dash and a flight.
 func apply_knockback(impulse: Vector3) -> void:
 	if _dashing or _launching:
