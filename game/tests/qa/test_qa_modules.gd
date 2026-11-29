@@ -51,7 +51,9 @@ func test_wave_hurts_everyone_within_4_5_m_and_throws_them_at_14_mps() -> bool:
 	var damage: float = RULES[&"mod/wave_damage"]
 	await _setup(1601, {&"creep/hp": 200.0, &"mod/wave_damage": damage})
 	var east := spawn(&"creep", _ahead(4.3, 0.0))
-	var south := spawn(&"creep", _ahead(4.3, -90.0))
+	# South-east, with 3.3 m of floor behind it: the wave is measured alone, not a
+	# slam into the wall (rules 2.15) that a creep due south would get from it.
+	var south := spawn(&"creep", _ahead(4.3, -30.0))
 	var west := spawn(&"creep", _ahead(4.7, 180.0))
 	var brute := spawn(&"brute", _ahead(3.0, 90.0))
 	await physics_frames(2)
