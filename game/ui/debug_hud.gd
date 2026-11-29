@@ -1,11 +1,30 @@
 ## Debug overlay (F1): every value registered in `Tuning` is editable live,
 ## plus a status line with fps and player hp.
+##
+## For the playtest host (rules, sections 9 and 12.6): the label of the player
+## (it goes into the run log), four session buttons that set the drum knobs and
+## start a new run, "Сохранить" (the changed values go to tuning.cfg) and
+## "Сбросить" (defaults, and the file is removed).
 class_name DebugHud
 extends CanvasLayer
 
 const PANEL_WIDTH := 330.0
 const SPIN_WIDTH := 100.0
 const HINT_CLOSED := "F1 — настройка"
+const LABEL_PLACEHOLDER := "метка игрока"
+const SAVE_TEXT := "Сохранить"
+const RESET_TEXT := "Сбросить"
+const NOTE_SAVED := "сохранено: %s"
+const NOTE_NOT_SAVED := "не сохранено: %s"
+const NOTE_NO_FILE := "файл настроек не задан"
+const NOTE_RESET := "значения по умолчанию, файл настроек удалён"
+## The session buttons, in the order of the rules: preset of RunOverlay -> caption.
+const SESSION_BUTTONS: Dictionary[StringName, String] = {
+	RunOverlay.SESSION_NO_DRUM: "Без барабана",
+	RunOverlay.SESSION_ROULETTE: "Рулетка",
+	RunOverlay.SESSION_REVOLVER: "Наган",
+	RunOverlay.SESSION_REVOLVER_PEEK: "Наган + подсматривание",
+}
 
 ## Whether the panel is open. Static, so it survives a scene reload: a restart in
 ## the middle of a tuning session must not close the panel.
@@ -22,6 +41,11 @@ var _rebuild_queued: bool = false
 ## middle of a fight costs a visible hitch.
 var _rows_stale: bool = false
 var _player_health: Health
+var _label_field: LineEdit
+var _note: Label
+var _session_buttons: Dictionary[StringName, Button] = {}
+## The tree was paused by the label field taking the keyboard.
+var _paused_for_label: bool = false
 
 
 func _ready() -> void:
@@ -33,6 +57,13 @@ func _ready() -> void:
 	_rows_stale = true
 	if panel_open:
 		_rebuild_rows()
+
+
+func _exit_tree() -> void:
+	# A session button reloads the scene while the label is being typed.
+	if _paused_for_label:
+		_paused_for_label = false
+		get_tree().paused = false
 
 
 func _input(event: InputEvent) -> void:
@@ -70,6 +101,75 @@ func is_pointer_over() -> bool:
 	if not _panel.visible:
 		return false
 	return _panel.get_global_rect().has_point(_panel.get_global_mouse_position())
+
+
+## The label of the player for the run log.
+func set_player_label(text: String) -> void:
+	RunLog.player_label = text.strip_edges()
+	if _label_field != null and _label_field.text.strip_edges() != RunLog.player_label:
+		_label_field.text = RunLog.player_label
+
+
+func get_label_field() -> LineEdit:
+	return _label_field
+
+
+## True while the game stands still because the label is being typed.
+func is_paused_for_label() -> bool:
+	return _paused_for_label
+
+
+## The game reads its keys from Input, which a focused text field does not
+## stop: typing «Вася» would walk (В is the physical D) and fire the drum (а is
+## F). So the game stands still while the field has the keyboard.
+func _on_label_focus_entered() -> void:
+	if not get_tree().paused:
+		get_tree().paused = true
+		_paused_for_label = true
+
+
+func _on_label_focus_exited() -> void:
+	if _paused_for_label:
+		_paused_for_label = false
+		get_tree().paused = false
+
+
+func _on_label_submitted(_text: String) -> void:
+	_label_field.release_focus()
+
+
+## The button of a session preset (RunOverlay.SESSION_*).
+func get_session_button(preset: StringName) -> Button:
+	return _session_buttons.get(preset)
+
+
+## Sets the drum knobs of `preset` and starts a new run: RunOverlay does both.
+func start_session(preset: StringName) -> void:
+	get_tree().call_group(RunOverlay.GROUP, &"apply_session", preset)
+
+
+## Writes the values that differ from their defaults to the settings file.
+func save_settings() -> Error:
+	if Tuning.config_path.is_empty():
+		_note.text = NOTE_NO_FILE
+		return ERR_UNCONFIGURED
+	var error := Tuning.save_config()
+	if error == OK:
+		_note.text = NOTE_SAVED % Tuning.config_path
+	else:
+		_note.text = NOTE_NOT_SAVED % error_string(error)
+	return error
+
+
+## Every value back to its default; the settings file is removed.
+func reset_settings() -> void:
+	Tuning.reset_config()
+	_note.text = NOTE_RESET
+
+
+## What the panel last said about saving.
+func note_text() -> String:
+	return _note.text
 
 
 func get_spin_box(key: StringName) -> SpinBox:
@@ -130,18 +230,47 @@ func _build_ui() -> void:
 	title.text = "TUNING  ·  F1 скрыть"
 	column.add_child(title)
 
+	_label_field = LineEdit.new()
+	_label_field.name = "PlayerLabel"
+	_label_field.placeholder_text = LABEL_PLACEHOLDER
+	_label_field.text = RunLog.player_label
+	_label_field.text_changed.connect(set_player_label)
+	_label_field.text_submitted.connect(_on_label_submitted)
+	_label_field.focus_entered.connect(_on_label_focus_entered)
+	_label_field.focus_exited.connect(_on_label_focus_exited)
+	column.add_child(_label_field)
+
+	var sessions := GridContainer.new()
+	sessions.name = "Sessions"
+	sessions.columns = 2
+	column.add_child(sessions)
+	for preset: StringName in SESSION_BUTTONS:
+		var session := _plain_button(SESSION_BUTTONS[preset])
+		session.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		session.pressed.connect(start_session.bind(preset))
+		sessions.add_child(session)
+		_session_buttons[preset] = session
+
 	var buttons := HBoxContainer.new()
+	buttons.name = "Settings"
 	column.add_child(buttons)
-	var reset := Button.new()
-	reset.text = "Сбросить всё"
-	reset.focus_mode = Control.FOCUS_NONE
-	reset.pressed.connect(Tuning.reset_all)
+	var save := _plain_button(SAVE_TEXT)
+	save.name = "Save"
+	save.pressed.connect(save_settings)
+	buttons.add_child(save)
+	var reset := _plain_button(RESET_TEXT)
+	reset.name = "Reset"
+	reset.pressed.connect(reset_settings)
 	buttons.add_child(reset)
-	var copy := Button.new()
-	copy.text = "Скопировать изменённые"
-	copy.focus_mode = Control.FOCUS_NONE
+	var copy := _plain_button("Скопировать")
+	copy.tooltip_text = "Изменённые значения — в буфер обмена"
 	copy.pressed.connect(_copy_changed_values)
 	buttons.add_child(copy)
+	_note = Label.new()
+	_note.name = "Note"
+	_note.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	_note.modulate = Color(1.0, 1.0, 1.0, 0.7)
+	column.add_child(_note)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -151,6 +280,14 @@ func _build_ui() -> void:
 	_rows = VBoxContainer.new()
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_rows)
+
+
+## A button that never takes the keyboard from the game.
+func _plain_button(text: String) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.focus_mode = Control.FOCUS_NONE
+	return button
 
 
 func _rebuild_rows() -> void:
