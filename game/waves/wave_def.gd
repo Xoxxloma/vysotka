@@ -12,6 +12,9 @@ extends Resource
 @export var posts: PackedVector3Array
 ## Garrison only. True: its enemies appear with the usual spawn telegraph and fight at once (the hall the player starts in).
 @export var awake_at_start: bool
+## Garrison only. True: the posts are taken in the order given, enemy i of the wave on post i
+## (a hall arranged by hand). False: in a seeded random order.
+@export var keep_post_order: bool
 
 
 func is_garrison() -> bool:

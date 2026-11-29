@@ -75,6 +75,8 @@ var _dash_invulnerable: bool = false
 ## The dash has ended; its i-frames are dropped at the start of the next physics tick.
 var _dash_invuln_ending: bool = false
 var _hurt_invuln_left: float = 0.0
+## Seconds of invulnerability given from outside (grant_invulnerability) that are left.
+var _granted_invuln_left: float = 0.0
 var _hurt_flash_left: float = 0.0
 var _flash_material: StandardMaterial3D
 var _dim_material: StandardMaterial3D
@@ -192,6 +194,21 @@ func get_max_dash_charges() -> int:
 ## True while the i-frames after a hit are running.
 func is_hurt_invulnerable() -> bool:
 	return _hurt_invuln_left > 0.0
+
+
+## Nothing hurts the player for `seconds` of game time from now: the breath after
+## an implant choice in the middle of a fight. A longer grant still running is
+## kept; zero or less does nothing. The body blinks as after a hit.
+func grant_invulnerability(seconds: float) -> void:
+	if seconds <= 0.0 or health.is_dead():
+		return
+	_granted_invuln_left = maxf(_granted_invuln_left, seconds)
+	_refresh_invulnerability()
+
+
+## True while invulnerability given by grant_invulnerability() is running.
+func is_granted_invulnerable() -> bool:
+	return _granted_invuln_left > 0.0
 
 
 ## Adds a flat velocity impulse in m/s. Ignored during the dash.
@@ -392,10 +409,14 @@ func _tick_hurt_invulnerability(delta: float) -> void:
 		_hurt_invuln_left = maxf(_hurt_invuln_left - delta, 0.0)
 		if _hurt_invuln_left <= 0.0:
 			_refresh_invulnerability()
+	if _granted_invuln_left > 0.0:
+		_granted_invuln_left = maxf(_granted_invuln_left - delta, 0.0)
+		if _granted_invuln_left <= 0.0:
+			_refresh_invulnerability()
 
 
 func _refresh_invulnerability() -> void:
-	health.invulnerable = _dash_invulnerable or _hurt_invuln_left > 0.0
+	health.invulnerable = _dash_invulnerable or _hurt_invuln_left > 0.0 or _granted_invuln_left > 0.0
 
 
 ## The body is never hidden: the hurt i-frames blink between the normal and a dim look.
@@ -403,8 +424,8 @@ func _update_hurt_visual() -> void:
 	var material: Material = null
 	if _hurt_flash_left > 0.0:
 		material = _flash_material
-	elif _hurt_invuln_left > 0.0 and not health.is_dead():
-		if int(_hurt_invuln_left * HURT_BLINK_HZ * 2.0) % 2 == 1:
+	elif not health.is_dead() and maxf(_hurt_invuln_left, _granted_invuln_left) > 0.0:
+		if int(maxf(_hurt_invuln_left, _granted_invuln_left) * HURT_BLINK_HZ * 2.0) % 2 == 1:
 			material = _dim_material
 	_body.material_override = material
 

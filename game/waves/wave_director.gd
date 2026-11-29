@@ -327,7 +327,9 @@ func _place_garrison(def: WaveDef) -> void:
 		_wake_garrison(garrison, false)
 
 
-## The posts of a garrison in a seeded random order. Without posts: the centre of its zone.
+## The posts of a garrison: in a seeded random order, or as given when the
+## garrison keeps its post order (the floor's generator is then not used).
+## Without posts: the centre of its zone.
 func _garrison_posts(def: WaveDef) -> Array[Vector3]:
 	var posts: Array[Vector3] = []
 	for post in def.posts:
@@ -336,6 +338,8 @@ func _garrison_posts(def: WaveDef) -> Array[Vector3]:
 		push_warning("WaveDirector: a garrison has no posts, using the centre of its zone")
 		var centre := def.zone.get_center()
 		return [Vector3(centre.x, _arena.global_position.y, centre.y)]
+	if def.keep_post_order:
+		return posts
 	for i in range(posts.size() - 1, 0, -1):
 		var j := _rng.randi_range(0, i)
 		var swap := posts[i]

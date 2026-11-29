@@ -1165,3 +1165,65 @@ func _record_after_arrival(arrive: bool) -> Array[String]:
 		if node.get_meta(&"kind") == &"r":
 			record.append("%.3f,%.3f" % [node.global_position.x, node.global_position.z])
 	return record
+
+
+## A hall arranged by hand: enemy i of the group stands on post i.
+func test_garrison_keeps_its_post_order_when_told() -> bool:
+	_setup_halls()
+	var def := WaveDef.new()
+	for kind: StringName in [&"a", &"b", &"c", &"d", &"e"]:
+		def.add(_sleeper_scene(kind), 1)
+	def.zone = WEST
+	def.posts = PackedVector3Array(WEST_POSTS)
+	check(not def.keep_post_order, "posts are shuffled unless told otherwise")
+	def.keep_post_order = true
+	var rng := _rng(5)
+	var floor_waves: Array[WaveDef] = [def]
+	_director.start(floor_waves, _arena, _target, rng)
+	var members := _director.get_garrison_enemies(0)
+	check_eq(members.size(), 5, "the whole group stands")
+	var kinds := ""
+	for node in members:
+		kinds += String(node.get_meta(&"kind"))
+	check_eq(kinds, "abcde", "members are listed in group order")
+	for i in 3:
+		check(members[i].global_position.distance_to(WEST_POSTS[i]) < 0.001, "enemy %d stands on post %d" % [i, i])
+	var spread := _tuned(&"wave/spawn_spread")
+	for i in [3, 4]:
+		var from_post := members[i].global_position.distance_to(WEST_POSTS[i - 3])
+		check(from_post > 0.1 and from_post <= spread * 2.0 + 0.001, "extra enemy %d goes round post %d" % [i, i - 3])
+	check(_dormant_count(0) == 5, "they sleep like any garrison")
+
+	# Three enemies on three posts: nothing random is needed at all.
+	_director.stop()
+	var exact := WaveDef.new()
+	for kind: StringName in [&"a", &"b", &"c"]:
+		exact.add(_sleeper_scene(kind), 1)
+	exact.zone = WEST
+	exact.posts = PackedVector3Array(WEST_POSTS)
+	exact.keep_post_order = true
+	var exact_waves: Array[WaveDef] = [exact]
+	var state_before := rng.state
+	_director.start(exact_waves, _arena, _target, rng)
+	check_eq(rng.state, state_before, "the floor's generator is not used")
+	return true
+
+
+## Without the flag the same group is shuffled: some seed puts somebody on another post.
+func test_garrison_posts_are_shuffled_by_default() -> bool:
+	var moved := false
+	for seed_value in [1, 2, 3, 4, 5, 6]:
+		_setup_halls()
+		var def := WaveDef.new()
+		for kind: StringName in [&"a", &"b", &"c"]:
+			def.add(_sleeper_scene(kind), 1)
+		def.zone = WEST
+		def.posts = PackedVector3Array(WEST_POSTS)
+		var floor_waves: Array[WaveDef] = [def]
+		_director.start(floor_waves, _arena, _target, _rng(seed_value))
+		var members := _director.get_garrison_enemies(0)
+		for i in members.size():
+			moved = moved or members[i].global_position.distance_to(WEST_POSTS[i]) > 0.001
+		_director.stop()
+	check(moved, "posts are taken in a seeded random order")
+	return true

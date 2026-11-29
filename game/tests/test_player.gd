@@ -680,3 +680,81 @@ func test_dash_iframes_cover_its_last_tick() -> bool:
 	check(ticks[last_dash_tick][1], "still invulnerable after the player's own step of the last tick")
 	check(ticks[last_dash_tick + 1][2], "the first tick after the dash is vulnerable again")
 	return true
+
+
+func test_granted_invulnerability_lasts_its_time() -> bool:
+	var player := _spawn()
+	await physics_frames(2)
+	check(not player.is_granted_invulnerable(), "nothing is granted at first")
+	player.grant_invulnerability(0.5)
+	check(player.is_granted_invulnerable(), "the grant is running")
+	check(player.health.invulnerable, "invulnerable at once")
+	check(not player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_CONTACT)), "a hit is ignored")
+	check_near(player.health.hp, 6.0, "no health is lost")
+	check(not player.is_hurt_invulnerable(), "these are not the i-frames of a hit")
+	await physics_frames(_ticks(0.5) - 3)
+	check(player.health.invulnerable, "still invulnerable just before the time is up")
+	await physics_frames(6)
+	check(not player.is_granted_invulnerable(), "the grant is over")
+	check(not player.health.invulnerable, "vulnerable again")
+	check(player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_CONTACT)), "the next hit lands")
+	return true
+
+
+func test_granted_invulnerability_keeps_the_longer_time() -> bool:
+	var player := _spawn()
+	await physics_frames(2)
+	player.grant_invulnerability(0.5)
+	player.grant_invulnerability(0.1)
+	await physics_frames(_ticks(0.3))
+	check(player.health.invulnerable, "a shorter grant does not cut a longer one")
+	player.grant_invulnerability(0.0)
+	player.grant_invulnerability(-1.0)
+	check(player.health.invulnerable, "a grant of nothing changes nothing")
+	await physics_frames(_ticks(0.2) + 3)
+	check(not player.health.invulnerable, "vulnerable after the longer time")
+	player.grant_invulnerability(0.0)
+	check(not player.health.invulnerable, "a grant of zero seconds grants nothing")
+	return true
+
+
+func test_granted_invulnerability_blinks_the_body() -> bool:
+	var player := _spawn()
+	await physics_frames(2)
+	await frames(1)
+	var body := player.get_node(^"Body") as MeshInstance3D
+	check(body.material_override == null, "the body looks normal")
+	player.grant_invulnerability(0.5)
+	var dimmed := false
+	for i in _ticks(0.5) - 2:
+		await physics_frames(1)
+		await frames(1)
+		dimmed = dimmed or body.material_override != null
+	check(dimmed, "the body blinks while the grant runs")
+	await physics_frames(6)
+	await frames(1)
+	check(body.material_override == null, "and looks normal afterwards")
+	return true
+
+
+## The grant and the i-frames of a hit or a dash do not switch each other off.
+func test_granted_invulnerability_outlasts_a_dash() -> bool:
+	var player := _spawn()
+	await physics_frames(2)
+	player.grant_invulnerability(1.5)
+	Input.action_press(&"dash")
+	check(await _await_dash_end(player) > 0, "the dash ran inside the grant")
+	await physics_frames(2)
+	check(player.health.invulnerable, "the end of the dash does not end the grant")
+	_release_all()
+	return true
+
+
+func test_granted_invulnerability_is_not_for_the_dead() -> bool:
+	var player := _spawn()
+	await physics_frames(2)
+	player.health.apply_hit(HitInfo.make(999.0, HitInfo.KIND_CONTACT))
+	check(player.health.is_dead(), "the player is dead")
+	player.grant_invulnerability(1.0)
+	check(not player.is_granted_invulnerable(), "nothing is granted to the dead")
+	return true
