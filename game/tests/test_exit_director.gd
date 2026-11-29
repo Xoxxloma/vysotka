@@ -223,8 +223,10 @@ func test_cargo_of_the_level_steps_out_when_the_doors_open() -> bool:
 	check_eq(_exits.cargo_count(), 0, "the cabin is empty")
 	check_eq(cargo_events, [2, 0] as Array[int], "and says so")
 	for enemy in _waves.get_enemies():
-		check(enemy.global_position.z > -2.0 and enemy.global_position.z < 1.0, "they stand in front of the doors")
-	# They stand on the threshold: the player cannot leave past them.
+		check(enemy.global_position.z < -2.0 and enemy.global_position.z > -4.0, "they stand in the cabin")
+	# The lift does not leave with them inside, and the player cannot ride with them.
+	_step(4.0)
+	check_eq(_exits.lift_state, ExitDirector.LiftState.OPEN, "the lift stays while somebody is in the cabin")
 	_player.global_position = IN_CABIN
 	_step(2.0)
 	check(_taken.is_empty(), "the lift does not go while they hold the doors")
@@ -260,6 +262,50 @@ func test_the_house_cuts_the_wait_short() -> bool:
 	_exits.bring_lift([RunPlanner.RAIDER] as Array[StringName])
 	check_eq(_exits.lift_state, ExitDirector.LiftState.OPEN, "the lift is here at once")
 	check_eq(_waves.alive_count(), 1, "with a passenger")
+	_teardown()
+	return true
+
+
+func test_player_in_the_doorway_is_not_shut_in() -> bool:
+	_build()
+	_player.global_position = AT_DOORS
+	_step(2.2)
+	# Past the door line, not yet deep enough to ride: the open time runs out on him.
+	_player.global_position = Vector3(0.0, 0.0, -2.4)
+	_step(5.0)
+	check_eq(_exits.lift_state, ExitDirector.LiftState.OPEN, "the doors do not shut on the player")
+	check_eq(_exits.get_lift().get(&"times_closed"), 0, "close() was not called")
+	# The open time stood still while he was in the doorway; it runs again once he is out.
+	_player.global_position = FAR_AWAY
+	_step(2.0)
+	check_eq(_exits.lift_state, ExitDirector.LiftState.OPEN, "the lift gives him the rest of its time")
+	_step(1.2)
+	check_eq(_exits.lift_state, ExitDirector.LiftState.IDLE, "and leaves")
+	_teardown()
+	return true
+
+
+func test_player_shut_in_the_cabin_calls_the_lift_from_inside() -> bool:
+	_build()
+	_player.global_position = IN_CABIN
+	_step(0.1)
+	check_eq(_exits.lift_state, ExitDirector.LiftState.WAITING, "the lift answers a player behind its doors")
+	_step(2.1)
+	check_eq(_exits.lift_state, ExitDirector.LiftState.CLOSING, "the doors opened and are closing behind him")
+	_step(1.1)
+	check_eq(_taken, [ExitSpot.LIFT] as Array[StringName], "he rides away")
+	_teardown()
+	return true
+
+
+func test_reinforcements_step_out_in_front_when_the_player_is_in_the_cabin() -> bool:
+	_build()
+	_player.global_position = AT_DOORS
+	_step(2.2)
+	_player.global_position = IN_CABIN
+	_exits.bring_lift([RunPlanner.RAIDER] as Array[StringName])
+	var enemy := _waves.get_enemies()[0]
+	check(enemy.global_position.z > -2.0, "nobody appears inside the player")
 	_teardown()
 	return true
 

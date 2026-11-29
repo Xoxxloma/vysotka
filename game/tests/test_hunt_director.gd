@@ -22,6 +22,7 @@ func _build() -> void:
 	Tuning.add_modifier(SOURCE, &"hunt/fill_time", Tuning.Op.SET, FILL_TIME)
 	# The hunt lives on arenas: a big floor has no loudspeakers yet.
 	Tuning.add_modifier(SOURCE, RunState.BIG_FLOORS_KEY, Tuning.Op.SET, 0.0)
+	Tuning.add_modifier(SOURCE, RunState.LEVELS_KEY, Tuning.Op.SET, 0.0)
 	_arena = Arena.new()
 	add_node(_arena)
 	_player = CharacterBody3D.new()

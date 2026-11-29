@@ -38,8 +38,10 @@ var start_hall: int = 0
 ## holds who stands in each. Empty: the floor is planned from the seed.
 var level_id: StringName = &""
 var title: String = ""
-## Halls whose first enemy carries an implant.
+## Halls with a carrier of an implant...
 var carriers: Array[int] = []
+## ...and which enemy of the hall's group he is, one entry per entry of `carriers`.
+var carrier_slots: Array[int] = []
 ## Who the part is taken from, one line per entry of `carriers`.
 var carrier_notes: PackedStringArray = PackedStringArray()
 ## Seconds the lift takes to arrive. Negative: the value of exit/lift_wait.

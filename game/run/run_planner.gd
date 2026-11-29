@@ -112,8 +112,9 @@ static func _plan_levels(seeds: RandomNumberGenerator) -> Array[FloorPlan]:
 		floor_plan.modifiers = level.modifiers.duplicate(true)
 		for label in level.places:
 			var place := level.places[label]
-			if place.carrier:
+			if place.carrier >= 0:
 				floor_plan.carriers.append(floor_plan.groups.size())
+				floor_plan.carrier_slots.append(place.carrier)
 				floor_plan.carrier_notes.append(place.note)
 			floor_plan.hall_templates.append(StringName(label))
 			floor_plan.hall_mirrored.append(false)

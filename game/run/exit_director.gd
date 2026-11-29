@@ -44,9 +44,13 @@ const CABIN_STEP := 0.7
 const THRESHOLD_DEPTH := 2.5
 ## And this far to either side of the doorway.
 const THRESHOLD_MARGIN := 1.0
-## How far in front of the doors those who came by lift step out.
-const CARGO_STEP := 1.6
+## An enemy this close in front of the door line stands in the doorway: the lift does not leave.
+const DOORWAY_DEPTH := 1.0
+## Those who came by lift stand in the cabin, this far behind the door line...
+const CARGO_DEPTH := 1.0
+## ...and this far apart. With the player in the cabin they come out in front of the doors.
 const CARGO_SPREAD := 1.3
+const CARGO_STEP := 1.6
 ## The player falls once his centre is this close to the centre of a broken slab.
 const HOLE_RADIUS := 0.9
 
@@ -198,9 +202,12 @@ func advance(delta: float) -> void:
 				_open_lift()
 		LiftState.OPEN:
 			if not _player_in_cabin():
-				_open_left -= delta
-				if _open_left <= 0.0:
-					_send_lift_away()
+				# The doors do not shut on somebody standing in them: not on an enemy,
+				# and not on the player, who would be locked in a lift that has left.
+				if not _player_in_doorway():
+					_open_left -= delta
+					if _open_left <= 0.0 and _doorway_empty():
+						_send_lift_away()
 			elif _threshold_clear():
 				lift_state = LiftState.CLOSING
 				_close_left = _tuned(&"exit/door_close")
@@ -317,9 +324,16 @@ func _from_doors(world_point: Vector3) -> Vector2:
 	return Vector2(offset.dot(Vector2(-facing.y, facing.x)), offset.dot(facing))
 
 
+## In front of the doors, or behind them: a player who got shut in calls the lift from inside.
 func _player_at_doors() -> bool:
 	var at := _from_doors(_player.global_position)
-	return absf(at.x) <= DOOR_WIDTH * 0.5 and at.y >= 0.0 and at.y <= CALL_DEPTH
+	return absf(at.x) <= DOOR_WIDTH * 0.5 and at.y >= -CABIN_DEPTH and at.y <= CALL_DEPTH
+
+
+## Between the hall and the cabin: past the door line, or about to cross it.
+func _player_in_doorway() -> bool:
+	var at := _from_doors(_player.global_position)
+	return absf(at.x) <= DOOR_WIDTH * 0.5 and at.y >= -CABIN_DEPTH and at.y <= DOORWAY_DEPTH
 
 
 func _player_in_cabin() -> bool:
@@ -341,13 +355,29 @@ func _threshold_clear() -> bool:
 	return true
 
 
-## Three places in a row in front of the doors, in world space.
+## True when no living enemy stands in the cabin or in the doorway itself.
+func _doorway_empty() -> bool:
+	for enemy in _waves.get_enemies():
+		if not is_instance_valid(enemy) or not enemy.is_inside_tree():
+			continue
+		var health := enemy.get_node_or_null(^"Health") as Health
+		if health != null and health.is_dead():
+			continue
+		var at := _from_doors(enemy.global_position)
+		if absf(at.x) <= DOOR_WIDTH * 0.5 + THRESHOLD_MARGIN and at.y >= -CABIN_DEPTH and at.y <= DOORWAY_DEPTH:
+			return false
+	return true
+
+
+## Three places in a row inside the cabin, in world space: the doors open and
+## there they stand. With the player in the cabin, in front of the doors instead.
 func _cargo_points() -> Array[Vector3]:
 	var facing := _lift_spot.facing
 	var across := Vector2(-facing.y, facing.x)
+	var step := CARGO_STEP if _from_doors(_player.global_position).y < 0.0 else -CARGO_DEPTH
 	var points: Array[Vector3] = []
 	for side: float in [0.0, -1.0, 1.0]:
-		var point := _lift_spot.position + facing * CARGO_STEP + across * CARGO_SPREAD * side
+		var point := _lift_spot.position + facing * step + across * CARGO_SPREAD * side
 		points.append(_arena.to_global(Vector3(point.x, 0.0, point.y)))
 	return points
 

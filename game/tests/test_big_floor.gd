@@ -162,6 +162,7 @@ func test_big_plan_is_a_function_of_the_seed() -> bool:
 
 
 func test_run_state_reads_the_big_floors_switch() -> bool:
+	Tuning.add_modifier(SOURCE, RunState.LEVELS_KEY, Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, RunState.BIG_FLOORS_KEY, Tuning.Op.SET, 1.0)
 	check(RunState.start(42).floors[0].is_big(), "switched on: big floors")
 	Tuning.remove_modifiers(SOURCE)

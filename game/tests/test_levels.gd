@@ -264,8 +264,13 @@ func test_planner_turns_levels_into_floors() -> bool:
 		check_eq(plan.start_hall, -1, "nobody is awake at the start")
 		check(not plan.is_boss, "no boss floor")
 		check(not plan.carriers.is_empty(), "a level has a carrier")
-		for hall in plan.carriers:
-			check(not plan.groups[hall].is_empty(), "the carrier hall has a group")
+		check_eq(plan.carrier_slots.size(), plan.carriers.size(), "a slot for every carrier")
+		check_eq(plan.carrier_notes.size(), plan.carriers.size(), "and a line about him")
+		for entry in plan.carriers.size():
+			var group: Array = plan.groups[plan.carriers[entry]]
+			check(plan.carrier_slots[entry] < group.size(), "the carrier is one of his group")
+			check(group[plan.carrier_slots[entry]] != RunPlanner.SNITCH, "and not the snitch")
+			check(not plan.carrier_notes[entry].is_empty(), "the carrier has a name")
 		check_eq(plan.make_layout().halls.size(), level.places.size(), "the layout has the places of the level")
 	check_eq(RunPlanner.describe(RunPlanner.plan(42, 1.0, true, true)), RunPlanner.describe(floors), "same seed, same run")
 	var other := RunPlanner.plan(43, 1.0, true, true)

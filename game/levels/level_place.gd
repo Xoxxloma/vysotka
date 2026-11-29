@@ -7,7 +7,7 @@ var title: String = ""
 var kind: StringName = RoomHall.ROOM
 ## Archetype ids (RunPlanner.RAIDER, ...). Empty: nobody lives here.
 var group: Array[StringName] = []
-## The first enemy of the group carries an implant.
-var carrier: bool = false
+## Which enemy of the group carries an implant: an index into `group`, -1 for nobody.
+var carrier: int = -1
 ## The carrier: who the part is taken from. Shown when the player chooses an implant.
 var note: String = ""

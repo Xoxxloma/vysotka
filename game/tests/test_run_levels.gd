@@ -87,6 +87,9 @@ func _leave_by_lift() -> void:
 	_stand_at_lift(1.0)
 	await physics_frames(3)
 	await seconds(0.5)
+	# Whoever rode in the lift stands on the threshold.
+	await physics_frames(3)
+	_kill_all()
 	_stand_at_lift(-1.0)
 	await seconds(0.4)
 
@@ -134,6 +137,9 @@ func test_lift_ends_the_floor_and_heals() -> bool:
 	_build()
 	_director.begin(42)
 	_player_health.apply_hit(HitInfo.make(3.0, HitInfo.KIND_MELEE))
+	# The freight lift of the finale takes its own time; the test does not wait for it.
+	for plan in _director.run.floors:
+		plan.lift_wait = -1.0
 	var started: Array[int] = []
 	_director.floor_started.connect(func(plan: FloorPlan) -> void: started.append(plan.number))
 	var ended: Array[Dictionary] = []
@@ -171,8 +177,12 @@ func test_carrier_drops_a_case_and_the_case_opens_the_choice() -> bool:
 			carrier = enemy
 			break
 	check(carrier != null, "somebody stands in the carrier's room")
-	var post := _arena.layout.halls[hall].enemy_spawns[0]
-	check_near(carrier.global_position.x, post.x, "the carrier stands at the first post of the room", 0.01)
+	var post := _arena.layout.halls[hall].enemy_spawns[plan.carrier_slots[0]]
+	carrier = null
+	for enemy in _waves.get_enemies():
+		if Vector2(enemy.global_position.x, enemy.global_position.z).distance_to(post) < 0.01:
+			carrier = enemy
+	check(carrier != null, "the carrier stands at his post of the room")
 	var at := carrier.global_position
 	_kill(carrier)
 	await physics_frames(2)
@@ -238,6 +248,7 @@ func test_case_left_behind_is_lost_with_the_floor() -> bool:
 	check(not dropped.is_empty(), "a case lies on the floor")
 	await _leave_by_lift()
 	check_eq(_director.run.floor_index, 1, "the next floor")
+	check_eq(_director.state, RunDirector.State.FIGHT, "is fought at once, with no choice in between")
 	await physics_frames(2)
 	check(not is_instance_valid(dropped[0]) or dropped[0].is_queued_for_deletion(), "the case stayed above")
 	check(_director.run.owned.is_empty(), "and its implant is lost")

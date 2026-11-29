@@ -255,15 +255,16 @@ func _wave_of(ids: Array) -> WaveDef:
 	return wave_def
 
 
-## The first enemy of a carrier hall carries an implant and keeps to his room.
+## One enemy of a carrier hall carries an implant and keeps to his room.
 func _mark_carriers(plan: FloorPlan, garrison_halls: Array[int]) -> void:
 	for entry in plan.carriers.size():
 		var garrison := garrison_halls.find(plan.carriers[entry])
 		var members := _waves.get_garrison_enemies(garrison)
-		if members.is_empty():
+		var slot := plan.carrier_slots[entry] if entry < plan.carrier_slots.size() else 0
+		if slot >= members.size():
 			push_error("RunDirector: hall %d of floor %d has no carrier" % [plan.carriers[entry], plan.number])
 			continue
-		var carrier := members[0]
+		var carrier := members[slot]
 		var health := carrier.get_node_or_null(^"Health") as Health
 		if health == null:
 			continue

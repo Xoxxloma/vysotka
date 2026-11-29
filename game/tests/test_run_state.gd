@@ -1,5 +1,15 @@
 extends TestCase
 
+const SOURCE := &"test_run_state"
+
+
+## A planned run: these tests are about the run from floor 50 down to the boss.
+func _start(run_seed: int) -> RunState:
+	Tuning.add_modifier(SOURCE, RunState.LEVELS_KEY, Tuning.Op.SET, 0.0)
+	var run := RunState.start(run_seed)
+	Tuning.remove_modifiers(SOURCE)
+	return run
+
 
 func _offer_ids(run: RunState) -> Array[StringName]:
 	var out: Array[StringName] = []
@@ -28,8 +38,8 @@ func test_implant_table_is_well_formed() -> bool:
 
 
 func test_offers_are_distinct_and_reproducible() -> bool:
-	var first := _offer_ids(RunState.start(42))
-	var second := _offer_ids(RunState.start(42))
+	var first := _offer_ids(_start(42))
+	var second := _offer_ids(_start(42))
 	check_eq(first.size(), RunState.OFFER_SIZE, "three implants are offered")
 	check_eq(first, second, "the same seed offers the same implants")
 	var unique: Dictionary[StringName, bool] = {}
@@ -40,7 +50,7 @@ func test_offers_are_distinct_and_reproducible() -> bool:
 
 
 func test_owned_implants_are_never_offered_again() -> bool:
-	var run := RunState.start(7)
+	var run := _start(7)
 	var taken: Array[StringName] = []
 	while true:
 		var offered := _offer_ids(run)
@@ -59,14 +69,14 @@ func test_owned_implants_are_never_offered_again() -> bool:
 
 
 func test_taking_an_implant_changes_tuning_and_a_new_run_clears_it() -> bool:
-	var run := RunState.start(1)
+	var run := _start(1)
 	var base := Tuning.f(&"gun/ammo_max", 6.0)
 	check(run.take(&"extended_mag"), "implant taken")
 	check_near(Tuning.f(&"gun/ammo_max", 6.0), base + 3.0, "magazine grows by 3")
 	check(run.take(&"long_arm"), "second implant taken")
 	check_near(Tuning.f(&"melee/arc_deg", 110.0), Tuning.base(&"melee/arc_deg", 110.0) + 40.0, "arc grows by 40 degrees")
 	Tuning.add_modifier(&"not_an_implant", &"runstatetest/other", Tuning.Op.ADD, 1.0)
-	RunState.start(2)
+	_start(2)
 	check_near(Tuning.f(&"gun/ammo_max", 6.0), base, "a new run starts without implant effects")
 	check(not Tuning.has_modifiers(&"melee/arc_deg"), "no implant modifiers are left")
 	check(Tuning.has_modifiers(&"runstatetest/other"), "modifiers that are not implants survive a new run")
@@ -75,7 +85,7 @@ func test_taking_an_implant_changes_tuning_and_a_new_run_clears_it() -> bool:
 
 
 func test_run_walks_all_floors() -> bool:
-	var run := RunState.start(42)
+	var run := _start(42)
 	check_eq(run.current().number, 50, "a run starts on floor 50")
 	var steps := 0
 	while run.advance():

@@ -24,7 +24,7 @@ var modifiers: Array[Array] = []
 ## Builder for levels made in code. Returns the level, so calls chain.
 func place(
 	label: String, place_title: String, kind: StringName, group: Array[StringName] = [],
-	carrier: bool = false, note: String = ""
+	carrier: int = -1, note: String = ""
 ) -> LevelDef:
 	var entry := LevelPlace.new()
 	entry.title = place_title

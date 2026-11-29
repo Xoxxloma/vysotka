@@ -13,6 +13,8 @@ func _build() -> void:
 	# No waiting in tests: enemies are killable at once and floors clear at once.
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/clear_beat", Tuning.Op.SET, 0.0)
+	# The planned run from floor 50 to the boss; the run of levels has tests of its own.
+	Tuning.add_modifier(SOURCE, RunState.LEVELS_KEY, Tuning.Op.SET, 0.0)
 
 	var arena := Arena.new()
 	add_node(arena)

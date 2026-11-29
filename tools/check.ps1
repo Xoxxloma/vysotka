@@ -123,8 +123,8 @@ Invoke-Step -Name "5-smoke" -Exe $godot -MustMatch @('^SMOKE DONE') `
 # A bot plays three whole runs of the real scene through real input: catches floors
 # that never clear and errors that only show up when systems meet.
 if (-not $Filter) {
-    Invoke-Step -Name "6-soak" -Exe $godot -TimeoutSec 300 -MustMatch @('^SOAK DONE') `
-        -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $soak, "--", "seeds=1,2,3")
+    Invoke-Step -Name "6-soak" -Exe $godot -TimeoutSec 600 -MustMatch @('^SOAK DONE') `
+        -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $soak, "--", "seeds=1,2,3,4")
 }
 
 if ($script:failed.Count -gt 0) {
