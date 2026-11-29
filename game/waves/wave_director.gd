@@ -2,6 +2,13 @@
 ## to the next wave when the current one is dead or timed out, and reports the
 ## room as cleared after a short beat.
 ##
+## Two knobs for the author's tries, neutral by default: `wave/count_scale`
+## multiplies the enemies of every entry of a wave (rounded up; the elites stay
+## as many as they were), and `wave/next_at_alive_share` (0: off) brings the
+## next wave once no more than that share of the current one is alive, not
+## sooner than `wave/spawn_telegraph` after it appeared. The last wave waits
+## for everybody, as without the knob; the timeout stays.
+##
 ## All randomness comes from the RandomNumberGenerator passed to start(), so one
 ## seed always gives the same spawn points and order.
 class_name WaveDirector
@@ -20,12 +27,19 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"wave/clear_beat": 0.8,
 	&"wave/min_spawn_distance": 5.0,
 	&"wave/spawn_spread": 1.2,
+	## Enemies of every entry of a wave times this, rounded up; the elites stay as they were.
+	&"wave/count_scale": 1.0,
+	## 0: off. Above 0: the next wave comes once no more than this share of the
+	## current wave is alive (0.5: half of it is dead).
+	&"wave/next_at_alive_share": 0.0,
 }
 ## Why a wave began (last_start_reason): the first wave of the room, the wave
 ## before it died, or the wave before it ran out of `wave/timeout`.
 const REASON_START := &"start"
 const REASON_CLEARED := &"cleared"
 const REASON_TIMEOUT := &"timeout"
+## The wave before it was thinned to `wave/next_at_alive_share`.
+const REASON_SHARE := &"share"
 ## Free space an enemy needs around its spawn position.
 const ENEMY_RADIUS := 0.5
 const SPREAD_TRIES := 8
@@ -47,6 +61,9 @@ var _target: Node3D
 var _target_health: Health
 var _rng: RandomNumberGenerator
 var _alive: Array[Node3D] = []
+## The enemies the current wave brought, and how many it brought.
+var _wave_members: Array[Node3D] = []
+var _wave_size: int = 0
 var _wave_time: float = 0.0
 var _beat_left: float = 0.0
 
@@ -92,6 +109,8 @@ func stop() -> void:
 		if is_instance_valid(enemy):
 			enemy.queue_free()
 	_alive.clear()
+	_wave_members.clear()
+	_wave_size = 0
 	if _target_health != null and _target_health.died.is_connected(_on_target_died):
 		_target_health.died.disconnect(_on_target_died)
 	_target_health = null
@@ -116,6 +135,8 @@ func advance(delta: float) -> void:
 					_begin_clear_beat()
 				else:
 					_begin_wave(wave_index + 1, REASON_CLEARED)
+			elif not is_last and _thinned_enough():
+				_begin_wave(wave_index + 1, REASON_SHARE)
 			elif not is_last and _wave_time >= _tuned(&"wave/timeout"):
 				_begin_wave(wave_index + 1, REASON_TIMEOUT)
 		State.CLEAR_BEAT:
@@ -133,6 +154,26 @@ func alive_count() -> int:
 
 func get_enemies() -> Array[Node3D]:
 	return _alive.duplicate()
+
+
+## Enemies of the current wave still alive (survivors of earlier waves not counted).
+func wave_alive_count() -> int:
+	var count := 0
+	for enemy in _wave_members:
+		if _alive.has(enemy):
+			count += 1
+	return count
+
+
+## How many enemies the current wave brought.
+func wave_size() -> int:
+	return _wave_size
+
+
+## How many enemies an entry of `count` brings with `wave/count_scale`: rounded
+## up, never below none.
+static func scaled_count(count: int, scale: float) -> int:
+	return maxi(ceili(maxi(count, 0) * maxf(scale, 0.0) - 0.0001), 0)
 
 
 ## True from start() until the room is cleared, stopped or the target dies.
@@ -159,15 +200,36 @@ func _begin_wave(index: int, reason: StringName) -> void:
 	Events.wave_started.emit(index, wave_count)
 
 
-## One enemy per scene of the wave on the spawn points in turn; the ones that
-## share a point are spread around it.
+## The next wave may come before this one is dead: `wave/next_at_alive_share`
+## is on, the wave has been here `wave/spawn_telegraph`, and no more than that
+## share of what it brought is alive.
+func _thinned_enough() -> bool:
+	var share := _tuned(&"wave/next_at_alive_share")
+	if share <= 0.0 or _wave_size <= 0 or _wave_time < _tuned(&"wave/spawn_telegraph"):
+		return false
+	return wave_alive_count() <= share * _wave_size + 0.0001
+
+
+## One enemy per scene of the wave (times `wave/count_scale`) on the spawn
+## points in turn; the ones that share a point are spread around it.
 func _spawn_wave(wave: WaveDef) -> void:
+	_wave_members.clear()
+	_wave_size = 0
 	if wave == null:
 		return
-	var scenes := wave.expand()
+	var scenes: Array[PackedScene] = []
+	var elites: Array[bool] = []
+	var scale := _tuned(&"wave/count_scale")
+	for entry in wave.entries:
+		if entry == null or entry.scene == null:
+			continue
+		var count := scaled_count(entry.count, scale)
+		for i in count:
+			scenes.append(entry.scene)
+			# The elites of an entry stay as many as the table says, the first ones.
+			elites.append(i < mini(entry.elite, maxi(entry.count, 0)))
 	if scenes.is_empty():
 		return
-	var elites := wave.expand_elites()
 	var points := _pick_spawn_points()
 	var used_per_point: Dictionary[int, int] = {}
 	var placed: Array[Vector3] = []
@@ -177,7 +239,10 @@ func _spawn_wave(wave: WaveDef) -> void:
 		used_per_point[slot] = already + 1
 		var at := _spread(points[slot], already, placed)
 		placed.append(at)
-		_spawn_enemy(scenes[i], at, elites[i])
+		var enemy := _spawn_enemy(scenes[i], at, elites[i])
+		if enemy != null and _alive.has(enemy):
+			_wave_members.append(enemy)
+	_wave_size = _wave_members.size()
 
 
 ## Room spawn points not closer than wave/min_spawn_distance to the target, in a
@@ -238,13 +303,14 @@ func _is_apart(point: Vector3, others: Array[Vector3], min_distance: float) -> b
 	return true
 
 
-func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool) -> void:
+## Returns the enemy, or null when the scene could not be used.
+func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool) -> Node3D:
 	var node := scene.instantiate()
 	var enemy := node as Node3D
 	if enemy == null:
 		push_error("WaveDirector: %s is not a Node3D scene" % scene.resource_path)
 		node.free()
-		return
+		return null
 	if enemy.has_method(&"setup"):
 		enemy.call(&"setup", _target, _arena.nav)
 	else:
@@ -261,6 +327,7 @@ func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool) -> void:
 	else:
 		push_warning("WaveDirector: %s has no spawn_in(duration)" % enemy.name)
 	_track(enemy)
+	return enemy
 
 
 ## The wave waits for this enemy until it dies or leaves the tree.

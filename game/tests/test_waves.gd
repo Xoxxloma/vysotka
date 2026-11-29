@@ -442,3 +442,137 @@ func test_elite_entries_make_elites_before_they_enter_the_tree() -> bool:
 	var plain := WaveDef.new().add(creep, 2)
 	check_eq(plain.expand_elites(), [false, false] as Array[bool], "no elites unless asked for")
 	return true
+
+
+# --- the author's knobs: twice the enemies, the next wave at half -------------------
+
+const KNOB_SOURCE := &"test_waves_knobs"
+
+
+func _knob(key: StringName, value: float) -> void:
+	Tuning.add_modifier(KNOB_SOURCE, key, Tuning.Op.SET, value)
+
+
+func test_wave_knobs_are_neutral_by_default() -> bool:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	Tuning.remove_modifiers(KNOB_SOURCE)
+	check_near(_tuned(&"wave/count_scale"), 1.0, "count_scale is 1 by default")
+	check_near(_tuned(&"wave/next_at_alive_share"), 0.0, "next_at_alive_share is off by default")
+	var waves: Array[WaveDef] = [_wave(_stub_scene(&"a"), 4), _wave(_stub_scene(&"b"), 2)]
+	_director.start(waves, _arena, _target, _rng(1))
+	check_eq(_director.alive_count(), 4, "a wave of 4 brings 4")
+	var first := _director.get_enemies()
+	for i in 3:
+		_kill(first[i])
+	_director.advance(5.0)
+	check_eq(_director.wave_index, 0, "off: one survivor of four still holds the wave")
+	return true
+
+
+func test_count_scale_doubles_every_entry_and_keeps_the_elites() -> bool:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	_knob(&"wave/count_scale", 2.0)
+	var creep := load("res://enemies/creep.tscn") as PackedScene
+	var wave := WaveDef.new().add(creep, 3, 1).add(_stub_scene(&"b"), 1)
+	var waves: Array[WaveDef] = [wave]
+	_director.start(waves, _arena, _target, _rng(1))
+	var creeps := 0
+	var stubs := 0
+	var elites := 0
+	for node in _director.get_enemies():
+		var enemy := node as Enemy
+		if enemy != null:
+			creeps += 1
+			if enemy.is_elite:
+				elites += 1
+		else:
+			stubs += 1
+	check_eq(creeps, 6, "2.0: three creeps are six")
+	check_eq(stubs, 2, "one of the other kind is two")
+	check_eq(elites, 1, "the elite stays one, as the table says")
+	check_eq(_director.wave_size(), 8, "the wave brought 8")
+	_director.stop()
+	Tuning.remove_modifiers(KNOB_SOURCE)
+	check_eq(WaveDirector.scaled_count(3, 1.0), 3, "1.0 changes nothing")
+	check_eq(WaveDirector.scaled_count(3, 1.5), 5, "1.5 of 3 rounds up to 5")
+	check_eq(WaveDirector.scaled_count(1, 1.2), 2, "1.2 of 1 rounds up to 2")
+	check_eq(WaveDirector.scaled_count(3, 0.5), 2, "0.5 of 3 rounds up to 2")
+	check_eq(WaveDirector.scaled_count(3, -1.0), 0, "a negative scale brings nobody")
+	return true
+
+
+func test_next_wave_at_half_of_the_current_one() -> bool:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	_knob(&"wave/next_at_alive_share", 0.5)
+	var waves: Array[WaveDef] = [
+		_wave(_stub_scene(&"a"), 4), _wave(_stub_scene(&"b"), 3), _wave(_stub_scene(&"c"), 2),
+	]
+	_director.start(waves, _arena, _target, _rng(1))
+	var telegraph := _tuned(&"wave/spawn_telegraph")
+	var first := _director.get_enemies()
+	# Half dead at once: the next wave still waits for the spawn telegraph.
+	_kill(first[0])
+	_kill(first[1])
+	_director.advance(telegraph * 0.5)
+	check_eq(_director.wave_index, 0, "not before wave/spawn_telegraph after the wave appeared")
+	_director.advance(telegraph * 0.5 + DT)
+	check_eq(_director.wave_index, 1, "half of the first wave dead: the second comes")
+	check_eq(_director.last_start_reason, WaveDirector.REASON_SHARE, "and says why")
+	check_eq(_director.alive_count(), 2 + 3, "the two survivors stay next to the new wave")
+	check_eq(_director.wave_alive_count(), 3, "the second wave counts its own")
+	# The second wave: 3 brought, two alive is more than half; one alive is not.
+	_director.advance(telegraph + DT)
+	var second: Array[Node3D] = []
+	for node in _director.get_enemies():
+		if node.get_meta(&"kind") == &"b":
+			second.append(node)
+	_kill(second[0])
+	_director.advance(DT)
+	check_eq(_director.wave_index, 1, "2 of 3 alive: more than half, the wave holds")
+	_kill(second[1])
+	_director.advance(DT)
+	check_eq(_director.wave_index, 2, "1 of 3 alive: the last wave comes")
+	# The last wave waits for everybody, the survivors of earlier waves included.
+	var cleared := [0]
+	_director.cleared.connect(func() -> void: cleared[0] += 1)
+	for node in _director.get_enemies():
+		if node.get_meta(&"kind") == &"c":
+			_kill(node)
+	var waited := 0.0
+	while waited < _tuned(&"wave/spawn_telegraph") + _tuned(&"wave/clear_beat") + 1.0:
+		_director.advance(DT)
+		waited += DT
+	check_eq(cleared[0], 0, "the last wave dead, survivors of earlier ones alive: not cleared")
+	check(_director.is_running(), "the room still runs")
+	_kill_all()
+	_director.advance(DT)
+	_director.advance(_tuned(&"wave/clear_beat") + 0.1)
+	check_eq(cleared[0], 1, "cleared once everybody is dead")
+	Tuning.remove_modifiers(KNOB_SOURCE)
+	return true
+
+
+func test_both_knobs_together_and_the_timeout_stays() -> bool:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	_knob(&"wave/count_scale", 2.0)
+	_knob(&"wave/next_at_alive_share", 0.5)
+	var waves: Array[WaveDef] = [_wave(_stub_scene(&"a"), 3), _wave(_stub_scene(&"b"), 2)]
+	_director.start(waves, _arena, _target, _rng(1))
+	check_eq(_director.wave_size(), 6, "3 times 2: six")
+	var first := _director.get_enemies()
+	for i in 2:
+		_kill(first[i])
+	_director.advance(_tuned(&"wave/spawn_telegraph") + DT)
+	check_eq(_director.wave_index, 0, "4 of 6 alive: the wave holds")
+	_kill(first[2])
+	_director.advance(DT)
+	check_eq(_director.wave_index, 1, "3 of 6 alive: half, the next wave")
+	check_eq(_director.wave_size(), 4, "2 times 2: four")
+	_director.stop()
+	# Nobody killed: the timeout still brings the next wave.
+	_director.start(waves, _arena, _target, _rng(1))
+	_director.advance(_tuned(&"wave/timeout") + 0.1)
+	check_eq(_director.wave_index, 1, "the timeout stays")
+	check_eq(_director.last_start_reason, WaveDirector.REASON_TIMEOUT, "and says so")
+	Tuning.remove_modifiers(KNOB_SOURCE)
+	return true
