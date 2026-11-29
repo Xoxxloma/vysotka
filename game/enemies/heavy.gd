@@ -49,6 +49,11 @@ func _max_hp() -> float:
 	return tune(&"heavy/hp")
 
 
+## As a carrier it strikes a target in its doorway and hides from one further out.
+func _home_reach() -> float:
+	return tune(&"heavy/attack_range")
+
+
 func _knockback_scale() -> float:
 	return tune(&"heavy/knockback_scale")
 

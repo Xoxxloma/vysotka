@@ -417,7 +417,8 @@ func test_carrier_follows_routes_inside_its_room() -> bool:
 	crate.add_child(collider)
 	crate.position = Vector3(0.0, 1.0, 0.0)
 	_world.add_child(crate)
-	var target := _make_target(Vector3(15.0, 0.0, 0.0))
+	# Just outside the room, within a raider's reach from its edge.
+	var target := _make_target(Vector3(6.2, 0.0, 0.0))
 	var carrier := _spawn(RAIDER_SCENE, Vector3(-3.5, 0.0, 0.0), target, nav)
 	await physics_frames(SETTLE_FRAMES)
 	carrier.make_carrier(HOME)

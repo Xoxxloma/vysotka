@@ -46,6 +46,11 @@ func _max_hp() -> float:
 	return tune(&"raider/hp")
 
 
+## As a carrier it strikes a target in its doorway and hides from one further out.
+func _home_reach() -> float:
+	return tune(&"raider/attack_range")
+
+
 func _tick(delta: float) -> void:
 	if not has_live_target():
 		if state != State.IDLE:

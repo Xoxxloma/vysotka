@@ -30,6 +30,8 @@ const ANSWER_SEC := 0.5
 const POST_FORWARD := 0.9
 const POST_SIDE := 1.0
 const ARRIVE_RADIUS := 0.2
+## Within this of the post the snitch is on it.
+const LANDING_EPS := 0.02
 ## Pushed further than this from the post, the snitch walks back to it.
 const POST_RADIUS := 0.4
 const TIMER_EPSILON := 0.00001
@@ -45,6 +47,8 @@ var state: State = State.IDLE
 var speaker: Node3D
 
 var _post: Vector3 = Vector3.ZERO
+## How far from the post the snitch was a tick ago while landing on it; INF when it is not.
+var _landing_from: float = INF
 var _state_left: float = 0.0
 var _then: Then = Then.ASK_AGAIN
 ## True while WAIT is a stun (the body sways).
@@ -161,9 +165,20 @@ func _set_off(avoid: Node3D) -> void:
 
 
 func _run(delta: float) -> void:
-	if flat_distance(global_position, _post) <= ARRIVE_RADIUS:
-		_arrive()
+	var distance := flat_distance(global_position, _post)
+	if distance <= ARRIVE_RADIUS:
+		# The last steps go straight onto the post, so where the snitch stands
+		# does not depend on which way it came or on which tick it got this
+		# close. No headway (somebody stands on the post): this is near enough.
+		if distance <= LANDING_EPS or distance >= _landing_from - LANDING_EPS * 0.1:
+			_landing_from = INF
+			_arrive()
+			return
+		_landing_from = distance
+		var step := (flat(_post) - flat(global_position)) / delta
+		move_velocity = step.limit_length(tune(&"snitch/speed"))
 		return
+	_landing_from = INF
 	walk_to(_post, tune(&"snitch/speed"), delta)
 	if move_velocity.length_squared() > 0.0001:
 		face(move_velocity)

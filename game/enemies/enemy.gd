@@ -22,9 +22,39 @@ const GROUP := &"enemies"
 const FLASH_SEC := 0.08
 ## Height of sight rays and attack queries: the middle of a standing actor.
 const EYE_HEIGHT := 1.0
+## How often the route is looked for again when the goal is near. A search on a
+## whole floor costs milliseconds and grows with the length of the route, so far
+## from the goal it is repeated less often: REPATH_SEC_PER_METRE for every metre
+## of straight distance, never above REPATH_SEC_MAX.
 const REPATH_SEC := 0.3
-## The route is rebuilt early when the goal moved further than this.
+const REPATH_SEC_PER_METRE := 0.03
+const REPATH_SEC_MAX := 2.0
+## The route is looked at again early when the goal moved further than this.
 const REPATH_DISTANCE := 1.0
+## All enemies together search this many metres of route (straight, from the
+## enemy to its goal) in one physics tick; the first search of a tick is always
+## allowed. Whoever did not get a turn keeps its old route and asks again next
+## tick, so a floor that wakes at once gets its routes over several ticks.
+const SEARCH_METRES_PER_TICK := 40.0
+## An enemy that stands in the way of a route (a sleeper at its post, one that
+## waits or winds up) is walked round, not pushed against: the route grid knows
+## walls only. Others are looked for this far ahead of the two bodies touching...
+const STEER_AHEAD := 1.2
+## ...and passed with this much room to spare.
+const STEER_GAP := 0.15
+## How much of the step leads away from a body that is being walked round at arm's length.
+const STEER_OFF := 0.2
+## Less than this share of a full step made in a tick: no headway.
+const STEER_HEADWAY := 0.25
+## Nobody further ahead than this can be in the way, whatever the two radii are.
+const STEER_REACH := 4.0
+## Slower than this, another enemy counts as standing. Faster ones move out of
+## the way themselves and are left to separation.
+const STEER_SLOW_SPEED := 1.0
+## No headway for this long on the side chosen (a wall is there): try the other.
+## Every next try on the same errand lasts twice as long, so a tight spot is not
+## left half way round.
+const STEER_FLIP_SEC := 0.5
 const WAYPOINT_RADIUS := 0.15
 const MAX_ATTACK_TARGETS := 8
 ## Directions a blast is traced in to find where walls cut it (blast_outline()).
@@ -57,6 +87,14 @@ const CARRIER_BEACON_SPIN := 3.0
 const HOME_MARGIN := 0.1
 ## How fast a carrier that ended up outside its room goes back in, m/s.
 const HOME_RETURN_SPEED := 4.0
+## A carrier that cannot reach its target from the room waits out of the
+## target's sight. Places to wait are tried on a grid of this step...
+const COVER_STEP := 1.0
+## ...and chosen again this often, or when the target moved REPATH_DISTANCE.
+const COVER_SEC := 0.4
+## Once it has come out to strike, it stays out until the target is this much
+## further than its reach: no dithering at the edge of the reach.
+const STRIKE_SLACK := 1.0
 ## Clearance added to the body radius when a wider route grid is requested.
 const NAV_MARGIN := 0.05
 ## Keys every enemy uses. The only place their defaults live.
@@ -115,11 +153,29 @@ var _path: PackedVector3Array = PackedVector3Array()
 var _path_index: int = 0
 var _path_goal: Vector3 = Vector3.INF
 var _repath_left: float = 0.0
+
+## Which side a standing enemy is being passed on: -1 left, 1 right, 0 nobody is in the way.
+var _steer_side: float = 0.0
+var _steer_blocked: float = 0.0
+var _steer_patience: float = STEER_FLIP_SEC
+## Where the body was a tick ago: a body pressed into a wall keeps its velocity
+## and goes nowhere, so headway is measured by place.
+var _steer_was_at: Vector3 = Vector3.INF
+
+static var _search_tick: int = -1
+static var _search_metres: float = 0.0
 var _carrier: bool = false
 var _carrier_mark: Node3D
 var _carrier_beacon: Node3D
 ## The room a carrier keeps to (x = world X, y = world Z). No area: it has none.
 var _home: Rect2 = Rect2()
+## Where a carrier waits out of sight, the target position it was chosen for
+## and the time until it is chosen again.
+var _cover: Vector3 = Vector3.ZERO
+var _cover_from: Vector3 = Vector3.INF
+var _cover_left: float = 0.0
+## True while a carrier stands at the edge of its room to strike a target outside.
+var _striking_out: bool = false
 
 
 func _ready() -> void:
@@ -291,8 +347,11 @@ func is_active() -> bool:
 ##
 ## `home` is its room in the world (x = X, y = Z). A carrier is the master of
 ## the flat, not a hunter: it never leaves that rectangle. With the target
-## outside it comes to the point of the room nearest to the target and fights
-## from there. Without an area the carrier goes wherever its kind goes.
+## outside, a carrier that can reach it from the room (it shoots, or the target
+## stands in the doorway) comes to the point of the room nearest to the target
+## and fights from there; one that cannot waits beside the door, out of the
+## target's sight, and so out of its line of fire. Without an area the carrier
+## goes wherever its kind goes.
 func make_carrier(home: Rect2 = Rect2()) -> void:
 	if _carrier or health == null or health.is_dead():
 		return
@@ -355,27 +414,144 @@ func direction_to_target() -> Vector3:
 
 
 ## Walks towards `goal` at `speed` along the room's route (a straight line
-## without nav). The route is rebuilt every REPATH_SEC or when the goal moved.
+## without nav). The route is looked for again from time to time (see
+## REPATH_SEC) and when the goal moved; a goal that moved but can still be
+## walked to from the last turn of the route only changes the route's end.
 func walk_to(goal: Vector3, speed: float, delta: float) -> void:
 	var here := flat(global_position)
-	var flat_goal := _kept_home(flat(goal))
+	var flat_goal := _home_goal(flat(goal), delta)
 	_repath_left -= delta
-	if _repath_left <= 0.0 or _path_goal.distance_to(flat_goal) > REPATH_DISTANCE:
-		_path = nav.find_path(here, flat_goal) if nav != null else PackedVector3Array([flat_goal])
-		_path_index = 0
-		_path_goal = flat_goal
-		_repath_left = REPATH_SEC
+	var due := _repath_left <= 0.0
+	var goal_moved := _path_goal.distance_to(flat_goal) > REPATH_DISTANCE
+	if nav == null:
+		if due or goal_moved:
+			_set_route(PackedVector3Array([flat_goal]), here, flat_goal)
+	elif goal_moved and not due and _lead_route_to(here, flat_goal):
+		pass
+	elif (due or goal_moved) and _take_search(here.distance_to(flat_goal)):
+		_set_route(nav.find_path(here, flat_goal), here, flat_goal)
 	var reach := maxf(WAYPOINT_RADIUS, speed * delta)
 	while _path_index < _path.size() and here.distance_to(flat(_path[_path_index])) <= reach:
 		_path_index += 1
 	if _path_index >= _path.size():
 		move_velocity = Vector3.ZERO
 		return
-	move_velocity = (flat(_path[_path_index]) - here).normalized() * speed
+	var along := (flat(_path[_path_index]) - here).normalized()
+	move_velocity = _steered(along, speed, delta) * speed
 
 
 func stop() -> void:
 	move_velocity = Vector3.ZERO
+
+
+## `along` (flat, unit: where the route leads), turned aside while an enemy
+## that stands still is in the way: the body heads for a point beside it and
+## goes back to the route once it is past.
+func _steered(along: Vector3, speed: float, delta: float) -> Vector3:
+	if slips_through:
+		return along
+	var here := flat(global_position)
+	var moved := here.distance_to(_steer_was_at)
+	_steer_was_at = here
+	var right := Vector3(-along.z, 0.0, along.x)
+	var blocker_to := Vector3.ZERO
+	var blocker_room := 0.0
+	var blocker_ahead := INF
+	for node: Node in get_tree().get_nodes_in_group(GROUP):
+		if node == self or node is not Enemy:
+			continue
+		var other: Enemy = node
+		var to := other.global_position - global_position
+		to.y = 0.0
+		var ahead := to.dot(along)
+		# Most of the floor is far away or behind: dropped before anything else is asked.
+		if ahead <= 0.0 or ahead >= blocker_ahead or ahead > STEER_REACH:
+			continue
+		var room := body_radius + other.body_radius + STEER_GAP
+		if ahead > room + STEER_AHEAD or absf(to.dot(right)) >= room:
+			continue
+		if not other._takes_space() or other.slips_through:
+			continue
+		if flat(other.velocity).length() > STEER_SLOW_SPEED:
+			continue
+		blocker_to = to
+		blocker_room = room
+		blocker_ahead = ahead
+	if blocker_ahead == INF:
+		if _steer_side != 0.0:
+			# Off the route by a body or two: look at it again.
+			_steer_side = 0.0
+			_repath_left = 0.0
+		_steer_blocked = 0.0
+		_steer_patience = STEER_FLIP_SEC
+		return along
+	if _steer_side == 0.0:
+		var aside := blocker_to.dot(right)
+		if absf(aside) > 0.05:
+			_steer_side = -signf(aside)
+		else:
+			# Head-on: a side that is the same every time for this enemy.
+			_steer_side = 1.0 if get_instance_id() % 2 == 0 else -1.0
+	if _path_index < _path.size() and flat(_path[_path_index]).distance_to(here + blocker_to) < blocker_room:
+		# The next turn of the route is where the other one stands: it cannot be
+		# reached. The route is looked at again as often as near a goal, and
+		# from the other side of that body it no longer has this turn.
+		_repath_left = minf(_repath_left, REPATH_SEC)
+	if moved < speed * delta * STEER_HEADWAY:
+		_steer_blocked += delta
+		if _steer_blocked >= _steer_patience:
+			_steer_blocked = 0.0
+			_steer_patience *= 2.0
+			_steer_side = -_steer_side
+	else:
+		_steer_blocked = 0.0
+	var distance := blocker_to.length()
+	if distance < blocker_room and distance > 0.001:
+		# Too close to aim beside it: round it, along its side and a little off it.
+		var towards := blocker_to / distance
+		var round := Vector3(-towards.z, 0.0, towards.x)
+		if round.dot(right) * _steer_side < 0.0:
+			round = -round
+		return (round - towards * STEER_OFF).normalized()
+	var beside := blocker_to + right * (_steer_side * blocker_room)
+	if beside.length_squared() < 0.0001:
+		return along
+	return beside.normalized()
+
+
+func _set_route(route: PackedVector3Array, here: Vector3, goal: Vector3) -> void:
+	_path = route
+	_path_index = 0
+	_path_goal = goal
+	_repath_left = clampf(here.distance_to(goal) * REPATH_SEC_PER_METRE, REPATH_SEC, REPATH_SEC_MAX)
+
+
+## The goal moved to `goal`. True when the route in hand still leads to it:
+## there is a straight walk from its last turn (from the enemy itself when no
+## turn is left), and the end of the route is now `goal`. No search is spent.
+func _lead_route_to(here: Vector3, goal: Vector3) -> bool:
+	var last := _path.size() - 1
+	if last < 0 or _path_index > last:
+		return false
+	var from := flat(_path[last - 1]) if _path_index < last else here
+	if not nav.is_walkable_line(from, goal):
+		return false
+	_path[last] = goal
+	_path_goal = goal
+	return true
+
+
+## Asks for a route search over `distance` metres in this physics tick (see
+## SEARCH_METRES_PER_TICK). True: go ahead.
+static func _take_search(distance: float) -> bool:
+	var tick := Engine.get_physics_frames()
+	if tick != _search_tick:
+		_search_tick = tick
+		_search_metres = 0.0
+	elif _search_metres + distance > SEARCH_METRES_PER_TICK:
+		return false
+	_search_metres += distance
+	return true
 
 
 func face(direction: Vector3) -> void:
@@ -487,6 +663,12 @@ func _max_hp() -> float:
 
 func _knockback_scale() -> float:
 	return knockback_scale
+
+
+## How far outside its room a carrier of this kind can reach a target from the
+## edge of the room. INF: from any distance (it shoots, or does not hide).
+func _home_reach() -> float:
+	return INF
 
 
 ## Damage went through. Stagger and similar reactions go here.
@@ -652,6 +834,65 @@ func _kept_home(point: Vector3) -> Vector3:
 	var inside := _home_inside()
 	var kept := Vector2(point.x, point.z).clamp(inside.position, inside.end)
 	return Vector3(kept.x, 0.0, kept.y)
+
+
+## Where a walk to `goal` leads a carrier with a room; `goal` itself for anybody else.
+func _home_goal(goal: Vector3, delta: float) -> Vector3:
+	if not _home.has_area():
+		return goal
+	var nearest := _kept_home(goal)
+	var outside := nearest.distance_to(goal)
+	if outside <= 0.001:
+		_striking_out = false
+		return goal
+	_striking_out = outside <= _home_reach() + (STRIKE_SLACK if _striking_out else 0.0)
+	if _striking_out:
+		return nearest
+	_cover_left -= delta
+	if _cover_left <= 0.0 or _cover_from.distance_to(goal) > REPATH_DISTANCE:
+		_cover = _find_cover(goal, nearest)
+		_cover_from = goal
+		_cover_left = COVER_SEC
+	return _cover
+
+
+## The place in the room that cannot be seen from `eye` and is nearest to
+## `nearest` (the point of the room nearest to `eye`): beside the door, a step
+## away from striking. `nearest` itself when it is hidden or nothing is.
+func _find_cover(eye: Vector3, nearest: Vector3) -> Vector3:
+	if _is_hidden_from(eye, nearest):
+		return nearest
+	var inside := _home_inside()
+	var columns := maxi(ceili(inside.size.x / COVER_STEP), 1)
+	var rows := maxi(ceili(inside.size.y / COVER_STEP), 1)
+	var best := nearest
+	var best_distance := INF
+	for row in rows + 1:
+		for column in columns + 1:
+			var place := inside.position + inside.size * Vector2(float(column) / columns, float(row) / rows)
+			var point := Vector3(place.x, 0.0, place.y)
+			var distance := point.distance_squared_to(nearest)
+			if distance >= best_distance:
+				continue
+			if nav != null and not nav.is_walkable_line(point, point):
+				continue
+			if _is_hidden_from(eye, point):
+				best = point
+				best_distance = distance
+	return best
+
+
+## True when a body of this size standing at `point` cannot be seen, and so
+## cannot be shot, from `eye`: a `world` body covers its middle and both sides.
+func _is_hidden_from(eye: Vector3, point: Vector3) -> bool:
+	var line := flat(point) - flat(eye)
+	if line.length_squared() < 0.0001:
+		return false
+	var aside := Vector3(-line.z, 0.0, line.x).normalized() * body_radius
+	for offset: Vector3 in [Vector3.ZERO, aside, -aside]:
+		if _world_hit(eye, point + offset).is_empty():
+			return false
+	return true
 
 
 ## What is left of `wanted` (m/s) when a carrier may not leave its room: the
