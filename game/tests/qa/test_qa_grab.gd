@@ -443,6 +443,25 @@ func test_thrown_enemy_passes_through_others_hitting_each_once_for_25() -> bool:
 	return true
 
 
+## Rules 2.10 (R-15, decided): «on the way» is an enemy whose body comes within
+## 0.25 m of the body of the flying one - for two creeps, centres closer than 1.05 m.
+func test_the_way_of_a_throw_is_its_body_and_0_25_m() -> bool:
+	await _setup(1318, {&"creep/hp": 500.0})
+	var thrown := spawn(&"creep", _ahead(1.5, 0.0))
+	var near := spawn(&"creep", HERO + Vector3(3.5, 0.0, 0.9))
+	var off := spawn(&"creep", HERO + Vector3(4.5, 0.0, -1.25))
+	await physics_frames(2)
+	check(await _take(thrown), "control: grabbed")
+	await tap(&"grab")
+	while thrown.is_thrown():
+		await physics_frames(1)
+	check(flat_distance(thrown.global_position, _ahead(1.5, 0.0)) > 5.0, "control: the thrown creep flew its 6 m along the aim")
+	check_eq(hits_on(near).size(), 1, "§2.10 a creep 0.9 m beside the line of the flight (centres closer than 1.05 m) is hit")
+	check(hits_on(off).is_empty(), "§2.10 a creep 1.25 m beside it (centres farther than 1.05 m) is not")
+	await finish()
+	return true
+
+
 func test_thrown_enemy_stops_at_a_brute_who_takes_25() -> bool:
 	await _setup(1315)
 	var thrown := spawn(&"creep", _ahead(1.5, 0.0))

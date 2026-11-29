@@ -314,6 +314,44 @@ func test_drum_records_of_a_room() -> bool:
 	return true
 
 
+## Rules 12.3 (R-17, decided): «the seconds a ready drum went unused» are the
+## readiness with enemies alive that ended without a shot - by the room being
+## cleared, say. Room 1·1: the drum stands ready 1.5 s and fires (a delay, not
+## unused); ready again, 2 s go by and the room is cleared under it (2 s unused);
+## the time after, with nobody left, is not counted.
+func test_unused_ready_seconds_are_readiness_that_ended_without_a_shot() -> bool:
+	await _start(2411, FAST.merged({&"creep/damage": 0.0}))
+	await game_seconds(1.5)
+	await tap(&"drum_fire")
+	check_eq(fired.size(), 1, "control: the shot")
+	drum.advance(drum.cooldown_left() + 0.001)
+	check(drum.is_ready(), "control: ready again")
+	var ready_from := clock.now
+	await game_seconds(2.0)
+	# Both waves die; the readiness ends with the last enemy (the room is called
+	# cleared a moment later, with nobody alive: that moment is not counted).
+	var unused := -1.0
+	for tick in 600:
+		for enemy in waves.get_enemies():
+			if is_instance_valid(enemy) and (enemy as Enemy).is_active():
+				kill(enemy)
+		await physics_frames(1)
+		if unused < 0.0 and waves.wave_index == waves.wave_count - 1 and waves.alive_count() == 0:
+			unused = clock.now - ready_from
+		if director.state != RunDirector.State.FIGHT:
+			break
+	check_eq(director.state, RunDirector.State.CLEARED, "control: the room is cleared while the drum is ready")
+	check(drum.is_ready(), "control: no shot was fired since")
+	await game_seconds(3.0)
+	var room := _room(_read(), 0)
+	var delays: Array = room.get("fire_delays_sec", [])
+	check(delays.size() == 1 and absf(float(delays[0]) - 1.5) < 0.1, "§12.3 the readiness ended by the shot is a delay of 1.5 s: %s" % [delays])
+	check_near(float(room.get("drum_ready_unused_sec", -1.0)), unused, "§12.3 the readiness ended by the clearing is unused: %.2f s, up to the death of the last enemy; nothing after it" % unused, 0.05)
+	await finish()
+	_cleanup_dir()
+	return true
+
+
 func test_kills_under_rage_and_a_chain_without_a_target() -> bool:
 	await _start(2405, {&"drum/mode": 1.0, &"drum/misfire_per_strong": 0.0})
 	await stage()

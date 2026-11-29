@@ -99,6 +99,43 @@ func test_creep_winds_up_0_4_s_from_2_m_lunges_100_deg_1_6_m_for_8_and_rests_0_6
 	return true
 
 
+## Rules 7 (R-16, decided): the lunge is a dash of 2.4 m (12 m/s x 0.2 s) along the
+## direction fixed when the windup begins; it hits in a 100° arc 1.6 m from where
+## the creep is at that moment. Straight ahead it reaches 2.4 + 1.6 = 4.0 m from
+## where the windup began. A hero beside the way is hit only while the creep is
+## still behind him: 1.0 m aside the arc and the 1.6 m meet, 1.5 m aside never.
+## The hero is put in place once the windup has fixed the direction.
+func test_the_creep_lunges_2_4_m_and_strikes_1_6_m_from_where_it_is() -> bool:
+	var cases: Array[Array] = [
+		# Metres ahead along the attack, metres aside, hit.
+		[9.0, 6.0, false], [3.6, 0.0, true], [4.4, 0.0, false], [2.0, 1.0, true], [2.0, 1.5, false],
+	]
+	for row: Array in cases:
+		await _setup(1810, {&"creep/hp": 500.0})
+		var creep := spawn(&"creep", HERO + Vector3(4.0, 0.0, 0.0), true) as Creep
+		var waited := 0
+		while creep.state != Creep.State.WINDUP and waited < 180:
+			await physics_frames(1)
+			waited += 1
+		check_eq(creep.state, Creep.State.WINDUP, "control: the creep winds up")
+		var start := creep.global_position
+		var forward := flat(player.global_position - start).normalized()
+		var side := Vector3(-forward.z, 0.0, forward.x)
+		place_player(start + forward * float(row[0]) + side * float(row[1]))
+		var hp := player.health.hp
+		while creep.state == Creep.State.WINDUP or creep.state == Creep.State.LUNGE:
+			await physics_frames(1)
+		var label := "§7 the hero %.1f m ahead, %.1f m aside" % [row[0], row[1]]
+		if row[0] == 9.0:
+			# Nobody in the way: the whole dash.
+			check_near(flat_distance(creep.global_position, start), 2.4, "§7 the lunge carries the creep 2.4 m", 0.15)
+			check(flat(creep.global_position - start).normalized().dot(forward) > 0.99, "§7 along the direction fixed at the start of the windup")
+		else:
+			check_eq(player.health.hp < hp, row[2], "%s is %s" % [label, "hit" if row[2] else "missed"])
+		await finish()
+	return true
+
+
 func test_brute_slams_a_3_2_m_circle_after_1_1_s_for_25_and_rests_1_2_s() -> bool:
 	await _setup(1804)
 	var brute := spawn(&"brute", HERO + Vector3(5.0, 0.0, 0.0), true) as Brute

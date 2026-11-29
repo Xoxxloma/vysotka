@@ -98,6 +98,8 @@ const RULES: Dictionary[StringName, float] = {
 	&"creep/damage": 8.0,
 	&"creep/attack_range": 2.0,
 	&"creep/windup": 0.4,
+	&"creep/lunge_speed": 12.0,
+	&"creep/lunge_duration": 0.2,
 	&"creep/hit_range": 1.6,
 	&"creep/hit_arc_deg": 100.0,
 	&"creep/recovery": 0.6,
