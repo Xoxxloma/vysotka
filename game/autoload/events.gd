@@ -37,3 +37,19 @@ signal hunt_runner_started(runner: Node3D, speaker: Node3D)
 ## `caller` reached `speaker` and asks for a call. HuntDirector answers with
 ## hunt_call_started when the call begins; no answer means the call was refused.
 signal hunt_call_requested(caller: Node3D, speaker: Node3D)
+## Leaving a floor of a level (docs/features/levels/design.md). Emitted by ExitDirector.
+## The player came to the lift doors: they open in `wait_sec`.
+signal exit_lift_called(lift: Node3D, wait_sec: float)
+## The doors are open; `cargo_count` enemies step out of the cabin.
+signal exit_lift_opened(lift: Node3D, cargo_count: int)
+## `count` enemies ride in the lift and have not stepped out yet.
+signal exit_cargo_changed(count: int)
+signal exit_slab_broken(slab: Node3D)
+## The player left the floor: `kind` is &"lift" or &"hole".
+signal exit_taken(kind: StringName)
+## A carrier died at `at`. Emitted by the enemy.
+signal carrier_died(enemy: Node3D, at: Vector3)
+## An implant case lies on the floor. Emitted by RunDirector.
+signal implant_case_dropped(case: Node3D)
+## The player picked the case up. Emitted by the case.
+signal implant_case_taken(case: Node3D)
