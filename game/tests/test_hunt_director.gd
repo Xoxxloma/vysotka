@@ -451,3 +451,22 @@ func test_a_request_is_refused_when_the_hunt_cannot_call() -> bool:
 	check(_started.is_empty(), "no call was announced")
 	_teardown()
 	return true
+
+
+func test_switching_the_hunt_off_is_said_once_even_with_nothing_in_progress() -> bool:
+	_build()
+	_start_big_floor()
+	_hunt.advance(0.1)
+	check(_stopped.is_empty(), "a quiet floor says nothing")
+	Tuning.add_modifier(SOURCE, &"hunt/enabled", Tuning.Op.SET, 0.0)
+	_hunt.advance(0.1)
+	check_eq(_stopped.size(), 1, "switched off with a snitch possibly on his way: hunt_stopped is sent")
+	_hunt.advance(1.0)
+	check_eq(_stopped.size(), 1, "once")
+	Tuning.add_modifier(SOURCE, &"hunt/enabled", Tuning.Op.SET, 1.0)
+	_hunt.advance(0.1)
+	Tuning.add_modifier(SOURCE, &"hunt/enabled", Tuning.Op.SET, 0.0)
+	_hunt.advance(0.1)
+	check_eq(_stopped.size(), 2, "and again after it was switched on and off")
+	_teardown()
+	return true

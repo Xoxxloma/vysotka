@@ -56,6 +56,8 @@ var _caller: Node3D
 var _held: bool = false
 ## False: calls start only on request, the meter stays empty.
 var _timed: bool = true
+## The hunt switch as the last step saw it.
+var _was_enabled: bool = true
 ## Which loudspeaker calls next.
 var _rng: RandomNumberGenerator
 ## Who comes. A stream of its own: stopping a call must not change which loudspeaker calls next.
@@ -118,6 +120,8 @@ func start_floor(plan: FloorPlan) -> void:
 	if _speakers.is_empty():
 		return
 	state = State.RISING
+	# A hunt that is off when the floor starts has nothing to take back.
+	_was_enabled = _tuned(&"hunt/enabled") >= 0.5
 
 
 ## Ends the hunt on this floor: the call in progress is dropped without a wave.
@@ -135,10 +139,14 @@ func advance(delta: float) -> void:
 		return
 	if _tuned(&"hunt/enabled") < 0.5:
 		# Switched off in the debug HUD: quiet, and ready to start over when switched on.
-		if state == State.CALLING or level > 0.0:
+		# Said once, also when nothing was in progress: a snitch may be on his way,
+		# and whatever shows him must go.
+		if _was_enabled or state == State.CALLING or level > 0.0:
 			state = State.RISING
 			_calm()
+		_was_enabled = false
 		return
+	_was_enabled = true
 	# With nobody left to fight the floor is as good as cleared: the house stops
 	# counting and a call in progress is dropped.
 	if not _waves.is_running() or _waves.alive_count() == 0:
