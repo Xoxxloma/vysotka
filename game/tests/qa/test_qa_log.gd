@@ -555,3 +555,96 @@ func test_settings_save_without_the_session_and_reset_starts_a_new_run() -> bool
 	await finish()
 	_cleanup_dir()
 	return true
+
+
+## Waits until the hero has lost `wanted` health (limit `seconds`); the loss.
+func _until_hurt(from_hp: float, wanted: float, seconds: float) -> float:
+	var until := clock.now + seconds
+	while clock.now < until and from_hp - player.health.hp < wanted - 0.001:
+		await physics_frames(1)
+	return from_hp - player.health.hp
+
+
+## D-038, E (b77fe58): §12.3 «урон героя ... полученный урон» by who and with
+## what - damage_taken_by / hits_taken_by: creep_lunge, brute_circle,
+## brute_piston, thrower_bottle, puddle (apart: the fire outlives its thrower),
+## other. Each enemy's blow lands once, with the numbers of rules 7.
+func test_the_hero_s_damage_by_attack() -> bool:
+	await _start(2410, {&"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0})
+	await stage()
+	# [role, distance, the loss to wait for]: the lunge 8, the circle 25, the piston 20.
+	for row: Array in [[&"creep", 3.0, 8.0], [&"brute", 2.0, 25.0], [&"brute", 5.0, 20.0]]:
+		place_player(HERO)
+		var enemy := spawn(row[0], HERO + Vector3(float(row[1]), 0.0, 0.0), true)
+		var hp := player.health.hp
+		var lost := await _until_hurt(hp, row[2], 4.0)
+		check_near(lost, row[2], "control: the %s from %.0f m hit the hero for %.0f" % [row[0], row[1], row[2]], 0.001)
+		kill(enemy)
+		await game_seconds(0.8)
+	# The thrower: one bottle (10) and its puddle (4 x 4); the thrower dies once
+	# the bottle has landed, before its next throw.
+	place_player(HERO)
+	var thrower := spawn(&"thrower", HERO + Vector3(8.0, 0.0, 0.0), true)
+	var hp := player.health.hp
+	check_near(await _until_hurt(hp, 10.0, 4.5), 10.0, "control: the bottle hit the hero for 10")
+	kill(thrower)
+	check_near(await _until_hurt(hp, 26.0, 2.5), 26.0, "control: its puddle burned the hero for 16 more")
+	await game_seconds(0.3)
+	var room := _room(_read(), 0)
+	var by_damage: Dictionary = room.get("damage_taken_by", {})
+	var by_hits: Dictionary = room.get("hits_taken_by", {})
+	var wanted := {"creep_lunge": [8.0, 1], "brute_circle": [25.0, 1], "brute_piston": [20.0, 1], "thrower_bottle": [10.0, 1], "puddle": [16.0, 4]}
+	for attack: String in wanted:
+		check_near(by_damage.get(attack, -1.0), wanted[attack][0], "§12.3 damage_taken_by.%s" % attack, 0.01)
+		check_eq(by_hits.get(attack, -1.0), float(wanted[attack][1]), "§12.3 hits_taken_by.%s" % attack)
+	check_eq(by_damage.get("other", -1.0), 0.0, "§12.3 nothing filed as other")
+	var total := 0.0
+	for attack: String in by_damage:
+		total += float(by_damage[attack])
+	check_near(total, room.get("damage_taken", -1.0), "§12.3 the split adds up to the damage taken", 0.02)
+	check_eq(room.get("hits_taken"), 8.0, "§12.3 the hits taken: 1 + 1 + 1 + 1 + 4")
+	await finish()
+	_cleanup_dir()
+	return true
+
+
+## Rules 7: the bottle lands even when its thrower died in its flight. Its 10
+## are the thrower's bottle all the same.
+func test_the_bottle_of_a_dead_thrower_is_still_the_thrower_s() -> bool:
+	await _start(2412, {&"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0})
+	await stage()
+	place_player(HERO)
+	var thrower := spawn(&"thrower", HERO + Vector3(8.0, 0.0, 0.0), true)
+	var until := clock.now + 4.0
+	while clock.now < until and main.get_tree().get_nodes_in_group(FireBottle.GROUP).is_empty():
+		await physics_frames(1)
+	kill(thrower)
+	var hp := player.health.hp
+	check_near(await _until_hurt(hp, 10.0, 2.0), 10.0, "control: the bottle of the dead thrower hit the hero for 10")
+	await game_seconds(0.1)
+	var by_damage: Dictionary = _room(_read(), 0).get("damage_taken_by", {})
+	# ДЕФЕКТ Q-7: урон бутылки, долетевшей после смерти метателя, лог пишет в «other»
+	# (у удара нет источника), а не в «thrower_bottle»; лужа такой бутылки - в «puddle».
+	check(is_equal_approx(by_damage.get("other", -1.0), 10.0) and is_equal_approx(by_damage.get("thrower_bottle", -1.0), 0.0),
+		"ДЕФЕКТ Q-7: §12.3 the bottle of a dead thrower should be filed as thrower_bottle; it is filed as other: %s" % [by_damage])
+	await finish()
+	_cleanup_dir()
+	return true
+
+
+## §12.4 «смерть — комната и кто убил»: the death names the attack of the last hit.
+func test_the_death_names_the_attack() -> bool:
+	await _start(2411, {&"psychosis/bonus_max": 0.0, &"brute/damage": 500.0, &"wave/spawn_telegraph": 0.0})
+	await stage()
+	place_player(HERO)
+	spawn(&"brute", HERO + Vector3(2.0, 0.0, 0.0), true)
+	var until := clock.now + 4.0
+	while clock.now < until and not player.health.is_dead():
+		await physics_frames(1)
+	check(player.health.is_dead(), "control: the brute's circle killed the hero")
+	await frames(2)
+	var death := _events(_read(), "death")
+	check(death.size() == 1 and death[0].get("killer") == "Громила" and death[0].get("attack") == "brute_circle", "§12.4 the death: the brute, with its circle: %s" % [death])
+	await finish()
+	_cleanup_dir()
+	return true

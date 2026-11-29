@@ -241,3 +241,30 @@ func test_the_bar_hangs_over_the_brute_while_there_is_a_stance() -> bool:
 	check(top > head, "§7 the bar is over the brute's head: %.2f m" % top)
 	await finish()
 	return true
+
+
+## Rules 7 (R-22, cfb7fe5): while the break keeps the brute stunned, the stance
+## does not fill - no chain of breaks. A finisher in the 2 s adds nothing; the
+## first after them adds 50 again.
+func test_while_broken_the_stance_does_not_fill() -> bool:
+	await _setup(3009, EXACT)
+	var brute := spawn(&"brute", Vector3(0.0, 0.0, 2.0))
+	var stance := stance_of(brute)
+	for series in 2:
+		await _face(brute)
+		await _punches(3)
+		await game_seconds(0.3)
+	check(brute.is_stunned() and stance.is_broken(), "control: two finishers broke the stance")
+	var broke := clock.now
+	await _face(brute)
+	await _punches(3)
+	check(brute.is_stunned(), "control: the third finisher landed inside the 2 s (%.2f s)" % (clock.now - broke))
+	check_near(stance.stance, 0.0, "§7 while broken, a finisher adds nothing", 0.001)
+	while brute.is_stunned():
+		await physics_frames(1)
+	await game_seconds(0.3)
+	await _face(brute)
+	await _punches(3)
+	check_near(stance.stance, 50.0, "§7 after the stun the finisher adds 50 again", 0.001)
+	await finish()
+	return true

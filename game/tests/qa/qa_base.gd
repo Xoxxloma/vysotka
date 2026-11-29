@@ -22,6 +22,7 @@ const ROLE_SCENES: Dictionary[StringName, PackedScene] = {
 	&"creep": preload("res://enemies/creep.tscn"),
 	&"brute": preload("res://enemies/brute.tscn"),
 	&"support": preload("res://enemies/support.tscn"),
+	&"thrower": preload("res://enemies/thrower.tscn"),
 }
 const KNOB_PREFIX := "qa:"
 const TICK := 1.0 / 60.0
