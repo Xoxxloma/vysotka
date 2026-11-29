@@ -144,6 +144,8 @@ func setup_with_model(title: String, scene: Node3D, height: float, outline_color
 		_meshes.append(node as MeshInstance3D)
 		(node as MeshInstance3D).layers = 1 << (CHARACTER_LAYER - 1)
 	triangles = ArtGlb.triangle_count(model)
+	# The toon look of the characters (art_toon.gd, game-developer2's): its own materials, key T.
+	preload("res://art_test/art_toon.gd").attach(model)
 	spot = _make_spot(spot_color, footprint_radius())
 	add_child(spot)
 	_label = Label3D.new()

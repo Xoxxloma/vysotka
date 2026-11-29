@@ -8,6 +8,7 @@
 #   powershell -ExecutionPolicy Bypass -File tools\art_test.ps1
 #   powershell -ExecutionPolicy Bypass -File tools\art_test.ps1 -Pair -Zoom   # the two side by side, close up
 #   powershell -ExecutionPolicy Bypass -File tools\art_test.ps1 -Highlight spot   # outline, spot, focus or none
+#   powershell -ExecutionPolicy Bypass -File tools\art_test.ps1 -Toon off      # characters as Meshy painted them: off, bands or ink (the default)
 #   powershell -ExecutionPolicy Bypass -File tools\art_test.ps1 -Room arena      # the first plain arena
 #   powershell -ExecutionPolicy Bypass -File tools\art_test.ps1 -Crowd 8         # 6 creeps and 2 brutes round the hero
 #   powershell -ExecutionPolicy Bypass -File tools\art_test.ps1 -Yaw 45          # the camera turned, as on the concepts
@@ -15,6 +16,7 @@
 #
 # Keys in the scene: WASD the hero (Shift: slowly), O the next highlight, C the crowd on / off,
 # P a blow that throws a creep back (the one in focus, or the nearest),
+# T the look of the characters (Meshy, light in steps, steps and ink),
 # Y the camera turned by 45 degrees / back, G a glitch on the monitors, L the captions,
 # Z close up, 1 / 2 the hero's animations, 3 / 4 the brute's, 0 back to walking, H the help.
 param(
@@ -24,6 +26,9 @@ param(
     # How the characters are picked out: outline, spot, focus or none.
     [ValidateSet("", "outline", "spot", "focus", "none")]
     [string]$Highlight = "",
+    # How the characters are drawn: off, bands or ink (art_toon.gd; ink by default).
+    [ValidateSet("", "off", "bands", "ink")]
+    [string]$Toon = "",
     # Which room: gutted_flat (the default), gutted_flat_hole or arena.
     [ValidateSet("", "gutted_flat", "gutted_flat_hole", "arena")]
     [string]$Room = "",
@@ -53,6 +58,7 @@ if ($Pair) { $userArgs += "pair" }
 if ($Zoom) { $userArgs += "zoom" }
 if ($NoOutline) { $userArgs += "outline=off" }
 if ($Highlight) { $userArgs += "highlight=$Highlight" }
+if ($Toon) { $userArgs += "toon=$Toon" }
 if ($Room) { $userArgs += "room=$Room" }
 if ($Crowd -ge 0) { $userArgs += "crowd=$Crowd" }
 if ($Yaw -ne 0) { $userArgs += "yaw=$Yaw" }
