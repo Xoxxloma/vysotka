@@ -281,6 +281,30 @@ func test_shock_is_exactly_10_past_psychosis_and_casing_never_kills_and_stuns_0_
 	return true
 
 
+## Rules 6: the rage of a high glitch lasts 5 s - still on at 4.9, off at 5.1 -
+## and the brute's rest after its slam is 0.6 x 1.2 s while it lasts.
+func test_enrage_lasts_5_s_and_shortens_the_brute_s_rest() -> bool:
+	var knobs := {&"drum/mode": 1.0, &"psychosis/start_accumulated": 61.0, &"brute/damage": 0.0}
+	await start_main(1722, knobs)
+	no_hit_stop()
+	await stage()
+	place_player(Vector3(-3.0, 0.0, 2.0))
+	var brute := spawn(&"brute", Vector3(0.5, 0.0, 2.0), true)
+	await physics_frames(2)
+	await _glitch()
+	var enraged_at := clock.now - TICK
+	check(brute.is_enraged(), "control: psychosis 70, the glitch enrages the brute")
+	var rest := await _state_time(brute, Brute.State.RECOVERY, 4.0)
+	check(clock.now - enraged_at < 4.9, "control: the rest was measured inside the rage")
+	check_near(rest, 1.2 * 0.6, "§6 enraged, a brute rests 0.6 x 1.2 s after its slam", 2.0 * TICK)
+	await game_seconds(4.9 - (clock.now - enraged_at))
+	check(brute.is_enraged(), "§6 the rage is still on 4.9 s after the glitch")
+	await game_seconds(0.2)
+	check(not brute.is_enraged(), "§6 and over at 5.1 s")
+	await finish()
+	return true
+
+
 ## The speed of `enemy` over `seconds` of walking (metres per second of game time).
 func _speed(enemy: Enemy, seconds: float) -> float:
 	var from := enemy.global_position

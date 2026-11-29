@@ -257,8 +257,13 @@ func test_drum_records_of_a_room() -> bool:
 	await tap(&"drum_fire")  # chamber 1 misfires by the tax
 	unknob(&"drum/misfire_per_strong")
 	ready.call()
-	await tap(&"drum_spin")
+	await tap(&"drum_spin")  # under the hammer: chamber 2, the rage installed above
 	ready.call()
+	# Two dashes (rules 12.3: the dash presses are counted too).
+	await tap(&"dash")
+	await game_seconds(0.8)
+	await tap(&"dash")
+	await game_seconds(0.2)
 	var log := _read()
 	var room := _room(log, 0)
 	var shots: Array = room.get("shots", [])
@@ -286,7 +291,9 @@ func test_drum_records_of_a_room() -> bool:
 	var under: Array = room.get("clicks_under_hammer", [])
 	check(under.size() == 1 and under[0].get("chamber") == 3.0 and under[0].get("module") == "chain", "§12.3 what was under the hammer at the click: %s" % [under])
 	check_eq(room.get("spins"), 1.0, "§12.3 one spin")
-	check_eq((room.get("spins_under_hammer", []) as Array).size(), 1, "§12.3 what was under the hammer at the spin")
+	var spun_under: Array = room.get("spins_under_hammer", [])
+	check(spun_under.size() == 1 and spun_under[0].get("chamber") == 2.0 and spun_under[0].get("module") == "rage", "§12.3 what was under the hammer at the spin (chamber 2, the rage): %s" % [spun_under])
+	check_eq(room.get("presses", {}).get("dash"), 2.0, "§12.3 the dash presses")
 	check_eq(room.get("presses", {}).get("drum_fire"), 6.0, "§12.3 every F press, also the one on cooldown (6)")
 	check_eq(room.get("q_presses", {}).get("with_enemies"), 1.0, "§12.3 Q presses with enemies")
 	check_eq(room.get("r_presses", {}).get("with_enemies"), 1.0, "§12.3 R presses with enemies")
@@ -437,17 +444,42 @@ func test_restart_and_victory_end_their_runs() -> bool:
 	return true
 
 
+## Rules 12.2: the label is typed into the field of the F1 panel and kept between
+## launches of the game. The next launch is played by what the game does when it
+## starts: it reads the label it kept (RunLog.restore_player_label, once a launch).
 func test_the_label_is_kept_for_the_next_launch() -> bool:
 	_dir = _log_dir()
 	DirAccess.make_dir_recursive_absolute(_dir)
 	var label_before := RunLog.player_label
 	var path_before := RunLog.label_path
+	var restored_before: bool = RunLog._label_restored
 	RunLog.label_path = _dir.path_join("host_qa.cfg")
-	RunLog.set_player_label("Аня")
-	check_eq(RunLog.read_player_label(RunLog.label_path), "Аня", "§12.2 the label typed in the panel is kept for the next launch")
+	await start_main(2410)
+	var panel := main.get(&"hud") as DebugHud
+	await press_key(KEY_F1)
+	await click(panel.get_label_field())
+	for code: Key in [KEY_Q, KEY_A, KEY_2]:
+		var event := InputEventKey.new()
+		event.physical_keycode = code
+		event.keycode = code
+		event.unicode = [0x51, 0x41, 0x32][[KEY_Q, KEY_A, KEY_2].find(code)]
+		for pressed: bool in [true, false]:
+			event = event.duplicate()
+			event.pressed = pressed
+			Input.parse_input_event(event)
+			await frames(1)
+	await press_key(KEY_ENTER)
+	check_eq(RunLog.player_label, "QA2", "control: the label typed in the panel")
+	await press_key(KEY_F1)
+	await finish()
+	# The next launch: the game starts with no label in memory and reads the kept one.
+	RunLog.player_label = ""
+	RunLog._label_restored = false
+	RunLog.restore_player_label()
+	check_eq(RunLog.player_label, "QA2", "§12.2 the label typed in the panel is there at the next launch")
 	RunLog.player_label = label_before
 	RunLog.label_path = path_before
-	check(true, "control")
+	RunLog._label_restored = restored_before
 	_cleanup_dir()
 	return true
 
@@ -479,7 +511,7 @@ func test_settings_save_without_the_session_and_reset_starts_a_new_run() -> bool
 	restarts.clear()
 	await click(panel.find_child("Reset", true, false) as Button)
 	check_near(Tuning.base(&"fists/damage", 10.0), 10.0, "§12.6 «Сбросить» puts the values back")
-	check(not FileAccess.file_exists(file), "§12.6 and removes the file")
+	check(not FileAccess.file_exists(file), "not in the rules (§12.6 says only that it starts a new run): «Сбросить» removes the file")
 	check_eq(restarts, [0] as Array[int], "§12.6 «Сбросить» starts a new run")
 	await press_key(KEY_F1)
 	await finish()

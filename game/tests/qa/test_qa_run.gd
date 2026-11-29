@@ -350,6 +350,7 @@ func test_death_ends_the_run_and_a_new_run_starts_with_the_starting_drum() -> bo
 	var ended: Array[Dictionary] = []
 	director.run_ended.connect(func(summary: Dictionary) -> void: ended.append(summary))
 	var asked: Array[int] = []
+	check(director.restart_requested.is_connected(main.restart), "control: a restart of the run is main.restart(), a reload of the scene with the seed asked for")
 	director.restart_requested.disconnect(main.restart)
 	director.restart_requested.connect(func(run_seed: int) -> void: asked.append(run_seed))
 	player.health.invulnerable = false
@@ -364,7 +365,8 @@ func test_death_ends_the_run_and_a_new_run_starts_with_the_starting_drum() -> bo
 	director.request_restart(false)
 	check_eq(asked, [1912] as Array[int], "§8.7 the same run again keeps the seed")
 	await finish()
-	# The new run (what the reloaded scene does): the first room, the starting drum and psychosis.
+	# The new run: the scene loaded again with that seed, as main.restart() does. That it
+	# starts fresh is how a reload works; what this checks is what a fresh scene holds.
 	await _start(asked[0] if asked.size() == 1 else 1912)
 	check_eq(room_label(), "1·1", "§8.7 a new run starts in the first room of the first level")
 	check_eq(drum.drum.module_ids(), [&"wave", &"chain", &"stim"] as Array[StringName], "§8.7 with the starting drum")
@@ -380,15 +382,19 @@ func test_death_on_the_second_level_sends_the_new_run_back_to_1_1() -> bool:
 	await _play(Door.KIND_FIGHT, 6)
 	check_eq(room_label(), "2·1", "control: on the second level")
 	var asked: Array[int] = []
+	check(director.restart_requested.is_connected(main.restart), "control: a restart of the run is a reload of the scene (main.restart)")
 	director.restart_requested.disconnect(main.restart)
 	director.restart_requested.connect(func(run_seed: int) -> void: asked.append(run_seed))
 	player.health.apply_hit(HitInfo.make(1000.0, HitInfo.KIND_AREA))
 	await physics_frames(2)
 	check_eq(director.state, RunDirector.State.DEAD, "§8.7 the run is over")
 	director.request_restart(true)
+	check_eq(asked.size(), 1, "§8.7 the end screen asks for a new run")
+	check_eq(Tuning.f(&"run/start_level", 1.0), 1.0, "§8.7 nothing of the death moved the start of the next run to the second level")
 	await finish()
+	# The scene loaded again, as main.restart() does.
 	await _start(asked[0] if asked.size() == 1 and asked[0] != 0 else 1923)
-	check_eq(room_label(), "1·1", "§8.7 the new run starts in 1·1")
+	check_eq(room_label(), "1·1", "§8.7 the reloaded run starts in 1·1")
 	await finish()
 	return true
 

@@ -422,10 +422,14 @@ func test_thrown_enemy_passes_through_others_hitting_each_once_for_25() -> bool:
 	await physics_frames(2)
 	check(await _take(thrown), "control: grabbed")
 	await tap(&"grab")
-	var pushes: Dictionary = {}
+	var stood: Dictionary = {first: first.global_position, second: second.global_position}
 	while thrown.is_thrown():
 		await physics_frames(1)
+	await game_seconds(0.6)
 	var scale := 1.0 + rules_bonus(START_PSYCHOSIS)
+	# Numbers: enemy/knockback_friction 30: a push of 8 m/s slides 8² / 60 = 1.07 m.
+	# The first one only: the second slides into the thrown body landing in front of it.
+	check_near(flat_distance(first.global_position, stood[first]), 8.0 * 8.0 / 60.0, "§2.10 a creep hit by the thrown one slides as a push of 8 m/s does (1.07 m)", 0.15)
 	for victim: Enemy in [first, second]:
 		var hits := hits_on(victim)
 		check_eq(hits.size(), 1, "§2.10 each enemy on the way is hit once")

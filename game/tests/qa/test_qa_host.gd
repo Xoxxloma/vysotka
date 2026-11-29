@@ -167,11 +167,11 @@ func test_restart_from_the_pause_r_same_seed_enter_new() -> bool:
 	await _setup(2205)
 	await press_key(KEY_ESCAPE)
 	await press_key(KEY_R)
-	check_eq(restarts, [2205] as Array[int], "§9 R in the pause menu: the same run again")
+	check_eq(restarts, [2205] as Array[int], "§9 a restart from the pause (R, the game's key; the rules name none): the same run again")
 	check(not tree.paused, "§9 the restart lets the game run")
 	await press_key(KEY_ESCAPE)
 	await press_key(KEY_ENTER)
-	check_eq(restarts, [2205, 0] as Array[int], "§9 Enter in the pause menu: a new run")
+	check_eq(restarts, [2205, 0] as Array[int], "§9 a new run from the pause (Enter, the game's key; the rules name none)")
 	await finish()
 	return true
 
@@ -181,12 +181,12 @@ func test_q_and_r_are_named_only_in_the_revolver() -> bool:
 		await _setup(2206, {&"drum/enabled": row[0], &"drum/mode": row[1]})
 		var label := "drum %s, mode %s" % [row[0], row[1]]
 		var hint := overlay.hud.get_controls_text()
-		check_eq(hint.contains("Q —") and hint.contains("R —"), row[2], "§9 %s: the HUD hint names Q and R only in the revolver" % label)
-		check_eq(hint.contains("F —"), row[3], "§9 %s: F only with a drum" % label)
+		check_eq(hint.contains("Q —") and hint.contains("R —"), row[2], "not in the rules (§9 names keys, not hints): %s: the HUD hint names Q and R only in the revolver" % label)
+		check_eq(hint.contains("F —"), row[3], "not in the rules: %s: the HUD hint names F only with a drum" % label)
 		await press_key(KEY_ESCAPE)
 		var menu := pause.get_controls_text()
-		check_eq(menu.contains("Q —") and menu.contains("R —"), row[2], "§9 %s: the pause menu names Q and R only in the revolver" % label)
-		check_eq(menu.contains("F —") and menu.contains("E —"), row[3], "§9 %s: F and E only with a drum" % label)
+		check_eq(menu.contains("Q —") and menu.contains("R —"), row[2], "not in the rules: %s: the pause menu names Q and R only in the revolver" % label)
+		check_eq(menu.contains("F —") and menu.contains("E —"), row[3], "not in the rules: %s: the pause menu names F and E only with a drum" % label)
 		await press_key(KEY_ESCAPE)
 		await finish()
 	return true

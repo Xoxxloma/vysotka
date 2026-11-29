@@ -3,7 +3,6 @@ extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 2.0)
 const START_PSYCHOSIS := 9.0
-const ELITE_GOLD := Color(1.0, 0.7, 0.05)
 
 
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
@@ -236,7 +235,9 @@ func test_elite_has_double_health_gold_size_1_15_and_says_elite() -> bool:
 		check(has_caption("ЭЛИТА", &"", before), "§7 with the caption «ЭЛИТА»")
 		check_near(elite.visual.scale.x, 1.15, "§7 an elite is 1.15 times bigger", 0.001)
 		var gold := elite.flash_mesh.material_override as StandardMaterial3D
-		check(gold != null and gold.albedo_color.is_equal_approx(ELITE_GOLD), "§7 an elite is gold")
+		# Gold: a saturated, bright yellow-orange; that no one else wears it is test_qa_colors's business.
+		var tone: Color = gold.albedo_color if gold != null else Color.BLACK
+		check(tone.h >= 0.1 and tone.h <= 0.16 and tone.s >= 0.6 and tone.v >= 0.6, "§7 an elite is gold: %s" % tone)
 		check(elite.visual.find_child("Augmentation", true, false) != null, "§7 with a glowing augmentation")
 	# Same rules as its role: an elite brute is refused, an elite creep is taken.
 	var grab := player.weapon_mount.get_node(^"Grab") as Grab

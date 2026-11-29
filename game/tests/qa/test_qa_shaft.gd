@@ -209,6 +209,28 @@ func test_a_push_of_7_mps_at_the_rim_does_not_drop() -> bool:
 	return true
 
 
+## Rules 2.14: 6 m/s where the enemy's centre crosses the edge. A creep whose body
+## touches the rim has its centre 0.45 m from the edge and slows by 30 m/s² on the
+## way (Numbers: enemy/knockback_friction), half a metre a second every 1/60 s.
+## Pushed at 7.3 m/s it crosses the edge at about 5.3 m/s (4.8 if the tick's
+## slowing is counted first) and stays; pushed at 8.2 m/s it crosses at about
+## 6.7 (6.2) and falls. Either way the threshold is held between 5.3 and 6.2.
+func test_the_6_mps_of_the_shaft_are_counted_where_the_centre_crosses_the_edge() -> bool:
+	for row: Array in [[7.3, false], [8.2, true]]:
+		var push: float = row[0]
+		await _setup(1410, {&"creep/hp": 500.0, &"fists/knockback": push})
+		place_player(Vector3(RIM_X, 0.0, -1.95))
+		aim(Vector3.FORWARD)
+		var creep := spawn(&"creep", Vector3(RIM_X, 0.0, -3.55))
+		await physics_frames(2)
+		await tap(&"punch")
+		await game_seconds(0.5)
+		check(not hits_on(creep).is_empty(), "control: the punch at %.1f m/s landed" % push)
+		check_eq(fell.has(creep), row[1], "§2.14 pushed at %.1f m/s from the rim, the creep %s" % [push, "falls: it crosses the edge faster than 6 m/s" if row[1] else "stays: it reaches the edge slower than 6 m/s"])
+		await finish()
+	return true
+
+
 func test_wave_drops_a_creep_but_not_a_brute_at_the_rim() -> bool:
 	# The creep must live through the wave's damage to be able to fall.
 	await _setup(1407, {&"creep/hp": 200.0})

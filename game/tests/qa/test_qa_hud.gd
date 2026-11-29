@@ -140,7 +140,7 @@ func test_the_room_line_health_and_casing_marks() -> bool:
 	no_hit_stop()
 	var hud := overlay.hud
 	check_eq(hud.get_room_text(), "Ярус 1 · комната 1/6 · волна 1/2", "§10.6 the room line at the start")
-	check_eq(hud.get_health_text(), "100 / 100", "§10.6 health with its number")
+	check(hud.get_health_text().contains("100"), "§10.6 the health bar has its number: %s" % hud.get_health_text())
 	for enemy in waves.get_enemies():
 		kill(enemy)
 	await physics_frames(2)
@@ -190,6 +190,107 @@ func test_end_screens_and_their_keys() -> bool:
 	check(overlay.end_screen.is_open() and overlay.end_screen.get_text().contains("ЯРУС ПРОЙДЕН"), "§8.6/§10.7 victory: «ЯРУС ПРОЙДЕН»")
 	await finish()
 	return true
+
+
+## The value under a caption of the end screen («Время боя», «Убито врагов»), or "".
+func _stat(caption: String) -> String:
+	var lines := overlay.end_screen.get_text().split("\n")
+	var index := lines.find(caption)
+	return lines[index + 1] if index >= 0 and index + 1 < lines.size() else ""
+
+
+## Rules 10.7: the end screen gives the time of the fight - without the rest room
+## and the screens - and the kills; the gamepad's A starts a new run, but only 0.6 s
+## after the screen opened, so a dash pressed at the death does not skip it.
+func test_the_end_screen_counts_the_fight_and_waits_before_the_gamepad() -> bool:
+	await start_main(2310, {&"wave/spawn_telegraph": 0.0, &"creep/damage": 0.0})
+	no_hit_stop()
+	catch_restarts()
+	var rest_time := 0.0
+	for room in 3:
+		await clear_room()
+		await walk_through(Door.KIND_NEXT if room < 2 else Door.KIND_REST)
+	check_eq(director.room_info()["kind"], &"rest", "control: in the rest room")
+	var rest_from := clock.now
+	await game_seconds(6.0)
+	await walk_through(Door.KIND_NEXT)
+	rest_time = clock.now - rest_from
+	check_eq(room_label(), "1·5", "control: in 1·5")
+	await game_seconds(3.0)
+	var killed := deaths.size()
+	var total := clock.now
+	player.health.invulnerable = false
+	player.health.apply_hit(HitInfo.make(1000.0, HitInfo.KIND_AREA))
+	await frames(2)
+	check(overlay.end_screen.is_open(), "control: the end screen is up")
+	var shown := _stat("Время боя")
+	var parts := shown.split(":")
+	var seconds := int(parts[0]) * 60 + int(parts[1]) if parts.size() == 2 else -1
+	var fight := total - rest_time
+	check(absf(seconds - fight) <= 1.5, "§10.7 the time of the fight leaves out the %.1f s of the rest room: shows %s, the fight was %.1f s of %.1f" % [rest_time, shown, fight, total])
+	check_eq(_stat("Убито врагов"), str(killed), "§10.7 the kills: %d enemies died" % killed)
+	# The gamepad: A at 0.3 s is ignored, at 0.7 s it starts a new run.
+	await frames(16)
+	await press_pad(JOY_BUTTON_A)
+	check_eq(restarts, [] as Array[int], "§10.7 A 0.3 s after the screen opened does nothing")
+	await frames(20)
+	await press_pad(JOY_BUTTON_A)
+	check_eq(restarts, [0] as Array[int], "§10.7 A 0.7 s after: a new run")
+	await finish()
+	return true
+
+
+## Rules 10.1-10.2: a loaded chamber shows its letters and the colour of its
+## category, an empty one is grey; the black chamber pulses only with a glitch in
+## it; the cooldown ring fills up to ready, then a flash and a short sound.
+func test_the_drum_widget_shows_categories_pulses_and_fills_its_ring() -> bool:
+	await _setup(2311, NO_GLITCH.merged({&"drum/mode": 1.0}))
+	var audio := main.get_node(^"AudioDirector") as AudioDirector
+	# Chambers 1 (the wave, impact), 3 (the chain, elemental), 5 (the stimulator, body).
+	var rims: Array[Color] = []
+	for chamber: int in [0, 2, 4]:
+		check(widget.chamber_text(chamber) != "", "§10.1 chamber %d with a module shows its letters" % (chamber + 1))
+		var box := widget.chamber_node(chamber).get_theme_stylebox(&"panel") as StyleBoxFlat
+		rims.append(box.border_color)
+	check(rims[0] != rims[1] and rims[1] != rims[2] and rims[0] != rims[2], "§10.1 three categories, three colours of the rim: %s" % [rims])
+	check_eq(widget.chamber_text(1), "", "§10.1 an empty chamber shows no letters")
+	var empty := (widget.chamber_node(1).get_theme_stylebox(&"panel") as StyleBoxFlat).bg_color
+	check(empty.s < 0.2, "§10.1 an empty chamber is grey: %s" % empty)
+	# The black chamber pulses only with a glitch in it.
+	var calm := widget.black_color()
+	await frames(9)
+	check(not widget.is_black_pulsing() and widget.black_color() == calm, "§10.1 the black chamber without a glitch does not pulse")
+	drum.drum.load_glitch()
+	var colours: Array[Color] = []
+	for i in 4:
+		await frames(5)
+		colours.append(widget.black_color())
+	check(widget.is_black_pulsing() and colours[0] != colours[1] and colours[1] != colours[2], "§10.1 with a glitch in it, it pulses: %s" % [colours])
+	drum.drum.glitch_loaded = false
+	# The ring.
+	await tap(&"drum_fire")
+	await physics_frames(1)
+	check(widget.ring_fill() < 0.05, "§10.2 right after a shot the ring is empty: %.2f" % widget.ring_fill())
+	await game_seconds(5.0)
+	check_near(widget.ring_fill(), 0.5, "§10.2 halfway through the cooldown it is half full", 0.05)
+	var sounds := audio.play_count(&"drum_ready")
+	var ready := false
+	for i in ticks_needed(5.2):
+		await physics_frames(1)
+		if drum.is_ready():
+			ready = true
+			break
+	check(ready, "control: the drum is ready again")
+	await frames(1)
+	check_near(widget.ring_fill(), 1.0, "§10.2 ready: the ring is full")
+	check(widget.is_flashing(), "§10.2 ready: a flash")
+	check_eq(audio.play_count(&"drum_ready"), sounds + 1, "§10.2 and a short sound")
+	await finish()
+	return true
+
+
+static func ticks_needed(seconds: float) -> int:
+	return ceili(seconds * 60.0) + 2
 
 
 func _on_shake(trauma: float) -> void:

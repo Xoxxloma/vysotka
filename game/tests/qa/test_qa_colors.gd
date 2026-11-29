@@ -1,6 +1,6 @@
 ## Acceptance, rules section 10.8 [АВТОР] and the art bible, section 2: the
 ## signal colours. Red is the enemies and danger only, muted teal the hero only,
-## violet the glitch and psychosis only. The world is cold grey-blue and its
+## violet the glitch and psychosis only; gold, which is no signal, is the elite's alone. The world is cold grey-blue and its
 ## floor and walls are lighter than the characters; a module's category is a
 ## letter and a neutral rim; the black chamber differs in shape too.
 ##
@@ -17,13 +17,16 @@ const HERO := Vector3(-3.0, 0.0, 2.0)
 const RED := &"red"
 const TEAL := &"teal"
 const VIOLET := &"violet"
-const SIGNALS: Array[StringName] = [RED, TEAL, VIOLET]
+## Not a signal of the three, but the elite's alone (rules 7, 10.8: «золото, которого нет больше нигде»).
+const GOLD := &"gold"
+const SIGNALS: Array[StringName] = [RED, TEAL, VIOLET, GOLD]
 ## Who may wear each signal colour (rules 10.8). The dash charges and the caption
 ## naming a module the hero fired are his own; the caption «СБОЙ» is the glitch.
 const ALLOWED: Dictionary[StringName, Array] = {
-	RED: [&"enemy", &"health"],
+	RED: [&"enemy", &"elite", &"health"],
 	TEAL: [&"hero", &"hero_effect", &"drum", &"dash", &"caption:module"],
 	VIOLET: [&"drum_black", &"psychosis", &"glitch", &"caption:glitch"],
+	GOLD: [&"elite", &"caption:elite"],
 }
 
 ## Colours that wear a signal where they must not: "state: owner path source colour".
@@ -43,6 +46,8 @@ static func signal_of(color: Color) -> StringName:
 		return TEAL
 	if color.h >= 0.68 and color.h <= 0.9:
 		return VIOLET
+	if color.h >= 0.1 and color.h <= 0.16 and color.s >= 0.6 and color.v >= 0.6:
+		return GOLD
 	return &""
 
 
@@ -77,6 +82,11 @@ func test_red_teal_and_violet_are_worn_only_by_their_owners() -> bool:
 	check(_signals(fight, brute, "Telegraph", "vertex").has(RED), "§10.8 the brute's slam circle is red")
 	check(_signals(fight, marked, "SpawnMark").has(RED), "§10.8 the spawn mark of an enemy is red")
 	check(_signals(fight, player, "Body").has(TEAL), "§10.8 the hero's body is teal")
+	var gilded := false
+	for enemy in waves.get_enemies():
+		if (enemy as Enemy).is_elite:
+			gilded = gilded or _signals(fight, enemy, "").has(GOLD)
+	check(gilded, "§7/§10.8 the elite is gold")
 	check(_signals(fight, player, "AimPivot").has(TEAL), "§10.8 the hero's aim is teal")
 	var widget := overlay.hud.drum_widget
 	var loaded := _signals(fight, widget, "Chamber0", "panel bg")
@@ -365,7 +375,7 @@ func owner_of(node: Node) -> StringName:
 	var walker := node
 	while walker != null and walker != main:
 		if walker is Enemy:
-			return &"enemy"
+			return &"elite" if (walker as Enemy).is_elite else &"enemy"
 		if walker == player:
 			return &"hero"
 		if walker == effects:

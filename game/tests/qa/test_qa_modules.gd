@@ -276,16 +276,48 @@ func test_casing_two_hits_at_once_spend_one_charge() -> bool:
 
 func test_modules_reach_through_walls() -> bool:
 	# Rules 4, under the table (question R-8 of the first pass, decided): modules
-	# hit through walls and obstacles, only the fists do not. The wave hits a
-	# creep behind the corner of a block.
-	await start_main(1617, EXACT)
-	no_hit_stop()
-	await stage()
-	place_player(Vector3(4.55, 0.0, -2.0))
-	var hidden := spawn(&"creep", Vector3(5.6, 0.0, -3.0))
+	# hit through walls and obstacles, only the fists do not. Every module that
+	# hits an area hits a creep behind the corner of a block (room 1·1: the block
+	# at x 5..7, z -2.5..-0.5; the hero west of it, the creep north of it).
+	for id: StringName in [&"wave", &"heartburst", &"chain", &"uppercut", &"arson"]:
+		await start_main(1617, EXACT.merged({&"creep/hp": 500.0}))
+		no_hit_stop()
+		await stage()
+		place_player(Vector3(4.55, 0.0, -2.0))
+		var hidden := spawn(&"creep", Vector3(5.6, 0.0, -3.0))
+		await physics_frames(2)
+		aim_at(hidden.global_position)
+		await physics_frames(1)
+		await _fire(id)
+		await game_seconds(0.6)
+		check(not hits_on(hidden).is_empty(), "§4 %s reaches a creep behind the corner of a block" % TITLES[id])
+		await finish()
+	return true
+
+
+## The pushes of the modules are real speeds: a creep standing free slides
+## v² / (2 x 30) (Numbers: enemy/knockback_friction) - the ram's 10 m/s 1.67 m,
+## the heartburst's 16 m/s 4.27 m.
+func test_the_pushes_of_the_ram_and_the_heartburst_carry_as_far_as_their_speeds() -> bool:
+	await _setup(1618, {&"creep/hp": 500.0})
+	var rammed := spawn(&"creep", HERO + Vector3(3.0, 0.0, 0.0))
 	await physics_frames(2)
-	await _fire(&"wave")
-	check(not hits_on(hidden).is_empty(), "§4 the wave reaches a creep behind the corner of a block")
+	var from := rammed.global_position
+	await _fire(&"ram")
+	await game_seconds(1.0)
+	check_eq(hits_on(rammed).size(), 1, "control: the ram hit the creep")
+	check_near(flat_distance(rammed.global_position, from), 10.0 * 10.0 / 60.0, "§4 the ram's 10 m/s carry a creep 1.67 m", 0.25)
+	await finish()
+	await _setup(1619, {&"creep/hp": 500.0})
+	var blasted := spawn(&"creep", HERO + Vector3(-3.0, 0.0, 0.0))
+	await physics_frames(2)
+	from = blasted.global_position
+	drum.install(0, &"heartburst")
+	await _fire(&"heartburst")
+	await game_seconds(1.0)
+	check_eq(hits_on(blasted).size(), 1, "control: the heartburst hit the creep")
+	check_near(flat_distance(blasted.global_position, from), 16.0 * 16.0 / 60.0, "§4 the heartburst's 16 m/s carry a creep 4.27 m", 0.3)
+	check(flat(blasted.global_position - from).normalized().dot(Vector3.LEFT) > 0.95, "§4 away from the hero")
 	await finish()
 	return true
 
