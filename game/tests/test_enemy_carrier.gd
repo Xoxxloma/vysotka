@@ -4,6 +4,7 @@ const RAIDER_SCENE := preload("res://enemies/raider.tscn")
 const SHOOTER_SCENE := preload("res://enemies/shooter.tscn")
 const HEAVY_SCENE := preload("res://enemies/heavy.tscn")
 const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
+const LOADOUT_SCENE := preload("res://weapons/loadout.tscn")
 
 const SETTLE_FRAMES := 3
 const TARGET_HP := 50.0
@@ -46,6 +47,15 @@ class TargetStub:
 		collider.shape = shape
 		collider.position.y = 0.9
 		return collider
+
+
+class AimStub:
+	extends Node3D
+
+	var direction: Vector3 = Vector3.FORWARD
+
+	func get_aim_direction() -> Vector3:
+		return direction
 
 
 ## Records Events.carrier_died. Connected by method, so it lets go of Events
@@ -429,4 +439,125 @@ func test_carrier_follows_routes_inside_its_room() -> bool:
 	check(not left_home, "walking round the crate, it stays in the room")
 	check_near(carrier.global_position.x, 4.5, "it got round the crate to the edge nearest to the target", STOP_EPS)
 	check_near(carrier.global_position.z, 0.0, "straight across from it", 0.2)
+	return true
+
+
+# --- a carrier that cannot reach its target keeps out of its fire (flat 5002) -----
+
+## The south wall of HOME, 2 m thick like a wall of a level, with a doorway 4 m
+## wide in the middle; a corridor runs along it to the south.
+func _make_south_wall() -> void:
+	for side: float in [-1.0, 1.0]:
+		var wall := StaticBody3D.new()
+		wall.collision_layer = Layers.WORLD
+		wall.collision_mask = 0
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(8.0, 2.0, 2.0)
+		var collider := CollisionShape3D.new()
+		collider.shape = shape
+		wall.add_child(collider)
+		wall.position = Vector3(side * 6.0, 1.0, 5.0)
+		_world.add_child(wall)
+
+
+## True when a bullet fired from `from` straight at the enemy would reach it.
+func _can_be_shot_from(from: Vector3, enemy: Enemy) -> bool:
+	var stub := AimStub.new()
+	stub.position = from
+	stub.direction = Enemy.flat(enemy.global_position - from).normalized()
+	var loadout := LOADOUT_SCENE.instantiate() as Loadout
+	stub.add_child(loadout)
+	_world.add_child(stub)
+	var hp := enemy.health.hp
+	loadout.gun.try_fire()
+	var hurt := enemy.health.hp < hp
+	stub.queue_free()
+	return hurt
+
+
+func test_melee_carrier_hides_from_a_target_in_the_corridor() -> bool:
+	for scene: PackedScene in [RAIDER_SCENE, HEAVY_SCENE]:
+		_begin()
+		_make_south_wall()
+		# In the corridor, straight in front of the doorway, out of a blow's reach.
+		var target := _make_target(Vector3(0.0, 0.0, 9.0))
+		var carrier := _spawn(scene, Vector3(0.0, 0.0, 0.0), target)
+		var kind := carrier.name
+		await physics_frames(SETTLE_FRAMES)
+		carrier.make_carrier(HOME)
+		check(carrier.has_clear_line(target.global_position), "%s: control: it starts in the target's sight" % kind)
+		var left_home := false
+		for i in 180:
+			await physics_frames(1)
+			left_home = left_home or not _is_home(carrier)
+		check(not left_home, "%s: it stays in its room" % kind)
+		check(not carrier.has_clear_line(target.global_position), "%s: it has gone out of the target's sight, to %s" % [kind, carrier.global_position])
+		check(not _can_be_shot_from(target.global_position, carrier), "%s: a shot through the doorway does not reach it" % kind)
+		check(carrier.global_position.z > 2.0, "%s: it waits by the wall of the door, not at the back of the room" % kind)
+		check(carrier.velocity.length() < 0.1, "%s: and stands still there" % kind)
+		check_near(target.health.hp, TARGET_HP, "%s: the target is not hurt" % kind)
+
+		# Wherever along the corridor the target stops to look in, the carrier
+		# moves out of that line too.
+		for x: float in [-3.0, 2.5, -1.5, 3.5]:
+			target.position = Vector3(x, 0.0, 9.0)
+			for i in 240:
+				await physics_frames(1)
+				left_home = left_home or not _is_home(carrier)
+			check(not carrier.has_clear_line(target.global_position), "%s: from x = %.1f in the corridor it cannot be seen either, it is at %s" % [kind, x, carrier.global_position])
+			check(not _can_be_shot_from(target.global_position, carrier), "%s: nor shot" % kind)
+		check(not left_home, "%s: and it still has not left" % kind)
+	return true
+
+
+func test_melee_carrier_strikes_a_target_in_its_doorway() -> bool:
+	_begin()
+	_make_south_wall()
+	var target := _make_target(Vector3(0.0, 0.0, 9.0))
+	var carrier := _spawn(RAIDER_SCENE, Vector3(0.0, 0.0, 0.0), target)
+	await physics_frames(SETTLE_FRAMES)
+	carrier.make_carrier(HOME)
+	await physics_frames(150)
+	check(not carrier.has_clear_line(target.global_position), "control: the carrier is hiding")
+
+	# One step into the doorway: 1.2 m from the edge of the room.
+	target.position = Vector3(0.0, 0.0, 4.7)
+	var left_home := false
+	var hurt := await _wait_until(func() -> bool:
+		left_home = left_home or not _is_home(carrier)
+		return target.health.hp < TARGET_HP
+	, 240)
+	check(hurt, "the carrier comes out of hiding and strikes a target standing in its doorway")
+	check(not left_home, "without leaving the room")
+
+	# Back in the corridor: it hides again.
+	target.position = Vector3(0.0, 0.0, 9.0)
+	await physics_frames(180)
+	check(not carrier.has_clear_line(target.global_position), "the target stepped back: the carrier is out of sight again")
+	return true
+
+
+func test_shooter_carrier_does_not_hide() -> bool:
+	_begin()
+	_make_south_wall()
+	var target := _make_target(Vector3(0.0, 0.0, 12.0))
+	var carrier := _spawn(SHOOTER_SCENE, Vector3(0.0, 0.0, -2.0), target)
+	await physics_frames(SETTLE_FRAMES)
+	carrier.make_carrier(HOME)
+	check(await _wait_until(func() -> bool: return target.health.hp < TARGET_HP, 300), "a shooter that carries shoots through its doorway")
+	check(carrier.has_clear_line(target.global_position), "and stands where it sees the target")
+	check(_is_home(carrier), "inside its room")
+	return true
+
+
+func test_carrier_with_nowhere_to_hide_waits_at_the_edge() -> bool:
+	_begin()
+	# No walls at all: every place in the room is in sight.
+	var target := _make_target(Vector3(14.0, 0.0, 1.0))
+	var carrier := _spawn(RAIDER_SCENE, Vector3(-2.0, 0.0, 1.0), target)
+	await physics_frames(SETTLE_FRAMES)
+	carrier.make_carrier(HOME)
+	await physics_frames(240)
+	check_near(carrier.global_position.x, 4.5, "it waits at the edge nearest to the target", STOP_EPS)
+	check_near(carrier.global_position.z, 1.0, "straight across from it", STOP_EPS)
 	return true

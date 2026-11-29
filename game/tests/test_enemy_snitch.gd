@@ -773,3 +773,32 @@ func test_snitch_uses_loudspeakers_on_an_inner_wall() -> bool:
 	check(hunt.request_speakers[1] == west, "the one on the west face")
 	check_near(snitch.global_position.x, -1.0 - Snitch.POST_FORWARD, "it stands in front of the west face", 0.25)
 	return true
+
+
+# --- the post is a place, not a neighbourhood (stage 9) ----------------------------
+
+func test_snitch_stands_on_its_post_whichever_way_it_came() -> bool:
+	# Where it stops used to depend on the tick it came within ARRIVE_RADIUS on:
+	# anywhere up to 0.2 m from the post.
+	var stood: Array[Vector3] = []
+	var starts: Array[Vector3] = [START, START + Vector3(0.37, 0.0, 0.23), START + Vector3(0.05, 0.0, 2.11)]
+	for start in starts:
+		_begin()
+		var hunt := FakeHunt.new()
+		_make_speaker(SPEAKER_A)
+		var snitch := _make_snitch(start)
+		var fastest := 0.0
+		for i in RUN_FRAMES:
+			await physics_frames(1)
+			fastest = maxf(fastest, snitch.velocity.length())
+			if not hunt.requests.is_empty():
+				break
+		check(not hunt.requests.is_empty(), "control: it got to the loudspeaker from %s" % start)
+		await physics_frames(SETTLE_FRAMES)
+		stood.append(snitch.global_position)
+		check(fastest <= 6.0 + 0.01, "it never ran faster than snitch/speed on the way, the last step included (%.2f m/s)" % fastest)
+		# From these starts the nearer side of the loudspeaker is the same one.
+		var post := SPEAKER_A + INTO_ROOM * Snitch.POST_FORWARD + Vector3(signf(snitch.global_position.x - SPEAKER_A.x), 0.0, 0.0) * Snitch.POST_SIDE
+		check(Enemy.flat_distance(snitch.global_position, post) <= Snitch.LANDING_EPS, "it stands on the post itself, %.3f m off" % Enemy.flat_distance(snitch.global_position, post))
+	check(Enemy.flat_distance(stood[0], stood[1]) <= 2.0 * Snitch.LANDING_EPS, "two runs end on the same spot")
+	return true

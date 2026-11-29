@@ -48,6 +48,11 @@ const STEER_OFF := 0.2
 const STEER_HEADWAY := 0.25
 ## Nobody further ahead than this can be in the way, whatever the two radii are.
 const STEER_REACH := 4.0
+## Both sides tried this many times and still no way round (a sleeper in a gap
+## the body only just fits): the enemy squeezes through. Until it is clear of
+## other enemies its body neither stops at them nor shoves them. Never through
+## walls or the player.
+const STEER_TRIES := 2
 ## Slower than this, another enemy counts as standing. Faster ones move out of
 ## the way themselves and are left to separation.
 const STEER_SLOW_SPEED := 1.0
@@ -161,6 +166,9 @@ var _steer_patience: float = STEER_FLIP_SEC
 ## Where the body was a tick ago: a body pressed into a wall keeps its velocity
 ## and goes nowhere, so headway is measured by place.
 var _steer_was_at: Vector3 = Vector3.INF
+var _steer_flips: int = 0
+## True while the body passes through other enemies (see STEER_TRIES).
+var _squeezing: bool = false
 
 static var _search_tick: int = -1
 static var _search_metres: float = 0.0
@@ -239,7 +247,10 @@ func _physics_process(delta: float) -> void:
 	if _home.has_area() and not standing:
 		total = _held_at_home(total, delta)
 	velocity = Vector3(total.x, 0.0, total.z)
-	move_and_slide()
+	# A sleeper nobody struck does not move at all: move_and_slide() would also
+	# push it out of whoever leans on it, a little every tick, off its post.
+	if not (_dormant and velocity == Vector3.ZERO):
+		move_and_slide()
 	_knockback = _knockback.move_toward(Vector3.ZERO, tune(&"enemy/knockback_friction") * delta)
 	if _flash_left > 0.0:
 		_flash_left -= delta
@@ -457,12 +468,17 @@ func _steered(along: Vector3, speed: float, delta: float) -> Vector3:
 	var blocker_to := Vector3.ZERO
 	var blocker_room := 0.0
 	var blocker_ahead := INF
+	var inside_somebody := false
 	for node: Node in get_tree().get_nodes_in_group(GROUP):
 		if node == self or node is not Enemy:
 			continue
 		var other: Enemy = node
 		var to := other.global_position - global_position
 		to.y = 0.0
+		if _squeezing:
+			if to.length() < body_radius + other.body_radius + STEER_GAP and other._takes_space() and not other.slips_through:
+				inside_somebody = true
+			continue
 		var ahead := to.dot(along)
 		# Most of the floor is far away or behind: dropped before anything else is asked.
 		if ahead <= 0.0 or ahead >= blocker_ahead or ahead > STEER_REACH:
@@ -477,6 +493,13 @@ func _steered(along: Vector3, speed: float, delta: float) -> Vector3:
 		blocker_to = to
 		blocker_room = room
 		blocker_ahead = ahead
+	if _squeezing:
+		if not inside_somebody:
+			_squeezing = false
+			collision_layer |= Layers.ENEMY_BODY
+			collision_mask |= Layers.ENEMY_BODY
+			_repath_left = 0.0
+		return along
 	if blocker_ahead == INF:
 		if _steer_side != 0.0:
 			# Off the route by a body or two: look at it again.
@@ -484,6 +507,7 @@ func _steered(along: Vector3, speed: float, delta: float) -> Vector3:
 			_repath_left = 0.0
 		_steer_blocked = 0.0
 		_steer_patience = STEER_FLIP_SEC
+		_steer_flips = 0
 		return along
 	if _steer_side == 0.0:
 		var aside := blocker_to.dot(right)
@@ -503,6 +527,15 @@ func _steered(along: Vector3, speed: float, delta: float) -> Vector3:
 			_steer_blocked = 0.0
 			_steer_patience *= 2.0
 			_steer_side = -_steer_side
+			_steer_flips += 1
+			if _steer_flips >= STEER_TRIES:
+				_squeezing = true
+				collision_layer &= ~Layers.ENEMY_BODY
+				collision_mask &= ~Layers.ENEMY_BODY
+				_steer_side = 0.0
+				_steer_flips = 0
+				_steer_patience = STEER_FLIP_SEC
+				return along
 	else:
 		_steer_blocked = 0.0
 	var distance := blocker_to.length()
@@ -526,15 +559,19 @@ func _set_route(route: PackedVector3Array, here: Vector3, goal: Vector3) -> void
 	_repath_left = clampf(here.distance_to(goal) * REPATH_SEC_PER_METRE, REPATH_SEC, REPATH_SEC_MAX)
 
 
-## The goal moved to `goal`. True when the route in hand still leads to it:
-## there is a straight walk from its last turn (from the enemy itself when no
-## turn is left), and the end of the route is now `goal`. No search is spent.
+## The goal moved to `goal`. True when no search is needed to follow it: there
+## is a straight walk to it from the enemy itself (the route is now that walk),
+## or from the last turn of the route in hand (only its end changes).
 func _lead_route_to(here: Vector3, goal: Vector3) -> bool:
 	var last := _path.size() - 1
 	if last < 0 or _path_index > last:
 		return false
-	var from := flat(_path[last - 1]) if _path_index < last else here
-	if not nav.is_walkable_line(from, goal):
+	if nav.is_walkable_line(here, goal):
+		_path = PackedVector3Array([goal])
+		_path_index = 0
+		_path_goal = goal
+		return true
+	if _path_index >= last or not nav.is_walkable_line(flat(_path[last - 1]), goal):
 		return false
 	_path[last] = goal
 	_path_goal = goal
