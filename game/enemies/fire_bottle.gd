@@ -8,6 +8,8 @@ class_name FireBottle
 extends Node3D
 
 const BOTTLE_TAG := &"bottle"
+## Every bottle in flight is in this group.
+const GROUP := &"fire_bottles"
 ## The top of the arc over the higher of its ends.
 const ARC_HEIGHT := 2.0
 const TIME_EPSILON := 0.00001
@@ -49,6 +51,7 @@ func setup(p_source: Node, from: Vector3, to: Vector3, p_outline: PackedVector3A
 
 func _ready() -> void:
 	name = "FireBottle"
+	add_to_group(GROUP)
 	top_level = true
 	global_transform = Transform3D.IDENTITY
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF

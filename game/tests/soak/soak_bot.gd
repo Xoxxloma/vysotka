@@ -35,6 +35,15 @@
 ## rest on even seeds, the fight on odd ones. On the install screen it answers
 ## through the director: the first empty chamber.
 ##
+## D-038. A bottle of the thrower is seen REACTION_SEC after it was thrown and
+## its circle (FIRE_MARGIN out) is one more pending circle, landing when the
+## bottle does; a burning puddle is one that lands now, for as long as it
+## burns: the bot leaves it at once and does not walk in. The strip of a brute's
+## piston, seen REACTION_SEC after its windup began and STRIP_MARGIN wider, is
+## left and kept out of the same way; with no way out along the room it runs
+## across the strip's line. A thrower is the first target of all: it throws
+## while it lives and is slower than the bot (rules §7: catch it).
+##
 ## Each run prints its kills by the source of the last hit (Events.enemy_died:
 ## melee, throw, drum) and how many of them went down the shaft: a number about
 ## the balance of the throw against the fists.
@@ -61,6 +70,10 @@ const SLAM_FLEE_SEC := 0.55
 const SLAM_MARGIN := 0.8
 ## Time to spare over the walk out of a circle: when it leaves.
 const FLEE_SPARE_SEC := 0.25
+## How far outside a bottle's circle or a puddle of fire it wants to be (D-038).
+const FIRE_MARGIN := 0.5
+## How far outside the strip of a brute's piston (D-038).
+const STRIP_MARGIN := 0.6
 ## Directions tried for the way out of the circles, and the step along each.
 const EXIT_DIRECTIONS := 16
 const EXIT_STEP := 0.25
@@ -132,6 +145,15 @@ var _meet: Creep = null
 ## the seconds left of each (_danger).
 var _circles: PackedVector3Array = PackedVector3Array()
 var _circles_left: PackedFloat32Array = PackedFloat32Array()
+## The pistons' strips seen pending this tick (grown by STRIP_MARGIN), the seconds
+## left of each and the way each strikes (_danger).
+var _strips: Array[PackedVector2Array] = []
+var _strips_left: PackedFloat32Array = PackedFloat32Array()
+var _strips_along: PackedVector3Array = PackedVector3Array()
+## Instance id of a brute -> game seconds it has been winding up its piston.
+var _pistons: Dictionary[int, float] = {}
+## Instance id of a bottle in flight -> game seconds the bot has seen it.
+var _bottles: Dictionary[int, float] = {}
 ## True when the run this tick is out of a circle (it takes the dash); kept from
 ## tick to tick while the bot is in a pending circle (_danger).
 var _fleeing_circle: bool = false
@@ -445,7 +467,7 @@ func _fight(
 		_set_move(away)
 		_set_action(&"punch", false)
 		_set_action(&"grab", false)
-		_set_action(&"dash", frame % 2 == 0 and _can_dash(player) and (_fleeing_circle or _circles.is_empty()))
+		_set_action(&"dash", frame % 2 == 0 and _can_dash(player) and (_fleeing_circle or (_circles.is_empty() and _strips.is_empty())))
 		return
 	_set_action(&"dash", false)
 	var target := _nearest_enemy(player, waves, use_grab)
@@ -578,11 +600,16 @@ func _danger(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> 
 	_fleeing_circle = false
 	_circles.clear()
 	_circles_left.clear()
+	_strips.clear()
+	_strips_left.clear()
+	_strips_along.clear()
+	_see_fire(step)
 	for enemy in waves.get_enemies():
 		if not is_instance_valid(enemy):
 			continue
 		var brute := enemy as Brute
 		if brute != null:
+			_see_piston(step, brute)
 			if brute.state != Brute.State.TELEGRAPH:
 				_telegraphs.erase(brute.get_instance_id())
 				continue
@@ -609,6 +636,9 @@ func _danger(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> 
 	for known: int in _telegraphs.keys():
 		if not is_instance_id_valid(known):
 			_telegraphs.erase(known)
+	for known: int in _pistons.keys():
+		if not is_instance_id_valid(known):
+			_pistons.erase(known)
 	for known: int in _answers.keys():
 		if not is_instance_id_valid(known):
 			_answers.erase(known)
@@ -621,6 +651,9 @@ func _danger(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> 
 	for index in _circles.size():
 		if _in_circle(here, _circles[index]):
 			soonest = minf(soonest, _circles_left[index])
+	for index in _strips.size():
+		if _in_strip(here, _strips[index]):
+			soonest = minf(soonest, _strips_left[index])
 	var under_circle := soonest < INF
 	if under_circle:
 		var route := _way_out(player, arena, waves)
@@ -637,7 +670,7 @@ func _danger(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> 
 			var out := _next_step(player, arena, route) if not route.is_empty() else Vector3.ZERO
 			if out.length() > 0.05:
 				return out.normalized()
-			# Nowhere to go: straight away from the nearest centre.
+			# Nowhere to go: straight away from the nearest centre, or across a strip.
 			return _away_from_circles(here)
 	if winding.size() == 1 and not under_circle and _can_meet(player, winding[0]):
 		_meet = winding[0]
@@ -672,12 +705,71 @@ static func _in_circle(point: Vector3, circle: Vector3) -> bool:
 	return Vector2(point.x - circle.x, point.z - circle.y).length() < circle.z
 
 
-## True when `point` is inside a pending circle.
+## True when `point` is inside a pending circle or strip.
 func _in_any_circle(point: Vector3) -> bool:
 	for circle in _circles:
 		if _in_circle(point, circle):
 			return true
+	for strip in _strips:
+		if _in_strip(point, strip):
+			return true
 	return false
+
+
+## True when `point` is inside `strip` (a polygon on XZ).
+static func _in_strip(point: Vector3, strip: PackedVector2Array) -> bool:
+	return Geometry2D.is_point_in_polygon(Vector2(point.x, point.z), strip)
+
+
+## `outline` (flat world points) on XZ, grown by `margin`.
+static func _grown(outline: PackedVector3Array, margin: float) -> PackedVector2Array:
+	var polygon := PackedVector2Array()
+	for point in outline:
+		polygon.append(Vector2(point.x, point.z))
+	var grown := Geometry2D.offset_polygon(polygon, margin)
+	return grown[0] if not grown.is_empty() else polygon
+
+
+## A brute winding up its piston: its strip is pending REACTION_SEC after the windup began.
+func _see_piston(step: float, brute: Brute) -> void:
+	var id := brute.get_instance_id()
+	if brute.state != Brute.State.PISTON:
+		_pistons.erase(id)
+		return
+	var shown: float = _pistons.get(id, 0.0) + step
+	_pistons[id] = shown
+	if shown < REACTION_SEC:
+		return
+	var left := brute.tune(&"brute/piston_windup") - shown
+	if brute.has_method(&"piston_left"):
+		left = float(brute.call(&"piston_left"))
+	_strips.append(_grown(brute.piston_outline(), STRIP_MARGIN))
+	_strips_left.append(left)
+	_strips_along.append(brute.piston_direction())
+
+
+## The thrower's fire: a bottle's circle REACTION_SEC after it was thrown, landing
+## when the bottle does; a puddle is a circle that lands now while it burns.
+func _see_fire(step: float) -> void:
+	for node in _tree.get_nodes_in_group(FireBottle.GROUP):
+		var bottle := node as FireBottle
+		if bottle == null or bottle.is_queued_for_deletion():
+			continue
+		var id := bottle.get_instance_id()
+		var shown: float = _bottles.get(id, 0.0) + step
+		_bottles[id] = shown
+		if shown >= REACTION_SEC:
+			_circles.append(Vector3(bottle.landing.x, bottle.landing.z, bottle.radius + FIRE_MARGIN))
+			_circles_left.append(bottle.time_left())
+	for known: int in _bottles.keys():
+		if not is_instance_id_valid(known):
+			_bottles.erase(known)
+	for node in _tree.get_nodes_in_group(FirePuddle.GROUP):
+		var puddle := node as FirePuddle
+		if puddle == null or puddle.is_queued_for_deletion():
+			continue
+		_circles.append(Vector3(puddle.centre.x, puddle.centre.z, puddle.radius + FIRE_MARGIN))
+		_circles_left.append(0.0)
 
 
 ## The way to the nearest point outside every pending circle: a straight walk
@@ -755,8 +847,19 @@ static func _route_length(from: Vector3, route: PackedVector3Array) -> float:
 	return length
 
 
-## Away from the centre of the nearest pending circle.
+## Across the line of a strip the bot stands in; otherwise away from the centre
+## of the nearest pending circle.
 func _away_from_circles(here: Vector3) -> Vector3:
+	for index in _strips.size():
+		if not _in_strip(here, _strips[index]):
+			continue
+		var middle := Vector2.ZERO
+		for point in _strips[index]:
+			middle += point / _strips[index].size()
+		var along := _strips_along[index]
+		var across := Vector3(-along.z, 0.0, along.x)
+		var side := signf(Vector3(here.x - middle.x, 0.0, here.z - middle.y).dot(across))
+		return across * (side if side != 0.0 else 1.0)
 	var best := Vector3.BACK
 	var nearest := INF
 	for circle in _circles:
@@ -770,12 +873,15 @@ func _away_from_circles(here: Vector3) -> Vector3:
 ## `move` unless it steps from outside into a pending circle: then the bot waits
 ## at the edge until the blow has landed.
 func _keep_out(player: Node3D, move: Vector3) -> Vector3:
-	if move.length() < 0.01 or _circles.is_empty():
+	if move.length() < 0.01 or (_circles.is_empty() and _strips.is_empty()):
 		return move
 	var here := player.global_position
 	var ahead := here + _flat(move).normalized() * NO_ENTRY_STEP
 	for circle in _circles:
 		if _in_circle(ahead, circle) and not _in_circle(here, circle):
+			return Vector3.ZERO
+	for strip in _strips:
+		if _in_strip(ahead, strip) and not _in_strip(here, strip):
 			return Vector3.ZERO
 	return move
 
@@ -876,22 +982,25 @@ func _aim(player: Node3D, direction: Vector3) -> void:
 
 
 ## The nearest enemy that is past its spawn mark; with none, the nearest one of
-## any kind. `grabber`: a creep first. Not a support: while anybody else lives it
+## any kind. A thrower before anybody (D-038): it throws while it lives and backs
+## away slower than the bot. `grabber`: then a creep. Not a support: while anybody else lives it
 ## keeps 6-9 m away and runs, and chasing it past a brute never ends (seed 1, room
 ## 1.6). A support that comes within reach is grabbed all the same (_fight).
 func _nearest_enemy(player: Node3D, waves: WaveDirector, grabber: bool) -> Node3D:
-	# Ranks: 0 a creep for the grab, 1 anybody active, 2 under the spawn mark.
-	var best: Array[Node3D] = [null, null, null]
-	var best_distance: Array[float] = [INF, INF, INF]
+	# Ranks: 0 a thrower (D-038), 1 a creep for the grab, 2 anybody active, 3 under the spawn mark.
+	var best: Array[Node3D] = [null, null, null, null]
+	var best_distance: Array[float] = [INF, INF, INF, INF]
 	for enemy in waves.get_enemies():
 		if not is_instance_valid(enemy):
 			continue
 		var distance := enemy.global_position.distance_squared_to(player.global_position)
-		var rank := 1
+		var rank := 2
 		if enemy.has_method(&"is_active") and not enemy.call(&"is_active"):
-			rank = 2
-		elif grabber and enemy is Creep:
+			rank = 3
+		elif enemy is Thrower:
 			rank = 0
+		elif grabber and enemy is Creep:
+			rank = 1
 		if distance < best_distance[rank]:
 			best_distance[rank] = distance
 			best[rank] = enemy

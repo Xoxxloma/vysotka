@@ -9,6 +9,8 @@ class_name FirePuddle
 extends Node3D
 
 const FIRE_TAG := &"fire"
+## Every burning puddle is in this group.
+const GROUP := &"fire_puddles"
 ## Height of the fire over the floor: over the floor's tiles, under the telegraphs.
 const FLOOR_Y := 0.03
 ## Eye height of the query for those it burns, as for every enemy blow.
@@ -48,6 +50,7 @@ func setup(p_source: Node, p_centre: Vector3, p_outline: PackedVector3Array, p_r
 
 func _ready() -> void:
 	name = "FirePuddle"
+	add_to_group(GROUP)
 	top_level = true
 	global_transform = Transform3D.IDENTITY
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
