@@ -109,9 +109,9 @@ Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или `GODOT_BIN`)
 
 Модели без узлов и без времени (`game/drum/`), тестируются напрямую:
 
-- `ModuleDb` — таблица модулей: `get(id) -> ModuleDef` (`id`, `title`, `category`, `strong`, `handmade`, `text`), `ids()`, `loot_for(role, drum, rng) -> StringName`.
-- `Drum` — каморы, курок, сбой в чёрной каморе: `setup(start_modules)`, `fire(mode, rng, misfire_tax) -> Dictionary`, `dry_click() -> Dictionary`, `spin(rng)`, `install(chamber, id) -> StringName`, `under_hammer()`, `misfire_chance(mode, hammer_visible, tax)`, `strong_count()`, `module_ids()`, `glitch_loaded`. Результат выстрела: `{outcome, module, chamber}`, `outcome` — `&"module"`, `&"misfire"`, `&"glitch"`, `&"skip"`.
-- `Psychosis` — `base(drum)`, `accumulated`, `total(drum)`, `add(amount, drum)`, `relieve(amount)`, `bonus(drum)`, `tier(drum)`, `recharge_time(drum)`.
+- `ModuleDb` — таблица модулей: `get_def(id) -> ModuleDef` (`id`, `title`, `category`, `strong`, `handmade`, `text`), `ids()`, `starter_order()`, `category_title(category)`, `loot_for(role, installed_ids, rng) -> StringName` (шанс выпадения бросает директор забега).
+- `Drum` — каморы (в коде 0..6, чёрная — 6), курок, сбой в чёрной каморе: `setup(start_modules)`, `fire(mode, rng, misfire_per_strong) -> Dictionary`, `dry_click() -> Dictionary`, `spin(rng) -> Dictionary`, `can_install(chamber, id)`, `install(chamber, id) -> StringName`, `load_glitch()`, `module_at(chamber)`, `module_ids()`, `strong_count()`, `chamber_info(chamber)`, `under_hammer()`, `hammer_visible(mode, peek)`, `forecast(mode, peek, misfire_per_strong) -> Dictionary` (цифра виджета: `exact`, `glitch`, `chance`, `chamber`). Результат выстрела: `{outcome, module, chamber}`, `outcome` — `&"module"`, `&"misfire"`, `&"glitch"`, `&"skip"`. Один модуль дважды поставить нельзя.
+- `Psychosis` — ссылок на барабан не держит, принимает `Drum.module_ids()`: `setup(ids)`, `fit(ids)` (после каждой установки), `total(ids)`, `add(amount, ids)`, `add_glitch(ids)`, `relieve_rest()`, `bonus(ids)`, `damage_scale(ids)`, `damage_taken_scale(ids)`, `tier(ids)` (сначала `tier`, потом `add_glitch`), `recharge_time(ids)`.
 
 Узлы:
 
@@ -121,7 +121,7 @@ Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или `GODOT_BIN`)
 
 ## Забег
 
-- `LevelTable` (`game/run/level_table.gd`) — данные двух уровней: комнаты, волны, места элит; `room(level, index, fight: bool) -> Dictionary`, `elite_slots(level, count)`.
+- `LevelTable` (`game/run/level_table.gd`) — данные двух уровней, нумерация с 1: `room(level, index, fight, elites) -> Dictionary` (`kind`, `choice`, `template`, `mirrored`, `waves` — волны из `{role, elite}`), `elite_slots(level, count)`, `level_count()`, `room_count()`, `is_choice_room(index)`.
 - `RunState` — сид, уровень, комната, лом, потрачена ли установка на уровне, счётчики.
 - `RunDirector` — цикл: комната → волны (`WaveDirector`) → зачистка, лечение, двери → следующая комната; выбор двери; отдых; лут элиты, пауза на установку; смерть и победа. Состояния: `FIGHT`, `CLEARED`, `INSTALL`, `DEAD`, `VICTORY`. Сигналы: `room_started(info)`, `doors_opened(kinds)`, `install_offered(module_id)`, `run_ended(summary)`, `state_changed`. Вызовы интерфейса: `install(chamber)`, `scrap()`, `leave()`.
 - `ModulePickup` (`game/pickups/module_pickup.tscn`) — модуль на полу; `interact` рядом → `picked`.
