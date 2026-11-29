@@ -1,7 +1,16 @@
 ## Soak bot: plays whole runs of the real main scene, both levels, through real
 ## input (move, punch, dash, the drum, interact). It walks to the nearest enemy
-## along the room's route, punches it, dashes out of an attack that is about to
-## land and fires the drum whenever it is ready. On odd seeds it goes for the
+## along the room's route, punches it, dashes out of a brute's circle that is
+## about to land and fires the drum whenever it is ready.
+##
+## A creep's windup (D-036: from 3.5 m, 0.5 s) is seen REACTION_SEC after it
+## began, like a person would. One creep winding up within its attack range
+## plus CREEP_DANGER_MARGIN, with no brute's circle over the bot and enough of
+## the windup left to walk up to punching distance, is met: the bot steps up and
+## punches it, which breaks the lunge. Otherwise every such creep is dodged:
+## sideways to its line, with a dash. The run line counts the windups met and
+## dodged. It stands still to punch only with a clear line to its target: within
+## reach but behind a corner, it walks on round it. On odd seeds it goes for the
 ## nearest creep instead, grabs whatever creep or support is in reach and throws
 ## it at once: at the lift shaft when its nearest edge is within 6 m, otherwise
 ## at the nearest other enemy; a brute it still punches. In a cleared room it picks up a module that
@@ -33,8 +42,12 @@ const PUNCH_DISTANCE := 1.9
 const SLAM_FLEE_SEC := 0.55
 ## How far outside the circle it wants to be.
 const SLAM_MARGIN := 0.8
-## A creep winding up this close is dodged.
-const CREEP_DANGER := 2.6
+## A creep's windup is seen this long after it began (a person's reaction).
+const REACTION_SEC := 0.25
+## A creep winding up within its attack range plus this is answered: met or dodged.
+const CREEP_DANGER_MARGIN := 0.6
+## Time to spare over the walk to punching distance before a winding creep is met.
+const MEET_SPARE_SEC := 0.1
 ## Close enough to a module to press the key.
 const PICKUP_DISTANCE := 1.0
 const TICK := 1.0 / 60.0
@@ -86,6 +99,18 @@ var _shots_total: int = 0
 var _pickups_total: int = 0
 ## Instance id of a brute -> game seconds it has been telegraphing its slam.
 var _telegraphs: Dictionary[int, float] = {}
+## The one winding creep the bot steps up to and punches this tick; null: none (_danger).
+var _meet: Creep = null
+## Instance id of a creep -> game seconds the bot has seen it winding up; dropped
+## when the windup is over. Counted by the bot, as a person would: the length of
+## a windup is a knob that may change.
+var _windups: Dictionary[int, float] = {}
+## Instance id of a winding creep -> how the bot first answered this windup
+## (&"met" or &"dodged"); dropped when the windup is over.
+var _answers: Dictionary[int, StringName] = {}
+## Windups met and dodged in the run in progress.
+var _met: int = 0
+var _dodged: int = 0
 
 
 ## Plays one run per seed: `raw_seeds` without healing first, then `seeds` healed.
@@ -264,6 +289,10 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 	_kills = {}
 	_shaft_kills = 0
 	_telegraphs.clear()
+	_windups.clear()
+	_answers.clear()
+	_met = 0
+	_dodged = 0
 
 	while outcome == "":
 		await _tree.physics_frame
@@ -279,6 +308,8 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 			place = now
 			room_time = 0.0
 			_telegraphs.clear()
+			_windups.clear()
+			_answers.clear()
 		var step := TICK * Engine.time_scale
 		match director.state:
 			RunDirector.State.FIGHT:
@@ -313,9 +344,9 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 		_runs_won += 1
 	elif healed and not outcome.begins_with("stuck"):
 		_failures.append("seed %d: the healed bot %s" % [run_seed, outcome])
-	print("seed %d (%s, %s): %s, rooms %d/12, fight time %.0f s, longest room %s %.0f s, hits taken %d, hp left %d, kills %d (%s), grabs %d, throws %d, shots %d %s, modules %s, doors %s, scrap %d" % [
+	print("seed %d (%s, %s): %s, rooms %d/12, fight time %.0f s, longest room %s %.0f s, hits taken %d, hp left %d, kills %d (%s), creep windups met %d dodged %d, grabs %d, throws %d, shots %d %s, modules %s, doors %s, scrap %d" % [
 		run_seed, mode, "grab" if _grabber(run_seed) else "fists", outcome, rooms_done, run_time, longest_room, longest,
-		_hits, roundi(health.hp), _sum(_kills), _describe_kills(), _grabs, _throws, _sum(_shots), _shots,
+		_hits, roundi(health.hp), _sum(_kills), _describe_kills(), _met, _dodged, _grabs, _throws, _sum(_shots), _shots,
 		_resolved, _doors, director.run.scrap,
 	])
 
@@ -363,6 +394,10 @@ func _fight(
 	var drum_ready := drum != null and drum.is_enabled() and drum.combat_active and drum.is_ready()
 	_set_action(&"drum_fire", drum_ready and frame % 2 == 0)
 	var away := _danger(step, player, waves)
+	if _meet != null:
+		# A creep winding up within reach of a few steps: up to it and punch, which breaks the lunge.
+		_meet_creep(frame, player, arena, _meet)
+		return
 	if away != Vector3.ZERO:
 		# Out of the blow first: run from it and dash.
 		_aim(player, away)
@@ -380,10 +415,11 @@ func _fight(
 		return
 	var to_target := _flat(target.global_position - player.global_position)
 	var distance := to_target.length()
+	var in_reach := distance <= PUNCH_DISTANCE and _clear_line(player, target)
 	_aim(player, to_target)
 	# Walk along the room's route; stand still once the fists reach.
 	var move := Vector3.ZERO
-	if distance > PUNCH_DISTANCE:
+	if not in_reach:
 		move = _next_step(player, arena, _route(arena, player.global_position, target.global_position))
 	_set_move(move)
 	# Whoever the grab would take now is taken, unless it is a brute (it would be
@@ -393,7 +429,7 @@ func _fight(
 		var reachable := grab.target_in_reach()
 		grabs = reachable != null and reachable.has_method(&"can_be_grabbed") and reachable.call(&"can_be_grabbed")
 	_set_action(&"grab", grabs and frame % 2 == 0)
-	_set_action(&"punch", not grabs and frame % 2 == 0 and distance <= PUNCH_DISTANCE + 0.3)
+	_set_action(&"punch", not grabs and frame % 2 == 0 and distance <= PUNCH_DISTANCE + 0.3 and _clear_line(player, target))
 
 
 ## Where the held enemy is thrown: at the middle of the lift shaft when its
@@ -490,13 +526,17 @@ func _walk_to(player: Node3D, arena: Arena, goal: Vector3) -> void:
 	_set_move(move)
 
 
-## Which way to get out of an attack that is about to land; zero when there is none.
+## How the bot answers the attacks it sees now. Returns which way to run, zero
+## for nowhere; sets `_meet` to the one winding creep to step up to and punch
+## instead (see the head of this file), or null.
 func _danger(step: float, player: Node3D, waves: WaveDirector) -> Vector3:
 	var away := Vector3.ZERO
+	var under_circle := false
+	var winding: Array[Creep] = []
+	_meet = null
 	for enemy in waves.get_enemies():
 		if not is_instance_valid(enemy):
 			continue
-		var offset := _flat(player.global_position - enemy.global_position)
 		var brute := enemy as Brute
 		if brute != null:
 			if brute.state != Brute.State.TELEGRAPH:
@@ -506,18 +546,91 @@ func _danger(step: float, player: Node3D, waves: WaveDirector) -> Vector3:
 			_telegraphs[brute.get_instance_id()] = shown
 			var left := brute.tune(&"brute/telegraph") - shown
 			var from_centre := _flat(player.global_position - brute.slam_centre())
-			if left <= SLAM_FLEE_SEC and from_centre.length() < brute.tune(&"brute/slam_radius") + SLAM_MARGIN:
+			var covered := from_centre.length() < brute.tune(&"brute/slam_radius") + SLAM_MARGIN
+			under_circle = under_circle or covered
+			if left <= SLAM_FLEE_SEC and covered:
 				away += from_centre.normalized() if from_centre.length() > 0.05 else Vector3.BACK
 			continue
 		var creep := enemy as Creep
-		if creep != null and creep.state == Creep.State.WINDUP and offset.length() < CREEP_DANGER:
-			# Sideways: the lunge goes straight along the line it was aimed on.
-			var aside := Vector3(-offset.z, 0.0, offset.x)
-			away += aside.normalized() if aside.length() > 0.05 else Vector3.RIGHT
+		if creep == null:
+			continue
+		var id := creep.get_instance_id()
+		if creep.state != Creep.State.WINDUP:
+			_windups.erase(id)
+			_answers.erase(id)
+			continue
+		var seen_for: float = _windups.get(id, 0.0) + step
+		_windups[id] = seen_for
+		var offset := _flat(player.global_position - creep.global_position)
+		if seen_for >= REACTION_SEC and offset.length() < creep.tune(&"creep/attack_range") + CREEP_DANGER_MARGIN:
+			winding.append(creep)
 	for known: int in _telegraphs.keys():
 		if not is_instance_id_valid(known):
 			_telegraphs.erase(known)
+	for known: int in _answers.keys():
+		if not is_instance_id_valid(known):
+			_answers.erase(known)
+	for known: int in _windups.keys():
+		if not is_instance_id_valid(known):
+			_windups.erase(known)
+	if winding.size() == 1 and not under_circle and _can_meet(player, winding[0]):
+		_meet = winding[0]
+		_answer(_meet, &"met")
+		return Vector3.ZERO
+	for creep in winding:
+		_answer(creep, &"dodged")
+		# Sideways: the lunge goes straight along the line it was aimed on.
+		var offset := _flat(player.global_position - creep.global_position)
+		var aside := Vector3(-offset.z, 0.0, offset.x)
+		away += aside.normalized() if aside.length() > 0.05 else Vector3.RIGHT
 	return away.normalized() if away.length() > 0.05 else Vector3.ZERO
+
+
+## True when what is left of the creep's windup lets the bot walk up to punching
+## distance with MEET_SPARE_SEC to spare.
+func _can_meet(player: Node3D, creep: Creep) -> bool:
+	var distance := _flat(creep.global_position - player.global_position).length()
+	var speed := maxf(Tuning.f(&"player/speed", Player.TUNING_DEFAULTS[&"player/speed"]), 0.1)
+	return creep.windup_left() >= maxf(distance - PUNCH_DISTANCE, 0.0) / speed + MEET_SPARE_SEC
+
+
+## Counts the first answer to a creep's windup.
+func _answer(creep: Creep, how: StringName) -> void:
+	var id := creep.get_instance_id()
+	if _answers.has(id):
+		return
+	_answers[id] = how
+	if how == &"met":
+		_met += 1
+	else:
+		_dodged += 1
+
+
+## Up to the winding creep and punch it (presses on even frames, as always).
+func _meet_creep(frame: int, player: Node3D, arena: Arena, creep: Creep) -> void:
+	var to_creep := _flat(creep.global_position - player.global_position)
+	var distance := to_creep.length()
+	var clear := _clear_line(player, creep)
+	_aim(player, to_creep)
+	_set_action(&"dash", false)
+	_set_action(&"grab", false)
+	var move := Vector3.ZERO
+	if distance > PUNCH_DISTANCE or not clear:
+		move = _next_step(player, arena, _route(arena, player.global_position, creep.global_position))
+	_set_move(move)
+	_set_action(&"punch", frame % 2 == 0 and distance <= PUNCH_DISTANCE + 0.3 and clear)
+
+
+## True when nothing of `world` stands between the bot and `target` at the height
+## a punch is cast at: the punch and the grab do not reach through it. Standing
+## within reach behind the corner of an obstacle and punching the wall held the
+## grabbing bot in a room for minutes (the lab, 2·6 of the mirrored `block`: a
+## support 1.6 m away round the corner of the middle block).
+func _clear_line(player: Node3D, target: Node3D) -> bool:
+	var from := Vector3(player.global_position.x, WeaponBase.ATTACK_HEIGHT, player.global_position.z)
+	var to := Vector3(target.global_position.x, WeaponBase.ATTACK_HEIGHT, target.global_position.z)
+	var query := PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD)
+	return player.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
 ## Which way to walk along a route: towards the farthest of its waypoints the bot
