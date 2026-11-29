@@ -365,3 +365,152 @@ func test_the_old_arena_is_still_there() -> bool:
 	check_eq((scene.get(&"props") as Array).size(), PROP_COUNT, "every prop of the list along its walls")
 	check_eq((scene.get(&"monitors") as Array).size(), 0, "and no screens")
 	return true
+
+
+# --- a crowd, the turned camera, the flat with a hole -----------------------------
+
+const ArtCrowd := preload("res://art_test/art_crowd.gd")
+## Few in a headless run: the steering is the same for 6 as for 15.
+const CROWD_HEADLESS := 6
+
+
+func test_the_crowd_comes_up_and_rings_the_hero() -> bool:
+	var scene := _scene()
+	await physics_frames(1)
+	var hero: Node3D = scene.get(&"hero")
+	var brute: Node3D = scene.get(&"brute")
+	hero.global_position = Vector3(0.0, 0.0, 3.0)
+	scene.call(&"set_crowd", true, CROWD_HEADLESS)
+	var enemies: Array = scene.call(&"enemies")
+	check_eq(enemies.size(), CROWD_HEADLESS, "C: the crowd of N")
+	check(not brute.visible, "the one brute steps aside")
+	check(not enemies.has(brute), "and is none of them")
+	var heights := {}
+	var phases := {}
+	for enemy: Node3D in enemies:
+		if enemy.call(&"has_model"):
+			heights[roundi(enemy.get(&"file_height") * enemy.get(&"model_scale") * 100.0)] = true
+		phases[snappedf(enemy.get(&"anim_phase"), 0.001)] = true
+		check(enemy.global_position.distance_to(hero.global_position) >= ArtCrowd.SPAWN_MIN_DISTANCE - 0.01,
+			"%s appears away from the hero" % enemy.name)
+	if ArtGlb.is_glb(ArtGlb.asset_path(BRUTE_FILE)):
+		check(heights.has(185) and heights.has(230), "creeps of 1.85 m and brutes of 2.3 m: %s" % [heights.keys()])
+	check_eq(phases.size(), CROWD_HEADLESS, "each with a phase of its own")
+	await physics_frames(420)
+	var near := 0
+	var spots := []
+	var where := PackedStringArray()
+	var quarters := {}
+	for enemy: Node3D in enemies:
+		var distance := enemy.global_position.distance_to(hero.global_position)
+		check(distance > 1.0, "%s does not walk into the hero: %.2f m" % [enemy.name, distance])
+		if distance < ArtCrowd.RING_MAX + 0.7:
+			near += 1
+		where.append("%s %.1f m at (%.1f, %.1f)" % [enemy.name, distance, enemy.global_position.x, enemy.global_position.z])
+		var off := enemy.global_position - hero.global_position
+		quarters[posmod(floori(atan2(off.z, off.x) / (PI * 0.5)), 4)] = true
+		for other: Vector3 in spots:
+			check(other.distance_to(enemy.global_position) > 0.5, "%s stands apart from the others" % enemy.name)
+		spots.append(enemy.global_position)
+	check(near >= CROWD_HEADLESS - 1, "they come up to the hero: %d of %d within %.1f m: %s" % [near, CROWD_HEADLESS, ArtCrowd.RING_MAX + 0.7, ", ".join(where)])
+	check(quarters.size() >= 4, "and stand all round him, not on the side they came from: %s" % [quarters.keys()])
+	scene.call(&"set_highlight", &"focus")
+	await physics_frames(1)
+	var lit := 0
+	for enemy: Node in enemies:
+		if enemy.call(&"is_spot_visible"):
+			lit += 1
+	check(lit <= 1, "focus: one spot at most in the crowd: %d" % lit)
+	scene.call(&"set_crowd", false)
+	await physics_frames(1)
+	check_eq((scene.call(&"enemies") as Array).size(), 1, "C again: the crowd goes")
+	check(brute.visible, "and the brute is back")
+	return true
+
+
+func test_yaw_turns_the_camera_and_nothing_else() -> bool:
+	var scene := _scene()
+	await physics_frames(2)
+	var rig: Node3D = scene.get(&"camera_rig")
+	var camera: Camera3D = rig.get(&"camera")
+	var before_focus: Vector3 = rig.call(&"get_focus")
+	var before_offset := camera.global_position - rig.global_position
+	var before_look := -camera.global_transform.basis.z
+	var before_fov := camera.fov
+	scene.call(&"set_camera_yaw", 45.0)
+	rig.call(&"snap_to_target")
+	await physics_frames(1)
+	var offset := camera.global_position - rig.global_position
+	var look := -camera.global_transform.basis.z
+	check_near(rad_to_deg(rig.rotation.y), 45.0, "Y: the camera turned by 45 degrees about the vertical")
+	check_near(offset.length(), before_offset.length(), "at the same distance", 0.001)
+	check_near(offset.y, before_offset.y, "and height", 0.001)
+	check_near(look.y, before_look.y, "the same tilt", 0.001)
+	check_near(camera.fov, before_fov, "the same lens", 0.001)
+	check((rig.call(&"get_focus") as Vector3).distance_to(before_focus) < 0.01, "on the same point")
+	var turned := Vector2(before_look.x, before_look.z).angle_to(Vector2(look.x, look.z))
+	check_near(absf(rad_to_deg(turned)), 45.0, "only its heading changed: %.1f degrees" % rad_to_deg(turned), 0.1)
+	# Up on the screen stays up: W walks the hero the way the camera looks.
+	var hero: Node3D = scene.get(&"hero")
+	scene.call(&"set_crowd", true, 0)
+	var start := hero.global_position
+	Input.action_press(&"move_up")
+	await physics_frames(20)
+	Input.action_release(&"move_up")
+	var went := hero.global_position - start
+	var heading := Vector2(look.x, look.z).normalized()
+	check(Vector2(went.x, went.z).normalized().dot(heading) > 0.98, "W walks up the turned screen: %s" % went)
+	scene.call(&"set_camera_yaw", 0.0)
+	check_near(rig.rotation.y, 0.0, "and back")
+	return true
+
+
+func test_the_flat_with_a_hole_loads_and_nobody_walks_in() -> bool:
+	var scene := _scene(&"gutted_flat_hole")
+	await physics_frames(1)
+	check_eq(scene.get(&"room_kind"), &"gutted_flat_hole", "room=gutted_flat_hole")
+	check_eq((scene.get(&"props") as Array).size(), ArtFlat.PROPS.size() + ArtFlat.PROPS_HOLE.size(), "the props of the flat and the rubble of the fall")
+	check(scene.find_child("Hole", false, false) != null, "the floor has fallen in")
+	check(ArtFlat.HOLE.size.x >= 5.0 and ArtFlat.HOLE.size.y >= 3.5, "about 6 x 4 m: %s" % ArtFlat.HOLE.size)
+	var middle := Vector3(ArtFlat.HOLE.get_center().x, 0.0, ArtFlat.HOLE.get_center().y)
+	for floor: Node in scene.find_children("Floor", "MeshInstance3D", false, false):
+		var piece := floor as MeshInstance3D
+		var half := (piece.mesh as PlaneMesh).size * 0.5
+		var inside := absf(middle.x - piece.position.x) < half.x and absf(middle.z - piece.position.z) < half.y
+		check(not inside, "no floor over the middle of the hole")
+	# The hero runs at it from the south: the edge stops him.
+	var hero: Node3D = scene.get(&"hero")
+	scene.call(&"set_crowd", true, 0)
+	hero.global_position = Vector3(middle.x, 0.0, ArtFlat.HOLE.end.y + 1.5)
+	await physics_frames(1)
+	Input.action_press(&"move_up")
+	await physics_frames(60)
+	Input.action_release(&"move_up")
+	check(hero.global_position.z > ArtFlat.HOLE.end.y, "the hero stops at the edge: z %.2f" % hero.global_position.z)
+	# A crowd walks round it and stands on the hero's side.
+	scene.call(&"set_crowd", true, CROWD_HEADLESS)
+	var enemies: Array = scene.call(&"enemies")
+	for enemy: Node3D in enemies:
+		check(not ArtFlat.HOLE.has_point(Vector2(enemy.global_position.x, enemy.global_position.z)), "%s appears out of the hole" % enemy.name)
+	await physics_frames(420)
+	for enemy: Node3D in enemies:
+		var at := Vector2(enemy.global_position.x, enemy.global_position.z)
+		check(not ArtFlat.HOLE.grow(-0.05).has_point(at), "%s is not in the hole: %s" % [enemy.name, at])
+		check(at.y > ArtFlat.HOLE.get_center().y, "%s stands on the hero's side of it: %s" % [enemy.name, at])
+		check(enemy.global_position.distance_to(hero.global_position) < ArtCrowd.RING_MAX + 1.5, "%s has come up to him: %s" % [enemy.name, at])
+	return true
+
+
+func test_the_flat_without_a_hole_has_none() -> bool:
+	var scene := _scene()
+	await physics_frames(1)
+	check(scene.find_child("Hole", false, false) == null, "the plain flat has its floor")
+	var hero: Node3D = scene.get(&"hero")
+	scene.call(&"set_crowd", true, 0)
+	hero.global_position = Vector3(ArtFlat.HOLE.get_center().x, 0.0, ArtFlat.HOLE.end.y + 1.5)
+	await physics_frames(1)
+	Input.action_press(&"move_up")
+	await physics_frames(30)
+	Input.action_release(&"move_up")
+	check(hero.global_position.z < ArtFlat.HOLE.get_center().y, "the hero runs over where the hole would be: z %.2f" % hero.global_position.z)
+	return true

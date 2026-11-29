@@ -47,6 +47,10 @@ var root_motion: PackedStringArray = PackedStringArray()
 var triangles: int = 0
 ## Empty: the animation follows the movement; otherwise the one picked by hand.
 var picked: String = ""
+## Where in its cycle this one's walk is (0..1) and how fast it plays: a crowd
+## of copies must not step in time.
+var anim_phase: float = 0.0
+var anim_rate: float = 1.0
 
 ## The spot under the feet; built by setup(), hidden until set_spot_visible().
 var spot: Decal
@@ -63,6 +67,12 @@ var _running: bool = false
 ## gives it an outline of `outline_color` and a spot of `spot_color`. Call
 ## before add_child.
 func setup(title: String, glb_path: String, height: float, outline_color: Color, spot_color: Color) -> void:
+	setup_with_model(title, ArtGlb.load_glb(glb_path), height, outline_color, spot_color, glb_path)
+
+
+## The same with a model already read (a copy of one GLB for a crowd); null:
+## the grey capsule, `source` says what was missing.
+func setup_with_model(title: String, scene: Node3D, height: float, outline_color: Color, spot_color: Color, source: String = "") -> void:
 	display_name = title
 	target_height = height
 	_outline = ShaderMaterial.new()
@@ -76,9 +86,9 @@ func setup(title: String, glb_path: String, height: float, outline_color: Color,
 	shape.shape = capsule
 	shape.position.y = height * 0.5
 	add_child(shape)
-	model = ArtGlb.load_glb(glb_path)
+	model = scene
 	if model == null:
-		model = _placeholder(glb_path)
+		model = _placeholder(source)
 	else:
 		_take_model()
 	add_child(model)
@@ -199,7 +209,7 @@ func walk(direction: Vector3, speed: float, running: bool, delta: float) -> void
 		# The cycles of the Meshy library are made for a walk of 1.4 m/s and a
 		# run of 4.5 m/s at 1.8 m; faster or bigger moves play them faster.
 		var natural := (4.5 if running else 1.4) * model_scale
-		animation_player.speed_scale = clampf(speed / natural, 0.5, 2.5)
+		animation_player.speed_scale = clampf(speed / natural, 0.5, 2.5) * anim_rate
 
 
 ## Turns the model to look along `direction` (the models look along +Z).
@@ -232,9 +242,11 @@ func _apply_locomotion(force: bool) -> void:
 	if _moving:
 		if force or animation_player.current_animation != wanted or not animation_player.is_playing():
 			animation_player.play(wanted, BLEND_SEC)
+			animation_player.seek(anim_phase * animation_player.current_animation_length, true)
 	else:
+		# Standing: a frame of the walk of its own, so a crowd does not stand alike.
 		animation_player.play(WALK if animations().has(WALK) else wanted, BLEND_SEC)
-		animation_player.seek(0.0, true)
+		animation_player.seek(anim_phase * animation_player.current_animation_length, true)
 		animation_player.pause()
 	_refresh_caption()
 

@@ -1,17 +1,23 @@
 ## The art test (docs/tasks/01_test_room.md): a room of the workers' tier with
 ## the hero and the brute of the art folder, seen through the camera of the
 ## prototype. The room is the gutted communal flat (art_flat.gd, the author's
-## measure of how much junk, wear and light a room has) or, with room=arena,
-## the first plain arena (art_room.gd). Not a part of the game: nothing leads here from the main
+## measure of how much junk, wear and light a room has), the same flat with its
+## floor fallen in in the middle (room=gutted_flat_hole) or the first plain
+## arena (room=arena). A crowd of enemies (art_crowd.gd) shows the room as a
+## fight fills it. Not a part of the game: nothing leads here from the main
 ## scene and the export leaves art_test/* out. Start it with tools\art_test.ps1.
 ##
 ## The hero walks with WASD (Shift: slowly), the brute walks up to him and
 ## stops. Keys: O the next way to pick the characters out (HIGHLIGHTS; spot
-## first, the author's choice for now), G a glitch on every monitor, L the
-## captions, Z the close-up (the same camera with a narrow lens: a crop of the
+## first, the author's choice for now), C a crowd of enemies on and off, Y the
+## camera turned by 45 degrees about the vertical (the angle of the concepts)
+## and back, G a glitch on every monitor, L the captions, Z the close-up (the same camera with a narrow lens: a crop of the
 ## game's frame), 1 / 2 the hero's animations, 3 / 4 the brute's, 0 both back
 ## to walking, H the help.
-## Command line (after `--`): room=arena|gutted_flat, pair (the two side by side, the brute in focus;
+## Command line (after `--`): room=gutted_flat|gutted_flat_hole|arena,
+## crowd=N (the crowd on, N enemies), yaw=45, bench (frame times measured for
+## a few seconds, printed, then the game quits; shadows=off and anim=off to
+## find the cost of shadows and of animation), pair (the two side by side, the brute in focus;
 ## pair_at=x,z puts the hero there, on a puddle say),
 ## zoom, highlight=outline|spot|focus|none (outline=off is none), labels=off,
 ## help=off, hud=off (only the name of the highlight stays on the screen),
@@ -25,13 +31,22 @@ const ArtProps := preload("res://art_test/art_props.gd")
 const ArtFocus := preload("res://art_test/art_focus.gd")
 const ArtFlat := preload("res://art_test/art_flat.gd")
 const ArtMonitor := preload("res://art_test/art_monitor.gd")
+const ArtCrowd := preload("res://art_test/art_crowd.gd")
 const CAMERA_SCENE := preload("res://camera/camera_rig.tscn")
 
 ## The size of a fight room of the prototype.
 const ROOM_SIZE := Vector2(24.0, 16.0)
 const ROOM_FLAT := &"gutted_flat"
+const ROOM_FLAT_HOLE := &"gutted_flat_hole"
 const ROOM_ARENA := &"arena"
-const ROOMS: Array[StringName] = [ROOM_FLAT, ROOM_ARENA]
+const ROOMS: Array[StringName] = [ROOM_FLAT, ROOM_FLAT_HOLE, ROOM_ARENA]
+## A fight room holds 10-15 enemies (as in Hades).
+const CROWD_DEFAULT := 15
+## The turn of the camera about the vertical that Y puts on and off.
+const YAW_DEG := 45.0
+## The measure of frame times: seconds to settle (the crowd walks up), seconds measured.
+const BENCH_WARMUP_SEC := 5.0
+const BENCH_MEASURE_SEC := 6.0
 const HERO_PATH := "assets/characters/hero/fixed.glb"
 const BRUTE_PATH := "assets/characters/brute/fixed.glb"
 const HERO_HEIGHT := 1.8
@@ -75,7 +90,8 @@ const BRUTE_UNUSABLE: PackedStringArray = ["Elbow_Strike"]
 const HELP := (
 	"АРТ-ТЕСТ · рабочий ярус\n"
 	+ "WASD — герой (Shift — шагом)\n"
-	+ "O — выделение   G — сбой на мониторах   L — подписи   Z — крупно\n"
+	+ "O — выделение   C — толпа   Y — камера на 45°   G — сбой на мониторах\n"
+	+ "L — подписи   Z — крупно\n"
 	+ "1 / 2 — анимации героя   3 / 4 — громилы   0 — снова ходьба\n"
 	+ "H — скрыть подсказку"
 )
@@ -87,6 +103,11 @@ var hero: ArtActor
 var brute: ArtActor
 ## The screens of the monitors (art_monitor.gd).
 var monitors: Array[Node3D] = []
+## The crowd (art_crowd.gd); null while it is off. How many C puts in.
+var crowd: ArtCrowd = null
+var crowd_size: int = CROWD_DEFAULT
+## Degrees the camera is turned by about the vertical.
+var camera_yaw_deg: float = 0.0
 var camera_rig: CameraRig
 ## A row per prop: see ArtProps.place().
 var props: Array[Dictionary] = []
@@ -102,6 +123,19 @@ var _outline_on: bool = true
 var _highlight: StringName = HIGHLIGHT_OUTLINE
 var _zoomed: bool = false
 var _fov_before: float = 38.0
+## The brute's GLB read once; the crowd is made of copies of it.
+var _crowd_template: Node3D = null
+var _obstacle_circles: Array[Vector3] = []
+var _obstacle_rects: Array[Rect2] = []
+var _brute_layer: int = 1
+var _brute_mask: int = 1
+var _bench: bool = false
+var _bench_started_usec: int = 0
+var _bench_last_usec: int = 0
+var _bench_frames: PackedFloat64Array = PackedFloat64Array()
+## Sums over the measured frames: the GPU's time of a frame, the CPU's time to
+## record it, the scripts and the animation (process), the physics; in ms.
+var _bench_sums: Dictionary[String, float] = {"gpu": 0.0, "render_cpu": 0.0, "process": 0.0, "physics": 0.0}
 
 
 func _ready() -> void:
@@ -124,12 +158,16 @@ func _ready() -> void:
 	brute.setup("Громила", ArtGlb.asset_path(BRUTE_PATH), BRUTE_HEIGHT, ENEMY_OUTLINE, ENEMY_SPOT)
 	brute.position = Vector3(6.0, 0.0, -4.0)
 	add_child(brute)
+	_brute_layer = brute.collision_layer
+	_brute_mask = brute.collision_mask
 	if room_kind == ROOM_ARENA:
 		props = ArtProps.place(self, ArtRoom.prop_slots(ROOM_SIZE))
 	else:
-		var flat := ArtFlat.build(self)
+		var flat := ArtFlat.build(self, room_kind == ROOM_FLAT_HOLE)
 		props = flat["props"]
 		monitors = flat["monitors"]
+		_obstacle_circles = flat["circles"]
+		_obstacle_rects = flat["rects"]
 	camera_rig = CAMERA_SCENE.instantiate()
 	camera_rig.target = hero
 	add_child(camera_rig)
@@ -145,21 +183,34 @@ func _exit_tree() -> void:
 	# The lens is a Tuning knob: leave it as it was.
 	if _zoomed:
 		Tuning.set_value(FOV_KEY, _fov_before)
+	if _crowd_template != null:
+		_crowd_template.free()
+		_crowd_template = null
 
 
 func _physics_process(delta: float) -> void:
 	var input := Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 	var running := not Input.is_physical_key_pressed(KEY_SHIFT)
-	hero.walk(Vector3(input.x, 0.0, input.y), HERO_RUN_SPEED if running else HERO_WALK_SPEED, running, delta)
-	var to_hero := hero.global_position - brute.global_position
-	to_hero.y = 0.0
-	if to_hero.length() > BRUTE_STOP:
-		brute.walk(to_hero, BRUTE_SPEED, false, delta)
-	else:
-		brute.walk(Vector3.ZERO, 0.0, false, delta)
-		brute.face(to_hero)
+	# Up on the screen stays up when the camera is turned.
+	var direction := Vector3(input.x, 0.0, input.y).rotated(Vector3.UP, deg_to_rad(camera_yaw_deg))
+	hero.walk(direction, HERO_RUN_SPEED if running else HERO_WALK_SPEED, running, delta)
+	if crowd == null:
+		var to_hero := hero.global_position - brute.global_position
+		to_hero.y = 0.0
+		if to_hero.length() > BRUTE_STOP:
+			brute.walk(to_hero, BRUTE_SPEED, false, delta)
+		else:
+			brute.walk(Vector3.ZERO, 0.0, false, delta)
+			brute.face(to_hero)
 	if _highlight == HIGHLIGHT_FOCUS:
-		brute.set_spot_visible(focused_enemy() == brute)
+		var focused := focused_enemy()
+		for enemy in _enemy_actors():
+			enemy.set_spot_visible(enemy == focused)
+
+
+func _process(_delta: float) -> void:
+	if _bench:
+		_bench_step()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -171,6 +222,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			cycle_highlight()
 		KEY_G:
 			glitch_monitors()
+		KEY_C:
+			set_crowd(crowd == null)
+		KEY_Y:
+			set_camera_yaw(0.0 if camera_yaw_deg != 0.0 else YAW_DEG)
 		KEY_L:
 			set_captions(not _captions_on)
 		KEY_Z:
@@ -197,7 +252,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func set_outline(on: bool) -> void:
 	_outline_on = on
 	hero.set_outline(on)
-	brute.set_outline(on)
+	for enemy in _enemy_actors():
+		enemy.set_outline(on)
 
 
 func is_outline_on() -> bool:
@@ -213,7 +269,9 @@ func set_highlight(mode: StringName) -> bool:
 	_highlight = mode
 	set_outline(mode == HIGHLIGHT_OUTLINE)
 	hero.set_spot_visible(mode == HIGHLIGHT_SPOT or mode == HIGHLIGHT_FOCUS)
-	brute.set_spot_visible(mode == HIGHLIGHT_SPOT or (mode == HIGHLIGHT_FOCUS and focused_enemy() == brute))
+	var focused := focused_enemy()
+	for enemy in _enemy_actors():
+		enemy.set_spot_visible(mode == HIGHLIGHT_SPOT or (mode == HIGHLIGHT_FOCUS and enemy == focused))
 	_highlight_label.text = HIGHLIGHT_LINE % [String(mode), HIGHLIGHT_CAPTIONS[mode]]
 	return true
 
@@ -238,13 +296,66 @@ func highlight_text() -> String:
 
 ## The enemy the hero's fist or grab would take now (ArtFocus.enemy_in_focus()).
 func focused_enemy() -> Node3D:
-	return ArtFocus.enemy_in_focus(hero.global_position, hero.facing(), [brute])
+	return ArtFocus.enemy_in_focus(hero.global_position, hero.facing(), enemies())
+
+
+## The enemies in the room: the crowd, or the one brute while there is none.
+func enemies() -> Array[Node3D]:
+	if crowd != null:
+		return crowd.enemies
+	var one: Array[Node3D] = [brute]
+	return one
+
+
+func _enemy_actors() -> Array[ArtActor]:
+	var actors: Array[ArtActor] = []
+	for enemy in enemies():
+		var actor := enemy as ArtActor
+		if actor != null:
+			actors.append(actor)
+	return actors
+
+
+## The crowd of `count` enemies (the last count, CROWD_DEFAULT at first, when
+## it is negative) on, or off. The one brute steps aside while the crowd is in;
+## a crowd of 0 is the hero alone.
+func set_crowd(on: bool, count: int = -1) -> void:
+	if count >= 0:
+		crowd_size = count
+	if crowd != null:
+		remove_child(crowd)
+		crowd.free()
+		crowd = null
+	# Hidden and out of the way of bodies; it stands still while the crowd is in.
+	brute.visible = not on
+	brute.collision_layer = 0 if on else _brute_layer
+	brute.collision_mask = 0 if on else _brute_mask
+	if on:
+		if _crowd_template == null:
+			_crowd_template = ArtGlb.load_glb(ArtGlb.asset_path(BRUTE_PATH))
+		crowd = ArtCrowd.new()
+		crowd.name = "Crowd"
+		crowd.obstacle_circles = _obstacle_circles
+		crowd.obstacle_rects = _obstacle_rects
+		crowd.setup(_crowd_template, crowd_size, hero, Rect2(-ROOM_SIZE * 0.5, ROOM_SIZE), ENEMY_OUTLINE, ENEMY_SPOT)
+		add_child(crowd)
+	set_highlight(_highlight)
+	if _counter != null:
+		_refresh_counter()
+
+
+## The camera of the game turned by `degrees` about the vertical round the
+## point it looks at; its tilt, distance and lens stay.
+func set_camera_yaw(degrees: float) -> void:
+	camera_yaw_deg = degrees
+	camera_rig.rotation.y = deg_to_rad(degrees)
 
 
 ## The captions of the props and of the two characters.
 func set_captions(on: bool) -> void:
 	_captions_on = on
 	hero.set_caption_visible(on)
+	# A crowd keeps no captions: fifteen of them would cover the room.
 	brute.set_caption_visible(on)
 	for row in props:
 		(row["caption"] as Label3D).visible = on
@@ -282,8 +393,9 @@ func counter_text() -> String:
 func _apply_arguments() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	if arguments.has("pair"):
-		# Side by side as the brute would stop, a little apart for the camera.
-		var at := Vector3(0.0, 0.0, 1.5)
+		# Side by side as the brute would stop, a little apart for the camera;
+		# south of the hole when there is one.
+		var at := Vector3(0.0, 0.0, 3.6 if room_kind == ROOM_FLAT_HOLE else 1.5)
 		for argument in arguments:
 			if argument.begins_with("pair_at="):
 				var numbers := argument.trim_prefix("pair_at=").split(",")
@@ -309,11 +421,66 @@ func _apply_arguments() -> void:
 		_help.visible = false
 		_counter.visible = false
 		_models.visible = false
+	for argument in arguments:
+		if argument.begins_with("crowd="):
+			set_crowd(true, int(argument.trim_prefix("crowd=")))
+		elif argument.begins_with("yaw="):
+			set_camera_yaw(float(argument.trim_prefix("yaw=")))
 	var world := find_child("WorldEnvironment", false, false) as WorldEnvironment
 	if arguments.has("ssr=off"):
 		world.environment.ssr_enabled = false
 	if arguments.has("ssao=off"):
 		world.environment.ssao_enabled = false
+	if arguments.has("shadows=off"):
+		for light in find_children("*", "Light3D", true, false):
+			(light as Light3D).shadow_enabled = false
+	if arguments.has("anim=off"):
+		for player in find_children("*", "AnimationPlayer", true, false):
+			(player as AnimationPlayer).active = false
+	if arguments.has("bench"):
+		_bench = true
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+		Engine.max_fps = 0
+		_bench_started_usec = Time.get_ticks_usec()
+		_bench_last_usec = _bench_started_usec
+		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+
+
+## One frame of the measure: after the warm-up, every frame's time; at the end
+## a line BENCH ... is printed and the game quits.
+func _bench_step() -> void:
+	var now := Time.get_ticks_usec()
+	var frame_ms := (now - _bench_last_usec) / 1000.0
+	_bench_last_usec = now
+	var since := (now - _bench_started_usec) / 1000000.0
+	if since < BENCH_WARMUP_SEC:
+		return
+	_bench_frames.append(frame_ms)
+	var viewport := get_viewport().get_viewport_rid()
+	_bench_sums["gpu"] += RenderingServer.viewport_get_measured_render_time_gpu(viewport)
+	_bench_sums["render_cpu"] += RenderingServer.viewport_get_measured_render_time_cpu(viewport)
+	_bench_sums["process"] += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+	_bench_sums["physics"] += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+	if since < BENCH_WARMUP_SEC + BENCH_MEASURE_SEC:
+		return
+	_bench = false
+	var sorted := _bench_frames.duplicate()
+	sorted.sort()
+	var total := 0.0
+	for ms in _bench_frames:
+		total += ms
+	var mean := total / _bench_frames.size()
+	var frames := float(_bench_frames.size())
+	print("BENCH room=%s crowd=%d frames=%d fps=%.1f mean_ms=%.2f p95_ms=%.2f worst_ms=%.2f gpu_ms=%.2f render_cpu_ms=%.2f process_ms=%.2f physics_ms=%.2f draw_calls=%d primitives=%d gpu=%s cpu=%s args=%s" % [
+		room_kind, enemies().size() if crowd != null else 0, _bench_frames.size(), 1000.0 / mean, mean,
+		sorted[int(sorted.size() * 0.95)], sorted[sorted.size() - 1],
+		_bench_sums["gpu"] / frames, _bench_sums["render_cpu"] / frames,
+		_bench_sums["process"] / frames, _bench_sums["physics"] / frames,
+		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
+		RenderingServer.get_video_adapter_name(), OS.get_processor_name(), " ".join(OS.get_cmdline_user_args()),
+	])
+	get_tree().quit()
 
 
 func _build_hud() -> void:
@@ -325,7 +492,16 @@ func _build_hud() -> void:
 	_models = _hud_label("Models", "", Control.PRESET_BOTTOM_LEFT, HORIZONTAL_ALIGNMENT_LEFT)
 	_highlight_label = _hud_label("Highlight", "", Control.PRESET_CENTER_TOP, HORIZONTAL_ALIGNMENT_CENTER)
 	_highlight_label.add_theme_font_size_override(&"font_size", 22)
+	_refresh_counter()
+
+
+func _refresh_counter() -> void:
 	var lines := PackedStringArray()
+	if crowd != null:
+		var crowd_triangles := 0
+		for enemy in enemies():
+			crowd_triangles += (enemy as ArtActor).triangles
+		lines.append("толпа: %d врагов, %d тр." % [enemies().size(), crowd_triangles])
 	lines.append("сцена: %d тр." % scene_triangles)
 	lines.append("герой: %d   громила: %d" % [hero.triangles, brute.triangles])
 	for row in props:

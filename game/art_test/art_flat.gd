@@ -13,6 +13,12 @@
 ## the far wall, is plain geometry, for the middle of the hall to be lit.
 ##
 ## Where every prop stands is the table PROPS: move a row to move a prop.
+##
+## The variant with a hole (art bible, "Комната — арена для толпы": the middle
+## of a room need not be the middle of the fight): the floor has fallen in in
+## the middle of the hall, a pit of about 6 x 4 m onto the dark floor below,
+## its edge broken concrete and rebar, rubble beside it. Nobody walks into it;
+## the fight goes round it.
 extends RefCounted
 
 const ArtGlb := preload("res://art_test/art_glb.gd")
@@ -34,6 +40,16 @@ const ART_FOLDER := "assets/props/tier1_workers"
 const WINDOW := {"from": -5.6, "to": -0.6, "sill": 0.9, "top": 2.55}
 const TILE := 0.6
 const TILES_PER_TEXTURE := 8
+## The hole of the variant: its rectangle on the floor (x, z); its edge is
+## broken up by slabs that hang over it and by the rubble round it.
+const HOLE := Rect2(-3.2, -2.4, 6.0, 4.0)
+const HOLE_DEPTH := 2.8
+const SLAB_THICKNESS := 0.3
+const COLOR_DEBRIS := Color(0.5, 0.5, 0.52)
+const COLOR_PIT := Color(0.06, 0.07, 0.09)
+const COLOR_CONCRETE := Color(0.26, 0.27, 0.29)
+## Floor props stop bodies unless they are this thin (doors flat on a wall).
+const THIN := 0.3
 
 const COLOR_COLD := Color(0.82, 0.9, 1.0)
 const COLOR_AMBER := Color(1.0, 0.62, 0.2)
@@ -93,6 +109,21 @@ const STUBS: Array[Dictionary] = [
 	{"from": Vector2(-8.8, 4.0), "to": Vector2(-8.8, 6.8), "height": 1.0},
 ]
 
+## The stubs of the variant with a hole: the pier in the middle is gone with
+## the floor, the long partition is shorter.
+const STUBS_HOLE: Array[Dictionary] = [
+	{"from": Vector2(-7.2, 1.5), "to": Vector2(-4.0, 1.5), "height": 1.9},
+	{"from": Vector2(6.8, 4.9), "to": Vector2(9.6, 4.9), "height": 1.1},
+	{"from": Vector2(9.6, 4.9), "to": Vector2(9.6, 7.3), "height": 0.9},
+	{"from": Vector2(-8.8, 4.0), "to": Vector2(-8.8, 6.8), "height": 1.0},
+]
+
+## Rubble the fallen floor added, round its edge (the variant with a hole).
+const PROPS_HOLE: Array[Dictionary] = [
+	{"name": "rubble_pile", "at": Vector3(-4.3, 0.0, -1.4), "turn": 25.0, "height": 0.6, "wall": false},
+	{"name": "rubble_pile", "at": Vector3(1.4, 0.0, 2.5), "turn": -60.0, "height": 0.5, "wall": false},
+]
+
 ## Paper posters (art bible: few, faded, torn); turn as in PROPS.
 const POSTERS: Array[Dictionary] = [
 	{"file": "_posters/poster_worker_aug_slogan.png", "at": Vector3(5.2, 1.55, -8.0), "turn": 0.0, "size": Vector2(0.78, 1.04)},
@@ -110,25 +141,54 @@ const INDICATORS: Array[Dictionary] = [
 ]
 
 
-## Builds the flat into `parent`. Returns {props: the rows of ArtProps.make()
-## with their `caption` and `at` (where the table put them), monitors: the
-## screens}.
-static func build(parent: Node3D) -> Dictionary:
+## Builds the flat into `parent`, with the hole in the middle when `hole`.
+## Returns {props: the rows of ArtProps.make() with their `caption` and `at`
+## (where the table put them), monitors: the screens, circles: (x, z, radius)
+## and rects: Rect2 (x, z) of what stands on the floor, for a crowd to walk
+## round}.
+static func build(parent: Node3D, hole: bool = false) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1952
 	_environment(parent)
 	var wall_material := _wall_material()
-	_floor(parent, rng)
+	var floor_material := _floor(parent, rng, hole)
 	_walls(parent, wall_material)
 	_window(parent)
-	for stub in STUBS:
+	var stubs := STUBS_HOLE if hole else STUBS
+	for stub in stubs:
 		_stub(parent, stub, wall_material, rng)
 	for poster in POSTERS:
 		_poster(parent, poster)
 	for indicator in INDICATORS:
 		_indicator(parent, indicator)
-	var placed := _props(parent)
+	var table: Array[Dictionary] = []
+	table.append_array(PROPS)
+	if hole:
+		table.append_array(PROPS_HOLE)
+		_hole(parent, rng, floor_material)
+	var placed := _props(parent, table)
 	_lights(parent, placed["props"])
+	var circles: Array[Vector3] = []
+	for row: Dictionary in placed["props"]:
+		var at: Vector3 = row["at"]
+		var size: Vector3 = row["size"]
+		if at.y < 0.05 and size.z >= THIN:
+			circles.append(Vector3(at.x, at.z, 0.5 * maxf(size.x, size.z)))
+	for stub in stubs:
+		var from: Vector2 = stub["from"]
+		var to: Vector2 = stub["to"]
+		var length := from.distance_to(to)
+		if length < 0.01:
+			circles.append(Vector3(from.x, from.y, 0.45))
+			continue
+		for step in int(length / 0.5) + 1:
+			var point := from.lerp(to, step * 0.5 / length)
+			circles.append(Vector3(point.x, point.y, 0.25))
+	placed["circles"] = circles
+	var rects: Array[Rect2] = []
+	if hole:
+		rects.append(HOLE)
+	placed["rects"] = rects
 	return placed
 
 
@@ -138,13 +198,13 @@ static func facing(turn: float) -> Vector3:
 	return Vector3(sin(angle), 0.0, cos(angle))
 
 
-static func _props(parent: Node3D) -> Dictionary:
+static func _props(parent: Node3D, table: Array[Dictionary]) -> Dictionary:
 	var holder := Node3D.new()
 	holder.name = "Props"
 	parent.add_child(holder)
 	var rows: Array[Dictionary] = []
 	var monitors: Array[Node3D] = []
-	for spec in PROPS:
+	for spec in table:
 		var row := ArtProps.make(spec["name"], spec["height"])
 		var node: Node3D = row["node"]
 		var size: Vector3 = row["size"]
@@ -154,6 +214,17 @@ static func _props(parent: Node3D) -> Dictionary:
 		node.position = at
 		node.rotation.y = deg_to_rad(spec["turn"])
 		holder.add_child(node)
+		if at.y < 0.05 and size.z >= THIN:
+			# Nobody walks through it: a box of its footprint.
+			var body := StaticBody3D.new()
+			body.name = "Solid"
+			var shape := CollisionShape3D.new()
+			var box := BoxShape3D.new()
+			box.size = Vector3(size.x * 0.85, size.y, size.z * 0.85)
+			shape.shape = box
+			shape.position.y = size.y * 0.5
+			body.add_child(shape)
+			node.add_child(body)
 		if spec["name"] == "wall_monitor":
 			var screen: Node3D = ArtMonitor.new()
 			screen.name = "MonitorScreen"
@@ -315,9 +386,10 @@ static func _indicator(parent: Node3D, spec: Dictionary) -> void:
 	parent.add_child(light)
 
 
-## Tiles of 0.5 m in a texture of 8 x 8, each a little lighter or darker, a few
-## broken out to the concrete; grey grout between them.
-static func _floor(parent: Node3D, rng: RandomNumberGenerator) -> void:
+## Tiles of 0.6 m in a texture of 8 x 8, each a little lighter or darker, a few
+## broken out to the concrete; grey grout between them. Mapped by the world, so
+## the pieces of a floor with a hole in it meet tile to tile. Returns its material.
+static func _floor(parent: Node3D, rng: RandomNumberGenerator, hole: bool) -> StandardMaterial3D:
 	var pixels := 1024
 	var cell := int(pixels / float(TILES_PER_TEXTURE))
 	var grout := 3
@@ -337,15 +409,27 @@ static func _floor(parent: Node3D, rng: RandomNumberGenerator) -> void:
 	material.albedo_texture = ImageTexture.create_from_image(image)
 	material.roughness = 0.4
 	material.metallic_specular = 0.5
-	var repeat := TILE * TILES_PER_TEXTURE
-	material.uv1_scale = Vector3(SIZE.x / repeat, SIZE.y / repeat, 1.0)
-	var plane := MeshInstance3D.new()
-	plane.name = "Floor"
-	var mesh := PlaneMesh.new()
-	mesh.size = SIZE
-	plane.mesh = mesh
-	plane.material_override = material
-	parent.add_child(plane)
+	material.uv1_triplanar = true
+	material.uv1_world_triplanar = true
+	material.uv1_scale = Vector3.ONE / (TILE * TILES_PER_TEXTURE)
+	var half := SIZE * 0.5
+	var pieces: Array[Rect2] = [Rect2(-half, SIZE)]
+	if hole:
+		pieces = [
+			Rect2(-half.x, -half.y, SIZE.x, HOLE.position.y + half.y),
+			Rect2(-half.x, HOLE.end.y, SIZE.x, half.y - HOLE.end.y),
+			Rect2(-half.x, HOLE.position.y, HOLE.position.x + half.x, HOLE.size.y),
+			Rect2(HOLE.end.x, HOLE.position.y, half.x - HOLE.end.x, HOLE.size.y),
+		]
+	for piece in pieces:
+		var plane := MeshInstance3D.new()
+		plane.name = "Floor"
+		var mesh := PlaneMesh.new()
+		mesh.size = piece.size
+		plane.mesh = mesh
+		plane.material_override = material
+		plane.position = Vector3(piece.get_center().x, 0.0, piece.get_center().y)
+		parent.add_child(plane)
 	var body := StaticBody3D.new()
 	body.name = "FloorBody"
 	body.position = Vector3(0.0, -0.5, 0.0)
@@ -355,6 +439,123 @@ static func _floor(parent: Node3D, rng: RandomNumberGenerator) -> void:
 	shape.shape = box
 	body.add_child(shape)
 	parent.add_child(body)
+	return material
+
+
+## The fallen floor: a pit onto the dark floor below, the cut of the slab, slabs
+## hanging over it and light broken concrete round it (from above the edge
+## reads by the light rubble), rebar sticking out over the drop. Invisible
+## walls round it: nobody walks in.
+static func _hole(parent: Node3D, rng: RandomNumberGenerator, floor_material: StandardMaterial3D) -> void:
+	var hole := Node3D.new()
+	hole.name = "Hole"
+	parent.add_child(hole)
+	var centre := Vector3(HOLE.get_center().x, 0.0, HOLE.get_center().y)
+	var pit := StandardMaterial3D.new()
+	pit.albedo_color = COLOR_PIT
+	pit.roughness = 0.9
+	var concrete := StandardMaterial3D.new()
+	concrete.albedo_color = COLOR_CONCRETE
+	concrete.roughness = 0.95
+	var debris := StandardMaterial3D.new()
+	debris.albedo_color = COLOR_DEBRIS
+	debris.roughness = 0.95
+	# The floor below and the sides of the drop.
+	_box(hole, "FloorBelow", centre + Vector3(0.0, -HOLE_DEPTH - 0.05, 0.0), Vector3(HOLE.size.x + 2.0, 0.1, HOLE.size.y + 2.0), pit, false)
+	var depth := HOLE_DEPTH - SLAB_THICKNESS
+	var side_y := -SLAB_THICKNESS - depth * 0.5
+	_box(hole, "SideNorth", Vector3(centre.x, side_y, HOLE.position.y - 0.1), Vector3(HOLE.size.x, depth, 0.2), pit, false)
+	_box(hole, "SideSouth", Vector3(centre.x, side_y, HOLE.end.y + 0.1), Vector3(HOLE.size.x, depth, 0.2), pit, false)
+	_box(hole, "SideWest", Vector3(HOLE.position.x - 0.1, side_y, centre.z), Vector3(0.2, depth, HOLE.size.y), pit, false)
+	_box(hole, "SideEast", Vector3(HOLE.end.x + 0.1, side_y, centre.z), Vector3(0.2, depth, HOLE.size.y), pit, false)
+	# The cut of the slab.
+	var cut_y := -SLAB_THICKNESS * 0.5 - 0.005
+	_box(hole, "CutNorth", Vector3(centre.x, cut_y, HOLE.position.y + 0.05), Vector3(HOLE.size.x, SLAB_THICKNESS, 0.1), concrete, false)
+	_box(hole, "CutSouth", Vector3(centre.x, cut_y, HOLE.end.y - 0.05), Vector3(HOLE.size.x, SLAB_THICKNESS, 0.1), concrete, false)
+	_box(hole, "CutWest", Vector3(HOLE.position.x + 0.05, cut_y, centre.z), Vector3(0.1, SLAB_THICKNESS, HOLE.size.y), concrete, false)
+	_box(hole, "CutEast", Vector3(HOLE.end.x - 0.05, cut_y, centre.z), Vector3(0.1, SLAB_THICKNESS, HOLE.size.y), concrete, false)
+	var below := OmniLight3D.new()
+	below.name = "FloorBelowLight"
+	below.position = centre + Vector3(0.0, -HOLE_DEPTH + 0.8, 0.0)
+	below.light_color = Color(0.55, 0.65, 0.85)
+	below.light_energy = 0.35
+	below.omni_range = 4.5
+	hole.add_child(below)
+	var perimeter := (HOLE.size.x + HOLE.size.y) * 2.0
+	# Slabs that broke off but still hang over the drop: the outline is no rectangle.
+	# One over each corner, the rest anywhere along the edge.
+	var corners := [Vector3(HOLE.position.x, 0.0, HOLE.position.y), Vector3(HOLE.end.x, 0.0, HOLE.position.y),
+		Vector3(HOLE.end.x, 0.0, HOLE.end.y), Vector3(HOLE.position.x, 0.0, HOLE.end.y)]
+	for index in 14:
+		var at: Vector3
+		if index < corners.size():
+			at = (corners[index] as Vector3).lerp(centre, rng.randf_range(0.08, 0.14))
+		else:
+			var edge := _edge_point(rng.randf() * perimeter)
+			at = (edge["point"] as Vector3) + (edge["inward"] as Vector3) * rng.randf_range(0.2, 0.6)
+		var size := Vector3(rng.randf_range(0.8, 1.8), SLAB_THICKNESS, rng.randf_range(0.5, 1.1))
+		var slab := _box(hole, "HangingSlab", at + Vector3(0.0, -SLAB_THICKNESS * 0.5 - rng.randf_range(0.0, 0.12), 0.0), size, floor_material, false)
+		slab.rotation = Vector3(rng.randf_range(-0.12, 0.12), rng.randf_range(-0.6, 0.6), rng.randf_range(-0.15, 0.15))
+	# Light broken concrete along the edge, mostly on the floor round it.
+	for index in 34:
+		var edge := _edge_point(perimeter * (index + rng.randf()) / 34.0)
+		var size := Vector3(rng.randf_range(0.15, 0.5), rng.randf_range(0.1, 0.3), rng.randf_range(0.15, 0.45))
+		var out := rng.randf_range(-0.25, 0.7)
+		var chunk := _box(hole, "Debris", edge["point"] - (edge["inward"] as Vector3) * out + Vector3(0.0, size.y * 0.4, 0.0), size, debris, false)
+		chunk.rotation = Vector3(rng.randf_range(-0.4, 0.4), rng.randf() * TAU, rng.randf_range(-0.4, 0.4))
+	# Rebar out of the cut, over the drop.
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = COLOR_REBAR
+	for index in 16:
+		var edge := _edge_point(rng.randf() * perimeter)
+		var inward: Vector3 = edge["inward"]
+		var length := rng.randf_range(0.4, 1.0)
+		var bar := MeshInstance3D.new()
+		bar.name = "Rebar"
+		var rod := CylinderMesh.new()
+		rod.top_radius = 0.02
+		rod.bottom_radius = 0.02
+		rod.height = length
+		bar.mesh = rod
+		bar.material_override = steel
+		var tip := (edge["point"] as Vector3) + inward * length * 0.5 + Vector3(0.0, -SLAB_THICKNESS * 0.5, 0.0)
+		# A rod lies along `inward`, bent a little down or up.
+		bar.transform = Transform3D(Basis(Vector3.UP.cross(inward).normalized(), deg_to_rad(90.0 + rng.randf_range(-25.0, 15.0))), tip)
+		hole.add_child(bar)
+	# Nobody walks in.
+	var walls := StaticBody3D.new()
+	walls.name = "HoleEdge"
+	hole.add_child(walls)
+	for side: Array in [
+		[Vector3(centre.x, 0.6, HOLE.position.y), Vector3(HOLE.size.x, 1.2, 0.2)],
+		[Vector3(centre.x, 0.6, HOLE.end.y), Vector3(HOLE.size.x, 1.2, 0.2)],
+		[Vector3(HOLE.position.x, 0.6, centre.z), Vector3(0.2, 1.2, HOLE.size.y)],
+		[Vector3(HOLE.end.x, 0.6, centre.z), Vector3(0.2, 1.2, HOLE.size.y)],
+	]:
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = side[1]
+		shape.shape = box
+		shape.position = side[0]
+		walls.add_child(shape)
+
+
+## A point `along` the edge of the hole (from its north-west corner, clockwise)
+## and the direction into the hole there: {point, inward}.
+static func _edge_point(along: float) -> Dictionary:
+	var width := HOLE.size.x
+	var height := HOLE.size.y
+	var d := fposmod(along, (width + height) * 2.0)
+	if d < width:
+		return {"point": Vector3(HOLE.position.x + d, 0.0, HOLE.position.y), "inward": Vector3.BACK}
+	d -= width
+	if d < height:
+		return {"point": Vector3(HOLE.end.x, 0.0, HOLE.position.y + d), "inward": Vector3.LEFT}
+	d -= height
+	if d < width:
+		return {"point": Vector3(HOLE.end.x - d, 0.0, HOLE.end.y), "inward": Vector3.FORWARD}
+	d -= width
+	return {"point": Vector3(HOLE.position.x, 0.0, HOLE.end.y - d), "inward": Vector3.RIGHT}
 
 
 ## The two-tone wall of the texture probe, mapped by the world: the dark paint
