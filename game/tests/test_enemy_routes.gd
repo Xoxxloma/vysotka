@@ -33,6 +33,10 @@ class CountingNav:
 		return most
 
 
+## The brute's piston (D-038) would stop it 3-7 m from its goal: these tests
+## are about routes, so the piston is off while they run.
+const SOURCE := &"test_enemy_routes"
+
 ## Everything a test spawns lives here.
 var _world: Node3D
 
@@ -40,6 +44,12 @@ var _world: Node3D
 func _begin() -> void:
 	_world = Node3D.new()
 	add_node(_world)
+	Tuning.add_modifier(SOURCE, &"brute/piston_range_max", Tuning.Op.SET, 0.0)
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(SOURCE)
+	super.cleanup()
 
 
 func _make_nav(size: Vector2, obstacles: Array[Rect2] = []) -> CountingNav:

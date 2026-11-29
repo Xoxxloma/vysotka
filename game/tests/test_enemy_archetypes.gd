@@ -237,7 +237,8 @@ func test_enemies_get_around_real_arena_obstacle() -> bool:
 	for i in 480:
 		await physics_frames(1)
 		creep_arrived = creep_arrived or creep.state == Creep.State.WINDUP
-		brute_arrived = brute_arrived or brute.state == Brute.State.TELEGRAPH
+		# Either blow counts: the circle up close or, from 3-7 m with a clear line, the piston.
+		brute_arrived = brute_arrived or brute.state == Brute.State.TELEGRAPH or brute.state == Brute.State.PISTON
 		if creep_arrived and brute_arrived:
 			break
 	check(creep_arrived, "the creep got around the block and attacked")
@@ -578,4 +579,142 @@ func test_creep_dies_from_three_punches_and_brute_from_twelve() -> bool:
 	check(not brute.health.is_dead(), "a brute survives eleven punches")
 	brute.hurtbox.take_hit(_melee_hit(10.0))
 	check(brute.health.is_dead(), "and dies from the twelfth")
+	return true
+
+
+# --- the brute's piston (rules §7, D-035/D-038) --------------------------------------
+
+func test_piston_numbers_come_from_the_rules() -> bool:
+	_begin()
+	_spawn(BRUTE_SCENE, Vector3.ZERO, null)
+	await physics_frames(1)
+	var expected: Dictionary[StringName, float] = {
+		&"brute/piston_range_min": 3.0, &"brute/piston_range_max": 7.0, &"brute/piston_windup": 0.9,
+		&"brute/piston_width": 1.6, &"brute/piston_length": 7.0, &"brute/piston_damage": 20.0,
+		&"brute/piston_knockback": 14.0, &"brute/piston_jam": 1.4,
+	}
+	for key: StringName in expected:
+		check(Tuning.has_key(key), "`%s` is registered" % key)
+		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
+	return true
+
+
+func test_piston_from_three_to_seven_metres() -> bool:
+	_begin()
+	var hits: Array[HitInfo] = []
+	var target := _make_target(Vector3(0.0, 0.0, -5.0))
+	target.hurtbox.hit_received.connect(func(hit: HitInfo) -> void: hits.append(hit))
+	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
+	check(await _wait_until(func() -> bool: return brute.state == Brute.State.PISTON, 10), "at 5 m: the piston")
+	check(brute.telegraph.visible, "its strip is telegraphed")
+	check(brute.piston_direction().is_equal_approx(Vector3.FORWARD), "towards the target")
+	check(brute.in_piston_strip(Vector3(0.0, 0.0, -6.9)) and not brute.in_piston_strip(Vector3(0.0, 0.0, -7.2)), "7 m long")
+	check(brute.in_piston_strip(Vector3(0.75, 0.0, -3.0)) and not brute.in_piston_strip(Vector3(0.9, 0.0, -3.0)), "1.6 m wide")
+	var from := brute.global_position
+	await seconds(0.75)
+	check_near(target.health.hp, TARGET_HP, "no damage during the windup")
+	check(brute.global_position.distance_to(from) < 0.05, "the brute stands while it winds up")
+	check(await _wait_until(func() -> bool: return brute.state == Brute.State.JAMMED, 20), "strikes, then is jammed")
+	check_near(target.health.hp, TARGET_HP - 20.0, "the target in the strip took brute/piston_damage")
+	if hits.size() == 1:
+		check_near(hits[0].knockback, 14.0, "pushed at brute/piston_knockback")
+		check(hits[0].direction.is_equal_approx(Vector3.FORWARD), "along the strip")
+		check_eq(hits[0].kind, HitInfo.KIND_AREA, "a blow of an area")
+		check(hits[0].source == brute, "the brute's")
+	check(not brute.telegraph.visible, "the strip is gone")
+	from = brute.global_position
+	target.global_position = Vector3(0.0, 0.0, -2.5)
+	await seconds(1.25)
+	check_eq(brute.state, Brute.State.JAMMED, "jammed for brute/piston_jam: still at 1.25 s, the target within reach")
+	check(brute.global_position.distance_to(from) < 0.05, "it does not move meanwhile")
+	check_near(target.health.hp, TARGET_HP - 20.0, "nor strike")
+	check(await _wait_until(func() -> bool: return brute.state == Brute.State.TELEGRAPH, 20), "then it fights on: the circle up close")
+	return true
+
+
+func test_piston_misses_who_stepped_out_of_the_strip() -> bool:
+	_begin()
+	var target := _make_target(Vector3(0.0, 0.0, -5.0))
+	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
+	check(await _wait_until(func() -> bool: return brute.state == Brute.State.PISTON, 10), "the piston")
+	await seconds(0.3)
+	target.global_position = Vector3(2.0, 0.0, -5.0)
+	check(await _wait_until(func() -> bool: return brute.state == Brute.State.JAMMED, 60), "it strikes")
+	check_near(target.health.hp, TARGET_HP, "the strip was fixed at the start: a step aside saves the target")
+	return true
+
+
+func test_circle_up_close_and_chase_from_afar() -> bool:
+	_begin()
+	var near := _make_target(Vector3(0.0, 0.0, -2.5))
+	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, near) as Brute
+	check(await _wait_until(func() -> bool: return brute.state == Brute.State.TELEGRAPH, 10), "at 2.5 m: the circle, not the piston")
+	brute.queue_free()
+	var far := _make_target(Vector3(30.0, 0.0, -12.0))
+	var walker := _spawn(BRUTE_SCENE, Vector3(30.0, 0.0, 0.0), far) as Brute
+	await physics_frames(6)
+	check_eq(walker.state, Brute.State.CHASE, "at 12 m it walks")
+	return true
+
+
+func test_piston_hits_the_brutes_own() -> bool:
+	_begin()
+	var target := _make_target(Vector3(0.0, 0.0, -6.0))
+	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
+	var creep := _spawn(CREEP_SCENE, Vector3(0.3, 0.0, -3.0), null) as Creep
+	var aside := _spawn(CREEP_SCENE, Vector3(3.0, 0.0, -3.0), null) as Creep
+	check(await _wait_until(func() -> bool: return brute.state == Brute.State.PISTON, 10), "the piston")
+	creep.global_position = Vector3(0.3, 0.0, -3.0)
+	aside.global_position = Vector3(3.0, 0.0, -3.0)
+	check(await _wait_until(func() -> bool: return brute.state == Brute.State.JAMMED, 60), "it strikes")
+	check_near(creep.health.hp, 30.0 - 20.0, "a creep in the strip takes the blow too")
+	await physics_frames(15)
+	check(creep.global_position.z < -3.5, "and is pushed along it: %.2f" % creep.global_position.z)
+	check_near(aside.health.hp, 30.0, "one beside the strip does not")
+	return true
+
+
+func test_stun_drops_the_piston() -> bool:
+	_begin()
+	var target := _make_target(Vector3(0.0, 0.0, -5.0))
+	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
+	check(await _wait_until(func() -> bool: return brute.state == Brute.State.PISTON, 10), "the piston")
+	await seconds(0.5)
+	brute.stun(1.0)
+	check(not brute.telegraph.visible, "a stun takes the strip away")
+	await seconds(0.8)
+	check_near(target.health.hp, TARGET_HP, "and the blow never comes")
+	return true
+
+
+func test_piston_stands_still_and_needs_a_clear_line() -> bool:
+	_begin()
+	# Walks in from 9 m first: the windup stops it where it is.
+	var target := _make_target(Vector3(0.0, 0.0, -9.0))
+	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
+	check(await _wait_until(func() -> bool: return brute.state == Brute.State.PISTON, 60), "the piston once within 7 m")
+	check(brute.global_position.z < -0.5, "it walked in first: the case under test")
+	var from := brute.global_position
+	await seconds(0.5)
+	check(brute.global_position.distance_to(from) < 0.05, "and stands while it winds up")
+	brute.queue_free()
+	# A wall between: no piston through it.
+	var wall := StaticBody3D.new()
+	wall.collision_layer = Layers.WORLD
+	wall.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(6.0, 3.0, 0.4)
+	shape.shape = box
+	wall.add_child(shape)
+	wall.position = Vector3(40.0, 1.5, -2.5)
+	_world.add_child(wall)
+	var behind := _make_target(Vector3(40.0, 0.0, -5.0))
+	var blocked := _spawn(BRUTE_SCENE, Vector3(40.0, 0.0, 0.0), behind) as Brute
+	var pistoned := false
+	for i in 90:
+		await physics_frames(1)
+		pistoned = pistoned or blocked.state == Brute.State.PISTON
+	check(not pistoned, "a wall between: no piston through it")
+	check_near(behind.health.hp, TARGET_HP, "and no blow")
 	return true
