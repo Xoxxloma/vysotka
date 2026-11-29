@@ -7,6 +7,9 @@ extends "res://tests/qa/stage1_case.gd"
 const RUN_SCENE := "res://main.tscn"
 const MAIN_SCRIPT := "res://main.gd"
 const DESIGN_SOURCE := &"qa:design"
+## The switch of the three assembled levels (stage 9). RunState reads it when the
+## run starts; spelled here because the suites were pinned before the key appeared.
+const LEVELS_KEY := &"run/levels"
 ## Game ticks one floor may take in a played-through run before it counts as hung.
 const FLOOR_TICK_LIMIT := 3600
 
@@ -26,9 +29,17 @@ func big_floors() -> bool:
 	return false
 
 
-## The run reads run/big_floors when it starts, so the switch is set before the
-## scene loads. It stays for R and N; cleanup() removes every modifier.
+## True: the run is the three assembled levels with exits (stage 9). False: the
+## run of generated floors that are cleared, which stages 2-8 are about.
+## The suite must not depend on the default of run/levels.
+func levels() -> bool:
+	return false
+
+
+## The run reads run/levels and run/big_floors when it starts, so the switches are
+## set before the scene loads. They stay for R and N; cleanup() removes every modifier.
 func prepare() -> void:
+	Tuning.add_modifier(DESIGN_SOURCE, LEVELS_KEY, Tuning.Op.SET, 1.0 if levels() else 0.0)
 	Tuning.add_modifier(DESIGN_SOURCE, RunState.BIG_FLOORS_KEY, Tuning.Op.SET, 1.0 if big_floors() else 0.0)
 
 
