@@ -19,11 +19,13 @@ const BASE_TEXT := "база"
 const TICK_FONT := 14
 
 const COLOR_BACK := Color(0.55, 0.62, 0.72, 0.25)
-const COLOR_LOW := Color(0.72, 0.55, 1.0)
-const COLOR_MID := Color(1.0, 0.6, 0.2)
-const COLOR_HIGH := Color(1.0, 0.15, 0.15)
+## Psychosis is violet at every height (art bible, section 2): darker below the
+## first threshold, hotter past the second. Never red: red is the enemies.
+const COLOR_LOW := Color(0.5, 0.34, 0.8)
+const COLOR_MID := Palette.GLITCH
+const COLOR_HIGH := Palette.GLITCH_HOT
 const COLOR_THRESHOLD := Color(1.0, 1.0, 1.0, 0.9)
-const COLOR_BASE := Color(0.1, 0.9, 1.0)
+const COLOR_BASE := Palette.GLITCH_PALE
 
 ## Rows from the top, as shares of the height: the text line, the signs of the
 ## thresholds, the bar, the sign of the base.

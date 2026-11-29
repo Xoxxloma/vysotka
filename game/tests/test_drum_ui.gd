@@ -113,9 +113,13 @@ func test_chambers_show_letters_and_category_colours() -> bool:
 	check_eq(widget.chamber_text(0), "УВ", "the wave's letters")
 	check_eq(widget.chamber_text(2), "ЦР", "the chain's letters")
 	check_eq(widget.chamber_text(4), "С", "the stim's letter")
-	check_eq(widget.chamber_color(0), DrumWidget.CATEGORY_COLORS[&"impact"], "the wave is impact-coloured")
-	check_eq(widget.chamber_color(2), DrumWidget.CATEGORY_COLORS[&"elemental"], "the chain is elemental-coloured")
-	check_eq(widget.chamber_color(4), DrumWidget.CATEGORY_COLORS[&"body"], "the stim is body-coloured")
+	# Art bible, section 2: a loaded chamber is the hero's teal; its category is
+	# the colour of its letters and of its rim.
+	for chamber: int in [0, 2, 4]:
+		check_eq(widget.chamber_color(chamber), DrumWidget.COLOR_LOADED, "loaded chamber %d is teal" % (chamber + 1))
+	check_eq(widget.category_color(0), DrumWidget.CATEGORY_COLORS[&"impact"], "the wave is impact-coloured")
+	check_eq(widget.category_color(2), DrumWidget.CATEGORY_COLORS[&"elemental"], "the chain is elemental-coloured")
+	check_eq(widget.category_color(4), DrumWidget.CATEGORY_COLORS[&"body"], "the stim is body-coloured")
 	for chamber: int in [1, 3, 5]:
 		check_eq(widget.chamber_text(chamber), "", "empty chamber %d has no letters" % (chamber + 1))
 		check_eq(widget.chamber_color(chamber), DrumWidget.COLOR_EMPTY, "empty chamber %d is grey" % (chamber + 1))
@@ -128,12 +132,18 @@ func test_chambers_show_letters_and_category_colours() -> bool:
 		check_eq(box.bg_color, widget.chamber_color(chamber), "chamber %d is painted its colour" % (chamber + 1))
 		var letters := node.get_node(^"Letters") as Label
 		check_eq(letters.text, widget.chamber_text(chamber), "chamber %d carries its letters" % (chamber + 1))
+		if chamber in [0, 2, 4]:
+			check_eq(letters.get_theme_color(&"font_color"), widget.category_color(chamber), "chamber %d: letters in the category colour" % (chamber + 1))
+			check_eq(box.border_color, widget.category_color(chamber), "chamber %d: a rim in the category colour" % (chamber + 1))
+		# The black chamber differs in shape too: square, the others round.
+		var round := box.corner_radius_top_left > 0
+		check_eq(round, chamber != BLACK, "chamber %d is %s" % [chamber + 1, "round" if chamber != BLACK else "square"])
 	controller.install(1, &"heartburst")
 	check_eq(widget.chamber_text(1), "ВС", "an installed module shows up at once")
-	check_eq(widget.chamber_color(1), DrumWidget.CATEGORY_COLORS[&"mad"], "in its category colour")
+	check_eq(widget.category_color(1), DrumWidget.CATEGORY_COLORS[&"mad"], "in its category colour")
 	controller.install(0, &"rewind")
 	check_eq(widget.chamber_text(0), "ПМ", "a replaced chamber shows the new module")
-	check_eq(widget.chamber_color(0), DrumWidget.CATEGORY_COLORS[&"rare"], "in the rare colour")
+	check_eq(widget.category_color(0), DrumWidget.CATEGORY_COLORS[&"rare"], "in the rare colour")
 	_reset_knobs()
 	return true
 
@@ -146,7 +156,9 @@ func test_every_module_has_its_own_letters_and_every_category_a_colour() -> bool
 		check(letters.length() >= 1 and letters.length() <= 2, "`%s`: one or two letters, got `%s`" % [id, letters])
 		check(not seen.has(letters), "`%s`: letters `%s` are not used twice" % [id, letters])
 		seen.append(letters)
-	var colors: Array[Color] = [DrumWidget.COLOR_EMPTY, DrumWidget.COLOR_BLACK, DrumWidget.COLOR_GLITCH]
+	var colors: Array[Color] = [
+		DrumWidget.COLOR_EMPTY, DrumWidget.COLOR_LOADED, DrumWidget.COLOR_BLACK, DrumWidget.COLOR_GLITCH,
+	]
 	for category in ModuleDb.CATEGORIES:
 		check(DrumWidget.CATEGORY_COLORS.has(category), "category `%s` has a colour" % category)
 		var color: Color = DrumWidget.CATEGORY_COLORS.get(category, DrumWidget.COLOR_EMPTY)
@@ -428,17 +440,22 @@ func test_caption_shows_for_one_second() -> bool:
 func test_caption_is_replaced_and_coloured_by_kind() -> bool:
 	var caption := ShotCaption.new()
 	add_node(caption)
-	var colors: Array[Color] = []
 	var texts: Dictionary[StringName, String] = {
-		&"module": "Таран", &"misfire": "ОСЕЧКА", &"glitch": "СБОЙ", &"skip": "ПРОПУСК", &"info": "В ЛОМ: лимит яруса",
+		&"module": "Таран", &"misfire": "ОСЕЧКА", &"glitch": "СБОЙ", &"skip": "ПРОПУСК",
+		&"info": "В ЛОМ: лимит яруса", &"elite": "ЭЛИТА",
+	}
+	# Art bible, section 2: a module in the hero's teal, a glitch violet, a misfire
+	# and a skip grey, the elite gold, a note of the run white.
+	var wanted: Dictionary[StringName, Color] = {
+		&"module": Palette.HERO, &"misfire": Palette.GREY, &"glitch": Palette.GLITCH, &"skip": Palette.GREY,
+		&"info": Palette.WHITE, &"elite": Palette.ELITE,
 	}
 	for kind: StringName in texts:
 		Events.caption_requested.emit(texts[kind], kind)
 		check_eq(caption.shown_text(), texts[kind], "`%s`: the new line replaces the old" % kind)
 		var color := caption.get_label().get_theme_color(&"font_color")
 		check_eq(color, ShotCaption.color_of(kind), "`%s`: drawn in its colour" % kind)
-		check(not colors.has(color), "`%s`: a colour of its own" % kind)
-		colors.append(color)
+		check_eq(color, wanted[kind], "`%s`: the colour the art bible gives it" % kind)
 		caption.advance(0.6)
 	# Each request restarts the second.
 	check(caption.is_showing(), "0.6 s after the last request the line is still there")

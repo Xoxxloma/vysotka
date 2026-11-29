@@ -9,7 +9,11 @@
 class_name DrumWidget
 extends Control
 
-## Colour of a module chamber by ModuleDef.category.
+## Art bible, section 2: the chambers are the hero's, so a loaded one is his
+## teal; its category is told by the colour of its letters and of a thin rim
+## (ModuleDb.CATEGORY_COLORS, neutral colours). An empty one is grey. The black
+## chamber is violet and square, the others round: it differs in shape too, for
+## players who do not tell colours apart; a glitch in it pulses towards hot violet.
 const CATEGORY_COLORS := ModuleDb.CATEGORY_COLORS
 ## One or two letters on a chamber by module id.
 const ICONS: Dictionary[StringName, String] = {
@@ -25,15 +29,17 @@ const ICONS: Dictionary[StringName, String] = {
 	&"rewind": "ПМ",
 }
 const COLOR_EMPTY := Color(0.42, 0.45, 0.5)
-const COLOR_BLACK := Color(0.04, 0.04, 0.07)
-const COLOR_BLACK_RIM := Color(0.8, 0.82, 0.9)
-const COLOR_GLITCH := Color(1.0, 0.15, 0.15)
+## Palette.HERO, dimmed so the letters read on it.
+const COLOR_LOADED := Color(0.18, 0.47, 0.46)
+const COLOR_BLACK := Palette.GLITCH_DEEP
+const COLOR_BLACK_RIM := Palette.GLITCH_PALE
+const COLOR_GLITCH := Palette.GLITCH_HOT
 const COLOR_RIM := Color(0.0, 0.0, 0.0, 0.7)
 const COLOR_HAMMER := Color(1.0, 1.0, 1.0)
 const COLOR_RING_BACK := Color(0.55, 0.62, 0.72, 0.3)
-const COLOR_RING := Color(0.1, 0.9, 1.0)
+const COLOR_RING := Palette.HERO
 const COLOR_RING_FLASH := Color(1.0, 1.0, 1.0)
-const COLOR_RECHARGE := Color(1.0, 0.15, 0.15, 0.85)
+const COLOR_RECHARGE := Color(Palette.GLITCH, 0.85)
 
 ## The chances of the next shot (section 10.3): over the whole drum, or the
 ## truth about the chamber under a visible hammer.
@@ -111,7 +117,7 @@ func _ready() -> void:
 	_misfire.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_misfire.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(_misfire)
-	_mark = UiStyle.label(INSTALL_USED_TEXT, UiStyle.FONT_SMALL, UiStyle.COLOR_DEATH)
+	_mark = UiStyle.label(INSTALL_USED_TEXT, UiStyle.FONT_SMALL, UiStyle.COLOR_WARN)
 	_mark.name = "InstallMark"
 	_mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -172,6 +178,7 @@ func refresh() -> void:
 		box.border_color = COLOR_HAMMER if under_hammer else _rim_color(chamber)
 		box.set_border_width_all(_rim_width(under_hammer))
 		_letters[chamber].text = chamber_text(chamber)
+		_letters[chamber].add_theme_color_override(&"font_color", category_color(chamber))
 	if not is_black_pulsing():
 		_pulse = 0.0
 	# One line in the rules, two lines in the middle of the drum.
@@ -179,17 +186,25 @@ func refresh() -> void:
 	queue_redraw()
 
 
-## The fill colour of a chamber now: the category of its module, grey when empty,
-## the black one dark, moving towards the glitch colour and back while loaded.
+## The fill colour of a chamber now: the hero's teal with a module in it, grey
+## when empty, the black one deep violet, moving towards hot violet and back
+## while a glitch is loaded.
 func chamber_color(chamber: int) -> Color:
 	if chamber == Drum.BLACK:
 		return black_color()
-	if not is_instance_valid(_controller):
-		return COLOR_EMPTY
-	var def := ModuleDb.get_def(_controller.drum.module_at(chamber))
-	if def == null:
-		return COLOR_EMPTY
-	return CATEGORY_COLORS.get(def.category, COLOR_EMPTY)
+	return COLOR_LOADED if _category_of(chamber) != &"" else COLOR_EMPTY
+
+
+## The colour of the category of the module in a chamber (its letters and rim);
+## white for an empty chamber and the black one.
+func category_color(chamber: int) -> Color:
+	var category := _category_of(chamber) if chamber != Drum.BLACK else &""
+	return CATEGORY_COLORS.get(category, UiStyle.COLOR_TEXT)
+
+
+## True for the round chambers; the black one is square.
+func is_round(chamber: int) -> bool:
+	return chamber != Drum.BLACK
 
 
 func black_color() -> Color:
@@ -346,7 +361,7 @@ func _layout() -> void:
 		_chamber_centers.append(_center + Vector2(cos(angle), sin(angle)) * orbit)
 		panel.position = _chamber_centers[chamber] - Vector2(dot, dot) / 2.0
 		panel.size = Vector2(dot, dot)
-		_boxes[chamber].set_corner_radius_all(ceili(dot / 2.0))
+		_boxes[chamber].set_corner_radius_all(ceili(dot / 2.0) if is_round(chamber) else 0)
 	var inner := (orbit - dot / 2.0) * 2.0
 	_misfire.position = _center - Vector2(inner, inner) / 2.0
 	_misfire.size = Vector2(inner, inner)
@@ -358,7 +373,17 @@ func _layout() -> void:
 
 
 func _rim_color(chamber: int) -> Color:
-	return COLOR_BLACK_RIM if chamber == Drum.BLACK else COLOR_RIM
+	if chamber == Drum.BLACK:
+		return COLOR_BLACK_RIM
+	return category_color(chamber) if _category_of(chamber) != &"" else COLOR_RIM
+
+
+## The category of the module in a chamber; empty when there is none.
+func _category_of(chamber: int) -> StringName:
+	if chamber == Drum.BLACK or not is_instance_valid(_controller):
+		return &""
+	var def := ModuleDb.get_def(_controller.drum.module_at(chamber))
+	return def.category if def != null else &""
 
 
 func _rim_width(under_hammer: bool) -> int:

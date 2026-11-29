@@ -7,13 +7,19 @@ const COLOR_TEXT := Color(0.9, 0.95, 1.0)
 const COLOR_TEXT_DIM := Color(0.58, 0.66, 0.76)
 const COLOR_PANEL := Color(0.035, 0.045, 0.075, 0.94)
 const COLOR_DIM := Color(0.0, 0.0, 0.02, 0.6)
-const COLOR_ACCENT := Color(0.1, 0.9, 1.0)
-const COLOR_VICTORY := Color(0.35, 1.0, 0.6)
-const COLOR_DEATH := Color(1.0, 0.25, 0.5)
+## A neutral accent: pale steel, none of the signal colours (Palette).
+const COLOR_ACCENT := Color(0.72, 0.8, 0.95)
+const COLOR_VICTORY := Palette.GREEN
+## The end of a run is no danger any more: a neutral warning, not red.
+const COLOR_DEATH := Palette.ORANGE
+## A warning that is not a danger (the install of the level is spent).
+const COLOR_WARN := Palette.ORANGE
 
-const COLOR_HEALTH := Color(0.35, 1.0, 0.6)
-const COLOR_HEALTH_LOW := Color(1.0, 0.25, 0.5)
-const COLOR_DASH := Color(0.1, 0.9, 1.0)
+const COLOR_HEALTH := Palette.GREEN
+## Low health is a danger: red, one of the two reds of the interface.
+const COLOR_HEALTH_LOW := Palette.DANGER
+## The dash is the hero's: his teal.
+const COLOR_DASH := Palette.HERO
 const COLOR_PIP_EMPTY := Color(0.55, 0.62, 0.72, 0.4)
 
 ## Text sizes at the 1600 x 900 base. 18 is the smallest that carries information.

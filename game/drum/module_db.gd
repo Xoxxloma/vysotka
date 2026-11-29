@@ -22,14 +22,16 @@ const CATEGORY_TITLES: Dictionary[StringName, String] = {
 	RARE: "редкий",
 }
 
-## The colour of a category wherever a module is shown: its chamber on the
-## widget, the trace of its effect. Gold is not here: it belongs to elites.
+## The colour of a category: the rim and the letters of its chamber on the
+## widget (the chamber itself is the hero's teal), the block of a module on the
+## floor, its name on the install screen. Neutral colours only (art bible,
+## section 2): no red, teal or violet, and no gold, which belongs to elites.
 const CATEGORY_COLORS: Dictionary[StringName, Color] = {
-	IMPACT: Color(1.0, 0.55, 0.2),
-	ELEMENTAL: Color(0.3, 0.7, 1.0),
-	BODY: Color(0.4, 0.95, 0.5),
-	MAD: Color(1.0, 0.3, 0.8),
-	RARE: Color(0.72, 0.55, 1.0),
+	IMPACT: Palette.ORANGE,
+	ELEMENTAL: Palette.YELLOW,
+	BODY: Palette.GREEN,
+	MAD: Palette.WHITE,
+	RARE: Palette.GREY,
 }
 
 const ROWS: Array[Dictionary] = [

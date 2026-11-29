@@ -320,7 +320,7 @@ func _rebuild_rows() -> void:
 			group = key_group
 			var header := Label.new()
 			header.text = group.to_upper()
-			header.modulate = Color(0.1, 0.9, 1.0)
+			header.modulate = UiStyle.COLOR_ACCENT
 			_rows.add_child(header)
 		_rows.add_child(_make_row(key, key_text.trim_prefix(group + "/")))
 

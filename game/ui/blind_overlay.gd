@@ -5,7 +5,8 @@
 class_name BlindOverlay
 extends ColorRect
 
-const COLOR_DARK := Color(0.0, 0.0, 0.0, 0.97)
+## Near black with the violet of a glitch in it.
+const COLOR_DARK := Color(0.06, 0.02, 0.1, 0.97)
 
 var _left: float = 0.0
 

@@ -13,12 +13,15 @@ const FONT_SIZE := 64
 ## The line is centred on this share of the height: above the hero, not on him.
 const HEIGHT_SHARE := 0.3
 
+## A module is the hero's teal, a glitch violet, a misfire and a skip grey,
+## the caption of an elite gold, a note of the run white (art bible, section 2).
 const COLOR_BY_KIND: Dictionary[StringName, Color] = {
-	&"module": Color(0.1, 0.9, 1.0),
-	&"misfire": Color(0.62, 0.66, 0.72),
-	&"glitch": Color(1.0, 0.15, 0.15),
-	&"skip": Color(0.95, 0.85, 0.45),
-	&"info": Color(0.9, 0.95, 1.0),
+	&"module": Palette.HERO,
+	&"misfire": Palette.GREY,
+	&"glitch": Palette.GLITCH,
+	&"skip": Palette.GREY,
+	&"info": Palette.WHITE,
+	&"elite": Palette.ELITE,
 }
 
 var _label: Label
