@@ -1,6 +1,7 @@
 ## The brute: walks at the target and slams the area around itself. The circle
 ## is fixed where the brute stood when the telegraph began and grows on the
-## floor until it lands: hitting it up close is fine, staying is not.
+## floor until it lands: hitting it up close is fine, staying is not. On the
+## Bottom it hurts and pushes the brute's own in the circle too (rules §7.4).
 ## Pushed four times weaker than others, never staggered by punches and never
 ## grabbed; a thrown enemy stops at it. Modules stun it like anybody else.
 class_name Brute
@@ -130,10 +131,18 @@ func _draw_circle() -> void:
 
 func _slam() -> void:
 	for found in player_hurtboxes_near(_slam_centre, tune(&"brute/slam_radius")):
-		var outward := flat(found.global_position) - _slam_centre
-		var direction := outward.normalized() if outward.length_squared() > 0.0001 else facing
-		found.take_hit(HitInfo.make(
-			tune(&"brute/damage"), HitInfo.KIND_AREA, self, direction, tune(&"brute/knockback")
-		))
+		found.take_hit(_slam_hit(found.global_position))
+	# On the Bottom the slam hurts the brute's own as well, pushing them outward
+	# into walls (rules §2.15) and down the shaft (§2.14): rules §7.
+	for other in enemies_in(_slam_outline):
+		other.hurtbox.take_hit(_slam_hit(other.global_position))
 	# The ground shakes whether or not anyone was hit.
 	Events.camera_shake_requested.emit(SLAM_SHAKE)
+
+
+## The slam's blow on whoever stands at `at`: `brute/damage`, pushed away from
+## the centre at `brute/knockback`.
+func _slam_hit(at: Vector3) -> HitInfo:
+	var outward := flat(at) - _slam_centre
+	var direction := outward.normalized() if outward.length_squared() > 0.0001 else facing
+	return HitInfo.make(tune(&"brute/damage"), HitInfo.KIND_AREA, self, direction, tune(&"brute/knockback"))
