@@ -15,11 +15,21 @@ const DASH_PIP_SIZE := Vector2(26.0, 14.0)
 const HEALTH_LOW_SHARE := 0.25
 const CASING_PIP_SIZE := Vector2(12.0, 26.0)
 const COLOR_CASING := Color(0.8, 0.9, 1.0)
-## Room left under the drum block for the line of the controls hint.
-const HINT_LINE := 44
-const CONTROLS_TEXT := "WASD — движение  ·  ЛКМ — удар  ·  пробел — рывок  ·  F — барабан  ·  Esc — пауза"
+## Room left under the drum block for the two lines of the controls hint.
+const HINT_LINE := 72
+## The controls hint (rules, section 9): the fight on the first line, the drum on
+## the second. The drum keys are named only when there is a drum, Q and R only
+## in the revolver mode.
+const HINT_FIGHT := "WASD — движение  ·  ЛКМ — удар  ·  ПКМ — захват / бросок  ·  пробел — рывок"
+const HINT_DRUM := "F — барабан  ·  E — подобрать модуль"
+const HINT_REVOLVER := "Q — пропуск  ·  R — прокрутка"
+const HINT_PAUSE := "Esc — пауза"
+const HINT_SEPARATOR := "  ·  "
+## The room line (rules, section 10.6): "Ярус 1 · комната 3/6 · волна 2/2"; a
+## rest room says so instead of a wave.
 const ROOM_TEXT := "Ярус %d · комната %d/%d"
 const WAVE_TEXT := " · волна %d/%d"
+const REST_TEXT := " · отдых"
 
 var drum_widget: DrumWidget
 var psychosis_bar: PsychosisBar
@@ -36,6 +46,7 @@ var _dash_charges: int = 0
 var _dash_maximum: int = 0
 var _room_label: Label
 var _controls_label: Label
+var _controller: DrumController
 var _room_text: String = ""
 var _wave_text: String = ""
 
@@ -51,6 +62,7 @@ func _ready() -> void:
 	_build_room_line()
 	_build_controls_hint()
 	_build_glitch_layers()
+	Events.drum_changed.connect(_refresh_controls)
 
 
 func set_health(hp: float, max_hp: float) -> void:
@@ -93,8 +105,10 @@ func get_casing() -> int:
 
 ## The drum and the psychosis scale show this controller.
 func bind_drum(controller: DrumController) -> void:
+	_controller = controller
 	drum_widget.bind(controller)
 	psychosis_bar.bind(controller)
+	_refresh_controls()
 
 
 ## The mark on the drum: the install of this level is spent.
@@ -127,9 +141,12 @@ func get_dash_charges() -> Vector2i:
 	return Vector2i(_dash_charges, _dash_maximum)
 
 
-## `level` and `room` count from 1; `rooms` is how many rooms the level has.
-func set_room(level: int, room: int, rooms: int) -> void:
+## `level` and `room` count from 1; `rooms` is how many rooms the level has;
+## `rest`: a rest room, with no waves.
+func set_room(level: int, room: int, rooms: int, rest: bool = false) -> void:
 	_room_text = ROOM_TEXT % [level, room, rooms]
+	if rest:
+		_room_text += REST_TEXT
 	_wave_text = ""
 	_refresh_room_line()
 
@@ -154,6 +171,26 @@ func is_controls_hint_visible() -> bool:
 
 func get_controls_text() -> String:
 	return _controls_label.text
+
+
+## The hint as the drum stands now: no drum keys without a drum, Q and R only
+## for the revolver.
+static func controls_text(has_drum: bool, revolver: bool) -> String:
+	var second := PackedStringArray()
+	if has_drum:
+		second.append(HINT_DRUM)
+		if revolver:
+			second.append(HINT_REVOLVER)
+	second.append(HINT_PAUSE)
+	return "%s\n%s" % [HINT_FIGHT, HINT_SEPARATOR.join(second)]
+
+
+func _refresh_controls() -> void:
+	if _controls_label == null:
+		return
+	var has_drum := is_instance_valid(_controller) and _controller.is_enabled()
+	var revolver := has_drum and _controller.mode() == Drum.MODE_REVOLVER
+	_controls_label.text = controls_text(has_drum, revolver)
 
 
 func _refresh_room_line() -> void:
@@ -271,7 +308,7 @@ func _build_room_line() -> void:
 
 
 func _build_controls_hint() -> void:
-	_controls_label = UiStyle.label(CONTROLS_TEXT, UiStyle.FONT_BODY)
+	_controls_label = UiStyle.label(controls_text(false, false), UiStyle.FONT_BODY)
 	_controls_label.name = "ControlsHint"
 	# Bottom right: the bottom left belongs to health and the dash.
 	_controls_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)

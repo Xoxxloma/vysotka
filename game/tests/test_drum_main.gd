@@ -327,3 +327,75 @@ func test_a_module_in_the_main_scene_hits_the_enemies() -> bool:
 	check_near(before - victim.health.hp, 20.0 * 1.045, "the enemy takes 20 with the bonus of psychosis 9", 0.01)
 	_finish()
 	return true
+
+
+func test_controls_hint_follows_the_drum() -> bool:
+	_reset_knobs()
+	var overlay := RunOverlay.new()
+	add_node(overlay)
+	var hud := overlay.hud
+	var text := hud.get_controls_text()
+	for key: String in ["WASD", "ЛКМ", "ПКМ", "пробел", "Esc"]:
+		check(text.contains(key), "without a drum the hint names `%s`" % key)
+	for key: String in ["F —", "E —", "Q —", "R —"]:
+		check(not text.contains(key), "without a drum the hint has no `%s`" % key)
+	var controller := _started_controller()
+	overlay.bind_drum(controller)
+	text = hud.get_controls_text()
+	for key: String in ["ЛКМ", "ПКМ", "пробел", "F —", "E —", "Esc"]:
+		check(text.contains(key), "roulette: the hint names `%s`" % key)
+	check(not text.contains("Q —") and not text.contains("R —"), "roulette: Q and R are not offered")
+	Tuning.set_value(&"drum/mode", 1.0)
+	text = hud.get_controls_text()
+	check(text.contains("Q —") and text.contains("R —"), "the revolver: Q and R are in the hint")
+	check(text.contains("F —") and text.contains("E —"), "with F and E")
+	check_eq(text.split("\n").size(), 2, "two lines")
+	Tuning.set_value(&"drum/enabled", 0.0)
+	text = hud.get_controls_text()
+	for key: String in ["F —", "E —", "Q —", "R —"]:
+		check(not text.contains(key), "the drum switched off: no `%s`" % key)
+	check(text.contains("ПКМ") and text.contains("Esc"), "the fight keys stay")
+	_finish()
+	return true
+
+
+func test_install_mark_comes_from_the_director() -> bool:
+	_reset_knobs()
+	var overlay := RunOverlay.new()
+	add_node(overlay)
+	var director := RunDirector.new()
+	add_node(director)
+	overlay.bind(director)
+	overlay.bind_drum(_started_controller())
+	var widget := overlay.hud.drum_widget
+	check(not widget.is_install_used(), "no mark at the start")
+	director.run = RunState.start(1)
+	director.run.install_used = true
+	Events.module_resolved.emit(&"rage", &"install", 1)
+	check(widget.is_install_used(), "an install on the level puts the mark on the drum")
+	check(widget.get_install_mark().visible, "and it is drawn")
+	# The second level: the install is free again.
+	director.run.install_used = false
+	director.room_started.emit({"level": 2, "room": 1, "rooms": 6, "fight": true, "kind": &"fight", "waves": 2})
+	check(not widget.is_install_used(), "a new level takes the mark off")
+	check_eq(overlay.hud.get_room_text(), "Ярус 2 · комната 1/6", "and the room line follows the director")
+	_finish()
+	return true
+
+
+func test_room_line_of_a_rest_room() -> bool:
+	_reset_knobs()
+	var overlay := RunOverlay.new()
+	add_node(overlay)
+	var director := RunDirector.new()
+	add_node(director)
+	overlay.bind(director)
+	director.room_started.emit({"level": 1, "room": 3, "rooms": 6, "fight": true, "kind": &"fight", "waves": 2})
+	Events.wave_started.emit(1, 2)
+	check_eq(overlay.hud.get_room_text(), "Ярус 1 · комната 3/6 · волна 2/2", "a fight: level, room and wave")
+	director.room_started.emit({"level": 1, "room": 4, "rooms": 6, "fight": false, "kind": &"rest", "waves": 0})
+	check_eq(overlay.hud.get_room_text(), "Ярус 1 · комната 4/6 · отдых", "a rest room says so instead of a wave")
+	director.room_started.emit({"level": 1, "room": 5, "rooms": 6, "fight": true, "kind": &"fight", "waves": 2})
+	check_eq(overlay.hud.get_room_text(), "Ярус 1 · комната 5/6", "the next fight is a fight again")
+	_finish()
+	return true
