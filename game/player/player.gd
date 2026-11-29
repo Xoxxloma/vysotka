@@ -81,6 +81,12 @@ var _launch_left: float = 0.0
 var _launch_invulnerable: bool = false
 ## The flight has ended; its i-frames are dropped at the start of the next physics tick.
 var _launch_invuln_ending: bool = false
+## A lunge (the strike out of a dash): seconds left and the speed along it. The
+## body keeps its layers: enemies stop it.
+var _lunge_left: float = 0.0
+var _lunge_velocity: Vector3 = Vector3.ZERO
+## When the last dash ended (the player's clock); -INF before the first.
+var _dash_ended_at: float = -INF
 var _body_layer: int = 0
 var _body_mask: int = 0
 ## The gamepad was touched last: the aim follows the sticks, not the mouse.
@@ -147,6 +153,9 @@ func _physics_process(delta: float) -> void:
 	_update_aim()
 	if _launching:
 		_launch_step(delta)
+		return
+	if _lunge_left > 0.0:
+		_lunge_step(delta)
 		return
 	var input_direction := _read_move_input()
 	if _in_control():
@@ -274,6 +283,33 @@ func launch(direction: Vector3, distance: float, duration: float) -> void:
 
 func is_launching() -> bool:
 	return _launching
+
+
+## A short push of `distance` metres in `duration` seconds along `direction`
+## that the player does not steer: the lunge of a strike. Unlike launch() the
+## body keeps its layers (an enemy or a wall stops it) and nothing makes the
+## player invulnerable.
+func lunge(direction: Vector3, distance: float, duration: float) -> void:
+	var along := _flat(direction)
+	if health.is_dead() or along.length() < 0.001 or distance <= 0.0 or duration <= 0.0 or _launching:
+		return
+	_lunge_velocity = along.normalized() * distance / duration
+	_lunge_left = duration
+
+
+func is_lunging() -> bool:
+	return _lunge_left > 0.0
+
+
+## Seconds since the last dash ended (INF before the first): the strike out of a
+## dash reads it.
+func time_since_dash_end() -> float:
+	return _clock - _dash_ended_at
+
+
+## Flat unit vector of the last dash.
+func last_dash_direction() -> Vector3:
+	return _dash_direction
 
 
 ## True while the gamepad aims (it was touched last); false while the mouse does.
@@ -423,6 +459,7 @@ func _dash_step(delta: float) -> void:
 
 func _end_dash() -> void:
 	_finish_dash_state()
+	_dash_ended_at = _clock
 	# Leave the dash at run speed: holding the direction keeps running without a hitch.
 	velocity = _dash_direction * _tuned(&"player/speed")
 
@@ -445,6 +482,17 @@ func _launch_step(delta: float) -> void:
 	if _launch_left <= 0.00001:
 		_finish_launch_state()
 		_launch_invuln_ending = _launch_invulnerable
+
+
+func _lunge_step(delta: float) -> void:
+	# The last tick is shortened, so the lunge covers its distance at any physics rate.
+	var step := minf(_lunge_left, delta)
+	velocity = _lunge_velocity * (step / delta)
+	move_and_slide()
+	_lunge_left = maxf(_lunge_left - step, 0.0)
+	if _lunge_left <= 0.00001:
+		_lunge_left = 0.0
+		velocity = Vector3.ZERO
 
 
 func _finish_launch_state() -> void:

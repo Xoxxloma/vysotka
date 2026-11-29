@@ -288,6 +288,9 @@ func test_kills_and_damage_by_source() -> bool:
 	# The grab and the throw: the thrown one takes 25 and hits another for 25; one falls.
 	Events.grab_started.emit(enemy)
 	Events.grab_started.emit(enemy)
+	# Two strikes out of a dash (D-038): one hit three, one missed.
+	Events.player_dash_struck.emit(3)
+	Events.player_dash_struck.emit(0)
 	Events.enemy_thrown.emit(enemy)
 	Events.throw_hit.emit(enemy, enemy)
 	Events.enemy_hit.emit(enemy, _hit(25.0, HitInfo.KIND_THROW))
@@ -329,12 +332,15 @@ func test_kills_and_damage_by_source() -> bool:
 	check_near(_number(room.get("grabs")), 2.0, "grabs")
 	check_near(_number(room.get("throws")), 1.0, "throws")
 	check_near(_number(room.get("throw_hits")), 1.0, "hits with a thrown enemy")
+	check_near(_number(room.get("dash_strikes")), 2.0, "strikes out of a dash, apart from the punches")
+	check_near(_number(room.get("dash_strike_hits")), 3.0, "and the enemies they hit")
 	check_near(_number(room.get("damage_taken")), 33.0, "damage taken: 8 + 25")
 	check_near(_number(room.get("hits_taken")), 2.0, "in two hits")
 	var next: Dictionary = rooms[1]
 	check_eq(next.get("finished"), false, "the new room is not finished")
 	check_near(_number(next.get("room")), 3.0, "room 3")
 	check_near(_number((next.get("kills", {}) as Dictionary).get("punch")), 0.0, "and starts from zero")
+	check_near(_number(next.get("dash_strikes")), 0.0, "its strikes out of a dash too")
 	_finish()
 	return true
 

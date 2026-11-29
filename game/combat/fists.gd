@@ -10,6 +10,14 @@
 ## Damage is made only by PlayerDamage.hit(), so `player/damage_scale` applies;
 ## `fists/damage_scale` is the fists' own multiplier (the rage module). The hit
 ## of a finisher carries HitInfo.tag = FINISHER_TAG.
+##
+## The strike out of a dash (rules, section 1.6, D-038): a press during the dash
+## or within `player/dash_strike_window` after it lunges `player/dash_strike_lunge`
+## metres along the dash and strikes the arc of the fists there: damage
+## `player/dash_strike_damage`, knockback and pause of the finisher, the series
+## starts over. Its hit carries HitInfo.tag = DASH_STRIKE_TAG. It needs an owner
+## that tells its dash (time_since_dash_end(), last_dash_direction()) and can
+## lunge(); `player/dash_strike` = 0 switches it off.
 class_name Fists
 extends WeaponBase
 
@@ -35,9 +43,18 @@ const TUNING: Dictionary[StringName, float] = {
 	&"fists/knockback": 3.0,
 	&"fists/finisher_knockback": 12.0,
 	&"fists/buffer": 0.1,
+	## The strike out of a dash: on (1) or off (0), how long after the dash it
+	## may start, how far it lunges, how hard it hits.
+	&"player/dash_strike": 1.0,
+	&"player/dash_strike_window": 0.15,
+	&"player/dash_strike_lunge": 1.5,
+	&"player/dash_strike_damage": 15.0,
 }
 const SERIES := 3
 const FINISHER_TAG := &"finisher"
+const DASH_STRIKE_TAG := &"dash_strike"
+## Seconds the lunge of the strike out of a dash takes; the blow lands at its end.
+const DASH_STRIKE_LUNGE_SEC := 0.12
 const MAX_TARGETS := 32
 const ARC_SEGMENTS := 10
 const ARC_FLASH_SEC := 0.08
@@ -54,6 +71,12 @@ var _next_step: int = 0
 ## Which punch of the series is in the air or landed last.
 var _step: int = 0
 var _since_swing: float = INF
+## The strike out of a dash: in its lunge, seconds left, along which way.
+var _dash_striking: bool = false
+var _dash_strike_left: float = 0.0
+var _dash_strike_direction: Vector3 = Vector3.FORWARD
+## Seconds of the pause after the strike out of a dash.
+var _dash_strike_pause: float = 0.0
 var _arc: MeshInstance3D
 var _arc_mesh: ImmediateMesh
 var _arc_left: float = 0.0
@@ -75,7 +98,52 @@ func _ready() -> void:
 
 
 func is_ready_to_swing() -> bool:
-	return _cooldown_left <= 0.0 and not _swinging and not owner_is_dashing() and not _hands_full()
+	return _cooldown_left <= 0.0 and not _swinging and not _dash_striking and not owner_is_dashing() and not _hands_full()
+
+
+## True when a press now would strike out of the dash: it is on, the owner's
+## dash ended no longer than `player/dash_strike_window` ago, nothing else is
+## going on. The interval of the punches does not hold it back, its own pause does.
+func can_dash_strike() -> bool:
+	if tune(&"player/dash_strike") < 0.5 or _swinging or _dash_striking or _dash_strike_pause > 0.0:
+		return false
+	if owner_is_dashing() or _hands_full() or not is_instance_valid(aimer):
+		return false
+	if not aimer.has_method(&"time_since_dash_end") or not aimer.has_method(&"last_dash_direction"):
+		return false
+	var since: float = aimer.call(&"time_since_dash_end")
+	return since >= 0.0 and since <= tune(&"player/dash_strike_window")
+
+
+## Lunges along the last dash and strikes at the end of the lunge. False when
+## can_dash_strike() says no.
+func try_dash_strike() -> bool:
+	if not can_dash_strike():
+		return false
+	var along: Vector3 = aimer.call(&"last_dash_direction")
+	along.y = 0.0
+	if along.length() < 0.001:
+		along = aim_direction()
+	_dash_strike_direction = along.normalized()
+	_dash_striking = true
+	_dash_strike_left = DASH_STRIKE_LUNGE_SEC
+	_swinging = false
+	_windup_left = 0.0
+	# The series starts over, and the next punch waits for the pause after the strike.
+	_next_step = 0
+	_since_swing = INF
+	_cooldown_left = DASH_STRIKE_LUNGE_SEC + tune(&"fists/finisher_recovery")
+	_dash_strike_pause = _cooldown_left
+	if aimer.has_method(&"lunge"):
+		aimer.call(&"lunge", _dash_strike_direction, tune(&"player/dash_strike_lunge"), DASH_STRIKE_LUNGE_SEC)
+	swing_started.emit()
+	Events.player_swung.emit()
+	return true
+
+
+## True from the press of a strike out of a dash until its blow lands.
+func is_dash_striking() -> bool:
+	return _dash_striking
 
 
 ## Starts a punch; the hit lands after `fists/windup`. False until the interval
@@ -133,6 +201,8 @@ func _use() -> bool:
 	if _hands_full():
 		# The press is spent: it must not come out as a punch after the throw.
 		return true
+	if can_dash_strike():
+		return try_dash_strike()
 	return try_swing()
 
 
@@ -140,11 +210,18 @@ func _use() -> bool:
 func _cancel() -> void:
 	_swinging = false
 	_windup_left = 0.0
+	_dash_striking = false
+	_dash_strike_left = 0.0
 
 
 func _advance(delta: float) -> void:
 	_cooldown_left = maxf(_cooldown_left - delta, 0.0)
+	_dash_strike_pause = maxf(_dash_strike_pause - delta, 0.0)
 	_since_swing += delta
+	if _dash_striking:
+		_dash_strike_left -= delta
+		if _dash_strike_left <= 0.0:
+			_resolve_dash_strike()
 	if _arc_left > 0.0:
 		_arc_left -= delta
 		if _arc_left <= 0.0:
@@ -160,13 +237,36 @@ func _resolve_swing() -> void:
 	if owner_is_dead():
 		swing_resolved.emit(0, 0)
 		return
+	var finisher := is_finisher()
+	var damage := tune(&"fists/finisher_damage" if finisher else &"fists/damage") * tune(&"fists/damage_scale")
+	var knockback := tune(&"fists/finisher_knockback" if finisher else &"fists/knockback")
+	var landed := _strike(aim_direction(), damage, knockback, FINISHER_TAG if finisher else &"")
+	swing_resolved.emit(landed.x, landed.y)
+
+
+## The blow of the strike out of a dash, where the lunge brought the owner,
+## along the dash: the arc of the fists, the knockback of the finisher.
+func _resolve_dash_strike() -> void:
+	_dash_striking = false
+	_dash_strike_left = 0.0
+	if owner_is_dead():
+		swing_resolved.emit(0, 0)
+		Events.player_dash_struck.emit(0)
+		return
+	var damage := tune(&"player/dash_strike_damage") * tune(&"fists/damage_scale")
+	var landed := _strike(_dash_strike_direction, damage, tune(&"fists/finisher_knockback"), DASH_STRIKE_TAG)
+	swing_resolved.emit(landed.x, landed.y)
+	Events.player_dash_struck.emit(landed.x)
+
+
+## Damages every enemy Hurtbox in the arc of the fists along `aim`, once each.
+## Returns (hits, kills).
+func _strike(aim: Vector3, damage: float, knockback: float, tag: StringName) -> Vector2i:
 	var origin := attack_origin()
-	var aim := aim_direction()
 	var reach := tune(&"fists/range")
 	var half_arc := deg_to_rad(tune(&"fists/arc_deg")) * 0.5
 	if reach <= 0.0:
-		swing_resolved.emit(0, 0)
-		return
+		return Vector2i.ZERO
 	_show_arc(origin, aim, reach, half_arc)
 
 	var shape := SphereShape3D.new()
@@ -178,10 +278,6 @@ func _resolve_swing() -> void:
 	query.collide_with_areas = true
 	query.collide_with_bodies = false
 
-	var finisher := is_finisher()
-	var damage := tune(&"fists/finisher_damage" if finisher else &"fists/damage") * tune(&"fists/damage_scale")
-	var knockback := tune(&"fists/finisher_knockback" if finisher else &"fists/knockback")
-	var tag := FINISHER_TAG if finisher else &""
 	var space := get_world_3d().direct_space_state
 	var struck: Array[Hurtbox] = []
 	var hits := 0
@@ -209,7 +305,7 @@ func _resolve_swing() -> void:
 			if hurtbox.health != null and hurtbox.health.is_dead():
 				kills += 1
 			hit_landed.emit(hurtbox, hit)
-	swing_resolved.emit(hits, kills)
+	return Vector2i(hits, kills)
 
 
 ## A swing does not reach through `world`: walls and obstacles cover the target.

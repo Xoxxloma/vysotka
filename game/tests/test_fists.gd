@@ -470,3 +470,190 @@ func test_pause_after_the_finisher() -> bool:
 	check(fists.try_swing(), "0.47 s after it they punch again: the pause is 0.45 s")
 	check_eq(fists.combo_step(), 0, "and a new series begins")
 	return true
+
+
+# --- the strike out of a dash (rules, section 1.6, D-038) ----------------------------
+
+const DASH_SOURCE := &"test_fists_dash"
+
+
+func test_dash_strike_numbers_come_from_the_rules() -> bool:
+	_make_fists()
+	await physics_frames(1)
+	var expected: Dictionary[StringName, float] = {
+		&"player/dash_strike": 1.0, &"player/dash_strike_window": 0.15,
+		&"player/dash_strike_lunge": 1.5, &"player/dash_strike_damage": 15.0,
+	}
+	for key: StringName in expected:
+		check(Tuning.has_key(key), "`%s` is registered" % key)
+		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
+	return true
+
+
+## A player looking along -Z, a dummy far ahead, and his fists.
+func _dash_scene(dummy_at: Vector3) -> Array:
+	Tuning.remove_modifiers(DASH_SOURCE)
+	var player := PLAYER_SCENE.instantiate() as Player
+	add_node(player)
+	player.set_aim_override(Vector3.FORWARD)
+	var dummy := _make_dummy(dummy_at)
+	return [player, player.get_node(^"WeaponMount/Fists") as Fists, dummy]
+
+
+func _dash(player: Player) -> void:
+	await physics_frames(1)
+	Input.action_press(&"dash")
+	await physics_frames(2)
+	Input.action_release(&"dash")
+
+
+var _struck: Array[int] = []
+
+
+func _on_struck(hits: int) -> void:
+	_struck.append(hits)
+
+
+func test_a_press_in_the_dash_lunges_and_strikes_along_it() -> bool:
+	var scene := _dash_scene(Vector3(0.0, 0.0, -6.0))
+	var player: Player = scene[0]
+	var fists: Fists = scene[1]
+	var dummy: Dummy = scene[2]
+	await physics_frames(SETTLE_FRAMES)
+	var hits: Array[HitInfo] = []
+	fists.hit_landed.connect(func(_hurtbox: Hurtbox, hit: HitInfo) -> void: hits.append(hit))
+	_struck.clear()
+	Events.player_dash_struck.connect(_on_struck)
+	await _dash(player)
+	check(player.is_dashing(), "the dash is on: the case under test")
+	fists.press()
+	var dash_end := 0.0
+	for i in 30:
+		await physics_frames(1)
+		if not player.is_dashing():
+			break
+	dash_end = player.global_position.z
+	check(fists.is_dash_striking() or not hits.is_empty(), "right after the dash: the strike")
+	await seconds(0.3)
+	var lunge := dash_end - player.global_position.z
+	check_near(lunge, 1.5, "the lunge is player/dash_strike_lunge long, along the dash", 0.15)
+	check_eq(hits.size(), 1, "the blow lands on the dummy 1 m ahead of the lunge")
+	if hits.size() == 1:
+		check_near(hits[0].amount, 15.0, "for player/dash_strike_damage")
+		check_near(hits[0].knockback, 12.0, "knocking back like the finisher")
+		check_eq(hits[0].tag, Fists.DASH_STRIKE_TAG, "marked as the strike out of a dash")
+		check_eq(hits[0].kind, HitInfo.KIND_MELEE, "a blow of the fists")
+	check_eq(_struck, [1] as Array[int], "Events.player_dash_struck(1): the log counts it apart")
+	check_near(dummy.health.hp, DUMMY_HP - 15.0, "one blow")
+	Events.player_dash_struck.disconnect(_on_struck)
+	return true
+
+
+func test_the_series_starts_over_after_a_pause() -> bool:
+	var scene := _dash_scene(Vector3(0.0, 0.0, -6.0))
+	var player: Player = scene[0]
+	var fists: Fists = scene[1]
+	await physics_frames(SETTLE_FRAMES)
+	# Two punches of a series first: the strike out of the dash resets it.
+	fists.try_swing()
+	await seconds(0.3)
+	fists.try_swing()
+	check_eq(fists.combo_step(), 1, "control: the second punch of a series")
+	await seconds(0.3)
+	await _dash(player)
+	for i in 30:
+		await physics_frames(1)
+		if not player.is_dashing():
+			break
+	check(fists.try_dash_strike(), "within the window after the dash: the strike")
+	await seconds(Fists.DASH_STRIKE_LUNGE_SEC + 0.3)
+	check(not fists.try_swing(), "0.3 s after the blow the fists still rest")
+	await seconds(0.2)
+	check(fists.try_swing(), "after the pause of 0.45 s they punch")
+	check_eq(fists.combo_step(), 0, "the series starts over")
+	check(not fists.is_finisher(), "with a first punch")
+	return true
+
+
+func test_the_window_after_the_dash() -> bool:
+	var scene := _dash_scene(Vector3(0.0, 0.0, -9.0))
+	var player: Player = scene[0]
+	var fists: Fists = scene[1]
+	await physics_frames(SETTLE_FRAMES)
+	await _dash(player)
+	for i in 30:
+		await physics_frames(1)
+		if not player.is_dashing():
+			break
+	await seconds(0.1)
+	check(fists.can_dash_strike(), "0.1 s after the dash: still the strike")
+	await seconds(0.1)
+	check(not fists.can_dash_strike(), "0.2 s after it: past player/dash_strike_window")
+	var steps: Array[bool] = []
+	fists.swing_started.connect(func() -> void: steps.append(fists.is_dash_striking()))
+	fists.press()
+	await physics_frames(2)
+	check_eq(steps, [false] as Array[bool], "a press then is an ordinary punch")
+	check(not player.is_lunging(), "without a lunge")
+	return true
+
+
+func test_the_knob_switches_the_strike_off() -> bool:
+	var scene := _dash_scene(Vector3(0.0, 0.0, -9.0))
+	var player: Player = scene[0]
+	var fists: Fists = scene[1]
+	Tuning.add_modifier(DASH_SOURCE, &"player/dash_strike", Tuning.Op.SET, 0.0)
+	await physics_frames(SETTLE_FRAMES)
+	await _dash(player)
+	fists.press()
+	for i in 30:
+		await physics_frames(1)
+		if not player.is_dashing():
+			break
+	await physics_frames(2)
+	check(not fists.is_dash_striking() and not player.is_lunging(), "player/dash_strike = 0: no strike, no lunge")
+	check_eq(fists.combo_step(), 0, "the press after the dash is an ordinary punch")
+	Tuning.remove_modifiers(DASH_SOURCE)
+	return true
+
+
+## Rules: it breaks the windup of a creep, as any blow does.
+func test_the_strike_breaks_a_creep_windup() -> bool:
+	Tuning.remove_modifiers(DASH_SOURCE)
+	var player := PLAYER_SCENE.instantiate() as Player
+	add_node(player)
+	player.set_aim_override(Vector3.FORWARD)
+	var creep := CREEP_SCENE.instantiate() as Creep
+	creep.setup(player, null)
+	creep.position = Vector3(0.0, 0.0, -6.4)
+	add_node(creep)
+	await physics_frames(SETTLE_FRAMES)
+	var fists := player.get_node(^"WeaponMount/Fists") as Fists
+	await _dash(player)
+	fists.press()
+	var started := false
+	for i in 60:
+		await physics_frames(1)
+		started = started or creep.state == Creep.State.WINDUP
+		if creep.is_stunned():
+			break
+	check(started, "the creep wound up: the case under test")
+	check(creep.is_stunned(), "the strike out of the dash staggered it")
+	check_near(creep.health.hp, 30.0 - 15.0, "and took 15")
+	return true
+
+
+func test_an_enemy_stops_the_lunge() -> bool:
+	var scene := _dash_scene(Vector3(0.0, 0.0, -4.4))
+	var player: Player = scene[0]
+	var fists: Fists = scene[1]
+	var dummy: Dummy = scene[2]
+	await physics_frames(SETTLE_FRAMES)
+	var dummy_at := dummy.global_position.z
+	await _dash(player)
+	fists.press()
+	await seconds(0.6)
+	# The blow knocks the dummy back afterwards: compare with where it stood.
+	check(player.global_position.z > dummy_at + 0.5, "the lunge does not pass through the dummy: %.2f, the dummy stood at %.2f" % [player.global_position.z, dummy_at])
+	check(dummy.health.hp < DUMMY_HP, "the blow lands on it")
+	return true

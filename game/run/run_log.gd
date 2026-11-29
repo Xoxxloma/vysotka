@@ -197,6 +197,7 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	Events.enemy_hit.connect(_on_enemy_hit)
 	Events.player_hit.connect(_on_player_hit)
 	Events.grab_started.connect(_on_grab_started)
+	Events.player_dash_struck.connect(_on_dash_struck)
 	Events.grab_refused.connect(_on_grab_refused)
 	Events.enemy_thrown.connect(_on_enemy_thrown)
 	Events.throw_hit.connect(_on_throw_hit)
@@ -244,6 +245,7 @@ func file_path() -> String:
 ##     damage_dealt {same keys, overkill included},
 ##     presses {punch, grab, dash, drum_fire, drum_click, drum_spin} (every press),
 ##     grabs, grab_misses, grab_refused, throws, throw_hits,
+##     dash_strikes (strikes out of a dash, D-038), dash_strike_hits (enemies they hit),
 ##     damage_taken, hits_taken (enemies), self_damage (the shock of a glitch),
 ##     psychosis_avg (over game time), psychosis_peak,
 ##     shots [{t, wall_time, chamber, module, outcome ("module" / "misfire" /
@@ -428,6 +430,8 @@ func _on_room_started(info: Dictionary) -> void:
 		"grab_refused": 0,
 		"throws": 0,
 		"throw_hits": 0,
+		"dash_strikes": 0,
+		"dash_strike_hits": 0,
 		"damage_taken": 0.0,
 		"hits_taken": 0,
 		"self_damage": 0.0,
@@ -489,6 +493,8 @@ func _room_record(finished: bool) -> Dictionary:
 		"grab_refused": _room["grab_refused"],
 		"throws": _room["throws"],
 		"throw_hits": _room["throw_hits"],
+		"dash_strikes": _room["dash_strikes"],
+		"dash_strike_hits": _room["dash_strike_hits"],
 		"damage_taken": _round(_room["damage_taken"]),
 		"hits_taken": _room["hits_taken"],
 		"self_damage": _round(_room["self_damage"]),
@@ -658,6 +664,12 @@ func _on_player_hit(hit: HitInfo) -> void:
 
 func _on_grab_started(_enemy: Node3D) -> void:
 	_count("grabs")
+
+
+func _on_dash_struck(hits: int) -> void:
+	_count("dash_strikes")
+	if not _room.is_empty() and hits > 0:
+		_room["dash_strike_hits"] = int(_room["dash_strike_hits"]) + hits
 
 
 func _on_grab_refused(_enemy: Node3D) -> void:

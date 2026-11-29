@@ -10,6 +10,13 @@ signal player_died(hit: HitInfo)
 ## The player threw a punch (hit or miss).
 signal player_swung
 signal player_dashed
+## The strike out of a dash landed (D-038): how many enemies it damaged. The
+## run log counts these apart from the punches.
+signal player_dash_struck(hits: int)
+## An enemy knocked into a wall or an obstacle fast enough took its damage and
+## stun (rules, section 2.15, D-038): once per knockback. The brute's stance
+## counts it. Emitted by the enemy.
+signal wall_slammed(enemy: Node3D, hit: HitInfo)
 ## `index` starts at 0.
 signal wave_started(index: int, total: int)
 ## Last wave is dead and the clear beat has passed.
