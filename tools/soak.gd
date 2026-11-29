@@ -1,7 +1,10 @@
-# Soak run: a simple bot plays whole runs of the real main scene through real
-# input. See game/tests/soak/soak_bot.gd.
+# Soak run: a simple bot plays whole runs of the real main scene, both levels,
+# through real input. See game/tests/soak/soak_bot.gd.
 #
-#   godot --headless --path game --fixed-fps 60 --script <abs>/tools/soak.gd -- seeds=1,2,3 [room_limit=90]
+#   godot --headless --path game --fixed-fps 60 --script <abs>/tools/soak.gd -- seeds=1,2 [raw=3] [room_limit=180]
+#
+# seeds: runs in which the bot is healed every tick; each must be won.
+# raw:   runs without healing; how far the bot gets is printed, a death is no failure.
 #
 # Ends with "SOAK DONE ..." (exit 0) or "SOAK FAILED ..." (exit 1).
 #
@@ -12,13 +15,14 @@ extends SceneTree
 
 
 func _initialize() -> void:
-	var seeds: Array[int] = [1, 2, 3]
-	var room_limit := 90.0
+	var seeds: Array[int] = [1, 2]
+	var raw_seeds: Array[int] = []
+	var room_limit := 180.0
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("seeds="):
-			seeds.clear()
-			for part in argument.trim_prefix("seeds=").split(",", false):
-				seeds.append(int(part))
+			seeds = _numbers(argument.trim_prefix("seeds="))
+		elif argument.begins_with("raw="):
+			raw_seeds = _numbers(argument.trim_prefix("raw="))
 		elif argument.begins_with("room_limit="):
 			room_limit = float(argument.trim_prefix("room_limit="))
 	await process_frame
@@ -29,5 +33,12 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var bot: Object = bot_script.new()
-	var ok: bool = await bot.call(&"run", self, seeds, room_limit)
+	var ok: bool = await bot.call(&"run", self, seeds, raw_seeds, room_limit)
 	quit(0 if ok else 1)
+
+
+func _numbers(text: String) -> Array[int]:
+	var out: Array[int] = []
+	for part in text.split(",", false):
+		out.append(int(part))
+	return out

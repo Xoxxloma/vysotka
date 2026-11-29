@@ -10,6 +10,7 @@ extends Node3D
 var target: Node3D
 var nav: RoomNav
 var spawn_duration: float = -1.0
+var is_elite: bool = false
 var health: Health
 
 
@@ -24,6 +25,10 @@ func _init() -> void:
 func setup(p_target: Node3D, p_nav: RoomNav) -> void:
 	target = p_target
 	nav = p_nav
+
+
+func make_elite() -> void:
+	is_elite = true
 
 
 func spawn_in(duration: float) -> void:

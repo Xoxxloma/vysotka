@@ -12,6 +12,8 @@ var kills: int = 0
 var scrap: int = 0
 ## A module was installed on this level: the next ones go to scrap.
 var install_used: bool = false
+## Rest rooms the player chose.
+var rests_taken: int = 0
 
 
 static func start(p_seed: int) -> RunState:

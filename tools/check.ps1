@@ -4,7 +4,7 @@
 #   powershell -ExecutionPolicy Bypass -File tools\check.ps1 -Filter test_core   # tests only matching a name
 #
 # Steps: import -> project references -> script compilation -> tests -> smoke run of the
-# main scene -> soak (a bot plays a run on each of four seeds; skipped with -Filter).
+# main scene -> soak (a bot plays whole runs of two levels; skipped with -Filter).
 # Logs of every step land in .logs\check-<pid>\ (git-ignored); the path is printed at the end.
 param(
     [string]$Filter = "",
@@ -120,11 +120,14 @@ Invoke-Step -Name "4-tests" -Exe $godot -Arguments $testArgs -TimeoutSec 300 `
 Invoke-Step -Name "5-smoke" -Exe $godot -MustMatch @('^SMOKE DONE') `
     -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $smoke, "--", "$SmokeFrames")
 
-# A bot plays whole runs of the real scene through real input: catches rooms
-# that never clear and errors that only show up when systems meet.
+# A bot plays whole runs of the real scene, both levels, through real input:
+# catches rooms that never clear, doors that lead nowhere and errors that only
+# show up when systems meet. Seeds 1 and 2 are healed every tick and must be won
+# (the odd one takes the fight door, the even one the rest); seed 3 plays without
+# healing, and how far it gets is a number about balance, not a failure.
 if (-not $Filter) {
-    Invoke-Step -Name "6-soak" -Exe $godot -TimeoutSec 240 -MustMatch @('^SOAK DONE') `
-        -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $soak, "--", "seeds=1,2,3,4")
+    Invoke-Step -Name "6-soak" -Exe $godot -TimeoutSec 420 -MustMatch @('^SOAK DONE') `
+        -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $soak, "--", "seeds=1,2", "raw=3")
 }
 
 if ($script:failed.Count -gt 0) {

@@ -1,20 +1,31 @@
-## Drives one run: room -> waves -> cleared -> the next room, and the two
-## endings (death, victory). It owns no visuals: the interface listens to its
-## signals and calls its methods.
+## Drives one run (rules, section 8): two levels of six rooms. A room is its
+## waves, then +`room/heal`, then the doors in the far wall open and the player
+## leaves by himself; after the third room there are two doors, to a rest and to
+## a fight. After the sixth room of the first level comes the second level
+## (+`level/heal`, the install of the level is free again); after the sixth room
+## of the second one the run is won. Death ends it.
 ##
-## Stub: the run is one fight room from RoomTemplates with two waves that have
-## every role and an elite; clearing it is the victory. Levels, doors, rest and
-## modules come on top of this.
+## An elite that dies may drop a drum module. Picking it up pauses the game for
+## the install screen: the interface listens to install_offered() and answers
+## with install(), scrap() or leave(). One install per level; after it a module
+## that is picked up goes to scrap.
 ##
-## The scene that composes the game (main.gd) creates the arena, the player and
-## the wave director and hands them over with setup().
+## It owns no visuals. The scene that composes the game (main.gd) creates the
+## arena, the player and the wave director and hands them over with setup(), and
+## the drum with bind_drum(). Without a drum everything about the drum is left out.
 class_name RunDirector
 extends Node
 
 signal state_changed(state: State)
-## A room begins. Keys of `info`: level, room, rooms (in the level), fight (false
-## for a room of rest), layout (the id of its RoomLayout), waves (how many).
+## A room begins. Keys of `info`: level, room (both from 1), rooms (in a level),
+## levels, fight (false for a rest), kind (&"fight" / &"rest"), choice (the room
+## behind the two doors), layout (the id of its RoomLayout), waves (how many).
 signal room_started(info: Dictionary)
+## The room is done and its doors are open: Door.KIND_* of each, in the order of the doors.
+signal doors_opened(kinds: Array[StringName])
+## The player picked a module up and the game stands still: answer with
+## install(chamber), scrap() or leave().
+signal install_offered(module_id: StringName)
 ## Death or victory. See summary() for the keys.
 signal run_ended(summary: Dictionary)
 ## Somebody asked for a new run: the scene that owns the run reloads itself with
@@ -32,15 +43,38 @@ const DEFAULT_SCENES: Dictionary[StringName, PackedScene] = {
 	BRUTE: preload("res://enemies/brute.tscn"),
 	SUPPORT: preload("res://enemies/support.tscn"),
 }
-## Streams of RunState.rng().
-const STREAM_ROOM := 1
+const PICKUP_SCENE := preload("res://pickups/module_pickup.tscn")
+## Streams of RunState.rng(): spawn points and loot are drawn per room, the drum
+## has one generator for the whole run.
 const STREAM_SPAWNS := 2
-## The waves of the stub room. A row is [role, count, how many of them are elites].
-const STUB_WAVES: Array[Array] = [
-	[[CREEP, 3, 1]],
-	[[BRUTE, 1, 0], [SUPPORT, 1, 0], [CREEP, 3, 0]],
-]
-const STUB_ROOMS := 1
+const STREAM_LOOT := 3
+const STREAM_DRUM := 10
+## The one place where the defaults of these Tuning keys live.
+const TUNING: Dictionary[StringName, float] = {
+	## Health given back when a fight room is cleared, on entering the second level, in a rest room.
+	&"room/heal": 10.0,
+	&"level/heal": 50.0,
+	&"rest/heal": 0.0,
+	## The chance that a dead elite drops a module.
+	&"loot/module_chance": 0.6,
+	## The level a run starts on: 1 or 2.
+	&"run/start_level": 1.0,
+}
+## Keys other scripts own the defaults of.
+const ELITES_KEY := &"level/elites"
+const RELIEF_KEY := &"rest/psychosis_relief"
+const LABEL_NEXT := "ДАЛЬШЕ"
+const LABEL_FIGHT := "БОЙ"
+const LABEL_REST := "ОТДЫХ: психоз −%d"
+const CAPTION_REST := "ОТДЫХ: психоз −%d"
+const CAPTION_LIMIT := "В ЛОМ: лимит яруса"
+const CAPTION_KIND := &"info"
+const ACTION_INSTALL := &"install"
+const ACTION_SCRAP := &"scrap"
+const ACTION_LEAVE := &"leave"
+const ACTION_LIMIT := &"limit"
+## A module of an enemy that fell down the shaft lies this far in front of its edge.
+const RIM_GAP := 0.9
 
 var state: State = State.IDLE
 var run: RunState
@@ -51,24 +85,41 @@ var _arena: Arena
 var _player: Node3D
 var _waves: WaveDirector
 var _enemy_scenes: Dictionary[StringName, PackedScene] = {}
+var _drum: DrumController
 var _killer: String = ""
 var _room_info: Dictionary = {}
+var _loot_rng: RandomNumberGenerator
+## Modules lying in the room.
+var _pickups: Array[ModulePickup] = []
+## The module the install screen is about; null outside State.INSTALL.
+var _offered: ModulePickup
+var _state_before_install: State = State.FIGHT
 
 
 func _ready() -> void:
+	# Register every key now so the debug HUD lists them from the first frame.
+	for key in TUNING:
+		_tuned(key)
 	Events.player_died.connect(_on_player_died)
 	Events.enemy_died.connect(_on_enemy_died)
+
+
+func _exit_tree() -> void:
+	# A scene reload in the middle of an install must not leave the next scene frozen.
+	if state == State.INSTALL:
+		get_tree().paused = false
 
 
 func _physics_process(delta: float) -> void:
 	if state == State.FIGHT:
 		elapsed += delta
+	_update_drum()
 
 
 ## `enemy_scenes` maps enemy roles to scenes; a role it does not name gets its DEFAULT_SCENES one.
 func setup(
 	arena: Arena, player: Node3D, waves: WaveDirector,
-	enemy_scenes: Dictionary[StringName, PackedScene]
+	enemy_scenes: Dictionary[StringName, PackedScene] = {}
 ) -> void:
 	_arena = arena
 	_player = player
@@ -78,12 +129,23 @@ func setup(
 	_waves.cleared.connect(_on_room_cleared)
 
 
-## Starts a new run in its first room.
-func begin(run_seed: int) -> void:
+## Gives the run its drum: the director starts it with the run, tells it when
+## there is a fight, takes psychosis off in a rest room and rolls loot against
+## what it holds. Call before begin(); null takes the drum away.
+func bind_drum(controller: DrumController) -> void:
+	_drum = controller
+
+
+## Starts a new run in the first room of `start_level` (0: the level of `run/start_level`).
+func begin(run_seed: int, start_level: int = 0) -> void:
 	run = RunState.start(run_seed)
+	var level := start_level if start_level > 0 else roundi(_tuned(&"run/start_level"))
+	run.level = clampi(level, 1, LevelTable.level_count())
 	elapsed = 0.0
 	_killer = ""
-	_start_room()
+	if _drum != null:
+		_drum.setup(run.rng(STREAM_DRUM))
+	_start_room(true)
 
 
 ## The room in progress, as it was announced by room_started.
@@ -102,62 +164,328 @@ func summary() -> Dictionary:
 		"victory": state == State.VICTORY,
 		"level": run.level,
 		"room": run.room,
-		"rooms": STUB_ROOMS,
+		"rooms": LevelTable.room_count(),
 		"seed": run.run_seed,
 		"killer": _killer,
 		"time_sec": elapsed,
 		"kills": run.kills,
 		"scrap": run.scrap,
+		"rest_taken": run.rests_taken,
 	}
 
 
-func _start_room() -> void:
-	var pick := run.rng(STREAM_ROOM)
-	var id := RoomTemplates.FIGHT_IDS[pick.randi() % RoomTemplates.FIGHT_IDS.size()]
-	var layout := RoomTemplates.make(id, pick.randi() % 2 == 1)
+## True when the run has a drum and `drum/enabled` is on.
+func has_drum() -> bool:
+	return _drum != null and _drum.is_enabled()
+
+
+## Modules lying in the room, in the order they fell.
+func get_pickups() -> Array[ModulePickup]:
+	var out: Array[ModulePickup] = []
+	for pickup in _pickups:
+		if is_instance_valid(pickup):
+			out.append(pickup)
+	return out
+
+
+# --- the install screen ----------------------------------------------------------
+
+## The module the install screen is about; empty outside State.INSTALL.
+func offered_module() -> StringName:
+	return _offered.module_id if state == State.INSTALL and is_instance_valid(_offered) else &""
+
+
+## True when a module was installed on this level: the next ones go to scrap.
+func is_install_used() -> bool:
+	return run != null and run.install_used
+
+
+## Puts the offered module into `chamber` (0..5). The module it pushes out is
+## scrap. False (and nothing changes) outside State.INSTALL and for a chamber
+## the drum does not take the module in.
+func install(chamber: int) -> bool:
+	if state != State.INSTALL or _drum == null:
+		return false
+	var id := _offered.module_id
+	if not _drum.can_install(chamber, id):
+		return false
+	# Set first: the drum announces its change inside install().
+	run.install_used = true
+	var replaced := _drum.install(chamber, id)
+	if replaced != ModuleDb.NONE:
+		run.scrap += 1
+	_resolve_offered(ACTION_INSTALL, chamber)
+	return true
+
+
+## Throws the offered module away: +1 scrap.
+func scrap() -> bool:
+	if state != State.INSTALL:
+		return false
+	run.scrap += 1
+	_resolve_offered(ACTION_SCRAP, -1)
+	return true
+
+
+## Closes the install screen and leaves the module where it lies: it can be
+## picked up again until the player leaves the room.
+func leave() -> bool:
+	if state != State.INSTALL:
+		return false
+	_end_install()
+	return true
+
+
+# --- rooms -------------------------------------------------------------------------
+
+func _tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
+func _start_room(fight: bool) -> void:
+	var elites := roundi(Tuning.f(ELITES_KEY, LevelTable.DEFAULTS[ELITES_KEY]))
+	var row := LevelTable.room(run.level, run.room, fight, elites)
+	var layout := RoomTemplates.make(row["template"], row["mirrored"])
 	_arena.build(layout)
 	if _player.has_method(&"teleport"):
 		# The player's own hard cut: clears velocity, dash and interpolation.
 		_player.call(&"teleport", _arena.get_player_spawn())
 	else:
 		_player.global_position = _arena.get_player_spawn()
-	var waves := _make_waves(STUB_WAVES)
+	var waves := _make_waves(row["waves"])
+	var is_fight: bool = row["kind"] == LevelTable.FIGHT
 	_room_info = {
 		"level": run.level,
 		"room": run.room,
-		"rooms": STUB_ROOMS,
-		"fight": true,
+		"rooms": LevelTable.room_count(),
+		"levels": LevelTable.level_count(),
+		"fight": is_fight,
+		"kind": row["kind"],
+		"choice": row["choice"],
 		"layout": layout.id,
 		"waves": waves.size(),
 	}
-	_set_state(State.FIGHT)
-	room_started.emit(_room_info.duplicate())
-	_waves.start(waves, _arena, _player, run.rng(STREAM_SPAWNS))
+	_loot_rng = run.rng(STREAM_LOOT)
+	if is_fight:
+		_set_state(State.FIGHT)
+		room_started.emit(_room_info.duplicate())
+		_waves.start(waves, _arena, _player, run.rng(STREAM_SPAWNS))
+	else:
+		_waves.stop()
+		_set_state(State.CLEARED)
+		room_started.emit(_room_info.duplicate())
+		_rest()
+	_update_drum()
 
 
-func _make_waves(rows: Array[Array]) -> Array[WaveDef]:
+## One WaveDef per wave of the level table; a wave there is a list of {role, elite}.
+func _make_waves(rows: Array) -> Array[WaveDef]:
 	var waves: Array[WaveDef] = []
 	for row: Array in rows:
 		var wave := WaveDef.new()
-		for entry: Array in row:
-			var role: StringName = entry[0]
+		for enemy: Dictionary in row:
+			var role: StringName = enemy["role"]
 			var scene: PackedScene = _enemy_scenes.get(role)
 			if scene == null:
 				push_error("RunDirector: no scene for the enemy role `%s`" % role)
 				continue
-			wave.add(scene, entry[1], entry[2])
+			wave.add(scene, 1, 1 if enemy.get("elite", false) else 0)
 		waves.append(wave)
 	return waves
+
+
+## A rest room: accumulated psychosis goes down, nobody is there, the door is open.
+func _rest() -> void:
+	run.rests_taken += 1
+	if _drum != null:
+		var taken := _drum.relieve_rest()
+		Events.caption_requested.emit(CAPTION_REST % roundi(taken), CAPTION_KIND)
+	_heal(_tuned(&"rest/heal"))
+	_open_doors()
 
 
 func _on_room_cleared() -> void:
 	if state != State.FIGHT:
 		return
 	_set_state(State.CLEARED)
-	# The stub has one room: clearing it is the end of the run.
-	_set_state(State.VICTORY)
-	run_ended.emit(summary())
+	_heal(_tuned(&"room/heal"))
+	if run.level >= LevelTable.level_count() and run.room >= LevelTable.room_count():
+		_set_state(State.VICTORY)
+		run_ended.emit(summary())
+		return
+	_open_doors()
 
+
+## Gives the player `amount` of health back and tells what he really got.
+func _heal(amount: float) -> void:
+	var health := _player_health()
+	if amount <= 0.0 or health == null or health.is_dead():
+		return
+	var before := health.hp
+	health.heal(amount)
+	if health.hp > before:
+		Events.player_healed.emit(health.hp - before)
+
+
+## One door further; two, to a rest and to a fight, in front of the choice room.
+func _open_doors() -> void:
+	var doors := _arena.get_doors()
+	var kinds: Array[StringName] = [Door.KIND_NEXT]
+	var labels: Array[String] = [LABEL_NEXT]
+	if LevelTable.is_choice_room(run.room + 1) and has_drum() and doors.size() >= 2:
+		var relief := Tuning.f(RELIEF_KEY, Psychosis.DEFAULTS[RELIEF_KEY])
+		kinds = [Door.KIND_REST, Door.KIND_FIGHT]
+		labels = [LABEL_REST % roundi(relief), LABEL_FIGHT]
+	if doors.size() < kinds.size():
+		push_error("RunDirector: the room `%s` has %d door places, %d needed" % [_arena.layout.id, doors.size(), kinds.size()])
+		return
+	for index in kinds.size():
+		var door := doors[index]
+		if not door.entered.is_connected(_on_door_entered):
+			door.entered.connect(_on_door_entered)
+		door.open(kinds[index], labels[index])
+	doors_opened.emit(kinds)
+
+
+func _on_door_entered(kind: StringName) -> void:
+	if state != State.CLEARED:
+		return
+	Events.door_taken.emit(kind)
+	_drop_pickups()
+	run.room += 1
+	if run.room > LevelTable.room_count():
+		run.room = 1
+		run.level += 1
+		run.install_used = false
+		_heal(_tuned(&"level/heal"))
+		# The install mark of the drum widget.
+		Events.drum_changed.emit()
+	# Not from inside the door's own physics callback: the room is rebuilt, the door with it.
+	_start_room.call_deferred(kind != Door.KIND_REST)
+
+
+# --- the drum, elites and loot ---------------------------------------------------
+
+## The drum works while there is somebody to use it on (rules, section 3.2) and
+## its keys are read while the player fights.
+func _update_drum() -> void:
+	if _drum == null or _waves == null:
+		return
+	var fighting := state == State.FIGHT
+	_drum.combat_active = fighting and _waves.alive_count() > 0
+	_drum.input_enabled = fighting and _player_acts()
+
+
+func _player_acts() -> bool:
+	if not is_instance_valid(_player):
+		return false
+	var health := _player_health()
+	if health != null and health.is_dead():
+		return false
+	var control: Variant = _player.get(&"control_enabled")
+	if control is bool and not control:
+		return false
+	return not (_player.has_method(&"is_stunned") and _player.call(&"is_stunned"))
+
+
+func _player_health() -> Health:
+	if not is_instance_valid(_player):
+		return null
+	return _player.get_node_or_null(^"Health") as Health
+
+
+func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
+	if state != State.FIGHT or run == null:
+		return
+	run.kills += 1
+	_roll_loot(enemy, hit)
+
+
+## A dead elite drops a module with the chance `loot/module_chance`: one of its
+## role's that neither the drum nor the floor of this room has.
+func _roll_loot(enemy: Node3D, hit: HitInfo) -> void:
+	if not has_drum() or not is_instance_valid(enemy):
+		return
+	var elite: Variant = enemy.get(&"is_elite")
+	if elite is not bool or not elite:
+		return
+	if _loot_rng.randf() >= _tuned(&"loot/module_chance"):
+		return
+	var taken: Array[StringName] = []
+	taken.append_array(_drum.drum.module_ids())
+	for lying in get_pickups():
+		taken.append(lying.module_id)
+	var role: Variant = enemy.get(&"role")
+	var id := ModuleDb.loot_for(role if role is StringName else CREEP, taken, _loot_rng)
+	if id == ModuleDb.NONE:
+		return
+	var pickup: ModulePickup = PICKUP_SCENE.instantiate()
+	pickup.module_id = id
+	pickup.position = _arena.to_local(_drop_point(enemy.global_position, hit))
+	_arena.add_child(pickup)
+	pickup.picked.connect(_on_picked)
+	_pickups.append(pickup)
+	Events.module_dropped.emit(pickup)
+
+
+## Where the module of an enemy that died at `at` lies: there, or in front of
+## the edge of the shaft when the enemy went down it.
+func _drop_point(at: Vector3, hit: HitInfo) -> Vector3:
+	var shaft := _arena.get_shaft()
+	var fell := hit != null and hit.tag == Enemy.SHAFT_TAG
+	if not shaft.has_area() or not (fell or shaft.grow(0.3).has_point(Vector2(at.x, at.z))):
+		return Vector3(at.x, 0.0, at.z)
+	var x := clampf(at.x, shaft.position.x + 0.5, shaft.end.x - 0.5)
+	return Vector3(x, 0.0, shaft.end.y + RIM_GAP)
+
+
+func _on_picked(pickup: ModulePickup) -> void:
+	if state != State.FIGHT and state != State.CLEARED:
+		return
+	if not is_instance_valid(pickup) or not _pickups.has(pickup):
+		return
+	if run.install_used:
+		# The install of this level is spent: the module is scrap at once.
+		run.scrap += 1
+		Events.caption_requested.emit(CAPTION_LIMIT, CAPTION_KIND)
+		_remove_pickup(pickup)
+		Events.module_resolved.emit(pickup.module_id, ACTION_LIMIT, -1)
+		return
+	_offered = pickup
+	_state_before_install = state
+	_set_state(State.INSTALL)
+	get_tree().paused = true
+	install_offered.emit(pickup.module_id)
+
+
+func _resolve_offered(action: StringName, chamber: int) -> void:
+	var pickup := _offered
+	_remove_pickup(pickup)
+	_end_install()
+	Events.module_resolved.emit(pickup.module_id, action, chamber)
+
+
+func _end_install() -> void:
+	_offered = null
+	get_tree().paused = false
+	_set_state(_state_before_install)
+
+
+func _remove_pickup(pickup: ModulePickup) -> void:
+	_pickups.erase(pickup)
+	if is_instance_valid(pickup):
+		pickup.queue_free()
+
+
+## The player leaves the room: what lies there is gone, and not as scrap.
+func _drop_pickups() -> void:
+	for pickup in get_pickups():
+		Events.module_resolved.emit(pickup.module_id, ACTION_LEAVE, -1)
+		pickup.queue_free()
+	_pickups.clear()
+
+
+# --- the endings -------------------------------------------------------------------
 
 func _on_player_died(hit: HitInfo) -> void:
 	if state == State.DEAD or state == State.VICTORY or run == null:
@@ -177,20 +505,14 @@ func _killer_name(hit: HitInfo) -> String:
 	return String(hit.kind)
 
 
-func _on_enemy_died(_enemy: Node3D, _hit: HitInfo) -> void:
-	if state == State.FIGHT and run != null:
-		run.kills += 1
-
-
 func _set_state(new_state: State) -> void:
 	if state == new_state:
 		return
 	state = new_state
 	# The player acts in a room, fought or cleared; every screen takes control away.
 	if is_instance_valid(_player) and &"control_enabled" in _player:
-		var alive := true
-		var health := _player.get_node_or_null(^"Health") as Health
-		if health != null:
-			alive = not health.is_dead()
+		var health := _player_health()
+		var alive := health == null or not health.is_dead()
 		_player.set(&"control_enabled", alive and (state == State.FIGHT or state == State.CLEARED))
+	_update_drum()
 	state_changed.emit(state)

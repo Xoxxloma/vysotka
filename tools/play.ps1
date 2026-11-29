@@ -2,9 +2,12 @@
 #
 #   powershell -ExecutionPolicy Bypass -File tools\play.ps1                # a run with a random seed
 #   powershell -ExecutionPolicy Bypass -File tools\play.ps1 -Seed 424242   # a run with this seed
+#   powershell -ExecutionPolicy Bypass -File tools\play.ps1 -Level 2       # start on the second level (run/start_level)
 #   powershell -ExecutionPolicy Bypass -File tools\play.ps1 -Playground    # grey test room with dummies
 param(
     [int]$Seed = 0,
+    # 1 or 2: the level the run starts on. 0 leaves the knob run/start_level as it is.
+    [int]$Level = 0,
     [switch]$Playground
 )
 
@@ -23,5 +26,6 @@ $arguments = @("--path", $game)
 if ($Playground) { $arguments += "res://playground.tscn" }
 $userArgs = @()
 if ($Seed -ne 0) { $userArgs += "seed=$Seed" }
+if ($Level -ne 0) { $userArgs += "level=$Level" }
 if ($userArgs.Count -gt 0) { $arguments += @("--") + $userArgs }
 & $godot @arguments

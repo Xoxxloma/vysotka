@@ -1,22 +1,13 @@
 ## Entry scene: the run. Owned by the architect.
 ## Only composes the room, the player, the camera, the wave and run directors,
 ## the drum and the interface; the rules live in those systems, not here.
-## One exception until the run director takes it over: _physics_process tells
-## the drum whether there is a fight to use it in.
 ##
-## Command line (after `--`): seed=123456 starts that run.
+## Command line (after `--`): seed=123456 starts that run; level=2 starts it on
+## the second level (the knob `run/start_level`).
 extends Node3D
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CAMERA_SCENE := preload("res://camera/camera_rig.tscn")
-const ENEMY_SCENES: Dictionary[StringName, PackedScene] = {
-	RunDirector.CREEP: preload("res://enemies/creep.tscn"),
-	RunDirector.BRUTE: preload("res://enemies/brute.tscn"),
-}
-
-## Stream of RunState.rng() the drum takes its randomness from: one generator for
-## the whole run, apart from the room and spawn streams.
-const STREAM_DRUM := 10
 
 ## Seed for the next scene load; 0 means "pick a random one". Static, so it
 ## survives reload_current_scene().
@@ -27,11 +18,11 @@ var player: Player
 var camera_rig: CameraRig
 var waves: WaveDirector
 var director: RunDirector
-var hud: DebugHud
-var overlay: RunOverlay
 var drum: DrumController
 var effects: ModuleEffects
 var glitches: Glitches
+var hud: DebugHud
+var overlay: RunOverlay
 
 
 func _ready() -> void:
@@ -67,10 +58,12 @@ func _ready() -> void:
 	waves.name = "WaveDirector"
 	add_child(waves)
 
+	# Before the drum in the tree: the director tells it whether there is a fight
+	# in the same tick the drum reads its keys.
 	director = RunDirector.new()
 	director.name = "RunDirector"
 	add_child(director)
-	director.setup(arena, player, waves, ENEMY_SCENES)
+	director.setup(arena, player, waves)
 
 	drum = DrumController.new()
 	drum.name = "DrumController"
@@ -83,6 +76,7 @@ func _ready() -> void:
 	glitches.name = "Glitches"
 	add_child(glitches)
 	glitches.setup(drum, player)
+	director.bind_drum(drum)
 
 	director.room_started.connect(_on_room_started)
 	director.restart_requested.connect(restart)
@@ -96,16 +90,13 @@ func _ready() -> void:
 	audio.name = "AudioDirector"
 	add_child(audio)
 
+	var start_level := _user_argument("level", 0)
+	if start_level > 0:
+		Tuning.set_value(&"run/start_level", float(start_level))
 	var run_seed := _take_seed()
 	# In the log on purpose: a bug report with this line can be replayed.
 	print("run started: seed=%d" % run_seed)
 	director.begin(run_seed)
-	drum.setup(director.run.rng(STREAM_DRUM))
-	_update_drum()
-
-
-func _physics_process(_delta: float) -> void:
-	_update_drum()
 
 
 ## Reloads the scene and starts a run with `run_seed` (0 = a random seed).
@@ -132,17 +123,6 @@ static func _user_argument(argument_name: String, fallback: int) -> int:
 		if argument.begins_with(prefix):
 			return int(argument.trim_prefix(prefix))
 	return fallback
-
-
-## The drum works while there is somebody to use it on (rules, section 3.2) and
-## its keys are read while the player fights. Runs before the drum's own step.
-func _update_drum() -> void:
-	var fighting := director.state == RunDirector.State.FIGHT
-	drum.combat_active = fighting and waves.alive_count() > 0
-	drum.input_enabled = (
-		fighting and player.control_enabled and not player.is_stunned()
-		and not player.health.is_dead()
-	)
 
 
 func _on_room_started(_info: Dictionary) -> void:
