@@ -78,19 +78,41 @@ func find_path(from: Vector3, to: Vector3) -> PackedVector3Array:
 	if _layout.is_free(goal, agent_radius):
 		points.append(goal)
 
-	# String pulling: from the current anchor, skip to the farthest directly reachable point.
+	# String pulling: from the current anchor, skip to a far point that is directly reachable.
 	var anchor := start
 	var index := 0
 	while index < points.size():
-		var farthest := index
-		for candidate in range(points.size() - 1, index, -1):
-			if _segment_free(anchor, points[candidate]):
-				farthest = candidate
-				break
+		var farthest := _far_reachable(anchor, points, index)
 		anchor = points[farthest]
 		out.append(Vector3(anchor.x, 0.0, anchor.y))
 		index = farthest + 1
 	return out
+
+
+## A point of the route at or after `from` that `anchor` reaches in a straight
+## line, as far along as a doubling search finds. Not always the farthest one
+## (a point behind a corner may come into view again later), but every leg stays
+## walkable, and a route of a few hundred points across a level costs a dozen
+## line checks per waypoint, not hundreds.
+func _far_reachable(anchor: Vector2, points: Array[Vector2], from: int) -> int:
+	var reachable := from
+	var blocked := points.size()
+	var step := 1
+	while reachable + step < points.size():
+		if _segment_free(anchor, points[reachable + step]):
+			reachable += step
+			step *= 2
+		else:
+			blocked = reachable + step
+			break
+	while blocked - reachable > 1:
+		@warning_ignore("integer_division")
+		var middle := (reachable + blocked) / 2
+		if _segment_free(anchor, points[middle]):
+			reachable = middle
+		else:
+			blocked = middle
+	return reachable
 
 
 func _segment_free(a: Vector2, b: Vector2) -> bool:

@@ -89,3 +89,23 @@ func test_arena_exposes_nav_for_its_layout() -> bool:
 	var path := arena.nav.find_path(spawns[0], arena.get_player_spawn())
 	check(not path.is_empty(), "enemy spawn can reach the player spawn")
 	return true
+
+
+func test_long_routes_across_a_level_stay_walkable() -> bool:
+	for id in LevelDb.IDS:
+		var layout := LevelBuilder.build(LevelDb.find(id))
+		var nav := RoomNav.new(layout, 0.5)
+		var goal := layout.exits[0].position + layout.exits[0].facing * 1.5
+		var to := Vector3(goal.x, 0.0, goal.y)
+		var longest := 0
+		for post in layout.enemy_spawns:
+			var from := Vector3(post.x, 0.0, post.y)
+			var path := nav.find_path(from, to)
+			check(not path.is_empty(), "%s: a route from %s to the exit" % [id, post])
+			check(_path_is_clear(nav, from, path), "%s: every leg from %s is walkable" % [id, post])
+			if not path.is_empty():
+				check(path[path.size() - 1].is_equal_approx(to), "%s: the route from %s ends at the goal" % [id, post])
+			longest = maxi(longest, path.size())
+		# Pulled tight: a route through a few doorways is a few legs, not a string of cells.
+		check(longest <= 40, "%s: the longest route has %d waypoints" % [id, longest])
+	return true

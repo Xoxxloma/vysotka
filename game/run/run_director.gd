@@ -204,6 +204,7 @@ func _start_floor() -> void:
 	_waves.keep_open = plan.is_level()
 	_set_state(State.FIGHT)
 	floor_started.emit(plan)
+	_warm_nav(plan)
 	var garrison_halls: Array[int] = []
 	_waves.start(
 		_make_waves(plan, hot_hall, garrison_halls), _arena, _player, plan.rng(FloorPlan.STREAM_SPAWNS)
@@ -254,6 +255,29 @@ func _wave_of(ids: Array) -> WaveDef:
 			continue
 		wave_def.add(scene, 1)
 	return wave_def
+
+
+## Builds the route grids for every body size the floor can meet, now and not
+## in the middle of a fight: the first enemy of a new size costs a whole grid.
+func _warm_nav(plan: FloorPlan) -> void:
+	var ids: Dictionary[StringName, bool] = {}
+	for group in plan.groups:
+		for id: StringName in group:
+			ids[id] = true
+	for wave in plan.waves:
+		for id: StringName in wave:
+			ids[id] = true
+	for id in plan.lift_cargo + plan.call_crew + _followers:
+		ids[id] = true
+	for id in ids:
+		var scene: PackedScene = _enemy_scenes.get(id)
+		if scene == null:
+			continue
+		var body := scene.instantiate()
+		var radius: Variant = body.get(&"body_radius")
+		body.free()
+		if radius is float:
+			_arena.nav.with_radius(radius + Enemy.NAV_MARGIN)
 
 
 ## One enemy of a carrier hall carries an implant and keeps to his room.

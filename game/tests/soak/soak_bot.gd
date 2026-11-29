@@ -44,6 +44,14 @@ const LIFT_RIDE_STEP := 1.3
 const SLAB_RANGE := 6.0
 ## Close enough to a point the bot walks to.
 const ARRIVED := 0.4
+## The bot is as wide as the player's body, so wherever the player can stand a route starts.
+## With the wider default agent a player pressed to a wall stands "inside" it for the
+## route finder, is sent back to the middle of the cell and steps there and back for ever.
+const BODY_RADIUS := 0.42
+## A waypoint nearer than this is where the bot stands already.
+const WAYPOINT_SKIP := 0.2
+## A direction key is held when the step has at least this share along its axis.
+const AXIS_PRESS := 0.22
 
 var _tree: SceneTree
 var _floor_limit_sec: float = 150.0
@@ -302,11 +310,22 @@ func _leave_through(
 func _walk_to(player: Node3D, arena: Arena, goal: Vector3) -> void:
 	var move := Vector3.ZERO
 	if _flat(goal - player.global_position).length() > ARRIVED:
-		var path := arena.nav.find_path(player.global_position, goal)
-		if not path.is_empty():
-			move = _flat(path[0] - player.global_position)
+		move = _next_step(player, _route(arena, player.global_position, goal))
 	_aim(player, move)
 	_set_move(move)
+
+
+## Which way to walk along a route: towards its first waypoint that is not underfoot.
+func _next_step(player: Node3D, path: PackedVector3Array) -> Vector3:
+	for index in path.size():
+		var step := _flat(path[index] - player.global_position)
+		if step.length() > WAYPOINT_SKIP or index == path.size() - 1:
+			return step
+	return Vector3.ZERO
+
+
+func _route(arena: Arena, from: Vector3, to: Vector3) -> PackedVector3Array:
+	return arena.nav.with_radius(BODY_RADIUS).find_path(from, to)
 
 
 func _aim(player: Node3D, direction: Vector3) -> void:
@@ -356,10 +375,7 @@ func _fight(
 	# Walk along the room's route; stand still once in melee range.
 	var move := Vector3.ZERO
 	if distance > MELEE_DISTANCE:
-		var path := arena.nav.find_path(player.global_position, target.global_position)
-		if not path.is_empty():
-			move = path[0] - player.global_position
-			move.y = 0.0
+		move = _next_step(player, _route(arena, player.global_position, target.global_position))
 	_set_move(move)
 
 	# Pulse: pressed on even frames, released on odd ones, so every press is a new press.
@@ -415,10 +431,12 @@ func _set_move(direction: Vector3) -> void:
 		flat = flat.normalized()
 	else:
 		flat = Vector2.ZERO
-	_set_action(&"move_left", flat.x < -0.35)
-	_set_action(&"move_right", flat.x > 0.35)
-	_set_action(&"move_up", flat.y < -0.35)
-	_set_action(&"move_down", flat.y > 0.35)
+	# A low threshold: a step that is mostly along one axis still leans to the
+	# side it needs, so the bot slides off a corner and does not push into it.
+	_set_action(&"move_left", flat.x < -AXIS_PRESS)
+	_set_action(&"move_right", flat.x > AXIS_PRESS)
+	_set_action(&"move_up", flat.y < -AXIS_PRESS)
+	_set_action(&"move_down", flat.y > AXIS_PRESS)
 
 
 func _set_action(action: StringName, pressed: bool) -> void:
