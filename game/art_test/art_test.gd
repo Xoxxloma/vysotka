@@ -3,17 +3,19 @@
 ## prototype. The room is the gutted communal flat (art_flat.gd, the author's
 ## measure of how much junk, wear and light a room has), the same flat with its
 ## floor fallen in in the middle (room=gutted_flat_hole) or the first plain
-## arena (room=arena). A crowd of enemies (art_crowd.gd) shows the room as a
-## fight fills it. Not a part of the game: nothing leads here from the main
-## scene and the export leaves art_test/* out. Start it with tools\art_test.ps1.
+## arena (room=arena). A crowd of enemies (art_crowd.gd: creeps with blades and
+## brutes) shows the room as a fight fills it. Not a part of the game: nothing
+## leads here from the main scene and the export leaves art_test/* out. Start
+## it with tools\art_test.ps1.
 ##
 ## The hero walks with WASD (Shift: slowly), the brute walks up to him and
 ## stops. Keys: O the next way to pick the characters out (HIGHLIGHTS; spot
-## first, the author's choice for now), C a crowd of enemies on and off, Y the
-## camera turned by 45 degrees about the vertical (the angle of the concepts)
-## and back, G a glitch on every monitor, L the captions, Z the close-up (the same camera with a narrow lens: a crop of the
-## game's frame), 1 / 2 the hero's animations, 3 / 4 the brute's, 0 both back
-## to walking, H the help.
+## first, the author's choice for now), C a crowd of enemies on and off, P a
+## blow of the hero's that throws a creep back (the one in focus, or else the
+## nearest), Y the camera turned by 45 degrees about the vertical (the angle of
+## the concepts) and back, G a glitch on every monitor, L the captions, Z the
+## close-up (the same camera with a narrow lens: a crop of the game's frame),
+## 1 / 2 the hero's animations, 3 / 4 the brute's, 0 both back to walking, H the help.
 ## Command line (after `--`): room=gutted_flat|gutted_flat_hole|arena,
 ## crowd=N (the crowd on, N enemies), yaw=45, bench (frame times measured for
 ## a few seconds, printed, then the game quits; shadows=off and anim=off to
@@ -40,8 +42,8 @@ const ROOM_FLAT := &"gutted_flat"
 const ROOM_FLAT_HOLE := &"gutted_flat_hole"
 const ROOM_ARENA := &"arena"
 const ROOMS: Array[StringName] = [ROOM_FLAT, ROOM_FLAT_HOLE, ROOM_ARENA]
-## A fight room holds 10-15 enemies (as in Hades).
-const CROWD_DEFAULT := 15
+## A fight holds 6-10 enemies of different types (the author): 6 creeps and 2 brutes.
+const CROWD_DEFAULT := 8
 ## The turn of the camera about the vertical that Y puts on and off.
 const YAW_DEG := 45.0
 ## The measure of frame times: seconds to settle (the crowd walks up), seconds measured.
@@ -49,6 +51,7 @@ const BENCH_WARMUP_SEC := 5.0
 const BENCH_MEASURE_SEC := 6.0
 const HERO_PATH := "assets/characters/hero/fixed.glb"
 const BRUTE_PATH := "assets/characters/brute/fixed.glb"
+const CREEP_PATH := "assets/characters/creep_blades/fixed.glb"
 const HERO_HEIGHT := 1.8
 const BRUTE_HEIGHT := 2.3
 ## Outlines (art bible, section 2): muted turquoise for the hero, red for enemies.
@@ -90,7 +93,8 @@ const BRUTE_UNUSABLE: PackedStringArray = ["Elbow_Strike"]
 const HELP := (
 	"АРТ-ТЕСТ · рабочий ярус\n"
 	+ "WASD — герой (Shift — шагом)\n"
-	+ "O — выделение   C — толпа   Y — камера на 45°   G — сбой на мониторах\n"
+	+ "O — выделение   C — толпа   P — удар: крип отлетает   Y — камера на 45°\n"
+	+ "G — сбой на мониторах\n"
 	+ "L — подписи   Z — крупно\n"
 	+ "1 / 2 — анимации героя   3 / 4 — громилы   0 — снова ходьба\n"
 	+ "H — скрыть подсказку"
@@ -123,8 +127,9 @@ var _outline_on: bool = true
 var _highlight: StringName = HIGHLIGHT_OUTLINE
 var _zoomed: bool = false
 var _fov_before: float = 38.0
-## The brute's GLB read once; the crowd is made of copies of it.
+## The GLBs of the brute and of the creep, read once; the crowd is made of copies.
 var _crowd_template: Node3D = null
+var _creep_template: Node3D = null
 var _obstacle_circles: Array[Vector3] = []
 var _obstacle_rects: Array[Rect2] = []
 var _brute_layer: int = 1
@@ -186,6 +191,9 @@ func _exit_tree() -> void:
 	if _crowd_template != null:
 		_crowd_template.free()
 		_crowd_template = null
+	if _creep_template != null:
+		_creep_template.free()
+		_creep_template = null
 
 
 func _physics_process(delta: float) -> void:
@@ -224,6 +232,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			glitch_monitors()
 		KEY_C:
 			set_crowd(crowd == null)
+		KEY_P:
+			knock_back_enemy()
 		KEY_Y:
 			set_camera_yaw(0.0 if camera_yaw_deg != 0.0 else YAW_DEG)
 		KEY_L:
@@ -307,6 +317,29 @@ func enemies() -> Array[Node3D]:
 	return one
 
 
+## A blow of the hero's (key P): the enemy in focus, or else the nearest one,
+## is thrown back with its fall. Only one that has a fall (the creeps) and is
+## not down already. Returns who, or null.
+func knock_back_enemy() -> Node3D:
+	var candidates: Array[ArtActor] = []
+	for actor in _enemy_actors():
+		if actor.can_fall() and not actor.is_knocked():
+			candidates.append(actor)
+	if candidates.is_empty():
+		return null
+	var target := focused_enemy() as ArtActor
+	if not candidates.has(target):
+		target = null
+		var best := INF
+		for actor in candidates:
+			var distance := actor.global_position.distance_to(hero.global_position)
+			if distance < best:
+				best = distance
+				target = actor
+	target.knock_back(hero.global_position)
+	return target
+
+
 func _enemy_actors() -> Array[ArtActor]:
 	var actors: Array[ArtActor] = []
 	for enemy in enemies():
@@ -333,11 +366,13 @@ func set_crowd(on: bool, count: int = -1) -> void:
 	if on:
 		if _crowd_template == null:
 			_crowd_template = ArtGlb.load_glb(ArtGlb.asset_path(BRUTE_PATH))
+		if _creep_template == null:
+			_creep_template = ArtGlb.load_glb(ArtGlb.asset_path(CREEP_PATH))
 		crowd = ArtCrowd.new()
 		crowd.name = "Crowd"
 		crowd.obstacle_circles = _obstacle_circles
 		crowd.obstacle_rects = _obstacle_rects
-		crowd.setup(_crowd_template, crowd_size, hero, Rect2(-ROOM_SIZE * 0.5, ROOM_SIZE), ENEMY_OUTLINE, ENEMY_SPOT)
+		crowd.setup(_creep_template, _crowd_template, crowd_size, hero, Rect2(-ROOM_SIZE * 0.5, ROOM_SIZE), ENEMY_OUTLINE, ENEMY_SPOT)
 		add_child(crowd)
 	set_highlight(_highlight)
 	if _counter != null:
@@ -501,7 +536,9 @@ func _refresh_counter() -> void:
 		var crowd_triangles := 0
 		for enemy in enemies():
 			crowd_triangles += (enemy as ArtActor).triangles
-		lines.append("толпа: %d врагов, %d тр." % [enemies().size(), crowd_triangles])
+		lines.append("толпа: %d врагов (крипов %d, громил %d), %d тр." % [
+			enemies().size(), crowd.creeps.size(), crowd.brutes.size(), crowd_triangles,
+		])
 	lines.append("сцена: %d тр." % scene_triangles)
 	lines.append("герой: %d   громила: %d" % [hero.triangles, brute.triangles])
 	for row in props:
@@ -518,7 +555,10 @@ func _refresh_counter() -> void:
 
 func _refresh_models() -> void:
 	var lines := PackedStringArray()
-	for actor: ArtActor in [hero, brute]:
+	var shown: Array[ArtActor] = [hero, brute]
+	if crowd != null and not crowd.creeps.is_empty():
+		shown.append(crowd.creeps[0] as ArtActor)
+	for actor: ArtActor in shown:
 		if not actor.has_model():
 			lines.append("%s: нет модели — серая капсула" % actor.display_name)
 			continue

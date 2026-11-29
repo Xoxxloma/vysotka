@@ -1,8 +1,16 @@
-## A crowd of enemies for the art test: a fight room holds 10-15 of them (as in
-## Hades), and a room is judged with them in it. There is one enemy model, the
-## brute, so the crowd is a mix of copies of it: two of three are "creeps" at
-## 1.85 m, one of three a brute at 2.3 m; each walks with its own phase and pace
-## so they do not step in time.
+## A crowd of enemies for the art test: a fight holds 6-10 enemies of different
+## types (the author), and a room is judged with them in it. Two models so far:
+## three of four are creeps with blades (the first stylized enemy, at the
+## height of its file), one of four a brute at 2.3 m; each walks with its own
+## phase and pace so they do not step in time.
+##
+## A creep far from its place sprints (Lean_Forward_Sprint) and near it sneaks
+## (Sneaky_Walk, also its stance). A creep that stands by the hero strikes him
+## now and then (Double_Combo_Attack or Thrust_Slash): each on a clock of its
+## own, so the blows come one after another, and no more than
+## ATTACKERS_AT_ONCE strike at a time (the rest wait their turn, as the
+## enemies of a brawler take turns to attack). A blow of the
+## hero's (ArtActor.knock_back) throws one back; it gets up and comes again.
 ##
 ## They walk up to the hero and stand round him 1.5-3 m away: the places round
 ## him (two rings, a third for a big crowd) are shared out, each takes the free
@@ -16,12 +24,31 @@
 extends Node3D
 
 const ArtActor := preload("res://art_test/art_actor.gd")
-const CREEP_HEIGHT := 1.85
+## The creep at the height of its file (assets/characters/creep_blades/notes.md);
+## the brute as tall as in the art scene.
+const CREEP_HEIGHT := 1.75
 const BRUTE_HEIGHT := 2.3
+## One in this many is a brute: 8 are 6 creeps and 2 brutes.
+const BRUTE_EVERY := 4
+const CREEP_WALK := "Sneaky_Walk"
+const CREEP_RUN := "Lean_Forward_Sprint"
+const CREEP_ATTACKS: PackedStringArray = ["Double_Combo_Attack", "Thrust_Slash"]
+const CREEP_HIT := "BeHit_FlyUp"
 const RING_MIN := 1.5
 const RING_MAX := 3.0
-const CREEP_SPEED := 3.0
+## A creep sprints when its place is further than SPRINT_FROM and sneaks once
+## it is nearer than SPRINT_UNTIL (between the two it keeps what it does).
+const CREEP_SPRINT_SPEED := 4.6
+const CREEP_SNEAK_SPEED := 1.0
+const SPRINT_FROM := 4.0
+const SPRINT_UNTIL := 2.5
 const BRUTE_SPEED := 2.4
+## A creep standing this close to the hero strikes: the first blow after
+## ATTACK_FIRST seconds (from .. to), then a pause of ATTACK_EVERY after each.
+const ATTACK_REACH := 2.4
+const ATTACK_FIRST := Vector2(0.3, 3.0)
+const ATTACK_EVERY := Vector2(1.5, 4.0)
+const ATTACKERS_AT_ONCE := 3
 ## Each one is this much faster or slower, and plays its walk so.
 const PACE_SPREAD := 0.12
 ## The pull that starts a step and the one under which it stops (no jitter).
@@ -30,11 +57,13 @@ const STOP_PULL := 0.1
 ## Where they appear: off the walls, away from the hero.
 const SPAWN_MARGIN := 1.2
 const SPAWN_MIN_DISTANCE := 5.0
-## The radius of a body of 1.8 m; the others in proportion.
+## The radius of a body of 1.8 m (the hero's); the others in proportion.
 const BODY_RADIUS := 0.35
 const BODY_GAP := 0.2
 const OBSTACLE_GAP := 0.35
 const PUSH := 2.0
+## How hard one whose place is across the hero is turned round him.
+const GO_ROUND := 0.9
 ## The places round the hero: (radius, how many at most). A ring has as many
 ## places as there are left to stand, evenly round (a place that is no place
 ## goes on to the next ring): 15 are 8 and 7, a full ring each. 1.5-3 m for
@@ -60,6 +89,9 @@ const NEIGHBOURS: Array[Vector2i] = [
 ]
 
 var enemies: Array[Node3D] = []
+## The creeps and the brutes among them.
+var creeps: Array[Node3D] = []
+var brutes: Array[Node3D] = []
 ## Circles (x, z, radius) and rectangles on the floor (x, z) the crowd walks round.
 var obstacle_circles: Array[Vector3] = []
 var obstacle_rects: Array[Rect2] = []
@@ -70,6 +102,13 @@ var _ring: PackedFloat32Array = PackedFloat32Array()
 var _speed: PackedFloat32Array = PackedFloat32Array()
 var _body: PackedFloat32Array = PackedFloat32Array()
 var _walking: Array[bool] = []
+var _creep: Array[bool] = []
+var _sprinting: Array[bool] = []
+var _pace: PackedFloat32Array = PackedFloat32Array()
+## Seconds of standing by the hero until a creep's next blow; which blow is next.
+var _attack_in: PackedFloat32Array = PackedFloat32Array()
+var _next_attack: PackedInt32Array = PackedInt32Array()
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ## The place of each, by its key (ring * PLACES_PER_RING + step); -1: none,
 ## it keeps to the ring of _ring. Where the places are now, by key.
 var _slot: PackedInt32Array = PackedInt32Array()
@@ -84,29 +123,40 @@ var _field_cell: int = -1
 var _field_age: float = 0.0
 
 
-## `count` enemies from copies of `template` (the brute's GLB scene, not in the
-## tree; null: grey capsules), spread over `room` (x, z) away from `hero`.
-## Set the obstacles first; call before add_child; the same `rng_seed` gives
-## the same crowd.
-func setup(template: Node3D, count: int, hero: Node3D, room: Rect2, outline_color: Color, spot_color: Color, rng_seed: int = 2146) -> void:
+## `count` enemies: creeps from copies of `creep_template`, brutes from copies
+## of `brute_template` (GLB scenes, not in the tree; null: grey capsules),
+## spread over `room` (x, z) away from `hero`. Set the obstacles first; call
+## before add_child; the same `rng_seed` gives the same crowd.
+func setup(creep_template: Node3D, brute_template: Node3D, count: int, hero: Node3D, room: Rect2, outline_color: Color, spot_color: Color, rng_seed: int = 2146) -> void:
 	_hero = hero
 	_build_grid(room)
 	_build_field(hero.global_position)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = rng_seed
+	_rng.seed = rng_seed
+	var rng := _rng
 	for index in count:
-		var creep := index % 3 != 2
+		var creep := index % BRUTE_EVERY != BRUTE_EVERY - 1
 		var height := CREEP_HEIGHT if creep else BRUTE_HEIGHT
 		var pace := rng.randf_range(1.0 - PACE_SPREAD, 1.0 + PACE_SPREAD)
 		var actor := ArtActor.new()
 		actor.name = ("Creep%d" if creep else "Brute%d") % index
-		actor.unusable = BRUTE_UNUSABLE
 		actor.anim_phase = rng.randf()
 		actor.anim_rate = pace
+		var template := creep_template if creep else brute_template
 		var copy: Node3D = null
 		if template != null:
 			copy = template.duplicate() as Node3D
-		actor.setup_with_model("Крип" if creep else "Громила", copy, height, outline_color, spot_color, "the brute's GLB")
+		if creep:
+			actor.walk_animation = CREEP_WALK
+			actor.run_animation = CREEP_RUN
+			actor.hit_animation = CREEP_HIT
+			actor.one_shots = PackedStringArray(CREEP_ATTACKS)
+			actor.one_shots.append(CREEP_HIT)
+			actor.setup_with_model("Крип", copy, height, outline_color, spot_color, "the creep's GLB")
+			creeps.append(actor)
+		else:
+			actor.unusable = BRUTE_UNUSABLE
+			actor.setup_with_model("Громила", copy, height, outline_color, spot_color, "the brute's GLB")
+			brutes.append(actor)
 		actor.set_caption_visible(false)
 		var body := BODY_RADIUS * height / 1.8
 		actor.position = _spawn_point(rng, body)
@@ -115,9 +165,14 @@ func setup(template: Node3D, count: int, hero: Node3D, room: Rect2, outline_colo
 		enemies.append(actor)
 		_actors.append(actor)
 		_ring.append(rng.randf_range(RING_MIN, RING_MAX))
-		_speed.append((CREEP_SPEED if creep else BRUTE_SPEED) * pace)
+		_speed.append((CREEP_SNEAK_SPEED if creep else BRUTE_SPEED) * pace)
+		_pace.append(pace)
 		_body.append(body)
 		_walking.append(false)
+		_creep.append(creep)
+		_sprinting.append(false)
+		_attack_in.append(rng.randf_range(ATTACK_FIRST.x, ATTACK_FIRST.y))
+		_next_attack.append(rng.randi_range(0, CREEP_ATTACKS.size() - 1))
 		_slot.append(-1)
 
 
@@ -133,6 +188,11 @@ func _physics_process(delta: float) -> void:
 		_share_slots(hero_at)
 	for index in _actors.size():
 		var actor := _actors[index]
+		# A blow or a fall plays where it is: no steering meanwhile.
+		if actor.is_busy():
+			_walking[index] = false
+			_sprinting[index] = false
+			continue
 		var at := _flat(actor.global_position)
 		var pull := _pull(index, at, hero_at)
 		var strength := pull.length()
@@ -141,10 +201,58 @@ func _physics_process(delta: float) -> void:
 		elif not _walking[index] and strength > START_PULL:
 			_walking[index] = true
 		if _walking[index]:
-			actor.walk(pull, _speed[index] * clampf(strength, 0.35, 1.0), false, delta)
+			var speed := _speed[index]
+			if _creep[index]:
+				var left := _distance_left(index, at, hero_at)
+				if _sprinting[index] and left < SPRINT_UNTIL:
+					_sprinting[index] = false
+				elif not _sprinting[index] and left > SPRINT_FROM:
+					_sprinting[index] = true
+				if _sprinting[index]:
+					speed = CREEP_SPRINT_SPEED * _pace[index]
+			actor.walk(pull, speed * clampf(strength, 0.35, 1.0), _sprinting[index], delta)
 		else:
+			_sprinting[index] = false
 			actor.walk(Vector3.ZERO, 0.0, false, delta)
 			actor.face(hero_at - at)
+			if _creep[index]:
+				_strike_now_and_then(index, at, hero_at, delta)
+
+
+## Creeps striking now (a fall from a blow is no strike).
+func attackers() -> int:
+	var count := 0
+	for actor in _actors:
+		if actor.is_busy() and not actor.is_knocked():
+			count += 1
+	return count
+
+
+## True while enemy `index` sprints to its place.
+func is_sprinting(index: int) -> bool:
+	return index >= 0 and index < _sprinting.size() and _sprinting[index]
+
+
+## How far enemy `index` at `at` still has to go: to its place, or to its ring.
+func _distance_left(index: int, at: Vector3, hero_at: Vector3) -> float:
+	if _places.has(_slot[index]):
+		return at.distance_to(_places[_slot[index]])
+	return maxf(at.distance_to(hero_at) - _ring[index], 0.0)
+
+
+## A creep standing by the hero counts down to its next blow and strikes.
+func _strike_now_and_then(index: int, at: Vector3, hero_at: Vector3, delta: float) -> void:
+	if at.distance_to(hero_at) > ATTACK_REACH:
+		return
+	_attack_in[index] -= delta
+	if _attack_in[index] > 0.0 or attackers() >= ATTACKERS_AT_ONCE:
+		return
+	var actor := _actors[index]
+	actor.face(hero_at - at)
+	var attack := CREEP_ATTACKS[_next_attack[index] % CREEP_ATTACKS.size()]
+	_next_attack[index] += 1
+	actor.play_action(attack)
+	_attack_in[index] = _rng.randf_range(ATTACK_EVERY.x, ATTACK_EVERY.y)
 
 
 ## The places round the hero at `hero_at`, and who takes which: each keeps
@@ -207,6 +315,18 @@ func _pull(index: int, at: Vector3, hero_at: Vector3) -> Vector3:
 			pull += (way[0] as Vector3) * minf(along - _ring[index], 1.0)
 		elif distance < _ring[index] and distance > 0.001:
 			pull -= to_hero / distance * minf(_ring[index] - distance, 1.0)
+	# Off the hero's body too, and round him to a place across him: the pull
+	# and the push alone are one line through him, and his body held such a
+	# one against him for good.
+	var hero_gap := _body[index] + BODY_RADIUS + BODY_GAP
+	if distance < hero_gap and distance > 0.001:
+		pull -= to_hero / distance * (hero_gap - distance) / hero_gap * PUSH
+	if _places.has(place) and distance > 0.001 and _passes_by(at, _places[place], hero_at, hero_gap):
+		var side := Vector3(-to_hero.z, 0.0, to_hero.x) / distance
+		var lean := (_places[place] - hero_at).dot(side)
+		if absf(lean) < 0.05:
+			lean = 1.0 if index % 2 == 0 else -1.0
+		pull += side * signf(lean) * GO_ROUND
 	for other in _actors.size():
 		if other == index:
 			continue
@@ -261,6 +381,19 @@ func _way(at: Vector3, hero_at: Vector3) -> Array:
 	if is_inf(best) or towards.length() < 0.001:
 		return direct
 	return [towards.normalized(), maxf(along, distance)]
+
+
+## True when the way from `from` to `to` passes closer than `gap` by `point`
+## (between the two ends, not beyond them).
+static func _passes_by(from: Vector3, to: Vector3, point: Vector3, gap: float) -> bool:
+	var along := to - from
+	var length := along.length_squared()
+	if length < 0.0001:
+		return false
+	var share := (point - from).dot(along) / length
+	if share <= 0.0 or share >= 1.0:
+		return false
+	return (from + along * share).distance_to(point) < gap
 
 
 ## Nothing shut between `from` and `to`, looked at every half cell.

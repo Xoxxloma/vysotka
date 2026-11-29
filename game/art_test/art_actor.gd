@@ -8,9 +8,24 @@
 ## The characters are on visual layer 2 and the decal paints layer 1 only, so
 ## it never lands on a body.
 ##
-## Every animation is made to loop and to play in place: the ones that carry
-## the hips forward (rolls, fast runs) would slide off and snap back.
-## Neither model has an idle: standing still is the first frame of Walking.
+## Every animation is made to loop, except the actions named in `one_shots`
+## (an attack, a fall), which play once. Every one plays in place: the hips of
+## one that carries them forward (a walk, a fast run, a lunge that ends further
+## on) would slide off and snap back, so the drift from its first key to its
+## last is taken out and the hips start over the character's own spot; what
+## they do on the way (the lunge of a thrust that comes back) stays. The drift
+## also gives the speed a walk or a run is made for. "Forward" is in the floor
+## of the model, not of its skeleton: an armature turned upright (a GLB made
+## Z-up, like the creep's) has its height along the skeleton's -Z.
+##
+## The height is measured as the model is drawn: a skinned mesh is drawn
+## through its bones (bone rest x bind pose), not where its node stands, so the
+## box of the mesh alone lies on its side under a turned armature.
+##
+## An action (play_action) plays where the character stands and stops its
+## walking until it is over; a blow (knock_back) is the character's fall thrown
+## back along the floor.
+## No model has an idle: standing still is a frame of the walk.
 extends CharacterBody3D
 
 const ArtGlb := preload("res://art_test/art_glb.gd")
@@ -31,19 +46,42 @@ const WALK := "Walking"
 const RUN := "Running"
 ## Hips that travel further than this in an animation: root motion, taken out.
 const ROOT_MOTION_LIMIT := 0.3
+## The cycles of the Meshy library without a drift of their own are made for a
+## walk of 1.4 m/s and a run of 4.5 m/s at 1.8 m.
+const LIBRARY_WALK_SPEED := 1.4
+const LIBRARY_RUN_SPEED := 4.5
 const BLEND_SEC := 0.15
+## Into an action fast, out of it (getting up) slower.
+const ACTION_BLEND_SEC := 0.08
+const RECOVER_BLEND_SEC := 0.35
+## A blow throws the character this far back over this long (the flight of its
+## fall), slowing down to nothing; then it lies a while before it gets up.
+const KNOCK_DISTANCE := 3.2
+const KNOCK_SEC := 0.6
+const KNOCK_LIE_SEC := 0.8
 
 var display_name: String = ""
 ## Animations the notes of the model say not to use.
 var unusable: PackedStringArray = PackedStringArray()
+## Set these before setup(): the animations of walking, of running and of the
+## fall from a blow (empty: it does not fall), and the actions that play once.
+var walk_animation: String = WALK
+var run_animation: String = RUN
+var hit_animation: String = ""
+var one_shots: PackedStringArray = PackedStringArray()
+## Metres per second the walk and the run are made for, at this height.
+var natural_walk_speed: float = LIBRARY_WALK_SPEED
+var natural_run_speed: float = LIBRARY_RUN_SPEED
 var model: Node3D
 var animation_player: AnimationPlayer
 ## Height of the model as the file has it, the height wanted, and the scale between.
 var file_height: float = 0.0
 var target_height: float = 1.8
 var model_scale: float = 1.0
-## Animations whose hips travelled (root motion that was taken out).
+## Animations whose hips travelled (root motion that was taken out), and how
+## far, in metres of the file.
 var root_motion: PackedStringArray = PackedStringArray()
+var root_travel: Dictionary[String, float] = {}
 var triangles: int = 0
 ## Empty: the animation follows the movement; otherwise the one picked by hand.
 var picked: String = ""
@@ -61,6 +99,16 @@ var _meshes: Array[MeshInstance3D] = []
 var _label: Label3D
 var _moving: bool = false
 var _running: bool = false
+## The action playing now (empty: none) and the seconds it has left, its hold included.
+var _action: String = ""
+var _action_left: float = 0.0
+## A blow: the speed it threw the character back with, the seconds it still
+## slides, and whether the action playing is that fall.
+var _knock_velocity: Vector3 = Vector3.ZERO
+var _knock_left: float = 0.0
+var _knocked: bool = false
+## Seconds until a stand that is blending in from another animation freezes; -1: none.
+var _freeze_left: float = -1.0
 
 
 ## Loads the model of `glb_path` (absolute), scales it to `height` metres and
@@ -115,6 +163,26 @@ func _ready() -> void:
 	_apply_locomotion(true)
 
 
+func _physics_process(delta: float) -> void:
+	if _knock_left > 0.0 and delta > 0.0:
+		# The speed falls off evenly to nothing: the middle of the step, by the
+		# share of the step that is left, gives KNOCK_DISTANCE exactly.
+		var step := minf(delta, _knock_left)
+		velocity = _knock_velocity * ((_knock_left - step * 0.5) / KNOCK_SEC) * (step / delta)
+		move_and_slide()
+		_knock_left -= step
+		if _knock_left <= 0.0:
+			velocity = Vector3.ZERO
+	if not _action.is_empty():
+		_action_left -= delta
+		if _action_left <= 0.0:
+			_end_action()
+	elif _freeze_left >= 0.0:
+		_freeze_left -= delta
+		if _freeze_left < 0.0 and has_model() and picked.is_empty() and not _moving:
+			animation_player.pause()
+
+
 ## True when the GLB was there (not the grey capsule).
 func has_model() -> bool:
 	return animation_player != null
@@ -156,7 +224,7 @@ func is_spot_visible() -> bool:
 ## The radius of the spot: by the width of the body in the file (arms and
 ## iron included), never smaller than a person's.
 func footprint_radius() -> float:
-	var box := ArtGlb.bounds(model)
+	var box := drawn_bounds(model)
 	var width := maxf(box.size.x, box.size.z) * model.scale.x
 	return clampf(width * SPOT_RADIUS_SHARE, SPOT_MIN_RADIUS, SPOT_MAX_RADIUS)
 
@@ -174,11 +242,73 @@ func set_caption_visible(shown: bool) -> void:
 	_label.visible = shown
 
 
+## Plays `action_name` once from its start where the character stands, then
+## holds its last frame `hold_sec`, then goes back to the animation of the
+## movement. It does not walk meanwhile (walk() is ignored). False when it has
+## no such animation.
+func play_action(action_name: String, hold_sec: float = 0.0) -> bool:
+	if not has_model() or not animations().has(action_name):
+		return false
+	_action = action_name
+	_action_left = animation_player.get_animation(action_name).length + maxf(hold_sec, 0.0)
+	_freeze_left = -1.0
+	velocity = Vector3.ZERO
+	animation_player.speed_scale = 1.0
+	if animation_player.assigned_animation == action_name:
+		# The same action again (or one that has ended): from its start.
+		animation_player.stop()
+	animation_player.play(action_name, ACTION_BLEND_SEC)
+	_refresh_caption()
+	return true
+
+
+## True while an action plays (a blow included).
+func is_busy() -> bool:
+	return not _action.is_empty()
+
+
+## The action playing now; empty when none.
+func current_action() -> String:
+	return _action
+
+
+## True from a blow until the character is up again.
+func is_knocked() -> bool:
+	return _knocked
+
+
+## True when a blow can throw it: it has a fall of its own.
+func can_fall() -> bool:
+	return not hit_animation.is_empty() and animations().has(hit_animation)
+
+
+## A blow from `from` (a point on the floor): the character turns to it, falls
+## with its hit animation and is thrown KNOCK_DISTANCE straight away from it
+## (walls and bodies stop it); it lies KNOCK_LIE_SEC, then gets up. False when
+## it has no fall.
+func knock_back(from: Vector3) -> bool:
+	if not can_fall():
+		return false
+	var away := global_position - from
+	away.y = 0.0
+	if away.length() < 0.01:
+		away = -facing()
+	away = away.normalized()
+	# Hit from the front, it flies backwards.
+	model.rotation.y = atan2(-away.x, -away.z)
+	play_action(hit_animation, KNOCK_LIE_SEC)
+	_knocked = true
+	_knock_velocity = away * 2.0 * KNOCK_DISTANCE / KNOCK_SEC
+	_knock_left = KNOCK_SEC
+	return true
+
+
 ## The next (or previous) animation by hand; it loops until set_automatic().
 func pick_animation(step: int) -> void:
 	var names := animations()
 	if names.is_empty():
 		return
+	_stop_action()
 	var index := names.find(picked)
 	index = posmod(index + step, names.size()) if index >= 0 else (0 if step > 0 else names.size() - 1)
 	picked = names[index]
@@ -194,8 +324,10 @@ func set_automatic() -> void:
 
 
 ## Moves along `direction` (flat, any length) at `speed`, turning to face it;
-## the animation follows unless one was picked by hand.
+## the animation follows unless one was picked by hand. Nothing while an action plays.
 func walk(direction: Vector3, speed: float, running: bool, delta: float) -> void:
+	if is_busy():
+		return
 	var flat := Vector3(direction.x, 0.0, direction.z)
 	if flat.length() < 0.01 or speed <= 0.0:
 		velocity = Vector3.ZERO
@@ -206,22 +338,83 @@ func walk(direction: Vector3, speed: float, running: bool, delta: float) -> void
 		_set_motion(true, running)
 	move_and_slide()
 	if delta > 0.0 and has_model() and picked.is_empty() and _moving:
-		# The cycles of the Meshy library are made for a walk of 1.4 m/s and a
-		# run of 4.5 m/s at 1.8 m; faster or bigger moves play them faster.
-		var natural := (4.5 if running else 1.4) * model_scale
+		# Faster or bigger moves play the cycle faster.
+		var natural := natural_run_speed if running else natural_walk_speed
 		animation_player.speed_scale = clampf(speed / natural, 0.5, 2.5) * anim_rate
 
 
-## Turns the model to look along `direction` (the models look along +Z).
+## Turns the model to look along `direction` (the models look along +Z); not
+## while an action plays.
 func face(direction: Vector3) -> void:
-	if direction.length() < 0.01:
+	if direction.length() < 0.01 or is_busy():
 		return
 	model.rotation.y = atan2(direction.x, direction.z)
 
 
-## Stands still: the first frame of Walking (there is no idle).
+## Stands still: a frame of the walk (there is no idle).
 func stand() -> void:
 	_set_motion(false, false)
+
+
+## The box of `root`'s meshes as they are drawn in their rest pose, in the space
+## of `root`. A skinned mesh is drawn through its bones: its vertices go
+## through bone rest x bind pose, the same matrix for every bone of a mesh
+## bound in its rest pose, so one bind is enough.
+static func drawn_bounds(root: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := node as MeshInstance3D
+		if mesh_instance.mesh == null:
+			continue
+		var piece := _to_root(mesh_instance, root) * _skin_offset(mesh_instance) * mesh_instance.mesh.get_aabb()
+		box = piece if first else box.merge(piece)
+		first = false
+	return box
+
+
+## Where the skin takes the vertices of `mesh_instance` from its own space:
+## bone rest x bind pose; identity for a mesh without a skin.
+static func _skin_offset(mesh_instance: MeshInstance3D) -> Transform3D:
+	var skin := mesh_instance.skin
+	if skin == null or skin.get_bind_count() == 0:
+		return Transform3D.IDENTITY
+	var skeleton := mesh_instance.get_node_or_null(mesh_instance.skeleton) as Skeleton3D
+	if skeleton == null:
+		return Transform3D.IDENTITY
+	var bone := skin.get_bind_bone(0)
+	if bone < 0:
+		bone = skeleton.find_bone(skin.get_bind_name(0))
+	if bone < 0:
+		return Transform3D.IDENTITY
+	return skeleton.get_bone_global_rest(bone) * skin.get_bind_pose(0)
+
+
+## The transform from `node` to `root` (root's own left out).
+static func _to_root(node: Node3D, root: Node3D) -> Transform3D:
+	var out := Transform3D.IDENTITY
+	var walker: Node = node
+	while walker != root and walker is Node3D:
+		out = (walker as Node3D).transform * out
+		walker = walker.get_parent()
+	return out
+
+
+func _end_action() -> void:
+	_action = ""
+	_knocked = false
+	_knock_left = 0.0
+	velocity = Vector3.ZERO
+	_apply_locomotion(true, RECOVER_BLEND_SEC)
+
+
+## An action cut short (a pick by hand): nothing of it stays.
+func _stop_action() -> void:
+	_action = ""
+	_action_left = 0.0
+	_knocked = false
+	_knock_left = 0.0
+	velocity = Vector3.ZERO
 
 
 func _set_motion(moving: bool, running: bool) -> void:
@@ -232,22 +425,31 @@ func _set_motion(moving: bool, running: bool) -> void:
 		_apply_locomotion(false)
 
 
-func _apply_locomotion(force: bool) -> void:
-	if not has_model() or not picked.is_empty():
+func _apply_locomotion(force: bool, blend: float = BLEND_SEC) -> void:
+	if not has_model() or not picked.is_empty() or is_busy():
 		_refresh_caption()
 		return
-	var wanted := RUN if _running else WALK
+	var wanted := run_animation if _running else walk_animation
 	if not animations().has(wanted):
 		wanted = animations()[0]
 	if _moving:
+		_freeze_left = -1.0
 		if force or animation_player.current_animation != wanted or not animation_player.is_playing():
-			animation_player.play(wanted, BLEND_SEC)
+			animation_player.play(wanted, blend)
 			animation_player.seek(anim_phase * animation_player.current_animation_length, true)
 	else:
 		# Standing: a frame of the walk of its own, so a crowd does not stand alike.
-		animation_player.play(WALK if animations().has(WALK) else wanted, BLEND_SEC)
+		var still := walk_animation if animations().has(walk_animation) else wanted
+		# From another animation (a run, an action) the stand blends in first and
+		# freezes after: a paused player would never finish the blend.
+		var from_other := animation_player.assigned_animation != still
+		animation_player.play(still, blend)
 		animation_player.seek(anim_phase * animation_player.current_animation_length, true)
-		animation_player.pause()
+		if from_other and blend > 0.0:
+			_freeze_left = blend
+		else:
+			_freeze_left = -1.0
+			animation_player.pause()
 	_refresh_caption()
 
 
@@ -258,7 +460,9 @@ func _refresh_caption() -> void:
 	if not has_model():
 		_label.text = "%s\nнет модели" % display_name
 		return
-	if not picked.is_empty():
+	if not _action.is_empty():
+		line += "\n%s" % _action
+	elif not picked.is_empty():
 		line += "\n%s (вручную)" % picked
 		if unusable.has(picked):
 			line += " · не использовать"
@@ -271,10 +475,11 @@ func _refresh_caption() -> void:
 	_label.text = line
 
 
-## The GLB is in: scale to the height, animations in place and looping.
+## The GLB is in: scale to the height as it is drawn, animations in place,
+## looping unless they are one-shot actions.
 func _take_model() -> void:
 	model.name = "Model"
-	var box := ArtGlb.bounds(model)
+	var box := drawn_bounds(model)
 	file_height = box.size.y
 	model_scale = target_height / file_height if file_height > 0.01 else 1.0
 	model.scale = Vector3.ONE * model_scale
@@ -282,33 +487,71 @@ func _take_model() -> void:
 	if players.is_empty():
 		return
 	animation_player = players[0] as AnimationPlayer
+	var skeletons := model.find_children("*", "Skeleton3D", true, false)
+	var skeleton: Skeleton3D = skeletons[0] if not skeletons.is_empty() else null
 	for animation_name in animation_player.get_animation_list():
 		var animation := animation_player.get_animation(animation_name)
-		animation.loop_mode = Animation.LOOP_LINEAR
-		if _pin_hips(animation):
+		animation.loop_mode = Animation.LOOP_NONE if one_shots.has(String(animation_name)) else Animation.LOOP_LINEAR
+		var travel := _pin_hips(animation, skeleton)
+		if travel >= 0.0:
 			root_motion.append(String(animation_name))
+			root_travel[String(animation_name)] = travel
+	natural_walk_speed = _natural_speed(walk_animation, LIBRARY_WALK_SPEED)
+	natural_run_speed = _natural_speed(run_animation, LIBRARY_RUN_SPEED)
 
 
-## Keeps the hips over the same spot on the floor (height and sway stay).
-## True when they travelled.
-func _pin_hips(animation: Animation) -> bool:
+## The speed `animation_name` is made for at this height: its own drift, or the
+## library's when it has none.
+func _natural_speed(animation_name: String, library: float) -> float:
+	if root_travel.has(animation_name) and animation_player.has_animation(animation_name):
+		var length := animation_player.get_animation(animation_name).length
+		if length > 0.0:
+			return root_travel[animation_name] / length * model_scale
+	return library * model_scale
+
+
+## Takes the drift of the hips out of `animation`, in the floor of the model:
+## the straight line from the first key to the last is taken away and the hips
+## start over their rest spot; height and everything on the way stay. Returns
+## the metres they drifted, or -1 when they stay (under ROOT_MOTION_LIMIT).
+func _pin_hips(animation: Animation, skeleton: Skeleton3D) -> float:
 	for track in animation.get_track_count():
 		if animation.track_get_type(track) != Animation.TYPE_POSITION_3D:
 			continue
-		if not String(animation.track_get_path(track)).ends_with("Hips"):
+		var path := animation.track_get_path(track)
+		if not String(path).ends_with("Hips"):
 			continue
 		var keys := animation.track_get_key_count(track)
 		if keys < 2:
-			return false
-		var start: Vector3 = animation.track_get_key_value(track, 0)
-		var end: Vector3 = animation.track_get_key_value(track, keys - 1)
-		if Vector2(end.x - start.x, end.z - start.z).length() < ROOT_MOTION_LIMIT:
-			return false
+			return -1.0
+		# The space of the track's values in the model: the skeleton's own
+		# place (a turned armature) and the rest of the hips' parent bone.
+		var space := Transform3D.IDENTITY
+		var bone := -1
+		if skeleton != null:
+			space = _to_root(skeleton, model)
+			bone = skeleton.find_bone(String(path.get_concatenated_subnames()))
+			if bone >= 0 and skeleton.get_bone_parent(bone) >= 0:
+				space = space * skeleton.get_bone_global_rest(skeleton.get_bone_parent(bone))
+		var start := space * (animation.track_get_key_value(track, 0) as Vector3)
+		var end := space * (animation.track_get_key_value(track, keys - 1) as Vector3)
+		var drift := Vector2(end.x - start.x, end.z - start.z)
+		if drift.length() < ROOT_MOTION_LIMIT:
+			return -1.0
+		var rest := start
+		if bone >= 0:
+			rest = space * skeleton.get_bone_rest(bone).origin
+		var back := space.affine_inverse()
+		var length := animation.length
 		for key in keys:
-			var at: Vector3 = animation.track_get_key_value(track, key)
-			animation.track_set_key_value(track, key, Vector3(start.x, at.y, start.z))
-		return true
-	return false
+			var at := space * (animation.track_get_key_value(track, key) as Vector3)
+			var share := animation.track_get_key_time(track, key) / length if length > 0.0 else 0.0
+			var pinned := Vector3(
+				rest.x + at.x - start.x - drift.x * share, at.y, rest.z + at.z - start.z - drift.y * share
+			)
+			animation.track_set_key_value(track, key, back * pinned)
+		return drift.length()
+	return -1.0
 
 
 ## A disc that fades from the middle to nothing: no rim, fixed size, dull.

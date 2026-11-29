@@ -10,6 +10,7 @@ const ArtProps := preload("res://art_test/art_props.gd")
 const ArtFlat := preload("res://art_test/art_flat.gd")
 const HERO_FILE := "assets/characters/hero/fixed.glb"
 const BRUTE_FILE := "assets/characters/brute/fixed.glb"
+const CREEP_FILE := "assets/characters/creep_blades/fixed.glb"
 ## The props of the workers' tier (the list of art_props.gd).
 const PROP_COUNT := 26
 
@@ -393,8 +394,8 @@ func test_the_crowd_comes_up_and_rings_the_hero() -> bool:
 		phases[snappedf(enemy.get(&"anim_phase"), 0.001)] = true
 		check(enemy.global_position.distance_to(hero.global_position) >= ArtCrowd.SPAWN_MIN_DISTANCE - 0.01,
 			"%s appears away from the hero" % enemy.name)
-	if ArtGlb.is_glb(ArtGlb.asset_path(BRUTE_FILE)):
-		check(heights.has(185) and heights.has(230), "creeps of 1.85 m and brutes of 2.3 m: %s" % [heights.keys()])
+	if ArtGlb.is_glb(ArtGlb.asset_path(BRUTE_FILE)) and ArtGlb.is_glb(ArtGlb.asset_path(CREEP_FILE)):
+		check(heights.has(175) and heights.has(230), "creeps of 1.75 m and brutes of 2.3 m: %s" % [heights.keys()])
 	check_eq(phases.size(), CROWD_HEADLESS, "each with a phase of its own")
 	await physics_frames(420)
 	var near := 0
@@ -513,4 +514,280 @@ func test_the_flat_without_a_hole_has_none() -> bool:
 	await physics_frames(30)
 	Input.action_release(&"move_up")
 	check(hero.global_position.z < ArtFlat.HOLE.get_center().y, "the hero runs over where the hole would be: z %.2f" % hero.global_position.z)
+	return true
+
+
+# --- the creep with blades in the crowd -------------------------------------------
+
+const ArtActor := preload("res://art_test/art_actor.gd")
+
+
+func _has_creep() -> bool:
+	return ArtGlb.is_glb(ArtGlb.asset_path(CREEP_FILE))
+
+
+## A creep standing alone, set up as the crowd sets one up.
+func _lone_creep(at: Vector3 = Vector3.ZERO) -> ArtActor:
+	var actor := ArtActor.new()
+	actor.walk_animation = ArtCrowd.CREEP_WALK
+	actor.run_animation = ArtCrowd.CREEP_RUN
+	actor.hit_animation = ArtCrowd.CREEP_HIT
+	actor.one_shots = PackedStringArray(ArtCrowd.CREEP_ATTACKS)
+	actor.one_shots.append(ArtCrowd.CREEP_HIT)
+	actor.setup("Крип", ArtGlb.asset_path(CREEP_FILE), ArtCrowd.CREEP_HEIGHT, Color.RED, Color.DARK_RED)
+	actor.position = at
+	add_node(actor)
+	return actor
+
+
+## Where a bone of `actor` is drawn now, in the world.
+func _bone_at(actor: ArtActor, bone_name: String) -> Vector3:
+	var skeleton := actor.model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	return skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(bone_name)).origin
+
+
+## The hips of `actor` at `share` (0..1) of `animation_name`, in the world.
+func _hips_at(actor: ArtActor, animation_name: String, share: float) -> Vector3:
+	var player := actor.animation_player
+	player.speed_scale = 1.0
+	player.play(animation_name)
+	player.seek(player.current_animation_length * share, true)
+	return _bone_at(actor, "mixamorig_Hips")
+
+
+func test_the_default_crowd_is_six_creeps_and_two_brutes() -> bool:
+	var scene := _scene()
+	await physics_frames(1)
+	scene.call(&"set_crowd", true)
+	var crowd: Node = scene.get(&"crowd")
+	check_eq((scene.call(&"enemies") as Array).size(), 8, "C: a crowd of 8 by default (6-10 in a fight, the author)")
+	check_eq((crowd.get(&"creeps") as Array).size(), 6, "6 creeps")
+	check_eq((crowd.get(&"brutes") as Array).size(), 2, "2 brutes")
+	if _has_creep():
+		for creep: Node in crowd.get(&"creeps"):
+			var names: PackedStringArray = creep.call(&"animations")
+			check(creep.call(&"has_model"), "%s has the creep's model" % creep.name)
+			for wanted in [ArtCrowd.CREEP_WALK, ArtCrowd.CREEP_RUN, ArtCrowd.CREEP_HIT] + Array(ArtCrowd.CREEP_ATTACKS):
+				check(names.has(wanted), "%s can %s: %s" % [creep.name, wanted, names])
+			check(not names.has("Walking"), "%s is no copy of the brute" % creep.name)
+	if ArtGlb.is_glb(ArtGlb.asset_path(BRUTE_FILE)):
+		for brute: Node in crowd.get(&"brutes"):
+			var names: PackedStringArray = brute.call(&"animations")
+			check(names.has("Walking") and not names.has(ArtCrowd.CREEP_WALK), "%s keeps the brute's model" % brute.name)
+	check(String(scene.call(&"counter_text")).contains("крипов 6, громил 2"), "the counter says who is in the crowd")
+	return true
+
+
+## With two brutes in eight one of them used to end against the hero's body:
+## its place was across him and the bodies held it there.
+func test_nobody_of_the_crowd_stands_against_the_hero() -> bool:
+	var scene := _scene()
+	await physics_frames(1)
+	var hero: Node3D = scene.get(&"hero")
+	hero.global_position = Vector3(0.0, 0.0, 3.0)
+	scene.call(&"set_crowd", true)
+	await physics_frames(420)
+	var crowd: Node = scene.get(&"crowd")
+	for enemy: Node3D in scene.call(&"enemies"):
+		var brute := (crowd.get(&"brutes") as Array).has(enemy)
+		var body: float = ArtCrowd.BODY_RADIUS * (ArtCrowd.BRUTE_HEIGHT if brute else ArtCrowd.CREEP_HEIGHT) / 1.8
+		var apart := enemy.global_position.distance_to(hero.global_position)
+		check(apart > body + ArtCrowd.BODY_RADIUS + 0.1, "%s keeps off the hero's body: %.2f m" % [enemy.name, apart])
+	return true
+
+
+## The creep's GLB has its armature turned upright (Z-up): the box of its mesh
+## lies on its side, the model stands as its bones draw it.
+func test_the_creep_stands_upright_at_its_height() -> bool:
+	if not _has_creep():
+		return true
+	var creep := _lone_creep()
+	await physics_frames(2)
+	check_near(creep.file_height, 1.75, "measured as it is drawn: 1.75 m, the height of its file", 0.02)
+	check_near(creep.model_scale, 1.0, "so it is not blown up", 0.02)
+	var head := _bone_at(creep, "mixamorig_Head")
+	var foot := _bone_at(creep, "mixamorig_LeftFoot")
+	check(head.y > 1.1 and head.y < 1.8, "its head is up: %s" % head)
+	check(foot.y < 0.3, "its feet are down: %s" % foot)
+	var radius := creep.footprint_radius()
+	check(radius > 0.6 and radius < ArtActor.SPOT_MAX_RADIUS, "the spot is as wide as its arms, not as tall as it: %.2f m" % radius)
+	return true
+
+
+func test_the_creep_walks_and_runs_in_place() -> bool:
+	if not _has_creep():
+		return true
+	var creep := _lone_creep(Vector3(2.0, 0.0, -1.0))
+	await physics_frames(1)
+	for name in [ArtCrowd.CREEP_WALK, ArtCrowd.CREEP_RUN]:
+		check(creep.root_motion.has(name), "%s carries the hips forward: taken out" % name)
+		var furthest := 0.0
+		for step in 13:
+			var hips := _hips_at(creep, name, step / 12.0)
+			furthest = maxf(furthest, Vector2(hips.x - 2.0, hips.z + 1.0).length())
+		check(furthest < 0.35, "%s keeps the hips over the creep all through its cycle: %.2f m" % [name, furthest])
+	# The drift gives the speeds the cycles are made for (the file: 1.19 m in
+	# 2.83 s, 2.87 m in 0.57 s).
+	check_near(creep.natural_walk_speed, 0.42, "the sneak is made for 0.42 m/s", 0.05)
+	check_near(creep.natural_run_speed, 5.0, "the sprint for 5 m/s", 0.3)
+	# A thrust that goes out and comes back is no drift: the lunge stays.
+	var reach := 0.0
+	for step in 13:
+		var hips := _hips_at(creep, "Thrust_Slash", step / 12.0)
+		reach = maxf(reach, Vector2(hips.x - 2.0, hips.z + 1.0).length())
+	var end := _hips_at(creep, "Thrust_Slash", 1.0)
+	check(reach > 0.6, "the thrust still lunges: %.2f m out" % reach)
+	check(Vector2(end.x - 2.0, end.z + 1.0).length() < 0.35, "and ends over the creep")
+	var start := _hips_at(creep, "Double_Combo_Attack", 0.0)
+	check(Vector2(start.x - 2.0, start.z + 1.0).length() < 0.35, "the combo starts over the creep, not 1.5 m behind it: %s" % start)
+	check(not creep.root_motion.has(ArtCrowd.CREEP_HIT), "the fall from a blow has no drift of its own")
+	return true
+
+
+func test_the_brutes_walk_as_before() -> bool:
+	if not ArtGlb.is_glb(ArtGlb.asset_path(BRUTE_FILE)):
+		return true
+	var scene := _scene()
+	await physics_frames(1)
+	var brute: Node = scene.get(&"brute")
+	check(not (brute.get(&"root_motion") as PackedStringArray).has("Walking"), "the brute's walk has no drift to take out")
+	check_near(brute.get(&"natural_walk_speed"), 1.4 * brute.get(&"model_scale"), "it is made for the library's 1.4 m/s", 0.01)
+	return true
+
+
+func test_creeps_sprint_from_afar_and_sneak_near() -> bool:
+	var scene := _scene()
+	await physics_frames(1)
+	var hero: Node3D = scene.get(&"hero")
+	hero.global_position = Vector3(0.0, 0.0, 3.0)
+	scene.call(&"set_crowd", true, 3)
+	var crowd: Node = scene.get(&"crowd")
+	var creeps: Array = crowd.get(&"creeps")
+	check_eq(creeps.size(), 3, "three creeps")
+	await physics_frames(20)
+	var sprinting := 0
+	for index in creeps.size():
+		if crowd.call(&"is_sprinting", index):
+			sprinting += 1
+			if _has_creep():
+				check_eq((creeps[index] as ArtActor).current_animation(), ArtCrowd.CREEP_RUN, "a sprinting creep runs with its sprint")
+	check(sprinting >= 2, "from 5 m and more they sprint in: %d of 3" % sprinting)
+	await physics_frames(360)
+	for index in creeps.size():
+		var creep := creeps[index] as ArtActor
+		check(not crowd.call(&"is_sprinting", index), "%s near the hero does not sprint" % creep.name)
+		if _has_creep() and not creep.is_busy():
+			# A standing one is paused on a frame of it: assigned, not playing.
+			check_eq(String(creep.animation_player.assigned_animation), ArtCrowd.CREEP_WALK, "%s sneaks or stands in its sneak" % creep.name)
+	return true
+
+
+func test_creeps_strike_one_after_another() -> bool:
+	if not _has_creep():
+		return true
+	var scene := _scene()
+	await physics_frames(1)
+	var hero: Node3D = scene.get(&"hero")
+	hero.global_position = Vector3(0.0, 0.0, 3.0)
+	scene.call(&"set_crowd", true, 6)
+	var crowd: Node = scene.get(&"crowd")
+	var creeps: Array = crowd.get(&"creeps")
+	await physics_frames(300)
+	var started: Dictionary = {}
+	var kinds: Dictionary = {}
+	var most_at_once := 0
+	var was_busy: Dictionary = {}
+	for frame in 420:
+		await physics_frames(1)
+		var at_once := 0
+		for creep: ArtActor in creeps:
+			var action := creep.current_action()
+			if not action.is_empty():
+				at_once += 1
+				kinds[action] = true
+				if not was_busy.get(creep, false):
+					started[frame] = started.get(frame, 0) + 1
+			was_busy[creep] = not action.is_empty()
+		most_at_once = maxi(most_at_once, at_once)
+	var blows := 0
+	for frame: int in started:
+		blows += started[frame]
+	check(blows >= creeps.size(), "standing by the hero the creeps strike: %d blows in 7 s" % blows)
+	for kind: String in kinds:
+		check(ArtCrowd.CREEP_ATTACKS.has(kind), "with their attacks: %s" % kind)
+	check_eq(kinds.size(), ArtCrowd.CREEP_ATTACKS.size(), "both of them")
+	var together := 0
+	for frame: int in started:
+		together = maxi(together, started[frame])
+	check(together <= 2, "not all at once: at most %d blows start in one frame" % together)
+	check(most_at_once <= ArtCrowd.ATTACKERS_AT_ONCE, "and no more than %d at a time: %d of %d" % [ArtCrowd.ATTACKERS_AT_ONCE, most_at_once, creeps.size()])
+	check(ArtCrowd.ATTACKERS_AT_ONCE < creeps.size(), "fewer than there are creeps: the case under test")
+	return true
+
+
+func test_p_throws_the_creep_in_focus_back() -> bool:
+	var scene := _scene()
+	await physics_frames(1)
+	var hero: Node3D = scene.get(&"hero")
+	hero.global_position = Vector3(0.0, 0.0, 1.0)
+	hero.call(&"face", Vector3(1.0, 0.0, 0.0))
+	check(scene.call(&"knock_back_enemy") == null, "the brute alone has no fall: P does nothing")
+	scene.call(&"set_crowd", true, 3)
+	if not _has_creep():
+		check(scene.call(&"knock_back_enemy") == null, "capsules have no fall either")
+		return true
+	var creeps: Array = (scene.get(&"crowd") as Node).get(&"creeps")
+	var in_front := creeps[0] as ArtActor
+	var behind := creeps[1] as ArtActor
+	var far := creeps[2] as ArtActor
+	in_front.global_position = Vector3(2.0, 0.0, 1.0)
+	behind.global_position = Vector3(-1.4, 0.0, 1.0)
+	far.global_position = Vector3(0.0, 0.0, -5.0)
+	check(scene.call(&"focused_enemy") == in_front, "the creep in front of the hero is in focus: the case under test")
+	var event := InputEventKey.new()
+	event.physical_keycode = KEY_P
+	event.pressed = true
+	scene.call(&"_unhandled_key_input", event)
+	check(in_front.is_knocked(), "P: the creep in focus is hit, not the nearer one behind")
+	check(not behind.is_knocked(), "the one behind is not")
+	check_eq(in_front.current_action(), ArtCrowd.CREEP_HIT, "it falls with its fall")
+	var flight := int(ArtActor.KNOCK_SEC * 60.0) + 4
+	await physics_frames(flight)
+	var thrown := in_front.global_position - Vector3(2.0, 0.0, 1.0)
+	check(thrown.x > 2.5, "it is thrown straight away from the hero: %s" % thrown)
+	check(absf(thrown.z) < 0.6, "along the line of the blow")
+	check_near(Vector3(in_front.facing().x, 0.0, in_front.facing().z).dot(Vector3(-1.0, 0.0, 0.0)), 1.0, "facing the hero, it flies backwards", 0.05)
+	var landed := in_front.global_position
+	await physics_frames(20)
+	check(in_front.global_position.distance_to(landed) < 0.05, "it lies where it fell")
+	check(in_front.is_knocked(), "for a while")
+	# Nobody in focus now: P takes the nearest that is not down already.
+	hero.call(&"face", Vector3(0.0, 0.0, -1.0))
+	behind.global_position = Vector3(-1.4, 0.0, 1.0)
+	far.global_position = Vector3(0.0, 0.0, -5.0)
+	check(scene.call(&"focused_enemy") == null, "nobody in focus: the case under test")
+	check(scene.call(&"knock_back_enemy") == behind, "P: the nearest creep")
+	var down_for := in_front.animation_player.get_animation(ArtCrowd.CREEP_HIT).length + ArtActor.KNOCK_LIE_SEC
+	await physics_frames(int(down_for * 60.0) + 10)
+	check(not in_front.is_knocked() and not in_front.is_busy(), "the first one is up again")
+	await physics_frames(240)
+	check(in_front.global_position.distance_to(hero.global_position) < ArtCrowd.RING_MAX + 1.0, "and has come back to the hero: %.2f m" % in_front.global_position.distance_to(hero.global_position))
+	return true
+
+
+func test_a_thrown_creep_stays_in_the_room() -> bool:
+	if not _has_creep():
+		return true
+	var scene := _scene(&"arena")
+	await physics_frames(1)
+	var hero: Node3D = scene.get(&"hero")
+	scene.call(&"set_crowd", true, 1)
+	var creep := (scene.call(&"enemies") as Array)[0] as ArtActor
+	var half_x: float = scene.get(&"ROOM_SIZE").x * 0.5
+	hero.global_position = Vector3(half_x - 3.0, 0.0, 0.0)
+	creep.global_position = Vector3(half_x - 1.5, 0.0, 0.0)
+	hero.call(&"face", Vector3(1.0, 0.0, 0.0))
+	check(scene.call(&"knock_back_enemy") == creep, "P: the creep by the wall")
+	await physics_frames(int(ArtActor.KNOCK_SEC * 60.0) + 4)
+	check(creep.global_position.x < half_x, "the wall stops it: x %.2f" % creep.global_position.x)
 	return true
