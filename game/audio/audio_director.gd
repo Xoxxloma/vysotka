@@ -21,7 +21,7 @@ const MAX_VOICES := 10
 ## Random pitch offset per play, so repeated hits do not sound stamped.
 const PITCH_SPREAD := 0.06
 ## These carry a melody: their pitch is never varied.
-const FIXED_PITCH: Array[StringName] = [&"room_cleared"]
+const FIXED_PITCH: Array[StringName] = [&"room_cleared", &"elite", &"drum_ready", &"drum_module"]
 
 ## The one place where the defaults of the audio Tuning keys live. `audio/<sound>`
 ## is a level: 0 is silent, 1 is full.
@@ -34,6 +34,21 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"audio/enemy_death": 0.7,
 	&"audio/player_death": 1.0,
 	&"audio/room_cleared": 0.7,
+	&"audio/finisher_hit": 1.0,
+	&"audio/grab": 0.7,
+	&"audio/throw": 0.7,
+	&"audio/throw_hit": 1.0,
+	&"audio/grab_refused": 0.7,
+	&"audio/shaft_fall": 0.9,
+	&"audio/elite": 0.8,
+	&"audio/stun": 0.8,
+	&"audio/drum_module": 0.9,
+	&"audio/drum_misfire": 0.7,
+	&"audio/drum_glitch": 1.0,
+	&"audio/drum_skip": 0.5,
+	&"audio/drum_ready": 0.6,
+	&"audio/drum_denied": 0.5,
+	&"audio/drum_spin": 0.7,
 }
 
 var _streams: Dictionary[StringName, AudioStreamWAV] = {}
@@ -77,6 +92,17 @@ func _ready() -> void:
 	Events.player_hit.connect(_on_player_hit)
 	Events.player_died.connect(_on_player_died)
 	Events.room_cleared.connect(play.bind(&"room_cleared"))
+	Events.grab_started.connect(play.bind(&"grab").unbind(1))
+	Events.enemy_thrown.connect(play.bind(&"throw").unbind(1))
+	Events.throw_hit.connect(play.bind(&"throw_hit").unbind(2))
+	Events.grab_refused.connect(play.bind(&"grab_refused").unbind(1))
+	Events.enemy_fell.connect(play.bind(&"shaft_fall").unbind(2))
+	Events.elite_spawned.connect(play.bind(&"elite").unbind(1))
+	Events.player_stunned.connect(play.bind(&"stun").unbind(1))
+	Events.drum_fired.connect(_on_drum_fired)
+	Events.drum_ready.connect(play.bind(&"drum_ready"))
+	Events.drum_denied.connect(play.bind(&"drum_denied"))
+	Events.drum_spun.connect(play.bind(&"drum_spin"))
 
 
 ## Runs only with the silent driver: its clock.
@@ -190,7 +216,7 @@ func _pick_voice() -> int:
 
 func _on_enemy_hit(_enemy: Node3D, hit: HitInfo) -> void:
 	if hit.kind == HitInfo.KIND_MELEE:
-		play(&"melee_hit")
+		play(&"finisher_hit" if hit.tag == Fists.FINISHER_TAG else &"melee_hit")
 
 
 func _on_enemy_died(_enemy: Node3D, _hit: HitInfo) -> void:
@@ -203,3 +229,16 @@ func _on_player_hit(_hit: HitInfo) -> void:
 
 func _on_player_died(_hit: HitInfo) -> void:
 	play(&"player_death")
+
+
+## Four outcomes of a shot of the drum, four sounds.
+func _on_drum_fired(result: Dictionary) -> void:
+	match result.get("outcome", &""):
+		&"module":
+			play(&"drum_module")
+		&"misfire":
+			play(&"drum_misfire")
+		&"glitch":
+			play(&"drum_glitch")
+		&"skip":
+			play(&"drum_skip")

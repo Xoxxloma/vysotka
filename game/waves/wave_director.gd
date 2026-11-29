@@ -157,6 +157,7 @@ func _spawn_wave(wave: WaveDef) -> void:
 	var scenes := wave.expand()
 	if scenes.is_empty():
 		return
+	var elites := wave.expand_elites()
 	var points := _pick_spawn_points()
 	var used_per_point: Dictionary[int, int] = {}
 	var placed: Array[Vector3] = []
@@ -166,7 +167,7 @@ func _spawn_wave(wave: WaveDef) -> void:
 		used_per_point[slot] = already + 1
 		var at := _spread(points[slot], already, placed)
 		placed.append(at)
-		_spawn_enemy(scenes[i], at)
+		_spawn_enemy(scenes[i], at, elites[i])
 
 
 ## Room spawn points not closer than wave/min_spawn_distance to the target, in a
@@ -227,7 +228,7 @@ func _is_apart(point: Vector3, others: Array[Vector3], min_distance: float) -> b
 	return true
 
 
-func _spawn_enemy(scene: PackedScene, at: Vector3) -> void:
+func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool) -> void:
 	var node := scene.instantiate()
 	var enemy := node as Node3D
 	if enemy == null:
@@ -238,6 +239,8 @@ func _spawn_enemy(scene: PackedScene, at: Vector3) -> void:
 		enemy.call(&"setup", _target, _arena.nav)
 	else:
 		push_warning("WaveDirector: %s has no setup(target, nav)" % enemy.name)
+	if elite and enemy.has_method(&"make_elite"):
+		enemy.call(&"make_elite")
 	var parent: Node = spawn_parent if spawn_parent != null else self
 	var parent_3d := parent as Node3D
 	# Placed before add_child, so physics interpolation starts at the spawn point.

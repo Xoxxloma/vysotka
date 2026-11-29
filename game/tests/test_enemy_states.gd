@@ -168,13 +168,6 @@ func test_punch_staggers_a_creep_in_its_windup_only() -> bool:
 	return true
 
 
-func _run_distance(enemy: Enemy, duration: float) -> float:
-	await seconds(0.3)
-	var from := enemy.global_position
-	await seconds(duration)
-	return Enemy.flat_distance(enemy.global_position, from)
-
-
 func test_enrage_speeds_up_the_walk_for_its_time() -> bool:
 	var target := _target(Vector3(0.0, 0.0, -60.0))
 	var calm := _spawn(CREEP_SCENE, Vector3(-10.0, 0.0, 0.0), target)

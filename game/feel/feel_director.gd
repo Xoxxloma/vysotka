@@ -12,6 +12,16 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	## A punch that landed and did not kill.
 	&"feel/punch_stop": 0.04,
 	&"feel/punch_shake": 0.15,
+	## The third punch of a series.
+	&"feel/finisher_stop": 0.09,
+	&"feel/finisher_shake": 0.35,
+	## A thrown enemy flew into another one.
+	&"feel/throw_hit_stop": 0.1,
+	&"feel/throw_hit_shake": 0.4,
+	## The drum fired a module; a glitch shakes harder.
+	&"feel/drum_stop": 0.06,
+	&"feel/drum_shake": 0.3,
+	&"feel/glitch_shake": 0.5,
 	## An enemy died, whatever killed it.
 	&"feel/kill_stop": 0.09,
 	&"feel/kill_shake": 0.3,
@@ -40,6 +50,8 @@ func _ready() -> void:
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.player_hit.connect(_on_player_hit)
 	Events.hit_stop_requested.connect(_on_hit_stop_requested)
+	Events.throw_hit.connect(_on_throw_hit)
+	Events.drum_fired.connect(_on_drum_fired)
 
 
 func _exit_tree() -> void:
@@ -113,7 +125,12 @@ func _is_lethal(enemy: Node3D) -> bool:
 func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	if _is_lethal(enemy):
 		return
-	if hit.kind == HitInfo.KIND_MELEE:
+	if hit.kind != HitInfo.KIND_MELEE:
+		return
+	if hit.tag == Fists.FINISHER_TAG:
+		request_hit_stop(_tuned(&"feel/finisher_stop"))
+		_shake(_tuned(&"feel/finisher_shake"))
+	else:
 		request_hit_stop(_tuned(&"feel/punch_stop"))
 		_shake(_tuned(&"feel/punch_shake"))
 
@@ -130,3 +147,19 @@ func _on_player_hit(_hit: HitInfo) -> void:
 
 func _on_hit_stop_requested(duration_sec: float) -> void:
 	request_hit_stop(duration_sec)
+
+
+func _on_throw_hit(_victim: Node3D, _thrown: Node3D) -> void:
+	request_hit_stop(_tuned(&"feel/throw_hit_stop"))
+	_shake(_tuned(&"feel/throw_hit_shake"))
+
+
+## A module that fired and a glitch are felt; a misfire and a skipped chamber are only heard.
+func _on_drum_fired(result: Dictionary) -> void:
+	match result.get("outcome", &""):
+		&"module":
+			request_hit_stop(_tuned(&"feel/drum_stop"))
+			_shake(_tuned(&"feel/drum_shake"))
+		&"glitch":
+			request_hit_stop(_tuned(&"feel/drum_stop"))
+			_shake(_tuned(&"feel/glitch_shake"))

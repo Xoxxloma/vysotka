@@ -69,6 +69,9 @@ func test_numbers_come_from_the_rules() -> bool:
 		&"feel/punch_stop": 0.04, &"feel/punch_shake": 0.15,
 		&"feel/kill_stop": 0.09, &"feel/kill_shake": 0.3,
 		&"feel/player_hit_stop": 0.12, &"feel/player_hit_shake": 0.5,
+		&"feel/finisher_stop": 0.09, &"feel/finisher_shake": 0.35,
+		&"feel/throw_hit_stop": 0.1, &"feel/throw_hit_shake": 0.4,
+		&"feel/drum_stop": 0.06, &"feel/drum_shake": 0.3, &"feel/glitch_shake": 0.5,
 	}
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` is registered" % key)
@@ -205,5 +208,52 @@ func test_requested_hit_stop_ends_while_time_is_slowed() -> bool:
 		waited += 1
 	check_near(Engine.time_scale, 1.0, "time returns on its own")
 	check(waited >= 3 and waited <= 5, "after about 0.05 s of unscaled time (%d frames)" % waited)
+	_teardown()
+	return true
+
+
+func test_finisher_is_heavier_than_a_punch() -> bool:
+	_setup()
+	var finisher := _hit(HitInfo.KIND_MELEE)
+	finisher.tag = Fists.FINISHER_TAG
+	Events.enemy_hit.emit(_enemy(50.0), finisher)
+	check_near(_feel.hit_stop_left(), _tuned(&"feel/finisher_stop"), "the third punch stops time for feel/finisher_stop", 0.001)
+	check_near(_shake_total(), _tuned(&"feel/finisher_shake"), "and shakes with feel/finisher_shake")
+	check(_tuned(&"feel/finisher_stop") > _tuned(&"feel/punch_stop"), "longer than a punch")
+	check(_tuned(&"feel/finisher_shake") > _tuned(&"feel/punch_shake"), "and harder")
+	_teardown()
+	return true
+
+
+func test_throw_hit_is_the_heaviest() -> bool:
+	_setup()
+	var victim := _enemy(50.0)
+	Events.throw_hit.emit(victim, _enemy(50.0))
+	check_near(_feel.hit_stop_left(), _tuned(&"feel/throw_hit_stop"), "a thrown body landing on another stops time", 0.001)
+	check_near(_shake_total(), _tuned(&"feel/throw_hit_shake"), "and shakes")
+	# The hit itself is a throw, not a punch: it adds nothing of its own.
+	Events.enemy_hit.emit(victim, _hit(HitInfo.KIND_THROW))
+	check_near(_shake_total(), _tuned(&"feel/throw_hit_shake"), "the hit event of the same blow adds no second shake")
+	check(_tuned(&"feel/throw_hit_shake") > _tuned(&"feel/punch_shake"), "heavier than a punch")
+	_teardown()
+	return true
+
+
+func test_drum_shot_and_glitch_are_felt() -> bool:
+	_setup()
+	Events.drum_fired.emit({"outcome": &"module", "module": &"wave", "chamber": 0})
+	check_near(_feel.hit_stop_left(), _tuned(&"feel/drum_stop"), "a module stops time for feel/drum_stop", 0.001)
+	check_near(_shake_total(), _tuned(&"feel/drum_shake"), "and shakes with feel/drum_shake")
+	await frames(8)
+	_shakes.clear()
+	Events.drum_fired.emit({"outcome": &"glitch", "module": &"", "chamber": 6, "tier": 0})
+	check(_feel.is_hit_stopped(), "a glitch stops time too")
+	check_near(_shake_total(), _tuned(&"feel/glitch_shake"), "and shakes with feel/glitch_shake")
+	await frames(8)
+	_shakes.clear()
+	Events.drum_fired.emit({"outcome": &"misfire", "module": &"", "chamber": 1})
+	Events.drum_fired.emit({"outcome": &"skip", "module": &"", "chamber": 2})
+	check(not _feel.is_hit_stopped(), "a misfire and a skip stop nothing")
+	check_near(_shake_total(), 0.0, "and shake nothing")
 	_teardown()
 	return true

@@ -96,7 +96,7 @@ func test_voices_are_limited() -> bool:
 			started += 1
 	check_eq(started, SfxSynth.SOUNDS.size(), "every different sound starts in the same frame")
 	if audio.is_silent_driver():
-		check_eq(audio.playing_voices(), SfxSynth.SOUNDS.size(), "each took a voice of its own")
+		check_eq(audio.playing_voices(), mini(SfxSynth.SOUNDS.size(), AudioDirector.MAX_VOICES), "each took a voice of its own while there were voices")
 		# The same sounds again a frame later: there are not enough free voices for all of them.
 		await frames(1)
 		for sound in SfxSynth.SOUNDS:
@@ -136,7 +136,7 @@ func test_silent_driver_starts_no_voice() -> bool:
 	if dummy:
 		# The Dummy driver never mixes, so a started player would never be released.
 		check_eq(really_playing, 0, "no AudioStreamPlayer is started with the Dummy driver")
-		check_eq(audio.playing_voices(), SfxSynth.SOUNDS.size(), "but the voice bookkeeping still runs")
+		check_eq(audio.playing_voices(), mini(SfxSynth.SOUNDS.size(), AudioDirector.MAX_VOICES), "but the voice bookkeeping still runs")
 		check_eq(audio.play_count(&"swing"), 1, "and so do the play counters")
 	else:
 		check(really_playing > 0, "with a real driver the players do start")
@@ -167,4 +167,51 @@ func test_started_sounds_play_on_through_a_pause() -> bool:
 		if voice != null:
 			check_eq(voice.process_mode, Node.PROCESS_MODE_ALWAYS, "%s is not cut by a pause" % voice.name)
 	check_eq(audio.process_mode, Node.PROCESS_MODE_INHERIT, "the director itself stops with the game")
+	return true
+
+
+func test_brawl_events_play_their_sounds() -> bool:
+	var audio := _audio()
+	var enemy := Node3D.new()
+	add_node(enemy)
+	var finisher := _hit(HitInfo.KIND_MELEE)
+	finisher.tag = Fists.FINISHER_TAG
+	Events.enemy_hit.emit(enemy, finisher)
+	Events.grab_started.emit(enemy)
+	Events.enemy_thrown.emit(enemy)
+	Events.throw_hit.emit(enemy, enemy)
+	Events.grab_refused.emit(enemy)
+	Events.enemy_fell.emit(enemy, Vector3.ZERO)
+	Events.elite_spawned.emit(enemy)
+	Events.player_stunned.emit(0.5)
+	for sound: StringName in [
+		&"finisher_hit", &"grab", &"throw", &"throw_hit", &"grab_refused", &"shaft_fall", &"elite", &"stun",
+	]:
+		check_eq(audio.play_count(sound), 1, "`%s` played once for its event" % sound)
+	check_eq(audio.play_count(&"melee_hit"), 0, "the third punch has its own sound, not the usual one")
+	Events.grab_ended.emit(enemy, &"timeout")
+	check_eq(audio.play_count(&"grab"), 1, "letting go is silent")
+	return true
+
+
+func test_drum_events_play_four_different_sounds() -> bool:
+	var audio := _audio()
+	var by_outcome: Dictionary[StringName, StringName] = {
+		&"module": &"drum_module", &"misfire": &"drum_misfire", &"glitch": &"drum_glitch", &"skip": &"drum_skip",
+	}
+	for outcome: StringName in by_outcome:
+		Events.drum_fired.emit({"outcome": outcome, "module": &"", "chamber": 0})
+	var streams: Array[String] = []
+	for outcome: StringName in by_outcome:
+		var sound := by_outcome[outcome]
+		check_eq(audio.play_count(sound), 1, "outcome `%s` plays `%s`" % [outcome, sound])
+		var rendered := str(SfxSynth.render(sound).size())
+		check(not streams.has(rendered), "`%s` is not the same sound as another outcome" % sound)
+		streams.append(rendered)
+	Events.drum_ready.emit()
+	Events.drum_denied.emit()
+	Events.drum_spun.emit()
+	for sound: StringName in [&"drum_ready", &"drum_denied", &"drum_spin"]:
+		check_eq(audio.play_count(sound), 1, "`%s` played once for its event" % sound)
+	check(SfxSynth.duration_of(SfxSynth.render(&"drum_ready")) <= 0.25, "the ready sound is short")
 	return true

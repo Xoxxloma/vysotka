@@ -2,8 +2,9 @@
 ## endings (death, victory). It owns no visuals: the interface listens to its
 ## signals and calls its methods.
 ##
-## Stage 1 stub: the run is one room from RoomTemplates with two waves; clearing
-## it is the victory. Levels, doors, rest and modules come on top of this.
+## Stub: the run is one fight room from RoomTemplates with two waves that have
+## every role and an elite; clearing it is the victory. Levels, doors, rest and
+## modules come on top of this.
 ##
 ## The scene that composes the game (main.gd) creates the arena, the player and
 ## the wave director and hands them over with setup().
@@ -24,13 +25,20 @@ enum State { IDLE, FIGHT, CLEARED, INSTALL, DEAD, VICTORY }
 
 const CREEP := &"creep"
 const BRUTE := &"brute"
+const SUPPORT := &"support"
+## The scenes of the roles; setup() may replace any of them.
+const DEFAULT_SCENES: Dictionary[StringName, PackedScene] = {
+	CREEP: preload("res://enemies/creep.tscn"),
+	BRUTE: preload("res://enemies/brute.tscn"),
+	SUPPORT: preload("res://enemies/support.tscn"),
+}
 ## Streams of RunState.rng().
 const STREAM_ROOM := 1
 const STREAM_SPAWNS := 2
-## The waves of the stub room: role -> count, in the order they spawn.
-const STUB_WAVES: Array[Dictionary] = [
-	{CREEP: 3},
-	{BRUTE: 1, CREEP: 3},
+## The waves of the stub room. A row is [role, count, how many of them are elites].
+const STUB_WAVES: Array[Array] = [
+	[[CREEP, 3, 1]],
+	[[BRUTE, 1, 0], [SUPPORT, 1, 0], [CREEP, 3, 0]],
 ]
 const STUB_ROOMS := 1
 
@@ -57,7 +65,7 @@ func _physics_process(delta: float) -> void:
 		elapsed += delta
 
 
-## `enemy_scenes` maps enemy roles (&"creep", &"brute") to scenes.
+## `enemy_scenes` maps enemy roles to scenes; a role it does not name gets its DEFAULT_SCENES one.
 func setup(
 	arena: Arena, player: Node3D, waves: WaveDirector,
 	enemy_scenes: Dictionary[StringName, PackedScene]
@@ -65,7 +73,8 @@ func setup(
 	_arena = arena
 	_player = player
 	_waves = waves
-	_enemy_scenes = enemy_scenes
+	_enemy_scenes = DEFAULT_SCENES.duplicate()
+	_enemy_scenes.merge(enemy_scenes, true)
 	_waves.cleared.connect(_on_room_cleared)
 
 
@@ -104,7 +113,7 @@ func summary() -> Dictionary:
 
 func _start_room() -> void:
 	var pick := run.rng(STREAM_ROOM)
-	var id := RoomTemplates.IDS[pick.randi() % RoomTemplates.IDS.size()]
+	var id := RoomTemplates.FIGHT_IDS[pick.randi() % RoomTemplates.FIGHT_IDS.size()]
 	var layout := RoomTemplates.make(id, pick.randi() % 2 == 1)
 	_arena.build(layout)
 	if _player.has_method(&"teleport"):
@@ -126,16 +135,17 @@ func _start_room() -> void:
 	_waves.start(waves, _arena, _player, run.rng(STREAM_SPAWNS))
 
 
-func _make_waves(rows: Array[Dictionary]) -> Array[WaveDef]:
+func _make_waves(rows: Array[Array]) -> Array[WaveDef]:
 	var waves: Array[WaveDef] = []
-	for row in rows:
+	for row: Array in rows:
 		var wave := WaveDef.new()
-		for role: StringName in row:
+		for entry: Array in row:
+			var role: StringName = entry[0]
 			var scene: PackedScene = _enemy_scenes.get(role)
 			if scene == null:
 				push_error("RunDirector: no scene for the enemy role `%s`" % role)
 				continue
-			wave.add(scene, row[role])
+			wave.add(scene, entry[1], entry[2])
 		waves.append(wave)
 	return waves
 

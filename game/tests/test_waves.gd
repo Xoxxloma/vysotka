@@ -376,3 +376,29 @@ func test_enemy_under_its_spawn_mark_holds_the_wave() -> bool:
 	_director.advance(DT)
 	check_eq(_director.wave_index, 0, "the next wave does not come while it appears")
 	return true
+
+
+func test_elite_entries_make_elites_before_they_enter_the_tree() -> bool:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	var creep := load("res://enemies/creep.tscn") as PackedScene
+	var wave := WaveDef.new().add(creep, 3, 1).add(_stub_scene(&"b"), 2, 1)
+	check_eq(wave.expand_elites(), [true, false, false, true, false] as Array[bool], "the first of each entry is the elite")
+	var announced: Array[Node3D] = []
+	var on_elite := func(enemy: Node3D) -> void: announced.append(enemy)
+	Events.elite_spawned.connect(on_elite)
+	var waves: Array[WaveDef] = [wave]
+	_director.start(waves, _arena, _target, _rng(1))
+	Events.elite_spawned.disconnect(on_elite)
+	var elites: Array[Node3D] = []
+	for node in _director.get_enemies():
+		var enemy := node as Enemy
+		if enemy != null and enemy.is_elite:
+			elites.append(enemy)
+			# Rules: an elite has twice the health of its role.
+			check_near(enemy.health.max_hp, 60.0, "the elite creep has 60 hp")
+	check_eq(elites.size(), 1, "one creep of the three is an elite")
+	check_eq(announced, elites, "and it announced itself on entering the tree")
+	check_eq(_director.alive_count(), 5, "an enemy without make_elite() is spawned as usual")
+	var plain := WaveDef.new().add(creep, 2)
+	check_eq(plain.expand_elites(), [false, false] as Array[bool], "no elites unless asked for")
+	return true

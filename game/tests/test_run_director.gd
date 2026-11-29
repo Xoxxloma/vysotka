@@ -43,6 +43,7 @@ func _build() -> void:
 	var scenes: Dictionary[StringName, PackedScene] = {
 		RunDirector.CREEP: StubEnemy.make_scene(&"creep", "Крип"),
 		RunDirector.BRUTE: StubEnemy.make_scene(&"brute", "Громила"),
+		RunDirector.SUPPORT: StubEnemy.make_scene(&"support", "Поддержка"),
 	}
 	_director.setup(_arena, _player, _waves, scenes)
 	_states = []
@@ -108,7 +109,8 @@ func test_stub_run_is_one_room_of_two_waves() -> bool:
 		check_eq(info["fight"], true, "a fight room")
 		check_eq(info["waves"], 2, "two waves")
 		var id := String(info["layout"]).trim_suffix("_mirrored")
-		check(RoomTemplates.IDS.has(StringName(id)), "the room is one of the templates, got %s" % info["layout"])
+		check(RoomTemplates.FIGHT_IDS.has(StringName(id)), "the room is one of the fight templates, got %s" % info["layout"])
+		check(_arena.layout.has_shaft(), "and has a lift shaft")
 		check_eq(_arena.layout.id, info["layout"], "and the arena was built from it")
 	check_eq(_director.room_info(), _rooms[0] if _rooms.size() == 1 else {}, "room_info() repeats the announcement")
 	check(_player.global_position.is_equal_approx(_arena.get_player_spawn()), "the player stands on the room's spawn")
@@ -118,16 +120,17 @@ func test_stub_run_is_one_room_of_two_waves() -> bool:
 	check_eq(str(_roles()), str({&"creep": 3}), "wave 1 is three creeps")
 	var kills := _kill_wave()
 	await physics_frames(2)
-	# Wave 2: a brute and three creeps.
+	# Wave 2: a brute, a support and three creeps.
 	check_eq(_waves.wave_index, 1, "the second wave came when the first was dead")
 	var second := _roles()
 	check_eq(second.get(&"brute", 0), 1, "wave 2 has one brute")
+	check_eq(second.get(&"support", 0), 1, "one support")
 	check_eq(second.get(&"creep", 0), 3, "and three creeps")
 	check_eq(_director.state, RunDirector.State.FIGHT, "still fighting")
 	kills += _kill_wave()
 	await physics_frames(3)
 
-	check_eq(kills, 7, "seven enemies in the room")
+	check_eq(kills, 8, "eight enemies in the room")
 	check_eq(_director.state, RunDirector.State.VICTORY, "clearing the room wins the stub run")
 	check_eq(_states, [RunDirector.State.FIGHT, RunDirector.State.CLEARED, RunDirector.State.VICTORY] as Array[RunDirector.State],
 		"the states go FIGHT, CLEARED, VICTORY")
@@ -137,7 +140,7 @@ func test_stub_run_is_one_room_of_two_waves() -> bool:
 		check_eq(_ended[0]["level"], 1, "summary level")
 		check_eq(_ended[0]["room"], 1, "summary room")
 		check_eq(_ended[0]["seed"], 42, "summary seed")
-		check_eq(_ended[0]["kills"], 7, "summary kills")
+		check_eq(_ended[0]["kills"], 8, "summary kills")
 		check_eq(_ended[0]["scrap"], 0, "summary scrap")
 	check(not _player.control_enabled, "the player stands still on the end screen")
 	_teardown()
@@ -264,8 +267,15 @@ func test_main_scene_assembles_the_stub_run() -> bool:
 	check_near(player.health.max_hp, 100.0, "the player has 100 hp")
 	check(player.weapon_mount.get_node_or_null(^"Fists") is Fists, "and fists")
 	check_eq(waves.alive_count(), 3, "the first wave is three enemies")
+	var elites := 0
 	for enemy in waves.get_enemies():
 		check(enemy is Creep, "%s is a creep" % enemy.name)
+		if (enemy as Enemy).is_elite:
+			elites += 1
+	check_eq(elites, 1, "one of them is an elite")
+	check(player.weapon_mount.get_node_or_null(^"Grab") is Grab, "the player has the grab")
+	check(scene.get(&"arena").layout.has_shaft(), "the room has a lift shaft")
+	for enemy in waves.get_enemies():
 		check(not (enemy as Enemy).is_active(), "under its spawn mark at first")
 	check_eq(overlay.hud.get_room_text(), "Ярус 1 · комната 1/1 · волна 1/2", "the room line")
 	check_eq(overlay.hud.get_health_text(), "100 / 100", "the health bar shows the number")
