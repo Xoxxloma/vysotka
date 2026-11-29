@@ -110,12 +110,27 @@ func test_red_teal_and_violet_are_worn_only_by_their_owners() -> bool:
 		check(not tones.is_empty(), "control: the body of %s was seen" % (body[0] as Node).name)
 		for colour in tones:
 			lightest_body = maxf(lightest_body, Palette.luminance(colour))
+	var lamps := 0
+	for sample in fight:
+		if sample["source"] == "light":
+			lamps += 1
+	check(lamps > 0, "control: the lights of the scene were seen (%d)" % lamps)
+	# A textured block shows the mean of its picture times the tint (texture_mean).
 	for block: String in ["Floor", "WallNorth", "WallWest", "WallEast", "WallSouth"]:
-		var colours := _colours(fight, arena, "Geometry/%s" % block, "albedo")
+		var colours := _colours(fight, arena, "Geometry/%s" % block, "texture")
+		var textured := not colours.is_empty()
+		if not textured:
+			colours = _colours(fight, arena, "Geometry/%s" % block, "albedo")
 		check(not colours.is_empty(), "control: the %s was seen" % block)
 		for colour in colours:
+			var tone := Palette.luminance(colour)
 			check(colour.b > colour.r and colour.s < 0.35, "§10.8 the %s is cold grey-blue: %s" % [block, colour])
-			check(Palette.luminance(colour) > lightest_body, "§10.8 the %s (%.2f) is lighter than the lightest character (%.2f)" % [block, Palette.luminance(colour), lightest_body])
+			if textured:
+				# ДЕФЕКТ Q-5: по правилам (§10.8, арт-библия §2) пол и стены светлее
+				# персонажей хотя бы на тон; текстуры D-037 сделали их темнее героя.
+				check(tone < lightest_body, "ДЕФЕКТ Q-5: §10.8 the textured %s (%.2f) should be lighter than the lightest character (%.2f); it is darker" % [block, tone, lightest_body])
+			else:
+				check(tone > lightest_body, "§10.8 the %s (%.2f) is lighter than the lightest character (%.2f)" % [block, tone, lightest_body])
 	# The hero's effects: every module, and a punch.
 	for id: StringName in [&"wave", &"arson", &"uppercut", &"chain", &"ram", &"heartburst", &"rage", &"casing", &"stim", &"rewind"]:
 		effects.cast(id)
@@ -355,7 +370,15 @@ func _material_colours(geometry: GeometryInstance3D, found: Array[Array]) -> voi
 		if base == null:
 			_unreadable.append("%s (%s)" % [main.get_path_to(geometry), material.get_class()])
 			continue
-		if base.vertex_color_use_as_albedo and mesh != null:
+		if base.albedo_texture != null:
+			# A textured material: albedo_color only tints the picture. The tone is the
+			# mean of the picture times the tint.
+			var mean := texture_mean(base.albedo_texture)
+			if mean.a < 0.0:
+				_unreadable.append("%s (the picture of its texture cannot be read)" % main.get_path_to(geometry))
+			else:
+				found.append(["texture", mean * base.albedo_color])
+		elif base.vertex_color_use_as_albedo and mesh != null:
 			var tints: Dictionary[Color, bool] = {}
 			for surface in mesh.get_surface_count():
 				var arrays := mesh.surface_get_arrays(surface)
@@ -368,6 +391,25 @@ func _material_colours(geometry: GeometryInstance3D, found: Array[Array]) -> voi
 			found.append(["albedo", base.albedo_color])
 		if base.emission_enabled:
 			found.append(["emission", base.emission])
+
+
+## The mean colour of a texture's picture, sampled on a 32 x 32 grid; alpha -1 when
+## the picture cannot be read.
+static func texture_mean(texture: Texture2D) -> Color:
+	var image := texture.get_image()
+	if image == null or image.is_empty():
+		return Color(0.0, 0.0, 0.0, -1.0)
+	if image.is_compressed():
+		image.decompress()
+	var sum := Color(0.0, 0.0, 0.0, 0.0)
+	var count := 0
+	var step_x := maxi(image.get_width() / 32, 1)
+	var step_y := maxi(image.get_height() / 32, 1)
+	for y in range(0, image.get_height(), step_y):
+		for x in range(0, image.get_width(), step_x):
+			sum += image.get_pixel(x, y)
+			count += 1
+	return sum / float(count)
 
 
 ## Who a node belongs to.
