@@ -272,3 +272,191 @@ func test_running_snitch_has_its_own_signal() -> bool:
 	check_eq(audio.play_count(&"hunt_runner"), 2, "the next loudspeaker is announced too")
 	check(str(SfxSynth.render(&"hunt_runner")) != str(SfxSynth.render(&"hall_alert")), "it is not the hall alert")
 	return true
+
+
+## A weak slab as the SlabWatch sees it.
+class SlabStub:
+	extends Node3D
+
+	var hits: int = 0
+	var broken: bool = false
+
+	func hits_taken() -> int:
+		return hits
+
+	func is_broken() -> bool:
+		return broken
+
+
+func _slab() -> SlabStub:
+	var slab := SlabStub.new()
+	slab.add_to_group(SlabWatch.GROUP)
+	add_node(slab)
+	return slab
+
+
+func _lift() -> Node3D:
+	var lift := Node3D.new()
+	add_node(lift)
+	return lift
+
+
+func test_called_lift_rings_and_ticks_the_wait() -> bool:
+	var audio := _audio()
+	var lift := _lift()
+	check(not audio.is_lift_ticking(), "no ticks at start")
+	Events.exit_lift_called.emit(lift, 8.0)
+	check_eq(audio.play_count(&"lift_call"), 1, "calling the lift rings its bell")
+	check(audio.is_lift_ticking(), "and the wait starts ticking")
+	check_eq(audio.play_count(&"lift_tick"), 0, "the first second belongs to the bell")
+	check_near(audio.lift_tick_gap(), AudioDirector.LIFT_TICK_GAP, "a tick a second at first")
+	await frames(240)  # four of the eight seconds at the fixed 60 fps of the test run
+	var calm := audio.play_count(&"lift_tick")
+	check(calm >= 3 and calm <= 4, "a tick for every second of the calm part (%d in 4 s)" % calm)
+	await frames(60)
+	await frames(170)
+	var rush := audio.play_count(&"lift_tick") - calm
+	check(rush >= 6, "the last seconds tick twice as fast (%d ticks in the last 4 s)" % rush)
+	check_near(audio.lift_tick_gap(), AudioDirector.LIFT_TICK_RUSH_GAP, "the rush gap is in use")
+	check(audio.is_lift_ticking(), "still ticking just before the doors")
+	await frames(20)
+	check(not audio.is_lift_ticking(), "the ticks never outlast the wait, even with no doors signal")
+	var total := audio.play_count(&"lift_tick")
+	await frames(90)
+	check_eq(audio.play_count(&"lift_tick"), total, "and no tick comes after it")
+	check_eq(audio.is_processing(), audio.is_silent_driver(), "per-frame work is back to what the driver needs")
+	check_eq(audio.play_count(&"lift_open"), 0, "the doors sound waits for its signal")
+
+	Events.exit_lift_called.emit(lift, 0.0)
+	check_eq(audio.play_count(&"lift_call"), 2, "a lift that is there at once still rings")
+	check(not audio.is_lift_ticking(), "but has nothing to tick")
+	return true
+
+
+func test_lift_outcomes_stop_the_ticks() -> bool:
+	var audio := _audio()
+	var director := RunDirector.new()
+	add_node(director)
+	audio.bind(director)
+	var lift := _lift()
+
+	Events.exit_lift_called.emit(lift, 8.0)
+	await frames(1)
+	Events.exit_lift_opened.emit(lift, 0)
+	check(not audio.is_lift_ticking(), "open doors stop the ticks")
+	check_eq(audio.play_count(&"lift_open"), 1, "and sound")
+	check_eq(audio.play_count(&"lift_cargo"), 0, "an empty cabin is quiet")
+	await frames(1)
+	Events.exit_lift_opened.emit(lift, 3)
+	check_eq(audio.play_count(&"lift_open"), 2, "doors opened by the house sound the same")
+	check_eq(audio.play_count(&"lift_cargo"), 1, "and whoever steps out is heard")
+
+	Events.exit_lift_called.emit(lift, 8.0)
+	await frames(1)
+	Events.exit_lift_left.emit(lift)
+	check(not audio.is_lift_ticking(), "a lift that left does not tick")
+	check_eq(audio.play_count(&"lift_depart"), 1, "it is heard leaving")
+
+	Events.exit_lift_called.emit(lift, 8.0)
+	await frames(1)
+	Events.exit_taken.emit(ExitSpot.LIFT)
+	check(not audio.is_lift_ticking(), "leaving the floor stops the ticks")
+	check_eq(audio.play_count(&"lift_depart"), 2, "the lift takes the player down")
+	check_eq(audio.play_count(&"hole_fall"), 0, "nobody fell")
+	await frames(1)
+	Events.exit_taken.emit(ExitSpot.HOLE)
+	check_eq(audio.play_count(&"hole_fall"), 1, "the hole is a fall")
+	check_eq(audio.play_count(&"lift_depart"), 2, "not a ride")
+
+	var silent_before := audio.play_count(&"lift_depart") + audio.play_count(&"lift_open")
+	Events.exit_lift_called.emit(lift, 8.0)
+	director.floor_started.emit(FloorPlan.new())
+	check(not audio.is_lift_ticking(), "a new floor does not inherit the ticks")
+	Events.exit_lift_called.emit(lift, 8.0)
+	director.run_ended.emit({"victory": false})
+	check(not audio.is_lift_ticking(), "the end of the run stops them")
+	check_eq(audio.play_count(&"lift_depart") + audio.play_count(&"lift_open"), silent_before, "both without a sound of their own")
+	var ticks := audio.play_count(&"lift_tick")
+	await frames(90)
+	check_eq(audio.play_count(&"lift_tick"), ticks, "no tick afterwards")
+	return true
+
+
+func test_lift_ticks_pause_with_the_game() -> bool:
+	var audio := _audio()
+	Events.exit_lift_called.emit(_lift(), 8.0)
+	await frames(70)
+	var ticks := audio.play_count(&"lift_tick")
+	check_eq(ticks, 1, "one tick after the first second")
+	tree.paused = true
+	await frames(150)
+	tree.paused = false
+	check_eq(audio.play_count(&"lift_tick"), ticks, "no tick while the game is paused")
+	check(audio.is_lift_ticking(), "the wait is still on after the pause")
+	await frames(70)
+	check(audio.play_count(&"lift_tick") > ticks, "and goes on ticking")
+	Events.exit_taken.emit(ExitSpot.LIFT)
+	return true
+
+
+func test_started_sounds_play_on_through_a_pause() -> bool:
+	var audio := _audio()
+	for child in audio.get_children():
+		var voice := child as AudioStreamPlayer
+		if voice != null:
+			check_eq(voice.process_mode, Node.PROCESS_MODE_ALWAYS, "%s is not cut by a pause" % voice.name)
+	check_eq(audio.process_mode, Node.PROCESS_MODE_INHERIT, "the director itself stops with the game: nothing new is scheduled")
+	return true
+
+
+func test_weak_slab_cracks_and_breaks() -> bool:
+	var audio := _audio()
+	var slab := _slab()
+	var other := _slab()
+	Events.player_shot.emit(Vector3.ZERO, Vector3.FORWARD)
+	check_eq(audio.play_count(&"slab_crack"), 0, "a shot that hits no slab cracks nothing")
+	await frames(1)
+	slab.hits = 1
+	Events.player_shot.emit(Vector3.ZERO, Vector3.FORWARD)
+	check_eq(audio.play_count(&"slab_crack"), 1, "a bullet in the slab cracks it")
+	await frames(1)
+	Events.player_shot.emit(Vector3.ZERO, Vector3.FORWARD)
+	check_eq(audio.play_count(&"slab_crack"), 1, "the next shot elsewhere does not crack it again")
+	await frames(1)
+	slab.hits = 2
+	other.hits = 1
+	Events.player_shot.emit(Vector3.ZERO, Vector3.FORWARD)
+	check_eq(audio.play_count(&"slab_crack"), 2, "the second bullet cracks it again")
+	await frames(1)
+	slab.hits = 3
+	slab.broken = true
+	Events.player_shot.emit(Vector3.ZERO, Vector3.FORWARD)
+	check_eq(audio.play_count(&"slab_crack"), 2, "the bullet that breaks the slab is not a crack")
+	check_eq(audio.play_count(&"slab_break"), 0, "the break waits for its signal")
+	Events.exit_slab_broken.emit(slab)
+	check_eq(audio.play_count(&"slab_break"), 1, "a broken slab crashes")
+
+	# A new floor: the slab is another node with a count of its own.
+	slab.queue_free()
+	other.queue_free()
+	await frames(2)
+	var next := _slab()
+	next.hits = 1
+	Events.player_shot.emit(Vector3.ZERO, Vector3.FORWARD)
+	check_eq(audio.play_count(&"slab_crack"), 3, "the slab of the next floor cracks from its first bullet")
+	return true
+
+
+func test_carrier_and_case_have_their_sounds() -> bool:
+	var audio := _audio()
+	var body := Node3D.new()
+	add_node(body)
+	Events.carrier_died.emit(body, Vector3.ZERO)
+	check_eq(audio.play_count(&"carrier_death"), 1, "a carrier dies with its own sound")
+	Events.implant_case_dropped.emit(body)
+	check_eq(audio.play_count(&"case_drop"), 1, "the case is heard dropping")
+	check_eq(audio.play_count(&"case_take"), 0, "and not yet taken")
+	Events.implant_case_taken.emit(body)
+	check_eq(audio.play_count(&"case_take"), 1, "taking the case is heard")
+	check_eq(audio.play_count(&"implant"), 0, "the implant sound waits for the choice")
+	return true

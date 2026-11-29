@@ -16,6 +16,8 @@ const SOUNDS: Array[StringName] = [
 	&"player_hit", &"enemy_death", &"player_death", &"room_cleared", &"implant",
 	&"hunt_beep", &"hunt_interrupt", &"hunt_arrive", &"hall_alert",
 	&"hunt_runner",
+	&"lift_call", &"lift_tick", &"lift_open", &"lift_cargo", &"lift_depart", &"hole_fall",
+	&"slab_crack", &"slab_break", &"carrier_death", &"case_drop", &"case_take",
 ]
 
 
@@ -105,6 +107,72 @@ static func render(sound: StringName) -> PackedFloat32Array:
 			_add_tone(buffer, 0.0, 0.12, 480.0, 1150.0, 0.8, 1.0, Wave.SAW)
 			_add_tone(buffer, 0.11, 0.15, 1150.0, 720.0, 0.7, 2.5, Wave.SAW)
 			_add_noise(buffer, rng, 0.0, 0.26, 0.25, 0.0, 0.4, 0.8, true)
+		&"lift_call":
+			# The call button: a bell struck once, with its octave ringing on.
+			buffer = _buffer(0.6)
+			_add_tone(buffer, 0.0, 0.6, 1318.5, 1318.5, 0.8, 5.0, Wave.SINE)
+			_add_tone(buffer, 0.0, 0.5, 2637.0, 2637.0, 0.3, 7.0, Wave.SINE)
+			_add_noise(buffer, rng, 0.0, 0.012, 0.4, 3.0, 0.9, 0.9, false)
+		&"lift_tick":
+			# One second of the wait: a dry relay click.
+			buffer = _buffer(0.06)
+			_add_tone(buffer, 0.0, 0.02, 2100.0, 1700.0, 0.8, 4.0, Wave.SQUARE)
+			_add_noise(buffer, rng, 0.0, 0.03, 0.5, 9.0, 0.9, 0.6, false)
+		&"lift_open":
+			# The lift is here: two bell notes going down, and the doors sliding.
+			buffer = _buffer(0.8)
+			_add_tone(buffer, 0.0, 0.4, 1046.5, 1046.5, 0.75, 4.0, Wave.SINE)
+			_add_tone(buffer, 0.22, 0.5, 784.0, 784.0, 0.75, 4.0, Wave.SINE)
+			_add_noise(buffer, rng, 0.3, 0.5, 0.35, 0.0, 0.15, 0.5, true)
+		&"lift_cargo":
+			# Somebody steps out of the cabin: boots on metal under a low growl.
+			buffer = _buffer(0.6)
+			_add_tone(buffer, 0.0, 0.6, 98.0, 73.0, 0.8, 2.0, Wave.SAW)
+			_add_tone(buffer, 0.0, 0.1, 160.0, 60.0, 0.9, 6.0, Wave.SINE)
+			_add_tone(buffer, 0.2, 0.1, 150.0, 55.0, 0.9, 6.0, Wave.SINE)
+			_add_noise(buffer, rng, 0.0, 0.3, 0.4, 5.0, 0.5, 0.3, false)
+		&"lift_depart":
+			# The doors shut and the cabin goes down: a thud and a hum sinking away.
+			buffer = _buffer(0.8)
+			_add_tone(buffer, 0.0, 0.12, 140.0, 50.0, 1.0, 6.0, Wave.SINE)
+			_add_tone(buffer, 0.1, 0.7, 220.0, 70.0, 0.6, 2.0, Wave.SAW)
+			_add_noise(buffer, rng, 0.0, 0.06, 0.5, 8.0, 0.7, 0.4, false)
+		&"hole_fall":
+			# Down the hole: air rushing past, then the landing.
+			buffer = _buffer(0.7)
+			_add_noise(buffer, rng, 0.0, 0.5, 0.8, 0.0, 0.6, 0.08, true)
+			_add_tone(buffer, 0.0, 0.5, 700.0, 160.0, 0.3, 1.5, Wave.SINE)
+			_add_tone(buffer, 0.48, 0.22, 120.0, 45.0, 1.0, 5.0, Wave.SINE)
+		&"slab_crack":
+			# A bullet in the weak slab: concrete giving a little.
+			buffer = _buffer(0.2)
+			_add_noise(buffer, rng, 0.0, 0.07, 1.0, 9.0, 1.0, 0.5, false)
+			_add_noise(buffer, rng, 0.06, 0.14, 0.5, 6.0, 0.5, 0.15, false)
+			_add_tone(buffer, 0.0, 0.12, 320.0, 140.0, 0.4, 7.0, Wave.SQUARE)
+		&"slab_break":
+			# The slab gives way: a crash and rubble falling a floor down.
+			buffer = _buffer(0.85)
+			_add_noise(buffer, rng, 0.0, 0.3, 1.0, 5.0, 0.9, 0.25, false)
+			_add_tone(buffer, 0.0, 0.5, 110.0, 38.0, 0.9, 3.0, Wave.SINE)
+			_add_noise(buffer, rng, 0.25, 0.6, 0.45, 3.0, 0.4, 0.1, false)
+		&"carrier_death":
+			# A carrier goes down: the drive winds out and something metal drops.
+			buffer = _buffer(0.6)
+			_add_tone(buffer, 0.0, 0.5, 880.0, 110.0, 0.6, 3.0, Wave.SAW)
+			_add_tone(buffer, 0.0, 0.6, 440.0, 55.0, 0.5, 2.5, Wave.SQUARE)
+			_add_noise(buffer, rng, 0.0, 0.15, 0.5, 7.0, 0.7, 0.4, false)
+		&"case_drop":
+			# The case hits the floor: a clank and a clean high note saying "take me".
+			buffer = _buffer(0.45)
+			_add_noise(buffer, rng, 0.0, 0.05, 0.6, 9.0, 0.9, 0.7, false)
+			_add_tone(buffer, 0.0, 0.1, 500.0, 300.0, 0.5, 8.0, Wave.SQUARE)
+			_add_tone(buffer, 0.08, 0.37, 1568.0, 1568.0, 0.7, 4.0, Wave.SINE)
+		&"case_take":
+			# The case opens: a latch and two notes up.
+			buffer = _buffer(0.4)
+			_add_noise(buffer, rng, 0.0, 0.03, 0.5, 6.0, 0.9, 0.9, false)
+			_add_tone(buffer, 0.03, 0.2, 783.99, 783.99, 0.7, 4.0, Wave.SINE)
+			_add_tone(buffer, 0.15, 0.25, 1174.66, 1174.66, 0.7, 4.0, Wave.SINE)
 		_:
 			return buffer
 	_normalize(buffer, PEAK)

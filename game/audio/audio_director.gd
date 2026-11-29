@@ -9,6 +9,16 @@
 ## call runs out. They are ordinary effects started on a game-time schedule, so
 ## the call pauses with the game and there is no looping voice to stop.
 ##
+## The wait for a lift ticks the same way: once a second of game time, twice a
+## second when the doors are about to open.
+##
+## A weak slab reports only that it broke; the crack of every bullet before that
+## is found by a SlabWatch at each shot.
+##
+## The voices keep sounding while the tree is paused: an effect that has started
+## plays to its end (the case clicks open as the choice of an implant comes up).
+## Nothing new starts on pause: the schedules above stand still with the game.
+##
 ## With the Dummy audio driver (headless runs, a machine with no sound device)
 ## nothing is mixed, so a started voice would never be released. There the
 ## director starts no voice at all and only keeps its own books: which slot is
@@ -22,9 +32,16 @@ const MAX_VOICES := 10
 ## Random pitch offset per play, so repeated hits do not sound stamped.
 const PITCH_SPREAD := 0.06
 ## These carry a melody: their pitch is never varied.
-const FIXED_PITCH: Array[StringName] = [&"room_cleared", &"implant", &"hunt_beep", &"hunt_arrive", &"hall_alert"]
+const FIXED_PITCH: Array[StringName] = [
+	&"room_cleared", &"implant", &"hunt_beep", &"hunt_arrive", &"hall_alert",
+	&"lift_call", &"lift_tick", &"lift_open", &"case_drop", &"case_take",
+]
 ## Beeps of a call never come closer together than this, whatever the Tuning says.
 const MIN_BEEP_GAP := 0.05
+## Seconds between the ticks of a lift on its way, and in its last seconds.
+const LIFT_TICK_GAP := 1.0
+const LIFT_TICK_RUSH_GAP := 0.5
+const LIFT_TICK_RUSH_SEC := 3.0
 
 ## The one place where the defaults of the audio Tuning keys live. `audio/<sound>`
 ## is a level: 0 is silent, 1 is full.
@@ -46,6 +63,17 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"audio/hunt_arrive": 0.9,
 	&"audio/hall_alert": 0.6,
 	&"audio/hunt_runner": 0.75,
+	&"audio/lift_call": 0.8,
+	&"audio/lift_tick": 0.4,
+	&"audio/lift_open": 0.8,
+	&"audio/lift_cargo": 0.9,
+	&"audio/lift_depart": 0.7,
+	&"audio/hole_fall": 0.8,
+	&"audio/slab_crack": 0.7,
+	&"audio/slab_break": 1.0,
+	&"audio/carrier_death": 0.8,
+	&"audio/case_drop": 0.7,
+	&"audio/case_take": 0.7,
 	## Seconds between the beeps of a call: at its start and at its end.
 	&"audio/hunt_beep_gap_start": 0.6,
 	&"audio/hunt_beep_gap_end": 0.16,
@@ -69,6 +97,11 @@ var _call_active: bool = false
 var _call_duration: float = 0.0
 var _call_left: float = 0.0
 var _beep_in: float = 0.0
+## The lift that is on its way: game seconds until its doors open and until the next tick.
+var _lift_ticking: bool = false
+var _lift_wait_left: float = 0.0
+var _tick_in: float = 0.0
+var _slabs: SlabWatch = SlabWatch.new()
 
 
 func _ready() -> void:
@@ -83,6 +116,8 @@ func _ready() -> void:
 		var voice := AudioStreamPlayer.new()
 		voice.name = "Voice%d" % i
 		voice.bus = BUS
+		# A sound that has started is heard to its end, pause or not.
+		voice.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(voice)
 		_voices.append(voice)
 		_voice_order.append(0)
@@ -102,13 +137,24 @@ func _ready() -> void:
 	Events.hunt_reinforcements_called.connect(_on_hunt_reinforcements_called)
 	Events.hunt_stopped.connect(_stop_call)
 	Events.hunt_runner_started.connect(_on_hunt_runner_started)
+	Events.exit_lift_called.connect(_on_exit_lift_called)
+	Events.exit_lift_opened.connect(_on_exit_lift_opened)
+	Events.exit_lift_left.connect(_on_exit_lift_left)
+	Events.exit_slab_broken.connect(_on_exit_slab_broken)
+	Events.exit_taken.connect(_on_exit_taken)
+	Events.carrier_died.connect(_on_carrier_died)
+	Events.implant_case_dropped.connect(_on_implant_case_dropped)
+	Events.implant_case_taken.connect(_on_implant_case_taken)
 
 
-## Runs only with the silent driver (its clock) or during a loudspeaker call (its beeps).
+## Runs only with the silent driver (its clock), during a loudspeaker call (its
+## beeps) or while a lift is on its way (its ticks).
 func _process(delta: float) -> void:
 	_clock += delta
 	if _call_active:
 		_advance_call(delta)
+	if _lift_ticking:
+		_advance_lift(delta)
 
 
 func _exit_tree() -> void:
@@ -120,6 +166,8 @@ func _exit_tree() -> void:
 ## Hooks the sounds that come from the run itself (an implant was taken).
 func bind(director: RunDirector) -> void:
 	director.implant_taken.connect(_on_implant_taken)
+	director.floor_started.connect(_on_floor_started)
+	director.run_ended.connect(_on_run_ended)
 
 
 ## Hooks the sounds that come from the floor itself (a sleeping hall woke up).
@@ -197,6 +245,17 @@ func beep_gap() -> float:
 	return maxf(gap, MIN_BEEP_GAP)
 
 
+## True while the ticks of a lift on its way are being played.
+func is_lift_ticking() -> bool:
+	return _lift_ticking
+
+
+## Seconds from one tick of the lift to the next, for the wait that is left now.
+func lift_tick_gap() -> float:
+	# A little slack: the tick that falls exactly on the border already hurries.
+	return LIFT_TICK_RUSH_GAP if _lift_wait_left <= LIFT_TICK_RUSH_SEC + 0.01 else LIFT_TICK_GAP
+
+
 ## True when the audio driver mixes nothing and no AudioStreamPlayer is ever started.
 func is_silent_driver() -> bool:
 	return _silent
@@ -213,7 +272,7 @@ func _tuned(key: StringName) -> float:
 
 
 func _update_processing() -> void:
-	set_process(_silent or _call_active)
+	set_process(_silent or _call_active or _lift_ticking)
 
 
 func _advance_call(delta: float) -> void:
@@ -230,6 +289,23 @@ func _advance_call(delta: float) -> void:
 
 func _stop_call() -> void:
 	_call_active = false
+	_update_processing()
+
+
+func _advance_lift(delta: float) -> void:
+	_lift_wait_left -= delta
+	if _lift_wait_left <= 0.0:
+		# The ExitDirector reports the doors; the ticks just never outlast the wait.
+		_stop_lift_ticks()
+		return
+	_tick_in -= delta
+	if _tick_in <= 0.0:
+		play(&"lift_tick")
+		_tick_in = maxf(_tick_in + lift_tick_gap(), 0.0)
+
+
+func _stop_lift_ticks() -> void:
+	_lift_ticking = false
 	_update_processing()
 
 
@@ -256,6 +332,9 @@ func _pick_voice() -> int:
 
 func _on_player_shot(_from: Vector3, _to: Vector3) -> void:
 	play(&"shot")
+	# The round has landed by now: a weak slab that took it cracks.
+	if _slabs.take_cracks(get_tree()) > 0:
+		play(&"slab_crack")
 
 
 func _on_enemy_hit(_enemy: Node3D, hit: HitInfo) -> void:
@@ -289,6 +368,57 @@ func _on_hunt_runner_started(_runner: Node3D, _speaker: Node3D) -> void:
 
 func _on_garrison_woken(_index: int) -> void:
 	play(&"hall_alert")
+
+
+## The bell of the call button, then a tick for every second of the wait.
+func _on_exit_lift_called(_lift: Node3D, wait_sec: float) -> void:
+	play(&"lift_call")
+	_lift_ticking = wait_sec > 0.0
+	_lift_wait_left = wait_sec
+	_tick_in = lift_tick_gap()
+	_update_processing()
+
+
+func _on_exit_lift_opened(_lift: Node3D, cargo_count: int) -> void:
+	_stop_lift_ticks()
+	play(&"lift_open")
+	if cargo_count > 0:
+		play(&"lift_cargo")
+
+
+func _on_exit_lift_left(_lift: Node3D) -> void:
+	_stop_lift_ticks()
+	play(&"lift_depart")
+
+
+func _on_exit_slab_broken(_slab: Node3D) -> void:
+	play(&"slab_break")
+
+
+func _on_exit_taken(kind: StringName) -> void:
+	_stop_lift_ticks()
+	play(&"hole_fall" if kind == ExitSpot.HOLE else &"lift_depart")
+
+
+func _on_carrier_died(_enemy: Node3D, _at: Vector3) -> void:
+	play(&"carrier_death")
+
+
+func _on_implant_case_dropped(_case: Node3D) -> void:
+	play(&"case_drop")
+
+
+func _on_implant_case_taken(_case: Node3D) -> void:
+	play(&"case_take")
+
+
+## A lift called on the floor above does not tick on this one.
+func _on_floor_started(_plan: FloorPlan) -> void:
+	_stop_lift_ticks()
+
+
+func _on_run_ended(_summary: Dictionary) -> void:
+	_stop_lift_ticks()
 
 
 func _on_hunt_call_started(_speaker: Node3D, duration_sec: float) -> void:

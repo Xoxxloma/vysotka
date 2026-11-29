@@ -4,6 +4,11 @@ class_name EndScreen
 extends Control
 
 const PANEL_WIDTH := 780.0
+## The floor below the last one of a run: where the player is once he is out.
+const EXIT_FLOOR := 40
+const LEVELS_EXIT_FLOOR := 47
+const VICTORY_TEXT := "Управдом повержен. Этажи 50–41 зачищены."
+const LEVELS_VICTORY_TEXT := "Этаж %d. Ты вышел из секции."
 const KILLER_NAMES: Dictionary[String, String] = {
 	"": "неизвестно",
 	"melee": "удар",
@@ -26,7 +31,8 @@ func _ready() -> void:
 	_build_ui()
 
 
-## Keys of `summary`: victory, floor, seed, killer, time_sec, kills, implants.
+## Keys of `summary`: victory, floor, seed, killer, time_sec, kills, implants,
+## and levels (true for a run of assembled floors: three of them, left by an exit).
 func show_summary(summary: Dictionary) -> void:
 	var victory: bool = summary.get("victory", false)
 	var color := UiStyle.COLOR_VICTORY if victory else UiStyle.COLOR_DEATH
@@ -34,10 +40,13 @@ func show_summary(summary: Dictionary) -> void:
 	_title.add_theme_color_override(&"font_color", color)
 	_panel.add_theme_stylebox_override(&"panel", UiStyle.panel_box(color))
 	var floor_number: int = summary.get("floor", 0)
+	var levels: bool = summary.get("levels", false)
 	if victory:
-		_subtitle.text = "Управдом повержен. Этажи 50–41 зачищены."
+		# The lift went down from the last floor: the player is one floor below it.
+		_subtitle.text = LEVELS_VICTORY_TEXT % (floor_number - 1) if levels else VICTORY_TEXT
 	else:
-		_subtitle.text = "До выхода оставалось этажей: %d" % maxi(floor_number - 40, 0)
+		var exit_floor := LEVELS_EXIT_FLOOR if levels else EXIT_FLOOR
+		_subtitle.text = "До выхода оставалось этажей: %d" % maxi(floor_number - exit_floor, 0)
 
 	for child in _stats.get_children():
 		_stats.remove_child(child)

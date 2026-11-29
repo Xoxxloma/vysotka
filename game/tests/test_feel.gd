@@ -233,3 +233,105 @@ func test_waking_hall_shakes_a_little() -> bool:
 	check(not _feel.is_hit_stopped(), "and does not stop time")
 	_teardown()
 	return true
+
+
+## A weak slab as the SlabWatch sees it.
+class SlabStub:
+	extends Node3D
+
+	var hits: int = 0
+	var broken: bool = false
+
+	func hits_taken() -> int:
+		return hits
+
+	func is_broken() -> bool:
+		return broken
+
+
+func test_lift_doors_shake_by_who_is_inside() -> bool:
+	_setup()
+	var lift := Node3D.new()
+	add_node(lift)
+	Events.exit_lift_called.emit(lift, 8.0)
+	Events.exit_lift_left.emit(lift)
+	Events.exit_cargo_changed.emit(3)
+	check_near(_shake_total(), 0.0, "a call, a lift leaving and a head count shake nothing")
+	Events.exit_lift_opened.emit(lift, 0)
+	check(_tuned(&"feel/lift_open_shake") > 0.0, "the default doors shake is not zero")
+	check_near(_shake_total(), _tuned(&"feel/lift_open_shake"), "empty doors shake by feel/lift_open_shake")
+	_shakes.clear()
+	Events.exit_lift_opened.emit(lift, 2)
+	check(_tuned(&"feel/lift_cargo_shake") > _tuned(&"feel/lift_open_shake"), "people in the cabin shake harder by default")
+	check_near(_shake_total(), _tuned(&"feel/lift_cargo_shake"), "a cabin with people shakes by feel/lift_cargo_shake only")
+	check(not _feel.is_hit_stopped(), "doors never stop time")
+	_teardown()
+	return true
+
+
+func test_weak_slab_crack_and_break() -> bool:
+	_setup()
+	var slab := SlabStub.new()
+	slab.add_to_group(SlabWatch.GROUP)
+	add_node(slab)
+	Events.player_shot.emit(Vector3.ZERO, Vector3.FORWARD)
+	check_near(_shake_total(), _tuned(&"feel/shot_shake"), "a shot that hits no slab shakes like any shot")
+	_shakes.clear()
+	slab.hits = 1
+	Events.player_shot.emit(Vector3.ZERO, Vector3.FORWARD)
+	check(_tuned(&"feel/slab_crack_shake") > 0.0, "the default crack shake is not zero")
+	check_near(_shake_total(), _tuned(&"feel/shot_shake") + _tuned(&"feel/slab_crack_shake"), "a bullet in the slab adds feel/slab_crack_shake")
+	check(not _feel.is_hit_stopped(), "a crack does not stop time")
+	_shakes.clear()
+	slab.hits = 2
+	slab.broken = true
+	Events.player_shot.emit(Vector3.ZERO, Vector3.FORWARD)
+	check_near(_shake_total(), _tuned(&"feel/shot_shake"), "the breaking bullet is not a crack")
+	_shakes.clear()
+	Events.exit_slab_broken.emit(slab)
+	check(_feel.is_hit_stopped(), "the slab giving way stops time for a moment")
+	check_near(_feel.hit_stop_left(), _tuned(&"feel/slab_break_stop"), "for feel/slab_break_stop", 0.001)
+	check_near(_shake_total(), _tuned(&"feel/slab_break_shake"), "and shakes by feel/slab_break_shake")
+	await frames(10)
+	check(not _feel.is_hit_stopped(), "the stop ends by itself")
+	_teardown()
+	return true
+
+
+func test_carrier_death_is_felt_whatever_killed_it() -> bool:
+	_setup()
+	var carrier := _enemy(4.0)
+	Events.carrier_died.emit(carrier, Vector3.ZERO)
+	check(_feel.is_hit_stopped(), "a dead carrier stops time")
+	check_near(_feel.hit_stop_left(), _tuned(&"feel/carrier_kill_stop"), "for feel/carrier_kill_stop", 0.001)
+	check_near(_shake_total(), _tuned(&"feel/carrier_kill_shake"), "and shakes by feel/carrier_kill_shake")
+	check(_tuned(&"feel/carrier_kill_stop") > _tuned(&"feel/melee_kill_stop"), "longer than an ordinary kill by default")
+	await frames(14)
+	check(not _feel.is_hit_stopped(), "the stop ends by itself")
+
+	# A bullet kill gives no stop of its own; the carrier still does.
+	_shakes.clear()
+	Events.enemy_died.emit(carrier, _hit(HitInfo.KIND_BULLET))
+	check(not _feel.is_hit_stopped(), "a bullet kill alone does not stop time")
+	Events.carrier_died.emit(carrier, Vector3.ZERO)
+	check(_feel.is_hit_stopped(), "the carrier killed by a bullet does")
+	await frames(14)
+	_shakes.clear()
+	Events.implant_case_dropped.emit(carrier)
+	Events.implant_case_taken.emit(carrier)
+	check_near(_shake_total(), 0.0, "the case itself shakes nothing")
+	check(not _feel.is_hit_stopped(), "and stops nothing: the choice freezes the game by itself")
+	_teardown()
+	return true
+
+
+func test_fall_through_the_hole_lands_hard() -> bool:
+	_setup()
+	Events.exit_taken.emit(ExitSpot.LIFT)
+	check_near(_shake_total(), 0.0, "a lift ride shakes nothing")
+	Events.exit_taken.emit(ExitSpot.HOLE)
+	check(_tuned(&"feel/hole_land_shake") > 0.0, "the default landing shake is not zero")
+	check_near(_shake_total(), _tuned(&"feel/hole_land_shake"), "the fall lands with feel/hole_land_shake")
+	check(not _feel.is_hit_stopped(), "and does not stop time")
+	_teardown()
+	return true

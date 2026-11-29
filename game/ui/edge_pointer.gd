@@ -242,6 +242,29 @@ func _clear_of_blocks(at: Vector2) -> Vector2:
 	return at
 
 
+## The corner of the word, moved off any HUD block it would lie on: sideways
+## or up and down, whichever is nearer and stays on the screen.
+func _label_clear_of_blocks(corner: Vector2, label_size: Vector2) -> Vector2:
+	var limit := (size - label_size).max(Vector2.ZERO)
+	for rect in _keep_out_rects():
+		var block := rect.grow(LABEL_GAP)
+		if not block.intersects(Rect2(corner, label_size)):
+			continue
+		var best := corner
+		var best_distance := INF
+		for candidate: Vector2 in [
+			Vector2(block.position.x - label_size.x, corner.y), Vector2(block.end.x, corner.y),
+			Vector2(corner.x, block.position.y - label_size.y), Vector2(corner.x, block.end.y),
+		]:
+			var distance := candidate.distance_to(corner)
+			var on_screen := candidate.x >= 0.0 and candidate.y >= 0.0 and candidate.x <= limit.x and candidate.y <= limit.y
+			if on_screen and distance < best_distance:
+				best_distance = distance
+				best = candidate
+		corner = best
+	return corner
+
+
 func _set_arrow(shown: bool, at: Vector2, direction: Vector2) -> void:
 	_arrow_shown = shown
 	_arrow_at = at
@@ -253,7 +276,8 @@ func _set_arrow(shown: bool, at: Vector2, direction: Vector2) -> void:
 		var label_size := _label.get_combined_minimum_size()
 		var extent := absf(direction.x) * label_size.x * 0.5 + absf(direction.y) * label_size.y * 0.5
 		var label_centre := at - direction * (ARROW_SIZE * 0.7 + LABEL_GAP + extent)
-		_label.position = (label_centre - label_size * 0.5).clamp(Vector2.ZERO, (size - label_size).max(Vector2.ZERO))
+		var corner := (label_centre - label_size * 0.5).clamp(Vector2.ZERO, (size - label_size).max(Vector2.ZERO))
+		_label.position = _label_clear_of_blocks(corner, label_size)
 	queue_redraw()
 
 

@@ -9,6 +9,10 @@
 ## running, a loudspeaker is calling) it shows nothing, so two arrows never lie
 ## on one spot and the player is not sent two ways at once.
 ##
+## On a floor the player leaves instead of clearing nobody has to be found:
+## with `awake_only` set, sleeping enemies are not pointed at and do not count
+## as "an enemy in the frame" either.
+##
 ## Works only while it is active (a floor is being fought): _process is off the
 ## rest of the time.
 class_name EnemyPointer
@@ -18,6 +22,9 @@ const LABEL_TEXT := "ВРАГИ"
 ## Seconds with no enemy in the frame before the arrow comes up, so it does not
 ## flash in the middle of a fight when an enemy steps out of the frame for a moment.
 const SHOW_DELAY := 0.6
+
+## True: only enemies that are awake are looked at.
+var awake_only: bool = false
 
 var _waves: WaveDirector
 var _player: Node3D
@@ -92,6 +99,8 @@ func _nearest_when_none_in_frame() -> Node3D:
 	var nearest_distance := INF
 	for enemy in _waves.get_enemies():
 		if not is_instance_valid(enemy) or not enemy.is_inside_tree():
+			continue
+		if awake_only and enemy.has_method(&"is_dormant") and enemy.call(&"is_dormant"):
 			continue
 		var world := enemy.global_position
 		if is_in_sight(enemy):

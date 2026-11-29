@@ -23,6 +23,11 @@ const COLOR_HUNT := Color(1.0, 0.55, 0.15)
 ## A loudspeaker is calling. One colour for the call in the whole game: the
 ## speaker's own lamp, the arrow that points at it and the countdown.
 const COLOR_HUNT_CALL := Loudspeaker.ALARM
+## The colours that mean one thing in the whole game (levels design, rule 12):
+## green is an exit, yellow an alarm, blue an implant. Nothing else uses them on a level.
+const COLOR_EXIT := Color(0.2, 1.0, 0.45)
+const COLOR_ALARM := Loudspeaker.ALARM
+const COLOR_IMPLANT := ImplantCase.COLOR
 
 ## Text sizes at the 1600 x 900 base. 18 is the smallest that carries information.
 const FONT_SMALL := 18

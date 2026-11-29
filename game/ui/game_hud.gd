@@ -4,6 +4,11 @@
 ## and towards the nearest enemy when none is in the frame and the hunt shows no
 ## arrow of its own. It only shows what it is told through its
 ## methods; RunOverlay feeds it from game events, nothing is polled.
+##
+## On a floor the player leaves instead of clearing it also has the exit line
+## and the carriers under the floor number, arrows to the called lift and to the
+## case of an implant, the evacuation plan in the top left corner, the line the
+## house speaks with at the bottom, and the opening of the floor.
 class_name GameHud
 extends Control
 
@@ -14,7 +19,16 @@ const CAPTION_WIDTH := 110.0
 ## of a loudspeaker, the middle of a body.
 const SPEAKER_AIM_HEIGHT := 1.45
 const BODY_AIM_HEIGHT := 1.0
+const LIFT_AIM_HEIGHT := 1.0
+const CASE_AIM_HEIGHT := 0.6
 const CONTROLS_TEXT := "WASD — движение  ·  ЛКМ — удар  ·  ПКМ — выстрел  ·  пробел — рывок  ·  Esc — пауза"
+## Added to the controls on a floor that has a plan.
+const PLAN_HINT_TEXT := "  ·  Tab — план"
+const LIFT_LABEL_TEXT := "ЛИФТ"
+const CASE_LABEL_TEXT := "ИМПЛАНТ"
+const CARRIERS_TEXT := "НОСИТЕЛИ: %d из %d"
+## How far above the bottom edge the line of the house stands: clear of the controls hint.
+const HOUSE_LINE_BOTTOM := 76.0
 
 var _health: PipBar
 var _ammo: PipBar
@@ -26,6 +40,13 @@ var _hunt_meter: HuntMeter
 var _hunt_pointer: HuntPointer
 var _runner_pointer: HuntPointer
 var _enemy_pointer: EnemyPointer
+var _lift_pointer: MarkPointer
+var _case_pointer: MarkPointer
+var _exit_meter: ExitMeter
+var _carriers_label: Label
+var _plan: EvacPlan
+var _house_line: HouseLine
+var _splash: FloorSplash
 ## What of the hunt is on the screen now; either one silences the enemy arrow.
 var _call_shown: bool = false
 var _runner_shown: bool = false
@@ -45,6 +66,10 @@ func _ready() -> void:
 	_build_resources()
 	_build_floor_line()
 	_build_controls_hint()
+	_plan = EvacPlan.new()
+	_plan.name = "EvacPlan"
+	add_child(_plan)
+	_build_house_line()
 	_enemy_pointer = EnemyPointer.new()
 	_enemy_pointer.name = "EnemyPointer"
 	_enemy_pointer.aim_height = BODY_AIM_HEIGHT
@@ -58,11 +83,19 @@ func _ready() -> void:
 	_runner_pointer.label_text = HuntPointer.RUNNER_LABEL_TEXT
 	_runner_pointer.aim_height = BODY_AIM_HEIGHT
 	add_child(_runner_pointer)
+	_lift_pointer = _add_mark_pointer("LiftPointer", LIFT_LABEL_TEXT, UiStyle.COLOR_EXIT, LIFT_AIM_HEIGHT)
+	_case_pointer = _add_mark_pointer("CasePointer", CASE_LABEL_TEXT, UiStyle.COLOR_IMPLANT, CASE_AIM_HEIGHT)
 	# The arrows step aside from the HUD blocks instead of lying on them.
-	for pointer: EdgePointer in [_enemy_pointer, _hunt_pointer, _runner_pointer]:
+	for pointer: EdgePointer in [_enemy_pointer, _hunt_pointer, _runner_pointer, _lift_pointer, _case_pointer]:
 		pointer.add_keep_out(get_node(^"FloorLine") as Control)
 		pointer.add_keep_out(get_node(^"Resources") as Control)
 		pointer.add_keep_out(_controls_label)
+		pointer.add_keep_out(_house_line)
+		pointer.add_keep_out(_plan.get_node(^"Frame") as Control)
+	# The opening of a floor lies over everything else of the HUD.
+	_splash = FloorSplash.new()
+	_splash.name = "FloorSplash"
+	add_child(_splash)
 
 
 func set_health(hp: float, max_hp: float) -> void:
@@ -87,6 +120,11 @@ func show_ammo_empty() -> void:
 
 func set_controls_hint_visible(shown: bool) -> void:
 	_controls_label.visible = shown
+
+
+## True: the controls also name the key of the plan.
+func set_plan_hint(shown: bool) -> void:
+	_controls_label.text = CONTROLS_TEXT + (PLAN_HINT_TEXT if shown else "")
 
 
 func is_controls_hint_visible() -> bool:
@@ -124,6 +162,61 @@ func set_halls(cleared: int, total: int) -> void:
 
 func get_enemy_pointer() -> EnemyPointer:
 	return _enemy_pointer
+
+
+## Carriers of implants on this floor: `done` of `total` are dead. `total` 0 hides the line.
+func set_carriers(done: int, total: int) -> void:
+	_carriers_label.visible = total > 0
+	_carriers_label.text = CARRIERS_TEXT % [clampi(done, 0, total), total] if total > 0 else ""
+
+
+func get_carriers_text() -> String:
+	return _carriers_label.text if _carriers_label.visible else ""
+
+
+## An arrow points at the lift while it is outside the frame; null removes it.
+func point_at_lift(lift: Node3D) -> void:
+	if lift == null:
+		_lift_pointer.clear()
+	else:
+		_lift_pointer.track(lift)
+
+
+## An arrow points at the case of an implant while it is outside the frame; null removes it.
+func point_at_case(case: Node3D) -> void:
+	if case == null:
+		_case_pointer.clear()
+	else:
+		_case_pointer.track(case)
+
+
+## The house says `text`: one line at the bottom, instead of the one before.
+func say(text: String) -> void:
+	_house_line.say(text)
+
+
+func get_exit_meter() -> ExitMeter:
+	return _exit_meter
+
+
+func get_lift_pointer() -> MarkPointer:
+	return _lift_pointer
+
+
+func get_case_pointer() -> MarkPointer:
+	return _case_pointer
+
+
+func get_plan() -> EvacPlan:
+	return _plan
+
+
+func get_house_line() -> HouseLine:
+	return _house_line
+
+
+func get_splash() -> FloorSplash:
+	return _splash
 
 
 ## `level` is 0..1: how close the next call for reinforcements is. 0 hides the line.
@@ -269,9 +362,38 @@ func _build_floor_line() -> void:
 	_wave_label = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_wave_label)
+	_exit_meter = ExitMeter.new()
+	_exit_meter.name = "ExitMeter"
+	column.add_child(_exit_meter)
+	_carriers_label = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_IMPLANT)
+	_carriers_label.name = "Carriers"
+	_carriers_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_carriers_label.visible = false
+	column.add_child(_carriers_label)
 	_hunt_meter = HuntMeter.new()
 	_hunt_meter.name = "HuntMeter"
 	column.add_child(_hunt_meter)
+
+
+func _add_mark_pointer(pointer_name: String, text: String, color: Color, aim: float) -> MarkPointer:
+	var pointer := MarkPointer.new()
+	pointer.name = pointer_name
+	pointer.label_text = text
+	pointer.color = color
+	pointer.aim_height = aim
+	add_child(pointer)
+	return pointer
+
+
+func _build_house_line() -> void:
+	_house_line = HouseLine.new()
+	_house_line.name = "HouseLine"
+	_house_line.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_house_line.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_house_line.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_house_line.offset_top = -HOUSE_LINE_BOTTOM
+	_house_line.offset_bottom = -HOUSE_LINE_BOTTOM
+	add_child(_house_line)
 
 
 func _build_controls_hint() -> void:

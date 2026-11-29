@@ -1,5 +1,10 @@
 ## Pause (Esc): freezes the tree and shows the controls. Q quits while paused,
-## F11 toggles fullscreen at any time. Owned by the architect.
+## F11 toggles fullscreen at any time.
+##
+## The tree may already stand still when the menu opens: an implant is being
+## chosen in the middle of a floor. Closing the menu then leaves the tree as it
+## was found, so Esc never unfreezes the game under the choice. A restart or a
+## new run always lets the tree run.
 class_name PauseOverlay
 extends CanvasLayer
 
@@ -8,20 +13,25 @@ extends CanvasLayer
 signal restart_requested
 signal new_run_requested
 
+## The pause menu is in this group: other screens ask it whether it is open.
+const GROUP := &"pause_menu"
 const CONTROLS := (
 	"WASD — движение        мышь — прицел\n"
 	+ "ЛКМ — удар        ПКМ — выстрел        пробел — рывок\n"
-	+ "1 / 2 / 3 — выбор импланта\n"
+	+ "1 / 2 / 3 — выбор импланта        Tab — план этажа\n"
 	+ "R — заново с тем же сидом        N — новый забег\n"
 	+ "F1 — настройка чисел        F11 — полный экран"
 )
 
 var _dim: ColorRect
 var _text: Label
+## The tree was already paused by somebody else when the menu opened.
+var _frozen_before: bool = false
 
 
 func _ready() -> void:
 	layer = 90
+	add_to_group(GROUP)
 	# Keeps running while the tree is paused, otherwise it could never unpause.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
@@ -58,11 +68,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"quit_game"):
 		get_tree().quit()
 	elif event.is_action_pressed(&"restart"):
-		set_paused(false)
+		_close_and_run()
 		get_viewport().set_input_as_handled()
 		restart_requested.emit()
 	elif event.is_action_pressed(&"new_run"):
-		set_paused(false)
+		_close_and_run()
 		get_viewport().set_input_as_handled()
 		new_run_requested.emit()
 
@@ -71,9 +81,32 @@ func is_paused() -> bool:
 	return _dim.visible
 
 
+## Opens or closes the menu. Opening freezes the tree; closing puts it back the
+## way the menu found it.
 func set_paused(paused: bool) -> void:
+	if paused == is_paused():
+		return
+	if paused:
+		_frozen_before = get_tree().paused
 	_dim.visible = paused
-	get_tree().paused = paused
+	get_tree().paused = paused or _frozen_before
+	if not paused:
+		_frozen_before = false
+
+
+## True when some pause menu in `tree` is open.
+static func is_menu_open(tree: SceneTree) -> bool:
+	for node in tree.get_nodes_in_group(GROUP):
+		var menu := node as PauseOverlay
+		if menu != null and menu.is_paused():
+			return true
+	return false
+
+
+## Leaving the run from the menu: whatever froze the tree belongs to the old run.
+func _close_and_run() -> void:
+	_frozen_before = false
+	set_paused(false)
 
 
 static func toggle_fullscreen() -> void:

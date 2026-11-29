@@ -6,6 +6,15 @@
 ## Player.dash_charges_changed, RunDirector.floor_started, Events.wave_started,
 ## Events.hunt_*, and the WaveDirector's own signals once bind_waves() gave it);
 ## nothing is polled per frame. The debug HUD (layer 100) stays above this layer.
+##
+## The overlay itself keeps running while the tree is paused, so an implant can
+## be chosen in the middle of a floor (RunDirector pauses the tree for that);
+## the HUD inside it stops with the game.
+##
+## On a floor the player leaves instead of clearing (a level) it also follows
+## the exits: bind_exits() gives the exit line its state, bind_arena() gives the
+## plan its floor, and Events.exit_*, carrier_died, implant_case_* and
+## house_said drive the arrows, the carriers line and the line of the house.
 class_name RunOverlay
 extends CanvasLayer
 
@@ -15,6 +24,7 @@ signal implant_chosen(index: int)
 const CHOOSE_ACTIONS: Array[StringName] = [&"choose_1", &"choose_2", &"choose_3"]
 ## The floor every run starts on: the controls are shown there until its first wave is dead.
 const FIRST_FLOOR := 50
+const PLAN_HEADING := "ПЛАН ЭВАКУАЦИИ · ЭТАЖ %d"
 
 var hud: GameHud
 var choice: ImplantChoice
@@ -25,12 +35,20 @@ var _waves: WaveDirector
 ## The snitch that is running now and the loudspeaker it runs to; null when none is.
 var _runner: Node3D
 var _runner_speaker: Node3D
+## The floor in progress is a level: it has exits and nobody has to be killed.
+var _level_floor: bool = false
+var _has_arena: bool = false
+## Carriers of this floor that are dead.
+var _carriers_dead: int = 0
 
 
 func _ready() -> void:
 	layer = 50
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	hud = GameHud.new()
 	hud.name = "GameHud"
+	# Countdowns and arrows are part of the game: they stand still with it.
+	hud.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(hud)
 	choice = ImplantChoice.new()
 	choice.name = "ImplantChoice"
@@ -51,6 +69,15 @@ func _ready() -> void:
 	Events.hunt_stopped.connect(_on_hunt_stopped)
 	Events.hunt_runner_started.connect(_on_hunt_runner_started)
 	Events.enemy_died.connect(_on_enemy_died)
+	Events.exit_lift_called.connect(_on_exit_lift_called)
+	Events.exit_lift_opened.connect(_on_exit_lift_opened)
+	Events.exit_lift_left.connect(_on_exit_lift_left)
+	Events.exit_cargo_changed.connect(_on_exit_cargo_changed)
+	Events.exit_taken.connect(_on_exit_taken)
+	Events.carrier_died.connect(_on_carrier_died)
+	Events.implant_case_dropped.connect(_on_implant_case_dropped)
+	Events.implant_case_taken.connect(_on_implant_case_taken)
+	Events.house_said.connect(_on_house_said)
 
 
 ## Call once, after the player is in the tree and before the director begins a run.
@@ -78,6 +105,21 @@ func bind_waves(waves: WaveDirector, player: Node3D = null) -> void:
 	waves.cleared.connect(_on_waves_cleared)
 
 
+## Gives the exit line the state of the lift and the hole. Without this call
+## the line is never shown.
+func bind_exits(exits: ExitDirector) -> void:
+	hud.get_exit_meter().bind(exits)
+
+
+## Gives the evacuation plan the floor it draws. Without this call there is no
+## plan. `player` defaults to the `player` group member.
+func bind_arena(arena: Arena, player: Node3D = null) -> void:
+	if player == null:
+		player = get_tree().get_first_node_in_group(&"player") as Node3D
+	hud.get_plan().bind(arena, player)
+	_has_arena = arena != null
+
+
 ## Shows this actor's health and dash charges. bind() finds the player by its group;
 ## call this directly only when there is no `player` group member yet.
 func bind_player(player: Node) -> void:
@@ -94,7 +136,8 @@ func bind_player(player: Node) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not choice.is_open():
+	# Under the pause menu nothing is chosen: a pick would let the game run behind it.
+	if not choice.is_open() or PauseOverlay.is_menu_open(get_tree()):
 		return
 	for index in CHOOSE_ACTIONS.size():
 		if event.is_action_pressed(CHOOSE_ACTIONS[index]):
@@ -129,6 +172,20 @@ func _on_floor_started(plan: FloorPlan) -> void:
 	hud.get_enemy_pointer().set_active(false)
 	hud.set_floor(plan.number, plan.is_boss)
 	hud.set_controls_hint_visible(plan.number == FIRST_FLOOR)
+	_level_floor = plan.is_level()
+	_carriers_dead = 0
+	hud.set_carriers(0, 0)
+	hud.point_at_lift(null)
+	hud.point_at_case(null)
+	hud.get_house_line().clear()
+	hud.get_exit_meter().set_active(true)
+	hud.get_enemy_pointer().awake_only = _level_floor
+	hud.set_plan_hint(_level_floor and _has_arena)
+	if _has_arena:
+		# The arena is already built for this floor when the director announces it.
+		hud.get_plan().show_floor(PLAN_HEADING % plan.number)
+	# A level is rebuilt under the player with no screen in between: a short fade covers the seam.
+	hud.get_splash().show_floor(plan.number, plan.title, _level_floor)
 
 
 func _on_wave_started(index: int, total: int) -> void:
@@ -146,6 +203,8 @@ func _on_room_cleared() -> void:
 func _on_waves_started() -> void:
 	_show_halls()
 	hud.get_enemy_pointer().set_active(true)
+	# The director marks the carriers right after the floor is placed.
+	_refresh_carriers.call_deferred()
 
 
 func _on_garrison_cleared(_index: int) -> void:
@@ -156,8 +215,70 @@ func _on_waves_cleared() -> void:
 	hud.get_enemy_pointer().set_active(false)
 
 
+## The halls line belongs to a floor that is cleared; a level shows its exit instead.
 func _show_halls() -> void:
-	hud.set_halls(_waves.garrisons_cleared(), _waves.garrison_count())
+	if _level_floor:
+		hud.set_halls(0, 0)
+	else:
+		hud.set_halls(_waves.garrisons_cleared(), _waves.garrison_count())
+
+
+func _refresh_carriers() -> void:
+	var alive := 0
+	for node in get_tree().get_nodes_in_group(EvacPlan.CARRIER_GROUP):
+		if EvacPlan.is_alive(node):
+			alive += 1
+	hud.set_carriers(_carriers_dead, _carriers_dead + alive)
+
+
+func _on_carrier_died(_enemy: Node3D, _at: Vector3) -> void:
+	_carriers_dead += 1
+	_refresh_carriers()
+
+
+func _on_exit_lift_called(lift: Node3D, _wait_sec: float) -> void:
+	hud.get_exit_meter().note_lift_called()
+	hud.point_at_lift(lift)
+	# Whoever found the lift has used the controls.
+	hud.set_controls_hint_visible(false)
+
+
+## The doors opened: after a wait, or at once when the house sent the lift itself.
+func _on_exit_lift_opened(lift: Node3D, _cargo_count: int) -> void:
+	hud.get_exit_meter().note_lift_called()
+	hud.point_at_lift(lift)
+
+
+func _on_exit_lift_left(_lift: Node3D) -> void:
+	hud.get_exit_meter().note_lift_left()
+	hud.point_at_lift(null)
+
+
+func _on_exit_cargo_changed(count: int) -> void:
+	hud.get_exit_meter().set_cargo(count)
+
+
+func _on_exit_taken(_kind: StringName) -> void:
+	hud.point_at_lift(null)
+	hud.point_at_case(null)
+
+
+func _on_implant_case_dropped(case: Node3D) -> void:
+	hud.point_at_case(case)
+
+
+## The arrow moves on to a case that still lies on the floor, if there is one.
+func _on_implant_case_taken(case: Node3D) -> void:
+	var other: Node3D = null
+	for node in get_tree().get_nodes_in_group(ImplantCase.GROUP):
+		var candidate := node as Node3D
+		if candidate != null and candidate != case and not candidate.is_queued_for_deletion():
+			other = candidate
+	hud.point_at_case(other)
+
+
+func _on_house_said(text: String) -> void:
+	hud.say(text)
 
 
 func _on_player_dry_fired() -> void:
@@ -165,7 +286,10 @@ func _on_player_dry_fired() -> void:
 
 
 func _on_offer_ready(implants: Array[ImplantDef]) -> void:
-	choice.show_offer(implants)
+	# A choice in the middle of a floor: the director has frozen the tree for it.
+	var from_case := _director != null and _director.has_method(&"offer_note") and get_tree().paused
+	var note: String = _director.call(&"offer_note") if from_case else ""
+	choice.show_offer(implants, from_case, note)
 
 
 func _on_implant_taken(_implant: ImplantDef) -> void:
@@ -193,6 +317,9 @@ func _on_hunt_runner_started(runner: Node3D, speaker: Node3D) -> void:
 func _on_enemy_died(enemy: Node3D, _hit: HitInfo) -> void:
 	if _runner != null and enemy == _runner:
 		_end_runner()
+	if _level_floor:
+		# No wave ends on a level: the first kill shows the controls are known.
+		hud.set_controls_hint_visible(false)
 
 
 func _end_runner() -> void:
@@ -224,4 +351,10 @@ func _on_run_ended(summary: Dictionary) -> void:
 	hud.set_controls_hint_visible(false)
 	_clear_hunt()
 	hud.get_enemy_pointer().set_active(false)
+	hud.get_exit_meter().set_active(false)
+	hud.point_at_lift(null)
+	hud.point_at_case(null)
+	hud.get_house_line().clear()
+	hud.get_splash().clear()
+	hud.get_plan().clear()
 	end_screen.show_summary(summary)
