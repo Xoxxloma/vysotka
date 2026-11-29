@@ -91,21 +91,16 @@ func test_arena_exposes_nav_for_its_layout() -> bool:
 	return true
 
 
-func test_long_routes_across_a_level_stay_walkable() -> bool:
-	for id in LevelDb.IDS:
-		var layout := LevelBuilder.build(LevelDb.find(id))
-		var nav := RoomNav.new(layout, 0.5)
-		var goal := layout.exits[0].position + layout.exits[0].facing * 1.5
-		var to := Vector3(goal.x, 0.0, goal.y)
-		var longest := 0
-		for post in layout.enemy_spawns:
-			var from := Vector3(post.x, 0.0, post.y)
-			var path := nav.find_path(from, to)
-			check(not path.is_empty(), "%s: a route from %s to the exit" % [id, post])
-			check(_path_is_clear(nav, from, path), "%s: every leg from %s is walkable" % [id, post])
-			if not path.is_empty():
-				check(path[path.size() - 1].is_equal_approx(to), "%s: the route from %s ends at the goal" % [id, post])
-			longest = maxi(longest, path.size())
-		# Pulled tight: a route through a few doorways is a few legs, not a string of cells.
-		check(longest <= 40, "%s: the longest route has %d waypoints" % [id, longest])
+func test_every_template_room_has_walkable_routes_to_the_player() -> bool:
+	for id in RoomTemplates.IDS:
+		for mirrored: bool in [false, true]:
+			var layout := RoomTemplates.make(id, mirrored)
+			# The widest body of the game: the brute (0.65 m) plus its clearance.
+			var nav := RoomNav.new(layout, 0.7)
+			var to := Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y)
+			for post in layout.enemy_spawns:
+				var from := Vector3(post.x, 0.0, post.y)
+				var path := nav.find_path(from, to)
+				check(not path.is_empty(), "%s: a route from %s to the player" % [layout.id, post])
+				check(_path_is_clear(nav, from, path), "%s: every leg from %s is walkable" % [layout.id, post])
 	return true

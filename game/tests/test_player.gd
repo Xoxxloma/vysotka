@@ -12,7 +12,7 @@ func _release_all() -> void:
 		Input.action_release(action)
 
 
-## A body on the enemy layers with Health and a Hurtbox: enough for dash and shockwave rules.
+## A body on the enemy layers with Health and a Hurtbox: enough for the dash rules.
 class TargetDummy:
 	extends StaticBody3D
 
@@ -112,9 +112,10 @@ func test_scene_matches_the_actor_contract() -> bool:
 	check_eq(player.hurtbox.collision_layer, Layers.PLAYER_HURTBOX, "hurtbox layer")
 	check_eq(player.hurtbox.collision_mask, 0, "hurtbox mask")
 	check(player.hurtbox.health == player.health, "hurtbox is wired to the player's Health")
-	check_near(player.health.max_hp, 6.0, "max hp")
-	check_near(player.health.hp, 6.0, "starts at full hp")
+	check_near(player.health.max_hp, 100.0, "max hp")
+	check_near(player.health.hp, 100.0, "starts at full hp")
 	check_near(player.weapon_mount.position.y, 1.0, "weapon mount height")
+	check(player.weapon_mount.get_node_or_null(^"Fists") is Fists, "the fists stand right under WeaponMount")
 	check(player.control_enabled, "control is enabled at start")
 	return true
 
@@ -176,7 +177,7 @@ func test_dash_distance_and_invulnerability() -> bool:
 	check(player.health.invulnerable, "invulnerable from the first dash tick")
 	var blocked := player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE))
 	check(not blocked, "a hit during the dash is ignored")
-	check_near(player.health.hp, 6.0, "hp untouched during the dash")
+	check_near(player.health.hp, 100.0, "hp untouched during the dash")
 	var ended := await _await_dash_end(player)
 	check(ended > 0, "dash ends")
 	var expected := _tuned(&"player/dash_speed") * _tuned(&"player/dash_duration")
@@ -304,12 +305,12 @@ func test_hits_reach_the_event_bus() -> bool:
 	var on_died := func(_hit: HitInfo) -> void: died_count[0] += 1
 	Events.player_hit.connect(on_hit)
 	Events.player_died.connect(on_died)
-	player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_BULLET))
+	player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_AREA))
 	check_eq(hit_count[0], 1, "player_hit emitted for a hit")
 	check_eq(died_count[0], 0, "not dead yet")
 	check(player.control_enabled, "control stays on after a non-lethal hit")
 	await physics_frames(_ticks(_tuned(&"player/hurt_invuln")) + 2)
-	player.hurtbox.take_hit(HitInfo.make(99.0, HitInfo.KIND_BULLET))
+	player.hurtbox.take_hit(HitInfo.make(99.0, HitInfo.KIND_AREA))
 	check_eq(died_count[0], 1, "player_died emitted once")
 	check(not player.control_enabled, "death disables control")
 	Events.player_hit.disconnect(on_hit)
@@ -353,7 +354,7 @@ func test_hurt_invulnerability_after_a_hit() -> bool:
 	check(player.health.invulnerable, "invulnerable right after the hit")
 	check(player.is_hurt_invulnerable(), "the hurt i-frames are running")
 	check(not player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_CONTACT)), "a second hit is ignored")
-	check_near(player.health.hp, 5.0, "only one hit counted")
+	check_near(player.health.hp, 99.0, "only one hit counted")
 	var invuln_ticks := _ticks(_tuned(&"player/hurt_invuln"))
 	await physics_frames(invuln_ticks - 3)
 	check(player.health.invulnerable, "still invulnerable just before the time is up")
@@ -467,13 +468,13 @@ func test_max_hp_follows_tuning() -> bool:
 	await physics_frames(2)
 	check_near(player.health.max_hp, _tuned(&"player/max_hp"), "max hp comes from Tuning")
 	player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_CONTACT))
-	check_near(player.health.hp, 5.0, "one hit taken")
+	check_near(player.health.hp, 99.0, "one hit taken")
 	Tuning.add_modifier(&"test", &"player/max_hp", Tuning.Op.ADD, 2.0)
-	check_near(player.health.max_hp, 8.0, "a higher maximum applies at once")
-	check_near(player.health.hp, 7.0, "and heals by the gain")
+	check_near(player.health.max_hp, 102.0, "a higher maximum applies at once")
+	check_near(player.health.hp, 101.0, "and heals by the gain")
 	Tuning.remove_modifiers(&"test")
-	check_near(player.health.max_hp, 6.0, "the maximum goes back")
-	check_near(player.health.hp, 6.0, "hp is cut to the lower maximum")
+	check_near(player.health.max_hp, 100.0, "the maximum goes back")
+	check_near(player.health.hp, 100.0, "hp is cut to the lower maximum")
 	return true
 
 
@@ -501,7 +502,7 @@ func test_dash_charges_recharge_one_at_a_time() -> bool:
 	check_eq(player.get_max_dash_charges(), 1, "one charge by default")
 	Tuning.add_modifier(&"test", &"player/dash_charges", Tuning.Op.ADD, 1.0)
 	await physics_frames(2)
-	check_eq(player.get_max_dash_charges(), 2, "the implant gives a second charge")
+	check_eq(player.get_max_dash_charges(), 2, "the higher key gives a second charge")
 	check_eq(player.get_dash_charges(), 2, "and it arrives full")
 	check_eq(str(seen), str([Vector2i(2, 2)]), "the HUD is told about the new maximum")
 
@@ -530,7 +531,7 @@ func test_dash_charges_recharge_one_at_a_time() -> bool:
 	check_eq(player.get_dash_charges(), 2, "the second one takes another cooldown")
 	Tuning.remove_modifiers(&"test")
 	await physics_frames(2)
-	check_eq(player.get_dash_charges(), 1, "without the implant the extra charge is gone")
+	check_eq(player.get_dash_charges(), 1, "with the key back the extra charge is gone")
 	_release_all()
 	return true
 
@@ -544,72 +545,6 @@ func test_plain_dash_is_blocked_by_an_enemy() -> bool:
 	check(player.global_position.z > -0.9, "an enemy body stops a normal dash")
 	check_near(enemy.health.hp, 10.0, "and it deals no damage")
 	_release_all()
-	return true
-
-
-func test_cutting_dash_passes_through_and_hits_once() -> bool:
-	var player := _spawn()
-	var enemy := _spawn_enemy(Vector3(0.0, 0.0, -1.6))
-	var far_enemy := _spawn_enemy(Vector3(3.0, 0.0, -1.6))
-	Tuning.add_modifier(&"test", &"dash/damage", Tuning.Op.SET, 2.0)
-	await physics_frames(3)
-	var layer_before := player.collision_layer
-	var mask_before := player.collision_mask
-	Input.action_press(&"dash")
-	check(await _await_dash_end(player) > 0, "the dash ran")
-	var expected := _tuned(&"player/dash_speed") * _tuned(&"player/dash_duration")
-	check(player.global_position.z < -expected + 0.05, "the dash went through the enemy")
-	check_near(enemy.health.hp, 8.0, "the enemy on the path takes dash/damage once")
-	check_eq(enemy.hits.size(), 1, "one hit per enemy per dash")
-	if enemy.hits.size() == 1:
-		check_eq(enemy.hits[0].kind, HitInfo.KIND_DASH, "the hit is a dash hit")
-		check(enemy.hits[0].source == player, "its source is the player")
-	check_near(far_enemy.health.hp, 10.0, "an enemy off the path is untouched")
-	check_eq(player.collision_layer, layer_before, "the body layer is restored")
-	check_eq(player.collision_mask, mask_before, "the body mask is restored")
-	await physics_frames(1)
-	check(not player.health.invulnerable, "the dash i-frames are over")
-	Tuning.remove_modifiers(&"test")
-	_release_all()
-	return true
-
-
-func test_cutting_dash_does_not_end_inside_an_enemy() -> bool:
-	var player := _spawn()
-	var reach := 22.0 * 0.16
-	# Right where a default dash would stop.
-	var enemy := _spawn_enemy(Vector3(0.0, 0.0, -reach))
-	Tuning.add_modifier(&"test", &"dash/damage", Tuning.Op.SET, 2.0)
-	await physics_frames(3)
-	Input.action_press(&"dash")
-	check(await _await_dash_end(player) > 0, "the dash ran")
-	var gap := _flat_distance(player.global_position, enemy.global_position)
-	check(gap >= 0.78, "the player ends clear of the enemy body (%.2f m apart)" % gap)
-	check_near(enemy.health.hp, 8.0, "and the enemy was cut on the way")
-	Tuning.remove_modifiers(&"test")
-	_release_all()
-	return true
-
-
-func test_hurt_shockwave_pushes_nearby_enemies() -> bool:
-	var player := _spawn()
-	var near := _spawn_enemy(Vector3(2.0, 0.0, 0.0))
-	var far := _spawn_enemy(Vector3(0.0, 0.0, 7.0))
-	await physics_frames(2)
-	player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_CONTACT))
-	check_eq(near.knockbacks.size(), 0, "no shockwave without the implant")
-	await physics_frames(_ticks(_tuned(&"player/hurt_invuln")) + 2)
-
-	Tuning.add_modifier(&"test", &"player/hurt_shockwave", Tuning.Op.SET, 1.0)
-	player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_CONTACT))
-	check_eq(near.knockbacks.size(), 1, "an enemy inside the radius is pushed")
-	if near.knockbacks.size() == 1:
-		var push := near.knockbacks[0]
-		check_near(push.length(), _tuned(&"player/shockwave_knockback"), "with the tuned force")
-		check(push.normalized().is_equal_approx(Vector3.RIGHT), "away from the player")
-	check_eq(far.knockbacks.size(), 0, "an enemy outside the radius is not")
-	check_near(near.health.hp, 10.0, "the shockwave deals no damage")
-	Tuning.remove_modifiers(&"test")
 	return true
 
 
@@ -682,79 +617,61 @@ func test_dash_iframes_cover_its_last_tick() -> bool:
 	return true
 
 
-func test_granted_invulnerability_lasts_its_time() -> bool:
+func test_numbers_come_from_the_rules() -> bool:
 	var player := _spawn()
-	await physics_frames(2)
-	check(not player.is_granted_invulnerable(), "nothing is granted at first")
-	player.grant_invulnerability(0.5)
-	check(player.is_granted_invulnerable(), "the grant is running")
-	check(player.health.invulnerable, "invulnerable at once")
-	check(not player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_CONTACT)), "a hit is ignored")
-	check_near(player.health.hp, 6.0, "no health is lost")
-	check(not player.is_hurt_invulnerable(), "these are not the i-frames of a hit")
-	await physics_frames(_ticks(0.5) - 3)
-	check(player.health.invulnerable, "still invulnerable just before the time is up")
-	await physics_frames(6)
-	check(not player.is_granted_invulnerable(), "the grant is over")
-	check(not player.health.invulnerable, "vulnerable again")
-	check(player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_CONTACT)), "the next hit lands")
+	# Rules, section 1 and the Numbers table.
+	var expected: Dictionary[StringName, float] = {
+		&"player/max_hp": 100.0, &"player/speed": 7.0, &"player/dash_speed": 22.0,
+		&"player/dash_duration": 0.16, &"player/dash_cooldown": 0.6, &"player/hurt_invuln": 0.6,
+		&"player/dash_charges": 1.0, &"player/damage_scale": 1.0, &"player/damage_taken_scale": 1.0,
+	}
+	for key: StringName in expected:
+		check(Tuning.has_key(key), "`%s` is registered by the player" % key)
+		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
+	for gone: StringName in [&"dash/damage", &"player/hurt_shockwave", &"player/shockwave_radius"]:
+		check(not Player.TUNING_DEFAULTS.has(gone), "the implant key `%s` is gone" % gone)
+	# 3.5 m in 0.16 s, as the rules say.
+	check_near(_tuned(&"player/dash_speed") * _tuned(&"player/dash_duration"), 3.5, "the dash covers 3.5 m", 0.05)
+	check(player.is_inside_tree(), "checked right after spawn")
 	return true
 
 
-func test_granted_invulnerability_keeps_the_longer_time() -> bool:
+func test_damage_taken_scale_applies_before_the_hit_lands() -> bool:
 	var player := _spawn()
 	await physics_frames(2)
-	player.grant_invulnerability(0.5)
-	player.grant_invulnerability(0.1)
-	await physics_frames(_ticks(0.3))
-	check(player.health.invulnerable, "a shorter grant does not cut a longer one")
-	player.grant_invulnerability(0.0)
-	player.grant_invulnerability(-1.0)
-	check(player.health.invulnerable, "a grant of nothing changes nothing")
-	await physics_frames(_ticks(0.2) + 3)
-	check(not player.health.invulnerable, "vulnerable after the longer time")
-	player.grant_invulnerability(0.0)
-	check(not player.health.invulnerable, "a grant of zero seconds grants nothing")
+	Tuning.add_modifier(&"test", &"player/damage_taken_scale", Tuning.Op.MUL, 0.5)
+	var hit := HitInfo.make(20.0, HitInfo.KIND_CONTACT)
+	check(player.hurtbox.take_hit(hit), "the hit lands")
+	check_near(player.health.hp, 90.0, "half of 20 was taken")
+	check_near(hit.amount, 10.0, "and listeners see what was really taken")
+	Tuning.remove_modifiers(&"test")
 	return true
 
 
-func test_granted_invulnerability_blinks_the_body() -> bool:
+func test_true_damage_ignores_the_damage_taken_scale() -> bool:
 	var player := _spawn()
 	await physics_frames(2)
-	await frames(1)
-	var body := player.get_node(^"Body") as MeshInstance3D
-	check(body.material_override == null, "the body looks normal")
-	player.grant_invulnerability(0.5)
-	var dimmed := false
-	for i in _ticks(0.5) - 2:
-		await physics_frames(1)
-		await frames(1)
-		dimmed = dimmed or body.material_override != null
-	check(dimmed, "the body blinks while the grant runs")
-	await physics_frames(6)
-	await frames(1)
-	check(body.material_override == null, "and looks normal afterwards")
+	Tuning.add_modifier(&"test", &"player/damage_taken_scale", Tuning.Op.MUL, 0.5)
+	var shock := HitInfo.make(10.0, HitInfo.KIND_GLITCH)
+	shock.true_damage = true
+	shock.non_lethal = true
+	check(player.hurtbox.take_hit(shock), "the shock lands")
+	check_near(player.health.hp, 90.0, "exactly 10, past the scale")
+	Tuning.remove_modifiers(&"test")
 	return true
 
 
-## The grant and the i-frames of a hit or a dash do not switch each other off.
-func test_granted_invulnerability_outlasts_a_dash() -> bool:
+func test_a_hit_scaled_to_nothing_is_absorbed() -> bool:
 	var player := _spawn()
 	await physics_frames(2)
-	player.grant_invulnerability(1.5)
-	Input.action_press(&"dash")
-	check(await _await_dash_end(player) > 0, "the dash ran inside the grant")
-	await physics_frames(2)
-	check(player.health.invulnerable, "the end of the dash does not end the grant")
-	_release_all()
-	return true
-
-
-func test_granted_invulnerability_is_not_for_the_dead() -> bool:
-	var player := _spawn()
-	await physics_frames(2)
-	player.health.apply_hit(HitInfo.make(999.0, HitInfo.KIND_CONTACT))
-	check(player.health.is_dead(), "the player is dead")
-	player.grant_invulnerability(1.0)
-	check(not player.is_granted_invulnerable(), "nothing is granted to the dead")
+	var hits := [0]
+	var on_hit := func(_hit: HitInfo) -> void: hits[0] += 1
+	Events.player_hit.connect(on_hit)
+	Tuning.add_modifier(&"test", &"player/damage_taken_scale", Tuning.Op.SET, 0.0)
+	check(not player.hurtbox.take_hit(HitInfo.make(20.0, HitInfo.KIND_AREA)), "nothing lands")
+	check_near(player.health.hp, 100.0, "hp untouched")
+	check(not player.is_hurt_invulnerable(), "and no i-frames were started")
+	check_eq(hits[0], 0, "player_hit is not emitted")
+	Events.player_hit.disconnect(on_hit)
+	Tuning.remove_modifiers(&"test")
 	return true

@@ -1,7 +1,7 @@
 extends TestCase
 
-const SOURCE_A := &"test_implant_a"
-const SOURCE_B := &"test_implant_b"
+const SOURCE_A := &"test_source_a"
+const SOURCE_B := &"test_source_b"
 
 
 func _clean() -> void:

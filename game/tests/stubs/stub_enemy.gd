@@ -4,13 +4,12 @@
 ## global name would collide with them. Use preload().
 extends Node3D
 
-var display_name: String = "Заглушка"
+@export var display_name: String = "Заглушка"
+@export var role: StringName = &""
+
 var target: Node3D
 var nav: RoomNav
 var spawn_duration: float = -1.0
-var dormant: bool = false
-## What wake() was called with, or -1 when it never was.
-var wake_delay: float = -1.0
 var health: Health
 
 
@@ -31,27 +30,15 @@ func spawn_in(duration: float) -> void:
 	spawn_duration = duration
 
 
-func spawn_dormant() -> void:
-	dormant = true
-
-
-func wake(delay_sec: float) -> void:
-	if dormant:
-		dormant = false
-		wake_delay = delay_sec
-
-
-func is_dormant() -> bool:
-	return dormant
-
-
 func is_active() -> bool:
-	return not dormant and not health.is_dead()
+	return not health.is_dead()
 
 
-## A scene that instantiates one stub enemy.
-static func make_scene() -> PackedScene:
+## A scene that instantiates one stub enemy of `p_role`.
+static func make_scene(p_role: StringName = &"", shown_name: String = "Заглушка") -> PackedScene:
 	var node: Node3D = new()
+	node.set(&"role", p_role)
+	node.set(&"display_name", shown_name)
 	# The Health child is created in _init and has no owner, so only the root is packed.
 	var packed := PackedScene.new()
 	packed.pack(node)

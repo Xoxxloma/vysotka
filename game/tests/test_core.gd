@@ -30,8 +30,8 @@ func test_death_is_emitted_exactly_once() -> bool:
 	var health := _make_health(5.0)
 	var died_count := [0]
 	health.died.connect(func(_hit: HitInfo) -> void: died_count[0] += 1)
-	health.apply_hit(HitInfo.make(99.0, HitInfo.KIND_BULLET))
-	var second := health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_BULLET))
+	health.apply_hit(HitInfo.make(99.0, HitInfo.KIND_THROW))
+	var second := health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_THROW))
 	check_near(health.hp, 0.0, "hp clamped at zero")
 	check(health.is_dead(), "dead after lethal hit")
 	check(not second, "hits on a dead actor are ignored")
@@ -112,8 +112,198 @@ func test_tuning_registers_defaults_and_overrides() -> bool:
 func test_input_actions_exist() -> bool:
 	for action: String in [
 		"move_left", "move_right", "move_up", "move_down",
-		"dash", "melee", "shoot", "restart", "pause", "debug_toggle",
-		"choose_1", "choose_2", "choose_3", "new_run", "quit_game", "toggle_fullscreen",
+		"aim_left", "aim_right", "aim_up", "aim_down",
+		"punch", "grab", "dash", "drum_fire", "drum_click", "drum_spin", "interact",
+		"pause", "confirm", "debug_toggle", "session_drum", "session_mode", "session_peek",
+		"quit_game", "toggle_fullscreen",
 	]:
 		check(InputMap.has_action(action), "input action `%s` is in project.godot" % action)
+	for action: String in [
+		"melee", "shoot", "restart", "new_run", "choose_1", "choose_2", "choose_3", "show_plan",
+	]:
+		check(not InputMap.has_action(action), "the old action `%s` is gone" % action)
+	return true
+
+
+func test_actions_have_keyboard_mouse_and_gamepad_bindings() -> bool:
+	# Rules, section 9: every fight action is on the keyboard or mouse and on the gamepad.
+	for action: StringName in [
+		&"move_left", &"move_right", &"move_up", &"move_down",
+		&"punch", &"grab", &"dash", &"drum_fire", &"drum_click", &"drum_spin", &"interact", &"pause",
+	]:
+		var desk := false
+		var pad := false
+		for event in InputMap.action_get_events(action):
+			if event is InputEventKey or event is InputEventMouseButton:
+				desk = true
+			if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+				pad = true
+		check(desk, "`%s` has a key or a mouse button" % action)
+		check(pad, "`%s` has a gamepad binding" % action)
+	var enter := false
+	for event in InputMap.action_get_events(&"confirm"):
+		var key := event as InputEventKey
+		if key != null and key.physical_keycode == KEY_ENTER:
+			enter = true
+	check(enter, "confirm is Enter")
+	var punch_is_left_button := false
+	for event in InputMap.action_get_events(&"punch"):
+		var button := event as InputEventMouseButton
+		if button != null and button.button_index == MOUSE_BUTTON_LEFT:
+			punch_is_left_button = true
+	check(punch_is_left_button, "punch is the left mouse button")
+	return true
+
+
+func test_hit_info_carries_tag_and_flags() -> bool:
+	var plain := HitInfo.make(3.0, HitInfo.KIND_DRUM)
+	check_eq(plain.tag, &"", "no tag by default")
+	check(not plain.true_damage, "not true damage by default")
+	check(not plain.non_lethal, "lethal by default")
+	var tagged := HitInfo.make(3.0, HitInfo.KIND_THROW, null, Vector3.RIGHT, 2.0, &"shaft")
+	check_eq(tagged.tag, &"shaft", "make() takes the tag")
+	check_eq(tagged.kind, &"throw", "the kind of a throw")
+	var kinds: Array[StringName] = [
+		HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM, HitInfo.KIND_GLITCH,
+		HitInfo.KIND_CONTACT, HitInfo.KIND_AREA,
+	]
+	var seen: Dictionary[StringName, bool] = {}
+	for kind in kinds:
+		seen[kind] = true
+	check_eq(seen.size(), kinds.size(), "the six kinds are six different names")
+	return true
+
+
+func _halve(hit: HitInfo) -> bool:
+	hit.amount *= 0.5
+	return true
+
+
+func _absorb(_hit: HitInfo) -> bool:
+	return false
+
+
+var _asked: int = 0
+
+
+func _count_and_pass(_hit: HitInfo) -> bool:
+	_asked += 1
+	return true
+
+
+func test_pre_hit_can_change_the_amount() -> bool:
+	var health := _make_health(10.0)
+	health.pre_hit = _halve
+	var hit := HitInfo.make(4.0, HitInfo.KIND_CONTACT)
+	check(health.apply_hit(hit), "the hit lands")
+	check_near(health.hp, 8.0, "pre_hit halved 4 damage")
+	check_near(hit.amount, 2.0, "listeners read the changed amount")
+	return true
+
+
+func test_pre_hit_can_absorb_the_hit() -> bool:
+	var health := _make_health(10.0)
+	health.pre_hit = _absorb
+	var damaged := [0]
+	health.damaged.connect(func(_hit: HitInfo) -> void: damaged[0] += 1)
+	var hurtbox := Hurtbox.new()
+	hurtbox.health = health
+	add_node(hurtbox)
+	check(not hurtbox.take_hit(HitInfo.make(4.0, HitInfo.KIND_AREA)), "an absorbed hit reports false")
+	check_near(health.hp, 10.0, "hp untouched")
+	check_eq(damaged[0], 0, "damaged is not emitted")
+	return true
+
+
+func test_true_damage_skips_pre_hit() -> bool:
+	var health := _make_health(10.0)
+	health.pre_hit = _absorb
+	var hit := HitInfo.make(4.0, HitInfo.KIND_GLITCH)
+	hit.true_damage = true
+	check(health.apply_hit(hit), "true damage lands past the owner's say")
+	check_near(health.hp, 6.0, "the whole amount")
+	health.pre_hit = _halve
+	var second := HitInfo.make(4.0, HitInfo.KIND_GLITCH)
+	second.true_damage = true
+	health.apply_hit(second)
+	check_near(health.hp, 2.0, "and it is not scaled either")
+	return true
+
+
+func test_pre_hit_is_not_asked_while_invulnerable_or_dead() -> bool:
+	var health := _make_health(10.0)
+	_asked = 0
+	health.pre_hit = _count_and_pass
+	health.invulnerable = true
+	health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE))
+	check_eq(_asked, 0, "not asked for a hit the i-frames ignore")
+	health.invulnerable = false
+	health.apply_hit(HitInfo.make(99.0, HitInfo.KIND_MELEE))
+	check_eq(_asked, 1, "asked for a hit that can land")
+	health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE))
+	check_eq(_asked, 1, "not asked for a hit on the dead")
+	return true
+
+
+func test_non_lethal_hit_leaves_one_hp() -> bool:
+	var health := _make_health(10.0)
+	var died := [0]
+	health.died.connect(func(_hit: HitInfo) -> void: died[0] += 1)
+	var shock := HitInfo.make(4.0, HitInfo.KIND_GLITCH)
+	shock.non_lethal = true
+	check(health.apply_hit(shock), "a non-lethal hit with room to land does its damage")
+	check_near(health.hp, 6.0, "the whole 4")
+	var big := HitInfo.make(50.0, HitInfo.KIND_GLITCH)
+	big.non_lethal = true
+	check(health.apply_hit(big), "a hit that would kill still lands")
+	check_near(health.hp, 1.0, "and leaves 1 hp")
+	check(not health.is_dead(), "alive")
+	var again := HitInfo.make(50.0, HitInfo.KIND_GLITCH)
+	again.non_lethal = true
+	check(not health.apply_hit(again), "at 1 hp a non-lethal hit does nothing")
+	check_near(health.hp, 1.0, "still 1 hp")
+	check_eq(died[0], 0, "died was never emitted")
+	check(health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_CONTACT)), "an ordinary hit kills from 1 hp")
+	check_eq(died[0], 1, "dead now")
+	return true
+
+
+func test_non_lethal_hit_below_one_hp_does_not_heal() -> bool:
+	var health := _make_health(10.0)
+	health.apply_hit(HitInfo.make(9.5, HitInfo.KIND_CONTACT))
+	var shock := HitInfo.make(5.0, HitInfo.KIND_GLITCH)
+	shock.non_lethal = true
+	check(not health.apply_hit(shock), "nothing to take")
+	check_near(health.hp, 0.5, "hp is not raised to the floor")
+	return true
+
+
+func test_player_damage_scales_what_the_player_deals() -> bool:
+	var source := &"test_core"
+	var plain := PlayerDamage.hit(10.0, HitInfo.KIND_MELEE, null, Vector3.RIGHT, 3.0)
+	check_near(plain.amount, 10.0, "scale 1 by default")
+	check_eq(plain.kind, HitInfo.KIND_MELEE, "kind is passed on")
+	check(plain.direction.is_equal_approx(Vector3.RIGHT), "direction is passed on")
+	check_near(plain.knockback, 3.0, "knockback is not scaled")
+	check_eq(plain.tag, &"", "no tag by default")
+	check(Tuning.has_key(&"player/damage_scale"), "the key is registered by the first hit")
+	Tuning.add_modifier(source, &"player/damage_scale", Tuning.Op.MUL, 1.5)
+	var boosted := PlayerDamage.hit(10.0, HitInfo.KIND_DRUM, null, Vector3.ZERO, 0.0, &"wave")
+	check_near(boosted.amount, 15.0, "the modifier of psychosis multiplies the amount")
+	check_eq(boosted.tag, &"wave", "the tag is passed on")
+	Tuning.remove_modifiers(source)
+	check_near(PlayerDamage.hit(10.0, HitInfo.KIND_THROW, null, Vector3.ZERO, 0.0).amount, 10.0, "back to 1")
+	return true
+
+
+func test_layers_are_seven_separate_bits() -> bool:
+	var bits: Array[int] = [
+		Layers.WORLD, Layers.PLAYER_BODY, Layers.ENEMY_BODY, Layers.PLAYER_HURTBOX,
+		Layers.ENEMY_HURTBOX, Layers.PICKUP, Layers.RAIL,
+	]
+	for index in bits.size():
+		check_eq(bits[index], 1 << index, "bit %d" % (index + 1))
+		var layer_name: String = ProjectSettings.get_setting("layer_names/3d_physics/layer_%d" % (index + 1), "")
+		check(not layer_name.is_empty(), "layer %d is named in project.godot" % (index + 1))
+	check_eq(ProjectSettings.get_setting("layer_names/3d_physics/layer_7", ""), "rail", "bit 7 is the rail")
 	return true

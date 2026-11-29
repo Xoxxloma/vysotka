@@ -60,12 +60,13 @@ func test_panel_state_survives_a_new_hud() -> bool:
 	return true
 
 
-func test_status_shows_ammo_from_events() -> bool:
+func test_status_shows_fps_and_no_ammo() -> bool:
 	var hud := _make_hud()
-	Events.ammo_changed.emit(3, 6)
 	await frames(2)
 	var status := hud.get_node(^"Status") as Label
-	check(status.text.contains("AMMO 3/6"), "status line shows ammo, got `%s`" % status.text)
+	check(status.text.contains("FPS"), "status line shows fps, got `%s`" % status.text)
+	check(status.text.contains("HP"), "status line shows hp, got `%s`" % status.text)
+	check(not status.text.contains("AMMO"), "there is no ammo in the game any more, got `%s`" % status.text)
 	return true
 
 

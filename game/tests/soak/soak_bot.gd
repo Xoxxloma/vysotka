@@ -1,52 +1,27 @@
 ## Soak bot: plays whole runs of the real main scene through real input (move,
-## melee, shoot, dash) and takes random implants. A loudspeaker that calls for
-## reinforcements is shot when the bot has a round and a line to it. On a big
-## floor it walks from hall to hall and wakes the groups. On a level it fights
-## whoever is awake, then goes for the implant cases and the carriers, then
-## leaves: by lift, or through the weak slab on the runs that take the hole.
-## It cannot die (it is healed every tick), so every run reaches the end unless
-## something is broken: a floor that never ends, a script error, a state that
-## never changes.
+## punch, dash). It walks to the nearest enemy along the room's route, punches it
+## and dashes out of an attack that is about to land. It cannot die (it is healed
+## every tick), so every run reaches the end unless something is broken: a room
+## that never ends, a script error, a state that never changes. On the end screen
+## of the last run it presses R and checks that the scene starts the same run again.
 ##
-## Started by tools/soak.gd. Prints one line per floor (game seconds to finish,
-## hits the bot took). The numbers are a smoke signal for balance, not a measure
-## of it: the bot is no player.
+## Started by tools/soak.gd. Prints one line per run (game seconds to finish,
+## hits the bot took, kills). The numbers are a smoke signal for balance, not a
+## measure of it: the bot is no player.
 extends RefCounted
 
 const MOVE_ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
-const PULSE_ACTIONS: Array[StringName] = [&"melee", &"shoot", &"dash"]
-const MELEE_DISTANCE := 1.9
-const SHOOT_MIN_DISTANCE := 3.5
-const DASH_EVERY_SEC := 1.7
-## How far in front of its wall the bot checks the line to a loudspeaker.
-const SPEAKER_CLEARANCE := 0.9
-const TUNING_SOURCE := &"soak"
-## The bot clears a floor in seconds, long before the designed first call. The
-## hunt is sped up for it, so calls, shots at loudspeakers and reinforcements
-## happen on every floor of the soak.
-const HUNT_FILL_SEC := 2.0
-const HUNT_CALL_SEC := 1.5
-## What each run of a soak plays, in turn: every kind of run stays covered.
-enum Mode { LEVELS_LIFT, LEVELS_HOLE, BIG_FLOORS, ARENAS }
-const MODES: Array[Mode] = [Mode.LEVELS_LIFT, Mode.LEVELS_HOLE, Mode.BIG_FLOORS, Mode.ARENAS]
-const MODE_NAMES: Dictionary[Mode, String] = {
-	Mode.LEVELS_LIFT: "levels, leaving by lift",
-	Mode.LEVELS_HOLE: "levels, leaving through the hole where there is one",
-	Mode.BIG_FLOORS: "big floors",
-	Mode.ARENAS: "arenas with the hunt",
-}
-const MODE_SOURCE := &"soak_mode"
+const PULSE_ACTIONS: Array[StringName] = [&"punch", &"dash"]
+## The bot stops walking this close to its target: inside the reach of a punch.
+const PUNCH_DISTANCE := 1.9
+## The bot gets out of a brute's circle when this much of its telegraph is left.
+const SLAM_FLEE_SEC := 0.55
+## How far outside the circle it wants to be.
+const SLAM_MARGIN := 0.8
+## A creep winding up this close is dodged.
+const CREEP_DANGER := 2.6
 const TICK := 1.0 / 60.0
-## The bot waits for the lift this far in front of its doors and rides this far inside.
-const LIFT_WAIT_STEP := 1.5
-const LIFT_RIDE_STEP := 1.3
-## It shoots a weak slab from no farther than this.
-const SLAB_RANGE := 6.0
-## Close enough to a point the bot walks to.
-const ARRIVED := 0.4
 ## The bot is as wide as the player's body, so wherever the player can stand a route starts.
-## With the wider default agent a player pressed to a wall stands "inside" it for the
-## route finder, is sent back to the middle of the cell and steps there and back for ever.
 const BODY_RADIUS := 0.42
 ## A waypoint nearer than this is where the bot stands already.
 const WAYPOINT_SKIP := 0.2
@@ -54,69 +29,55 @@ const WAYPOINT_SKIP := 0.2
 const AXIS_PRESS := 0.22
 
 var _tree: SceneTree
-var _floor_limit_sec: float = 150.0
+var _room_limit_sec: float = 90.0
 var _failures: PackedStringArray = []
-var _floors_cleared: int = 0
-var _floors_expected: int = 0
-var _hits_this_floor: int = 0
+var _runs_won: int = 0
+var _hits_this_run: int = 0
 var _hits_total: int = 0
-var _calls_stopped: int = 0
-var _calls_missed: int = 0
-var _exits_by_lift: int = 0
-var _exits_by_hole: int = 0
-var _implants_from_cases: int = 0
-var _use_hole: bool = false
+var _dashes: int = 0
+var _punches: int = 0
+var _restarts: int = 0
+## Instance id of a brute -> game seconds it has been telegraphing its slam.
+var _telegraphs: Dictionary[int, float] = {}
 
 
-## Plays one run per seed. True when every run was won and every floor was counted.
-func run(tree: SceneTree, seeds: Array[int], floor_limit_sec: float) -> bool:
+## Plays one run per seed. True when every run was won.
+func run(tree: SceneTree, seeds: Array[int], room_limit_sec: float) -> bool:
 	_tree = tree
-	_floor_limit_sec = floor_limit_sec
+	_room_limit_sec = room_limit_sec
 	Events.player_hit.connect(_on_player_hit)
-	Events.exit_taken.connect(_on_exit_taken)
-	Tuning.add_modifier(TUNING_SOURCE, &"hunt/fill_time", Tuning.Op.SET, HUNT_FILL_SEC)
-	Tuning.add_modifier(TUNING_SOURCE, &"hunt/call_duration", Tuning.Op.SET, HUNT_CALL_SEC)
+	Events.player_dashed.connect(_on_player_dashed)
+	Events.player_swung.connect(_on_player_swung)
 	var main_script: GDScript = load("res://main.gd")
 	var main_scene: PackedScene = load("res://main.tscn")
-	var modes_played: Array[Mode] = []
 	for index in seeds.size():
 		var run_seed := seeds[index]
-		var mode := MODES[index % MODES.size()]
-		modes_played.append(mode)
-		var levels := mode == Mode.LEVELS_LIFT or mode == Mode.LEVELS_HOLE
-		_use_hole = mode == Mode.LEVELS_HOLE
-		Tuning.add_modifier(MODE_SOURCE, RunState.LEVELS_KEY, Tuning.Op.SET, 1.0 if levels else 0.0)
-		Tuning.add_modifier(MODE_SOURCE, RunState.BIG_FLOORS_KEY, Tuning.Op.SET, 0.0 if mode == Mode.ARENAS else 1.0)
-		print("seed %d plays %s" % [run_seed, MODE_NAMES[mode]])
 		main_script.set(&"pending_seed", run_seed)
 		var scene := main_scene.instantiate()
 		tree.root.add_child(scene)
 		tree.current_scene = scene
 		await _play(scene, run_seed)
 		_release_all()
+		if index == seeds.size() - 1 and _failures.is_empty():
+			scene = await _restart_from_end_screen(scene, run_seed)
 		Engine.time_scale = 1.0
 		tree.paused = false
-		scene.queue_free()
+		if is_instance_valid(scene):
+			scene.queue_free()
 		await tree.process_frame
 		await tree.process_frame
 	Events.player_hit.disconnect(_on_player_hit)
-	Events.exit_taken.disconnect(_on_exit_taken)
-	Tuning.remove_modifiers(TUNING_SOURCE)
-	Tuning.remove_modifiers(MODE_SOURCE)
-	if _failures.is_empty() and modes_played.has(Mode.ARENAS) and (_calls_stopped == 0 or _calls_missed == 0):
-		_failures.append("the hunt was not exercised: %d calls stopped, %d missed" % [_calls_stopped, _calls_missed])
-	if _failures.is_empty() and _floors_cleared != _floors_expected:
-		_failures.append("%d floors finished, expected %d" % [_floors_cleared, _floors_expected])
-	if _failures.is_empty() and modes_played.has(Mode.LEVELS_LIFT) and (_exits_by_lift == 0 or _implants_from_cases == 0):
-		_failures.append("the levels were not exercised: %d lift rides, %d implants from cases" % [
-			_exits_by_lift, _implants_from_cases,
-		])
-	if _failures.is_empty() and modes_played.has(Mode.LEVELS_HOLE) and _exits_by_hole == 0:
-		_failures.append("no floor was left through the hole")
+	Events.player_dashed.disconnect(_on_player_dashed)
+	Events.player_swung.disconnect(_on_player_swung)
+	if _failures.is_empty() and _runs_won != seeds.size():
+		_failures.append("%d runs won, expected %d" % [_runs_won, seeds.size()])
+	if _failures.is_empty() and (_punches == 0 or _dashes == 0):
+		_failures.append("the input was not exercised: %d punches, %d dashes" % [_punches, _dashes])
+	if _failures.is_empty() and _restarts != 1:
+		_failures.append("the restart from the end screen was not exercised")
 	if _failures.is_empty():
-		print("SOAK DONE seeds=%d floors=%d hits_taken=%d calls_stopped=%d calls_missed=%d lift=%d hole=%d cases=%d" % [
-			seeds.size(), _floors_cleared, _hits_total, _calls_stopped, _calls_missed,
-			_exits_by_lift, _exits_by_hole, _implants_from_cases,
+		print("SOAK DONE seeds=%d runs_won=%d hits_taken=%d punches=%d dashes=%d restarts=%d" % [
+			seeds.size(), _runs_won, _hits_total, _punches, _dashes, _restarts,
 		])
 		return true
 	for failure in _failures:
@@ -126,15 +87,44 @@ func run(tree: SceneTree, seeds: Array[int], floor_limit_sec: float) -> bool:
 
 
 func _on_player_hit(_hit: HitInfo) -> void:
-	_hits_this_floor += 1
+	_hits_this_run += 1
 	_hits_total += 1
 
 
-func _on_exit_taken(kind: StringName) -> void:
-	if kind == ExitSpot.HOLE:
-		_exits_by_hole += 1
+func _on_player_dashed() -> void:
+	_dashes += 1
+
+
+func _on_player_swung() -> void:
+	_punches += 1
+
+
+## Presses R on the end screen of a finished run. The scene must reload itself and
+## start a run with the same seed. Returns the scene that is current afterwards.
+func _restart_from_end_screen(scene: Node, run_seed: int) -> Node:
+	for pressed: bool in [true, false]:
+		var event := InputEventAction.new()
+		event.action = &"drum_spin"
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await _tree.process_frame
+	for i in 10:
+		if _tree.current_scene != null and _tree.current_scene != scene:
+			break
+		await _tree.process_frame
+	var fresh := _tree.current_scene
+	if fresh == null or fresh == scene:
+		_failures.append("seed %d: R on the end screen did not reload the scene" % run_seed)
+		return scene if is_instance_valid(scene) else null
+	var director: RunDirector = fresh.get(&"director")
+	if director == null or director.run == null or director.run.run_seed != run_seed:
+		_failures.append("seed %d: the scene reloaded by R does not run the same seed" % run_seed)
+	elif director.state != RunDirector.State.FIGHT:
+		_failures.append("seed %d: the scene reloaded by R is not in a fight" % run_seed)
 	else:
-		_exits_by_lift += 1
+		_restarts += 1
+		print("seed %d: R on the end screen started the same run again" % run_seed)
+	return fresh
 
 
 func _play(scene: Node, run_seed: int) -> void:
@@ -142,177 +132,95 @@ func _play(scene: Node, run_seed: int) -> void:
 	var player: Node3D = scene.get(&"player")
 	var waves: WaveDirector = scene.get(&"waves")
 	var arena: Arena = scene.get(&"arena")
-	var loadout: Node = scene.get(&"loadout")
-	var hunt: Node = scene.get(&"hunt")
-	var exits: ExitDirector = scene.get(&"exits")
-	var picks := RandomNumberGenerator.new()
-	picks.seed = run_seed
-	var levels := director.run.is_levels
-	var floor_time := 0.0
+	var health := player.get_node(^"Health") as Health
+	var room_time := 0.0
 	var frame := 0
-	var floor_plan := director.run.current()
-	_floors_expected += director.run.floors.size()
-	_hits_this_floor = 0
+	_hits_this_run = 0
+	_telegraphs.clear()
 
 	while true:
 		await _tree.physics_frame
 		frame += 1
-		var health := player.get_node(^"Health") as Health
 		health.heal(1000.0)
-
 		match director.state:
 			RunDirector.State.FIGHT:
-				if director.run.current() != floor_plan:
-					# A level ends by an exit, with no choice in between: count it here.
-					if levels:
-						_report_floor(run_seed, floor_plan, director, floor_time, hunt)
-					floor_plan = director.run.current()
-					floor_time = 0.0
-					_hits_this_floor = 0
-				floor_time += TICK * Engine.time_scale
-				if levels:
-					_play_level(frame, player, waves, arena, loadout, hunt, exits)
-				else:
-					_fight(frame, player, waves, arena, loadout, hunt, _nearest_enemy(player, waves, true))
-				if floor_time > _floor_limit_sec:
-					_failures.append("seed %d: floor %s not finished in %d s; alive: %s" % [
-						run_seed, director.run.current().describe(), int(_floor_limit_sec),
+				var step := TICK * Engine.time_scale
+				room_time += step
+				_fight(frame, step, player, waves, arena)
+				if room_time > _room_limit_sec:
+					_failures.append("seed %d: room %s not finished in %d s; alive: %s" % [
+						run_seed, director.room_info().get("layout", "?"), int(_room_limit_sec),
 						_describe_enemies(waves, player),
 					])
 					return
-			RunDirector.State.CHOOSING:
-				_release_all()
-				if levels:
-					_implants_from_cases += 1
-				else:
-					_report_floor(run_seed, floor_plan, director, floor_time, hunt)
-				var offer := director.current_offer()
-				if not director.choose_index(picks.randi() % offer.size()):
-					_failures.append("seed %d: could not take an implant on floor %d" % [run_seed, floor_plan.number])
-					return
 			RunDirector.State.VICTORY:
-				_report_floor(run_seed, floor_plan, director, floor_time, hunt)
-				print("seed %d: victory, implants: %s" % [run_seed, ", ".join(PackedStringArray(director.run.owned))])
+				_runs_won += 1
+				print("seed %d: victory in room %s, %.1f s, hits taken %d, kills %d" % [
+					run_seed, director.room_info().get("layout", "?"), room_time, _hits_this_run,
+					director.run.kills,
+				])
 				return
 			RunDirector.State.DEAD:
-				_failures.append("seed %d: the bot died on floor %d although it is healed every tick" % [run_seed, floor_plan.number])
+				_failures.append("seed %d: the bot died although it is healed every tick" % run_seed)
 				return
 			_:
-				pass
+				_release_all()
 
 
-## One tick on a level: fight whoever is awake; with nobody awake, go where the
-## floor has something to give, and then leave.
-func _play_level(
-	frame: int, player: Node3D, waves: WaveDirector, arena: Arena, loadout: Node, hunt: Node,
-	exits: ExitDirector
-) -> void:
-	var awake := _nearest_enemy(player, waves, false)
-	if awake != null:
-		_fight(frame, player, waves, arena, loadout, hunt, awake)
+func _fight(frame: int, step: float, player: Node3D, waves: WaveDirector, arena: Arena) -> void:
+	var away := _danger(step, player, waves)
+	if away != Vector3.ZERO:
+		# Out of the blow first: run from it and dash.
+		_aim(player, away)
+		_set_move(away)
+		_set_action(&"punch", false)
+		_set_action(&"dash", frame % 2 == 0)
 		return
-	_set_action(&"melee", false)
 	_set_action(&"dash", false)
-	var gun: Node = loadout.get(&"gun")
-	var ammo := int(gun.get(&"ammo")) if gun != null else 0
-
-	# What a carrier left behind, then the carriers themselves.
-	var case := _nearest_in_group(player, ImplantCase.GROUP)
-	if case != null:
-		_set_action(&"shoot", false)
-		_walk_to(player, arena, case.global_position)
-		return
-	var carrier := _nearest_in_group(player, &"carriers")
-	if carrier != null:
-		_set_action(&"shoot", false)
-		_walk_to(player, arena, carrier.global_position)
-		return
-
-	var slab: Node3D = null
-	if _use_hole:
-		for candidate in exits.get_slabs():
-			slab = candidate
-	if slab != null:
-		_leave_through(frame, player, waves, arena, slab, ammo)
-		return
-	_set_action(&"shoot", false)
-	if exits.has_lift():
-		_leave_by_lift(player, arena, exits)
-	else:
+	var target := _nearest_enemy(player, waves)
+	if target == null:
 		_release_all()
-
-
-func _leave_by_lift(player: Node3D, arena: Arena, exits: ExitDirector) -> void:
-	var spot: ExitSpot = null
-	for candidate in arena.layout.exits:
-		if candidate.kind == ExitSpot.LIFT:
-			spot = candidate
-	var is_open := exits.lift_state == ExitDirector.LiftState.OPEN or exits.lift_state == ExitDirector.LiftState.CLOSING
-	var point := spot.position + spot.facing * (-LIFT_RIDE_STEP if is_open else LIFT_WAIT_STEP)
-	var goal := arena.to_global(Vector3(point.x, 0.0, point.y))
-	if is_open:
-		# The cabin is behind the doors, which the route finder knows nothing about: walk straight in.
-		var front := spot.position + spot.facing * LIFT_WAIT_STEP
-		var front_world := arena.to_global(Vector3(front.x, 0.0, front.y))
-		var local := arena.to_local(player.global_position)
-		var offset := Vector2(local.x, local.z) - spot.position
-		var out := offset.dot(spot.facing)
-		var aside := absf(offset.dot(Vector2(-spot.facing.y, spot.facing.x)))
-		if out > DOOR_REACH or aside > DOOR_ASIDE:
-			_walk_to(player, arena, front_world)
-		else:
-			_aim(player, goal - player.global_position)
-			_set_move(goal - player.global_position)
 		return
-	_walk_to(player, arena, goal)
-
-
-## From this near in front of the doors, and this near to their middle, the bot walks straight into the cabin.
-const DOOR_REACH := 2.5
-const DOOR_ASIDE := 1.2
-
-
-## A whole slab is shot from a few metres; a broken one is walked into. With an
-## empty gun the bot goes and wakes somebody: a swing loads a round.
-func _leave_through(
-	frame: int, player: Node3D, waves: WaveDirector, arena: Arena, slab: Node3D, ammo: int
-) -> void:
-	if slab.call(&"is_broken"):
-		_set_action(&"shoot", false)
-		_aim(player, slab.global_position - player.global_position)
-		if arena.nav.is_walkable_line(player.global_position, slab.global_position):
-			_set_move(slab.global_position - player.global_position)
-		else:
-			_walk_to(player, arena, slab.global_position)
-		return
-	if ammo <= 0:
-		_set_action(&"shoot", false)
-		var sleeper := _nearest_enemy(player, waves, true)
-		if sleeper != null:
-			_walk_to(player, arena, sleeper.global_position)
-		return
-	var to_slab := _flat(slab.global_position - player.global_position)
-	var in_range := to_slab.length() <= SLAB_RANGE and to_slab.length() > 1.5 \
-		and arena.nav.is_walkable_line(player.global_position, slab.global_position)
-	if in_range:
-		_set_move(Vector3.ZERO)
-		_aim(player, to_slab)
-		_set_action(&"shoot", frame % 2 == 0)
-	else:
-		_set_action(&"shoot", false)
-		if to_slab.length() <= 1.5:
-			# Standing on it: step back the way the room allows.
-			_set_move(-to_slab if to_slab.length() > 0.05 else Vector3.RIGHT)
-		else:
-			_walk_to(player, arena, slab.global_position)
-
-
-func _walk_to(player: Node3D, arena: Arena, goal: Vector3) -> void:
+	var to_target := _flat(target.global_position - player.global_position)
+	var distance := to_target.length()
+	_aim(player, to_target)
+	# Walk along the room's route; stand still once the fists reach.
 	var move := Vector3.ZERO
-	if _flat(goal - player.global_position).length() > ARRIVED:
-		move = _next_step(player, _route(arena, player.global_position, goal))
-	_aim(player, move)
+	if distance > PUNCH_DISTANCE:
+		move = _next_step(player, _route(arena, player.global_position, target.global_position))
 	_set_move(move)
+	# Pulse: pressed on even frames, released on odd ones, so every press is a new press.
+	_set_action(&"punch", frame % 2 == 0 and distance <= PUNCH_DISTANCE + 0.3)
+
+
+## Which way to get out of an attack that is about to land; zero when there is none.
+func _danger(step: float, player: Node3D, waves: WaveDirector) -> Vector3:
+	var away := Vector3.ZERO
+	for enemy in waves.get_enemies():
+		if not is_instance_valid(enemy):
+			continue
+		var offset := _flat(player.global_position - enemy.global_position)
+		var brute := enemy as Brute
+		if brute != null:
+			if brute.state != Brute.State.TELEGRAPH:
+				_telegraphs.erase(brute.get_instance_id())
+				continue
+			var shown: float = _telegraphs.get(brute.get_instance_id(), 0.0) + step
+			_telegraphs[brute.get_instance_id()] = shown
+			var left := brute.tune(&"brute/telegraph") - shown
+			var from_centre := _flat(player.global_position - brute.slam_centre())
+			if left <= SLAM_FLEE_SEC and from_centre.length() < brute.tune(&"brute/slam_radius") + SLAM_MARGIN:
+				away += from_centre.normalized() if from_centre.length() > 0.05 else Vector3.BACK
+			continue
+		var creep := enemy as Creep
+		if creep != null and creep.state == Creep.State.WINDUP and offset.length() < CREEP_DANGER:
+			# Sideways: the lunge goes straight along the line it was aimed on.
+			var aside := Vector3(-offset.z, 0.0, offset.x)
+			away += aside.normalized() if aside.length() > 0.05 else Vector3.RIGHT
+	for known: int in _telegraphs.keys():
+		if not is_instance_id_valid(known):
+			_telegraphs.erase(known)
+	return away.normalized() if away.length() > 0.05 else Vector3.ZERO
 
 
 ## Which way to walk along a route: towards its first waypoint that is not underfoot.
@@ -334,76 +242,8 @@ func _aim(player: Node3D, direction: Vector3) -> void:
 		player.call(&"set_aim_override", flat.normalized())
 
 
-func _nearest_in_group(player: Node3D, group: StringName) -> Node3D:
-	var best: Node3D = null
-	var best_distance := INF
-	for node: Node in _tree.get_nodes_in_group(group):
-		var node_3d := node as Node3D
-		if node_3d == null or not node_3d.is_inside_tree() or node_3d.is_queued_for_deletion():
-			continue
-		var health := node_3d.get_node_or_null(^"Health") as Health
-		if health != null and health.is_dead():
-			continue
-		var distance := node_3d.global_position.distance_squared_to(player.global_position)
-		if distance < best_distance:
-			best_distance = distance
-			best = node_3d
-	return best
-
-
-func _fight(
-	frame: int, player: Node3D, _waves: WaveDirector, arena: Arena, loadout: Node, hunt: Node,
-	target: Node3D
-) -> void:
-	if target == null:
-		_release_all()
-		return
-	var to_target := target.global_position - player.global_position
-	to_target.y = 0.0
-	var distance := to_target.length()
-	var gun: Node = loadout.get(&"gun")
-	var has_ammo: bool = gun != null and int(gun.get(&"ammo")) > 0
-	# A calling loudspeaker comes before the enemies: aim at it instead.
-	var speaker := _speaker_to_shoot(player, arena, hunt) if has_ammo else null
-	var aim := to_target
-	if speaker != null:
-		aim = speaker.global_position - player.global_position
-		aim.y = 0.0
-	if aim.length() > 0.01 and player.has_method(&"set_aim_override"):
-		player.call(&"set_aim_override", aim.normalized())
-
-	# Walk along the room's route; stand still once in melee range.
-	var move := Vector3.ZERO
-	if distance > MELEE_DISTANCE:
-		move = _next_step(player, _route(arena, player.global_position, target.global_position))
-	_set_move(move)
-
-	# Pulse: pressed on even frames, released on odd ones, so every press is a new press.
-	var down := frame % 2 == 0
-	_set_action(&"melee", down and speaker == null and distance <= MELEE_DISTANCE + 0.4)
-	var clear_shot := arena.nav.is_walkable_line(player.global_position, target.global_position)
-	var shoot_enemy := has_ammo and clear_shot and distance >= SHOOT_MIN_DISTANCE
-	_set_action(&"shoot", down and (speaker != null or shoot_enemy))
-	var dash_period := int(DASH_EVERY_SEC * 60.0)
-	_set_action(&"dash", frame % dash_period == 0)
-
-
-## The loudspeaker that is calling for reinforcements, when the bot has a line to it.
-func _speaker_to_shoot(player: Node3D, arena: Arena, hunt: Node) -> Node3D:
-	if hunt == null or not hunt.has_method(&"calling_speaker"):
-		return null
-	var speaker: Node3D = hunt.call(&"calling_speaker")
-	if speaker == null:
-		return null
-	var in_front := speaker.global_position - speaker.global_basis.z * SPEAKER_CLEARANCE
-	if not arena.nav.is_walkable_line(player.global_position, in_front):
-		return null
-	return speaker
-
-
-## The nearest enemy that fights. With none and `or_idle`, the nearest one of any
-## kind: on a big floor that is a sleeping group, and walking up to it wakes it.
-func _nearest_enemy(player: Node3D, waves: WaveDirector, or_idle: bool) -> Node3D:
+## The nearest enemy that is past its spawn mark; with none, the nearest one of any kind.
+func _nearest_enemy(player: Node3D, waves: WaveDirector) -> Node3D:
 	var best: Node3D = null
 	var best_distance := INF
 	var best_idle: Node3D = null
@@ -420,9 +260,7 @@ func _nearest_enemy(player: Node3D, waves: WaveDirector, or_idle: bool) -> Node3
 		if distance < best_distance:
 			best_distance = distance
 			best = enemy
-	if best != null or not or_idle:
-		return best
-	return best_idle
+	return best if best != null else best_idle
 
 
 func _set_move(direction: Vector3) -> void:
@@ -451,24 +289,6 @@ func _release_all() -> void:
 	for action in MOVE_ACTIONS + PULSE_ACTIONS:
 		if Input.is_action_pressed(action):
 			Input.action_release(action)
-
-
-func _report_floor(
-	run_seed: int, plan: FloorPlan, director: RunDirector, floor_time: float, hunt: Node
-) -> void:
-	_floors_cleared += 1
-	var owned := director.run.owned.size()
-	var stopped := 0
-	var missed := 0
-	# On a level the hunt has already started the next floor from zero.
-	if hunt != null and not plan.is_level():
-		stopped = int(hunt.get(&"calls_interrupted"))
-		missed = int(hunt.get(&"calls_completed"))
-	_calls_stopped += stopped
-	_calls_missed += missed
-	print("seed %d floor %s: %.1f s, hits taken %d, implants %d, calls stopped %d, missed %d" % [
-		run_seed, plan.describe(), floor_time, _hits_this_floor, owned, stopped, missed,
-	])
 
 
 func _describe_enemies(waves: WaveDirector, player: Node3D) -> String:

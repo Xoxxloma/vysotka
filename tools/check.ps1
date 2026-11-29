@@ -4,7 +4,7 @@
 #   powershell -ExecutionPolicy Bypass -File tools\check.ps1 -Filter test_core   # tests only matching a name
 #
 # Steps: import -> project references -> script compilation -> tests -> smoke run of the
-# main scene -> soak (a bot plays three whole runs; skipped with -Filter).
+# main scene -> soak (a bot plays a run on each of four seeds; skipped with -Filter).
 # Logs of every step land in .logs\check-<pid>\ (git-ignored); the path is printed at the end.
 param(
     [string]$Filter = "",
@@ -114,17 +114,16 @@ Invoke-Step -Name "3-compile" -Exe $godot `
 
 $testArgs = @("--headless", "--path", $game, "--fixed-fps", "60", "--script", "res://tests/test_runner.gd")
 if ($Filter) { $testArgs += @("--", $Filter) }
-# The acceptance suites start the real main scene several hundred times: minutes, not seconds.
-Invoke-Step -Name "4-tests" -Exe $godot -Arguments $testArgs -TimeoutSec 480 `
+Invoke-Step -Name "4-tests" -Exe $godot -Arguments $testArgs -TimeoutSec 300 `
     -MustMatch @('^Planned: \d+', '^Results: \d+ passed, \d+ failed')
 
 Invoke-Step -Name "5-smoke" -Exe $godot -MustMatch @('^SMOKE DONE') `
     -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $smoke, "--", "$SmokeFrames")
 
-# A bot plays three whole runs of the real scene through real input: catches floors
+# A bot plays whole runs of the real scene through real input: catches rooms
 # that never clear and errors that only show up when systems meet.
 if (-not $Filter) {
-    Invoke-Step -Name "6-soak" -Exe $godot -TimeoutSec 600 -MustMatch @('^SOAK DONE') `
+    Invoke-Step -Name "6-soak" -Exe $godot -TimeoutSec 240 -MustMatch @('^SOAK DONE') `
         -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $soak, "--", "seeds=1,2,3,4")
 }
 

@@ -5,7 +5,8 @@
 ## The first read registers the key with its default; the debug HUD lists every
 ## registered key and edits its base value with `set_value`. Never cache the result.
 ##
-## Implants change numbers through modifiers, not by writing base values:
+## Systems of the run (psychosis, rage, a glitch) change numbers through modifiers,
+## not by writing base values:
 ##     effective = (base + sum of ADD) * product of MUL, or the last SET when one exists.
 ## Modifiers belong to a source id and are removed with that id, so a new run
 ## starts clean without touching what the author tuned in the HUD.
@@ -75,7 +76,7 @@ func reset_all() -> void:
 		set_value(key, _defaults[key])
 
 
-## Adds a modifier owned by `source` (an implant id). The key does not have to be
+## Adds a modifier owned by `source` (the id of whoever added it). The key does not have to be
 ## registered yet: the modifier applies as soon as somebody reads it.
 func add_modifier(source: StringName, key: StringName, op: Op, value: float) -> void:
 	if not _modifiers.has(key):
@@ -100,7 +101,7 @@ func remove_modifiers(source: StringName) -> void:
 
 
 ## Removes the modifiers of every source whose id starts with `prefix`
-## (all implants: "implant:").
+## (everything one system added under ids like "psychosis:...").
 func remove_modifiers_with_prefix(prefix: String) -> void:
 	var sources: Dictionary[StringName, bool] = {}
 	for key: StringName in _modifiers:

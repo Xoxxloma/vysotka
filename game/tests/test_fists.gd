@@ -1,0 +1,393 @@
+extends TestCase
+
+const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
+const CREEP_SCENE := preload("res://enemies/creep.tscn")
+const PLAYER_SCENE := preload("res://player/player.tscn")
+
+## Longer than fists/windup: the punch has landed.
+const PUNCH_FRAMES := 6
+const SETTLE_FRAMES := 3
+const SOURCE := &"test_fists"
+## What a dummy starts with (dummy/hp).
+const DUMMY_HP := 60.0
+
+
+class AimStub:
+	extends Node3D
+
+	var direction: Vector3 = Vector3.FORWARD
+
+	func get_aim_direction() -> Vector3:
+		return direction
+
+
+## Owner that can dash, die and lose control, like the player.
+class OwnerStub:
+	extends AimStub
+
+	var dashing: bool = false
+	var control_enabled: bool = true
+	var health: Health
+
+	func _init() -> void:
+		health = Health.new()
+		health.name = "Health"
+		add_child(health)
+
+	func is_dashing() -> bool:
+		return dashing
+
+
+var _aim: AimStub
+
+
+## Fists under a stub owner standing at the origin and aiming at -Z.
+func _make_fists(owner_stub: AimStub = null) -> Fists:
+	Tuning.remove_modifiers(SOURCE)
+	_aim = owner_stub if owner_stub != null else AimStub.new()
+	var fists := Fists.new()
+	fists.name = "Fists"
+	_aim.add_child(fists)
+	add_node(_aim)
+	return fists
+
+
+func _make_dummy(at: Vector3, respawn: bool = false) -> Dummy:
+	var dummy := DUMMY_SCENE.instantiate() as Dummy
+	dummy.respawn = respawn
+	dummy.position = at
+	add_node(dummy)
+	return dummy
+
+
+func _make_wall(at: Vector3, size: Vector3) -> StaticBody3D:
+	var wall := StaticBody3D.new()
+	wall.collision_layer = Layers.WORLD
+	wall.collision_mask = 0
+	var shape := BoxShape3D.new()
+	shape.size = size
+	var collider := CollisionShape3D.new()
+	collider.shape = shape
+	wall.add_child(collider)
+	wall.position = at
+	add_node(wall)
+	return wall
+
+
+func test_fists_take_aim_from_parent() -> bool:
+	var fists := _make_fists()
+	await physics_frames(SETTLE_FRAMES)
+	check(fists.aimer == _aim, "nearest parent with get_aim_direction() becomes the aimer")
+	_aim.direction = Vector3(3.0, 5.0, 0.0)
+	check(fists.aim_direction().is_equal_approx(Vector3.RIGHT), "aim is flattened and normalized")
+	check_near(fists.attack_origin().y, 1.0, "attacks start 1 m above the floor")
+	return true
+
+
+func test_fists_without_aimer_use_own_forward() -> bool:
+	Tuning.remove_modifiers(SOURCE)
+	var fists := Fists.new()
+	fists.rotation.y = PI * 0.5
+	add_node(fists)
+	# -Z turned by 90 degrees is -X.
+	var ahead := _make_dummy(Vector3(-1.5, 0.0, 0.0))
+	var aside := _make_dummy(Vector3(0.0, 0.0, -1.5))
+	await physics_frames(SETTLE_FRAMES)
+	check(fists.aimer == null, "no aimer found")
+	check(fists.try_swing(), "punches without an aimer")
+	await physics_frames(PUNCH_FRAMES)
+	check_near(ahead.health.hp, DUMMY_HP - 10.0, "the punch goes along the node's own -Z")
+	check_near(aside.health.hp, DUMMY_HP, "and not where an aimer would have pointed")
+	return true
+
+
+func test_numbers_come_from_the_rules() -> bool:
+	_make_fists()
+	await physics_frames(1)
+	for key: StringName in Fists.TUNING:
+		check(Tuning.has_key(key), "fists key `%s` is registered before the first punch" % key)
+	# Rules, section 2 and the Numbers table: one punch for now.
+	var expected: Dictionary[StringName, float] = {
+		&"fists/damage": 10.0, &"fists/range": 2.2, &"fists/arc_deg": 110.0,
+		&"fists/interval": 0.28, &"fists/knockback": 3.0, &"fists/damage_scale": 1.0,
+	}
+	for key: StringName in expected:
+		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
+	return true
+
+
+func test_punch_hits_only_inside_arc_and_range() -> bool:
+	var fists := _make_fists()
+	var front := _make_dummy(Vector3(0.0, 0.0, -1.5))
+	var behind := _make_dummy(Vector3(0.0, 0.0, 1.5))
+	var side := _make_dummy(Vector3(1.5, 0.0, 0.0))
+	var far := _make_dummy(Vector3(0.0, 0.0, -6.0))
+	# 50 degrees off the aim: inside the half arc of 55.
+	var edge_in := _make_dummy(Vector3(sin(deg_to_rad(50.0)) * 1.6, 0.0, -cos(deg_to_rad(50.0)) * 1.6))
+	# 60 degrees off the aim on the other side: outside it.
+	var edge_out := _make_dummy(Vector3(-sin(deg_to_rad(60.0)) * 1.6, 0.0, -cos(deg_to_rad(60.0)) * 1.6))
+	await physics_frames(SETTLE_FRAMES)
+	var landed: Array[Hurtbox] = []
+	var kinds: Array[StringName] = []
+	fists.hit_landed.connect(func(hurtbox: Hurtbox, hit: HitInfo) -> void:
+		landed.append(hurtbox)
+		kinds.append(hit.kind)
+	)
+
+	check(fists.try_swing(), "punch started")
+	check_near(front.health.hp, DUMMY_HP, "nothing lands before the windup ends")
+	await physics_frames(PUNCH_FRAMES)
+	check_near(front.health.hp, DUMMY_HP - 10.0, "target in the arc took fists/damage")
+	check_near(edge_in.health.hp, DUMMY_HP - 10.0, "target 50 degrees off the aim is inside the 110 degree arc")
+	check_near(edge_out.health.hp, DUMMY_HP, "target 60 degrees off the aim is outside it")
+	check_near(behind.health.hp, DUMMY_HP, "target behind is not hit")
+	check_near(side.health.hp, DUMMY_HP, "target at 90 degrees is outside the arc")
+	check_near(far.health.hp, DUMMY_HP, "target beyond fists/range is not hit")
+	check_eq(landed.size(), 2, "hit_landed once for each target in the arc")
+	check(landed.has(front.hurtbox) and landed.has(edge_in.hurtbox), "and for nobody else")
+	check_eq(kinds, [HitInfo.KIND_MELEE, HitInfo.KIND_MELEE] as Array[StringName], "a punch is a melee hit")
+	return true
+
+
+func test_punch_hits_each_target_once_and_reports_the_count() -> bool:
+	var fists := _make_fists()
+	var left := _make_dummy(Vector3(-0.6, 0.0, -1.4))
+	var right := _make_dummy(Vector3(0.6, 0.0, -1.4))
+	await physics_frames(SETTLE_FRAMES)
+	var resolved: Array[Vector2i] = []
+	fists.swing_resolved.connect(func(hits: int, kills: int) -> void: resolved.append(Vector2i(hits, kills)))
+	fists.try_swing()
+	await physics_frames(PUNCH_FRAMES)
+	check_near(left.health.hp, DUMMY_HP - 10.0, "left target hit once")
+	check_near(right.health.hp, DUMMY_HP - 10.0, "right target hit once")
+	check_eq(str(resolved), str([Vector2i(2, 0)]), "the punch reports two hits and no kill")
+	return true
+
+
+func test_punch_pushes_lightly_away_from_the_player() -> bool:
+	var fists := _make_fists()
+	var dummy := _make_dummy(Vector3(0.9, 0.0, -1.2))
+	await physics_frames(SETTLE_FRAMES)
+	var hits: Array[HitInfo] = []
+	fists.hit_landed.connect(func(_hurtbox: Hurtbox, hit: HitInfo) -> void: hits.append(hit))
+	fists.try_swing()
+	await physics_frames(PUNCH_FRAMES)
+	check_eq(hits.size(), 1, "the punch landed")
+	if hits.size() == 1:
+		var away := Vector3(0.9, 0.0, -1.2).normalized()
+		check_near(hits[0].knockback, 3.0, "fists/knockback: 3 m/s")
+		check(hits[0].direction.is_equal_approx(away), "the push goes from the player to the target, got %s" % hits[0].direction)
+		check(hits[0].source == _aim, "the owner is the source of the hit")
+	return true
+
+
+func test_damage_is_made_by_player_damage() -> bool:
+	var fists := _make_fists()
+	var dummy := _make_dummy(Vector3(0.0, 0.0, -1.5))
+	await physics_frames(SETTLE_FRAMES)
+	# Psychosis: every source of the player's damage.
+	Tuning.add_modifier(SOURCE, &"player/damage_scale", Tuning.Op.MUL, 1.5)
+	fists.try_swing()
+	await physics_frames(PUNCH_FRAMES)
+	check_near(dummy.health.hp, DUMMY_HP - 15.0, "player/damage_scale 1.5 makes a punch 15")
+	await seconds(0.3)
+	# Rage: the fists only.
+	Tuning.add_modifier(SOURCE, &"fists/damage_scale", Tuning.Op.MUL, 2.0)
+	fists.try_swing()
+	await physics_frames(PUNCH_FRAMES)
+	check_near(dummy.health.hp, DUMMY_HP - 15.0 - 30.0, "and with fists/damage_scale 2 the next one is 30")
+	Tuning.remove_modifiers(SOURCE)
+	await seconds(0.3)
+	fists.try_swing()
+	await physics_frames(PUNCH_FRAMES)
+	check_near(dummy.health.hp, DUMMY_HP - 15.0 - 30.0 - 10.0, "without modifiers a punch is 10 again")
+	return true
+
+
+func test_interval_between_punches() -> bool:
+	var fists := _make_fists()
+	await physics_frames(SETTLE_FRAMES)
+	var swings := [0]
+	fists.swing_started.connect(func() -> void: swings[0] += 1)
+	check(fists.try_swing(), "first punch")
+	check(not fists.try_swing(), "a second punch at once is refused")
+	await seconds(0.2)
+	check(not fists.try_swing(), "still too early 0.2 s after the first")
+	await seconds(0.1)
+	check(fists.try_swing(), "punches again once fists/interval (0.28 s) has passed")
+	check_eq(swings[0], 2, "swing_started once per punch")
+	return true
+
+
+func test_press_is_buffered_briefly() -> bool:
+	var fists := _make_fists()
+	await physics_frames(SETTLE_FRAMES)
+	var swings := [0]
+	fists.swing_started.connect(func() -> void: swings[0] += 1)
+
+	fists.try_swing()
+	await seconds(0.05)
+	fists.press()
+	await seconds(0.35)
+	check_eq(swings[0], 1, "a press 0.23 s before the fists are ready is dropped")
+
+	check(fists.try_swing(), "second punch")
+	await seconds(0.22)
+	fists.press()
+	await seconds(0.15)
+	check_eq(swings[0], 3, "a press 0.06 s before the fists are ready is kept and punches")
+	return true
+
+
+func test_punch_action_punches_and_disabled_fists_ignore_it() -> bool:
+	var fists := _make_fists()
+	await physics_frames(SETTLE_FRAMES)
+	var swings := [0]
+	fists.swing_started.connect(func() -> void: swings[0] += 1)
+
+	fists.enabled = false
+	Input.action_press(&"punch")
+	await physics_frames(SETTLE_FRAMES)
+	Input.action_release(&"punch")
+	await physics_frames(SETTLE_FRAMES)
+	check_eq(swings[0], 0, "disabled fists ignore the punch action")
+
+	fists.enabled = true
+	Input.action_press(&"punch")
+	await physics_frames(SETTLE_FRAMES)
+	Input.action_release(&"punch")
+	check_eq(swings[0], 1, "enabled fists punch on the punch action")
+	return true
+
+
+func test_punch_does_not_reach_through_walls() -> bool:
+	var fists := _make_fists()
+	var covered := _make_dummy(Vector3(0.0, 0.0, -1.8))
+	var open := _make_dummy(Vector3(1.2, 0.0, -1.2))
+	# Thin wall between the player and `covered` only.
+	_make_wall(Vector3(-0.5, 1.0, -0.9), Vector3(1.6, 3.0, 0.2))
+	await physics_frames(SETTLE_FRAMES)
+	fists.try_swing()
+	await physics_frames(PUNCH_FRAMES)
+	check_near(covered.health.hp, DUMMY_HP, "target behind a wall is not hit")
+	check_near(open.health.hp, DUMMY_HP - 10.0, "target in the open is hit by the same punch")
+	return true
+
+
+func test_punch_is_reported_for_sound() -> bool:
+	var fists := _make_fists()
+	await physics_frames(SETTLE_FRAMES)
+	var heard := [0]
+	var on_swing := func() -> void: heard[0] += 1
+	Events.player_swung.connect(on_swing)
+	fists.try_swing()
+	fists.try_swing()
+	check_eq(heard[0], 1, "Events.player_swung once per started punch")
+	Events.player_swung.disconnect(on_swing)
+	return true
+
+
+func test_punch_pressed_during_dash_comes_out_after_it() -> bool:
+	var stub := OwnerStub.new()
+	var fists := _make_fists(stub)
+	var dummy := _make_dummy(Vector3(0.0, 0.0, -1.5))
+	await physics_frames(SETTLE_FRAMES)
+	var swings := [0]
+	fists.swing_started.connect(func() -> void: swings[0] += 1)
+
+	stub.dashing = true
+	fists.press()
+	check(not fists.try_swing(), "a direct punch is refused during the dash")
+	# Longer than the buffer (0.1 s): the press must outlive the whole dash.
+	await seconds(0.3)
+	check_eq(swings[0], 0, "no punch while the dash is running")
+	check_near(dummy.health.hp, DUMMY_HP, "no damage out of the dash")
+	stub.dashing = false
+	await physics_frames(2)
+	check_eq(swings[0], 1, "the punch pressed during the dash starts right after it")
+	return true
+
+
+func test_disabling_cancels_punch_in_windup() -> bool:
+	var fists := _make_fists()
+	var dummy := _make_dummy(Vector3(0.0, 0.0, -1.5))
+	await physics_frames(SETTLE_FRAMES)
+	var resolved := [0]
+	fists.swing_resolved.connect(func(_hits: int, _kills: int) -> void: resolved[0] += 1)
+	check(fists.try_swing(), "punch started")
+	await physics_frames(1)
+	fists.enabled = false
+	await physics_frames(PUNCH_FRAMES)
+	check_near(dummy.health.hp, DUMMY_HP, "a punch cancelled in its windup deals no damage")
+	check_eq(resolved[0], 0, "it never lands")
+	fists.enabled = true
+	check(not fists.try_swing(), "the cancelled punch still spent its interval")
+	return true
+
+
+func test_punch_of_dead_owner_deals_no_damage() -> bool:
+	var stub := OwnerStub.new()
+	var fists := _make_fists(stub)
+	var dummy := _make_dummy(Vector3(0.0, 0.0, -1.5))
+	await physics_frames(SETTLE_FRAMES)
+	check(fists.try_swing(), "punch started")
+	# Dies in the windup; nobody has disabled the fists.
+	stub.health.apply_hit(HitInfo.make(99.0, HitInfo.KIND_CONTACT))
+	await physics_frames(PUNCH_FRAMES)
+	check_near(dummy.health.hp, DUMMY_HP, "the punch of an owner who died in the windup deals no damage")
+	return true
+
+
+func test_owner_without_control_does_not_punch() -> bool:
+	var stub := OwnerStub.new()
+	var fists := _make_fists(stub)
+	await physics_frames(SETTLE_FRAMES)
+	var swings := [0]
+	fists.swing_started.connect(func() -> void: swings[0] += 1)
+	stub.control_enabled = false
+	Input.action_press(&"punch")
+	await physics_frames(SETTLE_FRAMES)
+	Input.action_release(&"punch")
+	await physics_frames(SETTLE_FRAMES)
+	check_eq(swings[0], 0, "no punch while the owner's control is off (an end screen is open)")
+	stub.control_enabled = true
+	await seconds(0.3)
+	check_eq(swings[0], 0, "and the press made then does not come out later")
+	Input.action_press(&"punch")
+	await physics_frames(SETTLE_FRAMES)
+	Input.action_release(&"punch")
+	check_eq(swings[0], 1, "with control back the fists punch again")
+	return true
+
+
+func test_player_kills_a_creep_with_three_punches() -> bool:
+	Tuning.remove_modifiers(SOURCE)
+	var player := PLAYER_SCENE.instantiate() as Player
+	add_node(player)
+	player.set_aim_override(Vector3.FORWARD)
+	# No target: the creep stands and takes it.
+	var creep := CREEP_SCENE.instantiate() as Creep
+	creep.setup(null, null)
+	creep.position = Vector3(0.0, 0.0, -1.5)
+	add_node(creep)
+	await physics_frames(SETTLE_FRAMES)
+	var deaths: Array[HitInfo] = []
+	var on_died := func(enemy: Node3D, hit: HitInfo) -> void:
+		if enemy == creep:
+			deaths.append(hit)
+	Events.enemy_died.connect(on_died)
+	var punches := 0
+	for i in 3:
+		check(is_instance_valid(creep) and not creep.health.is_dead(), "the creep is alive before punch %d" % (i + 1))
+		Input.action_press(&"punch")
+		await physics_frames(2)
+		Input.action_release(&"punch")
+		punches += 1
+		# Rules: not less than 0.28 s between punches.
+		await seconds(0.32)
+	Events.enemy_died.disconnect(on_died)
+	check_eq(deaths.size(), 1, "a creep of 30 hp dies from three punches of 10")
+	if deaths.size() == 1:
+		check_eq(deaths[0].kind, HitInfo.KIND_MELEE, "killed by a punch")
+		check(deaths[0].source == player, "by the player")
+	return true

@@ -95,7 +95,7 @@ var separation_enabled: bool = true
 var target: Node3D
 ## Route grid for this body's radius.
 var nav: RoomNav
-## The room's grid as it was passed to setup(): what summoned enemies get.
+## The room's grid as it was passed to setup(): the bounds its telegraphs are cut to.
 var room_nav: RoomNav
 ## Flat unit vector the enemy looks along.
 var facing: Vector3 = Vector3.FORWARD
