@@ -17,6 +17,9 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 ## How long `enemy` stays in `state` once it gets there (the first time within `limit`).
 func _state_time(enemy: Enemy, state: int, limit: float) -> float:
 	var until := clock.now + limit
+	# A state already under way is let pass: only a whole one is measured.
+	while is_instance_valid(enemy) and enemy.get(&"state") == state and clock.now < until:
+		await physics_frames(1)
 	while is_instance_valid(enemy) and enemy.get(&"state") != state and clock.now < until:
 		await physics_frames(1)
 	var start := clock.now
@@ -59,7 +62,7 @@ func test_no_damage_by_touch() -> bool:
 	return true
 
 
-func test_creep_winds_up_0_4_s_from_2_m_lunges_100_deg_1_6_m_for_8_and_rests_0_6_s() -> bool:
+func test_creep_winds_up_0_5_s_from_3_5_m_lunges_for_8_and_rests_0_6_s() -> bool:
 	await _setup(1803)
 	var creep := spawn(&"creep", HERO + Vector3(6.0, 0.0, 0.0), true) as Creep
 	check_near(creep.health.max_hp, 30.0, "§7 a creep has 30 health")
@@ -68,13 +71,14 @@ func test_creep_winds_up_0_4_s_from_2_m_lunges_100_deg_1_6_m_for_8_and_rests_0_6
 		await physics_frames(1)
 		waited += 1
 	var from_hero := flat_distance(creep.global_position, player.global_position)
-	check(from_hero <= 2.05 and from_hero > 1.5, "§7 the creep winds up from 2 m: %.2f m" % from_hero)
+	# Rules 7 (D-036): the windup begins 3.5 m from the hero.
+	check(from_hero <= 3.55 and from_hero > 3.0, "§7 the creep winds up from 3.5 m: %.2f m" % from_hero)
 	check(creep.telegraph.visible, "§7 its arc is drawn on the floor")
 	var hp := player.health.hp
 	var windup := clock.now
 	while creep.state == Creep.State.WINDUP:
 		await physics_frames(1)
-	check_near(clock.now - windup, 0.4, "§7 the windup lasts 0.4 s", 2.0 * TICK)
+	check_near(clock.now - windup, 0.5, "§7 the windup lasts 0.5 s", 2.0 * TICK)
 	while creep.state == Creep.State.LUNGE:
 		await physics_frames(1)
 	check_near(hp - player.health.hp, 8.0 / (1.0 + rules_bonus(START_PSYCHOSIS)), "§7 the lunge hits for 8 (less the psychosis defence)", 0.01)

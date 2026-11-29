@@ -142,6 +142,23 @@ func test_a_shot_in_the_tick_the_last_enemy_dies() -> bool:
 	check(drum.is_ready(), "§3.2 the cooldown is not spent")
 	check(not drum.combat_active, "§3.2 the drum stands")
 	await finish()
+	# The enemy dies at the very end of a tick, after the run director looked; F is
+	# read in the next tick: the drum must not fire into the empty room either.
+	await _setup(2009, {&"drum/mode": 1.0})
+	var late := EarlyTick.new()
+	late.process_physics_priority = 1000
+	add_node(late)
+	place_player(HERO)
+	var lone := spawn(&"creep", HERO + Vector3(4.0, 0.0, 0.0))
+	await physics_frames(2)
+	late.job = kill.bind(lone)
+	await physics_frames(1)
+	check(not is_instance_valid(lone) or lone.health.is_dead(), "control: the enemy died at the end of a tick")
+	await tap(&"drum_fire")
+	await physics_frames(1)
+	check_eq(fired.size(), 0, "§3.2 F in the tick after the last enemy died does not fire")
+	check(drum.is_ready(), "§3.2 the cooldown is not spent")
+	await finish()
 	# The shot kills the last enemy: it fires, the room has nobody left, nothing breaks.
 	await _setup(2005, FAST.merged({&"drum/mode": 1.0}), false)
 	for step in 20:

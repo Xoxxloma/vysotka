@@ -227,6 +227,9 @@ func test_punch_breaks_a_creep_windup_and_stuns_it_0_3_s() -> bool:
 		await physics_frames(1)
 		waited += 1
 	check_eq(creep.state, Creep.State.WINDUP, "control: the creep winds up its attack")
+	# It winds up 3.5 m away (rules 7, D-036): the hero steps in, inside its zone.
+	var toward := flat(player.global_position - creep.global_position).normalized()
+	place_player(creep.global_position + toward * 1.5)
 	var hp := player.health.hp
 	aim_at(creep.global_position)
 	await tap(&"punch")

@@ -19,6 +19,8 @@ const MAX_REPORTED := 12
 
 var _problems: PackedStringArray = []
 var _slow_ticks: int = 0
+## Ticks in a row the drum's live flag has disagreed with the room.
+var _drum_wrong_ticks: int = 0
 
 
 func _problem(text: String) -> void:
@@ -29,6 +31,7 @@ func _problem(text: String) -> void:
 func _chaos(run_seed: int, knobs: Dictionary) -> Dictionary:
 	_problems = PackedStringArray()
 	_slow_ticks = 0
+	_drum_wrong_ticks = 0
 	await start_main(run_seed, knobs)
 	var grab := player.weapon_mount.get_node(^"Grab") as Grab
 	var rng := RandomNumberGenerator.new()
@@ -108,9 +111,16 @@ func _check_invariants(grab: Grab) -> void:
 		_problem("%s: the run is in state %s" % [where, RunDirector.State.find_key(state)])
 	if tree.paused != (state == RunDirector.State.INSTALL):
 		_problem("%s: the tree is %s in state %s" % [where, "paused" if tree.paused else "running", RunDirector.State.find_key(state)])
+	# The run director sets the drum's flag once a tick, before the drum reads its
+	# keys: an enemy killed later in the tick leaves it stale to the end of the tick.
+	# That is no fault (test_qa_joints shows F does not fire on it); two ticks are.
 	var fighting := state == RunDirector.State.FIGHT and waves.alive_count() > 0
 	if drum.combat_active != fighting and state != RunDirector.State.INSTALL:
-		_problem("%s: the drum is %s with %d enemies in state %s" % [where, "live" if drum.combat_active else "asleep", waves.alive_count(), RunDirector.State.find_key(state)])
+		_drum_wrong_ticks += 1
+		if _drum_wrong_ticks >= 2:
+			_problem("%s: the drum is %s with %d enemies in state %s for two ticks running" % [where, "live" if drum.combat_active else "asleep", waves.alive_count(), RunDirector.State.find_key(state)])
+	else:
+		_drum_wrong_ticks = 0
 	# The grab and the speed of the hero.
 	if grab.is_holding():
 		var held := grab.held_enemy() as Enemy

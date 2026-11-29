@@ -313,9 +313,12 @@ func _speed(enemy: Enemy, seconds: float) -> float:
 	return flat_distance(enemy.global_position, from) / (clock.now - start)
 
 
-## How long `enemy` stays in `state` once it gets there (the first time within `limit`).
+## How long `enemy` stays in `state` the next time it gets there (within `limit`).
 func _state_time(enemy: Enemy, state: int, limit: float) -> float:
 	var until := clock.now + limit
+	# A state already under way is let pass: only a whole one is measured.
+	while enemy.get(&"state") == state and clock.now < until:
+		await physics_frames(1)
 	while enemy.get(&"state") != state and clock.now < until:
 		await physics_frames(1)
 	var start := clock.now

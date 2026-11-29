@@ -5,8 +5,24 @@ extends "res://tests/qa/qa_base.gd"
 const C := &"creep"
 const B := &"brute"
 const S := &"support"
-## The table of section 8: the waves of every fight room.
+## The table of section 8 (D-036): the waves of every fight room. The places of
+## the jumper and the kamikaze stay empty while they are not in the game.
 const WAVES: Dictionary[String, Array] = {
+	"1·1": [{C: 3}, {C: 4}],
+	"1·2": [{C: 4}, {C: 4}],
+	"1·3": [{B: 1}, {B: 1, C: 3}],
+	"1·4": [{C: 4}, {B: 1, C: 3}],
+	"1·5": [{S: 1, C: 2}, {S: 1, B: 1, C: 3}],
+	"1·6": [{C: 2}, {S: 1, B: 1, C: 3}],
+	"2·1": [{S: 1, C: 4}, {B: 1, C: 3}],
+	"2·2": [{C: 3}, {S: 1, B: 1, C: 3}],
+	"2·3": [{B: 1, C: 2}, {B: 1, S: 1, C: 3}],
+	"2·4": [{S: 1, C: 4}, {B: 2, C: 2}],
+	"2·5": [{S: 2, C: 3}, {B: 2, C: 2}],
+	"2·6": [{S: 1, C: 4}, {B: 1, S: 2, C: 2}, {B: 2, S: 1, C: 2}],
+}
+## The table before D-036 (rules up to e2d75ca), which `level/waves_legacy` = 1 puts back.
+const WAVES_LEGACY: Dictionary[String, Array] = {
 	"1·1": [{C: 3}, {C: 4}],
 	"1·2": [{C: 4}, {C: 4}],
 	"1·3": [{B: 1}, {B: 1, C: 3}],
@@ -84,8 +100,8 @@ func _play(choice: StringName, rooms: int = 12) -> void:
 			return
 
 
-func _check_waves(label: String) -> void:
-	var table: Array = WAVES[label]
+func _check_waves(label: String, tables: Dictionary[String, Array] = WAVES) -> void:
+	var table: Array = tables[label]
 	for index in table.size():
 		var key := "%s.%d" % [label, index + 1]
 		check(_waves_seen.has(key), "§8.2 %s wave %d came" % [label, index + 1])
@@ -128,6 +144,19 @@ func test_whole_run_rooms_waves_shafts_and_three_elites() -> bool:
 	check_eq(labels, wanted, "§8.1 two levels of six rooms, in order")
 	for label: String in WAVES:
 		_check_waves(label)
+	_check_elites(3)
+	await finish()
+	return true
+
+
+## `level/waves_legacy` = 1 (D-036, for the author's before / after session) puts
+## back the waves before D-036; the elites stand where they stood.
+func test_the_legacy_knob_puts_back_the_waves_before_d036() -> bool:
+	await _start(1925, FAST.merged({&"level/waves_legacy": 1.0}))
+	await _play(Door.KIND_FIGHT)
+	check_eq(director.state, RunDirector.State.VICTORY, "control: the run is won")
+	for label: String in WAVES_LEGACY:
+		_check_waves(label, WAVES_LEGACY)
 	_check_elites(3)
 	await finish()
 	return true
