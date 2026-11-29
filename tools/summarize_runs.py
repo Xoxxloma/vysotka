@@ -5,7 +5,7 @@
 Reads every JSON file the game wrote (docs/features/drum-brawl/design.md, section 12)
 and prints Markdown: one table per question of the brief, rows by session
 (no drum / roulette / revolver / revolver with peek) and by player label.
-Standard library only. Runs ended by a session switch ("restart") are counted
+Standard library only. Runs ended by a session switch ("session") are counted
 like any other run: the time was played.
 """
 
