@@ -25,6 +25,9 @@ const ROLE_SCENES: Dictionary[StringName, PackedScene] = {
 }
 const KNOB_PREFIX := "qa:"
 const TICK := 1.0 / 60.0
+## The brute never winds up its piston (rules 7, D-038: from 3 to 7 m): for the
+## scenes that measure its walk and its circle. The piston has its own suite.
+const NO_PISTON := {&"brute/piston_range_max": 0.0}
 ## Every action a player can press in a fight (the host keys F1-F4 are out of scope).
 const FIGHT_ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"move_up", &"move_down",

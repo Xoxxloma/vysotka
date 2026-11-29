@@ -284,7 +284,7 @@ func test_shock_is_exactly_10_past_psychosis_and_casing_never_kills_and_stuns_0_
 ## Rules 6: the rage of a high glitch lasts 5 s - still on at 4.9, off at 5.1 -
 ## and the brute's rest after its slam is 0.6 x 1.2 s while it lasts.
 func test_enrage_lasts_5_s_and_shortens_the_brute_s_rest() -> bool:
-	var knobs := {&"drum/mode": 1.0, &"psychosis/start_accumulated": 61.0, &"brute/damage": 0.0}
+	var knobs := {&"drum/mode": 1.0, &"psychosis/start_accumulated": 61.0, &"brute/damage": 0.0}.merged(NO_PISTON)
 	await start_main(1722, knobs)
 	no_hit_stop()
 	await stage()
@@ -329,7 +329,7 @@ func _state_time(enemy: Enemy, state: int, limit: float) -> float:
 
 func test_enrage_speeds_enemies_1_5_shortens_their_rests_0_6_and_sends_supports_in() -> bool:
 	# The enemies do no damage here; the hero stands still and takes the shock.
-	var knobs := {&"drum/mode": 1.0, &"psychosis/start_accumulated": 61.0, &"creep/damage": 0.0, &"brute/damage": 0.0}
+	var knobs := {&"drum/mode": 1.0, &"psychosis/start_accumulated": 61.0, &"creep/damage": 0.0, &"brute/damage": 0.0}.merged(NO_PISTON)
 	await start_main(1721, knobs)
 	no_hit_stop()
 	await stage()

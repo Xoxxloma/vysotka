@@ -142,7 +142,7 @@ func test_the_creep_lunges_2_4_m_and_strikes_1_6_m_from_where_it_is() -> bool:
 
 
 func test_brute_slams_a_3_2_m_circle_after_0_8_s_for_25_and_rests_0_8_s() -> bool:
-	await _setup(1804)
+	await _setup(1804, NO_PISTON)
 	var brute := spawn(&"brute", HERO + Vector3(5.0, 0.0, 0.0), true) as Brute
 	check_near(brute.health.max_hp, 120.0, "§7 a brute has 120 health")
 	var waited := 0
@@ -184,7 +184,7 @@ func test_brute_slams_a_3_2_m_circle_after_0_8_s_for_25_and_rests_0_8_s() -> boo
 
 
 func test_brute_is_not_staggered_by_punches_but_modules_stun_it() -> bool:
-	await _setup(1805)
+	await _setup(1805, NO_PISTON)
 	var brute := spawn(&"brute", HERO + Vector3(4.0, 0.0, 0.0), true) as Brute
 	var waited := 0
 	while brute.state != Brute.State.TELEGRAPH and waited < 300:

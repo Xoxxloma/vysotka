@@ -58,6 +58,8 @@ func test_red_teal_and_violet_are_worn_only_by_their_owners() -> bool:
 		&"drum/mode": 1.0, &"loot/module_chance": 1.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
 		&"creep/hp": 500.0, &"brute/hp": 2000.0,
 		&"psychosis/black_recharge_low": 100000.0, &"psychosis/black_recharge_high": 100000.0,
+		# The brute winds up its circle, not the piston (the piston's strip: test_qa_piston).
+		&"brute/piston_range_max": 0.0,
 	})
 	no_hit_stop()
 	await stage()
