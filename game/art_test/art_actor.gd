@@ -18,9 +18,9 @@
 ## of the model, not of its skeleton: an armature turned upright (a GLB made
 ## Z-up, like the creep's) has its height along the skeleton's -Z.
 ##
-## The height is measured as the model is drawn: a skinned mesh is drawn
-## through its bones (bone rest x bind pose), not where its node stands, so the
-## box of the mesh alone lies on its side under a turned armature.
+## The height is measured as the model is drawn (ArtGlb.bounds): a skinned
+## mesh is drawn through its bones, so under a turned armature the box of the
+## mesh alone lies on its side.
 ##
 ## An action (play_action) plays where the character stands and stops its
 ## walking until it is over; a blow (knock_back) is the character's fall thrown
@@ -224,7 +224,7 @@ func is_spot_visible() -> bool:
 ## The radius of the spot: by the width of the body in the file (arms and
 ## iron included), never smaller than a person's.
 func footprint_radius() -> float:
-	var box := drawn_bounds(model)
+	var box := ArtGlb.bounds(model)
 	var width := maxf(box.size.x, box.size.z) * model.scale.x
 	return clampf(width * SPOT_RADIUS_SHARE, SPOT_MIN_RADIUS, SPOT_MAX_RADIUS)
 
@@ -356,50 +356,6 @@ func stand() -> void:
 	_set_motion(false, false)
 
 
-## The box of `root`'s meshes as they are drawn in their rest pose, in the space
-## of `root`. A skinned mesh is drawn through its bones: its vertices go
-## through bone rest x bind pose, the same matrix for every bone of a mesh
-## bound in its rest pose, so one bind is enough.
-static func drawn_bounds(root: Node3D) -> AABB:
-	var box := AABB()
-	var first := true
-	for node in root.find_children("*", "MeshInstance3D", true, false):
-		var mesh_instance := node as MeshInstance3D
-		if mesh_instance.mesh == null:
-			continue
-		var piece := _to_root(mesh_instance, root) * _skin_offset(mesh_instance) * mesh_instance.mesh.get_aabb()
-		box = piece if first else box.merge(piece)
-		first = false
-	return box
-
-
-## Where the skin takes the vertices of `mesh_instance` from its own space:
-## bone rest x bind pose; identity for a mesh without a skin.
-static func _skin_offset(mesh_instance: MeshInstance3D) -> Transform3D:
-	var skin := mesh_instance.skin
-	if skin == null or skin.get_bind_count() == 0:
-		return Transform3D.IDENTITY
-	var skeleton := mesh_instance.get_node_or_null(mesh_instance.skeleton) as Skeleton3D
-	if skeleton == null:
-		return Transform3D.IDENTITY
-	var bone := skin.get_bind_bone(0)
-	if bone < 0:
-		bone = skeleton.find_bone(skin.get_bind_name(0))
-	if bone < 0:
-		return Transform3D.IDENTITY
-	return skeleton.get_bone_global_rest(bone) * skin.get_bind_pose(0)
-
-
-## The transform from `node` to `root` (root's own left out).
-static func _to_root(node: Node3D, root: Node3D) -> Transform3D:
-	var out := Transform3D.IDENTITY
-	var walker: Node = node
-	while walker != root and walker is Node3D:
-		out = (walker as Node3D).transform * out
-		walker = walker.get_parent()
-	return out
-
-
 func _end_action() -> void:
 	_action = ""
 	_knocked = false
@@ -479,7 +435,7 @@ func _refresh_caption() -> void:
 ## looping unless they are one-shot actions.
 func _take_model() -> void:
 	model.name = "Model"
-	var box := drawn_bounds(model)
+	var box := ArtGlb.bounds(model)
 	file_height = box.size.y
 	model_scale = target_height / file_height if file_height > 0.01 else 1.0
 	model.scale = Vector3.ONE * model_scale
@@ -529,7 +485,7 @@ func _pin_hips(animation: Animation, skeleton: Skeleton3D) -> float:
 		var space := Transform3D.IDENTITY
 		var bone := -1
 		if skeleton != null:
-			space = _to_root(skeleton, model)
+			space = ArtGlb.to_root(skeleton, model)
 			bone = skeleton.find_bone(String(path.get_concatenated_subnames()))
 			if bone >= 0 and skeleton.get_bone_parent(bone) >= 0:
 				space = space * skeleton.get_bone_global_rest(skeleton.get_bone_parent(bone))

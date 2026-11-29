@@ -87,8 +87,12 @@ static func triangle_count(root: Node) -> int:
 	return total
 
 
-## The box of every mesh under `root`, in the space of `root` (the rest pose of
-## a skinned model).
+## The box of every mesh under `root` as it is drawn, in the space of `root`
+## (the rest pose of a skinned model). A skinned mesh is drawn through its
+## bones: its vertices go through bone rest x bind pose, the same matrix for
+## every bone of a mesh bound in its rest pose, so one bind is enough. Under an
+## armature turned upright (a GLB made Z-up, like the creep's) the box of the
+## mesh alone lies on its side.
 static func bounds(root: Node3D) -> AABB:
 	var box := AABB()
 	var first := true
@@ -96,12 +100,34 @@ static func bounds(root: Node3D) -> AABB:
 		var mesh_instance := node as MeshInstance3D
 		if mesh_instance.mesh == null:
 			continue
-		var to_root := Transform3D.IDENTITY
-		var walker: Node = mesh_instance
-		while walker != root and walker is Node3D:
-			to_root = (walker as Node3D).transform * to_root
-			walker = walker.get_parent()
-		var piece := to_root * mesh_instance.mesh.get_aabb()
+		var piece := to_root(mesh_instance, root) * skin_offset(mesh_instance) * mesh_instance.mesh.get_aabb()
 		box = piece if first else box.merge(piece)
 		first = false
 	return box
+
+
+## Where the skin takes the vertices of `mesh_instance` from its own space:
+## bone rest x bind pose; identity for a mesh without a skin.
+static func skin_offset(mesh_instance: MeshInstance3D) -> Transform3D:
+	var skin := mesh_instance.skin
+	if skin == null or skin.get_bind_count() == 0:
+		return Transform3D.IDENTITY
+	var skeleton := mesh_instance.get_node_or_null(mesh_instance.skeleton) as Skeleton3D
+	if skeleton == null:
+		return Transform3D.IDENTITY
+	var bone := skin.get_bind_bone(0)
+	if bone < 0:
+		bone = skeleton.find_bone(skin.get_bind_name(0))
+	if bone < 0:
+		return Transform3D.IDENTITY
+	return skeleton.get_bone_global_rest(bone) * skin.get_bind_pose(0)
+
+
+## The transform from `node` to `root` (root's own left out).
+static func to_root(node: Node3D, root: Node3D) -> Transform3D:
+	var out := Transform3D.IDENTITY
+	var walker: Node = node
+	while walker != root and walker is Node3D:
+		out = (walker as Node3D).transform * out
+		walker = walker.get_parent()
+	return out

@@ -614,6 +614,34 @@ func test_the_creep_stands_upright_at_its_height() -> bool:
 	return true
 
 
+## ArtGlb.bounds measures a model as it is drawn: the creep's file stands up,
+## the brute's is as it was, a plain mesh goes by its nodes.
+func test_bounds_measure_a_model_as_it_is_drawn() -> bool:
+	for row: Array in [[CREEP_FILE, 1.75], [BRUTE_FILE, 1.7], [HERO_FILE, 1.7]]:
+		var path := ArtGlb.asset_path(row[0])
+		if not ArtGlb.is_glb(path):
+			continue
+		var scene := ArtGlb.load_glb(path)
+		var box := ArtGlb.bounds(scene)
+		check_near(box.size.y, row[1], "%s is %.2f m tall as it is drawn: %s" % [row[0], row[1], box], 0.02)
+		check(box.size.y > box.size.z, "%s stands up, it does not lie: %s" % [row[0], box])
+		scene.free()
+	# No skin: the nodes alone place the mesh, a turned parent included.
+	var holder := Node3D.new()
+	var turned := Node3D.new()
+	turned.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	holder.add_child(turned)
+	var plain := MeshInstance3D.new()
+	var box_mesh := BoxMesh.new()
+	box_mesh.size = Vector3(1.0, 2.0, 0.5)
+	plain.mesh = box_mesh
+	turned.add_child(plain)
+	var measured := ArtGlb.bounds(holder)
+	check_near(measured.size.z, 2.0, "a plain mesh under a turned node lies as its nodes put it: %s" % measured, 0.001)
+	holder.free()
+	return true
+
+
 func test_the_creep_walks_and_runs_in_place() -> bool:
 	if not _has_creep():
 		return true
