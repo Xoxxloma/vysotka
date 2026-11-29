@@ -14,6 +14,22 @@ extends Node
 signal module_cast(id: StringName)
 ## A glitch fired. `tier` (0, 1, 2) was taken before the glitch added psychosis.
 signal glitch_cast(tier: int)
+## A drum key was pressed (or its method called): `action` is ACTION_FIRE,
+## ACTION_CLICK or ACTION_SPIN, `acted` tells whether the drum did it. Sent before
+## the drum acts. A key pressed while the keys are not read (`input_enabled`
+## false: a cleared room, a stunned hero) is sent too, with `acted` false.
+## Not sent while the drum is switched off or before setup(). For the run log.
+signal attempted(action: StringName, acted: bool)
+
+const ACTION_FIRE := &"fire"
+const ACTION_CLICK := &"click"
+const ACTION_SPIN := &"spin"
+## The input action of each drum key.
+const KEY_ACTIONS: Dictionary[StringName, StringName] = {
+	ACTION_FIRE: &"drum_fire",
+	ACTION_CLICK: &"drum_click",
+	ACTION_SPIN: &"drum_spin",
+}
 
 ## Source id of the psychosis modifiers in Tuning.
 const PSYCHOSIS_SOURCE := &"psychosis"
@@ -44,7 +60,8 @@ var combat_active: bool = false:
 			return
 		combat_active = value
 		Events.drum_changed.emit()
-## False: the keys are not read (the hero is dead, a screen is open). Calls of
+## False: the keys do nothing (the room is cleared, the hero is stunned or
+## dead, a screen is open); a press is only reported by `attempted`. Calls of
 ## fire(), dry_click() and spin() still work.
 var input_enabled: bool = true
 ## What the last spin left under the hammer: {chamber, content, module}. Set
@@ -88,13 +105,24 @@ func _exit_tree() -> void:
 func _physics_process(delta: float) -> void:
 	advance(delta)
 	if not input_enabled:
+		_report_ignored_keys()
 		return
-	if Input.is_action_just_pressed(&"drum_fire"):
+	if Input.is_action_just_pressed(KEY_ACTIONS[ACTION_FIRE]):
 		fire()
-	if Input.is_action_just_pressed(&"drum_click"):
+	if Input.is_action_just_pressed(KEY_ACTIONS[ACTION_CLICK]):
 		dry_click()
-	if Input.is_action_just_pressed(&"drum_spin"):
+	if Input.is_action_just_pressed(KEY_ACTIONS[ACTION_SPIN]):
 		spin()
+
+
+## A key pressed while the keys are not read does nothing and makes no sound;
+## the run log still counts it (rules, section 12.3: Q and R without enemies).
+func _report_ignored_keys() -> void:
+	if not _started or not is_enabled():
+		return
+	for action: StringName in KEY_ACTIONS:
+		if Input.is_action_just_pressed(KEY_ACTIONS[action]):
+			attempted.emit(action, false)
 
 
 ## Starts a run: the starting drum, starting psychosis, an empty black chamber
@@ -132,7 +160,8 @@ func advance(delta: float) -> void:
 ## Events.drum_denied, when it could not.
 func fire() -> bool:
 	if not can_act():
-		return _deny()
+		return _deny(ACTION_FIRE)
+	attempted.emit(ACTION_FIRE, true)
 	var result := drum.fire(mode(), _rng, _drum_tune(&"drum/misfire_per_strong"))
 	_start_cooldown(_tune(&"drum/cooldown"))
 	var outcome: StringName = result["outcome"]
@@ -163,7 +192,8 @@ func fire() -> bool:
 ## cooldown. Only in the revolver mode and only with the drum ready.
 func dry_click() -> bool:
 	if mode() != Drum.MODE_REVOLVER or not can_act():
-		return _deny()
+		return _deny(ACTION_CLICK)
+	attempted.emit(ACTION_CLICK, true)
 	var result := drum.dry_click()
 	_start_cooldown(_tune(&"drum/cooldown"))
 	Events.drum_fired.emit(result)
@@ -176,7 +206,8 @@ func dry_click() -> bool:
 ## locked for `drum/spin_cooldown`. Only in the revolver mode, only when ready.
 func spin() -> bool:
 	if mode() != Drum.MODE_REVOLVER or not can_act():
-		return _deny()
+		return _deny(ACTION_SPIN)
+	attempted.emit(ACTION_SPIN, true)
 	last_spin = drum.spin(_rng)
 	_start_cooldown(_tune(&"drum/spin_cooldown"))
 	Events.drum_spun.emit()
@@ -292,9 +323,10 @@ func _psychosis_on() -> bool:
 	return _started and is_enabled()
 
 
-func _deny() -> bool:
+func _deny(action: StringName) -> bool:
 	# A switched-off drum is silent: F simply does not exist.
 	if _started and is_enabled():
+		attempted.emit(action, false)
 		Events.drum_denied.emit()
 	return false
 

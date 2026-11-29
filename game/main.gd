@@ -1,6 +1,8 @@
 ## Entry scene: the run. Owned by the architect.
 ## Only composes the room, the player, the camera, the wave and run directors,
-## the drum and the interface; the rules live in those systems, not here.
+## the drum, the interface and the run log; the rules live in those systems,
+## not here. The install screen and the session keys of the playtest host
+## (F2-F4) live in RunOverlay, the settings file in Tuning.
 ##
 ## Command line (after `--`): seed=123456 starts that run; level=2 starts it on
 ## the second level (the knob `run/start_level`).
@@ -23,6 +25,7 @@ var effects: ModuleEffects
 var glitches: Glitches
 var hud: DebugHud
 var overlay: RunOverlay
+var run_log: RunLog
 
 
 func _ready() -> void:
@@ -89,6 +92,13 @@ func _ready() -> void:
 	var audio := AudioDirector.new()
 	audio.name = "AudioDirector"
 	add_child(audio)
+
+	# Before begin(): the log takes the run from its first room. Headless it
+	# writes no file unless a folder is given.
+	run_log = RunLog.new()
+	run_log.name = "RunLog"
+	add_child(run_log)
+	run_log.setup(director, drum, player)
 
 	var start_level := _user_argument("level", 0)
 	if start_level > 0:
