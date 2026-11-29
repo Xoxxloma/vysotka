@@ -68,17 +68,10 @@ func _ready() -> void:
 	add_child(director)
 	director.setup(arena, player, waves)
 
-	drum = DrumController.new()
-	drum.name = "DrumController"
-	add_child(drum)
-	effects = ModuleEffects.new()
-	effects.name = "ModuleEffects"
-	add_child(effects)
-	effects.setup(drum, player)
-	glitches = Glitches.new()
-	glitches.name = "Glitches"
-	add_child(glitches)
-	glitches.setup(drum, player)
+	var rig := Stage.add_drum(self, player)
+	drum = rig.drum
+	effects = rig.effects
+	glitches = rig.glitches
 	director.bind_drum(drum)
 
 	director.room_started.connect(_on_room_started)
