@@ -1,6 +1,6 @@
 ## Builds the placeholder geometry of one room from a RoomLayout: floor, four
 ## walls and obstacle blocks, all StaticBody3D on the `world` layer, and the open
-## lift shaft: a black pit with a yellow-and-black edge and a body on the `rail`
+## lift shaft: a black pit with a white-and-black edge (gold belongs to elites) and a body on the `rail`
 ## layer, which holds the player always and an enemy while it walks by itself.
 class_name Arena
 extends Node3D
@@ -17,7 +17,7 @@ const COLOR_OBSTACLE := Color(0.24, 0.25, 0.33)
 const COLOR_ACCENT_A := Color(1.0, 0.15, 0.6)
 const COLOR_ACCENT_B := Color(0.1, 0.9, 1.0)
 const COLOR_SHAFT := Color(0.0, 0.0, 0.0)
-const COLOR_RAIL_YELLOW := Color(1.0, 0.85, 0.0)
+const COLOR_RAIL_WHITE := Color(0.95, 0.95, 0.95)
 const COLOR_RAIL_BLACK := Color(0.03, 0.03, 0.03)
 ## The room is in this group: enemies ask it where the shaft is.
 const GROUP := &"arena"
@@ -186,10 +186,10 @@ func _add_shaft(rect: Rect2) -> void:
 	pit.position = Vector3(0.0, -WALL_HEIGHT * 0.5 + SHAFT_LIFT, 0.0)
 	body.add_child(pit)
 
-	# Stripes along the four sides, yellow and black in turn.
-	var yellow := StandardMaterial3D.new()
-	yellow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	yellow.albedo_color = COLOR_RAIL_YELLOW
+	# Stripes along the four sides, white and black in turn.
+	var white := StandardMaterial3D.new()
+	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	white.albedo_color = COLOR_RAIL_WHITE
 	var dark := StandardMaterial3D.new()
 	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	dark.albedo_color = COLOR_RAIL_BLACK
@@ -204,7 +204,7 @@ func _add_shaft(rect: Rect2) -> void:
 		for i in count_x:
 			var stripe := BoxMesh.new()
 			stripe.size = Vector3(rect.size.x / count_x, RAIL_VISUAL_HEIGHT, RAIL_WIDTH)
-			stripe.material = yellow if i % 2 == 0 else dark
+			stripe.material = white if i % 2 == 0 else dark
 			var piece := MeshInstance3D.new()
 			piece.mesh = stripe
 			piece.position = Vector3(-half.x + (float(i) + 0.5) * rect.size.x / count_x, RAIL_VISUAL_HEIGHT * 0.5, side * (half.y - RAIL_WIDTH * 0.5))
@@ -212,7 +212,7 @@ func _add_shaft(rect: Rect2) -> void:
 		for i in count_z:
 			var stripe := BoxMesh.new()
 			stripe.size = Vector3(RAIL_WIDTH, RAIL_VISUAL_HEIGHT, rect.size.y / count_z)
-			stripe.material = dark if i % 2 == 0 else yellow
+			stripe.material = dark if i % 2 == 0 else white
 			var piece := MeshInstance3D.new()
 			piece.mesh = stripe
 			piece.position = Vector3(side * (half.x - RAIL_WIDTH * 0.5), RAIL_VISUAL_HEIGHT * 0.5, -half.y + (float(i) + 0.5) * rect.size.y / count_z)

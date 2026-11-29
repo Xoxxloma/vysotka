@@ -144,8 +144,14 @@ func test_alone_it_stops_backing_away() -> bool:
 	var target := _target(Vector3.ZERO)
 	var support := _support(Vector3(0.0, 0.0, -3.0), target)
 	check(not support.has_company(), "no other enemy is alive")
+	# Another support is no company: two of them left alone both stand.
+	var twin := _enemy(SUPPORT_SCENE, Vector3(3.0, 0.0, -3.0), target) as Support
+	await physics_frames(2)
+	check(not support.has_company() and not twin.has_company(), "two supports are no company for each other")
 	await seconds(1.0)
 	check_near(support.distance_to_target(), 3.0, "alone, it stands where it is", 0.05)
+	check_near(twin.velocity.length(), 0.0, "and so does the other support", 0.01)
+	twin.queue_free()
 	var creep := _enemy(CREEP_SCENE, Vector3(30.0, 0.0, 0.0))
 	await physics_frames(2)
 	check(support.has_company(), "another enemy appeared")

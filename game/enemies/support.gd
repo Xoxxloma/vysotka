@@ -2,8 +2,8 @@
 ## `support/keep_max` from the target and every `support/heal_interval` heals
 ## each wounded enemy within `support/heal_radius` (a ring on the floor and a
 ## beam to everyone healed). It does not heal itself or an enemy the player
-## holds. With no other living enemy in the room it stops backing away and
-## stands. Enraged by a glitch, it walks at the target instead of keeping away.
+## holds. When nobody but supports is left alive in the room it stops backing
+## away and stands. Enraged by a glitch, it walks at the target instead of keeping away.
 class_name Support
 extends Enemy
 
@@ -95,12 +95,15 @@ func _tick(delta: float) -> void:
 		face(direction_to_target())
 
 
-## True while another enemy of the room is alive (one under its spawn mark too).
+## True while an enemy that is not a support is alive in the room (one under its
+## spawn mark too): supports left to themselves do not run from the player.
 func has_company() -> bool:
 	for node: Node in get_tree().get_nodes_in_group(GROUP):
 		if node == self or node is not Enemy:
 			continue
 		var other: Enemy = node
+		if other.role == role:
+			continue
 		if other.health != null and not other.health.is_dead() and not other.is_queued_for_deletion():
 			return true
 	return false
