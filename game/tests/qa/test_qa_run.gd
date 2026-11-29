@@ -292,7 +292,7 @@ func test_third_room_offers_rest_and_fight_the_rest_takes_25_psychosis_and_heals
 	await _play(Door.KIND_REST, 3)
 	check_eq(director.room_info()["kind"], &"rest", "control: in the rest room")
 	check_near(drum.psychosis_accumulated(), 0.0, "§5.3 accumulated never goes below 0")
-	check(has_caption_with(PackedStringArray(["ОТДЫХ", "10"])), "R-6 the caption on entering says what was really taken (10), the door said 25")
+	check(has_caption_with(PackedStringArray(["ОТДЫХ", "10"])), "§8.5 the caption on entering says what was really taken (10); the door says 25")
 	await finish()
 	return true
 
@@ -393,15 +393,15 @@ func test_death_on_the_second_level_sends_the_new_run_back_to_1_1() -> bool:
 	return true
 
 
-func test_new_run_with_start_level_2_starts_on_level_2_question() -> bool:
-	# Question R-3: rules 8.7 say a run after death starts in 1·1, rules 8.8 say
-	# run/start_level starts it on level 2. The game lets the knob win.
+func test_new_run_with_start_level_2_starts_on_level_2() -> bool:
+	# Rules 8.8 (question R-3 of the first pass, decided): while run/start_level
+	# is 2 a new run after a death starts in 2·1.
 	await _start(1913, FAST.merged({&"run/start_level": 2.0}))
 	player.health.apply_hit(HitInfo.make(1000.0, HitInfo.KIND_AREA))
 	await physics_frames(2)
 	await finish()
 	await _start(1913, FAST.merged({&"run/start_level": 2.0}))
-	check_eq(room_label(), "2·1", "R-3 a new run after a death starts on level 2 while run/start_level is 2")
+	check_eq(room_label(), "2·1", "§8.8 a new run after a death starts in 2·1 while run/start_level is 2")
 	await finish()
 	return true
 

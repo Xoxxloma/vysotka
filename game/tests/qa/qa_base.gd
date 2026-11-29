@@ -280,9 +280,6 @@ func finish() -> void:
 	main = null
 	await frames(2)
 	Tuning.remove_modifiers_with_prefix(KNOB_PREFIX)
-	for key: StringName in _base_saved:
-		Tuning.set_value(key, _base_saved[key])
-	_base_saved.clear()
 	if _snapshot_taken:
 		_snapshot_taken = false
 		for key: StringName in _base_snapshot:
@@ -290,6 +287,10 @@ func finish() -> void:
 				Tuning.set_value(key, _base_snapshot[key])
 		RunLog.player_label = _saved_label
 		Tuning.config_path = _saved_config_path
+	# Last: a value edited before the first scene was in the snapshot already.
+	for key: StringName in _base_saved:
+		Tuning.set_value(key, _base_saved[key])
+	_base_saved.clear()
 	RunOverlay.pending_session_caption = ""
 	DebugHud.panel_open = false
 	Engine.time_scale = 1.0

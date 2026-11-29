@@ -274,9 +274,10 @@ func test_casing_two_hits_at_once_spend_one_charge() -> bool:
 	return true
 
 
-func test_modules_reach_through_walls_question() -> bool:
-	# Question R-8: rules 2.4 keep the fists from reaching through walls and say
-	# nothing about modules. The wave hits a creep behind the corner of a block.
+func test_modules_reach_through_walls() -> bool:
+	# Rules 4, under the table (question R-8 of the first pass, decided): modules
+	# hit through walls and obstacles, only the fists do not. The wave hits a
+	# creep behind the corner of a block.
 	await start_main(1617, EXACT)
 	no_hit_stop()
 	await stage()
@@ -284,7 +285,7 @@ func test_modules_reach_through_walls_question() -> bool:
 	var hidden := spawn(&"creep", Vector3(5.6, 0.0, -3.0))
 	await physics_frames(2)
 	await _fire(&"wave")
-	check(not hits_on(hidden).is_empty(), "R-8 the wave reaches a creep behind the corner of a block")
+	check(not hits_on(hidden).is_empty(), "§4 the wave reaches a creep behind the corner of a block")
 	await finish()
 	return true
 
@@ -365,9 +366,9 @@ func test_rewind_returns_to_where_the_hero_was_3_s_ago_with_that_health() -> boo
 	return true
 
 
-func test_rewind_after_healing_keeps_the_higher_health_defect() -> bool:
-	# ДЕФЕКТ Q-1: по правилам (§4) перемотка возвращает здоровье «того момента»;
-	# игра оставляет нынешнее, если оно выше. Тест проверяет нынешнее поведение.
+func test_rewind_after_healing_keeps_the_higher_health() -> bool:
+	# Rules 4, the rewind (Q-1 of the first pass, decided): the health of that
+	# moment, but never below the health now.
 	await _setup(1614)
 	spawn(&"creep", Vector3(10.0, 0.0, 5.0))
 	drum.install(0, &"rewind")
@@ -380,7 +381,7 @@ func test_rewind_after_healing_keeps_the_higher_health_defect() -> bool:
 	await game_seconds(3.0 - (clock.now - t0) - 2.0 * TICK)
 	await _fire(&"rewind")
 	check_near(then_hp, 50.0, "control: 50 health 3 s before the rewind")
-	check_near(player.health.hp, 80.0, "ДЕФЕКТ Q-1: §4 rewind should give back the 50 of that moment; the game keeps the healed 80")
+	check_near(player.health.hp, 80.0, "§4 rewind: the health is not lowered below the 80 of now")
 	await finish()
 	return true
 
