@@ -95,12 +95,12 @@ func _traces() -> int:
 func test_knobs_are_the_numbers_of_the_rules() -> bool:
 	_stage()
 	var rules: Dictionary[StringName, float] = {
-		&"mod/wave_radius": 4.5, &"mod/wave_damage": 20.0, &"mod/wave_knockback": 14.0,
+		&"mod/wave_radius": 4.5, &"mod/wave_damage": 30.0, &"mod/wave_knockback": 14.0,
 		&"mod/ram_distance": 7.0, &"mod/ram_duration": 0.27, &"mod/ram_width": 1.6,
 		&"mod/ram_damage": 30.0, &"mod/ram_knockback": 10.0,
 		&"mod/uppercut_arc_deg": 120.0, &"mod/uppercut_range": 3.0, &"mod/uppercut_damage": 15.0,
 		&"mod/uppercut_stun": 1.0,
-		&"mod/chain_targets": 4.0, &"mod/chain_damage": 25.0, &"mod/chain_first_range": 7.0,
+		&"mod/chain_targets": 4.0, &"mod/chain_damage": 35.0, &"mod/chain_first_range": 7.0,
 		&"mod/chain_jump_range": 5.0, &"mod/chain_stun": 0.3,
 		&"mod/arson_length": 5.0, &"mod/arson_width": 3.0, &"mod/arson_sec": 3.0,
 		&"mod/arson_tick_damage": 3.0, &"mod/arson_tick_sec": 0.25,
@@ -139,9 +139,9 @@ func test_wave_hits_everyone_within_its_radius() -> bool:
 	var behind := _dummy(Vector3(0.0, 0.0, 2.0))
 	var far := _dummy(Vector3(-4.7, 0.0, 0.0))
 	_effects.cast(&"wave")
-	check_near(_lost(near), 20.0, "3 m ahead: 20 damage")
-	check_near(_lost(edge), 20.0, "4.4 m to the side: 20 damage")
-	check_near(_lost(behind), 20.0, "behind the player: the wave goes all round")
+	check_near(_lost(near), 30.0, "3 m ahead: 30 damage")
+	check_near(_lost(edge), 30.0, "4.4 m to the side: 30 damage")
+	check_near(_lost(behind), 30.0, "behind the player: the wave goes all round")
 	check_near(_lost(far), 0.0, "4.7 m away: outside the 4.5 m radius")
 	check(near.knockback_velocity().is_equal_approx(Vector3(0.0, 0.0, -14.0)), "thrown away from the player at 14 m/s: %s" % near.knockback_velocity())
 	check(edge.knockback_velocity().is_equal_approx(Vector3(14.0, 0.0, 0.0)), "each along its own line: %s" % edge.knockback_velocity())
@@ -295,7 +295,7 @@ func test_chain_jumps_to_four_targets() -> bool:
 		line.append(_dummy(Vector3(0.0, 0.0, -5.0 - 3.0 * i)))
 	_effects.cast(&"chain")
 	for i in 4:
-		check_near(_lost(line[i]), 25.0, "target %d of the chain: 25 damage" % (i + 1))
+		check_near(_lost(line[i]), 35.0, "target %d of the chain: 35 damage" % (i + 1))
 		check(line[i].is_stunned(), "target %d is stunned" % (i + 1))
 	for i in [4, 5]:
 		check_near(_lost(line[i]), 0.0, "enemy %d: the chain ends after four" % (i + 1))
@@ -322,9 +322,9 @@ func test_chain_takes_the_nearest_and_respects_its_ranges() -> bool:
 	var out_of_jump := _dummy(Vector3(6.0, 0.0, 10.0))
 	_effects.cast(&"chain")
 	check_eq(_hits.size(), 3, "three targets")
-	check_near(_lost(nearest), 25.0, "the nearest enemy is hit")
-	check_near(_lost(second), 25.0, "then the one nearest to it")
-	check_near(_lost(third), 25.0, "then the next")
+	check_near(_lost(nearest), 35.0, "the nearest enemy is hit")
+	check_near(_lost(second), 35.0, "then the one nearest to it")
+	check_near(_lost(third), 35.0, "then the next")
 	check_near(_lost(out_of_jump), 0.0, "6 m from the last one is too far for a jump")
 	if _hits.size() == 3:
 		check(_hits[0].direction.is_equal_approx(Vector3(1.0, 0.0, 0.0)), "the first bolt comes from the player")
@@ -342,8 +342,8 @@ func test_chain_needs_a_first_target_within_7_metres() -> bool:
 	check_near(_lost(far) + _lost(further), 0.0, "no damage")
 	_player.teleport(Vector3(0.0, 0.0, -0.5))
 	_effects.cast(&"chain")
-	check_near(_lost(far), 25.0, "6.8 m away: the first target")
-	check_near(_lost(further), 25.0, "and the bolt jumps on")
+	check_near(_lost(far), 35.0, "6.8 m away: the first target")
+	check_near(_lost(further), 35.0, "and the bolt jumps on")
 	_finish()
 	return true
 
@@ -602,16 +602,16 @@ func test_psychosis_bonus_multiplies_module_damage() -> bool:
 	check_near(Tuning.f(DAMAGE_KEY, 1.0), 1.5, "the bonus is +50 %")
 	var near := _dummy(Vector3(0.0, 0.0, -2.0), TOUGH)
 	_effects.cast(&"wave")
-	check_near(_lost(near), 30.0, "the wave: 20 x 1.5")
+	check_near(_lost(near), 45.0, "the wave: 30 x 1.5")
 	_effects.cast(&"uppercut")
-	check_near(_lost(near), 30.0 + 22.5, "the uppercut: 15 x 1.5")
+	check_near(_lost(near), 45.0 + 22.5, "the uppercut: 15 x 1.5")
 	_effects.cast(&"chain")
-	check_near(_lost(near), 52.5 + 37.5, "the chain: 25 x 1.5")
+	check_near(_lost(near), 67.5 + 52.5, "the chain: 35 x 1.5")
 	_effects.cast(&"arson")
-	check_near(_lost(near), 90.0 + 4.5, "a tick of fire: 3 x 1.5")
+	check_near(_lost(near), 120.0 + 4.5, "a tick of fire: 3 x 1.5")
 	_controller.relieve_rest()
 	_effects.advance(0.25)
-	check_near(_lost(near), 94.5 + 3.0 * 1.375, "the next tick goes by psychosis 75", 0.01)
+	check_near(_lost(near), 124.5 + 3.0 * 1.375, "the next tick goes by psychosis 75", 0.01)
 	_finish()
 	return true
 
@@ -621,7 +621,7 @@ func test_a_shot_of_the_drum_casts_the_module() -> bool:
 	Tuning.set_value(&"drum/mode", 1.0)
 	var near := _dummy(Vector3(0.0, 0.0, -3.0))
 	check(_controller.fire(), "the revolver fires chamber 1")
-	check_near(_lost(near), 20.0 * 1.045, "the wave hit: 20 with the bonus of psychosis 9", 0.01)
+	check_near(_lost(near), 30.0 * 1.045, "the wave hit: 30 with the bonus of psychosis 9", 0.01)
 	check(near.knockback_velocity().length() > 13.0, "and threw the enemy")
 	_finish()
 	return true
@@ -638,7 +638,7 @@ func test_enemies_under_their_spawn_mark_are_left_alone() -> bool:
 	check_near(_lost(spawning), 0.0, "the one under its mark is not a target")
 	check(not spawning.is_stunned(), "nor stunned")
 	for i in 4:
-		check_near(_lost(active[i]), 25.0, "active enemy %d is hit: the bolt spent none of its four jumps on the mark" % (i + 1))
+		check_near(_lost(active[i]), 35.0, "active enemy %d is hit: the bolt spent none of its four jumps on the mark" % (i + 1))
 	_effects.cast(&"wave")
 	check(spawning.knockback_velocity().is_zero_approx(), "a wave does not push it either")
 	_finish()

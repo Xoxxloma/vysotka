@@ -21,7 +21,11 @@ var _director: DirectorStub
 var _controller: DrumController
 var _player: Player
 var _log: RunLog
+var _waves: WavesStub
+var _effects: EffectsStub
 var _folder: String = ""
+## The wall clock the log reads in these tests, in seconds.
+var _wall: float = 1000.0
 
 
 ## What the run director is to the log.
@@ -32,8 +36,11 @@ class DirectorStub:
 	signal run_ended(summary: Dictionary)
 	signal restart_requested(run_seed: int)
 	signal install_offered(module_id: StringName)
+	signal state_changed(state: int)
 
 	var run: RunState
+	## What elites_ahead() answers.
+	var elites: int = 0
 	var info: Dictionary = {}
 	var kills: int = 0
 	var scrap: int = 0
@@ -55,6 +62,16 @@ class DirectorStub:
 	func room_info() -> Dictionary:
 		return info.duplicate()
 
+	func elites_ahead() -> int:
+		return elites
+
+	## The install screen opens and closes: state_changed follows the offer.
+	func offer(module_id: StringName) -> void:
+		install_offered.emit(module_id)
+
+	func close_screen() -> void:
+		state_changed.emit(0)
+
 	func summary() -> Dictionary:
 		return {
 			"victory": false, "level": run.level, "room": run.room, "rooms": 6, "seed": run.run_seed,
@@ -75,6 +92,27 @@ class PickupStub:
 	var module_id: StringName = &""
 
 
+## The wave director as the log reads it: why the wave began.
+class WavesStub:
+	extends Node
+
+	var last_start_reason: StringName = &""
+
+
+## The module effects as the log reads them: whether the rage acts.
+class EffectsStub:
+	extends Node
+
+	var raging: bool = false
+
+	func is_raging() -> bool:
+		return raging
+
+
+func _wall_clock() -> float:
+	return _wall
+
+
 func _stage(mode: float = 1.0, peek: float = 0.0, with_folder: bool = true) -> void:
 	for key: StringName in KNOBS:
 		Tuning.set_value(key, KNOBS[key])
@@ -87,7 +125,13 @@ func _stage(mode: float = 1.0, peek: float = 0.0, with_folder: bool = true) -> v
 	add_node(_controller)
 	_director = DirectorStub.new()
 	add_node(_director)
+	_waves = WavesStub.new()
+	add_node(_waves)
+	_effects = EffectsStub.new()
+	add_node(_effects)
 	_log = RunLog.new()
+	_wall = 1000.0
+	_log.wall_clock = _wall_clock
 	_folder = ""
 	if with_folder:
 		_folder = OS.get_temp_dir().path_join("vysotka_run_log_%d" % Time.get_ticks_usec())
@@ -101,7 +145,7 @@ func _begin(run_seed: int = 777) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = run_seed
 	_controller.setup(rng)
-	_log.setup(_director, _controller, _player)
+	_log.setup(_director, _controller, _player, _waves, _effects)
 
 
 func _finish() -> void:
@@ -163,7 +207,7 @@ func test_header() -> bool:
 	_director.enter(1, 1, &"fight")
 	var data := _read()
 	var header: Dictionary = data.get("header", {})
-	check_near(_number(header.get("format_version")), 1.0, "the version of the format is in the header")
+	check_near(_number(header.get("format_version")), 2.0, "the version of the format is in the header")
 	check_near(_number(header.get("seed")), 424242.0, "the seed")
 	check_eq(header.get("player_label"), "Игрок 3", "the label of the player")
 	check_eq(header.get("drum_mode"), "revolver", "the drum mode")
@@ -182,11 +226,29 @@ func test_header() -> bool:
 		check(entry.get("key") != "drum/start_modules", "a knob at its default is not listed")
 	check(_log.file_path().get_file().contains("424242"), "the file name carries the seed: %s" % _log.file_path().get_file())
 	check(_log.file_path().begins_with(_folder), "the file is in the folder it was given")
-	# The label typed after the start still labels this run.
+	# The host types the label of the next player while this run still goes on
+	# (then presses a session button): this run keeps its own label.
 	RunLog.player_label = "Игрок 4"
-	_log.flush()
+	_director.enter(1, 2, &"fight")
+	_log.end_for_session()
 	header = _read().get("header", {})
-	check_eq(header.get("player_label"), "Игрок 4", "a label typed later reaches the file")
+	check_eq(header.get("player_label"), "Игрок 3", "the label is fixed when the run starts")
+	_finish()
+	return true
+
+
+func test_a_run_started_without_a_label_takes_the_first_one_typed() -> bool:
+	_stage()
+	RunLog.player_label = ""
+	_begin()
+	_director.enter(1, 1, &"fight")
+	check_eq((_read().get("header", {}) as Dictionary).get("player_label"), "", "no label at the start")
+	RunLog.player_label = "P3-1203"
+	_director.enter(1, 2, &"fight")
+	check_eq((_read().get("header", {}) as Dictionary).get("player_label"), "P3-1203", "an empty label is filled")
+	RunLog.player_label = "P4-1203"
+	_director.enter(1, 3, &"fight")
+	check_eq((_read().get("header", {}) as Dictionary).get("player_label"), "P3-1203", "and then it is fixed")
 	_finish()
 	return true
 
@@ -324,7 +386,7 @@ func test_drum_counters_and_what_was_under_the_hammer() -> bool:
 	_controller.fire()
 	_director.enter(1, 2, &"fight")
 	var room: Dictionary = (_read().get("rooms", []) as Array)[0]
-	check_near(_number(room.get("shots")), 3.0, "three shots: a module, a misfire, a glitch")
+	check_eq((room.get("shots", []) as Array).size(), 3, "three shots: a module, a misfire, a glitch")
 	check_near(_number(room.get("misfires")), 1.0, "one misfire")
 	check_near(_number(room.get("glitches")), 1.0, "one glitch")
 	var tiers: Dictionary = room.get("glitches_by_tier", {})
@@ -386,15 +448,15 @@ func test_q_and_r_presses_with_and_without_enemies() -> bool:
 	_begin()
 	_director.enter(1, 1, &"fight")
 	# No enemies: Q and R do nothing, the presses are still counted.
-	_controller.dry_click()
-	_controller.spin()
-	_controller.spin()
+	await _press(&"drum_click")
+	await _press(&"drum_spin")
+	await _press(&"drum_spin")
 	_controller.combat_active = true
-	_controller.dry_click()
+	await _press(&"drum_click")
 	# During the cooldown: refused, counted as presses in a fight.
-	_controller.dry_click()
-	_controller.spin()
-	_controller.fire()
+	await _press(&"drum_click")
+	await _press(&"drum_spin")
+	await _press(&"drum_fire")
 	_director.enter(1, 2, &"fight")
 	var room: Dictionary = (_read().get("rooms", []) as Array)[0]
 	var q: Dictionary = room.get("q_presses", {})
@@ -405,7 +467,11 @@ func test_q_and_r_presses_with_and_without_enemies() -> bool:
 	check_near(_number(r.get("with_enemies")), 1.0, "R with enemies")
 	check_near(_number(room.get("clicks")), 1.0, "only one click was a real one")
 	check_near(_number(room.get("spins")), 0.0, "and no spin")
-	check_near(_number(room.get("shots")), 0.0, "F during the cooldown is no shot")
+	check_eq((room.get("shots", []) as Array).size(), 0, "F during the cooldown is no shot")
+	var presses: Dictionary = room.get("presses", {})
+	check_near(_number(presses.get("drum_click")), 3.0, "every Q is a press")
+	check_near(_number(presses.get("drum_spin")), 3.0, "every R")
+	check_near(_number(presses.get("drum_fire")), 1.0, "and the F on cooldown")
 	_finish()
 	return true
 
@@ -744,7 +810,7 @@ func test_keys_the_drum_does_not_read_are_counted() -> bool:
 	check_near(_number(r.get("with_enemies")), 1.0, "R once in the fight")
 	check_near(_number(room.get("clicks")), 0.0, "no click happened")
 	check_near(_number(room.get("spins")), 1.0, "only the spin in the fight")
-	check_near(_number(room.get("shots")), 0.0, "F in the cleared room is no shot")
+	check_eq((room.get("shots", []) as Array).size(), 0, "F in the cleared room is no shot")
 	check_eq((room.get("fire_delays_sec", []) as Array).size(), 0, "and no delay")
 	check_eq(denied[0], 0, "the keys that are not read make no sound")
 	_finish()
@@ -792,6 +858,424 @@ func test_a_folder_given_after_the_start_gets_the_whole_run() -> bool:
 	var data := _read()
 	check_near(_number((data.get("header", {}) as Dictionary).get("seed")), 4321.0, "with the header of the run")
 	check_eq((data.get("rooms", []) as Array).size(), 2, "and both rooms")
+	_finish()
+	return true
+
+
+func test_every_press_is_counted() -> bool:
+	_stage()
+	_begin()
+	_director.enter(1, 1, &"fight")
+	# F without enemies does nothing; with them it fires; again, on cooldown, nothing.
+	await _press(&"drum_fire")
+	_controller.combat_active = true
+	await _press(&"drum_fire")
+	await _press(&"drum_fire")
+	await _press(&"punch")
+	await physics_frames(40)
+	await _press(&"punch")
+	await physics_frames(40)
+	await _press(&"grab")
+	await physics_frames(40)
+	await _press(&"dash")
+	_director.enter(1, 2, &"fight")
+	var room: Dictionary = (_read().get("rooms", []) as Array)[0]
+	var presses: Dictionary = room.get("presses", {})
+	check_near(_number(presses.get("drum_fire")), 3.0, "every F: without enemies, the shot, on cooldown")
+	check_near(_number(presses.get("punch")), 2.0, "two punches")
+	check_near(_number(presses.get("grab")), 1.0, "one grab")
+	check_near(_number(presses.get("dash")), 1.0, "one dash")
+	check_near(_number(presses.get("drum_click")) + _number(presses.get("drum_spin")), 0.0, "no Q, no R")
+	check_eq((room.get("shots", []) as Array).size(), 1, "of the three F one was a shot")
+	check_near(_number(room.get("grab_misses")), 1.0, "the grab took nobody: a miss")
+	_finish()
+	return true
+
+
+func test_presses_count_without_a_drum_too() -> bool:
+	_stage()
+	Tuning.set_value(&"drum/enabled", 0.0)
+	_begin()
+	_director.enter(1, 1, &"fight")
+	await _press(&"drum_fire")
+	await _press(&"drum_spin")
+	_director.enter(1, 2, &"fight")
+	var presses: Dictionary = ((_read().get("rooms", []) as Array)[0] as Dictionary).get("presses", {})
+	check_near(_number(presses.get("drum_fire")), 1.0, "F of the session without a drum")
+	check_near(_number(presses.get("drum_spin")), 1.0, "and R")
+	_finish()
+	return true
+
+
+func test_grab_misses_and_refusals() -> bool:
+	_stage()
+	_begin()
+	_director.enter(1, 1, &"fight")
+	var grab: Grab = _player.get_node(^"WeaponMount/Grab")
+	await physics_frames(2)
+	check(grab.try_grab(), "a grab with nobody in reach goes off")
+	await physics_frames(2)
+	# Past the miss cooldown: a brute refuses the next one.
+	await physics_frames(40)
+	check(grab.try_grab(), "the next grab goes off")
+	Events.grab_refused.emit(_player)
+	await physics_frames(2)
+	_director.enter(1, 2, &"fight")
+	var room: Dictionary = (_read().get("rooms", []) as Array)[0]
+	check_near(_number(room.get("grab_misses")), 1.0, "one miss")
+	check_near(_number(room.get("grab_refused")), 1.0, "one refusal, which is no miss")
+	check_near(_number(room.get("grabs")), 0.0, "nobody was taken")
+	_finish()
+	return true
+
+
+func test_shots_record_what_each_did() -> bool:
+	_stage()
+	_begin()
+	_director.enter(1, 1, &"fight")
+	_controller.combat_active = true
+	_controller.drum.glitch_loaded = false
+	_log.advance(2.0)
+	_wall = 1003.5
+	# 1. Chamber 1, the wave: two enemies hit, one killed, the other knocked down the shaft.
+	_controller.fire()
+	var first := Node3D.new()
+	var second := Node3D.new()
+	add_node(first)
+	add_node(second)
+	Events.enemy_hit.emit(first, _hit(31.35, HitInfo.KIND_DRUM, &"wave"))
+	Events.enemy_hit.emit(second, _hit(31.35, HitInfo.KIND_DRUM, &"wave"))
+	Events.enemy_died.emit(first, _hit(31.35, HitInfo.KIND_DRUM, &"wave"))
+	Events.enemy_died.emit(second, _hit(999.0, HitInfo.KIND_DRUM, &"shaft"))
+	_controller.advance(10.1)
+	# 2. Chamber 2 is empty.
+	_controller.fire()
+	_controller.advance(10.1)
+	# 3. Chamber 3, the chain, with nobody in reach.
+	_controller.fire()
+	_controller.advance(10.1)
+	# 4. Chamber 4 holds a strong module under a tax of 100 %.
+	_controller.install(3, &"rage")
+	Tuning.set_value(&"drum/misfire_per_strong", 1.0)
+	_controller.fire()
+	_controller.advance(10.1)
+	Tuning.set_value(&"drum/misfire_per_strong", 0.0)
+	# 5. Chamber 5, the stim, at full health.
+	_controller.fire()
+	_controller.advance(10.1)
+	# 6. The black chamber with no glitch; 7. with one.
+	_controller.drum.hammer = BLACK
+	_controller.drum.glitch_loaded = false
+	_controller.fire()
+	_controller.advance(10.1)
+	_controller.drum.hammer = BLACK
+	_controller.drum.glitch_loaded = true
+	_controller.fire()
+	_director.enter(1, 2, &"fight")
+	var shots: Array = ((_read().get("rooms", []) as Array)[0] as Dictionary).get("shots", [])
+	check_eq(shots.size(), 7, "seven shots")
+	if shots.size() != 7:
+		_finish()
+		return true
+	var wave: Dictionary = shots[0]
+	check_near(_number(wave.get("t")), 2.0, "the wave at 2 s of game time")
+	check_near(_number(wave.get("wall_time")), 3.5, "and 3.5 s of wall time")
+	check_near(_number(wave.get("chamber")), 1.0, "from chamber 1")
+	check_eq(wave.get("module"), "wave", "the wave")
+	check_eq(wave.get("outcome"), "module", "went off")
+	check_eq(wave.get("misfire_reason"), "", "no misfire")
+	check_near(_number(wave.get("targets")), 2.0, "it touched two enemies")
+	check_near(_number(wave.get("damage")), 62.7, "for 62.7")
+	check_near(_number(wave.get("kills")), 2.0, "and killed both, the fall down the shaft included")
+	check_eq(wave.get("wasted"), false, "not wasted")
+	var empty: Dictionary = shots[1]
+	check_eq(empty.get("outcome"), "misfire", "chamber 2 misfired")
+	check_eq(empty.get("misfire_reason"), "empty", "because it was empty")
+	check_eq(empty.get("module"), "", "with no module")
+	var chain: Dictionary = shots[2]
+	check_eq(chain.get("module"), "chain", "the chain")
+	check_near(_number(chain.get("targets")), 0.0, "touched nobody")
+	check_eq(chain.get("wasted"), true, "a module without a target is wasted")
+	var taxed: Dictionary = shots[3]
+	check_eq(taxed.get("outcome"), "misfire", "the rage misfired")
+	check_eq(taxed.get("misfire_reason"), "tax", "by the tax of the strong ones")
+	check_eq(taxed.get("module"), "rage", "the module is named")
+	check_eq(taxed.get("wasted"), false, "a misfire is not a wasted module")
+	var stim: Dictionary = shots[4]
+	check_eq(stim.get("module"), "stim", "the stim")
+	check_eq(stim.get("wasted"), true, "at full health it is wasted")
+	var black: Dictionary = shots[5]
+	check_near(_number(black.get("chamber")), 7.0, "the black chamber is 7")
+	check_eq(black.get("misfire_reason"), "black_empty", "with no glitch in it")
+	var glitch: Dictionary = shots[6]
+	check_eq(glitch.get("outcome"), "glitch", "then a glitch")
+	check_eq(glitch.get("misfire_reason"), "", "which is no misfire")
+	_finish()
+	return true
+
+
+func test_arson_and_rage_count_over_their_time() -> bool:
+	_stage()
+	_begin()
+	_director.enter(1, 1, &"fight")
+	_controller.combat_active = true
+	Tuning.set_value(&"drum/misfire_per_strong", 0.0)
+	_controller.install(1, &"arson")
+	_controller.install(3, &"rage")
+	var burnt := Node3D.new()
+	var singed := Node3D.new()
+	var punched := Node3D.new()
+	var hit_once := Node3D.new()
+	var fallen := Node3D.new()
+	for node: Node3D in [burnt, singed, punched, hit_once, fallen]:
+		add_node(node)
+	# The arson: its ticks over three seconds are the shot's.
+	_controller.drum.hammer = 1
+	_controller.fire()
+	for i in 4:
+		_log.advance(0.25)
+		Events.enemy_hit.emit(burnt, _hit(3.0, HitInfo.KIND_DRUM, &"arson"))
+	Events.enemy_hit.emit(singed, _hit(3.0, HitInfo.KIND_DRUM, &"arson"))
+	Events.enemy_died.emit(burnt, _hit(3.0, HitInfo.KIND_DRUM, &"arson"))
+	_controller.advance(10.1)
+	# The rage: the fists under it are the shot's.
+	_controller.drum.hammer = 3
+	_controller.fire()
+	_effects.raging = true
+	Events.enemy_hit.emit(punched, _hit(20.0, HitInfo.KIND_MELEE))
+	Events.enemy_hit.emit(punched, _hit(30.0, HitInfo.KIND_MELEE, &"finisher"))
+	Events.enemy_died.emit(punched, _hit(30.0, HitInfo.KIND_MELEE, &"finisher"))
+	Events.enemy_hit.emit(hit_once, _hit(20.0, HitInfo.KIND_MELEE))
+	Events.enemy_died.emit(fallen, _hit(999.0, HitInfo.KIND_MELEE, &"shaft"))
+	_effects.raging = false
+	# The rage is over: a punch kill is no longer its.
+	Events.enemy_died.emit(hit_once, _hit(10.0, HitInfo.KIND_MELEE))
+	_controller.advance(10.1)
+	# A rage under which the fists hit nobody is wasted.
+	_controller.drum.hammer = 3
+	_controller.fire()
+	_effects.raging = true
+	_log.advance(5.0)
+	_effects.raging = false
+	_director.enter(1, 2, &"fight")
+	var room: Dictionary = (_read().get("rooms", []) as Array)[0]
+	var shots: Array = room.get("shots", [])
+	check_eq(shots.size(), 3, "three shots")
+	if shots.size() == 3:
+		var arson: Dictionary = shots[0]
+		check_eq(arson.get("module"), "arson", "the arson")
+		check_near(_number(arson.get("targets")), 2.0, "touched two enemies over its time")
+		check_near(_number(arson.get("damage")), 15.0, "five ticks of 3")
+		check_near(_number(arson.get("kills")), 1.0, "and killed one")
+		var rage: Dictionary = shots[1]
+		check_eq(rage.get("module"), "rage", "the rage")
+		check_near(_number(rage.get("targets")), 2.0, "the fists under it touched two")
+		check_near(_number(rage.get("damage")), 70.0, "for 20 + 30 + 20")
+		check_near(_number(rage.get("kills")), 2.0, "two punch kills under it, the shaft included")
+		check_eq(rage.get("wasted"), false, "not wasted")
+		check_eq((shots[2] as Dictionary).get("wasted"), true, "a rage with no hit under it is wasted")
+	check_near(_number(room.get("kills_under_rage")), 2.0, "two kills under the rage in the room")
+	check_near(_number((room.get("kills", {}) as Dictionary).get("punch")), 3.0, "of three punch kills")
+	_finish()
+	return true
+
+
+func test_the_shock_of_a_glitch_is_self_damage() -> bool:
+	_stage()
+	_begin()
+	_director.enter(1, 1, &"fight")
+	Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_GLITCH, null, Vector3.ZERO, 0.0, &"shock"))
+	Events.player_hit.emit(HitInfo.make(8.0, HitInfo.KIND_CONTACT))
+	_director.enter(1, 2, &"fight")
+	var room: Dictionary = (_read().get("rooms", []) as Array)[0]
+	check_near(_number(room.get("self_damage")), 10.0, "the shock is self damage")
+	check_near(_number(room.get("damage_taken")), 8.0, "only the creep's blow is damage taken")
+	check_near(_number(room.get("hits_taken")), 1.0, "in one hit")
+	_finish()
+	return true
+
+
+func test_ready_time_with_no_shot_is_unused() -> bool:
+	_stage()
+	_begin()
+	_director.enter(1, 1, &"fight")
+	_controller.combat_active = true
+	# 2.5 s ready with enemies, then F: a delay, nothing unused.
+	_log.advance(2.5)
+	_controller.fire()
+	_log.advance(10.0)
+	_controller.advance(10.0)
+	# 1 s ready, then R: no shot came of it.
+	_log.advance(1.0)
+	_controller.spin()
+	_controller.advance(3.0)
+	# Enemies gone for 4 s: that time is nobody's.
+	_controller.combat_active = false
+	_log.advance(4.0)
+	_controller.combat_active = true
+	# 0.5 s ready until the room ends.
+	_log.advance(0.5)
+	_director.enter(1, 2, &"fight")
+	var room: Dictionary = (_read().get("rooms", []) as Array)[0]
+	var delays: Array = room.get("fire_delays_sec", [])
+	check_eq(delays.size(), 1, "one shot")
+	if delays.size() == 1:
+		check_near(_number(delays[0]), 2.5, "after 2.5 s")
+	check_near(_number(room.get("drum_ready_unused_sec")), 1.5, "1 s before the spin and the 0.5 s tail are unused")
+	_finish()
+	return true
+
+
+func test_waves_and_why_they_came() -> bool:
+	_stage()
+	_begin()
+	_director.enter(1, 1, &"fight")
+	_wall = 1001.0
+	_waves.last_start_reason = &"start"
+	Events.wave_started.emit(0, 3)
+	_log.advance(12.0)
+	_wall = 1014.0
+	_waves.last_start_reason = &"cleared"
+	Events.wave_started.emit(1, 3)
+	_log.advance(45.0)
+	_waves.last_start_reason = &"timeout"
+	Events.wave_started.emit(2, 3)
+	_director.enter(1, 2, &"fight")
+	var waves: Array = ((_read().get("rooms", []) as Array)[0] as Dictionary).get("waves", [])
+	check_eq(waves.size(), 3, "three waves")
+	if waves.size() == 3:
+		check_near(_number((waves[0] as Dictionary).get("index")), 1.0, "numbered from 1")
+		check_eq((waves[0] as Dictionary).get("reason"), "start", "the first came with the room")
+		check_near(_number((waves[1] as Dictionary).get("t")), 12.0, "the second at 12 s")
+		check_near(_number((waves[1] as Dictionary).get("wall_time")), 14.0, "14 s on the wall")
+		check_eq((waves[1] as Dictionary).get("reason"), "cleared", "when the first was dead")
+		check_eq((waves[2] as Dictionary).get("reason"), "timeout", "the third by the clock")
+	_finish()
+	return true
+
+
+func test_a_wave_director_without_a_reason_leaves_it_empty() -> bool:
+	_stage()
+	_director.begin(777)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 777
+	_controller.setup(rng)
+	_log.setup(_director, _controller, _player)
+	_director.enter(1, 1, &"fight")
+	Events.wave_started.emit(0, 2)
+	_director.enter(1, 2, &"fight")
+	var waves: Array = ((_read().get("rooms", []) as Array)[0] as Dictionary).get("waves", [])
+	check_eq(waves.size(), 1, "the wave is there")
+	if waves.size() == 1:
+		check_eq((waves[0] as Dictionary).get("reason"), "", "with no reason")
+	_finish()
+	return true
+
+
+func test_module_decisions_have_screen_time_and_elites_ahead() -> bool:
+	_stage()
+	_begin()
+	_director.enter(1, 2, &"fight")
+	_director.elites = 2
+	_drop(&"rage")
+	# The screen opens at 10 s, ОСТАВИТЬ at 14; again at 20, installed at 21.5.
+	_wall = 1010.0
+	_director.offer(&"rage")
+	_wall = 1014.0
+	_director.close_screen()
+	_wall = 1020.0
+	_director.offer(&"rage")
+	_wall = 1021.5
+	_director.close_screen()
+	Events.module_resolved.emit(&"rage", &"install", 1)
+	# The limit: no screen and no decision.
+	_drop(&"arson")
+	Events.module_resolved.emit(&"arson", &"limit", -1)
+	# Left on the floor when the player walked out; one elite ahead by then.
+	_director.elites = 1
+	_drop(&"uppercut")
+	Events.door_taken.emit(&"next")
+	Events.module_resolved.emit(&"uppercut", &"leave", -1)
+	_log.flush()
+	var modules: Array[Dictionary] = []
+	for event: Dictionary in _read().get("events", []):
+		if event.get("type") == "module":
+			modules.append(event)
+	check_eq(modules.size(), 3, "three module events")
+	if modules.size() == 3:
+		check_near(_number(modules[0].get("screen_sec")), 5.5, "the screen stood open 4 + 1.5 s for the rage")
+		check_near(_number(modules[0].get("offers")), 2.0, "in two looks")
+		check_near(_number(modules[0].get("elites_ahead")), 2.0, "two elites ahead when it was installed")
+		check_near(_number(modules[1].get("screen_sec")), 0.0, "no screen for the limit")
+		check(not modules[1].has("elites_ahead"), "and no decision to weigh")
+		check_near(_number(modules[2].get("elites_ahead")), 1.0, "one elite ahead when the uppercut was left")
+	_finish()
+	return true
+
+
+func test_choice_only_behind_a_chosen_door() -> bool:
+	_stage()
+	_begin()
+	_director.enter(1, 3, &"fight")
+	Events.door_taken.emit(&"rest")
+	_director.enter(1, 4, &"rest", true)
+	Events.door_taken.emit(&"next")
+	_director.enter(1, 5, &"fight")
+	# Without a drum there is one door: the fourth room is no choice.
+	_director.enter(2, 3, &"fight")
+	Events.door_taken.emit(&"next")
+	_director.enter(2, 4, &"fight", true)
+	_director.enter(2, 5, &"fight")
+	var rooms: Array = _read().get("rooms", [])
+	check_eq(rooms.size(), 6, "six rooms")
+	if rooms.size() == 6:
+		check_eq((rooms[1] as Dictionary).get("choice"), true, "the rest behind the chosen door")
+		check_eq((rooms[2] as Dictionary).get("choice"), false, "the next room is none")
+		check_eq((rooms[4] as Dictionary).get("choice"), false, "the fourth room behind the only door is none")
+	_finish()
+	return true
+
+
+func test_wall_time_beside_game_time() -> bool:
+	_stage()
+	_begin()
+	_director.enter(1, 1, &"fight")
+	# The hit-stop slows the game: 5 game seconds take 7 on the wall.
+	_log.advance(5.0)
+	_wall = 1007.0
+	Events.door_taken.emit(&"fight")
+	_director.enter(1, 2, &"fight")
+	_wall = 1009.0
+	_director.end(false, "Крип")
+	var data := _read()
+	var rooms: Array = data.get("rooms", [])
+	check_eq(rooms.size(), 2, "two rooms")
+	if rooms.size() == 2:
+		var first: Dictionary = rooms[0]
+		check_near(_number(first.get("duration_sec")), 5.0, "5 s of game")
+		check_near(_number(first.get("wall_duration_sec")), 7.0, "7 s on the wall")
+		var second: Dictionary = rooms[1]
+		check_near(_number(second.get("time_sec")), 5.0, "the second room began at 5 s of game")
+		check_near(_number(second.get("wall_time")), 7.0, "and 7 s on the wall")
+	var door: Dictionary = (data.get("events", []) as Array)[0]
+	check_near(_number(door.get("time_sec")), 5.0, "the door at 5 s of game")
+	check_near(_number(door.get("wall_time")), 7.0, "7 s on the wall")
+	check_near(_number((data.get("result", {}) as Dictionary).get("wall_time")), 9.0, "the run took 9 s on the wall")
+	_finish()
+	return true
+
+
+func test_a_session_switch_ends_the_run_as_session() -> bool:
+	_stage()
+	_begin()
+	_director.enter(1, 2, &"fight")
+	_log.end_for_session()
+	# The knobs change after, and the restart comes: neither changes the ending.
+	Tuning.set_value(&"drum/mode", 0.0)
+	_director.restart_requested.emit(0)
+	var data := _read()
+	check_eq((data.get("result", {}) as Dictionary).get("outcome"), "session", "the run ended by a session switch")
+	check_eq((data.get("events", []) as Array).size(), 0, "the knob turned after it is not in this run")
 	_finish()
 	return true
 
@@ -847,12 +1331,43 @@ func test_log_of_the_real_scene() -> bool:
 		check_near(_number(room.get("level")), 1.0, "level 1")
 		check_near(_number(room.get("room")), 1.0, "room 1")
 		check_eq(room.get("kind"), "fight", "a fight")
-		check_near(_number(room.get("shots")), 1.0, "one shot of the drum")
+		check_eq((room.get("shots", []) as Array).size(), 1, "one shot of the drum")
 		check_eq((room.get("fire_delays_sec", []) as Array).size(), 1, "with its delay")
 		check_near(_number((room.get("kills", {}) as Dictionary).get("punch")), 1.0, "one kill with a punch")
 		check(_number((room.get("damage_dealt", {}) as Dictionary).get("punch")) >= 500.0, "and its damage")
 		check(_number(room.get("duration_sec")) > 0.5 and _number(room.get("duration_sec")) < 1.5, "about a second of game time (the hit-stop of the kill slows it): %s" % room.get("duration_sec"))
 		check_near(_number(room.get("psychosis_peak")), 9.0, "psychosis 9 all along")
+		var logged_waves: Array = room.get("waves", [])
+		check(not logged_waves.is_empty(), "the first wave is in the log")
+		if not logged_waves.is_empty():
+			check_eq((logged_waves[0] as Dictionary).get("reason"), "start", "it came with the room")
 	check_eq((data.get("result", {}) as Dictionary).get("outcome"), "restart", "ended by the restart")
+	_finish()
+	return true
+
+
+func test_a_session_button_in_the_real_scene_ends_its_log_as_session() -> bool:
+	for key: StringName in KNOBS:
+		Tuning.set_value(key, KNOBS[key])
+	var main_script: GDScript = load("res://main.gd")
+	main_script.set(&"pending_seed", 6262)
+	var scene := MAIN_SCENE.instantiate()
+	add_node(scene)
+	var director: RunDirector = scene.get(&"director")
+	var overlay: RunOverlay = scene.get(&"overlay")
+	_log = scene.get(&"run_log")
+	_folder = OS.get_temp_dir().path_join("vysotka_run_log_%d" % Time.get_ticks_usec())
+	_log.directory = _folder
+	await physics_frames(5)
+	# The scene is kept for the test: the reload is not wanted.
+	director.restart_requested.disconnect(scene.restart)
+	overlay.apply_session(RunOverlay.SESSION_REVOLVER)
+	var data := _read()
+	check_eq((data.get("result", {}) as Dictionary).get("outcome"), "session", "the button ended the run as a session switch")
+	check_eq((data.get("header", {}) as Dictionary).get("drum_mode"), "roulette", "the run was a roulette one")
+	for event: Dictionary in data.get("events", []):
+		check(event.get("type") != "tuning", "the knobs of the new session are not in the old run: %s" % event)
+	check_eq(RunOverlay.pending_session_caption, "СЕССИЯ: НАГАН", "the next run opens with the caption of the session")
+	RunOverlay.pending_session_caption = ""
 	_finish()
 	return true

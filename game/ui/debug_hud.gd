@@ -1,23 +1,25 @@
 ## Debug overlay (F1): every value registered in `Tuning` is editable live,
 ## plus a status line with fps and player hp.
 ##
-## For the playtest host (rules, sections 9 and 12.6): the label of the player
-## (it goes into the run log), four session buttons that set the drum knobs and
-## start a new run, "Сохранить" (the changed values go to tuning.cfg) and
-## "Сбросить" (defaults, and the file is removed).
+## For the playtest host (rules, sections 9 and 12.6): the session line on top
+## (label · session · time since the session began, RunOverlay.session_text()),
+## the label of the player (it goes into the run log and is kept between
+## launches), four session buttons that set the drum knobs and start a new run,
+## "Сохранить" (the changed values go to tuning.cfg, the session knobs never) and
+## "Сбросить" (defaults except the session, the file removed, a new run).
+## The fps / hp line shows only with the panel open: the player sees nothing.
 class_name DebugHud
 extends CanvasLayer
 
 const PANEL_WIDTH := 330.0
 const SPIN_WIDTH := 100.0
-const HINT_CLOSED := "F1 — настройка"
 const LABEL_PLACEHOLDER := "метка игрока"
 const SAVE_TEXT := "Сохранить"
 const RESET_TEXT := "Сбросить"
 const NOTE_SAVED := "сохранено: %s"
 const NOTE_NOT_SAVED := "не сохранено: %s"
 const NOTE_NO_FILE := "файл настроек не задан"
-const NOTE_RESET := "значения по умолчанию, файл настроек удалён"
+const NOTE_RESET := "значения по умолчанию, файл настроек удалён, новый забег"
 ## The session buttons, in the order of the rules: preset of RunOverlay -> caption.
 const SESSION_BUTTONS: Dictionary[StringName, String] = {
 	RunOverlay.SESSION_NO_DRUM: "Без барабана",
@@ -31,7 +33,6 @@ const SESSION_BUTTONS: Dictionary[StringName, String] = {
 static var panel_open: bool = false
 
 var _panel: PanelContainer
-var _hint: Label
 var _rows: VBoxContainer
 var _status: Label
 var _spin_boxes: Dictionary[StringName, SpinBox] = {}
@@ -44,6 +45,7 @@ var _player_health: Health
 var _label_field: LineEdit
 var _note: Label
 var _session_buttons: Dictionary[StringName, Button] = {}
+var _session_line: Label
 ## The tree was paused by the label field taking the keyboard.
 var _paused_for_label: bool = false
 
@@ -72,7 +74,10 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
+	if not panel_open:
+		return
 	_status.text = "FPS %d   HP %s" % [Engine.get_frames_per_second(), _health_text()]
+	_session_line.text = RunOverlay.session_text()
 	# Give the keyboard back to the game as soon as the pointer leaves the panel.
 	if not is_pointer_over():
 		var focused := get_viewport().gui_get_focus_owner()
@@ -89,7 +94,10 @@ func set_panel_open(open: bool) -> void:
 	if open and _rows_stale:
 		_rebuild_rows()
 	_panel.visible = open
-	_hint.visible = not open
+	# Nothing of the host's is on the player's screen while the panel is closed.
+	_status.visible = open
+	if open:
+		_session_line.text = RunOverlay.session_text()
 
 
 func is_panel_visible() -> bool:
@@ -105,7 +113,7 @@ func is_pointer_over() -> bool:
 
 ## The label of the player for the run log.
 func set_player_label(text: String) -> void:
-	RunLog.player_label = text.strip_edges()
+	RunLog.set_player_label(text)
 	if _label_field != null and _label_field.text.strip_edges() != RunLog.player_label:
 		_label_field.text = RunLog.player_label
 
@@ -148,12 +156,13 @@ func start_session(preset: StringName) -> void:
 	get_tree().call_group(RunOverlay.GROUP, &"apply_session", preset)
 
 
-## Writes the values that differ from their defaults to the settings file.
+## Writes the values that differ from their defaults to the settings file. The
+## session knobs are left out: a session is chosen by its button, not by the file.
 func save_settings() -> Error:
 	if Tuning.config_path.is_empty():
 		_note.text = NOTE_NO_FILE
 		return ERR_UNCONFIGURED
-	var error := Tuning.save_config()
+	var error := Tuning.save_config("", RunOverlay.SESSION_KEYS)
 	if error == OK:
 		_note.text = NOTE_SAVED % Tuning.config_path
 	else:
@@ -161,10 +170,18 @@ func save_settings() -> Error:
 	return error
 
 
-## Every value back to its default; the settings file is removed.
+## Every value back to its default except the session knobs; the settings file
+## is removed and a new run of the same session begins (a run must not mix two
+## sets of numbers).
 func reset_settings() -> void:
-	Tuning.reset_config()
+	Tuning.reset_config("", RunOverlay.SESSION_KEYS)
 	_note.text = NOTE_RESET
+	get_tree().call_group(RunOverlay.GROUP, &"start_new_run")
+
+
+## The session line on top of the panel.
+func session_line_text() -> String:
+	return _session_line.text
 
 
 ## What the panel last said about saving.
@@ -199,19 +216,11 @@ func _build_ui() -> void:
 	_status.offset_right = -12.0
 	_status.offset_top = 8.0
 	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status.visible = panel_open
 	add_child(_status)
-
-	_hint = Label.new()
-	_hint.name = "Hint"
-	_hint.text = HINT_CLOSED
-	_hint.position = Vector2(12.0, 8.0)
-	_hint.modulate = Color(1.0, 1.0, 1.0, 0.6)
-	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_hint)
 
 	# Closed on the first launch so it does not cover the arena; after that it
 	# keeps the state it had before the scene was reloaded.
-	_hint.visible = not panel_open
 	_panel = PanelContainer.new()
 	_panel.name = "Panel"
 	_panel.visible = panel_open
@@ -229,6 +238,12 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "TUNING  ·  F1 скрыть"
 	column.add_child(title)
+
+	_session_line = Label.new()
+	_session_line.name = "Session"
+	_session_line.text = RunOverlay.session_text()
+	_session_line.add_theme_color_override(&"font_color", UiStyle.COLOR_ACCENT)
+	column.add_child(_session_line)
 
 	_label_field = LineEdit.new()
 	_label_field.name = "PlayerLabel"

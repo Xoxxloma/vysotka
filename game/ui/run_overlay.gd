@@ -13,11 +13,18 @@
 ## It also starts the sessions of the playtest host (rules, section 9): F2 the
 ## drum on / off, F3 roulette / revolver, F4 peeking, and the four presets the
 ## debug HUD asks for through the group GROUP. Each sets the knobs and asks the
-## director for a new run with a new seed.
+## director for a new run with a new seed; the new run opens with the big
+## caption "СЕССИЯ: НАГАН" for two seconds. session_text() is the line of the
+## host: label, session and how long it has been going.
 class_name RunOverlay
 extends CanvasLayer
 
-## The overlay is in this group: the debug HUD calls apply_session() through it.
+## The session is about to change (the knobs are not set yet): the run log
+## closes the run that is going on.
+signal session_switching
+
+## The overlay is in this group: the debug HUD calls apply_session() and
+## start_new_run() through it.
 const GROUP := &"run_overlay"
 ## Presets of a session: the values of drum/enabled, drum/mode, drum/peek.
 const SESSION_NO_DRUM := &"no_drum"
@@ -33,6 +40,31 @@ const SESSIONS: Dictionary[StringName, Array] = {
 const ENABLED_KEY := &"drum/enabled"
 const MODE_KEY := &"drum/mode"
 const PEEK_KEY := &"drum/peek"
+## The knobs of a session: chosen by a button or a key, never by the settings file.
+const SESSION_KEYS: Array[StringName] = [ENABLED_KEY, MODE_KEY, PEEK_KEY]
+const SESSION_NAMES: Dictionary[StringName, String] = {
+	SESSION_NO_DRUM: "Без барабана",
+	SESSION_ROULETTE: "Рулетка",
+	SESSION_REVOLVER: "Наган",
+	SESSION_REVOLVER_PEEK: "Наган + подсматривание",
+}
+const SESSION_SHORT_NAMES: Dictionary[StringName, String] = {
+	SESSION_NO_DRUM: "Без барабана",
+	SESSION_ROULETTE: "Рулетка",
+	SESSION_REVOLVER: "Наган",
+	SESSION_REVOLVER_PEEK: "Наган + подсм.",
+}
+const SESSION_CAPTION := "СЕССИЯ: %s"
+const SESSION_CAPTION_SEC := 2.0
+const SESSION_LINE := "%s · %s · %s"
+const NO_LABEL := "без метки"
+
+## The caption of a session switch for the run that the switch starts: the
+## scene is reloaded in between. Empty when there is none.
+static var pending_session_caption: String = ""
+## Engine milliseconds when the session began: the last switch, or the start
+## of the game.
+static var session_started_msec: int = 0
 
 var hud: GameHud
 var install_screen: InstallScreen
@@ -62,6 +94,9 @@ func _ready() -> void:
 	Events.casing_changed.connect(_on_casing_changed)
 	Events.module_resolved.connect(_on_module_resolved)
 	add_to_group(GROUP)
+	if not pending_session_caption.is_empty():
+		hud.shot_caption.show_caption(pending_session_caption, &"info", SESSION_CAPTION_SEC)
+		pending_session_caption = ""
 
 
 ## Call once, after the player is in the tree and before the director begins a run.
@@ -103,23 +138,65 @@ func apply_session(preset: StringName) -> bool:
 		push_error("RunOverlay: no session preset `%s`" % preset)
 		return false
 	var values: Array = SESSIONS[preset]
+	session_switching.emit()
 	Tuning.set_value(ENABLED_KEY, values[0])
 	Tuning.set_value(MODE_KEY, values[1])
 	Tuning.set_value(PEEK_KEY, values[2])
-	_new_run()
+	_session_switched()
 	return true
 
 
 ## Flips one of the session knobs (0 <-> 1) and starts a new run with a new seed.
 func toggle_session_knob(key: StringName) -> void:
 	var on := Tuning.base(key, DrumController.TUNING[key]) > 0.5
+	session_switching.emit()
 	Tuning.set_value(key, 0.0 if on else 1.0)
-	_new_run()
+	_session_switched()
 
 
-func _new_run() -> void:
+## A new run with a new seed in the same session ("Сбросить" of the debug HUD).
+func start_new_run() -> void:
 	if _director != null:
 		_director.request_restart(true)
+
+
+## The session the knobs make now: one of the SESSION_* names. Peeking means
+## nothing in the roulette, so roulette with peeking is the roulette.
+static func current_session() -> StringName:
+	if Tuning.base(ENABLED_KEY, DrumController.TUNING[ENABLED_KEY]) < 0.5:
+		return SESSION_NO_DRUM
+	if Tuning.base(MODE_KEY, DrumController.TUNING[MODE_KEY]) < 0.5:
+		return SESSION_ROULETTE
+	if Tuning.base(PEEK_KEY, DrumController.TUNING[PEEK_KEY]) > 0.5:
+		return SESSION_REVOLVER_PEEK
+	return SESSION_REVOLVER
+
+
+## The name of the session now: "Наган + подсматривание", short "Наган + подсм.".
+static func session_name(short: bool = false) -> String:
+	return (SESSION_SHORT_NAMES if short else SESSION_NAMES)[current_session()]
+
+
+## The line of the playtest host: "P3-1203 · Наган + подсм. · 12:31", the time
+## being wall-clock time since the session began (the last switch, or the start
+## of the game).
+static func session_text() -> String:
+	var label := RunLog.player_label if not RunLog.player_label.is_empty() else NO_LABEL
+	var seconds := (Time.get_ticks_msec() - session_started_msec) / 1000.0
+	return SESSION_LINE % [label, session_name(true), UiStyle.clock_text(seconds)]
+
+
+## The knobs are set: the session clock starts over, the next run opens with
+## the caption of the session.
+func _session_switched() -> void:
+	session_started_msec = Time.get_ticks_msec()
+	var caption := SESSION_CAPTION % session_name().to_upper()
+	if _director != null:
+		# The scene is reloaded: the overlay of the new run shows it.
+		pending_session_caption = caption
+		_director.request_restart(true)
+	else:
+		hud.shot_caption.show_caption(caption, &"info", SESSION_CAPTION_SEC)
 
 
 ## The host's session keys work at any time; the end screen takes the restart

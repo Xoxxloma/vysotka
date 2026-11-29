@@ -100,11 +100,15 @@ static func _by_text(a: StringName, b: StringName) -> bool:
 	return String(a) < String(b)
 
 
-## Puts every base value back to its default. Modifiers stay.
-func reset_all() -> void:
-	_pending.clear()
+## Puts every base value back to its default, except the keys in `keep`.
+## Modifiers stay.
+func reset_all(keep: Array[StringName] = []) -> void:
+	for key: StringName in _pending.keys():
+		if not keep.has(key):
+			_pending.erase(key)
 	for key: StringName in _values.keys():
-		set_value(key, _defaults[key])
+		if not keep.has(key):
+			set_value(key, _defaults[key])
 
 
 ## Registered keys whose base value differs from the default, sorted by key:
@@ -157,8 +161,9 @@ func load_config(path: String) -> int:
 
 
 ## Writes every base value that differs from its default (and the values still
-## waiting for their keys) to `path`; empty: to `config_path`.
-func save_config(path: String = "") -> Error:
+## waiting for their keys) to `path`; empty: to `config_path`. The keys in
+## `exclude` are never written.
+func save_config(path: String = "", exclude: Array[StringName] = []) -> Error:
 	var target := path if not path.is_empty() else config_path
 	if target.is_empty():
 		return ERR_UNCONFIGURED
@@ -166,20 +171,22 @@ func save_config(path: String = "") -> Error:
 	var waiting: Array[StringName] = _pending.keys()
 	waiting.sort_custom(_by_text)
 	for key in waiting:
-		file.set_value(CONFIG_SECTION, String(key), _pending[key])
+		if not exclude.has(key):
+			file.set_value(CONFIG_SECTION, String(key), _pending[key])
 	for entry in changed_values():
 		var key: StringName = entry["key"]
-		file.set_value(CONFIG_SECTION, String(key), entry["value"])
+		if not exclude.has(key):
+			file.set_value(CONFIG_SECTION, String(key), entry["value"])
 	var error := DirAccess.make_dir_recursive_absolute(target.get_base_dir())
 	if error != OK:
 		return error
 	return file.save(target)
 
 
-## Every base value back to its default, and the settings file removed
-## (`path` empty: `config_path`).
-func reset_config(path: String = "") -> void:
-	reset_all()
+## Every base value back to its default except the keys in `keep`, and the
+## settings file removed (`path` empty: `config_path`).
+func reset_config(path: String = "", keep: Array[StringName] = []) -> void:
+	reset_all(keep)
 	var target := path if not path.is_empty() else config_path
 	if not target.is_empty() and FileAccess.file_exists(target):
 		DirAccess.remove_absolute(target)

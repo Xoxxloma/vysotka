@@ -62,11 +62,61 @@ func test_panel_state_survives_a_new_hud() -> bool:
 
 func test_status_shows_fps_and_no_ammo() -> bool:
 	var hud := _make_hud()
+	hud.set_panel_open(true)
 	await frames(2)
 	var status := hud.get_node(^"Status") as Label
 	check(status.text.contains("FPS"), "status line shows fps, got `%s`" % status.text)
 	check(status.text.contains("HP"), "status line shows hp, got `%s`" % status.text)
 	check(not status.text.contains("AMMO"), "there is no ammo in the game any more, got `%s`" % status.text)
+	hud.set_panel_open(false)
+	return true
+
+
+func test_nothing_of_the_host_shows_while_the_panel_is_closed() -> bool:
+	DebugHud.panel_open = false
+	var hud := _make_hud()
+	await frames(2)
+	var status := hud.get_node(^"Status") as Label
+	check(not status.visible, "closed: no fps / hp line on the player's screen")
+	for node in hud.get_children():
+		if node is Label:
+			check(not (node as Label).visible, "closed: no `%s` on the screen" % (node as Label).text)
+	check(hud.find_child("Hint", true, false) == null, "and no «F1 — настройка» hint")
+	hud.set_panel_open(true)
+	await frames(2)
+	check(status.visible and status.text.contains("FPS"), "open: the fps / hp line is there")
+	check(hud.session_line_text().contains(RunOverlay.session_name(true)), "and the session line on top: %s" % hud.session_line_text())
+	hud.set_panel_open(false)
+	check(not status.visible, "closed again: gone")
+	return true
+
+
+func test_the_session_line_of_the_host() -> bool:
+	Tuning.set_value(&"drum/enabled", 1.0)
+	Tuning.set_value(&"drum/mode", 1.0)
+	Tuning.set_value(&"drum/peek", 1.0)
+	add_node(DrumController.new())
+	RunLog.player_label = "P3-1203"
+	var since := RunOverlay.session_started_msec
+	# The session began 12 min 31 s ago by the wall clock.
+	RunOverlay.session_started_msec = Time.get_ticks_msec() - 751000
+	check_eq(RunOverlay.session_text(), "P3-1203 · Наган + подсм. · 12:31", "label, session, time of the session")
+	var hud := _make_hud()
+	hud.set_panel_open(true)
+	await frames(1)
+	check(hud.session_line_text().begins_with("P3-1203 · Наган + подсм. · 12:3"), "the panel shows it on top: %s" % hud.session_line_text())
+	hud.set_panel_open(false)
+	RunLog.player_label = ""
+	Tuning.set_value(&"drum/mode", 0.0)
+	Tuning.set_value(&"drum/peek", 0.0)
+	check(RunOverlay.session_text().begins_with("без метки · Рулетка · "), "no label yet: %s" % RunOverlay.session_text())
+	Tuning.set_value(&"drum/peek", 1.0)
+	check(RunOverlay.session_text().contains("· Рулетка ·"), "peeking means nothing in the roulette")
+	Tuning.set_value(&"drum/enabled", 0.0)
+	check(RunOverlay.session_text().contains("· Без барабана ·"), "the session without a drum")
+	RunOverlay.session_started_msec = since
+	Tuning.set_value(&"drum/enabled", 1.0)
+	Tuning.set_value(&"drum/peek", 0.0)
 	return true
 
 
@@ -169,6 +219,67 @@ func test_four_session_buttons_start_sessions() -> bool:
 		check_eq(_session_restarts.size(), pressed, "`%s` starts a new run" % caption)
 	check_eq(_session_restarts.count(0), _session_restarts.size(), "every one with a new seed")
 	check(hud.get_session_button(RunOverlay.SESSION_REVOLVER_PEEK) == buttons.get("Наган + подсматривание"), "a session button is found by its preset")
+	RunOverlay.pending_session_caption = ""
+	Tuning.set_value(&"drum/enabled", 1.0)
+	Tuning.set_value(&"drum/mode", 0.0)
+	Tuning.set_value(&"drum/peek", 0.0)
+	return true
+
+
+func test_save_leaves_the_session_out_and_reset_keeps_it() -> bool:
+	add_node(DrumController.new())
+	Tuning.set_value(&"drum/mode", 1.0)
+	Tuning.set_value(&"drum/peek", 1.0)
+	var key := StringName("hudtest/session_%d" % Time.get_ticks_usec())
+	Tuning.f(key, 2.0)
+	Tuning.set_value(key, 3.0)
+	var hud := _make_hud()
+	var overlay := RunOverlay.new()
+	add_node(overlay)
+	var director := RunDirector.new()
+	add_node(director)
+	overlay.bind(director)
+	_session_restarts = []
+	director.restart_requested.connect(_on_session_restart)
+	var path := OS.get_temp_dir().path_join("vysotka_hud_session_%d.cfg" % Time.get_ticks_usec())
+	Tuning.config_path = path
+	check_eq(hud.save_settings(), OK, "saved")
+	var file := ConfigFile.new()
+	file.load(path)
+	check(file.has_section_key(Tuning.CONFIG_SECTION, String(key)), "a changed knob is saved")
+	for session_key: StringName in [&"drum/enabled", &"drum/mode", &"drum/peek"]:
+		check(not file.has_section_key(Tuning.CONFIG_SECTION, String(session_key)), "`%s` is not: the session is chosen by a button" % session_key)
+	hud.reset_settings()
+	check_near(Tuning.f(key, 2.0), 2.0, "`Сбросить` returns the default")
+	check(not FileAccess.file_exists(path), "and removes the file")
+	check_near(Tuning.base(&"drum/mode", 0.0), 1.0, "the session stays: still the revolver")
+	check_near(Tuning.base(&"drum/peek", 0.0), 1.0, "with peeking")
+	check_eq(_session_restarts, [0] as Array[int], "and a new run begins, with a new seed")
+	check_eq(RunOverlay.pending_session_caption, "", "it is no session switch")
+	Tuning.config_path = ""
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
+	Tuning.set_value(&"drum/mode", 0.0)
+	Tuning.set_value(&"drum/peek", 0.0)
+	return true
+
+
+func test_the_label_is_kept_for_the_next_launch() -> bool:
+	var path := OS.get_temp_dir().path_join("vysotka_host_%d.cfg" % Time.get_ticks_usec())
+	var kept := RunLog.label_path
+	RunLog.label_path = path
+	var hud := _make_hud()
+	var field := hud.get_label_field()
+	field.text = " P5-1203 "
+	field.text_changed.emit(field.text)
+	check(FileAccess.file_exists(path), "the label is written down")
+	# The next launch reads it back.
+	RunLog.player_label = ""
+	check_eq(RunLog.read_player_label(path), "P5-1203", "as it was typed, without the spaces")
+	RunLog.label_path = kept
+	RunLog.player_label = ""
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
 	return true
 
 

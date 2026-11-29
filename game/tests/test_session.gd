@@ -34,6 +34,7 @@ func _stage() -> void:
 
 func _finish() -> void:
 	tree.paused = false
+	RunOverlay.pending_session_caption = ""
 	Tuning.config_path = ""
 	for path in _files:
 		if FileAccess.file_exists(path):
@@ -142,6 +143,61 @@ func test_four_session_presets() -> bool:
 		check_eq(_knobs(), expected, "`%s` sets drum/enabled, drum/mode, drum/peek" % preset)
 		check_eq(_restarts.size(), count, "`%s` starts a new run" % preset)
 		check_eq(_restarts[count - 1], 0, "`%s`: with a new seed" % preset)
+	_finish()
+	return true
+
+
+var _mode_at_switch: Array[float] = []
+
+
+func _on_switching() -> void:
+	_mode_at_switch.append(Tuning.base(MODE, 0.0))
+
+
+func test_the_log_hears_of_a_switch_before_the_knobs_change() -> bool:
+	_stage()
+	_mode_at_switch = []
+	_overlay.session_switching.connect(_on_switching)
+	_overlay.apply_session(RunOverlay.SESSION_REVOLVER)
+	await _press(&"session_mode")
+	check_eq(_mode_at_switch, [0.0, 1.0] as Array[float], "each switch is told while the old session still stands")
+	check_eq(_restarts.size(), 2, "and each starts a new run")
+	_finish()
+	return true
+
+
+func test_the_new_run_opens_with_the_session_caption() -> bool:
+	_stage()
+	_overlay.apply_session(RunOverlay.SESSION_REVOLVER_PEEK)
+	check_eq(RunOverlay.pending_session_caption, "СЕССИЯ: НАГАН + ПОДСМАТРИВАНИЕ", "the caption waits for the next run")
+	check(not _overlay.hud.shot_caption.is_showing(), "the old run, about to be reloaded, does not show it")
+	# The scene is reloaded: the overlay of the new run.
+	var next := RunOverlay.new()
+	add_node(next)
+	var caption := next.hud.shot_caption
+	check_eq(caption.shown_text(), "СЕССИЯ: НАГАН + ПОДСМАТРИВАНИЕ", "the new run says which session it is")
+	check_near(caption.time_left(), 2.0, "for two seconds")
+	check_eq(RunOverlay.pending_session_caption, "", "once")
+	caption.advance(1.5)
+	check(caption.is_showing(), "still there after 1.5 s")
+	caption.advance(0.6)
+	check(not caption.is_showing(), "gone after 2 s")
+	# Only the overlay of the run takes the key.
+	next.free()
+	await _press(&"session_drum")
+	check_eq(RunOverlay.pending_session_caption, "СЕССИЯ: БЕЗ БАРАБАНА", "F2 names its session too")
+	_finish()
+	return true
+
+
+func test_a_switch_without_a_run_shows_the_caption_at_once() -> bool:
+	_reset_knobs()
+	add_node(DrumController.new())
+	var overlay := RunOverlay.new()
+	add_node(overlay)
+	overlay.apply_session(RunOverlay.SESSION_ROULETTE)
+	check_eq(overlay.hud.shot_caption.shown_text(), "СЕССИЯ: РУЛЕТКА", "nothing is reloaded: the caption is shown here")
+	check_eq(RunOverlay.pending_session_caption, "", "and does not wait")
 	_finish()
 	return true
 

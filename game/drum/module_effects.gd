@@ -16,7 +16,7 @@ extends Node
 ## The one place where the defaults of the module keys live.
 const TUNING: Dictionary[StringName, float] = {
 	&"mod/wave_radius": 4.5,
-	&"mod/wave_damage": 20.0,
+	&"mod/wave_damage": 30.0,
 	&"mod/wave_knockback": 14.0,
 	&"mod/ram_distance": 7.0,
 	&"mod/ram_duration": 0.27,
@@ -28,7 +28,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"mod/uppercut_damage": 15.0,
 	&"mod/uppercut_stun": 1.0,
 	&"mod/chain_targets": 4.0,
-	&"mod/chain_damage": 25.0,
+	&"mod/chain_damage": 35.0,
 	&"mod/chain_first_range": 7.0,
 	&"mod/chain_jump_range": 5.0,
 	&"mod/chain_stun": 0.3,

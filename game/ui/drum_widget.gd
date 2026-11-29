@@ -1,7 +1,9 @@
 ## The drum on the HUD: seven chambers on a circle, the cooldown ring around
-## them, the misfire number in the middle and the "install spent" mark below.
-## It reads the DrumController given to bind() and redraws on Events.drum_changed;
-## only the ring and the pulse of a loaded glitch move every frame.
+## them, the chances of the next shot in the middle ("осечка 43 % · сбой 14 %")
+## and the "install spent" mark below. The chamber that just fired flashes in the
+## colour of what it did; a thin arc by the black chamber fills while its glitch
+## recharges. It reads the DrumController given to bind() and redraws on
+## Events.drum_changed; the rings, the flash and the pulse move every frame.
 ## Everything is laid out from the control's own `size`.
 ## Rules: docs/features/drum-brawl/design.md, sections 10.1-10.3.
 class_name DrumWidget
@@ -31,14 +33,26 @@ const COLOR_HAMMER := Color(1.0, 1.0, 1.0)
 const COLOR_RING_BACK := Color(0.55, 0.62, 0.72, 0.3)
 const COLOR_RING := Color(0.1, 0.9, 1.0)
 const COLOR_RING_FLASH := Color(1.0, 1.0, 1.0)
+const COLOR_RECHARGE := Color(1.0, 0.15, 0.15, 0.85)
 
-const MISFIRE_TEXT := "%d %%"
+## The chances of the next shot (section 10.3): over the whole drum, or the
+## truth about the chamber under a visible hammer.
+const MISFIRE_TEXT := "осечка %d %%"
+const GLITCH_SHARE_TEXT := "сбой %d %%"
+const FORECAST_SEPARATOR := " · "
 const GLITCH_TEXT := "СБОЙ"
 const INSTALL_USED_TEXT := "УСТАНОВКА ПОТРАЧЕНА"
+const FORECAST_FONT := 14
 
 ## Opacity of the whole widget while there are no live enemies.
 const DIM_ALPHA := 0.35
 const FLASH_SEC := 0.25
+## How long the chamber that fired glows in the colour of its outcome.
+const SHOT_FLASH_SEC := 0.5
+## Shares of the chamber's diameter: the glow around it, the recharge arc.
+const SHOT_GLOW_SHARE := 0.85
+const RECHARGE_ARC_SHARE := 0.68
+const RECHARGE_ARC_WIDTH := 3.0
 const PULSE_HZ := 2.0
 ## Shares of the circle radius.
 const ORBIT_SHARE := 0.62
@@ -59,6 +73,12 @@ var _flash_left: float = 0.0
 var _pulse: float = 0.0
 var _center: Vector2 = Vector2.ZERO
 var _radius: float = 0.0
+var _dot: float = 0.0
+var _chamber_centers: Array[Vector2] = []
+## The chamber that fired last (-1: none), how long it still glows, in which colour.
+var _shot_chamber: int = -1
+var _shot_left: float = 0.0
+var _shot_color: Color = Color.WHITE
 
 
 func _init() -> void:
@@ -86,7 +106,7 @@ func _ready() -> void:
 		_chambers.append(panel)
 		_boxes.append(box)
 		_letters.append(letters)
-	_misfire = UiStyle.label("", UiStyle.FONT_BODY)
+	_misfire = UiStyle.label("", FORECAST_FONT)
 	_misfire.name = "Misfire"
 	_misfire.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_misfire.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -100,6 +120,7 @@ func _ready() -> void:
 	resized.connect(_layout)
 	Events.drum_changed.connect(refresh)
 	Events.drum_ready.connect(_on_drum_ready)
+	Events.drum_fired.connect(_on_drum_fired)
 	_layout()
 	refresh()
 
@@ -115,9 +136,11 @@ func bind(controller: DrumController) -> void:
 		refresh()
 
 
-## Moves the ready flash and the glitch pulse by `delta` seconds.
+## Moves the ready flash, the glow of the chamber that fired and the glitch
+## pulse by `delta` seconds.
 func advance(delta: float) -> void:
 	_flash_left = maxf(_flash_left - delta, 0.0)
+	_shot_left = maxf(_shot_left - delta, 0.0)
 	if is_black_pulsing() and not _boxes.is_empty():
 		_pulse += delta
 		_boxes[Drum.BLACK].bg_color = black_color()
@@ -151,7 +174,8 @@ func refresh() -> void:
 		_letters[chamber].text = chamber_text(chamber)
 	if not is_black_pulsing():
 		_pulse = 0.0
-	_misfire.text = misfire_text()
+	# One line in the rules, two lines in the middle of the drum.
+	_misfire.text = misfire_text().replace(FORECAST_SEPARATOR, "\n")
 	queue_redraw()
 
 
@@ -224,16 +248,42 @@ func is_flashing() -> bool:
 	return _flash_left > 0.0
 
 
-## The misfire chance of the next shot as the widget writes it: "57 %" over the
-## whole drum, or the truth about the chamber under a visible hammer.
+## The chances of the next shot as the widget writes them: "осечка 43 % · сбой
+## 14 %" over the whole drum (the glitch: a shot into the black chamber with a
+## glitch in it); under a visible hammer the truth about that chamber:
+## "осечка 100 %", "осечка 10 %" or "СБОЙ".
 func misfire_text() -> String:
 	if not is_instance_valid(_controller):
 		return ""
 	var forecast := _controller.forecast()
-	if forecast["exact"] and forecast["glitch"]:
-		return GLITCH_TEXT
 	var chance: float = forecast["chance"]
-	return MISFIRE_TEXT % roundi(chance * 100.0)
+	if forecast["exact"]:
+		return GLITCH_TEXT if forecast["glitch"] else MISFIRE_TEXT % roundi(chance * 100.0)
+	var glitch: float = forecast.get("glitch_chance", 0.0)
+	return "%s%s%s" % [
+		MISFIRE_TEXT % roundi(chance * 100.0), FORECAST_SEPARATOR, GLITCH_SHARE_TEXT % roundi(glitch * 100.0),
+	]
+
+
+## The chamber that fired within the last SHOT_FLASH_SEC; -1 when none glows.
+func glowing_chamber() -> int:
+	return _shot_chamber if _shot_left > 0.0 else -1
+
+
+## The colour of that glow: the colour of the outcome, as the caption has it.
+func glow_color() -> Color:
+	return _shot_color
+
+
+## How far the black chamber has recharged: 0 right after a glitch went off, 1
+## when a glitch is loaded (or nothing has started the recharge yet).
+func recharge_fill() -> float:
+	if not is_instance_valid(_controller) or _controller.drum.glitch_loaded:
+		return 1.0
+	var total := _controller.recharge_total()
+	if total <= 0.0:
+		return 1.0
+	return clampf(1.0 - _controller.recharge_left() / total, 0.0, 1.0)
 
 
 func get_misfire_label() -> Label:
@@ -256,6 +306,17 @@ func circle_radius() -> float:
 func _draw() -> void:
 	if _radius <= 0.0:
 		return
+	# Drawn before the chambers, so the glow is a halo around the one that fired.
+	var glowing := glowing_chamber()
+	if glowing >= 0 and glowing < _chamber_centers.size():
+		var strength := _shot_left / SHOT_FLASH_SEC
+		draw_circle(_chamber_centers[glowing], _dot * SHOT_GLOW_SHARE, Color(_shot_color, strength))
+	# The recharge of the black chamber: a thin arc that closes when the glitch is in.
+	var recharge := recharge_fill()
+	if recharge < 1.0 and Drum.BLACK < _chamber_centers.size():
+		var at := _chamber_centers[Drum.BLACK]
+		draw_arc(at, _dot * RECHARGE_ARC_SHARE, -PI / 2.0, -PI / 2.0 + TAU * recharge, 32,
+			COLOR_RECHARGE, RECHARGE_ARC_WIDTH, true)
 	var ring_radius := _radius * RING_SHARE
 	var width := maxf(_radius * RING_WIDTH_SHARE, 2.0)
 	draw_arc(_center, ring_radius, 0.0, TAU, 64, COLOR_RING_BACK, width, true)
@@ -276,11 +337,14 @@ func _layout() -> void:
 	_center = Vector2(size.x / 2.0, circle_height / 2.0)
 	var dot := _radius * CHAMBER_SHARE
 	var orbit := _radius * ORBIT_SHARE
+	_dot = dot
+	_chamber_centers.clear()
 	for chamber in Drum.CHAMBERS:
 		# Chamber 1 at twelve o'clock, the rest clockwise.
 		var angle := -PI / 2.0 + TAU * chamber / Drum.CHAMBERS
 		var panel := _chambers[chamber]
-		panel.position = _center + Vector2(cos(angle), sin(angle)) * orbit - Vector2(dot, dot) / 2.0
+		_chamber_centers.append(_center + Vector2(cos(angle), sin(angle)) * orbit)
+		panel.position = _chamber_centers[chamber] - Vector2(dot, dot) / 2.0
 		panel.size = Vector2(dot, dot)
 		_boxes[chamber].set_corner_radius_all(ceili(dot / 2.0))
 	var inner := (orbit - dot / 2.0) * 2.0
@@ -303,4 +367,15 @@ func _rim_width(under_hammer: bool) -> int:
 
 func _on_drum_ready() -> void:
 	_flash_left = FLASH_SEC
+	queue_redraw()
+
+
+## Section 10.5: the chamber that went off flashes for half a second.
+func _on_drum_fired(result: Dictionary) -> void:
+	var chamber: int = result.get("chamber", -1)
+	if chamber < 0 or chamber >= Drum.CHAMBERS:
+		return
+	_shot_chamber = chamber
+	_shot_left = SHOT_FLASH_SEC
+	_shot_color = ShotCaption.color_of(result.get("outcome", &""))
 	queue_redraw()

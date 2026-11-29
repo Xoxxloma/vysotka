@@ -209,7 +209,7 @@ func test_cooldown_after_a_misfire() -> bool:
 	controller.drum.hammer = 1
 	check(controller.fire(), "a shot from an empty chamber is still a shot")
 	check_eq(recorder.fired[0]["outcome"], &"misfire", "a misfire")
-	check_eq(recorder.captions, [["ОСЕЧКА", &"misfire"]], "the caption")
+	check_eq(recorder.captions, [["ОСЕЧКА · пусто", &"misfire"]], "the caption says the chamber was empty")
 	check_eq(recorder.modules.size(), 0, "no module_cast on a misfire")
 	check_eq(recorder.tiers.size(), 0, "no glitch_cast on a misfire")
 	_check_cooldown(controller, recorder, COOLDOWN, "misfire")
@@ -227,7 +227,7 @@ func test_cooldown_after_a_glitch() -> bool:
 	check_eq(recorder.fired[0]["outcome"], &"glitch", "a glitch")
 	check_eq(recorder.fired[0]["chamber"], BLACK, "from the black chamber")
 	check_eq(recorder.fired[0]["tier"], 0, "tier 0 at psychosis 9")
-	check_eq(recorder.captions, [["СБОЙ", &"glitch"]], "the caption")
+	check_eq(recorder.captions, [["СБОЙ · слепота", &"glitch"]], "the caption says what the glitch of psychosis 9 does")
 	var tiers: Array[int] = [0]
 	check_eq(recorder.tiers, tiers, "glitch_cast(0) for Glitches")
 	check_eq(recorder.modules.size(), 0, "no module_cast on a glitch")
@@ -636,7 +636,7 @@ func test_captions_name_the_module_that_fired() -> bool:
 		check_eq(recorder.captions[i], [names[i], &"module"], "caption of shot %d" % (i + 1))
 	check_eq(recorder.modules, ids, "module_cast went out for each of them, in order")
 	check(controller.fire(), "the empty sixth chamber")
-	check_eq(recorder.captions[5], ["ОСЕЧКА", &"misfire"], "is a misfire")
+	check_eq(recorder.captions[5], ["ОСЕЧКА · пусто", &"misfire"], "is a misfire of an empty chamber")
 	_reset_knobs()
 	return true
 
@@ -720,5 +720,38 @@ func test_node_stands_while_the_tree_is_paused() -> bool:
 	await physics_frames(12)
 	check(controller.cooldown_left() < COOLDOWN - 0.1, "and runs again after it: %s" % controller.cooldown_left())
 	check(controller.cooldown_left() > COOLDOWN - 0.5, "by frames, not by leaps: %s" % controller.cooldown_left())
+	_reset_knobs()
+	return true
+
+
+func test_captions_say_why_a_shot_misfired_and_what_a_glitch_does() -> bool:
+	# Rules, section 10.5.
+	check_eq(DrumController.shot_caption({"outcome": &"misfire", "module": &"", "chamber": 1}),
+		"ОСЕЧКА · пусто", "an empty chamber")
+	check_eq(DrumController.shot_caption({"outcome": &"misfire", "module": &"", "chamber": BLACK}),
+		"ОСЕЧКА · пусто", "the black chamber with no glitch is empty too")
+	check_eq(DrumController.shot_caption({"outcome": &"misfire", "module": &"rage", "chamber": 3}),
+		"ОСЕЧКА · Ярость", "the tax names the module that misfired")
+	var names: Array[String] = ["СБОЙ · слепота", "СБОЙ · ток", "СБОЙ · ток + ярость"]
+	for tier in 3:
+		check_eq(DrumController.shot_caption({"outcome": &"glitch", "module": &"", "chamber": BLACK, "tier": tier}),
+			names[tier], "a glitch of tier %d" % tier)
+	check_eq(DrumController.shot_caption({"outcome": &"module", "module": &"chain", "chamber": 2}),
+		"Цепной разряд", "a module that went off is named")
+	# A real misfire by the tax: 100 % for one strong module.
+	var controller := _fight(REVOLVER)
+	Tuning.set_value(&"drum/misfire_per_strong", 1.0)
+	controller.install(1, &"uppercut")
+	var recorder := Recorder.new(controller)
+	controller.drum.hammer = 1
+	check(controller.fire(), "the uppercut is fired")
+	check_eq(recorder.captions, [["ОСЕЧКА · Апперкот", &"misfire"]], "and misfires by the tax")
+	# A real glitch at psychosis 9 + 61 = 70: shock and enraged enemies.
+	controller.advance(COOLDOWN + 0.1)
+	controller.add_psychosis(61.0)
+	_wait_for_glitch(controller)
+	controller.drum.hammer = BLACK
+	check(controller.fire(), "the black chamber fires")
+	check_eq(recorder.captions[1], ["СБОЙ · ток + ярость", &"glitch"], "the glitch of psychosis 70")
 	_reset_knobs()
 	return true

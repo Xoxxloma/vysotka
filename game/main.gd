@@ -29,6 +29,8 @@ var run_log: RunLog
 
 
 func _ready() -> void:
+	# Once per launch: the label of the player the host typed last time.
+	RunLog.restore_player_label()
 	Stage.add_lighting(self)
 
 	hud = DebugHud.new()
@@ -91,7 +93,9 @@ func _ready() -> void:
 	run_log = RunLog.new()
 	run_log.name = "RunLog"
 	add_child(run_log)
-	run_log.setup(director, drum, player)
+	run_log.setup(director, drum, player, waves, effects)
+	# A session switch ends the run as "session", before the knobs change.
+	overlay.session_switching.connect(run_log.end_for_session)
 
 	var start_level := _user_argument("level", 0)
 	if start_level > 0:

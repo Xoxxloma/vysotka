@@ -50,13 +50,13 @@ func _process(delta: float) -> void:
 	advance(delta / Engine.time_scale if Engine.time_scale > 0.0 else delta)
 
 
-## Shows `text` for SHOW_SEC in the colour of `kind` (&"module", &"misfire",
-## &"glitch", &"skip", &"info").
-func show_caption(text: String, kind: StringName) -> void:
+## Shows `text` for `seconds` (SHOW_SEC unless told) in the colour of `kind`
+## (&"module", &"misfire", &"glitch", &"skip", &"info").
+func show_caption(text: String, kind: StringName, seconds: float = SHOW_SEC) -> void:
 	if _label == null:
 		return
 	_kind = kind
-	_left = SHOW_SEC
+	_left = maxf(seconds, 0.0)
 	_label.text = text
 	_label.add_theme_color_override(&"font_color", color_of(kind))
 	_label.visible = true

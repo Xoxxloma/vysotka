@@ -214,9 +214,9 @@ func test_main_scene_has_a_working_drum() -> bool:
 	check_near(Tuning.f(DAMAGE_KEY, 1.0), 1.045, "the psychosis bonus is on the player's damage")
 	check(overlay.hud.drum_widget.visible, "the drum is on the HUD")
 	check_eq(overlay.hud.drum_widget.chamber_text(0), "УВ", "with the wave in chamber 1")
-	check_eq(overlay.hud.drum_widget.get_misfire_label().text, "57 %", "and the misfire number")
+	check_eq(overlay.hud.drum_widget.misfire_text(), "осечка 57 % · сбой 0 %", "and the chances of the next shot")
 	check(overlay.hud.psychosis_bar.visible, "the psychosis scale is on the HUD")
-	check_eq(overlay.hud.psychosis_bar.get_bonus_label().text, "+4.5 %", "with the bonus")
+	check_eq(overlay.hud.psychosis_bar.get_bonus_label().text, "урон и защита +4.5 %", "with the bonus")
 	check_eq(waves.alive_count(), 3, "three enemies in the room")
 	check(drum.combat_active, "so the drum is live, spawn marks or not")
 	check(not overlay.hud.drum_widget.is_dimmed(), "and the widget is lit")
@@ -298,11 +298,19 @@ func test_a_glitch_in_the_main_scene_darkens_the_screen() -> bool:
 	drum.drum.hammer = 6
 	check(drum.fire(), "the black chamber fires")
 	check(overlay.hud.blind_overlay.visible, "psychosis 9: the screen goes dark")
-	check_eq(overlay.hud.shot_caption.shown_text(), "СБОЙ", "the caption says it is a glitch")
+	check_eq(overlay.hud.shot_caption.shown_text(), "СБОЙ · слепота", "the caption says it is a glitch and what it does")
 	check_near(overlay.hud.psychosis_bar.shown_total(), 21.0, "the scale shows +12")
 	check_near(player.health.hp, 100.0, "blindness does not hurt")
 	_finish()
 	return true
+
+
+var _wave_hits: Array[float] = []
+
+
+func _on_wave_hit(_enemy: Node3D, hit: HitInfo) -> void:
+	if hit.tag == &"wave":
+		_wave_hits.append(hit.amount)
 
 
 func test_a_module_in_the_main_scene_hits_the_enemies() -> bool:
@@ -323,8 +331,16 @@ func test_a_module_in_the_main_scene_hits_the_enemies() -> bool:
 	# Stand 3 m from one of them and fire chamber 1: the wave.
 	player.teleport(victim.global_position + Vector3(3.0, 0.0, 0.0))
 	var before := victim.health.hp
+	_wave_hits = []
+	Events.enemy_hit.connect(_on_wave_hit)
 	check(drum.fire(), "the revolver fires the wave")
-	check_near(before - victim.health.hp, 20.0 * 1.045, "the enemy takes 20 with the bonus of psychosis 9", 0.01)
+	Events.enemy_hit.disconnect(_on_wave_hit)
+	check(not _wave_hits.is_empty(), "the wave hit the creep")
+	if not _wave_hits.is_empty():
+		check_near(_wave_hits[0], 30.0 * 1.045, "for 30 with the bonus of psychosis 9", 0.01)
+	# The numbers of the author: the starting drum lays a creep down.
+	check_near(before, 30.0, "a creep at full health")
+	check(victim.health.is_dead(), "one wave kills it")
 	_finish()
 	return true
 

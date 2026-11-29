@@ -213,21 +213,30 @@ func misfire_share(misfire_per_strong: float) -> float:
 	return total / CHAMBERS
 
 
-## The number on the widget for the next shot (section 10.3).
-## Returns {exact, glitch, chance, chamber}:
+## The share of a shot that lands in the black chamber with a glitch in it:
+## one of seven while a glitch is loaded, 0 otherwise.
+func glitch_share() -> float:
+	return 1.0 / CHAMBERS if glitch_loaded else 0.0
+
+
+## The numbers on the widget for the next shot (section 10.3).
+## Returns {exact, glitch, chance, glitch_chance, chamber}:
 ##  - hammer visible: `exact` is true and the answer is about the chamber under
-##    the hammer: `glitch` true means "СБОЙ", otherwise `chance` is 1 or the tax;
-##  - otherwise `exact` is false, `chance` is misfire_share(), `glitch` is false
-##    and `chamber` is -1.
+##    the hammer: `glitch` true means "СБОЙ" (and `glitch_chance` is 1),
+##    otherwise `chance` is 1 or the tax and `glitch_chance` 0;
+##  - otherwise `exact` is false, `chance` is misfire_share(), `glitch_chance`
+##    is glitch_share(), `glitch` is false and `chamber` is -1.
 func forecast(mode: int, peek: bool, misfire_per_strong: float) -> Dictionary:
 	if not hammer_visible(mode, peek):
 		return {
 			"exact": false, "glitch": false, "chance": misfire_share(misfire_per_strong),
-			"chamber": -1,
+			"glitch_chance": glitch_share(), "chamber": -1,
 		}
+	var glitch := hammer == BLACK and glitch_loaded
 	return {
-		"exact": true, "glitch": hammer == BLACK and glitch_loaded,
-		"chance": chamber_misfire_chance(hammer, misfire_per_strong), "chamber": hammer,
+		"exact": true, "glitch": glitch,
+		"chance": chamber_misfire_chance(hammer, misfire_per_strong),
+		"glitch_chance": 1.0 if glitch else 0.0, "chamber": hammer,
 	}
 
 

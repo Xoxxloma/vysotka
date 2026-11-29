@@ -264,32 +264,34 @@ func test_misfire_number() -> bool:
 	var controller := _fight(ROULETTE)
 	var widget := _widget(controller)
 	var label := widget.get_misfire_label()
-	# 3 empty chambers and the empty black one of 7: 57 %.
-	check_eq(widget.misfire_text(), "57 %", "roulette with the starting drum")
-	check_eq(label.text, "57 %", "written on the widget")
+	# Rules, section 10.3. 3 empty chambers and the empty black one of 7: 57 %;
+	# no glitch is loaded yet.
+	check_eq(widget.misfire_text(), "осечка 57 % · сбой 0 %", "roulette with the starting drum")
+	check_eq(label.text, "осечка 57 %\nсбой 0 %", "written on the widget in two lines")
 	controller.install(1, &"uppercut")
 	# 2 empty + black + 4 loaded at 10 %: 3.4 of 7 is 49 %.
-	check_eq(label.text, "49 %", "a strong module in an empty chamber")
+	check_eq(widget.misfire_text(), "осечка 49 % · сбой 0 %", "a strong module in an empty chamber")
 	controller.advance(40.0)
-	# The loaded glitch is not a misfire: 2.4 of 7 is 34 %.
-	check_eq(label.text, "34 %", "with a glitch in the black chamber")
+	# The loaded glitch is not a misfire: 2.4 of 7 is 34 %; a shot into it is 1 of 7.
+	check_eq(widget.misfire_text(), "осечка 34 % · сбой 14 %", "with a glitch in the black chamber")
+	check_eq(label.text, "осечка 34 %\nсбой 14 %", "both written")
 	Tuning.set_value(&"drum/mode", REVOLVER)
-	check_eq(label.text, "34 %", "revolver without peeking: the same share")
+	check_eq(widget.misfire_text(), "осечка 34 % · сбой 14 %", "revolver without peeking: the same shares")
 	Tuning.set_value(&"drum/peek", 1.0)
-	check_eq(label.text, "10 %", "peeking at a loaded chamber: the tax")
+	check_eq(label.text, "осечка 10 %", "peeking at a loaded chamber: the tax")
 	controller.drum.hammer = 3
 	Events.drum_changed.emit()
-	check_eq(label.text, "100 %", "peeking at an empty chamber")
+	check_eq(label.text, "осечка 100 %", "peeking at an empty chamber")
 	controller.drum.hammer = BLACK
 	Events.drum_changed.emit()
 	check_eq(label.text, "СБОЙ", "peeking at the loaded black chamber")
 	controller.fire()
 	controller.drum.hammer = BLACK
 	Events.drum_changed.emit()
-	check_eq(label.text, "100 %", "peeking at the empty black chamber")
+	check_eq(label.text, "осечка 100 %", "peeking at the empty black chamber")
 	controller.advance(COOLDOWN + 0.1)
 	controller.spin()
-	check_eq(label.text, "49 %", "after a spin only the share is known")
+	check_eq(widget.misfire_text(), "осечка 49 % · сбой 0 %", "after a spin only the shares are known; the glitch went off")
 	_reset_knobs()
 	return true
 
@@ -335,7 +337,7 @@ func test_widget_bound_before_it_enters_the_tree() -> bool:
 	widget.set_install_used(true)
 	add_node(widget)
 	check_eq(widget.chamber_text(0), "УВ", "the drum is shown")
-	check_eq(widget.get_misfire_label().text, "57 %", "with its number")
+	check_eq(widget.misfire_text(), "осечка 57 % · сбой 0 %", "with its numbers")
 	check(widget.get_install_mark().visible, "and the mark set before")
 	_reset_knobs()
 	return true
@@ -366,17 +368,17 @@ func test_psychosis_bar_scale_and_marks() -> bool:
 	var controller := _fight()
 	var bar := _bar(controller)
 	_check_bar(bar, 9.0, 9.0, "start")
-	check_eq(bar.get_bonus_label().text, "+4.5 %", "the bonus at psychosis 9")
+	check_eq(bar.get_bonus_label().text, "урон и защита +4.5 %", "the bonus at psychosis 9, and what it is for")
 	check(bar.get_caption_label().text.contains("9"), "the number is written: %s" % bar.get_caption_label().text)
 	controller.add_psychosis(41.0)
 	_check_bar(bar, 50.0, 9.0, "at 50")
-	check_eq(bar.get_bonus_label().text, "+25 %", "the bonus at 50")
+	check_eq(bar.get_bonus_label().text, "урон и защита +25 %", "the bonus at 50")
 	controller.install(1, &"heartburst")
 	_check_bar(bar, 58.0, 17.0, "after a handmade install")
-	check_eq(bar.get_bonus_label().text, "+29 %", "the bonus at 58")
+	check_eq(bar.get_bonus_label().text, "урон и защита +29 %", "the bonus at 58")
 	controller.add_psychosis(500.0)
 	_check_bar(bar, 100.0, 17.0, "full")
-	check_eq(bar.get_bonus_label().text, "+50 %", "the bonus at 100")
+	check_eq(bar.get_bonus_label().text, "урон и защита +50 %", "the bonus at 100")
 	controller.relieve_rest()
 	_check_bar(bar, 75.0, 17.0, "after a rest")
 	bar.size = Vector2(640.0, 90.0)
@@ -471,14 +473,14 @@ func test_controller_captions_reach_the_screen() -> bool:
 	check_eq(caption.shown_kind(), &"module", "of the module kind")
 	controller.advance(COOLDOWN + 0.1)
 	controller.fire()
-	check_eq(caption.shown_text(), "ОСЕЧКА", "a misfire")
+	check_eq(caption.shown_text(), "ОСЕЧКА · пусто", "a misfire, and why")
 	controller.advance(COOLDOWN + 0.1)
 	controller.dry_click()
 	check_eq(caption.shown_text(), "ПРОПУСК", "a dry click")
 	controller.advance(40.0)
 	controller.drum.hammer = BLACK
 	controller.fire()
-	check_eq(caption.shown_text(), "СБОЙ", "a glitch")
+	check_eq(caption.shown_text(), "СБОЙ · слепота", "a glitch, and what it does")
 	check_eq(caption.shown_kind(), &"glitch", "of the glitch kind")
 	_reset_knobs()
 	return true
@@ -521,5 +523,80 @@ func test_blind_overlay_keeps_the_longer_time() -> bool:
 	check(not overlay.visible, "clear at the end")
 	Events.blind_requested.emit(0.0)
 	check(not overlay.visible, "a zero request on a clear screen stays clear")
+	_reset_knobs()
+	return true
+
+
+func test_the_chamber_that_fired_flashes_in_the_colour_of_its_outcome() -> bool:
+	# Rules, section 10.5: the chamber that went off flashes for half a second.
+	var controller := _fight(REVOLVER)
+	var widget := _widget(controller)
+	check_eq(widget.glowing_chamber(), -1, "nothing glows before a shot")
+	controller.fire()
+	check_eq(widget.glowing_chamber(), 0, "chamber 1 fired the wave and glows")
+	check_eq(widget.glow_color(), ShotCaption.color_of(&"module"), "in the colour of a module going off")
+	widget.advance(0.45)
+	check_eq(widget.glowing_chamber(), 0, "still at 0.45 s")
+	widget.advance(0.1)
+	check_eq(widget.glowing_chamber(), -1, "gone after 0.5 s")
+	controller.advance(COOLDOWN + 0.1)
+	controller.fire()
+	check_eq(widget.glowing_chamber(), 1, "chamber 2, empty, misfired")
+	check_eq(widget.glow_color(), ShotCaption.color_of(&"misfire"), "in the colour of a misfire")
+	controller.advance(COOLDOWN + 0.1)
+	controller.dry_click()
+	check_eq(widget.glowing_chamber(), 2, "a skipped chamber flashes too")
+	check_eq(widget.glow_color(), ShotCaption.color_of(&"skip"), "in the colour of a skip")
+	_reset_knobs()
+	return true
+
+
+func test_the_recharge_of_the_black_chamber_is_seen() -> bool:
+	var controller := _fight(REVOLVER)
+	var widget := _widget(controller)
+	var total := controller.recharge_total()
+	check(total > 0.0, "the black chamber recharges from the start of the run")
+	check_near(widget.recharge_fill(), 0.0, "the arc is empty at the start", 0.001)
+	controller.advance(total / 2.0)
+	check_near(widget.recharge_fill(), 0.5, "half way", 0.01)
+	controller.advance(total)
+	check(controller.drum.glitch_loaded, "the glitch is in")
+	check_near(widget.recharge_fill(), 1.0, "the arc is closed")
+	controller.drum.hammer = BLACK
+	controller.fire()
+	check_near(widget.recharge_fill(), 0.0, "a glitch that went off starts it over", 0.01)
+	_reset_knobs()
+	return true
+
+
+func test_the_marks_of_the_scale_are_signed() -> bool:
+	var controller := _fight()
+	# Three handmade modules: the base is 9 + 3 x 8 = 33, as close to 40 as it gets.
+	controller.install(1, &"heartburst")
+	controller.install(3, &"ram")
+	controller.install(5, &"arson")
+	var bar := _bar(controller, Vector2(360.0, 90.0))
+	await frames(1)
+	check_eq(bar.get_mid_label().text, "ток", "40 is where the shock begins")
+	check_eq(bar.get_high_label().text, "ярость", "70 where the enemies are enraged")
+	check_eq(bar.get_base_label().text, "база", "the base mark is signed")
+	check_eq(bar.get_bonus_label().text, "урон и защита +%s %%" % str(snappedf(bar.shown_total() * 0.5, 0.1)), "the bonus says what it gives")
+	var back := Rect2(bar.get_back().position, bar.get_back().size)
+	var signs: Dictionary[String, Array] = {
+		"ток": [bar.get_mid_label(), bar.get_mid_mark()],
+		"ярость": [bar.get_high_label(), bar.get_high_mark()],
+		"база": [bar.get_base_label(), bar.get_base_mark()],
+	}
+	var rects: Array[Rect2] = []
+	for text: String in signs:
+		var label: Label = signs[text][0]
+		var mark: ColorRect = signs[text][1]
+		var rect := Rect2(label.position, label.size)
+		rects.append(rect)
+		check_near(rect.get_center().x, _center(mark).x, "«%s» stands at its mark" % text, 1.0)
+		check(Rect2(Vector2.ZERO, bar.size).grow(0.5).encloses(rect), "«%s» is inside the control" % text)
+	check(rects[0].end.y <= back.position.y + 0.5 and rects[1].end.y <= back.position.y + 0.5, "the thresholds are signed above the bar")
+	check(rects[2].position.y >= back.end.y - 0.5, "the base under it")
+	check(not rects[2].intersects(rects[0]), "the base at 33 does not cover «ток»")
 	_reset_knobs()
 	return true
