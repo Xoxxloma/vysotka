@@ -66,7 +66,7 @@ Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или `GODOT_BIN`)
 ## Автозагрузки
 
 - `Events` — шина сигналов между системами, которые не знают друг о друге. Новые сигналы добавляет архитектор.
-- `Tuning` — настраиваемые числа: `Tuning.f(&"fists/damage", 10.0)`, читать в месте использования, не кэшировать. Имена и стартовые значения — из раздела Numbers правил; дефолт ключа живёт в одном месте (словарь констант скрипта-владельца), каждый скрипт в `_ready()` один раз читает все свои ключи. `Tuning.add_modifier(source, key, op, value)` — временные изменения (психоз, ярость, ускорение от сбоя).
+- `Tuning` — настраиваемые числа: `Tuning.f(&"fists/damage", 10.0)`, читать в месте использования, не кэшировать. Имена и стартовые значения — из раздела Numbers правил; дефолт ключа живёт в одном месте (словарь констант скрипта-владельца), каждый скрипт в `_ready()` один раз читает все свои ключи. `Tuning.add_modifier(source, key, op, value)` — временные изменения (психоз, ярость). `set_value` для ключа, который ещё никто не читал, не регистрирует его и не делает значение дефолтом: значение ждёт первого `f()`. Настройки ведущего: `load_config(path)`, `save_config()`, `reset_config()`, `changed_values()`; файл `tuning.cfg` рядом с exe или в `.logs\` из исходников, в headless не читается. Сигнал `base_changed` — только правки базы, без модификаторов.
 
 ## Ввод
 
@@ -117,7 +117,7 @@ Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или `GODOT_BIN`)
 
 Узлы:
 
-- `DrumController` (`game/drum/drum_controller.gd`) — держит `Drum` и `Psychosis`, кулдаун, перезарядку чёрной каморы, ввод `drum_fire` / `drum_click` / `drum_spin`. `combat_active: bool` ставит `RunDirector` (есть живые враги). Вешает модификаторы психоза на `player/damage_scale` и `player/damage_taken_scale`. Шлёт `Events.drum_*`, `Events.psychosis_changed`.
+- `DrumController` (`game/drum/drum_controller.gd`) — держит `Drum` и `Psychosis`, кулдаун, перезарядку чёрной каморы, ввод `drum_fire` / `drum_click` / `drum_spin`. `combat_active: bool` ставит `RunDirector` (есть живые враги). Вешает модификаторы психоза на `player/damage_scale` и `player/damage_taken_scale`. Шлёт `Events.drum_*`, `Events.psychosis_changed`. `input_enabled = false` — клавиши ничего не делают, но нажатие сообщается сигналом `attempted(action, acted)` для лога. `last_spin` — что было под курком при прокрутке.
 - `ModuleEffects` (`game/drum/module_effects.gd`) — исполняет эффект модуля: `cast(id)`; `reset_history()` при входе в комнату.
 - `Glitches` (`game/drum/glitches.gd`) — исполняет сбой по уровню психоза.
 
@@ -127,13 +127,13 @@ Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или `GODOT_BIN`)
 - `RunState` — сид, уровень, комната, лом, потрачена ли установка на уровне, счётчики.
 - `RunDirector` — цикл: комната → волны (`WaveDirector`) → зачистка, лечение, двери → следующая комната; выбор двери; отдых; лут элиты, пауза на установку; смерть и победа. Состояния: `FIGHT`, `CLEARED`, `INSTALL`, `DEAD`, `VICTORY`. Сигналы: `room_started(info)`, `doors_opened(kinds)`, `install_offered(module_id)`, `run_ended(summary)`, `state_changed`. Вызовы интерфейса: `install(chamber)`, `scrap()`, `leave()`.
 - `ModulePickup` (`game/pickups/module_pickup.tscn`) — модуль на полу; `interact` рядом → `picked`.
-- `RunLog` (`game/run/run_log.gd`) — слушает `Events` и `RunDirector`, пишет JSON по §12 правил.
+- `RunLog` (`game/run/run_log.gd`) — слушает `Events`, `RunDirector` и `DrumController`, пишет JSON по §12 правил: `setup(director, drum, player)`, `flush()`, `snapshot()`, `file_path()`; `RunLog.player_label` — метка игрока из панели F1; `directory` пуст в headless, и тогда файл не пишется. Формат: `header`, `rooms[]`, `events[]`, `result`, версия в `header.format_version`.
 - `main.gd` только собирает узлы; правил в нём нет. Перезапуск — перезагрузка сцены; `Main.pending_seed` задаёт сид.
 - `res://playground.tscn` — тестовая комната без забега: боевой шаблон `open` с шахтой, барабан (всегда в бою), крип, громила и поддержка, которые возвращаются через 2 с; ручка `playground/enemies_hunt` (0 — стоят). Барабан, эффекты и сбои собирает `Stage.add_drum(parent, player)` — одна сборка для обеих сцен.
 
 ## Интерфейс
 
-`GameHud` — здоровье, рывок, строка комнаты; `DrumWidget`, `PsychosisBar`, `ShotCaption`, `BlindOverlay`; `InstallScreen` (работает на паузе), `EndScreen`, `PauseOverlay`, `DebugHud` (F1: ручки, кнопки сессии, метка игрока, «Сохранить» / «Сбросить»). Интерфейс только слушает `Events` и директоров и зовёт их методы.
+`GameHud` — здоровье, рывок, строка комнаты; `DrumWidget`, `PsychosisBar`, `ShotCaption`, `BlindOverlay`; `InstallScreen` (создаёт `RunOverlay`, работает на паузе, отвечает директору `install` / `scrap` / `leave`), `EndScreen`, `PauseOverlay`, `DebugHud` (F1: ручки, кнопки сессии, метка игрока, «Сохранить» / «Сбросить»). Сессии (F2–F4 и кнопки) применяет `RunOverlay.apply_session(preset)` и начинает новый забег. Интерфейс только слушает `Events` и директоров и зовёт их методы.
 
 ## Инструменты
 
