@@ -52,28 +52,35 @@ const PROPS: Array[Dictionary] = [
 	# The kitchen: the far left corner.
 	{"name": "stove_gas", "at": Vector3(-10.9, 0.0, -8.0), "turn": 0.0, "height": 0.85, "wall": true},
 	{"name": "fridge_old", "at": Vector3(-9.8, 0.0, -8.0), "turn": 0.0, "height": 1.6, "wall": true},
+	{"name": "pipe_cluster", "at": Vector3(-7.6, 0.0, -8.0), "turn": 0.0, "height": 3.0, "wall": true},
 	{"name": "table_communal", "at": Vector3(-8.2, 0.0, -5.4), "turn": 12.0, "height": 0.75, "wall": false},
 	{"name": "crate_scrap", "at": Vector3(-6.6, 0.0, -4.3), "turn": -25.0, "height": 0.6, "wall": false},
 	{"name": "ceiling_lamp", "at": Vector3(-8.8, 2.6, -7.2), "turn": 0.0, "height": 0.3, "wall": false},
 	{"name": "electrical_panel", "at": Vector3(-5.6, 1.1, -8.0), "turn": 0.0, "height": 0.8, "wall": true},
-	# The far wall.
+	# The far wall, the one the camera looks at: a door of each kind side by side.
 	{"name": "door_communal_worn", "at": Vector3(-2.4, 0.0, -8.0), "turn": 0.0, "height": 2.1, "wall": true},
 	{"name": "wall_monitor", "at": Vector3(1.4, 1.6, -8.0), "turn": 0.0, "height": 0.55, "wall": true},
 	{"name": "car_seat_bench", "at": Vector3(5.2, 0.0, -8.0), "turn": 0.0, "height": 1.0, "wall": true},
-	# The right wall: the window with the radiator under it, a door.
+	{"name": "door_iron_wrecked", "at": Vector3(7.6, 0.0, -8.0), "turn": 0.0, "height": 2.1, "wall": true},
+	{"name": "door_bricked_broken", "at": Vector3(10.2, 0.0, -8.0), "turn": 0.0, "height": 2.1, "wall": true},
+	# The right wall: the window with the radiator under it, two doors.
 	{"name": "radiator", "at": Vector3(12.0, 0.15, -3.1), "turn": -90.0, "height": 0.6, "wall": true},
-	{"name": "cardboard_stack", "at": Vector3(10.4, 0.0, 2.2), "turn": -15.0, "height": 1.0, "wall": false},
-	{"name": "door_iron", "at": Vector3(12.0, 0.0, 4.6), "turn": -90.0, "height": 2.1, "wall": true},
+	{"name": "door_communal", "at": Vector3(12.0, 0.0, 1.7), "turn": -90.0, "height": 2.1, "wall": true},
+	{"name": "cardboard_stack", "at": Vector3(10.4, 0.0, 3.2), "turn": -15.0, "height": 1.0, "wall": false},
+	{"name": "door_iron_worn", "at": Vector3(12.0, 0.0, 4.6), "turn": -90.0, "height": 2.1, "wall": true},
 	# The left wall: two doors, the terminal of the house between them.
 	{"name": "door_communal", "at": Vector3(-12.0, 0.0, -2.4), "turn": 90.0, "height": 2.1, "wall": true},
 	{"name": "house_ai_terminal", "at": Vector3(-12.0, 1.2, 0.7), "turn": 90.0, "height": 0.7, "wall": true},
 	{"name": "door_communal_wrecked", "at": Vector3(-12.0, 0.0, 4.4), "turn": 90.0, "height": 2.1, "wall": true},
 	{"name": "trash_bags", "at": Vector3(-10.3, 0.0, 2.3), "turn": 30.0, "height": 0.7, "wall": false},
 	{"name": "barrel", "at": Vector3(-10.7, 0.0, 6.8), "turn": 0.0, "height": 0.9, "wall": false},
-	# What is left of the partitions.
+	# What is left of the partitions, and islands of junk to take cover behind.
 	{"name": "rubble_pile", "at": Vector3(-4.2, 0.0, 2.7), "turn": 10.0, "height": 0.6, "wall": false},
 	{"name": "rubble_pile", "at": Vector3(3.9, 0.0, -0.1), "turn": -40.0, "height": 0.5, "wall": false},
 	{"name": "rubble_pile", "at": Vector3(8.0, 0.0, 6.2), "turn": 70.0, "height": 0.55, "wall": false},
+	{"name": "bench", "at": Vector3(-5.8, 0.0, 2.3), "turn": 0.0, "height": 0.45, "wall": false},
+	{"name": "mattress", "at": Vector3(-7.6, 0.0, 5.4), "turn": 80.0, "height": 0.4, "wall": false},
+	{"name": "tire_stack", "at": Vector3(7.2, 0.0, 3.9), "turn": 20.0, "height": 0.9, "wall": false},
 ]
 
 ## Stubs of the knocked-down partitions: a line on the floor (from, to) and how
@@ -95,7 +102,7 @@ const POSTERS: Array[Dictionary] = [
 
 ## Small amber indicators of the technology on the walls; turn as in PROPS.
 const INDICATORS: Array[Dictionary] = [
-	{"at": Vector3(-7.4, 1.35, -8.0), "turn": 0.0},
+	{"at": Vector3(-6.7, 1.35, -8.0), "turn": 0.0},
 	{"at": Vector3(-1.5, 1.2, -8.0), "turn": 0.0},
 	{"at": Vector3(-12.0, 1.2, -1.4), "turn": 90.0},
 	{"at": Vector3(12.0, 1.25, 3.6), "turn": -90.0},

@@ -11,7 +11,7 @@ const ArtFlat := preload("res://art_test/art_flat.gd")
 const HERO_FILE := "assets/characters/hero/fixed.glb"
 const BRUTE_FILE := "assets/characters/brute/fixed.glb"
 ## The props of the workers' tier (the list of art_props.gd).
-const PROP_COUNT := 18
+const PROP_COUNT := 26
 
 
 ## The art scene; `room` empty: the gutted flat, the default.
@@ -302,7 +302,28 @@ func test_the_flat_stands_its_props_by_the_table() -> bool:
 	for spec: Dictionary in ArtFlat.PROPS:
 		names.append(spec["name"])
 	for name: String in ArtProps.LIST:
-		check(names.has(name), "%s of the list stands in the flat" % name)
+		if not ArtProps.DOOR_KINDS.has(name):
+			check(names.has(name), "%s of the list stands in the flat" % name)
+	return true
+
+
+func test_the_doors_of_the_flat_mix_as_the_art_bible_says() -> bool:
+	# Art bible, "Двери": padded 60 %, iron 30 %, bricked up 10 %.
+	var count := {"padded": 0, "iron": 0, "bricked": 0}
+	var far_wall := {}
+	for spec: Dictionary in ArtFlat.PROPS:
+		var kind: String = ArtProps.DOOR_KINDS.get(spec["name"], "")
+		if kind.is_empty():
+			continue
+		count[kind] += 1
+		if is_equal_approx(spec["turn"], 0.0) and is_equal_approx((spec["at"] as Vector3).z, -ArtFlat.SIZE.y * 0.5):
+			far_wall[kind] = true
+	var doors: int = count["padded"] + count["iron"] + count["bricked"]
+	check(doors >= 6, "a flat of many rooms has many doors: %d" % doors)
+	check_near(count["padded"] / float(doors), 0.6, "padded about 60 %%: %s" % count, 0.1)
+	check_near(count["iron"] / float(doors), 0.3, "iron about 30 %%: %s" % count, 0.1)
+	check(count["bricked"] >= 1 and count["bricked"] < count["iron"], "bricked up the fewest: %s" % count)
+	check_eq(far_wall.size(), 3, "each kind on the far wall, the one the camera looks at: %s" % [far_wall.keys()])
 	return true
 
 

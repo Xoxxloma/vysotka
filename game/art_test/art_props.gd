@@ -41,6 +41,27 @@ const LIST: Dictionary[String, Dictionary] = {
 	"house_ai_terminal": {"budget": 1500, "size": Vector3(0.6, 0.7, 0.25), "lift": 1.2},
 	"wall_monitor": {"budget": 1500, "size": Vector3(0.9, 0.55, 0.1), "lift": 1.6},
 	"ceiling_lamp": {"budget": 1500, "size": Vector3(1.4, 0.3, 0.3), "lift": 2.6},
+	# Eight more; their boxes keep the proportions of their files.
+	"mattress": {"budget": 1500, "size": Vector3(1.9, 0.4, 1.15), "lift": 0.0},
+	"tire_stack": {"budget": 1500, "size": Vector3(0.95, 0.9, 0.65), "lift": 0.0},
+	"pipe_cluster": {"budget": 1500, "size": Vector3(0.6, 3.0, 0.63), "lift": 0.0},
+	"bench": {"budget": 1500, "size": Vector3(1.05, 0.45, 0.27), "lift": 0.0},
+	"door_iron_worn": {"budget": 1500, "size": Vector3(1.3, 2.1, 0.25), "lift": 0.0},
+	"door_iron_wrecked": {"budget": 1500, "size": Vector3(1.4, 2.1, 0.35), "lift": 0.0},
+	"door_bricked": {"budget": 1500, "size": Vector3(1.6, 2.1, 0.25), "lift": 0.0},
+	"door_bricked_broken": {"budget": 1500, "size": Vector3(1.5, 2.1, 0.62), "lift": 0.0},
+}
+## What kind of door each door is (art bible, "Двери"): padded 60 %, iron 30 %,
+## bricked up 10 %.
+const DOOR_KINDS: Dictionary[String, String] = {
+	"door_communal": "padded",
+	"door_communal_worn": "padded",
+	"door_communal_wrecked": "padded",
+	"door_iron": "iron",
+	"door_iron_worn": "iron",
+	"door_iron_wrecked": "iron",
+	"door_bricked": "bricked",
+	"door_bricked_broken": "bricked",
 }
 
 
