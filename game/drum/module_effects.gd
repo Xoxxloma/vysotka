@@ -1,0 +1,693 @@
+## Performs the ten drum modules: takes DrumController.module_cast and does what
+## the module does to the player and the enemies. Every number is a `mod/*` key.
+##
+## Enemies are the members of the group `enemies` that are alive and past their
+## spawn mark; distances are measured between centres on the floor. Damage goes
+## only through PlayerDamage.hit() and Hurtbox.take_hit(), so psychosis scales it
+## and the victim applies its own knockback.
+##
+## Time moves only through advance(), which _physics_process calls: the rage
+## timer, the fire zones, the flight of the ram, the rewind history and the
+## floor traces all stand still on pause.
+## Rules: docs/features/drum-brawl/design.md, section 4.
+class_name ModuleEffects
+extends Node
+
+## The one place where the defaults of the module keys live.
+const TUNING: Dictionary[StringName, float] = {
+	&"mod/wave_radius": 4.5,
+	&"mod/wave_damage": 20.0,
+	&"mod/wave_knockback": 14.0,
+	&"mod/ram_distance": 7.0,
+	&"mod/ram_duration": 0.27,
+	&"mod/ram_width": 1.6,
+	&"mod/ram_damage": 30.0,
+	&"mod/ram_knockback": 10.0,
+	&"mod/uppercut_arc_deg": 120.0,
+	&"mod/uppercut_range": 3.0,
+	&"mod/uppercut_damage": 15.0,
+	&"mod/uppercut_stun": 1.0,
+	&"mod/chain_targets": 4.0,
+	&"mod/chain_damage": 25.0,
+	&"mod/chain_first_range": 7.0,
+	&"mod/chain_jump_range": 5.0,
+	&"mod/chain_stun": 0.3,
+	&"mod/arson_length": 5.0,
+	&"mod/arson_width": 3.0,
+	&"mod/arson_sec": 3.0,
+	&"mod/arson_tick_damage": 3.0,
+	&"mod/arson_tick_sec": 0.25,
+	&"mod/stim_heal": 30.0,
+	&"mod/casing_hits": 2.0,
+	&"mod/heartburst_radius": 7.0,
+	&"mod/heartburst_damage": 60.0,
+	&"mod/heartburst_knockback": 16.0,
+	&"mod/heartburst_psychosis": 10.0,
+	&"mod/rage_sec": 5.0,
+	&"mod/rage_scale": 2.0,
+	&"mod/rage_psychosis": 6.0,
+	&"mod/rewind_sec": 3.0,
+}
+
+const ENEMY_GROUP := &"enemies"
+## Source id of the rage modifier in Tuning, and the key it multiplies.
+const RAGE_SOURCE := &"rage"
+const RAGE_KEY := &"fists/damage_scale"
+## The grab under the player: a ram and a rewind break its hold.
+const GRAB_PATH := ^"WeaponMount/Grab"
+const GRAB_BROKEN := &"broken"
+## Closer than this a target has no usable direction.
+const POINT_BLANK := 0.05
+## The ram keeps sweeping this long after its time is up: the flight ends on a tick.
+const RAM_GRACE_SEC := 0.05
+
+## Floor traces: seconds on screen, height above the floor, thickness.
+const TRACE_SEC := 0.35
+const CHAIN_TRACE_SEC := 0.15
+const TRACE_HEIGHT := 0.06
+const RING_WIDTH := 0.25
+const BOLT_HEIGHT := 1.0
+const BOLT_WIDTH := 0.14
+const SELF_RING_RADIUS := 1.1
+const SECTOR_SEGMENTS := 12
+const TRACE_ALPHA := 0.75
+const ZONE_ALPHA := 0.45
+const ZONE_FADE_SEC := 0.3
+
+
+## A flat mark that fades and is removed by ModuleEffects.advance().
+class Trace:
+	extends MeshInstance3D
+
+	## Rings start at this share of their size and open up; 1 keeps the size.
+	var grow_from: float = 1.0
+	## The scale at full size (a ring is a flattened torus).
+	var base_scale: Vector3 = Vector3.ONE
+	var _life: float = 0.0
+	var _left: float = 0.0
+	var _alpha: float = 1.0
+	var _material: StandardMaterial3D
+
+	func begin(p_mesh: Mesh, color: Color, seconds: float) -> void:
+		mesh = p_mesh
+		_material = StandardMaterial3D.new()
+		_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_material.albedo_color = color
+		material_override = _material
+		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Appears in place: interpolation would smear it from the origin.
+		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		_alpha = color.a
+		_life = maxf(seconds, 0.001)
+		_left = _life
+
+	## True when the trace is over.
+	func advance(delta: float) -> bool:
+		_left -= delta
+		if _left <= 0.0:
+			return true
+		var done := 1.0 - _left / _life
+		_material.albedo_color.a = _alpha * (1.0 - done)
+		if grow_from < 1.0:
+			var size := lerpf(grow_from, 1.0, minf(done * 2.5, 1.0))
+			scale = base_scale * Vector3(size, 1.0, size)
+		return false
+
+
+## The burning strip of the arson module. ModuleEffects moves its time.
+class FireZone:
+	extends Node3D
+
+	var origin: Vector3 = Vector3.ZERO
+	var direction: Vector3 = Vector3.FORWARD
+	var length: float = 0.0
+	var width: float = 0.0
+	var life: float = 0.0
+	var tick_sec: float = 0.0
+	var age: float = 0.0
+	var next_tick_at: float = 0.0
+	var ticks: int = 0
+	var material: StandardMaterial3D
+
+	## True when `point` (world, any height) is on the strip.
+	func covers(point: Vector3) -> bool:
+		var offset := Vector3(point.x - origin.x, 0.0, point.z - origin.z)
+		var along := offset.dot(direction)
+		if along < 0.0 or along > length:
+			return false
+		var right := Vector3(-direction.z, 0.0, direction.x)
+		return absf(offset.dot(right)) <= width * 0.5
+
+
+var _controller: DrumController
+var _player: Node3D
+var _health: Health
+
+## Game seconds, moved by advance().
+var _clock: float = 0.0
+## Where the player was and with how much health, one entry per advance(); the
+## first entry is the one a rewind returns to.
+var _history_time: PackedFloat64Array = PackedFloat64Array()
+var _history_place: PackedVector3Array = PackedVector3Array()
+var _history_hp: PackedFloat64Array = PackedFloat64Array()
+
+var _rage_left: float = 0.0
+
+var _ram_flying: bool = false
+var _ram_left: float = 0.0
+var _ram_start: Vector3 = Vector3.ZERO
+var _ram_from: Vector3 = Vector3.ZERO
+var _ram_direction: Vector3 = Vector3.FORWARD
+## Instance ids of the enemies this flight has already hit.
+var _ram_struck: Array[int] = []
+var _ram_trace: Trace
+
+var _zones: Array[FireZone] = []
+var _traces: Array[Trace] = []
+
+
+func _ready() -> void:
+	# Registers every key at start, so the debug HUD lists them before the first use.
+	for key: StringName in TUNING:
+		_tune(key)
+	Events.player_died.connect(_on_player_died)
+
+
+func _exit_tree() -> void:
+	_end_rage()
+
+
+func _physics_process(delta: float) -> void:
+	advance(delta)
+
+
+## Whose modules these are. `player` needs a Health child; the rest of the
+## player contract (get_aim_direction, launch, teleport, set_casing) is called
+## when it is there.
+func setup(controller: DrumController, player: Node3D) -> void:
+	if is_instance_valid(_controller) and _controller.module_cast.is_connected(cast):
+		_controller.module_cast.disconnect(cast)
+	_controller = controller
+	_player = player
+	_health = player.get_node_or_null(^"Health") as Health if player != null else null
+	if controller != null:
+		controller.module_cast.connect(cast)
+	reset_history()
+
+
+## Performs module `id` now. A module without a target still goes off.
+func cast(id: StringName) -> void:
+	if not _player_alive():
+		return
+	match id:
+		&"wave":
+			_blast(id, _tune(&"mod/wave_radius"), _tune(&"mod/wave_damage"), _tune(&"mod/wave_knockback"))
+		&"heartburst":
+			_blast(
+				id, _tune(&"mod/heartburst_radius"), _tune(&"mod/heartburst_damage"),
+				_tune(&"mod/heartburst_knockback")
+			)
+			_add_psychosis(_tune(&"mod/heartburst_psychosis"))
+		&"ram":
+			_ram()
+		&"uppercut":
+			_uppercut()
+		&"chain":
+			_chain()
+		&"arson":
+			_arson()
+		&"stim":
+			_health.heal(_tune(&"mod/stim_heal"))
+			_self_ring(id)
+		&"casing":
+			if _player.has_method(&"set_casing"):
+				_player.call(&"set_casing", roundi(_tune(&"mod/casing_hits")))
+			else:
+				push_warning("ModuleEffects: the player has no set_casing()")
+			_self_ring(id)
+		&"rage":
+			_rage()
+		&"rewind":
+			_rewind()
+		_:
+			push_error("ModuleEffects: no effect for module `%s`" % id)
+
+
+## One step of game time.
+func advance(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	_clock += delta
+	_record_history()
+	if _rage_left > 0.0:
+		_rage_left = maxf(_rage_left - delta, 0.0)
+		if _rage_left <= 0.0:
+			_end_rage()
+	if _ram_flying:
+		_advance_ram(delta)
+	_advance_zones(delta)
+	for i in range(_traces.size() - 1, -1, -1):
+		var trace := _traces[i]
+		if not is_instance_valid(trace):
+			_traces.remove_at(i)
+		elif trace.advance(delta):
+			_traces.remove_at(i)
+			trace.queue_free()
+
+
+## Forgets where the player has been: call when a room is entered, so a rewind
+## never leads out of it.
+func reset_history() -> void:
+	_history_time.clear()
+	_history_place.clear()
+	_history_hp.clear()
+
+
+## Removes the fire still burning (a new room).
+func clear_zones() -> void:
+	for zone in _zones:
+		if is_instance_valid(zone):
+			zone.queue_free()
+	_zones.clear()
+
+
+func is_raging() -> bool:
+	return _rage_left > 0.0
+
+
+func rage_left() -> float:
+	return _rage_left
+
+
+func is_ramming() -> bool:
+	return _ram_flying
+
+
+## Fire zones burning now.
+func zone_count() -> int:
+	return _zones.size()
+
+
+## Seconds of history a rewind can go back by now (at most `mod/rewind_sec`).
+func history_span() -> float:
+	if _history_time.is_empty():
+		return 0.0
+	return _clock - _history_time[0]
+
+
+# --- the modules ---------------------------------------------------------------
+
+## Wave and heartburst: everyone around the player is hurt and thrown away from him.
+func _blast(id: StringName, radius: float, damage: float, knockback: float) -> void:
+	var centre := _flat(_player.global_position)
+	for enemy in _targets():
+		var offset := _flat(enemy.global_position) - centre
+		if offset.length() > radius:
+			continue
+		var away := _aim() if offset.length() < POINT_BLANK else offset.normalized()
+		_strike(enemy, damage, away, knockback, id)
+	_ring(centre, radius, ModuleDb.color_of(id), TRACE_SEC, 0.2)
+
+
+## A flight along the aim: everyone the player passes within half the lane's
+## width is hurt once and thrown forward and aside.
+func _ram() -> void:
+	_drop_grab()
+	_ram_direction = _aim()
+	_ram_start = _flat(_player.global_position)
+	_ram_from = _ram_start
+	_ram_struck.clear()
+	_ram_left = _tune(&"mod/ram_duration")
+	_ram_flying = true
+	if is_instance_valid(_ram_trace):
+		_ram_trace.queue_free()
+	_ram_trace = _strip(_ram_start, _ram_start, _tune(&"mod/ram_width"), ModuleDb.color_of(&"ram"), 0.0)
+	if _player.has_method(&"launch"):
+		_player.call(&"launch", _ram_direction, _tune(&"mod/ram_distance"), _ram_left)
+	else:
+		push_warning("ModuleEffects: the player has no launch(), the ram stays in place")
+	_sweep_ram()
+
+
+func _advance_ram(delta: float) -> void:
+	_ram_left -= delta
+	_sweep_ram()
+	var flying := _ram_left > 0.0
+	if not flying and is_instance_valid(_player) and _player.has_method(&"is_launching"):
+		var still: Variant = _player.call(&"is_launching")
+		flying = still is bool and still and _ram_left > -RAM_GRACE_SEC
+	if flying:
+		return
+	_ram_flying = false
+	if is_instance_valid(_ram_trace):
+		# The lane stays for a moment after the flight, then fades like any trace.
+		_ram_trace.begin(_ram_trace.mesh, Color(ModuleDb.color_of(&"ram"), TRACE_ALPHA), TRACE_SEC)
+		_traces.append(_ram_trace)
+	_ram_trace = null
+
+
+## Hits whoever stands by the stretch the player covered since the last sweep.
+func _sweep_ram() -> void:
+	if not is_instance_valid(_player):
+		_ram_flying = false
+		return
+	var here := _flat(_player.global_position)
+	var half_width := _tune(&"mod/ram_width") * 0.5
+	for enemy in _targets():
+		var id := enemy.get_instance_id()
+		if _ram_struck.has(id):
+			continue
+		var at := _flat(enemy.global_position)
+		var nearest := Geometry3D.get_closest_point_to_segment(at, _ram_from, here)
+		var aside := at - nearest
+		if aside.length() > half_width:
+			continue
+		_ram_struck.append(id)
+		var push := _ram_direction
+		if aside.length() >= POINT_BLANK:
+			push = (aside.normalized() + _ram_direction).normalized()
+		_strike(enemy, _tune(&"mod/ram_damage"), push, _tune(&"mod/ram_knockback"), &"ram")
+	_ram_from = here
+	if is_instance_valid(_ram_trace):
+		_place_strip(_ram_trace, _ram_start, here, _tune(&"mod/ram_width"))
+
+
+## Everyone in the arc before the aim is hurt and left helpless.
+func _uppercut() -> void:
+	var centre := _flat(_player.global_position)
+	var aim := _aim()
+	var reach := _tune(&"mod/uppercut_range")
+	var half_arc := deg_to_rad(_tune(&"mod/uppercut_arc_deg")) * 0.5
+	for enemy in _targets():
+		var offset := _flat(enemy.global_position) - centre
+		var distance := offset.length()
+		if distance > reach:
+			continue
+		var towards := aim
+		if distance >= POINT_BLANK:
+			towards = offset / distance
+			if aim.angle_to(towards) > half_arc:
+				continue
+		_strike(enemy, _tune(&"mod/uppercut_damage"), towards, 0.0, &"uppercut")
+		_stun(enemy, _tune(&"mod/uppercut_stun"))
+	_sector(centre, aim, reach, half_arc, ModuleDb.color_of(&"uppercut"))
+
+
+## A bolt to the nearest enemy that jumps on to the nearest one not hit yet.
+func _chain() -> void:
+	var from := _flat(_player.global_position)
+	var reach := _tune(&"mod/chain_first_range")
+	var left := maxi(roundi(_tune(&"mod/chain_targets")), 0)
+	var candidates := _targets()
+	var color := ModuleDb.color_of(&"chain")
+	while left > 0:
+		var next: Node3D = null
+		var best := INF
+		for enemy in candidates:
+			var distance := (_flat(enemy.global_position) - from).length()
+			if distance <= reach and distance < best:
+				best = distance
+				next = enemy
+		if next == null:
+			break
+		candidates.erase(next)
+		var to := _flat(next.global_position)
+		var along := (to - from).normalized() if best >= POINT_BLANK else _aim()
+		_bolt(from, to, color)
+		_strike(next, _tune(&"mod/chain_damage"), along, 0.0, &"chain")
+		_stun(next, _tune(&"mod/chain_stun"))
+		from = to
+		reach = _tune(&"mod/chain_jump_range")
+		left -= 1
+	if left == maxi(roundi(_tune(&"mod/chain_targets")), 0):
+		# Nobody in reach: the discharge is still seen.
+		_self_ring(&"chain")
+
+
+## A strip of fire before the player that burns enemies standing on it.
+func _arson() -> void:
+	var zone := FireZone.new()
+	zone.name = "FireZone"
+	zone.origin = _flat(_player.global_position)
+	zone.direction = _aim()
+	zone.length = _tune(&"mod/arson_length")
+	zone.width = _tune(&"mod/arson_width")
+	zone.life = _tune(&"mod/arson_sec")
+	zone.tick_sec = maxf(_tune(&"mod/arson_tick_sec"), 0.01)
+	zone.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	var box := BoxMesh.new()
+	box.size = Vector3(zone.width, 0.04, zone.length)
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = Color(ModuleDb.color_of(&"arson").lerp(Color(1.0, 0.35, 0.05), 0.6), ZONE_ALPHA)
+	zone.material = material
+	var floor_mark := MeshInstance3D.new()
+	floor_mark.name = "Floor"
+	floor_mark.mesh = box
+	floor_mark.material_override = material
+	floor_mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	floor_mark.position = Vector3(0.0, 0.0, -zone.length * 0.5)
+	zone.add_child(floor_mark)
+	add_child(zone)
+	zone.global_transform = Transform3D(
+		Basis.looking_at(zone.direction, Vector3.UP), zone.origin + Vector3(0.0, TRACE_HEIGHT, 0.0)
+	)
+	_zones.append(zone)
+	# The first tick lands with the cast.
+	_burn_due(zone)
+
+
+func _advance_zones(delta: float) -> void:
+	for i in range(_zones.size() - 1, -1, -1):
+		var zone := _zones[i]
+		if not is_instance_valid(zone):
+			_zones.remove_at(i)
+			continue
+		zone.age += delta
+		_burn_due(zone)
+		var left := zone.life - zone.age
+		if left <= 0.000001:
+			_zones.remove_at(i)
+			zone.queue_free()
+		elif left < ZONE_FADE_SEC:
+			zone.material.albedo_color.a = ZONE_ALPHA * left / ZONE_FADE_SEC
+
+
+## Every tick that has come due by the zone's age: at 0, then every `tick_sec`
+## while the zone lives.
+func _burn_due(zone: FireZone) -> void:
+	while zone.next_tick_at <= zone.age + 0.000001 and zone.next_tick_at < zone.life - 0.000001:
+		zone.next_tick_at += zone.tick_sec
+		zone.ticks += 1
+		for enemy in _targets():
+			if zone.covers(enemy.global_position):
+				_strike(enemy, _tune(&"mod/arson_tick_damage"), Vector3.ZERO, 0.0, &"arson")
+
+
+## Doubles the fists for a while; a second cast starts the time over.
+func _rage() -> void:
+	Tuning.remove_modifiers(RAGE_SOURCE)
+	Tuning.add_modifier(RAGE_SOURCE, RAGE_KEY, Tuning.Op.MUL, _tune(&"mod/rage_scale"))
+	_rage_left = _tune(&"mod/rage_sec")
+	if _rage_left <= 0.0:
+		_end_rage()
+	_add_psychosis(_tune(&"mod/rage_psychosis"))
+	_self_ring(&"rage")
+
+
+func _end_rage() -> void:
+	_rage_left = 0.0
+	Tuning.remove_modifiers(RAGE_SOURCE)
+
+
+## Back to where the player was `mod/rewind_sec` ago (the earliest point known
+## when the history is shorter), with the health of that moment if it was higher.
+func _rewind() -> void:
+	_drop_grab()
+	var color := ModuleDb.color_of(&"rewind")
+	var from := _flat(_player.global_position)
+	_ring(from, SELF_RING_RADIUS, color, TRACE_SEC, 1.0)
+	if _history_time.is_empty():
+		return
+	var to := _flat(_history_place[0])
+	var hp_then := _history_hp[0]
+	if _player.has_method(&"teleport"):
+		_player.call(&"teleport", to)
+	else:
+		_player.global_position = to
+	if hp_then > _health.hp:
+		_health.heal(hp_then - _health.hp)
+	_ring(to, SELF_RING_RADIUS, color, TRACE_SEC, 0.2)
+	if (to - from).length() >= POINT_BLANK:
+		_bolt(from, to, color)
+
+
+## One entry per step; entries older than `mod/rewind_sec` go, except the newest
+## of them: it is the point a rewind returns to.
+func _record_history() -> void:
+	if not _player_alive():
+		return
+	_history_time.append(_clock)
+	_history_place.append(_player.global_position)
+	_history_hp.append(_health.hp)
+	var horizon := _clock - _tune(&"mod/rewind_sec")
+	while _history_time.size() >= 2 and _history_time[1] <= horizon + 0.000001:
+		_history_time.remove_at(0)
+		_history_place.remove_at(0)
+		_history_hp.remove_at(0)
+
+
+# --- shared pieces -------------------------------------------------------------
+
+func _player_alive() -> bool:
+	return is_instance_valid(_player) and _player.is_inside_tree() and _health != null and not _health.is_dead()
+
+
+## Live enemies past their spawn mark, each with a Hurtbox.
+func _targets() -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for node: Node in get_tree().get_nodes_in_group(ENEMY_GROUP):
+		var enemy := node as Node3D
+		if enemy == null or enemy.is_queued_for_deletion():
+			continue
+		var health := enemy.get_node_or_null(^"Health") as Health
+		if health == null or health.is_dead() or enemy.get_node_or_null(^"Hurtbox") is not Hurtbox:
+			continue
+		if enemy.has_method(&"is_active"):
+			var active: Variant = enemy.call(&"is_active")
+			if active is bool and not active:
+				continue
+		out.append(enemy)
+	return out
+
+
+## One hit of the module `tag`. True when damage went through.
+func _strike(enemy: Node3D, amount: float, direction: Vector3, knockback: float, tag: StringName) -> bool:
+	var hurtbox := enemy.get_node_or_null(^"Hurtbox") as Hurtbox
+	if hurtbox == null:
+		return false
+	return hurtbox.take_hit(PlayerDamage.hit(amount, HitInfo.KIND_DRUM, _player, direction, knockback, tag))
+
+
+func _stun(enemy: Node3D, seconds: float) -> void:
+	var health := enemy.get_node_or_null(^"Health") as Health
+	if health == null or health.is_dead() or not enemy.has_method(&"stun"):
+		return
+	enemy.call(&"stun", seconds)
+
+
+func _add_psychosis(amount: float) -> void:
+	if is_instance_valid(_controller):
+		_controller.add_psychosis(amount)
+
+
+func _drop_grab() -> void:
+	var grab := _player.get_node_or_null(GRAB_PATH)
+	if grab != null and grab.has_method(&"drop"):
+		grab.call(&"drop", GRAB_BROKEN)
+
+
+## Flat, normalized, never zero.
+func _aim() -> Vector3:
+	if _player.has_method(&"get_aim_direction"):
+		var raw: Variant = _player.call(&"get_aim_direction")
+		if raw is Vector3:
+			var flat := _flat(raw)
+			if flat.length_squared() > 0.0001:
+				return flat.normalized()
+	var forward := _flat(-_player.global_basis.z)
+	return forward.normalized() if forward.length_squared() > 0.0001 else Vector3.FORWARD
+
+
+func _tune(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
+static func _flat(point: Vector3) -> Vector3:
+	return Vector3(point.x, 0.0, point.z)
+
+
+# --- traces --------------------------------------------------------------------
+
+func _add_trace(mesh: Mesh, color: Color, seconds: float, at: Transform3D, timed: bool = true) -> Trace:
+	var trace := Trace.new()
+	trace.name = "Trace"
+	trace.begin(mesh, Color(color, TRACE_ALPHA), seconds)
+	add_child(trace)
+	trace.global_transform = at
+	if timed:
+		_traces.append(trace)
+	return trace
+
+
+## A ring on the floor; `grow_from` below 1 makes it open up from that share.
+func _ring(centre: Vector3, radius: float, color: Color, seconds: float, grow_from: float) -> void:
+	var torus := TorusMesh.new()
+	torus.outer_radius = maxf(radius, RING_WIDTH)
+	torus.inner_radius = maxf(radius - RING_WIDTH, 0.01)
+	torus.rings = 48
+	torus.ring_segments = 4
+	var trace := _add_trace(torus, color, seconds, Transform3D(Basis.IDENTITY, centre + Vector3(0.0, TRACE_HEIGHT, 0.0)))
+	# A torus is a tube: flattened, it is a ring painted on the floor.
+	trace.base_scale = Vector3(1.0, 0.1, 1.0)
+	trace.grow_from = grow_from
+	trace.scale = trace.base_scale * Vector3(grow_from, 1.0, grow_from)
+
+
+## The mark of a module that acts on the player himself.
+func _self_ring(id: StringName) -> void:
+	_ring(_flat(_player.global_position), SELF_RING_RADIUS, ModuleDb.color_of(id), TRACE_SEC, 0.2)
+
+
+## A lane on the floor from `from` to `to`. `seconds` 0: the caller times it.
+func _strip(from: Vector3, to: Vector3, width: float, color: Color, seconds: float) -> Trace:
+	var box := BoxMesh.new()
+	box.size = Vector3(1.0, 0.04, 1.0)
+	var trace := _add_trace(box, color, maxf(seconds, 0.001), Transform3D.IDENTITY, seconds > 0.0)
+	_place_strip(trace, from, to, width)
+	return trace
+
+
+func _place_strip(trace: Trace, from: Vector3, to: Vector3, width: float) -> void:
+	var along := to - from
+	var length := maxf(along.length(), 0.05)
+	var direction := along.normalized() if along.length() >= POINT_BLANK else _ram_direction
+	var basis := Basis.looking_at(direction, Vector3.UP).scaled_local(Vector3(width, 1.0, length))
+	trace.global_transform = Transform3D(basis, (from + to) * 0.5 + Vector3(0.0, TRACE_HEIGHT, 0.0))
+
+
+## A straight bolt between two points at chest height.
+func _bolt(from: Vector3, to: Vector3, color: Color) -> void:
+	var along := to - from
+	if along.length() < POINT_BLANK:
+		return
+	var box := BoxMesh.new()
+	box.size = Vector3(BOLT_WIDTH, BOLT_WIDTH, along.length())
+	var at := Transform3D(
+		Basis.looking_at(along.normalized(), Vector3.UP), (from + to) * 0.5 + Vector3(0.0, BOLT_HEIGHT, 0.0)
+	)
+	_add_trace(box, color, CHAIN_TRACE_SEC, at)
+
+
+## A filled arc on the floor before `aim`.
+func _sector(centre: Vector3, aim: Vector3, reach: float, half_arc: float, color: Color) -> void:
+	var fan := ImmediateMesh.new()
+	fan.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var previous := Vector3.FORWARD.rotated(Vector3.UP, -half_arc) * reach
+	for i in range(1, SECTOR_SEGMENTS + 1):
+		var angle := lerpf(-half_arc, half_arc, float(i) / SECTOR_SEGMENTS)
+		var next := Vector3.FORWARD.rotated(Vector3.UP, angle) * reach
+		fan.surface_add_vertex(Vector3.ZERO)
+		fan.surface_add_vertex(previous)
+		fan.surface_add_vertex(next)
+		previous = next
+	fan.surface_end()
+	var at := Transform3D(Basis.looking_at(aim, Vector3.UP), centre + Vector3(0.0, TRACE_HEIGHT, 0.0))
+	_add_trace(fan, color, TRACE_SEC, at)
+
+
+func _on_player_died(_hit: HitInfo) -> void:
+	_end_rage()

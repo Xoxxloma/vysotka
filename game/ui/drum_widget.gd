@@ -7,14 +7,8 @@
 class_name DrumWidget
 extends Control
 
-## Colour of a module chamber by ModuleDef.category. Gold is not here: it belongs to elites.
-const CATEGORY_COLORS: Dictionary[StringName, Color] = {
-	&"impact": Color(1.0, 0.55, 0.2),
-	&"elemental": Color(0.3, 0.7, 1.0),
-	&"body": Color(0.4, 0.95, 0.5),
-	&"mad": Color(1.0, 0.3, 0.8),
-	&"rare": Color(0.72, 0.55, 1.0),
-}
+## Colour of a module chamber by ModuleDef.category.
+const CATEGORY_COLORS := ModuleDb.CATEGORY_COLORS
 ## One or two letters on a chamber by module id.
 const ICONS: Dictionary[StringName, String] = {
 	&"wave": "УВ",
@@ -70,6 +64,8 @@ var _radius: float = 0.0
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size = Vector2(240.0, 272.0)
+	# Nothing to show until a controller is bound.
+	visible = false
 
 
 func _ready() -> void:

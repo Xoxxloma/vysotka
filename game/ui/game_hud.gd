@@ -1,5 +1,7 @@
-## In-fight HUD: the health bar with its number and the dash charges in the
-## bottom-left corner, the room line at the top centre and the controls hint.
+## In-fight HUD: the health bar with its number, the casing charges and the dash
+## charges in the bottom-left corner, the drum with the psychosis scale in the
+## bottom-right one, the room line at the top centre, the controls hint, the
+## dark of the blindness glitch over all of it and the shot caption over the dark.
 ## It only shows what it is told through its methods; RunOverlay feeds it from
 ## game events, nothing is polled.
 class_name GameHud
@@ -11,11 +13,22 @@ const HEALTH_BAR_SIZE := Vector2(320.0, 30.0)
 const DASH_PIP_SIZE := Vector2(26.0, 14.0)
 ## Health at or below this share of the maximum is shown in the alarm colour.
 const HEALTH_LOW_SHARE := 0.25
-const CONTROLS_TEXT := "WASD — движение  ·  ЛКМ — удар  ·  пробел — рывок  ·  Esc — пауза"
+const CASING_PIP_SIZE := Vector2(12.0, 26.0)
+const COLOR_CASING := Color(0.8, 0.9, 1.0)
+## Room left under the drum block for the line of the controls hint.
+const HINT_LINE := 44
+const CONTROLS_TEXT := "WASD — движение  ·  ЛКМ — удар  ·  пробел — рывок  ·  F — барабан  ·  Esc — пауза"
 const ROOM_TEXT := "Ярус %d · комната %d/%d"
 const WAVE_TEXT := " · волна %d/%d"
 
+var drum_widget: DrumWidget
+var psychosis_bar: PsychosisBar
+var shot_caption: ShotCaption
+var blind_overlay: BlindOverlay
+
 var _health_bar: ProgressBar
+var _casing_row: HBoxContainer
+var _casing: int = 0
 var _health_label: Label
 var _health_fill: StyleBoxFlat
 var _dash_row: HBoxContainer
@@ -34,8 +47,10 @@ func _init() -> void:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_resources()
+	_build_drum()
 	_build_room_line()
 	_build_controls_hint()
+	_build_glitch_layers()
 
 
 func set_health(hp: float, max_hp: float) -> void:
@@ -55,6 +70,36 @@ func get_health_text() -> String:
 
 func get_health_bar() -> ProgressBar:
 	return _health_bar
+
+
+## Charges of the casing module: one mark per hit it will still absorb.
+func set_casing(charges: int) -> void:
+	_casing = maxi(charges, 0)
+	for child in _casing_row.get_children():
+		_casing_row.remove_child(child)
+		child.queue_free()
+	for i in _casing:
+		var pip := ColorRect.new()
+		pip.custom_minimum_size = CASING_PIP_SIZE
+		pip.color = COLOR_CASING
+		pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_casing_row.add_child(pip)
+
+
+func get_casing() -> int:
+	return _casing
+
+
+## The drum and the psychosis scale show this controller.
+func bind_drum(controller: DrumController) -> void:
+	drum_widget.bind(controller)
+	psychosis_bar.bind(controller)
+
+
+## The mark on the drum: the install of this level is spent.
+func set_install_used(used: bool) -> void:
+	drum_widget.set_install_used(used)
 
 
 func set_dash_charges(current: int, maximum: int) -> void:
@@ -154,7 +199,16 @@ func _build_resources() -> void:
 	_health_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_health_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_health_bar.add_child(_health_label)
-	_add_row(rows, "ЗДОРОВЬЕ", _health_bar)
+	var health_line := HBoxContainer.new()
+	health_line.add_theme_constant_override(&"separation", 10)
+	health_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	health_line.add_child(_health_bar)
+	_casing_row = HBoxContainer.new()
+	_casing_row.name = "Casing"
+	_casing_row.add_theme_constant_override(&"separation", 4)
+	_casing_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	health_line.add_child(_casing_row)
+	_add_row(rows, "ЗДОРОВЬЕ", health_line)
 
 
 func _add_row(rows: VBoxContainer, caption: String, content: Control) -> void:
@@ -169,6 +223,41 @@ func _add_row(rows: VBoxContainer, caption: String, content: Control) -> void:
 	row.add_child(label)
 	content.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(content)
+
+
+## The drum over the psychosis scale in the bottom-right corner, above the hint line.
+func _build_drum() -> void:
+	var corner := UiStyle.margin(EDGE_MARGIN)
+	corner.name = "Drum"
+	corner.add_theme_constant_override(&"margin_bottom", EDGE_MARGIN + HINT_LINE)
+	corner.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	corner.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(corner)
+
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override(&"separation", 8)
+	rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	corner.add_child(rows)
+
+	drum_widget = DrumWidget.new()
+	drum_widget.name = "DrumWidget"
+	drum_widget.size_flags_horizontal = Control.SIZE_SHRINK_END
+	rows.add_child(drum_widget)
+	psychosis_bar = PsychosisBar.new()
+	psychosis_bar.name = "PsychosisBar"
+	rows.add_child(psychosis_bar)
+
+
+## Last children, so they draw over the rest: the dark hides the HUD too, and
+## the caption stays readable in the dark (a glitch always says that it is one).
+func _build_glitch_layers() -> void:
+	blind_overlay = BlindOverlay.new()
+	blind_overlay.name = "BlindOverlay"
+	add_child(blind_overlay)
+	shot_caption = ShotCaption.new()
+	shot_caption.name = "ShotCaption"
+	add_child(shot_caption)
 
 
 func _build_room_line() -> void:

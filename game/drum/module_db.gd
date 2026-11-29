@@ -22,6 +22,16 @@ const CATEGORY_TITLES: Dictionary[StringName, String] = {
 	RARE: "редкий",
 }
 
+## The colour of a category wherever a module is shown: its chamber on the
+## widget, the trace of its effect. Gold is not here: it belongs to elites.
+const CATEGORY_COLORS: Dictionary[StringName, Color] = {
+	IMPACT: Color(1.0, 0.55, 0.2),
+	ELEMENTAL: Color(0.3, 0.7, 1.0),
+	BODY: Color(0.4, 0.95, 0.5),
+	MAD: Color(1.0, 0.3, 0.8),
+	RARE: Color(0.72, 0.55, 1.0),
+}
+
 const ROWS: Array[Dictionary] = [
 	{
 		"id": &"wave", "title": "Ударная волна", "category": IMPACT,
@@ -115,6 +125,14 @@ static func starter_order() -> Array[StringName]:
 ## The category name shown to the player; empty for an unknown category.
 static func category_title(category: StringName) -> String:
 	return CATEGORY_TITLES.get(category, "")
+
+
+## The colour of the module's category; white for an unknown module.
+static func color_of(id: StringName) -> Color:
+	var def := get_def(id)
+	if def == null:
+		return Color.WHITE
+	return CATEGORY_COLORS.get(def.category, Color.WHITE)
 
 
 ## The module an elite of `role` drops, given what is installed: equally likely

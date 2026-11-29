@@ -37,6 +37,8 @@ var _base: float = 0.0
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size = Vector2(320.0, 56.0)
+	# Nothing to show until a controller is bound.
+	visible = false
 
 
 func _ready() -> void:

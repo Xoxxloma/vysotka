@@ -2,7 +2,9 @@
 ## game events, shows them, and asks the RunDirector for a new run.
 ##
 ## Everything is updated by signals (Health.changed, Player.dash_charges_changed,
-## RunDirector.room_started, Events.wave_started); nothing is polled per frame.
+## RunDirector.room_started, Events.wave_started, Events.casing_changed); nothing is
+## polled per frame. The drum widgets inside the HUD read the DrumController
+## given to bind_drum().
 ## The debug HUD (layer 100) stays above this layer.
 ##
 ## The overlay keeps running while the tree is paused; the HUD inside it stops
@@ -31,6 +33,7 @@ func _ready() -> void:
 
 	Events.wave_started.connect(_on_wave_started)
 	Events.room_cleared.connect(_on_room_cleared)
+	Events.casing_changed.connect(_on_casing_changed)
 
 
 ## Call once, after the player is in the tree and before the director begins a run.
@@ -41,6 +44,11 @@ func bind(director: RunDirector) -> void:
 	var player := get_tree().get_first_node_in_group(&"player")
 	if player != null:
 		bind_player(player)
+
+
+## The drum widget and the psychosis scale show this controller.
+func bind_drum(controller: DrumController) -> void:
+	hud.bind_drum(controller)
 
 
 ## Shows this actor's health and dash charges. bind() finds the player by its group;
@@ -72,6 +80,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_health_changed(hp: float, max_hp: float) -> void:
 	hud.set_health(hp, max_hp)
+
+
+func _on_casing_changed(charges: int) -> void:
+	hud.set_casing(charges)
 
 
 func _on_dash_charges_changed(current: int, maximum: int) -> void:
