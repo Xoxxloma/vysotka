@@ -235,18 +235,25 @@ func test_the_gamepad_moves_the_focus_and_confirms() -> bool:
 		if screen.chamber_button(chamber) == focused:
 			moved = chamber
 	check(moved >= 0 and moved != start, "§8.11 the d-pad moves the focus to another chamber: %d -> %d" % [start + 1, moved + 1])
-	# ДЕФЕКТ Q-3: по правилам (§8.11, §9) экран отвечается и с геймпада; ни одна
-	# кнопка геймпада не подтверждает выбор (в ui_accept нет кнопок геймпада), и
-	# с геймпада модуль нельзя ни поставить, ни выбросить. Тест проверяет нынешнее поведение.
-	await press_pad(JOY_BUTTON_A)
-	check(screen.is_open(), "ДЕФЕКТ Q-3: §8.11 A should confirm the focused chamber; the screen stays open")
-	await press_pad(JOY_BUTTON_Y)
-	check(screen.is_open(), "ДЕФЕКТ Q-3: nor does Y (the pickup button)")
-	if moved >= 0:
-		check(drum.drum.module_at(moved) != id, "ДЕФЕКТ Q-3: nothing went into chamber %d" % (moved + 1))
 	await press_pad(JOY_BUTTON_START)
 	check(not screen.is_open() and not tree.paused, "§8.11 Start (pause) leaves the screen")
 	check_eq(director.get_pickups().size(), 1, "§8.11 the module stays on the floor")
+	# Q-3 (fixed): rules 8.11 and 9, the screen is answered from the gamepad too:
+	# A confirms the chamber that has the focus.
+	await tap(&"interact")
+	await frames(2)
+	check(screen.is_open(), "control: the module is picked up again")
+	await press_pad(JOY_BUTTON_DPAD_RIGHT)
+	focused = screen.get_viewport().gui_get_focus_owner()
+	var chosen := -1
+	for chamber in 6:
+		if screen.chamber_button(chamber) == focused:
+			chosen = chamber
+	check(chosen >= 0, "control: a chamber has the focus")
+	await press_pad(JOY_BUTTON_A)
+	check(not screen.is_open() and not tree.paused, "§8.11 A confirms the focused chamber and closes the screen")
+	if chosen >= 0:
+		check_eq(drum.drum.module_at(chosen), id, "§8.11 the module went into chamber %d" % (chosen + 1))
 	await finish()
 	return true
 

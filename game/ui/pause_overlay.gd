@@ -1,8 +1,9 @@
-## Pause (Esc): freezes the tree and shows the controls. From the menu R starts
-## the same run again and Enter a new one. Leaving the game asks first: the
-## button «Выйти из игры» or `quit_game` (Backspace) opens the question, Enter or
-## «Выйти» quits, Esc or «Остаться» goes back to the menu. Q quits nothing: in the
-## revolver mode it is a drum key. F11 toggles fullscreen at any time.
+## Pause (Esc, Start): freezes the tree and shows the controls. From the menu R
+## starts the same run again and Enter (the key, not the gamepad's A) a new one;
+## B goes back to the game. Leaving the game asks first: the button «Выйти из
+## игры» or `quit_game` (Backspace) opens the question, Enter, A or «Выйти» quits,
+## Esc, B or «Остаться» goes back to the menu. Q quits nothing: in the revolver
+## mode it is a drum key. F11 toggles fullscreen at any time.
 ##
 ## The drum keys are named only when there is a drum, Q and R only in the
 ## revolver mode; the text is written anew each time the menu opens. A small
@@ -127,11 +128,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"toggle_fullscreen"):
 		toggle_fullscreen()
 	elif is_asking_to_quit():
-		# The question takes every key: Enter leaves, Esc goes back, nothing else counts.
+		# The question takes every key: Enter or A leaves, Esc or B goes back,
+		# nothing else counts.
 		if event.is_action_pressed(&"confirm"):
 			get_viewport().set_input_as_handled()
 			confirm_quit()
-		elif event.is_action_pressed(&"pause"):
+		elif event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 			get_viewport().set_input_as_handled()
 			cancel_quit()
 		elif event.is_action_pressed(&"drum_spin") or event.is_action_pressed(&"quit_game"):
@@ -141,6 +143,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif not is_paused():
 		return
+	elif event.is_action_pressed(&"ui_cancel"):
+		# B on the gamepad: back to the game.
+		get_viewport().set_input_as_handled()
+		set_paused(false)
 	elif event.is_action_pressed(&"quit_game"):
 		get_viewport().set_input_as_handled()
 		ask_quit()
@@ -148,7 +154,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_close_and_run()
 		get_viewport().set_input_as_handled()
 		restart_requested.emit()
-	elif event.is_action_pressed(&"confirm"):
+	elif event.is_action_pressed(&"confirm") and event is not InputEventJoypadButton:
+		# Enter only: A on a gamepad means "choose" and is pressed out of habit;
+		# it must not throw the run away.
 		_close_and_run()
 		get_viewport().set_input_as_handled()
 		new_run_requested.emit()

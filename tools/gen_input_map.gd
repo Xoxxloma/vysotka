@@ -55,7 +55,19 @@ const JOY_BUTTONS: Dictionary[String, JoyButton] = {
 	"drum_fire": JOY_BUTTON_RIGHT_SHOULDER,
 	"drum_click": JOY_BUTTON_LEFT_SHOULDER,
 	"pause": JOY_BUTTON_START,
+	# A confirms on screens, as Enter does; in a fight it is the dash and nothing listens to confirm.
+	"confirm": JOY_BUTTON_A,
 }
+
+# Godot's own interface actions: a focused button is pressed by ui_accept,
+# ui_cancel takes a choice back. Written whole, so their default keys are
+# listed again; the gamepad adds A and B (Godot's defaults have no gamepad).
+# Action -> [keys (by keycode, as Godot's defaults), gamepad buttons].
+const UI_ACTIONS: Dictionary[String, Array] = {
+	"ui_accept": [[KEY_ENTER, KEY_KP_ENTER, KEY_SPACE], [JOY_BUTTON_A]],
+	"ui_cancel": [[KEY_ESCAPE], [JOY_BUTTON_B]],
+}
+const UI_DEADZONE := 0.5
 
 # Action -> [axis, direction]: sticks and triggers.
 const JOY_AXES: Dictionary[String, Array] = {
@@ -111,10 +123,24 @@ func _initialize() -> void:
 		for event: InputEvent in events:
 			event.device = -1  # all devices, same as the editor's Input Map dialog writes
 		ProjectSettings.set_setting("input/" + action, {"deadzone": deadzone, "events": events})
+	for action: String in UI_ACTIONS:
+		var row: Array = UI_ACTIONS[action]
+		var events: Array = []
+		for keycode: Key in row[0]:
+			var key := InputEventKey.new()
+			key.keycode = keycode
+			events.append(key)
+		for button: JoyButton in row[1]:
+			var joy_button := InputEventJoypadButton.new()
+			joy_button.button_index = button
+			events.append(joy_button)
+		for event: InputEvent in events:
+			event.device = -1
+		ProjectSettings.set_setting("input/" + action, {"deadzone": UI_DEADZONE, "events": events})
 	var err := ProjectSettings.save()
 	if err != OK:
 		push_error("could not save project.godot: %s" % error_string(err))
 		quit(1)
 		return
-	print("input map written: %d actions" % ACTIONS.size())
+	print("input map written: %d actions and %d interface actions" % [ACTIONS.size(), UI_ACTIONS.size()])
 	quit(0)
