@@ -14,6 +14,19 @@ const COLOR_WALL := Color(0.19, 0.2, 0.26)
 const COLOR_OBSTACLE := Color(0.24, 0.25, 0.33)
 const COLOR_ACCENT_A := Color(1.0, 0.15, 0.6)
 const COLOR_ACCENT_B := Color(0.1, 0.9, 1.0)
+## A level keeps green, yellow, cyan and red for exits, alarms, implants and
+## attacks, so its own light is magenta and violet only.
+const COLOR_LEVEL_A := Color(1.0, 0.15, 0.6)
+const COLOR_LEVEL_B := Color(0.45, 0.3, 1.0)
+const COLOR_STAIRS_LIGHT := Color(0.75, 0.8, 1.0)
+## Floor of a place, by RoomHall kind; corridors keep the bare floor.
+const FLOOR_TINTS: Dictionary[StringName, Color] = {
+	RoomHall.ROOM: Color(0.15, 0.13, 0.17),
+	RoomHall.HALL: Color(0.13, 0.14, 0.19),
+	RoomHall.STAIRS: Color(0.15, 0.17, 0.2),
+	RoomHall.LIFT: Color(0.11, 0.17, 0.14),
+}
+const TINT_LIFT := 0.01
 
 @export var layout: RoomLayout
 
@@ -71,13 +84,17 @@ func build(new_layout: RoomLayout) -> void:
 	for i in layout.obstacles.size():
 		var rect := layout.obstacles[i]
 		var centre := rect.get_center()
+		var color := COLOR_WALL if layout.obstacle_kind(i) == RoomLayout.KIND_WALL else COLOR_OBSTACLE
 		_add_block("Obstacle%d" % i, Vector3(centre.x, layout.obstacle_height * 0.5, centre.y),
-			Vector3(rect.size.x, layout.obstacle_height, rect.size.y), COLOR_OBSTACLE,
+			Vector3(rect.size.x, layout.obstacle_height, rect.size.y), color,
 			layout.obstacle_visual_height)
 
 	if layout.halls.is_empty():
 		_add_accent_light("AccentWest", Vector3(-half.x + 1.5, 2.4, -half.y + 1.5), COLOR_ACCENT_A)
 		_add_accent_light("AccentEast", Vector3(half.x - 1.5, 2.4, -half.y + 1.5), COLOR_ACCENT_B)
+		return
+	if not layout.exits.is_empty():
+		_light_level()
 		return
 	# A big floor: every hall gets its own pair, the colours swap from hall to hall
 	# so two neighbours never look the same.
@@ -89,6 +106,38 @@ func build(new_layout: RoomLayout) -> void:
 			Vector3(rect.position.x + 1.5, 2.4, rect.position.y + 1.5), first)
 		_add_accent_light("Accent%dEast" % index,
 			Vector3(rect.end.x - 1.5, 2.4, rect.position.y + 1.5), second)
+
+
+## A level: every place has a floor of its own colour and one light; the lift
+## hall is lit by the lift itself (green), corridors stay dark.
+func _light_level() -> void:
+	for index in layout.halls.size():
+		var hall := layout.halls[index]
+		var centre := hall.rect.get_center()
+		_add_floor_tint("Tint%d" % index, hall.rect, FLOOR_TINTS.get(hall.kind, COLOR_FLOOR))
+		if hall.kind == RoomHall.LIFT:
+			continue
+		var color := COLOR_LEVEL_A if index % 2 == 0 else COLOR_LEVEL_B
+		if hall.kind == RoomHall.STAIRS:
+			color = COLOR_STAIRS_LIGHT
+		var light := _add_accent_light("Accent%d" % index, Vector3(centre.x, 2.6, centre.y), color)
+		light.omni_range = clampf(maxf(hall.rect.size.x, hall.rect.size.y) * 0.7, 8.0, 16.0)
+		light.light_energy = 2.4
+
+
+func _add_floor_tint(tint_name: String, rect: Rect2, color: Color) -> void:
+	var mesh := PlaneMesh.new()
+	mesh.size = rect.size
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.85
+	mesh.material = material
+	var instance := MeshInstance3D.new()
+	instance.name = tint_name
+	instance.mesh = mesh
+	var centre := rect.get_center()
+	instance.position = Vector3(centre.x, TINT_LIFT, centre.y)
+	_geometry.add_child(instance)
 
 
 ## Inner playable rectangle on XZ (x = world X, y = world Z).
@@ -139,7 +188,7 @@ func _add_block(
 	body.add_child(mesh_instance)
 
 
-func _add_accent_light(light_name: String, at: Vector3, color: Color) -> void:
+func _add_accent_light(light_name: String, at: Vector3, color: Color) -> OmniLight3D:
 	var light := OmniLight3D.new()
 	light.name = light_name
 	light.position = at
@@ -147,3 +196,4 @@ func _add_accent_light(light_name: String, at: Vector3, color: Color) -> void:
 	light.light_energy = 3.0
 	light.omni_range = 11.0
 	_geometry.add_child(light)
+	return light

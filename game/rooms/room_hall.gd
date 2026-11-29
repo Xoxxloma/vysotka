@@ -1,10 +1,17 @@
-## One hall of a big floor: the part of a RoomLayout a group of enemies lives in.
-## Metres on the XZ plane of the layout (x = world X, y = world Z).
+## One hall of a big floor: where it lies in the composed layout and where its
+## group of enemies stands. Coordinates are those of the whole floor.
 class_name RoomHall
 extends Resource
 
-## The room template the hall was built from.
-@export var template_id: StringName = &""
-@export var rect: Rect2 = Rect2()
-## Where the hall's enemies stand.
+const ROOM := &"room"
+const HALL := &"hall"
+const STAIRS := &"stairs"
+const LIFT := &"lift"
+
+@export var template_id: StringName
+@export var rect: Rect2
 @export var enemy_spawns: PackedVector2Array = PackedVector2Array()
+## What the plan of the floor calls this place. Empty on a floor made of room templates.
+@export var title: String = ""
+## What kind of place it is (ROOM, HALL, STAIRS, LIFT): the floor tint and the light follow it.
+@export var kind: StringName = HALL

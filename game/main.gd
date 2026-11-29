@@ -1,15 +1,23 @@
-## Entry scene: the run from floor 50 down to 41. Owned by the architect.
-## Composes the room, the player, the camera, the weapons, the wave, run and hunt
-## directors and the UI; the rules live in those systems, not here.
+## Entry scene: the run. Owned by the architect.
+## Composes the room, the player, the camera, the weapons, the wave, run, exit and
+## hunt directors and the UI; the rules live in those systems, not here.
 ##
-## Command line (after `--`): seed=123456 starts that run; floor=41 starts it on
-## that floor (debug: late floors and the boss without playing through).
+## Command line (after `--`): seed=123456 starts that run; floor=49 starts it on
+## that floor (debug: later floors without playing through); levels=0 plays the
+## planned run from 50 to the boss on 41 instead of the assembled levels (or
+## levels=1 the other way round, whatever run/levels says).
 extends Node3D
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CAMERA_SCENE := preload("res://camera/camera_rig.tscn")
 const LOADOUT_SCENE := preload("res://weapons/loadout.tscn")
 const SPEAKER_SCENE := preload("res://enemies/loudspeaker.tscn")
+const LIFT_SCENE := preload("res://exits/lift.tscn")
+const SLAB_SCENE := preload("res://exits/weak_slab.tscn")
+const CASE_SCENE := preload("res://pickups/implant_case.tscn")
+## Rounds in the gun when a run of levels begins: the first swing has a chamber to fill.
+const START_AMMO_KEY := &"run/start_ammo"
+const START_AMMO_DEFAULT := 2.0
 const ENEMY_SCENES: Dictionary[StringName, PackedScene] = {
 	RunPlanner.RAIDER: preload("res://enemies/raider.tscn"),
 	RunPlanner.SHOOTER: preload("res://enemies/shooter.tscn"),
@@ -28,6 +36,7 @@ var camera_rig: CameraRig
 var loadout: Loadout
 var waves: WaveDirector
 var director: RunDirector
+var exits: ExitDirector
 var hunt: HuntDirector
 var hud: DebugHud
 var overlay: RunOverlay
@@ -83,12 +92,22 @@ func _ready() -> void:
 	overlay.bind(director)
 	overlay.bind_waves(waves)
 
+	exits = ExitDirector.new()
+	exits.name = "ExitDirector"
+	add_child(exits)
+	exits.setup(arena, waves, player, LIFT_SCENE, SLAB_SCENE, ENEMY_SCENES)
+	exits.bind(director)
+	director.bind_exits(exits, CASE_SCENE)
+	if overlay.has_method(&"bind_exits"):
+		overlay.call(&"bind_exits", exits)
+
 	# After the wave director in the tree: a kill is counted before the hunt looks at the floor.
 	hunt = HuntDirector.new()
 	hunt.name = "HuntDirector"
 	add_child(hunt)
 	hunt.setup(arena, waves, SPEAKER_SCENE, ENEMY_SCENES)
 	hunt.bind(director)
+	hunt.bind_exits(exits)
 
 	var audio := AudioDirector.new()
 	audio.name = "AudioDirector"
@@ -98,9 +117,15 @@ func _ready() -> void:
 
 	var run_seed := _take_seed()
 	var start_floor := _user_argument("floor", RunPlanner.FIRST_FLOOR)
+	var levels := _user_argument("levels", -1)
+	if levels >= 0:
+		Tuning.f(RunState.LEVELS_KEY, RunState.LEVELS_DEFAULT)
+		Tuning.set_value(RunState.LEVELS_KEY, float(levels))
 	# In the log on purpose: a bug report with this line can be replayed.
 	print("run started: seed=%d" % run_seed)
 	director.begin(run_seed, start_floor)
+	if director.run.is_levels:
+		loadout.set_ammo(roundi(Tuning.f(START_AMMO_KEY, START_AMMO_DEFAULT)))
 
 
 func _process(_delta: float) -> void:

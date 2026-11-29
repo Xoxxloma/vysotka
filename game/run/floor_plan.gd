@@ -31,11 +31,34 @@ var doors: PackedFloat32Array = PackedFloat32Array()
 ## The doorway that is walled up on this floor, or -1.
 var closed_door: int = -1
 ## The hall the player starts in; its group fights from the first second.
+## -1 on a level: the player starts in a place where nobody stands.
 var start_hall: int = 0
+
+## An assembled floor (LevelDb): the halls are the places of the level, `groups`
+## holds who stands in each. Empty: the floor is planned from the seed.
+var level_id: StringName = &""
+var title: String = ""
+## Halls whose first enemy carries an implant.
+var carriers: Array[int] = []
+## Who the part is taken from, one line per entry of `carriers`.
+var carrier_notes: PackedStringArray = PackedStringArray()
+## Seconds the lift takes to arrive. Negative: the value of exit/lift_wait.
+var lift_wait: float = -1.0
+## Enemies that ride in the lift whatever the player does.
+var lift_cargo: Array[StringName] = []
+## What the house says when the floor begins.
+var intro: String = ""
+## Tuning changes that hold on this floor only: rows of [key, Tuning.Op, value].
+var modifiers: Array[Array] = []
 
 
 func is_big() -> bool:
 	return not hall_templates.is_empty()
+
+
+## A floor the player leaves through an exit and does not have to clear.
+func is_level() -> bool:
+	return level_id != &""
 
 
 ## The hall a snitch stands in, or -1 when the floor has none. That hall has no
@@ -48,6 +71,8 @@ func snitch_hall() -> int:
 
 
 func make_layout() -> RoomLayout:
+	if is_level():
+		return LevelBuilder.build(LevelDb.find(level_id))
 	if is_big():
 		return FloorComposer.compose(
 			hall_templates, hall_mirrored, doors, closed_door, start_hall, snitch_hall()
@@ -68,7 +93,7 @@ func enemy_count() -> int:
 		total += wave.size()
 	for group in groups:
 		total += group.size()
-	return total
+	return total + lift_cargo.size()
 
 
 ## One line that identifies the floor, for determinism checks and the death screen.

@@ -63,6 +63,8 @@ var _rng: RandomNumberGenerator
 ## Who comes. A stream of its own: stopping a call must not change which loudspeaker calls next.
 var _wave_rng: RandomNumberGenerator
 var _floor_index: int = 0
+## On a level the house sends its people by lift.
+var _exits: ExitDirector
 
 
 func _ready() -> void:
@@ -91,6 +93,12 @@ func setup(
 	_enemy_scenes = enemy_scenes
 
 
+## With exits bound, a call that goes through on a floor with a lift brings the
+## lift: the reinforcements step out of its doors.
+func bind_exits(exits: ExitDirector) -> void:
+	_exits = exits
+
+
 ## Follows a run: the hunt starts with every floor and stops when the fight does.
 func bind(director: RunDirector) -> void:
 	director.floor_started.connect(start_floor)
@@ -111,8 +119,9 @@ func start_floor(plan: FloorPlan) -> void:
 	if plan.is_boss or _speaker_scene == null:
 		return
 	var layout := _arena.layout
-	for point in layout.speakers:
-		var normal := layout.inward_normal(point)
+	for index in layout.speakers.size():
+		var point := layout.speakers[index]
+		var normal := layout.speaker_normal(index)
 		if normal == Vector2.ZERO:
 			push_error("HuntDirector: loudspeaker %s of room `%s` is not on a wall" % [point, layout.id])
 			continue
@@ -289,14 +298,19 @@ func _caller_holds() -> bool:
 func _on_call_finished(speaker: Node3D) -> void:
 	if state != State.CALLING or speaker != _calling:
 		return
-	var wave := WaveDef.new()
-	for id in RunPlanner.reinforcement(_wave_rng, _floor_index, next_wave_budget()):
-		var scene: PackedScene = _enemy_scenes.get(id)
-		if scene == null:
-			push_error("HuntDirector has no scene for enemy `%s`" % id)
-			continue
-		wave.add(scene, 1)
-	var count := _waves.reinforce(wave)
+	var ids := RunPlanner.reinforcement(_wave_rng, _floor_index, next_wave_budget())
+	var count := 0
+	if _exits != null and _exits.has_lift():
+		count = _exits.bring_lift(ids)
+	else:
+		var wave := WaveDef.new()
+		for id in ids:
+			var scene: PackedScene = _enemy_scenes.get(id)
+			if scene == null:
+				push_error("HuntDirector has no scene for enemy `%s`" % id)
+				continue
+			wave.add(scene, 1)
+		count = _waves.reinforce(wave)
 	if count <= 0:
 		# The fight ended while the loudspeaker was counting: nobody comes.
 		stop()
@@ -307,5 +321,8 @@ func _on_call_finished(speaker: Node3D) -> void:
 
 
 func _on_run_state_changed(run_state: RunDirector.State) -> void:
+	# A choice of implant in the middle of a level is a pause: the hunt goes on after it.
+	if run_state == RunDirector.State.CHOOSING and _waves.is_running():
+		return
 	if run_state != RunDirector.State.FIGHT:
 		stop()

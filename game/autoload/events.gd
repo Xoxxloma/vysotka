@@ -53,3 +53,8 @@ signal carrier_died(enemy: Node3D, at: Vector3)
 signal implant_case_dropped(case: Node3D)
 ## The player picked the case up. Emitted by the case.
 signal implant_case_taken(case: Node3D)
+## The house speaks: one line of text for the player to read (the lift is called,
+## a floor begins). Shown for a few seconds; never during a dodge.
+signal house_said(text: String)
+## The lift left without the player: it has to be called again.
+signal exit_lift_left(lift: Node3D)

@@ -57,9 +57,16 @@ static func floor_count() -> int:
 ##
 ## `big_floors`: regular floors are four halls with a group of enemies in each
 ## instead of one arena with waves. The boss floor is the same either way.
-static func plan(run_seed: int, budget_scale: float = 1.0, big_floors: bool = false) -> Array[FloorPlan]:
+##
+## `levels`: the run is the assembled floors of LevelDb, one after another, and
+## nothing else: no boss floor, no planned rooms. The other two arguments are ignored.
+static func plan(
+	run_seed: int, budget_scale: float = 1.0, big_floors: bool = false, levels: bool = false
+) -> Array[FloorPlan]:
 	var seeds := RandomNumberGenerator.new()
 	seeds.seed = run_seed
+	if levels:
+		return _plan_levels(seeds)
 	var floors: Array[FloorPlan] = []
 	var previous_template := &""
 	for index in floor_count():
@@ -82,6 +89,36 @@ static func plan(run_seed: int, budget_scale: float = 1.0, big_floors: bool = fa
 			floor_plan.budget = maxi(roundi(BUDGETS[mini(index, BUDGETS.size() - 1)] * budget_scale), 1)
 			floor_plan.waves = _make_waves(rng, index, floor_plan.budget)
 		previous_template = floor_plan.template_id
+		floors.append(floor_plan)
+	return floors
+
+
+## The seed of a run of levels decides only what is random on a floor: the
+## implants on offer and who the house sends.
+static func _plan_levels(seeds: RandomNumberGenerator) -> Array[FloorPlan]:
+	var floors: Array[FloorPlan] = []
+	for id in LevelDb.IDS:
+		var level := LevelDb.find(id)
+		var floor_plan := FloorPlan.new()
+		floor_plan.number = level.number
+		floor_plan.seed = seeds.randi()
+		floor_plan.template_id = id
+		floor_plan.level_id = id
+		floor_plan.title = level.title
+		floor_plan.intro = level.intro
+		floor_plan.start_hall = -1
+		floor_plan.lift_wait = level.lift_wait
+		floor_plan.lift_cargo = level.lift_cargo.duplicate()
+		floor_plan.modifiers = level.modifiers.duplicate(true)
+		for label in level.places:
+			var place := level.places[label]
+			if place.carrier:
+				floor_plan.carriers.append(floor_plan.groups.size())
+				floor_plan.carrier_notes.append(place.note)
+			floor_plan.hall_templates.append(StringName(label))
+			floor_plan.hall_mirrored.append(false)
+			floor_plan.groups.append(place.group.duplicate())
+			floor_plan.budget += cost_of(place.group)
 		floors.append(floor_plan)
 	return floors
 
