@@ -26,6 +26,7 @@ const RAIL_WIDTH := 0.25
 const RAIL_VISUAL_HEIGHT := 0.12
 const RAIL_STRIPE := 0.5
 const SHAFT_LIFT := 0.02
+const DOOR_SCENE := preload("res://rooms/door.tscn")
 
 @export var layout: RoomLayout
 
@@ -33,6 +34,7 @@ const SHAFT_LIFT := 0.02
 var nav: RoomNav
 
 var _geometry: Node3D
+var _doors: Array[Door] = []
 
 
 func _ready() -> void:
@@ -90,9 +92,17 @@ func build(new_layout: RoomLayout) -> void:
 
 	if layout.has_shaft():
 		_add_shaft(layout.shaft)
+	_doors.clear()
+	for point in layout.doors:
+		_add_door(point)
 
 	_add_accent_light("AccentWest", Vector3(-half.x + 1.5, 2.4, -half.y + 1.5), COLOR_ACCENT_A)
 	_add_accent_light("AccentEast", Vector3(half.x - 1.5, 2.4, -half.y + 1.5), COLOR_ACCENT_B)
+
+
+## The doors of this room, closed until somebody opens them, in the order of RoomLayout.doors.
+func get_doors() -> Array[Door]:
+	return _doors.duplicate()
 
 
 ## True when `world_point` is over the open lift shaft of this room.
@@ -157,6 +167,21 @@ func _add_block(
 	mesh.material = material
 	mesh_instance.mesh = mesh
 	body.add_child(mesh_instance)
+
+
+## A closed door on the inner face of the wall under `point`, looking into the room.
+func _add_door(point: Vector2) -> void:
+	var normal := layout.inward_normal(point)
+	if normal == Vector2.ZERO:
+		push_error("Arena: the door place %s of `%s` is not on a wall" % [point, layout.id])
+		return
+	var door: Door = DOOR_SCENE.instantiate()
+	door.name = "Door%d" % _doors.size()
+	door.position = Vector3(point.x, 0.0, point.y)
+	# Its +Z looks into the room.
+	door.rotation.y = atan2(normal.x, normal.y)
+	_geometry.add_child(door)
+	_doors.append(door)
 
 
 ## The pit, its striped edge and the body that keeps walkers out.

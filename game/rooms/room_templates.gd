@@ -11,12 +11,15 @@ extends RefCounted
 ## Rooms with a lift shaft: the ones fights are held in.
 const FIGHT_IDS: Array[StringName] = [&"open", &"pillars", &"block", &"lanes", &"courtyard", &"bunkers"]
 const SHAFT_SIZE := Vector2(3.0, 3.0)
+## Two door places stand this far apart; the first is the middle of the far wall.
+const DOOR_STEP := 3.5
 ## Where the west edge of the shaft is in each fight room (world X); it always touches the far wall.
 const SHAFT_X: Dictionary[StringName, float] = {
 	&"open": 7.5,
 	&"pillars": 2.0,
 	&"block": 3.5,
-	&"lanes": 3.5,
+	# Past the end of the lane wall: between that wall and the shaft there would be a slot a metre wide.
+	&"lanes": 9.5,
 	&"courtyard": 2.0,
 	&"bunkers": -7.0,
 }
@@ -64,7 +67,7 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 				Rect2(-9.0, -3.0, 8.0, 1.0), Rect2(1.0, -3.0, 8.0, 1.0),
 				Rect2(-5.0, 1.5, 10.0, 1.0),
 			], Vector2(0.0, 5.0), [
-				Vector2(-10.0, -5.5), Vector2(0.0, -5.5), Vector2(10.0, -5.5),
+				Vector2(-10.0, -5.5), Vector2(0.0, -5.5), Vector2(7.0, -5.5),
 				Vector2(-11.0, 0.0), Vector2(11.0, 0.0),
 			])
 		&"courtyard":
@@ -96,6 +99,7 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 			return make(&"open", mirrored)
 	if SHAFT_X.has(id):
 		layout.shaft = Rect2(Vector2(SHAFT_X[id], -layout.size.y * 0.5), SHAFT_SIZE)
+	layout.doors = _door_places(layout)
 	if mirrored:
 		_mirror(layout)
 	return layout
@@ -114,6 +118,21 @@ static func _room(
 	return layout
 
 
+## Two places in the wall far from the entrance: its middle, and one beside it
+## on the side the shaft is not on.
+static func _door_places(layout: RoomLayout) -> PackedVector2Array:
+	var half := layout.size * 0.5
+	if absf(layout.player_spawn.x) > absf(layout.player_spawn.y):
+		# The entrance is at a side wall: the far wall is the opposite side.
+		var x := -signf(layout.player_spawn.x) * half.x
+		return PackedVector2Array([Vector2(x, 0.0), Vector2(x, -DOOR_STEP)])
+	var z := -signf(layout.player_spawn.y) * half.y
+	var side := -1.0
+	if layout.has_shaft() and layout.shaft.get_center().x < 0.0:
+		side = 1.0
+	return PackedVector2Array([Vector2(0.0, z), Vector2(side * DOOR_STEP, z)])
+
+
 static func _mirror(layout: RoomLayout) -> void:
 	layout.id = StringName(String(layout.id) + "_mirrored")
 	var flipped: Array[Rect2] = []
@@ -127,3 +146,7 @@ static func _mirror(layout: RoomLayout) -> void:
 	layout.enemy_spawns = spawns
 	if layout.has_shaft():
 		layout.shaft = Rect2(-layout.shaft.end.x, layout.shaft.position.y, layout.shaft.size.x, layout.shaft.size.y)
+	var doors := PackedVector2Array()
+	for point in layout.doors:
+		doors.append(Vector2(-point.x, point.y))
+	layout.doors = doors

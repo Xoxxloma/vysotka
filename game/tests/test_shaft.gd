@@ -275,6 +275,11 @@ func test_fight_rooms_have_a_shaft_at_the_far_wall() -> bool:
 			for obstacle in layout.obstacles:
 				check(not obstacle.intersects(layout.shaft), "%s: it does not lie on an obstacle" % label)
 			check(layout.is_free(layout.player_spawn, 0.5), "%s: the player's spawn is free" % label)
+			# No slot in front of the shaft that the player fits into and a brute does not.
+			for step in 7:
+				var x := layout.shaft.position.x + 0.25 + 0.4 * step
+				if layout.is_free(Vector2(x, layout.shaft.end.y + 0.5), 0.1):
+					check(layout.is_free(Vector2(x, layout.shaft.end.y + 1.3), 0.1), "%s: the floor in front of the shaft at x = %.2f is deeper than a metre" % [label, x])
 			for point in layout.enemy_spawns:
 				check(layout.is_free(point, 0.7), "%s: the spawn point %s is free of it, even for a brute" % [label, point])
 				check(layout.shaft.grow(1.0).has_point(point) == false, "%s: nobody appears within a metre of the edge (%s)" % [label, point])

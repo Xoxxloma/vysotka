@@ -15,10 +15,27 @@ extends Resource
 ## The open lift shaft. No area: the room has none. Nobody walks into it: for
 ## routes and spawn points it is an obstacle.
 @export var shaft: Rect2 = Rect2()
+## Places of the doors: points on the inner face of the far wall. A single door
+## stands on the first one; two doors take the first two.
+@export var doors: PackedVector2Array = PackedVector2Array()
+
+## A point this close to an edge of the room counts as lying on that wall.
+const EDGE_EPS := 0.01
 
 
 func bounds() -> Rect2:
 	return Rect2(-size * 0.5, size)
+
+
+## Unit vector from the wall under `point` into the room; zero when `point` is
+## not on the edge of the room.
+func inward_normal(point: Vector2) -> Vector2:
+	var half := size * 0.5
+	if absf(absf(point.y) - half.y) <= EDGE_EPS and absf(point.x) <= half.x + EDGE_EPS:
+		return Vector2(0.0, -signf(point.y))
+	if absf(absf(point.x) - half.x) <= EDGE_EPS and absf(point.y) <= half.y + EDGE_EPS:
+		return Vector2(-signf(point.x), 0.0)
+	return Vector2.ZERO
 
 
 func has_shaft() -> bool:
