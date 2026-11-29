@@ -123,8 +123,9 @@ Invoke-Step -Name "5-smoke" -Exe $godot -MustMatch @('^SMOKE DONE') `
 # A bot plays whole runs of the real scene, both levels, through real input:
 # catches rooms that never clear, doors that lead nowhere and errors that only
 # show up when systems meet. Seeds 1 and 2 are healed every tick and must be won
-# (the odd one takes the fight door, the even one the rest); seed 3 plays without
-# healing, and how far it gets is a number about balance, not a failure.
+# (the odd one grabs and throws and takes the fight door, the even one fights with
+# the fists and takes the rest); seed 3 plays without healing, and how far it gets
+# is a number about balance, not a failure.
 if (-not $Filter) {
     Invoke-Step -Name "6-soak" -Exe $godot -TimeoutSec 420 -MustMatch @('^SOAK DONE') `
         -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $soak, "--", "seeds=1,2", "raw=3")
