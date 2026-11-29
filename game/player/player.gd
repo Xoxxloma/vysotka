@@ -545,9 +545,10 @@ func _update_hurt_visual() -> void:
 ## absorbed hit still starts the i-frames of a hit (rules, section 4: two blows of
 ## one tick cost one charge), but it neither pushes nor counts as a hit taken
 ## (no Events.player_hit). Without a charge what the player takes is scaled
-## before it lands. True damage never comes here.
+## before it lands. True damage never comes here. A `lasting` hit (a tick of
+## fire) goes past the casing and is only scaled.
 func _before_hit(hit: HitInfo) -> bool:
-	if _casing > 0:
+	if _casing > 0 and not hit.lasting:
 		set_casing(_casing - 1)
 		_start_hurt_invulnerability()
 		return false
@@ -613,7 +614,9 @@ func _apply_aim_to_nodes() -> void:
 
 func _on_damaged(hit: HitInfo) -> void:
 	_hurt_flash_left = HURT_FLASH_SEC
-	_start_hurt_invulnerability()
+	# A tick of fire starts no i-frames: they would make the puddle a shield.
+	if not hit.lasting:
+		_start_hurt_invulnerability()
 	Events.player_hit.emit(hit)
 	if hit.knockback > 0.0 and not hit.direction.is_zero_approx():
 		apply_knockback(hit.direction * hit.knockback)

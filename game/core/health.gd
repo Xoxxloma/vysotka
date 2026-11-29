@@ -12,7 +12,8 @@ signal died(hit: HitInfo)
 const NON_LETHAL_FLOOR := 1.0
 
 var hp: float = 0.0
-## While true every hit is ignored (dash i-frames, spawn protection).
+## While true every hit is ignored (dash i-frames, spawn protection), except a
+## `lasting` one (a tick of fire).
 var invulnerable: bool = false
 ## The owner's say before damage: `func(hit: HitInfo) -> bool`. It may change
 ## `hit.amount`; false means the hit is absorbed. Not asked when `hit.true_damage`.
@@ -42,7 +43,7 @@ func reset() -> void:
 ## `hit.amount` or return false, and then the hit is absorbed. A `non_lethal`
 ## hit leaves at least NON_LETHAL_FLOOR hp; at that floor already it does nothing.
 func apply_hit(hit: HitInfo) -> bool:
-	if _dead or invulnerable or hit.amount <= 0.0:
+	if _dead or (invulnerable and not hit.lasting) or hit.amount <= 0.0:
 		return false
 	if pre_hit.is_valid() and not hit.true_damage:
 		var passed: Variant = pre_hit.call(hit)

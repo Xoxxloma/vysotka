@@ -7,25 +7,27 @@ const MAIN_SCENE := preload("res://main.tscn")
 const C := &"creep"
 const B := &"brute"
 const S := &"support"
+const T := &"thrower"
 ## The table of the rules (section 8, D-038: the table the author chose in his
 ## blind session, `level/waves_legacy` = 1): WAVES[level - 1][room - 1] is the
-## waves of a fight room as {role: count}.
+## waves of a fight room as {role: count}. A thrower takes the place of one
+## creep in every wave of 3 creeps or more, from 1·4 on and on all of level 2.
 const WAVES: Array[Array] = [
 	[
 		[{C: 3}, {C: 4}],
 		[{C: 4}, {C: 4}],
 		[{B: 1}, {B: 1, C: 3}],
-		[{C: 4}, {B: 1, C: 3}],
-		[{S: 1, C: 2}, {S: 1, B: 1, C: 3}],
-		[{C: 5}, {S: 1, B: 1, C: 4}],
+		[{C: 3, T: 1}, {B: 1, C: 2, T: 1}],
+		[{S: 1, C: 2}, {S: 1, B: 1, C: 2, T: 1}],
+		[{C: 4, T: 1}, {S: 1, B: 1, C: 3, T: 1}],
 	],
 	[
-		[{S: 1, C: 4}, {B: 1, C: 4}],
-		[{C: 5}, {S: 1, B: 1, C: 3}],
-		[{B: 1, C: 3}, {B: 1, S: 1, C: 4}],
-		[{S: 1, C: 5}, {B: 2, C: 3}],
-		[{S: 2, C: 4}, {B: 2, C: 3}],
-		[{S: 1, C: 6}, {B: 1, S: 2, C: 3}, {B: 2, S: 1, C: 4}],
+		[{S: 1, C: 3, T: 1}, {B: 1, C: 3, T: 1}],
+		[{C: 4, T: 1}, {S: 1, B: 1, C: 2, T: 1}],
+		[{B: 1, C: 2, T: 1}, {B: 1, S: 1, C: 3, T: 1}],
+		[{S: 1, C: 4, T: 1}, {B: 2, C: 2, T: 1}],
+		[{S: 2, C: 3, T: 1}, {B: 2, C: 2, T: 1}],
+		[{S: 1, C: 5, T: 1}, {B: 1, S: 2, C: 2, T: 1}, {B: 2, S: 1, C: 3, T: 1}],
 	],
 ]
 ## The first three elite places of each level, as "level.room.wave.role".

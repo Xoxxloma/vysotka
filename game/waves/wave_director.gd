@@ -223,7 +223,7 @@ func _spawn_wave(wave: WaveDef) -> void:
 	for entry in wave.entries:
 		if entry == null or entry.scene == null:
 			continue
-		var count := scaled_count(entry.count, scale)
+		var count := scaled_count(entry.count, scale) if entry.scaled else maxi(entry.count, 0)
 		for i in count:
 			scenes.append(entry.scene)
 			# The elites of an entry stay as many as the table says, the first ones.

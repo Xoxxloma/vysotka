@@ -17,6 +17,11 @@ const REST := &"rest"
 const CREEP := &"creep"
 const BRUTE := &"brute"
 const SUPPORT := &"support"
+const THROWER := &"thrower"
+## Roles `wave/count_scale` does not multiply (rules §8: one thrower in a wave at most).
+const UNSCALED_ROLES: Array[StringName] = [THROWER]
+## A wave with this many creeps or more gives `thrower/per_wave` of them to the thrower.
+const THROWER_MIN_CREEPS := 3
 
 const LEVELS := 2
 const ROOMS := 6
@@ -29,6 +34,11 @@ const DEFAULTS: Dictionary[StringName, float] = {
 	## 1: the waves before D-036 (LEVEL_ROOMS_LEGACY), the rules' default since D-038;
 	## 0: those of D-035 without the jumper and the kamikaze (LEVEL_ROOMS).
 	&"level/waves_legacy": 1.0,
+	## D-038, rules §8: in every wave with THROWER_MIN_CREEPS creeps or more, from
+	## room `thrower/from_room` of level 1 on and on all of level 2, this many
+	## creeps (the last that are not elites) are throwers; 0 switches them off.
+	&"thrower/per_wave": 1.0,
+	&"thrower/from_room": 4.0,
 }
 
 ## The layout of the rest room, on both levels.
@@ -237,11 +247,36 @@ static func room(level: int, index: int, fight: bool, elites: int) -> Dictionary
 	for slot in elite_slots(level, elites):
 		if slot["room"] == index:
 			_make_elite(waves[slot["wave"] - 1], slot["role"])
+	_add_throwers(waves, level, index)
 	info["kind"] = FIGHT
 	info["template"] = row["template"]
 	info["mirrored"] = row["mirrored"]
 	info["waves"] = waves
 	return info
+
+
+## Rules §8 (D-038): `thrower/per_wave` creeps of every wave with
+## THROWER_MIN_CREEPS creeps or more become throwers, the last ones that are not
+## elites, from room `thrower/from_room` of level 1 on and on all of level 2.
+static func _add_throwers(waves: Array, level: int, index: int) -> void:
+	var per_wave := roundi(Tuning.f(&"thrower/per_wave", DEFAULTS[&"thrower/per_wave"]))
+	var from_room := roundi(Tuning.f(&"thrower/from_room", DEFAULTS[&"thrower/from_room"]))
+	if per_wave <= 0 or (level == 1 and index < from_room):
+		return
+	for wave: Array[Dictionary] in waves:
+		var creeps := 0
+		for enemy in wave:
+			if enemy["role"] == CREEP:
+				creeps += 1
+		if creeps < THROWER_MIN_CREEPS:
+			continue
+		var left := per_wave
+		for i in range(wave.size() - 1, -1, -1):
+			if left <= 0:
+				break
+			if wave[i]["role"] == CREEP and not wave[i]["elite"]:
+				wave[i]["role"] = THROWER
+				left -= 1
 
 
 ## Marks the first enemy of `role` in `wave` that is not an elite yet.

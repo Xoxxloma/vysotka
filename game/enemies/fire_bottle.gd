@@ -1,0 +1,129 @@
+## A bottle of the thrower in flight (rules §7, D-038). Thrown at the spot where
+## the target stood, it flies `thrower/flight` along an arc while a circle of
+## `thrower/mark_radius` grows on the floor there (its telegraph). Landing, it
+## deals `thrower/damage` to everyone in the circle (enemies too while
+## `enemy/friendly_fire` is on) and leaves a FirePuddle. Once thrown, it lands
+## whatever becomes of the thrower; it goes out with the room.
+class_name FireBottle
+extends Node3D
+
+const BOTTLE_TAG := &"bottle"
+## The top of the arc over the higher of its ends.
+const ARC_HEIGHT := 2.0
+const TIME_EPSILON := 0.00001
+## Dark glass with a burning rag: the rag is a danger, in its red.
+const COLOR_GLASS := Color(0.16, 0.2, 0.18)
+
+## Where it lands (flat) and the circle there, cut where walls stand.
+var landing: Vector3 = Vector3.ZERO
+var outline: PackedVector3Array = PackedVector3Array()
+var radius: float = 0.0
+var source: Node
+
+var _from: Vector3 = Vector3.ZERO
+var _flight: float = 1.0
+var _elapsed: float = 0.0
+var _clip: Rect2 = Rect2()
+var _room: Node
+var _room_ref: WeakRef
+var _mark: Telegraph
+var _glass: Node3D
+
+
+## Call before add_child(): a bottle from `from` (in the hand) to `to` (flattened)
+## over `flight` seconds; `p_outline` is the circle of `p_radius` round `to` cut by
+## walls; `clip` the room's rectangle the mark is cut to; `room` the room's
+## geometry (FirePuddle.room_of()).
+func setup(p_source: Node, from: Vector3, to: Vector3, p_outline: PackedVector3Array, p_radius: float, flight: float, clip: Rect2, room: Node) -> FireBottle:
+	source = p_source
+	_from = from
+	landing = Vector3(to.x, 0.0, to.z)
+	outline = p_outline
+	radius = p_radius
+	_flight = maxf(flight, 0.0)
+	_clip = clip
+	_room = room
+	_room_ref = weakref(room) if room != null else null
+	return self
+
+
+func _ready() -> void:
+	name = "FireBottle"
+	top_level = true
+	global_transform = Transform3D.IDENTITY
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_mark = Telegraph.new()
+	_mark.name = "Mark"
+	_mark.clip_rect = _clip
+	add_child(_mark)
+	_glass = Node3D.new()
+	_glass.name = "Glass"
+	_glass.top_level = true
+	_glass.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(_glass)
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = COLOR_GLASS
+	var body := CylinderMesh.new()
+	body.top_radius = 0.05
+	body.bottom_radius = 0.08
+	body.height = 0.3
+	body.material = glass
+	var bottle := MeshInstance3D.new()
+	bottle.mesh = body
+	bottle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_glass.add_child(bottle)
+	var rag := StandardMaterial3D.new()
+	rag.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rag.albedo_color = Palette.DANGER
+	var flame := SphereMesh.new()
+	flame.radius = 0.07
+	flame.height = 0.14
+	flame.material = rag
+	var fire := MeshInstance3D.new()
+	fire.mesh = flame
+	fire.position = Vector3(0.0, 0.2, 0.0)
+	fire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_glass.add_child(fire)
+	_show(0.0)
+
+
+func _physics_process(delta: float) -> void:
+	if _room_ref != null and (_room_ref.get_ref() == null or (_room_ref.get_ref() as Node).is_queued_for_deletion()):
+		queue_free()
+		return
+	_elapsed += delta
+	if _elapsed >= _flight - TIME_EPSILON:
+		land()
+		return
+	_show(_elapsed / _flight if _flight > 0.0 else 1.0)
+
+
+## Seconds left until it lands.
+func time_left() -> float:
+	return maxf(_flight - _elapsed, 0.0)
+
+
+## The bottle breaks: the blow on everyone in the circle, then the puddle.
+func land() -> void:
+	if is_queued_for_deletion():
+		return
+	var by: Node = source if is_instance_valid(source) else null
+	for box in FirePuddle.victims(get_world_3d(), landing, radius, outline):
+		box.take_hit(HitInfo.make(Thrower.tuned(&"thrower/damage"), HitInfo.KIND_AREA, by, Vector3.ZERO, 0.0, BOTTLE_TAG))
+	var puddle := FirePuddle.new().setup(by, landing, outline, radius, _room if is_instance_valid(_room) else null)
+	var parent := get_parent()
+	if parent != null:
+		parent.add_child(puddle)
+	else:
+		puddle.free()
+	queue_free()
+
+
+func _show(done: float) -> void:
+	_mark.show_blast(landing, outline, radius, done)
+	var t := clampf(done, 0.0, 1.0)
+	var at := _from.lerp(landing, t)
+	var top := maxf(_from.y, 0.0) + ARC_HEIGHT
+	# A parabola through the hand (t = 0), the top and the floor (t = 1).
+	at.y = lerpf(_from.y, 0.0, t) + 4.0 * (top - lerpf(_from.y, 0.0, 0.5)) * t * (1.0 - t)
+	_glass.global_position = at

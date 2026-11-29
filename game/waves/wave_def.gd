@@ -6,12 +6,14 @@ extends Resource
 
 
 ## Builder for waves made in code: WaveDef.new().add(CREEP, 3, 1).add(BRUTE).
-## `elite`: how many of these enemies are elites.
-func add(scene: PackedScene, count: int = 1, elite: int = 0) -> WaveDef:
+## `elite`: how many of these enemies are elites. `scaled` false: `wave/count_scale`
+## leaves the line as it is.
+func add(scene: PackedScene, count: int = 1, elite: int = 0, scaled: bool = true) -> WaveDef:
 	var entry := WaveEntry.new()
 	entry.scene = scene
 	entry.count = count
 	entry.elite = elite
+	entry.scaled = scaled
 	entries.append(entry)
 	return self
 

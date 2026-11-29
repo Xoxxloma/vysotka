@@ -5,6 +5,7 @@ extends TestCase
 const CREEP := &"creep"
 const BRUTE := &"brute"
 const SUPPORT := &"support"
+const THROWER := &"thrower"
 
 const LEGACY_KEY := &"level/waves_legacy"
 const SOURCE := &"test_level_table"
@@ -67,6 +68,16 @@ func _count(wave: Array, role: StringName) -> int:
 	return count
 
 
+## The creeps of the rules table: the thrower takes the place of one (§8, D-038).
+func _creeps(wave: Array) -> int:
+	return _count(wave, CREEP) + _count(wave, THROWER)
+
+
+## Rules §8: one thrower in a wave of 3 creeps or more, from 1·4 on and on all of level 2.
+static func _throwers_due(level: int, index: int, creeps: int) -> int:
+	return 1 if creeps >= 3 and (level == 2 or index >= 4) else 0
+
+
 ## Elites of a room as "room.wave.role" strings.
 func _elites_of(room: Dictionary) -> Array[String]:
 	var out: Array[String] = []
@@ -120,7 +131,8 @@ func _check_waves(table: Array[Array], what: String) -> void:
 				var wave: Array = waves[wave_index]
 				var want: Array = expected[wave_index]
 				var wave_label := "%s wave %d" % [label, wave_index + 1]
-				check_eq(_count(wave, CREEP), want[0], "%s: creeps" % wave_label)
+				check_eq(_creeps(wave), want[0], "%s: creeps (a thrower among them)" % wave_label)
+				check_eq(_count(wave, THROWER), _throwers_due(level, index, want[0]), "%s: throwers" % wave_label)
 				check_eq(_count(wave, BRUTE), want[1], "%s: brutes" % wave_label)
 				check_eq(_count(wave, SUPPORT), want[2], "%s: supports" % wave_label)
 				check_eq(wave.size(), want[0] + want[1] + want[2], "%s: nobody else" % wave_label)
@@ -145,7 +157,7 @@ func test_mixed_waves_of_d035_hold_two_to_four_creeps() -> bool:
 			var waves: Array = LevelTable.room(level, index, true, 0)["waves"]
 			for wave_index in waves.size():
 				var wave: Array = waves[wave_index]
-				var creeps := _count(wave, CREEP)
+				var creeps := _creeps(wave)
 				# Mixed: creeps and somebody else (a brute alone in 1·3 is no mixed wave).
 				if creeps == 0 or creeps == wave.size():
 					continue
@@ -273,7 +285,7 @@ func test_elite_slots_in_switch_on_order() -> bool:
 
 
 func test_every_enemy_is_a_known_role_with_an_elite_flag() -> bool:
-	var roles: Array[StringName] = [CREEP, BRUTE, SUPPORT]
+	var roles: Array[StringName] = [CREEP, BRUTE, SUPPORT, THROWER]
 	for level: int in [1, 2]:
 		for index in range(1, 7):
 			for wave: Array in LevelTable.room(level, index, true, 5)["waves"]:

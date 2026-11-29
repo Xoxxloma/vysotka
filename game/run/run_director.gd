@@ -37,11 +37,13 @@ enum State { IDLE, FIGHT, CLEARED, INSTALL, DEAD, VICTORY }
 const CREEP := &"creep"
 const BRUTE := &"brute"
 const SUPPORT := &"support"
+const THROWER := &"thrower"
 ## The scenes of the roles; setup() may replace any of them.
 const DEFAULT_SCENES: Dictionary[StringName, PackedScene] = {
 	CREEP: preload("res://enemies/creep.tscn"),
 	BRUTE: preload("res://enemies/brute.tscn"),
 	SUPPORT: preload("res://enemies/support.tscn"),
+	THROWER: preload("res://enemies/thrower.tscn"),
 }
 const PICKUP_SCENE := preload("res://pickups/module_pickup.tscn")
 ## Streams of RunState.rng(): spawn points and loot are drawn per room, the drum
@@ -325,7 +327,7 @@ func _make_waves(rows: Array) -> Array[WaveDef]:
 			if scene == null:
 				push_error("RunDirector: no scene for the enemy role `%s`" % role)
 				continue
-			wave.add(scene, 1, 1 if enemy.get("elite", false) else 0)
+			wave.add(scene, 1, 1 if enemy.get("elite", false) else 0, not LevelTable.UNSCALED_ROLES.has(role))
 		waves.append(wave)
 	return waves
 

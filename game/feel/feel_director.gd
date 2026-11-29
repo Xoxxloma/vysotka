@@ -140,7 +140,10 @@ func _on_enemy_died(_enemy: Node3D, _hit: HitInfo) -> void:
 	_shake(_tuned(&"feel/kill_shake"))
 
 
-func _on_player_hit(_hit: HitInfo) -> void:
+func _on_player_hit(hit: HitInfo) -> void:
+	# A tick of fire (rules §7): neither stops the game nor shakes it.
+	if hit.lasting:
+		return
 	request_hit_stop(_tuned(&"feel/player_hit_stop"))
 	_shake(_tuned(&"feel/player_hit_shake"))
 
