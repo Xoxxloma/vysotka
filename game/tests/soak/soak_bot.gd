@@ -2,9 +2,9 @@
 ## input (move, punch, dash, the drum, interact). It walks to the nearest enemy
 ## along the room's route, punches it, dashes out of an attack that is about to
 ## land and fires the drum whenever it is ready. On odd seeds it goes for the
-## nearest creep or support instead, grabs it and throws it at once: at the lift
-## shaft when its nearest edge is within 6 m, otherwise at the nearest other
-## enemy; a brute it still punches. In a cleared room it picks up a module that
+## nearest creep instead, grabs whatever creep or support is in reach and throws
+## it at once: at the lift shaft when its nearest edge is within 6 m, otherwise
+## at the nearest other enemy; a brute it still punches. In a cleared room it picks up a module that
 ## lies there, then lines up in front of a door and pushes straight into it: the
 ## rest on even seeds, the fight on odd ones. On the install screen it answers
 ## through the director: the first empty chamber.
@@ -42,14 +42,21 @@ const TICK := 1.0 / 60.0
 const BODY_RADIUS := 0.42
 ## A waypoint nearer than this is where the bot stands already.
 const WAYPOINT_SKIP := 0.2
+## A body of BODY_RADIUS can stand nowhere inside the square corner of an
+## obstacle grown by this much (0.4 / sqrt(2) is 0.28).
+const LINE_RADIUS := 0.25
 ## A direction key is held when the step has at least this share along its axis.
 const AXIS_PRESS := 0.22
 const CHAMBERS := 6
 ## A shaft whose nearest edge is nearer than this is where the bot throws.
 const SHAFT_THROW_DISTANCE := 6.0
-## The bot lines up this far in front of a door, then pushes straight into it:
-## a door takes only a push into the wall, not a walk past it.
-const DOOR_LINE_UP := 3.0
+## A door takes only a push into the wall, from its doorway. The bot walks along
+## the room's route to this far in front of the door (the floor there is free:
+## the room templates are tested for it) and pushes straight in once it stands
+## in the doorway: no further out than Door.DEPTH and no more than DOOR_LANE aside.
+## Lining up further out on the door's line once pushed it into an obstacle on
+## that line (seed 36, the middle block of `block`).
+const DOOR_APPROACH := 0.9
 const DOOR_LANE := 0.7
 const KILL_KINDS: Array[StringName] = [HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM]
 
@@ -82,10 +89,18 @@ var _telegraphs: Dictionary[int, float] = {}
 
 
 ## Plays one run per seed: `raw_seeds` without healing first, then `seeds` healed.
+## `tuned`: knobs set before the first run, as the host would set them in F1.
 ## True when every healed run was won and the input was exercised.
-func run(tree: SceneTree, seeds: Array[int], raw_seeds: Array[int], room_limit_sec: float) -> bool:
+func run(
+	tree: SceneTree, seeds: Array[int], raw_seeds: Array[int], room_limit_sec: float,
+	tuned: Dictionary[StringName, float] = {}
+) -> bool:
 	_tree = tree
 	_room_limit_sec = room_limit_sec
+	for key in tuned:
+		Tuning.set_value(key, tuned[key])
+	if not tuned.is_empty():
+		print("soak knobs: %s" % tuned)
 	Events.player_hit.connect(_on_player_hit)
 	Events.player_dashed.connect(_on_player_dashed)
 	Events.player_swung.connect(_on_player_swung)
@@ -284,9 +299,10 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 			_:
 				_release_all()
 		if outcome == "" and room_time > _room_limit_sec:
-			_failures.append("seed %d (%s): room %s (%s) not finished in %d s, state %s; alive: %s" % [
+			_failures.append("seed %d (%s): room %s (%s) not finished in %d s, state %s; player at %s; alive: %s; modules: %s; doors: %s" % [
 				run_seed, mode, place, director.room_info().get("layout", "?"), int(_room_limit_sec),
-				RunDirector.State.find_key(director.state), _describe_enemies(waves, player),
+				RunDirector.State.find_key(director.state), player.global_position.snappedf(0.1),
+				_describe_enemies(waves, player), _describe_pickups(director), _describe_doors(arena),
 			])
 			outcome = "stuck in %s" % place
 	if room_time > longest:
@@ -368,7 +384,7 @@ func _fight(
 	# Walk along the room's route; stand still once the fists reach.
 	var move := Vector3.ZERO
 	if distance > PUNCH_DISTANCE:
-		move = _next_step(player, _route(arena, player.global_position, target.global_position))
+		move = _next_step(player, arena, _route(arena, player.global_position, target.global_position))
 	_set_move(move)
 	# Whoever the grab would take now is taken, unless it is a brute (it would be
 	# refused); anybody else in reach, and everybody on a seed without the grab, is punched.
@@ -431,12 +447,13 @@ func _leave(frame: int, player: Node3D, arena: Arena, director: RunDirector, run
 	var inward := door.global_basis.z
 	var from_door := _flat(player.global_position - door.global_position)
 	var aside := absf(from_door.dot(door.global_basis.x))
-	if aside > DOOR_LANE:
-		_walk_to(player, arena, door.global_position + inward * DOOR_LINE_UP)
-	else:
-		# In front of the doorway: straight into the wall, one key, until the door takes the push.
+	var out := from_door.dot(inward)
+	if aside <= DOOR_LANE and out <= Door.DEPTH:
+		# In the doorway: straight into the wall, one key, until the door takes the push.
 		_aim(player, -inward)
 		_set_move(-inward)
+	else:
+		_walk_to(player, arena, door.global_position + inward * DOOR_APPROACH)
 
 
 ## The rest on even seeds, the fight on odd ones; otherwise the door there is.
@@ -466,7 +483,7 @@ func _answer_install(director: RunDirector, drum: DrumController) -> void:
 
 
 func _walk_to(player: Node3D, arena: Arena, goal: Vector3) -> void:
-	var move := _next_step(player, _route(arena, player.global_position, goal))
+	var move := _next_step(player, arena, _route(arena, player.global_position, goal))
 	if move == Vector3.ZERO:
 		move = _flat(goal - player.global_position)
 	_aim(player, move)
@@ -503,8 +520,21 @@ func _danger(step: float, player: Node3D, waves: WaveDirector) -> Vector3:
 	return away.normalized() if away.length() > 0.05 else Vector3.ZERO
 
 
-## Which way to walk along a route: towards its first waypoint that is not underfoot.
-func _next_step(player: Node3D, path: PackedVector3Array) -> Vector3:
+## Which way to walk along a route: towards the farthest of its waypoints the bot
+## can walk to in a straight line from where it stands; failing that, towards the
+## first one that is not underfoot. A route starts at the middle of a grid cell,
+## which may lie behind the bot: heading there first, then along the route found
+## from the new spot, rocked the bot on the spot at the corner of a pillar
+## (seed 32 played after 31, room 1.2). The straight line is checked with the
+## body's radius, and when no waypoint passes, with LINE_RADIUS: the room grows an
+## obstacle by a square, so a round body at its corner stands "inside" it.
+func _next_step(player: Node3D, arena: Arena, path: PackedVector3Array) -> Vector3:
+	for radius: float in [BODY_RADIUS, LINE_RADIUS]:
+		var nav := arena.nav.with_radius(radius)
+		for index in range(path.size() - 1, -1, -1):
+			var step := _flat(path[index] - player.global_position)
+			if step.length() > WAYPOINT_SKIP and nav.is_walkable_line(player.global_position, path[index]):
+				return step
 	for index in path.size():
 		var step := _flat(path[index] - player.global_position)
 		if step.length() > WAYPOINT_SKIP or index == path.size() - 1:
@@ -523,9 +553,11 @@ func _aim(player: Node3D, direction: Vector3) -> void:
 
 
 ## The nearest enemy that is past its spawn mark; with none, the nearest one of
-## any kind. `grabber`: a creep or a support first, a brute only when no other is up.
+## any kind. `grabber`: a creep first. Not a support: while anybody else lives it
+## keeps 6-9 m away and runs, and chasing it past a brute never ends (seed 1, room
+## 1.6). A support that comes within reach is grabbed all the same (_fight).
 func _nearest_enemy(player: Node3D, waves: WaveDirector, grabber: bool) -> Node3D:
-	# Ranks: 0 a creep or a support for the grab, 1 anybody active, 2 under the spawn mark.
+	# Ranks: 0 a creep for the grab, 1 anybody active, 2 under the spawn mark.
 	var best: Array[Node3D] = [null, null, null]
 	var best_distance: Array[float] = [INF, INF, INF]
 	for enemy in waves.get_enemies():
@@ -535,7 +567,7 @@ func _nearest_enemy(player: Node3D, waves: WaveDirector, grabber: bool) -> Node3
 		var rank := 1
 		if enemy.has_method(&"is_active") and not enemy.call(&"is_active"):
 			rank = 2
-		elif grabber and enemy is not Brute:
+		elif grabber and enemy is Creep:
 			rank = 0
 		if distance < best_distance[rank]:
 			best_distance[rank] = distance
@@ -585,6 +617,21 @@ func _describe_enemies(waves: WaveDirector, player: Node3D) -> String:
 			enemy.global_position.distance_to(player.global_position), state,
 		])
 	return "; ".join(parts) if not parts.is_empty() else "none"
+
+
+func _describe_pickups(director: RunDirector) -> String:
+	var parts := PackedStringArray()
+	for pickup in director.get_pickups():
+		parts.append("%s at %s" % [pickup.module_id, pickup.global_position.snappedf(0.1)])
+	return "; ".join(parts) if not parts.is_empty() else "none"
+
+
+func _describe_doors(arena: Arena) -> String:
+	var parts := PackedStringArray()
+	for door in arena.get_doors():
+		if door.is_open():
+			parts.append("%s at %s" % [door.kind, door.global_position.snappedf(0.1)])
+	return "; ".join(parts) if not parts.is_empty() else "none open"
 
 
 static func _flat(vector: Vector3) -> Vector3:

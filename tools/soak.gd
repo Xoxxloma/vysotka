@@ -1,10 +1,11 @@
 # Soak run: a simple bot plays whole runs of the real main scene, both levels,
 # through real input. See game/tests/soak/soak_bot.gd.
 #
-#   godot --headless --path game --fixed-fps 60 --script <abs>/tools/soak.gd -- seeds=1,2 [raw=3] [room_limit=180]
+#   godot --headless --path game --fixed-fps 60 --script <abs>/tools/soak.gd -- seeds=1,2 [raw=3] [room_limit=180] [tune=drum/cooldown:6,...]
 #
 # seeds: runs in which the bot is healed every tick; each must be won.
 # raw:   runs without healing; how far the bot gets is printed, a death is no failure.
+# tune:  knobs set before the first run, as key:value pairs (what the F1 panel would set).
 #
 # Ends with "SOAK DONE ..." (exit 0) or "SOAK FAILED ..." (exit 1).
 #
@@ -18,6 +19,7 @@ func _initialize() -> void:
 	var seeds: Array[int] = [1, 2]
 	var raw_seeds: Array[int] = []
 	var room_limit := 180.0
+	var tuned: Dictionary[StringName, float] = {}
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("seeds="):
 			seeds = _numbers(argument.trim_prefix("seeds="))
@@ -25,6 +27,15 @@ func _initialize() -> void:
 			raw_seeds = _numbers(argument.trim_prefix("raw="))
 		elif argument.begins_with("room_limit="):
 			room_limit = float(argument.trim_prefix("room_limit="))
+		elif argument.begins_with("tune="):
+			for pair in argument.trim_prefix("tune=").split(",", false):
+				var parts := pair.split(":")
+				if parts.size() != 2 or not parts[1].is_valid_float():
+					printerr("FAIL soak: `%s` is not key:value" % pair)
+					print("SOAK FAILED 1 problem(s)")
+					quit(1)
+					return
+				tuned[StringName(parts[0])] = float(parts[1])
 	await process_frame
 	var bot_script := load("res://tests/soak/soak_bot.gd") as GDScript
 	if bot_script == null or not bot_script.can_instantiate():
@@ -33,7 +44,7 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var bot: Object = bot_script.new()
-	var ok: bool = await bot.call(&"run", self, seeds, raw_seeds, room_limit)
+	var ok: bool = await bot.call(&"run", self, seeds, raw_seeds, room_limit, tuned)
 	quit(0 if ok else 1)
 
 
