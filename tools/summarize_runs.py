@@ -1,0 +1,313 @@
+"""Summarises the run logs of a playtest into tables per question of the brief.
+
+    python tools/summarize_runs.py <folder with run_*.json> [--out summary.md]
+
+Reads every JSON file the game wrote (docs/features/drum-brawl/design.md, section 12)
+and prints Markdown: one table per question of the brief, rows by session
+(no drum / roulette / revolver / revolver with peek) and by player label.
+Standard library only. Runs ended by a session switch ("restart") are counted
+like any other run: the time was played.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import statistics
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+SESSION_ORDER = ["без барабана", "рулетка", "наган", "наган + подсм."]
+
+
+def session_of(header: dict) -> str:
+    if not header.get("drum_enabled", True):
+        return "без барабана"
+    if header.get("drum_mode") == "revolver":
+        return "наган + подсм." if header.get("peek") else "наган"
+    return "рулетка"
+
+
+def load(folder: Path) -> list[dict]:
+    runs = []
+    for path in sorted(folder.glob("*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            print(f"skipped {path.name}: {error}", file=sys.stderr)
+            continue
+        if not isinstance(data, dict) or "header" not in data or "rooms" not in data:
+            print(f"skipped {path.name}: not a run log", file=sys.stderr)
+            continue
+        data["_file"] = path.name
+        runs.append(data)
+    return runs
+
+
+def pct(part: float, whole: float) -> str:
+    return "—" if whole <= 0 else f"{100.0 * part / whole:.0f} %"
+
+
+def num(value: float, digits: int = 1) -> str:
+    return f"{value:.{digits}f}"
+
+
+def median(values: list[float]) -> str:
+    return "—" if not values else num(statistics.median(values))
+
+
+def table(title: str, columns: list[str], rows: list[list[str]], note: str = "") -> str:
+    out = [f"## {title}", ""]
+    if note:
+        out += [note, ""]
+    out.append("| " + " | ".join(columns) + " |")
+    out.append("| " + " | ".join("---" for _ in columns) + " |")
+    for row in rows:
+        out.append("| " + " | ".join(row) + " |")
+    out.append("")
+    return "\n".join(out)
+
+
+def group_keys(runs: list[dict]) -> list[tuple[str, str]]:
+    keys = {(session_of(r["header"]), r["header"].get("player_label") or "—") for r in runs}
+    return sorted(keys, key=lambda k: (SESSION_ORDER.index(k[0]) if k[0] in SESSION_ORDER else 99, k[1]))
+
+
+def summarise(runs: list[dict]) -> str:
+    groups: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    for run in runs:
+        groups[(session_of(run["header"]), run["header"].get("player_label") or "—")].append(run)
+    keys = group_keys(runs)
+    parts = [f"# Сводка плейтеста, забегов: {len(runs)}", ""]
+
+    # Overview.
+    rows = []
+    for key in keys:
+        group = groups[key]
+        fight = sum(sum(room.get("duration_sec", 0.0) for room in r["rooms"] if room.get("kind") == "fight") for r in group)
+        outcomes = defaultdict(int)
+        for r in group:
+            outcomes[r.get("result", {}).get("outcome", "?")] += 1
+        furthest = max(
+            (r.get("result", {}).get("level", 0), r.get("result", {}).get("room", 0)) for r in group
+        )
+        rows.append([
+            key[0], key[1], str(len(group)), num(fight / 60.0),
+            ", ".join(f"{k} {v}" for k, v in sorted(outcomes.items())),
+            f"{furthest[0]}·{furthest[1]}",
+        ])
+    parts.append(table("Обзор", ["Сессия", "Игрок", "Забегов", "Боя, мин", "Итоги", "Дальше всего"], rows))
+
+    # Question 1 and 2: who kills.
+    rows = []
+    for key in keys:
+        kills = defaultdict(int)
+        shaft = 0
+        grabs = throws = 0
+        fight = 0.0
+        for r in groups[key]:
+            for room in r["rooms"]:
+                for source, count in room.get("kills", {}).items():
+                    kills[source] += count
+                shaft += sum(room.get("shaft_kills", {}).values())
+                grabs += room.get("grabs", 0)
+                throws += room.get("throws", 0)
+                if room.get("kind") == "fight":
+                    fight += room.get("duration_sec", 0.0)
+        total = sum(kills.values())
+        rows.append([
+            key[0], key[1], str(total), pct(kills["punch"], total), pct(kills["throw"], total),
+            pct(kills["drum"], total), pct(shaft, total),
+            "—" if fight <= 0 else num(grabs / (fight / 60.0)),
+            "—" if fight <= 0 else num(throws / (fight / 60.0)),
+        ])
+    parts.append(table(
+        "Вопросы 1 и 2: кто убивает",
+        ["Сессия", "Игрок", "Убийств", "Удар", "Бросок", "Барабан", "Из них в шахте", "Захватов в мин", "Бросков в мин"],
+        rows,
+        "Тревога по вопросу 1: удар близок к 100 %, захватов почти нет. Шахта засчитывается тому, кто туда отправил.",
+    ))
+
+    # Question 2: the drum.
+    rows = []
+    for key in keys:
+        if key[0] == "без барабана":
+            continue
+        shots = misfires = glitches = clicks = spins = 0
+        delays: list[float] = []
+        fight = 0.0
+        for r in groups[key]:
+            for room in r["rooms"]:
+                shots += room.get("shots", 0)
+                misfires += room.get("misfires", 0)
+                glitches += room.get("glitches", 0)
+                clicks += room.get("clicks", 0)
+                spins += room.get("spins", 0)
+                delays += room.get("fire_delays_sec", [])
+                if room.get("kind") == "fight":
+                    fight += room.get("duration_sec", 0.0)
+        rows.append([
+            key[0], key[1],
+            "—" if fight <= 0 else num(shots / (fight / 60.0)),
+            pct(misfires, shots), str(glitches), median(delays),
+            "—" if not delays else num(sorted(delays)[int(0.75 * (len(delays) - 1))]),
+            str(clicks), str(spins),
+        ])
+    parts.append(table(
+        "Вопрос 2: барабан",
+        ["Сессия", "Игрок", "Выстрелов в мин боя", "Осечек", "Сбоев", "Готов → F, медиана, с", "75-й процентиль, с", "Щелчков Q", "Прокруток R"],
+        rows,
+        "Тревога: выстрелов мало, задержка от готовности до нажатия растёт к концу блока — игрок забывает про F.",
+    ))
+
+    # Revolver: dodged glitches.
+    rows = []
+    for key in keys:
+        if not key[0].startswith("наган"):
+            continue
+        fired = dodged_click = dodged_spin = 0
+        clicks_empty = clicks_module = 0
+        for r in groups[key]:
+            for room in r["rooms"]:
+                fired += room.get("glitches", 0)
+                for item in room.get("clicks_under_hammer", []):
+                    content = item.get("content")
+                    if content == "glitch":
+                        dodged_click += 1
+                    elif content in ("empty", "black"):
+                        clicks_empty += 1
+                    elif content == "module":
+                        clicks_module += 1
+                for item in room.get("spins_under_hammer", []):
+                    if item.get("content") == "glitch":
+                        dodged_spin += 1
+        seen = fired + dodged_click + dodged_spin
+        rows.append([
+            key[0], key[1], str(seen), pct(dodged_click, seen), pct(dodged_spin, seen), pct(fired, seen),
+            str(clicks_empty), str(clicks_module),
+        ])
+    parts.append(table(
+        "Режим «Наган»: обход сбоев",
+        ["Сессия", "Игрок", "Сбоев под курком", "Обошли щелчком", "Ушли прокруткой", "Выстрелили", "Щелчок по пустой", "Щелчок по модулю"],
+        rows,
+        "Бриф: если с подсматриванием обходят почти все сбои, психоз перестаёт пугать — подсматривание ограничить.",
+    ))
+
+    # Question 3: psychosis and rest.
+    rows = []
+    for key in keys:
+        if key[0] == "без барабана":
+            continue
+        weighted = time = 0.0
+        peaks: list[float] = []
+        rooms_40 = rooms_70 = rooms = 0
+        rest_low = choices_low = rest_high = choices_high = 0
+        at_choice: list[tuple[float, float, str]] = []
+        for r in groups[key]:
+            for room in r["rooms"]:
+                if room.get("kind") != "fight":
+                    continue
+                duration = room.get("duration_sec", 0.0)
+                weighted += room.get("psychosis_avg", 0.0) * duration
+                time += duration
+                peak = room.get("psychosis_peak", 0.0)
+                peaks.append(peak)
+                rooms += 1
+                rooms_40 += peak >= 40
+                rooms_70 += peak >= 70
+            for event in r.get("events", []):
+                if event.get("type") == "door":
+                    high = event.get("psychosis", 0.0) >= 40
+                    took_rest = event.get("choice") == "rest"
+                    if high:
+                        choices_high += 1
+                        rest_high += took_rest
+                    else:
+                        choices_low += 1
+                        rest_low += took_rest
+                    at_choice.append((event.get("psychosis", 0.0), event.get("hp", 0.0), event.get("choice", "")))
+        names = {"rest": "отдых", "fight": "бой"}
+        choice_text = "; ".join(f"{names.get(c, c)} при психозе {p:.0f}, здоровье {h:.0f}" for p, h, c in at_choice[:6])
+        rows.append([
+            key[0], key[1], "—" if time <= 0 else num(weighted / time), "—" if not peaks else num(max(peaks), 0),
+            pct(rooms_40, rooms), pct(rooms_70, rooms),
+            f"{rest_low} из {choices_low}", f"{rest_high} из {choices_high}", choice_text or "—",
+        ])
+    parts.append(table(
+        "Вопрос 3: психоз и отдых",
+        ["Сессия", "Игрок", "Средний психоз", "Пик", "Комнат с пиком ≥ 40", "≥ 70",
+         "Отдых при психозе < 40", "Отдых при психозе ≥ 40", "Выбор двери"],
+        rows,
+        "Тревога: психоз не доходит до 40 или отдых берут всегда. Отдых сейчас бесплатный: выбор при психозе ниже 40 — это скорее нежелание драться, о вопросе 3 говорит выбор от 40.",
+    ))
+
+    # Question 4: modules.
+    rows = []
+    for key in keys:
+        if key[0] == "без барабана":
+            continue
+        dropped = 0
+        actions = defaultdict(int)
+        install_at: list[int] = []
+        hesitated = 0
+        for r in groups[key]:
+            for event in r.get("events", []):
+                if event.get("type") == "module_dropped":
+                    dropped += 1
+                elif event.get("type") == "module":
+                    action = event.get("action", "?")
+                    actions[action] += 1
+                    if action == "install":
+                        install_at.append(event.get("number_on_level", 0))
+                    if event.get("offers", 0) > 1:
+                        hesitated += 1
+        by_number = defaultdict(int)
+        for number in install_at:
+            by_number[number] += 1
+        rows.append([
+            key[0], key[1], str(dropped), str(actions["install"]),
+            ", ".join(f"{n}-й: {c}" for n, c in sorted(by_number.items())) or "—",
+            str(actions["scrap"]), str(actions["leave"]), str(actions["limit"]), str(hesitated),
+        ])
+    parts.append(table(
+        "Вопрос 4: модули",
+        ["Сессия", "Игрок", "Упало", "Установлено", "Каким по счёту на уровне", "В лом", "Оставили лежать", "Ушли по лимиту", "Открывали экран повторно"],
+        rows,
+        "Тревога: всегда ставят 1-й упавший или никогда не ставят. «Открывали экран повторно» — игрок закрыл экран и вернулся: признак раздумья.",
+    ))
+
+    # Deaths.
+    deaths: dict[str, int] = defaultdict(int)
+    for run in runs:
+        for event in run.get("events", []):
+            if event.get("type") == "death":
+                deaths[f"{event.get('level')}·{event.get('room')} — {event.get('killer') or '?'}"] += 1
+    rows = [[place, str(count)] for place, count in sorted(deaths.items(), key=lambda item: -item[1])]
+    parts.append(table("Где и от чего погибли", ["Комната — убийца", "Смертей"], rows or [["—", "0"]]))
+    return "\n".join(parts)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("folder", type=Path, help="folder with the run_*.json files")
+    parser.add_argument("--out", type=Path, help="write the Markdown here instead of stdout")
+    args = parser.parse_args()
+    if not args.folder.is_dir():
+        print(f"not a folder: {args.folder}", file=sys.stderr)
+        return 2
+    runs = load(args.folder)
+    if not runs:
+        print("no run logs found", file=sys.stderr)
+        return 1
+    text = summarise(runs)
+    if args.out:
+        args.out.write_text(text, encoding="utf-8")
+    else:
+        sys.stdout.reconfigure(encoding="utf-8")
+        print(text)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
