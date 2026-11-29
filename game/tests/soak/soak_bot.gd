@@ -13,7 +13,8 @@
 ## at the edge of the circle, and stop a walk and a dash alike); with none, the
 ## nearest it can walk to past the walls only; cornered, along the room's route
 ## to the nearest. While a circle is pending, a creep is dodged without a dash:
-## the dash is kept for the circle. Running straight away from the centre took
+## the dash is kept for the circle, and the dash key is pressed only with a
+## charge in hand (_can_dash). Running straight away from the centre took
 ## it into walls and bodies, and once out of the margin it walked straight back
 ## in to its target (raw seeds 30, 40, 48, 58: every slam that hit, hit it
 ## fleeing, 0-1.5 m from where it began).
@@ -131,7 +132,8 @@ var _meet: Creep = null
 ## the seconds left of each (_danger).
 var _circles: PackedVector3Array = PackedVector3Array()
 var _circles_left: PackedFloat32Array = PackedFloat32Array()
-## True when the run this tick is out of a circle (it takes the dash).
+## True when the run this tick is out of a circle (it takes the dash); kept from
+## tick to tick while the bot is in a pending circle (_danger).
 var _fleeing_circle: bool = false
 ## Hits taken in the run in progress by the role of who dealt them.
 var _hits_by: Dictionary[StringName, int] = {}
@@ -443,7 +445,7 @@ func _fight(
 		_set_move(away)
 		_set_action(&"punch", false)
 		_set_action(&"grab", false)
-		_set_action(&"dash", frame % 2 == 0 and (_fleeing_circle or _circles.is_empty()))
+		_set_action(&"dash", frame % 2 == 0 and _can_dash(player) and (_fleeing_circle or _circles.is_empty()))
 		return
 	_set_action(&"dash", false)
 	var target := _nearest_enemy(player, waves, use_grab)
@@ -572,6 +574,7 @@ func _danger(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> 
 	var away := Vector3.ZERO
 	var winding: Array[Creep] = []
 	_meet = null
+	var was_fleeing := _fleeing_circle
 	_fleeing_circle = false
 	_circles.clear()
 	_circles_left.clear()
@@ -623,7 +626,11 @@ func _danger(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> 
 		var route := _way_out(player, arena, waves)
 		var speed := maxf(Tuning.f(&"player/speed", Player.TUNING_DEFAULTS[&"player/speed"]), 0.1)
 		var walk := _route_length(here, route) / speed
-		if soonest <= maxf(SLAM_FLEE_SEC, walk + FLEE_SPARE_SEC):
+		# Once on its way out it keeps going: the length of the way out changes from
+		# tick to tick as bodies move, and a run that stopped and started again
+		# sent its dash (fired on the tick after the press, along the keys held
+		# then) back into the brute (raw seed 33).
+		if was_fleeing or soonest <= maxf(SLAM_FLEE_SEC, walk + FLEE_SPARE_SEC):
 			for creep in winding:
 				_answer(creep, &"dodged")
 			_fleeing_circle = true
@@ -813,6 +820,15 @@ func _meet_creep(frame: int, player: Node3D, arena: Arena, creep: Creep) -> void
 		move = _keep_out(player, _next_step(player, arena, _route(arena, player.global_position, creep.global_position)))
 	_set_move(move)
 	_set_action(&"punch", frame % 2 == 0 and distance <= PUNCH_DISTANCE + 0.3 and clear)
+
+
+## True when a press of the dash key starts a dash now. A press without a charge
+## is held by the player for player/dash_buffer and fires when the charge comes
+## back, in whatever direction the bot walks then: pressed through a dodge, it
+## sent the bot into the brute it had fled and left no dash for the circle that
+## came next (raw seeds 33 and 35, the grabbing bot).
+func _can_dash(player: Node3D) -> bool:
+	return int(player.call(&"get_dash_charges")) > 0 and not bool(player.call(&"is_dashing"))
 
 
 ## True when nothing of `world` stands between the bot and `target` at the height
