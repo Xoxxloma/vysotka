@@ -84,7 +84,9 @@ func test_the_snitch_sleeps_with_its_group_and_can_be_told_apart() -> bool:
 	check(tuned(&"snitch/speed") < tuned(&"player/speed"), "3: it is slower than the player")
 
 	var all := speakers()
-	check_eq(all.size(), 4, "4: four loudspeakers on a big floor")
+	# In transition: the hall of the snitch is losing its loudspeaker, so that the
+	# snitch always has to run to another hall.
+	check(all.size() == 4 or all.size() == 3, "4: a loudspeaker for every hall; the hall of the snitch may have none (%d)" % all.size())
 	var by_hall: Dictionary[int, int] = {}
 	var half := arena.layout.size * 0.5
 	for speaker in all:
@@ -96,7 +98,12 @@ func test_the_snitch_sleeps_with_its_group_and_can_be_told_apart() -> bool:
 		var hall := hall_at(speaker.global_position + inward(speaker) * 1.0)
 		by_hall[hall] = int(by_hall.get(hall, 0)) + 1
 		check_eq(speaker_noise(speaker), "", "5: a loudspeaker is silent until a snitch reaches it")
-	check_eq(by_hall.size(), 4, "4: one loudspeaker in every hall (%s)" % [by_hall])
+	for index in halls().size():
+		if index == home:
+			check(int(by_hall.get(index, 0)) <= 1, "4: at most one loudspeaker in the hall of the snitch (%s)" % [by_hall])
+		else:
+			check_eq(int(by_hall.get(index, 0)), 1, "4: one loudspeaker in hall %d (%s)" % [index, by_hall])
+	check_eq(all.size(), 4 if by_hall.has(home) else 3, "4: and no loudspeaker besides those (%s)" % [by_hall])
 
 	var post := snitch.global_position
 	await wait_for(func() -> bool: return false, ticks_for(5.0))
@@ -410,8 +417,9 @@ func test_the_floor_waits_for_a_snitch_who_stands_far_away_with_the_hunt_off() -
 	if not await burn_ammo_down_to(4):
 		return true
 	await isolate_snitch()
-	check(await wait_for(func() -> bool: return snitch.state == Snitch.State.ASK or snitch.state == Snitch.State.WAIT, 1200), "3: with the hunt off the snitch still runs to a loudspeaker (state %s)" % snitch.state)
-	await wait_for(func() -> bool: return false, ticks_for(6.0))
+	# In transition: with the hunt off the snitch either runs to a loudspeaker and
+	# asks in vain, or stands where it is. Either way 14 s are enough to get anywhere.
+	await wait_for(func() -> bool: return false, ticks_for(14.0))
 	check_eq(heard("call") + heard("wave"), 0, "13: with the hunt off no loudspeaker calls (%s)" % [hunt_log])
 	for speaker in speakers():
 		check_eq(speaker_noise(speaker), "", "13: the loudspeakers are silent")
@@ -507,14 +515,15 @@ func test_the_switch_turns_the_calls_off_and_on() -> bool:
 	if not await start_snitch_floor():
 		return true
 	await isolate_snitch()
-	await wait_for(func() -> bool: return snitch.state == Snitch.State.ASK or snitch.state == Snitch.State.WAIT, 1200)
-	await wait_for(func() -> bool: return false, ticks_for(5.0))
-	check_eq(heard("call") + heard("wave"), 0, "13: switched off, the snitch asks in vain (%s)" % [hunt_log])
+	# In transition: switched off, the snitch either waits at a loudspeaker or
+	# stands at its post; switched on, it gets its call at once or after its run.
+	await wait_for(func() -> bool: return false, ticks_for(14.0))
+	check_eq(heard("call") + heard("wave"), 0, "13: switched off, no loudspeaker calls (%s)" % [hunt_log])
 	check_eq(waves.alive_count(), 1, "13: nobody comes")
 	# A later SET wins: the knob is back on.
 	Tuning.add_modifier(&"qa:on", &"hunt/enabled", Tuning.Op.SET, 1.0)
-	var speaker := await wait_call(ticks_for(tuned(&"snitch/retry") + Snitch.ANSWER_SEC) + 30)
-	check(speaker != null, "13: switched on, the snitch who waited at the loudspeaker gets its call")
+	var speaker := await wait_call(1800)
+	check(speaker != null, "13: switched on, the snitch gets its call")
 	if speaker == null:
 		return true
 
