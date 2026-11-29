@@ -23,6 +23,8 @@ const BASE_AFTER_TEXT := "база психоза станет %d"
 const TAKEN_TEXT := "%d · %s\nуже стоит в барабане"
 ## The line of the rules (section 8.11), with the installs made on the level.
 const LIMIT_TEXT := "Установка на ярусе: %d/1. Поставишь — остальные модули этого яруса уйдут в лом"
+## Under the limit: how many elites (who may drop a module) the level still has.
+const ELITES_TEXT := "Элит впереди на ярусе: %d"
 const SCRAP_TEXT := "В ЛОМ"
 const LEAVE_TEXT := "ОСТАВИТЬ"
 const KEYS_TEXT := "1–6 — камора  ·  X — в лом  ·  Esc — оставить"
@@ -42,6 +44,7 @@ var _category: Label
 var _effect: Label
 var _traits: Label
 var _limit: Label
+var _elites: Label
 var _chambers: Array[Button] = []
 var _scrap: Button
 var _leave: Button
@@ -118,6 +121,9 @@ func open(module_id: StringName) -> void:
 	_effect.text = def.text
 	_traits.text = traits_text(def)
 	_limit.text = LIMIT_TEXT % (1 if _install_used() else 0)
+	var ahead := elites_ahead()
+	_elites.visible = ahead >= 0
+	_elites.text = ELITES_TEXT % maxi(ahead, 0)
 	visible = true
 	for chamber in _chambers.size():
 		var button := _chambers[chamber]
@@ -228,11 +234,12 @@ func get_leave_button() -> Button:
 	return _leave
 
 
-## All the text on the screen, for tests.
+## All the text on the screen, for tests; a hidden line is not on the screen.
 func get_text() -> String:
 	var parts := PackedStringArray()
 	for node in find_children("*", "Label", true, false):
-		parts.append((node as Label).text)
+		if (node as Label).visible:
+			parts.append((node as Label).text)
 	for node in find_children("*", "Button", true, false):
 		parts.append((node as Button).text)
 	return "\n".join(parts)
@@ -259,6 +266,15 @@ func _on_director_state_changed(_state: Variant) -> void:
 	var still: Variant = _director.call(&"offered_module")
 	if still is StringName and (still as StringName) == &"":
 		close()
+
+
+## How many elites the level still has ahead, as the director counts them
+## (elites_ahead()); -1 when the director does not say, and the line is hidden.
+func elites_ahead() -> int:
+	if not is_instance_valid(_director) or not _director.has_method(&"elites_ahead"):
+		return -1
+	var ahead: Variant = _director.call(&"elites_ahead")
+	return ahead if ahead is int else -1
 
 
 func _install_used() -> bool:
@@ -341,6 +357,11 @@ func _build_ui() -> void:
 	_limit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_limit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_limit)
+	_elites = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT)
+	_elites.name = "ElitesAhead"
+	_elites.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_elites.visible = false
+	column.add_child(_elites)
 
 	var actions := HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER

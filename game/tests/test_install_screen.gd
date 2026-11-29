@@ -59,6 +59,16 @@ class DirectorStub:
 		return used
 
 
+## A director that counts the elites ahead (RunDirector.elites_ahead()).
+class DirectorWithElites:
+	extends DirectorStub
+
+	var elites: int = 0
+
+	func elites_ahead() -> int:
+		return elites
+
+
 func _stage(parent: Node = null) -> void:
 	for key: StringName in KNOBS:
 		Tuning.set_value(key, KNOBS[key])
@@ -144,6 +154,29 @@ func test_shows_the_module() -> bool:
 	check(not text.contains("сильный") and not text.contains("кустарный"), "a plain module has neither mark")
 	check(text.contains("база психоза: +3"), "and brings a base of 3")
 	check(not text.contains("Взрыв сердца"), "nothing is left of the previous offer")
+	_finish()
+	return true
+
+
+func test_elites_ahead_under_the_limit_line() -> bool:
+	_stage()
+	_director.offer(&"rage")
+	check(not _screen.get_text().contains("Элит впереди"), "a director that does not count elites: no line")
+	_screen.leave()
+	var counting := DirectorWithElites.new()
+	counting.controller = _controller
+	counting.elites = 2
+	add_node(counting)
+	_screen.bind(counting)
+	counting.offer(&"rage")
+	var text := _screen.get_text()
+	check(text.contains("Элит впереди на ярусе: 2"), "the elites the level still has: %s" % text)
+	check(text.find("Элит впереди") > text.find("Установка на ярусе"), "under the limit line")
+	_screen.leave()
+	counting.elites = 0
+	counting.offer(&"casing")
+	check(_screen.get_text().contains("Элит впереди на ярусе: 0"), "none left is said too")
+	_screen.leave()
 	_finish()
 	return true
 
@@ -477,6 +510,8 @@ func test_pickup_in_the_real_scene_opens_the_screen_and_a_key_installs() -> bool
 	check_eq(screen.offered(), id, "for the module that was picked up")
 	check(screen.get_text().contains(ModuleDb.get_def(id).title), "with its name")
 	check(screen.get_text().contains(LIMIT_LINE), "and the limit of the level")
+	# Rules 8 (elites): 3 on a level, in rooms 2, 5 and 3; none in room 1.
+	check(screen.get_text().contains("Элит впереди на ярусе: 3"), "and the elites still ahead: %s" % screen.get_text())
 	check(screen.chamber_button(0).text.contains("Ударная волна"), "chamber 1 holds the wave")
 	# Chamber 2 is empty in the starting drum.
 	await _key(KEY_2)
