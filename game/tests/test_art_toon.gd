@@ -1,14 +1,16 @@
 extends TestCase
-## The toon look of the characters of the art test (art_test/art_toon.gd): the
-## three modes put the toon materials on and take them off, the texture of
-## Meshy stays the source of colour, copies share one material, T switches
-## every character, and nothing is written into the art folder. A clone
+## The toon look of the characters (game/art/toon.gd, ArtToon): the three modes
+## put the toon materials on and take them off, the texture of Meshy stays the
+## source of colour, copies share one material, the game's attach() puts ink
+## on and nothing else, in the art test T switches every character
+## (art_test/art_toon.gd), and nothing is written into the art folder. A clone
 ## without Git LFS has no models: the checks of the real models are skipped.
 
-const ArtToon := preload("res://art_test/art_toon.gd")
+## The art test's wrapper: the key T, the caption and toon= on the command line.
+const ArtTest := preload("res://art_test/art_toon.gd")
 const ArtGlb := preload("res://art_test/art_glb.gd")
-const TOON_SHADER := preload("res://art_test/toon.gdshader")
-const INK_SHADER := preload("res://art_test/toon_ink.gdshader")
+const TOON_SHADER := preload("res://art/toon.gdshader")
+const INK_SHADER := preload("res://art/toon_ink.gdshader")
 const CHARACTERS: PackedStringArray = [
 	"assets/characters/creep_blades/fixed.glb",
 	"assets/characters/brute/fixed.glb",
@@ -195,28 +197,28 @@ func test_t_switches_every_attached_character() -> bool:
 	scene.name = "Scene"
 	# As the art test does: attach() before the model is in the tree...
 	var first := _model()
-	ArtToon.attach(first)
+	ArtTest.attach(first)
 	scene.add_child(first)
 	var second := _model()
-	ArtToon.attach(second)
+	ArtTest.attach(second)
 	scene.add_child(second)
 	add_node(scene)
 	# ...and after (a crowd put in later).
 	var third := _model()
 	scene.add_child(third)
-	ArtToon.attach(third)
+	ArtTest.attach(third)
 	await frames(2)
 	var models: Array[Node3D] = [first, second, third]
 	for model in models:
 		check_eq(ArtToon.mode_of(model), ArtToon.Mode.INK, "%s starts in the mode of the scene" % model.name)
 		check(_is_toon(_body(model).get_surface_override_material(0)), "%s wears the toon" % model.name)
-	var switchers := scene.find_children(ArtToon.SWITCHER_NAME, "", false, false)
+	var switchers := scene.find_children(ArtTest.SWITCHER_NAME, "", false, false)
 	check_eq(switchers.size(), 1, "one switcher for the scene, however many characters")
 	if switchers.is_empty():
 		_end()
 		return true
 	var caption := switchers[0].get_node(^"Caption") as Label
-	check_eq(caption.text, ArtToon.caption(ArtToon.Mode.INK), "the corner names the mode")
+	check_eq(caption.text, ArtTest.caption(ArtToon.Mode.INK), "the corner names the mode")
 
 	var key := InputEventKey.new()
 	key.physical_keycode = KEY_T
@@ -228,7 +230,7 @@ func test_t_switches_every_attached_character() -> bool:
 	for model in models:
 		check_eq(ArtToon.mode_of(model), ArtToon.Mode.OFF, "%s is switched" % model.name)
 		check(_body(model).get_surface_override_material(0) == null, "%s wears Meshy's material" % model.name)
-	check_eq(caption.text, ArtToon.caption(ArtToon.Mode.OFF), "the corner names the new mode")
+	check_eq(caption.text, ArtTest.caption(ArtToon.Mode.OFF), "the corner names the new mode")
 
 	var release := InputEventKey.new()
 	release.physical_keycode = KEY_T
@@ -244,19 +246,19 @@ func test_t_switches_every_attached_character() -> bool:
 	# A character that left the scene is no longer switched.
 	scene.remove_child(third)
 	third.free()
-	ArtToon.cycle(tree)
+	ArtTest.cycle(tree)
 	check_eq(ArtToon.mode_of(first), ArtToon.Mode.INK, "cycle() goes on to INK")
 	_end()
 	return true
 
 
 func test_the_mode_at_the_start_comes_from_the_command_line() -> bool:
-	check_eq(ArtToon.mode_from_arguments(["toon=off"], ArtToon.Mode.INK), ArtToon.Mode.OFF, "toon=off")
-	check_eq(ArtToon.mode_from_arguments(["room=arena", "toon=bands"], ArtToon.Mode.INK), ArtToon.Mode.BANDS, "toon=bands among others")
-	check_eq(ArtToon.mode_from_arguments(["toon=ink"], ArtToon.Mode.OFF), ArtToon.Mode.INK, "toon=ink")
-	check_eq(ArtToon.mode_from_arguments(["crowd=15"], ArtToon.Mode.BANDS), ArtToon.Mode.BANDS, "nothing said: the default")
-	check_eq(ArtToon.MODE_NAMES.size(), ArtToon.Mode.size(), "every mode has a name")
-	check_eq(ArtToon.MODE_CAPTIONS.size(), ArtToon.Mode.size(), "and a caption")
+	check_eq(ArtTest.mode_from_arguments(["toon=off"], ArtToon.Mode.INK), ArtToon.Mode.OFF, "toon=off")
+	check_eq(ArtTest.mode_from_arguments(["room=arena", "toon=bands"], ArtToon.Mode.INK), ArtToon.Mode.BANDS, "toon=bands among others")
+	check_eq(ArtTest.mode_from_arguments(["toon=ink"], ArtToon.Mode.OFF), ArtToon.Mode.INK, "toon=ink")
+	check_eq(ArtTest.mode_from_arguments(["crowd=15"], ArtToon.Mode.BANDS), ArtToon.Mode.BANDS, "nothing said: the default")
+	check_eq(ArtTest.MODE_NAMES.size(), ArtToon.Mode.size(), "every mode has a name")
+	check_eq(ArtTest.MODE_CAPTIONS.size(), ArtToon.Mode.size(), "and a caption")
 	return true
 
 
@@ -297,3 +299,24 @@ func _files_under(folder: String) -> PackedStringArray:
 	for child in directory.get_directories():
 		found.append_array(_files_under(folder.path_join(child)))
 	return found
+
+
+func test_the_game_attaches_ink_and_nothing_else() -> bool:
+	_begin()
+	ArtToon.mode = ArtToon.Mode.INK
+	var scene := Node3D.new()
+	scene.name = "Scene"
+	var model := _model()
+	ArtToon.attach(model)
+	scene.add_child(model)
+	add_node(scene)
+	await frames(2)
+	check_eq(ArtToon.mode_of(model), ArtToon.Mode.INK, "a character of the game wears ink")
+	var toon := _body(model).get_surface_override_material(0) as ShaderMaterial
+	check(_is_toon(toon) and _is_ink(toon.next_pass), "the toon with its line")
+	check(model.is_in_group(ArtToon.GROUP), "it is switched with the others")
+	check_eq(scene.find_children(ArtTest.SWITCHER_NAME, "", true, false).size(), 0, "the game gets no key T and no caption")
+	ArtToon.set_mode(tree, ArtToon.Mode.OFF)
+	check(_body(model).get_surface_override_material(0) == null, "set_mode() switches it")
+	_end()
+	return true
