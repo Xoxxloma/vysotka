@@ -1,0 +1,16 @@
+{
+  "id": "01a228c2-d2d3-7326-b5aa-b6e914a6b93e",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged, including the box on his back, the gas mask and the long blade fingers. Change only the pose and camera: full body, straight front view at eye level, standing straight, arms held away from the body, legs slightly apart, both hands open with the long blade fingers pointing down and outward so the blades do not touch the legs or the body. Plain flat medium blue-grey background, even soft lighting, no outline, no shadows.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795980187566,
+  "started_at": 1795980187611,
+  "finished_at": 1795980208804,
+  "expires_at": 1796239408804,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a228c2-d2d3-7326-b5aa-b6e914a6b93e_0.png?Expires=1796239408&Signature=guuwC9ymYYTvVY3JqDT4TgJUrwr0a2aDxAmbBVhHxymm3FwffC4yctM7uoTbpLWKYfw6OBgh1lMWf2JDIeadE8~06R5fBgfb1t4jooGhIiN~yKa-in15SozDlSP6Zq2AMHQrAb3c0e4P07Wx0QxreZt18XnxBjt7egtYdRL8rRB6CQei9Td~F9p8iF4OL756bXNGP9TdtEZy89oxzr6BQEYxCNIvV8MO71KkRjeW-5sGES1WR6-ZaAXYGvnxEdOUvNKJbzH3WNuuRT40Wi4c3bTCmrfP-cfHzoXcoftfoPgRApXQCMosToV6skxarPq9NyYASizxPxWBwrCxa2LZ9Q__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

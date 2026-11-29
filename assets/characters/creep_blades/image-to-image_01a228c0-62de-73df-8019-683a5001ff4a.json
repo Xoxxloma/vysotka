@@ -1,0 +1,16 @@
+{
+  "id": "01a228c0-62de-73df-8019-683a5001ff4a",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "From this lineup take only the leftmost character — the skinny hunched psycho with long blade fingers — and draw him alone as a full-body character concept in exactly the same style, palette, proportions and design. Seen from above at a high three-quarter angle, single character, plain dark background, no text.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795980028891,
+  "started_at": 1795980030347,
+  "finished_at": 1795980049677,
+  "expires_at": 1796239249677,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a228c0-62de-73df-8019-683a5001ff4a_0.png?Expires=1796239249&Signature=RiFSw-g85AMjvZA3EKQCK-twxW3sjTMSW7tPLYKvrawuKPOlIXbJlgrrIgPB40tuTvaH4ZRWP-wQQzkJ2yjxzaMAMihL0MkyM5eY-dF70UAI39jyX~VUjqhrkab4FA0l9V8BzaJ4qlgJ0lAHYkCpRkPxyfLO6EjIRHvIjmiLOHe7FvxZpU-OwBv3LU3FUVUM1tafaLr0uPT3MQMgiv1HvmWGwmG0MkWXNrYsAuy55nksd-2~jzcaWu18cookcH9qFa7nTp5dkxWrYhgvVxnJcU5NgNdFNgPutbwW6yzucePMgzIe7uPIpPRV3vJpNhNfkzXEbnRtBcc6lnkyhq7HUQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
