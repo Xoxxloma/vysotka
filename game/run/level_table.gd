@@ -78,7 +78,7 @@ const LEVEL_ROOMS: Array[Array] = [
 		]},
 		{"template": &"courtyard", "mirrored": true, "waves": [
 			[[SUPPORT, 1], [CREEP, 4]],
-			[[BRUTE, 2], [CREEP, 2]],
+			[[BRUTE, 1], [CREEP, 3]],
 		]},
 		{"template": &"pillars", "mirrored": true, "waves": [
 			[[SUPPORT, 2], [CREEP, 3]],
