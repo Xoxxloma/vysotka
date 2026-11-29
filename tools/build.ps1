@@ -21,8 +21,9 @@ $templateVersion = "4.7.2.stable"
 $templatesDir = Join-Path $godotDir "editor_data\export_templates\$templateVersion"
 $archive = Join-Path $root ".tools\export_templates_4.7.2.tpz"
 $outDir = Join-Path $root "build\windows"
-$exe = Join-Path $outDir "cyber.exe"
-$zip = Join-Path $root "build\cyber-windows.zip"
+# The name must match export_path of the "Windows Desktop" preset in game\export_presets.cfg.
+$exe = Join-Path $outDir "vysotka.exe"
+$zip = Join-Path $root "build\vysotka-windows.zip"
 $needed = @("windows_release_x86_64.exe", "windows_release_x86_64_console.exe", "version.txt")
 
 function Fail([string]$message) {
