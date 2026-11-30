@@ -41,6 +41,8 @@ class GrabProbe:
 ## The player, a drum controller and the effects. `started` false keeps the
 ## controller idle: no psychosis, so damage is the plain number of the rules.
 func _stage(started: bool = false) -> void:
+	# The drum as it was before the presets (rules §3а: drum/preset -1): these are its tests.
+	Tuning.set_value(&"drum/preset", -1.0)
 	for key: StringName in KNOBS:
 		Tuning.set_value(key, KNOBS[key])
 	_player = PLAYER_SCENE.instantiate() as Player
@@ -661,3 +663,9 @@ func test_a_dead_player_casts_nothing() -> bool:
 	check(not _effects.is_raging(), "no rage starts")
 	_finish()
 	return true
+
+
+func cleanup() -> void:
+	super.cleanup()
+	# After the nodes are queued away: no overlay of this test starts a run for it.
+	Tuning.set_value(&"drum/preset", 1.0)

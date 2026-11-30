@@ -92,6 +92,8 @@ func test_nothing_of_the_host_shows_while_the_panel_is_closed() -> bool:
 
 
 func test_the_session_line_of_the_host() -> bool:
+	# The drum as it was before the presets (drum/preset -1): a test of it.
+	Tuning.set_value(&"drum/preset", -1.0)
 	Tuning.set_value(&"drum/enabled", 1.0)
 	Tuning.set_value(&"drum/mode", 1.0)
 	Tuning.set_value(&"drum/peek", 1.0)
@@ -183,6 +185,8 @@ func test_typing_the_label_stops_the_game() -> bool:
 
 
 func test_four_session_buttons_start_sessions() -> bool:
+	# The drum as it was before the presets (drum/preset -1): a test of it.
+	Tuning.set_value(&"drum/preset", -1.0)
 	Tuning.set_value(&"drum/enabled", 1.0)
 	Tuning.set_value(&"drum/mode", 0.0)
 	Tuning.set_value(&"drum/peek", 0.0)
@@ -227,6 +231,8 @@ func test_four_session_buttons_start_sessions() -> bool:
 
 
 func test_save_leaves_the_session_out_and_reset_keeps_it() -> bool:
+	# The drum as it was before the presets (drum/preset -1): a test of it.
+	Tuning.set_value(&"drum/preset", -1.0)
 	add_node(DrumController.new())
 	Tuning.set_value(&"drum/mode", 1.0)
 	Tuning.set_value(&"drum/peek", 1.0)
@@ -364,7 +370,7 @@ func _main_keys_in_order() -> Array[StringName]:
 func test_the_main_knobs_by_group_and_the_rest_folded() -> bool:
 	Tuning.f(&"creep/hp", 30.0)
 	Tuning.f(&"player/max_hp", 100.0)
-	check(not Tuning.has_key(&"brute/grab_damage"), "control: the brute's grab of the hero is not in the game yet")
+	check(not Tuning.has_key(&"brute/grab_damage_frac"), "control: the brute's grab of the hero is not in the game yet")
 	DebugHud.panel_open = true
 	DebugHud.all_open = false
 	var hud := _make_hud()
@@ -375,14 +381,14 @@ func test_the_main_knobs_by_group_and_the_rest_folded() -> bool:
 			expected.append(key)
 	check_eq(shown, expected, "the registered main keys, in the order of MAIN_KEYS")
 	check(shown.has(&"creep/hp") and shown.has(&"player/max_hp"), "the creep's and the hero's health among them")
-	check(hud.get_main_spin_box(&"brute/grab_damage") == null, "a key not registered: no row")
+	check(hud.get_main_spin_box(&"brute/grab_damage_frac") == null, "a key not registered: no row")
 	check(not hud.is_all_open(), "«Все ручки» folded at first")
 	hud.set_all_open(true)
 	check(hud.is_all_open() and DebugHud.all_open, "unfolded by its button, and it stays so for the next panel")
 	hud.set_all_open(false)
-	Tuning.f(&"brute/grab_damage", 15.0)
+	Tuning.f(&"brute/grab_damage_frac", 0.25)
 	await frames(2)
-	check(hud.get_main_spin_box(&"brute/grab_damage") != null, "the key comes: its row with it")
+	check(hud.get_main_spin_box(&"brute/grab_damage_frac") != null, "the key comes: its row with it")
 	# One value, two rows: both follow it.
 	hud.get_main_spin_box(&"creep/hp").value = 45.0
 	check_near(Tuning.base(&"creep/hp", 0.0), 45.0, "a main row sets the value live")
@@ -448,3 +454,9 @@ func test_typing_a_preset_name_stops_the_game() -> bool:
 	DebugHud.panel_open = false
 	DebugHud.presets_dir = "user://presets"
 	return true
+
+
+func cleanup() -> void:
+	super.cleanup()
+	# After the nodes are queued away: no overlay of this test starts a run for it.
+	Tuning.set_value(&"drum/preset", 1.0)

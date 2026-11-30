@@ -29,6 +29,8 @@ var _stuns: Array[float] = []
 ## The player, a drum controller and the glitches. `started` false keeps the
 ## controller idle, so no psychosis stands between a hit and the player.
 func _stage(started: bool = false) -> void:
+	# The drum as it was before the presets (rules §3а: drum/preset -1): these are its tests.
+	Tuning.set_value(&"drum/preset", -1.0)
 	for key: StringName in KNOBS:
 		Tuning.set_value(key, KNOBS[key])
 	Tuning.remove_modifiers(SOURCE)
@@ -274,3 +276,9 @@ func test_glitch_from_the_drum_follows_psychosis() -> bool:
 	check_near(_controller.psychosis_total(), 82.0, "+12 psychosis")
 	_finish()
 	return true
+
+
+func cleanup() -> void:
+	super.cleanup()
+	# After the nodes are queued away: no overlay of this test starts a run for it.
+	Tuning.set_value(&"drum/preset", 1.0)

@@ -21,6 +21,8 @@ func _reset_knobs() -> void:
 
 ## The overlay with a director behind it; the drum controller registers the knobs.
 func _stage() -> void:
+	# The drum as it was before the presets (rules §3а: drum/preset -1): these are its tests.
+	Tuning.set_value(&"drum/preset", -1.0)
 	_reset_knobs()
 	add_node(DrumController.new())
 	_overlay = RunOverlay.new()
@@ -402,3 +404,9 @@ func test_keys_are_listed_in_alphabetical_order() -> bool:
 	Tuning.reset_all()
 	_finish()
 	return true
+
+
+func cleanup() -> void:
+	super.cleanup()
+	# After the nodes are queued away: no overlay of this test starts a run for it.
+	Tuning.set_value(&"drum/preset", 1.0)

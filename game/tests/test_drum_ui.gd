@@ -20,6 +20,8 @@ const KNOBS: Dictionary[StringName, float] = {
 
 
 func _reset_knobs() -> void:
+	# The drum as it was before the presets (rules §3а: drum/preset -1): these are its tests.
+	Tuning.set_value(&"drum/preset", -1.0)
 	for key: StringName in KNOBS:
 		Tuning.set_value(key, KNOBS[key])
 
@@ -32,6 +34,8 @@ func _rng(seed_value: int) -> RandomNumberGenerator:
 
 ## A started run with live enemies in the room.
 func _fight(mode: float = ROULETTE, peek: bool = false) -> DrumController:
+	# The drum as it was before the presets (rules §3а: drum/preset -1): these are its tests.
+	Tuning.set_value(&"drum/preset", -1.0)
 	_reset_knobs()
 	Tuning.set_value(&"drum/mode", mode)
 	Tuning.set_value(&"drum/peek", 1.0 if peek else 0.0)
@@ -617,3 +621,9 @@ func test_the_marks_of_the_scale_are_signed() -> bool:
 	check(not rects[2].intersects(rects[0]), "the base at 33 does not cover «ток»")
 	_reset_knobs()
 	return true
+
+
+func cleanup() -> void:
+	super.cleanup()
+	# After the nodes are queued away: no overlay of this test starts a run for it.
+	Tuning.set_value(&"drum/preset", 1.0)

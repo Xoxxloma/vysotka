@@ -40,8 +40,10 @@ const SESSIONS: Dictionary[StringName, Array] = {
 const ENABLED_KEY := &"drum/enabled"
 const MODE_KEY := &"drum/mode"
 const PEEK_KEY := &"drum/peek"
+## The drum preset (rules §3а, DrumPresets); -1: the old sessions above.
+const PRESET_KEY := &"drum/preset"
 ## The knobs of a session: chosen by a button or a key, never by the settings file.
-const SESSION_KEYS: Array[StringName] = [ENABLED_KEY, MODE_KEY, PEEK_KEY]
+const SESSION_KEYS: Array[StringName] = [ENABLED_KEY, MODE_KEY, PEEK_KEY, PRESET_KEY]
 const SESSION_NAMES: Dictionary[StringName, String] = {
 	SESSION_NO_DRUM: "Без барабана",
 	SESSION_ROULETTE: "Рулетка",
@@ -66,6 +68,8 @@ const HINT_ROOMS := 2
 ## The caption of a session switch for the run that the switch starts: the
 ## scene is reloaded in between. Empty when there is none.
 static var pending_session_caption: String = ""
+## The session knobs are being set by a button: their changes are no switch of their own.
+var _setting_session: bool = false
 ## Engine milliseconds when the session began: the last switch, or the start
 ## of the game.
 static var session_started_msec: int = 0
@@ -88,6 +92,7 @@ var _end_opened_frame: int = 0
 func _ready() -> void:
 	layer = 50
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	Tuning.value_changed.connect(_on_tuning_changed)
 	hud = GameHud.new()
 	hud.name = "GameHud"
 	hud.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -155,9 +160,27 @@ func apply_session(preset: StringName) -> bool:
 		return false
 	var values: Array = SESSIONS[preset]
 	session_switching.emit()
+	_setting_session = true
 	Tuning.set_value(ENABLED_KEY, values[0])
 	Tuning.set_value(MODE_KEY, values[1])
 	Tuning.set_value(PEEK_KEY, values[2])
+	# The old sessions are the drum as it was.
+	Tuning.set_value(PRESET_KEY, float(DrumPresets.LEGACY))
+	_setting_session = false
+	_session_switched()
+	return true
+
+
+## Rules §3а: the drum preset `preset` (DrumPresets) and a new run with a new seed.
+func apply_preset(preset: int) -> bool:
+	if preset < DrumPresets.FIRST or preset > DrumPresets.LAST:
+		push_error("RunOverlay: no drum preset %d" % preset)
+		return false
+	session_switching.emit()
+	_setting_session = true
+	Tuning.set_value(ENABLED_KEY, 1.0)
+	Tuning.set_value(PRESET_KEY, float(preset))
+	_setting_session = false
 	_session_switched()
 	return true
 
@@ -166,7 +189,10 @@ func apply_session(preset: StringName) -> bool:
 func toggle_session_knob(key: StringName) -> void:
 	var on := Tuning.base(key, DrumController.TUNING[key]) > 0.5
 	session_switching.emit()
+	_setting_session = true
 	Tuning.set_value(key, 0.0 if on else 1.0)
+	Tuning.set_value(PRESET_KEY, float(DrumPresets.LEGACY))
+	_setting_session = false
 	_session_switched()
 
 
@@ -188,8 +214,12 @@ static func current_session() -> StringName:
 	return SESSION_REVOLVER
 
 
-## The name of the session now: "Наган + подсматривание", short "Наган + подсм.".
+## The name of the session now: the drum preset ("Шаг 1"), or for the drum as it
+## was "Наган + подсматривание", short "Наган + подсм.".
 static func session_name(short: bool = false) -> String:
+	var preset := DrumPresets.of(Tuning.base(PRESET_KEY, DrumController.TUNING[PRESET_KEY]))
+	if preset != DrumPresets.LEGACY:
+		return DrumPresets.title(preset)
 	return (SESSION_SHORT_NAMES if short else SESSION_NAMES)[current_session()]
 
 
@@ -213,6 +243,15 @@ func _session_switched() -> void:
 		_director.request_restart(true)
 	else:
 		hud.shot_caption.show_caption(caption, &"info", SESSION_CAPTION_SEC)
+
+
+## Rules §3а: a new drum preset, set anywhere (the F1 panel's row, a preset of
+## values), starts a new run.
+func _on_tuning_changed(key: StringName, _value: float) -> void:
+	# An overlay on its way out (a reloaded scene) starts nothing.
+	if key == PRESET_KEY and not _setting_session and not is_queued_for_deletion():
+		session_switching.emit()
+		_session_switched()
 
 
 ## The last device touched: the hint names its keys or buttons.

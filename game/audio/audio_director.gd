@@ -53,6 +53,8 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 }
 
 var _streams: Dictionary[StringName, AudioStreamWAV] = {}
+## The physics frame of the last Q step of the drum: its hold is no stun to hear.
+var _step_frame: int = -1
 var _voices: Array[AudioStreamPlayer] = []
 ## Order in which each voice was started; the oldest is reused when all are busy.
 var _voice_order: Array[int] = []
@@ -102,7 +104,7 @@ func _ready() -> void:
 	Events.entry_announced.connect(play.bind(&"throw_hit").unbind(2))
 	Events.elite_spawned.connect(play.bind(&"elite").unbind(1))
 	Events.brute_charge_windup.connect(play.bind(&"hiss").unbind(1))
-	Events.player_stunned.connect(play.bind(&"stun").unbind(1))
+	Events.player_stunned.connect(_on_player_stunned)
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.drum_ready.connect(play.bind(&"drum_ready"))
 	Events.drum_denied.connect(play.bind(&"drum_denied"))
@@ -236,7 +238,17 @@ func _on_player_died(_hit: HitInfo) -> void:
 
 
 ## Four outcomes of a shot of the drum, four sounds.
+## The hero stunned: the stun's sound, but not for the drum's own hold after Q
+## (rules §3а.3), which has the click.
+func _on_player_stunned(_seconds: float) -> void:
+	if Engine.get_physics_frames() == _step_frame:
+		return
+	play(&"stun")
+
+
 func _on_drum_fired(result: Dictionary) -> void:
+	if result.get("outcome", &"") == &"step":
+		_step_frame = Engine.get_physics_frames()
 	match result.get("outcome", &""):
 		&"module":
 			play(&"drum_module")
@@ -244,5 +256,5 @@ func _on_drum_fired(result: Dictionary) -> void:
 			play(&"drum_misfire")
 		&"glitch":
 			play(&"drum_glitch")
-		&"skip":
+		&"skip", &"step":
 			play(&"drum_skip")

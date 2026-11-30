@@ -783,6 +783,10 @@ func _on_drum_fired(result: Dictionary) -> void:
 	if _room.is_empty():
 		return
 	var outcome: StringName = result.get("outcome", &"")
+	if outcome == Drum.OUT_STEP:
+		# Q of steps 2 and 3: the drum turned, nothing was fired.
+		_room["steps"] = int(_room.get("steps", 0)) + 1
+		return
 	if outcome == Drum.OUT_SKIP:
 		_room["clicks"] += 1
 		_room["clicks_under_hammer"].append(_under_hammer(result))

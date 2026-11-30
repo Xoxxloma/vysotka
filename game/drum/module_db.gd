@@ -87,6 +87,21 @@ const ROWS: Array[Dictionary] = [
 	},
 ]
 
+## Modules only the drum presets load (rules §3а): not in the pool of the old
+## drum (ids(), the loot), but known to get_def() and has().
+const PRESET_ROWS: Array[Dictionary] = [
+	{
+		"id": &"lunge", "title": "Бросок к цели", "category": IMPACT,
+		"strong": false, "handmade": false,
+		"text": "Герой летит к стрелку или хилеру сквозь толпу, неуязвим в полёте, бьёт по прибытии.",
+	},
+	{
+		"id": &"stun", "title": "Оглушение", "category": ELEMENTAL,
+		"strong": true, "handmade": false,
+		"text": "Конус по прицелу: все в нём оглушены, начатые атаки сорваны.",
+	},
+]
+
 ## The order in which the starting drum is filled (section 3.1).
 const STARTER_ORDER: Array[StringName] = [&"wave", &"chain", &"stim", &"casing", &"ram"]
 
@@ -106,7 +121,7 @@ static func ids() -> Array[StringName]:
 
 
 static func has(id: StringName) -> bool:
-	for row in ROWS:
+	for row in ROWS + PRESET_ROWS:
 		if row["id"] == id:
 			return true
 	return false
@@ -114,7 +129,7 @@ static func has(id: StringName) -> bool:
 
 ## Null when there is no module with this id.
 static func get_def(id: StringName) -> ModuleDef:
-	for row in ROWS:
+	for row in ROWS + PRESET_ROWS:
 		if row["id"] == id:
 			return _from_row(row)
 	return null

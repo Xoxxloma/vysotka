@@ -94,7 +94,8 @@ func refresh() -> void:
 	if not is_node_ready():
 		return
 	if is_instance_valid(_controller):
-		visible = _controller.is_enabled()
+		# Rules §3а.9: no scale in the presets without a cursed chamber.
+		visible = _controller.is_enabled() and _controller.psychosis_shown()
 		_total = _controller.psychosis_total()
 		_base = _controller.psychosis_base()
 	_caption.text = "%s %s" % [CAPTION, VALUE_TEXT % roundi(_total)]

@@ -52,6 +52,8 @@ func _focused_chamber(screen: InstallScreen) -> int:
 
 
 func test_a_confirms_the_install_screen_and_in_a_fight_is_only_the_dash() -> bool:
+	# The drum as it was before the presets (drum/preset -1): a test of it.
+	Tuning.set_value(&"drum/preset", -1.0)
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.add_modifier(SOURCE, &"loot/module_chance", Tuning.Op.SET, 1.0)
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 5150)
@@ -145,3 +147,9 @@ func _end(director: RunDirector) -> void:
 		director.restart_requested.disconnect(_on_restart)
 	tree.paused = false
 	Tuning.remove_modifiers(SOURCE)
+
+
+func cleanup() -> void:
+	super.cleanup()
+	# After the nodes are queued away: no overlay of this test starts a run for it.
+	Tuning.set_value(&"drum/preset", 1.0)

@@ -6,8 +6,8 @@ extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const KNOBS: Dictionary[StringName, float] = {
-	&"drum/cooldown": 10.0,
-	&"drum/spin_cooldown": 3.0,
+	&"drum/cooldown": 6.0,
+	&"drum/spin_cooldown": 1.5,
 	&"drum/mode": 0.0,
 	&"drum/peek": 0.0,
 	&"drum/enabled": 1.0,
@@ -116,6 +116,8 @@ func _wall_clock() -> float:
 
 
 func _stage(mode: float = 1.0, peek: float = 0.0, with_folder: bool = true) -> void:
+	# The drum as it was before the presets (rules §3а: drum/preset -1): these are its tests.
+	Tuning.set_value(&"drum/preset", -1.0)
 	for key: StringName in KNOBS:
 		Tuning.set_value(key, KNOBS[key])
 	Tuning.set_value(&"drum/mode", mode)
@@ -236,7 +238,7 @@ func test_header() -> bool:
 			cooldown = entry
 	check(not cooldown.is_empty(), "the changed knob is in the header")
 	check_near(_number(cooldown.get("value")), 8.0, "with its value")
-	check_near(_number(cooldown.get("default")), 10.0, "and its default")
+	check_near(_number(cooldown.get("default")), 6.0, "and its default (rules §3а)")
 	for entry: Dictionary in header.get("tuning_changed", []):
 		check(entry.get("key") != "drum/start_modules", "a knob at its default is not listed")
 	check(_log.file_path().get_file().contains("424242"), "the file name carries the seed: %s" % _log.file_path().get_file())
@@ -1416,6 +1418,8 @@ const MAIN_SCENE := preload("res://main.tscn")
 
 
 func test_log_of_the_real_scene() -> bool:
+	# The drum as it was before the presets (drum/preset -1): a test of it.
+	Tuning.set_value(&"drum/preset", -1.0)
 	_legacy_set()
 	for key: StringName in KNOBS:
 		Tuning.set_value(key, KNOBS[key])
@@ -1527,3 +1531,5 @@ func _legacy_set() -> void:
 func cleanup() -> void:
 	Tuning.remove_modifiers(LEGACY_SET)
 	super.cleanup()
+	# After the nodes are queued away: no overlay of this test starts a run for it.
+	Tuning.set_value(&"drum/preset", 1.0)

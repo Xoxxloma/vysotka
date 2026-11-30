@@ -1,0 +1,107 @@
+## The drum presets of the autonomous run 1 (rules §3а): the drum is built up
+## step by step, each preset a variant for the playtest, chosen by `drum/preset`
+## (the F1 panel). Pure data: which chambers, which fires, what Q and R do.
+##
+## -1 is the drum as it was before the presets: roulette or revolver by
+## `drum/mode` and `drum/peek` (the old session buttons choose it).
+class_name DrumPresets
+extends RefCounted
+
+const LEGACY := -1
+const NONE := 0
+const STEP_1 := 1
+const STEP_2 := 2
+const STEP_3 := 3
+## 4А: the revolver of the brief.
+const REVOLVER := 4
+## 4Б: any of the seven at random.
+const RANDOM := 5
+const CONCEPT := 6
+const FIRST := NONE
+const LAST := CONCEPT
+
+## What a chamber of a preset holds besides a module.
+const EMPTY := &"empty"
+const CURSED := &"cursed"
+
+## What Q does: nothing, a step one chamber on (no cooldown), the revolver's dry click.
+const Q_NONE := &""
+const Q_STEP := &"step"
+const Q_DRY_CLICK := &"dry_click"
+
+const NAMES: Dictionary[int, String] = {
+	LEGACY: "как раньше",
+	NONE: "Без барабана",
+	STEP_1: "Шаг 1",
+	STEP_2: "Шаг 2",
+	STEP_3: "Шаг 3",
+	REVOLVER: "Шаг 4А — наган",
+	RANDOM: "Шаг 4Б — случайно",
+	CONCEPT: "Концепт целиком",
+}
+
+const STEP_1_2: Array[StringName] = [&"wave", &"lunge", &"stun"]
+const STEP_3_UP: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", CURSED]
+const CONCEPT_CHAMBERS: Array[StringName] = [&"wave", &"lunge", EMPTY, &"stun", EMPTY, &"heartburst", CURSED]
+
+
+## `drum/preset` as a preset number (an unknown one is step 1).
+static func of(value: float) -> int:
+	var preset := roundi(value)
+	return preset if preset >= LEGACY and preset <= LAST else STEP_1
+
+
+static func title(preset: int) -> String:
+	return NAMES.get(preset, "?")
+
+
+## The chambers in order: a module id, EMPTY or CURSED. Empty for none and the old drum.
+static func chambers(preset: int) -> Array[StringName]:
+	match preset:
+		STEP_1, STEP_2:
+			return STEP_1_2.duplicate()
+		STEP_3, REVOLVER, RANDOM:
+			return STEP_3_UP.duplicate()
+		CONCEPT:
+			return CONCEPT_CHAMBERS.duplicate()
+	return []
+
+
+## Any chamber at random (4Б, the concept); otherwise the one under the hammer, in order.
+static func is_random(preset: int) -> bool:
+	return preset == RANDOM or preset == CONCEPT
+
+
+static func q_mode(preset: int) -> StringName:
+	match preset:
+		STEP_2, STEP_3:
+			return Q_STEP
+		REVOLVER:
+			return Q_DRY_CLICK
+	return Q_NONE
+
+
+## R spins only in 4А.
+static func can_spin(preset: int) -> bool:
+	return preset == REVOLVER
+
+
+## The next chamber is lit on the circle (steps 1-4А).
+static func highlights(preset: int) -> bool:
+	return preset >= STEP_1 and preset <= REVOLVER
+
+
+## The tax of the strong modules (only the concept).
+static func misfires(preset: int) -> bool:
+	return preset == CONCEPT
+
+
+## The cursed chamber, and with it psychosis (3-6).
+static func has_cursed(preset: int) -> bool:
+	return preset >= STEP_3 and preset <= CONCEPT
+
+
+## The concept's cursed chamber holds a glitch only after its recharge (§5.5);
+## in 3-4Б it fires one always (`drum/cursed_always`).
+static func cursed_by_recharge(preset: int) -> bool:
+	return preset == CONCEPT

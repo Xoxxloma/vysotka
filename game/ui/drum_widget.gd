@@ -27,6 +27,8 @@ const ICONS: Dictionary[StringName, String] = {
 	&"heartburst": "ВС",
 	&"rage": "Я",
 	&"rewind": "ПМ",
+	&"lunge": "БК",
+	&"stun": "ОГ",
 }
 const COLOR_EMPTY := Color(0.42, 0.45, 0.5)
 ## Palette.HERO, dimmed so the letters read on it.
@@ -85,6 +87,11 @@ var _chamber_centers: Array[Vector2] = []
 var _shot_chamber: int = -1
 var _shot_left: float = 0.0
 var _shot_color: Color = Color.WHITE
+## A preset drum turns: the chamber under the hammer stands at the top (rules §3а).
+## How many chambers it is turned by now.
+var _turn: float = 0.0
+## How many chambers the circle was laid out for.
+var _laid_count: int = Drum.CHAMBERS
 
 
 func _init() -> void:
@@ -147,9 +154,10 @@ func bind(controller: DrumController) -> void:
 func advance(delta: float) -> void:
 	_flash_left = maxf(_flash_left - delta, 0.0)
 	_shot_left = maxf(_shot_left - delta, 0.0)
-	if is_black_pulsing() and not _boxes.is_empty():
+	var black := _black()
+	if is_black_pulsing() and black >= 0 and black < _boxes.size():
 		_pulse += delta
-		_boxes[Drum.BLACK].bg_color = black_color()
+		_boxes[black].bg_color = black_color()
 	queue_redraw()
 
 
@@ -171,7 +179,13 @@ func refresh() -> void:
 	visible = _controller.is_enabled()
 	modulate.a = DIM_ALPHA if is_dimmed() else 1.0
 	var hammer := highlighted_chamber()
+	if _turn_target() != _turn or _shown_count() != _laid_count:
+		_turn = _turn_target()
+		_place_chambers()
 	for chamber in Drum.CHAMBERS:
+		_chambers[chamber].visible = chamber < _shown_count()
+		if chamber >= _shown_count():
+			continue
 		var box := _boxes[chamber]
 		box.bg_color = chamber_color(chamber)
 		var under_hammer := chamber == hammer
@@ -190,7 +204,7 @@ func refresh() -> void:
 ## when empty, the black one deep violet, moving towards hot violet and back
 ## while a glitch is loaded.
 func chamber_color(chamber: int) -> Color:
-	if chamber == Drum.BLACK:
+	if chamber == _black():
 		return black_color()
 	return COLOR_LOADED if _category_of(chamber) != &"" else COLOR_EMPTY
 
@@ -198,13 +212,18 @@ func chamber_color(chamber: int) -> Color:
 ## The colour of the category of the module in a chamber (its letters and rim);
 ## white for an empty chamber and the black one.
 func category_color(chamber: int) -> Color:
-	var category := _category_of(chamber) if chamber != Drum.BLACK else &""
+	var category := _category_of(chamber) if chamber != _black() else &""
 	return CATEGORY_COLORS.get(category, UiStyle.COLOR_TEXT)
 
 
 ## True for the round chambers; the black one is square.
 func is_round(chamber: int) -> bool:
-	return chamber != Drum.BLACK
+	return chamber != _black()
+
+
+## How many chambers the drum shows: 3 or 7 for a preset, 7 for the old drum.
+func chamber_count() -> int:
+	return _shown_count()
 
 
 func black_color() -> Color:
@@ -328,8 +347,9 @@ func _draw() -> void:
 		draw_circle(_chamber_centers[glowing], _dot * SHOT_GLOW_SHARE, Color(_shot_color, strength))
 	# The recharge of the black chamber: a thin arc that closes when the glitch is in.
 	var recharge := recharge_fill()
-	if recharge < 1.0 and Drum.BLACK < _chamber_centers.size():
-		var at := _chamber_centers[Drum.BLACK]
+	var black := _black()
+	if recharge < 1.0 and black >= 0 and black < _chamber_centers.size():
+		var at := _chamber_centers[black]
 		draw_arc(at, _dot * RECHARGE_ARC_SHARE, -PI / 2.0, -PI / 2.0 + TAU * recharge, 32,
 			COLOR_RECHARGE, RECHARGE_ARC_WIDTH, true)
 	var ring_radius := _radius * RING_SHARE
@@ -350,18 +370,10 @@ func _layout() -> void:
 	var circle_height := size.y - mark_height
 	_radius = minf(size.x, circle_height) / 2.0
 	_center = Vector2(size.x / 2.0, circle_height / 2.0)
-	var dot := _radius * CHAMBER_SHARE
+	_dot = _radius * CHAMBER_SHARE
+	_place_chambers()
 	var orbit := _radius * ORBIT_SHARE
-	_dot = dot
-	_chamber_centers.clear()
-	for chamber in Drum.CHAMBERS:
-		# Chamber 1 at twelve o'clock, the rest clockwise.
-		var angle := -PI / 2.0 + TAU * chamber / Drum.CHAMBERS
-		var panel := _chambers[chamber]
-		_chamber_centers.append(_center + Vector2(cos(angle), sin(angle)) * orbit)
-		panel.position = _chamber_centers[chamber] - Vector2(dot, dot) / 2.0
-		panel.size = Vector2(dot, dot)
-		_boxes[chamber].set_corner_radius_all(ceili(dot / 2.0) if is_round(chamber) else 0)
+	var dot := _dot
 	var inner := (orbit - dot / 2.0) * 2.0
 	_misfire.position = _center - Vector2(inner, inner) / 2.0
 	_misfire.size = Vector2(inner, inner)
@@ -372,15 +384,53 @@ func _layout() -> void:
 	queue_redraw()
 
 
+## The chambers round the circle: the first at twelve o'clock, the rest clockwise;
+## a preset drum turned so that the chamber under the hammer is at twelve.
+func _place_chambers() -> void:
+	var count := _shown_count()
+	_laid_count = count
+	var orbit := _radius * ORBIT_SHARE
+	var dot := _dot
+	_chamber_centers.clear()
+	for chamber in Drum.CHAMBERS:
+		var angle := -PI / 2.0 + TAU * (float(chamber) - _turn) / count
+		var panel := _chambers[chamber]
+		_chamber_centers.append(_center + Vector2(cos(angle), sin(angle)) * orbit)
+		panel.position = _chamber_centers[chamber] - Vector2(dot, dot) / 2.0
+		panel.size = Vector2(dot, dot)
+		_boxes[chamber].set_corner_radius_all(ceili(dot / 2.0) if is_round(chamber) else 0)
+
+
+## The chambers shown: the bound drum's count, 7 before one is bound.
+func _shown_count() -> int:
+	if not is_instance_valid(_controller):
+		return Drum.CHAMBERS
+	return clampi(_controller.drum.chamber_count(), 1, Drum.CHAMBERS)
+
+
+## How far the circle is turned: the hammer's chamber for a preset drum, none for the old one.
+func _turn_target() -> float:
+	if not is_instance_valid(_controller) or not _controller.drum.is_preset_drum():
+		return 0.0
+	return float(_controller.drum.hammer)
+
+
+## The black (cursed) chamber of the drum shown; -1: none.
+func _black() -> int:
+	if not is_instance_valid(_controller):
+		return Drum.BLACK
+	return _controller.drum.black_chamber()
+
+
 func _rim_color(chamber: int) -> Color:
-	if chamber == Drum.BLACK:
+	if chamber == _black():
 		return COLOR_BLACK_RIM
 	return category_color(chamber) if _category_of(chamber) != &"" else COLOR_RIM
 
 
 ## The category of the module in a chamber; empty when there is none.
 func _category_of(chamber: int) -> StringName:
-	if chamber == Drum.BLACK or not is_instance_valid(_controller):
+	if chamber == _black() or not is_instance_valid(_controller):
 		return &""
 	var def := ModuleDb.get_def(_controller.drum.module_at(chamber))
 	return def.category if def != null else &""
@@ -398,7 +448,7 @@ func _on_drum_ready() -> void:
 ## Section 10.5: the chamber that went off flashes for half a second.
 func _on_drum_fired(result: Dictionary) -> void:
 	var chamber: int = result.get("chamber", -1)
-	if chamber < 0 or chamber >= Drum.CHAMBERS:
+	if chamber < 0 or chamber >= _shown_count():
 		return
 	_shot_chamber = chamber
 	_shot_left = SHOT_FLASH_SEC

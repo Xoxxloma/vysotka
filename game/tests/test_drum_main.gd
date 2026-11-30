@@ -49,6 +49,8 @@ func _on_denied() -> void:
 
 
 func _main(run_seed: int) -> Node:
+	# The drum as it was before the presets (drum/preset -1): these are its tests.
+	Tuning.set_value(&"drum/preset", -1.0)
 	_reset_knobs()
 	var main_script: GDScript = load("res://main.gd")
 	main_script.set(&"pending_seed", run_seed)
@@ -65,6 +67,8 @@ func _press(action: StringName) -> void:
 
 
 func _started_controller() -> DrumController:
+	# The drum as it was before the presets (rules §3а: drum/preset -1): these are its tests.
+	Tuning.set_value(&"drum/preset", -1.0)
 	var controller := DrumController.new()
 	add_node(controller)
 	var rng := RandomNumberGenerator.new()
@@ -204,6 +208,8 @@ func test_casing_marks_follow_the_player() -> bool:
 
 
 func test_main_scene_has_a_working_drum() -> bool:
+	# The drum as it was before the presets (drum/preset -1): a test of it.
+	Tuning.set_value(&"drum/preset", -1.0)
 	_legacy_set()
 	var scene := _main(4242)
 	await physics_frames(3)
@@ -444,3 +450,5 @@ func _legacy_set() -> void:
 func cleanup() -> void:
 	Tuning.remove_modifiers(LEGACY_SET)
 	super.cleanup()
+	# After the nodes are queued away: no overlay of this test starts a run for it.
+	Tuning.set_value(&"drum/preset", 1.0)

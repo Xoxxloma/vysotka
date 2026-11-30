@@ -70,6 +70,8 @@ class PlayerStub:
 
 
 func _build(with_drum: bool = true) -> void:
+	# The drum as it was before the presets (rules §3а: drum/preset -1): these are its tests.
+	Tuning.set_value(&"drum/preset", -1.0)
 	Tuning.remove_modifiers(SOURCE)
 	# No waiting in tests: enemies are killable at once and rooms clear at once.
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
@@ -412,7 +414,7 @@ func test_numbers_come_from_the_rules() -> bool:
 	_build()
 	var expected: Dictionary[StringName, float] = {
 		&"room/heal": 0.0, &"level/heal": 25.0, &"rest/heal": 30.0,
-		&"loot/module_chance": 0.6, &"run/start_level": 1.0,
+		&"loot/module_chance": 0.0, &"run/start_level": 1.0,
 	}
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` is registered" % key)
@@ -706,6 +708,8 @@ func _drop_pattern(run_seed: int, rolls: int) -> String:
 
 func test_loot_chance_is_sixty_percent_and_comes_from_the_seed() -> bool:
 	_legacy_set()
+	# Rules §3а: no loot in the drum presets; the old chance of 60 %, set here.
+	Tuning.add_modifier(&"test_loot_chance", &"loot/module_chance", Tuning.Op.SET, 0.6)
 	seed(1)
 	var first := _drop_pattern(1234, 200)
 	seed(2)  # the global generator must not matter
@@ -714,6 +718,7 @@ func test_loot_chance_is_sixty_percent_and_comes_from_the_seed() -> bool:
 	var drops := first.count("1")
 	# Rules: 60 %. 200 rolls: 120 expected, 14 is two standard deviations.
 	check(drops >= 100 and drops <= 140, "about 60 %% of 200 elites drop a module, got %d" % drops)
+	Tuning.remove_modifiers(&"test_loot_chance")
 	return true
 
 
@@ -1063,3 +1068,5 @@ func _legacy_set() -> void:
 func cleanup() -> void:
 	Tuning.remove_modifiers(LEGACY_SET)
 	super.cleanup()
+	# After the nodes are queued away: no overlay of this test starts a run for it.
+	Tuning.set_value(&"drum/preset", 1.0)

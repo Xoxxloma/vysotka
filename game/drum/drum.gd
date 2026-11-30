@@ -4,6 +4,12 @@
 ##
 ## Chambers are indexed 0..6 here; the rules number them 1..7. The black one is 6.
 ## Rules: docs/features/drum-brawl/design.md, sections 3 and 10.3.
+##
+## A drum of a preset (rules §3а, setup_chambers()): 3 or 7 chambers laid by
+## DrumPresets, each a module, DrumPresets.EMPTY or DrumPresets.CURSED (the
+## black chamber of the presets: its glitch is `glitch_loaded`). fire_chamber()
+## fires in order or at random, step() turns the drum one chamber with no shot.
+## The old calls work on it too (dry_click, spin, chamber_info, forecast).
 class_name Drum
 extends RefCounted
 
@@ -20,6 +26,13 @@ const OUT_MODULE := &"module"
 const OUT_MISFIRE := &"misfire"
 const OUT_GLITCH := &"glitch"
 const OUT_SKIP := &"skip"
+## Q of steps 2 and 3: the drum turned one chamber, nothing fired.
+const OUT_STEP := &"step"
+
+## Why a shot misfired (`misfire_reason` of fire_chamber()).
+const REASON_EMPTY := "empty"
+const REASON_BLACK_EMPTY := "black_empty"
+const REASON_TAX := "tax"
 
 ## What a chamber holds (`content` of chamber_info()).
 const HOLDS_MODULE := &"module"
@@ -44,6 +57,8 @@ var glitch_loaded: bool = false
 var highlight_hidden: bool = false
 
 var _modules: Array[StringName] = []
+## The chambers of a preset drum; empty: the old drum of seven.
+var _layout: Array[StringName] = []
 
 
 func _init() -> void:
@@ -54,6 +69,7 @@ func _init() -> void:
 ## A fresh drum for a new run: `start_modules` starting modules (0..5), the hammer
 ## on the first chamber, the black chamber empty.
 func setup(start_modules: int) -> void:
+	_layout.clear()
 	_modules.fill(ModuleDb.NONE)
 	hammer = 0
 	glitch_loaded = false
@@ -62,6 +78,87 @@ func setup(start_modules: int) -> void:
 	var count := clampi(start_modules, 0, mini(order.size(), STARTER_CHAMBERS.size()))
 	for i in count:
 		_modules[STARTER_CHAMBERS[i]] = order[i]
+
+
+## A drum of a preset: `layout` is its chambers in order (DrumPresets.chambers()),
+## the hammer on the first, no glitch loaded.
+func setup_chambers(layout: Array[StringName]) -> void:
+	_layout = layout.duplicate()
+	_modules.fill(ModuleDb.NONE)
+	hammer = 0
+	glitch_loaded = false
+	highlight_hidden = false
+
+
+## True for a drum laid by a preset.
+func is_preset_drum() -> bool:
+	return not _layout.is_empty()
+
+
+## How many chambers the drum has: 3 or 7 for a preset, 7 for the old drum.
+func chamber_count() -> int:
+	return _layout.size() if is_preset_drum() else CHAMBERS
+
+
+## The cursed (black) chamber: Drum.BLACK on the old drum, the preset's CURSED
+## chamber on a preset drum, -1 when it has none.
+func black_chamber() -> int:
+	return _layout.find(DrumPresets.CURSED) if is_preset_drum() else BLACK
+
+
+## True when `chamber` of a preset drum is empty.
+func is_empty_chamber(chamber: int) -> bool:
+	return is_preset_drum() and chamber >= 0 and chamber < _layout.size() and _layout[chamber] == DrumPresets.EMPTY
+
+
+## One shot of a preset drum: the chamber under the hammer, which then turns by
+## one (`random` false), or any chamber (`random`). With `skip_empty` the empty
+## chambers are never fired: the hammer jumps over them. A module misfires with
+## the strong tax, an empty chamber always, the cursed one glitches when a
+## glitch is loaded (spent) and misfires otherwise.
+## Returns {outcome, module, chamber, misfire_reason} (the reason only of a misfire).
+func fire_chamber(random: bool, rng: RandomNumberGenerator, misfire_per_strong: float, skip_empty: bool) -> Dictionary:
+	var count := chamber_count()
+	var chamber := hammer
+	if random:
+		var choices: Array[int] = []
+		for i in count:
+			if not (skip_empty and is_empty_chamber(i)):
+				choices.append(i)
+		chamber = choices[rng.randi_range(0, choices.size() - 1)] if not choices.is_empty() else hammer
+	else:
+		if skip_empty and is_empty_chamber(chamber):
+			chamber = _next_chamber(chamber, true)
+		hammer = _next_chamber(chamber, skip_empty)
+	highlight_hidden = false
+	var result := {"outcome": OUT_MISFIRE, "module": module_at(chamber), "chamber": chamber}
+	if chamber == black_chamber():
+		if glitch_loaded:
+			glitch_loaded = false
+			result["outcome"] = OUT_GLITCH
+		else:
+			result["misfire_reason"] = REASON_BLACK_EMPTY
+	elif is_empty_chamber(chamber):
+		result["misfire_reason"] = REASON_EMPTY
+	else:
+		# One roll per loaded chamber whatever the tax, as fire() does.
+		var roll := rng.randf()
+		var tax := misfire_tax(misfire_per_strong)
+		if tax < 1.0 and roll >= tax:
+			result["outcome"] = OUT_MODULE
+		else:
+			result["misfire_reason"] = REASON_TAX
+	return result
+
+
+## Q of steps 2 and 3: the drum turns one chamber (over the empty ones with
+## `skip_empty`), nothing fires. Returns {outcome = OUT_STEP, chamber, module,
+## content}: what was under the hammer.
+func step(skip_empty: bool) -> Dictionary:
+	var info := under_hammer()
+	hammer = _next_chamber(hammer, skip_empty)
+	highlight_hidden = false
+	return {"outcome": OUT_STEP, "module": info["module"], "chamber": info["chamber"], "content": info["content"]}
 
 
 ## One shot. Roulette picks any of the seven chambers; the revolver fires the
@@ -111,7 +208,7 @@ func dry_click() -> Dictionary:
 ## Returns {module, chamber, content} of the chamber the hammer left.
 func spin(rng: RandomNumberGenerator) -> Dictionary:
 	var info := under_hammer()
-	hammer = rng.randi_range(0, CHAMBERS - 1)
+	hammer = rng.randi_range(0, chamber_count() - 1)
 	highlight_hidden = true
 	return info
 
@@ -144,6 +241,11 @@ func load_glitch() -> bool:
 ## The module in `chamber`; ModuleDb.NONE for an empty chamber, the black one
 ## and an index outside the drum.
 func module_at(chamber: int) -> StringName:
+	if is_preset_drum():
+		if chamber < 0 or chamber >= _layout.size():
+			return ModuleDb.NONE
+		var held := _layout[chamber]
+		return ModuleDb.NONE if held == DrumPresets.EMPTY or held == DrumPresets.CURSED else held
 	if chamber < 0 or chamber >= MODULE_CHAMBERS:
 		return ModuleDb.NONE
 	return _modules[chamber]
@@ -152,6 +254,11 @@ func module_at(chamber: int) -> StringName:
 ## Installed modules in chamber order, empty chambers left out.
 func module_ids() -> Array[StringName]:
 	var out: Array[StringName] = []
+	if is_preset_drum():
+		for chamber in _layout.size():
+			if module_at(chamber) != ModuleDb.NONE:
+				out.append(module_at(chamber))
+		return out
 	for id in _modules:
 		if id != ModuleDb.NONE:
 			out.append(id)
@@ -160,8 +267,8 @@ func module_ids() -> Array[StringName]:
 
 func strong_count() -> int:
 	var count := 0
-	for id in _modules:
-		if id != ModuleDb.NONE and ModuleDb.get_def(id).strong:
+	for id in module_ids():
+		if ModuleDb.get_def(id).strong:
 			count += 1
 	return count
 
@@ -170,7 +277,7 @@ func strong_count() -> int:
 func chamber_info(chamber: int) -> Dictionary:
 	var module := module_at(chamber)
 	var content := HOLDS_EMPTY
-	if chamber == BLACK:
+	if chamber == black_chamber():
 		content = HOLDS_GLITCH if glitch_loaded else HOLDS_BLACK
 	elif module != ModuleDb.NONE:
 		content = HOLDS_MODULE
@@ -208,15 +315,15 @@ func chamber_misfire_chance(chamber: int, misfire_per_strong: float) -> float:
 ## player does not know the chamber (roulette, a hidden hammer).
 func misfire_share(misfire_per_strong: float) -> float:
 	var total := 0.0
-	for chamber in CHAMBERS:
+	for chamber in chamber_count():
 		total += chamber_misfire_chance(chamber, misfire_per_strong)
-	return total / CHAMBERS
+	return total / chamber_count()
 
 
 ## The share of a shot that lands in the black chamber with a glitch in it:
 ## one of seven while a glitch is loaded, 0 otherwise.
 func glitch_share() -> float:
-	return 1.0 / CHAMBERS if glitch_loaded else 0.0
+	return 1.0 / chamber_count() if glitch_loaded and black_chamber() >= 0 else 0.0
 
 
 ## The numbers on the widget for the next shot (section 10.3).
@@ -227,12 +334,17 @@ func glitch_share() -> float:
 ##  - otherwise `exact` is false, `chance` is misfire_share(), `glitch_chance`
 ##    is glitch_share(), `glitch` is false and `chamber` is -1.
 func forecast(mode: int, peek: bool, misfire_per_strong: float) -> Dictionary:
-	if not hammer_visible(mode, peek):
+	return forecast_shown(hammer_visible(mode, peek), misfire_per_strong)
+
+
+## forecast() with the hammer `visible` or not, whatever the mode (a preset says it).
+func forecast_shown(visible: bool, misfire_per_strong: float) -> Dictionary:
+	if not visible:
 		return {
 			"exact": false, "glitch": false, "chance": misfire_share(misfire_per_strong),
 			"glitch_chance": glitch_share(), "chamber": -1,
 		}
-	var glitch := hammer == BLACK and glitch_loaded
+	var glitch := hammer == black_chamber() and glitch_loaded
 	return {
 		"exact": true, "glitch": glitch,
 		"chance": chamber_misfire_chance(hammer, misfire_per_strong),
@@ -241,4 +353,18 @@ func forecast(mode: int, peek: bool, misfire_per_strong: float) -> Dictionary:
 
 
 func _advance() -> void:
-	hammer = (hammer + 1) % CHAMBERS
+	hammer = (hammer + 1) % chamber_count()
+
+
+## The chamber after `chamber`, over the empty ones with `skip_empty` (a drum of
+## nothing but empty chambers stays where it is).
+func _next_chamber(chamber: int, skip_empty: bool) -> int:
+	var count := chamber_count()
+	var next := (chamber + 1) % count
+	if not skip_empty:
+		return next
+	for i in count:
+		if not is_empty_chamber(next):
+			return next
+		next = (next + 1) % count
+	return chamber

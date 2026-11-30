@@ -49,11 +49,13 @@ const PRESET_EXTENSION := ".cfg"
 ## The knobs a host turns most, by group, in this order: [group, [[key, caption], ...]].
 const MAIN_KEYS: Array = [
 	["Громила", [
-		[&"brute/speed", "скорость"], [&"brute/telegraph", "круг: замах"], [&"brute/recovery", "круг: пауза"],
-		[&"brute/piston_windup", "поршень: замах"], [&"brute/piston_jam", "поршень: заклинило"],
+		[&"brute/speed", "скорость"], [&"brute/slam_close", "круг вблизи (0 выкл.)"],
+		[&"brute/telegraph", "круг: замах"], [&"brute/recovery", "круг: пауза"],
+		[&"brute/piston_windup", "поршень: замах"], [&"brute/piston_stuck", "поршень: застрял"],
 		[&"brute/charge_windup", "рывок: подготовка"], [&"brute/charge_cooldown", "рывок: перезарядка"],
 		[&"brute/charge_speed", "рывок: скорость"],
-		[&"brute/grab_windup", "захват героя: подготовка"], [&"brute/grab_damage", "захват героя: урон"],
+		[&"brute/grab_windup", "захват героя: подготовка"], [&"brute/grab_range", "захват героя: дальность"],
+		[&"brute/grab_hold", "захват героя: держит"], [&"brute/grab_damage_frac", "захват героя: доля урона"],
 	]],
 	["Волны", [
 		[&"level/waves_set", "набор волн"], [&"level/rooms", "комнат на ярус"], [&"wave/count_scale", "множитель врагов"],
@@ -96,6 +98,7 @@ var _player_health: Health
 var _label_field: LineEdit
 var _note: Label
 var _session_buttons: Dictionary[StringName, Button] = {}
+var _preset_buttons: Dictionary[int, Button] = {}
 var _session_line: Label
 ## The tree was paused by the label field taking the keyboard.
 var _paused_for_label: bool = false
@@ -207,6 +210,16 @@ func get_session_button(preset: StringName) -> Button:
 ## Sets the drum knobs of `preset` and starts a new run: RunOverlay does both.
 func start_session(preset: StringName) -> void:
 	get_tree().call_group(RunOverlay.GROUP, &"apply_session", preset)
+
+
+## The button of a drum preset (rules §3а, DrumPresets).
+func get_preset_button(preset: int) -> Button:
+	return _preset_buttons.get(preset)
+
+
+## Sets the drum preset and starts a new run: RunOverlay does both.
+func start_preset(preset: int) -> void:
+	get_tree().call_group(RunOverlay.GROUP, &"apply_preset", preset)
 
 
 ## Writes the values that differ from their defaults to the settings file. The
@@ -321,10 +334,13 @@ func load_preset(preset_name: String) -> int:
 	if not FileAccess.file_exists(path):
 		_note.text = NOTE_PRESET_MISSING % preset_name
 		return -1
+	var drum_preset := Tuning.base(RunOverlay.PRESET_KEY, DrumController.TUNING[RunOverlay.PRESET_KEY])
 	Tuning.reset_all()
 	var taken := Tuning.load_config(path)
 	_note.text = NOTE_PRESET_LOADED % [preset_name.strip_edges().validate_filename(), taken]
-	get_tree().call_group(RunOverlay.GROUP, &"start_new_run")
+	# A new drum preset has started its new run already (RunOverlay): one run, not two.
+	if is_equal_approx(drum_preset, Tuning.base(RunOverlay.PRESET_KEY, DrumController.TUNING[RunOverlay.PRESET_KEY])):
+		get_tree().call_group(RunOverlay.GROUP, &"start_new_run")
 	return taken
 
 
@@ -416,6 +432,21 @@ func _build_ui() -> void:
 	_label_field.focus_exited.connect(_on_label_focus_exited)
 	column.add_child(_label_field)
 
+	# Rules §3а: the drum presets in place of the sessions; the old sessions below them.
+	var presets := GridContainer.new()
+	presets.name = "DrumPresets"
+	presets.columns = 2
+	column.add_child(presets)
+	for preset in range(DrumPresets.FIRST, DrumPresets.LAST + 1):
+		var button := _plain_button(DrumPresets.title(preset))
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(start_preset.bind(preset))
+		presets.add_child(button)
+		_preset_buttons[preset] = button
+	var old := Label.new()
+	old.text = "барабан как раньше:"
+	old.modulate = Color(1.0, 1.0, 1.0, 0.6)
+	column.add_child(old)
 	var sessions := GridContainer.new()
 	sessions.name = "Sessions"
 	sessions.columns = 2

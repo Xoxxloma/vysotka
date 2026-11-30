@@ -10,6 +10,11 @@
 ## timer, the fire zones, the flight of the ram, the rewind history and the
 ## floor traces all stand still on pause.
 ## Rules: docs/features/drum-brawl/design.md, section 4.
+##
+## The drum presets (rules §3а) fire their modules with numbers of their own,
+## `module/<id>/...` (PRESET_TUNING): the wave of the steps, the lunge (a flight
+## to a shooter or a healer, a blow on arrival) and the stun (a cone that drops
+## every attack begun). The old drum (`drum/preset` -1) keeps the `mod/*` ones.
 class_name ModuleEffects
 extends Node
 
@@ -49,7 +54,48 @@ const TUNING: Dictionary[StringName, float] = {
 	&"mod/rewind_sec": 3.0,
 }
 
+## The numbers of the modules of the drum presets (rules §3а).
+const PRESET_TUNING: Dictionary[StringName, float] = {
+	&"module/wave/radius": 5.0,
+	&"module/wave/damage": 25.0,
+	&"module/wave/knockback": 14.0,
+	## The brute is thrown this fast whatever its weight.
+	&"module/wave/brute_knockback": 7.0,
+	## A shooter or a healer this near with a clear line is the lunge's target.
+	&"module/lunge/range": 16.0,
+	## Else the nearest enemy in this cone along the aim, this near.
+	&"module/lunge/cone_deg": 60.0,
+	&"module/lunge/cone_range": 10.0,
+	## Else a flight this long along the aim, with no blow.
+	&"module/lunge/blind_distance": 6.0,
+	&"module/lunge/speed": 32.0,
+	&"module/lunge/damage": 55.0,
+	&"module/lunge/shooter_damage": 40.0,
+	&"module/lunge/healer_damage": 35.0,
+	## Everyone else this near the point of arrival: this much and thrown away.
+	&"module/lunge/splash_radius": 2.0,
+	&"module/lunge/splash_damage": 15.0,
+	&"module/lunge/splash_knockback": 10.0,
+	&"module/stun/cone_deg": 90.0,
+	&"module/stun/range": 7.0,
+	&"module/stun/seconds": 2.0,
+	&"module/stun/damage": 10.0,
+}
+
 const ENEMY_GROUP := &"enemies"
+## The lunge stops this far short of its target's body; the hero's own radius.
+const LUNGE_GAP := 0.3
+const PLAYER_RADIUS := 0.4
+## The lunge's line is looked over for walls at this height and for pits in steps of this.
+const LINE_HEIGHT := 1.0
+const PIT_STEP := 0.25
+## The blind lunge stops this short of a wall or a pit.
+const PIT_MARGIN := 0.5
+## On arrival the target is struck when it is within this of the hero's body.
+const ARRIVAL_SLACK := 1.0
+const ROLE_SHOOTER := &"shooter"
+const ROLE_SUPPORT := &"support"
+const ROLE_BRUTE := &"brute"
 ## Source id of the rage modifier in Tuning, and the key it multiplies.
 const RAGE_SOURCE := &"rage"
 const RAGE_KEY := &"fists/damage_scale"
@@ -167,11 +213,19 @@ var _ram_trace: Trace
 var _zones: Array[FireZone] = []
 var _traces: Array[Trace] = []
 
+var _lunge_flying: bool = false
+var _lunge_left: float = 0.0
+var _lunge_target: Node3D
+var _lunge_start: Vector3 = Vector3.ZERO
+var _lunge_trace: Trace
+
 
 func _ready() -> void:
 	# Registers every key at start, so the debug HUD lists them before the first use.
 	for key: StringName in TUNING:
 		_tune(key)
+	for key: StringName in PRESET_TUNING:
+		_preset_tune(key)
 	Events.player_died.connect(_on_player_died)
 
 
@@ -189,11 +243,14 @@ func _physics_process(delta: float) -> void:
 func setup(controller: DrumController, player: Node3D) -> void:
 	if is_instance_valid(_controller) and _controller.module_cast.is_connected(cast):
 		_controller.module_cast.disconnect(cast)
+	if is_instance_valid(_controller) and _controller.skip_locked.is_connected(_on_skip_locked):
+		_controller.skip_locked.disconnect(_on_skip_locked)
 	_controller = controller
 	_player = player
 	_health = player.get_node_or_null(^"Health") as Health if player != null else null
 	if controller != null:
 		controller.module_cast.connect(cast)
+		controller.skip_locked.connect(_on_skip_locked)
 	reset_history()
 
 
@@ -201,6 +258,17 @@ func setup(controller: DrumController, player: Node3D) -> void:
 func cast(id: StringName) -> void:
 	if not _player_alive():
 		return
+	if _preset_numbers():
+		match id:
+			&"wave":
+				_preset_wave()
+				return
+			&"lunge":
+				_lunge()
+				return
+			&"stun":
+				_stun_cone()
+				return
 	match id:
 		&"wave":
 			_blast(id, _tune(&"mod/wave_radius"), _tune(&"mod/wave_damage"), _tune(&"mod/wave_knockback"))
@@ -247,6 +315,8 @@ func advance(delta: float) -> void:
 			_end_rage()
 	if _ram_flying:
 		_advance_ram(delta)
+	if _lunge_flying:
+		_advance_lunge(delta)
 	_advance_zones(delta)
 	for i in range(_traces.size() - 1, -1, -1):
 		var trace := _traces[i]
@@ -285,6 +355,16 @@ func is_ramming() -> bool:
 	return _ram_flying
 
 
+## The lunge's flight is on.
+func is_lunging() -> bool:
+	return _lunge_flying
+
+
+## What the lunge flies to now; null with no target (or no flight).
+func lunge_target() -> Node3D:
+	return _lunge_target if _lunge_flying and is_instance_valid(_lunge_target) else null
+
+
 ## Fire zones burning now.
 func zone_count() -> int:
 	return _zones.size()
@@ -295,6 +375,219 @@ func history_span() -> float:
 	if _history_time.is_empty():
 		return 0.0
 	return _clock - _history_time[0]
+
+
+# --- the modules of the drum presets (rules §3а) -------------------------------
+
+## The modules of a preset drum take the `module/*` numbers.
+func _preset_numbers() -> bool:
+	return is_instance_valid(_controller) and not _controller.is_legacy()
+
+
+## The wave of the steps: everyone within its radius hurt and thrown away; the
+## brute thrown at its own speed whatever its weight.
+func _preset_wave() -> void:
+	var centre := _flat(_player.global_position)
+	var radius := _preset_tune(&"module/wave/radius")
+	for enemy in _targets():
+		var offset := _flat(enemy.global_position) - centre
+		if offset.length() > radius:
+			continue
+		var away := _aim() if offset.length() < POINT_BLANK else offset.normalized()
+		var knockback := _preset_tune(&"module/wave/knockback")
+		if enemy.get(&"role") == ROLE_BRUTE:
+			var scale: float = enemy.call(&"_knockback_scale") if enemy.has_method(&"_knockback_scale") else 1.0
+			knockback = _preset_tune(&"module/wave/brute_knockback") / maxf(scale, 0.01)
+		_strike(enemy, _preset_tune(&"module/wave/damage"), away, knockback, &"wave")
+	_ring(centre, radius, Palette.HERO, TRACE_SEC, 0.2)
+
+
+## The lunge: a flight to the nearest shooter or healer with a clear line (no
+## wall, no pit between), else to the nearest enemy in the cone along the aim,
+## else a blind flight along it; untouchable in the air (Player.launch), it stops
+## at a wall and never over a pit; the blow lands on arrival.
+func _lunge() -> void:
+	_drop_grab()
+	var from := _flat(_player.global_position)
+	var target := lunge_target_from(from, _aim())
+	var direction := _aim()
+	var distance := 0.0
+	if target != null:
+		var offset := _flat(target.global_position) - from
+		if offset.length() >= POINT_BLANK:
+			direction = offset.normalized()
+		var body: float = target.get(&"body_radius") if target.get(&"body_radius") != null else PLAYER_RADIUS
+		distance = maxf(offset.length() - body - PLAYER_RADIUS - LUNGE_GAP, 0.0)
+	else:
+		distance = _clear_run(from, direction, _preset_tune(&"module/lunge/blind_distance"))
+	_lunge_target = target
+	_lunge_start = from
+	_lunge_left = distance / maxf(_preset_tune(&"module/lunge/speed"), 0.1)
+	_lunge_flying = true
+	if is_instance_valid(_lunge_trace):
+		_lunge_trace.queue_free()
+	_lunge_trace = _strip(from, from, PLAYER_RADIUS * 2.0, Palette.HERO, 0.0)
+	if distance > 0.01 and _player.has_method(&"launch"):
+		_player.call(&"launch", direction, distance, _lunge_left)
+	if _lunge_left <= 0.0:
+		_arrive()
+
+
+## Who the lunge from `from` would fly to with the aim `aim`; null: nobody.
+func lunge_target_from(from: Vector3, aim: Vector3) -> Node3D:
+	var best: Node3D = null
+	var best_distance := INF
+	for enemy in _targets():
+		var role: Variant = enemy.get(&"role")
+		if role != ROLE_SHOOTER and role != ROLE_SUPPORT:
+			continue
+		var distance := (_flat(enemy.global_position) - from).length()
+		if distance <= _preset_tune(&"module/lunge/range") and distance < best_distance and clear_line(from, enemy.global_position):
+			best = enemy
+			best_distance = distance
+	if best != null:
+		return best
+	var half := deg_to_rad(_preset_tune(&"module/lunge/cone_deg")) * 0.5
+	for enemy in _targets():
+		var offset := _flat(enemy.global_position) - from
+		var distance := offset.length()
+		if distance > _preset_tune(&"module/lunge/cone_range") or distance >= best_distance:
+			continue
+		if distance >= POINT_BLANK and aim.angle_to(offset / distance) > half:
+			continue
+		if clear_line(from, enemy.global_position):
+			best = enemy
+			best_distance = distance
+	return best
+
+
+## No wall (a `world` body) and no pit between two points on the floor.
+func clear_line(from: Vector3, to: Vector3) -> bool:
+	var a := _flat(from)
+	var b := _flat(to)
+	var query := PhysicsRayQueryParameters3D.create(
+		a + Vector3(0.0, LINE_HEIGHT, 0.0), b + Vector3(0.0, LINE_HEIGHT, 0.0), Layers.WORLD
+	)
+	if not _player.get_world_3d().direct_space_state.intersect_ray(query).is_empty():
+		return false
+	var arena := _arena()
+	if arena == null:
+		return true
+	var length := (b - a).length()
+	var steps := ceili(length / PIT_STEP)
+	for i in range(1, steps):
+		if arena.over_pit(a.lerp(b, float(i) / steps)):
+			return false
+	return true
+
+
+## How far a body flies from `from` along `direction`, `limit` at most, short of
+## a wall or a pit by PIT_MARGIN.
+func _clear_run(from: Vector3, direction: Vector3, limit: float) -> float:
+	var reach := limit
+	var query := PhysicsRayQueryParameters3D.create(
+		from + Vector3(0.0, LINE_HEIGHT, 0.0), from + direction * limit + Vector3(0.0, LINE_HEIGHT, 0.0), Layers.WORLD
+	)
+	var hit := _player.get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		reach = maxf((_flat(hit["position"]) - from).length() - PIT_MARGIN, 0.0)
+	var arena := _arena()
+	if arena == null:
+		return reach
+	var travelled := 0.0
+	while travelled + PIT_STEP <= reach:
+		if arena.over_pit(from + direction * (travelled + PIT_STEP), PIT_MARGIN):
+			return travelled
+		travelled += PIT_STEP
+	return reach
+
+
+func _advance_lunge(delta: float) -> void:
+	_lunge_left -= delta
+	if is_instance_valid(_lunge_trace) and is_instance_valid(_player):
+		_place_strip(_lunge_trace, _lunge_start, _flat(_player.global_position), PLAYER_RADIUS * 2.0)
+	var flying := _lunge_left > 0.0
+	if not flying and is_instance_valid(_player) and _player.has_method(&"is_launching"):
+		var still: Variant = _player.call(&"is_launching")
+		flying = still is bool and still and _lunge_left > -RAM_GRACE_SEC
+	if not flying:
+		_arrive()
+
+
+## The blow of the lunge where it landed: the target (if it is there), and the
+## rest within the splash.
+func _arrive() -> void:
+	_lunge_flying = false
+	if is_instance_valid(_lunge_trace):
+		_lunge_trace.begin(_lunge_trace.mesh, Color(Palette.HERO, TRACE_ALPHA), TRACE_SEC)
+		_traces.append(_lunge_trace)
+	_lunge_trace = null
+	if not _player_alive():
+		return
+	var here := _flat(_player.global_position)
+	var target := _lunge_target
+	_lunge_target = null
+	if is_instance_valid(target) and _targets().has(target):
+		var body: float = target.get(&"body_radius") if target.get(&"body_radius") != null else PLAYER_RADIUS
+		var offset := _flat(target.global_position) - here
+		if offset.length() <= body + PLAYER_RADIUS + LUNGE_GAP + ARRIVAL_SLACK:
+			var damage := _preset_tune(&"module/lunge/damage")
+			match target.get(&"role"):
+				ROLE_SHOOTER:
+					damage = _preset_tune(&"module/lunge/shooter_damage")
+				ROLE_SUPPORT:
+					damage = _preset_tune(&"module/lunge/healer_damage")
+			_strike(target, damage, offset.normalized() if offset.length() >= POINT_BLANK else _aim(), 0.0, &"lunge")
+		else:
+			target = null
+	var radius := _preset_tune(&"module/lunge/splash_radius")
+	for enemy in _targets():
+		if enemy == target:
+			continue
+		var offset := _flat(enemy.global_position) - here
+		if offset.length() > radius:
+			continue
+		var away := _aim() if offset.length() < POINT_BLANK else offset.normalized()
+		_strike(enemy, _preset_tune(&"module/lunge/splash_damage"), away, _preset_tune(&"module/lunge/splash_knockback"), &"lunge")
+	_ring(here, radius, Palette.HERO, TRACE_SEC, 0.4)
+
+
+## The stun: everyone in the cone along the aim is stunned and their attack begun
+## is dropped (the brute's windup, charge and grab too), with a little damage.
+func _stun_cone() -> void:
+	var centre := _flat(_player.global_position)
+	var aim := _aim()
+	var reach := _preset_tune(&"module/stun/range")
+	var half := deg_to_rad(_preset_tune(&"module/stun/cone_deg")) * 0.5
+	for enemy in _targets():
+		var offset := _flat(enemy.global_position) - centre
+		var distance := offset.length()
+		if distance > reach:
+			continue
+		var towards := aim
+		if distance >= POINT_BLANK:
+			towards = offset / distance
+			if aim.angle_to(towards) > half:
+				continue
+		_strike(enemy, _preset_tune(&"module/stun/damage"), towards, 0.0, &"stun")
+		_stun(enemy, _preset_tune(&"module/stun/seconds"))
+	_sector(centre, aim, reach, half, Palette.HERO)
+
+
+## Q of steps 2 and 3: the hero is busy with the drum (rules §3а.3).
+func _on_skip_locked(seconds: float) -> void:
+	if _player_alive() and _player.has_method(&"stun"):
+		_player.call(&"stun", seconds)
+
+
+func _arena() -> Arena:
+	if not is_inside_tree():
+		return null
+	return get_tree().get_first_node_in_group(Arena.GROUP) as Arena
+
+
+func _preset_tune(key: StringName) -> float:
+	return Tuning.f(key, PRESET_TUNING[key])
 
 
 # --- the modules ---------------------------------------------------------------

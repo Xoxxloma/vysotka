@@ -7,14 +7,15 @@ const ROULETTE := 0.0
 const REVOLVER := 1.0
 const BLACK := 6
 ## Section 3.3 and 3.11.
-const COOLDOWN := 10.0
-const SPIN_LOCK := 3.0
+## Rules §3а: 6 s after a shot (it was 10), R locks for 1.5 s (it was 3).
+const COOLDOWN := 6.0
+const SPIN_LOCK := 1.5
 const DAMAGE_KEY := &"player/damage_scale"
 const DAMAGE_TAKEN_KEY := &"player/damage_taken_scale"
 ## The knobs these tests lean on, at the starting values of the rules.
 const KNOBS: Dictionary[StringName, float] = {
-	&"drum/cooldown": 10.0,
-	&"drum/spin_cooldown": 3.0,
+	&"drum/cooldown": 6.0,
+	&"drum/spin_cooldown": 1.5,
 	&"drum/mode": 0.0,
 	&"drum/peek": 0.0,
 	&"drum/enabled": 1.0,
@@ -90,6 +91,8 @@ func _rng(seed_value: int) -> RandomNumberGenerator:
 
 ## A controller in the tree, not started yet.
 func _controller(mode: float = ROULETTE, peek: bool = false) -> DrumController:
+	# The drum as it was before the presets (rules §3а: drum/preset -1): these are its tests.
+	Tuning.set_value(&"drum/preset", -1.0)
 	_reset_knobs()
 	Tuning.set_value(&"drum/mode", mode)
 	Tuning.set_value(&"drum/peek", 1.0 if peek else 0.0)
@@ -755,3 +758,9 @@ func test_captions_say_why_a_shot_misfired_and_what_a_glitch_does() -> bool:
 	check_eq(recorder.captions[1], ["СБОЙ · ток + ярость", &"glitch"], "the glitch of psychosis 70")
 	_reset_knobs()
 	return true
+
+
+func cleanup() -> void:
+	super.cleanup()
+	# After the nodes are queued away: no overlay of this test starts a run for it.
+	Tuning.set_value(&"drum/preset", 1.0)
