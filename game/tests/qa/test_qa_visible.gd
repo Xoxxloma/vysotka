@@ -203,3 +203,47 @@ func test_every_living_enemy_of_a_stage_a_room_is_seen_while_it_lives() -> bool:
 	check(first_unseen.is_empty(), "every living enemy of 1·1 is seen while it lives: %s" % first_unseen)
 	await finish()
 	return true
+
+
+## The second guess at the invisible enemies: a creep without a token circling
+## the hero goes behind a wall. The hero in each corner, 7 creeps after him: for
+## 6 s every creep stays inside the room (its body within the walls).
+func test_with_the_hero_in_a_corner_7_creeps_stay_inside_the_room() -> bool:
+	await _setup(4105, {&"player/max_hp": 100000.0})
+	# The room's floor inside its walls (the arena stands at the origin).
+	var inside: Rect2 = arena.get_bounds()
+	for corner: Vector2 in [Vector2(0.06, 0.06), Vector2(0.94, 0.06), Vector2(0.06, 0.94), Vector2(0.94, 0.94)]:
+		for enemy in waves.get_enemies():
+			enemy.queue_free()
+		await physics_frames(2)
+		var at := Vector3(inside.position.x + inside.size.x * corner.x, 0.0, inside.position.y + inside.size.y * corner.y)
+		place_player(at)
+		var creeps: Array[Enemy] = []
+		# 7 creeps round the hero on the floor - not over the shaft (the test's own spawn).
+		var tried := 0
+		while creeps.size() < 7 and tried < 40:
+			var angle := TAU * float(tried) / 14.0
+			tried += 1
+			var spot := at + Vector3(cos(angle), 0.0, sin(angle)) * 5.0
+			spot.x = clampf(spot.x, inside.position.x + 1.0, inside.end.x - 1.0)
+			spot.z = clampf(spot.z, inside.position.y + 1.0, inside.end.y - 1.0)
+			if arena.shaft_at(spot) or EnvTargets.hatch_at(arena, spot):
+				continue
+			creeps.append(spawn(&"creep", spot, true))
+		check_eq(creeps.size(), 7, "control: 7 creeps on the floor")
+		var outside := ""
+		var until := clock.now + 6.0
+		while clock.now < until and outside.is_empty():
+			place_player(at)
+			await physics_frames(1)
+			for creep in creeps:
+				var p := Vector2(creep.global_position.x, creep.global_position.z)
+				if not inside.grow(-creep.body_radius + 0.05).has_point(p):
+					outside = "%s at %s (the room %s), state %s" % [creep.name, p, inside, (creep as Creep).state]
+					break
+		check(outside.is_empty(), "the hero in the corner %s: every creep stays inside the room: %s" % [corner, outside])
+		for creep in creeps:
+			check(unseen(creep).is_empty() or not is_instance_valid(creep), "and is seen: %s" % unseen(creep))
+	await finish()
+	return true
+
