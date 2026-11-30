@@ -36,6 +36,14 @@ $outDir = Join-Path $root "build\windows"
 $exe = Join-Path $outDir "vysotka.exe"
 $zip = Join-Path $root "build\vysotka-windows.zip"
 $needed = @("windows_release_x86_64.exe", "windows_release_x86_64_console.exe", "version.txt")
+# What the export makes in build\windows. Nothing else there is touched or
+# zipped: the author plays from that folder, and the game keeps its run logs
+# (logs\) and settings (tuning.cfg, host.cfg) next to the exe.
+$exportExtensions = @(".exe", ".pck", ".dll")
+function Get-ExportFiles([string]$dir) {
+    if (-not (Test-Path $dir)) { return ,@() }
+    return ,@(Get-ChildItem $dir -File | Where-Object { $_.Extension -in $exportExtensions })
+}
 
 function Fail([string]$message) {
     Write-Host "BUILD FAILED: $message"
@@ -102,8 +110,8 @@ if ($Commit) {
                     # Only what the export made: build\windows also holds the author's
                     # run logs (logs\) and settings (tuning.cfg, host.cfg), kept as they are.
                     New-Item -ItemType Directory -Force $outDir | Out-Null
-                    Get-ChildItem (Join-Path $work "build\windows") -File |
-                        Where-Object { $_.Extension -in @(".exe", ".pck", ".dll") } |
+                    Get-ExportFiles $outDir | ForEach-Object { Remove-Item $_.FullName -Force }
+                    Get-ExportFiles (Join-Path $work "build\windows") |
                         ForEach-Object { Copy-Item $_.FullName (Join-Path $outDir $_.Name) -Force }
                     Copy-Item (Join-Path $work "build\vysotka-windows.zip") $zip -Force
                     Set-Content -Path (Join-Path $buildRoot "commit.txt") -Value $hash -Encoding Ascii
@@ -159,9 +167,9 @@ if ($missing) {
 $version = (Get-Content (Join-Path $templatesDir "version.txt") -TotalCount 1).Trim()
 if ($version -ne $templateVersion) { Fail "templates are version '$version', the editor needs '$templateVersion'" }
 
-# 3. Export.
-if (Test-Path $outDir) { Remove-Item -Recurse -Force $outDir }
+# 3. Export. Only the files of the last export go: the author's logs and settings stay.
 New-Item -ItemType Directory -Force $outDir | Out-Null
+Get-ExportFiles $outDir | ForEach-Object { Remove-Item $_.FullName -Force }
 $exportLog = Join-Path $root "build\export.log"
 & $godot --headless --path $game --export-release "Windows Desktop" $exe *> $exportLog
 if ($LASTEXITCODE -ne 0) {
@@ -200,7 +208,8 @@ if (Test-Path $zip) { Remove-Item $zip }
 $zipped = $false
 for ($attempt = 1; $attempt -le 15 -and -not $zipped; $attempt++) {
     try {
-        Compress-Archive -Path (Join-Path $outDir "*") -DestinationPath $zip -ErrorAction Stop
+        # The files of the export only: the author's logs and settings are no part of the game.
+        Compress-Archive -LiteralPath (Get-ExportFiles $outDir | ForEach-Object { $_.FullName }) -DestinationPath $zip -ErrorAction Stop
         $zipped = $true
     } catch {
         if (Test-Path $zip) { Remove-Item $zip -ErrorAction SilentlyContinue }
