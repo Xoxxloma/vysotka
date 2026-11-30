@@ -33,7 +33,8 @@ func test_shaft_is_3_by_3_m_at_the_far_wall_black_with_a_white_and_black_rim() -
 	var colours: Array[Color] = []
 	for node in arena.find_children("*", "MeshInstance3D", true, false):
 		var mesh := (node as MeshInstance3D).mesh
-		if mesh == null:
+		# An empty ImmediateMesh (a telegraph at rest: the pipe's jet line) has no surface.
+		if mesh == null or mesh.get_surface_count() == 0:
 			continue
 		var material := mesh.surface_get_material(0) as StandardMaterial3D
 		if material == null:
