@@ -218,11 +218,12 @@ func test_with_the_hero_in_a_corner_7_creeps_stay_inside_the_room() -> bool:
 	await _setup(4105, {&"player/max_hp": 100000.0, &"ai/melee_tokens": 0.0})
 	# The room's floor inside its walls (the arena stands at the origin).
 	var inside: Rect2 = arena.get_bounds()
-	for corner: Vector2 in [Vector2(0.06, 0.06), Vector2(0.94, 0.06), Vector2(0.06, 0.94), Vector2(0.94, 0.94)]:
+	# The hero 0.9 m off both walls of a corner: never on a creep pressed there.
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 		for enemy in waves.get_enemies():
 			enemy.queue_free()
 		await physics_frames(2)
-		var at := Vector3(inside.position.x + inside.size.x * corner.x, 0.0, inside.position.y + inside.size.y * corner.y)
+		var at := Vector3(inside.get_center().x + corner.x * (inside.size.x * 0.5 - 0.9), 0.0, inside.get_center().y + corner.y * (inside.size.y * 0.5 - 0.9))
 		place_player(at)
 		var creeps: Array[Enemy] = []
 		# 7 creeps round the hero on the floor - not over the shaft (the test's own spawn).
@@ -274,9 +275,12 @@ func test_two_enemies_at_one_point_stay_on_the_floor() -> bool:
 	var b := spawn(&"creep", Vector3(2.0, 0.0, 2.0))
 	await game_seconds(1.0)
 	var highest := maxf(a.global_position.y, b.global_position.y)
-	# ДЕФЕКТ Q-12: два врага в одной точке расталкиваются вверх и улетают живыми
-	# (около 77 м за 1 с) - живые невидимые враги из демо автора.
-	check(highest > 2.5, "ДЕФЕКТ Q-12: two creeps at one point should stay on the floor; they fly up: %.1f m in 1 s" % highest)
+	# Q-12, closed in 53836a9: the two are parted across the floor and kept on it.
+	check(highest < 0.01, "Q-12: two creeps at one point stay on the floor: %.3f m" % highest)
+	var room: Rect2 = arena.get_bounds()
+	for creep in [a, b]:
+		check(room.has_point(Vector2(creep.global_position.x, creep.global_position.z)), "Q-12: and inside the room: %s" % creep.global_position)
+	check(flat_distance(a.global_position, b.global_position) > 0.3, "Q-12: and are parted across it: %.2f m apart" % flat_distance(a.global_position, b.global_position))
 	await finish()
 	return true
 

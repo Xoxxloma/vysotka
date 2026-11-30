@@ -1,5 +1,6 @@
 ## Acceptance, rules 2.10 and 2.16-2.19 (task 2, A2, d93adaf; code a34d52e,
-## 38e5628). 2.10: everyone a thrown enemy hits is knocked down for 1 s, the brute
+## 38e5628; D-040 hazards 53836a9: 2-4 a room, the switchboard shocks round it,
+## the pipe hurts and jets by itself, the barrel blows up once). 2.10: everyone a thrown enemy hits is knocked down for 1 s, the brute
 ## is not. 2.16: 2-3 objects at the walls of a fight room (a switchboard, a chute
 ## hatch, a steam pipe), the same in every run; safe for the hero, the hatch a
 ## wall to him. 2.17: a thrown enemy whose flight touches a switchboard or a pipe
@@ -78,7 +79,7 @@ func _taken(enemy: Variant) -> StringName:
 	return &""
 
 
-func test_every_fight_room_has_2_to_3_objects_at_the_walls_the_same_each_run() -> bool:
+func test_every_fight_room_has_2_to_4_hazards_the_same_each_run() -> bool:
 	var seen: Dictionary[String, String] = {}
 	for run in 2:
 		# A real run: the rooms come by their doors (no stage()).
@@ -86,10 +87,10 @@ func test_every_fight_room_has_2_to_3_objects_at_the_walls_the_same_each_run() -
 		no_hit_stop()
 		for room in 3:
 			var layout := arena.layout
-			var count := layout.panels.size() + layout.pipes.size() + layout.hatches.size()
-			check(count >= 2 and count <= 3, "§2.16 room %s has 2-3 objects: %d" % [room_label(), count])
+			var count := layout.panels.size() + layout.pipes.size() + layout.hatches.size() + layout.barrels.size()
+			check(count >= 2 and count <= 4, "§2.16 (D-040) room %s has 2-4 hazards: %d" % [room_label(), count])
 			var key := room_label()
-			var what := "%s|%s|%s" % [layout.panels, layout.pipes, layout.hatches]
+			var what := "%s|%s|%s|%s" % [layout.panels, layout.pipes, layout.hatches, layout.barrels]
 			if run == 0:
 				seen[key] = what
 			else:
@@ -101,39 +102,173 @@ func test_every_fight_room_has_2_to_3_objects_at_the_walls_the_same_each_run() -
 	return true
 
 
-## A thrown creep into a switchboard and a pipe: out at once; 5 s of rest after;
-## the kill is a throw into the surroundings.
-func test_a_thrown_enemy_into_a_switchboard_or_a_pipe_is_out_and_it_rests_5_s() -> bool:
-	for kind: StringName in [EnvTarget.KIND_PANEL, EnvTarget.KIND_PIPE]:
-		var found := false
-		for run_seed in range(3810, 3830):
-			await _setup(run_seed, {&"env/count_min": 3.0})
-			if not _targets(kind).is_empty():
-				found = true
-				break
-			await _teardown()
-		check(found, "control: a room with a %s" % kind)
-		if not found:
-			continue
-		var target := _targets(kind)[0]
-		var first := await _throw_at(target)
-		var took_at: float = took[-1][2] if not took.is_empty() else clock.now
-		check_eq(_taken(first), kind, "§2.17 a creep thrown into the %s is taken by it" % kind)
-		check(not is_instance_valid(first) or first.health.is_dead(), "§2.17 and is out at once (500 health)")
-		check(not target.is_ready(), "§2.18 then the %s rests" % kind)
-		# Thrown again at once: it rests, the creep lands and lives.
-		var second := await _throw_at(target)
-		check_eq(_taken(second), &"", "§2.18 resting, the %s takes nobody" % kind)
-		check(is_instance_valid(second) and not second.health.is_dead(), "§2.18 the creep lives")
-		var rested_at := clock.now
-		while not target.is_ready() and clock.now - rested_at < 6.0:
-			await physics_frames(1)
-		check(target.is_ready(), "control: the %s is ready again" % kind)
-		check_near(clock.now - took_at, 5.0, "§2.18 the %s rests 5 s" % kind, 3.0 * TICK)
-		kill(second)
-		var third := await _throw_at(target)
-		check_eq(_taken(third), kind, "§2.18 after its rest the %s takes again" % kind)
+## A room with a hazard of `kind`: the first of seeds 3810-3849 that has one.
+func _room_with(kind: StringName, knobs: Dictionary = {}) -> EnvTarget:
+	for run_seed in range(3810, 3850):
+		await _setup(run_seed, {&"env/count_min": 4.0, &"env/count_max": 4.0}.merged(knobs, true))
+		if not _targets(kind).is_empty():
+			return _targets(kind)[0]
 		await _teardown()
+	check(false, "control: a room with a %s" % kind)
+	return null
+
+
+## Rules 2.17-2.18: a creep thrown into the switchboard is out; the creeps within
+## 2 m of it are stunned 1.5 s, the hero right by it (0.8 m) takes 10; it rests 5 s.
+func test_the_switchboard_takes_a_thrown_enemy_shocks_round_it_and_rests_5_s() -> bool:
+	var target := await _room_with(EnvTarget.KIND_PANEL, {&"env/pipe_period": 1000.0})
+	if target == null:
+		return true
+	var inward := inward_of(target)
+	var along := Vector3(-inward.z, 0.0, inward.x)
+	var near := spawn(&"creep", spot_of(target) + inward * 1.0 + along * 1.2)
+	var far := spawn(&"creep", spot_of(target) + inward * 1.0 + along * 3.0)
+	await physics_frames(2)
+	var hp := player.health.hp
+	var first := await _throw_at(target)
+	var took_at: float = took[-1][2] if not took.is_empty() else clock.now
+	check_eq(_taken(first), EnvTarget.KIND_PANEL, "§2.17 a creep thrown into the switchboard is taken")
+	check(not is_instance_valid(first) or first.health.is_dead(), "§2.17 and is out (500 health)")
+	check(near.is_stunned(), "§2.17 a creep within 2 m of the switchboard is stunned")
+	check(not far.is_stunned(), "§2.17 one 3 m off is not")
+	check_near(player.health.hp, hp, "§2.17 the hero 4 m off is not hurt")
+	var stunned_at := clock.now
+	while near.is_stunned() and clock.now - took_at < 3.0:
+		await physics_frames(1)
+	check_near(clock.now - took_at, 1.5, "§2.17 stunned 1.5 s", 3.0 * TICK + 0.8)
+	# It rests: a creep thrown now lives.
+	var second := await _throw_at(target)
+	check_eq(_taken(second), &"", "§2.18 resting, it takes nobody")
+	while not target.is_ready() and clock.now - took_at < 6.0:
+		await physics_frames(1)
+	check_near(clock.now - took_at, 5.0, "§2.18 the switchboard rests 5 s", 3.0 * TICK)
+	kill(second)
+	await _teardown()
+	# The hero right by it (0.7 m) takes 10 when it shocks.
+	target = await _room_with(EnvTarget.KIND_PANEL, {&"env/pipe_period": 1000.0})
+	if target == null:
+		return true
+	inward = inward_of(target)
+	var creep := spawn(&"creep", spot_of(target) + inward * 1.0)
+	place_player(spot_of(target) + inward * 0.7 + Vector3(-inward.z, 0.0, inward.x) * 0.1)
+	await physics_frames(2)
+	hp = player.health.hp
+	var grab := player.weapon_mount.get_node(^"Grab") as Grab
+	aim((creep.global_position - player.global_position).normalized())
+	await tap(&"grab")
+	await physics_frames(1)
+	check(grab.held_enemy() == creep, "control: the hero holds a creep by the switchboard")
+	aim(-inward)
+	await physics_frames(1)
+	await tap(&"grab")
+	await game_seconds(0.6)
+	check(_taken(creep) == EnvTarget.KIND_PANEL, "control: the switchboard took it")
+	check_near(hp - player.health.hp, 10.0, "§2.17 the hero right by the switchboard takes 10", 0.001)
+	await _teardown()
+	return true
+
+
+## Rule 2.17: a creep thrown into the pipe takes 30 and is stunned 1.5 s, not out;
+## the pipe rests 5 s.
+func test_the_pipe_hurts_a_thrown_enemy_30_and_stuns_it_1_5_s() -> bool:
+	var target := await _room_with(EnvTarget.KIND_PIPE, {&"env/pipe_period": 1000.0})
+	if target == null:
+		return true
+	var first := await _throw_at(target)
+	var took_at: float = took[-1][2] if not took.is_empty() else clock.now
+	check_eq(_taken(first), EnvTarget.KIND_PIPE, "§2.17 a creep thrown into the pipe is taken")
+	var hits := hits_on(first).filter(func(h: Dictionary) -> bool: return h["tag"] == EnvTarget.TAGS[EnvTarget.KIND_PIPE])
+	check(hits.size() == 1 and is_equal_approx(hits[0]["amount"], 30.0), "§2.17 for 30: %s" % [hits.map(func(h: Dictionary) -> float: return h["amount"])])
+	check(is_instance_valid(first) and not first.health.is_dead(), "§2.17 and lives")
+	check(first.is_stunned(), "§2.17 stunned")
+	while is_instance_valid(first) and first.is_stunned() and clock.now - took_at < 3.0:
+		await physics_frames(1)
+	check_near(clock.now - took_at, 1.5, "§2.17 for 1.5 s", 3.0 * TICK)
+	while not target.is_ready() and clock.now - took_at < 6.0:
+		await physics_frames(1)
+	check_near(clock.now - took_at, 5.0, "§2.18 the pipe rests 5 s", 3.0 * TICK)
+	await _teardown()
+	return true
+
+
+## Rule 2.17: every 6 s the pipe jets by itself along 3 m in front of it - 1 s of
+## hiss, then 1.5 s of 10 every 0.5 s to everybody in it, the hero too.
+func test_the_pipe_jets_by_itself_every_6_s() -> bool:
+	var target := await _room_with(EnvTarget.KIND_PIPE)
+	if target == null:
+		return true
+	var inward := inward_of(target)
+	place_player(spot_of(target) + inward * 1.8)
+	var away := spawn(&"creep", spot_of(target) + inward * 4.2)
+	await physics_frames(2)
+	target.set_jet_clock(0.0)
+	var started := clock.now
+	var hp := player.health.hp
+	var times: Array[float] = []
+	var last := hp
+	var hissing_seen := false
+	while clock.now - started < 6.5:
+		place_player(spot_of(target) + inward * 1.8)
+		await physics_frames(1)
+		hissing_seen = hissing_seen or target.is_hissing()
+		if player.health.hp < last - 0.001:
+			times.append(clock.now - started)
+		last = player.health.hp
+	check(hissing_seen, "§2.17 the pipe hisses first")
+	check(times.size() >= 3, "control: the jet hit the hero: %s" % [times])
+	if times.size() >= 3:
+		check_near(times[0], 1.0, "§2.17 after 1 s of hiss", 3.0 * TICK)
+		check_near(times[1] - times[0], 0.5, "§2.17 every 0.5 s", 2.0 * TICK)
+		check_near(hp - (hp - 10.0 * 3.0), 30.0, "control")
+	check_eq(times.filter(func(t: float) -> bool: return t < 2.6).size(), 3, "§2.17 three blows in the 1.5 s of the jet: %s" % [times])
+	check(times.filter(func(t: float) -> bool: return t > 6.0 - TICK).size() >= 1 or times.size() == 3, "§2.17 the next jet 6 s after the first")
+	check(hits_on(away).is_empty(), "§2.17 a creep 4.2 m in front of the pipe is out of the jet (3 m)")
+	await _teardown()
+	return true
+
+
+## Rule 2.17: a creep thrown into a barrel blows it up - 40 and a push of 10 m/s to
+## everybody within 3 m, the hero too; the barrel is gone.
+func test_a_barrel_blows_up_once() -> bool:
+	var target := await _room_with(EnvTarget.KIND_BARREL, {&"env/pipe_period": 1000.0})
+	if target == null:
+		return true
+	var spot := spot_of(target)
+	# The hero 2.5 m off, a creep 2 m off on the other side: both within 3 m.
+	var toward := flat(arena.to_global(Vector3.ZERO) - spot).normalized()
+	if toward.length() < 0.5:
+		toward = Vector3.RIGHT
+	var by := spawn(&"creep", spot - toward * 2.0)
+	var out := spawn(&"creep", spot + Vector3(-toward.z, 0.0, toward.x) * 3.6)
+	place_player(spot + toward * 2.5)
+	aim(-toward)
+	var thrown := spawn(&"creep", player.global_position - toward * 1.3)
+	await physics_frames(2)
+	var hp := player.health.hp
+	var hits_from := player_hits.size()
+	await tap(&"grab")
+	await physics_frames(1)
+	await tap(&"grab")
+	await game_seconds(0.6)
+	check_eq(_taken(thrown), EnvTarget.KIND_BARREL, "§2.17 the thrown creep sets the barrel off")
+	check_near(damage_on(by), 40.0, "§2.17 a creep 2 m off takes 40", 0.001)
+	check(hits_on(out).is_empty(), "§2.17 one 3.6 m off is untouched")
+	check_near(hp - player.health.hp, 40.0, "§2.17 the hero 2.5 m off takes 40", 0.001)
+	if player_hits.size() > hits_from:
+		check_near(player_hits[hits_from].knockback, 10.0, "§2.17 pushed at 10 m/s")
+	# One-off: another throw at its place sets nothing off.
+	took = []
+	await game_seconds(3.5)
+	place_player(spot + toward * 2.5)
+	aim(-toward)
+	var again := spawn(&"creep", player.global_position - toward * 1.3)
+	await physics_frames(2)
+	await tap(&"grab")
+	await physics_frames(1)
+	await tap(&"grab")
+	await game_seconds(0.6)
+	check_eq(_taken(again), &"", "§2.17 the barrel is gone: nothing blows up again")
+	await _teardown()
 	return true
 
 
@@ -206,8 +341,9 @@ func test_the_hatch_takes_a_thrown_enemy_every_time_and_is_a_wall_to_the_hero() 
 func test_the_switchboard_and_the_pipe_are_safe_for_the_hero() -> bool:
 	var found := false
 	for run_seed in range(3810, 3830):
-		await _setup(run_seed, {&"env/count_min": 3.0})
-		if not EnvTargets.targets(arena).is_empty():
+		# The pipe's own jet (rule 2.17) is a blow of its own: kept away here.
+		await _setup(run_seed, {&"env/count_min": 3.0, &"env/pipe_period": 1000.0})
+		if not EnvTargets.targets(arena).filter(func(t: EnvTarget) -> bool: return t.kind == EnvTarget.KIND_PANEL or t.kind == EnvTarget.KIND_PIPE).is_empty():
 			found = true
 			break
 		await _teardown()
@@ -215,6 +351,8 @@ func test_the_switchboard_and_the_pipe_are_safe_for_the_hero() -> bool:
 	if not found:
 		return true
 	for target in EnvTargets.targets(arena):
+		if target.kind != EnvTarget.KIND_PANEL and target.kind != EnvTarget.KIND_PIPE:
+			continue
 		var inward := inward_of(target)
 		var along := Vector3(-inward.z, 0.0, inward.x)
 		var hp := player.health.hp

@@ -737,6 +737,10 @@ func owner_of(node: Node) -> StringName:
 	while walker != null and walker != main:
 		if walker is Rivet:
 			return &"danger"
+		# The jet line of a pipe on the floor (rules 10.8, 27f1ee4): a hazard's
+		# telegraph that hurts the hero is danger; the object itself is the world.
+		if walker.name == &"JetMark" and walker.get_parent() is EnvTarget:
+			return &"danger"
 		# A corpse (D-037, 3dd03ba) is the model its character left: an enemy's lies
 		# beside the enemies, the hero's beside him.
 		if walker.is_in_group(CharacterVisual.CORPSES_GROUP):
