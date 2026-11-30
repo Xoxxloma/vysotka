@@ -9,8 +9,9 @@
 ## What the enemy does in the hands, in the air and at the end of the flight is
 ## the enemy's own business (Enemy.grab / release / throw_along).
 ##
-## Knobs for the author's choice, neutral by default (the game as it was): as a
-## hold runs out the enemy breaks free and shoves the owner at
+## The limits of the grab (rules 2.9, D-040, on by default since the author's
+## demo; 0 gives back the grab before it): as a hold runs out the enemy breaks
+## free and shoves the owner at
 ## `grab/break_push`, and the owner is open for `grab/break_open` (no dash, no
 ## punch: Player.open_for); after a throw or a hold run out the next grab waits
 ## `grab/cooldown` (after a hold run out never less than `grab/break_cooldown`);
@@ -24,18 +25,18 @@ const TUNING: Dictionary[StringName, float] = {
 	## After a grab that took nobody (or was refused) the next one waits this long.
 	&"grab/miss_cooldown": 0.4,
 	&"grab/move_scale": 0.7,
-	&"grab/hold_max": 3.0,
+	&"grab/hold_max": 2.5,
 	## After a hold that ran out of time the next grab waits at least this long.
 	&"grab/break_cooldown": 1.0,
 	&"grab/buffer": 0.1,
 	## As a hold runs out: the enemy shoves the owner away at this speed (m/s).
-	&"grab/break_push": 0.0,
+	&"grab/break_push": 6.0,
 	## And the owner is open this long: no dash, no punch.
-	&"grab/break_open": 0.0,
+	&"grab/break_open": 0.4,
 	## After a throw or a hold that ran out the next grab waits this long.
-	&"grab/cooldown": 0.0,
+	&"grab/cooldown": 3.0,
 	## 1: a bar over the held enemy shows the hold left.
-	&"grab/hold_bar": 0.0,
+	&"grab/hold_bar": 1.0,
 }
 const ENEMY_GROUP := &"enemies"
 ## Reasons of Events.grab_ended.

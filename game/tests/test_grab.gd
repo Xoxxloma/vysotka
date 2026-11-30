@@ -97,7 +97,8 @@ func test_numbers_come_from_the_rules() -> bool:
 	await physics_frames(2)
 	var expected: Dictionary[StringName, float] = {
 		&"grab/range": 2.2, &"grab/arc_deg": 160.0, &"grab/miss_cooldown": 0.4,
-		&"grab/move_scale": 0.7, &"grab/hold_max": 3.0, &"grab/break_cooldown": 1.0,
+		&"grab/move_scale": 0.7, &"grab/hold_max": 2.5, &"grab/break_cooldown": 1.0,
+		&"grab/break_push": 6.0, &"grab/break_open": 0.4, &"grab/cooldown": 3.0, &"grab/hold_bar": 1.0,
 		&"throw/damage": 25.0, &"throw/distance": 6.0, &"throw/speed": 18.0,
 		&"throw/hit_knockback": 8.0, &"throw/knockdown": 1.0,
 	}
@@ -344,24 +345,23 @@ func _becomes(condition: Callable, max_frames: int) -> bool:
 	return condition.call()
 
 
-func test_hold_runs_out_after_three_seconds() -> bool:
+func test_hold_runs_out_after_two_and_a_half_seconds() -> bool:
 	_begin()
 	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -1.5))
 	await physics_frames(2)
 	_grab.try_grab()
-	await seconds(2.9)
-	check(_grab.is_holding(), "still held at 2.9 s")
+	await seconds(2.4)
+	check(_grab.is_holding(), "still held at 2.4 s")
 	await seconds(0.2)
-	check(not _grab.is_holding(), "let go at 3 s")
-	check(not creep.is_held() and not creep.is_thrown(), "the enemy stands where it was")
+	check(not _grab.is_holding(), "let go at 2.5 s")
+	check(not creep.is_held() and not creep.is_thrown(), "the enemy stands where it broke free")
 	check_eq(_log, PackedStringArray(["started", "ended:timeout"]), "Events.grab_ended says timeout")
-	# Rules: after a hold that ran out the grab is away for 1 s.
+	# Rules 2.9: after a hold that ran out the grab is away for grab/cooldown, 3 s.
 	check(not _grab.try_grab(), "the grab does not act right after")
-	await seconds(0.8)
-	check(not _grab.try_grab(), "nor 0.9 s after")
-	await seconds(0.2)
-	check(_grab.try_grab(), "1.1 s after it does")
-	check(creep.is_held(), "and takes the creep again")
+	await seconds(2.7)
+	check(not _grab.try_grab(), "nor 2.8 s after")
+	await seconds(0.3)
+	check(_grab.cooldown_left() <= 0.0, "3.1 s after it is ready")
 	_end()
 	return true
 
@@ -523,15 +523,11 @@ func test_grab_action_grabs_and_throws() -> bool:
 
 # --- the author's choice of the grab, behind knobs (neutral by default) ----------------
 
-func test_the_new_knobs_are_neutral_by_default() -> bool:
+## The grab before D-040, for a session that compares: the knobs at 3, 0, 0, 0, 0.
+func test_the_knobs_at_their_old_values_give_the_old_grab() -> bool:
 	_begin()
-	var expected: Dictionary[StringName, float] = {
-		&"grab/hold_max": 3.0, &"grab/break_cooldown": 1.0, &"grab/miss_cooldown": 0.4,
-		&"grab/break_push": 0.0, &"grab/break_open": 0.0, &"grab/cooldown": 0.0, &"grab/hold_bar": 0.0,
-	}
-	for key: StringName in expected:
-		check(Tuning.has_key(key), "`%s` is registered" % key)
-		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
+	for knob: Array in [[&"grab/hold_max", 3.0], [&"grab/break_push", 0.0], [&"grab/break_open", 0.0], [&"grab/cooldown", 0.0], [&"grab/hold_bar", 0.0]]:
+		Tuning.add_modifier(&"test", knob[0], Tuning.Op.SET, knob[1])
 	# The hold runs out as it did: no push, not open, 1 s to the next grab.
 	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -1.5))
 	await physics_frames(2)
@@ -559,10 +555,9 @@ func test_the_new_knobs_are_neutral_by_default() -> bool:
 	return true
 
 
-func test_the_proposed_values_of_the_author() -> bool:
+## Rules 2.9 (D-040): the limits of the grab by default.
+func test_the_limits_of_the_grab_by_default() -> bool:
 	_begin()
-	for knob: Array in [[&"grab/hold_max", 2.5], [&"grab/break_push", 6.0], [&"grab/break_open", 0.4], [&"grab/cooldown", 3.0], [&"grab/hold_bar", 1.0]]:
-		Tuning.add_modifier(&"test", knob[0], Tuning.Op.SET, knob[1])
 	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -1.5))
 	await physics_frames(2)
 	check(_grab.try_grab(), "control: the creep is taken")
@@ -616,9 +611,9 @@ func test_the_hud_shows_the_grab_only_with_its_cooldown_on() -> bool:
 	await frames(1)
 	overlay.bind_player(_player)
 	await frames(2)
-	check_near(overlay.hud.get_grab_readiness(), -1.0, "grab/cooldown 0: the overlay shows no grab row")
-	Tuning.add_modifier(&"test", &"grab/cooldown", Tuning.Op.SET, 3.0)
+	check_near(overlay.hud.get_grab_readiness(), 1.0, "grab/cooldown on by default: the row, the grab ready")
+	Tuning.add_modifier(&"test", &"grab/cooldown", Tuning.Op.SET, 0.0)
 	await frames(2)
-	check_near(overlay.hud.get_grab_readiness(), 1.0, "grab/cooldown on: the row, the grab ready")
+	check_near(overlay.hud.get_grab_readiness(), -1.0, "grab/cooldown 0: the overlay shows no grab row")
 	_end()
 	return true
