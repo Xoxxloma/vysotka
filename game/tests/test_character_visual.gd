@@ -88,6 +88,9 @@ func test_the_spot_tells_who_is_who() -> bool:
 	var enemy_spot := _look_of(creep).spot_color
 	var elite_spot := _look_of(elite).spot_color
 	check(hero_spot.g > hero_spot.r * 2.0 and hero_spot.b > hero_spot.r * 2.0, "turquoise under the hero: %s" % hero_spot)
+	check_eq(hero_spot, CharacterVisual.SPOT_COLOR_HERO, "the hero's colour comes from the one constant")
+	check_eq(enemy_spot, CharacterVisual.SPOT_COLOR_ENEMY, "and the enemy's")
+	check_eq(elite_spot, CharacterVisual.SPOT_COLOR_ELITE, "and the elite's")
 	check(enemy_spot.r > enemy_spot.g * 4.0 and enemy_spot.r < 0.6, "dark red under an enemy: %s" % enemy_spot)
 	check(elite_spot.r > 0.7 and elite_spot.g > 0.5 and elite_spot.b < 0.3, "gold under an elite: %s" % elite_spot)
 	return true

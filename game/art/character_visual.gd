@@ -35,9 +35,11 @@ const FLASH_SEC := 0.08
 ## walk of 1.4 m/s and a run of 4.5 m/s at 1.8 m.
 const LIBRARY_WALK_SPEED := 1.4
 const LIBRARY_RUN_SPEED := 4.5
+## The colours of the spot live here only; a scene says whose spot it is (spot_kind).
 const SPOT_COLOR_HERO := Color(0.24, 0.62, 0.6)
 const SPOT_COLOR_ENEMY := Color(0.42, 0.05, 0.04)
 const SPOT_COLOR_ELITE := Color(0.85, 0.65, 0.15)
+enum SpotKind { ENEMY, HERO }
 
 ## Which model: a folder of game/art/characters.
 @export var model_name: StringName = &""
@@ -49,8 +51,9 @@ const SPOT_COLOR_ELITE := Color(0.85, 0.65, 0.15)
 @export var run_animation: String = "Running"
 ## Above this speed of the body the run is played, below it the walk.
 @export var run_from: float = 3.5
-## The spot under the feet.
-@export var spot_color: Color = SPOT_COLOR_ENEMY
+## The spot under the feet: whose it is (the colour follows: hero, enemy, an
+## elite enemy gold), how wide, how strong.
+@export var spot_kind: SpotKind = SpotKind.ENEMY
 @export var spot_radius: float = 0.6
 @export var spot_strength: float = 0.45
 ## A faint light of its own: the floor of the flats is dark, a tint alone sinks in it.
@@ -76,6 +79,8 @@ const CORPSE_SINK_SEC := 0.6
 ## Every corpse is in this group: whoever looks over the scene can tell it from a character.
 const CORPSES_GROUP := &"corpses"
 
+## The colour of the spot, from spot_kind (and the elite).
+var spot_color: Color = SPOT_COLOR_ENEMY
 var model: Node3D
 var animation_player: AnimationPlayer
 var skeleton: Skeleton3D
@@ -117,7 +122,8 @@ func _ready() -> void:
 		_take_model(ArtModel.load_scene(ArtModel.character_path(model_name)))
 	# The capsule stays as it was, with no spot: the spot would tint its foot.
 	if has_model():
-		if host != null and host.get(&"is_elite") == true:
+		spot_color = SPOT_COLOR_HERO if spot_kind == SpotKind.HERO else SPOT_COLOR_ENEMY
+		if spot_kind == SpotKind.ENEMY and host != null and host.get(&"is_elite") == true:
 			spot_color = SPOT_COLOR_ELITE
 		_build_spot()
 		# The character adds parts of its capsule in its own _ready (the bar of an elite).
