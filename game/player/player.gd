@@ -6,6 +6,12 @@
 ## stun() / is_stunned(), speed_scale, set_casing() / get_casing(), launch()
 ## and the child nodes Health, Hurtbox, WeaponMount (Fists and Grab stand under it).
 ## Every tunable number is read from Tuning at the moment it is used.
+##
+## The fall (rules §2.13, D-040): walking, the edge of the shaft and of a chute
+## hatch holds the player (their `rail`); a dash, or a push faster than the
+## walk, carries him over it, and when his centre is over the pit he falls:
+## `hero/fall_damage` and back on the last safe point by the edge
+## (Events.player_fell).
 class_name Player
 extends CharacterBody3D
 
@@ -44,7 +50,21 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"player/aim_plane_height": 0.0,
 	## Multiplier of every hit the player takes, except true damage (psychosis lowers it).
 	&"player/damage_taken_scale": 1.0,
+	## The fall over an edge (rules §2.13, D-040): its damage, past every guard.
+	&"hero/fall_damage": 25.0,
 }
+## The tag of the fall's hit.
+const FALL_TAG := &"fall"
+## The body's radius, and how far past it off a pit a safe point is.
+const BODY_RADIUS := 0.4
+const SAFE_MARGIN := 0.15
+## Faster than the walk by this much, the player is pushed: the edge lets him over.
+const PUSH_MARGIN := 0.5
+## Out of the dash and the push, his body this deep over the edge (wedged
+## between a pit and a wall, or left there by a dash): the edge puts him back.
+const OVER_EDGE := 0.1
+## The arena's group (Enemy.ARENA_GROUP).
+const ARENA_GROUP := &"arena"
 
 ## False stops movement, dash and aim input (death, cutscenes). A dash in progress finishes.
 var control_enabled: bool = true
@@ -58,6 +78,9 @@ var _has_aim_point: bool = false
 var _aim_override: Vector3 = Vector3.ZERO
 ## Game time in seconds, advanced in the physics step, so buffers freeze with the game.
 var _clock: float = 0.0
+## The last point the player stood on clear of every pit (the fall brings him
+## back there); INF before the first.
+var _safe_point: Vector3 = Vector3.INF
 
 var _dash_pressed_at: float = -INF
 var _dashing: bool = false
@@ -172,10 +195,13 @@ func _physics_process(delta: float) -> void:
 		_dash_pressed_at = -INF
 	if not _dashing and _can_start_dash():
 		_start_dash(input_direction)
+	# Walking, the edge holds; a dash or a push carries over it (rules §2.13).
+	collision_mask = _body_mask & ~Layers.RAIL if _dashing or _is_pushed() else _body_mask
 	if _dashing:
 		_dash_step(delta)
 	else:
 		_walk_step(input_direction, delta)
+	_check_fall()
 
 
 ## Which device aims: the last one touched.
@@ -220,6 +246,58 @@ func clear_aim_override() -> void:
 
 func has_aim_override() -> bool:
 	return not _aim_override.is_zero_approx()
+
+
+## The last point the player stood on clear of every pit; INF before the first.
+func safe_point() -> Vector3:
+	return _safe_point
+
+
+## Faster than the walk: a push (rules §2.13), not his own steps.
+func _is_pushed() -> bool:
+	var walk := _tuned(&"player/speed") * maxf(speed_scale, 0.0)
+	return _flat(velocity).length() > walk + PUSH_MARGIN
+
+
+## Over a pit, he falls; clear of them all, the place is safe.
+func _check_fall() -> void:
+	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
+	if arena == null:
+		return
+	if arena.over_pit(global_position):
+		_fall(arena)
+	elif not arena.over_pit(global_position, BODY_RADIUS + SAFE_MARGIN):
+		_safe_point = _flat(global_position)
+	elif _wedged(arena):
+		# Carried part way over and left there, his centre short of the pit: no
+		# fall, the edge takes him back to where he stood clear of it.
+		global_position = Vector3(_safe_point.x, FLOOR_Y, _safe_point.z)
+		velocity = Vector3.ZERO
+		reset_physics_interpolation()
+
+
+## Out of the dash and the push, his body OVER_EDGE or deeper over a pit.
+func _wedged(arena: Arena) -> bool:
+	if _dashing or _is_pushed() or _safe_point == Vector3.INF:
+		return false
+	return arena.over_pit(global_position, BODY_RADIUS - OVER_EDGE)
+
+
+## Rules §2.13: `hero/fall_damage` and back on the last safe point.
+func _fall(arena: Arena) -> void:
+	var back := _safe_point
+	if back == Vector3.INF:
+		var spawn := arena.layout.player_spawn
+		back = arena.to_global(Vector3(spawn.x, 0.0, spawn.y))
+	var from := global_position
+	teleport(back)
+	collision_mask = _body_mask
+	Events.player_fell.emit(from)
+	var hit := HitInfo.make(_tuned(&"hero/fall_damage"), HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, FALL_TAG)
+	hit.true_damage = true
+	health.invulnerable = false
+	health.apply_hit(hit)
+	_refresh_invulnerability()
 
 
 func is_dashing() -> bool:

@@ -137,6 +137,21 @@ func shaft_at(world_point: Vector3) -> bool:
 	return layout.shaft.has_point(Vector2(local.x, local.z))
 
 
+## True when `world_point` is over a pit of the room (the shaft, a chute
+## hatch), or within `margin` of one.
+func over_pit(world_point: Vector3, margin: float = 0.0) -> bool:
+	if layout == null:
+		return false
+	var local := to_local(world_point)
+	var at := Vector2(local.x, local.z)
+	if layout.has_shaft() and layout.shaft.grow(margin).has_point(at):
+		return true
+	for rect in layout.hatches:
+		if rect.grow(margin).has_point(at):
+			return true
+	return false
+
+
 ## The shaft of this room in world coordinates (x = world X, y = world Z); no area when there is none.
 func get_shaft() -> Rect2:
 	if layout == null or not layout.has_shaft():

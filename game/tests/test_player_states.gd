@@ -56,17 +56,21 @@ func _wall(at: Vector3, size: Vector3, layer: int) -> Node:
 	return wall
 
 
-func test_body_is_stopped_by_the_rail() -> bool:
+## The rail holds the walk; since D-040 (rules §2.13) a dash carries over it
+## (the fall over a pit: test_hero_fall).
+func test_body_is_stopped_by_the_rail_on_foot_a_dash_carries_over() -> bool:
 	var player := _spawn()
 	check_eq(player.collision_mask, Layers.WORLD | Layers.ENEMY_BODY | Layers.RAIL, "the rail is in the mask of the player's body")
-	# A rail 2 m ahead: the dash of 3.5 m ends at it.
+	# A rail 2 m ahead.
 	_wall(Vector3(0.0, 1.5, -2.5), Vector3(6.0, 3.0, 1.0), Layers.RAIL)
 	await physics_frames(3)
 	Input.action_press(&"move_up")
+	await seconds(1.0)
+	check(player.global_position.z > -1.7, "the rail holds the walking player, at z = %.2f" % player.global_position.z)
+	check(player.global_position.z < -1.0, "control: the player did run up to it")
 	Input.action_press(&"dash")
 	await seconds(0.5)
-	check(player.global_position.z > -1.7, "the rail holds the player in a dash, at z = %.2f" % player.global_position.z)
-	check(player.global_position.z < -1.0, "control: the player did run up to it")
+	check(player.global_position.z < -3.0, "§2.13 a dash carries him over the rail, at z = %.2f" % player.global_position.z)
 	_done()
 	return true
 

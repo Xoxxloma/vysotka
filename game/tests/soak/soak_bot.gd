@@ -114,6 +114,8 @@ const AXIS_PRESS := 0.22
 const CHAMBERS := 6
 ## A shaft whose nearest edge is nearer than this is where the bot throws.
 const SHAFT_THROW_DISTANCE := 6.0
+## A dash is not made when it would pass this near over a pit (rules §2.13).
+const DASH_EDGE_MARGIN := 0.5
 ## A barrel is thrown at only from this far beyond its blast (task 3).
 const BARREL_MARGIN := 0.5
 ## A door takes only a push into the wall, from its doorway. The bot walks along
@@ -151,6 +153,8 @@ var _shaft_kills_total: int = 0
 ## Kills by the surroundings (a switchboard, a pipe, a chute hatch) in the run, and in all.
 var _env_kills: int = 0
 var _env_kills_total: int = 0
+## Falls of the hero over an edge this run (rules §2.13, D-040).
+var _falls: int = 0
 var _shots_total: int = 0
 var _pickups_total: int = 0
 ## Instance id of a brute -> game seconds it has been telegraphing its slam.
@@ -206,6 +210,7 @@ func run(
 		print("soak knobs: %s" % tuned)
 	Events.player_hit.connect(_on_player_hit)
 	Events.player_dashed.connect(_on_player_dashed)
+	Events.player_fell.connect(_on_player_fell)
 	Events.player_swung.connect(_on_player_swung)
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.module_resolved.connect(_on_module_resolved)
@@ -237,6 +242,7 @@ func run(
 		await tree.process_frame
 	Events.player_hit.disconnect(_on_player_hit)
 	Events.player_dashed.disconnect(_on_player_dashed)
+	Events.player_fell.disconnect(_on_player_fell)
 	Events.player_swung.disconnect(_on_player_swung)
 	Events.drum_fired.disconnect(_on_drum_fired)
 	Events.module_resolved.disconnect(_on_module_resolved)
@@ -279,6 +285,10 @@ func _on_player_hit(hit: HitInfo) -> void:
 
 func _on_player_dashed() -> void:
 	_dashes += 1
+
+
+func _on_player_fell(_at: Vector3) -> void:
+	_falls += 1
 
 
 func _on_player_swung() -> void:
@@ -375,6 +385,7 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 	_kills = {}
 	_shaft_kills = 0
 	_env_kills = 0
+	_falls = 0
 	_telegraphs.clear()
 	_windups.clear()
 	_answers.clear()
@@ -431,9 +442,9 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 		_runs_won += 1
 	elif healed and not outcome.begins_with("stuck"):
 		_failures.append("seed %d: the healed bot %s" % [run_seed, outcome])
-	print("seed %d (%s, %s): %s, rooms %d/12, fight time %.0f s, longest room %s %.0f s, hits taken %d %s, hp left %d, kills %d (%s), creep windups met %d dodged %d, grabs %d, throws %d, shots %d %s, modules %s, doors %s, scrap %d" % [
+	print("seed %d (%s, %s): %s, rooms %d/12, fight time %.0f s, longest room %s %.0f s, hits taken %d %s, falls %d, hp left %d, kills %d (%s), creep windups met %d dodged %d, grabs %d, throws %d, shots %d %s, modules %s, doors %s, scrap %d" % [
 		run_seed, mode, "grab" if _grabber(run_seed) else "fists", outcome, rooms_done, run_time, longest_room, longest,
-		_hits, _hits_by, roundi(health.hp), _sum(_kills), _describe_kills(), _met, _dodged, _grabs, _throws, _sum(_shots), _shots,
+		_hits, _hits_by, _falls, roundi(health.hp), _sum(_kills), _describe_kills(), _met, _dodged, _grabs, _throws, _sum(_shots), _shots,
 		_resolved, _doors, director.run.scrap,
 	])
 
@@ -492,7 +503,7 @@ func _fight(
 		_set_move(away)
 		_set_action(&"punch", false)
 		_set_action(&"grab", false)
-		_set_action(&"dash", frame % 2 == 0 and _can_dash(player) and (_fleeing_circle or (_circles.is_empty() and _strips.is_empty())))
+		_set_action(&"dash", frame % 2 == 0 and _can_dash(player) and not _dash_falls(player, arena, away) and (_fleeing_circle or (_circles.is_empty() and _strips.is_empty())))
 		return
 	_set_action(&"dash", false)
 	var target := _nearest_enemy(player, waves, use_grab)
@@ -1043,6 +1054,23 @@ func _meet_creep(frame: int, player: Node3D, arena: Arena, creep: Creep) -> void
 ## back, in whatever direction the bot walks then: pressed through a dodge, it
 ## sent the bot into the brute it had fled and left no dash for the circle that
 ## came next (raw seeds 33 and 35, the grabbing bot).
+## True when a dash along `along` would carry the bot's centre over a pit (the
+## shaft, a chute hatch): the hero falls there (rules §2.13, D-040).
+func _dash_falls(player: Node3D, arena: Arena, along: Vector3) -> bool:
+	var direction := _flat(along)
+	if direction.length() < 0.001:
+		return false
+	direction = direction.normalized()
+	var speed := Tuning.f(&"player/dash_speed", Player.TUNING_DEFAULTS[&"player/dash_speed"])
+	var duration := Tuning.f(&"player/dash_duration", Player.TUNING_DEFAULTS[&"player/dash_duration"])
+	var reach := speed * duration + DASH_EDGE_MARGIN
+	var steps := ceili(reach / 0.25)
+	for i in range(1, steps + 1):
+		if arena.over_pit(player.global_position + direction * reach * float(i) / steps):
+			return true
+	return false
+
+
 func _can_dash(player: Node3D) -> bool:
 	# The pause after the finisher (rules 2.4a): no dash, and the bot sees it.
 	var fists := player.get_node_or_null(^"WeaponMount/Fists") as Fists
