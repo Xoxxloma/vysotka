@@ -35,11 +35,11 @@ const SOURCES: Dictionary[StringName, String] = {
 const SOURCE_OTHER := "other"
 ## Who hit the hero and with what (D-038, E): "<role>_<attack>". The attack is
 ## named by the tag of the hit; untagged, by what the role has by default.
-const ATTACKS: Array[String] = ["creep_lunge", "brute_circle", "brute_piston", "thrower_bottle", "puddle", "other"]
-const ATTACK_BY_TAG: Dictionary[StringName, String] = {Brute.PISTON_TAG: "piston", FireBottle.BOTTLE_TAG: "bottle"}
+const ATTACKS: Array[String] = ["creep_lunge", "brute_circle", "brute_piston", "shooter_rivet", "other"]
+const ATTACK_BY_TAG: Dictionary[StringName, String] = {Brute.PISTON_TAG: "piston", Rivet.TAG: "rivet"}
 const ATTACK_BY_ROLE: Dictionary[StringName, String] = {&"creep": "lunge", &"brute": "circle"}
-## The fire of a puddle outlives the thrower that left it: filed apart from any role.
-const ATTACK_PUDDLE := "puddle"
+## A rivet flies on after its shooter may have died: it is the shooter's all the same.
+const ATTACK_RIVET := "shooter_rivet"
 const ATTACK_OTHER := "other"
 const SHAFT_TAG := &"shaft"
 const MODE_NAMES: Array[String] = ["roulette", "revolver"]
@@ -258,7 +258,7 @@ func file_path() -> String:
 ##     dash_strikes (strikes out of a dash, D-038), dash_strike_hits (enemies they hit),
 ##     damage_taken, hits_taken (enemies), self_damage (the shock of a glitch),
 ##     damage_taken_by / hits_taken_by {creep_lunge, brute_circle, brute_piston,
-##       thrower_bottle, puddle, other, and any other "<role>_<tag>"} (D-038, E),
+##       shooter_rivet, other, and any other "<role>_<tag>"} (D-038, E; the shooter's rivets D-039),
 ##     psychosis_avg (over game time), psychosis_peak,
 ##     shots [{t, wall_time, chamber, module, outcome ("module" / "misfire" /
 ##       "glitch"), misfire_reason ("empty" / "black_empty" / "tax" / ""),
@@ -685,14 +685,11 @@ func _on_player_hit(hit: HitInfo) -> void:
 	by_hits[_last_attack] = int(by_hits.get(_last_attack, 0)) + 1
 
 
-## Who hit the hero and with what: "<role>_<attack>" (ATTACKS), "puddle" for
-## the fire of a puddle, "other" when no enemy is to blame.
+## Who hit the hero and with what: "<role>_<attack>" (ATTACKS), "other" when
+## no enemy is to blame.
 static func attack_of(hit: HitInfo) -> String:
-	if hit.tag == FirePuddle.FIRE_TAG:
-		return ATTACK_PUDDLE
-	# A bottle lands after its thrower may have died (Q-7): it is the thrower's all the same.
-	if hit.tag == FireBottle.BOTTLE_TAG:
-		return "thrower_bottle"
+	if hit.tag == Rivet.TAG:
+		return ATTACK_RIVET
 	var enemy := hit.source as Enemy if is_instance_valid(hit.source) else null
 	if enemy == null or enemy.role == &"":
 		return ATTACK_OTHER

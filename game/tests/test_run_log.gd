@@ -365,15 +365,14 @@ func test_who_hit_the_hero() -> bool:
 	_director.enter(1, 2, &"fight")
 	var creep := _enemy(&"creep")
 	var brute := _enemy(&"brute")
-	var thrower := _enemy(&"thrower")
+	var shooter := _enemy(&"shooter")
 	Events.player_hit.emit(HitInfo.make(8.0, HitInfo.KIND_CONTACT, creep))
 	Events.player_hit.emit(HitInfo.make(8.0, HitInfo.KIND_CONTACT, creep))
 	Events.player_hit.emit(HitInfo.make(25.0, HitInfo.KIND_AREA, brute))
 	Events.player_hit.emit(HitInfo.make(20.0, HitInfo.KIND_AREA, brute, Vector3.FORWARD, 14.0, Brute.PISTON_TAG))
-	Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_AREA, thrower, Vector3.ZERO, 0.0, FireBottle.BOTTLE_TAG))
-	# The fire of a puddle: whether or not its thrower is still alive.
-	Events.player_hit.emit(HitInfo.make(2.5, HitInfo.KIND_AREA, thrower, Vector3.ZERO, 0.0, FirePuddle.FIRE_TAG))
-	Events.player_hit.emit(HitInfo.make(2.5, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, FirePuddle.FIRE_TAG))
+	# A rivet: whether or not its shooter is still alive (D-039).
+	Events.player_hit.emit(HitInfo.make(5.0, HitInfo.KIND_CONTACT, shooter, Vector3.ZERO, 0.0, Rivet.TAG))
+	Events.player_hit.emit(HitInfo.make(5.0, HitInfo.KIND_CONTACT, null, Vector3.ZERO, 0.0, Rivet.TAG))
 	# Nobody to blame; an attack the log has no name for; the shock of a glitch is apart.
 	Events.player_hit.emit(HitInfo.make(5.0, HitInfo.KIND_AREA))
 	Events.player_hit.emit(HitInfo.make(4.0, HitInfo.KIND_MELEE, creep, Vector3.ZERO, 0.0, &"spin"))
@@ -386,7 +385,7 @@ func test_who_hit_the_hero() -> bool:
 	var hits: Dictionary = room.get("hits_taken_by", {})
 	var expected := {
 		"creep_lunge": [16.0, 2.0], "brute_circle": [25.0, 1.0], "brute_piston": [20.0, 1.0],
-		"thrower_bottle": [10.0, 1.0], "puddle": [5.0, 2.0], "other": [5.0, 1.0], "creep_spin": [4.0, 1.0],
+		"shooter_rivet": [10.0, 2.0], "other": [5.0, 1.0], "creep_spin": [4.0, 1.0],
 	}
 	for attack: String in expected:
 		check_near(_number(damage.get(attack)), expected[attack][0], "damage by %s" % attack)

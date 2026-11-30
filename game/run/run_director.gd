@@ -37,13 +37,13 @@ enum State { IDLE, FIGHT, CLEARED, INSTALL, DEAD, VICTORY }
 const CREEP := &"creep"
 const BRUTE := &"brute"
 const SUPPORT := &"support"
-const THROWER := &"thrower"
+const SHOOTER := &"shooter"
 ## The scenes of the roles; setup() may replace any of them.
 const DEFAULT_SCENES: Dictionary[StringName, PackedScene] = {
 	CREEP: preload("res://enemies/creep.tscn"),
 	BRUTE: preload("res://enemies/brute.tscn"),
 	SUPPORT: preload("res://enemies/support.tscn"),
-	THROWER: preload("res://enemies/thrower.tscn"),
+	SHOOTER: preload("res://enemies/shooter.tscn"),
 }
 const PICKUP_SCENE := preload("res://pickups/module_pickup.tscn")
 ## Streams of RunState.rng(): spawn points and loot are drawn per room, the drum

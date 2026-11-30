@@ -5,7 +5,7 @@ extends TestCase
 const CREEP := &"creep"
 const BRUTE := &"brute"
 const SUPPORT := &"support"
-const THROWER := &"thrower"
+const SHOOTER := &"shooter"
 
 const LEGACY_KEY := &"level/waves_legacy"
 const SOURCE := &"test_level_table"
@@ -68,13 +68,13 @@ func _count(wave: Array, role: StringName) -> int:
 	return count
 
 
-## The creeps of the rules table: the thrower takes the place of one (§8, D-038).
+## The creeps of the rules table: the shooter takes the place of one (§8, D-039).
 func _creeps(wave: Array) -> int:
-	return _count(wave, CREEP) + _count(wave, THROWER)
+	return _count(wave, CREEP) + _count(wave, SHOOTER)
 
 
-## Rules §8: one thrower in a wave of 3 creeps or more, from 1·4 on and on all of level 2.
-static func _throwers_due(level: int, index: int, creeps: int) -> int:
+## Rules §8: one shooter in a wave of 3 creeps or more, from 1·4 on and on all of level 2.
+static func _shooters_due(level: int, index: int, creeps: int) -> int:
 	return 1 if creeps >= 3 and (level == 2 or index >= 4) else 0
 
 
@@ -131,8 +131,8 @@ func _check_waves(table: Array[Array], what: String) -> void:
 				var wave: Array = waves[wave_index]
 				var want: Array = expected[wave_index]
 				var wave_label := "%s wave %d" % [label, wave_index + 1]
-				check_eq(_creeps(wave), want[0], "%s: creeps (a thrower among them)" % wave_label)
-				check_eq(_count(wave, THROWER), _throwers_due(level, index, want[0]), "%s: throwers" % wave_label)
+				check_eq(_creeps(wave), want[0], "%s: creeps (a shooter among them)" % wave_label)
+				check_eq(_count(wave, SHOOTER), _shooters_due(level, index, want[0]), "%s: shooters" % wave_label)
 				check_eq(_count(wave, BRUTE), want[1], "%s: brutes" % wave_label)
 				check_eq(_count(wave, SUPPORT), want[2], "%s: supports" % wave_label)
 				check_eq(wave.size(), want[0] + want[1] + want[2], "%s: nobody else" % wave_label)
@@ -285,7 +285,7 @@ func test_elite_slots_in_switch_on_order() -> bool:
 
 
 func test_every_enemy_is_a_known_role_with_an_elite_flag() -> bool:
-	var roles: Array[StringName] = [CREEP, BRUTE, SUPPORT, THROWER]
+	var roles: Array[StringName] = [CREEP, BRUTE, SUPPORT, SHOOTER]
 	for level: int in [1, 2]:
 		for index in range(1, 7):
 			for wave: Array in LevelTable.room(level, index, true, 5)["waves"]:

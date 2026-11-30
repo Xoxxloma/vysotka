@@ -7,10 +7,10 @@ const MAIN_SCENE := preload("res://main.tscn")
 const C := &"creep"
 const B := &"brute"
 const S := &"support"
-const T := &"thrower"
+const T := &"shooter"
 ## The table of the rules (section 8, D-038: the table the author chose in his
 ## blind session, `level/waves_legacy` = 1): WAVES[level - 1][room - 1] is the
-## waves of a fight room as {role: count}. A thrower takes the place of one
+## waves of a fight room as {role: count}. A shooter takes the place of one
 ## creep in every wave of 3 creeps or more, from 1·4 on and on all of level 2.
 const WAVES: Array[Array] = [
 	[

@@ -35,14 +35,16 @@
 ## rest on even seeds, the fight on odd ones. On the install screen it answers
 ## through the director: the first empty chamber.
 ##
-## D-038. A bottle of the thrower is seen REACTION_SEC after it was thrown and
-## its circle (FIRE_MARGIN out) is one more pending circle, landing when the
-## bottle does; a burning puddle is one that lands now, for as long as it
-## burns: the bot leaves it at once and does not walk in. The strip of a brute's
-## piston, seen REACTION_SEC after its windup began and STRIP_MARGIN wider, is
-## left and kept out of the same way; with no way out along the room it runs
-## across the strip's line. A thrower is the first target of all: it throws
-## while it lives and is slower than the bot (rules §7: catch it).
+## D-038. The strip of a brute's piston, seen REACTION_SEC after its windup
+## began and STRIP_MARGIN wider, is left and kept out of like a circle; with no
+## way out along the room it runs across the strip's line.
+##
+## D-039. A shooter's aim line is seen REACTION_SEC after its aim began. While it
+## points at the bot (within SHOT_DODGE_DEG) through the aim and the burst, the
+## bot runs across it without stopping, to one side it keeps for that burst (it
+## turns to the other when the floor there ends): the line follows no faster
+## than 35° a second and falls behind. It holds no shield. A shooter is the first
+## target of all, and its reload is when the bot reaches it.
 ##
 ## Each run prints its kills by the source of the last hit (Events.enemy_died:
 ## melee, throw, drum) and how many of them went down the shaft: a number about
@@ -70,8 +72,10 @@ const SLAM_FLEE_SEC := 0.55
 const SLAM_MARGIN := 0.8
 ## Time to spare over the walk out of a circle: when it leaves.
 const FLEE_SPARE_SEC := 0.25
-## How far outside a bottle's circle or a puddle of fire it wants to be (D-038).
-const FIRE_MARGIN := 0.5
+## A shooter's line pointing within this of the bot is aimed at it (D-039).
+const SHOT_DODGE_DEG := 30.0
+## How far ahead a run across a line is looked at: the floor there must be walkable.
+const ACROSS_STEP := 1.5
 ## How far outside the strip of a brute's piston (D-038).
 const STRIP_MARGIN := 0.6
 ## Directions tried for the way out of the circles, and the step along each.
@@ -152,8 +156,10 @@ var _strips_left: PackedFloat32Array = PackedFloat32Array()
 var _strips_along: PackedVector3Array = PackedVector3Array()
 ## Instance id of a brute -> game seconds it has been winding up its piston.
 var _pistons: Dictionary[int, float] = {}
-## Instance id of a bottle in flight -> game seconds the bot has seen it.
-var _bottles: Dictionary[int, float] = {}
+## Instance id of a shooter -> game seconds the bot has seen it aim this time.
+var _aims: Dictionary[int, float] = {}
+## Instance id of a shooter -> the side (1 or -1) the bot runs to across its line.
+var _across_sides: Dictionary[int, float] = {}
 ## True when the run this tick is out of a circle (it takes the dash); kept from
 ## tick to tick while the bot is in a pending circle (_danger).
 var _fleeing_circle: bool = false
@@ -603,7 +609,6 @@ func _danger(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> 
 	_strips.clear()
 	_strips_left.clear()
 	_strips_along.clear()
-	_see_fire(step)
 	for enemy in waves.get_enemies():
 		if not is_instance_valid(enemy):
 			continue
@@ -672,6 +677,12 @@ func _danger(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> 
 				return out.normalized()
 			# Nowhere to go: straight away from the nearest centre, or across a strip.
 			return _away_from_circles(here)
+	# A shooter's line on the bot: across it, before any creep (D-039).
+	var across := _across_lines(step, player, arena, waves)
+	if across != Vector3.ZERO and not under_circle:
+		for creep in winding:
+			_answer(creep, &"dodged")
+		return across
 	if winding.size() == 1 and not under_circle and _can_meet(player, winding[0]):
 		_meet = winding[0]
 		_answer(_meet, &"met")
@@ -748,28 +759,43 @@ func _see_piston(step: float, brute: Brute) -> void:
 	_strips_along.append(brute.piston_direction())
 
 
-## The thrower's fire: a bottle's circle REACTION_SEC after it was thrown, landing
-## when the bottle does; a puddle is a circle that lands now while it burns.
-func _see_fire(step: float) -> void:
-	for node in _tree.get_nodes_in_group(FireBottle.GROUP):
-		var bottle := node as FireBottle
-		if bottle == null or bottle.is_queued_for_deletion():
+## Which way to run across the lines of the shooters aimed at the bot (seen
+## REACTION_SEC after their aim began): across each, to the side kept for it;
+## zero when none is aimed at it.
+func _across_lines(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> Vector3:
+	var run := Vector3.ZERO
+	var here := _flat(player.global_position)
+	var nav := arena.nav.with_radius(BODY_RADIUS)
+	for enemy in waves.get_enemies():
+		var shooter := enemy as Shooter
+		if shooter == null or not is_instance_valid(shooter):
 			continue
-		var id := bottle.get_instance_id()
-		var shown: float = _bottles.get(id, 0.0) + step
-		_bottles[id] = shown
-		if shown >= REACTION_SEC:
-			_circles.append(Vector3(bottle.landing.x, bottle.landing.z, bottle.radius + FIRE_MARGIN))
-			_circles_left.append(bottle.time_left())
-	for known: int in _bottles.keys():
+		var id := shooter.get_instance_id()
+		if not shooter.is_aiming():
+			_aims.erase(id)
+			_across_sides.erase(id)
+			continue
+		var seen: float = _aims.get(id, 0.0) + step
+		_aims[id] = seen
+		if seen < REACTION_SEC:
+			continue
+		var to_bot := here - _flat(shooter.global_position)
+		if to_bot.length() < 0.05 or rad_to_deg(shooter.aim_direction().angle_to(to_bot.normalized())) > SHOT_DODGE_DEG:
+			continue
+		var along := shooter.aim_direction()
+		var across := Vector3(-along.z, 0.0, along.x)
+		var side: float = _across_sides.get(id, 0.0)
+		if side == 0.0:
+			side = 1.0 if nav.is_walkable_line(here, here + across * ACROSS_STEP) else -1.0
+		elif not nav.is_walkable_line(here, here + across * side * ACROSS_STEP):
+			side = -side
+		_across_sides[id] = side
+		run += across * side
+	for known: int in _aims.keys():
 		if not is_instance_id_valid(known):
-			_bottles.erase(known)
-	for node in _tree.get_nodes_in_group(FirePuddle.GROUP):
-		var puddle := node as FirePuddle
-		if puddle == null or puddle.is_queued_for_deletion():
-			continue
-		_circles.append(Vector3(puddle.centre.x, puddle.centre.z, puddle.radius + FIRE_MARGIN))
-		_circles_left.append(0.0)
+			_aims.erase(known)
+			_across_sides.erase(known)
+	return run.normalized() if run.length() > 0.05 else Vector3.ZERO
 
 
 ## The way to the nearest point outside every pending circle: a straight walk
@@ -982,12 +1008,12 @@ func _aim(player: Node3D, direction: Vector3) -> void:
 
 
 ## The nearest enemy that is past its spawn mark; with none, the nearest one of
-## any kind. A thrower before anybody (D-038): it throws while it lives and backs
+## any kind. A shooter before anybody (D-039): it shoots while it lives and backs
 ## away slower than the bot. `grabber`: then a creep. Not a support: while anybody else lives it
 ## keeps 6-9 m away and runs, and chasing it past a brute never ends (seed 1, room
 ## 1.6). A support that comes within reach is grabbed all the same (_fight).
 func _nearest_enemy(player: Node3D, waves: WaveDirector, grabber: bool) -> Node3D:
-	# Ranks: 0 a thrower (D-038), 1 a creep for the grab, 2 anybody active, 3 under the spawn mark.
+	# Ranks: 0 a shooter (D-039), 1 a creep for the grab, 2 anybody active, 3 under the spawn mark.
 	var best: Array[Node3D] = [null, null, null, null]
 	var best_distance: Array[float] = [INF, INF, INF, INF]
 	for enemy in waves.get_enemies():
@@ -997,7 +1023,7 @@ func _nearest_enemy(player: Node3D, waves: WaveDirector, grabber: bool) -> Node3
 		var rank := 2
 		if enemy.has_method(&"is_active") and not enemy.call(&"is_active"):
 			rank = 3
-		elif enemy is Thrower:
+		elif enemy is Shooter:
 			rank = 0
 		elif grabber and enemy is Creep:
 			rank = 1
