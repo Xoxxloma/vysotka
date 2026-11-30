@@ -11,7 +11,8 @@ extends "res://tests/qa/qa_base.gd"
 
 const WALL_X := -12.0
 const NORTH_Z := -7.0
-const EXACT := {&"psychosis/bonus_max": 0.0, &"creep/hp": 500.0, &"brute/hp": 5000.0}
+## env/count_max 0: the walls bare, without the switchboard and the pipe of rules 2.16-2.19.
+const EXACT := {&"psychosis/bonus_max": 0.0, &"creep/hp": 500.0, &"brute/hp": 5000.0, &"env/count_max": 0.0}
 
 var slams: Array = []
 

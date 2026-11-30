@@ -161,10 +161,8 @@ func test_verbs_switches_the_punch_only_stretch_first_uses_and_the_death() -> bo
 	for event: Dictionary in log.get("events", []):
 		if event.get("type", "") == "death":
 			death = event
-	# ДЕФЕКТ Q-9: при смерти героя директор забега сначала убирает врагов
-	# (WaveDirector.stop(): queue_free), а запись о смерти пишется после - метрика
-	# не видит никого. Трое стояли в 3 м; в логе 0 при любой смерти.
-	check_number(death, "enemies_within_3m", 0.0, "ДЕФЕКТ Q-9: at the death 3 enemies stood within 3 m (two creeps and the killer); the log should say 3, it says")
+	# Q-9, closed in afea35b: the enemies the run director queued away still count.
+	check_number(death, "enemies_within_3m", 3.0, "at the death, the enemies within 3 m (two creeps and the killer)")
 	check_number(death, "hp_lost_3s", hp, "the health lost in the last 3 s", 0.01)
 	var result: Dictionary = log.get("result", {})
 	check_number(result, "first_use_sec/grab", first_grab, "the first grab, from the start of the run", 3.0 * TICK + 0.01)
