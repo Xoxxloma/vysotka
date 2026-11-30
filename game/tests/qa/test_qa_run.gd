@@ -6,7 +6,7 @@ const C := &"creep"
 const B := &"brute"
 const S := &"support"
 const T := &"shooter"
-## The table of section 8 (D-038: the author chose it; `level/waves_legacy` = 1 by default).
+## The table of section 8 (D-038: the author chose it; `level/waves_set` = 1 by default).
 const WAVES: Dictionary[String, Array] = {
 	"1·1": [{C: 3}, {C: 4}],
 	"1·2": [{C: 4}, {C: 4}],
@@ -21,7 +21,7 @@ const WAVES: Dictionary[String, Array] = {
 	"2·5": [{S: 2, C: 4}, {B: 2, C: 3}],
 	"2·6": [{S: 1, C: 6}, {B: 1, S: 2, C: 3}, {B: 2, S: 1, C: 4}],
 }
-## The table of D-035 under `level/waves_legacy` = 0 (section 8): the places of the
+## The table of D-035 under `level/waves_set` = 0 (section 8): the places of the
 ## jumper and the kamikaze stay empty while they are not in the game.
 const WAVES_D035: Dictionary[String, Array] = {
 	"1·1": [{C: 3}, {C: 4}],
@@ -164,10 +164,10 @@ func test_whole_run_rooms_waves_shafts_and_three_elites() -> bool:
 	return true
 
 
-## `level/waves_legacy` = 0 (section 8, D-038) gives the table of D-035 with the
+## `level/waves_set` = 0 (section 8, df53167) gives the table of D-035 with the
 ## places of the jumper and the kamikaze empty; the elites stand where they stand.
-func test_waves_legacy_0_gives_the_table_of_d035() -> bool:
-	await _start(1925, FAST.merged({&"level/waves_legacy": 0.0}))
+func test_waves_set_0_gives_the_table_of_d035() -> bool:
+	await _start(1925, FAST.merged({&"level/waves_set": 0.0}))
 	await _play(Door.KIND_FIGHT)
 	check_eq(director.state, RunDirector.State.VICTORY, "control: the run is won")
 	for label: String in WAVES_D035:

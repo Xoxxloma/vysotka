@@ -416,3 +416,39 @@ func test_the_flow_and_the_idle_time() -> bool:
 	check_number(_room0(), "flow/idle_sec", float(idle), "an enemy within 6 m: no idling", 0.1)
 	await _end()
 	return true
+
+
+## Rules 2.18 (d8a03e5): a kill by an object of the room is «the surroundings»
+## with the object's name - env_took {panel, pipe, hatch}, a kill by throw_env,
+## a grab that ended there.
+func test_a_throw_into_a_switchboard_is_counted_with_its_name() -> bool:
+	var target: EnvTarget = null
+	for run_seed in range(3810, 3830):
+		await _start(run_seed, {&"env/count_min": 3.0, &"creep/hp": 500.0})
+		for found in EnvTargets.targets(arena):
+			if found.kind == EnvTarget.KIND_PANEL:
+				target = found
+		if target != null:
+			break
+		await _end()
+	check(target != null, "control: a room with a switchboard")
+	if target == null:
+		return true
+	var inward := Vector3(target.inward.x, 0.0, target.inward.y).normalized()
+	var spot := Vector3(target.global_position.x, 0.0, target.global_position.z)
+	place_player(spot + inward * 4.0)
+	aim(-inward)
+	spawn(&"creep", spot + inward * 2.7)
+	await physics_frames(2)
+	await _grab()
+	await tap(&"grab")
+	await game_seconds(0.8)
+	check_eq(deaths.size(), 1, "control: the switchboard took the creep")
+	var room := _room0()
+	check_number(room, "env_took/panel", 1.0, "§2.18 counted under the object's name")
+	check_number(room, "env_took/pipe", 0.0, "not under another")
+	check_number(room, "kills_by_method/throw_env", 1.0, "§2.18 a kill by the surroundings")
+	check_number(room, "kills_by_method/throw", 0.0, "not a plain throw")
+	check_number(room, "grab_fates/throw_env", 1.0, "the grab ended in the surroundings")
+	await _end()
+	return true
