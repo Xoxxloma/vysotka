@@ -54,6 +54,9 @@ extends Resource
 @export var floor_patches: Array[Dictionary] = []
 @export var decals: Array[Dictionary] = []
 @export var decor: Array[Dictionary] = []
+## The neon of the far wall (RoomLook); false: the room is lit by its own story
+## (its windows, its lamp, the light through its breach: PlaceLook).
+@export var neon: bool = true
 ## The ways in from the world (rules §8, A4; laid by EntryPoints): points on the
 ## inner face of a wall, and what each is (EntryPoint.KIND_*).
 @export var entry_points: PackedVector2Array = PackedVector2Array()

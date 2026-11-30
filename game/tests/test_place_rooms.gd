@@ -34,6 +34,8 @@ static func _gap_narrow(layout: RoomLayout) -> bool:
 
 func test_each_place_is_a_fight_room_as_the_rules_ask() -> bool:
 	for id in PlaceRooms.IDS:
+		if PlaceRooms.CORRIDORS.has(id):
+			continue
 		check(RoomTemplates.FIGHT_IDS.has(id) and RoomTemplates.IDS.has(id), "%s is a fight room of the pool" % id)
 		for mirrored: bool in [false, true]:
 			var label := "%s%s" % [id, " mirrored" if mirrored else ""]
@@ -87,12 +89,48 @@ func test_the_kitchen_the_hall_and_the_gallery_have_their_own_things() -> bool:
 	return true
 
 
+## The variants of the corridor (task 4): fight rooms with 2-4 hazards, 3 ways
+## in or more, a narrow way, an open part to dodge in (no open middle: it is a
+## corridor), the floor's patches; the L its fallen slab at the turn, the one
+## with the kitchen its wall with two doorways, the T its stairwell (a drop).
+func test_the_variants_of_the_corridor() -> bool:
+	for id in PlaceRooms.CORRIDORS:
+		check(RoomTemplates.FIGHT_IDS.has(id), "%s is a fight room" % id)
+		for mirrored: bool in [false, true]:
+			var label := "%s%s" % [id, " mirrored" if mirrored else ""]
+			var layout := RoomTemplates.make(id, mirrored)
+			var hazards := _hazards(layout)
+			check(hazards >= 2 and hazards <= 4, "%s: 2-4 hazards: %d" % [label, hazards])
+			check(layout.entry_points.size() >= 3, "%s: 3 ways in or more" % label)
+			check(_gap_narrow(layout), "%s: a narrow way" % label)
+			var open := false
+			var half := layout.size * 0.5
+			for x in range(roundi(-half.x) + 3, roundi(half.x) - 2):
+				for y in range(roundi(-half.y) + 3, roundi(half.y) - 2):
+					if layout.is_free(Vector2(x, y), 2.5):
+						open = true
+			check(open, "%s: an open part to dodge in" % label)
+			check(not layout.floor_patches.is_empty(), "%s: the floor's patches" % label)
+			var nav := RoomNav.new(layout)
+			for spawn in layout.enemy_spawns:
+				var route := nav.find_path(Vector3(spawn.x, 0.0, spawn.y), Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y))
+				check(not route.is_empty(), "%s: the spawn %s reaches the hero" % [label, spawn])
+	check(RoomTemplates.make(PlaceRooms.CORRIDOR_L).obstacle_kinds.has(&"props:slab_collapsed"), "the L: the slab at the turn")
+	var walls := 0
+	for kind in RoomTemplates.make(PlaceRooms.CORRIDOR_KITCHEN).obstacle_kinds:
+		if kind == PlaceRooms.WALL:
+			walls += 1
+	check_eq(walls, 3, "the corridor and its kitchen: a wall of three pieces, two doorways")
+	check_eq(RoomTemplates.make(PlaceRooms.CORRIDOR_T).drops.size(), 1, "the T: its stairwell")
+	return true
+
+
 func test_set_3_fights_in_the_places() -> bool:
 	var seen := {}
 	for level: int in [1, 2]:
 		for index in range(1, 4):
 			seen[LevelTable.room(level, index, true, 0)["template"]] = true
-	for id in PlaceRooms.IDS:
+	for id in [PlaceRooms.KITCHEN, PlaceRooms.HALL, PlaceRooms.GALLERY]:
 		check(seen.has(id), "set 3 fights in %s" % id)
 	return true
 

@@ -35,6 +35,14 @@ const WINDOW_REACH := 7.0
 const RAIL_STEP := 1.6
 const RAIL_HEIGHT := 0.95
 const RAIL_MISSING := 0.3
+## A window's pool of light on the floor.
+const POOL_ENERGY := 6.0
+const POOL_REACH := 10.0
+## A hanging lamp: its shade, its bulb, its light.
+const COLOR_LAMP := Color(1.0, 0.9, 0.72)
+const COLOR_SHADE := Color(0.3, 0.31, 0.3)
+## The glow of the city up the edge, over the void.
+const CITY_GLOW_ALPHA := 0.55
 ## The city below: lights beyond the edge, warm-grey, dim.
 const COLOR_CITY := Color(0.86, 0.8, 0.7)
 const CITY_EVERY := 8.0
@@ -62,6 +70,10 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 				placed += _railing(look, item, index)
 			"outside_light":
 				placed += _city(look, item)
+			"lamp":
+				placed += _lamp(look, item)
+			"glint":
+				placed += _glint(look, item)
 		index += 1
 	return placed
 
@@ -238,10 +250,21 @@ static func _windows(look: Node3D, item: Dictionary, layout: RoomLayout) -> int:
 		light.name = "WindowLight"
 		light.position = Vector3(0.0, WINDOW_SILL + WINDOW_SIZE.y * 0.5, 0.9)
 		light.light_color = COLOR_PANE
-		light.light_energy = WINDOW_ENERGY
-		light.omni_range = WINDOW_REACH
+		light.light_energy = WINDOW_ENERGY * 0.4
+		light.omni_range = WINDOW_REACH * 0.5
 		light.light_specular = 0.2
 		holder.add_child(light)
+		# The window's pool of light on the floor (task 4: the light leads the eye).
+		var pool := SpotLight3D.new()
+		pool.name = "WindowPool"
+		pool.position = Vector3(0.0, WINDOW_SILL + WINDOW_SIZE.y, -0.4)
+		pool.rotation = Vector3(-0.75, 0.0, 0.0)
+		pool.light_color = COLOR_PANE
+		pool.light_energy = POOL_ENERGY
+		pool.spot_range = POOL_REACH
+		pool.spot_angle = 24.0
+		pool.shadow_enabled = true
+		holder.add_child(pool)
 		placed += 1
 	return placed
 
@@ -273,11 +296,90 @@ static func _railing(look: Node3D, item: Dictionary, index: int) -> int:
 	return placed
 
 
-## The city's light from below the edge: dim lights beyond it every CITY_EVERY.
+## A lamp hanging over `at` at `height`: a shade, a bulb and a warm light.
+static func _lamp(look: Node3D, item: Dictionary) -> int:
+	var at: Vector2 = item["at"]
+	var height := float(item.get("height", 2.6))
+	var holder := Node3D.new()
+	holder.name = "Lamp%d" % look.get_child_count()
+	holder.position = Vector3(at.x, height, at.y)
+	look.add_child(holder)
+	var shade_material := StandardMaterial3D.new()
+	shade_material.albedo_color = COLOR_SHADE
+	shade_material.metallic = 0.4
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.08
+	cone.bottom_radius = 0.32
+	cone.height = 0.22
+	cone.material = shade_material
+	var shade := MeshInstance3D.new()
+	shade.mesh = cone
+	holder.add_child(shade)
+	var bulb_material := StandardMaterial3D.new()
+	bulb_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bulb_material.albedo_color = COLOR_LAMP
+	var ball := SphereMesh.new()
+	ball.radius = 0.08
+	ball.height = 0.16
+	ball.material = bulb_material
+	var bulb := MeshInstance3D.new()
+	bulb.mesh = ball
+	bulb.position = Vector3(0.0, -0.1, 0.0)
+	bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(bulb)
+	var light := SpotLight3D.new()
+	light.name = "LampLight"
+	light.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
+	light.light_color = COLOR_LAMP
+	light.light_energy = float(item.get("energy", 7.0))
+	light.spot_range = height + 3.0
+	light.spot_angle = float(item.get("angle", 50.0))
+	light.shadow_enabled = true
+	holder.add_child(light)
+	return 1
+
+
+## A bright small light over a thing (the chandelier's glints): the one highlight.
+static func _glint(look: Node3D, item: Dictionary) -> int:
+	var at: Vector2 = item["at"]
+	var light := OmniLight3D.new()
+	light.name = "Glint%d" % look.get_child_count()
+	light.position = Vector3(at.x, float(item.get("height", 0.9)), at.y)
+	light.light_color = COLOR_LAMP
+	light.light_energy = float(item.get("energy", 3.0))
+	light.omni_range = float(item.get("range", 2.6))
+	look.add_child(light)
+	return 1
+
+
+## The city's light from below the edge: dim lights beyond it every CITY_EVERY,
+## and the glow of it over the void of the edge, brightest at its far side.
 static func _city(look: Node3D, item: Dictionary) -> int:
 	var y := float(item.get("y", 0.0))
 	var from := float(item.get("from", -10.0))
 	var to := float(item.get("to", 10.0))
+	if item.has("edge"):
+		var edge: Rect2 = item["edge"]
+		var gradient := Gradient.new()
+		gradient.set_color(0, Color(COLOR_CITY, 0.0))
+		gradient.set_color(1, Color(COLOR_CITY, CITY_GLOW_ALPHA))
+		var texture := GradientTexture2D.new()
+		texture.gradient = gradient
+		texture.fill_from = Vector2(0.5, 0.0)
+		texture.fill_to = Vector2(0.5, 1.0)
+		var glow_material := StandardMaterial3D.new()
+		glow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glow_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		glow_material.albedo_texture = texture
+		var plane := PlaneMesh.new()
+		plane.size = edge.size
+		plane.material = glow_material
+		var glow := MeshInstance3D.new()
+		glow.name = "CityGlow"
+		glow.mesh = plane
+		glow.position = Vector3(edge.get_center().x, 0.04, edge.get_center().y)
+		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		look.add_child(glow)
 	var placed := 0
 	var x := from
 	while x <= to + 0.001:

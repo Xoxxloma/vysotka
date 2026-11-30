@@ -2,8 +2,11 @@
 ## through a hole in the floor instead of a black sheet on it. The floor is drawn
 ## round the hole in four thin slabs of its own material (the Floor's box is hidden;
 ## its body stays whole); the well's walls go PIT_DEPTH down, dark at the top
-## and black below, onto a black bottom. The white and black edge of the shaft
-## stays where it is (rules §2.12). It only draws: the shaft's body, the edge
+## and black below, onto a black bottom. Task 4 (rule 5, the lead after
+## 6120618): no white and black edge - the shaft is a thing: a steel edge of dark
+## angle iron round the hole, the remains of a fence on its sides that face the
+## room (railing_broken, posts without it), the cable of the lift hanging into it
+## and a faint cold light from below. It only draws: the shaft's body, the edge
 ## that keeps walkers out and the fall stay the Arena's.
 class_name ShaftLook
 extends RefCounted
@@ -16,6 +19,14 @@ const COLOR_TOP := Color(0.13, 0.135, 0.15)
 const COLOR_DEEP := Color(0.0, 0.0, 0.0)
 const FLOOR_NAME := "AroundShaft"
 const WELL_NAME := "Well"
+const EDGE_NAME := "SteelEdge"
+const COLOR_STEEL := Color(0.24, 0.25, 0.28)
+const ANGLE_WIDTH := 0.12
+const ANGLE_HEIGHT := 0.07
+const FENCE_HEIGHT := 1.0
+const COLOR_GLOW := Color(0.55, 0.62, 0.75)
+const GLOW_ENERGY := 0.8
+const GLOW_REACH := 4.5
 
 
 ## Dresses the shaft of `layout` in `geometry` (with its Floor and Shaft
@@ -62,7 +73,85 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> bool:
 	if pit != null:
 		pit.visible = false
 	look.add_child(_well(hole, top))
+	# Task 4: the striped edge gives way to the steel one, the fence, the cable, the light.
+	var stripes := shaft_body.get_node_or_null(^"Rail") as Node3D
+	if stripes != null:
+		stripes.visible = false
+	look.add_child(_steel(layout, hole, top))
 	return true
+
+
+## The shaft as a thing: the angle iron round the hole, what is left of a fence
+## on its sides that face the room, the lift's cable, a cold light from below.
+static func _steel(layout: RoomLayout, hole: Rect2, top: float) -> Node3D:
+	var edge := Node3D.new()
+	edge.name = EDGE_NAME
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = COLOR_STEEL
+	steel.metallic = 0.6
+	steel.roughness = 0.45
+	var half := hole.size * 0.5
+	var centre := hole.get_center()
+	for side: Vector2 in [Vector2(0.0, -1.0), Vector2(0.0, 1.0), Vector2(-1.0, 0.0), Vector2(1.0, 0.0)]:
+		var along_x := side.y != 0.0
+		var length := hole.size.x if along_x else hole.size.y
+		var angle := BoxMesh.new()
+		angle.size = Vector3(length + ANGLE_WIDTH * 2.0, ANGLE_HEIGHT, ANGLE_WIDTH) if along_x else Vector3(ANGLE_WIDTH, ANGLE_HEIGHT, length + ANGLE_WIDTH * 2.0)
+		angle.material = steel
+		var bar := MeshInstance3D.new()
+		bar.mesh = angle
+		var at := centre + side * (half + Vector2(ANGLE_WIDTH, ANGLE_WIDTH) * 0.5)
+		bar.position = Vector3(at.x, top + ANGLE_HEIGHT * 0.5, at.y)
+		edge.add_child(bar)
+	# The fence on the sides that face the room: the south one, and the one
+	# towards the middle of the room.
+	var sides: Array[Vector2] = [Vector2(0.0, 1.0), Vector2(-signf(centre.x) if absf(centre.x) > 0.01 else 1.0, 0.0)]
+	var scene := ObstacleLook.scene_of("railing_broken")
+	for side in sides:
+		var along_x := side.y != 0.0
+		var length := hole.size.x if along_x else hole.size.y
+		var at := centre + side * (half + Vector2(ANGLE_WIDTH, ANGLE_WIDTH))
+		if scene != null:
+			var box := ObstacleLook.bounds_of("railing_broken")
+			var scale := minf(length * 0.8 / maxf(box.size.x, 0.001), FENCE_HEIGHT / maxf(box.size.y, 0.001))
+			var fence := scene.instantiate() as Node3D
+			fence.name = "Fence"
+			fence.scale = Vector3.ONE * scale
+			fence.rotation = Vector3(0.12 * side.y, 0.0 if along_x else PI * 0.5, 0.08)
+			fence.position = Vector3(at.x, top - box.position.y * scale, at.y)
+			edge.add_child(fence)
+		else:
+			for i in 3:
+				var post := BoxMesh.new()
+				post.size = Vector3(0.06, FENCE_HEIGHT, 0.06)
+				post.material = steel
+				var mesh := MeshInstance3D.new()
+				mesh.mesh = post
+				var t := (float(i) - 1.0) * length * 0.4
+				var spot := at + (Vector2(t, 0.0) if along_x else Vector2(0.0, t))
+				mesh.position = Vector3(spot.x, top + FENCE_HEIGHT * 0.5, spot.y)
+				mesh.rotation.z = 0.15 * float(i - 1)
+				edge.add_child(mesh)
+	var cable := CylinderMesh.new()
+	cable.top_radius = 0.02
+	cable.bottom_radius = 0.02
+	cable.height = PIT_DEPTH + 3.0
+	cable.material = steel
+	var rope := MeshInstance3D.new()
+	rope.name = "Cable"
+	rope.mesh = cable
+	rope.position = Vector3(centre.x + half.x * 0.3, top + 1.5 - PIT_DEPTH * 0.5, centre.y - half.y * 0.2)
+	rope.rotation.z = 0.04
+	edge.add_child(rope)
+	var glow := OmniLight3D.new()
+	glow.name = "Glow"
+	glow.position = Vector3(centre.x, top - PIT_DEPTH * 0.6, centre.y)
+	glow.light_color = COLOR_GLOW
+	glow.light_energy = GLOW_ENERGY
+	glow.omni_range = GLOW_REACH
+	glow.shadow_enabled = false
+	edge.add_child(glow)
+	return edge
 
 
 ## The floor round `hole` inside `outer`: the strips north and south of it the

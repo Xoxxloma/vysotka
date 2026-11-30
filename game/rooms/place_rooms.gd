@@ -13,9 +13,17 @@ extends RefCounted
 const KITCHEN := &"kitchen_v2"
 const HALL := &"pillar_hall_v2"
 const GALLERY := &"gallery_v2"
-const IDS: Array[StringName] = [KITCHEN, HALL, GALLERY]
+## The variants of the corridor (task 4, «Новые варианты коридора»).
+const CORRIDOR_L := &"corridor_l"
+const CORRIDOR_KITCHEN := &"corridor_kitchen"
+const CORRIDOR_T := &"corridor_t"
+const CORRIDORS: Array[StringName] = [CORRIDOR_L, CORRIDOR_KITCHEN, CORRIDOR_T]
+const IDS: Array[StringName] = [KITCHEN, HALL, GALLERY, CORRIDOR_L, CORRIDOR_KITCHEN, CORRIDOR_T]
 ## The west edge of each room's shaft (it touches the far wall).
-const SHAFT_X: Dictionary[StringName, float] = {KITCHEN: -11.0, HALL: 9.0, GALLERY: 12.0}
+const SHAFT_X: Dictionary[StringName, float] = {
+	KITCHEN: -11.0, HALL: 9.0, GALLERY: 12.0, CORRIDOR_L: 9.0, CORRIDOR_KITCHEN: 10.0, CORRIDOR_T: -13.0,
+}
+const WALL := &"wall"
 const SHAFT_SIZE := Vector2(3.0, 3.0)
 const SCAFFOLD := &"scaffold"
 
@@ -28,6 +36,12 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 			layout = _kitchen()
 		HALL:
 			layout = _hall()
+		CORRIDOR_L:
+			layout = _corridor_l()
+		CORRIDOR_KITCHEN:
+			layout = _corridor_kitchen()
+		CORRIDOR_T:
+			layout = _corridor_t()
 		_:
 			layout = _gallery()
 	layout.id = id
@@ -119,10 +133,10 @@ static func _kitchen() -> RoomLayout:
 		# The barricade at the door to the corridor: the landmark.
 		[Rect2(-13.0, 4.3, 3.4, 2.2), &"props:fridge_old,table_communal,crate_scrap", 0.0],
 	])
-	layout.gas = PackedVector2Array([Vector2(-12.5, -1.8), Vector2(12.5, -3.6)])
+	layout.gas = PackedVector2Array([Vector2(-12.5, -1.8), Vector2(3.9, -4.3)])
 	_hazards(layout, [
 		[EnvTarget.KIND_BARREL, Vector2(-12.5, -1.8)],
-		[EnvTarget.KIND_BARREL, Vector2(12.5, -3.6)],
+		[EnvTarget.KIND_BARREL, Vector2(3.9, -4.3)],
 		[EnvTarget.KIND_PANEL, Vector2(9.5, -9.0)],
 		[EnvTarget.KIND_PIPE, Vector2(13.0, 1.5)],
 	])
@@ -150,7 +164,10 @@ static func _kitchen() -> RoomLayout:
 		{"kind": "laundry", "from": Vector2(-7.5, -7.8), "to": Vector2(-1.5, -7.8), "height": 2.1},
 		{"kind": "laundry", "from": Vector2(-7.0, -6.4), "to": Vector2(-3.0, -5.6), "height": 2.0},
 		{"kind": "model", "model": "rubble_pile", "at": Vector2(12.2, 6.8), "yaw": 30.0, "height": 0.6},
+		# Its light: one lamp over the tables; the breach lets in the next room's.
+		{"kind": "lamp", "at": Vector2(0.0, -2.5), "height": 2.7, "energy": 8.0, "angle": 55.0},
 	] as Array[Dictionary]
+	layout.neon = false
 	return layout
 
 
@@ -177,7 +194,7 @@ static func _hall() -> RoomLayout:
 		[Rect2(8.5, 2.5, 1.6, 1.6), RoomTemplates.PILLAR, 0.0],
 		[Rect2(-10.0, 5.0, 1.8, 1.8), RoomTemplates.PILLAR, 0.0],
 		# The chandelier on the floor: the landmark and a cover.
-		[Rect2(3.5, -1.5, 2.6, 2.6), &"props:chandelier_fallen", 20.0],
+		[Rect2(3.5, -1.75, 3.5, 3.5), &"props:chandelier_fallen", 20.0],
 	])
 	_hazards(layout, [
 		[EnvTarget.KIND_PANEL, Vector2(-8.0, -10.0)],
@@ -203,7 +220,10 @@ static func _hall() -> RoomLayout:
 	] as Array[Dictionary]
 	layout.decor = [
 		{"kind": "windows", "wall": "east", "from": -9.0, "to": 0.5, "count": 4},
+		# The chandelier: the one bright highlight of the hall.
+		{"kind": "glint", "at": Vector2(5.25, 0.0), "height": 1.1, "energy": 3.5, "range": 3.0},
 	] as Array[Dictionary]
+	layout.neon = false
 	return layout
 
 
@@ -223,6 +243,10 @@ static func _gallery() -> RoomLayout:
 		# Crates of the brigade by the pits: narrow ways along the drop.
 		[Rect2(-8.5, 0.5, 2.0, 1.5), &"props:crate_scrap,cardboard_stack", 10.0],
 		[Rect2(8.0, 1.0, 2.0, 1.4), &"props:crate_scrap", -15.0],
+		# Two towers of scaffolding out in the open: a charge runs into them, a
+		# shooter hides behind them.
+		[Rect2(-6.0, -2.5, 1.2, 1.2), SCAFFOLD, 0.0],
+		[Rect2(5.5, -2.0, 1.2, 1.2), SCAFFOLD, 0.0],
 	])
 	layout.drops = [
 		Rect2(-18.0, 6.0, 36.0, 2.0), Rect2(-6.5, 3.0, 3.0, 3.0), Rect2(8.5, 3.5, 2.0, 2.5),
@@ -248,7 +272,134 @@ static func _gallery() -> RoomLayout:
 	] as Array[Dictionary]
 	layout.decor = [
 		{"kind": "railing", "y": 6.0, "from": -18.0, "to": 18.0},
-		{"kind": "outside_light", "y": 8.8, "from": -16.0, "to": 16.0},
+		{"kind": "outside_light", "y": 8.8, "from": -16.0, "to": 16.0, "edge": Rect2(-18.0, 6.0, 36.0, 2.0)},
+	] as Array[Dictionary]
+	layout.neon = false
+	return layout
+
+
+## An L-shaped corridor of the flats: from the hero's way in it runs north and
+## turns east at the far wall, round the block of the flats it goes by. The
+## ceiling slab came down at the turn: the way is narrow there, and what comes
+## round the corner is not seen until it is there.
+static func _corridor_l() -> RoomLayout:
+	var layout := _base(Vector2(30.0, 24.0), Vector2(-10.0, 10.5), [
+		Vector2(-12.0, -9.0), Vector2(0.0, -8.5), Vector2(6.0, -9.0),
+		Vector2(13.5, -7.5), Vector2(-11.0, 5.0), Vector2(-8.5, 0.5),
+	] as Array[Vector2])
+	_things(layout, [
+		# The block of the flats the corridor goes round.
+		[Rect2(-7.0, -6.0, 22.0, 18.0), WALL, 0.0],
+		# The slab at the turn: the narrow way (3.5 m).
+		[Rect2(-15.0, -4.5, 4.5, 2.5), &"props:slab_collapsed", 15.0],
+		# Junk along the far leg: covers.
+		[Rect2(-2.5, -10.0, 1.6, 1.4), &"props:crate_scrap,trash_bags", 0.0],
+		[Rect2(3.5, -8.0, 1.4, 1.4), &"props:cardboard_stack", 20.0],
+	])
+	_hazards(layout, [
+		[EnvTarget.KIND_PANEL, Vector2(-10.0, -12.0)],
+		[EnvTarget.KIND_BARREL, Vector2(-11.0, 2.5)],
+		[EnvTarget.KIND_PIPE, Vector2(15.0, -9.5)],
+	])
+	_ways(layout, [
+		[Vector2(-15.0, 6.0), EntryPoint.KIND_DOOR],
+		[Vector2(-7.0, 2.5), EntryPoint.KIND_DOOR],
+		[Vector2(-6.5, -12.0), EntryPoint.KIND_VENT],
+		[Vector2(15.0, -7.0), EntryPoint.KIND_DOOR],
+	])
+	layout.floor_patches = [
+		{"rect": Rect2(-14.5, 3.0, 7.0, 8.0), "surface": "linoleum"},
+		{"rect": Rect2(-6.0, -11.5, 10.0, 5.0), "surface": "linoleum"},
+	] as Array[Dictionary]
+	layout.decals = [
+		{"at": Vector2(-11.5, -1.0), "size": 3.0, "kind": "debris", "yaw": 0.0},
+		{"at": Vector2(8.0, -10.5), "size": 1.6, "kind": "puddle", "yaw": 30.0},
+	] as Array[Dictionary]
+	return layout
+
+
+## A corridor with a way out into a kitchen: the corridor of the flats along the
+## west wall, the kitchen of its end through two doorways in their wall. The
+## tenants fell back from the corridor into the kitchen; there is room to fall
+## back, from the narrow to the open and back again.
+static func _corridor_kitchen() -> RoomLayout:
+	var layout := _base(Vector2(30.0, 20.0), Vector2(-12.0, 7.5), [
+		Vector2(-12.0, -7.0), Vector2(-12.0, 0.0), Vector2(0.0, -6.5),
+		Vector2(9.0, 6.5), Vector2(12.0, 0.0), Vector2(-3.0, 5.5),
+	] as Array[Vector2])
+	_things(layout, [
+		# The wall between the corridor and the kitchen, two doorways in it.
+		[Rect2(-9.0, -10.0, 1.0, 4.0), WALL, 0.0],
+		[Rect2(-9.0, -3.5, 1.0, 6.5), WALL, 0.0],
+		[Rect2(-9.0, 5.5, 1.0, 4.5), WALL, 0.0],
+		# The kitchen: stoves at its far wall, a table pushed aside, sinks.
+		[Rect2(-2.0, -10.0, 1.4, 0.8), &"props:stove_gas", 180.0],
+		[Rect2(1.5, -10.0, 1.4, 0.8), &"props:stove_gas", 180.0],
+		[Rect2(5.0, 3.5, 2.4, 1.2), &"props:table_communal,table_communal", 18.0],
+		[Rect2(10.0, 9.2, 2.6, 0.8), &"props:sink_cabinet,sink_cabinet", 0.0],
+	])
+	layout.gas = PackedVector2Array([Vector2(-0.2, -9.5)])
+	_hazards(layout, [
+		[EnvTarget.KIND_BARREL, Vector2(-0.2, -9.5)],
+		[EnvTarget.KIND_PANEL, Vector2(-15.0, -1.5)],
+		[EnvTarget.KIND_PIPE, Vector2(6.5, -10.0)],
+	])
+	_ways(layout, [
+		[Vector2(-15.0, -6.0), EntryPoint.KIND_DOOR],
+		[Vector2(-15.0, 3.5), EntryPoint.KIND_DOOR],
+		[Vector2(-5.0, -10.0), EntryPoint.KIND_VENT],
+		[Vector2(15.0, 5.5), EntryPoint.KIND_CHUTE],
+	])
+	layout.floor_patches = [
+		{"rect": Rect2(-7.0, -8.5, 13.0, 9.0), "surface": "linoleum"},
+		{"rect": Rect2(-14.5, -9.5, 5.0, 7.0), "surface": "concrete"},
+	] as Array[Dictionary]
+	layout.decals = [
+		{"at": Vector2(3.0, -7.5), "size": 1.8, "kind": "puddle", "yaw": 0.0},
+		{"at": Vector2(-12.0, 2.0), "size": 2.2, "kind": "debris", "yaw": 80.0},
+	] as Array[Dictionary]
+	layout.decor = [
+		{"kind": "laundry", "from": Vector2(0.0, 7.5), "to": Vector2(9.0, 8.0), "height": 2.0},
+	] as Array[Dictionary]
+	return layout
+
+
+## A T crossing of two corridors at the stairwell: the corridor of the hero's
+## way in meets the one along the far wall; at its east end the well of the
+## stairs is open - nobody walks in, a push sends one down - and the enemies come
+## from the corridors and from the stairs above and below.
+static func _corridor_t() -> RoomLayout:
+	var layout := _base(Vector2(30.0, 22.0), Vector2(0.0, 9.0), [
+		Vector2(-7.0, -5.5), Vector2(-3.0, -7.5), Vector2(5.0, -7.5),
+		Vector2(0.0, 3.0), Vector2(1.5, -2.0), Vector2(13.5, -5.0),
+	] as Array[Vector2])
+	_things(layout, [
+		# The blocks of the flats on both sides of the corridor of the way in.
+		[Rect2(-15.0, -4.0, 12.0, 15.0), WALL, 0.0],
+		[Rect2(3.0, -4.0, 12.0, 15.0), WALL, 0.0],
+		# Junk at the crossing: covers.
+		[Rect2(-8.0, -9.0, 1.5, 1.5), &"props:tire_stack,crate_scrap", 0.0],
+		[Rect2(6.5, -10.0, 1.6, 1.4), &"props:trash_bags", 10.0],
+	])
+	# The well of the stairs: a drop at the east end of the far corridor.
+	layout.drops = [Rect2(11.0, -11.0, 3.5, 3.5)] as Array[Rect2]
+	_hazards(layout, [
+		[EnvTarget.KIND_PANEL, Vector2(-3.0, 5.0)],
+		[EnvTarget.KIND_BARREL, Vector2(-5.0, -7.0)],
+	])
+	_ways(layout, [
+		[Vector2(-15.0, -7.5), EntryPoint.KIND_DOOR],
+		[Vector2(15.0, -5.5), EntryPoint.KIND_DOOR],
+		[Vector2(9.0, -11.0), EntryPoint.KIND_VENT],
+		[Vector2(3.0, 6.0), EntryPoint.KIND_DOOR],
+	])
+	layout.floor_patches = [
+		{"rect": Rect2(-2.5, -3.5, 5.0, 13.0), "surface": "linoleum"},
+		{"rect": Rect2(-14.0, -10.5, 9.0, 6.0), "surface": "concrete"},
+	] as Array[Dictionary]
+	layout.decals = [
+		{"at": Vector2(9.5, -6.0), "size": 2.4, "kind": "debris", "yaw": 0.0},
+		{"at": Vector2(-1.0, 1.0), "size": 1.5, "kind": "puddle", "yaw": 0.0},
 	] as Array[Dictionary]
 	return layout
 
@@ -297,6 +448,8 @@ static func _mirror(layout: RoomLayout) -> void:
 			copy["wall"] = "west" if item["wall"] == "east" else ("east" if item["wall"] == "west" else item["wall"])
 		if copy.has("yaw"):
 			copy["yaw"] = -float(copy["yaw"])
+		if copy.has("edge"):
+			copy["edge"] = _flip_rect(item["edge"])
 		decor.append(copy)
 	layout.decor = decor
 

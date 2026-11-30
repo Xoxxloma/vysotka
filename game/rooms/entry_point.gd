@@ -21,10 +21,14 @@ const SIZES: Dictionary[StringName, Vector2] = {
 	KIND_FRONT: Vector2(1.3, 2.2),
 	KIND_VENT: Vector2(0.8, 0.5),
 	KIND_CHUTE: Vector2(0.7, 0.7),
-	KIND_BREACH: Vector2(1.7, 2.3),
+	KIND_BREACH: Vector2(2.6, 2.7),
 }
 const LIFTS: Dictionary[StringName, float] = {KIND_DOOR: 0.0, KIND_FRONT: 0.0, KIND_VENT: 2.0, KIND_CHUTE: 0.0, KIND_BREACH: 0.0}
 const COLOR_DARK := Color(0.02, 0.022, 0.03)
+## The light of the room next door through a breach: warm, dim, a strip on the floor.
+const COLOR_BEYOND := Color(0.95, 0.85, 0.7)
+const BEYOND_ENERGY := 5.0
+const BEYOND_REACH := 9.0
 const COLOR_BROKEN := Color(0.34, 0.35, 0.38)
 const MODELS: Dictionary[StringName, String] = {KIND_DOOR: "door_iron_worn", KIND_FRONT: "door_iron_wrecked"}
 ## The enemy appears this far in front of the wall.
@@ -164,6 +168,18 @@ func _breach(size: Vector2) -> void:
 			piece.position = Vector3(side * (size.x * 0.5 + rng.randf_range(-0.05, 0.1)), up, 0.06)
 		piece.rotation = Vector3(0.0, 0.0, rng.randf_range(-0.6, 0.6))
 		edges.add_child(piece)
+	# The light of the room next door: a strip of it through the hole onto the floor.
+	var beyond := SpotLight3D.new()
+	beyond.name = "Beyond"
+	beyond.position = Vector3(0.0, size.y * 0.9, -1.2)
+	beyond.rotation = Vector3(-0.45, 0.0, 0.0)
+	beyond.light_color = COLOR_BEYOND
+	beyond.light_energy = BEYOND_ENERGY
+	beyond.spot_range = BEYOND_REACH
+	beyond.spot_angle = 22.0
+	# The wall's body has no hole: a shadow would keep the light behind it.
+	beyond.shadow_enabled = false
+	add_child(beyond)
 	var scene := ObstacleLook.scene_of("rubble_pile")
 	if scene != null:
 		var box := ObstacleLook.bounds_of("rubble_pile")

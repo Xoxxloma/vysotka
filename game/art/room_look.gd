@@ -151,7 +151,8 @@ static func dress(arena: Arena) -> void:
 		var lamp := geometry.get_node_or_null(NodePath(String(accent)))
 		if lamp != null:
 			lamp.queue_free()
-	_tubes(look, layout)
+	if layout.neon:
+		_tubes(look, layout)
 	_wall_tubes(look, layout)
 	ObstacleLook.dress(layout, geometry, look)
 	PlaceLook.dress(layout, look)

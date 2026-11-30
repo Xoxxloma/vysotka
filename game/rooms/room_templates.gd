@@ -12,6 +12,7 @@ extends RefCounted
 const FIGHT_IDS: Array[StringName] = [
 	&"open", &"pillars", &"block", &"lanes", &"courtyard", &"bunkers", &"pillar_hall", &"kitchen",
 	&"corridor", &"gallery", &"kitchen_v2", &"pillar_hall_v2", &"gallery_v2",
+	&"corridor_l", &"corridor_kitchen", &"corridor_t",
 ]
 const SHAFT_SIZE := Vector2(3.0, 3.0)
 ## Two door places stand this far apart; the first is the middle of the far wall.
@@ -32,12 +33,15 @@ const SHAFT_X: Dictionary[StringName, float] = {
 	&"kitchen_v2": PlaceRooms.SHAFT_X[&"kitchen_v2"],
 	&"pillar_hall_v2": PlaceRooms.SHAFT_X[&"pillar_hall_v2"],
 	&"gallery_v2": PlaceRooms.SHAFT_X[&"gallery_v2"],
+	&"corridor_l": PlaceRooms.SHAFT_X[&"corridor_l"],
+	&"corridor_kitchen": PlaceRooms.SHAFT_X[&"corridor_kitchen"],
+	&"corridor_t": PlaceRooms.SHAFT_X[&"corridor_t"],
 }
 
 const IDS: Array[StringName] = [
 	&"open", &"pillars", &"hall", &"block", &"lanes", &"courtyard", &"split", &"bunkers",
 	&"pillar_hall", &"kitchen", &"corridor", &"gallery",
-	&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2",
+	&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2", &"corridor_l", &"corridor_kitchen", &"corridor_t",
 ]
 ## The obstacle kinds of a room (RoomLayout.obstacle_kinds).
 const PILLAR := &"pillar"

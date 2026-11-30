@@ -295,7 +295,10 @@ func test_the_shaft_is_a_well_through_the_floor() -> bool:
 		var geometry := arena.get_node(^"Geometry")
 		var hole := layout.shaft
 		check((geometry.get_node(^"Shaft/Pit") as MeshInstance3D).visible == false, "%s: the black sheet is hidden" % id)
-		check(geometry.get_node(^"Shaft/Rail").get_child_count() > 0, "%s: the white and black edge stays" % id)
+		# Task 4 (rule 5): no white and black edge; a steel one, a fence, a cable, a light.
+		check(not (geometry.get_node(^"Shaft/Rail") as Node3D).visible, "%s: the striped edge is gone" % id)
+		var steel := geometry.get_node(NodePath(RoomLook.LOOK_NAME)).get_node_or_null(NodePath(ShaftLook.EDGE_NAME))
+		check(steel != null and steel.get_node_or_null(^"Cable") != null and steel.get_node_or_null(^"Glow") != null, "%s: the steel edge, the cable, the light from below" % id)
 		var floor_body := geometry.get_node(^"Floor")
 		check(not (floor_body.find_children("*", "MeshInstance3D", false, false)[0] as MeshInstance3D).visible, "%s: the floor's box is hidden" % id)
 		var around := floor_body.get_node_or_null(NodePath(ShaftLook.FLOOR_NAME))
