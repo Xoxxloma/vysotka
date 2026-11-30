@@ -665,3 +665,24 @@ func test_the_apart_ones_come_from_the_points_farthest_apart() -> bool:
 		var between := shooters[0].global_position.distance_to(shooters[1].global_position)
 		check(between >= widest - 2.0 * _tuned(&"wave/spawn_spread") - 0.1, "as far apart as the room's spawn points go: %.1f of %.1f m" % [between, widest])
 	return true
+
+
+## Q-10: a member of the wave killed and freed (as a real enemy is) must not be
+## looked for in the typed arrays: that printed an engine error every step.
+func test_a_freed_member_of_the_wave_is_forgotten_quietly() -> bool:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	var first := _wave(_stub_scene(&"a"), 4)
+	first.next_share = 0.5
+	var waves: Array[WaveDef] = [first, _wave(_stub_scene(&"b"), 2)]
+	_director.start(waves, _arena, _target, _rng(1))
+	_director.advance(_tuned(&"wave/spawn_telegraph") + DT)
+	var a := _members(&"a")
+	_kill(a[0])
+	a[0].free()
+	_director.advance(DT)
+	check_eq(_director.wave_alive_count(), 3, "three of the wave alive, the freed one not counted")
+	_kill(a[1])
+	a[1].free()
+	_director.advance(DT)
+	check_eq(_director.wave_index, 1, "half of it gone: the next wave")
+	return true

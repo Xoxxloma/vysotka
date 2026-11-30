@@ -167,7 +167,8 @@ func get_enemies() -> Array[Node3D]:
 func wave_alive_count() -> int:
 	var count := 0
 	for enemy in _wave_members:
-		if _alive.has(enemy):
+		# A freed one cannot even be looked for in a typed array (Q-10).
+		if is_instance_valid(enemy) and _alive.has(enemy):
 			count += 1
 	for pending in _pending:
 		if pending["wave"] == wave_index:
@@ -233,7 +234,7 @@ func _any_alive_of(scenes: Array[PackedScene]) -> bool:
 	if scenes.is_empty():
 		return false
 	for enemy in _wave_members:
-		if _alive.has(enemy) and is_instance_valid(enemy) and scenes.has(enemy.get_meta(SCENE_META, null)):
+		if is_instance_valid(enemy) and _alive.has(enemy) and scenes.has(enemy.get_meta(SCENE_META, null)):
 			return true
 	for pending in _pending:
 		if pending["wave"] == wave_index and scenes.has(pending["scene"]):
@@ -435,6 +436,9 @@ func _drop_freed_enemies() -> void:
 	for i in range(_alive.size() - 1, -1, -1):
 		if not is_instance_valid(_alive[i]):
 			_alive.remove_at(i)
+	for i in range(_wave_members.size() - 1, -1, -1):
+		if not is_instance_valid(_wave_members[i]):
+			_wave_members.remove_at(i)
 
 
 func _on_enemy_died(_hit: HitInfo, enemy: Node3D) -> void:
