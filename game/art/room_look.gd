@@ -151,6 +151,10 @@ static func dress(arena: Arena) -> void:
 			lamp.queue_free()
 	_tubes(look, layout)
 	ObstacleLook.dress(layout, geometry, look)
+	ShaftLook.dress(layout, geometry, look)
+	var doors := arena.get_doors()
+	for index in doors.size():
+		DoorLook.dress(doors[index], index)
 
 
 ## The material of the mesh of the block `block_name` of the room's geometry.

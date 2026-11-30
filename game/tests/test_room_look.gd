@@ -52,6 +52,10 @@ func test_without_the_art_the_room_is_the_grey_room() -> bool:
 	await physics_frames(1)
 	var geometry := arena.get_node(^"Geometry")
 	check(geometry.get_node_or_null(NodePath(RoomLook.LOOK_NAME)) == null, "nothing is added")
+	for door in arena.get_doors():
+		check(door.get_node_or_null(NodePath(DoorLook.NAME)) == null, "the doors stay plain")
+	var pit := geometry.get_node(^"Shaft/Pit") as MeshInstance3D
+	check(pit.visible, "the shaft stays a black sheet")
 	check(geometry.get_node_or_null(^"AccentWest") != null and geometry.get_node_or_null(^"AccentEast") != null, "the two lamps of the grey room stay")
 	var floor_mesh := geometry.get_node(^"Floor").find_children("*", "MeshInstance3D", false, false)[0] as MeshInstance3D
 	check(floor_mesh.material_override == null, "the floor keeps its own grey")
@@ -225,4 +229,81 @@ func test_the_junk_wears_no_signal_colour() -> bool:
 		check(signals <= looked * SPECKS_SHARE, "%s: no signal colour in its picture: %d of %d points" % [name, signals, looked])
 		root.free()
 	check(true, "control: the props were looked at")
+	return true
+
+
+## D-037, piece 4: a closed door is a pair of iron leaves in its doorway; open,
+## they are gone and the lit doorway and its sign show. The door itself (its
+## panel, sign and trigger) is untouched.
+func test_the_doors_are_iron_leaves_until_they_open() -> bool:
+	if not RoomLook.available() or ObstacleLook.scene_of(DoorLook.MODELS[0]) == null:
+		check(true, "no art in this clone: the doors stay plain")
+		return true
+	var arena := _arena(&"open", false, true)
+	await physics_frames(1)
+	var doors := arena.get_doors()
+	check(doors.size() >= 1, "control: the room has doors")
+	for door in doors:
+		var look := door.get_node_or_null(NodePath(DoorLook.NAME)) as DoorLook
+		check(look != null, "%s is dressed" % door.name)
+		if look == null:
+			continue
+		var leaves := look.find_children("Leaf*", "", true, false)
+		check_eq(leaves.size(), 2, "%s: two leaves" % door.name)
+		check(look.is_shut(), "%s: closed, the leaves stand in the doorway" % door.name)
+		for leaf: Node in leaves:
+			for node in leaf.find_children("*", "MeshInstance3D", true, false):
+				var mesh := node as MeshInstance3D
+				var drawn := door.global_transform.affine_inverse() * mesh.global_transform * mesh.get_aabb()
+				check(absf(drawn.position.x) <= Door.WIDTH * 0.5 + 0.01 and drawn.end.x <= Door.WIDTH * 0.5 + 0.01, "%s: the leaves stay in the doorway's width" % door.name)
+				check(drawn.end.y <= Door.HEIGHT + 0.01, "%s: and its height" % door.name)
+	doors[0].open(Door.KIND_REST, "ОТДЫХ")
+	await frames(2)
+	var opened := doors[0].get_node(NodePath(DoorLook.NAME)) as DoorLook
+	check(not opened.is_shut(), "open: the leaves are gone")
+	check((doors[0].get_node(^"Label") as Label3D).visible, "and the sign shows")
+	check((doors[0].get_node(^"Panel") as MeshInstance3D).visible, "over the lit doorway")
+	doors[0].close()
+	await frames(2)
+	check(opened.is_shut(), "closed again: the leaves are back")
+	return true
+
+
+## D-037, piece 4: the shaft is a dark well through a hole in the drawn floor;
+## the floor round it is whole, the black sheet hidden, the edge as it was.
+func test_the_shaft_is_a_well_through_the_floor() -> bool:
+	if not RoomLook.available():
+		check(true, "no art in this clone: the shaft stays a black sheet")
+		return true
+	for id in RoomTemplates.FIGHT_IDS:
+		var arena := _arena(id, false, true)
+		await physics_frames(1)
+		var layout := arena.layout
+		var geometry := arena.get_node(^"Geometry")
+		var hole := layout.shaft
+		check((geometry.get_node(^"Shaft/Pit") as MeshInstance3D).visible == false, "%s: the black sheet is hidden" % id)
+		check(geometry.get_node(^"Shaft/Rail").get_child_count() > 0, "%s: the white and black edge stays" % id)
+		var floor_body := geometry.get_node(^"Floor")
+		check(not (floor_body.find_children("*", "MeshInstance3D", false, false)[0] as MeshInstance3D).visible, "%s: the floor's box is hidden" % id)
+		var around := floor_body.get_node_or_null(NodePath(ShaftLook.FLOOR_NAME))
+		check(around != null, "%s: the floor is drawn round the hole" % id)
+		if around != null:
+			var area := 0.0
+			for node in around.find_children("*", "MeshInstance3D", false, false):
+				var mesh := node as MeshInstance3D
+				var drawn := mesh.global_transform * mesh.get_aabb()
+				var piece := Rect2(drawn.position.x, drawn.position.z, drawn.size.x, drawn.size.z)
+				check(not piece.intersects(hole.grow(-0.001)), "%s: no slab over the hole" % id)
+				check_near(drawn.end.y, 0.0, "%s: the slabs are the floor's top" % id, 0.001)
+				area += piece.get_area()
+			var floor_area := (layout.size.x + Arena.WALL_THICKNESS * 2.0) * (layout.size.y + Arena.WALL_THICKNESS * 2.0)
+			check_near(area, floor_area - hole.get_area(), "%s: and cover all of it but the hole" % id, 0.01)
+		var well := geometry.get_node(NodePath(RoomLook.LOOK_NAME)).get_node_or_null(NodePath(ShaftLook.WELL_NAME)) as MeshInstance3D
+		check(well != null, "%s: the well goes down" % id)
+		if well != null:
+			var depth := well.get_aabb()
+			check_near(depth.position.y, -ShaftLook.PIT_DEPTH, "%s: %.0f m down" % [id, ShaftLook.PIT_DEPTH], 0.01)
+			check(Rect2(depth.position.x, depth.position.z, depth.size.x, depth.size.z).is_equal_approx(hole), "%s: as wide as the shaft" % id)
+		arena.queue_free()
+		await physics_frames(1)
 	return true

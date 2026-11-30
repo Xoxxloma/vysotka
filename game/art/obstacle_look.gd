@@ -56,7 +56,7 @@ static func model_path(name: String) -> String:
 static func available_props() -> PackedStringArray:
 	var out := PackedStringArray()
 	for name: String in PROPS:
-		if _scene(name) != null:
+		if scene_of(name) != null:
 			out.append(name)
 	return out
 
@@ -107,7 +107,7 @@ static func _fill(holder: Node3D, name: String, centre: Vector2, cell: Vector2, 
 ## large as its real height allows, but its box, turned as it stands, inside
 ## FILL of the cell and the whole stack under `top`.
 static func _place(holder: Node3D, name: String, centre: Vector2, cell: Vector2, top: float, rng: RandomNumberGenerator) -> int:
-	var box: AABB = _bounds[name]
+	var box := bounds_of(name)
 	var quarter := rng.randi_range(0, 3)
 	var stacks: Array = PROPS[name]["stack"]
 	var stack := rng.randi_range(int(stacks[0]), int(stacks[1]))
@@ -127,7 +127,7 @@ static func _place(holder: Node3D, name: String, centre: Vector2, cell: Vector2,
 	var count := 0
 	var lift := PLINTH_HEIGHT
 	for yaw in yaws:
-		var prop := _scene(name).instantiate() as Node3D
+		var prop := scene_of(name).instantiate() as Node3D
 		if prop == null:
 			break
 		prop.scale = Vector3.ONE * scale
@@ -169,7 +169,7 @@ static func _pick(names: PackedStringArray, rng: RandomNumberGenerator) -> int:
 
 
 ## The scene of prop `name`, loaded once; null when the model is not there.
-static func _scene(name: String) -> PackedScene:
+static func scene_of(name: String) -> PackedScene:
 	if _scenes.has(name):
 		return _scenes[name]
 	var scene: PackedScene = null
@@ -180,6 +180,13 @@ static func _scene(name: String) -> PackedScene:
 	if scene != null:
 		_bounds[name] = _measure(scene)
 	return scene
+
+
+## The box of prop `name` as it is drawn, in the space of its root (the model
+## must load: scene_of() is not null).
+static func bounds_of(name: String) -> AABB:
+	scene_of(name)
+	return _bounds.get(name, AABB(Vector3(-0.5, 0.0, -0.5), Vector3.ONE))
 
 
 ## The box of every mesh of `scene` as it is drawn, in the space of its root.
