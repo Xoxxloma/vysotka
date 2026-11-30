@@ -9,7 +9,7 @@ const B := &"brute"
 const S := &"support"
 const T := &"shooter"
 ## The table of the rules (section 8, D-038: the table the author chose in his
-## blind session, `level/waves_legacy` = 1): WAVES[level - 1][room - 1] is the
+## blind session, `level/waves_set` = 1): WAVES[level - 1][room - 1] is the
 ## waves of a fight room as {role: count}. A shooter takes the place of one
 ## creep in every wave of 3 creeps or more, from 1·4 on and on all of level 2.
 const WAVES: Array[Array] = [
@@ -913,4 +913,78 @@ func test_main_scene_assembles_the_run() -> bool:
 	director.restart_requested.connect(func(run_seed: int) -> void: asked.append(run_seed))
 	director.request_restart(false)
 	check_eq(asked, [31337] as Array[int], "a restart of the same run carries its seed")
+	return true
+
+
+## Task 2 step 4: the playtest of stage A - three rooms a level, every one a
+## fight with one door on, three waves each by the table of the stream.
+func test_stage_a_three_rooms_of_the_stream() -> bool:
+	_build()
+	Tuning.add_modifier(SOURCE, &"level/rooms", Tuning.Op.SET, 3.0)
+	Tuning.add_modifier(SOURCE, &"level/waves_set", Tuning.Op.SET, 2.0)
+	_director.begin(42)
+	for level in [1, 2]:
+		for room in [1, 2, 3]:
+			var label := "%d.%d" % [level, room]
+			check_eq(_director.state, RunDirector.State.FIGHT, "%s: a fight" % label)
+			var info := _director.room_info()
+			check_eq([info["level"], info["room"], info["rooms"]], [level, room, 3], "%s: of three rooms" % label)
+			check_eq(info["waves"], 3, "%s: three waves" % label)
+			check(not info["choice"], "%s: no room behind two doors" % label)
+			# A second brute comes 5 s after the first: the room waits for it.
+			for step in 600:
+				if _director.state != RunDirector.State.FIGHT:
+					break
+				_kill_wave()
+				await physics_frames(2)
+			var seen := _wave_roles.duplicate()
+			_wave_roles.clear()
+			check_eq(seen.size(), 3, "%s: every wave came" % label)
+			var table: Array = LevelTable.TASK2_ROOMS[level - 1][room - 1]
+			for index in mini(seen.size(), 3):
+				var wanted := {}
+				for group: Array in table[index]:
+					# Seen as the wave begins: a second brute is 5 s away still.
+					wanted[group[0]] = mini(group[1], 1) if group[0] == B else group[1]
+				check_eq(seen[index], wanted, "%s wave %d: the roles of the table" % [label, index + 1])
+			if level == 2 and room == 3:
+				break
+			check_eq(_director.state, RunDirector.State.CLEARED, "%s: cleared" % label)
+			check_eq(_doors[_doors.size() - 1], [Door.KIND_NEXT] as Array[StringName], "%s: one door, never two" % label)
+			await _take_door(Door.KIND_NEXT)
+	check_eq(_director.state, RunDirector.State.VICTORY, "clearing 2.3 wins the run")
+	check_eq(_rooms.size(), 6, "six rooms in all")
+	Tuning.remove_modifiers(SOURCE)
+	_teardown()
+	return true
+
+
+func test_the_waves_of_the_stream_carry_their_rules() -> bool:
+	_build()
+	Tuning.add_modifier(SOURCE, &"level/waves_set", Tuning.Op.SET, 2.0)
+	Tuning.add_modifier(SOURCE, &"level/rooms", Tuning.Op.SET, 3.0)
+	var room := LevelTable.room(2, 1, true, 0)
+	var waves: Array[WaveDef] = _director.call(&"_make_waves", room["waves"], room["wave_rules"], room["scaled"])
+	check_eq(waves.size(), 3, "three waves")
+	if waves.size() == 3:
+		check_near(waves[0].next_share, 0.5, "the second at half of the first")
+		check_eq(waves[1].next_alive_max, 3, "the third once 3 of the second are left")
+		check_eq(waves[1].next_without.size(), 1, "with no shooter among them")
+		if waves[1].next_without.size() == 1:
+			check_eq(waves[1].next_without[0].resource_path, "res://enemies/shooter.tscn", "the shooter")
+		var apart := 0
+		for entry in waves[1].entries:
+			check(not entry.scaled, "wave/count_scale stays out of the stream")
+			if entry.apart:
+				apart += 1
+		check_eq(apart, 2, "2.1 wave 2: its two shooters come apart")
+	var later := LevelTable.room(2, 3, true, 0)
+	var third: Array[WaveDef] = _director.call(&"_make_waves", later["waves"], later["wave_rules"], later["scaled"])
+	var delays: Array[float] = []
+	for entry in third[2].entries:
+		if entry.delay > 0.0:
+			delays.append(entry.delay)
+	check_eq(delays, [5.0] as Array[float], "2.3 wave 3: the second brute 5 s later")
+	Tuning.remove_modifiers(SOURCE)
+	_teardown()
 	return true

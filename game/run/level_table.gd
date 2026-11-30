@@ -3,11 +3,21 @@
 ## and in the `run/start_level` key; waves are numbered from 1 in ELITE_SLOTS.
 ## Rules: docs/features/drum-brawl/design.md, section 8.
 ##
-## Two wave tables, chosen by `level/waves_legacy`: 1 (the default since D-038,
+## Three wave sets, chosen by `level/waves_set`: 1 (the default since D-038,
 ## the author's choice in his blind session) is the table before D-036, up to 6
 ## creeps in a mixed wave (LEVEL_ROOMS_LEGACY); 0 is that of D-035 with the
 ## places of the jumper and the kamikaze left empty, 2-4 creeps in a mixed wave
-## (LEVEL_ROOMS), kept for when they come. The elite places are the same in both.
+## (LEVEL_ROOMS), kept for when they come; 2 is the stream of task 2 (rules §8,
+## "Волны задания 2"): three rising waves a room, set by the table as it is
+## (no `wave/count_scale`, no `shooter/per_wave`, no elites), the next wave
+## coming on its own rule (TASK2_WAVE_RULES), a second brute 5 s after the
+## first, the two shooters of a test wave from far apart. The elite places of
+## sets 0 and 1 are the same.
+##
+## A level has `level/rooms` rooms (6; 3 for the playtest of stage A): the first
+## ones of the table. The room behind two doors is the fourth of six; with fewer
+## rooms there is none, every room is a fight. Set 2 is written for 3 rooms: with
+## more, rooms 4-6 repeat 2·1-2·3.
 class_name LevelTable
 extends RefCounted
 
@@ -25,16 +35,25 @@ const UNSCALED_ROLES: Array[StringName] = [SHOOTER]
 const SHOOTER_MIN_CREEPS := 3
 
 const LEVELS := 2
+## The most rooms a level has (the tables are written for six).
 const ROOMS := 6
-## The room behind the two doors: a fight or a rest, as the player chose.
+## The room behind the two doors: a fight or a rest, as the player chose. Only
+## on a level of all ROOMS rooms.
 const CHOICE_ROOM := 4
 
-const LEGACY_KEY := &"level/waves_legacy"
+const SET_KEY := &"level/waves_set"
+const ROOMS_KEY := &"level/rooms"
+const SET_D035 := 0
+const SET_LEGACY := 1
+const SET_TASK2 := 2
 const DEFAULTS: Dictionary[StringName, float] = {
 	&"level/elites": 3.0,
 	## 1: the waves before D-036 (LEVEL_ROOMS_LEGACY), the rules' default since D-038;
-	## 0: those of D-035 without the jumper and the kamikaze (LEVEL_ROOMS).
-	&"level/waves_legacy": 1.0,
+	## 0: those of D-035 without the jumper and the kamikaze (LEVEL_ROOMS);
+	## 2: the stream of task 2 (LEVEL_ROOMS_TASK2).
+	&"level/waves_set": 1.0,
+	## Rooms a level has: 6; 3 for the playtest of stage A (no choice room then).
+	&"level/rooms": 6.0,
 	## D-039, rules §8: in every wave with SHOOTER_MIN_CREEPS creeps or more, from
 	## room `shooter/from_room` of level 1 on and on all of level 2, this many
 	## creeps (the last that are not elites) are shooters (2 for the test wave of
@@ -105,7 +124,7 @@ const LEVEL_ROOMS: Array[Array] = [
 	],
 ]
 
-## The waves before D-036, kept for the "before / after" session (`level/waves_legacy`).
+## The waves before D-036, kept for the "before / after" session (`level/waves_set` = 1).
 ## The same rooms, layouts and elite places; more creeps in the mixed waves.
 const LEVEL_ROOMS_LEGACY: Array[Array] = [
 	[
@@ -163,6 +182,36 @@ const LEVEL_ROOMS_LEGACY: Array[Array] = [
 	],
 ]
 
+## The stream of task 2 (rules §8, "Волны задания 2"), written for three rooms a
+## level: TASK2_ROOMS[level - 1][room - 1] is a list of three waves of [role,
+## count]. The layout is that of the default table at the same place. SHOOTERS_APART
+## marks the waves whose two shooters come from far apart.
+const TASK2_ROOMS: Array[Array] = [
+	[
+		[[[CREEP, 6]], [[CREEP, 8]], [[CREEP, 10]]],
+		[[[CREEP, 8]], [[CREEP, 7], [SHOOTER, 2]], [[CREEP, 8], [BRUTE, 1]]],
+		[[[CREEP, 10]], [[CREEP, 8], [SHOOTER, 2]], [[CREEP, 9], [BRUTE, 1], [SUPPORT, 1]]],
+	],
+	[
+		[[[CREEP, 10]], [[CREEP, 8], [SHOOTER, 2], [SUPPORT, 1]], [[CREEP, 8], [BRUTE, 1]]],
+		[[[CREEP, 12]], [[CREEP, 9], [SHOOTER, 3]], [[CREEP, 10], [BRUTE, 1], [SUPPORT, 1]]],
+		[[[CREEP, 12]], [[CREEP, 10], [SHOOTER, 3]], [[CREEP, 8], [BRUTE, 2], [SUPPORT, 1]]],
+	],
+]
+## [level, room, wave] (from 1) of the waves whose shooters come from opposite sides.
+const SHOOTERS_APART: Array[Vector3i] = [Vector3i(2, 1, 2)]
+## When each wave of a task 2 room lets the next one in: the first at half of it
+## alive (`wave/next_at_alive_share` of this set); the second when no more than
+## 3 of it are alive and none of them a shooter (the shooters outlive the rest,
+## and the third wave would bring all four roles at once).
+const TASK2_WAVE_RULES: Array[Dictionary] = [
+	{"next_share": 0.5},
+	{"next_alive_max": 3, "next_without": SHOOTER},
+	{},
+]
+## A second brute of a wave comes this long after the first (task 2).
+const SECOND_BRUTE_DELAY := 5.0
+
 ## ELITE_SLOTS[level - 1]: the places of elites in the order they are switched on
 ## by `level/elites`. One enemy of `role` in that wave becomes the elite.
 const ELITE_SLOTS: Array[Array] = [
@@ -187,13 +236,20 @@ static func level_count() -> int:
 	return LEVELS
 
 
-## Rooms the player walks through on one level.
+## Rooms the player walks through on one level: `level/rooms`, 1..ROOMS.
 static func room_count() -> int:
-	return ROOMS
+	return clampi(roundi(Tuning.f(ROOMS_KEY, DEFAULTS[ROOMS_KEY])), 1, ROOMS)
 
 
+## The room behind two doors: the fourth, on a level of all six rooms only.
 static func is_choice_room(index: int) -> bool:
-	return index == CHOICE_ROOM
+	return index == CHOICE_ROOM and room_count() == ROOMS
+
+
+## The wave set of `level/waves_set` (SET_*). Reading it registers the key (the
+## F1 panel lists it from the first room on).
+static func waves_set() -> int:
+	return clampi(roundi(Tuning.f(SET_KEY, DEFAULTS[SET_KEY])), SET_D035, SET_TASK2)
 
 
 ## The elite places switched on at `count` elites per level, in table order:
@@ -210,23 +266,20 @@ static func elite_slots(level: int, count: int) -> Array[Dictionary]:
 	return out
 
 
-## True when `level/waves_legacy` asks for the waves before D-036. Reading it
-## registers the key (the F1 panel lists it from the first room on).
-static func waves_legacy() -> bool:
-	return Tuning.f(LEGACY_KEY, DEFAULTS[LEGACY_KEY]) >= 0.5
-
-
-## Room `index` (1..6) of `level` (1..2). `fight` matters only for the choice
-## room: false makes it the rest room. `elites` is the value of `level/elites`;
-## the waves are those of `level/waves_legacy`.
-## Returns {level, index, kind, choice, template, mirrored, waves}:
+## Room `index` (1..room_count()) of `level` (1..2). `fight` matters only for
+## the choice room: false makes it the rest room. `elites` is the value of
+## `level/elites`; the waves are those of `level/waves_set`.
+## Returns {level, index, kind, choice, template, mirrored, waves, wave_rules, scaled}:
 ##  - kind: FIGHT or REST;
 ##  - choice: the room is entered through one of two doors;
 ##  - template, mirrored: arguments of RoomTemplates.make();
-##  - waves: Array of waves, a wave is an Array of {role, elite}; empty for a rest.
+##  - waves: Array of waves, a wave is an Array of {role, elite} (set 2 adds
+##    `delay`, seconds after the wave began, and `apart`); empty for a rest;
+##  - wave_rules: for each wave, when the next one comes ({} : the knobs decide);
+##  - scaled: whether `wave/count_scale` multiplies the creeps (not in set 2).
 ## An empty Dictionary (and an error) when there is no such room.
 static func room(level: int, index: int, fight: bool, elites: int) -> Dictionary:
-	if level < 1 or level > LEVELS or index < 1 or index > ROOMS:
+	if level < 1 or level > LEVELS or index < 1 or index > room_count():
 		push_error("no room %d on level %d in the level table" % [index, level])
 		return {}
 	var choice := is_choice_room(index)
@@ -237,7 +290,10 @@ static func room(level: int, index: int, fight: bool, elites: int) -> Dictionary
 		info["mirrored"] = level % 2 == 0
 		info["waves"] = []
 		return info
-	var table: Array[Array] = LEVEL_ROOMS_LEGACY if waves_legacy() else LEVEL_ROOMS
+	var wave_set := waves_set()
+	if wave_set == SET_TASK2:
+		return _task2_room(level, index, info)
+	var table: Array[Array] = LEVEL_ROOMS_LEGACY if wave_set == SET_LEGACY else LEVEL_ROOMS
 	var row: Dictionary = table[level - 1][index - 1]
 	var waves: Array = []
 	for groups: Array in row["waves"]:
@@ -254,6 +310,49 @@ static func room(level: int, index: int, fight: bool, elites: int) -> Dictionary
 	info["template"] = row["template"]
 	info["mirrored"] = row["mirrored"]
 	info["waves"] = waves
+	var rules: Array[Dictionary] = []
+	for wave in waves:
+		rules.append({})
+	info["wave_rules"] = rules
+	info["scaled"] = true
+	return info
+
+
+## A room of the stream of task 2: rooms past the third repeat 2·1-2·3.
+static func _task2_room(level: int, index: int, info: Dictionary) -> Dictionary:
+	var row_level := level
+	var row_index := index
+	if index > TASK2_ROOMS[0].size():
+		row_level = 2
+		row_index = (index - 1) % TASK2_ROOMS[1].size() + 1
+	var layout: Dictionary = LEVEL_ROOMS_LEGACY[level - 1][index - 1]
+	var waves: Array = []
+	var wave_number := 0
+	for groups: Array in TASK2_ROOMS[row_level - 1][row_index - 1]:
+		wave_number += 1
+		var apart := SHOOTERS_APART.has(Vector3i(row_level, row_index, wave_number))
+		var wave: Array[Dictionary] = []
+		var brutes := 0
+		for group: Array in groups:
+			for i: int in group[1]:
+				var enemy := {"role": group[0], "elite": false, "delay": 0.0, "apart": false}
+				if group[0] == BRUTE:
+					brutes += 1
+					if brutes >= 2:
+						enemy["delay"] = SECOND_BRUTE_DELAY * (brutes - 1)
+				if group[0] == SHOOTER and apart:
+					enemy["apart"] = true
+				wave.append(enemy)
+		waves.append(wave)
+	var rules: Array[Dictionary] = []
+	for i in waves.size():
+		rules.append(TASK2_WAVE_RULES[i].duplicate() if i < TASK2_WAVE_RULES.size() else {})
+	info["kind"] = FIGHT
+	info["template"] = layout["template"]
+	info["mirrored"] = layout["mirrored"]
+	info["waves"] = waves
+	info["wave_rules"] = rules
+	info["scaled"] = false
 	return info
 
 

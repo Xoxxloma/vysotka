@@ -292,7 +292,7 @@ func _start_room(fight: bool) -> void:
 	else:
 		_player.global_position = _arena.get_player_spawn()
 	_room_waves = row["waves"]
-	var waves := _make_waves(_room_waves)
+	var waves := _make_waves(_room_waves, row.get("wave_rules", []), row.get("scaled", true))
 	var is_fight: bool = row["kind"] == LevelTable.FIGHT
 	_room_info = {
 		"level": run.level,
@@ -318,18 +318,29 @@ func _start_room(fight: bool) -> void:
 	_update_drum()
 
 
-## One WaveDef per wave of the level table; a wave there is a list of {role, elite}.
-func _make_waves(rows: Array) -> Array[WaveDef]:
+## One WaveDef per wave of the level table; a wave there is a list of {role,
+## elite} (and in the task 2 set `delay`, `apart`), `rules` says for each wave
+## when the next one comes, `scaled` false keeps `wave/count_scale` out.
+func _make_waves(rows: Array, rules: Array = [], scaled: bool = true) -> Array[WaveDef]:
 	var waves: Array[WaveDef] = []
-	for row: Array in rows:
+	for index in rows.size():
 		var wave := WaveDef.new()
-		for enemy: Dictionary in row:
+		for enemy: Dictionary in rows[index]:
 			var role: StringName = enemy["role"]
 			var scene: PackedScene = _enemy_scenes.get(role)
 			if scene == null:
 				push_error("RunDirector: no scene for the enemy role `%s`" % role)
 				continue
-			wave.add(scene, 1, 1 if enemy.get("elite", false) else 0, not LevelTable.UNSCALED_ROLES.has(role))
+			wave.add(
+				scene, 1, 1 if enemy.get("elite", false) else 0,
+				scaled and not LevelTable.UNSCALED_ROLES.has(role), enemy.get("delay", 0.0), enemy.get("apart", false)
+			)
+		var rule: Dictionary = rules[index] if index < rules.size() else {}
+		wave.next_share = rule.get("next_share", -1.0)
+		wave.next_alive_max = rule.get("next_alive_max", -1)
+		var without: Variant = rule.get("next_without")
+		if without != null and _enemy_scenes.has(without):
+			wave.next_without.append(_enemy_scenes[without])
 		waves.append(wave)
 	return waves
 

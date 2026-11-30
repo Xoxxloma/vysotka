@@ -7,10 +7,10 @@ const BRUTE := &"brute"
 const SUPPORT := &"support"
 const SHOOTER := &"shooter"
 
-const LEGACY_KEY := &"level/waves_legacy"
+const SET_KEY := &"level/waves_set"
 const SOURCE := &"test_level_table"
 
-## The table of D-035 (section 8, `level/waves_legacy` = 0) with the places of
+## The table of D-035 (section 8, `level/waves_set` = 0) with the places of
 ## the jumper and the kamikaze empty, typed as [creeps, brutes, supports] per
 ## wave. WAVES[level - 1][room - 1]; room 4 is its fight variant.
 const WAVES: Array[Array] = [
@@ -32,7 +32,7 @@ const WAVES: Array[Array] = [
 	],
 ]
 
-## The table of the rules by default since D-038 (`level/waves_legacy` = 1):
+## The table of the rules by default since D-038 (`level/waves_set` = 1):
 ## the one before D-036, the author's choice in his blind session.
 const WAVES_LEGACY: Array[Array] = [
 	[
@@ -141,8 +141,8 @@ func _check_waves(table: Array[Array], what: String) -> void:
 ## D-038: by default the table the author chose, the one before D-036.
 func test_waves_match_the_rules_table() -> bool:
 	Tuning.remove_modifiers(SOURCE)
-	check_near(LevelTable.DEFAULTS[LEGACY_KEY], 1.0, "level/waves_legacy is 1 by default")
-	check(LevelTable.waves_legacy(), "and the knob says so")
+	check_near(LevelTable.DEFAULTS[SET_KEY], 1.0, "level/waves_set is 1 by default")
+	check_eq(LevelTable.waves_set(), LevelTable.SET_LEGACY, "and the knob says so")
 	_check_waves(WAVES_LEGACY, "rules:")
 	return true
 
@@ -151,7 +151,7 @@ func test_waves_match_the_rules_table() -> bool:
 ## rest of the room is for the other types.
 func test_mixed_waves_of_d035_hold_two_to_four_creeps() -> bool:
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.add_modifier(SOURCE, LEGACY_KEY, Tuning.Op.SET, 0.0)
+	Tuning.add_modifier(SOURCE, SET_KEY, Tuning.Op.SET, 0.0)
 	for level: int in [1, 2]:
 		for index in range(1, 7):
 			var waves: Array = LevelTable.room(level, index, true, 0)["waves"]
@@ -166,14 +166,14 @@ func test_mixed_waves_of_d035_hold_two_to_four_creeps() -> bool:
 	return true
 
 
-## level/waves_legacy = 0: the table of D-035 (without the jumper and the
+## level/waves_set = 0: the table of D-035 (without the jumper and the
 ## kamikaze); the elites stand where they do in the default one.
 func test_the_knob_at_zero_gives_the_waves_of_d035() -> bool:
 	Tuning.remove_modifiers(SOURCE)
 	var before := LevelTable.room(2, 6, true, 3)
-	check(Tuning.has_key(LEGACY_KEY), "building a room registers the knob: the F1 panel lists it")
-	Tuning.add_modifier(SOURCE, LEGACY_KEY, Tuning.Op.SET, 0.0)
-	check(not LevelTable.waves_legacy(), "0: the waves of D-035")
+	check(Tuning.has_key(SET_KEY), "building a room registers the knob: the F1 panel lists it")
+	Tuning.add_modifier(SOURCE, SET_KEY, Tuning.Op.SET, 0.0)
+	check_eq(LevelTable.waves_set(), LevelTable.SET_D035, "0: the waves of D-035")
 	_check_waves(WAVES, "D-035:")
 	for level: int in [1, 2]:
 		for elites in range(1, 6):
@@ -184,7 +184,7 @@ func test_the_knob_at_zero_gives_the_waves_of_d035() -> bool:
 			check_eq(_elites_of_level(level, true, elites), expected, "D-035: level %d with %d elites in their places" % [level, elites])
 	check(LevelTable.room(2, 6, true, 3)["waves"] != before["waves"], "the 2·6 of D-035 is another room than the default one")
 	Tuning.remove_modifiers(SOURCE)
-	check(LevelTable.waves_legacy(), "the knob back at its default: the rules' waves again")
+	check_eq(LevelTable.waves_set(), LevelTable.SET_LEGACY, "the knob back at its default: the rules' waves again")
 	check_eq(LevelTable.room(2, 6, true, 3)["waves"], before["waves"], "the same 2·6 as before")
 	return true
 
@@ -323,4 +323,104 @@ func test_room_is_a_fresh_copy() -> bool:
 	check_eq(second["waves"].size(), 2, "the table still has both waves of 1·2")
 	check_eq(_count(second["waves"][0], CREEP), 4, "and four creeps in the first")
 	check_eq(_elites_of(second).size(), 1, "and its one elite")
+	return true
+
+
+# --- task 2 step 4: the stream and three rooms a level -----------------------------
+
+## Rules §8, "Волны задания 2": [creeps, shooters, brutes, healers] per wave.
+const TASK2: Array[Array] = [
+	[
+		[[6, 0, 0, 0], [8, 0, 0, 0], [10, 0, 0, 0]],
+		[[8, 0, 0, 0], [7, 2, 0, 0], [8, 0, 1, 0]],
+		[[10, 0, 0, 0], [8, 2, 0, 0], [9, 0, 1, 1]],
+	],
+	[
+		[[10, 0, 0, 0], [8, 2, 0, 1], [8, 0, 1, 0]],
+		[[12, 0, 0, 0], [9, 3, 0, 0], [10, 0, 1, 1]],
+		[[12, 0, 0, 0], [10, 3, 0, 0], [8, 0, 2, 1]],
+	],
+]
+
+
+func _task2(rooms: float = 3.0) -> void:
+	Tuning.remove_modifiers(SOURCE)
+	Tuning.add_modifier(SOURCE, SET_KEY, Tuning.Op.SET, 2.0)
+	Tuning.add_modifier(SOURCE, &"level/rooms", Tuning.Op.SET, rooms)
+
+
+func test_the_task2_set_matches_its_table() -> bool:
+	_task2()
+	# Neither the scale, nor the shooters per wave, nor the elites touch it.
+	Tuning.add_modifier(SOURCE, &"wave/count_scale", Tuning.Op.SET, 3.0)
+	Tuning.add_modifier(SOURCE, &"shooter/per_wave", Tuning.Op.SET, 2.0)
+	for level: int in [1, 2]:
+		for index in range(1, 4):
+			var room := LevelTable.room(level, index, true, 5)
+			var label := "%d·%d" % [level, index]
+			check_eq(room["kind"], &"fight", "%s is a fight" % label)
+			check(not room["choice"], "%s: no choice room with three rooms a level" % label)
+			check_eq(room["scaled"], false, "%s: wave/count_scale does not touch it" % label)
+			var waves: Array = room["waves"]
+			check_eq(waves.size(), 3, "%s: three waves" % label)
+			var total := 0
+			for wave_index in mini(waves.size(), 3):
+				var wave: Array = waves[wave_index]
+				var want: Array = TASK2[level - 1][index - 1][wave_index]
+				var wave_label := "%s wave %d" % [label, wave_index + 1]
+				check_eq([_count(wave, CREEP), _count(wave, SHOOTER), _count(wave, BRUTE), _count(wave, SUPPORT)], want, "%s: creeps, shooters, brutes, healers" % wave_label)
+				for enemy: Dictionary in wave:
+					check(not enemy["elite"], "%s: no elites in this set" % wave_label)
+				total += wave.size()
+			check(total >= 24 and total <= 40, "%s: 25-40 enemies in the room (the first room a little fewer): %d" % [label, total])
+	Tuning.remove_modifiers(SOURCE)
+	return true
+
+
+func test_the_task2_waves_come_on_their_own_rules() -> bool:
+	_task2()
+	var room := LevelTable.room(1, 3, true, 0)
+	var rules: Array = room["wave_rules"]
+	check_eq(rules.size(), 3, "a rule for each wave")
+	check_near(float(rules[0].get("next_share", -1.0)), 0.5, "the second comes at half of the first")
+	check_eq(int(rules[1].get("next_alive_max", -1)), 3, "the third once no more than 3 of the second live")
+	check_eq(rules[1].get("next_without"), SHOOTER, "and none of them a shooter")
+	var second_brute := LevelTable.room(2, 3, true, 0)["waves"][2] as Array
+	var delays: Array[float] = []
+	for enemy: Dictionary in second_brute:
+		if enemy["role"] == BRUTE:
+			delays.append(enemy["delay"])
+	check_eq(delays, [0.0, 5.0] as Array[float], "2·3: the second brute 5 s after the first")
+	var apart := 0
+	for enemy: Dictionary in LevelTable.room(2, 1, true, 0)["waves"][1]:
+		if enemy["role"] == SHOOTER and enemy["apart"]:
+			apart += 1
+	check_eq(apart, 2, "2·1 wave 2: the two shooters come from far apart")
+	for enemy: Dictionary in LevelTable.room(1, 2, true, 0)["waves"][1]:
+		check(not enemy["apart"], "1·2: its shooters come as the others do")
+	Tuning.remove_modifiers(SOURCE)
+	return true
+
+
+func test_six_rooms_of_the_task2_set_repeat_its_last_three() -> bool:
+	_task2(6.0)
+	check(LevelTable.is_choice_room(4), "six rooms: the fourth is behind two doors")
+	for level: int in [1, 2]:
+		for index in range(4, 7):
+			check_eq(LevelTable.room(level, index, true, 0)["waves"], LevelTable.room(2, index - 3, true, 0)["waves"],
+				"%d·%d repeats 2·%d" % [level, index, index - 3])
+	Tuning.remove_modifiers(SOURCE)
+	return true
+
+
+func test_level_rooms_three_has_no_choice_room() -> bool:
+	Tuning.remove_modifiers(SOURCE)
+	check_near(LevelTable.DEFAULTS[&"level/rooms"], 6.0, "level/rooms is 6 by default")
+	Tuning.add_modifier(SOURCE, &"level/rooms", Tuning.Op.SET, 3.0)
+	check_eq(LevelTable.room_count(), 3, "three rooms a level")
+	check(not LevelTable.is_choice_room(LevelTable.CHOICE_ROOM), "the fourth room, where the choice was, is no choice: there is none")
+	for index in range(1, 4):
+		check(not LevelTable.is_choice_room(index), "room %d: no choice room" % index)
+		check_eq(LevelTable.room(1, index, true, 3)["kind"], &"fight", "room %d is a fight, as in the default set" % index)
+	Tuning.remove_modifiers(SOURCE)
 	return true

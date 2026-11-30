@@ -576,3 +576,92 @@ func test_both_knobs_together_and_the_timeout_stays() -> bool:
 	check_eq(_director.last_start_reason, WaveDirector.REASON_TIMEOUT, "and says so")
 	Tuning.remove_modifiers(KNOB_SOURCE)
 	return true
+
+
+# --- task 2 step 4: waves with rules of their own --------------------------------------
+
+func _members(kind: StringName) -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for node in _director.get_enemies():
+		if node.get_meta(&"kind") == kind:
+			out.append(node)
+	return out
+
+
+func test_a_wave_with_a_share_of_its_own() -> bool:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	var first := _wave(_stub_scene(&"a"), 4)
+	first.next_share = 0.5
+	var waves: Array[WaveDef] = [first, _wave(_stub_scene(&"b"), 2)]
+	_director.start(waves, _arena, _target, _rng(1))
+	_director.advance(_tuned(&"wave/spawn_telegraph") + DT)
+	var a := _members(&"a")
+	_kill(a[0])
+	_director.advance(DT)
+	check_eq(_director.wave_index, 0, "3 of 4 alive: more than its half")
+	_kill(a[1])
+	_director.advance(DT)
+	check_eq(_director.wave_index, 1, "half of it dead: the next comes, though the knob is off")
+	Tuning.remove_modifiers(KNOB_SOURCE)
+	return true
+
+
+func test_the_third_waits_for_three_and_no_shooter() -> bool:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	var shooter := _stub_scene(&"shooter")
+	var second := WaveDef.new().add(_stub_scene(&"creep"), 5).add(shooter, 1)
+	second.next_alive_max = 3
+	second.next_without.append(shooter)
+	var waves: Array[WaveDef] = [second, _wave(_stub_scene(&"third"), 2)]
+	_director.start(waves, _arena, _target, _rng(1))
+	_director.advance(_tuned(&"wave/spawn_telegraph") + DT)
+	var creeps := _members(&"creep")
+	for i in 4:
+		_kill(creeps[i])
+	_director.advance(DT)
+	check_eq(_director.wave_alive_count(), 2, "control: a creep and the shooter alive")
+	check_eq(_director.wave_index, 0, "2 alive, but one is a shooter: the third waits")
+	_kill(_members(&"shooter")[0])
+	_director.advance(DT)
+	check_eq(_director.wave_index, 1, "the shooter dead: the third comes, one creep of the second still alive")
+	return true
+
+
+func test_a_late_one_comes_after_its_delay() -> bool:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	var wave := WaveDef.new().add(_stub_scene(&"brute"), 1).add(_stub_scene(&"brute"), 1, 0, true, 5.0)
+	var waves: Array[WaveDef] = [wave]
+	_director.start(waves, _arena, _target, _rng(1))
+	check_eq(_director.alive_count(), 1, "the first brute at once")
+	check_eq(_director.wave_size(), 2, "the wave counts the late one")
+	check_eq(_director.wave_alive_count(), 2, "and waits for it")
+	_kill_all()
+	for i in roundi(4.9 / DT):
+		_director.advance(DT)
+	check_eq(_director.alive_count(), 0, "nobody before 5 s")
+	check(_director.is_running(), "the room is not cleared while one is still to come")
+	_director.advance(0.2)
+	check_eq(_director.alive_count(), 1, "the second brute 5 s after the first")
+	return true
+
+
+func test_the_apart_ones_come_from_the_points_farthest_apart() -> bool:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	var wave := WaveDef.new().add(_stub_scene(&"creep"), 3).add(_stub_scene(&"shooter"), 2, 0, false, 0.0, true)
+	var waves: Array[WaveDef] = [wave]
+	_director.start(waves, _arena, _target, _rng(7))
+	var points: Array[Vector3] = []
+	var target_at := _target.global_position
+	for point in _arena.get_enemy_spawns():
+		if Vector2(point.x - target_at.x, point.z - target_at.z).length() >= _tuned(&"wave/min_spawn_distance"):
+			points.append(point)
+	var widest := 0.0
+	for a in points:
+		for b in points:
+			widest = maxf(widest, a.distance_to(b))
+	var shooters := _members(&"shooter")
+	check_eq(shooters.size(), 2, "two shooters")
+	if shooters.size() == 2:
+		var between := shooters[0].global_position.distance_to(shooters[1].global_position)
+		check(between >= widest - 2.0 * _tuned(&"wave/spawn_spread") - 0.1, "as far apart as the room's spawn points go: %.1f of %.1f m" % [between, widest])
+	return true

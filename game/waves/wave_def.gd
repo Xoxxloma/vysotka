@@ -3,17 +3,28 @@ class_name WaveDef
 extends Resource
 
 @export var entries: Array[WaveEntry] = []
+## When the next wave comes (task 2, rules §8); the knobs decide when unset.
+## next_share >= 0: at that share of this wave alive (in place of
+## `wave/next_at_alive_share`). next_alive_max >= 0: once no more than that many
+## of this wave are alive, none of them of a scene in `next_without`.
+@export var next_share: float = -1.0
+@export var next_alive_max: int = -1
+@export var next_without: Array[PackedScene] = []
 
 
 ## Builder for waves made in code: WaveDef.new().add(CREEP, 3, 1).add(BRUTE).
 ## `elite`: how many of these enemies are elites. `scaled` false: `wave/count_scale`
 ## leaves the line as it is.
-func add(scene: PackedScene, count: int = 1, elite: int = 0, scaled: bool = true) -> WaveDef:
+func add(
+	scene: PackedScene, count: int = 1, elite: int = 0, scaled: bool = true, delay: float = 0.0, apart: bool = false
+) -> WaveDef:
 	var entry := WaveEntry.new()
 	entry.scene = scene
 	entry.count = count
 	entry.elite = elite
 	entry.scaled = scaled
+	entry.delay = delay
+	entry.apart = apart
 	entries.append(entry)
 	return self
 
