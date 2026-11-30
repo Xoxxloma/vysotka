@@ -7,9 +7,10 @@
 # -Commit builds that commit, not the working folder: the folder all sessions
 # share often holds somebody's uncommitted edits. The commit is checked out
 # into a temporary git worktree (detached, the branch is not touched), its
-# .tools is a junction to this .tools, the commit's own tools\build.ps1 runs
-# there (the gate on the commit unless -SkipCheck, the export, the start
-# check), and the exe, the zip and the logs are copied into this build\, with
+# .tools is a junction to this .tools, and this very build.ps1 runs there (a
+# commit's own may be older or broken; its check.ps1 is used: the gate on the
+# commit unless -SkipCheck), then the export and the start check, and the exe,
+# the zip and the logs are copied into this build\, with
 # build\commit.txt naming the commit. Then the junction is removed (only the
 # link: cmd /c rmdir) and so is the worktree.
 #
@@ -40,9 +41,11 @@ $needed = @("windows_release_x86_64.exe", "windows_release_x86_64_console.exe", 
 # zipped: the author plays from that folder, and the game keeps its run logs
 # (logs\) and settings (tuning.cfg, host.cfg) next to the exe.
 $exportExtensions = @(".exe", ".pck", ".dll")
+# Writes the files to the pipeline one by one: none for an empty or missing
+# folder (a returned empty array would reach the pipeline as one item).
 function Get-ExportFiles([string]$dir) {
-    if (-not (Test-Path $dir)) { return ,@() }
-    return ,@(Get-ChildItem $dir -File | Where-Object { $_.Extension -in $exportExtensions })
+    if (-not (Test-Path $dir)) { return }
+    Get-ChildItem $dir -File | Where-Object { $_.Extension -in $exportExtensions }
 }
 
 function Fail([string]$message) {
@@ -91,9 +94,9 @@ if ($Commit) {
             $failure = "git lfs ls-files failed in the worktree"
         } elseif ($pointers.Count -gt 0) {
             $failure = "$($pointers.Count) Git LFS file(s) of $short are not here, only their pointers (run 'git lfs pull'): $($pointers[0])"
-        } elseif (-not (Test-Path $innerScript)) {
-            $failure = "commit $short has no tools\build.ps1"
         } else {
+            New-Item -ItemType Directory -Force (Split-Path -Parent $innerScript) | Out-Null
+            Copy-Item $PSCommandPath $innerScript -Force
             New-Item -ItemType Junction -Path $link -Target (Join-Path $root ".tools") | Out-Null
             $inner = @("-ExecutionPolicy", "Bypass", "-File", $innerScript, "-SmokeFrames", "$SmokeFrames")
             if ($SkipCheck) { $inner += "-SkipCheck" }
@@ -209,7 +212,9 @@ $zipped = $false
 for ($attempt = 1; $attempt -le 15 -and -not $zipped; $attempt++) {
     try {
         # The files of the export only: the author's logs and settings are no part of the game.
-        Compress-Archive -LiteralPath (Get-ExportFiles $outDir | ForEach-Object { $_.FullName }) -DestinationPath $zip -ErrorAction Stop
+        $files = @(Get-ExportFiles $outDir | ForEach-Object { $_.FullName })
+        if ($files.Count -eq 0) { Fail "nothing of the export to archive in $outDir" }
+        Compress-Archive -LiteralPath $files -DestinationPath $zip -ErrorAction Stop
         $zipped = $true
     } catch {
         if (Test-Path $zip) { Remove-Item $zip -ErrorAction SilentlyContinue }
