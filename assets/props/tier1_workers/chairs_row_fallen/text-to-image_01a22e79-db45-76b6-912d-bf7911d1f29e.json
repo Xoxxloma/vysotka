@@ -1,0 +1,16 @@
+{
+  "id": "01a22e79-db45-76b6-912d-bf7911d1f29e",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A row of four connected wooden folding auditorium seats from a Soviet workers' club, year 2146, knocked over onto its back, one seat broken, worn grey-brown wood and a grey steel frame. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796076067882,
+  "started_at": 1796076067916,
+  "finished_at": 1796076096049,
+  "expires_at": 1796335296049,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e79-db45-76b6-912d-bf7911d1f29e_0.png?Expires=1796335296&Signature=bSySOIXISIOdmU0p9CF4ONhc7ae0P~p4lPDS-2KIOY1Jcuv501JKUQlooZn59pJK0dc8TpOCt3uCenYncCGG38BTsBifQ0QURQ8Dl0Jrd5pWTpe2SE5-puhn0qv0s~jz9s7HmGho1Q1JEuJtSPf5vV1xFgo4YI3VHb2zUNQ5PR9pw-y4NNjGPFQjetGEquZIGSj-XpB6f-8Xma4qgJDOjFTdo2htZIIJtM99ZAFEiboO8OzDLpHB9cLgrk8JtJIJEsLzECVjCP-3gE9hxOnDsDHJfUOI6H2HLkLrTrhWs8Xt6sZil0bc5Yymalh1o~nX4i7hVvGXU9B93mMll3xyCw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

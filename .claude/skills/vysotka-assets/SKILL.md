@@ -58,7 +58,7 @@ assets/characters/<имя>/        concept.png, sheet.png, model.glb, char_rigge
 4. `check_glb.py model.glb check.png` — число кусков в отчёт; кусок висит в воздухе — переделать картинку для 3D.
 5. Скелет: `python3 $S/meshy.py rig --model-task <ID модели> --height <рост, м> --name char --out <папка>`. По умолчанию шаблон `mixamo`, без костей пальцев (у нас кулаки). Если Meshy отвечает 400 на `skeleton_template` — сверься с docs.meshy.ai/api/rigging и доложи, не угадывай.
 6. Анимации: `library --find <слово>` → номера → `anim --rig-task <ID скелета> --actions 1,2,3 --name char --out <папка>` (до 10 за раз, одним GLB). Названия полей каталога смотри в ответе.
-7. Исправление костей — обязательно: `python3 $S/fix_meshy_rig.py char_anim.glb fixed.glb` (рука с механизмом — `--mechanical-arm Right` или `Left`). Все строки «после» — 0%. «ВНИМАНИЕ» про кости — скелет не Mixamo, доложи.
+7. Исправление костей — обязательно: `python3 $S/fix_meshy_rig.py char_anim.glb fixed.glb` (рука с механизмом — `--mechanical-arm Right` или `Left`; баллон или ранец на спине — `--backpack`). Все строки «после» — 0%. «ВНИМАНИЕ» про кости — скелет не Mixamo, доложи.
 8. `python3 $S/check_glb.py fixed.glb anim_check.png --anim`, открой: оружие не проходит сквозь голову и тело, детали не висят в воздухе, анимация подходит персонажу.
 9. Запиши `notes.md` по образцу `assets/characters/brute/notes.md`.
 

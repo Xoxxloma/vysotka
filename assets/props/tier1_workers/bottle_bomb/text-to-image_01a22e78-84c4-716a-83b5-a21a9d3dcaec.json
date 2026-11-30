@@ -1,0 +1,19 @@
+{
+  "id": "01a22e78-84c4-716a-83b5-a21a9d3dcaec",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A homemade incendiary bottle bomb from a Soviet megablock in the year 2146: a thick grey-green glass bottle with a dirty rag wick stuffed in the neck, wrapped with grey duct tape and wire, a small scrap igniter clipped to the neck. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "FAILED",
+  "progress": 30,
+  "created_at": 1796075980165,
+  "started_at": 1796075980182,
+  "finished_at": 1796076008124,
+  "expires_at": 1796335208124,
+  "task_error": {
+    "type": "invalid_input",
+    "code": "provider_content_refused",
+    "message": "This content was declined by a safety check. Please adjust your input and retry.",
+    "doc_url": "https://docs.meshy.ai/en/api/errors#invalid-input"
+  },
+  "consumed_credits": 0
+}

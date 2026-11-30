@@ -1,0 +1,16 @@
+{
+  "id": "01a22e81-a0f7-75d5-b96b-e1fd017abe24",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact object, shape and view unchanged. Only change the wood color from reddish brown to a dark desaturated grey-brown with no red tint. Plain flat light grey background, even soft lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796076578898,
+  "started_at": 1796076578923,
+  "finished_at": 1796076594080,
+  "expires_at": 1796335794080,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e81-a0f7-75d5-b96b-e1fd017abe24_0.png?Expires=1796335794&Signature=OkQ0i8knpDFJBpmCIWs47~c8joE3bjUwRfR0ASFH3dWD8JoB03qanwT6GK3r0QqemDVlK8rCk-q1Y-ZRqG0TNnlFbvAPdKzRD3qQsTnWSVWT~60ATEZGzB0GYEnkSfnaT8AoKApfRkfHilhjq4U-4A3ZkjXe7ML3mXNTtCm-hQybJHax-GNSqLn-q8GXNRmzTsGmGoqV7Sz-K8~ZmqfMlGbXdRQjxjjL288ENMzV89COZWzEHcfk54pGfUtRpvC-1VKi38gsxEKrX1~RuZECbaD2U4YGJktUn3Dc-3gt2hH3sDNGSgtoV~i8G6AbSg9OZFMjR-A-KOaeH~x9ZqTBBA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

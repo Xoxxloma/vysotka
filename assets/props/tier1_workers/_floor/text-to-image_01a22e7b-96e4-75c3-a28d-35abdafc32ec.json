@@ -1,0 +1,16 @@
+{
+  "id": "01a22e7b-96e4-75c3-a28d-35abdafc32ec",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "Small debris scattered over a grey concrete floor: plaster crumbs, glass shards, paper scraps, bent nails, cigarette butts, dust. Seen straight from directly above, the surface fills the whole frame, flat even lighting, no shadows, no objects standing on it, no text. Cold desaturated grey-blue tones. Dark graphic noir game texture, minimal fine detail.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796076181485,
+  "started_at": 1796076181523,
+  "finished_at": 1796076215091,
+  "expires_at": 1796335415091,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e7b-96e4-75c3-a28d-35abdafc32ec_0.png?Expires=1796335415&Signature=FGIlXEF1wtWN63Cao8BuaydBkZbye-TqPKkYCuHMrDyUwJdDen3KqlOSpackZz4i~oll05vrTrwtFue0oZqLQnjdo546JZaypQNaSjQhMefShXPvAY0faQ0nw-Bcn4aPYqsvgX4e7tZJnvwiUX~FEgJvVJyHxO3la9dD8LWRt7CSpGiNWWq-2RNmytM95riPHJ3S5FYPKWYf6vaZl3O7BeHmLrEFxA-lQ4JBxYE2E-gG1YPHE~L-4gv~6uwgic1SR4ziHh7iin4SSVXN5Dpp72Qs3IeeeJuYp8eUIsnAcZzQlnjrLlzm-fJJC8SzCSSf6iQ9kpeoyh5On6MnNIcW4w__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a22e79-75e7-7049-9c09-f0af2b81b1ea",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A Soviet communal kitchen sink on a battered wooden cabinet, from a megablock in the year 2146: chipped white enamel basin, a dripping grey steel tap, grey pipes underneath, peeling grey paint, a cracked white tile backsplash piece. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796076042159,
+  "started_at": 1796076042317,
+  "finished_at": 1796076068587,
+  "expires_at": 1796335268587,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e79-75e7-7049-9c09-f0af2b81b1ea_0.png?Expires=1796335268&Signature=So2PhwmL~4NKJ3xJCDb9ciIjfVC4-GpLMTulheHp6Ywz4HE3r689tdrqAskiWcYMQKHVhIZtXAIZTLNDc6cYXkOWVdVQWZ540-PEW-9PaArQjbmnLh~xReOHcFWzZy9j8yxRYZ93Uel6kDKU88Qfm7wegdi1cInDWAkwmohxvUcWkic0aJgtjT2DjBsrD4aA2vvcDlkYS~jwLHi-syyEQvs-scCZKibXoz~O1ZvhNhNRBi1qHtm5Tzewka9pa6k-uWJyZpJmE6dyb8W5uYhSCvUdXQ388Rwx30AWuJputzRd0WeKmMtXdm-DFBqfB5rQ3mjPRkLvUNBPMuUOIz0-zw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

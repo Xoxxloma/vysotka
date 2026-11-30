@@ -1,0 +1,16 @@
+{
+  "id": "01a22e7a-888e-7628-b9b2-707170907d98",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A patch of old Soviet herringbone parquet floor, dark grey-brown wood, worn and scratched, several planks missing showing grey screed underneath. Seen straight from directly above, the surface fills the whole frame, flat even lighting, no shadows, no objects standing on it, no text. Cold desaturated grey-blue tones. Dark graphic noir game texture, minimal fine detail.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796076112303,
+  "started_at": 1796076112356,
+  "finished_at": 1796076139477,
+  "expires_at": 1796335339477,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e7a-888e-7628-b9b2-707170907d98_0.png?Expires=1796335339&Signature=H10ttszRQhR9ZO9gm2Nu6yWyqLsmKiaz5AMirER5t22Up~p7uFXJIXiiGYU6QSd83EvNx92bOB3YqYrp8u3uQddftmvrP5T~T4HT6akvJpsWL9uI9MM7z2NLIC8DresQMJIaX3rTd7DyZUZY6gHW8vH6~A1u60tjPaZcJZFhE~7kSZEkBf7wxMbpZOg~IrPrY-1eQ2IqW5snPpr3kJr6YC~kTtfRxa0pDIjVe6uSXUQWL5UXhPhqFxaK1ArqMHZ4ks0iu7sSDDVh9hlTIT8HkOr3acTnwiIv-dYGSO~XXsT~SYATa-qJW2g4HMQsiJ-2ZrJVnJokGIuNS4TwDQcA0g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

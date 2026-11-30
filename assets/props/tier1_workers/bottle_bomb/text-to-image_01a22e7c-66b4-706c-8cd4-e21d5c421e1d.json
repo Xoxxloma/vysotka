@@ -1,0 +1,16 @@
+{
+  "id": "01a22e7c-66b4-706c-8cd4-e21d5c421e1d",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An old thick grey-green glass bottle with a dirty cloth rag stuffed into its neck, wrapped with grey duct tape and a few turns of wire, a crude thrown projectile prop for a video game, from a Soviet megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796076234760,
+  "started_at": 1796076234788,
+  "finished_at": 1796076285128,
+  "expires_at": 1796335485128,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e7c-66b4-706c-8cd4-e21d5c421e1d_0.png?Expires=1796335485&Signature=gNwfDRHfAty9WnrdL15wSFE1fFOLojqjJ6fAQhkphnMnB0kzGBuya6L14MykjKOZUJ6Tfe88nU1QfuxOeDV4bUPACLHvAr189CQVMQCutvhNmQxUJZ0gw~m9PWk6awJ5J5-qwLsvWwoF2mpY~x8XsOqERKGGFPiunQ7JlLr9L5WuoIiJopz0f6PS81tNAkvH0Msr2thcKcO72SPGjq~8OXxm3-ECIMX7ZSsWWUb39RjLHQ-6cCxVUwxsVkOK9qxVfscZZaA1ITLBGj4SGOrATfTABhQVw2R0D0HTUdnSAeCSTIQI4vboVAcBpsblIF9O84lm3c2wiPz1qgvHzRsdaA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

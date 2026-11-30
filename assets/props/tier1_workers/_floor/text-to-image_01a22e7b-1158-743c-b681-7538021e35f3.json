@@ -1,0 +1,16 @@
+{
+  "id": "01a22e7b-1158-743c-b681-7538021e35f3",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A dark puddle of water on a grey concrete floor, wet sheen reflecting cold light, irregular edges, a few floating scraps. Seen straight from directly above, the surface fills the whole frame, flat even lighting, no shadows, no objects standing on it, no text. Cold desaturated grey-blue tones. Dark graphic noir game texture, minimal fine detail.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796076147557,
+  "started_at": 1796076148270,
+  "finished_at": 1796076182308,
+  "expires_at": 1796335382308,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e7b-1158-743c-b681-7538021e35f3_0.png?Expires=1796335382&Signature=OK20ZG2Jq-02F1IM86lMGsiTOOEkrsUki3-BACKGCcRi1Ui~LyFUv2SkC6Fo9Nu1QlPPJ5hDulATSlCTX6K2kcvPZZho7Lvqe1SvCug26TAz3KjZHWvCYCB6LzFaJPq457RpgvekGsPTGT2uykQDuLNa569woEz-lbWAt~Xq4PJAdHrWi5OfJzTYf~bpxJ5L2f-2oZsfJj1Eu~cO~i2EYwESQs2D3I3C92pGhe~cC8UOc6kOLMgCNXw3hDMqqx4fv-MfvEjbI2jkD~aN~ZPT1QBjAy~j2ETU3e5wgVnDUm9rnfXxswnBrb9odsH9Dnli96619uJy9cf1ta~hiw~EAw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

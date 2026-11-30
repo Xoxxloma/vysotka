@@ -1,0 +1,16 @@
+{
+  "id": "01a22e7a-ec9c-7514-a70a-f437313cf0ee",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A patch of cracked old grey-blue Soviet linoleum floor with torn curled edges and stains. Seen straight from directly above, the surface fills the whole frame, flat even lighting, no shadows, no objects standing on it, no text. Cold desaturated grey-blue tones. Dark graphic noir game texture, minimal fine detail.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796076137943,
+  "started_at": 1796076137963,
+  "finished_at": 1796076174414,
+  "expires_at": 1796335374414,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e7a-ec9c-7514-a70a-f437313cf0ee_0.png?Expires=1796335374&Signature=cdhnbJo-MOOnTaVcjuDUfmV-9oljmDo~NP9D1-TipCBmeo-ikidvlCt46CxGWoZfnL2GYjQkZJucov4Wrr4WF7Ip7IWPlVP6OTgaR7TJwM5t5paiLoQ4BfiHbx2lGPy96Y3TMYHkB-APghvPSezV~XkCtADBOQxx1X1~R4YXThyrAQCyiT5Qm-U1HcLS1-p31Oa58yGUDPFZ4Qs0mCfT3xZffScWRHa2DX7b9lYzxDuTFh4DuBhp6QwdDGekkxUl8VTaxozJHQUVkNPA7rRhcju-miUNADM-9yHMgZYDLl19kbLX0NxBESzjYekb~HX0IprvB3n5hCjsChAcs6G5hA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

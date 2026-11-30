@@ -1,0 +1,16 @@
+{
+  "id": "01a22e78-1b9a-726e-9b41-371d73d0b67f",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A gaunt hunched man with long arms, a resident of a Soviet megablock in the year 2146, a wild cyberpsycho gunner of the lowest tier. Small bald head, sunken face, glowing red eyes. Torn dark grey work jacket and padded trousers, heavy boots. His right forearm is replaced by a homemade pneumatic rivet gun: a grey steel cylinder with a short barrel and hose clamps, a rubber air hose to a pressure tank on his back; strapped on top of the tank a battered crate of glass bottles with rag wicks. Red glow only on the gun's gauge and his eyes. Full body, seen from above at a high three-quarter angle, single character, plain dark background. Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy black shadows. Red is used only as a signal color for augmentations and eyes. Bold flat shapes, clean readable materials, exaggerated proportions, thin glowing red rim light outlining the character silhouette. Ink outlines, minimal fine detail, strong silhouette readable from far away.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796075953308,
+  "started_at": 1796075953331,
+  "finished_at": 1796075977794,
+  "expires_at": 1796335177794,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e78-1b9a-726e-9b41-371d73d0b67f_0.png?Expires=1796335177&Signature=a1~UIJK8HoibzDD62zAWyed0Z~WN38rzHOJ1Rtda~eB5hwyzna6lyrV8i8KLgWF3KuUVGmxO6sBsGpNyS~yy~if0K4G1yRceSBo1fClnLMoa4sC03Vtnb7nNn-cAnktIw9AUeqn2pet7t22LBAYWxQquiSEJtnEOEa8e4-pNaXWoQ4lPzUa8byFv4bjWLXCJv36bbSFWmGodx7XoGbmtSuADktwOPTgxSJGcrTHKK7AO0-3S0GOddCBDWCPn8dcN-T5a8QdwuISbgAC59polLh0aIPy9HL0DVC9GGkOuaAPjpuI3ufNj-9fCvVjlRFvvsdhgMKB2KWyVrKQBjuDJhA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a22e7b-0c1a-775a-8f65-3a2dd82464bf",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A patch of bare grey concrete floor where the tiles were ripped off: tile adhesive marks in a grid, a few remaining broken grey tiles, cracks. Seen straight from directly above, the surface fills the whole frame, flat even lighting, no shadows, no objects standing on it, no text. Cold desaturated grey-blue tones. Dark graphic noir game texture, minimal fine detail.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796076145959,
+  "started_at": 1796076146814,
+  "finished_at": 1796076176453,
+  "expires_at": 1796335376453,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e7b-0c1a-775a-8f65-3a2dd82464bf_0.png?Expires=1796335376&Signature=o11f9WBs-fIneTL8J8T3hvXeUkkXrVKTbQo7d9sNn8Xs4aLaJ34-w0~LbtK5N8fM7G8o6Vni8~UFRW8ZnsDwLPWEmxJeGt-drP4Iu9Hb3JbT0LPCpwFFgzgXDzXzDyMM4YrAeaMoXA2Xxvy0ztfnZywP2C~BPLttHcA~dtl4px9eR6TuE8QaEr2wv9-e3TwrRyhS6XUu7ErqZiau8j8UqXsme2IZ62QW1hCCw5F9nkAlU-Lpfj5ydpAKKw5hwobr-MajL0gTSjNr0XKHKgFMvtVOVeGj6O4OKQH1~oCeOPofWJ5Kdm-1MZmxt3t1LcskkcoO-i7mjl5i9D611Y7v3w__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

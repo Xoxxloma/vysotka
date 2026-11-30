@@ -8,6 +8,9 @@
   2. Отдельные куски сетки (пластины, шланги, оружие, бляхи) жёстко
      привязываются к одной кости, чтобы железо не гнулось.
   3. Кулаки целиком привязываются к кисти, без смятия у запястья.
+  4. Детали на плече (ключице) едут с грудью, даже со стороны механической руки.
+  5. С --backpack: всё, что за спиной в пределах торса (баллон, ранец), едет
+     с грудью целиком; у спины — плавный переход 4 см.
 Геометрию, текстуры и анимации не трогает, меняет только JOINTS_0/WEIGHTS_0.
 
 Запуск:
@@ -15,6 +18,8 @@
   python3 fix_meshy_rig.py вход.glb выход.glb --mechanical-arm Right
       (механическая рука: все детали руки и кулак едут с предплечьем,
        запястье зафиксировано — так сделан громила с поршнем)
+  python3 fix_meshy_rig.py вход.glb выход.glb --mechanical-arm Right --backpack
+      (так сделан стрелок: баллон на спине, ящик бутылок на баллоне)
 
 Нужно: Python 3.9+, numpy, trimesh  (pip install numpy trimesh)
 """
@@ -137,6 +142,8 @@ def main():
     ap.add_argument('--mechanical-arm', choices=['Right', 'Left'], action='append', default=[],
                     help='рука с механизмом: детали и кулак жёстко едут с предплечьем')
     ap.add_argument('--keep-parts', action='store_true', help='не делать отдельные куски жёсткими')
+    ap.add_argument('--backpack', action='store_true',
+                    help='баллон или ранец за спиной едет с грудью целиком (персонаж смотрит в +Z)')
     a = ap.parse_args()
 
     r = Rig(a.src); names = r.names; NJ = len(names)
@@ -208,16 +215,37 @@ def main():
             v = body[sel]; dense[v] = 0; dense[v, h] = hw; dense[v, fa] = 1 - hw
             fists[s] = v[(hw >= 1) | (s in a.mechanical_arm)]
 
+        # 5. ранец: вершины тела за плоскостью спины, между тазом и шеей, в ширину плеч
+        if a.backpack and chest is not None:
+            hips = find(names, 'Hips'); neck = find(names, 'Neck', 'Head')
+            sh = [bone[s]['Shoulder'] for s in ['Right', 'Left'] if bone[s]['Shoulder'] is not None]
+            spine_z = jp[chest][2]
+            plane = spine_z - 0.14                       # спина — 14 см за позвоночником
+            half = max(abs(jp[k][0] - jp[chest][0]) for k in sh) + 0.25 if sh else 0.3
+            lo = (jp[hips][1] - 0.15) if hips is not None else jp[chest][1] - 0.5
+            hi = (jp[neck][1] + 0.15) if neck is not None else jp[chest][1] + 0.3
+            Q = P[body]
+            inside = (Q[:, 1] > lo) & (Q[:, 1] < hi) & (np.abs(Q[:, 0] - jp[chest][0]) < half)
+            w = np.clip((plane - Q[:, 2]) / 0.04, 0, 1) * inside
+            v = body[w > 0]; wv = w[w > 0][:, None]
+            hard = np.zeros_like(dense[v]); hard[:, chest] = 1
+            dense[v] = (1 - wv) * dense[v] + wv * hard
+            report['ранец'] = int((w >= 1).sum())
+            print(f'Ранец: {int((w >= 1).sum())} вершин жёстко на {names[chest]}, {int(((w > 0) & (w < 1)).sum())} в переходе')
+
         # 2. отдельные куски
         if not a.keep_parts:
             for k, v in enumerate(comps[1:], start=1):
                 tot = orig[v].sum(0); dom = int(np.argmax(tot))
-                side = next((s for s in ['Right', 'Left'] if dom in bone[s].values()), None)
+                # плечо (ключица) — это спина, а не рука: всё, что Meshy повесил на плечо
+                # (ранец, ящик, наплечник), едет с грудью, даже со стороны механической руки
+                if dom in (bone['Right']['Shoulder'], bone['Left']['Shoulder']) and chest is not None:
+                    dom = chest
+                side = next((s for s in ['Right', 'Left']
+                             if dom in (bone[s]['Arm'], bone[s]['ForeArm'], bone[s]['Hand'])), None)
                 if side in a.mechanical_arm:
                     arm = bone[side]['Arm']
                     dom = arm if tot[arm] / tot.sum() > 0.8 else bone[side]['ForeArm']
-                elif dom in (bone['Right']['Shoulder'], bone['Left']['Shoulder']) and chest is not None:
-                    dom = chest
                 dense[v] = 0; dense[v, dom] = 1
                 report['куски'].append((k, len(v), names[dom]))
             # мелкая деталь (до 30 вершин) едет с ближайшей крупной деталью, если та в 5 см

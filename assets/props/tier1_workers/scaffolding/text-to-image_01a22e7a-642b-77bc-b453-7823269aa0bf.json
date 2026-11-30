@@ -1,0 +1,16 @@
+{
+  "id": "01a22e7a-642b-77bc-b453-7823269aa0bf",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A section of old construction scaffolding against a Soviet megablock facade, year 2146: grey steel pipes and clamps, rotten grey wooden planks, a torn grey safety net, a bucket hanging on a rope. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796076102940,
+  "started_at": 1796076102965,
+  "finished_at": 1796076132607,
+  "expires_at": 1796335332607,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e7a-642b-77bc-b453-7823269aa0bf_0.png?Expires=1796335332&Signature=OqjRhHwA3HyReM1cjnTYFwvaIVdrC~5uWSYM7a-bH7a52KHZ5kAyb3Q1ssGC1-Wx6jBCNNwAJvC3rYjKf81DwiTJdbrc6ND6SxOx8IvlkSe5v1LbHpNIDcjBR6urizDz3inIgF-CkSWdokPkGodBnz7UzuIZB-wsMVeKaV9g6cplp2R8Pel4BFX3acgZsqsum~rlEKYQcZmsMveMdI3gHg0KFOEAsiRxOUtLu6QILHHulRIBsEggfwu0Fz2xpkThRLypRPq6HAe6DKacxK378EIBVsQR47czpY1nwG~K0uRmNNP~DoB0pOjpJqrMXYlyxdGJUB9Fzn0J2yhNN2ZgeA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

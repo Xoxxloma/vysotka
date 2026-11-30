@@ -1,0 +1,16 @@
+{
+  "id": "01a22e81-9ff3-7301-953d-09486187e706",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An open square floor hatch of a Soviet garbage chute in the year 2146, set into a piece of grey concrete floor: a heavy grey steel lid flipped open on rusty hinges, a black empty shaft inside with a faint glimpse of depth, a worn grey steel frame with bolts, scratches and dirt around the opening. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796076576995,
+  "started_at": 1796076577174,
+  "finished_at": 1796076605421,
+  "expires_at": 1796335805421,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e81-9ff3-7301-953d-09486187e706_0.png?Expires=1796335805&Signature=F2rtsqZscXMKzpQCsEXnFRSDVSpQontPrD48lUw~Dv~LsPpI7mCQsgV~y3ZPRWE3BVJDBNk-TbXXhpDfZF~4Udd2GgreBsBulZWe1azDDx13fP4mZpXvpKWMqO4KgnT6MwfTwU5FzWYNzsuxZni9na2D7zdiR-rutTz-9dSghZxQXk-cM2~57WGj-vaytIDTEa4dTkVC-7jXxIBXbIR2FN0~YCE1Gti~5OFTaYjCBhu~q58SeIXRcUFZFpZI2QH-5osfPaOc27zc4PQDo7tDNzNVuG9KMASX3G1ZkMrBfDYJK5SJdIZaBTFbN~0S5Lg3hLas8sC0aMhbKSyRwmu49g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

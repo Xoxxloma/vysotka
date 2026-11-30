@@ -1,0 +1,16 @@
+{
+  "id": "01a22e82-11ed-70b8-8d06-9b51f3340d5c",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged, including the pressure tank and the crate of bottles on his back and the rivet gun that replaces his right forearm. Change only the pose and camera: full body, straight front view at eye level, standing straight, both arms held slightly away from the body, the rivet gun pointing down and clear of the leg, legs slightly apart, left fist clenched. The air hose lies close along the arm. Plain flat light grey background, even soft lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796076607353,
+  "started_at": 1796076607370,
+  "finished_at": 1796076675822,
+  "expires_at": 1796335875822,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e82-11ed-70b8-8d06-9b51f3340d5c_0.png?Expires=1796335875&Signature=QFIfaBLu2iN3--IW9UPnYkmP-sLkx~5elVq-RLo9GIRsQZFzPUYvJ~nowJD7~TvV36c~6bRG6w9P1RIAj60zlFeNE1JX6H3BlKZ3pad5lF~hEQP3bBqU1VeSyqjOcJ91CFT3Z~xcRVuNUjBbgwllj4XxQpz8npHm3xNAsJj1Ig1Erjy36T6XA9~HK5Q6xJbbAxBc5DJIFa88lzGN4gNJfTCcybynWU5WnrRJnmdSYS0I9HwUL6GV13f8hqmUEF82R2i08Pd177d1~-ooJut9RY91c76bWq2OWfpalAlKAAxnX3hCYH7GL-2DXS7wd-SVc5KaGQbYC4TjQmIPfgd01Q__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a22e79-ffbd-7116-8cfb-2ed02aeb6e0c",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A section of broken balcony railing from a Stalinist facade gallery, year 2146: heavy grey steel balusters, several bent or missing, the top rail snapped and hanging, chunks of grey concrete still attached at the base. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796076077291,
+  "started_at": 1796076077333,
+  "finished_at": 1796076104175,
+  "expires_at": 1796335304175,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e79-ffbd-7116-8cfb-2ed02aeb6e0c_0.png?Expires=1796335304&Signature=mUTZzBntiW-92CCS8ErumcG6wa~ELrRZRyCWqAQJOMXmCubtGq7x2X0Qp-UZpSTNwB~pdVWwUppxLae8BgLQDVMAPIsGFnhA~X~A7bZhcwR6CuRVgl2w0pFcBALkyYi1tAsz3BBa2Tn4ZrxuMkVsUEotBg3WGZ3tFUwPz3qLYKWb3ODqURtzorUnKXTwZwx5zFKUCP~CpPspKZujRj97s8ndPHdJPeMskjOoY~s5jgdD2XmOuPL8di1RSu2HzVYB5VIAzeRsK474ldimHpLCWIkBsSoRuiwX2a7OM6Bg-v0~nG7rvmLIhDpHEBEnpsTBf5~x1eaGfCbwbI6B9g5ZAg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
