@@ -210,44 +210,21 @@ func test_brute_is_not_staggered_by_punches_but_modules_stun_it() -> bool:
 	return true
 
 
-## Rules 7: the support as it is in the code until D-035 reaches it (the paragraph
-## «what of D-035 is already in the code»): the aura - 12 every 3 s to every
-## wounded enemy within 6 m - and no shocker. Its injection comes with its code.
-func test_support_keeps_6_to_9_m_heals_12_every_3_s_within_6_m_and_never_attacks() -> bool:
+## Rules 7 (D-039): the healer keeps 6-9 m from the hero and never attacks; its
+## beam has a suite of its own (test_qa_healer).
+func test_support_keeps_6_to_9_m_and_never_attacks() -> bool:
 	await _setup(1806, {&"creep/hp": 200.0})
 	# Company far away, so the support keeps its distance.
 	spawn(&"creep", Vector3(10.0, 0.0, -2.0))
 	var support := spawn(&"support", HERO + Vector3(3.0, 0.0, 0.0), true)
-	check_near(support.health.max_hp, 50.0, "§7 a support has 50 health")
+	check_near(support.health.max_hp, RULES[&"support/hp"], "§7 a healer has 35 health")
 	await game_seconds(2.0)
 	var distance := flat_distance(support.global_position, player.global_position)
-	check(distance >= 5.9 and distance <= 9.1, "§7 the support backs off to 6-9 m: %.2f m" % distance)
+	check(distance >= 5.9 and distance <= 9.1, "§7 the healer backs off to 6-9 m: %.2f m" % distance)
 	await game_seconds(1.5)
 	distance = flat_distance(support.global_position, player.global_position)
 	check(distance >= 5.9 and distance <= 9.1, "§7 and stays there: %.2f m" % distance)
-	check_near(player.health.hp, 100.0, "§7 until D-035 (no shocker yet): the support never attacks")
-	await finish()
-	await _setup(1807, {&"creep/hp": 200.0})
-	var healer := spawn(&"support", HERO + Vector3(8.0, 0.0, 0.0))
-	var near := spawn(&"creep", HERO + Vector3(8.0, 0.0, 4.0))
-	var far := spawn(&"creep", HERO + Vector3(1.5, 0.0, 0.0))
-	var appeared := clock.now
-	await physics_frames(1)
-	for enemy: Enemy in [healer, near, far]:
-		enemy.health.apply_hit(HitInfo.make(40.0, HitInfo.KIND_MELEE, player))
-	var heals: Array[float] = []
-	var last := near.health.hp
-	while clock.now - appeared < 6.3:
-		await physics_frames(1)
-		if near.health.hp > last + 0.001:
-			heals.append(clock.now - appeared)
-			check_near(near.health.hp - last, 12.0, "§7 until D-035, the aura: a pulse heals a wounded enemy within 6 m by 12")
-		last = near.health.hp
-	check_eq(heals.size(), 2, "§7 until D-035, the aura: a pulse every 3 s: two in 6.3 s")
-	if heals.size() == 2:
-		check_near(heals[1] - heals[0], 3.0, "§7 until D-035, the aura: 3 s apart", 2.0 * TICK)
-	check_near(far.health.hp, 160.0, "§7 until D-035, the aura: an enemy 6.5 m away is not healed")
-	check_near(healer.health.hp, 10.0, "§7 the support does not heal itself (the aura until D-035)")
+	check_near(player.health.hp, 100.0, "§7 the healer never attacks")
 	await finish()
 	return true
 
@@ -267,7 +244,7 @@ func test_support_left_alone_stands_still() -> bool:
 
 func test_elite_has_double_health_gold_size_1_15_and_says_elite() -> bool:
 	await _setup(1809)
-	var roles: Dictionary[StringName, float] = {&"creep": 30.0, &"brute": 120.0, &"support": 50.0}
+	var roles: Dictionary[StringName, float] = {&"creep": RULES[&"creep/hp"], &"brute": RULES[&"brute/hp"], &"support": RULES[&"support/hp"]}
 	var x := -8.0
 	for role: StringName in roles:
 		var before := captions.size()

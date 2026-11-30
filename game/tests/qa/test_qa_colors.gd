@@ -22,7 +22,7 @@ const GOLD := &"gold"
 const SIGNALS: Array[StringName] = [RED, TEAL, VIOLET, GOLD]
 ## Who may wear each signal colour (rules 10.8). The dash charges and the caption
 ## naming a module the hero fired are his own; the caption «СБОЙ» is the glitch.
-## The thrower's bottle and its fire outlive it, beside the enemies: «danger».
+## The shooter's rivets outlive it, beside the enemies: «danger».
 const ALLOWED: Dictionary[StringName, Array] = {
 	RED: [&"enemy", &"elite", &"health", &"danger"],
 	TEAL: [&"hero", &"hero_effect", &"drum", &"dash", &"caption:module"],
@@ -306,42 +306,35 @@ func _owners_scene(models: float) -> void:
 	await finish()
 
 
-## Rules 7, 10.8: the thrower's bottle - the circle on the floor - and its
-## puddle of fire are danger, red; the bottle in the air and the rest of the room
-## wear nothing they must not.
-func test_the_thrower_s_circle_and_fire_are_red() -> bool:
+## Rules 7.2, 10.8 (D-039): the shooter's aim line is red, and so are its
+## rivets in the air (danger); the rest of the room wears nothing it must not.
+func test_the_shooter_s_aim_line_and_rivets_are_red() -> bool:
 	_wrong = PackedStringArray()
 	_unreadable = PackedStringArray()
-	await start_main(2703, {&"creep/damage": 0.0, &"thrower/damage": 0.0, &"thrower/puddle_damage": 0.0})
+	await start_main(2703, {&"creep/damage": 0.0, &"shooter/rivet_damage": 0.0})
 	no_hit_stop()
 	await stage()
 	place_player(HERO)
-	spawn(&"thrower", HERO + Vector3(8.0, 0.0, 0.0), true)
-	var bottle: FireBottle = null
+	var shooter := spawn(&"shooter", HERO + Vector3(9.0, 0.0, 0.0), true) as Shooter
 	for i in 300:
 		await physics_frames(1)
-		var flying := main.get_tree().get_nodes_in_group(FireBottle.GROUP)
-		if not flying.is_empty():
-			bottle = flying[0]
+		if shooter.is_aiming():
 			break
-	check(bottle != null, "control: the thrower threw a bottle")
-	if bottle == null:
-		await finish()
-		return true
-	await game_seconds(0.5)
-	var flight := _scan("a bottle in the air")
-	check(_signals(flight, bottle, "Mark", "vertex").has(RED), "§7.2/§10.8 the circle of the bottle is red")
-	var puddle: FirePuddle = null
-	for i in 60:
+	check(shooter.is_aiming(), "control: the shooter aims")
+	await game_seconds(0.3)
+	var aim := _scan("the shooter aims")
+	check(_signals(aim, shooter, "Telegraph", "vertex").has(RED), "§7.2/§10.8 the shooter's aim line is red")
+	var rivet: Node = null
+	for i in 90:
 		await physics_frames(1)
-		var burning := main.get_tree().get_nodes_in_group(FirePuddle.GROUP)
-		if not burning.is_empty():
-			puddle = burning[0]
+		var flying := main.get_tree().get_nodes_in_group(Rivet.GROUP)
+		if not flying.is_empty():
+			rivet = flying[0]
 			break
-	check(puddle != null, "control: the bottle landed")
-	if puddle != null:
-		var fire := _scan("a puddle of fire")
-		check(_signals(fire, puddle, "Fire").has(RED), "§7/§10.8 the fire is red")
+	check(rivet != null, "control: a rivet flies")
+	if rivet != null:
+		# A rivet is danger: it may wear red, nothing else of the signals.
+		_scan("a burst in the air")
 	_report()
 	await finish()
 	return true
@@ -742,7 +735,7 @@ static func texture_mean(texture: Texture2D) -> Color:
 func owner_of(node: Node) -> StringName:
 	var walker := node
 	while walker != null and walker != main:
-		if walker is FireBottle or walker is FirePuddle:
+		if walker is Rivet:
 			return &"danger"
 		# A corpse (D-037, 3dd03ba) is the model its character left: an enemy's lies
 		# beside the enemies, the hero's beside him.

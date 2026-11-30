@@ -22,7 +22,7 @@ const ROLE_SCENES: Dictionary[StringName, PackedScene] = {
 	&"creep": preload("res://enemies/creep.tscn"),
 	&"brute": preload("res://enemies/brute.tscn"),
 	&"support": preload("res://enemies/support.tscn"),
-	&"thrower": preload("res://enemies/thrower.tscn"),
+	&"shooter": preload("res://enemies/shooter.tscn"),
 }
 const KNOB_PREFIX := "qa:"
 const TICK := 1.0 / 60.0
@@ -117,14 +117,15 @@ const RULES: Dictionary[StringName, float] = {
 	&"brute/slam_radius": 3.2,
 	&"brute/recovery": 0.8,
 	&"brute/knockback_scale": 0.25,
-	&"support/hp": 50.0,
+	# The healer of D-039 (rules 7): the beam.
+	&"support/hp": 35.0,
 	&"support/speed": 4.9,
 	&"support/keep_min": 6.0,
 	&"support/keep_max": 9.0,
-	# Until D-035 reaches the support (rules 7, "what of D-035 is already in the code"): the aura.
-	&"support/heal": 12.0,
-	&"support/heal_interval": 3.0,
-	&"support/heal_radius": 6.0,
+	&"support/beam_heal": 10.0,
+	&"support/beam_range": 8.0,
+	&"support/beam_cooldown": 1.5,
+	&"support/interrupt_stun": 0.5,
 	&"elite/hp_scale": 2.0,
 	&"elite/size_scale": 1.15,
 	&"wave/timeout": 45.0,

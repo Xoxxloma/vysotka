@@ -567,8 +567,8 @@ func _until_hurt(from_hp: float, wanted: float, seconds: float) -> float:
 
 ## D-038, E (b77fe58): §12.3 «урон героя ... полученный урон» by who and with
 ## what - damage_taken_by / hits_taken_by: creep_lunge, brute_circle,
-## brute_piston, thrower_bottle, puddle (apart: the fire outlives its thrower),
-## other. Each enemy's blow lands once, with the numbers of rules 7.
+## brute_piston, shooter_rivet (D-039, instead of the thrower's bottle and
+## puddle), other. Each enemy's blow lands once, with the numbers of rules 7.
 func test_the_hero_s_damage_by_attack() -> bool:
 	await _start(2410, {&"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0})
 	await stage()
@@ -581,19 +581,18 @@ func test_the_hero_s_damage_by_attack() -> bool:
 		check_near(lost, row[2], "control: the %s from %.0f m hit the hero for %.0f" % [row[0], row[1], row[2]], 0.001)
 		kill(enemy)
 		await game_seconds(0.8)
-	# The thrower: one bottle (10) and its puddle (4 x 4); the thrower dies once
-	# the bottle has landed, before its next throw.
+	# The shooter: one burst of 6 rivets of 5 at a hero standing still; it dies
+	# in its reload.
 	place_player(HERO)
-	var thrower := spawn(&"thrower", HERO + Vector3(8.0, 0.0, 0.0), true)
+	var shooter := spawn(&"shooter", HERO + Vector3(9.0, 0.0, 0.0), true) as Shooter
 	var hp := player.health.hp
-	check_near(await _until_hurt(hp, 10.0, 4.5), 10.0, "control: the bottle hit the hero for 10")
-	kill(thrower)
-	check_near(await _until_hurt(hp, 26.0, 2.5), 26.0, "control: its puddle burned the hero for 16 more")
+	check_near(await _until_hurt(hp, 30.0, 6.0), 30.0, "control: the burst hit the hero 6 times for 5")
+	kill(shooter)
 	await game_seconds(0.3)
 	var room := _room(_read(), 0)
 	var by_damage: Dictionary = room.get("damage_taken_by", {})
 	var by_hits: Dictionary = room.get("hits_taken_by", {})
-	var wanted := {"creep_lunge": [8.0, 1], "brute_circle": [25.0, 1], "brute_piston": [20.0, 1], "thrower_bottle": [10.0, 1], "puddle": [16.0, 4]}
+	var wanted := {"creep_lunge": [8.0, 1], "brute_circle": [25.0, 1], "brute_piston": [20.0, 1], "shooter_rivet": [30.0, 6]}
 	for attack: String in wanted:
 		check_near(by_damage.get(attack, -1.0), wanted[attack][0], "§12.3 damage_taken_by.%s" % attack, 0.01)
 		check_eq(by_hits.get(attack, -1.0), float(wanted[attack][1]), "§12.3 hits_taken_by.%s" % attack)
@@ -602,30 +601,29 @@ func test_the_hero_s_damage_by_attack() -> bool:
 	for attack: String in by_damage:
 		total += float(by_damage[attack])
 	check_near(total, room.get("damage_taken", -1.0), "§12.3 the split adds up to the damage taken", 0.02)
-	check_eq(room.get("hits_taken"), 8.0, "§12.3 the hits taken: 1 + 1 + 1 + 1 + 4")
+	check_eq(room.get("hits_taken"), 9.0, "§12.3 the hits taken: 1 + 1 + 1 + 6")
 	await finish()
 	_cleanup_dir()
 	return true
 
 
-## Rules 7: the bottle lands even when its thrower died in its flight. Its 10
-## are the thrower's bottle all the same.
-func test_the_bottle_of_a_dead_thrower_is_still_the_thrower_s() -> bool:
+## A rivet in the air when its shooter dies flies on (1ee8508) and is the
+## shooter's all the same (the lesson of Q-7).
+func test_the_rivet_of_a_dead_shooter_is_still_the_shooter_s() -> bool:
 	await _start(2412, {&"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0})
 	await stage()
 	place_player(HERO)
-	var thrower := spawn(&"thrower", HERO + Vector3(8.0, 0.0, 0.0), true)
-	var until := clock.now + 4.0
-	while clock.now < until and main.get_tree().get_nodes_in_group(FireBottle.GROUP).is_empty():
+	var shooter := spawn(&"shooter", HERO + Vector3(9.0, 0.0, 0.0), true)
+	var until := clock.now + 6.0
+	while clock.now < until and main.get_tree().get_nodes_in_group(Rivet.GROUP).is_empty():
 		await physics_frames(1)
-	kill(thrower)
+	kill(shooter)
 	var hp := player.health.hp
-	check_near(await _until_hurt(hp, 10.0, 2.0), 10.0, "control: the bottle of the dead thrower hit the hero for 10")
+	check_near(await _until_hurt(hp, 5.0, 2.0), 5.0, "control: the rivet of the dead shooter hit the hero for 5")
 	await game_seconds(0.1)
 	var by_damage: Dictionary = _room(_read(), 0).get("damage_taken_by", {})
-	# Q-7, fixed in 34d9a18: the bottle is filed by its tag even when its thrower is gone.
-	check_near(by_damage.get("thrower_bottle", -1.0), 10.0, "§12.3 (Q-7) the bottle of a dead thrower is filed as thrower_bottle", 0.01)
-	check_near(by_damage.get("other", -1.0), 0.0, "§12.3 (Q-7) and not as other", 0.01)
+	check_near(by_damage.get("shooter_rivet", -1.0), 5.0, "§12.3 the rivet of a dead shooter is filed as shooter_rivet", 0.01)
+	check_near(by_damage.get("other", -1.0), 0.0, "§12.3 and not as other", 0.01)
 	await finish()
 	_cleanup_dir()
 	return true

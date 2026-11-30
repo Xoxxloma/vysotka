@@ -5,7 +5,7 @@ extends "res://tests/qa/qa_base.gd"
 const C := &"creep"
 const B := &"brute"
 const S := &"support"
-const T := &"thrower"
+const T := &"shooter"
 ## The table of section 8 (D-038: the author chose it; `level/waves_legacy` = 1 by default).
 const WAVES: Dictionary[String, Array] = {
 	"1·1": [{C: 3}, {C: 4}],
@@ -107,13 +107,13 @@ func _check_waves(label: String, tables: Dictionary[String, Array] = WAVES) -> v
 		var key := "%s.%d" % [label, index + 1]
 		check(_waves_seen.has(key), "§8.2 %s wave %d came" % [label, index + 1])
 		if _waves_seen.has(key):
-			check_eq(_waves_seen[key], with_throwers(label, table[index]), "§8 %s wave %d is made of what the table says (a thrower for a creep from 1·4)" % [label, index + 1])
+			check_eq(_waves_seen[key], with_shooters(label, table[index]), "§8 %s wave %d is made of what the table says (a shooter for a creep from 1·4)" % [label, index + 1])
 	check(not _waves_seen.has("%s.%d" % [label, table.size() + 1]), "§8.2 %s has %d waves, no more" % [label, table.size()])
 
 
 ## Rules 8 (D-038): from 1·4 on and on all of level 2, in every wave of 3 creeps
-## or more one creep is a thrower (`thrower/per_wave` = 1); the table counts creeps.
-static func with_throwers(label: String, wave: Dictionary) -> Dictionary:
+## or more one creep is a shooter (`shooter/per_wave` = 1, D-039); the table counts creeps.
+static func with_shooters(label: String, wave: Dictionary) -> Dictionary:
 	var parts := label.split("·")
 	var level := int(parts[0])
 	var room := int(parts[1])
@@ -375,7 +375,7 @@ func test_second_level_heals_25_resets_the_install_and_keeps_the_drum() -> bool:
 func test_run_can_start_on_the_second_level() -> bool:
 	await _start(1911, FAST.merged({&"run/start_level": 2.0}))
 	check_eq(room_label(), "2·1", "§8.8 run/start_level 2 starts in 2·1")
-	check_eq(_waves_seen.get("2·1.1", {}), with_throwers("2·1", WAVES["2·1"][0]), "§8.8 with the waves of 2·1")
+	check_eq(_waves_seen.get("2·1.1", {}), with_shooters("2·1", WAVES["2·1"][0]), "§8.8 with the waves of 2·1")
 	check_near(player.health.hp, 100.0, "§8.8 with full health")
 	await _play(Door.KIND_FIGHT)
 	check_eq(director.state, RunDirector.State.VICTORY, "§8.6 six rooms later the run is won")
