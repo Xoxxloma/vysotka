@@ -15,7 +15,7 @@ const SOUNDS: Array[StringName] = [
 	&"swing", &"melee_hit", &"dash", &"player_hit", &"enemy_death", &"player_death",
 	&"room_cleared", &"finisher_hit", &"grab", &"throw", &"throw_hit", &"grab_refused",
 	&"shaft_fall", &"elite", &"stun", &"drum_module", &"drum_misfire", &"drum_glitch",
-	&"drum_skip", &"drum_ready", &"drum_denied", &"drum_spin",
+	&"drum_skip", &"drum_ready", &"drum_denied", &"drum_spin", &"hiss",
 ]
 
 
@@ -132,6 +132,12 @@ static func render(sound: StringName) -> PackedFloat32Array:
 			# Not ready: a dead thunk.
 			buffer = _buffer(0.08)
 			_add_tone(buffer, 0.0, 0.08, 130.0, 100.0, 0.8, 5.0, Wave.SQUARE)
+		&"hiss":
+			# A brute's piston lets off steam before its charge (D-040): a bright hiss for 1 s
+			# over a low throb.
+			buffer = _buffer(1.0)
+			_add_noise(buffer, rng, 0.0, 1.0, 0.9, 1.2, 0.95, 0.85, false)
+			_add_tone(buffer, 0.0, 1.0, 70.0, 55.0, 0.3, 1.0, Wave.SAW)
 		&"drum_spin":
 			# The drum spins: a ratchet of quick clicks.
 			buffer = _buffer(0.36)

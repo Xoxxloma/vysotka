@@ -44,7 +44,9 @@ var _world: Node3D
 func _begin() -> void:
 	_world = Node3D.new()
 	add_node(_world)
+	# The brutes here walk their routes: no piston, no charge (D-040).
 	Tuning.add_modifier(SOURCE, &"brute/piston_range_max", Tuning.Op.SET, 0.0)
+	Tuning.add_modifier(SOURCE, &"brute/charge_length", Tuning.Op.SET, 0.0)
 
 
 func cleanup() -> void:

@@ -195,6 +195,62 @@ func test_the_brute_leans_back_thrusts_and_stays_jammed() -> bool:
 	return true
 
 
+## D-040: it hunches and trembles through the charge's windup, runs leaning hard
+## into it, and sags when it meets a wall.
+func test_the_brute_hunches_runs_leaning_and_sags_at_the_wall() -> bool:
+	_begin()
+	var target := _target(Vector3(0.0, 0.0, -9.0))
+	var wall := StaticBody3D.new()
+	wall.collision_layer = Layers.WORLD
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(8.0, 3.0, 0.4)
+	shape.shape = box
+	wall.add_child(shape)
+	wall.position = Vector3(0.0, 1.5, -11.0)
+	_world.add_child(wall)
+	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
+	var look := _look(brute) as BruteLook
+	check(await _wait(func() -> bool: return brute.state == Brute.State.CHARGE_WINDUP, 30), "the charge is wound up")
+	await seconds(0.6)
+	check_eq(look.mode, BruteLook.Mode.CHARGE_WINDUP, "the look hunches")
+	check(look.pose.x < 0.85 and look.pose.y > 0.35, "low and leaning in: %s" % look.pose)
+	var first := look.pose.x
+	await physics_frames(3)
+	check(absf(look.pose.x - first) > 0.001, "and trembles while it hisses")
+	target.global_position = Vector3(5.0, 0.0, -9.0)
+	check(await _wait(func() -> bool: return brute.state == Brute.State.CHARGE, 30), "the run")
+	await seconds(0.2)
+	check_eq(look.mode, BruteLook.Mode.CHARGE, "the look runs")
+	check(look.pose.y > 0.4, "leaning hard into it: %s" % look.pose)
+	check(await _wait(func() -> bool: return brute.is_stunned(), 90), "the wall")
+	await seconds(0.4)
+	check_eq(look.mode, BruteLook.Mode.STUN, "stunned at the wall")
+	return true
+
+
+## D-040: its own struck by a charge flash white, longer than a punch's flash.
+func test_a_creep_struck_by_a_charge_flashes_white() -> bool:
+	_begin()
+	var target := _target(Vector3(0.0, 0.0, -10.0))
+	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
+	var creep := _spawn(CREEP_SCENE, Vector3(0.3, 0.0, -4.0), null) as Creep
+	var look := _look(creep)
+	check(await _wait(func() -> bool: return brute.state == Brute.State.CHARGE, 90), "the run")
+	creep.global_position = Vector3(0.3, 0.0, -4.0)
+	check(await _wait(func() -> bool: return creep.health.hp < creep.health.max_hp, 40), "the creep is struck")
+	await seconds(0.2)
+	var overlay: Material = null
+	var meshes := look.model.find_children("*", "MeshInstance3D", true, false)
+	if not meshes.is_empty():
+		overlay = (meshes[0] as MeshInstance3D).material_overlay
+	check(overlay is StandardMaterial3D, "0.2 s after the blow it still wears a flash")
+	if overlay is StandardMaterial3D:
+		var color := (overlay as StandardMaterial3D).albedo_color
+		check(Color(color, 1.0).is_equal_approx(Color(Palette.WHITE, 1.0)), "a white one: %s" % color)
+	return true
+
+
 func test_an_elite_on_a_model_loses_the_bar() -> bool:
 	_begin()
 	var creep := _spawn(CREEP_SCENE, Vector3.ZERO, null, true)

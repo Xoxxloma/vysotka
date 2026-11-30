@@ -49,6 +49,7 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"audio/drum_ready": 0.6,
 	&"audio/drum_denied": 0.5,
 	&"audio/drum_spin": 0.7,
+	&"audio/hiss": 0.6,
 }
 
 var _streams: Dictionary[StringName, AudioStreamWAV] = {}
@@ -100,6 +101,7 @@ func _ready() -> void:
 	# A knock at the way in an enemy comes by (rules §8): a stand-in sound for now.
 	Events.entry_announced.connect(play.bind(&"throw_hit").unbind(2))
 	Events.elite_spawned.connect(play.bind(&"elite").unbind(1))
+	Events.brute_charge_windup.connect(play.bind(&"hiss").unbind(1))
 	Events.player_stunned.connect(play.bind(&"stun").unbind(1))
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.drum_ready.connect(play.bind(&"drum_ready"))

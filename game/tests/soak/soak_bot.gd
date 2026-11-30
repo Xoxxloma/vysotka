@@ -39,6 +39,9 @@
 ## began and STRIP_MARGIN wider, is left and kept out of like a circle; with no
 ## way out along the room it runs across the strip's line.
 ##
+## D-040. A brute's charge: its path is seen REACTION_SEC after the windup began,
+## and at once while it runs, STRIP_MARGIN wider, and left like the piston's strip.
+##
 ## D-039. A shooter's aim line is seen REACTION_SEC after its aim began. While it
 ## points at the bot (within SHOT_DODGE_DEG) through the aim and the burst, the
 ## bot runs across it without stopping, to one side it keeps for that burst (it
@@ -163,6 +166,8 @@ var _strips_left: PackedFloat32Array = PackedFloat32Array()
 var _strips_along: PackedVector3Array = PackedVector3Array()
 ## Instance id of a brute -> game seconds it has been winding up its piston.
 var _pistons: Dictionary[int, float] = {}
+## Instance id of a brute -> game seconds it has been winding up or running its charge.
+var _charges: Dictionary[int, float] = {}
 ## Instance id of a shooter -> game seconds the bot has seen it aim this time.
 var _aims: Dictionary[int, float] = {}
 ## Instance id of a shooter -> the side (1 or -1) the bot runs to across its line.
@@ -642,6 +647,7 @@ func _danger(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> 
 		var brute := enemy as Brute
 		if brute != null:
 			_see_piston(step, brute)
+			_see_charge(step, brute)
 			if brute.state != Brute.State.TELEGRAPH:
 				_telegraphs.erase(brute.get_instance_id())
 				continue
@@ -675,6 +681,9 @@ func _danger(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> 
 	for known: int in _pistons.keys():
 		if not is_instance_id_valid(known):
 			_pistons.erase(known)
+	for known: int in _charges.keys():
+		if not is_instance_id_valid(known):
+			_charges.erase(known)
 	for known: int in _answers.keys():
 		if not is_instance_id_valid(known):
 			_answers.erase(known)
@@ -788,6 +797,23 @@ func _see_piston(step: float, brute: Brute) -> void:
 	_strips.append(_grown(brute.piston_outline(), STRIP_MARGIN))
 	_strips_left.append(left)
 	_strips_along.append(brute.piston_direction())
+
+
+## A brute winding up or running its charge (D-040): its path is pending
+## REACTION_SEC after the windup began, at once while it runs.
+func _see_charge(step: float, brute: Brute) -> void:
+	var id := brute.get_instance_id()
+	if not brute.is_charging():
+		_charges.erase(id)
+		return
+	var shown: float = _charges.get(id, 0.0) + step
+	_charges[id] = shown
+	var running := brute.state == Brute.State.CHARGE
+	if shown < REACTION_SEC and not running:
+		return
+	_strips.append(_grown(brute.charge_outline(), STRIP_MARGIN))
+	_strips_left.append(0.0 if running else brute.charge_left())
+	_strips_along.append(brute.charge_direction())
 
 
 ## Which way to run across the lines of the shooters aimed at the bot (seen

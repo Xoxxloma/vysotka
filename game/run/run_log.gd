@@ -35,8 +35,8 @@ const SOURCES: Dictionary[StringName, String] = {
 const SOURCE_OTHER := "other"
 ## Who hit the hero and with what (D-038, E): "<role>_<attack>". The attack is
 ## named by the tag of the hit; untagged, by what the role has by default.
-const ATTACKS: Array[String] = ["creep_lunge", "brute_circle", "brute_piston", "shooter_rivet", "other"]
-const ATTACK_BY_TAG: Dictionary[StringName, String] = {Brute.PISTON_TAG: "piston", Rivet.TAG: "rivet"}
+const ATTACKS: Array[String] = ["creep_lunge", "brute_circle", "brute_piston", "brute_charge", "shooter_rivet", "other"]
+const ATTACK_BY_TAG: Dictionary[StringName, String] = {Brute.PISTON_TAG: "piston", Brute.CHARGE_TAG: "charge", Rivet.TAG: "rivet"}
 const ATTACK_BY_ROLE: Dictionary[StringName, String] = {&"creep": "lunge", &"brute": "circle"}
 ## A rivet flies on after its shooter may have died: it is the shooter's all the same.
 const ATTACK_RIVET := "shooter_rivet"
@@ -266,7 +266,7 @@ func file_path() -> String:
 ##     dash_strikes (strikes out of a dash, D-038), dash_strike_hits (enemies they hit),
 ##     damage_taken, hits_taken (enemies), self_damage (the shock of a glitch),
 ##     damage_taken_by / hits_taken_by {creep_lunge, brute_circle, brute_piston,
-##       shooter_rivet, other, and any other "<role>_<tag>"} (D-038, E; the shooter's rivets D-039),
+##       brute_charge (D-040), shooter_rivet, other, and any other "<role>_<tag>"} (D-038, E; the shooter's rivets D-039),
 ##     psychosis_avg (over game time), psychosis_peak,
 ##     shots [{t, wall_time, chamber, module, outcome ("module" / "misfire" /
 ##       "glitch"), misfire_reason ("empty" / "black_empty" / "tax" / ""),

@@ -184,8 +184,9 @@ func test_brawl_events_play_their_sounds() -> bool:
 	Events.enemy_fell.emit(enemy, Vector3.ZERO)
 	Events.elite_spawned.emit(enemy)
 	Events.player_stunned.emit(0.5)
+	Events.brute_charge_windup.emit(enemy)
 	for sound: StringName in [
-		&"finisher_hit", &"grab", &"throw", &"throw_hit", &"grab_refused", &"shaft_fall", &"elite", &"stun",
+		&"finisher_hit", &"grab", &"throw", &"throw_hit", &"grab_refused", &"shaft_fall", &"elite", &"stun", &"hiss",
 	]:
 		check_eq(audio.play_count(sound), 1, "`%s` played once for its event" % sound)
 	check_eq(audio.play_count(&"melee_hit"), 0, "the third punch has its own sound, not the usual one")

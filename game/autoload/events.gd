@@ -16,6 +16,8 @@ signal player_dash_struck(hits: int)
 ## An enemy knocked into a wall or an obstacle fast enough took its damage and
 ## stun (rules, section 2.15, D-038): once per knockback. Emitted by the enemy.
 signal wall_slammed(enemy: Node3D, hit: HitInfo)
+## A brute crouched for its charge across the room (D-040): its piston hisses.
+signal brute_charge_windup(brute: Node3D)
 ## `index` starts at 0.
 signal wave_started(index: int, total: int)
 ## Last wave is dead and the clear beat has passed.

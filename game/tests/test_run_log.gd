@@ -375,6 +375,7 @@ func test_who_hit_the_hero() -> bool:
 	Events.player_hit.emit(HitInfo.make(8.0, HitInfo.KIND_CONTACT, creep))
 	Events.player_hit.emit(HitInfo.make(25.0, HitInfo.KIND_AREA, brute))
 	Events.player_hit.emit(HitInfo.make(20.0, HitInfo.KIND_AREA, brute, Vector3.FORWARD, 14.0, Brute.PISTON_TAG))
+	Events.player_hit.emit(HitInfo.make(20.0, HitInfo.KIND_AREA, brute, Vector3.FORWARD, 10.0, Brute.CHARGE_TAG))
 	# A rivet: whether or not its shooter is still alive (D-039).
 	Events.player_hit.emit(HitInfo.make(5.0, HitInfo.KIND_CONTACT, shooter, Vector3.ZERO, 0.0, Rivet.TAG))
 	Events.player_hit.emit(HitInfo.make(5.0, HitInfo.KIND_CONTACT, null, Vector3.ZERO, 0.0, Rivet.TAG))
@@ -389,7 +390,7 @@ func test_who_hit_the_hero() -> bool:
 	var damage: Dictionary = room.get("damage_taken_by", {})
 	var hits: Dictionary = room.get("hits_taken_by", {})
 	var expected := {
-		"creep_lunge": [16.0, 2.0], "brute_circle": [25.0, 1.0], "brute_piston": [20.0, 1.0],
+		"creep_lunge": [16.0, 2.0], "brute_circle": [25.0, 1.0], "brute_piston": [20.0, 1.0], "brute_charge": [20.0, 1.0],
 		"shooter_rivet": [10.0, 2.0], "other": [5.0, 1.0], "creep_spin": [4.0, 1.0],
 	}
 	for attack: String in expected:

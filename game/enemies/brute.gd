@@ -8,12 +8,22 @@
 ## `brute/piston_width` x `brute/piston_length` on the floor towards the target,
 ## fixed at the start; then the blow to everybody in the strip, the brute's own
 ## too, and the piston is jammed for `brute/piston_jam`: the main window.
+## Further than `brute/charge_min_range` with a clear line, no more often than
+## every `brute/charge_cooldown` (D-040): the charge across the room. It crouches
+## and its piston hisses for `brute/charge_windup`, the path drawn on the floor;
+## then it runs straight at where the target stood as the windup began, at
+## `brute/charge_speed`, `brute/charge_length` at most. Whoever it runs into, its
+## own too, takes `brute/charge_damage` and is thrown aside at
+## `brute/charge_knockback`; an enemy lies `brute/charge_knockdown`, flashes, and
+## dust rises where it was struck. Into a wall or a column: stunned for
+## `brute/charge_stun`, the window to punish it.
+##
 ## Pushed four times weaker than others, never staggered by punches and never
 ## grabbed; a thrown enemy stops at it. Modules stun it like anybody else.
 class_name Brute
 extends Enemy
 
-enum State { IDLE, CHASE, TELEGRAPH, RECOVERY, PISTON, JAMMED }
+enum State { IDLE, CHASE, TELEGRAPH, RECOVERY, PISTON, JAMMED, CHARGE_WINDUP, CHARGE }
 
 const TUNING: Dictionary[StringName, float] = {
 	&"brute/hp": 120.0,
@@ -33,11 +43,31 @@ const TUNING: Dictionary[StringName, float] = {
 	&"brute/piston_damage": 20.0,
 	&"brute/piston_knockback": 14.0,
 	&"brute/piston_jam": 1.4,
+	&"brute/charge_min_range": 7.0,
+	&"brute/charge_cooldown": 6.0,
+	&"brute/charge_windup": 1.0,
+	&"brute/charge_speed": 12.0,
+	## 0: no charge.
+	&"brute/charge_length": 14.0,
+	&"brute/charge_damage": 20.0,
+	&"brute/charge_knockback": 10.0,
+	&"brute/charge_stun": 1.75,
+	&"brute/charge_knockdown": 1.0,
 }
 const SLAM_SHAKE := 0.6
 const PISTON_SHAKE := 0.45
+const CHARGE_SHAKE := 0.55
 const PISTON_TAG := &"piston"
+const CHARGE_TAG := &"charge"
 const TIMER_EPSILON := 0.00001
+## Whoever's centre comes this close to the charging brute's body is run into:
+## the hero's body radius (the strip on the floor is as wide).
+const CHARGE_REACH := 0.4
+## The body that finds the path rides this high over the floor (which is a
+## `world` body too): anything taller stops a charge.
+const CHARGE_FLOOR_GAP := 0.05
+## A struck enemy flashes white this long: the friendly fire is seen (D-040).
+const CHARGE_FLASH_SEC := 0.3
 
 var state: State = State.IDLE
 var telegraph: Telegraph
@@ -50,6 +80,15 @@ var _slam_outline: PackedVector3Array = PackedVector3Array()
 ## The piston's strip: where it starts on the floor and which way it goes.
 var _piston_from: Vector3 = Vector3.ZERO
 var _piston_direction: Vector3 = Vector3.FORWARD
+## The charge: where it starts, which way, how far it can go before a wall, how
+## far it went, who it struck (instance ids), the next one no sooner than this.
+var _charge_from: Vector3 = Vector3.ZERO
+var _charge_direction: Vector3 = Vector3.FORWARD
+var _charge_reach: float = 0.0
+var _charge_travelled: float = 0.0
+var _charge_last_at: Vector3 = Vector3.ZERO
+var _charge_struck: Dictionary[int, bool] = {}
+var _charge_cooldown_left: float = 0.0
 
 
 func _init() -> void:
@@ -91,6 +130,35 @@ func in_piston_strip(point: Vector3) -> bool:
 	return along >= 0.0 and along <= tune(&"brute/piston_length") and across <= tune(&"brute/piston_width") * 0.5
 
 
+## Seconds of the charge's windup left; 0 out of it (in the run too).
+func charge_left() -> float:
+	return maxf(_state_left, 0.0) if state == State.CHARGE_WINDUP else 0.0
+
+
+## True while it winds up a charge or runs it.
+func is_charging() -> bool:
+	return state == State.CHARGE_WINDUP or state == State.CHARGE
+
+
+## Which way the charge goes.
+func charge_direction() -> Vector3:
+	return _charge_direction
+
+
+## The charge's path on the floor (flat world points, in order round it): from the
+## brute's start to the first wall or `brute/charge_length`, as wide as who it
+## runs into.
+func charge_outline() -> PackedVector3Array:
+	var side := _charge_direction.cross(Vector3.UP) * _charge_half_width()
+	var to := _charge_from + _charge_direction * _charge_reach
+	return PackedVector3Array([_charge_from - side, _charge_from + side, to + side, to - side])
+
+
+## Seconds to the next charge it may start.
+func charge_cooldown_left() -> float:
+	return _charge_cooldown_left
+
+
 ## Too heavy to lift: the player's grab is refused.
 func can_be_grabbed() -> bool:
 	return false
@@ -117,6 +185,11 @@ func _interrupt() -> void:
 	_enter(State.IDLE)
 
 
+func _physics_process(delta: float) -> void:
+	_charge_cooldown_left = maxf(_charge_cooldown_left - delta, 0.0)
+	super._physics_process(delta)
+
+
 func _tick(delta: float) -> void:
 	if not has_live_target():
 		if state != State.IDLE:
@@ -134,6 +207,9 @@ func _tick(delta: float) -> void:
 			if distance >= tune(&"brute/piston_range_min") and distance <= tune(&"brute/piston_range_max") \
 					and has_clear_line(target.global_position):
 				_enter(State.PISTON)
+				return
+			if _may_charge(distance):
+				_enter(State.CHARGE_WINDUP)
 				return
 			walk_to(target.global_position, tune(&"brute/speed") * pace(), delta)
 			if move_velocity.length_squared() > 0.0001:
@@ -156,10 +232,22 @@ func _tick(delta: float) -> void:
 				_enter(State.JAMMED)
 			else:
 				_draw_strip()
+		State.CHARGE_WINDUP:
+			_state_left -= delta
+			if _state_left <= TIMER_EPSILON:
+				_enter(State.CHARGE)
+			else:
+				_draw_charge()
+		State.CHARGE:
+			_run(delta)
 
 
 func _enter(next: State) -> void:
+	var was := state
 	state = next
+	if was == State.CHARGE and next != State.CHARGE:
+		# Bodies stop it again.
+		collision_mask |= Layers.PLAYER_BODY | Layers.ENEMY_BODY
 	match next:
 		State.IDLE, State.CHASE:
 			stop()
@@ -192,6 +280,28 @@ func _enter(next: State) -> void:
 			telegraph.clear()
 			separation_enabled = true
 			_state_left = tune(&"brute/piston_jam") * rest_scale()
+		State.CHARGE_WINDUP:
+			stop()
+			separation_enabled = false
+			_charge_direction = direction_to_target()
+			face(_charge_direction)
+			_charge_from = flat(global_position)
+			_charge_reach = _free_run(_charge_from, _charge_direction, tune(&"brute/charge_length"))
+			_charge_cooldown_left = tune(&"brute/charge_cooldown")
+			_state_total = tune(&"brute/charge_windup")
+			_state_left = _state_total
+			_draw_charge()
+			Events.brute_charge_windup.emit(self)
+		State.CHARGE:
+			separation_enabled = false
+			# It runs through bodies: whoever is in the way is struck and thrown aside.
+			collision_mask &= ~(Layers.PLAYER_BODY | Layers.ENEMY_BODY)
+			_charge_travelled = 0.0
+			_charge_struck.clear()
+			_charge_last_at = flat(global_position)
+			face(_charge_direction)
+			move_velocity = _charge_direction * tune(&"brute/charge_speed")
+			_draw_charge()
 
 
 func _draw_circle() -> void:
@@ -234,6 +344,143 @@ func _piston() -> void:
 	for other in enemies_in(piston_outline(), global_position):
 		other.hurtbox.take_hit(_piston_hit())
 	Events.camera_shake_requested.emit(PISTON_SHAKE)
+
+
+## Further than brute/charge_min_range, a clear line, the last charge
+## brute/charge_cooldown ago, and room to run.
+func _may_charge(distance: float) -> bool:
+	if tune(&"brute/charge_length") <= 0.0 or tune(&"brute/charge_speed") <= 0.0:
+		return false
+	return distance > tune(&"brute/charge_min_range") and _charge_cooldown_left <= 0.0 \
+			and has_clear_line(target.global_position)
+
+
+func _charge_half_width() -> float:
+	return body_radius + CHARGE_REACH
+
+
+## How far a body of this brute runs from `from` along `direction` before a wall,
+## a column or the edge of the shaft, `limit` at most.
+func _free_run(from: Vector3, direction: Vector3, limit: float) -> float:
+	var shape := SphereShape3D.new()
+	shape.radius = body_radius
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.transform = Transform3D(Basis.IDENTITY, Vector3(from.x, body_radius + CHARGE_FLOOR_GAP, from.z))
+	query.motion = direction * limit
+	query.collision_mask = Layers.WORLD | Layers.RAIL
+	var share := get_world_3d().direct_space_state.cast_motion(query)
+	if share.is_empty():
+		return limit
+	return maxf(limit * share[0], 0.0)
+
+
+## During the windup: the path, and over it a second strip that grows: the timer.
+## During the run: what is left of the path ahead.
+func _draw_charge() -> void:
+	var to := _charge_from + _charge_direction * maxf(_charge_reach, 0.05)
+	if state == State.CHARGE:
+		var here := flat(global_position)
+		telegraph.show_lines(PackedVector3Array([here]), PackedVector3Array([to]), _charge_half_width() * 2.0, Telegraph.ALPHA_ZONE * 0.6)
+		return
+	var done := 1.0 if _state_total <= 0.0 else clampf(1.0 - _state_left / _state_total, 0.0, 1.0)
+	var grown := _charge_from + _charge_direction * maxf(_charge_reach * done, 0.05)
+	telegraph.show_lines(
+		PackedVector3Array([_charge_from, _charge_from]), PackedVector3Array([to, grown]),
+		_charge_half_width() * 2.0, Telegraph.ALPHA_ZONE * 0.6
+	)
+
+
+## One tick of the run: a wall met on the last step ends it stunned; whoever is
+## in reach now is struck; the whole length run ends it.
+func _run(delta: float) -> void:
+	var here := flat(global_position)
+	var moved := here.distance_to(_charge_last_at)
+	_charge_last_at = here
+	_charge_travelled += moved
+	var wall := _wall_met()
+	if wall.is_finite():
+		_crash(wall)
+		return
+	_strike_around()
+	var speed := tune(&"brute/charge_speed")
+	var left := tune(&"brute/charge_length") - _charge_travelled
+	if left <= 0.0001:
+		_enter(State.RECOVERY)
+		return
+	face(_charge_direction)
+	move_velocity = _charge_direction * minf(speed, left / delta if delta > 0.0 else speed)
+	_draw_charge()
+
+
+## Where the last step met a wall, a column or the edge of the shaft head on;
+## Vector3.INF when it met none.
+func _wall_met() -> Vector3:
+	for index in get_slide_collision_count():
+		var collision := get_slide_collision(index)
+		var body := collision.get_collider() as CollisionObject3D
+		if body == null or body.collision_layer & (Layers.WORLD | Layers.RAIL) == 0:
+			continue
+		var normal := flat(collision.get_normal())
+		if normal.length_squared() < 0.25:
+			continue
+		if normal.normalized().dot(_charge_direction) <= -0.5:
+			return collision.get_position()
+	return Vector3.INF
+
+
+## Into a wall: the dust, the shake, and it is stunned for brute/charge_stun.
+func _crash(at: Vector3) -> void:
+	stop()
+	_enter(State.IDLE)
+	DustCloud.puff(at, get_parent())
+	Events.camera_shake_requested.emit(CHARGE_SHAKE)
+	stun(tune(&"brute/charge_stun"))
+
+
+## Everyone whose centre is within reach of the brute's body, once a charge:
+## the hero, and its own (with enemy/friendly_fire on), who also lie
+## brute/charge_knockdown, flash and raise dust.
+func _strike_around() -> void:
+	var here := flat(global_position)
+	for found in player_hurtboxes_near(here, _charge_half_width()):
+		var id := found.get_instance_id()
+		if _charge_struck.has(id):
+			continue
+		_charge_struck[id] = true
+		found.take_hit(_charge_hit(found.global_position))
+	if tune(&"enemy/friendly_fire") <= 0.0:
+		return
+	for node: Node in get_tree().get_nodes_in_group(GROUP):
+		if node == self or node is not Enemy:
+			continue
+		var other: Enemy = node
+		var id := other.get_instance_id()
+		if _charge_struck.has(id) or not other._takes_space() or other.is_thrown():
+			continue
+		if flat_distance(other.global_position, here) > body_radius + other.body_radius + THROW_HIT_MARGIN:
+			continue
+		_charge_struck[id] = true
+		var at := other.global_position
+		other.hurtbox.take_hit(_charge_hit(at))
+		DustCloud.puff(at, get_parent())
+		var look := other.visual.get_node_or_null(^"Look") as CharacterVisual if other.visual != null else null
+		if look != null:
+			look.flash_color(Palette.WHITE, CHARGE_FLASH_SEC)
+		if not other.health.is_dead():
+			other.stun(tune(&"brute/charge_knockdown"))
+
+
+## The charge's blow on whoever stands at `at`: thrown aside, away from the
+## line, and on along the run.
+func _charge_hit(at: Vector3) -> HitInfo:
+	var right := _charge_direction.cross(Vector3.UP)
+	var side := (flat(at) - flat(global_position)).dot(right)
+	var sign := 1.0 if side > 0.05 else (-1.0 if side < -0.05 else (1.0 if get_instance_id() % 2 == 0 else -1.0))
+	var direction := (_charge_direction + right * sign).normalized()
+	return HitInfo.make(
+		tune(&"brute/charge_damage"), HitInfo.KIND_AREA, self, direction, tune(&"brute/charge_knockback"), CHARGE_TAG
+	)
 
 
 func _piston_hit() -> HitInfo:

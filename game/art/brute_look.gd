@@ -6,11 +6,13 @@
 ## The circle: it crouches through the windup, then rises sharply and slams the
 ## body down, and comes back up through its rest. The piston: it leans back through
 ## the windup, thrusts forward at the blow and stays bent and shaking while jammed.
-## Stunned (a module): it sags and sways. Death: the Dead clip.
+## The charge (D-040): it hunches low and trembles while its piston hisses, then
+## runs leaning hard into it. Stunned (a module, a wall met in a charge): it sags
+## and sways. Death: the Dead clip.
 class_name BruteLook
 extends CharacterVisual
 
-enum Mode { MOVE, SLAM_WINDUP, SLAM, PISTON_WINDUP, JAMMED, STUN }
+enum Mode { MOVE, SLAM_WINDUP, SLAM, PISTON_WINDUP, JAMMED, STUN, CHARGE_WINDUP, CHARGE }
 
 ## A pose: x = squash (height scale), y = lean forward (radians), z = push forward (metres).
 const NEUTRAL := Vector3(1.0, 0.0, 0.0)
@@ -21,6 +23,10 @@ const LEAN_BACK := Vector3(0.92, -0.25, -0.15)
 const THRUST := Vector3(1.05, 0.45, 0.5)
 const BENT := Vector3(0.95, 0.35, 0.35)
 const SAG := Vector3(0.93, 0.2, 0.0)
+const HUNCH := Vector3(0.8, 0.42, -0.1)
+const RAM := Vector3(0.96, 0.5, 0.15)
+## The hunch trembles this much while the piston hisses.
+const TREMBLE := 0.025
 ## The slam: the rise takes RISE_SEC, the blow down SLAM_SEC, the way back BACK_SEC.
 const RISE_SEC := 0.07
 const SLAM_SEC := 0.09
@@ -69,6 +75,10 @@ func _mode_of(brute: Brute) -> Mode:
 			return Mode.PISTON_WINDUP
 		Brute.State.JAMMED:
 			return Mode.JAMMED
+		Brute.State.CHARGE_WINDUP:
+			return Mode.CHARGE_WINDUP
+		Brute.State.CHARGE:
+			return Mode.CHARGE
 	return Mode.MOVE
 
 
@@ -94,6 +104,12 @@ func _pose(brute: Brute, delta: float) -> void:
 			else:
 				var settle := clampf((_mode_time - THRUST_SEC) / 0.2, 0.0, 1.0)
 				pose = THRUST.lerp(BENT, settle) + Vector3(0.0, sin(_mode_time * 40.0) * SHAKE, 0.0)
+		Mode.CHARGE_WINDUP:
+			var total := brute.tune(&"brute/charge_windup")
+			var done := 1.0 - brute.charge_left() / total if total > 0.0 else 1.0
+			pose = NEUTRAL.lerp(HUNCH, clampf(done * 2.5, 0.0, 1.0)) + Vector3(sin(_mode_time * 55.0) * TREMBLE, 0.0, 0.0)
+		Mode.CHARGE:
+			pose = pose.lerp(RAM, clampf(delta * FOLLOW * 2.0, 0.0, 1.0))
 		Mode.STUN:
 			pose = pose.lerp(SAG, clampf(delta * FOLLOW, 0.0, 1.0))
 		Mode.MOVE:

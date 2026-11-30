@@ -46,8 +46,20 @@ var _world: Node3D
 
 
 func _begin() -> void:
+	Tuning.remove_modifiers(&"test")
 	_world = Node3D.new()
 	add_node(_world)
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(&"test")
+	super.cleanup()
+
+
+## The brute walks in from afar instead of charging: for the tests of its walk,
+## the circle and the piston (the charge is tested on its own).
+func _no_charge() -> void:
+	Tuning.add_modifier(&"test", &"brute/charge_length", Tuning.Op.SET, 0.0)
 
 
 func _make_target(at: Vector3) -> TargetStub:
@@ -181,6 +193,7 @@ func test_spawn_in_keeps_enemy_inactive_and_invulnerable() -> bool:
 
 func test_enemy_stands_without_live_target() -> bool:
 	_begin()
+	_no_charge()
 	var lonely := _spawn(CREEP_SCENE, Vector3(-10.0, 0.0, 0.0), null) as Creep
 	var target := _make_target(Vector3(0.0, 0.0, -8.0))
 	var hunter := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
@@ -194,6 +207,7 @@ func test_enemy_stands_without_live_target() -> bool:
 	check(hunter.global_position.is_equal_approx(stopped_at), "stands when the target is dead")
 	check_eq(lonely.state, Creep.State.IDLE, "idle without a target")
 	check(lonely.global_position.is_equal_approx(Vector3(-10.0, 0.0, 0.0)), "stands without a target")
+	Tuning.remove_modifiers(&"test")
 	return true
 
 
@@ -654,10 +668,12 @@ func test_circle_up_close_and_chase_from_afar() -> bool:
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, near) as Brute
 	check(await _wait_until(func() -> bool: return brute.state == Brute.State.TELEGRAPH, 10), "at 2.5 m: the circle, not the piston")
 	brute.queue_free()
+	_no_charge()
 	var far := _make_target(Vector3(30.0, 0.0, -12.0))
 	var walker := _spawn(BRUTE_SCENE, Vector3(30.0, 0.0, 0.0), far) as Brute
 	await physics_frames(6)
-	check_eq(walker.state, Brute.State.CHASE, "at 12 m it walks")
+	check_eq(walker.state, Brute.State.CHASE, "at 12 m with the charge off (brute/charge_length 0) it walks")
+	Tuning.remove_modifiers(&"test")
 	return true
 
 
@@ -693,6 +709,7 @@ func test_stun_drops_the_piston() -> bool:
 
 func test_piston_stands_still_and_needs_a_clear_line() -> bool:
 	_begin()
+	_no_charge()
 	# Walks in from 9 m first: the windup stops it where it is.
 	var target := _make_target(Vector3(0.0, 0.0, -9.0))
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
@@ -721,4 +738,182 @@ func test_piston_stands_still_and_needs_a_clear_line() -> bool:
 		pistoned = pistoned or blocked.state == Brute.State.PISTON
 	check(not pistoned, "a wall between: no piston through it")
 	check_near(behind.health.hp, TARGET_HP, "and no blow")
+	Tuning.remove_modifiers(&"test")
+	return true
+
+
+# --- the brute's charge across the room (D-040) -------------------------------------
+
+
+func test_charge_numbers_come_from_the_rules() -> bool:
+	_begin()
+	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, null) as Brute
+	var expected: Dictionary[StringName, float] = {
+		&"brute/charge_min_range": 7.0, &"brute/charge_cooldown": 6.0, &"brute/charge_windup": 1.0,
+		&"brute/charge_speed": 12.0, &"brute/charge_length": 14.0, &"brute/charge_damage": 20.0,
+		&"brute/charge_knockback": 10.0, &"brute/charge_stun": 1.75, &"brute/charge_knockdown": 1.0,
+	}
+	for key: StringName in expected:
+		check(Tuning.has_key(key), "`%s` is registered" % key)
+		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
+	brute.queue_free()
+	return true
+
+
+## Further than 7 m with a clear line: it crouches, hisses and shows its path for
+## 1 s, standing; then runs at where the target stood as the windup began, 12 m/s,
+## 14 m in all; nothing in the way, it ends up on its feet.
+func test_charge_runs_at_where_the_target_stood() -> bool:
+	_begin()
+	var hisses: Array[Node3D] = []
+	var on_hiss := func(who: Node3D) -> void: hisses.append(who)
+	Events.brute_charge_windup.connect(on_hiss)
+	var target := _make_target(Vector3(0.0, 0.0, -10.0))
+	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
+	check(await _wait_until(func() -> bool: return brute.state == Brute.State.CHARGE_WINDUP, 10), "at 10 m: the charge")
+	check_eq(hisses, [brute] as Array[Node3D], "its piston hisses once (Events.brute_charge_windup)")
+	check(brute.telegraph.visible, "its path is drawn on the floor")
+	check(brute.charge_direction().is_equal_approx(Vector3.FORWARD), "towards the target")
+	var outline := brute.charge_outline()
+	check_near(outline[2].distance_to(outline[3]), 2.0 * (brute.body_radius + Brute.CHARGE_REACH), "as wide as who it runs into")
+	check_near(outline[0].distance_to(outline[3]), 14.0, "14 m long in the open", 0.05)
+	var left := brute.charge_left()
+	check(left > 0.9 and left <= 1.0, "charge_left: the windup's seconds to go, %.3f" % left)
+	check_near(brute.charge_cooldown_left(), 6.0, "the next one in 6 s", 0.05)
+	var from := brute.global_position
+	await seconds(0.3)
+	target.global_position = Vector3(3.0, 0.0, -10.0)
+	await seconds(0.5)
+	check(brute.global_position.distance_to(from) < 0.05, "it stands while it winds up")
+	check(brute.is_charging(), "still winding up at 0.8 s")
+	check(await _wait_until(func() -> bool: return brute.state == Brute.State.CHARGE, 20), "then it runs")
+	check(brute.charge_direction().is_equal_approx(Vector3.FORWARD), "where the target stood, not where it is")
+	var run_from := brute.global_position
+	await seconds(0.5)
+	check_near(brute.global_position.distance_to(run_from), 6.0, "12 m/s", 0.4)
+	check(await _wait_until(func() -> bool: return brute.state != Brute.State.CHARGE, 60), "the run ends")
+	check_near(brute.global_position.distance_to(from), 14.0, "after 14 m", 0.3)
+	check_eq(brute.state, Brute.State.RECOVERY, "on its feet: a rest, no stun")
+	check(not brute.is_stunned(), "nothing met, nothing stuns it")
+	check_near(target.health.hp, TARGET_HP, "the target stepped 3 m aside: missed")
+	check(brute.collision_mask & Layers.ENEMY_BODY != 0 and brute.collision_mask & Layers.PLAYER_BODY != 0, "bodies stop it again")
+	Events.brute_charge_windup.disconnect(on_hiss)
+	return true
+
+
+## It runs through whoever is in the way: each is struck once, 20 and thrown
+## aside at 10 m/s; its own lie 1 s, flash and raise dust. One beside the path is
+## not touched.
+func test_charge_strikes_everyone_in_the_way_once() -> bool:
+	_begin()
+	var hits: Array[HitInfo] = []
+	var target := _make_target(Vector3(0.0, 0.0, -10.0))
+	target.hurtbox.hit_received.connect(func(hit: HitInfo) -> void: hits.append(hit))
+	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
+	var creep := _spawn(CREEP_SCENE, Vector3(0.5, 0.0, -5.0), null) as Creep
+	var aside := _spawn(CREEP_SCENE, Vector3(2.6, 0.0, -5.0), null) as Creep
+	check(await _wait_until(func() -> bool: return brute.state == Brute.State.CHARGE, 90), "the charge")
+	creep.global_position = Vector3(0.5, 0.0, -5.0)
+	aside.global_position = Vector3(2.6, 0.0, -5.0)
+	check(await _wait_until(func() -> bool: return creep.health.hp < 30.0, 40), "the creep in the way is struck")
+	check_near(creep.health.hp, 30.0 - 20.0, "brute/charge_damage")
+	check(creep.is_stunned(), "and lies")
+	var clouds := _world.find_children("*", "DustCloud", true, false)
+	check_eq(clouds.size(), 1, "dust rises where it was struck")
+	if clouds.size() == 1:
+		check(Enemy.flat_distance((clouds[0] as Node3D).global_position, creep.global_position) < 1.0, "at the creep")
+	check(await _wait_until(func() -> bool: return brute.state != Brute.State.CHARGE, 90), "the run ends")
+	check(brute.global_position.z < -10.5, "it ran through the target, not into it: z %.2f" % brute.global_position.z)
+	check_eq(hits.size(), 1, "the target struck once")
+	if hits.size() == 1:
+		check_near(hits[0].amount, 20.0, "brute/charge_damage")
+		check_near(hits[0].knockback, 10.0, "thrown at brute/charge_knockback")
+		check(hits[0].direction.dot(Vector3.FORWARD) > 0.5 and absf(hits[0].direction.x) > 0.5, "aside and on along the run: %s" % hits[0].direction)
+		check_eq(hits[0].tag, Brute.CHARGE_TAG, "tagged as the charge")
+		check(hits[0].source == brute, "the brute's")
+	check_near(aside.health.hp, 30.0, "one 2.6 m beside the path is not touched")
+	await seconds(1.1)
+	check(not creep.is_stunned(), "the struck creep is up after brute/charge_knockdown")
+	return true
+
+
+## Into a wall: it stops there, the dust rises, it is stunned 1.75 s. On a floor
+## that is a `world` body, as in the rooms.
+func test_charge_into_a_wall_stuns_it() -> bool:
+	_begin()
+	_make_wall(Vector3(0.0, -0.5, 0.0), Vector3(60.0, 1.0, 60.0))
+	var target := _make_target(Vector3(0.0, 0.0, -9.0))
+	_make_wall(Vector3(0.0, 1.5, -11.0), Vector3(8.0, 3.0, 0.4))
+	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
+	check(await _wait_until(func() -> bool: return brute.state == Brute.State.CHARGE_WINDUP, 10), "the charge")
+	var outline := brute.charge_outline()
+	check_near(outline[0].distance_to(outline[3]), 11.0 - 0.2 - brute.body_radius, "its path ends at the wall", 0.1)
+	target.global_position = Vector3(4.0, 0.0, -9.0)
+	check(await _wait_until(func() -> bool: return brute.is_stunned(), 150), "it meets the wall and is stunned")
+	check(brute.global_position.z < -10.0, "at the wall: z %.2f" % brute.global_position.z)
+	check(not brute.telegraph.visible, "its path is gone")
+	check_eq(_world.find_children("*", "DustCloud", true, false).size(), 1, "dust at the wall")
+	check(brute.collision_mask & Layers.ENEMY_BODY != 0, "bodies stop it again")
+	await seconds(1.6)
+	check(brute.is_stunned(), "still stunned at 1.6 s")
+	await seconds(0.3)
+	check(not brute.is_stunned(), "up after brute/charge_stun")
+	return true
+
+
+## No charge within 7 m, behind a wall, or sooner than 6 s after the last one.
+func test_charge_needs_room_a_clear_line_and_its_cooldown() -> bool:
+	_begin()
+	var close := _make_target(Vector3(0.0, 0.0, -6.9))
+	var near := _spawn(BRUTE_SCENE, Vector3.ZERO, close) as Brute
+	check(await _wait_until(func() -> bool: return near.state == Brute.State.PISTON, 10), "at 6.9 m: the piston, not the charge")
+	near.queue_free()
+	_make_wall(Vector3(40.0, 1.5, -5.0), Vector3(6.0, 3.0, 0.4))
+	var behind := _make_target(Vector3(40.0, 0.0, -10.0))
+	var blocked := _spawn(BRUTE_SCENE, Vector3(40.0, 0.0, 0.0), behind) as Brute
+	var charged := false
+	for i in 30:
+		await physics_frames(1)
+		charged = charged or blocked.is_charging()
+	check(not charged, "a wall between: no charge")
+	blocked.queue_free()
+	var far := _make_target(Vector3(-40.0, 0.0, -10.0))
+	var brute := _spawn(BRUTE_SCENE, Vector3(-40.0, 0.0, 0.0), far) as Brute
+	check(await _wait_until(func() -> bool: return brute.state == Brute.State.CHARGE_WINDUP, 10), "the first charge")
+	var first := 0
+	# The target far behind it: once the run is over it is far again.
+	far.global_position = Vector3(-40.0, 0.0, 30.0)
+	var again := -1
+	for i in roundi(6.5 * 60.0):
+		await physics_frames(1)
+		first += 1
+		if i > 70 and brute.state == Brute.State.CHARGE_WINDUP:
+			again = first
+			break
+	check(again > 0, "it charges again")
+	check(again >= roundi(6.0 * 60.0) - 2, "but not sooner than 6 s after the first: %.2f s" % (again / 60.0))
+	return true
+
+
+## A module's stun drops the windup (no run) and stops a run (bodies stop it again).
+func test_stun_drops_the_charge() -> bool:
+	_begin()
+	var target := _make_target(Vector3(0.0, 0.0, -10.0))
+	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
+	check(await _wait_until(func() -> bool: return brute.state == Brute.State.CHARGE_WINDUP, 10), "the charge")
+	await seconds(0.5)
+	brute.stun(1.5)
+	check(not brute.is_charging(), "a stun drops the windup")
+	check(not brute.telegraph.visible, "and its path")
+	var from := brute.global_position
+	await seconds(1.0)
+	check(brute.global_position.distance_to(from) < 0.05, "no run comes")
+	brute.queue_free()
+	var other := _make_target(Vector3(30.0, 0.0, -10.0))
+	var runner := _spawn(BRUTE_SCENE, Vector3(30.0, 0.0, 0.0), other) as Brute
+	check(await _wait_until(func() -> bool: return runner.state == Brute.State.CHARGE, 90), "a run")
+	await seconds(0.2)
+	runner.stun(1.0)
+	check(not runner.is_charging(), "a stun stops the run")
+	check(runner.collision_mask & Layers.ENEMY_BODY != 0 and runner.collision_mask & Layers.PLAYER_BODY != 0, "bodies stop it again")
 	return true

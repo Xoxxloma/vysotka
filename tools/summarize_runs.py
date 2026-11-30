@@ -24,6 +24,7 @@ ATTACK_NAMES = {
     "creep_lunge": "крип, выпад",
     "brute_circle": "громила, круг",
     "brute_piston": "громила, поршень",
+    "brute_charge": "громила, рывок",
     "thrower_bottle": "метатель, бутылка",
     "puddle": "лужа огня",
     "other": "прочее",
