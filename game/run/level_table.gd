@@ -203,13 +203,13 @@ const TASK2_ROOMS: Array[Array] = [
 const TASK2_TEMPLATES: Array[Array] = [
 	[
 		{"template": &"pillar_hall", "mirrored": false},
-		{"template": &"kitchen", "mirrored": false},
-		{"template": &"pillar_hall", "mirrored": true},
+		{"template": &"corridor", "mirrored": false},
+		{"template": &"gallery", "mirrored": false},
 	],
 	[
 		{"template": &"kitchen", "mirrored": false},
-		{"template": &"pillar_hall", "mirrored": true},
-		{"template": &"kitchen", "mirrored": true},
+		{"template": &"gallery", "mirrored": true},
+		{"template": &"corridor", "mirrored": true},
 	],
 ]
 ## [level, room, wave] (from 1) of the waves whose shooters come from opposite sides.

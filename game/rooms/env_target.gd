@@ -30,12 +30,15 @@ const KIND_PANEL := &"panel"
 const KIND_PIPE := &"pipe"
 const KIND_HATCH := &"hatch"
 const KIND_BARREL := &"barrel"
+## The gallery's edge and its pits (RoomLayout.drops): a fall, the brute's too.
+const KIND_EDGE := &"edge"
 ## The tag of a hit a hazard deals, by the hazard.
 const TAGS: Dictionary[StringName, StringName] = {
 	KIND_PANEL: &"env_panel",
 	KIND_PIPE: &"env_pipe",
 	KIND_HATCH: &"env_hatch",
 	KIND_BARREL: &"env_barrel",
+	KIND_EDGE: &"env_edge",
 }
 ## A body this near its place (beyond its radius) touches it.
 const REACH := 0.7

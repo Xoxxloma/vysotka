@@ -53,6 +53,7 @@ const BARREL_FROM_WALL := 2.0
 const BARREL_FROM_MIDDLE := 3.0
 const BARREL_STEP := 1.0
 const HATCH_NAME := "Hatch%d"
+const DROP_NAME := "Drop%d"
 ## The hatch's edge: the shaft's white and black, bars this wide and high.
 const HATCH_EDGE := 0.16
 const HATCH_EDGE_HEIGHT := 0.08
@@ -91,7 +92,10 @@ static func place(layout: RoomLayout) -> void:
 	if not layout.barrels.is_empty():
 		kinds.erase(EnvTarget.KIND_BARREL)
 		count = clampi(maxi(count, layout.barrels.size() + 1), 0, high)
-	count = clampi(count - layout.barrels.size(), 0, kinds.size())
+	# The room's own drops (the gallery's edge and pits) are hazards of it too.
+	if not layout.drops.is_empty():
+		count = clampi(maxi(count, layout.drops.size() + layout.barrels.size()), 0, high)
+	count = clampi(count - layout.barrels.size() - layout.drops.size(), 0, kinds.size())
 	_shuffle(kinds, rng)
 	var spots := _candidates(layout)
 	_shuffle(spots, rng)
@@ -131,6 +135,8 @@ static func build(arena: Arena, geometry: Node3D) -> void:
 		geometry.add_child(EnvTarget.new().setup(EnvTarget.KIND_PANEL, at, layout.inward_normal(at)))
 	for at in layout.pipes:
 		geometry.add_child(EnvTarget.new().setup(EnvTarget.KIND_PIPE, at, layout.inward_normal(at)))
+	for index in layout.drops.size():
+		geometry.add_child(_drop(layout.drops[index], index))
 	for at in layout.barrels:
 		# Its front to the player's way in.
 		var facing := (layout.player_spawn - at).normalized() if layout.player_spawn != at else Vector2(0.0, 1.0)
@@ -207,6 +213,9 @@ static func _floor_clear(layout: RoomLayout, at: Vector2) -> bool:
 			return false
 	if layout.has_shaft() and layout.shaft.grow(FROM_SHAFT).has_point(at):
 		return false
+	for drop in layout.drops:
+		if drop.grow(FROM_SHAFT).has_point(at):
+			return false
 	for obstacle in layout.obstacles:
 		if obstacle.grow(FROM_OBSTACLE).has_point(at):
 			return false
@@ -232,6 +241,9 @@ static func _clear(layout: RoomLayout, at: Vector2, inward: Vector2) -> bool:
 			return false
 	if layout.has_shaft() and layout.shaft.grow(FROM_SHAFT).has_point(at + inward * 0.5):
 		return false
+	for drop in layout.drops:
+		if drop.grow(FROM_SHAFT).has_point(at + inward * 0.5):
+			return false
 	var front := at + inward * 1.0
 	for obstacle in layout.obstacles:
 		if obstacle.grow(FROM_OBSTACLE).has_point(front) or obstacle.grow(FROM_OBSTACLE).has_point(at):
@@ -263,6 +275,9 @@ static func _hatch_fits(layout: RoomLayout, rect: Rect2) -> bool:
 		return false
 	if layout.has_shaft() and layout.shaft.grow(FROM_SHAFT).intersects(rect):
 		return false
+	for drop in layout.drops:
+		if drop.grow(FROM_SHAFT).intersects(rect):
+			return false
 	for obstacle in layout.obstacles:
 		if obstacle.grow(FROM_OBSTACLE).intersects(rect):
 			return false
@@ -330,6 +345,41 @@ static func striped_frame(size: Vector2, bar: float, depth: float) -> Node3D:
 ## A hatch: a dark pit with the shaft's striped edge, its lid hinged at the
 ## wall (`inward` points away from it) and left ajar, and a body on the rail
 ## layer that keeps walkers out (the rule of the shaft).
+## A drop of the room (the gallery's edge, a pit): a body on the `rail` layer
+## over it, the void black, the shaft's striped edge on the floor round it.
+static func _drop(rect: Rect2, index: int) -> StaticBody3D:
+	var centre := rect.get_center()
+	var body := StaticBody3D.new()
+	body.name = DROP_NAME % index
+	body.collision_layer = Layers.RAIL
+	body.collision_mask = 0
+	body.position = Vector3(centre.x, Arena.WALL_HEIGHT * 0.5, centre.y)
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(rect.size.x, Arena.WALL_HEIGHT, rect.size.y)
+	var collision := CollisionShape3D.new()
+	collision.shape = shape
+	body.add_child(collision)
+	var floor_y := -Arena.WALL_HEIGHT * 0.5
+	var void_mesh := MeshInstance3D.new()
+	void_mesh.name = "Void"
+	var plane := PlaneMesh.new()
+	plane.size = rect.size
+	var dark := StandardMaterial3D.new()
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dark.albedo_color = COLOR_PIT
+	plane.material = dark
+	void_mesh.mesh = plane
+	void_mesh.position = Vector3(0.0, floor_y + 0.025, 0.0)
+	void_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body.add_child(void_mesh)
+	var edge := striped_frame(rect.size - Vector2(HATCH_EDGE, HATCH_EDGE) * 2.0, HATCH_EDGE, HATCH_EDGE_HEIGHT)
+	edge.name = "Edge"
+	edge.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
+	edge.position = Vector3(0.0, floor_y + HATCH_EDGE_HEIGHT * 0.5, 0.0)
+	body.add_child(edge)
+	return body
+
+
 static func _hatch(rect: Rect2, index: int, inward: Vector2) -> StaticBody3D:
 	var centre := rect.get_center()
 	var body := StaticBody3D.new()

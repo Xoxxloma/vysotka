@@ -11,7 +11,7 @@ extends RefCounted
 ## Rooms with a lift shaft: the ones fights are held in.
 const FIGHT_IDS: Array[StringName] = [
 	&"open", &"pillars", &"block", &"lanes", &"courtyard", &"bunkers", &"pillar_hall", &"kitchen",
-	&"corridor",
+	&"corridor", &"gallery",
 ]
 const SHAFT_SIZE := Vector2(3.0, 3.0)
 ## Two door places stand this far apart; the first is the middle of the far wall.
@@ -28,11 +28,12 @@ const SHAFT_X: Dictionary[StringName, float] = {
 	&"pillar_hall": 10.5,
 	&"kitchen": 10.0,
 	&"corridor": CorridorTemplate.SHAFT_X,
+	&"gallery": 12.0,
 }
 
 const IDS: Array[StringName] = [
 	&"open", &"pillars", &"hall", &"block", &"lanes", &"courtyard", &"split", &"bunkers",
-	&"pillar_hall", &"kitchen", &"corridor",
+	&"pillar_hall", &"kitchen", &"corridor", &"gallery",
 ]
 ## The obstacle kinds of a room (RoomLayout.obstacle_kinds).
 const PILLAR := &"pillar"
@@ -133,6 +134,27 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 			# A gas cylinder by the stove of each long piece of row, in the middle
 			# lane: the stoves and the cylinders are the kitchen's hazards.
 			layout.gas = PackedVector2Array([Vector2(-5.0, -3.0), Vector2(5.0, 3.0)])
+		&"gallery":
+			# Task 3, the gallery along the façade (rules §8 «Комнаты», D-040):
+			# long; its near side is an edge with no railing over the drop (the
+			# whole strip of 2 m by the near wall) and two pits bitten out of the
+			# floor by it; on the far side two niches, 3 m between blocks of the
+			# wall, for the shooters, the doors between them, the lift shaft at
+			# the east end; two crates by the pits leave narrow ways along the
+			# drop. The hero comes in by the edge. Throw them down, do not fall.
+			# For 10-15 enemies at once.
+			layout = _room(id, Vector2(38.0, 16.0), [
+				Rect2(-14.0, -8.0, 1.2, 1.6), Rect2(-9.8, -8.0, 1.2, 1.6),
+				Rect2(5.0, -8.0, 1.2, 1.6), Rect2(9.2, -8.0, 1.2, 1.6),
+				Rect2(-8.5, 0.5, 2.0, 1.5), Rect2(8.0, 0.5, 2.0, 1.5),
+			], Vector2(0.0, 4.5), [
+				Vector2(-11.0, -4.5), Vector2(-4.0, -3.5), Vector2(3.5, -3.5),
+				Vector2(16.5, -3.0), Vector2(14.0, 2.5), Vector2(-15.0, 2.0),
+			])
+			layout.obstacle_kinds = [PILLAR, PILLAR, PILLAR, PILLAR]
+			layout.drops = [
+				Rect2(-19.0, 6.0, 38.0, 2.0), Rect2(-7.5, 3.5, 3.0, 2.5), Rect2(8.25, 4.0, 2.5, 2.0),
+			] as Array[Rect2]
 		&"bunkers":
 			layout = _room(id, Vector2(28.0, 16.0), [
 				Rect2(-9.0, -4.0, 1.5, 1.5), Rect2(-3.0, -1.0, 1.5, 1.5), Rect2(3.5, -5.0, 1.5, 1.5),
@@ -206,3 +228,7 @@ static func _mirror(layout: RoomLayout) -> void:
 	for point in layout.gas:
 		gas.append(Vector2(-point.x, point.y))
 	layout.gas = gas
+	var drops: Array[Rect2] = []
+	for rect in layout.drops:
+		drops.append(Rect2(-rect.end.x, rect.position.y, rect.size.x, rect.size.y))
+	layout.drops = drops

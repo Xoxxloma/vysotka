@@ -548,6 +548,14 @@ func _throw_direction(player: Node3D, arena: Arena, waves: WaveDirector, held: N
 		var near := Vector2(clampf(here.x, world.position.x, world.end.x), clampf(here.y, world.position.y, world.end.y))
 		if here.distance_to(near) < SHAFT_THROW_DISTANCE:
 			aims.append(world.get_center())
+	# The gallery's edge and pits: at a metre past the nearest point of each.
+	for rect in arena.layout.drops:
+		var corner := arena.to_global(Vector3(rect.position.x, 0.0, rect.position.y))
+		var world := Rect2(Vector2(corner.x, corner.z), rect.size)
+		var near := Vector2(clampf(here.x, world.position.x, world.end.x), clampf(here.y, world.position.y, world.end.y))
+		var reach := here.distance_to(near)
+		if reach < SHAFT_THROW_DISTANCE:
+			aims.append(near + (near - here) / reach if reach > 0.01 else near)
 	for target in EnvTargets.targets(arena):
 		var at := Vector2(target.global_position.x, target.global_position.z)
 		# Not a barrel the hero would stand in the blast of (task 3).

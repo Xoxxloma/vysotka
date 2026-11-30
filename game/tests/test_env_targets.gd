@@ -26,7 +26,7 @@ var _took: Array[StringName] = []
 var _deaths: Array[HitInfo] = []
 
 
-func _begin() -> void:
+func _begin(drops: Array[Rect2] = []) -> void:
 	Tuning.remove_modifiers(SOURCE)
 	var layout := RoomLayout.new()
 	layout.id = &"env_room"
@@ -36,6 +36,7 @@ func _begin() -> void:
 	layout.pipes = PackedVector2Array([PIPE])
 	layout.hatches = [HATCH] as Array[Rect2]
 	layout.barrels = PackedVector2Array([BARREL])
+	layout.drops = drops
 	_arena = Arena.new()
 	_arena.layout = layout
 	add_node(_arena)
@@ -113,7 +114,7 @@ func test_every_fight_room_has_two_to_four_by_its_seed() -> bool:
 		for mirrored: bool in [false, true]:
 			var label := "%s%s" % [id, " mirrored" if mirrored else ""]
 			var layout := RoomTemplates.make(id, mirrored)
-			var count := layout.panels.size() + layout.pipes.size() + layout.hatches.size() + layout.barrels.size()
+			var count := layout.panels.size() + layout.pipes.size() + layout.hatches.size() + layout.barrels.size() + layout.drops.size()
 			check(count >= 2 and count <= 4, "%s: §2.16 two to four hazards: %d" % [label, count])
 			check(layout.panels.size() <= 1 and layout.pipes.size() <= 1 and layout.hatches.size() <= 1, "%s: none twice" % label)
 			check(layout.barrels.size() <= maxi(1, layout.gas.size()), "%s: no second barrel but the room's gas" % label)
@@ -328,6 +329,29 @@ func test_a_creep_thrown_into_the_barrel_blows_it_up_once() -> bool:
 	await seconds(0.8)
 	check(_took.is_empty(), "once: the next one flies through")
 	check_near(second.health.max_hp - second.health.hp, 25.0, "and lands as any throw", 0.01)
+	_end()
+	return true
+
+
+func test_the_gallery_s_drop_takes_a_thrown_creep_and_a_flung_brute() -> bool:
+	# A pit in the floor, east of the middle.
+	var pit := Rect2(4.0, 3.0, 3.0, 2.5)
+	_begin([pit] as Array[Rect2])
+	Tuning.add_modifier(SOURCE, &"brute/hp", Tuning.Op.SET, 5000.0)
+	await physics_frames(2)
+	await _throw(Vector3(1.0, 0.0, 4.25), Vector3.RIGHT)
+	await seconds(0.5)
+	check_eq(_took, [EnvTarget.KIND_EDGE] as Array[StringName], "§2.17 thrown over the pit: it falls")
+	if _deaths.size() == 1:
+		check_eq(_deaths[0].tag, EnvTarget.TAGS[EnvTarget.KIND_EDGE], "tagged with the drop")
+		check_eq(_deaths[0].source, _player as Node, "blamed on the player")
+	_took.clear()
+	var brute := _enemy(BRUTE_SCENE, Vector3(2.4, 0.0, 4.25))
+	await physics_frames(2)
+	brute.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, _player, Vector3.RIGHT, 60.0))
+	await seconds(0.6)
+	check_eq(_took, [EnvTarget.KIND_EDGE] as Array[StringName], "§2.17 the drop takes the brute too")
+	check(not is_instance_valid(brute) or brute.health.is_dead(), "and it is out")
 	_end()
 	return true
 

@@ -1,10 +1,15 @@
 ## The rooms of task 3 (rules §8 «Комнаты», D-040): the hall of pillars and the
 ## communal kitchen each have 3-6 covers, an open middle, at least one narrow
 ## way, 3 or more ways in from the world, and room for 10-15 enemies; the hall's
-## covers are thick columns, the kitchen's rows of tables split it into lanes.
+## covers are thick columns, the kitchen's rows of tables split it into lanes;
+## the gallery runs along an edge with no railing, pits by it, niches on its
+## far side.
 extends TestCase
 
-const TASK3_IDS: Array[StringName] = [&"pillar_hall", &"kitchen"]
+const TASK3_IDS: Array[StringName] = [&"pillar_hall", &"kitchen", &"gallery"]
+## The rooms set 2 fights in: those and the long corridor (game-developer's,
+## its own tests in test_corridor).
+const STREAM_IDS: Array[StringName] = [&"pillar_hall", &"kitchen", &"gallery", &"corridor"]
 ## An open middle: a free circle this wide round the middle of the room.
 const OPEN_RADIUS := 3.0
 ## A narrow way: a free gap between an obstacle and a wall or another obstacle,
@@ -89,6 +94,47 @@ func test_the_hall_has_columns_and_the_kitchen_rows_of_tables() -> bool:
 	return true
 
 
+func test_the_gallery_runs_along_its_edge_with_pits_and_niches() -> bool:
+	for mirrored: bool in [false, true]:
+		var label := "gallery%s" % (" mirrored" if mirrored else "")
+		var layout := RoomTemplates.make(&"gallery", mirrored)
+		var half := layout.size * 0.5
+		check(layout.size.x > layout.size.y * 2.0, "%s: §8 long" % label)
+		var edge := false
+		var pits := 0
+		for drop in layout.drops:
+			if is_equal_approx(drop.size.x, layout.size.x) and is_equal_approx(drop.end.y, half.y):
+				edge = true
+			elif layout.bounds().encloses(drop):
+				pits += 1
+		check(edge, "%s: §8 one long side is an edge with no railing" % label)
+		check(pits >= 1, "%s: §8 pits here and there: %d" % [label, pits])
+		# Niches: blocks of the wall against the far side, 1.2-3 m apart.
+		var blocks: Array[Rect2] = []
+		for index in layout.obstacles.size():
+			var rect := layout.obstacles[index]
+			if layout.obstacle_kind(index) == RoomTemplates.PILLAR and is_equal_approx(rect.position.y, -half.y):
+				blocks.append(rect)
+		var niches := 0
+		for a in blocks:
+			for b in blocks:
+				var gap := b.position.x - a.end.x
+				if gap >= 1.2 and gap <= 3.0:
+					niches += 1
+		check(niches >= 2, "%s: §8 niches on the far side for the shooters: %d" % [label, niches])
+		for spawn in layout.enemy_spawns:
+			check(layout.is_free(spawn, 0.4), "%s: the spawn %s keeps off the drops" % [label, spawn])
+		check(layout.is_free(layout.player_spawn, 0.4), "%s: so does the hero's" % label)
+		var nav := RoomNav.new(layout)
+		for spawn in layout.enemy_spawns:
+			var route := nav.find_path(Vector3(spawn.x, 0.0, spawn.y), Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y))
+			check(not route.is_empty(), "%s: the spawn %s reaches the hero" % [label, spawn])
+			for point in route:
+				for drop in layout.drops:
+					check(not drop.has_point(Vector2(point.x, point.z)), "%s: no route over a drop" % label)
+	return true
+
+
 func test_the_stream_of_set_2_fights_in_the_rooms_of_task_3() -> bool:
 	Tuning.set_value(LevelTable.SET_KEY, float(LevelTable.SET_TASK2))
 	for level: int in [1, 2]:
@@ -96,7 +142,7 @@ func test_the_stream_of_set_2_fights_in_the_rooms_of_task_3() -> bool:
 		for index in range(1, 7):
 			var room := LevelTable.room(level, index, true, 3)
 			var template: StringName = room["template"]
-			check(TASK3_IDS.has(template), "%d·%d: a room of task 3, not `%s`" % [level, index, template])
+			check(STREAM_IDS.has(template), "%d·%d: a room of task 3, not `%s`" % [level, index, template])
 			seen[[template, room["mirrored"]]] = true
 		check(seen.size() >= 3, "level %d: the rooms differ (layout or side): %d" % [level, seen.size()])
 	Tuning.reset_all()

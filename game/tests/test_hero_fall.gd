@@ -16,7 +16,7 @@ var _player: Player
 var _fell: Array[Vector3] = []
 
 
-func _begin(at: Vector3, shaft: Rect2 = SHAFT) -> void:
+func _begin(at: Vector3, shaft: Rect2 = SHAFT, drops: Array[Rect2] = []) -> void:
 	Tuning.remove_modifiers(SOURCE)
 	var layout := RoomLayout.new()
 	layout.id = &"fall_room"
@@ -24,6 +24,7 @@ func _begin(at: Vector3, shaft: Rect2 = SHAFT) -> void:
 	layout.player_spawn = Vector2(0.0, 8.0)
 	layout.shaft = shaft
 	layout.hatches = [HATCH] as Array[Rect2]
+	layout.drops = drops
 	_arena = Arena.new()
 	_arena.layout = layout
 	add_node(_arena)
@@ -37,7 +38,7 @@ func _begin(at: Vector3, shaft: Rect2 = SHAFT) -> void:
 func _end() -> void:
 	Events.player_fell.disconnect(_on_fell)
 	Tuning.remove_modifiers(SOURCE)
-	for action: StringName in [&"move_up", &"move_left", &"dash"]:
+	for action: StringName in [&"move_up", &"move_down", &"move_left", &"dash"]:
 		Input.action_release(action)
 
 
@@ -141,6 +142,25 @@ func test_a_push_over_the_edge_drops_him_too() -> bool:
 	_player.apply_knockback(Vector3(0.0, 0.0, -5.0))
 	await seconds(0.5)
 	check(_fell.is_empty(), "a push no faster than his walk: the edge holds")
+	_end()
+	return true
+
+
+func test_the_gallery_s_edge_drops_him_and_holds_his_walk() -> bool:
+	# The edge with no railing: the near strip of 2 m (z 6 to 8 of a room to 10).
+	var edge := Rect2(-10.0, 6.0, 20.0, 2.0)
+	_begin(Vector3(3.0, 0.0, 3.5), SHAFT, [edge] as Array[Rect2])
+	await physics_frames(3)
+	var hp := _player.health.hp
+	Input.action_press(&"move_down")
+	await seconds(1.0)
+	Input.action_release(&"move_down")
+	await physics_frames(2)
+	check(_fell.is_empty() and not _arena.over_pit(_player.global_position), "§2.13 walking, the edge holds him: %s" % _player.global_position)
+	await _dash(&"move_down")
+	check_eq(_fell.size(), 1, "§2.13 a dash over the edge: he falls")
+	check_near(hp - _player.health.hp, 25.0, "25 damage", 0.01)
+	check(_player.global_position.z < 6.0 and _player.global_position.z > 4.5, "back on the floor by the edge: %s" % _player.global_position)
 	_end()
 	return true
 

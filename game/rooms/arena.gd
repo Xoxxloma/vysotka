@@ -138,7 +138,7 @@ func shaft_at(world_point: Vector3) -> bool:
 
 
 ## True when `world_point` is over a pit of the room (the shaft, a chute
-## hatch), or within `margin` of one.
+## hatch, the gallery's edge and pits), or within `margin` of one.
 func over_pit(world_point: Vector3, margin: float = 0.0) -> bool:
 	if layout == null:
 		return false
@@ -148,6 +148,20 @@ func over_pit(world_point: Vector3, margin: float = 0.0) -> bool:
 		return true
 	for rect in layout.hatches:
 		if rect.grow(margin).has_point(at):
+			return true
+	for rect in layout.drops:
+		if rect.grow(margin).has_point(at):
+			return true
+	return false
+
+
+## True when `world_point` is over a drop of the room (the gallery's edge, a pit).
+func drop_at(world_point: Vector3) -> bool:
+	if layout == null:
+		return false
+	var local := to_local(world_point)
+	for rect in layout.drops:
+		if rect.has_point(Vector2(local.x, local.z)):
 			return true
 	return false
 

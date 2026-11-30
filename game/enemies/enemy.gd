@@ -303,7 +303,9 @@ func _physics_process(delta: float) -> void:
 	if flung and _over_shaft():
 		_fall()
 	elif flung and _over_hatch():
-		_fall(EnvTarget.TAGS[EnvTarget.KIND_HATCH])
+		_fall(EnvTarget.TAGS[EnvTarget.KIND_HATCH], EnvTarget.KIND_HATCH)
+	elif flung and _over_drop():
+		_fall(EnvTarget.TAGS[EnvTarget.KIND_EDGE], EnvTarget.KIND_EDGE)
 
 
 # --- spawner contract --------------------------------------------------------
@@ -1021,7 +1023,10 @@ func _fly(delta: float) -> void:
 		_fall()
 		return
 	if _over_hatch():
-		_fall(EnvTarget.TAGS[EnvTarget.KIND_HATCH])
+		_fall(EnvTarget.TAGS[EnvTarget.KIND_HATCH], EnvTarget.KIND_HATCH)
+		return
+	if _over_drop():
+		_fall(EnvTarget.TAGS[EnvTarget.KIND_EDGE], EnvTarget.KIND_EDGE)
 		return
 	if _env_take():
 		return
@@ -1108,6 +1113,15 @@ func _slam_into_wall(normal: Vector3) -> void:
 	Events.wall_slammed.emit(self, hit)
 
 
+## Over the gallery's edge or a pit of it (rules §2.17): the one hazard that
+## takes the brute too.
+func _over_drop() -> bool:
+	if not is_instance_valid(_arena):
+		_arena = get_tree().get_first_node_in_group(ARENA_GROUP)
+	var arena := _arena as Arena
+	return arena != null and arena.drop_at(global_position)
+
+
 ## Over a chute hatch of the room: the brute is too heavy for any of the
 ## surroundings (rules §2.17).
 func _over_hatch() -> bool:
@@ -1145,14 +1159,15 @@ func _over_shaft() -> bool:
 
 ## Down the lift shaft (or a chute hatch, `tag` of it): a lethal hit of the
 ## kind that sent the enemy flying.
-func _fall(tag: StringName = SHAFT_TAG) -> void:
+func _fall(tag: StringName = SHAFT_TAG, what: StringName = &"") -> void:
 	if _fallen or health.is_dead():
 		return
 	_fallen = true
 	_thrown = false
 	Events.enemy_fell.emit(self, global_position)
-	if tag != SHAFT_TAG:
-		Events.env_took.emit(self, EnvTarget.KIND_HATCH)
+	# A hazard of the room took it (a hatch, the gallery's drop): not the shaft.
+	if what != &"":
+		Events.env_took.emit(self, what)
 	var hit := HitInfo.make(health.hp + health.max_hp, _last_kind, _last_source, Vector3.ZERO, 0.0, tag)
 	hit.true_damage = true
 	health.invulnerable = false

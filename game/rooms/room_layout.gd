@@ -37,6 +37,12 @@ extends Resource
 ## Where the room itself wants its barrels (the gas cylinders by the stoves of
 ## a kitchen, rules §8): EnvTargets takes them first.
 @export var gas: PackedVector2Array = PackedVector2Array()
+## Drops of the room itself (task 3, the gallery): the edge with no railing and
+## the pits by it, the void under the façade. Like the shaft: nobody walks in,
+## routes and spawn points keep off, a flung or thrown enemy falls (the brute
+## too, rules §2.17), the hero on a dash or a push (§2.13). Hazards of the room
+## (EnvTargets counts them).
+@export var drops: Array[Rect2] = []
 ## The ways in from the world (rules §8, A4; laid by EntryPoints): points on the
 ## inner face of a wall, and what each is (EntryPoint.KIND_*).
 @export var entry_points: PackedVector2Array = PackedVector2Array()
@@ -96,5 +102,8 @@ func is_free(point: Vector2, radius: float) -> bool:
 		return false
 	for hatch in hatches:
 		if hatch.grow(radius).has_point(point):
+			return false
+	for drop in drops:
+		if drop.grow(radius).has_point(point):
 			return false
 	return true
