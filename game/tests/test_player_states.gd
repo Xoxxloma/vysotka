@@ -164,8 +164,10 @@ func test_casing_absorbs_hits_whole_and_spends_charges() -> bool:
 	check(not player.hurtbox.take_hit(HitInfo.make(25.0, HitInfo.KIND_AREA, null, Vector3.RIGHT, 8.0)), "the first hit is absorbed")
 	check_near(player.health.hp, 100.0, "no health lost")
 	check_eq(player.get_casing(), 1, "one charge left")
-	# Rules §4: an absorbed hit gives the 0.6 s of i-frames a hit gives (§1.3).
-	check(player.is_hurt_invulnerable(), "an absorbed hit starts the i-frames of a hit")
+	# Rules §4: an absorbed hit gives 0.6 s of i-frames (player/casing_invuln), though
+	# a landed hit gives none (D-039): two blows of one moment cost one charge.
+	check_near(Tuning.default_of(&"player/hurt_invuln"), 0.0, "control: a landed hit gives no i-frames")
+	check(player.is_hurt_invulnerable(), "an absorbed hit starts the i-frames of the casing")
 	check_near(player.velocity.length(), 0.0, "and does not push", 0.001)
 	check(not player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT)), "a second blow of the same tick finds the i-frames")
 	check_eq(player.get_casing(), 1, "and costs no charge")
@@ -204,11 +206,25 @@ func test_true_damage_goes_past_the_casing() -> bool:
 
 func test_casing_is_not_spent_during_i_frames() -> bool:
 	var player := _spawn()
+	# The hurt i-frames are off by default (D-039): turned on to see how they work.
+	Tuning.add_modifier(&"test", &"player/hurt_invuln", Tuning.Op.SET, 0.6)
 	await physics_frames(2)
 	player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT))
 	player.set_casing(2)
 	check(not player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT)), "a hit in the i-frames is ignored")
 	check_eq(player.get_casing(), 2, "and costs no charge")
+	Tuning.remove_modifiers(&"test")
+	_done()
+	return true
+
+
+func test_without_hurt_i_frames_the_next_blow_spends_a_charge() -> bool:
+	var player := _spawn()
+	await physics_frames(2)
+	check(player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT)), "control: a blow lands before the casing")
+	player.set_casing(2)
+	check(not player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT)), "the next blow, right after it, is absorbed")
+	check_eq(player.get_casing(), 1, "and costs a charge: a landed hit gives no i-frames (D-039)")
 	_done()
 	return true
 

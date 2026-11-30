@@ -173,6 +173,8 @@ func test_shock_goes_past_invulnerability_frames() -> bool:
 
 func test_shock_never_kills() -> bool:
 	_stage()
+	# The hurt i-frames are off by default (D-039): on here, to see the shock leave them be.
+	Tuning.add_modifier(&"test_glitches_hurt", &"player/hurt_invuln", Tuning.Op.SET, 0.6)
 	_player.health.apply_hit(HitInfo.make(95.0, HitInfo.KIND_AREA))
 	check_near(_player.health.hp, 5.0, "the player is at 5")
 	_glitches.cast(1)
@@ -184,6 +186,7 @@ func test_shock_never_kills() -> bool:
 	check_near(_player.health.hp, 1.0, "more shocks change nothing at 1")
 	check(_player.health.invulnerable, "and a shock that did nothing leaves the i-frames on")
 	check(not _player.health.is_dead(), "still alive")
+	Tuning.remove_modifiers(&"test_glitches_hurt")
 	_finish()
 	return true
 

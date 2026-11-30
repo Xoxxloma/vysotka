@@ -71,6 +71,11 @@ func _flat_distance(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
+func cleanup() -> void:
+	Tuning.remove_modifiers(&"test")
+	super.cleanup()
+
+
 func _spawn() -> Player:
 	Tuning.remove_modifiers(&"test")
 	_release_all()
@@ -347,8 +352,38 @@ func test_tuning_keys_are_registered_on_ready() -> bool:
 	return true
 
 
-func test_hurt_invulnerability_after_a_hit() -> bool:
+## The hurt i-frames are off by default (D-039); the tests of how they work turn them on.
+func _with_hurt_invuln(player: Player) -> Player:
+	Tuning.add_modifier(&"test", &"player/hurt_invuln", Tuning.Op.SET, 0.6)
+	return player
+
+
+func test_no_hurt_invulnerability_by_default() -> bool:
 	var player := _spawn()
+	await physics_frames(2)
+	var hits := [0]
+	var on_hit := func(_hit: HitInfo) -> void: hits[0] += 1
+	Events.player_hit.connect(on_hit)
+	check(player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT)), "the first blow of a crowd lands")
+	check(player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT)), "the second of the same tick lands too")
+	await physics_frames(1)
+	check(player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT)), "and the third a tick later")
+	Events.player_hit.disconnect(on_hit)
+	check_near(player.health.hp, 76.0, "they add up: 3 x 8")
+	check_eq(hits[0], 3, "three hits taken")
+	check(not player.is_hurt_invulnerable() and not player.health.invulnerable, "no i-frames")
+	var body := player.get_node(^"Body") as MeshInstance3D
+	var looks: Dictionary[int, bool] = {}
+	for i in 30:
+		await frames(1)
+		looks[body.material_override.get_instance_id() if body.material_override != null else 0] = true
+	check_eq(looks.size(), 2, "the flash of the hit and back, no blink after it (%d looks)" % looks.size())
+	check(body.material_override == null, "the normal look is back")
+	return true
+
+
+func test_hurt_invulnerability_after_a_hit() -> bool:
+	var player := _with_hurt_invuln(_spawn())
 	await physics_frames(2)
 	check(player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_CONTACT)), "the first hit lands")
 	check(player.health.invulnerable, "invulnerable right after the hit")
@@ -365,7 +400,7 @@ func test_hurt_invulnerability_after_a_hit() -> bool:
 
 
 func test_dash_end_keeps_hurt_invulnerability() -> bool:
-	var player := _spawn()
+	var player := _with_hurt_invuln(_spawn())
 	await physics_frames(2)
 	player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_CONTACT))
 	Input.action_press(&"dash")
@@ -381,7 +416,7 @@ func test_dash_end_keeps_hurt_invulnerability() -> bool:
 
 
 func test_hurt_invulnerability_end_keeps_dash_invulnerability() -> bool:
-	var player := _spawn()
+	var player := _with_hurt_invuln(_spawn())
 	await physics_frames(2)
 	player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_CONTACT))
 	var invuln_ticks := _ticks(_tuned(&"player/hurt_invuln"))
@@ -445,7 +480,7 @@ func test_teleport_moves_and_stops_the_body() -> bool:
 
 
 func test_hurt_blink_never_hides_the_body() -> bool:
-	var player := _spawn()
+	var player := _with_hurt_invuln(_spawn())
 	await physics_frames(2)
 	# The body seen: the model of the hero (D-037), or the capsule without it; the
 	# model wears the capsule's look over its own.
@@ -629,7 +664,8 @@ func test_numbers_come_from_the_rules() -> bool:
 	# Rules, section 1 and the Numbers table.
 	var expected: Dictionary[StringName, float] = {
 		&"player/max_hp": 100.0, &"player/speed": 7.0, &"player/dash_speed": 22.0,
-		&"player/dash_duration": 0.16, &"player/dash_cooldown": 0.6, &"player/hurt_invuln": 0.6,
+		&"player/dash_duration": 0.16, &"player/dash_cooldown": 0.6, &"player/hurt_invuln": 0.0,
+		&"player/casing_invuln": 0.6,
 		&"player/dash_charges": 1.0, &"player/damage_scale": 1.0, &"player/damage_taken_scale": 1.0,
 	}
 	for key: StringName in expected:

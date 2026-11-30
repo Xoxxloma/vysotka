@@ -36,7 +36,11 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"player/dash_cooldown": 0.6,
 	&"player/dash_buffer": 0.1,
 	&"player/dash_charges": 1.0,
-	&"player/hurt_invuln": 0.6,
+	## I-frames after a hit taken: none (D-039, rules 1.3): the blows of a crowd add up.
+	&"player/hurt_invuln": 0.0,
+	## I-frames after a hit the casing absorbed (rules 4, the casing): two blows of
+	## one moment cost one charge.
+	&"player/casing_invuln": 0.6,
 	&"player/aim_plane_height": 0.0,
 	## Multiplier of every hit the player takes, except true damage (psychosis lowers it).
 	&"player/damage_taken_scale": 1.0,
@@ -520,9 +524,10 @@ func _tick_hurt_invulnerability(delta: float) -> void:
 			_refresh_invulnerability()
 
 
-## `player/hurt_invuln` of i-frames after a hit, landed or absorbed by the casing.
-func _start_hurt_invulnerability() -> void:
-	_hurt_invuln_left = maxf(_tuned(&"player/hurt_invuln"), 0.0)
+## I-frames after a hit: `player/hurt_invuln` after a landed one, `player/casing_invuln`
+## after one the casing absorbed.
+func _start_hurt_invulnerability(key: StringName = &"player/hurt_invuln") -> void:
+	_hurt_invuln_left = maxf(_tuned(key), 0.0)
 	_refresh_invulnerability()
 
 
@@ -542,15 +547,15 @@ func _update_hurt_visual() -> void:
 
 
 ## Health.pre_hit: the casing absorbs the hit whole and spends a charge. The
-## absorbed hit still starts the i-frames of a hit (rules, section 4: two blows of
-## one tick cost one charge), but it neither pushes nor counts as a hit taken
+## absorbed hit starts `player/casing_invuln` of i-frames (rules, section 4: two
+## blows of one tick cost one charge), but it neither pushes nor counts as a hit taken
 ## (no Events.player_hit). Without a charge what the player takes is scaled
 ## before it lands. True damage never comes here. A `lasting` hit (a tick of
 ## fire) goes past the casing and is only scaled.
 func _before_hit(hit: HitInfo) -> bool:
 	if _casing > 0 and not hit.lasting:
 		set_casing(_casing - 1)
-		_start_hurt_invulnerability()
+		_start_hurt_invulnerability(&"player/casing_invuln")
 		return false
 	hit.amount *= maxf(_tuned(&"player/damage_taken_scale"), 0.0)
 	return hit.amount > 0.0
