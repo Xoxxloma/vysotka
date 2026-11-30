@@ -67,7 +67,9 @@ const ELITES_KEY := &"level/elites"
 const RELIEF_KEY := &"rest/psychosis_relief"
 const LABEL_NEXT := "ДАЛЬШЕ"
 const LABEL_FIGHT := "БОЙ"
-const LABEL_REST := "ОТДЫХ: психоз −%d"
+## Rules §8.4 (D-038): the rest door says it heals (`rest/heal`) and how much
+## psychosis it takes (`rest/psychosis_relief`).
+const LABEL_REST := "ОТДЫХ: здоровье +%d, психоз −%d"
 const CAPTION_REST := "ОТДЫХ: психоз −%d"
 ## The name of the module that went to scrap because the install of the level is spent.
 const CAPTION_LIMIT := "В ЛОМ: %s (лимит яруса)"
@@ -373,7 +375,7 @@ func _open_doors() -> void:
 	if LevelTable.is_choice_room(run.room + 1) and has_drum() and doors.size() >= 2:
 		var relief := Tuning.f(RELIEF_KEY, Psychosis.DEFAULTS[RELIEF_KEY])
 		kinds = [Door.KIND_REST, Door.KIND_FIGHT]
-		labels = [LABEL_REST % roundi(relief), LABEL_FIGHT]
+		labels = [LABEL_REST % [roundi(_tuned(&"rest/heal")), roundi(relief)], LABEL_FIGHT]
 	if doors.size() < kinds.size():
 		push_error("RunDirector: the room `%s` has %d door places, %d needed" % [_arena.layout.id, doors.size(), kinds.size()])
 		return

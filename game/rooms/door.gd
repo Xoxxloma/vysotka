@@ -1,6 +1,11 @@
-## A doorway in the far wall of a room, with a sign above it. Closed while the
-## room is fought; open(kind, label) lights it up and the player leaves by walking
-## into it: `entered(kind)` is emitted once.
+## A doorway in the far wall of a room, with its sign in front of it. Closed
+## while the room is fought; open(kind, label) lights it up and the player leaves
+## by walking into it: `entered(kind)` is emitted once.
+##
+## The sign stands SIGN_OUT in front of the doorway, SIGN_HEIGHT up, wrapped to
+## SIGN_WIDTH, in the door's colour. Above the door, or on it, it went under the
+## room line of the interface: the camera keeps the far wall at the top edge of
+## the screen once the player walks up to the doors.
 ##
 ## Walking past is not walking in: the player must stand in the doorway and push
 ## into the wall (his move input points into the door) for PUSH_SEC without a
@@ -35,6 +40,13 @@ const PUSH_EDGE := 0.000001
 ## A stick tilted less than this is not pushing anywhere.
 const PUSH_MIN_INPUT := 0.2
 const COLOR_CLOSED := Color(0.05, 0.05, 0.07)
+## The sign: its middle this far in front of the doorway and this high, wrapped
+## to this width.
+const SIGN_OUT := 1.6
+const SIGN_HEIGHT := 1.0
+const SIGN_WIDTH := 3.2
+const SIGN_FONT_SIZE := 48
+const SIGN_PIXEL := 0.008
 const COLOR_FRAME := Color(0.3, 0.32, 0.4)
 ## Neutral, as everything in a room that is not a character or a danger: the
 ## sign says where a door leads; the rest is told by green, never by a signal colour.
@@ -121,13 +133,17 @@ func _build() -> void:
 
 	_label = Label3D.new()
 	_label.name = "Label"
-	_label.font_size = 72
-	_label.outline_size = 18
-	_label.pixel_size = 0.008
+	_label.font_size = SIGN_FONT_SIZE
+	_label.outline_size = 16
 	_label.outline_modulate = Color.BLACK
+	_label.pixel_size = SIGN_PIXEL
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.no_depth_test = true
-	_label.position = Vector3(0.0, HEIGHT + 0.9, 0.3)
+	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_label.width = SIGN_WIDTH / SIGN_PIXEL
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_label.position = Vector3(0.0, SIGN_HEIGHT, SIGN_OUT)
 	add_child(_label)
 
 	_trigger = Area3D.new()

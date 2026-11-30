@@ -2,25 +2,25 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d2ry1662p0wf7"
-path.s3tc="res://.godot/imported/model_0.jpg-a9fcc13d72efd274b02ad6668a268474.s3tc.ctex"
+uid="uid://dxoa3xpkdjqox"
+path.bptc="res://.godot/imported/model_0.png-d9960a12295fc5427ab5d4a24990ed8f.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "44f967b2bae1eddb9f9bb4d7b360703a"
+"md5": "31a0471e7ed04ee06cea0b111e2718e5"
 }
 
 [deps]
 
-source_file="res://art/props/door_iron_wrecked/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-a9fcc13d72efd274b02ad6668a268474.s3tc.ctex"]
+source_file="res://art/props/rubble_pile/model_0.png"
+dest_files=["res://.godot/imported/model_0.png-d9960a12295fc5427ab5d4a24990ed8f.bptc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
@@ -40,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=1024
+process/size_limit=0
 detect_3d/compress_to=0

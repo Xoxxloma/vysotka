@@ -5,10 +5,10 @@ extends TestCase
 ## routes are exactly the same; nothing in it is a signal colour.
 ## A clone without Git LFS has no art: the checks of the dressed room are skipped.
 
-## The hues of the signals (art bible, section 2): red, turquoise, violet.
-const SIGNAL_HUES: Array[float] = [0.0, 0.5, 0.78]
-const HUE_WIDTH := 0.06
-const SIGNAL_SATURATION := 0.45
+## What a signal colour is: the palette of the acceptance (test_qa_colors.gd,
+## signal_of(): red, turquoise, violet and the elite's gold), so the two checks
+## never disagree (Q-8).
+const QaColors := preload("res://tests/qa/test_qa_colors.gd")
 ## The share of a prop's picture that may come out of the compression near red.
 const SPECKS_SHARE := 0.0005
 
@@ -39,12 +39,7 @@ func _bodies(arena: Arena) -> PackedStringArray:
 
 
 static func _is_signal(colour: Color) -> bool:
-	if colour.s < SIGNAL_SATURATION or colour.v < 0.2:
-		return false
-	for hue in SIGNAL_HUES:
-		if absf(fposmod(colour.h - hue + 0.5, 1.0) - 0.5) < HUE_WIDTH:
-			return true
-	return false
+	return QaColors.signal_of(colour) != &""
 
 
 func test_without_the_art_the_room_is_the_grey_room() -> bool:

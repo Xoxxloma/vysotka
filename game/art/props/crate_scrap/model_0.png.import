@@ -2,25 +2,25 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bg5xyy5cbruuq"
-path.s3tc="res://.godot/imported/model_0.jpg-3e6bba453ad3909033138bfe071f9769.s3tc.ctex"
+uid="uid://de5tv4royep3k"
+path.bptc="res://.godot/imported/model_0.png-a1d5cb073341f7f8739287e6b479c2b3.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "b83ee78928c65072fba37a81df68b2c3"
+"md5": "e277681ff1627ae10b2cc5223420b675"
 }
 
 [deps]
 
-source_file="res://art/props/cardboard_stack/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-3e6bba453ad3909033138bfe071f9769.s3tc.ctex"]
+source_file="res://art/props/crate_scrap/model_0.png"
+dest_files=["res://.godot/imported/model_0.png-a1d5cb073341f7f8739287e6b479c2b3.bptc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
@@ -40,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=1024
+process/size_limit=0
 detect_3d/compress_to=0

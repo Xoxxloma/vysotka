@@ -2,25 +2,25 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dm67ajy8amodr"
-path.s3tc="res://.godot/imported/model_0.jpg-ef547b3d3c5e295d6c6759107497d4ec.s3tc.ctex"
+uid="uid://cge2leiulunj7"
+path.bptc="res://.godot/imported/model_0.png-59b9acd9d8219d6021981a65361f5ba8.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "2bf252db4dea36b78613539b956e599d"
+"md5": "3393b041c53557201714d2a321aefd3e"
 }
 
 [deps]
 
-source_file="res://art/props/barrel/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-ef547b3d3c5e295d6c6759107497d4ec.s3tc.ctex"]
+source_file="res://art/props/stove_gas/model_0.png"
+dest_files=["res://.godot/imported/model_0.png-59b9acd9d8219d6021981a65361f5ba8.bptc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
@@ -40,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=1024
+process/size_limit=0
 detect_3d/compress_to=0

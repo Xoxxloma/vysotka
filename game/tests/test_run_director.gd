@@ -457,7 +457,7 @@ func test_two_doors_after_the_third_room_and_the_rest_takes_psychosis_off() -> b
 	_player.health.apply_hit(HitInfo.make(50.0, HitInfo.KIND_AREA))
 	await _clear_room()
 	check_eq(_doors[_doors.size() - 1], [Door.KIND_REST, Door.KIND_FIGHT] as Array[StringName], "two doors: a rest and a fight")
-	check_eq(_labels(), PackedStringArray(["ОТДЫХ: психоз −25", "БОЙ"]), "signed as the rules say")
+	check_eq(_labels(), PackedStringArray(["ОТДЫХ: здоровье +30, психоз −25", "БОЙ"]), "signed as the rules say (§8.4)")
 	var hp := _player.health.hp
 	_log.clear()
 	await _take_door(Door.KIND_REST)
@@ -494,7 +494,7 @@ func test_rest_never_takes_psychosis_below_zero_and_the_sign_follows_the_knob() 
 	_drum.add_psychosis(10.0)
 	_player.health.apply_hit(HitInfo.make(50.0, HitInfo.KIND_AREA))
 	await _clear_room()
-	check_eq(_labels(), PackedStringArray(["ОТДЫХ: психоз −30", "БОЙ"]), "the sign shows rest/psychosis_relief")
+	check_eq(_labels(), PackedStringArray(["ОТДЫХ: здоровье +5, психоз −30", "БОЙ"]), "the sign shows rest/heal and rest/psychosis_relief")
 	var hp := _player.health.hp
 	await _take_door(Door.KIND_REST)
 	check_near(_drum.psychosis_accumulated(), 0.0, "10 accumulated: all of it is taken, not more")

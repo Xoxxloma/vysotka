@@ -2,25 +2,25 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cdhwg3i1wrg6m"
-path.s3tc="res://.godot/imported/model_0.jpg-32d1c55aab57b8e91dd902c5c2ce72d8.s3tc.ctex"
+uid="uid://b0mmaff8u314k"
+path.bptc="res://.godot/imported/model_0.png-dc7d1c8bcb43968e0ad4ebd514a0c409.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "46e55f9d463c535b5a350e015f8e0f2d"
+"md5": "98a053253f3abacb71db1be9490571e7"
 }
 
 [deps]
 
-source_file="res://art/props/stove_gas/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-32d1c55aab57b8e91dd902c5c2ce72d8.s3tc.ctex"]
+source_file="res://art/props/tire_stack/model_0.png"
+dest_files=["res://.godot/imported/model_0.png-dc7d1c8bcb43968e0ad4ebd514a0c409.bptc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
@@ -40,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=1024
+process/size_limit=0
 detect_3d/compress_to=0
