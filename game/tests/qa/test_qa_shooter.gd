@@ -106,7 +106,8 @@ func test_aim_0_8_s_then_6_rivets_0_15_s_apart_14_mps_5_each_then_reload_1_5_s()
 		check_near(times[0] - aimed, 0.8, "§7 after 0.8 s of the aim line", 2.0 * TICK)
 	check_eq(times.size(), 6, "§7 a burst of 6 rivets")
 	if times.size() == 6:
-		check(times[5] - burst_at <= 0.9 + TICK, "§7 the 6 rivets within the 0.9 s of the burst: the last at %.3f s" % (times[5] - burst_at))
+		# R-23 (answered): the first rivet at once, the whole burst 0.75 s.
+		check_near(times[5] - times[0], 0.75, "§7 the burst from the first rivet to the sixth lasts 0.75 s", 2.0 * TICK)
 		for i in 5:
 			check_near(times[i + 1] - times[i], 0.15, "§7 rivets 0.15 s apart", TICK + 0.001)
 	check_near(hp - player.health.hp, 30.0, "§7 a hero standing still takes 6 x 5", 0.001)
