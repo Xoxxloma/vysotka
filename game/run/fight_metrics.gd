@@ -36,7 +36,7 @@ class_name FightMetrics
 extends RefCounted
 
 const KILL_METHODS: Array[String] = [
-	"punch", "dash_strike", "throw", "throw_env", "shaft", "wall",
+	"punch", "dash_strike", "throw", "throw_env", "shaft", "wall", "shield",
 	"friendly_brute", "friendly_shooter", "friendly_other", "drum", "other",
 ]
 const ACTIONS: Array[String] = ["punch", "dash", "dash_strike", "grab", "throw", "drum"]
@@ -225,6 +225,9 @@ static func kill_method(hit: HitInfo) -> String:
 		return "wall"
 	if EnvTarget.is_env_tag(hit.tag):
 		return "throw_env"
+	# A burst into the one in the hero's hands: the shield took it (rules §7).
+	if hit.tag == Rivet.SHIELD_TAG:
+		return "shield"
 	var source := hit.source if is_instance_valid(hit.source) else null
 	if source is Enemy:
 		var role: StringName = (source as Enemy).role
@@ -272,14 +275,14 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	if _room.is_empty() or hit == null or enemy is not Enemy:
 		return
 	var victim: Enemy = enemy
+	if hit.tag == Rivet.SHIELD_TAG:
+		_room["shooters"]["rivets_shield"] += 1
+		_room["shield_rivets"] += 1
+		_use("shield")
+		return
 	if hit.tag == Rivet.TAG:
-		var shooters: Dictionary = _room["shooters"]
-		if victim.is_held():
-			shooters["rivets_shield"] += 1
-			_room["shield_rivets"] += 1
-			_use("shield")
-		else:
-			shooters["rivets_own"] += 1
+		# Rivets fly through enemies now (rules §7); one that hurt an enemy is counted all the same.
+		_room["shooters"]["rivets_own"] += 1
 		return
 	if not _by_hero(hit):
 		return

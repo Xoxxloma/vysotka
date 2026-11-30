@@ -139,7 +139,7 @@ def who_hits(groups: dict[tuple[str, str], list[dict]], keys: list[tuple[str, st
 # Stage A of task 2 (D-039): does the player switch between his verbs?
 KILL_METHOD_NAMES = {
     "punch": "удар", "dash_strike": "удар из рывка", "throw": "бросок во врага", "throw_env": "бросок в окружение",
-    "shaft": "шахта", "wall": "стена", "friendly_brute": "свои: громила", "friendly_shooter": "свои: стрелок",
+    "shaft": "шахта", "wall": "стена", "shield": "поглощено щитом", "friendly_brute": "свои: громила", "friendly_shooter": "свои: стрелок",
     "friendly_other": "свои: прочие", "drum": "барабан", "other": "прочее",
 }
 VERB_NAMES = {"grab": "захват", "throw": "бросок", "throw_env": "бросок в окружение", "shield": "заклёпка в щит",

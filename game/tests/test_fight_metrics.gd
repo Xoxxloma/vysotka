@@ -58,6 +58,7 @@ func test_how_the_killing_blow_is_filed() -> bool:
 		"a slam into a wall": [_by_hero(15.0, HitInfo.KIND_MELEE, Enemy.WALL_TAG), "wall"],
 		"the brute's circle": [HitInfo.make(25.0, HitInfo.KIND_AREA, brute), "friendly_brute"],
 		"a rivet": [HitInfo.make(5.0, HitInfo.KIND_AREA, shooter, Vector3.ZERO, 0.0, Rivet.TAG), "friendly_shooter"],
+		"a rivet into the shield": [HitInfo.make(5.0, HitInfo.KIND_AREA, shooter, Vector3.ZERO, 0.0, Rivet.SHIELD_TAG), "shield"],
 		"a creep's lunge": [HitInfo.make(8.0, HitInfo.KIND_CONTACT, creep), "friendly_other"],
 		"a module": [HitInfo.make(20.0, HitInfo.KIND_DRUM, _player, Vector3.ZERO, 0.0, &"wave"), "drum"],
 		"a switchboard, thrown in by the hero": [_by_hero(99.0, HitInfo.KIND_THROW, EnvTarget.TAGS[EnvTarget.KIND_PANEL]), "throw_env"],
@@ -135,7 +136,7 @@ func test_what_became_of_the_grabbed() -> bool:
 	var grab := _player.get_node(^"WeaponMount/Grab") as Grab
 	check(grab.try_grab(), "control: the hero holds a creep")
 	_wait(3.0)
-	var rivet := HitInfo.make(5.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, Rivet.TAG)
+	var rivet := HitInfo.make(5.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, Rivet.SHIELD_TAG)
 	Events.enemy_hit.emit(creep, rivet)
 	Events.enemy_hit.emit(creep, rivet)
 	var room := _metrics.room_record()
