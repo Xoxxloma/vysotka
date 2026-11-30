@@ -107,6 +107,10 @@ func _press_randomly(rng: RandomNumberGenerator) -> void:
 			hold(action)
 
 
+## When the hero was last carried by a dash or a push (rules 2.13).
+var _carried_at: float = -INF
+
+
 func _check_invariants(grab: Grab) -> void:
 	var state := director.state
 	var where := "%s t=%.1f" % [room_label(), clock.now]
@@ -139,7 +143,13 @@ func _check_invariants(grab: Grab) -> void:
 	var at := player.global_position
 	if not at.is_finite() or not bounds.has_point(Vector2(at.x, at.z)):
 		_problem("%s: the hero is out of the room at %s" % [where, at])
-	if arena.shaft_at(at):
+	# Rules 2.13 (D-040): a dash or a push may carry him over a pit (he falls and is
+	# put back if it ends there); walking, he never is. A push stopped by a wall over
+	# the pit leaves him there one tick before the game puts him back (Q-14).
+	var carried := player.is_dashing() or flat(player.velocity).length() > RULES[&"player/speed"] + 0.5
+	if carried:
+		_carried_at = clock.now
+	if arena.shaft_at(at) and not carried and clock.now - _carried_at > 0.25:
 		_problem("%s: the hero stands over the shaft" % where)
 	for node in waves.get_enemies():
 		var enemy := node as Enemy
