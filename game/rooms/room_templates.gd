@@ -9,7 +9,9 @@ class_name RoomTemplates
 extends RefCounted
 
 ## Rooms with a lift shaft: the ones fights are held in.
-const FIGHT_IDS: Array[StringName] = [&"open", &"pillars", &"block", &"lanes", &"courtyard", &"bunkers"]
+const FIGHT_IDS: Array[StringName] = [
+	&"open", &"pillars", &"block", &"lanes", &"courtyard", &"bunkers", &"pillar_hall", &"kitchen",
+]
 const SHAFT_SIZE := Vector2(3.0, 3.0)
 ## Two door places stand this far apart; the first is the middle of the far wall.
 const DOOR_STEP := 3.5
@@ -22,11 +24,17 @@ const SHAFT_X: Dictionary[StringName, float] = {
 	&"lanes": 9.5,
 	&"courtyard": 2.0,
 	&"bunkers": -7.0,
+	&"pillar_hall": 10.5,
+	&"kitchen": 10.0,
 }
 
 const IDS: Array[StringName] = [
 	&"open", &"pillars", &"hall", &"block", &"lanes", &"courtyard", &"split", &"bunkers",
+	&"pillar_hall", &"kitchen",
 ]
+## The obstacle kinds of a room (RoomLayout.obstacle_kinds).
+const PILLAR := &"pillar"
+const TABLE := &"table"
 
 
 ## A fresh layout for `id`; `mirrored` flips it left-right.
@@ -86,6 +94,34 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 				Vector2(9.0, -4.5), Vector2(9.0, 4.5), Vector2(5.0, 0.0),
 				Vector2(-9.0, -4.5), Vector2(-4.0, -5.0),
 			])
+		&"pillar_hall":
+			# Task 3, the hall of pillars (rules §8 «Комнаты», D-040): six thick
+			# columns round a large open middle — cover from the shooters, a fight
+			# round the columns, a brute led round one; the outer four stand 2 m off
+			# the side walls: the narrow ways along them; ways in from both sides.
+			# For 10-15 enemies at once.
+			layout = _room(id, Vector2(30.0, 22.0), [
+				Rect2(-13.0, -6.0, 2.5, 2.5), Rect2(10.5, -6.0, 2.5, 2.5),
+				Rect2(-13.0, 3.0, 2.5, 2.5), Rect2(10.5, 3.0, 2.5, 2.5),
+				Rect2(-7.0, -9.0, 2.0, 2.0), Rect2(6.5, -8.5, 2.0, 2.0),
+			], Vector2(0.0, 8.5), [
+				Vector2(0.0, -6.5), Vector2(-9.0, -1.0), Vector2(9.0, -1.0),
+				Vector2(-4.0, 2.0), Vector2(4.0, 2.0), Vector2(-11.0, -9.0), Vector2(12.0, 8.5),
+			])
+			layout.obstacle_kinds = [PILLAR, PILLAR, PILLAR, PILLAR, PILLAR, PILLAR]
+		&"kitchen":
+			# Task 3, the communal kitchen: two rows of tables and stoves split the
+			# room into three lanes along it, each row broken by a gap of 3 m (the
+			# narrow ways across) and open at both ends; the rows are cover from
+			# the shooters, who have to be dug out from behind them. For 10-15.
+			layout = _room(id, Vector2(28.0, 20.0), [
+				Rect2(-6.0, -7.0, 1.2, 5.0), Rect2(-6.0, 1.0, 1.2, 5.0),
+				Rect2(4.8, -6.0, 1.2, 5.0), Rect2(4.8, 2.0, 1.2, 4.5),
+			], Vector2(0.0, 8.0), [
+				Vector2(-10.0, -6.0), Vector2(0.0, -6.0), Vector2(10.0, -4.0),
+				Vector2(-10.0, 3.0), Vector2(10.0, 3.0), Vector2(0.0, 2.0), Vector2(-1.0, -2.0),
+			])
+			layout.obstacle_kinds = [TABLE, TABLE, TABLE, TABLE]
 		&"bunkers":
 			layout = _room(id, Vector2(28.0, 16.0), [
 				Rect2(-9.0, -4.0, 1.5, 1.5), Rect2(-3.0, -1.0, 1.5, 1.5), Rect2(3.5, -5.0, 1.5, 1.5),
@@ -143,6 +179,7 @@ static func _mirror(layout: RoomLayout) -> void:
 	for rect in layout.obstacles:
 		flipped.append(Rect2(-rect.end.x, rect.position.y, rect.size.x, rect.size.y))
 	layout.obstacles = flipped
+	# The kinds follow their obstacles: the order of the list is kept.
 	layout.player_spawn.x = -layout.player_spawn.x
 	var spawns := PackedVector2Array()
 	for point in layout.enemy_spawns:

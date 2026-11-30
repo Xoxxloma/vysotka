@@ -9,6 +9,11 @@ extends Resource
 @export var size: Vector2 = Vector2(24.0, 14.0)
 ## Solid blocks; `position` is the min corner.
 @export var obstacles: Array[Rect2] = []
+## What each obstacle is, for its look (task 3): &"junk" (the default, also for
+## an obstacle past the end of this list), &"pillar" (a thick column of the
+## walls' concrete), &"table" (a row of kitchen tables and stoves). The body is
+## the same whatever it is.
+@export var obstacle_kinds: Array[StringName] = []
 @export var obstacle_height: float = 2.2
 @export var player_spawn: Vector2 = Vector2(0.0, 4.5)
 @export var enemy_spawns: PackedVector2Array = PackedVector2Array()
@@ -48,6 +53,11 @@ func inward_normal(point: Vector2) -> Vector2:
 	if absf(absf(point.x) - half.x) <= EDGE_EPS and absf(point.y) <= half.y + EDGE_EPS:
 		return Vector2(-signf(point.x), 0.0)
 	return Vector2.ZERO
+
+
+## What the `index`-th obstacle is (obstacle_kinds), &"junk" when not said.
+func obstacle_kind(index: int) -> StringName:
+	return obstacle_kinds[index] if index < obstacle_kinds.size() else &"junk"
 
 
 func has_shaft() -> bool:

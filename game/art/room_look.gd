@@ -267,6 +267,11 @@ static func _floor() -> StandardMaterial3D:
 	return material
 
 
+## The walls' material (the columns of a hall wear it too): null without the art.
+static func wall_material() -> StandardMaterial3D:
+	return _wall() if available() else null
+
+
 ## The two tones of the wall from its picture, mapped by the world. Made once.
 static func _wall() -> StandardMaterial3D:
 	if _wall_material != null:

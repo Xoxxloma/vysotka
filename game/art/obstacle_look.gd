@@ -27,6 +27,10 @@ const COLOR_PLINTH := Color(0.16, 0.17, 0.2)
 ## Random turn of a prop off its quarter turns, degrees.
 const JITTER_DEG := 7.0
 const SEED := 1952
+## A column of the hall reaches this high (the walls' height).
+const PILLAR_HEIGHT := 3.0
+## A kitchen table takes about this much of its row.
+const TABLE_CELL := 1.25
 ## The junk: name -> height it really has (m), how often it is chosen, how
 ## many stacked (the least and the most), barrels in pairs. A prop is brought to
 ## its height unless its cell is narrower: then it fits the cell. Stacks make
@@ -41,6 +45,8 @@ const PROPS: Dictionary[String, Dictionary] = {
 	"tire_stack": {"height": 0.9, "weight": 2, "stack": [1, 2]},
 	"rubble_pile": {"height": 0.6, "weight": 1, "stack": [1, 1]},
 }
+## Props of the kitchen's rows (not in the junk): their real height.
+const ROW_PROPS: Dictionary[String, float] = {"table_communal": 0.8, "stove_gas": 0.9}
 
 ## name -> PackedScene (null: not there), and the model's box as drawn.
 static var _scenes: Dictionary[String, PackedScene] = {}
@@ -77,7 +83,17 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 		var holder := Node3D.new()
 		holder.name = "Obstacle%d" % index
 		look.add_child(holder)
+		var kind := layout.obstacle_kind(index)
+		if kind == RoomTemplates.PILLAR:
+			# A column of the walls' concrete: the grey box painted, up to the ceiling.
+			placed += _pillar(holder, body, rect)
+			continue
 		holder.add_child(_plinth(rect))
+		if kind == RoomTemplates.TABLE:
+			placed += _tables(holder, rect, layout.obstacle_height)
+			for node in body.find_children("*", "MeshInstance3D", false, false):
+				(node as MeshInstance3D).visible = false
+			continue
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([SEED, rect.position, rect.size])
 		var columns := maxi(1, roundi(rect.size.x / CELL))
@@ -139,6 +155,56 @@ static func _place(holder: Node3D, name: String, centre: Vector2, cell: Vector2,
 		lift += box.size.y * scale
 		count += 1
 	return count
+
+
+## A thick column: the obstacle's box painted with the walls' picture and a
+## cap of it up to PILLAR_HEIGHT. Returns 1.
+static func _pillar(holder: Node3D, body: Node3D, rect: Rect2) -> int:
+	var paint := RoomLook.wall_material()
+	for node in body.find_children("*", "MeshInstance3D", false, false):
+		(node as MeshInstance3D).material_override = paint
+	var cap := BoxMesh.new()
+	var below := body.position.y * 2.0
+	cap.size = Vector3(rect.size.x, maxf(PILLAR_HEIGHT - below, 0.01), rect.size.y)
+	var top := MeshInstance3D.new()
+	top.name = "Column"
+	top.mesh = cap
+	top.material_override = paint
+	top.position = Vector3(rect.get_center().x, below + cap.size.y * 0.5, rect.get_center().y)
+	holder.add_child(top)
+	return 1
+
+
+## A row of kitchen tables with a gas stove in it, along the longer side of
+## `rect`, each no wider than the row and under `top`. Returns the props placed.
+static func _tables(holder: Node3D, rect: Rect2, top: float) -> int:
+	var along_x := rect.size.x >= rect.size.y
+	var length := rect.size.x if along_x else rect.size.y
+	var width := rect.size.y if along_x else rect.size.x
+	var cells := maxi(1, roundi(length / TABLE_CELL))
+	var cell := length / cells
+	var placed := 0
+	for i in cells:
+		var name := "stove_gas" if i == cells / 2 else "table_communal"
+		if scene_of(name) == null:
+			continue
+		var box := bounds_of(name)
+		var offset := -length * 0.5 + (float(i) + 0.5) * cell
+		var centre := rect.get_center() + (Vector2(offset, 0.0) if along_x else Vector2(0.0, offset))
+		# The tables' long side along the row.
+		var yaw := 0.0 if (box.size.x >= box.size.z) == along_x else PI * 0.5
+		var footprint := Vector2(box.size.x, box.size.z) if yaw == 0.0 else Vector2(box.size.z, box.size.x)
+		var room := Vector2(cell, width) if along_x else Vector2(width, cell)
+		var scale := minf(room.x * FILL / maxf(footprint.x, 0.001), room.y * FILL / maxf(footprint.y, 0.001))
+		scale = minf(scale, minf(ROW_PROPS[name] / maxf(box.size.y, 0.001) * 1.2, top / maxf(box.size.y, 0.001)))
+		var prop := scene_of(name).instantiate() as Node3D
+		prop.scale = Vector3.ONE * scale
+		prop.rotation.y = yaw
+		var shift := Basis(Vector3.UP, yaw) * Vector3(-box.get_center().x, 0.0, -box.get_center().z) * scale
+		prop.position = Vector3(centre.x + shift.x, PLINTH_HEIGHT - box.position.y * scale, centre.y + shift.z)
+		holder.add_child(prop)
+		placed += 1
+	return placed
 
 
 static func _plinth(rect: Rect2) -> MeshInstance3D:

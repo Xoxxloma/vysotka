@@ -172,12 +172,24 @@ func test_the_obstacles_are_junk_on_a_plinth() -> bool:
 			var rect := layout.obstacles[index]
 			var label := "%s obstacle %d" % [id, index]
 			var body := arena.get_node(^"Geometry").get_node(NodePath("Obstacle%d" % index))
-			for node in body.find_children("*", "MeshInstance3D", false, false):
-				check(not (node as MeshInstance3D).visible, "%s: the grey box is hidden" % label)
 			var holder := look.get_node_or_null(NodePath("Obstacle%d" % index)) as Node3D
 			check(holder != null, "%s: dressed" % label)
 			if holder == null:
 				continue
+			if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
+				# Task 3: a column of the walls' concrete, up to the ceiling.
+				for node in body.find_children("*", "MeshInstance3D", false, false):
+					var box := node as MeshInstance3D
+					check(box.visible and box.material_override == RoomLook.wall_material(), "%s: a column of the walls' concrete" % label)
+				var column := holder.get_node_or_null(^"Column") as MeshInstance3D
+				check(column != null, "%s: up to the ceiling" % label)
+				if column != null:
+					var drawn := column.global_transform * column.get_aabb()
+					check(rect.grow(0.01).encloses(Rect2(drawn.position.x, drawn.position.z, drawn.size.x, drawn.size.z)), "%s: as wide as its body" % label)
+					check_near(drawn.end.y, ObstacleLook.PILLAR_HEIGHT, "%s: %.0f m high" % [label, ObstacleLook.PILLAR_HEIGHT], 0.01)
+				continue
+			for node in body.find_children("*", "MeshInstance3D", false, false):
+				check(not (node as MeshInstance3D).visible, "%s: the grey box is hidden" % label)
 			var plinth := holder.get_node(^"Plinth") as MeshInstance3D
 			var slab := plinth.mesh as BoxMesh
 			check(slab.size.x == rect.size.x and slab.size.z == rect.size.y, "%s: the plinth is the footprint" % label)
