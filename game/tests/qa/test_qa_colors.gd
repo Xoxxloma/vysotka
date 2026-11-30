@@ -30,10 +30,61 @@ const ALLOWED: Dictionary[StringName, Array] = {
 	GOLD: [&"elite", &"caption:elite"],
 }
 
+## The look of a character (D-037), or null.
+static func look_of(character: Node) -> CharacterVisual:
+	if not is_instance_valid(character):
+		return null
+	for found in character.find_children("Look", "", true, false):
+		if found is CharacterVisual:
+			return found
+	return null
+
+
+## True when the character wears its model (not the capsule).
+static func has_model(character: Node) -> bool:
+	var look := look_of(character)
+	return look != null and look.has_model()
+
+
+## toon_read() of every toon material on the character's model.
+func toon_reads(character: Node) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var look := look_of(character)
+	if look == null:
+		return out
+	for found in look.find_children("*", "MeshInstance3D", true, false):
+		var mesh := found as MeshInstance3D
+		if mesh.mesh == null:
+			continue
+		for surface in mesh.mesh.get_surface_count():
+			var toon := mesh.get_surface_override_material(surface) as ShaderMaterial
+			if toon == null or toon.shader != ArtToon.TOON_SHADER:
+				continue
+			var texture := toon.get_shader_parameter(&"albedo_texture") as Texture2D
+			if texture != null:
+				var read := toon_read(toon, texture, shader_value(toon, &"albedo_color"))
+				if not read.is_empty():
+					out.append(read)
+	return out
+
+
+## The share of a picture's points that may read as a signal and still be no
+## signal: a few specks of the compression (measured: see the report).
+const SPECKS_SHARE := 0.0005
+const SIGNAL_PROBES: Dictionary[StringName, Color] = {
+	RED: Color(0.8, 0.1, 0.1), TEAL: Color(0.1, 0.6, 0.6), VIOLET: Color(0.55, 0.2, 0.8), GOLD: Color(0.85, 0.7, 0.15),
+}
+
+## A sample standing for the pixels the toon shader shows as a red or a teal signal.
+const TOON_RED := Color(0.8, 0.1, 0.1)
+const TOON_TEAL := Color(0.1, 0.6, 0.6)
+
 ## Colours that wear a signal where they must not: "state: owner path source colour".
 var _wrong: PackedStringArray = []
 ## Materials whose colour this test cannot read (a shader).
 var _unreadable: PackedStringArray = []
+## toon_read() per picture and tint: the pictures are large, the scans many.
+var _toon_cache: Dictionary[String, Dictionary] = {}
 
 
 ## The signal a colour is, or &"" for a neutral one. The bands are wide on
@@ -53,9 +104,21 @@ static func signal_of(color: Color) -> StringName:
 
 
 func test_red_teal_and_violet_are_worn_only_by_their_owners() -> bool:
+	await _owners_scene(1.0)
+	return true
+
+
+## Without the models (`art/models` = 0) the capsules wear the colours of their roles.
+func test_red_teal_and_violet_are_worn_only_by_their_owners_on_capsules() -> bool:
+	await _owners_scene(0.0)
+	return true
+
+
+func _owners_scene(models: float) -> void:
 	_wrong = PackedStringArray()
 	_unreadable = PackedStringArray()
 	await start_main(2701, {
+		&"art/models": models,
 		&"drum/mode": 1.0, &"loot/module_chance": 1.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
 		&"creep/hp": 500.0, &"brute/hp": 2000.0,
 		&"psychosis/black_recharge_low": 100000.0, &"psychosis/black_recharge_high": 100000.0,
@@ -70,7 +133,7 @@ func test_red_teal_and_violet_are_worn_only_by_their_owners() -> bool:
 	var creep := spawn(&"creep", HERO + Vector3(4.0, 0.0, 0.0), true)
 	var brute := spawn(&"brute", HERO + Vector3(0.0, 0.0, -4.0), true)
 	var support := spawn(&"support", HERO + Vector3(-5.0, 0.0, 3.0), true)
-	spawn(&"creep", Vector3(9.0, 0.0, 6.0), false, true)
+	var gilded_creep := spawn(&"creep", Vector3(9.0, 0.0, 6.0), false, true)
 	var marked := spawn(&"creep", Vector3(-9.0, 0.0, -2.0))
 	marked.spawn_in(30.0)
 	for i in 120:
@@ -79,17 +142,39 @@ func test_red_teal_and_violet_are_worn_only_by_their_owners() -> bool:
 			break
 	check(creep.state == Creep.State.WINDUP and brute.state == Brute.State.TELEGRAPH, "control: the creep and the brute wind up their attacks")
 	var fight := _scan("a fight")
-	for enemy: Enemy in [creep, brute, support]:
-		check(_signals(fight, enemy, "Visual").has(RED), "§10.8 the body of the %s is red" % enemy.role)
+	# Rules 10.8 (f042413): with a model the role is the spot underfoot - dark red
+	# under an enemy, teal under the hero; the body is the model's picture, red in an
+	# enemy's eyes and iron only, teal in the hero's lenses and drum only. Without a
+	# model the capsule wears the colour of the role.
+	for character: Node3D in [creep, brute, support, player]:
+		var role := "the hero" if character == player else "the %s" % (character as Enemy).role
+		var wanted := TEAL if character == player else RED
+		var foreign := RED if character == player else TEAL
+		var reads := toon_reads(character)
+		if has_model(character):
+			check_eq(_signals(fight, character, "", "spot"), [wanted] as Array[StringName], "§10.8 with a model, %s wears its role as the spot underfoot" % role)
+			check(not reads.is_empty(), "control: the toon pictures of %s were read" % role)
+			check(not _signals(fight, character, "", "toon signal").has(foreign), "§10.8 the model of %s shows no %s" % [role, foreign])
+			if character == player:
+				check(_signals(fight, character, "", "toon signal").has(TEAL), "§10.8 the hero's model shows teal (its lenses and drum)")
+		else:
+			var body := "Body" if character == player else "Visual"
+			check(_signals(fight, character, body).has(wanted), "§10.8 the body of %s (a capsule) is %s" % [role, wanted])
+			check(_signals(fight, character, "", "spot").is_empty(), "§10.8 a capsule has no spot")
 	check(_signals(fight, creep, "Telegraph", "vertex").has(RED), "§10.8 the creep's windup on the floor is red")
 	check(_signals(fight, brute, "Telegraph", "vertex").has(RED), "§10.8 the brute's slam circle is red")
 	check(_signals(fight, marked, "SpawnMark").has(RED), "§10.8 the spawn mark of an enemy is red")
-	check(_signals(fight, player, "Body").has(TEAL), "§10.8 the hero's body is teal")
 	var gilded := false
 	for enemy in waves.get_enemies():
 		if (enemy as Enemy).is_elite:
 			gilded = gilded or _signals(fight, enemy, "").has(GOLD)
 	check(gilded, "§7/§10.8 the elite is gold")
+	var stripe := gilded_creep.get_node_or_null(^"Visual/Augmentation") as Node3D
+	if has_model(gilded_creep):
+		check_eq(_signals(fight, gilded_creep, "", "spot"), [GOLD] as Array[StringName], "§10.8 the elite on a model wears the gold spot")
+		check(stripe == null or not stripe.is_visible_in_tree(), "§10.8 the elite on a model has no stripe of augmentation")
+	else:
+		check(stripe != null and stripe.is_visible_in_tree(), "§7/§10.8 the elite capsule has its stripe of augmentation")
 	check(_signals(fight, player, "AimPivot").has(TEAL), "§10.8 the hero's aim is teal")
 	var widget := overlay.hud.drum_widget
 	var loaded := _signals(fight, widget, "Chamber0", "panel bg")
@@ -107,9 +192,10 @@ func test_red_teal_and_violet_are_worn_only_by_their_owners() -> bool:
 	check(not _signals(fight, overlay.hud.get_health_bar(), "").has(RED), "§10.8 full health is not red")
 	# The world: cold grey-blue, floor and walls lighter than every character's body
 	# (the body is the tone of a character; the small white visor of a creep is a detail).
+	# A model's tone is the mean of its pictures times their tints (toon), a capsule's its albedo.
 	var lightest_body := 0.0
 	for body: Array in [[creep, "Visual/Mesh"], [brute, "Visual/Mesh"], [support, "Visual/Mesh"], [player, "Body"]]:
-		var tones := _colours(fight, body[0], body[1], "albedo")
+		var tones := _colours(fight, body[0], "", "toon") if has_model(body[0]) else _colours(fight, body[0], body[1], "albedo")
 		check(not tones.is_empty(), "control: the body of %s was seen" % (body[0] as Node).name)
 		for colour in tones:
 			lightest_body = maxf(lightest_body, Palette.luminance(colour))
@@ -128,12 +214,8 @@ func test_red_teal_and_violet_are_worn_only_by_their_owners() -> bool:
 		for colour in colours:
 			var tone := Palette.luminance(colour)
 			check(colour.b > colour.r and colour.s < 0.35, "§10.8 the %s is cold grey-blue: %s" % [block, colour])
-			if textured:
-				# ДЕФЕКТ Q-5: по правилам (§10.8, арт-библия §2) пол и стены светлее
-				# персонажей хотя бы на тон; текстуры D-037 сделали их темнее героя.
-				check(tone < lightest_body, "ДЕФЕКТ Q-5: §10.8 the textured %s (%.2f) should be lighter than the lightest character (%.2f); it is darker" % [block, tone, lightest_body])
-			else:
-				check(tone > lightest_body, "§10.8 the %s (%.2f) is lighter than the lightest character (%.2f)" % [block, tone, lightest_body])
+			# Q-5, closed in 28bb30a: the textured blocks too.
+			check(tone > lightest_body, "§10.8 the %s%s (%.2f) is lighter than the lightest character (%.2f)" % ["textured " if textured else "", block, tone, lightest_body])
 	# The hero's effects: every module, and a punch.
 	for id: StringName in [&"wave", &"arson", &"uppercut", &"chain", &"ram", &"heartburst", &"rage", &"casing", &"stim", &"rewind"]:
 		effects.cast(id)
@@ -222,7 +304,6 @@ func test_red_teal_and_violet_are_worn_only_by_their_owners() -> bool:
 	_scan("the end screen")
 	_report()
 	await finish()
-	return true
 
 
 ## Rules 7, 10.8: the thrower's bottle - the circle on the floor - and its
@@ -263,6 +344,50 @@ func test_the_thrower_s_circle_and_fire_are_red() -> bool:
 		check(_signals(fire, puddle, "Fire").has(RED), "§7/§10.8 the fire is red")
 	_report()
 	await finish()
+	return true
+
+
+## Rules 10.8, art bible 2 (28bb30a): the props on the obstacles are the world -
+## no red (the enemies' and danger's), no teal (the hero's), no violet. Their
+## pictures are drawn as they are (no toon): a point of a picture that reads as
+## a signal is that signal; a share up to SPECKS_SHARE is specks of compression.
+const PROPS_PINNED_Q8: Dictionary[String, Array] = {
+	# ДЕФЕКТ Q-8: красное в бочке и холодильнике выше пятнышек сжатия; бирюза в ящике.
+	"barrel": [RED], "fridge_old": [RED], "crate_scrap": [TEAL],
+}
+
+
+func test_the_props_wear_no_red_teal_or_violet() -> bool:
+	var names := ObstacleLook.available_props()
+	check(not names.is_empty(), "control: the props load")
+	for name: String in names:
+		var scene := load(ObstacleLook.model_path(name)) as PackedScene
+		if scene == null:
+			check(false, "control: the model of %s loads" % name)
+			continue
+		var model := scene.instantiate()
+		var shares: Dictionary[StringName, float] = {}
+		var pictures := 0
+		for found in model.find_children("*", "MeshInstance3D", true, false):
+			var mesh := found as MeshInstance3D
+			if mesh.mesh == null:
+				continue
+			for surface in mesh.mesh.get_surface_count():
+				var material := mesh.get_active_material(surface) as BaseMaterial3D
+				if material == null or material.albedo_texture == null:
+					continue
+				pictures += 1
+				var read := picture_read(material.albedo_texture, material.albedo_color)
+				for signal_name: StringName in [RED, TEAL, VIOLET]:
+					shares[signal_name] = maxf(shares.get(signal_name, 0.0), float(read.get(signal_name, 0)) / float(read["total"]))
+		model.free()
+		check(pictures > 0, "control: the pictures of %s were read" % name)
+		for signal_name: StringName in [RED, TEAL, VIOLET]:
+			var share: float = shares.get(signal_name, 0.0)
+			if PROPS_PINNED_Q8.get(name, []).has(signal_name):
+				check(share > SPECKS_SHARE, "ДЕФЕКТ Q-8: §10.8 the prop %s should wear no %s; %.2f %% of its picture does" % [name, signal_name, share * 100.0])
+			else:
+				check(share <= SPECKS_SHARE, "§10.8 the prop %s wears no %s: %.3f %% (specks up to %.2f %%)" % [name, signal_name, share * 100.0, SPECKS_SHARE * 100.0])
 	return true
 
 
@@ -357,6 +482,8 @@ func samples(root: Node) -> Array[Dictionary]:
 		var found: Array[Array] = []
 		if node is GeometryInstance3D:
 			_material_colours(node as GeometryInstance3D, found)
+		if node is Decal:
+			_decal_colours(node as Decal, found)
 		if node is Label3D:
 			found.append(["label3d", (node as Label3D).modulate])
 			if (node as Label3D).outline_size > 0:
@@ -412,7 +539,8 @@ func _material_colours(geometry: GeometryInstance3D, found: Array[Array]) -> voi
 			continue
 		var base := material as BaseMaterial3D
 		if base == null:
-			_unreadable.append("%s (%s)" % [main.get_path_to(geometry), material.get_class()])
+			if not _toon_colours(geometry, material, found):
+				_unreadable.append("%s (%s)" % [main.get_path_to(geometry), material.get_class()])
 			continue
 		if base.albedo_texture != null:
 			# A textured material: albedo_color only tints the picture. The tone is the
@@ -422,6 +550,14 @@ func _material_colours(geometry: GeometryInstance3D, found: Array[Array]) -> voi
 				_unreadable.append("%s (the picture of its texture cannot be read)" % main.get_path_to(geometry))
 			else:
 				found.append(["texture", mean * base.albedo_color])
+				# The picture is drawn as it is: a signal in its points is worn by its owner.
+				# The props on the obstacles have a test of their own (test_the_props_...).
+				if str(main.get_path_to(geometry)).contains("/Look/Obstacle"):
+					continue
+				var read := picture_read(base.albedo_texture, base.albedo_color)
+				for signal_name: StringName in SIGNALS:
+					if float(read.get(signal_name, 0)) / float(read["total"]) > SPECKS_SHARE:
+						found.append(["picture signal", SIGNAL_PROBES[signal_name]])
 		elif base.vertex_color_use_as_albedo and mesh != null:
 			var tints: Dictionary[Color, bool] = {}
 			for surface in mesh.get_surface_count():
@@ -435,6 +571,158 @@ func _material_colours(geometry: GeometryInstance3D, found: Array[Array]) -> voi
 			found.append(["albedo", base.albedo_color])
 		if base.emission_enabled:
 			found.append(["emission", base.emission])
+
+
+## The spot under a character's feet (D-037, rules 10.8): a Decal whose picture is
+## a radial gradient; its colour is the gradient's at the centre, times modulate.
+func _decal_colours(decal: Decal, found: Array[Array]) -> void:
+	for entry: Array in [["spot", decal.texture_albedo], ["spot emission", decal.texture_emission]]:
+		var texture := entry[1] as Texture2D
+		if texture == null:
+			continue
+		var gradient := texture as GradientTexture2D
+		if gradient != null and gradient.gradient != null:
+			found.append([entry[0], gradient.gradient.sample(0.0) * decal.modulate])
+		else:
+			var mean := texture_mean(texture)
+			if mean.a < 0.0:
+				_unreadable.append("%s (the picture of the decal cannot be read)" % main.get_path_to(decal))
+			else:
+				found.append([entry[0], mean * decal.modulate])
+
+
+## A character's toon material (D-037, art/toon.gd): its colour is read by its
+## parameters. The tone: the mean of albedo_texture times albedo_color. The
+## signals: the pixels the shader keeps as they are and lights from within - a hue
+## within hue_width of red_hue or teal_hue, saturation over signal_saturation and
+## value over signal_value (toon.gdshader) - one sample of each kind found. The ink
+## of the outline (next_pass) too. False for any other shader.
+func _toon_colours(geometry: GeometryInstance3D, material: Material, found: Array[Array]) -> bool:
+	var toon := material as ShaderMaterial
+	if toon == null or toon.shader != ArtToon.TOON_SHADER:
+		return false
+	var tint: Color = shader_value(toon, &"albedo_color")
+	var texture := toon.get_shader_parameter(&"albedo_texture") as Texture2D
+	if not bool(shader_value(toon, &"use_texture")) or texture == null:
+		found.append(["toon", tint])
+	else:
+		var read := toon_read(toon, texture, tint)
+		if read.is_empty():
+			_unreadable.append("%s (the picture of its toon material cannot be read)" % main.get_path_to(geometry))
+		else:
+			found.append(["toon", read["mean"]])
+			if int(read["red"]) > 0:
+				found.append(["toon signal", TOON_RED])
+			if int(read["teal"]) > 0:
+				found.append(["toon signal", TOON_TEAL])
+	var ink := toon.next_pass as ShaderMaterial
+	if ink != null:
+		if ink.shader == ArtToon.INK_SHADER:
+			found.append(["ink", shader_value(ink, &"ink_color")])
+		else:
+			_unreadable.append("%s (%s after the toon)" % [main.get_path_to(geometry), ink.get_class()])
+	return true
+
+
+## toon.gdshader's hue_window(): 1 at `centre`, 0 beyond `width`, on the circle of hues.
+static func hue_window(hue: float, centre: float, width: float) -> float:
+	var distance := absf(fposmod(hue - centre + 0.5, 1.0) - 0.5)
+	return 1.0 - smoothstep(width * 0.6, width, distance)
+
+
+## A parameter of a shader material, or else the default its shader's source
+## gives it (`uniform <type> <name> ... = <value>;`: the headless renderer keeps
+## no defaults). Null when neither says.
+static func shader_value(material: ShaderMaterial, key: StringName) -> Variant:
+	var value: Variant = material.get_shader_parameter(key)
+	if value != null:
+		return value
+	var pattern := RegEx.create_from_string(r"uniform\s+(\w+)\s+%s\s*(?::[^=;]*)?=\s*([^;]+);" % key)
+	var found := pattern.search(material.shader.code)
+	if found == null:
+		return null
+	var text := found.get_string(2).strip_edges()
+	match found.get_string(1):
+		"float":
+			return text.to_float()
+		"int":
+			return text.to_int()
+		"bool":
+			return text == "true"
+		"vec3", "vec4":
+			var numbers := text.substr(text.find("(") + 1).trim_suffix(")").split(",")
+			var parts: Array[float] = []
+			for number in numbers:
+				parts.append(number.strip_edges().to_float())
+			if parts.size() == 1:
+				parts = [parts[0], parts[0], parts[0], parts[0]]
+			return Color(parts[0], parts[1], parts[2], parts[3] if parts.size() > 3 else 1.0)
+	return null
+
+
+## What the toon shader makes of a picture (cached per picture and tint):
+## {mean, red, teal, total} - the mean colour and how many of `total` samples
+## (a 128 x 128 grid) it shows more as a red or a teal signal than as grey (the
+## shader's weight at least 0.5). Empty when unreadable. The tint multiplies the
+## picture as it is stored (sRGB); the shader multiplies in linear light - the
+## same for the white tint the models have.
+func toon_read(toon: ShaderMaterial, texture: Texture2D, tint: Color) -> Dictionary:
+	var key := "%d %s" % [texture.get_instance_id(), tint]
+	if _toon_cache.has(key):
+		return _toon_cache[key]
+	var image := texture.get_image()
+	if image == null or image.is_empty():
+		return {}
+	if image.is_compressed():
+		image.decompress()
+	var red_hue: float = shader_value(toon, &"red_hue")
+	var teal_hue: float = shader_value(toon, &"teal_hue")
+	var width: float = shader_value(toon, &"hue_width")
+	var saturation: float = shader_value(toon, &"signal_saturation")
+	var value: float = shader_value(toon, &"signal_value")
+	var sum := Color(0.0, 0.0, 0.0, 0.0)
+	var counts := {"red": 0, "teal": 0, "total": 0}
+	var step_x := maxi(image.get_width() / 128, 1)
+	var step_y := maxi(image.get_height() / 128, 1)
+	for y in range(0, image.get_height(), step_y):
+		for x in range(0, image.get_width(), step_x):
+			var pixel := image.get_pixel(x, y) * tint
+			sum += pixel
+			counts["total"] += 1
+			# The shader's weight of a signal (toon.gdshader, fragment): how much of the
+			# pixel it shows as it is, lit from within, instead of the grey of the patch.
+			var strength := smoothstep(saturation - 0.1, saturation + 0.1, pixel.s) * smoothstep(value - 0.08, value + 0.08, pixel.v)
+			if strength * hue_window(pixel.h, red_hue, width) >= 0.5:
+				counts["red"] += 1
+			elif strength * hue_window(pixel.h, teal_hue, width) >= 0.5:
+				counts["teal"] += 1
+	var read := {"mean": sum / float(counts["total"]), "red": counts["red"], "teal": counts["teal"], "total": counts["total"]}
+	_toon_cache[key] = read
+	return read
+
+
+## How many points of a picture (a 128 x 128 grid, times the tint) read as each
+## signal (signal_of), of `total`; cached per picture and tint.
+func picture_read(texture: Texture2D, tint: Color) -> Dictionary:
+	var key := "picture %d %s" % [texture.get_instance_id(), tint]
+	if _toon_cache.has(key):
+		return _toon_cache[key]
+	var read := {"total": 0}
+	var image := texture.get_image()
+	if image != null and not image.is_empty():
+		if image.is_compressed():
+			image.decompress()
+		var step_x := maxi(image.get_width() / 128, 1)
+		var step_y := maxi(image.get_height() / 128, 1)
+		for y in range(0, image.get_height(), step_y):
+			for x in range(0, image.get_width(), step_x):
+				read["total"] += 1
+				var signal_name := signal_of(image.get_pixel(x, y) * tint)
+				if signal_name != &"":
+					read[signal_name] = int(read.get(signal_name, 0)) + 1
+	read["total"] = maxi(int(read["total"]), 1)
+	_toon_cache[key] = read
+	return read
 
 
 ## The mean colour of a texture's picture, sampled on a 32 x 32 grid; alpha -1 when
@@ -462,6 +750,10 @@ func owner_of(node: Node) -> StringName:
 	while walker != null and walker != main:
 		if walker is FireBottle or walker is FirePuddle:
 			return &"danger"
+		# A corpse (D-037, 3dd03ba) is the model its character left: an enemy's lies
+		# beside the enemies, the hero's beside him.
+		if walker.is_in_group(CharacterVisual.CORPSES_GROUP):
+			return &"enemy" if walker.get_parent() == waves else &"hero"
 		if walker is Enemy:
 			return &"elite" if (walker as Enemy).is_elite else &"enemy"
 		if walker == player:
