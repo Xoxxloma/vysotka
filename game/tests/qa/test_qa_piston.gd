@@ -7,7 +7,9 @@ extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-6.0, 0.0, 2.0)
 ## psychosis/bonus_max 0: the hero takes the numbers of the rules exactly.
-const EXACT := {&"psychosis/bonus_max": 0.0, &"brute/hp": 5000.0, &"creep/hp": 500.0}
+## brute/charge_length 0: a brute walking in from 7 m and more would charge first
+## (rules 7, D-040); the charge has its own suite.
+const EXACT := {&"psychosis/bonus_max": 0.0, &"brute/hp": 5000.0, &"creep/hp": 500.0, &"brute/charge_length": 0.0}
 
 
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
