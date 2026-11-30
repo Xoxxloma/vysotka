@@ -11,6 +11,7 @@ const EDGE_MARGIN := 28
 const CAPTION_WIDTH := 110.0
 const HEALTH_BAR_SIZE := Vector2(320.0, 30.0)
 const DASH_PIP_SIZE := Vector2(26.0, 14.0)
+const GRAB_BAR_SIZE := Vector2(58.0, 14.0)
 ## Health at or below this share of the maximum is shown in the alarm colour.
 const HEALTH_LOW_SHARE := 0.25
 const CASING_PIP_SIZE := Vector2(12.0, 26.0)
@@ -53,6 +54,9 @@ var _casing: int = 0
 var _health_label: Label
 var _health_fill: StyleBoxFlat
 var _dash_row: HBoxContainer
+## The grab's readiness (shown only with `grab/cooldown` on).
+var _grab_row: Control
+var _grab_bar: ProgressBar
 var _dash_charges: int = 0
 var _dash_maximum: int = 0
 var _room_label: Label
@@ -153,6 +157,16 @@ func get_dash_charges() -> Vector2i:
 	return Vector2i(_dash_charges, _dash_maximum)
 
 
+## How ready the grab is (0..1); the row shows only when `shown`.
+func set_grab_readiness(share: float, shown: bool) -> void:
+	_grab_row.visible = shown
+	_grab_bar.value = clampf(share, 0.0, 1.0)
+
+
+func get_grab_readiness() -> float:
+	return _grab_bar.value if _grab_row.visible else -1.0
+
+
 ## `level` and `room` count from 1; `rooms` is how many rooms the level has;
 ## `rest`: a rest room, with no waves.
 func set_room(level: int, room: int, rooms: int, rest: bool = false) -> void:
@@ -251,6 +265,24 @@ func _build_resources() -> void:
 	_dash_row.add_theme_constant_override(&"separation", 6)
 	_dash_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_add_row(rows, "РЫВОК", _dash_row)
+
+	_grab_bar = ProgressBar.new()
+	_grab_bar.name = "Grab"
+	_grab_bar.custom_minimum_size = GRAB_BAR_SIZE
+	_grab_bar.show_percentage = false
+	_grab_bar.max_value = 1.0
+	_grab_bar.step = 0.0
+	_grab_bar.value = 1.0
+	_grab_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var grab_fill := StyleBoxFlat.new()
+	grab_fill.bg_color = UiStyle.COLOR_DASH
+	_grab_bar.add_theme_stylebox_override(&"fill", grab_fill)
+	var grab_back := StyleBoxFlat.new()
+	grab_back.bg_color = UiStyle.COLOR_PIP_EMPTY
+	_grab_bar.add_theme_stylebox_override(&"background", grab_back)
+	_add_row(rows, "ЗАХВАТ", _grab_bar)
+	_grab_row = _grab_bar.get_parent()
+	_grab_row.visible = false
 
 	_health_bar = ProgressBar.new()
 	_health_bar.name = "Health"

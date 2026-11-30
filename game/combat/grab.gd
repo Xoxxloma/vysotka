@@ -8,6 +8,13 @@
 ##
 ## What the enemy does in the hands, in the air and at the end of the flight is
 ## the enemy's own business (Enemy.grab / release / throw_along).
+##
+## Knobs for the author's choice, neutral by default (the game as it was): as a
+## hold runs out the enemy breaks free and shoves the owner at
+## `grab/break_push`, and the owner is open for `grab/break_open` (no dash, no
+## punch: Player.open_for); after a throw or a hold run out the next grab waits
+## `grab/cooldown` (after a hold run out never less than `grab/break_cooldown`);
+## `grab/hold_bar` 1 shows a bar over the held enemy, the hold left.
 class_name Grab
 extends WeaponBase
 
@@ -18,9 +25,17 @@ const TUNING: Dictionary[StringName, float] = {
 	&"grab/miss_cooldown": 0.4,
 	&"grab/move_scale": 0.7,
 	&"grab/hold_max": 3.0,
-	## After a hold that ran out of time the next grab waits this long.
+	## After a hold that ran out of time the next grab waits at least this long.
 	&"grab/break_cooldown": 1.0,
 	&"grab/buffer": 0.1,
+	## As a hold runs out: the enemy shoves the owner away at this speed (m/s).
+	&"grab/break_push": 0.0,
+	## And the owner is open this long: no dash, no punch.
+	&"grab/break_open": 0.0,
+	## After a throw or a hold that ran out the next grab waits this long.
+	&"grab/cooldown": 0.0,
+	## 1: a bar over the held enemy shows the hold left.
+	&"grab/hold_bar": 0.0,
 }
 const ENEMY_GROUP := &"enemies"
 ## Reasons of Events.grab_ended.
@@ -30,17 +45,28 @@ const REASON_BROKEN := &"broken"
 const REASON_DIED := &"died"
 ## Closer than this the target has no usable direction: it counts as in the arc.
 const POINT_BLANK := 0.05
+const BAR_SIZE := Vector2(1.0, 0.1)
+const BAR_HEIGHT := 2.4
+const BAR_BACK := Color(0.04, 0.04, 0.06, 0.85)
+## The hold is the hero's: his teal.
+const BAR_FILL := Palette.HERO
 
 var _held: Node3D
 var _held_health: Health
 var _hold_left: float = 0.0
 var _cooldown_left: float = 0.0
+## How long the cooldown running now was when it began.
+var _cooldown_total: float = 0.0
+var _bar_back: MeshInstance3D
+var _bar_fill: MeshInstance3D
 
 
 func _ready() -> void:
 	super._ready()
 	if is_instance_valid(aimer) and aimer.has_signal(&"teleported"):
 		aimer.connect(&"teleported", _on_owner_teleported)
+	_bar_back = _bar_quad("HoldBack", BAR_BACK, 0)
+	_bar_fill = _bar_quad("HoldFill", BAR_FILL, 1)
 
 
 func _exit_tree() -> void:
@@ -64,6 +90,19 @@ func cooldown_left() -> float:
 	return _cooldown_left
 
 
+## How ready the grab is: 1 ready, 0 just used (the HUD shows it when
+## `grab/cooldown` is on).
+func readiness() -> float:
+	if _cooldown_left <= 0.0 or _cooldown_total <= 0.0:
+		return 1.0
+	return clampf(1.0 - _cooldown_left / _cooldown_total, 0.0, 1.0)
+
+
+## Seconds of the hold left; 0 with nobody in the hands.
+func hold_left() -> float:
+	return _hold_left if is_holding() else 0.0
+
+
 ## Whom a press would reach now: the nearest enemy within `grab/range` in the arc
 ## in front of the aim that no wall covers, whether it can be grabbed or not (a
 ## brute is refused). Null when nobody is there.
@@ -76,9 +115,11 @@ func target_in_reach() -> Node3D:
 func drop(reason: StringName) -> void:
 	if not is_holding():
 		return
+	var enemy := _held
 	_let_go()
 	if reason == REASON_TIMEOUT:
-		_cooldown_left = tune(&"grab/break_cooldown")
+		_cool(maxf(tune(&"grab/break_cooldown"), tune(&"grab/cooldown")))
+		_break_free(enemy)
 	_finish(reason)
 
 
@@ -126,6 +167,7 @@ func _cancel() -> void:
 
 func _advance(delta: float) -> void:
 	_cooldown_left = maxf(_cooldown_left - delta, 0.0)
+	_refresh_bar()
 	if _held != null and not is_instance_valid(_held):
 		# Removed from the game while held (the room ended): nothing to let go of.
 		_forget()
@@ -155,17 +197,17 @@ func _owner_lost_hold() -> bool:
 func _take() -> void:
 	var enemy := _nearest_in_reach()
 	if enemy == null:
-		_cooldown_left = tune(&"grab/miss_cooldown")
+		_cool(tune(&"grab/miss_cooldown"))
 		return
 	if not enemy.call(&"can_be_grabbed"):
-		_cooldown_left = tune(&"grab/miss_cooldown")
+		_cool(tune(&"grab/miss_cooldown"))
 		if enemy.has_method(&"refuse_grab"):
 			enemy.call(&"refuse_grab")
 		Events.grab_refused.emit(enemy)
 		return
 	enemy.call(&"grab", self)
 	if enemy.has_method(&"is_held") and not enemy.call(&"is_held"):
-		_cooldown_left = tune(&"grab/miss_cooldown")
+		_cool(tune(&"grab/miss_cooldown"))
 		return
 	_held = enemy
 	_held_health = enemy.get_node_or_null(^"Health") as Health
@@ -216,7 +258,29 @@ func _throw() -> void:
 	# The enemy reads who throws it from its holder: thrown first, forgotten after.
 	enemy.call(&"throw_along", aim_direction())
 	_finish(REASON_THROW)
+	_cool(tune(&"grab/cooldown"))
 	Events.enemy_thrown.emit(enemy)
+
+
+func _cool(seconds: float) -> void:
+	_cooldown_left = maxf(seconds, 0.0)
+	_cooldown_total = _cooldown_left
+
+
+## The hold ran out: the enemy shoves the owner away and leaves him open.
+func _break_free(enemy: Node3D) -> void:
+	if not is_instance_valid(aimer):
+		return
+	var push := tune(&"grab/break_push")
+	if push > 0.0 and is_instance_valid(enemy) and aimer.has_method(&"apply_knockback"):
+		var owner_at: Vector3 = aimer.global_position
+		var away: Vector3 = owner_at - enemy.global_position
+		away.y = 0.0
+		away = away.normalized() if away.length() > 0.05 else -aim_direction()
+		aimer.call(&"apply_knockback", away * push)
+	var open := tune(&"grab/break_open")
+	if open > 0.0 and aimer.has_method(&"open_for"):
+		aimer.call(&"open_for", open)
 
 
 func _let_go() -> void:
@@ -242,6 +306,47 @@ func _forget() -> void:
 func _set_owner_speed(scale: float) -> void:
 	if is_instance_valid(aimer) and &"speed_scale" in aimer:
 		aimer.set(&"speed_scale", scale)
+
+
+func _bar_quad(quad_name: String, color: Color, priority: int) -> MeshInstance3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.no_depth_test = true
+	material.render_priority = priority
+	material.albedo_color = color
+	var mesh := QuadMesh.new()
+	mesh.size = BAR_SIZE
+	mesh.material = material
+	var quad := MeshInstance3D.new()
+	quad.name = quad_name
+	quad.mesh = mesh
+	quad.top_level = true
+	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	quad.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	quad.visible = false
+	add_child(quad)
+	return quad
+
+
+## The bar over the held enemy: the hold left, with `grab/hold_bar` on.
+func _refresh_bar() -> void:
+	if _bar_fill == null:
+		return
+	var shown := is_holding() and tune(&"grab/hold_bar") >= 0.5
+	_bar_back.visible = shown
+	_bar_fill.visible = shown
+	if not shown:
+		return
+	var at := _held.global_position + Vector3(0.0, BAR_HEIGHT, 0.0)
+	_bar_back.global_position = at
+	_bar_fill.global_position = at
+	var total := tune(&"grab/hold_max")
+	var share := clampf(_hold_left / total, 0.0, 1.0) if total > 0.0 else 0.0
+	var mesh := _bar_fill.mesh as QuadMesh
+	mesh.size = Vector2(BAR_SIZE.x * share, BAR_SIZE.y)
+	mesh.center_offset = Vector3(-BAR_SIZE.x * (1.0 - share) * 0.5, 0.0, 0.0)
 
 
 ## Died in the hands: the hands are free.

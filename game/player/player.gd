@@ -75,6 +75,8 @@ var _dash_invuln_ending: bool = false
 var _hurt_invuln_left: float = 0.0
 var _hurt_flash_left: float = 0.0
 var _stun_left: float = 0.0
+## Seconds left of being open: no dash, no punch (open_for).
+var _open_left: float = 0.0
 ## Charges of the casing module: each absorbs one hit whole.
 var _casing: int = 0
 ## launch(): a flight the player does not steer.
@@ -150,6 +152,7 @@ func _physics_process(delta: float) -> void:
 		_launch_invuln_ending = false
 		_refresh_invulnerability()
 	_stun_left = maxf(_stun_left - delta, 0.0)
+	_open_left = maxf(_open_left - delta, 0.0)
 	_tick_hurt_invulnerability(delta)
 	_tick_dash_charges(delta)
 	# Aim is updated in the physics step only: WeaponMount is physics-interpolated,
@@ -248,6 +251,17 @@ func stun(seconds: float) -> void:
 
 func is_stunned() -> bool:
 	return _stun_left > 0.0
+
+
+## Open for `seconds` (an enemy broke free of the hands, `grab/break_open`): the
+## player walks, but neither dashes nor punches. A second call keeps the longer time.
+func open_for(seconds: float) -> void:
+	if seconds > 0.0:
+		_open_left = maxf(_open_left, seconds)
+
+
+func is_open() -> bool:
+	return _open_left > 0.0
 
 
 ## The casing module: each charge absorbs one hit whole (true damage goes past it).
@@ -427,7 +441,7 @@ func _tick_dash_charges(delta: float) -> void:
 
 
 func _can_start_dash() -> bool:
-	if not _in_control() or _dash_charges <= 0 or _finisher_locked():
+	if not _in_control() or _dash_charges <= 0 or _finisher_locked() or is_open():
 		return false
 	return _clock - _dash_pressed_at <= _tuned(&"player/dash_buffer")
 

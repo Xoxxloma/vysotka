@@ -103,7 +103,13 @@ func _ready() -> void:
 
 
 func is_ready_to_swing() -> bool:
-	return _cooldown_left <= 0.0 and not _swinging and not _dash_striking and not owner_is_dashing() and not _hands_full()
+	return _cooldown_left <= 0.0 and not _swinging and not _dash_striking and not owner_is_dashing() and not _hands_full() \
+		and not _owner_open()
+
+
+## Open after an enemy broke free of the hands (Player.open_for): no punch.
+func _owner_open() -> bool:
+	return is_instance_valid(aimer) and aimer.has_method(&"is_open") and aimer.call(&"is_open")
 
 
 ## True when a press now would strike out of the dash: it is on, the owner's

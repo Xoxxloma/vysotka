@@ -79,6 +79,8 @@ var _director: RunDirector
 ## HINT_ROOMS of them, whole (D-037: the author never found the grab when the
 ## hint went away with the first wave).
 var _rooms_entered: int = 0
+## The player's grab: its readiness goes to the HUD (with `grab/cooldown` on).
+var _grab: Grab
 ## Process frame the end screen opened on.
 var _end_opened_frame: int = 0
 
@@ -136,6 +138,13 @@ func bind_player(player: Node) -> void:
 		_on_dash_charges_changed(
 			player.call(&"get_dash_charges"), player.call(&"get_max_dash_charges")
 		)
+	_grab = player.get_node_or_null(^"WeaponMount/Grab") as Grab
+
+
+func _process(_delta: float) -> void:
+	if is_instance_valid(_grab):
+		var shown := Tuning.f(&"grab/cooldown", Grab.TUNING[&"grab/cooldown"]) > 0.0
+		hud.set_grab_readiness(_grab.readiness(), shown)
 
 
 ## Sets the three session knobs and starts a new run with a new seed. `preset`

@@ -519,3 +519,106 @@ func test_grab_action_grabs_and_throws() -> bool:
 	check(creep.is_thrown(), "pressed again, it throws")
 	_end()
 	return true
+
+
+# --- the author's choice of the grab, behind knobs (neutral by default) ----------------
+
+func test_the_new_knobs_are_neutral_by_default() -> bool:
+	_begin()
+	var expected: Dictionary[StringName, float] = {
+		&"grab/hold_max": 3.0, &"grab/break_cooldown": 1.0, &"grab/miss_cooldown": 0.4,
+		&"grab/break_push": 0.0, &"grab/break_open": 0.0, &"grab/cooldown": 0.0, &"grab/hold_bar": 0.0,
+	}
+	for key: StringName in expected:
+		check(Tuning.has_key(key), "`%s` is registered" % key)
+		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
+	# The hold runs out as it did: no push, not open, 1 s to the next grab.
+	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -1.5))
+	await physics_frames(2)
+	check(_grab.try_grab(), "control: the creep is taken")
+	await physics_frames(2)
+	check(not (_grab.get_node(^"HoldFill") as Node3D).visible, "no bar over the held one")
+	check(await _becomes(func() -> bool: return not _grab.is_holding(), 200), "the hold runs out")
+	await physics_frames(1)
+	check_near(_player.velocity.length(), 0.0, "the owner is not pushed", 0.01)
+	check(not _player.is_open(), "nor open")
+	var fists := _player.weapon_mount.get_node(^"Fists") as Fists
+	check(fists.is_ready_to_swing(), "he punches at once")
+	check_near(_grab.cooldown_left(), 1.0 - 1.0 / 60.0, "the next grab waits grab/break_cooldown, as before", 0.02)
+	# After a throw the next grab comes at once, as before.
+	await seconds(1.1)
+	var other := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -1.4))
+	await physics_frames(2)
+	check(_grab.try_grab(), "control: taken again")
+	check(_grab.try_grab(), "and thrown")
+	check_near(_grab.cooldown_left(), 0.0, "no wait after a throw")
+	check_near(_grab.readiness(), 1.0, "the grab is ready")
+	creep.queue_free()
+	other.queue_free()
+	_end()
+	return true
+
+
+func test_the_proposed_values_of_the_author() -> bool:
+	_begin()
+	for knob: Array in [[&"grab/hold_max", 2.5], [&"grab/break_push", 6.0], [&"grab/break_open", 0.4], [&"grab/cooldown", 3.0], [&"grab/hold_bar", 1.0]]:
+		Tuning.add_modifier(&"test", knob[0], Tuning.Op.SET, knob[1])
+	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -1.5))
+	await physics_frames(2)
+	check(_grab.try_grab(), "control: the creep is taken")
+	await physics_frames(2)
+	var fill := _grab.get_node(^"HoldFill") as MeshInstance3D
+	check(fill.visible, "a bar over the held one")
+	var full := (fill.mesh as QuadMesh).size.x
+	await seconds(1.25)
+	check_near((fill.mesh as QuadMesh).size.x, full * 0.5, "half of the 2.5 s gone: half the bar", 0.06)
+	check(await _becomes(func() -> bool: return not _grab.is_holding(), 120), "the hold runs out at 2.5 s")
+	await physics_frames(1)
+	check(not fill.visible, "the bar goes with it")
+	check(_player.velocity.z > 4.0, "the creep shoves the owner away (it stood ahead, along -Z): %.2f m/s" % _player.velocity.z)
+	check(_player.is_open(), "the owner is open")
+	var fists := _player.weapon_mount.get_node(^"Fists") as Fists
+	check(not fists.is_ready_to_swing(), "no punch")
+	Input.action_press(&"dash")
+	await physics_frames(2)
+	Input.action_release(&"dash")
+	check(not _player.is_dashing(), "no dash")
+	await seconds(0.45)
+	check(not _player.is_open(), "open for grab/break_open only")
+	check(fists.is_ready_to_swing(), "he punches again")
+	check_near(_grab.cooldown_left(), 3.0 - 0.5, "after the hold ran out the grab waits grab/cooldown (3 s, more than break_cooldown)", 0.1)
+	check(_grab.readiness() > 0.1 and _grab.readiness() < 0.3, "readiness fills as it waits: %.2f" % _grab.readiness())
+	await seconds(2.6)
+	var other := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -1.4))
+	await physics_frames(2)
+	check(_grab.try_grab(), "control: taken again")
+	check(_grab.try_grab(), "and thrown")
+	check_near(_grab.cooldown_left(), 3.0, "a throw too makes the next grab wait grab/cooldown")
+	check(not _grab.try_grab(), "no grab meanwhile")
+	creep.queue_free()
+	other.queue_free()
+	_end()
+	return true
+
+
+func test_the_hud_shows_the_grab_only_with_its_cooldown_on() -> bool:
+	var hud := GameHud.new()
+	add_node(hud)
+	await frames(1)
+	check_near(hud.get_grab_readiness(), -1.0, "the grab row is hidden at first")
+	hud.set_grab_readiness(0.3, true)
+	check_near(hud.get_grab_readiness(), 0.3, "shown, with its readiness")
+	hud.set_grab_readiness(1.0, false)
+	check_near(hud.get_grab_readiness(), -1.0, "hidden again")
+	_begin()
+	var overlay := RunOverlay.new()
+	add_node(overlay)
+	await frames(1)
+	overlay.bind_player(_player)
+	await frames(2)
+	check_near(overlay.hud.get_grab_readiness(), -1.0, "grab/cooldown 0: the overlay shows no grab row")
+	Tuning.add_modifier(&"test", &"grab/cooldown", Tuning.Op.SET, 3.0)
+	await frames(2)
+	check_near(overlay.hud.get_grab_readiness(), 1.0, "grab/cooldown on: the row, the grab ready")
+	_end()
+	return true
