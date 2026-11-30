@@ -30,6 +30,11 @@ var _rooms: PackedStringArray = []
 var _rest_doors := 0
 var _elites := 0
 var _brute_times: Dictionary[String, Array] = {}
+## The entries of WaveDirector._pending seen last tick: [entry, wave, scene]. Since
+## ab0ccd1 a wave steps out of the ways in one by one, the last of it after the
+## next wave began: the wave an enemy belongs to is its pending entry's (no public
+## call tells it).
+var _pending_seen: Array = []
 
 
 func _start(run_seed: int, knobs: Dictionary = {}) -> void:
@@ -39,6 +44,7 @@ func _start(run_seed: int, knobs: Dictionary = {}) -> void:
 	_rest_doors = 0
 	_elites = 0
 	_brute_times = {}
+	_pending_seen = []
 	await start_main(run_seed, STREAM.merged(knobs, true))
 	no_hit_stop()
 	if not tree.physics_frame.is_connected(_track):
@@ -59,13 +65,34 @@ func _track() -> void:
 	var label := room_label()
 	if not _rooms.has(label):
 		_rooms.append(label)
+	# The pending entries gone since last tick: the enemies they became.
+	var pending: Array = waves.get(&"_pending")
+	var gone: Array = []
+	for seen: Array in _pending_seen:
+		var still := false
+		for entry in pending:
+			if is_same(entry, seen[0]):
+				still = true
+				break
+		if not still:
+			gone.append(seen)
+	_pending_seen = []
+	for entry: Dictionary in pending:
+		_pending_seen.append([entry, int(entry["wave"]), entry["scene"]])
 	for enemy in waves.get_enemies():
 		var id := enemy.get_instance_id()
 		if _known.has(id):
 			continue
 		_known[id] = true
-		# Before the first wave_started the index is still -1: those are wave 1.
-		var key := "%s.%d" % [label, maxi(waves.wave_index, 0) + 1]
+		# Its wave: the pending entry of its scene that just went; else the current
+		# one (before the first wave_started the index is still -1: wave 1).
+		var wave := maxi(waves.wave_index, 0)
+		for k in gone.size():
+			if gone[k][2] == enemy.get_meta(&"wave_scene", null) or gone[k][2] == _scene_of(enemy):
+				wave = gone[k][1]
+				gone.remove_at(k)
+				break
+		var key := "%s.%d" % [label, wave + 1]
 		var roles: Dictionary = _waves.get(key, {})
 		var role: StringName = enemy.get(&"role")
 		roles[role] = int(roles.get(role, 0)) + 1
@@ -76,6 +103,14 @@ func _track() -> void:
 			var times: Array = _brute_times.get(key, [])
 			times.append(clock.now)
 			_brute_times[key] = times
+
+
+static func _scene_of(enemy: Node) -> Variant:
+	for key in enemy.get_meta_list():
+		var value: Variant = enemy.get_meta(key)
+		if value is PackedScene:
+			return value
+	return null
 
 
 func _play(rooms: int) -> void:
@@ -114,12 +149,25 @@ func test_three_rooms_a_level_all_fights_and_the_waves_of_the_table() -> bool:
 	return true
 
 
+## Waits until `count` enemies have stepped into the room and act (up to `limit` s).
+func _until_in(count: int, limit: float = 8.0) -> Array[Node3D]:
+	var until := clock.now + limit
+	while clock.now < until:
+		var ready: Array[Node3D] = []
+		for enemy in waves.get_enemies():
+			if (enemy as Enemy).is_active():
+				ready.append(enemy)
+		if ready.size() >= count:
+			return ready
+		await physics_frames(1)
+	return waves.get_enemies()
+
+
 ## The next wave comes when half of the current one is dead.
 func test_the_next_wave_comes_when_half_of_this_one_is_dead() -> bool:
 	await _start(4002)
-	await physics_frames(5)
+	var first := await _until_in(6)
 	check_eq(waves.wave_index, 0, "control: wave 1 of 1·1")
-	var first := waves.get_enemies()
 	check_eq(first.size(), 6, "control: 6 creeps")
 	for i in 2:
 		kill(first[i])
@@ -143,13 +191,12 @@ func _second_wave_of_1_2(run_seed: int) -> Array:
 	await clear_room(60.0)
 	var kind := Door.KIND_FIGHT if door_of(Door.KIND_FIGHT) != null else Door.KIND_NEXT
 	check(await walk_through(kind), "control: into 1·2")
-	await physics_frames(5)
-	for enemy in waves.get_enemies():
+	for enemy in await _until_in(8):
 		kill(enemy)
 	var until := clock.now + 3.0
 	while clock.now < until and waves.wave_index < 1:
 		await physics_frames(1)
-	await game_seconds(1.0)
+	await _until_in(9)
 	check_eq(waves.wave_index, 1, "control: wave 2 of 1·2")
 	var creeps: Array[Node] = []
 	var shooters: Array[Node] = []
