@@ -326,3 +326,125 @@ func test_panel_buttons_leave_the_keyboard_to_the_game() -> bool:
 			continue
 		check_eq(button.focus_mode, Control.FOCUS_NONE, "`%s` never takes the keyboard focus" % button.text)
 	return true
+
+
+# --- autonomous run 1, item 1: «ГЛАВНОЕ», «Все ручки», presets ----------------------
+
+class NewRunSpy:
+	extends Node
+
+	var runs: int = 0
+
+	func _ready() -> void:
+		add_to_group(RunOverlay.GROUP)
+
+	func start_new_run() -> void:
+		runs += 1
+
+
+func _presets_in_scratch() -> String:
+	var folder := "user://test_debug_hud_presets"
+	if DirAccess.dir_exists_absolute(folder):
+		for file in DirAccess.get_files_at(folder):
+			DirAccess.remove_absolute(folder.path_join(file))
+	DebugHud.presets_dir = folder
+	return folder
+
+
+func _main_keys_in_order() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for group: Array in DebugHud.MAIN_KEYS:
+		for entry: Array in group[1]:
+			out.append(entry[0])
+	return out
+
+
+## «ГЛАВНОЕ» shows the registered keys of MAIN_KEYS in their order; one not
+## registered yet has no row, and gets one when it comes.
+func test_the_main_knobs_by_group_and_the_rest_folded() -> bool:
+	Tuning.f(&"creep/hp", 30.0)
+	Tuning.f(&"player/max_hp", 100.0)
+	check(not Tuning.has_key(&"brute/grab_damage"), "control: the brute's grab of the hero is not in the game yet")
+	DebugHud.panel_open = true
+	DebugHud.all_open = false
+	var hud := _make_hud()
+	var shown := hud.main_keys_shown()
+	var expected: Array[StringName] = []
+	for key in _main_keys_in_order():
+		if Tuning.has_key(key):
+			expected.append(key)
+	check_eq(shown, expected, "the registered main keys, in the order of MAIN_KEYS")
+	check(shown.has(&"creep/hp") and shown.has(&"player/max_hp"), "the creep's and the hero's health among them")
+	check(hud.get_main_spin_box(&"brute/grab_damage") == null, "a key not registered: no row")
+	check(not hud.is_all_open(), "«Все ручки» folded at first")
+	hud.set_all_open(true)
+	check(hud.is_all_open() and DebugHud.all_open, "unfolded by its button, and it stays so for the next panel")
+	hud.set_all_open(false)
+	Tuning.f(&"brute/grab_damage", 15.0)
+	await frames(2)
+	check(hud.get_main_spin_box(&"brute/grab_damage") != null, "the key comes: its row with it")
+	# One value, two rows: both follow it.
+	hud.get_main_spin_box(&"creep/hp").value = 45.0
+	check_near(Tuning.base(&"creep/hp", 0.0), 45.0, "a main row sets the value live")
+	check_near(hud.get_spin_box(&"creep/hp").value, 45.0, "and the row under «Все ручки» shows it")
+	Tuning.set_value(&"creep/hp", 30.0)
+	check_near(hud.get_main_spin_box(&"creep/hp").value, 30.0, "a value set elsewhere shows in the main row")
+	Tuning.reset_all()
+	DebugHud.panel_open = false
+	return true
+
+
+## A preset keeps the values that differ from their defaults; loading it puts the
+## rest back to the defaults, applies it and starts a new run.
+func test_presets_save_the_changed_values_and_load_into_a_new_run() -> bool:
+	var folder := _presets_in_scratch()
+	Tuning.f(&"creep/hp", 30.0)
+	Tuning.f(&"player/max_hp", 100.0)
+	Tuning.f(&"grab/cooldown", 3.0)
+	DebugHud.panel_open = true
+	var hud := _make_hud()
+	var spy := NewRunSpy.new()
+	add_node(spy)
+	Tuning.set_value(&"creep/hp", 50.0)
+	Tuning.set_value(&"player/max_hp", 140.0)
+	check_eq(hud.save_preset("  тяжёлый крип  "), OK, "saved")
+	check(FileAccess.file_exists(folder.path_join("тяжёлый крип.cfg")), "in the folder of presets, by its name")
+	var file := ConfigFile.new()
+	file.load(folder.path_join("тяжёлый крип.cfg"))
+	var saved := file.get_section_keys(Tuning.CONFIG_SECTION)
+	check(saved.has("creep/hp") and saved.has("player/max_hp"), "the changed values in it")
+	check(not saved.has("grab/cooldown"), "a value at its default is not")
+	check_eq(DebugHud.preset_names(), PackedStringArray(["тяжёлый крип"]), "listed")
+	check_eq(hud.save_preset("   "), ERR_INVALID_PARAMETER, "no name: nothing saved")
+	# Another set of values, then the preset back.
+	Tuning.set_value(&"creep/hp", 80.0)
+	Tuning.set_value(&"grab/cooldown", 1.0)
+	Tuning.set_value(&"player/max_hp", 100.0)
+	check_eq(hud.load_preset("тяжёлый крип"), 2, "two values taken")
+	check_near(Tuning.base(&"creep/hp", 0.0), 50.0, "the preset's creep")
+	check_near(Tuning.base(&"player/max_hp", 0.0), 140.0, "the preset's hero")
+	check_near(Tuning.base(&"grab/cooldown", 0.0), 3.0, "a value the preset does not name back to its default")
+	check_eq(spy.runs, 1, "and a new run")
+	check_eq(hud.load_preset("нет такого"), -1, "a preset that is not there: nothing")
+	check_eq(spy.runs, 1, "and no new run")
+	Tuning.reset_all()
+	DebugHud.panel_open = false
+	DebugHud.presets_dir = "user://presets"
+	return true
+
+
+## Typing a preset's name stops the game, as the label does.
+func test_typing_a_preset_name_stops_the_game() -> bool:
+	_presets_in_scratch()
+	DebugHud.panel_open = true
+	var hud := _make_hud()
+	hud.set_panel_open(true)
+	var field := hud.get_preset_field()
+	field.grab_focus()
+	check(tree.paused and hud.is_paused_for_label(), "the game stands while the name is typed")
+	field.text_submitted.emit("")
+	check(not field.has_focus() and not tree.paused, "Enter gives the keyboard back, the game goes on")
+	hud.set_panel_open(false)
+	DebugHud.panel_open = false
+	DebugHud.presets_dir = "user://presets"
+	return true

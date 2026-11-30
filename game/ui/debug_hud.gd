@@ -8,6 +8,13 @@
 ## "Сохранить" (the changed values go to tuning.cfg, the session knobs never) and
 ## "Сбросить" (defaults except the session, the file removed, a new run).
 ## The fps / hp line shows only with the panel open: the player sees nothing.
+##
+## The knobs (autonomous run 1, item 1): on top «ГЛАВНОЕ», the ones a host turns
+## most, by group (MAIN_KEYS; a key not registered yet has no row — some come
+## later with their owners), below them every knob, folded under «Все ручки».
+## Presets of values: a name and «Сохранить пресет» write every value that differs
+## from its default to presets_dir/<name>.cfg; the list and «Загрузить» put every
+## value back to its default, apply the preset's and start a new run.
 class_name DebugHud
 extends CanvasLayer
 
@@ -28,14 +35,58 @@ const SESSION_BUTTONS: Dictionary[StringName, String] = {
 	RunOverlay.SESSION_REVOLVER_PEEK: "Наган + подсматривание",
 }
 
+const MAIN_TITLE := "ГЛАВНОЕ"
+const ALL_TITLE := "Все ручки (%d)"
+const PRESET_PLACEHOLDER := "имя пресета"
+const PRESET_SAVE_TEXT := "Сохранить пресет"
+const PRESET_LOAD_TEXT := "Загрузить"
+const NOTE_PRESET_SAVED := "пресет «%s» сохранён: %d значений"
+const NOTE_PRESET_NOT_SAVED := "пресет «%s» не сохранён: %s"
+const NOTE_PRESET_NO_NAME := "у пресета нет имени"
+const NOTE_PRESET_LOADED := "пресет «%s»: %d значений, новый забег"
+const NOTE_PRESET_MISSING := "нет пресета «%s»"
+const PRESET_EXTENSION := ".cfg"
+## The knobs a host turns most, by group, in this order: [group, [[key, caption], ...]].
+const MAIN_KEYS: Array = [
+	["Громила", [
+		[&"brute/speed", "скорость"], [&"brute/telegraph", "круг: замах"], [&"brute/recovery", "круг: пауза"],
+		[&"brute/piston_windup", "поршень: замах"], [&"brute/piston_jam", "поршень: заклинило"],
+		[&"brute/charge_windup", "рывок: подготовка"], [&"brute/charge_cooldown", "рывок: перезарядка"],
+		[&"brute/charge_speed", "рывок: скорость"],
+		[&"brute/grab_windup", "захват героя: подготовка"], [&"brute/grab_damage", "захват героя: урон"],
+	]],
+	["Волны", [
+		[&"level/waves_set", "набор волн"], [&"level/rooms", "комнат на ярус"], [&"wave/count_scale", "множитель врагов"],
+	]],
+	["Крип", [[&"creep/hp", "здоровье"]]],
+	["Герой", [
+		[&"player/max_hp", "здоровье"], [&"grab/cooldown", "перезарядка захвата"],
+		[&"player/dash_cooldown", "перезарядка рывка"],
+	]],
+	["Барабан", [
+		[&"drum/preset", "пресет"], [&"drum/cooldown", "перезарядка"], [&"drum/empty_mode", "пустая камора"],
+		[&"drum/skip_lock", "пропуск: пауза героя"], [&"drum/spin_cooldown", "прокрутка: перезарядка"],
+		[&"drum/peek", "подсматривание"], [&"drum/misfire_per_strong", "осечка за сильный модуль"],
+	]],
+]
+
 ## Whether the panel is open. Static, so it survives a scene reload: a restart in
 ## the middle of a tuning session must not close the panel.
 static var panel_open: bool = false
+## Whether «Все ручки» is unfolded; static for the same reason.
+static var all_open: bool = false
+## Where the presets live (a test points it elsewhere).
+static var presets_dir: String = "user://presets"
 
 var _panel: PanelContainer
 var _rows: VBoxContainer
 var _status: Label
 var _spin_boxes: Dictionary[StringName, SpinBox] = {}
+var _main_rows: VBoxContainer
+var _main_spin_boxes: Dictionary[StringName, SpinBox] = {}
+var _all_toggle: Button
+var _preset_field: LineEdit
+var _preset_list: OptionButton
 var _rebuild_queued: bool = false
 ## Keys registered while the panel was closed: the rows are built when it opens.
 ## A new enemy brings a dozen keys with it, and building their rows in the
@@ -93,6 +144,8 @@ func set_panel_open(open: bool) -> void:
 	panel_open = open
 	if open and _rows_stale:
 		_rebuild_rows()
+	if open:
+		refresh_presets()
 	_panel.visible = open
 	# Nothing of the host's is on the player's screen while the panel is closed.
 	_status.visible = open
@@ -195,6 +248,114 @@ func get_spin_box(key: StringName) -> SpinBox:
 	return _spin_boxes.get(key)
 
 
+## The spin box of `key` in «ГЛАВНОЕ»; null when the key is not there (or not registered yet).
+func get_main_spin_box(key: StringName) -> SpinBox:
+	if _rows_stale:
+		_rebuild_rows()
+	return _main_spin_boxes.get(key)
+
+
+## The keys «ГЛАВНОЕ» shows now, in its order.
+func main_keys_shown() -> Array[StringName]:
+	if _rows_stale:
+		_rebuild_rows()
+	var out: Array[StringName] = []
+	for group: Array in MAIN_KEYS:
+		for entry: Array in group[1]:
+			if _main_spin_boxes.has(entry[0]):
+				out.append(entry[0])
+	return out
+
+
+## Folds or unfolds «Все ручки».
+func set_all_open(open: bool) -> void:
+	all_open = open
+	_rows.visible = open
+	_update_all_toggle()
+
+
+func is_all_open() -> bool:
+	return _rows.visible
+
+
+## The file of the preset `preset_name` (cleaned to a file name).
+static func preset_path(preset_name: String) -> String:
+	return presets_dir.path_join(preset_name.strip_edges().validate_filename() + PRESET_EXTENSION)
+
+
+## Writes every value that differs from its default to the preset `preset_name`.
+func save_preset(preset_name: String) -> Error:
+	var clean := preset_name.strip_edges().validate_filename()
+	if clean.is_empty():
+		_note.text = NOTE_PRESET_NO_NAME
+		return ERR_INVALID_PARAMETER
+	var error := Tuning.save_config(preset_path(clean))
+	if error == OK:
+		_note.text = NOTE_PRESET_SAVED % [clean, Tuning.changed_values().size()]
+	else:
+		_note.text = NOTE_PRESET_NOT_SAVED % [clean, error_string(error)]
+	refresh_presets()
+	if _preset_list != null:
+		var index := preset_names().find(clean)
+		if index >= 0:
+			_preset_list.select(index)
+	return error
+
+
+## The saved presets, by name.
+static func preset_names() -> PackedStringArray:
+	var out := PackedStringArray()
+	if not DirAccess.dir_exists_absolute(presets_dir):
+		return out
+	for file in DirAccess.get_files_at(presets_dir):
+		if file.ends_with(PRESET_EXTENSION):
+			out.append(file.trim_suffix(PRESET_EXTENSION))
+	out.sort()
+	return out
+
+
+## Every value back to its default, the preset's values on top, and a new run.
+## Returns how many values the preset gave; -1: there is no such preset.
+func load_preset(preset_name: String) -> int:
+	var path := preset_path(preset_name)
+	if not FileAccess.file_exists(path):
+		_note.text = NOTE_PRESET_MISSING % preset_name
+		return -1
+	Tuning.reset_all()
+	var taken := Tuning.load_config(path)
+	_note.text = NOTE_PRESET_LOADED % [preset_name.strip_edges().validate_filename(), taken]
+	get_tree().call_group(RunOverlay.GROUP, &"start_new_run")
+	return taken
+
+
+## Fills the list of presets from the folder.
+func refresh_presets() -> void:
+	if _preset_list == null:
+		return
+	var chosen := _preset_list.get_item_text(_preset_list.selected) if _preset_list.selected >= 0 else ""
+	_preset_list.clear()
+	var names := preset_names()
+	for preset_name in names:
+		_preset_list.add_item(preset_name)
+	var index := names.find(chosen)
+	if index >= 0:
+		_preset_list.select(index)
+
+
+func get_preset_field() -> LineEdit:
+	return _preset_field
+
+
+func _load_chosen_preset() -> void:
+	if _preset_list.selected >= 0:
+		load_preset(_preset_list.get_item_text(_preset_list.selected))
+
+
+func _save_typed_preset() -> void:
+	save_preset(_preset_field.text)
+	_preset_field.release_focus()
+
+
 ## Values that differ from their defaults, as `key = value` lines (for playtest notes).
 func changed_values_text() -> String:
 	var lines := PackedStringArray()
@@ -281,6 +442,35 @@ func _build_ui() -> void:
 	copy.tooltip_text = "Изменённые значения — в буфер обмена"
 	copy.pressed.connect(_copy_changed_values)
 	buttons.add_child(copy)
+	var save_preset_row := HBoxContainer.new()
+	save_preset_row.name = "PresetSave"
+	column.add_child(save_preset_row)
+	_preset_field = LineEdit.new()
+	_preset_field.name = "PresetName"
+	_preset_field.placeholder_text = PRESET_PLACEHOLDER
+	_preset_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_preset_field.text_submitted.connect(func(_text: String) -> void: _save_typed_preset())
+	# Typing a name must not walk the hero or fire the drum: the game stands still.
+	_preset_field.focus_entered.connect(_on_label_focus_entered)
+	_preset_field.focus_exited.connect(_on_label_focus_exited)
+	save_preset_row.add_child(_preset_field)
+	var save_preset_button := _plain_button(PRESET_SAVE_TEXT)
+	save_preset_button.name = "SavePreset"
+	save_preset_button.pressed.connect(_save_typed_preset)
+	save_preset_row.add_child(save_preset_button)
+	var load_preset_row := HBoxContainer.new()
+	load_preset_row.name = "PresetLoad"
+	column.add_child(load_preset_row)
+	_preset_list = OptionButton.new()
+	_preset_list.name = "Presets"
+	_preset_list.focus_mode = Control.FOCUS_NONE
+	_preset_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	load_preset_row.add_child(_preset_list)
+	var load_preset_button := _plain_button(PRESET_LOAD_TEXT)
+	load_preset_button.name = "LoadPreset"
+	load_preset_button.pressed.connect(_load_chosen_preset)
+	load_preset_row.add_child(load_preset_button)
+
 	_note = Label.new()
 	_note.name = "Note"
 	_note.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
@@ -292,9 +482,29 @@ func _build_ui() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(scroll)
 
+	var knobs := VBoxContainer.new()
+	knobs.name = "Knobs"
+	knobs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(knobs)
+	var main_title := Label.new()
+	main_title.text = MAIN_TITLE
+	main_title.add_theme_color_override(&"font_color", UiStyle.COLOR_ACCENT)
+	knobs.add_child(main_title)
+	_main_rows = VBoxContainer.new()
+	_main_rows.name = "Main"
+	_main_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	knobs.add_child(_main_rows)
+	_all_toggle = _plain_button(ALL_TITLE % 0)
+	_all_toggle.name = "AllToggle"
+	_all_toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_all_toggle.pressed.connect(func() -> void: set_all_open(not _rows.visible))
+	knobs.add_child(_all_toggle)
+
 	_rows = VBoxContainer.new()
+	_rows.name = "All"
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_rows)
+	_rows.visible = all_open
+	knobs.add_child(_rows)
 
 
 ## A button that never takes the keyboard from the game.
@@ -308,11 +518,26 @@ func _plain_button(text: String) -> Button:
 func _rebuild_rows() -> void:
 	_rebuild_queued = false
 	_rows_stale = false
-	for child in _rows.get_children():
-		_rows.remove_child(child)
-		child.queue_free()
+	for box: VBoxContainer in [_rows, _main_rows]:
+		for child in box.get_children():
+			box.remove_child(child)
+			child.queue_free()
 	_spin_boxes.clear()
+	_main_spin_boxes.clear()
+	for group: Array in MAIN_KEYS:
+		var header: Label = null
+		for entry: Array in group[1]:
+			var key: StringName = entry[0]
+			if not Tuning.has_key(key):
+				continue
+			if header == null:
+				header = Label.new()
+				header.text = String(group[0])
+				header.modulate = UiStyle.COLOR_ACCENT
+				_main_rows.add_child(header)
+			_main_rows.add_child(_make_row(key, entry[1], _main_spin_boxes))
 	var group := ""
+	var count := 0
 	for key in Tuning.keys():
 		var key_text := String(key)
 		var key_group := key_text.get_slice("/", 0)
@@ -323,9 +548,17 @@ func _rebuild_rows() -> void:
 			header.modulate = UiStyle.COLOR_ACCENT
 			_rows.add_child(header)
 		_rows.add_child(_make_row(key, key_text.trim_prefix(group + "/")))
+		count += 1
+	_all_toggle.set_meta(&"count", count)
+	_update_all_toggle()
 
 
-func _make_row(key: StringName, label_text: String) -> HBoxContainer:
+func _update_all_toggle() -> void:
+	var count: int = _all_toggle.get_meta(&"count", 0)
+	_all_toggle.text = ("▾ " if _rows.visible else "▸ ") + ALL_TITLE % count
+
+
+func _make_row(key: StringName, label_text: String, boxes: Dictionary[StringName, SpinBox] = _spin_boxes) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	var label := Label.new()
 	label.text = label_text
@@ -345,7 +578,7 @@ func _make_row(key: StringName, label_text: String) -> HBoxContainer:
 	spin.set_value_no_signal(Tuning.base(key, 0.0))
 	spin.value_changed.connect(func(value: float) -> void: Tuning.set_value(key, value))
 	row.add_child(spin)
-	_spin_boxes[key] = spin
+	boxes[key] = spin
 	return row
 
 
@@ -369,9 +602,10 @@ func _on_tuning_registered(_key: StringName) -> void:
 
 
 func _on_tuning_value_changed(key: StringName, _value: float) -> void:
-	var spin: SpinBox = _spin_boxes.get(key)
-	if spin != null:
-		spin.set_value_no_signal(Tuning.base(key, 0.0))
+	for boxes: Dictionary in [_spin_boxes, _main_spin_boxes]:
+		var spin: SpinBox = boxes.get(key)
+		if spin != null:
+			spin.set_value_no_signal(Tuning.base(key, 0.0))
 
 
 func _health_text() -> String:
