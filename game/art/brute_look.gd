@@ -6,7 +6,7 @@
 ## The circle: it crouches through the windup, then rises sharply and slams the
 ## body down, and comes back up through its rest. The piston: it leans back through
 ## the windup, thrusts forward at the blow and stays bent and shaking while jammed.
-## Stunned (a module, a broken stance): it sags and sways. Death: the Dead clip.
+## Stunned (a module): it sags and sways. Death: the Dead clip.
 class_name BruteLook
 extends CharacterVisual
 

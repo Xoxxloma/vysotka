@@ -14,8 +14,7 @@ signal player_dashed
 ## run log counts these apart from the punches.
 signal player_dash_struck(hits: int)
 ## An enemy knocked into a wall or an obstacle fast enough took its damage and
-## stun (rules, section 2.15, D-038): once per knockback. The brute's stance
-## counts it. Emitted by the enemy.
+## stun (rules, section 2.15, D-038): once per knockback. Emitted by the enemy.
 signal wall_slammed(enemy: Node3D, hit: HitInfo)
 ## `index` starts at 0.
 signal wave_started(index: int, total: int)
