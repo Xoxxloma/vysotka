@@ -103,6 +103,8 @@ const BASE_TUNING: Dictionary[StringName, float] = {
 	&"throw/speed": 18.0,
 	&"throw/hit_knockback": 8.0,
 	&"throw/knockdown": 1.0,
+	## Task 2, A2.1 (rules §2.10): every enemy a thrown one flies into lies this long.
+	&"throw/hit_knockdown": 1.0,
 	## Knocked back at least this fast, an enemy goes over the edge of the shaft.
 	&"shaft/min_speed": 6.0,
 	## Knocked into a wall or an obstacle at least this fast (times the enemy's
@@ -269,11 +271,16 @@ func _physics_process(delta: float) -> void:
 	velocity = Vector3(total.x, 0.0, total.z)
 	var pushed := _knockback
 	move_and_slide()
+	# Flung into a switchboard or a pipe, it is out before it slams the wall (rules §2.17).
+	if flung and _env_take():
+		return
 	if not _slam_spent:
 		_check_wall_slam(pushed)
 	_knockback = _knockback.move_toward(Vector3.ZERO, tune(&"enemy/knockback_friction") * delta)
 	if flung and _over_shaft():
 		_fall()
+	elif flung and _over_hatch():
+		_fall(EnvTarget.TAGS[EnvTarget.KIND_HATCH])
 
 
 # --- spawner contract --------------------------------------------------------
@@ -949,6 +956,11 @@ func _fly(delta: float) -> void:
 	if _over_shaft():
 		_fall()
 		return
+	if _over_hatch():
+		_fall(EnvTarget.TAGS[EnvTarget.KIND_HATCH])
+		return
+	if _env_take():
+		return
 	var stopped := _strike_on_the_way()
 	for index in get_slide_collision_count():
 		# The floor under the feet is not a wall.
@@ -976,6 +988,9 @@ func _strike_on_the_way() -> bool:
 		Events.throw_hit.emit(other, self)
 		if other.stops_thrown():
 			stopped = true
+		elif not other.health.is_dead():
+			# Knocked off its feet: it lies as the thrown one does (§2.10, §2.11).
+			other.stun(tune(&"throw/hit_knockdown"))
 	return stopped
 
 
@@ -1029,6 +1044,24 @@ func _slam_into_wall(normal: Vector3) -> void:
 	Events.wall_slammed.emit(self, hit)
 
 
+## Over a chute hatch of the room: the brute is too heavy for any of the
+## surroundings (rules §2.17).
+func _over_hatch() -> bool:
+	if stops_thrown():
+		return false
+	if not is_instance_valid(_arena):
+		_arena = get_tree().get_first_node_in_group(ARENA_GROUP)
+	return EnvTargets.hatch_at(_arena as Arena, global_position)
+
+
+## A switchboard or a pipe the enemy touches takes it out (rules §2.17): true when one did.
+func _env_take() -> bool:
+	for target in EnvTargets.targets(self):
+		if target.is_ready() and target.touches(self) and target.take(self, _last_kind, _last_source):
+			return true
+	return false
+
+
 func _over_shaft() -> bool:
 	if not is_instance_valid(_arena):
 		_arena = get_tree().get_first_node_in_group(ARENA_GROUP)
@@ -1036,14 +1069,17 @@ func _over_shaft() -> bool:
 	return arena != null and arena.shaft_at(global_position)
 
 
-## Down the lift shaft: a lethal hit of the kind that sent the enemy flying.
-func _fall() -> void:
+## Down the lift shaft (or a chute hatch, `tag` of it): a lethal hit of the
+## kind that sent the enemy flying.
+func _fall(tag: StringName = SHAFT_TAG) -> void:
 	if _fallen or health.is_dead():
 		return
 	_fallen = true
 	_thrown = false
 	Events.enemy_fell.emit(self, global_position)
-	var hit := HitInfo.make(health.hp + health.max_hp, _last_kind, _last_source, Vector3.ZERO, 0.0, SHAFT_TAG)
+	if tag != SHAFT_TAG:
+		Events.env_took.emit(self, EnvTarget.KIND_HATCH)
+	var hit := HitInfo.make(health.hp + health.max_hp, _last_kind, _last_source, Vector3.ZERO, 0.0, tag)
 	hit.true_damage = true
 	health.invulnerable = false
 	health.apply_hit(hit)

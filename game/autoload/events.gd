@@ -36,6 +36,9 @@ signal enemy_thrown(enemy: Node3D)
 signal throw_hit(victim: Node3D, thrown: Node3D)
 ## `enemy` went down the lift shaft at `at`.
 signal enemy_fell(enemy: Node3D, at: Vector3)
+## The surroundings took `enemy` out (task 2, A2.2): `what` is &"panel", &"pipe"
+## or &"hatch" (EnvTarget.KIND_*). Emitted before its death.
+signal env_took(enemy: Node3D, what: StringName)
 signal elite_spawned(enemy: Node3D)
 ## A drum action resolved. Keys: outcome (&"module", &"misfire", &"glitch", &"skip"),
 ## module (id or &""), chamber (0..6), tier (glitch only: 0, 1, 2).

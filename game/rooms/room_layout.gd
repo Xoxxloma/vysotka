@@ -18,6 +18,14 @@ extends Resource
 ## Places of the doors: points on the inner face of the far wall. A single door
 ## stands on the first one; two doors take the first two.
 @export var doors: PackedVector2Array = PackedVector2Array()
+## The surroundings to throw enemies into (task 2, A2.2; rules §2.16-19; laid
+## by EnvTargets). Chute hatches in the floor at a wall: like the shaft, nobody
+## walks into one, routes and spawn points keep off it, and a thrown or flung
+## enemy falls. Switchboards and steam pipes: points on the inner face of a wall;
+## nobody walks into those either, they take a thrown or flung enemy out.
+@export var hatches: Array[Rect2] = []
+@export var panels: PackedVector2Array = PackedVector2Array()
+@export var pipes: PackedVector2Array = PackedVector2Array()
 
 ## A point this close to an edge of the room counts as lying on that wall.
 const EDGE_EPS := 0.01
@@ -43,7 +51,7 @@ func has_shaft() -> bool:
 
 
 ## True when a circle of `radius` at `point` is inside the room and clear of
-## every obstacle and of the shaft.
+## every obstacle, of the shaft and of the chute hatches.
 func is_free(point: Vector2, radius: float) -> bool:
 	if not bounds().grow(-radius).has_point(point):
 		return false
@@ -52,4 +60,7 @@ func is_free(point: Vector2, radius: float) -> bool:
 			return false
 	if has_shaft() and shaft.grow(radius).has_point(point):
 		return false
+	for hatch in hatches:
+		if hatch.grow(radius).has_point(point):
+			return false
 	return true

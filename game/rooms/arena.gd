@@ -99,6 +99,8 @@ func build(new_layout: RoomLayout) -> void:
 
 	_add_accent_light("AccentWest", Vector3(-half.x + 1.5, 2.4, -half.y + 1.5), COLOR_LAMP)
 	_add_accent_light("AccentEast", Vector3(half.x - 1.5, 2.4, -half.y + 1.5), COLOR_LAMP)
+	# The switchboards, pipes and chute hatches of the room (task 2, A2.2).
+	EnvTargets.build(self, _geometry)
 	# The look of the art bible over what was just built (D-037); grey without the art.
 	RoomLook.dress(self)
 

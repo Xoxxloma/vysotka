@@ -102,6 +102,8 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 	layout.doors = _door_places(layout)
 	if mirrored:
 		_mirror(layout)
+	# The surroundings to throw into, by the room's own seed (rules §2.16).
+	EnvTargets.place(layout)
 	return layout
 
 
