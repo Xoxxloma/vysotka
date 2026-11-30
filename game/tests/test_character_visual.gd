@@ -174,3 +174,25 @@ func test_a_part_of_a_clip_stops_on_its_last_frame() -> bool:
 	await seconds(0.45)
 	check_eq(look.current_action(), "", "the hold is over: back to the movement")
 	return true
+
+
+## The author's demo (30 Nov): the creep's mesh, bound under an armature turned
+## upright, has a box that lies on its side on the floor; the renderer culls by
+## it and the creep could vanish with its body in view. Every model is culled by
+## its drawn body now, with room for a blow or a flight up.
+func test_every_model_is_culled_by_its_drawn_body() -> bool:
+	var creep := _enemy(CREEP_SCENE)
+	var brute := _enemy(BRUTE_SCENE)
+	var player := PLAYER_SCENE.instantiate() as Player
+	add_node(player)
+	await physics_frames(2)
+	for character: Node3D in [creep, brute, player]:
+		var look := _look_of(character)
+		var drawn := look.model.global_transform * ArtModel.bounds(look.model)
+		for mesh: MeshInstance3D in look.model.find_children("*", "MeshInstance3D", true, false):
+			check(mesh.custom_aabb.has_volume(), "%s: the mesh has a box of its own" % character.name)
+			var cull := mesh.global_transform * mesh.custom_aabb
+			check(cull.encloses(drawn), "%s: the box holds the drawn body: %s in %s" % [character.name, drawn, cull])
+			check(cull.end.y >= drawn.end.y + 1.0, "%s: and a flight up over the head" % character.name)
+			check(cull.position.y <= drawn.position.y - 1.0 and cull.size.x >= drawn.size.x + 2.0, "%s: and a reach round it" % character.name)
+	return true

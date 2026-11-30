@@ -7,7 +7,9 @@
 ## (AttackTokens, `ai/melee_tokens` at once) and gives it back as its attack is
 ## over or cut. Without one it circles the hero `ai/circle_min`-`ai/circle_max`
 ## away, working round to his back, and now and then feints: a hop at him and
-## back, no zone on the floor, no damage.
+## back, no zone on the floor, no damage. It circles only over the walkable
+## floor and where the camera sees it: "his back" by a wall was a spot behind
+## the near wall, and the creep stood there hidden (the author's demo, 30 Nov).
 ##
 ## Poise (rules 2.4, task 2, A3): a creep whose attack was cut
 ## `creep/poise_staggers` times within `creep/poise_window` seconds turns hard
@@ -45,6 +47,10 @@ const TIMER_EPSILON := 0.00001
 ## time (radians), the spread of the creeps round the hero's back.
 const CIRCLE_PACE := 0.6
 const CIRCLE_STEP := 0.6
+## Searching round the ring for a spot it may stand on: this far apart (radians).
+const RING_SEARCH_STEP := 0.35
+## The height the camera has to see over a wall to: the creep's chest.
+const SEEN_HEIGHT := 1.2
 const BACK_SPREAD := 0.45
 ## A feint: every FEINT_EVERY..+FEINT_SPREAD s while circling, a hop of
 ## FEINT_HOP_SEC at FEINT_SPEED towards the hero and FEINT_BACK_SEC back.
@@ -282,12 +288,39 @@ func _circle(delta: float) -> void:
 	var wanted := atan2(back.z, back.x) + _back_slot
 	var turn := wrapf(wanted - at, -PI, PI)
 	var step := clampf(turn, -CIRCLE_STEP, CIRCLE_STEP)
-	var goal := hero + Vector3(cos(at + step), 0.0, sin(at + step)) * radius
+	var goal := _ring_spot(hero, radius, at + step)
 	if flat_distance(goal, global_position) > 0.2:
 		walk_to(goal, tune(&"creep/speed") * pace() * CIRCLE_PACE, delta)
 	else:
 		stop()
 	face(direction_to_target())
+
+
+## The spot of the ring nearest to `angle` that is walkable floor and seen by
+## the camera; with none seen, the nearest walkable one; with none, here.
+func _ring_spot(hero: Vector3, radius: float, angle: float) -> Vector3:
+	var walkable_fallback := Vector3.INF
+	var tries := ceili(PI / RING_SEARCH_STEP)
+	for i in tries * 2 + 1:
+		# 0, +1, -1, +2, -2 ... steps away from the wanted angle.
+		var offset := RING_SEARCH_STEP * float((i + 1) / 2) * (1.0 if i % 2 == 1 else -1.0)
+		var spot := hero + Vector3(cos(angle + offset), 0.0, sin(angle + offset)) * radius
+		if nav != null and not nav.is_walkable_line(spot, spot):
+			continue
+		if _seen_by_camera(spot):
+			return spot
+		if walkable_fallback == Vector3.INF:
+			walkable_fallback = spot
+	return walkable_fallback if walkable_fallback != Vector3.INF else flat(global_position)
+
+
+## True when nothing of the world stands between the camera and a creep at `spot`.
+func _seen_by_camera(spot: Vector3) -> bool:
+	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if camera == null:
+		return true
+	var query := PhysicsRayQueryParameters3D.create(camera.global_position, spot + Vector3(0.0, SEEN_HEIGHT, 0.0), Layers.WORLD)
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
 ## A feint: a hop at the hero and back, no zone, no damage.

@@ -206,3 +206,53 @@ func test_the_token_goes_back_after_the_attack() -> bool:
 				attacked[creep.get_instance_id()] = true
 	check_eq(attacked.size(), 2, "one token, two creeps: each gets its turn")
 	return true
+
+
+## The author's demo (30 Nov): without a token a creep works round to the hero's
+## back; with the hero by a wall that was a spot behind the wall or off the floor.
+## Round a hero in a corner, every circling creep stands on the walkable floor and
+## the game's camera sees it over the walls.
+func test_round_a_hero_in_a_corner_the_circling_stay_on_the_floor_and_in_sight() -> bool:
+	Tuning.add_modifier(SOURCE, &"ai/melee_tokens", Tuning.Op.SET, 0.0)
+	var arena := Arena.new()
+	add_node(arena)
+	var room := arena.nav.bounds()
+	var hero := _hero(Vector3.FORWARD)
+	# In the corner nearest the camera, looking away from it: "his back" is the walls.
+	hero.global_position = Vector3(room.position.x + 1.2, 0.0, room.end.y - 1.2)
+	var camera := Camera3D.new()
+	add_node(camera)
+	var pitch := deg_to_rad(55.0)
+	camera.global_position = hero.global_position + Vector3(0.0, sin(pitch), cos(pitch)) * 24.0
+	camera.rotation = Vector3(-pitch, 0.0, 0.0)
+	camera.current = true
+	var creeps: Array[Creep] = []
+	for i in 7:
+		var angle := -PI * 0.5 + PI * 0.5 * float(i) / 6.0
+		var creep := CREEP_SCENE.instantiate() as Creep
+		creep.setup(hero, arena.nav)
+		creep.position = hero.global_position + Vector3(cos(angle), 0.0, sin(angle)) * 3.5
+		add_node(creep)
+		creeps.append(creep)
+	await seconds(5.0)
+	var thin := arena.nav.with_radius(0.05)
+	var space := camera.get_world_3d().direct_space_state
+	var seen := 0
+	for creep in creeps:
+		var at := creep.global_position
+		check(room.has_point(Vector2(at.x, at.z)), "inside the room: %s" % at)
+		check(thin.is_walkable_line(at, at), "on the floor, in nothing solid: %s" % at)
+		var sight := PhysicsRayQueryParameters3D.create(camera.global_position, at + Vector3(0.0, Creep.SEEN_HEIGHT, 0.0), Layers.WORLD)
+		if space.intersect_ray(sight).is_empty():
+			seen += 1
+	check(seen >= 5, "the camera sees most of them round his back by the wall: %d of 7" % seen)
+	# Where it heads, whatever angle round him it wants: walkable floor the camera
+	# sees (pressed by the others a creep may stand a little off it for a moment).
+	var probe := creeps[0]
+	for step in 24:
+		var angle := TAU * float(step) / 24.0
+		var spot: Vector3 = probe.call(&"_ring_spot", hero.global_position, 3.5, angle)
+		check(probe.nav.is_walkable_line(spot, spot), "angle %.2f: the spot is walkable floor: %s" % [angle, spot])
+		var query := PhysicsRayQueryParameters3D.create(camera.global_position, spot + Vector3(0.0, Creep.SEEN_HEIGHT, 0.0), Layers.WORLD)
+		check(space.intersect_ray(query).is_empty(), "angle %.2f: the camera sees it: %s" % [angle, spot])
+	return true

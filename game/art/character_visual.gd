@@ -77,6 +77,9 @@ const CORPSE_LINGER := 0.8
 const CORPSE_SINK := 0.8
 const CORPSE_SINK_SEC := 0.6
 ## Every corpse is in this group: whoever looks over the scene can tell it from a character.
+## How far past the drawn body (metres) the box a mesh is culled by reaches: a
+## blow, a lunge, a flight up after a hit go that far out of the standing pose.
+const CULL_MARGIN := 1.6
 const CORPSES_GROUP := &"corpses"
 
 ## The colour of the spot, from spot_kind (and the elite).
@@ -332,6 +335,7 @@ func _take_model(scene: Node3D) -> void:
 		var mesh := node as MeshInstance3D
 		mesh.layers = 1 << (CHARACTER_LAYER - 1)
 		_meshes.append(mesh)
+	_fit_culling(box)
 	ArtToon.attach(model)
 	_flash_material = StandardMaterial3D.new()
 	_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -346,6 +350,20 @@ func _take_model(scene: Node3D) -> void:
 			health.damaged.connect(_on_damaged)
 			health.died.connect(_on_died)
 	_apply_movement(true)
+
+
+## A skinned mesh is culled by the box of its mesh as the file has it, and under
+## an armature turned upright (the creep's, made Z-up) that box lies on its side
+## on the floor: near the edge of the screen the creep vanished while its body was
+## in view (the author's demo, 30 Nov 2026). Every mesh is culled by the drawn
+## body instead, with CULL_MARGIN round it.
+func _fit_culling(drawn: AABB) -> void:
+	for mesh in _meshes:
+		var to_model := ArtModel.to_root(mesh, model)
+		var scale := to_model.basis.get_scale()
+		var units := model_scale * minf(scale.x, minf(scale.y, scale.z))
+		var margin := CULL_MARGIN / units if units > 0.0001 else CULL_MARGIN
+		mesh.custom_aabb = (to_model.affine_inverse() * drawn).grow(margin)
 
 
 func _hide_capsule() -> void:
