@@ -6,7 +6,12 @@
 ##
 ## Command line (after `--`): seed=123456 starts that run; level=2 starts it on
 ## the second level (the knob `run/start_level`).
+## F6 (`range_toggle`) leaves the run for the shooting range (range.tscn); F6
+## there comes back to a new run.
 extends Node3D
+
+const RANGE_SCENE := "res://range.tscn"
+const RANGE_ACTION := &"range_toggle"
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CAMERA_SCENE := preload("res://camera/camera_rig.tscn")
@@ -104,6 +109,14 @@ func _ready() -> void:
 	# In the log on purpose: a bug report with this line can be replayed.
 	print("run started: seed=%d" % run_seed)
 	director.begin(run_seed)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(RANGE_ACTION):
+		get_viewport().set_input_as_handled()
+		# The run ends as a session switch would end it: the log keeps what was played.
+		run_log.end_for_session()
+		get_tree().change_scene_to_file(RANGE_SCENE)
 
 
 ## Reloads the scene and starts a run with `run_seed` (0 = a random seed).
