@@ -41,6 +41,8 @@ extends Resource
 ## inner face of a wall, and what each is (EntryPoint.KIND_*).
 @export var entry_points: PackedVector2Array = PackedVector2Array()
 @export var entry_kinds: Array[StringName] = []
+## No more ways in than this are used at once by a wave (the corridor: 2); 0: any.
+@export var ways_at_once: int = 0
 
 ## A point this close to an edge of the room counts as lying on that wall.
 const EDGE_EPS := 0.01
@@ -58,6 +60,18 @@ func inward_normal(point: Vector2) -> Vector2:
 		return Vector2(0.0, -signf(point.y))
 	if absf(absf(point.x) - half.x) <= EDGE_EPS and absf(point.y) <= half.y + EDGE_EPS:
 		return Vector2(-signf(point.x), 0.0)
+	# The face of an obstacle that is a wall inside the room (the corridor's): out of it.
+	for rect in obstacles:
+		if not rect.grow(EDGE_EPS).has_point(point):
+			continue
+		if absf(point.x - rect.position.x) <= EDGE_EPS and point.y > rect.position.y and point.y < rect.end.y:
+			return Vector2(-1.0, 0.0)
+		if absf(point.x - rect.end.x) <= EDGE_EPS and point.y > rect.position.y and point.y < rect.end.y:
+			return Vector2(1.0, 0.0)
+		if absf(point.y - rect.position.y) <= EDGE_EPS and point.x > rect.position.x and point.x < rect.end.x:
+			return Vector2(0.0, -1.0)
+		if absf(point.y - rect.end.y) <= EDGE_EPS and point.x > rect.position.x and point.x < rect.end.x:
+			return Vector2(0.0, 1.0)
 	return Vector2.ZERO
 
 

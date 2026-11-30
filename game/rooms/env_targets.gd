@@ -281,6 +281,11 @@ static func _wall_side(layout: RoomLayout, rect: Rect2) -> Vector2:
 		return Vector2(-1.0, 0.0)
 	if absf(rect.end.y - half.y) < 0.01:
 		return Vector2(0.0, -1.0)
+	# At the face of a wall inside the room (the corridor's): the way out of that wall.
+	for edge in [Vector2(rect.end.x, rect.get_center().y), Vector2(rect.position.x, rect.get_center().y)]:
+		var inward := layout.inward_normal(edge)
+		if inward != Vector2.ZERO:
+			return inward
 	return Vector2(0.0, 1.0)
 
 

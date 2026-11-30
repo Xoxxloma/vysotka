@@ -38,6 +38,8 @@ func test_no_sign_goes_under_the_room_line() -> bool:
 	for id in RoomTemplates.FIGHT_IDS:
 		waves.stop()
 		arena.build(RoomTemplates.make(id, false))
+		# As main.gd does for every room: the camera goes as far as this room lets it.
+		rig.set_bounds(Stage.camera_bounds(arena.get_bounds()))
 		var doors := arena.get_doors()
 		if doors.size() >= 2:
 			doors[0].open(Door.KIND_REST, RunDirector.LABEL_REST % [30, 25])

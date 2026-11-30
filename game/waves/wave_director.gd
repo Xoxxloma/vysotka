@@ -306,7 +306,9 @@ func _spawn_wave(wave: WaveDef) -> void:
 
 ## The ways in of the room the enemies may come through now: not nearer to the
 ## target than `wave/entry_min_distance` (with none, the farthest one), in a seeded
-## random order. Empty when the room has none.
+## random order. Empty when the room has none. A room that lets enemies in by no
+## more than RoomLayout.ways_at_once ways at once (the corridor) gives the ways
+## still letting some in first, and new ones only up to that many in use.
 func _ways_in() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if _arena == null or not _arena.has_method(&"entry_points"):
@@ -335,7 +337,34 @@ func _ways_in() -> Array[Dictionary]:
 		var swap := out[i]
 		out[i] = out[j]
 		out[j] = swap
-	return out
+	var limit: int = _arena.layout.ways_at_once if _arena.layout != null else 0
+	if limit <= 0 or out.is_empty():
+		return out
+	var busy := _busy_ways()
+	var kept: Array[Dictionary] = []
+	for way in out:
+		if busy.has(way["index"]):
+			kept.append(way)
+	var room := limit - busy.size()
+	for way in out:
+		if room <= 0:
+			break
+		if not busy.has(way["index"]):
+			kept.append(way)
+			room -= 1
+	# Every way in use is too near the hero now: one new one all the same.
+	if kept.is_empty():
+		kept.append(out[0])
+	return kept
+
+
+## The ways in that still have enemies to let in (index -> true).
+func _busy_ways() -> Dictionary:
+	var busy := {}
+	for pending in _pending:
+		if pending.has("way"):
+			busy[pending["way"]["index"]] = true
+	return busy
 
 
 ## Sends the enemies of wave `member_of` through the room's ways in: each way is

@@ -85,8 +85,8 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 		holder.name = "Obstacle%d" % index
 		look.add_child(holder)
 		var kind := layout.obstacle_kind(index)
-		if kind == RoomTemplates.PILLAR:
-			# A column of the walls' concrete: the grey box painted, up to the ceiling.
+		if kind == RoomTemplates.PILLAR or kind == CorridorTemplate.WALL:
+			# A column of the walls' concrete (or the corridor's wall): the grey box painted, up to the ceiling.
 			placed += _pillar(holder, body, rect)
 			continue
 		holder.add_child(_plinth(rect))

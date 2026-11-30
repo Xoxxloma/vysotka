@@ -176,8 +176,8 @@ func test_the_obstacles_are_junk_on_a_plinth() -> bool:
 			check(holder != null, "%s: dressed" % label)
 			if holder == null:
 				continue
-			if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
-				# Task 3: a column of the walls' concrete, up to the ceiling.
+			if layout.obstacle_kind(index) == RoomTemplates.PILLAR or layout.obstacle_kind(index) == CorridorTemplate.WALL:
+				# Task 3: a column of the walls' concrete, up to the ceiling (the corridor's walls too).
 				for node in body.find_children("*", "MeshInstance3D", false, false):
 					var box := node as MeshInstance3D
 					check(box.visible and box.material_override == RoomLook.wall_material(), "%s: a column of the walls' concrete" % label)

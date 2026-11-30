@@ -11,6 +11,7 @@ extends RefCounted
 ## Rooms with a lift shaft: the ones fights are held in.
 const FIGHT_IDS: Array[StringName] = [
 	&"open", &"pillars", &"block", &"lanes", &"courtyard", &"bunkers", &"pillar_hall", &"kitchen",
+	&"corridor",
 ]
 const SHAFT_SIZE := Vector2(3.0, 3.0)
 ## Two door places stand this far apart; the first is the middle of the far wall.
@@ -26,11 +27,12 @@ const SHAFT_X: Dictionary[StringName, float] = {
 	&"bunkers": -7.0,
 	&"pillar_hall": 10.5,
 	&"kitchen": 10.0,
+	&"corridor": CorridorTemplate.SHAFT_X,
 }
 
 const IDS: Array[StringName] = [
 	&"open", &"pillars", &"hall", &"block", &"lanes", &"courtyard", &"split", &"bunkers",
-	&"pillar_hall", &"kitchen",
+	&"pillar_hall", &"kitchen", &"corridor",
 ]
 ## The obstacle kinds of a room (RoomLayout.obstacle_kinds).
 const PILLAR := &"pillar"
@@ -40,6 +42,9 @@ const TABLE := &"table"
 ## A fresh layout for `id`; `mirrored` flips it left-right.
 static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 	var layout: RoomLayout
+	# The long corridor lays its own walls, ways in and hazards (CorridorTemplate).
+	if id == CorridorTemplate.ID:
+		return CorridorTemplate.make(mirrored)
 	match id:
 		&"open":
 			layout = _room(id, Vector2(24.0, 14.0), [
