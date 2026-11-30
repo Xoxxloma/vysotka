@@ -28,7 +28,7 @@ var tag: StringName = &""
 var true_damage: bool = false
 ## True: the hit never kills, it leaves 1 hp.
 var non_lethal: bool = false
-## True: a tick of a lasting harm, such as the thrower's fire puddle (rules §7).
+## True: a tick of a lasting harm (a puddle of fire, a beam: rules §7 had one in D-038).
 ## It goes past every invulnerability, as the shock of a glitch does, and starts
 ## none; the casing does not absorb it; it asks for no hit-stop or shake. What
 ## the player takes is still divided by the psychosis bonus.
