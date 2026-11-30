@@ -23,8 +23,9 @@
 ##   creeps {poised (how many times a creep turned hard, rules 2.4),
 ##     hits_while_poised (the hero's blows that found one hard)};
 ##   flow {alive_median, alive_max (enemies past their spawn marks, sampled every
-##     FLOW_SAMPLE_SEC of a fight), idle_sec (no enemy within IDLE_RADIUS and no
-##     action for IDLE_AFTER_SEC)}.
+##     FLOW_SAMPLE_SEC of a fight), waiting_median, waiting_max (of them, the
+##     ones waiting for an attack token, rules 7.3), idle_sec (no enemy within
+##     IDLE_RADIUS and no action for IDLE_AFTER_SEC)}.
 ## Death: enemies_within_3m, hp_lost_3s. Run: first_use_sec {grab, throw,
 ## throw_env, shield, dash_strike}: seconds from the start of the run to the
 ## first time; -1: never.
@@ -67,6 +68,7 @@ var _hits_at: Array[float] = []
 ## (seconds, health lost) of the hero's last few seconds.
 var _losses: Array[Vector2] = []
 var _flow_samples: Array[int] = []
+var _waiting_samples: Array[int] = []
 var _flow_left: float = 0.0
 ## Enemy instance id -> when it was first seen on its feet (this room).
 var _seen_at: Dictionary[int, float] = {}
@@ -122,6 +124,7 @@ func begin_room() -> void:
 	_streak_last = -1.0
 	_last_kind = ""
 	_flow_samples.clear()
+	_waiting_samples.clear()
 	_flow_left = 0.0
 	_seen_at.clear()
 	_alive_healers.clear()
@@ -145,6 +148,11 @@ func tick(delta: float, fighting: bool) -> void:
 	if _flow_left <= 0.0:
 		_flow_left += FLOW_SAMPLE_SEC
 		_flow_samples.append(enemies.size())
+		var waiting := 0
+		for enemy in enemies:
+			if enemy.has_method(&"is_waiting_for_token") and enemy.call(&"is_waiting_for_token"):
+				waiting += 1
+		_waiting_samples.append(waiting)
 	if clock - _last_action_at >= IDLE_AFTER_SEC and not _enemy_within(enemies, IDLE_RADIUS):
 		_room["idle_sec"] += delta
 
@@ -166,9 +174,13 @@ func room_record() -> Dictionary:
 	healers["healed"] = _round(healers["healed"])
 	var sorted := _flow_samples.duplicate()
 	sorted.sort()
+	var waiting := _waiting_samples.duplicate()
+	waiting.sort()
 	out["flow"] = {
 		"alive_median": 0.0 if sorted.is_empty() else _round(_median(sorted)),
 		"alive_max": 0 if sorted.is_empty() else sorted[-1],
+		"waiting_median": 0.0 if waiting.is_empty() else _round(_median(waiting)),
+		"waiting_max": 0 if waiting.is_empty() else waiting[-1],
 		"idle_sec": out["idle_sec"],
 	}
 	out.erase("idle_sec")

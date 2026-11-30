@@ -7,7 +7,7 @@
 class_name CreepLook
 extends CharacterVisual
 
-enum Mode { MOVE, WINDUP, LUNGE, RECOVERY, STUN, HELD, THROWN }
+enum Mode { MOVE, WINDUP, LUNGE, RECOVERY, STUN, HELD, THROWN, FEINT }
 
 const ATTACK := "Thrust_Slash"
 const HIT := "BeHit_FlyUp"
@@ -19,6 +19,8 @@ const RECOVERY_END := 1.35
 ## BeHit_FlyUp: up in the air till FALL_FROM, on the floor by DOWN_AT.
 const FALL_FROM := 0.55
 const DOWN_AT := 0.75
+## A feint: the end of the windup, played fast.
+const FEINT_FROM := 0.3
 const FALL_SEC := 0.2
 const THROWN_SEC := 0.45
 ## The way back after the lunge, when the creep's own rest is shorter or longer.
@@ -51,6 +53,8 @@ func _mode_of(creep: Creep) -> Mode:
 			return Mode.LUNGE
 		Creep.State.RECOVERY:
 			return Mode.RECOVERY
+		Creep.State.FEINT:
+			return Mode.FEINT
 	return Mode.MOVE
 
 
@@ -63,6 +67,9 @@ func _enter(creep: Creep) -> void:
 			play_action(ATTACK, creep.tune(&"creep/lunge_duration"), WINDUP_END, LUNGE_END, INF)
 		Mode.RECOVERY:
 			play_action(ATTACK, RECOVERY_SEC, LUNGE_END, RECOVERY_END)
+		Mode.FEINT:
+			# The blade drawn back in a hurry, and dropped: a bluff.
+			play_action(ATTACK, Creep.FEINT_HOP_SEC + Creep.FEINT_BACK_SEC, FEINT_FROM, WINDUP_END)
 		Mode.STUN:
 			play_action(HIT, FALL_SEC, FALL_FROM, DOWN_AT, INF)
 		Mode.THROWN:

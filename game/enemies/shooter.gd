@@ -16,6 +16,10 @@
 ## target, within its band. The first burst comes `shooter/first_shot` after
 ## its spawn mark at the earliest. Stunned, grabbed or thrown, the attack is
 ## dropped. It can be grabbed.
+##
+## Attack tokens (rules 7.3, task 2 step 4): it aims only with a shot token
+## (AttackTokens, `ai/shot_tokens` at once: one burst at a time) and gives it
+## back as its burst is over or dropped; without one it keeps moving.
 class_name Shooter
 extends Enemy
 
@@ -183,7 +187,7 @@ func _tick(delta: float) -> void:
 		State.MOVE:
 			_ready_in = maxf(_ready_in - delta, 0.0)
 			var clear := _move(delta)
-			if _ready_in <= 0.0 and clear:
+			if _ready_in <= 0.0 and clear and AttackTokens.take(target, AttackTokens.SHOT, self):
 				_enter(State.AIM)
 		State.AIM:
 			stop()
@@ -214,6 +218,9 @@ func _tick(delta: float) -> void:
 
 func _enter(next: State) -> void:
 	state = next
+	# The token is the burst's: out of the aim and the burst it goes back.
+	if next != State.AIM and next != State.BURST:
+		AttackTokens.release(self)
 	match next:
 		State.MOVE:
 			telegraph.clear()

@@ -250,3 +250,24 @@ func test_the_flow_of_enemies_and_idle_time() -> bool:
 	_metrics.tick(0.5, true)
 	check_near(_metrics.room_record()["flow"]["idle_sec"], 0.5, "idle before the punch, not in the second after it", 0.01)
 	return true
+
+
+func test_how_many_wait_for_a_token() -> bool:
+	_begin()
+	Tuning.add_modifier(&"test_fight_metrics_tokens", &"ai/melee_tokens", Tuning.Op.SET, 1.0)
+	_player.control_enabled = false
+	var creeps: Array[Creep] = []
+	for i in 3:
+		var creep := CREEP_SCENE.instantiate() as Creep
+		creep.setup(_player, null)
+		creep.position = Vector3(cos(TAU * i / 3.0), 0.0, sin(TAU * i / 3.0)) * 2.5
+		add_node(creep)
+		creeps.append(creep)
+	for i in 90:
+		await physics_frames(1)
+		_metrics.tick(1.0 / 60.0, true)
+	var flow: Dictionary = _metrics.room_record()["flow"]
+	Tuning.remove_modifiers(&"test_fight_metrics_tokens")
+	check(flow["waiting_max"] >= 2, "one token for three creeps: two wait, %d at most" % flow["waiting_max"])
+	check(flow["waiting_median"] >= 1.0, "and most of the time: median %.1f" % flow["waiting_median"])
+	return true

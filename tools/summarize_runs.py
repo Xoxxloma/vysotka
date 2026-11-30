@@ -290,14 +290,18 @@ def stage_a(groups: dict[tuple[str, str], list[dict]], keys: list[tuple[str, str
         if not rooms:
             continue
         medians = [room["flow"]["alive_median"] for room in rooms]
+        waiting = [room["flow"].get("waiting_median", 0.0) for room in rooms]
         idle = sum(room["flow"]["idle_sec"] for room in rooms)
         minutes = fight_minutes(rooms)
         rows.append([key[0], key[1], median(medians), str(max(room["flow"]["alive_max"] for room in rooms)),
+                     median(waiting), str(max(room["flow"].get("waiting_max", 0) for room in rooms)),
                      num(idle, 0), "—" if minutes <= 0 else num(idle / minutes)])
     parts.append(table(
         "Этап A: поток",
-        ["Сессия", "Игрок", "Врагов на ногах, медиана", "Больше всего", "Простоя, с", "Простоя в минуту боя, с"], rows,
-        "Простой — ни одного врага в 6 м и ни одного действия героя за последнюю секунду.",
+        ["Сессия", "Игрок", "Врагов на ногах, медиана", "Больше всего", "Ждут жетона, медиана", "Ждут, больше всего",
+         "Простоя, с", "Простоя в минуту боя, с"], rows,
+        "Простой — ни одного врага в 6 м и ни одного действия героя за последнюю секунду. Ждут жетона — кружат без "
+        "права атаки (§7.3).",
     ))
 
     # Deaths and restarts.

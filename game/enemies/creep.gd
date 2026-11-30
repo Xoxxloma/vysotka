@@ -3,6 +3,12 @@
 ## damages what its arc sweeps over. A punch of the player during the windup or
 ## the lunge cancels the attack and stuns it for `creep/stagger`.
 ##
+## Attack tokens (rules 7.3, task 2 step 4): it attacks only with a melee token
+## (AttackTokens, `ai/melee_tokens` at once) and gives it back as its attack is
+## over or cut. Without one it circles the hero `ai/circle_min`-`ai/circle_max`
+## away, working round to his back, and now and then feints: a hop at him and
+## back, no zone on the floor, no damage.
+##
 ## Poise (rules 2.4, task 2, A3): a creep whose attack was cut
 ## `creep/poise_staggers` times within `creep/poise_window` seconds turns hard
 ## for `creep/poise_sec`: a punch (the strike out of a dash too) no longer cuts
@@ -15,7 +21,7 @@
 class_name Creep
 extends Enemy
 
-enum State { IDLE, CHASE, WINDUP, LUNGE, RECOVERY }
+enum State { IDLE, CHASE, WINDUP, LUNGE, RECOVERY, CIRCLE, FEINT }
 
 const TUNING: Dictionary[StringName, float] = {
 	&"creep/hp": 30.0,
@@ -35,6 +41,18 @@ const TUNING: Dictionary[StringName, float] = {
 	&"creep/knockback": 4.0,
 }
 const TIMER_EPSILON := 0.00001
+## Circling without a token: how much of its speed, how far round it steps at a
+## time (radians), the spread of the creeps round the hero's back.
+const CIRCLE_PACE := 0.6
+const CIRCLE_STEP := 0.6
+const BACK_SPREAD := 0.45
+## A feint: every FEINT_EVERY..+FEINT_SPREAD s while circling, a hop of
+## FEINT_HOP_SEC at FEINT_SPEED towards the hero and FEINT_BACK_SEC back.
+const FEINT_EVERY := 1.4
+const FEINT_SPREAD := 1.2
+const FEINT_SPEED := 7.0
+const FEINT_HOP_SEC := 0.15
+const FEINT_BACK_SEC := 0.2
 ## The shake of a hard creep (metres) and the flash as it turns.
 const POISE_SHAKE := 0.05
 const POISE_FLASH_SEC := 0.18
@@ -56,6 +74,10 @@ var _poise_left: float = 0.0
 var _cut_at: Array[float] = []
 var _clock: float = 0.0
 var _visual_home: Vector3 = Vector3.ZERO
+var _feint_in: float = 0.0
+## Fixed per creep: where round the hero's back it heads, how far out it circles.
+var _back_slot: float = 0.0
+var _ring_share: float = 0.5
 var _danger_material: StandardMaterial3D
 
 
@@ -66,6 +88,13 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	telegraph = make_telegraph()
+	for key: StringName in AttackTokens.TUNING:
+		AttackTokens.tune(key)
+	# Its own place round the hero, from its id: no part of the run's chance.
+	var seed_value := float(get_instance_id() % 7919)
+	_back_slot = (fposmod(seed_value * 0.618034, 1.0) - 0.5) * 2.0 * BACK_SPREAD * 2.0
+	_ring_share = fposmod(seed_value * 0.414214, 1.0)
+	_feint_in = FEINT_EVERY + fposmod(seed_value * 0.732051, 1.0) * FEINT_SPREAD
 	if visual != null:
 		_visual_home = visual.position
 	_danger_material = StandardMaterial3D.new()
@@ -101,6 +130,11 @@ func _tuning() -> Dictionary[StringName, float]:
 	return TUNING
 
 
+## True while it waits for a token: circling or feinting.
+func is_waiting_for_token() -> bool:
+	return state == State.CIRCLE or state == State.FEINT
+
+
 ## Seconds of the windup left; 0 outside the windup.
 func windup_left() -> float:
 	return maxf(_state_left, 0.0) if state == State.WINDUP else 0.0
@@ -130,6 +164,10 @@ func _tick(delta: float) -> void:
 		State.RECOVERY:
 			if _timer_done(delta):
 				_enter(State.CHASE)
+		State.CIRCLE:
+			_circle(delta)
+		State.FEINT:
+			_feint(delta)
 
 
 func _on_hit_taken(hit: HitInfo) -> void:
@@ -169,11 +207,19 @@ func _interrupt() -> void:
 
 func _enter(next: State) -> void:
 	state = next
+	# The token is the attack's: out of the windup and the lunge it goes back.
+	if next != State.WINDUP and next != State.LUNGE:
+		AttackTokens.release(self)
 	match next:
-		State.IDLE, State.CHASE:
+		State.IDLE, State.CHASE, State.CIRCLE:
 			stop()
 			telegraph.clear()
 			separation_enabled = true
+		State.FEINT:
+			stop()
+			telegraph.clear()
+			face(direction_to_target())
+			_state_left = FEINT_HOP_SEC + FEINT_BACK_SEC
 		State.WINDUP:
 			stop()
 			separation_enabled = false
@@ -202,14 +248,67 @@ func _enter(next: State) -> void:
 
 
 func _chase(delta: float) -> void:
-	if distance_to_target() <= tune(&"creep/attack_range") and has_clear_line(target.global_position):
-		_enter(State.WINDUP)
+	var distance := distance_to_target()
+	if distance <= tune(&"creep/attack_range") and has_clear_line(target.global_position):
+		# The attack needs a token (rules 7.3); without one it circles.
+		_enter(State.WINDUP if AttackTokens.take(target, AttackTokens.MELEE, self) else State.CIRCLE)
+		return
+	if distance <= AttackTokens.tune(&"ai/circle_max") and not AttackTokens.available(target, AttackTokens.MELEE):
+		_enter(State.CIRCLE)
 		return
 	walk_to(target.global_position, tune(&"creep/speed") * pace(), delta)
 	if move_velocity.length_squared() > 0.0001:
 		face(move_velocity)
 	else:
 		face(direction_to_target())
+
+
+## Without a token: round the hero towards his back, 3-4 m away, now and then a
+## feint. A token free again sends it in.
+func _circle(delta: float) -> void:
+	if AttackTokens.available(target, AttackTokens.MELEE):
+		_enter(State.CHASE)
+		return
+	var hero := flat(target.global_position)
+	var offset := flat(global_position) - hero
+	var radius := lerpf(AttackTokens.tune(&"ai/circle_min"), AttackTokens.tune(&"ai/circle_max"), _ring_share)
+	_feint_in -= delta
+	if _feint_in <= 0.0 and offset.length() <= radius + 0.5:
+		_feint_in = FEINT_EVERY + fposmod(_clock * 0.618034, 1.0) * FEINT_SPREAD
+		_enter(State.FEINT)
+		return
+	var at := atan2(offset.z, offset.x) if offset.length() > 0.05 else 0.0
+	var back := -_hero_facing()
+	var wanted := atan2(back.z, back.x) + _back_slot
+	var turn := wrapf(wanted - at, -PI, PI)
+	var step := clampf(turn, -CIRCLE_STEP, CIRCLE_STEP)
+	var goal := hero + Vector3(cos(at + step), 0.0, sin(at + step)) * radius
+	if flat_distance(goal, global_position) > 0.2:
+		walk_to(goal, tune(&"creep/speed") * pace() * CIRCLE_PACE, delta)
+	else:
+		stop()
+	face(direction_to_target())
+
+
+## A feint: a hop at the hero and back, no zone, no damage.
+func _feint(delta: float) -> void:
+	var toward := direction_to_target()
+	face(toward)
+	var hopping := _state_left > FEINT_BACK_SEC
+	move_velocity = toward * (FEINT_SPEED if hopping else -FEINT_SPEED * FEINT_HOP_SEC / FEINT_BACK_SEC)
+	if _timer_done(delta):
+		_enter(State.CIRCLE)
+
+
+## Where the hero looks: his aim, else from him to this creep reversed.
+func _hero_facing() -> Vector3:
+	if target.has_method(&"get_aim_direction"):
+		var aim: Vector3 = target.call(&"get_aim_direction")
+		aim.y = 0.0
+		if aim.length() > 0.05:
+			return aim.normalized()
+	var to_me := flat(global_position) - flat(target.global_position)
+	return -to_me.normalized() if to_me.length() > 0.05 else Vector3.FORWARD
 
 
 ## Damages each player hurtbox inside the arc in front of the creep, once per attack.
