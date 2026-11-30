@@ -256,7 +256,8 @@ func _shock(taken: Enemy) -> void:
 func _explode(blame_kind: StringName, blame_source: Node) -> void:
 	_gone = true
 	_body.visible = false
-	_edge.visible = false
+	if _edge != null:
+		_edge.visible = false
 	var here := global_position
 	var radius := tuned(&"env/barrel_radius")
 	for box in _hurtboxes(Layers.PLAYER_HURTBOX | Layers.ENEMY_HURTBOX, radius):
@@ -352,16 +353,18 @@ func _build() -> void:
 		_body = _box(_size)
 	_body.position = Vector3(0.0, _lift, 0.0 if kind == KIND_BARREL else _size.z * 0.5)
 	add_child(_body)
-	# The shaft's edge round it: on the wall, or on the floor round a barrel.
-	var framed := Vector2(BARREL_EDGE, BARREL_EDGE) if kind == KIND_BARREL else Vector2(_size.x, _size.y)
-	_edge = EnvTargets.striped_frame(framed, EDGE_BAR, EDGE_DEPTH)
-	_edge.name = "Edge"
-	if kind == KIND_BARREL:
-		_edge.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
-		_edge.position = Vector3(0.0, EDGE_DEPTH * 0.5, 0.0)
-	else:
-		_edge.position = Vector3(0.0, _lift + _size.y * 0.5, EDGE_DEPTH * 0.5)
-	add_child(_edge)
+	# Task 4: a hazard reads as a thing (it sparks, it hisses, its fuse glows),
+	# no striped frame round it; without its model the grey stand-in keeps one.
+	if _body.name == "Stand-in":
+		var framed := Vector2(BARREL_EDGE, BARREL_EDGE) if kind == KIND_BARREL else Vector2(_size.x, _size.y)
+		_edge = EnvTargets.striped_frame(framed, EDGE_BAR, EDGE_DEPTH)
+		_edge.name = "Edge"
+		if kind == KIND_BARREL:
+			_edge.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
+			_edge.position = Vector3(0.0, EDGE_DEPTH * 0.5, 0.0)
+		else:
+			_edge.position = Vector3(0.0, _lift + _size.y * 0.5, EDGE_DEPTH * 0.5)
+		add_child(_edge)
 	if kind == KIND_PANEL or kind == KIND_BARREL:
 		var spark_material := _glow(COLOR_SPARK)
 		for index in (SPARKS if kind == KIND_PANEL else 2):

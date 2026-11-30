@@ -37,7 +37,7 @@ func test_every_template_has_four_to_six_ways_in() -> bool:
 				elif inward.y < -0.5:
 					check_eq(kind, EntryPoint.KIND_FRONT, "%s: the near wall's is the front door" % label)
 				else:
-					check(kind == EntryPoint.KIND_DOOR or kind == EntryPoint.KIND_CHUTE, "%s: a side wall's is a door or a chute" % label)
+					check(kind == EntryPoint.KIND_DOOR or kind == EntryPoint.KIND_CHUTE or kind == EntryPoint.KIND_BREACH, "%s: a side wall's is a door, a chute or a breach (task 4)" % label)
 				check(layout.is_free(at + inward * EntryPoint.DEPTH, 0.45), "%s: the floor in front of %s is free" % [label, at])
 				for door in layout.doors:
 					check(door.distance_to(at) >= 2.5, "%s: clear of the doors out" % label)

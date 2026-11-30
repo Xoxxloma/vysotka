@@ -31,6 +31,16 @@ const SEED := 1952
 const PILLAR_HEIGHT := 3.0
 ## A kitchen table takes about this much of its row.
 const TABLE_CELL := 1.25
+## Task 4: an obstacle of kind "props:<model>[,<model>...]" is those things, side
+## by side along its longer side, turned by its yaw; a few turned a little more
+## (THINGS_JITTER degrees): a pile, not a row.
+const THINGS_PREFIX := "props:"
+const THINGS_JITTER := 9.0
+## The scaffolding: poles this thick, planks at these heights.
+const SCAFFOLD_POLE := 0.07
+const SCAFFOLD_DECKS: Array[float] = [1.2, 2.4]
+const COLOR_SCAFFOLD := Color(0.42, 0.4, 0.37)
+const COLOR_PLANK := Color(0.45, 0.4, 0.33)
 ## A gas cylinder this near a row puts its stove next to it.
 const GAS_BY_ROW := 1.0
 ## The junk: name -> height it really has (m), how often it is chosen, how
@@ -85,6 +95,15 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 		holder.name = "Obstacle%d" % index
 		look.add_child(holder)
 		var kind := layout.obstacle_kind(index)
+		if String(kind).begins_with(THINGS_PREFIX) or kind == PlaceRooms.SCAFFOLD:
+			# Task 4: the obstacle is a thing of the place (or the scaffolding), no plinth.
+			for node in body.find_children("*", "MeshInstance3D", false, false):
+				(node as MeshInstance3D).visible = false
+			if kind == PlaceRooms.SCAFFOLD:
+				placed += _scaffold(holder, rect)
+			else:
+				placed += _things(holder, rect, String(kind).trim_prefix(THINGS_PREFIX).split(","), layout.obstacle_yaw(index), layout.obstacle_height, index)
+			continue
 		if kind == RoomTemplates.PILLAR or kind == CorridorTemplate.WALL:
 			# A column of the walls' concrete (or the corridor's wall): the grey box painted, up to the ceiling.
 			# The corridor's walls cast no shadow of the moon: one 3 m high
@@ -218,6 +237,91 @@ static func _tables(holder: Node3D, rect: Rect2, top: float, barrels: PackedVect
 		holder.add_child(prop)
 		placed += 1
 	return placed
+
+
+## The things `names` of an obstacle, side by side along the longer side of
+## `rect`, each fitted to its share of it and no taller than `top`, the group
+## turned by `yaw_deg` round the middle. Returns the things placed.
+static func _things(holder: Node3D, rect: Rect2, names: PackedStringArray, yaw_deg: float, top: float, index: int) -> int:
+	var along_x := rect.size.x >= rect.size.y
+	var length := rect.size.x if along_x else rect.size.y
+	var width := rect.size.y if along_x else rect.size.x
+	var cell := length / maxf(names.size(), 1.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([SEED, index, rect])
+	var group := Node3D.new()
+	group.name = "Things"
+	group.position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
+	group.rotation.y = deg_to_rad(-yaw_deg)
+	holder.add_child(group)
+	var placed := 0
+	for i in names.size():
+		var name := names[i]
+		if scene_of(name) == null:
+			continue
+		var box := bounds_of(name)
+		var offset := -length * 0.5 + (float(i) + 0.5) * cell
+		var centre := Vector2(offset, 0.0) if along_x else Vector2(0.0, offset)
+		var yaw := 0.0 if (box.size.x >= box.size.z) == along_x else PI * 0.5
+		var footprint := Vector2(box.size.x, box.size.z) if yaw == 0.0 else Vector2(box.size.z, box.size.x)
+		var room := Vector2(cell, width) if along_x else Vector2(width, cell)
+		var scale := minf(room.x * FILL / maxf(footprint.x, 0.001), room.y * FILL / maxf(footprint.y, 0.001))
+		scale = minf(scale, top / maxf(box.size.y, 0.001))
+		if names.size() > 1:
+			yaw += deg_to_rad(rng.randf_range(-THINGS_JITTER, THINGS_JITTER))
+		var prop := scene_of(name).instantiate() as Node3D
+		prop.scale = Vector3.ONE * scale
+		prop.rotation.y = yaw
+		var shift := Basis(Vector3.UP, yaw) * Vector3(-box.get_center().x, 0.0, -box.get_center().z) * scale
+		prop.position = Vector3(centre.x + shift.x, -box.position.y * scale, centre.y + shift.z)
+		group.add_child(prop)
+		placed += 1
+	return placed
+
+
+## The scaffolding of the brigade: poles at its corners and every 2 m, planks
+## at SCAFFOLD_DECKS, a diagonal brace. Returns 1.
+static func _scaffold(holder: Node3D, rect: Rect2) -> int:
+	var pole_material := StandardMaterial3D.new()
+	pole_material.albedo_color = COLOR_SCAFFOLD
+	pole_material.metallic = 0.5
+	pole_material.roughness = 0.5
+	var plank_material := StandardMaterial3D.new()
+	plank_material.albedo_color = COLOR_PLANK
+	plank_material.roughness = 0.9
+	var top := SCAFFOLD_DECKS[SCAFFOLD_DECKS.size() - 1] + 0.9
+	var bays := maxi(1, roundi(rect.size.x / 2.0))
+	for i in bays + 1:
+		var x := rect.position.x + rect.size.x * float(i) / bays
+		for y: float in [rect.position.y + 0.1, rect.end.y - 0.1]:
+			var pole := CylinderMesh.new()
+			pole.top_radius = SCAFFOLD_POLE
+			pole.bottom_radius = SCAFFOLD_POLE
+			pole.height = top
+			pole.material = pole_material
+			var mesh := MeshInstance3D.new()
+			mesh.mesh = pole
+			mesh.position = Vector3(x, top * 0.5, y)
+			holder.add_child(mesh)
+	for height in SCAFFOLD_DECKS:
+		var plank := BoxMesh.new()
+		plank.size = Vector3(rect.size.x, 0.05, rect.size.y - 0.1)
+		plank.material = plank_material
+		var deck := MeshInstance3D.new()
+		deck.mesh = plank
+		deck.position = Vector3(rect.get_center().x, height, rect.get_center().y)
+		holder.add_child(deck)
+	var brace := CylinderMesh.new()
+	brace.top_radius = SCAFFOLD_POLE * 0.7
+	brace.bottom_radius = SCAFFOLD_POLE * 0.7
+	brace.height = Vector2(rect.size.x, SCAFFOLD_DECKS[0]).length()
+	brace.material = pole_material
+	var diagonal := MeshInstance3D.new()
+	diagonal.mesh = brace
+	diagonal.position = Vector3(rect.get_center().x, SCAFFOLD_DECKS[0] * 0.5, rect.end.y - 0.1)
+	diagonal.rotation.z = atan2(rect.size.x, SCAFFOLD_DECKS[0])
+	holder.add_child(diagonal)
+	return 1
 
 
 static func _plinth(rect: Rect2) -> MeshInstance3D:

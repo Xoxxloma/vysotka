@@ -11,7 +11,7 @@ extends RefCounted
 ## Rooms with a lift shaft: the ones fights are held in.
 const FIGHT_IDS: Array[StringName] = [
 	&"open", &"pillars", &"block", &"lanes", &"courtyard", &"bunkers", &"pillar_hall", &"kitchen",
-	&"corridor", &"gallery",
+	&"corridor", &"gallery", &"kitchen_v2", &"pillar_hall_v2", &"gallery_v2",
 ]
 const SHAFT_SIZE := Vector2(3.0, 3.0)
 ## Two door places stand this far apart; the first is the middle of the far wall.
@@ -29,11 +29,15 @@ const SHAFT_X: Dictionary[StringName, float] = {
 	&"kitchen": 10.0,
 	&"corridor": CorridorTemplate.SHAFT_X,
 	&"gallery": 12.0,
+	&"kitchen_v2": PlaceRooms.SHAFT_X[&"kitchen_v2"],
+	&"pillar_hall_v2": PlaceRooms.SHAFT_X[&"pillar_hall_v2"],
+	&"gallery_v2": PlaceRooms.SHAFT_X[&"gallery_v2"],
 }
 
 const IDS: Array[StringName] = [
 	&"open", &"pillars", &"hall", &"block", &"lanes", &"courtyard", &"split", &"bunkers",
 	&"pillar_hall", &"kitchen", &"corridor", &"gallery",
+	&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2",
 ]
 ## The obstacle kinds of a room (RoomLayout.obstacle_kinds).
 const PILLAR := &"pillar"
@@ -46,6 +50,9 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 	# The long corridor lays its own walls, ways in and hazards (CorridorTemplate).
 	if id == CorridorTemplate.ID:
 		return CorridorTemplate.make(mirrored)
+	# The rooms of task 4 made as places lay their own things, ways in and hazards.
+	if PlaceRooms.IDS.has(id):
+		return PlaceRooms.make(id, mirrored)
 	match id:
 		&"open":
 			layout = _room(id, Vector2(24.0, 14.0), [

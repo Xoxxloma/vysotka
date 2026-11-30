@@ -154,6 +154,7 @@ static func dress(arena: Arena) -> void:
 	_tubes(look, layout)
 	_wall_tubes(look, layout)
 	ObstacleLook.dress(layout, geometry, look)
+	PlaceLook.dress(layout, look)
 	ShaftLook.dress(layout, geometry, look)
 	var doors := arena.get_doors()
 	for index in doors.size():

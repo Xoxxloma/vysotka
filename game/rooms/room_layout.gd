@@ -43,6 +43,17 @@ extends Resource
 ## too, rules §2.17), the hero on a dash or a push (§2.13). Hazards of the room
 ## (EnvTargets counts them).
 @export var drops: Array[Rect2] = []
+## Task 4, the rooms made as places (PlaceRooms): the yaw (degrees) each
+## obstacle's things are turned by (0 past the end of the list); patches of
+## other floor coverings, {rect, surface: "parquet" | "linoleum" | "concrete"};
+## decals on the floor, {at, size, kind: "puddle" | "debris", yaw}; things with
+## no body, {kind: "model" (model, at, yaw, height) | "laundry" (from, to,
+## height) | "windows" (wall, from, to, count) | "railing" (y, from, to) |
+## "outside_light" (y, from, to)}. Only the look reads them.
+@export var obstacle_yaws: Array[float] = []
+@export var floor_patches: Array[Dictionary] = []
+@export var decals: Array[Dictionary] = []
+@export var decor: Array[Dictionary] = []
 ## The ways in from the world (rules §8, A4; laid by EntryPoints): points on the
 ## inner face of a wall, and what each is (EntryPoint.KIND_*).
 @export var entry_points: PackedVector2Array = PackedVector2Array()
@@ -84,6 +95,11 @@ func inward_normal(point: Vector2) -> Vector2:
 ## What the `index`-th obstacle is (obstacle_kinds), &"junk" when not said.
 func obstacle_kind(index: int) -> StringName:
 	return obstacle_kinds[index] if index < obstacle_kinds.size() else &"junk"
+
+
+## The yaw (degrees) the `index`-th obstacle's things are turned by; 0 when not said.
+func obstacle_yaw(index: int) -> float:
+	return obstacle_yaws[index] if index < obstacle_yaws.size() else 0.0
 
 
 func has_shaft() -> bool:

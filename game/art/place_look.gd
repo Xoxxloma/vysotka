@@ -1,0 +1,294 @@
+## The look of a room made as a place (task 4, PlaceRooms): the floor is no
+## longer one tiling - patches of parquet, linoleum and bare concrete where the
+## tiles were ripped off, puddles and debris on it - and the things with no body
+## of their own: the washing on its lines, the windows of a wall with the light
+## of outside, the broken railing of the gallery and the city's light below it.
+## Nothing of it is in anybody's way. Built under the room's Look by RoomLook.
+class_name PlaceLook
+extends RefCounted
+
+const FLOOR_DIR := "res://art/textures/floor/"
+const SURFACES: Dictionary[String, String] = {
+	"parquet": "parquet_tile.png", "linoleum": "linoleum_tile.png", "concrete": "concrete_ripped_tiles_tile.png",
+}
+const DECALS: Dictionary[String, String] = {"puddle": "puddle_decal.png", "debris": "debris_decal.png"}
+## A patch's picture repeats every this many metres; it lies this high over the
+## tiles; its pictures are darker than the tiles: lifted to stay lighter than
+## the characters (art bible §2).
+const PATCH_TILE := 2.4
+const PATCH_Y := 0.008
+const PATCH_LIFT := Color(1.45, 1.5, 1.6)
+## The washing: the cloths' muted colours (no signal colour: art bible §2).
+const CLOTHS: Array[Color] = [
+	Color(0.62, 0.6, 0.55), Color(0.5, 0.52, 0.56), Color(0.58, 0.52, 0.42),
+	Color(0.4, 0.43, 0.5), Color(0.66, 0.65, 0.62), Color(0.47, 0.44, 0.4),
+]
+const COLOR_POLE := Color(0.3, 0.31, 0.33)
+## The windows: panes of the cold light of outside, frames, each its light.
+const COLOR_PANE := Color(0.62, 0.7, 0.82)
+const COLOR_WINDOW_FRAME := Color(0.22, 0.23, 0.26)
+const WINDOW_SIZE := Vector2(1.6, 1.5)
+const WINDOW_SILL := 1.0
+const WINDOW_ENERGY := 1.3
+const WINDOW_REACH := 7.0
+## The railing: a piece every RAIL_STEP, some missing, every one bent.
+const RAIL_STEP := 1.6
+const RAIL_HEIGHT := 0.95
+const RAIL_MISSING := 0.3
+## The city below: lights beyond the edge, warm-grey, dim.
+const COLOR_CITY := Color(0.86, 0.8, 0.7)
+const CITY_EVERY := 8.0
+const CITY_ENERGY := 1.6
+const CITY_REACH := 9.0
+
+
+## Dresses `layout`'s floor and decor under `look`. Returns what was placed.
+static func dress(layout: RoomLayout, look: Node3D) -> int:
+	var placed := 0
+	for patch in layout.floor_patches:
+		placed += _patch(look, patch)
+	for decal in layout.decals:
+		placed += _decal(look, decal)
+	var index := 0
+	for item in layout.decor:
+		match String(item.get("kind", "")):
+			"model":
+				placed += _model(look, item)
+			"laundry":
+				placed += _laundry(look, item, index)
+			"windows":
+				placed += _windows(look, item, layout)
+			"railing":
+				placed += _railing(look, item, index)
+			"outside_light":
+				placed += _city(look, item)
+		index += 1
+	return placed
+
+
+static func _patch(look: Node3D, patch: Dictionary) -> int:
+	var file: String = SURFACES.get(String(patch.get("surface", "")), "")
+	if file == "" or not ResourceLoader.exists(FLOOR_DIR + file):
+		return 0
+	var rect: Rect2 = patch["rect"]
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = load(FLOOR_DIR + file)
+	material.albedo_color = PATCH_LIFT
+	material.roughness = 0.85
+	material.uv1_triplanar = true
+	material.uv1_world_triplanar = true
+	material.uv1_scale = Vector3.ONE / PATCH_TILE
+	var plane := PlaneMesh.new()
+	plane.size = rect.size
+	plane.material = material
+	var mesh := MeshInstance3D.new()
+	mesh.name = "FloorPatch%d" % look.get_child_count()
+	mesh.mesh = plane
+	mesh.position = Vector3(rect.get_center().x, PATCH_Y, rect.get_center().y)
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	look.add_child(mesh)
+	return 1
+
+
+static func _decal(look: Node3D, item: Dictionary) -> int:
+	var file: String = DECALS.get(String(item.get("kind", "")), "")
+	if file == "" or not ResourceLoader.exists(FLOOR_DIR + file):
+		return 0
+	var at: Vector2 = item["at"]
+	var size := float(item.get("size", 1.5))
+	var decal := Decal.new()
+	decal.name = "Decal%d" % look.get_child_count()
+	decal.texture_albedo = load(FLOOR_DIR + file)
+	decal.size = Vector3(size, 0.6, size)
+	decal.position = Vector3(at.x, 0.2, at.y)
+	decal.rotation.y = deg_to_rad(float(item.get("yaw", 0.0)))
+	decal.modulate = RoomLook.COLOR_COLD_TINT
+	# The floor's layer only: never on a character (CharacterVisual.CHARACTER_LAYER).
+	decal.cull_mask = 1
+	look.add_child(decal)
+	return 1
+
+
+static func _model(look: Node3D, item: Dictionary) -> int:
+	var name := String(item.get("model", ""))
+	var scene := ObstacleLook.scene_of(name)
+	if scene == null:
+		return 0
+	var box := ObstacleLook.bounds_of(name)
+	var scale := float(item.get("height", 1.0)) / maxf(box.size.y, 0.001)
+	var at: Vector2 = item["at"]
+	var model := scene.instantiate() as Node3D
+	model.name = "Decor"
+	model.scale = Vector3.ONE * scale
+	model.rotation.y = deg_to_rad(float(item.get("yaw", 0.0)))
+	var shift := Basis(Vector3.UP, model.rotation.y) * Vector3(-box.get_center().x, 0.0, -box.get_center().z) * scale
+	model.position = Vector3(at.x + shift.x, -box.position.y * scale, at.y + shift.z)
+	look.add_child(model)
+	return 1
+
+
+## A line between two poles and the cloths hanging from it.
+static func _laundry(look: Node3D, item: Dictionary, index: int) -> int:
+	var from: Vector2 = item["from"]
+	var to: Vector2 = item["to"]
+	var height := float(item.get("height", 2.0))
+	var holder := Node3D.new()
+	holder.name = "Laundry%d" % look.get_child_count()
+	look.add_child(holder)
+	var pole_material := StandardMaterial3D.new()
+	pole_material.albedo_color = COLOR_POLE
+	for end: Vector2 in [from, to]:
+		var pole := CylinderMesh.new()
+		pole.top_radius = 0.025
+		pole.bottom_radius = 0.025
+		pole.height = height
+		pole.material = pole_material
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = pole
+		mesh.position = Vector3(end.x, height * 0.5, end.y)
+		holder.add_child(mesh)
+	var line := CylinderMesh.new()
+	line.top_radius = 0.008
+	line.bottom_radius = 0.008
+	line.height = from.distance_to(to)
+	line.material = pole_material
+	var cord := MeshInstance3D.new()
+	cord.mesh = line
+	var middle := (from + to) * 0.5
+	cord.position = Vector3(middle.x, height, middle.y)
+	var along := (to - from).normalized()
+	cord.rotation = Vector3(0.0, -atan2(along.y, along.x), PI * 0.5)
+	holder.add_child(cord)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([from, to, index])
+	var length := from.distance_to(to)
+	var t := 0.4
+	while t < length - 0.4:
+		var size := Vector2(rng.randf_range(0.45, 0.8), rng.randf_range(0.5, 0.9))
+		var cloth_material := StandardMaterial3D.new()
+		cloth_material.albedo_color = CLOTHS[rng.randi() % CLOTHS.size()]
+		cloth_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		cloth_material.roughness = 1.0
+		var quad := QuadMesh.new()
+		quad.size = size
+		quad.material = cloth_material
+		var cloth := MeshInstance3D.new()
+		cloth.mesh = quad
+		var at := from + along * (t + size.x * 0.5)
+		cloth.position = Vector3(at.x, height - size.y * 0.5 - 0.02, at.y)
+		cloth.rotation = Vector3(rng.randf_range(-0.08, 0.08), -atan2(along.y, along.x), 0.0)
+		holder.add_child(cloth)
+		t += size.x + rng.randf_range(0.15, 0.5)
+	return 1
+
+
+## Windows in a wall: frames, panes of cold light, a light inside each.
+static func _windows(look: Node3D, item: Dictionary, layout: RoomLayout) -> int:
+	var wall := String(item.get("wall", "north"))
+	var half := layout.size * 0.5
+	var from := float(item.get("from", -half.x))
+	var to := float(item.get("to", half.x))
+	var count := maxi(1, int(item.get("count", 3)))
+	var pane := StandardMaterial3D.new()
+	pane.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pane.albedo_color = COLOR_PANE
+	var frame_material := StandardMaterial3D.new()
+	frame_material.albedo_color = COLOR_WINDOW_FRAME
+	var placed := 0
+	for i in count:
+		var t := from + (to - from) * (float(i) + 0.5) / count
+		var at: Vector3
+		var inward: Vector3
+		match wall:
+			"east":
+				at = Vector3(half.x - 0.02, 0.0, t)
+				inward = Vector3.LEFT
+			"west":
+				at = Vector3(-half.x + 0.02, 0.0, t)
+				inward = Vector3.RIGHT
+			_:
+				at = Vector3(t, 0.0, -half.y + 0.02)
+				inward = Vector3.BACK
+		var holder := Node3D.new()
+		holder.name = "Window%d" % look.get_child_count()
+		holder.position = at
+		holder.rotation.y = atan2(inward.x, inward.z)
+		look.add_child(holder)
+		var glass := QuadMesh.new()
+		glass.size = WINDOW_SIZE
+		glass.material = pane
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = glass
+		mesh.position = Vector3(0.0, WINDOW_SILL + WINDOW_SIZE.y * 0.5, 0.01)
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(mesh)
+		for bar: Array in [[Vector3(WINDOW_SIZE.x + 0.12, 0.08, 0.06), Vector3(0.0, WINDOW_SILL, 0.03)],
+				[Vector3(WINDOW_SIZE.x + 0.12, 0.08, 0.06), Vector3(0.0, WINDOW_SILL + WINDOW_SIZE.y, 0.03)],
+				[Vector3(0.08, WINDOW_SIZE.y, 0.06), Vector3(-WINDOW_SIZE.x * 0.5, WINDOW_SILL + WINDOW_SIZE.y * 0.5, 0.03)],
+				[Vector3(0.08, WINDOW_SIZE.y, 0.06), Vector3(WINDOW_SIZE.x * 0.5, WINDOW_SILL + WINDOW_SIZE.y * 0.5, 0.03)],
+				[Vector3(0.05, WINDOW_SIZE.y, 0.05), Vector3(0.0, WINDOW_SILL + WINDOW_SIZE.y * 0.5, 0.03)]]:
+			var box := BoxMesh.new()
+			box.size = bar[0]
+			box.material = frame_material
+			var piece := MeshInstance3D.new()
+			piece.mesh = box
+			piece.position = bar[1]
+			holder.add_child(piece)
+		var light := OmniLight3D.new()
+		light.name = "WindowLight"
+		light.position = Vector3(0.0, WINDOW_SILL + WINDOW_SIZE.y * 0.5, 0.9)
+		light.light_color = COLOR_PANE
+		light.light_energy = WINDOW_ENERGY
+		light.omni_range = WINDOW_REACH
+		light.light_specular = 0.2
+		holder.add_child(light)
+		placed += 1
+	return placed
+
+
+## The broken railing along the edge at `y`: a bent piece every RAIL_STEP, some missing.
+static func _railing(look: Node3D, item: Dictionary, index: int) -> int:
+	var scene := ObstacleLook.scene_of("railing_broken")
+	if scene == null:
+		return 0
+	var box := ObstacleLook.bounds_of("railing_broken")
+	var y := float(item.get("y", 0.0))
+	var from := float(item.get("from", -10.0))
+	var to := float(item.get("to", 10.0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([y, from, to, index])
+	var scale := minf(RAIL_STEP / maxf(box.size.x, 0.001), RAIL_HEIGHT / maxf(box.size.y, 0.001))
+	var placed := 0
+	var x := from + RAIL_STEP * 0.5
+	while x < to:
+		if rng.randf() >= RAIL_MISSING:
+			var piece := scene.instantiate() as Node3D
+			piece.name = "Railing"
+			piece.scale = Vector3.ONE * scale
+			piece.rotation = Vector3(rng.randf_range(-0.25, 0.12), rng.randf_range(-0.2, 0.2), rng.randf_range(-0.15, 0.15))
+			piece.position = Vector3(x - box.get_center().x * scale, -box.position.y * scale, y - box.get_center().z * scale)
+			look.add_child(piece)
+			placed += 1
+		x += RAIL_STEP
+	return placed
+
+
+## The city's light from below the edge: dim lights beyond it every CITY_EVERY.
+static func _city(look: Node3D, item: Dictionary) -> int:
+	var y := float(item.get("y", 0.0))
+	var from := float(item.get("from", -10.0))
+	var to := float(item.get("to", 10.0))
+	var placed := 0
+	var x := from
+	while x <= to + 0.001:
+		var light := OmniLight3D.new()
+		light.name = "CityLight"
+		light.position = Vector3(x, -0.4, y)
+		light.light_color = COLOR_CITY
+		light.light_energy = CITY_ENERGY
+		light.omni_range = CITY_REACH
+		light.light_specular = 0.1
+		look.add_child(light)
+		placed += 1
+		x += CITY_EVERY
+	return placed

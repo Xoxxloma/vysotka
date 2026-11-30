@@ -53,6 +53,11 @@ const BARREL_FROM_WALL := 2.0
 const BARREL_FROM_MIDDLE := 3.0
 const BARREL_STEP := 1.0
 const HATCH_NAME := "Hatch%d"
+## Task 4: the rim of broken floor round a drop: slabs this long, wide and high.
+const RIM_STEP := 0.55
+const RIM_WIDTH := 0.22
+const RIM_HEIGHT := 0.06
+const COLOR_RIM := Color(0.3, 0.31, 0.34)
 ## Task 4: the hatch is the model trash_chute_hatch sunk in the floor to its
 ## frame (whose top is HATCH_FRAME_TOP of the model's height), a black quad in
 ## its opening (HATCH_OPENING of the frame); the kitchen's gas, the cylinder.
@@ -419,12 +424,38 @@ static func _drop(rect: Rect2, index: int) -> StaticBody3D:
 	void_mesh.position = Vector3(0.0, floor_y + 0.025, 0.0)
 	void_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.add_child(void_mesh)
-	var edge := striped_frame(rect.size - Vector2(HATCH_EDGE, HATCH_EDGE) * 2.0, HATCH_EDGE, HATCH_EDGE_HEIGHT)
-	edge.name = "Edge"
-	edge.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
-	edge.position = Vector3(0.0, floor_y + HATCH_EDGE_HEIGHT * 0.5, 0.0)
-	body.add_child(edge)
+	# Task 4: no striped frame - the broken floor's rim round the void.
+	body.add_child(_rim(rect, floor_y))
 	return body
+
+
+## The broken rim of the floor round a drop: slabs of concrete, uneven, tilted,
+## along every side of it (the wall's side has the wall). Rim, a Node3D.
+static func _rim(rect: Rect2, floor_y: float) -> Node3D:
+	var rim := Node3D.new()
+	rim.name = "Rim"
+	var concrete := StandardMaterial3D.new()
+	concrete.albedo_color = COLOR_RIM
+	concrete.roughness = 0.95
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(rect)
+	var half := rect.size * 0.5
+	for side: Vector2 in [Vector2(0.0, -1.0), Vector2(0.0, 1.0), Vector2(-1.0, 0.0), Vector2(1.0, 0.0)]:
+		var along := Vector2(absf(side.y), absf(side.x))
+		var length := rect.size.x if side.y != 0.0 else rect.size.y
+		var count := maxi(2, roundi(length / RIM_STEP))
+		for i in count:
+			var slab := BoxMesh.new()
+			slab.size = Vector3(RIM_STEP * rng.randf_range(0.7, 1.1), RIM_HEIGHT, RIM_WIDTH * rng.randf_range(0.6, 1.2))
+			slab.material = concrete
+			var piece := MeshInstance3D.new()
+			piece.mesh = slab
+			var t := -length * 0.5 + (float(i) + 0.5) * length / count
+			var at := side * Vector2(half.x, half.y) + along * t
+			piece.position = Vector3(at.x, floor_y + RIM_HEIGHT * 0.5, at.y)
+			piece.rotation = Vector3(rng.randf_range(-0.12, 0.12), atan2(along.x, along.y) + PI * 0.5 + rng.randf_range(-0.15, 0.15), rng.randf_range(-0.1, 0.1))
+			rim.add_child(piece)
+	return rim
 
 
 static func _hatch(rect: Rect2, index: int, inward: Vector2) -> StaticBody3D:

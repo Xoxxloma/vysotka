@@ -230,8 +230,19 @@ const TASK4_ROOMS: Array[Array] = [
 		[[[CREEP, 12]], [[CREEP, 8], [BRUTE, 1], [SUPPORT, 1]], [[CREEP, 8], [SHOOTER, 2], [BRUTE, 1]]],
 	],
 ]
-## Its rooms: those of the stream of task 2 until task 4's own come.
-const TASK4_TEMPLATES: Array[Array] = TASK2_TEMPLATES
+## Its rooms: the places of task 4 (PlaceRooms) and the corridor.
+const TASK4_TEMPLATES: Array[Array] = [
+	[
+		{"template": &"pillar_hall_v2", "mirrored": false},
+		{"template": &"corridor", "mirrored": false},
+		{"template": &"gallery_v2", "mirrored": false},
+	],
+	[
+		{"template": &"kitchen_v2", "mirrored": false},
+		{"template": &"gallery_v2", "mirrored": true},
+		{"template": &"corridor", "mirrored": true},
+	],
+]
 ## [level, room, wave] (from 1) of the waves whose shooters come from opposite sides.
 const SHOOTERS_APART: Array[Vector3i] = [Vector3i(2, 1, 2)]
 ## When each wave of a task 2 room lets the next one in: the first at half of it

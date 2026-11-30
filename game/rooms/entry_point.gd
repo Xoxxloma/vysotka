@@ -12,14 +12,20 @@ const KIND_DOOR := &"door"
 const KIND_VENT := &"vent"
 const KIND_CHUTE := &"chute"
 const KIND_FRONT := &"front"
+## Task 4: a breach in the wall into the room next door (the kitchen's): a hole
+## with broken edges and rubble at its foot, the dark of the next room in it.
+const KIND_BREACH := &"breach"
 ## Sizes of the openings (width, height) and how high each sits.
 const SIZES: Dictionary[StringName, Vector2] = {
 	KIND_DOOR: Vector2(1.1, 2.1),
 	KIND_FRONT: Vector2(1.3, 2.2),
 	KIND_VENT: Vector2(0.8, 0.5),
 	KIND_CHUTE: Vector2(0.7, 0.7),
+	KIND_BREACH: Vector2(1.7, 2.3),
 }
-const LIFTS: Dictionary[StringName, float] = {KIND_DOOR: 0.0, KIND_FRONT: 0.0, KIND_VENT: 2.0, KIND_CHUTE: 0.0}
+const LIFTS: Dictionary[StringName, float] = {KIND_DOOR: 0.0, KIND_FRONT: 0.0, KIND_VENT: 2.0, KIND_CHUTE: 0.0, KIND_BREACH: 0.0}
+const COLOR_DARK := Color(0.02, 0.022, 0.03)
+const COLOR_BROKEN := Color(0.34, 0.35, 0.38)
 const MODELS: Dictionary[StringName, String] = {KIND_DOOR: "door_iron_worn", KIND_FRONT: "door_iron_wrecked"}
 ## The enemy appears this far in front of the wall.
 const DEPTH := 0.7
@@ -101,6 +107,76 @@ func _process(delta: float) -> void:
 func _build() -> void:
 	var size: Vector2 = SIZES[kind]
 	var lift: float = LIFTS[kind]
+	if kind == KIND_BREACH:
+		_breach(size)
+	else:
+		_opening(size, lift)
+	_glow_material = StandardMaterial3D.new()
+	_glow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_glow_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_glow_material.albedo_color = COLOR_GLOW
+	var plate := QuadMesh.new()
+	plate.size = size
+	plate.material = _glow_material
+	_glow = MeshInstance3D.new()
+	_glow.name = "Glow"
+	_glow.mesh = plate
+	_glow.position = Vector3(0.0, lift + size.y * 0.5, 0.14)
+	_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_glow.visible = false
+	add_child(_glow)
+
+
+## The hole in the wall: the dark of the next room, broken edges round it,
+## rubble at its foot.
+func _breach(size: Vector2) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(point)
+	var dark := StandardMaterial3D.new()
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dark.albedo_color = COLOR_DARK
+	var hole := QuadMesh.new()
+	hole.size = size
+	hole.material = dark
+	var void_mesh := MeshInstance3D.new()
+	void_mesh.name = "Leaf"
+	void_mesh.mesh = hole
+	void_mesh.position = Vector3(0.0, size.y * 0.5, 0.03)
+	void_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(void_mesh)
+	var broken := StandardMaterial3D.new()
+	broken.albedo_color = COLOR_BROKEN
+	broken.roughness = 0.9
+	var edges := Node3D.new()
+	edges.name = "Frame"
+	add_child(edges)
+	for i in 10:
+		var chunk := BoxMesh.new()
+		chunk.size = Vector3(rng.randf_range(0.25, 0.5), rng.randf_range(0.2, 0.45), 0.12)
+		chunk.material = broken
+		var piece := MeshInstance3D.new()
+		piece.mesh = chunk
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var up := rng.randf_range(0.2, size.y)
+		if i >= 8:
+			piece.position = Vector3(rng.randf_range(-size.x, size.x) * 0.4, size.y + 0.05, 0.06)
+		else:
+			piece.position = Vector3(side * (size.x * 0.5 + rng.randf_range(-0.05, 0.1)), up, 0.06)
+		piece.rotation = Vector3(0.0, 0.0, rng.randf_range(-0.6, 0.6))
+		edges.add_child(piece)
+	var scene := ObstacleLook.scene_of("rubble_pile")
+	if scene != null:
+		var box := ObstacleLook.bounds_of("rubble_pile")
+		var scale := 0.55 / maxf(box.size.y, 0.001)
+		var rubble := scene.instantiate() as Node3D
+		rubble.name = "Rubble"
+		rubble.scale = Vector3.ONE * scale
+		rubble.position = Vector3(-box.get_center().x * scale, -box.position.y * scale, 0.55)
+		add_child(rubble)
+
+
+## A door, a vent or a chute: its leaf and its frame.
+func _opening(size: Vector2, lift: float) -> void:
 	var leaf := _leaf(size)
 	leaf.position = Vector3(0.0, lift, 0.06)
 	add_child(leaf)
@@ -118,20 +194,6 @@ func _build() -> void:
 		piece.mesh = bar
 		piece.position = Vector3(side.x * (size.x + 0.1) * 0.5, side.y * (size.y + 0.1) * 0.5, 0.0)
 		frame.add_child(piece)
-	_glow_material = StandardMaterial3D.new()
-	_glow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_glow_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_glow_material.albedo_color = COLOR_GLOW
-	var plate := QuadMesh.new()
-	plate.size = size
-	plate.material = _glow_material
-	_glow = MeshInstance3D.new()
-	_glow.name = "Glow"
-	_glow.mesh = plate
-	_glow.position = Vector3(0.0, lift + size.y * 0.5, 0.14)
-	_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_glow.visible = false
-	add_child(_glow)
 
 
 ## The leaf of the opening: the door's model when it loads, a grey plate otherwise;
