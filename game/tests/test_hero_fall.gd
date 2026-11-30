@@ -165,6 +165,29 @@ func test_the_gallery_s_edge_drops_him_and_holds_his_walk() -> bool:
 	return true
 
 
+## Q-14 (the tester's chaos, seed 21): a strike's lunge right after a push
+## carried him over the shaft with the edge out of his mask and no check; as it
+## ended the edge's body pushed him 1.5 m off it, no fall. The lunge is his own
+## step: the edge holds it; and he never stands over a pit a frame without a fall.
+func test_a_strike_s_lunge_after_a_push_never_leaves_him_over_the_shaft() -> bool:
+	_begin(Vector3(0.0, 0.0, -6.2))
+	await physics_frames(3)
+	var hp := _player.health.hp
+	_player.apply_knockback(Vector3(0.0, 0.0, -9.0))
+	await physics_frames(1)
+	_player.lunge(Vector3.FORWARD, 1.8, 0.15)
+	var over := 0
+	for i in 30:
+		await physics_frames(1)
+		if _arena.over_pit(_player.global_position):
+			over += 1
+	check_eq(over, 0, "Q-14: never over the shaft a frame without falling")
+	check(_fell.is_empty(), "§2.13 the lunge of a strike is his own step: the edge holds it")
+	check_near(_player.health.hp, hp, "no damage", 0.01)
+	_end()
+	return true
+
+
 func test_the_hatch_drops_him_as_the_shaft() -> bool:
 	_begin(Vector3(-6.5, 0.0, 2.75))
 	await physics_frames(3)

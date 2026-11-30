@@ -181,11 +181,18 @@ func _physics_process(delta: float) -> void:
 	# Aim is updated in the physics step only: WeaponMount is physics-interpolated,
 	# so turning it from _process would fight the interpolation.
 	_update_aim()
+	# Left over a pit by whatever moved him since (Q-14): he falls before the
+	# edge's body comes back into his mask and pushes him off it.
+	_check_fall()
 	if _launching:
 		_launch_step(delta)
+		_check_fall()
 		return
 	if _lunge_left > 0.0:
+		# The lunge of a strike is his own step: the edge holds it (rules §2.13).
+		collision_mask = _body_mask
 		_lunge_step(delta)
+		_check_fall()
 		return
 	var input_direction := _read_move_input()
 	if _in_control():
@@ -384,7 +391,7 @@ func is_launching() -> bool:
 ## A short push of `distance` metres in `duration` seconds along `direction`
 ## that the player does not steer: the lunge of a strike. Unlike launch() the
 ## body keeps its layers (an enemy or a wall stops it) and nothing makes the
-## player invulnerable.
+## player invulnerable. It is his own step: the edge of a pit holds it (§2.13).
 func lunge(direction: Vector3, distance: float, duration: float) -> void:
 	var along := _flat(direction)
 	if health.is_dead() or along.length() < 0.001 or distance <= 0.0 or duration <= 0.0 or _launching:
