@@ -321,7 +321,7 @@
 | `fists/finisher_lock`, `creep/poise_staggers`, `creep/poise_window`, `creep/poise_sec` | 0.45, 2, 3, 2 |
 | `fists/knockback`, `fists/finisher_knockback` | 3, 12 |
 | `grab/range`, `grab/arc_deg`, `grab/miss_cooldown` | 2.2, 160, 0.4 |
-| `grab/move_scale`, `grab/hold_max`, `grab/break_cooldown` | 0.7, 3, 1 |
+| `grab/move_scale`, `grab/break_cooldown` | 0.7, 1 |
 | `throw/damage`, `throw/distance`, `throw/speed` | 25, 6, 18 |
 | `throw/hit_knockback`, `throw/knockdown`, `throw/hit_knockdown` | 8, 1, 1 |
 | `grab/hold_max`, `grab/break_push`, `grab/break_open`, `grab/cooldown`, `grab/hold_bar` | 2.5, 6, 0.4, 3, 1 |
