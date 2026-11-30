@@ -9,7 +9,8 @@
 ## object's name. 2.19: no signal colours (the colour suite scans every room).
 extends "res://tests/qa/qa_base.gd"
 
-const TOUGH := {&"creep/hp": 500.0, &"creep/damage": 0.0, &"brute/damage": 0.0, &"psychosis/bonus_max": 0.0}
+## grab/cooldown 0: the tests throw again and again (the recharge of rules 2.9 is the grab suite's).
+const TOUGH := {&"creep/hp": 500.0, &"creep/damage": 0.0, &"brute/damage": 0.0, &"psychosis/bonus_max": 0.0, &"grab/cooldown": 0.0}
 
 var took: Array = []
 

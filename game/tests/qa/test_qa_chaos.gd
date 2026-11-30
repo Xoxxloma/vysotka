@@ -70,6 +70,10 @@ func _chaos(run_seed: int, knobs: Dictionary) -> Dictionary:
 						kill(enemy)
 			elif director.state == RunDirector.State.CLEARED:
 				release_all()
+				# A dash pressed by the chaos just before still runs: let it end first.
+				while player.is_dashing():
+					await physics_frames(1)
+				await physics_frames(2)
 				var kinds: Array[StringName] = []
 				for door in arena.get_doors():
 					if door.is_open():

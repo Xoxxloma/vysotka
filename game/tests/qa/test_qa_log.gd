@@ -152,7 +152,8 @@ func test_header_rooms_waves_knob_events_and_the_old_label_after_a_session_switc
 
 func test_fight_counters_of_a_room() -> bool:
 	# Psychosis 9 + 31 = 40: the glitch is a shock (self-damage).
-	await _start(2403, {&"drum/mode": 1.0, &"psychosis/start_accumulated": 31.0, &"brute/hp": 1000.0})
+	# grab/cooldown 0: two grabs and two throws in a row (the recharge is the grab suite's).
+	await _start(2403, {&"drum/mode": 1.0, &"psychosis/start_accumulated": 31.0, &"brute/hp": 1000.0, &"grab/cooldown": 0.0})
 	await stage()
 	var grab := player.weapon_mount.get_node(^"Grab") as Grab
 	# Punches at a brute: 5 presses, all land.

@@ -137,14 +137,12 @@ func test_the_next_wave_comes_when_half_of_this_one_is_dead() -> bool:
 	return true
 
 
-## The third wave comes when no more than 3 of the second are alive and no
-## shooter: room 1·2, wave 2 is 7 creeps and 2 shooters.
-func test_the_third_wave_waits_for_3_left_and_no_shooter() -> bool:
-	await _start(4003)
+## Into the second wave of room 1·2 (7 creeps and 2 shooters); the two lists.
+func _second_wave_of_1_2(run_seed: int) -> Array:
+	await _start(run_seed)
 	await clear_room(60.0)
 	var kind := Door.KIND_FIGHT if door_of(Door.KIND_FIGHT) != null else Door.KIND_NEXT
 	check(await walk_through(kind), "control: into 1·2")
-	# Wave 1 (8 creeps) all dead: the second comes.
 	await physics_frames(5)
 	for enemy in waves.get_enemies():
 		kill(enemy)
@@ -161,45 +159,61 @@ func test_the_third_wave_waits_for_3_left_and_no_shooter() -> bool:
 		else:
 			creeps.append(enemy)
 	check(creeps.size() == 7 and shooters.size() == 2, "control: 7 creeps and 2 shooters: %d, %d" % [creeps.size(), shooters.size()])
-	# The shooters dead, 5 creeps left: more than 3.
+	return [creeps, shooters]
+
+
+## Waits up to `limit` s for the third wave; the seconds it took, or -1.
+func _third_in(limit: float) -> float:
+	var from := clock.now
+	while clock.now - from < limit:
+		if waves.wave_index == 2:
+			return clock.now - from
+		await physics_frames(1)
+	return -1.0
+
+
+## Rules 8 (bc2566e): the third wave comes when no more than 3 of the second are
+## alive; with a shooter among them it waits no longer than 3 s
+## (`wave/shooter_grace`), and at once when the shooter dies.
+func test_the_third_wave_comes_at_3_left_and_waits_a_shooter_3_s_at_most() -> bool:
+	# 5 alive (no shooter): it waits.
+	var lists: Array = await _second_wave_of_1_2(4003)
+	var creeps: Array = lists[0]
+	var shooters: Array = lists[1]
 	for shooter in shooters:
 		kill(shooter)
 	for i in 2:
 		kill(creeps[i])
 	await game_seconds(1.0)
 	check_eq(waves.wave_index, 1, "§8 5 of the second alive: the third waits")
+	# 3 alive, no shooter: it comes.
+	for i in range(2, 4):
+		kill(creeps[i])
+	var came := await _third_in(1.5)
+	check(came >= 0.0, "§8 3 alive and no shooter: the third comes")
 	await _stop()
-	# 3 creeps and a shooter left: a shooter alive.
-	await _start(4003)
-	await clear_room(60.0)
-	kind = Door.KIND_FIGHT if door_of(Door.KIND_FIGHT) != null else Door.KIND_NEXT
-	await walk_through(kind)
-	await physics_frames(5)
-	for enemy in waves.get_enemies():
-		kill(enemy)
-	until = clock.now + 3.0
-	while clock.now < until and waves.wave_index < 1:
-		await physics_frames(1)
-	await game_seconds(1.0)
-	creeps = []
-	shooters = []
-	for enemy in waves.get_enemies():
-		if enemy.get(&"role") == S:
-			shooters.append(enemy)
-		else:
-			creeps.append(enemy)
+	# 2 creeps and a shooter alive: it waits for the shooter 3 s, then comes.
+	lists = await _second_wave_of_1_2(4004)
+	creeps = lists[0]
+	shooters = lists[1]
+	for i in creeps.size() - 2:
+		kill(creeps[i])
+	kill(shooters[0])
+	came = await _third_in(4.0)
+	check(came >= 0.0, "§8 with a shooter alive the third still comes")
+	check_near(came, 3.0, "§8 after waiting 3 s for the shooter", 3.0 * TICK + 0.05)
+	await _stop()
+	# 2 creeps and a shooter: the shooter killed after 1 s - it comes at once.
+	lists = await _second_wave_of_1_2(4005)
+	creeps = lists[0]
+	shooters = lists[1]
 	for i in creeps.size() - 2:
 		kill(creeps[i])
 	kill(shooters[0])
 	await game_seconds(1.0)
-	check_eq(waves.wave_index, 1, "§8 2 creeps and a shooter alive: the third waits for the shooter")
+	check_eq(waves.wave_index, 1, "§8 1 s with the shooter alive: the third waits")
 	kill(shooters[1])
-	var came := false
-	for i in 90:
-		await physics_frames(1)
-		if waves.wave_index == 2:
-			came = true
-			break
-	check(came, "§8 2 creeps left and no shooter: the third comes")
+	came = await _third_in(1.0)
+	check(came >= 0.0 and came < 0.3, "§8 the shooter dead, the third comes at once: %.2f s" % came)
 	await _stop()
 	return true

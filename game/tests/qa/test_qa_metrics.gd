@@ -7,7 +7,8 @@ extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 2.0)
 ## Weak creeps die of one blow of each kind; nothing hurts the hero by itself.
-const WEAK := {&"creep/hp": 15.0, &"creep/damage": 0.0, &"brute/damage": 0.0, &"psychosis/bonus_max": 0.0}
+## grab/cooldown 0: the tests grab again and again (the recharge of rules 2.9 is the grab suite's).
+const WEAK := {&"creep/hp": 15.0, &"creep/damage": 0.0, &"brute/damage": 0.0, &"psychosis/bonus_max": 0.0, &"grab/cooldown": 0.0}
 
 var run_log: RunLog
 var _dir: String = ""
@@ -272,7 +273,7 @@ func test_grab_fates_and_the_rivets_of_the_shield() -> bool:
 	await game_seconds(0.3)
 	await tap(&"grab")
 	await game_seconds(1.0)
-	# Held out: 3 s.
+	# Held out: 2.5 s (rules 2.9, D-040).
 	creep.global_position = player.global_position + Vector3(1.3, 0.0, 0.0)
 	aim(Vector3.RIGHT)
 	await physics_frames(2)
@@ -299,10 +300,9 @@ func test_grab_fates_and_the_rivets_of_the_shield() -> bool:
 	var took := hits_on(shield).filter(func(h: Dictionary) -> bool: return h["tag"] == Rivet.SHIELD_TAG).size()
 	check(took > 0, "control: the shield took rivets: %d" % took)
 	room = _room0()
-	# ДЕФЕКТ Q-11: с fae662d заклёпка в щит идёт с тегом rivet_shield, а метрики
-	# считают щит по старому тегу rivet - в логе 0, хотя щит принял заклёпки.
-	check_number(room, "shield_rivets", 0.0, "ДЕФЕКТ Q-11: the shield took %d rivets; shield_rivets should say so, it says" % took)
-	check_number(room, "shooters/rivets_shield", 0.0, "ДЕФЕКТ Q-11: shooters/rivets_shield should say %d, it says" % took)
+	# Q-11, closed in ffd7ef9: the shield's rivets are counted by their own tag.
+	check_number(room, "shield_rivets", took, "the rivets the one held took")
+	check_number(room, "shooters/rivets_shield", took, "the shooters' rivets on a shield")
 	await _end()
 	return true
 

@@ -214,7 +214,10 @@ func test_holding_slows_to_0_7_stops_the_fists_and_keeps_dash_drum_and_pickup() 
 	return true
 
 
-func test_hold_runs_out_after_3_s_and_the_grab_waits_1_s() -> bool:
+## Rules 2.9 (D-040): the hold lasts 2.5 s, a bar over the held enemy running
+## down; then it breaks free and shoves the hero at 6 m/s, the hero open 0.4 s
+## (no dash, no punch); the grab recharges 3 s.
+func test_hold_runs_out_after_2_5_s_breaks_free_with_a_shove_and_the_grab_recharges_3_s() -> bool:
 	await _setup(1306)
 	var held := spawn(&"creep", _ahead(1.5, 0.0), true)
 	await physics_frames(2)
@@ -222,27 +225,115 @@ func test_hold_runs_out_after_3_s_and_the_grab_waits_1_s() -> bool:
 	var taken_at := clock.now
 	var released_at := -1.0
 	var hang := held.global_position
+	var bar_full := -1.0
+	var bar_late := -1.0
 	while clock.now - taken_at < 4.0:
 		hang = held.global_position
+		var fill := _hold_bar_share(held)
+		if bar_full < 0.0:
+			bar_full = fill
+		if clock.now - taken_at > 2.0:
+			bar_late = fill if bar_late < 0.0 else bar_late
 		await physics_frames(1)
 		if not grab.is_holding():
 			released_at = clock.now
 			break
 	check(released_at > 0.0, "§2.9 the hold breaks by itself")
-	check_near(released_at - taken_at, 3.0, "§2.9 after 3 s of holding", 3.0 * TICK)
+	check_near(released_at - taken_at, 2.5, "§2.9 after 2.5 s of holding", 3.0 * TICK)
 	check(grab_ends.has("timeout"), "§2.9 because the time ran out")
+	check(bar_full > 0.9 and bar_late >= 0.0 and bar_late < 0.3, "§2.9 a bar over the held enemy runs down: %.2f at the grab, %.2f after 2 s" % [bar_full, bar_late])
 	check(flat_distance(held.global_position, hang) < 0.1, "§2.9 the enemy stands where it hung")
 	check(not held.is_stunned() and not held.is_held(), "§2.9 and acts at once")
-	await game_seconds(0.2)
-	check(held.state == Creep.State.CHASE or held.state == Creep.State.WINDUP, "§2.9 it goes back to its business: %s" % Creep.State.find_key(held.state))
-	held.global_position = _ahead(1.5, 0.0)
+	# The shove: 6 m/s away from the enemy.
+	var hero_from := player.global_position
+	await physics_frames(1)
+	var pushed := flat(player.global_position - hero_from) / TICK
+	check(pushed.length() > 4.5, "§2.9 it shoves the hero at 6 m/s: %.1f m/s" % pushed.length())
+	check(pushed.normalized().dot(flat(hero_from - held.global_position).normalized()) > 0.8, "§2.9 away from it")
+	# Open 0.4 s: no dash, no punch.
+	var swung := swings.size()
+	Input.action_press(&"punch")
+	Input.action_press(&"dash")
+	await game_seconds(0.3 - (clock.now - released_at))
+	check(not player.is_dashing() and swings.size() == swung, "§2.9 0.3 s after, the hero cannot dash or punch (open 0.4 s)")
+	Input.action_release(&"punch")
+	Input.action_release(&"dash")
+	await game_seconds(0.5 - (clock.now - released_at))
+	await tap(&"punch")
+	await physics_frames(2)
+	check(swings.size() > swung, "§2.9 0.5 s after, he punches again")
+	# The recharge: 3 s after the break.
+	held.global_position = player.global_position + Vector3.RIGHT * 1.4
 	held.setup(null, arena.nav)
-	await game_seconds(0.6 - (clock.now - released_at))
+	aim(Vector3.RIGHT)
+	await game_seconds(2.8 - (clock.now - released_at))
+	held.global_position = player.global_position + Vector3.RIGHT * 1.4
 	await _grab()
-	check(not grab.is_holding(), "§2.9 a grab 0.6 s after a hold ran out takes nobody")
-	await game_seconds(1.05 - (clock.now - released_at))
+	check(not grab.is_holding(), "§2.9 a grab 2.8 s after the break takes nobody")
+	await game_seconds(3.1 - (clock.now - released_at))
+	held.global_position = player.global_position + Vector3.RIGHT * 1.4
 	await _grab()
-	check(grab.is_holding(), "§2.9 1 s after a hold ran out the grab works again")
+	check(grab.is_holding(), "§2.9 3 s after the break the grab takes again")
+	await finish()
+	return true
+
+
+## The share of the hold bar over `enemy` that is full (the widest shown quad
+## over it), or -1 without a bar.
+func _hold_bar_share(enemy: Node3D) -> float:
+	var widest := -1.0
+	var full := 0.0
+	for found in grab.find_children("*", "MeshInstance3D", true, false):
+		var quad := found as MeshInstance3D
+		if not quad.is_visible_in_tree() or quad.mesh is not QuadMesh:
+			continue
+		if flat_distance(quad.global_position, enemy.global_position) > 0.6:
+			continue
+		var width := (quad.mesh as QuadMesh).size.x
+		full = maxf(full, width)
+		widest = width if widest < 0.0 else minf(widest, width)
+	return widest / full if full > 0.0 else -1.0
+
+
+## Rules 2.9 (D-040): after a throw the grab recharges 3 s, a miss 0.4 s; the HUD
+## shows the line «ЗАХВАТ».
+func test_after_a_throw_the_grab_recharges_3_s_after_a_miss_0_4_s() -> bool:
+	await _setup(1314)
+	var thrown := spawn(&"creep", _ahead(1.5, 0.0))
+	await physics_frames(2)
+	check(await _take(thrown), "control: grabbed")
+	await tap(&"grab")
+	var thrown_at := clock.now
+	await game_seconds(1.0)
+	var line := overlay.hud.find_child("Grab", true, false) as Control
+	check(line != null and line.is_visible_in_tree(), "§2.9 the HUD shows the line «ЗАХВАТ»")
+	var other := spawn(&"creep", player.global_position + Vector3.RIGHT * 1.4)
+	aim(Vector3.RIGHT)
+	await game_seconds(2.8 - (clock.now - thrown_at))
+	other.global_position = player.global_position + Vector3.RIGHT * 1.4
+	await _grab()
+	check(not grab.is_holding(), "§2.9 a grab 2.8 s after a throw takes nobody")
+	await game_seconds(3.1 - (clock.now - thrown_at))
+	other.global_position = player.global_position + Vector3.RIGHT * 1.4
+	await _grab()
+	check(grab.is_holding(), "§2.9 3 s after the throw the grab takes again")
+	await finish()
+	# A miss: 0.4 s.
+	await _setup(1315)
+	aim(Vector3.LEFT)
+	await _grab()
+	var missed_at := clock.now
+	var target := spawn(&"creep", player.global_position + Vector3.RIGHT * 1.4)
+	aim(Vector3.RIGHT)
+	# 0.2 s: before the 0.4 s and out of the press buffer (grab/buffer 0.1), which
+	# would carry a press at 0.3 s on to 0.4 s.
+	await game_seconds(0.2 - (clock.now - missed_at))
+	await _grab()
+	check(not grab.is_holding(), "§2.9 0.2 s after a miss the grab takes nobody")
+	await game_seconds(0.5 - (clock.now - missed_at))
+	target.global_position = player.global_position + Vector3.RIGHT * 1.4
+	await _grab()
+	check(grab.is_holding(), "§2.9 0.5 s after a miss it takes")
 	await finish()
 	return true
 
@@ -359,7 +450,9 @@ func test_a_break_other_than_the_time_leaves_the_grab_free_and_the_enemy_acting(
 
 
 func test_throw_flies_6_m_at_18_mps_lands_for_25_and_lies_1_s() -> bool:
-	await _setup(1312)
+	# grab/cooldown 0: the lying enemy is grabbed within its 1 s; the recharge of
+	# 3 s after a throw (rules 2.9) has a test of its own.
+	await _setup(1312, {&"grab/cooldown": 0.0})
 	var thrown := spawn(&"creep", _ahead(1.5, 0.0))
 	await physics_frames(2)
 	check(await _take(thrown), "control: grabbed")

@@ -34,6 +34,9 @@ static func look_of(enemy: Node) -> CharacterVisual:
 static func unseen(enemy: Enemy) -> String:
 	if not is_instance_valid(enemy) or enemy.health.is_dead():
 		return "gone or dead"
+	# On the floor: an enemy is never meant to leave it (a vent drops it from 2 m).
+	if enemy.global_position.y > 2.5 or enemy.global_position.y < -0.5:
+		return "it is %.1f m off the floor" % enemy.global_position.y
 	var look := look_of(enemy)
 	if look != null and look.has_model():
 		var model := look.model
@@ -129,7 +132,9 @@ func test_a_stunned_and_a_hard_creep_are_seen() -> bool:
 
 
 func test_a_thrown_creep_and_one_that_broke_free_are_seen() -> bool:
-	await _setup(4103, {&"grab/break_push": 6.0})
+	# grab/cooldown 0: grabbed again 1.2 s after it broke free (the recharge of
+	# rules 2.9 is the grab suite's).
+	await _setup(4103, {&"grab/break_push": 6.0, &"grab/cooldown": 0.0})
 	var held := spawn(&"creep", HERO + Vector3(1.3, 0.0, 0.0), true)
 	await physics_frames(2)
 	var grab := player.weapon_mount.get_node(^"Grab") as Grab
@@ -205,11 +210,12 @@ func test_every_living_enemy_of_a_stage_a_room_is_seen_while_it_lives() -> bool:
 	return true
 
 
-## The second guess at the invisible enemies: a creep without a token circling
-## the hero goes behind a wall. The hero in each corner, 7 creeps after him: for
-## 6 s every creep stays inside the room (its body within the walls).
+## The second guess at the invisible enemies (4130b93): a creep without a token
+## circling the hero goes behind a wall. The hero in each corner, 7 creeps after
+## him, no token for any (`ai/melee_tokens` 0: all circle): for 6 s every creep
+## stays inside the room (its body within the walls), on the floor, seen.
 func test_with_the_hero_in_a_corner_7_creeps_stay_inside_the_room() -> bool:
-	await _setup(4105, {&"player/max_hp": 100000.0})
+	await _setup(4105, {&"player/max_hp": 100000.0, &"ai/melee_tokens": 0.0})
 	# The room's floor inside its walls (the arena stands at the origin).
 	var inside: Rect2 = arena.get_bounds()
 	for corner: Vector2 in [Vector2(0.06, 0.06), Vector2(0.94, 0.06), Vector2(0.06, 0.94), Vector2(0.94, 0.94)]:
@@ -229,6 +235,13 @@ func test_with_the_hero_in_a_corner_7_creeps_stay_inside_the_room() -> bool:
 			spot.z = clampf(spot.z, inside.position.y + 1.0, inside.end.y - 1.0)
 			if arena.shaft_at(spot) or EnvTargets.hatch_at(arena, spot):
 				continue
+			# Never two at one point (that is defect Q-12, a test of its own).
+			var taken := false
+			for other in creeps:
+				if flat_distance(other.global_position, spot) < 1.0:
+					taken = true
+			if taken:
+				continue
 			creeps.append(spawn(&"creep", spot, true))
 		check_eq(creeps.size(), 7, "control: 7 creeps on the floor")
 		var outside := ""
@@ -241,9 +254,29 @@ func test_with_the_hero_in_a_corner_7_creeps_stay_inside_the_room() -> bool:
 				if not inside.grow(-creep.body_radius + 0.05).has_point(p):
 					outside = "%s at %s (the room %s), state %s" % [creep.name, p, inside, (creep as Creep).state]
 					break
+				if absf(creep.global_position.y) > 0.3 or arena.shaft_at(creep.global_position):
+					outside = "%s off the floor at %s" % [creep.name, creep.global_position]
+					break
 		check(outside.is_empty(), "the hero in the corner %s: every creep stays inside the room: %s" % [corner, outside])
 		for creep in creeps:
 			check(unseen(creep).is_empty() or not is_instance_valid(creep), "and is seen: %s" % unseen(creep))
+	await finish()
+	return true
+
+
+## A living enemy stays on the floor. Two creeps put at one point (as a way in
+## puts every enemy it lets in at its own point, Enemy.enter_from) are pushed
+## apart straight up and, with nothing to bring them down, fly on - alive, out
+## of sight: the author's invisible enemies, if anything ever puts two together.
+func test_two_enemies_at_one_point_stay_on_the_floor() -> bool:
+	await _setup(4106)
+	var a := spawn(&"creep", Vector3(2.0, 0.0, 2.0))
+	var b := spawn(&"creep", Vector3(2.0, 0.0, 2.0))
+	await game_seconds(1.0)
+	var highest := maxf(a.global_position.y, b.global_position.y)
+	# ДЕФЕКТ Q-12: два врага в одной точке расталкиваются вверх и улетают живыми
+	# (около 77 м за 1 с) - живые невидимые враги из демо автора.
+	check(highest > 2.5, "ДЕФЕКТ Q-12: two creeps at one point should stay on the floor; they fly up: %.1f m in 1 s" % highest)
 	await finish()
 	return true
 
