@@ -136,6 +136,188 @@ def who_hits(groups: dict[tuple[str, str], list[dict]], keys: list[tuple[str, st
     )
 
 
+# Stage A of task 2 (D-039): does the player switch between his verbs?
+KILL_METHOD_NAMES = {
+    "punch": "удар", "dash_strike": "удар из рывка", "throw": "бросок во врага", "throw_env": "бросок в окружение",
+    "shaft": "шахта", "wall": "стена", "friendly_brute": "свои: громила", "friendly_shooter": "свои: стрелок",
+    "friendly_other": "свои: прочие", "drum": "барабан", "other": "прочее",
+}
+VERB_NAMES = {"grab": "захват", "throw": "бросок", "throw_env": "бросок в окружение", "shield": "заклёпка в щит",
+              "dash_strike": "удар из рывка"}
+FATE_NAMES = {"throw": "брошен", "throw_env": "в окружение", "timeout": "выпал по таймауту", "broken": "вырвался",
+              "died": "умер в руках"}
+
+
+def stage_a_rooms(group: list[dict]) -> list[dict]:
+    """The rooms that carry the numbers of stage A (logs older than D-039 do not)."""
+    return [room for run in group for room in run["rooms"] if "kills_by_method" in room]
+
+
+def fight_minutes(rooms: list[dict]) -> float:
+    return sum(room.get("duration_sec", 0.0) for room in rooms if room.get("kind") == "fight") / 60.0
+
+
+def stage_a(groups: dict[tuple[str, str], list[dict]], keys: list[tuple[str, str]]) -> list[str]:
+    parts = []
+    note_old = "Логи старше D-039 этих чисел не несут и в таблицу не входят."
+
+    # Kills by method.
+    rows = []
+    for key in keys:
+        totals: dict[str, int] = defaultdict(int)
+        for room in stage_a_rooms(groups[key]):
+            for method, count in room["kills_by_method"].items():
+                totals[method] += count
+        total = sum(totals.values())
+        if total == 0:
+            continue
+        rows.append([key[0], key[1], str(total), *(pct(totals[m], total) for m in KILL_METHOD_NAMES),
+                     pct(total - totals["punch"], total)])
+    parts.append(table(
+        "Этап A: чем убивают", ["Сессия", "Игрок", "Убийств", *KILL_METHOD_NAMES.values(), "Не ударом"], rows,
+        "Шахта и стена считаются раньше остальных, кто бы ни толкнул; «свои» — убил другой враг. " + note_old,
+    ))
+
+    # First use of each verb.
+    rows = []
+    for key in keys:
+        runs = [run for run in groups[key] if "first_use_sec" in run.get("result", {})]
+        if not runs:
+            continue
+        cells = []
+        for verb in VERB_NAMES:
+            times = [run["result"]["first_use_sec"].get(verb, -1.0) for run in runs]
+            used = [t for t in times if t >= 0.0]
+            cells.append(f"{median(used)} с · {len(used)} из {len(runs)}" if used else f"— · 0 из {len(runs)}")
+        rows.append([key[0], key[1], str(len(runs)), *cells])
+    parts.append(table(
+        "Этап A: первое применение глаголов", ["Сессия", "Игрок", "Забегов", *VERB_NAMES.values()], rows,
+        "Медиана секунд от начала забега до первого раза · в скольких забегах было вообще.",
+    ))
+
+    # Punch-only stretches and switches.
+    rows = []
+    for key in keys:
+        rooms = stage_a_rooms(groups[key])
+        if not rooms:
+            continue
+        stretches = [room["punch_only_longest_sec"] for room in rooms]
+        switches = sum(room["switches"] for room in rooms)
+        minutes = fight_minutes(rooms)
+        actions: dict[str, int] = defaultdict(int)
+        for room in rooms:
+            for action, count in room["actions"].items():
+                actions[action] += count
+        total = sum(actions.values())
+        rows.append([key[0], key[1], num(max(stretches)), median(stretches),
+                     "—" if minutes <= 0 else num(switches / minutes), pct(total - actions["punch"], total)])
+    parts.append(table(
+        "Этап A: только удар и переключения",
+        ["Сессия", "Игрок", "Самая длинная серия «только удар», с", "Медиана по комнатам, с", "Переключений в минуту боя",
+         "Не-ударных действий"],
+        rows,
+        "Серия — от первого до последнего удара без других действий между ними; переключение — смена вида действия "
+        "(удар, рывок, удар из рывка, захват, бросок, барабан).",
+    ))
+
+    # What became of the grabbed.
+    rows = []
+    for key in keys:
+        rooms = stage_a_rooms(groups[key])
+        fates: dict[str, int] = defaultdict(int)
+        for room in rooms:
+            for fate, count in room["grab_fates"].items():
+                fates[fate] += count
+        grabs = sum(fates.values())
+        if grabs == 0:
+            continue
+        throws = fates["throw"]
+        victims = sum(room.get("throw_hits", 0) for room in rooms)
+        rows.append([key[0], key[1], str(grabs), *(str(fates[f]) for f in FATE_NAMES),
+                     "—" if throws == 0 else num(victims / throws), str(sum(room["shield_rivets"] for room in rooms))])
+    parts.append(table(
+        "Этап A: судьба схваченного",
+        ["Сессия", "Игрок", "Захватов", *FATE_NAMES.values(), "Сбито одним броском", "Заклёпок в щит"], rows,
+    ))
+
+    # How the hero's damage bunches up.
+    rows = []
+    for key in keys:
+        rooms = stage_a_rooms(groups[key])
+        buckets: dict[str, int] = defaultdict(int)
+        for room in rooms:
+            for bucket, count in room["hits_together"].items():
+                buckets[bucket] += count
+        hits = sum(buckets.values())
+        if hits == 0:
+            continue
+        rows.append([key[0], key[1], str(hits), pct(buckets["1"], hits), pct(buckets["2"], hits), pct(buckets["3+"], hits),
+                     str(max(room["hits_together_max"] for room in rooms))])
+    parts.append(table(
+        "Этап A: одновременность урона героя",
+        ["Сессия", "Игрок", "Попаданий", "Одно", "Два за 0.3 с", "Три и больше за 0.3 с", "Больше всего за 0.3 с"], rows,
+        "Для каждого попадания — сколько их пришло за 0.3 с до него, его самого включая.",
+    ))
+
+    # The roles.
+    rows = []
+    for key in keys:
+        rooms = stage_a_rooms(groups[key])
+        if not rooms:
+            continue
+        healers = {k: sum(room["healers"][k] for room in rooms) for k in ("seen", "lived_sec", "healed", "beams_broken")}
+        brutes = {k: sum(room["brutes"][k] for room in rooms) for k in ("seen", "hits_in_windup", "hits_in_jam")}
+        shooters = {k: sum(room["shooters"][k] for room in rooms)
+                    for k in ("seen", "bursts", "rivets_hero", "rivets_own", "rivets_shield")}
+        rows.append([
+            key[0], key[1],
+            f"{healers['seen']} · жил {'—' if healers['seen'] == 0 else num(healers['lived_sec'] / healers['seen'])} с · "
+            f"вылечил {num(healers['healed'], 0)} · лучей сорвано {healers['beams_broken']}",
+            f"{brutes['seen']} · ударов в замах {brutes['hits_in_windup']} · в заклинивание {brutes['hits_in_jam']}",
+            f"{shooters['seen']} · очередей {shooters['bursts']} · заклёпок в героя {shooters['rivets_hero']} / "
+            f"в своих {shooters['rivets_own']} / в щит {shooters['rivets_shield']}",
+        ])
+    parts.append(table("Этап A: роли", ["Сессия", "Игрок", "Хилер", "Громила", "Стрелок"], rows,
+                       "Хилер: сколько было · сколько в среднем прожил · сколько вылечил · сколько его лучей сорвал герой."))
+
+    # The flow.
+    rows = []
+    for key in keys:
+        rooms = [room for room in stage_a_rooms(groups[key]) if room.get("kind") == "fight"]
+        if not rooms:
+            continue
+        medians = [room["flow"]["alive_median"] for room in rooms]
+        idle = sum(room["flow"]["idle_sec"] for room in rooms)
+        minutes = fight_minutes(rooms)
+        rows.append([key[0], key[1], median(medians), str(max(room["flow"]["alive_max"] for room in rooms)),
+                     num(idle, 0), "—" if minutes <= 0 else num(idle / minutes)])
+    parts.append(table(
+        "Этап A: поток",
+        ["Сессия", "Игрок", "Врагов на ногах, медиана", "Больше всего", "Простоя, с", "Простоя в минуту боя, с"], rows,
+        "Простой — ни одного врага в 6 м и ни одного действия героя за последнюю секунду.",
+    ))
+
+    # Deaths and restarts.
+    rows = []
+    for key in keys:
+        for run in groups[key]:
+            result = run.get("result", {})
+            if result.get("outcome") != "death":
+                continue
+            death = next((e for e in run.get("events", []) if e.get("type") == "death"), {})
+            if "enemies_within_3m" not in death:
+                continue
+            restart = (f"через {num(result['restart_after_sec'])} с" if result.get("restarted") else "нет")
+            rows.append([key[0], key[1], f"{death.get('level')}·{death.get('room')}",
+                         f"{death.get('killer') or '?'} ({attack_name(death.get('attack') or 'other')})",
+                         str(death["enemies_within_3m"]), num(death["hp_lost_3s"], 0), restart])
+    parts.append(table(
+        "Этап A: смерти и перезапуск",
+        ["Сессия", "Игрок", "Комната", "Убийца", "Врагов в 3 м", "Потеряно за 3 с", "Перезапуск"], rows,
+    ))
+    return parts
+
+
 def group_keys(runs: list[dict]) -> list[tuple[str, str]]:
     keys = {(session_of(r["header"]), r["header"].get("player_label") or "—") for r in runs}
     return sorted(keys, key=lambda k: (SESSION_ORDER.index(k[0]) if k[0] in SESSION_ORDER else 99, k[1]))
@@ -392,6 +574,7 @@ def summarise(runs: list[dict]) -> str:
     ))
 
     parts.append(who_hits(groups, keys))
+    parts += stage_a(groups, keys)
 
     # Deaths.
     deaths: dict[str, int] = defaultdict(int)

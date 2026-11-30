@@ -349,6 +349,11 @@ func test_kills_and_damage_by_source() -> bool:
 	check_near(_number(room.get("dash_strikes")), 2.0, "strikes out of a dash, apart from the punches")
 	check_near(_number(room.get("dash_strike_hits")), 3.0, "and the enemies they hit")
 	check_near(_number(room.get("damage_taken")), 33.0, "damage taken: 8 + 25")
+	for key in ["kills_by_method", "actions", "switches", "punch_only_longest_sec", "grab_fates", "hits_together", "healers", "brutes", "shooters", "flow"]:
+		check(room.has(key), "the room has the playtest number `%s` (D-039)" % key)
+	var by_method: Dictionary = room.get("kills_by_method", {})
+	# A fall down the shaft is its own method, whoever pushed: the punch, the throw, the drum's two.
+	check_eq([by_method.get("punch"), by_method.get("shaft"), by_method.get("throw"), by_method.get("drum")], [1.0, 4.0, 1.0, 1.0], "kills by method (JSON numbers)")
 	check_near(_number(room.get("hits_taken")), 2.0, "in two hits")
 	var next: Dictionary = rooms[1]
 	check_eq(next.get("finished"), false, "the new room is not finished")
@@ -672,7 +677,12 @@ func test_death_ends_the_log() -> bool:
 		check_eq(death.get("type"), "death", "the death")
 		check_eq(death.get("killer"), "Громила", "and who did it")
 		check_eq(death.get("attack"), "brute_piston", "with what: the last hit the hero took")
+		check(death.has("enemies_within_3m") and death.has("hp_lost_3s"), "the death says how crowded it was and how fast (D-039 metrics)")
+		check_near(_number(death.get("enemies_within_3m")), 0.0, "how many enemies stood within 3 m")
+		check_near(_number(death.get("hp_lost_3s")), 28.0, "and the health lost in the last 3 s: 8 + 20")
 		check_near(_number(death.get("room")), 2.0, "in room 2")
+	check(result.get("first_use_sec") is Dictionary, "the result says when each verb was first used")
+	check_eq(result.get("restarted"), false, "no restart yet")
 	var rooms: Array = data.get("rooms", [])
 	check_eq(rooms.size(), 2, "both rooms are in the file")
 	if rooms.size() == 2:
@@ -680,8 +690,15 @@ func test_death_ends_the_log() -> bool:
 		check_near(_number((rooms[1] as Dictionary).get("duration_sec")), 12.0, "after 12 s")
 	# Nothing is added to a finished run.
 	Events.player_hit.emit(HitInfo.make(8.0, HitInfo.KIND_CONTACT))
+	_wall += 4.5
 	_director.restart_requested.emit(0)
-	check_eq((_read().get("result", {}) as Dictionary).get("outcome"), "death", "a restart from the end screen does not rewrite the ending")
+	var after: Dictionary = _read().get("result", {})
+	check_eq(after.get("outcome"), "death", "a restart from the end screen does not rewrite the ending")
+	check_eq(after.get("restarted"), true, "but says the player went again")
+	check_near(_number(after.get("restart_after_sec")), 4.5, "4.5 s after the death")
+	_wall += 3.0
+	_director.restart_requested.emit(0)
+	check_near(_number((_read().get("result", {}) as Dictionary).get("restart_after_sec")), 4.5, "a second press changes nothing")
 	_finish()
 	return true
 

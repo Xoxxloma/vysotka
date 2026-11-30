@@ -148,6 +148,10 @@ var _grab_holding: bool = false
 var _refusals_since_sample: int = 0
 ## The attack of the last hit the hero took (attack_of), for the death event.
 var _last_attack: String = ""
+## The playtest numbers of task 2, stage A (D-039): verbs, flow, roles.
+var _metrics := FightMetrics.new()
+## The wall clock at the hero's death: a restart after it says how long it took.
+var _died_wall: float = 0.0
 
 
 func _notification(what: int) -> void:
@@ -159,6 +163,7 @@ func _exit_tree() -> void:
 	# A restart or a session switch has ended the run already; nothing else takes
 	# the scene away but quitting (Q in the pause menu quits without a close request).
 	_finish(OUTCOME_QUIT)
+	_metrics.detach()
 
 
 func _physics_process(delta: float) -> void:
@@ -173,6 +178,8 @@ func advance(delta: float) -> void:
 	if not _started or _finished or delta <= 0.0:
 		return
 	_clock += delta
+	var fighting := String(_room.get("kind", "")) == "fight" and (not is_instance_valid(_drum) or _drum.combat_active)
+	_metrics.tick(delta, fighting)
 	if _room.is_empty():
 		return
 	_room_clock += delta
@@ -198,6 +205,7 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	_grab = player.get_node_or_null(GRAB_PATH) if player != null else null
 	_waves = waves
 	_effects = effects
+	_metrics.attach(player)
 	_connect_director(&"room_started", _on_room_started)
 	_connect_director(&"run_ended", _on_run_ended)
 	_connect_director(&"restart_requested", _on_restart_requested)
@@ -268,17 +276,23 @@ func file_path() -> String:
 ##     fire_delays_sec [...] (ready with enemies -> the shot),
 ##     drum_ready_unused_sec (ready with enemies, no shot followed),
 ##     q_presses / r_presses {with_enemies, without_enemies},
-##     waves [{index, t, wall_time, reason ("start" / "cleared" / "timeout")}]}]
+##     waves [{index, t, wall_time, reason ("start" / "cleared" / "timeout")}],
+##     and the playtest numbers of task 2, stage A (D-039, FightMetrics):
+##     kills_by_method, actions, switches, punch_only_longest_sec, grab_fates,
+##     shield_rivets, hits_together, hits_together_max, healers, brutes,
+##     shooters, flow}]
 ##   events: [{type, time_sec, wall_time, level, room, ...}] with type "door"
 ##     (choice, hp, psychosis), "module_dropped" (module, number_on_level),
 ##     "module" (module, action: install / scrap / leave / limit, chamber,
 ##     number_on_level, offers, screen_sec, and elites_ahead for install / scrap /
 ##     leave), "tuning" (key, value), "death" (killer, attack: of the last hit
-##     the hero took, as in damage_taken_by)
+##     the hero took, as in damage_taken_by; enemies_within_3m, hp_lost_3s)
 ##   result: outcome ("victory", "death", "restart", "session", "quit";
 ##     "running" while the run goes on), level, room, run_time_sec, wall_time and
 ##     what the director's summary gives (fight_time_sec, kills, scrap,
-##     rest_taken, killer).
+##     rest_taken, killer); first_use_sec {grab, throw, throw_env, shield,
+##     dash_strike} (-1: never); after a death restarted, and restart_after_sec
+##     (wall seconds) once the player goes again.
 func snapshot() -> Dictionary:
 	if _started and str(_header.get("player_label", "")).is_empty() and not player_label.is_empty():
 		# A label typed after the start labels a run that had none.
@@ -353,6 +367,7 @@ func _begin_run() -> void:
 	_started = true
 	_finished = false
 	_clock = 0.0
+	_metrics.begin_run()
 	_wall_start = _wall_now()
 	_rooms = []
 	_events = []
@@ -409,6 +424,7 @@ func _on_room_started(info: Dictionary) -> void:
 	if not _started:
 		_begin_run()
 	_close_room()
+	_metrics.begin_room()
 	var level: int = info.get("level", 1)
 	if level != _level:
 		_drops_on_level = 0
@@ -531,7 +547,7 @@ func _room_record(finished: bool) -> Dictionary:
 		"q_presses": (_room["q_presses"] as Dictionary).duplicate(),
 		"r_presses": (_room["r_presses"] as Dictionary).duplicate(),
 		"waves": (_room["waves"] as Array).duplicate(true),
-	}
+	}.merged(_metrics.room_record())
 
 
 ## A shot in the shape of the file.
@@ -563,11 +579,19 @@ func _on_run_ended(summary: Dictionary) -> void:
 		return
 	var victory: bool = summary.get("victory", false)
 	if not victory:
-		_add_event("death", {"killer": String(summary.get("killer", "")), "attack": _last_attack})
+		var death := {"killer": String(summary.get("killer", "")), "attack": _last_attack}
+		death.merge(_metrics.death_record())
+		_add_event("death", death)
 	_end(OUTCOME_VICTORY if victory else OUTCOME_DEATH, summary)
 
 
 func _on_restart_requested(_run_seed: int) -> void:
+	# After a death the run is over: the restart only says whether and when it came.
+	if _finished and _result.get("outcome") == OUTCOME_DEATH and not _result.get("restarted", false):
+		_result["restarted"] = true
+		_result["restart_after_sec"] = _round(_wall_now() - _died_wall)
+		_write()
+		return
 	_finish(OUTCOME_RESTART)
 
 
@@ -601,6 +625,9 @@ func _end(outcome: String, summary: Dictionary) -> void:
 			_result[key] = summary[key]
 	if outcome == OUTCOME_DEATH:
 		_result["killer"] = String(summary.get("killer", ""))
+		_result["restarted"] = false
+		_died_wall = _wall_now()
+	_result.merge(_metrics.run_record())
 	_finished = true
 	_write()
 
