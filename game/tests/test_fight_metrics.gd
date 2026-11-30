@@ -60,6 +60,8 @@ func test_how_the_killing_blow_is_filed() -> bool:
 		"a rivet": [HitInfo.make(5.0, HitInfo.KIND_AREA, shooter, Vector3.ZERO, 0.0, Rivet.TAG), "friendly_shooter"],
 		"a creep's lunge": [HitInfo.make(8.0, HitInfo.KIND_CONTACT, creep), "friendly_other"],
 		"a module": [HitInfo.make(20.0, HitInfo.KIND_DRUM, _player, Vector3.ZERO, 0.0, &"wave"), "drum"],
+		"a switchboard, thrown in by the hero": [_by_hero(99.0, HitInfo.KIND_THROW, EnvTarget.TAGS[EnvTarget.KIND_PANEL]), "throw_env"],
+		"a steam pipe, pushed in by the brute": [HitInfo.make(99.0, HitInfo.KIND_AREA, brute, Vector3.ZERO, 0.0, EnvTarget.TAGS[EnvTarget.KIND_PIPE]), "throw_env"],
 		"nobody's": [null, "other"],
 	}
 	for label: String in cases:
@@ -270,4 +272,22 @@ func test_how_many_wait_for_a_token() -> bool:
 	Tuning.remove_modifiers(&"test_fight_metrics_tokens")
 	check(flow["waiting_max"] >= 2, "one token for three creeps: two wait, %d at most" % flow["waiting_max"])
 	check(flow["waiting_median"] >= 1.0, "and most of the time: median %.1f" % flow["waiting_median"])
+	return true
+
+
+func test_the_objects_of_the_room_take_the_thrown() -> bool:
+	_begin()
+	var thrown := _enemy(CREEP_SCENE, Vector3(3.0, 0.0, 0.0))
+	var knocked := _enemy(CREEP_SCENE, Vector3(-3.0, 0.0, 0.0))
+	await physics_frames(1)
+	_wait(4.0)
+	Events.grab_started.emit(thrown)
+	Events.grab_ended.emit(thrown, Grab.REASON_THROW)
+	Events.enemy_thrown.emit(thrown)
+	Events.env_took.emit(thrown, EnvTarget.KIND_PANEL)
+	Events.env_took.emit(knocked, EnvTarget.KIND_HATCH)
+	var room := _metrics.room_record()
+	check_eq(room["env_took"], {"panel": 1, "pipe": 0, "hatch": 1}, "what each object took")
+	check_eq([room["grab_fates"]["throw"], room["grab_fates"]["throw_env"]], [0, 1], "the grab ended in the switchboard, not in a plain throw")
+	check_near(_metrics.run_record()["first_use_sec"]["throw_env"], 4.0, "the first throw into the surroundings at 4 s", 0.01)
 	return true

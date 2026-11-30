@@ -240,6 +240,23 @@ def stage_a(groups: dict[tuple[str, str], list[dict]], keys: list[tuple[str, str
         ["Сессия", "Игрок", "Захватов", *FATE_NAMES.values(), "Сбито одним броском", "Заклёпок в щит"], rows,
     ))
 
+    # The objects of the room (rules 2.16-2.19).
+    rows = []
+    for key in keys:
+        rooms = [room for room in stage_a_rooms(groups[key]) if "env_took" in room]
+        took: dict[str, int] = defaultdict(int)
+        for room in rooms:
+            for kind, count in room["env_took"].items():
+                took[kind] += count
+        thrown = sum(room["grab_fates"].get("throw_env", 0) for room in rooms)
+        if sum(took.values()) == 0 and thrown == 0:
+            continue
+        rows.append([key[0], key[1], str(took["panel"]), str(took["pipe"]), str(took["hatch"]), str(thrown)])
+    parts.append(table(
+        "Этап A: окружение", ["Сессия", "Игрок", "Щиток", "Труба", "Люк", "Из них брошены героем"], rows,
+        "Сколько врагов забрал каждый объект комнаты — брошенных и отброшенных.",
+    ))
+
     # How the hero's damage bunches up.
     rows = []
     for key in keys:

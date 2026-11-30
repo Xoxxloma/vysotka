@@ -13,8 +13,11 @@
 ##   actions {punch, dash, dash_strike, grab, throw, drum}, switches (the action
 ##     changed from one kind to another), punch_only_longest_sec (the longest
 ##     stretch from a first to a last punch with no other action between);
-##   grab_fates {throw, throw_env, timeout, broken, died}: how each grab ended;
-##     shield_rivets: rivets the one in the hands took;
+##   grab_fates {throw, throw_env, timeout, broken, died}: how each grab ended
+##     (a throw that an object of the room took is throw_env); shield_rivets:
+##     rivets the one in the hands took;
+##   env_took {panel, pipe, hatch}: enemies the objects of the room took
+##     (rules 2.16-2.19), thrown or knocked in;
 ##   hits_together {"1", "2", "3+"}: for each hit the hero took, how many came
 ##     within SIMULTANEOUS_SEC up to it (itself too); hits_together_max;
 ##   healers {seen, lived_sec, healed, beams_broken (by the hero)},
@@ -39,6 +42,7 @@ const KILL_METHODS: Array[String] = [
 const ACTIONS: Array[String] = ["punch", "dash", "dash_strike", "grab", "throw", "drum"]
 const VERBS: Array[String] = ["grab", "throw", "throw_env", "shield", "dash_strike"]
 const FATES: Array[String] = ["throw", "throw_env", "timeout", "broken", "died"]
+const ENV_KINDS: Array[String] = ["panel", "pipe", "hatch"]
 const SIMULTANEOUS_SEC := 0.3
 const DEATH_RADIUS := 3.0
 const LOSS_WINDOW_SEC := 3.0
@@ -51,8 +55,6 @@ const ROLE_SHOOTER := &"shooter"
 const ROLE_SUPPORT := &"support"
 const ROLE_CREEP := &"creep"
 const ENEMIES := &"enemies"
-## The tag of a hit that throws into the surroundings (a switchboard, a chute): none yet.
-const THROW_ENV_TAG := &"throw_env"
 
 ## Game seconds since the run began.
 var clock: float = 0.0
@@ -76,6 +78,8 @@ var _alive_healers: Dictionary[int, Object] = {}
 var _shooter_state: Dictionary[int, int] = {}
 ## Creep instance id -> how many times it had turned hard when last seen.
 var _poise_counts: Dictionary[int, int] = {}
+## Instance ids of the enemies the hero threw, until they land or die.
+var _thrown: Dictionary[int, bool] = {}
 
 
 func attach(player: Node3D) -> void:
@@ -111,6 +115,7 @@ func begin_room() -> void:
 		"switches": 0,
 		"punch_only_longest_sec": 0.0,
 		"grab_fates": _zeros(FATES),
+		"env_took": _zeros(ENV_KINDS),
 		"shield_rivets": 0,
 		"hits_together": {"1": 0, "2": 0, "3+": 0},
 		"hits_together_max": 0,
@@ -218,7 +223,7 @@ static func kill_method(hit: HitInfo) -> String:
 		return "shaft"
 	if hit.tag == Enemy.WALL_TAG:
 		return "wall"
-	if hit.tag == THROW_ENV_TAG:
+	if EnvTarget.is_env_tag(hit.tag):
 		return "throw_env"
 	var source := hit.source if is_instance_valid(hit.source) else null
 	if source is Enemy:
@@ -246,6 +251,7 @@ func _connections() -> Array:
 		[Events.player_dashed, _on_dashed], [Events.player_dash_struck, _on_dash_struck],
 		[Events.grab_started, _on_grab_started], [Events.grab_ended, _on_grab_ended],
 		[Events.enemy_thrown, _on_thrown], [Events.drum_fired, _on_drum_fired],
+		[Events.env_took, _on_env_took],
 	]
 
 
@@ -338,9 +344,27 @@ func _on_grab_ended(_enemy: Node3D, reason: StringName) -> void:
 	_room["grab_fates"][fate] += 1
 
 
-func _on_thrown(_enemy: Node3D) -> void:
+func _on_thrown(enemy: Node3D) -> void:
 	_act("throw")
 	_use("throw")
+	if enemy != null:
+		_thrown[enemy.get_instance_id()] = true
+
+
+## An object of the room took an enemy: a thrown one is a throw into the surroundings.
+func _on_env_took(enemy: Node3D, what: StringName) -> void:
+	if _room.is_empty():
+		return
+	var kind := String(what)
+	_room["env_took"][kind] = int(_room["env_took"].get(kind, 0)) + 1
+	if enemy == null or not _thrown.has(enemy.get_instance_id()):
+		return
+	_thrown.erase(enemy.get_instance_id())
+	var fates: Dictionary = _room["grab_fates"]
+	if fates["throw"] > 0:
+		fates["throw"] -= 1
+	fates["throw_env"] += 1
+	_use("throw_env")
 
 
 func _on_drum_fired(_result: Dictionary) -> void:
