@@ -140,6 +140,7 @@ func test_brute_behind_a_wall_walks_round_instead_of_slamming() -> bool:
 
 
 func test_brute_slam_does_not_reach_behind_a_wall() -> bool:
+	_slam_close()
 	_begin()
 	# A short wall to the south of the brute; its near face is 1.25 m away.
 	_make_block(Rect2(-3.0, 1.25, 6.0, 0.5))
@@ -164,6 +165,7 @@ func test_brute_slam_does_not_reach_behind_a_wall() -> bool:
 
 
 func test_brute_slam_still_hits_in_the_open() -> bool:
+	_slam_close()
 	_begin()
 	_make_block(Rect2(-3.0, 1.25, 6.0, 0.5))
 	# Inside the circle on the brute's own side of the wall, right next to it.
@@ -218,3 +220,15 @@ func test_creep_strike_does_not_reach_through_a_wall() -> bool:
 	return true
 
 
+## The brute's slam round itself is off since task 4 (`brute/slam_close` 0):
+## the tests of it switch it on for themselves.
+const SLAM_SOURCE := &"legacy_slam"
+
+
+func _slam_close() -> void:
+	Tuning.add_modifier(SLAM_SOURCE, &"brute/slam_close", Tuning.Op.SET, 1.0)
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(SLAM_SOURCE)
+	super.cleanup()

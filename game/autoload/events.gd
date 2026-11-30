@@ -62,6 +62,8 @@ signal blind_requested(seconds: float)
 signal player_stunned(seconds: float)
 ## The player fell over an edge at `at` (rules §2.13) and is back on safe ground.
 signal player_fell(at: Vector3)
+## A brute caught the player (task 4): `by` lifts him and throws him down.
+signal player_seized(by: Node3D)
 ## Charges of the casing module left on the player.
 signal casing_changed(charges: int)
 ## A module lies on the floor.

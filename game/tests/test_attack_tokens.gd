@@ -11,6 +11,7 @@ const SOURCE := &"test_attack_tokens"
 
 
 func cleanup() -> void:
+	Tuning.remove_modifiers(SLAM_SOURCE)
 	Tuning.remove_modifiers(SOURCE)
 	AttackTokens.clear()
 	super.cleanup()
@@ -159,6 +160,7 @@ func test_a_cut_attack_gives_its_token_back() -> bool:
 
 
 func test_the_brute_takes_no_token() -> bool:
+	_slam_close()
 	Tuning.add_modifier(SOURCE, &"ai/melee_tokens", Tuning.Op.SET, 0.0)
 	var hero := _hero()
 	var brute := _enemy(BRUTE_SCENE, Vector3(0.0, 0.0, -2.5), hero) as Brute
@@ -256,3 +258,12 @@ func test_round_a_hero_in_a_corner_the_circling_stay_on_the_floor_and_in_sight()
 		var query := PhysicsRayQueryParameters3D.create(camera.global_position, spot + Vector3(0.0, Creep.SEEN_HEIGHT, 0.0), Layers.WORLD)
 		check(space.intersect_ray(query).is_empty(), "angle %.2f: the camera sees it: %s" % [angle, spot])
 	return true
+
+
+## The brute's slam round itself is off since task 4 (`brute/slam_close` 0):
+## the tests of it switch it on for themselves.
+const SLAM_SOURCE := &"legacy_slam"
+
+
+func _slam_close() -> void:
+	Tuning.add_modifier(SLAM_SOURCE, &"brute/slam_close", Tuning.Op.SET, 1.0)

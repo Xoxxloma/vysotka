@@ -20,14 +20,23 @@
 ##
 ## Pushed four times weaker than others, never staggered by punches and never
 ## grabbed; a thrown enemy stops at it. Modules stun it like anybody else.
+##
+## Task 4: it walks at `brute/speed` (0.9 of a creep's: slow are only its
+## windups); the piston's rebar sticks in the floor `brute/piston_stuck` after
+## the blow, the brute open. The grab of the hero: him within `brute/grab_range`
+## and within GRAB_CONE_DEG in front of it, it winds up `brute/grab_windup` with
+## a small red zone before its hands; a dash in the windup gets away (a punch does
+## not stop it, a stun does); caught, he is held `brute/grab_hold` - lifted and
+## thrown down - and takes `brute/grab_damage_frac` of his maximum health.
 class_name Brute
 extends Enemy
 
-enum State { IDLE, CHASE, TELEGRAPH, RECOVERY, PISTON, JAMMED, CHARGE_WINDUP, CHARGE }
+enum State { IDLE, CHASE, TELEGRAPH, RECOVERY, PISTON, JAMMED, CHARGE_WINDUP, CHARGE, GRAB_WINDUP, GRAB_HOLD }
 
 const TUNING: Dictionary[StringName, float] = {
 	&"brute/hp": 120.0,
-	&"brute/speed": 5.0,
+	## Task 4: 0.9 of the creep's walk (creep/speed 6.6).
+	&"brute/speed": 6.0,
 	&"brute/attack_range": 3.0,
 	&"brute/telegraph": 0.8,
 	&"brute/slam_radius": 3.2,
@@ -42,7 +51,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"brute/piston_length": 7.0,
 	&"brute/piston_damage": 20.0,
 	&"brute/piston_knockback": 14.0,
-	&"brute/piston_jam": 1.4,
+	## Task 4: the rebar stuck in the floor after the blow (was brute/piston_jam 1.4).
+	&"brute/piston_stuck": 1.0,
 	&"brute/charge_min_range": 7.0,
 	&"brute/charge_cooldown": 6.0,
 	&"brute/charge_windup": 1.0,
@@ -53,7 +63,27 @@ const TUNING: Dictionary[StringName, float] = {
 	&"brute/charge_knockback": 10.0,
 	&"brute/charge_stun": 1.75,
 	&"brute/charge_knockdown": 1.0,
+	## Task 4, the grab of the hero.
+	&"brute/grab_windup": 0.7,
+	&"brute/grab_range": 1.6,
+	&"brute/grab_hold": 0.5,
+	&"brute/grab_damage_frac": 0.25,
+	## 1: the slam round itself when the hero is within brute/attack_range (as
+	## before task 4); 0 (task 4: up close in front the grab, behind and at the
+	## side it is safe): no slam.
+	&"brute/slam_close": 0.0,
 }
+## The grab: the cone in front it catches in (the whole angle), the zone drawn
+## before its hands (this wide), how high the hero is lifted, where he is held.
+const GRAB_CONE_DEG := 60.0
+const GRAB_ZONE_WIDTH := 1.2
+const GRAB_LIFT := 1.3
+const GRAB_HOLD_OUT := 0.45
+## Of the hold, this share lifts him; the rest throws him down.
+const GRAB_LIFT_SHARE := 0.7
+## The tag of the grab's blow: the run log names it brute_grab.
+const GRAB_TAG := &"grab"
+const GRAB_SHAKE := 0.5
 const SLAM_SHAKE := 0.6
 const PISTON_SHAKE := 0.45
 const CHARGE_SHAKE := 0.55
@@ -89,6 +119,9 @@ var _charge_travelled: float = 0.0
 var _charge_last_at: Vector3 = Vector3.ZERO
 var _charge_struck: Dictionary[int, bool] = {}
 var _charge_cooldown_left: float = 0.0
+## The grab: which way it reaches (fixed as the windup begins), the hero held.
+var _grab_direction: Vector3 = Vector3.FORWARD
+var _held: Player = null
 
 
 func _init() -> void:
@@ -159,6 +192,47 @@ func charge_cooldown_left() -> float:
 	return _charge_cooldown_left
 
 
+## Seconds of the grab's windup left; 0 out of it.
+func grab_left() -> float:
+	return maxf(_state_left, 0.0) if state == State.GRAB_WINDUP else 0.0
+
+
+## True while it winds up the grab or holds the hero.
+func is_grabbing() -> bool:
+	return state == State.GRAB_WINDUP or state == State.GRAB_HOLD
+
+
+## The hero it holds; null when none.
+func held() -> Player:
+	return _held if is_instance_valid(_held) else null
+
+
+## The zone before its hands the grab catches in (flat world points, in order
+## round it): as long as `brute/grab_range`, GRAB_ZONE_WIDTH wide.
+func grab_outline() -> PackedVector3Array:
+	var from := flat(global_position)
+	var side := _grab_direction.cross(Vector3.UP) * GRAB_ZONE_WIDTH * 0.5
+	var to := from + _grab_direction * tune(&"brute/grab_range")
+	return PackedVector3Array([from - side, from + side, to + side, to - side])
+
+
+## True when `point` is within `brute/grab_range` of it and within GRAB_CONE_DEG
+## in front of it along `along`.
+func in_grab_reach(point: Vector3, along: Vector3) -> bool:
+	var offset := flat(point) - flat(global_position)
+	if offset.length() > tune(&"brute/grab_range"):
+		return false
+	if offset.length_squared() < 0.0001:
+		return true
+	return rad_to_deg(along.angle_to(offset)) <= GRAB_CONE_DEG * 0.5
+
+
+## Drops the attack it is in, as a stun does (the module «Оглушение»): a held
+## hero is let go unhurt.
+func break_attack() -> void:
+	_interrupt()
+
+
 ## Too heavy to lift: the player's grab is refused.
 func can_be_grabbed() -> bool:
 	return false
@@ -180,8 +254,9 @@ func _knockback_scale() -> float:
 	return tune(&"brute/knockback_scale")
 
 
-## Stunned by a module: the slam being telegraphed never lands.
+## Stunned by a module: the slam being telegraphed never lands; a held hero is let go.
 func _interrupt() -> void:
+	_let_go()
 	_enter(State.IDLE)
 
 
@@ -201,7 +276,11 @@ func _tick(delta: float) -> void:
 		State.CHASE:
 			# A wall in between stops the blow: keep to the route, it leads round the wall.
 			var distance := distance_to_target()
-			if distance <= tune(&"brute/attack_range") and has_clear_line(target.global_position):
+			if _may_grab():
+				_enter(State.GRAB_WINDUP)
+				return
+			var slams := tune(&"brute/slam_close") > 0.0 and distance <= tune(&"brute/attack_range")
+			if slams and has_clear_line(target.global_position):
 				_enter(State.TELEGRAPH)
 				return
 			if distance >= tune(&"brute/piston_range_min") and distance <= tune(&"brute/piston_range_max") \
@@ -240,6 +319,26 @@ func _tick(delta: float) -> void:
 				_draw_charge()
 		State.CHARGE:
 			_run(delta)
+		State.GRAB_WINDUP:
+			_state_left -= delta
+			if _state_left <= TIMER_EPSILON:
+				if _seize():
+					_enter(State.GRAB_HOLD)
+				else:
+					# He got away (a dash, or out of reach): the hands close on air.
+					_enter(State.RECOVERY)
+			else:
+				_draw_grab()
+		State.GRAB_HOLD:
+			_state_left -= delta
+			if _held == null or not is_instance_valid(_held) or not _held.is_seized():
+				_held = null
+				_enter(State.RECOVERY)
+			elif _state_left <= TIMER_EPSILON:
+				_throw_down()
+				_enter(State.RECOVERY)
+			else:
+				_carry()
 
 
 func _enter(next: State) -> void:
@@ -279,7 +378,7 @@ func _enter(next: State) -> void:
 			stop()
 			telegraph.clear()
 			separation_enabled = true
-			_state_left = tune(&"brute/piston_jam") * rest_scale()
+			_state_left = tune(&"brute/piston_stuck") * rest_scale()
 		State.CHARGE_WINDUP:
 			stop()
 			separation_enabled = false
@@ -292,6 +391,20 @@ func _enter(next: State) -> void:
 			_state_left = _state_total
 			_draw_charge()
 			Events.brute_charge_windup.emit(self)
+		State.GRAB_WINDUP:
+			stop()
+			separation_enabled = false
+			_grab_direction = direction_to_target()
+			face(_grab_direction)
+			_state_total = tune(&"brute/grab_windup")
+			_state_left = _state_total
+			_draw_grab()
+		State.GRAB_HOLD:
+			stop()
+			telegraph.clear()
+			_state_total = tune(&"brute/grab_hold")
+			_state_left = _state_total
+			_carry()
 		State.CHARGE:
 			separation_enabled = false
 			# It runs through bodies: whoever is in the way is struck and thrown aside.
@@ -302,6 +415,65 @@ func _enter(next: State) -> void:
 			face(_charge_direction)
 			move_velocity = _charge_direction * tune(&"brute/charge_speed")
 			_draw_charge()
+
+
+## The hero within reach in front of it, a clear line, and not in a dash.
+func _may_grab() -> bool:
+	var hero := target as Player
+	if hero == null or tune(&"brute/grab_windup") < 0.0 or hero.is_dashing() or hero.is_seized():
+		return false
+	return in_grab_reach(hero.global_position, facing) and has_clear_line(hero.global_position)
+
+
+## The windup is over: the hero still in the zone (not dashing, not in the air) is caught.
+func _seize() -> bool:
+	var hero := target as Player
+	if hero == null or not in_grab_reach(hero.global_position, _grab_direction) or hero.is_dashing():
+		return false
+	if not hero.seize(self, tune(&"brute/grab_hold")):
+		return false
+	_held = hero
+	return true
+
+
+## The hero held before it: lifted through GRAB_LIFT_SHARE of the hold, then
+## brought down to the floor (the slam's motion, by code).
+func _carry() -> void:
+	if _held == null or not is_instance_valid(_held):
+		return
+	var total := maxf(_state_total, 0.001)
+	var done := clampf(1.0 - _state_left / total, 0.0, 1.0)
+	var height := GRAB_LIFT * (done / GRAB_LIFT_SHARE if done < GRAB_LIFT_SHARE else (1.0 - done) / (1.0 - GRAB_LIFT_SHARE))
+	var at := flat(global_position) + _grab_direction * (body_radius + GRAB_HOLD_OUT)
+	_held.carry_to(Vector3(at.x, maxf(height, 0.0), at.z))
+
+
+## Down on the floor: `brute/grab_damage_frac` of his maximum health.
+func _throw_down() -> void:
+	var hero := _held
+	_held = null
+	if hero == null or not is_instance_valid(hero):
+		return
+	var at := flat(global_position) + _grab_direction * (body_radius + GRAB_HOLD_OUT)
+	hero.release_seized(at)
+	var amount := hero.health.max_hp * tune(&"brute/grab_damage_frac")
+	hero.hurtbox.take_hit(HitInfo.make(amount, HitInfo.KIND_AREA, self, _grab_direction, 0.0, GRAB_TAG))
+	DustCloud.puff(at, get_parent())
+	Events.camera_shake_requested.emit(GRAB_SHAKE)
+
+
+## Lets a held hero go unhurt where he is (stunned, dying, the room gone).
+func _let_go() -> void:
+	var hero := _held
+	_held = null
+	if hero != null and is_instance_valid(hero) and hero.is_seized():
+		hero.release_seized(flat(hero.global_position))
+
+
+## The small zone before its hands, filling as the windup runs out.
+func _draw_grab() -> void:
+	var done := 1.0 if _state_total <= 0.0 else clampf(1.0 - _state_left / _state_total, 0.0, 1.0)
+	telegraph.show_polygon(grab_outline(), lerpf(Telegraph.ALPHA_ZONE * 0.6, Telegraph.ALPHA_STRONG, done))
 
 
 func _draw_circle() -> void:

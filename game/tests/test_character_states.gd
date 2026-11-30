@@ -53,6 +53,7 @@ func _begin() -> void:
 
 
 func cleanup() -> void:
+	Tuning.remove_modifiers(SLAM_SOURCE)
 	Input.action_release(&"dash")
 	super.cleanup()
 
@@ -155,6 +156,7 @@ func test_held_and_thrown_creep() -> bool:
 
 
 func test_the_brute_crouches_and_slams_without_elbow_strike() -> bool:
+	_slam_close()
 	_begin()
 	var target := _target(Vector3(0.0, 0.0, -2.0))
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
@@ -345,3 +347,12 @@ func test_the_hero_rolls_on_a_dash() -> bool:
 	await seconds(0.5)
 	check_eq(look.current_action(), "", "and over after it")
 	return true
+
+
+## The brute's slam round itself is off since task 4 (`brute/slam_close` 0):
+## the tests of it switch it on for themselves.
+const SLAM_SOURCE := &"legacy_slam"
+
+
+func _slam_close() -> void:
+	Tuning.add_modifier(SLAM_SOURCE, &"brute/slam_close", Tuning.Op.SET, 1.0)

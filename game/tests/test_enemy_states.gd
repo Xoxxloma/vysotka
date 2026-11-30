@@ -7,6 +7,7 @@ const TARGET_HP := 100.0
 
 
 func cleanup() -> void:
+	Tuning.remove_modifiers(SLAM_SOURCE)
 	Tuning.remove_modifiers(&"test_enemy_states")
 	super.cleanup()
 
@@ -90,6 +91,7 @@ func test_stunned_enemy_does_not_move_or_attack() -> bool:
 
 
 func test_stun_drops_an_attack_that_has_begun() -> bool:
+	_slam_close()
 	# A creep in its windup and a brute in its telegraph: modules stun both.
 	var target := _target(Vector3(0.0, 0.0, -1.9))
 	var creep := _spawn(CREEP_SCENE, Vector3.ZERO, target) as Creep
@@ -154,6 +156,7 @@ func test_spawning_enemy_is_not_stunned() -> bool:
 
 
 func test_punch_staggers_a_creep_in_its_windup_only() -> bool:
+	_slam_close()
 	var target := _target(Vector3(0.0, 0.0, -1.9))
 	var creep := _spawn(CREEP_SCENE, Vector3.ZERO, target) as Creep
 	check(await _wait_until(func() -> bool: return creep.state == Creep.State.WINDUP, 10), "winds up")
@@ -192,11 +195,11 @@ func test_enrage_speeds_up_the_walk_for_its_time() -> bool:
 	var angry_from := angry.global_position
 	var brute_from := brute.global_position
 	await seconds(1.0)
-	# Rules: creep/speed (6.6 m/s since D-038) and brute/speed (5), times 1.5 when a glitch enrages them.
+	# Rules: creep/speed (6.6 m/s since D-038) and brute/speed (6 since task 4), times 1.5 when a glitch enrages them.
 	var creep_speed := Tuning.f(&"creep/speed", 0.0)
 	var brute_speed := Tuning.f(&"brute/speed", 0.0)
 	check_near(creep_speed, 6.6, "the creep's speed of the rules")
-	check_near(brute_speed, 5.0, "the brute's")
+	check_near(brute_speed, 6.0, "the brute's (task 4: 0.9 of a creep's)")
 	check_near(Enemy.flat_distance(calm.global_position, calm_from), creep_speed, "a calm creep runs creep/speed metres in a second", 0.3)
 	check_near(Enemy.flat_distance(angry.global_position, angry_from), creep_speed * 1.5, "an enraged one half as far again", 0.45)
 	check_near(Enemy.flat_distance(brute.global_position, brute_from), brute_speed * 1.5, "and an enraged brute", 0.4)
@@ -266,3 +269,12 @@ func test_elite_has_double_health_gold_and_size() -> bool:
 	await seconds(0.4)
 	check(elite.visual.scale.is_equal_approx(Vector3.ONE * 1.15), "the spawn mark leaves the elite its size")
 	return true
+
+
+## The brute's slam round itself is off since task 4 (`brute/slam_close` 0):
+## the tests of it switch it on for themselves.
+const SLAM_SOURCE := &"legacy_slam"
+
+
+func _slam_close() -> void:
+	Tuning.add_modifier(SLAM_SOURCE, &"brute/slam_close", Tuning.Op.SET, 1.0)

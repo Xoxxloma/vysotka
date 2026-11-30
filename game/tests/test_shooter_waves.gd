@@ -32,6 +32,7 @@ func _shooters(level: int, index: int, elites: int = 0) -> Array[int]:
 
 
 func test_the_knobs_are_the_rules() -> bool:
+	_legacy_set()
 	Tuning.remove_modifiers(SOURCE)
 	check_near(LevelTable.DEFAULTS[&"shooter/per_wave"], 1.0, "shooter/per_wave")
 	check_near(LevelTable.DEFAULTS[&"shooter/from_room"], 4.0, "shooter/from_room")
@@ -41,6 +42,7 @@ func test_the_knobs_are_the_rules() -> bool:
 
 
 func test_one_shooter_in_a_wave_of_three_creeps_from_1_4() -> bool:
+	_legacy_set()
 	Tuning.remove_modifiers(SOURCE)
 	for index in [1, 2, 3]:
 		check_eq(_shooters(1, index), [0, 0] as Array[int], "1·%d: none before room 4" % index)
@@ -53,6 +55,7 @@ func test_one_shooter_in_a_wave_of_three_creeps_from_1_4() -> bool:
 
 
 func test_two_shooters_for_the_test_wave() -> bool:
+	_legacy_set()
 	Tuning.remove_modifiers(SOURCE)
 	_knob(&"shooter/per_wave", 2.0)
 	check_eq(_shooters(1, 4), [2, 2] as Array[int], "per_wave 2: two shooters in 1·4's waves")
@@ -63,6 +66,7 @@ func test_two_shooters_for_the_test_wave() -> bool:
 
 
 func test_the_shooter_is_never_an_elite() -> bool:
+	_legacy_set()
 	Tuning.remove_modifiers(SOURCE)
 	for level: int in [1, 2]:
 		for index in range(1, 7):
@@ -80,6 +84,7 @@ func test_the_shooter_is_never_an_elite() -> bool:
 
 
 func test_the_knobs_move_and_switch_off_the_shooter() -> bool:
+	_legacy_set()
 	Tuning.remove_modifiers(SOURCE)
 	_knob(&"shooter/per_wave", 0.0)
 	check_eq(_shooters(1, 4), [0, 0] as Array[int], "per_wave 0: none")
@@ -95,6 +100,7 @@ func test_the_knobs_move_and_switch_off_the_shooter() -> bool:
 
 
 func test_count_scale_does_not_multiply_the_shooter() -> bool:
+	_legacy_set()
 	Tuning.remove_modifiers(SOURCE)
 	var arena := Arena.new()
 	add_node(arena)
@@ -123,3 +129,18 @@ func test_count_scale_does_not_multiply_the_shooter() -> bool:
 	director.stop()
 	Tuning.remove_modifiers(SOURCE)
 	return true
+
+
+## The wave set is 3 by default since task 4; the tests here were written for
+## set 1 (the default of D-038) and pin it for themselves. A test that sets
+## another set adds its own SET later: the last SET wins.
+const LEGACY_SET := &"legacy_waves_set"
+
+
+func _legacy_set() -> void:
+	Tuning.add_modifier(LEGACY_SET, &"level/waves_set", Tuning.Op.SET, 1.0)
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(LEGACY_SET)
+	super.cleanup()

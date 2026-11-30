@@ -214,6 +214,7 @@ func _press(action: StringName) -> void:
 
 
 func test_header() -> bool:
+	_legacy_set()
 	_stage(1.0, 1.0)
 	Tuning.set_value(&"drum/cooldown", 8.0)
 	RunLog.player_label = "Игрок 3"
@@ -252,6 +253,7 @@ func test_header() -> bool:
 
 
 func test_a_run_started_without_a_label_takes_the_first_one_typed() -> bool:
+	_legacy_set()
 	_stage()
 	RunLog.player_label = ""
 	_begin()
@@ -268,6 +270,7 @@ func test_a_run_started_without_a_label_takes_the_first_one_typed() -> bool:
 
 
 func test_header_of_other_sessions() -> bool:
+	_legacy_set()
 	_stage(0.0, 0.0)
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -286,6 +289,7 @@ func test_header_of_other_sessions() -> bool:
 
 
 func test_kills_and_damage_by_source() -> bool:
+	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 2, &"fight")
@@ -365,6 +369,7 @@ func test_kills_and_damage_by_source() -> bool:
 
 
 func test_who_hit_the_hero() -> bool:
+	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 2, &"fight")
@@ -419,6 +424,7 @@ func test_who_hit_the_hero() -> bool:
 
 
 func test_psychosis_average_and_peak() -> bool:
+	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -442,6 +448,7 @@ func test_psychosis_average_and_peak() -> bool:
 
 
 func test_drum_counters_and_what_was_under_the_hammer() -> bool:
+	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -494,6 +501,7 @@ func test_drum_counters_and_what_was_under_the_hammer() -> bool:
 
 
 func test_fire_delays_count_only_time_with_enemies() -> bool:
+	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -523,6 +531,7 @@ func test_fire_delays_count_only_time_with_enemies() -> bool:
 
 
 func test_q_and_r_presses_with_and_without_enemies() -> bool:
+	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -556,6 +565,7 @@ func test_q_and_r_presses_with_and_without_enemies() -> bool:
 
 
 func test_run_events() -> bool:
+	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 3, &"fight")
@@ -656,6 +666,7 @@ func test_run_events() -> bool:
 
 
 func test_death_ends_the_log() -> bool:
+	_legacy_set()
 	_stage()
 	_begin(31337)
 	_director.enter(1, 1, &"fight")
@@ -713,6 +724,7 @@ func test_death_ends_the_log() -> bool:
 
 
 func test_victory_restart_and_a_scene_that_goes_away() -> bool:
+	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(2, 6, &"fight")
@@ -752,6 +764,7 @@ func test_victory_restart_and_a_scene_that_goes_away() -> bool:
 
 
 func test_window_close_ends_the_log() -> bool:
+	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -763,6 +776,7 @@ func test_window_close_ends_the_log() -> bool:
 
 
 func test_file_is_rewritten_after_every_room() -> bool:
+	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -779,6 +793,7 @@ func test_file_is_rewritten_after_every_room() -> bool:
 
 
 func test_two_runs_never_share_a_file() -> bool:
+	_legacy_set()
 	_stage()
 	_begin(555)
 	_director.enter(1, 1, &"fight")
@@ -798,6 +813,7 @@ func test_two_runs_never_share_a_file() -> bool:
 
 
 func test_log_set_up_after_the_run_began() -> bool:
+	_legacy_set()
 	_stage()
 	_director.begin(888)
 	_director.enter(1, 1, &"fight")
@@ -813,6 +829,7 @@ func test_log_set_up_after_the_run_began() -> bool:
 
 
 func test_headless_without_a_folder_writes_nothing() -> bool:
+	_legacy_set()
 	_stage(1.0, 0.0, false)
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -828,6 +845,7 @@ func test_headless_without_a_folder_writes_nothing() -> bool:
 
 
 func test_numbers_are_plain_json_numbers() -> bool:
+	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -851,6 +869,7 @@ func test_numbers_are_plain_json_numbers() -> bool:
 
 
 func test_glitches_are_filed_by_tier() -> bool:
+	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -877,6 +896,7 @@ func test_glitches_are_filed_by_tier() -> bool:
 
 
 func test_keys_the_drum_does_not_read_are_counted() -> bool:
+	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -913,6 +933,7 @@ func test_keys_the_drum_does_not_read_are_counted() -> bool:
 
 
 func test_a_value_loaded_for_a_later_key_joins_the_header() -> bool:
+	_legacy_set()
 	# A value from tuning.cfg whose key nobody has read yet (an enemy's, before
 	# the first enemy appears) was the setting from the start of the run.
 	var key := StringName("logtest/late_%d" % Time.get_ticks_usec())
@@ -941,6 +962,7 @@ func test_a_value_loaded_for_a_later_key_joins_the_header() -> bool:
 
 
 func test_a_folder_given_after_the_start_gets_the_whole_run() -> bool:
+	_legacy_set()
 	_stage(1.0, 0.0, false)
 	_begin(4321)
 	_director.enter(1, 1, &"fight")
@@ -958,6 +980,7 @@ func test_a_folder_given_after_the_start_gets_the_whole_run() -> bool:
 
 
 func test_every_press_is_counted() -> bool:
+	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -988,6 +1011,7 @@ func test_every_press_is_counted() -> bool:
 
 
 func test_presses_count_without_a_drum_too() -> bool:
+	_legacy_set()
 	_stage()
 	Tuning.set_value(&"drum/enabled", 0.0)
 	_begin()
@@ -1003,6 +1027,7 @@ func test_presses_count_without_a_drum_too() -> bool:
 
 
 func test_grab_misses_and_refusals() -> bool:
+	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -1025,6 +1050,7 @@ func test_grab_misses_and_refusals() -> bool:
 
 
 func test_shots_record_what_each_did() -> bool:
+	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -1110,6 +1136,7 @@ func test_shots_record_what_each_did() -> bool:
 
 
 func test_arson_and_rage_count_over_their_time() -> bool:
+	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -1176,6 +1203,7 @@ func test_arson_and_rage_count_over_their_time() -> bool:
 
 
 func test_the_shock_of_a_glitch_is_self_damage() -> bool:
+	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -1191,6 +1219,7 @@ func test_the_shock_of_a_glitch_is_self_damage() -> bool:
 
 
 func test_ready_time_with_no_shot_is_unused() -> bool:
+	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -1222,6 +1251,7 @@ func test_ready_time_with_no_shot_is_unused() -> bool:
 
 
 func test_waves_and_why_they_came() -> bool:
+	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -1250,6 +1280,7 @@ func test_waves_and_why_they_came() -> bool:
 
 
 func test_a_wave_director_without_a_reason_leaves_it_empty() -> bool:
+	_legacy_set()
 	_stage()
 	_director.begin(777)
 	var rng := RandomNumberGenerator.new()
@@ -1268,6 +1299,7 @@ func test_a_wave_director_without_a_reason_leaves_it_empty() -> bool:
 
 
 func test_module_decisions_have_screen_time_and_elites_ahead() -> bool:
+	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 2, &"fight")
@@ -1309,6 +1341,7 @@ func test_module_decisions_have_screen_time_and_elites_ahead() -> bool:
 
 
 func test_choice_only_behind_a_chosen_door() -> bool:
+	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 3, &"fight")
@@ -1332,6 +1365,7 @@ func test_choice_only_behind_a_chosen_door() -> bool:
 
 
 func test_wall_time_beside_game_time() -> bool:
+	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -1361,6 +1395,7 @@ func test_wall_time_beside_game_time() -> bool:
 
 
 func test_a_session_switch_ends_the_run_as_session() -> bool:
+	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 2, &"fight")
@@ -1381,6 +1416,7 @@ const MAIN_SCENE := preload("res://main.tscn")
 
 
 func test_log_of_the_real_scene() -> bool:
+	_legacy_set()
 	for key: StringName in KNOBS:
 		Tuning.set_value(key, KNOBS[key])
 	Tuning.set_value(&"drum/mode", 1.0)
@@ -1442,6 +1478,7 @@ func test_log_of_the_real_scene() -> bool:
 
 
 func test_a_session_button_in_the_real_scene_ends_its_log_as_session() -> bool:
+	_legacy_set()
 	for key: StringName in KNOBS:
 		Tuning.set_value(key, KNOBS[key])
 	var main_script: GDScript = load("res://main.gd")
@@ -1470,7 +1507,23 @@ func test_a_session_button_in_the_real_scene_ends_its_log_as_session() -> bool:
 
 ## Task 3: a room's template is its layout without "_mirrored".
 func test_the_template_of_a_room() -> bool:
+	_legacy_set()
 	check_eq(RunLog.template_of({"layout": &"corridor_mirrored"}), "corridor", "a mirrored corridor is a corridor")
 	check_eq(RunLog.template_of({"layout": &"kitchen"}), "kitchen", "the kitchen")
 	check_eq(RunLog.template_of({}), "", "none said: none")
 	return true
+
+
+## The wave set is 3 by default since task 4; the tests here were written for
+## set 1 (the default of D-038) and pin it for themselves. A test that sets
+## another set adds its own SET later: the last SET wins.
+const LEGACY_SET := &"legacy_waves_set"
+
+
+func _legacy_set() -> void:
+	Tuning.add_modifier(LEGACY_SET, &"level/waves_set", Tuning.Op.SET, 1.0)
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(LEGACY_SET)
+	super.cleanup()

@@ -248,6 +248,7 @@ func _elite_dies(role: StringName, at: Vector3 = Vector3.ZERO, tag: StringName =
 
 
 func test_run_is_two_levels_of_six_rooms_with_the_waves_of_the_rules() -> bool:
+	_legacy_set()
 	_build()
 	check_eq(_director.state, RunDirector.State.IDLE, "idle before a run")
 	_director.begin(42)
@@ -334,6 +335,7 @@ func _elites_by_the_rules(level: int, room: int, waves_killed: int) -> int:
 
 
 func test_elites_ahead_counts_the_elites_of_the_level_not_killed_yet() -> bool:
+	_legacy_set()
 	_build()
 	Tuning.add_modifier(SOURCE, &"loot/module_chance", Tuning.Op.SET, 1.0)
 	check_eq(_director.elites_ahead(), 0, "no run, no elites")
@@ -365,6 +367,7 @@ func test_elites_ahead_counts_the_elites_of_the_level_not_killed_yet() -> bool:
 
 
 func test_elites_ahead_skips_the_rest_and_follows_level_elites() -> bool:
+	_legacy_set()
 	_build()
 	Tuning.add_modifier(SOURCE, RunDirector.ELITES_KEY, Tuning.Op.SET, 5.0)
 	_director.begin(42)
@@ -392,6 +395,7 @@ func test_elites_ahead_skips_the_rest_and_follows_level_elites() -> bool:
 
 
 func test_states_and_signals_are_named_as_the_architecture_says() -> bool:
+	_legacy_set()
 	for state_name: String in ["FIGHT", "CLEARED", "INSTALL", "DEAD", "VICTORY"]:
 		check(RunDirector.State.has(state_name), "state %s exists" % state_name)
 	var director := RunDirector.new()
@@ -404,6 +408,7 @@ func test_states_and_signals_are_named_as_the_architecture_says() -> bool:
 
 
 func test_numbers_come_from_the_rules() -> bool:
+	_legacy_set()
 	_build()
 	var expected: Dictionary[StringName, float] = {
 		&"room/heal": 0.0, &"level/heal": 25.0, &"rest/heal": 30.0,
@@ -417,6 +422,7 @@ func test_numbers_come_from_the_rules() -> bool:
 
 
 func test_cleared_room_heals_nothing_and_opens_the_door() -> bool:
+	_legacy_set()
 	_build()
 	_director.begin(7)
 	for door in _arena.get_doors():
@@ -448,6 +454,7 @@ func test_cleared_room_heals_nothing_and_opens_the_door() -> bool:
 
 
 func test_two_doors_after_the_third_room_and_the_rest_takes_psychosis_off() -> bool:
+	_legacy_set()
 	_build()
 	_director.begin(7)
 	await _go_to(1, 3)
@@ -486,6 +493,7 @@ func test_two_doors_after_the_third_room_and_the_rest_takes_psychosis_off() -> b
 
 
 func test_rest_never_takes_psychosis_below_zero_and_the_sign_follows_the_knob() -> bool:
+	_legacy_set()
 	_build()
 	Tuning.add_modifier(SOURCE, &"rest/psychosis_relief", Tuning.Op.SET, 30.0)
 	Tuning.add_modifier(SOURCE, &"rest/heal", Tuning.Op.SET, 5.0)
@@ -505,6 +513,7 @@ func test_rest_never_takes_psychosis_below_zero_and_the_sign_follows_the_knob() 
 
 
 func test_fight_door_leads_to_the_fourth_fight() -> bool:
+	_legacy_set()
 	_build()
 	_director.begin(7)
 	await _go_to(1, 3)
@@ -522,6 +531,7 @@ func test_fight_door_leads_to_the_fourth_fight() -> bool:
 
 
 func test_no_rest_door_without_the_drum() -> bool:
+	_legacy_set()
 	for bound: bool in [true, false]:
 		_build(bound)
 		# Rules, 3.8: with the drum switched off the fourth room is always a fight.
@@ -544,6 +554,7 @@ func test_no_rest_door_without_the_drum() -> bool:
 
 
 func test_second_level_heals_twenty_five() -> bool:
+	_legacy_set()
 	_build()
 	_director.begin(7)
 	await _go_to(1, 6)
@@ -567,6 +578,7 @@ func test_second_level_heals_twenty_five() -> bool:
 
 
 func test_run_can_start_on_the_second_level() -> bool:
+	_legacy_set()
 	_build()
 	Tuning.add_modifier(SOURCE, &"run/start_level", Tuning.Op.SET, 2.0)
 	_director.begin(7)
@@ -587,6 +599,7 @@ func test_run_can_start_on_the_second_level() -> bool:
 
 
 func test_player_death_ends_the_run_where_it_happened() -> bool:
+	_legacy_set()
 	_build()
 	_director.begin(7)
 	await _go_to(1, 2)
@@ -616,6 +629,7 @@ func test_player_death_ends_the_run_where_it_happened() -> bool:
 
 
 func test_director_drives_the_drum() -> bool:
+	_legacy_set()
 	_build()
 	_director.begin(7)
 	await physics_frames(2)
@@ -636,6 +650,7 @@ func test_director_drives_the_drum() -> bool:
 
 
 func test_elite_drops_a_module_of_its_role_that_the_drum_lacks() -> bool:
+	_legacy_set()
 	_build()
 	Tuning.add_modifier(SOURCE, &"loot/module_chance", Tuning.Op.SET, 1.0)
 	_director.begin(7)
@@ -690,6 +705,7 @@ func _drop_pattern(run_seed: int, rolls: int) -> String:
 
 
 func test_loot_chance_is_sixty_percent_and_comes_from_the_seed() -> bool:
+	_legacy_set()
 	seed(1)
 	var first := _drop_pattern(1234, 200)
 	seed(2)  # the global generator must not matter
@@ -702,6 +718,7 @@ func test_loot_chance_is_sixty_percent_and_comes_from_the_seed() -> bool:
 
 
 func test_module_of_an_elite_that_fell_lies_at_the_edge_of_the_shaft() -> bool:
+	_legacy_set()
 	_build()
 	Tuning.add_modifier(SOURCE, &"loot/module_chance", Tuning.Op.SET, 1.0)
 	_director.begin(7)
@@ -727,6 +744,7 @@ func _drop(role: StringName) -> ModulePickup:
 
 
 func test_pickup_pauses_the_game_for_the_install() -> bool:
+	_legacy_set()
 	_build()
 	Tuning.add_modifier(SOURCE, &"loot/module_chance", Tuning.Op.SET, 1.0)
 	_director.begin(7)
@@ -759,6 +777,7 @@ func test_pickup_pauses_the_game_for_the_install() -> bool:
 
 
 func test_replaced_module_is_scrap_and_the_next_pickups_hit_the_limit() -> bool:
+	_legacy_set()
 	_build()
 	Tuning.add_modifier(SOURCE, &"loot/module_chance", Tuning.Op.SET, 1.0)
 	_director.begin(7)
@@ -789,6 +808,7 @@ func test_replaced_module_is_scrap_and_the_next_pickups_hit_the_limit() -> bool:
 
 
 func test_scrap_and_leave_on_the_install_screen() -> bool:
+	_legacy_set()
 	_build()
 	Tuning.add_modifier(SOURCE, &"loot/module_chance", Tuning.Op.SET, 1.0)
 	_director.begin(7)
@@ -827,6 +847,7 @@ func test_scrap_and_leave_on_the_install_screen() -> bool:
 
 
 func test_install_in_a_cleared_room_returns_to_the_cleared_room() -> bool:
+	_legacy_set()
 	_build()
 	Tuning.add_modifier(SOURCE, &"loot/module_chance", Tuning.Op.SET, 1.0)
 	_director.begin(7)
@@ -854,6 +875,7 @@ func _record(run_seed: int) -> String:
 
 
 func test_same_seed_gives_the_same_spawns() -> bool:
+	_legacy_set()
 	seed(1)
 	var first := _record(1234)
 	seed(2)  # the global generator must not matter
@@ -866,6 +888,7 @@ func test_same_seed_gives_the_same_spawns() -> bool:
 
 
 func test_restart_is_asked_with_the_same_seed_or_a_fresh_one() -> bool:
+	_legacy_set()
 	_build()
 	var asked: Array[int] = []
 	_director.restart_requested.connect(func(run_seed: int) -> void: asked.append(run_seed))
@@ -878,6 +901,7 @@ func test_restart_is_asked_with_the_same_seed_or_a_fresh_one() -> bool:
 
 
 func test_main_scene_assembles_the_run() -> bool:
+	_legacy_set()
 	Tuning.remove_modifiers(SOURCE)
 	var main_script: GDScript = load("res://main.gd")
 	main_script.set(&"pending_seed", 31337)
@@ -921,6 +945,7 @@ func test_main_scene_assembles_the_run() -> bool:
 ## enemies come in from the world (B2): each one is at a way in when it is first
 ## seen.
 func test_stage_a_three_rooms_of_the_stream() -> bool:
+	_legacy_set()
 	_build()
 	Tuning.add_modifier(SOURCE, &"level/rooms", Tuning.Op.SET, 3.0)
 	Tuning.add_modifier(SOURCE, &"level/waves_set", Tuning.Op.SET, 2.0)
@@ -994,6 +1019,7 @@ func test_stage_a_three_rooms_of_the_stream() -> bool:
 
 
 func test_the_waves_of_the_stream_carry_their_rules() -> bool:
+	_legacy_set()
 	_build()
 	Tuning.add_modifier(SOURCE, &"level/waves_set", Tuning.Op.SET, 2.0)
 	Tuning.add_modifier(SOURCE, &"level/rooms", Tuning.Op.SET, 3.0)
@@ -1022,3 +1048,18 @@ func test_the_waves_of_the_stream_carry_their_rules() -> bool:
 	Tuning.remove_modifiers(SOURCE)
 	_teardown()
 	return true
+
+
+## The wave set is 3 by default since task 4; the tests here were written for
+## set 1 (the default of D-038) and pin it for themselves. A test that sets
+## another set adds its own SET later: the last SET wins.
+const LEGACY_SET := &"legacy_waves_set"
+
+
+func _legacy_set() -> void:
+	Tuning.add_modifier(LEGACY_SET, &"level/waves_set", Tuning.Op.SET, 1.0)
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(LEGACY_SET)
+	super.cleanup()

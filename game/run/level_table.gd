@@ -46,12 +46,15 @@ const ROOMS_KEY := &"level/rooms"
 const SET_D035 := 0
 const SET_LEGACY := 1
 const SET_TASK2 := 2
+const SET_TASK4 := 3
 const DEFAULTS: Dictionary[StringName, float] = {
 	&"level/elites": 3.0,
-	## 1: the waves before D-036 (LEVEL_ROOMS_LEGACY), the rules' default since D-038;
-	## 0: those of D-035 without the jumper and the kamikaze (LEVEL_ROOMS);
-	## 2: the stream of task 2 (LEVEL_ROOMS_TASK2).
-	&"level/waves_set": 1.0,
+	## 3: the stream of task 4 (TASK4_ROOMS: the brute from the second wave on,
+	## 1-2 a room), the default since task 4;
+	## 2: the stream of task 2 (TASK2_ROOMS);
+	## 1: the waves before D-036 (LEVEL_ROOMS_LEGACY), the default of D-038 to task 4;
+	## 0: those of D-035 without the jumper and the kamikaze (LEVEL_ROOMS).
+	&"level/waves_set": 3.0,
 	## Rooms a level has: 6; 3 for the playtest of stage A (no choice room then).
 	&"level/rooms": 6.0,
 	## D-039, rules §8: in every wave with SHOOTER_MIN_CREEPS creeps or more, from
@@ -212,6 +215,23 @@ const TASK2_TEMPLATES: Array[Array] = [
 		{"template": &"corridor", "mirrored": true},
 	],
 ]
+## The stream of task 4 (tasks/04_spaces.md, «Громила»; the lead's table of the
+## autonomous run 1): as TASK2_ROOMS, the brute from the second wave on, one or
+## two a room, the healer on level 2.
+const TASK4_ROOMS: Array[Array] = [
+	[
+		[[[CREEP, 6]], [[CREEP, 8]], [[CREEP, 10]]],
+		[[[CREEP, 8]], [[CREEP, 6], [BRUTE, 1]], [[CREEP, 7], [SHOOTER, 2]]],
+		[[[CREEP, 10]], [[CREEP, 7], [SHOOTER, 2], [BRUTE, 1]], [[CREEP, 8], [BRUTE, 1]]],
+	],
+	[
+		[[[CREEP, 10]], [[CREEP, 7], [BRUTE, 1], [SUPPORT, 1]], [[CREEP, 8], [SHOOTER, 2]]],
+		[[[CREEP, 12]], [[CREEP, 8], [SHOOTER, 2], [BRUTE, 1]], [[CREEP, 9], [BRUTE, 1], [SUPPORT, 1]]],
+		[[[CREEP, 12]], [[CREEP, 8], [BRUTE, 1], [SUPPORT, 1]], [[CREEP, 8], [SHOOTER, 2], [BRUTE, 1]]],
+	],
+]
+## Its rooms: those of the stream of task 2 until task 4's own come.
+const TASK4_TEMPLATES: Array[Array] = TASK2_TEMPLATES
 ## [level, room, wave] (from 1) of the waves whose shooters come from opposite sides.
 const SHOOTERS_APART: Array[Vector3i] = [Vector3i(2, 1, 2)]
 ## When each wave of a task 2 room lets the next one in: the first at half of it
@@ -263,7 +283,7 @@ static func is_choice_room(index: int) -> bool:
 ## The wave set of `level/waves_set` (SET_*). Reading it registers the key (the
 ## F1 panel lists it from the first room on).
 static func waves_set() -> int:
-	return clampi(roundi(Tuning.f(SET_KEY, DEFAULTS[SET_KEY])), SET_D035, SET_TASK2)
+	return clampi(roundi(Tuning.f(SET_KEY, DEFAULTS[SET_KEY])), SET_D035, SET_TASK4)
 
 
 ## The elite places switched on at `count` elites per level, in table order:
@@ -305,8 +325,8 @@ static func room(level: int, index: int, fight: bool, elites: int) -> Dictionary
 		info["waves"] = []
 		return info
 	var wave_set := waves_set()
-	if wave_set == SET_TASK2:
-		return _task2_room(level, index, info)
+	if wave_set == SET_TASK2 or wave_set == SET_TASK4:
+		return _task2_room(level, index, info, wave_set)
 	var table: Array[Array] = LEVEL_ROOMS_LEGACY if wave_set == SET_LEGACY else LEVEL_ROOMS
 	var row: Dictionary = table[level - 1][index - 1]
 	var waves: Array = []
@@ -332,19 +352,23 @@ static func room(level: int, index: int, fight: bool, elites: int) -> Dictionary
 	return info
 
 
-## A room of the stream of task 2: rooms past the third repeat 2·1-2·3.
-static func _task2_room(level: int, index: int, info: Dictionary) -> Dictionary:
+## A room of the stream of task 2 (or of task 4, `wave_set` SET_TASK4): rooms
+## past the third repeat 2·1-2·3.
+static func _task2_room(level: int, index: int, info: Dictionary, wave_set: int = SET_TASK2) -> Dictionary:
+	var rooms: Array[Array] = TASK4_ROOMS if wave_set == SET_TASK4 else TASK2_ROOMS
+	var templates: Array[Array] = TASK4_TEMPLATES if wave_set == SET_TASK4 else TASK2_TEMPLATES
 	var row_level := level
 	var row_index := index
-	if index > TASK2_ROOMS[0].size():
+	if index > rooms[0].size():
 		row_level = 2
-		row_index = (index - 1) % TASK2_ROOMS[1].size() + 1
-	var layout: Dictionary = TASK2_TEMPLATES[row_level - 1][row_index - 1]
+		row_index = (index - 1) % rooms[1].size() + 1
+	var layout: Dictionary = templates[row_level - 1][row_index - 1]
 	var waves: Array = []
 	var wave_number := 0
-	for groups: Array in TASK2_ROOMS[row_level - 1][row_index - 1]:
+	for groups: Array in rooms[row_level - 1][row_index - 1]:
 		wave_number += 1
-		var apart := SHOOTERS_APART.has(Vector3i(row_level, row_index, wave_number))
+		# The two shooters from opposite sides: a wave of task 2 only.
+		var apart := wave_set == SET_TASK2 and SHOOTERS_APART.has(Vector3i(row_level, row_index, wave_number))
 		var wave: Array[Dictionary] = []
 		var brutes := 0
 		for group: Array in groups:

@@ -91,6 +91,7 @@ func _slamming_brute(at: Vector3, player_at: Vector3) -> Brute:
 
 
 func test_the_slam_hurts_and_pushes_every_enemy_in_the_circle() -> bool:
+	_slam_close()
 	_begin()
 	var centre := Vector3(0.0, 0.0, 3.0)
 	var east := _enemy(CREEP_SCENE, centre + Vector3(2.5, 0.0, 0.0))
@@ -124,6 +125,7 @@ func test_the_slam_hurts_and_pushes_every_enemy_in_the_circle() -> bool:
 
 
 func test_friendly_fire_off_spares_the_enemies() -> bool:
+	_slam_close()
 	_begin()
 	Tuning.add_modifier(&"test", &"enemy/friendly_fire", Tuning.Op.SET, 0.0)
 	var centre := Vector3(0.0, 0.0, 3.0)
@@ -137,6 +139,7 @@ func test_friendly_fire_off_spares_the_enemies() -> bool:
 
 
 func test_a_wall_or_an_obstacle_shields_an_enemy() -> bool:
+	_slam_close()
 	# A block 2 x 1 m between the brute and a creep 3 m away.
 	_begin([Rect2(-1.0, -0.5, 2.0, 1.0)] as Array[Rect2])
 	var centre := Vector3(0.0, 0.0, 2.0)
@@ -151,6 +154,7 @@ func test_a_wall_or_an_obstacle_shields_an_enemy() -> bool:
 
 
 func test_the_slam_sends_its_own_down_the_shaft() -> bool:
+	_slam_close()
 	_begin()
 	# A creep 0.15 m before the edge of the shaft, 2.85 m north of the brute:
 	# 8 m/s is still 7.4 m/s at the edge, over the 6 that takes it down.
@@ -165,6 +169,7 @@ func test_the_slam_sends_its_own_down_the_shaft() -> bool:
 
 
 func test_the_slam_sends_its_own_into_a_wall() -> bool:
+	_slam_close()
 	_begin()
 	# An elite creep 0.2 m from the east wall, 1.6 m east of the brute: 7.2 m/s into the wall.
 	var brute_at := Vector3(7.8, 0.0, 5.0)
@@ -202,3 +207,17 @@ func test_enemies_in_takes_the_polygon_and_the_line_of_sight() -> bool:
 	check(finder.enemies_in(strip).is_empty(), "nobody while enemy/friendly_fire is 0")
 	_end()
 	return true
+
+
+## The brute's slam round itself is off since task 4 (`brute/slam_close` 0):
+## the tests of it switch it on for themselves.
+const SLAM_SOURCE := &"legacy_slam"
+
+
+func _slam_close() -> void:
+	Tuning.add_modifier(SLAM_SOURCE, &"brute/slam_close", Tuning.Op.SET, 1.0)
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(SLAM_SOURCE)
+	super.cleanup()

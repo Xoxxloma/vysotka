@@ -81,6 +81,8 @@ var _clock: float = 0.0
 ## The last point the player stood on clear of every pit (the fall brings him
 ## back there); INF before the first.
 var _safe_point: Vector3 = Vector3.INF
+## Who holds him (a brute's grab, task 4): his body is where it puts it.
+var _held_by: Node3D = null
 
 var _dash_pressed_at: float = -INF
 var _dashing: bool = false
@@ -181,6 +183,14 @@ func _physics_process(delta: float) -> void:
 	# Aim is updated in the physics step only: WeaponMount is physics-interpolated,
 	# so turning it from _process would fight the interpolation.
 	_update_aim()
+	if _held_by != null:
+		# Held: the holder moves the body; let go when it is gone or dead.
+		var holder_health := _held_by.get_node_or_null(^"Health") as Health if is_instance_valid(_held_by) else null
+		if not is_instance_valid(_held_by) or (holder_health != null and holder_health.is_dead()):
+			release_seized(_flat(global_position))
+		else:
+			velocity = Vector3.ZERO
+			return
 	# Left over a pit by whatever moved him since (Q-14): he falls before the
 	# edge's body comes back into his mask and pushes him off it.
 	_check_fall()
@@ -253,6 +263,41 @@ func clear_aim_override() -> void:
 
 func has_aim_override() -> bool:
 	return not _aim_override.is_zero_approx()
+
+
+## Seized by `by` (a brute's grab, task 4) for `seconds` at most: no control
+## (a stun of that long: his own grab lets go), the body where `by` puts it
+## (carry_to) until release_seized(). False when he cannot be: dead, in a dash
+## or a flight, held already.
+func seize(by: Node3D, seconds: float) -> bool:
+	if health.is_dead() or _dashing or _launching or _held_by != null or by == null:
+		return false
+	_held_by = by
+	_lunge_left = 0.0
+	velocity = Vector3.ZERO
+	stun(seconds)
+	Events.player_seized.emit(by)
+	return true
+
+
+func is_seized() -> bool:
+	return _held_by != null
+
+
+## Where the holder puts his body (off the floor too).
+func carry_to(point: Vector3) -> void:
+	if _held_by == null:
+		return
+	global_position = point
+
+
+## Let go on the floor at `at` (flat); control comes back as the stun runs out.
+func release_seized(at: Vector3) -> void:
+	if _held_by == null:
+		return
+	_held_by = null
+	global_position = Vector3(at.x, FLOOR_Y, at.z)
+	velocity = Vector3.ZERO
 
 
 ## The last point the player stood on clear of every pit; INF before the first.

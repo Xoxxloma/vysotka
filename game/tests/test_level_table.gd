@@ -105,6 +105,7 @@ func _has_role(room: Dictionary, role: StringName) -> bool:
 
 
 func test_two_levels_of_six_rooms() -> bool:
+	_legacy_set()
 	check_eq(LevelTable.level_count(), 2, "a run is two levels")
 	check_eq(LevelTable.room_count(), 6, "a level is six rooms")
 	check_near(LevelTable.DEFAULTS[&"level/elites"], 3.0, "level/elites default")
@@ -138,11 +139,14 @@ func _check_waves(table: Array[Array], what: String) -> void:
 				check_eq(wave.size(), want[0] + want[1] + want[2], "%s: nobody else" % wave_label)
 
 
-## D-038: by default the table the author chose, the one before D-036.
+## D-038: the table the author chose, the one before D-036 (set 1); the default
+## since task 4 is set 3.
 func test_waves_match_the_rules_table() -> bool:
 	Tuning.remove_modifiers(SOURCE)
-	check_near(LevelTable.DEFAULTS[SET_KEY], 1.0, "level/waves_set is 1 by default")
-	check_eq(LevelTable.waves_set(), LevelTable.SET_LEGACY, "and the knob says so")
+	check_near(LevelTable.DEFAULTS[SET_KEY], 3.0, "level/waves_set is 3 by default since task 4")
+	check_eq(LevelTable.waves_set(), LevelTable.SET_TASK4, "and the knob says so")
+	_legacy_set()
+	check_eq(LevelTable.waves_set(), LevelTable.SET_LEGACY, "pinned at 1: the table of D-038")
 	_check_waves(WAVES_LEGACY, "rules:")
 	return true
 
@@ -150,6 +154,7 @@ func test_waves_match_the_rules_table() -> bool:
 ## Rules, section 8: the table of D-035 holds 2-4 creeps in a mixed wave, the
 ## rest of the room is for the other types.
 func test_mixed_waves_of_d035_hold_two_to_four_creeps() -> bool:
+	_legacy_set()
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.add_modifier(SOURCE, SET_KEY, Tuning.Op.SET, 0.0)
 	for level: int in [1, 2]:
@@ -169,6 +174,7 @@ func test_mixed_waves_of_d035_hold_two_to_four_creeps() -> bool:
 ## level/waves_set = 0: the table of D-035 (without the jumper and the
 ## kamikaze); the elites stand where they do in the default one.
 func test_the_knob_at_zero_gives_the_waves_of_d035() -> bool:
+	_legacy_set()
 	Tuning.remove_modifiers(SOURCE)
 	var before := LevelTable.room(2, 6, true, 3)
 	check(Tuning.has_key(SET_KEY), "building a room registers the knob: the F1 panel lists it")
@@ -184,12 +190,13 @@ func test_the_knob_at_zero_gives_the_waves_of_d035() -> bool:
 			check_eq(_elites_of_level(level, true, elites), expected, "D-035: level %d with %d elites in their places" % [level, elites])
 	check(LevelTable.room(2, 6, true, 3)["waves"] != before["waves"], "the 2·6 of D-035 is another room than the default one")
 	Tuning.remove_modifiers(SOURCE)
-	check_eq(LevelTable.waves_set(), LevelTable.SET_LEGACY, "the knob back at its default: the rules' waves again")
+	check_eq(LevelTable.waves_set(), LevelTable.SET_LEGACY, "the knob back at set 1 (pinned): the rules' waves again")
 	check_eq(LevelTable.room(2, 6, true, 3)["waves"], before["waves"], "the same 2·6 as before")
 	return true
 
 
 func test_fourth_room_is_a_fight_or_a_rest() -> bool:
+	_legacy_set()
 	for level: int in [1, 2]:
 		var rest := LevelTable.room(level, 4, false, 3)
 		check_eq(rest["kind"], &"rest", "%d·4 behind the rest door is a rest" % level)
@@ -209,6 +216,7 @@ func test_fourth_room_is_a_fight_or_a_rest() -> bool:
 
 
 func test_new_roles_arrive_alone_or_nearly() -> bool:
+	_legacy_set()
 	# The brute comes first in 1·3, alone in its wave.
 	for index: int in [1, 2]:
 		check(not _has_role(LevelTable.room(1, index, true, 3), BRUTE), "no brute in 1·%d" % index)
@@ -230,6 +238,7 @@ func test_new_roles_arrive_alone_or_nearly() -> bool:
 
 
 func test_elite_count_equals_the_knob() -> bool:
+	_legacy_set()
 	Tuning.remove_modifiers(SOURCE)
 	for level: int in [1, 2]:
 		for elites in range(1, 6):
@@ -240,6 +249,7 @@ func test_elite_count_equals_the_knob() -> bool:
 
 
 func test_elites_stand_where_the_rules_put_them() -> bool:
+	_legacy_set()
 	for level: int in [1, 2]:
 		for elites in range(1, 6):
 			var expected: Array[String] = []
@@ -253,6 +263,7 @@ func test_elites_stand_where_the_rules_put_them() -> bool:
 
 
 func test_no_elites_in_choice_and_sixth_rooms() -> bool:
+	_legacy_set()
 	for level: int in [1, 2]:
 		for elites in range(1, 6):
 			for index: int in [4, 6]:
@@ -264,6 +275,7 @@ func test_no_elites_in_choice_and_sixth_rooms() -> bool:
 
 
 func test_elite_knob_out_of_range() -> bool:
+	_legacy_set()
 	for level: int in [1, 2]:
 		check_eq(_elites_of_level(level, true, 0).size(), 0, "level %d: no elites at 0" % level)
 		check_eq(_elites_of_level(level, true, -3).size(), 0, "level %d: no elites below 0" % level)
@@ -272,6 +284,7 @@ func test_elite_knob_out_of_range() -> bool:
 
 
 func test_elite_slots_in_switch_on_order() -> bool:
+	_legacy_set()
 	for level: int in [1, 2]:
 		for count in range(0, 6):
 			var slots := LevelTable.elite_slots(level, count)
@@ -285,6 +298,7 @@ func test_elite_slots_in_switch_on_order() -> bool:
 
 
 func test_every_enemy_is_a_known_role_with_an_elite_flag() -> bool:
+	_legacy_set()
 	var roles: Array[StringName] = [CREEP, BRUTE, SUPPORT, SHOOTER]
 	for level: int in [1, 2]:
 		for index in range(1, 7):
@@ -297,6 +311,7 @@ func test_every_enemy_is_a_known_role_with_an_elite_flag() -> bool:
 
 
 func test_rooms_use_existing_layouts() -> bool:
+	_legacy_set()
 	for level: int in [1, 2]:
 		var used: Array[StringName] = []
 		for index in range(1, 7):
@@ -313,6 +328,7 @@ func test_rooms_use_existing_layouts() -> bool:
 
 
 func test_room_is_a_fresh_copy() -> bool:
+	_legacy_set()
 	var first := LevelTable.room(1, 2, true, 1)
 	var waves: Array = first["waves"]
 	var wave: Array = waves[0]
@@ -350,6 +366,7 @@ func _task2(rooms: float = 3.0) -> void:
 
 
 func test_the_task2_set_matches_its_table() -> bool:
+	_legacy_set()
 	_task2()
 	# Neither the scale, nor the shooters per wave, nor the elites touch it.
 	Tuning.add_modifier(SOURCE, &"wave/count_scale", Tuning.Op.SET, 3.0)
@@ -378,6 +395,7 @@ func test_the_task2_set_matches_its_table() -> bool:
 
 
 func test_the_task2_waves_come_on_their_own_rules() -> bool:
+	_legacy_set()
 	_task2()
 	var room := LevelTable.room(1, 3, true, 0)
 	var rules: Array = room["wave_rules"]
@@ -404,6 +422,7 @@ func test_the_task2_waves_come_on_their_own_rules() -> bool:
 
 
 func test_six_rooms_of_the_task2_set_repeat_its_last_three() -> bool:
+	_legacy_set()
 	_task2(6.0)
 	check(LevelTable.is_choice_room(4), "six rooms: the fourth is behind two doors")
 	for level: int in [1, 2]:
@@ -415,6 +434,7 @@ func test_six_rooms_of_the_task2_set_repeat_its_last_three() -> bool:
 
 
 func test_level_rooms_three_has_no_choice_room() -> bool:
+	_legacy_set()
 	Tuning.remove_modifiers(SOURCE)
 	check_near(LevelTable.DEFAULTS[&"level/rooms"], 6.0, "level/rooms is 6 by default")
 	Tuning.add_modifier(SOURCE, &"level/rooms", Tuning.Op.SET, 3.0)
@@ -425,3 +445,18 @@ func test_level_rooms_three_has_no_choice_room() -> bool:
 		check_eq(LevelTable.room(1, index, true, 3)["kind"], &"fight", "room %d is a fight, as in the default set" % index)
 	Tuning.remove_modifiers(SOURCE)
 	return true
+
+
+## The wave set is 3 by default since task 4; the tests here were written for
+## set 1 (the default of D-038) and pin it for themselves. A test that sets
+## another set adds its own SET later: the last SET wins.
+const LEGACY_SET := &"legacy_waves_set"
+
+
+func _legacy_set() -> void:
+	Tuning.add_modifier(LEGACY_SET, &"level/waves_set", Tuning.Op.SET, 1.0)
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(LEGACY_SET)
+	super.cleanup()

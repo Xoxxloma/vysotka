@@ -174,6 +174,8 @@ var _strips_along: PackedVector3Array = PackedVector3Array()
 var _pistons: Dictionary[int, float] = {}
 ## Instance id of a brute -> game seconds it has been winding up or running its charge.
 var _charges: Dictionary[int, float] = {}
+## Instance id of a brute -> game seconds it has been winding up its grab (task 4).
+var _grabs_seen: Dictionary[int, float] = {}
 ## Instance id of a shooter -> game seconds the bot has seen it aim this time.
 var _aims: Dictionary[int, float] = {}
 ## Instance id of a shooter -> the side (1 or -1) the bot runs to across its line.
@@ -672,6 +674,7 @@ func _danger(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> 
 		if brute != null:
 			_see_piston(step, brute)
 			_see_charge(step, brute)
+			_see_grab(step, brute)
 			if brute.state != Brute.State.TELEGRAPH:
 				_telegraphs.erase(brute.get_instance_id())
 				continue
@@ -706,6 +709,9 @@ func _danger(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> 
 	for known: int in _pistons.keys():
 		if not is_instance_id_valid(known):
 			_pistons.erase(known)
+	for known: int in _grabs_seen.keys():
+		if not is_instance_id_valid(known):
+			_grabs_seen.erase(known)
 	for known: int in _charges.keys():
 		if not is_instance_id_valid(known):
 			_charges.erase(known)
@@ -840,6 +846,22 @@ func _see_fire(player: Node3D) -> void:
 			continue
 		_circles.append(Vector3(puddle.centre.x, puddle.centre.z, puddle.radius + SLAM_MARGIN))
 		_circles_left.append(0.0)
+
+
+## A brute winding up its grab (task 4): the zone before its hands is pending
+## REACTION_SEC after the windup began, STRIP_MARGIN wider, and left like a strip.
+func _see_grab(step: float, brute: Brute) -> void:
+	var id := brute.get_instance_id()
+	if brute.state != Brute.State.GRAB_WINDUP:
+		_grabs_seen.erase(id)
+		return
+	var shown: float = _grabs_seen.get(id, 0.0) + step
+	_grabs_seen[id] = shown
+	if shown < REACTION_SEC:
+		return
+	_strips.append(_grown(brute.grab_outline(), STRIP_MARGIN))
+	_strips_left.append(brute.grab_left())
+	_strips_along.append((brute.grab_outline()[3] - brute.grab_outline()[0]).normalized())
 
 
 ## A brute winding up or running its charge (D-040): its path is pending

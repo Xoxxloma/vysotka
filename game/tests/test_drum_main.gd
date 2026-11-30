@@ -85,6 +85,7 @@ func _off_screen(root: Node, screen: Rect2) -> PackedStringArray:
 
 
 func test_hud_shows_the_drum_only_when_it_is_bound() -> bool:
+	_legacy_set()
 	_reset_knobs()
 	var overlay := RunOverlay.new()
 	add_node(overlay)
@@ -106,6 +107,7 @@ func test_hud_shows_the_drum_only_when_it_is_bound() -> bool:
 
 
 func test_hud_layout_with_the_drum_at_every_size() -> bool:
+	_legacy_set()
 	_reset_knobs()
 	var controller := _started_controller()
 	for ui_size in UI_SIZES:
@@ -158,6 +160,7 @@ func test_hud_layout_with_the_drum_at_every_size() -> bool:
 
 
 func test_hud_never_blocks_the_mouse_with_the_drum() -> bool:
+	_legacy_set()
 	_reset_knobs()
 	var overlay := RunOverlay.new()
 	add_node(overlay)
@@ -172,6 +175,7 @@ func test_hud_never_blocks_the_mouse_with_the_drum() -> bool:
 
 
 func test_casing_marks_follow_the_player() -> bool:
+	_legacy_set()
 	_reset_knobs()
 	var player := PLAYER_SCENE.instantiate() as Player
 	add_node(player)
@@ -200,6 +204,7 @@ func test_casing_marks_follow_the_player() -> bool:
 
 
 func test_main_scene_has_a_working_drum() -> bool:
+	_legacy_set()
 	var scene := _main(4242)
 	await physics_frames(3)
 	var drum: DrumController = scene.get(&"drum")
@@ -230,6 +235,7 @@ func test_main_scene_has_a_working_drum() -> bool:
 
 
 func test_f_fires_with_enemies_and_not_without() -> bool:
+	_legacy_set()
 	var scene := _main(4243)
 	await physics_frames(3)
 	var drum: DrumController = scene.get(&"drum")
@@ -265,6 +271,7 @@ func test_f_fires_with_enemies_and_not_without() -> bool:
 
 
 func test_f_is_not_read_from_a_dead_or_stunned_player() -> bool:
+	_legacy_set()
 	var scene := _main(4244)
 	await physics_frames(3)
 	var drum: DrumController = scene.get(&"drum")
@@ -288,6 +295,7 @@ func test_f_is_not_read_from_a_dead_or_stunned_player() -> bool:
 
 
 func test_a_glitch_in_the_main_scene_darkens_the_screen() -> bool:
+	_legacy_set()
 	var scene := _main(4245)
 	Tuning.set_value(&"drum/mode", 1.0)
 	await physics_frames(3)
@@ -316,6 +324,7 @@ func _on_wave_hit(_enemy: Node3D, hit: HitInfo) -> void:
 
 
 func test_a_module_in_the_main_scene_hits_the_enemies() -> bool:
+	_legacy_set()
 	var scene := _main(4246)
 	Tuning.set_value(&"drum/mode", 1.0)
 	var waves: WaveDirector = scene.get(&"waves")
@@ -348,6 +357,7 @@ func test_a_module_in_the_main_scene_hits_the_enemies() -> bool:
 
 
 func test_controls_hint_follows_the_drum() -> bool:
+	_legacy_set()
 	_reset_knobs()
 	var overlay := RunOverlay.new()
 	add_node(overlay)
@@ -378,6 +388,7 @@ func test_controls_hint_follows_the_drum() -> bool:
 
 
 func test_install_mark_comes_from_the_director() -> bool:
+	_legacy_set()
 	_reset_knobs()
 	var overlay := RunOverlay.new()
 	add_node(overlay)
@@ -402,6 +413,7 @@ func test_install_mark_comes_from_the_director() -> bool:
 
 
 func test_room_line_of_a_rest_room() -> bool:
+	_legacy_set()
 	_reset_knobs()
 	var overlay := RunOverlay.new()
 	add_node(overlay)
@@ -417,3 +429,18 @@ func test_room_line_of_a_rest_room() -> bool:
 	check_eq(overlay.hud.get_room_text(), "Ярус 1 · комната 5/6", "the next fight is a fight again")
 	_finish()
 	return true
+
+
+## The wave set is 3 by default since task 4; the tests here were written for
+## set 1 (the default of D-038) and pin it for themselves. A test that sets
+## another set adds its own SET later: the last SET wins.
+const LEGACY_SET := &"legacy_waves_set"
+
+
+func _legacy_set() -> void:
+	Tuning.add_modifier(LEGACY_SET, &"level/waves_set", Tuning.Op.SET, 1.0)
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(LEGACY_SET)
+	super.cleanup()

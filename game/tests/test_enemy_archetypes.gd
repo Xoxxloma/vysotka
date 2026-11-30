@@ -52,6 +52,7 @@ func _begin() -> void:
 
 
 func cleanup() -> void:
+	Tuning.remove_modifiers(SLAM_SOURCE)
 	Tuning.remove_modifiers(&"test")
 	super.cleanup()
 
@@ -431,6 +432,7 @@ func test_target_death_during_windup_stops_creep() -> bool:
 # --- brute -------------------------------------------------------------------
 
 func test_brute_slam_hits_target_inside_circle() -> bool:
+	_slam_close()
 	_begin()
 	var shakes: Array[float] = []
 	var on_shake := func(trauma: float) -> void: shakes.append(trauma)
@@ -459,6 +461,7 @@ func test_brute_slam_hits_target_inside_circle() -> bool:
 
 
 func test_brute_slam_misses_target_outside_circle() -> bool:
+	_slam_close()
 	_begin()
 	var shakes: Array[float] = []
 	var on_shake := func(trauma: float) -> void: shakes.append(trauma)
@@ -478,6 +481,7 @@ func test_brute_slam_misses_target_outside_circle() -> bool:
 
 
 func test_brute_resists_knockback_and_stagger() -> bool:
+	_slam_close()
 	_begin()
 	var target := _make_target(Vector3(0.0, 0.0, -2.5))
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
@@ -493,6 +497,7 @@ func test_brute_resists_knockback_and_stagger() -> bool:
 
 
 func test_brute_killed_during_telegraph_deals_no_damage() -> bool:
+	_slam_close()
 	_begin()
 	var shakes: Array[float] = []
 	var on_shake := func(trauma: float) -> void: shakes.append(trauma)
@@ -511,6 +516,7 @@ func test_brute_killed_during_telegraph_deals_no_damage() -> bool:
 
 
 func test_brute_does_not_damage_on_touch() -> bool:
+	_slam_close()
 	_begin()
 	var target := _make_target(Vector3(0.0, 0.0, -1.1))
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
@@ -543,7 +549,7 @@ func test_numbers_come_from_the_rules() -> bool:
 		&"creep/hp": 30.0, &"creep/speed": 6.6, &"creep/damage": 8.0,
 		&"creep/attack_range": 2.0, &"creep/windup": 0.4, &"creep/hit_range": 1.6,
 		&"creep/hit_arc_deg": 100.0, &"creep/recovery": 0.4, &"creep/stagger": 0.3,
-		&"brute/hp": 120.0, &"brute/speed": 5.0, &"brute/damage": 25.0,
+		&"brute/hp": 120.0, &"brute/speed": 6.0, &"brute/damage": 25.0,
 		&"brute/attack_range": 3.0, &"brute/telegraph": 0.8, &"brute/slam_radius": 3.2,
 		&"brute/recovery": 0.8, &"brute/knockback_scale": 0.25,
 		&"enemy/knockback_friction": 30.0,
@@ -555,6 +561,7 @@ func test_numbers_come_from_the_rules() -> bool:
 
 
 func test_enemy_attacks_carry_their_kind_and_source() -> bool:
+	_slam_close()
 	_begin()
 	var hits: Array[HitInfo] = []
 	var target := _make_target(Vector3(0.0, 0.0, -1.9))
@@ -605,7 +612,7 @@ func test_piston_numbers_come_from_the_rules() -> bool:
 	var expected: Dictionary[StringName, float] = {
 		&"brute/piston_range_min": 3.0, &"brute/piston_range_max": 7.0, &"brute/piston_windup": 0.9,
 		&"brute/piston_width": 1.6, &"brute/piston_length": 7.0, &"brute/piston_damage": 20.0,
-		&"brute/piston_knockback": 14.0, &"brute/piston_jam": 1.4,
+		&"brute/piston_knockback": 14.0, &"brute/piston_stuck": 1.0,
 	}
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` is registered" % key)
@@ -614,6 +621,7 @@ func test_piston_numbers_come_from_the_rules() -> bool:
 
 
 func test_piston_from_three_to_seven_metres() -> bool:
+	_slam_close()
 	_begin()
 	var hits: Array[HitInfo] = []
 	var target := _make_target(Vector3(0.0, 0.0, -5.0))
@@ -642,8 +650,8 @@ func test_piston_from_three_to_seven_metres() -> bool:
 	check_near(brute.piston_left(), 0.0, "piston_left is 0 out of the windup")
 	from = brute.global_position
 	target.global_position = Vector3(0.0, 0.0, -2.5)
-	await seconds(1.25)
-	check_eq(brute.state, Brute.State.JAMMED, "jammed for brute/piston_jam: still at 1.25 s, the target within reach")
+	await seconds(0.85)
+	check_eq(brute.state, Brute.State.JAMMED, "the rebar stuck in the floor for brute/piston_stuck (task 4): still at 0.85 s, the target within reach")
 	check(brute.global_position.distance_to(from) < 0.05, "it does not move meanwhile")
 	check_near(target.health.hp, TARGET_HP - 20.0, "nor strike")
 	check(await _wait_until(func() -> bool: return brute.state == Brute.State.TELEGRAPH, 20), "then it fights on: the circle up close")
@@ -663,6 +671,7 @@ func test_piston_misses_who_stepped_out_of_the_strip() -> bool:
 
 
 func test_circle_up_close_and_chase_from_afar() -> bool:
+	_slam_close()
 	_begin()
 	var near := _make_target(Vector3(0.0, 0.0, -2.5))
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, near) as Brute
@@ -917,3 +926,12 @@ func test_stun_drops_the_charge() -> bool:
 	check(not runner.is_charging(), "a stun stops the run")
 	check(runner.collision_mask & Layers.ENEMY_BODY != 0 and runner.collision_mask & Layers.PLAYER_BODY != 0, "bodies stop it again")
 	return true
+
+
+## The brute's slam round itself is off since task 4 (`brute/slam_close` 0):
+## the tests of it switch it on for themselves.
+const SLAM_SOURCE := &"legacy_slam"
+
+
+func _slam_close() -> void:
+	Tuning.add_modifier(SLAM_SOURCE, &"brute/slam_close", Tuning.Op.SET, 1.0)
