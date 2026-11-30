@@ -80,6 +80,9 @@ static var all_open: bool = false
 ## Where the presets live (a test points it elsewhere).
 static var presets_dir: String = "user://presets"
 
+## The groups «ГЛАВНОЕ» shows: MAIN_KEYS (a test gives a list of its own).
+var main_keys: Array = MAIN_KEYS
+
 var _panel: PanelContainer
 var _rows: VBoxContainer
 var _status: Label
@@ -273,7 +276,7 @@ func main_keys_shown() -> Array[StringName]:
 	if _rows_stale:
 		_rebuild_rows()
 	var out: Array[StringName] = []
-	for group: Array in MAIN_KEYS:
+	for group: Array in main_keys:
 		for entry: Array in group[1]:
 			if _main_spin_boxes.has(entry[0]):
 				out.append(entry[0])
@@ -555,7 +558,7 @@ func _rebuild_rows() -> void:
 			child.queue_free()
 	_spin_boxes.clear()
 	_main_spin_boxes.clear()
-	for group: Array in MAIN_KEYS:
+	for group: Array in main_keys:
 		var header: Label = null
 		for entry: Array in group[1]:
 			var key: StringName = entry[0]

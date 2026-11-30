@@ -93,6 +93,9 @@ func _ready() -> void:
 	layer = 50
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Tuning.value_changed.connect(_on_tuning_changed)
+	var cursed := CursedFlash.new()
+	cursed.name = "CursedFlash"
+	add_child(cursed)
 	hud = GameHud.new()
 	hud.name = "GameHud"
 	hud.process_mode = Node.PROCESS_MODE_PAUSABLE

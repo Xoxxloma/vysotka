@@ -110,10 +110,10 @@ static func render(sound: StringName) -> PackedFloat32Array:
 			_add_tone(buffer, 0.02, 0.3, 180.0, 55.0, 1.0, 5.0, Wave.SINE)
 			_add_noise(buffer, rng, 0.02, 0.2, 0.8, 7.0, 0.7, 0.2, false)
 		&"drum_misfire":
-			# An empty chamber: the click alone.
-			buffer = _buffer(0.09)
-			_add_tone(buffer, 0.0, 0.015, 1800.0, 1500.0, 0.8, 3.0, Wave.SQUARE)
-			_add_tone(buffer, 0.04, 0.02, 900.0, 700.0, 0.5, 4.0, Wave.SQUARE)
+			# A dry misfire (rules §3а): a short dull click, no ring after it.
+			buffer = _buffer(0.06)
+			_add_noise(buffer, rng, 0.0, 0.035, 0.9, 9.0, 0.35, 0.15, false)
+			_add_tone(buffer, 0.0, 0.03, 320.0, 220.0, 0.6, 9.0, Wave.SINE)
 		&"drum_glitch":
 			# The black chamber: a click and the machine tearing itself.
 			buffer = _buffer(0.5)
@@ -121,9 +121,10 @@ static func render(sound: StringName) -> PackedFloat32Array:
 			_add_tone(buffer, 0.02, 0.48, 1400.0, 60.0, 0.8, 3.0, Wave.SAW)
 			_add_noise(buffer, rng, 0.02, 0.4, 0.9, 3.0, 1.0, 0.7, false)
 		&"drum_skip":
-			# A chamber let go by: one soft tick.
-			buffer = _buffer(0.06)
-			_add_tone(buffer, 0.0, 0.02, 1200.0, 1000.0, 0.7, 4.0, Wave.SINE)
+			# The drum turns a chamber (Q): the ratchet's click, bright and short.
+			buffer = _buffer(0.07)
+			_add_tone(buffer, 0.0, 0.012, 2600.0, 2200.0, 0.8, 4.0, Wave.SQUARE)
+			_add_tone(buffer, 0.025, 0.02, 1400.0, 1200.0, 0.45, 5.0, Wave.SINE)
 		&"drum_ready":
 			# The drum is ready again: one clean note.
 			buffer = _buffer(0.2)

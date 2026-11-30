@@ -87,9 +87,11 @@ var _chamber_centers: Array[Vector2] = []
 var _shot_chamber: int = -1
 var _shot_left: float = 0.0
 var _shot_color: Color = Color.WHITE
-## A preset drum turns: the chamber under the hammer stands at the top (rules §3а).
-## How many chambers it is turned by now.
-var _turn: float = 0.0
+## A preset drum turns: the chamber under the hammer comes to the top (rules §3а),
+## one chamber in DrumTurn.TURN_SEC, two turns and on at a spin.
+var _turner := DrumTurn.new()
+## The chamber that fired last (a drum fired at random turns it to the top).
+var _last_fired: int = -1
 ## How many chambers the circle was laid out for.
 var _laid_count: int = Drum.CHAMBERS
 
@@ -134,6 +136,7 @@ func _ready() -> void:
 	Events.drum_changed.connect(refresh)
 	Events.drum_ready.connect(_on_drum_ready)
 	Events.drum_fired.connect(_on_drum_fired)
+	Events.drum_spun.connect(_on_drum_spun)
 	_layout()
 	refresh()
 
@@ -158,6 +161,8 @@ func advance(delta: float) -> void:
 	if is_black_pulsing() and black >= 0 and black < _boxes.size():
 		_pulse += delta
 		_boxes[black].bg_color = black_color()
+	if _turner.advance(delta):
+		_place_chambers()
 	queue_redraw()
 
 
@@ -179,8 +184,8 @@ func refresh() -> void:
 	visible = _controller.is_enabled()
 	modulate.a = DIM_ALPHA if is_dimmed() else 1.0
 	var hammer := highlighted_chamber()
-	if _turn_target() != _turn or _shown_count() != _laid_count:
-		_turn = _turn_target()
+	if _shown_count() != _laid_count:
+		_turner.reset(_top_now())
 		_place_chambers()
 	for chamber in Drum.CHAMBERS:
 		_chambers[chamber].visible = chamber < _shown_count()
@@ -393,7 +398,7 @@ func _place_chambers() -> void:
 	var dot := _dot
 	_chamber_centers.clear()
 	for chamber in Drum.CHAMBERS:
-		var angle := -PI / 2.0 + TAU * (float(chamber) - _turn) / count
+		var angle := -PI / 2.0 + TAU * (float(chamber) - turned()) / count
 		var panel := _chambers[chamber]
 		_chamber_centers.append(_center + Vector2(cos(angle), sin(angle)) * orbit)
 		panel.position = _chamber_centers[chamber] - Vector2(dot, dot) / 2.0
@@ -408,11 +413,26 @@ func _shown_count() -> int:
 	return clampi(_controller.drum.chamber_count(), 1, Drum.CHAMBERS)
 
 
-## How far the circle is turned: the hammer's chamber for a preset drum, none for the old one.
-func _turn_target() -> float:
+## How far the circle is turned now, in chambers: a preset drum turns, the old one stands.
+func turned() -> float:
 	if not is_instance_valid(_controller) or not _controller.drum.is_preset_drum():
 		return 0.0
-	return float(_controller.drum.hammer)
+	return _turner.turn
+
+
+## True while the circle is still turning.
+func is_turning() -> bool:
+	return _turner.is_turning()
+
+
+## The chamber the circle turns to the top: the one under the hammer, or for a
+## drum fired at random the one that fired last.
+func _top_now() -> int:
+	if not is_instance_valid(_controller):
+		return 0
+	if DrumPresets.is_random(_controller.preset()) and _last_fired >= 0:
+		return _last_fired
+	return _controller.drum.hammer
 
 
 ## The black (cursed) chamber of the drum shown; -1: none.
@@ -445,10 +465,31 @@ func _on_drum_ready() -> void:
 	queue_redraw()
 
 
+## F or Q turned the drum: the circle follows, a chamber in DrumTurn.TURN_SEC.
+func _turn_to_top(fired: int) -> void:
+	if not is_instance_valid(_controller) or not _controller.drum.is_preset_drum():
+		return
+	_last_fired = fired
+	var count := _shown_count()
+	var top := _top_now()
+	if top == _turner.top():
+		_turner.follow(top, count, DrumTurn.TURN_SEC * count, 1)
+	else:
+		_turner.follow(top, count, DrumTurn.TURN_SEC * posmod(top - _turner.top(), count))
+
+
+func _on_drum_spun() -> void:
+	if is_instance_valid(_controller) and _controller.drum.is_preset_drum():
+		_turner.follow(_top_now(), _shown_count(), DrumTurn.SPIN_SEC, DrumTurn.SPIN_TURNS)
+
+
 ## Section 10.5: the chamber that went off flashes for half a second.
 func _on_drum_fired(result: Dictionary) -> void:
 	var chamber: int = result.get("chamber", -1)
 	if chamber < 0 or chamber >= _shown_count():
+		return
+	_turn_to_top(chamber)
+	if result.get("outcome", &"") == Drum.OUT_STEP:
 		return
 	_shot_chamber = chamber
 	_shot_left = SHOT_FLASH_SEC

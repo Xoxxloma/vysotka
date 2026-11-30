@@ -370,10 +370,10 @@ func _main_keys_in_order() -> Array[StringName]:
 func test_the_main_knobs_by_group_and_the_rest_folded() -> bool:
 	Tuning.f(&"creep/hp", 30.0)
 	Tuning.f(&"player/max_hp", 100.0)
-	check(not Tuning.has_key(&"brute/grab_damage_frac"), "control: the brute's grab of the hero is not in the game yet")
 	DebugHud.panel_open = true
 	DebugHud.all_open = false
 	var hud := _make_hud()
+	check(hud.main_keys == DebugHud.MAIN_KEYS, "the panel shows MAIN_KEYS")
 	var shown := hud.main_keys_shown()
 	var expected: Array[StringName] = []
 	for key in _main_keys_in_order():
@@ -381,14 +381,20 @@ func test_the_main_knobs_by_group_and_the_rest_folded() -> bool:
 			expected.append(key)
 	check_eq(shown, expected, "the registered main keys, in the order of MAIN_KEYS")
 	check(shown.has(&"creep/hp") and shown.has(&"player/max_hp"), "the creep's and the hero's health among them")
-	check(hud.get_main_spin_box(&"brute/grab_damage_frac") == null, "a key not registered: no row")
+	# A key no part of the game registers: the rows of a list given for the test.
+	var late := StringName("test_debug_hud/late_%d" % Time.get_ticks_usec())
+	hud.main_keys = DebugHud.MAIN_KEYS + [["Тест", [[late, "поздняя ручка"]]]]
+	hud.set_panel_open(false)
+	hud.set_panel_open(true)
+	check(not Tuning.has_key(late), "control: the late key is not registered")
+	check(hud.get_main_spin_box(late) == null, "a key not registered: no row")
 	check(not hud.is_all_open(), "«Все ручки» folded at first")
 	hud.set_all_open(true)
 	check(hud.is_all_open() and DebugHud.all_open, "unfolded by its button, and it stays so for the next panel")
 	hud.set_all_open(false)
-	Tuning.f(&"brute/grab_damage_frac", 0.25)
+	Tuning.f(late, 0.25)
 	await frames(2)
-	check(hud.get_main_spin_box(&"brute/grab_damage_frac") != null, "the key comes: its row with it")
+	check(hud.get_main_spin_box(late) != null, "the key comes: its row with it")
 	# One value, two rows: both follow it.
 	hud.get_main_spin_box(&"creep/hp").value = 45.0
 	check_near(Tuning.base(&"creep/hp", 0.0), 45.0, "a main row sets the value live")

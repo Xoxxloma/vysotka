@@ -56,6 +56,9 @@ static func add_drum(parent: Node, player: Node3D) -> DrumRig:
 	rig.glitches.name = "Glitches"
 	parent.add_child(rig.glitches)
 	rig.glitches.setup(rig.drum, player)
+	# Rules §3а: the drum on the hero's forearm turns with every shot.
+	if player != null:
+		DrumArm.attach(player, rig.drum)
 	return rig
 
 

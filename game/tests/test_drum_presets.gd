@@ -34,6 +34,9 @@ func _on_fired(result: Dictionary) -> void:
 ## The hero at the origin aiming at -Z, a drum of `preset` started and in a fight,
 ## its effects. No psychosis bonus on damage below step 3.
 func _stage(preset: int, with_effects: bool = true) -> void:
+	# The knobs of §3а at their defaults, whatever a test before left.
+	for key: StringName in [&"drum/cooldown", &"drum/spin_cooldown", &"drum/skip_lock", &"drum/cursed_always", &"drum/empty_mode", &"drum/misfire_per_strong", &"drum/mode", &"drum/peek"]:
+		Tuning.set_value(key, DrumController.TUNING[key] if DrumController.TUNING.has(key) else Drum.DEFAULTS[key])
 	Tuning.set_value(&"drum/enabled", 1.0)
 	Tuning.set_value(&"drum/preset", float(preset))
 	_player = PLAYER_SCENE.instantiate() as Player
@@ -221,8 +224,8 @@ func test_preset_0_has_no_drum_and_minus_1_is_the_old_one() -> bool:
 	_stage(0, false)
 	check(not _controller.is_enabled(), "preset 0: no drum")
 	check(not _controller.fire(), "F does nothing")
-	Tuning.set_value(&"drum/mode", 1.0)
 	_stage(-1, false)
+	Tuning.set_value(&"drum/mode", 1.0)
 	check(_controller.is_legacy(), "-1: the old drum")
 	check_eq(_controller.drum.chamber_count(), 7, "of seven chambers")
 	check_eq(_controller.drum.module_ids(), [&"wave", &"chain", &"stim"] as Array[StringName], "its starting modules")
@@ -396,7 +399,8 @@ func test_the_widget_shows_three_chambers_with_the_hammer_at_the_top() -> bool:
 	for i in 4:
 		_ready_now()
 		_controller.fire()
-		await frames(1)
+		# The circle turns a chamber in 0.12 s (rules §3а, slice б).
+		await seconds(0.15)
 		var top := -1
 		var least := INF
 		for chamber in 3:

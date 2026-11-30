@@ -1,0 +1,190 @@
+## The drum on the hero's forearm (rules §3а «Ощущение выстрела»): a teal cylinder
+## with its chambers round it, on the left forearm of the hero's model
+## (BONE; a hero with no model wears it at ARM_OFFSET). It turns as the circle of
+## the HUD does (DrumTurn): one chamber at every F and Q, two turns and on at a
+## spin. Hidden while there is no drum (preset 0, drum/enabled 0).
+class_name DrumArm
+extends Node3D
+
+const BONE := "mixamorig_LeftForeArm"
+## Along the forearm bone (its +Y) to the middle of the forearm.
+const ALONG_BONE := 0.12
+## Where the drum hangs on a hero without a model: by his left side, chest high.
+const ARM_OFFSET := Vector3(0.38, 1.0, 0.0)
+## Big enough to read from the game's camera, 24 m off.
+const RADIUS := 0.14
+const LENGTH := 0.22
+const CHAMBER_RADIUS := 0.04
+## A lit rim at the chamber under the hammer side: the drum reads at a glance.
+const COLOR_BODY := Palette.HERO
+const COLOR_CHAMBER := Color(0.04, 0.06, 0.07)
+const COLOR_CURSED := Palette.GLITCH
+## Frames to wait for the hero's model before the drum goes on his side.
+const MODEL_WAIT_FRAMES := 30
+
+var _controller: DrumController
+var _player: Node3D
+var _barrel: Node3D
+var _chambers: Array[MeshInstance3D] = []
+var _turner := DrumTurn.new()
+var _count: int = 0
+var _waited: int = 0
+var _last_fired: int = -1
+
+
+## The drum of `controller` on `player`'s forearm. Returns the node; it finds the
+## forearm by itself once the model is there.
+static func attach(player: Node3D, controller: DrumController) -> DrumArm:
+	var arm := DrumArm.new()
+	arm.name = "DrumArm"
+	arm._controller = controller
+	arm._player = player
+	player.add_child(arm)
+	return arm
+
+
+func _ready() -> void:
+	_barrel = Node3D.new()
+	_barrel.name = "Barrel"
+	add_child(_barrel)
+	var body := MeshInstance3D.new()
+	body.name = "Body"
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = RADIUS
+	cylinder.bottom_radius = RADIUS
+	cylinder.height = LENGTH
+	cylinder.material = _material(COLOR_BODY, 2.2)
+	body.mesh = cylinder
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_barrel.add_child(body)
+	position = ARM_OFFSET
+	Events.drum_fired.connect(_on_drum_fired)
+	Events.drum_spun.connect(_on_drum_spun)
+	Events.drum_changed.connect(_refresh)
+	_refresh()
+
+
+func _process(delta: float) -> void:
+	if _waited < MODEL_WAIT_FRAMES and get_parent() == _player:
+		_waited += 1
+		_to_forearm()
+	if _turner.advance(delta):
+		_show_turn()
+
+
+## The bone the drum sits on; empty while it hangs on a hero with no model.
+func bone_name() -> String:
+	var attachment := get_parent() as BoneAttachment3D
+	return attachment.bone_name if attachment != null else ""
+
+
+## How far the drum is turned now, in chambers (DrumTurn.turn).
+func turned() -> float:
+	return _turner.turn
+
+
+func is_turning() -> bool:
+	return _turner.is_turning()
+
+
+func chamber_count() -> int:
+	return _count
+
+
+## Moves onto the forearm bone of the hero's model once it is there.
+func _to_forearm() -> void:
+	if not is_instance_valid(_player):
+		return
+	for skeleton: Skeleton3D in _player.find_children("*", "Skeleton3D", true, false):
+		var bone := skeleton.find_bone(BONE)
+		if bone < 0:
+			continue
+		var attachment := BoneAttachment3D.new()
+		attachment.name = "DrumArmBone"
+		attachment.bone_name = BONE
+		skeleton.add_child(attachment)
+		reparent(attachment, false)
+		# Along the forearm, its axis along the bone.
+		transform = Transform3D(Basis.IDENTITY, Vector3(0.0, ALONG_BONE, 0.0))
+		_waited = MODEL_WAIT_FRAMES
+		return
+
+
+func _refresh() -> void:
+	if not is_instance_valid(_controller):
+		return
+	visible = _controller.is_enabled()
+	var count := _controller.drum.chamber_count()
+	if count != _count:
+		_build_chambers(count)
+		_turner.reset(_top_now())
+		_show_turn()
+
+
+func _build_chambers(count: int) -> void:
+	for chamber in _chambers:
+		chamber.queue_free()
+	_chambers.clear()
+	_count = count
+	var dot := SphereMesh.new()
+	dot.radius = CHAMBER_RADIUS
+	dot.height = CHAMBER_RADIUS * 2.0
+	for i in count:
+		var mesh := MeshInstance3D.new()
+		mesh.name = "Chamber%d" % i
+		mesh.mesh = dot
+		var cursed := i == _controller.drum.black_chamber()
+		mesh.material_override = _material(COLOR_CURSED if cursed else COLOR_CHAMBER, 1.2 if cursed else 0.0)
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var angle := TAU * i / count
+		mesh.position = Vector3(sin(angle), 0.0, cos(angle)) * RADIUS
+		_barrel.add_child(mesh)
+		_chambers.append(mesh)
+
+
+## The chamber that should be at the top: the one under the hammer, or for a drum
+## fired at random the one that fired last.
+func _top_now() -> int:
+	if not is_instance_valid(_controller):
+		return 0
+	if _fires_at_random() and _last_fired >= 0:
+		return _last_fired
+	return _controller.drum.hammer
+
+
+func _fires_at_random() -> bool:
+	if _controller.is_legacy():
+		return _controller.mode() == Drum.MODE_ROULETTE
+	return DrumPresets.is_random(_controller.preset())
+
+
+func _on_drum_fired(result: Dictionary) -> void:
+	if not is_instance_valid(_controller) or _count <= 0:
+		return
+	_last_fired = result.get("chamber", -1)
+	var top := _top_now()
+	if top == _turner.top():
+		# Fired at random into the same chamber again: still one full turn of the drum.
+		_turner.follow(top, _count, DrumTurn.TURN_SEC * _count, 1)
+	else:
+		_turner.follow(top, _count, DrumTurn.TURN_SEC * posmod(top - _turner.top(), _count))
+
+
+func _on_drum_spun() -> void:
+	if is_instance_valid(_controller) and _count > 0:
+		_turner.follow(_top_now(), _count, DrumTurn.SPIN_SEC, DrumTurn.SPIN_TURNS)
+
+
+func _show_turn() -> void:
+	if _count > 0:
+		_barrel.rotation.y = -TAU * _turner.turn / _count
+
+
+static func _material(color: Color, glow: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	if glow > 0.0:
+		material.emission_enabled = true
+		material.emission = color
+		material.emission_energy_multiplier = glow
+	return material
