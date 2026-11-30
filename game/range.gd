@@ -32,6 +32,7 @@ const RANGE_ACTION := &"range_toggle"
 
 ## The room: the grey room of the fights.
 const LAYOUT := &"open"
+const PANEL_WIDTH := 340.0
 const DUMMY_COUNT := 5
 const DUMMY_STEP := 1.8
 ## The dummies stand this far from the hero's spawn, toward the middle of the room.
@@ -326,16 +327,16 @@ func _build_ui() -> void:
 	add_child(layer)
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override(&"panel", UiStyle.panel_box(UiStyle.COLOR_ACCENT))
-	panel.anchor_left = 1.0
-	panel.anchor_right = 1.0
-	panel.offset_left = -360.0
-	panel.offset_right = -12.0
-	panel.offset_top = 120.0
+	# Top left: the drum widget and the psychosis scale take the bottom right,
+	# the hero's bars the bottom left.
+	panel.offset_left = 12.0
+	panel.offset_top = 12.0
+	panel.custom_minimum_size = Vector2(PANEL_WIDTH, 0.0)
 	layer.add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 6)
 	panel.add_child(box)
-	box.add_child(UiStyle.label("ТИР · F6 — назад в забег", UiStyle.FONT_HEADING))
+	box.add_child(UiStyle.label("ТИР · F6 — назад в забег", UiStyle.FONT_BODY))
 	for i in SPAWNS.size():
 		var button := Button.new()
 		button.text = SPAWNS[i]["title"]
@@ -357,16 +358,20 @@ func _build_ui() -> void:
 	heal.focus_mode = Control.FOCUS_NONE
 	heal.pressed.connect(func() -> void: player.health.reset())
 	box.add_child(heal)
-	box.add_child(UiStyle.label("Пресет барабана — F1. Манекены встают сами.", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM))
-	_last_label = UiStyle.label("", UiStyle.FONT_SMALL)
-	_last_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_last_label.custom_minimum_size = Vector2(330.0, 0.0)
+	box.add_child(_wrapped("Пресет барабана — F1. Манекены встают сами.", UiStyle.COLOR_TEXT_DIM))
+	_last_label = _wrapped("", UiStyle.COLOR_TEXT)
 	box.add_child(_last_label)
-	_totals_label = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
-	_totals_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_totals_label.custom_minimum_size = Vector2(330.0, 0.0)
+	_totals_label = _wrapped("", UiStyle.COLOR_TEXT_DIM)
 	box.add_child(_totals_label)
 	_refresh_stats()
+
+
+## A small label that wraps inside the panel instead of widening it.
+func _wrapped(text: String, color: Color) -> Label:
+	var label := UiStyle.label(text, UiStyle.FONT_SMALL, color)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size = Vector2(PANEL_WIDTH - 24.0, 0.0)
+	return label
 
 
 func _refresh_hunt_button() -> void:
