@@ -17,7 +17,12 @@ const SHIELD_TAG := &"rivet_shield"
 const MAX_RANGE := 40.0
 ## Bodies it may pass in one step before it gives up looking (enemies, a dashing player).
 const MAX_PASSES := 16
-const COLOR_HOT := Color(1.0, 0.35, 0.2)
+## Task 4: a light tracer along its flight, not a model: a white-hot head and a
+## streak behind it, TRACER_LENGTH long (shorter while it has not flown so far).
+const COLOR_HOT := Color(1.0, 0.95, 0.82)
+const TRACER_LENGTH := 1.1
+const TRACER_RADIUS := 0.018
+const TRACER_ALPHA := 0.55
 
 var direction: Vector3 = Vector3.FORWARD
 var speed: float = 14.0
@@ -25,6 +30,7 @@ var damage: float = 8.0
 var source: Node
 
 var _travelled: float = 0.0
+var _tracer: MeshInstance3D
 var _exclude: Array[RID] = []
 var _room: WeakRef
 
@@ -51,17 +57,43 @@ func _ready() -> void:
 	var hot := StandardMaterial3D.new()
 	hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	hot.albedo_color = COLOR_HOT
-	var body := CapsuleMesh.new()
-	body.radius = 0.05
-	body.height = 0.3
-	body.material = hot
+	var head := SphereMesh.new()
+	head.radius = 0.04
+	head.height = 0.08
+	head.material = hot
 	var mesh := MeshInstance3D.new()
-	mesh.mesh = body
-	mesh.rotation = Vector3(PI * 0.5, 0.0, 0.0)
+	mesh.name = "Head"
+	mesh.mesh = head
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mesh)
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow.albedo_color = Color(COLOR_HOT, TRACER_ALPHA)
+	var streak := CylinderMesh.new()
+	streak.top_radius = TRACER_RADIUS
+	streak.bottom_radius = TRACER_RADIUS * 0.3
+	streak.height = 1.0
+	streak.material = glow
+	_tracer = MeshInstance3D.new()
+	_tracer.name = "Tracer"
+	_tracer.mesh = streak
+	_tracer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_tracer)
+	_stretch_tracer()
 	if direction.length_squared() > 0.0001:
 		look_at(global_position + direction, Vector3.UP)
+
+
+## The streak behind the head, as long as it has flown, TRACER_LENGTH at most.
+## The node looks along -Z: behind it is +Z.
+func _stretch_tracer() -> void:
+	if _tracer == null:
+		return
+	var length := clampf(_travelled, 0.05, TRACER_LENGTH)
+	_tracer.scale = Vector3(1.0, length, 1.0)
+	_tracer.rotation = Vector3(PI * 0.5, 0.0, 0.0)
+	_tracer.position = Vector3(0.0, 0.0, length * 0.5)
 
 
 func _physics_process(delta: float) -> void:
@@ -74,6 +106,7 @@ func _physics_process(delta: float) -> void:
 	if hit.is_empty():
 		global_position = to
 		_travelled += speed * delta
+		_stretch_tracer()
 		if _travelled > MAX_RANGE:
 			queue_free()
 		return

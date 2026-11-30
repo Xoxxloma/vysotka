@@ -53,6 +53,14 @@ const BARREL_FROM_WALL := 2.0
 const BARREL_FROM_MIDDLE := 3.0
 const BARREL_STEP := 1.0
 const HATCH_NAME := "Hatch%d"
+## Task 4: the hatch is the model trash_chute_hatch sunk in the floor to its
+## frame (whose top is HATCH_FRAME_TOP of the model's height), a black quad in
+## its opening (HATCH_OPENING of the frame); the kitchen's gas, the cylinder.
+const HATCH_MODEL := "trash_chute_hatch"
+const HATCH_FRAME_TOP := 0.54
+const HATCH_OPENING := 0.6
+const HATCH_OVER_FLOOR := 0.04
+const GAS_MODEL := "gas_cylinder"
 const DROP_NAME := "Drop%d"
 ## The hatch's edge: the shaft's white and black, bars this wide and high.
 const HATCH_EDGE := 0.16
@@ -140,7 +148,11 @@ static func build(arena: Arena, geometry: Node3D) -> void:
 	for at in layout.barrels:
 		# Its front to the player's way in.
 		var facing := (layout.player_spawn - at).normalized() if layout.player_spawn != at else Vector2(0.0, 1.0)
-		geometry.add_child(EnvTarget.new().setup(EnvTarget.KIND_BARREL, at, facing))
+		var barrel := EnvTarget.new().setup(EnvTarget.KIND_BARREL, at, facing)
+		if layout.gas.has(at):
+			# The kitchen's gas cylinder (task 4): the model of the cylinder, taller.
+			barrel.model_override = GAS_MODEL
+		geometry.add_child(barrel)
 	for index in layout.hatches.size():
 		geometry.add_child(_hatch(layout.hatches[index], index, _wall_side(layout, layout.hatches[index])))
 
@@ -345,6 +357,41 @@ static func striped_frame(size: Vector2, bar: float, depth: float) -> Node3D:
 ## A hatch: a dark pit with the shaft's striped edge, its lid hinged at the
 ## wall (`inward` points away from it) and left ajar, and a body on the rail
 ## layer that keeps walkers out (the rule of the shaft).
+## The model of the hatch sunk in the floor to its frame, its lid to the wall,
+## and the black of the chute in its opening: false without the art.
+static func _hatch_model(body: Node3D, rect: Rect2, inward: Vector2, floor_y: float) -> bool:
+	var scene := ObstacleLook.scene_of(HATCH_MODEL)
+	if scene == null:
+		return false
+	var box := ObstacleLook.bounds_of(HATCH_MODEL)
+	var scale := minf(rect.size.x / maxf(box.size.x, 0.001), rect.size.y / maxf(box.size.z, 0.001))
+	var model := scene.instantiate() as Node3D
+	model.name = "Model"
+	model.scale = Vector3.ONE * scale
+	var holder := Node3D.new()
+	holder.name = "HatchModel"
+	# Its lid stands at the wall side.
+	holder.rotation.y = atan2(-inward.x, -inward.y)
+	var top := box.position.y + box.size.y * HATCH_FRAME_TOP
+	model.position = Vector3(-box.get_center().x, -top, -box.get_center().z) * scale
+	holder.position = Vector3(0.0, floor_y + HATCH_OVER_FLOOR, 0.0)
+	holder.add_child(model)
+	body.add_child(holder)
+	var hole := MeshInstance3D.new()
+	hole.name = "Chute"
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(box.size.x, box.size.z) * scale * HATCH_OPENING
+	var dark := StandardMaterial3D.new()
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dark.albedo_color = COLOR_PIT
+	plane.material = dark
+	hole.mesh = plane
+	hole.position = Vector3(0.0, floor_y + HATCH_OVER_FLOOR + 0.005, 0.0)
+	hole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body.add_child(hole)
+	return true
+
+
 ## A drop of the room (the gallery's edge, a pit): a body on the `rail` layer
 ## over it, the void black, the shaft's striped edge on the floor round it.
 static func _drop(rect: Rect2, index: int) -> StaticBody3D:
@@ -405,6 +452,8 @@ static func _hatch(rect: Rect2, index: int, inward: Vector2) -> StaticBody3D:
 	pit.position = Vector3(0.0, floor_y + 0.025, 0.0)
 	pit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.add_child(pit)
+	if _hatch_model(body, rect, inward, floor_y):
+		return body
 	# The striped edge, lying on the floor round the pit.
 	var edge := striped_frame(rect.size - Vector2(HATCH_EDGE, HATCH_EDGE) * 2.0, HATCH_EDGE, HATCH_EDGE_HEIGHT)
 	edge.name = "Edge"

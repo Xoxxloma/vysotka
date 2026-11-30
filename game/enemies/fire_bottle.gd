@@ -14,8 +14,12 @@ const GROUP := &"fire_bottles"
 ## The top of the arc over the higher of its ends.
 const ARC_HEIGHT := 2.5
 const TIME_EPSILON := 0.00001
-## Dark glass with a burning rag: the rag is a danger, in its red.
+## Dark glass with a burning rag: the rag is a danger, in its red. With the art,
+## the bottle is the model bottle_bomb (task 4), BOTTLE_HEIGHT tall, spinning.
 const COLOR_GLASS := Color(0.16, 0.2, 0.18)
+const MODEL := "bottle_bomb"
+const BOTTLE_HEIGHT := 0.32
+const SPIN := 9.0
 
 ## Where it lands (flat) and the circle there, cut where walls stand.
 var landing: Vector3 = Vector3.ZERO
@@ -65,17 +69,26 @@ func _ready() -> void:
 	_glass.top_level = true
 	_glass.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_glass)
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = COLOR_GLASS
-	var body := CylinderMesh.new()
-	body.top_radius = 0.05
-	body.bottom_radius = 0.08
-	body.height = 0.3
-	body.material = glass
-	var bottle := MeshInstance3D.new()
-	bottle.mesh = body
-	bottle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_glass.add_child(bottle)
+	var scene := ObstacleLook.scene_of(MODEL)
+	if scene != null:
+		var box := ObstacleLook.bounds_of(MODEL)
+		var scale := BOTTLE_HEIGHT / maxf(box.size.y, 0.001)
+		var model := scene.instantiate() as Node3D
+		model.scale = Vector3.ONE * scale
+		model.position = -box.get_center() * scale
+		_glass.add_child(model)
+	else:
+		var glass := StandardMaterial3D.new()
+		glass.albedo_color = COLOR_GLASS
+		var body := CylinderMesh.new()
+		body.top_radius = 0.05
+		body.bottom_radius = 0.08
+		body.height = 0.3
+		body.material = glass
+		var bottle := MeshInstance3D.new()
+		bottle.mesh = body
+		bottle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_glass.add_child(bottle)
 	var rag := StandardMaterial3D.new()
 	rag.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	rag.albedo_color = Palette.DANGER
@@ -121,6 +134,8 @@ func land() -> void:
 	var parent := get_parent()
 	if parent != null:
 		parent.add_child(puddle)
+		# The glass flies in shards and the fire flares (task 4: an effect, no model).
+		BottleBurst.at_point(landing, parent)
 	else:
 		puddle.free()
 	queue_free()
@@ -134,3 +149,4 @@ func _show(done: float) -> void:
 	# A parabola through the hand (t = 0), the top and the floor (t = 1).
 	at.y = lerpf(_from.y, 0.0, t) + 4.0 * (top - lerpf(_from.y, 0.0, 0.5)) * t * (1.0 - t)
 	_glass.global_position = at
+	_glass.rotation = Vector3(_elapsed * SPIN, _elapsed * SPIN * 0.4, 0.0)

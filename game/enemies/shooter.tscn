@@ -1,8 +1,9 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://enemies/shooter.gd" id="1_script"]
 [ext_resource type="Script" path="res://core/health.gd" id="2_health"]
 [ext_resource type="Script" path="res://core/hurtbox.gd" id="3_hurtbox"]
+[ext_resource type="Script" path="res://art/shooter_look.gd" id="look_script"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.4
@@ -59,6 +60,16 @@ mesh = SubResource("BoxMesh_gun")
 [node name="GunDrum" type="MeshInstance3D" parent="Visual"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.22, 1.18, -0.22)
 mesh = SubResource("BoxMesh_drum")
+
+[node name="Look" type="Node3D" parent="Visual"]
+script = ExtResource("look_script")
+model_name = &"shooter"
+height = 1.8
+capsule_parts = Array[NodePath]([NodePath("Visual/Mesh"), NodePath("Visual/Gun"), NodePath("Visual/GunDrum")])
+walk_animation = "Unsteady_Walk"
+run_animation = "RunFast"
+run_from = 3.0
+death_animation = "dying_backwards"
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("2_health")

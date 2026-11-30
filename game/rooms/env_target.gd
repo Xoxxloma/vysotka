@@ -65,6 +65,8 @@ const BURST_SEC := 0.35
 const MAX_VICTIMS := 32
 
 var kind: StringName = KIND_PANEL
+## The model it wears instead of its kind's own (the kitchen's gas cylinder); "": its kind's.
+var model_override: String = ""
 ## Its place: a point on the inner face of the wall (on the floor for a barrel),
 ## and the way into the room.
 var point: Vector2 = Vector2.ZERO
@@ -340,9 +342,11 @@ func _build() -> void:
 			_size = Vector3(0.6, 2.6, 0.5)
 			_lift = 0.0
 		_:
-			_size = Vector3(0.6, 0.9, 0.6)
+			_size = Vector3(0.6, 0.9, 0.6) if model_override == "" else Vector3(0.38, 1.25, 0.38)
 			_lift = 0.0
 	var model_name: String = {KIND_PANEL: "electrical_panel", KIND_PIPE: "pipe_cluster", KIND_BARREL: "barrel"}[kind]
+	if model_override != "":
+		model_name = model_override
 	_body = _model(model_name, _size)
 	if _body == null:
 		_body = _box(_size)
