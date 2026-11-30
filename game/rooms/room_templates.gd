@@ -99,29 +99,35 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 			# columns round a large open middle — cover from the shooters, a fight
 			# round the columns, a brute led round one; the outer four stand 2 m off
 			# the side walls: the narrow ways along them; ways in from both sides.
-			# For 10-15 enemies at once.
-			layout = _room(id, Vector2(30.0, 22.0), [
-				Rect2(-13.0, -6.0, 2.5, 2.5), Rect2(10.5, -6.0, 2.5, 2.5),
-				Rect2(-13.0, 3.0, 2.5, 2.5), Rect2(10.5, 3.0, 2.5, 2.5),
-				Rect2(-7.0, -9.0, 2.0, 2.0), Rect2(6.5, -8.5, 2.0, 2.0),
-			], Vector2(0.0, 8.5), [
+			# For 10-15 enemies at once. No deeper than 20 m: at the far wall the
+			# camera would put the doors' signs under the room line.
+			layout = _room(id, Vector2(30.0, 20.0), [
+				Rect2(-13.0, -5.0, 2.5, 2.5), Rect2(10.5, -5.0, 2.5, 2.5),
+				Rect2(-13.0, 2.5, 2.5, 2.5), Rect2(10.5, 2.5, 2.5, 2.5),
+				Rect2(-7.0, -7.5, 2.0, 2.0), Rect2(6.5, -7.5, 2.0, 2.0),
+			], Vector2(0.0, 8.0), [
 				Vector2(0.0, -6.5), Vector2(-9.0, -1.0), Vector2(9.0, -1.0),
-				Vector2(-4.0, 2.0), Vector2(4.0, 2.0), Vector2(-11.0, -9.0), Vector2(12.0, 8.5),
+				Vector2(-4.0, 2.0), Vector2(4.0, 2.0), Vector2(-11.0, -8.5), Vector2(12.0, 8.0),
 			])
 			layout.obstacle_kinds = [PILLAR, PILLAR, PILLAR, PILLAR, PILLAR, PILLAR]
 		&"kitchen":
-			# Task 3, the communal kitchen: two rows of tables and stoves split the
-			# room into three lanes along it, each row broken by a gap of 3 m (the
-			# narrow ways across) and open at both ends; the rows are cover from
-			# the shooters, who have to be dug out from behind them. For 10-15.
+			# Task 3, the communal kitchen: two long rows of tables and stoves, 18 m
+			# of the room's 28, split it into three lanes along it; each row is
+			# broken by one gap of 3 m, the door between two lanes (the narrow
+			# way), the two gaps apart; the rows are open at both ends. The rows
+			# are cover from the shooters, who have to be dug out from behind
+			# them. For 10-15 enemies at once.
 			layout = _room(id, Vector2(28.0, 20.0), [
-				Rect2(-6.0, -7.0, 1.2, 5.0), Rect2(-6.0, 1.0, 1.2, 5.0),
-				Rect2(4.8, -6.0, 1.2, 5.0), Rect2(4.8, 2.0, 1.2, 4.5),
+				Rect2(-9.0, -4.6, 9.5, 1.2), Rect2(3.5, -4.6, 5.5, 1.2),
+				Rect2(-9.0, 3.4, 5.5, 1.2), Rect2(-0.5, 3.4, 9.5, 1.2),
 			], Vector2(0.0, 8.0), [
-				Vector2(-10.0, -6.0), Vector2(0.0, -6.0), Vector2(10.0, -4.0),
-				Vector2(-10.0, 3.0), Vector2(10.0, 3.0), Vector2(0.0, 2.0), Vector2(-1.0, -2.0),
+				Vector2(-11.0, -7.0), Vector2(0.0, -7.5), Vector2(6.0, -7.5),
+				Vector2(-12.0, 0.0), Vector2(12.0, 0.0), Vector2(0.0, 0.0), Vector2(-11.0, 7.0),
 			])
 			layout.obstacle_kinds = [TABLE, TABLE, TABLE, TABLE]
+			# A gas cylinder by the stove of each long piece of row, in the middle
+			# lane: the stoves and the cylinders are the kitchen's hazards.
+			layout.gas = PackedVector2Array([Vector2(-5.0, -3.0), Vector2(5.0, 3.0)])
 		&"bunkers":
 			layout = _room(id, Vector2(28.0, 16.0), [
 				Rect2(-9.0, -4.0, 1.5, 1.5), Rect2(-3.0, -1.0, 1.5, 1.5), Rect2(3.5, -5.0, 1.5, 1.5),
@@ -191,3 +197,7 @@ static func _mirror(layout: RoomLayout) -> void:
 	for point in layout.doors:
 		doors.append(Vector2(-point.x, point.y))
 	layout.doors = doors
+	var gas := PackedVector2Array()
+	for point in layout.gas:
+		gas.append(Vector2(-point.x, point.y))
+	layout.gas = gas

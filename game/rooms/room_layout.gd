@@ -28,9 +28,15 @@ extends Resource
 ## walks into one, routes and spawn points keep off it, and a thrown or flung
 ## enemy falls. Switchboards and steam pipes: points on the inner face of a wall;
 ## nobody walks into those either, they take a thrown or flung enemy out.
+## Barrels (task 3): points on the floor out in the room; walked past, never
+## in the way.
 @export var hatches: Array[Rect2] = []
 @export var panels: PackedVector2Array = PackedVector2Array()
 @export var pipes: PackedVector2Array = PackedVector2Array()
+@export var barrels: PackedVector2Array = PackedVector2Array()
+## Where the room itself wants its barrels (the gas cylinders by the stoves of
+## a kitchen, rules §8): EnvTargets takes them first.
+@export var gas: PackedVector2Array = PackedVector2Array()
 ## The ways in from the world (rules §8, A4; laid by EntryPoints): points on the
 ## inner face of a wall, and what each is (EntryPoint.KIND_*).
 @export var entry_points: PackedVector2Array = PackedVector2Array()

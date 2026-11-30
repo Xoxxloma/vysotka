@@ -31,6 +31,8 @@ const SEED := 1952
 const PILLAR_HEIGHT := 3.0
 ## A kitchen table takes about this much of its row.
 const TABLE_CELL := 1.25
+## A gas cylinder this near a row puts its stove next to it.
+const GAS_BY_ROW := 1.0
 ## The junk: name -> height it really has (m), how often it is chosen, how
 ## many stacked (the least and the most), barrels in pairs. A prop is brought to
 ## its height unless its cell is narrower: then it fits the cell. Stacks make
@@ -39,7 +41,6 @@ const PROPS: Dictionary[String, Dictionary] = {
 	"crate_scrap": {"height": 0.6, "weight": 3, "stack": [2, 3]},
 	"cardboard_stack": {"height": 1.0, "weight": 2, "stack": [1, 2]},
 	"trash_bags": {"height": 0.7, "weight": 2, "stack": [1, 1]},
-	"barrel": {"height": 0.9, "weight": 2, "stack": [1, 1], "pair": true},
 	"stove_gas": {"height": 0.85, "weight": 1, "stack": [1, 1]},
 	"fridge_old": {"height": 1.6, "weight": 1, "stack": [1, 1]},
 	"tire_stack": {"height": 0.9, "weight": 2, "stack": [1, 2]},
@@ -90,7 +91,7 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 			continue
 		holder.add_child(_plinth(rect))
 		if kind == RoomTemplates.TABLE:
-			placed += _tables(holder, rect, layout.obstacle_height)
+			placed += _tables(holder, rect, layout.obstacle_height, layout.barrels)
 			for node in body.find_children("*", "MeshInstance3D", false, false):
 				(node as MeshInstance3D).visible = false
 			continue
@@ -176,16 +177,23 @@ static func _pillar(holder: Node3D, body: Node3D, rect: Rect2) -> int:
 
 
 ## A row of kitchen tables with a gas stove in it, along the longer side of
-## `rect`, each no wider than the row and under `top`. Returns the props placed.
-static func _tables(holder: Node3D, rect: Rect2, top: float) -> int:
+## `rect`, each no wider than the row and under `top`; the stove stands by the
+## gas cylinder (a barrel) next to the row, else in the middle. Returns the
+## props placed.
+static func _tables(holder: Node3D, rect: Rect2, top: float, barrels: PackedVector2Array) -> int:
 	var along_x := rect.size.x >= rect.size.y
 	var length := rect.size.x if along_x else rect.size.y
 	var width := rect.size.y if along_x else rect.size.x
 	var cells := maxi(1, roundi(length / TABLE_CELL))
 	var cell := length / cells
+	var stove := cells / 2
+	for at in barrels:
+		if rect.grow(GAS_BY_ROW).has_point(at):
+			var along := (at.x - rect.position.x) if along_x else (at.y - rect.position.y)
+			stove = clampi(floori(along / cell), 0, cells - 1)
 	var placed := 0
 	for i in cells:
-		var name := "stove_gas" if i == cells / 2 else "table_communal"
+		var name := "stove_gas" if i == stove else "table_communal"
 		if scene_of(name) == null:
 			continue
 		var box := bounds_of(name)

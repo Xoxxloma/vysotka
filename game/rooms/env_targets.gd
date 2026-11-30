@@ -1,6 +1,8 @@
-## The surroundings to throw enemies into (task 2, A2.2; rules §2.16-19):
+## The surroundings to throw enemies into (task 2, A2.2; task 3; rules §2.16-19):
 ## `env/count_min`–`env/count_max` of a switchboard, a chute hatch and a steam
-## pipe at the walls of a fight room, none twice; `env/count_max` 0: none. place() lays them into a
+## pipe at the walls of a fight room and a barrel out on its floor, none twice
+## but the gas cylinders a room asks for (RoomLayout.gas); `env/count_max` 0:
+## none. What each does: EnvTarget. place() lays them into a
 ## RoomLayout by the room's own seed — the same ones in every run — clear of the
 ## doors, the shaft, the obstacles, the spawn points and each other; build()
 ## makes them in an Arena: EnvTarget nodes for the panel and the pipe, and for a
@@ -13,11 +15,27 @@ extends RefCounted
 ## The one place where the defaults of the env keys live.
 const DEFAULTS: Dictionary[StringName, float] = {
 	&"env/count_min": 2.0,
-	&"env/count_max": 3.0,
+	&"env/count_max": 4.0,
 	&"env/recharge": 5.0,
 	&"env/hatch_size": 1.5,
+	&"env/panel_stun_radius": 2.0,
+	&"env/panel_stun": 1.5,
+	&"env/panel_hero_reach": 0.8,
+	&"env/panel_hero_damage": 10.0,
+	&"env/pipe_damage": 30.0,
+	&"env/pipe_stun": 1.5,
+	&"env/pipe_period": 6.0,
+	&"env/pipe_hiss": 1.0,
+	&"env/pipe_jet_sec": 1.5,
+	&"env/pipe_jet_damage": 10.0,
+	&"env/pipe_jet_length": 3.0,
+	&"env/barrel_radius": 3.0,
+	&"env/barrel_damage": 40.0,
+	&"env/barrel_knockback": 10.0,
 }
-const KINDS: Array[StringName] = [EnvTarget.KIND_PANEL, EnvTarget.KIND_PIPE, EnvTarget.KIND_HATCH]
+const KINDS: Array[StringName] = [
+	EnvTarget.KIND_PANEL, EnvTarget.KIND_PIPE, EnvTarget.KIND_HATCH, EnvTarget.KIND_BARREL,
+]
 ## Candidate places along a wall: this step, and this far from its corners.
 const STEP := 0.5
 const CORNER := 2.0
@@ -29,6 +47,11 @@ const FROM_OBSTACLE := 1.2
 const FROM_PLAYER := 5.0
 const FROM_SPAWN := 2.0
 const BETWEEN := 4.0
+## A barrel stands out in the room (rules §2.16: not only at the walls): this
+## far from the walls, off the open middle, on a grid of this step.
+const BARREL_FROM_WALL := 2.0
+const BARREL_FROM_MIDDLE := 3.0
+const BARREL_STEP := 1.0
 const HATCH_NAME := "Hatch%d"
 ## The hatch's edge: the shaft's white and black, bars this wide and high.
 const HATCH_EDGE := 0.16
@@ -49,6 +72,7 @@ static func place(layout: RoomLayout) -> void:
 	layout.hatches = []
 	layout.panels = PackedVector2Array()
 	layout.pipes = PackedVector2Array()
+	layout.barrels = PackedVector2Array()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([String(layout.id), layout.size, layout.shaft])
 	# env/count_max 0: a room with none (the acceptance pushes enemies into bare walls).
@@ -56,22 +80,32 @@ static func place(layout: RoomLayout) -> void:
 	if high <= 0:
 		return
 	var low := clampi(roundi(tuned(&"env/count_min")), 0, high)
-	var count := clampi(rng.randi_range(low, high), 0, KINDS.size())
-	var kinds := KINDS.duplicate()
-	for i in range(kinds.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var swap: StringName = kinds[i]
-		kinds[i] = kinds[j]
-		kinds[j] = swap
-	var spots := _candidates(layout)
-	for i in range(spots.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var swap: Array = spots[i]
-		spots[i] = spots[j]
-		spots[j] = swap
+	var count := rng.randi_range(low, high)
 	var taken: Array[Vector2] = []
+	# The room's own gas cylinders first, and one other hazard at least beside them.
+	for at in layout.gas:
+		if layout.barrels.size() < high:
+			layout.barrels.append(at)
+			taken.append(at)
+	var kinds := KINDS.duplicate()
+	if not layout.barrels.is_empty():
+		kinds.erase(EnvTarget.KIND_BARREL)
+		count = clampi(maxi(count, layout.barrels.size() + 1), 0, high)
+	count = clampi(count - layout.barrels.size(), 0, kinds.size())
+	_shuffle(kinds, rng)
+	var spots := _candidates(layout)
+	_shuffle(spots, rng)
+	var floor_spots := _floor_candidates(layout)
+	_shuffle(floor_spots, rng)
 	var hatch := tuned(&"env/hatch_size")
 	for kind: StringName in kinds.slice(0, count):
+		if kind == EnvTarget.KIND_BARREL:
+			for at: Vector2 in floor_spots:
+				if _far_from(at, taken, BETWEEN):
+					layout.barrels.append(at)
+					taken.append(at)
+					break
+			continue
 		for spot: Array in spots:
 			var at: Vector2 = spot[0]
 			var inward: Vector2 = spot[1]
@@ -97,6 +131,10 @@ static func build(arena: Arena, geometry: Node3D) -> void:
 		geometry.add_child(EnvTarget.new().setup(EnvTarget.KIND_PANEL, at, layout.inward_normal(at)))
 	for at in layout.pipes:
 		geometry.add_child(EnvTarget.new().setup(EnvTarget.KIND_PIPE, at, layout.inward_normal(at)))
+	for at in layout.barrels:
+		# Its front to the player's way in.
+		var facing := (layout.player_spawn - at).normalized() if layout.player_spawn != at else Vector2(0.0, 1.0)
+		geometry.add_child(EnvTarget.new().setup(EnvTarget.KIND_BARREL, at, facing))
 	for index in layout.hatches.size():
 		geometry.add_child(_hatch(layout.hatches[index], index, _wall_side(layout, layout.hatches[index])))
 
@@ -112,7 +150,7 @@ static func hatch_at(arena: Arena, world_point: Vector3) -> bool:
 	return false
 
 
-## The panels and pipes of the room `node` is in.
+## The panels, pipes and barrels of the room `node` is in.
 static func targets(node: Node) -> Array[EnvTarget]:
 	var out: Array[EnvTarget] = []
 	if node == null or not node.is_inside_tree():
@@ -143,6 +181,49 @@ static func _candidates(layout: RoomLayout) -> Array:
 			if _clear(layout, at, inward):
 				out.append([at, inward])
 	return out
+
+
+## Every place on the floor out in the room (BARREL_FROM_WALL off the walls,
+## off the open middle) that keeps clear of the doors, the shaft, the obstacles
+## and the spawns.
+static func _floor_candidates(layout: RoomLayout) -> Array[Vector2]:
+	var half := layout.size * 0.5 - Vector2(BARREL_FROM_WALL, BARREL_FROM_WALL)
+	var out: Array[Vector2] = []
+	var x := -half.x
+	while x <= half.x + 0.001:
+		var y := -half.y
+		while y <= half.y + 0.001:
+			var at := Vector2(x, y)
+			if at.length() >= BARREL_FROM_MIDDLE and _floor_clear(layout, at):
+				out.append(at)
+			y += BARREL_STEP
+		x += BARREL_STEP
+	return out
+
+
+static func _floor_clear(layout: RoomLayout, at: Vector2) -> bool:
+	for door in layout.doors:
+		if door.distance_to(at) < FROM_DOOR:
+			return false
+	if layout.has_shaft() and layout.shaft.grow(FROM_SHAFT).has_point(at):
+		return false
+	for obstacle in layout.obstacles:
+		if obstacle.grow(FROM_OBSTACLE).has_point(at):
+			return false
+	if layout.player_spawn.distance_to(at) < FROM_PLAYER:
+		return false
+	for spawn in layout.enemy_spawns:
+		if spawn.distance_to(at) < FROM_SPAWN:
+			return false
+	return true
+
+
+static func _shuffle(items: Array, rng: RandomNumberGenerator) -> void:
+	for i in range(items.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var swap: Variant = items[i]
+		items[i] = items[j]
+		items[j] = swap
 
 
 static func _clear(layout: RoomLayout, at: Vector2, inward: Vector2) -> bool:

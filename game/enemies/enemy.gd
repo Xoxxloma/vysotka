@@ -74,6 +74,15 @@ const ENTRY_WALK := 1.2
 const ENTRY_VENT_HEIGHT := 2.0
 ## Clearance added to the body radius when a wider route grid is requested.
 const NAV_MARGIN := 0.05
+## Every enemy's body stands on the floor of the room (Player.FLOOR_Y): nothing
+## lifts it (a drop from a vent is the look's, not the body's).
+const FLOOR_Y := 0.0
+## Two bodies with one centre are parted by the physics along their axis: straight
+## up (Q-12). One of them is first moved this far across the floor, by its id.
+const UNSTACK_STEP := 0.02
+const UNSTACK_DISTANCE := 0.005
+## A spread round a way in that enter_from() keeps (across the way, not into the wall).
+const ENTRY_SPREAD_MAX := 1.5
 const BODY_MASK := Layers.WORLD | Layers.PLAYER_BODY | Layers.ENEMY_BODY | Layers.RAIL
 ## HitInfo.tag of the hit that kills an enemy fallen down the lift shaft.
 const SHAFT_TAG := &"shaft"
@@ -250,7 +259,9 @@ func _physics_process(delta: float) -> void:
 		_spawn_left -= delta
 		if _entering and _entry_velocity != Vector3.ZERO:
 			velocity = _entry_velocity
+			_unstack()
 			move_and_slide()
+			_keep_on_floor()
 		if _spawn_left <= 0.0:
 			_finish_spawn()
 		else:
@@ -280,7 +291,9 @@ func _physics_process(delta: float) -> void:
 		collision_mask |= Layers.RAIL
 	velocity = Vector3(total.x, 0.0, total.z)
 	var pushed := _knockback
+	_unstack()
 	move_and_slide()
+	_keep_on_floor()
 	# Flung into a switchboard or a pipe, it is out before it slams the wall (rules §2.17).
 	if flung and _env_take():
 		return
@@ -314,7 +327,13 @@ func enter_from(entry: Dictionary, seconds: float) -> void:
 		return
 	var at: Vector3 = entry.get("at", global_position)
 	var inward: Vector3 = entry.get("inward", Vector3.ZERO)
-	global_position = Vector3(at.x, global_position.y, at.z)
+	# The spread the spawner gave round the way is kept, across the way only (Q-12).
+	var spread := flat(global_position) - flat(at)
+	var into := flat(inward).normalized()
+	spread -= into * spread.dot(into)
+	if spread.length() > ENTRY_SPREAD_MAX:
+		spread = Vector3.ZERO
+	global_position = Vector3(at.x + spread.x, FLOOR_Y, at.z + spread.z)
 	_spawn_total = seconds
 	_spawn_left = seconds
 	health.invulnerable = true
@@ -996,6 +1015,7 @@ func _fly(delta: float) -> void:
 	var step := minf(tune(&"throw/speed") * delta, _throw_left)
 	velocity = _throw_direction * (step / delta)
 	move_and_slide()
+	_keep_on_floor()
 	_throw_left -= step
 	if _over_shaft():
 		_fall()
@@ -1098,7 +1118,17 @@ func _over_hatch() -> bool:
 	return EnvTargets.hatch_at(_arena as Arena, global_position)
 
 
-## A switchboard or a pipe the enemy touches takes it out (rules §2.17): true when one did.
+## Ends a throw or a push where the enemy is, with no landing (a hazard of the
+## room took it, rules §2.17: what the hazard does comes instead).
+func end_flight() -> void:
+	if _thrown:
+		_thrown = false
+		_throw_left = 0.0
+		_restore_body()
+	_knockback = Vector3.ZERO
+
+
+## A hazard of the room the enemy touches takes it (rules §2.17): true when one did.
 func _env_take() -> bool:
 	for target in EnvTargets.targets(self):
 		if target.is_ready() and target.touches(self) and target.take(self, _last_kind, _last_source):
@@ -1128,6 +1158,38 @@ func _fall(tag: StringName = SHAFT_TAG) -> void:
 	health.invulnerable = false
 	health.apply_hit(hit)
 	_fallen = false
+
+
+## Q-12: the body is put back on the floor whatever moved it off.
+func _keep_on_floor() -> void:
+	if global_position.y != FLOOR_Y:
+		global_position.y = FLOOR_Y
+	velocity.y = 0.0
+
+
+## Q-12: a body with the very centre of another enemy's (or the target's) is
+## moved UNSTACK_STEP across the floor first, the way its id points (each its own
+## way): the physics then parts them across the floor, not along their axis.
+func _unstack() -> void:
+	var here := flat(global_position)
+	var stacked := false
+	if is_instance_valid(target) and flat_distance(target.global_position, here) < UNSTACK_DISTANCE:
+		stacked = true
+	if not stacked:
+		for node: Node in get_tree().get_nodes_in_group(GROUP):
+			if node == self or node is not Enemy:
+				continue
+			if flat_distance((node as Enemy).global_position, here) < UNSTACK_DISTANCE:
+				stacked = true
+				break
+	if stacked:
+		global_position += unstack_direction() * UNSTACK_STEP
+
+
+## The way across the floor this enemy steps off a body at its very centre: fixed by its id.
+func unstack_direction() -> Vector3:
+	var angle := fposmod(float(get_instance_id() % 7919) * 2.39996, TAU)
+	return Vector3(cos(angle), 0.0, sin(angle))
 
 
 ## Push away from enemies closer than `enemy/separation_radius`.

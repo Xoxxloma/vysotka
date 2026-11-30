@@ -114,6 +114,8 @@ const AXIS_PRESS := 0.22
 const CHAMBERS := 6
 ## A shaft whose nearest edge is nearer than this is where the bot throws.
 const SHAFT_THROW_DISTANCE := 6.0
+## A barrel is thrown at only from this far beyond its blast (task 3).
+const BARREL_MARGIN := 0.5
 ## A door takes only a push into the wall, from its doorway. The bot walks along
 ## the room's route to this far in front of the door (the floor there is free:
 ## the room templates are tested for it) and pushes straight in once it stands
@@ -537,6 +539,9 @@ func _throw_direction(player: Node3D, arena: Arena, waves: WaveDirector, held: N
 			aims.append(world.get_center())
 	for target in EnvTargets.targets(arena):
 		var at := Vector2(target.global_position.x, target.global_position.z)
+		# Not a barrel the hero would stand in the blast of (task 3).
+		if target.kind == EnvTarget.KIND_BARREL and here.distance_to(at) < EnvTargets.tuned(&"env/barrel_radius") + BARREL_MARGIN:
+			continue
 		if target.is_ready() and here.distance_to(at) < SHAFT_THROW_DISTANCE:
 			aims.append(at)
 	var aim := Vector2.INF

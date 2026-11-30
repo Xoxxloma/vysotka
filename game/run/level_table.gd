@@ -184,7 +184,7 @@ const LEVEL_ROOMS_LEGACY: Array[Array] = [
 
 ## The stream of task 2 (rules §8, "Волны задания 2"), written for three rooms a
 ## level: TASK2_ROOMS[level - 1][room - 1] is a list of three waves of [role,
-## count]. The layout is that of the default table at the same place. SHOOTERS_APART
+## count]; its layout is TASK2_TEMPLATES at the same place. SHOOTERS_APART
 ## marks the waves whose two shooters come from far apart.
 const TASK2_ROOMS: Array[Array] = [
 	[
@@ -196,6 +196,20 @@ const TASK2_ROOMS: Array[Array] = [
 		[[[CREEP, 10]], [[CREEP, 8], [SHOOTER, 2], [SUPPORT, 1]], [[CREEP, 8], [BRUTE, 1]]],
 		[[[CREEP, 12]], [[CREEP, 9], [SHOOTER, 3]], [[CREEP, 10], [BRUTE, 1], [SUPPORT, 1]]],
 		[[[CREEP, 12]], [[CREEP, 10], [SHOOTER, 3]], [[CREEP, 8], [BRUTE, 2], [SUPPORT, 1]]],
+	],
+]
+## The layouts of the stream (task 3, rules §8 «Комнаты»): the rooms for 10-15
+## enemies at once, TASK2_TEMPLATES[level - 1][room - 1] as TASK2_ROOMS.
+const TASK2_TEMPLATES: Array[Array] = [
+	[
+		{"template": &"pillar_hall", "mirrored": false},
+		{"template": &"kitchen", "mirrored": false},
+		{"template": &"pillar_hall", "mirrored": true},
+	],
+	[
+		{"template": &"kitchen", "mirrored": false},
+		{"template": &"pillar_hall", "mirrored": true},
+		{"template": &"kitchen", "mirrored": true},
 	],
 ]
 ## [level, room, wave] (from 1) of the waves whose shooters come from opposite sides.
@@ -325,7 +339,7 @@ static func _task2_room(level: int, index: int, info: Dictionary) -> Dictionary:
 	if index > TASK2_ROOMS[0].size():
 		row_level = 2
 		row_index = (index - 1) % TASK2_ROOMS[1].size() + 1
-	var layout: Dictionary = LEVEL_ROOMS_LEGACY[level - 1][index - 1]
+	var layout: Dictionary = TASK2_TEMPLATES[row_level - 1][row_index - 1]
 	var waves: Array = []
 	var wave_number := 0
 	for groups: Array in TASK2_ROOMS[row_level - 1][row_index - 1]:

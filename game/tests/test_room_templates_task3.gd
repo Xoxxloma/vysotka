@@ -65,11 +65,39 @@ func test_the_hall_has_columns_and_the_kitchen_rows_of_tables() -> bool:
 		if kitchen.obstacle_kind(index) == RoomTemplates.TABLE:
 			rows += 1
 	check_eq(rows, kitchen.obstacles.size(), "the kitchen's covers are rows of tables")
-	# Three or four lanes: the rows stand at two or three places across the room.
+	# Three or four lanes along the room: the rows stand at two or three places
+	# across it; each row runs 60-70 % of the room's length, broken once by a
+	# gap of 3 m (the door between two lanes).
 	var lines := {}
 	for rect in kitchen.obstacles:
-		lines[snappedf(rect.get_center().x, 1.0)] = true
+		check(rect.size.x > rect.size.y, "the rows run along the room")
+		var key := snappedf(rect.get_center().y, 0.5)
+		if not lines.has(key):
+			lines[key] = []
+		(lines[key] as Array).append(rect)
 	check(lines.size() >= 2 and lines.size() <= 3, "§8 the rows split the kitchen into 3-4 lanes: %d rows" % lines.size())
+	for key: float in lines:
+		var row: Array = lines[key]
+		row.sort_custom(func(a: Rect2, b: Rect2) -> bool: return a.position.x < b.position.x)
+		var span := ((row.back() as Rect2).end.x - (row.front() as Rect2).position.x) / kitchen.size.x
+		check(span >= 0.6 and span <= 0.7, "the row at %.1f runs 60-70 %% of the room: %.0f %%" % [key, span * 100.0])
+		check_eq(row.size(), 2, "the row at %.1f is broken once" % key)
+		if row.size() == 2:
+			check_near((row[1] as Rect2).position.x - (row[0] as Rect2).end.x, 3.0, "the row at %.1f: a gap of 3 m" % key, 0.01)
 	var mirrored := RoomTemplates.make(&"kitchen", true)
 	check_eq(mirrored.obstacle_kinds, kitchen.obstacle_kinds, "the kinds follow their obstacles when mirrored")
+	return true
+
+
+func test_the_stream_of_set_2_fights_in_the_rooms_of_task_3() -> bool:
+	Tuning.set_value(LevelTable.SET_KEY, float(LevelTable.SET_TASK2))
+	for level: int in [1, 2]:
+		var seen := {}
+		for index in range(1, 7):
+			var room := LevelTable.room(level, index, true, 3)
+			var template: StringName = room["template"]
+			check(TASK3_IDS.has(template), "%d·%d: a room of task 3, not `%s`" % [level, index, template])
+			seen[[template, room["mirrored"]]] = true
+		check(seen.size() >= 3, "level %d: the rooms differ (layout or side): %d" % [level, seen.size()])
+	Tuning.reset_all()
 	return true

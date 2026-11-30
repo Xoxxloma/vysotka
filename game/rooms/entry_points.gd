@@ -137,7 +137,7 @@ static func _clear(layout: RoomLayout, at: Vector2, inward: Vector2) -> bool:
 	for obstacle in layout.obstacles:
 		if obstacle.grow(FROM_OBSTACLE).has_point(front):
 			return false
-	for env in layout.panels + layout.pipes:
+	for env in layout.panels + layout.pipes + layout.barrels:
 		if env.distance_to(at) < FROM_ENV:
 			return false
 	for hatch in layout.hatches:
