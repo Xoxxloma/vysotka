@@ -36,7 +36,8 @@ const SOURCE_OTHER := "other"
 ## Who hit the hero and with what (D-038, E): "<role>_<attack>". The attack is
 ## named by the tag of the hit; untagged, by what the role has by default.
 const ATTACKS: Array[String] = [
-	"creep_lunge", "brute_circle", "brute_piston", "brute_charge", "shooter_rivet", "shooter_bottle", "shooter_fire", "other",
+	"creep_lunge", "brute_circle", "brute_piston", "brute_charge", "shooter_rivet", "shooter_bottle", "shooter_fire",
+	"pipe_jet", "barrel_blast", "panel_shock", "fall", "other",
 ]
 const ATTACK_BY_TAG: Dictionary[StringName, String] = {Brute.PISTON_TAG: "piston", Brute.CHARGE_TAG: "charge", Rivet.TAG: "rivet"}
 const ATTACK_BY_ROLE: Dictionary[StringName, String] = {&"creep": "lunge", &"brute": "circle"}
@@ -47,6 +48,11 @@ const ATTACK_BY_SHOOTER_TAG: Dictionary[StringName, String] = {
 	Rivet.TAG: "shooter_rivet", FireBottle.BOTTLE_TAG: "shooter_bottle", FirePuddle.FIRE_TAG: "shooter_fire",
 }
 const ATTACK_OTHER := "other"
+## What the room's hazards and the fall do to the hero (task 3), by the kind of
+## the hazard (EnvTarget.TAGS).
+const ATTACK_BY_HAZARD: Dictionary[StringName, String] = {
+	&"pipe": "pipe_jet", &"barrel": "barrel_blast", &"panel": "panel_shock",
+}
 const SHAFT_TAG := &"shaft"
 const MODE_NAMES: Array[String] = ["roulette", "revolver"]
 ## Glitch tiers (rules, section 6): below 40, 40-69, 70 and above.
@@ -430,7 +436,7 @@ func _on_room_started(info: Dictionary) -> void:
 	if not _started:
 		_begin_run()
 	_close_room()
-	_metrics.begin_room()
+	_metrics.begin_room("%d·%d %s" % [info.get("level", 1), info.get("room", 1), template_of(info)])
 	var level: int = info.get("level", 1)
 	if level != _level:
 		_drops_on_level = 0
@@ -452,6 +458,8 @@ func _on_room_started(info: Dictionary) -> void:
 		"level": _level,
 		"room": _room_number,
 		"kind": String(info.get("kind", &"fight" if info.get("fight", true) else &"rest")),
+		"layout": String(info.get("layout", "")),
+		"template": template_of(info),
 		# Only a room behind a door the player chose out of two (none without a drum).
 		"choice": CHOICE_DOORS.has(_entered_by),
 		"time_sec": _round(_clock),
@@ -515,6 +523,8 @@ func _room_record(finished: bool) -> Dictionary:
 		"level": _room["level"],
 		"room": _room["room"],
 		"kind": _room["kind"],
+		"layout": _room["layout"],
+		"template": _room["template"],
 		"choice": _room["choice"],
 		"finished": finished,
 		"time_sec": _room["time_sec"],
@@ -723,6 +733,11 @@ func _on_player_hit(hit: HitInfo) -> void:
 static func attack_of(hit: HitInfo) -> String:
 	if ATTACK_BY_SHOOTER_TAG.has(hit.tag):
 		return ATTACK_BY_SHOOTER_TAG[hit.tag]
+	if hit.tag == Player.FALL_TAG:
+		return "fall"
+	var hazard: Variant = EnvTarget.TAGS.find_key(hit.tag)
+	if hazard != null:
+		return ATTACK_BY_HAZARD.get(hazard, ATTACK_OTHER)
 	var enemy := hit.source as Enemy if is_instance_valid(hit.source) else null
 	if enemy == null or enemy.role == &"":
 		return ATTACK_OTHER
@@ -730,6 +745,12 @@ static func attack_of(hit: HitInfo) -> String:
 	if hit.tag == &"":
 		attack = ATTACK_BY_ROLE.get(enemy.role, String(hit.kind))
 	return "%s_%s" % [enemy.role, attack]
+
+
+## The template of the room `info` (RunDirector.room_info) is built from: its
+## layout's id without "_mirrored".
+static func template_of(info: Dictionary) -> String:
+	return String(info.get("layout", "")).trim_suffix("_mirrored")
 
 
 func _on_grab_started(_enemy: Node3D) -> void:

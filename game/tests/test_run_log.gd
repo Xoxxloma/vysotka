@@ -376,6 +376,11 @@ func test_who_hit_the_hero() -> bool:
 	Events.player_hit.emit(HitInfo.make(25.0, HitInfo.KIND_AREA, brute))
 	Events.player_hit.emit(HitInfo.make(20.0, HitInfo.KIND_AREA, brute, Vector3.FORWARD, 14.0, Brute.PISTON_TAG))
 	Events.player_hit.emit(HitInfo.make(20.0, HitInfo.KIND_AREA, brute, Vector3.FORWARD, 10.0, Brute.CHARGE_TAG))
+	# The room's hazards and the fall (task 3), whoever set them off.
+	Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, EnvTarget.TAGS[EnvTarget.KIND_PIPE]))
+	Events.player_hit.emit(HitInfo.make(40.0, HitInfo.KIND_AREA, creep, Vector3.ZERO, 10.0, EnvTarget.TAGS[EnvTarget.KIND_BARREL]))
+	Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, EnvTarget.TAGS[EnvTarget.KIND_PANEL]))
+	Events.player_hit.emit(HitInfo.make(25.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, Player.FALL_TAG))
 	# A rivet: whether or not its shooter is still alive (D-039).
 	Events.player_hit.emit(HitInfo.make(5.0, HitInfo.KIND_CONTACT, shooter, Vector3.ZERO, 0.0, Rivet.TAG))
 	Events.player_hit.emit(HitInfo.make(5.0, HitInfo.KIND_CONTACT, null, Vector3.ZERO, 0.0, Rivet.TAG))
@@ -387,11 +392,13 @@ func test_who_hit_the_hero() -> bool:
 	var rooms: Array = _read().get("rooms", [])
 	check_eq(rooms.size(), 2, "the finished room and the new one")
 	var room: Dictionary = rooms[0]
+	check_eq([room.get("template"), room.get("layout")], ["open", "open"], "task 3: the room's template and layout")
 	var damage: Dictionary = room.get("damage_taken_by", {})
 	var hits: Dictionary = room.get("hits_taken_by", {})
 	var expected := {
 		"creep_lunge": [16.0, 2.0], "brute_circle": [25.0, 1.0], "brute_piston": [20.0, 1.0], "brute_charge": [20.0, 1.0],
 		"shooter_rivet": [10.0, 2.0], "shooter_bottle": [0.0, 0.0], "shooter_fire": [0.0, 0.0],
+		"pipe_jet": [10.0, 1.0], "barrel_blast": [40.0, 1.0], "panel_shock": [10.0, 1.0], "fall": [25.0, 1.0],
 		"other": [5.0, 1.0], "creep_spin": [4.0, 1.0],
 	}
 	for attack: String in expected:
@@ -1458,4 +1465,12 @@ func test_a_session_button_in_the_real_scene_ends_its_log_as_session() -> bool:
 	check_eq(RunOverlay.pending_session_caption, "СЕССИЯ: НАГАН", "the next run opens with the caption of the session")
 	RunOverlay.pending_session_caption = ""
 	_finish()
+	return true
+
+
+## Task 3: a room's template is its layout without "_mirrored".
+func test_the_template_of_a_room() -> bool:
+	check_eq(RunLog.template_of({"layout": &"corridor_mirrored"}), "corridor", "a mirrored corridor is a corridor")
+	check_eq(RunLog.template_of({"layout": &"kitchen"}), "kitchen", "the kitchen")
+	check_eq(RunLog.template_of({}), "", "none said: none")
 	return true

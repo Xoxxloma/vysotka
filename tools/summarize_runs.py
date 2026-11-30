@@ -27,6 +27,13 @@ ATTACK_NAMES = {
     "brute_charge": "громила, рывок",
     "thrower_bottle": "метатель, бутылка",
     "puddle": "лужа огня",
+    "shooter_rivet": "стрелок, заклёпки",
+    "shooter_bottle": "стрелок, бутылка",
+    "shooter_fire": "лужа огня",
+    "pipe_jet": "струя трубы",
+    "barrel_blast": "взрыв бочки",
+    "panel_shock": "щиток",
+    "fall": "падение",
     "other": "прочее",
 }
 
@@ -343,6 +350,145 @@ def stage_a(groups: dict[tuple[str, str], list[dict]], keys: list[tuple[str, str
     return parts
 
 
+HAZARD_NAMES = {"panel": "щиток", "pipe": "труба", "barrel": "бочка", "hatch": "люк", "shaft": "шахта", "edge": "край"}
+BRUTE_BLOW_NAMES = {"circle": "круг", "piston": "поршень", "charge": "рывок"}
+TEMPLATE_NAMES = {"pillar_hall": "зал с колоннами", "kitchen": "кухня", "corridor": "коридор", "gallery": "галерея"}
+# Kills by the fists: what the playtest asks is whether a room can still be won by them alone.
+FIST_METHODS = ("punch", "dash_strike")
+
+
+def task3_rooms(group: list[dict]) -> list[dict]:
+    """The rooms that carry the numbers of the playtest of task 3."""
+    return [room for run in group for room in run["rooms"] if "throws_into" in room]
+
+
+def task3(groups: dict[tuple[str, str], list[dict]], keys: list[tuple[str, str]], runs: list[dict]) -> list[str]:
+    parts = []
+    note_old = "Логи старше метрик задания 3 этих чисел не несут."
+
+    # Throws into the hazards, and the first of each kind.
+    rows = []
+    first_rows = []
+    for key in keys:
+        rooms = task3_rooms(groups[key])
+        took: dict[str, int] = defaultdict(int)
+        for room in rooms:
+            for kind, count in room["throws_into"].items():
+                took[kind] += count
+        if rooms:
+            rows.append([key[0], key[1], *(str(took[k]) for k in HAZARD_NAMES), str(sum(took.values()))])
+        runs_with = [run for run in groups[key] if "first_throw_into_sec" in run.get("result", {})]
+        if runs_with:
+            cells = []
+            for kind in HAZARD_NAMES:
+                firsts = [(run["result"]["first_throw_into_sec"].get(kind, -1.0),
+                           run["result"].get("first_throw_into_room", {}).get(kind, "")) for run in runs_with]
+                used = [(t, where) for t, where in firsts if t >= 0.0]
+                if used:
+                    earliest = min(used)
+                    cells.append(f"{median([t for t, _ in used])} с · {len(used)} из {len(runs_with)} · впервые {earliest[1]}")
+                else:
+                    cells.append(f"— · 0 из {len(runs_with)}")
+            first_rows.append([key[0], key[1], *cells])
+    parts.append(table(
+        "Задание 3: броски в опасности", ["Сессия", "Игрок", *HAZARD_NAMES.values(), "Всего"], rows,
+        "Враг, брошенный героем, которого опасность забрала не позже 1.5 с после броска. " + note_old,
+    ))
+    parts.append(table(
+        "Задание 3: первый бросок в каждую опасность", ["Сессия", "Игрок", *HAZARD_NAMES.values()], first_rows,
+        "Медиана секунд от начала забега · в скольких забегах было · комната самого раннего. Подсказок в игре нет.",
+    ))
+
+    # Cover from the shooters.
+    rows = []
+    for key in keys:
+        rooms = task3_rooms(groups[key])
+        aimed = sum(room["shooters"].get("aimed_sec", 0.0) for room in rooms)
+        if aimed <= 0.0:
+            continue
+        covered = sum(room["shooters"].get("covered_sec", 0.0) for room in rooms)
+        bursts = sum(room["shooters"].get("bursts", 0) for room in rooms)
+        into = sum(room["shooters"].get("bursts_into_cover", 0) for room in rooms)
+        rows.append([key[0], key[1], num(aimed, 0), pct(covered, aimed), str(bursts), pct(into, bursts)])
+    parts.append(table(
+        "Задание 3: укрытия от стрелков",
+        ["Сессия", "Игрок", "Прицел на героя, с", "Из них за укрытием", "Очередей", "В укрытие"], rows,
+        "Прицел и очередь каждого стрелка по герою, сложенные; «за укрытием» — между стрелком и героем препятствие.",
+    ))
+
+    # The brute against its own.
+    rows = []
+    for key in keys:
+        rooms = [room for room in task3_rooms(groups[key]) if room["brutes"].get("seen", 0) > 0]
+        if not rooms:
+            continue
+        hits: dict[str, int] = defaultdict(int)
+        kills: dict[str, int] = defaultdict(int)
+        counts: dict[str, int] = defaultdict(int)
+        for room in rooms:
+            brutes = room["brutes"]
+            for blow in BRUTE_BLOW_NAMES:
+                hits[blow] += brutes.get("friendly_hits", {}).get(blow, 0)
+                kills[blow] += brutes.get("friendly_kills", {}).get(blow, 0)
+            for field in ("seen", "charges", "charge_crashes", "crashes_into_obstacle", "crashes_lured"):
+                counts[field] += brutes.get(field, 0)
+        rows.append([key[0], key[1], str(counts["seen"]),
+                     *(f"{hits[b]} / {kills[b]}" for b in BRUTE_BLOW_NAMES),
+                     str(counts["charges"]), str(counts["charge_crashes"]), str(counts["crashes_into_obstacle"]),
+                     str(counts["crashes_lured"])])
+    parts.append(table(
+        "Задание 3: громила против своих",
+        ["Сессия", "Игрок", "Громил", *(f"{n}: сбил / убил своих" for n in BRUTE_BLOW_NAMES.values()),
+         "Рывков", "В стену или колонну", "Из них в колонну", "Герой развёл"], rows,
+        "«Развёл» — рывок кончился у колонны, у которой герой стоял в начале замаха (в 2 м).",
+    ))
+
+    # Deaths by source.
+    rows = []
+    for key in keys:
+        by: dict[str, int] = defaultdict(int)
+        for run in groups[key]:
+            for event in run.get("events", []):
+                if event.get("type") == "death":
+                    by[attack_name(event.get("attack") or "other")] += 1
+        if by:
+            rows.append([key[0], key[1], ", ".join(f"{name} {count}" for name, count in sorted(by.items(), key=lambda i: -i[1]))])
+    parts.append(table("Задание 3: от чего умирают", ["Сессия", "Игрок", "Смерти по источнику"], rows))
+
+    # By the template of the room.
+    by_template: dict[str, list[dict]] = defaultdict(list)
+    deaths: dict[str, int] = defaultdict(int)
+    for run in runs:
+        rooms = {(room.get("level"), room.get("room")): room for room in run["rooms"]}
+        for room in run["rooms"]:
+            if room.get("kind") == "fight" and room.get("template"):
+                by_template[room["template"]].append(room)
+        for event in run.get("events", []):
+            if event.get("type") == "death":
+                room = rooms.get((event.get("level"), event.get("room")))
+                if room and room.get("template"):
+                    deaths[room["template"]] += 1
+    rows = []
+    for template in sorted(by_template, key=lambda t: (list(TEMPLATE_NAMES).index(t) if t in TEMPLATE_NAMES else 99, t)):
+        rooms = by_template[template]
+        kills: dict[str, int] = defaultdict(int)
+        for room in rooms:
+            for method, count in room.get("kills_by_method", {}).items():
+                kills[method] += count
+        total = sum(kills.values())
+        fists = sum(kills[m] for m in FIST_METHODS)
+        rows.append([TEMPLATE_NAMES.get(template, template), str(len(rooms)),
+                     median([room.get("duration_sec", 0.0) for room in rooms]),
+                     num(sum(room.get("damage_taken", 0.0) for room in rooms) / len(rooms), 0),
+                     str(deaths[template]), pct(total - fists, total) if total else "—"])
+    parts.append(table(
+        "Задание 3: по шаблонам комнат",
+        ["Шаблон", "Комнат", "Время, медиана, с", "Урон герою, в среднем", "Смертей", "Убийств не кулаками"], rows,
+        "Все сессии и игроки вместе. «Не кулаками» — всё, кроме удара и удара из рывка.",
+    ))
+    return parts
+
+
 def group_keys(runs: list[dict]) -> list[tuple[str, str]]:
     keys = {(session_of(r["header"]), r["header"].get("player_label") or "—") for r in runs}
     return sorted(keys, key=lambda k: (SESSION_ORDER.index(k[0]) if k[0] in SESSION_ORDER else 99, k[1]))
@@ -600,6 +746,7 @@ def summarise(runs: list[dict]) -> str:
 
     parts.append(who_hits(groups, keys))
     parts += stage_a(groups, keys)
+    parts += task3(groups, keys, runs)
 
     # Deaths.
     deaths: dict[str, int] = defaultdict(int)

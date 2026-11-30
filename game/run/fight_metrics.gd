@@ -29,9 +29,24 @@
 ##     FLOW_SAMPLE_SEC of a fight), waiting_median, waiting_max (of them, the
 ##     ones waiting for an attack token, rules 7.3), idle_sec (no enemy within
 ##     IDLE_RADIUS and no action for IDLE_AFTER_SEC)}.
+##
+## The playtest of task 3 (tasks/03_rooms.md, «Плейтест»), per room as well:
+##   throws_into {panel, pipe, barrel, hatch, shaft, edge}: enemies the hero
+##     threw that a hazard took (within THROW_FLIGHT_SEC of the throw);
+##   shooters also {aimed_sec (seconds of every shooter's aim and burst at the
+##     hero, added up), covered_sec (of them, with a `world` body between that
+##     shooter and the hero), bursts_into_cover (bursts begun with one between)};
+##   brutes also {friendly_hits / friendly_kills {circle, piston, charge}: its own
+##     struck or killed by each blow; charges (windups), charge_crashes (runs
+##     ended stunned at a wall, a column or the shaft's edge), crashes_into_obstacle
+##     (at an obstacle of the room, not its walls nor the corridor's, which are
+##     obstacles of the kind CorridorTemplate.WALL), crashes_lured (of them, the
+##     hero stood within LURE_RADIUS of that very obstacle as the windup began)}.
 ## Death: enemies_within_3m, hp_lost_3s. Run: first_use_sec {grab, throw,
 ## throw_env, shield, dash_strike}: seconds from the start of the run to the
-## first time; -1: never.
+## first time; -1: never. first_throw_into_sec / first_throw_into_room {panel,
+## pipe, barrel, hatch, shaft, edge}: the first throw into each kind of hazard,
+## when and in which room ("level·room template"): no hints are given.
 class_name FightMetrics
 extends RefCounted
 
@@ -42,7 +57,16 @@ const KILL_METHODS: Array[String] = [
 const ACTIONS: Array[String] = ["punch", "dash", "dash_strike", "grab", "throw", "drum"]
 const VERBS: Array[String] = ["grab", "throw", "throw_env", "shield", "dash_strike"]
 const FATES: Array[String] = ["throw", "throw_env", "timeout", "broken", "died"]
-const ENV_KINDS: Array[String] = ["panel", "pipe", "hatch", "barrel"]
+const ENV_KINDS: Array[String] = ["panel", "pipe", "hatch", "barrel", "edge"]
+const HAZARDS: Array[String] = ["panel", "pipe", "barrel", "hatch", "shaft", "edge"]
+const BRUTE_ATTACKS: Array[String] = ["circle", "piston", "charge"]
+## A thrown enemy a hazard takes this soon after the throw was thrown into it.
+const THROW_FLIGHT_SEC := 1.5
+## The hero this near an obstacle as a charge winds up stands at it (lures the brute).
+const LURE_RADIUS := 2.0
+## A run that ended stunned with the brute's body this near a wall or an obstacle met it.
+const CRASH_REACH := 0.5
+const EYE_HEIGHT := 1.0
 const SIMULTANEOUS_SEC := 0.3
 const DEATH_RADIUS := 3.0
 const LOSS_WINDOW_SEC := 3.0
@@ -78,8 +102,15 @@ var _alive_healers: Dictionary[int, Object] = {}
 var _shooter_state: Dictionary[int, int] = {}
 ## Creep instance id -> how many times it had turned hard when last seen.
 var _poise_counts: Dictionary[int, int] = {}
-## Instance ids of the enemies the hero threw, until they land or die.
-var _thrown: Dictionary[int, bool] = {}
+## Instance id of an enemy the hero threw -> when (game seconds).
+var _thrown: Dictionary[int, float] = {}
+var _room_label: String = ""
+var _first_throw_into: Dictionary = {}
+var _first_throw_room: Dictionary = {}
+## Brute instance id -> its state last tick; -> the obstacle the hero stood at
+## as its charge wound up (-1: none).
+var _brute_state: Dictionary[int, int] = {}
+var _lure_obstacle: Dictionary[int, int] = {}
 
 
 func attach(player: Node3D) -> void:
@@ -102,13 +133,20 @@ func begin_run() -> void:
 	_first_use = {}
 	for verb in VERBS:
 		_first_use[verb] = -1.0
+	_first_throw_into = {}
+	_first_throw_room = {}
+	for kind in HAZARDS:
+		_first_throw_into[kind] = -1.0
+		_first_throw_room[kind] = ""
 	_losses.clear()
 	_hits_at.clear()
 	_last_action_at = -INF
 	begin_room()
 
 
-func begin_room() -> void:
+## `label`: which room this is, "level·room template" (for the first throws).
+func begin_room(label: String = "") -> void:
+	_room_label = label
 	_room = {
 		"kills_by_method": _zeros(KILL_METHODS),
 		"actions": _zeros(ACTIONS),
@@ -116,12 +154,20 @@ func begin_room() -> void:
 		"punch_only_longest_sec": 0.0,
 		"grab_fates": _zeros(FATES),
 		"env_took": _zeros(ENV_KINDS),
+		"throws_into": _zeros(HAZARDS),
 		"shield_rivets": 0,
 		"hits_together": {"1": 0, "2": 0, "3+": 0},
 		"hits_together_max": 0,
 		"healers": {"seen": 0, "lived_sec": 0.0, "healed": 0.0, "beams_broken": 0},
-		"brutes": {"seen": 0, "hits_in_windup": 0, "hits_in_jam": 0},
-		"shooters": {"seen": 0, "bursts": 0, "rivets_hero": 0, "rivets_own": 0, "rivets_shield": 0},
+		"brutes": {
+			"seen": 0, "hits_in_windup": 0, "hits_in_jam": 0,
+			"friendly_hits": _zeros(BRUTE_ATTACKS), "friendly_kills": _zeros(BRUTE_ATTACKS),
+			"charges": 0, "charge_crashes": 0, "crashes_into_obstacle": 0, "crashes_lured": 0,
+		},
+		"shooters": {
+			"seen": 0, "bursts": 0, "rivets_hero": 0, "rivets_own": 0, "rivets_shield": 0,
+			"aimed_sec": 0.0, "covered_sec": 0.0, "bursts_into_cover": 0,
+		},
 		"creeps": {"poised": 0, "hits_while_poised": 0},
 		"idle_sec": 0.0,
 	}
@@ -135,6 +181,8 @@ func begin_room() -> void:
 	_alive_healers.clear()
 	_shooter_state.clear()
 	_poise_counts.clear()
+	_brute_state.clear()
+	_lure_obstacle.clear()
 
 
 ## One step of game time. `fighting`: the room has enemies to fight now.
@@ -149,6 +197,12 @@ func tick(delta: float, fighting: bool) -> void:
 		_see(enemy)
 	if not fighting:
 		return
+	for enemy in enemies:
+		if enemy.role == ROLE_SHOOTER and enemy.has_method(&"is_aiming") and enemy.call(&"is_aiming"):
+			var shooters: Dictionary = _room["shooters"]
+			shooters["aimed_sec"] += delta
+			if _covered_from(enemy):
+				shooters["covered_sec"] += delta
 	_flow_left -= delta
 	if _flow_left <= 0.0:
 		_flow_left += FLOW_SAMPLE_SEC
@@ -177,6 +231,9 @@ func room_record() -> Dictionary:
 			healers["healed"] += float(healer.get(&"healed_total"))
 	healers["lived_sec"] = _round(healers["lived_sec"])
 	healers["healed"] = _round(healers["healed"])
+	var shooters: Dictionary = out["shooters"]
+	shooters["aimed_sec"] = _round(shooters["aimed_sec"])
+	shooters["covered_sec"] = _round(shooters["covered_sec"])
 	var sorted := _flow_samples.duplicate()
 	sorted.sort()
 	var waiting := _waiting_samples.duplicate()
@@ -212,7 +269,19 @@ func run_record() -> Dictionary:
 	var first := {}
 	for verb in VERBS:
 		first[verb] = _round(_first_use.get(verb, -1.0))
-	return {"first_use_sec": first}
+	var into := {}
+	for kind in HAZARDS:
+		into[kind] = _round(_first_throw_into.get(kind, -1.0))
+	return {"first_use_sec": first, "first_throw_into_sec": into, "first_throw_into_room": _first_throw_room.duplicate()}
+
+
+## Which blow of a brute `tag` is: circle (untagged), piston, charge.
+static func brute_attack(tag: StringName) -> String:
+	if tag == Brute.PISTON_TAG:
+		return "piston"
+	if tag == Brute.CHARGE_TAG:
+		return "charge"
+	return "circle"
 
 
 ## How the blow that killed was dealt (KILL_METHODS).
@@ -264,6 +333,11 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 	var method := kill_method(hit)
 	_room["kills_by_method"][method] = int(_room["kills_by_method"].get(method, 0)) + 1
 	var id := enemy.get_instance_id()
+	if hit != null and hit.tag == Enemy.SHAFT_TAG and _thrown_lately(id):
+		_throw_into("shaft")
+	var brute := _brute_of(hit)
+	if brute != null and brute != enemy:
+		_room["brutes"]["friendly_kills"][brute_attack(hit.tag)] += 1
 	if _alive_healers.has(id):
 		var healers: Dictionary = _room["healers"]
 		healers["lived_sec"] += clock - _seen_at.get(id, clock)
@@ -284,13 +358,16 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 		# Rivets fly through enemies now (rules §7); one that hurt an enemy is counted all the same.
 		_room["shooters"]["rivets_own"] += 1
 		return
+	var brute := _brute_of(hit)
+	if brute != null and brute != victim:
+		_room["brutes"]["friendly_hits"][brute_attack(hit.tag)] += 1
 	if not _by_hero(hit):
 		return
 	if victim.role == ROLE_CREEP and victim.get(&"last_hit_found_poised") == true:
 		_room["creeps"]["hits_while_poised"] += 1
 	if victim.role == ROLE_BRUTE:
 		var state: int = victim.get(&"state")
-		if state == Brute.State.TELEGRAPH or state == Brute.State.PISTON:
+		if state == Brute.State.TELEGRAPH or state == Brute.State.PISTON or state == Brute.State.CHARGE_WINDUP:
 			_room["brutes"]["hits_in_windup"] += 1
 		elif state == Brute.State.JAMMED:
 			_room["brutes"]["hits_in_jam"] += 1
@@ -351,7 +428,7 @@ func _on_thrown(enemy: Node3D) -> void:
 	_act("throw")
 	_use("throw")
 	if enemy != null:
-		_thrown[enemy.get_instance_id()] = true
+		_thrown[enemy.get_instance_id()] = clock
 
 
 ## An object of the room took an enemy: a thrown one is a throw into the surroundings.
@@ -360,9 +437,10 @@ func _on_env_took(enemy: Node3D, what: StringName) -> void:
 		return
 	var kind := String(what)
 	_room["env_took"][kind] = int(_room["env_took"].get(kind, 0)) + 1
-	if enemy == null or not _thrown.has(enemy.get_instance_id()):
+	if enemy == null or not _thrown_lately(enemy.get_instance_id()):
 		return
 	_thrown.erase(enemy.get_instance_id())
+	_throw_into(kind)
 	var fates: Dictionary = _room["grab_fates"]
 	if fates["throw"] > 0:
 		fates["throw"] -= 1
@@ -392,6 +470,102 @@ func _act(kind: String) -> void:
 	_streak_last = -1.0
 
 
+## True when the hero threw `id` no longer than THROW_FLIGHT_SEC ago.
+func _thrown_lately(id: int) -> bool:
+	return _thrown.has(id) and clock - _thrown[id] <= THROW_FLIGHT_SEC
+
+
+func _throw_into(kind: String) -> void:
+	_room["throws_into"][kind] = int(_room["throws_into"].get(kind, 0)) + 1
+	if float(_first_throw_into.get(kind, -1.0)) < 0.0:
+		_first_throw_into[kind] = clock
+		_first_throw_room[kind] = _room_label
+
+
+## The brute that dealt `hit`, if one did.
+func _brute_of(hit: HitInfo) -> Brute:
+	if hit == null or not is_instance_valid(hit.source):
+		return null
+	return hit.source as Brute
+
+
+## True when a `world` body stands between `shooter` and the hero (at eye height).
+func _covered_from(shooter: Node3D) -> bool:
+	if not is_instance_valid(_player) or not _player.is_inside_tree():
+		return false
+	var from := shooter.global_position
+	var to := _player.global_position
+	var query := PhysicsRayQueryParameters3D.create(
+		Vector3(from.x, EYE_HEIGHT, from.z), Vector3(to.x, EYE_HEIGHT, to.z), Layers.WORLD
+	)
+	return not _player.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+## A brute's charge: its windup (the obstacle the hero stands at, if any), and
+## how its run ended — stunned at a wall, at an obstacle, at one it was lured to.
+func _see_charge(brute: Brute) -> void:
+	var id := brute.get_instance_id()
+	var before: int = _brute_state.get(id, -1)
+	var now: int = brute.state
+	_brute_state[id] = now
+	var brutes: Dictionary = _room["brutes"]
+	if now == Brute.State.CHARGE_WINDUP and before != Brute.State.CHARGE_WINDUP:
+		brutes["charges"] += 1
+		_lure_obstacle[id] = _obstacle_near(_player.global_position, LURE_RADIUS) if is_instance_valid(_player) else -1
+	if before != Brute.State.CHARGE or now == Brute.State.CHARGE or not brute.is_stunned():
+		return
+	var reach := brute.body_radius + CRASH_REACH
+	var obstacle := _obstacle_near(brute.global_position, reach)
+	if obstacle < 0 and not _at_room_edge(brute.global_position, reach) and _obstacle_near(brute.global_position, reach, true) < 0:
+		# Stunned mid-floor (a module): no crash.
+		return
+	brutes["charge_crashes"] += 1
+	if obstacle >= 0:
+		brutes["crashes_into_obstacle"] += 1
+		if _lure_obstacle.get(id, -1) == obstacle:
+			brutes["crashes_lured"] += 1
+
+
+func _arena() -> Arena:
+	if not is_instance_valid(_player) or not _player.is_inside_tree():
+		return null
+	return _player.get_tree().get_first_node_in_group(Arena.GROUP) as Arena
+
+
+## The obstacle of the room within `radius` of `point` (the nearest), -1: none.
+## `walls`: only the walls inside the room (the corridor's); else all but them.
+func _obstacle_near(point: Vector3, radius: float, walls: bool = false) -> int:
+	var arena := _arena()
+	if arena == null or arena.layout == null:
+		return -1
+	var local := arena.to_local(point)
+	var at := Vector2(local.x, local.z)
+	var best := -1
+	var best_distance := radius
+	for index in arena.layout.obstacles.size():
+		if (arena.layout.obstacle_kind(index) == CorridorTemplate.WALL) != walls:
+			continue
+		var rect := arena.layout.obstacles[index]
+		var closest := Vector2(clampf(at.x, rect.position.x, rect.end.x), clampf(at.y, rect.position.y, rect.end.y))
+		var distance := closest.distance_to(at)
+		if distance <= best_distance:
+			best_distance = distance
+			best = index
+	return best
+
+
+## True when `point` is within `radius` of the room's walls or its shaft.
+func _at_room_edge(point: Vector3, radius: float) -> bool:
+	var arena := _arena()
+	if arena == null or arena.layout == null:
+		return false
+	var local := arena.to_local(point)
+	var at := Vector2(local.x, local.z)
+	if not arena.layout.bounds().grow(-radius).has_point(at):
+		return true
+	return arena.layout.has_shaft() and arena.layout.shaft.grow(radius).has_point(at)
+
+
 func _use(verb: String) -> void:
 	if float(_first_use.get(verb, -1.0)) < 0.0:
 		_first_use[verb] = clock
@@ -413,6 +587,8 @@ func _see(enemy: Enemy) -> void:
 				_room["brutes"]["seen"] += 1
 			ROLE_SHOOTER:
 				_room["shooters"]["seen"] += 1
+	if enemy is Brute:
+		_see_charge(enemy as Brute)
 	if enemy.role == ROLE_CREEP:
 		var count: int = enemy.get(&"poise_count")
 		_room["creeps"]["poised"] += maxi(count - _poise_counts.get(id, 0), 0)
@@ -421,6 +597,8 @@ func _see(enemy: Enemy) -> void:
 		var state: int = enemy.get(&"state")
 		if state == Shooter.State.BURST and _shooter_state.get(id, -1) != Shooter.State.BURST:
 			_room["shooters"]["bursts"] += 1
+			if _covered_from(enemy):
+				_room["shooters"]["bursts_into_cover"] += 1
 		_shooter_state[id] = state
 
 

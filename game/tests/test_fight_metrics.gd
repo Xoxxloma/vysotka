@@ -215,8 +215,10 @@ func test_the_roles() -> bool:
 	_wait(2.0)
 	var room := _metrics.room_record()
 	check_eq(room["creeps"], {"poised": 2, "hits_while_poised": 1}, "how often a creep turned hard and the hero's blows that found it hard")
-	check_eq(room["brutes"], {"seen": 1, "hits_in_windup": 2, "hits_in_jam": 2}, "the hero's blows in the brute's windups and while it is jammed")
-	check_eq(room["shooters"], {"seen": 1, "bursts": 2, "rivets_hero": 1, "rivets_own": 1, "rivets_shield": 0}, "the shooter's bursts and where its rivets went")
+	var brutes: Dictionary = room["brutes"]
+	check_eq([brutes["seen"], brutes["hits_in_windup"], brutes["hits_in_jam"]], [1, 2, 2], "the hero's blows in the brute's windups and while it is jammed")
+	var shooters: Dictionary = room["shooters"]
+	check_eq([shooters["seen"], shooters["bursts"], shooters["rivets_hero"], shooters["rivets_own"], shooters["rivets_shield"]], [1, 2, 1, 1, 0], "the shooter's bursts and where its rivets went")
 	var healers: Dictionary = room["healers"]
 	check_eq(healers["seen"], 1, "one healer")
 	check_eq(healers["beams_broken"], 1, "the hero broke one beam (the second hit found none)")
@@ -289,7 +291,144 @@ func test_the_objects_of_the_room_take_the_thrown() -> bool:
 	Events.env_took.emit(knocked, EnvTarget.KIND_HATCH)
 	Events.env_took.emit(knocked, EnvTarget.KIND_BARREL)
 	var room := _metrics.room_record()
-	check_eq(room["env_took"], {"panel": 1, "pipe": 0, "hatch": 1, "barrel": 1}, "what each object took")
+	check_eq(room["env_took"], {"panel": 1, "pipe": 0, "hatch": 1, "barrel": 1, "edge": 0}, "what each object took")
 	check_eq([room["grab_fates"]["throw"], room["grab_fates"]["throw_env"]], [0, 1], "the grab ended in the switchboard, not in a plain throw")
 	check_near(_metrics.run_record()["first_use_sec"]["throw_env"], 4.0, "the first throw into the surroundings at 4 s", 0.01)
 	return true
+
+
+# --- the playtest of task 3 -------------------------------------------------------
+
+
+## Throws into the hazards by kind, the first of each kind (when and in which
+## room); a throw the hazard took too late, or an enemy knocked in, is no throw.
+func test_throws_into_each_hazard_and_the_first_of_each() -> bool:
+	_begin()
+	_metrics.begin_room("1·2 kitchen")
+	var creeps: Array[Enemy] = []
+	for i in 6:
+		creeps.append(_enemy(CREEP_SCENE, Vector3(float(i) * 2.0 - 6.0, 0.0, 4.0)))
+	await physics_frames(1)
+	_wait(2.0)
+	Events.enemy_thrown.emit(creeps[0])
+	_wait(0.4)
+	Events.env_took.emit(creeps[0], EnvTarget.KIND_BARREL)
+	Events.enemy_thrown.emit(creeps[1])
+	_wait(FightMetrics.THROW_FLIGHT_SEC + 0.1)
+	# It landed long ago: a push took it later.
+	Events.env_took.emit(creeps[1], EnvTarget.KIND_PIPE)
+	Events.env_took.emit(creeps[2], EnvTarget.KIND_HATCH)
+	Events.enemy_thrown.emit(creeps[3])
+	_wait(0.3)
+	Events.enemy_died.emit(creeps[3], HitInfo.make(999.0, HitInfo.KIND_THROW, _player, Vector3.ZERO, 0.0, Enemy.SHAFT_TAG))
+	Events.enemy_thrown.emit(creeps[4])
+	_wait(0.2)
+	Events.env_took.emit(creeps[4], &"edge")
+	var room := _metrics.room_record()
+	check_eq(room["throws_into"], {"panel": 0, "pipe": 0, "barrel": 1, "hatch": 0, "shaft": 1, "edge": 1}, "the throws each hazard took")
+	check_eq(room["env_took"]["pipe"], 1, "control: the pipe took the late one all the same")
+	_metrics.begin_room("1·3 corridor")
+	_wait(1.0)
+	Events.enemy_thrown.emit(creeps[5])
+	Events.env_took.emit(creeps[5], EnvTarget.KIND_BARREL)
+	var run := _metrics.run_record()
+	var first: Dictionary = run["first_throw_into_sec"]
+	check_near(first["barrel"], 2.4, "the first barrel at 2.4 s", 0.01)
+	check_near(first["shaft"], 2.4 + FightMetrics.THROW_FLIGHT_SEC + 0.1 + 0.3, "the first shaft", 0.01)
+	check_near(first["pipe"], -1.0, "never into the pipe")
+	check_eq(run["first_throw_into_room"]["barrel"], "1·2 kitchen", "the first barrel was in the kitchen, the second does not move it")
+	check_eq(_metrics.room_record()["throws_into"]["barrel"], 1, "the corridor's own count")
+	return true
+
+
+## The share of an aim the hero spent behind cover, and the bursts begun into it.
+func test_cover_from_an_aiming_shooter() -> bool:
+	_begin()
+	var shooter := _enemy(SHOOTER_SCENE, Vector3(-8.0, 0.0, 0.0)) as Shooter
+	await physics_frames(2)
+	shooter.state = Shooter.State.AIM
+	_metrics.tick(1.0, true)
+	var wall := StaticBody3D.new()
+	wall.collision_layer = Layers.WORLD
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.6, 3.0, 2.0)
+	shape.shape = box
+	wall.add_child(shape)
+	add_node(wall)
+	wall.global_position = Vector3(-4.0, 1.5, 0.0)
+	await physics_frames(2)
+	# With no target of its own the shooter drops its aim between frames: set it again.
+	shooter.state = Shooter.State.AIM
+	_metrics.tick(1.5, true)
+	shooter.state = Shooter.State.BURST
+	_metrics.tick(0.5, true)
+	shooter.state = Shooter.State.RELOAD
+	_metrics.tick(1.0, true)
+	wall.queue_free()
+	await physics_frames(2)
+	shooter.state = Shooter.State.BURST
+	_metrics.tick(0.5, true)
+	var shooters: Dictionary = _metrics.room_record()["shooters"]
+	check_near(shooters["aimed_sec"], 3.5, "the aims and bursts at the hero: 1 + 1.5 + 0.5 + 0.5 s")
+	check_near(shooters["covered_sec"], 2.0, "of them behind the wall: 1.5 + 0.5 s")
+	check_eq([shooters["bursts"], shooters["bursts_into_cover"]], [2, 1], "two bursts, one of them into the wall")
+	return true
+
+
+## The brute's blows on its own by kind; its charges, the crashes, at a column,
+## and the ones the hero lured it into (standing at that column as it wound up).
+func test_the_brute_against_its_own_and_its_charges() -> bool:
+	_begin()
+	var arena := Arena.new()
+	add_node(arena)
+	var brute := _enemy(BRUTE_SCENE, Vector3(-2.0, 0.0, 4.0)) as Brute
+	var creep := _enemy(CREEP_SCENE, Vector3(2.0, 0.0, 4.0))
+	var other := _enemy(CREEP_SCENE, Vector3(3.0, 0.0, 4.0))
+	await physics_frames(2)
+	Events.enemy_hit.emit(creep, HitInfo.make(25.0, HitInfo.KIND_AREA, brute))
+	Events.enemy_hit.emit(creep, HitInfo.make(20.0, HitInfo.KIND_AREA, brute, Vector3.FORWARD, 14.0, Brute.PISTON_TAG))
+	Events.enemy_hit.emit(other, HitInfo.make(20.0, HitInfo.KIND_AREA, brute, Vector3.FORWARD, 10.0, Brute.CHARGE_TAG))
+	Events.enemy_hit.emit(brute, HitInfo.make(20.0, HitInfo.KIND_AREA, brute, Vector3.FORWARD, 10.0, Brute.CHARGE_TAG))
+	Events.enemy_died.emit(other, HitInfo.make(20.0, HitInfo.KIND_AREA, brute, Vector3.FORWARD, 10.0, Brute.CHARGE_TAG))
+	# The grey room's east column: Rect2(5, -2.5, 2, 2). The hero stands at it as the windup begins.
+	_player.global_position = Vector3(4.2, 0.0, -1.5)
+	_charge(brute, Vector3(4.3, 0.0, -1.5), true)
+	# The hero out in the open: the brute meets the room's north wall.
+	_player.global_position = Vector3(0.0, 0.0, 3.0)
+	_charge(brute, Vector3(0.0, 0.0, -6.6), true)
+	# The hero out in the open, the brute meets the column: no lure.
+	_charge(brute, Vector3(4.3, 0.0, -1.5), true)
+	# A module stuns it mid-floor: no crash; a run that ends on its feet: none.
+	_charge(brute, Vector3(0.0, 0.0, 0.0), true)
+	_charge(brute, Vector3(0.0, 0.0, 0.0), false)
+	# The corridor's walls are obstacles of the kind WALL: a wall, not a column.
+	arena.build(RoomTemplates.make(CorridorTemplate.ID, false))
+	_player.global_position = Vector3(-4.0, 0.0, 15.0)
+	_charge(brute, Vector3(-4.3, 0.0, 12.0), true)
+	var brutes: Dictionary = _metrics.room_record()["brutes"]
+	check_eq(brutes["friendly_hits"], {"circle": 1, "piston": 1, "charge": 1}, "its own struck, by blow (not itself)")
+	check_eq(brutes["friendly_kills"], {"circle": 0, "piston": 0, "charge": 1}, "its own killed, by blow")
+	check_eq(brutes["charges"], 6, "six charges wound up")
+	check_eq(brutes["charge_crashes"], 4, "four met a wall or a column (one the corridor's wall)")
+	check_eq(brutes["crashes_into_obstacle"], 2, "two of them a column")
+	check_eq(brutes["crashes_lured"], 1, "one the hero lured it into, though he stood at the corridor's wall too")
+	return true
+
+
+## One charge as the metrics see it, tick by tick: the windup, the run, its end at
+## `ends_at`, stunned or on its feet.
+func _charge(brute: Brute, ends_at: Vector3, stunned: bool) -> void:
+	brute.state = Brute.State.CHASE
+	_metrics.tick(0.1, true)
+	brute.state = Brute.State.CHARGE_WINDUP
+	_metrics.tick(0.1, true)
+	brute.state = Brute.State.CHARGE
+	_metrics.tick(0.1, true)
+	brute.global_position = ends_at
+	if stunned:
+		brute.stun(1.75)
+	else:
+		brute.state = Brute.State.RECOVERY
+	_metrics.tick(0.1, true)
+	brute.set(&"_stun_left", 0.0)
