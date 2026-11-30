@@ -327,7 +327,7 @@
 | `grab/hold_max`, `grab/break_push`, `grab/break_open`, `grab/cooldown`, `grab/hold_bar` | 2.5, 6, 0.4, 3, 1 |
 | `hero/fall_damage` | 25 |
 | `env/panel_stun_radius`, `env/panel_stun`, `env/panel_hero_reach`, `env/panel_hero_damage`, `env/pipe_damage`, `env/pipe_stun`, `env/pipe_period`, `env/pipe_hiss`, `env/pipe_jet_sec`, `env/pipe_jet_damage`, `env/pipe_jet_length`, `env/barrel_radius`, `env/barrel_damage`, `env/barrel_knockback` | 2, 1.5, 0.8, 10, 30, 1.5, 6, 1, 1.5, 10, 3, 3, 40, 10 |
-| `brute/charge_min_range`, `brute/charge_cooldown`, `brute/charge_windup`, `brute/charge_speed`, `brute/charge_length`, `brute/charge_damage`, `brute/charge_knockback`, `brute/charge_stun` | 7, 6, 1, 12, 14, 20, 10, 1.75 |
+| `brute/charge_min_range`, `brute/charge_cooldown`, `brute/charge_windup`, `brute/charge_speed`, `brute/charge_length`, `brute/charge_damage`, `brute/charge_knockback`, `brute/charge_stun`, `brute/charge_knockdown` | 7, 6, 1, 12, 14, 20, 10, 1.75, 1 |
 | `shooter/attack_mode`, `shooter/bottle_windup`, `shooter/bottle_lead`, `shooter/bottle_radius`, `shooter/bottle_flight`, `shooter/bottle_damage`, `shooter/puddle_sec`, `shooter/puddle_damage`, `shooter/puddle_tick` | 1, 0.6, 0.5, 1.5, 1, 10, 5, 4, 0.5 |
 | `env/count_min`, `env/count_max`, `env/recharge`, `env/hatch_size` | 2, 4, 5, 1.5 |
 | `shaft/min_speed` | 6 |
