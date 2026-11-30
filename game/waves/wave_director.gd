@@ -32,6 +32,9 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	## 0: off. Above 0: the next wave comes once no more than this share of the
 	## current wave is alive (0.5: half of it is dead).
 	&"wave/next_at_alive_share": 0.0,
+	## Task 2 (rules §8): the third wave of the stream comes at no more than 3 of the
+	## second alive; with a shooter among them it waits no longer than this.
+	&"wave/shooter_grace": 3.0,
 }
 ## Why a wave began (last_start_reason): the first wave of the room, the wave
 ## before it died, or the wave before it ran out of `wave/timeout`.
@@ -70,6 +73,8 @@ var _wave_time: float = 0.0
 var _beat_left: float = 0.0
 ## Enemies of a wave that come later (WaveEntry.delay): {wave, time, scene, elite, apart}.
 var _pending: Array[Dictionary] = []
+## The wave time its alive count first fell to next_alive_max; -1: not yet.
+var _low_since: float = -1.0
 
 
 func _ready() -> void:
@@ -206,6 +211,7 @@ func _begin_wave(index: int, reason: StringName) -> void:
 	wave_index = index
 	last_start_reason = reason
 	_wave_time = 0.0
+	_low_since = -1.0
 	_spawn_wave(_waves[index])
 	wave_started.emit(index, wave_count)
 	Events.wave_started.emit(index, wave_count)
@@ -216,13 +222,20 @@ func _begin_wave(index: int, reason: StringName) -> void:
 ## share of what it brought is alive.
 ##
 ## A wave may carry its own rule (task 2): a share of its own, or "no more than
-## next_alive_max alive and none of them of a scene in next_without".
+## next_alive_max alive; with one of a scene in next_without among them, after
+## `wave/shooter_grace` more at the latest" (the shooters are killed last, and the
+## third wave waited for an empty room: the author's demo, 30 Nov).
 func _thinned_enough() -> bool:
 	if _wave_size <= 0 or _wave_time < _tuned(&"wave/spawn_telegraph"):
 		return false
 	var wave := _waves[wave_index]
 	if wave.next_alive_max >= 0:
-		return wave_alive_count() <= wave.next_alive_max and not _any_alive_of(wave.next_without)
+		if wave_alive_count() > wave.next_alive_max:
+			_low_since = -1.0
+			return false
+		if _low_since < 0.0:
+			_low_since = _wave_time
+		return not _any_alive_of(wave.next_without) or _wave_time - _low_since >= _tuned(&"wave/shooter_grace")
 	var share := wave.next_share if wave.next_share >= 0.0 else _tuned(&"wave/next_at_alive_share")
 	if share <= 0.0:
 		return false

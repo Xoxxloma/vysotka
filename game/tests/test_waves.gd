@@ -627,6 +627,32 @@ func test_the_third_waits_for_three_and_no_shooter() -> bool:
 	return true
 
 
+## The author's demo: the shooters are killed last and the third wave came only to
+## an empty room. With a shooter among the last 3 it waits wave/shooter_grace at most.
+func test_a_shooter_holds_the_third_no_longer_than_its_grace() -> bool:
+	_setup(Vector3(0.0, 0.0, 4.5))
+	check_near(Tuning.default_of(&"wave/shooter_grace"), 3.0, "wave/shooter_grace is 3 s")
+	var shooter := _stub_scene(&"shooter")
+	var second := WaveDef.new().add(_stub_scene(&"creep"), 5).add(shooter, 1)
+	second.next_alive_max = 3
+	second.next_without.append(shooter)
+	var waves: Array[WaveDef] = [second, _wave(_stub_scene(&"third"), 2)]
+	_director.start(waves, _arena, _target, _rng(1))
+	_director.advance(_tuned(&"wave/spawn_telegraph") + DT)
+	var creeps := _members(&"creep")
+	for i in 3:
+		_kill(creeps[i])
+	_director.advance(DT)
+	check_eq(_director.wave_alive_count(), 3, "control: two creeps and the shooter left")
+	for i in roundi(2.9 / DT):
+		_director.advance(DT)
+	check_eq(_director.wave_index, 0, "the shooter alive: the third waits, 2.9 s")
+	_director.advance(0.15)
+	check_eq(_director.wave_index, 1, "3 s after the second fell to 3: the third comes anyway")
+	check_eq(_director.last_start_reason, WaveDirector.REASON_SHARE, "on the rule of the wave, not cleared")
+	return true
+
+
 func test_a_late_one_comes_after_its_delay() -> bool:
 	_setup(Vector3(0.0, 0.0, 4.5))
 	var wave := WaveDef.new().add(_stub_scene(&"brute"), 1).add(_stub_scene(&"brute"), 1, 0, true, 5.0)
