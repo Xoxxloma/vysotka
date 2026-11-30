@@ -124,24 +124,38 @@ func test_dash_is_3_5_m_in_0_16_s_invulnerable_one_charge_back_in_0_6_s() -> boo
 	return true
 
 
-func test_after_a_hit_the_hero_is_invulnerable_for_0_6_s() -> bool:
+## Rules 1.3 (D-039): no invulnerability after a hit taken - the blows of a crowd
+## add up; the hero is invulnerable only in a dash.
+func test_the_blows_of_a_crowd_add_up_only_the_dash_is_invulnerable() -> bool:
 	await start_main(1103)
 	no_hit_stop()
 	await stage()
 	place_player(CENTRE)
 	await physics_frames(2)
 	var psychosis := drum.psychosis_total()
+	var one := 8.0 / (1.0 + rules_bonus(psychosis))
 	var hp := player.health.hp
 	check(player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT)), "§1.3 a hit lands")
 	# Section 5.4: what the hero takes is divided by 1 + bonus.
-	check_near(hp - player.health.hp, 8.0 / (1.0 + rules_bonus(psychosis)), "§1.3/§5.4 the hit takes 8 / (1 + bonus)", 0.01)
-	var start := clock.now
+	check_near(hp - player.health.hp, one, "§1.3/§5.4 the hit takes 8 / (1 + bonus)", 0.01)
+	check(player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT)), "§1.3 (D-039) a second hit at once lands too")
+	check(player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT)), "§1.3 and a third, in the same instant")
+	check_near(hp - player.health.hp, 3.0 * one, "§1.3 the three blows add up", 0.01)
+	await game_seconds(0.3)
+	check(player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT)), "§1.3 a hit 0.3 s later lands")
+	check_near(hp - player.health.hp, 4.0 * one, "§1.3 four blows in all", 0.01)
+	# The dash: invulnerable while it lasts.
 	hp = player.health.hp
-	check(not player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT)), "§1.3 a second hit at once does nothing")
-	await game_seconds(0.55)
-	check(not player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT)), "§1.3 nor 0.55 s after the hit")
-	check_near(player.health.hp, hp, "§1.3 the hero is untouched during the 0.6 s")
-	await game_seconds(0.6 - (clock.now - start) + 2.0 * TICK)
-	check(player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT)), "§1.3 0.6 s after the hit the hero is hit again")
+	aim(Vector3.RIGHT)
+	Input.action_press(&"dash")
+	await physics_frames(2)
+	Input.action_release(&"dash")
+	check(player.is_dashing(), "control: the hero dashes")
+	check(not player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT)), "§1.2/§1.3 in a dash a hit does not land")
+	check_near(player.health.hp, hp, "§1.3 the dash is the only invulnerability")
+	while player.is_dashing():
+		await physics_frames(1)
+	await physics_frames(1)
+	check(player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT)), "§1.3 after the dash a hit lands at once")
 	await finish()
 	return true

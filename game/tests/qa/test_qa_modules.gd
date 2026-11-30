@@ -262,6 +262,36 @@ func test_casing_absorbs_the_next_2_hits_whole_and_a_repeat_tops_it_up_to_2() ->
 	return true
 
 
+## Rules 4 (D-039, b7c0868): a blow the casing absorbs gives 0.6 s of
+## invulnerability (player/casing_invuln): two blows of one instant take one
+## charge; a blow 0.5 s later neither lands nor takes a charge; after 0.6 s the
+## next blow takes the next charge.
+func test_an_absorbed_blow_gives_0_6_s_two_blows_of_one_instant_take_one_charge() -> bool:
+	await _setup(1610)
+	spawn(&"creep", Vector3(10.0, 0.0, 5.0))
+	await _fire(&"casing")
+	check_eq(player.get_casing(), 2, "control: 2 charges")
+	var hp := player.health.hp
+	player.hurtbox.take_hit(HitInfo.make(25.0, HitInfo.KIND_AREA))
+	player.hurtbox.take_hit(HitInfo.make(25.0, HitInfo.KIND_AREA))
+	check_eq(player.get_casing(), 1, "§4 two blows of one instant take one charge")
+	check_near(player.health.hp, hp, "§4 and neither lands")
+	await game_seconds(0.5)
+	player.hurtbox.take_hit(HitInfo.make(25.0, HitInfo.KIND_AREA))
+	check_eq(player.get_casing(), 1, "§4 a blow 0.5 s after the absorbed one takes no charge")
+	check_near(player.health.hp, hp, "§4 and does not land")
+	await game_seconds(0.1 + 2.0 * TICK)
+	player.hurtbox.take_hit(HitInfo.make(25.0, HitInfo.KIND_AREA))
+	check_eq(player.get_casing(), 0, "§4 after 0.6 s the next blow takes the next charge")
+	check_near(player.health.hp, hp, "§4 absorbed whole")
+	await game_seconds(0.7)
+	player.hurtbox.take_hit(HitInfo.make(25.0, HitInfo.KIND_AREA))
+	player.hurtbox.take_hit(HitInfo.make(25.0, HitInfo.KIND_AREA))
+	check_near(hp - player.health.hp, 50.0, "§1.3/§4 with the casing spent, two blows of one instant both land")
+	await finish()
+	return true
+
+
 func test_casing_two_hits_at_once_spend_one_charge() -> bool:
 	# R-7 (decided): rules 4, a hit the casing absorbs gives the usual 0.6 s of
 	# invulnerability after a hit (rules 1.3): two blows landing together take one charge.
