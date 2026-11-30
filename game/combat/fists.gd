@@ -39,6 +39,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"fists/combo_window": 0.6,
 	## Seconds from the start of the finisher to the next punch.
 	&"fists/finisher_recovery": 0.45,
+	## Seconds from the start of the finisher with no dash and no grab (rules 2.4a,
+	## task 2: the pause of the series is the window in which the hero is hit).
+	&"fists/finisher_lock": 0.45,
 	&"fists/windup": 0.05,
 	&"fists/knockback": 3.0,
 	&"fists/finisher_knockback": 12.0,
@@ -77,6 +80,8 @@ var _dash_strike_left: float = 0.0
 var _dash_strike_direction: Vector3 = Vector3.FORWARD
 ## Seconds of the pause after the strike out of a dash.
 var _dash_strike_pause: float = 0.0
+## Seconds of the pause of the series left: no dash, no grab.
+var _finisher_lock_left: float = 0.0
 var _arc: MeshInstance3D
 var _arc_mesh: ImmediateMesh
 var _arc_left: float = 0.0
@@ -141,6 +146,12 @@ func try_dash_strike() -> bool:
 	return true
 
 
+## Seconds left of the pause after the finisher (rules 2.4a): the hero may not
+## dash or grab meanwhile. The strike out of a dash starts none.
+func finisher_lock_left() -> float:
+	return _finisher_lock_left
+
+
 ## True from the press of a strike out of a dash until its blow lands.
 func is_dash_striking() -> bool:
 	return _dash_striking
@@ -157,6 +168,8 @@ func try_swing() -> bool:
 	_next_step = (_step + 1) % SERIES
 	_since_swing = 0.0
 	_cooldown_left = tune(&"fists/finisher_recovery") if is_finisher() else tune(&"fists/interval")
+	if is_finisher():
+		_finisher_lock_left = maxf(tune(&"fists/finisher_lock"), 0.0)
 	_windup_left = tune(&"fists/windup")
 	_swinging = true
 	swing_started.emit()
@@ -210,12 +223,14 @@ func _use() -> bool:
 func _cancel() -> void:
 	_swinging = false
 	_windup_left = 0.0
+	_finisher_lock_left = 0.0
 	_dash_striking = false
 	_dash_strike_left = 0.0
 
 
 func _advance(delta: float) -> void:
 	_cooldown_left = maxf(_cooldown_left - delta, 0.0)
+	_finisher_lock_left = maxf(_finisher_lock_left - delta, 0.0)
 	_dash_strike_pause = maxf(_dash_strike_pause - delta, 0.0)
 	_since_swing += delta
 	if _dash_striking:

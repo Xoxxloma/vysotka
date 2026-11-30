@@ -269,6 +269,7 @@ def stage_a(groups: dict[tuple[str, str], list[dict]], keys: list[tuple[str, str
         brutes = {k: sum(room["brutes"][k] for room in rooms) for k in ("seen", "hits_in_windup", "hits_in_jam")}
         shooters = {k: sum(room["shooters"][k] for room in rooms)
                     for k in ("seen", "bursts", "rivets_hero", "rivets_own", "rivets_shield")}
+        creeps = {k: sum(room.get("creeps", {}).get(k, 0) for room in rooms) for k in ("poised", "hits_while_poised")}
         rows.append([
             key[0], key[1],
             f"{healers['seen']} · жил {'—' if healers['seen'] == 0 else num(healers['lived_sec'] / healers['seen'])} с · "
@@ -276,9 +277,11 @@ def stage_a(groups: dict[tuple[str, str], list[dict]], keys: list[tuple[str, str
             f"{brutes['seen']} · ударов в замах {brutes['hits_in_windup']} · в заклинивание {brutes['hits_in_jam']}",
             f"{shooters['seen']} · очередей {shooters['bursts']} · заклёпок в героя {shooters['rivets_hero']} / "
             f"в своих {shooters['rivets_own']} / в щит {shooters['rivets_shield']}",
+            f"озлоблялся {creeps['poised']} · ударов в озлобленного {creeps['hits_while_poised']}",
         ])
-    parts.append(table("Этап A: роли", ["Сессия", "Игрок", "Хилер", "Громила", "Стрелок"], rows,
-                       "Хилер: сколько было · сколько в среднем прожил · сколько вылечил · сколько его лучей сорвал герой."))
+    parts.append(table("Этап A: роли", ["Сессия", "Игрок", "Хилер", "Громила", "Стрелок", "Крип"], rows,
+                       "Хилер: сколько было · сколько в среднем прожил · сколько вылечил · сколько его лучей сорвал герой. "
+                       "Крип озлоблен — удар не срывает его атаку (§2.4)."))
 
     # The flow.
     rows = []

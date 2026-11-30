@@ -91,10 +91,16 @@ func try_grab() -> bool:
 	if is_holding():
 		_throw()
 		return true
-	if _cooldown_left > 0.0:
+	if _cooldown_left > 0.0 or _finisher_locked():
 		return false
 	_take()
 	return true
+
+
+## The pause after the finisher of the Fists beside it (rules 2.4a): no grab.
+func _finisher_locked() -> bool:
+	var fists := get_parent().get_node_or_null(^"Fists") as Fists if get_parent() != null else null
+	return fists != null and fists.finisher_lock_left() > 0.0
 
 
 func _tuning() -> Dictionary[StringName, float]:

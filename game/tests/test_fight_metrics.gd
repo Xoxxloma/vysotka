@@ -177,7 +177,7 @@ func test_the_roles() -> bool:
 	var brute := _enemy(BRUTE_SCENE, Vector3(4.0, 0.0, 0.0)) as Brute
 	var shooter := _enemy(SHOOTER_SCENE, Vector3(-8.0, 0.0, 0.0)) as Shooter
 	var healer := _enemy(SUPPORT_SCENE, Vector3(0.0, 0.0, -8.0)) as Support
-	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, 8.0))
+	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, 8.0)) as Creep
 	await physics_frames(2)
 	_wait(0.1)
 	brute.state = Brute.State.TELEGRAPH
@@ -199,8 +199,15 @@ func test_the_roles() -> bool:
 	healer.beam_target = null
 	Events.enemy_hit.emit(healer, _by_hero(10.0))
 	healer.healed_total = 12.5
+	# A creep turned hard twice (rules 2.4); the hero hit it once hard, once soft.
+	creep.poise_count = 2
+	creep.last_hit_found_poised = true
+	Events.enemy_hit.emit(creep, _by_hero(10.0))
+	creep.last_hit_found_poised = false
+	Events.enemy_hit.emit(creep, _by_hero(10.0))
 	_wait(2.0)
 	var room := _metrics.room_record()
+	check_eq(room["creeps"], {"poised": 2, "hits_while_poised": 1}, "how often a creep turned hard and the hero's blows that found it hard")
 	check_eq(room["brutes"], {"seen": 1, "hits_in_windup": 2, "hits_in_jam": 2}, "the hero's blows in the brute's windups and while it is jammed")
 	check_eq(room["shooters"], {"seen": 1, "bursts": 2, "rivets_hero": 1, "rivets_own": 1, "rivets_shield": 0}, "the shooter's bursts and where its rivets went")
 	var healers: Dictionary = room["healers"]

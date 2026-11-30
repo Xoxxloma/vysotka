@@ -427,9 +427,16 @@ func _tick_dash_charges(delta: float) -> void:
 
 
 func _can_start_dash() -> bool:
-	if not _in_control() or _dash_charges <= 0:
+	if not _in_control() or _dash_charges <= 0 or _finisher_locked():
 		return false
 	return _clock - _dash_pressed_at <= _tuned(&"player/dash_buffer")
+
+
+## The pause after the finisher of a series (rules 2.4a): no dash. A press in it
+## stays buffered and may fire as the pause ends.
+func _finisher_locked() -> bool:
+	var fists := weapon_mount.get_node_or_null(^"Fists") as Fists if weapon_mount != null else null
+	return fists != null and fists.finisher_lock_left() > 0.0
 
 
 func _start_dash(input_direction: Vector3) -> void:

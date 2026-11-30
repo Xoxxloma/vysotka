@@ -105,6 +105,8 @@ var _moving: bool = false
 var _running: bool = false
 var _flash_left: float = 0.0
 var _flash_material: StandardMaterial3D
+## The look of the flash running now: white for a hit, another colour by flash_color().
+var _flash_now: Material
 var _mirror: MeshInstance3D
 ## A look of the capsule -> the overlay that stands for it on the model.
 var _mirrored: Dictionary[Material, Material] = {}
@@ -181,6 +183,7 @@ func set_elite(elite: bool) -> void:
 func flash() -> void:
 	if not has_model():
 		return
+	_flash_now = _flash_material
 	_flash_left = FLASH_SEC
 	_set_overlay(_wanted_overlay())
 
@@ -391,9 +394,22 @@ func _on_died(hit: HitInfo) -> void:
 
 
 ## The own flash first, else the look the capsule wears now, else nothing.
+## A flash of `color` over the model for `seconds` (a creep that turns hard, say).
+func flash_color(color: Color, seconds: float) -> void:
+	if not has_model():
+		return
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = Color(color, 0.8)
+	_flash_now = material
+	_flash_left = seconds
+	_set_overlay(_wanted_overlay())
+
+
 func _wanted_overlay() -> Material:
 	if _flash_left > 0.0:
-		return _flash_material
+		return _flash_now if _flash_now != null else _flash_material
 	if _mirror == null or _mirror.material_override == null:
 		return null
 	var source := _mirror.material_override

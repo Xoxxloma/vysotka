@@ -20,6 +20,8 @@
 ##   healers {seen, lived_sec, healed, beams_broken (by the hero)},
 ##   brutes {seen, hits_in_windup, hits_in_jam (the hero's blows)},
 ##   shooters {seen, bursts, rivets_hero, rivets_own, rivets_shield};
+##   creeps {poised (how many times a creep turned hard, rules 2.4),
+##     hits_while_poised (the hero's blows that found one hard)};
 ##   flow {alive_median, alive_max (enemies past their spawn marks, sampled every
 ##     FLOW_SAMPLE_SEC of a fight), idle_sec (no enemy within IDLE_RADIUS and no
 ##     action for IDLE_AFTER_SEC)}.
@@ -46,6 +48,7 @@ const FISTS_PATH := ^"WeaponMount/Fists"
 const ROLE_BRUTE := &"brute"
 const ROLE_SHOOTER := &"shooter"
 const ROLE_SUPPORT := &"support"
+const ROLE_CREEP := &"creep"
 const ENEMIES := &"enemies"
 ## The tag of a hit that throws into the surroundings (a switchboard, a chute): none yet.
 const THROW_ENV_TAG := &"throw_env"
@@ -69,6 +72,8 @@ var _flow_left: float = 0.0
 var _seen_at: Dictionary[int, float] = {}
 var _alive_healers: Dictionary[int, Object] = {}
 var _shooter_state: Dictionary[int, int] = {}
+## Creep instance id -> how many times it had turned hard when last seen.
+var _poise_counts: Dictionary[int, int] = {}
 
 
 func attach(player: Node3D) -> void:
@@ -110,6 +115,7 @@ func begin_room() -> void:
 		"healers": {"seen": 0, "lived_sec": 0.0, "healed": 0.0, "beams_broken": 0},
 		"brutes": {"seen": 0, "hits_in_windup": 0, "hits_in_jam": 0},
 		"shooters": {"seen": 0, "bursts": 0, "rivets_hero": 0, "rivets_own": 0, "rivets_shield": 0},
+		"creeps": {"poised": 0, "hits_while_poised": 0},
 		"idle_sec": 0.0,
 	}
 	_streak_first = -1.0
@@ -120,6 +126,7 @@ func begin_room() -> void:
 	_seen_at.clear()
 	_alive_healers.clear()
 	_shooter_state.clear()
+	_poise_counts.clear()
 
 
 ## One step of game time. `fighting`: the room has enemies to fight now.
@@ -256,6 +263,8 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 		return
 	if not _by_hero(hit):
 		return
+	if victim.role == ROLE_CREEP and victim.get(&"last_hit_found_poised") == true:
+		_room["creeps"]["hits_while_poised"] += 1
 	if victim.role == ROLE_BRUTE:
 		var state: int = victim.get(&"state")
 		if state == Brute.State.TELEGRAPH or state == Brute.State.PISTON:
@@ -363,6 +372,10 @@ func _see(enemy: Enemy) -> void:
 				_room["brutes"]["seen"] += 1
 			ROLE_SHOOTER:
 				_room["shooters"]["seen"] += 1
+	if enemy.role == ROLE_CREEP:
+		var count: int = enemy.get(&"poise_count")
+		_room["creeps"]["poised"] += maxi(count - _poise_counts.get(id, 0), 0)
+		_poise_counts[id] = count
 	if enemy.role == ROLE_SHOOTER:
 		var state: int = enemy.get(&"state")
 		if state == Shooter.State.BURST and _shooter_state.get(id, -1) != Shooter.State.BURST:

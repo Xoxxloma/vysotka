@@ -3,6 +3,12 @@
 ## damages what its arc sweeps over. A punch of the player during the windup or
 ## the lunge cancels the attack and stuns it for `creep/stagger`.
 ##
+## Poise (rules 2.4, task 2, A3): a creep whose attack was cut
+## `creep/poise_staggers` times within `creep/poise_window` seconds turns hard
+## for `creep/poise_sec`: a punch (the strike out of a dash too) no longer cuts
+## its attack, the damage goes through. It shakes all that time and flashes the
+## red of danger as it turns.
+##
 ## The windup starts from `creep/attack_range` (2 m, D-038: the lunge from 3.5 m
 ## of D-036 was rolled back by the author, the creep is faster and attacks more
 ## often instead).
@@ -23,9 +29,15 @@ const TUNING: Dictionary[StringName, float] = {
 	&"creep/damage": 8.0,
 	&"creep/recovery": 0.4,
 	&"creep/stagger": 0.3,
+	&"creep/poise_staggers": 2.0,
+	&"creep/poise_window": 3.0,
+	&"creep/poise_sec": 2.0,
 	&"creep/knockback": 4.0,
 }
 const TIMER_EPSILON := 0.00001
+## The shake of a hard creep (metres) and the flash as it turns.
+const POISE_SHAKE := 0.05
+const POISE_FLASH_SEC := 0.18
 
 var state: State = State.IDLE
 var telegraph: Telegraph
@@ -35,6 +47,16 @@ var _attack_direction: Vector3 = Vector3.FORWARD
 ## The telegraphed zone as (x, z) points: hits never land outside it.
 var _zone: PackedVector2Array = PackedVector2Array()
 var _struck: Array[Hurtbox] = []
+## Whether the hit taken last found the creep hard already (the run log reads it).
+var last_hit_found_poised: bool = false
+## How many times it turned hard.
+var poise_count: int = 0
+var _poise_left: float = 0.0
+## When its attack was cut lately, by its own clock.
+var _cut_at: Array[float] = []
+var _clock: float = 0.0
+var _visual_home: Vector3 = Vector3.ZERO
+var _danger_material: StandardMaterial3D
 
 
 func _init() -> void:
@@ -44,6 +66,35 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	telegraph = make_telegraph()
+	if visual != null:
+		_visual_home = visual.position
+	_danger_material = StandardMaterial3D.new()
+	_danger_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_danger_material.albedo_color = Palette.DANGER
+
+
+func _physics_process(delta: float) -> void:
+	_clock += delta
+	super._physics_process(delta)
+	if _poise_left <= 0.0:
+		return
+	_poise_left = maxf(_poise_left - delta, 0.0)
+	if visual == null:
+		return
+	if _poise_left > 0.0:
+		# A shake of its own clock, not of the global generator: no part of the run's chance.
+		visual.position = _visual_home + Vector3(sin(_clock * 61.0), 0.0, cos(_clock * 53.0)) * POISE_SHAKE
+	else:
+		visual.position = _visual_home
+
+
+## True while a punch does not cut its attack (rules 2.4).
+func is_poised() -> bool:
+	return _poise_left > 0.0
+
+
+func poise_left() -> float:
+	return _poise_left
 
 
 func _tuning() -> Dictionary[StringName, float]:
@@ -82,8 +133,33 @@ func _tick(delta: float) -> void:
 
 
 func _on_hit_taken(hit: HitInfo) -> void:
+	last_hit_found_poised = is_poised()
 	if hit.kind == HitInfo.KIND_MELEE and (state == State.WINDUP or state == State.LUNGE):
+		if is_poised():
+			# Hard: the damage goes through, the attack goes on.
+			return
 		stun(tune(&"creep/stagger"))
+		_note_cut()
+
+
+## One more attack cut: enough of them within the window and the creep turns hard.
+func _note_cut() -> void:
+	var window := tune(&"creep/poise_window")
+	_cut_at.append(_clock)
+	while not _cut_at.is_empty() and _cut_at[0] < _clock - window:
+		_cut_at.pop_front()
+	var needed := roundi(tune(&"creep/poise_staggers"))
+	if needed <= 0 or _cut_at.size() < needed:
+		return
+	_cut_at.clear()
+	_poise_left = tune(&"creep/poise_sec")
+	poise_count += 1
+	if flash_mesh != null:
+		flash_mesh.material_override = _danger_material
+		_flash_left = POISE_FLASH_SEC
+	var look := visual.get_node_or_null(^"Look") as CharacterVisual if visual != null else null
+	if look != null:
+		look.flash_color(Palette.DANGER, POISE_FLASH_SEC)
 
 
 ## Stunned, grabbed or thrown: whatever it was doing is dropped.

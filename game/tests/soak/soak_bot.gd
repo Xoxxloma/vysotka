@@ -92,6 +92,10 @@ const REACTION_SEC := 0.25
 const CREEP_DANGER_MARGIN := 0.6
 ## Time to spare over the walk to punching distance before a winding creep is met.
 const MEET_SPARE_SEC := 0.1
+## A hard creep (rules 2.4, task 2 step 3: its attack cut twice, a punch no longer
+## cuts it) is left alone: the bot steps away from one this near, never meets its
+## lunge with a punch and punches others first.
+const POISED_KEEP := 2.5
 ## Close enough to a module to press the key.
 const PICKUP_DISTANCE := 1.0
 const TICK := 1.0 / 60.0
@@ -628,6 +632,10 @@ func _danger(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> 
 		var creep := enemy as Creep
 		if creep == null:
 			continue
+		if creep.is_poised():
+			var from_hard := _flat(player.global_position - creep.global_position)
+			if from_hard.length() < POISED_KEEP:
+				away += from_hard.normalized() if from_hard.length() > 0.05 else Vector3.RIGHT
 		var id := creep.get_instance_id()
 		if creep.state != Creep.State.WINDUP:
 			_windups.erase(id)
@@ -916,6 +924,9 @@ func _keep_out(player: Node3D, move: Vector3) -> Vector3:
 ## distance with MEET_SPARE_SEC to spare, and neither the creep nor the spot the
 ## bot would punch it from is inside a pending circle.
 func _can_meet(player: Node3D, creep: Creep) -> bool:
+	# A punch does not break the lunge of a hard creep: it is dodged.
+	if creep.is_poised():
+		return false
 	var to_creep := _flat(creep.global_position - player.global_position)
 	var distance := to_creep.length()
 	var spot := player.global_position
@@ -960,6 +971,10 @@ func _meet_creep(frame: int, player: Node3D, arena: Arena, creep: Creep) -> void
 ## sent the bot into the brute it had fled and left no dash for the circle that
 ## came next (raw seeds 33 and 35, the grabbing bot).
 func _can_dash(player: Node3D) -> bool:
+	# The pause after the finisher (rules 2.4a): no dash, and the bot sees it.
+	var fists := player.get_node_or_null(^"WeaponMount/Fists") as Fists
+	if fists != null and fists.finisher_lock_left() > 0.0:
+		return false
 	return int(player.call(&"get_dash_charges")) > 0 and not bool(player.call(&"is_dashing"))
 
 
@@ -1013,7 +1028,8 @@ func _aim(player: Node3D, direction: Vector3) -> void:
 ## keeps 6-9 m away and runs, and chasing it past a brute never ends (seed 1, room
 ## 1.6). A support that comes within reach is grabbed all the same (_fight).
 func _nearest_enemy(player: Node3D, waves: WaveDirector, grabber: bool) -> Node3D:
-	# Ranks: 0 a shooter (D-039), 1 a creep for the grab, 2 anybody active, 3 under the spawn mark.
+	# Ranks: 0 a shooter (D-039), 1 a creep for the grab, 2 anybody active, 3 under the
+	# spawn mark or a hard creep (rules 2.4).
 	var best: Array[Node3D] = [null, null, null, null]
 	var best_distance: Array[float] = [INF, INF, INF, INF]
 	for enemy in waves.get_enemies():
@@ -1022,6 +1038,8 @@ func _nearest_enemy(player: Node3D, waves: WaveDirector, grabber: bool) -> Node3
 		var distance := enemy.global_position.distance_squared_to(player.global_position)
 		var rank := 2
 		if enemy.has_method(&"is_active") and not enemy.call(&"is_active"):
+			rank = 3
+		elif enemy is Creep and (enemy as Creep).is_poised():
 			rank = 3
 		elif enemy is Shooter:
 			rank = 0
