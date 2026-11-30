@@ -249,6 +249,10 @@ func test_walker_takes_the_other_side_when_a_wall_is_on_one() -> bool:
 		var walker := _spawn(CREEP_SCENE, Vector3(0.0, 0.0, 6.0), goal)
 		check(await _wait_until(func() -> bool: return Enemy.flat_distance(walker.global_position, goal.global_position) < 2.2, 480), "wall on side %d: the walker finds the free side" % int(side))
 		check(_stayed(stander, Vector3(0.0, 0.0, -2.0)), "wall on side %d: the stander keeps its post" % int(side))
+		# The first run's stander stood where the second's stands: one of the two
+		# flew up and out of the way (Q-12). Each run in a room of its own.
+		_world.queue_free()
+		await physics_frames(1)
 	return true
 
 

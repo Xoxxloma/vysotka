@@ -6,6 +6,11 @@ const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const TARGET_HP := 100.0
 
 
+func cleanup() -> void:
+	Tuning.remove_modifiers(&"test_enemy_states")
+	super.cleanup()
+
+
 ## Stand-in for the player: a solid body with Health and a Hurtbox on `player_hurtbox`.
 class TargetStub:
 	extends StaticBody3D
@@ -172,6 +177,8 @@ func test_punch_staggers_a_creep_in_its_windup_only() -> bool:
 
 
 func test_enrage_speeds_up_the_walk_for_its_time() -> bool:
+	# The walk is measured: the brute walks from afar, no charge (D-040).
+	Tuning.add_modifier(&"test_enemy_states", &"brute/charge_length", Tuning.Op.SET, 0.0)
 	var target := _target(Vector3(0.0, 0.0, -60.0))
 	var calm := _spawn(CREEP_SCENE, Vector3(-10.0, 0.0, 0.0), target)
 	var angry := _spawn(CREEP_SCENE, Vector3(10.0, 0.0, 0.0), target)
