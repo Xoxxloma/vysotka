@@ -164,11 +164,15 @@ func test_how_the_heros_damage_bunches_up() -> bool:
 
 func test_the_death_counts_the_crowd() -> bool:
 	_begin()
-	_enemy(CREEP_SCENE, Vector3(1.0, 0.0, 0.0))
-	_enemy(CREEP_SCENE, Vector3(0.0, 0.0, 2.5))
-	_enemy(CREEP_SCENE, Vector3(0.0, 0.0, -5.0))
+	var near := _enemy(CREEP_SCENE, Vector3(1.0, 0.0, 0.0))
+	var close := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, 2.5))
+	var far := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -5.0))
 	await physics_frames(2)
 	check_eq(_metrics.death_record()["enemies_within_3m"], 2, "two within 3 m, the third further")
+	# The run director stops the waves before the log hears of the death (Q-9).
+	for enemy in [near, close, far]:
+		enemy.queue_free()
+	check_eq(_metrics.death_record()["enemies_within_3m"], 2, "the enemies queued away at the death still count")
 	return true
 
 

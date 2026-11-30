@@ -175,11 +175,13 @@ func room_record() -> Dictionary:
 	return out
 
 
-## At the hero's death: how crowded it was and how fast the health went.
+## At the hero's death: how crowded it was and how fast the health went. The run
+## director has queued every enemy for deletion by then (Q-9): they still count,
+## they are in the room till the end of the frame.
 func death_record() -> Dictionary:
 	var near := 0
 	if is_instance_valid(_player):
-		for enemy in _enemies_on_their_feet():
+		for enemy in _enemies_on_their_feet(true):
 			if Enemy.flat_distance(enemy.global_position, _player.global_position) <= DEATH_RADIUS:
 				near += 1
 	var lost := 0.0
@@ -387,12 +389,12 @@ func _by_hero(hit: HitInfo) -> bool:
 	return is_instance_valid(_player) and hit.source == _player
 
 
-func _enemies_on_their_feet() -> Array[Enemy]:
+func _enemies_on_their_feet(with_queued: bool = false) -> Array[Enemy]:
 	var out: Array[Enemy] = []
 	if not is_instance_valid(_player) or not _player.is_inside_tree():
 		return out
 	for node in _player.get_tree().get_nodes_in_group(ENEMIES):
-		if node is Enemy and (node as Enemy).is_active() and not node.is_queued_for_deletion():
+		if node is Enemy and (node as Enemy).is_active() and (with_queued or not node.is_queued_for_deletion()):
 			out.append(node)
 	return out
 
