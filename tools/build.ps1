@@ -2,6 +2,16 @@
 #
 #   powershell -ExecutionPolicy Bypass -File tools\build.ps1
 #   powershell -ExecutionPolicy Bypass -File tools\build.ps1 -SkipCheck    # do not run the gate first
+#   powershell -ExecutionPolicy Bypass -File tools\build.ps1 -Commit 3dd03ba
+#
+# -Commit builds that commit, not the working folder: the folder all sessions
+# share often holds somebody's uncommitted edits. The commit is checked out
+# into a temporary git worktree (detached, the branch is not touched), its
+# .tools is a junction to this .tools, the commit's own tools\build.ps1 runs
+# there (the gate on the commit unless -SkipCheck, the export, the start
+# check), and the exe, the zip and the logs are copied into this build\, with
+# build\commit.txt naming the commit. Then the junction is removed (only the
+# link: cmd /c rmdir) and so is the worktree.
 #
 # Everything stays inside the project folder: Godot runs in self-contained mode
 # (.tools\godot\_sc_), so export templates live in .tools\godot\editor_data\ and
@@ -9,7 +19,8 @@
 # Needs .tools\export_templates_4.7.2.tpz (the official templates archive) on first run.
 param(
     [switch]$SkipCheck,
-    [int]$SmokeFrames = 300
+    [int]$SmokeFrames = 300,
+    [string]$Commit = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -32,6 +43,90 @@ function Fail([string]$message) {
 }
 
 if (-not (Test-Path $godot)) { Fail "Godot binary not found at $godot" }
+
+# A native command's stderr is no error here (git prints its progress there);
+# its exit code decides. Gives the output as strings.
+function Invoke-Native([string]$exe, [string[]]$arguments) {
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $out = & $exe @arguments 2>&1
+    } finally {
+        $ErrorActionPreference = $previous
+    }
+    # The comma keeps a one-line output an array: unrolled, it would be a string.
+    return ,@($out | ForEach-Object { "$_" })
+}
+
+# 0. A commit: built in a worktree of its own, see the top of the file.
+if ($Commit) {
+    $resolved = Invoke-Native "git" @("-C", $root, "rev-parse", "--verify", "--quiet", "$Commit^{commit}")
+    if ($LASTEXITCODE -ne 0 -or $resolved.Count -eq 0) { Fail "'$Commit' is no commit of this repository" }
+    $hash = $resolved[0].Trim()
+    $short = $hash.Substring(0, 7)
+    $work = Join-Path ([IO.Path]::GetTempPath()) ("vysotka-build-{0}-{1}" -f $short, $PID)
+    $link = Join-Path $work ".tools"
+    $buildRoot = Join-Path $root "build"
+    $failure = ""
+    Write-Host "[ .. ] building commit $short in $work"
+    $added = Invoke-Native "git" @("-C", $root, "worktree", "add", "--detach", $work, $hash)
+    if ($LASTEXITCODE -ne 0) {
+        $added | Select-Object -Last 10 | ForEach-Object { Write-Host "       $_" }
+        Fail "git worktree add failed"
+    }
+    try {
+        # Git LFS: a file left as a pointer would be exported as text.
+        $lfs = Invoke-Native "git" @("-C", $work, "lfs", "ls-files")
+        $pointers = @($lfs | Where-Object { $_ -match '^\S+ - ' })
+        $innerScript = Join-Path $work "tools\build.ps1"
+        if ($LASTEXITCODE -ne 0) {
+            $failure = "git lfs ls-files failed in the worktree"
+        } elseif ($pointers.Count -gt 0) {
+            $failure = "$($pointers.Count) Git LFS file(s) of $short are not here, only their pointers (run 'git lfs pull'): $($pointers[0])"
+        } elseif (-not (Test-Path $innerScript)) {
+            $failure = "commit $short has no tools\build.ps1"
+        } else {
+            New-Item -ItemType Junction -Path $link -Target (Join-Path $root ".tools") | Out-Null
+            $inner = @("-ExecutionPolicy", "Bypass", "-File", $innerScript, "-SmokeFrames", "$SmokeFrames")
+            if ($SkipCheck) { $inner += "-SkipCheck" }
+            & powershell @inner
+            $innerCode = $LASTEXITCODE
+            New-Item -ItemType Directory -Force $buildRoot | Out-Null
+            # The logs come along either way: a failed build is read from them.
+            Get-ChildItem (Join-Path $work "build") -Filter "*.log" -ErrorAction SilentlyContinue |
+                ForEach-Object { Copy-Item $_.FullName (Join-Path $buildRoot $_.Name) -Force }
+            if ($innerCode -ne 0) {
+                $failure = "the build of commit $short failed (its logs are in $buildRoot)"
+            } else {
+                try {
+                    # Only what the export made: build\windows also holds the author's
+                    # run logs (logs\) and settings (tuning.cfg, host.cfg), kept as they are.
+                    New-Item -ItemType Directory -Force $outDir | Out-Null
+                    Get-ChildItem (Join-Path $work "build\windows") -File |
+                        Where-Object { $_.Extension -in @(".exe", ".pck", ".dll") } |
+                        ForEach-Object { Copy-Item $_.FullName (Join-Path $outDir $_.Name) -Force }
+                    Copy-Item (Join-Path $work "build\vysotka-windows.zip") $zip -Force
+                    Set-Content -Path (Join-Path $buildRoot "commit.txt") -Value $hash -Encoding Ascii
+                } catch {
+                    $failure = "could not copy the build of $short into $buildRoot (is the game running?): $_"
+                }
+            }
+        }
+    } finally {
+        # Only the link: a recursive delete through a junction empties the real .tools.
+        if (Test-Path $link) { & cmd /c rmdir "$link" | Out-Null }
+        if (Test-Path $link) {
+            Write-Host "       the link $link is still there: the worktree is kept. Remove the link with 'cmd /c rmdir', then 'git worktree remove --force $work'."
+        } else {
+            $null = Invoke-Native "git" @("-C", $root, "worktree", "remove", "--force", $work)
+            $null = Invoke-Native "git" @("-C", $root, "worktree", "prune")
+        }
+    }
+    if ($failure) { Fail $failure }
+    Write-Host ""
+    Write-Host "BUILD OK: $exe (commit $short)"
+    exit 0
+}
 
 # 1. The gate first: a red tree is not built.
 if (-not $SkipCheck) {
