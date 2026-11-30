@@ -158,3 +158,16 @@ func test_the_hero_turns_to_where_it_goes() -> bool:
 	look.face(Vector3.FORWARD)
 	check_near(look.rotation.y, 0.0, "faces -Z, the game's forward")
 	return true
+
+
+func test_a_part_of_a_clip_stops_on_its_last_frame() -> bool:
+	var look := _walker(&"creep_blades", 1.75)
+	await frames(2)
+	check(look.play_action("Thrust_Slash", 0.1, 0.0, 0.3, 0.5), "a part of a clip with a hold")
+	await seconds(0.25)
+	check_eq(look.current_action(), "Thrust_Slash", "held after its part")
+	check_near(look.animation_player.current_animation_position, 0.3, "on the last frame of the part, not further", 0.02)
+	check(not look.animation_player.is_playing(), "still")
+	await seconds(0.45)
+	check_eq(look.current_action(), "", "the hold is over: back to the movement")
+	return true

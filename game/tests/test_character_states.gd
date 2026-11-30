@@ -1,0 +1,291 @@
+extends TestCase
+## The clips and poses of the characters follow their states (D-037, piece 2):
+## the creep's windup, lunge, stun, flight and grip; the brute's crouch and slam,
+## its piston and the jam, made in code (no Elbow_Strike); the hero's punches,
+## dash, grab and throw; corpses that play their death and sink.
+
+const CREEP_SCENE := preload("res://enemies/creep.tscn")
+const BRUTE_SCENE := preload("res://enemies/brute.tscn")
+const PLAYER_SCENE := preload("res://player/player.tscn")
+const TARGET_HP := 1000.0
+
+
+## Stand-in for the player: a body with Health and a Hurtbox, the enemies' target.
+class TargetStub:
+	extends StaticBody3D
+
+	var health: Health
+	var hurtbox: Hurtbox
+
+	func _init() -> void:
+		add_to_group(&"player")
+		collision_layer = Layers.PLAYER_BODY
+		collision_mask = 0
+		add_child(_capsule())
+		health = Health.new()
+		health.name = "Health"
+		health.max_hp = TARGET_HP
+		add_child(health)
+		hurtbox = Hurtbox.new()
+		hurtbox.name = "Hurtbox"
+		hurtbox.health = health
+		hurtbox.collision_layer = Layers.PLAYER_HURTBOX
+		hurtbox.collision_mask = 0
+		hurtbox.add_child(_capsule())
+		add_child(hurtbox)
+
+	func _capsule() -> CollisionShape3D:
+		var shape := CapsuleShape3D.new()
+		shape.radius = 0.4
+		shape.height = 1.8
+		var collider := CollisionShape3D.new()
+		collider.shape = shape
+		collider.position.y = 0.9
+		return collider
+
+
+var _world: Node3D
+
+
+func _begin() -> void:
+	_world = Node3D.new()
+	add_node(_world)
+
+
+func cleanup() -> void:
+	Input.action_release(&"dash")
+	super.cleanup()
+
+
+func _target(at: Vector3) -> TargetStub:
+	var stub := TargetStub.new()
+	stub.position = at
+	_world.add_child(stub)
+	return stub
+
+
+func _spawn(scene: PackedScene, at: Vector3, target: Node3D, elite: bool = false) -> Enemy:
+	var enemy := scene.instantiate() as Enemy
+	enemy.setup(target, null)
+	if elite:
+		enemy.make_elite()
+	enemy.position = at
+	_world.add_child(enemy)
+	return enemy
+
+
+func _look(character: Node) -> CharacterVisual:
+	var look := character.get_node_or_null(^"Visual/Look") as CharacterVisual
+	return look if look != null else character.get_node_or_null(^"Look") as CharacterVisual
+
+
+func _wait(condition: Callable, frames_max: int) -> bool:
+	for i in frames_max:
+		if condition.call():
+			return true
+		await physics_frames(1)
+	return condition.call()
+
+
+## Where the playing clip is, in its own seconds.
+func _at(look: CharacterVisual) -> float:
+	return look.animation_player.current_animation_position
+
+
+func test_the_creep_winds_up_thrusts_and_comes_back() -> bool:
+	_begin()
+	var target := _target(Vector3(0.0, 0.0, -1.6))
+	var creep := _spawn(CREEP_SCENE, Vector3.ZERO, target) as Creep
+	var look := _look(creep) as CreepLook
+	check(look != null, "the creep's look is a CreepLook")
+	check(await _wait(func() -> bool: return creep.state == Creep.State.WINDUP, 30), "the creep winds up")
+	await physics_frames(3)
+	check_eq(look.current_action(), CreepLook.ATTACK, "the windup is Thrust_Slash")
+	var windup_at := _at(look)
+	check(windup_at > 0.0 and windup_at < CreepLook.WINDUP_END, "its first part, the blade drawn back: %.2f" % windup_at)
+	check(await _wait(func() -> bool: return creep.state == Creep.State.LUNGE, 40), "the creep lunges")
+	await physics_frames(2)
+	var lunge_at := _at(look)
+	check(lunge_at > CreepLook.WINDUP_END + 0.02 and lunge_at <= CreepLook.LUNGE_END, "the lunge is the thrust, playing: %.2f" % lunge_at)
+	check(await _wait(func() -> bool: return creep.state == Creep.State.RECOVERY, 40), "then it rests")
+	await physics_frames(2)
+	check(_at(look) >= CreepLook.LUNGE_END, "the way back after the thrust: %.2f" % _at(look))
+	return true
+
+
+func test_a_stunned_creep_falls_and_gets_up() -> bool:
+	_begin()
+	var creep := _spawn(CREEP_SCENE, Vector3.ZERO, null) as Creep
+	await physics_frames(2)
+	var look := _look(creep)
+	creep.stun(0.6)
+	await physics_frames(2)
+	check_eq(look.current_action(), CreepLook.HIT, "stunned: knocked down (BeHit_FlyUp)")
+	check(_at(look) >= CreepLook.FALL_FROM, "from where it falls, not the flight up: %.2f" % _at(look))
+	await seconds(0.45)
+	check_eq(look.current_action(), CreepLook.HIT, "it lies while the stun lasts")
+	await seconds(0.3)
+	check_eq(look.current_action(), "", "and is up when the stun is over")
+	return true
+
+
+func test_held_and_thrown_creep() -> bool:
+	_begin()
+	var player := PLAYER_SCENE.instantiate() as Player
+	_world.add_child(player)
+	player.set_aim_override(Vector3.FORWARD)
+	var creep := _spawn(CREEP_SCENE, Vector3(0.0, 0.0, -1.2), null) as Creep
+	await physics_frames(3)
+	var grab := player.get_node(^"WeaponMount/Grab") as Grab
+	var hero := _look(player) as HeroLook
+	var look := _look(creep)
+	check(grab.try_grab(), "the hero grabs the creep")
+	await physics_frames(2)
+	check_eq(look.current_action(), CreepLook.HIT, "held: it hangs limp")
+	check(not look.animation_player.is_playing(), "a still pose")
+	check_eq(hero.current_action(), HeroLook.PUNCH, "the hero holds it out")
+	check_near(hero.animation_player.current_animation_position, HeroLook.ARM_OUT_AT, "a frame with the arm out", 0.02)
+	check(not hero.animation_player.is_playing(), "held still")
+	grab.press()
+	check(await _wait(func() -> bool: return creep.is_thrown(), 10), "the throw")
+	await physics_frames(2)
+	check(look.animation_player.is_playing() and look.current_action() == CreepLook.HIT, "thrown: it flies")
+	check(hero.current_action() == HeroLook.PUNCH and hero.animation_player.current_animation_position >= HeroLook.THROW.x, "the hero shoves it away")
+	return true
+
+
+func test_the_brute_crouches_and_slams_without_elbow_strike() -> bool:
+	_begin()
+	var target := _target(Vector3(0.0, 0.0, -2.0))
+	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
+	var look := _look(brute) as BruteLook
+	check(look != null, "the brute's look is a BruteLook")
+	var clips: Dictionary[String, bool] = {}
+	check(await _wait(func() -> bool: return brute.state == Brute.State.TELEGRAPH, 30), "the circle is wound up")
+	await seconds(0.6)
+	clips[look.current_animation()] = true
+	check(look.pose.x < 0.92 and look.pose.y > 0.08, "it crouches and leans in: %s" % look.pose)
+	check(look.model.scale.y < look.model.scale.x * 0.95, "the model is squashed")
+	check(await _wait(func() -> bool: return brute.state == Brute.State.RECOVERY, 30), "the slam")
+	await physics_frames(3)
+	clips[look.current_animation()] = true
+	check(look.pose.x > 1.0, "it rises sharply: %s" % look.pose)
+	await seconds(0.1)
+	check(look.pose.y > 0.25, "then slams the body down: %s" % look.pose)
+	await seconds(0.7)
+	clips[look.current_animation()] = true
+	check_near(look.pose.y, 0.0, "and is up again", 0.05)
+	check(not clips.has("Elbow_Strike"), "Elbow_Strike is never played: %s" % clips.keys())
+	return true
+
+
+func test_the_brute_leans_back_thrusts_and_stays_jammed() -> bool:
+	_begin()
+	var target := _target(Vector3(0.0, 0.0, -5.0))
+	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
+	var look := _look(brute) as BruteLook
+	check(await _wait(func() -> bool: return brute.state == Brute.State.PISTON, 30), "the piston is wound up")
+	await seconds(0.7)
+	check(look.pose.y < -0.15, "it leans back: %s" % look.pose)
+	check(look.model.position.z > 0.05, "pulled back against its facing")
+	check(await _wait(func() -> bool: return brute.state == Brute.State.JAMMED, 30), "the blow")
+	await seconds(0.3)
+	check(look.pose.y > 0.25 and look.pose.z > 0.25, "thrust forward and bent: %s" % look.pose)
+	check(look.model.position.z < -0.25, "pushed along its facing")
+	return true
+
+
+func test_an_elite_on_a_model_loses_the_bar() -> bool:
+	_begin()
+	var creep := _spawn(CREEP_SCENE, Vector3.ZERO, null, true)
+	await physics_frames(3)
+	var bar := creep.get_node_or_null(^"Visual/Augmentation") as Node3D
+	check(bar != null, "the elite has its bar (the capsule's mark)")
+	if bar != null:
+		check(not bar.visible, "with the model the bar is hidden: gold spot, size, caption")
+	return true
+
+
+func test_a_dead_creep_leaves_a_corpse_that_sinks() -> bool:
+	_begin()
+	var creep := _spawn(CREEP_SCENE, Vector3(1.0, 0.0, 0.0), null) as Creep
+	await physics_frames(2)
+	creep.health.apply_hit(HitInfo.make(999.0, HitInfo.KIND_MELEE))
+	await physics_frames(2)
+	check(not is_instance_valid(creep), "the creep is gone")
+	var corpse := _world.get_node_or_null(^"Corpse") as Node3D
+	check(corpse != null, "its body stays as a corpse")
+	if corpse == null:
+		return true
+	check(corpse.global_position.distance_to(Vector3(1.0, 0.0, 0.0)) < 0.1, "where it died")
+	check(corpse.is_in_group(CharacterVisual.CORPSES_GROUP), "known as a corpse")
+	check(corpse.find_children("*", "CollisionObject3D", true, false).is_empty(), "a corpse is no body: nothing collides")
+	var player := corpse.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+	check_eq(String(player.current_animation), "BeHit_FlyUp", "it plays its death")
+	await seconds(1.5)
+	check(is_instance_valid(corpse) and corpse.position.y > -0.05, "lies a moment")
+	await seconds(1.0)
+	check(not is_instance_valid(corpse), "then sinks and is gone")
+	return true
+
+
+func test_no_corpse_down_the_shaft() -> bool:
+	_begin()
+	var creep := _spawn(CREEP_SCENE, Vector3.ZERO, null) as Creep
+	await physics_frames(2)
+	creep.health.apply_hit(HitInfo.make(999.0, HitInfo.KIND_MELEE, null, Vector3.ZERO, 0.0, Enemy.SHAFT_TAG))
+	await physics_frames(2)
+	check(_world.get_node_or_null(^"Corpse") == null, "a fall down the shaft leaves nothing")
+	return true
+
+
+func test_the_brute_dies_on_its_dead_clip() -> bool:
+	_begin()
+	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, null)
+	await physics_frames(2)
+	brute.health.apply_hit(HitInfo.make(9999.0, HitInfo.KIND_MELEE))
+	await physics_frames(2)
+	var corpse := _world.get_node_or_null(^"Corpse") as Node3D
+	check(corpse != null, "the brute leaves a corpse")
+	if corpse != null:
+		var player := corpse.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+		check_eq(String(player.current_animation), "Dead", "on the Dead clip")
+	return true
+
+
+func test_the_hero_punches_through_its_combo() -> bool:
+	_begin()
+	var player := PLAYER_SCENE.instantiate() as Player
+	_world.add_child(player)
+	player.set_aim_override(Vector3.RIGHT)
+	await physics_frames(2)
+	var fists := player.get_node(^"WeaponMount/Fists") as Fists
+	var look := _look(player) as HeroLook
+	check(look != null, "the hero's look is a HeroLook")
+	var seen: Array[float] = []
+	for step in 3:
+		check(await _wait(func() -> bool: return fists.try_swing(), 60), "punch %d" % (step + 1))
+		await physics_frames(1)
+		check_eq(look.current_action(), HeroLook.PUNCH, "punch %d plays the combo" % (step + 1))
+		var at := _at(look)
+		seen.append(at)
+		check(at >= HeroLook.PUNCHES[step].x - 0.01 and at <= HeroLook.PUNCHES[step].y, "punch %d is its own part: %.2f" % [step + 1, at])
+	check_near(look.rotation.y, atan2(-1.0, 0.0), "punching, it faces where it aims", 0.01)
+	return true
+
+
+func test_the_hero_rolls_on_a_dash() -> bool:
+	_begin()
+	var player := PLAYER_SCENE.instantiate() as Player
+	_world.add_child(player)
+	await physics_frames(2)
+	var look := _look(player)
+	Input.action_press(&"dash")
+	check(await _wait(func() -> bool: return player.is_dashing(), 6), "the dash")
+	Input.action_release(&"dash")
+	await physics_frames(1)
+	check_eq(look.current_action(), HeroLook.ROLL, "a dash is a roll")
+	check(_at(look) >= HeroLook.ROLL_FROM, "from the dive: %.2f" % _at(look))
+	await seconds(0.5)
+	check_eq(look.current_action(), "", "and over after it")
+	return true

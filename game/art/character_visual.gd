@@ -18,6 +18,10 @@
 ## frame of the walk (no model has an idle), a walk or a run is played at the
 ## speed it is made for. A subclass drives what else the character does
 ## (_drive()) through play_action() and the pose helpers.
+##
+## Death: with a `death_animation` the model stays where the character died as a
+## corpse (a plain node beside it, nothing of the gameplay), plays it, lies a
+## moment and sinks into the floor. A fall down the shaft leaves no corpse.
 class_name CharacterVisual
 extends Node3D
 
@@ -62,6 +66,15 @@ const SPOT_COLOR_ELITE := Color(0.85, 0.65, 0.15)
 @export var mirror_mesh: NodePath = NodePath()
 ## How much of the copied look shows over the model.
 const MIRROR_ALPHA := 0.7
+## The clip of death, from `death_from` seconds of it. Empty: no corpse.
+@export var death_animation: String = ""
+@export var death_from: float = 0.0
+## The corpse lies this long after its clip, then sinks this deep in this time.
+const CORPSE_LINGER := 0.8
+const CORPSE_SINK := 0.8
+const CORPSE_SINK_SEC := 0.6
+## Every corpse is in this group: whoever looks over the scene can tell it from a character.
+const CORPSES_GROUP := &"corpses"
 
 var model: Node3D
 var animation_player: AnimationPlayer
@@ -80,6 +93,9 @@ var anim_phase: float = 0.0
 var _meshes: Array[MeshInstance3D] = []
 var _action: String = ""
 var _action_left: float = 0.0
+## Seconds of the action's part still to play, and where that part ends in its clip.
+var _action_play_left: float = 0.0
+var _action_to: float = 0.0
 var _moving: bool = false
 var _running: bool = false
 var _flash_left: float = 0.0
@@ -104,6 +120,8 @@ func _ready() -> void:
 		if host != null and host.get(&"is_elite") == true:
 			spot_color = SPOT_COLOR_ELITE
 		_build_spot()
+		# The character adds parts of its capsule in its own _ready (the bar of an elite).
+		_hide_capsule.call_deferred()
 	set_process(has_model())
 
 
@@ -115,6 +133,12 @@ func _process(delta: float) -> void:
 	_drive(delta)
 	if not _action.is_empty():
 		_action_left -= delta
+		if _action_play_left > 0.0:
+			_action_play_left -= delta
+			# The part is played: its last frame is held for the rest of the action.
+			if _action_play_left <= 0.0 and _action_left > 0.0:
+				animation_player.seek(_action_to, true)
+				animation_player.pause()
 		if _action_left <= 0.0:
 			_end_action()
 	elif _freeze_left >= 0.0:
@@ -167,6 +191,8 @@ func play_action(action_name: String, duration: float = -1.0, from_sec: float = 
 	var speed := 1.0 if duration <= 0.0 else span / duration
 	_action = action_name
 	_action_left = span / speed + maxf(hold_sec, 0.0)
+	_action_play_left = span / speed
+	_action_to = end
 	_freeze_left = -1.0
 	animation_player.speed_scale = speed
 	if animation_player.assigned_animation == action_name:
@@ -183,6 +209,7 @@ func hold_pose(action_name: String, at_sec: float) -> bool:
 		return false
 	_action = action_name
 	_action_left = INF
+	_action_play_left = 0.0
 	_freeze_left = -1.0
 	animation_player.speed_scale = 1.0
 	animation_player.play(action_name, BLEND_SEC)
@@ -227,6 +254,7 @@ func _drive(_delta: float) -> void:
 func _end_action() -> void:
 	_action = ""
 	_action_left = 0.0
+	_action_play_left = 0.0
 	_apply_movement(true)
 
 
@@ -301,20 +329,59 @@ func _take_model(scene: Node3D) -> void:
 	_flash_material.albedo_color = Color(1.0, 1.0, 1.0, 0.85)
 	_flash_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	if host != null:
-		for path in capsule_parts:
-			var part := host.get_node_or_null(path) as Node3D
-			if part != null:
-				part.visible = false
+		_hide_capsule()
 		if not mirror_mesh.is_empty():
 			_mirror = host.get_node_or_null(mirror_mesh) as MeshInstance3D
 		var health := host.get_node_or_null(^"Health") as Health
 		if health != null:
 			health.damaged.connect(_on_damaged)
+			health.died.connect(_on_died)
 	_apply_movement(true)
+
+
+func _hide_capsule() -> void:
+	if host == null or not has_model():
+		return
+	for path in capsule_parts:
+		var part := host.get_node_or_null(path) as Node3D
+		if part != null:
+			part.visible = false
 
 
 func _on_damaged(_hit: HitInfo) -> void:
 	flash()
+
+
+## The model leaves the dying character as a corpse; see the top of the file.
+func _on_died(hit: HitInfo) -> void:
+	if not has_model() or death_animation.is_empty() or not animation_player.has_animation(death_animation):
+		return
+	if hit != null and hit.tag == Enemy.SHAFT_TAG:
+		return
+	var place := host.get_parent() if host != null else null
+	if place == null:
+		return
+	var corpse := Node3D.new()
+	corpse.name = "Corpse"
+	corpse.add_to_group(CORPSES_GROUP)
+	place.add_child(corpse)
+	corpse.global_transform = model.global_transform
+	_set_overlay(null)
+	model.reparent(corpse, true)
+	var clip := animation_player.get_animation(death_animation)
+	animation_player.speed_scale = 1.0
+	animation_player.play(death_animation, BLEND_SEC)
+	animation_player.seek(death_from, true)
+	var sink := corpse.create_tween()
+	sink.tween_interval(maxf(clip.length - death_from, 0.0) + CORPSE_LINGER)
+	sink.tween_property(corpse, ^"position:y", corpse.position.y - CORPSE_SINK, CORPSE_SINK_SEC)
+	sink.tween_callback(corpse.queue_free)
+	if spot != null:
+		spot.visible = false
+	model = null
+	animation_player = null
+	_meshes.clear()
+	set_process(false)
 
 
 ## The own flash first, else the look the capsule wears now, else nothing.
