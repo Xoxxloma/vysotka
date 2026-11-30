@@ -1,0 +1,16 @@
+{
+  "id": "01a22e90-bfdb-761a-ba08-277ef8015234",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A skinny fast cyberpsycho runner from the lowest tier of a Soviet megablock in the year 2146, small and light, far thinner than an adult man: emaciated bare grey torso with visible ribs, torn padded trousers, bare feet with steel spring-blade shins for sprinting, long thin arms ending in short rusty blades instead of fingers, low forward-leaning sprinting pose, head down. Red glow only on the eyes and the knee joints. Full body, seen from above at a high three-quarter angle, single character, plain dark background. Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy black shadows. Red is used only as a signal color for augmentations and eyes. Bold flat shapes, clean readable materials, exaggerated proportions, thin glowing red rim light outlining the character silhouette. Ink outlines, minimal fine detail, strong silhouette readable from far away.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796077568260,
+  "started_at": 1796077568278,
+  "finished_at": 1796077599714,
+  "expires_at": 1796336799714,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e90-bfdb-761a-ba08-277ef8015234_0.png?Expires=1796336799&Signature=RZ~adrxsPgLHVwF8pHu6dHDpAFKXU4Gi0bn7yqwp9ARJI1UnDx5sYxgMVs~Uh4OhyBTFS-PMXiPCMNrMJ87pUMZw2qd98o3VmK7w0TOlP11c4QXSPWzLlqe5Dgo8VfKgP8n9fXiok72jwM~riT7d4drquZcJH4EBKAJZHOxOxEtixYrGqkN4RGe~a0tjuGqF4Wx6TvUy9Jp7WGEm20tBxLFQV7--uJ9ll~BxG6b4BfgA3ix3egsaafNOl4IUGLhD~dVBUFqpG5prYUgFyuHinp~Gzm2qQoC2Nx3d2m9ES~2SH22ZSLnAKb9fi4zsgUslwL21~xSZMPAJAyujXx4Fag__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

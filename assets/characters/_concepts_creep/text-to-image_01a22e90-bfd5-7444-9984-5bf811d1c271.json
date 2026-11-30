@@ -1,0 +1,16 @@
+{
+  "id": "01a22e90-bfd5-7444-9984-5bf811d1c271",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A small wiry cyberpsycho from the lowest tier of a Soviet megablock in the year 2146, half the bulk of a grown man: hunched almost on all fours like a starving dog, ragged torn quilted jacket hanging off bony shoulders, shaved head with crude metal staples, a homemade steel jaw brace, long thin arms with filed steel claws, poised to pounce. Red glow only on the eyes and the jaw brace. Full body, seen from above at a high three-quarter angle, single character, plain dark background. Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy black shadows. Red is used only as a signal color for augmentations and eyes. Bold flat shapes, clean readable materials, exaggerated proportions, thin glowing red rim light outlining the character silhouette. Ink outlines, minimal fine detail, strong silhouette readable from far away.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796077568210,
+  "started_at": 1796077568225,
+  "finished_at": 1796077599065,
+  "expires_at": 1796336799065,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e90-bfd5-7444-9984-5bf811d1c271_0.png?Expires=1796336799&Signature=jzJwYVHKfRT8UR2C5~kga07GyTlL3yBlRWi4XdW~jk9~AD-Bs~r3Uqgm0qIWSoD9u7gofC8~N4RMy~LqTGKfkYRQQzWYqoxmrX1i0yLcu8KiUu88-bfJg3W~yiqDIvA3ev9DPbqyGFhKUvi8NJUd2BvkJQsF8CAW~BKZsbf72z5UUQh2E9YDde1nYJc8FmCOLG-qQtMskUH9pRLsfDdFyyD6ZtgxfPqJH2eYVbnWZ50oMHY-NhT~eSjkOrFWG3brBGrlAdCbtelhGJ~H~BHnfX3~EpSVMZFPnXd9NG8OucD6rekPR5BJDfOTi7RMImfgdUO2iiHev6ryTCF92sIXcg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

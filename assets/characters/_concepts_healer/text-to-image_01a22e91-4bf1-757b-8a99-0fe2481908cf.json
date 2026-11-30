@@ -1,0 +1,16 @@
+{
+  "id": "01a22e91-4bf1-757b-8a99-0fe2481908cf",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A hunched small cyberpsycho field medic from the lowest tier of a Soviet megablock in the year 2146: grey rubberized medical apron, a round Soviet surgical lamp grafted into his chest projecting a wide pale green healing ray, thin arms with syringes strapped along the forearms, a cracked medic helmet with a faded cross scratched off. Timid, cowering, clearly a support unit. Red glow only on the eyes. Pale green only on the lamp and its ray. Full body, seen from above at a high three-quarter angle, single character, plain dark background. Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy black shadows. Red is used only as a signal color for augmentations and eyes. Bold flat shapes, clean readable materials, exaggerated proportions, thin glowing red rim light outlining the character silhouette. Ink outlines, minimal fine detail, strong silhouette readable from far away.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796077604085,
+  "started_at": 1796077604095,
+  "finished_at": 1796077633602,
+  "expires_at": 1796336833602,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e91-4bf1-757b-8a99-0fe2481908cf_0.png?Expires=1796336833&Signature=pgHYvPEWajRRRl-SBA3cSP9qLSsHK20hN728W6hjJP6PDvm53vhlteMbG7VolsKFG8WWNVyNqnETjHq0szL8aZKteLmdfrYfjPE1JJWy-MVEJnVNDjtFWVO~Ax~YCRUafLzNz3kYvARnsDhBwsfaq80cQhxfy3rFX3JUjYNR~2SBmFe3NULz-B6j1qI296quXiB6G8DKM9l1d61~eKEy5v7DjwVEI8GMJyynEeTBH0CTlsPg0Aoql9lgD5X4UQLrsOAS3cFkYi9NJjZE-iViHvaGm5h~GupbEL28DHA5MmL0T9J7FjbeiYgVYiP6ZD~YeBrbzEm4PsW6YZ9vtvyiHw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

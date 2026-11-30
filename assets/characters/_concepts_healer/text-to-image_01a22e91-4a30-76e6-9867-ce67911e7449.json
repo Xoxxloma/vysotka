@@ -1,0 +1,16 @@
+{
+  "id": "01a22e91-4a30-76e6-9867-ce67911e7449",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A gaunt cyberpsycho nurse-healer from the lowest tier of a Soviet megablock in the year 2146: tall thin figure in a torn grey surgical gown, holding a tall steel IV pole like a staff with several glass drip bottles of glowing pale green fluid, many long rubber tubes trailing from the bottles that end in needles, one tube sending a faint pale green beam forward. Cowering posture, keeps behind others. Red glow only on the eyes. Pale green only on the fluid and the beam. Full body, seen from above at a high three-quarter angle, single character, plain dark background. Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy black shadows. Red is used only as a signal color for augmentations and eyes. Bold flat shapes, clean readable materials, exaggerated proportions, thin glowing red rim light outlining the character silhouette. Ink outlines, minimal fine detail, strong silhouette readable from far away.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796077603612,
+  "started_at": 1796077603626,
+  "finished_at": 1796077631899,
+  "expires_at": 1796336831899,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e91-4a30-76e6-9867-ce67911e7449_0.png?Expires=1796336831&Signature=gLfxKjaOKRmtS37UG7aZUCg32AO~X59D9RwkHrcDRNhwJgch-E-ATFbgVD4uH06OqpgWSqLBu48OzqMceAH95kpK-oKEV100RKiOwvAX9jSUqHkZVcpf2vhsOZkpiiVoP8F2ft1NlPYeNKkghyN8eWUB2-x2U-BS5w6pnqAgm0wIB0tXp-9sp0t--Nsune5eV0i712NpKxLmQfsa588Frgk1GWrmqX1MG3xFW3n7ErxgzjUIqVX5fIVzozdcdTORPH89YJXC01ChI95OrVZbKgF~221H0xESnf-EIYEchhn8NmSasPreOSm2qzuZQVmAhpdSEHphEKOHHc8R~xOixA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

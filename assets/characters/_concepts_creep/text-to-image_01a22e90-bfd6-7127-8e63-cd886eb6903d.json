@@ -1,0 +1,16 @@
+{
+  "id": "01a22e90-bfd6-7127-8e63-cd886eb6903d",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A thin fast teenage cyberpsycho from the lowest tier of a Soviet megablock in the year 2146, short and light: oversized torn grey hooded tracksuit, hood up, gaunt face, one forearm replaced by a long sharpened strip of scrap steel, the other hand wrapped in dirty tape, running sneakers taped together, mid-sprint lunging pose. Red glow only on the eyes and the blade's cheap servo. Full body, seen from above at a high three-quarter angle, single character, plain dark background. Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy black shadows. Red is used only as a signal color for augmentations and eyes. Bold flat shapes, clean readable materials, exaggerated proportions, thin glowing red rim light outlining the character silhouette. Ink outlines, minimal fine detail, strong silhouette readable from far away.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796077568293,
+  "started_at": 1796077568326,
+  "finished_at": 1796077596780,
+  "expires_at": 1796336796780,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e90-bfd6-7127-8e63-cd886eb6903d_0.png?Expires=1796336796&Signature=YQjzAXQbjBR~ZX4pW~fLFspS~gWvCGInuYFNuOOnydLqAm3ynxUPNQ8rGH03B5-hIOtIaqozaxHO7is7PAGlp4Eu62t6yOuZAV8KVyuAecx1CF1Bw9SrasyYy2SQHfh9~5gX80Nl9iNZgMUY93tXdX9gmLWYnnaM3SMArTz0-lscn1u4P3QHJpxoRqc83zaYc~cNjF~~ywJj4ydm8ZpBw5kzOrsUBkpblBo8C7LvLPACss3jm9xx8cVBcjNagMlYVLwb9Oe9W4k5Mn-fVB9bJSTj40Eixk3fCxxmeOoPlTeEqwgXP03H2Bytpo6CVwRe0NFtoOT6dKRF7K6scgw5ig__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
