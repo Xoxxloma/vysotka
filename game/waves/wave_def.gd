@@ -8,6 +8,9 @@ extends Resource
 ## `wave/next_at_alive_share`). next_alive_max >= 0: once no more than that many
 ## of this wave are alive, none of them of a scene in `next_without`.
 @export var next_share: float = -1.0
+## The enemies come in from the world (task 2, rules §8): through the room's ways
+## in (Arena.entry_points), not from marks on the floor.
+@export var from_world: bool = false
 @export var next_alive_max: int = -1
 @export var next_without: Array[PackedScene] = []
 

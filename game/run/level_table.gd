@@ -353,6 +353,7 @@ static func _task2_room(level: int, index: int, info: Dictionary) -> Dictionary:
 	info["waves"] = waves
 	info["wave_rules"] = rules
 	info["scaled"] = false
+	info["from_world"] = true
 	return info
 
 

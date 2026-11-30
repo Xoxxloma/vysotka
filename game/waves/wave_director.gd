@@ -35,6 +35,11 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	## Task 2 (rules §8): the third wave of the stream comes at no more than 3 of the
 	## second alive; with a shooter among them it waits no longer than this.
 	&"wave/shooter_grace": 3.0,
+	## Task 2 (rules §8): an enemy coming in from the world is announced at its way
+	## in this long before it steps out, never at a way in nearer to the target than
+	## wave/entry_min_distance.
+	&"wave/entry_warning": 1.0,
+	&"wave/entry_min_distance": 4.0,
 }
 ## Why a wave began (last_start_reason): the first wave of the room, the wave
 ## before it died, or the wave before it ran out of `wave/timeout`.
@@ -48,6 +53,11 @@ const ENEMY_RADIUS := 0.5
 const SPREAD_TRIES := 8
 ## On every enemy it spawns: the PackedScene it was made from.
 const SCENE_META := &"wave_scene"
+## Enemies sent through one way in come this far apart.
+const ENTRY_STAGGER := 0.4
+const OPPOSITE_WALLS: Dictionary[StringName, StringName] = {
+	&"north": &"south", &"south": &"north", &"east": &"west", &"west": &"east",
+}
 
 ## Where enemies are added. Empty: they become children of the director.
 @export var spawn_parent: Node
@@ -71,8 +81,11 @@ var _wave_members: Array[Node3D] = []
 var _wave_size: int = 0
 var _wave_time: float = 0.0
 var _beat_left: float = 0.0
-## Enemies of a wave that come later (WaveEntry.delay): {wave, time, scene, elite, apart}.
+## Enemies of a wave that come later (WaveEntry.delay): {wave, time, scene, elite, apart};
+## the ones sent through a way in also {way, due}: they step in at `due` on the room clock.
 var _pending: Array[Dictionary] = []
+## Seconds since start(): the clock of the ways in, which a new wave does not reset.
+var _room_time: float = 0.0
 ## The wave time its alive count first fell to next_alive_max; -1: not yet.
 var _low_since: float = -1.0
 
@@ -105,6 +118,7 @@ func start(
 		_target_health.died.connect(_on_target_died)
 	_state = State.FIGHTING
 	_wave_time = 0.0
+	_room_time = 0.0
 	if wave_count > 0:
 		_begin_wave(0, REASON_START)
 	else:
@@ -138,6 +152,7 @@ func advance(delta: float) -> void:
 				_state = State.TARGET_DEAD
 				return
 			_wave_time += delta
+			_room_time += delta
 			_drop_freed_enemies()
 			_spawn_pending()
 			var is_last := wave_index >= wave_count - 1
@@ -281,8 +296,99 @@ func _spawn_wave(wave: WaveDef) -> void:
 			scenes.append(entry.scene)
 			elites.append(elite)
 			apart.append(entry.apart)
+	if wave.from_world and _send_through_ways_in(scenes, elites, apart, wave_index):
+		_wave_size = scenes.size() + later
+		return
 	_place(scenes, elites, apart)
 	_wave_size = _wave_members.size() + later
+
+
+## The ways in of the room the enemies may come through now: not nearer to the
+## target than `wave/entry_min_distance` (with none, the farthest one), in a seeded
+## random order. Empty when the room has none.
+func _ways_in() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if _arena == null or not _arena.has_method(&"entry_points"):
+		return out
+	var all: Array[Dictionary] = _arena.call(&"entry_points")
+	var target_at := _target.global_position
+	var far_enough := _tuned(&"wave/entry_min_distance")
+	var farthest := -1
+	var farthest_distance := -1.0
+	for index in all.size():
+		var at: Vector3 = all[index]["at"]
+		var distance := Vector2(at.x - target_at.x, at.z - target_at.z).length()
+		if distance >= far_enough:
+			var way := all[index].duplicate()
+			way["index"] = index
+			out.append(way)
+		if distance > farthest_distance:
+			farthest_distance = distance
+			farthest = index
+	if out.is_empty() and farthest >= 0:
+		var way := all[farthest].duplicate()
+		way["index"] = farthest
+		out.append(way)
+	for i in range(out.size() - 1, 0, -1):
+		var j := _rng.randi_range(0, i)
+		var swap := out[i]
+		out[i] = out[j]
+		out[j] = swap
+	return out
+
+
+## Sends the enemies of wave `member_of` through the room's ways in: each way is
+## lit `wave/entry_warning` before its first one steps out, the ones that share a
+## way come ENTRY_STAGGER apart, the `apart` ones come from opposite walls. False
+## (and nothing done) when the room has no ways in.
+func _send_through_ways_in(scenes: Array[PackedScene], elites: Array[bool], apart: Array[bool], member_of: int) -> bool:
+	if scenes.is_empty():
+		return true
+	var ways := _ways_in()
+	if ways.is_empty():
+		return false
+	var opposite := _opposite_pair(ways)
+	var warning := _tuned(&"wave/entry_warning")
+	var used: Dictionary[int, int] = {}
+	var next_way := 0
+	var apart_count := 0
+	for i in scenes.size():
+		var way: Dictionary
+		if apart[i]:
+			way = opposite[apart_count % 2]
+			apart_count += 1
+		else:
+			way = ways[next_way % ways.size()]
+			next_way += 1
+		var index: int = way["index"]
+		var queued: int = used.get(index, 0)
+		used[index] = queued + 1
+		_pending.append({
+			"wave": member_of, "time": 0.0, "due": _room_time + warning + queued * ENTRY_STAGGER,
+			"scene": scenes[i], "elite": elites[i], "apart": apart[i], "way": way,
+		})
+	for index: int in used:
+		_arena.call(&"announce_entry", index, warning + (used[index] - 1) * ENTRY_STAGGER)
+	return true
+
+
+## Two ways in on opposite walls, as far apart as there are; with no such pair,
+## the two farthest apart (the one twice when alone).
+static func _opposite_pair(ways: Array[Dictionary]) -> Array[Dictionary]:
+	var best: Array[Dictionary] = [ways[0], ways[0]]
+	var best_distance := -1.0
+	var any_opposite := false
+	for a in ways.size():
+		for b in range(a + 1, ways.size()):
+			var opposite: bool = OPPOSITE_WALLS.get(ways[a].get("wall", &""), &"-") == ways[b].get("wall", &"")
+			if any_opposite and not opposite:
+				continue
+			var distance := (ways[a]["at"] as Vector3).distance_squared_to(ways[b]["at"])
+			if (opposite and not any_opposite) or distance > best_distance:
+				any_opposite = any_opposite or opposite
+				best_distance = distance
+				best = [ways[a], ways[b]]
+	return best
 
 
 ## Puts the enemies on the spawn points in turn, the ones that share a point
@@ -316,6 +422,13 @@ func _place(scenes: Array[PackedScene], elites: Array[bool], apart: Array[bool])
 			_wave_members.append(enemy)
 
 
+## One enemy out of a way in: it stands at the way and walks in (Enemy.enter_from).
+func _step_in(scene: PackedScene, elite: bool, way: Dictionary) -> void:
+	var enemy := _spawn_enemy(scene, way["at"], elite, way)
+	if enemy != null and _alive.has(enemy) and not _wave_members.has(enemy):
+		_wave_members.append(enemy)
+
+
 ## The two of `points` farthest from each other (the one point twice when alone).
 static func _farthest_pair(points: Array[Vector3]) -> Array[Vector3]:
 	var best: Array[Vector3] = [points[0], points[0]]
@@ -333,14 +446,23 @@ static func _farthest_pair(points: Array[Vector3]) -> Array[Vector3]:
 func _spawn_pending() -> void:
 	for i in range(_pending.size() - 1, -1, -1):
 		var pending: Dictionary = _pending[i]
-		if pending["wave"] == wave_index and _wave_time < pending["time"]:
+		if pending.has("way"):
+			if _room_time < pending["due"]:
+				continue
+		elif pending["wave"] == wave_index and _wave_time < pending["time"]:
 			continue
 		_pending.remove_at(i)
 		var members_before := _wave_members.size()
 		var scenes: Array[PackedScene] = [pending["scene"]]
 		var elites: Array[bool] = [pending["elite"]]
 		var apart: Array[bool] = [pending["apart"]]
-		_place(scenes, elites, apart)
+		if pending.has("way"):
+			_step_in(pending["scene"], pending["elite"], pending["way"])
+		elif _waves[pending["wave"]].from_world and _send_through_ways_in(scenes, elites, apart, pending["wave"]):
+			# A late one of a wave from the world: its way in lights up now, it steps out after the warning.
+			continue
+		else:
+			_place(scenes, elites, apart)
 		# One of an earlier wave is no member of this one.
 		if pending["wave"] != wave_index and _wave_members.size() > members_before:
 			_wave_members.pop_back()
@@ -405,7 +527,7 @@ func _is_apart(point: Vector3, others: Array[Vector3], min_distance: float) -> b
 
 
 ## Returns the enemy, or null when the scene could not be used.
-func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool) -> Node3D:
+func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool, way: Dictionary = {}) -> Node3D:
 	var node := scene.instantiate()
 	var enemy := node as Node3D
 	if enemy == null:
@@ -424,7 +546,9 @@ func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool) -> Node3D:
 	# Placed before add_child, so physics interpolation starts at the spawn point.
 	enemy.position = parent_3d.to_local(at) if parent_3d != null else at
 	parent.add_child(enemy)
-	if enemy.has_method(&"spawn_in"):
+	if not way.is_empty() and enemy.has_method(&"enter_from"):
+		enemy.call(&"enter_from", way, _tuned(&"wave/spawn_telegraph"))
+	elif enemy.has_method(&"spawn_in"):
 		enemy.call(&"spawn_in", _tuned(&"wave/spawn_telegraph"))
 	else:
 		push_warning("WaveDirector: %s has no spawn_in(duration)" % enemy.name)

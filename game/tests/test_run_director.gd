@@ -917,11 +917,24 @@ func test_main_scene_assembles_the_run() -> bool:
 
 
 ## Task 2 step 4: the playtest of stage A - three rooms a level, every one a
-## fight with one door on, three waves each by the table of the stream.
+## fight with one door on, three waves each by the table of the stream; the
+## enemies come in from the world (B2): each one is at a way in when it is first
+## seen.
 func test_stage_a_three_rooms_of_the_stream() -> bool:
 	_build()
 	Tuning.add_modifier(SOURCE, &"level/rooms", Tuning.Op.SET, 3.0)
 	Tuning.add_modifier(SOURCE, &"level/waves_set", Tuning.Op.SET, 2.0)
+	var planned: Array[Dictionary] = []
+	var on_wave := func(index: int, _total: int) -> void:
+		var wave: WaveDef = (_waves.get(&"_waves") as Array)[index]
+		var roles := {}
+		for entry in wave.entries:
+			var probe := entry.scene.instantiate()
+			var role: StringName = probe.get(&"role")
+			probe.free()
+			roles[role] = roles.get(role, 0) + entry.count
+		planned.append(roles)
+	_waves.wave_started.connect(on_wave)
 	_director.begin(42)
 	for level in [1, 2]:
 		for room in [1, 2, 3]:
@@ -931,22 +944,42 @@ func test_stage_a_three_rooms_of_the_stream() -> bool:
 			check_eq([info["level"], info["room"], info["rooms"]], [level, room, 3], "%s: of three rooms" % label)
 			check_eq(info["waves"], 3, "%s: three waves" % label)
 			check(not info["choice"], "%s: no room behind two doors" % label)
+			check(_arena.entry_points().size() >= 4, "%s: the room has its ways in" % label)
 			# A second brute comes 5 s after the first: the room waits for it.
-			for step in 600:
+			var came := {}
+			var seen_ids := {}
+			var at_a_way := 0
+			var ways: Array[Vector3] = []
+			for way in _arena.entry_points():
+				ways.append(way["at"])
+			for step in 900:
 				if _director.state != RunDirector.State.FIGHT:
 					break
+				for enemy in _waves.get_enemies():
+					if seen_ids.has(enemy.get_instance_id()):
+						continue
+					seen_ids[enemy.get_instance_id()] = true
+					var role: StringName = enemy.get(&"role")
+					came[role] = came.get(role, 0) + 1
+					for way in ways:
+						if Vector2(enemy.global_position.x - way.x, enemy.global_position.z - way.z).length() < 0.6:
+							at_a_way += 1
+							break
 				_kill_wave()
 				await physics_frames(2)
-			var seen := _wave_roles.duplicate()
-			_wave_roles.clear()
+			var seen := planned.duplicate()
+			planned.clear()
 			check_eq(seen.size(), 3, "%s: every wave came" % label)
 			var table: Array = LevelTable.TASK2_ROOMS[level - 1][room - 1]
+			var wanted_in_room := {}
 			for index in mini(seen.size(), 3):
 				var wanted := {}
 				for group: Array in table[index]:
-					# Seen as the wave begins: a second brute is 5 s away still.
-					wanted[group[0]] = mini(group[1], 1) if group[0] == B else group[1]
+					wanted[group[0]] = group[1]
+					wanted_in_room[group[0]] = wanted_in_room.get(group[0], 0) + group[1]
 				check_eq(seen[index], wanted, "%s wave %d: the roles of the table" % [label, index + 1])
+			check_eq(came, wanted_in_room, "%s: every one of the table came into the room" % label)
+			check_eq(at_a_way, seen_ids.size(), "%s: each at a way in when first seen" % label)
 			if level == 2 and room == 3:
 				break
 			check_eq(_director.state, RunDirector.State.CLEARED, "%s: cleared" % label)
@@ -954,6 +987,7 @@ func test_stage_a_three_rooms_of_the_stream() -> bool:
 			await _take_door(Door.KIND_NEXT)
 	check_eq(_director.state, RunDirector.State.VICTORY, "clearing 2.3 wins the run")
 	check_eq(_rooms.size(), 6, "six rooms in all")
+	_waves.wave_started.disconnect(on_wave)
 	Tuning.remove_modifiers(SOURCE)
 	_teardown()
 	return true

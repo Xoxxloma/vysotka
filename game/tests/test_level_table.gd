@@ -385,6 +385,7 @@ func test_the_task2_waves_come_on_their_own_rules() -> bool:
 	check_near(float(rules[0].get("next_share", -1.0)), 0.5, "the second comes at half of the first")
 	check_eq(int(rules[1].get("next_alive_max", -1)), 3, "the third once no more than 3 of the second live")
 	check_eq(rules[1].get("next_without"), SHOOTER, "and none of them a shooter")
+	check(room.get("from_world", false), "the stream comes in from the world, through the ways in (B2)")
 	var second_brute := LevelTable.room(2, 3, true, 0)["waves"][2] as Array
 	var delays: Array[float] = []
 	for enemy: Dictionary in second_brute:

@@ -293,6 +293,8 @@ func _start_room(fight: bool) -> void:
 		_player.global_position = _arena.get_player_spawn()
 	_room_waves = row["waves"]
 	var waves := _make_waves(_room_waves, row.get("wave_rules", []), row.get("scaled", true))
+	for wave in waves:
+		wave.from_world = row.get("from_world", false)
 	var is_fight: bool = row["kind"] == LevelTable.FIGHT
 	_room_info = {
 		"level": run.level,
