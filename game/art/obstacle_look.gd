@@ -87,7 +87,9 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 		var kind := layout.obstacle_kind(index)
 		if kind == RoomTemplates.PILLAR or kind == CorridorTemplate.WALL:
 			# A column of the walls' concrete (or the corridor's wall): the grey box painted, up to the ceiling.
-			placed += _pillar(holder, body, rect)
+			# The corridor's walls cast no shadow of the moon: one 3 m high
+			# darkened half the corridor (the lead, after 89cdedc).
+			placed += _pillar(holder, body, rect, kind != CorridorTemplate.WALL)
 			continue
 		holder.add_child(_plinth(rect))
 		if kind == RoomTemplates.TABLE:
@@ -159,11 +161,13 @@ static func _place(holder: Node3D, name: String, centre: Vector2, cell: Vector2,
 
 
 ## A thick column: the obstacle's box painted with the walls' picture and a
-## cap of it up to PILLAR_HEIGHT. Returns 1.
-static func _pillar(holder: Node3D, body: Node3D, rect: Rect2) -> int:
+## cap of it up to PILLAR_HEIGHT; without `shadow` it casts none. Returns 1.
+static func _pillar(holder: Node3D, body: Node3D, rect: Rect2, shadow: bool = true) -> int:
 	var paint := RoomLook.wall_material()
+	var casting := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for node in body.find_children("*", "MeshInstance3D", false, false):
 		(node as MeshInstance3D).material_override = paint
+		(node as MeshInstance3D).cast_shadow = casting
 	var cap := BoxMesh.new()
 	var below := body.position.y * 2.0
 	cap.size = Vector3(rect.size.x, maxf(PILLAR_HEIGHT - below, 0.01), rect.size.y)
@@ -171,6 +175,7 @@ static func _pillar(holder: Node3D, body: Node3D, rect: Rect2) -> int:
 	top.name = "Column"
 	top.mesh = cap
 	top.material_override = paint
+	top.cast_shadow = casting
 	top.position = Vector3(rect.get_center().x, below + cap.size.y * 0.5, rect.get_center().y)
 	holder.add_child(top)
 	return 1

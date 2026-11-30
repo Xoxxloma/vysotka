@@ -52,6 +52,8 @@ const TUBE_ENERGY := 2.2
 const TUBE_REACH := 10.0
 const TUBE_LIGHT_OUT := 0.7
 const SHADOWED_TUBES := 2
+## A wall inside the room this long at least gets tubes of its own.
+const WALL_TUBE_MIN := 3.5
 ## The seed of the floor's tiles: the same floor in every room and every run.
 const FLOOR_SEED := 1952
 ## The light of the gutted flat (add_lighting()).
@@ -150,6 +152,7 @@ static func dress(arena: Arena) -> void:
 		if lamp != null:
 			lamp.queue_free()
 	_tubes(look, layout)
+	_wall_tubes(look, layout)
 	ObstacleLook.dress(layout, geometry, look)
 	ShaftLook.dress(layout, geometry, look)
 	var doors := arena.get_doors()
@@ -224,6 +227,81 @@ static func _tubes(look: Node3D, layout: RoomLayout) -> void:
 		light.shadow_enabled = index < SHADOWED_TUBES
 		light.shadow_bias = 0.15
 		look.add_child(light)
+
+
+## Neon tubes on the walls inside the room (the corridor's, kind
+## CorridorTemplate.WALL): about every TUBE_EVERY along the face of each that
+## looks into the room, none by a way in, each with its light. Without them the
+## corridor of 30 m had no lamp (the lead, after 89cdedc).
+static func _wall_tubes(look: Node3D, layout: RoomLayout) -> void:
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = Color(COLOR_COLD.r * 2.2, COLOR_COLD.g * 2.2, COLOR_COLD.b * 2.2)
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = TUBE_RADIUS
+	mesh.bottom_radius = TUBE_RADIUS
+	mesh.height = TUBE_LENGTH
+	mesh.material = glow
+	var index := 0
+	for obstacle in layout.obstacles.size():
+		if layout.obstacle_kind(obstacle) != CorridorTemplate.WALL:
+			continue
+		var rect := layout.obstacles[obstacle]
+		var along_z := rect.size.y >= rect.size.x
+		var length := rect.size.y if along_z else rect.size.x
+		if length < WALL_TUBE_MIN:
+			continue
+		for side: float in [-1.0, 1.0]:
+			# The face on this side and the way out of it.
+			var normal := Vector2(side, 0.0) if along_z else Vector2(0.0, side)
+			var face := rect.get_center() + normal * (rect.size.x if along_z else rect.size.y) * 0.5
+			if not layout.is_free(face + normal * 1.0, 0.3):
+				continue
+			var count := maxi(1, roundi(length / TUBE_EVERY))
+			for i in count:
+				var offset := -length * 0.5 + length * (float(i) + 0.5) / count
+				offset = _clear_of_ways(layout, face, normal, offset, length)
+				if is_nan(offset):
+					continue
+				var tangent := Vector2(0.0, 1.0) if along_z else Vector2(1.0, 0.0)
+				var at2 := face + tangent * offset + normal * 0.08
+				var at := Vector3(at2.x, TUBE_HEIGHT, at2.y)
+				var tube := MeshInstance3D.new()
+				tube.name = "WallTube%d" % index
+				tube.mesh = mesh
+				# Lying along the wall.
+				tube.rotation_degrees = Vector3(90.0, 0.0, 0.0) if along_z else Vector3(0.0, 0.0, 90.0)
+				tube.position = at
+				tube.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				look.add_child(tube)
+				var light := OmniLight3D.new()
+				light.name = "WallTubeLight%d" % index
+				light.position = at + Vector3(normal.x, -0.1, normal.y) * TUBE_LIGHT_OUT
+				light.light_color = COLOR_COLD
+				light.light_energy = TUBE_ENERGY
+				light.omni_range = TUBE_REACH
+				light.light_specular = 0.2
+				light.shadow_enabled = false
+				look.add_child(light)
+				index += 1
+
+
+## `offset` along the face (from its middle) moved off the ways in on it (a
+## tube over a door hid its frame); NAN when no place of the face is clear.
+static func _clear_of_ways(layout: RoomLayout, face: Vector2, normal: Vector2, offset: float, length: float) -> float:
+	var tangent := Vector2(normal.y, -normal.x).abs()
+	for shift: float in [0.0, 2.0, -2.0, 3.0, -3.0]:
+		var at := offset + shift
+		if absf(at) > length * 0.5 - TUBE_LENGTH * 0.5:
+			continue
+		var point := face + tangent * at
+		var clear := true
+		for way in layout.entry_points:
+			if way.distance_to(point) < Door.WIDTH * 0.75:
+				clear = false
+		if clear:
+			return at
+	return NAN
 
 
 ## True when a door stands within a door's width of `x` on the far wall.
