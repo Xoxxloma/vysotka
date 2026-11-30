@@ -151,7 +151,8 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 				Vector2(-11.0, -4.5), Vector2(-4.0, -3.5), Vector2(3.5, -3.5),
 				Vector2(16.5, -3.0), Vector2(14.0, 2.5), Vector2(-15.0, 2.0),
 			])
-			layout.obstacle_kinds = [PILLAR, PILLAR, PILLAR, PILLAR]
+			# The niches' blocks are of the wall (the corridor's kind), not columns.
+			layout.obstacle_kinds = [CorridorTemplate.WALL, CorridorTemplate.WALL, CorridorTemplate.WALL, CorridorTemplate.WALL]
 			layout.drops = [
 				Rect2(-19.0, 6.0, 38.0, 2.0), Rect2(-7.5, 3.5, 3.0, 2.5), Rect2(8.25, 4.0, 2.5, 2.0),
 			] as Array[Rect2]

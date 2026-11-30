@@ -113,7 +113,7 @@ func test_the_gallery_runs_along_its_edge_with_pits_and_niches() -> bool:
 		var blocks: Array[Rect2] = []
 		for index in layout.obstacles.size():
 			var rect := layout.obstacles[index]
-			if layout.obstacle_kind(index) == RoomTemplates.PILLAR and is_equal_approx(rect.position.y, -half.y):
+			if layout.obstacle_kind(index) == CorridorTemplate.WALL and is_equal_approx(rect.position.y, -half.y):
 				blocks.append(rect)
 		var niches := 0
 		for a in blocks:
