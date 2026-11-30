@@ -47,7 +47,7 @@ func test_numbers_come_from_the_rules() -> bool:
 	_enemy(CREEP_SCENE, Vector3(0.0, 0.0, -8.0), hero)
 	await physics_frames(1)
 	var expected: Dictionary[StringName, float] = {
-		&"ai/melee_tokens": 3.0, &"ai/shot_tokens": 1.0, &"ai/leap_tokens": 1.0, &"ai/circle_min": 3.0, &"ai/circle_max": 4.0,
+		&"ai/melee_tokens": 3.0, &"ai/shot_tokens": 2.0, &"ai/leap_tokens": 1.0, &"ai/circle_min": 3.0, &"ai/circle_max": 4.0,
 	}
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` is registered" % key)
@@ -171,6 +171,8 @@ func test_the_brute_takes_no_token() -> bool:
 
 
 func test_one_burst_at_a_time() -> bool:
+	# The limit itself, at one (the rules' default is two since the author's demo).
+	Tuning.add_modifier(SOURCE, &"ai/shot_tokens", Tuning.Op.SET, 1.0)
 	var hero := _hero()
 	var shooters: Array[Shooter] = [
 		_enemy(SHOOTER_SCENE, Vector3(-8.0, 0.0, 0.0), hero) as Shooter,

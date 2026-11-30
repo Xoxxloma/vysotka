@@ -17,7 +17,7 @@ const KNOBS: Dictionary[StringName, StringName] = {MELEE: &"ai/melee_tokens", SH
 ## The one place where the defaults of the ai keys live.
 const TUNING: Dictionary[StringName, float] = {
 	&"ai/melee_tokens": 3.0,
-	&"ai/shot_tokens": 1.0,
+	&"ai/shot_tokens": 2.0,
 	&"ai/leap_tokens": 1.0,
 	## A creep without a token circles the hero this far away.
 	&"ai/circle_min": 3.0,

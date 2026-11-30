@@ -1,19 +1,22 @@
-## A rivet of the shooter (rules §7, D-039): it flies straight at
-## `shooter/rivet_speed` from the muzzle and stops at the first body on its
-## way or at a wall. A body it stops at takes `shooter/rivet_damage`: the
-## player, or an enemy on the line (the Bottom hurts its own while
-## `enemy/friendly_fire` is on), the one the player holds too (the living
-## shield). The player's dash goes through it. Once fired it flies whatever
-## becomes of the shooter, and goes out with the room.
+## A rivet of the shooter (rules §7, D-039, after the author's demo): it flies
+## straight at `shooter/rivet_speed` from the muzzle, through enemies without
+## hurting them, and stops at a wall, at the player, or at the enemy the player
+## holds (the living shield); the player or the shield takes
+## `shooter/rivet_damage` (tagged SHIELD_TAG on the shield: a full burst kills a
+## creep in the hands, and the hands are free, rules §2.7). The player's dash goes through it. Once fired it
+## flies whatever becomes of the shooter, and goes out with the room.
 class_name Rivet
 extends Node3D
 
 const GROUP := &"rivets"
 const TAG := &"rivet"
+## The tag of a rivet the shield in the player's hands took: absorbed by the
+## shield, not friendly fire of the shooter (the run log tells them apart).
+const SHIELD_TAG := &"rivet_shield"
 ## Past this it has missed everything: it is gone.
 const MAX_RANGE := 40.0
-## Bodies it may pass in one step before it gives up looking (a dashing player).
-const MAX_PASSES := 6
+## Bodies it may pass in one step before it gives up looking (enemies, a dashing player).
+const MAX_PASSES := 16
 const COLOR_HOT := Color(1.0, 0.35, 0.2)
 
 var direction: Vector3 = Vector3.FORWARD
@@ -85,8 +88,9 @@ func travelled() -> float:
 	return _travelled
 
 
-## The first body or wall between `from` and `to` the rivet stops at; empty when
-## the way is clear. A dashing player is passed through.
+## The first wall, player or held enemy between `from` and `to` the rivet
+## stops at; empty when the way is clear. Enemies on their feet and a dashing
+## player are passed through.
 func first_hit(from: Vector3, to: Vector3) -> Dictionary:
 	var space := get_world_3d().direct_space_state
 	var exclude := _exclude.duplicate()
@@ -107,6 +111,8 @@ func first_hit(from: Vector3, to: Vector3) -> Dictionary:
 
 func _passes(box: Hurtbox) -> bool:
 	var owner := box.get_parent()
+	if owner is Enemy:
+		return not (owner as Enemy).is_held()
 	return owner != null and owner.has_method(&"is_dashing") and bool(owner.call(&"is_dashing"))
 
 
@@ -119,8 +125,6 @@ static func room_of(node: Node) -> Node:
 
 
 func _strike(box: Hurtbox) -> void:
-	var owner := box.get_parent()
-	if owner is Enemy and Tuning.f(&"enemy/friendly_fire", Enemy.BASE_TUNING[&"enemy/friendly_fire"]) <= 0.0:
-		return
 	var by: Node = source if is_instance_valid(source) else null
-	box.take_hit(HitInfo.make(damage, HitInfo.KIND_CONTACT, by, direction, 0.0, TAG))
+	var tag := SHIELD_TAG if box.get_parent() is Enemy else TAG
+	box.take_hit(HitInfo.make(damage, HitInfo.KIND_CONTACT, by, direction, 0.0, tag))

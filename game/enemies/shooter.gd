@@ -4,9 +4,9 @@
 ## away to keep_min (slower than the player: it can be caught); farther than
 ## keep_max, it comes back to the middle of the band.
 ##
-## To aim it needs a clear line to the target: no wall and no body in the way
-## (a rivet stops at the first one, its own cover too). With none it goes round
-## the target, within its band, to the nearest spot it sees it from. Its attack: a red aim line for
+## To aim it needs a clear line to the target: no wall in the way (its rivets
+## fly through bodies, after the author's demo). With none it goes round the
+## target, within its band, to the nearest spot it sees it from. Its attack: a red aim line for
 ## `shooter/aim`, then a flash at the muzzle and a burst of `shooter/burst`
 ## rivets (Rivet) `shooter/burst_gap` apart. The line follows the target
 ## through the aim and the burst, turning no faster than `shooter/turn_deg` a
@@ -46,8 +46,6 @@ const MUZZLE_OUT := 0.55
 ## The aim line on the floor: its width, and how far it reaches without a wall.
 const LINE_WIDTH := 0.16
 const LINE_REACH := 30.0
-## A body this near the line (beyond its radius) is in the way of the rivets.
-const LINE_CLEARANCE := 0.15
 ## Hiding: this far behind a creep, which may be this far from the shooter.
 const HIDE_BEHIND := 1.4
 const HIDE_REACH := 6.0
@@ -152,25 +150,10 @@ func reload_left() -> float:
 	return maxf(_state_left, 0.0) if state == State.RELOAD else 0.0
 
 
-## True when nothing stops a rivet from `from` to `to`: no wall, and no body of
-## an enemy (but the shooter's own) within its radius and LINE_CLEARANCE of the
-## line. The enemy the player holds does not count: it is his shield, and the
-## shooter does not step round it (the rivets go into it, rules §7).
+## True when no wall stops a rivet from `from` to `to` (bodies do not: rules §7
+## after the author's demo; the shield in the player's hands it means to hit).
 func line_is_clear(from: Vector3, to: Vector3) -> bool:
-	if not _world_hit(from, to).is_empty():
-		return false
-	var a := Vector2(from.x, from.z)
-	var b := Vector2(to.x, to.z)
-	for node: Node in get_tree().get_nodes_in_group(GROUP):
-		if node == self or node is not Enemy:
-			continue
-		var other: Enemy = node
-		if not other._takes_space() or other.is_thrown() or other.is_held():
-			continue
-		var at := Vector2(other.global_position.x, other.global_position.z)
-		if Geometry2D.get_closest_point_to_segment(at, a, b).distance_to(at) < other.body_radius + LINE_CLEARANCE:
-			return false
-	return true
+	return _world_hit(from, to).is_empty()
 
 
 func _interrupt() -> void:

@@ -30,10 +30,13 @@ const FROM_PLAYER := 5.0
 const FROM_SPAWN := 2.0
 const BETWEEN := 4.0
 const HATCH_NAME := "Hatch%d"
-const HATCH_DEPTH := 3.0
-const RIM_WIDTH := 0.12
+## The hatch's edge: the shaft's white and black, bars this wide and high.
+const HATCH_EDGE := 0.16
+const HATCH_EDGE_HEIGHT := 0.08
 const COLOR_PIT := Color(0.02, 0.02, 0.025)
-const COLOR_RIM := Color(0.75, 0.77, 0.8)
+## Its lid, hinged at the wall and left ajar: grey iron, no signal colour.
+const COLOR_LID := Color(0.58, 0.6, 0.63)
+const LID_OPEN_DEG := 35.0
 
 
 static func tuned(key: StringName) -> float:
@@ -95,7 +98,7 @@ static func build(arena: Arena, geometry: Node3D) -> void:
 	for at in layout.pipes:
 		geometry.add_child(EnvTarget.new().setup(EnvTarget.KIND_PIPE, at, layout.inward_normal(at)))
 	for index in layout.hatches.size():
-		geometry.add_child(_hatch(layout.hatches[index], index))
+		geometry.add_child(_hatch(layout.hatches[index], index, _wall_side(layout, layout.hatches[index])))
 
 
 ## True when `world_point` is over a chute hatch of `arena`.
@@ -188,9 +191,60 @@ static func _hatch_fits(layout: RoomLayout, rect: Rect2) -> bool:
 	return not rect.grow(FROM_PLAYER).has_point(layout.player_spawn)
 
 
-## A hatch: a dark pit with a light rim, and a body on the rail layer that keeps
-## walkers out (the rule of the shaft).
-static func _hatch(rect: Rect2, index: int) -> StaticBody3D:
+## The way into the room from the wall `rect` lies against.
+static func _wall_side(layout: RoomLayout, rect: Rect2) -> Vector2:
+	var half := layout.size * 0.5
+	if absf(rect.position.x + half.x) < 0.01:
+		return Vector2(1.0, 0.0)
+	if absf(rect.end.x - half.x) < 0.01:
+		return Vector2(-1.0, 0.0)
+	if absf(rect.end.y - half.y) < 0.01:
+		return Vector2(0.0, -1.0)
+	return Vector2(0.0, 1.0)
+
+
+## A frame of white and black stripes round a rectangle of `size` (the shaft's
+## edge, rules §2.19), its bars `bar` wide and `depth` thick, in the node's XY
+## plane, centred on it.
+static func striped_frame(size: Vector2, bar: float, depth: float) -> Node3D:
+	var white := StandardMaterial3D.new()
+	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	white.albedo_color = Arena.COLOR_RAIL_WHITE
+	var black := StandardMaterial3D.new()
+	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	black.albedo_color = Arena.COLOR_RAIL_BLACK
+	var frame := Node3D.new()
+	var outer := size + Vector2(bar, bar) * 2.0
+	# Top and bottom run the whole width; the sides fill between them.
+	var sides := [
+		[Vector2(0.0, (outer.y - bar) * 0.5), outer.x, true],
+		[Vector2(0.0, -(outer.y - bar) * 0.5), outer.x, true],
+		[Vector2(-(outer.x - bar) * 0.5, 0.0), size.y, false],
+		[Vector2((outer.x - bar) * 0.5, 0.0), size.y, false],
+	]
+	for side: Array in sides:
+		var centre: Vector2 = side[0]
+		var length: float = side[1]
+		var along_x: bool = side[2]
+		var count := maxi(roundi(length / (Arena.RAIL_STRIPE * 0.5)), 1)
+		var piece_length := length / count
+		for i in count:
+			var stripe := BoxMesh.new()
+			stripe.size = Vector3(piece_length if along_x else bar, bar if along_x else piece_length, depth)
+			stripe.material = white if i % 2 == 0 else black
+			var piece := MeshInstance3D.new()
+			piece.mesh = stripe
+			var offset := -length * 0.5 + (float(i) + 0.5) * piece_length
+			piece.position = Vector3(centre.x + (offset if along_x else 0.0), centre.y + (0.0 if along_x else offset), 0.0)
+			piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			frame.add_child(piece)
+	return frame
+
+
+## A hatch: a dark pit with the shaft's striped edge, its lid hinged at the
+## wall (`inward` points away from it) and left ajar, and a body on the rail
+## layer that keeps walkers out (the rule of the shaft).
+static func _hatch(rect: Rect2, index: int, inward: Vector2) -> StaticBody3D:
 	var centre := rect.get_center()
 	var body := StaticBody3D.new()
 	body.name = HATCH_NAME % index
@@ -202,29 +256,45 @@ static func _hatch(rect: Rect2, index: int) -> StaticBody3D:
 	var collision := CollisionShape3D.new()
 	collision.shape = shape
 	body.add_child(collision)
+	var floor_y := -Arena.WALL_HEIGHT * 0.5
 	var pit := MeshInstance3D.new()
 	pit.name = "Pit"
 	var plane := PlaneMesh.new()
-	plane.size = rect.size - Vector2(RIM_WIDTH, RIM_WIDTH) * 2.0
+	plane.size = rect.size
 	var dark := StandardMaterial3D.new()
 	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	dark.albedo_color = COLOR_PIT
 	plane.material = dark
 	pit.mesh = plane
-	pit.position = Vector3(0.0, -Arena.WALL_HEIGHT * 0.5 + 0.025, 0.0)
+	pit.position = Vector3(0.0, floor_y + 0.025, 0.0)
 	pit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.add_child(pit)
-	var rim_material := StandardMaterial3D.new()
-	rim_material.albedo_color = COLOR_RIM
-	rim_material.roughness = 0.6
-	for side: Vector3 in [Vector3(0.0, 0.0, -1.0), Vector3(0.0, 0.0, 1.0), Vector3(-1.0, 0.0, 0.0), Vector3(1.0, 0.0, 0.0)]:
-		var bar := BoxMesh.new()
-		var along_x := side.z != 0.0
-		bar.size = Vector3(rect.size.x if along_x else RIM_WIDTH, 0.05, RIM_WIDTH if along_x else rect.size.y)
-		bar.material = rim_material
-		var piece := MeshInstance3D.new()
-		piece.mesh = bar
-		piece.position = Vector3(side.x * (rect.size.x - RIM_WIDTH) * 0.5, -Arena.WALL_HEIGHT * 0.5 + 0.025, side.z * (rect.size.y - RIM_WIDTH) * 0.5)
-		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		body.add_child(piece)
+	# The striped edge, lying on the floor round the pit.
+	var edge := striped_frame(rect.size - Vector2(HATCH_EDGE, HATCH_EDGE) * 2.0, HATCH_EDGE, HATCH_EDGE_HEIGHT)
+	edge.name = "Edge"
+	edge.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
+	edge.position = Vector3(0.0, floor_y + HATCH_EDGE_HEIGHT * 0.5, 0.0)
+	body.add_child(edge)
+	# The lid: hinged at the wall edge, lifted LID_OPEN_DEG off the floor.
+	var hinge := Node3D.new()
+	hinge.name = "Lid"
+	var wall_edge := -inward * (rect.size.x * 0.5)
+	hinge.position = Vector3(wall_edge.x, floor_y + HATCH_EDGE_HEIGHT, wall_edge.y)
+	hinge.rotation.y = atan2(inward.x, inward.y)
+	body.add_child(hinge)
+	var plate := BoxMesh.new()
+	plate.size = Vector3(rect.size.x - HATCH_EDGE, 0.05, rect.size.y - HATCH_EDGE)
+	var iron := StandardMaterial3D.new()
+	iron.albedo_color = COLOR_LID
+	iron.roughness = 0.5
+	iron.metallic = 0.4
+	plate.material = iron
+	var lid := MeshInstance3D.new()
+	lid.mesh = plate
+	# In the hinge's space +Z points into the room: the plate lies along it and tilts up.
+	var tilt := Node3D.new()
+	tilt.rotation.x = -deg_to_rad(LID_OPEN_DEG)
+	hinge.add_child(tilt)
+	lid.position = Vector3(0.0, 0.0, plate.size.z * 0.5)
+	tilt.add_child(lid)
 	return body
