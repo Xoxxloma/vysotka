@@ -391,7 +391,8 @@ func test_who_hit_the_hero() -> bool:
 	var hits: Dictionary = room.get("hits_taken_by", {})
 	var expected := {
 		"creep_lunge": [16.0, 2.0], "brute_circle": [25.0, 1.0], "brute_piston": [20.0, 1.0], "brute_charge": [20.0, 1.0],
-		"shooter_rivet": [10.0, 2.0], "other": [5.0, 1.0], "creep_spin": [4.0, 1.0],
+		"shooter_rivet": [10.0, 2.0], "shooter_bottle": [0.0, 0.0], "shooter_fire": [0.0, 0.0],
+		"other": [5.0, 1.0], "creep_spin": [4.0, 1.0],
 	}
 	for attack: String in expected:
 		check_near(_number(damage.get(attack)), expected[attack][0], "damage by %s" % attack)

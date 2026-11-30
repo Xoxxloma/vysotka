@@ -35,11 +35,17 @@ const SOURCES: Dictionary[StringName, String] = {
 const SOURCE_OTHER := "other"
 ## Who hit the hero and with what (D-038, E): "<role>_<attack>". The attack is
 ## named by the tag of the hit; untagged, by what the role has by default.
-const ATTACKS: Array[String] = ["creep_lunge", "brute_circle", "brute_piston", "brute_charge", "shooter_rivet", "other"]
+const ATTACKS: Array[String] = [
+	"creep_lunge", "brute_circle", "brute_piston", "brute_charge", "shooter_rivet", "shooter_bottle", "shooter_fire", "other",
+]
 const ATTACK_BY_TAG: Dictionary[StringName, String] = {Brute.PISTON_TAG: "piston", Brute.CHARGE_TAG: "charge", Rivet.TAG: "rivet"}
 const ATTACK_BY_ROLE: Dictionary[StringName, String] = {&"creep": "lunge", &"brute": "circle"}
-## A rivet flies on after its shooter may have died: it is the shooter's all the same.
+## A rivet flies on after its shooter may have died: it is the shooter's all the
+## same; so are its bottle and the fire of it (D-040).
 const ATTACK_RIVET := "shooter_rivet"
+const ATTACK_BY_SHOOTER_TAG: Dictionary[StringName, String] = {
+	Rivet.TAG: "shooter_rivet", FireBottle.BOTTLE_TAG: "shooter_bottle", FirePuddle.FIRE_TAG: "shooter_fire",
+}
 const ATTACK_OTHER := "other"
 const SHAFT_TAG := &"shaft"
 const MODE_NAMES: Array[String] = ["roulette", "revolver"]
@@ -715,8 +721,8 @@ func _on_player_hit(hit: HitInfo) -> void:
 ## Who hit the hero and with what: "<role>_<attack>" (ATTACKS), "other" when
 ## no enemy is to blame.
 static func attack_of(hit: HitInfo) -> String:
-	if hit.tag == Rivet.TAG:
-		return ATTACK_RIVET
+	if ATTACK_BY_SHOOTER_TAG.has(hit.tag):
+		return ATTACK_BY_SHOOTER_TAG[hit.tag]
 	var enemy := hit.source as Enemy if is_instance_valid(hit.source) else null
 	if enemy == null or enemy.role == &"":
 		return ATTACK_OTHER

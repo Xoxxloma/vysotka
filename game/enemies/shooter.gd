@@ -20,10 +20,20 @@
 ## Attack tokens (rules 7.3, task 2 step 4): it aims only with a shot token
 ## (AttackTokens, `ai/shot_tokens` at once: one burst at a time) and gives it
 ## back as its burst is over or dropped; without one it keeps moving.
+##
+## D-040 (task 3): two attacks, `shooter/attack_mode` 1 takes turns (rivets
+## first), 0 rivets only, 2 the bottle only. The fire bottle: a windup of
+## `shooter/bottle_windup` with a short aim line from the hand, then a throw
+## along an arc (FireBottle) at where the target stands or will be in
+## `shooter/bottle_lead`; it needs no clear line, it flies over the covers.
+## The shooter keeps behind the covers of the room (the obstacles): it goes to
+## the spot behind the nearest one from the target, within its band, and when
+## the target comes nearer than `shooter/flee_range` it falls back to another
+## one farther from it (straight back when there is none).
 class_name Shooter
 extends Enemy
 
-enum State { MOVE, AIM, BURST, RELOAD }
+enum State { MOVE, AIM, BURST, WINDUP, RELOAD }
 
 const TUNING: Dictionary[StringName, float] = {
 	&"shooter/hp": 40.0,
@@ -39,7 +49,29 @@ const TUNING: Dictionary[StringName, float] = {
 	&"shooter/rivet_speed": 14.0,
 	&"shooter/rivet_damage": 5.0,
 	&"shooter/reload": 1.5,
+	&"shooter/attack_mode": 1.0,
+	&"shooter/bottle_windup": 0.6,
+	&"shooter/bottle_lead": 0.5,
+	&"shooter/bottle_radius": 1.5,
+	&"shooter/bottle_flight": 1.0,
+	&"shooter/bottle_damage": 10.0,
+	&"shooter/puddle_sec": 5.0,
+	&"shooter/puddle_damage": 4.0,
+	&"shooter/puddle_tick": 0.5,
 }
+## `shooter/attack_mode`: rivets only, turns, the bottle only.
+const MODE_RIVETS := 0
+const MODE_TURNS := 1
+const MODE_BOTTLES := 2
+## The bottle leaves the hand this high; its aim line is this long.
+const HAND_HEIGHT := 1.4
+const BOTTLE_LINE := 1.6
+## A cover's spot: this far past the edge of the obstacle (beyond the body).
+const COVER_GAP := 0.4
+## A cover is looked for again this often (the target moves).
+const COVER_EVERY := 0.5
+## Fallen back: a new cover at least this far from the one it left.
+const COVER_APART := 2.0
 ## The gun: how high and how far in front of the body the rivets leave.
 const MUZZLE_HEIGHT := 1.25
 const MUZZLE_OUT := 0.55
@@ -69,6 +101,12 @@ var _fleeing: bool = false
 var _approaching: bool = false
 var _muzzle_left: float = 0.0
 var _muzzle_flash: MeshInstance3D
+## The next attack is the bottle (`shooter/attack_mode`).
+var _bottle_next: bool = false
+var _bottle_at: Vector3 = Vector3.ZERO
+## The cover it keeps behind (INF: none) and when it looks again.
+var _cover: Vector3 = Vector3.INF
+var _cover_in: float = 0.0
 
 
 func _init() -> void:
@@ -80,8 +118,10 @@ func _ready() -> void:
 	if health == null:
 		return
 	telegraph = make_telegraph()
-	# The first burst `first_shot` after the spawn mark: its aim begins `aim` earlier.
-	_ready_in = maxf(tune(&"shooter/first_shot") - tune(&"shooter/aim"), 0.0)
+	_bottle_next = _mode() == MODE_BOTTLES
+	# The first attack `first_shot` after the spawn mark: its aim begins earlier.
+	var lead := tune(&"shooter/bottle_windup") if _bottle_next else tune(&"shooter/aim")
+	_ready_in = maxf(tune(&"shooter/first_shot") - lead, 0.0)
 	_muzzle_flash = MeshInstance3D.new()
 	_muzzle_flash.name = "Flash"
 	var glow := StandardMaterial3D.new()
@@ -145,6 +185,40 @@ func line_end() -> Vector3:
 	return flat(at as Vector3) if at is Vector3 else flat(from + _aim_direction * LINE_REACH)
 
 
+## True while it winds up the bottle (its short line on the floor).
+func is_winding_up() -> bool:
+	return state == State.WINDUP
+
+
+## Seconds of the windup left; 0 out of it.
+func windup_left() -> float:
+	return maxf(_state_left, 0.0) if state == State.WINDUP else 0.0
+
+
+## The next attack is the bottle.
+func bottle_next() -> bool:
+	return _bottle_next
+
+
+## Where the bottle would land now: where the target will be in
+## `shooter/bottle_lead`, inside the room.
+func bottle_target() -> Vector3:
+	var at := flat(target.global_position) if has_live_target() else flat(global_position)
+	var moving: Variant = target.get(&"velocity") if has_live_target() else null
+	if moving is Vector3:
+		at += flat(moving as Vector3) * tune(&"shooter/bottle_lead")
+	var room := _room_rect()
+	if room.has_area():
+		var inner := room.grow(-0.5)
+		at = Vector3(clampf(at.x, inner.position.x, inner.end.x), 0.0, clampf(at.z, inner.position.y, inner.end.y))
+	return at
+
+
+## The cover it keeps behind now (flat); Vector3.INF when none.
+func cover() -> Vector3:
+	return _cover
+
+
 ## Seconds of the reload left; 0 out of it.
 func reload_left() -> float:
 	return maxf(_state_left, 0.0) if state == State.RELOAD else 0.0
@@ -167,12 +241,26 @@ func _tick(delta: float) -> void:
 			_enter(State.MOVE)
 		stop()
 		return
+	_cover_in -= delta
 	match state:
 		State.MOVE:
 			_ready_in = maxf(_ready_in - delta, 0.0)
-			var clear := _move(delta)
-			if _ready_in <= 0.0 and clear and AttackTokens.take(target, AttackTokens.SHOT, self):
-				_enter(State.AIM)
+			var may := _move(delta)
+			if _ready_in <= 0.0 and may and AttackTokens.take(target, AttackTokens.SHOT, self):
+				_enter(State.WINDUP if _bottle_next else State.AIM)
+		State.WINDUP:
+			stop()
+			_bottle_at = bottle_target()
+			var toward := flat(_bottle_at) - flat(global_position)
+			if toward.length_squared() > 0.0001:
+				_aim_direction = toward.normalized()
+				face(_aim_direction)
+			_state_left -= delta
+			if _state_left <= 0.0:
+				_throw_bottle()
+				_enter(State.RELOAD)
+				return
+			_draw_bottle_line()
 		State.AIM:
 			stop()
 			_turn(delta)
@@ -202,8 +290,8 @@ func _tick(delta: float) -> void:
 
 func _enter(next: State) -> void:
 	state = next
-	# The token is the burst's: out of the aim and the burst it goes back.
-	if next != State.AIM and next != State.BURST:
+	# The token is the attack's: out of the aim, the burst and the windup it goes back.
+	if next != State.AIM and next != State.BURST and next != State.WINDUP:
 		AttackTokens.release(self)
 	match next:
 		State.MOVE:
@@ -224,10 +312,18 @@ func _enter(next: State) -> void:
 			_state_left = tune(&"shooter/burst_gap")
 			if _shots_left <= 0:
 				_enter(State.RELOAD)
+		State.WINDUP:
+			stop()
+			separation_enabled = false
+			_state_left = tune(&"shooter/bottle_windup")
+			_bottle_at = bottle_target()
+			_draw_bottle_line()
 		State.RELOAD:
 			telegraph.clear()
 			separation_enabled = true
 			_state_left = tune(&"shooter/reload") * rest_scale()
+			# An attack is over: with turns, the other one next.
+			_bottle_next = _mode() == MODE_BOTTLES or (_mode() == MODE_TURNS and not _bottle_next)
 
 
 ## The line turns towards the target, no faster than `shooter/turn_deg` a second.
@@ -239,8 +335,9 @@ func _turn(delta: float) -> void:
 	face(_aim_direction)
 
 
-## Keeps the band and steps aside to see the target. True when it stands in its
-## band with a clear line to the target: it may aim.
+## Keeps the band, behind a cover for the bottle, and steps aside to see the
+## target for the rivets. True when it may attack: in its band, with a clear
+## line to the target for the rivets.
 func _move(delta: float) -> bool:
 	var distance := distance_to_target()
 	var keep_min := tune(&"shooter/keep_min")
@@ -256,21 +353,92 @@ func _move(delta: float) -> bool:
 	var clear := line_is_clear(muzzle_towards_target(), target.global_position)
 	var goal := flat(global_position)
 	if _fleeing:
-		goal = flat(global_position) - direction_to_target() * RETREAT_STEP
+		goal = _fall_back()
 	elif _approaching:
 		goal = flat(target.global_position)
+	elif _bottle_next:
+		var spot := _keep_cover()
+		if spot != Vector3.INF:
+			goal = spot
 	elif not clear:
 		goal = _side_step()
 	_walk(goal, delta)
-	return clear and not _fleeing and not _approaching
+	return (clear or _bottle_next) and not _fleeing and not _approaching
 
 
-## In the reload: behind the nearest creep, within the band; away if the target is too near.
+## In the reload: behind a cover, else behind the nearest creep, within the
+## band; back to another cover if the target is too near.
 func _hide(delta: float) -> void:
 	if distance_to_target() < tune(&"shooter/flee_range"):
-		_walk(flat(global_position) - direction_to_target() * RETREAT_STEP, delta)
-	else:
-		_walk(_hiding_spot(), delta)
+		_walk(_fall_back(), delta)
+		return
+	var spot := _keep_cover()
+	_walk(spot if spot != Vector3.INF else _hiding_spot(), delta)
+
+
+## The cover it keeps, looked for again every COVER_EVERY.
+func _keep_cover() -> Vector3:
+	if _cover_in <= 0.0 or _cover == Vector3.INF:
+		_cover_in = COVER_EVERY
+		_cover = _cover_spot(Vector3.INF)
+	return _cover
+
+
+## The target too near: to another cover farther from it, COVER_APART from the
+## one it keeps and not past the target; straight back when there is none.
+func _fall_back() -> Vector3:
+	var here := flat(global_position)
+	if _cover_in <= 0.0 or _cover == Vector3.INF or flat_distance(_cover, target.global_position) < tune(&"shooter/flee_range"):
+		_cover_in = COVER_EVERY
+		var left := _cover if _cover != Vector3.INF else here
+		_cover = _cover_spot(left)
+	if _cover != Vector3.INF:
+		return _cover
+	return here - direction_to_target() * RETREAT_STEP
+
+
+## The spot behind the obstacle nearest to the shooter, seen from the target:
+## past the obstacle's far edge on the line from the target through its middle,
+## within the band (keep_min to keep_max) of the target, on the floor. With
+## `left` (not INF) the shooter falls back: the spot is COVER_APART from `left`,
+## at least keep_min from the target and no nearer to it than the shooter.
+## Vector3.INF when there is none.
+func _cover_spot(left: Vector3) -> Vector3:
+	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
+	if arena == null or arena.layout == null or not has_live_target():
+		return Vector3.INF
+	var here := flat(global_position)
+	var from := flat(target.global_position)
+	var keep_min := tune(&"shooter/keep_min")
+	var keep_max := tune(&"shooter/keep_max")
+	var best := Vector3.INF
+	var best_distance := INF
+	for rect in arena.layout.obstacles:
+		var centre := flat(arena.to_global(Vector3(rect.get_center().x, 0.0, rect.get_center().y)))
+		var away := centre - from
+		if away.length_squared() < 0.0001:
+			continue
+		away = away.normalized()
+		# Out of the box along `away`: the nearer of its two exits.
+		var half := rect.size * 0.5
+		var exit_at := minf(
+			half.x / absf(away.x) if absf(away.x) > 0.0001 else INF,
+			half.y / absf(away.z) if absf(away.z) > 0.0001 else INF
+		)
+		var spot := centre + away * (exit_at + body_radius + COVER_GAP)
+		var reach := spot.distance_to(from)
+		if reach < keep_min or reach > keep_max:
+			continue
+		if nav != null and not nav.is_walkable_line(spot, spot):
+			continue
+		if left != Vector3.INF:
+			if spot.distance_to(left) < COVER_APART or reach < here.distance_to(from):
+				continue
+		var distance := here.distance_to(spot)
+		if distance < best_distance:
+			best_distance = distance
+			best = spot
+	return best
 
 
 func _walk(goal: Vector3, delta: float) -> void:
@@ -338,6 +506,35 @@ func _hiding_spot() -> Vector3:
 		return flat(global_position)
 	var reach := clampf(away.length() + HIDE_BEHIND, tune(&"shooter/keep_min"), tune(&"shooter/keep_max"))
 	return from + away.normalized() * reach
+
+
+## The short aim line of the bottle: from the hand towards where it will land.
+func _draw_bottle_line() -> void:
+	var from := flat(global_position) + _aim_direction * MUZZLE_OUT
+	telegraph.show_line(from, from + _aim_direction * BOTTLE_LINE, LINE_WIDTH, Telegraph.ALPHA_STRONG)
+
+
+## The bottle leaves the hand for where the target will be (rules §7, D-040).
+func _throw_bottle() -> FireBottle:
+	var at := bottle_target()
+	var radius := tune(&"shooter/bottle_radius")
+	var bottle := FireBottle.new().setup(
+		self, flat(global_position) + _aim_direction * MUZZLE_OUT + Vector3(0.0, HAND_HEIGHT, 0.0), at,
+		blast_outline(at, radius), radius, tune(&"shooter/bottle_flight"), _room_rect(), FirePuddle.room_of(self)
+	)
+	var parent := get_parent()
+	if parent != null:
+		parent.add_child(bottle)
+	return bottle
+
+
+func _mode() -> int:
+	return clampi(roundi(tune(&"shooter/attack_mode")), MODE_RIVETS, MODE_BOTTLES)
+
+
+## The room's rectangle on XZ (empty without a room).
+func _room_rect() -> Rect2:
+	return room_nav.bounds() if room_nav != null else Rect2()
 
 
 func _draw_line() -> void:

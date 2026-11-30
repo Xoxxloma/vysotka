@@ -680,6 +680,7 @@ func _danger(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> 
 		var offset := _flat(player.global_position - creep.global_position)
 		if seen_for >= REACTION_SEC and offset.length() < creep.tune(&"creep/attack_range") + CREEP_DANGER_MARGIN:
 			winding.append(creep)
+	_see_fire(player)
 	for known: int in _telegraphs.keys():
 		if not is_instance_id_valid(known):
 			_telegraphs.erase(known)
@@ -802,6 +803,24 @@ func _see_piston(step: float, brute: Brute) -> void:
 	_strips.append(_grown(brute.piston_outline(), STRIP_MARGIN))
 	_strips_left.append(left)
 	_strips_along.append(brute.piston_direction())
+
+
+## The shooters' fire (D-040) as circles to keep out of: where a bottle lands,
+## seen REACTION_SEC after it left the hand, and every burning puddle (now).
+func _see_fire(player: Node3D) -> void:
+	var flight := Shooter.tuned(&"shooter/bottle_flight")
+	for node in player.get_tree().get_nodes_in_group(FireBottle.GROUP):
+		var bottle := node as FireBottle
+		if bottle == null or bottle.time_left() > flight - REACTION_SEC:
+			continue
+		_circles.append(Vector3(bottle.landing.x, bottle.landing.z, bottle.radius + SLAM_MARGIN))
+		_circles_left.append(bottle.time_left())
+	for node in player.get_tree().get_nodes_in_group(FirePuddle.GROUP):
+		var puddle := node as FirePuddle
+		if puddle == null or puddle.is_queued_for_deletion():
+			continue
+		_circles.append(Vector3(puddle.centre.x, puddle.centre.z, puddle.radius + SLAM_MARGIN))
+		_circles_left.append(0.0)
 
 
 ## A brute winding up or running its charge (D-040): its path is pending
