@@ -304,7 +304,7 @@ func test_third_room_offers_rest_and_fight_the_rest_takes_25_psychosis_and_heals
 	for door in arena.get_doors():
 		if door.is_open():
 			labels.append(door.get_label())
-	check_eq(labels, PackedStringArray(["ОТДЫХ: психоз −25", "БОЙ"]), "§8.4 after the third room two doors, signed")
+	check_eq(labels, PackedStringArray(["ОТДЫХ: здоровье +30, психоз −25", "БОЙ"]), "§8.4 after the third room two doors, signed (D-038: the rest heals, and says so)")
 	player.health.apply_hit(HitInfo.make(60.0, HitInfo.KIND_AREA))
 	await game_seconds(0.7)
 	var hp := player.health.hp

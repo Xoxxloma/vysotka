@@ -351,10 +351,6 @@ func test_the_thrower_s_circle_and_fire_are_red() -> bool:
 ## no red (the enemies' and danger's), no teal (the hero's), no violet. Their
 ## pictures are drawn as they are (no toon): a point of a picture that reads as
 ## a signal is that signal; a share up to SPECKS_SHARE is specks of compression.
-const PROPS_PINNED_Q8: Dictionary[String, Array] = {
-	# ДЕФЕКТ Q-8: красное в бочке и холодильнике выше пятнышек сжатия; бирюза в ящике.
-	"barrel": [RED], "fridge_old": [RED], "crate_scrap": [TEAL],
-}
 
 
 func test_the_props_wear_no_red_teal_or_violet() -> bool:
@@ -383,11 +379,9 @@ func test_the_props_wear_no_red_teal_or_violet() -> bool:
 		model.free()
 		check(pictures > 0, "control: the pictures of %s were read" % name)
 		for signal_name: StringName in [RED, TEAL, VIOLET]:
+			# Q-8, closed in 0688654: the barrel, the fridge and the crate too.
 			var share: float = shares.get(signal_name, 0.0)
-			if PROPS_PINNED_Q8.get(name, []).has(signal_name):
-				check(share > SPECKS_SHARE, "ДЕФЕКТ Q-8: §10.8 the prop %s should wear no %s; %.2f %% of its picture does" % [name, signal_name, share * 100.0])
-			else:
-				check(share <= SPECKS_SHARE, "§10.8 the prop %s wears no %s: %.3f %% (specks up to %.2f %%)" % [name, signal_name, share * 100.0, SPECKS_SHARE * 100.0])
+			check(share <= SPECKS_SHARE, "§10.8 the prop %s wears no %s: %.3f %% (specks up to %.2f %%)" % [name, signal_name, share * 100.0, SPECKS_SHARE * 100.0])
 	return true
 
 
