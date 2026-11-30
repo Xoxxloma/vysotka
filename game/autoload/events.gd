@@ -39,6 +39,9 @@ signal enemy_fell(enemy: Node3D, at: Vector3)
 ## The surroundings took `enemy` out (task 2, A2.2): `what` is &"panel", &"pipe"
 ## or &"hatch" (EnvTarget.KIND_*). Emitted before its death.
 signal env_took(enemy: Node3D, what: StringName)
+## An enemy is about to come in by the way in at `at` (rules §8): `kind` is
+## &"door", &"vent", &"chute" or &"front" (EntryPoint.KIND_*).
+signal entry_announced(at: Vector3, kind: StringName)
 signal elite_spawned(enemy: Node3D)
 ## A drum action resolved. Keys: outcome (&"module", &"misfire", &"glitch", &"skip"),
 ## module (id or &""), chamber (0..6), tier (glitch only: 0, 1, 2).

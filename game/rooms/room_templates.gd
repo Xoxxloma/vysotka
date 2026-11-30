@@ -104,6 +104,8 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 		_mirror(layout)
 	# The surroundings to throw into, by the room's own seed (rules §2.16).
 	EnvTargets.place(layout)
+	# The ways in from the world (rules §8), clear of the surroundings.
+	EntryPoints.place(layout)
 	return layout
 
 

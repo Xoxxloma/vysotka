@@ -68,6 +68,10 @@ const BLAST_WALL_GAP := 0.03
 const SPAWN_MARK_COLOR := Color(Palette.DANGER, 0.5)
 const SPAWN_START_SCALE := 0.05
 const SPAWN_MARK_MARGIN := 0.25
+## Coming in by a way in (enter_from()): how far it walks in, and how high a
+## vent is that it drops from.
+const ENTRY_WALK := 1.2
+const ENTRY_VENT_HEIGHT := 2.0
 ## Clearance added to the body radius when a wider route grid is requested.
 const NAV_MARGIN := 0.05
 const BODY_MASK := Layers.WORLD | Layers.PLAYER_BODY | Layers.ENEMY_BODY | Layers.RAIL
@@ -158,6 +162,9 @@ var _normal_material: Material
 var _spawn_left: float = 0.0
 var _spawn_total: float = 0.0
 var _spawn_mark: MeshInstance3D
+var _entering: bool = false
+var _entry_velocity: Vector3 = Vector3.ZERO
+var _entry_drop: float = 0.0
 var _path: PackedVector3Array = PackedVector3Array()
 var _path_index: int = 0
 var _path_goal: Vector3 = Vector3.INF
@@ -241,6 +248,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _spawn_left > 0.0:
 		_spawn_left -= delta
+		if _entering and _entry_velocity != Vector3.ZERO:
+			velocity = _entry_velocity
+			move_and_slide()
 		if _spawn_left <= 0.0:
 			_finish_spawn()
 		else:
@@ -293,6 +303,31 @@ func setup(p_target: Node3D, p_nav: RoomNav) -> void:
 	nav = p_nav
 	if p_nav != null and body_radius + NAV_MARGIN > p_nav.agent_radius:
 		nav = p_nav.with_radius(body_radius + NAV_MARGIN)
+
+
+## Instead of spawn_in() (rules §8, A4): the enemy comes in by the way `entry`
+## (Arena.entry_points()): it stands at its `at` and walks ENTRY_WALK along its
+## `inward` for `seconds`, no actions and no damage taken, with no mark on the
+## floor; from a vent it drops from ENTRY_VENT_HEIGHT.
+func enter_from(entry: Dictionary, seconds: float) -> void:
+	if health == null or seconds <= 0.0:
+		return
+	var at: Vector3 = entry.get("at", global_position)
+	var inward: Vector3 = entry.get("inward", Vector3.ZERO)
+	global_position = Vector3(at.x, global_position.y, at.z)
+	_spawn_total = seconds
+	_spawn_left = seconds
+	health.invulnerable = true
+	_entry_velocity = flat(inward).normalized() * (ENTRY_WALK / seconds) if inward.length_squared() > 0.0001 else Vector3.ZERO
+	_entry_drop = ENTRY_VENT_HEIGHT if entry.get("kind", &"") == &"vent" else 0.0
+	_entering = true
+	face(inward)
+	_show_spawn_progress()
+
+
+## True while it comes in by a way in.
+func is_entering() -> bool:
+	return _entering
 
 
 ## Call right after add_child(): a mark on the floor, no actions and no damage
@@ -849,6 +884,11 @@ func _show_spawn_progress() -> void:
 	if visual == null or _spawn_total <= 0.0:
 		return
 	var done := clampf(1.0 - _spawn_left / _spawn_total, 0.0, 1.0)
+	if _entering:
+		# Coming in by a door it is whole; from a vent it drops to the floor.
+		visual.scale = Vector3.ONE * _visual_scale
+		visual.position.y = _entry_drop * (1.0 - done)
+		return
 	visual.scale = Vector3(1.0, lerpf(SPAWN_START_SCALE, 1.0, done), 1.0) * _visual_scale
 
 
@@ -865,8 +905,12 @@ func _blocks() -> bool:
 func _finish_spawn() -> void:
 	_spawn_left = 0.0
 	health.invulnerable = false
+	_entering = false
+	_entry_velocity = Vector3.ZERO
+	velocity = Vector3.ZERO
 	if visual != null:
 		visual.scale = Vector3.ONE * _visual_scale
+		visual.position.y = 0.0
 	if _spawn_mark != null:
 		_spawn_mark.queue_free()
 		_spawn_mark = null

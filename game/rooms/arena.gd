@@ -101,6 +101,8 @@ func build(new_layout: RoomLayout) -> void:
 	_add_accent_light("AccentEast", Vector3(half.x - 1.5, 2.4, -half.y + 1.5), COLOR_LAMP)
 	# The switchboards, pipes and chute hatches of the room (task 2, A2.2).
 	EnvTargets.build(self, _geometry)
+	# The ways in from the world (rules §8, A4).
+	EntryPoints.build(self, _geometry)
 	# The look of the art bible over what was just built (D-037); grey without the art.
 	RoomLook.dress(self)
 
@@ -111,6 +113,23 @@ func get_doors() -> Array[Door]:
 
 
 ## True when `world_point` is over the open lift shaft of this room.
+## The ways in from the world (rules §8, A4), in the order of the layout: each
+## {at: Vector3, the floor point where an enemy comes out; inward: Vector3, flat;
+## wall: &"north"/&"south"/&"east"/&"west"; kind: &"door"/&"vent"/&"chute"/&"front"}.
+func entry_points() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for entry in EntryPoints.of(self):
+		out.append(entry.as_entry())
+	return out
+
+
+## The `index`-th way in lights up and sounds for `seconds`: an enemy is coming.
+func announce_entry(index: int, seconds: float) -> void:
+	var entries := EntryPoints.of(self)
+	if index >= 0 and index < entries.size():
+		entries[index].announce(seconds)
+
+
 func shaft_at(world_point: Vector3) -> bool:
 	if layout == null or not layout.has_shaft():
 		return false

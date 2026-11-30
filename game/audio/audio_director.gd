@@ -97,6 +97,8 @@ func _ready() -> void:
 	Events.throw_hit.connect(play.bind(&"throw_hit").unbind(2))
 	Events.grab_refused.connect(play.bind(&"grab_refused").unbind(1))
 	Events.enemy_fell.connect(play.bind(&"shaft_fall").unbind(2))
+	# A knock at the way in an enemy comes by (rules §8): a stand-in sound for now.
+	Events.entry_announced.connect(play.bind(&"throw_hit").unbind(2))
 	Events.elite_spawned.connect(play.bind(&"elite").unbind(1))
 	Events.player_stunned.connect(play.bind(&"stun").unbind(1))
 	Events.drum_fired.connect(_on_drum_fired)

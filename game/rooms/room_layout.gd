@@ -26,6 +26,10 @@ extends Resource
 @export var hatches: Array[Rect2] = []
 @export var panels: PackedVector2Array = PackedVector2Array()
 @export var pipes: PackedVector2Array = PackedVector2Array()
+## The ways in from the world (rules §8, A4; laid by EntryPoints): points on the
+## inner face of a wall, and what each is (EntryPoint.KIND_*).
+@export var entry_points: PackedVector2Array = PackedVector2Array()
+@export var entry_kinds: Array[StringName] = []
 
 ## A point this close to an edge of the room counts as lying on that wall.
 const EDGE_EPS := 0.01
