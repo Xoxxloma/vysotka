@@ -297,6 +297,7 @@ func _spawn_wave(wave: WaveDef) -> void:
 			elites.append(elite)
 			apart.append(entry.apart)
 	if wave.from_world and _send_through_ways_in(scenes, elites, apart, wave_index):
+		_delay_late_ones_by_their_queue()
 		_wave_size = scenes.size() + later
 		return
 	_place(scenes, elites, apart)
@@ -370,6 +371,20 @@ func _send_through_ways_in(scenes: Array[PackedScene], elites: Array[bool], apar
 	for index: int in used:
 		_arena.call(&"announce_entry", index, warning + (used[index] - 1) * ENTRY_STAGGER)
 	return true
+
+
+## A late one of the wave (WaveEntry.delay: the second brute, +5 s) counts its
+## delay from when the first of its kind steps out, not from the wave's start:
+## that one may wait its turn at its way, ENTRY_STAGGER for each before it.
+func _delay_late_ones_by_their_queue() -> void:
+	var first_out: Dictionary = {}
+	for pending in _pending:
+		if pending["wave"] == wave_index and pending.has("way"):
+			first_out[pending["scene"]] = minf(first_out.get(pending["scene"], INF), pending["due"])
+	var on_time := _room_time + _tuned(&"wave/entry_warning")
+	for pending in _pending:
+		if pending["wave"] == wave_index and not pending.has("way") and first_out.has(pending["scene"]):
+			pending["time"] += first_out[pending["scene"]] - on_time
 
 
 ## Two ways in on opposite walls, as far apart as there are; with no such pair,

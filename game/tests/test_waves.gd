@@ -898,3 +898,35 @@ func test_a_wave_of_the_marks_ignores_the_ways_in() -> bool:
 	for enemy in _director.get_enemies():
 		check((enemy as WaveEnteringStub).entered_from.is_empty(), "%s came on a mark" % enemy.name)
 	return true
+
+
+## The second brute comes 5 s after the first steps out, though the first waits
+## its turn at its way behind the creeps (53836a9's rooms: it was 4.2 s).
+func test_a_late_one_from_the_world_comes_its_delay_after_the_first_of_its_kind() -> bool:
+	var queued_seen := false
+	for seed_value in [1, 2, 3, 4, 5]:
+		_setup(Vector3(0.0, 0.0, 3.0), RoomTemplates.make(&"open"))
+		var brute := _stub_scene(&"brute", true)
+		var wave := WaveDef.new().add(_stub_scene(&"creep", true), 6).add(brute, 1).add(brute, 1, 0, true, 5.0)
+		wave.from_world = true
+		var waves: Array[WaveDef] = [wave]
+		_director.start(waves, _arena, _target, _rng(seed_value))
+		var out_at: Array[float] = []
+		var known := {}
+		var clock := 0.0
+		for i in roundi(9.0 / DT):
+			_director.advance(DT)
+			clock += DT
+			for enemy in _director.get_enemies():
+				if known.has(enemy):
+					continue
+				known[enemy] = true
+				if enemy.get_meta(&"kind") == &"brute":
+					out_at.append(clock)
+		check_eq(out_at.size(), 2, "seed %d: both brutes came" % seed_value)
+		if out_at.size() == 2:
+			queued_seen = queued_seen or out_at[0] > _tuned(&"wave/entry_warning") + 0.05
+			check_near(out_at[1] - out_at[0], 5.0, "seed %d: the second 5 s after the first stepped out (it at %.2f s)" % [seed_value, out_at[0]], DT * 2.5)
+		_director.stop()
+	check(queued_seen, "control: in some room the first brute waited its turn at its way")
+	return true
