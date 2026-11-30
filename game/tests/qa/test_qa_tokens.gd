@@ -6,6 +6,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-2.0, 0.0, 1.0)
+const OPEN := Vector3(0.0, 0.0, 0.75)
 const STURDY := {&"player/max_hp": 5000.0, &"creep/hp": 500.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0}
 
 
@@ -53,7 +54,11 @@ func test_no_more_than_3_creeps_attack_at_once() -> bool:
 ## the hero's back and feints without damage or a floor zone.
 func test_without_a_token_a_creep_circles_3_to_4_m_works_round_and_feints() -> bool:
 	await _setup(3902, {&"ai/melee_tokens": 0.0})
-	var creep := spawn(&"creep", HERO + Vector3(3.5, 0.0, 0.0), true) as Creep
+	# The open middle of room 1·1: no block within 5 m. Next to a block the ring is
+	# cut and the creep goes round it inside (measured to 2.6 m); in the open its
+	# straight steps round a ring of 3 m cut the arc by up to 0.25 m - hence 0.3.
+	place_player(OPEN)
+	var creep := spawn(&"creep", OPEN + Vector3(3.5, 0.0, 0.0), true) as Creep
 	var hp := player.health.hp
 	var feints := 0
 	var was_feinting := false
@@ -62,7 +67,7 @@ func test_without_a_token_a_creep_circles_3_to_4_m_works_round_and_feints() -> b
 	var zone_seen := false
 	for i in 360:
 		await physics_frames(1)
-		place_player(HERO)
+		place_player(OPEN)
 		aim(Vector3.RIGHT)
 		if i > 60:
 			var distance := flat_distance(creep.global_position, player.global_position)
@@ -113,29 +118,24 @@ func test_a_token_goes_back_when_its_holder_dies() -> bool:
 	return true
 
 
-## One burst at a time: two shooters never fire together.
-func test_one_shooter_s_burst_at_a_time() -> bool:
+## Rules 7.3 (819ebdb, ai/shot_tokens 2): two bursts at once, never a third.
+func test_two_shooters_fire_at_once_never_three() -> bool:
 	await _setup(3904, {&"shooter/rivet_damage": 0.0})
 	var shooters: Array[Shooter] = [
 		spawn(&"shooter", HERO + Vector3(9.0, 0.0, 0.0), true) as Shooter,
 		spawn(&"shooter", HERO + Vector3(-8.0, 0.0, 2.0), true) as Shooter,
+		spawn(&"shooter", HERO + Vector3(3.0, 0.0, -7.5), true) as Shooter,
 	]
 	var most := 0
-	var bursts := [0, 0]
-	var was := [false, false]
 	for i in 600:
 		await physics_frames(1)
 		var now := 0
-		for k in 2:
-			var firing := shooters[k].state == Shooter.State.AIM or shooters[k].state == Shooter.State.BURST
-			if firing:
+		for shooter in shooters:
+			if shooter.state == Shooter.State.AIM or shooter.state == Shooter.State.BURST:
 				now += 1
-			if firing and not was[k]:
-				bursts[k] += 1
-			was[k] = firing
 		most = maxi(most, now)
-	check(bursts[0] >= 1 and bursts[1] >= 1, "control: both shooters fired: %s" % [bursts])
-	check(most <= 1, "§7.3 one shooter's aim and burst at a time: %d at once at most" % most)
+	check(most <= 2, "§7.3 no more than 2 shooters aim and fire at once: %d at most" % most)
+	check(most == 2, "§7.3 two do fire together: %d at most" % most)
 	await finish()
 	return true
 
