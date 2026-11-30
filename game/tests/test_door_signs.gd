@@ -39,7 +39,7 @@ func test_no_sign_goes_under_the_room_line() -> bool:
 		waves.stop()
 		arena.build(RoomTemplates.make(id, false))
 		# As main.gd does for every room: the camera goes as far as this room lets it.
-		rig.set_bounds(Stage.camera_bounds(arena.get_bounds()))
+		rig.set_bounds(Stage.camera_bounds(arena.get_view_bounds()))
 		var doors := arena.get_doors()
 		if doors.size() >= 2:
 			doors[0].open(Door.KIND_REST, RunDirector.LABEL_REST % [30, 25])
@@ -60,6 +60,54 @@ func test_no_sign_goes_under_the_room_line() -> bool:
 				check(Rect2(Vector2.ZERO, Vector2(SCREEN)).encloses(shown), "%s: the sign of %s is on the screen" % [id, sign_door.name])
 			if rects.size() == 2:
 				check(not rects[0].intersects(rects[1]), "%s: the two signs do not overlap" % id)
+	tree.root.size = before
+	return true
+
+
+## The gallery (the lead, after 8e2385e): with the hero at its edge with no
+## railing, the strip of the edge and the hero stand wholly above the panel of
+## the interface at the bottom (health, dash, grab; the controls), as the signs
+## keep clear of the room line at the top.
+func test_the_gallery_s_edge_stays_above_the_panel_at_the_bottom() -> bool:
+	var before := tree.root.size
+	tree.root.size = SCREEN
+	(load("res://main.gd") as GDScript).set(&"pending_seed", 7)
+	var scene := MAIN_SCENE.instantiate()
+	add_node(scene)
+	await frames(5)
+	var arena: Arena = scene.get(&"arena")
+	var player: Player = scene.get(&"player")
+	var rig: CameraRig = scene.get(&"camera_rig")
+	var waves: WaveDirector = scene.get(&"waves")
+	var overlay: RunOverlay = scene.get(&"overlay")
+	var panel: Array[Control] = []
+	for part: String in ["Resources", "ControlsHint"]:
+		var found := overlay.hud.find_child(part, true, false) as Control
+		check(found != null, "control: the panel's %s" % part)
+		if found != null:
+			panel.append(found)
+	var camera := tree.root.get_camera_3d()
+	for mirrored: bool in [false, true]:
+		waves.stop()
+		arena.build(RoomTemplates.make(&"gallery", mirrored))
+		rig.set_bounds(Stage.camera_bounds(arena.get_view_bounds()))
+		var edge := arena.layout.drops[0]
+		for along: float in [0.15, 0.5, 0.85]:
+			# The hero right by the edge, along it.
+			var x := edge.position.x + edge.size.x * along
+			var at := Vector3(x, 0.0, edge.position.y - 0.45)
+			player.teleport(at)
+			rig.snap_to_target()
+			await frames(3)
+			var top := INF
+			for part in panel:
+				top = minf(top, part.get_global_rect().position.y)
+			var label := "%s, the hero at %s" % ["mirrored" if mirrored else "gallery", at]
+			check(camera.unproject_position(player.global_position).y < top - GAP, "%s: he is above the panel, to his feet" % label)
+			for dx: float in [-6.0, -3.0, 0.0, 3.0, 6.0]:
+				var far := Vector3(clampf(x + dx, edge.position.x, edge.end.x), 0.0, edge.end.y)
+				var y := camera.unproject_position(far).y
+				check(y < top - GAP, "%s: the edge's strip is wholly above the panel at x %.1f (%.0f, the panel at %.0f)" % [label, far.x, y, top])
 	tree.root.size = before
 	return true
 

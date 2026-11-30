@@ -136,5 +136,5 @@ func _on_room_started(_info: Dictionary) -> void:
 	# A rewind never leads out of the room, and its fire does not follow the player.
 	effects.reset_history()
 	effects.clear_zones()
-	camera_rig.set_bounds(Stage.camera_bounds(arena.get_bounds()))
+	camera_rig.set_bounds(Stage.camera_bounds(arena.get_view_bounds()))
 	camera_rig.snap_to_target()

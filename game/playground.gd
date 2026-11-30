@@ -84,7 +84,7 @@ func _ready() -> void:
 	camera_rig = CAMERA_SCENE.instantiate()
 	camera_rig.target = player
 	add_child(camera_rig)
-	camera_rig.set_bounds(Stage.camera_bounds(arena.get_bounds()))
+	camera_rig.set_bounds(Stage.camera_bounds(arena.get_view_bounds()))
 	camera_rig.snap_to_target()
 
 	var feel := FeelDirector.new()

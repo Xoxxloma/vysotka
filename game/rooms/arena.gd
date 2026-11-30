@@ -10,6 +10,8 @@ const WALL_THICKNESS := 1.0
 ## The wall nearest to the camera is a low curb so it never hides the action.
 const NEAR_WALL_VISUAL_HEIGHT := 0.3
 const FLOOR_THICKNESS := 1.0
+## The camera's room reaches this far past a near wall with a drop along it.
+const NEAR_DROP_VIEW := 3.0
 
 ## Cold grey-blue, lighter than every character by at least a tone (art bible, section 2).
 const COLOR_FLOOR := Palette.FLOOR
@@ -177,6 +179,19 @@ func get_shaft() -> Rect2:
 ## Inner playable rectangle on XZ (x = world X, y = world Z).
 func get_bounds() -> Rect2:
 	return layout.bounds()
+
+
+## What the camera may show of the room (Stage.camera_bounds() of it): the room,
+## and NEAR_DROP_VIEW more past its near wall when a drop runs along that wall
+## (the gallery's edge): with the hero at the edge, the strip of it and he stay
+## above the panel of the interface at the bottom (the lead, after 8e2385e).
+func get_view_bounds() -> Rect2:
+	var room := get_bounds()
+	for drop in layout.drops:
+		if drop.end.y >= room.end.y - 0.01:
+			room.size.y += NEAR_DROP_VIEW
+			break
+	return room
 
 
 func get_player_spawn() -> Vector3:
