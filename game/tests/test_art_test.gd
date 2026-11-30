@@ -363,7 +363,13 @@ func test_the_old_arena_is_still_there() -> bool:
 	var scene := _scene(&"arena")
 	await physics_frames(1)
 	check_eq(scene.get(&"room_kind"), &"arena", "room=arena")
-	check_eq((scene.get(&"props") as Array).size(), PROP_COUNT, "every prop of the list along its walls")
+	# The list, and every model of the tier's folder that is not on it (task 4 brought eleven).
+	var extra := 0
+	for name in ArtProps.found_models():
+		if not ArtProps.LIST.has(name):
+			extra += 1
+	check_eq(ArtProps.LIST.size(), PROP_COUNT, "the list of art_props.gd")
+	check_eq((scene.get(&"props") as Array).size(), PROP_COUNT + extra, "every prop of the list along its walls, and every other model found")
 	check_eq((scene.get(&"monitors") as Array).size(), 0, "and no screens")
 	return true
 
