@@ -287,8 +287,9 @@ func test_the_objects_of_the_room_take_the_thrown() -> bool:
 	Events.enemy_thrown.emit(thrown)
 	Events.env_took.emit(thrown, EnvTarget.KIND_PANEL)
 	Events.env_took.emit(knocked, EnvTarget.KIND_HATCH)
+	Events.env_took.emit(knocked, EnvTarget.KIND_BARREL)
 	var room := _metrics.room_record()
-	check_eq(room["env_took"], {"panel": 1, "pipe": 0, "hatch": 1}, "what each object took")
+	check_eq(room["env_took"], {"panel": 1, "pipe": 0, "hatch": 1, "barrel": 1}, "what each object took")
 	check_eq([room["grab_fates"]["throw"], room["grab_fates"]["throw_env"]], [0, 1], "the grab ended in the switchboard, not in a plain throw")
 	check_near(_metrics.run_record()["first_use_sec"]["throw_env"], 4.0, "the first throw into the surroundings at 4 s", 0.01)
 	return true

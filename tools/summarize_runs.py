@@ -252,9 +252,9 @@ def stage_a(groups: dict[tuple[str, str], list[dict]], keys: list[tuple[str, str
         thrown = sum(room["grab_fates"].get("throw_env", 0) for room in rooms)
         if sum(took.values()) == 0 and thrown == 0:
             continue
-        rows.append([key[0], key[1], str(took["panel"]), str(took["pipe"]), str(took["hatch"]), str(thrown)])
+        rows.append([key[0], key[1], str(took["panel"]), str(took["pipe"]), str(took["hatch"]), str(took["barrel"]), str(thrown)])
     parts.append(table(
-        "Этап A: окружение", ["Сессия", "Игрок", "Щиток", "Труба", "Люк", "Из них брошены героем"], rows,
+        "Этап A: окружение", ["Сессия", "Игрок", "Щиток", "Труба", "Люк", "Бочка", "Из них брошены героем"], rows,
         "Сколько врагов забрал каждый объект комнаты — брошенных и отброшенных.",
     ))
 
