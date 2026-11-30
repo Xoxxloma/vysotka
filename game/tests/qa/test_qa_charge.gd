@@ -87,6 +87,7 @@ func test_it_knocks_down_everybody_on_its_way_its_own_too() -> bool:
 	if down_at >= 0.0:
 		check_near(clock.now - down_at, 1.0, "§7 for 1 s", 3.0 * TICK)
 	check_near(hp - player.health.hp, 20.0, "§7 the hero on its way takes 20", 0.001)
+	check(not player.is_stunned(), "§7 (R-28, 901096d) the hero is not knocked down")
 	if player_hits.size() > hero_hits:
 		check_near(player_hits[hero_hits].knockback, 10.0, "§7 and a push of 10 m/s")
 	await finish()

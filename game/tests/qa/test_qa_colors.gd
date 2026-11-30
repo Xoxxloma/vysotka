@@ -735,7 +735,7 @@ static func texture_mean(texture: Texture2D) -> Color:
 func owner_of(node: Node) -> StringName:
 	var walker := node
 	while walker != null and walker != main:
-		if walker is Rivet:
+		if walker is Rivet or walker is FireBottle or walker is FirePuddle:
 			return &"danger"
 		# The jet line of a pipe on the floor (rules 10.8, 27f1ee4): a hazard's
 		# telegraph that hurts the hero is danger; the object itself is the world.
