@@ -29,8 +29,8 @@
 ## windups met and dodged, and the hits taken by the role of who dealt them. It stands still to punch only with a clear line to its target: within
 ## reach but behind a corner, it walks on round it. On odd seeds it goes for the
 ## nearest creep instead, grabs whatever creep or support is in reach and throws
-## it at once: at the lift shaft when its nearest edge is within 6 m, otherwise
-## at the nearest other enemy; a brute it still punches. In a cleared room it picks up a module that
+## it at once: at the nearest of the lift shaft, a chute hatch, a ready
+## switchboard or steam pipe within 6 m, otherwise at the nearest other enemy; a brute it still punches. In a cleared room it picks up a module that
 ## lies there, then lines up in front of a door and pushes straight into it: the
 ## rest on even seeds, the fight on odd ones. On the install screen it answers
 ## through the director: the first empty chamber.
@@ -143,6 +143,9 @@ var _shaft_kills: int = 0
 var _grabs_total: int = 0
 var _throws_total: int = 0
 var _shaft_kills_total: int = 0
+## Kills by the surroundings (a switchboard, a pipe, a chute hatch) in the run, and in all.
+var _env_kills: int = 0
+var _env_kills_total: int = 0
 var _shots_total: int = 0
 var _pickups_total: int = 0
 ## Instance id of a brute -> game seconds it has been telegraphing its slam.
@@ -248,9 +251,9 @@ func run(
 	if _failures.is_empty() and not seeds.is_empty() and _doors_total.get(Door.KIND_NEXT, 0) == 0:
 		_failures.append("no door was walked through")
 	if _failures.is_empty():
-		print("SOAK DONE healed=%d raw=%d runs_won=%d rooms=%d punches=%d dashes=%d shots=%d grabs=%d throws=%d shaft_kills=%d pickups=%d rests=%d restarts=%d" % [
+		print("SOAK DONE healed=%d raw=%d runs_won=%d rooms=%d punches=%d dashes=%d shots=%d grabs=%d throws=%d shaft_kills=%d env_kills=%d pickups=%d rests=%d restarts=%d" % [
 			seeds.size(), raw_seeds.size(), _runs_won, _rooms_total, _punches, _dashes, _shots_total,
-			_grabs_total, _throws_total, _shaft_kills_total, _pickups_total, _doors_total.get(Door.KIND_REST, 0), _restarts,
+			_grabs_total, _throws_total, _shaft_kills_total, _env_kills_total, _pickups_total, _doors_total.get(Door.KIND_REST, 0), _restarts,
 		])
 		return true
 	for failure in _failures:
@@ -301,6 +304,9 @@ func _on_enemy_died(_enemy: Node3D, hit: HitInfo) -> void:
 	if hit.tag == Enemy.SHAFT_TAG:
 		_shaft_kills += 1
 		_shaft_kills_total += 1
+	elif EnvTarget.is_env_tag(hit.tag):
+		_env_kills += 1
+		_env_kills_total += 1
 
 
 func _on_door_taken(kind: StringName) -> void:
@@ -361,6 +367,7 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 	_throws = 0
 	_kills = {}
 	_shaft_kills = 0
+	_env_kills = 0
 	_telegraphs.clear()
 	_windups.clear()
 	_answers.clear()
@@ -445,6 +452,7 @@ func _describe_kills() -> String:
 		if not KILL_KINDS.has(kind):
 			parts.append("%s %d" % [kind, _kills[kind]])
 	parts.append("shaft %d" % _shaft_kills)
+	parts.append("surroundings %d" % _env_kills)
 	return ", ".join(parts)
 
 
@@ -505,18 +513,33 @@ func _fight(
 	_set_action(&"punch", not grabs and frame % 2 == 0 and distance <= PUNCH_DISTANCE + 0.3 and _clear_line(player, target))
 
 
-## Where the held enemy is thrown: at the middle of the lift shaft when its
-## nearest edge is within SHAFT_THROW_DISTANCE, otherwise at the nearest other enemy.
+## Where the held enemy is thrown: at the nearest of the lift shaft, a chute
+## hatch and a ready switchboard or steam pipe (task 2, A2.2) within
+## SHAFT_THROW_DISTANCE, otherwise at the nearest other enemy.
 func _throw_direction(player: Node3D, arena: Arena, waves: WaveDirector, held: Node3D) -> Vector3:
+	var here := Vector2(player.global_position.x, player.global_position.z)
+	var aims: Array[Vector2] = []
 	var shaft := arena.get_shaft()
 	if shaft.has_area():
-		var here := Vector2(player.global_position.x, player.global_position.z)
-		var edge := Vector2(
-			clampf(here.x, shaft.position.x, shaft.end.x), clampf(here.y, shaft.position.y, shaft.end.y)
-		)
+		var edge := Vector2(clampf(here.x, shaft.position.x, shaft.end.x), clampf(here.y, shaft.position.y, shaft.end.y))
 		if here.distance_to(edge) < SHAFT_THROW_DISTANCE:
-			var centre := shaft.get_center()
-			return Vector3(centre.x - here.x, 0.0, centre.y - here.y)
+			aims.append(shaft.get_center())
+	for rect in arena.layout.hatches:
+		var corner := arena.to_global(Vector3(rect.position.x, 0.0, rect.position.y))
+		var world := Rect2(Vector2(corner.x, corner.z), rect.size)
+		var near := Vector2(clampf(here.x, world.position.x, world.end.x), clampf(here.y, world.position.y, world.end.y))
+		if here.distance_to(near) < SHAFT_THROW_DISTANCE:
+			aims.append(world.get_center())
+	for target in EnvTargets.targets(arena):
+		var at := Vector2(target.global_position.x, target.global_position.z)
+		if target.is_ready() and here.distance_to(at) < SHAFT_THROW_DISTANCE:
+			aims.append(at)
+	var aim := Vector2.INF
+	for candidate in aims:
+		if aim == Vector2.INF or here.distance_to(candidate) < here.distance_to(aim):
+			aim = candidate
+	if aim != Vector2.INF:
+		return Vector3(aim.x - here.x, 0.0, aim.y - here.y)
 	var best := Vector3.ZERO
 	var best_distance := INF
 	for enemy in waves.get_enemies():

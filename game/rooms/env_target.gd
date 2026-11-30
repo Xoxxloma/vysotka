@@ -26,6 +26,8 @@ const REACH := 0.7
 ## Light rim, lamp and the colours of the grey stand-ins: no signal colour (§10.8).
 const COLOR_BODY := Color(0.46, 0.48, 0.52)
 const COLOR_RIM := Color(0.86, 0.88, 0.9)
+## The width of a bar of the rim.
+const RIM_BAR := 0.05
 const COLOR_LAMP := Color(0.95, 0.95, 0.88)
 const FLICKER_HZ := 12.0
 const BURST_SEC := 0.35
@@ -59,8 +61,8 @@ func _ready() -> void:
 	name = "%s%d" % [String(kind).capitalize(), get_index()]
 	add_to_group(GROUP)
 	position = Vector3(point.x, 0.0, point.y)
-	# Its -Z looks into the room (the props face +Z: they are turned round under it).
-	rotation.y = atan2(-inward.x, -inward.y)
+	# Its +Z looks into the room, as the props' models do.
+	rotation.y = atan2(inward.x, inward.y)
 	_build()
 
 
@@ -116,21 +118,26 @@ func _build() -> void:
 	var body := _model(model_name, size)
 	if body == null:
 		body = _box(size)
-	body.position = Vector3(0.0, lift, -size.z * 0.5)
+	body.position = Vector3(0.0, lift, size.z * 0.5)
 	add_child(body)
-	# The light rim it is read by: a frame round it on the wall.
-	var rim := MeshInstance3D.new()
-	rim.name = "Rim"
-	var frame := BoxMesh.new()
-	frame.size = Vector3(size.x + 0.16, size.y + 0.16, 0.02)
+	# The light rim it is read by: a thin frame round it on the wall.
 	var rim_material := StandardMaterial3D.new()
 	rim_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	rim_material.albedo_color = COLOR_RIM
-	frame.material = rim_material
-	rim.mesh = frame
-	rim.position = Vector3(0.0, lift + size.y * 0.5, -0.01)
-	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var rim := Node3D.new()
+	rim.name = "Rim"
+	rim.position = Vector3(0.0, lift + size.y * 0.5, 0.02)
 	add_child(rim)
+	var outer := Vector2(size.x + 0.16, size.y + 0.16)
+	for side: Vector2 in [Vector2(0.0, 1.0), Vector2(0.0, -1.0), Vector2(1.0, 0.0), Vector2(-1.0, 0.0)]:
+		var bar := BoxMesh.new()
+		bar.size = Vector3(outer.x if side.y != 0.0 else RIM_BAR, RIM_BAR if side.y != 0.0 else outer.y, 0.02)
+		bar.material = rim_material
+		var piece := MeshInstance3D.new()
+		piece.mesh = bar
+		piece.position = Vector3(side.x * (outer.x - RIM_BAR) * 0.5, side.y * (outer.y - RIM_BAR) * 0.5, 0.0)
+		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		rim.add_child(piece)
 	_lamp_material = StandardMaterial3D.new()
 	_lamp_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_lamp_material.albedo_color = COLOR_LAMP
@@ -141,7 +148,7 @@ func _build() -> void:
 	_lamp = MeshInstance3D.new()
 	_lamp.name = "Lamp"
 	_lamp.mesh = bulb
-	_lamp.position = Vector3(0.0, lift + size.y + 0.15, -0.12)
+	_lamp.position = Vector3(0.0, lift + size.y + 0.15, 0.12)
 	_lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_lamp)
 	var puff := SphereMesh.new()
@@ -155,7 +162,7 @@ func _build() -> void:
 	_burst = MeshInstance3D.new()
 	_burst.name = "Burst"
 	_burst.mesh = puff
-	_burst.position = Vector3(0.0, lift + size.y * 0.5, -0.6)
+	_burst.position = Vector3(0.0, lift + size.y * 0.5, 0.6)
 	_burst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_burst.visible = false
 	add_child(_burst)

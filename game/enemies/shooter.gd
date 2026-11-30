@@ -5,8 +5,8 @@
 ## keep_max, it comes back to the middle of the band.
 ##
 ## To aim it needs a clear line to the target: no wall and no body in the way
-## (a rivet stops at the first one, its own cover too). With none it steps
-## aside until it sees the target. Its attack: a red aim line for
+## (a rivet stops at the first one, its own cover too). With none it goes round
+## the target, within its band, to the nearest spot it sees it from. Its attack: a red aim line for
 ## `shooter/aim`, then a flash at the muzzle and a burst of `shooter/burst`
 ## rivets (Rivet) `shooter/burst_gap` apart. The line follows the target
 ## through the aim and the burst, turning no faster than `shooter/turn_deg` a
@@ -51,8 +51,9 @@ const LINE_CLEARANCE := 0.15
 ## Hiding: this far behind a creep, which may be this far from the shooter.
 const HIDE_BEHIND := 1.4
 const HIDE_REACH := 6.0
-## Stepping aside to see the target: the offsets tried, across the line to it.
-const SIDE_STEPS: Array[float] = [1.5, -1.5, 3.0, -3.0, 4.5, -4.5]
+## Stepping aside to see the target: the turns off its bearing tried on the
+## ring round the target, degrees.
+const RING_ANGLES: Array[float] = [0.0, 15.0, -15.0, 30.0, -30.0, 45.0, -45.0, 60.0, -60.0, 90.0, -90.0, 120.0, -120.0]
 ## Close enough to its spot: it stops there.
 const SETTLE := 0.4
 const RETREAT_STEP := 3.0
@@ -305,20 +306,32 @@ func muzzle_towards_target() -> Vector3:
 	return flat(global_position) + direction_to_target() * MUZZLE_OUT + Vector3(0.0, MUZZLE_HEIGHT, 0.0)
 
 
-## The nearest spot across the line to the target (SIDE_STEPS) from which the
-## line is clear and the floor walkable; the target itself when there is none.
+## Where to stand to see the target: on the ring round it at the shooter's
+## distance (kept within its band), turned RING_ANGLES off the shooter's bearing,
+## the nearest spot to the shooter that is walkable and has a clear line; the
+## target itself when there is none (it walks round the obstacle in the way).
 func _side_step() -> Vector3:
 	var here := flat(global_position)
-	var to_target := direction_to_target()
-	var across := Vector3(-to_target.z, 0.0, to_target.x)
-	for step in SIDE_STEPS:
-		var spot := here + across * step
-		if nav != null and not nav.is_walkable_line(here, spot):
+	var from := flat(target.global_position)
+	var bearing := here - from
+	if bearing.length_squared() < 0.0001:
+		return from
+	var radius := clampf(bearing.length(), tune(&"shooter/keep_min"), tune(&"shooter/keep_max"))
+	bearing = bearing.normalized()
+	var best := from
+	var best_distance := INF
+	for degrees in RING_ANGLES:
+		var spot := from + bearing.rotated(Vector3.UP, deg_to_rad(degrees)) * radius
+		if nav != null and not nav.is_walkable_line(spot, spot):
 			continue
-		var gun := spot + (flat(target.global_position) - spot).normalized() * MUZZLE_OUT + Vector3(0.0, MUZZLE_HEIGHT, 0.0)
-		if line_is_clear(gun, target.global_position):
-			return spot
-	return flat(target.global_position)
+		var gun := spot + (from - spot).normalized() * MUZZLE_OUT + Vector3(0.0, MUZZLE_HEIGHT, 0.0)
+		if not line_is_clear(gun, target.global_position):
+			continue
+		var distance := here.distance_to(spot)
+		if distance < best_distance:
+			best_distance = distance
+			best = spot
+	return best
 
 
 ## HIDE_BEHIND past the creep nearest to the shooter (within HIDE_REACH) on the

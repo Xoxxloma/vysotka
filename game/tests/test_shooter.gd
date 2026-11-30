@@ -227,6 +227,28 @@ func test_it_steps_aside_to_see_the_player() -> bool:
 	return true
 
 
+func test_it_goes_round_an_obstacle_to_see_the_player() -> bool:
+	# A block 6 m wide between them: no step aside clears it; the ring round the
+	# player does (§7: it comes out to a clear line).
+	_begin([Rect2(-3.0, 0.5, 6.0, 1.0)] as Array[Rect2])
+	var shooter := _shooter(HERO + Vector3(0.0, 0.0, -9.0))
+	await physics_frames(2)
+	check(not shooter.line_is_clear(shooter.muzzle_towards_target(), _player.global_position), "control: the block hides the player")
+	var aimed := false
+	var clock := 0.0
+	while clock < 6.0 and not aimed:
+		await physics_frames(1)
+		clock += 1.0 / 60.0
+		_hold_player()
+		aimed = shooter.state == Shooter.State.AIM
+	check(aimed, "§7 it came out and aims within 6 s (%.1f s)" % clock)
+	var distance := Enemy.flat_distance(shooter.global_position, HERO)
+	check(distance >= 6.5 and distance <= 11.2, "within its band: %.2f m" % distance)
+	check(shooter.line_is_clear(shooter.muzzle_towards_target(), _player.global_position), "with a clear line")
+	_end()
+	return true
+
+
 func test_a_rivet_stops_at_the_first_body_or_wall() -> bool:
 	_begin([Rect2(6.0, -1.0, 2.0, 2.0)] as Array[Rect2])
 	var shooter := _shooter(HERO + Vector3(-12.0, 0.0, -9.0), false)
