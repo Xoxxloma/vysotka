@@ -1,6 +1,7 @@
 ## The cursed chamber fired (rules §3а «Ощущение выстрела»): a violet flash at the
 ## edges of the screen for EDGE_SEC and a short warp of the screen for WARP_SEC
-## (a wave and a shift of the colour channels), before the glitch takes over.
+## (a wave, and a violet and a white ghost of the frame shifted aside — no red or
+## blue fringe), before the glitch takes over.
 ## Violet: the colour of a glitch (art bible, §2). Nothing is drawn otherwise.
 class_name CursedFlash
 extends CanvasLayer
@@ -20,10 +21,13 @@ void fragment() {
 	vec2 uv = SCREEN_UV;
 	float wave = sin(uv.y * 38.0 + clock * 40.0) * 0.007 * warp;
 	vec2 shift = vec2(0.009 * warp, 0.0);
-	vec3 colour;
-	colour.r = texture(screen_texture, uv + vec2(wave, 0.0) + shift).r;
-	colour.g = texture(screen_texture, uv + vec2(wave, 0.0)).g;
-	colour.b = texture(screen_texture, uv + vec2(wave, 0.0) - shift).b;
+	vec3 colour = texture(screen_texture, uv + vec2(wave, 0.0)).rgb;
+	// Two ghosts of the frame, a violet one to the left and a white one to the
+	// right: fringes of the glitch's colours, never red or blue (art bible, §2).
+	float left = dot(texture(screen_texture, uv + vec2(wave, 0.0) + shift).rgb, vec3(0.333));
+	float right = dot(texture(screen_texture, uv + vec2(wave, 0.0) - shift).rgb, vec3(0.333));
+	vec3 ghost = max(left * edge_color.rgb, vec3(right));
+	colour = mix(colour, max(colour, ghost), 0.6 * warp);
 	vec2 away = abs(uv - 0.5) * 2.0;
 	float rim = smoothstep(0.55, 1.0, max(away.x, away.y));
 	colour = mix(colour, edge_color.rgb, rim * edge * 0.85);

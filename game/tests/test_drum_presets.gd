@@ -39,6 +39,8 @@ func _stage(preset: int, with_effects: bool = true) -> void:
 		Tuning.set_value(key, DrumController.TUNING[key] if DrumController.TUNING.has(key) else Drum.DEFAULTS[key])
 	Tuning.set_value(&"drum/enabled", 1.0)
 	Tuning.set_value(&"drum/preset", float(preset))
+	# The numbers of the modules as the rules write them: no psychosis bonus on damage.
+	Tuning.add_modifier(&"test_drum_presets", &"psychosis/bonus_max", Tuning.Op.SET, 0.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.set_aim_override(AHEAD)
@@ -421,4 +423,136 @@ func test_the_psychosis_bar_is_hidden_at_steps_1_and_2() -> bool:
 	await frames(1)
 	bar.refresh()
 	check(not bar.visible, "§3а.9 no scale")
+	return true
+
+
+# --- slice (в): steps 3, 4А, 4Б, the cursed chamber, the modules of step 3 --------
+
+
+func test_step_3_seven_in_order_the_cursed_always_glitches() -> bool:
+	_stage(DrumPresets.STEP_3, false)
+	check_eq(_controller.drum.chamber_count(), 7, "seven chambers")
+	check(_controller.psychosis_shown(), "§3а.9 psychosis with the cursed chamber")
+	check(_controller.drum.glitch_loaded, "§3а.6 the cursed chamber is loaded from the start")
+	var seen: Array[StringName] = []
+	for i in 7:
+		_ready_now()
+		_controller.fire()
+		var shot: Dictionary = _fired.back()
+		seen.append(&"cursed" if shot["outcome"] == Drum.OUT_GLITCH else shot["module"])
+	check_eq(seen, [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"cursed"] as Array[StringName], "§3а in order, the seventh cursed")
+	check_near(_controller.cooldown_left(), 6.0, "§3а.1 6 s after the cursed shot too")
+	check_near(_controller.psychosis_accumulated(), 12.0, "§3а.6 +12 psychosis")
+	check(_controller.drum.glitch_loaded, "§3а.6 and it is loaded again at once: always a glitch")
+	for i in 7:
+		_ready_now()
+		_controller.fire()
+	check_eq(_fired.back()["outcome"], Drum.OUT_GLITCH, "the second time round too")
+	check_near(_controller.psychosis_accumulated(), 24.0, "+12 again")
+	Tuning.set_value(&"drum/cursed_always", 0.0)
+	var rng := RandomNumberGenerator.new()
+	_controller.setup(rng)
+	check(not _controller.drum.glitch_loaded, "cursed_always 0: a glitch only after its recharge")
+	check(_controller.recharge_left() > 0.0, "which runs")
+	Tuning.set_value(&"drum/cursed_always", 1.0)
+	return true
+
+
+func test_4a_is_the_revolver_q_spends_the_cooldown_r_spins() -> bool:
+	_stage(DrumPresets.REVOLVER, false)
+	_ready_now()
+	check(_controller.dry_click(), "§3а.4 Q: the dry click")
+	check_eq(_fired.back()["outcome"], Drum.OUT_SKIP, "the chamber skipped")
+	check_eq(_controller.drum.hammer, 1, "the drum turned")
+	check_near(_controller.cooldown_left(), 6.0, "§3а.4 a full cooldown spent")
+	_ready_now()
+	check(_controller.spin(), "§3а.4 R spins")
+	check(not _controller.hammer_visible(), "the next chamber is not lit after R")
+	check_near(_controller.cooldown_left(), 1.5, "F, Q and R off 1.5 s")
+	check(not _controller.fire(), "F off")
+	_ready_now()
+	_controller.fire()
+	check(_controller.hammer_visible(), "lit again after the next F")
+	return true
+
+
+func test_4b_any_of_seven_at_random_no_q_no_r_no_light_no_misfire() -> bool:
+	_stage(DrumPresets.RANDOM, false)
+	check(not _controller.hammer_visible(), "§3а.5 nothing lit")
+	var counts := {}
+	for i in 140:
+		_ready_now()
+		_controller.fire()
+		var shot: Dictionary = _fired.back()
+		var what: StringName = &"cursed" if shot["outcome"] == Drum.OUT_GLITCH else (shot["module"] if shot["outcome"] == Drum.OUT_MODULE else &"misfire")
+		counts[what] = int(counts.get(what, 0)) + 1
+	for id in DrumPresets.STEP_3_UP:
+		check(int(counts.get(id, 0)) >= 8, "%s about one in seven: %d" % [id, counts.get(id, 0)])
+	check(not counts.has(&"misfire"), "§3а.8 no misfires: %s" % [counts])
+	_ready_now()
+	var hammer := _controller.drum.hammer
+	check(not _controller.dry_click() and not _controller.spin(), "Q and R do nothing")
+	check_eq(_controller.drum.hammer, hammer, "the drum stands")
+	return true
+
+
+func test_the_chain_of_step_3() -> bool:
+	_stage(DrumPresets.STEP_3)
+	var enemies: Array[Enemy] = []
+	# A line: the first 7.5 m off, then 5.5 m apart; the seventh too far.
+	for i in 7:
+		enemies.append(_enemy(CREEP_SCENE, Vector3(0.0, 0.0, -7.5 - 5.5 * i)))
+	await physics_frames(2)
+	_effects.cast(&"chain")
+	var struck := 0
+	for enemy in enemies:
+		if enemy.health.hp < enemy.health.max_hp:
+			struck += 1
+			check_near(enemy.health.max_hp - enemy.health.hp, 25.0, "25 each")
+			check(enemy.is_stunned(), "stunned")
+	check_eq(struck, 5, "five targets: the first within 8 m, jumps within 6 m")
+	await seconds(0.9)
+	check(enemies[0].is_stunned(), "stunned 1 s: still at 0.9 s")
+	await seconds(0.2)
+	check(not enemies[0].is_stunned(), "free after 1 s")
+	return true
+
+
+func test_the_arson_of_step_3_and_its_afterburn() -> bool:
+	_stage(DrumPresets.STEP_3)
+	var near := _enemy(CREEP_SCENE, Vector3(1.2, 0.0, -5.5))
+	var past := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -6.6))
+	var walker := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -3.0))
+	await physics_frames(2)
+	_effects.cast(&"arson")
+	check_near(near.health.max_hp - near.health.hp, 4.0, "6 m by 3 m: 1.2 m aside and 5.5 m on, burnt 4")
+	check_near(past.health.hp, past.health.max_hp, "6.6 m on: not on the strip")
+	# The walker steps off the strip at once: it burns on, 8 a second for 3 s.
+	walker.global_position = Vector3(6.0, 0.0, -3.0)
+	await seconds(1.0)
+	check_near(walker.health.max_hp - walker.health.hp, 4.0 + 8.0, "off the fire: 8 a second", 2.1)
+	await seconds(2.5)
+	check_near(walker.health.max_hp - walker.health.hp, 4.0 + 24.0, "for 3 s: 24 in all after the 4", 2.1)
+	check(not _effects.is_afterburning(walker), "and it is over")
+	check(_effects.is_afterburning(near), "control: the one still in the fire keeps its afterburn ready")
+	check_near(near.health.max_hp - near.health.hp, 4.0 * 16.0, "the one that stayed: 4 every 0.25 s for 4 s", 4.1)
+	return true
+
+
+func test_the_casing_of_step_3_takes_three_hits() -> bool:
+	_stage(DrumPresets.STEP_3)
+	_effects.cast(&"casing")
+	check_eq(_player.get_casing(), 3, "three hits")
+	return true
+
+
+func test_the_old_arson_does_not_burn_on() -> bool:
+	_stage(DrumPresets.LEGACY)
+	var walker := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -3.0))
+	await physics_frames(2)
+	_effects.cast(&"arson")
+	walker.global_position = Vector3(6.0, 0.0, -3.0)
+	await seconds(1.0)
+	check_eq(_effects.afterburn_count(), 0, "§4's arson: no afterburn")
+	check_near(walker.health.max_hp - walker.health.hp, 3.0, "only the tick it stood in")
 	return true

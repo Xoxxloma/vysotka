@@ -80,6 +80,21 @@ const PRESET_TUNING: Dictionary[StringName, float] = {
 	&"module/stun/range": 7.0,
 	&"module/stun/seconds": 2.0,
 	&"module/stun/damage": 10.0,
+	## Step 3 and on (rules §3а): the chain, the arson, the casing, stronger than §4.
+	&"module/chain/targets": 5.0,
+	&"module/chain/damage": 25.0,
+	&"module/chain/first_range": 8.0,
+	&"module/chain/jump_range": 6.0,
+	&"module/chain/stun": 1.0,
+	&"module/arson/length": 6.0,
+	&"module/arson/width": 3.0,
+	&"module/arson/sec": 4.0,
+	&"module/arson/tick_damage": 4.0,
+	&"module/arson/tick_sec": 0.25,
+	## One who left the fire burns on this much a second, this long.
+	&"module/arson/afterburn_dps": 8.0,
+	&"module/arson/afterburn_sec": 3.0,
+	&"module/casing/hits": 3.0,
 }
 
 const ENEMY_GROUP := &"enemies"
@@ -176,6 +191,10 @@ class FireZone:
 	var next_tick_at: float = 0.0
 	var ticks: int = 0
 	var material: StandardMaterial3D
+	var tick_damage: float = 0.0
+	## Rules §3а: one burnt by the zone who leaves it burns on (0: no afterburn).
+	var afterburn_dps: float = 0.0
+	var afterburn_sec: float = 0.0
 
 	## True when `point` (world, any height) is on the strip.
 	func covers(point: Vector3) -> bool:
@@ -212,6 +231,10 @@ var _ram_trace: Trace
 
 var _zones: Array[FireZone] = []
 var _traces: Array[Trace] = []
+
+## Enemies burning on after they left a fire zone: instance id ->
+## {enemy, left (seconds), dps, tick (seconds to the next tick)}.
+var _afterburn: Dictionary = {}
 
 var _lunge_flying: bool = false
 var _lunge_left: float = 0.0
@@ -269,6 +292,26 @@ func cast(id: StringName) -> void:
 			&"stun":
 				_stun_cone()
 				return
+			&"chain":
+				_chain_with(
+					roundi(_preset_tune(&"module/chain/targets")), _preset_tune(&"module/chain/damage"),
+					_preset_tune(&"module/chain/first_range"), _preset_tune(&"module/chain/jump_range"),
+					_preset_tune(&"module/chain/stun")
+				)
+				return
+			&"arson":
+				_arson_zone(
+					_preset_tune(&"module/arson/length"), _preset_tune(&"module/arson/width"),
+					_preset_tune(&"module/arson/sec"), _preset_tune(&"module/arson/tick_damage"),
+					_preset_tune(&"module/arson/tick_sec"), _preset_tune(&"module/arson/afterburn_dps"),
+					_preset_tune(&"module/arson/afterburn_sec")
+				)
+				return
+			&"casing":
+				if _player.has_method(&"set_casing"):
+					_player.call(&"set_casing", roundi(_preset_tune(&"module/casing/hits")))
+				_self_ring(id)
+				return
 	match id:
 		&"wave":
 			_blast(id, _tune(&"mod/wave_radius"), _tune(&"mod/wave_damage"), _tune(&"mod/wave_knockback"))
@@ -318,6 +361,7 @@ func advance(delta: float) -> void:
 	if _lunge_flying:
 		_advance_lunge(delta)
 	_advance_zones(delta)
+	_advance_afterburn(delta)
 	for i in range(_traces.size() - 1, -1, -1):
 		var trace := _traces[i]
 		if not is_instance_valid(trace):
@@ -690,9 +734,18 @@ func _uppercut() -> void:
 
 ## A bolt to the nearest enemy that jumps on to the nearest one not hit yet.
 func _chain() -> void:
+	_chain_with(
+		roundi(_tune(&"mod/chain_targets")), _tune(&"mod/chain_damage"), _tune(&"mod/chain_first_range"),
+		_tune(&"mod/chain_jump_range"), _tune(&"mod/chain_stun")
+	)
+
+
+## The chain with its numbers: `targets` at most, `damage` and `stun` each, the
+## first within `first_range`, each jump within `jump_range`.
+func _chain_with(targets: int, damage: float, first_range: float, jump_range: float, stun: float) -> void:
 	var from := _flat(_player.global_position)
-	var reach := _tune(&"mod/chain_first_range")
-	var left := maxi(roundi(_tune(&"mod/chain_targets")), 0)
+	var reach := first_range
+	var left := maxi(targets, 0)
 	var candidates := _targets()
 	var color := Palette.HERO
 	while left > 0:
@@ -709,26 +762,39 @@ func _chain() -> void:
 		var to := _flat(next.global_position)
 		var along := (to - from).normalized() if best >= POINT_BLANK else _aim()
 		_bolt(from, to, color)
-		_strike(next, _tune(&"mod/chain_damage"), along, 0.0, &"chain")
-		_stun(next, _tune(&"mod/chain_stun"))
+		_strike(next, damage, along, 0.0, &"chain")
+		_stun(next, stun)
 		from = to
-		reach = _tune(&"mod/chain_jump_range")
+		reach = jump_range
 		left -= 1
-	if left == maxi(roundi(_tune(&"mod/chain_targets")), 0):
+	if left == maxi(targets, 0):
 		# Nobody in reach: the discharge is still seen.
 		_self_ring(&"chain")
 
 
 ## A strip of fire before the player that burns enemies standing on it.
 func _arson() -> void:
+	_arson_zone(
+		_tune(&"mod/arson_length"), _tune(&"mod/arson_width"), _tune(&"mod/arson_sec"),
+		_tune(&"mod/arson_tick_damage"), _tune(&"mod/arson_tick_sec"), 0.0, 0.0
+	)
+
+
+## The arson with its numbers; with `afterburn_sec` one burnt by it burns on
+## `afterburn_dps` after he leaves the strip (rules §3а).
+func _arson_zone(length: float, width: float, life: float, tick_damage: float, tick_sec: float,
+		afterburn_dps: float, afterburn_sec: float) -> void:
 	var zone := FireZone.new()
 	zone.name = "FireZone"
 	zone.origin = _flat(_player.global_position)
 	zone.direction = _aim()
-	zone.length = _tune(&"mod/arson_length")
-	zone.width = _tune(&"mod/arson_width")
-	zone.life = _tune(&"mod/arson_sec")
-	zone.tick_sec = maxf(_tune(&"mod/arson_tick_sec"), 0.01)
+	zone.length = length
+	zone.width = width
+	zone.life = life
+	zone.tick_sec = maxf(tick_sec, 0.01)
+	zone.tick_damage = tick_damage
+	zone.afterburn_dps = afterburn_dps
+	zone.afterburn_sec = afterburn_sec
 	zone.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var box := BoxMesh.new()
 	box.size = Vector3(zone.width, 0.04, zone.length)
@@ -777,7 +843,47 @@ func _burn_due(zone: FireZone) -> void:
 		zone.ticks += 1
 		for enemy in _targets():
 			if zone.covers(enemy.global_position):
-				_strike(enemy, _tune(&"mod/arson_tick_damage"), Vector3.ZERO, 0.0, &"arson")
+				_strike(enemy, zone.tick_damage, Vector3.ZERO, 0.0, &"arson")
+				if zone.afterburn_sec > 0.0:
+					_afterburn[enemy.get_instance_id()] = {
+						"enemy": enemy, "left": zone.afterburn_sec, "dps": zone.afterburn_dps, "tick": zone.tick_sec,
+					}
+
+
+## Burning on after the fire (rules §3а): off the strips, `dps` in ticks of the
+## zone's, until the time is out; back on a strip, the zone burns it instead.
+func _advance_afterburn(delta: float) -> void:
+	for id: int in _afterburn.keys():
+		var burn: Dictionary = _afterburn[id]
+		var enemy: Node3D = burn["enemy"]
+		if not is_instance_valid(enemy) or not _targets().has(enemy):
+			_afterburn.erase(id)
+			continue
+		var in_fire := false
+		for zone in _zones:
+			if is_instance_valid(zone) and zone.covers(enemy.global_position):
+				in_fire = true
+				break
+		if in_fire:
+			continue
+		var tick := maxf(_tune(&"mod/arson_tick_sec"), 0.01)
+		burn["acc"] = float(burn.get("acc", 0.0)) + minf(delta, burn["left"])
+		burn["left"] = float(burn["left"]) - delta
+		while burn["acc"] >= tick - 0.000001:
+			burn["acc"] -= tick
+			_strike(enemy, float(burn["dps"]) * tick, Vector3.ZERO, 0.0, &"arson")
+		if burn["left"] <= 0.000001:
+			_afterburn.erase(id)
+
+
+## Enemies burning on after the fire now.
+func afterburn_count() -> int:
+	return _afterburn.size()
+
+
+## True while `enemy` burns on after the fire.
+func is_afterburning(enemy: Node3D) -> bool:
+	return enemy != null and _afterburn.has(enemy.get_instance_id())
 
 
 ## Doubles the fists for a while; a second cast starts the time over.
