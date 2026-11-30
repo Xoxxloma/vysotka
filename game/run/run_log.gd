@@ -409,6 +409,9 @@ func _begin_run() -> void:
 		"drum_enabled": _drum != null and _drum.is_enabled(),
 		"drum_mode": MODE_NAMES[_drum.mode()] if _drum != null else MODE_NAMES[0],
 		"peek": _drum != null and _drum.peek(),
+		# The drum preset of the rules 3a and the waves set: the playtest record sorts runs by them.
+		"drum_preset": roundi(_tuned(&"drum/preset", -1.0)),
+		"waves_set": roundi(_tuned(&"level/waves_set", -1.0)),
 		"tuning_changed": changed,
 	}
 	_path = _make_path()
@@ -1087,5 +1090,17 @@ func _write() -> void:
 	if file == null:
 		push_warning("RunLog: cannot write %s (%s)" % [_path, error_string(FileAccess.get_open_error())])
 		return
-	file.store_string(JSON.stringify(snapshot(), "\t", false))
+	var record := snapshot()
+	file.store_string(JSON.stringify(record, "\t", false))
 	file.close()
+	# The short record of the playtest (PlaytestExport): user://playtests/, or a
+	# `playtests` folder inside `directory` when one is set (tests).
+	var folder := PlaytestExport.FOLDER if directory.is_empty() else directory.path_join("playtests")
+	var playtest := folder.path_join(PlaytestExport.file_name_for(_path))
+	if not PlaytestExport.write(playtest, PlaytestExport.summary(record)):
+		push_warning("RunLog: cannot write %s" % playtest)
+
+
+## The value of a knob some other system registered; `fallback` when nobody has.
+static func _tuned(key: StringName, fallback: float) -> float:
+	return Tuning.f(key, Tuning.default_of(key)) if Tuning.has_key(key) else fallback
