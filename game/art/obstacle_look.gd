@@ -32,6 +32,9 @@ const PILLAR_HEIGHT := 3.0
 ## A wall this thick at least is a block of the flats: its top a dark roof.
 const ROOF_FROM := 3.0
 const COLOR_ROOF := Color(0.035, 0.04, 0.05)
+const COLOR_ROOF_EDGE := Color(0.3, 0.31, 0.34)
+const COLOR_ROOF_WINDOW := Color(0.3, 0.21, 0.12)
+const ROOF_EDGE := 0.25
 ## Things that stand on a stage filling their obstacle (the red corner's
 ## tribune: alone in its 3 x 8 m it was a speck from above, the critic after the
 ## run 1): the stage's height and the thing's real height on it, m.
@@ -194,6 +197,7 @@ static func _place(holder: Node3D, name: String, centre: Vector2, cell: Vector2,
 		var prop := scene_of(name).instantiate() as Node3D
 		# Which prop it is (game-developer's Breakables looks for "<prop>_broken").
 		prop.set_meta(&"prop", name)
+		PropLight.lift(prop)
 		if prop == null:
 			break
 		prop.scale = Vector3.ONE * scale
@@ -260,6 +264,7 @@ static func _tables(holder: Node3D, rect: Rect2, top: float, barrels: PackedVect
 		var prop := scene_of(name).instantiate() as Node3D
 		# Which prop it is (game-developer's Breakables looks for "<prop>_broken").
 		prop.set_meta(&"prop", name)
+		PropLight.lift(prop)
 		prop.scale = Vector3.ONE * scale
 		prop.rotation.y = yaw
 		var shift := Basis(Vector3.UP, yaw) * Vector3(-box.get_center().x, 0.0, -box.get_center().z) * scale
@@ -307,6 +312,7 @@ static func _things(holder: Node3D, rect: Rect2, names: PackedStringArray, yaw_d
 		var prop := scene_of(name).instantiate() as Node3D
 		# Which prop it is (game-developer's Breakables looks for "<prop>_broken").
 		prop.set_meta(&"prop", name)
+		PropLight.lift(prop)
 		prop.scale = Vector3.ONE * scale
 		prop.rotation.y = yaw
 		var shift := Basis(Vector3.UP, yaw) * Vector3(-box.get_center().x, 0.0, -box.get_center().z) * scale
@@ -382,6 +388,15 @@ static func _roof(rect: Rect2) -> MeshInstance3D:
 	var dark := StandardMaterial3D.new()
 	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	dark.albedo_color = COLOR_ROOF
+	# The critic after 52a780d: the blocks read as a void - the roof has the
+	# grain of the walls, a light edge of its cut and a few warm windows of the
+	# flats under it.
+	var wall := RoomLook.wall_material()
+	if wall != null:
+		dark.albedo_texture = wall.albedo_texture
+		dark.uv1_triplanar = true
+		dark.uv1_world_triplanar = true
+		dark.uv1_scale = wall.uv1_scale
 	var plane := PlaneMesh.new()
 	plane.size = rect.size
 	plane.material = dark
@@ -390,7 +405,37 @@ static func _roof(rect: Rect2) -> MeshInstance3D:
 	roof.mesh = plane
 	roof.position = Vector3(rect.get_center().x, PILLAR_HEIGHT + 0.01, rect.get_center().y)
 	roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var edge := StandardMaterial3D.new()
+	edge.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	edge.albedo_color = COLOR_ROOF_EDGE
+	var half := rect.size * 0.5
+	for strip: Array in [
+			[Vector2(rect.size.x, ROOF_EDGE), Vector2(0.0, -half.y + ROOF_EDGE * 0.5)],
+			[Vector2(rect.size.x, ROOF_EDGE), Vector2(0.0, half.y - ROOF_EDGE * 0.5)],
+			[Vector2(ROOF_EDGE, rect.size.y), Vector2(-half.x + ROOF_EDGE * 0.5, 0.0)],
+			[Vector2(ROOF_EDGE, rect.size.y), Vector2(half.x - ROOF_EDGE * 0.5, 0.0)]]:
+		roof.add_child(_flat_piece(strip[0], strip[1], edge, 0.004))
+	var warm := StandardMaterial3D.new()
+	warm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	warm.albedo_color = COLOR_ROOF_WINDOW
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(rect)
+	var count := clampi(roundi(rect.size.x * rect.size.y / 60.0), 2, 4)
+	for i in count:
+		var at := Vector2(rng.randf_range(-half.x + 1.5, half.x - 1.5), rng.randf_range(0.0, half.y - 1.5))
+		roof.add_child(_flat_piece(Vector2(0.9, 0.55), at, warm, 0.006))
 	return roof
+
+
+static func _flat_piece(size: Vector2, at: Vector2, material: Material, lift: float) -> MeshInstance3D:
+	var plane := PlaneMesh.new()
+	plane.size = size
+	plane.material = material
+	var piece := MeshInstance3D.new()
+	piece.mesh = plane
+	piece.position = Vector3(at.x, lift, at.y)
+	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return piece
 
 
 static func _plinth(rect: Rect2) -> MeshInstance3D:

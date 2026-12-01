@@ -7,6 +7,8 @@
 script = ExtResource("1_kit")
 block = Vector2(6.0, 2.6)
 break_class = &"bearing"
+spill = "folders"
+spill_size = 2.6
 
 [node name="Boards" type="Node3D" parent="."]
 script = ExtResource("2_item")

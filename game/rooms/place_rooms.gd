@@ -177,6 +177,11 @@ static func _kitchen() -> RoomLayout:
 		[&"family_corner", Vector2(-12.65, 0.0), -90.0],
 		[&"family_corner", Vector2(12.65, -5.0), 90.0],
 		[&"family_corner", Vector2(12.65, -2.2), 90.0],
+		# Task 5, the lead after 52a780d: the walls fuller (rule 2: 50-70 %).
+		[&"family_corner", Vector2(10.9, -8.65), 0.0],
+		[&"family_corner", Vector2(-12.65, -8.65), -90.0],
+		[&"sink", Vector2(12.65, 0.0), 90.0],
+		[&"junk", Vector2(12.6, 8.0), 90.0],
 		# The sinks at the far wall.
 		[&"sink", Vector2(6.0, -8.65), 0.0],
 		[&"sink", Vector2(7.3, -8.65), 0.0],
@@ -196,12 +201,23 @@ static func _kitchen() -> RoomLayout:
 		# Its walls: shelves and a clock; pipes along the east wall by the pipe.
 		[&"wall_kitchen", Vector2(-3.9, -8.98), 0.0],
 		[&"wall_kitchen", Vector2(-12.98, -1.7), -90.0],
+		[&"wall_kitchen", Vector2(12.98, -3.6), 90.0],
 		[&"wall_pipes", Vector2(12.95, 1.0), 90.0],
 		# The breach: what came down from it lies inside.
 		[&"edge_debris", Vector2(11.6, 6.6), 90.0],
 		# The Housekeeper's eye over the doors out (the three layers of time).
 		[&"upravdom_eye", Vector2(1.75, -8.98), 0.0],
+		# The critic after 52a780d: its terminal on the column, mid-frame.
+		[&"upravdom_terminal", Vector2(6.0, 3.02), 0.0],
+		# The bits of the barricade towards the room (rule 6).
+		[&"edge_debris", Vector2(-9.4, 3.9), -60.0],
 	])
+	# A lamp over each group along the walls (the critic: the light over every group).
+	layout.decor.append_array([
+		{"kind": "lamp", "at": Vector2(-2.6, -7.9), "height": 2.7, "energy": 7.0, "angle": 50.0},
+		{"kind": "lamp", "at": Vector2(11.6, -3.6), "height": 2.7, "energy": 6.0, "angle": 50.0},
+		{"kind": "lamp", "at": Vector2(-11.8, -1.6), "height": 2.7, "energy": 6.0, "angle": 50.0},
+	] as Array[Dictionary])
 	layout.gas = PackedVector2Array([Vector2(-12.5, -1.8), Vector2(3.9, -4.3)])
 	_hazards(layout, [
 		[EnvTarget.KIND_BARREL, Vector2(-12.5, -1.8)],
@@ -229,8 +245,9 @@ static func _kitchen() -> RoomLayout:
 		{"at": Vector2(-9.0, 5.2), "size": 2.0, "kind": "debris", "yaw": 70.0},
 		{"at": Vector2(-1.5, -4.5), "size": 1.4, "kind": "puddle", "yaw": 140.0},
 		# The trail of bits from the barricade into the kitchen (rules 6).
-		{"at": Vector2(-10.3, 4.4), "size": 1.4, "kind": "debris", "yaw": 30.0},
-		{"at": Vector2(-8.8, 3.6), "size": 1.1, "kind": "debris", "yaw": 100.0},
+		{"at": Vector2(-10.3, 4.4), "size": 2.0, "kind": "debris", "yaw": 30.0},
+		{"at": Vector2(-8.6, 3.5), "size": 1.8, "kind": "debris", "yaw": 100.0},
+		{"at": Vector2(-7.0, 2.8), "size": 1.4, "kind": "debris", "yaw": 200.0},
 		# Under the sinks.
 		{"at": Vector2(6.6, -7.6), "size": 1.4, "kind": "puddle", "yaw": 60.0},
 		# Task 5: the papers of the night under the tables and by the barricade.
@@ -242,7 +259,9 @@ static func _kitchen() -> RoomLayout:
 		{"kind": "laundry", "from": Vector2(-7.0, -6.4), "to": Vector2(-3.0, -5.6), "height": 2.0},
 		{"kind": "model", "model": "rubble_pile", "at": Vector2(12.2, 6.8), "yaw": 30.0, "height": 0.6},
 		# Its light: one lamp over the tables; the breach lets in the next room's.
-		{"kind": "lamp", "at": Vector2(0.2, -4.3), "height": 2.7, "energy": 8.0, "angle": 55.0},
+		{"kind": "lamp", "at": Vector2(0.2, -4.3), "height": 2.7, "energy": 12.0, "angle": 55.0},
+		# A lamp over the barricade, the night's landmark (rule 7).
+		{"kind": "lamp", "at": Vector2(-11.6, 5.3), "height": 2.7, "energy": 7.0, "angle": 50.0},
 	] as Array[Dictionary])
 	layout.neon = false
 	return layout
@@ -276,8 +295,12 @@ static func _hall() -> RoomLayout:
 		# The rest of the seats, piled by the walls.
 		[&"chair_row", Vector2(2.0, 9.55), 180.0],
 		[&"junk", Vector2(-13.6, 1.5), -90.0],
+		[&"junk", Vector2(-13.6, -8.9), -90.0],
+		# More seats stacked by the north and east walls (rule 2).
+		[&"chair_row", Vector2(6.0, -9.55), 0.0],
+		[&"chair_row", Vector2(13.55, -8.0), 90.0],
 		# The floor's club of the dive: its seat under the windows.
-		[&"dive_seat", Vector2(13.25, -4.5), 90.0],
+		[&"dive_seat", Vector2(13.25, -3.8), 90.0],
 	])
 	_dress(layout, [
 		# Its walls: the portraits and a stand of sheets; the board round the switchboard.
@@ -290,7 +313,15 @@ static func _hall() -> RoomLayout:
 		[&"shards", Vector2(-13.3, 7.5), -90.0],
 		# The Housekeeper's terminal between the doors out.
 		[&"upravdom_terminal", Vector2(-1.75, -9.98), 0.0],
+		# The critic: its eye and a stand on the columns, mid-frame.
+		[&"upravdom_eye", Vector2(9.3, 4.12), 0.0],
+		[&"wall_stand", Vector2(6.6, -3.38), 0.0],
 	])
+	layout.decor.append_array([
+		{"kind": "lamp", "at": Vector2(12.3, -3.8), "height": 2.7, "energy": 6.0, "angle": 50.0},
+		{"kind": "lamp", "at": Vector2(6.0, -8.6), "height": 2.7, "energy": 5.0, "angle": 50.0},
+		{"kind": "lamp", "at": Vector2(-12.6, 1.5), "height": 2.7, "energy": 5.0, "angle": 50.0},
+	] as Array[Dictionary])
 	_hazards(layout, [
 		[EnvTarget.KIND_PANEL, Vector2(-8.0, -10.0)],
 		[EnvTarget.KIND_PIPE, Vector2(14.0, 3.0)],
@@ -320,6 +351,8 @@ static func _hall() -> RoomLayout:
 		{"kind": "windows", "wall": "east", "from": -9.0, "to": 0.5, "count": 4},
 		# The broken window the hero climbed in by, by his way in.
 		{"kind": "windows", "wall": "west", "from": 6.5, "to": 8.5, "count": 1},
+		# A lamp over the stage (rule 7: the light over the main group).
+		{"kind": "lamp", "at": Vector2(-12.0, -3.5), "height": 2.8, "energy": 8.0, "angle": 60.0},
 		# The chandelier: the one bright highlight of the hall.
 		{"kind": "glint", "at": Vector2(5.25, 0.0), "height": 1.1, "energy": 3.5, "range": 3.0},
 	] as Array[Dictionary])
@@ -365,6 +398,11 @@ static func _gallery() -> RoomLayout:
 		[&"upravdom_eye", Vector2(-1.75, -7.98), 0.0],
 		[&"wall_notice", Vector2(1.9, -7.98), 0.0],
 	])
+	layout.decor.append_array([
+		{"kind": "lamp", "at": Vector2(6.0, -6.8), "height": 2.7, "energy": 6.0, "angle": 50.0},
+		{"kind": "lamp", "at": Vector2(-7.6, 1.2), "height": 2.7, "energy": 5.0, "angle": 50.0},
+		{"kind": "lamp", "at": Vector2(9.0, 1.6), "height": 2.7, "energy": 5.0, "angle": 50.0},
+	] as Array[Dictionary])
 	layout.drops = [
 		Rect2(-18.0, 6.0, 36.0, 2.0), Rect2(-6.5, 3.0, 3.0, 3.0), Rect2(8.5, 3.5, 2.0, 2.5),
 	] as Array[Rect2]
@@ -390,6 +428,8 @@ static func _gallery() -> RoomLayout:
 	layout.decor.append_array([
 		{"kind": "railing", "y": 6.0, "from": -18.0, "to": 18.0},
 		{"kind": "outside_light", "y": 8.8, "from": -16.0, "to": 16.0, "edge": Rect2(-18.0, 6.0, 36.0, 2.0)},
+		# A work lamp of the brigade over its corner (rule 7).
+		{"kind": "lamp", "at": Vector2(-16.0, -6.5), "height": 2.7, "energy": 7.0, "angle": 55.0},
 	] as Array[Dictionary])
 	layout.neon = false
 	return layout
@@ -434,6 +474,17 @@ static func _corridor_l() -> RoomLayout:
 		[&"upravdom_eye", Vector2(-14.98, -6.0), -90.0],
 		[&"wall_notice", Vector2(7.6, -11.98), 0.0],
 	])
+	# A lamp left hanging over the fall of the slab (rule 7), one over each group.
+	layout.decor.append_array([
+		{"kind": "lamp", "at": Vector2(-11.0, -2.6), "height": 2.7, "energy": 7.0, "angle": 55.0},
+		{"kind": "lamp", "at": Vector2(-1.7, -10.4), "height": 2.7, "energy": 6.0, "angle": 50.0},
+		{"kind": "lamp", "at": Vector2(6.8, -11.0), "height": 2.7, "energy": 5.0, "angle": 50.0},
+		{"kind": "lamp", "at": Vector2(-8.0, 4.0), "height": 2.7, "energy": 5.0, "angle": 50.0},
+		# The critic: the Housekeeper's terminal and a stand on the block, a notice on the column.
+		{"kind": "kit", "kit": "upravdom_terminal", "at": Vector2(-7.02, 7.5), "yaw": 90.0},
+		{"kind": "kit", "kit": "wall_stand", "at": Vector2(-7.02, -1.5), "yaw": 90.0},
+		{"kind": "kit", "kit": "wall_notice", "at": Vector2(-11.0, 7.02), "yaw": 0.0},
+	] as Array[Dictionary])
 	_hazards(layout, [
 		[EnvTarget.KIND_PANEL, Vector2(-10.0, -12.0)],
 		[EnvTarget.KIND_BARREL, Vector2(-11.0, 2.5)],
@@ -496,8 +547,9 @@ static func _corridor_kitchen() -> RoomLayout:
 		[&"wall_kitchen", Vector2(8.5, -9.98), 0.0],
 		# The canteen's sign by the kitchen's doorway.
 		[&"wall_neon", Vector2(-7.98, -2.0), -90.0],
-		# The Housekeeper's terminal in the corridor.
+		# The Housekeeper's terminal in the corridor, and on its wall mid-frame.
 		[&"upravdom_terminal", Vector2(-14.98, -4.0), -90.0],
+		[&"upravdom_terminal", Vector2(-9.02, 0.5), 90.0],
 	])
 	layout.gas = PackedVector2Array([Vector2(-0.2, -9.5)])
 	_hazards(layout, [
@@ -523,8 +575,11 @@ static func _corridor_kitchen() -> RoomLayout:
 	] as Array[Dictionary]
 	layout.decor.append_array([
 		{"kind": "laundry", "from": Vector2(0.0, 7.5), "to": Vector2(9.0, 8.0), "height": 2.0},
-		# A lamp over the dinner table (rules 7: the light over a group).
-		{"kind": "lamp", "at": Vector2(5.0, 3.0), "height": 2.6, "energy": 6.0, "angle": 50.0},
+		# A lamp over the dinner table (rules 7: the light over a group), one over each group.
+		{"kind": "lamp", "at": Vector2(5.0, 3.0), "height": 2.6, "energy": 10.0, "angle": 50.0},
+		{"kind": "lamp", "at": Vector2(1.6, -8.8), "height": 2.7, "energy": 7.0, "angle": 50.0},
+		{"kind": "lamp", "at": Vector2(-13.8, 3.5), "height": 2.7, "energy": 6.0, "angle": 50.0},
+		{"kind": "lamp", "at": Vector2(11.2, 8.8), "height": 2.7, "energy": 5.0, "angle": 50.0},
 	] as Array[Dictionary])
 	return layout
 
@@ -567,6 +622,16 @@ static func _corridor_t() -> RoomLayout:
 	])
 	# The railing at the stairwell (task 5: the stairs fenced, rubbish on them).
 	layout.decor.append({"kind": "railing", "y": -7.4, "from": 11.0, "to": 14.5})
+	# A lamp over the crossing (rule 7), one over each group.
+	layout.decor.append_array([
+		{"kind": "lamp", "at": Vector2(0.0, -7.0), "height": 2.7, "energy": 7.0, "angle": 55.0},
+		{"kind": "lamp", "at": Vector2(2.0, 4.3), "height": 2.7, "energy": 6.0, "angle": 50.0},
+		{"kind": "lamp", "at": Vector2(-7.6, -9.8), "height": 2.7, "energy": 5.0, "angle": 50.0},
+		{"kind": "lamp", "at": Vector2(7.6, -9.8), "height": 2.7, "energy": 5.0, "angle": 50.0},
+		# The critic: the Housekeeper's terminal and a stand on the blocks, mid-frame.
+		{"kind": "kit", "kit": "upravdom_terminal", "at": Vector2(-2.98, 1.0), "yaw": -90.0},
+		{"kind": "kit", "kit": "wall_stand", "at": Vector2(2.98, -1.0), "yaw": 90.0},
+	] as Array[Dictionary])
 	# The well of the stairs: a drop at the east end of the far corridor.
 	layout.drops = [Rect2(11.0, -11.0, 3.5, 3.5)] as Array[Rect2]
 	_hazards(layout, [

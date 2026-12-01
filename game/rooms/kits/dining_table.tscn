@@ -7,6 +7,8 @@
 script = ExtResource("1_kit")
 block = Vector2(1.3, 0.9)
 break_class = &"cover"
+spill = "newspapers"
+spill_size = 2.4
 
 [node name="Table" type="Node3D" parent="."]
 script = ExtResource("2_item")

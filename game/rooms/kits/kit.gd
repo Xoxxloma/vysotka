@@ -15,8 +15,20 @@ const DIR := "res://rooms/kits"
 
 @export var block: Vector2 = Vector2.ZERO
 @export var break_class: StringName = &"bearing"
+## The spill of small things round the group (the critic after 52a780d: at
+## 55 px a metre a pot is 15 px, small things read only as a patch): a decal of
+## the floor's (PlaceLook.DECALS: newspapers, folders, debris, puddle), this wide,
+## a little before the group.
+@export var spill: String = ""
+@export var spill_size: float = 2.0
+
+## The soft dark of the floor under a group (task 5: the things stand on the
+## floor, not float over it): this far past its block, this dark at its middle.
+const CONTACT_MARGIN := 0.45
+const CONTACT_ALPHA := 0.55
 
 static var _scenes: Dictionary[String, PackedScene] = {}
+static var _contact_material: StandardMaterial3D
 static var _blocks: Dictionary[String, Vector2] = {}
 static var _classes: Dictionary[String, StringName] = {}
 
@@ -25,12 +37,42 @@ static var _classes: Dictionary[String, StringName] = {}
 func dress(seed: int) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
+	if block != Vector2.ZERO:
+		add_child(_contact(block + Vector2(CONTACT_MARGIN, CONTACT_MARGIN) * 2.0))
+	if spill != "":
+		PlaceLook._decal(self, {"at": Vector2(0.0, block.y * 0.3), "size": spill_size, "kind": spill, "yaw": rng.randf_range(0.0, 360.0)})
 	var placed := 0
 	for node in find_children("*", "Node3D", true, false):
 		var item := node as KitItem
 		if item != null and item.dress(rng):
 			placed += 1
 	return placed
+
+
+static func _contact(size: Vector2) -> MeshInstance3D:
+	if _contact_material == null:
+		var gradient := Gradient.new()
+		gradient.set_color(0, Color(0.0, 0.0, 0.0, CONTACT_ALPHA))
+		gradient.set_color(1, Color(0.0, 0.0, 0.0, 0.0))
+		gradient.set_offset(0, 0.45)
+		var texture := GradientTexture2D.new()
+		texture.gradient = gradient
+		texture.fill = GradientTexture2D.FILL_RADIAL
+		texture.fill_from = Vector2(0.5, 0.5)
+		texture.fill_to = Vector2(0.5, 0.0)
+		_contact_material = StandardMaterial3D.new()
+		_contact_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_contact_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_contact_material.albedo_texture = texture
+	var plane := PlaneMesh.new()
+	plane.size = size
+	plane.material = _contact_material
+	var contact := MeshInstance3D.new()
+	contact.name = "Contact"
+	contact.mesh = plane
+	contact.position = Vector3(0.0, 0.015, 0.0)
+	contact.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return contact
 
 
 ## The kit `name` as a new node, dressed by `seed`; null when there is no such kit.

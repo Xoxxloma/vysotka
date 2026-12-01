@@ -96,6 +96,7 @@ func _solid(name_now: String) -> Node3D:
 	if footprint > FOOTPRINT_SLACK:
 		scale /= footprint
 	var model := scene.instantiate() as Node3D
+	PropLight.lift(model)
 	model.scale = Vector3.ONE * scale
 	model.position = Vector3(-box.get_center().x, -box.position.y, -box.get_center().z) * scale
 	return model

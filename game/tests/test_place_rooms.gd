@@ -160,7 +160,8 @@ func test_a_place_is_dressed_without_plinths_and_with_its_floor() -> bool:
 	await physics_frames(1)
 	var look := arena.get_node(^"Geometry").get_node(NodePath(RoomLook.LOOK_NAME))
 	check(look.find_children("FloorPatch*", "", true, false).size() == arena.layout.floor_patches.size(), "every patch of the floor")
-	check(look.find_children("*", "Decal", true, false).size() == arena.layout.decals.size(), "every decal")
+	# (The room's own; a kit lays its spill under itself, task 5.)
+	check(look.find_children("*", "Decal", false, false).size() == arena.layout.decals.size(), "every decal")
 	check(look.find_children("Window*", "", true, false).size() >= 3, "the windows")
 	for index in arena.layout.obstacles.size():
 		var holder := look.get_node_or_null(NodePath("Obstacle%d" % index))
