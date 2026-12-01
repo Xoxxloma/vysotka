@@ -123,8 +123,11 @@ func test_the_timer_brings_the_change_and_a_stun_takes_5_s_off() -> bool:
 	check_near(before - boss.switch_left(), 0.0, "§7а.5 in phase 1 a stun takes nothing off", 0.05)
 	boss.phase = 2
 	before = boss.switch_left()
+	var hastened: Array[float] = []
+	boss.change_hastened.connect(func(seconds: float) -> void: hastened.append(seconds))
 	boss.stun(2.0)
 	check_near(before - boss.switch_left(), 5.0, "§7а.5 in phase 2 a stun takes 5 s off her timer", 0.05)
+	check_eq(hastened, [5.0] as Array[float], "§7а.11 and tells it")
 	check(not boss.is_stunned(), "and does not stun her")
 	before = boss.switch_left()
 	boss.stun(2.0)
@@ -164,6 +167,8 @@ func test_the_cook_s_ladle_boiling_water_and_knives() -> bool:
 	var hero := AT + Vector3(0.0, 0.0, boss.body_radius + 1.2)
 	_player.global_position = hero
 	boss.become(Boss.COOK)
+	var windows: Array = []
+	boss.window_opened.connect(func(blow: StringName, seconds: float) -> void: windows.append([blow, seconds]))
 	check(boss.telegraph.ring_width > Telegraph.RING_WIDTH, "§7а.2 her outline thicker than the enemies'")
 	boss.perform(Boss.LADLE)
 	var series := boss.tune(&"boss/cook/ladle_windup") * boss.tune(&"boss/cook/ladle_hits_max") + boss.tune(&"boss/cook/slam_windup")
@@ -173,6 +178,7 @@ func test_the_cook_s_ladle_boiling_water_and_knives() -> bool:
 	check(blows >= 3 and blows <= 4, "§7а.4 the ladle: 3-4 quick blows: %d" % blows)
 	check_near(float(_taken.get(Boss.SLAM_TAG, 0.0)), boss.tune(&"boss/cook/slam_damage"), "§7а.4 and one from above: 12", 0.01)
 	check(not boss.is_stunned() and boss.windup_left() == 0.0, "the ladle stuck: no blow")
+	check(windows.size() == 1 and windows[0][0] == Boss.SLAM and is_equal_approx(float(windows[0][1]), boss.tune(&"boss/cook/slam_stuck")), "§7а.11 the window after the blow from above: %s" % [windows])
 	await _run(1.0)
 	_taken.clear()
 	_player.global_position = hero
@@ -452,7 +458,7 @@ func test_her_personas_replay_by_the_run_s_seed() -> bool:
 
 ## §7а.5: phase 1 is one turn each, the cook, the cleaner, the concierge; after
 ## the concierge's turn phase 2 (either of the other two); below 35 % phase 3
-## from anywhere - its glitch shorter, the drum spinning, a turn of 10-12 s,
+## (from phase 1 only after the concierge's turn) - its glitch shorter, the drum spinning, a turn of 10-12 s,
 ## her first blow 0.3 s after the change at the soonest. Each turn tells what
 ## she took in it.
 func test_the_three_phases() -> bool:
@@ -493,10 +499,19 @@ func test_the_three_phases() -> bool:
 	check(boss.switch_left() >= 10.0 - 0.5 and boss.switch_left() <= 12.0, "§7а.5 phase 3 every 10-12 s: %.1f" % boss.switch_left())
 	check_eq(phases, [2, 3] as Array[int], "each phase told once")
 	_end()
-	# Phase 3 from phase 1 too.
+	# In phase 1 even 35 % only ends the turn early: phase 3 comes after the
+	# concierge's turn, at once (phase 2 skipped) when her health is below 35 %.
 	var early := await _begin()
+	Tuning.add_modifier(SOURCE, &"boss/switch_sec_1", Tuning.Op.SET, 3.0)
+	early.become(Boss.COOK)
 	_hit(early, early.health.max_hp * 0.7)
-	check(early.phase == 3 and early.is_glitching(), "§7а.5 phase 3 from phase 1: %d" % early.phase)
+	check(early.phase == 1 and early.is_glitching(), "§7а.5 in phase 1 35 %% is an early change: phase %d" % early.phase)
+	await _run(early.glitch_seconds() + 0.2)
+	check_eq(early.persona, Boss.CLEANER, "the next in turn")
+	await _run(3.2)
+	check(early.persona == Boss.CONCIERGE and early.phase == 1, "§7а.5 the concierge's turn still: %s, %d" % [early.persona, early.phase])
+	await _run(3.2)
+	check_eq(early.phase, 3, "§7а.5 after her turn phase 3 at once, phase 2 skipped")
 	_end()
 	return true
 

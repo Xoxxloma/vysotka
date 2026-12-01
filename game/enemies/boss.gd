@@ -10,10 +10,11 @@
 ##
 ## The fight goes in three phases (§7а.5): in phase 1 each persona has one turn
 ## of `boss/switch_sec_1`, strictly the cook, the cleaner, the concierge; at
-## `boss/phase_1_early` of her health the turn ends early (the next in order, the
-## timer set back). Phase 2 begins after the concierge's turn: the next persona
-## either of the other two, a turn of `boss/switch_sec_2`. Phase 3 from
-## `boss/phase_3_from` of her health, from anywhere: a turn of
+## `boss/phase_1_early` and at `boss/phase_3_from` of her health the turn ends
+## early (the next in order, the timer set back). Phase 1 is over with the
+## concierge's turn: phase 3 then if her health is below `boss/phase_3_from`,
+## else phase 2 - the next persona either of the other two, a turn of
+## `boss/switch_sec_2` - and phase 3 at `boss/phase_3_from`. Phase 3: a turn of
 ## `boss/switch_sec_3_min`-`_max`, her first blow `boss/after_change_3` after a
 ## change at the soonest. Before a change, the violet glitch of psychosis, on
 ## her body alone: for `boss/glitch_sec_<phase>` she is stunned and takes
@@ -42,6 +43,13 @@ signal shield_raised
 signal shield_broken(cause: StringName)
 ## Her line over her head (§7а.6): `text`, for LINE_SEC.
 signal line_said(text: String)
+## A window to punish her opens after a big blow (§7а.2), `seconds` long: the
+## ladle stuck after the blow from above, the pause after the boiling water and
+## the sweep, the fall of the collapse, the stun after a crash or a broken
+## shield (the playtest's record, §7а.11).
+signal window_opened(attack: StringName, seconds: float)
+## The drum's stun brought her change `seconds` nearer (§7а.5).
+signal change_hastened(seconds: float)
 signal fell
 ## Her charge ended in a crash: she is stunned (the window, §7а.4).
 signal crashed
@@ -343,6 +351,7 @@ var phase: int = 1
 ## Phase 1's early change at `boss/phase_1_early` has come; the drum's stun has
 ## cut this turn's timer; what she took in this turn.
 var _early_done: bool = false
+var _early_low_done: bool = false
 var _stun_cut_done: bool = false
 var _turn_damage: float = 0.0
 var _glitch_len: float = ANIM_SEC
@@ -564,6 +573,7 @@ func stun(seconds: float) -> void:
 	if phase >= 2 and not _stun_cut_done:
 		_stun_cut_done = true
 		_switch_left -= tune(&"boss/stun_cut")
+		change_hastened.emit(tune(&"boss/stun_cut"))
 	if state != State.WINDUP:
 		_clip(CLIP_SHOCK, SHOCK_SEC)
 		if look != null:
@@ -583,7 +593,7 @@ func _pre_hit(hit: HitInfo) -> bool:
 		hit.amount *= tune(&"boss/glitch_damage")
 	if hit.amount >= health.hp:
 		hit.amount = maxf(health.hp - 0.01, 0.0)
-		_begin_fall()
+		_begin_fall(hit.amount)
 		return hit.amount > 0.0
 	return true
 
@@ -591,18 +601,25 @@ func _pre_hit(hit: HitInfo) -> bool:
 func _on_hit_taken(hit: HitInfo) -> void:
 	if hit != null:
 		_turn_damage += hit.amount
-	# §7а.5: into phase 3 by her health, from anywhere; in phase 1 the early
-	# change; either is a change, the timer set back.
+	# §7а.5: in phase 1 a threshold (75 %, 35 %) only ends the turn early, to the
+	# next in turn; phase 1 lasts till the concierge's turn is over. In phase 2,
+	# 35 % brings phase 3. Either is a change, the timer set back.
 	if state == State.FALLING:
 		return
 	var share := health.hp / maxf(health.max_hp, 1.0)
-	if phase < 3 and share <= tune(&"boss/phase_3_from"):
-		_enter_phase(3)
-		if state != State.GLITCH:
+	if phase == 1:
+		var crossed := false
+		if not _early_done and share <= tune(&"boss/phase_1_early"):
+			_early_done = true
+			crossed = true
+		if not _early_low_done and share <= tune(&"boss/phase_3_from"):
+			_early_low_done = true
+			crossed = true
+		if crossed and state != State.GLITCH:
 			_glitch(REASON_HEALTH)
 		return
-	if phase == 1 and not _early_done and share <= tune(&"boss/phase_1_early"):
-		_early_done = true
+	if phase == 2 and share <= tune(&"boss/phase_3_from"):
+		_enter_phase(3)
 		if state != State.GLITCH:
 			_glitch(REASON_HEALTH)
 
@@ -729,9 +746,11 @@ func _glitch(reason: StringName, to: StringName = &"") -> void:
 	_charges_left = 0
 	if state == State.CHARGE:
 		collision_mask |= Layers.ENEMY_BODY | Layers.PLAYER_BODY
-	# §7а.5: the change after the concierge's turn ends phase 1.
+	# §7а.5: the change after the concierge's turn ends phase 1 - into phase 3
+	# at once if her health is below its threshold by then, else phase 2.
 	if phase == 1 and persona == ORDER[-1]:
-		_enter_phase(2)
+		var share := health.hp / maxf(health.max_hp, 1.0) if health != null else 1.0
+		_enter_phase(3 if share <= tune(&"boss/phase_3_from") else 2)
 	_glitch_reason = reason
 	attack = &""
 	stop()
@@ -935,6 +954,8 @@ func _strike(blow: StringName) -> void:
 			recover = KEYS_RECOVER
 	attack = &""
 	_enter(State.RECOVERY, recover * rest_scale())
+	if WINDOW_BLOWS.has(blow):
+		window_opened.emit(blow, recover * rest_scale())
 
 
 # --- the cook -------------------------------------------------------------------
@@ -1285,6 +1306,7 @@ func _crash() -> void:
 	_clip(CLIP_SHOCK, tune(&"boss/cleaner/charge_stun"))
 	_enter(State.RECOVERY, tune(&"boss/cleaner/charge_stun"))
 	_dazed_left = tune(&"boss/cleaner/charge_stun")
+	window_opened.emit(CHARGE, tune(&"boss/cleaner/charge_stun"))
 
 
 # --- the concierge --------------------------------------------------------------
@@ -1495,6 +1517,7 @@ func _break_shield(cause: StringName) -> void:
 	_clip(CLIP_SHOCK, tune(&"boss/concierge/check_stun"))
 	_enter(State.RECOVERY, tune(&"boss/concierge/check_stun"))
 	_dazed_left = tune(&"boss/concierge/check_stun")
+	window_opened.emit(CHECK, tune(&"boss/concierge/check_stun"))
 
 
 ## The keys in her hand glow amber while her shield stands.
@@ -1574,6 +1597,8 @@ const COLOR_LINE := Color(0.92, 0.93, 0.95)
 const SHIELD_ALPHA := 0.22
 const LEAVE_AT := 0.8
 const LOOK_AGAIN_SEC := 0.25
+## Her big blows: the pause after each is a window to punish her (§7а.2).
+const WINDOW_BLOWS: Array[StringName] = [SLAM, BOIL, MOP, COLLAPSE]
 ## §7а.6, her lines: a caption over her for LINE_SEC at her change, when she
 ## calls creeps, when her shield is broken, in the finale. Stand-ins till the
 ## texts come with the story (the author's three, the rest mine).
@@ -2203,7 +2228,9 @@ static func _torus(radius: float) -> TorusMesh:
 ## At 0 %: the glitch and the scream of all three, then dragged to the rubbish
 ## chute (the room's hatch nearest to her; where she stands when there is none)
 ## and down it.
-func _begin_fall() -> void:
+## Her finale; `final_blow`: the damage of the blow that felled her (not yet
+## counted in her turn's record).
+func _begin_fall(final_blow: float = 0.0) -> void:
 	if state == State.FALLING:
 		return
 	attack = &""
@@ -2214,6 +2241,9 @@ func _begin_fall() -> void:
 	_fall_to = _chute()
 	_dry()
 	_falls.clear()
+	# The last turn's record (§7а.11): what she took in it, the blow that felled her too.
+	turn_ended.emit(persona, _turn_damage + final_blow)
+	_turn_damage = -final_blow
 	_head_from = _drum()
 	_clip(CLIP_SCREAM, tune(&"boss/fall_glitch"))
 	say(LINE_FINALE)
