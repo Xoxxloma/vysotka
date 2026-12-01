@@ -468,7 +468,7 @@ func clear_room(max_sec: float = 30.0) -> void:
 	var until := clock.now + max_sec
 	while director.state == RunDirector.State.FIGHT and clock.now < until:
 		for enemy in waves.get_enemies():
-			if is_instance_valid(enemy) and (enemy as Enemy).is_active():
+			if is_instance_valid(enemy) and enemy is Enemy and (enemy as Enemy).is_active():
 				kill(enemy)
 		await physics_frames(1)
 	if director.state == RunDirector.State.FIGHT:
@@ -629,6 +629,15 @@ func code_holds(text: String) -> bool:
 ## True when the game's code holds the knob `key`; else prints PENDING with `what`.
 func awaits(key: String, what: String) -> bool:
 	return awaits_text("&\"%s\":" % key, what)
+
+
+## True when the game script at `path` holds `text`; else PENDING with `what`.
+func awaits_in(path: String, text: String, what: String) -> bool:
+	code_holds("")
+	if _game_sources.get(path, "").contains(text):
+		return true
+	pending("%s - awaits `%s` in %s" % [what, text, path.get_file()])
+	return false
 
 
 ## True when a game script holds `text`; else prints PENDING with `what` and
