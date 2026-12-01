@@ -61,11 +61,13 @@ const HELD := {
 }
 ## Where a weapon waits, in the model's own space (metres of the file, +Z ahead, her right is -X): on the
 ## belt at the hips, outside her belly, hanging down; the mop across the back, its stick over the left shoulder.
-const STOWED := {
-	&"ladle": {"bone": BELT, "at": Vector3(-0.47, 1.0, 0.12), "along": Vector3(-0.15, -1.0, 0.1)},
-	&"keys": {"bone": BELT, "at": Vector3(0.47, 1.0, 0.12), "along": Vector3(0.15, -1.0, 0.1)},
-	&"mop": {"bone": BACK, "at": Vector3(0.28, 1.55, -0.3), "along": Vector3(-0.6, -0.8, 0.0)},
-}
+## The author: both weapons not in the hand lie across the back side by side,
+## parallel (on the belt they floated off her hips). Two places on the back, in
+## the model's own space (metres of the file, +Z ahead, her right is -X): the
+## middle of each place, the line of the weapons (down to her right hip).
+## Three places: in the glitch all three weapons are on the back (the author: empty hands while she glitches).
+const BACK_PLACES := [Vector3(0.07, 1.36, -0.29), Vector3(0.0, 1.3, -0.29), Vector3(-0.07, 1.24, -0.29)]
+const BACK_LINE := Vector3(-0.6, -0.8, 0.0)
 ## From the grip to the far end, metres.
 const WEAPON_LENGTH := {&"keys": 0.45, &"ladle": 0.8, &"mop": 1.6}
 ## While she is shocked a weapon hangs from her loose fist: this far from the vertical at least, swinging with the shocks.
@@ -81,7 +83,8 @@ const TURN_END := 1.1
 const EYES_ON := 1.1
 const EYES_BLINK_SEC := 0.2
 const STRAIGHTEN_AT := 1.4
-const SWAP_OUT := 0.5
+## The author: the hands are empty for the glitch - the weapon goes onto the back when the shocks begin, the new one comes into the hand when she straightens.
+const SWAP_OUT := 0.3
 const SWAP_IN := 1.15
 const OVERSHOOT := 135.0 / 120.0
 const FINALE_SPIN_SEC := 1.5
@@ -142,6 +145,8 @@ class ViewFists:
 ## library moves were made without a weapon in the hand).
 class ViewWristGuard:
 	extends SkeletonModifier3D
+	## A bigger turn twists the skin of the wrist.
+	const MAX_TURN_DEG := 35.0
 	var guarding: bool = false
 	var hand: int = -1
 	var hips: int = -1
@@ -168,7 +173,10 @@ class ViewWristGuard:
 			return
 		# mirror the part of the line that goes into the body, and let it go down a little
 		var wanted := (line - to_body * into * 2.0 - up * 0.3).normalized()
-		var turn := Quaternion(line, wanted)
+		var full := Quaternion(line, wanted)
+		var angle := full.get_angle()
+		var share := minf(1.0, deg_to_rad(MAX_TURN_DEG) / maxf(angle, 0.001)) * smoothstep(0.0, 0.35, into)
+		var turn := Quaternion.IDENTITY.slerp(full, share)
 		skeleton.set_bone_global_pose(hand, Transform3D(Basis(turn) * pose.basis, pose.origin))
 
 
@@ -219,6 +227,8 @@ var _face: StringName = &"concierge"
 var _dangling: StringName = &""
 ## The weapon in the fist ("": none); the hanging one swings hard while she is shocked.
 var _in_hand: StringName = &""
+## Which weapon lies in each place on the back ("": free).
+var _back: Array[StringName] = [&"", &"", &""]
 var _shocked: bool = false
 ## The grip in the right fist, in the hand bone's space: where, which way the
 ## weapon goes out of the fist, which way the palm faces.
@@ -581,7 +591,7 @@ func _put_weapon(weapon: StringName, in_hand: bool) -> void:
 	var root: Node3D = _weapons[weapon]
 	var bone := HAND
 	if not in_hand:
-		bone = String(STOWED[weapon]["bone"])
+		bone = BACK
 	if root.get_parent() != null:
 		root.get_parent().remove_child(root)
 	_attach(bone).add_child(root)
@@ -594,16 +604,24 @@ func _put_weapon(weapon: StringName, in_hand: bool) -> void:
 		basis = Basis(y.cross(z).normalized(), y, z)
 		at = _grip_at
 	else:
-		var place: Dictionary = STOWED[weapon]
-		var bone_rest_root := _skeleton_to_root * _skeleton.get_bone_global_rest(_skeleton.find_bone(String(place["bone"])))
+		# the free place on the back; the weapon's middle on it, along the line
+		var slot := _back.find(weapon)
+		if slot < 0:
+			slot = _back.find(&"")
+			_back[slot] = weapon
+		var bone_rest_root := _skeleton_to_root * _skeleton.get_bone_global_rest(_skeleton.find_bone(BACK))
 		var to_bone := bone_rest_root.affine_inverse()
-		var along := (to_bone.basis * (place["along"] as Vector3)).normalized()
-		var side := along.cross(Vector3.FORWARD).normalized() if absf(along.dot(Vector3.FORWARD)) < 0.95 else Vector3.RIGHT
+		var along := (to_bone.basis * BACK_LINE).normalized()
+		var side := along.cross(Vector3.FORWARD).normalized()
 		basis = Basis(side, along, side.cross(along).normalized())
-		at = to_bone * (place["at"] as Vector3)
+		var half := (float(HELD[weapon]["length"]) * 0.5 - float(HELD[weapon]["behind"])) * unscale
+		at = to_bone * (BACK_PLACES[slot] as Vector3) - along * half
 	root.transform = Transform3D(basis.scaled(Vector3.ONE * unscale), at)
 	if in_hand:
 		_in_hand = weapon
+		var was := _back.find(weapon)
+		if was >= 0:
+			_back[was] = &""
 	elif _in_hand == weapon:
 		_in_hand = &""
 	if _guard != null:
@@ -751,6 +769,8 @@ func _next_step() -> void:
 			_subcaption.text = "сбой 1.75 с: барабан дёргается, поворот на 120°, глаза, оружие"
 		"finale":
 			_player.play(_anim("Zombie_Scream"), 0.15)
+			_hold(&"")
+			_put_weapon(FACES[face]["weapon"], false)
 			step["from_deg"] = _drum_deg
 			step["sec"] = FINALE_SPIN_SEC + _player.get_animation(_anim("falling_down")).length + 0.8
 			_caption.text = "ФИНАЛ: 0 %"
@@ -812,17 +832,15 @@ func _run_switch(step: Dictionary) -> void:
 		_player.play(_anim("Electrocution"), 0.2)
 		_spread.amount = 1.0
 		_hold(FACES[face]["weapon"])
-	if t >= SWAP_OUT and not step.get("swapped_out", false):
-		step["swapped_out"] = true
+	if t >= SWAP_OUT and not step.get("stowed", false):
+		step["stowed"] = true
 		_hold(&"")
 		_put_weapon(FACES[face]["weapon"], false)
-	if t >= SWAP_IN and not step.get("swapped_in", false):
-		step["swapped_in"] = true
-		_put_weapon(FACES[next]["weapon"], true)
-		_hold(FACES[next]["weapon"])
-		_face = next
 	if t >= STRAIGHTEN_AT and not step.get("straightened", false):
 		step["straightened"] = true
+		_put_weapon(FACES[next]["weapon"], true)
+		_hold(FACES[next]["weapon"], false)
+		_face = next
 		_hold(&"")
 		_player.play(_anim("Angry_Ground_Stomp"), 0.15)
 
