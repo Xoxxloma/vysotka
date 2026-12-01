@@ -35,8 +35,11 @@ extends Enemy
 
 signal persona_changed(persona: StringName, reason: StringName)
 signal glitch_started
-## The scream before the tenants come (§7а: the alarm is a sound only).
-signal alarm_raised
+## The concierge's shield (§7а.4, the check of documents): raised, and broken -
+## by `cause` &"wave" (its creeps killed), &"thrown" (a creep flung into her),
+## &"change" (her change came: no stun).
+signal shield_raised
+signal shield_broken(cause: StringName)
 signal fell
 ## Her charge ended in a crash: she is stunned (the window, §7а.4).
 signal crashed
@@ -64,10 +67,13 @@ const SLAM := &"slam"
 const MOP := &"mop"
 const COLLAPSE := &"collapse"
 const CHARGE := &"charge"
-const TENANTS := &"tenants"
-const LOCK := &"lock"
+## Task 7, the concierge: the keys thrown like a boomerang, the whistle (creeps
+## through the doors), the check of documents (a wave of her own and her shield).
+const KEYS := &"keys"
+const WHISTLE := &"whistle"
+const CHECK := &"check"
 const ATTACKS: Dictionary[StringName, Array] = {
-	COOK: [LADLE, BOIL, KNIVES], CLEANER: [MOP, COLLAPSE, CHARGE], CONCIERGE: [TENANTS, LOCK],
+	COOK: [LADLE, BOIL, KNIVES], CLEANER: [MOP, COLLAPSE, CHARGE], CONCIERGE: [KEYS, WHISTLE, CHECK],
 }
 ## The order of phase 1 (task 7): the cook, the cleaner, the concierge, round again.
 const ORDER: Array[StringName] = [COOK, CLEANER, CONCIERGE]
@@ -185,11 +191,46 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/cleaner/charge_push": 10.0,
 	&"boss/cleaner/charge_stun": 2.0,
 	&"boss/cleaner/charge_max_sec": 4.0,
-	&"boss/tenants_min": 4.0,
-	&"boss/tenants_max": 6.0,
-	&"boss/alarm_sec": 1.0,
-	&"boss/lock_windup": 1.0,
-	&"boss/lock_sec": 8.0,
+	## Task 7 (§7а.3-4), the concierge - the most dangerous, fights with creeps:
+	## her walk 0.8 of the hero's, keeping 6-8 m off him; the keys thrown like a
+	## boomerang (not oftener than every 10 s while 4 of her creeps or more are
+	## out, every 3-4 s with none); the whistle - 4-5 creeps through 2-3 doors
+	## every 8-10 s while fewer than `boss/creeps_max` are out (the shield's wave
+	## counted); the check of documents - her own wave of 4-6, her shield while
+	## they live (not in the last 5 s before her change), broken by the wave dead
+	## or by a creep flung into her at `boss/concierge/break_speed`: stunned then.
+	## At her change her creeps go out through the doors in `leave_sec`.
+	&"boss/creeps_max": 8.0,
+	&"boss/concierge/speed": 0.8,
+	&"boss/concierge/keep_min": 6.0,
+	&"boss/concierge/keep_max": 8.0,
+	&"boss/concierge/keys_windup": 0.7,
+	&"boss/concierge/keys_windup_late": 0.5,
+	&"boss/concierge/keys_reach": 9.0,
+	&"boss/concierge/keys_speed": 14.0,
+	&"boss/concierge/keys_damage": 10.0,
+	&"boss/concierge/keys_crowd": 4.0,
+	&"boss/concierge/keys_pause_crowd": 10.0,
+	&"boss/concierge/keys_pause_min": 3.0,
+	&"boss/concierge/keys_pause_max": 4.0,
+	&"boss/concierge/whistle_windup": 0.7,
+	&"boss/concierge/whistle_windup_late": 0.6,
+	&"boss/concierge/whistle_min": 4.0,
+	&"boss/concierge/whistle_max": 5.0,
+	&"boss/concierge/whistle_doors_min": 2.0,
+	&"boss/concierge/whistle_doors_max": 3.0,
+	&"boss/concierge/whistle_every_min": 8.0,
+	&"boss/concierge/whistle_every_max": 10.0,
+	&"boss/concierge/check_windup": 0.7,
+	&"boss/concierge/check_windup_late": 0.6,
+	&"boss/concierge/check_min": 4.0,
+	&"boss/concierge/check_max": 6.0,
+	&"boss/concierge/check_first": 5.0,
+	&"boss/concierge/check_every": 14.0,
+	&"boss/concierge/check_not_before_change": 5.0,
+	&"boss/concierge/check_stun": 2.0,
+	&"boss/concierge/break_speed": 6.0,
+	&"boss/concierge/leave_sec": 2.0,
 	&"boss/fall_glitch": 1.5,
 	## §7а.7, the change of persona within the glitch (1.75 s): the shudder of
 	## the drum, its turn with an overshoot, the new eyes lighting; the finale.
@@ -226,7 +267,7 @@ const CLIPS: Dictionary[StringName, String] = {
 	LADLE: "extra2/Right_Hand_Sword_Slash", SLAM: "Heavy_Hammer_Swing", BOIL: "Axe_Spin_Attack",
 	KNIVES: "Crouch_Pull_and_Throw",
 	MOP: "Axe_Spin_Attack", COLLAPSE: "Heavy_Hammer_Swing", CHARGE: "extra3/Armature|Standard_Forward_Charge|baselayer",
-	TENANTS: "Zombie_Scream", LOCK: "Over_Shoulder_Throw",
+	KEYS: "Over_Shoulder_Throw", WHISTLE: "Zombie_Scream", CHECK: "Zombie_Scream",
 }
 ## The glitch: she holds her head (to anim_shudder_end), then the augmentation
 ## shocks her, arms out, the drum open (to anim_eyes_end; a stun too), then she
@@ -271,13 +312,20 @@ const CHARGE_CLIP_SEC := 0.6
 const CHARGE_SETTLE := 0.05
 const COLLAPSE_SHAKE := 0.45
 const CRASH_SHAKE := 0.35
-const GRATE_THICKNESS := 0.3
 
 var state: State = State.IDLE
 var persona: StringName = COOK
 var attack: StringName = &""
 var telegraph: Telegraph
-var tenants_called: bool = false
+## The concierge: her shield stands; when her keys, whistle and check may come
+## again; her creeps going out through the doors ({creep, door, left}).
+var shielded: bool = false
+var _keys_wait: float = 0.0
+var _whistle_wait: float = 0.0
+var _check_wait: float = 0.0
+var _keys_out: bool = false
+var _leaving: Array[Dictionary] = []
+var _shield: MeshInstance3D
 
 var _state_left: float = 0.0
 var _switch_left: float = 0.0
@@ -308,7 +356,6 @@ var _charge_hit: Dictionary[int, bool] = {}
 var _charge_clip_left: float = 0.0
 var _charge_time: float = 0.0
 var _slowing: bool = false
-var _grate_rect: Rect2 = Rect2()
 var _fall_to: Vector3 = Vector3.INF
 var _sinking: float = 0.0
 var _body_material: StandardMaterial3D
@@ -333,7 +380,6 @@ var _eye_lights: Dictionary[StringName, OmniLight3D] = {}
 var _glitch_reason: StringName = REASON_TIMER
 var _next_persona: StringName = &""
 ## The third of the room the grate closes (drawn in its windup).
-var _closed_rect: Rect2 = Rect2()
 
 
 ## Her seed while the run has given her none (seed_with).
@@ -349,6 +395,7 @@ func _ready() -> void:
 	if health == null:
 		return
 	telegraph = make_telegraph()
+	Events.throw_hit.connect(_on_throw_hit)
 	# §7а.2: the telegraph of the enemies, her outline thicker.
 	telegraph.ring_width = RING_WIDTH
 	health.pre_hit = _pre_hit
@@ -509,6 +556,9 @@ func stun(seconds: float) -> void:
 func _pre_hit(hit: HitInfo) -> bool:
 	if state == State.FALLING:
 		return false
+	# §7а.4: under her shield nothing hurts her.
+	if shielded:
+		return false
 	if state == State.GLITCH:
 		hit.amount *= tune(&"boss/glitch_damage")
 	if hit.amount >= health.hp:
@@ -547,7 +597,7 @@ func _enter_phase(next: int) -> void:
 
 func _tick(delta: float) -> void:
 	_state_left -= delta
-	_fly_keys(delta)
+	_tick_leaving(delta)
 	_fly_tools(delta)
 	_tick_hold(delta)
 	_tick_falls(delta)
@@ -586,9 +636,15 @@ func _tick(delta: float) -> void:
 		State.IDLE, State.RECOVERY:
 			stop()
 			face(direction_to_target())
+			if persona == CONCIERGE:
+				_tick_concierge(delta)
 			if _state_left <= 0.0:
 				attack = _choose()
-				_enter(State.CHASE, 0.0)
+				if attack == &"":
+					# Nothing now (the concierge waits her keys out): look again soon.
+					_enter(State.RECOVERY, LOOK_AGAIN_SEC)
+				else:
+					_enter(State.CHASE, 0.0)
 		State.CHASE:
 			if _in_reach(attack):
 				stop()
@@ -618,7 +674,10 @@ func _become(next: StringName, reason: StringName) -> void:
 	_turn_damage = 0.0
 	_stun_cut_done = false
 	persona = next
-	tenants_called = false
+	if persona == CONCIERGE:
+		_whistle_wait = 0.0
+		_keys_wait = 0.0
+		_check_wait = tune(&"boss/concierge/check_first")
 	_switch_left = _switch_seconds()
 	_paint(false)
 	_word.text = TITLES[persona]
@@ -638,6 +697,9 @@ func _become(next: StringName, reason: StringName) -> void:
 func _glitch(reason: StringName, to: StringName = &"") -> void:
 	_fresh = false
 	_dry()
+	if persona == CONCIERGE:
+		_break_shield(&"change")
+		_send_away()
 	_charges_left = 0
 	if state == State.CHARGE:
 		collision_mask |= Layers.ENEMY_BODY | Layers.PLAYER_BODY
@@ -702,11 +764,19 @@ func _choose() -> StringName:
 				return MOP if roll < 0.55 else (COLLAPSE if roll < 0.8 else CHARGE)
 			return COLLAPSE if roll < 0.5 else CHARGE
 		_:
-			if not tenants_called and not _doors().is_empty():
-				return TENANTS
-			if _grates().is_empty():
-				return LOCK
-			# The grate still stands and the tenants are in: a beat of nothing.
+			# She fights with creeps: her whistle first, then her check; her keys
+			# when they may fly; under her shield she does nothing but stand.
+			if shielded:
+				return &""
+			var mine := _my_creeps().size()
+			var room := roundi(tune(&"boss/creeps_max")) - mine
+			if _whistle_wait <= 0.0 and room > 0 and not _doors().is_empty():
+				return WHISTLE
+			var late := _switch_left <= glitch_seconds() + tune(&"boss/concierge/check_not_before_change")
+			if _check_wait <= 0.0 and not late and room >= roundi(tune(&"boss/concierge/check_min")) and not _doors().is_empty():
+				return CHECK
+			if _keys_wait <= 0.0 and not _keys_out and distance <= tune(&"boss/concierge/keys_reach") + 2.0:
+				return KEYS
 			return &""
 	return KNIVES
 
@@ -719,6 +789,8 @@ func _in_reach(blow: StringName) -> bool:
 			return distance_to_target() <= tune(&"boss/cook/boil_radius") * NEAR_SHARE
 		MOP:
 			return distance_to_target() <= tune(&"boss/cleaner/sweep_radius") * NEAR_SHARE
+		KEYS:
+			return distance_to_target() <= tune(&"boss/concierge/keys_reach")
 	return true
 
 
@@ -750,12 +822,12 @@ func _windup(blow: StringName) -> void:
 			else:
 				# The second charge of phases 2-3: a short turn to the hero.
 				seconds = tune(&"boss/cleaner/charge_rewindup")
-		TENANTS:
-			seconds = tune(&"boss/alarm_sec")
-			alarm_raised.emit()
-		LOCK:
-			_grate_rect = _grate_place()
-			seconds = tune(&"boss/lock_windup")
+		KEYS:
+			seconds = _windup_knob(&"boss/concierge/keys_windup")
+		WHISTLE:
+			seconds = _windup_knob(&"boss/concierge/whistle_windup")
+		CHECK:
+			seconds = _windup_knob(&"boss/concierge/check_windup")
 	_windup_len = seconds
 	_enter(State.WINDUP, seconds)
 	if look != null and _dangling != &"" and _dangling != CONCIERGE:
@@ -788,10 +860,9 @@ func _draw_windup() -> void:
 			telegraph.show_circle(here, body_radius + 0.8, _windup_share())
 		CHARGE:
 			telegraph.show_line(here, _charge_end(), body_radius * 2.0, Telegraph.ALPHA_ZONE)
-		TENANTS:
-			telegraph.show_circle(here, 2.5, 1.0 - _state_left / maxf(tune(&"boss/alarm_sec"), 0.01))
-		LOCK:
-			telegraph.show_polygon(_rect_points(_closed_rect), Telegraph.ALPHA_ZONE)
+		KEYS:
+			# Out and back along her aim: red, it is about to strike.
+			telegraph.show_line(here, here + _aim * tune(&"boss/concierge/keys_reach"), 0.9, Telegraph.ALPHA_ZONE)
 
 
 func _strike(blow: StringName) -> void:
@@ -823,12 +894,15 @@ func _strike(blow: StringName) -> void:
 		CHARGE:
 			_start_charge()
 			return
-		TENANTS:
-			_call_tenants()
-		LOCK:
-			_lock(_grate_rect)
-			_keys_left = KEYS_FLIGHT
-			_keys_to = Vector3(_grate_rect.get_center().x, 1.2, _grate_rect.get_center().y)
+		KEYS:
+			_throw_keys()
+			recover = KEYS_RECOVER
+		WHISTLE:
+			_whistle()
+			recover = KEYS_RECOVER
+		CHECK:
+			_check_documents()
+			recover = KEYS_RECOVER
 	attack = &""
 	_enter(State.RECOVERY, recover * rest_scale())
 
@@ -843,6 +917,8 @@ func _walk_speed() -> float:
 			return tune(&"boss/cook/speed") * hero
 		CLEANER:
 			return tune(&"boss/cleaner/speed") * hero
+		CONCIERGE:
+			return tune(&"boss/concierge/speed") * hero
 	return tune(&"boss/speed")
 
 
@@ -1174,7 +1250,7 @@ func _crash() -> void:
 
 # --- the concierge --------------------------------------------------------------
 
-## The room's doors of flats (EntryPoint doors): where the tenants come in.
+## The room's doors of flats (EntryPoint doors): where her creeps come in and go.
 func _doors() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
@@ -1186,65 +1262,252 @@ func _doors() -> Array[Dictionary]:
 	return out
 
 
-## `boss/tenants_min`-`boss/tenants_max` creeps through two of the room's doors.
-func _call_tenants() -> void:
-	tenants_called = true
+## Her creeps on the floor, not going away.
+func _my_creeps() -> Array[Enemy]:
+	var out: Array[Enemy] = []
+	for node in get_tree().get_nodes_in_group(GROUP):
+		var creep := node as Enemy
+		if creep == null or creep == self or not creep.has_meta(TENANT_META) or creep.has_meta(LEAVING_META):
+			continue
+		if creep.health == null or creep.health.is_dead():
+			continue
+		out.append(creep)
+	return out
+
+
+## Each tick while she is the concierge: her waits run down, she keeps 6-8 m
+## off the hero (but under her shield: she stands), her shield checks its wave
+## and the creeps flung into her.
+func _tick_concierge(delta: float) -> void:
+	_keys_wait -= delta
+	_whistle_wait -= delta
+	_check_wait -= delta
+	if shielded:
+		_tick_shield()
+		return
+	if not has_live_target():
+		return
+	var distance := distance_to_target()
+	var away := -direction_to_target()
+	if distance < tune(&"boss/concierge/keep_min"):
+		walk_to(global_position + away * 2.0, _walk_speed() * pace(), delta)
+	elif distance > tune(&"boss/concierge/keep_max"):
+		walk_to(target.global_position, _walk_speed() * pace(), delta)
+
+
+## The keys out along her aim and back (BossKeysThrow); her hand empty till
+## they are back. Then a pause: long while her creeps crowd the floor.
+func _throw_keys() -> void:
+	_keys_out = true
+	var keys := BossKeysThrow.new().setup(self, weapon_point(), _aim, tune(&"boss/concierge/keys_reach"),
+		tune(&"boss/concierge/keys_speed"), tune(&"boss/concierge/keys_damage"))
+	get_parent().add_child(keys)
+	var tool: Node3D = _tools.get(CONCIERGE)
+	if tool != null:
+		tool.visible = false
+	if _my_creeps().size() >= roundi(tune(&"boss/concierge/keys_crowd")):
+		_keys_wait = tune(&"boss/concierge/keys_pause_crowd")
+	else:
+		_keys_wait = _rng.randf_range(tune(&"boss/concierge/keys_pause_min"), tune(&"boss/concierge/keys_pause_max"))
+
+
+## The keys back in her hand (BossKeysThrow calls it).
+func _keys_back() -> void:
+	_keys_out = false
+	var tool: Node3D = _tools.get(CONCIERGE)
+	if tool != null:
+		tool.visible = true
+
+
+## The whistle: 4-5 creeps through 2-3 doors, no more than the floor has room for.
+func _whistle() -> void:
+	var room := roundi(tune(&"boss/creeps_max")) - _my_creeps().size()
+	var count := mini(_rng.randi_range(roundi(tune(&"boss/concierge/whistle_min")), roundi(tune(&"boss/concierge/whistle_max"))), room)
+	_call_creeps(count, false)
+	_whistle_wait = _rng.randf_range(tune(&"boss/concierge/whistle_every_min"), tune(&"boss/concierge/whistle_every_max"))
+
+
+## The check of documents: her own wave of 4-6 with amber armbands; while they
+## live her shield stands and she is out of reach.
+func _check_documents() -> void:
+	var room := roundi(tune(&"boss/creeps_max")) - _my_creeps().size()
+	var count := mini(_rng.randi_range(roundi(tune(&"boss/concierge/check_min")), roundi(tune(&"boss/concierge/check_max"))), room)
+	if count <= 0:
+		return
+	_call_creeps(count, true)
+	_check_wait = tune(&"boss/concierge/check_every")
+	_raise_shield()
+
+
+## `count` creeps of hers through 2-3 of the room's doors; `shield`: the wave of
+## her shield (an amber armband).
+func _call_creeps(count: int, shield: bool) -> void:
 	var doors := _doors()
-	if doors.is_empty():
+	if doors.is_empty() or count <= 0:
 		return
 	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
 	var creep_scene := load("res://enemies/creep.tscn") as PackedScene
-	var count := _rng.randi_range(roundi(tune(&"boss/tenants_min")), roundi(tune(&"boss/tenants_max")))
+	var through := mini(_rng.randi_range(roundi(tune(&"boss/concierge/whistle_doors_min")), roundi(tune(&"boss/concierge/whistle_doors_max"))), doors.size())
 	var first := _rng.randi_range(0, doors.size() - 1)
-	var second := (first + 1 + _rng.randi_range(0, maxi(doors.size() - 2, 0))) % doors.size()
 	for i in count:
-		var door: Dictionary = doors[first if i % 2 == 0 else second]
-		var tenant := creep_scene.instantiate() as Enemy
-		tenant.setup(target, arena.nav if arena != null else null)
-		tenant.set_meta(TENANT_META, true)
-		get_parent().add_child(tenant)
-		tenant.enter_from(door, TENANT_ENTRY_SEC + 0.3 * floori(i / 2.0))
+		var door: Dictionary = doors[(first + i % through) % doors.size()]
+		var creep := creep_scene.instantiate() as Enemy
+		creep.setup(target, arena.nav if arena != null else null)
+		creep.set_meta(TENANT_META, true)
+		if shield:
+			creep.set_meta(SHIELD_META, true)
+			creep.add_child(_armband())
+		get_parent().add_child(creep)
+		creep.enter_from(door, TENANT_ENTRY_SEC + 0.3 * floori(float(i) / through))
 
 
-## Which third of the room the grate closes: of the two the hero is not in,
-## the one farther from him; the grate stands on its border, across the room.
-func _grate_place() -> Rect2:
-	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
-	if arena == null or arena.layout == null or not has_live_target():
-		return Rect2()
-	var room := arena.layout.bounds()
-	var third := room.size.x / 3.0
-	var hero := target.global_position.x
-	var hero_third := clampi(floori((hero - room.position.x) / third), 0, 2)
-	# Of the two outer thirds, the one the hero is not in; from the middle, the farther one.
-	var closed := 2
-	if hero_third == 2:
-		closed = 0
-	elif hero_third == 1 and hero - room.position.x > room.size.x * 0.5:
-		closed = 0
-	var x := room.position.x + third * (1 if closed == 0 else 2)
-	_closed_rect = Rect2(room.position.x + third * closed, room.position.y, third, room.size.y)
-	return Rect2(x - GRATE_THICKNESS * 0.5, room.position.y, GRATE_THICKNESS, room.size.y)
+## The amber band round a creep of her shield's wave (the Housekeeper's light,
+## the art bible §2.7: no signal colour).
+static func _armband() -> MeshInstance3D:
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.36
+	ring.outer_radius = 0.46
+	var amber := StandardMaterial3D.new()
+	amber.albedo_color = COLOR_AMBER
+	amber.emission_enabled = true
+	amber.emission = COLOR_AMBER
+	amber.emission_energy_multiplier = 1.5
+	ring.material = amber
+	var band := MeshInstance3D.new()
+	band.name = "Armband"
+	band.mesh = ring
+	band.position = Vector3(0.0, 1.25, 0.0)
+	band.scale = Vector3(1.0, 0.4, 1.0)
+	return band
 
 
-func _lock(rect: Rect2) -> void:
-	if rect.size == Vector2.ZERO:
+func _shield_wave() -> Array[Enemy]:
+	return _my_creeps().filter(func(creep: Enemy) -> bool: return creep.has_meta(SHIELD_META))
+
+
+func _raise_shield() -> void:
+	shielded = true
+	if _shield == null:
+		var dome := SphereMesh.new()
+		dome.radius = body_radius + 0.5
+		dome.height = 3.4
+		var amber := StandardMaterial3D.new()
+		amber.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		amber.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		amber.albedo_color = Color(COLOR_AMBER, SHIELD_ALPHA)
+		amber.cull_mode = BaseMaterial3D.CULL_DISABLED
+		dome.material = amber
+		_shield = MeshInstance3D.new()
+		_shield.name = "Shield"
+		_shield.mesh = dome
+		_shield.position = Vector3(0.0, 1.5, 0.0)
+		_shield.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_shield)
+	_shield.visible = true
+	_glow_keys(true)
+	shield_raised.emit()
+
+
+## Her shield stands while its wave lives; a creep flying into her at
+## `break_speed` breaks it too.
+func _tick_shield() -> void:
+	if _shield_wave().is_empty():
+		_break_shield(&"wave")
 		return
-	var grate := BossGrate.new().setup(rect, tune(&"boss/lock_sec"))
-	# The grate belongs to the room: it goes with it.
-	var room := Rivet.room_of(self)
-	(room if room != null else get_parent()).add_child(grate)
+	var here := flat(global_position)
+	for node in get_tree().get_nodes_in_group(GROUP):
+		var other := node as Enemy
+		if other == null or other == self:
+			continue
+		var push := other._knockback
+		if push.length() < tune(&"boss/concierge/break_speed"):
+			continue
+		var to_her := here - flat(other.global_position)
+		if to_her.length() <= body_radius + other.body_radius + 0.3 and push.dot(to_her) > 0.0:
+			_break_shield(&"thrown")
+			return
 
 
-func _grates() -> Array[Node]:
-	return get_tree().get_nodes_in_group(BossGrate.GROUP)
+func _on_throw_hit(victim: Node3D, _thrown: Node3D) -> void:
+	if victim == self and shielded:
+		_break_shield(&"thrown")
 
 
-static func _rect_points(rect: Rect2) -> PackedVector3Array:
-	return PackedVector3Array([
-		Vector3(rect.position.x, 0.0, rect.position.y), Vector3(rect.end.x, 0.0, rect.position.y),
-		Vector3(rect.end.x, 0.0, rect.end.y), Vector3(rect.position.x, 0.0, rect.end.y),
-	])
+## Her shield down: by the wave or a flung creep she is stunned (the window);
+## at her change it only falls. Its wave are ordinary creeps from now on.
+func _break_shield(cause: StringName) -> void:
+	if not shielded:
+		return
+	shielded = false
+	if _shield != null:
+		_shield.visible = false
+	_glow_keys(false)
+	for creep in _shield_wave():
+		creep.remove_meta(SHIELD_META)
+		var band := creep.get_node_or_null(^"Armband")
+		if band != null:
+			band.queue_free()
+	shield_broken.emit(cause)
+	if cause == &"change":
+		return
+	attack = &""
+	stop()
+	_clip(CLIP_SHOCK, tune(&"boss/concierge/check_stun"))
+	_enter(State.RECOVERY, tune(&"boss/concierge/check_stun"))
+
+
+## The keys in her hand glow amber while her shield stands.
+func _glow_keys(on: bool) -> void:
+	var tool: Node3D = _tools.get(CONCIERGE)
+	if tool == null:
+		return
+	for node in tool.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if on:
+			var amber := StandardMaterial3D.new()
+			amber.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			amber.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			amber.albedo_color = Color(COLOR_AMBER, 0.6)
+			mesh.material_overlay = amber
+		else:
+			mesh.material_overlay = null
+
+
+## At her change her creeps go out through the nearest doors (§7а.5); on the
+## way they can be hit and grabbed.
+func _send_away() -> void:
+	var doors := _doors()
+	for creep in _my_creeps():
+		creep.set_meta(LEAVING_META, true)
+		creep.target = null
+		var door := flat(creep.global_position)
+		var best := INF
+		for entry in doors:
+			var at: Vector3 = entry.get("at", Vector3.ZERO)
+			var distance := flat(at).distance_to(flat(creep.global_position))
+			if distance < best:
+				best = distance
+				door = flat(at)
+		_leaving.append({"creep": creep, "door": door, "left": tune(&"boss/concierge/leave_sec")})
+
+
+func _tick_leaving(delta: float) -> void:
+	for going in _leaving.duplicate():
+		var creep := going["creep"] as Enemy
+		if not is_instance_valid(creep) or creep.health == null or creep.health.is_dead():
+			_leaving.erase(going)
+			continue
+		going["left"] = float(going["left"]) - delta
+		var door: Vector3 = going["door"]
+		var distance := flat(creep.global_position).distance_to(door)
+		if float(going["left"]) <= 0.0 or distance <= LEAVE_AT:
+			_leaving.erase(going)
+			creep.queue_free()
+			continue
+		if creep.is_held() or creep.is_thrown():
+			continue
+		var speed := maxf(distance / maxf(float(going["left"]), 0.1), 3.0)
+		creep.walk_to(door, speed, delta)
 
 
 # --- her head-drum and her tools (§7а.6, the design of the author) ------------
@@ -1259,7 +1522,17 @@ const FACE_OUT := 0.3
 const PLACE_HAND := Vector3(0.6, 1.25, -0.45)
 const MOP_LENGTH := 1.8
 ## The keys thrown at the lock fly there and back in this long.
-const KEYS_FLIGHT := 0.6
+## The concierge: her pause after a blow of hers; the amber of the
+## Housekeeper's light (art bible §2.7) on her shield, her keys and her wave;
+## how close to a door a leaving creep goes out; how soon she looks again for a
+## blow when there is none.
+const KEYS_RECOVER := 0.5
+const COLOR_AMBER := Color(1.0, 0.55, 0.15)
+const SHIELD_ALPHA := 0.22
+const LEAVE_AT := 0.8
+const LOOK_AGAIN_SEC := 0.25
+const SHIELD_META := &"boss_shield"
+const LEAVING_META := &"boss_leaving"
 const SPARK_SIZE := 0.07
 ## The violet over the model in the glitch: her body still seen through it.
 ## The violet over the model in the glitch flickers between these (the lead's
@@ -1620,8 +1893,6 @@ func _turn_head(who: StringName, at_once: bool) -> void:
 		_set_drum(_head_to)
 
 
-var _keys_left: float = 0.0
-var _keys_to: Vector3 = Vector3.ZERO
 var _anim_old_place: Vector3 = Vector3.ZERO
 var _anim_old_turn: Vector3 = Vector3.ZERO
 var _anim_cues: int = 0
@@ -1729,24 +2000,6 @@ func _animate_finale(t: float) -> void:
 		look.glitch_alpha = GLITCH_ALPHA + 0.05 + GLITCH_FLICKER * sin(t * 40.0)
 	if visual != null and look == null:
 		visual.rotation.x = -deg_to_rad(tune(&"boss/anim_bend_deg")) * minf(share * 3.0, 1.0)
-
-
-## The bunch of keys thrown at the lock of the grate flies there and back to
-## her hand (§7а.6).
-func _fly_keys(delta: float) -> void:
-	if _keys_left <= 0.0:
-		return
-	_keys_left = maxf(_keys_left - delta, 0.0)
-	var keys: Node3D = _tools.get(CONCIERGE)
-	if keys == null or not keys.is_inside_tree() or persona != CONCIERGE or look != null:
-		_keys_left = 0.0
-		return
-	var share := 1.0 - _keys_left / KEYS_FLIGHT
-	var out := sin(share * PI)
-	var lock := (keys.get_parent() as Node3D).to_local(arena_point(_keys_to))
-	keys.position = PLACE_HAND.lerp(lock, out)
-	if _keys_left <= 0.0:
-		keys.position = PLACE_HAND
 
 
 ## A point of the room frame in the world (the arena may be moved).

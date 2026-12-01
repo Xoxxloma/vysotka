@@ -24,7 +24,8 @@ const HERO_HEIGHT := 1.8
 ## The order of the round, and each persona's blows with what the author reads in them.
 const ORDER: Array[StringName] = [Boss.COOK, Boss.CLEANER, Boss.CONCIERGE]
 const BLOWS: Dictionary[StringName, Array] = {
-	Boss.CONCIERGE: [[Boss.TENANTS, "свисток — зовёт жильцов"], [Boss.LOCK, "бросает связку в замок решётки"]],
+	Boss.CONCIERGE: [[Boss.KEYS, "ключи-бумеранг — туда и обратно"], [Boss.WHISTLE, "свисток — крипы из дверей"],
+		[Boss.CHECK, "проверка документов — щит"]],
 	Boss.COOK: [[Boss.LADLE, "серия ударов черпаком"], [Boss.SLAM, "удар сверху — черпак застревает в полу"],
 		[Boss.BOIL, "кипяток вокруг себя — лужи"], [Boss.KNIVES, "ножи веером"]],
 	Boss.CLEANER: [[Boss.MOP, "мах шваброй по кругу — мокрые зоны"], [Boss.COLLAPSE, "бьёт в пол — обвал штукатурки"],

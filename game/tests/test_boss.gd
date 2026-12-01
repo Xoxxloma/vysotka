@@ -46,7 +46,7 @@ func _end() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	# What she called, spilt and threw is no node of the test: freed here, not
 	# left to the tests that run after.
-	for group: StringName in [Enemy.GROUP, WaterPuddle.GROUP, BossGrate.GROUP, BossKnife.KNIFE_GROUP, BossChunk.GROUP]:
+	for group: StringName in [Enemy.GROUP, WaterPuddle.GROUP, BossKeysThrow.GROUP, BossKnife.KNIFE_GROUP, BossChunk.GROUP]:
 		for node in _player.get_tree().get_nodes_in_group(group):
 			if node is Boss or not (node.has_meta(Boss.TENANT_META) or group != Enemy.GROUP):
 				continue
@@ -291,28 +291,77 @@ func test_the_cleaner_s_sweep_collapse_and_charge() -> bool:
 	return true
 
 
-func test_the_concierge_s_tenants_and_grate() -> bool:
+
+## Task 7 (§7а.4), the concierge: her keys out and back (hit twice); her whistle
+## (4-5 of her creeps, no more than 8 on the floor); her check of documents -
+## her shield while its amber wave lives, nothing hurts her, broken by the wave
+## dead (stunned 2 s) or by a creep flung into her; at her change her shield
+## falls and her creeps go out through the doors.
+func test_the_concierge_s_keys_whistle_and_check() -> bool:
 	var boss := await _begin()
+	# Her own blows held off: the test calls each.
+	for knob: StringName in [&"boss/switch_sec_1", &"boss/concierge/check_first", &"boss/concierge/check_every",
+			&"boss/concierge/whistle_every_min", &"boss/concierge/whistle_every_max", &"boss/concierge/keys_pause_min",
+			&"boss/concierge/keys_pause_max", &"boss/concierge/keys_pause_crowd"]:
+		Tuning.add_modifier(SOURCE, knob, Tuning.Op.SET, 1000.0)
 	boss.become(Boss.CONCIERGE)
-	var raised := [0]
-	boss.alarm_raised.connect(func() -> void: raised[0] += 1)
-	boss.perform(Boss.TENANTS)
-	check_eq(raised[0], 1, "§7а.4 the scream before the tenants")
-	await _run(boss.tune(&"boss/alarm_sec") + 0.05)
-	var tenants: Array[Node] = _player.get_tree().get_nodes_in_group(Enemy.GROUP).filter(func(n: Node) -> bool: return n.has_meta(Boss.TENANT_META))
-	check(tenants.size() >= 4 and tenants.size() <= 6, "§7а.4 4-6 tenants: %d" % tenants.size())
-	check(boss.tenants_called, "once a persona")
-	await _run(1.0)
-	boss.perform(Boss.LOCK)
-	await _run(boss.tune(&"boss/lock_windup") + 0.05)
-	var grates: Array[Node] = _player.get_tree().get_nodes_in_group(BossGrate.GROUP)
-	check_eq(grates.size(), 1, "§7а.4 a grate")
-	var grate := grates[0] as BossGrate
-	check_near(grate.rect.size.y, 18.0, "across the room", 0.01)
-	check(not _arena.layout.is_free(grate.rect.get_center(), 0.4), "in everybody's way")
-	await _run(boss.tune(&"boss/lock_sec") + 0.1)
-	check(_player.get_tree().get_nodes_in_group(BossGrate.GROUP).is_empty(), "§7а.4 gone after 8 s")
-	check(_arena.layout.is_free(grate.rect.get_center(), 0.4) if is_instance_valid(grate) else _arena.layout.blocks.is_empty(), "and the way open")
+	boss._whistle_wait = 1000.0
+	var line := AT + Vector3(0.0, 0.0, 5.0)
+	_player.global_position = line
+	boss.perform(Boss.KEYS)
+	var waited := 0.0
+	while waited < boss.tune(&"boss/concierge/keys_windup") + 2.5:
+		await physics_frames(1)
+		waited += 1.0 / 60.0
+		_player.global_position = line
+		_player.health.heal(1000.0)
+	check_near(float(_taken.get(BossKeysThrow.TAG, 0.0)), boss.tune(&"boss/concierge/keys_damage") * 2.0, "§7а.4 the keys hit him out and back: 2 x 10", 0.01)
+	check(_player.get_tree().get_nodes_in_group(BossKeysThrow.GROUP).is_empty(), "and are back in her hand")
+	var shields: Array = []
+	boss.shield_broken.connect(func(cause: StringName) -> void: shields.append(cause))
+	boss.perform(Boss.WHISTLE)
+	await _run(boss.tune(&"boss/concierge/whistle_windup") + 2.5)
+	var mine := boss._my_creeps().size()
+	check(mine >= 4 and mine <= 5, "§7а.4 the whistle: 4-5 creeps of hers: %d" % mine)
+	boss.perform(Boss.WHISTLE)
+	await _run(boss.tune(&"boss/concierge/whistle_windup") + 2.5)
+	check(boss._my_creeps().size() <= 8, "§7а.4 no more than 8 on the floor: %d" % boss._my_creeps().size())
+	for creep in boss._my_creeps():
+		creep.queue_free()
+	await _run(0.2)
+	boss.perform(Boss.CHECK)
+	await _run(boss.tune(&"boss/concierge/check_windup") + 2.5)
+	check(boss.shielded, "§7а.4 the check: her shield")
+	var wave := boss._shield_wave()
+	check(wave.size() >= 4 and wave.size() <= 6, "its own wave of 4-6: %d" % wave.size())
+	check(wave.all(func(creep: Enemy) -> bool: return creep.get_node_or_null(^"Armband") != null), "with amber armbands")
+	var hp := boss.health.hp
+	_hit(boss, 50.0)
+	check_near(boss.health.hp, hp, "§7а.4 under the shield nothing hurts her", 0.01)
+	for creep in wave:
+		creep.hurtbox.take_hit(HitInfo.make(1000.0, HitInfo.KIND_MELEE, _player))
+	await _run(0.2)
+	check(not boss.shielded and shields == [&"wave"], "§7а.4 its wave dead: the shield broken: %s" % [shields])
+	check(boss.state == Boss.State.RECOVERY and boss._state_left > boss.tune(&"boss/concierge/check_stun") - 0.4, "§7а.4 stunned 2 s")
+	await _run(2.5)
+	boss.perform(Boss.CHECK)
+	await _run(boss.tune(&"boss/concierge/check_windup") + 2.5)
+	check(boss.shielded, "control: the shield again")
+	Events.throw_hit.emit(boss, boss._shield_wave()[0])
+	check(not boss.shielded and shields.back() == &"thrown", "§7а.4 a creep flung into her breaks it: %s" % [shields])
+	await _run(2.5)
+	for creep in boss._my_creeps():
+		creep.queue_free()
+	await _run(0.2)
+	boss.perform(Boss.CHECK)
+	await _run(boss.tune(&"boss/concierge/check_windup") + 2.5)
+	boss.change_now(Boss.COOK)
+	check(not boss.shielded and shields.back() == &"change", "§7а.5 her change: the shield falls: %s" % [shields])
+	var going := boss._leaving.size()
+	check(going >= 4, "§7а.5 her creeps go: %d" % going)
+	await _run(boss.tune(&"boss/concierge/leave_sec") + 0.3)
+	var left := _player.get_tree().get_nodes_in_group(Enemy.GROUP).filter(func(n: Node) -> bool: return n.has_meta(Boss.TENANT_META) and not n.is_queued_for_deletion())
+	check(left.is_empty(), "§7а.5 out through the doors in 2 s: %d left" % left.size())
 	_end()
 	return true
 
