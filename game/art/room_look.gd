@@ -37,6 +37,17 @@ const COLOR_COLD_TINT := Color(0.86, 0.9, 1.0)
 ## The cut of the tops of the walls: dark, as in the concept; whitewash there
 ## would draw a light frame round the room.
 const COLOR_CUT := Color(0.06, 0.065, 0.08)
+## Task 5 §4: the house round the room reaches this far; the pocket of the room
+## next door behind a side wall's way in, its colours and its lamp.
+const OUTSIDE_REACH := 18.0
+const POCKET_KINDS: Array[StringName] = [&"door", &"breach", &"front"]
+const POCKET_DEPTH := 3.0
+const POCKET_WIDTH := 3.4
+const COLOR_POCKET_FLOOR := Color(0.16, 0.16, 0.17)
+const COLOR_POCKET_WALL := Color(0.12, 0.12, 0.13)
+const COLOR_POCKET_SHAPE := Color(0.05, 0.05, 0.055)
+const COLOR_POCKET_LAMP := Color(1.0, 0.74, 0.45)
+const POCKET_LAMP_ENERGY := 0.6
 const CUT_HEIGHT := 0.03
 ## Cold white of the lamps: a light, not a signal (art bible, section 2).
 const COLOR_COLD := Color(0.82, 0.9, 1.0)
@@ -160,9 +171,136 @@ static func dress(arena: Arena) -> void:
 	ObstacleLook.dress(layout, geometry, look)
 	PlaceLook.dress(layout, look)
 	ShaftLook.dress(layout, geometry, look)
+	_outside(look, layout)
 	var doors := arena.get_doors()
 	for index in doors.size():
 		DoorLook.dress(doors[index], index)
+
+
+## Task 5 §4: no black round the room - the house goes on. Beyond the north,
+## west and east walls lies the dark cut of the flats next door at the height of
+## the walls' tops (as a roof cut away, no detail), beyond the near curb at the
+## curb's height (not to hide the room); none beyond a near edge with a drop (the
+## gallery's city is there). Behind each way in of a side wall (a door, the
+## breach) a pocket of the room next door in the half-dark: its floor, its walls,
+## dark shapes of its furniture, a dim warm lamp.
+static func _outside(look: Node3D, layout: RoomLayout) -> void:
+	var half := layout.size * 0.5
+	var t := Arena.WALL_THICKNESS
+	var far := OUTSIDE_REACH
+	var pockets: Array[Rect2] = []
+	for index in layout.entry_points.size():
+		var at := layout.entry_points[index]
+		if absf(absf(at.x) - half.x) > 0.01 or not POCKET_KINDS.has(layout.entry_kinds[index]):
+			continue
+		var x := -half.x - t - POCKET_DEPTH if at.x < 0.0 else half.x + t
+		var pocket := Rect2(x, at.y - POCKET_WIDTH * 0.5, POCKET_DEPTH, POCKET_WIDTH)
+		pockets.append(pocket)
+		_pocket(look, pocket, signf(at.x), index)
+	var cut := StandardMaterial3D.new()
+	cut.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cut.albedo_color = COLOR_CUT
+	var slabs: Array[Rect2] = [
+		Rect2(-half.x - t - far, -half.y - t - far, layout.size.x + (t + far) * 2.0, far),
+		Rect2(-half.x - t - far, -half.y - t, far, layout.size.y + t * 2.0),
+		Rect2(half.x + t, -half.y - t, far, layout.size.y + t * 2.0),
+	]
+	for hole in pockets:
+		var left: Array[Rect2] = []
+		for slab in slabs:
+			left.append_array(_minus(slab, hole))
+		slabs = left
+	for index in slabs.size():
+		look.add_child(_slab(slabs[index], Arena.WALL_HEIGHT + CUT_HEIGHT, cut, "Outside%d" % index))
+	var drop_near := false
+	for drop in layout.drops:
+		if drop.end.y >= half.y - 0.01:
+			drop_near = true
+	if not drop_near:
+		var south := Rect2(-half.x - t - far, half.y + t, layout.size.x + (t + far) * 2.0, far)
+		look.add_child(_slab(south, Arena.NEAR_WALL_VISUAL_HEIGHT, cut, "OutsideSouth"))
+
+
+## `rect` without `hole`: up to four rectangles.
+static func _minus(rect: Rect2, hole: Rect2) -> Array[Rect2]:
+	if not rect.intersects(hole):
+		return [rect] as Array[Rect2]
+	var out: Array[Rect2] = []
+	var cut := rect.intersection(hole)
+	if cut.position.x > rect.position.x:
+		out.append(Rect2(rect.position.x, rect.position.y, cut.position.x - rect.position.x, rect.size.y))
+	if cut.end.x < rect.end.x:
+		out.append(Rect2(cut.end.x, rect.position.y, rect.end.x - cut.end.x, rect.size.y))
+	if cut.position.y > rect.position.y:
+		out.append(Rect2(cut.position.x, rect.position.y, cut.size.x, cut.position.y - rect.position.y))
+	if cut.end.y < rect.end.y:
+		out.append(Rect2(cut.position.x, cut.end.y, cut.size.x, rect.end.y - cut.end.y))
+	return out
+
+
+static func _slab(rect: Rect2, height: float, material: Material, slab_name: String) -> MeshInstance3D:
+	var plane := PlaneMesh.new()
+	plane.size = rect.size
+	plane.material = material
+	var slab := MeshInstance3D.new()
+	slab.name = slab_name
+	slab.mesh = plane
+	slab.position = Vector3(rect.get_center().x, height, rect.get_center().y)
+	slab.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return slab
+
+
+## The pocket of the room next door behind a side wall's way in (`side`: -1
+## west, 1 east): a floor, two walls and the far one, two dark shapes of things,
+## a dim amber lamp (art bible 2.7).
+static func _pocket(look: Node3D, rect: Rect2, side: float, index: int) -> void:
+	var pocket := Node3D.new()
+	pocket.name = "Pocket%d" % index
+	look.add_child(pocket)
+	var floor_material := StandardMaterial3D.new()
+	floor_material.albedo_color = COLOR_POCKET_FLOOR
+	floor_material.roughness = 0.9
+	pocket.add_child(_slab(rect, 0.0, floor_material, "Floor"))
+	var wall_material := StandardMaterial3D.new()
+	wall_material.albedo_color = COLOR_POCKET_WALL
+	wall_material.roughness = 0.95
+	var outer_x := rect.position.x if side < 0.0 else rect.end.x
+	var walls: Array[Array] = [
+		[Vector3(outer_x, Arena.WALL_HEIGHT * 0.5, rect.get_center().y), Vector3(0.3, Arena.WALL_HEIGHT, rect.size.y)],
+		[Vector3(rect.get_center().x, Arena.WALL_HEIGHT * 0.5, rect.position.y), Vector3(rect.size.x, Arena.WALL_HEIGHT, 0.3)],
+		[Vector3(rect.get_center().x, Arena.WALL_HEIGHT * 0.5, rect.end.y), Vector3(rect.size.x, Arena.WALL_HEIGHT, 0.3)],
+	]
+	for wall: Array in walls:
+		var box := BoxMesh.new()
+		box.size = wall[1]
+		box.material = wall_material
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = box
+		mesh.position = wall[0]
+		pocket.add_child(mesh)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(rect)
+	var shape_material := StandardMaterial3D.new()
+	shape_material.albedo_color = COLOR_POCKET_SHAPE
+	shape_material.roughness = 1.0
+	for size: Vector3 in [Vector3(0.7, 1.7, 0.6), Vector3(1.1, 0.75, 0.7)]:
+		var box := BoxMesh.new()
+		box.size = size
+		box.material = shape_material
+		var thing := MeshInstance3D.new()
+		thing.mesh = box
+		var along := rng.randf_range(rect.position.y + 0.6, rect.end.y - 0.6)
+		thing.position = Vector3(outer_x - side * (size.z * 0.5 + 0.2), size.y * 0.5, along)
+		thing.rotation.y = rng.randf_range(-0.3, 0.3)
+		pocket.add_child(thing)
+	var lamp := OmniLight3D.new()
+	lamp.name = "PocketLamp"
+	lamp.light_color = COLOR_POCKET_LAMP
+	lamp.light_energy = POCKET_LAMP_ENERGY
+	lamp.omni_range = POCKET_DEPTH + 0.5
+	lamp.light_specular = 0.1
+	lamp.position = Vector3(rect.get_center().x, 2.2, rect.get_center().y)
+	pocket.add_child(lamp)
 
 
 ## The material of the mesh of the block `block_name` of the room's geometry.
