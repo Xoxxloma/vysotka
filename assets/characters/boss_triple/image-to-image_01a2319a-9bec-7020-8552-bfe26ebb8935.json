@@ -1,0 +1,16 @@
+{
+  "id": "01a2319a-9bec-7020-8552-bfe26ebb8935",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep the body of the first image exactly: the huge heavy woman in three stitched-together uniforms (cook's white apron, cleaner's grey smock, a dark concierge cardigan), the same pose, the same dark graphic noir style and grey-blue palette. Replace her head completely. Her head IS a drum of three life-size faces taken from the second image, mounted directly on her neck around one common mechanical core, the faces back to back facing three directions with no gap between them and no separate head: in front an elderly concierge woman with glasses and her grey hair in a bun, to one side a cook in a white cook's cap, to the other side a cleaner in a headscarf. No man's face, no officer cap. The drum is the size of a head, only a little wider: steel hoops and bolts around the three faces, thick wires running from the drum down into her neck. Nothing above the head, no halo, no frame on rods. Only the front face has glowing red eyes; the eyes of the two side faces are dark and dead. In her right hand the tool of the front face: a ring of big keys with a whistle. A ladle hangs on her belt, a mop is strapped across her back. Full body, seen from above at a high three-quarter angle, plain dark background, thin glowing red rim light around the silhouette. Red only in the active eyes and augmentations; no violet, no teal, no gold; no text.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796128548316,
+  "started_at": 1796128548335,
+  "finished_at": 1796128573118,
+  "expires_at": 1796387773118,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2319a-9bec-7020-8552-bfe26ebb8935_0.png?Expires=1796387773&Signature=KguucvGwrlhiA4Z0fI15gHfI90kDchTIXrKWAdewaXwa9H9o908Xc2VHE2zanpCi8TDfVYNwWyYfLHASz~2gc0zxBw~3V0A7rhV9y1mGDnPxcGCV1JTb97nA5CzDmqukiflz4gdD4F0sd--diWwJ0C8FWCRcUrtWPFYFHPG673lUzFS97OU5bp5FK1cP0~yrnS4yO~G1fADW72WnlQHjQuB8bkar0PQ4mMUHlN9BmbrxaPoU0GbSfr95umiVczVKUypk15ESdyg6yNGEu0w6~Tt1P11wdvgMGtluluo3DeGcxXfh74bWgiwQp3IAi755folqQ1cSb9s23XaJAT9SvQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
