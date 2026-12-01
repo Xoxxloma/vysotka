@@ -144,6 +144,9 @@ def main():
     ap.add_argument('--keep-parts', action='store_true', help='не делать отдельные куски жёсткими')
     ap.add_argument('--backpack', action='store_true',
                     help='баллон или ранец за спиной едет с грудью целиком (персонаж смотрит в +Z)')
+    ap.add_argument('--drum-head', action='store_true',
+                    help='голова-барабан (босс Трёхликая): всё в цилиндре головы выше подбородка едет с костью '
+                         'головы целиком, чтобы код мог повернуть её на 120° без растяжки; ниже — переход к шее')
     a = ap.parse_args()
 
     r = Rig(a.src); names = r.names; NJ = len(names)
@@ -232,6 +235,26 @@ def main():
             dense[v] = (1 - wv) * dense[v] + wv * hard
             report['ранец'] = int((w >= 1).sum())
             print(f'Ранец: {int((w >= 1).sum())} вершин жёстко на {names[chest]}, {int(((w > 0) & (w < 1)).sum())} в переходе')
+
+        # 6. голова-барабан: цилиндр вокруг вертикали через кость головы. Радиус — по вершинам, которые Meshy
+        # уже отдал голове выше её кости; выше среза (3 см под костью головы) — голова целиком,
+        # от кости шеи до среза — плавный переход (шея скручивается под барабаном, сверху её не видно)
+        if a.drum_head:
+            head = find(names, 'Head'); neck = find(names, 'Neck')
+            if head is None or neck is None:
+                sys.exit('--drum-head: нет костей Head/Neck — нужен скелет с именами Mixamo')
+            Q = P[body]
+            hd = np.hypot(Q[:, 0] - jp[head][0], Q[:, 2] - jp[head][2])
+            own = (orig[body][:, head] > 0.9) & (Q[:, 1] > jp[head][1])
+            R = float(np.percentile(hd[own], 98)) + 0.01 if own.any() else 0.25
+            cut = jp[head][1] - 0.03
+            w = np.clip((Q[:, 1] - jp[neck][1]) / max(cut - jp[neck][1], 0.01), 0, 1) * (hd < R)
+            v = body[w > 0]; wv = w[w > 0][:, None]
+            hard = np.zeros_like(dense[v]); hard[:, head] = 1
+            dense[v] = (1 - wv) * dense[v] + wv * hard
+            report['барабан'] = (R, cut, int((w >= 1).sum()), int(((w > 0) & (w < 1)).sum()))
+            print(f'Голова-барабан: радиус {R:.3f} м, срез на высоте {cut:.3f} м; {int((w >= 1).sum())} вершин жёстко '
+                  f'на {names[head]}, {int(((w > 0) & (w < 1)).sum())} в переходе к шее')
 
         # 2. отдельные куски
         if not a.keep_parts:

@@ -1,0 +1,16 @@
+{
+  "id": "01a231a6-d01c-70ad-98c0-ececedb78519",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged, including the head drum of exactly three faces with its steel hoops, the three stitched uniforms, empty hands and dark eyes. Change only the pose and camera: full body, straight front view at eye level, standing straight, both arms held slightly away from the body with open hands, legs slightly apart. The front face looks at the viewer and both side faces are clearly visible in profile on the sides of the drum. Plain flat light grey background, even soft lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796129347634,
+  "started_at": 1796129347647,
+  "finished_at": 1796129366396,
+  "expires_at": 1796388566396,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a231a6-d01c-70ad-98c0-ececedb78519_0.png?Expires=1796388566&Signature=MTLPh25CVpyO9LuZ-qS~mWq6p-ysp5VDpWK~TGmBtJiOSew1ydDeHdK-VhdU--waa~XUr3AznY82RgtY6NPYVU~SpVUoRgKef2mtYAwc2dLjxgRrWgrw1gGdBy0OXQPvUVdN7fiHKaLZThZV8lvx72bhd7mASFGSSpdJC8~L130wx9BR5RB1SSYELVdhDZ~XsDLGD0LVdr0PndoBSoRv9dyvMKOQJa60RoQyriitW5AHZukwTTk8Uj8z~c7zvn7yXXKI9akAxu-AbWoz1ipZAgtR~SKYfbmllsQVXKz7tJZ91LmkgFNsd7hufE6BoyXXFEj5bRKsryQUw8SUq9Ccqg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
