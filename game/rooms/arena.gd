@@ -65,6 +65,8 @@ static func default_layout() -> RoomLayout:
 
 func build(new_layout: RoomLayout) -> void:
 	layout = new_layout
+	# Whole again: what broke stays broken only till the room ends (task 5 §3).
+	layout.broken = []
 	nav = RoomNav.new(layout)
 	if _geometry != null:
 		remove_child(_geometry)
@@ -203,6 +205,23 @@ func get_enemy_spawns() -> Array[Vector3]:
 	for point in layout.enemy_spawns:
 		out.append(to_global(Vector3(point.x, 0.0, point.y)))
 	return out
+
+
+## Task 5 §3: the `index`-th obstacle broken (game-developer's Breakables calls
+## it as it breaks): its body leaves WORLD (bodies, punches, throws, a charge and
+## rivets go through), the routes go over it, Events.obstacle_broken. Once: again,
+## nothing; a bearing one (RoomLayout.BREAK_BEARING) never breaks.
+func break_obstacle(index: int) -> void:
+	if layout == null or index < 0 or index >= layout.obstacles.size():
+		return
+	if layout.is_broken(index) or layout.obstacle_break(index) == RoomLayout.BREAK_BEARING:
+		return
+	layout.set_broken(index)
+	var body := _geometry.get_node_or_null(NodePath("Obstacle%d" % index)) as CollisionObject3D
+	if body != null:
+		body.collision_layer = 0
+	nav.open(layout.obstacles[index])
+	Events.obstacle_broken.emit(index, layout.obstacle_break(index))
 
 
 ## `visual_height` < 0 draws the full collision box; otherwise the mesh is a curb of that height.

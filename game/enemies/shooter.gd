@@ -29,7 +29,10 @@
 ## The shooter keeps behind the covers of the room (the obstacles): it goes to
 ## the spot behind the nearest one from the target, within its band, and when
 ## the target comes nearer than `shooter/flee_range` it falls back to another
-## one farther from it (straight back when there is none).
+## one farther from it (straight back when there is none). For the rivets it
+## waits there till it may shoot (ready, a shot token free), then steps out onto
+## the target's line to aim; the reload takes it back behind the cover: the
+## hero sees it peek out and hide (rules §7, the lead after the run 1).
 class_name Shooter
 extends Enemy
 
@@ -86,6 +89,8 @@ const HIDE_REACH := 6.0
 const RING_ANGLES: Array[float] = [0.0, 15.0, -15.0, 30.0, -30.0, 45.0, -45.0, 60.0, -60.0, 90.0, -90.0, 120.0, -120.0]
 ## Close enough to its spot: it stops there.
 const SETTLE := 0.4
+## A spot to step out to is kept this long at most (the target moves).
+const STEP_OUT_KEEP := 2.0
 const RETREAT_STEP := 3.0
 const MUZZLE_FLASH_SEC := 0.07
 const COLOR_MUZZLE := Color(1.0, 0.3, 0.18)
@@ -107,6 +112,11 @@ var _bottle_at: Vector3 = Vector3.ZERO
 ## The cover it keeps behind (INF: none) and when it looks again.
 var _cover: Vector3 = Vector3.INF
 var _cover_in: float = 0.0
+## The spot it steps out to to see the target (INF: none), kept till it sees
+## from it no more or STEP_OUT_KEEP is over (task 5: picked afresh every frame it
+## flipped between the two ends of a row of chairs and paced behind it).
+var _step_out: Vector3 = Vector3.INF
+var _step_out_in: float = 0.0
 
 
 func _init() -> void:
@@ -118,6 +128,8 @@ func _ready() -> void:
 	if health == null:
 		return
 	telegraph = make_telegraph()
+	# Its cover broken: to the next one (task 5 §3).
+	Events.obstacle_broken.connect(_on_obstacle_broken)
 	_bottle_next = _mode() == MODE_BOTTLES
 	# The first attack `first_shot` after the spawn mark: its aim begins earlier.
 	var lead := tune(&"shooter/bottle_windup") if _bottle_next else tune(&"shooter/aim")
@@ -242,6 +254,7 @@ func _tick(delta: float) -> void:
 		stop()
 		return
 	_cover_in -= delta
+	_step_out_in -= delta
 	match state:
 		State.MOVE:
 			_ready_in = maxf(_ready_in - delta, 0.0)
@@ -321,6 +334,8 @@ func _enter(next: State) -> void:
 		State.RELOAD:
 			telegraph.clear()
 			separation_enabled = true
+			# Back behind the cover: the next step out is picked afresh.
+			_step_out = Vector3.INF
 			_state_left = tune(&"shooter/reload") * rest_scale()
 			# An attack is over: with turns, the other one next.
 			_bottle_next = _mode() == MODE_BOTTLES or (_mode() == MODE_TURNS and not _bottle_next)
@@ -360,10 +375,37 @@ func _move(delta: float) -> bool:
 		var spot := _keep_cover()
 		if spot != Vector3.INF:
 			goal = spot
-	elif not clear:
-		goal = _side_step()
+	else:
+		# The rivets: behind its cover till it may shoot, then out onto the line.
+		var spot := Vector3.INF if _may_shoot() else _keep_cover()
+		if spot != Vector3.INF:
+			goal = spot
+		elif not clear:
+			goal = _stepping_out()
 	_walk(goal, delta)
 	return (clear or _bottle_next) and not _fleeing and not _approaching
+
+
+## The spot it steps out to: the one it has while it still sees the target from
+## it and for STEP_OUT_KEEP, else a new one (_side_step).
+func _stepping_out() -> Vector3:
+	if _step_out == Vector3.INF or _step_out_in <= 0.0 or not _gun_sees_from(_step_out):
+		_step_out = _side_step()
+		_step_out_in = STEP_OUT_KEEP
+	return _step_out
+
+
+## An obstacle broke: the cover is looked for again at once (the broken one is
+## skipped), and so is the spot to step out to.
+func _on_obstacle_broken(_index: int, _break_class: StringName) -> void:
+	_cover = Vector3.INF
+	_cover_in = 0.0
+	_step_out = Vector3.INF
+
+
+## Ready for the next burst, and the shot token is free or its own.
+func _may_shoot() -> bool:
+	return _ready_in <= 0.0 and (AttackTokens.available(target, AttackTokens.SHOT) or AttackTokens.holds(target, AttackTokens.SHOT, self))
 
 
 ## In the reload: behind a cover, else behind the nearest creep, within the
@@ -413,7 +455,11 @@ func _cover_spot(left: Vector3) -> Vector3:
 	var keep_max := tune(&"shooter/keep_max")
 	var best := Vector3.INF
 	var best_distance := INF
-	for rect in arena.layout.obstacles:
+	for index in arena.layout.obstacles.size():
+		# A broken cover hides nobody (task 5 §3).
+		if arena.layout.is_broken(index):
+			continue
+		var rect := arena.layout.obstacles[index]
 		var centre := flat(arena.to_global(Vector3(rect.get_center().x, 0.0, rect.get_center().y)))
 		var away := centre - from
 		if away.length_squared() < 0.0001:
@@ -475,14 +521,23 @@ func _side_step() -> Vector3:
 		var spot := from + bearing.rotated(Vector3.UP, deg_to_rad(degrees)) * radius
 		if nav != null and not nav.is_walkable_line(spot, spot):
 			continue
-		var gun := spot + (from - spot).normalized() * MUZZLE_OUT + Vector3(0.0, MUZZLE_HEIGHT, 0.0)
-		if not line_is_clear(gun, target.global_position):
+		if not _gun_sees_from(spot):
 			continue
 		var distance := here.distance_to(spot)
 		if distance < best_distance:
 			best_distance = distance
 			best = spot
 	return best
+
+
+## True when the gun, held towards the target from `spot`, has a clear line to it.
+func _gun_sees_from(spot: Vector3) -> bool:
+	var from := flat(target.global_position)
+	var towards := from - flat(spot)
+	if towards.length_squared() < 0.0001:
+		return true
+	var gun := flat(spot) + towards.normalized() * MUZZLE_OUT + Vector3(0.0, MUZZLE_HEIGHT, 0.0)
+	return line_is_clear(gun, target.global_position)
 
 
 ## HIDE_BEHIND past the creep nearest to the shooter (within HIDE_REACH) on the

@@ -50,6 +50,20 @@ func with_radius(radius: float) -> RoomNav:
 	return _by_radius[bucket]
 
 
+## The cells over `rect` (an obstacle just broken, the layout's is_free says
+## so) walkable again, for this nav and the ones of the other radii.
+func open(rect: Rect2) -> void:
+	var near := rect.grow(agent_radius + CELL)
+	var first := _to_cell(near.position)
+	var last := _to_cell(near.end)
+	for y in range(first.y, last.y + 1):
+		for x in range(first.x, last.x + 1):
+			var cell := Vector2i(x, y)
+			_grid.set_point_solid(cell, not _layout.is_free(_cell_centre(cell), agent_radius))
+	for other: RoomNav in _by_radius.values():
+		other.open(rect)
+
+
 ## True when an agent can walk the straight segment between two world points.
 func is_walkable_line(from: Vector3, to: Vector3) -> bool:
 	return _segment_free(_flat(from), _flat(to))

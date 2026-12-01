@@ -4,6 +4,11 @@
 class_name RoomLayout
 extends Resource
 
+## The break classes of the obstacles (task 5 §3, agreed with game-developer).
+const BREAK_SMALL := &"small"
+const BREAK_COVER := &"cover"
+const BREAK_BEARING := &"bearing"
+
 @export var id: StringName = &"room"
 ## Inner playable size: x = width (world X), y = depth (world Z).
 @export var size: Vector2 = Vector2(24.0, 14.0)
@@ -51,6 +56,14 @@ extends Resource
 ## height) | "windows" (wall, from, to, count) | "railing" (y, from, to) |
 ## "outside_light" (y, from, to)}. Only the look reads them.
 @export var obstacle_yaws: Array[float] = []
+## Task 5 §3: how the `index`-th obstacle breaks (game-developer's Breakables
+## breaks it, Arena.break_obstacle takes it out of the way): BREAK_SMALL,
+## BREAK_COVER, BREAK_BEARING (never: walls, columns, the stage, the landmarks).
+## Not said: BREAK_BEARING. The hazards are EnvTargets, not obstacles.
+@export var obstacle_breaks: Array[StringName] = []
+## The obstacles broken in this room (Arena.break_obstacle): in nobody's way.
+## Not saved: a room built again has them whole.
+var broken: Array[bool] = []
 @export var floor_patches: Array[Dictionary] = []
 @export var decals: Array[Dictionary] = []
 @export var decor: Array[Dictionary] = []
@@ -103,6 +116,26 @@ func obstacle_kind(index: int) -> StringName:
 	return obstacle_kinds[index] if index < obstacle_kinds.size() else &"junk"
 
 
+## How the `index`-th obstacle breaks (obstacle_breaks); BREAK_BEARING when not said.
+func obstacle_break(index: int) -> StringName:
+	if index < obstacle_breaks.size() and obstacle_breaks[index] != &"":
+		return obstacle_breaks[index]
+	return BREAK_BEARING
+
+
+func is_broken(index: int) -> bool:
+	return index >= 0 and index < broken.size() and broken[index]
+
+
+## Marks the `index`-th obstacle broken (Arena.break_obstacle).
+func set_broken(index: int) -> void:
+	if index < 0 or index >= obstacles.size():
+		return
+	if broken.size() < obstacles.size():
+		broken.resize(obstacles.size())
+	broken[index] = true
+
+
 ## The yaw (degrees) the `index`-th obstacle's things are turned by; 0 when not said.
 func obstacle_yaw(index: int) -> float:
 	return obstacle_yaws[index] if index < obstacle_yaws.size() else 0.0
@@ -117,8 +150,8 @@ func has_shaft() -> bool:
 func is_free(point: Vector2, radius: float) -> bool:
 	if not bounds().grow(-radius).has_point(point):
 		return false
-	for obstacle in obstacles:
-		if obstacle.grow(radius).has_point(point):
+	for index in obstacles.size():
+		if obstacles[index].grow(radius).has_point(point) and not is_broken(index):
 			return false
 	if has_shaft() and shaft.grow(radius).has_point(point):
 		return false
