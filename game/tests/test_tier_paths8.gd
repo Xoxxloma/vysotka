@@ -124,6 +124,12 @@ func test_the_vents_take_a_skirmish_out_or_turn_a_fight_into_one() -> bool:
 	plan = _plan([F, E, K, E, K] as Array[StringName], [1, 5])
 	edit = plan.plan_fork(1, [TierPlan.VENT] as Array[StringName], _rng())[TierPlan.VENT]
 	check(edit["edit"] == TierPlan.EDIT_REMOVE and edit["index"] == 4, "the skirmish between the elites stays, the other goes: %s" % [edit])
+	for seed_of in 6:
+		plan = _plan([F, E, K, E, F] as Array[StringName], [1, 5])
+		var rng := _rng()
+		rng.seed = seed_of
+		edit = plan.plan_fork(1, [TierPlan.VENT] as Array[StringName], rng)[TierPlan.VENT]
+		check(edit["edit"] == TierPlan.EDIT_SIMPLIFY and edit["index"] == 4, "the only skirmish between two elites stays: the fight becomes one (seed %d): %s" % [seed_of, edit])
 	return true
 
 

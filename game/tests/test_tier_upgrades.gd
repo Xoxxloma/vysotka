@@ -181,7 +181,8 @@ func test_the_upgrade_lies_at_the_free_point_nearest_the_centre() -> bool:
 	check(at.length() <= _arena.nav.nearest_open(Vector2.ZERO).length() + RunDirector.UPGRADE_SEEN + 1.0, "by the centre: %s" % at)
 	# A partition across the centre: south of it, by it; an island over the centre:
 	# south of it too.
-	var rows: Array = [[Rect2(-6.0, -0.4, 12.0, 0.8), 0.4], [Rect2(-2.0, -1.5, 4.0, 3.0), 1.5]]
+	# A thin wall 1 m south of the centre hides the centre itself: south of it too.
+	var rows: Array = [[Rect2(-6.0, -0.4, 12.0, 0.8), 0.4], [Rect2(-2.0, -1.5, 4.0, 3.0), 1.5], [Rect2(-6.0, 1.0, 12.0, 0.3), 1.3]]
 	for row: Array in rows:
 		var layout := RoomLayout.new()
 		layout.size = Vector2(16.0, 12.0)
