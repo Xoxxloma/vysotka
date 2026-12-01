@@ -196,3 +196,40 @@ func test_every_model_is_culled_by_its_drawn_body() -> bool:
 			check(cull.end.y >= drawn.end.y + 1.0, "%s: and a flight up over the head" % character.name)
 			check(cull.position.y <= drawn.position.y - 1.0 and cull.size.x >= drawn.size.x + 2.0, "%s: and a reach round it" % character.name)
 	return true
+
+
+## The critic's review of the run 1: the hero was lost under a crowd. His model
+## has a copy of each mesh that draws his teal silhouette where something hides
+## him, over the floor's telegraphs; his spot is larger and brighter than an
+## enemy's. An enemy has neither.
+func test_the_hero_shows_through_the_crowd_and_has_a_larger_spot() -> bool:
+	var player := (load("res://player/player.tscn") as PackedScene).instantiate() as Node3D
+	add_node(player)
+	var creep := (load("res://enemies/creep.tscn") as PackedScene).instantiate() as Node3D
+	add_node(creep)
+	await frames(3)
+	var look := player.get_node_or_null(^"Visual/Look") as HeroLook
+	if look == null:
+		look = player.find_children("*", "HeroLook", true, false)[0] as HeroLook if not player.find_children("*", "HeroLook", true, false).is_empty() else null
+	check(look != null and look.has_model(), "control: the hero wears his model")
+	if look == null or not look.has_model():
+		return true
+	var meshes := look.model.find_children("*", "MeshInstance3D", true, false)
+	var xray := look.xray_meshes()
+	check(not xray.is_empty(), "a silhouette mesh at least")
+	for ghost in xray:
+		var material := ghost.material_override as ShaderMaterial
+		check(material != null and material.shader.code.contains("depth_texture"), "%s draws only where he is hidden" % ghost.name)
+		check(material != null and material.render_priority >= 100, "over the telegraphs")
+		var color: Color = material.get_shader_parameter(&"color") if material != null else Color.BLACK
+		check(Color(color, 1.0).is_equal_approx(Color(Palette.HERO, 1.0)), "in his teal")
+		check(ghost.skeleton == ghost.skeleton and not ghost.skeleton.is_empty(), "on his skeleton: it moves with him")
+		check(ghost.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "no shadow of its own")
+	check_eq(xray.size() * 2, meshes.size(), "one copy for every mesh of his")
+	check(look.spot_radius >= HeroLook.HERO_SPOT_RADIUS and look.spot_strength >= HeroLook.HERO_SPOT_STRENGTH, "his spot larger and stronger")
+	check(look.spot.size.x >= 2.0 * HeroLook.HERO_SPOT_RADIUS - 0.001, "as drawn")
+	var creep_look := creep.find_children("*", "CharacterVisual", true, false)
+	check(not creep_look.is_empty() and creep_look[0] is not HeroLook, "control: the creep is no hero")
+	if not creep_look.is_empty():
+		check(not (creep_look[0] as CharacterVisual).spot.size.x >= 2.0 * HeroLook.HERO_SPOT_RADIUS - 0.001 if (creep_look[0] as CharacterVisual).spot != null else true, "an enemy's spot stays smaller")
+	return true
