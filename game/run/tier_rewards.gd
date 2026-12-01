@@ -25,6 +25,11 @@ const TITLES: Dictionary[StringName, String] = {
 	DRUM: "Перезарядка −%d %%",
 }
 const TUNING: Dictionary[StringName, float] = {
+	## Rules §8б (task 8): 1 - the upgrades, the augmentations, the scrap of every
+	## fighting room and the paths of §8б; 0 - the rewards, the modules and the
+	## path hints of §8а as they were. §8б works only with the drum presets 3 and
+	## 4А (rewards_on); with the others it is 0 whatever the knob.
+	&"run/rewards": 1.0,
 	&"reward/heal": 30.0,
 	&"reward/scrap": 10.0,
 	&"reward/max_hp": 15.0,
@@ -59,6 +64,15 @@ static func tuned(key: StringName) -> float:
 static func register() -> void:
 	for key: StringName in TUNING:
 		tuned(key)
+
+
+## True when the rewards of rules §8б hold for a run of the drum preset `preset`
+## (DrumPresets): `run/rewards` 1, the tier (`run/structure` 1, R-39) and the
+## preset «Шаг 3» or «Наган 4А» - only there the next chamber is seen and there
+## are seven. False: §8а as it was (the two levels of §8 have neither).
+static func rewards_on(preset: int) -> bool:
+	return tuned(&"run/rewards") >= 0.5 and roundi(TierPlan.tuned(&"run/structure")) == 1 \
+			and (preset == DrumPresets.STEP_3 or preset == DrumPresets.REVOLVER)
 
 
 ## How many things a choice after a room of `type` on `path` has: 0 for none.
