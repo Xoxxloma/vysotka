@@ -13,6 +13,8 @@ const SECTION := "meta"
 const SCRAP_KEY := "scrap"
 ## Rules §8а.12: the player has met the boss (her lines on the install screen).
 const BOSS_MET_KEY := "boss_met"
+## Rules §7а.11: the boss fights so far, in every launch (the attempt she fell on).
+const BOSS_ATTEMPTS_KEY := "boss_attempts"
 
 ## Where the meta lives; a test may set its own ("" means the default of this run).
 static var path: String = ""
@@ -39,6 +41,26 @@ static func add_scrap(amount: int) -> int:
 	config.load(file())
 	var now := maxi(int(config.get_value(SECTION, SCRAP_KEY, 0)) + amount, 0)
 	config.set_value(SECTION, SCRAP_KEY, now)
+	var error := config.save(file())
+	if error != OK:
+		push_error("MetaStore: cannot write %s (%s)" % [file(), error_string(error)])
+	return now
+
+
+## How many times the player has entered the boss's room, in every launch.
+static func boss_attempts() -> int:
+	var config := ConfigFile.new()
+	if config.load(file()) != OK:
+		return 0
+	return int(config.get_value(SECTION, BOSS_ATTEMPTS_KEY, 0))
+
+
+## One more fight with the boss: the count now.
+static func add_boss_attempt() -> int:
+	var config := ConfigFile.new()
+	config.load(file())
+	var now := int(config.get_value(SECTION, BOSS_ATTEMPTS_KEY, 0)) + 1
+	config.set_value(SECTION, BOSS_ATTEMPTS_KEY, now)
 	var error := config.save(file())
 	if error != OK:
 		push_error("MetaStore: cannot write %s (%s)" % [file(), error_string(error)])

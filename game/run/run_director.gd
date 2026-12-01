@@ -708,6 +708,8 @@ func _start_tier_room() -> void:
 		pick["template"] = _template_const(&"TIER_BOSS", LevelTable.REST_TEMPLATE)
 		# Rules §8а.12: met once, her lines stand on the install screen from then on.
 		MetaStore.set_boss_met()
+		# Rules §7а.11: the fights with her counted (the record: the attempt she fell on).
+		MetaStore.add_boss_attempt()
 	else:
 		pick["template"] = _template_const(&"TIER_REST", LevelTable.REST_TEMPLATE)
 	var layout := RoomTemplates.make(pick["template"], pick["mirrored"])

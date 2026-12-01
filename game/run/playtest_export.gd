@@ -37,7 +37,13 @@
 ##     detail ("arson@2<wave+1; ...")}, climb {bought "module"/"hp"/"none",
 ##     price, scrap_before, module}, boss {fight_sec (-1: not won), fight_sec_so_far,
 ##     damage_by_persona {cook, cleaner, concierge}, hits_by_persona {same},
-##     switches, first_persona}.
+##     switches, first_persona; rules §7а.11 (task 7): phase_sec {"1", "2", "3"},
+##     phase_reached, turns [{who, damage, phase}], turn_damage {by persona: her
+##     damage taken in its turns}, damage_by_attack {her attack's tag: the hero's
+##     damage}, shield {raised, wave, thrown, change}, windows {opened, used, hits,
+##     damage, by_attack}, hastened (the drum's stuns that brought a change
+##     nearer), attempt (her fights so far, every launch), won_on_attempt (0: not
+##     won)}.
 class_name PlaytestExport
 extends RefCounted
 
@@ -196,7 +202,45 @@ static func tier_summary(tier: Dictionary) -> Dictionary:
 			"hits_by_persona": hits,
 			"switches": int(boss.get("switches", 0)),
 			"first_persona": str(boss.get("first_persona", "")),
+			"phase_sec": _phase_seconds(boss.get("phase_sec", {})),
+			"phase_reached": int(boss.get("phase_reached", 1)),
+			"turns": boss.get("turns", []),
+			"turn_damage": _turn_damage(boss.get("turns", [])),
+			"damage_by_attack": boss.get("damage_by_attack", {}),
+			"shield": _shield(boss.get("shield", {})),
+			"windows": boss.get("windows", {"opened": 0, "used": 0, "hits": 0, "damage": 0.0, "by_attack": {}}),
+			"hastened": int(boss.get("hastened", 0)),
+			"attempt": int(boss.get("attempt", 0)),
+			"won_on_attempt": int(boss.get("won_on_attempt", 0)),
 		},
+	}
+
+
+## The seconds of her three phases ("1", "2", "3"; 0 for a phase not reached).
+static func _phase_seconds(phases: Dictionary) -> Dictionary:
+	var out := {}
+	for phase: String in ["1", "2", "3"]:
+		out[phase] = _round(float(phases.get(phase, 0.0)))
+	return out
+
+
+## Her damage taken in the turns of each personality, summed.
+static func _turn_damage(turns: Array) -> Dictionary:
+	var out := _zeros(PERSONAS, 0.0)
+	for turn: Dictionary in turns:
+		var who := str(turn.get("who", ""))
+		out[who] = _round(float(out.get(who, 0.0)) + float(turn.get("damage", 0.0)))
+	return out
+
+
+## The shield: raised, and broken by each cause (0 for none).
+static func _shield(shield: Dictionary) -> Dictionary:
+	var broken: Dictionary = shield.get("broken", {})
+	return {
+		"raised": int(shield.get("raised", 0)),
+		"wave": int(broken.get("wave", 0)),
+		"thrown": int(broken.get("thrown", 0)),
+		"change": int(broken.get("change", 0)),
 	}
 
 

@@ -175,6 +175,15 @@ var _hammer_before: int = 0
 var _climb_pending: bool = false
 var _boss: Node
 var _boss_since: float = -1.0
+## Rules §7а.11: the phase she is in and since when (the run's clock).
+var _phase: int = 1
+var _phase_since: float = -1.0
+## Her damage taken since her last turn ended (the last turn has no turn_ended).
+var _turn_tally: float = 0.0
+## The window for punishing (window_opened) is open till then; -1 closed.
+var _window_until: float = -1.0
+var _window_used: bool = false
+var _window_attack: String = ""
 ## The wall clock at the hero's death: a restart after it says how long it took.
 var _died_wall: float = 0.0
 
@@ -366,6 +375,10 @@ func tier_snapshot() -> Dictionary:
 	var boss: Dictionary = tier["boss"]
 	if _boss_since >= 0.0 and float(boss.get("fight_sec", -1.0)) < 0.0:
 		boss["fight_sec_so_far"] = _round(_clock - _boss_since)
+		# The phase she is in, so far.
+		if _phase_since >= 0.0:
+			var phases: Dictionary = boss["phase_sec"]
+			phases[str(_phase)] = _round(float(phases.get(str(_phase), 0.0)) + _clock - _phase_since)
 	return tier
 
 
@@ -503,6 +516,13 @@ func _on_room_started(info: Dictionary) -> void:
 	if String(info.get("type", "")) == String(TierPlan.BOSS):
 		_boss_since = _clock
 		_boss = null
+		_phase = 1
+		_phase_since = _clock
+		_turn_tally = 0.0
+		_window_until = -1.0
+		if not _tier.is_empty():
+			# The director has counted this fight in the meta file by now.
+			_tier["boss"]["attempt"] = MetaStore.boss_attempts()
 	_room = {
 		"level": _level,
 		"room": _room_number,
@@ -780,6 +800,8 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 			_enemy_shot[id] = index
 	elif hit.kind == HitInfo.KIND_MELEE and _raging():
 		_credit_hit(_last_shot_of.get(RAGE, -1), id, hit.amount)
+	if not _tier.is_empty() and is_instance_valid(_boss) and enemy == _boss and hit.source != _boss and hit.amount > 0.0:
+		_on_boss_hit(hit)
 
 
 func _on_player_hit(hit: HitInfo) -> void:
@@ -798,6 +820,9 @@ func _on_player_hit(hit: HitInfo) -> void:
 		var boss: Dictionary = _tier["boss"]
 		boss["damage_by_persona"][persona] = _round(float(boss["damage_by_persona"].get(persona, 0.0)) + hit.amount)
 		boss["hits_by_persona"][persona] = int(boss["hits_by_persona"].get(persona, 0)) + 1
+		# Rules §7а.11: and by her attack (the hit's tag: boil, knife, mop, keys...).
+		var attack := String(hit.tag) if hit.tag != &"" else "other"
+		boss["damage_by_attack"][attack] = _round(float(boss["damage_by_attack"].get(attack, 0.0)) + hit.amount)
 	var by_damage: Dictionary = _room["damage_taken_by"]
 	var by_hits: Dictionary = _room["hits_taken_by"]
 	by_damage[_last_attack] = float(by_damage.get(_last_attack, 0.0)) + hit.amount
@@ -1020,7 +1045,15 @@ func _new_tier() -> Dictionary:
 		# Rules §8а.11 (the author's review): every module of the tier, its fate.
 		"modules": {"items": [], "first_install_room": 0},
 		"climb": {"bought": "", "price": 0, "scrap_before": 0},
-		"boss": {"fight_sec": -1.0, "damage_by_persona": {}, "hits_by_persona": {}, "switches": 0, "first_persona": ""},
+		"boss": {
+			"fight_sec": -1.0, "damage_by_persona": {}, "hits_by_persona": {}, "switches": 0, "first_persona": "",
+			# Rules §7а.11 (task 7): the phases' seconds, her damage by turn, the
+			# hero's damage by her attack, the shield, the windows, the drum's stuns
+			# that hastened a change, the attempt.
+			"phase_sec": {}, "phase_reached": 1, "turns": [], "damage_by_attack": {},
+			"shield": {"raised": 0, "broken": {}}, "windows": {"opened": 0, "used": 0, "hits": 0, "damage": 0.0, "by_attack": {}},
+			"hastened": 0, "attempt": 0, "won_on_attempt": 0,
+		},
 	}
 
 
@@ -1097,7 +1130,8 @@ func _resolve_item(module_id: StringName, action: StringName, chamber: int) -> v
 		item["outcome"] = "scrap"
 
 
-## The boss of the tier in the room: her personality changes counted.
+## The boss of the tier in the room: her personality changes counted, and the
+## signals of the record of task 7 (§7а.11) where she has them.
 func _find_boss() -> void:
 	if not is_instance_valid(_waves) or not _waves.has_method(&"get_enemies"):
 		return
@@ -1106,6 +1140,14 @@ func _find_boss() -> void:
 			_boss = enemy
 			_tier["boss"]["first_persona"] = str(enemy.get(&"persona"))
 			enemy.connect(&"persona_changed", _on_persona_changed)
+			var hooks := {
+				&"phase_changed": _on_boss_phase, &"turn_ended": _on_boss_turn,
+				&"shield_raised": _on_shield_raised, &"shield_broken": _on_shield_broken,
+				&"window_opened": _on_window_opened, &"change_hastened": _on_change_hastened,
+			}
+			for hook: StringName in hooks:
+				if enemy.has_signal(hook):
+					enemy.connect(hook, hooks[hook])
 			return
 
 
@@ -1113,9 +1155,83 @@ func _on_persona_changed(_persona: StringName, _reason: StringName) -> void:
 	_tier["boss"]["switches"] += 1
 
 
+## The phase she leaves: its seconds; the one she enters from now.
+func _on_boss_phase(phase: int) -> void:
+	_close_phase()
+	_phase = phase
+	_tier["boss"]["phase_reached"] = maxi(int(_tier["boss"]["phase_reached"]), phase)
+
+
+func _close_phase() -> void:
+	if _phase_since < 0.0:
+		return
+	var phases: Dictionary = _tier["boss"]["phase_sec"]
+	phases[str(_phase)] = _round(float(phases.get(str(_phase), 0.0)) + _clock - _phase_since)
+	_phase_since = _clock
+
+
+## A turn of `who` over: what she took in it, and in which phase.
+func _on_boss_turn(who: StringName, damage: float) -> void:
+	(_tier["boss"]["turns"] as Array).append({"who": String(who), "damage": _round(damage), "phase": _phase})
+	_turn_tally = 0.0
+
+
+func _on_shield_raised() -> void:
+	_tier["boss"]["shield"]["raised"] += 1
+
+
+## The shield broken: by `cause` wave (its creeps killed), thrown (a creep flung
+## into her) or change (her change came).
+func _on_shield_broken(cause: StringName) -> void:
+	var broken: Dictionary = _tier["boss"]["shield"]["broken"]
+	broken[String(cause)] = int(broken.get(String(cause), 0)) + 1
+
+
+## A window for punishing after her big attack `attack`, `seconds` long.
+func _on_window_opened(attack: StringName, seconds: float) -> void:
+	var windows: Dictionary = _tier["boss"]["windows"]
+	windows["opened"] += 1
+	var by: Dictionary = windows["by_attack"]
+	var row: Dictionary = by.get(String(attack), {"opened": 0, "used": 0})
+	row["opened"] += 1
+	by[String(attack)] = row
+	_window_until = _clock + seconds
+	_window_used = false
+	_window_attack = String(attack)
+
+
+## A stun of the drum took time off the turn: her change came sooner.
+func _on_change_hastened(_seconds: float) -> void:
+	_tier["boss"]["hastened"] += 1
+
+
+## The hero's hit on her: her turn's tally; a hit in an open window counts.
+func _on_boss_hit(hit: HitInfo) -> void:
+	_turn_tally += hit.amount
+	if _window_until < 0.0 or _clock > _window_until:
+		return
+	var windows: Dictionary = _tier["boss"]["windows"]
+	windows["hits"] += 1
+	windows["damage"] = _round(float(windows["damage"]) + hit.amount)
+	if not _window_used:
+		_window_used = true
+		windows["used"] += 1
+		var row: Dictionary = (windows["by_attack"] as Dictionary).get(_window_attack, {})
+		if not row.is_empty():
+			row["used"] += 1
+
+
 func _on_boss_fell(_boss_node: Node3D) -> void:
 	if not _tier.is_empty() and _boss_since >= 0.0:
-		_tier["boss"]["fight_sec"] = _round(_clock - _boss_since)
+		var boss: Dictionary = _tier["boss"]
+		boss["fight_sec"] = _round(_clock - _boss_since)
+		_close_phase()
+		_phase_since = -1.0
+		# Her last turn ends in her fall, with no turn_ended: what she took in it.
+		if _turn_tally > 0.0 and is_instance_valid(_boss):
+			(boss["turns"] as Array).append({"who": str(_boss.get(&"persona")), "damage": _round(_turn_tally), "phase": _phase, "last": true})
+			_turn_tally = 0.0
+		boss["won_on_attempt"] = int(boss.get("attempt", 0))
 
 
 func _on_module_resolved(module_id: StringName, action: StringName, chamber: int) -> void:

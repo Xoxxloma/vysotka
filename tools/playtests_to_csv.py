@@ -75,6 +75,29 @@ def tier_columns(tier: dict, death: dict) -> dict:
     }
     for persona in PERSONAS:
         row[f"boss_damage_{persona}"] = (boss.get("damage_by_persona") or {}).get(persona, 0)
+    # Rules 7a.11 (task 7): her phases, her damage by turn, the hero's by her attack,
+    # the shield, the windows, the drum's stuns that hastened a change, the attempt.
+    phases = boss.get("phase_sec") or {}
+    for phase in ("1", "2", "3"):
+        row[f"boss_phase{phase}_sec"] = phases.get(phase, 0)
+    row["boss_phase_reached"] = boss.get("phase_reached", "")
+    for persona in PERSONAS:
+        row[f"boss_turn_damage_{persona}"] = (boss.get("turn_damage") or {}).get(persona, 0)
+    row["boss_turns"] = " ".join(
+        f"{t.get('who', '')}:{t.get('damage', 0)}" for t in boss.get("turns") or [])
+    row["boss_damage_by_attack"] = " ".join(
+        f"{k}:{v}" for k, v in sorted((boss.get("damage_by_attack") or {}).items()))
+    shield = boss.get("shield") or {}
+    row["boss_shield_raised"] = shield.get("raised", 0)
+    for cause in ("wave", "thrown", "change"):
+        row[f"boss_shield_{cause}"] = shield.get(cause, 0)
+    windows = boss.get("windows") or {}
+    row["boss_windows"] = windows.get("opened", 0)
+    row["boss_windows_used"] = windows.get("used", 0)
+    row["boss_window_hits"] = windows.get("hits", 0)
+    row["boss_hastened"] = boss.get("hastened", 0)
+    row["boss_attempt"] = boss.get("attempt", 0)
+    row["boss_won_on_attempt"] = boss.get("won_on_attempt", 0)
     return row
 
 

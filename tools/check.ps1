@@ -4,7 +4,8 @@
 #   powershell -ExecutionPolicy Bypass -File tools\check.ps1 -Filter test_core   # tests only matching a name
 #
 # Steps: import -> project references -> script compilation -> tests -> smoke run of the
-# main scene -> soak (a bot plays whole runs of two levels; skipped with -Filter).
+# main scene -> soak (a bot plays whole runs of the tier; skipped with -Filter) -> the
+# same bot on the Concept preset in both arms of the task 6 playtest.
 # Logs of every step land in .logs\check-<pid>\ (git-ignored); the path is printed at the end.
 param(
     [string]$Filter = "",
@@ -131,6 +132,16 @@ Invoke-Step -Name "5-smoke" -Exe $godot -MustMatch @('^SMOKE DONE') `
 if (-not $Filter) {
     Invoke-Step -Name "6-soak" -Exe $godot -TimeoutSec 420 -MustMatch @('^SOAK DONE') `
         -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $soak, "--", "seeds=1,2", "raw=3")
+    # The task 6 playtest is played on the Concept preset (6) in two arms of the
+    # misfire comparison (docs/playtest/task-6_misfire_on.cfg, _off.cfg): the bot
+    # must climb the tier on each - seed 1 with the empty chamber a misfire, seed 2
+    # with it skipped and no strong-module tax. For the time of that playtest (the lead).
+    Invoke-Step -Name "7-soak-concept-on" -Exe $godot -TimeoutSec 300 -MustMatch @('^SOAK DONE') `
+        -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $soak, "--", "seeds=1",
+            "tune=drum/preset:6,drum/empty_mode:0,drum/misfire_per_strong:0.1")
+    Invoke-Step -Name "8-soak-concept-off" -Exe $godot -TimeoutSec 300 -MustMatch @('^SOAK DONE') `
+        -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $soak, "--", "seeds=2",
+            "tune=drum/preset:6,drum/empty_mode:1,drum/misfire_per_strong:0")
 }
 
 if ($script:failed.Count -gt 0) {

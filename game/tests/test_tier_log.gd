@@ -7,8 +7,11 @@
 ## far from the hammer; the seconds from its drop to E and on its screen; the
 ## room of the first install), the purchase before the climb kept apart; each
 ## room's share of the drum's misfires; the death (room, type, wave); the boss
-## (time, damage to the hero by personality, changes). And the CSV tool's
-## columns for them.
+## (time, damage to the hero by personality, changes; task 7, rules §7а.11: the
+## seconds of each phase, her damage by turn, the hero's by her attack, the
+## shield's breaks by cause, the windows for punishing and the hits in them, the
+## drum's stuns that hastened a change, the attempt she fell on, counted in the
+## meta file). And the CSV tool's columns for them.
 extends TestCase
 
 const SOURCE := &"test_tier_log"
@@ -276,6 +279,74 @@ func test_the_purchase_before_the_climb_is_kept_apart() -> bool:
 	return true
 
 
+## Rules §7а.11 (task 7): the record of the fight with the boss.
+func test_the_record_of_the_boss_fight() -> bool:
+	await _build()
+	await _enter(TierPlan.BOSS)
+	await physics_frames(5)
+	var boss: Node3D = null
+	for enemy in _waves.get_enemies():
+		if enemy.has_method(&"seed_with"):
+			boss = enemy
+	check(boss != null, "control: the boss's stand-in came")
+	if boss == null:
+		return true
+	check_eq(MetaStore.boss_attempts(), 1, "§7а.11 her fight counted in the meta file")
+	var hero := func(amount: float) -> void:
+		Events.enemy_hit.emit(boss, HitInfo.make(amount, HitInfo.KIND_MELEE, _player))
+	hero.call(30.0)
+	boss.emit_signal(&"turn_ended", &"cook", 30.0)
+	await seconds(0.5)
+	boss.emit_signal(&"phase_changed", 2)
+	boss.call(&"change_persona", &"concierge")
+	boss.emit_signal(&"shield_raised")
+	boss.emit_signal(&"shield_broken", &"thrown")
+	boss.emit_signal(&"shield_broken", &"change")
+	# A window after a big blow: two hits in it, one after it closed; a second window unused.
+	boss.emit_signal(&"window_opened", &"slam", 1.0)
+	hero.call(10.0)
+	hero.call(10.0)
+	await seconds(1.2)
+	hero.call(10.0)
+	boss.emit_signal(&"window_opened", &"mop", 0.8)
+	boss.emit_signal(&"change_hastened", 5.0)
+	Events.player_hit.emit(HitInfo.make(12.0, HitInfo.KIND_AREA, boss, Vector3.FORWARD, 0.0, &"boil"))
+	Events.player_hit.emit(HitInfo.make(5.0, HitInfo.KIND_CONTACT, boss, Vector3.FORWARD, 0.0, &"knife"))
+	boss.emit_signal(&"phase_changed", 3)
+	# Past the mop's window: this hit is no punishment.
+	await seconds(1.0)
+	hero.call(15.0)
+	Events.boss_fell.emit(boss)
+	await physics_frames(2)
+	var record: Dictionary = _log.snapshot()["tier"]["boss"]
+	var phases: Dictionary = record.get("phase_sec", {})
+	check(float(phases.get("1", 0.0)) >= 0.45 and float(phases.get("1", 0.0)) < 0.8, "§7а.11 phase 1's seconds: %s" % [phases])
+	check(float(phases.get("2", 0.0)) >= 1.15, "phase 2's: %s" % [phases])
+	check(float(phases.get("3", 0.0)) >= 0.95 and float(phases.get("3", 0.0)) < 1.4, "phase 3's, to her fall: %s" % [phases])
+	check_eq(int(record.get("phase_reached", 0)), 3, "the phase reached")
+	var turns: Array = record.get("turns", [])
+	check(turns.size() == 2 and turns[0]["who"] == "cook" and is_equal_approx(float(turns[0]["damage"]), 30.0), "§7а.11 her damage in the cook's turn (turn_ended): %s" % [turns])
+	check(turns.size() == 2 and turns[1]["who"] == "concierge" and is_equal_approx(float(turns[1]["damage"]), 45.0), "and in her last turn, ended by her fall: %s" % [turns])
+	var by_attack: Dictionary = record.get("damage_by_attack", {})
+	check(is_equal_approx(float(by_attack.get("boil", 0.0)), 12.0) and is_equal_approx(float(by_attack.get("knife", 0.0)), 5.0), "§7а.11 the hero's damage by her attack: %s" % [by_attack])
+	check_eq(record.get("shield", {}), {"raised": 1, "broken": {"thrown": 1, "change": 1}}, "§7а.11 the shield raised, broken by its causes")
+	var windows: Dictionary = record.get("windows", {})
+	check_eq([windows.get("opened"), windows.get("used"), windows.get("hits")], [2, 1, 2], "§7а.11 two windows, one used, two hits in it: %s" % [windows])
+	check_eq(windows.get("by_attack", {}).get("slam", {}), {"opened": 1, "used": 1}, "the slam's window used")
+	check_eq(int(record.get("hastened", 0)), 1, "§7а.11 one change hastened by the drum's stun")
+	check_eq([record.get("attempt"), record.get("won_on_attempt")], [1, 1], "§7а.11 she fell on the first attempt")
+	var summary: Dictionary = PlaytestExport.summary(_log.snapshot())["tier"]["boss"]
+	check_near(float(summary["turn_damage"]["cook"]), 30.0, "the record: her damage in the cook's turns", 0.01)
+	check_near(float(summary["turn_damage"]["concierge"]), 45.0, "in the concierge's", 0.01)
+	check_eq(summary["shield"], {"raised": 1, "wave": 0, "thrown": 1, "change": 1}, "the record: the shield by cause")
+	check_eq(summary["phase_reached"], 3, "the record: the phase reached")
+	check_eq(summary["won_on_attempt"], 1, "the record: the attempt")
+	# A second fight: the count goes on in the meta file.
+	await _enter(TierPlan.BOSS)
+	check_eq(MetaStore.boss_attempts(), 2, "the second fight: attempt 2")
+	return true
+
+
 func test_a_death_says_its_room_type_and_wave() -> bool:
 	await _build()
 	await _enter(TierPlan.FIGHT)
@@ -305,7 +376,11 @@ func test_the_csv_tool_has_the_tier_s_columns() -> bool:
 			"modules": {"dropped": 3, "installed": 1, "scrapped": 1, "not_picked": 1, "pick_sec": [3.5, 2.0], "pick_sec_mean": 2.75,
 				"screen_sec": [12.0, 4.0], "screen_sec_mean": 8.0, "first_install_room": 3, "detail": "arson@2<wave+1; chain:scrap; stun:left"},
 			"climb": {"bought": "hp", "price": 25, "scrap_before": 60, "module": ""},
-			"boss": {"fight_sec": 150.0, "switches": 4, "damage_by_persona": {"cook": 20.0, "cleaner": 5.0, "concierge": 0.0}},
+			"boss": {"fight_sec": 150.0, "switches": 4, "damage_by_persona": {"cook": 20.0, "cleaner": 5.0, "concierge": 0.0},
+				"phase_sec": {"1": 45.0, "2": 60.0, "3": 45.0}, "phase_reached": 3,
+				"turns": [{"who": "cook", "damage": 300.0, "phase": 1}], "turn_damage": {"cook": 300.0, "cleaner": 0.0, "concierge": 0.0},
+				"damage_by_attack": {"boil": 12.0, "knife": 5.0}, "shield": {"raised": 2, "wave": 1, "thrown": 1, "change": 0},
+				"windows": {"opened": 6, "used": 4, "hits": 9}, "hastened": 2, "attempt": 3, "won_on_attempt": 3},
 		},
 	}
 	var file := FileAccess.open(folder.path_join("playtest_test.json"), FileAccess.WRITE)
@@ -317,9 +392,20 @@ func test_the_csv_tool_has_the_tier_s_columns() -> bool:
 	check_eq(code, 0, "the tool ran: %s" % [output])
 	var runs := FileAccess.get_file_as_string(folder.path_join("playtest_runs.csv"))
 	var rooms := FileAccess.get_file_as_string(folder.path_join("playtest_rooms.csv"))
-	for column: String in ["tier_time_sec", "forks_taken", "rewards_offered", "rewards_taken", "scrap_run", "scrap_meta", "modules_dropped", "modules_installed", "modules_scrapped", "modules_not_picked", "pick_sec_mean", "screen_sec_mean", "first_install_room", "modules_detail", "climb_bought", "climb_scrap_before", "climb_module", "death_tier_room", "death_tier_type", "death_wave", "boss_fight_sec", "boss_switches", "boss_damage_cook"]:
-		check(runs.contains(column), "the runs' table: %s" % column)
+	for column: String in ["tier_time_sec", "forks_taken", "rewards_offered", "rewards_taken", "scrap_run", "scrap_meta", "modules_dropped", "modules_installed", "modules_scrapped", "modules_not_picked", "pick_sec_mean", "screen_sec_mean", "first_install_room", "modules_detail", "climb_bought", "climb_scrap_before", "climb_module", "death_tier_room", "death_tier_type", "death_wave", "boss_fight_sec", "boss_switches", "boss_damage_cook",
+			"boss_phase1_sec", "boss_phase3_sec", "boss_phase_reached", "boss_turn_damage_cook", "boss_turns", "boss_damage_by_attack",
+			"boss_shield_raised", "boss_shield_wave", "boss_shield_thrown", "boss_shield_change", "boss_windows", "boss_windows_used",
+			"boss_window_hits", "boss_hastened", "boss_attempt", "boss_won_on_attempt"]:
+		check(_header(runs).has(column), "the runs' table: %s" % column)
 	check(runs.contains("vent>flats") and runs.contains("arson@2<wave+1"), "with the values")
+	check(runs.contains("boil:12.0 knife:5.0") and runs.contains("cook:300.0"), "the boss's with theirs")
 	for column: String in ["tier_type", "path", "place_path", "misfire_share"]:
-		check(rooms.contains(column), "the rooms' table: %s" % column)
+		check(_header(rooms).has(column), "the rooms' table: %s" % column)
 	return true
+
+
+## The columns of a CSV table (the tool writes ";" and a BOM for Excel): its first
+## line, exactly - no column found inside another's name.
+func _header(table: String) -> PackedStringArray:
+	return table.get_slice("
+", 0).strip_edges().trim_prefix("﻿").split(";")
