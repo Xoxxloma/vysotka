@@ -116,8 +116,7 @@ func test_without_a_token_it_circles_to_the_back_and_feints_harmlessly() -> bool
 	check_near(hero.health.hp, hp, "the feints do no damage")
 	check(feints > 0, "the creeps feint")
 	# Measured while circling only (a feint's hop takes a creep a metre nearer for
-	# a moment, and the next may follow at once): the median of 2 s of the CIRCLE
-	# state, never under 2.5 m for a moment's dip (QA, 6fdcf7d).
+	# a moment, and the next may follow at once): 2 s of the CIRCLE state.
 	var distances: Array[float] = []
 	var fronts: Array[float] = []
 	for i in 120:
@@ -132,9 +131,12 @@ func test_without_a_token_it_circles_to_the_back_and_feints_harmlessly() -> bool
 	fronts.sort()
 	check(not distances.is_empty(), "control: the creeps circle")
 	if not distances.is_empty():
+		# The lead's measure (O-1, as QA's 69c69b9): the median 2.8 m or more, and
+		# 80 % of the circling within 2.5-4.5 m (the ring's 3-4 m and a step about it).
 		var median := distances[distances.size() / 2]
-		check(median >= 3.0 and median <= 4.0, "§7.3 it circles 3-4 m away: the median %.2f m" % median)
-		check(distances[0] >= 2.5 and distances[-1] <= 4.6, "never nearer than 2.5 m or past 4.6 m while circling: %.2f-%.2f" % [distances[0], distances[-1]])
+		check(median >= 2.8 and median <= 4.0, "§7.3 it circles 3-4 m away: the median %.2f m" % median)
+		var within := distances.filter(func(d: float) -> bool: return d >= 2.5 and d <= 4.5).size()
+		check(float(within) >= 0.8 * distances.size(), "80 %% of the circling within 2.5-4.5 m: %d of %d" % [within, distances.size()])
 		check(fronts[fronts.size() / 2] < 0.0, "behind the hero who looks along -Z, mostly: %.2f" % fronts[fronts.size() / 2])
 	for creep in creeps:
 		check(creep.is_waiting_for_token(), "waiting for a token")

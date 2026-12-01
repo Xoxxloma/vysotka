@@ -21,6 +21,16 @@
 ##       counts {throws_through_cover, hazards_set_off, covers_by_brute, covers_before_wave2},
 ##       first_cover_sec} (task 5 §2a)}]
 ##   totals: the same numbers as a room, summed over the rooms (no template).
+##   Task 6 (rules §8а), a run of the tier: each room also its tier_type,
+##   path (the player's), place_path (where its place came from, R-36),
+##   tier_room; the death its tier_room, tier_type, wave; and
+##   tier: time_sec, forks [{room, offered [paths], taken}], forks_taken ("a>b>c"),
+##     rewards {offered, taken, left, by_kind {kind: taken}, scrap_paid, items [...]},
+##     scrap_run, scrap_meta, modules {dropped, picked, pick_sec [...], pick_sec_mean
+##     (-1 with none), choice_sec (-1: no choice), choice ("<module>@<chamber>",
+##     "scrap_all" or "")}, boss {fight_sec (-1: not won), fight_sec_so_far,
+##     damage_by_persona {cook, cleaner, concierge}, hits_by_persona {same},
+##     switches, first_persona}.
 class_name PlaytestExport
 extends RefCounted
 
@@ -39,6 +49,8 @@ const DRUM_COUNTS: Array[String] = ["shots", "misfires", "cursed", "steps", "ski
 ## Task 5 §2a: what breaks things.
 const BREAK_CLASSES: Array[String] = ["small", "cover", "hazard"]
 const BREAK_CAUSES: Array[String] = ["hit", "throw", "dash", "charge", "knock", "module"]
+## Task 6: the boss's personalities (Boss.PERSONAS).
+const PERSONAS: Array[String] = ["cook", "cleaner", "concierge"]
 const BREAK_COUNTS: Array[String] = ["throws_through_cover", "hazards_set_off", "covers_by_brute", "covers_before_wave2"]
 
 
@@ -63,7 +75,7 @@ static func summary(snapshot: Dictionary) -> Dictionary:
 	for room: Dictionary in snapshot.get("rooms", []):
 		rooms.append(room_summary(room, death))
 	var preset := int(header.get("drum_preset", -1))
-	return {
+	var record := {
 		"format_version": FORMAT_VERSION,
 		"run": {
 			"started_at": header.get("started_at", ""),
@@ -80,6 +92,81 @@ static func summary(snapshot: Dictionary) -> Dictionary:
 		},
 		"rooms": rooms,
 		"totals": totals(rooms),
+	}
+	if snapshot.has("tier"):
+		record["tier"] = tier_summary(snapshot["tier"])
+	return record
+
+
+## The tier of a run (task 6, rules §8а; the lead's record): its time, the forks
+## and the way taken, the rewards offered and taken, the scrap, the modules (the
+## critic's three numbers: dropped and picked, seconds from the drop to E, the
+## seconds of the choice before the boss and what was chosen) and the boss.
+static func tier_summary(tier: Dictionary) -> Dictionary:
+	var taken_paths: Array[String] = []
+	for fork: Dictionary in tier.get("forks", []):
+		if str(fork.get("taken", "")) != "":
+			taken_paths.append(str(fork["taken"]))
+	var offered := 0
+	var taken := 0
+	var left := 0
+	var by_kind := {}
+	var scrap_paid := 0.0
+	for item: Dictionary in tier.get("rewards", []):
+		var kind := str(item.get("taken", ""))
+		if not (item.get("offered", []) as Array).is_empty():
+			offered += 1
+			if kind == "":
+				left += 1
+		if kind != "":
+			taken += 1
+			by_kind[kind] = int(by_kind.get(kind, 0)) + 1
+			if kind == "scrap":
+				scrap_paid += float(item.get("amount", 0.0))
+	var modules: Dictionary = tier.get("modules", {})
+	var pick_sec: Array = modules.get("pick_sec", [])
+	var pick_sum := 0.0
+	for seconds: Variant in pick_sec:
+		pick_sum += float(seconds)
+	var choice: Dictionary = modules.get("choice", {})
+	var chosen := ""
+	if choice.get("scrap_all", false):
+		chosen = "scrap_all"
+	elif choice.has("module"):
+		chosen = "%s@%d" % [choice["module"], int(choice.get("chamber", 0))]
+	var boss: Dictionary = tier.get("boss", {})
+	var damage := _zeros(PERSONAS, 0.0)
+	var hits := _zeros(PERSONAS, 0)
+	for persona: String in boss.get("damage_by_persona", {}):
+		damage[persona] = _round(float(boss["damage_by_persona"][persona]))
+	for persona: String in boss.get("hits_by_persona", {}):
+		hits[persona] = int(boss["hits_by_persona"][persona])
+	return {
+		"time_sec": _round(float(tier.get("time_sec", 0.0))),
+		"forks": tier.get("forks", []),
+		"forks_taken": ">".join(taken_paths),
+		"rewards": {
+			"offered": offered, "taken": taken, "left": left,
+			"by_kind": by_kind, "scrap_paid": _round(scrap_paid), "items": tier.get("rewards", []),
+		},
+		"scrap_run": int(tier.get("scrap_run", 0)),
+		"scrap_meta": int(tier.get("scrap_meta", 0)),
+		"modules": {
+			"dropped": int(modules.get("dropped", 0)),
+			"picked": int(modules.get("picked", 0)),
+			"pick_sec": pick_sec,
+			"pick_sec_mean": _round(pick_sum / pick_sec.size()) if not pick_sec.is_empty() else -1.0,
+			"choice_sec": _round(float(modules.get("choice_sec", -1.0))),
+			"choice": chosen,
+		},
+		"boss": {
+			"fight_sec": _round(float(boss.get("fight_sec", -1.0))),
+			"fight_sec_so_far": _round(float(boss.get("fight_sec_so_far", boss.get("fight_sec", -1.0)))),
+			"damage_by_persona": damage,
+			"hits_by_persona": hits,
+			"switches": int(boss.get("switches", 0)),
+			"first_persona": str(boss.get("first_persona", "")),
+		},
 	}
 
 
@@ -160,6 +247,11 @@ static func room_summary(room: Dictionary, death: Dictionary = {}) -> Dictionary
 		"drum": drum,
 		"brute": _brute(room),
 		"breaks": _breaks(room),
+		# Task 6: the tier's type, the player's path, where the place came from.
+		"tier_type": room.get("tier_type", ""),
+		"path": room.get("path", ""),
+		"place_path": room.get("place_path", ""),
+		"tier_room": room.get("tier_room", 0),
 	}
 
 
@@ -258,6 +350,8 @@ static func _death(events: Array) -> Dictionary:
 			return {
 				"killer": event.get("killer", ""), "attack": event.get("attack", ""),
 				"level": event.get("level", 0), "room": event.get("room", 0),
+				"tier_room": event.get("tier_room", 0), "tier_type": event.get("tier_type", ""),
+				"wave": event.get("wave", 0),
 			}
 	return {}
 

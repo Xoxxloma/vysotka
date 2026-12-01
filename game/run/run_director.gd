@@ -32,6 +32,9 @@ signal run_ended(summary: Dictionary)
 ## of the carried modules goes into which chamber. Answer with
 ## install_carried(module_id, chamber) or scrap_carried().
 signal module_choice_offered(module_ids: Array[StringName])
+## Task 6 (rules §8а.9): the things of a choice laid in the room, and how much
+## each gives (the playtest record).
+signal rewards_offered(kinds: Array[StringName], amounts: Array[float])
 ## Somebody asked for a new run: the scene that owns the run reloads itself with
 ## `run_seed` (0: a seed of its own choice).
 signal restart_requested(run_seed: int)
@@ -765,6 +768,7 @@ func _offer_rewards() -> void:
 	var psychosis := _drum.psychosis_total() if _drum != null else 0.0
 	var kinds := TierRewards.draw(TierRewards.candidates(psychosis, run.punch, run.drum_cut, _drum_base_cooldown()), count, rng)
 	var spots := _reward_spots(kinds.size())
+	var amounts: Array[float] = []
 	for index in kinds.size():
 		var pickup := RewardPickup.new()
 		pickup.name = "Reward%d" % index
@@ -774,6 +778,9 @@ func _offer_rewards() -> void:
 		_arena.add_child(pickup)
 		pickup.taken.connect(_on_reward_taken)
 		_rewards.append(pickup)
+		amounts.append(pickup.amount)
+	if not kinds.is_empty():
+		rewards_offered.emit(kinds, amounts)
 
 
 ## Where the things of a choice stand: in a row across, ahead of the hero

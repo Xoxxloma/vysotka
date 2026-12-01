@@ -36,6 +36,40 @@ BREAK_CLASSES = ["small", "cover", "hazard"]
 BREAK_CAUSES = ["hit", "throw", "dash", "charge", "knock", "module"]
 BREAK_COUNTS = ["throws_through_cover", "hazards_set_off", "covers_by_brute", "covers_before_wave2"]
 SOURCES = ["punch", "throw", "drum", "other"]
+# Task 6: the boss's personalities (game/run/playtest_export.gd, tier.boss).
+PERSONAS = ["cook", "cleaner", "concierge"]
+
+
+def tier_columns(tier: dict, death: dict) -> dict:
+    """The tier of a run (task 6): time, the way, rewards, scrap, modules, death, boss."""
+    if not tier:
+        return {}
+    rewards = tier.get("rewards") or {}
+    modules = tier.get("modules") or {}
+    boss = tier.get("boss") or {}
+    row = {
+        "tier_time_sec": tier.get("time_sec", 0),
+        "forks_taken": tier.get("forks_taken", ""),
+        "rewards_offered": rewards.get("offered", 0),
+        "rewards_taken": rewards.get("taken", 0),
+        "scrap_paid": rewards.get("scrap_paid", 0),
+        "scrap_run": tier.get("scrap_run", 0),
+        "scrap_meta": tier.get("scrap_meta", 0),
+        "modules_dropped": modules.get("dropped", 0),
+        "modules_picked": modules.get("picked", 0),
+        "pick_sec_mean": modules.get("pick_sec_mean", -1),
+        "pick_sec": " ".join(str(s) for s in modules.get("pick_sec") or []),
+        "choice_sec": modules.get("choice_sec", -1),
+        "choice": modules.get("choice", ""),
+        "death_tier_room": death.get("tier_room", ""),
+        "death_tier_type": death.get("tier_type", ""),
+        "death_wave": death.get("wave", ""),
+        "boss_fight_sec": boss.get("fight_sec", -1),
+        "boss_switches": boss.get("switches", 0),
+    }
+    for persona in PERSONAS:
+        row[f"boss_damage_{persona}"] = (boss.get("damage_by_persona") or {}).get(persona, 0)
+    return row
 
 
 def default_folder() -> Path:
@@ -125,7 +159,9 @@ def main() -> int:
         for room in record.get("rooms") or []:
             row = dict(head)
             row.update({"level": room.get("level", ""), "room": room.get("room", ""), "template": room.get("template", ""),
-                        "finished": room.get("finished", ""), "died_here": room.get("died_here", "")})
+                        "finished": room.get("finished", ""), "died_here": room.get("died_here", ""),
+                        "tier_type": room.get("tier_type", ""), "path": room.get("path", ""),
+                        "place_path": room.get("place_path", "")})
             brute = room.get("brute") or {}
             row.update(numbers(room, (room.get("drum") or {}).get("by_module") or {}, brute.get("hits_by") or {}, brute.get("damage_by") or {}))
             br = room.get("breaks") or {}
@@ -139,6 +175,7 @@ def main() -> int:
         flat = dict(totals)
         row.update(numbers(flat, totals.get("drum_by_module") or {}, totals.get("brute_hits_by") or {}, totals.get("brute_damage_by") or {}))
         row.update(breaks(totals.get("breaks_by_class") or {}, totals.get("breaks_by_cause") or {}, totals.get("breaks") or {}))
+        row.update(tier_columns(record.get("tier") or {}, run.get("death") or {}))
         runs_rows.append(row)
     for file_name, rows in (("playtest_rooms.csv", rooms_rows), ("playtest_runs.csv", runs_rows)):
         path = out / file_name

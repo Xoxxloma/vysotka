@@ -14,8 +14,8 @@ extends InstallScreen
 
 const CHOICE_TITLE := "ПЕРЕД БОССОМ: ОДИН МОДУЛЬ В БАРАБАН"
 const CHOICE_LIMIT_TEXT := "Поставить можно один. Остальные — в лом, +%d за каждый"
-## Rules §8а.12: the three personalities of the boss, word for word.
-const BOSS_TEXT := "Кухарка: кипяток и ножи · Уборщица: швабра и лужи под током · Консьерж: жильцы и решётка"
+## Rules §8а.12: the three personalities of the boss, word for word (after task 7, 145c5dd).
+const BOSS_TEXT := "Кухарка: черпак, кипяток, ножи — уворачивайся · Уборщица: швабра, мокрый пол, обвал — держи позицию · Вахтёрша: крипы и щит — швырни в неё крипа"
 const SCRAP_ALL_TEXT := "НЕ СТАВИТЬ — ВСЁ В ЛОМ"
 const CHOICE_KEYS_TEXT := "1–%d — камора  ·  Tab, ← → — модуль  ·  X — всё в лом"
 const MODULE_SIZE := Vector2(200.0, 56.0)

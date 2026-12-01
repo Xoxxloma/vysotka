@@ -162,6 +162,14 @@ var _refusals_since_sample: int = 0
 var _last_attack: String = ""
 ## The playtest numbers of task 2, stage A (D-039): verbs, flow, roles.
 var _metrics := FightMetrics.new()
+## Task 6 (rules §8а), the tier: its forks, rewards, modules and boss (snapshot "tier").
+var _tier: Dictionary = {}
+## Game seconds at which each module of the tier fell (to its pick-up).
+var _dropped_at: Dictionary[StringName, float] = {}
+## Wall seconds when the choice before the boss opened; -1 while it is not open.
+var _choice_since: float = -1.0
+var _boss: Node
+var _boss_since: float = -1.0
 ## The wall clock at the hero's death: a restart after it says how long it took.
 var _died_wall: float = 0.0
 
@@ -195,6 +203,8 @@ func advance(delta: float) -> void:
 	if _room.is_empty():
 		return
 	_room_clock += delta
+	if not _tier.is_empty() and _room.get("tier_type", "") == String(TierPlan.BOSS) and not is_instance_valid(_boss):
+		_find_boss()
 	var psychosis := _psychosis()
 	_psychosis_sum += psychosis * delta
 	_room["psychosis_peak"] = maxf(_room["psychosis_peak"], psychosis)
@@ -223,6 +233,13 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	_connect_director(&"restart_requested", _on_restart_requested)
 	_connect_director(&"install_offered", _on_install_offered)
 	_connect_director(&"state_changed", _on_director_state_changed)
+	_connect_director(&"doors_opened", _on_doors_opened)
+	_connect_director(&"rewards_offered", _on_rewards_offered)
+	_connect_director(&"module_choice_offered", _on_module_choice_offered)
+	Events.path_chosen.connect(_on_path_chosen)
+	Events.reward_taken.connect(_on_reward_taken)
+	Events.module_picked.connect(_on_module_picked)
+	Events.boss_fell.connect(_on_boss_fell)
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.enemy_hit.connect(_on_enemy_hit)
 	Events.player_hit.connect(_on_player_hit)
@@ -321,12 +338,29 @@ func snapshot() -> Dictionary:
 			"outcome": OUTCOME_RUNNING, "level": _level, "room": _room_number,
 			"run_time_sec": _round(_clock), "wall_time": _round(_wall_since_start()),
 		}
-	return {
+	var record := {
 		"header": _header.duplicate(true),
 		"rooms": rooms,
 		"events": _events.duplicate(true),
 		"result": result,
 	}
+	if not _tier.is_empty():
+		record["tier"] = tier_snapshot()
+	return record
+
+
+## The tier of task 6 so far (rules §8а; the lead's record): its time, forks,
+## rewards, scrap (the run's and what the meta file keeps), modules and boss.
+func tier_snapshot() -> Dictionary:
+	var tier := _tier.duplicate(true)
+	tier["time_sec"] = _round(_clock)
+	var run: Variant = _director.get(&"run") if is_instance_valid(_director) else null
+	tier["scrap_run"] = int(run.get(&"scrap")) if run != null else 0
+	tier["scrap_meta"] = MetaStore.scrap()
+	var boss: Dictionary = tier["boss"]
+	if _boss_since >= 0.0 and float(boss.get("fight_sec", -1.0)) < 0.0:
+		boss["fight_sec_so_far"] = _round(_clock - _boss_since)
+	return tier
 
 
 ## Writes the file now.
@@ -458,12 +492,27 @@ func _on_room_started(info: Dictionary) -> void:
 	var presses := {}
 	for action in PRESS_ACTIONS:
 		presses[String(action)] = 0
+	if info.has("type") and _tier.is_empty():
+		_tier = {
+			"forks": [],
+			"rewards": [],
+			"modules": {"dropped": 0, "picked": 0, "pick_sec": [], "choice_offered": [], "choice_sec": -1.0, "choice": {}},
+			"boss": {"fight_sec": -1.0, "damage_by_persona": {}, "hits_by_persona": {}, "switches": 0, "first_persona": ""},
+		}
+	if String(info.get("type", "")) == String(TierPlan.BOSS):
+		_boss_since = _clock
+		_boss = null
 	_room = {
 		"level": _level,
 		"room": _room_number,
 		"kind": String(info.get("kind", &"fight" if info.get("fight", true) else &"rest")),
 		"layout": String(info.get("layout", "")),
 		"template": template_of(info),
+		# Task 6: the tier's type, the player's path and where the place came from (R-36).
+		"tier_type": String(info.get("type", "")),
+		"path": String(info.get("path", "")),
+		"place_path": String(info.get("place_path", "")),
+		"tier_room": int(info.get("tier_room", 0)),
 		# Only a room behind a door the player chose out of two (none without a drum).
 		"choice": CHOICE_DOORS.has(_entered_by),
 		"time_sec": _round(_clock),
@@ -532,6 +581,10 @@ func _room_record(finished: bool) -> Dictionary:
 		"layout": _room["layout"],
 		"template": _room["template"],
 		"choice": _room["choice"],
+		"tier_type": _room.get("tier_type", ""),
+		"path": _room.get("path", ""),
+		"place_path": _room.get("place_path", ""),
+		"tier_room": _room.get("tier_room", 0),
 		"finished": finished,
 		"time_sec": _room["time_sec"],
 		"wall_time": _room["wall_time"],
@@ -606,6 +659,13 @@ func _on_run_ended(summary: Dictionary) -> void:
 	if not victory:
 		var death := {"killer": String(summary.get("killer", "")), "attack": _last_attack}
 		death.merge(_metrics.death_record())
+		if not _tier.is_empty():
+			# Task 6: on which room of the tier, of which type, in which wave.
+			death["tier_room"] = _room_number
+			death["tier_type"] = String(_room.get("tier_type", ""))
+			# The last wave the room started (the director stops the waves before it tells of the end).
+			var waves: Array = _room.get("waves", [])
+			death["wave"] = int(waves[-1]["index"]) if not waves.is_empty() else 0
 		_add_event("death", death)
 	_end(OUTCOME_VICTORY if victory else OUTCOME_DEATH, summary)
 
@@ -731,6 +791,12 @@ func _on_player_hit(hit: HitInfo) -> void:
 	_room["damage_taken"] += hit.amount
 	_room["hits_taken"] += 1
 	_last_attack = attack_of(hit)
+	if not _tier.is_empty() and is_instance_valid(hit.source) and &"persona" in hit.source:
+		# Task 6: the boss's blows by her personality at the moment.
+		var persona := str(hit.source.get(&"persona"))
+		var boss: Dictionary = _tier["boss"]
+		boss["damage_by_persona"][persona] = _round(float(boss["damage_by_persona"].get(persona, 0.0)) + hit.amount)
+		boss["hits_by_persona"][persona] = int(boss["hits_by_persona"].get(persona, 0)) + 1
 	var by_damage: Dictionary = _room["damage_taken_by"]
 	var by_hits: Dictionary = _room["hits_taken_by"]
 	by_damage[_last_attack] = float(by_damage.get(_last_attack, 0.0)) + hit.amount
@@ -872,6 +938,9 @@ func _on_door_taken(kind: StringName) -> void:
 
 func _on_module_dropped(pickup: Node3D) -> void:
 	var id := _module_of(pickup)
+	if not _tier.is_empty():
+		_tier["modules"]["dropped"] += 1
+		_dropped_at[id] = _clock
 	_drops_on_level += 1
 	_drop_numbers[id] = _drops_on_level
 	_offers.erase(id)
@@ -889,10 +958,111 @@ func _on_install_offered(module_id: StringName) -> void:
 ## The director left its install state: the screen is closed.
 func _on_director_state_changed(_state: Variant) -> void:
 	_close_screen()
+	if _choice_since >= 0.0 and is_instance_valid(_director) and _director.get(&"state") != RunDirector.State.INSTALL:
+		# Task 6: the choice before the boss is made; none put in, all scrap.
+		var modules: Dictionary = _tier["modules"]
+		modules["choice_sec"] = _round(_wall_now() - _choice_since)
+		if (modules["choice"] as Dictionary).is_empty():
+			modules["choice"] = {"scrap_all": true}
+		_choice_since = -1.0
+
+
+# --- the tier of task 6 (rules §8а) ----------------------------------------------
+
+## A fork's ways out: the paths offered after this room.
+func _on_doors_opened(kinds: Array[StringName]) -> void:
+	if _tier.is_empty() or kinds.is_empty() or not kinds.all(func(k: StringName) -> bool: return TierPlan.PATHS.has(k)):
+		return
+	var offered: Array[String] = []
+	for kind in kinds:
+		offered.append(String(kind))
+	(_tier["forks"] as Array).append({"room": _room_number, "offered": offered, "taken": ""})
+
+
+func _on_path_chosen(path: StringName) -> void:
+	var forks: Array = _tier.get("forks", [])
+	if not forks.is_empty() and str(forks[-1]["taken"]) == "":
+		forks[-1]["taken"] = String(path)
+
+
+## The things of a choice laid in the room.
+func _on_rewards_offered(kinds: Array[StringName], amounts: Array[float]) -> void:
+	if _tier.is_empty():
+		return
+	var offered: Array[String] = []
+	for kind in kinds:
+		offered.append(String(kind))
+	var rounded: Array[float] = []
+	for amount in amounts:
+		rounded.append(_round(amount))
+	(_tier["rewards"] as Array).append({
+		"room": _room_number, "type": str(_room.get("tier_type", "")), "path": str(_room.get("path", "")),
+		"offered": offered, "amounts": rounded, "taken": "", "amount": 0.0,
+	})
+
+
+## A reward taken: the thing of this room's choice, or a skirmish's scrap.
+func _on_reward_taken(reward: StringName, amount: float) -> void:
+	if _tier.is_empty():
+		return
+	var rewards: Array = _tier["rewards"]
+	if not rewards.is_empty() and int(rewards[-1]["room"]) == _room_number and str(rewards[-1]["taken"]) == "" \
+			and (rewards[-1]["offered"] as Array).has(String(reward)):
+		rewards[-1]["taken"] = String(reward)
+		rewards[-1]["amount"] = _round(amount)
+		return
+	rewards.append({
+		"room": _room_number, "type": str(_room.get("tier_type", "")), "path": str(_room.get("path", "")),
+		"offered": [], "amounts": [], "taken": String(reward), "amount": _round(amount),
+	})
+
+
+func _on_module_picked(module_id: StringName) -> void:
+	if _tier.is_empty():
+		return
+	var modules: Dictionary = _tier["modules"]
+	modules["picked"] += 1
+	if _dropped_at.has(module_id):
+		(modules["pick_sec"] as Array).append(_round(_clock - _dropped_at[module_id]))
+		_dropped_at.erase(module_id)
+
+
+func _on_module_choice_offered(module_ids: Array[StringName]) -> void:
+	if _tier.is_empty():
+		return
+	var offered: Array[String] = []
+	for id in module_ids:
+		offered.append(String(id))
+	_tier["modules"]["choice_offered"] = offered
+	_choice_since = _wall_now()
+
+
+## The boss of the tier in the room: her personality changes counted.
+func _find_boss() -> void:
+	if not is_instance_valid(_waves) or not _waves.has_method(&"get_enemies"):
+		return
+	for enemy: Node in _waves.call(&"get_enemies"):
+		if is_instance_valid(enemy) and enemy.has_signal(&"persona_changed"):
+			_boss = enemy
+			_tier["boss"]["first_persona"] = str(enemy.get(&"persona"))
+			enemy.connect(&"persona_changed", _on_persona_changed)
+			return
+
+
+func _on_persona_changed(_persona: StringName, _reason: StringName) -> void:
+	_tier["boss"]["switches"] += 1
+
+
+func _on_boss_fell(_boss_node: Node3D) -> void:
+	if not _tier.is_empty() and _boss_since >= 0.0:
+		_tier["boss"]["fight_sec"] = _round(_clock - _boss_since)
 
 
 func _on_module_resolved(module_id: StringName, action: StringName, chamber: int) -> void:
 	_close_screen()
+	if _choice_since >= 0.0 and action == &"install":
+		# Task 6: the module put in before the boss, and where.
+		_tier["modules"]["choice"] = {"module": String(module_id), "chamber": chamber + 1}
 	var fields := {
 		"module": String(module_id),
 		"action": String(action),
