@@ -57,6 +57,7 @@ func _main(run_seed: int) -> Node:
 	_reset_knobs()
 	var main_script: GDScript = load("res://main.gd")
 	main_script.set(&"pending_seed", run_seed)
+	_old_levels()
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
 	return scene
@@ -458,7 +459,16 @@ func _legacy_set() -> void:
 
 
 func cleanup() -> void:
+	Tuning.remove_modifiers(OLD_LEVELS)
 	Tuning.remove_modifiers(LEGACY_SET)
 	super.cleanup()
 	# After the nodes are queued away: no overlay of this test starts a run for it.
 	Tuning.set_value(&"drum/preset", 1.0)
+
+## These tests are of the two levels of rules §8: `run/structure` 0 (task 6 made
+## the tier the default), for this test only (cleanup takes it off).
+const OLD_LEVELS := &"old_levels"
+
+
+func _old_levels() -> void:
+	Tuning.add_modifier(OLD_LEVELS, &"run/structure", Tuning.Op.SET, 0.0)

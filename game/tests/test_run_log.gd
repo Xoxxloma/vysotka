@@ -148,6 +148,7 @@ func _stage(mode: float = 1.0, peek: float = 0.0, with_folder: bool = true) -> v
 
 ## Starts the run: the director has its seed, the drum is set up, the log listens.
 func _begin(run_seed: int = 777) -> void:
+	_old_levels()
 	_director.begin(run_seed)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = run_seed
@@ -820,6 +821,7 @@ func test_two_runs_never_share_a_file() -> bool:
 func test_log_set_up_after_the_run_began() -> bool:
 	_legacy_set()
 	_stage()
+	_old_levels()
 	_director.begin(888)
 	_director.enter(1, 1, &"fight")
 	var rng := RandomNumberGenerator.new()
@@ -1287,6 +1289,7 @@ func test_waves_and_why_they_came() -> bool:
 func test_a_wave_director_without_a_reason_leaves_it_empty() -> bool:
 	_legacy_set()
 	_stage()
+	_old_levels()
 	_director.begin(777)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 777
@@ -1433,6 +1436,7 @@ func test_log_of_the_real_scene() -> bool:
 	RunLog.player_label = "тест"
 	var main_script: GDScript = load("res://main.gd")
 	main_script.set(&"pending_seed", 6161)
+	_old_levels()
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
 	var director: RunDirector = scene.get(&"director")
@@ -1493,6 +1497,7 @@ func test_a_session_button_in_the_real_scene_ends_its_log_as_session() -> bool:
 		Tuning.set_value(key, KNOBS[key])
 	var main_script: GDScript = load("res://main.gd")
 	main_script.set(&"pending_seed", 6262)
+	_old_levels()
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
 	var director: RunDirector = scene.get(&"director")
@@ -1535,7 +1540,16 @@ func _legacy_set() -> void:
 
 
 func cleanup() -> void:
+	Tuning.remove_modifiers(OLD_LEVELS)
 	Tuning.remove_modifiers(LEGACY_SET)
 	super.cleanup()
 	# After the nodes are queued away: no overlay of this test starts a run for it.
 	Tuning.set_value(&"drum/preset", 1.0)
+
+## These tests are of the two levels of rules §8: `run/structure` 0 (task 6 made
+## the tier the default), for this test only (cleanup takes it off).
+const OLD_LEVELS := &"old_levels"
+
+
+func _old_levels() -> void:
+	Tuning.add_modifier(OLD_LEVELS, &"run/structure", Tuning.Op.SET, 0.0)

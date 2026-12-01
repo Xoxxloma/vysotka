@@ -14,6 +14,14 @@ var scrap: int = 0
 var install_used: bool = false
 ## Rest rooms the player chose.
 var rests_taken: int = 0
+## Task 6 (rules §8а, `run/structure` 1): the tier, the path the player is on,
+## the places used (TierPlan.room_key -> true: none repeats in a run), and the
+## elite and fight rooms entered (a brute in an ordinary wave from the second on).
+var tier: TierPlan
+var path: StringName = &""
+var tier_used: Dictionary = {}
+var elite_rooms: int = 0
+var fight_rooms: int = 0
 
 
 static func start(p_seed: int) -> RunState:

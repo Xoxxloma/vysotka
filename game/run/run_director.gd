@@ -50,7 +50,13 @@ const PICKUP_SCENE := preload("res://pickups/module_pickup.tscn")
 ## has one generator for the whole run.
 const STREAM_SPAWNS := 2
 const STREAM_LOOT := 3
+const STREAM_TIER := 4
 const STREAM_DRUM := 10
+## Task 6: the boss of the tier (game-developer2); while it is not there, the
+## last room is an elite brute with its retinue.
+const BOSS := &"boss"
+const BOSS_SCENE_PATH := "res://enemies/boss.tscn"
+const LABEL_BOSS := "БОСС"
 ## The one place where the defaults of these Tuning keys live.
 const TUNING: Dictionary[StringName, float] = {
 	## Health given back when a fight room is cleared, on entering the second level, in a rest room.
@@ -109,8 +115,10 @@ func _ready() -> void:
 	# Register every key now so the debug HUD lists them from the first frame.
 	for key in TUNING:
 		_tuned(key)
+	TierPlan.register()
 	Events.player_died.connect(_on_player_died)
 	Events.enemy_died.connect(_on_enemy_died)
+	Events.boss_fell.connect(_on_boss_fell)
 
 
 func _exit_tree() -> void:
@@ -150,11 +158,29 @@ func begin(run_seed: int, start_level: int = 0) -> void:
 	run = RunState.start(run_seed)
 	var level := start_level if start_level > 0 else roundi(_tuned(&"run/start_level"))
 	run.level = clampi(level, 1, LevelTable.level_count())
+	if is_tier():
+		# Task 6: one tier from the first room to the boss; its first rooms on a
+		# path of the seed's choosing, till the first fork.
+		run.level = 1
+		run.tier = TierPlan.build(run_seed)
+		var first := RandomNumberGenerator.new()
+		first.seed = hash([run_seed, &"path"])
+		run.path = TierPlan.PATHS[first.randi_range(0, TierPlan.PATHS.size() - 1)]
 	elapsed = 0.0
 	_killer = ""
 	if _drum != null:
 		_drum.setup(run.rng(STREAM_DRUM))
 	_start_room(true)
+
+
+## True when the run is the tier of task 6 (`run/structure` 1, rules §8а).
+func is_tier() -> bool:
+	return roundi(TierPlan.tuned(&"run/structure")) == 1
+
+
+## The type of the room in progress in a tier (TierPlan.*); empty on the old levels.
+func room_type() -> StringName:
+	return run.tier.type_of(run.room) if run != null and run.tier != null else &""
 
 
 ## The room in progress, as it was announced by room_started.
@@ -173,7 +199,7 @@ func summary() -> Dictionary:
 		"victory": state == State.VICTORY,
 		"level": run.level,
 		"room": run.room,
-		"rooms": LevelTable.room_count(),
+		"rooms": run.tier.size() if run.tier != null else LevelTable.room_count(),
 		"seed": run.run_seed,
 		"killer": _killer,
 		"time_sec": elapsed,
@@ -217,6 +243,8 @@ func is_install_used() -> bool:
 func elites_ahead() -> int:
 	if run == null:
 		return 0
+	if run.tier != null:
+		return _tier_elites_ahead()
 	var count := 0
 	for enemy in _waves.get_enemies():
 		if not is_instance_valid(enemy):
@@ -283,6 +311,9 @@ func _tuned(key: StringName) -> float:
 
 
 func _start_room(fight: bool) -> void:
+	if run.tier != null:
+		_start_tier_room()
+		return
 	var elites := roundi(Tuning.f(ELITES_KEY, LevelTable.DEFAULTS[ELITES_KEY]))
 	var row := LevelTable.room(run.level, run.room, fight, elites)
 	var layout := RoomTemplates.make(row["template"], row["mirrored"])
@@ -363,6 +394,13 @@ func _on_room_cleared() -> void:
 		return
 	_set_state(State.CLEARED)
 	_heal(_tuned(&"room/heal"))
+	if run.tier != null:
+		# The boss falls down the chute (Events.boss_fell); its stand-in is won by clearing.
+		if room_type() == TierPlan.BOSS:
+			_win_tier()
+			return
+		_open_doors()
+		return
 	if run.level >= LevelTable.level_count() and run.room >= LevelTable.room_count():
 		_set_state(State.VICTORY)
 		run_ended.emit(summary())
@@ -382,11 +420,20 @@ func _heal(amount: float) -> void:
 
 
 ## One door further; two, to a rest and to a fight, in front of the choice room.
+## In a tier (rules §8а.5): at a fork the ways of the building, a hint over each.
 func _open_doors() -> void:
 	var doors := _arena.get_doors()
 	var kinds: Array[StringName] = [Door.KIND_NEXT]
 	var labels: Array[String] = [LABEL_NEXT]
-	if LevelTable.is_choice_room(run.room + 1) and has_drum() and doors.size() >= 2:
+	if run.tier != null:
+		if run.tier.type_of(run.room + 1) == TierPlan.BOSS:
+			labels = [LABEL_BOSS]
+		elif run.tier.rooms[run.room - 1]["fork_after"] and doors.size() >= 2:
+			kinds = fork_paths(doors.size())
+			labels = []
+			for path in kinds:
+				labels.append(TierPlan.HINTS[path])
+	elif LevelTable.is_choice_room(run.room + 1) and has_drum() and doors.size() >= 2:
 		var relief := Tuning.f(RELIEF_KEY, Psychosis.DEFAULTS[RELIEF_KEY])
 		kinds = [Door.KIND_REST, Door.KIND_FIGHT]
 		labels = [LABEL_REST % [roundi(_tuned(&"rest/heal")), roundi(relief)], LABEL_FIGHT]
@@ -406,6 +453,13 @@ func _on_door_entered(kind: StringName) -> void:
 		return
 	Events.door_taken.emit(kind)
 	_drop_pickups()
+	if run.tier != null:
+		if TierPlan.PATHS.has(kind):
+			run.path = kind
+			Events.path_chosen.emit(kind)
+		run.room += 1
+		_start_room.call_deferred(true)
+		return
 	run.room += 1
 	if run.room > LevelTable.room_count():
 		run.room = 1
@@ -416,6 +470,155 @@ func _on_door_entered(kind: StringName) -> void:
 		Events.drum_changed.emit()
 	# Not from inside the door's own physics callback: the room is rebuilt, the door with it.
 	_start_room.call_deferred(kind != Door.KIND_REST)
+
+
+# --- the tier (task 6, rules §8а) ------------------------------------------------
+
+## The ways out of a fork with `places` door places: all three paths when there
+## are three places, else two of them - drawn by the room's seed.
+func fork_paths(places: int) -> Array[StringName]:
+	var paths: Array[StringName] = TierPlan.PATHS.duplicate()
+	if places >= paths.size():
+		return paths
+	var rng := run.rng(STREAM_TIER + 1)
+	while paths.size() > maxi(places, 2):
+		paths.remove_at(rng.randi_range(0, paths.size() - 1))
+	return paths
+
+
+func _start_tier_room() -> void:
+	var slot: Dictionary = run.tier.rooms[run.room - 1]
+	var type: StringName = slot["type"]
+	var rng := run.rng(STREAM_TIER)
+	var pick := {"template": LevelTable.REST_TEMPLATE, "mirrored": false, "path": run.path}
+	if TierPlan.FIGHTING.has(type):
+		pick = TierPlan.pick_room(run.path, run.tier_used, rng)
+		if String(pick["template"]) == "":
+			pick = {"template": LevelTable.REST_TEMPLATE, "mirrored": false, "path": run.path}
+		run.tier_used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
+	elif type == TierPlan.BOSS:
+		pick["template"] = _template_const(&"TIER_BOSS", LevelTable.REST_TEMPLATE)
+	else:
+		pick["template"] = _template_const(&"TIER_REST", LevelTable.REST_TEMPLATE)
+	var layout := RoomTemplates.make(pick["template"], pick["mirrored"])
+	_arena.build(layout)
+	if _player.has_method(&"teleport"):
+		_player.call(&"teleport", _arena.get_player_spawn())
+	else:
+		_player.global_position = _arena.get_player_spawn()
+	if type == TierPlan.ELITE:
+		run.elite_rooms += 1
+	elif type == TierPlan.FIGHT:
+		run.fight_rooms += 1
+	var second: bool = slot["second_half"]
+	var rules: Array = []
+	if type == TierPlan.BOSS:
+		_room_waves = _boss_waves()
+	elif TierPlan.FIGHTING.has(type):
+		var brute_ok := run.elite_rooms >= 2 or run.fight_rooms >= 2
+		_room_waves = TierPlan.waves_of(type, second, brute_ok, run.path, TierPlan.elite_role(second, rng))
+		if type == TierPlan.HORDE:
+			# Rules §8а.2: the next wave of the horde comes at half of the one before.
+			rules = [{"next_share": 0.5}, {"next_share": 0.5}]
+	else:
+		_room_waves = []
+	var waves := _make_waves(_room_waves, rules, false)
+	for wave in waves:
+		# The boss stands at her arena's spawn point (game-developer2); the rest
+		# come in by the ways in of the room.
+		wave.from_world = type != TierPlan.BOSS
+	var is_fight := not _room_waves.is_empty()
+	_room_info = {
+		"level": 1,
+		"room": run.room,
+		"rooms": run.tier.size(),
+		"levels": 1,
+		"fight": is_fight,
+		"kind": LevelTable.FIGHT if is_fight else LevelTable.REST,
+		"choice": false,
+		"layout": layout.id,
+		"waves": waves.size(),
+		"type": type,
+		"path": pick["path"],
+		"template": pick["template"],
+		"mirrored": pick["mirrored"],
+		"tier_room": run.room,
+		"tier_rooms": run.tier.size(),
+		"second_half": second,
+		"next_type": run.tier.type_of(run.room + 1) if not slot["fork_after"] else &"",
+	}
+	_loot_rng = run.rng(STREAM_LOOT)
+	Events.tier_room_started.emit(_room_info.duplicate())
+	if is_fight:
+		_set_state(State.FIGHT)
+		room_started.emit(_room_info.duplicate())
+		_waves.start(waves, _arena, _player, run.rng(STREAM_SPAWNS))
+	else:
+		_waves.stop()
+		_set_state(State.CLEARED)
+		room_started.emit(_room_info.duplicate())
+		_tier_rest()
+	_update_drum()
+
+
+## A constant of RoomTemplates by name (the boss's arena and the rest room of
+## game-developer2), `fallback` while it is not there.
+static func _template_const(name: StringName, fallback: StringName) -> StringName:
+	var templates := load("res://rooms/room_templates.gd") as GDScript
+	var constants := templates.get_script_constant_map() if templates != null else {}
+	return StringName(str(constants[name])) if constants.has(name) else fallback
+
+
+## The boss (rules §7а) in one wave - the scene setup() gave the role &"boss",
+## else BOSS_SCENE_PATH; while there is none, an elite brute with four creeps
+## stands in for it.
+func _boss_waves() -> Array:
+	if not _enemy_scenes.has(BOSS) and ResourceLoader.exists(BOSS_SCENE_PATH):
+		_enemy_scenes[BOSS] = load(BOSS_SCENE_PATH) as PackedScene
+	if _enemy_scenes.has(BOSS):
+		return [[{"role": BOSS, "elite": false}]]
+	var wave: Array = [{"role": BRUTE, "elite": true}]
+	for i in 4:
+		wave.append({"role": CREEP, "elite": false})
+	return [wave]
+
+
+## A rest of the tier (rules §8а.2): psychosis taken off, `tier/rest_heal`, the door open.
+func _tier_rest() -> void:
+	run.rests_taken += 1
+	if _drum != null:
+		var taken := _drum.relieve_rest()
+		Events.caption_requested.emit(CAPTION_REST % roundi(taken), CAPTION_KIND)
+	_heal(TierPlan.tuned(&"tier/rest_heal"))
+	_open_doors()
+
+
+func _on_boss_fell(_boss: Node3D) -> void:
+	if run != null and run.tier != null and room_type() == TierPlan.BOSS and state == State.FIGHT:
+		_win_tier()
+
+
+## Rules §8а.15: the boss is down the chute - «ЯРУС ПРОЙДЕН».
+func _win_tier() -> void:
+	_waves.stop()
+	_set_state(State.VICTORY)
+	run_ended.emit(summary())
+
+
+## Elites of the tier not killed yet: alive in the room, and one in every elite room ahead.
+func _tier_elites_ahead() -> int:
+	var count := 0
+	for enemy in _waves.get_enemies():
+		if not is_instance_valid(enemy):
+			continue
+		var elite: Variant = enemy.get(&"is_elite")
+		var health := enemy.get_node_or_null(^"Health") as Health
+		if elite is bool and elite and (health == null or not health.is_dead()):
+			count += 1
+	for room in range(run.room + 1, run.tier.size() + 1):
+		if run.tier.type_of(room) == TierPlan.ELITE:
+			count += 1
+	return count
 
 
 # --- the drum, elites and loot ---------------------------------------------------

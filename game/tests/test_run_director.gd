@@ -256,6 +256,7 @@ func test_run_is_two_levels_of_six_rooms_with_the_waves_of_the_rules() -> bool:
 	_legacy_set()
 	_build()
 	check_eq(_director.state, RunDirector.State.IDLE, "idle before a run")
+	_old_levels()
 	_director.begin(42)
 	var kills := 0
 	var expected_kills := 0
@@ -344,6 +345,7 @@ func test_elites_ahead_counts_the_elites_of_the_level_not_killed_yet() -> bool:
 	_build()
 	Tuning.add_modifier(SOURCE, &"loot/module_chance", Tuning.Op.SET, 1.0)
 	check_eq(_director.elites_ahead(), 0, "no run, no elites")
+	_old_levels()
 	_director.begin(42)
 	for level in [1, 2]:
 		for room in [1, 2, 3, 4, 5, 6]:
@@ -375,6 +377,7 @@ func test_elites_ahead_skips_the_rest_and_follows_level_elites() -> bool:
 	_legacy_set()
 	_build()
 	Tuning.add_modifier(SOURCE, RunDirector.ELITES_KEY, Tuning.Op.SET, 5.0)
+	_old_levels()
 	_director.begin(42)
 	# Rules §8, five places on the first level: 1·2 waves 1 and 2, 1·3 wave 2, 1·5 wave 2 twice.
 	check_eq(_director.elites_ahead(), 5, "five elites on the first level at level/elites 5")
@@ -392,6 +395,7 @@ func test_elites_ahead_skips_the_rest_and_follows_level_elites() -> bool:
 	_waves.stop()
 	_teardown()
 	_build()
+	_old_levels()
 	_director.begin(42, 2)
 	check_eq(_director.elites_ahead(), 3, "a run that starts on the second level counts the second level's three")
 	_waves.stop()
@@ -429,6 +433,7 @@ func test_numbers_come_from_the_rules() -> bool:
 func test_cleared_room_heals_nothing_and_opens_the_door() -> bool:
 	_legacy_set()
 	_build()
+	_old_levels()
 	_director.begin(7)
 	for door in _arena.get_doors():
 		check(not door.is_open(), "doors are closed while the room is fought")
@@ -461,6 +466,7 @@ func test_cleared_room_heals_nothing_and_opens_the_door() -> bool:
 func test_two_doors_after_the_third_room_and_the_rest_takes_psychosis_off() -> bool:
 	_legacy_set()
 	_build()
+	_old_levels()
 	_director.begin(7)
 	await _go_to(1, 3)
 	_drum.add_psychosis(40.0)
@@ -502,6 +508,7 @@ func test_rest_never_takes_psychosis_below_zero_and_the_sign_follows_the_knob() 
 	_build()
 	Tuning.add_modifier(SOURCE, &"rest/psychosis_relief", Tuning.Op.SET, 30.0)
 	Tuning.add_modifier(SOURCE, &"rest/heal", Tuning.Op.SET, 5.0)
+	_old_levels()
 	_director.begin(7)
 	await _go_to(1, 3)
 	_drum.add_psychosis(10.0)
@@ -520,6 +527,7 @@ func test_rest_never_takes_psychosis_below_zero_and_the_sign_follows_the_knob() 
 func test_fight_door_leads_to_the_fourth_fight() -> bool:
 	_legacy_set()
 	_build()
+	_old_levels()
 	_director.begin(7)
 	await _go_to(1, 3)
 	await _clear_room()
@@ -541,6 +549,7 @@ func test_no_rest_door_without_the_drum() -> bool:
 		_build(bound)
 		# Rules, 3.8: with the drum switched off the fourth room is always a fight.
 		Tuning.add_modifier(SOURCE, &"drum/enabled", Tuning.Op.SET, 0.0)
+		_old_levels()
 		_director.begin(7)
 		await _go_to(1, 3)
 		await _clear_room()
@@ -561,6 +570,7 @@ func test_no_rest_door_without_the_drum() -> bool:
 func test_second_level_heals_twenty_five() -> bool:
 	_legacy_set()
 	_build()
+	_old_levels()
 	_director.begin(7)
 	await _go_to(1, 6)
 	_director.run.install_used = true
@@ -586,6 +596,7 @@ func test_run_can_start_on_the_second_level() -> bool:
 	_legacy_set()
 	_build()
 	Tuning.add_modifier(SOURCE, &"run/start_level", Tuning.Op.SET, 2.0)
+	_old_levels()
 	_director.begin(7)
 	check_eq(_director.run.level, 2, "run/start_level 2: the second level")
 	check_eq(_director.run.room, 1, "its first room")
@@ -594,9 +605,11 @@ func test_run_can_start_on_the_second_level() -> bool:
 	check_eq(_waves.alive_count(), 5, "with the first wave of 2.1")
 	_waves.stop()
 	Tuning.remove_modifiers(SOURCE)
+	_old_levels()
 	_director.begin(7, 2)
 	check_eq(_director.run.level, 2, "begin(seed, 2) does the same")
 	_waves.stop()
+	_old_levels()
 	_director.begin(7, 9)
 	check_eq(_director.run.level, 2, "there is no level past the second")
 	_teardown()
@@ -606,6 +619,7 @@ func test_run_can_start_on_the_second_level() -> bool:
 func test_player_death_ends_the_run_where_it_happened() -> bool:
 	_legacy_set()
 	_build()
+	_old_levels()
 	_director.begin(7)
 	await _go_to(1, 2)
 	var enemies := _waves.get_enemies()
@@ -636,6 +650,7 @@ func test_player_death_ends_the_run_where_it_happened() -> bool:
 func test_director_drives_the_drum() -> bool:
 	_legacy_set()
 	_build()
+	_old_levels()
 	_director.begin(7)
 	await physics_frames(2)
 	# Rules, 3.1 and 3.2: three starting modules; the drum works while enemies live.
@@ -658,6 +673,7 @@ func test_elite_drops_a_module_of_its_role_that_the_drum_lacks() -> bool:
 	_legacy_set()
 	_build()
 	Tuning.add_modifier(SOURCE, &"loot/module_chance", Tuning.Op.SET, 1.0)
+	_old_levels()
 	_director.begin(7)
 	# The starting drum: the shock wave, the chain and the stimulator.
 	var by_role: Dictionary[StringName, Array] = {
@@ -696,6 +712,7 @@ func test_elite_drops_a_module_of_its_role_that_the_drum_lacks() -> bool:
 
 func _drop_pattern(run_seed: int, rolls: int) -> String:
 	_build()
+	_old_levels()
 	_director.begin(run_seed)
 	var pattern := ""
 	for i in rolls:
@@ -729,6 +746,7 @@ func test_module_of_an_elite_that_fell_lies_at_the_edge_of_the_shaft() -> bool:
 	_legacy_set()
 	_build()
 	Tuning.add_modifier(SOURCE, &"loot/module_chance", Tuning.Op.SET, 1.0)
+	_old_levels()
 	_director.begin(7)
 	var shaft := _arena.get_shaft()
 	check(shaft.has_area(), "control: the room has a shaft")
@@ -755,6 +773,7 @@ func test_pickup_pauses_the_game_for_the_install() -> bool:
 	_legacy_set()
 	_build()
 	Tuning.add_modifier(SOURCE, &"loot/module_chance", Tuning.Op.SET, 1.0)
+	_old_levels()
 	_director.begin(7)
 	var pickup := _drop(B)
 	var id := pickup.module_id
@@ -788,6 +807,7 @@ func test_replaced_module_is_scrap_and_the_next_pickups_hit_the_limit() -> bool:
 	_legacy_set()
 	_build()
 	Tuning.add_modifier(SOURCE, &"loot/module_chance", Tuning.Op.SET, 1.0)
+	_old_levels()
 	_director.begin(7)
 	var pickup := _drop(B)
 	var id := pickup.module_id
@@ -819,6 +839,7 @@ func test_scrap_and_leave_on_the_install_screen() -> bool:
 	_legacy_set()
 	_build()
 	Tuning.add_modifier(SOURCE, &"loot/module_chance", Tuning.Op.SET, 1.0)
+	_old_levels()
 	_director.begin(7)
 	var first := _drop(B)
 	var first_id := first.module_id
@@ -858,6 +879,7 @@ func test_install_in_a_cleared_room_returns_to_the_cleared_room() -> bool:
 	_legacy_set()
 	_build()
 	Tuning.add_modifier(SOURCE, &"loot/module_chance", Tuning.Op.SET, 1.0)
+	_old_levels()
 	_director.begin(7)
 	var pickup := _drop(C)
 	await _clear_room()
@@ -873,6 +895,7 @@ func test_install_in_a_cleared_room_returns_to_the_cleared_room() -> bool:
 
 func _record(run_seed: int) -> String:
 	_build()
+	_old_levels()
 	_director.begin(run_seed)
 	var parts := PackedStringArray([String(_arena.layout.id)])
 	for enemy in _waves.get_enemies():
@@ -900,6 +923,7 @@ func test_restart_is_asked_with_the_same_seed_or_a_fresh_one() -> bool:
 	_build()
 	var asked: Array[int] = []
 	_director.restart_requested.connect(func(run_seed: int) -> void: asked.append(run_seed))
+	_old_levels()
 	_director.begin(555)
 	_director.request_restart(false)
 	_director.request_restart(true)
@@ -913,6 +937,7 @@ func test_main_scene_assembles_the_run() -> bool:
 	Tuning.remove_modifiers(SOURCE)
 	var main_script: GDScript = load("res://main.gd")
 	main_script.set(&"pending_seed", 31337)
+	_old_levels()
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
 	await physics_frames(3)
@@ -968,6 +993,7 @@ func test_stage_a_three_rooms_of_the_stream() -> bool:
 			roles[role] = roles.get(role, 0) + entry.count
 		planned.append(roles)
 	_waves.wave_started.connect(on_wave)
+	_old_levels()
 	_director.begin(42)
 	for level in [1, 2]:
 		for room in [1, 2, 3]:
@@ -1070,6 +1096,16 @@ func _legacy_set() -> void:
 
 func cleanup() -> void:
 	Tuning.remove_modifiers(LEGACY_SET)
+	Tuning.remove_modifiers(OLD_LEVELS)
 	super.cleanup()
 	# After the nodes are queued away: no overlay of this test starts a run for it.
 	Tuning.set_value(&"drum/preset", 1.0)
+
+
+## These tests are of the two levels of rules §8: `run/structure` 0 (task 6 made
+## the tier the default), for this test only (cleanup takes it off).
+const OLD_LEVELS := &"old_levels"
+
+
+func _old_levels() -> void:
+	Tuning.add_modifier(OLD_LEVELS, &"run/structure", Tuning.Op.SET, 0.0)

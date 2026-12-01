@@ -1,0 +1,247 @@
+## Task 6 (rules §8а), the tier in a run: `run/structure` 1 (the default) runs
+## the tier from its first room to the boss; 0 the two levels of §8 as they were.
+## Each room's type, path and place in room_info and Events.tier_room_started;
+## the waves of the type; at a fork the ways of the building with their hints,
+## the way taken setting the path (Events.path_chosen) the next rooms come from;
+## no place twice; a rest heals tier/rest_heal; the boss (its stand-in while
+## there is none) won by clearing, the real one by Events.boss_fell.
+extends TestCase
+
+const SOURCE := &"test_tier_run"
+const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const C := &"creep"
+const B := &"brute"
+const S := &"support"
+const T := &"shooter"
+
+var _director: RunDirector
+var _waves: WaveDirector
+var _arena: Arena
+var _player: PlayerStub
+var _rooms: Array[Dictionary] = []
+var _tier_rooms: Array[Dictionary] = []
+var _paths: Array[StringName] = []
+var _doors: Array = []
+var _ended: Array[Dictionary] = []
+var _healed: Array[float] = []
+
+
+class PlayerStub:
+	extends CharacterBody3D
+
+	var control_enabled: bool = true
+	var health: Health
+
+	func _init() -> void:
+		health = Health.new()
+		health.name = "Health"
+		health.max_hp = 100.0
+		add_child(health)
+
+
+func cleanup() -> void:
+	super.cleanup()
+	Tuning.remove_modifiers(SOURCE)
+	for key: StringName in TierPlan.TUNING:
+		Tuning.set_value(key, TierPlan.TUNING[key])
+	for signal_name: StringName in [&"tier_room_started", &"path_chosen", &"player_healed"]:
+		for connection: Dictionary in Events.get_signal_connection_list(signal_name):
+			if connection["callable"].get_object() == self:
+				Events.disconnect(signal_name, connection["callable"])
+	tree.paused = false
+
+
+func _build(structure: int = 1) -> void:
+	for key: StringName in TierPlan.TUNING:
+		Tuning.set_value(key, TierPlan.TUNING[key])
+	Tuning.set_value(&"run/structure", float(structure))
+	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
+	Tuning.add_modifier(SOURCE, &"wave/clear_beat", Tuning.Op.SET, 0.0)
+	_arena = Arena.new()
+	add_node(_arena)
+	_player = PlayerStub.new()
+	add_node(_player)
+	_waves = WaveDirector.new()
+	add_node(_waves)
+	_director = RunDirector.new()
+	add_node(_director)
+	var scenes: Dictionary[StringName, PackedScene] = {
+		C: StubEnemy.make_scene(C, "Крип"),
+		B: StubEnemy.make_scene(B, "Громила"),
+		S: StubEnemy.make_scene(S, "Поддержка"),
+		T: StubEnemy.make_scene(T, "Стрелок"),
+		RunDirector.BOSS: StubEnemy.make_scene(RunDirector.BOSS, "Трёхликая"),
+	}
+	_director.setup(_arena, _player, _waves, scenes)
+	_rooms = []
+	_tier_rooms = []
+	_paths = []
+	_doors = []
+	_ended = []
+	_healed = []
+	_director.room_started.connect(func(info: Dictionary) -> void: _rooms.append(info))
+	_director.doors_opened.connect(func(kinds: Array[StringName]) -> void: _doors.append(kinds))
+	_director.run_ended.connect(func(summary: Dictionary) -> void: _ended.append(summary))
+	Events.tier_room_started.connect(_on_tier_room)
+	Events.path_chosen.connect(_on_path)
+	Events.player_healed.connect(_on_healed)
+
+
+func _on_tier_room(info: Dictionary) -> void:
+	_tier_rooms.append(info)
+
+
+func _on_path(path: StringName) -> void:
+	_paths.append(path)
+
+
+func _on_healed(amount: float) -> void:
+	_healed.append(amount)
+
+
+func _kill_wave() -> int:
+	var killed := 0
+	for enemy in _waves.get_enemies():
+		var health := enemy.get_node(^"Health") as Health
+		if health.apply_hit(HitInfo.make(999.0, HitInfo.KIND_MELEE)):
+			killed += 1
+	return killed
+
+
+## Kills every enemy as it comes till the room is no longer fought (the waves of
+## the tier come in by the ways in, announced first): 30 s of game time at most.
+func _clear_room() -> void:
+	for step in 900:
+		if _director.state != RunDirector.State.FIGHT:
+			return
+		_kill_wave()
+		await physics_frames(2)
+	failures.append("room %d was never cleared" % _director.run.room)
+
+
+func _take_door(kind: StringName) -> bool:
+	for door in _arena.get_doors():
+		if door.is_open() and door.kind == kind:
+			door.entered.emit(kind)
+			await physics_frames(3)
+			return true
+	failures.append("no open door of kind `%s`" % kind)
+	return false
+
+
+## The roles of the waves of the room in progress, as [{role: count}] per wave.
+func _wave_counts() -> Array:
+	var out: Array = []
+	for wave: Array in _director.get(&"_room_waves"):
+		var counts := {}
+		for enemy: Dictionary in wave:
+			var key := "%s%s" % [enemy["role"], "*" if enemy.get("elite", false) else ""]
+			counts[key] = int(counts.get(key, 0)) + 1
+		out.append(counts)
+	return out
+
+
+func test_the_tier_runs_from_its_first_room_to_the_boss() -> bool:
+	_build()
+	_director.begin(4242)
+	await physics_frames(3)
+	var plan := _director.run.tier
+	check(plan != null, "§8а run/structure 1: the run is a tier")
+	if plan == null:
+		return true
+	var used := {}
+	var path := _director.run.path
+	for room in range(1, plan.size() + 1):
+		check_eq(_director.run.room, room, "control: room %d" % room)
+		var info := _director.room_info()
+		check_eq(info.get("type"), plan.type_of(room), "room %d: its type in room_info" % room)
+		check_eq(info.get("tier_rooms"), plan.size(), "and the rooms of the tier")
+		check(not _tier_rooms.is_empty() and _tier_rooms[-1].get("tier_room") == room, "Events.tier_room_started for room %d" % room)
+		var type: StringName = info["type"]
+		if TierPlan.FIGHTING.has(type):
+			var key := TierPlan.room_key(info["template"], info["mirrored"])
+			check(not used.has(key), "§8а.8 room %d is no room seen before: %s" % [room, key])
+			used[key] = true
+			var waves := {TierPlan.SKIRMISH: 1, TierPlan.FIGHT: 2, TierPlan.HORDE: 3, TierPlan.ELITE: 2}
+			check_eq(info["waves"], waves[type], "§8а.4 room %d, %s: its waves" % [room, type])
+			check(TierPlan.pool(info["path"]).has(info["template"]), "room %d from the pool of its path %s" % [room, info["path"]])
+		if type == TierPlan.REST or type == TierPlan.REST_BOSS:
+			check_eq(_director.state, RunDirector.State.CLEARED, "a rest: nobody there, the door open")
+		if type == TierPlan.BOSS:
+			await _clear_room()
+			break
+		await _clear_room()
+		var kinds: Array = _doors[-1]
+		if plan.rooms[room - 1]["fork_after"]:
+			check(kinds.size() >= 2 and kinds.all(func(k: StringName) -> bool: return TierPlan.PATHS.has(k)), "§8а.5 a fork after room %d: the ways of the building %s" % [room, kinds])
+			for door in _arena.get_doors():
+				if door.is_open():
+					check_eq(door.get_label(), TierPlan.HINTS[door.kind], "§8а.5 the hint over the %s" % door.kind)
+			path = kinds[room % kinds.size()]
+			await _take_door(path)
+			check(not _paths.is_empty() and _paths[-1] == path, "Events.path_chosen %s" % path)
+			check_eq(_director.run.path, path, "the path taken")
+		else:
+			check_eq(kinds, [Door.KIND_NEXT] as Array[StringName], "no fork after room %d: one way on" % room)
+			await _take_door(Door.KIND_NEXT)
+	check(not _ended.is_empty() and _ended[-1]["victory"], "§8а.15 the boss's room cleared: the tier is won")
+	check_eq(_director.state, RunDirector.State.VICTORY, "«ЯРУС ПРОЙДЕН»")
+	return true
+
+
+func test_a_rest_heals_tier_rest_heal_and_the_path_its_creeps() -> bool:
+	_build()
+	_director.begin(4242)
+	await physics_frames(3)
+	var plan := _director.run.tier
+	_player.health.hp = 10.0
+	for room in range(1, plan.size()):
+		if plan.type_of(room) == TierPlan.REST:
+			break
+		await _clear_room()
+		var kinds: Array = _doors[-1]
+		await _take_door(kinds[0])
+	check_eq(_director.room_type(), TierPlan.REST, "control: the middle rest")
+	check(_healed.size() > 0 and is_equal_approx(_healed[-1], 20.0), "§8а.2 the rest heals tier/rest_heal 20: %s" % [_healed])
+	return true
+
+
+func test_the_creeps_of_a_wave_go_with_the_path() -> bool:
+	_build()
+	_director.begin(4242)
+	await physics_frames(3)
+	_director.run.path = TierPlan.STAIRS
+	_director.call(&"_start_tier_room")
+	await physics_frames(3)
+	var type := _director.room_type()
+	var stairs: Array = _wave_counts()
+	_director.run.path = TierPlan.VENT
+	_director.call(&"_start_tier_room")
+	await physics_frames(3)
+	var vent: Array = _wave_counts()
+	check(int(stairs[0].get("creep", 0)) > int(vent[0].get("creep", 0)), "§8а.6 more creeps on the stairs than in the vents (%s): %s / %s" % [type, stairs, vent])
+	return true
+
+
+func test_the_boss_falling_wins_the_tier() -> bool:
+	_build()
+	_director.begin(4242)
+	await physics_frames(3)
+	_director.run.room = _director.run.tier.size()
+	_director.call(&"_start_tier_room")
+	await physics_frames(3)
+	check_eq(_director.room_type(), TierPlan.BOSS, "control: the boss's room")
+	check_eq(_director.state, RunDirector.State.FIGHT, "control: fought")
+	Events.boss_fell.emit(null)
+	check_eq(_director.state, RunDirector.State.VICTORY, "§8а.15 Events.boss_fell: «ЯРУС ПРОЙДЕН»")
+	return true
+
+
+func test_structure_0_is_the_two_levels_as_they_were() -> bool:
+	_build(0)
+	_director.begin(4242)
+	await physics_frames(3)
+	check(_director.run.tier == null, "§8а run/structure 0: no tier")
+	check_eq(_director.room_info().get("rooms"), LevelTable.room_count(), "the rooms of a level of §8")
+	check(not _director.room_info().has("type"), "no tier's type")
+	return true

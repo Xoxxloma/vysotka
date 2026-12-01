@@ -74,6 +74,13 @@ const MAIN_KEYS: Array = [
 	["Телеграфы", [
 		[&"telegraph/fill_alpha", "заливка зон атак"],
 	]],
+	["Ярус", [
+		[&"run/structure", "структура: 1 ярус, 0 два уровня"], [&"run/max_minutes", "ярус не дольше, мин"],
+		[&"tier/skirmishes", "стычек"], [&"tier/fights", "боёв"], [&"tier/hordes", "накатов"],
+		[&"tier/elites", "элиток"], [&"tier/forks", "развилок"], [&"tier/rest_heal", "отдых: лечение"],
+		[&"tier/count_scale", "крипов ×"], [&"path/stairs_enemies", "лестница: крипов ×"],
+		[&"path/vent_enemies", "вентиляция: крипов ×"],
+	]],
 	["Разрушаемость", [
 		[&"break/cover_hits", "укрытие: тяжёлых ударов"], [&"break/throw_bonus", "бросок в укрытие: урон ×"],
 		[&"break/throw_stun", "бросок в укрытие: оглушение"], [&"break/debris_sec", "обломки: секунд"],
