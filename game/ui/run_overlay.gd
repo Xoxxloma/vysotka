@@ -114,6 +114,7 @@ func _ready() -> void:
 	Events.wave_started.connect(_on_wave_started)
 	Events.casing_changed.connect(_on_casing_changed)
 	Events.module_resolved.connect(_on_module_resolved)
+	Events.module_picked.connect(_on_module_picked)
 	add_to_group(GROUP)
 	if not pending_session_caption.is_empty():
 		hud.shot_caption.show_caption(pending_session_caption, &"info", SESSION_CAPTION_SEC)
@@ -319,6 +320,7 @@ func _on_casing_changed(charges: int) -> void:
 
 func _on_module_resolved(_module_id: StringName, _action: StringName, _chamber: int) -> void:
 	_refresh_install_mark()
+	_refresh_carried()
 
 
 ## The mark on the drum widget: the install of this level is spent.
@@ -334,8 +336,25 @@ func _on_room_started(info: Dictionary) -> void:
 	end_screen.close()
 	_refresh_install_mark()
 	hud.set_room(info.get("level", 1), info.get("room", 1), info.get("rooms", 1), not info.get("fight", true))
+	if info.has("type"):
+		# Task 6 (rules §8а.16): the type of this room and of the next.
+		var next: StringName = info.get("next_type", &"")
+		hud.set_tier_types(TierPlan.TITLES.get(info["type"], ""), TierPlan.TITLES.get(next, ""))
+	_refresh_carried()
 	_rooms_entered += 1
 	hud.set_controls_hint_visible(_rooms_entered <= HINT_ROOMS)
+
+
+func _on_module_picked(_module_id: StringName) -> void:
+	_refresh_carried()
+
+
+## Rules §8а.18: the corner shows what the director says is carried.
+func _refresh_carried() -> void:
+	if is_instance_valid(_director) and _director.has_method(&"carried_modules"):
+		hud.set_carried(_director.carried_modules())
+	else:
+		hud.set_carried([] as Array[StringName])
 
 
 func _on_wave_started(index: int, total: int) -> void:

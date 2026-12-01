@@ -42,6 +42,11 @@ const STICK_TOUCH := 0.5
 const ROOM_TEXT := "Ярус %d · комната %d/%d"
 const WAVE_TEXT := " · волна %d/%d"
 const REST_TEXT := " · отдых"
+## Task 6 (rules §8а.16): the type of the room in a tier, and of the next one.
+const TYPE_TEXT := " · %s"
+const NEXT_TEXT := " · дальше: %s"
+## Rules §8а.18: the modules carried, in the top right corner till they are put in.
+const CARRIED_TITLE := "В РУКАХ"
 
 var drum_widget: DrumWidget
 var psychosis_bar: PsychosisBar
@@ -58,6 +63,10 @@ var _dash_row: HBoxContainer
 var _grab_row: Control
 var _grab_bar: ProgressBar
 var _dash_charges: int = 0
+## The room line's next room (rules §8а.16) and the corner of the modules carried (§8а.18).
+var _next_text: String = ""
+var _carried_box: MarginContainer
+var _carried_list: VBoxContainer
 var _dash_maximum: int = 0
 var _room_label: Label
 var _controls_label: Label
@@ -76,6 +85,7 @@ func _ready() -> void:
 	_build_resources()
 	_build_drum()
 	_build_room_line()
+	_build_carried()
 	_build_controls_hint()
 	_build_glitch_layers()
 	Events.drum_changed.connect(_refresh_controls)
@@ -174,7 +184,41 @@ func set_room(level: int, room: int, rooms: int, rest: bool = false) -> void:
 	if rest:
 		_room_text += REST_TEXT
 	_wave_text = ""
+	_next_text = ""
 	_refresh_room_line()
+
+
+## A room of the tier (rules §8а.16): its type after its number, the next
+## room's at the end ("" for none: the boss's room).
+func set_tier_types(type_title: String, next_title: String) -> void:
+	if not type_title.is_empty() and not _room_text.ends_with(TYPE_TEXT % type_title) and not _room_text.ends_with(REST_TEXT):
+		_room_text += TYPE_TEXT % type_title
+	_next_text = NEXT_TEXT % next_title if not next_title.is_empty() else ""
+	_refresh_room_line()
+
+
+## The modules carried (rules §8а.18): their titles in their categories'
+## colours in the top right corner; hidden with none.
+func set_carried(module_ids: Array[StringName]) -> void:
+	for child in _carried_list.get_children():
+		child.queue_free()
+	for id in module_ids:
+		var def := ModuleDb.get_def(id)
+		var label := UiStyle.label(def.title if def != null else String(id), UiStyle.FONT_BODY, ModuleDb.color_of(id))
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_carried_list.add_child(label)
+	_carried_box.visible = not module_ids.is_empty()
+
+
+## The titles of the modules carried as shown (for tests).
+func get_carried() -> PackedStringArray:
+	var out := PackedStringArray()
+	if not _carried_box.visible:
+		return out
+	for child in _carried_list.get_children():
+		if child is Label and not child.is_queued_for_deletion():
+			out.append((child as Label).text)
+	return out
 
 
 ## `index` starts at 0. `total` 0 shows no wave (a room of rest).
@@ -245,7 +289,7 @@ func _refresh_controls() -> void:
 
 
 func _refresh_room_line() -> void:
-	_room_label.text = _room_text + _wave_text
+	_room_label.text = _room_text + _wave_text + _next_text
 
 
 func _build_resources() -> void:
@@ -364,6 +408,27 @@ func _build_glitch_layers() -> void:
 	shot_caption = ShotCaption.new()
 	shot_caption.name = "ShotCaption"
 	add_child(shot_caption)
+
+
+func _build_carried() -> void:
+	_carried_box = UiStyle.margin(EDGE_MARGIN)
+	_carried_box.name = "Carried"
+	_carried_box.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_carried_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_carried_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_carried_box.visible = false
+	add_child(_carried_box)
+	var column := VBoxContainer.new()
+	column.alignment = BoxContainer.ALIGNMENT_BEGIN
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_carried_box.add_child(column)
+	var title := UiStyle.label(CARRIED_TITLE, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	column.add_child(title)
+	_carried_list = VBoxContainer.new()
+	_carried_list.name = "List"
+	_carried_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(_carried_list)
 
 
 func _build_room_line() -> void:

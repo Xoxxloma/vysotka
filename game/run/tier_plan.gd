@@ -36,6 +36,11 @@ const HINTS: Dictionary[StringName, String] = {
 	VENT: "Вентиляция: тесно, засады, быстро",
 	FLATS: "Квартиры: опасности, чаще награды",
 }
+## The types as the room line names them (rules §8а.16).
+const TITLES: Dictionary[StringName, String] = {
+	SKIRMISH: "стычка", FIGHT: "бой", HORDE: "накат", ELITE: "элитка",
+	REST: "отдых", REST_BOSS: "отдых перед боссом", BOSS: "босс",
+}
 ## Mean lengths, s (rules §8а.2, the lead's note: only the fighting types count).
 const MEAN_SEC: Dictionary[StringName, float] = {
 	SKIRMISH: 37.5, FIGHT: 75.0, HORDE: 135.0, ELITE: 75.0, REST: 25.0, REST_BOSS: 25.0, BOSS: 150.0,

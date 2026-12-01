@@ -657,7 +657,8 @@ func _start_tier_room() -> void:
 		"tier_room": run.room,
 		"tier_rooms": run.tier.size(),
 		"second_half": second,
-		"next_type": run.tier.type_of(run.room + 1) if not slot["fork_after"] else &"",
+		# Rules §8а.16: the next room's type is known (a fork chooses its place, not its type).
+		"next_type": run.tier.type_of(run.room + 1),
 	}
 	_loot_rng = run.rng(STREAM_LOOT)
 	Events.tier_room_started.emit(_room_info.duplicate())
