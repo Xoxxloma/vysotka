@@ -18,6 +18,9 @@ const DECALS: Dictionary[String, String] = {"puddle": "puddle_decal.png", "debri
 const PATCH_TILE := 2.4
 const PATCH_Y := 0.008
 const PATCH_LIFT := Color(1.45, 1.5, 1.6)
+## A patch is this many pieces, each turned up to PATCH_TURN degrees.
+const PATCH_PIECES := 4
+const PATCH_TURN := 14.0
 ## The washing: the cloths' muted colours (no signal colour: art bible §2).
 const CLOTHS: Array[Color] = [
 	Color(0.62, 0.6, 0.55), Color(0.5, 0.52, 0.56), Color(0.58, 0.52, 0.42),
@@ -90,15 +93,26 @@ static func _patch(look: Node3D, patch: Dictionary) -> int:
 	material.uv1_triplanar = true
 	material.uv1_world_triplanar = true
 	material.uv1_scale = Vector3.ONE / PATCH_TILE
-	var plane := PlaneMesh.new()
-	plane.size = rect.size
-	plane.material = material
-	var mesh := MeshInstance3D.new()
-	mesh.name = "FloorPatch%d" % look.get_child_count()
-	mesh.mesh = plane
-	mesh.position = Vector3(rect.get_center().x, PATCH_Y, rect.get_center().y)
-	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	look.add_child(mesh)
+	# A patch is torn, not a rectangle on the grid: a few pieces of it, each a
+	# little turned and shifted (the critic after 6120618), the picture mapped by
+	# the world so they meet as one covering.
+	var holder := Node3D.new()
+	holder.name = "FloorPatch%d" % look.get_child_count()
+	holder.position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
+	holder.rotation.y = deg_to_rad(float(patch.get("yaw", 0.0)))
+	look.add_child(holder)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(rect)
+	for i in PATCH_PIECES:
+		var plane := PlaneMesh.new()
+		plane.size = rect.size * Vector2(rng.randf_range(0.6, 1.0), rng.randf_range(0.6, 1.0))
+		plane.material = material
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = plane
+		mesh.position = Vector3(rng.randf_range(-0.2, 0.2) * rect.size.x, PATCH_Y + 0.001 * i, rng.randf_range(-0.2, 0.2) * rect.size.y)
+		mesh.rotation.y = deg_to_rad(rng.randf_range(-PATCH_TURN, PATCH_TURN))
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(mesh)
 	return 1
 
 

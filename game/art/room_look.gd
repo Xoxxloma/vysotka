@@ -72,6 +72,7 @@ static var enabled: bool = true
 static var _wall_texture: Texture2D = null
 static var _checked: bool = false
 static var _floor_material: StandardMaterial3D = null
+static var _calm_floor_material: StandardMaterial3D
 static var _wall_material: StandardMaterial3D = null
 
 
@@ -140,7 +141,7 @@ static func dress(arena: Arena) -> void:
 	look.name = LOOK_NAME
 	geometry.add_child(look)
 	var layout := arena.layout
-	_paint(geometry, &"Floor", _floor())
+	_paint(geometry, &"Floor", _floor(layout.calm_floor))
 	for wall: StringName in [&"WallNorth", &"WallWest", &"WallEast"]:
 		_paint(geometry, wall, _wall())
 		_cut(look, geometry.get_node_or_null(NodePath(String(wall))) as Node3D)
@@ -323,8 +324,10 @@ static func _near_a_door(layout: RoomLayout, x: float) -> bool:
 ## Tiles of 0.6 m in a texture of 8 x 8, each a little lighter or darker, a few
 ## broken out to the concrete; grey grout between them. Mapped by the world, so
 ## every room and every block meets tile to tile. Made once.
-static func _floor() -> StandardMaterial3D:
-	if _floor_material != null:
+static func _floor(calm: bool = false) -> StandardMaterial3D:
+	if calm and _calm_floor_material != null:
+		return _calm_floor_material
+	if not calm and _floor_material != null:
 		return _floor_material
 	var rng := RandomNumberGenerator.new()
 	rng.seed = FLOOR_SEED
@@ -338,7 +341,9 @@ static func _floor() -> StandardMaterial3D:
 			var shade := rng.randf_range(-0.015, 0.015)
 			var color := Color(COLOR_TILE.r + shade, COLOR_TILE.g + shade, COLOR_TILE.b + shade)
 			if rng.randf() < 0.025:
-				color = COLOR_BROKEN_TILE
+				color = COLOR_TILE.lerp(COLOR_BROKEN_TILE, 0.5) if calm else COLOR_BROKEN_TILE
+			elif calm:
+				color = COLOR_TILE.lerp(color, 0.5)
 			image.fill_rect(Rect2i(i * cell + grout, j * cell + grout, cell - grout * 2, cell - grout * 2), color)
 	image.generate_mipmaps()
 	var material := StandardMaterial3D.new()
@@ -349,7 +354,10 @@ static func _floor() -> StandardMaterial3D:
 	material.uv1_triplanar = true
 	material.uv1_world_triplanar = true
 	material.uv1_scale = Vector3.ONE / (TILE * TILES_PER_TEXTURE)
-	_floor_material = material
+	if calm:
+		_calm_floor_material = material
+	else:
+		_floor_material = material
 	return material
 
 

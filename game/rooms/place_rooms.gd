@@ -45,6 +45,7 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 		_:
 			layout = _gallery()
 	layout.id = id
+	layout.calm_floor = true
 	layout.shaft = Rect2(Vector2(SHAFT_X[id], -layout.size.y * 0.5), SHAFT_SIZE)
 	layout.doors = RoomTemplates._door_places(layout)
 	if mirrored:

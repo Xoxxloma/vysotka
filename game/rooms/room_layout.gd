@@ -57,6 +57,9 @@ extends Resource
 ## The neon of the far wall (RoomLook); false: the room is lit by its own story
 ## (its windows, its lamp, the light through its breach: PlaceLook).
 @export var neon: bool = true
+## The floor's tiles half as contrasted (the rooms made as places: their floor is
+## the patches and the things, not the check of the tiles; the critic after 6120618).
+@export var calm_floor: bool = false
 ## The ways in from the world (rules §8, A4; laid by EntryPoints): points on the
 ## inner face of a wall, and what each is (EntryPoint.KIND_*).
 @export var entry_points: PackedVector2Array = PackedVector2Array()
