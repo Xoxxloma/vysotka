@@ -230,17 +230,31 @@ const TASK4_ROOMS: Array[Array] = [
 		[[[CREEP, 12]], [[CREEP, 8], [BRUTE, 1], [SUPPORT, 1]], [[CREEP, 8], [SHOOTER, 2], [BRUTE, 1]]],
 	],
 ]
-## Its rooms: the places of task 4 (PlaceRooms) and the corridor.
+## Its rooms (autonomous run 1, item 5): a tier of six, each with its landmark
+## and its story, in the order of the tier's story. The hero climbs in through
+## a window of the red corner (its fallen chandelier), breaks through into the
+## communal kitchen next door (its barricade and its breach), goes out onto the
+## gallery over the city, to the stairwell's T crossing, along the L past the
+## fallen slab, to the corridor with its kitchen. Level 2 goes the other way
+## round, mirrored. With `level/rooms` 3, the first three of each level: the
+## places. A level starts in an open room (the acceptance's charge across the
+## room needs one).
 const TASK4_TEMPLATES: Array[Array] = [
 	[
 		{"template": &"pillar_hall_v2", "mirrored": false},
-		{"template": &"corridor", "mirrored": false},
+		{"template": &"kitchen_v2", "mirrored": false},
 		{"template": &"gallery_v2", "mirrored": false},
+		{"template": &"corridor_t", "mirrored": false},
+		{"template": &"corridor_l", "mirrored": false},
+		{"template": &"corridor_kitchen", "mirrored": false},
 	],
 	[
-		{"template": &"kitchen_v2", "mirrored": false},
 		{"template": &"gallery_v2", "mirrored": true},
-		{"template": &"corridor", "mirrored": true},
+		{"template": &"kitchen_v2", "mirrored": true},
+		{"template": &"pillar_hall_v2", "mirrored": true},
+		{"template": &"corridor_kitchen", "mirrored": true},
+		{"template": &"corridor_l", "mirrored": true},
+		{"template": &"corridor_t", "mirrored": true},
 	],
 ]
 ## [level, room, wave] (from 1) of the waves whose shooters come from opposite sides.
@@ -373,7 +387,9 @@ static func _task2_room(level: int, index: int, info: Dictionary, wave_set: int 
 	if index > rooms[0].size():
 		row_level = 2
 		row_index = (index - 1) % rooms[1].size() + 1
-	var layout: Dictionary = templates[row_level - 1][row_index - 1]
+	# A level of six rooms has six layouts of its own when its set has them.
+	var row: Array = templates[level - 1]
+	var layout: Dictionary = row[index - 1] if index <= row.size() else templates[row_level - 1][row_index - 1]
 	var waves: Array = []
 	var wave_number := 0
 	for groups: Array in rooms[row_level - 1][row_index - 1]:

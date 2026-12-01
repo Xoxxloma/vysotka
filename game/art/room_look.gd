@@ -52,8 +52,10 @@ const TUBE_ENERGY := 2.2
 const TUBE_REACH := 10.0
 const TUBE_LIGHT_OUT := 0.7
 const SHADOWED_TUBES := 2
-## A wall inside the room this long at least gets tubes of its own.
+## A wall inside the room this long at least gets tubes of its own; none this
+## near the hero's way in.
 const WALL_TUBE_MIN := 3.5
+const TUBE_CLEAR_OF_SPAWN := 4.0
 ## The seed of the floor's tiles: the same floor in every room and every run.
 const FLOOR_SEED := 1952
 ## The light of the gutted flat (add_lighting()).
@@ -263,6 +265,10 @@ static func _wall_tubes(look: Node3D, layout: RoomLayout) -> void:
 			for i in count:
 				var offset := -length * 0.5 + length * (float(i) + 0.5) / count
 				offset = _clear_of_ways(layout, face, normal, offset, length)
+				# Not right over the hero's way in: a glare under him (the lead, after 7da7ea0).
+				var tangent_at := Vector2(0.0, 1.0) if along_z else Vector2(1.0, 0.0)
+				if not is_nan(offset) and (face + tangent_at * offset).distance_to(layout.player_spawn) < TUBE_CLEAR_OF_SPAWN:
+					continue
 				if is_nan(offset):
 					continue
 				var tangent := Vector2(0.0, 1.0) if along_z else Vector2(1.0, 0.0)

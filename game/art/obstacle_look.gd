@@ -29,6 +29,9 @@ const JITTER_DEG := 7.0
 const SEED := 1952
 ## A column of the hall reaches this high (the walls' height).
 const PILLAR_HEIGHT := 3.0
+## A wall this thick at least is a block of the flats: its top a dark roof.
+const ROOF_FROM := 3.0
+const COLOR_ROOF := Color(0.035, 0.04, 0.05)
 ## A kitchen table takes about this much of its row.
 const TABLE_CELL := 1.25
 ## Task 4: an obstacle of kind "props:<model>[,<model>...]" is those things, side
@@ -109,6 +112,10 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 			# The corridor's walls cast no shadow of the moon: one 3 m high
 			# darkened half the corridor (the lead, after 89cdedc).
 			placed += _pillar(holder, body, rect, kind != CorridorTemplate.WALL)
+			if kind == CorridorTemplate.WALL and minf(rect.size.x, rect.size.y) >= ROOF_FROM:
+				# A block of the flats, not a wall: its top is the dark of a roof,
+				# not stripes of the wall's picture (the lead, after 7da7ea0).
+				holder.add_child(_roof(rect))
 			continue
 		holder.add_child(_plinth(rect))
 		if kind == RoomTemplates.TABLE:
@@ -322,6 +329,22 @@ static func _scaffold(holder: Node3D, rect: Rect2) -> int:
 	diagonal.rotation.z = atan2(rect.size.x, SCAFFOLD_DECKS[0])
 	holder.add_child(diagonal)
 	return 1
+
+
+## The dark flat top of a block of the flats, over its column.
+static func _roof(rect: Rect2) -> MeshInstance3D:
+	var dark := StandardMaterial3D.new()
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dark.albedo_color = COLOR_ROOF
+	var plane := PlaneMesh.new()
+	plane.size = rect.size
+	plane.material = dark
+	var roof := MeshInstance3D.new()
+	roof.name = "Roof"
+	roof.mesh = plane
+	roof.position = Vector3(rect.get_center().x, PILLAR_HEIGHT + 0.01, rect.get_center().y)
+	roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return roof
 
 
 static func _plinth(rect: Rect2) -> MeshInstance3D:
