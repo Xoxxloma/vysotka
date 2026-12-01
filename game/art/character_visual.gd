@@ -27,6 +27,8 @@ extends Node3D
 
 const CHARACTER_LAYER := 2
 const SPOT_DEPTH := 0.6
+## The spot's fade at the top and the bottom of its box: as good as none inside it.
+const SPOT_FADE := 0.01
 ## The body moves faster than this: it walks; faster than `run_from`: it runs.
 const MOVE_FROM := 0.3
 const BLEND_SEC := 0.15
@@ -463,8 +465,11 @@ func _build_spot() -> void:
 	spot.emission_energy = spot_glow
 	spot.albedo_mix = spot_strength
 	spot.size = Vector3(spot_radius * 2.0, SPOT_DEPTH, spot_radius * 2.0)
-	spot.upper_fade = 0.0
-	spot.lower_fade = 0.0
+	# Not 0: the renderer fades by pow(1 - depth, fade), and a surface right at the
+	# box's top or bottom (the near wall's curb, SPOT_DEPTH / 2 high) made it
+	# pow(0, 0) - a white blot with black stripes over the curb by every body near it.
+	spot.upper_fade = SPOT_FADE
+	spot.lower_fade = SPOT_FADE
 	spot.cull_mask = 1
 	add_child(spot)
 
