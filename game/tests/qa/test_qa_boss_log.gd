@@ -1,7 +1,8 @@
 ## Acceptance, rules 7a.11 «Запись плейтеста» (task 7; code ba2b069): the record of
 ## the fight with the boss is what happened in it. Kept apart from the record: every
 ## signal of hers and every blow of the hero on her. The record's tier.boss must
-## agree: the turns (who, what she took, the phase) with her last turn once; the
+## agree: the turns (who, what she took, the phase it began in - R-38, a3d1ef7) with
+## her last turn once; the
 ## windows opened, used, the hits and damage in them; the drum's stuns that hastened
 ## a change; the shield raised and broken by cause; the phases reached and their
 ## seconds; the attempt (from the meta file) and the attempt she fell on.
@@ -110,11 +111,6 @@ func _her_creeps(shield_only: bool) -> Array[Enemy]:
 	return out
 
 
-## The phase in force when turn `i` ended: the next turn's phase (for the last, its own).
-func _phase_after(i: int) -> int:
-	return int(turns[i + 1]["phase"]) if i + 1 < turns.size() else int(turns[i]["phase"])
-
-
 func test_the_record_of_the_fight_is_what_happened() -> bool:
 	if not awaits("run/start_at_boss", "rules 7a.11 (task 7): the record of the fight"):
 		return true
@@ -183,18 +179,14 @@ func test_the_record_of_the_fight_is_what_happened() -> bool:
 	var boss: Dictionary = run_log.tier_snapshot().get("boss", {})
 	# The turns: as she reported them, her last once, each what the hero struck in it.
 	var recorded: Array = boss.get("turns", [])
-	# ДЕФЕКТ Q-20: her last turn twice - her turn_ended at the fall (the felling blow in
-	# it) and the record's own «last» row of the felling blow again. Locked as it is.
-	check_eq(recorded.size(), turns.size() + 1, "ДЕФЕКТ Q-20: her last turn recorded twice: %d recorded, %d turns" % [recorded.size(), turns.size()])
-	if recorded.size() == turns.size() + 1:
-		var extra: Dictionary = recorded[-1]
-		check(bool(extra.get("last", false)) and extra.get("who") == turns[-1]["who"], "ДЕФЕКТ Q-20: the extra row is the record's «last» of the same turn: %s" % [extra])
+	# Q-20 (fixed): her last turn once, the felling blow in it.
+	check_eq(recorded.size(), turns.size(), "§7a.11 (Q-20) one record a turn, her last once: %d recorded, %d turns" % [recorded.size(), turns.size()])
 	for i in mini(recorded.size(), turns.size()):
 		var row: Dictionary = recorded[i]
 		check_eq(row.get("who"), turns[i]["who"], "§7a.11 turn %d: who" % (i + 1))
-		# R-38 (asked): a turn ending in a switch that begins a phase is recorded in the
-		# new phase (phase_changed comes before turn_ended). Locked till the answer.
-		check_eq(int(row.get("phase", 0)), _phase_after(i), "R-38: turn %d (%s, played in phase %d) recorded in the phase its switch began" % [i + 1, turns[i]["who"], turns[i]["phase"]])
+		# R-38 (a3d1ef7), Q-21 (fixed): a turn in the phase it began in - the turn whose
+		# switch begins a phase is the old phase's.
+		check_eq(int(row.get("phase", 0)), int(turns[i]["phase"]), "§7a.11 (R-38) turn %d (%s) recorded in the phase it began in" % [i + 1, turns[i]["who"]])
 		check_near(float(row.get("damage", -1.0)), float(turns[i]["mine"]), "§7a.11 turn %d: the damage she took in it (%s)" % [i + 1, turns[i]["who"]], 0.06)
 	check(recorded.filter(func(r: Dictionary) -> bool: return r.get("last", false)).size() <= 1, "§7a.11 her last turn marked once at most")
 	# The windows.
