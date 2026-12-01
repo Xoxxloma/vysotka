@@ -26,6 +26,11 @@ const COLOR_STAND_IN := Color(0.62, 0.6, 0.56)
 const SHAKE := 0.15
 ## Her telegraph's outline (Boss.RING_WIDTH).
 const RING_WIDTH := 0.2
+## Rules §8в.16: a body under it as it lands is set out of its footprint - the
+## widest body looked for (her 0.85 m), the ways tried, the gap to the stone.
+const SET_OUT_REACH := 0.9
+const SET_OUT_WAYS := 16
+const SET_OUT_GAP := 0.05
 
 enum Phase { SHADOW, FALLING, LYING }
 
@@ -114,6 +119,7 @@ func _land() -> void:
 	_dust.restart()
 	Events.camera_shake_requested.emit(SHAKE)
 	_strike()
+	_set_out()
 	_block()
 
 
@@ -134,6 +140,81 @@ func _strike() -> void:
 			continue
 		var away := Vector3(hurtbox.global_position.x - at.x, 0.0, hurtbox.global_position.z - at.z)
 		hurtbox.take_hit(HitInfo.make(damage, HitInfo.KIND_AREA, source if is_instance_valid(source) else self, away.normalized() if away.length() > 0.01 else Vector3.FORWARD, 0.0, TAG))
+
+
+## Rules §8в.16 (the author: the hero stuck in the stone): whoever stands where
+## it lands - the hero under an aimed one, a creep, she - is set out of its
+## footprint first, at the nearest free place along one of SET_OUT_WAYS, not
+## shut in the block it becomes.
+func _set_out() -> void:
+	var half := _side() * 0.5
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(_side() + 2.0 * SET_OUT_REACH, 2.0, _side() + 2.0 * SET_OUT_REACH)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.transform = Transform3D(Basis.IDENTITY, Vector3(at.x, 1.0, at.z))
+	query.collision_mask = Layers.PLAYER_BODY | Layers.ENEMY_BODY
+	query.collide_with_areas = false
+	query.collide_with_bodies = true
+	var space := get_world_3d().direct_space_state
+	for result: Dictionary in space.intersect_shape(query, 32):
+		var body := result.get("collider") as CharacterBody3D
+		if body == null:
+			continue
+		var reach := half + _radius_of(body) + SET_OUT_GAP
+		var offset := Vector2(body.global_position.x - at.x, body.global_position.z - at.z)
+		if absf(offset.x) >= reach or absf(offset.y) >= reach:
+			continue
+		var to := _way_out(offset, reach, _radius_of(body), body, space)
+		body.global_position = Vector3(at.x + to.x, body.global_position.y, at.z + to.y)
+		body.velocity = Vector3.ZERO
+
+
+## The nearest place out of the square of half-side `reach` round its spot from
+## `offset` (both from its centre): of SET_OUT_WAYS directions, the shortest way
+## to a place free for a circle of `radius` - in the room and clear of the walls,
+## columns and the chunks lying; the shortest of all when none is free.
+func _way_out(offset: Vector2, reach: float, radius: float, body: CharacterBody3D, space: PhysicsDirectSpaceState3D) -> Vector2:
+	var ways: Array[Vector2] = []
+	for k in SET_OUT_WAYS:
+		var direction := Vector2.from_angle(TAU * float(k) / float(SET_OUT_WAYS))
+		var along := INF
+		if absf(direction.x) > 0.001:
+			along = minf(along, (reach - signf(direction.x) * offset.x) / absf(direction.x))
+		if absf(direction.y) > 0.001:
+			along = minf(along, (reach - signf(direction.y) * offset.y) / absf(direction.y))
+		ways.append(offset + direction * maxf(along, 0.0))
+	ways.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_squared_to(offset) < b.distance_squared_to(offset))
+	var probe := SphereShape3D.new()
+	probe.radius = radius
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = probe
+	query.collision_mask = Layers.WORLD
+	query.collide_with_areas = false
+	query.collide_with_bodies = true
+	query.exclude = [body.get_rid()]
+	var arena := get_tree().get_first_node_in_group(Enemy.ARENA_GROUP) as Arena
+	for way in ways:
+		var spot := Vector3(at.x + way.x, 0.0, at.z + way.y)
+		if arena != null and arena.layout != null:
+			var local := arena.to_local(spot)
+			if not arena.layout.is_free(Vector2(local.x, local.z), radius):
+				continue
+		query.transform = Transform3D(Basis.IDENTITY, spot + Vector3.UP * (radius + 0.3))
+		if space.intersect_shape(query, 1).is_empty():
+			return way
+	return ways[0]
+
+
+## The radius of a body: an enemy's own, the hero's capsule.
+func _radius_of(body: CharacterBody3D) -> float:
+	if body is Enemy:
+		return (body as Enemy).body_radius
+	for child in body.get_children():
+		var collision := child as CollisionShape3D
+		if collision != null and collision.shape is CapsuleShape3D:
+			return (collision.shape as CapsuleShape3D).radius
+	return SET_OUT_REACH
 
 
 ## It lies in the way: a body of WORLD, and a block of the room for the routes.

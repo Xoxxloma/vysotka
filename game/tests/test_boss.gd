@@ -334,6 +334,56 @@ func test_the_cleaner_s_sweep_collapse_and_charge() -> bool:
 	return true
 
 
+## Rules §8в.16 (the author: the hero stuck in the stone): a chunk landing on
+## the hero, standing still, sets him out of its footprint - free to walk - and
+## by a wall not into the wall; a creep under one is set out too.
+func test_a_chunk_does_not_shut_the_hero_in() -> bool:
+	var boss := await _begin()
+	boss.become(Boss.CLEANER)
+	boss.global_position = AT + Vector3(-8.0, 0.0, -4.0)
+	var spots := [HERO, Vector3(11.0, 0.0, 6.0), Vector3(-6.0, 0.0, 7.6)]
+	for spot: Vector3 in spots:
+		_player.global_position = spot
+		_player.velocity = Vector3.ZERO
+		var chunk := BossChunk.new().setup(boss, spot, 0.3, 0.0, 1.5, 5.0)
+		_arena.add_child(chunk)
+		var waited := 0.0
+		while waited < 1.0 and not chunk.is_lying():
+			await physics_frames(1)
+			waited += 1.0 / 60.0
+		await physics_frames(2)
+		var half := chunk.radius * BossChunk.FOOTPRINT * 0.5
+		var off := _player.global_position - spot
+		check(chunk.is_lying() and (absf(off.x) >= half + 0.4 or absf(off.z) >= half + 0.4),
+			"§8в.16 set out of the stone from %s: %.2f, %.2f off" % [spot, off.x, off.z])
+		var room := _arena.layout.bounds().grow(-0.4 + 0.001)
+		var local := _arena.to_local(_player.global_position)
+		check(room.has_point(Vector2(local.x, local.z)), "§8в.16 not into the wall: %s" % _player.global_position)
+		var away := Vector3(off.x, 0.0, off.z).normalized()
+		check(not _player.test_move(_player.global_transform, away * 0.5), "§8в.16 free to walk away from %s" % spot)
+		chunk.queue_free()
+		await physics_frames(2)
+	var creep := (load("res://enemies/creep.tscn") as PackedScene).instantiate() as Enemy
+	creep.setup(null, null)
+	creep.position = Vector3(4.0, 0.0, -3.0)
+	add_node(creep)
+	await physics_frames(2)
+	var under := creep.global_position
+	var fallen := BossChunk.new().setup(boss, under, 0.3, 0.0, 1.2, 5.0)
+	_arena.add_child(fallen)
+	var left := 1.0
+	while left > 0.0 and not fallen.is_lying():
+		await physics_frames(1)
+		left -= 1.0 / 60.0
+	var gone := creep.global_position - under
+	var reach := 1.2 * BossChunk.FOOTPRINT * 0.5 + creep.body_radius
+	check(absf(gone.x) >= reach or absf(gone.z) >= reach, "§8в.16 a creep set out too: %.2f, %.2f" % [gone.x, gone.z])
+	fallen.queue_free()
+	creep.queue_free()
+	_end()
+	return true
+
+
 
 ## Task 7 (§7а.4), the concierge: her keys out and back (hit twice); her whistle
 ## (4-5 of her creeps, no more than 8 on the floor); her check of documents -
