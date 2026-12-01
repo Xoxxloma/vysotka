@@ -65,6 +65,8 @@ const CAPTION_CARRIED := "МОДУЛЬ: %s — поставишь перед б�
 const STREAM_SPAWNS := 2
 const STREAM_LOOT := 3
 const STREAM_TIER := 4
+## The boss's own choices of her personalities (Boss.seed_with, game-developer2).
+const STREAM_BOSS := 5
 const STREAM_DRUM := 10
 ## Task 6: the boss of the tier (game-developer2); while it is not there, the
 ## last room is an elite brute with its retinue.
@@ -538,8 +540,9 @@ func install_carried(module_id: StringName, chamber: int) -> bool:
 	if not _drum.can_install(chamber, module_id):
 		return false
 	_drum.install(chamber, module_id)
-	Events.module_resolved.emit(module_id, ACTION_INSTALL, chamber)
+	# Out of the hands before anyone hears of it: the corner reads them on the event.
 	run.carried.erase(module_id)
+	Events.module_resolved.emit(module_id, ACTION_INSTALL, chamber)
 	_scrap_carried_rest()
 	return true
 
@@ -553,10 +556,12 @@ func scrap_carried() -> bool:
 
 
 func _scrap_carried_rest() -> void:
-	for id in run.carried:
+	# Out of the hands first (QA: the corner kept them), then scrap, one by one.
+	var rest := run.carried.duplicate()
+	run.carried.clear()
+	for id in rest:
 		_add_scrap(roundi(TierRewards.tuned(&"reward/module_scrap")))
 		Events.module_resolved.emit(id, ACTION_SCRAP, -1)
-	run.carried.clear()
 	Events.drum_changed.emit()
 	_end_install()
 
@@ -668,6 +673,8 @@ func _start_tier_room() -> void:
 		_set_state(State.FIGHT)
 		room_started.emit(_room_info.duplicate())
 		_waves.start(waves, _arena, _player, run.rng(STREAM_SPAWNS))
+		if type == TierPlan.BOSS:
+			_seed_boss()
 	else:
 		_waves.stop()
 		_set_state(State.CLEARED)
@@ -696,6 +703,14 @@ func _boss_waves() -> Array:
 	for i in 4:
 		wave.append({"role": CREEP, "elite": false})
 	return [wave]
+
+
+## The boss chooses her personalities by the run's seed (game-developer2's
+## Boss.seed_with): the same seed, the same fight.
+func _seed_boss() -> void:
+	for enemy in _waves.get_enemies():
+		if is_instance_valid(enemy) and enemy.has_method(&"seed_with"):
+			enemy.call(&"seed_with", run.rng(STREAM_BOSS).randi())
 
 
 ## A rest of the tier (rules §8а.2): psychosis taken off, `tier/rest_heal`, the door open.

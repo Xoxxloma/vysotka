@@ -51,7 +51,7 @@ func cleanup() -> void:
 	tree.paused = false
 
 
-func _build(structure: int = 1) -> void:
+func _build(structure: int = 1, boss: PackedScene = null) -> void:
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
 	Tuning.set_value(&"run/structure", float(structure))
@@ -70,7 +70,7 @@ func _build(structure: int = 1) -> void:
 		B: StubEnemy.make_scene(B, "Громила"),
 		S: StubEnemy.make_scene(S, "Поддержка"),
 		T: StubEnemy.make_scene(T, "Стрелок"),
-		RunDirector.BOSS: StubEnemy.make_scene(RunDirector.BOSS, "Трёхликая"),
+		RunDirector.BOSS: boss if boss != null else StubEnemy.make_scene(RunDirector.BOSS, "Трёхликая"),
 	}
 	_director.setup(_arena, _player, _waves, scenes)
 	_rooms = []
@@ -82,9 +82,12 @@ func _build(structure: int = 1) -> void:
 	_director.room_started.connect(func(info: Dictionary) -> void: _rooms.append(info))
 	_director.doors_opened.connect(func(kinds: Array[StringName]) -> void: _doors.append(kinds))
 	_director.run_ended.connect(func(summary: Dictionary) -> void: _ended.append(summary))
-	Events.tier_room_started.connect(_on_tier_room)
-	Events.path_chosen.connect(_on_path)
-	Events.player_healed.connect(_on_healed)
+	if not Events.tier_room_started.is_connected(_on_tier_room):
+		Events.tier_room_started.connect(_on_tier_room)
+	if not Events.path_chosen.is_connected(_on_path):
+		Events.path_chosen.connect(_on_path)
+	if not Events.player_healed.is_connected(_on_healed):
+		Events.player_healed.connect(_on_healed)
 
 
 func _on_tier_room(info: Dictionary) -> void:
@@ -283,4 +286,28 @@ func test_in_the_vents_the_creeps_come_from_the_ways_nearest_the_hero() -> bool:
 		check(distance >= far_enough - 0.001, "never nearer than wave/entry_min_distance")
 		check(distance >= last - 0.001, "§8а.6 an ambush takes the nearest first: %.2f after %.2f" % [distance, last])
 		last = distance
+	return true
+
+
+## The boss chooses her personalities by the run's seed (Boss.seed_with,
+## game-developer2): the director gives her one from the run, the same for the
+## same seed.
+func test_the_boss_is_seeded_by_the_run() -> bool:
+	var seeds: Array[int] = []
+	var boss_scene: PackedScene = (load("res://tests/stubs/stub_seeded_boss.gd") as GDScript).call(&"make_boss_scene")
+	for attempt in 2:
+		_build(1, boss_scene)
+		var seeded: Array[int] = []
+		_director.begin(4242)
+		await physics_frames(3)
+		_director.run.room = _director.run.tier.size()
+		_director.call(&"_start_tier_room")
+		await physics_frames(2)
+		for enemy in _waves.get_enemies():
+			if enemy.has_method(&"seed_with"):
+				seeded.append(int(enemy.get(&"seeded")))
+		check_eq(seeded.size(), 1, "control: the boss came and was seeded")
+		if not seeded.is_empty():
+			seeds.append(seeded[0])
+	check(seeds.size() == 2 and seeds[0] == seeds[1] and seeds[0] != 0, "the same seed, the same boss: %s" % [seeds])
 	return true

@@ -262,3 +262,30 @@ func test_the_old_answers_work_on_the_choice() -> bool:
 	check(_director.leave(), "leave(): none put in")
 	check(_director.carried_modules().is_empty() and _director.state == RunDirector.State.CLEARED, "all scrap, the choice over")
 	return true
+
+
+## Rules §8а.18 (QA after slice 4): the corner of the modules carried is empty
+## as soon as the choice before the boss is made - none put in or one.
+func test_the_corner_empties_when_the_choice_is_made() -> bool:
+	for put_one: bool in [false, true]:
+		await _build()
+		var overlay := RunOverlay.new()
+		add_node(overlay)
+		overlay.bind(_director)
+		var free := _not_in_drum()
+		_director.run.carried = free.slice(0, 2)
+		Events.module_picked.emit(free[1])
+		check_eq(overlay.hud.get_carried().size(), 2, "control: two in the corner")
+		await _enter(TierPlan.REST_BOSS)
+		if put_one:
+			var chamber := -1
+			for index in _drum.drum.chamber_count():
+				if _drum.can_install(index, free[0]):
+					chamber = index
+					break
+			check(_director.install_carried(free[0], chamber), "one put in")
+		else:
+			check(_director.scrap_carried(), "none put in")
+		await frames(1)
+		check(overlay.hud.get_carried().is_empty(), "§8а.18 the corner empty after the choice (%s): %s" % ["one put in" if put_one else "none", overlay.hud.get_carried()])
+	return true

@@ -98,6 +98,9 @@ func test_no_more_than_three_attack_at_once() -> bool:
 
 
 func test_without_a_token_it_circles_to_the_back_and_feints_harmlessly() -> bool:
+	# What a test before may have left in the statics: the tokens held, the search's tick.
+	AttackTokens.clear()
+	Enemy._search_tick = -1
 	Tuning.add_modifier(SOURCE, &"ai/melee_tokens", Tuning.Op.SET, 0.0)
 	var hero := _hero(Vector3.FORWARD)
 	var creeps := _ring(3, 6.0, hero)
@@ -112,18 +115,28 @@ func test_without_a_token_it_circles_to_the_back_and_feints_harmlessly() -> bool
 			check(creep.state != Creep.State.WINDUP, "no token, no attack")
 	check_near(hero.health.hp, hp, "the feints do no damage")
 	check(feints > 0, "the creeps feint")
-	# Measured out of a feint: its hop takes a creep a metre nearer for a moment.
-	for i in 30:
-		var feinting := false
-		for creep in creeps:
-			feinting = feinting or creep.state == Creep.State.FEINT
-		if not feinting:
-			break
+	# Measured while circling only (a feint's hop takes a creep a metre nearer for
+	# a moment, and the next may follow at once): the median of 2 s of the CIRCLE
+	# state, never under 2.5 m for a moment's dip (QA, 6fdcf7d).
+	var distances: Array[float] = []
+	var fronts: Array[float] = []
+	for i in 120:
 		await physics_frames(1)
+		for creep in creeps:
+			if creep.state != Creep.State.CIRCLE:
+				continue
+			var offset := Enemy.flat(creep.global_position - hero.global_position)
+			distances.append(offset.length())
+			fronts.append(offset.normalized().dot(Vector3.FORWARD))
+	distances.sort()
+	fronts.sort()
+	check(not distances.is_empty(), "control: the creeps circle")
+	if not distances.is_empty():
+		var median := distances[distances.size() / 2]
+		check(median >= 3.0 and median <= 4.0, "§7.3 it circles 3-4 m away: the median %.2f m" % median)
+		check(distances[0] >= 2.5 and distances[-1] <= 4.6, "never nearer than 2.5 m or past 4.6 m while circling: %.2f-%.2f" % [distances[0], distances[-1]])
+		check(fronts[fronts.size() / 2] < 0.0, "behind the hero who looks along -Z, mostly: %.2f" % fronts[fronts.size() / 2])
 	for creep in creeps:
-		var offset := Enemy.flat(creep.global_position - hero.global_position)
-		check(offset.length() >= 2.4 and offset.length() <= 4.6, "it circles 3-4 m away: %.2f" % offset.length())
-		check(offset.normalized().dot(Vector3.FORWARD) < 0.0, "behind the hero who looks along -Z: %s" % offset)
 		check(creep.is_waiting_for_token(), "waiting for a token")
 	return true
 
