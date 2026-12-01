@@ -5,6 +5,8 @@ extends Node
 signal changed(hp: float, max_hp: float)
 signal damaged(hit: HitInfo)
 signal died(hit: HitInfo)
+## A hit came while invulnerable and did nothing (task 8: «Встречный» reads it).
+signal dodged(hit: HitInfo)
 
 @export var max_hp: float = 10.0
 
@@ -42,7 +44,10 @@ func reset() -> void:
 ## `hit.amount` or return false, and then the hit is absorbed. A `non_lethal`
 ## hit leaves at least NON_LETHAL_FLOOR hp; at that floor already it does nothing.
 func apply_hit(hit: HitInfo) -> bool:
-	if _dead or invulnerable or hit.amount <= 0.0:
+	if _dead or hit.amount <= 0.0:
+		return false
+	if invulnerable:
+		dodged.emit(hit)
 		return false
 	if pre_hit.is_valid() and not hit.true_damage:
 		var passed: Variant = pre_hit.call(hit)
@@ -74,6 +79,13 @@ func set_max_hp(value: float, heal_gain: bool = true) -> void:
 		hp += gain
 	hp = minf(hp, max_hp)
 	changed.emit(hp, max_hp)
+
+
+## A blow that would have landed but for the i-frames, from an attacker that
+## does not strike an invulnerable target at all (the creep's lunge): `dodged`.
+func note_dodged(hit: HitInfo) -> void:
+	if not _dead and invulnerable:
+		dodged.emit(hit)
 
 
 func heal(amount: float) -> void:

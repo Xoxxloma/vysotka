@@ -429,6 +429,20 @@ func _preset_numbers() -> bool:
 	return is_instance_valid(_controller) and not _controller.is_legacy()
 
 
+## A wave at `centre` (rules §8б.11, «Кинетик»): everyone within `radius`
+## takes `damage` and is pushed away at `push` m/s (by the hero, PlayerDamage).
+func wave_at(centre: Vector3, radius: float, damage: float, push: float, tag: StringName) -> void:
+	if not _player_alive():
+		return
+	for enemy in _targets():
+		var offset := _flat(enemy.global_position) - _flat(centre)
+		if offset.length() > radius:
+			continue
+		var away := _aim() if offset.length() < POINT_BLANK else offset.normalized()
+		_strike(enemy, damage, away, push, tag)
+	_ring(_flat(centre), radius, Palette.HERO, TRACE_SEC, 0.2)
+
+
 ## The wave of the steps: everyone within its radius hurt and thrown away; the
 ## brute thrown at its own speed whatever its weight.
 func _preset_wave() -> void:

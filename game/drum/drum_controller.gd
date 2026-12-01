@@ -33,6 +33,8 @@ signal module_cast(id: StringName)
 signal glitch_cast(tier: int)
 ## Q of steps 2 and 3: the hero is busy with the drum for `seconds` (ModuleEffects holds him).
 signal skip_locked(seconds: float)
+## setup() laid the drum of a new run (Augments starts over).
+signal started
 
 ## The preset whose numbers are on the knobs now (Q-15; DrumPresets.apply_numbers):
 ## a run of another preset puts its own at setup(), a run of the same one leaves
@@ -185,6 +187,7 @@ func setup(rng: RandomNumberGenerator) -> void:
 	_unseal_if_due(false)
 	_refresh_psychosis()
 	Events.drum_changed.emit()
+	started.emit()
 
 
 ## The rewards of task 8 work in a run of `preset` (rules §8б): `run/rewards`

@@ -17,6 +17,8 @@ extends CharacterBody3D
 
 ## The number of dash charges or its maximum changed (HUD pips).
 signal dash_charges_changed(current: int, maximum: int)
+## «Заслон» (task 8, rules §8б.11): armed or spent.
+signal screen_changed(ready: bool)
 ## teleport() moved the body: whoever depends on where the player stands lets go.
 signal teleported
 
@@ -93,6 +95,8 @@ var _dash_max_charges: int = 1
 ## Seconds collected toward the next charge.
 var _dash_recharge: float = 0.0
 
+## «Заслон» (rules §8б.11): the next hit is taken whole (Augments arms it).
+var _screen: bool = false
 ## Two independent reasons to be invulnerable; Health.invulnerable is their OR.
 var _dash_invulnerable: bool = false
 ## The dash has ended; its i-frames are dropped at the start of the next physics tick.
@@ -697,12 +701,35 @@ func _update_hurt_visual() -> void:
 	_body.material_override = material
 
 
+## «Заслон» (task 8, rules §8б.11): `ready` - the next hit is taken whole as a
+## charge of the casing is, with its i-frames, and spends it.
+func set_screen(ready: bool) -> void:
+	if _screen == ready:
+		return
+	_screen = ready
+	screen_changed.emit(ready)
+
+
+func has_screen() -> bool:
+	return _screen
+
+
+## The i-frames of a dash are on now (task 8, «Встречный»).
+func is_dash_invulnerable() -> bool:
+	return _dash_invulnerable
+
+
 ## Health.pre_hit: the casing absorbs the hit whole and spends a charge. The
 ## absorbed hit starts `player/casing_invuln` of i-frames (rules, section 4: two
 ## blows of one tick cost one charge), but it neither pushes nor counts as a hit taken
 ## (no Events.player_hit). Without a charge what the player takes is scaled
 ## before it lands. True damage never comes here.
 func _before_hit(hit: HitInfo) -> bool:
+	# «Заслон» first: the first hit of the room, as a charge of the casing.
+	if _screen:
+		set_screen(false)
+		_start_hurt_invulnerability(&"player/casing_invuln")
+		return false
 	if _casing > 0:
 		set_casing(_casing - 1)
 		_start_hurt_invulnerability(&"player/casing_invuln")

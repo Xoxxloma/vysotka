@@ -1,0 +1,287 @@
+## The passive augments of task 8 (rules §8б.11-12; names and lines in
+## ModuleDb.PASSIVE_ROWS): each works while a chamber of the rewards' drum holds
+## it (has()). Numbers are knobs `aug/<id>/...`. Bound by Stage.add_drum to the
+## drum, its effects and the hero, like ModuleEffects; time moves through
+## advance(), which _physics_process calls, so it stands while the tree is paused.
+##
+## - «Кинетик»: a wave where a dash starts (ModuleEffects.wave_at);
+## - «Сопло Кораблева»: for a while after a dash the hero runs and punches
+##   faster (Tuning modifiers; a new dash restarts the time, not adds);
+## - «Срыв Неверова»: after a shot of the cursed chamber the next fists' swings
+##   hurt twice, no time limit;
+## - «Пятилетка»: each active module's shot adds to the fists' damage for a
+##   while, up to a few times; a new shot renews the time of all;
+## - «Заслон»: the first hit on the hero in each room is taken whole
+##   (Player.set_screen), armed as a run starts and at every door;
+## - «Чапаев» (§8б.12: from the pushes there are - the third punch, the strike
+##   out of a dash, the modules): an enemy the hero sent flying faster than
+##   `aug/chapaev/min_speed` knocks down whom it runs into, as a thrown one
+##   does (§2.10), each once a flight; the brute is hurt, not knocked down;
+## - «Утилизатор»: an enemy the hero sent into the room's danger (the shaft,
+##   a hatch, the pit, the gallery's edge, the panel, the pipe, the barrel)
+##   dies there - the hero is healed;
+## - «Встречный»: a blow from close by (the brute and the boss too; no
+##   projectiles, no zones on the floor) that came during the i-frames of a
+##   dash stuns its striker.
+class_name Augments
+extends Node
+
+const TUNING: Dictionary[StringName, float] = {
+	&"aug/kinetic/radius": 2.5,
+	&"aug/kinetic/damage": 10.0,
+	&"aug/kinetic/push": 10.0,
+	&"aug/nozzle/sec": 2.0,
+	&"aug/nozzle/boost": 0.3,
+	&"aug/neverov_break/blows": 3.0,
+	&"aug/neverov_break/scale": 2.0,
+	&"aug/five_year/bonus": 0.1,
+	&"aug/five_year/sec": 4.0,
+	&"aug/five_year/max": 3.0,
+	&"aug/chapaev/min_speed": 6.0,
+	&"aug/chapaev/damage": 25.0,
+	&"aug/chapaev/push": 8.0,
+	&"aug/chapaev/down": 1.0,
+	&"aug/utilizer/heal": 5.0,
+	&"aug/counter/stun": 1.5,
+}
+
+## «Встречный»: a blow counts from a striker this far beyond its body.
+const COUNTER_REACH := 3.0
+## Hits of projectiles and zones on the floor: not a blow from close by.
+const RANGED_TAGS: Array[StringName] = [
+	Rivet.TAG, Rivet.SHIELD_TAG, BossKnife.KNIFE_TAG, BossKeysThrow.TAG, FireBottle.BOTTLE_TAG,
+	FirePuddle.FIRE_TAG, BossChunk.TAG, Boss.BOIL_PUDDLE_TAG, Boss.WET_TAG, Enemy.WALL_TAG,
+]
+
+const KINETIC := &"kinetic"
+const NOZZLE := &"nozzle"
+const NEVEROV_BREAK := &"neverov_break"
+const FIVE_YEAR := &"five_year"
+const SCREEN := &"screen"
+const CHAPAEV := &"chapaev"
+const UTILIZER := &"utilizer"
+const COUNTER := &"counter"
+
+## Sources of the Tuning modifiers each puts on.
+const NOZZLE_SOURCE := &"aug_nozzle"
+const BREAK_SOURCE := &"aug_neverov_break"
+const FIVE_YEAR_SOURCE := &"aug_five_year"
+const FISTS_DAMAGE := &"fists/damage_scale"
+
+var _controller: DrumController
+var _effects: ModuleEffects
+var _player: Node3D
+var _fists: Fists
+var _nozzle_left: float = 0.0
+var _break_left: int = 0
+var _five_year_left: float = 0.0
+var _five_year_stacks: int = 0
+## «Чапаев»: instance id of an enemy in flight -> the ids it has knocked down.
+var _flights: Dictionary[int, Dictionary] = {}
+
+
+func _ready() -> void:
+	for key: StringName in TUNING:
+		tune(key)
+
+
+func _exit_tree() -> void:
+	_clear()
+
+
+func _physics_process(delta: float) -> void:
+	advance(delta)
+
+
+## Whose augments these are: the drum, its effects (the wave) and the hero.
+func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -> void:
+	_controller = controller
+	_effects = effects
+	_player = player
+	_fists = player.get_node_or_null(^"WeaponMount/Fists") as Fists if player != null else null
+	if controller != null:
+		controller.started.connect(_on_run_started)
+		controller.module_cast.connect(_on_module_cast)
+		controller.glitch_cast.connect(_on_glitch)
+	if _fists != null:
+		_fists.swing_resolved.connect(_on_swing_resolved)
+	var health := player.get_node_or_null(^"Health") as Health if player != null else null
+	if health != null:
+		health.dodged.connect(_on_dodged)
+	Events.player_dashed.connect(_on_dashed)
+	Events.door_taken.connect(_on_door)
+	Events.enemy_died.connect(_on_enemy_died)
+
+
+## True while the rewards' drum holds the augment `id`.
+func has(id: StringName) -> bool:
+	return is_instance_valid(_controller) and _controller.rewards() and _controller.drum.module_ids().has(id)
+
+
+## Moves the times of the nozzle and the five-year plan; the flights of «Чапаев».
+func advance(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	_fly()
+	if _nozzle_left > 0.0:
+		_nozzle_left = maxf(_nozzle_left - delta, 0.0)
+		if _nozzle_left <= 0.0:
+			Tuning.remove_modifiers(NOZZLE_SOURCE)
+	if _five_year_left > 0.0:
+		_five_year_left = maxf(_five_year_left - delta, 0.0)
+		if _five_year_left <= 0.0:
+			_five_year_stacks = 0
+			Tuning.remove_modifiers(FIVE_YEAR_SOURCE)
+
+
+## Swings of Neverov's break left with double damage.
+func break_left() -> int:
+	return _break_left
+
+
+func five_year_stacks() -> int:
+	return _five_year_stacks
+
+
+func nozzle_left() -> float:
+	return _nozzle_left
+
+
+func tune(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
+func _clear() -> void:
+	_flights.clear()
+	_nozzle_left = 0.0
+	_break_left = 0
+	_five_year_left = 0.0
+	_five_year_stacks = 0
+	Tuning.remove_modifiers(NOZZLE_SOURCE)
+	Tuning.remove_modifiers(BREAK_SOURCE)
+	Tuning.remove_modifiers(FIVE_YEAR_SOURCE)
+
+
+func _on_run_started() -> void:
+	_clear()
+	_arm_screen()
+
+
+func _on_door(_kind: StringName) -> void:
+	_arm_screen()
+
+
+## «Заслон»: armed for the room ahead while the drum holds it.
+func _arm_screen() -> void:
+	if is_instance_valid(_player) and _player.has_method(&"set_screen"):
+		_player.call(&"set_screen", has(SCREEN))
+
+
+func _on_dashed() -> void:
+	if not is_instance_valid(_player):
+		return
+	if has(KINETIC) and is_instance_valid(_effects):
+		var at := Vector3(_player.global_position.x, 0.0, _player.global_position.z)
+		_effects.wave_at(at, tune(&"aug/kinetic/radius"), tune(&"aug/kinetic/damage"), tune(&"aug/kinetic/push"), KINETIC)
+	if has(NOZZLE):
+		# A new dash restarts the time; the boost is put on once.
+		if _nozzle_left <= 0.0:
+			var boost := 1.0 + maxf(tune(&"aug/nozzle/boost"), 0.0)
+			Tuning.add_modifier(NOZZLE_SOURCE, &"player/speed", Tuning.Op.MUL, boost)
+			Tuning.add_modifier(NOZZLE_SOURCE, &"fists/interval", Tuning.Op.MUL, 1.0 / boost)
+			Tuning.add_modifier(NOZZLE_SOURCE, &"fists/finisher_recovery", Tuning.Op.MUL, 1.0 / boost)
+		_nozzle_left = tune(&"aug/nozzle/sec")
+
+
+func _on_glitch(_tier: int) -> void:
+	if not has(NEVEROV_BREAK):
+		return
+	_break_left = roundi(tune(&"aug/neverov_break/blows"))
+	Tuning.remove_modifiers(BREAK_SOURCE)
+	if _break_left > 0:
+		Tuning.add_modifier(BREAK_SOURCE, FISTS_DAMAGE, Tuning.Op.MUL, tune(&"aug/neverov_break/scale"))
+
+
+## A swing of the fists (a punch or the strike out of a dash) has landed: its
+## damage was taken already, so the break counts it after.
+func _on_swing_resolved(_hits: int, _kills: int) -> void:
+	if _break_left <= 0:
+		return
+	_break_left -= 1
+	if _break_left <= 0:
+		Tuning.remove_modifiers(BREAK_SOURCE)
+
+
+## «Чапаев»: each enemy the hero sent flying fast knocks down the ones it touches.
+func _fly() -> void:
+	if not has(CHAPAEV) or not is_instance_valid(_player):
+		_flights.clear()
+		return
+	var min_speed := tune(&"aug/chapaev/min_speed")
+	var enemies := get_tree().get_nodes_in_group(Enemy.GROUP)
+	for node in enemies:
+		var flyer := node as Enemy
+		if flyer == null:
+			continue
+		var id := flyer.get_instance_id()
+		var speed := flyer.knockback_velocity().length()
+		if flyer.health == null or flyer.health.is_dead() or flyer.is_held() or flyer.is_thrown() \
+				or speed < min_speed or flyer.pushed_by() != _player:
+			_flights.erase(id)
+			continue
+		if not _flights.has(id):
+			_flights[id] = {}
+		var struck: Dictionary = _flights[id]
+		var direction := flyer.knockback_velocity().normalized()
+		for other_node in enemies:
+			var other := other_node as Enemy
+			if other == null or other == flyer or struck.has(other.get_instance_id()):
+				continue
+			if other.health == null or other.health.is_dead() or other.is_held() or other.is_thrown():
+				continue
+			var gap := Vector2(other.global_position.x - flyer.global_position.x, other.global_position.z - flyer.global_position.z).length()
+			if gap > flyer.body_radius + other.body_radius + Enemy.THROW_HIT_MARGIN:
+				continue
+			struck[other.get_instance_id()] = true
+			other.hurtbox.take_hit(PlayerDamage.hit(tune(&"aug/chapaev/damage"), HitInfo.KIND_THROW, _player, direction, tune(&"aug/chapaev/push"), CHAPAEV))
+			if not other.stops_thrown() and not other.health.is_dead():
+				other.stun(tune(&"aug/chapaev/down"))
+
+
+## «Утилизатор»: the room's danger took an enemy the hero sent there.
+func _on_enemy_died(_enemy: Node3D, hit: HitInfo) -> void:
+	if not has(UTILIZER) or not is_instance_valid(_player) or hit == null:
+		return
+	if hit.tag != Enemy.SHAFT_TAG and not EnvTarget.is_env_tag(hit.tag):
+		return
+	if hit.source != _player or not [HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM].has(hit.kind):
+		return
+	var health := _player.get_node_or_null(^"Health") as Health
+	if health != null:
+		health.heal(tune(&"aug/utilizer/heal"))
+
+
+## «Встречный»: a blow from close by went through the i-frames of a dash.
+func _on_dodged(hit: HitInfo) -> void:
+	if not has(COUNTER) or not is_instance_valid(_player) or hit == null:
+		return
+	if not _player.has_method(&"is_dash_invulnerable") or not _player.call(&"is_dash_invulnerable"):
+		return
+	var striker := hit.source as Enemy
+	if striker == null or striker.health == null or striker.health.is_dead() or RANGED_TAGS.has(hit.tag):
+		return
+	if EnvTarget.is_env_tag(hit.tag) or hit.kind == HitInfo.KIND_GLITCH or hit.kind == HitInfo.KIND_DRUM:
+		return
+	var gap := Vector2(striker.global_position.x - _player.global_position.x, striker.global_position.z - _player.global_position.z).length()
+	if gap > striker.body_radius + COUNTER_REACH:
+		return
+	striker.stun(tune(&"aug/counter/stun"))
+
+
+func _on_module_cast(_id: StringName) -> void:
+	if not has(FIVE_YEAR):
+		return
+	_five_year_stacks = mini(_five_year_stacks + 1, maxi(roundi(tune(&"aug/five_year/max")), 1))
+	_five_year_left = tune(&"aug/five_year/sec")
+	Tuning.remove_modifiers(FIVE_YEAR_SOURCE)
+	Tuning.add_modifier(FIVE_YEAR_SOURCE, FISTS_DAMAGE, Tuning.Op.MUL, 1.0 + tune(&"aug/five_year/bonus") * _five_year_stacks)

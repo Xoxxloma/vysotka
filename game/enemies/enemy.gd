@@ -545,6 +545,12 @@ func knockback_velocity() -> Vector3:
 	return _knockback
 
 
+## Who sent the enemy flying with the last push that had a knockback (task 8,
+## «Чапаев»: the hero's pushes only); null when nobody did.
+func pushed_by() -> Node:
+	return _push_source if is_instance_valid(_push_source) else null
+
+
 func clear_knockback() -> void:
 	_knockback = Vector3.ZERO
 
