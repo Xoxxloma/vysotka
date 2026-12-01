@@ -280,6 +280,8 @@ func setup(controller: DrumController, player: Node3D) -> void:
 func cast(id: StringName) -> void:
 	if not _player_alive():
 		return
+	# Task 5 (rules §2а): a module breaks the small things by the hero.
+	Breakables.module_blast(self, _player.global_position, Breakables.MODULE_REACH)
 	if _preset_numbers():
 		match id:
 			&"wave":

@@ -193,6 +193,8 @@ var _thrower: Node
 var _last_kind: StringName = HitInfo.KIND_MELEE
 var _last_source: Node
 var _fallen: bool = false
+## The flight being flown broke a cover: it ends on it with the bonus (rules §2а.3).
+var _through_cover: bool = false
 ## The push being taken has already slammed the enemy into a wall: one slam a push.
 var _slam_spent: bool = false
 ## The kind and the source of the hit that pushed the enemy last: its wall slam is theirs.
@@ -1015,6 +1017,9 @@ func _follow_holder() -> void:
 ## One tick of the flight of a thrown enemy.
 func _fly(delta: float) -> void:
 	var step := minf(tune(&"throw/speed") * delta, _throw_left)
+	# Task 5 (rules §2а.3): the small things on the way break, the flight goes on.
+	var small: Array[StringName] = [Breakable.SMALL]
+	Breakables.break_near(self, global_position + _throw_direction * step, body_radius + 0.1, small, Breakable.CAUSE_THROW)
 	velocity = _throw_direction * (step / delta)
 	move_and_slide()
 	_keep_on_floor()
@@ -1033,8 +1038,16 @@ func _fly(delta: float) -> void:
 	var stopped := _strike_on_the_way()
 	for index in get_slide_collision_count():
 		# The floor under the feet is not a wall.
-		if absf(get_slide_collision(index).get_normal().y) < 0.5:
-			stopped = true
+		var collision := get_slide_collision(index)
+		if absf(collision.get_normal().y) >= 0.5:
+			continue
+		# Task 5 (rules §2а.3): thrown through a table - the cover breaks and the
+		# flight ends on it, with the bonus; a small thing breaks, the flight goes on.
+		var broke := Breakables.throw_ends_at(self, collision.get_collider(), Breakable.CAUSE_THROW)
+		if broke == Breakable.SMALL:
+			continue
+		_through_cover = _through_cover or broke == Breakable.COVER
+		stopped = true
 	if stopped or _throw_left <= 0.0001:
 		_land()
 
@@ -1064,12 +1077,22 @@ func _strike_on_the_way() -> bool:
 
 
 ## The end of a flight: the thrown enemy takes its own damage and lies for a while.
+## Thrown through a cover (rules §2а.3): the damage `break/throw_bonus` times,
+## and `break/throw_stun` more on the ground; the ones struck on the way had theirs.
 func _land() -> void:
 	_thrown = false
 	_restore_body()
-	hurtbox.take_hit(PlayerDamage.hit(tune(&"throw/damage"), HitInfo.KIND_THROW, _thrower, _throw_direction, 0.0))
+	var through := _through_cover
+	_through_cover = false
+	var amount := tune(&"throw/damage") * (Breakables.tuned(&"break/throw_bonus") if through else 1.0)
+	hurtbox.take_hit(PlayerDamage.hit(amount, HitInfo.KIND_THROW, _thrower, _throw_direction, 0.0))
 	if not health.is_dead():
-		stun(tune(&"throw/knockdown"))
+		stun(tune(&"throw/knockdown") + (Breakables.tuned(&"break/throw_stun") if through else 0.0))
+
+
+## True when the last flight ended on a cover it broke (rules §2а.3), till it lands.
+func is_through_cover() -> bool:
+	return _through_cover
 
 
 ## Rules §2.15: knocked into a wall or an obstacle (a `world` body; not the edge
@@ -1090,6 +1113,10 @@ func _check_wall_slam(pushed: Vector3) -> void:
 			continue
 		normal = normal.normalized()
 		if -pushed.dot(normal) >= threshold:
+			# Task 5 (rules §2а.6): the wall's blow is a bearing thing's only; a
+			# cover or a small thing knocked into breaks instead, no slam.
+			if Breakables.throw_ends_at(self, wall, Breakable.CAUSE_KNOCK) != &"":
+				return
 			_slam_into_wall(normal)
 			return
 

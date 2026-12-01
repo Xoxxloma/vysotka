@@ -526,7 +526,16 @@ func _may_charge(distance: float) -> bool:
 	if tune(&"brute/charge_length") <= 0.0 or tune(&"brute/charge_speed") <= 0.0:
 		return false
 	return distance > tune(&"brute/charge_min_range") and _charge_cooldown_left <= 0.0 \
-			and has_clear_line(target.global_position)
+			and charge_line_clear(target.global_position)
+
+
+## A clear line for a charge: what breaks is no wall to it (rules §2а.4).
+func charge_line_clear(point: Vector3) -> bool:
+	var query := PhysicsRayQueryParameters3D.create(
+		Vector3(global_position.x, EYE_HEIGHT, global_position.z), Vector3(point.x, EYE_HEIGHT, point.z), Layers.WORLD
+	)
+	query.exclude = Breakables.bodies(self)
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
 func _charge_half_width() -> float:
@@ -543,6 +552,9 @@ func _free_run(from: Vector3, direction: Vector3, limit: float) -> float:
 	query.transform = Transform3D(Basis.IDENTITY, Vector3(from.x, body_radius + CHARGE_FLOOR_GAP, from.z))
 	query.motion = direction * limit
 	query.collision_mask = Layers.WORLD | Layers.RAIL
+	# Task 5 (rules §2а.4): it breaks through the covers and the small things:
+	# only what bears ends its run.
+	query.exclude = Breakables.bodies(self)
 	var share := get_world_3d().direct_space_state.cast_motion(query)
 	if share.is_empty():
 		return limit
@@ -595,6 +607,9 @@ func _run(delta: float) -> void:
 	var moved := here.distance_to(_charge_last_at)
 	_charge_last_at = here
 	_charge_travelled += moved
+	# Task 5 (rules §2а.4): the covers and the small things in its way break, the
+	# hazards go off; the run goes on, unstunned.
+	Breakables.charge_through(self, here, body_radius + CHARGE_REACH)
 	var wall := _wall_met()
 	if wall.is_finite():
 		_crash(wall)
@@ -622,6 +637,11 @@ func _wall_met() -> Vector3:
 		if normal.length_squared() < 0.25:
 			continue
 		if normal.normalized().dot(_charge_direction) <= -0.5:
+			# A thing that breaks is broken through, not run into (rules §2а.4).
+			var thing := Breakables.of_body(self, body)
+			if thing != null:
+				thing.break_now(Breakable.CAUSE_CHARGE)
+				continue
 			return collision.get_position()
 	return Vector3.INF
 

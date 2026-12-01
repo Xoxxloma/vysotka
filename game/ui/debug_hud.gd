@@ -74,6 +74,11 @@ const MAIN_KEYS: Array = [
 	["Телеграфы", [
 		[&"telegraph/fill_alpha", "заливка зон атак"],
 	]],
+	["Разрушаемость", [
+		[&"break/cover_hits", "укрытие: тяжёлых ударов"], [&"break/throw_bonus", "бросок в укрытие: урон ×"],
+		[&"break/throw_stun", "бросок в укрытие: оглушение"], [&"break/debris_sec", "обломки: секунд"],
+		[&"break/debris_max", "обломки: не больше"],
+	]],
 ]
 
 ## Whether the panel is open. Static, so it survives a scene reload: a restart in

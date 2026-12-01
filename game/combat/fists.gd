@@ -326,6 +326,10 @@ func _strike(aim: Vector3, damage: float, knockback: float, tag: StringName) -> 
 			if hurtbox.health != null and hurtbox.health.is_dead():
 				kills += 1
 			hit_landed.emit(hurtbox, hit)
+	# Task 5 §3 (rules §2а): the things of the room in the arc take the blow too:
+	# a small one breaks at any, a cover only at a heavy one - the third of a
+	# series or the strike out of a dash. No hit-stop, no break in the series.
+	Breakables.strike_arc(self, origin, aim, reach, half_arc, tag == FINISHER_TAG or tag == DASH_STRIKE_TAG)
 	return Vector2i(hits, kills)
 
 

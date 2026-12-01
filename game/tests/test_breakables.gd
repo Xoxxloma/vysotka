@@ -1,0 +1,271 @@
+## Task 5 §3 (rules §2а), the things that break, slice (а): the hero's blows. A
+## small thing breaks at any blow; a cover takes `break/cover_hits` (3) heavy
+## ones - the third of a series, the strike out of a dash - and none of the rest
+## of a series; the hero's dash breaks the small things he runs through. Broken:
+## out of the way (Arena.break_obstacle), its look sunk (or the broken model),
+## 3-6 pieces of debris gone after `break/debris_sec`, never more than
+## `break/debris_max`, a decal of splinters, Events.thing_broken; a bearing
+## obstacle never breaks.
+extends TestCase
+
+const PLAYER_SCENE := preload("res://player/player.tscn")
+const HERO := Vector3(0.0, 0.0, 6.0)
+## A table across the room ahead of the hero (-Z), a stool by it, a column.
+const TABLE := Rect2(-1.0, 3.6, 2.0, 0.8)
+const STOOL := Rect2(3.0, 3.8, 0.5, 0.5)
+const COLUMN := Rect2(-4.0, 3.6, 0.8, 0.8)
+
+var _arena: Arena
+var _broken: Array = []
+
+
+func cleanup() -> void:
+	super.cleanup()
+	for key: StringName in Breakables.TUNING:
+		Tuning.set_value(key, Breakables.TUNING[key])
+	if Events.thing_broken.is_connected(_on_broken):
+		Events.thing_broken.disconnect(_on_broken)
+
+
+func _begin() -> void:
+	for key: StringName in Breakables.TUNING:
+		Tuning.set_value(key, Breakables.TUNING[key])
+	var layout := RoomLayout.new()
+	layout.id = &"breakables_room"
+	layout.size = Vector2(24.0, 18.0)
+	layout.player_spawn = Vector2(HERO.x, HERO.z)
+	layout.obstacles = [TABLE, STOOL, COLUMN] as Array[Rect2]
+	layout.obstacle_breaks = [RoomLayout.BREAK_COVER, RoomLayout.BREAK_SMALL, RoomLayout.BREAK_BEARING] as Array[StringName]
+	_arena = Arena.new()
+	_arena.layout = layout
+	add_node(_arena)
+	_broken.clear()
+	Events.thing_broken.connect(_on_broken)
+
+
+func _on_broken(thing: Node3D, break_class: StringName, cause: StringName) -> void:
+	_broken.append([thing, break_class, cause])
+
+
+func _thing(index: int) -> Breakable:
+	for thing in Breakables.of(_arena):
+		if thing.index == index:
+			return thing
+	return null
+
+
+## The hero's blow from just south of `rect`, facing it.
+func _blow(rect: Rect2, heavy: bool) -> int:
+	var origin := Vector3(rect.get_center().x, 1.0, rect.end.y + 0.6)
+	return Breakables.strike_arc(_arena, origin, Vector3.FORWARD, 1.2, deg_to_rad(60.0), heavy)
+
+
+func test_the_room_s_things_that_break_are_its_small_ones_and_covers() -> bool:
+	_begin()
+	await physics_frames(2)
+	check(_thing(0) != null and _thing(0).break_class == Breakable.COVER, "§2а the table: a cover")
+	check(_thing(1) != null and _thing(1).break_class == Breakable.SMALL, "§2а the stool: a small thing")
+	check(_thing(2) == null, "§2а the column bears: it never breaks")
+	check_eq(_thing(0).hits_left(), 3, "§2а a cover takes 3 heavy blows")
+	return true
+
+
+func test_a_cover_takes_three_heavy_blows_and_none_of_a_series() -> bool:
+	_begin()
+	await physics_frames(2)
+	var table := _thing(0)
+	var body := _arena.get_node(^"Geometry/Obstacle0") as CollisionObject3D
+	for i in 5:
+		_blow(TABLE, false)
+	check(not table.is_broken() and table.hits_left() == 3, "§2а the blows of a series do not take it")
+	_blow(TABLE, true)
+	_blow(TABLE, true)
+	check(not table.is_broken() and table.hits_left() == 1, "two heavy ones: one left")
+	check(body.collision_layer != 0, "control: still in the way")
+	check_eq(_blow(TABLE, true), 1, "the third breaks it")
+	check(table.is_broken(), "broken")
+	check(_arena.layout.is_broken(0) and body.collision_layer == 0, "§2а.2 out of the way: a body, a shot go through (Arena.break_obstacle)")
+	check_eq(_broken.size(), 1, "Events.thing_broken once")
+	if _broken.size() == 1:
+		check(_broken[0][0] == table and _broken[0][1] == Breakable.COVER and _broken[0][2] == Breakable.CAUSE_HIT, "the table, a cover, by a blow: %s" % [_broken[0]])
+	var debris := Breakables.debris_count(_arena)
+	check(debris >= 5 and debris <= 6, "§2а.1 a cover: 5-6 pieces of debris, %d" % debris)
+	check(table.decal() != null and table.decal().is_inside_tree(), "§2а.1 a decal of splinters on the floor")
+	_blow(TABLE, true)
+	check_eq(_broken.size(), 1, "broken stays broken: no second break")
+	return true
+
+
+func test_a_small_thing_breaks_at_any_blow_without_a_hit_stop() -> bool:
+	_begin()
+	await physics_frames(2)
+	var stops: Array[float] = []
+	var on_stop := func(seconds: float) -> void: stops.append(seconds)
+	Events.hit_stop_requested.connect(on_stop)
+	check_eq(_blow(STOOL, false), 1, "§2а a small thing: any blow")
+	Events.hit_stop_requested.disconnect(on_stop)
+	check(_thing(1).is_broken(), "the stool is broken")
+	check(stops.is_empty(), "§2а.9 no hit-stop for a small thing")
+	var debris := Breakables.debris_count(_arena)
+	check(debris >= 3 and debris <= 4, "3-4 pieces of debris, %d" % debris)
+	return true
+
+
+func test_debris_is_gone_after_its_seconds_and_never_more_than_its_most() -> bool:
+	_begin()
+	Tuning.set_value(&"break/debris_sec", 0.5)
+	Tuning.set_value(&"break/debris_max", 4.0)
+	await physics_frames(2)
+	_blow(STOOL, false)
+	_thing(0).break_now(Breakable.CAUSE_HIT)
+	check(Breakables.debris_count(_arena) <= 4, "§2а.1 never more than break/debris_max: %d" % Breakables.debris_count(_arena))
+	await seconds(0.7)
+	check_eq(Breakables.debris_count(_arena), 0, "§2а.1 gone after break/debris_sec")
+	check(_thing(0).decal() != null, "the decal stays")
+	return true
+
+
+func test_the_broken_look_is_sunk_while_there_is_no_broken_model() -> bool:
+	_begin()
+	await physics_frames(2)
+	var table := _thing(0)
+	if table.look == null:
+		check(true, "a room without the art: nothing to sink")
+		return true
+	var parts := Breakable.parts_of(table.look)
+	var heights: Array[float] = []
+	for part in parts:
+		heights.append(part.scale.y)
+	table.break_now(Breakable.CAUSE_HIT)
+	for i in parts.size():
+		var part := parts[i]
+		var swapped := part.get_parent().get_node_or_null(NodePath("%sBroken" % part.name)) != null
+		check(swapped or part.scale.y < heights[i] * 0.6, "%s: the broken model or sunk" % part.name)
+	return true
+
+
+func test_a_broken_model_stands_where_the_whole_one_stood() -> bool:
+	var whole := AABB(Vector3(-0.5, 0.0, -0.3), Vector3(1.0, 0.8, 0.6))
+	var broken := AABB(Vector3(-1.2, -0.1, -0.5), Vector3(2.0, 0.4, 1.2))
+	var at := Transform3D(Basis(Vector3.UP, 0.7).scaled(Vector3.ONE * 1.5), Vector3(3.0, 0.2, -1.0))
+	var placed := Breakable.broken_transform(at, whole, broken)
+	var whole_foot := at * Vector3(0.0, 0.0, 0.0)
+	var broken_foot := placed * Vector3(broken.get_center().x, broken.position.y, broken.get_center().z)
+	check(broken_foot.is_equal_approx(whole_foot), "its bottom and centre where the whole one's were: %s %s" % [broken_foot, whole_foot])
+	check_near(placed.basis.get_scale().x, 1.5 * 1.0 / 2.0, "as wide as the whole one", 0.001)
+	return true
+
+
+func test_a_thing_of_a_kit_breaks_alone_and_with_what_it_stands_on() -> bool:
+	_begin()
+	await physics_frames(2)
+	# A cup on the table and a bottle on the floor: small things of a kit.
+	var holder := _arena.get_node_or_null(^"Look/Obstacle0") as Node3D
+	if holder == null:
+		holder = Node3D.new()
+		holder.name = "Obstacle0"
+		var look := Node3D.new()
+		look.name = RoomLook.LOOK_NAME
+		_arena.add_child(look)
+		look.add_child(holder)
+	var cup := _item(Vector3(TABLE.get_center().x, 0.85, TABLE.get_center().y))
+	holder.add_child(cup)
+	cup.global_position = Vector3(TABLE.get_center().x, 0.85, TABLE.get_center().y)
+	var bottle := _item(Vector3.ZERO)
+	_arena.add_child(bottle)
+	bottle.global_position = Vector3(6.0, 0.1, 0.0)
+	Breakables.build(_arena)
+	await physics_frames(2)
+	var items := Breakables.of(_arena).filter(func(thing: Breakable) -> bool: return thing.index < 0)
+	check_eq(items.size(), 2, "§2а the small things of a kit break too")
+	var by_bottle := Breakables.strike_arc(_arena, Vector3(6.0, 1.0, 0.8), Vector3.FORWARD, 1.2, deg_to_rad(60.0), false)
+	check_eq(by_bottle, 1, "the bottle at a blow")
+	_thing(0).break_now(Breakable.CAUSE_HIT)
+	var cup_thing: Breakable = null
+	for thing in items:
+		if thing.look == cup:
+			cup_thing = thing
+	check(cup_thing != null and cup_thing.is_broken(), "the cup on the table broke with it")
+	return true
+
+
+func _item(_at: Vector3) -> Node3D:
+	var item := Node3D.new()
+	item.name = "Cup"
+	item.add_to_group(&"breakable")
+	item.set_meta(&"break_class", Breakable.SMALL)
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.2, 0.2, 0.2)
+	mesh.mesh = box
+	item.add_child(mesh)
+	return item
+
+
+## The hero's blows through the fists: a punch of a series leaves a cover be, the
+## finisher and the strike out of a dash count.
+func test_the_fists_strike_the_things_in_their_arc() -> bool:
+	_begin()
+	var player := PLAYER_SCENE.instantiate() as Player
+	add_node(player)
+	player.teleport(Vector3(TABLE.get_center().x, 0.0, TABLE.end.y + 0.7))
+	player.set_aim_override(Vector3.FORWARD)
+	await physics_frames(5)
+	var fists := player.get_node(^"WeaponMount/Fists") as Fists
+	var table := _thing(0)
+	fists.call(&"_strike", Vector3.FORWARD, 10.0, 0.0, &"")
+	check_eq(table.hits_left(), 3, "a punch of a series: the cover stands")
+	fists.call(&"_strike", Vector3.FORWARD, 10.0, 0.0, Fists.FINISHER_TAG)
+	fists.call(&"_strike", Vector3.FORWARD, 10.0, 0.0, Fists.DASH_STRIKE_TAG)
+	check_eq(table.hits_left(), 1, "the finisher and the strike out of a dash: heavy")
+	return true
+
+
+func test_the_hero_s_dash_breaks_the_small_things_he_runs_through() -> bool:
+	_begin()
+	var player := PLAYER_SCENE.instantiate() as Player
+	add_node(player)
+	player.teleport(Vector3(STOOL.get_center().x, 0.0, STOOL.end.y + 2.0))
+	player.set_aim_override(Vector3.FORWARD)
+	await physics_frames(70)
+	check(not _thing(1).is_broken(), "control: whole before the dash")
+	await physics_frames(1)
+	Input.action_press(&"dash")
+	await physics_frames(2)
+	Input.action_release(&"dash")
+	await seconds(0.5)
+	check(_thing(1).is_broken(), "§2а the dash breaks a small thing")
+	if not _broken.is_empty():
+		check_eq(_broken[0][2], Breakable.CAUSE_DASH, "by the dash")
+	check(not _thing(0).is_broken(), "never a cover")
+	return true
+
+
+## A part that wears a prop with a broken model is swapped for it, standing where
+## it stood; one already broken (its meta *_broken) or saying nothing is not.
+func test_a_part_wearing_a_prop_is_swapped_for_its_broken_model() -> bool:
+	var holder := Node3D.new()
+	add_node(holder)
+	var item := Node3D.new()
+	item.set_meta(&"prop", "stool")
+	holder.add_child(item)
+	var model := Node3D.new()
+	model.name = "Model"
+	model.set_meta(&"prop", "stool")
+	model.position = Vector3(0.1, 0.0, 0.2)
+	item.add_child(model)
+	check(Breakable.model_of(item) == model, "the model, deepest first: what is drawn")
+	check_eq(Breakable.prop_of(model), "stool", "its prop by its meta")
+	var broken := Node3D.new()
+	broken.set_meta(&"prop", "stool_broken")
+	check_eq(Breakable.prop_of(broken), "", "already broken: nothing to swap")
+	check_eq(Breakable.prop_of(Node3D.new()), "", "saying nothing: nothing to swap")
+	if ObstacleLook.scene_of("stool_broken") == null:
+		check(true, "no broken stool in this clone: the stand-in is tested above")
+		return true
+	var thing := Breakable.new().setup(Breakable.SMALL, -1, Rect2(-0.3, -0.3, 0.6, 0.6), holder, null)
+	add_node(thing)
+	thing.break_now(Breakable.CAUSE_HIT)
+	var swapped := item.get_node_or_null(NodePath("%sBroken" % model.name)) as Node3D
+	check(swapped != null and not model.visible, "the broken stool in its place, the whole one hidden")
+	return true

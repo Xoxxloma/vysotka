@@ -87,6 +87,8 @@ var _jet_clock: float = 0.0
 var _jet_next: float = 0.0
 var _jet_mark: Telegraph
 var _steam: SteamJet
+## Task 5 (rules §2а): heavy blows left before it breaks and goes off; -1 not counted yet.
+var _hits_left: int = -1
 var _burst: MeshInstance3D
 var _body: Node3D
 var _edge: Node3D
@@ -185,6 +187,54 @@ func spent_left() -> float:
 ## True while its idle effect shows: it works.
 func is_live() -> bool:
 	return is_ready()
+
+
+## Task 5 (rules §2а): a hazard breaks as a cover does - `break/cover_hits`
+## heavy blows, an enemy thrown into it, the brute's charge - and goes off: the
+## barrel blows up (§2.18), the pipe jets now (§2.17), the panel discharges
+## (§2.16). A hatch and an edge never break. True while it can.
+func is_breakable() -> bool:
+	return (kind == KIND_PANEL or kind == KIND_PIPE or kind == KIND_BARREL) and is_ready()
+
+
+## Heavy blows left before it breaks; 0 when it cannot now.
+func hits_left() -> int:
+	if not is_breakable():
+		return 0
+	return _hits_left if _hits_left > 0 else Breakable.cover_hits()
+
+
+## A blow of the hero's: only a heavy one counts. True when it went off.
+func strike(heavy: bool, cause: StringName = &"hit") -> bool:
+	if not heavy or not is_breakable():
+		return false
+	_hits_left = hits_left() - 1
+	if _hits_left > 0:
+		return false
+	go_off(cause)
+	return true
+
+
+## Broken: it goes off with its own blow, as when an enemy is thrown into it,
+## on everyone in its reach - whoever broke it too (rules §2а.10: the brute
+## charging into a panel takes its shock, the hero who punched a barrel open
+## its blast).
+func go_off(cause: StringName) -> void:
+	if not is_breakable():
+		return
+	_hits_left = -1
+	match kind:
+		KIND_BARREL:
+			_explode(HitInfo.KIND_AREA, null)
+		KIND_PIPE:
+			_spent_left = tuned(&"env/recharge")
+			set_jet_clock(tuned(&"env/pipe_hiss"))
+			_burst_left = BURST_SEC
+		KIND_PANEL:
+			_spent_left = tuned(&"env/recharge")
+			_shock(null)
+			_burst_left = BURST_SEC
+	Events.thing_broken.emit(self, &"hazard", cause)
 
 
 ## The pipe hisses: its jet comes next.

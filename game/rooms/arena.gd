@@ -109,6 +109,8 @@ func build(new_layout: RoomLayout) -> void:
 	EntryPoints.build(self, _geometry)
 	# The look of the art bible over what was just built (D-037); grey without the art.
 	RoomLook.dress(self)
+	# The things that break (task 5 §3, game-developer): over their looks.
+	Breakables.build(self)
 
 
 ## The doors of this room, closed until somebody opens them, in the order of RoomLayout.doors.
