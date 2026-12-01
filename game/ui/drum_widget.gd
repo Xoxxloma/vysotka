@@ -68,7 +68,8 @@ const CHAMBER_SHARE := 0.4
 const RING_SHARE := 0.95
 const RING_WIDTH_SHARE := 0.06
 ## Height kept under the circle for the install mark, as a share of the height.
-const MARK_SHARE := 0.12
+## The mark wraps to two lines in the narrower widget (after 0d5d4fd).
+const MARK_SHARE := 0.22
 
 var _controller: DrumController
 var _chambers: Array[Panel] = []
@@ -98,7 +99,9 @@ var _laid_count: int = Drum.CHAMBERS
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	custom_minimum_size = Vector2(240.0, 272.0)
+	# A third smaller than it was (240 x 272): the circle covered the corner of the
+	# field (the critic, after 0d5d4fd: a pipe's telegraph under it in the kitchen).
+	custom_minimum_size = Vector2(160.0, 182.0)
 	# Nothing to show until a controller is bound.
 	visible = false
 
@@ -126,7 +129,9 @@ func _ready() -> void:
 	_misfire.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_misfire.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(_misfire)
-	_mark = UiStyle.label(INSTALL_USED_TEXT, UiStyle.FONT_SMALL, UiStyle.COLOR_WARN)
+	# Two lines: the words one under the other fit the narrower widget.
+	_mark = UiStyle.label(INSTALL_USED_TEXT.replace(" ", "
+"), UiStyle.FONT_SMALL, UiStyle.COLOR_WARN)
 	_mark.name = "InstallMark"
 	_mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

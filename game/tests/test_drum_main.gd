@@ -51,6 +51,9 @@ func _on_denied() -> void:
 func _main(run_seed: int) -> Node:
 	# The drum as it was before the presets (drum/preset -1): these are its tests.
 	Tuning.set_value(&"drum/preset", -1.0)
+	# Q-15: the old numbers on the knobs now; the test's own values stand after this.
+	DrumPresets.apply_numbers(DrumPresets.LEGACY)
+	DrumController.numbers_of = DrumPresets.LEGACY
 	_reset_knobs()
 	var main_script: GDScript = load("res://main.gd")
 	main_script.set(&"pending_seed", run_seed)
@@ -69,6 +72,9 @@ func _press(action: StringName) -> void:
 func _started_controller() -> DrumController:
 	# The drum as it was before the presets (rules §3а: drum/preset -1): these are its tests.
 	Tuning.set_value(&"drum/preset", -1.0)
+	# Q-15: the old numbers on the knobs now; the test's own values stand after this.
+	DrumPresets.apply_numbers(DrumPresets.LEGACY)
+	DrumController.numbers_of = DrumPresets.LEGACY
 	var controller := DrumController.new()
 	add_node(controller)
 	var rng := RandomNumberGenerator.new()
@@ -143,7 +149,8 @@ func test_hud_layout_with_the_drum_at_every_size() -> bool:
 		check(drum.end.x > ui_size.x - 60.0, "the drum hugs the right edge at %s" % ui_size)
 		check(bar.end.y > ui_size.y - 140.0, "the scale sits near the bottom at %s" % ui_size)
 		check(drum.end.y <= bar.position.y + 0.5, "the drum stands over the scale at %s" % ui_size)
-		check(drum.size.x >= 240.0 and drum.size.y >= 272.0, "the drum keeps its size at %s: %s" % [ui_size, drum.size])
+		# A third smaller since the critic's note after 0d5d4fd (it was 240 x 272).
+		check(drum.size.x >= 160.0 and drum.size.y >= 182.0, "the drum keeps its size at %s: %s" % [ui_size, drum.size])
 		check(bar.size.x >= 320.0, "the scale keeps its width at %s" % ui_size)
 		for other: Rect2 in [resources, hint, room_line]:
 			check(not drum.intersects(other), "the drum covers nothing at %s: %s" % [ui_size, other])
@@ -210,6 +217,9 @@ func test_casing_marks_follow_the_player() -> bool:
 func test_main_scene_has_a_working_drum() -> bool:
 	# The drum as it was before the presets (drum/preset -1): a test of it.
 	Tuning.set_value(&"drum/preset", -1.0)
+	# Q-15: the old numbers on the knobs now; the test's own values stand after this.
+	DrumPresets.apply_numbers(DrumPresets.LEGACY)
+	DrumController.numbers_of = DrumPresets.LEGACY
 	_legacy_set()
 	var scene := _main(4242)
 	await physics_frames(3)

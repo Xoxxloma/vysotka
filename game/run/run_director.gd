@@ -58,8 +58,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"level/heal": 25.0,
 	&"rest/heal": 30.0,
 	## The chance that a dead elite drops a module.
-	## Rules §3а: no modules from elites in every drum preset (it was 0.6).
-	&"loot/module_chance": 0.0,
+	## §8.10; the drum presets put 0 on it as they begin (rules §3а, Q-15).
+	&"loot/module_chance": 0.6,
 	## The level a run starts on: 1 or 2.
 	&"run/start_level": 1.0,
 }

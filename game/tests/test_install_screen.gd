@@ -72,6 +72,9 @@ class DirectorWithElites:
 func _stage(parent: Node = null) -> void:
 	# The drum as it was before the presets (rules §3а: drum/preset -1): these are its tests.
 	Tuning.set_value(&"drum/preset", -1.0)
+	# Q-15: the old numbers on the knobs now; the test's own values stand after this.
+	DrumPresets.apply_numbers(DrumPresets.LEGACY)
+	DrumController.numbers_of = DrumPresets.LEGACY
 	for key: StringName in KNOBS:
 		Tuning.set_value(key, KNOBS[key])
 	_controller = DrumController.new()
@@ -494,6 +497,9 @@ func _finish_scene() -> void:
 func test_pickup_in_the_real_scene_opens_the_screen_and_a_key_installs() -> bool:
 	# The drum as it was before the presets (drum/preset -1): a test of it.
 	Tuning.set_value(&"drum/preset", -1.0)
+	# Q-15: the old numbers on the knobs now; the test's own values stand after this.
+	DrumPresets.apply_numbers(DrumPresets.LEGACY)
+	DrumController.numbers_of = DrumPresets.LEGACY
 	var scene: Node = await _scene_with_a_module(5151)
 	var director: RunDirector = scene.get(&"director")
 	var drum: DrumController = scene.get(&"drum")

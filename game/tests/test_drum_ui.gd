@@ -22,6 +22,9 @@ const KNOBS: Dictionary[StringName, float] = {
 func _reset_knobs() -> void:
 	# The drum as it was before the presets (rules §3а: drum/preset -1): these are its tests.
 	Tuning.set_value(&"drum/preset", -1.0)
+	# Q-15: the old numbers on the knobs now; the test's own values stand after this.
+	DrumPresets.apply_numbers(DrumPresets.LEGACY)
+	DrumController.numbers_of = DrumPresets.LEGACY
 	for key: StringName in KNOBS:
 		Tuning.set_value(key, KNOBS[key])
 
@@ -36,6 +39,9 @@ func _rng(seed_value: int) -> RandomNumberGenerator:
 func _fight(mode: float = ROULETTE, peek: bool = false) -> DrumController:
 	# The drum as it was before the presets (rules §3а: drum/preset -1): these are its tests.
 	Tuning.set_value(&"drum/preset", -1.0)
+	# Q-15: the old numbers on the knobs now; the test's own values stand after this.
+	DrumPresets.apply_numbers(DrumPresets.LEGACY)
+	DrumController.numbers_of = DrumPresets.LEGACY
 	_reset_knobs()
 	Tuning.set_value(&"drum/mode", mode)
 	Tuning.set_value(&"drum/peek", 1.0 if peek else 0.0)

@@ -43,6 +43,9 @@ class GrabProbe:
 func _stage(started: bool = false) -> void:
 	# The drum as it was before the presets (rules §3а: drum/preset -1): these are its tests.
 	Tuning.set_value(&"drum/preset", -1.0)
+	# Q-15: the old numbers on the knobs now; the test's own values stand after this.
+	DrumPresets.apply_numbers(DrumPresets.LEGACY)
+	DrumController.numbers_of = DrumPresets.LEGACY
 	for key: StringName in KNOBS:
 		Tuning.set_value(key, KNOBS[key])
 	_player = PLAYER_SCENE.instantiate() as Player

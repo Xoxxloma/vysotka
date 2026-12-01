@@ -25,6 +25,11 @@ signal glitch_cast(tier: int)
 ## Q of steps 2 and 3: the hero is busy with the drum for `seconds` (ModuleEffects holds him).
 signal skip_locked(seconds: float)
 
+## The preset whose numbers are on the knobs now (Q-15; DrumPresets.apply_numbers):
+## a run of another preset puts its own at setup(), a run of the same one leaves
+## the knobs as the host left them. Static: it holds over reloads of the scene.
+static var numbers_of: int = -99
+
 ## Source id of the psychosis modifiers in Tuning.
 const PSYCHOSIS_SOURCE := &"psychosis"
 const DAMAGE_KEY := &"player/damage_scale"
@@ -33,10 +38,10 @@ const DAMAGE_TAKEN_KEY := &"player/damage_taken_scale"
 ## Keys this script owns. `drum/start_modules` and `drum/misfire_per_strong`
 ## have their defaults in Drum.DEFAULTS, the psychosis keys in Psychosis.DEFAULTS.
 const TUNING: Dictionary[StringName, float] = {
-	## Rules §3а.1: 6 s after any shot (§3.3 had 10).
-	&"drum/cooldown": 6.0,
-	## Rules §3а.4: R locks F, Q and R this long (it was 3 s).
-	&"drum/spin_cooldown": 1.5,
+	## §3.3; the presets 1-6 put 6 on it as they begin (rules §3а.1, Q-15).
+	&"drum/cooldown": 10.0,
+	## §3.11; the presets put 1.5 on it (rules §3а.4, Q-15).
+	&"drum/spin_cooldown": 3.0,
 	&"drum/mode": 0.0,
 	&"drum/peek": 0.0,
 	&"drum/enabled": 1.0,
@@ -128,6 +133,9 @@ func _physics_process(delta: float) -> void:
 func setup(rng: RandomNumberGenerator) -> void:
 	_rng = rng
 	_run_preset = DrumPresets.of(_tune(&"drum/preset"))
+	if _run_preset != numbers_of:
+		numbers_of = _run_preset
+		DrumPresets.apply_numbers(_run_preset)
 	if _run_preset == DrumPresets.LEGACY:
 		drum.setup(roundi(_drum_tune(&"drum/start_modules")))
 	else:

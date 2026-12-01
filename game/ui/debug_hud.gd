@@ -340,6 +340,8 @@ func load_preset(preset_name: String) -> int:
 	var drum_preset := Tuning.base(RunOverlay.PRESET_KEY, DrumController.TUNING[RunOverlay.PRESET_KEY])
 	Tuning.reset_all()
 	var taken := Tuning.load_config(path)
+	# Its numbers are the host's: the drum preset in it puts none of its own over them.
+	DrumController.numbers_of = DrumPresets.of(Tuning.base(RunOverlay.PRESET_KEY, DrumController.TUNING[RunOverlay.PRESET_KEY]))
 	_note.text = NOTE_PRESET_LOADED % [preset_name.strip_edges().validate_filename(), taken]
 	# A new drum preset has started its new run already (RunOverlay): one run, not two.
 	if is_equal_approx(drum_preset, Tuning.base(RunOverlay.PRESET_KEY, DrumController.TUNING[RunOverlay.PRESET_KEY])):

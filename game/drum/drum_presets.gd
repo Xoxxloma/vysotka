@@ -40,6 +40,15 @@ const NAMES: Dictionary[int, String] = {
 	CONCEPT: "Концепт целиком",
 }
 
+## Q-15: the numbers a preset 1-6 puts on the knobs as it begins; the knobs'
+## own defaults (10, 3, 0.6) are the drum as it was (-1). Preset 0 and 1-6 drop
+## no modules from elites either.
+const NUMBERS: Dictionary[StringName, float] = {
+	&"drum/cooldown": 6.0,
+	&"drum/spin_cooldown": 1.5,
+	&"loot/module_chance": 0.0,
+}
+
 const STEP_1_2: Array[StringName] = [&"wave", &"lunge", &"stun"]
 const STEP_3_UP: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", CURSED]
 const CONCEPT_CHAMBERS: Array[StringName] = [&"wave", &"lunge", EMPTY, &"stun", EMPTY, &"heartburst", CURSED]
@@ -99,6 +108,21 @@ static func misfires(preset: int) -> bool:
 ## The cursed chamber, and with it psychosis (3-6).
 static func has_cursed(preset: int) -> bool:
 	return preset >= STEP_3 and preset <= CONCEPT
+
+
+## Puts `preset`'s numbers on the knobs (Q-15): NUMBERS for 1-6, no loot for 0,
+## the knobs' defaults back for -1 (the drum as it was). A knob not registered
+## yet takes its value when it comes (Tuning keeps it).
+static func apply_numbers(preset: int) -> void:
+	for key: StringName in NUMBERS:
+		var value: float = NUMBERS[key]
+		if preset == LEGACY:
+			if not Tuning.has_key(key):
+				continue
+			value = Tuning.default_of(key)
+		elif preset == NONE and key != &"loot/module_chance":
+			continue
+		Tuning.set_value(key, value)
 
 
 ## The concept's cursed chamber holds a glitch only after its recharge (§5.5);

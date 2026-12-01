@@ -251,10 +251,20 @@ func _session_switched() -> void:
 ## Rules §3а: a new drum preset, set anywhere (the F1 panel's row, a preset of
 ## values), starts a new run.
 func _on_tuning_changed(key: StringName, _value: float) -> void:
-	# An overlay on its way out (a reloaded scene) starts nothing.
-	if key == PRESET_KEY and not _setting_session and not is_queued_for_deletion():
+	# An overlay of a scene on its way out (reloaded, or a test cleaning up) starts nothing.
+	if key == PRESET_KEY and not _setting_session and not _leaving():
 		session_switching.emit()
 		_session_switched()
+
+
+## True when this overlay or a node above it is queued for deletion.
+func _leaving() -> bool:
+	var node: Node = self
+	while node != null:
+		if node.is_queued_for_deletion():
+			return true
+		node = node.get_parent()
+	return not is_inside_tree()
 
 
 ## The last device touched: the hint names its keys or buttons.

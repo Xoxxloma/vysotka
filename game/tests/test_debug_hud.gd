@@ -94,6 +94,9 @@ func test_nothing_of_the_host_shows_while_the_panel_is_closed() -> bool:
 func test_the_session_line_of_the_host() -> bool:
 	# The drum as it was before the presets (drum/preset -1): a test of it.
 	Tuning.set_value(&"drum/preset", -1.0)
+	# Q-15: the old numbers on the knobs now; the test's own values stand after this.
+	DrumPresets.apply_numbers(DrumPresets.LEGACY)
+	DrumController.numbers_of = DrumPresets.LEGACY
 	Tuning.set_value(&"drum/enabled", 1.0)
 	Tuning.set_value(&"drum/mode", 1.0)
 	Tuning.set_value(&"drum/peek", 1.0)
@@ -187,6 +190,9 @@ func test_typing_the_label_stops_the_game() -> bool:
 func test_four_session_buttons_start_sessions() -> bool:
 	# The drum as it was before the presets (drum/preset -1): a test of it.
 	Tuning.set_value(&"drum/preset", -1.0)
+	# Q-15: the old numbers on the knobs now; the test's own values stand after this.
+	DrumPresets.apply_numbers(DrumPresets.LEGACY)
+	DrumController.numbers_of = DrumPresets.LEGACY
 	Tuning.set_value(&"drum/enabled", 1.0)
 	Tuning.set_value(&"drum/mode", 0.0)
 	Tuning.set_value(&"drum/peek", 0.0)
@@ -233,6 +239,9 @@ func test_four_session_buttons_start_sessions() -> bool:
 func test_save_leaves_the_session_out_and_reset_keeps_it() -> bool:
 	# The drum as it was before the presets (drum/preset -1): a test of it.
 	Tuning.set_value(&"drum/preset", -1.0)
+	# Q-15: the old numbers on the knobs now; the test's own values stand after this.
+	DrumPresets.apply_numbers(DrumPresets.LEGACY)
+	DrumController.numbers_of = DrumPresets.LEGACY
 	add_node(DrumController.new())
 	Tuning.set_value(&"drum/mode", 1.0)
 	Tuning.set_value(&"drum/peek", 1.0)

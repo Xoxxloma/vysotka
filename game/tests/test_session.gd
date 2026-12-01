@@ -23,6 +23,9 @@ func _reset_knobs() -> void:
 func _stage() -> void:
 	# The drum as it was before the presets (rules §3а: drum/preset -1): these are its tests.
 	Tuning.set_value(&"drum/preset", -1.0)
+	# Q-15: the old numbers on the knobs now; the test's own values stand after this.
+	DrumPresets.apply_numbers(DrumPresets.LEGACY)
+	DrumController.numbers_of = DrumPresets.LEGACY
 	_reset_knobs()
 	add_node(DrumController.new())
 	_overlay = RunOverlay.new()

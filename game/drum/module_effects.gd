@@ -69,9 +69,8 @@ const PRESET_TUNING: Dictionary[StringName, float] = {
 	## Else a flight this long along the aim, with no blow.
 	&"module/lunge/blind_distance": 6.0,
 	&"module/lunge/speed": 32.0,
+	## Any target (R-32: a shooter has 40 health, a healer 35).
 	&"module/lunge/damage": 55.0,
-	&"module/lunge/shooter_damage": 40.0,
-	&"module/lunge/healer_damage": 35.0,
 	## Everyone else this near the point of arrival: this much and thrown away.
 	&"module/lunge/splash_radius": 2.0,
 	&"module/lunge/splash_damage": 15.0,
@@ -577,13 +576,7 @@ func _arrive() -> void:
 		var body: float = target.get(&"body_radius") if target.get(&"body_radius") != null else PLAYER_RADIUS
 		var offset := _flat(target.global_position) - here
 		if offset.length() <= body + PLAYER_RADIUS + LUNGE_GAP + ARRIVAL_SLACK:
-			var damage := _preset_tune(&"module/lunge/damage")
-			match target.get(&"role"):
-				ROLE_SHOOTER:
-					damage = _preset_tune(&"module/lunge/shooter_damage")
-				ROLE_SUPPORT:
-					damage = _preset_tune(&"module/lunge/healer_damage")
-			_strike(target, damage, offset.normalized() if offset.length() >= POINT_BLANK else _aim(), 0.0, &"lunge")
+			_strike(target, _preset_tune(&"module/lunge/damage"), offset.normalized() if offset.length() >= POINT_BLANK else _aim(), 0.0, &"lunge")
 		else:
 			target = null
 	var radius := _preset_tune(&"module/lunge/splash_radius")

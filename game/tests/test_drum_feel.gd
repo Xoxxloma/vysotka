@@ -23,6 +23,8 @@ func _stage(preset: int) -> void:
 		Tuning.set_value(key, DrumController.TUNING[key] if DrumController.TUNING.has(key) else Drum.DEFAULTS[key])
 	Tuning.set_value(&"drum/enabled", 1.0)
 	Tuning.set_value(&"drum/preset", float(preset))
+	# Q-15: the run's preset puts its numbers on the knobs as if it were chosen now.
+	DrumController.numbers_of = -99
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_controller = DrumController.new()

@@ -7,15 +7,15 @@ const ROULETTE := 0.0
 const REVOLVER := 1.0
 const BLACK := 6
 ## Section 3.3 and 3.11.
-## Rules §3а: 6 s after a shot (it was 10), R locks for 1.5 s (it was 3).
-const COOLDOWN := 6.0
-const SPIN_LOCK := 1.5
+## The drum as it was (Q-15: the knobs' defaults; the presets put 6 and 1.5).
+const COOLDOWN := 10.0
+const SPIN_LOCK := 3.0
 const DAMAGE_KEY := &"player/damage_scale"
 const DAMAGE_TAKEN_KEY := &"player/damage_taken_scale"
 ## The knobs these tests lean on, at the starting values of the rules.
 const KNOBS: Dictionary[StringName, float] = {
-	&"drum/cooldown": 6.0,
-	&"drum/spin_cooldown": 1.5,
+	&"drum/cooldown": 10.0,
+	&"drum/spin_cooldown": 3.0,
 	&"drum/mode": 0.0,
 	&"drum/peek": 0.0,
 	&"drum/enabled": 1.0,
@@ -93,6 +93,9 @@ func _rng(seed_value: int) -> RandomNumberGenerator:
 func _controller(mode: float = ROULETTE, peek: bool = false) -> DrumController:
 	# The drum as it was before the presets (rules §3а: drum/preset -1): these are its tests.
 	Tuning.set_value(&"drum/preset", -1.0)
+	# Q-15: the old numbers on the knobs now; the test's own values stand after this.
+	DrumPresets.apply_numbers(DrumPresets.LEGACY)
+	DrumController.numbers_of = DrumPresets.LEGACY
 	_reset_knobs()
 	Tuning.set_value(&"drum/mode", mode)
 	Tuning.set_value(&"drum/peek", 1.0 if peek else 0.0)

@@ -72,6 +72,9 @@ class PlayerStub:
 func _build(with_drum: bool = true) -> void:
 	# The drum as it was before the presets (rules §3а: drum/preset -1): these are its tests.
 	Tuning.set_value(&"drum/preset", -1.0)
+	# Q-15: the old numbers on the knobs now; the test's own values stand after this.
+	DrumPresets.apply_numbers(DrumPresets.LEGACY)
+	DrumController.numbers_of = DrumPresets.LEGACY
 	Tuning.remove_modifiers(SOURCE)
 	# No waiting in tests: enemies are killable at once and rooms clear at once.
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
@@ -414,7 +417,7 @@ func test_numbers_come_from_the_rules() -> bool:
 	_build()
 	var expected: Dictionary[StringName, float] = {
 		&"room/heal": 0.0, &"level/heal": 25.0, &"rest/heal": 30.0,
-		&"loot/module_chance": 0.0, &"run/start_level": 1.0,
+		&"loot/module_chance": 0.6, &"run/start_level": 1.0,
 	}
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` is registered" % key)

@@ -39,6 +39,8 @@ func _stage(preset: int, with_effects: bool = true) -> void:
 		Tuning.set_value(key, DrumController.TUNING[key] if DrumController.TUNING.has(key) else Drum.DEFAULTS[key])
 	Tuning.set_value(&"drum/enabled", 1.0)
 	Tuning.set_value(&"drum/preset", float(preset))
+	# Q-15: the run's preset puts its numbers on the knobs as if it were chosen now.
+	DrumController.numbers_of = -99
 	# The numbers of the modules as the rules write them: no psychosis bonus on damage.
 	Tuning.add_modifier(&"test_drum_presets", &"psychosis/bonus_max", Tuning.Op.SET, 0.0)
 	_player = PLAYER_SCENE.instantiate() as Player
@@ -162,12 +164,15 @@ func test_step_1_is_the_default_three_chambers_in_order_6_s_no_q_no_r() -> bool:
 	Tuning.set_value(&"drum/preset", Tuning.default_of(&"drum/preset") if Tuning.has_key(&"drum/preset") else 1.0)
 	_stage(1, false)
 	check_near(Tuning.default_of(&"drum/preset"), 1.0, "§3а the preset by default is step 1")
-	check_near(Tuning.default_of(&"drum/cooldown"), 6.0, "§3а.1 6 s")
-	check_near(Tuning.default_of(&"drum/spin_cooldown"), 1.5, "§3а.4 1.5 s")
+	check_near(Tuning.default_of(&"drum/cooldown"), 10.0, "Q-15: the knob's default as it was")
+	check_near(Tuning.default_of(&"drum/spin_cooldown"), 3.0, "Q-15: as it was")
+	check_near(Tuning.base(&"drum/cooldown", 0.0), 6.0, "§3а.1 the preset put 6 s on it")
+	check_near(Tuning.base(&"drum/spin_cooldown", 0.0), 1.5, "§3а.4 and 1.5 s")
+	check_near(Tuning.base(&"loot/module_chance", 0.6), 0.0, "§3а and no loot")
 	check_near(Tuning.default_of(&"drum/skip_lock"), 0.35, "§3а.3 0.35 s")
 	check_near(Tuning.default_of(&"drum/cursed_always"), 1.0, "§3а.6 always")
 	check_near(Tuning.default_of(&"drum/empty_mode"), 0.0, "§3а.7 a misfire")
-	check_near(RunDirector.TUNING[&"loot/module_chance"], 0.0, "§3а no modules from elites")
+	check_near(RunDirector.TUNING[&"loot/module_chance"], 0.6, "Q-15: the loot knob's default as it was")
 	check_eq(_controller.drum.chamber_count(), 3, "three chambers")
 	check(_controller.hammer_visible(), "the next chamber lit")
 	check(not _controller.psychosis_shown(), "§3а.9 no psychosis at step 1")
@@ -343,7 +348,7 @@ func test_the_lunge_flies_to_a_shooter_with_a_clear_line_and_strikes_on_arrival(
 			break
 	check(not _effects.is_lunging(), "lands")
 	check(Enemy.flat_distance(_player.global_position, shooter.global_position) < 1.6, "by the shooter")
-	check_near(shooter.health.max_hp - shooter.health.hp, 40.0, "40 to a shooter")
+	check_near(shooter.health.max_hp - shooter.health.hp, 55.0, "R-32: 55 to any target")
 	check_near(by.health.max_hp - by.health.hp, 15.0, "15 to one within 2 m of the arrival")
 	check_near(creep.health.hp, creep.health.max_hp, "the creep it flew past: nothing")
 	check_near(hidden.health.hp, hidden.health.max_hp, "nor the one behind the wall")
@@ -557,6 +562,86 @@ func test_the_old_arson_does_not_burn_on() -> bool:
 	check_near(walker.health.max_hp - walker.health.hp, 3.0, "only the tick it stood in")
 	return true
 
+
+# --- slice (г): the whole concept, the empty chambers -----------------------------
+
+
+func _shots(count: int) -> Dictionary:
+	var counts := {}
+	for i in count:
+		_ready_now()
+		_controller.fire()
+		var shot: Dictionary = _fired.back()
+		var what: StringName
+		match shot["outcome"]:
+			Drum.OUT_MODULE:
+				what = shot["module"]
+			Drum.OUT_GLITCH:
+				what = &"cursed"
+			_:
+				what = StringName("misfire_" + String(shot.get("misfire_reason", "?")))
+		counts[what] = int(counts.get(what, 0)) + 1
+	return counts
+
+
+func test_the_concept_at_random_with_the_tax_and_empty_chambers_that_misfire() -> bool:
+	Tuning.set_value(&"drum/empty_mode", 0.0)
+	_stage(DrumPresets.CONCEPT)
+	check_eq(_controller.drum.chamber_count(), 7, "seven chambers")
+	check(not _controller.hammer_visible(), "§3а.5 nothing lit")
+	check(_controller.psychosis_shown(), "§3а.9 psychosis")
+	check_near(_controller.drum.misfire_tax(Tuning.f(&"drum/misfire_per_strong", 0.1)), 0.2, "§3а.8 two strong (the stun, the heartburst): a tax of 20 %")
+	_ready_now()
+	var hammer := _controller.drum.hammer
+	check(not _controller.dry_click() and not _controller.spin(), "Q and R do nothing")
+	check_eq(_controller.drum.hammer, hammer, "the drum stands")
+	var counts := _shots(350)
+	check(int(counts.get(&"misfire_empty", 0)) >= 70, "§3а.7 empty_mode 0: two empty chambers of seven misfire, about 100 of 350: %s" % [counts])
+	check(int(counts.get(&"misfire_tax", 0)) >= 25, "§3а.8 the tax misfires a loaded one about 1 in 5: %s" % [counts])
+	for id in [&"wave", &"lunge", &"stun", &"heartburst"]:
+		check(int(counts.get(id, 0)) >= 20, "%s fires: %d" % [id, counts.get(id, 0)])
+	return true
+
+
+func test_the_concept_s_cursed_chamber_glitches_only_after_its_recharge() -> bool:
+	_stage(DrumPresets.CONCEPT)
+	check(not _controller.drum.glitch_loaded, "§3а.6 the concept: the cursed chamber starts empty (§5.5)")
+	check(_controller.recharge_left() > 0.0, "its recharge runs")
+	_controller.drum.hammer = 6
+	var counts := {}
+	for i in 30:
+		_ready_now()
+		_controller.fire()
+		if _fired.back()["chamber"] == 6:
+			counts[_fired.back()["outcome"]] = int(counts.get(_fired.back()["outcome"], 0)) + 1
+	check(not counts.has(Drum.OUT_GLITCH) or _controller.recharge_total() <= 30.0 * 6.0, "control")
+	_controller.advance(_controller.recharge_left() + 0.01)
+	check(_controller.drum.glitch_loaded, "after the recharge the glitch is in")
+	return true
+
+
+func test_empty_mode_1_skips_the_empty_chambers() -> bool:
+	Tuning.set_value(&"drum/empty_mode", 1.0)
+	_stage(DrumPresets.CONCEPT)
+	Tuning.set_value(&"drum/empty_mode", 1.0)
+	var counts := _shots(200)
+	check(not counts.has(&"misfire_empty"), "§3а.7 empty_mode 1: an empty chamber never fires: %s" % [counts])
+	check(int(counts.get(&"wave", 0)) >= 20, "the loaded ones come oftener: %s" % [counts])
+	Tuning.set_value(&"drum/empty_mode", 0.0)
+	return true
+
+
+func test_the_heartburst_of_the_concept() -> bool:
+	_stage(DrumPresets.CONCEPT)
+	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -6.0))
+	await physics_frames(2)
+	var before := _controller.psychosis_accumulated()
+	_effects.cast(&"heartburst")
+	check_near(creep.health.max_hp - creep.health.hp, 60.0, "the heartburst of §4: 60 in 7 m")
+	check_near(_controller.psychosis_accumulated() - before, 10.0, "and +10 psychosis")
+	return true
+
+
 ## The critic's run of presets 3-5: an enemy burning on that is killed and freed
 ## stopped every afterburn (a freed instance taken into a typed variable broke
 ## the function each frame). Now its entry goes, the others burn on.
@@ -593,4 +678,24 @@ func test_a_lunge_whose_target_is_freed_in_the_air_lands_quietly() -> bool:
 			break
 	check(not _effects.is_lunging(), "it lands")
 	check_near(by.health.max_hp - by.health.hp, 15.0, "the splash still lands on the one by the arrival")
+	return true
+
+
+## Q-15: a preset puts its numbers on the knobs as its first run begins; a run
+## of the same preset leaves the host's edits; -1 puts the old defaults back.
+func test_a_preset_puts_its_numbers_on_the_knobs_once() -> bool:
+	_stage(DrumPresets.STEP_2, false)
+	check_near(Tuning.base(&"drum/cooldown", 0.0), 6.0, "step 2 begins: 6 s")
+	Tuning.set_value(&"drum/cooldown", 4.0)
+	_controller.setup(RandomNumberGenerator.new())
+	check_near(Tuning.base(&"drum/cooldown", 0.0), 4.0, "the next run of step 2 keeps the host's 4 s")
+	Tuning.set_value(&"drum/preset", -1.0)
+	_controller.setup(RandomNumberGenerator.new())
+	check_near(Tuning.base(&"drum/cooldown", 0.0), 10.0, "the drum as it was: 10 s again")
+	check_near(Tuning.base(&"drum/spin_cooldown", 0.0), 3.0, "3 s")
+	check_near(Tuning.base(&"loot/module_chance", 0.0), 0.6, "and its loot")
+	Tuning.set_value(&"drum/preset", 0.0)
+	_controller.setup(RandomNumberGenerator.new())
+	check_near(Tuning.base(&"loot/module_chance", 0.6), 0.0, "no drum: no loot either")
+	Tuning.set_value(&"drum/preset", 1.0)
 	return true
