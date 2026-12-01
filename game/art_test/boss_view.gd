@@ -18,9 +18,10 @@ const ArtGlb := preload("res://art_test/art_glb.gd")
 const BOSS_DIR := "assets/characters/boss_triple/"
 ## The model and the libraries of animations on the same skeleton: name -> file.
 const LIBRARIES := {&"": "fixed.glb", &"extra": "fixed_extra.glb", &"extra2": "fixed_extra2.glb"}
-## The fingers bent into fists (the skeleton has the bones of the thumb, the middle finger and the little
-## finger): degrees at the joints 1, 2, 3, about the hand's own bending axis.
-const FIST := {"Middle": [75.0, 85.0, 60.0], "Pinky": [80.0, 85.0, 60.0], "Thumb": [25.0, 35.0, 30.0]}
+## The fists are the grip of a library move made with a weapon in both hands: the
+## fingers of Heavy_Hammer_Swing hold its handle the whole move (about 79 degrees).
+const FIST_FROM := "Heavy_Hammer_Swing"
+const FIST_AT := 0.0
 const HERO_GLB := "assets/characters/hero/fixed.glb"
 const MOP_GLB := "assets/props/tier1_workers/mop/model.glb"
 const LADLE_GLB := "assets/props/tier1_workers/boss_ladle/model.glb"
@@ -121,24 +122,19 @@ class ViewDrumTurn:
 		skeleton.set_bone_global_pose(bone, Transform3D(turn * pose.basis, centre + turn * (pose.origin - centre)))
 
 
-## The fingers set into fists whatever the animation does with them: the
-## library moves bend the fingers their own way (up to 90 degrees), a bend on
-## top of theirs broke the fingers through the palm. Each joint is its rest
-## turned by the fist's bend.
+## The fingers held in the fist of FIST_FROM whatever the move does with them
+## (the moves without a weapon open the hands; a bend of my own broke the fingers).
 class ViewFists:
 	extends SkeletonModifier3D
-	## bone -> the axis to bend about, in the bone's own space; bone -> degrees; bone -> its rest turn
-	var axes: Dictionary = {}
-	var degrees: Dictionary = {}
-	var rests: Dictionary = {}
+	## bone -> its turn in the fist
+	var poses: Dictionary = {}
 
 	func _process_modification() -> void:
 		var skeleton := get_skeleton()
 		if skeleton == null:
 			return
-		for bone: int in axes:
-			var bend := Quaternion(axes[bone], deg_to_rad(degrees[bone]))
-			skeleton.set_bone_pose_rotation(bone, (rests[bone] as Quaternion) * bend)
+		for bone: int in poses:
+			skeleton.set_bone_pose_rotation(bone, poses[bone])
 
 
 ## A long weapon never goes into her body: when the line out of the fist
@@ -302,7 +298,7 @@ func _build_world() -> void:
 	_caption = _label(layer, Vector2(30.0, 24.0), 44)
 	_subcaption = _label(layer, Vector2(32.0, 84.0), 28)
 	var help := _label(layer, Vector2(32.0, 0.0), 20)
-	help.text = "Пробел — пауза · → — следующий шаг · C — камера: ближе / голова крупно / как в игре / правая рука / левая рука · S — замедление ×4 · Esc — выход"
+	help.text = "Пробел — пауза · → — следующий шаг · C — камера: ближе / голова крупно / как в игре / правая рука / левая рука · S — замедление ×4 · P — сохранить кадр · Esc — выход"
 	help.anchor_top = 1.0
 	help.anchor_bottom = 1.0
 	help.offset_top = -44.0
@@ -412,37 +408,22 @@ func _build_boss() -> void:
 	_show_face(&"concierge")
 
 
-## Fists of both hands: each finger bends towards the palm. The palm is where
-## the fingers close to: across the line from the little finger to the thumb
-## (mirrored for the left hand).
+## Fists of both hands: every finger bone takes its turn from the grip of FIST_FROM.
 func _build_fists() -> void:
 	var fists := ViewFists.new()
-	for hand_side in ["Right", "Left"]:
-		var prefix := "mixamorig_%sHand" % hand_side
-		var hand := _skeleton.find_bone(prefix)
-		var middle := _skeleton.find_bone(prefix + "Middle1")
-		var thumb := _skeleton.find_bone(prefix + "Thumb1")
-		var pinky := _skeleton.find_bone(prefix + "Pinky1")
-		if hand < 0 or middle < 0 or thumb < 0 or pinky < 0:
-			push_warning("boss view: no finger bones, no fists")
-			return
-		var at := func(bone: int) -> Vector3: return _skeleton.get_bone_global_rest(bone).origin
-		var fingers: Vector3 = (at.call(middle) - at.call(hand)).normalized()
-		var across: Vector3 = at.call(thumb) - at.call(pinky)
-		across = (across - fingers * across.dot(fingers)).normalized()
-		var palm := fingers.cross(across) * (1.0 if hand_side == "Right" else -1.0)
-		var bend_axis := palm.cross(fingers).normalized()
-		for finger: String in FIST:
-			var axis := -palm if finger == "Thumb" else bend_axis
-			if hand_side == "Left" and finger == "Thumb":
-				axis = -axis
-			for joint in 3:
-				var bone := _skeleton.find_bone("%s%s%d" % [prefix, finger, joint + 1])
-				if bone < 0:
-					continue
-				fists.axes[bone] = (_skeleton.get_bone_global_rest(bone).basis.inverse() * axis).normalized()
-				fists.degrees[bone] = FIST[finger][joint]
-				fists.rests[bone] = _skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()
+	var grip := _player.get_animation(_anim(FIST_FROM))
+	for track in grip.get_track_count():
+		if grip.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+			continue
+		var bone_name := String(grip.track_get_path(track).get_concatenated_subnames())
+		if not bone_name.contains("Hand") or not (bone_name.contains("Thumb") or bone_name.contains("Middle") or bone_name.contains("Pinky")):
+			continue
+		var bone := _skeleton.find_bone(bone_name)
+		if bone >= 0:
+			fists.poses[bone] = grip.rotation_track_interpolate(track, FIST_AT)
+	if fists.poses.is_empty():
+		push_warning("boss view: no finger tracks in %s, no fists" % FIST_FROM)
+	print("boss view: fists from %s, %d finger bones" % [FIST_FROM, fists.poses.size()])
 	_skeleton.add_child(fists)
 
 
@@ -458,22 +439,31 @@ func _anim(key: String) -> String:
 ## The fist in the rest pose (A-pose, palms down): the fist is a third of the
 ## forearm past the wrist, a weapon goes out of it on the thumb's side (the
 ## body's forward), the palm faces the floor.
-func _find_grip(root_to_skeleton: Transform3D) -> void:
+func _find_grip(_root_to_skeleton: Transform3D) -> void:
+	# where the bones of the fingers are in the fist, in the hand's own space
+	var fist := _skeleton.get_children().filter(func(n: Node) -> bool: return n is ViewFists)
+	var poses: Dictionary = (fist[0] as ViewFists).poses if not fist.is_empty() else {}
 	var hand := _skeleton.find_bone(HAND)
-	var hand_rest := _skeleton.get_bone_global_rest(hand)
-	var at := func(bone_name: String) -> Vector3: return _skeleton.get_bone_global_rest(_skeleton.find_bone(bone_name)).origin
-	var knuckle: Vector3 = at.call(HAND + "Middle1")
-	var finger: Vector3 = at.call(HAND + "Middle4") - knuckle
-	var fingers := (knuckle - hand_rest.origin).normalized()
-	var across: Vector3 = at.call(HAND + "Thumb1") - at.call(HAND + "Pinky1")
-	var out := (across - fingers * across.dot(fingers)).normalized()
-	var palm := fingers.cross(out).normalized()
-	# the curled fingers close round a point under the knuckles, towards the palm
-	var grip := knuckle + palm * finger.length() * 0.55 - fingers * finger.length() * 0.15
-	var to_hand := hand_rest.affine_inverse()
-	_grip_at = to_hand * grip
-	_grip_out = (to_hand.basis * out).normalized()
-	_grip_palm = (to_hand.basis * palm).normalized()
+	var in_hand := func(bone_name: String) -> Vector3:
+		var bone := _skeleton.find_bone(bone_name)
+		var t := Transform3D.IDENTITY
+		while bone >= 0 and bone != hand:
+			var rest := _skeleton.get_bone_rest(bone)
+			var turn: Quaternion = poses.get(bone, rest.basis.get_rotation_quaternion())
+			t = Transform3D(Basis(turn).scaled(rest.basis.get_scale()), rest.origin) * t
+			bone = _skeleton.get_bone_parent(bone)
+		return t.origin
+	var middle := Vector3.ZERO
+	var pinky := Vector3.ZERO
+	for joint in range(1, 5):
+		middle += in_hand.call(HAND + "Middle%d" % joint) / 4.0
+		pinky += in_hand.call(HAND + "Pinky%d" % joint) / 4.0
+	# the curled middle finger rings the handle: the middle of its joints; the handle goes
+	# through the fist from the little finger's side to the thumb's
+	_grip_at = middle
+	_grip_out = (middle - pinky).normalized()
+	var wrist_to_fist := _grip_at.normalized()
+	_grip_palm = _grip_out.cross(wrist_to_fist).normalized()
 
 
 func _attach(bone_name: String) -> BoneAttachment3D:
@@ -871,6 +861,16 @@ func _save_shot() -> void:
 	_shot_count += 1
 
 
+## A frame for the author's notes: .logs/boss_view/ in the repository (not in Git).
+func _save_frame_for_author() -> void:
+	await RenderingServer.frame_post_draw
+	var folder := ArtGlb.repo_root().path_join(".logs/boss_view")
+	DirAccess.make_dir_recursive_absolute(folder)
+	var path := folder.path_join("shot_%s.png" % Time.get_datetime_string_from_system().replace(":", "-"))
+	get_viewport().get_texture().get_image().save_png(path)
+	_subcaption.text = "кадр сохранён: " + path
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
@@ -890,3 +890,5 @@ func _unhandled_input(event: InputEvent) -> void:
 			Engine.time_scale = SLOW if _slow else 1.0
 		KEY_ESCAPE:
 			get_tree().quit()
+		KEY_P:
+			_save_frame_for_author.call_deferred()
