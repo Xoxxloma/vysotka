@@ -1,0 +1,16 @@
+{
+  "id": "01a231a2-5261-7755-a75d-5f9c22b85cbc",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character, body, uniforms, pose, style and palette, and keep the three faces exactly as they are now - do not redesign any face. Only turn the head drum by 120 degrees so the cook's face in the white cook's cap is now in front, facing the viewer, with glowing red eyes; the elderly concierge with glasses and bun moves to the side with dark dead eyes, the cleaner in the headscarf on the other side, also with dark eyes. In her right hand now a big ladle instead of the keys; the ring of keys hangs on her belt; the mop stays strapped on her back. Plain dark background.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796129052984,
+  "started_at": 1796129052997,
+  "finished_at": 1796129070016,
+  "expires_at": 1796388270016,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a231a2-5261-7755-a75d-5f9c22b85cbc_0.png?Expires=1796388270&Signature=Z6tlLOT6QswkOtxEA9uKrwBNyVWbFzJY6T~HdctyQ0Y4dpPednyNCbwZnya2~cIUocO0M7i7hiwMVuATpiY29AbVViAvL6ALQY7kumxQcTT9GQtpTJ~Izjz2R0KGzr6t7wUuBsBqGNpzy~IPfVRaP9MwUClnC9QUospL6Fta6s95VmkKSHJq25Xn2OpSFXbi25QF~Bnj0UTfB5hIgUlrT2N1kgdBq32qzOfIJDYTA1bvKcsNgqxfcge73HwG4fyPXDUFviRwzXOLnsu~vcuBCe9OfakY01PcjUEP0pXkq9CjzF-BcmVSN0YTcRcfLTYgi~QC37L3q8jiCU1tmH~m~g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
