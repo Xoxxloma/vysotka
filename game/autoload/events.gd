@@ -50,6 +50,17 @@ signal obstacle_broken(index: int, break_class: StringName)
 ## or &"hazard"; `cause`: &"hit", &"throw", &"dash" (the hero's) or &"charge"
 ## (the brute's).
 signal thing_broken(thing: Node3D, break_class: StringName, cause: StringName)
+## Task 6 (rules §8а): a room of the tier begins; `info` is RunDirector.room_info()
+## (type, path, template, mirrored, tier_room, tier_rooms and the rest).
+signal tier_room_started(info: Dictionary)
+## The player went out by a way of the building at a fork: &"stairs", &"vent" or &"flats".
+signal path_chosen(path: StringName)
+## A reward of the tier was taken (rules §8а.9): its id and how much it gave.
+signal reward_taken(reward: StringName, amount: float)
+## A module was picked up and carried (rules §8а.11).
+signal module_picked(module_id: StringName)
+## The boss fell down the chute (rules §7а.5, game-developer2): the tier is won.
+signal boss_fell(boss: Node3D)
 ## An enemy is about to come in by the way in at `at` (rules §8): `kind` is
 ## &"door", &"vent", &"chute" or &"front" (EntryPoint.KIND_*).
 signal entry_announced(at: Vector3, kind: StringName)
