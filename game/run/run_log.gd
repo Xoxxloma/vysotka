@@ -957,8 +957,11 @@ func _on_drum_spun() -> void:
 	_room["spins"] += 1
 	var left: Dictionary = _drum.last_spin if is_instance_valid(_drum) else {}
 	_room["spins_under_hammer"].append(_under_hammer(left))
-	# Rules §8б.24: R that took the hammer off a passive augment's chamber.
-	if ModuleDb.is_passive(left.get("module", ModuleDb.NONE)):
+	# Rules §8б.24: R that took the hammer off a passive augment's chamber -
+	# R-45: only when it stands on another chamber now (back on the same one
+	# by the draw did not take it off).
+	var now := _drum.drum.hammer if is_instance_valid(_drum) else -1
+	if ModuleDb.is_passive(left.get("module", ModuleDb.NONE)) and int(left.get("chamber", -1)) != now:
 		_room["r_off_passive"] = int(_room.get("r_off_passive", 0)) + 1
 	_ready_time = 0.0
 

@@ -423,7 +423,7 @@ func _on_augment_offered(ids: Array[StringName]) -> void:
 		var def := ModuleDb.get_def(id)
 		shown.append({
 			"id": id, "kind": CardFrame.PASSIVE if def != null and def.passive else CardFrame.ACTIVE,
-			"title": def.title if def != null else String(id), "line": def.text if def != null else "",
+			"title": def.title if def != null else String(id), "line": ModuleDb.augment_line(id),
 		})
 	cards.open(AUGMENT_TITLE, shown, AUGMENT_SCRAP_TEXT % roundi(TierRewards.tuned(&"reward/module_scrap")))
 

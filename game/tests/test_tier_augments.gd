@@ -259,6 +259,7 @@ func test_the_cards_then_the_circle() -> bool:
 	for card in shown:
 		var passive := ModuleDb.is_passive(card["id"])
 		check_eq(card["kind"], CardFrame.PASSIVE if passive else CardFrame.ACTIVE, "§8б.21 `%s` framed by its kind" % card["id"])
+		check_eq(card["line"], ModuleDb.augment_line(card["id"]), "§8б.21 (Q-22) `%s`: the catalog's line" % card["id"])
 	check(overlay.cards.extra_button().visible and overlay.cards.extra_button().text.contains("В ЛОМ"), "§8б.9 «В ЛОМ»")
 	overlay.cards.choose(0)
 	check(overlay.chambers.is_open(), "§8б.21 a card: straight to the circle")
@@ -342,6 +343,10 @@ func test_the_log_and_the_pause_of_the_augmentations() -> bool:
 	Events.drum_fired.emit({"outcome": Drum.OUT_STEP, "module": passive, "chamber": 1, "content": Drum.HOLDS_MODULE})
 	Events.drum_fired.emit({"outcome": Drum.OUT_STEP, "module": ModuleDb.NONE, "chamber": 6, "content": Drum.HOLDS_GLITCH})
 	_drum.last_spin = {"chamber": 1, "content": Drum.HOLDS_MODULE, "module": passive}
+	_drum.drum.hammer = 0
+	Events.drum_spun.emit()
+	# R-45: back on the same passive chamber by the draw - not taken off it.
+	_drum.drum.hammer = 1
 	Events.drum_spun.emit()
 	var raw: Dictionary = log.get(&"_room")
 	var record: Dictionary = log.call(&"_room_record", false)
@@ -350,6 +355,6 @@ func test_the_log_and_the_pause_of_the_augmentations() -> bool:
 	check_eq(int(raw.get("passive_misfires", -1)), 1, "§8б.24 a passive misfire")
 	check_eq(int(raw.get("q_off_passive", -1)), 1, "§8б.24 Q off a passive one")
 	check_eq(int(raw.get("q_off_cursed", -1)), 1, "§8б.24 (the lead) Q off the cursed one")
-	check_eq(int(raw.get("r_off_passive", -1)), 1, "§8б.24 R off a passive one")
+	check_eq(int(raw.get("r_off_passive", -1)), 1, "§8б.24 R off a passive one; R-45: not the one back on it")
 	check_eq(RunLog.misfire_reason({"outcome": Drum.OUT_MISFIRE, "module": passive, "chamber": 1, "misfire_reason": "passive"}), "passive", "the reason «passive»")
 	return true

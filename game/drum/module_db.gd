@@ -135,6 +135,19 @@ const PASSIVE_ROWS: Array[Dictionary] = [
 ## The active augments (rules §8б.8): the modules a choice of an augment offers.
 const AUGMENT_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst"]
 
+## The line of an active augment's card (the catalog's effect, rules §8б
+## preamble and §8б.21; QA's Q-22): not the module's text of §4, which the
+## install screen of the old drum keeps.
+const AUGMENT_LINES: Dictionary[StringName, String] = {
+	&"wave": "Волна вокруг героя, отбрасывает толпу.",
+	&"lunge": "Бросок к цели с ударом — против стрелков и хилеров.",
+	&"stun": "Оглушение конусом: глушит импланты врагов, сбивает замах громилы.",
+	&"heartburst": "Огромный взрыв вокруг героя, +10 психоза.",
+	&"chain": "Молния по цепочке до 5 врагов, оглушает.",
+	&"arson": "Полоса огня перед героем, враги догорают.",
+	&"casing": "Поглощает следующие удары по герою.",
+}
+
 ## The order in which the starting drum is filled (section 3.1).
 const STARTER_ORDER: Array[StringName] = [&"wave", &"chain", &"stim", &"casing", &"ram"]
 
@@ -187,6 +200,15 @@ static func is_passive(id: StringName) -> bool:
 ## The active augments' ids (rules §8б.8).
 static func augment_actives() -> Array[StringName]:
 	return AUGMENT_ACTIVES.duplicate()
+
+
+## The line of an augment's card (§8б.21): the catalog's effect - an active
+## one's from AUGMENT_LINES, a passive one's its text (the catalog's already).
+static func augment_line(id: StringName) -> String:
+	if AUGMENT_LINES.has(id):
+		return AUGMENT_LINES[id]
+	var def := get_def(id)
+	return def.text if def != null else ""
 
 
 static func starter_order() -> Array[StringName]:

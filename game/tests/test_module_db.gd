@@ -182,4 +182,15 @@ func test_the_augments_by_the_catalog() -> bool:
 			check(not def.handmade and not def.strong, "§8б.6 `%s` an ordinary module in the base" % id)
 	for id: StringName in [&"ram", &"uppercut", &"stim", &"rage", &"rewind"]:
 		check_eq(ModuleDb.get_def(id).short, ModuleDb.get_def(id).title, "`%s` has no short name of its own" % id)
+	# QA's Q-22: a card's line is the catalog's effect, typed from it.
+	var lines: Dictionary[StringName, String] = {
+		&"wave": "волна вокруг героя, отбрасывает толпу", &"lunge": "бросок к цели с ударом — против стрелков и хилеров",
+		&"stun": "оглушение конусом: глушит импланты врагов, сбивает замах громилы",
+		&"heartburst": "огромный взрыв вокруг героя, +10 психоза", &"chain": "молния по цепочке до 5 врагов, оглушает",
+		&"arson": "полоса огня перед героем, враги догорают", &"casing": "поглощает следующие удары по герою",
+	}
+	for id: StringName in lines:
+		var line := ModuleDb.augment_line(id)
+		check_eq(line.left(1).to_lower() + line.substr(1).trim_suffix("."), lines[id], "§8б.21 (Q-22) `%s`: the catalog's line" % id)
+	check_eq(ModuleDb.augment_line(&"kinetic"), ModuleDb.get_def(&"kinetic").text, "a passive one: its own (the catalog's) text")
 	return true
