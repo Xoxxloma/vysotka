@@ -46,7 +46,7 @@ func _end() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	# What she called, spilt and threw is no node of the test: freed here, not
 	# left to the tests that run after.
-	for group: StringName in [Enemy.GROUP, WaterPuddle.GROUP, BossGrate.GROUP, BossKnife.KNIFE_GROUP]:
+	for group: StringName in [Enemy.GROUP, WaterPuddle.GROUP, BossGrate.GROUP, BossKnife.KNIFE_GROUP, BossChunk.GROUP]:
 		for node in _player.get_tree().get_nodes_in_group(group):
 			if node is Boss or not (node.has_meta(Boss.TENANT_META) or group != Enemy.GROUP):
 				continue
@@ -83,7 +83,7 @@ func test_her_numbers_are_the_rules() -> bool:
 	check_eq(boss.phase, 1, "task 7: she begins in phase 1")
 	check_eq(boss.tune(&"boss/glitch_damage"), 1.5, "x1.5 damage in it")
 	check_eq(boss.tune(&"boss/stun_cut"), 5.0, "a stun takes 5 s off")
-	check_eq(boss.tune(&"boss/recover_mop"), 1.2, "§7а.4 the pause after the mop, the window")
+	check_eq(boss.tune(&"boss/cleaner/sweep_recover"), 0.8, "§7а.4 the window after the sweep: 0.8 s")
 	check_eq(boss.role, Boss.ROLE, "her role")
 	check_eq(boss.persona, Boss.COOK, "task 7: phase 1 begins with the cook")
 	check(not boss.can_be_grabbed(), "nobody grabs her")
@@ -203,32 +203,90 @@ func test_the_cook_s_ladle_boiling_water_and_knives() -> bool:
 	return true
 
 
-func test_the_cleaner_s_mop_water_and_the_current() -> bool:
+## Task 7 (§7а.4), the cleaner: the sweep of the mop round her and its 2-3 wet
+## zones (damage, the hero slower in them, dry at her change); the collapse of
+## the ceiling (6-10 chunks, some aimed under the hero, lying in the way after);
+## the general cleaning - a charge through the hero to the wall, stunned after
+## it; two charges in phases 2-3.
+func test_the_cleaner_s_sweep_collapse_and_charge() -> bool:
 	var boss := await _begin()
-	# Only the blows the test asks for: long pauses after each.
-	for key: StringName in [&"boss/recover", &"boss/recover_mop"]:
-		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, 100.0)
 	boss.become(Boss.CLEANER)
-	_player.global_position = AT + Vector3(0.0, 0.0, 2.5)
+	var near := AT + Vector3(0.0, 0.0, boss.body_radius + 2.0)
+	_player.global_position = near
 	boss.perform(Boss.MOP)
-	await _run(boss.tune(&"boss/mop_windup") + 0.05, false)
-	check_near(float(_taken.get(Boss.MOP_TAG, 0.0)), 20.0, "§7а.4 the mop: 20", 0.01)
-	await _run(1.3)
-	boss.perform(Boss.WATER)
-	await _run(boss.tune(&"boss/water_windup") + 0.05)
-	var puddles := WaterPuddle.all(boss)
-	check(puddles.size() >= 3 and puddles.size() <= 4, "§7а.4 3-4 puddles: %d" % puddles.size())
-	check_near(puddles[0].radius, 2.0, "of 2 m", 0.01)
-	_player.global_position = puddles[0].centre
-	boss.perform(Boss.PANEL)
-	var left := boss.tune(&"boss/shock_windup")
+	await _run(boss.tune(&"boss/cleaner/sweep_windup") + 0.05, false)
+	check_near(float(_taken.get(Boss.MOP_TAG, 0.0)), boss.tune(&"boss/cleaner/sweep_damage"), "§7а.4 the sweep: 22", 0.01)
+	var wet := WaterPuddle.all(boss).filter(func(puddle: WaterPuddle) -> bool: return puddle.is_wet())
+	check(wet.size() >= 2 and wet.size() <= 3, "§7а.4 2-3 wet zones after it: %d" % wet.size())
+	if not wet.is_empty():
+		var zone: WaterPuddle = wet[0]
+		var slowest := 1.0
+		var waited := 0.0
+		while waited < 1.1:
+			await physics_frames(1)
+			waited += 1.0 / 60.0
+			_player.global_position = zone.centre
+			_player.health.heal(1000.0)
+			slowest = minf(slowest, _player.speed_scale)
+		check(float(_taken.get(Boss.WET_TAG, 0.0)) >= boss.tune(&"boss/cleaner/wet_damage"), "§7а.4 a step into one hurts")
+		check_near(slowest, boss.tune(&"boss/cleaner/wet_slow"), "§7а.4 and slows: x0.6", 0.01)
+		var away := AT + Vector3(0.0, 0.0, -7.0)
+		waited = 0.0
+		while waited < 0.3:
+			await physics_frames(1)
+			waited += 1.0 / 60.0
+			_player.global_position = away
+		check_near(_player.speed_scale, 1.0, "out of it, his walk again", 0.01)
+	boss.change_now(Boss.COOK)
+	await _run(boss.glitch_seconds() + 0.2)
+	check(WaterPuddle.all(boss).filter(func(puddle: WaterPuddle) -> bool: return puddle.is_wet()).is_empty(), "§7а.5 the wet zones dry at her change")
+	boss.become(Boss.CLEANER)
+	_taken.clear()
+	boss.perform(Boss.COLLAPSE)
+	var fall := boss.tune(&"boss/cleaner/collapse_windup") + boss.tune(&"boss/cleaner/collapse_shadow") + boss.tune(&"boss/cleaner/collapse_every") * boss.tune(&"boss/cleaner/collapse_max") + 0.4
+	await _run(fall)
+	var chunks := _player.get_tree().get_nodes_in_group(BossChunk.GROUP)
+	check(chunks.size() >= 6 and chunks.size() <= 10, "§7а.4 6-10 chunks of plaster: %d" % chunks.size())
+	check(float(_taken.get(BossChunk.TAG, 0.0)) >= boss.tune(&"boss/cleaner/collapse_damage"), "§7а.4 some aimed under the hero")
+	check(not _arena.layout.blocks.is_empty(), "§7а.4 the fallen ones lie in the way")
+	await _run(boss.tune(&"boss/cleaner/collapse_block") + 0.5)
+	check(_player.get_tree().get_nodes_in_group(BossChunk.GROUP).is_empty() and _arena.layout.blocks.is_empty(), "§7а.4 for 5 s")
+	_taken.clear()
+	var crashes := [0]
+	boss.crashed.connect(func() -> void: crashes[0] += 1)
+	boss.global_position = AT
+	boss.perform(Boss.CHARGE)
+	var charges := 0
+	var charging := false
 	var waited := 0.0
-	while waited < left + 0.05:
+	while waited < 5.0 and crashes[0] == 0:
 		await physics_frames(1)
 		waited += 1.0 / 60.0
-		_player.global_position = puddles[0].centre
-	check_near(float(_taken.get(Boss.SHOCK_TAG, 0.0)), 15.0, "§7а.4 the current through the puddles: 15", 0.01)
-	check(_player.is_stunned(), "and the stun")
+		_player.global_position = HERO
+		_player.health.heal(1000.0)
+		if boss.state == Boss.State.CHARGE and not charging:
+			charges += 1
+		charging = boss.state == Boss.State.CHARGE
+	check_near(float(_taken.get(Boss.CHARGE_TAG, 0.0)), boss.tune(&"boss/cleaner/charge_damage"), "§7а.4 the charge through the hero: 25", 0.01)
+	check(crashes[0] == 1 and charges == 1, "§7а.4 phase 1: one charge, then the crash: %d, %d" % [charges, crashes[0]])
+	check(boss.state == Boss.State.RECOVERY and absf(boss._state_left - boss.tune(&"boss/cleaner/charge_stun")) < 0.2, "§7а.4 stunned 2 s after it")
+	await _run(2.5)
+	boss.phase = 2
+	# A fresh turn of phase 2: its timer does not cut the double charge off.
+	boss.become(Boss.CLEANER)
+	boss.global_position = AT
+	crashes[0] = 0
+	charges = 0
+	boss.perform(Boss.CHARGE)
+	waited = 0.0
+	while waited < 8.0 and crashes[0] == 0:
+		await physics_frames(1)
+		waited += 1.0 / 60.0
+		_player.health.heal(1000.0)
+		if boss.state == Boss.State.CHARGE and not charging:
+			charges += 1
+		charging = boss.state == Boss.State.CHARGE
+	check_eq(charges, 2, "§7а.4 phases 2-3: two charges in a row")
 	_end()
 	return true
 

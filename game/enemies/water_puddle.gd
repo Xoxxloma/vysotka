@@ -8,6 +8,12 @@ extends Node3D
 const GROUP := &"water_puddles"
 const FLOOR_Y := 0.025
 const COLOR_WATER := Color(0.3, 0.34, 0.38, 0.6)
+## Wet (the cleaner's zones, §7а.4): the shine of a wet floor, not blue - light
+## glints round its edge and a slow ripple over it, so it reads as lying water,
+## not as a shadow of what is about to fall.
+const COLOR_WET := Color(0.1, 0.105, 0.11, 0.5)
+const COLOR_GLINT := Color(0.82, 0.83, 0.85, 0.55)
+const RIPPLE_SEC := 1.6
 ## Boiling: paler water, and the steam off it.
 const COLOR_BOIL := Color(0.62, 0.62, 0.6, 0.6)
 const COLOR_STEAM := Color(0.88, 0.89, 0.9, 0.6)
@@ -22,6 +28,10 @@ var _damage: float = 0.0
 var _every: float = 0.5
 var _tag: StringName = &""
 var _next: float = 0.0
+## A wet zone slows whoever walks in it to this share (1: no slow).
+var _slow: float = 1.0
+var _ripple: MeshInstance3D
+var _ripple_time: float = 0.0
 
 
 ## Call before add_child(): a puddle of `p_radius` at `p_centre` for `seconds`.
@@ -42,6 +52,21 @@ func burns(damage: float, every: float, tag: StringName) -> WaterPuddle:
 	return self
 
 
+## Call before add_child(): a wet zone of the cleaner's, slowing to `slow`.
+func wets(slow: float) -> WaterPuddle:
+	_slow = clampf(slow, 0.05, 1.0)
+	return self
+
+
+## True for a wet zone (it slows).
+func is_wet() -> bool:
+	return _slow < 1.0
+
+
+func slow_factor() -> float:
+	return _slow
+
+
 func _ready() -> void:
 	name = "WaterPuddle"
 	add_to_group(GROUP)
@@ -49,7 +74,13 @@ func _ready() -> void:
 	global_position = Vector3(centre.x, FLOOR_Y, centre.z)
 	var water := StandardMaterial3D.new()
 	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	water.albedo_color = COLOR_BOIL if _damage > 0.0 else COLOR_WATER
+	water.albedo_color = COLOR_WATER
+	if is_wet():
+		water.albedo_color = COLOR_WET
+		water.roughness = 0.02
+		water.metallic = 0.3
+	elif _damage > 0.0:
+		water.albedo_color = COLOR_BOIL
 	water.roughness = 0.05
 	water.metallic_specular = 0.8
 	var disc := CylinderMesh.new()
@@ -63,8 +94,43 @@ func _ready() -> void:
 	mesh.mesh = disc
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mesh)
-	if _damage > 0.0:
+	if _damage > 0.0 and not is_wet():
 		add_child(_steam())
+	if is_wet():
+		add_child(_ring("Glint", radius, 0.07, COLOR_GLINT))
+		_ripple = _ring("Ripple", radius, 0.04, COLOR_GLINT)
+		add_child(_ripple)
+
+
+func _process(delta: float) -> void:
+	if _ripple == null:
+		return
+	# A slow ripple from the middle out to the edge, fading.
+	_ripple_time = fmod(_ripple_time + delta, RIPPLE_SEC)
+	var share := _ripple_time / RIPPLE_SEC
+	var grown := lerpf(0.2, 0.95, share)
+	_ripple.scale = Vector3(grown, 1.0, grown)
+	(_ripple.material_override as StandardMaterial3D).albedo_color = Color(COLOR_GLINT, COLOR_GLINT.a * (1.0 - share))
+
+
+## A thin light ring of `ring_radius`, `width` wide, on the water.
+func _ring(ring_name: String, ring_radius: float, width: float, colour: Color) -> MeshInstance3D:
+	var ring := TorusMesh.new()
+	ring.inner_radius = maxf(ring_radius - width, 0.01)
+	ring.outer_radius = ring_radius
+	ring.rings = 40
+	ring.ring_segments = 6
+	var light := StandardMaterial3D.new()
+	light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	light.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	light.albedo_color = colour
+	var mesh := MeshInstance3D.new()
+	mesh.name = ring_name
+	mesh.mesh = ring
+	mesh.material_override = light
+	mesh.position.y = 0.01
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mesh
 
 
 func _physics_process(delta: float) -> void:

@@ -21,7 +21,9 @@ const PLACES: Dictionary[StringName, String] = {
 	&"head": HEAD, &"hand": HAND, &"belt": HIPS, &"back": BACK, &"left_hand": "mixamorig_LeftHand",
 }
 ## The other files of clips, by the library they become ("extra2/Head_Hold_in_Pain").
-const EXTRAS: Dictionary[StringName, String] = {&"extra": "fixed_extra.glb", &"extra2": "fixed_extra2.glb"}
+const EXTRAS: Dictionary[StringName, String] = {
+	&"extra": "fixed_extra.glb", &"extra2": "fixed_extra2.glb", &"extra3": "fixed_extra3.glb",
+}
 ## The drum (even_drum_faces.py: three faces 120 degrees apart, each looking
 ## outwards): its axis in the file's space (x, z; the model looks along +Z), the
 ## height of the eyes and how far they are from the axis, in the file's units.

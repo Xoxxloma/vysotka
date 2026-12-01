@@ -38,12 +38,14 @@ signal glitch_started
 ## The scream before the tenants come (§7а: the alarm is a sound only).
 signal alarm_raised
 signal fell
+## Her charge ended in a crash: she is stunned (the window, §7а.4).
+signal crashed
 ## The fight has gone into phase `phase` (2 or 3).
 signal phase_changed(phase: int)
 ## A turn of `who` is over: what she took in it (the playtest's record, §7а.11).
 signal turn_ended(who: StringName, damage: float)
 
-enum State { IDLE, CHASE, WINDUP, RECOVERY, GLITCH, FALLING }
+enum State { IDLE, CHASE, WINDUP, RECOVERY, GLITCH, FALLING, CHARGE }
 
 const ROLE := &"boss"
 const COOK := &"cook"
@@ -57,13 +59,15 @@ const KNIVES := &"knives"
 ## from above (SLAM) - the ladle sticks in the floor.
 const LADLE := &"ladle"
 const SLAM := &"slam"
+## Task 7, the cleaner: the sweep of the mop round her (wet zones after it),
+## the collapse of the ceiling, the general cleaning (a charge across the room).
 const MOP := &"mop"
-const WATER := &"water"
-const PANEL := &"panel"
+const COLLAPSE := &"collapse"
+const CHARGE := &"charge"
 const TENANTS := &"tenants"
 const LOCK := &"lock"
 const ATTACKS: Dictionary[StringName, Array] = {
-	COOK: [LADLE, BOIL, KNIVES], CLEANER: [MOP, WATER, PANEL], CONCIERGE: [TENANTS, LOCK],
+	COOK: [LADLE, BOIL, KNIVES], CLEANER: [MOP, COLLAPSE, CHARGE], CONCIERGE: [TENANTS, LOCK],
 }
 ## The order of phase 1 (task 7): the cook, the cleaner, the concierge, round again.
 const ORDER: Array[StringName] = [COOK, CLEANER, CONCIERGE]
@@ -89,7 +93,8 @@ const LADLE_TAG := &"ladle"
 const SLAM_TAG := &"slam"
 const BOIL_PUDDLE_TAG := &"boil_puddle"
 const MOP_TAG := &"mop"
-const SHOCK_TAG := &"shock"
+const WET_TAG := &"wet"
+const CHARGE_TAG := &"charge"
 const TENANT_META := &"tenant"
 
 const TUNING: Dictionary[StringName, float] = {
@@ -110,7 +115,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/glitch_sec_3": 0.9,
 	&"boss/glitch_damage": 1.5,
 	&"boss/stun_cut": 5.0,
-	&"boss/recover_mop": 1.2,
 	&"boss/recover": 1.0,
 	## Task 7 (§7а.3-4), the cook - quick, presses close: her speed a share of
 	## the hero's walk; the ladle's series (3-4 blows in an arc before her) and its
@@ -144,18 +148,43 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/cook/knives_damage": 8.0,
 	&"boss/cook/knives_speed": 14.0,
 	&"boss/cook/knives_recover": 0.8,
-	&"boss/mop_radius": 3.5,
-	&"boss/mop_windup": 0.9,
-	&"boss/mop_damage": 20.0,
-	&"boss/mop_push": 12.0,
-	&"boss/water_min": 3.0,
-	&"boss/water_max": 4.0,
-	&"boss/water_radius": 2.0,
-	&"boss/water_sec": 12.0,
-	&"boss/water_windup": 0.8,
-	&"boss/shock_windup": 1.0,
-	&"boss/shock_damage": 15.0,
-	&"boss/shock_stun": 0.5,
+	## Task 7 (§7а.3-4), the cleaner - heavy, rare strong blows over an area; a
+	## windup is a pair, phase 1 and `_late` for phases 2-3: the sweep of the mop
+	## round her (and the wet zones it leaves: damage and a slow, till her change);
+	## the collapse of the ceiling (the shadows and dust first; a fallen chunk an
+	## obstacle for a while); the general cleaning, a charge across the room (two
+	## in phases 2-3), stunned when she crashes.
+	&"boss/cleaner/speed": 0.6,
+	&"boss/cleaner/sweep_windup": 0.9,
+	&"boss/cleaner/sweep_windup_late": 0.7,
+	&"boss/cleaner/sweep_radius": 3.5,
+	&"boss/cleaner/sweep_damage": 22.0,
+	&"boss/cleaner/sweep_push": 12.0,
+	&"boss/cleaner/sweep_recover": 0.8,
+	&"boss/cleaner/wet_min": 2.0,
+	&"boss/cleaner/wet_max": 3.0,
+	&"boss/cleaner/wet_radius": 1.5,
+	&"boss/cleaner/wet_damage": 6.0,
+	&"boss/cleaner/wet_every": 1.0,
+	&"boss/cleaner/wet_slow": 0.6,
+	&"boss/cleaner/collapse_windup": 0.9,
+	&"boss/cleaner/collapse_windup_late": 0.8,
+	&"boss/cleaner/collapse_min": 6.0,
+	&"boss/cleaner/collapse_max": 10.0,
+	&"boss/cleaner/collapse_aimed": 3.0,
+	&"boss/cleaner/collapse_shadow": 0.6,
+	&"boss/cleaner/collapse_every": 0.12,
+	&"boss/cleaner/collapse_damage": 15.0,
+	&"boss/cleaner/collapse_radius": 0.8,
+	&"boss/cleaner/collapse_block": 5.0,
+	&"boss/cleaner/charge_windup": 0.9,
+	&"boss/cleaner/charge_windup_late": 0.7,
+	&"boss/cleaner/charge_rewindup": 0.35,
+	&"boss/cleaner/charge_speed": 9.0,
+	&"boss/cleaner/charge_damage": 25.0,
+	&"boss/cleaner/charge_push": 10.0,
+	&"boss/cleaner/charge_stun": 2.0,
+	&"boss/cleaner/charge_max_sec": 4.0,
 	&"boss/tenants_min": 4.0,
 	&"boss/tenants_max": 6.0,
 	&"boss/alarm_sec": 1.0,
@@ -196,7 +225,7 @@ const TUNING: Dictionary[StringName, float] = {
 const CLIPS: Dictionary[StringName, String] = {
 	LADLE: "extra2/Right_Hand_Sword_Slash", SLAM: "Heavy_Hammer_Swing", BOIL: "Axe_Spin_Attack",
 	KNIVES: "Crouch_Pull_and_Throw",
-	MOP: "Axe_Spin_Attack", WATER: "extra2/Reaping_Swing", PANEL: "Heavy_Hammer_Swing",
+	MOP: "Axe_Spin_Attack", COLLAPSE: "Heavy_Hammer_Swing", CHARGE: "extra3/Armature|Standard_Forward_Charge|baselayer",
 	TENANTS: "Zombie_Scream", LOCK: "Over_Shoulder_Throw",
 }
 ## The glitch: she holds her head (to anim_shudder_end), then the augmentation
@@ -233,6 +262,15 @@ const COLOR_GLITCH := Palette.GLITCH
 const COLOR_WORD := Color(0.95, 0.95, 0.95)
 const COLOR_THING := Color(0.55, 0.55, 0.58)
 const KNIFE_HEIGHT := 1.3
+## The cleaner: her wet zones stay till her change; how far her charge looks
+## for its end; its clip, played again and again while she runs; the shakes.
+const WET_FOREVER := 100000.0
+const CHARGE_REACH := 40.0
+const CHARGE_CLIP_SEC := 0.6
+## A charge's first moment counts no crash (what the step before it touched).
+const CHARGE_SETTLE := 0.05
+const COLLAPSE_SHAKE := 0.45
+const CRASH_SHAKE := 0.35
 const GRATE_THICKNESS := 0.3
 
 var state: State = State.IDLE
@@ -257,9 +295,19 @@ var _extra_turns: int = 0
 var _aim: Vector3 = Vector3.FORWARD
 ## Blows of the ladle's series still to come before the blow from above.
 var _combo_left: int = 0
+## The length of the windup now (her telegraph grows over it).
+var _windup_len: float = 1.0
 ## Where the boiling puddles fall, chosen at the windup.
 var _boil_spots: Array[Vector3] = []
-var _puddle_spots: Array[Vector3] = []
+## The cleaner: the chunks still to fall ({at, aimed, delay}); her charges left
+## in this general cleaning, who her charge has hit, when to play its loop
+## again; the hero slowed by her wet zones.
+var _falls: Array[Dictionary] = []
+var _charges_left: int = 0
+var _charge_hit: Dictionary[int, bool] = {}
+var _charge_clip_left: float = 0.0
+var _charge_time: float = 0.0
+var _slowing: bool = false
 var _grate_rect: Rect2 = Rect2()
 var _fall_to: Vector3 = Vector3.INF
 var _sinking: float = 0.0
@@ -502,9 +550,19 @@ func _tick(delta: float) -> void:
 	_fly_keys(delta)
 	_fly_tools(delta)
 	_tick_hold(delta)
+	_tick_falls(delta)
+	_tick_wet()
 	match state:
 		State.FALLING:
 			_tick_fall(delta)
+			return
+		State.CHARGE:
+			# Her turn's time runs in a charge too: a change cuts the charge off.
+			_switch_left -= delta
+			if _switch_left <= glitch_seconds():
+				_glitch(REASON_TIMER)
+				return
+			_tick_charge(delta)
 			return
 		State.GLITCH:
 			stop()
@@ -579,6 +637,10 @@ func _become(next: StringName, reason: StringName) -> void:
 
 func _glitch(reason: StringName, to: StringName = &"") -> void:
 	_fresh = false
+	_dry()
+	_charges_left = 0
+	if state == State.CHARGE:
+		collision_mask |= Layers.ENEMY_BODY | Layers.PLAYER_BODY
 	# §7а.5: the change after the concierge's turn ends phase 1.
 	if phase == 1 and persona == ORDER[-1]:
 		_enter_phase(2)
@@ -633,12 +695,12 @@ func _choose() -> StringName:
 				return LADLE
 			return BOIL if roll < 0.85 else KNIVES
 		CLEANER:
-			var puddles := WaterPuddle.all(self)
-			if not puddles.is_empty() and _anyone_in(puddles) and _rng.randf() < 0.6:
-				return PANEL
-			if puddles.is_empty() or (distance > tune(&"boss/mop_radius") + 2.0 and _rng.randf() < 0.5):
-				return WATER
-			return MOP
+			# Rare and strong: the sweep when he is near, the collapse to reach
+			# him wherever he is, the charge across the room.
+			var roll := _rng.randf()
+			if distance <= tune(&"boss/cleaner/sweep_radius") + 1.0:
+				return MOP if roll < 0.55 else (COLLAPSE if roll < 0.8 else CHARGE)
+			return COLLAPSE if roll < 0.5 else CHARGE
 		_:
 			if not tenants_called and not _doors().is_empty():
 				return TENANTS
@@ -656,7 +718,7 @@ func _in_reach(blow: StringName) -> bool:
 		BOIL:
 			return distance_to_target() <= tune(&"boss/cook/boil_radius") * NEAR_SHARE
 		MOP:
-			return distance_to_target() <= tune(&"boss/mop_radius") * NEAR_SHARE
+			return distance_to_target() <= tune(&"boss/cleaner/sweep_radius") * NEAR_SHARE
 	return true
 
 
@@ -678,18 +740,23 @@ func _windup(blow: StringName) -> void:
 		KNIVES:
 			seconds = tune(&"boss/cook/knives_windup")
 		MOP:
-			seconds = tune(&"boss/mop_windup")
-		WATER:
-			_puddle_spots = _spill_spots()
-			seconds = tune(&"boss/water_windup")
-		PANEL:
-			seconds = tune(&"boss/shock_windup")
+			seconds = _windup_knob(&"boss/cleaner/sweep_windup")
+		COLLAPSE:
+			seconds = _windup_knob(&"boss/cleaner/collapse_windup")
+		CHARGE:
+			if _charges_left <= 0:
+				_charges_left = 2 if phase >= 2 else 1
+				seconds = _windup_knob(&"boss/cleaner/charge_windup")
+			else:
+				# The second charge of phases 2-3: a short turn to the hero.
+				seconds = tune(&"boss/cleaner/charge_rewindup")
 		TENANTS:
 			seconds = tune(&"boss/alarm_sec")
 			alarm_raised.emit()
 		LOCK:
 			_grate_rect = _grate_place()
 			seconds = tune(&"boss/lock_windup")
+	_windup_len = seconds
 	_enter(State.WINDUP, seconds)
 	if look != null and _dangling != &"" and _dangling != CONCIERGE:
 		_shock_left = 0.0
@@ -716,17 +783,11 @@ func _draw_windup() -> void:
 				ends.append(hand + direction * 8.0)
 			telegraph.show_lines(starts, ends, 0.12, Telegraph.ALPHA_ZONE)
 		MOP:
-			telegraph.show_circle(here, tune(&"boss/mop_radius"), 1.0 - _state_left / maxf(tune(&"boss/mop_windup"), 0.01))
-		WATER:
-			var spots: Array = []
-			for spot in _puddle_spots:
-				spots.append([spot, tune(&"boss/water_radius")])
-			telegraph.show_circles(spots, Telegraph.ALPHA_ZONE * 0.5)
-		PANEL:
-			var wet: Array = []
-			for puddle in WaterPuddle.all(self):
-				wet.append([puddle.centre, puddle.radius])
-			telegraph.show_circles(wet)
+			telegraph.show_circle(here, tune(&"boss/cleaner/sweep_radius") + body_radius, _windup_share())
+		COLLAPSE:
+			telegraph.show_circle(here, body_radius + 0.8, _windup_share())
+		CHARGE:
+			telegraph.show_line(here, _charge_end(), body_radius * 2.0, Telegraph.ALPHA_ZONE)
 		TENANTS:
 			telegraph.show_circle(here, 2.5, 1.0 - _state_left / maxf(tune(&"boss/alarm_sec"), 0.01))
 		LOCK:
@@ -755,15 +816,13 @@ func _strike(blow: StringName) -> void:
 			recover = tune(&"boss/cook/knives_recover")
 		MOP:
 			_sweep()
-			recover = tune(&"boss/recover_mop")
-		WATER:
-			# The puddles belong to the room: they go with it.
-			var room := Rivet.room_of(self)
-			for spot in _puddle_spots:
-				var puddle := WaterPuddle.new().setup(self, spot, tune(&"boss/water_radius"), tune(&"boss/water_sec"))
-				(room if room != null else get_parent()).add_child(puddle)
-		PANEL:
-			_shock()
+			recover = tune(&"boss/cleaner/sweep_recover")
+		COLLAPSE:
+			# Open while it falls (§7а.4): her pause lasts the fall.
+			recover = _collapse()
+		CHARGE:
+			_start_charge()
+			return
 		TENANTS:
 			_call_tenants()
 		LOCK:
@@ -782,7 +841,23 @@ func _walk_speed() -> float:
 	match persona:
 		COOK:
 			return tune(&"boss/cook/speed") * hero
+		CLEANER:
+			return tune(&"boss/cleaner/speed") * hero
 	return tune(&"boss/speed")
+
+
+## The windup of the knob `base` in the phase now (§7а.4): `base` in phase 1,
+## `base`_late in phases 2-3 where there is one.
+func _windup_knob(base: StringName) -> float:
+	var late := StringName(String(base) + "_late")
+	if phase >= 2 and TUNING.has(late):
+		return tune(late)
+	return tune(base)
+
+
+## How far the windup is, 0..1 (the growing fill of her telegraph).
+func _windup_share() -> float:
+	return clampf(1.0 - _state_left / maxf(_windup_len, 0.01), 0.0, 1.0)
 
 
 ## The arc of a blow of the ladle before her.
@@ -879,72 +954,222 @@ func _throw_knives() -> void:
 
 # --- the cleaner ----------------------------------------------------------------
 
+## The sweep of the mop round her: the hero and her own creeps in it (§7а.4),
+## pushed off; then 2-3 wet zones round her, till her change.
 func _sweep() -> void:
 	var here := flat(global_position)
-	var radius := tune(&"boss/mop_radius")
+	var radius := tune(&"boss/cleaner/sweep_radius") + body_radius
 	for found in player_hurtboxes_near(here, radius):
 		var away := (flat(found.global_position) - here)
 		var direction := away.normalized() if away.length_squared() > 0.0001 else facing
-		found.take_hit(HitInfo.make(tune(&"boss/mop_damage"), HitInfo.KIND_AREA, self, direction, tune(&"boss/mop_push"), MOP_TAG))
+		found.take_hit(HitInfo.make(tune(&"boss/cleaner/sweep_damage"), HitInfo.KIND_AREA, self, direction, tune(&"boss/cleaner/sweep_push"), MOP_TAG))
 	for other in enemies_in(blast_outline(here, radius), here + Vector3(0.0, EYE_HEIGHT, 0.0)):
 		var away := flat(other.global_position) - here
-		other.hurtbox.take_hit(HitInfo.make(tune(&"boss/mop_damage"), HitInfo.KIND_AREA, self, away.normalized(), tune(&"boss/mop_push"), MOP_TAG))
+		other.hurtbox.take_hit(HitInfo.make(tune(&"boss/cleaner/sweep_damage"), HitInfo.KIND_AREA, self, away.normalized(), tune(&"boss/cleaner/sweep_push"), MOP_TAG))
+	var room := Rivet.room_of(self)
+	var count := _rng.randi_range(roundi(tune(&"boss/cleaner/wet_min")), roundi(tune(&"boss/cleaner/wet_max")))
+	for spot in _spots_round(count, body_radius + 1.0, radius, tune(&"boss/cleaner/wet_radius")):
+		var puddle := WaterPuddle.new().setup(self, spot, tune(&"boss/cleaner/wet_radius"), WET_FOREVER)
+		puddle.burns(tune(&"boss/cleaner/wet_damage"), tune(&"boss/cleaner/wet_every"), WET_TAG)
+		puddle.wets(tune(&"boss/cleaner/wet_slow"))
+		(room if room != null else get_parent()).add_child(puddle)
 
 
-## Where the water goes: one puddle between her and the hero, the rest round
-## the hero, inside the room.
-func _spill_spots() -> Array[Vector3]:
+## `count` spots round her between `near` and `far`, on free floor of the room,
+## `size` apart at least.
+func _spots_round(count: int, near: float, far: float, size: float) -> Array[Vector3]:
 	var out: Array[Vector3] = []
-	var count := _rng.randi_range(roundi(tune(&"boss/water_min")), roundi(tune(&"boss/water_max")))
-	var at := flat(target.global_position)
-	out.append(_inside((flat(global_position) + at) * 0.5))
-	for i in count - 1:
-		var angle := _rng.randf_range(0.0, TAU)
-		out.append(_inside(at + Vector3(cos(angle), 0.0, sin(angle)) * _rng.randf_range(1.5, 4.5)))
+	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
+	var here := flat(global_position)
+	var start := _rng.randf() * TAU
+	for tries in 24:
+		if out.size() >= count:
+			break
+		var angle := start + TAU * float(tries) / maxf(float(count), 1.0) + _rng.randf_range(-0.4, 0.4)
+		var spot := here + Vector3(cos(angle), 0.0, sin(angle)) * _rng.randf_range(near, far)
+		if arena != null and arena.layout != null:
+			var local := arena.to_local(spot)
+			if not arena.layout.is_free(Vector2(local.x, local.z), size * 0.5):
+				continue
+		var apart := true
+		for other in out:
+			apart = apart and other.distance_to(spot) >= size * 1.6
+		if apart:
+			out.append(spot)
 	return out
 
 
-func _inside(point: Vector3) -> Vector3:
+## Her wet zones go at her change (§7а.5) and when she falls.
+func _dry() -> void:
+	for puddle in WaterPuddle.all(self):
+		if puddle.source == self and puddle.is_wet():
+			puddle.queue_free()
+
+
+## The hero standing in a wet zone of hers walks slower (§7а.4).
+func _tick_wet() -> void:
+	var hero := target as Player
+	if hero == null or not is_instance_valid(hero):
+		return
+	var slow := 1.0
+	for puddle in WaterPuddle.all(self):
+		if puddle.source == self and puddle.is_wet() and puddle.holds(hero.global_position):
+			slow = minf(slow, puddle.slow_factor())
+	if slow < 1.0:
+		hero.speed_scale = slow
+		_slowing = true
+	elif _slowing:
+		hero.speed_scale = 1.0
+		_slowing = false
+
+
+func _exit_tree() -> void:
+	if _slowing and target is Player and is_instance_valid(target):
+		(target as Player).speed_scale = 1.0
+
+
+## The collapse (§7а.4): the building shakes, 6-10 chunks fall over the room,
+## 3 of them aimed under the hero where he is when each starts to fall. Returns
+## how long they fall: she is open that long.
+func _collapse() -> float:
+	Events.camera_shake_requested.emit(COLLAPSE_SHAKE)
+	_falls.clear()
+	var count := _rng.randi_range(roundi(tune(&"boss/cleaner/collapse_min")), roundi(tune(&"boss/cleaner/collapse_max")))
+	var aimed := mini(roundi(tune(&"boss/cleaner/collapse_aimed")), count)
+	var every := tune(&"boss/cleaner/collapse_every")
+	var spots := _room_spots(count - aimed, tune(&"boss/cleaner/collapse_radius"))
+	for i in count:
+		var aim_at_hero := i % maxi(roundi(float(count) / maxf(float(aimed), 1.0)), 1) == 0 and aimed > 0
+		if aim_at_hero:
+			aimed -= 1
+		var at: Vector3 = Vector3.ZERO if aim_at_hero or spots.is_empty() else spots.pop_back()
+		_falls.append({"at": at, "aimed": aim_at_hero or at == Vector3.ZERO, "delay": every * i})
+	return tune(&"boss/cleaner/collapse_shadow") + every * count
+
+
+## `count` free spots over the whole room.
+func _room_spots(count: int, size: float) -> Array[Vector3]:
+	var out: Array[Vector3] = []
 	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
 	if arena == null or arena.layout == null:
-		return point
+		return out
 	var room := arena.layout.bounds().grow(-1.0)
-	return Vector3(clampf(point.x, room.position.x, room.end.x), 0.0, clampf(point.z, room.position.y, room.end.y))
+	for tries in count * 8:
+		if out.size() >= count:
+			break
+		var local := Vector2(_rng.randf_range(room.position.x, room.end.x), _rng.randf_range(room.position.y, room.end.y))
+		if not arena.layout.is_free(local, size):
+			continue
+		var spot := arena.to_global(Vector3(local.x, 0.0, local.y))
+		var apart := true
+		for other in out:
+			apart = apart and other.distance_to(spot) >= size * 2.0
+		if apart:
+			out.append(Vector3(spot.x, 0.0, spot.z))
+	return out
 
 
-func _anyone_in(puddles: Array[WaterPuddle]) -> bool:
-	for puddle in puddles:
-		if has_live_target() and puddle.holds(target.global_position):
+## The chunks of the collapse start to fall when their time comes.
+func _tick_falls(delta: float) -> void:
+	if _falls.is_empty():
+		return
+	var room := Rivet.room_of(self)
+	for fall in _falls.duplicate():
+		fall["delay"] = float(fall["delay"]) - delta
+		if float(fall["delay"]) > 0.0:
+			continue
+		_falls.erase(fall)
+		var at: Vector3 = fall["at"]
+		if bool(fall["aimed"]) and has_live_target():
+			at = flat(target.global_position)
+		var chunk := BossChunk.new().setup(self, at, tune(&"boss/cleaner/collapse_shadow"), tune(&"boss/cleaner/collapse_damage"),
+			tune(&"boss/cleaner/collapse_radius"), tune(&"boss/cleaner/collapse_block"))
+		(room if room != null else get_parent()).add_child(chunk)
+
+
+## Where her charge would end: the first wall, column or chunk along her aim.
+func _charge_end() -> Vector3:
+	var from := flat(global_position) + Vector3(0.0, 0.5, 0.0)
+	var query := PhysicsRayQueryParameters3D.create(from, from + _aim * CHARGE_REACH, Layers.WORLD | Layers.RAIL)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return flat(from + _aim * CHARGE_REACH)
+	return flat(hit["position"] as Vector3) - _aim * body_radius
+
+
+## The general cleaning (§7а.4): she runs straight on at its speed through the
+## hero and the creeps (each hit once, pushed off), till she crashes.
+func _start_charge() -> void:
+	_charge_hit.clear()
+	_charge_time = 0.0
+	_charge_clip_left = 0.0
+	collision_mask &= ~(Layers.ENEMY_BODY | Layers.PLAYER_BODY)
+	_enter(State.CHARGE, tune(&"boss/cleaner/charge_max_sec"))
+
+
+func _tick_charge(delta: float) -> void:
+	move_velocity = _aim * tune(&"boss/cleaner/charge_speed")
+	face(_aim)
+	_charge_clip_left -= delta
+	if _charge_clip_left <= 0.0:
+		_charge_clip_left = CHARGE_CLIP_SEC
+		_clip(CLIPS[CHARGE], CHARGE_CLIP_SEC)
+	var here := flat(global_position)
+	var reach := body_radius + 0.4
+	for found in player_hurtboxes_near(here, reach):
+		var id := found.get_instance_id()
+		if _charge_hit.has(id):
+			continue
+		_charge_hit[id] = true
+		found.take_hit(HitInfo.make(tune(&"boss/cleaner/charge_damage"), HitInfo.KIND_MELEE, self, _off_path(found.global_position), tune(&"boss/cleaner/charge_push"), CHARGE_TAG))
+	for other in enemies_in(Telegraph.circle_points(here, reach), here + Vector3(0.0, EYE_HEIGHT, 0.0)):
+		var id := other.get_instance_id()
+		if _charge_hit.has(id):
+			continue
+		_charge_hit[id] = true
+		other.hurtbox.take_hit(HitInfo.make(tune(&"boss/cleaner/charge_damage"), HitInfo.KIND_MELEE, self, _off_path(other.global_position), tune(&"boss/cleaner/charge_push"), CHARGE_TAG))
+	_charge_time += delta
+	# A crash is a wall, a column or a chunk met ahead in this run, not what a
+	# step before it touched.
+	if (_charge_time > CHARGE_SETTLE and _hit_ahead()) or _state_left <= 0.0:
+		_crash()
+
+
+## True when her last step met something ahead of her run.
+func _hit_ahead() -> bool:
+	for i in get_slide_collision_count():
+		var normal := get_slide_collision(i).get_normal()
+		var flat_normal := Vector3(normal.x, 0.0, normal.z)
+		if flat_normal.length() > 0.1 and flat_normal.normalized().dot(_aim) < -0.5:
 			return true
 	return false
 
 
-## The current through every puddle: `boss/shock_damage` and a stun of
-## `boss/shock_stun` on anyone in one - the hero, the tenants, not her.
-func _shock() -> void:
-	var puddles := WaterPuddle.all(self)
-	if puddles.is_empty():
+## Off her path, to the side the point is on, and on ahead.
+func _off_path(point: Vector3) -> Vector3:
+	var to := flat(point) - flat(global_position)
+	var side := to - _aim * to.dot(_aim)
+	return (side.normalized() + _aim * 0.5).normalized() if side.length() > 0.05 else _aim
+
+
+## She hits a wall, a column or a chunk: in phases 2-3 she turns and charges
+## once more, then she is stunned (§7а.4: the window).
+func _crash() -> void:
+	stop()
+	collision_mask |= Layers.ENEMY_BODY | Layers.PLAYER_BODY
+	Events.camera_shake_requested.emit(CRASH_SHAKE)
+	_charges_left -= 1
+	if _charges_left > 0:
+		attack = CHARGE
+		_aim = direction_to_target()
+		_windup(CHARGE)
 		return
-	var struck: Dictionary[int, bool] = {}
-	for puddle in puddles:
-		for found in player_hurtboxes_near(puddle.centre, puddle.radius):
-			var id := found.get_instance_id()
-			if struck.has(id):
-				continue
-			struck[id] = true
-			found.take_hit(HitInfo.make(tune(&"boss/shock_damage"), HitInfo.KIND_AREA, self, Vector3.ZERO, 0.0, SHOCK_TAG))
-			var owner_node := found.get_parent()
-			if owner_node != null and owner_node.has_method(&"stun"):
-				owner_node.call(&"stun", tune(&"boss/shock_stun"))
-		for node in get_tree().get_nodes_in_group(GROUP):
-			var other := node as Enemy
-			if other == null or other == self or struck.has(other.get_instance_id()) or not other.is_active():
-				continue
-			if not puddle.holds(other.global_position):
-				continue
-			struck[other.get_instance_id()] = true
-			other.hurtbox.take_hit(HitInfo.make(tune(&"boss/shock_damage"), HitInfo.KIND_AREA, self, Vector3.ZERO, 0.0, SHOCK_TAG))
-			other.stun(tune(&"boss/shock_stun"))
+	_charges_left = 0
+	attack = &""
+	crashed.emit()
+	_clip(CLIP_SHOCK, tune(&"boss/cleaner/charge_stun"))
+	_enter(State.RECOVERY, tune(&"boss/cleaner/charge_stun"))
 
 
 # --- the concierge --------------------------------------------------------------
@@ -1643,6 +1868,8 @@ func _begin_fall() -> void:
 	_paint(true)
 	_word.text = "%s · %s · %s" % [TITLES[COOK], TITLES[CLEANER], TITLES[CONCIERGE]]
 	_fall_to = _chute()
+	_dry()
+	_falls.clear()
 	_head_from = _drum()
 	_clip(CLIP_SCREAM, tune(&"boss/fall_glitch"))
 	if look != null and _tool_place.get(persona, &"") == &"hand":
