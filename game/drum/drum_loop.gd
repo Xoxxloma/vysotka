@@ -22,10 +22,13 @@ const HAND_OFFSETS: Array[Vector3] = [Vector3(0.35, 0.9, -0.2), Vector3(-0.35, 0
 const ALONG_HAND := 0.08
 ## A ball of light round the fist and its light on the floor, read from the
 ## game's camera 24 m off.
-const GLOW_RADIUS := 0.13
+const GLOW_RADIUS := 0.17
 const GLOW_ENERGY := 3.0
-const LIGHT_RANGE := 1.4
-const LIGHT_ENERGY := 1.6
+const LIGHT_RANGE := 1.6
+const LIGHT_ENERGY := 2.4
+## The ball's core is the colour lightened this much, so it reads over the
+## hero's own teal spot.
+const CORE_LIGHTEN := 0.35
 ## Frames to wait for the hero's model before the glow goes on his fists.
 const MODEL_WAIT_FRAMES := 30
 const FISTS_PATH := ^"WeaponMount/Fists"
@@ -147,7 +150,7 @@ func _show(glow: Glow) -> void:
 		if not is_instance_valid(_glows[i]):
 			continue
 		_glows[i].visible = glow != Glow.NONE
-		_materials[i].albedo_color = Color(color, 0.55)
+		_materials[i].albedo_color = Color(color.lerp(Color.WHITE, CORE_LIGHTEN), 0.85)
 		_materials[i].emission = color
 		_lights[i].light_color = color
 

@@ -84,6 +84,9 @@ const REWARD_AHEAD := 2.2
 const REWARD_APART := 2.8
 const CAPTION_REWARD := "НАГРАДА: %s"
 const CAPTION_SCRAP := "ЛОМ +%d"
+## Rules §8в.12 (3ab9ddb): the scrap of a room cleared at psychosis 40+ / 70+ in
+## the loop says its multiplier: «ЛОМ ×2: +20», «ЛОМ ×1,5: +8».
+const CAPTION_SCRAP_SCALED := "ЛОМ ×%s: +%d"
 ## Rules §8а.10: the modules an elite of the tier drops - those of §3а and the
 ## heart burst; the ram, the uppercut, the stimulant, the rage and the rewind not yet.
 const TIER_MODULES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst"]
@@ -236,6 +239,8 @@ func setup(
 	_enemy_scenes = DEFAULT_SCENES.duplicate()
 	_enemy_scenes.merge(enemy_scenes, true)
 	_waves.cleared.connect(_on_room_cleared)
+	# Rules §8в.12: the loop's psychosis brings phantoms with each wave (by it as the wave comes).
+	_waves.extras = func(_index: int) -> Array[PackedScene]: return PsychosisLoop.phantoms_now(get_tree()) if is_inside_tree() else ([] as Array[PackedScene])
 	# «Рекуператор» (§8б.16): a swing of the fists that touched anyone.
 	_fists = player.get_node_or_null(^"WeaponMount/Fists") as Fists if player != null else null
 	if _fists != null and not _fists.swing_resolved.is_connected(_on_swing_resolved):
@@ -320,6 +325,8 @@ func buy_module() -> bool:
 	climb_bought.emit(&"module", price, before)
 	# Its install screen before the first room: the room starts once it is answered.
 	run.carried = [id] as Array[StringName]
+	# Rules §8в.16в: with `drum/unseal_bought` 0 it opens no cursed chamber.
+	_drum.note_bought(id)
 	_offer_install(State.PREPARE)
 	return true
 
@@ -941,7 +948,8 @@ func _seed_boss() -> void:
 func _tier_rest() -> void:
 	run.rests_taken += 1
 	if _drum != null:
-		var taken := _drum.relieve_rest()
+		# Rules §8в.12: in the loop the rest before the boss takes nothing.
+		var taken := _drum.relieve_rest(room_type() == TierPlan.REST_BOSS)
 		Events.caption_requested.emit(CAPTION_REST % roundi(taken), CAPTION_KIND)
 	_heal(TierPlan.tuned(&"tier/rest_heal"))
 	_open_doors()
@@ -954,6 +962,9 @@ func _on_boss_fell(_boss: Node3D) -> void:
 
 ## Rules §8а.15: the boss is down the chute - «ЯРУС ПРОЙДЕН».
 func _win_tier() -> void:
+	# Rules §8в.12 (R-51): the boss dead, the loop's accumulated psychosis is 0.
+	if _drum != null and room_type() == TierPlan.BOSS:
+		_drum.clear_psychosis()
 	_waves.stop()
 	_set_state(State.VICTORY)
 	run_ended.emit(summary())
@@ -1098,11 +1109,25 @@ func _tier_room_rewards() -> void:
 		return
 	run.fighting_cleared += 1
 	var scrap := TierRewards.scrap_for(type)
-	if scrap > 0:
+	# Rules §8в.12: in the loop with §8б x1.5 / x2 by psychosis as the room is cleared.
+	var scale := _drum.scrap_scale() if _drum != null else 1.0
+	if scrap > 0 and scale > 1.0 + 0.0001:
+		_give_scaled_scrap(scrap, scale)
+	elif scrap > 0:
 		_give(TierRewards.SCRAP, scrap)
 	var every := maxi(roundi(Upgrades.tuned(&"reward/upgrade_every")), 1)
 	_lay_upgrades((1 if run.fighting_cleared % every == 0 else 0) + _bonus_upgrades)
 	_bonus_upgrades = 0
+
+
+## Rules §8в.12 (R-51): `scrap` times `scale`, rounded half up, and its
+## caption with the multiplier («ЛОМ ×2: +20»).
+func _give_scaled_scrap(scrap: int, scale: float) -> void:
+	var amount := floori(float(scrap) * scale + 0.5)
+	_add_scrap(amount)
+	var times := ("%.1f" % scale).trim_suffix(".0").replace(".", ",")
+	Events.caption_requested.emit(CAPTION_SCRAP_SCALED % [times, amount], CAPTION_KIND)
+	Events.reward_taken.emit(TierRewards.SCRAP, float(amount))
 
 
 ## The upgrades lying in the room now.
@@ -1450,7 +1475,7 @@ func _on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 		return
 	if state != State.CLEARED or _drum == null:
 		return
-	var ids := Augments.draw_offer(_drum.drum, roundi(Tuning.f(&"drum/cursed_unseal", DrumController.TUNING[&"drum/cursed_unseal"])),
+	var ids := Augments.draw_offer(_drum.drum, _drum.unseal_at(),
 		run.rng(STREAM_AUGMENT + _augments_drawn))
 	_augments_drawn += 1
 	count_augment_taken()

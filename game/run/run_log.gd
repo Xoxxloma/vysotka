@@ -69,6 +69,9 @@ const STIM := &"stim"
 const CASING := &"casing"
 ## Where the player's grab is (its cooldown_left() and is_holding() show a miss).
 const GRAB_PATH := ^"WeaponMount/Grab"
+const FISTS_PATH := ^"WeaponMount/Fists"
+## Rules §8в.17: psychosis into the tier's curve every this many seconds of the game.
+const PSYCHOSIS_EVERY := 5.0
 ## Module events whose decision has the number of elites ahead.
 const DECISIONS: Array[StringName] = [&"install", &"scrap", &"leave"]
 const OUTCOME_RUNNING := "running"
@@ -106,6 +109,10 @@ var _director: Node
 var _drum: DrumController
 var _health: Health
 var _player: Node3D
+## Rules §8в.17: the loop's psychosis (its breakdowns), found once it is there.
+var _psychosis_loop: PsychosisLoop
+## The game time of the tier's next psychosis sample (§8в.17).
+var _next_psychosis_at: float = 0.0
 var _waves: Node
 var _effects: Node
 var _grab: Node
@@ -226,6 +233,7 @@ func advance(delta: float) -> void:
 	if not _tier.is_empty() and _room.get("tier_type", "") == String(TierPlan.BOSS) and not is_instance_valid(_boss):
 		_find_boss()
 	var psychosis := _psychosis()
+	_sample_psychosis(psychosis)
 	_psychosis_sum += psychosis * delta
 	_room["psychosis_peak"] = maxf(_room["psychosis_peak"], psychosis)
 	if is_instance_valid(_drum) and _drum.can_act():
@@ -248,6 +256,10 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	_waves = waves
 	_effects = effects
 	_metrics.attach(player)
+	# Rules §8в.17: a swing of the fists that hit anyone (a strike out of a dash too).
+	var fists := player.get_node_or_null(FISTS_PATH) as Fists if player != null else null
+	if fists != null and not fists.swing_resolved.is_connected(_on_swing_resolved):
+		fists.swing_resolved.connect(_on_swing_resolved)
 	_connect_director(&"room_started", _on_room_started)
 	_connect_director(&"run_ended", _on_run_ended)
 	_connect_director(&"restart_requested", _on_restart_requested)
@@ -447,6 +459,7 @@ func _begin_run() -> void:
 	_started = true
 	_finished = false
 	_clock = 0.0
+	_next_psychosis_at = 0.0
 	_metrics.begin_run()
 	_wall_start = _wall_now()
 	_rooms = []
@@ -597,6 +610,14 @@ func _on_room_started(info: Dictionary) -> void:
 		# Task 10 (rules §8в.17): every guard broken - {t, guard, cause, role, elite}:
 		# the brute's armour by a shot or a hazard, an elite's shield.
 		"guards_broken": [],
+		# Task 10 (rules §8в.17, game-developer2): the loop - swings of the fists
+		# that hit, the charged strikes that fired (a module or the cursed one),
+		# the cursed ones, the phantoms killed, the breakdowns.
+		"swings_hit": 0,
+		"loop_shots": 0,
+		"cursed_shots": 0,
+		"phantoms_killed": 0,
+		"breakdowns": 0,
 	}
 	_entered_by = &""
 	_write()
@@ -680,6 +701,11 @@ func _room_record(finished: bool) -> Dictionary:
 		"breaks": (_room.get("breaks", []) as Array).duplicate(true),
 		# Rules §8в.17: the guards broken in the room - the armour by a shot or a hazard.
 		"guards_broken": (_room.get("guards_broken", []) as Array).duplicate(true),
+		"swings_hit": int(_room.get("swings_hit", 0)),
+		"loop_shots": int(_room.get("loop_shots", 0)),
+		"cursed_shots": int(_room.get("cursed_shots", 0)),
+		"phantoms_killed": int(_room.get("phantoms_killed", 0)),
+		"breakdowns": int(_room.get("breakdowns", 0)),
 	}.merged(_metrics.room_record())
 
 
@@ -711,6 +737,9 @@ func _on_run_ended(summary: Dictionary) -> void:
 	if not _started or _finished:
 		return
 	var victory: bool = summary.get("victory", false)
+	if victory and not _tier.is_empty() and _health != null:
+		# Rules §8в.17: the hero's health as he leaves the tier.
+		_tier["hp_exit"] = _round(_health.hp)
 	if not victory:
 		var death := {"killer": String(summary.get("killer", "")), "attack": _last_attack}
 		death.merge(_metrics.death_record())
@@ -810,6 +839,10 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 		return
 	var source := _source(hit)
 	_room["kills"][source] += 1
+	if is_instance_valid(enemy) and Phantom.is_phantom(enemy):
+		# Rules §8в.17: a phantom of psychosis killed.
+		_room["phantoms_killed"] = int(_room.get("phantoms_killed", 0)) + 1
+		_add_to_loop(&"phantoms_killed", 1)
 	if hit.tag == SHAFT_TAG:
 		_room["shaft_kills"][source] += 1
 	var id := enemy.get_instance_id() if is_instance_valid(enemy) else 0
@@ -935,6 +968,13 @@ func _on_drum_fired(result: Dictionary) -> void:
 	elif outcome == Drum.OUT_GLITCH:
 		var tier := clampi(result.get("tier", 0), 0, TIER_NAMES.size() - 1)
 		_room["glitches_by_tier"][TIER_NAMES[tier]] += 1
+	if is_instance_valid(_drum) and _drum.is_loop() and (outcome == Drum.OUT_MODULE or outcome == Drum.OUT_GLITCH):
+		# Rules §8в.17: a charged strike that fired; the cursed ones apart.
+		_room["loop_shots"] = int(_room.get("loop_shots", 0)) + 1
+		_add_to_loop(&"shots", 1)
+		if outcome == Drum.OUT_GLITCH:
+			_room["cursed_shots"] = int(_room.get("cursed_shots", 0)) + 1
+			_add_to_loop(&"cursed_shots", 1)
 	# The time the drum stood ready with enemies before this shot.
 	_room["fire_delays_sec"].append(_round(_ready_time))
 	_ready_shot += _ready_time
@@ -980,6 +1020,46 @@ func _count_q_off(result: Dictionary) -> void:
 	var content: StringName = result.get("content", &"")
 	if content == Drum.HOLDS_GLITCH or content == Drum.HOLDS_BLACK:
 		_room["q_off_cursed"] = int(_room.get("q_off_cursed", 0)) + 1
+		# Rules §8в.17: the cursed one skipped through Q, the tier's count.
+		_add_to_loop(&"cursed_skips", 1)
+
+
+## Rules §8в.17: a swing of the fists that hit anyone - the room's and the tier's.
+func _on_swing_resolved(hits: int, _kills: int) -> void:
+	if hits <= 0 or _room.is_empty() or _finished:
+		return
+	_room["swings_hit"] = int(_room.get("swings_hit", 0)) + 1
+	_add_to_loop(&"swings_hit", 1)
+
+
+## Rules §8в.17: `by` more of the tier's loop count `key`.
+func _add_to_loop(key: StringName, by: int) -> void:
+	if _tier.is_empty():
+		return
+	var loop: Dictionary = _tier.get_or_add("loop", {})
+	loop[String(key)] = int(loop.get(String(key), 0)) + by
+
+
+## Rules §8в.17: psychosis every PSYCHOSIS_EVERY s of the tier's game time, in
+## the loop; the loop's breakdowns counted as they come.
+func _sample_psychosis(psychosis: float) -> void:
+	if _tier.is_empty() or not is_instance_valid(_drum) or not _drum.is_loop():
+		return
+	if not is_instance_valid(_psychosis_loop) and is_inside_tree():
+		_psychosis_loop = PsychosisLoop.of(get_tree())
+		if _psychosis_loop != null and not _psychosis_loop.breakdown_started.is_connected(_on_breakdown):
+			_psychosis_loop.breakdown_started.connect(_on_breakdown)
+	if _clock + 0.0001 < _next_psychosis_at:
+		return
+	(_tier.get_or_add("psychosis_curve", []) as Array).append([_round(_clock), _round(psychosis)])
+	_next_psychosis_at = _clock + PSYCHOSIS_EVERY
+
+
+func _on_breakdown() -> void:
+	if _room.is_empty() or _finished:
+		return
+	_room["breakdowns"] = int(_room.get("breakdowns", 0)) + 1
+	_add_to_loop(&"breakdowns", 1)
 
 
 ## Task 5 §2a: a thing of the room broke - when, of which class, from what.
@@ -1193,6 +1273,14 @@ func _new_tier() -> Dictionary:
 		# Rules §8в.17 (task 10): the guards broken in the tier, by guard and cause:
 		# {"armor": {"shot": n, "hazard": n}, "shield": {...}}.
 		"guards": {},
+		# Rules §8в.17 (task 10, game-developer2): the loop's tier - swings of the
+		# fists that hit, charged strikes that fired, the cursed ones, the cursed
+		# one skipped through Q, phantoms killed, breakdowns; psychosis every
+		# PSYCHOSIS_EVERY s of the game [[t, psychosis]]; the hero's health as he
+		# leaves the tier (-1 till then).
+		"loop": {"swings_hit": 0, "shots": 0, "cursed_shots": 0, "cursed_skips": 0, "phantoms_killed": 0, "breakdowns": 0},
+		"psychosis_curve": [],
+		"hp_exit": -1.0,
 		"boss": {
 			"fight_sec": -1.0, "damage_by_persona": {}, "hits_by_persona": {}, "switches": 0, "first_persona": "",
 			# Rules §7а.11 (task 7): the phases' seconds, her damage by turn, the

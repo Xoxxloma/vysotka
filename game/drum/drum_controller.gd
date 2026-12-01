@@ -99,6 +99,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"drum/q_recharge": 5.0,
 	## Rules §8в.11: the cursed blast's damage and push times this.
 	&"drum/cursed_power": 1.0,
+	## Rules §8в.16в: 1 - the module bought before the climb counts towards
+	## `drum/cursed_unseal` (§8б.3); 0 - it does not (task-10.cfg).
+	&"drum/unseal_bought": 1.0,
 }
 
 ## What strike_shot() says happened (rules §8в.6-8): a module fired, the cursed
@@ -159,6 +162,8 @@ var _recharge_total: float = 0.0
 ## The loop's Q (`drum/q_cost_mode` 1): the drum charges by itself now, the
 ## fists and «Рекуператор» do not cut it.
 var _self_charging: bool = false
+## The modules of this run bought before the climb (note_bought), in the drum or to be.
+var _bought: Array[StringName] = []
 var _modifiers_on: bool = false
 var _applied_dealt: float = 1.0
 var _applied_taken: float = 1.0
@@ -219,6 +224,7 @@ func setup(rng: RandomNumberGenerator) -> void:
 	_cooldown_left = 0.0
 	_cooldown_total = 0.0
 	_self_charging = false
+	_bought.clear()
 	last_spin = {}
 	_started = true
 	_recharge_left = 0.0
@@ -338,6 +344,43 @@ func loop_skip() -> bool:
 ## The loop's drum charges by itself after a Q (`drum/q_cost_mode` 1).
 func is_self_charging() -> bool:
 	return _self_charging and _cooldown_left > 0.0
+
+
+## A seed for the loop's psychosis (its phantoms) out of the drum's generator:
+## a run's phantoms come by its seed. In the loop the drum draws nothing that
+## changes a shot (no tax, no random chamber).
+func loop_seed() -> int:
+	return _rng.randi() if _rng != null else 0
+
+
+## Rules §8в.12: the breakdown leaves psychosis at `total` (base + accumulated),
+## the base kept. Returns the psychosis now.
+func set_psychosis_total(total: float) -> float:
+	if not _psychosis_on():
+		return 0.0
+	var base := Psychosis.base(drum.module_ids())
+	psychosis.accumulated = clampf(total - base, 0.0, Psychosis.accumulated_cap(drum.module_ids()))
+	_refresh_psychosis()
+	return psychosis_total()
+
+
+## Rules §8в.12 (R-51): the boss dead, the loop's accumulated psychosis is 0,
+## the base of the modules kept. Out of the loop nothing. Returns what was taken.
+func clear_psychosis() -> float:
+	if not is_loop() or not _psychosis_on():
+		return 0.0
+	var taken := psychosis.relieve(psychosis.accumulated)
+	_refresh_psychosis()
+	return taken
+
+
+## Rules §8в.12: the scrap of a room cleared now is multiplied by this - 1, or
+## at psychosis 40+ `scrap/psychosis_40`, at 70+ `scrap/psychosis_70`; in the
+## loop with the rewards of §8б only (df8b51d).
+func scrap_scale() -> float:
+	if not is_loop() or not rewards():
+		return 1.0
+	return PsychosisLoop.scrap_scale_of(psychosis_total())
 
 
 ## Moves the cooldown and the black chamber recharge by `delta` seconds. Does
@@ -468,6 +511,7 @@ func can_install(chamber: int, id: StringName) -> bool:
 ## `drum/cursed_unseal` augments now (§8б.3).
 func install(chamber: int, id: StringName) -> StringName:
 	var replaced := drum.install(chamber, id)
+	_bought.erase(replaced)
 	psychosis.fit(drum.module_ids())
 	_unseal_if_due(true)
 	Events.drum_changed.emit()
@@ -519,10 +563,18 @@ func relieve(amount: float) -> float:
 	return taken
 
 
-func relieve_rest() -> float:
+## A rest room. Out of the loop `rest/psychosis_relief` (§5.3). In the loop
+## (rules §8в.12) the rest in the middle of the tier takes half the accumulated
+## (`psychosis/rest_share`, the base kept), the rest before the boss
+## (`before_boss`) nothing. Returns what was taken.
+func relieve_rest(before_boss: bool = false) -> float:
 	if not _psychosis_on():
 		return 0.0
-	var taken := psychosis.relieve_rest()
+	var taken := 0.0
+	if not is_loop():
+		taken = psychosis.relieve_rest()
+	elif not before_boss:
+		taken = psychosis.relieve(psychosis.accumulated * clampf(PsychosisLoop.tuned(&"psychosis/rest_share"), 0.0, 1.0))
 	_refresh_psychosis()
 	return taken
 
@@ -641,9 +693,9 @@ func psychosis_accumulated() -> float:
 	return psychosis.accumulated if _psychosis_on() else 0.0
 
 
-## The bonus as a fraction (0.5 is +50 %).
+## The bonus as a fraction (0.5 is +50 %); none in the loop (rules §8в.12).
 func psychosis_bonus() -> float:
-	return psychosis.bonus(drum.module_ids()) if _psychosis_on() else 0.0
+	return psychosis.bonus(drum.module_ids()) if _psychosis_on() and not is_loop() else 0.0
 
 
 func _psychosis_on() -> bool:
@@ -676,11 +728,36 @@ func _deny() -> bool:
 	return false
 
 
+## Rules §8в.16в: `id` was bought before the climb (RunDirector.buy_module) -
+## with `drum/unseal_bought` 0 it does not count towards the unsealing.
+func note_bought(id: StringName) -> void:
+	if not _bought.has(id):
+		_bought.append(id)
+
+
+## The augments that count towards the unsealing (§8б.3): all in the drum, the
+## bought one only with `drum/unseal_bought` 1 (§8в.16в).
+func unseal_count() -> int:
+	var count := 0
+	var bought_counts := _tune(&"drum/unseal_bought") >= 0.5
+	for id in drum.module_ids():
+		if bought_counts or not _bought.has(id):
+			count += 1
+	return count
+
+
+## How many modules in the drum open the cursed chamber now (Augments.draw_offer
+## «Срыв Неверова»): `drum/cursed_unseal`, more by the bought ones not counted.
+func unseal_at() -> int:
+	return roundi(_tune(&"drum/cursed_unseal")) + drum.module_ids().size() - unseal_count()
+
+
 ## §8б.3: the sealed cursed chamber opens with `drum/cursed_unseal` augments
-## in the drum (all of them: the start's, bought, active and passive);
-## `announce`: «КАМОРА ВСКРЫТА» for UNSEALED_SEC.
+## in the drum (all of them: the start's, bought, active and passive; the
+## bought one by `drum/unseal_bought`, §8в.16в); `announce`: «КАМОРА ВСКРЫТА»
+## for UNSEALED_SEC.
 func _unseal_if_due(announce: bool) -> void:
-	if not drum.sealed or drum.module_ids().size() < roundi(_tune(&"drum/cursed_unseal")):
+	if not drum.sealed or unseal_count() < roundi(_tune(&"drum/cursed_unseal")):
 		return
 	drum.sealed = false
 	if announce:
@@ -713,8 +790,9 @@ func _refresh_psychosis() -> void:
 		return
 	if _psychosis_on():
 		var ids := drum.module_ids()
-		var dealt := psychosis.damage_scale(ids)
-		var taken := psychosis.damage_taken_scale(ids)
+		# Rules §8в.12: no bonus of damage and defence in the loop.
+		var dealt := 1.0 if is_loop() else psychosis.damage_scale(ids)
+		var taken := 1.0 if is_loop() else psychosis.damage_taken_scale(ids)
 		var same := is_equal_approx(dealt, _applied_dealt) and is_equal_approx(taken, _applied_taken)
 		if not _modifiers_on or not same:
 			_clear_modifiers()

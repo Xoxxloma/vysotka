@@ -334,6 +334,51 @@ func test_the_cleaner_s_sweep_collapse_and_charge() -> bool:
 	return true
 
 
+## Rules §8в.12 (the critic's review): no waves at the boss - the loop's
+## phantoms come with the concierge's whistle (3-4 at psychosis 80), within her
+## 8; the wave of her shield never brings one.
+func test_the_loop_s_phantoms_come_with_her_whistle() -> bool:
+	var boss := await _begin()
+	for knob: StringName in [&"boss/switch_sec_1", &"boss/concierge/check_first", &"boss/concierge/check_every",
+			&"boss/concierge/whistle_every_min", &"boss/concierge/whistle_every_max"]:
+		Tuning.add_modifier(SOURCE, knob, Tuning.Op.SET, 1000.0)
+	Tuning.add_modifier(SOURCE, &"drum/preset", Tuning.Op.SET, 7.0)
+	Tuning.add_modifier(SOURCE, &"drum/enabled", Tuning.Op.SET, 1.0)
+	var controller := DrumController.new()
+	add_node(controller)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var psychosis := PsychosisLoop.new()
+	add_node(psychosis)
+	psychosis.setup(controller)
+	controller.setup(rng)
+	controller.add_psychosis(80.0, false)
+	check(controller.is_loop() and controller.psychosis_total() >= 70.0, "the loop at psychosis 80")
+	boss.become(Boss.CONCIERGE)
+	boss._whistle_wait = 1000.0
+	boss.perform(Boss.WHISTLE)
+	await _run(boss.tune(&"boss/concierge/whistle_windup") + 2.5)
+	var mine := boss._my_creeps()
+	var phantoms := mine.filter(func(creep: Node) -> bool: return Phantom.is_phantom(creep))
+	check(phantoms.size() >= 3 and phantoms.size() <= 4, "§8в.12 3-4 phantoms with her whistle at 70+: %d" % phantoms.size())
+	check(mine.size() - phantoms.size() >= 4 and mine.size() - phantoms.size() <= 5, "her 4-5 creeps as before")
+	check(mine.size() <= 8, "§8в.12 within her 8: %d" % mine.size())
+	boss.perform(Boss.WHISTLE)
+	await _run(boss.tune(&"boss/concierge/whistle_windup") + 2.5)
+	check(boss._my_creeps().size() <= 8, "§8в.12 a second whistle: still no more than 8: %d" % boss._my_creeps().size())
+	for creep in boss._my_creeps():
+		creep.queue_free()
+	await _run(0.2)
+	boss.perform(Boss.CHECK)
+	await _run(boss.tune(&"boss/concierge/check_windup") + 2.5)
+	var wave := boss._shield_wave()
+	check(not wave.is_empty() and wave.all(func(creep: Node) -> bool: return not Phantom.is_phantom(creep)), "§8в.12 never a phantom in her shield's wave")
+	check(boss._my_creeps().all(func(creep: Node) -> bool: return not Phantom.is_phantom(creep)), "nor with it")
+	Tuning.set_value(&"drum/preset", 1.0)
+	_end()
+	return true
+
+
 ## Rules §8в.16 (the author: the hero stuck in the stone): a chunk landing on
 ## the hero, standing still, sets him out of its footprint - free to walk - and
 ## by a wall not into the wall; a creep under one is set out too.

@@ -21,6 +21,7 @@ class DrumRig:
 	var glitches: Glitches
 	var augments: Augments
 	var loop: DrumLoop
+	var psychosis: PsychosisLoop
 
 
 ## Where the camera focus may travel so the view never shows the void outside the
@@ -67,6 +68,10 @@ static func add_drum(parent: Node, player: Node3D) -> DrumRig:
 	rig.loop = DrumLoop.new()
 	rig.loop.setup(rig.drum, player)
 	parent.add_child(rig.loop)
+	# Rules §8в.12: the loop's psychosis - phantoms, the screen's glitches, the breakdown.
+	rig.psychosis = PsychosisLoop.new()
+	rig.psychosis.setup(rig.drum)
+	parent.add_child(rig.psychosis)
 	# Rules §3а: the drum on the hero's forearm turns with every shot.
 	if player != null:
 		DrumArm.attach(player, rig.drum)

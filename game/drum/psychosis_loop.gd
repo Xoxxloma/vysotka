@@ -1,0 +1,333 @@
+## Psychosis in the drum's loop (rules §8в.12): the knob of difficulty the
+## player turns. Only in the loop (DrumController.is_loop); elsewhere it does
+## nothing.
+##   - phantoms: a wave (and the concierge's whistle) brings `psychosis/
+##     phantoms_40_*` of them at 40-69 of psychosis as it comes, `.._70_*` at
+##     70 and over, one of those a shooter at `psychosis/phantom_shooter`
+##     (phantom_scenes; Phantom);
+##   - the screen's glitches: none below 40, light at 40-69 (thin stripes, the
+##     HUD trembling), stronger at 70 and over;
+##   - the breakdown at 100: `psychosis/breakdown_sec` of a violet fill at half
+##     over the world, under the HUD, the phantoms glowing no more; psychosis
+##     `psychosis/breakdown_after` after it;
+##   - the scrap of a room cleared at 40+ times `scrap/psychosis_40`, at 70+
+##     `scrap/psychosis_70` (scrap_scale, by psychosis as it is cleared).
+## The rest's half and the boss's nought are DrumController's (relieve_rest,
+## clear_psychosis).
+class_name PsychosisLoop
+extends Node
+
+## The breakdown begins (psychosis 100) and ends (`psychosis/breakdown_sec` on).
+signal breakdown_started
+signal breakdown_ended
+
+const GROUP := &"psychosis_loop"
+const TUNING: Dictionary[StringName, float] = {
+	&"psychosis/phantoms_40_min": 1.0,
+	&"psychosis/phantoms_40_max": 2.0,
+	&"psychosis/phantoms_70_min": 3.0,
+	&"psychosis/phantoms_70_max": 4.0,
+	## At 70 and over one phantom of a wave is a shooter with this chance.
+	&"psychosis/phantom_shooter": 0.5,
+	&"psychosis/breakdown_sec": 5.0,
+	&"psychosis/breakdown_after": 70.0,
+	## The rest in the middle of the tier takes this share of the accumulated.
+	&"psychosis/rest_share": 0.5,
+	## The screen's glitches: 1 as the rules say, 0 none, more stronger.
+	&"psychosis/screen_glitch": 1.0,
+	&"scrap/psychosis_40": 1.5,
+	&"scrap/psychosis_70": 2.0,
+}
+## The thresholds are psychosis' own (40, 70: Psychosis.DEFAULTS) and its top.
+const MID_KEY := &"psychosis/glitch_mid"
+const HIGH_KEY := &"psychosis/glitch_high"
+
+## Under RunOverlay (layer 50): the fill and the stripes over the world, the HUD over them.
+const SCREEN_LAYER := 49
+const FILL_ALPHA := 0.5
+## The glitches of the screen by level (1: 40-69, 2: 70+): how often a burst
+## comes, how long it lasts, how many stripes, how high, how opaque, how far
+## the HUD trembles (px).
+const BURST_EVERY: Array[Vector2] = [Vector2.ZERO, Vector2(2.5, 4.5), Vector2(1.0, 2.2)]
+const BURST_SEC: Array[Vector2] = [Vector2.ZERO, Vector2(0.12, 0.2), Vector2(0.2, 0.35)]
+const BURST_STRIPES: Array[Vector2i] = [Vector2i.ZERO, Vector2i(2, 3), Vector2i(4, 6)]
+const STRIPE_HEIGHT: Array[float] = [0.0, 10.0, 26.0]
+const STRIPE_ALPHA: Array[float] = [0.0, 0.35, 0.5]
+const JITTER_PX: Array[float] = [0.0, 3.0, 8.0]
+const STRIPES_MAX := 8
+
+var _controller: DrumController
+var _rng := RandomNumberGenerator.new()
+var _look_rng := RandomNumberGenerator.new()
+var _breakdown_left: float = 0.0
+var _breakdowns: int = 0
+var _layer: CanvasLayer
+var _fill: ColorRect
+var _stripes: Array[ColorRect] = []
+var _burst_wait: float = 0.0
+var _burst_left: float = 0.0
+var _burst_level: int = 0
+var _hud: Control
+var _hud_rest: Vector2 = Vector2.ZERO
+
+
+func _ready() -> void:
+	name = "PsychosisLoop"
+	add_to_group(GROUP)
+	for key: StringName in TUNING:
+		tune(key)
+	_layer = CanvasLayer.new()
+	_layer.name = "PsychosisScreen"
+	_layer.layer = SCREEN_LAYER
+	add_child(_layer)
+	_fill = ColorRect.new()
+	_fill.name = "Breakdown"
+	_fill.color = Color(Palette.GLITCH, FILL_ALPHA)
+	_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fill.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fill.visible = false
+	_layer.add_child(_fill)
+	for i in STRIPES_MAX:
+		var stripe := ColorRect.new()
+		stripe.name = "Stripe%d" % i
+		stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stripe.visible = false
+		_layer.add_child(stripe)
+		_stripes.append(stripe)
+	_look_rng.randomize()
+
+
+## Whose psychosis this is.
+func setup(controller: DrumController) -> void:
+	_controller = controller
+	if controller != null and not controller.started.is_connected(_on_started):
+		controller.started.connect(_on_started)
+	if not Events.psychosis_changed.is_connected(_on_psychosis_changed):
+		Events.psychosis_changed.connect(_on_psychosis_changed)
+
+
+func _exit_tree() -> void:
+	_tremble(Vector2.ZERO)
+
+
+func _physics_process(delta: float) -> void:
+	advance(delta)
+
+
+func _process(delta: float) -> void:
+	_glitch_screen(delta)
+
+
+## The loop's psychosis is on: the loop's drum, started.
+func is_on() -> bool:
+	return is_instance_valid(_controller) and _controller.is_loop() and _controller.psychosis_shown()
+
+
+func tune(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
+static func tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
+## The node of the loop's psychosis in `tree`; null without one.
+static func of(tree: SceneTree) -> PsychosisLoop:
+	return tree.get_first_node_in_group(GROUP) as PsychosisLoop if tree != null else null
+
+
+## True while a breakdown lasts in `tree` (the phantoms glow no more).
+static func breaking(tree: SceneTree) -> bool:
+	var node := of(tree)
+	return node != null and node.is_breaking()
+
+
+## The phantoms a wave brings now in `tree` (none out of the loop).
+static func phantoms_now(tree: SceneTree) -> Array[PackedScene]:
+	var node := of(tree)
+	return node.phantom_scenes() if node != null else ([] as Array[PackedScene])
+
+
+## How many phantoms psychosis `total` brings: [min, max] (0, 0 below 40).
+static func phantom_range(total: float) -> Vector2i:
+	if total >= Tuning.f(HIGH_KEY, Psychosis.DEFAULTS[HIGH_KEY]):
+		return Vector2i(roundi(tuned(&"psychosis/phantoms_70_min")), roundi(tuned(&"psychosis/phantoms_70_max")))
+	if total >= Tuning.f(MID_KEY, Psychosis.DEFAULTS[MID_KEY]):
+		return Vector2i(roundi(tuned(&"psychosis/phantoms_40_min")), roundi(tuned(&"psychosis/phantoms_40_max")))
+	return Vector2i.ZERO
+
+
+## The screen's glitch level of psychosis `total`: 0 below 40, 1 at 40-69, 2 at 70+.
+static func glitch_level_of(total: float) -> int:
+	if total >= Tuning.f(HIGH_KEY, Psychosis.DEFAULTS[HIGH_KEY]):
+		return 2
+	if total >= Tuning.f(MID_KEY, Psychosis.DEFAULTS[MID_KEY]):
+		return 1
+	return 0
+
+
+## The scrap of a room cleared at psychosis `total` is multiplied by this.
+static func scrap_scale_of(total: float) -> float:
+	if total >= Tuning.f(HIGH_KEY, Psychosis.DEFAULTS[HIGH_KEY]):
+		return tuned(&"scrap/psychosis_70")
+	if total >= Tuning.f(MID_KEY, Psychosis.DEFAULTS[MID_KEY]):
+		return tuned(&"scrap/psychosis_40")
+	return 1.0
+
+
+## The phantoms of a wave coming now (rules §8в.12): their number by psychosis
+## now, one of 70+ a shooter at `psychosis/phantom_shooter`. None out of the loop.
+func phantom_scenes() -> Array[PackedScene]:
+	var out: Array[PackedScene] = []
+	if not is_on():
+		return out
+	var total := _controller.psychosis_total()
+	var span := phantom_range(total)
+	var count := _rng.randi_range(mini(span.x, span.y), maxi(span.x, span.y))
+	var shooter := count > 0 and total >= Tuning.f(HIGH_KEY, Psychosis.DEFAULTS[HIGH_KEY]) \
+			and _rng.randf() < tune(&"psychosis/phantom_shooter")
+	for i in count:
+		out.append(Phantom.scene(shooter and i == 0))
+	return out
+
+
+## Moves the breakdown by `delta` seconds of the game.
+func advance(delta: float) -> void:
+	if _breakdown_left <= 0.0 or delta <= 0.0:
+		return
+	_breakdown_left = maxf(_breakdown_left - delta, 0.0)
+	if _breakdown_left <= 0.0:
+		_fill.visible = false
+		if is_instance_valid(_controller):
+			_controller.set_psychosis_total(tune(&"psychosis/breakdown_after"))
+		breakdown_ended.emit()
+
+
+func is_breaking() -> bool:
+	return _breakdown_left > 0.0
+
+
+func breakdown_left() -> float:
+	return _breakdown_left
+
+
+## Breakdowns of this run.
+func breakdowns() -> int:
+	return _breakdowns
+
+
+## The violet fill of the breakdown over the world.
+func get_fill() -> ColorRect:
+	return _fill
+
+
+## The screen's glitch level now (glitch_level_of psychosis; 0 out of the loop).
+func glitch_level() -> int:
+	return glitch_level_of(_controller.psychosis_total()) if is_on() else 0
+
+
+## A burst of the screen's glitch is on: its level, its stripes shown, how far
+## the HUD trembles.
+func is_bursting() -> bool:
+	return _burst_left > 0.0
+
+
+func burst_level() -> int:
+	return _burst_level if is_bursting() else 0
+
+
+func stripes_shown() -> int:
+	return _stripes.filter(func(stripe: ColorRect) -> bool: return stripe.visible).size()
+
+
+## Starts a burst of level `level` now (the tests; the screen does it by itself).
+func burst(level: int) -> void:
+	_start_burst(clampi(level, 0, 2))
+
+
+func _on_started() -> void:
+	# The phantoms of a run come by its seed (the drum's generator, in the loop only).
+	if is_instance_valid(_controller) and _controller.is_loop():
+		_rng.seed = _controller.loop_seed()
+	_breakdowns = 0
+	if _breakdown_left > 0.0:
+		_breakdown_left = 0.0
+		_fill.visible = false
+		breakdown_ended.emit()
+
+
+func _on_psychosis_changed(total: float, _base: float, _accumulated: float) -> void:
+	if _breakdown_left > 0.0 or not is_on() or total < Psychosis.MAX - 0.001:
+		return
+	_breakdown_left = maxf(tune(&"psychosis/breakdown_sec"), 0.01)
+	_breakdowns += 1
+	_fill.visible = true
+	breakdown_started.emit()
+
+
+func _glitch_screen(delta: float) -> void:
+	var level := glitch_level()
+	var strength := maxf(tune(&"psychosis/screen_glitch"), 0.0)
+	if _burst_left > 0.0:
+		_burst_left -= delta
+		if _burst_left <= 0.0:
+			_end_burst()
+		else:
+			_tremble(Vector2(_look_rng.randf_range(-1.0, 1.0), _look_rng.randf_range(-1.0, 1.0)) * JITTER_PX[_burst_level] * strength)
+		return
+	if level <= 0 or strength <= 0.0:
+		_burst_wait = 0.0
+		return
+	if _burst_wait <= 0.0:
+		_burst_wait = _look_rng.randf_range(BURST_EVERY[level].x, BURST_EVERY[level].y) / strength
+	_burst_wait -= delta
+	if _burst_wait <= 0.0:
+		_start_burst(level)
+
+
+func _start_burst(level: int) -> void:
+	_burst_wait = 0.0
+	if level <= 0:
+		_end_burst()
+		return
+	var strength := maxf(tune(&"psychosis/screen_glitch"), 0.0)
+	_burst_level = level
+	_burst_left = _look_rng.randf_range(BURST_SEC[level].x, BURST_SEC[level].y)
+	var screen := _layer.get_viewport().get_visible_rect().size if _layer.get_viewport() != null else Vector2(1600.0, 900.0)
+	var count := mini(_look_rng.randi_range(BURST_STRIPES[level].x, BURST_STRIPES[level].y), _stripes.size())
+	for i in _stripes.size():
+		var stripe := _stripes[i]
+		stripe.visible = i < count
+		if not stripe.visible:
+			continue
+		var height := _look_rng.randf_range(2.0, STRIPE_HEIGHT[level])
+		var shift := _look_rng.randf_range(-0.1, 0.1) * screen.x * float(level - 1)
+		stripe.position = Vector2(shift, _look_rng.randf_range(0.0, screen.y - height))
+		stripe.size = Vector2(screen.x, height)
+		var hue := Palette.GLITCH if _look_rng.randf() < 0.6 else Palette.GLITCH_PALE
+		stripe.color = Color(hue, clampf(STRIPE_ALPHA[level] * strength, 0.0, 1.0))
+
+
+func _end_burst() -> void:
+	_burst_left = 0.0
+	_burst_level = 0
+	for stripe in _stripes:
+		stripe.visible = false
+	_tremble(Vector2.ZERO)
+
+
+## The HUD of the run's overlay shifted by `by` (back where it was at zero).
+func _tremble(by: Vector2) -> void:
+	if not is_instance_valid(_hud):
+		_hud = null
+		var overlay := get_tree().get_first_node_in_group(RunOverlay.GROUP) as RunOverlay if is_inside_tree() else null
+		if overlay == null or overlay.hud == null:
+			return
+		_hud = overlay.hud
+		_hud_rest = _hud.position
+	_hud.position = _hud_rest + by
+
+
+## The HUD's shift now (the tests).
+func hud_shift() -> Vector2:
+	return _hud.position - _hud_rest if is_instance_valid(_hud) else Vector2.ZERO

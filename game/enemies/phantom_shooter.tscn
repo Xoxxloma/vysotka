@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://enemies/shooter.tscn" id="1_shooter"]
+[ext_resource type="Script" path="res://enemies/phantom.gd" id="2_phantom"]
+
+[node name="Shooter" instance=ExtResource("1_shooter")]
+
+[node name="Phantom" type="Node3D" parent="."]
+script = ExtResource("2_phantom")

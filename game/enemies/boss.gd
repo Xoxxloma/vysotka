@@ -1428,7 +1428,11 @@ func _keys_back() -> void:
 func _whistle() -> void:
 	var room := roundi(tune(&"boss/creeps_max")) - _my_creeps().size()
 	var count := mini(_rng.randi_range(roundi(tune(&"boss/concierge/whistle_min")), roundi(tune(&"boss/concierge/whistle_max"))), room)
-	_call_creeps(count, false)
+	# Rules §8в.12 (the critic's review): no waves at the boss - the phantoms of
+	# the loop's psychosis come with her whistle, within her `boss/creeps_max`.
+	var phantoms := PsychosisLoop.phantoms_now(get_tree())
+	phantoms.resize(clampi(room - maxi(count, 0), 0, phantoms.size()))
+	_call_creeps(count, false, phantoms)
 	_whistle_wait = _rng.randf_range(tune(&"boss/concierge/whistle_every_min"), tune(&"boss/concierge/whistle_every_max"))
 
 
@@ -1445,18 +1449,21 @@ func _check_documents() -> void:
 
 
 ## `count` creeps of hers through 2-3 of the room's doors; `shield`: the wave of
-## her shield (an amber armband).
-func _call_creeps(count: int, shield: bool) -> void:
+## her shield (an amber armband); `phantoms`: the scenes of the psychosis'
+## phantoms coming after them (never with the shield's wave).
+func _call_creeps(count: int, shield: bool, phantoms: Array[PackedScene] = []) -> void:
 	var doors := _doors()
-	if doors.is_empty() or count <= 0:
+	if shield:
+		phantoms = []
+	if doors.is_empty() or count + phantoms.size() <= 0:
 		return
 	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
 	var creep_scene := load("res://enemies/creep.tscn") as PackedScene
 	var through := mini(_rng.randi_range(roundi(tune(&"boss/concierge/whistle_doors_min")), roundi(tune(&"boss/concierge/whistle_doors_max"))), doors.size())
 	var first := _rng.randi_range(0, doors.size() - 1)
-	for i in count:
+	for i in count + phantoms.size():
 		var door: Dictionary = doors[(first + i % through) % doors.size()]
-		var creep := creep_scene.instantiate() as Enemy
+		var creep := (creep_scene if i < count else phantoms[i - count]).instantiate() as Enemy
 		creep.setup(target, arena.nav if arena != null else null)
 		creep.set_meta(TENANT_META, true)
 		if shield:
