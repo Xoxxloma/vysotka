@@ -259,6 +259,8 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	_connect_director(&"climb_bought", _on_climb_bought)
 	_connect_director(&"upgrade_offered", _on_upgrade_offered)
 	_connect_director(&"upgrade_taken", _on_upgrade_taken)
+	_connect_director(&"augment_offered", _on_augment_offered)
+	_connect_director(&"augment_taken", _on_augment_taken)
 	_connect_director(&"path_edited", _on_path_edited)
 	Events.path_chosen.connect(_on_path_chosen)
 	Events.reward_taken.connect(_on_reward_taken)
@@ -381,6 +383,8 @@ func tier_snapshot() -> Dictionary:
 	var run: Variant = _director.get(&"run") if is_instance_valid(_director) else null
 	tier["scrap_run"] = int(run.get(&"scrap")) if run != null else 0
 	tier["scrap_meta"] = MetaStore.scrap()
+	# Rules §8б.24: the active and the passive chambers of the drum, as the tier ends.
+	tier["chambers"] = _chambers_now()
 	var boss: Dictionary = tier["boss"]
 	if _boss_since >= 0.0 and float(boss.get("fight_sec", -1.0)) < 0.0:
 		boss["fight_sec_so_far"] = _round(_clock - _boss_since)
@@ -574,6 +578,13 @@ func _on_room_started(info: Dictionary) -> void:
 		"glitches_by_tier": _by_tier(),
 		"clicks": 0,
 		"spins": 0,
+		# Rules §8б.24 (task 8): misfires of a passive augment's chamber; Q (a step
+		# or the 4A click) that took the hammer off a passive one or the cursed
+		# one; R that took it off a passive one.
+		"passive_misfires": 0,
+		"q_off_passive": 0,
+		"q_off_cursed": 0,
+		"r_off_passive": 0,
 		"clicks_under_hammer": [],
 		"spins_under_hammer": [],
 		"fire_delays_sec": [],
@@ -651,6 +662,10 @@ func _room_record(finished: bool) -> Dictionary:
 		# Q of steps 2 and 3 of the rules 3a: a turn with no shot (the 4A dry click is `clicks`).
 		"steps": int(_room.get("steps", 0)),
 		"spins": _room["spins"],
+		"passive_misfires": int(_room.get("passive_misfires", 0)),
+		"q_off_passive": int(_room.get("q_off_passive", 0)),
+		"q_off_cursed": int(_room.get("q_off_cursed", 0)),
+		"r_off_passive": int(_room.get("r_off_passive", 0)),
 		"clicks_under_hammer": (_room["clicks_under_hammer"] as Array).duplicate(true),
 		"spins_under_hammer": (_room["spins_under_hammer"] as Array).duplicate(true),
 		"fire_delays_sec": (_room["fire_delays_sec"] as Array).duplicate(),
@@ -894,6 +909,8 @@ func _on_drum_fired(result: Dictionary) -> void:
 	if _room.is_empty():
 		return
 	var outcome: StringName = result.get("outcome", &"")
+	if outcome == Drum.OUT_STEP or outcome == Drum.OUT_SKIP:
+		_count_q_off(result)
 	if outcome == Drum.OUT_STEP:
 		# Q of steps 2 and 3: the drum turned, nothing was fired.
 		_room["steps"] = int(_room.get("steps", 0)) + 1
@@ -907,6 +924,8 @@ func _on_drum_fired(result: Dictionary) -> void:
 	var chamber: int = result.get("chamber", -1)
 	if outcome == Drum.OUT_MISFIRE:
 		_room["misfires"] += 1
+		if misfire_reason(result) == Drum.REASON_PASSIVE:
+			_room["passive_misfires"] = int(_room.get("passive_misfires", 0)) + 1
 	elif outcome == Drum.OUT_GLITCH:
 		var tier := clampi(result.get("tier", 0), 0, TIER_NAMES.size() - 1)
 		_room["glitches_by_tier"][TIER_NAMES[tier]] += 1
@@ -936,8 +955,22 @@ func _on_drum_spun() -> void:
 	if _room.is_empty():
 		return
 	_room["spins"] += 1
-	_room["spins_under_hammer"].append(_under_hammer(_drum.last_spin if is_instance_valid(_drum) else {}))
+	var left: Dictionary = _drum.last_spin if is_instance_valid(_drum) else {}
+	_room["spins_under_hammer"].append(_under_hammer(left))
+	# Rules §8б.24: R that took the hammer off a passive augment's chamber.
+	if ModuleDb.is_passive(left.get("module", ModuleDb.NONE)):
+		_room["r_off_passive"] = int(_room.get("r_off_passive", 0)) + 1
 	_ready_time = 0.0
+
+
+## Rules §8б.24 (the lead's item 6): Q that took the hammer off a passive
+## augment's chamber or off the cursed one.
+func _count_q_off(result: Dictionary) -> void:
+	if ModuleDb.is_passive(result.get("module", ModuleDb.NONE)):
+		_room["q_off_passive"] = int(_room.get("q_off_passive", 0)) + 1
+	var content: StringName = result.get("content", &"")
+	if content == Drum.HOLDS_GLITCH or content == Drum.HOLDS_BLACK:
+		_room["q_off_cursed"] = int(_room.get("q_off_cursed", 0)) + 1
 
 
 ## Task 5 §2a: a thing of the room broke - when, of which class, from what.
@@ -1064,6 +1097,28 @@ func _on_upgrade_taken(id: StringName, _offered: Array[StringName]) -> void:
 		var item: Dictionary = choices[index]
 		if item["kind"] == "upgrade" and str(item["taken"]) == "":
 			item["taken"] = String(id)
+			item["screen_sec"] = _round(_wall_now() - _choice_since)
+			return
+
+
+## Rules §8б.7-9: the container opened - the augmentations offered, in which room.
+func _on_augment_offered(ids: Array[StringName]) -> void:
+	if _tier.is_empty():
+		return
+	(_tier["choices"] as Array).append(_choice_item("augment", ids))
+	_choice_since = _wall_now()
+
+
+## The augmentation taken (§8б.24): into which chamber (1..7), over what, the
+## screen's seconds; "scrap" for «В ЛОМ».
+func _on_augment_taken(id: StringName, _offered: Array[StringName], chamber: int, replaced: StringName) -> void:
+	var choices: Array = _tier.get("choices", [])
+	for index in range(choices.size() - 1, -1, -1):
+		var item: Dictionary = choices[index]
+		if item["kind"] == "augment" and str(item["taken"]) == "":
+			item["taken"] = String(id) if id != &"" else "scrap"
+			item["chamber"] = chamber + 1 if chamber >= 0 else 0
+			item["replaced"] = String(replaced)
 			item["screen_sec"] = _round(_wall_now() - _choice_since)
 			return
 
@@ -1370,11 +1425,25 @@ func _on_key_registered(key: StringName) -> void:
 static func misfire_reason(result: Dictionary) -> String:
 	if result.get("outcome", &"") != Drum.OUT_MISFIRE:
 		return ""
+	# A drum of a preset says why itself ("passive" among them, §8б.1).
+	var given: String = str(result.get("misfire_reason", ""))
+	if given != "":
+		return given
 	if result.get("chamber", -1) == Drum.BLACK:
 		return "black_empty"
 	if result.get("module", ModuleDb.NONE) == ModuleDb.NONE:
 		return "empty"
 	return "tax"
+
+
+## The drum's chambers now: {"active": n, "passive": n} (the cursed one not counted).
+func _chambers_now() -> Dictionary:
+	var out := {"active": 0, "passive": 0}
+	if not is_instance_valid(_drum):
+		return out
+	for id in _drum.drum.module_ids():
+		out["passive" if ModuleDb.is_passive(id) else "active"] += 1
+	return out
 
 
 ## A module that would change nothing if it went off now: the stim at full

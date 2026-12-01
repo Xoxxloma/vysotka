@@ -64,6 +64,9 @@ const NO_LABEL := "без метки"
 const END_PAD_DELAY_FRAMES := 36
 ## The controls hint stays on the screen through this many rooms of a run.
 const HINT_ROOMS := 2
+## Rules §8б.7, §8б.9: the heading of the augmentations' cards and their «В ЛОМ».
+const AUGMENT_TITLE := "Аугментация"
+const AUGMENT_SCRAP_TEXT := "В ЛОМ +%d"
 ## Rules §8б.13: the heading of the upgrades' cards.
 const UPGRADE_TITLE := "УЛУЧШЕНИЕ"
 
@@ -84,6 +87,14 @@ var module_choice: ModuleChoiceScreen
 var before_climb: BeforeClimbScreen
 ## Task 8 (rules §8б.13, §8б.21): the screen of cards - the upgrades' choice here.
 var cards: CardChoiceScreen
+## Task 8 (rules §8б.9, §8б.17): the chamber on the drum's circle for an
+## augmentation chosen on its card, or for the module bought before the climb.
+var chambers: ChamberChoiceScreen
+var _drum_controller: DrumController
+## A choice's screen is up (the cards or the circle): the world's words hidden.
+var _choosing: bool = false
+## The words of the world hidden for it, to be shown again.
+var _muted: Array[Node3D] = []
 var end_screen: EndScreen
 
 var _director: RunDirector
@@ -119,6 +130,12 @@ func _ready() -> void:
 	cards.name = "CardChoiceScreen"
 	add_child(cards)
 	cards.chosen.connect(_on_card_chosen)
+	cards.extra_chosen.connect(_on_card_extra)
+	chambers = ChamberChoiceScreen.new()
+	chambers.name = "ChamberChoiceScreen"
+	add_child(chambers)
+	chambers.chosen.connect(_on_chamber_chosen)
+	chambers.back.connect(_on_chamber_back)
 	end_screen = EndScreen.new()
 	end_screen.name = "EndScreen"
 	add_child(end_screen)
@@ -142,6 +159,8 @@ func bind(director: RunDirector) -> void:
 	module_choice.bind(director)
 	before_climb.bind(director)
 	director.upgrade_offered.connect(_on_upgrade_offered)
+	director.augment_offered.connect(_on_augment_offered)
+	director.chamber_offered.connect(_on_chamber_offered)
 	director.state_changed.connect(_on_director_state_changed)
 	var player := get_tree().get_first_node_in_group(&"player")
 	if player != null:
@@ -150,6 +169,7 @@ func bind(director: RunDirector) -> void:
 
 ## The drum widget and the psychosis scale show this controller.
 func bind_drum(controller: DrumController) -> void:
+	_drum_controller = controller
 	hud.bind_drum(controller)
 	install_screen.bind_drum(controller)
 	module_choice.bind_drum(controller)
@@ -172,6 +192,9 @@ func bind_player(player: Node) -> void:
 
 
 func _process(_delta: float) -> void:
+	var choosing := cards.is_open() or chambers.is_open()
+	if choosing != _choosing:
+		_mute_world(choosing)
 	if is_instance_valid(_grab):
 		var shown := Tuning.f(&"grab/cooldown", Grab.TUNING[&"grab/cooldown"]) > 0.0
 		hud.set_grab_readiness(_grab.readiness(), shown)
@@ -382,16 +405,97 @@ func _on_upgrade_offered(ids: Array[StringName]) -> void:
 	cards.open(UPGRADE_TITLE, shown)
 
 
-## A card chosen: the upgrade, when the director's choice is about it.
+## A card chosen: the upgrade, when the director's choice is about it; an
+## augmentation goes on to its chamber on the circle (§8б.21).
 func _on_card_chosen(_index: int, id: StringName) -> void:
-	if _director != null and _director.offered_upgrades().has(id):
+	if _director == null:
+		return
+	if _director.offered_upgrades().has(id):
 		_director.take_upgrade(id)
+	elif _director.offered_augments().has(id):
+		_open_chambers(id, true)
+
+
+## Rules §8б.7-8: the container opened - the cards of three augmentations, «В ЛОМ» under them.
+func _on_augment_offered(ids: Array[StringName]) -> void:
+	var shown: Array[Dictionary] = []
+	for id in ids:
+		var def := ModuleDb.get_def(id)
+		shown.append({
+			"id": id, "kind": CardFrame.PASSIVE if def != null and def.passive else CardFrame.ACTIVE,
+			"title": def.title if def != null else String(id), "line": def.text if def != null else "",
+		})
+	cards.open(AUGMENT_TITLE, shown, AUGMENT_SCRAP_TEXT % roundi(TierRewards.tuned(&"reward/module_scrap")))
+
+
+## «В ЛОМ» under the augmentations' cards.
+func _on_card_extra() -> void:
+	if _director != null and not _director.offered_augments().is_empty():
+		_director.scrap_augments()
+
+
+## Rules §8б.17: the module bought before the climb - its chamber, no way back.
+func _on_chamber_offered(module_id: StringName) -> void:
+	_open_chambers(module_id, false)
+
+
+func _open_chambers(id: StringName, can_back: bool) -> void:
+	if _drum_controller == null:
+		return
+	var allowed: Array[int] = []
+	for chamber in _drum_controller.drum.chamber_count():
+		if _drum_controller.can_install(chamber, id):
+			allowed.append(chamber)
+	chambers.open(id, _drum_controller.drum, allowed, can_back, roundi(TierRewards.tuned(&"reward/module_scrap")))
+
+
+func _on_chamber_chosen(chamber: int) -> void:
+	if _director == null:
+		return
+	var id := chambers.augment()
+	if _director.offered_augments().has(id):
+		_director.take_augment(id, chamber)
+	elif _director.state == RunDirector.State.INSTALL:
+		_director.install_carried(id, chamber)
+
+
+## Esc on the circle: back to the same three cards.
+func _on_chamber_back() -> void:
+	if _director != null and not _director.offered_augments().is_empty():
+		_on_augment_offered(_director.offered_augments())
+
+
+## The lead (task 8): while the cards or the circle are up, nothing of the world
+## reads as a part of them - the words standing in the air (a pickup's title, a
+## door's sign, a name) and the caption frozen by the pause are hidden; shown
+## again as the screen closes.
+func _mute_world(on: bool) -> void:
+	_choosing = on
+	hud.shot_caption.visible = not on
+	if on:
+		for node in get_tree().root.find_children("*", "Label3D", true, false):
+			var label := node as Label3D
+			if label.visible:
+				label.visible = false
+				_muted.append(label)
+		return
+	for label in _muted:
+		if is_instance_valid(label):
+			label.visible = true
+	_muted.clear()
+
+
+## True while the world's words are hidden for a choice.
+func is_world_muted() -> bool:
+	return _choosing
 
 
 ## The choice answered past the screen (the gate's bot, a restart): it closes too.
 func _on_director_state_changed(state: RunDirector.State) -> void:
 	if cards.is_open() and state != RunDirector.State.CHOOSE:
 		cards.close()
+	if chambers.is_open() and state != RunDirector.State.CHOOSE and state != RunDirector.State.INSTALL:
+		chambers.close()
 
 
 ## True while the hint belongs on the screen: the first HINT_ROOMS rooms of the run.

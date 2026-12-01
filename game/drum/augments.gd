@@ -113,6 +113,40 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -
 	Events.enemy_died.connect(_on_enemy_died)
 
 
+## The three augments of a choice (rules §8б.8): different, none the drum
+## holds; at least one active (ModuleDb.augment_actives) and one passive while
+## there are such; «Срыв Неверова» only when the cursed chamber is open already
+## or this choice opens it (an empty chamber left and the augment the
+## `unseal_at`-th). Fewer when the pools run dry. Drawn from `rng`.
+static func draw_offer(drum: Drum, unseal_at: int, rng: RandomNumberGenerator, count: int = 3) -> Array[StringName]:
+	var held := drum.module_ids()
+	var opens := not drum.sealed or (drum.has_empty() and held.size() + 1 >= unseal_at)
+	var actives: Array[StringName] = []
+	for id in ModuleDb.augment_actives():
+		if not held.has(id):
+			actives.append(id)
+	var passives: Array[StringName] = []
+	for id in ModuleDb.passive_ids():
+		if not held.has(id) and (id != NEVEROV_BREAK or opens):
+			passives.append(id)
+	var out: Array[StringName] = []
+	for pool: Array[StringName] in [actives, passives]:
+		if out.size() < count and not pool.is_empty():
+			out.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
+	var rest: Array[StringName] = []
+	rest.append_array(actives)
+	rest.append_array(passives)
+	while out.size() < count and not rest.is_empty():
+		out.append(rest.pop_at(rng.randi_range(0, rest.size() - 1)))
+	# The order of the cards: not always the active one first.
+	for index in range(out.size() - 1, 0, -1):
+		var other := rng.randi_range(0, index)
+		var keep := out[index]
+		out[index] = out[other]
+		out[other] = keep
+	return out
+
+
 ## True while the rewards' drum holds the augment `id`.
 func has(id: StringName) -> bool:
 	return is_instance_valid(_controller) and _controller.rewards() and _controller.drum.module_ids().has(id)

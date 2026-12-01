@@ -159,6 +159,8 @@ var _shots_total: int = 0
 var _pickups_total: int = 0
 ## Rules §8б.13: the upgrades the bot took (the first card each time).
 var _upgrades_taken: int = 0
+## Rules §8б.7: the containers of augmentations it opened.
+var _augments_taken: int = 0
 ## Instance id of a brute -> game seconds it has been telegraphing its slam.
 var _telegraphs: Dictionary[int, float] = {}
 ## The one winding creep the bot steps up to and punches this tick; null: none (_danger).
@@ -268,10 +270,10 @@ func run(
 	if _failures.is_empty() and not seeds.is_empty() and _doors_total.get(Door.KIND_NEXT, 0) == 0:
 		_failures.append("no door was walked through")
 	if _failures.is_empty():
-		print("SOAK DONE healed=%d raw=%d runs_won=%d rooms=%d punches=%d dashes=%d shots=%d grabs=%d throws=%d shaft_kills=%d env_kills=%d pickups=%d rests=%d restarts=%d upgrades=%d" % [
+		print("SOAK DONE healed=%d raw=%d runs_won=%d rooms=%d punches=%d dashes=%d shots=%d grabs=%d throws=%d shaft_kills=%d env_kills=%d pickups=%d rests=%d restarts=%d upgrades=%d augments=%d" % [
 			seeds.size(), raw_seeds.size(), _runs_won, _rooms_total, _punches, _dashes, _shots_total,
 			_grabs_total, _throws_total, _shaft_kills_total, _env_kills_total, _pickups_total, _doors_total.get(Door.KIND_REST, 0), _restarts,
-			_upgrades_taken,
+			_upgrades_taken, _augments_taken,
 		])
 		return true
 	for failure in _failures:
@@ -439,6 +441,13 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 				if not offered.is_empty():
 					director.take_upgrade(offered[0])
 					_upgrades_taken += 1
+				# Rules §8б.7-9: an augmentation - the first card into its first chamber.
+				var augments := director.offered_augments()
+				if not augments.is_empty():
+					var chambers := director.augment_chambers(augments[0])
+					if chambers.is_empty() or not director.take_augment(augments[0], chambers[0]):
+						director.scrap_augments()
+					_augments_taken += 1
 			RunDirector.State.VICTORY:
 				rooms_done += 1
 				outcome = "victory"
@@ -612,6 +621,8 @@ func _leave(frame: int, player: Node3D, arena: Arena, director: RunDirector, run
 	pickups.append_array(director.get_pickups())
 	# Rules §8б.13: the upgrades lying in the room, after the modules.
 	pickups.append_array(director.get_upgrade_pickups())
+	# Rules §8б.7: the containers of augmentations.
+	pickups.append_array(director.get_augment_pickups())
 	if not pickups.is_empty():
 		var pickup := pickups[0]
 		var to_pickup := _flat(pickup.global_position - player.global_position)

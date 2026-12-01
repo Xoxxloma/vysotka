@@ -49,6 +49,15 @@ signal restart_requested(run_seed: int)
 signal upgrade_offered(ids: Array[StringName])
 ## The upgrade taken out of the choice of `offered` (the playtest record, §8б.24).
 signal upgrade_taken(id: StringName, offered: Array[StringName])
+## Rules §8б.7-8: the container of an elite opened - three augmentations to choose from.
+signal augment_offered(ids: Array[StringName])
+## Rules §8б.9: the choice answered - `id` into `chamber` (0..6) in place of
+## `replaced` (ModuleDb.NONE for an empty one); `id` empty and `chamber` -1
+## for «В ЛОМ».
+signal augment_taken(id: StringName, offered: Array[StringName], chamber: int, replaced: StringName)
+## Rules §8б.17: the module bought before the climb goes into a chamber the
+## player points at on the drum's circle (as an augmentation, §8б.9).
+signal chamber_offered(module_id: StringName)
 ## Rules §8б.18: the path taken at a fork changed the run after it - `change`
 ## as TierPlan.edit_text writes it ("+2 skirmish", "fight>elite"; "" for nothing).
 signal path_edited(path: StringName, change: String)
@@ -90,6 +99,8 @@ const STREAM_DRUM := 10
 ## Task 8: the choices of the upgrades of a room, one stream each (the first at
 ## this, the second at this + 1...).
 const STREAM_UPGRADE := 20
+## Rules §8б.8: the draws of the augmentations' choices.
+const STREAM_AUGMENT := 30
 ## The director is in this group: the pause menu asks it what the run has taken (§8б.22).
 const GROUP := &"run_director"
 const CAPTION_UPGRADE := "УЛУЧШЕНИЕ: «%s»"
@@ -109,6 +120,10 @@ const BOSS_SCENE_PATH := "res://enemies/boss.tscn"
 const LABEL_BOSS := "БОСС"
 ## Rules §8а.11: E on a module before the room is cleared.
 const CAPTION_AFTER_FIGHT := "Модуль — после боя"
+## Rules §8б.7 (e054673): E by a container while the room still fights.
+const CAPTION_AUGMENT_AFTER_FIGHT := "Аугментация — после боя"
+const CAPTION_AUGMENT := "АУГМЕНТАЦИЯ: «%s»"
+const CAPTION_AUGMENT_SCRAP := "В ЛОМ: +%d"
 ## The one place where the defaults of these Tuning keys live.
 const TUNING: Dictionary[StringName, float] = {
 	## Health given back when a fight room is cleared, on entering the second level, in a rest room.
@@ -169,6 +184,11 @@ var _rewards: Array[RewardPickup] = []
 var _upgrade_pickups: Array[UpgradePickup] = []
 var _choosing: UpgradePickup
 var _upgrade_offer: Array[StringName] = []
+## Rules §8б.7: the containers of augmentations lying in the room.
+var _augment_pickups: Array[AugmentPickup] = []
+var _augment_choosing: AugmentPickup
+var _augment_offer: Array[StringName] = []
+var _augments_drawn: int = 0
 var _upgrades_drawn: int = 0
 var _bonus_upgrades: int = 0
 ## «Нанорем»: the fight's seconds of the kills not yet counted out.
@@ -760,6 +780,10 @@ func _offer_install(back_to: State) -> void:
 	_state_before_install = back_to
 	_set_state(State.INSTALL)
 	get_tree().paused = true
+	if rewards_on():
+		# §8б.17: as an augmentation, into a chamber pointed at on the circle.
+		chamber_offered.emit(run.carried[0])
+		return
 	module_choice_offered.emit(run.carried.duplicate())
 
 
@@ -789,6 +813,7 @@ func _start_tier_room() -> void:
 	# What the room before left lying is gone with it.
 	_drop_rewards()
 	_drop_upgrades()
+	_drop_augments()
 	_upgrades_drawn = 0
 	_bonus_upgrades = 0
 	_kill_times.clear()
@@ -1103,9 +1128,30 @@ func taken_upgrades() -> Dictionary[StringName, int]:
 
 
 ## What the run has taken, for the pause menu (§8б.22): a line per kind, empty when nothing.
+## The augmentations are the drum's chambers, the passive ones said so.
 func taken_text() -> String:
+	var lines := PackedStringArray()
 	var upgrades := Upgrades.list_text(taken_upgrades())
-	return "Улучшения: " + upgrades if not upgrades.is_empty() else ""
+	if not upgrades.is_empty():
+		lines.append("Улучшения: " + upgrades)
+	var augments := augments_text()
+	if not augments.is_empty():
+		lines.append("Аугментации: " + augments)
+	return "\n".join(lines)
+
+
+## The augmentations in the drum of the rewards (§8б.22), in chamber order:
+## «Импульс Гарина» · «Кинетик» (пассивная); empty without the rewards' drum.
+func augments_text() -> String:
+	if _drum == null or not _drum.rewards():
+		return ""
+	var names := PackedStringArray()
+	for id in _drum.drum.module_ids():
+		var def := ModuleDb.get_def(id)
+		if def == null:
+			continue
+		names.append("«%s»%s" % [def.title, " (пассивная)" if def.passive else ""])
+	return " · ".join(names)
 
 
 ## Puts the choice open now to `id`: the upgrade on the knobs, the game goes on.
@@ -1317,10 +1363,123 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 	_roll_loot(enemy, hit)
 
 
-## What an elite whose augmentation is due drops (§8б.7). Till the containers of
-## the augmentations (game-developer2) - its module, as §8а.10 had it.
+## What an elite whose augmentation is due drops (§8б.7): the container of an
+## augmentation where it died - in front of the shaft's edge when it went down
+## (as a module, §8.9).
 func _elite_drop(enemy: Node3D, hit: HitInfo) -> void:
-	_roll_loot(enemy, hit)
+	if not is_instance_valid(enemy) or not has_drum():
+		return
+	var pickup := AugmentPickup.new()
+	pickup.name = "Augment%d" % _augment_pickups.size()
+	pickup.position = _arena.to_local(_drop_point(enemy.global_position, hit))
+	_arena.add_child(pickup)
+	pickup.taken.connect(_on_augment_pickup_taken)
+	_augment_pickups.append(pickup)
+
+
+## The containers of augmentations lying in the room now.
+func get_augment_pickups() -> Array[AugmentPickup]:
+	var out: Array[AugmentPickup] = []
+	for pickup in _augment_pickups:
+		if is_instance_valid(pickup):
+			out.append(pickup)
+	return out
+
+
+## The augmentations on offer now (CHOOSE); empty outside it.
+func offered_augments() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if state == State.CHOOSE:
+		out.append_array(_augment_offer)
+	return out
+
+
+## The chambers `id` may go into now (§8б.9): an empty one while there is one,
+## else any but the cursed one.
+func augment_chambers(id: StringName) -> Array[int]:
+	var out: Array[int] = []
+	if _drum == null:
+		return out
+	for chamber in _drum.drum.chamber_count():
+		if _drum.can_install(chamber, id):
+			out.append(chamber)
+	return out
+
+
+## Puts the augmentation on offer `id` into `chamber` (§8б.9); what it replaces
+## goes to scrap (+reward/module_scrap). False (nothing changes) outside the
+## choice, for one not on offer and a chamber it may not go into.
+func take_augment(id: StringName, chamber: int) -> bool:
+	if state != State.CHOOSE or not _augment_offer.has(id) or not augment_chambers(id).has(chamber):
+		return false
+	var offered := _augment_offer.duplicate()
+	var replaced := _drum.install(chamber, id)
+	if replaced != ModuleDb.NONE:
+		_add_scrap(roundi(TierRewards.tuned(&"reward/module_scrap")))
+	var def := ModuleDb.get_def(id)
+	Events.caption_requested.emit(CAPTION_AUGMENT % (def.title if def != null else String(id)), CAPTION_KIND)
+	_end_augment_choice()
+	augment_taken.emit(id, offered, chamber, replaced)
+	return true
+
+
+## «В ЛОМ» (§8б.9): none of the three, +reward/module_scrap. False outside the choice.
+func scrap_augments() -> bool:
+	if state != State.CHOOSE or _augment_offer.is_empty():
+		return false
+	var offered := _augment_offer.duplicate()
+	var scrap := roundi(TierRewards.tuned(&"reward/module_scrap"))
+	_add_scrap(scrap)
+	Events.caption_requested.emit(CAPTION_AUGMENT_SCRAP % scrap, CAPTION_KIND)
+	_end_augment_choice()
+	augment_taken.emit(&"", offered, -1, ModuleDb.NONE)
+	return true
+
+
+## E by a container (§8б.7): in a fight it waits; in a cleared room it is
+## opened - one of the tier's augmentations spent, whatever is chosen - and the
+## choice of three stands the game still.
+func _on_augment_pickup_taken(pickup: AugmentPickup) -> void:
+	if not _augment_pickups.has(pickup):
+		return
+	if state == State.FIGHT:
+		Events.caption_requested.emit(CAPTION_AUGMENT_AFTER_FIGHT, CAPTION_KIND)
+		return
+	if state != State.CLEARED or _drum == null:
+		return
+	var ids := Augments.draw_offer(_drum.drum, roundi(Tuning.f(&"drum/cursed_unseal", DrumController.TUNING[&"drum/cursed_unseal"])),
+		run.rng(STREAM_AUGMENT + _augments_drawn))
+	_augments_drawn += 1
+	count_augment_taken()
+	if ids.is_empty():
+		_augment_pickups.erase(pickup)
+		pickup.queue_free()
+		return
+	_augment_choosing = pickup
+	_augment_offer = ids
+	_set_state(State.CHOOSE)
+	get_tree().paused = true
+	augment_offered.emit(ids.duplicate())
+
+
+func _end_augment_choice() -> void:
+	_augment_offer.clear()
+	if is_instance_valid(_augment_choosing):
+		_augment_pickups.erase(_augment_choosing)
+		_augment_choosing.queue_free()
+	_augment_choosing = null
+	get_tree().paused = false
+	_set_state(State.CLEARED)
+
+
+## The player leaves the room: the containers not opened are gone (§8б.7; not
+## spent - the next elite gives the augmentation).
+func _drop_augments() -> void:
+	for pickup in get_augment_pickups():
+		pickup.queue_free()
+	_augment_pickups.clear()
+	_augment_choosing = null
+	_augment_offer.clear()
 
 
 ## A dead elite drops a module with the chance `loot/module_chance`: one of its
@@ -1380,9 +1539,6 @@ func _on_picked(pickup: ModulePickup) -> void:
 		_offered = pickup
 		run.carried = [pickup.module_id] as Array[StringName]
 		Events.module_picked.emit(pickup.module_id)
-		if rewards_on():
-			# §8б.7: an elite's augmentation opened counts, whatever becomes of it.
-			count_augment_taken()
 		_offer_install(State.CLEARED)
 		return
 	if run.install_used:

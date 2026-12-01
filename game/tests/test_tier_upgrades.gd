@@ -433,26 +433,26 @@ func test_the_upgrades_that_act_at_once_and_in_a_fight() -> bool:
 	return true
 
 
-## Rules §8б.7, §8б.10 (R-42): the first aug/per_tier elites give their
-## augmentation (till its container, the module of §8а.10); the ones after - an
-## upgrade each, besides the every-second one: two then, each its own choice.
+## Rules §8б.7, §8б.10 (R-42): the first aug/per_tier elites give the container
+## of their augmentation (game-developer2), opening it counts; the ones after -
+## an upgrade each, besides the every-second one: two then, each its own choice.
 func test_the_elites_past_the_augmentations_give_an_upgrade() -> bool:
 	await _build()
 	_set_base(&"aug/per_tier", 2.0)
 	await _enter(TierPlan.ELITE)
 	await _clear()
-	check_eq(_director.get_pickups().size(), 1, "§8б.7 the first elite: its augmentation (a module till the container)")
+	check_eq(_director.get_augment_pickups().size(), 1, "§8б.7 the first elite: the container of its augmentation")
 	check(_director.get_upgrade_pickups().is_empty(), "and no upgrade (the 1st fighting room)")
-	var pickup := _director.get_pickups()[0]
-	pickup.picked.emit(pickup)
+	var pickup := _director.get_augment_pickups()[0]
+	pickup.taken.emit(pickup)
 	await physics_frames(1)
 	check_eq(_director.run.augments_taken, 1, "opened: one of two taken")
-	_director.scrap_carried()
+	_director.scrap_augments()
 	_director.run.augments_taken = 2
 	_director.run.fighting_cleared = 2
 	await _enter(TierPlan.ELITE)
 	await _clear()
-	check(_director.get_pickups().is_empty(), "§8б.10 the third: no augmentation")
+	check(_director.get_augment_pickups().is_empty(), "§8б.10 the third: no augmentation")
 	check_eq(_director.get_upgrade_pickups().size(), 1, "an upgrade (the 3rd fighting room is no second one)")
 	_director.run.fighting_cleared = 3
 	await _enter(TierPlan.ELITE)
@@ -507,11 +507,12 @@ func test_the_pause_lists_the_upgrades_taken() -> bool:
 	pause.quits_game = false
 	add_node(pause)
 	pause.set_paused(true)
-	check_eq(pause.get_taken_text(), "", "none: no line")
+	# The augmentations line (game-developer2, §8б.22): the drum's, the wave from the start.
+	check_eq(pause.get_taken_text(), "Аугментации: «Импульс Гарина»", "no upgrade: the drum's line alone")
 	pause.set_paused(false)
 	_director.run.upgrades = {Upgrades.SYNAPSE: 1, Upgrades.KAREPIN: 2} as Dictionary[StringName, int]
 	pause.set_paused(true)
-	check_eq(pause.get_taken_text(), "Улучшения: «Карепин» ×2 · «Синапс»", "§8б.22 in the catalog's order, the times")
+	check_eq(pause.get_taken_text(), "Улучшения: «Карепин» ×2 · «Синапс»\nАугментации: «Импульс Гарина»", "§8б.22 in the catalog's order, the times")
 	pause.set_paused(false)
 	return true
 
