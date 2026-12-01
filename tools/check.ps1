@@ -132,16 +132,16 @@ Invoke-Step -Name "5-smoke" -Exe $godot -MustMatch @('^SMOKE DONE') `
 if (-not $Filter) {
     Invoke-Step -Name "6-soak" -Exe $godot -TimeoutSec 420 -MustMatch @('^SOAK DONE') `
         -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $soak, "--", "seeds=1,2", "raw=3")
-    # The task 6 playtest is played on the Concept preset (6) in two arms of the
-    # misfire comparison (docs/playtest/task-6_misfire_on.cfg, _off.cfg): the bot
-    # must climb the tier on each - seed 1 with the empty chamber a misfire, seed 2
-    # with it skipped and no strong-module tax. For the time of that playtest (the lead).
-    Invoke-Step -Name "7-soak-concept-on" -Exe $godot -TimeoutSec 300 -MustMatch @('^SOAK DONE') `
+    # The tier's playtest with task 8 (rules 8b) is played in two arms, the drum's
+    # preset the one variable (docs/playtest/task-8_step3.cfg, task-8_nagan.cfg):
+    # the bot must climb the tier on each with the rewards of 8b on - seed 1 on
+    # Step 3, seed 2 on the Nagan 4A. For the time of that playtest (the lead).
+    Invoke-Step -Name "7-soak-task8-step3" -Exe $godot -TimeoutSec 300 -MustMatch @('^SOAK DONE') `
         -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $soak, "--", "seeds=1",
-            "tune=drum/preset:6,drum/empty_mode:0,drum/misfire_per_strong:0.1")
-    Invoke-Step -Name "8-soak-concept-off" -Exe $godot -TimeoutSec 300 -MustMatch @('^SOAK DONE') `
+            "tune=run/rewards:1,drum/preset:3")
+    Invoke-Step -Name "8-soak-task8-nagan" -Exe $godot -TimeoutSec 300 -MustMatch @('^SOAK DONE') `
         -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $soak, "--", "seeds=2",
-            "tune=drum/preset:6,drum/empty_mode:1,drum/misfire_per_strong:0")
+            "tune=run/rewards:1,drum/preset:4")
 }
 
 if ($script:failed.Count -gt 0) {
