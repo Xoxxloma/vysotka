@@ -56,6 +56,9 @@ const MEAN_SEC: Dictionary[StringName, float] = {
 const TUNING: Dictionary[StringName, float] = {
 	## 1: the tier of task 6; 0: the two levels of rules §8 as they were.
 	&"run/structure": 1.0,
+	## 1 (the author's level of the boss alone): a run of the tier starts in her
+	## arena, with her - no rooms before, no screen before the climb.
+	&"run/start_at_boss": 0.0,
 	&"run/max_minutes": 12.0,
 	&"tier/skirmishes": 3.0,
 	&"tier/fights": 2.0,

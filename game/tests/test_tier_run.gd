@@ -243,6 +243,34 @@ func test_the_boss_falling_wins_the_tier() -> bool:
 	return true
 
 
+## The author's level of the boss alone (`run/start_at_boss` 1): the run starts
+## in her arena with her, no screen before the climb even when it is on; her fall
+## wins; a new run starts at her again.
+func test_a_run_can_start_at_the_boss() -> bool:
+	_build()
+	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 1.0)
+	Tuning.set_value(&"run/start_at_boss", 1.0)
+	for attempt in 2:
+		_rooms.clear()
+		_director.begin(4242 + attempt)
+		await physics_frames(3)
+		check_eq(_director.state, RunDirector.State.FIGHT, "run %d: her fight at once, no screen before the climb" % attempt)
+		check(not tree.paused, "not paused")
+		check_eq(_director.room_type(), TierPlan.BOSS, "her room")
+		check_eq(_rooms.size(), 1, "the run's first room is hers")
+		if not _rooms.is_empty():
+			check_eq(String(_rooms[0].get("template", "")), String(RoomTemplates.TIER_BOSS), "her arena")
+		var bosses := _waves.get_enemies().filter(func(enemy: Node3D) -> bool: return enemy.get(&"role") == RunDirector.BOSS)
+		check_eq(bosses.size(), 1, "she is there")
+		Events.boss_fell.emit(null)
+		check_eq(_director.state, RunDirector.State.VICTORY, "her fall wins, as in the tier")
+	Tuning.set_value(&"run/start_at_boss", 0.0)
+	_director.begin(4250)
+	await physics_frames(2)
+	check_eq(_director.state, RunDirector.State.PREPARE, "control: at 0 the tier as before")
+	return true
+
+
 func test_structure_0_is_the_two_levels_as_they_were() -> bool:
 	_build(0)
 	_director.begin(4242)

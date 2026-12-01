@@ -204,6 +204,12 @@ func begin(run_seed: int, start_level: int = 0) -> void:
 	_killer = ""
 	if _drum != null:
 		_drum.setup(run.rng(STREAM_DRUM))
+	if run.tier != null and TierPlan.tuned(&"run/start_at_boss") >= 0.5:
+		# The author's level of the boss alone: the run starts in her room, as the
+		# tier's last; no screen before the climb. Every new run starts there again.
+		run.room = _boss_room()
+		_start_room(true)
+		return
 	if run.tier != null and TierRewards.tuned(&"meta/shop") >= 0.5:
 		# Rules §8а.14а: before the first room, the screen «Перед подъёмом».
 		if _waves != null:
@@ -213,6 +219,14 @@ func begin(run_seed: int, start_level: int = 0) -> void:
 		before_climb_offered.emit(MetaStore.scrap(), _price(&"meta/module_price"), _price(&"meta/hp_price"))
 		return
 	_start_room(true)
+
+
+## The number of the boss's room in the run's tier (its last).
+func _boss_room() -> int:
+	for room in range(1, run.tier.size() + 1):
+		if run.tier.type_of(room) == TierPlan.BOSS:
+			return room
+	return run.tier.size()
 
 
 # --- before the climb (rules §8а.14а) -----------------------------------------------
