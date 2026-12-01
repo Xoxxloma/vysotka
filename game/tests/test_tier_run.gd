@@ -164,7 +164,8 @@ func test_the_tier_runs_from_its_first_room_to_the_boss() -> bool:
 			used[key] = true
 			var waves := {TierPlan.SKIRMISH: 1, TierPlan.FIGHT: 2, TierPlan.HORDE: 3, TierPlan.ELITE: 2}
 			check_eq(info["waves"], waves[type], "§8а.4 room %d, %s: its waves" % [room, type])
-			check(TierPlan.pool(info["path"]).has(info["template"]), "room %d from the pool of its path %s" % [room, info["path"]])
+			check(TierPlan.pool(info["place_path"]).has(info["template"]), "room %d from the pool of its place %s" % [room, info["place_path"]])
+			check_eq(info["path"], _director.run.path, "R-36 the room counts by the path chosen, wherever its place came from")
 		if type == TierPlan.REST or type == TierPlan.REST_BOSS:
 			check_eq(_director.state, RunDirector.State.CLEARED, "a rest: nobody there, the door open")
 		if type == TierPlan.BOSS:

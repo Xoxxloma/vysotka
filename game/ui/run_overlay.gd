@@ -76,6 +76,8 @@ static var session_started_msec: int = 0
 
 var hud: GameHud
 var install_screen: InstallScreen
+## Task 6 (rules §8а.12): the choice of the carried modules before the boss.
+var module_choice: ModuleChoiceScreen
 var end_screen: EndScreen
 
 var _director: RunDirector
@@ -103,6 +105,8 @@ func _ready() -> void:
 	install_screen = InstallScreen.new()
 	install_screen.name = "InstallScreen"
 	add_child(install_screen)
+	module_choice = ModuleChoiceScreen.new()
+	add_child(module_choice)
 	end_screen = EndScreen.new()
 	end_screen.name = "EndScreen"
 	add_child(end_screen)
@@ -122,6 +126,7 @@ func bind(director: RunDirector) -> void:
 	director.room_started.connect(_on_room_started)
 	director.run_ended.connect(_on_run_ended)
 	install_screen.bind(director)
+	module_choice.bind(director)
 	var player := get_tree().get_first_node_in_group(&"player")
 	if player != null:
 		bind_player(player)
@@ -131,6 +136,7 @@ func bind(director: RunDirector) -> void:
 func bind_drum(controller: DrumController) -> void:
 	hud.bind_drum(controller)
 	install_screen.bind_drum(controller)
+	module_choice.bind_drum(controller)
 
 
 ## Shows this actor's health and dash charges. bind() finds the player by its group;

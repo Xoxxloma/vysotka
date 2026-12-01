@@ -216,6 +216,12 @@ func spin(rng: RandomNumberGenerator) -> Dictionary:
 ## True when `id` may go into `chamber`: a module chamber (0..5), a known module,
 ## not in the drum yet.
 func can_install(chamber: int, id: StringName) -> bool:
+	if is_preset_drum():
+		# Task 6 (rules §8а.12-13): a preset's drum takes a module into any chamber
+		# but the cursed one, in place of what is there; never one it has.
+		if chamber < 0 or chamber >= _layout.size() or _layout[chamber] == DrumPresets.CURSED:
+			return false
+		return ModuleDb.has(id) and not _layout.has(id)
 	return chamber >= 0 and chamber < MODULE_CHAMBERS and ModuleDb.has(id) and not _modules.has(id)
 
 
@@ -225,6 +231,10 @@ func install(chamber: int, id: StringName) -> StringName:
 	if not can_install(chamber, id):
 		push_error("cannot install module `%s` into chamber %d" % [id, chamber])
 		return ModuleDb.NONE
+	if is_preset_drum():
+		var held := _layout[chamber]
+		_layout[chamber] = id
+		return ModuleDb.NONE if held == DrumPresets.EMPTY else held
 	var replaced := _modules[chamber]
 	_modules[chamber] = id
 	return replaced

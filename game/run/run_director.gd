@@ -28,6 +28,10 @@ signal doors_opened(kinds: Array[StringName])
 signal install_offered(module_id: StringName)
 ## Death or victory. See summary() for the keys.
 signal run_ended(summary: Dictionary)
+## Task 6 (rules §8а.12): the rest before the boss, the game stands still - which
+## of the carried modules goes into which chamber. Answer with
+## install_carried(module_id, chamber) or scrap_carried().
+signal module_choice_offered(module_ids: Array[StringName])
 ## Somebody asked for a new run: the scene that owns the run reloads itself with
 ## `run_seed` (0: a seed of its own choice).
 signal restart_requested(run_seed: int)
@@ -52,6 +56,10 @@ const REWARD_AHEAD := 2.2
 const REWARD_APART := 2.8
 const CAPTION_REWARD := "НАГРАДА: %s"
 const CAPTION_SCRAP := "ЛОМ +%d"
+## Rules §8а.10: the modules an elite of the tier drops - those of §3а and the
+## heart burst; the ram, the uppercut, the stimulant, the rage and the rewind not yet.
+const TIER_MODULES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst"]
+const CAPTION_CARRIED := "МОДУЛЬ: %s — поставишь перед боссом"
 ## Streams of RunState.rng(): spawn points and loot are drawn per room, the drum
 ## has one generator for the whole run.
 const STREAM_SPAWNS := 2
@@ -286,6 +294,9 @@ func elites_ahead() -> int:
 func install(chamber: int) -> bool:
 	if state != State.INSTALL or _drum == null:
 		return false
+	if not is_instance_valid(_offered):
+		# The choice before the boss (task 6) answered the old way: the first carried module.
+		return not run.carried.is_empty() and install_carried(run.carried[0], chamber)
 	var id := _offered.module_id
 	if not _drum.can_install(chamber, id):
 		return false
@@ -302,6 +313,9 @@ func install(chamber: int) -> bool:
 func scrap() -> bool:
 	if state != State.INSTALL:
 		return false
+	if not is_instance_valid(_offered):
+		# The choice before the boss (task 6): all the carried ones are scrap.
+		return scrap_carried()
 	run.scrap += 1
 	_resolve_offered(ACTION_SCRAP, -1)
 	return true
@@ -312,6 +326,9 @@ func scrap() -> bool:
 func leave() -> bool:
 	if state != State.INSTALL:
 		return false
+	if not is_instance_valid(_offered):
+		# Nothing lies on the floor to leave: the choice before the boss ends as none put in.
+		return scrap_carried()
 	_end_install()
 	return true
 
@@ -486,6 +503,82 @@ func _on_door_entered(kind: StringName) -> void:
 	_start_room.call_deferred(kind != Door.KIND_REST)
 
 
+# --- the modules of the tier (rules §8а.10-12) --------------------------------------
+
+## The modules carried now (rules §8а.11), in the order they were picked up.
+func carried_modules() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if run != null:
+		out.append_array(run.carried)
+	return out
+
+
+## The module of a dead elite of the tier: one of TIER_MODULES that neither the
+## drum, nor the floor of this room, nor the hero's hands have; NONE when none is left.
+func tier_module(rng: RandomNumberGenerator) -> StringName:
+	var taken: Array[StringName] = []
+	if _drum != null:
+		taken.append_array(_drum.drum.module_ids())
+	for lying in get_pickups():
+		taken.append(lying.module_id)
+	taken.append_array(run.carried)
+	var free: Array[StringName] = []
+	for id in TIER_MODULES:
+		if not taken.has(id):
+			free.append(id)
+	return free[rng.randi_range(0, free.size() - 1)] if not free.is_empty() else ModuleDb.NONE
+
+
+## Puts carried `module_id` into `chamber` (rules §8а.12); every other carried
+## module is scrap, +reward/module_scrap each. False (nothing changes) outside the
+## choice, for a module not carried and a chamber the drum does not take it in.
+func install_carried(module_id: StringName, chamber: int) -> bool:
+	if state != State.INSTALL or _drum == null or not run.carried.has(module_id):
+		return false
+	if not _drum.can_install(chamber, module_id):
+		return false
+	_drum.install(chamber, module_id)
+	Events.module_resolved.emit(module_id, ACTION_INSTALL, chamber)
+	run.carried.erase(module_id)
+	_scrap_carried_rest()
+	return true
+
+
+## Puts none of the carried modules in: all of them are scrap.
+func scrap_carried() -> bool:
+	if state != State.INSTALL or run.carried.is_empty():
+		return false
+	_scrap_carried_rest()
+	return true
+
+
+func _scrap_carried_rest() -> void:
+	for id in run.carried:
+		_add_scrap(roundi(TierRewards.tuned(&"reward/module_scrap")))
+		Events.module_resolved.emit(id, ACTION_SCRAP, -1)
+	run.carried.clear()
+	Events.drum_changed.emit()
+	_end_install()
+
+
+## The rest before the boss with modules in hand: the game stands still for the choice.
+func _offer_carried() -> void:
+	if run.carried.is_empty() or not has_drum():
+		return
+	_state_before_install = State.CLEARED
+	_set_state(State.INSTALL)
+	get_tree().paused = true
+	module_choice_offered.emit(run.carried.duplicate())
+
+
+## Scrap for the run and between the launches of the game (rules §8а.14).
+func _add_scrap(amount: int) -> void:
+	if amount <= 0:
+		return
+	run.scrap += amount
+	MetaStore.add_scrap(amount)
+
+
 # --- the tier (task 6, rules §8а) ------------------------------------------------
 
 ## The ways out of a fork with `places` door places: all three paths when there
@@ -555,7 +648,10 @@ func _start_tier_room() -> void:
 		"layout": layout.id,
 		"waves": waves.size(),
 		"type": type,
-		"path": pick["path"],
+		# Rules §8а.8 (R-36): only the place is borrowed from a neighbour's pool;
+		# the enemies, the rewards and the scrap go by the path the player chose.
+		"path": run.path,
+		"place_path": pick["path"],
 		"template": pick["template"],
 		"mirrored": pick["mirrored"],
 		"tier_room": run.room,
@@ -607,6 +703,9 @@ func _tier_rest() -> void:
 		Events.caption_requested.emit(CAPTION_REST % roundi(taken), CAPTION_KIND)
 	_heal(TierPlan.tuned(&"tier/rest_heal"))
 	_open_doors()
+	# Rules §8а.12: before the boss, the carried modules - one in, the rest scrap.
+	if room_type() == TierPlan.REST_BOSS:
+		_offer_carried()
 
 
 func _on_boss_fell(_boss: Node3D) -> void:
@@ -637,7 +736,8 @@ func get_rewards() -> Array[RewardPickup]:
 ## of two after a skirmish on the flats; an elite room nothing but its module.
 func _offer_rewards() -> void:
 	var type := room_type()
-	var path: StringName = _room_info.get("path", run.path)
+	# R-36: the rewards go by the path chosen, whatever pool the place came from.
+	var path := run.path
 	var rng := run.rng(STREAM_TIER + 2)
 	var count := TierRewards.choice_size(type, path)
 	if count == 0:
@@ -696,7 +796,7 @@ func _give(kind: StringName, value: float) -> void:
 			_heal(value)
 		TierRewards.SCRAP:
 			given = float(roundi(value))
-			run.scrap += roundi(value)
+			_add_scrap(roundi(value))
 		TierRewards.MAX_HP:
 			# On player/max_hp: the hero follows it and heals by the gain.
 			run.max_hp += value
@@ -805,14 +905,19 @@ func _roll_loot(enemy: Node3D, hit: HitInfo) -> void:
 	var elite: Variant = enemy.get(&"is_elite")
 	if elite is not bool or not elite:
 		return
-	if _loot_rng.randf() >= _tuned(&"loot/module_chance"):
-		return
-	var taken: Array[StringName] = []
-	taken.append_array(_drum.drum.module_ids())
-	for lying in get_pickups():
-		taken.append(lying.module_id)
-	var role: Variant = enemy.get(&"role")
-	var id := ModuleDb.loot_for(role if role is StringName else CREEP, taken, _loot_rng)
+	var id := ModuleDb.NONE
+	if run.tier != null:
+		# Rules §8а.10: every elite of the tier drops a module.
+		id = tier_module(_loot_rng)
+	else:
+		if _loot_rng.randf() >= _tuned(&"loot/module_chance"):
+			return
+		var taken: Array[StringName] = []
+		taken.append_array(_drum.drum.module_ids())
+		for lying in get_pickups():
+			taken.append(lying.module_id)
+		var role: Variant = enemy.get(&"role")
+		id = ModuleDb.loot_for(role if role is StringName else CREEP, taken, _loot_rng)
 	if id == ModuleDb.NONE:
 		return
 	var pickup: ModulePickup = PICKUP_SCENE.instantiate()
@@ -839,6 +944,14 @@ func _on_picked(pickup: ModulePickup) -> void:
 	if state != State.FIGHT and state != State.CLEARED:
 		return
 	if not is_instance_valid(pickup) or not _pickups.has(pickup):
+		return
+	if run.tier != null:
+		# Rules §8а.11: carried till the rest before the boss.
+		run.carried.append(pickup.module_id)
+		_pickups.erase(pickup)
+		pickup.queue_free()
+		Events.caption_requested.emit(CAPTION_CARRIED % pickup.title(), CAPTION_KIND)
+		Events.module_picked.emit(pickup.module_id)
 		return
 	if run.install_used:
 		# The install of this level is spent: the module is scrap at once.

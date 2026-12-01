@@ -60,6 +60,7 @@ func test_a_confirms_the_install_screen_and_in_a_fight_is_only_the_dash() -> boo
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.add_modifier(SOURCE, &"loot/module_chance", Tuning.Op.SET, 1.0)
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 5150)
+	_old_levels()
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
 	await physics_frames(3)
@@ -153,6 +154,16 @@ func _end(director: RunDirector) -> void:
 
 
 func cleanup() -> void:
+	Tuning.remove_modifiers(OLD_LEVELS)
 	super.cleanup()
 	# After the nodes are queued away: no overlay of this test starts a run for it.
 	Tuning.set_value(&"drum/preset", 1.0)
+
+
+## These tests are of the two levels of rules §8: `run/structure` 0 (task 6 made
+## the tier the default), for this test only (cleanup takes it off).
+const OLD_LEVELS := &"old_levels"
+
+
+func _old_levels() -> void:
+	Tuning.add_modifier(OLD_LEVELS, &"run/structure", Tuning.Op.SET, 0.0)

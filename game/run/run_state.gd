@@ -28,6 +28,8 @@ var punch: float = 0.0
 var drum_cut: float = 0.0
 ## The hero's health the run's rewards added.
 var max_hp: float = 0.0
+## Modules picked up and carried to the rest before the boss (rules §8а.11).
+var carried: Array[StringName] = []
 
 
 static func start(p_seed: int) -> RunState:

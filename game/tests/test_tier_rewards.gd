@@ -175,6 +175,24 @@ func test_the_lasting_rewards_sit_on_the_knobs_with_their_caps() -> bool:
 	return true
 
 
+## Rules §8а.8 (R-36): a room whose place the vents borrowed from the stairs
+## rewards as the vents do.
+func test_a_borrowed_place_rewards_by_the_path_chosen() -> bool:
+	await _build()
+	for template in TierPlan.pool(TierPlan.VENT):
+		for mirrored: bool in [false, true]:
+			_director.run.tier_used[TierPlan.room_key(template, mirrored)] = true
+	await _room(TierPlan.FIGHT, TierPlan.VENT)
+	var info := _director.room_info()
+	check(info["place_path"] != TierPlan.VENT, "control: the vents spent, the place borrowed from %s" % info["place_path"])
+	check_eq(info["path"], TierPlan.VENT, "R-36 the room is the vents'")
+	var rewards := _director.get_rewards()
+	check_eq(rewards.size(), 2, "the vents' choice of two, not the stairs' three")
+	for pickup in rewards:
+		check_near(pickup.amount, TierRewards.amount(pickup.reward, TierPlan.VENT), "%s by the vents' numbers" % pickup.reward, 0.001)
+	return true
+
+
 func test_psychosis_from_30_and_the_paths_numbers() -> bool:
 	check(not TierRewards.candidates(29.0, 0.0, 0.0, 10.0).has(TierRewards.PSYCHOSIS), "§8а.9 -psychosis not under 30")
 	check(TierRewards.candidates(30.0, 0.0, 0.0, 10.0).has(TierRewards.PSYCHOSIS), "from 30 on")
