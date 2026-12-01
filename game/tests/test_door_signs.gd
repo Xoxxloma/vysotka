@@ -9,6 +9,12 @@ const MAIN_SCENE := preload("res://main.tscn")
 const SCREEN := Vector2i(1600, 900)
 ## Room kept between a sign and the room line, pixels.
 const GAP := 8.0
+const SOURCE := &"test_door_signs"
+
+
+func cleanup() -> void:
+	super.cleanup()
+	Tuning.remove_modifiers(SOURCE)
 
 
 func test_the_rest_door_says_it_heals() -> bool:
@@ -23,6 +29,8 @@ func test_no_sign_goes_under_the_room_line() -> bool:
 	var before := tree.root.size
 	tree.root.size = SCREEN
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 7)
+	# The tier's screen before the climb (rules §8а.14а) off: the first room at once.
+	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
 	await frames(5)
@@ -72,6 +80,8 @@ func test_the_gallery_s_edge_stays_above_the_panel_at_the_bottom() -> bool:
 	var before := tree.root.size
 	tree.root.size = SCREEN
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 7)
+	# The tier's screen before the climb (rules §8а.14а) off: the first room at once.
+	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
 	await frames(5)

@@ -38,6 +38,12 @@ const TUNING: Dictionary[StringName, float] = {
 	&"reward/drum_cooldown_min": 4.0,
 	## -psychosis is offered from this much psychosis on.
 	&"reward/psychosis_from": 30.0,
+	## Rules §8а.14а: the screen before the climb (1 on), its prices in the meta
+	## file's scrap and the health it gives for the run.
+	&"meta/shop": 1.0,
+	&"meta/module_price": 40.0,
+	&"meta/hp_price": 25.0,
+	&"meta/hp_bonus": 25.0,
 	## Rules §8а.6: scrap on the stairs, the numbers of the rewards in the vents.
 	&"path/stairs_scrap": 1.5,
 	&"path/vent_rewards": 0.7,

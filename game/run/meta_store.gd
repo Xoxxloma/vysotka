@@ -11,6 +11,8 @@ const DEFAULT_PATH := "user://meta.cfg"
 const HEADLESS_PATH := "user://meta_headless.cfg"
 const SECTION := "meta"
 const SCRAP_KEY := "scrap"
+## Rules §8а.12: the player has met the boss (her lines on the install screen).
+const BOSS_MET_KEY := "boss_met"
 
 ## Where the meta lives; a test may set its own ("" means the default of this run).
 static var path: String = ""
@@ -41,3 +43,23 @@ static func add_scrap(amount: int) -> int:
 	if error != OK:
 		push_error("MetaStore: cannot write %s (%s)" % [file(), error_string(error)])
 	return now
+
+
+## True once the player has met the boss of the tier, in any launch.
+static func boss_met() -> bool:
+	var config := ConfigFile.new()
+	if config.load(file()) != OK:
+		return false
+	return bool(config.get_value(SECTION, BOSS_MET_KEY, false))
+
+
+## The player has met the boss: kept between launches.
+static func set_boss_met() -> void:
+	var config := ConfigFile.new()
+	config.load(file())
+	if bool(config.get_value(SECTION, BOSS_MET_KEY, false)):
+		return
+	config.set_value(SECTION, BOSS_MET_KEY, true)
+	var error := config.save(file())
+	if error != OK:
+		push_error("MetaStore: cannot write %s (%s)" % [file(), error_string(error)])

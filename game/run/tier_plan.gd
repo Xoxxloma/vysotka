@@ -41,6 +41,14 @@ const TITLES: Dictionary[StringName, String] = {
 	SKIRMISH: "стычка", FIGHT: "бой", HORDE: "накат", ELITE: "элитка",
 	REST: "отдых", REST_BOSS: "отдых перед боссом", BOSS: "босс",
 }
+## Rules §8а.12: the boss's three personalities (after task 7), and the sign over
+## the door to her room.
+const BOSS_LINES: Array[String] = [
+	"Кухарка: черпак, кипяток, ножи — уворачивайся",
+	"Уборщица: швабра, мокрый пол, обвал — держи позицию",
+	"Вахтёрша: крипы и щит — швырни в неё крипа",
+]
+const BOSS_SIGN := "БОСС\nКухарка: черпак, кипяток, ножи — уворачивайся\nУборщица: швабра, мокрый пол, обвал — держи позицию\nВахтёрша: крипы и щит — швырни в неё крипа"
 ## Mean lengths, s (rules §8а.2, the lead's note: only the fighting types count).
 const MEAN_SEC: Dictionary[StringName, float] = {
 	SKIRMISH: 37.5, FIGHT: 75.0, HORDE: 135.0, ELITE: 75.0, REST: 25.0, REST_BOSS: 25.0, BOSS: 150.0,

@@ -351,6 +351,9 @@ func _restart_from_end_screen(scene: Node, run_seed: int) -> Node:
 		_failures.append("seed %d: R on the end screen did not reload the scene" % run_seed)
 		return scene if is_instance_valid(scene) else null
 	var director: RunDirector = fresh.get(&"director")
+	if director != null and director.state == RunDirector.State.PREPARE:
+		# Rules §8а.14а: the screen before the climb comes first; the gate's bot buys nothing.
+		director.skip_shop()
 	if director == null or director.run == null or director.run.run_seed != run_seed:
 		_failures.append("seed %d: the scene reloaded by R does not run the same seed" % run_seed)
 	elif director.state != RunDirector.State.FIGHT or director.run.level != 1 or director.run.room != 1:
@@ -422,6 +425,10 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 			RunDirector.State.INSTALL:
 				_release_all()
 				_answer_install(director, drum)
+			RunDirector.State.PREPARE:
+				# Before the climb (rules §8а.14а): the gate's bot buys nothing.
+				_release_all()
+				director.skip_shop()
 			RunDirector.State.VICTORY:
 				rooms_done += 1
 				outcome = "victory"

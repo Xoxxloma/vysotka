@@ -55,6 +55,8 @@ func _build(structure: int = 1, boss: PackedScene = null) -> void:
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
 	Tuning.set_value(&"run/structure", float(structure))
+	# No screen before the climb (§8а.14а): the run starts in room 1.
+	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/clear_beat", Tuning.Op.SET, 0.0)
 	_arena = Arena.new()

@@ -56,11 +56,17 @@ def tier_columns(tier: dict, death: dict) -> dict:
         "scrap_run": tier.get("scrap_run", 0),
         "scrap_meta": tier.get("scrap_meta", 0),
         "modules_dropped": modules.get("dropped", 0),
-        "modules_picked": modules.get("picked", 0),
+        "modules_installed": modules.get("installed", 0),
+        "modules_scrapped": modules.get("scrapped", 0),
+        "modules_not_picked": modules.get("not_picked", 0),
         "pick_sec_mean": modules.get("pick_sec_mean", -1),
         "pick_sec": " ".join(str(s) for s in modules.get("pick_sec") or []),
-        "choice_sec": modules.get("choice_sec", -1),
-        "choice": modules.get("choice", ""),
+        "screen_sec_mean": modules.get("screen_sec_mean", -1),
+        "first_install_room": modules.get("first_install_room", 0),
+        "modules_detail": modules.get("detail", ""),
+        "climb_bought": (tier.get("climb") or {}).get("bought", ""),
+        "climb_scrap_before": (tier.get("climb") or {}).get("scrap_before", ""),
+        "climb_module": (tier.get("climb") or {}).get("module", ""),
         "death_tier_room": death.get("tier_room", ""),
         "death_tier_type": death.get("tier_type", ""),
         "death_wave": death.get("wave", ""),
@@ -161,7 +167,7 @@ def main() -> int:
             row.update({"level": room.get("level", ""), "room": room.get("room", ""), "template": room.get("template", ""),
                         "finished": room.get("finished", ""), "died_here": room.get("died_here", ""),
                         "tier_type": room.get("tier_type", ""), "path": room.get("path", ""),
-                        "place_path": room.get("place_path", "")})
+                        "place_path": room.get("place_path", ""), "misfire_share": room.get("misfire_share", -1)})
             brute = room.get("brute") or {}
             row.update(numbers(room, (room.get("drum") or {}).get("by_module") or {}, brute.get("hits_by") or {}, brute.get("damage_by") or {}))
             br = room.get("breaks") or {}

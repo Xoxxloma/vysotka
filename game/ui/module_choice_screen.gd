@@ -1,23 +1,26 @@
-## The rest before the boss (rules §8а.12, task 6): which of the carried modules
-## goes into which chamber. The install screen of rules §8 (InstallScreen, kept
-## as it is) made over: a row of the carried modules on top - the one chosen is
-## shown as the install screen shows its module, with the six chambers under it;
-## one goes in, the rest are scrap (+reward/module_scrap each); the three lines
-## about the boss's personalities, so the choice is a reckoning from the first run.
+## The install screen of the tier (rules §8а.11, task 6; the author's review): a
+## module picked up in a cleared room, or bought before the climb, goes into a
+## chamber (any but the cursed one, in place of what is there) or to scrap
+## (+reward/module_scrap) at once. The install screen of rules §8 (InstallScreen,
+## kept as it is) made over: the module shown as there, with as many chambers as
+## the drum has; the three lines about the boss once the player has met her
+## (§8а.12). Made first for the choice before the boss (before the review), it
+## still takes several modules in a row (Tab, ← →); the tier offers one.
 ## Opens on the director's module_choice_offered; answers with
 ## install_carried(module, chamber) or scrap_carried().
 ##
-## Keys: 1-6 a chamber, Tab / ← → the module, X all to scrap. Esc does nothing:
-## the choice is to be made.
+## Keys: 1-N a chamber, X scrap. Esc does nothing: the choice is to be made.
 class_name ModuleChoiceScreen
 extends InstallScreen
 
-const CHOICE_TITLE := "ПЕРЕД БОССОМ: ОДИН МОДУЛЬ В БАРАБАН"
-const CHOICE_LIMIT_TEXT := "Поставить можно один. Остальные — в лом, +%d за каждый"
+const CHOICE_TITLE := "НОВЫЙ МОДУЛЬ"
+## Rules §8а.11 (the author's review): any chamber but the cursed one, in place
+## of what is there, or scrap.
+const CHOICE_LIMIT_TEXT := "В любую камору, кроме проклятой, — с заменой. Или в лом: +%d"
 ## Rules §8а.12: the three personalities of the boss, word for word (after task 7, 145c5dd).
 const BOSS_TEXT := "Кухарка: черпак, кипяток, ножи — уворачивайся · Уборщица: швабра, мокрый пол, обвал — держи позицию · Вахтёрша: крипы и щит — швырни в неё крипа"
-const SCRAP_ALL_TEXT := "НЕ СТАВИТЬ — ВСЁ В ЛОМ"
-const CHOICE_KEYS_TEXT := "1–%d — камора  ·  Tab, ← → — модуль  ·  X — всё в лом"
+const SCRAP_ALL_TEXT := "В ЛОМ"
+const CHOICE_KEYS_TEXT := "1–%d — камора  ·  X — в лом"
 const MODULE_SIZE := Vector2(200.0, 56.0)
 
 var _carried: Array[StringName] = []
@@ -59,6 +62,14 @@ func bind(director: Node) -> void:
 	_director = director
 	if director != null and director.has_signal(&"module_choice_offered"):
 		director.connect(&"module_choice_offered", open_choice)
+	if director != null and director.has_signal(&"state_changed"):
+		# Answered past the screen (the gate's bot, a restart): it closes too.
+		director.connect(&"state_changed", _on_choice_state_changed)
+
+
+func _on_choice_state_changed(_state: Variant) -> void:
+	if visible and is_instance_valid(_director) and _director.get(&"state") != RunDirector.State.INSTALL:
+		close()
 
 
 ## Shows the choice among `ids`, the first one chosen.
@@ -75,6 +86,8 @@ func open_choice(ids: Array[StringName]) -> void:
 		button.toggle_mode = true
 		button.pressed.connect(select.bind(index))
 		_modules.add_child(button)
+	# One module a screen since the author's review (§8а.11): no row to choose from.
+	_modules.visible = _carried.size() > 1
 	select(0)
 
 
@@ -85,6 +98,8 @@ func select(index: int) -> void:
 	_selected = clampi(index, 0, _carried.size() - 1)
 	_fit_chambers()
 	open(_carried[_selected])
+	# Rules §8а.12: her lines once the player has met her.
+	_boss.visible = MetaStore.boss_met()
 	_keys.text = CHOICE_KEYS_TEXT % chamber_count()
 	_limit.text = CHOICE_LIMIT_TEXT % roundi(TierRewards.tuned(&"reward/module_scrap"))
 	_elites.visible = false

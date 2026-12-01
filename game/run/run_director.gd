@@ -28,10 +28,16 @@ signal doors_opened(kinds: Array[StringName])
 signal install_offered(module_id: StringName)
 ## Death or victory. See summary() for the keys.
 signal run_ended(summary: Dictionary)
-## Task 6 (rules §8а.12): the rest before the boss, the game stands still - which
-## of the carried modules goes into which chamber. Answer with
-## install_carried(module_id, chamber) or scrap_carried().
+## Task 6 (rules §8а.11, the author's review): a module picked up in a cleared
+## room, or bought before the climb, the game stands still - which chamber it
+## goes into. Answer with install_carried(module_id, chamber) or scrap_carried().
 signal module_choice_offered(module_ids: Array[StringName])
+## Rules §8а.14а: before the first room, the one spend of scrap. Answer with
+## buy_module(), buy_hp() or skip_shop().
+signal before_climb_offered(scrap: int, module_price: int, hp_price: int)
+## What was bought before the climb (&"module", &"hp" or &"none"), its price and
+## the scrap there was (the playtest record).
+signal climb_bought(what: StringName, price: int, scrap_before: int)
 ## Task 6 (rules §8а.9): the things of a choice laid in the room, and how much
 ## each gives (the playtest record).
 signal rewards_offered(kinds: Array[StringName], amounts: Array[float])
@@ -39,7 +45,8 @@ signal rewards_offered(kinds: Array[StringName], amounts: Array[float])
 ## `run_seed` (0: a seed of its own choice).
 signal restart_requested(run_seed: int)
 
-enum State { IDLE, FIGHT, CLEARED, INSTALL, DEAD, VICTORY }
+## PREPARE (task 6, §8а.14а): the screen before the climb, before the first room.
+enum State { IDLE, FIGHT, CLEARED, INSTALL, DEAD, VICTORY, PREPARE }
 
 const CREEP := &"creep"
 const BRUTE := &"brute"
@@ -76,6 +83,8 @@ const STREAM_DRUM := 10
 const BOSS := &"boss"
 const BOSS_SCENE_PATH := "res://enemies/boss.tscn"
 const LABEL_BOSS := "БОСС"
+## Rules §8а.11: E on a module before the room is cleared.
+const CAPTION_AFTER_FIGHT := "Модуль — после боя"
 ## The one place where the defaults of these Tuning keys live.
 const TUNING: Dictionary[StringName, float] = {
 	## Health given back when a fight room is cleared, on entering the second level, in a rest room.
@@ -195,6 +204,72 @@ func begin(run_seed: int, start_level: int = 0) -> void:
 	_killer = ""
 	if _drum != null:
 		_drum.setup(run.rng(STREAM_DRUM))
+	if run.tier != null and TierRewards.tuned(&"meta/shop") >= 0.5:
+		# Rules §8а.14а: before the first room, the screen «Перед подъёмом».
+		if _waves != null:
+			_waves.stop()
+		_set_state(State.PREPARE)
+		get_tree().paused = true
+		before_climb_offered.emit(MetaStore.scrap(), _price(&"meta/module_price"), _price(&"meta/hp_price"))
+		return
+	_start_room(true)
+
+
+# --- before the climb (rules §8а.14а) -----------------------------------------------
+
+## Buys the starting module (meta/module_price of the meta file's scrap): one of
+## the pool of §8а.10, put in as in §8а.11 once the first room is there. False
+## outside the screen and when the scrap is short.
+func buy_module() -> bool:
+	if not _can_buy(&"meta/module_price") or not has_drum():
+		return false
+	var price := _price(&"meta/module_price")
+	var before := MetaStore.scrap()
+	var id := tier_module(run.rng(STREAM_TIER + 3))
+	if id == ModuleDb.NONE:
+		return false
+	MetaStore.add_scrap(-price)
+	climb_bought.emit(&"module", price, before)
+	# Its install screen before the first room: the room starts once it is answered.
+	run.carried = [id] as Array[StringName]
+	_offer_install(State.PREPARE)
+	return true
+
+
+## Buys +meta/hp_bonus health for this run (meta/hp_price of the meta file's scrap).
+func buy_hp() -> bool:
+	if not _can_buy(&"meta/hp_price"):
+		return false
+	var price := _price(&"meta/hp_price")
+	var before := MetaStore.scrap()
+	MetaStore.add_scrap(-price)
+	run.max_hp += TierRewards.tuned(&"meta/hp_bonus")
+	_apply_reward_modifiers()
+	climb_bought.emit(&"hp", price, before)
+	_after_shop()
+	return true
+
+
+## Buys nothing: the climb begins.
+func skip_shop() -> bool:
+	if state != State.PREPARE:
+		return false
+	climb_bought.emit(&"none", 0, MetaStore.scrap())
+	_after_shop()
+	return true
+
+
+## True on the screen before the climb with the scrap for the price of `key`.
+func _can_buy(key: StringName) -> bool:
+	return state == State.PREPARE and MetaStore.scrap() >= _price(key)
+
+
+func _price(key: StringName) -> int:
+	return maxi(roundi(TierRewards.tuned(key)), 0)
+
+
+func _after_shop() -> void:
+	get_tree().paused = false
 	_start_room(true)
 
 
@@ -252,7 +327,12 @@ func get_pickups() -> Array[ModulePickup]:
 
 ## The module the install screen is about; empty outside State.INSTALL.
 func offered_module() -> StringName:
-	return _offered.module_id if state == State.INSTALL and is_instance_valid(_offered) else &""
+	if state != State.INSTALL:
+		return &""
+	if run != null and run.tier != null and not run.carried.is_empty():
+		# The tier's screen (§8а.11): a picked module, or the one bought before the climb.
+		return run.carried[0]
+	return _offered.module_id if is_instance_valid(_offered) else &""
 
 
 ## True when a module was installed on this level: the next ones go to scrap.
@@ -299,6 +379,9 @@ func elites_ahead() -> int:
 func install(chamber: int) -> bool:
 	if state != State.INSTALL or _drum == null:
 		return false
+	if run.tier != null:
+		# The tier's screen answered the old way (the gate's bot): the module on offer.
+		return not run.carried.is_empty() and install_carried(run.carried[0], chamber)
 	if not is_instance_valid(_offered):
 		# The choice before the boss (task 6) answered the old way: the first carried module.
 		return not run.carried.is_empty() and install_carried(run.carried[0], chamber)
@@ -318,8 +401,8 @@ func install(chamber: int) -> bool:
 func scrap() -> bool:
 	if state != State.INSTALL:
 		return false
-	if not is_instance_valid(_offered):
-		# The choice before the boss (task 6): all the carried ones are scrap.
+	if run.tier != null or not is_instance_valid(_offered):
+		# The tier's screen: the module on offer is scrap.
 		return scrap_carried()
 	run.scrap += 1
 	_resolve_offered(ACTION_SCRAP, -1)
@@ -331,8 +414,8 @@ func scrap() -> bool:
 func leave() -> bool:
 	if state != State.INSTALL:
 		return false
-	if not is_instance_valid(_offered):
-		# Nothing lies on the floor to leave: the choice before the boss ends as none put in.
+	if run.tier != null or not is_instance_valid(_offered):
+		# A module of the tier is not carried (§8а.11): leaving it is its scrap.
 		return scrap_carried()
 	_end_install()
 	return true
@@ -462,7 +545,8 @@ func _open_doors() -> void:
 	var labels: Array[String] = [LABEL_NEXT]
 	if run.tier != null:
 		if run.tier.type_of(run.room + 1) == TierPlan.BOSS:
-			labels = [LABEL_BOSS]
+			# Rules §8а.12: the sign over the door to the boss, her three lines.
+			labels = [TierPlan.BOSS_SIGN]
 		elif run.tier.rooms[run.room - 1]["fork_after"] and doors.size() >= 2:
 			kinds = fork_paths(doors.size())
 			labels = []
@@ -534,9 +618,9 @@ func tier_module(rng: RandomNumberGenerator) -> StringName:
 	return free[rng.randi_range(0, free.size() - 1)] if not free.is_empty() else ModuleDb.NONE
 
 
-## Puts carried `module_id` into `chamber` (rules §8а.12); every other carried
-## module is scrap, +reward/module_scrap each. False (nothing changes) outside the
-## choice, for a module not carried and a chamber the drum does not take it in.
+## Puts the module on offer into `chamber` (rules §8а.11: any but the cursed
+## one, in place of what is there). False (nothing changes) outside the screen,
+## for another module and a chamber the drum does not take it in.
 func install_carried(module_id: StringName, chamber: int) -> bool:
 	if state != State.INSTALL or _drum == null or not run.carried.has(module_id):
 		return false
@@ -550,7 +634,7 @@ func install_carried(module_id: StringName, chamber: int) -> bool:
 	return true
 
 
-## Puts none of the carried modules in: all of them are scrap.
+## Puts the module on offer in nowhere: scrap, +reward/module_scrap.
 func scrap_carried() -> bool:
 	if state != State.INSTALL or run.carried.is_empty():
 		return false
@@ -566,14 +650,21 @@ func _scrap_carried_rest() -> void:
 		_add_scrap(roundi(TierRewards.tuned(&"reward/module_scrap")))
 		Events.module_resolved.emit(id, ACTION_SCRAP, -1)
 	Events.drum_changed.emit()
+	# The module that lay on the floor is gone with the screen.
+	if is_instance_valid(_offered):
+		_remove_pickup(_offered)
 	_end_install()
 
 
-## The rest before the boss with modules in hand: the game stands still for the choice.
-func _offer_carried() -> void:
+## The screen of §8а.11 for run.carried (one module): the game stands still.
+## `back_to`: the state the room goes on in after it.
+func _offer_install(back_to: State) -> void:
 	if run.carried.is_empty() or not has_drum():
+		run.carried.clear()
+		if back_to == State.PREPARE:
+			_after_shop()
 		return
-	_state_before_install = State.CLEARED
+	_state_before_install = back_to
 	_set_state(State.INSTALL)
 	get_tree().paused = true
 	module_choice_offered.emit(run.carried.duplicate())
@@ -615,6 +706,8 @@ func _start_tier_room() -> void:
 		run.tier_used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
 	elif type == TierPlan.BOSS:
 		pick["template"] = _template_const(&"TIER_BOSS", LevelTable.REST_TEMPLATE)
+		# Rules §8а.12: met once, her lines stand on the install screen from then on.
+		MetaStore.set_boss_met()
 	else:
 		pick["template"] = _template_const(&"TIER_REST", LevelTable.REST_TEMPLATE)
 	var layout := RoomTemplates.make(pick["template"], pick["mirrored"])
@@ -724,9 +817,6 @@ func _tier_rest() -> void:
 		Events.caption_requested.emit(CAPTION_REST % roundi(taken), CAPTION_KIND)
 	_heal(TierPlan.tuned(&"tier/rest_heal"))
 	_open_doors()
-	# Rules §8а.12: before the boss, the carried modules - one in, the rest scrap.
-	if room_type() == TierPlan.REST_BOSS:
-		_offer_carried()
 
 
 func _on_boss_fell(_boss: Node3D) -> void:
@@ -971,12 +1061,15 @@ func _on_picked(pickup: ModulePickup) -> void:
 	if not is_instance_valid(pickup) or not _pickups.has(pickup):
 		return
 	if run.tier != null:
-		# Rules §8а.11: carried till the rest before the boss.
-		run.carried.append(pickup.module_id)
-		_pickups.erase(pickup)
-		pickup.queue_free()
-		Events.caption_requested.emit(CAPTION_CARRIED % pickup.title(), CAPTION_KIND)
+		# Rules §8а.11: put in at once, in a cleared room only (in a fight the
+		# screen's pause would be a free breather); till then it lies and glows.
+		if state != State.CLEARED:
+			Events.caption_requested.emit(CAPTION_AFTER_FIGHT, CAPTION_KIND)
+			return
+		_offered = pickup
+		run.carried = [pickup.module_id] as Array[StringName]
 		Events.module_picked.emit(pickup.module_id)
+		_offer_install(State.CLEARED)
 		return
 	if run.install_used:
 		# The install of this level is spent: the module is scrap at once.
@@ -1001,6 +1094,10 @@ func _resolve_offered(action: StringName, chamber: int) -> void:
 
 func _end_install() -> void:
 	_offered = null
+	if _state_before_install == State.PREPARE:
+		# The module bought before the climb is answered: the climb begins.
+		_after_shop()
+		return
 	get_tree().paused = false
 	_set_state(_state_before_install)
 

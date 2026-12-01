@@ -12,7 +12,8 @@
 ##   rooms: [{level, room, template, finished, time_sec, damage_taken,
 ##     damage_dealt, damage_dealt_by {punch, throw, drum, other}, kills,
 ##     kills_by {punch, dash_strike, throw, throw_env, shaft, wall, drum, friendly, other},
-##     drum_kill_share (0..1; -1 with no kills), died_here,
+##     drum_kill_share (0..1; -1 with no kills), misfire_share (the drum's
+##     misfires of its shots, 0..1; -1 with no shots), died_here,
 ##     uses {punch, grab, throw, throw_at_enemy, throw_into_hazard, dash, dash_strike},
 ##     drum {shots, by_module {id: count}, misfires, cursed, steps (Q of steps 2-3:
 ##       a turn, no shot), skips (the dry click of 4A), spins, wasted},
@@ -26,9 +27,15 @@
 ##   tier_room; the death its tier_room, tier_type, wave; and
 ##   tier: time_sec, forks [{room, offered [paths], taken}], forks_taken ("a>b>c"),
 ##     rewards {offered, taken, left, by_kind {kind: taken}, scrap_paid, items [...]},
-##     scrap_run, scrap_meta, modules {dropped, picked, pick_sec [...], pick_sec_mean
-##     (-1 with none), choice_sec (-1: no choice), choice ("<module>@<chamber>",
-##     "scrap_all" or "")}, boss {fight_sec (-1: not won), fight_sec_so_far,
+##     scrap_run, scrap_meta, modules (rules §8а.11 after the author's review;
+##     the elites' only - the one bought before the climb is in `climb`)
+##     {dropped, installed, scrapped, not_picked, pick_sec [...], pick_sec_mean,
+##     screen_sec [...], screen_sec_mean (-1 with none), first_install_room
+##     (0: none), items [{module, source "elite"/"climb", room, outcome
+##     "installed"/"scrap"/"not_picked", chamber, replaced (a module or "empty"),
+##     from_hammer (-1: a drum fired at random), pick_sec, screen_sec}],
+##     detail ("arson@2<wave+1; ...")}, climb {bought "module"/"hp"/"none",
+##     price, scrap_before, module}, boss {fight_sec (-1: not won), fight_sec_so_far,
 ##     damage_by_persona {cook, cleaner, concierge}, hits_by_persona {same},
 ##     switches, first_persona}.
 class_name PlaytestExport
@@ -124,16 +131,33 @@ static func tier_summary(tier: Dictionary) -> Dictionary:
 			if kind == "scrap":
 				scrap_paid += float(item.get("amount", 0.0))
 	var modules: Dictionary = tier.get("modules", {})
-	var pick_sec: Array = modules.get("pick_sec", [])
-	var pick_sum := 0.0
-	for seconds: Variant in pick_sec:
-		pick_sum += float(seconds)
-	var choice: Dictionary = modules.get("choice", {})
-	var chosen := ""
-	if choice.get("scrap_all", false):
-		chosen = "scrap_all"
-	elif choice.has("module"):
-		chosen = "%s@%d" % [choice["module"], int(choice.get("chamber", 0))]
+	var counts := {"dropped": 0, "installed": 0, "scrapped": 0, "not_picked": 0}
+	var pick_sec: Array[float] = []
+	var screen_sec: Array[float] = []
+	var detail := PackedStringArray()
+	var climb: Dictionary = (tier.get("climb", {}) as Dictionary).duplicate()
+	for item: Dictionary in modules.get("items", []):
+		var outcome := str(item.get("outcome", ""))
+		if float(item.get("screen_sec", -1.0)) >= 0.0:
+			screen_sec.append(float(item["screen_sec"]))
+		if str(item.get("source", "")) == "climb":
+			climb["module"] = str(item.get("module", ""))
+			climb["outcome"] = outcome
+			continue
+		counts["dropped"] += 1
+		match outcome:
+			"installed":
+				counts["installed"] += 1
+				detail.append("%s@%d<%s%s" % [item["module"], int(item["chamber"]), item["replaced"],
+					"+%d" % int(item["from_hammer"]) if int(item.get("from_hammer", -1)) >= 0 else ""])
+			"scrap":
+				counts["scrapped"] += 1
+				detail.append("%s:scrap" % item["module"])
+			_:
+				counts["not_picked"] += 1
+				detail.append("%s:left" % item["module"])
+		if float(item.get("pick_sec", -1.0)) >= 0.0:
+			pick_sec.append(float(item["pick_sec"]))
 	var boss: Dictionary = tier.get("boss", {})
 	var damage := _zeros(PERSONAS, 0.0)
 	var hits := _zeros(PERSONAS, 0)
@@ -152,13 +176,19 @@ static func tier_summary(tier: Dictionary) -> Dictionary:
 		"scrap_run": int(tier.get("scrap_run", 0)),
 		"scrap_meta": int(tier.get("scrap_meta", 0)),
 		"modules": {
-			"dropped": int(modules.get("dropped", 0)),
-			"picked": int(modules.get("picked", 0)),
+			"dropped": counts["dropped"],
+			"installed": counts["installed"],
+			"scrapped": counts["scrapped"],
+			"not_picked": counts["not_picked"],
 			"pick_sec": pick_sec,
-			"pick_sec_mean": _round(pick_sum / pick_sec.size()) if not pick_sec.is_empty() else -1.0,
-			"choice_sec": _round(float(modules.get("choice_sec", -1.0))),
-			"choice": chosen,
+			"pick_sec_mean": _mean(pick_sec),
+			"screen_sec": screen_sec,
+			"screen_sec_mean": _mean(screen_sec),
+			"first_install_room": int(modules.get("first_install_room", 0)),
+			"items": modules.get("items", []),
+			"detail": "; ".join(detail),
 		},
+		"climb": climb,
 		"boss": {
 			"fight_sec": _round(float(boss.get("fight_sec", -1.0))),
 			"fight_sec_so_far": _round(float(boss.get("fight_sec_so_far", boss.get("fight_sec", -1.0)))),
@@ -242,6 +272,8 @@ static func room_summary(room: Dictionary, death: Dictionary = {}) -> Dictionary
 		"kills": kills,
 		"kills_by": kills_by,
 		"drum_kill_share": _round(float(kills_by["drum"]) / kills) if kills > 0 else -1.0,
+		# Task 6 (the critic): the drum's misfires against its shots in the room.
+		"misfire_share": _round(float(drum["misfires"]) / drum["shots"]) if int(drum["shots"]) > 0 else -1.0,
 		"died_here": died_here,
 		"uses": uses,
 		"drum": drum,
@@ -354,6 +386,16 @@ static func _death(events: Array) -> Dictionary:
 				"wave": event.get("wave", 0),
 			}
 	return {}
+
+
+## The mean of `values`, rounded; -1 with none.
+static func _mean(values: Array[float]) -> float:
+	if values.is_empty():
+		return -1.0
+	var sum := 0.0
+	for value in values:
+		sum += value
+	return _round(sum / values.size())
 
 
 static func _zeros(keys: Array[String], zero: Variant) -> Dictionary:

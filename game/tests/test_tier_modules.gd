@@ -1,10 +1,13 @@
-## Task 6 (rules §8а.10-14), the modules of the tier: every elite drops one, of
-## the pool of §8а.10 and not in the drum; picked up (E) it is carried, not put
-## in; in the rest before the boss the game stands still for the choice - one
-## into a chamber, the rest scrap at +5 each - or the rest just heals with none;
-## the choice screen (the install screen made over) with the lines about the
-## boss; the scrap lasting between launches in the meta file, which a run without
-## a window never writes in the author's place; a new run carries nothing.
+## Task 6 (rules §8а.10-14а after the author's review of 1 December and the
+## critic's), the modules of the tier: every elite drops one, of the pool of
+## §8а.10 and not in the drum; E in a fight leaves it lying, E in a cleared room
+## opens the install screen at once (the game stands still) - any chamber but
+## the cursed one, in place of what is there, or scrap +5; nothing is carried,
+## no corner; the rest before the boss just heals, her door signed with her
+## three lines, which the screen shows once she is met; the screen before the
+## climb - a module for 40 or +25 health for 25 of the meta file's scrap, or
+## nothing, one purchase a run; the scrap lasting between launches in the meta
+## file, which a run without a window never writes in the author's place.
 extends TestCase
 
 const SOURCE := &"test_tier_modules"
@@ -44,6 +47,7 @@ func cleanup() -> void:
 		Events.module_picked.disconnect(_on_picked)
 	DirAccess.remove_absolute(META)
 	MetaStore.path = ""
+	Tuning.set_value(&"drum/preset", DrumController.TUNING[&"drum/preset"])
 
 
 func _on_picked(id: StringName) -> void:
@@ -54,12 +58,15 @@ func _on_offer(ids: Array[StringName]) -> void:
 	_offers.append(ids)
 
 
-func _build() -> void:
+func _build(preset: int = DrumPresets.STEP_1) -> void:
+	tree.paused = false
 	MetaStore.path = META
 	DirAccess.remove_absolute(META)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.set_value(&"drum/preset", 1.0)
+	Tuning.set_value(&"drum/preset", float(preset))
+	# No screen before the climb (§8а.14а): the run starts in room 1.
+	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/clear_beat", Tuning.Op.SET, 0.0)
 	_arena = Arena.new()
@@ -126,7 +133,45 @@ func test_every_elite_of_the_tier_drops_a_module_of_its_pool() -> bool:
 	return true
 
 
-func test_a_module_picked_up_is_carried_to_the_rest_before_the_boss() -> bool:
+## Rules §8а.11 (the critic): E before the room is cleared does nothing - the
+## module lies (and glows) till the fight is over; then E opens the screen.
+func test_e_in_a_fight_leaves_the_module_lying() -> bool:
+	await _build()
+	await _enter(TierPlan.ELITE)
+	var captions: Array[String] = []
+	var on_caption := func(text: String, _kind: StringName) -> void: captions.append(text)
+	Events.caption_requested.connect(on_caption)
+	var pickup: ModulePickup = null
+	for step in 600:
+		if _director.state != RunDirector.State.FIGHT or not _director.get_pickups().is_empty():
+			break
+		for enemy in _waves.get_enemies():
+			if enemy.get(&"is_elite") == true:
+				(enemy.get_node(^"Health") as Health).apply_hit(HitInfo.make(999.0, HitInfo.KIND_MELEE))
+		await physics_frames(2)
+	if not _director.get_pickups().is_empty():
+		pickup = _director.get_pickups()[0]
+	check(pickup != null and _director.state == RunDirector.State.FIGHT, "control: the elite dead, the room still fighting, its module on the floor")
+	if pickup != null and _director.state == RunDirector.State.FIGHT:
+		pickup.picked.emit(pickup)
+		await physics_frames(2)
+		check_eq(_director.state, RunDirector.State.FIGHT, "§8а.11 E in a fight: no screen")
+		check(not tree.paused, "no pause: no breather in the fight")
+		check(_director.get_pickups().has(pickup), "the module lies on")
+		check(_offers.is_empty(), "nothing offered")
+		check(captions.has(RunDirector.CAPTION_AFTER_FIGHT), "the hero is told: after the fight")
+	Events.caption_requested.disconnect(on_caption)
+	await _clear()
+	if pickup != null and is_instance_valid(pickup):
+		pickup.picked.emit(pickup)
+		await physics_frames(1)
+		check_eq(_director.state, RunDirector.State.INSTALL, "the room cleared: E opens the screen")
+	return true
+
+
+## Rules §8а.11 (the author's review): picked up in a cleared room, the module
+## goes in at once - the game stands still, any chamber, in place of what is there.
+func test_a_module_picked_up_goes_in_at_once() -> bool:
 	await _build()
 	await _enter(TierPlan.ELITE)
 	await _clear()
@@ -136,84 +181,119 @@ func test_a_module_picked_up_is_carried_to_the_rest_before_the_boss() -> bool:
 		return true
 	var id := pickups[0].module_id
 	pickups[0].picked.emit(pickups[0])
-	await physics_frames(2)
-	check_eq(_director.carried_modules(), [id] as Array[StringName], "§8а.11 carried")
+	await physics_frames(1)
+	check_eq(_director.state, RunDirector.State.INSTALL, "§8а.11 the install screen at once")
+	check(tree.paused, "the game stands still")
+	check(_offers.size() == 1 and (_offers[0] as Array).size() == 1 and _offers[0][0] == id, "module_choice_offered with the one module: %s" % [_offers])
 	check_eq(_picked, [id] as Array[StringName], "Events.module_picked")
-	check(_director.get_pickups().is_empty(), "off the floor")
-	check(_director.state != RunDirector.State.INSTALL and not tree.paused, "not put in now: no screen")
-	check(not _drum.drum.module_ids().has(id), "the drum as it was")
-	return true
-
-
-func test_the_rest_before_the_boss_puts_one_in_and_scraps_the_rest() -> bool:
-	await _build()
-	var free := _not_in_drum()
-	_director.run.carried = free.slice(0, 3)
-	var scrap_before := MetaStore.scrap()
-	await _enter(TierPlan.REST_BOSS)
-	check_eq(_director.state, RunDirector.State.INSTALL, "§8а.12 the choice: the game stands still")
-	check(tree.paused, "paused")
-	check(not _offers.is_empty() and (_offers[-1] as Array).size() == 3, "module_choice_offered with the three carried: %s" % [_offers])
-	var id: StringName = free[1]
+	check_eq(_director.offered_module(), id, "offered_module(): it")
+	# A chamber with a module in it: the new one takes its place.
 	var chamber := -1
 	for index in _drum.drum.chamber_count():
-		if _drum.can_install(index, id):
+		if _drum.drum.module_at(index) != ModuleDb.NONE and _drum.can_install(index, id):
 			chamber = index
 			break
-	check(not _director.install_carried(&"rage", chamber), "a module not carried cannot go in")
+	check(chamber >= 0, "control: a chamber with a module the new one can take")
+	var held := _drum.drum.module_at(chamber)
+	check(not _director.install_carried(&"rage", chamber), "another module cannot go in")
 	check(_director.install_carried(id, chamber), "%s into chamber %d" % [id, chamber])
-	check_eq(_drum.drum.module_at(chamber), id, "§8а.12 in the drum")
-	check(_director.carried_modules().is_empty(), "nothing carried after")
-	check_eq(MetaStore.scrap() - scrap_before, 10, "§8а.12 the two others scrap, +5 each, kept between launches")
+	check_eq(_drum.drum.module_at(chamber), id, "§8а.11 in the drum, in place of %s" % held)
+	check(_director.get_pickups().is_empty(), "off the floor")
+	check(_director.carried_modules().is_empty(), "§8а.11 nothing carried")
 	check_eq(_director.state, RunDirector.State.CLEARED, "back to the room")
 	check(not tree.paused, "the game goes on")
 	return true
 
 
-func test_none_put_in_all_scrap_and_with_none_the_rest_just_heals() -> bool:
-	await _build()
-	_director.run.carried = [&"wave", &"chain"] as Array[StringName]
-	await _enter(TierPlan.REST_BOSS)
-	check(_director.scrap_carried(), "none put in")
-	check_eq(_director.run.scrap, 10, "both scrap")
+## Rules §8а.11: the cursed chamber cannot be replaced; scrap is +5, kept
+## between launches.
+func test_not_the_cursed_chamber_and_scrap_pays_five() -> bool:
+	await _build(DrumPresets.CONCEPT)
+	await _enter(TierPlan.ELITE)
+	await _clear()
+	var pickups := _director.get_pickups()
+	check_eq(pickups.size(), 1, "control: a module on the floor")
+	if pickups.is_empty():
+		return true
+	var id := pickups[0].module_id
+	pickups[0].picked.emit(pickups[0])
+	await physics_frames(1)
+	var cursed := _drum.drum.black_chamber()
+	check(cursed >= 0, "control: the Concept drum has its cursed chamber")
+	check(not _director.install_carried(id, cursed), "§8а.11 not into the cursed chamber")
+	var scrap_before := MetaStore.scrap()
+	check(_director.scrap_carried(), "to scrap")
+	check_eq(MetaStore.scrap() - scrap_before, 5, "§8а.11 +5 (reward/module_scrap), kept between launches")
+	check_eq(_director.run.scrap, 5, "and the run's")
+	check(_director.get_pickups().is_empty(), "the module is gone")
 	check_eq(_director.state, RunDirector.State.CLEARED, "back to the room")
-	await _build()
-	_player.health.hp = 10.0
-	await _enter(TierPlan.REST_BOSS)
-	check(_offers.is_empty() and _director.state == RunDirector.State.CLEARED, "§8а.12 no modules: no choice")
-	check(_player.health.hp > 10.0, "the rest just heals")
 	return true
 
 
-func test_the_choice_screen_shows_the_carried_and_the_boss() -> bool:
+## Rules §8а.12 (the author's review): the rest before the boss heals as any
+## rest; over the door to the boss, the sign with her three lines.
+func test_the_rest_before_the_boss_just_heals_and_signs_her_door() -> bool:
+	await _build()
+	_player.health.hp = 10.0
+	await _enter(TierPlan.REST_BOSS)
+	check(_offers.is_empty() and _director.state == RunDirector.State.CLEARED, "§8а.12 no choice: the rest heals")
+	check(_player.health.hp > 10.0, "it heals")
+	var labels: Array[String] = []
+	for door in _arena.get_doors():
+		if door.visible:
+			labels.append(door.get_label())
+	check(labels.has(TierPlan.BOSS_SIGN), "§8а.12 the sign over the door to the boss: %s" % [labels])
+	for line in TierPlan.BOSS_LINES:
+		check(TierPlan.BOSS_SIGN.contains(line), "the sign holds «%s»" % line)
+	return true
+
+
+## Rules §8а.12: the screen shows the module; the lines about the boss only once
+## the player has met her (in any launch).
+func test_the_screen_shows_the_boss_once_she_is_met() -> bool:
 	await _build()
 	var screen := ModuleChoiceScreen.new()
 	add_node(screen)
 	screen.bind(_director)
 	screen.bind_drum(_drum)
-	var free := _not_in_drum()
-	_director.run.carried = free.slice(0, 2)
-	await _enter(TierPlan.REST_BOSS)
+	await _enter(TierPlan.ELITE)
+	await _clear()
+	var pickups := _director.get_pickups()
+	check_eq(pickups.size(), 1, "control: a module on the floor")
+	if pickups.is_empty():
+		return true
+	var id := pickups[0].module_id
+	pickups[0].picked.emit(pickups[0])
+	await physics_frames(1)
 	check(screen.visible, "the screen opens on the director's offer")
-	check_eq(screen.carried(), free.slice(0, 2), "the carried modules")
-	check(screen.get_text().contains(ModuleChoiceScreen.BOSS_TEXT), "§8а.12 the three lines about the boss")
-	for id: StringName in free.slice(0, 2):
-		check(screen.get_text().contains(ModuleDb.get_def(id).title), "%s by name" % id)
-	check_eq(screen.chamber_count(), _drum.drum.chamber_count(), "as many chambers as the preset's drum has")
-	screen.select(1)
-	check_eq(screen.selected(), free[1], "the second chosen")
+	check_eq(screen.carried(), [id] as Array[StringName], "the one module")
+	check(screen.get_text().contains(ModuleDb.get_def(id).title), "by name")
+	check_eq(screen.chamber_count(), _drum.drum.chamber_count(), "as many chambers as the drum has")
+	check(not MetaStore.boss_met(), "control: the boss not met yet")
+	check(not _boss_lines_shown(screen), "§8а.12 no lines before the first meeting")
 	screen.leave()
 	check(screen.visible, "Esc: the choice is to be made")
-	var chamber := -1
-	for index in screen.chamber_count():
-		if screen.can_choose(index):
-			chamber = index
-			break
-	check(screen.choose(chamber), "a chamber for it")
-	check_eq(_drum.drum.module_at(chamber), free[1], "it is in the drum")
+	screen.scrap()
 	check(not screen.visible, "closed")
-	check_eq(_director.run.scrap, 5, "the other scrap, +5")
+	# She is met: the next screen has her lines.
+	await _enter(TierPlan.BOSS)
+	check(MetaStore.boss_met(), "§8а.12 the boss's room: she is met, kept in the meta file")
+	await _enter(TierPlan.ELITE)
+	await _clear()
+	pickups = _director.get_pickups()
+	if not pickups.is_empty():
+		pickups[0].picked.emit(pickups[0])
+		await physics_frames(1)
+	check(screen.visible and _boss_lines_shown(screen), "§8а.12 after the meeting: her three lines on the screen")
 	return true
+
+
+func _boss_lines_shown(screen: ModuleChoiceScreen) -> bool:
+	for node in screen.find_children("*", "Label", true, false):
+		var label := node as Label
+		if label.text.contains(ModuleChoiceScreen.BOSS_TEXT) and label.is_visible_in_tree():
+			return true
+	return false
 
 
 func test_the_scrap_lasts_between_launches_and_a_new_run_carries_nothing() -> bool:
@@ -240,52 +320,163 @@ func _not_in_drum() -> Array[StringName]:
 	return out
 
 
-## The old answers of the install screen (a bot, a client of rules §8) work on
-## the choice before the boss too: install(chamber) puts the first carried one
-## in, scrap() and leave() put none in.
-func test_the_old_answers_work_on_the_choice() -> bool:
-	await _build()
-	var free := _not_in_drum()
-	_director.run.carried = free.slice(0, 2)
-	await _enter(TierPlan.REST_BOSS)
-	var chamber := -1
-	for index in _drum.drum.chamber_count():
-		if _drum.can_install(index, free[0]):
-			chamber = index
-			break
-	check(_director.install(chamber), "install(chamber): the first carried one")
-	check_eq(_drum.drum.module_at(chamber), free[0], "in the drum")
-	check_eq(_director.state, RunDirector.State.CLEARED, "the choice over")
-	await _build()
-	_director.run.carried = _not_in_drum().slice(0, 1)
-	await _enter(TierPlan.REST_BOSS)
-	check(_director.leave(), "leave(): none put in")
-	check(_director.carried_modules().is_empty() and _director.state == RunDirector.State.CLEARED, "all scrap, the choice over")
+## The old answers of the install screen (the gate's bot, a client of rules §8)
+## work on the tier's screen: install(chamber) puts the module in, scrap() and
+## leave() send it to scrap.
+func test_the_old_answers_work_on_the_screen() -> bool:
+	for answer: StringName in [&"install", &"scrap", &"leave"]:
+		await _build()
+		await _enter(TierPlan.ELITE)
+		await _clear()
+		var pickups := _director.get_pickups()
+		if pickups.is_empty():
+			check(false, "control: a module on the floor")
+			continue
+		var id := pickups[0].module_id
+		pickups[0].picked.emit(pickups[0])
+		await physics_frames(1)
+		match answer:
+			&"install":
+				var chamber := -1
+				for index in _drum.drum.chamber_count():
+					if _drum.can_install(index, id):
+						chamber = index
+						break
+				check(_director.install(chamber), "install(chamber): the module on offer")
+				check_eq(_drum.drum.module_at(chamber), id, "in the drum")
+			&"scrap":
+				check(_director.scrap(), "scrap()")
+				check_eq(_director.run.scrap, 5, "+5")
+			&"leave":
+				check(_director.leave(), "leave(): not carried (§8а.11) - to scrap")
+				check_eq(_director.run.scrap, 5, "+5")
+		check(_director.get_pickups().is_empty() and _director.state == RunDirector.State.CLEARED, "%s: the screen over, the floor empty" % answer)
 	return true
 
 
-## Rules §8а.18 (QA after slice 4): the corner of the modules carried is empty
-## as soon as the choice before the boss is made - none put in or one.
-func test_the_corner_empties_when_the_choice_is_made() -> bool:
-	for put_one: bool in [false, true]:
-		await _build()
-		var overlay := RunOverlay.new()
-		add_node(overlay)
-		overlay.bind(_director)
-		var free := _not_in_drum()
-		_director.run.carried = free.slice(0, 2)
-		Events.module_picked.emit(free[1])
-		check_eq(overlay.hud.get_carried().size(), 2, "control: two in the corner")
-		await _enter(TierPlan.REST_BOSS)
-		if put_one:
-			var chamber := -1
-			for index in _drum.drum.chamber_count():
-				if _drum.can_install(index, free[0]):
-					chamber = index
-					break
-			check(_director.install_carried(free[0], chamber), "one put in")
-		else:
-			check(_director.scrap_carried(), "none put in")
+## Rules §8а.18 (the author's review): no corner «В РУКАХ» - a module picked up
+## never stands there.
+func test_the_corner_stays_empty() -> bool:
+	await _build()
+	var overlay := RunOverlay.new()
+	add_node(overlay)
+	overlay.bind(_director)
+	await _enter(TierPlan.ELITE)
+	await _clear()
+	var pickups := _director.get_pickups()
+	if not pickups.is_empty():
+		pickups[0].picked.emit(pickups[0])
 		await frames(1)
-		check(overlay.hud.get_carried().is_empty(), "§8а.18 the corner empty after the choice (%s): %s" % ["one put in" if put_one else "none", overlay.hud.get_carried()])
+	check(overlay.hud.get_carried().is_empty(), "§8а.18 the corner empty with the screen open: %s" % [overlay.hud.get_carried()])
+	check(overlay.module_choice.visible, "the install screen instead")
+	_director.scrap_carried()
+	await frames(1)
+	check(overlay.hud.get_carried().is_empty(), "and after it")
+	return true
+
+
+# --- before the climb (rules §8а.14а) ------------------------------------------------
+
+func _build_shop(scrap: int) -> void:
+	await _build()
+	MetaStore.add_scrap(scrap)
+	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 1.0)
+	_climbs = []
+	_bought = []
+	_director.before_climb_offered.connect(func(have: int, module_price: int, hp_price: int) -> void: _climbs.append([have, module_price, hp_price]))
+	_director.climb_bought.connect(func(what: StringName, price: int, before: int) -> void: _bought.append([what, price, before]))
+	_rooms_started = 0
+	_director.room_started.connect(func(_info: Dictionary) -> void: _rooms_started += 1)
+	_director.begin(6008)
+	await physics_frames(2)
+
+
+var _climbs: Array = []
+var _bought: Array = []
+var _rooms_started: int = 0
+
+
+func test_before_the_climb_the_screen_stands_and_nothing_is_free() -> bool:
+	await _build_shop(30)
+	check_eq(_director.state, RunDirector.State.PREPARE, "§8а.14а before the first room: the screen")
+	check(tree.paused, "the game stands still")
+	check_eq(_climbs, [[30, 40, 25]], "before_climb_offered(the meta file's scrap, 40, 25)")
+	check_eq(_waves.get_enemies().size(), 0, "no fight yet")
+	check(not _director.buy_module(), "a module for 40: the scrap is short")
+	check_eq(MetaStore.scrap(), 30, "nothing taken")
+	var max_before := Tuning.f(&"player/max_hp", 0.0)
+	check(_director.buy_hp(), "+25 health for 25")
+	check_eq(MetaStore.scrap(), 5, "§8а.14а 25 taken from the meta file")
+	check_eq(Tuning.f(&"player/max_hp", 0.0) - max_before, 25.0, "+25 to the hero's health for the run")
+	check_eq(_bought, [[&"hp", 25, 30]], "climb_bought(hp, 25, 30)")
+	check_eq(_director.state, RunDirector.State.FIGHT, "the climb begins: room 1")
+	check(not tree.paused, "the game goes on")
+	MetaStore.add_scrap(100)
+	check(not _director.buy_hp() and not _director.buy_module() and not _director.skip_shop(), "§8а.14а one purchase a run, scrap or not")
+	check_eq(MetaStore.scrap(), 105, "nothing more taken")
+	_director.begin(6009)
+	await physics_frames(2)
+	check(Tuning.f(&"player/max_hp", 0.0) == max_before, "a new run: the health of the last one gone")
+	check_eq(_director.state, RunDirector.State.PREPARE, "and its own screen")
+	check(_director.skip_shop(), "nothing bought")
+	check_eq(MetaStore.scrap(), 105, "no scrap spent")
+	check_eq(_bought[-1], [&"none", 0, 105], "climb_bought(none)")
+	check_eq(_director.state, RunDirector.State.FIGHT, "room 1")
+	return true
+
+
+func test_a_module_bought_before_the_climb_goes_in_as_an_elites_does() -> bool:
+	await _build_shop(50)
+	check(_director.buy_module(), "§8а.14а a module for 40")
+	check_eq(MetaStore.scrap(), 10, "40 taken")
+	check_eq(_director.state, RunDirector.State.INSTALL, "its install screen (§8а.11)")
+	check(tree.paused, "paused")
+	check_eq(_waves.get_enemies().size(), 0, "before the first room")
+	check_eq(_rooms_started, 0, "the first room not started under the screen")
+	check_eq(_offers.size(), 1, "one module offered")
+	var id: StringName = _offers[0][0] if not _offers.is_empty() else ModuleDb.NONE
+	check(RunDirector.TIER_MODULES.has(id) and not _drum.drum.module_ids().has(id), "§8а.14а of the pool of §8а.10, not in the drum: %s" % id)
+	check_eq(_director.offered_module(), id, "offered_module(): it")
+	var chamber := -1
+	for index in _drum.drum.chamber_count():
+		if _drum.can_install(index, id):
+			chamber = index
+			break
+	check(_director.install_carried(id, chamber), "put in")
+	check_eq(_drum.drum.module_at(chamber), id, "in the drum")
+	check_eq(_director.state, RunDirector.State.FIGHT, "then the climb: room 1")
+	check_eq(_rooms_started, 1, "room 1 started once it is answered")
+	check(not tree.paused, "the game goes on")
+	check_eq(_bought, [[&"module", 40, 50]], "climb_bought(module, 40, 50)")
+	return true
+
+
+func test_the_screen_before_the_climb_greys_what_the_scrap_does_not_reach() -> bool:
+	await _build()
+	var screen := BeforeClimbScreen.new()
+	add_node(screen)
+	screen.bind(_director)
+	MetaStore.add_scrap(30)
+	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 1.0)
+	_director.begin(6010)
+	await physics_frames(1)
+	check(screen.visible, "§8а.14а opens on the director's offer")
+	check(screen.get_text().contains(BeforeClimbScreen.TITLE), "«Перед подъёмом»")
+	check(screen.get_text().contains("Лом: 30"), "the meta file's scrap")
+	check(screen.module_button().disabled, "the module, 40: grey")
+	check(screen.module_button().text.contains("40"), "with its price")
+	check(not screen.hp_button().disabled, "+25 for 25: open")
+	check(screen.hp_button().text.contains("25"), "with its price")
+	check(not screen.buy_module(), "a grey one does nothing")
+	check(screen.visible, "still open")
+	check(screen.skip(), "nothing")
+	check(not screen.visible, "closed")
+	check_eq(_director.state, RunDirector.State.FIGHT, "the climb begins")
+	check_eq(MetaStore.scrap(), 30, "nothing spent")
+	# Answered past the screen (the gate's bot): it closes all the same.
+	_director.begin(6011)
+	await physics_frames(1)
+	check(screen.visible, "control: open again on a new run")
+	_director.skip_shop()
+	check(not screen.visible, "closed when the director leaves the screen's state")
 	return true

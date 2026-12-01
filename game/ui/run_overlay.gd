@@ -76,8 +76,10 @@ static var session_started_msec: int = 0
 
 var hud: GameHud
 var install_screen: InstallScreen
-## Task 6 (rules §8а.12): the choice of the carried modules before the boss.
+## Task 6 (rules §8а.11): the install screen of a module of the tier.
 var module_choice: ModuleChoiceScreen
+## Task 6 (rules §8а.14а): the screen before the climb.
+var before_climb: BeforeClimbScreen
 var end_screen: EndScreen
 
 var _director: RunDirector
@@ -107,6 +109,8 @@ func _ready() -> void:
 	add_child(install_screen)
 	module_choice = ModuleChoiceScreen.new()
 	add_child(module_choice)
+	before_climb = BeforeClimbScreen.new()
+	add_child(before_climb)
 	end_screen = EndScreen.new()
 	end_screen.name = "EndScreen"
 	add_child(end_screen)
@@ -128,6 +132,7 @@ func bind(director: RunDirector) -> void:
 	director.run_ended.connect(_on_run_ended)
 	install_screen.bind(director)
 	module_choice.bind(director)
+	before_climb.bind(director)
 	var player := get_tree().get_first_node_in_group(&"player")
 	if player != null:
 		bind_player(player)
@@ -349,12 +354,10 @@ func _on_module_picked(_module_id: StringName) -> void:
 	_refresh_carried()
 
 
-## Rules §8а.18: the corner shows what the director says is carried.
+## Rules §8а.18 (the author's review): no corner «В РУКАХ» - a module is put in
+## at once, never carried; the corner stays empty.
 func _refresh_carried() -> void:
-	if is_instance_valid(_director) and _director.has_method(&"carried_modules"):
-		hud.set_carried(_director.carried_modules())
-	else:
-		hud.set_carried([] as Array[StringName])
+	hud.set_carried([] as Array[StringName])
 
 
 func _on_wave_started(index: int, total: int) -> void:

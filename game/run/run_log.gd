@@ -166,8 +166,13 @@ var _metrics := FightMetrics.new()
 var _tier: Dictionary = {}
 ## Game seconds at which each module of the tier fell (to its pick-up).
 var _dropped_at: Dictionary[StringName, float] = {}
-## Wall seconds when the choice before the boss opened; -1 while it is not open.
+## Wall seconds when the install screen of the tier opened; -1 while it is not open.
 var _choice_since: float = -1.0
+## The drum as the screen found it: what each chamber held, where the hammer was.
+var _chambers_before: Array[StringName] = []
+var _hammer_before: int = 0
+## A module bought before the climb: its screen comes next.
+var _climb_pending: bool = false
 var _boss: Node
 var _boss_since: float = -1.0
 ## The wall clock at the hero's death: a restart after it says how long it took.
@@ -236,6 +241,7 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	_connect_director(&"doors_opened", _on_doors_opened)
 	_connect_director(&"rewards_offered", _on_rewards_offered)
 	_connect_director(&"module_choice_offered", _on_module_choice_offered)
+	_connect_director(&"climb_bought", _on_climb_bought)
 	Events.path_chosen.connect(_on_path_chosen)
 	Events.reward_taken.connect(_on_reward_taken)
 	Events.module_picked.connect(_on_module_picked)
@@ -493,12 +499,7 @@ func _on_room_started(info: Dictionary) -> void:
 	for action in PRESS_ACTIONS:
 		presses[String(action)] = 0
 	if info.has("type") and _tier.is_empty():
-		_tier = {
-			"forks": [],
-			"rewards": [],
-			"modules": {"dropped": 0, "picked": 0, "pick_sec": [], "choice_offered": [], "choice_sec": -1.0, "choice": {}},
-			"boss": {"fight_sec": -1.0, "damage_by_persona": {}, "hits_by_persona": {}, "switches": 0, "first_persona": ""},
-		}
+		_tier = _new_tier()
 	if String(info.get("type", "")) == String(TierPlan.BOSS):
 		_boss_since = _clock
 		_boss = null
@@ -939,8 +940,8 @@ func _on_door_taken(kind: StringName) -> void:
 func _on_module_dropped(pickup: Node3D) -> void:
 	var id := _module_of(pickup)
 	if not _tier.is_empty():
-		_tier["modules"]["dropped"] += 1
 		_dropped_at[id] = _clock
+		(_tier["modules"]["items"] as Array).append(_module_item(id, "elite"))
 	_drops_on_level += 1
 	_drop_numbers[id] = _drops_on_level
 	_offers.erase(id)
@@ -958,13 +959,6 @@ func _on_install_offered(module_id: StringName) -> void:
 ## The director left its install state: the screen is closed.
 func _on_director_state_changed(_state: Variant) -> void:
 	_close_screen()
-	if _choice_since >= 0.0 and is_instance_valid(_director) and _director.get(&"state") != RunDirector.State.INSTALL:
-		# Task 6: the choice before the boss is made; none put in, all scrap.
-		var modules: Dictionary = _tier["modules"]
-		modules["choice_sec"] = _round(_wall_now() - _choice_since)
-		if (modules["choice"] as Dictionary).is_empty():
-			modules["choice"] = {"scrap_all": true}
-		_choice_since = -1.0
 
 
 # --- the tier of task 6 (rules §8а) ----------------------------------------------
@@ -1017,24 +1011,90 @@ func _on_reward_taken(reward: StringName, amount: float) -> void:
 	})
 
 
+## The tier's record, empty: begun by its first room, or by the purchase before
+## the climb that comes before it.
+func _new_tier() -> Dictionary:
+	return {
+		"forks": [],
+		"rewards": [],
+		# Rules §8а.11 (the author's review): every module of the tier, its fate.
+		"modules": {"items": [], "first_install_room": 0},
+		"climb": {"bought": "", "price": 0, "scrap_before": 0},
+		"boss": {"fight_sec": -1.0, "damage_by_persona": {}, "hits_by_persona": {}, "switches": 0, "first_persona": ""},
+	}
+
+
+## A module of the tier's record: where it came from, what became of it.
+func _module_item(id: StringName, source: String) -> Dictionary:
+	return {
+		"module": String(id), "source": source, "room": _room_number,
+		"outcome": "not_picked", "chamber": 0, "replaced": "", "from_hammer": -1,
+		"pick_sec": -1.0, "screen_sec": -1.0,
+	}
+
+
+## The item of `id` still waiting for its fate; {} when there is none.
+func _open_item(id: StringName) -> Dictionary:
+	var items: Array = _tier.get("modules", {}).get("items", [])
+	for index in range(items.size() - 1, -1, -1):
+		var item: Dictionary = items[index]
+		if item["module"] == String(id) and item["outcome"] == "not_picked":
+			return item
+	return {}
+
+
 func _on_module_picked(module_id: StringName) -> void:
 	if _tier.is_empty():
 		return
-	var modules: Dictionary = _tier["modules"]
-	modules["picked"] += 1
-	if _dropped_at.has(module_id):
-		(modules["pick_sec"] as Array).append(_round(_clock - _dropped_at[module_id]))
+	var item := _open_item(module_id)
+	if not item.is_empty() and _dropped_at.has(module_id):
+		item["pick_sec"] = _round(_clock - _dropped_at[module_id])
 		_dropped_at.erase(module_id)
 
 
-func _on_module_choice_offered(module_ids: Array[StringName]) -> void:
+## Rules §8а.14а: what was bought before the climb, kept apart from the elites' modules.
+func _on_climb_bought(what: StringName, price: int, scrap_before: int) -> void:
 	if _tier.is_empty():
+		_tier = _new_tier()
+	_tier["climb"] = {"bought": String(what), "price": price, "scrap_before": scrap_before}
+	_climb_pending = what == &"module"
+
+
+## The install screen opens: the drum as it is now (to tell what a module replaced).
+func _on_module_choice_offered(module_ids: Array[StringName]) -> void:
+	if _tier.is_empty() or module_ids.is_empty():
 		return
-	var offered: Array[String] = []
-	for id in module_ids:
-		offered.append(String(id))
-	_tier["modules"]["choice_offered"] = offered
+	if _climb_pending:
+		_climb_pending = false
+		(_tier["modules"]["items"] as Array).append(_module_item(module_ids[0], "climb"))
+	_chambers_before.clear()
+	_hammer_before = 0
+	if is_instance_valid(_drum):
+		for chamber in _drum.drum.chamber_count():
+			_chambers_before.append(_drum.drum.module_at(chamber))
+		_hammer_before = _drum.drum.hammer
 	_choice_since = _wall_now()
+
+
+## Its fate on the install screen: put in (where, over what, how far from the
+## hammer for a drum fired in order) or scrap; the screen's seconds.
+func _resolve_item(module_id: StringName, action: StringName, chamber: int) -> void:
+	var item := _open_item(module_id)
+	if item.is_empty():
+		return
+	item["screen_sec"] = _round(_wall_now() - _choice_since)
+	if action == &"install":
+		item["outcome"] = "installed"
+		item["chamber"] = chamber + 1
+		var held: StringName = _chambers_before[chamber] if chamber >= 0 and chamber < _chambers_before.size() else ModuleDb.NONE
+		item["replaced"] = String(held) if held != ModuleDb.NONE else "empty"
+		var random := is_instance_valid(_drum) and (DrumPresets.is_random(_drum.preset()) if not _drum.is_legacy() else _drum.mode() == Drum.MODE_ROULETTE)
+		if not random and not _chambers_before.is_empty():
+			item["from_hammer"] = posmod(chamber - _hammer_before, _chambers_before.size())
+		if item["source"] == "elite" and int(_tier["modules"]["first_install_room"]) == 0:
+			_tier["modules"]["first_install_room"] = _room_number
+	else:
+		item["outcome"] = "scrap"
 
 
 ## The boss of the tier in the room: her personality changes counted.
@@ -1060,9 +1120,10 @@ func _on_boss_fell(_boss_node: Node3D) -> void:
 
 func _on_module_resolved(module_id: StringName, action: StringName, chamber: int) -> void:
 	_close_screen()
-	if _choice_since >= 0.0 and action == &"install":
-		# Task 6: the module put in before the boss, and where.
-		_tier["modules"]["choice"] = {"module": String(module_id), "chamber": chamber + 1}
+	if _choice_since >= 0.0 and (action == &"install" or action == &"scrap"):
+		# Task 6 (§8а.11): the module's fate on the install screen.
+		_resolve_item(module_id, action, chamber)
+		_choice_since = -1.0
 	var fields := {
 		"module": String(module_id),
 		"action": String(action),

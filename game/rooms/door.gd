@@ -56,6 +56,10 @@ const SIGN_HEIGHT := 1.0
 const SIGN_WIDTH := 3.2
 const SIGN_FONT_SIZE := 48
 const SIGN_PIXEL := 0.008
+## A sign of several lines (the boss's three, rules §8а.12): a line each, wider
+## and smaller.
+const SIGN_LONG_WIDTH := 10.0
+const SIGN_LONG_FONT_SIZE := 36
 const COLOR_FRAME := Color(0.3, 0.32, 0.4)
 ## Neutral, as everything in a room that is not a character or a danger: the
 ## sign says where a door leads; the rest is told by green, never by a signal colour.
@@ -90,6 +94,9 @@ func open(p_kind: StringName, label: String) -> void:
 	_open = true
 	_pushed = 0.0
 	_label.text = label
+	var long := label.contains("\n")
+	_label.font_size = SIGN_LONG_FONT_SIZE if long else SIGN_FONT_SIZE
+	_label.width = (SIGN_LONG_WIDTH if long else SIGN_WIDTH) / SIGN_PIXEL
 	_show()
 
 

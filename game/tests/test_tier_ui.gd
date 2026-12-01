@@ -1,7 +1,8 @@
 ## Task 6 (rules §8а.16-18), the tier on the screen: the room line names the
 ## room's type and the next room's («Ярус 1 · комната 4/11 · бой · волна 1/2 ·
-## дальше: элитка»); the modules carried stand in the top right corner till they
-## are put in; the hints over the ways out of a fork are the rules' words.
+## дальше: элитка»); no corner of the modules carried (the author's review); the
+## screen before the climb on the overlay; the hints over the ways out of a fork
+## are the rules' words.
 extends TestCase
 
 
@@ -45,27 +46,30 @@ func test_the_room_line_names_this_room_s_type_and_the_next() -> bool:
 	return true
 
 
-func test_the_modules_carried_stand_in_the_corner_till_they_are_put_in() -> bool:
+## Rules §8а.18 (the author's review): no corner «В РУКАХ» - modules are not
+## carried, they go into the drum at once (§8а.11).
+func test_there_is_no_corner_of_the_modules_carried() -> bool:
 	var overlay := _overlay()
 	var director := _director()
 	overlay.bind(director)
-	check(overlay.hud.get_carried().is_empty(), "nothing carried: the corner empty")
 	director.run.carried = [&"arson"] as Array[StringName]
 	Events.module_picked.emit(&"arson")
-	check_eq(overlay.hud.get_carried(), PackedStringArray(["Поджог"]), "§8а.18 picked up: in the corner")
-	director.run.carried = [&"arson", &"casing"] as Array[StringName]
-	Events.module_picked.emit(&"casing")
-	check_eq(overlay.hud.get_carried(), PackedStringArray(["Поджог", "Кожух"]), "two, in the order picked")
+	check(overlay.hud.get_carried().is_empty(), "§8а.18 picked up: no corner")
 	var corner := overlay.hud.find_child("Carried", true, false) as Control
-	check(corner != null and corner.visible, "shown")
-	if corner != null:
-		var box := corner.get_global_rect()
-		var view := overlay.hud.get_viewport_rect()
-		check(box.end.x > view.size.x * 0.8 and box.position.y < view.size.y * 0.25, "in the top right corner: %s" % box)
-	director.run.carried.clear()
-	Events.module_resolved.emit(&"arson", &"install", 0)
-	await frames(1)
-	check(overlay.hud.get_carried().is_empty(), "put in: gone from the corner")
+	check(corner == null or not corner.is_visible_in_tree(), "nothing in the top right corner")
+	return true
+
+
+## Rules §8а.14а: the screen before the climb is on the overlay, bound to the director.
+func test_the_screen_before_the_climb_is_on_the_overlay() -> bool:
+	var overlay := _overlay()
+	var director := _director()
+	overlay.bind(director)
+	check(overlay.before_climb != null and not overlay.before_climb.visible, "there, closed")
+	director.before_climb_offered.emit(10, 40, 25)
+	check(overlay.before_climb.visible, "opens on the director's offer")
+	check(overlay.before_climb.module_button().disabled and overlay.before_climb.hp_button().disabled, "10 scrap: both grey")
+	check(not overlay.before_climb.nothing_button().disabled, "nothing is always open")
 	return true
 
 

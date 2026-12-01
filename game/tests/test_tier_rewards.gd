@@ -50,6 +50,8 @@ func _build() -> void:
 		Tuning.set_value(key, TierPlan.TUNING[key])
 	for key: StringName in TierRewards.TUNING:
 		Tuning.set_value(key, TierRewards.TUNING[key])
+	# No screen before the climb (§8а.14а): the run starts in room 1.
+	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/clear_beat", Tuning.Op.SET, 0.0)
 	_arena = Arena.new()
