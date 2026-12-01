@@ -50,6 +50,21 @@ const FACES := {
 const WEAPON_NAMES := {&"keys": "связка ключей со свистком", &"ladle": "половник", &"mop": "швабра"}
 ## From the grip to the middle of a weapon, metres: where it is held from.
 const WEAPON_HALF := {&"keys": 0.0, &"ladle": 0.33, &"mop": 0.72}
+## The weapon models, measured on their meshes (glTF space of each prop): the tip of the handle (the top
+## of the keys' ring), the middle of the far end, the length along that line in the file; the length in
+## the world, metres; how far the tip sits behind the middle of the fist.
+const HELD := {
+	&"ladle": {"path": LADLE_GLB, "tip": Vector3(0.0, 0.324, -0.461), "far": Vector3(0.006, -0.249, 0.247), "file_length": 1.045, "length": 0.6, "behind": 0.05},
+	&"keys": {"path": KEYS_GLB, "tip": Vector3(0.02, 0.466, -0.1), "far": Vector3(0.005, -0.295, 0.048), "file_length": 0.963, "length": 0.45, "behind": 0.03},
+	&"mop": {"path": MOP_GLB, "tip": Vector3(0.008, 0.474, 0.0), "far": Vector3(0.001, -0.409, 0.002), "file_length": 0.95, "length": 1.6, "behind": 0.12},
+}
+## Where a weapon waits, in the model's own space (metres of the file, +Z ahead, her right is -X): on the
+## belt at the hips, outside her belly, hanging down; the mop across the back, its stick over the left shoulder.
+const STOWED := {
+	&"ladle": {"bone": BELT, "at": Vector3(-0.47, 1.0, 0.12), "along": Vector3(-0.15, -1.0, 0.1)},
+	&"keys": {"bone": BELT, "at": Vector3(0.47, 1.0, 0.12), "along": Vector3(0.15, -1.0, 0.1)},
+	&"mop": {"bone": BACK, "at": Vector3(0.28, 1.55, -0.3), "along": Vector3(-0.6, -0.8, 0.0)},
+}
 ## From the grip to the far end, metres.
 const WEAPON_LENGTH := {&"keys": 0.45, &"ladle": 0.8, &"mop": 1.6}
 ## While she is shocked a weapon hangs from her loose fist: this far from the vertical at least, swinging with the shocks.
@@ -126,6 +141,41 @@ class ViewFists:
 			skeleton.set_bone_pose_rotation(bone, (rests[bone] as Quaternion) * bend)
 
 
+## A long weapon never goes into her body: when the line out of the fist
+## points into the body, the hand turns at the wrist until it points out (the
+## library moves were made without a weapon in the hand).
+class ViewWristGuard:
+	extends SkeletonModifier3D
+	var guarding: bool = false
+	var hand: int = -1
+	var hips: int = -1
+	## The line out of the fist and the fist, in the hand's own space; the vertical, in the skeleton's.
+	var out: Vector3 = Vector3.UP
+	var fist: Vector3 = Vector3.ZERO
+	var up: Vector3 = Vector3.UP
+
+	func _process_modification() -> void:
+		var skeleton := get_skeleton()
+		if skeleton == null or not guarding or hand < 0 or hips < 0:
+			return
+		var pose := skeleton.get_bone_global_pose(hand)
+		var line := (pose.basis * out).normalized()
+		var at := pose * fist
+		var centre := skeleton.get_bone_global_pose(hips).origin
+		var to_body := centre - at
+		to_body -= up * to_body.dot(up)
+		if to_body.length() < 0.001:
+			return
+		to_body = to_body.normalized()
+		var into := line.dot(to_body)
+		if into <= 0.0:
+			return
+		# mirror the part of the line that goes into the body, and let it go down a little
+		var wanted := (line - to_body * into * 2.0 - up * 0.3).normalized()
+		var turn := Quaternion(line, wanted)
+		skeleton.set_bone_global_pose(hand, Transform3D(Basis(turn) * pose.basis, pose.origin))
+
+
 ## Both upper arms a little away from the body, about the body's forward axis.
 class ViewArmSpread:
 	extends SkeletonModifier3D
@@ -152,6 +202,7 @@ var _player: AnimationPlayer
 var _skeleton: Skeleton3D
 var _drum: ViewDrumTurn
 var _spread: ViewArmSpread
+var _guard: ViewWristGuard
 var _eyes: Dictionary = {}
 var _weapons: Dictionary = {}
 var _attachments: Dictionary = {}
@@ -176,6 +227,7 @@ var _shocked: bool = false
 ## The grip in the right fist, in the hand bone's space: where, which way the
 ## weapon goes out of the fist, which way the palm faces.
 var _grip_at: Vector3
+var _skeleton_to_root: Transform3D
 var _grip_out: Vector3
 var _grip_palm: Vector3
 var _shots_dir: String = ""
@@ -309,6 +361,7 @@ func _build_boss() -> void:
 	_glitch.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_glitch.albedo_color = Color(VIOLET, 0.0)
 	var skeleton_to_root := ArtGlb.to_root(_skeleton, _boss)
+	_skeleton_to_root = skeleton_to_root
 	var root_to_skeleton := skeleton_to_root.affine_inverse()
 	var up_s := (root_to_skeleton.basis * Vector3.UP).normalized()
 	var forward_s := (root_to_skeleton.basis * Vector3.BACK).normalized()
@@ -348,6 +401,13 @@ func _build_boss() -> void:
 			pair.add_child(eye)
 		_eyes[face] = pair
 	_find_grip(root_to_skeleton)
+	_guard = ViewWristGuard.new()
+	_guard.hand = _skeleton.find_bone(HAND)
+	_guard.hips = _skeleton.find_bone(BELT)
+	_guard.out = _grip_out
+	_guard.fist = _grip_at
+	_guard.up = up_s
+	_skeleton.add_child(_guard)
 	_build_weapons()
 	_show_face(&"concierge")
 
@@ -400,17 +460,16 @@ func _anim(key: String) -> String:
 ## body's forward), the palm faces the floor.
 func _find_grip(root_to_skeleton: Transform3D) -> void:
 	var hand := _skeleton.find_bone(HAND)
-	var forearm := _skeleton.find_bone(FOREARM)
 	var hand_rest := _skeleton.get_bone_global_rest(hand)
-	var forearm_rest := _skeleton.get_bone_global_rest(forearm)
-	var along := hand_rest.origin - forearm_rest.origin
-	var fingers := along.normalized()
-	var forward := (root_to_skeleton.basis * Vector3.BACK).normalized()
-	var out := (forward - fingers * forward.dot(fingers)).normalized()
+	var at := func(bone_name: String) -> Vector3: return _skeleton.get_bone_global_rest(_skeleton.find_bone(bone_name)).origin
+	var knuckle: Vector3 = at.call(HAND + "Middle1")
+	var finger: Vector3 = at.call(HAND + "Middle4") - knuckle
+	var fingers := (knuckle - hand_rest.origin).normalized()
+	var across: Vector3 = at.call(HAND + "Thumb1") - at.call(HAND + "Pinky1")
+	var out := (across - fingers * across.dot(fingers)).normalized()
 	var palm := fingers.cross(out).normalized()
-	if palm.dot(root_to_skeleton.basis * Vector3.DOWN) < 0.0:
-		palm = -palm
-	var grip := hand_rest.origin + fingers * along.length() * 0.33 + palm * along.length() * 0.08
+	# the curled fingers close round a point under the knuckles, towards the palm
+	var grip := knuckle + palm * finger.length() * 0.55 - fingers * finger.length() * 0.15
 	var to_hand := hand_rest.affine_inverse()
 	_grip_at = to_hand * grip
 	_grip_out = (to_hand.basis * out).normalized()
@@ -436,12 +495,12 @@ func _build_weapons() -> void:
 	metal.metallic = 0.6
 	metal.roughness = 0.45
 	var ladle := Node3D.new()
-	var ladle_model := _held_model(LADLE_GLB, 0.8, true, 0.05)
+	var ladle_model := _held_model(&"ladle")
 	if ladle_model != null:
 		ladle.add_child(ladle_model)
 	_weapons[&"ladle"] = ladle
 	var keys := Node3D.new()
-	var keys_model := _held_model(KEYS_GLB, 0.45, false, 0.04)
+	var keys_model := _held_model(&"keys")
 	if keys_model != null:
 		keys.add_child(keys_model)
 	_weapons[&"keys"] = keys
@@ -454,22 +513,19 @@ func _build_weapons() -> void:
 		ArtToon.attach(_weapons[weapon])
 
 
-## A model of the props held at one end: scaled to `length` metres along its
-## height; `flip` turns it over (its head was down), the grip `from_top` metres
-## below the top end, the rest going out along +Y (or, not flipped, hanging along -Y).
-func _held_model(path: String, length: float, flip: bool, from_top: float) -> Node3D:
-	var model := ArtGlb.load_glb(ArtGlb.asset_path(path))
+## A model of the props in the weapon's frame: the grip (the middle of the fist) at
+## the origin, the weapon going out along +Y, its handle's tip `behind` metres behind
+## the grip, scaled to `length` metres along its line.
+func _held_model(weapon: StringName) -> Node3D:
+	var held: Dictionary = HELD[weapon]
+	var model := ArtGlb.load_glb(ArtGlb.asset_path(String(held["path"])))
 	if model == null:
 		return null
-	var box := ArtGlb.bounds(model)
-	var s := length / maxf(box.size.y, 0.01)
-	model.scale = Vector3.ONE * s
-	var centre := box.get_center()
-	if flip:
-		model.rotation_degrees = Vector3(180.0, 0.0, 0.0)
-		model.position = Vector3(-centre.x * s, box.end.y * s - from_top, centre.z * s)
-	else:
-		model.position = Vector3(-centre.x * s, from_top - box.end.y * s, -centre.z * s)
+	var tip: Vector3 = held["tip"]
+	var line: Vector3 = (held["far"] as Vector3) - tip
+	var s := float(held["length"]) / float(held["file_length"])
+	var turn := Basis(Quaternion(line.normalized(), Vector3.UP))
+	model.transform = Transform3D(turn.scaled(Vector3.ONE * s), Vector3(0.0, -float(held["behind"]), 0.0) - turn * tip * s)
 	return model
 
 
@@ -504,15 +560,8 @@ func _stand_in_keys(keys: Node3D, metal: Material) -> void:
 
 func _build_mop(metal: Material) -> void:
 	var mop_holder := Node3D.new()
-	var mop := ArtGlb.load_glb(ArtGlb.asset_path(MOP_GLB))
+	var mop := _held_model(&"mop")
 	if mop != null:
-		# the model stands upright, its head down: turned over, the top of the stick at the grip
-		var box := ArtGlb.bounds(mop)
-		var length := 1.7
-		var s := length / maxf(box.size.y, 0.01)
-		mop.scale = Vector3.ONE * s
-		mop.rotation_degrees = Vector3(180.0, 0.0, 0.0)
-		mop.position = Vector3(-box.get_center().x * s, box.end.y * s - 0.12, box.get_center().z * s)
 		mop_holder.add_child(mop)
 	else:
 		mop_holder.add_child(_piece(_cylinder(0.025, 1.7), metal, Vector3(0.0, 0.73, 0.0)))
@@ -542,7 +591,7 @@ func _put_weapon(weapon: StringName, in_hand: bool) -> void:
 	var root: Node3D = _weapons[weapon]
 	var bone := HAND
 	if not in_hand:
-		bone = BACK if weapon == &"mop" else BELT
+		bone = String(STOWED[weapon]["bone"])
 	if root.get_parent() != null:
 		root.get_parent().remove_child(root)
 	_attach(bone).add_child(root)
@@ -550,30 +599,32 @@ func _put_weapon(weapon: StringName, in_hand: bool) -> void:
 	var basis := Basis.IDENTITY
 	var at := Vector3.ZERO
 	if in_hand:
-		var y := _grip_out if weapon != &"keys" else -_grip_palm
+		var y := _grip_out if weapon != &"keys" else _grip_palm
 		var z := _grip_palm.cross(y).normalized() if weapon != &"keys" else _grip_out
 		basis = Basis(y.cross(z).normalized(), y, z)
 		at = _grip_at
 	else:
-		match weapon:
-			&"mop":
-				basis = Basis(Vector3.BACK, deg_to_rad(215.0))
-				at = Vector3(0.0, 0.05, -0.24) - basis.y * WEAPON_HALF[weapon] * unscale
-			&"ladle":
-				basis = Basis(Vector3.RIGHT, PI)
-				at = Vector3(0.25, -0.02, 0.06) - basis.y * WEAPON_HALF[weapon] * unscale * 0.4
-			_:
-				at = Vector3(-0.25, 0.02, 0.06)
+		var place: Dictionary = STOWED[weapon]
+		var bone_rest_root := _skeleton_to_root * _skeleton.get_bone_global_rest(_skeleton.find_bone(String(place["bone"])))
+		var to_bone := bone_rest_root.affine_inverse()
+		var along := (to_bone.basis * (place["along"] as Vector3)).normalized()
+		var side := along.cross(Vector3.FORWARD).normalized() if absf(along.dot(Vector3.FORWARD)) < 0.95 else Vector3.RIGHT
+		basis = Basis(side, along, side.cross(along).normalized())
+		at = to_bone * (place["at"] as Vector3)
 	root.transform = Transform3D(basis.scaled(Vector3.ONE * unscale), at)
 	if in_hand:
 		_in_hand = weapon
 	elif _in_hand == weapon:
 		_in_hand = &""
+	if _guard != null:
+		_guard.guarding = _in_hand != &"" and _in_hand != &"keys"
 
 
 ## `weapon` hangs from the loose fist (she is shocked), or ("") every weapon
 ## back in a firm grip.
 func _hold(weapon: StringName, shocked: bool = true) -> void:
+	if weapon != &"keys":
+		weapon = &""
 	if _dangling != &"" and _dangling != weapon:
 		_put_weapon(_dangling, true)
 	_dangling = weapon
@@ -601,8 +652,6 @@ func _dangle() -> void:
 	var lean := maxf(least, rad_to_deg(acos(clampf((fist.y - 0.05) / length, -1.0, 1.0))))
 	lean += DANGLE_SWING_DEG * sin(_step_time * 23.0) * sin(_step_time * 7.0) if _shocked else 4.0 * sin(_step_time * 2.5)
 	var y := (Vector3.DOWN * cos(deg_to_rad(lean)) + outward * sin(deg_to_rad(lean))).normalized()
-	if _dangling == &"keys":
-		y = -y
 	var x := y.cross(Vector3.UP).normalized() if absf(y.y) < 0.99 else Vector3.RIGHT
 	root.global_transform = Transform3D(Basis(x, y, x.cross(y)), fist)
 
