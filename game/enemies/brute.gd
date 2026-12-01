@@ -93,6 +93,10 @@ const TIMER_EPSILON := 0.00001
 ## Whoever's centre comes this close to the charging brute's body is run into:
 ## the hero's body radius (the strip on the floor is as wide).
 const CHARGE_REACH := 0.4
+## A hazard this far beside the charge's path is on it (rules §2а.8), and the
+## ring it is lit with is this wide.
+const HAZARD_MARGIN := 0.5
+const HAZARD_RING := 0.9
 ## The body that finds the path rides this high over the floor (which is a
 ## `world` body too): anything taller stops a charge.
 const CHARGE_FLOOR_GAP := 0.05
@@ -498,10 +502,8 @@ func _draw_strip() -> void:
 	var length := tune(&"brute/piston_length")
 	var to := _piston_from + _piston_direction * length
 	var grown := _piston_from + _piston_direction * maxf(length * done, 0.05)
-	telegraph.show_lines(
-		PackedVector3Array([_piston_from, _piston_from]), PackedVector3Array([to, grown]),
-		tune(&"brute/piston_width"), Telegraph.ALPHA_ZONE * 0.6
-	)
+	# Q-18: the strip a full zone, its timer over it with a white front.
+	telegraph.show_path(_piston_from, to, grown, tune(&"brute/piston_width"))
 
 
 ## The blow of the piston: everybody in the strip and not behind a wall, the
@@ -551,16 +553,39 @@ func _free_run(from: Vector3, direction: Vector3, limit: float) -> float:
 ## During the run: what is left of the path ahead.
 func _draw_charge() -> void:
 	var to := _charge_from + _charge_direction * maxf(_charge_reach, 0.05)
+	# Rules §2а.8: a hazard on the path is lit with it (a ring round it).
+	var rings: Array = []
+	for hazard in hazards_on_path():
+		rings.append([flat(hazard.global_position), HAZARD_RING])
 	if state == State.CHARGE:
 		var here := flat(global_position)
-		telegraph.show_lines(PackedVector3Array([here]), PackedVector3Array([to]), _charge_half_width() * 2.0, Telegraph.ALPHA_ZONE * 0.6)
+		telegraph.show_path(here, to, here, _charge_half_width() * 2.0, rings)
 		return
 	var done := 1.0 if _state_total <= 0.0 else clampf(1.0 - _state_left / _state_total, 0.0, 1.0)
 	var grown := _charge_from + _charge_direction * maxf(_charge_reach * done, 0.05)
-	telegraph.show_lines(
-		PackedVector3Array([_charge_from, _charge_from]), PackedVector3Array([to, grown]),
-		_charge_half_width() * 2.0, Telegraph.ALPHA_ZONE * 0.6
-	)
+	# Q-18: the path a full zone, its timer over it with a white front.
+	telegraph.show_path(_charge_from, to, grown, _charge_half_width() * 2.0, rings)
+
+
+## The hazards (EnvTarget) the charge's path runs over or by (rules §2а.8): it
+## sets them off on its way; they are lit with its telegraph.
+func hazards_on_path() -> Array[EnvTarget]:
+	var out: Array[EnvTarget] = []
+	if not is_inside_tree():
+		return out
+	var from := flat(_charge_from)
+	var length := maxf(_charge_reach, 0.0)
+	var reach := _charge_half_width() + HAZARD_MARGIN
+	for target in EnvTargets.targets(get_tree().root):
+		if target.kind == EnvTarget.KIND_HATCH or target.kind == EnvTarget.KIND_EDGE:
+			continue
+		var offset := flat(target.global_position) - from
+		var ahead := offset.dot(_charge_direction)
+		if ahead < -reach or ahead > length + reach:
+			continue
+		if absf(offset.dot(_charge_direction.cross(Vector3.UP))) <= reach:
+			out.append(target)
+	return out
 
 
 ## One tick of the run: a wall met on the last step ends it stunned; whoever is

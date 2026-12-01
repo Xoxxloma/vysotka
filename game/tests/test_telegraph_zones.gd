@@ -129,3 +129,30 @@ func test_a_creep_s_swing_shows_the_floor_under_it() -> bool:
 		check(_has(_alphas_at(ahead), 0.3), "its swing: the see-through fill, got %s" % [_alphas_at(ahead)])
 		check(_max(_alphas_at(ahead)) <= 0.3 + 0.006, "nothing more opaque over its middle")
 	return true
+
+
+## Q-18: the brute's piston strip and charge path are a full zone (0.3 / 0.85),
+## their timer a second fill over the part grown with a white front across; a
+## hazard on the path is lit with a ring (rules §2а.8).
+func test_a_path_is_a_full_zone_its_timer_with_a_white_front() -> bool:
+	_begin()
+	_mark.show_path(Vector3.ZERO, Vector3(0.0, 0.0, -4.0), Vector3(0.0, 0.0, -1.5), 1.2, [[Vector3(0.0, 0.0, -3.0), 0.9]])
+	check(_only(_alphas_at(Vector3(0.17, 0.0, -2.6)), 0.3), "past the timer: the full fill, got %s" % [_alphas_at(Vector3(0.17, 0.0, -2.6))])
+	check_near(_max(_alphas_at(Vector3(0.6 - Telegraph.RING_WIDTH * 0.5, 0.0, -2.1))), Telegraph.ALPHA_STRONG, "its outline at full strength", 0.006)
+	var timer := _alphas_at(Vector3(0.17, 0.0, -0.7))
+	check(timer.size() == 2 and _has(timer, 0.3), "the timer: a second fill over it, got %s" % [timer])
+	var front := Vector3(0.17, 0.0, -1.5 + Telegraph.TIMER_EDGE * 0.5)
+	var white := false
+	for surface in _mark.mesh.get_surface_count():
+		var arrays := _mark.mesh.surface_get_arrays(surface)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var colours: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		for i in range(0, points.size() - 2, 3):
+			if colours[i].r > 0.95 and colours[i].g > 0.95 and colours[i].b > 0.95 and Geometry2D.point_is_inside_triangle(
+				Vector2(front.x, front.z), Vector2(points[i].x, points[i].z), Vector2(points[i + 1].x, points[i + 1].z), Vector2(points[i + 2].x, points[i + 2].z)
+			):
+				white = true
+	check(white, "the timer's front: a white line across")
+	var on_ring := Vector3(0.0, 0.0, -3.0) + Vector3(0.9 - Telegraph.HAZARD_RING_WIDTH * 0.5, 0.0, 0.0).rotated(Vector3.UP, TAU / Telegraph.CIRCLE_SEGMENTS * 0.5)
+	check(_has(_alphas_at(on_ring), Telegraph.ALPHA_STRONG), "§2а.8 a ring round the hazard on it")
+	return true
