@@ -22,6 +22,12 @@ var path: StringName = &""
 var tier_used: Dictionary = {}
 var elite_rooms: int = 0
 var fight_rooms: int = 0
+## The run's rewards that last (rules §8а.9): the fists' bonus and the cut of the
+## drum's recharge, as shares.
+var punch: float = 0.0
+var drum_cut: float = 0.0
+## The hero's health the run's rewards added.
+var max_hp: float = 0.0
 
 
 static func start(p_seed: int) -> RunState:

@@ -1,0 +1,124 @@
+## The rewards of the tier (rules §8а.9, task 6): not in every room, simple, no
+## price. After a skirmish scrap or nothing, as often; on the flats a choice
+## after a skirmish too; after a fight and the horde a choice of two (of three
+## on the stairs); an elite room gives its module only; a rest heals.
+## In a choice: never scrap (it is only a skirmish's pay), -psychosis only from
+## REWARD psychosis_from on, and nothing past the caps of the run (the drum's
+## recharge not under 4 s, the fists not over +30 %). Two things of a choice are
+## always different.
+class_name TierRewards
+extends RefCounted
+
+const HEAL := &"heal"
+const SCRAP := &"scrap"
+const MAX_HP := &"max_hp"
+const PUNCH := &"punch"
+const PSYCHOSIS := &"psychosis"
+const DRUM := &"drum_cooldown"
+const CHOICES: Array[StringName] = [HEAL, MAX_HP, PUNCH, PSYCHOSIS, DRUM]
+const TITLES: Dictionary[StringName, String] = {
+	HEAL: "Лечение +%d",
+	SCRAP: "Лом +%d",
+	MAX_HP: "Здоровье +%d",
+	PUNCH: "Кулаки +%d %%",
+	PSYCHOSIS: "Психоз −%d",
+	DRUM: "Перезарядка −%d %%",
+}
+const TUNING: Dictionary[StringName, float] = {
+	&"reward/heal": 30.0,
+	&"reward/scrap": 10.0,
+	&"reward/max_hp": 15.0,
+	## Shares: +10 % to the fists, -10 % to the drum's recharge.
+	&"reward/punch": 0.1,
+	&"reward/psychosis": 20.0,
+	&"reward/drum_cooldown": 0.1,
+	&"reward/module_scrap": 5.0,
+	## The caps of the run (rules §8а.9).
+	&"reward/punch_max": 0.3,
+	&"reward/drum_cooldown_min": 4.0,
+	## -psychosis is offered from this much psychosis on.
+	&"reward/psychosis_from": 30.0,
+	## Rules §8а.6: scrap on the stairs, the numbers of the rewards in the vents.
+	&"path/stairs_scrap": 1.5,
+	&"path/vent_rewards": 0.7,
+}
+## The modifiers of the run's rewards are this source's (Tuning.remove_modifiers at a new run).
+const SOURCE := &"tier_rewards"
+
+
+static func tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
+static func register() -> void:
+	for key: StringName in TUNING:
+		tuned(key)
+
+
+## How many things a choice after a room of `type` on `path` has: 0 for none.
+static func choice_size(type: StringName, path: StringName) -> int:
+	match type:
+		TierPlan.FIGHT, TierPlan.HORDE:
+			return 3 if path == TierPlan.STAIRS else 2
+		TierPlan.SKIRMISH:
+			return 2 if path == TierPlan.FLATS else 0
+	return 0
+
+
+## True when a skirmish off the flats pays scrap (else nothing): as often.
+static func skirmish_pays(rng: RandomNumberGenerator) -> bool:
+	return rng.randf() < 0.5
+
+
+## What a choice may offer now: CHOICES less -psychosis under its threshold and
+## what is at its cap. `psychosis`: the hero's now; `punch`, `drum_cut`: the
+## run's bonuses so far (shares); `drum_cooldown`: the drum's recharge before them, s.
+static func candidates(psychosis: float, punch: float, drum_cut: float, drum_cooldown: float) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for kind in CHOICES:
+		if kind == PSYCHOSIS and psychosis < tuned(&"reward/psychosis_from"):
+			continue
+		if kind == PUNCH and punch >= tuned(&"reward/punch_max") - 0.0001:
+			continue
+		if kind == DRUM and drum_cooldown * (1.0 - drum_cut) <= tuned(&"reward/drum_cooldown_min") + 0.0001:
+			continue
+		out.append(kind)
+	return out
+
+
+## `count` different things drawn from `from`.
+static func draw(from: Array[StringName], count: int, rng: RandomNumberGenerator) -> Array[StringName]:
+	var bag := from.duplicate()
+	var out: Array[StringName] = []
+	while out.size() < count and not bag.is_empty():
+		out.append(bag.pop_at(rng.randi_range(0, bag.size() - 1)))
+	return out
+
+
+## How much `kind` gives on `path`: its knob, scrap x1.5 on the stairs, every
+## number x0.7 in the vents (rules §8а.6).
+static func amount(kind: StringName, path: StringName) -> float:
+	var value := tuned(StringName("reward/" + String(kind)))
+	if kind == SCRAP and path == TierPlan.STAIRS:
+		value *= tuned(&"path/stairs_scrap")
+	if path == TierPlan.VENT:
+		value *= tuned(&"path/vent_rewards")
+	return value
+
+
+## The title of a thing of a choice, with its number.
+static func title(kind: StringName, value: float) -> String:
+	var shown := value * 100.0 if kind == PUNCH or kind == DRUM else value
+	return TITLES.get(kind, "%s %d") % roundi(shown)
+
+
+## The run's fists after `punch` (a share): +punch, never past reward/punch_max.
+static func punch_after(punch: float, value: float) -> float:
+	return minf(punch + value, tuned(&"reward/punch_max"))
+
+
+## The run's cut of the drum's recharge after `drum_cut` and `value` (shares):
+## never under reward/drum_cooldown_min seconds of `drum_cooldown`.
+static func drum_cut_after(drum_cut: float, value: float, drum_cooldown: float) -> float:
+	var floor_cut := 1.0 - tuned(&"reward/drum_cooldown_min") / maxf(drum_cooldown, 0.001)
+	return clampf(drum_cut + value, 0.0, maxf(floor_cut, 0.0))

@@ -80,6 +80,12 @@ const MAIN_KEYS: Array = [
 		[&"tier/elites", "элиток"], [&"tier/forks", "развилок"], [&"tier/rest_heal", "отдых: лечение"],
 		[&"tier/count_scale", "крипов ×"], [&"path/stairs_enemies", "лестница: крипов ×"],
 		[&"path/vent_enemies", "вентиляция: крипов ×"],
+		[&"reward/heal", "награда: лечение"], [&"reward/scrap", "награда: лом"],
+		[&"reward/max_hp", "награда: +здоровье"], [&"reward/punch", "награда: +кулаки (доля)"],
+		[&"reward/psychosis", "награда: −психоз"], [&"reward/drum_cooldown", "награда: −перезарядка (доля)"],
+		[&"reward/punch_max", "кулаки: потолок"], [&"reward/drum_cooldown_min", "перезарядка: не меньше, с"],
+		[&"reward/psychosis_from", "−психоз в выборе от"], [&"reward/module_scrap", "лом за лишний модуль"],
+		[&"path/stairs_scrap", "лестница: лом ×"], [&"path/vent_rewards", "вентиляция: награды ×"],
 	]],
 	["Разрушаемость", [
 		[&"break/cover_hits", "укрытие: тяжёлых ударов"], [&"break/throw_bonus", "бросок в укрытие: урон ×"],

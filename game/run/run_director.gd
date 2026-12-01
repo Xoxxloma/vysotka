@@ -46,6 +46,12 @@ const DEFAULT_SCENES: Dictionary[StringName, PackedScene] = {
 	SHOOTER: preload("res://enemies/shooter.tscn"),
 }
 const PICKUP_SCENE := preload("res://pickups/module_pickup.tscn")
+## Rules §8а.9: a thing of a choice stands this far ahead of the hero, the
+## things of one choice this far apart.
+const REWARD_AHEAD := 2.2
+const REWARD_APART := 2.8
+const CAPTION_REWARD := "НАГРАДА: %s"
+const CAPTION_SCRAP := "ЛОМ +%d"
 ## Streams of RunState.rng(): spawn points and loot are drawn per room, the drum
 ## has one generator for the whole run.
 const STREAM_SPAWNS := 2
@@ -109,6 +115,8 @@ var _pickups: Array[ModulePickup] = []
 ## The module the install screen is about; null outside State.INSTALL.
 var _offered: ModulePickup
 var _state_before_install: State = State.FIGHT
+## The things of the room's choice (rules §8а.9).
+var _rewards: Array[RewardPickup] = []
 
 
 func _ready() -> void:
@@ -116,6 +124,7 @@ func _ready() -> void:
 	for key in TUNING:
 		_tuned(key)
 	TierPlan.register()
+	TierRewards.register()
 	Events.player_died.connect(_on_player_died)
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.boss_fell.connect(_on_boss_fell)
@@ -156,6 +165,9 @@ func bind_drum(controller: DrumController) -> void:
 ## Starts a new run in the first room of `start_level` (0: the level of `run/start_level`).
 func begin(run_seed: int, start_level: int = 0) -> void:
 	run = RunState.start(run_seed)
+	# A new run: the lasting rewards of the one before are gone (rules §8а.9).
+	_clear_reward_modifiers()
+	_drop_rewards()
 	var level := start_level if start_level > 0 else roundi(_tuned(&"run/start_level"))
 	run.level = clampi(level, 1, LevelTable.level_count())
 	if is_tier():
@@ -399,6 +411,7 @@ func _on_room_cleared() -> void:
 		if room_type() == TierPlan.BOSS:
 			_win_tier()
 			return
+		_offer_rewards()
 		_open_doors()
 		return
 	if run.level >= LevelTable.level_count() and run.room >= LevelTable.room_count():
@@ -453,6 +466,7 @@ func _on_door_entered(kind: StringName) -> void:
 		return
 	Events.door_taken.emit(kind)
 	_drop_pickups()
+	_drop_rewards()
 	if run.tier != null:
 		if TierPlan.PATHS.has(kind):
 			run.path = kind
@@ -487,6 +501,8 @@ func fork_paths(places: int) -> Array[StringName]:
 
 
 func _start_tier_room() -> void:
+	# What the room before left lying is gone with it.
+	_drop_rewards()
 	var slot: Dictionary = run.tier.rooms[run.room - 1]
 	var type: StringName = slot["type"]
 	var rng := run.rng(STREAM_TIER)
@@ -603,6 +619,129 @@ func _win_tier() -> void:
 	_waves.stop()
 	_set_state(State.VICTORY)
 	run_ended.emit(summary())
+
+
+# --- the rewards of the tier (rules §8а.9) -----------------------------------------
+
+## The things of the room's choice lying there now.
+func get_rewards() -> Array[RewardPickup]:
+	var out: Array[RewardPickup] = []
+	for pickup in _rewards:
+		if is_instance_valid(pickup):
+			out.append(pickup)
+	return out
+
+
+## A room of the tier is cleared: a skirmish off the flats pays scrap or nothing,
+## as often; a choice of two (three on the stairs) after a fight and the horde,
+## of two after a skirmish on the flats; an elite room nothing but its module.
+func _offer_rewards() -> void:
+	var type := room_type()
+	var path: StringName = _room_info.get("path", run.path)
+	var rng := run.rng(STREAM_TIER + 2)
+	var count := TierRewards.choice_size(type, path)
+	if count == 0:
+		if type == TierPlan.SKIRMISH and TierRewards.skirmish_pays(rng):
+			_give(TierRewards.SCRAP, TierRewards.amount(TierRewards.SCRAP, path))
+		return
+	var psychosis := _drum.psychosis_total() if _drum != null else 0.0
+	var kinds := TierRewards.draw(TierRewards.candidates(psychosis, run.punch, run.drum_cut, _drum_base_cooldown()), count, rng)
+	var spots := _reward_spots(kinds.size())
+	for index in kinds.size():
+		var pickup := RewardPickup.new()
+		pickup.name = "Reward%d" % index
+		pickup.reward = kinds[index]
+		pickup.amount = TierRewards.amount(kinds[index], path)
+		pickup.position = _arena.to_local(spots[index])
+		_arena.add_child(pickup)
+		pickup.taken.connect(_on_reward_taken)
+		_rewards.append(pickup)
+
+
+## Where the things of a choice stand: in a row across, ahead of the hero
+## towards the middle of the room, each on free floor (else where he stands).
+func _reward_spots(count: int) -> Array[Vector3]:
+	var here := Enemy.flat(_player.global_position)
+	var ahead := -here
+	ahead.y = 0.0
+	ahead = ahead.normalized() if ahead.length() > 0.5 else Vector3.FORWARD
+	var across := ahead.cross(Vector3.UP)
+	var out: Array[Vector3] = []
+	for index in count:
+		var side := across * (float(index) - float(count - 1) * 0.5) * REWARD_APART
+		var spot := here
+		for reach: float in [REWARD_AHEAD, REWARD_AHEAD * 0.5, 0.0]:
+			var tried := here + ahead * reach + side
+			if _arena.layout == null or _arena.layout.is_free(Vector2(tried.x, tried.z), 0.6):
+				spot = tried
+				break
+		out.append(spot)
+	return out
+
+
+func _on_reward_taken(pickup: RewardPickup) -> void:
+	if state != State.CLEARED or not _rewards.has(pickup):
+		return
+	_give(pickup.reward, pickup.amount)
+	# Taken one, the others are gone (rules §8а.9).
+	_drop_rewards()
+
+
+## The reward of `kind` worth `value` on the hero and the run.
+func _give(kind: StringName, value: float) -> void:
+	var health := _player_health()
+	var given := value
+	match kind:
+		TierRewards.HEAL:
+			_heal(value)
+		TierRewards.SCRAP:
+			given = float(roundi(value))
+			run.scrap += roundi(value)
+		TierRewards.MAX_HP:
+			# On player/max_hp: the hero follows it and heals by the gain.
+			run.max_hp += value
+		TierRewards.PUNCH:
+			var before := run.punch
+			run.punch = TierRewards.punch_after(run.punch, value)
+			given = run.punch - before
+		TierRewards.PSYCHOSIS:
+			given = _drum.relieve(value) if _drum != null else 0.0
+		TierRewards.DRUM:
+			var before_cut := run.drum_cut
+			run.drum_cut = TierRewards.drum_cut_after(run.drum_cut, value, _drum_base_cooldown())
+			given = run.drum_cut - before_cut
+	_apply_reward_modifiers()
+	var text := CAPTION_SCRAP % roundi(given) if kind == TierRewards.SCRAP else CAPTION_REWARD % TierRewards.title(kind, value)
+	Events.caption_requested.emit(text, CAPTION_KIND)
+	Events.reward_taken.emit(kind, given)
+
+
+## The lasting rewards of the run on the knobs: the fists (fists/damage_scale)
+## and the drum's recharge (drum/cooldown), as modifiers of TierRewards.SOURCE.
+func _apply_reward_modifiers() -> void:
+	_clear_reward_modifiers()
+	if run.punch > 0.0:
+		Tuning.add_modifier(TierRewards.SOURCE, &"fists/damage_scale", Tuning.Op.MUL, 1.0 + run.punch)
+	if run.drum_cut > 0.0:
+		Tuning.add_modifier(TierRewards.SOURCE, &"drum/cooldown", Tuning.Op.MUL, 1.0 - run.drum_cut)
+	if run.max_hp > 0.0:
+		Tuning.add_modifier(TierRewards.SOURCE, &"player/max_hp", Tuning.Op.ADD, run.max_hp)
+
+
+func _clear_reward_modifiers() -> void:
+	Tuning.remove_modifiers(TierRewards.SOURCE)
+
+
+## The drum's recharge before the rewards, s.
+func _drum_base_cooldown() -> float:
+	return Tuning.base(&"drum/cooldown", DrumController.TUNING[&"drum/cooldown"])
+
+
+## The player leaves the room: the things of a choice not taken are gone.
+func _drop_rewards() -> void:
+	for pickup in get_rewards():
+		pickup.queue_free()
+	_rewards.clear()
 
 
 ## Elites of the tier not killed yet: alive in the room, and one in every elite room ahead.

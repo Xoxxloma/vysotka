@@ -279,6 +279,16 @@ func add_psychosis(amount: float) -> float:
 
 
 ## The player entered a rest room. Returns how much psychosis was taken away.
+## Takes `amount` of accumulated psychosis off (a reward of the tier, rules
+## §8а.9). What was really taken.
+func relieve(amount: float) -> float:
+	if not _psychosis_on():
+		return 0.0
+	var taken := psychosis.relieve(amount)
+	_refresh_psychosis()
+	return taken
+
+
 func relieve_rest() -> float:
 	if not _psychosis_on():
 		return 0.0
