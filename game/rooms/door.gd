@@ -25,6 +25,15 @@ const GROUP := &"doors"
 const KIND_NEXT := &"next"
 const KIND_FIGHT := &"fight"
 const KIND_REST := &"rest"
+## Task 6, the forks of the tier (rules §8а.5): the ways up by the building -
+## the stairs, the ventilation, the flats (game-developer's TierPlan names the
+## paths the same). Such a doorway opens dark: what is beyond it is drawn as a
+## part of the building (DoorLook), the hint over it.
+const KIND_STAIRS := &"stairs"
+const KIND_VENT := &"vent"
+const KIND_FLATS := &"flats"
+const PATHS: Array[StringName] = [KIND_STAIRS, KIND_VENT, KIND_FLATS]
+const COLOR_WAY := Color(0.03, 0.03, 0.04)
 const WIDTH := 2.4
 const HEIGHT := 2.6
 ## How far into the room the place the player walks into reaches.
@@ -54,6 +63,9 @@ const COLORS: Dictionary[StringName, Color] = {
 	KIND_NEXT: Palette.WHITE,
 	KIND_FIGHT: Palette.WHITE,
 	KIND_REST: Palette.GREEN,
+	KIND_STAIRS: Palette.WHITE,
+	KIND_VENT: Palette.WHITE,
+	KIND_FLATS: Palette.WHITE,
 }
 
 var kind: StringName = &""
@@ -90,6 +102,11 @@ func is_open() -> bool:
 	return _open
 
 
+## True when it opens as one of the tier's ways up (§8а.5).
+func is_path() -> bool:
+	return _open and PATHS.has(kind)
+
+
 func get_label() -> String:
 	return _label.text if _open else ""
 
@@ -101,7 +118,8 @@ func get_entry_point() -> Vector3:
 
 func _show() -> void:
 	var color: Color = COLORS.get(kind, COLORS[KIND_NEXT]) if _open else COLOR_CLOSED
-	_panel_material.albedo_color = color
+	# A way of the building opens dark: the stairs, the vent, the flat beyond it.
+	_panel_material.albedo_color = COLOR_WAY if _open and PATHS.has(kind) else color
 	_label.visible = _open
 	_label.modulate = color
 	# Deferred: a door may be opened from inside a physics callback.

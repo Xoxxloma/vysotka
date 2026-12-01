@@ -52,12 +52,20 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 	layout.calm_floor = true
 	layout.shaft = Rect2() if id == BOSS else Rect2(Vector2(SHAFT_X[id], -layout.size.y * 0.5), SHAFT_SIZE)
 	layout.doors = RoomTemplates._door_places(layout)
+	if id != BOSS:
+		# Task 6 (§8а.5): a fork opens up to three ways of the building.
+		layout.doors = _three_doors(layout)
 	if mirrored:
 		_mirror(layout)
 	return layout
 
 
 const KIT_PREFIX := "kit:"
+## A doorway of a fork: half its width with its frame, the floor before it, and
+## how far from a corner it stands at least.
+const DOOR_HALF := 1.4
+const DOOR_FRONT := 2.0
+const DOOR_CORNER := 2.0
 
 
 static func _base(size: Vector2, spawn: Vector2, spawns: Array[Vector2]) -> RoomLayout:
@@ -186,9 +194,9 @@ static func _kitchen() -> RoomLayout:
 		[&"family_corner", Vector2(-12.65, -8.65), -90.0],
 		[&"sink", Vector2(12.65, 0.0), 90.0],
 		[&"junk", Vector2(12.6, 8.0), 90.0],
-		# The sinks at the far wall.
-		[&"sink", Vector2(6.0, -8.65), 0.0],
-		[&"sink", Vector2(7.3, -8.65), 0.0],
+		# The sinks by the near wall (task 6: the far one keeps a third way out).
+		[&"sink", Vector2(-4.6, 8.65), 180.0],
+		[&"sink", Vector2(-3.3, 8.65), 180.0],
 		# The barricade at the door to the corridor: the landmark of the night.
 		[&"barricade", Vector2(-12.4, 5.3), -90.0],
 		# Junk along the walls; the south one is the near curb.
@@ -253,7 +261,7 @@ static func _kitchen() -> RoomLayout:
 		{"at": Vector2(-8.6, 3.5), "size": 1.8, "kind": "debris", "yaw": 100.0},
 		{"at": Vector2(-7.0, 2.8), "size": 1.4, "kind": "debris", "yaw": 200.0},
 		# Under the sinks.
-		{"at": Vector2(6.6, -7.6), "size": 1.4, "kind": "puddle", "yaw": 60.0},
+		{"at": Vector2(-3.9, 7.6), "size": 1.4, "kind": "puddle", "yaw": 60.0},
 		# Task 5: the papers of the night under the tables and by the barricade.
 		{"at": Vector2(0.3, -3.2), "size": 1.3, "kind": "newspapers", "yaw": 25.0},
 		{"at": Vector2(-10.6, 6.6), "size": 1.2, "kind": "newspapers", "yaw": 140.0},
@@ -300,15 +308,14 @@ static func _hall() -> RoomLayout:
 		[&"chair_row", Vector2(2.0, 9.55), 180.0],
 		[&"junk", Vector2(-13.6, 1.5), -90.0],
 		[&"junk", Vector2(-13.6, -8.9), -90.0],
-		# More seats stacked by the north and east walls (rule 2).
-		[&"chair_row", Vector2(6.0, -9.55), 0.0],
+		# More seats stacked by the east wall (rule 2; the north one keeps a way out, task 6).
 		[&"chair_row", Vector2(13.55, -8.0), 90.0],
 		# The floor's club of the dive: its seat under the windows.
 		[&"dive_seat", Vector2(13.25, -3.8), 90.0],
 	])
 	_dress(layout, [
 		# Its walls: the portraits and a stand of sheets; the board round the switchboard.
-		[&"wall_portraits", Vector2(3.8, -9.98), 0.0],
+		[&"wall_portraits", Vector2(6.6, -9.98), 0.0],
 		[&"wall_stand", Vector2(-6.0, -9.98), 0.0],
 		[&"electrical", Vector2(-8.0, -9.98), 0.0],
 		# The chairs the chandelier threw about as it came down.
@@ -376,7 +383,7 @@ static func _gallery() -> RoomLayout:
 	_things(layout, [
 		# The scaffolding at the wall: covers, and niches between its bays.
 		[Rect2(-15.0, -8.0, 6.0, 1.6), SCAFFOLD, 0.0],
-		[Rect2(3.5, -8.0, 5.0, 1.6), SCAFFOLD, 0.0],
+		[Rect2(5.3, -8.0, 4.3, 1.6), SCAFFOLD, 0.0],
 		# Two towers of scaffolding out in the open: a charge runs into them, a
 		# shooter hides behind them; bearing, the brute's window (rules 2a).
 		[Rect2(-6.0, -2.5, 1.2, 1.2), SCAFFOLD, 0.0],
@@ -400,7 +407,7 @@ static func _gallery() -> RoomLayout:
 		[&"wall_pipes", Vector2(-11.0, -7.98), 0.0],
 		# The Housekeeper's eye between the doors out; the house's notice by them.
 		[&"upravdom_eye", Vector2(-1.75, -7.98), 0.0],
-		[&"wall_notice", Vector2(1.9, -7.98), 0.0],
+		[&"wall_notice", Vector2(-5.2, -7.98), 0.0],
 	])
 	layout.decor.append_array([
 		{"kind": "lamp", "at": Vector2(6.0, -6.8), "height": 2.7, "energy": 6.0, "angle": 50.0},
@@ -565,7 +572,8 @@ static func _corridor_kitchen() -> RoomLayout:
 		[Vector2(-15.0, -6.0), EntryPoint.KIND_DOOR],
 		[Vector2(-15.0, 3.5), EntryPoint.KIND_DOOR],
 		[Vector2(-5.0, -10.0), EntryPoint.KIND_VENT],
-		[Vector2(15.0, 5.5), EntryPoint.KIND_CHUTE],
+		# (Task 6: off the place of a third way out.)
+		[Vector2(15.0, 7.5), EntryPoint.KIND_CHUTE],
 	])
 	layout.floor_patches = [
 		{"rect": Rect2(-7.0, -8.5, 13.0, 9.0), "surface": "linoleum"},
@@ -735,6 +743,63 @@ static func _boss_lobby() -> RoomLayout:
 	] as Array[Dictionary])
 	layout.neon = false
 	return layout
+
+
+## Task 6 (§8а.5): the door places of a room of the tier's pool - its two of
+## RoomTemplates and a third where a doorway fits: on the same wall first, the
+## spot nearest its middle that keeps clear of the shaft, of the things by the
+## wall, of the ways in and the hazards on it and DOOR_STEP from the other doors;
+## on a side wall when the far one is full.
+static func _three_doors(layout: RoomLayout) -> PackedVector2Array:
+	var doors := layout.doors.duplicate()
+	if doors.is_empty():
+		return doors
+	var half := layout.size * 0.5
+	var walls: Array[Vector2] = [layout.inward_normal(doors[0])]
+	for normal: Vector2 in [Vector2(1.0, 0.0), Vector2(-1.0, 0.0), Vector2(0.0, 1.0), Vector2(0.0, -1.0)]:
+		# Not the wall of the way in (the near one).
+		var spawn_side := Vector2(signf(layout.player_spawn.x), 0.0) if absf(layout.player_spawn.x) > absf(layout.player_spawn.y) else Vector2(0.0, signf(layout.player_spawn.y))
+		if not walls.has(normal) and normal != -spawn_side:
+			walls.append(normal)
+	for normal in walls:
+		var along := Vector2(normal.y, -normal.x).abs()
+		var reach := (half.x if along.x > 0.5 else half.y) - DOOR_CORNER
+		var wall_point := -normal * Vector2(half.x, half.y)
+		var best := Vector2.INF
+		var offset := 0.0
+		while offset <= reach:
+			for sign: float in [1.0, -1.0]:
+				var at := wall_point + along * offset * sign
+				if best == Vector2.INF and _door_fits(layout, at, normal, doors):
+					best = at
+			offset += 0.5
+		if best != Vector2.INF:
+			doors.append(best)
+			return doors
+	return doors
+
+
+static func _door_fits(layout: RoomLayout, at: Vector2, normal: Vector2, doors: PackedVector2Array) -> bool:
+	for other in doors:
+		if other.distance_to(at) < RoomTemplates.DOOR_STEP:
+			return false
+	var along := Vector2(normal.y, -normal.x).abs()
+	var front := Rect2(at - along * DOOR_HALF, Vector2.ZERO).expand(at + along * DOOR_HALF + normal * DOOR_FRONT).expand(at - along * DOOR_HALF + normal * DOOR_FRONT)
+	if layout.has_shaft() and layout.shaft.grow(0.8).intersects(front):
+		return false
+	for rect in layout.obstacles:
+		if rect.grow(0.3).intersects(front):
+			return false
+	for drop in layout.drops:
+		if drop.intersects(front):
+			return false
+	for hatch in layout.hatches:
+		if hatch.grow(0.5).intersects(front):
+			return false
+	for point in layout.entry_points + layout.panels + layout.pipes:
+		if point.distance_to(at) < DOOR_HALF + 1.0:
+			return false
+	return true
 
 
 ## RoomTemplates' mirror, and what is laid here with it.
