@@ -159,10 +159,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/cook/boil_puddle_damage": 8.0,
 	&"boss/cook/boil_puddle_every": 0.5,
 	&"boss/cook/knives_windup": 0.5,
-	&"boss/cook/knives_count": 5.0,
-	&"boss/cook/knives_fan": 60.0,
+	&"boss/cook/knives_count": 7.0,
+	&"boss/cook/knives_fan": 70.0,
 	&"boss/cook/knives_damage": 8.0,
-	&"boss/cook/knives_speed": 14.0,
+	&"boss/cook/knives_speed": 18.0,
 	&"boss/cook/knives_recover": 0.8,
 	## Task 7 (§7а.3-4), the cleaner - heavy, rare strong blows over an area; a
 	## windup is a pair, phase 1 and `_late` for phases 2-3: the sweep of the mop
@@ -192,13 +192,21 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/cleaner/collapse_aimed": 3.0,
 	&"boss/cleaner/collapse_shadow": 0.6,
 	&"boss/cleaner/collapse_every": 0.12,
+	## A chunk from one cell of the floor to two or three: radius small or big,
+	## 2-3 big ones of them all (the author).
 	&"boss/cleaner/collapse_damage": 15.0,
-	&"boss/cleaner/collapse_radius": 0.8,
+	&"boss/cleaner/collapse_damage_big": 20.0,
+	&"boss/cleaner/collapse_radius_min": 0.5,
+	&"boss/cleaner/collapse_radius_max": 1.0,
+	&"boss/cleaner/collapse_big_radius_min": 1.2,
+	&"boss/cleaner/collapse_big_radius_max": 1.5,
+	&"boss/cleaner/collapse_big_min": 2.0,
+	&"boss/cleaner/collapse_big_max": 3.0,
 	&"boss/cleaner/collapse_block": 5.0,
 	&"boss/cleaner/charge_windup": 0.9,
 	&"boss/cleaner/charge_windup_late": 0.7,
 	&"boss/cleaner/charge_rewindup": 0.35,
-	&"boss/cleaner/charge_speed": 9.0,
+	&"boss/cleaner/charge_speed": 15.0,
 	&"boss/cleaner/charge_damage": 25.0,
 	&"boss/cleaner/charge_push": 10.0,
 	&"boss/cleaner/charge_stun": 2.0,
@@ -1172,35 +1180,70 @@ func _collapse() -> float:
 	var count := _rng.randi_range(roundi(tune(&"boss/cleaner/collapse_min")), roundi(tune(&"boss/cleaner/collapse_max")))
 	var aimed := mini(roundi(tune(&"boss/cleaner/collapse_aimed")), count)
 	var every := tune(&"boss/cleaner/collapse_every")
-	var spots := _room_spots(count - aimed, tune(&"boss/cleaner/collapse_radius"))
+	# Which are aimed - all `aimed` of them, spread evenly through the fall (the
+	# first, then every count/aimed) - and which are big (2-3 of them, at random).
+	var aims: Array[bool] = []
+	aims.resize(count)
+	aims.fill(false)
+	for k in aimed:
+		aims[floori(float(k) * float(count) / float(aimed))] = true
+	var order: Array[int] = []
 	for i in count:
-		var aim_at_hero := i % maxi(roundi(float(count) / maxf(float(aimed), 1.0)), 1) == 0 and aimed > 0
-		if aim_at_hero:
-			aimed -= 1
-		var at: Vector3 = Vector3.ZERO if aim_at_hero or spots.is_empty() else spots.pop_back()
-		_falls.append({"at": at, "aimed": aim_at_hero or at == Vector3.ZERO, "delay": every * i})
+		order.append(i)
+	for i in range(count - 1, 0, -1):
+		var j := _rng.randi_range(0, i)
+		var keep := order[i]
+		order[i] = order[j]
+		order[j] = keep
+	var big := mini(_rng.randi_range(roundi(tune(&"boss/cleaner/collapse_big_min")), roundi(tune(&"boss/cleaner/collapse_big_max"))), count)
+	var radii: Array[float] = []
+	radii.resize(count)
+	for k in count:
+		var i := order[k]
+		radii[i] = _rng.randf_range(tune(&"boss/cleaner/collapse_big_radius_min"), tune(&"boss/cleaner/collapse_big_radius_max")) if k < big 			else _rng.randf_range(tune(&"boss/cleaner/collapse_radius_min"), tune(&"boss/cleaner/collapse_radius_max"))
+	# The others over the room, each free for its own size and apart from the rest.
+	var free_radii: Array[float] = []
+	for i in count:
+		if not aims[i]:
+			free_radii.append(radii[i])
+	var spots := _room_spots(free_radii)
+	var next := 0
+	for i in count:
+		var at := Vector3.ZERO
+		if not aims[i]:
+			at = spots[next]
+			next += 1
+		var is_big := radii[i] >= tune(&"boss/cleaner/collapse_big_radius_min")
+		# A spot not found falls under the hero instead.
+		_falls.append({"at": at, "aimed": at == Vector3.ZERO, "delay": every * i, "radius": radii[i],
+			"damage": tune(&"boss/cleaner/collapse_damage_big") if is_big else tune(&"boss/cleaner/collapse_damage")})
 	return tune(&"boss/cleaner/collapse_shadow") + every * count
 
 
-## `count` free spots over the whole room.
-func _room_spots(count: int, size: float) -> Array[Vector3]:
+## A free spot over the whole room for each of `sizes` (a chunk's radius): the
+## room free around it that far, the spots as far apart as their two radii;
+## Vector3.ZERO where none was found.
+func _room_spots(sizes: Array[float]) -> Array[Vector3]:
 	var out: Array[Vector3] = []
+	out.resize(sizes.size())
+	out.fill(Vector3.ZERO)
 	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
 	if arena == null or arena.layout == null:
 		return out
 	var room := arena.layout.bounds().grow(-1.0)
-	for tries in count * 8:
-		if out.size() >= count:
-			break
-		var local := Vector2(_rng.randf_range(room.position.x, room.end.x), _rng.randf_range(room.position.y, room.end.y))
-		if not arena.layout.is_free(local, size):
-			continue
-		var spot := arena.to_global(Vector3(local.x, 0.0, local.y))
-		var apart := true
-		for other in out:
-			apart = apart and other.distance_to(spot) >= size * 2.0
-		if apart:
-			out.append(Vector3(spot.x, 0.0, spot.z))
+	for index in sizes.size():
+		for tries in 12:
+			var local := Vector2(_rng.randf_range(room.position.x, room.end.x), _rng.randf_range(room.position.y, room.end.y))
+			if not arena.layout.is_free(local, sizes[index]):
+				continue
+			var spot := arena.to_global(Vector3(local.x, 0.0, local.y))
+			spot.y = 0.0
+			var apart := true
+			for other in index:
+				apart = apart and (out[other] == Vector3.ZERO or out[other].distance_to(spot) >= sizes[other] + sizes[index])
+			if apart:
+				out[index] = spot
+				break
 	return out
 
 
@@ -1217,8 +1260,8 @@ func _tick_falls(delta: float) -> void:
 		var at: Vector3 = fall["at"]
 		if bool(fall["aimed"]) and has_live_target():
 			at = flat(target.global_position)
-		var chunk := BossChunk.new().setup(self, at, tune(&"boss/cleaner/collapse_shadow"), tune(&"boss/cleaner/collapse_damage"),
-			tune(&"boss/cleaner/collapse_radius"), tune(&"boss/cleaner/collapse_block"))
+		var chunk := BossChunk.new().setup(self, at, tune(&"boss/cleaner/collapse_shadow"), float(fall["damage"]),
+			float(fall["radius"]), tune(&"boss/cleaner/collapse_block"))
 		(room if room != null else get_parent()).add_child(chunk)
 
 
@@ -1557,8 +1600,13 @@ func _send_away() -> void:
 
 func _tick_leaving(delta: float) -> void:
 	for going in _leaving.duplicate():
-		var creep := going["creep"] as Enemy
-		if not is_instance_valid(creep) or creep.health == null or creep.health.is_dead():
+		# Checked before the cast: casting a freed one is itself an error (QA, soak).
+		var held: Variant = going["creep"]
+		if not is_instance_valid(held) or not held is Enemy:
+			_leaving.erase(going)
+			continue
+		var creep := held as Enemy
+		if creep.health == null or creep.health.is_dead():
 			_leaving.erase(going)
 			continue
 		going["left"] = float(going["left"]) - delta

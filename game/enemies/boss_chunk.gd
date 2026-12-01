@@ -13,9 +13,14 @@ const TAG := &"chunk"
 const FLOOR_Y := 0.03
 const FALL_FROM := 3.2
 const FALL_SEC := 0.15
-const SIZE := 1.0
-const HEIGHT := 0.6
-const MODEL := "rubble_pile"
+## The debris of task 5 it is: a heap for a small one, a bigger heap or a slab
+## for a big one (from BIG_FROM m of radius); it lies as a block of its footprint,
+## its height growing with it.
+const SMALL_MODELS: Array[String] = ["rubble_pile"]
+const BIG_MODELS: Array[String] = ["building_pile", "slab_collapsed"]
+const BIG_FROM := 1.1
+const FOOTPRINT := 1.6
+const HEIGHT_PER_RADIUS := 0.5
 const COLOR_DUST := Color(0.7, 0.68, 0.64, 0.5)
 const COLOR_STAND_IN := Color(0.62, 0.6, 0.56)
 const SHAKE := 0.15
@@ -71,12 +76,14 @@ func _physics_process(delta: float) -> void:
 	match _phase:
 		Phase.SHADOW:
 			_telegraph.show_circle(at, radius, clampf(_time / maxf(shadow_sec, 0.01), 0.0, 1.0))
-			if _time >= shadow_sec:
+			# It falls in the last FALL_SEC of its telegraph (the author: quicker).
+			if _time >= maxf(shadow_sec - FALL_SEC, 0.0):
 				_phase = Phase.FALLING
 				_time = 0.0
 				_piece = _make_piece()
 				add_child(_piece)
 		Phase.FALLING:
+			_telegraph.show_circle(at, radius, clampf((shadow_sec - FALL_SEC + _time) / maxf(shadow_sec, 0.01), 0.0, 1.0))
 			var share := clampf(_time / FALL_SEC, 0.0, 1.0)
 			_piece.position.y = lerpf(FALL_FROM, 0.0, share * share)
 			if _time >= FALL_SEC:
@@ -136,16 +143,16 @@ func _block() -> void:
 	body.collision_layer = Layers.WORLD
 	body.collision_mask = 0
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(SIZE, HEIGHT, SIZE)
+	shape.size = Vector3(_side(), _height(), _side())
 	var collision := CollisionShape3D.new()
 	collision.shape = shape
-	collision.position = Vector3(0.0, HEIGHT * 0.5, 0.0)
+	collision.position = Vector3(0.0, _height() * 0.5, 0.0)
 	body.add_child(collision)
 	add_child(body)
 	_arena = get_tree().get_first_node_in_group(Enemy.ARENA_GROUP) as Arena
 	if _arena != null and _arena.layout != null:
 		var local := _arena.to_local(at)
-		_rect = Rect2(Vector2(local.x, local.z) - Vector2(SIZE, SIZE) * 0.5, Vector2(SIZE, SIZE))
+		_rect = Rect2(Vector2(local.x, local.z) - Vector2(_side(), _side()) * 0.5, Vector2(_side(), _side()))
 		_arena.layout.blocks.append(_rect)
 		if _arena.nav != null:
 			_arena.nav.open(_rect)
@@ -159,28 +166,43 @@ func _unblock() -> void:
 		_rect = Rect2()
 
 
-## The debris of task 5 (a pile of rubble), a grey box while there is none.
+## The side of its footprint and its height, by its size.
+func _side() -> float:
+	return radius * FOOTPRINT
+
+
+func _height() -> float:
+	return clampf(radius * HEIGHT_PER_RADIUS, 0.25, 0.8)
+
+
+## The debris of task 5 (a heap, a slab), turned at random; a grey box while
+## there is none.
 func _make_piece() -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "Piece"
 	holder.position.y = FALL_FROM
-	var scene := ObstacleLook.scene_of(MODEL)
+	var models := BIG_MODELS if radius >= BIG_FROM else SMALL_MODELS
+	var name_of := models[absi(hash(at)) % models.size()]
+	var scene := ObstacleLook.scene_of(name_of)
 	if scene != null:
 		var model := scene.instantiate() as Node3D
-		var box := ObstacleLook.bounds_of(MODEL)
-		var scale := SIZE / maxf(maxf(box.size.x, box.size.z), 0.01)
+		var box := ObstacleLook.bounds_of(name_of)
+		var scale := minf(_side() / maxf(maxf(box.size.x, box.size.z), 0.01), _height() * 1.6 / maxf(box.size.y, 0.01))
+		var turn := Node3D.new()
+		turn.rotation.y = float(absi(hash(at * 3.0)) % 360) * PI / 180.0
 		model.scale = Vector3.ONE * scale
 		model.position = Vector3(-box.get_center().x, -box.position.y, -box.get_center().z) * scale
-		holder.add_child(model)
+		turn.add_child(model)
+		holder.add_child(turn)
 		return holder
 	var block := BoxMesh.new()
-	block.size = Vector3(SIZE, HEIGHT, SIZE)
+	block.size = Vector3(_side(), _height(), _side())
 	var grey := StandardMaterial3D.new()
 	grey.albedo_color = COLOR_STAND_IN
 	block.material = grey
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = block
-	mesh.position.y = HEIGHT * 0.5
+	mesh.position.y = _height() * 0.5
 	holder.add_child(mesh)
 	return holder
 

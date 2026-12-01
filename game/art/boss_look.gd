@@ -89,15 +89,10 @@ func _ready() -> void:
 	super._ready()
 	if not has_model() or skeleton == null:
 		return
-	_add_extra_clips()
-	var to_file := Transform3D.IDENTITY
-	var node: Node = skeleton
-	while node != null and node != model:
-		if node is Node3D:
-			to_file = (node as Node3D).transform * to_file
-		node = node.get_parent()
+	var to_file := _chain(skeleton, model)
 	_skeleton_to_file = to_file
 	_file_to_skeleton = to_file.affine_inverse()
+	_add_extra_clips()
 	var up := (_file_to_skeleton.basis * Vector3.UP).normalized()
 	var forward := (_file_to_skeleton.basis * Vector3.BACK).normalized()
 	var spread := ArmSpread.new()
@@ -295,14 +290,52 @@ func _add_extra_clips() -> void:
 			continue
 		var player := ArtModel.animation_player_of(extra)
 		if player != null and animation_player != null:
+			# A file whose armature stands otherwise than the model's (fixed_extra3:
+			# no turn, the model's -90 degrees about X): its root bone's keys are in
+			# another space - she lay down and ran off in the charge (the author).
+			var extra_skeleton := ArtModel.skeleton_of(extra)
+			var to_model := Transform3D.IDENTITY
+			if extra_skeleton != null:
+				to_model = _skeleton_to_file.affine_inverse() * _chain(extra_skeleton, extra)
 			var clips := AnimationLibrary.new()
 			for clip in player.get_animation_list():
 				var animation := player.get_animation(clip).duplicate() as Animation
 				animation.loop_mode = Animation.LOOP_NONE
+				if not to_model.is_equal_approx(Transform3D.IDENTITY):
+					_root_into(animation, to_model)
 				ArtModel.pin_hips(animation, skeleton, model, ArtModel.Pin.DRIFT)
 				clips.add_animation(clip, animation)
 			animation_player.add_animation_library(library, clips)
 		extra.free()
+
+
+## The transform from `node` up to `root` (`root`'s own not counted).
+static func _chain(node: Node, root: Node) -> Transform3D:
+	var out := Transform3D.IDENTITY
+	var at := node
+	while at != null and at != root:
+		if at is Node3D:
+			out = (at as Node3D).transform * out
+		at = at.get_parent()
+	return out
+
+
+## The keys of the skeleton's root bones in `animation` moved by `turn` (from
+## the space of another file's skeleton into the model's); the other bones are
+## local to their parents and stay.
+func _root_into(animation: Animation, turn: Transform3D) -> void:
+	var rotation := turn.basis.get_rotation_quaternion()
+	for track in animation.get_track_count():
+		var bone := skeleton.find_bone(String(animation.track_get_path(track).get_concatenated_subnames()))
+		if bone < 0 or skeleton.get_bone_parent(bone) >= 0:
+			continue
+		for key in animation.track_get_key_count(track):
+			var value: Variant = animation.track_get_key_value(track, key)
+			match animation.track_get_type(track):
+				Animation.TYPE_POSITION_3D:
+					animation.track_set_key_value(track, key, turn * (value as Vector3))
+				Animation.TYPE_ROTATION_3D:
+					animation.track_set_key_value(track, key, rotation * (value as Quaternion))
 
 
 ## The drum turned over whatever the clip does with the head: about the drum's

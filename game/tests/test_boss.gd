@@ -201,7 +201,23 @@ func test_the_cook_s_ladle_boiling_water_and_knives() -> bool:
 	check(WaterPuddle.all(boss).is_empty(), "§7а.4 the puddles go after 3 s")
 	boss.perform(Boss.KNIVES)
 	await _run(boss.tune(&"boss/cook/knives_windup") + 0.02)
-	check_eq(_player.get_tree().get_nodes_in_group(BossKnife.KNIFE_GROUP).size(), 5, "§7а.4 a fan of 5 knives")
+	var knives := _player.get_tree().get_nodes_in_group(BossKnife.KNIFE_GROUP)
+	check_eq(knives.size(), roundi(boss.tune(&"boss/cook/knives_count")), "§7а.4 a fan of 7 knives")
+	var widest := 0.0
+	for a: BossKnife in knives:
+		check_near(a.speed, boss.tune(&"boss/cook/knives_speed"), "§7а.4 at 18 m/s", 0.01)
+		for b: BossKnife in knives:
+			widest = maxf(widest, rad_to_deg(a.direction.angle_to(b.direction)))
+	check_near(widest, boss.tune(&"boss/cook/knives_fan"), "§7а.4 in a fan of 70°", 0.5)
+	if ObstacleLook.scene_of(BossKnife.MODEL) != null:
+		# The author: a knife, not an arrow - the three of the model, cut apart.
+		check_eq(BossKnife.knife_meshes().size(), 3, "the three knives of boss_knives")
+		for knife: BossKnife in knives:
+			var blade := knife.get_node_or_null(^"Blade") as MeshInstance3D
+			check(blade != null and blade.mesh != null and blade.visible, "§7а.4 the knife is a knife of the model")
+			if blade != null and blade.mesh != null:
+				var box := blade.mesh.get_aabb()
+				check(box.size.z > box.size.x * 1.5 and box.size.z > box.size.y * 3.0, "its blade along its flight, flat: %s" % box.size)
 	await _run(1.5)
 	var barrel := _player.get_tree().get_nodes_in_group(EnvTarget.GROUP)[0] as EnvTarget
 	check(barrel.is_breakable(), "§7а.2 she touches nothing of the arena")
@@ -253,6 +269,16 @@ func test_the_cleaner_s_sweep_collapse_and_charge() -> bool:
 	await _run(fall)
 	var chunks := _player.get_tree().get_nodes_in_group(BossChunk.GROUP)
 	check(chunks.size() >= 6 and chunks.size() <= 10, "§7а.4 6-10 chunks of plaster: %d" % chunks.size())
+	var big := 0
+	for chunk: BossChunk in chunks:
+		check(chunk.radius >= 0.5 - 0.001 and chunk.radius <= 1.5 + 0.001, "§7а.4 a chunk of 0.5-1.5 m: %.2f" % chunk.radius)
+		var is_big := chunk.radius >= boss.tune(&"boss/cleaner/collapse_big_radius_min")
+		big += 1 if is_big else 0
+		check_near(chunk.damage, boss.tune(&"boss/cleaner/collapse_damage_big") if is_big else boss.tune(&"boss/cleaner/collapse_damage"), "§7а.4 a big one 20, the rest 15", 0.01)
+		if ObstacleLook.scene_of("rubble_pile") != null:
+			var piece := chunk.get_node_or_null(^"Piece")
+			check(piece != null and piece.find_children("*", "MeshInstance3D", true, false).size() > 0 and piece.find_children("*", "MeshInstance3D", true, false).all(func(m: Node) -> bool: return not ((m as MeshInstance3D).mesh is BoxMesh)), "§7а.4 debris of task 5, not a box")
+	check(big >= 2 and big <= 3, "§7а.4 2-3 big ones: %d" % big)
 	check(float(_taken.get(BossChunk.TAG, 0.0)) >= boss.tune(&"boss/cleaner/collapse_damage"), "§7а.4 some aimed under the hero")
 	check(not _arena.layout.blocks.is_empty(), "§7а.4 the fallen ones lie in the way")
 	await _run(boss.tune(&"boss/cleaner/collapse_block") + 0.5)
@@ -265,6 +291,10 @@ func test_the_cleaner_s_sweep_collapse_and_charge() -> bool:
 	var charges := 0
 	var charging := false
 	var waited := 0.0
+	# The author: she was gone through the charge - its clip's file stands its
+	# armature otherwise, she lay in the floor. Her head stays at her height.
+	var lowest_head := INF
+	var head := boss.look.skeleton.find_bone("mixamorig_Head") if boss.look != null and boss.look.skeleton != null else -1
 	while waited < 5.0 and crashes[0] == 0:
 		await physics_frames(1)
 		waited += 1.0 / 60.0
@@ -273,6 +303,13 @@ func test_the_cleaner_s_sweep_collapse_and_charge() -> bool:
 		if boss.state == Boss.State.CHARGE and not charging:
 			charges += 1
 		charging = boss.state == Boss.State.CHARGE
+		if charging and head >= 0:
+			var at := boss.look.skeleton.to_global(boss.look.skeleton.get_bone_global_pose(head).origin)
+			lowest_head = minf(lowest_head, at.y - boss.global_position.y)
+			var off := Vector2(at.x - boss.global_position.x, at.z - boss.global_position.z).length()
+			check(off < 1.0, "§7а.4 her model runs with her: %.2f m off" % off)
+	if head >= 0:
+		check(lowest_head > 1.6, "§7а.4 through the charge she stands: head at %.2f m" % lowest_head)
 	check_near(float(_taken.get(Boss.CHARGE_TAG, 0.0)), boss.tune(&"boss/cleaner/charge_damage"), "§7а.4 the charge through the hero: 25", 0.01)
 	check(crashes[0] == 1 and charges == 1, "§7а.4 phase 1: one charge, then the crash: %d, %d" % [charges, crashes[0]])
 	check(boss.state == Boss.State.RECOVERY and absf(boss._state_left - boss.tune(&"boss/cleaner/charge_stun")) < 0.2, "§7а.4 stunned 2 s after it")
