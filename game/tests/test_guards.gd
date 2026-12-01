@@ -1,8 +1,8 @@
-## Task 10 (rules В§8РІ.13-14, only in the drum's loop, `drum/preset` 7): the
+## Task 10 (rules §8в.13-14, only in the drum's loop, `drum/preset` 7): the
 ## brute's armour - the fists x0.25 while it holds; broken by a shot of the drum
 ## (not a passive's own effect) or by a hazard, an edge or a pit the hero knocked
 ## it into faster than 1.5 m/s; grey plates that fly off. An elite's shield in
-## front - 120В°: the fists from the front nothing, no push; broken by a shot, a
+## front - 120°: the fists from the front nothing, no push; broken by a shot, a
 ## blow from behind or an enemy knocked into it at 6 m/s; half the elites.
 ## Outside the loop the brute and the elites are as they were.
 extends TestCase
@@ -93,8 +93,8 @@ func test_the_numbers_come_from_the_rules() -> bool:
 		&"elite/shield_arc_deg": 120.0, &"elite/shield_break_speed": 6.0,
 	}
 	for key: StringName in expected:
-		check_near(Tuning.default_of(key), expected[key], "В§8РІ.13-14 default of `%s`" % key)
-	check_eq(Guards.LOOP_PRESET, 7, "В§8РІ: the loop is the preset 7")
+		check_near(Tuning.default_of(key), expected[key], "§8в.13-14 default of `%s`" % key)
+	check_eq(Guards.LOOP_PRESET, 7, "§8в: the loop is the preset 7")
 	return true
 
 
@@ -116,23 +116,23 @@ func test_outside_the_loop_as_they_were() -> bool:
 	return true
 
 
-## В§8РІ.13: the fists x0.25 while it holds (the punch, the finisher, the strike
+## §8в.13: the fists x0.25 while it holds (the punch, the finisher, the strike
 ## out of a dash, the strong strike); a shot breaks it, a passive's wave does not.
 func test_the_armour_takes_the_fists_and_a_shot_breaks_it() -> bool:
 	_begin()
 	var brute := _enemy(BRUTE_SCENE, Vector3(0.0, 0.0, -3.0)) as Brute
 	await physics_frames(2)
 	var armor := brute.armor()
-	check(armor != null and armor.is_intact(), "В§8РІ.13 in the loop it comes armoured")
+	check(armor != null and armor.is_intact(), "§8в.13 in the loop it comes armoured")
 	check_eq(armor.plates().size(), 4, "four grey plates on it")
 	for tag: StringName in [&"", Fists.FINISHER_TAG, Fists.DASH_STRIKE_TAG, Strike.TAG]:
-		check_near(_hit(brute, 20.0, HitInfo.KIND_MELEE, tag), 5.0, "В§8РІ.13 the fists x0.25: В«%sВ»" % tag)
+		check_near(_hit(brute, 20.0, HitInfo.KIND_MELEE, tag), 5.0, "§8в.13 the fists x0.25: «%s»" % tag)
 	check_near(_hit(brute, 20.0, HitInfo.KIND_MELEE, Enemy.WALL_TAG), 20.0, "the wall's blow is no fist")
 	check_near(_hit(brute, 20.0, HitInfo.KIND_THROW), 20.0, "a throw whole")
-	check_near(_hit(brute, 10.0, HitInfo.KIND_DRUM, &"kinetic"), 10.0, "В«РљРёРЅРµС‚РёРєВ»'s wave whole")
+	check_near(_hit(brute, 10.0, HitInfo.KIND_DRUM, &"kinetic"), 10.0, "«Кинетик»'s wave whole")
 	check(armor.is_intact() and _broken.is_empty(), "a passive's wave is no shot: it holds")
 	check_near(_hit(brute, 10.0, HitInfo.KIND_DRUM, &"wave"), 10.0, "the shot's own damage whole")
-	check(not armor.is_intact(), "В§8РІ.13 a shot of the drum breaks it")
+	check(not armor.is_intact(), "§8в.13 a shot of the drum breaks it")
 	check_eq(_broken, [[brute, Guards.ARMOR, Guards.CAUSE_SHOT]], "Events.guard_broken: armour, shot")
 	check_near(_hit(brute, 10.0, HitInfo.KIND_MELEE), 10.0, "broken: the fists whole")
 	await seconds(0.2)
@@ -142,8 +142,8 @@ func test_the_armour_takes_the_fists_and_a_shot_breaks_it() -> bool:
 	return true
 
 
-## В§8РІ.13: knocked by the hero's strong strike (8 m/s) into a switchboard - the
-## armour breaks, the board does not take it (В§2.17); a push of nobody's does not.
+## §8в.13: knocked by the hero's strong strike (8 m/s) into a switchboard - the
+## armour breaks, the board does not take it (§2.17); a push of nobody's does not.
 func test_a_hazard_the_hero_knocked_it_into_breaks_the_armour() -> bool:
 	_begin()
 	_arena()
@@ -154,28 +154,33 @@ func test_a_hazard_the_hero_knocked_it_into_breaks_the_armour() -> bool:
 	var brute := _enemy(BRUTE_SCENE, Vector3(-8.0, 0.0, 0.0)) as Brute
 	_hero(Vector3(-6.2, 0.0, 0.0), Vector3.LEFT)
 	await physics_frames(3)
-	brute.global_position = Vector3(-8.0, 0.0, 0.0)
-	var other := _enemy(BRUTE_SCENE, Vector3(-8.0, 0.0, 6.0)) as Brute
-	await physics_frames(2)
-	# A push of nobody's into the board: nothing.
-	other.global_position = Vector3(-8.0, 0.0, 0.6)
-	other.apply_knockback(Vector3.LEFT * 32.0)
+	# A push of nobody's into the board (8 m/s, as the strike's): nothing.
+	brute.apply_knockback(Vector3.LEFT * 32.0)
 	await seconds(0.3)
-	check(other.armor().is_intact(), "a push not the hero's: it holds")
-	other.queue_free()
+	check(brute.knockback_velocity().is_zero_approx() and brute.global_position.x < -8.7, "control: it rode up to the board")
+	check(brute.armor().is_intact(), "§8в.13 a push not the hero's: it holds")
+	# The hero's push slower than 1.5 m/s at the board: a punch's 4 x 0.25 = 1 m/s.
+	brute.clear_knockback()
+	brute.global_position = Vector3(-8.8, 0.0, 0.0)
+	await physics_frames(2)
+	brute.hurtbox.take_hit(PlayerDamage.hit(1.0, HitInfo.KIND_MELEE, _player, Vector3.LEFT, 4.0))
+	await seconds(0.2)
+	check(brute.armor().is_intact(), "§8в.13 slower than the wall's threshold 1.5 m/s: it holds")
+	brute.clear_knockback()
+	brute.global_position = Vector3(-8.0, 0.0, 0.0)
 	await physics_frames(2)
 	var strike := _player.weapon_mount.get_node(^"Strike") as Strike
 	check(strike.try_strike(), "the strike starts")
 	await seconds(0.7)
 	Events.env_took.disconnect(on_took)
-	check(not brute.armor().is_intact(), "В§8РІ.13 knocked into the board: broken")
+	check(not brute.armor().is_intact(), "§8в.13 knocked into the board: broken")
 	check_eq(_broken, [[brute, Guards.ARMOR, Guards.CAUSE_HAZARD]], "Events.guard_broken: armour, hazard")
-	check(took.is_empty() and not brute.health.is_dead(), "В§2.17 the board does not take the brute")
+	check(took.is_empty() and not brute.health.is_dead(), "§2.17 the board does not take the brute")
 	_end()
 	return true
 
 
-## В§8РІ.13: the edge of a pit - the point of its body along the push over it.
+## §8в.13: the edge of a pit - the point of its body along the push over it.
 func test_the_edge_of_a_pit_breaks_the_armour() -> bool:
 	_begin()
 	_arena([Rect2(-10.0, -3.0, 1.2, 6.0)] as Array[Rect2])
@@ -188,7 +193,7 @@ func test_the_edge_of_a_pit_breaks_the_armour() -> bool:
 	var strike := _player.weapon_mount.get_node(^"Strike") as Strike
 	check(strike.try_strike(), "the strike starts")
 	await seconds(0.7)
-	check(not brute.armor().is_intact(), "В§8РІ.13 at the pit's edge: broken")
+	check(not brute.armor().is_intact(), "§8в.13 at the pit's edge: broken")
 	check_eq(_broken.size(), 1, "once")
 	if _broken.size() == 1:
 		check_eq(_broken[0][2], Guards.CAUSE_HAZARD, "by the hazard")
@@ -196,7 +201,7 @@ func test_the_edge_of_a_pit_breaks_the_armour() -> bool:
 	return true
 
 
-## В§8РІ.14: from the front the fists nothing and no push; from behind the blow
+## §8в.14: from the front the fists nothing and no push; from behind the blow
 ## lands and breaks it; a shot breaks it; an enemy knocked into it breaks it.
 func test_the_shield_in_front() -> bool:
 	_begin()
@@ -205,24 +210,24 @@ func test_the_shield_in_front() -> bool:
 	await physics_frames(2)
 	elite.face(Vector3.BACK)
 	var shield := elite.guard_of(EliteShield) as EliteShield
-	check(shield != null and shield.is_intact() and shield.is_shown(), "В§8РІ.14 a shield")
+	check(shield != null and shield.is_intact() and shield.is_shown(), "§8в.14 a shield")
 	var hp := elite.health.hp
 	elite.hurtbox.take_hit(PlayerDamage.hit(10.0, HitInfo.KIND_MELEE, _player, Vector3.FORWARD, 12.0, Fists.FINISHER_TAG))
-	check_eq(elite.health.hp, hp, "В§8РІ.14 a blow from the front: no damage")
+	check_eq(elite.health.hp, hp, "§8в.14 a blow from the front: no damage")
 	check(elite.knockback_velocity().is_zero_approx(), "and no push")
 	elite.hurtbox.take_hit(PlayerDamage.hit(20.0, HitInfo.KIND_MELEE, _player, Vector3.FORWARD, 16.0, Strike.TAG))
 	check_eq(elite.health.hp, hp, "the strong strike neither")
 	check_near(_hit(elite, 10.0, HitInfo.KIND_AREA), 10.0, "not a blow of the fists: whole")
 	check(shield.is_intact(), "it holds")
-	# 50В° off its facing: inside the arc of 120В°.
+	# 50° off its facing: inside the arc of 120°.
 	_player.global_position = elite.global_position + Vector3(sin(deg_to_rad(50.0)), 0.0, cos(deg_to_rad(50.0))) * 1.5
 	hp = elite.health.hp
 	elite.hurtbox.take_hit(PlayerDamage.hit(10.0, HitInfo.KIND_MELEE, _player, Vector3.ZERO, 0.0))
-	check_eq(elite.health.hp, hp, "50В° off: still the front")
+	check_eq(elite.health.hp, hp, "50° off: still the front")
 	# From behind.
 	_player.global_position = elite.global_position + Vector3(0.0, 0.0, -1.5)
 	elite.hurtbox.take_hit(PlayerDamage.hit(10.0, HitInfo.KIND_MELEE, _player, Vector3.ZERO, 0.0))
-	check_near(hp - elite.health.hp, 10.0, "В§8РІ.14 from behind the blow lands")
+	check_near(hp - elite.health.hp, 10.0, "§8в.14 from behind the blow lands")
 	check(not shield.is_intact(), "and breaks it")
 	check_eq(_broken, [[elite, Guards.SHIELD, Guards.CAUSE_BEHIND]], "Events.guard_broken: shield, behind")
 	await seconds(0.4)
@@ -242,10 +247,10 @@ func test_a_shot_or_a_knocked_enemy_breaks_the_shield() -> bool:
 	var knocked := _enemy(CREEP_SCENE, Vector3(4.0, 0.0, -2.0), true, true)
 	var creep := _enemy(CREEP_SCENE, Vector3(4.0, 0.0, 1.0))
 	await physics_frames(2)
-	check_near(_hit(shot, 10.0, HitInfo.KIND_DRUM, &"kinetic"), 10.0, "В«РљРёРЅРµС‚РёРєВ»: its damage")
+	check_near(_hit(shot, 10.0, HitInfo.KIND_DRUM, &"kinetic"), 10.0, "«Кинетик»: its damage")
 	check((shot.guard_of(EliteShield) as EliteShield).is_intact(), "but no shot: it holds")
 	_hit(shot, 10.0, HitInfo.KIND_DRUM, &"stun")
-	check(not (shot.guard_of(EliteShield) as EliteShield).is_intact(), "В§8РІ.14 a shot breaks it")
+	check(not (shot.guard_of(EliteShield) as EliteShield).is_intact(), "§8в.14 a shot breaks it")
 	# A creep knocked slower than 6 m/s: nothing; faster: broken.
 	creep.global_position = Vector3(4.0, 0.0, -0.9)
 	creep.apply_knockback(Vector3.FORWARD * 5.0)
@@ -255,13 +260,13 @@ func test_a_shot_or_a_knocked_enemy_breaks_the_shield() -> bool:
 	creep.clear_knockback()
 	creep.apply_knockback(Vector3.FORWARD * 9.0)
 	await seconds(0.2)
-	check(not (knocked.guard_of(EliteShield) as EliteShield).is_intact(), "В§8РІ.14 a creep knocked into it at 9 m/s breaks it")
+	check(not (knocked.guard_of(EliteShield) as EliteShield).is_intact(), "§8в.14 a creep knocked into it at 9 m/s breaks it")
 	check_eq(_broken, [[shot, Guards.SHIELD, Guards.CAUSE_SHOT], [knocked, Guards.SHIELD, Guards.CAUSE_KNOCKED]], "the causes")
 	_end()
 	return true
 
 
-## В§8РІ.14: half the elites, by the room's draws.
+## §8в.14: half the elites, by the room's draws.
 func test_half_the_elites_are_shielded() -> bool:
 	_begin()
 	var rng := RandomNumberGenerator.new()
@@ -270,6 +275,6 @@ func test_half_the_elites_are_shielded() -> bool:
 	for i in 1000:
 		if Guards.shield_drawn(rng):
 			shielded += 1
-	check(shielded > 450 and shielded < 550, "В§8РІ.14 elite/shield_share 0.5: %d of 1000" % shielded)
+	check(shielded > 450 and shielded < 550, "§8в.14 elite/shield_share 0.5: %d of 1000" % shielded)
 	_end()
 	return true

@@ -189,6 +189,18 @@ func test_the_windup_then_the_blow_over_the_arc() -> bool:
 	return true
 
 
+## §8в.13: the strong strike is a blow of the fists - «Карепин» (fists/damage_scale) on it too.
+func test_the_fists_upgrades_on_the_strike() -> bool:
+	_begin(true, false)
+	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -1.5))
+	await physics_frames(3)
+	Tuning.add_modifier(SOURCE, &"fists/damage_scale", Tuning.Op.ADD, 0.15)
+	await _strike_now()
+	check_near(creep.health.max_hp - creep.health.hp, 23.0, "20 x 1.15")
+	_end()
+	return true
+
+
 ## §8в.2: no drum - an uncharged strike: x0.6 (12 and 9.6 m/s) and 1.2 s before the next.
 func test_an_uncharged_strike_is_weaker_and_waits() -> bool:
 	_begin()
