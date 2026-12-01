@@ -31,8 +31,9 @@ const TICK := 1.0 / 60.0
 ## And no charge across the room (rules 7, D-040: from beyond 7 m), which a brute
 ## walking in from afar would make; the charge has its suite too.
 const LEGACY_PREFIX := "qa_legacy/"
-## The waves and the brute before D-041: wave set 1, the close circle on.
-const LEGACY_WAVES: Dictionary[StringName, float] = {&"level/waves_set": 1.0, &"brute/slam_close": 1.0}
+## The waves and the brute before D-041: wave set 1, the close circle on; the run
+## before D-043 (task 6): two levels of rooms, not the tier (`run/structure` 0).
+const LEGACY_WAVES: Dictionary[StringName, float] = {&"level/waves_set": 1.0, &"brute/slam_close": 1.0, &"run/structure": 0.0}
 const NO_PISTON := {&"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0}
 ## Every action a player can press in a fight (the host keys F1-F4 are out of scope).
 const FIGHT_ACTIONS: Array[StringName] = [
