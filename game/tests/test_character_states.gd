@@ -356,3 +356,43 @@ const SLAM_SOURCE := &"legacy_slam"
 
 func _slam_close() -> void:
 	Tuning.add_modifier(SLAM_SOURCE, &"brute/slam_close", Tuning.Op.SET, 1.0)
+
+
+## The critic's review of the run 1: the brute grabbed the hero with its arms
+## still. They rise through the grab's windup, stay up through the hold, and come
+## down with the throw in BruteLook.ARMS_DOWN_SEC; raised, each upper arm points
+## forward and up from its shoulder (ArmsRaise over the animation).
+func test_the_brute_raises_its_arms_for_the_grab() -> bool:
+	_begin()
+	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, null) as Brute
+	await physics_frames(3)
+	var look := _look(brute) as BruteLook
+	check(look != null and look.has_model() and look.arms_raise() != null, "control: the brute's model with its arms' modifier")
+	if look == null or look.arms_raise() == null:
+		return true
+	look.set_process(false)
+	brute.set_physics_process(false)
+	brute.state = Brute.State.GRAB_WINDUP
+	brute.set(&"_state_left", brute.tune(&"brute/grab_windup") * 0.5)
+	look.call(&"_raise_arms", brute, 0.0)
+	check_near(look.arms, 0.5, "half the windup: the arms half up", 0.01)
+	brute.state = Brute.State.GRAB_HOLD
+	look.call(&"_raise_arms", brute, 0.016)
+	check_near(look.arms, 1.0, "the hold: up")
+	check_near(look.arms_raise().amount, 1.0, "the modifier with them")
+	brute.state = Brute.State.RECOVERY
+	look.call(&"_raise_arms", brute, BruteLook.ARMS_DOWN_SEC * 0.5)
+	check_near(look.arms, 0.5, "the throw: halfway down in half of ARMS_DOWN_SEC", 0.01)
+	look.call(&"_raise_arms", brute, BruteLook.ARMS_DOWN_SEC)
+	check_near(look.arms, 0.0, "down")
+	# Raised all the way: the upper arms point forward and up.
+	look.arms_raise().amount = 1.0
+	await frames(3)
+	var wanted := (look.global_basis * ArmsRaise.FORWARD_UP).normalized()
+	for left: bool in [true, false]:
+		var arm := look.arms_raise().arm_direction(left)
+		check(arm.dot(wanted) > 0.95, "the %s arm forward and up: %s against %s" % ["left" if left else "right", arm, wanted])
+	look.arms_raise().amount = 0.0
+	await frames(3)
+	check(look.arms_raise().arm_direction(true).dot(wanted) < 0.8, "control: let down, the animation has it")
+	return true

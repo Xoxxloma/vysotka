@@ -37,17 +37,35 @@ const SWAY := 0.06
 ## How fast a pose follows its target outside the blows (per second).
 const FOLLOW := 12.0
 
+## The grab of the hero (the critic's review of the run 1): the arms rise
+## through the windup, stay up while he is held, and come down with the throw
+## in ARMS_DOWN_SEC (ArmsRaise over the animation).
+const ARMS_DOWN_SEC := 0.15
+
 var mode: Mode = Mode.MOVE
 ## The pose shown now (see NEUTRAL).
 var pose: Vector3 = NEUTRAL
+## How far the arms are raised now, 0..1 (the grab).
+var arms: float = 0.0
 var _mode_time: float = 0.0
 var _base_scale: Vector3 = Vector3.ONE
+var _arms_raise: ArmsRaise
 
 
 func _ready() -> void:
 	super._ready()
 	if has_model():
 		_base_scale = model.scale
+		if skeleton != null:
+			_arms_raise = ArmsRaise.new()
+			_arms_raise.name = "ArmsRaise"
+			_arms_raise.front = self
+			skeleton.add_child(_arms_raise)
+
+
+## The modifier that raises the arms; null without a model.
+func arms_raise() -> ArmsRaise:
+	return _arms_raise
 
 
 func _drive(delta: float) -> void:
@@ -60,6 +78,7 @@ func _drive(delta: float) -> void:
 		_mode_time += delta
 		_pose(brute, delta)
 		_apply_pose()
+		_raise_arms(brute, delta)
 	super._drive(delta)
 
 
@@ -122,3 +141,18 @@ func _apply_pose() -> void:
 	model.rotation.z = sin(_mode_time * 3.0) * SWAY if mode == Mode.STUN else 0.0
 	# The model looks along -Z of this node: forward is -Z.
 	model.position = Vector3(0.0, 0.0, -pose.z)
+
+
+## The arms with the grab: up through the windup (as far as it has gone), up while
+## the hero is held, down in ARMS_DOWN_SEC after.
+func _raise_arms(brute: Brute, delta: float) -> void:
+	match brute.state:
+		Brute.State.GRAB_WINDUP:
+			var total := brute.tune(&"brute/grab_windup")
+			arms = clampf(1.0 - brute.grab_left() / total, 0.0, 1.0) if total > 0.0 else 1.0
+		Brute.State.GRAB_HOLD:
+			arms = 1.0
+		_:
+			arms = move_toward(arms, 0.0, delta / ARMS_DOWN_SEC)
+	if _arms_raise != null:
+		_arms_raise.amount = arms
