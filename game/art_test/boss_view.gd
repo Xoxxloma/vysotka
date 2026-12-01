@@ -17,9 +17,14 @@ const ArtGlb := preload("res://art_test/art_glb.gd")
 
 const BOSS_DIR := "assets/characters/boss_triple/"
 ## The model and the libraries of animations on the same skeleton: name -> file.
-const LIBRARIES := {&"": "fixed.glb", &"extra": "fixed_extra.glb", &"extra2": "fixed_extra2.glb", &"extra3": "fixed_extra3.glb"}
+const LIBRARIES := {&"": "fixed.glb", &"extra": "fixed_extra.glb", &"extra2": "fixed_extra2.glb"}
+## The fingers bent into fists (the skeleton has the bones of the thumb, the middle finger and the little
+## finger): degrees at the joints 1, 2, 3, about the hand's own bending axis.
+const FIST := {"Middle": [75.0, 85.0, 60.0], "Pinky": [80.0, 85.0, 60.0], "Thumb": [25.0, 35.0, 30.0]}
 const HERO_GLB := "assets/characters/hero/fixed.glb"
 const MOP_GLB := "assets/props/tier1_workers/mop/model.glb"
+const LADLE_GLB := "assets/props/tier1_workers/boss_ladle/model.glb"
+const KEYS_GLB := "assets/props/tier1_workers/boss_keys/model.glb"
 const BOSS_HEIGHT := 2.9
 const HERO_HEIGHT := 1.8
 const HEAD := "mixamorig_Head"
@@ -33,18 +38,23 @@ const ARMS := ["mixamorig_LeftArm", "mixamorig_RightArm"]
 ## looking outwards): its axis in glTF space (x, z, metres; the model looks
 ## along +Z), where each face looks (degrees from +Z towards +X), how far its
 ## eyes are from the axis.
-const DRUM_AXIS := Vector2(-0.0211, -0.0654)
+const DRUM_AXIS := Vector2(-0.0195, -0.0735)
 const EYE_Y := 1.64
 const EYES_AT := 0.2
 const EYE_APART := 0.032
 const FACES := {
-	&"concierge": {"angle": -2.5, "name": "ВАХТЁРША", "weapon": &"keys"},
-	&"cook": {"angle": 117.5, "name": "КУХАРКА", "weapon": &"ladle"},
-	&"cleaner": {"angle": -122.5, "name": "УБОРЩИЦА", "weapon": &"mop"},
+	&"concierge": {"angle": -3.0, "name": "ВАХТЁРША", "weapon": &"keys"},
+	&"cook": {"angle": 117.0, "name": "КУХАРКА", "weapon": &"ladle"},
+	&"cleaner": {"angle": -123.0, "name": "УБОРЩИЦА", "weapon": &"mop"},
 }
 const WEAPON_NAMES := {&"keys": "связка ключей со свистком", &"ladle": "половник", &"mop": "швабра"}
 ## From the grip to the middle of a weapon, metres: where it is held from.
 const WEAPON_HALF := {&"keys": 0.0, &"ladle": 0.33, &"mop": 0.72}
+## From the grip to the far end, metres.
+const WEAPON_LENGTH := {&"keys": 0.45, &"ladle": 0.8, &"mop": 1.6}
+## While she is shocked a weapon hangs from her loose fist: this far from the vertical at least, swinging with the shocks.
+const DANGLE_MIN_DEG := 20.0
+const DANGLE_SWING_DEG := 12.0
 
 ## §7а.7, seconds.
 const SWITCH_SEC := 1.75
@@ -72,6 +82,7 @@ const VIEWS := [
 	{"distance": 6.0, "pitch": 50.0, "focus": Vector3(-0.5, 1.2, 0.0), "name": "ближе"},
 	{"distance": 3.6, "pitch": 28.0, "focus": Vector3(0.0, 2.45, 0.0), "name": "голова крупно"},
 	{"distance": 24.0, "pitch": 55.0, "focus": Vector3.ZERO, "name": "как в игре"},
+	{"distance": 1.8, "pitch": 35.0, "focus": Vector3.ZERO, "name": "рука крупно", "hand": true},
 ]
 
 ## The drum turned over whatever the animation does with the head: about the
@@ -92,6 +103,22 @@ class ViewDrumTurn:
 		var turn := Basis((pose.basis * axis).normalized(), deg_to_rad(degrees))
 		var centre := pose * pivot
 		skeleton.set_bone_global_pose(bone, Transform3D(turn * pose.basis, centre + turn * (pose.origin - centre)))
+
+
+## The fingers bent into fists over whatever the animation does with them.
+class ViewFists:
+	extends SkeletonModifier3D
+	## bone -> the axis to bend about, in the bone's own space; bone -> degrees
+	var axes: Dictionary = {}
+	var degrees: Dictionary = {}
+
+	func _process_modification() -> void:
+		var skeleton := get_skeleton()
+		if skeleton == null:
+			return
+		for bone: int in axes:
+			var bend := Quaternion(axes[bone], deg_to_rad(degrees[bone]))
+			skeleton.set_bone_pose_rotation(bone, skeleton.get_bone_pose_rotation(bone) * bend)
 
 
 ## Both upper arms a little away from the body, about the body's forward axis.
@@ -136,6 +163,11 @@ var _paused: bool = false
 var _slow: bool = false
 var _drum_deg: float = 0.0
 var _face: StringName = &"concierge"
+## The weapon hanging from the loose fist (none: "").
+var _dangling: StringName = &""
+## The weapon in the fist ("": none); the hanging one swings hard while she is shocked.
+var _in_hand: StringName = &""
+var _shocked: bool = false
 ## The grip in the right fist, in the hand bone's space: where, which way the
 ## weapon goes out of the fist, which way the palm faces.
 var _grip_at: Vector3
@@ -213,7 +245,7 @@ func _build_world() -> void:
 	_caption = _label(layer, Vector2(30.0, 24.0), 44)
 	_subcaption = _label(layer, Vector2(32.0, 84.0), 28)
 	var help := _label(layer, Vector2(32.0, 0.0), 20)
-	help.text = "Пробел — пауза · → — следующий шаг · C — камера: ближе / голова крупно / как в игре · S — замедление ×4 · Esc — выход"
+	help.text = "Пробел — пауза · → — следующий шаг · C — камера: ближе / голова крупно / как в игре / рука крупно · S — замедление ×4 · Esc — выход"
 	help.anchor_top = 1.0
 	help.anchor_bottom = 1.0
 	help.offset_top = -44.0
@@ -234,6 +266,8 @@ func _place_camera() -> void:
 	var distance: float = view["distance"]
 	var pitch := deg_to_rad(float(view["pitch"]))
 	var focus: Vector3 = view["focus"]
+	if view.get("hand", false) and _skeleton != null:
+		focus = _attach(HAND).global_position
 	_camera.position = focus + Vector3(0.0, sin(pitch), cos(pitch)) * distance
 	_camera.look_at(focus, Vector3.UP)
 
@@ -278,6 +312,7 @@ func _build_boss() -> void:
 	for arm: String in ARMS:
 		_spread.bones.append(_skeleton.find_bone(arm))
 	_skeleton.add_child(_spread)
+	_build_fists()
 	var head := _skeleton.find_bone(HEAD)
 	var head_rest := _skeleton.get_bone_global_rest(head)
 	_drum = ViewDrumTurn.new()
@@ -310,6 +345,39 @@ func _build_boss() -> void:
 	_find_grip(root_to_skeleton)
 	_build_weapons()
 	_show_face(&"concierge")
+
+
+## Fists of both hands: each finger bends towards the palm. The palm is where
+## the fingers close to: across the line from the little finger to the thumb
+## (mirrored for the left hand).
+func _build_fists() -> void:
+	var fists := ViewFists.new()
+	for hand_side in ["Right", "Left"]:
+		var prefix := "mixamorig_%sHand" % hand_side
+		var hand := _skeleton.find_bone(prefix)
+		var middle := _skeleton.find_bone(prefix + "Middle1")
+		var thumb := _skeleton.find_bone(prefix + "Thumb1")
+		var pinky := _skeleton.find_bone(prefix + "Pinky1")
+		if hand < 0 or middle < 0 or thumb < 0 or pinky < 0:
+			push_warning("boss view: no finger bones, no fists")
+			return
+		var at := func(bone: int) -> Vector3: return _skeleton.get_bone_global_rest(bone).origin
+		var fingers: Vector3 = (at.call(middle) - at.call(hand)).normalized()
+		var across: Vector3 = at.call(thumb) - at.call(pinky)
+		across = (across - fingers * across.dot(fingers)).normalized()
+		var palm := fingers.cross(across) * (1.0 if hand_side == "Right" else -1.0)
+		var bend_axis := palm.cross(fingers).normalized()
+		for finger: String in FIST:
+			var axis := -palm if finger == "Thumb" else bend_axis
+			if hand_side == "Left" and finger == "Thumb":
+				axis = -axis
+			for joint in 3:
+				var bone := _skeleton.find_bone("%s%s%d" % [prefix, finger, joint + 1])
+				if bone < 0:
+					continue
+				fists.axes[bone] = (_skeleton.get_bone_global_rest(bone).basis.inverse() * axis).normalized()
+				fists.degrees[bone] = FIST[finger][joint]
+	_skeleton.add_child(fists)
 
 
 ## The first animation whose name holds `key` (the libraries: "extra/...").
@@ -362,6 +430,44 @@ func _build_weapons() -> void:
 	metal.metallic = 0.6
 	metal.roughness = 0.45
 	var ladle := Node3D.new()
+	var ladle_model := _held_model(LADLE_GLB, 0.8, true, 0.05)
+	if ladle_model != null:
+		ladle.add_child(ladle_model)
+	_weapons[&"ladle"] = ladle
+	var keys := Node3D.new()
+	var keys_model := _held_model(KEYS_GLB, 0.45, false, 0.04)
+	if keys_model != null:
+		keys.add_child(keys_model)
+	_weapons[&"keys"] = keys
+	if ladle_model == null:
+		_stand_in_ladle(ladle, metal)
+	if keys_model == null:
+		_stand_in_keys(keys, metal)
+	_build_mop(metal)
+	for weapon: StringName in _weapons:
+		ArtToon.attach(_weapons[weapon])
+
+
+## A model of the props held at one end: scaled to `length` metres along its
+## height; `flip` turns it over (its head was down), the grip `from_top` metres
+## below the top end, the rest going out along +Y (or, not flipped, hanging along -Y).
+func _held_model(path: String, length: float, flip: bool, from_top: float) -> Node3D:
+	var model := ArtGlb.load_glb(ArtGlb.asset_path(path))
+	if model == null:
+		return null
+	var box := ArtGlb.bounds(model)
+	var s := length / maxf(box.size.y, 0.01)
+	model.scale = Vector3.ONE * s
+	var centre := box.get_center()
+	if flip:
+		model.rotation_degrees = Vector3(180.0, 0.0, 0.0)
+		model.position = Vector3(-centre.x * s, box.end.y * s - from_top, centre.z * s)
+	else:
+		model.position = Vector3(-centre.x * s, from_top - box.end.y * s, -centre.z * s)
+	return model
+
+
+func _stand_in_ladle(ladle: Node3D, metal: Material) -> void:
 	ladle.add_child(_piece(_cylinder(0.022, 0.75), metal, Vector3(0.0, 0.3, 0.0)))
 	var bowl := SphereMesh.new()
 	bowl.radius = 0.15
@@ -370,8 +476,9 @@ func _build_weapons() -> void:
 	var bowl_piece := _piece(bowl, metal, Vector3(0.0, 0.72, 0.0))
 	bowl_piece.rotation_degrees = Vector3(90.0, 0.0, 0.0)
 	ladle.add_child(bowl_piece)
-	_weapons[&"ladle"] = ladle
-	var keys := Node3D.new()
+
+
+func _stand_in_keys(keys: Node3D, metal: Material) -> void:
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.1
 	ring.outer_radius = 0.125
@@ -387,7 +494,9 @@ func _build_weapons() -> void:
 	var whistle := _piece(_cylinder(0.025, 0.09), metal, Vector3(0.14, -0.24, 0.0))
 	whistle.rotation_degrees = Vector3(0.0, 0.0, 90.0)
 	keys.add_child(whistle)
-	_weapons[&"keys"] = keys
+
+
+func _build_mop(metal: Material) -> void:
 	var mop_holder := Node3D.new()
 	var mop := ArtGlb.load_glb(ArtGlb.asset_path(MOP_GLB))
 	if mop != null:
@@ -402,8 +511,6 @@ func _build_weapons() -> void:
 	else:
 		mop_holder.add_child(_piece(_cylinder(0.025, 1.7), metal, Vector3(0.0, 0.73, 0.0)))
 	_weapons[&"mop"] = mop_holder
-	for weapon: StringName in _weapons:
-		ArtToon.attach(_weapons[weapon])
 
 
 func _cylinder(radius: float, length: float) -> CylinderMesh:
@@ -452,6 +559,46 @@ func _put_weapon(weapon: StringName, in_hand: bool) -> void:
 			_:
 				at = Vector3(-0.25, 0.02, 0.06)
 	root.transform = Transform3D(basis.scaled(Vector3.ONE * unscale), at)
+	if in_hand:
+		_in_hand = weapon
+	elif _in_hand == weapon:
+		_in_hand = &""
+
+
+## `weapon` hangs from the loose fist (she is shocked), or ("") every weapon
+## back in a firm grip.
+func _hold(weapon: StringName, shocked: bool = true) -> void:
+	if _dangling != &"" and _dangling != weapon:
+		_put_weapon(_dangling, true)
+	_dangling = weapon
+	_shocked = shocked and weapon != &""
+	if weapon == &"":
+		return
+	var root: Node3D = _weapons[weapon]
+	if root.get_parent() != self:
+		root.get_parent().remove_child(root)
+		add_child(root)
+	_dangle()
+
+
+## The hanging weapon follows the fist: down and a little outwards, off the
+## body, never through the floor, swinging with the shocks.
+func _dangle() -> void:
+	if _dangling == &"":
+		return
+	var root: Node3D = _weapons[_dangling]
+	var fist := _attach(HAND).global_transform * _grip_at
+	var outward := Vector3(fist.x - _boss_root.global_position.x, 0.0, fist.z - _boss_root.global_position.z)
+	outward = outward.normalized() if outward.length() > 0.01 else Vector3.LEFT
+	var length: float = WEAPON_LENGTH[_dangling]
+	var least := DANGLE_MIN_DEG if _shocked else 3.0
+	var lean := maxf(least, rad_to_deg(acos(clampf((fist.y - 0.05) / length, -1.0, 1.0))))
+	lean += DANGLE_SWING_DEG * sin(_step_time * 23.0) * sin(_step_time * 7.0) if _shocked else 4.0 * sin(_step_time * 2.5)
+	var y := (Vector3.DOWN * cos(deg_to_rad(lean)) + outward * sin(deg_to_rad(lean))).normalized()
+	if _dangling == &"keys":
+		y = -y
+	var x := y.cross(Vector3.UP).normalized() if absf(y.y) < 0.99 else Vector3.RIGHT
+	root.global_transform = Transform3D(Basis(x, y, x.cross(y)), fist)
 
 
 func _show_face(face: StringName) -> void:
@@ -509,7 +656,8 @@ func _build_steps() -> void:
 			_steps.append({"kind": "move", "face": face, "anim": move[0], "sec": 0.0, "text": move[1], "shots": [0.35, 0.65]})
 		if face == &"cleaner":
 			_steps.append({"kind": "move", "face": face, "anim": "Hit_Reaction", "sec": 0.0, "text": "удар по ней", "shots": [0.4]})
-			_steps.append({"kind": "move", "face": face, "anim": "Electrocution", "sec": 0.0, "text": "оглушена: аугментацию бьёт током", "shots": [0.3, 0.6]})
+			_steps.append({"kind": "move", "face": face, "anim": "Electrocution", "sec": 0.0, "text": "оглушена: аугментацию бьёт током", "shots": [0.2, 0.4, 0.6, 0.8],
+				"dangle": true})
 		if i < order.size() - 1:
 			_steps.append({"kind": "switch", "face": face, "to": order[i + 1], "sec": SWITCH_SEC,
 				"shots": [0.15, 0.5, 0.75, 0.95, 1.1, 1.25, 1.6]})
@@ -527,16 +675,19 @@ func _next_step() -> void:
 	_step_time = 0.0
 	var step := _steps[_step]
 	if not _shots_dir.is_empty():
-		_view = 1 if step["kind"] != "move" else 0
+		_view = 1 if step["kind"] != "move" else (3 if step.get("dangle", false) or step["text"] == "покой" else 0)
 		_place_camera()
 	_shot_times = (step.get("shots", []) as Array).duplicate()
 	var face: StringName = step["face"]
 	var info: Dictionary = FACES[face]
 	_spread.amount = 1.0
+	_hold(&"")
 	match step["kind"]:
 		"move":
 			if _face != face:
 				_show_face(face)
+			if step.get("dangle", false):
+				_hold(FACES[face]["weapon"])
 			var anim := _anim(step["anim"])
 			_player.play(anim, 0.2)
 			if float(step["sec"]) <= 0.0:
@@ -550,6 +701,7 @@ func _next_step() -> void:
 			step["to_deg"] = _drum_deg + wrapf(_drum_for(to) - _drum_deg, -360.0, 0.0)
 			_player.play(_anim("Head_Hold"), 0.15)
 			_spread.amount = 0.0
+			_hold(FACES[face]["weapon"])
 			_caption.text = "СМЕНА ЛИЧНОСТИ: %s → %s" % [info["name"], FACES[to]["name"]]
 			_subcaption.text = "сбой 1.75 с: барабан дёргается, поворот на 120°, глаза, оружие"
 		"finale":
@@ -571,6 +723,11 @@ func _process(delta: float) -> void:
 		"finale":
 			_run_finale(step)
 	_drum.degrees = _drum_deg
+	if _dangling == &"" and _in_hand == &"keys":
+		_hold(&"keys", false)
+	_dangle()
+	if VIEWS[_view].get("hand", false):
+		_place_camera()
 	# a move's frames are shares of its length; a switch's and the finale's are seconds
 	if not _shot_times.is_empty():
 		var shot_at := float(_shot_times[0]) * (float(step["sec"]) if step["kind"] == "move" else 1.0)
@@ -609,15 +766,19 @@ func _run_switch(step: Dictionary) -> void:
 		step["shaking"] = true
 		_player.play(_anim("Electrocution"), 0.2)
 		_spread.amount = 1.0
+		_hold(FACES[face]["weapon"])
 	if t >= SWAP_OUT and not step.get("swapped_out", false):
 		step["swapped_out"] = true
+		_hold(&"")
 		_put_weapon(FACES[face]["weapon"], false)
 	if t >= SWAP_IN and not step.get("swapped_in", false):
 		step["swapped_in"] = true
 		_put_weapon(FACES[next]["weapon"], true)
+		_hold(FACES[next]["weapon"])
 		_face = next
 	if t >= STRAIGHTEN_AT and not step.get("straightened", false):
 		step["straightened"] = true
+		_hold(&"")
 		_player.play(_anim("Angry_Ground_Stomp"), 0.15)
 
 

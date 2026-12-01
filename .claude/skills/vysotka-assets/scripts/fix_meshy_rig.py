@@ -144,6 +144,8 @@ def main():
     ap.add_argument('--keep-parts', action='store_true', help='не делать отдельные куски жёсткими')
     ap.add_argument('--backpack', action='store_true',
                     help='баллон или ранец за спиной едет с грудью целиком (персонаж смотрит в +Z)')
+    ap.add_argument('--fingers', action='store_true',
+                    help='скелет с костями пальцев (rig --fingers): кисть не делать жёсткой, пальцы сжимает код')
     ap.add_argument('--drum-head', action='store_true',
                     help='голова-барабан (босс Трёхликая): всё в цилиндре головы выше подбородка едет с костью '
                          'головы целиком, чтобы код мог повернуть её на 120° без растяжки; ниже — переход к шее')
@@ -198,7 +200,7 @@ def main():
         fists = {}
         for s in ['Right', 'Left']:
             fa, h = bone[s]['ForeArm'], bone[s]['Hand']
-            if fa is None or h is None: continue
+            if fa is None or h is None or a.fingers: continue
             d = jp[h] - jp[fa]; d /= np.linalg.norm(d)
             Q = P[body] - jp[h]; t = Q @ d
             rad = np.linalg.norm(Q - np.outer(t, d), axis=1)
