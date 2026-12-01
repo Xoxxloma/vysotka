@@ -69,6 +69,7 @@ const MAIN_KEYS: Array = [
 		[&"drum/preset", "пресет"], [&"drum/cooldown", "перезарядка"], [&"drum/empty_mode", "пустая камора"],
 		[&"drum/skip_lock", "пропуск: пауза героя"], [&"drum/spin_cooldown", "прокрутка: перезарядка"],
 		[&"drum/peek", "подсматривание"], [&"drum/misfire_per_strong", "осечка за сильный модуль"],
+		[&"drum/arm_scale", "барабан на руке: размер"], [&"drum/arm_glow", "барабан на руке: свет камор"],
 	]],
 ]
 

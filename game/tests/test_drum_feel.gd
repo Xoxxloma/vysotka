@@ -15,6 +15,8 @@ var _controller: DrumController
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.set_value(&"drum/preset", 1.0)
+	for key: StringName in DrumArm.TUNING:
+		Tuning.set_value(key, DrumArm.TUNING[key])
 
 
 func _stage(preset: int) -> void:
@@ -205,4 +207,53 @@ func test_the_click_the_shot_the_dry_misfire_and_the_glitch_sound_their_own() ->
 	Events.drum_fired.emit({"outcome": Drum.OUT_GLITCH, "module": &"", "chamber": 6})
 	for sound in names:
 		check_eq(audio.play_count(sound), 1, "`%s` played once" % sound)
+	return true
+
+
+## The author's knobs for the drum on the forearm (F1 «Главное» -> Барабан; from
+## the game's camera it read as a bracelet): drum/arm_scale its size, drum/arm_glow
+## its chambers lit teal while the drum is ready and dark through its recharge,
+## the cursed one violet still. At their defaults (1, 0) it is as it was.
+func test_the_drum_on_the_forearm_grows_and_lights_by_its_knobs() -> bool:
+	_stage(3)
+	var arm := DrumArm.attach(_player, _controller)
+	await frames(3)
+	var barrel := arm.get_node(^"Barrel") as Node3D
+	var black := _controller.drum.black_chamber()
+	var plain := 0 if black != 0 else 1
+	var chamber := barrel.get_node(NodePath("Chamber%d" % plain)) as MeshInstance3D
+	_ready_now()
+	await frames(2)
+	check_near(Tuning.f(&"drum/arm_scale", -1.0), 1.0, "its size: 1 by default")
+	check_near(Tuning.f(&"drum/arm_glow", -1.0), 0.0, "its light: 0 by default")
+	check(barrel.scale.is_equal_approx(Vector3.ONE), "as it was")
+	check(not arm.is_lit(), "ready, unlit at 0")
+	var dark := chamber.material_override as StandardMaterial3D
+	check(dark != null and not dark.emission_enabled and dark.albedo_color.is_equal_approx(DrumArm.COLOR_CHAMBER), "its chambers dark, as they were")
+	Tuning.set_value(&"drum/arm_scale", 1.8)
+	Tuning.set_value(&"drum/arm_glow", 1.0)
+	await frames(2)
+	check(barrel.scale.is_equal_approx(Vector3.ONE * 1.8), "1.8 times as big: %s" % barrel.scale)
+	check(arm.is_lit(), "lit while the drum is ready")
+	var lit := chamber.material_override as StandardMaterial3D
+	check(lit != null and lit.emission_enabled and lit.emission_energy_multiplier >= DrumArm.LIT_ENERGY - 0.01, "its chambers glow")
+	check(lit != null and lit.emission.is_equal_approx(Palette.HERO) and lit.albedo_color.is_equal_approx(Palette.HERO), "in his teal")
+	if black >= 0:
+		var cursed := barrel.get_node(NodePath("Chamber%d" % black)) as MeshInstance3D
+		var violet := cursed.material_override as StandardMaterial3D
+		check(violet != null and violet.albedo_color.is_equal_approx(Palette.GLITCH), "the cursed one violet still")
+	_controller.fire()
+	await frames(2)
+	check(not _controller.is_ready(), "control: the drum recharges")
+	check(not arm.is_lit() and chamber.material_override == dark, "dark through its recharge")
+	_ready_now()
+	await frames(2)
+	check(arm.is_lit() and chamber.material_override == lit, "lit again when it is ready")
+	Tuning.set_value(&"drum/arm_glow", 0.5)
+	await frames(1)
+	check_near(lit.emission_energy_multiplier, DrumArm.LIT_ENERGY * 0.5, "half the knob, half the light", 0.01)
+	Tuning.set_value(&"drum/arm_scale", 1.0)
+	Tuning.set_value(&"drum/arm_glow", 0.0)
+	await frames(2)
+	check(barrel.scale.is_equal_approx(Vector3.ONE) and not arm.is_lit() and chamber.material_override == dark, "back at the defaults: as it was")
 	return true

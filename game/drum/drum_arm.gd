@@ -21,6 +21,18 @@ const COLOR_CHAMBER := Color(0.04, 0.06, 0.07)
 const COLOR_CURSED := Palette.GLITCH
 ## Frames to wait for the hero's model before the drum goes on his side.
 const MODEL_WAIT_FRAMES := 30
+## The author's knobs (F1 «Главное» -> Барабан): from the game's camera the drum
+## reads as a bracelet. drum/arm_scale: its size (1 as it is); drum/arm_glow: its
+## chambers lit teal while the drum is ready, dark through its recharge (0 never,
+## 1 full; the cursed one keeps its violet).
+const TUNING: Dictionary[StringName, float] = {
+	&"drum/arm_scale": 1.0,
+	&"drum/arm_glow": 0.0,
+}
+const SCALE_MIN := 0.25
+const SCALE_MAX := 4.0
+## The chambers lit at drum/arm_glow 1: their emission.
+const LIT_ENERGY := 4.0
 
 var _controller: DrumController
 var _player: Node3D
@@ -30,6 +42,10 @@ var _turner := DrumTurn.new()
 var _count: int = 0
 var _waited: int = 0
 var _last_fired: int = -1
+var _dark: StandardMaterial3D
+var _lit: StandardMaterial3D
+var _glow: float = -1.0
+var _lit_now: bool = false
 
 
 ## The drum of `controller` on `player`'s forearm. Returns the node; it finds the
@@ -58,6 +74,10 @@ func _ready() -> void:
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_barrel.add_child(body)
 	position = ARM_OFFSET
+	for key: StringName in TUNING:
+		Tuning.f(key, TUNING[key])
+	_dark = _material(COLOR_CHAMBER, 0.0)
+	_lit = _material(COLOR_BODY, LIT_ENERGY)
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.drum_spun.connect(_on_drum_spun)
 	Events.drum_changed.connect(_refresh)
@@ -70,6 +90,37 @@ func _process(delta: float) -> void:
 		_to_forearm()
 	if _turner.advance(delta):
 		_show_turn()
+	_apply_knobs()
+
+
+## The size of the drum and its chambers' light, after the knobs and the drum now.
+func _apply_knobs() -> void:
+	var size := clampf(Tuning.f(&"drum/arm_scale", TUNING[&"drum/arm_scale"]), SCALE_MIN, SCALE_MAX)
+	_barrel.scale = Vector3.ONE * size
+	var glow := clampf(Tuning.f(&"drum/arm_glow", TUNING[&"drum/arm_glow"]), 0.0, 1.0)
+	if glow != _glow:
+		_glow = glow
+		_lit.albedo_color = COLOR_CHAMBER.lerp(COLOR_BODY, glow)
+		_lit.emission = COLOR_BODY
+		_lit.emission_energy_multiplier = LIT_ENERGY * glow
+	var lit := glow > 0.0 and is_instance_valid(_controller) and _controller.is_ready()
+	if lit != _lit_now:
+		_lit_now = lit
+		_light_chambers()
+
+
+## True while its chambers are lit (drum/arm_glow above 0 and the drum ready).
+func is_lit() -> bool:
+	return _lit_now
+
+
+## The chambers' material: lit or dark; the cursed one keeps its own.
+func _light_chambers() -> void:
+	if not is_instance_valid(_controller):
+		return
+	for i in _chambers.size():
+		if i != _controller.drum.black_chamber():
+			_chambers[i].material_override = _lit if _lit_now else _dark
 
 
 ## The bone the drum sits on; empty while it hangs on a hero with no model.
@@ -134,7 +185,7 @@ func _build_chambers(count: int) -> void:
 		mesh.name = "Chamber%d" % i
 		mesh.mesh = dot
 		var cursed := i == _controller.drum.black_chamber()
-		mesh.material_override = _material(COLOR_CURSED if cursed else COLOR_CHAMBER, 1.2 if cursed else 0.0)
+		mesh.material_override = _material(COLOR_CURSED, 1.2) if cursed else (_lit if _lit_now else _dark)
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var angle := TAU * i / count
 		mesh.position = Vector3(sin(angle), 0.0, cos(angle)) * RADIUS
