@@ -29,6 +29,18 @@ const ALLOWED: Dictionary[StringName, Array] = {
 	VIOLET: [&"drum_black", &"psychosis", &"glitch", &"caption:glitch"],
 	GOLD: [&"elite", &"caption:elite"],
 }
+## Rules 7 as task 6 changed them (D-043): no gold; the elite and its caption red.
+const ALLOWED_TASK_6: Dictionary[StringName, Array] = {
+	RED: [&"enemy", &"elite", &"health", &"danger", &"caption:elite"],
+	TEAL: [&"hero", &"hero_effect", &"drum", &"dash", &"grab", &"caption:module"],
+	VIOLET: [&"drum_black", &"psychosis", &"glitch", &"caption:glitch"],
+	GOLD: [],
+}
+
+
+## Who may wear each signal: rules 7 of task 6 once its code is in (elite/damage_scale).
+func allowed() -> Dictionary[StringName, Array]:
+	return ALLOWED_TASK_6 if code_holds("&\"elite/damage_scale\":") else ALLOWED
 
 ## The look of a character (D-037), or null.
 static func look_of(character: Node) -> CharacterVisual:
@@ -164,15 +176,19 @@ func _owners_scene(models: float) -> void:
 	check(_signals(fight, creep, "Telegraph", "vertex").has(RED), "§10.8 the creep's windup on the floor is red")
 	check(_signals(fight, brute, "Telegraph", "vertex").has(RED), "§10.8 the brute's slam circle is red")
 	check(_signals(fight, marked, "SpawnMark").has(RED), "§10.8 the spawn mark of an enemy is red")
-	var gilded := false
+	# Rules 7 as task 6 changed them (D-043), once the code is in (elite/damage_scale):
+	# no gold; the elite is red, its glow brighter, its spot a bigger, deeper red.
+	var task_6 := code_holds("&\"elite/damage_scale\":")
+	var marked_elite := false
 	for enemy in waves.get_enemies():
 		if (enemy as Enemy).is_elite:
-			gilded = gilded or _signals(fight, enemy, "").has(GOLD)
-	check(gilded, "§7/§10.8 the elite is gold")
+			marked_elite = marked_elite or _signals(fight, enemy, "").has(RED if task_6 else GOLD)
+	check(marked_elite, "§7 (task 6) the elite is red, no gold" if task_6 else "§7/§10.8 the elite is gold")
 	var stripe := gilded_creep.get_node_or_null(^"Visual/Augmentation") as Node3D
 	if has_model(gilded_creep):
-		check_eq(_signals(fight, gilded_creep, "", "spot"), [GOLD] as Array[StringName], "§10.8 the elite on a model wears the gold spot")
-		check(stripe == null or not stripe.is_visible_in_tree(), "§10.8 the elite on a model has no stripe of augmentation")
+		check_eq(_signals(fight, gilded_creep, "", "spot"), [RED if task_6 else GOLD] as Array[StringName], "§7 (task 6) the elite on a model wears a red spot" if task_6 else "§10.8 the elite on a model wears the gold spot")
+		if not task_6:
+			check(stripe == null or not stripe.is_visible_in_tree(), "§10.8 the elite on a model has no stripe of augmentation")
 	else:
 		check(stripe != null and stripe.is_visible_in_tree(), "§7/§10.8 the elite capsule has its stripe of augmentation")
 	check(_signals(fight, player, "AimPivot").has(TEAL), "§10.8 the hero's aim is teal")
@@ -407,7 +423,7 @@ func _scan(state: String) -> Array[Dictionary]:
 		var signal_name := signal_of(sample["color"])
 		if signal_name == &"":
 			continue
-		if not ALLOWED[signal_name].has(sample["owner"]):
+		if not allowed()[signal_name].has(sample["owner"]):
 			var line := "%s: %s %s on %s (%s %s)" % [state, signal_name, sample["source"], sample["path"], sample["owner"], sample["color"]]
 			if not _wrong.has(line):
 				_wrong.append(line)

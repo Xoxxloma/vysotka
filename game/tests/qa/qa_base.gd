@@ -139,7 +139,8 @@ const RULES: Dictionary[StringName, float] = {
 	&"support/beam_cooldown": 1.5,
 	&"support/interrupt_stun": 0.5,
 	&"elite/hp_scale": 2.0,
-	&"elite/size_scale": 1.15,
+	## Rules 7 as task 6 changed it (D-043): x1.2 (was 1.15).
+	&"elite/size_scale": 1.2,
 	&"wave/timeout": 45.0,
 	&"wave/spawn_telegraph": 0.7,
 	&"mod/wave_radius": 4.5,
