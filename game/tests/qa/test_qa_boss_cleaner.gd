@@ -3,8 +3,10 @@
 ## and a push of 12 m/s, a window of 0.8 s after it; then 2-3 wet zones of 1.5 m - 6
 ## a second and the hero x0.6 slower in one - that live till her switch. The
 ## collapse: a windup of 0.9 / 0.8, 6-10 pieces of plaster, 3 of them at the hero, a
-## shadow 0.6 s before, 15 in 0.8 m, a fallen piece an obstacle for 5 s. The general
-## cleaning: a windup of 0.9 / 0.7, 9 m/s across the arena, 25 and a push to all in
+## shadow 0.6 s before; (4a3fc8f, the author's playtest) pieces of 0.5-1.5 m, 2-3 of
+## them big, 15 a piece and 20 a big one, the fall the last 0.15 s of the shadow; a
+## fallen piece an obstacle for 5 s. The general cleaning: a windup of 0.9 / 0.7,
+## (4a3fc8f) 15 m/s across the arena, 25 and a push to all in
 ## the way; into a wall, a column or a fallen piece - stunned 2 s; twice in a row in
 ## phases 2 and 3. Her speed 0.6 of the hero's.
 ##
@@ -65,9 +67,11 @@ func test_her_numbers_are_the_rules() -> bool:
 		[&"boss/cleaner/wet_radius", 1.5], [&"boss/cleaner/wet_damage", 6.0], [&"boss/cleaner/wet_every", 1.0],
 		[&"boss/cleaner/wet_slow", 0.6], [&"boss/cleaner/wet_cap", 6.0], [&"boss/cleaner/collapse_windup", 0.9], [&"boss/cleaner/collapse_windup_late", 0.8],
 		[&"boss/cleaner/collapse_min", 6.0], [&"boss/cleaner/collapse_max", 10.0], [&"boss/cleaner/collapse_aimed", 3.0],
-		[&"boss/cleaner/collapse_shadow", 0.6], [&"boss/cleaner/collapse_damage", 15.0], [&"boss/cleaner/collapse_radius", 0.8],
+		[&"boss/cleaner/collapse_shadow", 0.6], [&"boss/cleaner/collapse_damage", 15.0], [&"boss/cleaner/collapse_damage_big", 20.0],
+		[&"boss/cleaner/collapse_radius_min", 0.5], [&"boss/cleaner/collapse_big_radius_max", 1.5],
+		[&"boss/cleaner/collapse_big_min", 2.0], [&"boss/cleaner/collapse_big_max", 3.0],
 		[&"boss/cleaner/collapse_block", 5.0], [&"boss/cleaner/charge_windup", 0.9], [&"boss/cleaner/charge_windup_late", 0.7],
-		[&"boss/cleaner/charge_speed", 9.0], [&"boss/cleaner/charge_damage", 25.0], [&"boss/cleaner/charge_stun", 2.0],
+		[&"boss/cleaner/charge_speed", 15.0], [&"boss/cleaner/charge_damage", 25.0], [&"boss/cleaner/charge_stun", 2.0],
 	]:
 		check_near(Tuning.default_of(row[0]), row[1], "§7a.3-4 %s is %s" % [row[0], row[1]])
 	await finish()
@@ -75,7 +79,7 @@ func test_her_numbers_are_the_rules() -> bool:
 
 
 ## A long turn of the cleaner with the hero 2.5 m off: her blows on him are 22 (the
-## sweep), 6 (a wet zone), 15 (plaster), 25 (the cleaning) and nothing else; after a
+## sweep), 6 (a wet zone), 15 or 20 (plaster), 25 (the cleaning) and nothing else; after a
 ## sweep 2-3 wet zones; in one the hero walks x0.6; at her switch the wet zones go.
 func test_a_turn_of_the_cleaner() -> bool:
 	if not awaits("boss/cleaner/sweep_damage", "rules 7a.4 (task 7): the cleaner's turn"):
@@ -113,7 +117,7 @@ func test_a_turn_of_the_cleaner() -> bool:
 				slowed = slowed or is_equal_approx(float(player.get(&"speed_scale")), 0.6)
 	check(not amounts.is_empty(), "control: she struck the hero")
 	for amount: float in amounts:
-		check([22.0, 6.0, 15.0, 25.0].has(amount), "§7a.4 her blows are 22, 6, 15 or 25: %s" % [amounts])
+		check([22.0, 6.0, 15.0, 20.0, 25.0].has(amount), "§7a.4 her blows are 22, 6, 15, 20 or 25: %s" % [amounts])
 	check(amounts.has(22.0), "§7a.4 the sweep of 22 came: %s" % [amounts])
 	check(not zone_steps.is_empty(), "control: a sweep left wet zones")
 	for step in zone_steps:
@@ -141,7 +145,10 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 	var aimed: Array[int] = []
 	var lifetimes: Array[float] = []
 	var born: Dictionary = {}
-	var known := 0
+	# Each collapse's pieces [radius, damage]; each piece's fall: id -> [in the air at, down at].
+	var sizes: Array = []
+	var batch_sizes: Array = []
+	var falls: Dictionary = {}
 	var since := -1.0
 	var batch := 0
 	var near := 0
@@ -155,10 +162,17 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 			var id := chunk.get_instance_id()
 			if not born.has(id):
 				born[id] = clock.now
+				falls[id] = [-1.0, -1.0, clock.now]
 				batch += 1
+				batch_sizes.append([float(chunk.get(&"radius")), float(chunk.get(&"damage"))])
 				since = clock.now
 				if flat_distance((chunk as Node3D).global_position, player.global_position) < 1.2:
 					near += 1
+			var fall: Array = falls[id]
+			if float(fall[0]) < 0.0 and chunk.get_node_or_null(^"Piece") != null:
+				fall[0] = clock.now - float(fall[2])
+			if float(fall[1]) < 0.0 and bool(chunk.call(&"is_lying")):
+				fall[1] = clock.now - float(fall[2])
 		for id: int in born.keys():
 			if not chunks.any(func(c: Node) -> bool: return c.get_instance_id() == id) and float(born[id]) > 0.0:
 				lifetimes.append(clock.now - float(born[id]))
@@ -167,6 +181,8 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 		if batch > 0 and clock.now - since > 1.5:
 			waves_of_pieces.append(batch)
 			aimed.append(near)
+			sizes.append(batch_sizes)
+			batch_sizes = []
 			batch = 0
 			near = 0
 	# Its pieces watched till they go (5 s an obstacle, after 0.6 s of shadow).
@@ -185,6 +201,30 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 		check(aimed[i] >= 3, "§7a.4 3 of them at the hero (within 1.2 m of him): %d" % aimed[i])
 	for life in lifetimes:
 		check(life >= 5.0 - 0.1 and life <= 5.0 + 0.6 + 0.2, "§7a.4 a fallen piece lies 5 s (with its 0.6 s of shadow): %.2f" % life)
+	# 4a3fc8f: pieces of 0.5-1.5 m, 2-3 big ones a collapse, 15 a piece and 20 a big one.
+	for pieces: Array in sizes:
+		var big: Array = pieces.filter(func(r: Array) -> bool: return is_equal_approx(float(r[1]), 20.0))
+		var small: Array = pieces.filter(func(r: Array) -> bool: return is_equal_approx(float(r[1]), 15.0))
+		check_eq(big.size() + small.size(), pieces.size(), "§7a.4 a piece hurts 15, a big one 20: %s" % [pieces])
+		check(big.size() >= 2 and big.size() <= 3, "§7a.4 2-3 big pieces a collapse: %d of %d" % [big.size(), pieces.size()])
+		for r: Array in pieces:
+			check(float(r[0]) >= 0.5 - 0.001 and float(r[0]) <= 1.5 + 0.001, "§7a.4 a piece of 0.5-1.5 m: %.2f" % float(r[0]))
+		var smallest_big := 10.0
+		for r: Array in big:
+			smallest_big = minf(smallest_big, float(r[0]))
+		for r: Array in small:
+			check(float(r[0]) < smallest_big, "§7a.4 the big ones (20) are the larger pieces: %.2f vs %.2f" % [float(r[0]), smallest_big])
+	# 4a3fc8f: the shadow 0.6 s, the fall its last 0.15 s - nothing in the air before.
+	var fell_seen := 0
+	for id: int in falls:
+		var fall: Array = falls[id]
+		if float(fall[0]) < 0.0 or float(fall[1]) < 0.0:
+			continue
+		fell_seen += 1
+		check(float(fall[0]) >= 0.6 - 0.15 - 2.0 * TICK, "§7a.4 a piece is in the air only the last 0.15 s of its shadow: from %.2f s" % float(fall[0]))
+		check_near(float(fall[1]), 0.6, "§7a.4 a piece comes down at the end of its 0.6 s shadow", 2.0 * TICK)
+		check_near(float(fall[1]) - float(fall[0]), 0.15, "§7a.4 a piece is seen falling 0.15 s", 2.0 * TICK)
+	check(fell_seen > 0, "control: pieces seen fall and land")
 	await finish()
 	return true
 
@@ -195,9 +235,13 @@ func test_the_cleaning_crashes_and_stuns_her_2_s() -> bool:
 		return true
 	await _cleaner(7004, 7.0)
 	var spans: Array[float] = []
+	var charge := int((_b.get_script().get_script_constant_map().get("State", {}) as Dictionary).get("CHARGE", -1))
+	var top := 0.0
 	var until := clock.now + 45.0
 	while clock.now < until and spans.size() < 1:
 		await physics_frames(1)
+		if int(_b.get(&"state")) == charge:
+			top = maxf(top, Vector2(_b.velocity.x, _b.velocity.z).length())
 		if not crashes.is_empty():
 			var at := crashes[0]
 			crashes.clear()
@@ -208,6 +252,7 @@ func test_the_cleaning_crashes_and_stuns_her_2_s() -> bool:
 				await physics_frames(1)
 			spans.append(clock.now - from)
 	check(not spans.is_empty(), "control: she crashed in a cleaning")
+	check_near(top, 15.0, "§7a.4 (4a3fc8f) the cleaning runs at 15 m/s", 0.3)
 	for span in spans:
 		check_near(span, 2.0, "§7a.4 a crash stuns her 2 s", 3.0 * TICK)
 	await finish()

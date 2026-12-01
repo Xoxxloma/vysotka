@@ -12,7 +12,8 @@
 ## in phase 1. 2: the hero's strong blow does not push her (`boss/knockback_scale` 0).
 ## 4, the cook: the ladle - 3-4 blows of 6, then a blow from above of 12 and the ladle
 ## stuck 1 s; the boil - 12 round her, 3-4 puddles of 1 m for 3 s, 8 every 0.5 s in
-## one; the knives - 5 of 8 in a fan of 60°.
+## one; the knives (4a3fc8f, the author's playtest) - 7 of 8 in a fan of 70° at
+## 18 m/s, each the kitchen knife's model, not a rivet.
 ##
 ## The code (game-developer2's names): Boss (role boss), persona, phase,
 ## persona_changed(persona, reason), phase_changed(phase), switch_left(),
@@ -268,6 +269,78 @@ func test_a_stun_cuts_5_s_once_a_turn_never_in_phase_1() -> bool:
 	_b.stun(2.0)
 	await physics_frames(1)
 	check_near(float(_b.call(&"switch_left")), left - TICK, "§7a.5 once a turn: a second stun cuts nothing", 2.0 * TICK)
+	await finish()
+	return true
+
+
+## 4, the cook's knives (4a3fc8f): 7 at once in a fan of 70° at the hero, 18 m/s,
+## each the model of a kitchen knife (its node Blade) while the model is there.
+func test_the_knives_are_7_in_a_fan_of_70_at_18_m_s_and_look_like_knives() -> bool:
+	if not awaits("boss/phase_3_from", "rules 7a.4 (task 7): the knives"):
+		return true
+	_b = await _setup(6810, {&"boss/switch_sec_1": 1000.0, &"boss/cook/speed": 0.0}, 8.0)
+	for row: Array in [[&"boss/cook/knives_count", 7.0], [&"boss/cook/knives_fan", 70.0], [&"boss/cook/knives_speed", 18.0],
+			[&"boss/cook/knives_damage", 8.0], [&"boss/cook/knives_windup", 0.5]]:
+		check_near(Tuning.default_of(row[0]), row[1], "§7a.4 %s is %s" % [row[0], row[1]])
+	var model := ObstacleLook.scene_of("boss_knives") != null
+	# The knives of one throw come in one frame; each one's flight from two frames.
+	var first: Dictionary = {}
+	var fans: Array = []
+	var fan: Array = []
+	var fan_frame := -1
+	var frame := 0
+	var bladed := 0
+	var until := clock.now + 40.0
+	while clock.now < until and fans.size() < 2:
+		place_player(HERO)
+		await physics_frames(1)
+		frame += 1
+		for node in tree.get_nodes_in_group(&"boss_knives"):
+			if not main.is_ancestor_of(node):
+				continue
+			var knife := node as Node3D
+			var id := knife.get_instance_id()
+			if not first.has(id):
+				first[id] = [knife.global_position, frame]
+				var blade := knife.get_node_or_null(^"Blade") as MeshInstance3D
+				if blade != null and blade.mesh != null:
+					bladed += 1
+				continue
+			var seen: Array = first[id]
+			if int(seen[1]) != frame - 1:
+				continue
+			var step: Vector3 = knife.global_position - (seen[0] as Vector3)
+			step.y = 0.0
+			if fan_frame != int(seen[1]):
+				if fan.size() > 0:
+					fans.append(fan)
+				fan = []
+				fan_frame = int(seen[1])
+			fan.append([step / TICK, Vector3(_b.global_position.x, 0.0, _b.global_position.z), Vector3(player.global_position.x, 0.0, player.global_position.z)])
+	if fan.size() > 0 and fans.size() < 2:
+		fans.append(fan)
+	check(not fans.is_empty(), "control: the cook threw knives at the hero 8 m off")
+	for knives: Array in fans:
+		check_eq(knives.size(), 7, "§7a.4 7 knives at once")
+		var mean := Vector3.ZERO
+		for k: Array in knives:
+			mean += (k[0] as Vector3).normalized()
+			check_near((k[0] as Vector3).length(), 18.0, "§7a.4 a knife flies 18 m/s", 0.3)
+		mean = mean.normalized()
+		var low := 0.0
+		var high := 0.0
+		for k: Array in knives:
+			var angle := rad_to_deg(mean.signed_angle_to((k[0] as Vector3).normalized(), Vector3.UP))
+			low = minf(low, angle)
+			high = maxf(high, angle)
+		check_near(high - low, 70.0, "§7a.4 the fan is 70°", 1.0)
+		var at_hero: Vector3 = (knives[0][2] as Vector3) - (knives[0][1] as Vector3)
+		var off := rad_to_deg(mean.angle_to(at_hero.normalized()))
+		check(off < 6.0, "§7a.4 the fan is thrown at the hero: %.1f° off" % off)
+	if model:
+		check_eq(bladed, first.size(), "§7a.4 every knife is the kitchen knife's model (Blade): %d of %d" % [bladed, first.size()])
+	else:
+		pending("§7a.4 the knife's model: assets of boss_knives not in this tree")
 	await finish()
 	return true
 
