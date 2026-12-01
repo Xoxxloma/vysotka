@@ -11,6 +11,7 @@ extends Node3D
 
 const NODE_NAME := "Breakables"
 const DEBRIS_GROUP := &"debris"
+const CHIPS_GROUP := &"chips"
 const TUNING: Dictionary[StringName, float] = {
 	## Heavy blows a cover takes (the third of a series, the strike out of a dash).
 	&"break/cover_hits": 3.0,
@@ -28,6 +29,13 @@ const PIECE_UP := Vector2(2.0, 4.0)
 const GRAVITY := 14.0
 const FADE_SEC := 0.6
 const COLOR_DEBRIS := Color(0.52, 0.46, 0.38)
+## Splinters and shards besides the debris (the lead after 5051c7d): small dark
+## chips, CHIPS of them a thing, gone in CHIP_SEC (the least and the most); not
+## debris: they count for no cap.
+const CHIPS := Vector2i(8, 14)
+const CHIP_SIZE := Vector2(0.025, 0.06)
+const CHIP_SEC := Vector2(0.8, 1.4)
+const COLOR_CHIP := Color(0.16, 0.14, 0.12)
 ## The hero breaks a small thing he dashes through within this of his centre.
 const DASH_REACH := 0.8
 ## The hero is looked for this often while there is none.
@@ -39,6 +47,7 @@ const MODULE_REACH := 3.0
 var arena: Node
 var _pieces: Array[Dictionary] = []
 var _material: StandardMaterial3D
+var _chip_material: StandardMaterial3D
 var _rng := RandomNumberGenerator.new()
 var _player: Node3D
 var _find_left: float = 0.0
@@ -182,12 +191,16 @@ func _ready() -> void:
 	_material = StandardMaterial3D.new()
 	_material.albedo_color = COLOR_DEBRIS
 	_material.roughness = 0.9
+	_chip_material = StandardMaterial3D.new()
+	_chip_material.albedo_color = COLOR_CHIP
+	_chip_material.roughness = 0.9
 	_rng.seed = 2146
 
 
 func _lay() -> void:
 	var layout: RoomLayout = arena.get(&"layout") if &"layout" in arena else null
-	var look := arena.get_node_or_null(NodePath(RoomLook.LOOK_NAME))
+	# RoomLook puts the look of the room under its geometry: Geometry/Look/Obstacle%d.
+	var look := arena.get_node_or_null(NodePath("Geometry/" + RoomLook.LOOK_NAME))
 	if layout != null:
 		for index in layout.obstacles.size():
 			var kind := layout.obstacle_break(index)
@@ -258,24 +271,50 @@ func throw_debris(at: Vector3, size: Vector2, count: int) -> void:
 			"age": 0.0,
 			"rest": box.size.y * 0.5,
 		})
+	for i in _rng.randi_range(CHIPS.x, CHIPS.y):
+		var side := _rng.randf_range(CHIP_SIZE.x, CHIP_SIZE.y)
+		var chip_box := BoxMesh.new()
+		chip_box.size = Vector3(side, side * 0.5, side * _rng.randf_range(0.8, 2.0))
+		var chip := MeshInstance3D.new()
+		chip.name = "Chip"
+		chip.mesh = chip_box
+		chip.material_override = _chip_material
+		chip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		chip.add_to_group(CHIPS_GROUP)
+		add_child(chip)
+		var angle := _rng.randf_range(0.0, TAU)
+		var out := Vector3(cos(angle), 0.0, sin(angle))
+		chip.global_position = at + Vector3(out.x * size.x * 0.25, _rng.randf_range(0.3, 0.7), out.z * size.y * 0.25)
+		_pieces.append({
+			"node": chip,
+			"velocity": out * _rng.randf_range(PIECE_SPEED.x, PIECE_SPEED.y * 1.4) + Vector3.UP * _rng.randf_range(PIECE_UP.x, PIECE_UP.y),
+			"spin": Vector3(_rng.randf_range(-14.0, 14.0), _rng.randf_range(-14.0, 14.0), _rng.randf_range(-14.0, 14.0)),
+			"age": 0.0,
+			"rest": chip_box.size.y * 0.5,
+			"life": _rng.randf_range(CHIP_SEC.x, CHIP_SEC.y),
+		})
 	var most := maxi(roundi(tuned(&"break/debris_max")), 0)
-	while _pieces.size() > most:
-		var oldest: Dictionary = _pieces.pop_front()
+	var debris := _pieces.filter(func(piece: Dictionary) -> bool: return not piece.has("life"))
+	while debris.size() > most:
+		var oldest: Dictionary = debris.pop_front()
+		_pieces.erase(oldest)
 		(oldest["node"] as Node).queue_free()
 		(oldest["node"] as Node).remove_from_group(DEBRIS_GROUP)
 
 
 func _process(delta: float) -> void:
-	var life := maxf(tuned(&"break/debris_sec"), 0.0)
+	var debris_life := maxf(tuned(&"break/debris_sec"), 0.0)
 	var kept: Array[Dictionary] = []
 	for piece in _pieces:
 		var node := piece["node"] as MeshInstance3D
 		if not is_instance_valid(node):
 			continue
+		var life: float = piece.get("life", debris_life)
 		var age: float = piece["age"] + delta
 		piece["age"] = age
 		if age >= life:
 			node.remove_from_group(DEBRIS_GROUP)
+			node.remove_from_group(CHIPS_GROUP)
 			node.queue_free()
 			continue
 		var velocity: Vector3 = piece["velocity"]

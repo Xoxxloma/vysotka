@@ -129,18 +129,23 @@ func test_the_broken_look_is_sunk_while_there_is_no_broken_model() -> bool:
 	_begin()
 	await physics_frames(2)
 	var table := _thing(0)
+	check(table.look != null or not RoomLook.available(), "with the art, the table wears its look (Geometry/Look/Obstacle0)")
 	if table.look == null:
-		check(true, "a room without the art: nothing to sink")
 		return true
 	var parts := Breakable.parts_of(table.look)
 	var heights: Array[float] = []
 	for part in parts:
 		heights.append(part.scale.y)
 	table.break_now(Breakable.CAUSE_HIT)
+	var swapped_count := 0
 	for i in parts.size():
 		var part := parts[i]
-		var swapped := part.get_parent().get_node_or_null(NodePath("%sBroken" % part.name)) != null
-		check(swapped or part.scale.y < heights[i] * 0.6, "%s: the broken model or sunk" % part.name)
+		var model := Breakable.model_of(part)
+		var swapped := model != null and not model.visible and Breakable.broken_piece_of(model) != null
+		if swapped:
+			swapped_count += 1
+		check(swapped or part.scale.y < heights[i] * 0.6, "%s: the broken model in its place, or sunk" % part.name)
+	print("  parts %d, swapped for broken models %d" % [parts.size(), swapped_count])
 	return true
 
 
@@ -160,13 +165,13 @@ func test_a_thing_of_a_kit_breaks_alone_and_with_what_it_stands_on() -> bool:
 	_begin()
 	await physics_frames(2)
 	# A cup on the table and a bottle on the floor: small things of a kit.
-	var holder := _arena.get_node_or_null(^"Look/Obstacle0") as Node3D
+	var holder := _arena.get_node_or_null(^"Geometry/Look/Obstacle0") as Node3D
 	if holder == null:
 		holder = Node3D.new()
 		holder.name = "Obstacle0"
 		var look := Node3D.new()
 		look.name = RoomLook.LOOK_NAME
-		_arena.add_child(look)
+		_arena.get_node(^"Geometry").add_child(look)
 		look.add_child(holder)
 	var cup := _item(Vector3(TABLE.get_center().x, 0.85, TABLE.get_center().y))
 	holder.add_child(cup)
@@ -266,6 +271,36 @@ func test_a_part_wearing_a_prop_is_swapped_for_its_broken_model() -> bool:
 	var thing := Breakable.new().setup(Breakable.SMALL, -1, Rect2(-0.3, -0.3, 0.6, 0.6), holder, null)
 	add_node(thing)
 	thing.break_now(Breakable.CAUSE_HIT)
-	var swapped := item.get_node_or_null(NodePath("%sBroken" % model.name)) as Node3D
+	var swapped := Breakable.broken_piece_of(model)
 	check(swapped != null and not model.visible, "the broken stool in its place, the whole one hidden")
+	if swapped != null:
+		check(swapped.get_parent() == item and (swapped.get_meta(&"prop", "") == "" or str(swapped.get_meta(&"prop", "")).ends_with("_broken")), "beside the whole one, never swapped again")
+	return true
+
+
+## The lead after 5051c7d: the dust was square grey plates. It is soft round
+## clouds now - a radial picture fading to nothing at its edge - 4 to 8 of them,
+## light grey and see-through, gone within 1 s; small dark chips fly besides the
+## debris and are no debris (no cap, no count).
+func test_the_dust_is_soft_round_clouds_and_dark_chips_fly() -> bool:
+	_begin()
+	await physics_frames(2)
+	var cloud := DustCloud.puff(Vector3(5.0, 0.0, 5.0), _arena)
+	check(cloud.puff_count() >= DustCloud.PUFFS_MIN and cloud.puff_count() <= DustCloud.PUFFS_MAX, "4-8 puffs: %d" % cloud.puff_count())
+	var picture := DustCloud.soft_texture()
+	check(picture.fill == GradientTexture2D.FILL_RADIAL, "round")
+	check_near(picture.gradient.sample(1.0).a, 0.0, "nothing at its edge", 0.001)
+	check(picture.gradient.sample(0.0).a > 0.9, "dense at its middle")
+	for mesh in cloud.find_children("*", "MeshInstance3D", false, false):
+		var material := (mesh as MeshInstance3D).material_override as StandardMaterial3D
+		check(material.albedo_texture == picture and material.albedo_color.a < 0.7 and material.albedo_color.r > 0.6, "light grey, see-through, soft")
+	await seconds(DustCloud.SEC + 0.1)
+	check(not is_instance_valid(cloud), "gone within 1 s")
+	_thing(1).break_now(Breakable.CAUSE_HIT)
+	var chips := _arena.get_tree().get_nodes_in_group(Breakables.CHIPS_GROUP)
+	check(chips.size() >= Breakables.CHIPS.x, "dark chips fly: %d" % chips.size())
+	check(not chips.is_empty() and ((chips[0] as MeshInstance3D).material_override as StandardMaterial3D).albedo_color.v < 0.3, "dark")
+	check(Breakables.debris_count(_arena) <= 4, "and are no debris")
+	await seconds(Breakables.CHIP_SEC.y + 0.1)
+	check(_arena.get_tree().get_nodes_in_group(Breakables.CHIPS_GROUP).is_empty(), "gone within 1.4 s")
 	return true

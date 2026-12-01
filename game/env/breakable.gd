@@ -20,8 +20,10 @@ const CAUSE_DASH := &"dash"
 const CAUSE_CHARGE := &"charge"
 const CAUSE_KNOCK := &"knock"
 const CAUSE_MODULE := &"module"
-## A broken model sits next to the whole one: assets/props/<name>_broken.
+## A broken model sits next to the whole one: assets/props/<name>_broken; it
+## says whose it is by its meta BROKEN_OF (the whole one's instance id).
 const BROKEN_SUFFIX := "_broken"
+const BROKEN_OF := &"broken_of"
 ## The stand-in for a broken model: the thing sunk to this share of its height,
 ## tilted and turned this much (degrees, the least and the most): from the
 ## game's camera, high above, a sunk thing alone looks whole.
@@ -166,6 +168,7 @@ func _swap_look() -> void:
 		if broken != null:
 			var piece := broken.instantiate() as Node3D
 			piece.name = "%sBroken" % model.name
+			piece.set_meta(BROKEN_OF, model.get_instance_id())
 			piece.transform = broken_transform(model.transform, ObstacleLook.bounds_of(prop), ObstacleLook.bounds_of(prop + BROKEN_SUFFIX))
 			model.get_parent().add_child(piece)
 			model.visible = false
@@ -176,6 +179,16 @@ func _swap_look() -> void:
 		if axis.length_squared() < 0.0001:
 			axis = Vector3.RIGHT
 		part.rotate(axis.normalized(), deg_to_rad(_rng.randf_range(TILT_DEG.x, TILT_DEG.y)))
+
+
+## The broken model put in place of `model`; null when none was.
+static func broken_piece_of(model: Node3D) -> Node3D:
+	if model == null or model.get_parent() == null:
+		return null
+	for sibling in model.get_parent().get_children():
+		if sibling.get_meta(BROKEN_OF, 0) == model.get_instance_id():
+			return sibling as Node3D
+	return null
 
 
 ## The things of a look: the children of its holder, a group's (Things, a kit) one level in.
