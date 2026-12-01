@@ -28,7 +28,7 @@ from pathlib import Path
 
 MODULES = ["wave", "lunge", "stun", "chain", "arson", "casing", "heartburst", "ram", "uppercut", "stim", "rage", "rewind"]
 USES = ["punch", "grab", "throw", "throw_at_enemy", "throw_into_hazard", "dash", "dash_strike"]
-DRUM = ["shots", "misfires", "cursed", "skips", "spins", "wasted"]
+DRUM = ["shots", "misfires", "cursed", "steps", "skips", "spins", "wasted"]
 KILLS = ["punch", "dash_strike", "throw", "throw_env", "shaft", "wall", "drum", "friendly", "other"]
 BRUTE = ["circle", "piston", "charge", "grab", "other"]
 SOURCES = ["punch", "throw", "drum", "other"]
@@ -78,6 +78,9 @@ def numbers(source: dict, by_module: dict, brute_hits: dict, brute_damage: dict)
     drum = source.get("drum") or {}
     for key in DRUM:
         row[f"drum_{key}"] = drum.get(key, 0)
+    # Q per shot: steps of steps 2-3 and dry clicks of 4A against the shots fired.
+    shots = drum.get("shots", 0) or 0
+    row["q_per_shot"] = round((drum.get("steps", 0) + drum.get("skips", 0)) / shots, 2) if shots else ""
     for module in MODULES:
         row[f"shot_{module}"] = by_module.get(module, 0)
     others = sum(v for k, v in by_module.items() if k not in MODULES)

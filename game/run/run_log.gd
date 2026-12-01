@@ -558,6 +558,8 @@ func _room_record(finished: bool) -> Dictionary:
 		"glitches": glitches,
 		"glitches_by_tier": tiers.duplicate(),
 		"clicks": _room["clicks"],
+		# Q of steps 2 and 3 of the rules 3a: a turn with no shot (the 4A dry click is `clicks`).
+		"steps": int(_room.get("steps", 0)),
 		"spins": _room["spins"],
 		"clicks_under_hammer": (_room["clicks_under_hammer"] as Array).duplicate(true),
 		"spins_under_hammer": (_room["spins_under_hammer"] as Array).duplicate(true),

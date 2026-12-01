@@ -14,7 +14,8 @@
 ##     kills_by {punch, dash_strike, throw, throw_env, shaft, wall, drum, friendly, other},
 ##     drum_kill_share (0..1; -1 with no kills), died_here,
 ##     uses {punch, grab, throw, throw_at_enemy, throw_into_hazard, dash, dash_strike},
-##     drum {shots, by_module {id: count}, misfires, cursed, skips, spins, wasted},
+##     drum {shots, by_module {id: count}, misfires, cursed, steps (Q of steps 2-3:
+##       a turn, no shot), skips (the dry click of 4A), spins, wasted},
 ##     brute {hits_by {circle, piston, charge, grab, other}, damage_by {same}}}]
 ##   totals: the same numbers as a room, summed over the rooms (no template).
 class_name PlaytestExport
@@ -31,7 +32,7 @@ const SOURCES: Array[String] = ["punch", "throw", "drum", "other"]
 const KILLS: Array[String] = ["punch", "dash_strike", "throw", "throw_env", "shaft", "wall", "drum", "friendly", "other"]
 const BRUTE_ATTACKS: Array[String] = ["circle", "piston", "charge", "grab", "other"]
 const USES: Array[String] = ["punch", "grab", "throw", "throw_at_enemy", "throw_into_hazard", "dash", "dash_strike"]
-const DRUM_COUNTS: Array[String] = ["shots", "misfires", "cursed", "skips", "spins", "wasted"]
+const DRUM_COUNTS: Array[String] = ["shots", "misfires", "cursed", "steps", "skips", "spins", "wasted"]
 
 
 ## The file name for a run log file `run_<stamp>_seed<seed>.json`: the same stamp and seed.
@@ -128,6 +129,7 @@ static func room_summary(room: Dictionary, death: Dictionary = {}) -> Dictionary
 		"by_module": by_module,
 		"misfires": int(room.get("misfires", 0)),
 		"cursed": int(room.get("glitches", 0)),
+		"steps": int(room.get("steps", 0)),
 		"skips": int(room.get("clicks", 0)),
 		"spins": int(room.get("spins", 0)),
 		"wasted": wasted,

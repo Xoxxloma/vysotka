@@ -18,7 +18,7 @@ func _snapshot() -> Dictionary:
 			{"outcome": "module", "module": "lunge", "wasted": true},
 			{"outcome": "misfire", "module": "", "wasted": false},
 		],
-		"misfires": 1, "glitches": 0, "clicks": 2, "spins": 0,
+		"misfires": 1, "glitches": 0, "clicks": 2, "steps": 3, "spins": 0,
 		"hits_taken_by": {"creep_lunge": 3, "brute_charge": 1, "brute_grab": 1},
 		"damage_taken_by": {"creep_lunge": 24.0, "brute_charge": 20.0, "brute_grab": 50.0},
 	}
@@ -66,7 +66,8 @@ func test_a_room_counts_what_the_author_asked_for() -> bool:
 	check_eq(drum["shots"], 4, "every shot of the drum")
 	check_eq((drum["by_module"] as Dictionary).get("wave"), 2, "shots by module")
 	check_eq(drum["misfires"], 1, "misfires")
-	check_eq(drum["skips"], 2, "steps forward (Q)")
+	check_eq(drum["steps"], 3, "steps forward (Q of steps 2-3)")
+	check_eq(drum["skips"], 2, "dry clicks (Q of 4A)")
 	check_eq(drum["wasted"], 1, "shots into the void")
 	var brute: Dictionary = room["brute"]
 	check_eq(brute["hits_by"]["charge"], 1, "the brute's charge hits")
