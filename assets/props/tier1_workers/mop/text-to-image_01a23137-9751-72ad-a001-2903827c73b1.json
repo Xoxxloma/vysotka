@@ -1,0 +1,16 @@
+{
+  "id": "01a23137-9751-72ad-a001-2903827c73b1",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An old wooden floor mop with a grey rag wrapped on its T-shaped head, leaning, from a Soviet communal flat in a megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Muted desaturated grey, brown and off-white colors, nothing red, nothing teal. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796122056777,
+  "started_at": 1796122056789,
+  "finished_at": 1796122083613,
+  "expires_at": 1796381283613,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23137-9751-72ad-a001-2903827c73b1_0.png?Expires=1796381283&Signature=hDTZA0nSCLb97g-o~zhqSfycvYRTAmS-vMJh5Z4LK0Ek8p50yq6LCF62iM4vnKlAxDAse1TRLfot8h2osDQCXcZKAel9S8m9lzgIZEKpb1PFh4UIgdb2r12BujxfyBras8ySIPflOvugqdKD~-X1EJ4vdzjQqZQ82p6VzClLq0QSpICupDfFd3NThZOX0yoYhu9Hu-mcycHktdn6JdSQSoc4sQSe-Jk~42FJx1M2ALka~pR7kaXeC-fUyXTPjF8RZHzkBsEFY-ky89nVtViCdTpzxoaToqqWIQ0RCtIX1bFP9eNMZXJRTQD1aRSAtEjAOFmc~JGaizyxJ1APR897JQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

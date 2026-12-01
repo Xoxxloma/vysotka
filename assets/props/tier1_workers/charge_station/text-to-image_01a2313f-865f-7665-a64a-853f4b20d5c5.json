@@ -1,0 +1,16 @@
+{
+  "id": "01a2313f-865f-7665-a64a-853f4b20d5c5",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A cheap charging station for cyber prosthetics built into an old Soviet fridge with the door removed: a hanging spare prosthetic arm, thick charging cables, a small glowing status panel, from a run-down communal flat of a Soviet megablock in the year 2146: Soviet design roots, rebuilt with cheap cyberpunk tech - exposed cables, cheap circuit boards, hacked parts, duct tape. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no readable text or letters. Muted desaturated grey, gunmetal and off-white colors; any screen or lamp glows cold pale white-blue only; nothing red, nothing teal, nothing violet, no gold. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796122576792,
+  "started_at": 1796122576803,
+  "finished_at": 1796122605106,
+  "expires_at": 1796381805106,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2313f-865f-7665-a64a-853f4b20d5c5_0.png?Expires=1796381805&Signature=JeZV197KlTnyYakHXkQ2wZj0pblHyX6v8vDeIKJyrVm9iAZYpkjtQhFrX2ZrUWCGOu4J28tSwRLADvSTkc0icDFRqLiJ4NV7v5pnsN3cSAn9uRuWHl0wXp~6kishB9hL5oMdmp2E8B~W9IVdN0ACOcynMNWWXIFrodPqp~eIqE89SXDjhnUms0YiMkgPEkn8KsAqThu2QjoKZtyfcblTx-YY1NLbOBaup94DVR~uY-pd2zVUJdSBT5Xm3yrAE1EJA~0M~GzeKFqvouTj303vrKu3S7MdxlvITFS~2k-1FSkYpQyt1S4cnQqKrUk6ouLKh5TVFGIMddRoS-wbiy4vrQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

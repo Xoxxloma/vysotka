@@ -1,0 +1,16 @@
+{
+  "id": "01a23138-ab79-717a-886a-8ed723d650a9",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An old framed portrait painting of an anonymous stern middle-aged worker in a dark jacket, cracked glass, wooden frame, from a Soviet communal flat in a megablock in the year 2146. Flat straight-on front view, orthographic, centered, the object fills most of the frame. Plain flat light grey background, even soft lighting, no shadows, no readable text or letters anywhere. Muted desaturated colors, nothing red, nothing teal. Ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796122127448,
+  "started_at": 1796122127463,
+  "finished_at": 1796122155378,
+  "expires_at": 1796381355378,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23138-ab79-717a-886a-8ed723d650a9_0.png?Expires=1796381355&Signature=Cjh8RExLsnvg3nXZKeRw5tQYCNi6YNuZgF4H0hv8sgPmQ0047xU5-7~jJ6y1Vnbki64xpzOvGht~7s-cpcM3s57ELWCwZ~aaWq5vqjIq~oMOo8dRfObOmsa~qMBPb5q3qFRI8S6gJeLHFrjBICGQgATjmuwyjC4eoiMiLyMFOUUBO5J6V4DFgyR0XPoR2P4Ao48j~5MZdsmzu7e~obY2kOqcissGoHrxoaoT1beTZXGUcbb9QF6KTbqRe5s033OmhTGYIECmitYljo7dmKIcm6RDzr9G4~u1ms0jrtMi72kbiOfpIvQigqh4lp4iYsjmDYN3HHDDKJn2gHMCw6OdHw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

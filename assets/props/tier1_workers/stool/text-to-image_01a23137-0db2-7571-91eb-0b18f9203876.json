@@ -1,0 +1,16 @@
+{
+  "id": "01a23137-0db2-7571-91eb-0b18f9203876",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A simple four-legged wooden kitchen stool with chipped grey paint, from a Soviet communal flat in a megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Muted desaturated grey, brown and off-white colors, nothing red, nothing teal. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796122021573,
+  "started_at": 1796122021588,
+  "finished_at": 1796122046961,
+  "expires_at": 1796381246961,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23137-0db2-7571-91eb-0b18f9203876_0.png?Expires=1796381246&Signature=pbyCahp8NtzI4ZT9MKGwdi4VfTzvjyvs7~dp9EtW-zUl2uiWhIULiR-bd2YV4WlIygEqp0mkuLBQqPaKvUflcts5mc9qGeqpNnVLwpmJRzvEmtkZdDOG~Q8dItGhWn2YgAmUoVULnuNI2KMhsQEUc-r01AKJdLMh00F8Mdiw57HuXCXWehXH2bpiZhhPe9dLtrRAW6~-cUzdAHpghvtnw1d2I8L0LrNBMiUzy2yiRRiFSeNYxwH-Yi~tXlRtg5Cc4UIXux4-QOKEZ66R~6soqkHi8iyFQMY6hyTRd~OWGURgFeR9Xi9T3ryMAWuzPAHKLheNDw3ReB2Jfd8q45h9gw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

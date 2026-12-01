@@ -1,0 +1,16 @@
+{
+  "id": "01a23139-1536-7082-9974-6692f61b89fb",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A round old wall clock with a grey metal rim and a cracked face, plain dial marks without numbers, from a Soviet communal flat in a megablock in the year 2146. Flat straight-on front view, orthographic, centered, the object fills most of the frame. Plain flat light grey background, even soft lighting, no shadows, no readable text or letters anywhere. Muted desaturated colors, nothing red, nothing teal. Ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796122154508,
+  "started_at": 1796122154528,
+  "finished_at": 1796122182830,
+  "expires_at": 1796381382830,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23139-1536-7082-9974-6692f61b89fb_0.png?Expires=1796381382&Signature=PZcwRml8H7vkx~~hSdvIJbf-IgmLn4vHMvVc-7gUCqIcBRJSgtIOL6ChxrrpxkhYhp82yxM~KverE9BfeDX5mHb-s-0LhbWt-77dHoxNh~jjO3CVyleLCFiu1ECLLiw4MaM781DJ2WC5fkNgp-XLVfKTy0jC0NdvW0e9IgDMsDlsmSYgrXBJzG07b~ttV7wrMVK0d1enj2KFqdKslUsgtIYMjvniIXx-EahUNQz6z30XmcEkvOmal0g-U4PKO~5stWB2KPviczknwY1DcBVAn5OOh3CS6SW--vO4kyTuf5o5dOmcq83H3iE8yYXI9rHVGclHYxyMbApvCrPHkzUf6w__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

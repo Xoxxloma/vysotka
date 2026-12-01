@@ -1,0 +1,16 @@
+{
+  "id": "01a23138-20c9-7223-baf2-d10d063cae93",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A heavy tied burlap sack slumped on the floor, grey-brown, from a Soviet communal flat in a megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Muted desaturated grey, brown and off-white colors, nothing red, nothing teal. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796122092088,
+  "started_at": 1796122092098,
+  "finished_at": 1796122118579,
+  "expires_at": 1796381318579,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23138-20c9-7223-baf2-d10d063cae93_0.png?Expires=1796381318&Signature=FzRW-uMol7bDh3dFzB3q5zbIdhzUxYYa6Mujh96y0gs7lFg1AUghRor9vSwxJpxgdzV9CnTUc~g-C4EvUJI~d-sup5IL723KY2aI9QuCEFm7NK0I2M0Hiz8sgvqqsrynrLXUOLjdIP-knFbSnoKeTgzN1BthfuKhJcOAzOpEo2zLyxCBY8C~ZPR0GFS8-GlfUUrhCJ~o1YMnBjxoezXqtB-Y6fO9jEhG7cXCNi~5L7xQJpwVMu-f3sR7bWv604VRN711Us8FV0GYi76eL6hJLtUeVUhi8tdC8qlAf1suOtbjrPv-J6RG68sZXVtFbUVxwlpTscb4JnSGBXI8FUoGzA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

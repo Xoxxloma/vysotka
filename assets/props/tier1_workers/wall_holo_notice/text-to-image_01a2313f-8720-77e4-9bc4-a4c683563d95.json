@@ -1,0 +1,16 @@
+{
+  "id": "01a2313f-8720-77e4-9bc4-a4c683563d95",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A thin flat wall screen of the building's AI showing a flickering pale notice made only of pictograms and blocks, cracked glass corner, a cheap metal frame with exposed cables, from a run-down communal flat of a Soviet megablock in the year 2146: Soviet design roots, rebuilt with cheap cyberpunk tech - exposed cables, cheap circuit boards, hacked parts, duct tape. Flat straight-on front view, orthographic, centered, the object fills most of the frame. Plain flat light grey background, no shadows, no readable text or letters anywhere, only pictograms and shapes. Muted desaturated grey, gunmetal and off-white colors; any screen or lamp glows cold pale white-blue only; nothing red, nothing teal, nothing violet, no gold. Ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796122576902,
+  "started_at": 1796122576915,
+  "finished_at": 1796122607574,
+  "expires_at": 1796381807574,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2313f-8720-77e4-9bc4-a4c683563d95_0.png?Expires=1796381807&Signature=OIrfapipioaG-Z0DOWV6DgtGXDaKZy1zDox3dg41KpM06wUSfgGdWEe6asxjyGg6KalAfboEwzp7x~g9MVlPAfW3b1KS9xuVjuA1QTJoFCClPIPawkYRebWeTwTz3d0m7HQjJB3HkbAZgSEkc1kq1h2g7VifaPYMy2TjojkW6mhOKubGdcQkmjNBycwNTfP9L5z3jlZp4iFpQWkJrG46Po1KXK32Ddl1DniRjRH0bylWHPJEFOHcO2-JTJbNGHbBev9NqXGJIxY0IXHkdtT7Upo~YC0H6UJc3uYvGIJRSa9H5VhtgOppX-dcYl2FEj~kUQq53ffJevEEViqRWfGQgw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

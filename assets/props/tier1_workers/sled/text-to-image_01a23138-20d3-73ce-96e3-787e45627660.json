@@ -1,0 +1,16 @@
+{
+  "id": "01a23138-20d3-73ce-96e3-787e45627660",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A small old children's sled with a bent steel frame and grey wooden slats, from a Soviet communal flat in a megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Muted desaturated grey, brown and off-white colors, nothing red, nothing teal. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796122092121,
+  "started_at": 1796122092168,
+  "finished_at": 1796122117666,
+  "expires_at": 1796381317666,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23138-20d3-73ce-96e3-787e45627660_0.png?Expires=1796381317&Signature=m6cgrza~bY3AXeE-a~dDc57Xs1ug0NKQ7TsWtJ9YvDLyLbCWOu8fFSYUnSOVENKhAoRUCgcFv3gcTLtPuIgP1MYIb7UNJQDcy78jdGOTVfKvLtza9iXoErHNzWjUw8cDGve3CSG3ZRbJX48Bi1tdz-Ia3R1ulqZ98K7ruN0NFmEucWXgsKeg-9sG5fNPXpssi98MXaPZ9fY6npzUnIgk1moMxI2wH2UfcUsDNh0ik4NPoaFa1hPzxC1c8hF~rlENRhCSmMBBZh4H~3YoeuULNvVQWr0cx7sfII5xp4GnoQUbgfCnAgCsawJD521gfNUxbBkE-DgmbH6q0G1CJf0fUA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
