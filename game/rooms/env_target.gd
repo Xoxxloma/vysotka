@@ -46,6 +46,10 @@ const BARREL_REACH := 0.5
 ## The jet of the pipe: how wide, how often it hurts.
 const JET_WIDTH := 1.1
 const JET_TICK := 0.5
+## The jet's zone on the floor is told by its red edge alone (the critic's review
+## of the run 1: a red strip read as an interface); the jet itself is steam
+## (SteamJet), the world's white-grey.
+const JET_EDGE := 0.08
 ## The colour of the grey stand-ins and of the effects: no signal colour (§10.8).
 const COLOR_BODY := Color(0.46, 0.48, 0.52)
 const COLOR_SPARK := Color(1.0, 0.96, 0.78)
@@ -82,6 +86,7 @@ var _clock: float = 0.0
 var _jet_clock: float = 0.0
 var _jet_next: float = 0.0
 var _jet_mark: Telegraph
+var _steam: SteamJet
 var _burst: MeshInstance3D
 var _body: Node3D
 var _edge: Node3D
@@ -142,13 +147,22 @@ func _process(delta: float) -> void:
 				)
 	var jetting := kind == KIND_PIPE and is_jetting()
 	for index in _puffs.size():
-		var phase := fposmod(_clock / (PUFF_SEC * (0.35 if jetting else 1.0)) + float(index) / PUFFS, 1.0)
+		var phase := fposmod(_clock / PUFF_SEC + float(index) / PUFFS, 1.0)
 		var puff := _puffs[index]
-		puff.visible = live or jetting
-		var reach := tuned(&"env/pipe_jet_length") if jetting else 0.35
-		puff.position = Vector3(0.0, (0.4 if jetting else _lift + _size.y * 0.55 + phase * PUFF_RISE), _size.z + 0.15 + phase * reach)
-		puff.scale = Vector3.ONE * ((1.2 + phase * 1.5) if jetting else (0.4 + phase * 1.2))
-		_puff_materials[index].albedo_color = Color(COLOR_STEAM, (0.65 if jetting else 0.45) * (1.0 - phase))
+		# While it jets, the jet's steam (SteamJet) is its steam: no balls.
+		puff.visible = live and not jetting
+		puff.position = Vector3(0.0, _lift + _size.y * 0.55 + phase * PUFF_RISE, _size.z + 0.15 + phase * 0.35)
+		puff.scale = Vector3.ONE * (0.4 + phase * 1.2)
+		_puff_materials[index].albedo_color = Color(COLOR_STEAM, 0.45 * (1.0 - phase))
+	if _steam != null:
+		_steam.set_length(tuned(&"env/pipe_jet_length"))
+		if jetting:
+			_steam.show_steam(1.0, 1.0)
+		elif is_hissing():
+			# The hiss: steam leaks from the nozzle, a little further and further.
+			_steam.show_steam(0.35, 0.1 + 0.2 * _jet_clock / maxf(tuned(&"env/pipe_hiss"), 0.01))
+		else:
+			_steam.show_steam(0.0, 0.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -286,11 +300,29 @@ func _tick_jet(delta: float) -> void:
 		_jet_next += JET_TICK
 	if _jet_mark != null:
 		if is_hissing() or is_jetting():
-			var start := global_position + global_basis.z * 0.2
-			var end := global_position + global_basis.z * tuned(&"env/pipe_jet_length")
-			_jet_mark.show_line(Enemy.flat(start), Enemy.flat(end), JET_WIDTH, Telegraph.ALPHA_STRONG if is_jetting() else Telegraph.ALPHA_ZONE)
+			var edges := jet_edges()
+			_jet_mark.show_lines(edges[0], edges[1], JET_EDGE, Telegraph.ALPHA_STRONG if is_jetting() else Telegraph.ALPHA_ZONE)
 		else:
 			_jet_mark.clear()
+
+
+## The red edge of the jet's zone on the floor, as strips for Telegraph.show_lines
+## ([starts, ends]): its two sides and its far end, JET_EDGE wide, their outer
+## sides on the zone's border (the zone `_blow` hurts in); none across its middle.
+func jet_edges() -> Array[PackedVector3Array]:
+	var along := Enemy.flat(global_basis.z).normalized()
+	var side := Vector3(-along.z, 0.0, along.x)
+	var start := Enemy.flat(global_position) + along * 0.2
+	var end := Enemy.flat(global_position) + along * (tuned(&"env/pipe_jet_length") - JET_EDGE * 0.5)
+	var off := side * (JET_WIDTH - JET_EDGE) * 0.5
+	var starts := PackedVector3Array([start - off, start + off, end - side * JET_WIDTH * 0.5])
+	var ends := PackedVector3Array([end - off + along * JET_EDGE * 0.5, end + off + along * JET_EDGE * 0.5, end + side * JET_WIDTH * 0.5])
+	return [starts, ends]
+
+
+## The steam of its jet (a pipe's; null for the others).
+func steam() -> SteamJet:
+	return _steam
 
 
 ## One tick of the jet on everyone in it.
@@ -398,6 +430,8 @@ func _build() -> void:
 		_jet_mark = Telegraph.new()
 		_jet_mark.name = "JetMark"
 		add_child(_jet_mark)
+		_steam = SteamJet.new().setup(_size.z, tuned(&"env/pipe_jet_length"), JET_WIDTH)
+		add_child(_steam)
 	var flash := _glow(COLOR_SPARK if kind != KIND_PIPE else COLOR_STEAM)
 	flash.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	flash.albedo_color.a = 0.7

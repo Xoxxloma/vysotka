@@ -437,3 +437,78 @@ func test_a_thrown_enemy_knocks_down_everyone_it_hits() -> bool:
 	check(not first.is_stunned(), "and gets up")
 	_end()
 	return true
+
+
+## The critic's review of the run 1: the pipe's jet read as an interface (a red
+## strip with white balls along it). The jet is steam now - translucent, its
+## noise running, white-grey; red is only the edge of its zone on the floor, on
+## the border of the zone it hurts in, nothing across the middle.
+func test_the_pipe_s_jet_is_steam_with_a_red_edge_on_the_floor() -> bool:
+	_begin()
+	await physics_frames(2)
+	var pipe := _target(EnvTarget.KIND_PIPE)
+	var mark := pipe.get_node(^"JetMark") as Telegraph
+	var steam := pipe.steam()
+	check(steam != null, "control: the pipe's steam")
+	if steam == null:
+		_end()
+		return true
+	pipe.set_jet_clock(0.5)
+	await frames(3)
+	check(pipe.is_hissing() and steam.visible, "the hiss: steam leaks")
+	check(steam.reach < 0.5, "only at the nozzle: %.2f of the jet" % steam.reach)
+	var hiss_alpha := steam.alpha()
+	pipe.set_jet_clock(1.2)
+	await seconds(0.3)
+	check(pipe.is_jetting() and steam.visible, "the jet: steam")
+	check_near(steam.reach, 1.0, "all along the jet")
+	check(steam.alpha() > hiss_alpha and steam.alpha() <= SteamJet.ALPHA + 0.001, "stronger than the hiss, translucent: %.2f" % steam.alpha())
+	for material in steam.materials():
+		check(material.albedo_texture != null, "its noise")
+		check(material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED, "see-through")
+		var colour := material.albedo_color
+		check(colour.r > 0.85 and colour.g > 0.85 and colour.b > 0.85, "white-grey, no signal: %s" % colour)
+	for index in EnvTarget.PUFFS:
+		check(not (pipe.get_node(NodePath("Steam%d" % index)) as Node3D).visible, "no white balls along it")
+	# The red: the edge alone.
+	check(mark.visible, "§2.19 its zone still shows on the floor")
+	var length := EnvTarget.tuned(&"env/pipe_jet_length")
+	var along := Enemy.flat(pipe.global_basis.z).normalized()
+	var side := Vector3(-along.z, 0.0, along.x)
+	var start := Enemy.flat(pipe.global_position)
+	var middle := start + along * length * 0.5
+	# Just inside its border, halfway along: on either side the edge is there.
+	var borders: Array[Vector3] = [
+		middle + side * (EnvTarget.JET_WIDTH - EnvTarget.JET_EDGE) * 0.5,
+		middle - side * (EnvTarget.JET_WIDTH - EnvTarget.JET_EDGE) * 0.5,
+	]
+	var on_border: Array[bool] = [false, false]
+	var area := 0.0
+	var covers_middle := false
+	var widest := 0.0
+	var furthest := 0.0
+	for surface in mark.mesh.get_surface_count():
+		var points: PackedVector3Array = mark.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+		for i in range(0, points.size() - 2, 3):
+			var a := Vector2(points[i].x, points[i].z)
+			var b := Vector2(points[i + 1].x, points[i + 1].z)
+			var c := Vector2(points[i + 2].x, points[i + 2].z)
+			area += absf((b - a).cross(c - a)) * 0.5
+			covers_middle = covers_middle or Geometry2D.point_is_inside_triangle(Vector2(middle.x, middle.z), a, b, c)
+			for k in borders.size():
+				on_border[k] = on_border[k] or Geometry2D.point_is_inside_triangle(Vector2(borders[k].x, borders[k].z), a, b, c)
+		for point in points:
+			var offset := Enemy.flat(point) - start
+			widest = maxf(widest, absf(offset.dot(side)))
+			furthest = maxf(furthest, offset.dot(along))
+	var edge := (2.0 * length + EnvTarget.JET_WIDTH) * EnvTarget.JET_EDGE
+	check(not covers_middle, "nothing red across its middle")
+	check(area > edge * 0.7 and area < edge * 1.2, "the red is its edge: %.2f m2 (the edge %.2f, the zone %.2f)" % [area, edge, length * EnvTarget.JET_WIDTH])
+	check_near(widest, EnvTarget.JET_WIDTH * 0.5, "on the border of the zone it hurts in: its sides", 0.01)
+	check(on_border[0] and on_border[1], "both its sides red all along, on the border: %s" % [on_border])
+	check_near(furthest, length, "and its far end", 0.01)
+	pipe.set_jet_clock(2.6)
+	await frames(3)
+	check(not pipe.is_jetting() and not steam.visible and not mark.visible, "over: no steam, no mark")
+	_end()
+	return true
