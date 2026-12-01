@@ -1,0 +1,427 @@
+## Acceptance, rules 8c.13-14 (task 10, D-045; 58b3cbc, 3ab9ddb, df8b51d R-46):
+## the enemies to be broken through, in the drum's loop (preset 7) only.
+## 13: the brute's armour - the fists (punches and the strong strike) deal him x0.25
+##     (`brute/armor_fist_scale`); a shot of the drum that touched him breaks it
+##     (damage, stun or push; «Панцирь» on the hero does not), and so does a hazard
+##     the hero knocked him into while he goes faster than 1.5 m/s (a switchboard, a
+##     pipe, a barrel, a cylinder, an edge or a pit - though it does not hurt him);
+##     a wall does not; broken, never back; plates on him that fly off.
+## 14: a shield in front of `elite/shield_share` 0.5 of the elites - 120 deg: the
+##     fists from there deal nothing and push nothing; a shot of the drum, a blow
+##     from outside the arc or an enemy knocked into her faster than 6 m/s breaks it.
+##
+## The code (game-developer's slice 10.1, 2bc0cc4): Guards, BruteArmor (Brute.armor(),
+## is_intact(), plates()), EliteShield (Enemy.guard_of, is_intact(), is_shown()),
+## Enemy.give_shield(), face(), Events.guard_broken(enemy, guard, cause). Until the
+## code holds `brute/armor_fist_scale`, PENDING.
+extends "res://tests/qa/qa_base.gd"
+
+const HERO := Vector3(-3.0, 0.0, 2.0)
+## The loop without the tier: the guards are the loop's (R-46).
+const LOOP := {
+	&"drum/preset": 7.0, &"grab/enabled": 0.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0,
+	&"brute/hp": 5000.0, &"brute/damage": 0.0, &"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0,
+	&"creep/hp": 5000.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
+}
+const ARMOR_SCALE := 0.25
+
+var broken: Array = []
+
+
+func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
+	await start_main(run_seed, LOOP.merged(knobs, true))
+	no_hit_stop()
+	await stage()
+	broken = []
+	if not Events.guard_broken.is_connected(_on_broken):
+		Events.guard_broken.connect(_on_broken)
+	place_player(HERO)
+	aim(Vector3.RIGHT)
+	await physics_frames(2)
+
+
+func _on_broken(enemy: Node3D, guard: StringName, cause: StringName) -> void:
+	broken.append([enemy, guard, cause, clock.now])
+
+
+func _teardown() -> void:
+	if Events.guard_broken.is_connected(_on_broken):
+		Events.guard_broken.disconnect(_on_broken)
+	await finish()
+
+
+static func global_script(name: StringName) -> Script:
+	for entry in ProjectSettings.get_global_class_list():
+		if entry["class"] == name:
+			return load(entry["path"])
+	return null
+
+
+func _ahead(distance: float, degrees: float = 0.0) -> Vector3:
+	return HERO + Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(degrees)) * distance
+
+
+## An enemy of `role` at `at`, stepped in; `shield`: an elite with a shield.
+func _enemy(role: StringName, at: Vector3, shield: bool = false) -> Enemy:
+	var enemy: Enemy
+	if shield:
+		enemy = ROLE_SCENES[role].instantiate()
+		enemy.setup(null, arena.nav)
+		enemy.make_elite()
+		enemy.call(&"give_shield")
+		enemy.position = Vector3(at.x, 0.0, at.z)
+		waves.add_child(enemy)
+		waves.call(&"_track", enemy)
+	else:
+		enemy = spawn(role, at)
+	var until := clock.now + 1.5
+	while not enemy.is_active() and clock.now < until:
+		await physics_frames(1)
+	enemy.global_position = Vector3(at.x, 0.0, at.z)
+	enemy.clear_knockback()
+	await physics_frames(1)
+	return enemy
+
+
+func _broken_of(enemy: Node3D) -> Array:
+	return broken.filter(func(b: Array) -> bool: return b[0] == enemy)
+
+
+func _armor(brute: Node) -> Node:
+	return brute.call(&"armor") if brute.has_method(&"armor") else null
+
+
+## Turns the hammer to the chamber of `module` (the loop's drum of step 3: the
+## wave, the lunge, the stun, the chain, the arson, the casing) by Q, then charges it.
+func _to_module(module: StringName) -> bool:
+	for k in 8:
+		if not drum.is_ready():
+			drum.advance(drum.cooldown_left() + 0.001)
+		await physics_frames(1)
+		if drum.drum.module_at(drum.drum.shot_chamber(true)) == module:
+			return true
+		await tap(&"drum_click")
+		await game_seconds(0.45)
+	return false
+
+
+## The drum out of charge: Q with two chambers loaded (8c.9), its pause waited out.
+func _uncharge() -> void:
+	if not drum.is_ready():
+		return
+	await tap(&"drum_click")
+	await game_seconds(0.45)
+
+
+## 13: armoured, a punch 10 -> 2.5, the uncharged strike 12 -> 3; a push into a wall
+## breaks nothing; a shot breaks it - then a punch is 10; plates, then none.
+func test_the_armour_takes_the_fists_to_a_quarter_till_a_shot_breaks_it() -> bool:
+	if not awaits("brute/armor_fist_scale", "rules 8c.13: the brute's armour"):
+		return true
+	await _setup(10301)
+	var brute := await _enemy(&"brute", _ahead(1.7))
+	var armor := _armor(brute)
+	check(armor != null and bool(armor.call(&"is_intact")), "§8c.13 the brute comes armoured in the loop")
+	if armor == null:
+		await _teardown()
+		return true
+	check(not (armor.call(&"plates") as Array).is_empty(), "§8c.13 steel plates on him while it holds")
+	# The drum out of charge: a strike is the fists' only (the loop's drum of step 3 here).
+	await _uncharge()
+	check(not drum.is_ready(), "control: the drum out of charge")
+	var hp := hp_of(brute)
+	await tap(&"punch")
+	await game_seconds(0.3)
+	check_near(hp - hp_of(brute), 10.0 * ARMOR_SCALE, "§8c.13 a punch 10 x 0.25 = 2.5 on the armour", 0.001)
+	await game_seconds(0.5)
+	brute.global_position = _ahead(1.7)
+	brute.clear_knockback()
+	place_player(HERO)
+	await physics_frames(2)
+	hp = hp_of(brute)
+	await tap(&"grab")
+	await game_seconds(0.5)
+	check_near(hp - hp_of(brute), 12.0 * ARMOR_SCALE, "§8c.13 the uncharged strike 12 x 0.25 = 3 on the armour", 0.001)
+	check(bool(armor.call(&"is_intact")), "§8c.13 the fists do not break it")
+	# Into a wall (nobody's push, 6 m/s): the slam, the armour holds (df8b51d).
+	var wall_at := Vector3(-3.0, 0.0, -6.0)
+	var walls := player.get_world_3d().direct_space_state
+	var ray := PhysicsRayQueryParameters3D.create(HERO + Vector3.UP, HERO + Vector3.UP + Vector3.FORWARD * 30.0, Layers.WORLD)
+	var hit_wall := walls.intersect_ray(ray)
+	if not hit_wall.is_empty():
+		wall_at = Vector3(hit_wall["position"].x, 0.0, hit_wall["position"].z)
+		brute.global_position = wall_at + Vector3.BACK * 1.5
+		brute.clear_knockback()
+		await physics_frames(2)
+		brute.apply_knockback(Vector3.FORWARD * 24.0)
+		await game_seconds(0.8)
+		check(bool(armor.call(&"is_intact")), "§8c.13 (df8b51d) a wall does not break the armour")
+	check(_broken_of(brute).is_empty(), "§8c.13 nothing broke it yet: %s" % [_broken_of(brute)])
+	await _teardown()
+	return true
+
+
+## 13: a shot that touched him breaks it - the wave (damage and push), the stun, the
+## chain; «Панцирь» on the hero does not; broken, a punch deals 10 and it never comes
+## back; the plates fly off and are gone.
+func test_a_shot_of_the_drum_breaks_the_armour_the_casing_does_not() -> bool:
+	if not awaits("brute/armor_fist_scale", "rules 8c.13: a shot breaks the armour"):
+		return true
+	for module: StringName in [&"casing", &"wave", &"stun", &"chain"]:
+		await _setup(10302)
+		var brute := await _enemy(&"brute", _ahead(3.5))
+		var armor := _armor(brute)
+		check(await _to_module(module), "control: «%s» under the hammer" % module)
+		place_player(HERO)
+		aim(Vector3.RIGHT)
+		await physics_frames(2)
+		var shots := fired.size()
+		await tap(&"grab")
+		await game_seconds(0.6)
+		check(fired.size() > shots and fired[-1].get("module") == module, "control: «%s» fired with the strike" % module)
+		if module == &"casing":
+			check(armor != null and bool(armor.call(&"is_intact")), "§8c.13 «Панцирь» on the hero does not break the armour")
+		else:
+			check(armor != null and not bool(armor.call(&"is_intact")), "§8c.13 a shot that touched him breaks the armour: %s" % module)
+			var cause: Array = _broken_of(brute)
+			check(cause.size() == 1 and cause[0][1] == &"armor" and cause[0][2] == &"shot", "§8c.13/§8c.17 broken by the shot: %s" % [cause])
+		if module == &"wave":
+			await game_seconds(1.0)
+			check(armor != null and (armor.call(&"plates") as Array).is_empty(), "§8c.13 the plates flew off and are gone")
+			brute.global_position = _ahead(1.7)
+			brute.clear_knockback()
+			place_player(HERO)
+			await physics_frames(2)
+			var hp := hp_of(brute)
+			await tap(&"punch")
+			await game_seconds(0.3)
+			check_near(hp - hp_of(brute), 10.0, "§8c.13 broken: a punch deals 10 whole", 0.001)
+			await game_seconds(6.0)
+			check(not bool(armor.call(&"is_intact")), "§8c.13 broken, it never comes back")
+		await _teardown()
+	return true
+
+
+## A room with a switchboard (test_qa_hazards10's way).
+func _room_with_panel() -> EnvTarget:
+	for run_seed in range(3810, 3850):
+		await _setup(run_seed, {&"env/count_min": 4.0, &"env/count_max": 4.0, &"env/pipe_period": 1000.0})
+		for target in EnvTargets.targets(arena):
+			if target.kind == EnvTarget.KIND_PANEL:
+				return target
+		await _teardown()
+	return null
+
+
+## 13 (58b3cbc): knocked by the hero into a switchboard while he goes faster than
+## 1.5 m/s - broken by the hazard, though it does not hurt him; the first punch
+## (0.75 m/s) does not; nobody's push (6 m/s on him) does not.
+func test_a_hazard_the_hero_knocked_him_into_breaks_the_armour() -> bool:
+	if not awaits("brute/armor_fist_scale", "rules 8c.13: a hazard breaks the armour"):
+		return true
+	for row: Array in [["punch", false], ["push", false], ["strike", true]]:
+		var target := await _room_with_panel()
+		check(target != null, "control: a room with a switchboard")
+		if target == null:
+			return true
+		var inward := Vector3(target.inward.x, 0.0, target.inward.y).normalized()
+		var spot := Vector3(target.global_position.x, 0.0, target.global_position.z)
+		var brute := await _enemy(&"brute", spot + inward * 1.2)
+		var armor := _armor(brute)
+		await _uncharge()
+		place_player(brute.global_position + inward * 1.8)
+		aim(-inward)
+		await physics_frames(2)
+		var hits := hits_on(brute).size()
+		match String(row[0]):
+			"punch":
+				await tap(&"punch")
+			"strike":
+				await tap(&"grab")
+			"push":
+				# Nobody's push of 6 m/s on him (24 x his 0.25): past the 1.5 m/s, not the hero's.
+				brute.apply_knockback(-inward * 24.0)
+		await game_seconds(0.8)
+		check(String(row[0]) == "push" or hits_on(brute).size() > hits, "control: the %s landed" % row[0])
+		check_eq(armor != null and not bool(armor.call(&"is_intact")), row[1], "§8c.13 (58b3cbc) the brute sent into the switchboard by %s: the armour %s" % [row[0], "broken" if row[1] else "holds"])
+		if row[1]:
+			var cause: Array = _broken_of(brute)
+			check(cause.size() == 1 and cause[0][2] == &"hazard", "§8c.13/§8c.17 broken by the hazard: %s" % [cause])
+		await _teardown()
+	return true
+
+
+## 14: a shielded elite facing the hero - a punch and the strike from in front and
+## from 55 deg off deal nothing and push nothing; from 65 deg and from behind the blow
+## lands and breaks the shield.
+func test_the_elite_s_shield_holds_120_deg_in_front() -> bool:
+	if not awaits("brute/armor_fist_scale", "rules 8c.14: the elite's shield"):
+		return true
+	for row: Array in [[0.0, "punch", true], [55.0, "punch", true], [0.0, "strike", true], [65.0, "punch", false], [180.0, "punch", false]]:
+		await _setup(10303)
+		var elite := await _enemy(&"creep", _ahead(1.5), true)
+		var shield: Node = elite.call(&"guard_of", global_script(&"EliteShield"))
+		check(shield != null and bool(shield.call(&"is_intact")) and bool(shield.call(&"is_shown")), "§8c.14 the elite has a shield, seen")
+		await _uncharge()
+		# The hero `row[0]` deg off the elite's front, 1.5 m away, aiming at her.
+		var front := Vector3.LEFT
+		elite.face(front)
+		await physics_frames(1)
+		var from := elite.global_position + front.rotated(Vector3.UP, deg_to_rad(float(row[0]))) * 1.5
+		place_player(from)
+		aim_at(elite.global_position)
+		elite.face(front)
+		await physics_frames(2)
+		var hp := hp_of(elite)
+		var at := elite.global_position
+		await tap(&"punch" if row[1] == "punch" else &"grab")
+		await game_seconds(0.5)
+		var covered: bool = row[2]
+		if covered:
+			check_near(hp_of(elite), hp, "§8c.14 a %s %.0f deg off her front deals nothing" % [row[1], row[0]], 0.001)
+			check(flat_distance(elite.global_position, at) < 0.05, "§8c.14 and pushes nothing (%.2f m)" % flat_distance(elite.global_position, at))
+			check(shield != null and bool(shield.call(&"is_intact")), "§8c.14 the shield holds")
+		else:
+			check(hp_of(elite) < hp, "§8c.14 a %s %.0f deg off her front lands" % [row[1], row[0]])
+			check(shield != null and not bool(shield.call(&"is_intact")), "§8c.14 and breaks the shield")
+			var cause: Array = _broken_of(elite)
+			check(cause.size() == 1 and cause[0][1] == &"shield" and cause[0][2] == &"behind", "§8c.14 broken from outside the arc: %s" % [cause])
+			# Never back: from the front now the punch lands.
+			await game_seconds(0.6)
+			place_player(elite.global_position + front * 1.5)
+			aim_at(elite.global_position)
+			elite.face(front)
+			await physics_frames(2)
+			hp = hp_of(elite)
+			await tap(&"punch")
+			await game_seconds(0.4)
+			check(hp_of(elite) < hp, "§8c.14 broken, a punch from the front lands")
+		await _teardown()
+	return true
+
+
+## 14: a shot of the drum that touched her breaks it; a creep knocked into her
+## faster than 6 m/s breaks it, slower not.
+func test_a_shot_or_a_creep_knocked_into_her_breaks_the_shield() -> bool:
+	if not awaits("brute/armor_fist_scale", "rules 8c.14: what breaks the shield"):
+		return true
+	for row: Array in [["shot", 0.0, true], ["knocked", 9.0, true], ["slow", 4.0, false]]:
+		await _setup(10304)
+		var elite := await _enemy(&"creep", _ahead(3.5), true)
+		elite.face(Vector3.LEFT)
+		var shield: Node = elite.call(&"guard_of", global_script(&"EliteShield"))
+		if row[0] == "shot":
+			check(await _to_module(&"wave"), "control: the wave under the hammer")
+			place_player(HERO)
+			aim(Vector3.RIGHT)
+			await tap(&"grab")
+			await game_seconds(0.6)
+		else:
+			var creep := await _enemy(&"creep", elite.global_position + Vector3.LEFT * (elite.body_radius + 0.4 + 0.9))
+			creep.apply_knockback(Vector3.RIGHT * float(row[1]))
+			await game_seconds(0.6)
+		var broke: bool = row[2]
+		check_eq(shield != null and not bool(shield.call(&"is_intact")), broke, "§8c.14 %s: the shield %s" % [row[0], "breaks" if broke else "holds"])
+		if broke:
+			var cause: Array = _broken_of(elite)
+			check(cause.size() == 1 and cause[0][2] == (&"shot" if row[0] == "shot" else &"knocked"), "§8c.14 its cause: %s" % [cause])
+		await _teardown()
+	return true
+
+
+## 14, R-46: `elite/shield_share` of the elites the waves bring are shielded - 0.5 of
+## 160 (binomially), none at 0, all at 1, none outside the loop.
+func test_half_the_elites_come_shielded_in_the_loop_only() -> bool:
+	if not awaits("brute/armor_fist_scale", "rules 8c.14: the share of shields"):
+		return true
+	var scene: PackedScene = ROLE_SCENES[&"creep"]
+	for row: Array in [[7.0, 0.5, 160], [7.0, 0.0, 40], [7.0, 1.0, 40], [1.0, 1.0, 40]]:
+		await _setup(10305, {&"drum/preset": row[0], &"elite/shield_share": row[1]})
+		var shielded := 0
+		var shield_script := global_script(&"EliteShield")
+		for i in int(row[2]):
+			var enemy: Node = waves.call(&"_spawn_enemy", scene, _ahead(6.0, float(i % 12) * 30.0), true)
+			if enemy != null:
+				if enemy.call(&"guard_of", shield_script) != null:
+					shielded += 1
+				enemy.queue_free()
+			if i % 20 == 19:
+				await physics_frames(1)
+		var share := float(shielded) / float(row[2])
+		if row[0] == 7.0 and row[1] == 0.5:
+			# 3.3 sigma of 160 draws: +-0.13.
+			check(absf(share - 0.5) <= 0.13, "§8c.14 half the elites shielded: %d of %d" % [shielded, row[2]])
+		elif row[0] == 7.0:
+			check_near(share, float(row[1]), "§8c.14 elite/shield_share %.0f: %d of %d" % [row[1], shielded, row[2]])
+		else:
+			check_eq(shielded, 0, "§8c.14/R-46 outside the loop no elite is shielded")
+		await _teardown()
+	return true
+
+
+## The point nearest the tier room's centre with `clear` m of floor round it.
+func _open_spot(clear: float) -> Vector3:
+	var shape := CylinderShape3D.new()
+	shape.radius = clear
+	shape.height = 1.2
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.collision_mask = Layers.WORLD
+	query.collide_with_areas = false
+	query.collide_with_bodies = true
+	query.exclude = [player.get_rid()]
+	var space := player.get_world_3d().direct_space_state
+	var best := Vector3.INF
+	var best_length := INF
+	var half := arena.layout.size * 0.5
+	var x := -half.x
+	while x <= half.x:
+		var z := -half.y
+		while z <= half.y:
+			var local := Vector2(x, z)
+			if local.length() < best_length and arena.layout.is_free(local, clear):
+				var at := arena.to_global(Vector3(x, 0.0, z))
+				query.transform = Transform3D(Basis.IDENTITY, Vector3(at.x, 1.0, at.z))
+				if space.intersect_shape(query, 1).is_empty():
+					best = Vector3(at.x, 0.0, at.z)
+					best_length = local.length()
+			z += 0.5
+		x += 0.5
+	return best
+
+
+## 17: the armour broken by the shot - in the room's record {guard armor, cause
+## shot, role brute} and in the tier's counts guards.armor.shot.
+func test_the_record_says_what_broke_the_armour() -> bool:
+	if not awaits("brute/armor_fist_scale", "rules 8c.17: what broke the armour"):
+		return true
+	await _setup(10306, {&"run/rewards": 1.0, &"run/structure": 1.0})
+	var spot := Vector3.INF
+	for clear: float in [4.5, 3.5]:
+		spot = _open_spot(clear)
+		if spot.is_finite():
+			break
+	check(spot.is_finite(), "control: open floor in the tier's room")
+	if not spot.is_finite():
+		await _teardown()
+		return true
+	place_player(spot)
+	aim(Vector3.RIGHT)
+	await physics_frames(2)
+	var brute := await _enemy(&"brute", spot + Vector3.RIGHT * 3.5)
+	if not drum.is_ready():
+		drum.advance(drum.cooldown_left() + 0.001)
+	await tap(&"grab")
+	await game_seconds(0.6)
+	var armor := _armor(brute)
+	check(armor != null and not bool(armor.call(&"is_intact")), "control: the wave broke the armour")
+	var log := main.get(&"run_log") as RunLog
+	var rooms: Array = log.snapshot().get("rooms", [])
+	var room: Dictionary = rooms[-1] if not rooms.is_empty() else {}
+	var entries: Array = room.get("guards_broken", [])
+	check(entries.size() == 1 and entries[0].get("guard") == "armor" and entries[0].get("cause") == "shot" and entries[0].get("role") == "brute",
+		"§8c.17 the room's record: the brute's armour broken by a shot: %s" % [entries])
+	var counts: Dictionary = log.tier_snapshot().get("guards", {})
+	check_eq(int((counts.get("armor", {}) as Dictionary).get("shot", 0)), 1, "§8c.17 the tier's count: armour broken by a shot once: %s" % [counts])
+	await _teardown()
+	return true
