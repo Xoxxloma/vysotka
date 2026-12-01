@@ -71,7 +71,9 @@ func _chaos(run_seed: int, knobs: Dictionary) -> Dictionary:
 			elif director.state == RunDirector.State.CLEARED:
 				release_all()
 				# A dash pressed by the chaos just before still runs: let it end first.
-				while player.is_dashing():
+				# Its own limit: a state that never ends fails the test instead of hanging the gate.
+				var _cap_74 := clock.now + 10.0
+				while (player.is_dashing()) and clock.now < _cap_74:
 					await physics_frames(1)
 				await physics_frames(2)
 				var kinds: Array[StringName] = []

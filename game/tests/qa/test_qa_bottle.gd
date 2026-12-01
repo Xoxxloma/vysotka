@@ -148,7 +148,9 @@ func test_the_puddle_burns_4_every_0_5_s_for_5_s_its_own_too() -> bool:
 	var spot := bottle.landing
 	var creep := spawn(&"creep", spot + Vector3(0.6, 0.0, 0.0))
 	var known := _puddles()
-	while _puddles().size() == known.size():
+	# Its own limit: a state that never ends fails the test instead of hanging the gate.
+	var _cap_151 := clock.now + 10.0
+	while (_puddles().size() == known.size()) and clock.now < _cap_151:
 		place_player(spot)
 		await physics_frames(1)
 	var landed := clock.now

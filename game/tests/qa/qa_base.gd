@@ -31,10 +31,6 @@ const TICK := 1.0 / 60.0
 ## And no charge across the room (rules 7, D-040: from beyond 7 m), which a brute
 ## walking in from afar would make; the charge has its suite too.
 const LEGACY_PREFIX := "qa_legacy/"
-## The drum before the presets: rules 3.3 (10 s), 3.11 (3 s), 8.9 (0.6).
-const LEGACY_DRUM: Dictionary[StringName, float] = {
-	&"drum/cooldown": 10.0, &"drum/spin_cooldown": 3.0, &"loot/module_chance": 0.6,
-}
 ## The waves and the brute before D-041: wave set 1, the close circle on.
 const LEGACY_WAVES: Dictionary[StringName, float] = {&"level/waves_set": 1.0, &"brute/slam_close": 1.0}
 const NO_PISTON := {&"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0}
@@ -276,18 +272,14 @@ func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 		_saved_label = RunLog.player_label
 		_saved_config_path = Tuning.config_path
 	# Rules 3a: `drum/preset` 1 («Шаг 1») by default since the autonomous run 1;
-	# -1 is the drum as before (drum/mode and drum/peek). The acceptance written
-	# before 3a runs on -1 with the old numbers of rules 3.3, 3.11 and 8.9 (the
-	# code put the presets' 6 s, 1.5 s and 0 into the knobs' defaults: Q-15); a test
-	# of 3a sets its preset. The preset goes into the base value, as the F1 panel
-	# puts it: the session line reads the base.
+	# -1 is the drum as before (drum/mode and drum/peek; the knobs' own numbers,
+	# 10 s, 3 s, 0.6 since Q-15 was fixed in 9281b53). The acceptance written before
+	# 3a runs on -1; a test of 3a sets its preset. The preset goes into the base
+	# value, as the F1 panel puts it: the session line reads the base.
 	if legacy_drum and not knobs.has(&"drum/preset"):
 		if not _base_saved.has(&"drum/preset"):
 			_base_saved[&"drum/preset"] = Tuning.base(&"drum/preset", DrumController.TUNING[&"drum/preset"])
 		Tuning.set_value(&"drum/preset", -1.0)
-		for key: StringName in LEGACY_DRUM:
-			if not knobs.has(key):
-				_legacy(key, LEGACY_DRUM[key])
 	# Rules 8 D-041: wave set 3 by default since the autonomous run 1 (set 1 before,
 	# kept as it was); rules 7 D-041: the brute's close circle off (brute/slam_close
 	# 0, 1 brings back D-038). The acceptance written before runs on set 1 and the

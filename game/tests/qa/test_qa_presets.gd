@@ -303,3 +303,56 @@ func test_no_loot_and_a_preset_starts_a_new_run() -> bool:
 	check(not restarts.is_empty(), "§3a a preset starts a new run")
 	await finish()
 	return true
+
+
+## Q-15, fixed in 9281b53: the knobs keep 10 s, 3 s and 0.6 (the table Numbers);
+## a preset 1-6 puts its 6 s, 1.5 s and 0 (rules 3a); -1 puts back the knobs' own.
+func test_a_preset_puts_its_numbers_and_minus_1_puts_back_the_knobs_own() -> bool:
+	if not awaits("drum/preset", "rules 3a: the presets' numbers"):
+		return true
+	for preset in [1, 4]:
+		await _setup(4690 + preset, preset)
+		check_near(Tuning.f(&"drum/cooldown", -1.0), 6.0, "§3a.1 preset %d: the cooldown is 6 s" % preset)
+		check_near(Tuning.f(&"drum/spin_cooldown", -1.0), 1.5, "§3a.4 preset %d: the spin locks 1.5 s" % preset)
+		check_near(Tuning.f(&"loot/module_chance", -1.0), 0.0, "§3a preset %d: no modules from elites" % preset)
+		await finish()
+	await start_main(4695)
+	check_near(Tuning.f(&"drum/cooldown", -1.0), 10.0, "§3.3 preset -1 (as before): the cooldown is 10 s again")
+	check_near(Tuning.f(&"drum/spin_cooldown", -1.0), 3.0, "§3.11 preset -1: the spin locks 3 s")
+	check_near(Tuning.f(&"loot/module_chance", -1.0), 0.6, "§8.9 preset -1: elites drop a module 60 %% of the time")
+	await finish()
+	return true
+
+
+## «Концепт целиком» (9281b53): any of the seven at random; Q and R do nothing;
+## no highlight; the psychosis scale shown; the cursed chamber glitches only
+## with its glitch recharged (rules 5.5), otherwise it misfires.
+func test_the_concept_q_r_off_and_its_cursed_chamber_by_the_recharge() -> bool:
+	if not awaits("drum/preset", "rules 3a: the whole concept"):
+		return true
+	var never := {&"psychosis/black_recharge_low": 100000.0, &"psychosis/black_recharge_high": 100000.0}
+	await _setup(4696, 6, never)
+	check(not drum.hammer_visible(), "§3a.5 the concept: the next chamber is not highlighted")
+	check(overlay.hud.psychosis_bar.is_visible_in_tree(), "§3a.9 the concept: the psychosis scale is shown")
+	_ready_drum()
+	var hammer := drum.drum.hammer
+	await tap(&"drum_click")
+	await tap(&"drum_spin")
+	check_eq(drum.drum.hammer, hammer, "§3a.5 the concept: Q and R do nothing")
+	check(drum.is_ready(), "§3a.5 nor spend the cooldown")
+	var counts: Dictionary = {}
+	for i in 70:
+		var shot := what(await _shoot())
+		counts[shot] = int(counts.get(shot, 0)) + 1
+	check(int(counts.get(&"cursed", 0)) <= 1, "§5.5 no recharge, no glitch: the cursed chamber glitches once at most: %s" % [counts])
+	check(int(counts.get(&"cursed_misfire", 0)) >= 3, "§5.5 the cursed chamber with no glitch misfires: %s" % [counts])
+	await finish()
+	var soon := {&"psychosis/black_recharge_low": 0.01, &"psychosis/black_recharge_high": 0.01}
+	await _setup(4697, 6, soon)
+	counts = {}
+	for i in 70:
+		var shot := what(await _shoot())
+		counts[shot] = int(counts.get(shot, 0)) + 1
+	check(int(counts.get(&"cursed", 0)) >= 3 and not counts.has(&"cursed_misfire"), "§5.5 recharged each time, the cursed chamber always glitches: %s" % [counts])
+	await finish()
+	return true

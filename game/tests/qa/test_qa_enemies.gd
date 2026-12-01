@@ -77,14 +77,20 @@ func test_creep_winds_up_0_4_s_from_2_m_lunges_for_8_and_rests_0_4_s() -> bool:
 	check(creep.telegraph.visible, "§7 its arc is drawn on the floor")
 	var hp := player.health.hp
 	var windup := clock.now
-	while creep.state == Creep.State.WINDUP:
+	# Its own limit: a state that never ends fails the test instead of hanging the gate.
+	var _cap_80 := clock.now + 10.0
+	while (creep.state == Creep.State.WINDUP) and clock.now < _cap_80:
 		await physics_frames(1)
 	check_near(clock.now - windup, RULES[&"creep/windup"], "§7 the windup lasts %s s" % RULES[&"creep/windup"], 2.0 * TICK)
-	while creep.state == Creep.State.LUNGE:
+	# Its own limit: a state that never ends fails the test instead of hanging the gate.
+	var _cap_83 := clock.now + 10.0
+	while (creep.state == Creep.State.LUNGE) and clock.now < _cap_83:
 		await physics_frames(1)
 	check_near(hp - player.health.hp, 8.0 / (1.0 + rules_bonus(START_PSYCHOSIS)), "§7 the lunge hits for 8 (less the psychosis defence)", 0.01)
 	var rest := clock.now
-	while creep.state == Creep.State.RECOVERY:
+	# Its own limit: a state that never ends fails the test instead of hanging the gate.
+	var _cap_87 := clock.now + 10.0
+	while (creep.state == Creep.State.RECOVERY) and clock.now < _cap_87:
 		await physics_frames(1)
 	check_near(clock.now - rest, RULES[&"creep/recovery"], "§7 then it stands %s s" % RULES[&"creep/recovery"], 2.0 * TICK)
 	# The direction is fixed when the windup begins: a step aside makes it miss.
@@ -97,7 +103,9 @@ func test_creep_winds_up_0_4_s_from_2_m_lunges_for_8_and_rests_0_4_s() -> bool:
 	var aside := Vector3(-towards.z, 0.0, towards.x)
 	place_player(player.global_position + aside * 2.2)
 	hp = player.health.hp
-	while creep.state == Creep.State.WINDUP or creep.state == Creep.State.LUNGE:
+	# Its own limit: a state that never ends fails the test instead of hanging the gate.
+	var _cap_100 := clock.now + 10.0
+	while (creep.state == Creep.State.WINDUP or creep.state == Creep.State.LUNGE) and clock.now < _cap_100:
 		await physics_frames(1)
 	check_near(player.health.hp, hp, "§7 the lunge goes where the windup aimed: a hero who stepped aside is missed")
 	await finish()
@@ -128,7 +136,9 @@ func test_the_creep_lunges_2_4_m_and_strikes_1_6_m_from_where_it_is() -> bool:
 		var side := Vector3(-forward.z, 0.0, forward.x)
 		place_player(start + forward * float(row[0]) + side * float(row[1]))
 		var hp := player.health.hp
-		while creep.state == Creep.State.WINDUP or creep.state == Creep.State.LUNGE:
+		# Its own limit: a state that never ends fails the test instead of hanging the gate.
+		var _cap_131 := clock.now + 10.0
+		while (creep.state == Creep.State.WINDUP or creep.state == Creep.State.LUNGE) and clock.now < _cap_131:
 			await physics_frames(1)
 		var label := "§7 the hero %.1f m ahead, %.1f m aside" % [row[0], row[1]]
 		if row[0] == 9.0:
@@ -157,12 +167,16 @@ func test_brute_slams_a_3_2_m_circle_after_0_8_s_for_25_and_rests_0_8_s() -> boo
 	place_player(centre + outward * 3.1)
 	var hp := player.health.hp
 	var telegraph := clock.now
-	while brute.state == Brute.State.TELEGRAPH:
+	# Its own limit: a state that never ends fails the test instead of hanging the gate.
+	var _cap_160 := clock.now + 10.0
+	while (brute.state == Brute.State.TELEGRAPH) and clock.now < _cap_160:
 		await physics_frames(1)
 	check_near(clock.now - telegraph, RULES[&"brute/telegraph"], "§7 the windup lasts %s s" % RULES[&"brute/telegraph"], 2.0 * TICK)
 	check_near(hp - player.health.hp, 25.0 / (1.0 + rules_bonus(START_PSYCHOSIS)), "§7 3.1 m from the centre the slam hits for 25 (less the defence)", 0.01)
 	var rest := clock.now
-	while brute.state == Brute.State.RECOVERY:
+	# Its own limit: a state that never ends fails the test instead of hanging the gate.
+	var _cap_165 := clock.now + 10.0
+	while (brute.state == Brute.State.RECOVERY) and clock.now < _cap_165:
 		await physics_frames(1)
 	check_near(clock.now - rest, RULES[&"brute/recovery"], "§7 then it rests %s s" % RULES[&"brute/recovery"], 2.0 * TICK)
 	# The next slam, the hero 3.3 m from its centre: outside the circle.
@@ -175,7 +189,9 @@ func test_brute_slams_a_3_2_m_circle_after_0_8_s_for_25_and_rests_0_8_s() -> boo
 	place_player(centre + outward * 3.3)
 	await game_seconds(0.7)
 	hp = player.health.hp
-	while brute.state == Brute.State.TELEGRAPH:
+	# Its own limit: a state that never ends fails the test instead of hanging the gate.
+	var _cap_178 := clock.now + 10.0
+	while (brute.state == Brute.State.TELEGRAPH) and clock.now < _cap_178:
 		await physics_frames(1)
 	await physics_frames(2)
 	check_near(player.health.hp, hp, "§7 3.3 m from the centre the slam misses")
@@ -200,7 +216,9 @@ func test_brute_is_not_staggered_by_punches_but_modules_stun_it() -> bool:
 		await game_seconds(0.3)
 	check_eq(hits_on(brute).size(), 3, "control: three punches landed")
 	check(not brute.is_stunned(), "§7 punches do not stagger the brute")
-	while brute.state == Brute.State.TELEGRAPH:
+	# Its own limit: a state that never ends fails the test instead of hanging the gate.
+	var _cap_203 := clock.now + 10.0
+	while (brute.state == Brute.State.TELEGRAPH) and clock.now < _cap_203:
 		await physics_frames(1)
 	await physics_frames(2)
 	check(player.health.hp < hp, "§7 its slam goes on and lands")

@@ -41,7 +41,9 @@ func _dash_north() -> void:
 		if player.is_dashing():
 			break
 	Input.action_release(&"dash")
-	while player.is_dashing():
+	# Its own limit: a state that never ends fails the test instead of hanging the gate.
+	var _cap_44 := clock.now + 10.0
+	while (player.is_dashing()) and clock.now < _cap_44:
 		await physics_frames(1)
 	await physics_frames(3)
 
@@ -127,7 +129,9 @@ func test_a_dash_over_a_hatch_costs_25() -> bool:
 		if player.is_dashing():
 			break
 	Input.action_release(&"dash")
-	while player.is_dashing():
+	# Its own limit: a state that never ends fails the test instead of hanging the gate.
+	var _cap_130 := clock.now + 10.0
+	while (player.is_dashing()) and clock.now < _cap_130:
 		await physics_frames(1)
 	await physics_frames(3)
 	check_eq(falls.size(), 1, "§2.13 a dash over the hatch: the hero falls")

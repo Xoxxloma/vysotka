@@ -304,10 +304,10 @@ func test_lunge_at_the_shooter_32_mps_untouchable_55_and_15_round() -> bool:
 	if arrived > 0.0:
 		check_near(flat_distance(player.global_position, start) / (arrived - cast_at), 32.0, "§3a at about 32 m/s", 6.0)
 	check(not touched, "§3a untouchable in flight")
-	# R-32, answered: 55 to any target, «(стрелок 40, хилер 35)» is their health.
-	# ДЕФЕКТ Q-16: the code strikes a shooter 40 (a healer 35); locked as it is.
+	# R-32: 55 to any target, «(стрелок 40, хилер 35)» is their health (Q-16 fixed
+	# in 9281b53).
 	var blow: float = hits_on(shooter)[0]["amount"] if not hits_on(shooter).is_empty() else 0.0
-	check_near(blow, 40.0, "ДЕФЕКТ Q-16: the lunge strikes a shooter 40, the rules say 55", 0.001)
+	check_near(blow, 55.0, "§3a (R-32) the lunge strikes the shooter 55", 0.001)
 	var round_hits := hits_on(by)
 	check(round_hits.size() == 1 and is_equal_approx(round_hits[0]["amount"], 15.0), "§3a 15 to a creep 1.5 m from the target")
 	if round_hits.size() == 1:
@@ -413,8 +413,8 @@ func _into_gallery(run_seed: int) -> bool:
 	return room_label() == "1·3"
 
 
-## Over a shaft, a hatch or an edge the flight does not fall; a shooter beyond a
-## pit is no target (no clear line). In the gallery, with its pits.
+## A blind lunge stops short of a pit (Q-17, rules 8847157) and the hero does not
+## fall; a shooter beyond a pit is no target (no clear line). In the gallery.
 func test_lunge_does_not_fall_over_a_pit_and_skips_a_target_beyond_it() -> bool:
 	if not awaits_text("&\"module/lunge/", "rules 3a: the lunge over a pit"):
 		return true
@@ -434,11 +434,16 @@ func test_lunge_does_not_fall_over_a_pit_and_skips_a_target_beyond_it() -> bool:
 	effects.cast(&"lunge")
 	await game_seconds(1.0)
 	check_near(player.health.hp, hp, "§3a the lunge flies over the pit: the hero did not fall (a fall costs 25)")
-	# ДЕФЕКТ Q-17: the rules fly the blind lunge 6 m along the aim, a wall stops it,
-	# over a shaft, hatch or edge it does not fall; the code stops it short of the
-	# pit (module_effects: «The blind lunge stops this short of a wall or a pit»).
+	# Q-17, closed by the rules (8847157): blind, up to 6 m, stopping short of a
+	# wall or a pit - not over it.
+	var to_pit := 6.0
+	for point in _along(start, start + dir * 6.0):
+		if not _solid(point, 0.0):
+			to_pit = flat_distance(point, start)
+			break
 	var flown := flat_distance(player.global_position, start)
-	check(flown < 3.0, "ДЕФЕКТ Q-17: the blind lunge stops short of the pit: %.2f m of the 6 the rules say" % flown)
+	check(flown < to_pit, "§3a (Q-17) the blind lunge stops short of the pit %.2f m ahead: flew %.2f m" % [to_pit, flown])
+	check(_solid(player.global_position, 0.0), "§3a and stands on the floor, not over the pit")
 	# Back at the start, a shooter beyond the pit, the aim away from it.
 	place_player(start)
 	aim(-dir)

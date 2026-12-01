@@ -43,9 +43,13 @@ func test_a_1_s_hunch_then_12_mps_for_14_m_at_where_the_hero_stood() -> bool:
 	var a := brute.global_position
 	await game_seconds(0.25)
 	check_near(flat_distance(brute.global_position, a) / 0.25, 12.0, "§7 it runs 12 m/s", 0.6)
-	while brute.state == Brute.State.CHARGE:
+	# Its own limit (14 m at 12 m/s is 1.2 s): a charge that never ends fails here
+	# instead of hanging the gate.
+	var charge_until := clock.now + 3.0
+	while brute.state == Brute.State.CHARGE and clock.now < charge_until:
 		place_player(stood + Vector3(0.0, 0.0, 3.5))
 		await physics_frames(1)
+	check(brute.state != Brute.State.CHARGE, "§7 the charge ends within 3 s")
 	var run := flat(brute.global_position - from)
 	check_near(run.length(), 14.0, "§7 for 14 m", 0.6)
 	check(run.normalized().dot(flat(stood - from).normalized()) > 0.99, "§7 straight at where the hero stood when it began")

@@ -526,6 +526,12 @@ func _material_colours(geometry: GeometryInstance3D, found: Array[Array]) -> voi
 			continue
 		var base := material as BaseMaterial3D
 		if base == null:
+			# The hero seen through the crowd (c910382): a copy of his mesh, one colour
+			# in the shader's `color`.
+			var xray := material as ShaderMaterial
+			if xray != null and xray.shader != null and xray.shader.code == HeroLook.XRAY_SHADER:
+				found.append(["xray", xray.get_shader_parameter(&"color")])
+				continue
 			if not _toon_colours(geometry, material, found):
 				_unreadable.append("%s (%s)" % [main.get_path_to(geometry), material.get_class()])
 			continue
@@ -787,3 +793,17 @@ func owner_of(node: Node) -> StringName:
 			return &"world"
 		walker = walker.get_parent()
 	return &"scene"
+
+
+## The hero seen through the crowd (c910382): his silhouette is his own teal.
+func test_the_hero_seen_through_the_crowd_is_teal() -> bool:
+	await start_main(4950)
+	await stage()
+	var ghosts: Array[Node] = player.find_children("*Xray", "GeometryInstance3D", true, false)
+	check(not ghosts.is_empty(), "control: the hero has his silhouette through the crowd")
+	for ghost: Node in ghosts:
+		var material := (ghost as GeometryInstance3D).material_override as ShaderMaterial
+		var color: Variant = material.get_shader_parameter(&"color") if material != null else null
+		check(color is Color and signal_of(color) == TEAL, "§10.8 the silhouette %s is teal, the hero's: %s" % [ghost.name, color])
+	await finish()
+	return true
