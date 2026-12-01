@@ -15,7 +15,7 @@
 ## the open part of each room. 9: a small thing breaks with no hit-stop.
 ##
 ## Until the code holds `break/cover_hits`, each test says PENDING. The API is
-## game-developer's plan (Breakables.of, Breakable.break_class, is_broken,
+## game-developer's (Breakables.of, Breakable.break_class, is_broken,
 ## Events.thing_broken(thing, break_class, cause), the group "debris"); the calls
 ## are made by name, so this file compiles before that code exists.
 extends "res://tests/qa/qa_base.gd"
@@ -275,7 +275,7 @@ func test_a_cover_takes_3_heavy_blows_a_small_thing_one_a_bearing_none() -> bool
 
 ## 3: thrown into a cover: it breaks, the flight ends there, 25 x 1.5 and 0.5 s.
 func test_thrown_through_a_table_its_flight_ends_1_5_times_the_throw_0_5_s() -> bool:
-	if not awaits("break/cover_hits", "rules 2a: the throw through a table") or not awaits_text("func throw_ends_at", "rules 2a.3: the throw through a table"):
+	if not awaits("break/cover_hits", "rules 2a: the throw through a table") or not awaits_text("func is_through_cover", "rules 2a.3: the throw through a table"):
 		return true
 	var cover := await _room_with(5010, COVER)
 	check_near(Tuning.default_of(&"break/throw_bonus"), 1.5, "§2a.3 break/throw_bonus is 1.5")
@@ -384,7 +384,7 @@ func test_a_broken_hazard_fires_its_own_blow() -> bool:
 ## 6: knocked into a cover faster than the threshold, an enemy breaks it and takes
 ## no slam of 2.15.
 func test_knocked_into_a_cover_breaks_it_instead_of_a_slam() -> bool:
-	if not awaits("break/cover_hits", "rules 2a: the slam only against the load-bearing") or not awaits_text("func throw_ends_at", "rules 2a.6: knocked into a cover"):
+	if not awaits("break/cover_hits", "rules 2a: the slam only against the load-bearing") or not awaits_in("res://enemies/enemy.gd", "CAUSE_KNOCK", "rules 2a.6: knocked into a cover"):
 		return true
 	var cover := await _room_with(5050, COVER)
 	if not _found(cover, "a cover"):
@@ -477,4 +477,47 @@ func test_every_room_has_load_bearing_covers_in_its_open_part() -> bool:
 	for label: String in counts:
 		check(int(counts[label]) >= 2, "§2a.7 %s has 2-3 load-bearing covers in its open part: %d" % [label, counts[label]])
 	await finish()
+	return true
+
+
+## 8: a hazard on the path of the brute's charge is lit with its telegraph - a red
+## ring round it (fd9bfc4: Brute.hazards_on_path(), the ring 0.9 m).
+func test_a_hazard_on_the_charge_path_is_lit() -> bool:
+	if not awaits_text("func hazards_on_path", "rules 2a.8: a hazard on the charge's path"):
+		return true
+	var hazard := await _room_with(5080, &"hazard", {&"env/count_min": 4.0, &"env/count_max": 4.0, &"brute/piston_range_max": 0.0, &"brute/slam_close": 0.0})
+	check(hazard != null, "control: a room of set 3 has a hazard")
+	if hazard == null:
+		await _done()
+		return true
+	var flat_in: Vector2 = hazard.get(&"inward")
+	var inward := Vector3(flat_in.x, 0.0, flat_in.y).normalized()
+	var along := inward.cross(Vector3.UP)
+	var lane := spot(hazard) + inward * 0.8
+	place_player(lane - along * 6.0)
+	var brute := spawn(&"brute", lane + along * 6.0, true) as Brute
+	var until := clock.now + 3.0
+	while clock.now < until and brute.state != Brute.State.CHARGE_WINDUP:
+		place_player(lane - along * 6.0)
+		await physics_frames(1)
+	check_eq(brute.state, Brute.State.CHARGE_WINDUP, "control: the brute hunches for a charge past the hazard")
+	await physics_frames(3)
+	var on_path: Array = brute.call(&"hazards_on_path")
+	check(on_path.has(hazard), "§2a.8 the hazard 0.8 m off the path is on it: %s" % [on_path])
+	# Red, strong vertices round the hazard, 0.6-1.2 m off its middle.
+	var ring := 0
+	for node in brute.find_children("*", "", true, false):
+		var mark := node as Telegraph
+		if mark == null or not mark.is_visible_in_tree() or mark.mesh == null:
+			continue
+		for surface in mark.mesh.get_surface_count():
+			var arrays := mark.mesh.surface_get_arrays(surface)
+			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var colours: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+			for i in points.size():
+				var off := flat_distance(points[i], spot(hazard))
+				if off > 0.6 and off < 1.2 and colours[i].a > 0.6 and colours[i].r > colours[i].g + 0.3:
+					ring += 1
+	check(ring >= 8, "§2a.8 a red ring round it in the brute's telegraph: %d vertices" % ring)
+	await _done()
 	return true
