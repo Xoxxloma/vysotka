@@ -16,8 +16,10 @@ const REACH := 1.5
 const TITLE := "УЛУЧШЕНИЕ"
 const HINT_TEXT := "E"
 const HINT_TEXT_GAMEPAD := "Y"
-const RING_RADIUS := 0.42
-const RING_THICKNESS := 0.07
+## Thick and lit enough to read on the dark floors of the gallery and the L
+## corridor (the review of 8.1 at 1600 x 900).
+const RING_RADIUS := 0.46
+const RING_THICKNESS := 0.12
 const SPIN := 1.1
 const COLOR := CardFrame.STEEL
 
@@ -34,7 +36,7 @@ func _ready() -> void:
 	material.roughness = 0.35
 	material.emission_enabled = true
 	material.emission = COLOR
-	material.emission_energy_multiplier = 0.6
+	material.emission_energy_multiplier = 1.6
 	var mesh := TorusMesh.new()
 	mesh.inner_radius = RING_RADIUS - RING_THICKNESS
 	mesh.outer_radius = RING_RADIUS

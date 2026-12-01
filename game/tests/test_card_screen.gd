@@ -48,7 +48,7 @@ func test_a_card_shows_its_frame_its_name_in_quotes_one_line_and_its_kind() -> b
 	var notes: Array[String] = []
 	for index in 3:
 		var note := screen.card_button(index).find_child("Note", true, false) as Label
-		notes.append(note.text if note.visible else "")
+		notes.append(note.text.replace(CardChoiceScreen.NBSP, " ") if note.visible else "")
 	check_eq(notes, ["", "активная", "пассивная — занимает камору, осечка"], "§8б.21 the augmentations say their kind, an upgrade nothing")
 	check(text.contains("1–3 — выбор"), "the keys")
 	check(not screen.extra_button().visible, "no extra answer when none is given")
@@ -130,6 +130,30 @@ func test_the_extra_answer_is_a_button_and_x() -> bool:
 	check(not screen.extra_button().visible, "opened again without one: gone")
 	screen.close()
 	check(not screen.is_open(), "close() from outside")
+	return true
+
+
+## The review of 8.1 (the lead, 1600 x 900): a card's line never leaves «—», a
+## unit or a short last word alone on a line - the no-break spaces of typeset();
+## the words stay the catalog's.
+func test_a_line_keeps_its_dash_unit_and_last_word_together() -> bool:
+	var nb := CardChoiceScreen.NBSP
+	var rows: Array = [
+		["пассивная — занимает камору, осечка", "пассивная" + nb + "— занимает камору, осечка"],
+		["сокращает перезарядку барабана на 0,3 с (за взмах, а не за каждого врага)", "сокращает перезарядку барабана на 0,3" + nb + "с (за взмах, а не за каждого врага)"],
+		["после убийства толпы (5+ врагов за 3 с) — лечение на 10", "после убийства толпы (5+ врагов за 3" + nb + "с)" + nb + "— лечение на" + nb + "10"],
+		["дальность удара 2,8 м вместо 2,2", "дальность удара 2,8" + nb + "м вместо" + nb + "2,2"],
+		["бросок к цели с ударом", "бросок к цели с ударом"],
+		["урон удара +15%", "урон удара +15%"],
+	]
+	for row: Array in rows:
+		var printed := CardChoiceScreen.typeset(row[0])
+		check_eq(printed, row[1], "typeset: %s" % row[0])
+		check_eq(printed.replace(nb, " "), row[0], "the words as they were")
+	var screen := _screen()
+	screen.open("УЛУЧШЕНИЕ", [{"id": &"nanorem", "kind": &"upgrade", "title": "Нанорем", "line": rows[2][0]}] as Array[Dictionary])
+	var line := screen.card_button(0).find_child("Line", true, false) as Label
+	check_eq(line.text, rows[2][1], "the card prints it so")
 	return true
 
 

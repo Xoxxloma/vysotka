@@ -72,6 +72,56 @@ func test_no_sign_goes_under_the_room_line() -> bool:
 	return true
 
 
+## Rules §10.9 with the long hints of §8б.18 (the lead's review of 8.1): the hero
+## walking south from the doors, the camera after him, the signs scroll up the
+## screen - a sign fades out before it comes under the room line and is gone there;
+## whatever is drawn of it stays below the line.
+func test_a_sign_scrolling_up_fades_out_before_the_room_line() -> bool:
+	var before := tree.root.size
+	tree.root.size = SCREEN
+	(load("res://main.gd") as GDScript).set(&"pending_seed", 7)
+	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
+	var scene := MAIN_SCENE.instantiate()
+	add_node(scene)
+	await frames(5)
+	var arena: Arena = scene.get(&"arena")
+	var player: Player = scene.get(&"player")
+	var rig: CameraRig = scene.get(&"camera_rig")
+	var waves: WaveDirector = scene.get(&"waves")
+	var overlay: RunOverlay = scene.get(&"overlay")
+	var line := overlay.hud.find_child("RoomLine", true, false) as Control
+	var camera := tree.root.get_camera_3d()
+	var hidden := 0
+	var whole := 0
+	for id: StringName in [&"corridor_t", &"gallery_v2", &"kitchen_v2"]:
+		waves.stop()
+		arena.build(RoomTemplates.make(id, false))
+		rig.set_bounds(Stage.camera_bounds(arena.get_view_bounds()))
+		var door := arena.get_doors()[0]
+		door.open(TierPlan.STAIRS, TierPlan.HINT_STAIRS_8B)
+		var label := door.get_node(^"Label") as Label3D
+		for step in 24:
+			var at := door.get_entry_point() + door.global_basis.z * (1.0 + step * 0.75)
+			if not arena.layout.is_free(Vector2(at.x, at.z), 0.45):
+				continue
+			player.teleport(at)
+			rig.snap_to_target()
+			await frames(2)
+			var alpha := door.get_sign_alpha()
+			var shown := _on_screen(label, camera)
+			var room_line := line.get_global_rect()
+			if alpha > 0.01:
+				check(shown.position.y >= room_line.end.y - 1.0, "%s, %.1f m south: a sign drawn (alpha %.2f) stays below the room line (%s, %s)" % [id, step * 0.75, alpha, shown, room_line])
+			if alpha < 0.01 and shown.end.y > 0.0:
+				hidden += 1
+			if alpha > 0.99:
+				whole += 1
+	check(hidden > 0, "control: a sign reached the room line somewhere and was hidden (%d)" % hidden)
+	check(whole > 0, "and was whole below it (%d)" % whole)
+	tree.root.size = before
+	return true
+
+
 ## The gallery (the lead, after 8e2385e): with the hero at its edge with no
 ## railing, the strip of the edge and the hero stand wholly above the panel of
 ## the interface at the bottom (health, dash, grab; the controls), as the signs

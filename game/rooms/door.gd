@@ -60,8 +60,14 @@ const SIGN_PIXEL := 0.008
 ## and smaller.
 const SIGN_LONG_WIDTH := 10.0
 const SIGN_LONG_FONT_SIZE := 36
+## Rules §10.9: no sign under the room line at the top of the screen. The line
+## (GameHud) ends at about this share of the screen's height; a sign whose top
+## comes within SIGN_FADE_PX of it fades out, and is gone when it reaches it (the
+## hero far south of the doors, the camera following him: the signs scroll up).
+const ROOM_LINE_SHARE := 0.065
+const SIGN_FADE_PX := 24.0
 ## The no-break space a dash on a sign keeps to its word with.
-const NBSP := " "
+const NBSP := "\u00a0"
 const COLOR_FRAME := Color(0.3, 0.32, 0.4)
 ## Neutral, as everything in a room that is not a character or a danger: the
 ## sign says where a door leads; the rest is told by green, never by a signal colour.
@@ -83,6 +89,9 @@ var _panel_material: StandardMaterial3D
 var _label: Label3D
 ## The sign's words as open() got them (the label shows them with no-break spaces).
 var _text: String = ""
+## Half the sign's height, m: its text laid out by its font, wrapped to its width
+## (open() measures it; the fade of §10.9 takes its top from it).
+var _half_height: float = 0.0
 var _trigger: Area3D
 
 
@@ -103,6 +112,9 @@ func open(p_kind: StringName, label: String) -> void:
 	var long := label.contains("\n")
 	_label.font_size = SIGN_LONG_FONT_SIZE if long else SIGN_FONT_SIZE
 	_label.width = (SIGN_LONG_WIDTH if long else SIGN_WIDTH) / SIGN_PIXEL
+	var font := _label.font if _label.font != null else ThemeDB.fallback_font
+	var laid := font.get_multiline_string_size(_label.text, _label.horizontal_alignment, _label.width, _label.font_size)
+	_half_height = (laid.y + _label.outline_size * 2.0) * SIGN_PIXEL * 0.5
 	_show()
 
 
@@ -135,6 +147,9 @@ func _show() -> void:
 	_panel_material.albedo_color = COLOR_WAY if _open and PATHS.has(kind) else color
 	_label.visible = _open
 	_label.modulate = color
+	_label.outline_modulate = Color.BLACK
+	if _open:
+		_fade_under_room_line()
 	# Deferred: a door may be opened from inside a physics callback.
 	_trigger.set_deferred(&"monitoring", _open)
 
@@ -190,6 +205,31 @@ func _build() -> void:
 	collider.position = Vector3(0.0, 1.0, DEPTH * 0.5)
 	_trigger.add_child(collider)
 	add_child(_trigger)
+
+
+func _process(_delta: float) -> void:
+	if _open:
+		_fade_under_room_line()
+
+
+## The sign's alpha by where its top is on the screen (§10.9): 0 at the room
+## line, 1 from SIGN_FADE_PX below it.
+func _fade_under_room_line() -> void:
+	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var alpha := 1.0
+	if camera != null:
+		var top := _label.global_position + camera.global_basis.y * _half_height
+		if not camera.is_position_behind(top):
+			var line := get_viewport().get_visible_rect().size.y * ROOM_LINE_SHARE
+			alpha = clampf((camera.unproject_position(top).y - line) / SIGN_FADE_PX, 0.0, 1.0)
+	if not is_equal_approx(_label.modulate.a, alpha):
+		_label.modulate.a = alpha
+		_label.outline_modulate.a = alpha
+
+
+## The sign's alpha now (§10.9: 0 while it would stand under the room line).
+func get_sign_alpha() -> float:
+	return _label.modulate.a if _open else 0.0
 
 
 func _physics_process(delta: float) -> void:

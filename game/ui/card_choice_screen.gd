@@ -25,9 +25,17 @@ const NOTE_PASSIVE := "пассивная — занимает камору, о�
 const TITLE_FORMAT := "«%s»"
 const KEYS_TEXT := "1–%d — выбор"
 const KEYS_EXTRA_TEXT := "  ·  X — %s"
-const CARD_SIZE := Vector2(330.0, 430.0)
-const EMBLEM_SIZE := 210.0
-const NAME_WIDTH := 178.0
+## Tall enough for the longest card: five lines of effect («Рекуператор»), or two
+## of effect and two of the kind under them («Встречный»), and a margin below.
+const CARD_SIZE := Vector2(330.0, 500.0)
+const CARD_MARGIN := 16.0
+const CARD_MARGIN_BOTTOM := 28.0
+const EMBLEM_SIZE := 200.0
+const NAME_WIDTH := 172.0
+## The no-break space of the typesetting of a card's lines (typeset).
+const NBSP := "\u00a0"
+## A word this short at the end of a line keeps to the word before it («лечение на 10»).
+const SHORT_LAST := 3
 const CARD_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5]
 const CARD_PAD_KEYS: Array[Key] = [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5]
 const EXTRA_KEY := KEY_X
@@ -156,6 +164,19 @@ static func note_of(card: Dictionary) -> String:
 	return ""
 
 
+## A card's line as it is printed: a dash keeps to the word before it, a number
+## to its unit («0,3 с», «2,8 м»), a short last word to the one before it - no
+## «—», «с» or «10» alone on a line. The words stay the catalog's.
+static func typeset(text: String) -> String:
+	var out := text.replace(" — ", NBSP + "— ")
+	var units := RegEx.create_from_string("(\\d) ([см])(?=[\\s),.]|$)")
+	out = units.sub(out, "$1" + NBSP + "$2", true)
+	var last := out.rfind(" ")
+	if last > 0 and out.length() - last - 1 <= SHORT_LAST:
+		out = out.substr(0, last) + NBSP + out.substr(last + 1)
+	return out
+
+
 ## All the text on the screen (for tests).
 func get_text() -> String:
 	var parts := PackedStringArray()
@@ -176,10 +197,10 @@ func _card(index: int, card: Dictionary) -> Button:
 	button.pressed.connect(choose.bind(index))
 	var column := VBoxContainer.new()
 	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	column.offset_left = 16.0
-	column.offset_right = -16.0
-	column.offset_top = 16.0
-	column.offset_bottom = -16.0
+	column.offset_left = CARD_MARGIN
+	column.offset_right = -CARD_MARGIN
+	column.offset_top = CARD_MARGIN
+	column.offset_bottom = -CARD_MARGIN_BOTTOM
 	column.add_theme_constant_override(&"separation", 12)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(column)
@@ -203,7 +224,7 @@ func _card(index: int, card: Dictionary) -> Button:
 	title.size = Vector2(NAME_WIDTH, EMBLEM_SIZE * 0.6)
 	title.position = (Vector2(EMBLEM_SIZE, EMBLEM_SIZE) - title.size) * 0.5
 	frame.add_child(title)
-	var line := UiStyle.label(str(card.get("line", "")), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
+	var line := UiStyle.label(typeset(str(card.get("line", ""))), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
 	line.name = "Line"
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -211,7 +232,7 @@ func _card(index: int, card: Dictionary) -> Button:
 	column.add_child(line)
 	var note_text := note_of(card)
 	# The kind's colour, lit: the muted teal of a passive one is a frame's, not a text's.
-	var note := UiStyle.label(note_text, UiStyle.FONT_SMALL, CardFrame.color_of(kind).lightened(0.3) if kind != CardFrame.UPGRADE else UiStyle.COLOR_TEXT_DIM)
+	var note := UiStyle.label(typeset(note_text), UiStyle.FONT_SMALL, CardFrame.color_of(kind).lightened(0.3) if kind != CardFrame.UPGRADE else UiStyle.COLOR_TEXT_DIM)
 	note.name = "Note"
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
