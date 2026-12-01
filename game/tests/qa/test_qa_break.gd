@@ -1,0 +1,430 @@
+## Acceptance, rules 2a «Разрушаемость» (task 5, D-042; d6b9675, after the critic
+## 2ca6eea). Four classes: small things break from any blow of the hero, a thrown
+## enemy, the hero's dash, the brute's charge, a module; a cover takes 3 heavy blows
+## (`break/cover_hits`: the third of a series or one from a dash; the ordinary blows
+## of a series do not count), or one thrown enemy, or the brute's charge; a hazard
+## breaks as a cover and fires its own blow; load-bearing things never break.
+## 1: 3-6 debris, gone after 6 s (`break/debris_sec`), never more than 60 at once
+## (`break/debris_max`). 2: a broken thing blocks neither the way nor shots, stays
+## broken, the lines and the navigation update at once. 3: thrown into a cover, an
+## enemy breaks it, its flight ends there, it takes the throw x 1.5
+## (`break/throw_bonus`) and a stun of 0.5 s (`break/throw_stun`). 4: the brute's
+## charge breaks covers and goes on unstunned; only load-bearing things stun it.
+## 6: the slam of 2.15 only against load-bearing things: knocked into a cover faster
+## than the threshold, an enemy breaks it instead. 7: 2-3 load-bearing covers in
+## the open part of each room. 9: a small thing breaks with no hit-stop.
+##
+## Until the code holds `break/cover_hits`, each test says PENDING. The API is
+## game-developer's plan (Breakables.of, Breakable.break_class, is_broken,
+## Events.thing_broken(thing, break_class, cause), the group "debris"); the calls
+## are made by name, so this file compiles before that code exists.
+extends "res://tests/qa/qa_base.gd"
+
+const GROUP := &"breakables"
+const CLASS_FIELD := &"break_class"
+const DEBRIS_GROUP := &"debris"
+## RoomLayout.BREAK_SMALL, BREAK_COVER and BREAK_BEARING (game-developer2), not
+## named: this file must compile before that code is in.
+const SMALL := &"small"
+const COVER := &"cover"
+const BEARING := &"bearing"
+
+const TOUGH := {
+	&"level/waves_set": 3.0, &"creep/hp": 500.0, &"creep/damage": 0.0, &"brute/damage": 0.0, &"brute/hp": 5000.0,
+	&"psychosis/bonus_max": 0.0, &"grab/cooldown": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
+}
+
+## [thing, break_class, cause] of every Events.thing_broken.
+var broken_log: Array = []
+
+
+func _on_thing_broken(thing: Node, break_class: StringName, cause: StringName) -> void:
+	broken_log.append([thing, break_class, cause])
+
+
+func _listen_breaks() -> void:
+	broken_log = []
+	if Events.has_signal(&"thing_broken") and not Events.is_connected(&"thing_broken", _on_thing_broken):
+		Events.connect(&"thing_broken", _on_thing_broken)
+
+
+func _unlisten_breaks() -> void:
+	if Events.has_signal(&"thing_broken") and Events.is_connected(&"thing_broken", _on_thing_broken):
+		Events.disconnect(&"thing_broken", _on_thing_broken)
+
+
+func _done() -> void:
+	_unlisten_breaks()
+	await finish()
+
+
+func cause_of(thing: Node) -> StringName:
+	for entry: Array in broken_log:
+		if entry[0] == thing:
+			return entry[2]
+	return &""
+
+
+func _things(of_class: StringName) -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for node in tree.get_nodes_in_group(GROUP):
+		if node is Node3D and main.is_ancestor_of(node) and node.get(CLASS_FIELD) == of_class and not is_broken(node):
+			out.append(node)
+	return out
+
+
+static func is_broken(thing: Node) -> bool:
+	return bool(thing.call(&"is_broken")) if thing.has_method(&"is_broken") else false
+
+
+func _debris() -> int:
+	var count := 0
+	for node in tree.get_nodes_in_group(DEBRIS_GROUP):
+		if main.is_ancestor_of(node):
+			count += 1
+	return count
+
+
+## The load-bearing obstacles of the room: [index, centre] each.
+func _bearing() -> Array[Array]:
+	var out: Array[Array] = []
+	var layout := arena.layout
+	if not layout.has_method(&"obstacle_break"):
+		return out
+	for index in layout.obstacles.size():
+		if layout.call(&"obstacle_break", index) == BEARING:
+			var rect := layout.obstacles[index]
+			out.append([index, Vector3(rect.get_center().x, 0.0, rect.get_center().y)])
+	return out
+
+
+## The first room of set 3 that has `want` (a break class, &"hazard" or &"bearing");
+## its waves stopped and its enemies gone. Null when three rooms have none.
+func _room_with(run_seed: int, want: StringName, knobs: Dictionary = {}) -> Node3D:
+	await start_main(run_seed, TOUGH.merged(knobs, true))
+	no_hit_stop()
+	_listen_breaks()
+	for room in 3:
+		await stage()
+		for enemy in waves.get_enemies():
+			kill(enemy)
+		await physics_frames(3)
+		var found: Node3D = null
+		match want:
+			&"hazard":
+				var targets := EnvTargets.targets(arena)
+				found = targets[0] if not targets.is_empty() else null
+			&"bearing":
+				for entry in _bearing():
+					var marker := Node3D.new()
+					add_node(marker)
+					marker.global_position = entry[1]
+					marker.set_meta(&"index", entry[0])
+					found = marker
+					break
+			_:
+				var things := _things(want)
+				found = things[0] if not things.is_empty() else null
+		if found != null:
+			return found
+		if director.state == RunDirector.State.FIGHT:
+			await clear_room(30.0)
+		var kind := Door.KIND_FIGHT if door_of(Door.KIND_FIGHT) != null else Door.KIND_NEXT
+		if director.state != RunDirector.State.CLEARED or not await walk_through(kind):
+			break
+	return null
+
+
+static func spot(thing: Node3D) -> Vector3:
+	return Vector3(thing.global_position.x, 0.0, thing.global_position.z)
+
+
+## A way from `thing` into the room: the first side with 4 m of floor and no wall.
+func _side_of(thing: Node3D) -> Vector3:
+	var space := player.get_world_3d().direct_space_state
+	for dir: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+		var from := spot(thing) + dir * 1.4 + Vector3.UP * 0.6
+		var query := PhysicsRayQueryParameters3D.create(from, from + dir * 4.0, Layers.WORLD)
+		if space.intersect_ray(query).is_empty() and not arena.over_pit(spot(thing) + dir * 4.0, 0.5):
+			return dir
+	return Vector3.RIGHT
+
+
+## One punch at `thing` from 1.1 m off on `side`; `gap` s after it.
+func _punch_at(thing: Node3D, side: Vector3, gap: float) -> void:
+	place_player(spot(thing) + side * 1.1)
+	aim(-side)
+	await physics_frames(1)
+	await tap(&"punch")
+	await game_seconds(gap)
+
+
+## A whole series of three (its third the heavy one), then a pause that ends it.
+func _series(thing: Node3D) -> void:
+	var side := _side_of(thing)
+	for i in 3:
+		await _punch_at(thing, side, 0.3)
+	await game_seconds(0.8)
+
+
+## The hero `distance` m out from `thing`, holding a creep, throws it at it.
+func _throw_at(thing: Node3D, distance: float = 4.0) -> Enemy:
+	var side := _side_of(thing)
+	var at := spot(thing) + side * distance
+	place_player(at)
+	aim(-side)
+	var creep := spawn(&"creep", at - side * 1.3)
+	await physics_frames(2)
+	await tap(&"grab")
+	await physics_frames(1)
+	await tap(&"grab")
+	await game_seconds(0.8)
+	return creep
+
+
+## A cover takes 3 heavy blows (the third of a series), not the ordinary ones; a
+## small thing breaks from one blow with no hit-stop; a load-bearing thing never.
+func test_a_cover_takes_3_heavy_blows_a_small_thing_one_a_bearing_none() -> bool:
+	if not awaits("break/cover_hits", "rules 2a: what breaks the classes"):
+		return true
+	check_near(Tuning.default_of(&"break/cover_hits"), 3.0, "§2a break/cover_hits is 3")
+	var cover := await _room_with(5001, COVER)
+	check(cover != null, "control: a room of set 3 has a cover")
+	if cover != null:
+		var side := _side_of(cover)
+		for i in 6:
+			await _punch_at(cover, side, 0.9)
+		check(not is_broken(cover), "§2a six ordinary blows (each the first of a series) do not break a cover")
+		await _series(cover)
+		await _series(cover)
+		check(not is_broken(cover), "§2a two heavy blows do not")
+		await _series(cover)
+		check(is_broken(cover), "§2a the third heavy blow breaks it")
+		check_eq(cause_of(cover), &"hit", "§2a Events.thing_broken says a hit")
+	await _done()
+	var small := await _room_with(5002, SMALL)
+	check(small != null, "control: a room of set 3 has small things")
+	if small != null:
+		var feel: FeelDirector = main.get_node(^"FeelDirector")
+		await _punch_at(small, _side_of(small), 0.0)
+		var stopped := feel.hit_stop_left()
+		await physics_frames(3)
+		check(is_broken(small), "§2a a small thing breaks from one ordinary blow")
+		check_near(maxf(stopped, feel.hit_stop_left()), 0.0, "§2a.9 with no hit-stop")
+	await _done()
+	var bearing := await _room_with(5003, &"bearing")
+	check(bearing != null, "control: a room of set 3 has a load-bearing obstacle")
+	if bearing != null:
+		for i in 3:
+			await _series(bearing)
+		check(not bool(arena.layout.call(&"is_broken", int(bearing.get_meta(&"index")))), "§2a a load-bearing thing never breaks")
+		check(broken_log.is_empty(), "§2a nothing broke: %s" % [broken_log])
+	await _done()
+	return true
+
+
+## 3: thrown into a cover: it breaks, the flight ends there, 25 x 1.5 and 0.5 s.
+func test_thrown_through_a_table_its_flight_ends_1_5_times_the_throw_0_5_s() -> bool:
+	if not awaits("break/cover_hits", "rules 2a: the throw through a table"):
+		return true
+	check_near(Tuning.default_of(&"break/throw_bonus"), 1.5, "§2a.3 break/throw_bonus is 1.5")
+	check_near(Tuning.default_of(&"break/throw_stun"), 0.5, "§2a.3 break/throw_stun is 0.5")
+	var cover := await _room_with(5010, COVER)
+	check(cover != null, "control: a room of set 3 has a cover")
+	if cover != null:
+		var creep := await _throw_at(cover)
+		check(is_broken(cover), "§2a.3 one thrown enemy breaks the cover")
+		check_eq(cause_of(cover), &"throw", "§2a.3 Events.thing_broken says a throw")
+		var biggest := 0.0
+		for hit in hits_on(creep):
+			biggest = maxf(biggest, hit["amount"])
+		check_near(biggest, RULES[&"throw/damage"] * 1.5, "§2a.3 the thrown one takes the throw x 1.5", 0.01)
+		check(flat_distance(creep.global_position, spot(cover)) < 1.6, "§2a.3 its flight ends on the cover: %.2f m from it" % flat_distance(creep.global_position, spot(cover)))
+	await _done()
+	return true
+
+
+## 4: the brute's charge breaks a cover and goes on unstunned; a load-bearing
+## obstacle stops and stuns it.
+func test_the_brute_charges_through_a_cover_unstunned() -> bool:
+	if not awaits("break/cover_hits", "rules 2a: the brute and the covers"):
+		return true
+	var cover := await _room_with(5020, COVER, {&"brute/piston_range_max": 0.0, &"brute/slam_close": 0.0})
+	check(cover != null, "control: a room of set 3 has a cover")
+	if cover == null:
+		await _done()
+		return true
+	var side := _side_of(cover)
+	place_player(spot(cover) - side * 3.0)
+	var brute := spawn(&"brute", spot(cover) + side * 6.0, true) as Brute
+	var until := clock.now + 3.0
+	while clock.now < until and brute.state != Brute.State.CHARGE:
+		place_player(spot(cover) - side * 3.0)
+		await physics_frames(1)
+	check_eq(brute.state, Brute.State.CHARGE, "control: the brute charges at the hero behind the cover")
+	var stunned := false
+	until = clock.now + 2.0
+	while clock.now < until and brute.state == Brute.State.CHARGE:
+		await physics_frames(1)
+		stunned = stunned or brute.is_stunned()
+	check(is_broken(cover), "§2a.4 the charge breaks the cover")
+	check_eq(cause_of(cover), &"charge", "§2a.4 Events.thing_broken says the charge")
+	check(not stunned, "§2a.4 and goes on: a cover does not stun the brute")
+	await _done()
+	return true
+
+
+## 2: a broken cover blocks neither the way nor shots and stays broken.
+func test_a_broken_cover_blocks_nothing_and_stays_broken() -> bool:
+	if not awaits("break/cover_hits", "rules 2a: what is broken stays open"):
+		return true
+	var cover := await _room_with(5030, COVER)
+	check(cover != null, "control: a room of set 3 has a cover")
+	if cover == null:
+		await _done()
+		return true
+	var side := _side_of(cover)
+	var space := player.get_world_3d().direct_space_state
+	var a := spot(cover) + side * 2.0 + Vector3.UP * 0.6
+	var b := spot(cover) - side * 2.0 + Vector3.UP * 0.6
+	var exclude: Array[RID] = [player.get_rid()]
+	var query := PhysicsRayQueryParameters3D.create(a, b)
+	query.exclude = exclude
+	check(not space.intersect_ray(query).is_empty(), "control: the whole cover stops a line through it")
+	for i in 3:
+		await _series(cover)
+	check(is_broken(cover), "control: the cover is broken")
+	query = PhysicsRayQueryParameters3D.create(a, b)
+	query.exclude = exclude
+	var hit := space.intersect_ray(query)
+	check(hit.is_empty() or hit["collider"] is Enemy, "§2a.2 a broken cover stops no shot: %s" % [hit.get("collider")])
+	place_player(spot(cover) + side * 1.5)
+	var key := &"move_left" if side.x > 0.5 else &"move_right" if side.x < -0.5 else &"move_up" if side.z > 0.5 else &"move_down"
+	hold(key)
+	await game_seconds(0.8)
+	release(key)
+	check(flat(player.global_position - spot(cover)).dot(side) < -0.5, "§2a.2 nor the way: the hero walks through where it stood")
+	await game_seconds(10.0)
+	check(is_broken(cover), "§2a.2 and it stays broken")
+	await _done()
+	return true
+
+
+## A hazard breaks as a cover (3 heavy blows) and fires its own blow.
+func test_a_broken_hazard_fires_its_own_blow() -> bool:
+	if not awaits("break/cover_hits", "rules 2a: a broken hazard"):
+		return true
+	var hazard := await _room_with(5040, &"hazard", {&"env/count_min": 4.0, &"env/count_max": 4.0})
+	check(hazard != null, "control: a room of set 3 has a hazard")
+	if hazard == null:
+		await _done()
+		return true
+	var side := _side_of(hazard)
+	var near := spawn(&"creep", spot(hazard) + side.cross(Vector3.UP) * 1.0)
+	await physics_frames(2)
+	for i in 3:
+		await _series(hazard)
+	await game_seconds(2.5)
+	check(broken_log.any(func(e: Array) -> bool: return e[0] == hazard and e[1] == &"hazard"), "§2a a hazard breaks from 3 heavy blows: %s" % [broken_log])
+	check(not hits_on(near).is_empty() or near.is_stunned(), "§2a and fires its own blow: a creep 1 m off is hit or stunned (%s)" % hazard.get(&"kind"))
+	await _done()
+	return true
+
+
+## 6: knocked into a cover faster than the threshold, an enemy breaks it and takes
+## no slam of 2.15.
+func test_knocked_into_a_cover_breaks_it_instead_of_a_slam() -> bool:
+	if not awaits("break/cover_hits", "rules 2a: the slam only against the load-bearing"):
+		return true
+	var cover := await _room_with(5050, COVER)
+	check(cover != null, "control: a room of set 3 has a cover")
+	if cover == null:
+		await _done()
+		return true
+	var side := _side_of(cover)
+	var creep := spawn(&"creep", spot(cover) + side * 1.6)
+	await physics_frames(2)
+	creep.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_AREA, player, -side, 14.0))
+	await game_seconds(0.8)
+	check(is_broken(cover), "§2a.6 an enemy knocked into a cover at 14 m/s breaks it")
+	check_eq(cause_of(cover), &"knock", "§2a.6 Events.thing_broken says a knock")
+	var slams := hits_on(creep).filter(func(h: Dictionary) -> bool: return h["tag"] == Enemy.WALL_TAG)
+	check(slams.is_empty(), "§2a.6 and takes no slam of 2.15")
+	await _done()
+	return true
+
+
+## The table of 2a: a module of the drum breaks small things.
+func test_a_module_breaks_small_things() -> bool:
+	if not awaits("break/cover_hits", "rules 2a: a module and the small things"):
+		return true
+	var small := await _room_with(5055, SMALL, {&"drum/preset": 1.0})
+	check(small != null, "control: a room of set 3 has small things")
+	if small != null:
+		place_player(spot(small) + _side_of(small) * 2.0)
+		await physics_frames(2)
+		effects.cast(&"wave")
+		await game_seconds(0.5)
+		check(is_broken(small), "§2a the wave of the drum breaks a small thing 2 m off")
+		check_eq(cause_of(small), &"module", "§2a Events.thing_broken says a module")
+	await _done()
+	return true
+
+
+## 1: 3-6 debris a break, gone after 6 s; never more than break/debris_max at once.
+func test_debris_3_to_6_gone_after_6_s_and_never_over_the_cap() -> bool:
+	if not awaits("break/cover_hits", "rules 2a: the debris"):
+		return true
+	check_near(Tuning.default_of(&"break/debris_sec"), 6.0, "§2a.1 break/debris_sec is 6")
+	check_near(Tuning.default_of(&"break/debris_max"), 60.0, "§2a.1 break/debris_max is 60")
+	var small := await _room_with(5060, SMALL)
+	check(small != null, "control: a room of set 3 has small things")
+	if small == null:
+		await _done()
+		return true
+	var before := _debris()
+	await _punch_at(small, _side_of(small), 0.1)
+	var made := _debris() - before
+	check(made >= 3 and made <= 6, "§2a.1 a break leaves 3-6 debris: %d" % made)
+	await game_seconds(6.2)
+	check_eq(_debris(), before, "§2a.1 the debris is gone after 6 s")
+	await _done()
+	# The cap at 4 for the test: three breaks never leave more than 4.
+	await _room_with(5061, SMALL, {&"break/debris_max": 4.0})
+	var smalls := _things(SMALL)
+	check(smalls.size() >= 2, "control: two small things to break")
+	var most := 0
+	for thing in smalls.slice(0, 3):
+		await _punch_at(thing, _side_of(thing), 0.1)
+		most = maxi(most, _debris())
+	check(most <= 4, "§2a.1 never more debris than break/debris_max: %d" % most)
+	await _done()
+	return true
+
+
+## 7: 2-3 load-bearing covers in the open part of each room of set 3 (2 m off the
+## walls at least).
+func test_every_room_has_load_bearing_covers_in_its_open_part() -> bool:
+	if not awaits("break/cover_hits", "rules 2a.7: load-bearing covers"):
+		return true
+	await start_main(5070, TOUGH.merged({&"level/rooms": 6.0, &"wave/spawn_telegraph": 0.0}, true))
+	no_hit_stop()
+	var counts: Dictionary = {}
+	for room in 6:
+		var inside := arena.get_bounds().grow(-2.0)
+		var open := 0
+		for entry in _bearing():
+			var at: Vector3 = entry[1]
+			if inside.has_point(Vector2(at.x, at.z)):
+				open += 1
+		counts[room_label()] = open
+		if director.state == RunDirector.State.FIGHT:
+			await clear_room(60.0)
+		var kind := Door.KIND_FIGHT if door_of(Door.KIND_FIGHT) != null else Door.KIND_NEXT
+		if director.state != RunDirector.State.CLEARED or not await walk_through(kind):
+			break
+	check(counts.size() >= 3, "control: the run went through the rooms: %s" % [counts])
+	for label: String in counts:
+		check(int(counts[label]) >= 2, "§2a.7 %s has 2-3 load-bearing covers in its open part: %d" % [label, counts[label]])
+	await finish()
+	return true
