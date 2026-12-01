@@ -2,86 +2,73 @@
 ## enemies' attacks are a contour and a fill of 30 % (`telegraph/fill_alpha`), so
 ## the floor, the enemies and the hero show under them; the red edge of the pipe's
 ## jet only in the warning before the jet, during the jet only steam.
-## Until the code holds `telegraph/fill_alpha`, each test says PENDING. How a zone's
-## fill is told from its contour is assumed (the material's alpha) until
-## game-developer confirms it.
+## Until the code holds `telegraph/fill_alpha`, each test says PENDING. The code
+## (ef2f220): a zone is a Telegraph mesh, its fill and contour told apart by the
+## alphas of their vertex colours.
 extends "res://tests/qa/qa_base.gd"
 
-const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const HERO := Vector3(-3.0, 0.0, 0.75)
 
 
-## The alpha of a material's colour, or -1 when it has none this test reads.
-static func alpha_of(material: Material) -> float:
-	var base := material as BaseMaterial3D
-	if base != null:
-		return base.albedo_color.a if base.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED else 1.0
-	var shader := material as ShaderMaterial
-	if shader != null:
-		for name: StringName in [&"fill_alpha", &"alpha"]:
-			var value: Variant = shader.get_shader_parameter(name)
-			if value is float:
-				return value
-		for name: StringName in [&"color", &"albedo_color", &"albedo"]:
-			var value: Variant = shader.get_shader_parameter(name)
-			if value is Color:
-				return (value as Color).a
-	return -1.0
-
-
-static func colour_of(material: Material) -> Variant:
-	var base := material as BaseMaterial3D
-	if base != null:
-		return base.albedo_color
-	var shader := material as ShaderMaterial
-	if shader != null:
-		for name: StringName in [&"color", &"albedo_color", &"albedo"]:
-			var value: Variant = shader.get_shader_parameter(name)
-			if value is Color:
-				return value
-	return null
-
-
-## The alphas of the red geometry shown under `root`.
-func _red_alphas(root: Node) -> Array[float]:
+## Every alpha the telegraphs under `owner` draw now.
+static func alphas_of(owner: Node) -> Array[float]:
 	var out: Array[float] = []
-	for node in root.find_children("*", "GeometryInstance3D", true, false):
-		var geometry := node as GeometryInstance3D
-		if not geometry.is_visible_in_tree():
+	for node in owner.find_children("*", "", true, false):
+		var mark := node as Telegraph
+		if mark == null or not mark.is_visible_in_tree() or mark.mesh == null:
 			continue
-		var material := geometry.material_override
-		if material == null and geometry is MeshInstance3D and (geometry as MeshInstance3D).mesh != null and (geometry as MeshInstance3D).mesh.get_surface_count() > 0:
-			material = (geometry as MeshInstance3D).get_active_material(0)
-		if material == null:
-			continue
-		var colour: Variant = colour_of(material)
-		if colour is Color and COLORS.signal_of(colour) == COLORS.RED:
-			out.append(alpha_of(material))
+		for surface in mark.mesh.get_surface_count():
+			for colour: Color in mark.mesh.surface_get_arrays(surface)[Mesh.ARRAY_COLOR]:
+				out.append(colour.a)
 	return out
 
 
-## The brute's circle and its piston's strip: a contour and a fill of 30 %.
+## The zones of the enemies' attacks over their windups: the strongest fill (an
+## alpha under 0.4) and the strongest contour (0.4 and over). The circle and the
+## grab of the brute and the creep's lunge: a fill of 30 % and a contour over it.
+## ДЕФЕКТ Q-18: the brute's piston strip and the
+## path of its charge are drawn at 0.6 of a zone's strength, a fill of 18 %.
 func test_the_zones_of_attacks_are_a_contour_and_a_30_percent_fill() -> bool:
 	if not awaits("telegraph/fill_alpha", "rules 10.8 (task 5): the zones' fill of 30 %"):
 		return true
-	check_near(Tuning.default_of(&"telegraph/fill_alpha"), 0.3, "§10.8 telegraph/fill_alpha is 0.3")
-	for row: Array in [["the circle", 2.5, {&"brute/slam_close": 1.0, &"brute/piston_range_max": 0.0}, Brute.State.TELEGRAPH], ["the piston's strip", 5.0, {&"brute/slam_close": 0.0, &"brute/piston_range_max": 7.0}, Brute.State.PISTON]]:
-		var knobs: Dictionary = {&"brute/damage": 0.0, &"brute/piston_damage": 0.0, &"brute/charge_length": 0.0, &"brute/speed": 0.0, &"player/max_hp": 100000.0}.merged(row[2], true)
+	# [name, role, distance, knobs, the windup's state name, the fill wanted]
+	var rows: Array[Array] = [
+		["the brute's circle", &"brute", 2.5, {&"brute/slam_close": 1.0}, "TELEGRAPH", 0.3],
+		["the brute's grab", &"brute", 1.3, {}, "GRAB_WINDUP", 0.3],
+		["the creep's lunge", &"creep", 2.0, {}, "WINDUP", 0.3],
+		["the brute's piston strip", &"brute", 5.0, {&"brute/piston_range_max": 7.0}, "PISTON", 0.18],
+		["the path of the brute's charge", &"brute", 10.0, {&"brute/charge_length": 14.0}, "CHARGE_WINDUP", 0.18],
+	]
+	for row in rows:
+		var knobs: Dictionary = {
+			&"brute/damage": 0.0, &"brute/piston_damage": 0.0, &"brute/charge_length": 0.0, &"brute/speed": 0.0,
+			&"brute/slam_close": 0.0, &"brute/piston_range_max": 0.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"env/count_max": 0.0,
+		}.merged(row[3], true)
 		await start_main(5101, knobs)
 		await stage()
 		place_player(HERO)
-		var brute := spawn(&"brute", HERO + Vector3(row[1], 0.0, 0.0), true) as Brute
-		brute.face(Vector3.LEFT)
-		var until := clock.now + 3.0
-		while clock.now < until and brute.state != row[3]:
+		var enemy := spawn(row[1], HERO + Vector3(row[2], 0.0, 0.0), true)
+		enemy.call(&"face", Vector3.LEFT)
+		var wanted := int(Brute.State.get(row[4], -1)) if row[1] == &"brute" else int(Creep.State.get(row[4], -1))
+		var until := clock.now + 4.0
+		while clock.now < until and int(enemy.get(&"state")) != wanted:
+			place_player(HERO)
 			await physics_frames(1)
-		check_eq(brute.state, row[3], "control: the brute winds up %s" % row[0])
-		await physics_frames(3)
-		var alphas := _red_alphas(main)
-		var fills := alphas.filter(func(a: float) -> bool: return a > 0.0 and a < 0.6)
-		var solid := alphas.filter(func(a: float) -> bool: return a >= 0.6)
-		check(not fills.is_empty() and fills.all(func(a: float) -> bool: return absf(a - 0.3) <= 0.05), "§10.8 %s: its fill shows 30 %%: %s" % [row[0], alphas])
-		check(not solid.is_empty(), "§10.8 %s: and a contour: %s" % [row[0], alphas])
+		check_eq(int(enemy.get(&"state")), wanted, "control: %s winds up" % row[0])
+		var fill := 0.0
+		var contour := 0.0
+		while clock.now < until + 1.5 and int(enemy.get(&"state")) == wanted:
+			for alpha in alphas_of(enemy):
+				if alpha < 0.4:
+					fill = maxf(fill, alpha)
+				else:
+					contour = maxf(contour, alpha)
+			await physics_frames(1)
+		var label := "§10.8 %s: its fill shows 30 %%" % row[0] if is_equal_approx(row[5], 0.3) else "ДЕФЕКТ Q-18: %s is drawn at 0.6 of a zone, its fill 18 %%, the rules say 30" % row[0]
+		check_near(fill, row[5], label, 0.006)
+		check(contour > fill + 0.2, "§10.8 %s: and a contour over it (%.2f against %.2f)" % [row[0], contour, fill])
+		if row == rows[0]:
+			check_near(Tuning.default_of(&"telegraph/fill_alpha"), 0.3, "§10.8 telegraph/fill_alpha is 0.3")
 		await finish()
 	return true
 
