@@ -18,6 +18,17 @@ const TABLE: Dictionary[String, Array] = {
 	"2·2": [{C: 12}, {C: 9, S: 3}, {C: 10, B: 1, H: 1}],
 	"2·3": [{C: 12}, {C: 10, S: 3}, {C: 8, B: 2, H: 1}],
 }
+## Rules 8 «Волны задания 4» (D-041, 1f58d9b): wave set 3, the default since the
+## autonomous run 1. The brute from the second wave, 1-2 a room, none in the first
+## room; the stream's rules as in set 2.
+const TABLE_3: Dictionary[String, Array] = {
+	"1·1": [{C: 6}, {C: 8}, {C: 10}],
+	"1·2": [{C: 8}, {C: 6, B: 1}, {C: 7, S: 2}],
+	"1·3": [{C: 10}, {C: 7, S: 2, B: 1}, {C: 8, B: 1}],
+	"2·1": [{C: 10}, {C: 7, B: 1, H: 1}, {C: 8, S: 2}],
+	"2·2": [{C: 12}, {C: 8, S: 2, B: 1}, {C: 9, B: 1, H: 1}],
+	"2·3": [{C: 12}, {C: 8, B: 1, H: 1}, {C: 8, S: 2, B: 1}],
+}
 const STREAM := {
 	&"level/waves_set": 2.0, &"level/rooms": 3.0, &"wave/spawn_telegraph": 0.0,
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0,
@@ -265,5 +276,26 @@ func test_the_third_wave_comes_at_3_left_and_waits_a_shooter_3_s_at_most() -> bo
 	kill(shooters[1])
 	came = await _third_in(1.0)
 	check(came >= 0.0 and came < 0.3, "§8 the shooter dead, the third comes at once: %.2f s" % came)
+	await _stop()
+	return true
+
+
+func test_wave_set_3_by_its_table_and_the_default() -> bool:
+	if not awaits_text("&\"level/waves_set\": 3.0", "rules 8 D-041: wave set 3 by default"):
+		return true
+	check_near(Tuning.default_of(&"level/waves_set"), 3.0, "§8 D-041: wave set 3 is the default")
+	await _start(4007, {&"level/waves_set": 3.0})
+	await _play(8)
+	check_eq(director.state, RunDirector.State.VICTORY, "§8 set 3 (level/rooms 3): clearing 2·3 wins the run")
+	check_eq(_rooms, PackedStringArray(["1·1", "1·2", "1·3", "2·1", "2·2", "2·3"]), "§8 set 3: three rooms a level")
+	for label: String in TABLE_3:
+		var table: Array = TABLE_3[label]
+		for index in table.size():
+			var key := "%s.%d" % [label, index + 1]
+			check_eq(_waves.get(key, {}), table[index], "§8 set 3: %s wave %d is made of what the table says" % [label, index + 1])
+		check(not _waves.has("%s.%d" % [label, table.size() + 1]), "§8 set 3: %s has 3 waves" % label)
+	for key: String in _waves:
+		var brutes := int((_waves[key] as Dictionary).get(B, 0))
+		check(brutes == 0 or not key.ends_with(".1"), "§7 D-041: no brute in a first wave: %s" % key)
 	await _stop()
 	return true

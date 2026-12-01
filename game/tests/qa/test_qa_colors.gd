@@ -747,6 +747,10 @@ func owner_of(node: Node) -> StringName:
 			return &"enemy" if walker.get_parent() == waves else &"hero"
 		if walker is Enemy:
 			return &"elite" if (walker as Enemy).is_elite else &"enemy"
+		# The drum on the hero's forearm (rules 3a, 0d5d4fd): its black chamber, the
+		# cursed one of the presets («седьмая камора, фиолетовая»), as on the HUD.
+		if String(walker.name) == "Chamber%d" % Drum.BLACK and walker.get_parent() != null and walker.get_parent().get_parent() is DrumArm:
+			return &"drum_black"
 		if walker == player:
 			return &"hero"
 		if walker == effects:
@@ -762,6 +766,9 @@ func owner_of(node: Node) -> StringName:
 			if walker == hud.psychosis_bar:
 				return &"psychosis"
 			if walker == hud.blind_overlay:
+				return &"glitch"
+			# The flash and warp of the cursed chamber (rules 3a): the glitch's.
+			if walker is CursedFlash:
 				return &"glitch"
 			if walker == hud.shot_caption:
 				return StringName("caption:%s" % hud.shot_caption.shown_kind())

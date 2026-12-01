@@ -1,6 +1,6 @@
 ## Acceptance, rules 7 (D-038): the brute's piston. From 3 to 7 m: a windup of
 ## 0.9 s, a strip of 1.6 x 7 m toward the hero, 20 damage and a push of 14 m/s to
-## everybody in the strip, then the piston is jammed 1.4 s - the main window.
+## everybody in the strip, then the piston is jammed 1 s (D-041; 1.4 before) - the main window.
 ## Closer than 3 m: the circle. On the Bottom the piston hurts the brute's own too
 ## (rules 7.4, `enemy/friendly_fire` = 1).
 extends "res://tests/qa/qa_base.gd"
@@ -35,7 +35,7 @@ func _strip_drawn(brute: Brute) -> bool:
 	return mesh != null and mesh.get_surface_count() > 0
 
 
-func test_from_7_m_a_0_9_s_windup_20_and_14_mps_then_jammed_1_4_s() -> bool:
+func test_from_7_m_a_0_9_s_windup_20_and_14_mps_then_stuck_1_s() -> bool:
 	await _setup(3101)
 	var brute := spawn(&"brute", HERO + Vector3(9.0, 0.0, 0.0), true) as Brute
 	check(await _until(brute, Brute.State.PISTON), "control: the brute winds up its piston")
@@ -59,7 +59,7 @@ func test_from_7_m_a_0_9_s_windup_20_and_14_mps_then_jammed_1_4_s() -> bool:
 	check(not _strip_drawn(brute), "§7.2 the strip is gone once the blow has landed")
 	while brute.state == Brute.State.JAMMED:
 		await physics_frames(1)
-	check_near(clock.now - jammed, 1.4, "§7 jammed for 1.4 s", 2.0 * TICK)
+	check_near(clock.now - jammed, 1.0, "§7.4 D-041: the rebar stuck 1 s (brute/piston_stuck, was piston_jam 1.4)", 2.0 * TICK)
 	await finish()
 	return true
 

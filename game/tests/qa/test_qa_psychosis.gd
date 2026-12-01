@@ -306,11 +306,17 @@ func test_enrage_lasts_5_s_and_shortens_the_brute_s_rest() -> bool:
 
 
 ## The speed of `enemy` over `seconds` of walking (metres per second of game time).
-func _speed(enemy: Enemy, seconds: float) -> float:
-	var from := enemy.global_position
+## The walks of `enemies` over the same `seconds`, m/s.
+func _speeds(enemies: Array, seconds: float) -> Array[float]:
+	var from: Array[Vector3] = []
+	for enemy: Enemy in enemies:
+		from.append(enemy.global_position)
 	var start := clock.now
 	await game_seconds(seconds)
-	return flat_distance(enemy.global_position, from) / (clock.now - start)
+	var result: Array[float] = []
+	for i in enemies.size():
+		result.append(flat_distance((enemies[i] as Enemy).global_position, from[i]) / (clock.now - start))
+	return result
 
 
 ## How long `enemy` stays in `state` the next time it gets there (within `limit`).
@@ -338,8 +344,11 @@ func test_enrage_speeds_enemies_1_5_shortens_their_rests_0_6_and_sends_supports_
 	var brute := spawn(&"brute", Vector3(6.0, 0.0, 5.0), true)
 	var support := spawn(&"support", Vector3(-3.0, 0.0, 5.0), true)
 	await game_seconds(0.6)
-	var creep_speed := await _speed(creep, 0.4)
-	var brute_speed := await _speed(brute, 0.4)
+	# Both in one window: since D-041 the brute walks 6 m/s and, measured after the
+	# creep, it is in the crowd round the hero by then.
+	var speeds := await _speeds([creep, brute], 0.4)
+	var creep_speed: float = speeds[0]
+	var brute_speed: float = speeds[1]
 	var creep_wanted: float = RULES[&"creep/speed"]
 	var brute_wanted: float = RULES[&"brute/speed"]
 	check_near(creep_speed, creep_wanted, "§7 a creep runs %s m/s" % creep_wanted, 0.3)
@@ -348,8 +357,12 @@ func test_enrage_speeds_enemies_1_5_shortens_their_rests_0_6_and_sends_supports_
 	await _glitch()
 	check(creep.is_enraged() and brute.is_enraged() and support.is_enraged(), "§6 at 70 every enemy of the room is enraged")
 	var enraged_at := clock.now
-	creep_speed = await _speed(creep, 0.3)
-	brute_speed = await _speed(brute, 0.3)
+	# The brute back where it began, out of the crowd, for its enraged walk.
+	brute.global_position = Vector3(6.0, 0.0, 5.0)
+	await physics_frames(2)
+	speeds = await _speeds([creep, brute], 0.3)
+	creep_speed = speeds[0]
+	brute_speed = speeds[1]
 	check_near(creep_speed, creep_wanted * 1.5, "§6 enraged, a creep runs 1.5 x %s m/s" % creep_wanted, 0.45)
 	check_near(brute_speed, brute_wanted * 1.5, "§6 enraged, a brute walks 1.5 x %s m/s" % brute_wanted, 0.35)
 	var closest := INF

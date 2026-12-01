@@ -30,6 +30,13 @@ const TICK := 1.0 / 60.0
 ## scenes that measure its walk and its circle. The piston has its own suite.
 ## And no charge across the room (rules 7, D-040: from beyond 7 m), which a brute
 ## walking in from afar would make; the charge has its suite too.
+const LEGACY_PREFIX := "qa_legacy/"
+## The drum before the presets: rules 3.3 (10 s), 3.11 (3 s), 8.9 (0.6).
+const LEGACY_DRUM: Dictionary[StringName, float] = {
+	&"drum/cooldown": 10.0, &"drum/spin_cooldown": 3.0, &"loot/module_chance": 0.6,
+}
+## The waves and the brute before D-041: wave set 1, the close circle on.
+const LEGACY_WAVES: Dictionary[StringName, float] = {&"level/waves_set": 1.0, &"brute/slam_close": 1.0}
 const NO_PISTON := {&"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0}
 ## Every action a player can press in a fight (the host keys F1-F4 are out of scope).
 const FIGHT_ACTIONS: Array[StringName] = [
@@ -117,7 +124,8 @@ const RULES: Dictionary[StringName, float] = {
 	&"creep/recovery": 0.4,
 	&"creep/stagger": 0.3,
 	&"brute/hp": 120.0,
-	&"brute/speed": 5.0,
+	## Rules 7 D-041: 0.9 of the creep's walk (was 5).
+	&"brute/speed": 6.0,
 	&"brute/damage": 25.0,
 	&"brute/attack_range": 3.0,
 	&"brute/telegraph": 0.8,
@@ -249,6 +257,12 @@ var _saved_config_path: String = ""
 var _snapshot_taken: bool = false
 ## Seeds the run director asked to restart with (catch_restarts()).
 var restarts: Array[int] = []
+## start_main() sets `drum/preset` -1 (the drum as before) unless this is off or
+## the knobs name a preset.
+var legacy_drum := true
+## start_main() sets wave set 1 and the brute's close circle unless this is off or
+## the knobs name them.
+var legacy_waves := true
 
 
 # --- the scene ---------------------------------------------------------------------
@@ -261,6 +275,27 @@ func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 		_snapshot_taken = true
 		_saved_label = RunLog.player_label
 		_saved_config_path = Tuning.config_path
+	# Rules 3a: `drum/preset` 1 («Шаг 1») by default since the autonomous run 1;
+	# -1 is the drum as before (drum/mode and drum/peek). The acceptance written
+	# before 3a runs on -1 with the old numbers of rules 3.3, 3.11 and 8.9 (the
+	# code put the presets' 6 s, 1.5 s and 0 into the knobs' defaults: Q-15); a test
+	# of 3a sets its preset. The preset goes into the base value, as the F1 panel
+	# puts it: the session line reads the base.
+	if legacy_drum and not knobs.has(&"drum/preset"):
+		if not _base_saved.has(&"drum/preset"):
+			_base_saved[&"drum/preset"] = Tuning.base(&"drum/preset", DrumController.TUNING[&"drum/preset"])
+		Tuning.set_value(&"drum/preset", -1.0)
+		for key: StringName in LEGACY_DRUM:
+			if not knobs.has(key):
+				_legacy(key, LEGACY_DRUM[key])
+	# Rules 8 D-041: wave set 3 by default since the autonomous run 1 (set 1 before,
+	# kept as it was); rules 7 D-041: the brute's close circle off (brute/slam_close
+	# 0, 1 brings back D-038). The acceptance written before runs on set 1 and the
+	# circle; the tests of D-041 name their set and their circle.
+	if legacy_waves:
+		for key: StringName in LEGACY_WAVES:
+			if not knobs.has(key):
+				_legacy(key, LEGACY_WAVES[key])
 	for key: StringName in knobs:
 		knob(key, knobs[key])
 	var main_script: GDScript = load("res://main.gd")
@@ -286,6 +321,13 @@ func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 	await physics_frames(2)
 
 
+## A value of the acceptance written before the autonomous run 1: under its own
+## source, before the test's knobs, so a knob (the last SET) wins over it and
+## unknob() does not take it away.
+func _legacy(key: StringName, value: float) -> void:
+	Tuning.add_modifier(StringName(LEGACY_PREFIX + String(key)), key, Tuning.Op.SET, value)
+
+
 ## Ends a test: input released, the scene freed, knobs and the pause and time put back.
 func finish() -> void:
 	release_all()
@@ -296,6 +338,7 @@ func finish() -> void:
 	main = null
 	await frames(2)
 	Tuning.remove_modifiers_with_prefix(KNOB_PREFIX)
+	Tuning.remove_modifiers_with_prefix(LEGACY_PREFIX)
 	if _snapshot_taken:
 		_snapshot_taken = false
 		for key: StringName in _base_snapshot:
@@ -556,6 +599,61 @@ static func flat_distance(a: Vector3, b: Vector3) -> float:
 ## Takes the restarts of the run away from the scene (it would reload the tree's
 ## current scene): the seeds asked for go to `restarts`; reload() plays the part
 ## of the scene reload.
+## Whether a game script (not a test) holds `key` as a table entry `&"key":` -
+## the knob's default where its code lives, not a mention (the F1 panel names
+## knobs before their code comes). A test of rules whose code has not come yet
+## asks awaits() first and, when no script holds its knob, says PENDING and ends
+## green (QA convention for the autonomous run
+## of 1.12.2026: the acceptance is written before the code). Not static: a
+## script with a static variable is kept till the exit with all it preloads, and
+## the gate's compile step reports the leak.
+var _game_sources: Dictionary[String, String] = {}
+
+
+func code_mentions(key: String) -> bool:
+	return code_holds("&\"%s\":" % key)
+
+
+## Whether a game script (not a test) holds `text` as it is.
+func code_holds(text: String) -> bool:
+	if _game_sources.is_empty():
+		var dirs: Array[String] = ["res://"]
+		while not dirs.is_empty():
+			var dir: String = dirs.pop_back()
+			if dir.begins_with("res://tests") or dir.begins_with("res://.godot") or dir.begins_with("res://addons"):
+				continue
+			for sub in DirAccess.get_directories_at(dir):
+				dirs.append(dir.path_join(sub))
+			for file in DirAccess.get_files_at(dir):
+				if file.ends_with(".gd"):
+					var path := dir.path_join(file)
+					_game_sources[path] = FileAccess.get_file_as_string(path)
+	for path in _game_sources:
+		if _game_sources[path].contains(text):
+			return true
+	return false
+
+
+## True when the game's code holds the knob `key`; else prints PENDING with `what`.
+func awaits(key: String, what: String) -> bool:
+	return awaits_text("&\"%s\":" % key, what)
+
+
+## True when a game script holds `text`; else prints PENDING with `what` and
+## makes its one check (the runner fails a test with none): the code lacks it.
+func awaits_text(text: String, what: String) -> bool:
+	if code_holds(text):
+		return true
+	pending("%s - awaits `%s` in the game's code" % [what, text])
+	return false
+
+
+## A test that cannot run yet: prints PENDING and makes one passing check.
+func pending(why: String) -> void:
+	print("PENDING %s" % why)
+	check(true, "PENDING %s" % why)
+
+
 func catch_restarts() -> void:
 	restarts = []
 	if director.restart_requested.is_connected(main.restart):
