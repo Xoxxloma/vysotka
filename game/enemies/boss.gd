@@ -40,6 +40,8 @@ signal glitch_started
 ## &"change" (her change came: no stun).
 signal shield_raised
 signal shield_broken(cause: StringName)
+## Her line over her head (§7а.6): `text`, for LINE_SEC.
+signal line_said(text: String)
 signal fell
 ## Her charge ended in a crash: she is stunned (the window, §7а.4).
 signal crashed
@@ -173,6 +175,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/cleaner/wet_damage": 6.0,
 	&"boss/cleaner/wet_every": 1.0,
 	&"boss/cleaner/wet_slow": 0.6,
+	## No more wet zones on the floor than this: the oldest dries first.
+	&"boss/cleaner/wet_cap": 6.0,
 	&"boss/cleaner/collapse_windup": 0.9,
 	&"boss/cleaner/collapse_windup_late": 0.8,
 	&"boss/cleaner/collapse_min": 6.0,
@@ -326,6 +330,11 @@ var _check_wait: float = 0.0
 var _keys_out: bool = false
 var _leaving: Array[Dictionary] = []
 var _shield: MeshInstance3D
+var _line: Label3D
+var _line_left: float = 0.0
+## Her own stun of a crash or a broken shield (her tick goes on: the chunks fall,
+## the zones dry); is_stunned() tells it.
+var _dazed_left: float = 0.0
 
 var _state_left: float = 0.0
 var _switch_left: float = 0.0
@@ -417,6 +426,17 @@ func _ready() -> void:
 	_word.pixel_size = 0.01
 	_word.position = Vector3(0.0, 3.9, 0.0)
 	add_child(_word)
+	_line = Label3D.new()
+	_line.name = "Line"
+	_line.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_line.no_depth_test = true
+	_line.font_size = 52
+	_line.outline_size = 12
+	_line.pixel_size = 0.01
+	_line.position = Vector3(0.0, 4.8, 0.0)
+	_line.modulate = COLOR_LINE
+	_line.visible = false
+	add_child(_line)
 	look = get_node_or_null(^"Visual/Look") as BossLook
 	if look != null and not look.has_model():
 		look = null
@@ -598,6 +618,8 @@ func _enter_phase(next: int) -> void:
 func _tick(delta: float) -> void:
 	_state_left -= delta
 	_tick_leaving(delta)
+	_tick_line(delta)
+	_dazed_left = maxf(_dazed_left - delta, 0.0)
 	_fly_tools(delta)
 	_tick_hold(delta)
 	_tick_falls(delta)
@@ -691,11 +713,15 @@ func _become(next: StringName, reason: StringName) -> void:
 		visual.rotation.x = 0.0
 	if _sparks != null:
 		_sparks.emitting = false
+	if reason != REASON_START:
+		say(LINES_CHANGE.get(persona, ""))
+		_voice()
 	persona_changed.emit(persona, reason)
 
 
 func _glitch(reason: StringName, to: StringName = &"") -> void:
 	_fresh = false
+	_dazed_left = 0.0
 	_dry()
 	if persona == CONCIERGE:
 		_break_shield(&"change")
@@ -867,6 +893,8 @@ func _draw_windup() -> void:
 
 func _strike(blow: StringName) -> void:
 	var recover := tune(&"boss/recover")
+	if blow != LADLE or _combo_left <= 1:
+		_voice()
 	match blow:
 		LADLE:
 			_ladle_hit()
@@ -899,9 +927,11 @@ func _strike(blow: StringName) -> void:
 			recover = KEYS_RECOVER
 		WHISTLE:
 			_whistle()
+			say(LINE_CALL)
 			recover = KEYS_RECOVER
 		CHECK:
 			_check_documents()
+			say(LINE_CALL)
 			recover = KEYS_RECOVER
 	attack = &""
 	_enter(State.RECOVERY, recover * rest_scale())
@@ -1044,6 +1074,7 @@ func _sweep() -> void:
 		other.hurtbox.take_hit(HitInfo.make(tune(&"boss/cleaner/sweep_damage"), HitInfo.KIND_AREA, self, away.normalized(), tune(&"boss/cleaner/sweep_push"), MOP_TAG))
 	var room := Rivet.room_of(self)
 	var count := _rng.randi_range(roundi(tune(&"boss/cleaner/wet_min")), roundi(tune(&"boss/cleaner/wet_max")))
+	_dry_oldest(roundi(tune(&"boss/cleaner/wet_cap")) - count)
 	for spot in _spots_round(count, body_radius + 1.0, radius, tune(&"boss/cleaner/wet_radius")):
 		var puddle := WaterPuddle.new().setup(self, spot, tune(&"boss/cleaner/wet_radius"), WET_FOREVER)
 		puddle.burns(tune(&"boss/cleaner/wet_damage"), tune(&"boss/cleaner/wet_every"), WET_TAG)
@@ -1073,6 +1104,13 @@ func _spots_round(count: int, near: float, far: float, size: float) -> Array[Vec
 		if apart:
 			out.append(spot)
 	return out
+
+
+## Her wet zones but the newest `keep`: the oldest dry first (the floor is no lake).
+func _dry_oldest(keep: int) -> void:
+	var wet := WaterPuddle.all(self).filter(func(puddle: WaterPuddle) -> bool: return puddle.source == self and puddle.is_wet())
+	for i in maxi(wet.size() - maxi(keep, 0), 0):
+		(wet[i] as WaterPuddle).queue_free()
 
 
 ## Her wet zones go at her change (§7а.5) and when she falls.
@@ -1246,6 +1284,7 @@ func _crash() -> void:
 	crashed.emit()
 	_clip(CLIP_SHOCK, tune(&"boss/cleaner/charge_stun"))
 	_enter(State.RECOVERY, tune(&"boss/cleaner/charge_stun"))
+	_dazed_left = tune(&"boss/cleaner/charge_stun")
 
 
 # --- the concierge --------------------------------------------------------------
@@ -1450,10 +1489,12 @@ func _break_shield(cause: StringName) -> void:
 	shield_broken.emit(cause)
 	if cause == &"change":
 		return
+	say(LINE_SHIELD)
 	attack = &""
 	stop()
 	_clip(CLIP_SHOCK, tune(&"boss/concierge/check_stun"))
 	_enter(State.RECOVERY, tune(&"boss/concierge/check_stun"))
+	_dazed_left = tune(&"boss/concierge/check_stun")
 
 
 ## The keys in her hand glow amber while her shield stands.
@@ -1528,9 +1569,27 @@ const MOP_LENGTH := 1.8
 ## blow when there is none.
 const KEYS_RECOVER := 0.5
 const COLOR_AMBER := Color(1.0, 0.55, 0.15)
+## Her lines: plain white, no signal colour.
+const COLOR_LINE := Color(0.92, 0.93, 0.95)
 const SHIELD_ALPHA := 0.22
 const LEAVE_AT := 0.8
 const LOOK_AGAIN_SEC := 0.25
+## §7а.6, her lines: a caption over her for LINE_SEC at her change, when she
+## calls creeps, when her shield is broken, in the finale. Stand-ins till the
+## texts come with the story (the author's three, the rest mine).
+const LINE_SEC := 1.5
+const LINE_FADE := 0.3
+const LINES_CHANGE: Dictionary[StringName, String] = {
+	COOK: "Обед не готов!", CLEANER: "Кто натоптал?!", CONCIERGE: "Документы!",
+}
+const LINE_CALL := "Документы!"
+const LINE_SHIELD := "Не положено!.."
+const LINE_FINALE := "Обед… натоптал… документы…"
+## §7а.2: the sound of each persona (sfx_synth stand-ins) - the cook's pots and
+## hiss, the cleaner's splash and crash, the concierge's whistle.
+const VOICES: Dictionary[StringName, StringName] = {
+	COOK: &"boss_cook", CLEANER: &"boss_cleaner", CONCIERGE: &"boss_whistle",
+}
 const SHIELD_META := &"boss_shield"
 const LEAVING_META := &"boss_leaving"
 const SPARK_SIZE := 0.07
@@ -2029,6 +2088,38 @@ func _cue(index: int, sound: StringName) -> void:
 	_sound(sound)
 
 
+## Stunned: the drum's stun does not stun her (stun()), her crash and her
+## broken shield do (§7а.4).
+func is_stunned() -> bool:
+	return super.is_stunned() or _dazed_left > 0.0
+
+
+## Says `text` over her head for LINE_SEC (§7а.6).
+func say(text: String) -> void:
+	if _line == null or text.is_empty():
+		return
+	_line.text = text
+	_line.visible = true
+	_line.modulate = COLOR_LINE
+	_line_left = LINE_SEC
+	line_said.emit(text)
+
+
+func _tick_line(delta: float) -> void:
+	if _line_left <= 0.0:
+		return
+	_line_left -= delta
+	_line.modulate = Color(COLOR_LINE, clampf(_line_left / LINE_FADE, 0.0, 1.0))
+	if _line_left <= 0.0:
+		_line.visible = false
+
+
+## The sound of her persona now (§7а.2).
+func _voice() -> void:
+	if VOICES.has(persona):
+		_sound(VOICES[persona])
+
+
 ## A sound of the room's AudioDirector (stand-ins of sfx_synth, §7а.7).
 func _sound(sound: StringName) -> void:
 	if _audio == null or not is_instance_valid(_audio):
@@ -2125,6 +2216,7 @@ func _begin_fall() -> void:
 	_falls.clear()
 	_head_from = _drum()
 	_clip(CLIP_SCREAM, tune(&"boss/fall_glitch"))
+	say(LINE_FINALE)
 	if look != null and _tool_place.get(persona, &"") == &"hand":
 		# The author: empty hands in the finale too.
 		_put_tool(persona, BossLook.rest_place(TOOL_IDS[persona]), false)

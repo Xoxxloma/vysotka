@@ -50,6 +50,9 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"audio/drum_denied": 0.5,
 	&"audio/drum_spin": 0.7,
 	&"audio/hiss": 0.6,
+	&"audio/boss_cook": 0.7,
+	&"audio/boss_cleaner": 0.8,
+	&"audio/boss_whistle": 0.7,
 }
 
 var _streams: Dictionary[StringName, AudioStreamWAV] = {}

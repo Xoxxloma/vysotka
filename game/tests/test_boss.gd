@@ -499,3 +499,29 @@ func test_the_three_phases() -> bool:
 	check(early.phase == 3 and early.is_glitching(), "§7а.5 phase 3 from phase 1: %d" % early.phase)
 	_end()
 	return true
+
+
+## §7а.6: her lines over her head for 1.5 s - at her change, when she calls
+## creeps, when her shield is broken, in the finale; §7а.2: each persona's sound.
+func test_her_lines_and_sounds() -> bool:
+	var boss := await _begin()
+	var said: Array[String] = []
+	boss.line_said.connect(func(text: String) -> void: said.append(text))
+	boss.change_now(Boss.CLEANER)
+	await _run(boss.glitch_seconds() + 0.1)
+	check_eq(said.back() if not said.is_empty() else "", Boss.LINES_CHANGE[Boss.CLEANER], "§7а.6 a line at her change")
+	var line := boss.get_node(^"Line") as Label3D
+	check(line.visible and line.text == Boss.LINES_CHANGE[Boss.CLEANER], "over her head")
+	await _run(Boss.LINE_SEC + 0.1)
+	check(not line.visible, "§7а.6 for 1.5 s")
+	boss.become(Boss.CONCIERGE)
+	boss.perform(Boss.WHISTLE)
+	await _run(boss.tune(&"boss/concierge/whistle_windup") + 0.1)
+	check_eq(said.back(), Boss.LINE_CALL, "§7а.6 a line when she calls creeps")
+	boss.fall_now()
+	check_eq(said.back(), Boss.LINE_FINALE, "§7а.6 a line in the finale")
+	for sound: StringName in Boss.VOICES.values():
+		check(SfxSynth.SOUNDS.has(sound) and AudioDirector.TUNING_DEFAULTS.has(StringName("audio/%s" % sound)), "§7а.2 her sound %s is synthesized" % sound)
+	_end()
+	return true
+

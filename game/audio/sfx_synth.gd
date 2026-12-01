@@ -16,6 +16,7 @@ const SOUNDS: Array[StringName] = [
 	&"room_cleared", &"finisher_hit", &"grab", &"throw", &"throw_hit", &"grab_refused",
 	&"shaft_fall", &"elite", &"stun", &"drum_module", &"drum_misfire", &"drum_glitch",
 	&"drum_skip", &"drum_ready", &"drum_denied", &"drum_spin", &"hiss",
+	&"boss_cook", &"boss_cleaner", &"boss_whistle",
 ]
 
 
@@ -144,6 +145,24 @@ static func render(sound: StringName) -> PackedFloat32Array:
 			buffer = _buffer(0.36)
 			for i in 9:
 				_add_tone(buffer, 0.04 * i, 0.012, 1600.0 - 60.0 * i, 1300.0 - 60.0 * i, 0.7, 3.0, Wave.SQUARE)
+		&"boss_cook":
+			# The boss's cook (rules §7а.2): pots clanging and a hiss.
+			buffer = _buffer(0.5)
+			_add_tone(buffer, 0.0, 0.3, 2350.0, 2300.0, 0.7, 6.0, Wave.SINE)
+			_add_tone(buffer, 0.0, 0.25, 3170.0, 3120.0, 0.5, 7.0, Wave.SINE)
+			_add_tone(buffer, 0.08, 0.2, 1810.0, 1790.0, 0.4, 7.0, Wave.SINE)
+			_add_noise(buffer, rng, 0.1, 0.4, 0.5, 2.0, 0.95, 0.8, false)
+		&"boss_cleaner":
+			# The boss's cleaner: a splash of water and a crash.
+			buffer = _buffer(0.55)
+			_add_noise(buffer, rng, 0.0, 0.35, 0.9, 5.0, 0.8, 0.25, false)
+			_add_tone(buffer, 0.05, 0.45, 75.0, 45.0, 1.0, 4.0, Wave.SINE)
+			_add_noise(buffer, rng, 0.05, 0.3, 0.7, 6.0, 0.4, 0.1, false)
+		&"boss_whistle":
+			# The boss's concierge: two blasts of her whistle.
+			buffer = _buffer(0.6)
+			_add_tone(buffer, 0.0, 0.22, 2750.0, 2900.0, 0.8, 0.8, Wave.SINE)
+			_add_tone(buffer, 0.3, 0.28, 2900.0, 2700.0, 0.8, 0.8, Wave.SINE)
 		_:
 			return buffer
 	_normalize(buffer, PEAK)
