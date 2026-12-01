@@ -32,6 +32,12 @@ const PILLAR_HEIGHT := 3.0
 ## A wall this thick at least is a block of the flats: its top a dark roof.
 const ROOF_FROM := 3.0
 const COLOR_ROOF := Color(0.035, 0.04, 0.05)
+## Things that stand on a stage filling their obstacle (the red corner's
+## tribune: alone in its 3 x 8 m it was a speck from above, the critic after the
+## run 1): the stage's height and the thing's real height on it, m.
+const STAGED: Dictionary[String, Dictionary] = {"tribune": {"stage": 0.45, "height": 1.3}}
+## Lighter than the floor's dark: from above a dark stage read as a hole.
+const COLOR_STAGE := Color(0.36, 0.31, 0.27)
 ## A kitchen table takes about this much of its row.
 const TABLE_CELL := 1.25
 ## Task 4: an obstacle of kind "props:<model>[,<model>...]" is those things, side
@@ -261,6 +267,11 @@ static func _things(holder: Node3D, rect: Rect2, names: PackedStringArray, yaw_d
 	group.position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
 	group.rotation.y = deg_to_rad(-yaw_deg)
 	holder.add_child(group)
+	var stage := 0.0
+	if names.size() == 1 and STAGED.has(names[0]):
+		stage = float(STAGED[names[0]]["stage"])
+		top = float(STAGED[names[0]]["height"])
+		holder.add_child(_stage(rect, stage))
 	var placed := 0
 	for i in names.size():
 		var name := names[i]
@@ -280,10 +291,26 @@ static func _things(holder: Node3D, rect: Rect2, names: PackedStringArray, yaw_d
 		prop.scale = Vector3.ONE * scale
 		prop.rotation.y = yaw
 		var shift := Basis(Vector3.UP, yaw) * Vector3(-box.get_center().x, 0.0, -box.get_center().z) * scale
-		prop.position = Vector3(centre.x + shift.x, -box.position.y * scale, centre.y + shift.z)
+		prop.position = Vector3(centre.x + shift.x, stage - box.position.y * scale, centre.y + shift.z)
 		group.add_child(prop)
 		placed += 1
 	return placed
+
+
+## The stage under a staged thing: its obstacle's whole floor, `height` high
+## (in the holder's frame, as the rect: not turned with the things).
+static func _stage(rect: Rect2, height: float) -> MeshInstance3D:
+	var slab := BoxMesh.new()
+	slab.size = Vector3(rect.size.x * FILL, height, rect.size.y * FILL)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = COLOR_STAGE
+	material.roughness = 0.8
+	slab.material = material
+	var stage := MeshInstance3D.new()
+	stage.name = "Stage"
+	stage.mesh = slab
+	stage.position = Vector3(rect.get_center().x, height * 0.5, rect.get_center().y)
+	return stage
 
 
 ## The scaffolding of the brigade: poles at its corners and every 2 m, planks
