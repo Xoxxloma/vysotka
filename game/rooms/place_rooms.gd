@@ -844,11 +844,21 @@ static func _tech_floor() -> RoomLayout:
 ## cylinders along the walls; the switchboard of the landing on the east wall;
 ## the concierge's desk by the rubbish chute at the far wall - the chute she goes
 ## down at the end. The middle is free: the fight is round her.
+## Task 7 («Арена»): the floor gave way by the west wall (a drop: the hero falls,
+## creeps are thrown in, as into the shaft of §2); the columns of the frame
+## stand round the middle (her charge of the general cleaning crashes into
+## them); the switchboard is only the landing's (she touches nothing of the
+## arena, principle 4).
 static func _boss_lobby() -> RoomLayout:
 	var layout := _base(Vector2(26.0, 20.0), Vector2(0.0, 8.5), [
 		Vector2(0.0, -3.5), Vector2(-6.0, -5.5), Vector2(6.0, -5.5),
 	] as Array[Vector2])
-	_things(layout, [])
+	_things(layout, [
+		# The columns of the frame round the middle: bearing (her charge crashes into them).
+		[Rect2(-6.6, -3.6, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(5.4, -3.6, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(5.4, 4.0, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+	])
 	_kits(layout, [
 		# The families' stoves along the walls; one with the holo TV: the future.
 		[&"family_corner", Vector2(-10.2, -9.65), 0.0],
@@ -868,8 +878,9 @@ static func _boss_lobby() -> RoomLayout:
 	# env/count_max counts, it is always there.
 	layout.hatches = [Rect2(5.0, -10.0, 2.4, 1.4)] as Array[Rect2]
 	layout.gas = PackedVector2Array([Vector2(-12.4, -7.6), Vector2(12.4, -7.6)])
+	# Task 7: where the floor gave way by the west wall - a hazard of the hero's.
+	layout.drops = [Rect2(-10.0, 0.6, 3.2, 2.8)] as Array[Rect2]
 	_hazards(layout, [
-		[EnvTarget.KIND_PANEL, Vector2(13.0, 0.0)],
 		[EnvTarget.KIND_BARREL, Vector2(-12.4, -7.6)],
 		[EnvTarget.KIND_BARREL, Vector2(12.4, -7.6)],
 	])
@@ -899,6 +910,9 @@ static func _boss_lobby() -> RoomLayout:
 		[&"electrical", Vector2(12.98, 0.0), 90.0],
 		[&"threshold", Vector2(-12.6, -5.8), -90.0],
 		[&"threshold", Vector2(12.6, 5.8), 90.0],
+		# The rebar and the broken slab round the hole in the floor.
+		[&"pit_rebar", Vector2(-8.4, 0.45), 180.0],
+		[&"edge_debris", Vector2(-6.4, 2.0), -90.0],
 	])
 	layout.decor.append_array([
 		# The light: over the middle where she fights, over the groups and the chute.

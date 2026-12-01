@@ -35,6 +35,8 @@ const HAZARD_RING_WIDTH := 0.12
 ## a zone never shows on top of a wall or outside the room. No area: nothing is cut.
 ## Nobody can stand out there, so the cut never hides a place that takes damage.
 var clip_rect: Rect2 = Rect2()
+## The width of its outline (the boss's is thicker, §7а.2).
+var ring_width: float = RING_WIDTH
 
 var _shape: ImmediateMesh
 
@@ -159,7 +161,7 @@ func _add_ring(centre: Vector3, radius: float) -> void:
 func show_circle(centre: Vector3, radius: float, fill: float) -> void:
 	_shape.clear_surfaces()
 	var outer := circle_points(centre, radius)
-	var inner := circle_points(centre, maxf(radius - RING_WIDTH, 0.0))
+	var inner := circle_points(centre, maxf(radius - ring_width, 0.0))
 	# The ring is many short pieces: a piece that leaves the room is simply skipped.
 	var ring := PackedVector3Array()
 	for i in outer.size():
@@ -272,7 +274,7 @@ func _add_rim(piece: PackedVector3Array, alpha: float) -> void:
 		if length < 0.0001:
 			continue
 		side /= length
-		var inward := Vector3(-side.z, 0.0, side.x) * inward_sign * minf(RING_WIDTH, length)
+		var inward := Vector3(-side.z, 0.0, side.x) * inward_sign * minf(ring_width, length)
 		for point: Vector3 in [a, b, b + inward, a, b + inward, a + inward]:
 			_vertex(point)
 	_shape.surface_end()

@@ -25,8 +25,17 @@ func test_the_kitchen_lobby_is_made_as_the_rules_ask() -> bool:
 	for at in layout.entry_points:
 		sides[signf(at.x)] = true
 	check(sides.has(-1.0) and sides.has(1.0), "on both sides")
-	check_eq(layout.panels.size(), 1, "§7а.2 the switchboard")
-	check(layout.barrels.size() >= 2, "§7а.2 gas cylinders: %d" % layout.barrels.size())
+	# Task 7 («Арена»): she touches nothing of the arena - the switchboard is no hazard.
+	check_eq(layout.panels.size(), 0, "task 7: no switchboard of hers")
+	check(layout.barrels.size() >= 2 and layout.barrels.size() <= 3, "task 7: 2-3 gas cylinders: %d" % layout.barrels.size())
+	check_eq(layout.drops.size(), 1, "task 7: the drop, a hazard of the hero's")
+	var columns := 0
+	for index in layout.obstacles.size():
+		if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
+			columns += 1
+			check(layout.obstacle_break(index) == RoomLayout.BREAK_BEARING, "task 7: a column stays (her charge crashes into it)")
+	check(columns >= 2 and columns <= 3, "task 7: 2-3 columns for her charge: %d" % columns)
+	check_eq(doors, 4, "task 7: four doors to call the tenants through")
 	var stoves := 0
 	for kind in layout.obstacle_kinds:
 		if String(kind).contains("family_corner"):

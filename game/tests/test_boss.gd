@@ -69,15 +69,23 @@ func _run(seconds: float, hold_hero: bool = true) -> void:
 
 func test_her_numbers_are_the_rules() -> bool:
 	var boss := await _begin()
-	check_eq(boss.tune(&"boss/hp"), 900.0, "§7а.1 900 health")
-	check_eq(boss.health.max_hp, 900.0, "and she has it")
-	check_eq(boss.tune(&"boss/switch_sec"), 25.0, "§7а.3 a change every 25 s")
-	check_eq(boss.tune(&"boss/glitch_sec"), 1.75, "§7а.3 the glitch 1.75 s")
+	check_eq(boss.tune(&"boss/hp"), 1500.0, "§7а.1 1500 health")
+	check_eq(boss.health.max_hp, 1500.0, "and she has it")
+	check_eq(boss.tune(&"boss/phase_1_early"), 0.75, "§7а.5 phase 1: an early change at 75 %")
+	check_eq(boss.tune(&"boss/phase_3_from"), 0.35, "§7а.5 phase 3 below 35 %")
+	check_eq(boss.tune(&"boss/switch_sec_1"), 15.0, "§7а.5 phase 1, a turn of 15 s")
+	check_eq(boss.tune(&"boss/after_change_3"), 0.3, "§7а.5 phase 3: her first blow 0.3 s after a change")
+	check_eq(boss.tune(&"boss/switch_sec_2"), 20.0, "task 7: phase 2, every 20 s")
+	check(boss.tune(&"boss/switch_sec_3_min") == 10.0 and boss.tune(&"boss/switch_sec_3_max") == 12.0, "task 7: phase 3, every 10-12 s")
+	check(boss.tune(&"boss/glitch_sec_1") >= 1.5 and boss.tune(&"boss/glitch_sec_1") <= 2.0, "task 7: phase 1, stunned 1.5-2 s in a change")
+	check_eq(boss.tune(&"boss/glitch_sec_2"), 1.5, "task 7: phase 2, 1.5 s")
+	check(boss.tune(&"boss/glitch_sec_3") >= 0.8 and boss.tune(&"boss/glitch_sec_3") <= 1.0, "task 7: phase 3, 0.8-1 s")
+	check_eq(boss.phase, 1, "task 7: she begins in phase 1")
 	check_eq(boss.tune(&"boss/glitch_damage"), 1.5, "x1.5 damage in it")
 	check_eq(boss.tune(&"boss/stun_cut"), 5.0, "a stun takes 5 s off")
 	check_eq(boss.tune(&"boss/recover_mop"), 1.2, "§7а.4 the pause after the mop, the window")
 	check_eq(boss.role, Boss.ROLE, "her role")
-	check(Boss.PERSONAS.has(boss.persona), "she starts as one of the three: %s" % boss.persona)
+	check_eq(boss.persona, Boss.COOK, "task 7: phase 1 begins with the cook")
 	check(not boss.can_be_grabbed(), "nobody grabs her")
 	_end()
 	return true
@@ -89,17 +97,18 @@ func test_a_threshold_brings_the_glitch_and_another_persona_and_resets_the_timer
 	boss.persona_changed.connect(func(p: StringName, r: StringName) -> void: changes.append([p, r]))
 	var first := boss.persona
 	await _run(3.0)
-	_hit(boss, 900.0 * 0.26)
-	check(boss.is_glitching(), "§7а.3 at 75 % the glitch")
+	_hit(boss, boss.health.max_hp * 0.26)
+	check(boss.is_glitching(), "§7а.5 at 75 % in phase 1: the early change")
 	var hp := boss.health.hp
 	_hit(boss, 10.0)
 	check_near(hp - boss.health.hp, 15.0, "§7а.3 x1.5 damage in the glitch", 0.01)
 	_hit(boss, 1.0)
-	await _run(boss.tune(&"boss/glitch_sec") + 0.1)
+	check_eq(boss.phase, 1, "§7а.5 still phase 1")
+	await _run(boss.glitch_seconds() + 0.1)
 	check(not boss.is_glitching(), "the glitch is over")
-	check(boss.persona != first, "§7а.3 another persona: %s after %s" % [boss.persona, first])
+	check_eq(boss.persona, Boss.CLEANER, "§7а.5 the next in order after %s" % first)
 	check(changes.size() == 1 and changes[0][1] == Boss.REASON_HEALTH, "§7а.3 the change told, by her health: %s" % [changes])
-	check(boss.switch_left() > boss.tune(&"boss/switch_sec") - 0.5, "§7а.3 the threshold set the timer back: %.1f" % boss.switch_left())
+	check(boss.switch_left() > boss.tune(&"boss/switch_sec_1") - 0.5, "§7а.5 the early change set the timer back: %.1f" % boss.switch_left())
 	_end()
 	return true
 
@@ -111,14 +120,23 @@ func test_the_timer_brings_the_change_and_a_stun_takes_5_s_off() -> bool:
 	await _run(1.0)
 	var before := boss.switch_left()
 	boss.stun(2.0)
-	check_near(before - boss.switch_left(), 5.0, "§7а.3 a stun takes 5 s off her timer", 0.05)
+	check_near(before - boss.switch_left(), 0.0, "§7а.5 in phase 1 a stun takes nothing off", 0.05)
+	boss.phase = 2
+	before = boss.switch_left()
+	boss.stun(2.0)
+	check_near(before - boss.switch_left(), 5.0, "§7а.5 in phase 2 a stun takes 5 s off her timer", 0.05)
 	check(not boss.is_stunned(), "and does not stun her")
+	before = boss.switch_left()
+	boss.stun(2.0)
+	check_near(before - boss.switch_left(), 0.0, "§7а.5 once a turn", 0.05)
+	boss.become(boss.persona)
 	Tuning.add_modifier(SOURCE, &"boss/stun_cut", Tuning.Op.SET, 100.0)
 	boss.stun(2.0)
 	await _run(0.2)
 	check(boss.is_glitching(), "§7а.3 the timer out: the glitch")
-	await _run(boss.tune(&"boss/glitch_sec") + 0.1)
-	check(changes.size() == 1 and changes[0][1] == Boss.REASON_TIMER, "the change told, by the timer: %s" % [changes])
+	await _run(boss.glitch_seconds() + 0.1)
+	var by_timer := changes.filter(func(change: Array) -> bool: return change[1] == Boss.REASON_TIMER)
+	check_eq(by_timer.size(), 1, "the change told, by the timer: %s" % [changes])
 	_end()
 	return true
 
@@ -137,23 +155,50 @@ func test_her_windup_is_not_broken_by_blows() -> bool:
 	return true
 
 
-func test_the_cook_s_boiling_water_knives_and_a_hazard_set_off() -> bool:
+## Task 7 (§7а.4), the cook: the ladle's series of 3-4 blows and the blow from
+## above, the ladle stuck in the floor after (the window); the boiling water
+## round her and its puddles that burn; the fan of 5 knives. She touches nothing
+## of the arena.
+func test_the_cook_s_ladle_boiling_water_and_knives() -> bool:
 	var boss := await _begin(PackedVector2Array([Vector2(1.5, 6.5)]))
-	_player.global_position = AT + Vector3(0.0, 0.0, 3.0)
+	var hero := AT + Vector3(0.0, 0.0, boss.body_radius + 1.2)
+	_player.global_position = hero
 	boss.become(Boss.COOK)
-	boss.perform(Boss.BOIL)
-	await _run(boss.tune(&"boss/boil_windup") + 0.05, false)
-	check_near(float(_taken.get(Boss.BOIL_TAG, 0.0)), 18.0, "§7а.4 boiling water in the cone: 18", 0.01)
+	check(boss.telegraph.ring_width > Telegraph.RING_WIDTH, "§7а.2 her outline thicker than the enemies'")
+	boss.perform(Boss.LADLE)
+	var series := boss.tune(&"boss/cook/ladle_windup") * boss.tune(&"boss/cook/ladle_hits_max") + boss.tune(&"boss/cook/slam_windup")
+	await _run(series + 0.1, false)
+	_player.global_position = hero
+	var blows := roundi(float(_taken.get(Boss.LADLE_TAG, 0.0)) / boss.tune(&"boss/cook/ladle_damage"))
+	check(blows >= 3 and blows <= 4, "§7а.4 the ladle: 3-4 quick blows: %d" % blows)
+	check_near(float(_taken.get(Boss.SLAM_TAG, 0.0)), boss.tune(&"boss/cook/slam_damage"), "§7а.4 and one from above: 12", 0.01)
+	check(not boss.is_stunned() and boss.windup_left() == 0.0, "the ladle stuck: no blow")
 	await _run(1.0)
+	_taken.clear()
+	_player.global_position = hero
+	boss.perform(Boss.BOIL)
+	await _run(boss.tune(&"boss/cook/boil_windup") + 0.05, false)
+	check_near(float(_taken.get(Boss.BOIL_TAG, 0.0)), boss.tune(&"boss/cook/boil_damage"), "§7а.4 the boiling water round her: 12", 0.01)
+	var puddles := WaterPuddle.all(boss)
+	check(puddles.size() >= 3 and puddles.size() <= 4, "§7а.4 3-4 boiling puddles: %d" % puddles.size())
+	if not puddles.is_empty():
+		_player.global_position = puddles[0].centre
+		var before := float(_taken.get(Boss.BOIL_PUDDLE_TAG, 0.0))
+		var waited := 0.0
+		while waited < 0.6:
+			await physics_frames(1)
+			waited += 1.0 / 60.0
+			_player.global_position = puddles[0].centre
+			_player.health.heal(1000.0)
+		check(float(_taken.get(Boss.BOIL_PUDDLE_TAG, 0.0)) - before >= boss.tune(&"boss/cook/boil_puddle_damage"), "§7а.4 a step into one burns")
+	await _run(boss.tune(&"boss/cook/boil_puddle_sec") + 0.2)
+	check(WaterPuddle.all(boss).is_empty(), "§7а.4 the puddles go after 3 s")
 	boss.perform(Boss.KNIVES)
-	await _run(boss.tune(&"boss/knife_windup") + 0.02)
+	await _run(boss.tune(&"boss/cook/knives_windup") + 0.02)
 	check_eq(_player.get_tree().get_nodes_in_group(BossKnife.KNIFE_GROUP).size(), 5, "§7а.4 a fan of 5 knives")
 	await _run(1.5)
-	boss.perform(Boss.IGNITE)
 	var barrel := _player.get_tree().get_nodes_in_group(EnvTarget.GROUP)[0] as EnvTarget
-	check(barrel.is_breakable(), "control: the cylinder by the hero is whole")
-	await _run(boss.tune(&"boss/ignite_windup") + 0.05)
-	check(not barrel.is_breakable(), "§7а.4 the cylinder near the hero went off")
+	check(barrel.is_breakable(), "§7а.2 she touches nothing of the arena")
 	_end()
 	return true
 
@@ -240,8 +285,8 @@ func test_her_head_drum_turns_to_the_new_face_and_the_tool_changes_hands() -> bo
 	check_near(wrapf(boss.drum_angle() - boss._face_turn(first), -PI, PI), 0.0, "the face of %s forward" % first, 0.01)
 	check(boss.tool_in_hand(first), "its tool in her hand")
 	await _run(0.5)
-	_hit(boss, 900.0 * 0.26)
-	await _run(boss.tune(&"boss/glitch_sec") + 0.4)
+	_hit(boss, boss.health.max_hp * 0.26)
+	await _run(boss.glitch_seconds() + 0.4)
 	var now := boss.persona
 	check(now != first, "control: another persona")
 	check_near(wrapf(boss.drum_angle() - boss._face_turn(now), -PI, PI), 0.0, "§7а.6 the drum turned to the face of %s" % now, 0.01)
@@ -265,7 +310,7 @@ func test_her_hands_are_empty_through_the_change() -> bool:
 	check(not boss.tool_in_hand(Boss.COOK) and not boss.tool_in_hand(Boss.CLEANER), "§7а.7 empty hands after the first shock")
 	await _run(boss.tune(&"boss/anim_tool_in") - boss.tune(&"boss/anim_tool_out") - Boss.TOOL_FLIGHT - 0.3)
 	check(not boss.tool_in_hand(Boss.CLEANER), "§7а.7 still empty before she straightens")
-	await _run(boss.tune(&"boss/glitch_sec") - boss.tune(&"boss/anim_tool_in") + 0.4)
+	await _run(boss.glitch_seconds() - boss.tune(&"boss/anim_tool_in") + 0.4)
 	check_eq(boss.persona, Boss.CLEANER, "change_now: to the persona asked")
 	check(boss.tool_in_hand(Boss.CLEANER), "§7а.7 the mop in her hand")
 	_end()
@@ -273,24 +318,77 @@ func test_her_hands_are_empty_through_the_change() -> bool:
 
 
 ## The tester: her randomness replays by the run's seed - the same seed, the
-## same first persona and the same next one; never the clock.
+## same persona after phase 1; never the clock.
 func test_her_personas_replay_by_the_run_s_seed() -> bool:
 	var seen: Array[String] = []
 	for attempt in 2:
 		var boss := await _begin()
 		boss.seed_with(4242)
-		var first := boss.persona
+		boss.phase = 2
 		boss.change_now()
-		await _run(boss.tune(&"boss/glitch_sec") + 0.2)
-		seen.append("%s>%s" % [first, boss.persona])
+		await _run(boss.glitch_seconds() + 0.2)
+		seen.append(String(boss.persona))
 		_end()
-	check_eq(seen[0], seen[1], "the same seed, the same personas")
-	var firsts := {}
+	check_eq(seen[0], seen[1], "the same seed, the same persona")
+	var nexts := {}
 	for value in [1, 2, 3, 4, 5, 6, 7, 8]:
 		var boss := await _begin()
 		boss.seed_with(value)
-		firsts[boss.persona] = true
+		boss.phase = 2
+		boss.change_now()
+		await _run(boss.glitch_seconds() + 0.2)
+		nexts[boss.persona] = true
 		_end()
-	check(firsts.size() >= 2, "another seed, another first persona: %d of 3" % firsts.size())
+	check(nexts.size() >= 2, "another seed, another persona in phase 2: %d of 2" % nexts.size())
 	return true
 
+
+## §7а.5: phase 1 is one turn each, the cook, the cleaner, the concierge; after
+## the concierge's turn phase 2 (either of the other two); below 35 % phase 3
+## from anywhere - its glitch shorter, the drum spinning, a turn of 10-12 s,
+## her first blow 0.3 s after the change at the soonest. Each turn tells what
+## she took in it.
+func test_the_three_phases() -> bool:
+	var boss := await _begin()
+	Tuning.add_modifier(SOURCE, &"boss/switch_sec_1", Tuning.Op.SET, 3.0)
+	Tuning.add_modifier(SOURCE, &"boss/switch_sec_2", Tuning.Op.SET, 3.0)
+	boss.become(Boss.COOK)
+	var phases: Array[int] = []
+	boss.phase_changed.connect(func(p: int) -> void: phases.append(p))
+	var turns: Array = []
+	boss.turn_ended.connect(func(who: StringName, damage: float) -> void: turns.append([who, damage]))
+	var order: Array[StringName] = [boss.persona]
+	_hit(boss, 30.0)
+	for change in 3:
+		await _run(3.0 + 0.2)
+		order.append(boss.persona)
+	check_eq(order.slice(0, 3), [Boss.COOK, Boss.CLEANER, Boss.CONCIERGE] as Array[StringName], "§7а.5 phase 1, a turn each in order")
+	check(order[3] != Boss.CONCIERGE, "§7а.5 then another: %s" % order[3])
+	check_eq(phases, [2] as Array[int], "§7а.5 after the concierge's turn phase 2")
+	check(turns.size() == 3 and turns[0][0] == Boss.COOK and is_equal_approx(float(turns[0][1]), 30.0), "§7а.11 each turn tells what she took: %s" % [turns])
+	await _run(0.5)
+	_hit(boss, boss.health.max_hp * 0.7)
+	check(boss.phase == 3 and boss.is_glitching(), "§7а.5 below 35 %% phase 3 and a change: %d" % boss.phase)
+	check_near(boss.glitch_left(), boss.tune(&"boss/glitch_sec_3"), "its glitch, shorter", 0.05)
+	# §7а.7: in phase 3 the drum spins by itself, 1-2 turns over the 120 degrees.
+	var from := boss.drum_angle()
+	var widest := 0.0
+	var waited := 0.0
+	while boss.is_glitching() and waited < 2.0:
+		await physics_frames(1)
+		waited += 1.0 / 60.0
+		_player.health.heal(1000.0)
+		widest = maxf(widest, absf(boss.drum_angle() - from))
+	check(widest > TAU, "§7а.7 phase 3: the drum spins over a turn: %.0f degrees" % rad_to_deg(widest))
+	check_near(wrapf(boss.drum_angle() - boss._face_turn(boss.persona), -PI, PI), 0.0, "and clicks onto the new face", 0.01)
+	check(boss.windup_left() == 0.0, "§7а.5 no blow at once after the change")
+	await _run(0.2)
+	check(boss.switch_left() >= 10.0 - 0.5 and boss.switch_left() <= 12.0, "§7а.5 phase 3 every 10-12 s: %.1f" % boss.switch_left())
+	check_eq(phases, [2, 3] as Array[int], "each phase told once")
+	_end()
+	# Phase 3 from phase 1 too.
+	var early := await _begin()
+	_hit(early, early.health.max_hp * 0.7)
+	check(early.phase == 3 and early.is_glitching(), "§7а.5 phase 3 from phase 1: %d" % early.phase)
+	_end()
+	return true

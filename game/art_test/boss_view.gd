@@ -25,8 +25,8 @@ const HERO_HEIGHT := 1.8
 const ORDER: Array[StringName] = [Boss.CONCIERGE, Boss.COOK, Boss.CLEANER]
 const BLOWS: Dictionary[StringName, Array] = {
 	Boss.CONCIERGE: [[Boss.TENANTS, "свисток — зовёт жильцов"], [Boss.LOCK, "бросает связку в замок решётки"]],
-	Boss.COOK: [[Boss.BOIL, "плещет кипятком из половника"], [Boss.KNIVES, "мечет ножи с пояса веером"],
-		[Boss.IGNITE, "поджигает плиту ударом половника"]],
+	Boss.COOK: [[Boss.LADLE, "серия ударов черпаком"], [Boss.SLAM, "удар сверху — черпак застревает в полу"],
+		[Boss.BOIL, "кипяток вокруг себя — лужи"], [Boss.KNIVES, "ножи веером"]],
 	Boss.CLEANER: [[Boss.MOP, "мах шваброй по кругу"], [Boss.WATER, "разбрызгивает воду шваброй — лужи"],
 		[Boss.PANEL, "бьёт концом швабры по щитку"]],
 }
@@ -38,7 +38,8 @@ const HIT_CLIP := "Hit_Reaction"
 ## Her knobs held so she stands still between the steps: no blow of her own, no
 ## change by the timer.
 const HOLD_KNOBS: Array[StringName] = [
-	&"boss/recover", &"boss/recover_boil", &"boss/recover_knives", &"boss/recover_mop", &"boss/switch_sec",
+	&"boss/recover", &"boss/recover_mop",
+	&"boss/switch_sec_1", &"boss/switch_sec_2", &"boss/switch_sec_3_min", &"boss/switch_sec_3_max",
 ]
 const HOLD := 1000000.0
 const SOURCE := &"boss_view"
@@ -247,7 +248,7 @@ func _next_step() -> void:
 		"switch":
 			var to: StringName = step["to"]
 			_boss.change_now(to)
-			step["sec"] = _boss.tune(&"boss/glitch_sec") + 0.35
+			step["sec"] = _boss.glitch_seconds() + 0.35
 			_caption.text = "СМЕНА ЛИЧНОСТИ: %s → %s" % [Boss.TITLES[face], Boss.TITLES[to]]
 			_subcaption.text = "сбой: барабан дёргается, поворот на 120°, глаза, оружие за спину и в руку"
 		"finale":

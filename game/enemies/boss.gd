@@ -8,12 +8,18 @@
 ## the glitch (the active face forward, its eyes lit red), the tool of the active
 ## persona in her hand, the other two at her belt and on her back, the word over her.
 ##
-## Her persona changes at 75, 50 and 25 % of her health (which also sets the
-## timer back) and every `boss/switch_sec`, to one of the other two at random.
-## Before it, the violet glitch of psychosis, on her body alone (§7а.3): for
-## `boss/glitch_sec` she is stunned and takes `boss/glitch_damage` times the
-## damage. A stun (the drum's stun and discharge, a body thrown at her) does not
-## stun her: it takes `boss/stun_cut` off the time to her next change.
+## The fight goes in three phases (§7а.5): in phase 1 each persona has one turn
+## of `boss/switch_sec_1`, strictly the cook, the cleaner, the concierge; at
+## `boss/phase_1_early` of her health the turn ends early (the next in order, the
+## timer set back). Phase 2 begins after the concierge's turn: the next persona
+## either of the other two, a turn of `boss/switch_sec_2`. Phase 3 from
+## `boss/phase_3_from` of her health, from anywhere: a turn of
+## `boss/switch_sec_3_min`-`_max`, her first blow `boss/after_change_3` after a
+## change at the soonest. Before a change, the violet glitch of psychosis, on
+## her body alone: for `boss/glitch_sec_<phase>` she is stunned and takes
+## `boss/glitch_damage` times the damage. A stun of the hero's drum does not
+## stun her: it takes `boss/stun_cut` off the time to her next change, once a
+## turn, never in phase 1 (a body thrown at her stops on her and only hurts).
 ##
 ## Her blows (§7а.4), each with its red telegraph on the floor and a pause after
 ## it (`boss/recover_*`); hitting her in her windup does not break it:
@@ -32,6 +38,10 @@ signal glitch_started
 ## The scream before the tenants come (§7а: the alarm is a sound only).
 signal alarm_raised
 signal fell
+## The fight has gone into phase `phase` (2 or 3).
+signal phase_changed(phase: int)
+## A turn of `who` is over: what she took in it (the playtest's record, §7а.11).
+signal turn_ended(who: StringName, damage: float)
 
 enum State { IDLE, CHASE, WINDUP, RECOVERY, GLITCH, FALLING }
 
@@ -43,46 +53,97 @@ const PERSONAS: Array[StringName] = [COOK, CLEANER, CONCIERGE]
 const TITLES: Dictionary[StringName, String] = {COOK: "КУХАРКА", CLEANER: "УБОРЩИЦА", CONCIERGE: "ВАХТЁРША"}
 const BOIL := &"boil"
 const KNIVES := &"knives"
-const IGNITE := &"ignite"
+## Task 7, the cook's base blow: a series of quick blows of the ladle, then one
+## from above (SLAM) - the ladle sticks in the floor.
+const LADLE := &"ladle"
+const SLAM := &"slam"
 const MOP := &"mop"
 const WATER := &"water"
 const PANEL := &"panel"
 const TENANTS := &"tenants"
 const LOCK := &"lock"
 const ATTACKS: Dictionary[StringName, Array] = {
-	COOK: [BOIL, KNIVES, IGNITE], CLEANER: [MOP, WATER, PANEL], CONCIERGE: [TENANTS, LOCK],
+	COOK: [LADLE, BOIL, KNIVES], CLEANER: [MOP, WATER, PANEL], CONCIERGE: [TENANTS, LOCK],
 }
-const THRESHOLDS: Array[float] = [0.75, 0.5, 0.25]
+## The order of phase 1 (task 7): the cook, the cleaner, the concierge, round again.
+const ORDER: Array[StringName] = [COOK, CLEANER, CONCIERGE]
+## The change of persona of §7а.7 is drawn over this long a glitch; a shorter
+## one of a later phase draws it faster.
+const ANIM_SEC := 1.75
+## Her telegraph's outline, thicker than the enemies' (§7а.2).
+const RING_WIDTH := 0.2
+## Phase 3 draws its change by its own moments (§7а.7): the knob of phase 1 ->
+## the knob of phase 3, in seconds of its glitch.
+const PHASE3_AT: Dictionary[StringName, StringName] = {
+	&"boss/anim_shudder_end": &"boss/anim3_shudder_end",
+	&"boss/anim_tool_out": &"boss/anim3_shudder_end",
+	&"boss/anim_turn_end": &"boss/anim3_turn_end",
+	&"boss/anim_tool_in": &"boss/anim3_tool_in",
+	&"boss/anim_eyes_end": &"boss/anim3_tool_in",
+}
 const REASON_START := &"start"
 const REASON_HEALTH := &"health"
 const REASON_TIMER := &"timer"
 const BOIL_TAG := &"boil"
+const LADLE_TAG := &"ladle"
+const SLAM_TAG := &"slam"
+const BOIL_PUDDLE_TAG := &"boil_puddle"
 const MOP_TAG := &"mop"
 const SHOCK_TAG := &"shock"
 const TENANT_META := &"tenant"
 
 const TUNING: Dictionary[StringName, float] = {
-	&"boss/hp": 900.0,
+	&"boss/hp": 1500.0,
 	&"boss/speed": 3.2,
-	&"boss/switch_sec": 25.0,
-	&"boss/glitch_sec": 1.75,
+	## Task 7, the phases: where 2 and 3 begin (a share of her health); her change
+	## every so many seconds in each (in 3 from min to max); the glitch of a change,
+	## stunned and open, in each.
+	&"boss/phase_1_early": 0.75,
+	&"boss/phase_3_from": 0.35,
+	&"boss/after_change_3": 0.3,
+	&"boss/switch_sec_1": 15.0,
+	&"boss/switch_sec_2": 20.0,
+	&"boss/switch_sec_3_min": 10.0,
+	&"boss/switch_sec_3_max": 12.0,
+	&"boss/glitch_sec_1": 1.75,
+	&"boss/glitch_sec_2": 1.5,
+	&"boss/glitch_sec_3": 0.9,
 	&"boss/glitch_damage": 1.5,
 	&"boss/stun_cut": 5.0,
-	&"boss/recover_boil": 0.8,
-	&"boss/recover_knives": 0.8,
 	&"boss/recover_mop": 1.2,
 	&"boss/recover": 1.0,
-	&"boss/boil_angle": 70.0,
-	&"boss/boil_range": 5.0,
-	&"boss/boil_windup": 0.8,
-	&"boss/boil_damage": 18.0,
-	&"boss/knife_count": 5.0,
-	&"boss/knife_fan": 60.0,
-	&"boss/knife_windup": 0.6,
-	&"boss/knife_damage": 8.0,
-	&"boss/knife_speed": 14.0,
-	&"boss/ignite_range": 4.0,
-	&"boss/ignite_windup": 1.2,
+	## Task 7 (§7а.3-4), the cook - quick, presses close: her speed a share of
+	## the hero's walk; the ladle's series (3-4 blows in an arc before her) and its
+	## blow from above (a circle before her; the ladle stuck in the floor after:
+	## the window); boiling water round her (360 degrees) and its puddles that burn
+	## who steps in; the fan of knives.
+	&"boss/cook/speed": 1.0,
+	&"boss/cook/ladle_hits_min": 3.0,
+	&"boss/cook/ladle_hits_max": 4.0,
+	&"boss/cook/ladle_windup": 0.3,
+	&"boss/cook/ladle_damage": 6.0,
+	&"boss/cook/ladle_arc": 90.0,
+	&"boss/cook/ladle_range": 1.6,
+	&"boss/cook/slam_windup": 0.5,
+	&"boss/cook/slam_damage": 12.0,
+	&"boss/cook/slam_radius": 1.2,
+	&"boss/cook/slam_stuck": 1.0,
+	&"boss/cook/boil_windup": 0.5,
+	&"boss/cook/boil_radius": 2.5,
+	&"boss/cook/boil_damage": 12.0,
+	&"boss/cook/boil_recover": 0.6,
+	&"boss/cook/boil_puddles_min": 3.0,
+	&"boss/cook/boil_puddles_max": 4.0,
+	&"boss/cook/boil_puddle_radius": 1.0,
+	&"boss/cook/boil_puddle_sec": 3.0,
+	&"boss/cook/boil_puddle_damage": 8.0,
+	&"boss/cook/boil_puddle_every": 0.5,
+	&"boss/cook/knives_windup": 0.5,
+	&"boss/cook/knives_count": 5.0,
+	&"boss/cook/knives_fan": 60.0,
+	&"boss/cook/knives_damage": 8.0,
+	&"boss/cook/knives_speed": 14.0,
+	&"boss/cook/knives_recover": 0.8,
 	&"boss/mop_radius": 3.5,
 	&"boss/mop_windup": 0.9,
 	&"boss/mop_damage": 20.0,
@@ -116,6 +177,15 @@ const TUNING: Dictionary[StringName, float] = {
 	## one into her hand when she straightens (the author: empty hands in the glitch).
 	&"boss/anim_tool_out": 0.3,
 	&"boss/anim_tool_in": 1.4,
+	## §7а.7, phase 3: the compressed change, in seconds of `boss/glitch_sec_3`:
+	## one jerk of the drum to anim3_shudder_end, then it spins by itself (1-2
+	## turns over the usual) and clicks onto the new face at anim3_turn_end, its
+	## eyes then; the new tool in her hand at anim3_tool_in (empty hands before).
+	&"boss/anim3_shudder_end": 0.1,
+	&"boss/anim3_turn_end": 0.6,
+	&"boss/anim3_tool_in": 0.75,
+	&"boss/anim3_spins_min": 1.0,
+	&"boss/anim3_spins_max": 2.0,
 	## The model (§7а.6, notes.md): where each face of the drum looks, degrees
 	## from the model's front towards its left (even_drum_faces.py: 120 apart).
 	&"boss/face_angle_concierge": -3.0,
@@ -124,7 +194,8 @@ const TUNING: Dictionary[StringName, float] = {
 }
 ## The clips of the model for her blows and her change (assets/characters/boss_triple/notes.md).
 const CLIPS: Dictionary[StringName, String] = {
-	BOIL: "extra2/Right_Hand_Sword_Slash", KNIVES: "Crouch_Pull_and_Throw", IGNITE: "Heavy_Hammer_Swing",
+	LADLE: "extra2/Right_Hand_Sword_Slash", SLAM: "Heavy_Hammer_Swing", BOIL: "Axe_Spin_Attack",
+	KNIVES: "Crouch_Pull_and_Throw",
 	MOP: "Axe_Spin_Attack", WATER: "extra2/Reaping_Swing", PANEL: "Heavy_Hammer_Swing",
 	TENANTS: "Zombie_Scream", LOCK: "Over_Shoulder_Throw",
 }
@@ -172,9 +243,22 @@ var tenants_called: bool = false
 
 var _state_left: float = 0.0
 var _switch_left: float = 0.0
-var _thresholds_passed: int = 0
+## The phase of the fight (1-3) and the length of the glitch running now.
+var phase: int = 1
+## Phase 1's early change at `boss/phase_1_early` has come; the drum's stun has
+## cut this turn's timer; what she took in this turn.
+var _early_done: bool = false
+var _stun_cut_done: bool = false
+var _turn_damage: float = 0.0
+var _glitch_len: float = ANIM_SEC
+## The phase the running change belongs to, and the drum's turns over the usual in it.
+var _glitch_phase: int = 1
+var _extra_turns: int = 0
 var _aim: Vector3 = Vector3.FORWARD
-var _ignite_target: EnvTarget
+## Blows of the ladle's series still to come before the blow from above.
+var _combo_left: int = 0
+## Where the boiling puddles fall, chosen at the windup.
+var _boil_spots: Array[Vector3] = []
 var _puddle_spots: Array[Vector3] = []
 var _grate_rect: Rect2 = Rect2()
 var _fall_to: Vector3 = Vector3.INF
@@ -217,6 +301,8 @@ func _ready() -> void:
 	if health == null:
 		return
 	telegraph = make_telegraph()
+	# §7а.2: the telegraph of the enemies, her outline thicker.
+	telegraph.ring_width = RING_WIDTH
 	health.pre_hit = _pre_hit
 	# Never the clock: a run and a test replay (seed_with gives her the run's).
 	_rng.seed = DEFAULT_SEED
@@ -240,7 +326,8 @@ func _ready() -> void:
 	if look != null and not look.has_model():
 		look = null
 	_build_look()
-	var first := PERSONAS[_rng.randi_range(0, PERSONAS.size() - 1)]
+	# Phase 1 begins with the first of its order (task 7).
+	var first := ORDER[0]
 	_turn_head(first, true)
 	_become(first, REASON_START)
 
@@ -272,6 +359,29 @@ func weapon_point() -> Vector3:
 	if tool == null or not tool.is_inside_tree():
 		return flat(global_position)
 	return flat(tool.global_position)
+
+
+## The glitch of a change in the phase now, seconds.
+func glitch_seconds() -> float:
+	return tune(StringName("boss/glitch_sec_%d" % phase))
+
+
+## The time to her next change in the phase now (phase 3: drawn between its
+## min and max).
+func _switch_seconds() -> float:
+	if phase >= 3:
+		var low := tune(&"boss/switch_sec_3_min")
+		return _rng.randf_range(low, maxf(tune(&"boss/switch_sec_3_max"), low))
+	return tune(StringName("boss/switch_sec_%d" % phase))
+
+
+## The persona after `who`: in phase 1 the next of ORDER, later either of the
+## other two (no repeat in a row).
+func _next_after(who: StringName) -> StringName:
+	if phase <= 1:
+		return ORDER[(ORDER.find(who) + 1) % ORDER.size()]
+	var others := PERSONAS.filter(func(p: StringName) -> bool: return p != who)
+	return others[_rng.randi_range(0, others.size() - 1)]
 
 
 ## Seconds to her next change by the timer.
@@ -314,9 +424,7 @@ func become(who: StringName) -> void:
 func seed_with(value: int) -> void:
 	_rng.seed = value
 	if _fresh and health != null and not health.is_dead():
-		var first := PERSONAS[_rng.randi_range(0, PERSONAS.size() - 1)]
-		_turn_head(first, true)
-		_become(first, REASON_START)
+		_become(persona, REASON_START)
 
 
 ## A change of persona now, to `to` (else either of the other two, §7а.3):
@@ -337,7 +445,10 @@ func fall_now() -> void:
 func stun(seconds: float) -> void:
 	if seconds <= 0.0 or health == null or health.is_dead() or state == State.FALLING or state == State.GLITCH:
 		return
-	_switch_left -= tune(&"boss/stun_cut")
+	# §7а.5: once a turn, never in phase 1 (the acquaintance keeps its pace).
+	if phase >= 2 and not _stun_cut_done:
+		_stun_cut_done = true
+		_switch_left -= tune(&"boss/stun_cut")
 	if state != State.WINDUP:
 		_clip(CLIP_SHOCK, SHOCK_SEC)
 		if look != null:
@@ -359,15 +470,30 @@ func _pre_hit(hit: HitInfo) -> bool:
 	return true
 
 
-func _on_hit_taken(_hit: HitInfo) -> void:
-	# A threshold of her health crossed: the glitch, then the change.
-	if state == State.GLITCH or state == State.FALLING:
+func _on_hit_taken(hit: HitInfo) -> void:
+	if hit != null:
+		_turn_damage += hit.amount
+	# §7а.5: into phase 3 by her health, from anywhere; in phase 1 the early
+	# change; either is a change, the timer set back.
+	if state == State.FALLING:
 		return
 	var share := health.hp / maxf(health.max_hp, 1.0)
-	if _thresholds_passed < THRESHOLDS.size() and share <= THRESHOLDS[_thresholds_passed]:
-		while _thresholds_passed < THRESHOLDS.size() and share <= THRESHOLDS[_thresholds_passed]:
-			_thresholds_passed += 1
-		_glitch(REASON_HEALTH)
+	if phase < 3 and share <= tune(&"boss/phase_3_from"):
+		_enter_phase(3)
+		if state != State.GLITCH:
+			_glitch(REASON_HEALTH)
+		return
+	if phase == 1 and not _early_done and share <= tune(&"boss/phase_1_early"):
+		_early_done = true
+		if state != State.GLITCH:
+			_glitch(REASON_HEALTH)
+
+
+func _enter_phase(next: int) -> void:
+	if next <= phase:
+		return
+	phase = next
+	phase_changed.emit(phase)
 
 
 
@@ -382,16 +508,17 @@ func _tick(delta: float) -> void:
 			return
 		State.GLITCH:
 			stop()
-			_animate_change(tune(&"boss/glitch_sec") - _state_left)
+			_animate_change((_glitch_len - _state_left) * ANIM_SEC / maxf(_glitch_len, 0.01))
 			_switch_left -= delta
 			if _state_left <= 0.0:
 				_become(_next_persona, _glitch_reason)
-				_enter(State.RECOVERY, tune(&"boss/recover"))
+				# §7а.5: in phase 3 her first blow no sooner than after_change_3.
+				_enter(State.RECOVERY, tune(&"boss/after_change_3") if phase >= 3 else tune(&"boss/recover"))
 			return
 	_switch_left -= delta
-	# The change comes every `boss/switch_sec`; its glitch is the last
-	# `boss/glitch_sec` of that time.
-	if _switch_left <= tune(&"boss/glitch_sec"):
+	# The change comes every `boss/switch_sec_<phase>`; its glitch is the last
+	# `boss/glitch_sec_<phase>` of that time.
+	if _switch_left <= glitch_seconds():
 		_glitch(REASON_TIMER)
 		return
 	if not has_live_target():
@@ -409,7 +536,7 @@ func _tick(delta: float) -> void:
 				stop()
 				_windup(attack)
 			else:
-				walk_to(target.global_position, tune(&"boss/speed") * pace(), delta)
+				walk_to(target.global_position, _walk_speed() * pace(), delta)
 				if move_velocity.length_squared() > 0.0001:
 					face(move_velocity)
 		State.WINDUP:
@@ -428,9 +555,13 @@ func _enter(next: State, seconds: float) -> void:
 
 ## The persona `next`, from now on: its word, its thing, its timer.
 func _become(next: StringName, reason: StringName) -> void:
+	if reason != REASON_START and persona != &"":
+		turn_ended.emit(persona, _turn_damage)
+	_turn_damage = 0.0
+	_stun_cut_done = false
 	persona = next
 	tenants_called = false
-	_switch_left = tune(&"boss/switch_sec")
+	_switch_left = _switch_seconds()
 	_paint(false)
 	_word.text = TITLES[persona]
 	_hold(persona)
@@ -448,19 +579,28 @@ func _become(next: StringName, reason: StringName) -> void:
 
 func _glitch(reason: StringName, to: StringName = &"") -> void:
 	_fresh = false
+	# §7а.5: the change after the concierge's turn ends phase 1.
+	if phase == 1 and persona == ORDER[-1]:
+		_enter_phase(2)
 	_glitch_reason = reason
 	attack = &""
 	stop()
-	_enter(State.GLITCH, tune(&"boss/glitch_sec"))
+	_glitch_len = glitch_seconds()
+	_glitch_phase = phase
+	_extra_turns = 0
+	if phase >= 3:
+		var fewest := roundi(tune(&"boss/anim3_spins_min"))
+		_extra_turns = _rng.randi_range(fewest, maxi(roundi(tune(&"boss/anim3_spins_max")), fewest))
+	_enter(State.GLITCH, _glitch_len)
 	var others := PERSONAS.filter(func(p: StringName) -> bool: return p != persona)
-	_next_persona = to if others.has(to) else others[_rng.randi_range(0, others.size() - 1)]
+	_next_persona = to if others.has(to) else _next_after(persona)
 	_turn_head(_next_persona, false)
 	_anim_old_place = _tools[_next_persona].position
 	_anim_old_turn = _tools[_next_persona].rotation
 	_paint(true)
 	_sound(&"drum_glitch")
 	_anim_cues = 0
-	_clip(CLIP_HEADACHE, tune(&"boss/anim_shudder_end"))
+	_clip(CLIP_HEADACHE, _anim_at(&"boss/anim_shudder_end") * _anim_k())
 	if look != null:
 		look.arm_spread = 0.0
 		_hold_loose(persona, true)
@@ -484,9 +624,14 @@ func _choose() -> StringName:
 	var distance := distance_to_target()
 	match persona:
 		COOK:
-			if _hazard_near_target() != null and _rng.randf() < 0.45:
-				return IGNITE
-			return BOIL if distance <= tune(&"boss/boil_range") + 1.5 and _rng.randf() < 0.65 else KNIVES
+			# Presses close: the ladle most, the boiling water when the hero is near,
+			# the knives when he keeps away.
+			if distance > tune(&"boss/cook/boil_radius") + 3.0 and _rng.randf() < 0.6:
+				return KNIVES
+			var roll := _rng.randf()
+			if roll < 0.55:
+				return LADLE
+			return BOIL if roll < 0.85 else KNIVES
 		CLEANER:
 			var puddles := WaterPuddle.all(self)
 			if not puddles.is_empty() and _anyone_in(puddles) and _rng.randf() < 0.6:
@@ -506,8 +651,10 @@ func _choose() -> StringName:
 
 func _in_reach(blow: StringName) -> bool:
 	match blow:
+		LADLE:
+			return distance_to_target() <= tune(&"boss/cook/ladle_range") * NEAR_SHARE + body_radius
 		BOIL:
-			return distance_to_target() <= tune(&"boss/boil_range") * NEAR_SHARE
+			return distance_to_target() <= tune(&"boss/cook/boil_radius") * NEAR_SHARE
 		MOP:
 			return distance_to_target() <= tune(&"boss/mop_radius") * NEAR_SHARE
 	return true
@@ -519,13 +666,17 @@ func _windup(blow: StringName) -> void:
 	face(_aim)
 	var seconds := 1.0
 	match blow:
+		LADLE:
+			if _combo_left <= 0:
+				_combo_left = _rng.randi_range(roundi(tune(&"boss/cook/ladle_hits_min")), roundi(tune(&"boss/cook/ladle_hits_max")))
+			seconds = tune(&"boss/cook/ladle_windup")
+		SLAM:
+			seconds = tune(&"boss/cook/slam_windup")
 		BOIL:
-			seconds = tune(&"boss/boil_windup")
+			_boil_spots = _boil_puddle_spots()
+			seconds = tune(&"boss/cook/boil_windup")
 		KNIVES:
-			seconds = tune(&"boss/knife_windup")
-		IGNITE:
-			_ignite_target = _hazard_near_target()
-			seconds = tune(&"boss/ignite_windup")
+			seconds = tune(&"boss/cook/knives_windup")
 		MOP:
 			seconds = tune(&"boss/mop_windup")
 		WATER:
@@ -550,8 +701,12 @@ func _windup(blow: StringName) -> void:
 func _draw_windup() -> void:
 	var here := flat(global_position)
 	match attack:
+		LADLE:
+			telegraph.show_polygon(_ladle_outline(), Telegraph.ALPHA_ZONE)
+		SLAM:
+			telegraph.show_circle(_slam_centre(), tune(&"boss/cook/slam_radius"), 0.0)
 		BOIL:
-			telegraph.show_polygon(_boil_outline(), Telegraph.ALPHA_ZONE)
+			telegraph.show_circle(here, tune(&"boss/cook/boil_radius"), 0.0)
 		KNIVES:
 			var starts := PackedVector3Array()
 			var ends := PackedVector3Array()
@@ -560,12 +715,6 @@ func _draw_windup() -> void:
 				starts.append(hand)
 				ends.append(hand + direction * 8.0)
 			telegraph.show_lines(starts, ends, 0.12, Telegraph.ALPHA_ZONE)
-		IGNITE:
-			if _ignite_target != null and is_instance_valid(_ignite_target):
-				var hand := weapon_point()
-				var at := flat(_ignite_target.global_position)
-				var share := 1.0 - _state_left / maxf(tune(&"boss/ignite_windup"), 0.01)
-				telegraph.show_path(hand, at, hand.lerp(at, clampf(share, 0.0, 1.0)), 0.3, [[at, 1.6]])
 		MOP:
 			telegraph.show_circle(here, tune(&"boss/mop_radius"), 1.0 - _state_left / maxf(tune(&"boss/mop_windup"), 0.01))
 		WATER:
@@ -587,15 +736,23 @@ func _draw_windup() -> void:
 func _strike(blow: StringName) -> void:
 	var recover := tune(&"boss/recover")
 	match blow:
+		LADLE:
+			_ladle_hit()
+			_combo_left -= 1
+			# The series goes on, then the blow from above: no pause between.
+			attack = LADLE if _combo_left > 0 else SLAM
+			_windup(attack)
+			return
+		SLAM:
+			_slam_hit()
+			# The ladle stuck in the floor: the window.
+			recover = tune(&"boss/cook/slam_stuck")
 		BOIL:
 			_boil()
-			recover = tune(&"boss/recover_boil")
+			recover = tune(&"boss/cook/boil_recover")
 		KNIVES:
 			_throw_knives()
-			recover = tune(&"boss/recover_knives")
-		IGNITE:
-			if _ignite_target != null and is_instance_valid(_ignite_target) and _ignite_target.is_breakable():
-				_ignite_target.go_off(ROLE)
+			recover = tune(&"boss/cook/knives_recover")
 		MOP:
 			_sweep()
 			recover = tune(&"boss/recover_mop")
@@ -619,26 +776,89 @@ func _strike(blow: StringName) -> void:
 
 # --- the cook -------------------------------------------------------------------
 
-func _boil_outline() -> PackedVector3Array:
-	var half := deg_to_rad(tune(&"boss/boil_angle") * 0.5)
-	return Telegraph.sweep_outline(weapon_point(), _aim, tune(&"boss/boil_range"), half, 0.0)
+## Her walk now: a share of the hero's (§7а.3), by her persona.
+func _walk_speed() -> float:
+	var hero := Tuning.f(&"player/speed", 7.0)
+	match persona:
+		COOK:
+			return tune(&"boss/cook/speed") * hero
+	return tune(&"boss/speed")
 
 
-func _boil() -> void:
-	var here := weapon_point()
-	var half := deg_to_rad(tune(&"boss/boil_angle") * 0.5)
-	for found in player_hurtboxes_near(here, tune(&"boss/boil_range")):
+## The arc of a blow of the ladle before her.
+func _ladle_outline() -> PackedVector3Array:
+	var half := deg_to_rad(tune(&"boss/cook/ladle_arc") * 0.5)
+	return Telegraph.sweep_outline(flat(global_position), _aim, tune(&"boss/cook/ladle_range") + body_radius, half, 0.0)
+
+
+func _ladle_hit() -> void:
+	var here := flat(global_position)
+	var half := deg_to_rad(tune(&"boss/cook/ladle_arc") * 0.5)
+	for found in player_hurtboxes_near(here, tune(&"boss/cook/ladle_range") + body_radius):
 		var to := flat(found.global_position) - here
 		if to.length_squared() < 0.0001 or absf(_aim.angle_to(to.normalized())) <= half:
-			found.take_hit(HitInfo.make(tune(&"boss/boil_damage"), HitInfo.KIND_AREA, self, to.normalized(), 0.0, BOIL_TAG))
-	for other in enemies_in(_boil_outline(), here + Vector3(0.0, EYE_HEIGHT, 0.0)):
-		other.hurtbox.take_hit(HitInfo.make(tune(&"boss/boil_damage"), HitInfo.KIND_AREA, self, _aim, 0.0, BOIL_TAG))
+			found.take_hit(HitInfo.make(tune(&"boss/cook/ladle_damage"), HitInfo.KIND_MELEE, self, to.normalized(), 0.0, LADLE_TAG))
+
+
+## The circle the blow from above lands in, before her.
+func _slam_centre() -> Vector3:
+	return flat(global_position) + _aim * (body_radius + tune(&"boss/cook/slam_radius"))
+
+
+func _slam_hit() -> void:
+	var centre := _slam_centre()
+	for found in player_hurtboxes_near(centre, tune(&"boss/cook/slam_radius")):
+		var to := flat(found.global_position) - centre
+		found.take_hit(HitInfo.make(tune(&"boss/cook/slam_damage"), HitInfo.KIND_MELEE, self, to.normalized() if to.length() > 0.01 else _aim, 0.0, SLAM_TAG))
+
+
+## The boiling water round her (360 degrees), on the hero and on whoever else
+## is in it; then its puddles where they were chosen.
+func _boil() -> void:
+	var here := flat(global_position)
+	var radius := tune(&"boss/cook/boil_radius") + body_radius
+	for found in player_hurtboxes_near(here, radius):
+		var to := flat(found.global_position) - here
+		found.take_hit(HitInfo.make(tune(&"boss/cook/boil_damage"), HitInfo.KIND_AREA, self, to.normalized() if to.length() > 0.01 else _aim, 0.0, BOIL_TAG))
+	for other in enemies_in(Telegraph.circle_points(here, radius), here + Vector3(0.0, EYE_HEIGHT, 0.0)):
+		other.hurtbox.take_hit(HitInfo.make(tune(&"boss/cook/boil_damage"), HitInfo.KIND_AREA, self, _aim, 0.0, BOIL_TAG))
+	var room := Rivet.room_of(self)
+	for spot in _boil_spots:
+		var puddle := WaterPuddle.new().setup(self, spot, tune(&"boss/cook/boil_puddle_radius"), tune(&"boss/cook/boil_puddle_sec"))
+		puddle.burns(tune(&"boss/cook/boil_puddle_damage"), tune(&"boss/cook/boil_puddle_every"), BOIL_PUDDLE_TAG)
+		(room if room != null else get_parent()).add_child(puddle)
+
+
+## 3-4 spots for the boiling puddles round her, on free floor of the room,
+## apart from each other.
+func _boil_puddle_spots() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var wanted := _rng.randi_range(roundi(tune(&"boss/cook/boil_puddles_min")), roundi(tune(&"boss/cook/boil_puddles_max")))
+	var radius := tune(&"boss/cook/boil_puddle_radius")
+	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
+	var here := flat(global_position)
+	var start := _rng.randf() * TAU
+	for tries in 24:
+		if out.size() >= wanted:
+			break
+		var angle := start + TAU * float(tries) / maxf(float(wanted), 1.0) + _rng.randf_range(-0.4, 0.4)
+		var spot := here + Vector3(cos(angle), 0.0, sin(angle)) * _rng.randf_range(1.6, tune(&"boss/cook/boil_radius") + 1.2)
+		if arena != null and arena.layout != null:
+			var local := arena.to_local(spot)
+			if not arena.layout.is_free(Vector2(local.x, local.z), radius * 0.5):
+				continue
+		var apart := true
+		for other in out:
+			apart = apart and other.distance_to(spot) >= radius * 1.6
+		if apart:
+			out.append(spot)
+	return out
 
 
 func _knife_directions() -> Array[Vector3]:
 	var out: Array[Vector3] = []
-	var count := maxi(roundi(tune(&"boss/knife_count")), 1)
-	var fan := deg_to_rad(tune(&"boss/knife_fan"))
+	var count := maxi(roundi(tune(&"boss/cook/knives_count")), 1)
+	var fan := deg_to_rad(tune(&"boss/cook/knives_fan"))
 	for i in count:
 		var share := 0.5 if count == 1 else float(i) / (count - 1)
 		out.append(_aim.rotated(Vector3.UP, lerpf(-fan * 0.5, fan * 0.5, share)))
@@ -653,26 +873,8 @@ func _throw_knives() -> void:
 	var from := weapon_point() + Vector3(0.0, KNIFE_HEIGHT, 0.0)
 	for direction in _knife_directions():
 		var knife := BossKnife.new()
-		knife.setup(self, from + direction * 0.2, direction, tune(&"boss/knife_speed"), tune(&"boss/knife_damage"), exclude, Rivet.room_of(self))
+		knife.setup(self, from + direction * 0.2, direction, tune(&"boss/cook/knives_speed"), tune(&"boss/cook/knives_damage"), exclude, Rivet.room_of(self))
 		get_parent().add_child(knife)
-
-
-## The nearest hazard (a gas cylinder, a pipe, a switchboard) ready to go off
-## within `boss/ignite_range` of the hero; null when none.
-func _hazard_near_target() -> EnvTarget:
-	if not has_live_target():
-		return null
-	var best: EnvTarget = null
-	var best_distance := tune(&"boss/ignite_range")
-	for node in get_tree().get_nodes_in_group(EnvTarget.GROUP):
-		var hazard := node as EnvTarget
-		if hazard == null or not hazard.is_breakable():
-			continue
-		var distance := flat_distance(hazard.global_position, target.global_position)
-		if distance <= best_distance:
-			best_distance = distance
-			best = hazard
-	return best
 
 
 # --- the cleaner ----------------------------------------------------------------
@@ -1133,6 +1335,19 @@ func drum_angle() -> float:
 	return _drum()
 
 
+## The moment `key` (a knob boss/anim_*) of the change now, in its drawn time
+## of ANIM_SEC: phase 3 has its own moments (PHASE3_AT, in its seconds).
+func _anim_at(key: StringName) -> float:
+	if _glitch_phase >= 3 and PHASE3_AT.has(key):
+		return tune(PHASE3_AT[key]) * ANIM_SEC / maxf(_glitch_len, 0.01)
+	return tune(key)
+
+
+## How much shorter the glitch now is than the change drawn in it (ANIM_SEC).
+func _anim_k() -> float:
+	return _glitch_len / ANIM_SEC
+
+
 ## Plays her clip `clip` over `seconds` on the model.
 func _clip(clip: String, seconds: float) -> void:
 	if look != null:
@@ -1202,18 +1417,18 @@ var _audio: Node
 func _animate_change(t: float) -> void:
 	if _head == null and look == null:
 		return
-	var shudder_end := tune(&"boss/anim_shudder_end")
-	var turn_end := tune(&"boss/anim_turn_end")
-	var eyes_end := tune(&"boss/anim_eyes_end")
-	var glitch := tune(&"boss/glitch_sec")
+	var shudder_end := _anim_at(&"boss/anim_shudder_end")
+	var turn_end := _anim_at(&"boss/anim_turn_end")
+	var eyes_end := _anim_at(&"boss/anim_eyes_end")
+	var glitch := ANIM_SEC
 	var turn := wrapf(_head_to - _head_from, -PI, PI)
 	var over := deg_to_rad(tune(&"boss/anim_overshoot_deg")) / deg_to_rad(120.0)
 	_sparks_on(t < turn_end)
 	if look != null:
 		look.glitch_alpha = GLITCH_ALPHA + GLITCH_FLICKER * sin(t * 40.0)
-		if t >= tune(&"boss/anim_tool_out") and _tool_place.get(persona, &"") == &"hand":
+		if t >= _anim_at(&"boss/anim_tool_out") and _tool_place.get(persona, &"") == &"hand":
 			_put_tool(persona, BossLook.rest_place(TOOL_IDS[persona]), false)
-		if t >= tune(&"boss/anim_tool_in") and _tool_place.get(_next_persona, &"") != &"hand":
+		if t >= _anim_at(&"boss/anim_tool_in") and _tool_place.get(_next_persona, &"") != &"hand":
 			_put_tool(_next_persona, &"hand", false)
 	var bend := deg_to_rad(tune(&"boss/anim_bend_deg"))
 	if visual != null and look == null:
@@ -1222,7 +1437,7 @@ func _animate_change(t: float) -> void:
 			leaning = 1.0 - clampf((t - eyes_end) / maxf(glitch - eyes_end, 0.01), 0.0, 1.0)
 		visual.rotation.x = -bend * leaning
 	if t < shudder_end:
-		var count := maxf(tune(&"boss/anim_shudder_count"), 1.0)
+		var count := 1.0 if _glitch_phase >= 3 else maxf(tune(&"boss/anim_shudder_count"), 1.0)
 		var phase := t / maxf(shudder_end, 0.01) * count * TAU
 		_set_drum(_head_from + deg_to_rad(tune(&"boss/anim_shudder_deg")) * sin(phase))
 		var blinking := int(t / 0.06) % 2 == 0 and t < shudder_end * 0.7
@@ -1230,19 +1445,24 @@ func _animate_change(t: float) -> void:
 		return
 	if t < turn_end:
 		if _anim_cues < 1:
-			_clip(CLIP_SHOCK, eyes_end - shudder_end)
+			_clip(CLIP_SHOCK, (eyes_end - shudder_end) * _anim_k())
 			if look != null:
 				look.arm_spread = 1.0
 		_cue(1, &"drum_spin")
 		var share := (t - shudder_end) / maxf(turn_end - shudder_end, 0.01)
 		var reach := 0.0
-		if share < 0.7:
+		if _extra_turns > 0:
+			# Phase 3: it spins by itself, slowing to a click on the new face.
+			var whole := turn + signf(turn if absf(turn) > 0.001 else -1.0) * TAU * _extra_turns
+			_set_drum(_head_from + whole * (1.0 - (1.0 - share) * (1.0 - share)))
+		elif share < 0.7:
 			var a := share / 0.7
 			reach = over * (a * a * (3.0 - 2.0 * a))
 		else:
 			var b := (share - 0.7) / 0.3
 			reach = lerpf(over, 1.0, 1.0 - (1.0 - b) * (1.0 - b))
-		_set_drum(_head_from + turn * reach)
+		if _extra_turns <= 0:
+			_set_drum(_head_from + turn * reach)
 		_eyes_lit(&"")
 		if look != null:
 			return
@@ -1258,7 +1478,7 @@ func _animate_change(t: float) -> void:
 	if look != null:
 		if t >= eyes_end and _anim_cues < 3:
 			_anim_cues = 3
-			_clip(CLIP_STOMP, glitch - eyes_end)
+			_clip(CLIP_STOMP, (glitch - eyes_end) * _anim_k())
 			_hold_loose(&"", false)
 		return
 	if t < eyes_end:
