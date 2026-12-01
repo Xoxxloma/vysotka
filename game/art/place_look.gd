@@ -11,7 +11,11 @@ const FLOOR_DIR := "res://art/textures/floor/"
 const SURFACES: Dictionary[String, String] = {
 	"parquet": "parquet_tile.png", "linoleum": "linoleum_tile.png", "concrete": "concrete_ripped_tiles_tile.png",
 }
-const DECALS: Dictionary[String, String] = {"puddle": "puddle_decal.png", "debris": "debris_decal.png"}
+const DECALS: Dictionary[String, String] = {
+	"puddle": "puddle_decal.png", "debris": "debris_decal.png",
+	# Task 5: the paper of the rooms (the lead's decals with alpha).
+	"newspapers": "newspapers_decal.png", "folders": "folders_decal.png",
+}
 ## A patch's picture repeats every this many metres; it lies this high over the
 ## tiles; its pictures are darker than the tiles: lifted to stay lighter than
 ## the characters (art bible §2).
@@ -44,13 +48,39 @@ const POOL_REACH := 10.0
 ## A hanging lamp: its shade, its bulb, its light.
 const COLOR_LAMP := Color(1.0, 0.9, 0.72)
 const COLOR_SHADE := Color(0.3, 0.31, 0.3)
-## The glow of the city up the edge, over the void.
-const CITY_GLOW_ALPHA := 0.55
 ## The city below: lights beyond the edge, warm-grey, dim.
 const COLOR_CITY := Color(0.86, 0.8, 0.7)
 const CITY_EVERY := 8.0
 const CITY_ENERGY := 1.6
 const CITY_REACH := 9.0
+## Task 5: the city's lights warm and uneven, in patches.
+const COLOR_CITY_WARM := Color(1.0, 0.72, 0.45)
+
+
+## A warm patch of the city's glow over the void at `at` (the edge's far side),
+## `radius` m, its brightness `alpha` in the middle.
+static func _city_spot(at: Vector2, radius: float, alpha: float) -> MeshInstance3D:
+	var gradient := Gradient.new()
+	gradient.set_color(0, Color(COLOR_CITY_WARM, alpha))
+	gradient.set_color(1, Color(COLOR_CITY_WARM, 0.0))
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(0.5, 0.0)
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_texture = texture
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(radius * 2.0, radius * 2.0)
+	plane.material = material
+	var spot := MeshInstance3D.new()
+	spot.name = "CityGlow"
+	spot.mesh = plane
+	spot.position = Vector3(at.x, 0.03, at.y)
+	spot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return spot
 
 
 ## Dresses `layout`'s floor and decor under `look`. Returns what was placed.
@@ -77,6 +107,8 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 				placed += _lamp(look, item)
 			"glint":
 				placed += _glint(look, item)
+			"kit":
+				placed += _kit(look, item, index)
 		index += 1
 	return placed
 
@@ -353,6 +385,21 @@ static func _lamp(look: Node3D, item: Dictionary) -> int:
 	return 1
 
 
+## Task 5: a kit that is no obstacle (Kit.block ZERO: the things of a wall, the
+## small things on a floor) at `at`, turned by `yaw` (its front from +Z), `lift`
+## off the floor, dressed by its index in the decor.
+static func _kit(look: Node3D, item: Dictionary, index: int) -> int:
+	var at: Vector2 = item["at"]
+	var kit := Kit.make(String(item["kit"]), hash([String(item["kit"]), index, at]))
+	if kit == null:
+		return 0
+	kit.name = "Kit%d_%s" % [index, item["kit"]]
+	kit.position = Vector3(at.x, float(item.get("lift", 0.0)), at.y)
+	kit.rotation.y = deg_to_rad(-float(item.get("yaw", 0.0)))
+	look.add_child(kit)
+	return 1
+
+
 ## A bright small light over a thing (the chandelier's glints): the one highlight.
 static func _glint(look: Node3D, item: Dictionary) -> int:
 	var at: Vector2 = item["at"]
@@ -373,35 +420,26 @@ static func _city(look: Node3D, item: Dictionary) -> int:
 	var from := float(item.get("from", -10.0))
 	var to := float(item.get("to", 10.0))
 	if item.has("edge"):
+		# Task 5: warm patches of the city's lights, not an even band: the glow
+		# rises from a few spots along the edge (a radial gradient each).
 		var edge: Rect2 = item["edge"]
-		var gradient := Gradient.new()
-		gradient.set_color(0, Color(COLOR_CITY, 0.0))
-		gradient.set_color(1, Color(COLOR_CITY, CITY_GLOW_ALPHA))
-		var texture := GradientTexture2D.new()
-		texture.gradient = gradient
-		texture.fill_from = Vector2(0.5, 0.0)
-		texture.fill_to = Vector2(0.5, 1.0)
-		var glow_material := StandardMaterial3D.new()
-		glow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		glow_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		glow_material.albedo_texture = texture
-		var plane := PlaneMesh.new()
-		plane.size = edge.size
-		plane.material = glow_material
-		var glow := MeshInstance3D.new()
-		glow.name = "CityGlow"
-		glow.mesh = plane
-		glow.position = Vector3(edge.get_center().x, 0.04, edge.get_center().y)
-		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		look.add_child(glow)
+		var spots := RandomNumberGenerator.new()
+		spots.seed = hash(edge)
+		var at := edge.position.x + spots.randf_range(1.0, 4.0)
+		while at < edge.end.x - 1.0:
+			var spot := _city_spot(Vector2(at, edge.end.y + 0.6), spots.randf_range(1.6, 2.6), spots.randf_range(0.2, 0.4))
+			look.add_child(spot)
+			at += spots.randf_range(4.0, 9.0)
 	var placed := 0
 	var x := from
+	var lights := RandomNumberGenerator.new()
+	lights.seed = hash([from, to, y])
 	while x <= to + 0.001:
 		var light := OmniLight3D.new()
 		light.name = "CityLight"
-		light.position = Vector3(x, -0.4, y)
-		light.light_color = COLOR_CITY
-		light.light_energy = CITY_ENERGY
+		light.position = Vector3(x + lights.randf_range(-2.0, 2.0), -0.4, y)
+		light.light_color = COLOR_CITY.lerp(COLOR_CITY_WARM, lights.randf())
+		light.light_energy = CITY_ENERGY * lights.randf_range(0.5, 1.4)
 		light.omni_range = CITY_REACH
 		light.light_specular = 0.1
 		look.add_child(light)

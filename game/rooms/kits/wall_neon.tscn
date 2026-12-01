@@ -1,0 +1,16 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="WallNeon" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.0, 0.0)
+break_class = &"bearing"
+
+[node name="Sign" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 1.6, 0.0)
+prop = "wall_neon"
+size = Vector3(0.7, 0.7, 0.05)
+flat = true

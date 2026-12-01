@@ -191,6 +191,11 @@ func test_the_obstacles_are_junk_on_a_plinth() -> bool:
 			for node in body.find_children("*", "MeshInstance3D", false, false):
 				check(not (node as MeshInstance3D).visible, "%s: the grey box is hidden" % label)
 			var kind := String(layout.obstacle_kind(index))
+			if kind.begins_with(ObstacleLook.KIT_PREFIX):
+				# Task 5: a kit of things, no plinth.
+				check(holder.get_node_or_null(^"Plinth") == null, "%s: no plinth under a kit" % label)
+				check(holder.find_children("*", "Kit", true, false).size() + holder.get_children().filter(func(n: Node) -> bool: return n is Kit).size() >= 1, "%s: the kit is there" % label)
+				continue
 			if kind.begins_with(ObstacleLook.THINGS_PREFIX) or kind == String(PlaceRooms.SCAFFOLD):
 				# Task 4: a thing of the place (or the scaffolding) stands on the floor, no plinth.
 				check(holder.get_node_or_null(^"Plinth") == null, "%s: no plinth under a thing of the place" % label)

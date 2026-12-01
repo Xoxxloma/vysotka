@@ -1,0 +1,66 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="Stage" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(6.0, 2.6)
+break_class = &"bearing"
+
+[node name="Boards" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.0)
+prop = ""
+size = Vector3(6.0, 0.45, 2.6)
+color = Color(0.36, 0.31, 0.27, 1)
+
+[node name="Tribune" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.4, 0.45, 0.35)
+prop = "tribune"
+size = Vector3(0.6, 1.3, 0.45)
+
+[node name="Microphone" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.4, 1.75, 0.45)
+prop = ""
+size = Vector3(0.04, 0.45, 0.04)
+color = Color(0.16, 0.16, 0.18, 1)
+
+[node name="Cloth" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.4, 0.7, -1.28)
+prop = "drapery"
+size = Vector3(2.4, 1.6, 0.03)
+flat = true
+color = Color(0.45, 0.38, 0.24, 1)
+
+[node name="FoldersA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.6, 0.45, 0.6)
+prop = ""
+size = Vector3(0.4, 0.12, 0.3)
+break_class = &"small"
+chance = 0.8
+yaw_jitter = 40.0
+color = Color(0.62, 0.6, 0.55, 1)
+
+[node name="FoldersB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(2.0, 0.45, 0.15)
+prop = ""
+size = Vector3(0.35, 0.08, 0.28)
+break_class = &"small"
+chance = 0.7
+yaw_jitter = 40.0
+color = Color(0.62, 0.6, 0.55, 1)
+
+[node name="FoldersDown" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.9, 0.0, 1.6)
+prop = ""
+size = Vector3(0.4, 0.06, 0.3)
+chance = 0.7
+yaw_jitter = 70.0
+color = Color(0.62, 0.6, 0.55, 1)

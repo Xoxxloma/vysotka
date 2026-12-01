@@ -1,0 +1,145 @@
+## A thing of a kit (task 5 §1): the model `game/art/props/<prop>/model.glb`
+## brought to `size` when it is there, otherwise a grey box of `size` - so a
+## prop the lead is still making stands in its place by name and turns into its
+## model as its file comes. A flat thing on a wall (`flat`) is the picture
+## `game/art/props/<prop>/flat.png` on a plane of `size` x and y, otherwise a
+## grey board.
+##
+## Its kit dresses it by a seed: it is there with `chance`, it is `alt` instead
+## with `alt_chance` (a broken or another version), it turns up to `yaw_jitter`
+## degrees and shifts up to `shift` metres. A thing that breaks (break_class
+## `small` or `cover`, task 5 §3) is in the group &"breakable" with the meta
+## &"break_class": game-developer's Breakables breaks it by the box of its meshes.
+class_name KitItem
+extends Node3D
+
+const GROUP := &"breakable"
+const META := &"break_class"
+const FLAT_FILE := "flat.png"
+const COLOR_BOX := Color(0.42, 0.42, 0.44)
+const LIGHT_REACH := 2.5
+## A model is brought to its height unless its footprint then outgrows `size`
+## by more than this (a model lying on its side): then it fits the footprint.
+const FOOTPRINT_SLACK := 1.3
+
+@export var prop: String = ""
+## Width (x), height (y), depth (z) it should have, facing +Z.
+@export var size: Vector3 = Vector3(0.5, 0.5, 0.5)
+@export var flat: bool = false
+## &"small", &"cover" or none (&""): RoomLayout.BREAK_*.
+@export var break_class: StringName = &""
+@export_range(0.0, 1.0) var chance: float = 1.0
+@export var alt: String = ""
+@export_range(0.0, 1.0) var alt_chance: float = 0.0
+@export var yaw_jitter: float = 0.0
+@export var shift: float = 0.0
+## A hologram over it (HoloFace): the picture `holo` of its prop's folder,
+## `holo_height` m high, its middle at `holo_at` (metres, from its foot).
+@export var holo: String = ""
+@export var holo_at: Vector3 = Vector3.ZERO
+@export var holo_height: float = 0.4
+## A stand-in that glows (a lens, a lamp): its colour times this; 0 none.
+@export var glow: float = 0.0
+## A small light of its colour at its middle; 0 none.
+@export var light_energy: float = 0.0
+## The colour of its stand-in (no model, no picture): grey, or what a plain
+## thing of its own is (a stage's boards, a cloth); never a colour of the
+## signals (art bible: red, teal, violet).
+@export var color: Color = COLOR_BOX
+
+static var _flats: Dictionary[String, Texture2D] = {}
+
+
+## Builds the thing by `rng`: false when it is left out.
+func dress(rng: RandomNumberGenerator) -> bool:
+	if rng.randf() >= chance:
+		visible = false
+		return false
+	var name_now := prop
+	if alt != "" and rng.randf() < alt_chance:
+		name_now = alt
+	rotation.y += deg_to_rad(rng.randf_range(-yaw_jitter, yaw_jitter))
+	position += Vector3(rng.randf_range(-shift, shift), 0.0, rng.randf_range(-shift, shift))
+	var drawn := _flat(name_now) if flat else _solid(name_now)
+	# Which prop it is (game-developer's Breakables looks for "<prop>_broken").
+	drawn.set_meta(&"prop", name_now)
+	set_meta(&"prop", name_now)
+	add_child(drawn)
+	if light_energy > 0.0:
+		var light := OmniLight3D.new()
+		light.name = "Light"
+		light.light_color = color
+		light.light_energy = light_energy
+		light.omni_range = LIGHT_REACH
+		light.light_specular = 0.1
+		light.position = Vector3(0.0, size.y * 0.5, size.z * 0.6)
+		add_child(light)
+	if holo != "":
+		var path := ObstacleLook.PROPS_DIR.path_join(name_now).path_join(holo)
+		if ResourceLoader.exists(path):
+			var face := HoloFace.make(load(path) as Texture2D, holo_height)
+			face.position = holo_at
+			add_child(face)
+	if break_class != &"":
+		add_to_group(GROUP)
+		set_meta(META, break_class)
+	return true
+
+
+func _solid(name_now: String) -> Node3D:
+	var scene := ObstacleLook.scene_of(name_now)
+	if scene == null:
+		return _box(size)
+	var box := ObstacleLook.bounds_of(name_now)
+	var scale := size.y / maxf(box.size.y, 0.001)
+	var footprint := maxf(box.size.x * scale / maxf(size.x, 0.001), box.size.z * scale / maxf(size.z, 0.001))
+	if footprint > FOOTPRINT_SLACK:
+		scale /= footprint
+	var model := scene.instantiate() as Node3D
+	model.scale = Vector3.ONE * scale
+	model.position = Vector3(-box.get_center().x, -box.position.y, -box.get_center().z) * scale
+	return model
+
+
+func _flat(name_now: String) -> Node3D:
+	var path := ObstacleLook.PROPS_DIR.path_join(name_now).path_join(FLAT_FILE)
+	if not _flats.has(path):
+		_flats[path] = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	var picture: Texture2D = _flats[path]
+	if picture == null:
+		return _box(Vector3(size.x, size.y, 0.03))
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = picture
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	material.roughness = 0.9
+	# The picture keeps its proportions inside `size`.
+	var aspect := float(picture.get_width()) / maxf(float(picture.get_height()), 1.0)
+	var drawn := Vector2(size.x, size.x / aspect)
+	if drawn.y > size.y:
+		drawn = Vector2(size.y * aspect, size.y)
+	var quad := QuadMesh.new()
+	quad.size = drawn
+	quad.material = material
+	var plane := MeshInstance3D.new()
+	plane.mesh = quad
+	plane.position = Vector3(0.0, drawn.y * 0.5, 0.01)
+	return plane
+
+
+func _box(box_size: Vector3) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = box_size
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.9
+	if glow > 0.0:
+		material.emission_enabled = true
+		material.emission = color
+		material.emission_energy_multiplier = glow
+	mesh.material = material
+	var box := MeshInstance3D.new()
+	box.name = "StandIn"
+	box.mesh = mesh
+	box.position = Vector3(0.0, box_size.y * 0.5, 0.0)
+	return box
+

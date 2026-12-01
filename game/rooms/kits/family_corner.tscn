@@ -1,0 +1,79 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="FamilyCorner" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.7, 0.7)
+break_class = &"bearing"
+
+[node name="Stove" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.0)
+prop = "stove_gas"
+size = Vector3(0.6, 0.85, 0.6)
+
+[node name="Pot" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.13, 0.85, 0.02)
+prop = "cookware"
+size = Vector3(0.28, 0.18, 0.28)
+break_class = &"small"
+chance = 0.9
+yaw_jitter = 30.0
+
+[node name="Kettle" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.16, 0.85, 0.08)
+prop = "cookware"
+size = Vector3(0.22, 0.22, 0.22)
+break_class = &"small"
+chance = 0.7
+yaw_jitter = 40.0
+
+[node name="Shelf" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 1.15, -0.33)
+prop = "wall_shelf"
+size = Vector3(0.8, 0.9, 0.25)
+flat = true
+
+[node name="Stool" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.62, 0.0, 0.38)
+prop = "stool"
+size = Vector3(0.35, 0.45, 0.35)
+break_class = &"small"
+alt = "stool_broken"
+alt_chance = 0.25
+yaw_jitter = 25.0
+shift = 0.1
+
+[node name="Bucket" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.58, 0.0, 0.3)
+prop = "bucket"
+size = Vector3(0.3, 0.35, 0.3)
+break_class = &"small"
+chance = 0.8
+shift = 0.1
+
+[node name="Rag" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.32, 0.0, 0.55)
+prop = ""
+size = Vector3(0.35, 0.02, 0.25)
+chance = 0.7
+yaw_jitter = 60.0
+color = Color(0.45, 0.38, 0.24, 1)
+
+[node name="Cans" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.15, 0.0, 0.5)
+prop = "cans"
+size = Vector3(0.3, 0.18, 0.25)
+break_class = &"small"
+chance = 0.7
+yaw_jitter = 50.0
+shift = 0.08

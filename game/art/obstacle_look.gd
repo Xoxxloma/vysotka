@@ -44,6 +44,8 @@ const TABLE_CELL := 1.25
 ## by side along its longer side, turned by its yaw; a few turned a little more
 ## (THINGS_JITTER degrees): a pile, not a row.
 const THINGS_PREFIX := "props:"
+## Task 5: an obstacle of kind "kit:<name>" is the kit `name` (Kit, game/rooms/kits).
+const KIT_PREFIX := "kit:"
 const THINGS_JITTER := 9.0
 ## The scaffolding: poles this thick, planks at these heights.
 const SCAFFOLD_POLE := 0.07
@@ -104,6 +106,17 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 		holder.name = "Obstacle%d" % index
 		look.add_child(holder)
 		var kind := layout.obstacle_kind(index)
+		if String(kind).begins_with(KIT_PREFIX):
+			# Task 5: a kit of things (Kit), turned as the room says, by its own seed.
+			for node in body.find_children("*", "MeshInstance3D", false, false):
+				(node as MeshInstance3D).visible = false
+			var kit := Kit.make(String(kind).trim_prefix(KIT_PREFIX), hash([SEED, index, rect]))
+			if kit != null:
+				kit.position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
+				kit.rotation.y = deg_to_rad(-layout.obstacle_yaw(index))
+				holder.add_child(kit)
+				placed += 1
+			continue
 		if String(kind).begins_with(THINGS_PREFIX) or kind == PlaceRooms.SCAFFOLD:
 			# Task 4: the obstacle is a thing of the place (or the scaffolding), no plinth.
 			for node in body.find_children("*", "MeshInstance3D", false, false):
@@ -179,6 +192,8 @@ static func _place(holder: Node3D, name: String, centre: Vector2, cell: Vector2,
 	var lift := PLINTH_HEIGHT
 	for yaw in yaws:
 		var prop := scene_of(name).instantiate() as Node3D
+		# Which prop it is (game-developer's Breakables looks for "<prop>_broken").
+		prop.set_meta(&"prop", name)
 		if prop == null:
 			break
 		prop.scale = Vector3.ONE * scale
@@ -243,6 +258,8 @@ static func _tables(holder: Node3D, rect: Rect2, top: float, barrels: PackedVect
 		var scale := minf(room.x * FILL / maxf(footprint.x, 0.001), room.y * FILL / maxf(footprint.y, 0.001))
 		scale = minf(scale, minf(ROW_PROPS[name] / maxf(box.size.y, 0.001) * 1.2, top / maxf(box.size.y, 0.001)))
 		var prop := scene_of(name).instantiate() as Node3D
+		# Which prop it is (game-developer's Breakables looks for "<prop>_broken").
+		prop.set_meta(&"prop", name)
 		prop.scale = Vector3.ONE * scale
 		prop.rotation.y = yaw
 		var shift := Basis(Vector3.UP, yaw) * Vector3(-box.get_center().x, 0.0, -box.get_center().z) * scale
@@ -288,6 +305,8 @@ static func _things(holder: Node3D, rect: Rect2, names: PackedStringArray, yaw_d
 		if names.size() > 1:
 			yaw += deg_to_rad(rng.randf_range(-THINGS_JITTER, THINGS_JITTER))
 		var prop := scene_of(name).instantiate() as Node3D
+		# Which prop it is (game-developer's Breakables looks for "<prop>_broken").
+		prop.set_meta(&"prop", name)
 		prop.scale = Vector3.ONE * scale
 		prop.rotation.y = yaw
 		var shift := Basis(Vector3.UP, yaw) * Vector3(-box.get_center().x, 0.0, -box.get_center().z) * scale

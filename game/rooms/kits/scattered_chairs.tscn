@@ -1,0 +1,60 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="ScatteredChairs" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.0, 0.0)
+break_class = &"bearing"
+
+[node name="ChairA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-2.6, 0.25, -1.2)
+rotation_degrees = Vector3(-90.0, 40.0, 0.0)
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+break_class = &"small"
+yaw_jitter = 30.0
+shift = 0.2
+
+[node name="ChairB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(2.7, 0.0, 0.9)
+rotation_degrees = Vector3(0.0, 120.0, 15.0)
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+break_class = &"small"
+alt = "chair_broken"
+alt_chance = 0.4
+yaw_jitter = 30.0
+shift = 0.2
+
+[node name="ChairC" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.0, 0.25, 2.6)
+rotation_degrees = Vector3(-90.0, -70.0, 0.0)
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+break_class = &"small"
+chance = 0.8
+yaw_jitter = 30.0
+shift = 0.2
+
+[node name="ChairD" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.4, 0.0, -2.5)
+rotation_degrees = Vector3(0.0, 200.0, 0.0)
+prop = "chair_broken"
+size = Vector3(0.5, 0.4, 0.5)
+break_class = &"small"
+chance = 0.8
+yaw_jitter = 40.0
+
+[node name="Shards" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.9, 0.0, 1.9)
+prop = ""
+size = Vector3(0.3, 0.01, 0.2)
+yaw_jitter = 90.0
+color = Color(0.55, 0.6, 0.62, 1)

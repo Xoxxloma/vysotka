@@ -7,7 +7,7 @@ extends TestCase
 
 const OPEN_RADIUS := 3.0
 const LANDMARKS: Dictionary[StringName, String] = {
-	&"kitchen_v2": "fridge_old", &"pillar_hall_v2": "chandelier_fallen", &"gallery_v2": "scaffold",
+	&"kitchen_v2": "barricade", &"pillar_hall_v2": "chandelier_fallen", &"gallery_v2": "scaffold",
 }
 
 
@@ -26,8 +26,9 @@ static func _gap_narrow(layout: RoomLayout) -> bool:
 				gaps.append(maxf(other.position.x - rect.end.x, rect.position.x - other.end.x))
 			if other.position.x < rect.end.x and other.end.x > rect.position.x:
 				gaps.append(maxf(other.position.y - rect.end.y, rect.position.y - other.end.y))
+		# Task 5, rule 8: a way is 3 m at least; a narrow one is up to 4 m.
 		for gap in gaps:
-			if gap >= 1.2 and gap <= 3.0:
+			if gap >= 1.2 and gap <= 4.0:
 				return true
 	return false
 
@@ -69,14 +70,14 @@ func test_the_kitchen_the_hall_and_the_gallery_have_their_own_things() -> bool:
 	check_eq(kitchen.gas.size(), 2, "its gas cylinders by the walls")
 	var stoves := 0
 	for kind in kitchen.obstacle_kinds:
-		if String(kind).contains("stove_gas"):
+		if String(kind).contains("stove_gas") or String(kind).contains("family_corner"):
 			stoves += 1
 	check(stoves >= 4, "its stoves along the walls: %d" % stoves)
 	var laundry := kitchen.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "laundry")
 	check(not laundry.is_empty(), "the washing on its lines")
 	var hall := RoomTemplates.make(PlaceRooms.HALL, false)
 	check(hall.decor.any(func(item: Dictionary) -> bool: return item.get("kind") == "windows"), "the hall: a wall with windows")
-	check(hall.obstacle_kinds.has(&"props:tribune"), "its stage")
+	check(hall.obstacle_kinds.has(&"kit:stage"), "its stage")
 	var widths := {}
 	for index in hall.obstacles.size():
 		if hall.obstacle_kind(index) == RoomTemplates.PILLAR:
@@ -115,7 +116,7 @@ func test_the_variants_of_the_corridor() -> bool:
 			for spawn in layout.enemy_spawns:
 				var route := nav.find_path(Vector3(spawn.x, 0.0, spawn.y), Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y))
 				check(not route.is_empty(), "%s: the spawn %s reaches the hero" % [label, spawn])
-	check(RoomTemplates.make(PlaceRooms.CORRIDOR_L).obstacle_kinds.has(&"props:slab_collapsed"), "the L: the slab at the turn")
+	check(RoomTemplates.make(PlaceRooms.CORRIDOR_L).obstacle_kinds.has(&"kit:collapse"), "the L: the slab fallen at the turn")
 	var walls := 0
 	for kind in RoomTemplates.make(PlaceRooms.CORRIDOR_KITCHEN).obstacle_kinds:
 		if kind == PlaceRooms.WALL:

@@ -1,0 +1,35 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="Hangers" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.0, 0.0)
+break_class = &"bearing"
+
+[node name="Rack" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.25)
+prop = "coat_rack"
+size = Vector3(0.7, 1.75, 0.45)
+yaw_jitter = 6.0
+
+[node name="Shoes" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.15, 0.0, 0.65)
+rotation_degrees = Vector3(0.0, 10.0, 0.0)
+prop = "shoes"
+size = Vector3(0.32, 0.12, 0.3)
+break_class = &"small"
+yaw_jitter = 30.0
+
+[node name="ShoesB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.3, 0.0, 0.7)
+rotation_degrees = Vector3(0.0, -15.0, 0.0)
+prop = "shoes"
+size = Vector3(0.32, 0.12, 0.3)
+break_class = &"small"
+chance = 0.7
+yaw_jitter = 30.0

@@ -1,0 +1,24 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="UpravdomTerminal" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.0, 0.0)
+break_class = &"bearing"
+
+[node name="Terminal" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 1.15, 0.12)
+prop = "house_ai_terminal"
+size = Vector3(0.6, 0.7, 0.25)
+color = Color(1.0, 0.62, 0.25, 1)
+light_energy = 0.5
+
+[node name="Wires" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.38, 0.0, 0.05)
+prop = ""
+size = Vector3(0.05, 1.2, 0.05)
+color = Color(0.16, 0.16, 0.18, 1)
