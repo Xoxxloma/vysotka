@@ -675,7 +675,9 @@ func _on_restart_requested(run_seed: int) -> void:
 ## What main.restart() does, for a scene that is not the tree's current one: the
 ## scene goes, a new one comes with `run_seed`. Knobs, base values and the static
 ## state of the classes (a pending session caption, the player label) survive.
-func reload(run_seed: int) -> void:
+## A test that knobs a key the legacy pins hold names its `knobs` again: the pins
+## are laid anew at each start and the last SET wins.
+func reload(run_seed: int, knobs: Dictionary = {}) -> void:
 	release_all()
 	_unlisten()
 	tree.paused = false
@@ -683,7 +685,7 @@ func reload(run_seed: int) -> void:
 		main.queue_free()
 	main = null
 	await frames(2)
-	await start_main(run_seed)
+	await start_main(run_seed, knobs)
 
 
 ## A key on the keyboard, pressed and let go (`physical` is the key's place).

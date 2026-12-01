@@ -192,9 +192,9 @@ func test_the_record_of_the_fight_is_what_happened() -> bool:
 	for i in mini(recorded.size(), turns.size()):
 		var row: Dictionary = recorded[i]
 		check_eq(row.get("who"), turns[i]["who"], "§7a.11 turn %d: who" % (i + 1))
-		# ДЕФЕКТ Q-21: a turn ending in a switch that begins a phase is recorded in the
-		# new phase (phase_changed comes before turn_ended). Locked: the phase it ended in.
-		check_eq(int(row.get("phase", 0)), _phase_after(i), "ДЕФЕКТ Q-21: turn %d (%s, played in phase %d) recorded in the phase its switch began" % [i + 1, turns[i]["who"], turns[i]["phase"]])
+		# R-38 (asked): a turn ending in a switch that begins a phase is recorded in the
+		# new phase (phase_changed comes before turn_ended). Locked till the answer.
+		check_eq(int(row.get("phase", 0)), _phase_after(i), "R-38: turn %d (%s, played in phase %d) recorded in the phase its switch began" % [i + 1, turns[i]["who"], turns[i]["phase"]])
 		check_near(float(row.get("damage", -1.0)), float(turns[i]["mine"]), "§7a.11 turn %d: the damage she took in it (%s)" % [i + 1, turns[i]["who"]], 0.06)
 	check(recorded.filter(func(r: Dictionary) -> bool: return r.get("last", false)).size() <= 1, "§7a.11 her last turn marked once at most")
 	# The windows.
@@ -221,6 +221,78 @@ func test_the_record_of_the_fight_is_what_happened() -> bool:
 	check_near(total, float(boss.get("fight_sec", -1.0)), "§7a.11 the phases' seconds add up to the fight's", 0.5)
 	check_eq(int(boss.get("attempt", 0)), 1, "§7a.11 the attempt from the meta file")
 	check_eq(int(boss.get("won_on_attempt", 0)), 1, "§7a.11 she fell on attempt 1")
+	Events.boss_fell.disconnect(_on_fell)
+	await finish()
+	meta.set(&"path", "")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
+	return true
+
+
+## The boss of the run, once she has stepped in and can be struck (5 s at most);
+## null when she is not in the room.
+func _her() -> Enemy:
+	var until := clock.now + 5.0
+	while clock.now < until:
+		await physics_frames(1)
+		for enemy in waves.get_enemies():
+			if is_instance_valid(enemy) and enemy.has_signal(&"persona_changed") and (enemy as Enemy).is_active():
+				return enemy as Enemy
+	return null
+
+
+## The attempt: every entry into her room counts, a death too; the record of each run
+## names its attempt, and the win names the one she fell on. Attempt 1 the hero dies,
+## the next run (in her room again) is attempt 2 and fells her.
+func test_a_death_is_an_attempt_and_the_win_names_the_attempt() -> bool:
+	if not awaits("run/start_at_boss", "rules 7a.11 (task 7): the attempts"):
+		return true
+	var meta := global_script(&"MetaStore")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
+	meta.set(&"path", META_PATH)
+	await start_main(7202, FIGHT)
+	no_hit_stop()
+	var first := await _her()
+	check(first != null, "control: run 1 starts in her room")
+	check_eq(int(meta.call(&"boss_attempts")), 1, "§7a.11 her room entered: attempt 1 in the meta file")
+	# The hero dies in her room.
+	var dead := int((RunDirector.State as Dictionary).get("DEAD", -1))
+	var hero_health := player.get_node(^"Health") as Health
+	hero_health.invulnerable = false
+	hero_health.apply_hit(HitInfo.make(hero_health.hp + 10.0, HitInfo.KIND_MELEE, first))
+	var until := clock.now + 3.0
+	while clock.now < until and int(director.state) != dead:
+		await physics_frames(1)
+	check_eq(int(director.state), dead, "control: the hero died in run 1")
+	var lost: Dictionary = (main.get(&"run_log") as RunLog).tier_snapshot().get("boss", {})
+	check_eq(int(lost.get("attempt", 0)), 1, "§7a.11 run 1's record: attempt 1")
+	check_eq(int(lost.get("won_on_attempt", -1)), 0, "§7a.11 run 1's record: no win")
+	check(float(lost.get("fight_sec", 0.0)) < 0.0, "§7a.11 run 1's record: she did not fall")
+	# The next run, as the death screen's restart brings it.
+	await reload(7203, FIGHT)
+	no_hit_stop()
+	var second := await _her()
+	check(second != null, "control: run 2 starts in her room again")
+	if second == null:
+		meta.set(&"path", "")
+		await finish()
+		return true
+	check_eq(int(meta.call(&"boss_attempts")), 2, "§7a.11 the death counted: attempt 2 in the meta file")
+	var run_log := main.get(&"run_log") as RunLog
+	check_eq(int(run_log.tier_snapshot()["boss"].get("attempt", 0)), 2, "§7a.11 run 2's record: attempt 2")
+	boss_down = false
+	Events.boss_fell.connect(_on_fell)
+	until = clock.now + 5.0
+	while clock.now < until and bool(second.call(&"is_glitching")):
+		await physics_frames(1)
+	second.hurtbox.take_hit(HitInfo.make(second.health.hp + 10.0, HitInfo.KIND_MELEE, player))
+	until = clock.now + 6.0
+	while clock.now < until and not boss_down:
+		await physics_frames(1)
+	check(boss_down, "control: she fell in run 2")
+	var won: Dictionary = run_log.tier_snapshot().get("boss", {})
+	check_eq(int(won.get("attempt", 0)), 2, "§7a.11 run 2's record after the win: attempt 2")
+	check_eq(int(won.get("won_on_attempt", 0)), 2, "§7a.11 she fell on attempt 2")
+	check_eq(int(meta.call(&"boss_attempts")), 2, "§7a.11 the win adds no attempt")
 	Events.boss_fell.disconnect(_on_fell)
 	await finish()
 	meta.set(&"path", "")
