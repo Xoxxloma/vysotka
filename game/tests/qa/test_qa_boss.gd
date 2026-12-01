@@ -1,58 +1,70 @@
-## Acceptance, rules 7a «Босс первого яруса — Трёхликая» (D-043, a9e64bb; after the
-## critic 2cd3ec4). 1: health 900 (`boss/hp`). 3: she changes her persona at 75, 50
-## and 25 % of her health and every 25 s (`boss/switch_sec`); a threshold resets the
-## timer to 25 s; the new persona is one of the two others. Before a change, a
-## glitch: 1.75 s (`boss/glitch_sec`) stunned and open, blows on her x1.5. A stun of
-## the drum's module cuts 5 s (`boss/stun_cut`) off the time to the next change.
-## 5: at 0 % she does not die at once: she falls into the rubbish chute.
+## Acceptance, rules 7a «Трёхликая» as task 7 wrote it (145c5dd, the author's
+## decisions 918a409). 1: health 1500 (`boss/hp`). 5, the phases: the fight starts
+## as the cook; phase 1 - one turn each, cook -> cleaner -> concierge, a turn 15 s
+## (`boss/switch_sec_1`), at 75 % an early switch to the next in turn with the timer
+## reset, a switch of 1.75 s; phase 2 - after phase 1 till 35 %, the next at random
+## and never the same twice, every 20 s, a switch of 1.5 s; phase 3 - under 35 % from
+## anywhere (phase 1 too), at random without a repeat, every 10-12 s, a switch of
+## 0.9 s, the first attack not before 0.3 s after it. A switch: she is stunned and
+## open, the blows on her x1.5 (`boss/glitch_damage`). The drum's stun cuts 5 s
+## (`boss/stun_cut`) off the time to the next switch, once a turn at most and never
+## in phase 1. 2: the hero's strong blow does not push her (`boss/knockback_scale` 0).
+## 4, the cook: the ladle - 3-4 blows of 6, then a blow from above of 12 and the ladle
+## stuck 1 s; the boil - 12 round her, 3-4 puddles of 1 m for 3 s, 8 every 0.5 s in
+## one; the knives - 5 of 8 in a fan of 60°.
 ##
-## The code (game-developer2's names): Boss (res://enemies/boss.tscn, role boss),
-## persona &"cook" / &"cleaner" / &"concierge", persona_changed(persona, reason) with
-## reason &"health" / &"timer" / &"start", switch_left(), is_glitching(),
-## glitch_left(), stun(s) cutting the timer, State.FALLING, Events.boss_fell. Read
-## by name at run time; until the code holds `boss/hp`, PENDING.
+## The code (game-developer2's names): Boss (role boss), persona, phase,
+## persona_changed(persona, reason), phase_changed(phase), switch_left(),
+## is_glitching(), attack, State.WINDUP, stun(s). Read by name at run time; until
+## the code holds `boss/phase_3_from`, PENDING.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
-const PERSONAS: Array[StringName] = [&"cook", &"cleaner", &"concierge"]
-## The boss alone with the hero: nothing hurts him, the waves stopped.
+## The boss with the hero: nothing hurts him; no psychosis bonus.
 const CALM := {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0}
 
-## [time, persona, reason] of every persona_changed.
+## [time, persona, reason] of every persona_changed; [time, phase] of phase_changed.
 var changes: Array = []
+var phases: Array = []
+var _b: Enemy
 
 
 func _on_changed(persona: StringName, reason: StringName) -> void:
 	changes.append([clock.now, persona, reason])
 
 
-## The boss at `at`, hunting the hero, counted as a live enemy of the room.
-func _boss(at: Vector3) -> Enemy:
-	# The path built at run time: the gate's reference check would flag a scene that
-	# is not in yet (game-developer2's slice).
+func _on_phase(phase: int) -> void:
+	phases.append([clock.now, phase])
+
+
+## The boss `ahead` m to the hero's right, hunting him, counted as the room's enemy.
+func _boss(ahead: float = 6.0) -> Enemy:
+	# The path built at run time: the gate's reference check would flag a scene not in yet.
 	var boss: Enemy = (load("res://enemies/%s.tscn" % "boss") as PackedScene).instantiate()
 	boss.setup(player, arena.nav)
-	boss.position = Vector3(at.x, 0.0, at.z)
+	boss.position = HERO + Vector3(ahead, 0.0, 0.0)
 	waves.add_child(boss)
 	if waves.has_method(&"_track"):
 		waves.call(&"_track", boss)
 	changes = []
+	phases = []
 	boss.connect(&"persona_changed", _on_changed)
+	if boss.has_signal(&"phase_changed"):
+		boss.connect(&"phase_changed", _on_phase)
 	var until := clock.now + 3.0
 	while clock.now < until and not boss.is_active():
 		await physics_frames(1)
 	return boss
 
 
-func _setup(run_seed: int, knobs: Dictionary = {}) -> Enemy:
+func _setup(run_seed: int, knobs: Dictionary = {}, ahead: float = 6.0) -> Enemy:
 	await start_main(run_seed, CALM.merged(knobs, true))
 	no_hit_stop()
 	await stage()
 	place_player(HERO)
-	return await _boss(HERO + Vector3(6.0, 0.0, 0.0))
+	return await _boss(ahead)
 
 
-## Takes her down to `fraction` of her health with blows of the hero's kind.
 func _down_to(boss: Enemy, fraction: float) -> void:
 	var wanted := boss.health.max_hp * fraction
 	if boss.health.hp > wanted:
@@ -60,119 +72,192 @@ func _down_to(boss: Enemy, fraction: float) -> void:
 	await physics_frames(2)
 
 
-func test_900_health_and_a_change_every_25_s_to_one_of_the_two_others() -> bool:
-	if not awaits("boss/hp", "rules 7a: the boss's changes"):
+## Waits till the change number `count` (from 0) comes (up to `limit` s); its time or -1.
+func _next_change(count: int, limit: float) -> float:
+	var until := clock.now + limit
+	while clock.now < until and changes.size() <= count:
+		await physics_frames(1)
+	return float(changes[count][0]) if changes.size() > count else -1.0
+
+
+## How long her next switch lasts (she glitches): s, or -1.
+func _glitch_span(limit: float = 3.0) -> float:
+	var until := clock.now + limit
+	while clock.now < until and not bool(_b.call(&"is_glitching")):
+		await physics_frames(1)
+	if not bool(_b.call(&"is_glitching")):
+		return -1.0
+	var from := clock.now
+	while clock.now < until + 3.0 and bool(_b.call(&"is_glitching")):
+		await physics_frames(1)
+	return clock.now - from
+
+
+func _has_phase(phase: int) -> bool:
+	return phases.any(func(p: Array) -> bool: return p[1] == phase)
+
+
+## 1, 5: 1500; the cook first; phase 1 one turn each, cook -> cleaner -> concierge,
+## 15 s a turn; then phase 2 - another persona, every 20 s, never the same twice.
+func test_phase_1_one_turn_each_in_order_15_s_then_phase_2_every_20_s() -> bool:
+	if not awaits("boss/phase_3_from", "rules 7a.5 (task 7): the phases"):
 		return true
-	if code_mentions("boss/phase_from_2"):
-		pending("%s - the phases of task 7 change her numbers: awaits the new 7a from the lead" % "rules 7a: the boss's changes")
-		return true
-	var boss := await _setup(6301)
-	# Her knobs are known once a boss is in (its _ready), as the brute's.
-	check_near(Tuning.default_of(&"boss/hp"), 900.0, "§7a.1 boss/hp is 900")
-	check_near(Tuning.default_of(&"boss/switch_sec"), 25.0, "§7a.3 boss/switch_sec is 25")
-	check_near(Tuning.default_of(&"boss/glitch_sec"), 1.75, "§7a.3 boss/glitch_sec is 1.75")
-	check_near(Tuning.default_of(&"boss/stun_cut"), 5.0, "§7a.3 boss/stun_cut is 5")
-	check_near(boss.health.max_hp, 900.0, "§7a.1 she has 900")
-	var first: StringName = boss.get(&"persona")
-	check(PERSONAS.has(first), "§7a she is one of the three: %s" % first)
+	_b = await _setup(6801)
+	check_near(Tuning.default_of(&"boss/hp"), 1500.0, "§7a.1 boss/hp is 1500")
+	check_near(_b.health.max_hp, 1500.0, "§7a.1 she has 1500")
+	check_eq(_b.get(&"persona"), &"cook", "§7a.5 the fight starts as the cook")
 	var started := clock.now
-	var until := clock.now + 60.0
-	while clock.now < until and changes.filter(func(c: Array) -> bool: return c[2] == &"timer").size() < 2:
-		await physics_frames(1)
-	var timed := changes.filter(func(c: Array) -> bool: return c[2] == &"timer")
-	check(timed.size() >= 2, "§7a.3 she changes by the timer: %s" % [changes])
-	if timed.size() >= 2:
-		check_near(float(timed[1][0]) - float(timed[0][0]), 25.0, "§7a.3 every 25 s", 0.2)
-	var last := first
-	for change in changes:
-		if change[2] == &"start":
-			last = change[1]
-			continue
-		check(change[1] != last and PERSONAS.has(change[1]), "§7a.3 the new persona is one of the two others: %s after %s" % [change[1], last])
-		last = change[1]
-	check(clock.now - started > 25.0, "control: the timer ran")
+	var first := await _next_change(0, 20.0)
+	check_near(first - started, 15.0, "§7a.5 phase 1: the cook's turn is 15 s", 0.3)
+	check_eq(changes[0][1] if not changes.is_empty() else &"", &"cleaner", "§7a.5 phase 1: the cleaner after the cook")
+	var second := await _next_change(1, 20.0)
+	check_near(second - first, 15.0, "§7a.5 phase 1: the cleaner's turn is 15 s", 0.3)
+	check_eq(changes[1][1] if changes.size() > 1 else &"", &"concierge", "§7a.5 phase 1: the concierge after the cleaner")
+	var third := await _next_change(2, 20.0)
+	check_near(third - second, 15.0, "§7a.5 phase 1: the concierge's turn is 15 s", 0.3)
+	check(_has_phase(2), "§7a.5 after the concierge's turn, phase 2: %s" % [phases])
+	check(changes.size() > 2 and changes[2][1] != &"concierge", "§7a.5 phase 2 starts with another persona: %s" % [changes])
+	var fourth := await _next_change(3, 25.0)
+	check_near(fourth - third, 20.0, "§7a.5 phase 2: a turn every 20 s", 0.3)
+	if changes.size() > 3:
+		check(changes[3][1] != changes[2][1], "§7a.5 phase 2: never the same twice: %s" % [changes])
 	await finish()
 	return true
 
 
-## The thresholds of 75, 50 and 25 %: each a change, each resetting the timer to
-## 25 s; before a change a glitch of 1.75 s, the blows on her x1.5.
-func test_75_50_25_percent_change_her_reset_the_timer_and_glitch_her_1_75_s_x1_5() -> bool:
-	if not awaits("boss/hp", "rules 7a: the thresholds and the glitch"):
+## 5: the switch lasts 1.75 s in phase 1; the blows on her x1.5 in it.
+func test_a_switch_lasts_1_75_s_in_phase_1_the_blows_on_her_x1_5() -> bool:
+	if not awaits("boss/phase_3_from", "rules 7a.5 (task 7): the switch"):
 		return true
-	if code_mentions("boss/phase_from_2"):
-		pending("%s - the phases of task 7 change her numbers: awaits the new 7a from the lead" % "rules 7a: the thresholds and the glitch")
-		return true
-	# switch_sec as it is: the thresholds come within seconds and each resets the timer.
-	var boss := await _setup(6302)
-	for fraction in [0.74, 0.49, 0.24]:
-		var before := changes.size()
-		await _down_to(boss, fraction)
-		var glitch_at := -1.0
-		var until := clock.now + 4.0
-		while clock.now < until and changes.size() == before:
-			if glitch_at < 0.0 and bool(boss.call(&"is_glitching")):
-				glitch_at = clock.now
-			await physics_frames(1)
-		check(changes.size() > before and changes[-1][2] == &"health", "§7a.3 at %d %% she changes her persona: %s" % [roundi(fraction * 100.0) + 1, changes.slice(before)])
-		check(glitch_at > 0.0, "§7a.3 a glitch before the change at %d %%" % (roundi(fraction * 100.0) + 1))
-		if glitch_at > 0.0 and changes.size() > before:
-			check_near(float(changes[-1][0]) - glitch_at, 1.75, "§7a.3 the glitch lasts 1.75 s", 3.0 * TICK)
-		check_near(float(boss.call(&"switch_left")), 25.0, "§7a.3 a threshold resets the timer to 25 s", 0.2)
+	_b = await _setup(6802, {&"boss/switch_sec_1": 2.0})
+	check_near(await _glitch_span(4.0), 1.75, "§7a.5 phase 1: a switch of 1.75 s", 3.0 * TICK)
 	await finish()
-	# The blows in the glitch x1.5.
-	boss = await _setup(6303, {&"boss/switch_sec": 1000.0})
-	await _down_to(boss, 0.74)
-	var until := clock.now + 2.0
-	while clock.now < until and not bool(boss.call(&"is_glitching")):
+	_b = await _setup(6803, {&"boss/switch_sec_1": 2.0})
+	var until := clock.now + 4.0
+	while clock.now < until and not bool(_b.call(&"is_glitching")):
 		await physics_frames(1)
-	check(bool(boss.call(&"is_glitching")), "control: she glitches")
-	var hp := boss.health.hp
-	boss.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE, player))
+	check(bool(_b.call(&"is_glitching")), "control: she switches")
+	var hp := _b.health.hp
+	_b.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE, player))
 	await physics_frames(1)
-	check_near(hp - boss.health.hp, 15.0, "§7a.3 a blow of 10 in the glitch takes 15 (x1.5)", 0.01)
+	check_near(hp - _b.health.hp, 15.0, "§7a.5 a blow of 10 in the switch takes 15 (x1.5)", 0.01)
 	await finish()
 	return true
 
 
-## A stun cuts 5 s off the time to the next change; she is not stunned by it.
-func test_a_stun_cuts_5_s_off_her_timer() -> bool:
-	if not awaits("boss/hp", "rules 7a: the stun cut"):
+## 5: at 75 % in phase 1 an early switch to the next in turn, the timer reset to 15 s.
+func test_75_percent_switches_her_early_to_the_next_in_turn() -> bool:
+	if not awaits("boss/phase_3_from", "rules 7a.5 (task 7): the early switch at 75 %"):
 		return true
-	if code_mentions("boss/phase_from_2"):
-		pending("%s - the phases of task 7 change her numbers: awaits the new 7a from the lead" % "rules 7a: the stun cut")
+	_b = await _setup(6804)
+	await game_seconds(3.0)
+	await _down_to(_b, 0.74)
+	var at := await _next_change(0, 4.0)
+	check(at > 0.0 and changes[0][2] == &"health", "§7a.5 at 75 %% an early switch: %s" % [changes])
+	check_eq(changes[0][1] if not changes.is_empty() else &"", &"cleaner", "§7a.5 to the next in turn (the cleaner)")
+	check(not _has_phase(2) and not _has_phase(3), "§7a.5 still phase 1: %s" % [phases])
+	check_near(float(_b.call(&"switch_left")), 15.0, "§7a.5 the timer reset to 15 s", 0.3)
+	await finish()
+	return true
+
+
+## 5: under 35 % phase 3 from anywhere, phase 1 too: switches of 0.9 s every 10-12 s,
+## never the same twice, no attack before 0.3 s after a switch.
+func test_35_percent_brings_phase_3_from_phase_1() -> bool:
+	if not awaits("boss/phase_3_from", "rules 7a.5 (task 7): phase 3"):
 		return true
-	var boss := await _setup(6304)
+	_b = await _setup(6805, {}, 1.5)
 	await game_seconds(2.0)
-	var left := float(boss.call(&"switch_left"))
-	boss.stun(2.0)
-	await physics_frames(1)
-	check_near(float(boss.call(&"switch_left")), left - 5.0 - TICK, "§7a.3 a stun cuts 5 s off the time to the next change", 2.0 * TICK)
+	await _down_to(_b, 0.34)
+	var until := clock.now + 3.0
+	while clock.now < until and not _has_phase(3):
+		await physics_frames(1)
+	check(_has_phase(3), "§7a.5 under 35 %% phase 3, from phase 1: %s" % [phases])
+	# The new persona is told at the switch's end.
+	await _next_change(0, 2.0)
+	check(changes.size() >= 1 and changes[0][1] != &"cook", "§7a.5 with a switch to another persona: %s" % [changes])
+	var states: Dictionary = _b.get_script().get_script_constant_map().get("State", {})
+	var windup := int(states.get("WINDUP", -1))
+	var count := changes.size()
+	for i in 3:
+		var span := await _glitch_span(14.0)
+		check_near(span, 0.9, "§7a.5 phase 3: a switch of 0.9 s", 3.0 * TICK)
+		var ended := clock.now
+		var early := false
+		while clock.now - ended < 0.3:
+			early = early or int(_b.get(&"state")) == windup
+			await physics_frames(1)
+		check(not early, "§7a.5 phase 3: no attack before 0.3 s after a switch")
+	for i in range(count, changes.size() - 1):
+		var gap := float(changes[i + 1][0]) - float(changes[i][0])
+		check(gap >= 10.0 - 0.3 and gap <= 12.0 + 0.3, "§7a.5 phase 3: a switch every 10-12 s: %.2f" % gap)
+		check(changes[i + 1][1] != changes[i][1], "§7a.5 phase 3: never the same twice: %s" % [changes])
 	await finish()
 	return true
 
 
-## 5: at 0 % she falls into the chute (Events.boss_fell), then dies.
-func test_at_0_percent_she_falls_into_the_chute() -> bool:
-	if not awaits("boss/hp", "rules 7a: the finale"):
+## 5: the drum's stun cuts 5 s off her timer - never in phase 1, once a turn in 2-3.
+func test_a_stun_cuts_5_s_once_a_turn_never_in_phase_1() -> bool:
+	if not awaits("boss/phase_3_from", "rules 7a.5 (task 7): the stun cut"):
 		return true
-	if code_mentions("boss/phase_from_2"):
-		pending("%s - the phases of task 7 change her numbers: awaits the new 7a from the lead" % "rules 7a: the finale")
-		return true
-	var boss := await _setup(6305, {&"boss/switch_sec": 1000.0})
-	var fell := [false]
-	var on_fell := func(_who: Variant = null) -> void: fell[0] = true
-	if Events.has_signal(&"boss_fell"):
-		Events.connect(&"boss_fell", on_fell)
-	boss.hurtbox.take_hit(HitInfo.make(boss.health.hp + 10.0, HitInfo.KIND_MELEE, player))
-	var falling := false
-	var until := clock.now + 8.0
-	while clock.now < until and not fell[0]:
-		falling = falling or int(boss.get(&"state")) == int((boss.get_script().get_script_constant_map().get("State", {}) as Dictionary).get("FALLING", -2))
+	_b = await _setup(6806)
+	await game_seconds(2.0)
+	var left := float(_b.call(&"switch_left"))
+	_b.stun(2.0)
+	await physics_frames(1)
+	check_near(float(_b.call(&"switch_left")), left - TICK, "§7a.5 in phase 1 a stun cuts nothing", 2.0 * TICK)
+	await finish()
+	_b = await _setup(6807, {&"boss/switch_sec_1": 1.0})
+	var until := clock.now + 12.0
+	while clock.now < until and not _has_phase(2):
 		await physics_frames(1)
-	if Events.has_signal(&"boss_fell"):
-		Events.disconnect(&"boss_fell", on_fell)
-	check(falling, "§7a.5 at 0 %% she falls (State.FALLING), she does not just die")
-	check(fell[0], "§7a.5 and goes down the chute: Events.boss_fell")
+	check(_has_phase(2), "control: phase 2")
+	while bool(_b.call(&"is_glitching")):
+		await physics_frames(1)
+	await game_seconds(1.0)
+	left = float(_b.call(&"switch_left"))
+	_b.stun(2.0)
+	await physics_frames(1)
+	check_near(float(_b.call(&"switch_left")), left - 5.0 - TICK, "§7a.5 in phase 2 a stun cuts 5 s", 2.0 * TICK)
+	left = float(_b.call(&"switch_left"))
+	_b.stun(2.0)
+	await physics_frames(1)
+	check_near(float(_b.call(&"switch_left")), left - TICK, "§7a.5 once a turn: a second stun cuts nothing", 2.0 * TICK)
+	await finish()
+	return true
+
+
+## 2: the hero's strong blow does not push her.
+func test_a_strong_blow_does_not_push_her() -> bool:
+	if not awaits("boss/phase_3_from", "rules 7a.2 (task 7): no push"):
+		return true
+	_b = await _setup(6808, {&"boss/cook/speed": 0.0})
+	await game_seconds(0.5)
+	var at := _b.global_position
+	_b.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE, player, Vector3.RIGHT, 12.0, Fists.FINISHER_TAG))
+	await game_seconds(0.5)
+	check(flat_distance(_b.global_position, at) < 0.05, "§7a.2 a finisher of 12 m/s does not move her: %.2f m" % flat_distance(_b.global_position, at))
+	await finish()
+	return true
+
+
+## 4, the cook's blows on the hero by their numbers: 6 (the ladle), 12 (from above,
+## the boil), 8 (a knife, a puddle) - nothing else.
+func test_the_cook_s_blows_by_their_numbers() -> bool:
+	if not awaits("boss/phase_3_from", "rules 7a.4 (task 7): the cook's attacks"):
+		return true
+	_b = await _setup(6809, {&"boss/switch_sec_1": 1000.0}, 1.5)
+	var until := clock.now + 14.0
+	while clock.now < until:
+		place_player(HERO)
+		await physics_frames(1)
+	var amounts: Dictionary = {}
+	for hit in player_hits:
+		var amount := snappedf(hit.amount, 0.01)
+		amounts[amount] = int(amounts.get(amount, 0)) + 1
+	check(not player_hits.is_empty(), "control: the cook struck the hero 1.5 m from her")
+	for amount: float in amounts:
+		check([6.0, 12.0, 8.0].has(amount), "§7a.4 the cook's blows are 6, 12 or 8: %s" % [amounts])
+	check(amounts.has(6.0), "§7a.4 the ladle's blows of 6 came: %s" % [amounts])
 	await finish()
 	return true
