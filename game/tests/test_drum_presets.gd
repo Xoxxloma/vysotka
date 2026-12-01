@@ -556,3 +556,41 @@ func test_the_old_arson_does_not_burn_on() -> bool:
 	check_eq(_effects.afterburn_count(), 0, "§4's arson: no afterburn")
 	check_near(walker.health.max_hp - walker.health.hp, 3.0, "only the tick it stood in")
 	return true
+
+## The critic's run of presets 3-5: an enemy burning on that is killed and freed
+## stopped every afterburn (a freed instance taken into a typed variable broke
+## the function each frame). Now its entry goes, the others burn on.
+func test_one_freed_while_burning_on_stops_no_other_afterburn() -> bool:
+	_stage(DrumPresets.STEP_3)
+	var first := _enemy(CREEP_SCENE, Vector3(-0.5, 0.0, -3.0))
+	var second := _enemy(CREEP_SCENE, Vector3(0.5, 0.0, -3.0))
+	await physics_frames(2)
+	_effects.cast(&"arson")
+	first.global_position = Vector3(-6.0, 0.0, -3.0)
+	second.global_position = Vector3(6.0, 0.0, -3.0)
+	await seconds(0.5)
+	check(_effects.is_afterburning(first) and _effects.is_afterburning(second), "control: both burn on")
+	first.free()
+	var before := second.health.hp
+	await seconds(1.0)
+	check_eq(_effects.afterburn_count(), 1, "the freed one's entry went")
+	check_near(before - second.health.hp, 8.0, "the other burns on: 8 a second", 2.1)
+	return true
+
+
+## The lunge's target freed in the air: the arrival strikes nothing and breaks nothing.
+func test_a_lunge_whose_target_is_freed_in_the_air_lands_quietly() -> bool:
+	_stage(1)
+	var shooter := _enemy(SHOOTER_SCENE, Vector3(0.0, 0.0, -12.0))
+	var by := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -11.0))
+	await physics_frames(2)
+	_effects.cast(&"lunge")
+	await physics_frames(2)
+	shooter.free()
+	for i in 60:
+		await physics_frames(1)
+		if not _effects.is_lunging():
+			break
+	check(not _effects.is_lunging(), "it lands")
+	check_near(by.health.max_hp - by.health.hp, 15.0, "the splash still lands on the one by the arrival")
+	return true

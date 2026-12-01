@@ -569,9 +569,11 @@ func _arrive() -> void:
 	if not _player_alive():
 		return
 	var here := _flat(_player.global_position)
-	var target := _lunge_target
+	# The target may be freed during the flight: checked before it goes into a typed variable.
+	var held: Variant = _lunge_target
 	_lunge_target = null
-	if is_instance_valid(target) and _targets().has(target):
+	var target: Node3D = held as Node3D if is_instance_valid(held) else null
+	if target != null and _targets().has(target):
 		var body: float = target.get(&"body_radius") if target.get(&"body_radius") != null else PLAYER_RADIUS
 		var offset := _flat(target.global_position) - here
 		if offset.length() <= body + PLAYER_RADIUS + LUNGE_GAP + ARRIVAL_SLACK:
@@ -855,10 +857,13 @@ func _burn_due(zone: FireZone) -> void:
 func _advance_afterburn(delta: float) -> void:
 	for id: int in _afterburn.keys():
 		var burn: Dictionary = _afterburn[id]
-		var enemy: Node3D = burn["enemy"]
-		if not is_instance_valid(enemy) or not _targets().has(enemy):
+		# Freed (killed and gone) since it was set alight: a typed variable must not
+		# take it, nor a typed array be asked about it (Q-10); the entry just goes.
+		var held: Variant = burn["enemy"]
+		if not is_instance_valid(held) or not _targets().has(held):
 			_afterburn.erase(id)
 			continue
+		var enemy := held as Node3D
 		var in_fire := false
 		for zone in _zones:
 			if is_instance_valid(zone) and zone.covers(enemy.global_position):
