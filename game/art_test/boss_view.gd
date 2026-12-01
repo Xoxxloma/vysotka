@@ -66,8 +66,11 @@ const HELD := {
 ## the model's own space (metres of the file, +Z ahead, her right is -X): the
 ## middle of each place, the line of the weapons (down to her right hip).
 ## Three places: in the glitch all three weapons are on the back (the author: empty hands while she glitches).
-const BACK_PLACES := [Vector3(0.07, 1.36, -0.29), Vector3(0.0, 1.3, -0.29), Vector3(-0.07, 1.24, -0.29)]
-const BACK_LINE := Vector3(-0.6, -0.8, 0.0)
+## Side by side across the line (the author: on one line the ladle and the mop stuck together), clear of
+## her back: it stands out from 0.19 at the shoulder blades to 0.29 at the right hip (measured), so the line
+## leans off the body towards its lower end.
+const BACK_PLACES := [Vector3(0.072, 1.246, -0.33), Vector3(0.0, 1.3, -0.33), Vector3(-0.072, 1.354, -0.33)]
+const BACK_LINE := Vector3(-0.6, -0.8, -0.075)
 ## From the grip to the far end, metres.
 const WEAPON_LENGTH := {&"keys": 0.45, &"ladle": 0.8, &"mop": 1.6}
 ## While she is shocked a weapon hangs from her loose fist: this far from the vertical at least, swinging with the shocks.
@@ -103,6 +106,7 @@ const VIEWS := [
 	{"distance": 24.0, "pitch": 55.0, "focus": Vector3.ZERO, "name": "как в игре"},
 	{"distance": 1.8, "pitch": 35.0, "focus": Vector3.ZERO, "name": "правая рука", "hand": HAND},
 	{"distance": 1.8, "pitch": 35.0, "focus": Vector3.ZERO, "name": "левая рука", "hand": "mixamorig_LeftHand"},
+	{"distance": 4.2, "pitch": 35.0, "focus": Vector3(0.0, 1.9, 0.0), "name": "спина", "behind": true},
 ]
 
 ## The drum turned over whatever the animation does with the head: about the
@@ -214,6 +218,10 @@ var _meshes: Array[MeshInstance3D] = []
 var _glitch: StandardMaterial3D
 var _camera: Camera3D
 var _view: int = 0
+## The camera turned round her (degrees), closer or farther, turning by itself (R).
+var _yaw: float = 0.0
+var _zoom: float = 1.0
+var _orbit: bool = false
 var _caption: Label
 var _subcaption: Label
 var _steps: Array[Dictionary] = []
@@ -307,8 +315,8 @@ func _build_world() -> void:
 	add_child(layer)
 	_caption = _label(layer, Vector2(30.0, 24.0), 44)
 	_subcaption = _label(layer, Vector2(32.0, 84.0), 28)
-	var help := _label(layer, Vector2(32.0, 0.0), 20)
-	help.text = "Пробел — пауза · → — следующий шаг · C — камера: ближе / голова крупно / как в игре / правая рука / левая рука · S — замедление ×4 · P — сохранить кадр · Esc — выход"
+	var help := _label(layer, Vector2(32.0, 0.0), 17)
+	help.text = "Пробел — пауза · → — следующий шаг · C — камера: ближе / голова крупно / как в игре / правая рука / левая рука / спина · мышь — крутить, колесо — ближе · R — вращение · S — замедление ×4 · P — кадр · Esc — выход"
 	help.anchor_top = 1.0
 	help.anchor_bottom = 1.0
 	help.offset_top = -44.0
@@ -331,7 +339,9 @@ func _place_camera() -> void:
 	var focus: Vector3 = view["focus"]
 	if view.has("hand") and _skeleton != null:
 		focus = _attach(String(view["hand"])).global_position
-	_camera.position = focus + Vector3(0.0, sin(pitch), cos(pitch)) * distance
+	var back := -1.0 if view.get("behind", false) else 1.0
+	var offset := Vector3(0.0, sin(pitch), cos(pitch) * back) * distance * _zoom
+	_camera.position = focus + Basis(Vector3.UP, deg_to_rad(_yaw)) * offset
 	_camera.look_at(focus, Vector3.UP)
 
 
@@ -738,7 +748,7 @@ func _next_step() -> void:
 	_step_time = 0.0
 	var step := _steps[_step]
 	if not _shots_dir.is_empty():
-		_view = 1 if step["kind"] != "move" else (4 if step["text"] == "покой" else (3 if step.get("dangle", false) or step["text"] == "тяжёлый шаг" else 0))
+		_view = 1 if step["kind"] != "move" else (5 if step["text"] in ["покой", "тяжёлый шаг"] else (3 if step.get("dangle", false) else 0))
 		_place_camera()
 	_shot_times = (step.get("shots", []) as Array).duplicate()
 	var face: StringName = step["face"]
@@ -791,7 +801,9 @@ func _process(delta: float) -> void:
 	if _dangling == &"" and _in_hand == &"keys":
 		_hold(&"keys", false)
 	_dangle()
-	if VIEWS[_view].has("hand"):
+	if _orbit:
+		_yaw += 25.0 * delta / maxf(Engine.time_scale, 0.01)
+	if VIEWS[_view].has("hand") or _orbit:
 		_place_camera()
 	# a move's frames are shares of its length; a switch's and the finale's are seconds
 	if not _shot_times.is_empty():
@@ -890,6 +902,16 @@ func _save_frame_for_author() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	var motion := event as InputEventMouseMotion
+	if motion != null and motion.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		_yaw -= motion.relative.x * 0.4
+		_place_camera()
+		return
+	var button := event as InputEventMouseButton
+	if button != null and button.pressed and button.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		_zoom = clampf(_zoom * (0.9 if button.button_index == MOUSE_BUTTON_WHEEL_UP else 1.1), 0.3, 3.0)
+		_place_camera()
+		return
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
@@ -902,11 +924,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			_next_step()
 		KEY_C:
 			_view = (_view + 1) % VIEWS.size()
+			_yaw = 0.0
+			_zoom = 1.0
 			_place_camera()
 		KEY_S:
 			_slow = not _slow
 			Engine.time_scale = SLOW if _slow else 1.0
 		KEY_ESCAPE:
 			get_tree().quit()
+		KEY_R:
+			_orbit = not _orbit
 		KEY_P:
 			_save_frame_for_author.call_deferred()
