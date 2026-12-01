@@ -17,8 +17,6 @@ extends CharacterBody3D
 
 ## The number of dash charges or its maximum changed (HUD pips).
 signal dash_charges_changed(current: int, maximum: int)
-## «Заслон» (task 8, rules §8б.11): armed or spent.
-signal screen_changed(ready: bool)
 ## teleport() moved the body: whoever depends on where the player stands lets go.
 signal teleported
 
@@ -707,7 +705,7 @@ func set_screen(ready: bool) -> void:
 	if _screen == ready:
 		return
 	_screen = ready
-	screen_changed.emit(ready)
+	Events.screen_changed.emit(ready)
 
 
 func has_screen() -> bool:

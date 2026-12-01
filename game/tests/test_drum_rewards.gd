@@ -250,3 +250,66 @@ func test_the_cooldown_cut_and_the_gain_of_psychosis() -> bool:
 	check_near(controller.add_psychosis(15.0, false), 15.0, "unscaled: 15 as it is")
 	_after()
 	return true
+
+
+## Rules §8б.20: the widget of the rewards' drum - frames by kind, a lock on
+## the sealed chamber, letters of the short name, «дальше: …» in the middle.
+func test_the_widget_shows_the_kinds_and_what_comes_next() -> bool:
+	var controller := _drum(STEP_3)
+	var widget := DrumWidget.new()
+	add_node(widget)
+	widget.size = Vector2(160.0, 182.0)
+	widget.bind(controller)
+	await frames(1)
+	check(widget.is_framed(), "the rewards' drum is framed")
+	check_eq(widget.frame_of(0), CardFrame.ACTIVE, "§8б.20 the wave: an active frame")
+	check_eq(widget.frame_of(1), &"empty", "§8б.20 an empty one grey")
+	check_eq(widget.frame_of(6), &"sealed", "§8б.20 the cursed one with its lock")
+	check_eq(widget.chamber_text(0), "ИМП", "the short name's letters")
+	check_eq(widget.misfire_text(), "дальше:\n«Импульс»", "§8б.20 «дальше: «Имя»»")
+	check_eq(widget.highlighted_chamber(), 0, "the next one ringed")
+	controller.install(1, &"kinetic")
+	widget.refresh()
+	check_eq(widget.frame_of(1), CardFrame.PASSIVE, "§8б.20 a passive one: the nut")
+	_shot(controller)
+	check_eq(widget.highlighted_chamber(), 1, "next: the passive one")
+	check_eq(widget.misfire_text(), "дальше:\nосечка", "§8б.20 «дальше: осечка»")
+	controller.install(2, &"chain")
+	check_eq(widget.frame_of(6), CardFrame.CURSED, "§8б.20 opened: the cracked violet circle")
+	_shot(controller)
+	_shot(controller)
+	check_eq(widget.highlighted_chamber(), 6, "next: the cursed one")
+	check_eq(widget.misfire_text(), "дальше:\nсбой", "§8б.20 (e054673) «дальше: сбой»")
+	# The longest short name inside the chambers' ring (the lead, fc37dc9).
+	controller.drum.hammer = 2
+	widget.refresh()
+	check_eq(widget.misfire_text(), "дальше:\n«Разрядник»", "control: the chain next")
+	check(widget.middle_clearance() >= 3.0, "§8б.20 (the lead) «Разрядник» 3 px off any chamber: %.1f px" % widget.middle_clearance())
+	check(widget.middle_center().distance_to(widget.circle_center()) < 0.5, "the lines centred on the drum: %s, %s" % [widget.middle_center(), widget.circle_center()])
+	check(widget.middle_font_size() >= 9, "and readable: size %d" % widget.middle_font_size())
+	for text_case: int in [0, 1]:
+		controller.drum.hammer = 0 if text_case == 0 else 1
+		widget.refresh()
+		check(widget.middle_clearance() >= 3.0, "§8б.20 «%s» 3 px off any chamber: %.1f px" % [widget.misfire_text().replace("\n", " "), widget.middle_clearance()])
+	check(GameHud.controls_text(true, false, false, true).contains("E — подобрать") and not GameHud.controls_text(true, false, false, true).contains("подобрать модуль"), "the lead: «E — подобрать» with the rewards")
+	check(GameHud.controls_text(true, false, false, false).contains("E — подобрать модуль"), "the old drum: as it was")
+	# The drum of §3а keeps its numbers.
+	var old := _drum(STEP_3, 0.0)
+	widget.bind(old)
+	check(not widget.is_framed(), "rewards 0: the old widget")
+	check(widget.misfire_text().begins_with("осечка"), "rewards 0: the chances as they were")
+	_after()
+	return true
+
+
+## Rules §8б.11: «Заслон» has its mark by the health while it is armed.
+func test_the_hud_marks_the_screen() -> bool:
+	var hud := GameHud.new()
+	add_node(hud)
+	await frames(1)
+	check(not hud.is_screen_shown(), "not armed: no mark")
+	Events.screen_changed.emit(true)
+	check(hud.is_screen_shown(), "§8б.11 armed: «ЗАСЛОН» by the health")
+	Events.screen_changed.emit(false)
+	check(not hud.is_screen_shown(), "spent: gone")
+	return true

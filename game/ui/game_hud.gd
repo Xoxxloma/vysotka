@@ -16,6 +16,8 @@ const GRAB_BAR_SIZE := Vector2(58.0, 14.0)
 const HEALTH_LOW_SHARE := 0.25
 const CASING_PIP_SIZE := Vector2(12.0, 26.0)
 const COLOR_CASING := Color(0.8, 0.9, 1.0)
+## «Заслон» (task 8, rules §8б.11): its mark by the health while it is armed.
+const SCREEN_TEXT := "ЗАСЛОН"
 ## Room left under the drum block for the two lines of the controls hint.
 const HINT_LINE := 72
 ## The controls hint (rules, section 9): the fight on the first line, the drum on
@@ -24,6 +26,9 @@ const HINT_LINE := 72
 ## is one (device_of()).
 const HINT_FIGHT := "WASD — движение  ·  ЛКМ — удар  ·  ПКМ — захват / бросок  ·  пробел — рывок"
 const HINT_DRUM := "F — барабан  ·  E — подобрать модуль"
+## Task 8 (the lead): with the rewards' drum E takes an upgrade or an augment.
+const HINT_DRUM_REWARDS := "F — барабан  ·  E — подобрать"
+const HINT_DRUM_REWARDS_PAD := "RB — барабан  ·  Y — подобрать"
 const HINT_REVOLVER := "Q — пропуск  ·  R — прокрутка"
 const HINT_PAUSE := "Esc — пауза"
 const HINT_FIGHT_PAD := "левый стик — движение  ·  X — удар  ·  RT — захват / бросок  ·  A — рывок"
@@ -56,6 +61,7 @@ var blind_overlay: BlindOverlay
 var _health_bar: ProgressBar
 var _casing_row: HBoxContainer
 var _casing: int = 0
+var _screen_mark: Label
 var _health_label: Label
 var _health_fill: StyleBoxFlat
 var _dash_row: HBoxContainer
@@ -127,6 +133,16 @@ func set_casing(charges: int) -> void:
 
 func get_casing() -> int:
 	return _casing
+
+
+## «Заслон» armed (rules §8б.11): its mark by the health.
+func set_screen(ready: bool) -> void:
+	if _screen_mark != null:
+		_screen_mark.visible = ready
+
+
+func is_screen_shown() -> bool:
+	return _screen_mark != null and _screen_mark.visible
 
 
 ## The drum and the psychosis scale show this controller.
@@ -257,9 +273,11 @@ func is_gamepad() -> bool:
 
 ## The hint as the drum stands now: no drum keys without a drum, Q and R only
 ## for the revolver; the gamepad's buttons for a gamepad.
-static func controls_text(has_drum: bool, revolver: bool, gamepad: bool = false) -> String:
+static func controls_text(has_drum: bool, revolver: bool, gamepad: bool = false, rewards: bool = false) -> String:
 	var second := PackedStringArray()
-	if has_drum:
+	if has_drum and rewards:
+		second.append(HINT_DRUM_REWARDS_PAD if gamepad else HINT_DRUM_REWARDS)
+	elif has_drum:
 		second.append(HINT_DRUM_PAD if gamepad else HINT_DRUM)
 		if revolver:
 			second.append(HINT_REVOLVER_PAD if gamepad else HINT_REVOLVER)
@@ -285,7 +303,7 @@ func _refresh_controls() -> void:
 		return
 	var has_drum := is_instance_valid(_controller) and _controller.is_enabled()
 	var revolver := has_drum and _controller.mode() == Drum.MODE_REVOLVER
-	_controls_label.text = controls_text(has_drum, revolver, _gamepad)
+	_controls_label.text = controls_text(has_drum, revolver, _gamepad, has_drum and _controller.rewards())
 
 
 func _refresh_room_line() -> void:
@@ -358,6 +376,13 @@ func _build_resources() -> void:
 	_casing_row.add_theme_constant_override(&"separation", 4)
 	_casing_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	health_line.add_child(_casing_row)
+	# Task 8: the player tells it through Events, as he tells the casing's charges.
+	_screen_mark = UiStyle.chip(SCREEN_TEXT, Palette.HERO)
+	_screen_mark.name = "Screen"
+	_screen_mark.visible = false
+	_screen_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	health_line.add_child(_screen_mark)
+	Events.screen_changed.connect(set_screen)
 	_add_row(rows, "ЗДОРОВЬЕ", health_line)
 
 

@@ -86,6 +86,8 @@ signal player_fell(at: Vector3)
 signal player_seized(by: Node3D)
 ## Charges of the casing module left on the player.
 signal casing_changed(charges: int)
+## «Заслон» (task 8, rules §8б.11) armed on the player, or spent.
+signal screen_changed(ready: bool)
 ## A module lies on the floor.
 signal module_dropped(pickup: Node3D)
 ## The player dealt with a module: `action` is &"install", &"scrap", &"leave" or &"limit";
