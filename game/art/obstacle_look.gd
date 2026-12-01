@@ -29,6 +29,14 @@ const JITTER_DEG := 7.0
 const SEED := 1952
 ## A column of the hall reaches this high (the walls' height).
 const PILLAR_HEIGHT := 3.0
+## Task 6, the mains of the technical floor: painted pipe, its insulation, the
+## steel of the supports and flanges (no signal colour), a support every this
+## many metres, a flange every this many.
+const COLOR_MAINS := Color(0.36, 0.4, 0.38)
+const COLOR_MAINS_WRAP := Color(0.58, 0.56, 0.5)
+const COLOR_MAINS_STEEL := Color(0.24, 0.25, 0.27)
+const MAINS_STEP := 2.2
+const MAINS_FLANGE_EVERY := 3.0
 ## A wall this thick at least is a block of the flats: its top a dark roof.
 const ROOF_FROM := 3.0
 const COLOR_ROOF := Color(0.035, 0.04, 0.05)
@@ -135,7 +143,13 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 				(node as MeshInstance3D).visible = false
 			placed += FlatsLook.build(holder, rect, layout.bounds(), hash([SEED, index, rect]))
 			continue
-		if kind == RoomTemplates.PILLAR or kind == CorridorTemplate.WALL:
+		if kind == PlaceRooms.MAINS:
+			# Task 6: the mains of the heating on their supports (the technical floor).
+			for node in body.find_children("*", "MeshInstance3D", false, false):
+				(node as MeshInstance3D).visible = false
+			placed += _mains(holder, rect)
+			continue
+		if kind == RoomTemplates.PILLAR or kind == CorridorTemplate.WALL or kind == PlaceRooms.DUCT:
 			# A column of the walls' concrete (or the corridor's wall): the grey box painted, up to the ceiling.
 			# The corridor's walls cast no shadow of the moon: one 3 m high
 			# darkened half the corridor (the lead, after 89cdedc).
@@ -235,6 +249,76 @@ static func _pillar(holder: Node3D, body: Node3D, rect: Rect2, shadow: bool = tr
 	top.cast_shadow = casting
 	top.position = Vector3(rect.get_center().x, below + cap.size.y * 0.5, rect.get_center().y)
 	holder.add_child(top)
+	return 1
+
+
+## Task 6: a row of the mains of the heating and the water along the longer
+## side of `rect` - three pipes, one wrapped in its insulation, flanges along
+## them, on supports of angle steel every MAINS_STEP; under the obstacle's top.
+static func _mains(holder: Node3D, rect: Rect2) -> int:
+	var along_x := rect.size.x >= rect.size.y
+	var length := rect.size.x if along_x else rect.size.y
+	var width := rect.size.y if along_x else rect.size.x
+	var group := Node3D.new()
+	group.name = "Mains"
+	group.position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
+	group.rotation.y = 0.0 if along_x else PI * 0.5
+	holder.add_child(group)
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = COLOR_MAINS
+	paint.roughness = 0.55
+	paint.metallic = 0.35
+	var wrap := StandardMaterial3D.new()
+	wrap.albedo_color = COLOR_MAINS_WRAP
+	wrap.roughness = 0.95
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = COLOR_MAINS_STEEL
+	steel.roughness = 0.5
+	steel.metallic = 0.6
+	# [across, height, radius, material]
+	var pipes: Array = [[-width * 0.22, 0.45, 0.17, wrap], [width * 0.24, 0.42, 0.13, paint], [0.0, 1.0, 0.11, paint]]
+	for pipe: Array in pipes:
+		var tube := CylinderMesh.new()
+		tube.top_radius = pipe[2]
+		tube.bottom_radius = pipe[2]
+		tube.height = length - 0.1
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = tube
+		mesh.material_override = pipe[3]
+		mesh.rotation.z = PI * 0.5
+		mesh.position = Vector3(0.0, pipe[1], pipe[0])
+		group.add_child(mesh)
+		var flanges := maxi(1, floori(length / MAINS_FLANGE_EVERY))
+		for i in flanges:
+			var ring := CylinderMesh.new()
+			ring.top_radius = float(pipe[2]) + 0.035
+			ring.bottom_radius = ring.top_radius
+			ring.height = 0.06
+			var flange := MeshInstance3D.new()
+			flange.mesh = ring
+			flange.material_override = steel
+			flange.rotation.z = PI * 0.5
+			flange.position = Vector3(-length * 0.5 + length * (float(i) + 0.5) / flanges, pipe[1], pipe[0])
+			group.add_child(flange)
+	var supports := maxi(2, roundi(length / MAINS_STEP) + 1)
+	for i in supports:
+		var x := -length * 0.5 + 0.15 + (length - 0.3) * float(i) / float(supports - 1)
+		for side: float in [-1.0, 1.0]:
+			var post := BoxMesh.new()
+			post.size = Vector3(0.07, 1.2, 0.07)
+			var leg := MeshInstance3D.new()
+			leg.mesh = post
+			leg.material_override = steel
+			leg.position = Vector3(x, 0.6, side * (width * 0.5 - 0.06))
+			group.add_child(leg)
+		for height: float in [0.24, 0.84]:
+			var bar := BoxMesh.new()
+			bar.size = Vector3(0.07, 0.06, width - 0.05)
+			var beam := MeshInstance3D.new()
+			beam.mesh = bar
+			beam.material_override = steel
+			beam.position = Vector3(x, height, 0.0)
+			group.add_child(beam)
 	return 1
 
 

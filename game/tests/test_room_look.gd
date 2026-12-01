@@ -183,8 +183,9 @@ func test_the_obstacles_are_junk_on_a_plinth() -> bool:
 				check(holder.get_node_or_null(^"FlatWalls") != null and holder.get_node_or_null(^"FlatCuts") != null, "%s: the flats' walls and their cut" % label)
 				check(not holder.find_children("FlatFloor*", "", false, false).is_empty(), "%s: the flats' floors" % label)
 				continue
-			if layout.obstacle_kind(index) == RoomTemplates.PILLAR or layout.obstacle_kind(index) == CorridorTemplate.WALL:
-				# Task 3: a column of the walls' concrete, up to the ceiling (the corridor's walls too).
+			if layout.obstacle_kind(index) in [RoomTemplates.PILLAR, CorridorTemplate.WALL, PlaceRooms.DUCT]:
+				# Task 3: a column of the walls' concrete, up to the ceiling (the corridor's walls too;
+				# task 6: the ducts of the ventilation).
 				for node in body.find_children("*", "MeshInstance3D", false, false):
 					var box := node as MeshInstance3D
 					check(box.visible and box.material_override == RoomLook.wall_material(), "%s: a column of the walls' concrete" % label)
@@ -203,8 +204,8 @@ func test_the_obstacles_are_junk_on_a_plinth() -> bool:
 				check(holder.get_node_or_null(^"Plinth") == null, "%s: no plinth under a kit" % label)
 				check(holder.find_children("*", "Kit", true, false).size() + holder.get_children().filter(func(n: Node) -> bool: return n is Kit).size() >= 1, "%s: the kit is there" % label)
 				continue
-			if kind.begins_with(ObstacleLook.THINGS_PREFIX) or kind == String(PlaceRooms.SCAFFOLD):
-				# Task 4: a thing of the place (or the scaffolding) stands on the floor, no plinth.
+			if kind.begins_with(ObstacleLook.THINGS_PREFIX) or kind == String(PlaceRooms.SCAFFOLD) or kind == String(PlaceRooms.MAINS):
+				# Task 4: a thing of the place (or the scaffolding; task 6: the mains) stands on the floor, no plinth.
 				check(holder.get_node_or_null(^"Plinth") == null, "%s: no plinth under a thing of the place" % label)
 				check(holder.find_children("*", "MeshInstance3D", true, false).size() >= 1, "%s: the thing is there" % label)
 				continue

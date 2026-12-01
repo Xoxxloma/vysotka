@@ -35,7 +35,7 @@ static func _gap_narrow(layout: RoomLayout) -> bool:
 
 func test_each_place_is_a_fight_room_as_the_rules_ask() -> bool:
 	for id in PlaceRooms.IDS:
-		if PlaceRooms.CORRIDORS.has(id):
+		if PlaceRooms.CORRIDORS.has(id) or PlaceRooms.VENTS.has(id):
 			continue
 		check(RoomTemplates.FIGHT_IDS.has(id) and RoomTemplates.IDS.has(id), "%s is a fight room of the pool" % id)
 		for mirrored: bool in [false, true]:

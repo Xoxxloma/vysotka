@@ -12,7 +12,7 @@ extends RefCounted
 const FIGHT_IDS: Array[StringName] = [
 	&"open", &"pillars", &"block", &"lanes", &"courtyard", &"bunkers", &"pillar_hall", &"kitchen",
 	&"corridor", &"gallery", &"kitchen_v2", &"pillar_hall_v2", &"gallery_v2",
-	&"corridor_l", &"corridor_kitchen", &"corridor_t",
+	&"corridor_l", &"corridor_kitchen", &"corridor_t", &"vent_box", &"tech_floor",
 ]
 const SHAFT_SIZE := Vector2(3.0, 3.0)
 ## Two door places stand this far apart; the first is the middle of the far wall.
@@ -36,12 +36,15 @@ const SHAFT_X: Dictionary[StringName, float] = {
 	&"corridor_l": PlaceRooms.SHAFT_X[&"corridor_l"],
 	&"corridor_kitchen": PlaceRooms.SHAFT_X[&"corridor_kitchen"],
 	&"corridor_t": PlaceRooms.SHAFT_X[&"corridor_t"],
+	&"vent_box": PlaceRooms.SHAFT_X[&"vent_box"],
+	&"tech_floor": PlaceRooms.SHAFT_X[&"tech_floor"],
 }
 
 const IDS: Array[StringName] = [
 	&"open", &"pillars", &"hall", &"block", &"lanes", &"courtyard", &"split", &"bunkers",
 	&"pillar_hall", &"kitchen", &"corridor", &"gallery",
 	&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2", &"corridor_l", &"corridor_kitchen", &"corridor_t",
+	&"vent_box", &"tech_floor",
 ]
 ## Task 6 (rules §8а): the boss's arena and the room of rest of the tier.
 const TIER_BOSS := PlaceRooms.BOSS
@@ -53,7 +56,7 @@ const PATH_FLATS := &"flats"
 ## The pool of tier 1 by path (§8а.7); the L corridor is on two.
 const TIER_POOL: Dictionary[StringName, Array] = {
 	PATH_STAIRS: [&"corridor_t", &"gallery_v2", &"corridor_l"],
-	PATH_VENT: [&"corridor_l"],
+	PATH_VENT: [&"vent_box", &"tech_floor", &"corridor_l"],
 	PATH_FLATS: [&"kitchen_v2", &"pillar_hall_v2", &"corridor_kitchen"],
 }
 ## The obstacle kinds of a room (RoomLayout.obstacle_kinds).

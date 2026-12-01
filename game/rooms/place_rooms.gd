@@ -18,14 +18,24 @@ const CORRIDOR_L := &"corridor_l"
 const CORRIDOR_KITCHEN := &"corridor_kitchen"
 const CORRIDOR_T := &"corridor_t"
 const CORRIDORS: Array[StringName] = [CORRIDOR_L, CORRIDOR_KITCHEN, CORRIDOR_T]
-const IDS: Array[StringName] = [KITCHEN, HALL, GALLERY, CORRIDOR_L, CORRIDOR_KITCHEN, CORRIDOR_T]
+## Task 6 (rules §8а.7), the rooms of the way through the ventilation.
+const VENT_BOX := &"vent_box"
+const TECH_FLOOR := &"tech_floor"
+const VENTS: Array[StringName] = [VENT_BOX, TECH_FLOOR]
+const IDS: Array[StringName] = [KITCHEN, HALL, GALLERY, CORRIDOR_L, CORRIDOR_KITCHEN, CORRIDOR_T, VENT_BOX, TECH_FLOOR]
 ## Task 6, the arena of the boss (rules §7а.2): no room of the pool, no shaft.
 const BOSS := &"boss_lobby"
 ## The west edge of each room's shaft (it touches the far wall).
 const SHAFT_X: Dictionary[StringName, float] = {
 	KITCHEN: -11.0, HALL: 9.0, GALLERY: 12.0, CORRIDOR_L: 9.0, CORRIDOR_KITCHEN: 10.0, CORRIDOR_T: -13.0,
+	VENT_BOX: 8.0, TECH_FLOOR: 9.0,
 }
 const WALL := &"wall"
+## Task 6, the rooms of the vents: a concrete duct of the ventilation (drawn as
+## a column of the walls' concrete, no neon on it: those rooms are dark) and a
+## row of the mains of the heating on their supports.
+const DUCT := &"duct"
+const MAINS := &"mains"
 const SHAFT_SIZE := Vector2(3.0, 3.0)
 const SCAFFOLD := &"scaffold"
 
@@ -44,6 +54,10 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 			layout = _corridor_kitchen()
 		CORRIDOR_T:
 			layout = _corridor_t()
+		VENT_BOX:
+			layout = _vent_box()
+		TECH_FLOOR:
+			layout = _tech_floor()
 		BOSS:
 			layout = _boss_lobby()
 		_:
@@ -666,6 +680,160 @@ static func _corridor_t() -> RoomLayout:
 		{"at": Vector2(1.8, 3.4), "size": 1.1, "kind": "newspapers", "yaw": 100.0},
 		{"at": Vector2(-1.0, 1.0), "size": 1.5, "kind": "puddle", "yaw": 0.0},
 	] as Array[Dictionary]
+	return layout
+
+
+## Task 6 (rules §8а.7), the way through the ventilation, «place first»: the
+## ventilation chamber of the floor. The concrete ducts of the house, a man's
+## height, come together here at the riser by the far wall - its hatch torn off,
+## the dark of the floors below in it (the open shaft). The ducts run off the
+## collector along the floor towards the flats; the people of the bottom cut
+## holes into them and go up the house inside - out of those holes the ambush
+## comes, in the middle of the room, not at its walls. By the riser the guides
+## made their camp: an immersion chair plugged into the cable they stripped off
+## the trunk (the future), a mattress and crates of scrap; the Housekeeper's eye
+## watches the crossing. Narrow (3.6 m between the ducts) and dark: three weak
+## lamps.
+static func _vent_box() -> RoomLayout:
+	var layout := _base(Vector2(26.0, 20.0), Vector2(0.0, 8.0), [
+		Vector2(-9.5, -7.5), Vector2(0.0, -6.5), Vector2(10.0, -4.5),
+		Vector2(-10.0, 0.0), Vector2(9.5, 2.0), Vector2(-4.0, 1.0),
+	] as Array[Vector2])
+	_things(layout, [
+		# The ducts: west, the collector in the middle, east; the south-west one.
+		[Rect2(-13.0, -4.6, 7.4, 1.2), DUCT, 0.0],
+		[Rect2(-2.0, -4.6, 4.0, 2.8), DUCT, 0.0],
+		[Rect2(5.6, -2.4, 7.4, 1.2), DUCT, 0.0],
+		[Rect2(-13.0, 2.6, 6.0, 1.2), DUCT, 0.0],
+		# Columns of the frame in the open south part: bearing (rules 2a).
+		[Rect2(-5.0, 5.0, 1.0, 1.0), RoomTemplates.PILLAR, 0.0],
+		[Rect2(4.0, 4.5, 1.0, 1.0), RoomTemplates.PILLAR, 0.0],
+	])
+	_kits(layout, [
+		# The guides' camp by the riser: the immersion chair (the future).
+		[&"dive_seat", Vector2(5.0, -5.8), 0.0],
+		# What the guides dragged out of the ducts: covers that break.
+		[&"junk", Vector2(-7.4, -5.0), 0.0],
+		[&"junk", Vector2(12.2, -0.8), 0.0],
+	])
+	_dress(layout, [
+		# The cable trunk along the far wall, stripped where the chair is plugged in.
+		[&"wall_pipes", Vector2(-6.0, -9.98), 0.0],
+		[&"wall_pipes", Vector2(12.98, -5.5), 90.0],
+		[&"wall_pipes", Vector2(-12.98, 7.0), -90.0],
+		[&"electrical", Vector2(6.8, -9.98), 0.0],
+		# The Housekeeper's eye over the crossing.
+		[&"upravdom_eye", Vector2(-12.98, -1.5), -90.0],
+		[&"wall_notice", Vector2(-0.5, -1.78), 0.0],
+	])
+	layout.decor.append_array([
+		{"kind": "model", "model": "mattress", "at": Vector2(3.2, -7.0), "yaw": 80.0, "height": 0.25},
+		{"kind": "model", "model": "crate_scrap", "at": Vector2(6.6, -7.6), "yaw": 15.0, "height": 0.6},
+		{"kind": "model", "model": "sack", "at": Vector2(-10.6, 1.6), "yaw": 40.0, "height": 0.5},
+		# Dark: a lamp over the camp, one over the crossing, one by the way in.
+		{"kind": "lamp", "at": Vector2(4.6, -6.2), "height": 2.6, "energy": 5.0, "angle": 50.0},
+		{"kind": "lamp", "at": Vector2(-4.0, -0.5), "height": 2.7, "energy": 3.5, "angle": 50.0},
+		{"kind": "lamp", "at": Vector2(1.0, 6.5), "height": 2.7, "energy": 3.5, "angle": 50.0},
+	] as Array[Dictionary])
+	_hazards(layout, [
+		[EnvTarget.KIND_PIPE, Vector2(-13.0, -0.5)],
+		[EnvTarget.KIND_PANEL, Vector2(13.0, -5.0)],
+		[EnvTarget.KIND_BARREL, Vector2(7.0, 1.5)],
+	])
+	_ways(layout, [
+		[Vector2(-9.5, -10.0), EntryPoint.KIND_VENT],
+		# The holes cut into the ducts: the ambush, in the middle of the room.
+		[Vector2(-9.5, -3.4), EntryPoint.KIND_VENT],
+		[Vector2(8.5, -1.2), EntryPoint.KIND_VENT],
+		[Vector2(-13.0, 6.5), EntryPoint.KIND_BREACH],
+		[Vector2(13.0, 4.5), EntryPoint.KIND_BREACH],
+	])
+	layout.floor_patches = [
+		{"rect": Rect2(-12.5, -9.5, 10.0, 4.5), "surface": "concrete"},
+		{"rect": Rect2(-6.0, 0.0, 12.0, 4.0), "surface": "concrete"},
+	] as Array[Dictionary]
+	layout.decals = [
+		# Condensate dripping from the ducts; what came down the riser.
+		{"at": Vector2(-3.5, -2.8), "size": 1.6, "kind": "puddle", "yaw": 20.0},
+		{"at": Vector2(9.0, -6.0), "size": 2.4, "kind": "debris", "yaw": 0.0},
+		{"at": Vector2(-9.0, 5.5), "size": 2.0, "kind": "debris", "yaw": 70.0},
+	] as Array[Dictionary]
+	layout.neon = false
+	return layout
+
+
+## Task 6 (rules §8а.7), the way through the ventilation, «place first»: the
+## technical floor between two floors of flats. Low and close, the mains of the
+## heating and the water run over its floor in rows on their supports, the ways
+## between them. The riser's well by the far wall is open. The ventilation runs
+## up through the middle in a concrete casing - the ambush drops out of it,
+## close to whoever comes in. The main by the west wall burst: steam. The pump
+## room's board on the east wall. The bottom sleeps here by the warm pipes - its
+## beds of rags against them, its washing over the way in; one of them lies in
+## an immersion chair plugged into the house's cable (the future); the
+## Housekeeper's terminal on the wall. Dark: three weak lamps.
+static func _tech_floor() -> RoomLayout:
+	var layout := _base(Vector2(28.0, 18.0), Vector2(0.0, 7.5), [
+		Vector2(-9.0, -7.5), Vector2(3.0, -7.5), Vector2(-8.0, -2.5),
+		Vector2(8.5, -2.5), Vector2(-9.0, 2.5), Vector2(9.5, 2.0),
+	] as Array[Vector2])
+	_things(layout, [
+		# The rows of the mains on their supports, staggered: the ways between.
+		[Rect2(-14.0, -5.5, 10.5, 1.0), MAINS, 0.0],
+		[Rect2(0.0, -5.5, 6.0, 1.0), MAINS, 0.0],
+		[Rect2(-11.5, -0.5, 6.5, 1.0), MAINS, 0.0],
+		[Rect2(5.0, -0.5, 6.5, 1.0), MAINS, 0.0],
+		[Rect2(6.0, 4.0, 8.0, 1.0), MAINS, 0.0],
+		# The casing of the ventilation through the middle.
+		[Rect2(-1.4, -0.6, 2.8, 1.2), DUCT, 0.0],
+	])
+	_kits(layout, [
+		# The beds of the bottom against the warm pipes: covers that break.
+		[&"junk", Vector2(-8.5, 0.9), 180.0],
+		[&"junk", Vector2(9.0, 3.6), 0.0],
+		# The immersion chair plugged into the cable (the future).
+		[&"dive_seat", Vector2(-9.5, 6.5), 0.0],
+	])
+	_dress(layout, [
+		[&"wall_pipes", Vector2(-13.98, -7.5), -90.0],
+		[&"wall_pipes", Vector2(-1.0, -8.98), 0.0],
+		[&"electrical", Vector2(13.98, 1.8), 90.0],
+		# The Housekeeper's terminal by the pump room's door.
+		[&"upravdom_terminal", Vector2(13.98, -6.0), 90.0],
+		[&"wall_neon", Vector2(-13.98, 5.0), -90.0],
+	])
+	layout.decor.append_array([
+		{"kind": "laundry", "from": Vector2(-5.0, 4.5), "to": Vector2(3.0, 5.0), "height": 1.9},
+		{"kind": "model", "model": "mattress", "at": Vector2(-3.0, -3.0), "yaw": 5.0, "height": 0.25},
+		{"kind": "model", "model": "bucket", "at": Vector2(-12.0, -3.2), "yaw": 0.0, "height": 0.4},
+		# Dark: a lamp over the chair, one in the middle, one by the pump room.
+		{"kind": "lamp", "at": Vector2(-9.5, 5.5), "height": 2.4, "energy": 4.0, "angle": 50.0},
+		{"kind": "lamp", "at": Vector2(2.5, -2.5), "height": 2.4, "energy": 3.5, "angle": 50.0},
+		{"kind": "lamp", "at": Vector2(11.0, -4.0), "height": 2.4, "energy": 4.0, "angle": 50.0},
+	] as Array[Dictionary])
+	_hazards(layout, [
+		[EnvTarget.KIND_PIPE, Vector2(-14.0, -7.5)],
+		[EnvTarget.KIND_PANEL, Vector2(14.0, 1.8)],
+		[EnvTarget.KIND_BARREL, Vector2(-6.5, 6.0)],
+	])
+	_ways(layout, [
+		[Vector2(-8.5, -9.0), EntryPoint.KIND_VENT],
+		# Out of the casing in the middle: the ambush.
+		[Vector2(0.0, 0.6), EntryPoint.KIND_VENT],
+		[Vector2(-14.0, 2.5), EntryPoint.KIND_BREACH],
+		[Vector2(14.0, -2.5), EntryPoint.KIND_DOOR],
+	])
+	layout.floor_patches = [
+		{"rect": Rect2(-13.5, -8.5, 12.0, 3.0), "surface": "concrete"},
+		{"rect": Rect2(2.0, 1.0, 10.0, 3.0), "surface": "concrete"},
+	] as Array[Dictionary]
+	layout.decals = [
+		# The water of the burst main.
+		{"at": Vector2(-11.0, -7.0), "size": 2.6, "kind": "puddle", "yaw": 0.0},
+		{"at": Vector2(4.0, -3.0), "size": 1.4, "kind": "puddle", "yaw": 40.0},
+		{"at": Vector2(9.5, 6.5), "size": 2.0, "kind": "debris", "yaw": 30.0},
+	] as Array[Dictionary]
+	layout.neon = false
 	return layout
 
 
