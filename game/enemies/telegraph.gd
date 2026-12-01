@@ -80,6 +80,14 @@ func show_polygon(points: PackedVector3Array, alpha: float = ALPHA_ZONE) -> void
 	visible = true
 
 
+## Several round zones at once (the boss's puddles, §7а): [centre, radius] each.
+func show_circles(circles: Array, alpha: float = ALPHA_ZONE) -> void:
+	_shape.clear_surfaces()
+	for circle: Array in circles:
+		_add_zone(circle_points(circle[0], float(circle[1])), alpha)
+	visible = true
+
+
 ## Straight strip from `from` to `to`.
 func show_line(from: Vector3, to: Vector3, width: float, alpha: float) -> void:
 	show_lines(PackedVector3Array([from]), PackedVector3Array([to]), width, alpha)

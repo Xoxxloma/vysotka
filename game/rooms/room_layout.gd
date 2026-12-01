@@ -64,6 +64,9 @@ const BREAK_BEARING := &"bearing"
 ## The obstacles broken in this room (Arena.break_obstacle): in nobody's way.
 ## Not saved: a room built again has them whole.
 var broken: Array[bool] = []
+## Walls that stand for a while (the boss's grate, §7а): in everybody's way
+## while they are here. Not saved.
+var blocks: Array[Rect2] = []
 @export var floor_patches: Array[Dictionary] = []
 @export var decals: Array[Dictionary] = []
 @export var decor: Array[Dictionary] = []
@@ -155,6 +158,9 @@ func is_free(point: Vector2, radius: float) -> bool:
 			return false
 	if has_shaft() and shaft.grow(radius).has_point(point):
 		return false
+	for block in blocks:
+		if block.grow(radius).has_point(point):
+			return false
 	for hatch in hatches:
 		if hatch.grow(radius).has_point(point):
 			return false
