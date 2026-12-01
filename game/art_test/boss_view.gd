@@ -82,7 +82,8 @@ const VIEWS := [
 	{"distance": 6.0, "pitch": 50.0, "focus": Vector3(-0.5, 1.2, 0.0), "name": "ближе"},
 	{"distance": 3.6, "pitch": 28.0, "focus": Vector3(0.0, 2.45, 0.0), "name": "голова крупно"},
 	{"distance": 24.0, "pitch": 55.0, "focus": Vector3.ZERO, "name": "как в игре"},
-	{"distance": 1.8, "pitch": 35.0, "focus": Vector3.ZERO, "name": "рука крупно", "hand": true},
+	{"distance": 1.8, "pitch": 35.0, "focus": Vector3.ZERO, "name": "правая рука", "hand": HAND},
+	{"distance": 1.8, "pitch": 35.0, "focus": Vector3.ZERO, "name": "левая рука", "hand": "mixamorig_LeftHand"},
 ]
 
 ## The drum turned over whatever the animation does with the head: about the
@@ -105,12 +106,16 @@ class ViewDrumTurn:
 		skeleton.set_bone_global_pose(bone, Transform3D(turn * pose.basis, centre + turn * (pose.origin - centre)))
 
 
-## The fingers bent into fists over whatever the animation does with them.
+## The fingers set into fists whatever the animation does with them: the
+## library moves bend the fingers their own way (up to 90 degrees), a bend on
+## top of theirs broke the fingers through the palm. Each joint is its rest
+## turned by the fist's bend.
 class ViewFists:
 	extends SkeletonModifier3D
-	## bone -> the axis to bend about, in the bone's own space; bone -> degrees
+	## bone -> the axis to bend about, in the bone's own space; bone -> degrees; bone -> its rest turn
 	var axes: Dictionary = {}
 	var degrees: Dictionary = {}
+	var rests: Dictionary = {}
 
 	func _process_modification() -> void:
 		var skeleton := get_skeleton()
@@ -118,7 +123,7 @@ class ViewFists:
 			return
 		for bone: int in axes:
 			var bend := Quaternion(axes[bone], deg_to_rad(degrees[bone]))
-			skeleton.set_bone_pose_rotation(bone, skeleton.get_bone_pose_rotation(bone) * bend)
+			skeleton.set_bone_pose_rotation(bone, (rests[bone] as Quaternion) * bend)
 
 
 ## Both upper arms a little away from the body, about the body's forward axis.
@@ -245,7 +250,7 @@ func _build_world() -> void:
 	_caption = _label(layer, Vector2(30.0, 24.0), 44)
 	_subcaption = _label(layer, Vector2(32.0, 84.0), 28)
 	var help := _label(layer, Vector2(32.0, 0.0), 20)
-	help.text = "Пробел — пауза · → — следующий шаг · C — камера: ближе / голова крупно / как в игре / рука крупно · S — замедление ×4 · Esc — выход"
+	help.text = "Пробел — пауза · → — следующий шаг · C — камера: ближе / голова крупно / как в игре / правая рука / левая рука · S — замедление ×4 · Esc — выход"
 	help.anchor_top = 1.0
 	help.anchor_bottom = 1.0
 	help.offset_top = -44.0
@@ -266,8 +271,8 @@ func _place_camera() -> void:
 	var distance: float = view["distance"]
 	var pitch := deg_to_rad(float(view["pitch"]))
 	var focus: Vector3 = view["focus"]
-	if view.get("hand", false) and _skeleton != null:
-		focus = _attach(HAND).global_position
+	if view.has("hand") and _skeleton != null:
+		focus = _attach(String(view["hand"])).global_position
 	_camera.position = focus + Vector3(0.0, sin(pitch), cos(pitch)) * distance
 	_camera.look_at(focus, Vector3.UP)
 
@@ -377,6 +382,7 @@ func _build_fists() -> void:
 					continue
 				fists.axes[bone] = (_skeleton.get_bone_global_rest(bone).basis.inverse() * axis).normalized()
 				fists.degrees[bone] = FIST[finger][joint]
+				fists.rests[bone] = _skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()
 	_skeleton.add_child(fists)
 
 
@@ -675,7 +681,7 @@ func _next_step() -> void:
 	_step_time = 0.0
 	var step := _steps[_step]
 	if not _shots_dir.is_empty():
-		_view = 1 if step["kind"] != "move" else (3 if step.get("dangle", false) or step["text"] == "покой" else 0)
+		_view = 1 if step["kind"] != "move" else (4 if step["text"] == "покой" else (3 if step.get("dangle", false) or step["text"] == "тяжёлый шаг" else 0))
 		_place_camera()
 	_shot_times = (step.get("shots", []) as Array).duplicate()
 	var face: StringName = step["face"]
@@ -726,7 +732,7 @@ func _process(delta: float) -> void:
 	if _dangling == &"" and _in_hand == &"keys":
 		_hold(&"keys", false)
 	_dangle()
-	if VIEWS[_view].get("hand", false):
+	if VIEWS[_view].has("hand"):
 		_place_camera()
 	# a move's frames are shares of its length; a switch's and the finale's are seconds
 	if not _shot_times.is_empty():
