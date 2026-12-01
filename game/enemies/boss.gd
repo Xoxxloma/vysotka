@@ -968,9 +968,10 @@ func _strike(blow: StringName) -> void:
 
 # --- the cook -------------------------------------------------------------------
 
-## Her walk now: a share of the hero's (§7а.3), by her persona.
+## Her walk now: a share of the hero's (§7а.3), by her persona - of his base
+## walk (task 8): «Тяга Кораблева» speeds him up, not her.
 func _walk_speed() -> float:
-	var hero := Tuning.f(&"player/speed", 7.0)
+	var hero := Tuning.base(&"player/speed", 7.0)
 	match persona:
 		COOK:
 			return tune(&"boss/cook/speed") * hero

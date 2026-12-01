@@ -60,6 +60,8 @@ const SIGN_PIXEL := 0.008
 ## and smaller.
 const SIGN_LONG_WIDTH := 10.0
 const SIGN_LONG_FONT_SIZE := 36
+## The no-break space a dash on a sign keeps to its word with.
+const NBSP := " "
 const COLOR_FRAME := Color(0.3, 0.32, 0.4)
 ## Neutral, as everything in a room that is not a character or a danger: the
 ## sign says where a door leads; the rest is told by green, never by a signal colour.
@@ -79,6 +81,8 @@ var _pushed: float = 0.0
 var _panel: MeshInstance3D
 var _panel_material: StandardMaterial3D
 var _label: Label3D
+## The sign's words as open() got them (the label shows them with no-break spaces).
+var _text: String = ""
 var _trigger: Area3D
 
 
@@ -93,7 +97,9 @@ func open(p_kind: StringName, label: String) -> void:
 	kind = p_kind
 	_open = true
 	_pushed = 0.0
-	_label.text = label
+	_text = label
+	# A dash keeps to the word before it (the long hints of §8б.18 wrap on a narrow sign).
+	_label.text = label.replace(" — ", NBSP + "— ")
 	var long := label.contains("\n")
 	_label.font_size = SIGN_LONG_FONT_SIZE if long else SIGN_FONT_SIZE
 	_label.width = (SIGN_LONG_WIDTH if long else SIGN_WIDTH) / SIGN_PIXEL
@@ -115,7 +121,7 @@ func is_path() -> bool:
 
 
 func get_label() -> String:
-	return _label.text if _open else ""
+	return _text if _open else ""
 
 
 ## The point on the floor in front of the door: where to walk to go through it.

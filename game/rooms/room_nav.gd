@@ -64,6 +64,13 @@ func open(rect: Rect2) -> void:
 		other.open(rect)
 
 
+## The walkable point nearest `point` (x = world X, y = world Z): the centre of
+## the nearest open cell; `point` itself when there is none.
+func nearest_open(point: Vector2) -> Vector2:
+	var cell := _nearest_open_cell(_to_cell(point))
+	return _cell_centre(cell) if cell.x >= 0 else point
+
+
 ## True when an agent can walk the straight segment between two world points.
 func is_walkable_line(from: Vector3, to: Vector3) -> bool:
 	return _segment_free(_flat(from), _flat(to))

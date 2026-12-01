@@ -52,6 +52,18 @@ const TUNING: Dictionary[StringName, float] = {
 	## Rules §8а.6: scrap on the stairs, the numbers of the rewards in the vents.
 	&"path/stairs_scrap": 1.5,
 	&"path/vent_rewards": 0.7,
+	## Rules §8б.17: the scrap of a cleared fighting room by its type (no path multiplies it).
+	&"reward/scrap_skirmish": 5.0,
+	&"reward/scrap_fight": 10.0,
+	&"reward/scrap_horde": 15.0,
+	&"reward/scrap_elite": 20.0,
+}
+## Rules §8б.17: the knob of the scrap of each fighting type.
+const SCRAP_KEYS: Dictionary[StringName, StringName] = {
+	TierPlan.SKIRMISH: &"reward/scrap_skirmish",
+	TierPlan.FIGHT: &"reward/scrap_fight",
+	TierPlan.HORDE: &"reward/scrap_horde",
+	TierPlan.ELITE: &"reward/scrap_elite",
 }
 ## The modifiers of the run's rewards are this source's (Tuning.remove_modifiers at a new run).
 const SOURCE := &"tier_rewards"
@@ -73,6 +85,11 @@ static func register() -> void:
 static func rewards_on(preset: int) -> bool:
 	return tuned(&"run/rewards") >= 0.5 and roundi(TierPlan.tuned(&"run/structure")) == 1 \
 			and (preset == DrumPresets.STEP_3 or preset == DrumPresets.REVOLVER)
+
+
+## Rules §8б.17: the scrap of a cleared room of `type`; 0 for a rest and the boss.
+static func scrap_for(type: StringName) -> int:
+	return maxi(roundi(tuned(SCRAP_KEYS[type])), 0) if SCRAP_KEYS.has(type) else 0
 
 
 ## How many things a choice after a room of `type` on `path` has: 0 for none.

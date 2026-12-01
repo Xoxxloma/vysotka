@@ -35,7 +35,12 @@
 ##     "installed"/"scrap"/"not_picked", chamber, replaced (a module or "empty"),
 ##     from_hammer (-1: a drum fired at random), pick_sec, screen_sec}],
 ##     detail ("arson@2<wave+1; ...")}, climb {bought "module"/"hp"/"none",
-##     price, scrap_before, module}, boss {fight_sec (-1: not won), fight_sec_so_far,
+##     price, scrap_before, module}, choices (task 8, rules §8б.24) {upgrades,
+##     augments (taken), screen_sec_mean, detail ("upgrade:karepin@3; ..."), items
+##     [{kind, room, type, offered, taken, chamber, replaced, screen_sec}]},
+##     fists_at_boss {damage, tempo, product} (the upgrades' factors at her door),
+##     forks [... change ("+1 skirmish", "fight>elite": what the path did, §8б.18)],
+##     boss {fight_sec (-1: not won), fight_sec_so_far,
 ##     damage_by_persona {cook, cleaner, concierge}, hits_by_persona {same},
 ##     switches, first_persona; rules §7а.11 (task 7): phase_sec {"1", "2", "3"},
 ##     phase_reached, turns [{who, damage, phase}], turn_damage {by persona: her
@@ -195,6 +200,8 @@ static func tier_summary(tier: Dictionary) -> Dictionary:
 			"detail": "; ".join(detail),
 		},
 		"climb": climb,
+		"choices": _choices(tier.get("choices", [])),
+		"fists_at_boss": tier.get("fists_at_boss", {}),
 		"boss": {
 			"fight_sec": _round(float(boss.get("fight_sec", -1.0))),
 			"fight_sec_so_far": _round(float(boss.get("fight_sec_so_far", boss.get("fight_sec", -1.0)))),
@@ -213,6 +220,28 @@ static func tier_summary(tier: Dictionary) -> Dictionary:
 			"attempt": int(boss.get("attempt", 0)),
 			"won_on_attempt": int(boss.get("won_on_attempt", 0)),
 		},
+	}
+
+
+## Rules §8б.24 (task 8): the choices of the tier - how many upgrades and
+## augmentations were taken, the screens' mean seconds, and a line of them
+## ("upgrade:karepin@3; augment:lunge@5>2", taken@room>chamber; "-" none taken).
+static func _choices(items: Array) -> Dictionary:
+	var counts := {"upgrade": 0, "augment": 0}
+	var screen_sec: Array[float] = []
+	var detail := PackedStringArray()
+	for item: Dictionary in items:
+		var kind := str(item.get("kind", ""))
+		var taken := str(item.get("taken", ""))
+		if taken != "" and counts.has(kind):
+			counts[kind] += 1
+		if float(item.get("screen_sec", -1.0)) >= 0.0:
+			screen_sec.append(float(item["screen_sec"]))
+		var chamber := int(item.get("chamber", 0))
+		detail.append("%s:%s@%d%s" % [kind, taken if taken != "" else "-", int(item.get("room", 0)), ">%d" % chamber if chamber > 0 else ""])
+	return {
+		"upgrades": counts["upgrade"], "augments": counts["augment"],
+		"screen_sec_mean": _mean(screen_sec), "detail": "; ".join(detail), "items": items,
 	}
 
 

@@ -98,6 +98,19 @@ def tier_columns(tier: dict, death: dict) -> dict:
     row["boss_hastened"] = boss.get("hastened", 0)
     row["boss_attempt"] = boss.get("attempt", 0)
     row["boss_won_on_attempt"] = boss.get("won_on_attempt", 0)
+    # Rules 8b.24 (task 8): the choices of the tier, what each path did at its
+    # fork, the fists' factors from the upgrades at the boss's door.
+    choices = tier.get("choices") or {}
+    row["upgrades_taken"] = choices.get("upgrades", 0)
+    row["augments_taken"] = choices.get("augments", 0)
+    row["choice_screen_sec_mean"] = choices.get("screen_sec_mean", -1)
+    row["choices_detail"] = choices.get("detail", "")
+    row["forks_changes"] = " ".join(
+        f"{f.get('taken', '')}:{f.get('change', '') or '-'}" for f in tier.get("forks") or [] if f.get("taken"))
+    fists = tier.get("fists_at_boss") or {}
+    row["fists_at_boss_damage"] = fists.get("damage", "")
+    row["fists_at_boss_tempo"] = fists.get("tempo", "")
+    row["fists_at_boss_product"] = fists.get("product", "")
     return row
 
 

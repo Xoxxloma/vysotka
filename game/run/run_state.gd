@@ -30,6 +30,12 @@ var drum_cut: float = 0.0
 var max_hp: float = 0.0
 ## Modules picked up and carried to the rest before the boss (rules §8а.11).
 var carried: Array[StringName] = []
+## Rules §8б (task 8): the upgrades taken (id -> times), the fighting rooms of
+## the tier cleared (an upgrade after every second), the augmentations of the
+## elites taken (their containers opened, «В ЛОМ» too: §8б.7).
+var upgrades: Dictionary[StringName, int] = {}
+var fighting_cleared: int = 0
+var augments_taken: int = 0
 
 
 static func start(p_seed: int) -> RunState:

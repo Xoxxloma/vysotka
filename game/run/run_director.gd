@@ -44,9 +44,18 @@ signal rewards_offered(kinds: Array[StringName], amounts: Array[float])
 ## Somebody asked for a new run: the scene that owns the run reloads itself with
 ## `run_seed` (0: a seed of its own choice).
 signal restart_requested(run_seed: int)
+## Task 8 (rules §8б.13): the player took an upgrade lying in the room and the
+## game stands still - the choice of these (up to three). Answer with take_upgrade(id).
+signal upgrade_offered(ids: Array[StringName])
+## The upgrade taken out of the choice of `offered` (the playtest record, §8б.24).
+signal upgrade_taken(id: StringName, offered: Array[StringName])
+## Rules §8б.18: the path taken at a fork changed the run after it - `change`
+## as TierPlan.edit_text writes it ("+2 skirmish", "fight>elite"; "" for nothing).
+signal path_edited(path: StringName, change: String)
 
 ## PREPARE (task 6, §8а.14а): the screen before the climb, before the first room.
-enum State { IDLE, FIGHT, CLEARED, INSTALL, DEAD, VICTORY, PREPARE }
+## CHOOSE (task 8, §8б.13): a screen of cards, the game standing still.
+enum State { IDLE, FIGHT, CLEARED, INSTALL, DEAD, VICTORY, PREPARE, CHOOSE }
 
 const CREEP := &"creep"
 const BRUTE := &"brute"
@@ -78,6 +87,21 @@ const STREAM_TIER := 4
 ## The boss's own choices of her personalities (Boss.seed_with, game-developer2).
 const STREAM_BOSS := 5
 const STREAM_DRUM := 10
+## Task 8: the choices of the upgrades of a room, one stream each (the first at
+## this, the second at this + 1...).
+const STREAM_UPGRADE := 20
+## The director is in this group: the pause menu asks it what the run has taken (§8б.22).
+const GROUP := &"run_director"
+const CAPTION_UPGRADE := "УЛУЧШЕНИЕ: «%s»"
+## Two upgrades of one room (R-42) stand this far apart, m.
+const UPGRADE_APART := 3.2
+## Where an upgrade is looked for (upgrade_spot): this far around the centre, on
+## a grid of this step, with this much free floor south of it (the camera's side), m.
+const UPGRADE_SEARCH := 8.0
+const UPGRADE_STEP := 0.5
+const UPGRADE_SEEN := 2.5
+## Free floor around the upgrade itself: an agent of the nav (RoomNav.agent_radius), m.
+const UPGRADE_CLEAR := 0.45
 ## Task 6: the boss of the tier (game-developer2); while it is not there, the
 ## last room is an elite brute with its retinue.
 const BOSS := &"boss"
@@ -139,14 +163,29 @@ var _offered: ModulePickup
 var _state_before_install: State = State.FIGHT
 ## The things of the room's choice (rules §8а.9).
 var _rewards: Array[RewardPickup] = []
+## Task 8 (rules §8б.13): the upgrades lying in the room, the one whose choice is
+## open and what it offers, the choices drawn in this room so far, and the elites
+## of the room past the augmentations of the tier (each an upgrade more, §8б.10).
+var _upgrade_pickups: Array[UpgradePickup] = []
+var _choosing: UpgradePickup
+var _upgrade_offer: Array[StringName] = []
+var _upgrades_drawn: int = 0
+var _bonus_upgrades: int = 0
+## «Нанорем»: the fight's seconds of the kills not yet counted out.
+var _kill_times: Array[float] = []
+## Rules §8б.19: what each way out of the fork open now does (TierPlan.plan_fork).
+var _fork_edits: Dictionary = {}
+var _fists: Fists
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	# Register every key now so the debug HUD lists them from the first frame.
 	for key in TUNING:
 		_tuned(key)
 	TierPlan.register()
 	TierRewards.register()
+	Upgrades.register()
 	Events.player_died.connect(_on_player_died)
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.boss_fell.connect(_on_boss_fell)
@@ -154,8 +193,10 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	# A scene reload in the middle of an install must not leave the next scene frozen.
-	if state == State.INSTALL:
+	if state == State.INSTALL or state == State.CHOOSE:
 		get_tree().paused = false
+	# The run's upgrades go with it: the knobs as they were for whatever comes next.
+	Upgrades.clear()
 
 
 func _physics_process(delta: float) -> void:
@@ -175,6 +216,10 @@ func setup(
 	_enemy_scenes = DEFAULT_SCENES.duplicate()
 	_enemy_scenes.merge(enemy_scenes, true)
 	_waves.cleared.connect(_on_room_cleared)
+	# «Рекуператор» (§8б.16): a swing of the fists that touched anyone.
+	_fists = player.get_node_or_null(^"WeaponMount/Fists") as Fists if player != null else null
+	if _fists != null and not _fists.swing_resolved.is_connected(_on_swing_resolved):
+		_fists.swing_resolved.connect(_on_swing_resolved)
 
 
 ## Gives the run its drum: the director starts it with the run, tells it when
@@ -187,9 +232,13 @@ func bind_drum(controller: DrumController) -> void:
 ## Starts a new run in the first room of `start_level` (0: the level of `run/start_level`).
 func begin(run_seed: int, start_level: int = 0) -> void:
 	run = RunState.start(run_seed)
-	# A new run: the lasting rewards of the one before are gone (rules §8а.9).
+	# A new run: the lasting rewards of the one before are gone (rules §8а.9),
+	# and its upgrades (§8б.14).
 	_clear_reward_modifiers()
+	Upgrades.clear()
 	_drop_rewards()
+	_drop_upgrades()
+	_fork_edits = {}
 	var level := start_level if start_level > 0 else roundi(_tuned(&"run/start_level"))
 	run.level = clampi(level, 1, LevelTable.level_count())
 	if is_tier():
@@ -239,7 +288,12 @@ func buy_module() -> bool:
 		return false
 	var price := _price(&"meta/module_price")
 	var before := MetaStore.scrap()
-	var id := tier_module(run.rng(STREAM_TIER + 3))
+	# Rules §8б.17: an active augmentation of the pool of §8б.8, but the wave (the
+	# drum starts with it).
+	var exclude: Array[StringName] = []
+	if rewards_on():
+		exclude.append(&"wave")
+	var id := tier_module(run.rng(STREAM_TIER + 3), exclude)
 	if id == ModuleDb.NONE:
 		return false
 	MetaStore.add_scrap(-price)
@@ -290,6 +344,15 @@ func _after_shop() -> void:
 ## True when the run is the tier of task 6 (`run/structure` 1, rules §8а).
 func is_tier() -> bool:
 	return roundi(TierPlan.tuned(&"run/structure")) == 1
+
+
+## True when the rewards of rules §8б hold for this run (task 8): a tier, the
+## drum preset of the run «Шаг 3» or «Наган 4А», `run/rewards` 1.
+func rewards_on() -> bool:
+	if run == null or run.tier == null:
+		return false
+	var preset := _drum.preset() if _drum != null else DrumPresets.of(Tuning.f(&"drum/preset", DrumController.TUNING[&"drum/preset"]))
+	return TierRewards.rewards_on(preset)
 
 
 ## The type of the room in progress in a tier (TierPlan.*); empty on the old levels.
@@ -530,7 +593,10 @@ func _on_room_cleared() -> void:
 		if room_type() == TierPlan.BOSS:
 			_win_tier()
 			return
-		_offer_rewards()
+		if rewards_on():
+			_tier_room_rewards()
+		else:
+			_offer_rewards()
 		_open_doors()
 		return
 	if run.level >= LevelTable.level_count() and run.room >= LevelTable.room_count():
@@ -564,8 +630,13 @@ func _open_doors() -> void:
 		elif run.tier.rooms[run.room - 1]["fork_after"] and doors.size() >= 2:
 			kinds = fork_paths(doors.size())
 			labels = []
+			_fork_edits = {}
+			if rewards_on():
+				# Rules §8б.19: what each path does to the run after the fork first,
+				# then the hints - each promises only that.
+				_fork_edits = run.tier.plan_fork(run.room, kinds, run.rng(STREAM_TIER + 6), roundi(Tuning.f(&"aug/per_tier", 2.0)))
 			for path in kinds:
-				labels.append(TierPlan.HINTS[path])
+				labels.append(TierPlan.hint_8b(_fork_edits[path]) if _fork_edits.has(path) else TierPlan.HINTS[path])
 	elif LevelTable.is_choice_room(run.room + 1) and has_drum() and doors.size() >= 2:
 		var relief := Tuning.f(RELIEF_KEY, Psychosis.DEFAULTS[RELIEF_KEY])
 		kinds = [Door.KIND_REST, Door.KIND_FIGHT]
@@ -587,10 +658,17 @@ func _on_door_entered(kind: StringName) -> void:
 	Events.door_taken.emit(kind)
 	_drop_pickups()
 	_drop_rewards()
+	_drop_upgrades()
 	if run.tier != null:
 		if TierPlan.PATHS.has(kind):
 			run.path = kind
 			Events.path_chosen.emit(kind)
+			if _fork_edits.has(kind):
+				# Rules §8б.18: the path changes the run up to the next fork.
+				var before: Array[Dictionary] = run.tier.rooms.duplicate(true)
+				run.tier.apply_edit(_fork_edits[kind])
+				path_edited.emit(kind, TierPlan.edit_text(_fork_edits[kind], before))
+		_fork_edits = {}
 		run.room += 1
 		_start_room.call_deferred(true)
 		return
@@ -617,9 +695,10 @@ func carried_modules() -> Array[StringName]:
 
 
 ## The module of a dead elite of the tier: one of TIER_MODULES that neither the
-## drum, nor the floor of this room, nor the hero's hands have; NONE when none is left.
-func tier_module(rng: RandomNumberGenerator) -> StringName:
-	var taken: Array[StringName] = []
+## drum, nor the floor of this room, nor the hero's hands have, nor `exclude`;
+## NONE when none is left.
+func tier_module(rng: RandomNumberGenerator, exclude: Array[StringName] = []) -> StringName:
+	var taken: Array[StringName] = exclude.duplicate()
 	if _drum != null:
 		taken.append_array(_drum.drum.module_ids())
 	for lying in get_pickups():
@@ -709,6 +788,10 @@ func fork_paths(places: int) -> Array[StringName]:
 func _start_tier_room() -> void:
 	# What the room before left lying is gone with it.
 	_drop_rewards()
+	_drop_upgrades()
+	_upgrades_drawn = 0
+	_bonus_upgrades = 0
+	_kill_times.clear()
 	var slot: Dictionary = run.tier.rooms[run.room - 1]
 	var type: StringName = slot["type"]
 	var rng := run.rng(STREAM_TIER)
@@ -776,8 +859,9 @@ func _start_tier_room() -> void:
 		"tier_room": run.room,
 		"tier_rooms": run.tier.size(),
 		"second_half": second,
-		# Rules §8а.16: the next room's type is known (a fork chooses its place, not its type).
-		"next_type": run.tier.type_of(run.room + 1),
+		# Rules §8а.16: the next room's type is known (a fork chooses its place, not
+		# its type); with §8б a fork's path may change it (§8б.18): not said there.
+		"next_type": &"" if slot["fork_after"] and rewards_on() else run.tier.type_of(run.room + 1),
 	}
 	_loot_rng = run.rng(STREAM_LOOT)
 	Events.tier_room_started.emit(_room_info.duplicate())
@@ -975,6 +1059,202 @@ func _drop_rewards() -> void:
 	_rewards.clear()
 
 
+# --- the rewards of rules §8б (task 8) ---------------------------------------------
+
+## A fighting room of the tier is cleared (§8б.17): its scrap (reward/scrap_*),
+## an upgrade after every second (§8б.13), one more for each elite of the room
+## past the augmentations of the tier (§8б.10, R-42: two choices then).
+func _tier_room_rewards() -> void:
+	var type := room_type()
+	if not TierPlan.FIGHTING.has(type):
+		return
+	run.fighting_cleared += 1
+	var scrap := TierRewards.scrap_for(type)
+	if scrap > 0:
+		_give(TierRewards.SCRAP, scrap)
+	var every := maxi(roundi(Upgrades.tuned(&"reward/upgrade_every")), 1)
+	_lay_upgrades((1 if run.fighting_cleared % every == 0 else 0) + _bonus_upgrades)
+	_bonus_upgrades = 0
+
+
+## The upgrades lying in the room now.
+func get_upgrade_pickups() -> Array[UpgradePickup]:
+	var out: Array[UpgradePickup] = []
+	for pickup in _upgrade_pickups:
+		if is_instance_valid(pickup):
+			out.append(pickup)
+	return out
+
+
+## The choice open now (CHOOSE); empty outside it.
+func offered_upgrades() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if state == State.CHOOSE:
+		out.append_array(_upgrade_offer)
+	return out
+
+
+## The upgrades the run has taken: id -> times.
+func taken_upgrades() -> Dictionary[StringName, int]:
+	var out: Dictionary[StringName, int] = {}
+	if run != null:
+		out.merge(run.upgrades)
+	return out
+
+
+## What the run has taken, for the pause menu (§8б.22): a line per kind, empty when nothing.
+func taken_text() -> String:
+	var upgrades := Upgrades.list_text(taken_upgrades())
+	return "Улучшения: " + upgrades if not upgrades.is_empty() else ""
+
+
+## Puts the choice open now to `id`: the upgrade on the knobs, the game goes on.
+## False (nothing changes) outside the choice and for an upgrade not on offer.
+func take_upgrade(id: StringName) -> bool:
+	if state != State.CHOOSE or not _upgrade_offer.has(id):
+		return false
+	var offered := _upgrade_offer.duplicate()
+	run.upgrades[id] = int(run.upgrades.get(id, 0)) + 1
+	# On player/max_hp: the hero follows it and heals by the gain (the serum's
+	# +25), then the serum's own heal.
+	Upgrades.apply(run.upgrades)
+	match id:
+		Upgrades.SERUM:
+			_heal(Upgrades.tuned(&"upgrade/serum_heal"))
+		Upgrades.NOBRAKES:
+			_add_psychosis_flat(Upgrades.tuned(&"upgrade/nobrakes_psychosis"))
+	_upgrade_offer.clear()
+	if is_instance_valid(_choosing):
+		_upgrade_pickups.erase(_choosing)
+		_choosing.queue_free()
+	_choosing = null
+	Events.caption_requested.emit(CAPTION_UPGRADE % Upgrades.TITLES.get(id, String(id)), CAPTION_KIND)
+	upgrade_taken.emit(id, offered)
+	get_tree().paused = false
+	_set_state(State.CLEARED)
+	return true
+
+
+## Lays `count` upgrades at the free point of the room nearest its centre
+## (§8б.13): the centre may be a kitchen's island or a bearing cover.
+func _lay_upgrades(count: int) -> void:
+	for index in count:
+		var aim := Vector2((float(index) - float(count - 1) * 0.5) * UPGRADE_APART, 0.0)
+		var at := upgrade_spot(aim)
+		var pickup := UpgradePickup.new()
+		pickup.name = "Upgrade%d" % index
+		pickup.position = Vector3(at.x, 0.0, at.y)
+		_arena.add_child(pickup)
+		pickup.taken.connect(_on_upgrade_pickup_taken)
+		_upgrade_pickups.append(pickup)
+
+
+## Where an upgrade aimed at `aim` (the room's centre) lies (§8б.13): the free
+## point nearest it that the camera sees - no wall or cover in the way south of
+## it, where the camera looks from (the centre of a kitchen is its partition: the
+## point north of it was hidden behind it); without one, the free point of the nav
+## nearest it.
+func upgrade_spot(aim: Vector2) -> Vector2:
+	var layout := _arena.layout
+	if layout == null:
+		return aim
+	var best := Vector2.INF
+	var steps := roundi(UPGRADE_SEARCH / UPGRADE_STEP)
+	for row in range(-steps, steps + 1):
+		for column in range(-steps, steps + 1):
+			var point := aim + Vector2(column, row) * UPGRADE_STEP
+			if not layout.is_free(point, UPGRADE_CLEAR) or not _seen(layout, point):
+				continue
+			var nearer := point.distance_squared_to(aim) < best.distance_squared_to(aim) - 0.0001
+			var as_near := absf(point.distance_squared_to(aim) - best.distance_squared_to(aim)) <= 0.0001 and point.y > best.y
+			if best == Vector2.INF or nearer or as_near:
+				best = point
+	if best != Vector2.INF:
+		return best
+	return _arena.nav.nearest_open(aim) if _arena.nav != null else aim
+
+
+## True when nothing stands between `point` and the camera: free floor every
+## UPGRADE_STEP for UPGRADE_SEEN south of it (a wall's height hides about 2 m behind it).
+static func _seen(layout: RoomLayout, point: Vector2) -> bool:
+	var steps := roundi(UPGRADE_SEEN / UPGRADE_STEP)
+	for step in range(1, steps + 1):
+		if not layout.is_free(point + Vector2(0.0, UPGRADE_STEP * step), 0.3):
+			return false
+	return true
+
+
+## E by an upgrade in a cleared room: the choice of three, the game standing still.
+func _on_upgrade_pickup_taken(pickup: UpgradePickup) -> void:
+	if state != State.CLEARED or not _upgrade_pickups.has(pickup):
+		return
+	var ids := Upgrades.draw(run.upgrades, run.rng(STREAM_UPGRADE + _upgrades_drawn))
+	_upgrades_drawn += 1
+	if ids.is_empty():
+		_upgrade_pickups.erase(pickup)
+		pickup.queue_free()
+		return
+	_choosing = pickup
+	_upgrade_offer = ids
+	_set_state(State.CHOOSE)
+	get_tree().paused = true
+	upgrade_offered.emit(ids.duplicate())
+
+
+## The player leaves the room: the upgrades not taken are gone.
+func _drop_upgrades() -> void:
+	for pickup in get_upgrade_pickups():
+		pickup.queue_free()
+	_upgrade_pickups.clear()
+	_choosing = null
+	_upgrade_offer.clear()
+
+
+## An augmentation of an elite opened (taken or «В ЛОМ», §8б.7): the first
+## aug/per_tier of the tier are augmentations, the elites after them upgrades.
+func count_augment_taken() -> void:
+	if run != null:
+		run.augments_taken += 1
+
+
+## True when an elite dying now gives an augmentation (§8б.7): fewer taken than aug/per_tier.
+func augment_due() -> bool:
+	return run != null and run.augments_taken < roundi(Tuning.f(&"aug/per_tier", 2.0))
+
+
+## Psychosis + `amount` as it is (no psychosis/gain_scale): «Без тормозов».
+func _add_psychosis_flat(amount: float) -> void:
+	if _drum == null or not _drum.has_method(&"add_psychosis"):
+		return
+	if _drum.get_method_argument_count(&"add_psychosis") >= 2:
+		_drum.call(&"add_psychosis", amount, false)
+	else:
+		_drum.call(&"add_psychosis", amount)
+
+
+## «Рекуператор» (§8б.15-16): a swing that touched anyone cuts the drum's
+## recharge, never so that it is ready sooner than reward/drum_cooldown_min after the shot.
+func _on_swing_resolved(hits: int, _kills: int) -> void:
+	if hits <= 0 or run == null or int(run.upgrades.get(Upgrades.RECUPERATOR, 0)) <= 0:
+		return
+	if _drum != null and _drum.has_method(&"cut_cooldown"):
+		_drum.call(&"cut_cooldown", Upgrades.tuned(&"upgrade/recuperator"), TierRewards.tuned(&"reward/drum_cooldown_min"))
+
+
+## «Нанорем» (§8б.16): upgrade/nanorem_kills kills within upgrade/nanorem_sec
+## of the fight - heal upgrade/nanorem_heal, and the count begins again.
+func _count_kill_for_nanorem() -> void:
+	if int(run.upgrades.get(Upgrades.NANOREM, 0)) <= 0:
+		return
+	_kill_times.append(elapsed)
+	var window := Upgrades.tuned(&"upgrade/nanorem_sec")
+	while not _kill_times.is_empty() and elapsed - _kill_times[0] > window + 0.0001:
+		_kill_times.pop_front()
+	if _kill_times.size() >= maxi(roundi(Upgrades.tuned(&"upgrade/nanorem_kills")), 1):
+		_kill_times.clear()
+		_heal(Upgrades.tuned(&"upgrade/nanorem_heal"))
+
+
 ## Elites of the tier not killed yet: alive in the room, and one in every elite room ahead.
 func _tier_elites_ahead() -> int:
 	var count := 0
@@ -1025,6 +1305,21 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 	if state != State.FIGHT or run == null:
 		return
 	run.kills += 1
+	_count_kill_for_nanorem()
+	if rewards_on() and is_instance_valid(enemy) and enemy.get(&"is_elite") is bool and enemy.get(&"is_elite"):
+		# Rules §8б.7, §8б.10: the first elites of the tier give an augmentation,
+		# the ones after them an upgrade when the room is cleared.
+		if augment_due():
+			_elite_drop(enemy, hit)
+		else:
+			_bonus_upgrades += 1
+		return
+	_roll_loot(enemy, hit)
+
+
+## What an elite whose augmentation is due drops (§8б.7). Till the containers of
+## the augmentations (game-developer2) - its module, as §8а.10 had it.
+func _elite_drop(enemy: Node3D, hit: HitInfo) -> void:
 	_roll_loot(enemy, hit)
 
 
@@ -1085,6 +1380,9 @@ func _on_picked(pickup: ModulePickup) -> void:
 		_offered = pickup
 		run.carried = [pickup.module_id] as Array[StringName]
 		Events.module_picked.emit(pickup.module_id)
+		if rewards_on():
+			# §8б.7: an elite's augmentation opened counts, whatever becomes of it.
+			count_augment_taken()
 		_offer_install(State.CLEARED)
 		return
 	if run.install_used:

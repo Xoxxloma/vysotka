@@ -51,6 +51,7 @@ const QUIT_YES := "Выйти"
 const QUIT_NO := "Остаться"
 const QUIT_KEYS := "Enter — выйти        Esc — остаться"
 const FONT_TEXT := 24
+const TAKEN_WIDTH := 900.0
 ## The knobs of the drum the controls hint follows; their defaults live in DrumController.
 const ENABLED_KEY := &"drum/enabled"
 const MODE_KEY := &"drum/mode"
@@ -61,6 +62,8 @@ var quits_game: bool = true
 var _dim: ColorRect
 var _menu: VBoxContainer
 var _text: Label
+## The upgrades the run has taken (§8б.22); hidden when none.
+var _taken: Label
 var _quit_button: Button
 var _question: VBoxContainer
 var _session: Label
@@ -95,6 +98,12 @@ func _ready() -> void:
 	centre.add_child(_menu)
 	_text = _label("Text", "", FONT_TEXT)
 	_menu.add_child(_text)
+	# Task 8 (rules §8б.22): what the run has taken.
+	_taken = _label("Taken", "", UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
+	_taken.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_taken.custom_minimum_size.x = TAKEN_WIDTH
+	_taken.visible = false
+	_menu.add_child(_taken)
 	_quit_button = _button("QuitButton", QUIT_BUTTON, ask_quit)
 	_quit_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_menu.add_child(_quit_button)
@@ -192,6 +201,7 @@ func set_paused(paused: bool) -> void:
 		_frozen_before = get_tree().paused
 		_refresh_text()
 		_refresh_session()
+		_refresh_taken()
 	_show_question(false)
 	_dim.visible = paused
 	get_tree().paused = paused or _frozen_before
@@ -266,6 +276,20 @@ func _refresh_text() -> void:
 	var drum_on := Tuning.f(ENABLED_KEY, DrumController.TUNING[ENABLED_KEY]) > 0.5
 	var revolver := Tuning.f(MODE_KEY, DrumController.TUNING[MODE_KEY]) > 0.5
 	_text.text = controls_text(drum_on, drum_on and revolver, _gamepad)
+
+
+## What the run has taken, as its director says (RunDirector.taken_text); hidden when nothing.
+func get_taken_text() -> String:
+	return _taken.text if _taken.visible else ""
+
+
+func _refresh_taken() -> void:
+	var text := ""
+	var director := get_tree().get_first_node_in_group(&"run_director")
+	if director != null and director.has_method(&"taken_text"):
+		text = str(director.call(&"taken_text"))
+	_taken.text = text
+	_taken.visible = not text.is_empty()
 
 
 ## The host's line: label, session, how long it has been going. Empty hides it.

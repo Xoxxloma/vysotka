@@ -36,6 +36,24 @@ const HINTS: Dictionary[StringName, String] = {
 	VENT: "Вентиляция: тесно, засады, быстро",
 	FLATS: "Квартиры: опасности, чаще награды",
 }
+## Rules §8б.18-19 (task 8, after the critic): the hints with the rewards of §8б -
+## each promises only what its path does to the run after the fork.
+const HINT_STAIRS_8B := "Лестница: больше боёв — больше улучшений и лома"
+const HINT_VENT_8B := "Вентиляция: быстро, мало боёв, меньше наград"
+const HINT_VENT_NOTHING := "Вентиляция: тесно, засады"
+const HINT_FLATS_AUGMENT := "Квартиры: лишняя элитка — аугментация, но опасности"
+const HINT_FLATS_UPGRADE := "Квартиры: лишняя элитка — улучшение, но опасности"
+const HINT_FLATS_NOTHING := "Квартиры: опасности"
+## What a path does to the run after a fork (§8б.18): adds skirmishes (the stairs),
+## takes one out or turns a fight into one (the vents), turns a skirmish or a
+## fight into an elite room (the flats); nothing.
+const EDIT_ADD := &"add"
+const EDIT_REMOVE := &"remove"
+const EDIT_SIMPLIFY := &"simplify"
+const EDIT_ELITE := &"elite"
+const EDIT_NONE := &"none"
+## §8б.18: the stairs add skirmishes till the run has this many fighting rooms (one at least).
+const STAIRS_FIGHTING := 3
 ## The types as the room line names them (rules §8а.16).
 const TITLES: Dictionary[StringName, String] = {
 	SKIRMISH: "стычка", FIGHT: "бой", HORDE: "накат", ELITE: "элитка",
@@ -165,6 +183,138 @@ func size() -> int:
 
 func type_of(room: int) -> StringName:
 	return rooms[room - 1]["type"] if room >= 1 and room <= rooms.size() else &""
+
+
+# --- the paths of rules §8б.18-19 (task 8) -------------------------------------------
+
+## The run after the fork behind room `after` (from 1): the indices (from 0) of
+## its rooms, up to the room of the next fork, or up to the rest before the boss.
+func segment(after: int) -> Array[int]:
+	var out: Array[int] = []
+	for index in range(after, rooms.size()):
+		var type: StringName = rooms[index]["type"]
+		if type == REST_BOSS or type == BOSS:
+			break
+		out.append(index)
+		if rooms[index]["fork_after"]:
+			break
+	return out
+
+
+## What each of `paths` would do to the run after the fork behind room `after`
+## (§8б.18-19): path -> {path, edit (EDIT_*), index (the room it adds before,
+## takes out or turns; -1 for none), count (skirmishes added), augment (the
+## flats' elite gives an augmentation: fewer than `augments` elites before it)}.
+## The fork builds them first and writes the hints from them, so a hint
+## promises only what its path does. `rng` picks the rooms.
+func plan_fork(after: int, paths: Array[StringName], rng: RandomNumberGenerator, augments: int = 2) -> Dictionary:
+	var out := {}
+	for path in paths:
+		out[path] = _edit_of(after, path, rng, augments)
+	return out
+
+
+## The hint over the way out of `edit`'s path (plan_fork).
+static func hint_8b(edit: Dictionary) -> String:
+	match edit.get("path", &""):
+		STAIRS:
+			return HINT_STAIRS_8B
+		VENT:
+			return HINT_VENT_NOTHING if edit.get("edit", EDIT_NONE) == EDIT_NONE else HINT_VENT_8B
+		FLATS:
+			if edit.get("edit", EDIT_NONE) == EDIT_NONE:
+				return HINT_FLATS_NOTHING
+			return HINT_FLATS_AUGMENT if edit.get("augment", false) else HINT_FLATS_UPGRADE
+	return ""
+
+
+## Does `edit` (plan_fork) to the rooms: the plan of the tier changes from the fork on.
+func apply_edit(edit: Dictionary) -> void:
+	var index: int = edit.get("index", -1)
+	if index < 0 or index >= rooms.size():
+		return
+	match edit.get("edit", EDIT_NONE):
+		EDIT_ADD:
+			for i in int(edit.get("count", 0)):
+				rooms.insert(index, {"type": SKIRMISH, "second_half": rooms[index]["second_half"], "fork_after": false, "ordinal": 0, "by_path": String(edit["path"])})
+		EDIT_REMOVE:
+			if rooms[index]["fork_after"] and index > 0:
+				rooms[index - 1]["fork_after"] = true
+			rooms.remove_at(index)
+		EDIT_SIMPLIFY:
+			rooms[index]["type"] = SKIRMISH
+			rooms[index]["by_path"] = String(edit["path"])
+		EDIT_ELITE:
+			rooms[index]["type"] = ELITE
+			rooms[index]["by_path"] = String(edit["path"])
+
+
+## A short line of what `edit` did, for the record: "+2 skirmish", "-skirmish",
+## "fight>skirmish", "fight>elite", "" for nothing.
+static func edit_text(edit: Dictionary, rooms_before: Array[Dictionary]) -> String:
+	var index: int = edit.get("index", -1)
+	var type := String(rooms_before[index]["type"]) if index >= 0 and index < rooms_before.size() else ""
+	match edit.get("edit", EDIT_NONE):
+		EDIT_ADD:
+			return "+%d skirmish" % int(edit.get("count", 0))
+		EDIT_REMOVE:
+			return "-" + type
+		EDIT_SIMPLIFY:
+			return type + ">skirmish"
+		EDIT_ELITE:
+			return type + ">elite"
+	return ""
+
+
+func _edit_of(after: int, path: StringName, rng: RandomNumberGenerator, augments: int) -> Dictionary:
+	var edit := {"path": path, "edit": EDIT_NONE, "index": -1, "count": 0, "augment": false}
+	var run := segment(after)
+	if run.is_empty():
+		return edit
+	var fighting := run.filter(func(index: int) -> bool: return FIGHTING.has(rooms[index]["type"]))
+	match path:
+		STAIRS:
+			# Skirmishes till 3 fighting rooms, one at least; before a room of the
+			# run (never past its last: the fork after it stays where it is).
+			edit["edit"] = EDIT_ADD
+			edit["count"] = maxi(STAIRS_FIGHTING - fighting.size(), 1)
+			edit["index"] = run[rng.randi_range(0, run.size() - 1)]
+		VENT:
+			# A skirmish out while a fighting room is left, never two elites brought together.
+			var out := fighting.filter(func(index: int) -> bool:
+				return rooms[index]["type"] == SKIRMISH and fighting.size() > 1 and not _elites_around(index, true))
+			if not out.is_empty():
+				edit["edit"] = EDIT_REMOVE
+				edit["index"] = out[rng.randi_range(0, out.size() - 1)]
+			else:
+				# No skirmish to take out (R-41): a fight becomes one.
+				var fights := fighting.filter(func(index: int) -> bool: return rooms[index]["type"] == FIGHT)
+				if not fights.is_empty():
+					edit["edit"] = EDIT_SIMPLIFY
+					edit["index"] = fights[rng.randi_range(0, fights.size() - 1)]
+		FLATS:
+			# A skirmish or a fight next to no elite room (§8а.3 first), the rooms on
+			# both sides of the fork counted.
+			var turn := fighting.filter(func(index: int) -> bool:
+				return (rooms[index]["type"] == SKIRMISH or rooms[index]["type"] == FIGHT) and not _elites_around(index, false))
+			if not turn.is_empty():
+				var index: int = turn[rng.randi_range(0, turn.size() - 1)]
+				edit["edit"] = EDIT_ELITE
+				edit["index"] = index
+				var before := 0
+				for other in index:
+					if rooms[other]["type"] == ELITE:
+						before += 1
+				edit["augment"] = before < augments
+	return edit
+
+
+## True when an elite room stands next to room `index`; `removed`: as if `index`
+## were taken out (its two neighbours would meet).
+func _elites_around(index: int, removed: bool) -> bool:
+	var before: bool = index > 0 and rooms[index - 1]["type"] == ELITE
+	var after: bool = index + 1 < rooms.size() and rooms[index + 1]["type"] == ELITE
+	return (before and after) if removed else (before or after)
 
 
 ## The fighting rooms in an order the rules allow: not an elite or the horde

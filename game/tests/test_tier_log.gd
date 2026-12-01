@@ -49,15 +49,19 @@ func cleanup() -> void:
 		Tuning.set_value(key, TierPlan.TUNING[key])
 	DirAccess.remove_absolute(META)
 	MetaStore.path = ""
+	Tuning.set_value(&"drum/preset", 1.0)
+	Upgrades.clear()
 
 
 ## `shop_scrap` 0 or more: the screen before the climb, with that much scrap.
-func _build(shop_scrap: int = -1) -> void:
+## `preset` 3 or 4: the rewards of §8б (task 8).
+func _build(shop_scrap: int = -1, preset: int = 1) -> void:
 	MetaStore.path = META
 	DirAccess.remove_absolute(META)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.set_value(&"drum/preset", 1.0)
+	Tuning.set_value(&"drum/preset", float(preset))
+	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	# No screen before the climb (§8а.14а): the run starts in room 1.
 	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	if shop_scrap >= 0:
@@ -386,6 +390,66 @@ func test_her_last_turn_once_and_a_turn_in_the_phase_it_began() -> bool:
 	return true
 
 
+## Rules §8б.24 (task 8): every choice - an upgrade here: what was offered, what
+## was taken, the screen's seconds, the room (to set the rooms before and after
+## it side by side); what the path taken at a fork did; the fists' factors from
+## the upgrades at the boss's door. And the record's summary of them.
+func test_the_record_of_the_choices_of_8b() -> bool:
+	await _build(-1, DrumPresets.STEP_3)
+	check(_director.rewards_on(), "control: §8б")
+	_director.run.fighting_cleared = 1
+	await _enter(TierPlan.FIGHT)
+	await _clear()
+	var pickups := _director.get_upgrade_pickups()
+	check_eq(pickups.size(), 1, "control: an upgrade lies")
+	if pickups.is_empty():
+		return true
+	pickups[0].taken.emit(pickups[0])
+	await physics_frames(1)
+	var offered := _director.offered_upgrades()
+	OS.delay_msec(200)
+	_director.take_upgrade(offered[0])
+	await physics_frames(1)
+	var room := _director.run.room
+	var choices: Array = _log.snapshot()["tier"].get("choices", [])
+	check_eq(choices.size(), 1, "§8б.24 one choice")
+	if choices.size() == 1:
+		var item: Dictionary = choices[0]
+		var names: Array[String] = []
+		for id in offered:
+			names.append(String(id))
+		check_eq([item["kind"], item["offered"], item["taken"], int(item["room"]), item["type"]], ["upgrade", names, String(offered[0]), room, "fight"], "what was offered, taken, in which room")
+		check(float(item["screen_sec"]) >= 0.15, "the screen's seconds: %s" % item["screen_sec"])
+	# A fork: what the path taken did to the run after it.
+	var plan := _director.run.tier
+	var fork: int = plan.forks()[0]
+	_director.run.room = fork
+	_director.call(&"_start_tier_room")
+	await physics_frames(3)
+	await _clear()
+	var edits: Dictionary = _director.get(&"_fork_edits")
+	var taken: StringName = edits.keys()[0] if not edits.is_empty() else &""
+	var expected := TierPlan.edit_text(edits.get(taken, {}), plan.rooms.duplicate(true))
+	for door in _arena.get_doors():
+		if door.is_open() and door.kind == taken:
+			door.entered.emit(taken)
+	await physics_frames(3)
+	var forks: Array = _log.snapshot()["tier"].get("forks", [])
+	check(not forks.is_empty() and forks[-1]["taken"] == String(taken), "control: the fork taken: %s" % [forks])
+	if not forks.is_empty():
+		check_eq(forks[-1].get("change", "?"), expected, "§8б.18 what %s did" % taken)
+	# The boss's door: the fists' factors from the upgrades (§8б.15).
+	_director.run.upgrades = {Upgrades.KAREPIN: 2, Upgrades.REFLEX: 1, Upgrades.SYNAPSE: 1} as Dictionary[StringName, int]
+	await _enter(TierPlan.BOSS)
+	var fists: Dictionary = _log.snapshot()["tier"].get("fists_at_boss", {})
+	check_eq(fists, {"damage": 1.3, "tempo": 1.2, "product": 1.56}, "§8б.24 at her door: «Карепин» ×2, «Рефлекс» ×1")
+	var summary: Dictionary = PlaytestExport.summary(_log.snapshot())["tier"]
+	check_eq(int(summary["choices"]["upgrades"]), 1, "the record: one upgrade taken")
+	check_eq(summary["choices"]["detail"], "upgrade:%s@%d" % [offered[0], room], "the record's line of the choices")
+	check_eq(summary["fists_at_boss"], fists, "and the fists at her door")
+	return true
+
+
 func test_a_death_says_its_room_type_and_wave() -> bool:
 	await _build()
 	await _enter(TierPlan.FIGHT)
@@ -420,6 +484,9 @@ func test_the_csv_tool_has_the_tier_s_columns() -> bool:
 				"turns": [{"who": "cook", "damage": 300.0, "phase": 1}], "turn_damage": {"cook": 300.0, "cleaner": 0.0, "concierge": 0.0},
 				"damage_by_attack": {"boil": 12.0, "knife": 5.0}, "shield": {"raised": 2, "wave": 1, "thrown": 1, "change": 0},
 				"windows": {"opened": 6, "used": 4, "hits": 9}, "hastened": 2, "attempt": 3, "won_on_attempt": 3},
+			"forks": [{"room": 2, "offered": ["stairs", "flats"], "taken": "flats", "change": "fight>elite"}],
+			"choices": {"upgrades": 2, "augments": 1, "screen_sec_mean": 6.5, "detail": "upgrade:karepin@3; augment:lunge@4>2"},
+			"fists_at_boss": {"damage": 1.3, "tempo": 1.2, "product": 1.56},
 		},
 	}
 	var file := FileAccess.open(folder.path_join("playtest_test.json"), FileAccess.WRITE)
@@ -434,10 +501,13 @@ func test_the_csv_tool_has_the_tier_s_columns() -> bool:
 	for column: String in ["tier_time_sec", "forks_taken", "rewards_offered", "rewards_taken", "scrap_run", "scrap_meta", "modules_dropped", "modules_installed", "modules_scrapped", "modules_not_picked", "pick_sec_mean", "screen_sec_mean", "first_install_room", "modules_detail", "climb_bought", "climb_scrap_before", "climb_module", "death_tier_room", "death_tier_type", "death_wave", "boss_fight_sec", "boss_switches", "boss_damage_cook",
 			"boss_phase1_sec", "boss_phase3_sec", "boss_phase_reached", "boss_turn_damage_cook", "boss_turns", "boss_damage_by_attack",
 			"boss_shield_raised", "boss_shield_wave", "boss_shield_thrown", "boss_shield_change", "boss_windows", "boss_windows_used",
-			"boss_window_hits", "boss_hastened", "boss_attempt", "boss_won_on_attempt"]:
+			"boss_window_hits", "boss_hastened", "boss_attempt", "boss_won_on_attempt",
+			"upgrades_taken", "augments_taken", "choice_screen_sec_mean", "choices_detail", "forks_changes",
+			"fists_at_boss_damage", "fists_at_boss_tempo", "fists_at_boss_product"]:
 		check(_header(runs).has(column), "the runs' table: %s" % column)
 	check(runs.contains("vent>flats") and runs.contains("arson@2<wave+1"), "with the values")
 	check(runs.contains("boil:12.0 knife:5.0") and runs.contains("cook:300.0"), "the boss's with theirs")
+	check(runs.contains("upgrade:karepin@3; augment:lunge@4>2") and runs.contains("flats:fight>elite") and runs.contains("1.56"), "§8б.24 the choices', the forks' and the fists' values")
 	for column: String in ["tier_type", "path", "place_path", "misfire_share"]:
 		check(_header(rooms).has(column), "the rooms' table: %s" % column)
 	return true

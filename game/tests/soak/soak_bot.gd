@@ -157,6 +157,8 @@ var _env_kills_total: int = 0
 var _falls: int = 0
 var _shots_total: int = 0
 var _pickups_total: int = 0
+## Rules §8б.13: the upgrades the bot took (the first card each time).
+var _upgrades_taken: int = 0
 ## Instance id of a brute -> game seconds it has been telegraphing its slam.
 var _telegraphs: Dictionary[int, float] = {}
 ## The one winding creep the bot steps up to and punches this tick; null: none (_danger).
@@ -266,9 +268,10 @@ func run(
 	if _failures.is_empty() and not seeds.is_empty() and _doors_total.get(Door.KIND_NEXT, 0) == 0:
 		_failures.append("no door was walked through")
 	if _failures.is_empty():
-		print("SOAK DONE healed=%d raw=%d runs_won=%d rooms=%d punches=%d dashes=%d shots=%d grabs=%d throws=%d shaft_kills=%d env_kills=%d pickups=%d rests=%d restarts=%d" % [
+		print("SOAK DONE healed=%d raw=%d runs_won=%d rooms=%d punches=%d dashes=%d shots=%d grabs=%d throws=%d shaft_kills=%d env_kills=%d pickups=%d rests=%d restarts=%d upgrades=%d" % [
 			seeds.size(), raw_seeds.size(), _runs_won, _rooms_total, _punches, _dashes, _shots_total,
 			_grabs_total, _throws_total, _shaft_kills_total, _env_kills_total, _pickups_total, _doors_total.get(Door.KIND_REST, 0), _restarts,
+			_upgrades_taken,
 		])
 		return true
 	for failure in _failures:
@@ -429,6 +432,13 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 				# Before the climb (rules §8а.14а): the gate's bot buys nothing.
 				_release_all()
 				director.skip_shop()
+			RunDirector.State.CHOOSE:
+				# Rules §8б.13: the choice of an upgrade - the first card.
+				_release_all()
+				var offered := director.offered_upgrades()
+				if not offered.is_empty():
+					director.take_upgrade(offered[0])
+					_upgrades_taken += 1
 			RunDirector.State.VICTORY:
 				rooms_done += 1
 				outcome = "victory"
@@ -598,7 +608,10 @@ func _leave(frame: int, player: Node3D, arena: Arena, director: RunDirector, run
 	_set_action(&"dash", false)
 	_set_action(&"drum_fire", false)
 	_set_action(&"grab", false)
-	var pickups := director.get_pickups()
+	var pickups: Array[Node3D] = []
+	pickups.append_array(director.get_pickups())
+	# Rules §8б.13: the upgrades lying in the room, after the modules.
+	pickups.append_array(director.get_upgrade_pickups())
 	if not pickups.is_empty():
 		var pickup := pickups[0]
 		var to_pickup := _flat(pickup.global_position - player.global_position)

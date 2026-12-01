@@ -64,6 +64,8 @@ const NO_LABEL := "без метки"
 const END_PAD_DELAY_FRAMES := 36
 ## The controls hint stays on the screen through this many rooms of a run.
 const HINT_ROOMS := 2
+## Rules §8б.13: the heading of the upgrades' cards.
+const UPGRADE_TITLE := "УЛУЧШЕНИЕ"
 
 ## The caption of a session switch for the run that the switch starts: the
 ## scene is reloaded in between. Empty when there is none.
@@ -80,6 +82,8 @@ var install_screen: InstallScreen
 var module_choice: ModuleChoiceScreen
 ## Task 6 (rules §8а.14а): the screen before the climb.
 var before_climb: BeforeClimbScreen
+## Task 8 (rules §8б.13, §8б.21): the screen of cards - the upgrades' choice here.
+var cards: CardChoiceScreen
 var end_screen: EndScreen
 
 var _director: RunDirector
@@ -111,6 +115,10 @@ func _ready() -> void:
 	add_child(module_choice)
 	before_climb = BeforeClimbScreen.new()
 	add_child(before_climb)
+	cards = CardChoiceScreen.new()
+	cards.name = "CardChoiceScreen"
+	add_child(cards)
+	cards.chosen.connect(_on_card_chosen)
 	end_screen = EndScreen.new()
 	end_screen.name = "EndScreen"
 	add_child(end_screen)
@@ -133,6 +141,8 @@ func bind(director: RunDirector) -> void:
 	install_screen.bind(director)
 	module_choice.bind(director)
 	before_climb.bind(director)
+	director.upgrade_offered.connect(_on_upgrade_offered)
+	director.state_changed.connect(_on_director_state_changed)
 	var player := get_tree().get_first_node_in_group(&"player")
 	if player != null:
 		bind_player(player)
@@ -362,6 +372,26 @@ func _refresh_carried() -> void:
 
 func _on_wave_started(index: int, total: int) -> void:
 	hud.set_wave(index, total)
+
+
+## Rules §8б.13: the choice of an upgrade - its cards.
+func _on_upgrade_offered(ids: Array[StringName]) -> void:
+	var shown: Array[Dictionary] = []
+	for id in ids:
+		shown.append(Upgrades.card(id))
+	cards.open(UPGRADE_TITLE, shown)
+
+
+## A card chosen: the upgrade, when the director's choice is about it.
+func _on_card_chosen(_index: int, id: StringName) -> void:
+	if _director != null and _director.offered_upgrades().has(id):
+		_director.take_upgrade(id)
+
+
+## The choice answered past the screen (the gate's bot, a restart): it closes too.
+func _on_director_state_changed(state: RunDirector.State) -> void:
+	if cards.is_open() and state != RunDirector.State.CHOOSE:
+		cards.close()
 
 
 ## True while the hint belongs on the screen: the first HINT_ROOMS rooms of the run.

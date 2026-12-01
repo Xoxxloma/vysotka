@@ -257,6 +257,9 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	_connect_director(&"rewards_offered", _on_rewards_offered)
 	_connect_director(&"module_choice_offered", _on_module_choice_offered)
 	_connect_director(&"climb_bought", _on_climb_bought)
+	_connect_director(&"upgrade_offered", _on_upgrade_offered)
+	_connect_director(&"upgrade_taken", _on_upgrade_taken)
+	_connect_director(&"path_edited", _on_path_edited)
 	Events.path_chosen.connect(_on_path_chosen)
 	Events.reward_taken.connect(_on_reward_taken)
 	Events.module_picked.connect(_on_module_picked)
@@ -531,6 +534,8 @@ func _on_room_started(info: Dictionary) -> void:
 		if not _tier.is_empty():
 			# The director has counted this fight in the meta file by now.
 			_tier["boss"]["attempt"] = MetaStore.boss_attempts()
+			# Rules §8б.24 (§8б.15): the fists' factors from the upgrades at her door.
+			_tier["fists_at_boss"] = _fists_factors()
 	_room = {
 		"level": _level,
 		"room": _room_number,
@@ -1003,7 +1008,7 @@ func _on_doors_opened(kinds: Array[StringName]) -> void:
 	var offered: Array[String] = []
 	for kind in kinds:
 		offered.append(String(kind))
-	(_tier["forks"] as Array).append({"room": _room_number, "offered": offered, "taken": ""})
+	(_tier["forks"] as Array).append({"room": _room_number, "offered": offered, "taken": "", "change": ""})
 
 
 func _on_path_chosen(path: StringName) -> void:
@@ -1044,6 +1049,52 @@ func _on_reward_taken(reward: StringName, amount: float) -> void:
 	})
 
 
+## Rules §8б.13: the choice of an upgrade opens - what it offers, in which room.
+func _on_upgrade_offered(ids: Array[StringName]) -> void:
+	if _tier.is_empty():
+		return
+	(_tier["choices"] as Array).append(_choice_item("upgrade", ids))
+	_choice_since = _wall_now()
+
+
+## The upgrade taken: the choice's answer and its screen's seconds.
+func _on_upgrade_taken(id: StringName, _offered: Array[StringName]) -> void:
+	var choices: Array = _tier.get("choices", [])
+	for index in range(choices.size() - 1, -1, -1):
+		var item: Dictionary = choices[index]
+		if item["kind"] == "upgrade" and str(item["taken"]) == "":
+			item["taken"] = String(id)
+			item["screen_sec"] = _round(_wall_now() - _choice_since)
+			return
+
+
+## A choice of the tier's record (§8б.24): `kind` "upgrade" or "augment".
+func _choice_item(kind: String, ids: Array[StringName]) -> Dictionary:
+	var offered: Array[String] = []
+	for id in ids:
+		offered.append(String(id))
+	return {
+		"kind": kind, "room": _room_number, "type": str(_room.get("tier_type", "")), "offered": offered,
+		"taken": "", "chamber": 0, "replaced": "", "screen_sec": -1.0,
+	}
+
+
+## Rules §8б.18: what the path taken at the fork did to the run after it.
+func _on_path_edited(_path: StringName, change: String) -> void:
+	var forks: Array = _tier.get("forks", [])
+	if not forks.is_empty():
+		forks[-1]["change"] = change
+
+
+## The fists' damage and tempo factors from the run's upgrades and their product (§8б.15).
+func _fists_factors() -> Dictionary:
+	var taken: Variant = _director.call(&"taken_upgrades") if is_instance_valid(_director) and _director.has_method(&"taken_upgrades") else {}
+	var factors := Upgrades.fists_factors(taken if taken is Dictionary else {})
+	for key: String in factors:
+		factors[key] = _round(factors[key])
+	return factors
+
+
 ## The tier's record, empty: begun by its first room, or by the purchase before
 ## the climb that comes before it.
 func _new_tier() -> Dictionary:
@@ -1053,6 +1104,12 @@ func _new_tier() -> Dictionary:
 		# Rules §8а.11 (the author's review): every module of the tier, its fate.
 		"modules": {"items": [], "first_install_room": 0},
 		"climb": {"bought": "", "price": 0, "scrap_before": 0},
+		# Rules §8б.24 (task 8): every choice of the tier - an upgrade here, an
+		# augmentation (game-developer2) - what was offered, what was taken, into
+		# which chamber, over what, the screen's seconds, the room; and the fists'
+		# factors from the upgrades at the boss's door (§8б.15).
+		"choices": [],
+		"fists_at_boss": {},
 		"boss": {
 			"fight_sec": -1.0, "damage_by_persona": {}, "hits_by_persona": {}, "switches": 0, "first_persona": "",
 			# Rules §7а.11 (task 7): the phases' seconds, her damage by turn, the

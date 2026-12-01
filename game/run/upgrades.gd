@@ -1,0 +1,261 @@
+## The upgrades of a run (rules §8б.13-16, task 8): numbers for the whole run, a
+## choice of three after every second cleared fighting room. Each is laid as
+## modifiers of the knobs (Tuning.add_modifier, source SOURCE), all of them anew
+## from what the run has taken (apply); the run director does the rest - the
+## serum's heal, the psychosis of «Без тормозов», the recuperator, the nanorem.
+## Names and lines: docs/catalog.md («Улучшения»); numbers: knobs upgrade/*.
+##
+## The caps (§8б.15): the fists' damage from upgrades not over reward/punch_max;
+## from a shot to the drum ready not under reward/drum_cooldown_min, whatever
+## cuts it. «Без тормозов» and «Рефлекс Палова» are outside the cap of damage.
+## «Разгон» is not offered while the game has no strong blow (§8б.12).
+class_name Upgrades
+extends RefCounted
+
+const SERUM := &"serum"
+const KAREPIN := &"karepin"
+const SERVO := &"servo"
+const SYNAPSE := &"synapse"
+const REFLEX := &"reflex"
+const THRUST := &"thrust"
+const TUPOLIN := &"tupolin"
+const WINDUP := &"windup"
+const HYDRAULICS := &"hydraulics"
+const TSIATIM := &"tsiatim"
+const RECUPERATOR := &"recuperator"
+const DAMPER := &"damper"
+const NANOREM := &"nanorem"
+const N7 := &"n7"
+const NOBRAKES := &"nobrakes"
+## In the order of the catalog.
+const ALL: Array[StringName] = [
+	SERUM, KAREPIN, SERVO, SYNAPSE, REFLEX, THRUST, TUPOLIN, WINDUP, HYDRAULICS,
+	TSIATIM, RECUPERATOR, DAMPER, NANOREM, N7, NOBRAKES,
+]
+## §8б.12: not offered while there is no strong blow.
+const NOT_OFFERED: Array[StringName] = [WINDUP]
+## How many times a run may take each (the column «Раз»); 0: no limit.
+const TIMES: Dictionary[StringName, int] = {
+	SERUM: 0, KAREPIN: 2, SERVO: 1, SYNAPSE: 2, REFLEX: 2, THRUST: 2, TUPOLIN: 1, WINDUP: 1,
+	HYDRAULICS: 1, TSIATIM: 2, RECUPERATOR: 1, DAMPER: 2, NANOREM: 1, N7: 2, NOBRAKES: 1,
+}
+const TITLES: Dictionary[StringName, String] = {
+	SERUM: "Сыворотка Неверова",
+	KAREPIN: "Карепин",
+	SERVO: "Сервошарнир",
+	SYNAPSE: "Синапс",
+	REFLEX: "Рефлекс Палова",
+	THRUST: "Тяга Кораблева",
+	TUPOLIN: "Туполинский разгон",
+	WINDUP: "Разгон",
+	HYDRAULICS: "Гидравлика",
+	TSIATIM: "Циатим-46",
+	RECUPERATOR: "Рекуператор",
+	DAMPER: "Демпфер",
+	NANOREM: "Нанорем",
+	N7: "Препарат Н-7",
+	NOBRAKES: "Без тормозов",
+}
+const TUNING: Dictionary[StringName, float] = {
+	## §8б.13: an upgrade after every this many cleared fighting rooms.
+	&"reward/upgrade_every": 2.0,
+	&"upgrade/serum_hp": 25.0,
+	&"upgrade/serum_heal": 25.0,
+	## Added to fists/damage_scale.
+	&"upgrade/karepin": 0.15,
+	## fists/range set to this, m.
+	&"upgrade/servo_range": 2.8,
+	&"upgrade/synapse": 1.0,
+	## fists/interval and fists/finisher_recovery divided by this.
+	&"upgrade/reflex": 1.2,
+	&"upgrade/thrust": 1.15,
+	&"upgrade/tupolin": 1.5,
+	## player/knockback_scale times this.
+	&"upgrade/hydraulics": 1.4,
+	&"upgrade/tsiatim": 0.8,
+	## Seconds off the drum's recharge for a swing that touched anyone.
+	&"upgrade/recuperator": 0.3,
+	&"upgrade/damper": 0.85,
+	&"upgrade/nanorem_kills": 5.0,
+	&"upgrade/nanorem_sec": 3.0,
+	&"upgrade/nanorem_heal": 10.0,
+	## psychosis/gain_scale times this.
+	&"upgrade/n7": 0.75,
+	&"upgrade/nobrakes_damage": 1.35,
+	&"upgrade/nobrakes_psychosis": 15.0,
+	&"upgrade/nobrakes_gain": 1.25,
+}
+## The modifiers of the run's upgrades are this source's.
+const SOURCE := &"upgrades"
+## The cards of a choice.
+const CHOICE := 3
+## The knobs of the caps (rules §8а.9, §8б.15), TierRewards'.
+const PUNCH_MAX := &"reward/punch_max"
+const DRUM_MIN := &"reward/drum_cooldown_min"
+const DRUM_KEY := &"drum/cooldown"
+const KNOCKBACK_KEY := &"player/knockback_scale"
+const GAIN_KEY := &"psychosis/gain_scale"
+const EPS := 0.0001
+
+
+static func tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
+static func register() -> void:
+	for key: StringName in TUNING:
+		tuned(key)
+
+
+## The line of `id` on its card, with the numbers of the knobs (the catalog's at their defaults).
+static func line(id: StringName) -> String:
+	match id:
+		SERUM:
+			return "+%d к максимуму здоровья и лечение на %d" % [roundi(tuned(&"upgrade/serum_hp")), roundi(tuned(&"upgrade/serum_heal"))]
+		KAREPIN:
+			return "урон удара +%d%%" % roundi(tuned(&"upgrade/karepin") * 100.0)
+		SERVO:
+			return "дальность удара %s м вместо %s" % [_metres(tuned(&"upgrade/servo_range")), _metres(Tuning.base(&"fists/range", Fists.TUNING[&"fists/range"]))]
+		SYNAPSE:
+			return "+%d заряд рывка" % roundi(tuned(&"upgrade/synapse"))
+		REFLEX:
+			return "скорость атаки +%d%%" % roundi((tuned(&"upgrade/reflex") - 1.0) * 100.0)
+		THRUST:
+			return "скорость бега +%d%%" % roundi((tuned(&"upgrade/thrust") - 1.0) * 100.0)
+		TUPOLIN:
+			return "рывок на половину длиннее"
+		WINDUP:
+			return "подготовка сильного удара на треть быстрее"
+		HYDRAULICS:
+			return "отброшенный враг летит вдвое дальше"
+		TSIATIM:
+			return "перезарядка барабана −%d%%" % roundi((1.0 - tuned(&"upgrade/tsiatim")) * 100.0)
+		RECUPERATOR:
+			return "каждый взмах кулаком, который хоть кого-то задел, сокращает перезарядку барабана на %s с (за взмах, а не за каждого врага)" % _metres(tuned(&"upgrade/recuperator"))
+		DAMPER:
+			return "входящий урон −%d%%" % roundi((1.0 - tuned(&"upgrade/damper")) * 100.0)
+		NANOREM:
+			return "после убийства толпы (%d+ врагов за %d с) — лечение на %d" % [roundi(tuned(&"upgrade/nanorem_kills")), roundi(tuned(&"upgrade/nanorem_sec")), roundi(tuned(&"upgrade/nanorem_heal"))]
+		N7:
+			return "психоз растёт на %d%% медленнее" % roundi((1.0 - tuned(&"upgrade/n7")) * 100.0)
+		NOBRAKES:
+			return "урон +%d%%, но психоз +%d сразу и растёт быстрее" % [roundi((tuned(&"upgrade/nobrakes_damage") - 1.0) * 100.0), roundi(tuned(&"upgrade/nobrakes_psychosis"))]
+	return ""
+
+
+## The card of `id` for CardChoiceScreen.
+static func card(id: StringName) -> Dictionary:
+	return {"id": id, "kind": CardFrame.UPGRADE, "title": TITLES.get(id, String(id)), "line": line(id)}
+
+
+## What a choice may offer now (§8б.14): every upgrade but «Разгон», but those
+## taken as many times as they may be and those at a cap. `taken`: id -> times.
+static func candidates(taken: Dictionary) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id in ALL:
+		if NOT_OFFERED.has(id):
+			continue
+		var times: int = taken.get(id, 0)
+		if TIMES[id] > 0 and times >= TIMES[id]:
+			continue
+		if id == KAREPIN and tuned(&"upgrade/karepin") * float(times) >= TierRewards.tuned(PUNCH_MAX) - EPS:
+			continue
+		if id == TSIATIM and drum_factor(times) * drum_base() <= TierRewards.tuned(DRUM_MIN) + EPS:
+			continue
+		out.append(id)
+	return out
+
+
+## CHOICE different upgrades of candidates(taken), drawn by `rng`; fewer when fewer are left.
+static func draw(taken: Dictionary, rng: RandomNumberGenerator) -> Array[StringName]:
+	var bag := candidates(taken)
+	var out: Array[StringName] = []
+	while out.size() < CHOICE and not bag.is_empty():
+		out.append(bag.pop_at(rng.randi_range(0, bag.size() - 1)))
+	return out
+
+
+## Lays the modifiers of `taken` (id -> times) on the knobs, the ones before gone.
+static func apply(taken: Dictionary) -> void:
+	clear()
+	var times := func(id: StringName) -> int: return int(taken.get(id, 0))
+	var add := func(key: StringName, op: Tuning.Op, value: float) -> void: Tuning.add_modifier(SOURCE, key, op, value)
+	if times.call(SERUM) > 0:
+		add.call(&"player/max_hp", Tuning.Op.ADD, tuned(&"upgrade/serum_hp") * times.call(SERUM))
+	if times.call(KAREPIN) > 0:
+		add.call(&"fists/damage_scale", Tuning.Op.ADD, punch(times.call(KAREPIN)))
+	if times.call(SERVO) > 0:
+		add.call(&"fists/range", Tuning.Op.SET, tuned(&"upgrade/servo_range"))
+	if times.call(SYNAPSE) > 0:
+		add.call(&"player/dash_charges", Tuning.Op.ADD, tuned(&"upgrade/synapse") * times.call(SYNAPSE))
+	if times.call(REFLEX) > 0:
+		var tempo := pow(maxf(tuned(&"upgrade/reflex"), EPS), times.call(REFLEX))
+		add.call(&"fists/interval", Tuning.Op.MUL, 1.0 / tempo)
+		add.call(&"fists/finisher_recovery", Tuning.Op.MUL, 1.0 / tempo)
+	if times.call(THRUST) > 0:
+		add.call(&"player/speed", Tuning.Op.MUL, pow(tuned(&"upgrade/thrust"), times.call(THRUST)))
+	if times.call(TUPOLIN) > 0:
+		add.call(&"player/dash_speed", Tuning.Op.MUL, pow(tuned(&"upgrade/tupolin"), times.call(TUPOLIN)))
+	if times.call(HYDRAULICS) > 0:
+		add.call(KNOCKBACK_KEY, Tuning.Op.MUL, pow(tuned(&"upgrade/hydraulics"), times.call(HYDRAULICS)))
+	if times.call(TSIATIM) > 0:
+		add.call(DRUM_KEY, Tuning.Op.MUL, drum_factor(times.call(TSIATIM)))
+	if times.call(DAMPER) > 0:
+		add.call(&"player/damage_taken_scale", Tuning.Op.MUL, pow(tuned(&"upgrade/damper"), times.call(DAMPER)))
+	var gain := pow(tuned(&"upgrade/n7"), times.call(N7))
+	if times.call(NOBRAKES) > 0:
+		add.call(PlayerDamage.SCALE_KEY, Tuning.Op.MUL, tuned(&"upgrade/nobrakes_damage"))
+		gain *= tuned(&"upgrade/nobrakes_gain")
+	if times.call(N7) > 0 or times.call(NOBRAKES) > 0:
+		add.call(GAIN_KEY, Tuning.Op.MUL, gain)
+
+
+## Takes the run's upgrades off the knobs (a new run).
+static func clear() -> void:
+	Tuning.remove_modifiers(SOURCE)
+
+
+## The fists' damage from `times` «Карепин», a share: never past reward/punch_max (§8б.15).
+static func punch(times: int) -> float:
+	return minf(tuned(&"upgrade/karepin") * float(times), maxf(TierRewards.tuned(PUNCH_MAX), 0.0))
+
+
+## The factor of the drum's recharge from `times` «Циатим-46»: never so far that
+## the recharge comes under reward/drum_cooldown_min (§8б.15).
+static func drum_factor(times: int) -> float:
+	var factor := pow(tuned(&"upgrade/tsiatim"), times)
+	var base := drum_base()
+	if base <= 0.0:
+		return factor
+	return clampf(maxf(factor, TierRewards.tuned(DRUM_MIN) / base), 0.0, 1.0)
+
+
+## The drum's recharge before the upgrades, s.
+static func drum_base() -> float:
+	return Tuning.base(DRUM_KEY, DrumController.TUNING[DRUM_KEY])
+
+
+## The fists from the upgrades of `taken` (§8б.24, at the door of the boss):
+## the damage factor, the tempo factor, and their product.
+static func fists_factors(taken: Dictionary) -> Dictionary:
+	var damage := 1.0 + punch(int(taken.get(KAREPIN, 0)))
+	var tempo := pow(maxf(tuned(&"upgrade/reflex"), EPS), int(taken.get(REFLEX, 0)))
+	return {"damage": damage, "tempo": tempo, "product": damage * tempo}
+
+
+## The upgrades taken, in the catalog's order: «Карепин» ×2 · «Синапс».
+static func list_text(taken: Dictionary) -> String:
+	var parts := PackedStringArray()
+	for id in ALL:
+		var times: int = taken.get(id, 0)
+		if times <= 0:
+			continue
+		parts.append("«%s»%s" % [TITLES[id], " ×%d" % times if times > 1 else ""])
+	return " · ".join(parts)
+
+
+## 2.8 -> "2,8"; 3.0 -> "3" (the catalog writes a decimal comma).
+static func _metres(value: float) -> String:
+	if is_equal_approx(value, roundf(value)):
+		return str(roundi(value))
+	return ("%.1f" % value).replace(".", ",")
