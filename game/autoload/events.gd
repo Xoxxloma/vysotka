@@ -94,6 +94,8 @@ signal module_resolved(module_id: StringName, action: StringName, chamber: int)
 ## Big text in the middle of the screen for a second: `kind` is &"module", &"misfire",
 ## &"glitch", &"skip" or &"info".
 signal caption_requested(text: String, kind: StringName)
+## The same for `seconds` (rules §8б.3: «КАМОРА ВСКРЫТА» for 1.5 s).
+signal caption_requested_for(text: String, kind: StringName, seconds: float)
 ## The player walked through a door: `kind` is &"next", &"fight" or &"rest".
 signal door_taken(kind: StringName)
 ## The player was healed by the run (room cleared, new level), not by a module.

@@ -43,6 +43,8 @@ func _stage(preset: int, with_effects: bool = true) -> void:
 	DrumController.numbers_of = -99
 	# The numbers of the modules as the rules write them: no psychosis bonus on damage.
 	Tuning.add_modifier(&"test_drum_presets", &"psychosis/bonus_max", Tuning.Op.SET, 0.0)
+	# The drums of §3а as they are: not the rewards' drum of task 8 (§8б, the lead).
+	Tuning.add_modifier(&"test_drum_presets", &"run/rewards", Tuning.Op.SET, 0.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.set_aim_override(AHEAD)

@@ -49,6 +49,10 @@ const NUMBERS: Dictionary[StringName, float] = {
 	&"loot/module_chance": 0.0,
 }
 
+## The drum of the rewards (rules §8б.2): the wave in chamber 1, five empty,
+## the cursed one (sealed at the start, §8б.3).
+const REWARDS_CHAMBERS: Array[StringName] = [&"wave", EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, CURSED]
+
 const STEP_1_2: Array[StringName] = [&"wave", &"lunge", &"stun"]
 const STEP_3_UP: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", CURSED]
 const CONCEPT_CHAMBERS: Array[StringName] = [&"wave", &"lunge", EMPTY, &"stun", EMPTY, &"heartburst", CURSED]
@@ -103,6 +107,12 @@ static func highlights(preset: int) -> bool:
 ## The tax of the strong modules (only the concept).
 static func misfires(preset: int) -> bool:
 	return preset == CONCEPT
+
+
+## The rewards of task 8 (rules §8б, `run/rewards`) work with these: the next
+## chamber is seen and there are seven chambers.
+static func takes_rewards(preset: int) -> bool:
+	return preset == STEP_3 or preset == REVOLVER
 
 
 ## The cursed chamber, and with it psychosis (3-6).

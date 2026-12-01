@@ -14,6 +14,7 @@ var _controller: DrumController
 
 func cleanup() -> void:
 	super.cleanup()
+	Tuning.remove_modifiers(&"test_drum_feel")
 	Tuning.set_value(&"drum/preset", 1.0)
 	for key: StringName in DrumArm.TUNING:
 		Tuning.set_value(key, DrumArm.TUNING[key])
@@ -25,6 +26,8 @@ func _stage(preset: int) -> void:
 		Tuning.set_value(key, DrumController.TUNING[key] if DrumController.TUNING.has(key) else Drum.DEFAULTS[key])
 	Tuning.set_value(&"drum/enabled", 1.0)
 	Tuning.set_value(&"drum/preset", float(preset))
+	# The drums of §3а as they are: not the rewards' drum of task 8 (§8б, the lead).
+	Tuning.add_modifier(&"test_drum_feel", &"run/rewards", Tuning.Op.SET, 0.0)
 	# Q-15: the run's preset puts its numbers on the knobs as if it were chosen now.
 	DrumController.numbers_of = -99
 	_player = PLAYER_SCENE.instantiate() as Player

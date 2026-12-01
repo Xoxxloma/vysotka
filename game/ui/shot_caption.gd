@@ -46,6 +46,7 @@ func _ready() -> void:
 	add_child(_label)
 	resized.connect(_layout)
 	Events.caption_requested.connect(show_caption)
+	Events.caption_requested_for.connect(show_caption)
 	_layout()
 
 

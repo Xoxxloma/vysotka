@@ -15,3 +15,8 @@ var strong: bool
 var handmade: bool
 ## One line about the effect for the install screen.
 var text: String
+## A passive augment (rules §8б.1, 11): its effect is on while it is in the
+## drum; a shot from its chamber is a misfire.
+var passive: bool
+## The name on the drum widget's chamber (rules §8б.20); the title when none.
+var short: String

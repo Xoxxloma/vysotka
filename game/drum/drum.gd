@@ -10,6 +10,12 @@
 ## black chamber of the presets: its glitch is `glitch_loaded`). fire_chamber()
 ## fires in order or at random, step() turns the drum one chamber with no shot.
 ## The old calls work on it too (dry_click, spin, chamber_info, forecast).
+##
+## The drum of the rewards (rules §8б, `augments`): its chambers hold augments -
+## an active one (a module), a passive one (ModuleDb.is_passive: a misfire), or
+## nothing; the empty chambers and the sealed cursed one are skipped; a spin
+## lands on any loaded chamber with equal chance; installs go into an empty
+## chamber while there is one.
 class_name Drum
 extends RefCounted
 
@@ -33,6 +39,8 @@ const OUT_STEP := &"step"
 const REASON_EMPTY := "empty"
 const REASON_BLACK_EMPTY := "black_empty"
 const REASON_TAX := "tax"
+## A passive augment's chamber (rules §8б.1).
+const REASON_PASSIVE := "passive"
 
 ## What a chamber holds (`content` of chamber_info()).
 const HOLDS_MODULE := &"module"
@@ -55,6 +63,10 @@ var hammer: int = 0
 var glitch_loaded: bool = false
 ## The peek highlight is off: set by a spin, cleared by the next shot or dry click.
 var highlight_hidden: bool = false
+## The drum of the rewards (rules §8б): see the class note.
+var augments: bool = false
+## Its cursed chamber is sealed (§8б.3): it fires nothing and is skipped.
+var sealed: bool = false
 
 var _modules: Array[StringName] = []
 ## The chambers of a preset drum; empty: the old drum of seven.
@@ -74,6 +86,8 @@ func setup(start_modules: int) -> void:
 	hammer = 0
 	glitch_loaded = false
 	highlight_hidden = false
+	augments = false
+	sealed = false
 	var order := ModuleDb.starter_order()
 	var count := clampi(start_modules, 0, mini(order.size(), STARTER_CHAMBERS.size()))
 	for i in count:
@@ -88,6 +102,15 @@ func setup_chambers(layout: Array[StringName]) -> void:
 	hammer = 0
 	glitch_loaded = false
 	highlight_hidden = false
+	augments = false
+	sealed = false
+
+
+## The drum of the rewards (rules §8б.2-3): `layout`, the cursed chamber sealed.
+func setup_augments(layout: Array[StringName]) -> void:
+	setup_chambers(layout)
+	augments = true
+	sealed = black_chamber() >= 0
 
 
 ## True for a drum laid by a preset.
@@ -111,6 +134,40 @@ func is_empty_chamber(chamber: int) -> bool:
 	return is_preset_drum() and chamber >= 0 and chamber < _layout.size() and _layout[chamber] == DrumPresets.EMPTY
 
 
+## A chamber the hammer jumps over when the empty ones are skipped: an empty
+## one, and the sealed cursed one (§8б.3).
+func is_skipped(chamber: int) -> bool:
+	return is_empty_chamber(chamber) or (sealed and chamber == black_chamber())
+
+
+## The chamber holds a passive augment (rules §8б.1).
+func is_passive_chamber(chamber: int) -> bool:
+	var id := module_at(chamber)
+	return id != ModuleDb.NONE and ModuleDb.is_passive(id)
+
+
+## The chambers a shot can land on when the empty ones are skipped, in order.
+func loaded_chambers() -> Array[int]:
+	var out: Array[int] = []
+	for chamber in chamber_count():
+		if not is_skipped(chamber):
+			out.append(chamber)
+	return out
+
+
+## The chamber the next shot in order fires: the one under the hammer, or with
+## `skip_empty` the first after it not skipped when it is.
+func shot_chamber(skip_empty: bool) -> int:
+	if skip_empty and is_skipped(hammer):
+		return _next_chamber(hammer, true)
+	return hammer
+
+
+## True while the drum has an empty chamber (§8б.9: installs go there first).
+func has_empty() -> bool:
+	return is_preset_drum() and _layout.has(DrumPresets.EMPTY)
+
+
 ## One shot of a preset drum: the chamber under the hammer, which then turns by
 ## one (`random` false), or any chamber (`random`). With `skip_empty` the empty
 ## chambers are never fired: the hammer jumps over them. A module misfires with
@@ -123,23 +180,25 @@ func fire_chamber(random: bool, rng: RandomNumberGenerator, misfire_per_strong: 
 	if random:
 		var choices: Array[int] = []
 		for i in count:
-			if not (skip_empty and is_empty_chamber(i)):
+			if not (skip_empty and is_skipped(i)):
 				choices.append(i)
 		chamber = choices[rng.randi_range(0, choices.size() - 1)] if not choices.is_empty() else hammer
 	else:
-		if skip_empty and is_empty_chamber(chamber):
-			chamber = _next_chamber(chamber, true)
+		chamber = shot_chamber(skip_empty)
 		hammer = _next_chamber(chamber, skip_empty)
 	highlight_hidden = false
 	var result := {"outcome": OUT_MISFIRE, "module": module_at(chamber), "chamber": chamber}
 	if chamber == black_chamber():
-		if glitch_loaded:
+		if glitch_loaded and not sealed:
 			glitch_loaded = false
 			result["outcome"] = OUT_GLITCH
 		else:
 			result["misfire_reason"] = REASON_BLACK_EMPTY
 	elif is_empty_chamber(chamber):
 		result["misfire_reason"] = REASON_EMPTY
+	elif is_passive_chamber(chamber):
+		# A passive augment: its effect is always on, its shot a misfire (§8б.1).
+		result["misfire_reason"] = REASON_PASSIVE
 	else:
 		# One roll per loaded chamber whatever the tax, as fire() does.
 		var roll := rng.randf()
@@ -155,8 +214,8 @@ func fire_chamber(random: bool, rng: RandomNumberGenerator, misfire_per_strong: 
 ## `skip_empty`), nothing fires. Returns {outcome = OUT_STEP, chamber, module,
 ## content}: what was under the hammer.
 func step(skip_empty: bool) -> Dictionary:
-	var info := under_hammer()
-	hammer = _next_chamber(hammer, skip_empty)
+	var info := chamber_info(shot_chamber(skip_empty))
+	hammer = _next_chamber(int(info["chamber"]), skip_empty)
 	highlight_hidden = false
 	return {"outcome": OUT_STEP, "module": info["module"], "chamber": info["chamber"], "content": info["content"]}
 
@@ -208,7 +267,14 @@ func dry_click() -> Dictionary:
 ## Returns {module, chamber, content} of the chamber the hammer left.
 func spin(rng: RandomNumberGenerator) -> Dictionary:
 	var info := under_hammer()
-	hammer = rng.randi_range(0, chamber_count() - 1)
+	if augments:
+		# §8б.5 (the lead): with equal chance among the loaded chambers - the
+		# empty and the sealed ones are not in the draw, so no chamber after a
+		# run of empty ones comes up more often.
+		var loaded := loaded_chambers()
+		hammer = loaded[rng.randi_range(0, loaded.size() - 1)] if not loaded.is_empty() else hammer
+	else:
+		hammer = rng.randi_range(0, chamber_count() - 1)
 	highlight_hidden = true
 	return info
 
@@ -220,6 +286,9 @@ func can_install(chamber: int, id: StringName) -> bool:
 		# Task 6 (rules §8а.12-13): a preset's drum takes a module into any chamber
 		# but the cursed one, in place of what is there; never one it has.
 		if chamber < 0 or chamber >= _layout.size() or _layout[chamber] == DrumPresets.CURSED:
+			return false
+		# §8б.9: while there is an empty chamber, only into an empty one.
+		if augments and has_empty() and not is_empty_chamber(chamber):
 			return false
 		return ModuleDb.has(id) and not _layout.has(id)
 	return chamber >= 0 and chamber < MODULE_CHAMBERS and ModuleDb.has(id) and not _modules.has(id)
@@ -315,7 +384,7 @@ func misfire_tax(misfire_per_strong: float) -> float:
 func chamber_misfire_chance(chamber: int, misfire_per_strong: float) -> float:
 	match chamber_info(chamber)["content"]:
 		HOLDS_MODULE:
-			return misfire_tax(misfire_per_strong)
+			return 1.0 if is_passive_chamber(chamber) else misfire_tax(misfire_per_strong)
 		HOLDS_GLITCH:
 			return 0.0
 	return 1.0
@@ -366,15 +435,15 @@ func _advance() -> void:
 	hammer = (hammer + 1) % chamber_count()
 
 
-## The chamber after `chamber`, over the empty ones with `skip_empty` (a drum of
-## nothing but empty chambers stays where it is).
+## The chamber after `chamber`, over the skipped ones (is_skipped) with
+## `skip_empty` (a drum of nothing but skipped chambers stays where it is).
 func _next_chamber(chamber: int, skip_empty: bool) -> int:
 	var count := chamber_count()
 	var next := (chamber + 1) % count
 	if not skip_empty:
 		return next
 	for i in count:
-		if not is_empty_chamber(next):
+		if not is_skipped(next):
 			return next
 		next = (next + 1) % count
 	return chamber
