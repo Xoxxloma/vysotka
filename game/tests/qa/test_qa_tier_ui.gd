@@ -74,12 +74,8 @@ func test_the_room_line_the_fork_hints_and_the_carried_modules() -> bool:
 		if int(director.state) == int((RunDirector.State as Dictionary).get("INSTALL", -1)):
 			director.call(&"scrap_carried")
 			await physics_frames(3)
-			# ДЕФЕКТ Q-19: the corner kept the scrapped modules (the events went before
-			# the hands were emptied); game-developer's fix is the next commit - till it
-			# is in, noted, not held.
-			var corner: PackedStringArray = hud.call(&"get_carried")
-			if not corner.is_empty():
-				print("NOTE Q-19: the corner still lists %s after the choice" % [corner])
+			# Q-19, fixed in df917d3: the hands emptied before the events, the corner too.
+			check((hud.call(&"get_carried") as PackedStringArray).is_empty(), "§8a.18 after the choice before the boss the corner is empty")
 			break
 	check(forks_seen >= 2, "§8a.3/17 the walk met 2-3 forks with hints: %d" % forks_seen)
 	check(carried_seen, "control: a module was picked on the way")
