@@ -157,7 +157,8 @@ func test_a_line_keeps_its_dash_unit_and_last_word_together() -> bool:
 	return true
 
 
-## Rules §8б: `run/rewards` 1 by default; §8б holds only with «Шаг 3» and «Наган 4А».
+## Rules §8б: `run/rewards` 1 by default; §8б holds only with «Шаг 3», «Наган 4А»
+## and «Петля» of §8в (game-developer2's DrumPresets.takes_rewards).
 func test_the_rewards_of_8b_hold_only_with_the_presets_3_and_4a() -> bool:
 	TierRewards.register()
 	check_near(Tuning.default_of(&"run/rewards"), 1.0, "§8б run/rewards 1 by default")
@@ -167,7 +168,7 @@ func test_the_rewards_of_8b_hold_only_with_the_presets_3_and_4a() -> bool:
 	for preset in range(DrumPresets.LEGACY, DrumPresets.LAST + 1):
 		if TierRewards.rewards_on(preset):
 			on.append(preset)
-	check_eq(on, [DrumPresets.STEP_3, DrumPresets.REVOLVER] as Array[int], "only 3 and 4А")
+	check_eq(on, [DrumPresets.STEP_3, DrumPresets.REVOLVER, DrumPresets.LOOP] as Array[int], "only 3, 4А and the loop 7 (§8в)")
 	TierPlan.register()
 	var structure := Tuning.base(&"run/structure", 1.0)
 	Tuning.set_value(&"run/structure", 0.0)

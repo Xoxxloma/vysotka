@@ -309,8 +309,8 @@ func _refresh_controls() -> void:
 		return
 	var has_drum := is_instance_valid(_controller) and _controller.is_enabled()
 	var revolver := has_drum and _controller.mode() == Drum.MODE_REVOLVER
-	# The loop (game-developer2's DrumController.is_loop, §8в): asked so till it is there.
-	var loop := has_drum and _controller.has_method(&"is_loop") and bool(_controller.call(&"is_loop"))
+	# The drum's loop (§8в, game-developer2's DrumController.is_loop): no F, no R.
+	var loop := has_drum and _controller.is_loop()
 	_controls_label.text = controls_text(has_drum, revolver, _gamepad, has_drum and _controller.rewards(), loop)
 
 

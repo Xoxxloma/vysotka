@@ -21,7 +21,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"elite/shield_break_speed": 6.0,
 }
 ## The loop's preset (game-developer2's DrumPresets.LOOP).
-const LOOP_PRESET := 7
+const LOOP_PRESET := DrumPresets.LOOP
 const PRESET_KEY := &"drum/preset"
 ## Events.guard_broken: which guard, and what broke it.
 const ARMOR := &"armor"
@@ -49,7 +49,7 @@ static func register() -> void:
 
 ## The drum's loop is on: §8в's enemies hold.
 static func loop_on() -> bool:
-	return roundi(Tuning.f(PRESET_KEY, DrumController.TUNING[PRESET_KEY])) == LOOP_PRESET
+	return DrumPresets.is_loop(DrumPresets.of(Tuning.f(PRESET_KEY, DrumController.TUNING[PRESET_KEY])))
 
 
 ## Whether the elite being spawned comes shielded (§8в.14): `elite/shield_share`

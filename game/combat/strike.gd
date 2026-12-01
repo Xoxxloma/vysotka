@@ -59,8 +59,9 @@ const GRAB_KEY := &"grab/enabled"
 ## What the hints of the controls call the button (controls()).
 const GRAB_HINT := "захват / бросок"
 const STRIKE_HINT := "сильный удар"
-## Where the drum's controller is found (game-developer2's DrumController.GROUP).
-const DRUM_GROUP := &"drum_controller"
+## Where the drum's controller is found (game-developer2's DrumController.GROUP;
+## a test's stand-in joins it too, hence strike_shot is called by name).
+const DRUM_GROUP := DrumController.GROUP
 const MAX_TARGETS := 32
 const ARC_SEGMENTS := 12
 const ARC_FLASH_SEC := 0.12

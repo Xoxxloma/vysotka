@@ -27,8 +27,8 @@ const TITLES: Dictionary[StringName, String] = {
 const TUNING: Dictionary[StringName, float] = {
 	## Rules §8б (task 8): 1 - the upgrades, the augmentations, the scrap of every
 	## fighting room and the paths of §8б; 0 - the rewards, the modules and the
-	## path hints of §8а as they were. §8б works only with the drum presets 3 and
-	## 4А (rewards_on); with the others it is 0 whatever the knob.
+	## path hints of §8а as they were. §8б works only with the drum presets 3, 4А
+	## and 7 «Петля» (rewards_on, §8в); with the others it is 0 whatever the knob.
 	&"run/rewards": 1.0,
 	&"reward/heal": 30.0,
 	&"reward/scrap": 10.0,
@@ -79,12 +79,13 @@ static func register() -> void:
 
 
 ## True when the rewards of rules §8б hold for a run of the drum preset `preset`
-## (DrumPresets): `run/rewards` 1, the tier (`run/structure` 1, R-39) and the
-## preset «Шаг 3» or «Наган 4А» - only there the next chamber is seen and there
-## are seven. False: §8а as it was (the two levels of §8 have neither).
+## (DrumPresets): `run/rewards` 1, the tier (`run/structure` 1, R-39) and a
+## preset that takes them (DrumPresets.takes_rewards: «Шаг 3», «Наган 4А», «Петля»
+## of §8в) - only there the next chamber is seen and there are seven. False: §8а
+## as it was (the two levels of §8 have neither).
 static func rewards_on(preset: int) -> bool:
 	return tuned(&"run/rewards") >= 0.5 and roundi(TierPlan.tuned(&"run/structure")) == 1 \
-			and (preset == DrumPresets.STEP_3 or preset == DrumPresets.REVOLVER)
+			and DrumPresets.takes_rewards(preset)
 
 
 ## Rules §8б.17: the scrap of a cleared room of `type`; 0 for a rest and the boss.
