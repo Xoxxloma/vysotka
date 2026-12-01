@@ -1,0 +1,16 @@
+{
+  "id": "01a23193-e105-7291-9aba-950d1c745295",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A monstrous augmented woman from the lowest tier of a Soviet megablock in the year 2146, a failed cheap augmentation fused three personalities in her: a communal kitchen cook, a cleaner and a building concierge. She is a boss: twice the bulk of a man, heavy and unstable, clearly no longer human, tragic rather than evil. She has three arms: one ends in a ladle and a pot lid, one in a mop with a dripping rag, one holds a heavy ring of keys and a whistle. Her single face is split by a glowing seam into three different expressions. Grey apron, rubber gloves, a cardigan, felt boots. Full body, seen from above at a high three-quarter angle, single character, plain dark background. Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy black shadows. Red is used only as a signal color for augmentations and eyes. No violet, no teal, no gold. Bold flat shapes, clean readable materials, exaggerated proportions, thin glowing red rim light outlining the silhouette. Ink outlines, minimal fine detail, strong silhouette readable from far away. No text.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796128105033,
+  "started_at": 1796128105047,
+  "finished_at": 1796128137740,
+  "expires_at": 1796387337740,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23193-e105-7291-9aba-950d1c745295_0.png?Expires=1796387337&Signature=dmaz2a8X8NFxvqg1opIjHrBr4kGac8ArVVT2xofMUFxORg6kFYQHC-ZwXXV4453etHtSkM46nVFPThQikImOdHrddBDTYxgPWW8Rpo-0a-3xEHx8Vtt-oil76eKsgzPpAEjhdn4uLmIxOxLo2NhKOw5l0rDvx8Vzr6gEeQ4e03okeS5LJk5ExfXbKM0NXQ~d5zstQJkE7xsel9XHDomiQaZd0dNuvlMDPpMoniUMnFuDKLU2-R1Q-TtOp~DhJEBrdDblIVupuXvW92XrqPgGAKhgStP6NoARtq1KjZrHNNHqhECwqJt9zRq2bEMqPSv1dOhesPhy-M564~bQ5In-Tw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
