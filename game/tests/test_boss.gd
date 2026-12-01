@@ -234,21 +234,18 @@ func test_at_0_she_falls_down_the_chute_and_is_gone() -> bool:
 ## active tool in her hand.
 func test_her_head_drum_turns_to_the_new_face_and_the_tool_changes_hands() -> bool:
 	var boss := await _begin()
-	var head := boss.get_node_or_null(^"Visual/HeadDrum") as Node3D
-	check(head != null, "the head-drum on her neck")
 	for name: String in ["Tool_Ladle", "Tool_Mop", "Tool_Keys"]:
-		check(boss.get_node_or_null(NodePath("Visual/" + name)) != null, "her %s" % name)
+		check(boss.find_child(name, true, false) != null, "her %s" % name)
 	var first := boss.persona
-	check_near(wrapf(head.rotation.y - Boss._face_turn(first), -PI, PI), 0.0, "the face of %s forward" % first, 0.01)
-	var hand := boss.get_node(NodePath("Visual/" + Boss.TOOLS[first])) as Node3D
-	check(hand.position.is_equal_approx(Boss.PLACE_HAND), "its tool in her hand")
+	check_near(wrapf(boss.drum_angle() - boss._face_turn(first), -PI, PI), 0.0, "the face of %s forward" % first, 0.01)
+	check(boss.tool_in_hand(first), "its tool in her hand")
 	await _run(0.5)
 	_hit(boss, 900.0 * 0.26)
-	await _run(boss.tune(&"boss/glitch_sec") + 0.1)
+	await _run(boss.tune(&"boss/glitch_sec") + 0.4)
 	var now := boss.persona
 	check(now != first, "control: another persona")
-	check_near(wrapf(head.rotation.y - Boss._face_turn(now), -PI, PI), 0.0, "§7а.6 the drum turned 120 to the face of %s" % now, 0.01)
-	check((boss.get_node(NodePath("Visual/" + Boss.TOOLS[now])) as Node3D).position.is_equal_approx(Boss.PLACE_HAND), "§7а.6 its tool in her hand now")
-	check(not hand.position.is_equal_approx(Boss.PLACE_HAND), "the old one put away")
+	check_near(wrapf(boss.drum_angle() - boss._face_turn(now), -PI, PI), 0.0, "§7а.6 the drum turned to the face of %s" % now, 0.01)
+	check(boss.tool_in_hand(now), "§7а.6 its tool in her hand now")
+	check(not boss.tool_in_hand(first), "the old one put away")
 	_end()
 	return true

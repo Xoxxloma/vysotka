@@ -1,8 +1,9 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://enemies/boss.gd" id="1_script"]
 [ext_resource type="Script" path="res://core/health.gd" id="2_health"]
 [ext_resource type="Script" path="res://core/hurtbox.gd" id="3_hurtbox"]
+[ext_resource type="Script" path="res://art/boss_look.gd" id="4_look"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.85
@@ -52,3 +53,13 @@ health = NodePath("../Health")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
 shape = SubResource("CapsuleShape3D_body")
+
+[node name="Look" type="Node3D" parent="Visual"]
+script = ExtResource("4_look")
+model_name = &"boss_triple"
+height = 2.9
+capsule_parts = Array[NodePath]([NodePath("Visual/Mesh")])
+walk_animation = "Slow_Orc_Walk"
+run_animation = "Slow_Orc_Walk"
+run_from = 99.0
+spot_radius = 1.2
