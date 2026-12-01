@@ -43,9 +43,34 @@ const IDS: Array[StringName] = [
 	&"pillar_hall", &"kitchen", &"corridor", &"gallery",
 	&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2", &"corridor_l", &"corridor_kitchen", &"corridor_t",
 ]
+## Task 6 (rules §8а): the boss's arena and the room of rest of the tier.
+const TIER_BOSS := PlaceRooms.BOSS
+const TIER_REST := &"hall"
+## The paths of the tier (game-developer's TierPlan names them the same).
+const PATH_STAIRS := &"stairs"
+const PATH_VENT := &"vent"
+const PATH_FLATS := &"flats"
+## The pool of tier 1 by path (§8а.7); the L corridor is on two.
+const TIER_POOL: Dictionary[StringName, Array] = {
+	PATH_STAIRS: [&"corridor_t", &"gallery_v2", &"corridor_l"],
+	PATH_VENT: [&"corridor_l"],
+	PATH_FLATS: [&"kitchen_v2", &"pillar_hall_v2", &"corridor_kitchen"],
+}
 ## The obstacle kinds of a room (RoomLayout.obstacle_kinds).
 const PILLAR := &"pillar"
 const TABLE := &"table"
+
+
+## The rooms of the tier's pool on `path` (§8а.7): ids of templates.
+static func tier_pool(path: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	out.assign(TIER_POOL.get(path, []))
+	return out
+
+
+## True when `id` has a mirrored version (a different room for the tier, §8а.8).
+static func can_mirror(id: StringName) -> bool:
+	return id != TIER_BOSS
 
 
 ## A fresh layout for `id`; `mirrored` flips it left-right.
@@ -55,7 +80,7 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 	if id == CorridorTemplate.ID:
 		return CorridorTemplate.make(mirrored)
 	# The rooms of task 4 made as places lay their own things, ways in and hazards.
-	if PlaceRooms.IDS.has(id):
+	if PlaceRooms.IDS.has(id) or id == PlaceRooms.BOSS:
 		return PlaceRooms.make(id, mirrored)
 	match id:
 		&"open":

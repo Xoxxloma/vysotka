@@ -19,6 +19,8 @@ const CORRIDOR_KITCHEN := &"corridor_kitchen"
 const CORRIDOR_T := &"corridor_t"
 const CORRIDORS: Array[StringName] = [CORRIDOR_L, CORRIDOR_KITCHEN, CORRIDOR_T]
 const IDS: Array[StringName] = [KITCHEN, HALL, GALLERY, CORRIDOR_L, CORRIDOR_KITCHEN, CORRIDOR_T]
+## Task 6, the arena of the boss (rules §7а.2): no room of the pool, no shaft.
+const BOSS := &"boss_lobby"
 ## The west edge of each room's shaft (it touches the far wall).
 const SHAFT_X: Dictionary[StringName, float] = {
 	KITCHEN: -11.0, HALL: 9.0, GALLERY: 12.0, CORRIDOR_L: 9.0, CORRIDOR_KITCHEN: 10.0, CORRIDOR_T: -13.0,
@@ -42,11 +44,13 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 			layout = _corridor_kitchen()
 		CORRIDOR_T:
 			layout = _corridor_t()
+		BOSS:
+			layout = _boss_lobby()
 		_:
 			layout = _gallery()
 	layout.id = id
 	layout.calm_floor = true
-	layout.shaft = Rect2(Vector2(SHAFT_X[id], -layout.size.y * 0.5), SHAFT_SIZE)
+	layout.shaft = Rect2() if id == BOSS else Rect2(Vector2(SHAFT_X[id], -layout.size.y * 0.5), SHAFT_SIZE)
 	layout.doors = RoomTemplates._door_places(layout)
 	if mirrored:
 		_mirror(layout)
@@ -654,6 +658,82 @@ static func _corridor_t() -> RoomLayout:
 		{"at": Vector2(1.8, 3.4), "size": 1.1, "kind": "newspapers", "yaw": 100.0},
 		{"at": Vector2(-1.0, 1.0), "size": 1.5, "kind": "puddle", "yaw": 0.0},
 	] as Array[Dictionary]
+	return layout
+
+
+## Task 6, the arena of the boss, the Triple-Faced (rules §7а.2), «place first»:
+## the common kitchen of the landing at the top of the tier, the lobby of the
+## floor. The flats open on it from both sides - their doors are where the
+## tenants come in when the concierge calls; the families' stoves and their gas
+## cylinders along the walls; the switchboard of the landing on the east wall;
+## the concierge's desk by the rubbish chute at the far wall - the chute she goes
+## down at the end. The middle is free: the fight is round her.
+static func _boss_lobby() -> RoomLayout:
+	var layout := _base(Vector2(26.0, 20.0), Vector2(0.0, 8.5), [
+		Vector2(0.0, -3.5), Vector2(-6.0, -5.5), Vector2(6.0, -5.5),
+	] as Array[Vector2])
+	_things(layout, [])
+	_kits(layout, [
+		# The families' stoves along the walls; one with the holo TV: the future.
+		[&"family_corner", Vector2(-10.2, -9.65), 0.0],
+		[&"family_corner", Vector2(-6.4, -9.65), 0.0],
+		[&"family_corner_tv", Vector2(10.4, -9.65), 0.0],
+		[&"family_corner", Vector2(-12.65, 0.0), -90.0],
+		[&"family_corner", Vector2(12.65, 2.0), 90.0],
+		[&"sink", Vector2(-12.65, 7.8), -90.0],
+		[&"sink", Vector2(12.65, 7.8), 90.0],
+		# The concierge's desk by the chute.
+		[&"dining_table", Vector2(3.0, -9.0), 0.0, &"bearing"],
+		# Junk by the near curb.
+		[&"junk", Vector2(-9.0, 9.6), 180.0],
+		[&"junk", Vector2(9.0, 9.6), 180.0],
+	])
+	# The rubbish chute at the far wall: the finale; not one of the hazards
+	# env/count_max counts, it is always there.
+	layout.hatches = [Rect2(5.0, -10.0, 2.4, 1.4)] as Array[Rect2]
+	layout.gas = PackedVector2Array([Vector2(-12.4, -7.6), Vector2(12.4, -7.6)])
+	_hazards(layout, [
+		[EnvTarget.KIND_PANEL, Vector2(13.0, 0.0)],
+		[EnvTarget.KIND_BARREL, Vector2(-12.4, -7.6)],
+		[EnvTarget.KIND_BARREL, Vector2(12.4, -7.6)],
+	])
+	layout.hatches = [Rect2(5.0, -10.0, 2.4, 1.4)] as Array[Rect2]
+	_ways(layout, [
+		# The doors of the flats on both sides: the tenants.
+		[Vector2(-13.0, -4.0), EntryPoint.KIND_DOOR],
+		[Vector2(-13.0, 4.0), EntryPoint.KIND_DOOR],
+		[Vector2(13.0, -4.0), EntryPoint.KIND_DOOR],
+		[Vector2(13.0, 4.0), EntryPoint.KIND_DOOR],
+	])
+	layout.floor_patches = [
+		{"rect": Rect2(-7.0, -6.0, 14.0, 11.0), "surface": "linoleum"},
+		{"rect": Rect2(-12.5, -9.5, 6.0, 5.0), "surface": "concrete"},
+		{"rect": Rect2(7.0, 4.0, 5.5, 5.0), "surface": "concrete"},
+	] as Array[Dictionary]
+	layout.decals = [
+		{"at": Vector2(-11.2, 7.4), "size": 1.6, "kind": "puddle", "yaw": 30.0},
+		{"at": Vector2(11.4, 7.2), "size": 1.4, "kind": "puddle", "yaw": 120.0},
+		{"at": Vector2(5.0, -7.6), "size": 2.0, "kind": "debris", "yaw": 0.0},
+		{"at": Vector2(2.2, -7.4), "size": 1.4, "kind": "newspapers", "yaw": 40.0},
+	] as Array[Dictionary]
+	_dress(layout, [
+		[&"upravdom_eye", Vector2(-1.75, -9.98), 0.0],
+		[&"wall_kitchen", Vector2(-8.3, -9.98), 0.0],
+		[&"wall_notice", Vector2(3.0, -9.98), 0.0],
+		[&"electrical", Vector2(12.98, 0.0), 90.0],
+		[&"threshold", Vector2(-12.6, -5.8), -90.0],
+		[&"threshold", Vector2(12.6, 5.8), 90.0],
+	])
+	layout.decor.append_array([
+		# The light: over the middle where she fights, over the groups and the chute.
+		{"kind": "lamp", "at": Vector2(0.0, -1.0), "height": 2.8, "energy": 9.0, "angle": 70.0},
+		{"kind": "lamp", "at": Vector2(5.0, -8.4), "height": 2.7, "energy": 7.0, "angle": 50.0},
+		{"kind": "lamp", "at": Vector2(-8.3, -8.4), "height": 2.7, "energy": 6.0, "angle": 50.0},
+		{"kind": "lamp", "at": Vector2(10.4, -8.4), "height": 2.7, "energy": 6.0, "angle": 50.0},
+		{"kind": "lamp", "at": Vector2(-11.8, 3.8), "height": 2.7, "energy": 5.0, "angle": 50.0},
+		{"kind": "lamp", "at": Vector2(11.8, 4.8), "height": 2.7, "energy": 5.0, "angle": 50.0},
+	] as Array[Dictionary])
+	layout.neon = false
 	return layout
 
 
