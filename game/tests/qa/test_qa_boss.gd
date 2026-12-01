@@ -4,8 +4,9 @@
 ## (`boss/switch_sec_1`), at 75 % an early switch to the next in turn with the timer
 ## reset, a switch of 1.75 s; phase 2 - after phase 1 till 35 %, the next at random
 ## and never the same twice, every 20 s, a switch of 1.5 s; phase 3 - under 35 % from
-## anywhere (phase 1 too), at random without a repeat, every 10-12 s, a switch of
-## 0.9 s, the first attack not before 0.3 s after it. A switch: she is stunned and
+## (62f59bb) only after phase 1 - in phase 1 the 35 % is an early switch like the 75 %,
+## and phase 1 over under 35 % goes to phase 3 at once - at random without a repeat,
+## every 10-12 s, a switch of 0.9 s, the first attack not before 0.3 s after it. A switch: she is stunned and
 ## open, the blows on her x1.5 (`boss/glitch_damage`). The drum's stun cuts 5 s
 ## (`boss/stun_cut`) off the time to the next switch, once a turn at most and never
 ## in phase 1. 2: the hero's strong blow does not push her (`boss/knockback_scale` 0).
@@ -66,6 +67,10 @@ func _setup(run_seed: int, knobs: Dictionary = {}, ahead: float = 6.0) -> Enemy:
 
 
 func _down_to(boss: Enemy, fraction: float) -> void:
+	# Not in a switch: a blow there takes x1.5.
+	var until := clock.now + 3.0
+	while clock.now < until and bool(boss.call(&"is_glitching")):
+		await physics_frames(1)
 	var wanted := boss.health.max_hp * fraction
 	if boss.health.hp > wanted:
 		boss.hurtbox.take_hit(HitInfo.make(boss.health.hp - wanted, HitInfo.KIND_MELEE, player))
@@ -161,21 +166,38 @@ func test_75_percent_switches_her_early_to_the_next_in_turn() -> bool:
 	return true
 
 
-## 5: under 35 % phase 3 from anywhere, phase 1 too: switches of 0.9 s every 10-12 s,
-## never the same twice, no attack before 0.3 s after a switch.
-func test_35_percent_brings_phase_3_from_phase_1() -> bool:
+## 5 (62f59bb): in phase 1 the 35 % is only an early switch to the next in turn,
+## like the 75 %; each once; a blow through both is one switch. Phase 1 ends with
+## the switch after the concierge's turn: at 35 % or under, phase 3 at once.
+func test_in_phase_1_the_35_percent_is_only_an_early_switch() -> bool:
+	if not awaits("boss/phase_3_from", "rules 7a.5 (task 7): 35 % in phase 1"):
+		return true
+	_b = await _setup(6805)
+	await game_seconds(2.0)
+	# One blow through both thresholds: one switch, to the cleaner, still phase 1.
+	await _down_to(_b, 0.30)
+	await _next_change(0, 4.0)
+	await game_seconds(2.5)
+	check_eq(changes.size(), 1, "§7a.5 a blow through 75 %% and 35 %% is one switch: %s" % [changes])
+	check(not changes.is_empty() and changes[0][1] == &"cleaner" and changes[0][2] == &"health", "§7a.5 the early switch to the next in turn: %s" % [changes])
+	check(not _has_phase(3) and not _has_phase(2), "§7a.5 phase 3 does not come in the middle of phase 1: %s" % [phases])
+	await finish()
+	return true
+
+
+## Phase 1 over with her health under 35 %: phase 3 at once, phase 2 skipped; its
+## switches of 0.9 s every 10-12 s, never the same twice, no attack for 0.3 s after.
+func test_under_35_percent_after_phase_1_phase_3_at_once() -> bool:
 	if not awaits("boss/phase_3_from", "rules 7a.5 (task 7): phase 3"):
 		return true
-	_b = await _setup(6805, {}, 1.5)
-	await game_seconds(2.0)
-	await _down_to(_b, 0.34)
-	var until := clock.now + 3.0
+	_b = await _setup(6810, {&"boss/switch_sec_1": 2.0}, 1.5)
+	await game_seconds(0.5)
+	await _down_to(_b, 0.30)
+	var until := clock.now + 15.0
 	while clock.now < until and not _has_phase(3):
 		await physics_frames(1)
-	check(_has_phase(3), "§7a.5 under 35 %% phase 3, from phase 1: %s" % [phases])
-	# The new persona is told at the switch's end.
-	await _next_change(0, 2.0)
-	check(changes.size() >= 1 and changes[0][1] != &"cook", "§7a.5 with a switch to another persona: %s" % [changes])
+	check(_has_phase(3), "§7a.5 after the concierge's turn, under 35 %%, phase 3: %s" % [phases])
+	check(not _has_phase(2), "§7a.5 phase 2 skipped: %s" % [phases])
 	var states: Dictionary = _b.get_script().get_script_constant_map().get("State", {})
 	var windup := int(states.get("WINDUP", -1))
 	var count := changes.size()
@@ -192,6 +214,29 @@ func test_35_percent_brings_phase_3_from_phase_1() -> bool:
 		var gap := float(changes[i + 1][0]) - float(changes[i][0])
 		check(gap >= 10.0 - 0.3 and gap <= 12.0 + 0.3, "§7a.5 phase 3: a switch every 10-12 s: %.2f" % gap)
 		check(changes[i + 1][1] != changes[i][1], "§7a.5 phase 3: never the same twice: %s" % [changes])
+	await finish()
+	return true
+
+
+## In phase 2 the 35 % brings phase 3 with a switch.
+func test_in_phase_2_the_35_percent_brings_phase_3() -> bool:
+	if not awaits("boss/phase_3_from", "rules 7a.5 (task 7): 35 % in phase 2"):
+		return true
+	_b = await _setup(6811, {&"boss/switch_sec_1": 1.0})
+	var until := clock.now + 12.0
+	while clock.now < until and not _has_phase(2):
+		await physics_frames(1)
+	check(_has_phase(2), "control: phase 2")
+	while bool(_b.call(&"is_glitching")):
+		await physics_frames(1)
+	var before := changes.size()
+	await _down_to(_b, 0.34)
+	until = clock.now + 3.0
+	while clock.now < until and not _has_phase(3):
+		await physics_frames(1)
+	check(_has_phase(3), "§7a.5 in phase 2, 35 %% brings phase 3: %s" % [phases])
+	await _next_change(before, 2.0)
+	check(changes.size() > before and changes[before][2] == &"health", "§7a.5 with a switch: %s" % [changes.slice(before)])
 	await finish()
 	return true
 
