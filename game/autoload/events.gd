@@ -41,6 +41,15 @@ signal enemy_fell(enemy: Node3D, at: Vector3)
 ## The surroundings took `enemy` out (task 2, A2.2): `what` is &"panel", &"pipe"
 ## or &"hatch" (EnvTarget.KIND_*). Emitted before its death.
 signal env_took(enemy: Node3D, what: StringName)
+## Task 5 §3: obstacle `index` of the room broke (Arena.break_obstacle): it no
+## longer blocks a way or a shot until the room ends. `break_class` is &"small"
+## or &"cover".
+signal obstacle_broken(index: int, break_class: StringName)
+## Task 5 §3: a thing broke - an obstacle, a small thing of a set, or a hazard
+## (an EnvTarget broken by blows: it went off). `break_class`: &"small", &"cover"
+## or &"hazard"; `cause`: &"hit", &"throw", &"dash" (the hero's) or &"charge"
+## (the brute's).
+signal thing_broken(thing: Node3D, break_class: StringName, cause: StringName)
 ## An enemy is about to come in by the way in at `at` (rules §8): `kind` is
 ## &"door", &"vent", &"chute" or &"front" (EntryPoint.KIND_*).
 signal entry_announced(at: Vector3, kind: StringName)
