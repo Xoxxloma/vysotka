@@ -86,6 +86,10 @@ func test_the_scrap_is_kept_between_launches() -> bool:
 func test_a_tier_s_modules_one_installed_before_the_boss_the_rest_scrapped() -> bool:
 	if not awaits_text("func install_carried", "rules 8a.11-12: installing before the boss"):
 		return true
+	# 918a409: no carrying, the install at once - test_qa_modules7.
+	if code_mentions("meta/module_price"):
+		pending("rules 8a.11-12 (task 6): carried to the rest before the boss - replaced by 918a409, see test_qa_modules7")
+		return true
 	_use_test_meta()
 	await start_main(6510, QUIET.merged({&"drum/preset": 1.0}, true))
 	no_hit_stop()

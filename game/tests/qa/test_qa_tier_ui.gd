@@ -57,7 +57,8 @@ func test_the_room_line_the_fork_hints_and_the_carried_modules() -> bool:
 			await clear_room(90.0)
 		await physics_frames(5)
 		# The modules lying here picked: then the corner lists them.
-		var picked := await _pick_modules()
+		# 918a409: no carrying - the modules go in at once (test_qa_modules7).
+		var picked := 0 if code_mentions("meta/module_price") else await _pick_modules()
 		if picked > 0:
 			var corner: PackedStringArray = hud.call(&"get_carried")
 			check(corner.size() == (director.call(&"carried_modules") as Array).size(), "§8a.18 the corner lists the modules in the hands: %s" % [corner])
@@ -78,7 +79,7 @@ func test_the_room_line_the_fork_hints_and_the_carried_modules() -> bool:
 			check((hud.call(&"get_carried") as PackedStringArray).is_empty(), "§8a.18 after the choice before the boss the corner is empty")
 			break
 	check(forks_seen >= 2, "§8a.3/17 the walk met 2-3 forks with hints: %d" % forks_seen)
-	check(carried_seen, "control: a module was picked on the way")
+	check(carried_seen or code_mentions("meta/module_price"), "control: a module was picked on the way")
 	await finish()
 	return true
 
