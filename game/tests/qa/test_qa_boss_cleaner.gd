@@ -1,0 +1,213 @@
+## Acceptance, rules 7a.4 «Уборщица» (task 7, 145c5dd and 918a409; code b50b75f).
+## The sweep: a windup of 0.9 s in phase 1 / 0.7 in phases 2-3, round her 3.5 m, 22
+## and a push of 12 m/s, a window of 0.8 s after it; then 2-3 wet zones of 1.5 m - 6
+## a second and the hero x0.6 slower in one - that live till her switch. The
+## collapse: a windup of 0.9 / 0.8, 6-10 pieces of plaster, 3 of them at the hero, a
+## shadow 0.6 s before, 15 in 0.8 m, a fallen piece an obstacle for 5 s. The general
+## cleaning: a windup of 0.9 / 0.7, 9 m/s across the arena, 25 and a push to all in
+## the way; into a wall, a column or a fallen piece - stunned 2 s; twice in a row in
+## phases 2 and 3. Her speed 0.6 of the hero's.
+##
+## The code (game-developer2): Boss, boss/cleaner/* knobs, the signal crashed,
+## WaterPuddle (group water_puddles), BossChunk (group boss_chunks), Player.speed_scale.
+## She is brought on as the cleaner by the early switch at 75 % (the next in turn).
+extends "res://tests/qa/qa_base.gd"
+
+const HERO := Vector3(-3.0, 0.0, 0.75)
+const CALM := {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0}
+
+var _b: Enemy
+var crashes: Array[float] = []
+
+
+func _on_crashed() -> void:
+	crashes.append(clock.now)
+
+
+## The boss, brought to the cleaner by the early switch of 75 %, the hero `away` m off.
+func _cleaner(run_seed: int, away: float = 2.5) -> Enemy:
+	await start_main(run_seed, CALM)
+	no_hit_stop()
+	await stage()
+	place_player(HERO)
+	var boss: Enemy = (load("res://enemies/%s.tscn" % "boss") as PackedScene).instantiate()
+	boss.setup(player, arena.nav)
+	boss.position = HERO + Vector3(away, 0.0, 0.0)
+	waves.add_child(boss)
+	if waves.has_method(&"_track"):
+		waves.call(&"_track", boss)
+	var until := clock.now + 3.0
+	while clock.now < until and not boss.is_active():
+		await physics_frames(1)
+	boss.hurtbox.take_hit(HitInfo.make(boss.health.hp - boss.health.max_hp * 0.74, HitInfo.KIND_MELEE, player))
+	until = clock.now + 4.0
+	while clock.now < until and (boss.get(&"persona") != &"cleaner" or bool(boss.call(&"is_glitching"))):
+		await physics_frames(1)
+	crashes = []
+	boss.connect(&"crashed", _on_crashed)
+	_b = boss
+	return boss
+
+
+func _group(name: StringName) -> Array[Node]:
+	return tree.get_nodes_in_group(name).filter(func(n: Node) -> bool: return main.is_ancestor_of(n))
+
+
+func test_her_numbers_are_the_rules() -> bool:
+	if not awaits("boss/cleaner/sweep_damage", "rules 7a.4 (task 7): the cleaner"):
+		return true
+	await _cleaner(7001)
+	check_eq(_b.get(&"persona"), &"cleaner", "control: she is the cleaner (after the cook, by the switch at 75 %)")
+	for row: Array in [
+		[&"boss/cleaner/speed", 0.6], [&"boss/cleaner/sweep_windup", 0.9], [&"boss/cleaner/sweep_windup_late", 0.7],
+		[&"boss/cleaner/sweep_radius", 3.5], [&"boss/cleaner/sweep_damage", 22.0], [&"boss/cleaner/sweep_push", 12.0],
+		[&"boss/cleaner/sweep_recover", 0.8], [&"boss/cleaner/wet_min", 2.0], [&"boss/cleaner/wet_max", 3.0],
+		[&"boss/cleaner/wet_radius", 1.5], [&"boss/cleaner/wet_damage", 6.0], [&"boss/cleaner/wet_every", 1.0],
+		[&"boss/cleaner/wet_slow", 0.6], [&"boss/cleaner/collapse_windup", 0.9], [&"boss/cleaner/collapse_windup_late", 0.8],
+		[&"boss/cleaner/collapse_min", 6.0], [&"boss/cleaner/collapse_max", 10.0], [&"boss/cleaner/collapse_aimed", 3.0],
+		[&"boss/cleaner/collapse_shadow", 0.6], [&"boss/cleaner/collapse_damage", 15.0], [&"boss/cleaner/collapse_radius", 0.8],
+		[&"boss/cleaner/collapse_block", 5.0], [&"boss/cleaner/charge_windup", 0.9], [&"boss/cleaner/charge_windup_late", 0.7],
+		[&"boss/cleaner/charge_speed", 9.0], [&"boss/cleaner/charge_damage", 25.0], [&"boss/cleaner/charge_stun", 2.0],
+	]:
+		check_near(Tuning.default_of(row[0]), row[1], "§7a.3-4 %s is %s" % [row[0], row[1]])
+	await finish()
+	return true
+
+
+## A long turn of the cleaner with the hero 2.5 m off: her blows on him are 22 (the
+## sweep), 6 (a wet zone), 15 (plaster), 25 (the cleaning) and nothing else; after a
+## sweep 2-3 wet zones; in one the hero walks x0.6; at her switch the wet zones go.
+func test_a_turn_of_the_cleaner() -> bool:
+	if not awaits("boss/cleaner/sweep_damage", "rules 7a.4 (task 7): the cleaner's turn"):
+		return true
+	await _cleaner(7002)
+	var amounts: Dictionary = {}
+	# Each sweep's zones counted by the new ones that come with it (a cap may dry old ones).
+	var zone_ids: Dictionary = {}
+	var zone_steps: Array[int] = []
+	var batch_at := -10.0
+	var slowed := false
+	var hits_seen := 0
+	var until := clock.now + 40.0
+	while clock.now < until:
+		await physics_frames(1)
+		# The hero stands; he is put back only when far from her (she must reach him).
+		if flat_distance(player.global_position, _b.global_position) > 6.0:
+			place_player(_b.global_position + Vector3(-2.5, 0.0, 0.0))
+		while hits_seen < player_hits.size():
+			var amount := snappedf(player_hits[hits_seen].amount, 0.01)
+			amounts[amount] = int(amounts.get(amount, 0)) + 1
+			hits_seen += 1
+		var zones := _group(&"water_puddles")
+		for zone in zones:
+			if zone_ids.has(zone.get_instance_id()):
+				continue
+			zone_ids[zone.get_instance_id()] = true
+			if clock.now - batch_at > 0.5:
+				zone_steps.append(0)
+				batch_at = clock.now
+			zone_steps[-1] += 1
+		for zone in zones:
+			if flat_distance((zone as Node3D).global_position, player.global_position) < 1.2:
+				slowed = slowed or is_equal_approx(float(player.get(&"speed_scale")), 0.6)
+	check(not amounts.is_empty(), "control: she struck the hero")
+	for amount: float in amounts:
+		check([22.0, 6.0, 15.0, 25.0].has(amount), "§7a.4 her blows are 22, 6, 15 or 25: %s" % [amounts])
+	check(amounts.has(22.0), "§7a.4 the sweep of 22 came: %s" % [amounts])
+	check(not zone_steps.is_empty(), "control: a sweep left wet zones")
+	for step in zone_steps:
+		check(step >= 2 and step <= 3, "§7a.4 a sweep leaves 2-3 wet zones: %s" % [zone_steps])
+	check(slowed, "§7a.4 in a wet zone the hero walks x0.6")
+	# The switch: by the threshold of 35 % (phase 3) - the wet zones go.
+	check(not _group(&"water_puddles").is_empty(), "control: wet zones lie before her switch")
+	_b.hurtbox.take_hit(HitInfo.make(_b.health.hp - _b.health.max_hp * 0.34, HitInfo.KIND_MELEE, player))
+	var gone_until := clock.now + 3.0
+	while clock.now < gone_until and not _group(&"water_puddles").is_empty():
+		await physics_frames(1)
+	check(_group(&"water_puddles").is_empty(), "§7a.5 at her switch the wet zones go")
+	await finish()
+	return true
+
+
+## The collapse and the cleaning by themselves: she is given only that attack's turn
+## by knob (the others' weights to nothing is not a knob - so the turn is long and the
+## numbers checked when they come).
+func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s() -> bool:
+	if not awaits("boss/cleaner/sweep_damage", "rules 7a.4 (task 7): the collapse"):
+		return true
+	await _cleaner(7003, 5.0)
+	var waves_of_pieces: Array[int] = []
+	var aimed: Array[int] = []
+	var lifetimes: Array[float] = []
+	var born: Dictionary = {}
+	var known := 0
+	var since := -1.0
+	var batch := 0
+	var near := 0
+	var until := clock.now + 45.0
+	while clock.now < until and waves_of_pieces.size() < 2:
+		await physics_frames(1)
+		if flat_distance(player.global_position, _b.global_position) > 8.0:
+			place_player(_b.global_position + Vector3(-5.0, 0.0, 0.0))
+		var chunks := _group(&"boss_chunks")
+		for chunk in chunks:
+			var id := chunk.get_instance_id()
+			if not born.has(id):
+				born[id] = clock.now
+				batch += 1
+				since = clock.now
+				if flat_distance((chunk as Node3D).global_position, player.global_position) < 1.2:
+					near += 1
+		for id: int in born.keys():
+			if not chunks.any(func(c: Node) -> bool: return c.get_instance_id() == id) and float(born[id]) > 0.0:
+				lifetimes.append(clock.now - float(born[id]))
+				born[id] = -1.0
+		# A collapse ends when no piece has come for 1.5 s.
+		if batch > 0 and clock.now - since > 1.5:
+			waves_of_pieces.append(batch)
+			aimed.append(near)
+			batch = 0
+			near = 0
+	# Its pieces watched till they go (5 s an obstacle, after 0.6 s of shadow).
+	var till := clock.now + 7.0
+	while clock.now < till and born.values().any(func(t: float) -> bool: return t > 0.0):
+		await physics_frames(1)
+		var chunks := _group(&"boss_chunks")
+		for id: int in born.keys():
+			if float(born[id]) > 0.0 and not chunks.any(func(c: Node) -> bool: return c.get_instance_id() == id):
+				lifetimes.append(clock.now - float(born[id]))
+				born[id] = -1.0
+	check(not waves_of_pieces.is_empty(), "control: she brought the ceiling down")
+	check(not lifetimes.is_empty(), "control: the fallen pieces were seen go")
+	for i in waves_of_pieces.size():
+		check(waves_of_pieces[i] >= 6 and waves_of_pieces[i] <= 10, "§7a.4 a collapse drops 6-10 pieces: %d" % waves_of_pieces[i])
+		check(aimed[i] >= 3, "§7a.4 3 of them at the hero (within 1.2 m of him): %d" % aimed[i])
+	for life in lifetimes:
+		check(life >= 5.0 - 0.1 and life <= 5.0 + 0.6 + 0.2, "§7a.4 a fallen piece lies 5 s (with its 0.6 s of shadow): %.2f" % life)
+	await finish()
+	return true
+
+
+## The cleaning: into a wall, a column or a piece - stunned 2 s.
+func test_the_cleaning_crashes_and_stuns_her_2_s() -> bool:
+	if not awaits("boss/cleaner/sweep_damage", "rules 7a.4 (task 7): the cleaning"):
+		return true
+	await _cleaner(7004, 7.0)
+	var spans: Array[float] = []
+	var until := clock.now + 45.0
+	while clock.now < until and spans.size() < 1:
+		await physics_frames(1)
+		if not crashes.is_empty():
+			var at := crashes[0]
+			crashes.clear()
+			# Stunned: is_stunned(), or her RECOVERY in code that had no stun of its own.
+			var recovery := int((_b.get_script().get_script_constant_map().get("State", {}) as Dictionary).get("RECOVERY", -1))
+			var from := at
+			while clock.now - from < 4.0 and (_b.is_stunned() or int(_b.get(&"state")) == recovery):
+				await physics_frames(1)
+			spans.append(clock.now - from)
+	check(not spans.is_empty(), "control: she crashed in a cleaning")
+	for span in spans:
+		check_near(span, 2.0, "§7a.4 a crash stuns her 2 s", 3.0 * TICK)
+	await finish()
+	return true
