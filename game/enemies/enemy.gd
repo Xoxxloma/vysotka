@@ -97,6 +97,7 @@ const HOLD_DISTANCE := 1.1
 ## A thrown enemy strikes those whose body comes this close to its own.
 const THROW_HIT_MARGIN := 0.25
 ## The colour of an elite: nothing else in the game is gold.
+## The elite's gold before task 6 (rules §7, D-043: no gold any more); kept, unused.
 const ELITE_COLOR := Palette.ELITE
 ## Said in red above a brute the grab cannot take: a danger, in the interface's red.
 const REFUSAL_TEXT := "НЕ ВЗЯТЬ"
@@ -130,7 +131,9 @@ const BASE_TUNING: Dictionary[StringName, float] = {
 	## thrower's fire) hurt and push enemies as they do the player (rules §7.4).
 	&"enemy/friendly_fire": 1.0,
 	&"elite/hp_scale": 2.0,
-	&"elite/size_scale": 1.15,
+	## Rules §7 (D-043, task 6): an elite is 1.2 times as big and hits 1.3 times as hard.
+	&"elite/size_scale": 1.2,
+	&"elite/damage_scale": 1.3,
 }
 
 ## Mesh that flashes white when the enemy takes damage. Optional.
@@ -549,9 +552,21 @@ func clear_knockback() -> void:
 ## Reads one of this enemy's Tuning keys. An unknown key is a script error.
 func tune(key: StringName) -> float:
 	var own := _tuning()
-	if own.has(key):
-		return Tuning.f(key, own[key])
-	return Tuning.f(key, BASE_TUNING[key])
+	var value := Tuning.f(key, own[key]) if own.has(key) else Tuning.f(key, BASE_TUNING[key])
+	# Rules §7 (task 6): an elite hits elite/damage_scale times as hard - every
+	# damage of its own role's (creep/damage, brute/piston_damage, shooter/rivet_damage ...).
+	if is_elite and role != &"" and String(key).begins_with(String(role) + "/") and String(key).contains("damage"):
+		value *= Tuning.f(&"elite/damage_scale", BASE_TUNING[&"elite/damage_scale"])
+	return value
+
+
+## How much harder `source` hits: elite/damage_scale for an elite enemy, else 1
+## (for what an enemy leaves behind: the shooter's bottle and its fire).
+static func damage_scale_of(source: Node) -> float:
+	var enemy := source as Enemy
+	if enemy == null or not is_instance_valid(enemy) or not enemy.is_elite:
+		return 1.0
+	return Tuning.f(&"elite/damage_scale", BASE_TUNING[&"elite/damage_scale"])
 
 
 ## True while the target exists and is not dead.
@@ -951,25 +966,31 @@ func _tick_marks(delta: float) -> void:
 			_refusal.visible = false
 
 
+## Rules §7 (D-043, task 6): no gold - more red is more danger. The body's red
+## glows ELITE_GLOW times as bright (the model wears it as its tint), the bar of
+## the augmentation glows red; its spot is a deeper red, bigger (CharacterVisual).
+const ELITE_GLOW := 2.5
+
+
 func _apply_elite() -> void:
 	health.set_max_hp(health.max_hp * tune(&"elite/hp_scale"))
 	_visual_scale = tune(&"elite/size_scale")
-	var gold := StandardMaterial3D.new()
-	gold.albedo_color = ELITE_COLOR
-	gold.metallic = 0.6
-	gold.roughness = 0.35
-	gold.emission_enabled = true
-	gold.emission = ELITE_COLOR
-	gold.emission_energy_multiplier = 1.2
-	_normal_material = gold
+	var red := StandardMaterial3D.new()
+	var base := _normal_material as BaseMaterial3D
+	red.albedo_color = base.albedo_color.lerp(Palette.DANGER, 0.5) if base != null else Palette.DANGER
+	red.roughness = 0.5
+	red.emission_enabled = true
+	red.emission = Palette.DANGER
+	red.emission_energy_multiplier = ELITE_GLOW
+	_normal_material = red
 	if flash_mesh != null:
-		flash_mesh.material_override = gold
+		flash_mesh.material_override = red
 	if visual != null:
 		visual.scale = Vector3.ONE * _visual_scale
-		# The augmentation: a bar of light across the shoulders.
+		# The augmentation: a bar of red light across the shoulders.
 		var glow := StandardMaterial3D.new()
 		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		glow.albedo_color = Color(1.0, 0.95, 0.6)
+		glow.albedo_color = Palette.DANGER
 		var bar := BoxMesh.new()
 		bar.size = Vector3(body_radius * 2.6, 0.12, 0.12)
 		bar.material = glow

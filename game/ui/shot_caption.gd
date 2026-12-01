@@ -21,7 +21,8 @@ const COLOR_BY_KIND: Dictionary[StringName, Color] = {
 	&"glitch": Palette.GLITCH,
 	&"skip": Palette.GREY,
 	&"info": Palette.WHITE,
-	&"elite": Palette.ELITE,
+	# Rules §7 (D-043): no gold any more - more red is more danger.
+	&"elite": Palette.DANGER,
 }
 
 var _label: Label

@@ -92,7 +92,7 @@ func test_the_spot_tells_who_is_who() -> bool:
 	check_eq(enemy_spot, CharacterVisual.SPOT_COLOR_ENEMY, "and the enemy's")
 	check_eq(elite_spot, CharacterVisual.SPOT_COLOR_ELITE, "and the elite's")
 	check(enemy_spot.r > enemy_spot.g * 4.0 and enemy_spot.r < 0.6, "dark red under an enemy: %s" % enemy_spot)
-	check(elite_spot.r > 0.7 and elite_spot.g > 0.5 and elite_spot.b < 0.3, "gold under an elite: %s" % elite_spot)
+	check(elite_spot.r > elite_spot.g * 20.0 and elite_spot.s >= enemy_spot.s, "§7 (D-043) a deeper red under an elite, no gold: %s" % elite_spot)
 	return true
 
 

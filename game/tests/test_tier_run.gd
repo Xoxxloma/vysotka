@@ -246,3 +246,41 @@ func test_structure_0_is_the_two_levels_as_they_were() -> bool:
 	check_eq(_director.room_info().get("rooms"), LevelTable.room_count(), "the rooms of a level of §8")
 	check(not _director.room_info().has("type"), "no tier's type")
 	return true
+
+
+## Rules §8а.6: in the vents the creeps come out of ambush - their waves are
+## ambushes (WaveDef.ambush), and an ambush takes the ways in far enough from
+## the hero nearest first; on the other paths a random order.
+func test_in_the_vents_the_creeps_come_from_the_ways_nearest_the_hero() -> bool:
+	_build()
+	_director.begin(4242)
+	await physics_frames(3)
+	_director.run.path = TierPlan.FLATS
+	_director.call(&"_start_tier_room")
+	await physics_frames(2)
+	var flats: Array[WaveDef] = _waves.get(&"_waves")
+	check(not flats.is_empty() and flats.all(func(wave: WaveDef) -> bool: return not wave.ambush), "on the flats no ambush")
+	_director.run.path = TierPlan.VENT
+	_director.run.tier_used.clear()
+	# The shaft-box (game-developer2): its ways in on the boxes inside the room.
+	for template in TierPlan.pool(TierPlan.VENT):
+		_director.run.tier_used[TierPlan.room_key(template, true)] = true
+		if template != &"vent_box":
+			_director.run.tier_used[TierPlan.room_key(template, false)] = true
+	_director.call(&"_start_tier_room")
+	await physics_frames(2)
+	var vents: Array[WaveDef] = _waves.get(&"_waves")
+	check(not vents.is_empty() and vents.all(func(wave: WaveDef) -> bool: return wave.ambush), "§8а.6 in the vents every wave an ambush")
+	var hero := _player.global_position
+	var far_enough := Tuning.f(&"wave/entry_min_distance", 4.0)
+	_waves.set(&"_ambush", true)
+	var ways: Array[Dictionary] = _waves.call(&"_ways_in")
+	check(ways.size() >= 3, "control: the shaft-box has ways in: %d" % ways.size())
+	var last := -1.0
+	for way in ways:
+		var at: Vector3 = way["at"]
+		var distance := Vector2(at.x - hero.x, at.z - hero.z).length()
+		check(distance >= far_enough - 0.001, "never nearer than wave/entry_min_distance")
+		check(distance >= last - 0.001, "§8а.6 an ambush takes the nearest first: %.2f after %.2f" % [distance, last])
+		last = distance
+	return true

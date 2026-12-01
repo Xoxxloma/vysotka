@@ -455,10 +455,10 @@ func test_caption_is_replaced_and_coloured_by_kind() -> bool:
 		&"info": "В ЛОМ: лимит яруса", &"elite": "ЭЛИТА",
 	}
 	# Art bible, section 2: a module in the hero's teal, a glitch violet, a misfire
-	# and a skip grey, the elite gold, a note of the run white.
+	# and a skip grey, the elite red (rules §7, D-043: no gold any more), a note of the run white.
 	var wanted: Dictionary[StringName, Color] = {
 		&"module": Palette.HERO, &"misfire": Palette.GREY, &"glitch": Palette.GLITCH, &"skip": Palette.GREY,
-		&"info": Palette.WHITE, &"elite": Palette.ELITE,
+		&"info": Palette.WHITE, &"elite": Palette.DANGER,
 	}
 	for kind: StringName in texts:
 		Events.caption_requested.emit(texts[kind], kind)

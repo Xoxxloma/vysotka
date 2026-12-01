@@ -40,7 +40,10 @@ const LIBRARY_RUN_SPEED := 4.5
 ## The colours of the spot live here only; a scene says whose spot it is (spot_kind).
 const SPOT_COLOR_HERO := Color(0.24, 0.62, 0.6)
 const SPOT_COLOR_ENEMY := Color(0.42, 0.05, 0.04)
-const SPOT_COLOR_ELITE := Color(0.85, 0.65, 0.15)
+## Rules §7 (D-043): an elite's spot is a deeper, more saturated red, and bigger.
+const SPOT_COLOR_ELITE := Color(0.62, 0.01, 0.01)
+const ELITE_SPOT_SCALE := 1.4
+const ELITE_SPOT_STRENGTH := 0.75
 enum SpotKind { ENEMY, HERO }
 
 ## Which model: a folder of game/art/characters.
@@ -86,6 +89,8 @@ const CORPSES_GROUP := &"corpses"
 
 ## The colour of the spot, from spot_kind (and the elite).
 var spot_color: Color = SPOT_COLOR_ENEMY
+## The spot is an elite's (bigger by ELITE_SPOT_SCALE).
+var _elite_spot: bool = false
 var model: Node3D
 var animation_player: AnimationPlayer
 var skeleton: Skeleton3D
@@ -132,6 +137,9 @@ func _ready() -> void:
 		spot_color = SPOT_COLOR_HERO if spot_kind == SpotKind.HERO else SPOT_COLOR_ENEMY
 		if spot_kind == SpotKind.ENEMY and host != null and host.get(&"is_elite") == true:
 			spot_color = SPOT_COLOR_ELITE
+			spot_radius *= ELITE_SPOT_SCALE
+			spot_strength = maxf(spot_strength, ELITE_SPOT_STRENGTH)
+			_elite_spot = true
 		_build_spot()
 		# The character adds parts of its capsule in its own _ready (the bar of an elite).
 		_hide_capsule.call_deferred()
@@ -176,12 +184,19 @@ func current_action() -> String:
 	return _action
 
 
-## The spot tinted gold: the character is an elite.
+## The spot of an elite (rules §7, D-043): a deeper red, bigger, stronger.
 func set_elite(elite: bool) -> void:
+	if elite != _elite_spot:
+		spot_radius = spot_radius * ELITE_SPOT_SCALE if elite else spot_radius / ELITE_SPOT_SCALE
+		_elite_spot = elite
+	if elite:
+		spot_strength = maxf(spot_strength, ELITE_SPOT_STRENGTH)
 	spot_color = SPOT_COLOR_ELITE if elite else SPOT_COLOR_ENEMY
 	if spot != null:
 		spot.texture_albedo = _spot_texture(spot_color)
 		spot.texture_emission = _spot_texture(spot_color, true)
+		spot.albedo_mix = spot_strength
+		spot.size = Vector3(spot_radius * 2.0, SPOT_DEPTH, spot_radius * 2.0)
 
 
 ## A white flash over the model: the character was hit.

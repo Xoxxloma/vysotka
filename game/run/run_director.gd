@@ -636,6 +636,8 @@ func _start_tier_room() -> void:
 		# The boss stands at her arena's spawn point (game-developer2); the rest
 		# come in by the ways in of the room.
 		wave.from_world = type != TierPlan.BOSS
+		# Rules §8а.6: in the vents the creeps come out of ambush, nearer the hero.
+		wave.ambush = run.path == TierPlan.VENT
 	var is_fight := not _room_waves.is_empty()
 	_room_info = {
 		"level": 1,

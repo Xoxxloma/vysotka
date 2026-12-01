@@ -235,7 +235,7 @@ func test_enraged_enemies_rest_less_after_an_attack() -> bool:
 	return true
 
 
-func test_elite_has_double_health_gold_and_size() -> bool:
+func test_elite_has_double_health_its_red_and_size() -> bool:
 	var spawned: Array[Node3D] = []
 	var captions: Array[String] = []
 	var on_spawned := func(enemy: Node3D) -> void: spawned.append(enemy)
@@ -250,24 +250,26 @@ func test_elite_has_double_health_gold_and_size() -> bool:
 	Events.elite_spawned.disconnect(on_spawned)
 	Events.caption_requested.disconnect(on_caption)
 	check(elite.is_elite and brute.is_elite, "is_elite is set")
-	# Rules: health x2, 1.15 times bigger, gold, announced with the word ELITE.
+	# Rules §7 (D-043, task 6): health x2, 1.2 times bigger, its red glowing
+	# brighter (no gold any more), announced with the word ELITE.
 	check_near(elite.health.max_hp, 60.0, "an elite creep has 60 hp")
 	check_near(elite.health.hp, 60.0, "and starts full")
 	check_near(brute.health.max_hp, 240.0, "an elite brute has 240 hp")
 	check_eq(elite.role, &"creep", "the role stays the role")
-	check(elite.visual.scale.is_equal_approx(Vector3.ONE * 1.15), "1.15 times bigger, got %s" % elite.visual.scale)
+	check(elite.visual.scale.is_equal_approx(Vector3.ONE * 1.2), "1.2 times bigger, got %s" % elite.visual.scale)
 	check(plain.visual.scale.is_equal_approx(Vector3.ONE), "an ordinary one keeps its size")
 	var material := elite.flash_mesh.material_override as StandardMaterial3D
-	check(material != null and material.albedo_color.is_equal_approx(Enemy.ELITE_COLOR), "the body is gold")
+	var red := material
+	check(material != null and material.emission.is_equal_approx(Palette.DANGER) and material.emission_energy_multiplier >= Enemy.ELITE_GLOW - 0.001, "the body glows red, brighter")
 	check(elite.visual.get_node_or_null(^"Augmentation") != null, "with a glowing augmentation")
 	check_eq(spawned, [elite, brute] as Array[Node3D], "Events.elite_spawned for each")
-	check_eq(captions, ["ЭЛИТА/elite", "ЭЛИТА/elite"] as Array[String], "and the caption ELITE, gold (kind elite)")
+	check_eq(captions, ["ЭЛИТА/elite", "ЭЛИТА/elite"] as Array[String], "and the caption ELITE (kind elite)")
 	elite.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE))
 	await seconds(0.3)
-	check((elite.flash_mesh.material_override as StandardMaterial3D).albedo_color.is_equal_approx(Enemy.ELITE_COLOR), "after the hit flash the body is gold again")
+	check(elite.flash_mesh.material_override == red, "after the hit flash the body is its red again")
 	elite.spawn_in(0.2)
 	await seconds(0.4)
-	check(elite.visual.scale.is_equal_approx(Vector3.ONE * 1.15), "the spawn mark leaves the elite its size")
+	check(elite.visual.scale.is_equal_approx(Vector3.ONE * 1.2), "the spawn mark leaves the elite its size")
 	return true
 
 

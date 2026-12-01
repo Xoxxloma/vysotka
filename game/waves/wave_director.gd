@@ -296,6 +296,7 @@ func _spawn_wave(wave: WaveDef) -> void:
 			scenes.append(entry.scene)
 			elites.append(elite)
 			apart.append(entry.apart)
+	_ambush = wave.ambush
 	if wave.from_world and _send_through_ways_in(scenes, elites, apart, wave_index):
 		_delay_late_ones_by_their_queue()
 		_wave_size = scenes.size() + later
@@ -309,6 +310,10 @@ func _spawn_wave(wave: WaveDef) -> void:
 ## random order. Empty when the room has none. A room that lets enemies in by no
 ## more than RoomLayout.ways_at_once ways at once (the corridor) gives the ways
 ## still letting some in first, and new ones only up to that many in use.
+## The wave being sent is an ambush (WaveDef.ambush): the nearest ways first.
+var _ambush: bool = false
+
+
 func _ways_in() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if _arena == null or not _arena.has_method(&"entry_points"):
@@ -337,6 +342,12 @@ func _ways_in() -> Array[Dictionary]:
 		var swap := out[i]
 		out[i] = out[j]
 		out[j] = swap
+	if _ambush:
+		# Rules §8а.6: the vents' creeps come out of the ways nearest the hero.
+		out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var at_a: Vector3 = a["at"]
+			var at_b: Vector3 = b["at"]
+			return Vector2(at_a.x - target_at.x, at_a.z - target_at.z).length() < Vector2(at_b.x - target_at.x, at_b.z - target_at.z).length())
 	var limit: int = _arena.layout.ways_at_once if _arena.layout != null else 0
 	if limit <= 0 or out.is_empty():
 		return out
