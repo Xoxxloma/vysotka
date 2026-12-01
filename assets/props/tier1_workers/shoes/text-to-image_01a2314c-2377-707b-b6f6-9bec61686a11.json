@@ -1,0 +1,16 @@
+{
+  "id": "01a2314c-2377-707b-b6f6-9bec61686a11",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A pair of worn leather men's shoes and a pair of grey felt valenki boots standing by a doorstep, one shoe tipped over, from a run-down communal flat of a Soviet megablock in the year 2146. Single object group, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no readable text or letters. Muted desaturated grey, brown and off-white colors; any light is amber or cold neutral white, no blue tint, not cyan, not teal; nothing red, nothing violet. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796123403527,
+  "started_at": 1796123403562,
+  "finished_at": 1796123430464,
+  "expires_at": 1796382630464,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2314c-2377-707b-b6f6-9bec61686a11_0.png?Expires=1796382630&Signature=NrC6W2M1GnvvQOoMBv9fgUCiBb99Xlr01Wzm6COxoVekAUKv0xvF~qO-jbSOai8PIKe6H4sqdk10wphjfNC-t~ipd0RGl9ri1U8YV0pHKsIZdtlJKcSUu8upJIiaSi9Hm5dl71NPr1~~AE2tj5hMhJg4kLHfezl9aY6EJUovmCQxR-JYW8TjHDwEYgSNB53M14Jnrv-jeLHlj2yD70rQ9QZ0HSOQ-BXBpBUjJYCwMrY4WdAILHukXMj5C3zj~jfYKTqILzQzaKONHDBxGpBUymRNUpu78TX~-oyddBBIDq84c9RJtIpp9FnlFr2HdTiBn6IDeevJJJJqOyemNCEJbg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a2314c-ae37-73ca-9007-cf9c1db8292b",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A loose scatter of old newspapers and torn leaflets lying flat on the floor, seen straight from directly above, isolated on a plain flat uniform mid-grey background with no floor, flat top-down view, no perspective, no shadows, even lighting, muted grey and yellowed paper colors, no readable text or letters, only grey blocks and lines where print would be. Dark graphic noir game decal.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796123438866,
+  "started_at": 1796123438877,
+  "finished_at": 1796123468219,
+  "expires_at": 1796382668219,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2314c-ae37-73ca-9007-cf9c1db8292b_0.png?Expires=1796382668&Signature=NGjksM10WQqjtx2OXUdBIWyvgVl9hJ-9tjKVRMop~NYHw9mKYgcZ49DqLVwlGUuAvto77Hy29MK2QM73KrehBDGNQHJIDJJVp~agAyhTMI0BehrJmw3WiZJHmjs1G3oH5F6GzxyxmLX3irg8Rh3lj2F432UX5CpDSfA~-Utl9XOBVOqiSjKSou0W~B~c0WR9OtIdzJjObp5vlx5ZROj6Qc3xtH9Z4WFgL11V2pn149SPaIja6vZX57kGFoN9AHFZbH85wdk86ppgeIlr2AkkGgnoqCBLq0fmN-zqEaTh7kyi~khkvVHZK6SDbxo0OrQPc5aOyquq9Wwj8wQMgMSrpw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
