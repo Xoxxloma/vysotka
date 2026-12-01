@@ -112,9 +112,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/anim_blink": 0.2,
 	&"boss/anim_bend_deg": 14.0,
 	&"boss/anim_spins": 2.5,
-	## On the model: the old tool leaves her hand, the new one comes to it.
-	&"boss/anim_tool_out": 0.5,
-	&"boss/anim_tool_in": 1.15,
+	## On the model: the old tool goes onto her back with the first shock, the new
+	## one into her hand when she straightens (the author: empty hands in the glitch).
+	&"boss/anim_tool_out": 0.3,
+	&"boss/anim_tool_in": 1.4,
 	## The model (§7а.6, notes.md): where each face of the drum looks, degrees
 	## from the model's front towards its left (even_drum_faces.py: 120 apart).
 	&"boss/face_angle_concierge": -3.0,
@@ -181,6 +182,8 @@ var _sinking: float = 0.0
 var _body_material: StandardMaterial3D
 var _word: Label3D
 var _rng := RandomNumberGenerator.new()
+## True until her first blow or change: seed_with() may still pick her first persona.
+var _fresh: bool = true
 ## The model's look (BossLook) when the art is there; null: the stand-in.
 var look: BossLook
 ## The place of each tool now (&"hand", &"belt", &"back") and its flight there.
@@ -201,6 +204,10 @@ var _next_persona: StringName = &""
 var _closed_rect: Rect2 = Rect2()
 
 
+## Her seed while the run has given her none (seed_with).
+const DEFAULT_SEED := 2146
+
+
 func _init() -> void:
 	role = ROLE
 
@@ -211,7 +218,8 @@ func _ready() -> void:
 		return
 	telegraph = make_telegraph()
 	health.pre_hit = _pre_hit
-	_rng.randomize()
+	# Never the clock: a run and a test replay (seed_with gives her the run's).
+	_rng.seed = DEFAULT_SEED
 	var mesh := get_node_or_null(^"Visual/Mesh") as MeshInstance3D
 	if mesh != null and mesh.mesh != null:
 		_body_material = (mesh.mesh.surface_get_material(0) as StandardMaterial3D).duplicate() if mesh.mesh.surface_get_material(0) != null else StandardMaterial3D.new()
@@ -297,6 +305,32 @@ func perform(blow: StringName) -> void:
 func become(who: StringName) -> void:
 	_become(who, REASON_START)
 	_enter(State.RECOVERY, tune(&"boss/recover"))
+
+
+## Her randomness (the first persona, the next one, her choice of blow) from
+## the run's seed (RunDirector: the stream of the boss room), so a run replays
+## by its seed; before her first blow or change she starts again as the persona
+## it picks.
+func seed_with(value: int) -> void:
+	_rng.seed = value
+	if _fresh and health != null and not health.is_dead():
+		var first := PERSONAS[_rng.randi_range(0, PERSONAS.size() - 1)]
+		_turn_head(first, true)
+		_become(first, REASON_START)
+
+
+## A change of persona now, to `to` (else either of the other two, §7а.3):
+## for the viewer of her model (game/art_test/boss_view.gd).
+func change_now(to: StringName = &"") -> void:
+	if state == State.FALLING or state == State.GLITCH or health == null or health.is_dead():
+		return
+	_glitch(REASON_TIMER, to)
+
+
+## The finale now (§7а.4): for the viewer of her model.
+func fall_now() -> void:
+	if state != State.FALLING and health != null and not health.is_dead():
+		_begin_fall()
 
 
 ## A stun does not stun her: it brings her next change nearer (§7а.3).
@@ -412,13 +446,14 @@ func _become(next: StringName, reason: StringName) -> void:
 	persona_changed.emit(persona, reason)
 
 
-func _glitch(reason: StringName) -> void:
+func _glitch(reason: StringName, to: StringName = &"") -> void:
+	_fresh = false
 	_glitch_reason = reason
 	attack = &""
 	stop()
 	_enter(State.GLITCH, tune(&"boss/glitch_sec"))
 	var others := PERSONAS.filter(func(p: StringName) -> bool: return p != persona)
-	_next_persona = others[_rng.randi_range(0, others.size() - 1)]
+	_next_persona = to if others.has(to) else others[_rng.randi_range(0, others.size() - 1)]
 	_turn_head(_next_persona, false)
 	_anim_old_place = _tools[_next_persona].position
 	_anim_old_turn = _tools[_next_persona].rotation
@@ -479,6 +514,7 @@ func _in_reach(blow: StringName) -> bool:
 
 
 func _windup(blow: StringName) -> void:
+	_fresh = false
 	_aim = direction_to_target()
 	face(_aim)
 	var seconds := 1.0
@@ -1178,8 +1214,7 @@ func _animate_change(t: float) -> void:
 		if t >= tune(&"boss/anim_tool_out") and _tool_place.get(persona, &"") == &"hand":
 			_put_tool(persona, BossLook.rest_place(TOOL_IDS[persona]), false)
 		if t >= tune(&"boss/anim_tool_in") and _tool_place.get(_next_persona, &"") != &"hand":
-			_put_tool(_next_persona, &"hand", true)
-			_hold_loose(_next_persona, true)
+			_put_tool(_next_persona, &"hand", false)
 	var bend := deg_to_rad(tune(&"boss/anim_bend_deg"))
 	if visual != null and look == null:
 		var leaning := clampf(t / maxf(shudder_end, 0.01), 0.0, 1.0)
@@ -1390,6 +1425,9 @@ func _begin_fall() -> void:
 	_fall_to = _chute()
 	_head_from = _drum()
 	_clip(CLIP_SCREAM, tune(&"boss/fall_glitch"))
+	if look != null and _tool_place.get(persona, &"") == &"hand":
+		# The author: empty hands in the finale too.
+		_put_tool(persona, BossLook.rest_place(TOOL_IDS[persona]), false)
 	_sound(&"drum_glitch")
 	# No body while she is dragged to the chute: the rail round it would hold her.
 	var shape := get_node_or_null(^"CollisionShape3D") as CollisionShape3D

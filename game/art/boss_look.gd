@@ -17,7 +17,9 @@ const FOREARM := "mixamorig_RightForeArm"
 const HIPS := "mixamorig_Hips"
 const BACK := "mixamorig_Spine2"
 const ARMS: Array[String] = ["mixamorig_LeftArm", "mixamorig_RightArm"]
-const PLACES: Dictionary[StringName, String] = {&"head": HEAD, &"hand": HAND, &"belt": HIPS, &"back": BACK}
+const PLACES: Dictionary[StringName, String] = {
+	&"head": HEAD, &"hand": HAND, &"belt": HIPS, &"back": BACK, &"left_hand": "mixamorig_LeftHand",
+}
 ## The other files of clips, by the library they become ("extra2/Head_Hold_in_Pain").
 const EXTRAS: Dictionary[StringName, String] = {&"extra": "fixed_extra.glb", &"extra2": "fixed_extra2.glb"}
 ## The drum (even_drum_faces.py: three faces 120 degrees apart, each looking
@@ -38,14 +40,15 @@ const HELD: Dictionary[StringName, Dictionary] = {
 	&"keys": {"prop": "boss_keys", "tip": Vector3(0.02, 0.466, -0.1), "far": Vector3(0.005, -0.295, 0.048), "file_length": 0.963, "length": 0.45, "behind": 0.03},
 	&"mop": {"prop": "mop", "tip": Vector3(0.008, 0.474, 0.0), "far": Vector3(0.001, -0.409, 0.002), "file_length": 0.95, "length": 1.6, "behind": 0.12},
 }
-## Where a tool waits, in the model's own space (the file's units, +Z ahead,
-## her right is -X): at the belt outside her belly, hanging down; the mop across
-## her back, its stick over the left shoulder.
-const STOWED: Dictionary[StringName, Dictionary] = {
-	&"ladle": {"bone": HIPS, "at": Vector3(-0.47, 1.0, 0.12), "along": Vector3(-0.15, -1.0, 0.1)},
-	&"keys": {"bone": HIPS, "at": Vector3(0.47, 1.0, 0.12), "along": Vector3(0.15, -1.0, 0.1)},
-	&"mop": {"bone": BACK, "at": Vector3(0.28, 1.55, -0.3), "along": Vector3(-0.6, -0.8, 0.0)},
-}
+## The author: what is not in her hand lies across her back, side by side and
+## parallel, from the left shoulder down to the right hip (on the belt they
+## floated off her hips). Three places, in the model's own space (the file's
+## units, +Z ahead, her right is -X): the middle of each, side by side across
+## the line, clear of her back (it stands out more at the hip); the line.
+## (The author: a little too far off her back at z -0.33; at -0.29 no tool goes
+## into her body in any of the three places.)
+const BACK_PLACES: Array[Vector3] = [Vector3(0.072, 1.246, -0.29), Vector3(0.0, 1.3, -0.29), Vector3(-0.072, 1.354, -0.29)]
+const BACK_LINE := Vector3(-0.6, -0.8, -0.105)
 ## From the grip to the far end, m (how low a hanging tool reaches).
 const TOOL_LENGTH: Dictionary[StringName, float] = {&"keys": 0.45, &"ladle": 0.6, &"mop": 1.6}
 ## The fists: the turns of the finger bones in this clip at this second (both
@@ -62,6 +65,8 @@ var arm_spread: float = 1.0
 ## True while a long tool is in her fist: the hand turns at the wrist so the
 ## tool does not go into her body.
 var guard_wrist: bool = false
+## Which tool lies in each place on her back (&"": free).
+var _back: Array[StringName] = [&"", &"", &""]
 ## The violet over her body, 0..1 (0: none).
 var glitch_alpha: float = 0.0
 
@@ -152,28 +157,35 @@ func eye_position(face_deg: float, side: float, out: float = EYES_AT) -> Vector3
 
 
 ## The transform of `tool` (&"keys", &"ladle", &"mop") under attachment(place):
-## in the fist, held at the end of its handle, going out of the fist along the
-## line from the little finger to the thumb (the keys hang, their ring in the
-## fist); else in its place (STOWED). A tool is built in metres of the world,
-## its grip at the origin, going out along +Y.
+## in the fist (&"hand"), held at the end of its handle, going out of the fist
+## (the keys hang, their ring in the fist); on her back (&"back"), its middle
+## in the first free place, along BACK_LINE. A tool is built in metres of the
+## world, its grip at the origin, going out along +Y.
 func tool_transform(tool: StringName, place: StringName) -> Transform3D:
 	var unscale := 1.0 / maxf(model_scale, 0.001)
 	var basis := Basis.IDENTITY
 	var at := Vector3.ZERO
+	var slot := _back.find(tool)
 	if place == &"hand":
+		if slot >= 0:
+			_back[slot] = &""
 		var y := _grip_out if tool != &"keys" else _grip_palm
 		var z := _grip_palm.cross(y).normalized() if tool != &"keys" else _grip_out
 		basis = Basis(y.cross(z).normalized(), y, z)
 		at = _grip_at
-	elif STOWED.has(tool):
-		var stowed: Dictionary = STOWED[tool]
-		var bone := skeleton.find_bone(String(stowed["bone"])) if skeleton != null else -1
+	else:
+		if slot < 0:
+			slot = maxi(_back.find(&""), 0)
+			_back[slot] = tool
+		var bone := skeleton.find_bone(BACK) if skeleton != null else -1
 		if bone >= 0:
 			var to_bone := (_skeleton_to_file * skeleton.get_bone_global_rest(bone)).affine_inverse()
-			var along := (to_bone.basis * (stowed["along"] as Vector3)).normalized()
-			var side := along.cross(Vector3.FORWARD).normalized() if absf(along.dot(Vector3.FORWARD)) < 0.95 else Vector3.RIGHT
+			var along := (to_bone.basis * BACK_LINE).normalized()
+			var side := along.cross(Vector3.FORWARD).normalized()
 			basis = Basis(side, along, side.cross(along).normalized())
-			at = to_bone * (stowed["at"] as Vector3)
+			var held: Dictionary = HELD.get(tool, {"length": 0.0, "behind": 0.0})
+			var half := (float(held["length"]) * 0.5 - float(held["behind"])) * unscale
+			at = to_bone * BACK_PLACES[slot] - along * half
 	return Transform3D(basis.scaled(Vector3.ONE * unscale), at)
 
 
@@ -201,9 +213,9 @@ func grip_at() -> Vector3:
 	return _grip_at
 
 
-## The place a tool rests in when not in her hand.
-static func rest_place(tool: StringName) -> StringName:
-	return &"back" if tool == &"mop" else &"belt"
+## The place a tool rests in when not in her hand: her back, whatever it is.
+static func rest_place(_tool: StringName) -> StringName:
+	return &"back"
 
 
 ## The fist from the bones of the fingers in the fist's pose, in the hand's
@@ -333,6 +345,9 @@ class FingerFists:
 class WristGuard:
 	extends SkeletonModifier3D
 
+	## A bigger turn twists the skin of the wrist.
+	const MAX_TURN_DEG := 35.0
+
 	var look: BossLook
 	var hand: int = -1
 	var hips: int = -1
@@ -357,9 +372,12 @@ class WristGuard:
 		var into := line.dot(to_body)
 		if into <= 0.0:
 			return
-		# The part of the line that goes into the body mirrored, a little down.
+		# The part of the line that goes into the body mirrored, a little down;
+		# no more than MAX_TURN_DEG, and smoothly by how far it points in.
 		var wanted := (line - to_body * into * 2.0 - up * 0.3).normalized()
-		var turn := Quaternion(line, wanted)
+		var full := Quaternion(line, wanted)
+		var share := minf(1.0, deg_to_rad(MAX_TURN_DEG) / maxf(full.get_angle(), 0.001)) * smoothstep(0.0, 0.35, into)
+		var turn := Quaternion.IDENTITY.slerp(full, share)
 		skeleton.set_bone_global_pose(hand, Transform3D(Basis(turn) * pose.basis, pose.origin))
 
 

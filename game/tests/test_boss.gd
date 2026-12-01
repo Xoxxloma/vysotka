@@ -249,3 +249,48 @@ func test_her_head_drum_turns_to_the_new_face_and_the_tool_changes_hands() -> bo
 	check(not boss.tool_in_hand(first), "the old one put away")
 	_end()
 	return true
+
+
+## The author (§7а.7): her hands are empty through the change - the old tool
+## goes onto her back with the first shock, the new one into her hand when she
+## straightens; change_now() goes to the persona asked (the viewer's round).
+func test_her_hands_are_empty_through_the_change() -> bool:
+	var boss := await _begin()
+	boss.become(Boss.COOK)
+	await _run(0.3)
+	check(boss.tool_in_hand(Boss.COOK), "control: the ladle in her hand")
+	boss.change_now(Boss.CLEANER)
+	check(boss.is_glitching(), "the change begins")
+	await _run(boss.tune(&"boss/anim_tool_out") + Boss.TOOL_FLIGHT + 0.1)
+	check(not boss.tool_in_hand(Boss.COOK) and not boss.tool_in_hand(Boss.CLEANER), "§7а.7 empty hands after the first shock")
+	await _run(boss.tune(&"boss/anim_tool_in") - boss.tune(&"boss/anim_tool_out") - Boss.TOOL_FLIGHT - 0.3)
+	check(not boss.tool_in_hand(Boss.CLEANER), "§7а.7 still empty before she straightens")
+	await _run(boss.tune(&"boss/glitch_sec") - boss.tune(&"boss/anim_tool_in") + 0.4)
+	check_eq(boss.persona, Boss.CLEANER, "change_now: to the persona asked")
+	check(boss.tool_in_hand(Boss.CLEANER), "§7а.7 the mop in her hand")
+	_end()
+	return true
+
+
+## The tester: her randomness replays by the run's seed - the same seed, the
+## same first persona and the same next one; never the clock.
+func test_her_personas_replay_by_the_run_s_seed() -> bool:
+	var seen: Array[String] = []
+	for attempt in 2:
+		var boss := await _begin()
+		boss.seed_with(4242)
+		var first := boss.persona
+		boss.change_now()
+		await _run(boss.tune(&"boss/glitch_sec") + 0.2)
+		seen.append("%s>%s" % [first, boss.persona])
+		_end()
+	check_eq(seen[0], seen[1], "the same seed, the same personas")
+	var firsts := {}
+	for value in [1, 2, 3, 4, 5, 6, 7, 8]:
+		var boss := await _begin()
+		boss.seed_with(value)
+		firsts[boss.persona] = true
+		_end()
+	check(firsts.size() >= 2, "another seed, another first persona: %d of 3" % firsts.size())
+	return true
+
