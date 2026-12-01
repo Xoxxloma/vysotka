@@ -129,7 +129,8 @@ func test_a_cleared_fight_lays_a_choice_and_one_taken_ends_it() -> bool:
 		var max_hp := player.health.max_hp
 		pick.emit_signal(&"taken", pick)
 		await physics_frames(3)
-		var left := pickups.filter(func(p: Node) -> bool: return is_instance_valid(p) and not p.is_queued_for_deletion())
+		# Untyped: the others are freed by now, and a typed argument fails on a freed one.
+		var left := pickups.filter(func(p: Variant) -> bool: return is_instance_valid(p) and not (p as Node).is_queued_for_deletion())
 		check(left.is_empty(), "§8a.9 one taken, the others go: %d left" % left.size())
 		check(taken.size() == 1 and taken[0][0] == kind, "§8a.9 Events.reward_taken says %s: %s" % [kind, taken])
 		match kind:
