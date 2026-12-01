@@ -2,8 +2,7 @@
 ## enemies' attacks are a contour and a fill of 30 % (`telegraph/fill_alpha`), so
 ## the floor, the enemies and the hero show under them; the red edge of the pipe's
 ## jet only in the warning before the jet, during the jet only steam.
-## Until the code holds `telegraph/fill_alpha`, each test says PENDING. The code
-## (ef2f220): a zone is a Telegraph mesh, its fill and contour told apart by the
+## The code (ef2f220): a zone is a Telegraph mesh, its fill and contour told apart by the
 ## alphas of their vertex colours.
 extends "res://tests/qa/qa_base.gd"
 
@@ -29,8 +28,6 @@ static func alphas_of(owner: Node) -> Array[float]:
 ## charge (Q-18 fixed in fd9bfc4: they were drawn at 0.6 of a zone): a fill of
 ## 30 % and a contour over it. The timer's white front is a clock, not a signal.
 func test_the_zones_of_attacks_are_a_contour_and_a_30_percent_fill() -> bool:
-	if not awaits("telegraph/fill_alpha", "rules 10.8 (task 5): the zones' fill of 30 %"):
-		return true
 	# [name, role, distance, knobs, the windup's state name, the fill wanted]
 	var rows: Array[Array] = [
 		["the brute's circle", &"brute", 2.5, {&"brute/slam_close": 1.0}, "TELEGRAPH", 0.3],
@@ -74,8 +71,6 @@ func test_the_zones_of_attacks_are_a_contour_and_a_30_percent_fill() -> bool:
 
 ## The pipe's red edge on the floor shows while it hisses, not while it jets.
 func test_the_pipe_s_red_edge_only_in_its_warning() -> bool:
-	if not awaits("telegraph/fill_alpha", "rules 10.8 (task 5): the pipe's edge"):
-		return true
 	var target: EnvTarget = null
 	for run_seed in range(3810, 3850):
 		await start_main(run_seed, {&"env/count_min": 4.0, &"env/count_max": 4.0, &"player/max_hp": 100000.0, &"creep/damage": 0.0})

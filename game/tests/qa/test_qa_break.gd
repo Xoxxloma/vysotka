@@ -14,10 +14,10 @@
 ## than the threshold, an enemy breaks it instead. 7: 2-3 load-bearing covers in
 ## the open part of each room. 9: a small thing breaks with no hit-stop.
 ##
-## Until the code holds `break/cover_hits`, each test says PENDING. The API is
-## game-developer's (Breakables.of, Breakable.break_class, is_broken,
-## Events.thing_broken(thing, break_class, cause), the group "debris"); the calls
-## are made by name, so this file compiles before that code exists.
+## The code: 5051c7d (game-developer; Breakables, Breakable.break_class,
+## is_broken, Events.thing_broken(thing, break_class, cause), the group "debris")
+## and 52a780d (game-developer2, the rooms' classes). Written before the code, the
+## calls are still made by name.
 extends "res://tests/qa/qa_base.gd"
 
 const GROUP := &"breakables"
@@ -154,16 +154,10 @@ func _room_with(run_seed: int, want: StringName, knobs: Dictionary = {}) -> Node
 	return null
 
 
-## False when `thing` was not found: PENDING while no room has classes of things
-## yet, a failed control once they have but not this one.
+## False, a failed control, when `thing` was not found.
 func _found(thing: Node3D, what: String) -> bool:
-	if thing != null:
-		return true
-	if not classes_seen:
-		pending("rules 2a: %s - awaits the classes of the rooms' things (game-developer2, slice 1)" % what)
-	else:
-		check(false, "control: a room of set 3 has %s" % what)
-	return false
+	check(thing != null, "control: a room of set 3 has %s" % what)
+	return thing != null
 
 
 ## The middle of `thing` on the floor: its footprint's, or its own place.
@@ -241,8 +235,6 @@ func _throw_at(thing: Node3D, distance: float = 4.0) -> Enemy:
 ## A cover takes 3 heavy blows (the third of a series), not the ordinary ones; a
 ## small thing breaks from one blow with no hit-stop; a load-bearing thing never.
 func test_a_cover_takes_3_heavy_blows_a_small_thing_one_a_bearing_none() -> bool:
-	if not awaits("break/cover_hits", "rules 2a: what breaks the classes"):
-		return true
 	var cover := await _room_with(5001, COVER)
 	check_near(Tuning.default_of(&"break/cover_hits"), 3.0, "§2a break/cover_hits is 3")
 	if _found(cover, "a cover"):
@@ -273,7 +265,8 @@ func test_a_cover_takes_3_heavy_blows_a_small_thing_one_a_bearing_none() -> bool
 		check_near(stopped, 0.0, "§2a.9 with no hit-stop")
 	await _done()
 	var bearing := await _room_with(5003, &"bearing")
-	if bearing != null and classes_seen:
+	check(bearing != null, "control: a room of set 3 has a load-bearing obstacle")
+	if bearing != null:
 		for i in 3:
 			await _series(bearing)
 		check(not bool(arena.layout.call(&"is_broken", int(bearing.get_meta(&"index")))), "§2a a load-bearing thing never breaks")
@@ -284,14 +277,38 @@ func test_a_cover_takes_3_heavy_blows_a_small_thing_one_a_bearing_none() -> bool
 
 ## 3: thrown into a cover: it breaks, the flight ends there, 25 x 1.5 and 0.5 s.
 func test_thrown_through_a_table_its_flight_ends_1_5_times_the_throw_0_5_s() -> bool:
-	if not awaits("break/cover_hits", "rules 2a: the throw through a table") or not awaits_text("func is_through_cover", "rules 2a.3: the throw through a table"):
-		return true
 	var cover := await _room_with(5010, COVER)
 	check_near(Tuning.default_of(&"break/throw_bonus"), 1.5, "§2a.3 break/throw_bonus is 1.5")
 	check_near(Tuning.default_of(&"break/throw_stun"), 0.5, "§2a.3 break/throw_stun is 0.5")
 	if _found(cover, "a cover"):
-		var creep := await _throw_at(cover)
+		# Its stun watched from the throw on: down for the throw's 1 s and break/throw_stun
+		# 0.5 s more, 1.5 s in all (rules 2a.3, a98a19c).
+		var stun_span := [-1.0, -1.0]
+		var thrown: Array[Enemy] = []
+		var watch := func() -> void:
+			if thrown.is_empty() or not is_instance_valid(thrown[0]):
+				return
+			if thrown[0].is_stunned():
+				if stun_span[0] < 0.0:
+					stun_span[0] = clock.now
+			elif stun_span[0] >= 0.0 and stun_span[1] < 0.0:
+				stun_span[1] = clock.now
+		tree.physics_frame.connect(watch)
+		var side := _side_of(cover)
+		var at := spot(cover) + side * (half_of(cover, side) + 4.0)
+		place_player(at)
+		aim(-side)
+		var creep := await _spawn_active(&"creep", at - side * 1.3)
+		thrown.append(creep)
+		await tap(&"grab")
+		await physics_frames(1)
+		await tap(&"grab")
+		await game_seconds(2.5)
+		tree.physics_frame.disconnect(watch)
 		check(is_broken(cover), "§2a.3 one thrown enemy breaks the cover")
+		check(stun_span[0] > 0.0 and stun_span[1] > 0.0, "control: the thrown one lay stunned and got up")
+		if stun_span[1] > 0.0:
+			check_near(stun_span[1] - stun_span[0], RULES[&"throw/knockdown"] + 0.5, "§2a.3 it lies 1 s of the throw and 0.5 s more", 3.0 * TICK)
 		check_eq(cause_of(cover), &"throw", "§2a.3 Events.thing_broken says a throw")
 		var biggest := 0.0
 		for hit in hits_on(creep):
@@ -306,8 +323,6 @@ func test_thrown_through_a_table_its_flight_ends_1_5_times_the_throw_0_5_s() -> 
 ## 4: the brute's charge breaks a cover and goes on unstunned; a load-bearing
 ## obstacle stops and stuns it.
 func test_the_brute_charges_through_a_cover_unstunned() -> bool:
-	if not awaits("break/cover_hits", "rules 2a: the brute and the covers") or not awaits_text("func charge_through", "rules 2a.4: the brute and the covers"):
-		return true
 	var cover := await _room_with(5020, COVER, {&"brute/piston_range_max": 0.0, &"brute/slam_close": 0.0})
 	if not _found(cover, "a cover"):
 		await _done()
@@ -341,8 +356,6 @@ func test_the_brute_charges_through_a_cover_unstunned() -> bool:
 
 ## 2: a broken cover blocks neither the way nor shots and stays broken.
 func test_a_broken_cover_blocks_nothing_and_stays_broken() -> bool:
-	if not awaits("break/cover_hits", "rules 2a: what is broken stays open"):
-		return true
 	var cover := await _room_with(5030, COVER)
 	if not _found(cover, "a cover"):
 		await _done()
@@ -377,8 +390,6 @@ func test_a_broken_cover_blocks_nothing_and_stays_broken() -> bool:
 
 ## A hazard breaks as a cover (3 heavy blows) and fires its own blow.
 func test_a_broken_hazard_fires_its_own_blow() -> bool:
-	if not awaits("break/cover_hits", "rules 2a: a broken hazard") or not awaits_in("res://rooms/env_target.gd", "func hits_left", "rules 2a: a broken hazard"):
-		return true
 	var hazard := await _room_with(5040, &"hazard", {&"env/count_min": 4.0, &"env/count_max": 4.0})
 	check(hazard != null, "control: a room of set 3 has a hazard")
 	if hazard == null:
@@ -405,8 +416,6 @@ func test_a_broken_hazard_fires_its_own_blow() -> bool:
 ## 6: knocked into a cover faster than the threshold, an enemy breaks it and takes
 ## no slam of 2.15.
 func test_knocked_into_a_cover_breaks_it_instead_of_a_slam() -> bool:
-	if not awaits("break/cover_hits", "rules 2a: the slam only against the load-bearing") or not awaits_in("res://enemies/enemy.gd", "CAUSE_KNOCK", "rules 2a.6: knocked into a cover"):
-		return true
 	var cover := await _room_with(5050, COVER)
 	if not _found(cover, "a cover"):
 		await _done()
@@ -428,8 +437,6 @@ func test_knocked_into_a_cover_breaks_it_instead_of_a_slam() -> bool:
 
 ## The table of 2a: a module of the drum breaks small things.
 func test_a_module_breaks_small_things() -> bool:
-	if not awaits("break/cover_hits", "rules 2a: a module and the small things") or not awaits_text("func module_blast", "rules 2a: a module and the small things"):
-		return true
 	var small := await _room_with(5055, SMALL, {&"drum/preset": 1.0})
 	if _found(small, "small things"):
 		place_player(spot(small) + _side_of(small) * (half_of(small, _side_of(small)) + 2.0))
@@ -444,8 +451,6 @@ func test_a_module_breaks_small_things() -> bool:
 
 ## 1: 3-6 debris a break, gone after 6 s; never more than break/debris_max at once.
 func test_debris_3_to_6_gone_after_6_s_and_never_over_the_cap() -> bool:
-	if not awaits("break/cover_hits", "rules 2a: the debris"):
-		return true
 	var small := await _room_with(5060, SMALL)
 	check_near(Tuning.default_of(&"break/debris_sec"), 6.0, "§2a.1 break/debris_sec is 6")
 	check_near(Tuning.default_of(&"break/debris_max"), 60.0, "§2a.1 break/debris_max is 60")
@@ -478,8 +483,6 @@ func test_debris_3_to_6_gone_after_6_s_and_never_over_the_cap() -> bool:
 ## 7: 2-3 load-bearing covers in the open part of each room of set 3 (2 m off the
 ## walls at least).
 func test_every_room_has_load_bearing_covers_in_its_open_part() -> bool:
-	if not awaits("break/cover_hits", "rules 2a.7: load-bearing covers") or not awaits_in("res://rooms/room_layout.gd", "func obstacle_break", "rules 2a.7: load-bearing covers"):
-		return true
 	await start_main(5070, TOUGH.merged({&"level/rooms": 6.0, &"wave/spawn_telegraph": 0.0}, true))
 	no_hit_stop()
 	var counts: Dictionary = {}
@@ -506,8 +509,6 @@ func test_every_room_has_load_bearing_covers_in_its_open_part() -> bool:
 ## 8: a hazard on the path of the brute's charge is lit with its telegraph - a red
 ## ring round it (fd9bfc4: Brute.hazards_on_path(), the ring 0.9 m).
 func test_a_hazard_on_the_charge_path_is_lit() -> bool:
-	if not awaits_text("func hazards_on_path", "rules 2a.8: a hazard on the charge's path"):
-		return true
 	var hazard := await _room_with(5080, &"hazard", {&"env/count_min": 4.0, &"env/count_max": 4.0, &"brute/piston_range_max": 0.0, &"brute/slam_close": 0.0})
 	check(hazard != null, "control: a room of set 3 has a hazard")
 	if hazard == null:
