@@ -193,12 +193,28 @@ const RULES: Dictionary[StringName, float] = {
 const STRONG: Array[StringName] = [&"uppercut", &"heartburst", &"rage", &"rewind"]
 const HANDMADE: Array[StringName] = [&"ram", &"arson", &"heartburst"]
 ## Section 4: the titles the caption shows.
-const TITLES: Dictionary[StringName, String] = {
+const TITLES_4: Dictionary[StringName, String] = {
 	&"wave": "Ударная волна", &"ram": "Таран", &"uppercut": "Апперкот",
 	&"chain": "Цепной разряд", &"arson": "Поджог", &"stim": "Стимулятор",
 	&"casing": "Кожух", &"heartburst": "Взрыв сердца", &"rage": "Ярость",
 	&"rewind": "Перемотка",
 }
+## Rules 8b.23 (task 8) and the catalog: no working names - the seven modules of the
+## pool by the catalog; the ram, the uppercut, the stim, the rage and the rewind keep
+## theirs.
+const TITLES_CATALOG: Dictionary[StringName, String] = {
+	&"wave": "Импульс Гарина", &"lunge": "Стриж", &"stun": "Помеха",
+	&"heartburst": "Синтез Корчатова", &"chain": "Разрядник", &"arson": "Керогаз",
+	&"casing": "Панцирь", &"ram": "Таран", &"uppercut": "Апперкот",
+	&"stim": "Стимулятор", &"rage": "Ярость", &"rewind": "Перемотка",
+}
+## The titles the game shows: the catalog's once the code names them (game-developer2's
+## part A of task 8), section 4's till then.
+var TITLES: Dictionary[StringName, String] = TITLES_CATALOG if _catalog_titles_in_code() else TITLES_4
+
+
+static func _catalog_titles_in_code() -> bool:
+	return FileAccess.get_file_as_string("res://drum/module_db.gd").contains("Импульс Гарина")
 
 
 ## Game time: the sum of the physics steps. Hit-stop slows it, a pause stops it.
@@ -294,6 +310,11 @@ func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 	# waits for an answer; the tests skip it unless they name `meta/shop` themselves.
 	if not knobs.has(&"meta/shop"):
 		_legacy(&"meta/shop", 0.0)
+	# Rules 8b (task 8): `run/rewards` 1 by default - the rewards, the augments and the
+	# drum of 8b at the presets 3 and 4A. The acceptance written before runs on 0 (the
+	# rewards of 8a and the drum of 3a as they were); the tests of 8b name it.
+	if not knobs.has(&"run/rewards"):
+		_legacy(&"run/rewards", 0.0)
 	for key: StringName in knobs:
 		knob(key, knobs[key])
 	var main_script: GDScript = load("res://main.gd")

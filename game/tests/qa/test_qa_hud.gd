@@ -93,7 +93,7 @@ func test_shot_captions_word_for_word() -> bool:
 	await _setup(2303, NO_GLITCH.merged({&"drum/mode": 1.0}))
 	var caption := overlay.hud.shot_caption
 	await _fire_chamber(0)
-	check_eq(caption.shown_text(), "Ударная волна", "§10.5 a module: its name")
+	check_eq(caption.shown_text(), TITLES[&"wave"], "§10.5/§8b.23 a module: its name")
 	check_near(caption.time_left(), 1.0, "§10.5 for 1 s", 0.05)
 	await game_seconds(1.1)
 	check(not caption.is_showing(), "§10.5 gone after 1 s")
@@ -104,7 +104,7 @@ func test_shot_captions_word_for_word() -> bool:
 	drum.install(1, &"rage")
 	knob(&"drum/misfire_per_strong", 1.0)
 	await _fire_chamber(0)
-	check_eq(caption.shown_text(), "ОСЕЧКА · Ударная волна", "§10.5 a misfire of the tax: «ОСЕЧКА · <имя модуля>»")
+	check_eq(caption.shown_text(), "ОСЕЧКА · " + TITLES[&"wave"], "§10.5 a misfire of the tax: «ОСЕЧКА · <имя модуля>»")
 	unknob(&"drum/misfire_per_strong")
 	drum.drum.hammer = 2
 	drum.advance(drum.cooldown_left() + 0.001)
