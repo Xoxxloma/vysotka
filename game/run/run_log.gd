@@ -178,8 +178,14 @@ var _boss_since: float = -1.0
 ## Rules §7а.11: the phase she is in and since when (the run's clock).
 var _phase: int = 1
 var _phase_since: float = -1.0
-## Her damage taken since her last turn ended (the last turn has no turn_ended).
+## Her damage taken since her last turn ended: her last turn from it when she
+## falls with no turn_ended for it (a Boss before 6986bd4, a stand-in).
 var _turn_tally: float = 0.0
+## The phase her turn now began in (rules §7а.11, R-38: a turn is of the phase
+## it began in - phase_changed comes before the turn_ended of a switch).
+var _turn_phase: int = 1
+## Her turn now has had its turn_ended (Q-20: then her fall adds no turn).
+var _turn_closed: bool = false
 ## The window for punishing (window_opened) is open till then; -1 closed.
 var _window_until: float = -1.0
 var _window_used: bool = false
@@ -519,6 +525,8 @@ func _on_room_started(info: Dictionary) -> void:
 		_phase = 1
 		_phase_since = _clock
 		_turn_tally = 0.0
+		_turn_phase = 1
+		_turn_closed = false
 		_window_until = -1.0
 		if not _tier.is_empty():
 			# The director has counted this fight in the meta file by now.
@@ -1153,6 +1161,9 @@ func _find_boss() -> void:
 
 func _on_persona_changed(_persona: StringName, _reason: StringName) -> void:
 	_tier["boss"]["switches"] += 1
+	# A new turn begins (her turn_ended for the one before came first): its phase.
+	_turn_phase = _phase
+	_turn_closed = false
 
 
 ## The phase she leaves: its seconds; the one she enters from now.
@@ -1172,8 +1183,9 @@ func _close_phase() -> void:
 
 ## A turn of `who` over: what she took in it, and in which phase.
 func _on_boss_turn(who: StringName, damage: float) -> void:
-	(_tier["boss"]["turns"] as Array).append({"who": String(who), "damage": _round(damage), "phase": _phase})
+	(_tier["boss"]["turns"] as Array).append({"who": String(who), "damage": _round(damage), "phase": _turn_phase})
 	_turn_tally = 0.0
+	_turn_closed = true
 
 
 func _on_shield_raised() -> void:
@@ -1227,10 +1239,12 @@ func _on_boss_fell(_boss_node: Node3D) -> void:
 		boss["fight_sec"] = _round(_clock - _boss_since)
 		_close_phase()
 		_phase_since = -1.0
-		# Her last turn ends in her fall, with no turn_ended: what she took in it.
-		if _turn_tally > 0.0 and is_instance_valid(_boss):
-			(boss["turns"] as Array).append({"who": str(_boss.get(&"persona")), "damage": _round(_turn_tally), "phase": _phase, "last": true})
-			_turn_tally = 0.0
+		# Her last turn ended by her fall: the Boss reports it (turn_ended at the
+		# fall, the felling blow in it); only when it did not, what she took in it.
+		if not _turn_closed and _turn_tally > 0.0 and is_instance_valid(_boss):
+			(boss["turns"] as Array).append({"who": str(_boss.get(&"persona")), "damage": _round(_turn_tally), "phase": _turn_phase, "last": true})
+		_turn_tally = 0.0
+		_turn_closed = true
 		boss["won_on_attempt"] = int(boss.get("attempt", 0))
 
 

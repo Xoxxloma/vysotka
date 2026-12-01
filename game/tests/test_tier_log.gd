@@ -327,6 +327,7 @@ func test_the_record_of_the_boss_fight() -> bool:
 	var turns: Array = record.get("turns", [])
 	check(turns.size() == 2 and turns[0]["who"] == "cook" and is_equal_approx(float(turns[0]["damage"]), 30.0), "§7а.11 her damage in the cook's turn (turn_ended): %s" % [turns])
 	check(turns.size() == 2 and turns[1]["who"] == "concierge" and is_equal_approx(float(turns[1]["damage"]), 45.0), "and in her last turn, ended by her fall: %s" % [turns])
+	check(turns.size() == 2 and int(turns[0]["phase"]) == 1 and int(turns[1]["phase"]) == 2, "R-38 each turn in the phase it began in (the last began in 2, fell in 3): %s" % [turns])
 	var by_attack: Dictionary = record.get("damage_by_attack", {})
 	check(is_equal_approx(float(by_attack.get("boil", 0.0)), 12.0) and is_equal_approx(float(by_attack.get("knife", 0.0)), 5.0), "§7а.11 the hero's damage by her attack: %s" % [by_attack])
 	check_eq(record.get("shield", {}), {"raised": 1, "broken": {"thrown": 1, "change": 1}}, "§7а.11 the shield raised, broken by its causes")
@@ -344,6 +345,44 @@ func test_the_record_of_the_boss_fight() -> bool:
 	# A second fight: the count goes on in the meta file.
 	await _enter(TierPlan.BOSS)
 	check_eq(MetaStore.boss_attempts(), 2, "the second fight: attempt 2")
+	return true
+
+
+## Q-20 and R-38 (QA on ba2b069): her last turn, which the Boss reports at her
+## fall with the felling blow in it, is recorded once - the blow's hit coming
+## after adds no row; a switch that begins a phase sends phase_changed before
+## the turn_ended of the turn it ends, and that turn stays in the phase it began in.
+func test_her_last_turn_once_and_a_turn_in_the_phase_it_began() -> bool:
+	await _build()
+	await _enter(TierPlan.BOSS)
+	await physics_frames(5)
+	var boss: Node3D = null
+	for enemy in _waves.get_enemies():
+		if enemy.has_method(&"seed_with"):
+			boss = enemy
+	check(boss != null, "control: the boss's stand-in came")
+	if boss == null:
+		return true
+	var hero := func(amount: float) -> void:
+		Events.enemy_hit.emit(boss, HitInfo.make(amount, HitInfo.KIND_MELEE, _player))
+	hero.call(20.0)
+	# The switch out of phase 1, as the Boss does it: the phase first, then the turn.
+	boss.emit_signal(&"phase_changed", 2)
+	boss.emit_signal(&"turn_ended", &"cook", 20.0)
+	boss.call(&"change_persona", &"cleaner")
+	hero.call(10.0)
+	# Her fall: turn_ended with the felling blow (15) in it, the blow's hit after.
+	boss.emit_signal(&"turn_ended", &"cleaner", 25.0)
+	hero.call(15.0)
+	Events.boss_fell.emit(boss)
+	await physics_frames(2)
+	var turns: Array = _log.snapshot()["tier"]["boss"].get("turns", [])
+	check_eq(turns.size(), 2, "Q-20 two turns, her last once: %s" % [turns])
+	check(turns.filter(func(t: Dictionary) -> bool: return t.get("last", false)).is_empty(), "no row of the record's own when she reported her last turn")
+	if turns.size() == 2:
+		check_eq([turns[0]["who"], int(turns[0]["phase"])], ["cook", 1], "R-38 the cook's turn in phase 1, where it began")
+		check_eq([turns[1]["who"], int(turns[1]["phase"])], ["cleaner", 2], "the cleaner's in phase 2")
+		check(is_equal_approx(float(turns[1]["damage"]), 25.0), "her last turn's damage as she reported it, the felling blow once")
 	return true
 
 
