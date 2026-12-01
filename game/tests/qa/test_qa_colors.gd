@@ -1,6 +1,6 @@
 ## Acceptance, rules section 10.8 [АВТОР] and the art bible, section 2: the
 ## signal colours. Red is the enemies and danger only, muted teal the hero only,
-## violet the glitch and psychosis only; gold, which is no signal, is the elite's alone. The world is cold grey-blue and its
+## violet the glitch and psychosis only; gold no one wears since task 6 (D-043: the elite is red). The world is cold grey-blue and its
 ## floor and walls are lighter than the characters; a module's category is a
 ## letter and a neutral rim; the black chamber differs in shape too.
 ##
@@ -23,12 +23,6 @@ const SIGNALS: Array[StringName] = [RED, TEAL, VIOLET, GOLD]
 ## Who may wear each signal colour (rules 10.8). The dash charges and the caption
 ## naming a module the hero fired are his own; the caption «СБОЙ» is the glitch.
 ## The shooter's rivets outlive it, beside the enemies: «danger».
-const ALLOWED: Dictionary[StringName, Array] = {
-	RED: [&"enemy", &"elite", &"health", &"danger"],
-	TEAL: [&"hero", &"hero_effect", &"drum", &"dash", &"grab", &"caption:module"],
-	VIOLET: [&"drum_black", &"psychosis", &"glitch", &"caption:glitch"],
-	GOLD: [&"elite", &"caption:elite"],
-}
 ## Rules 7 as task 6 changed them (D-043): no gold; the elite and its caption red.
 const ALLOWED_TASK_6: Dictionary[StringName, Array] = {
 	RED: [&"enemy", &"elite", &"health", &"danger", &"caption:elite"],
@@ -38,9 +32,9 @@ const ALLOWED_TASK_6: Dictionary[StringName, Array] = {
 }
 
 
-## Who may wear each signal: rules 7 of task 6 once its code is in (elite/damage_scale).
+## Who may wear each signal: rules 7 of task 6 (no gold).
 func allowed() -> Dictionary[StringName, Array]:
-	return ALLOWED_TASK_6 if code_holds("&\"elite/damage_scale\":") else ALLOWED
+	return ALLOWED_TASK_6
 
 ## The look of a character (D-037), or null.
 static func look_of(character: Node) -> CharacterVisual:
@@ -176,19 +170,16 @@ func _owners_scene(models: float) -> void:
 	check(_signals(fight, creep, "Telegraph", "vertex").has(RED), "§10.8 the creep's windup on the floor is red")
 	check(_signals(fight, brute, "Telegraph", "vertex").has(RED), "§10.8 the brute's slam circle is red")
 	check(_signals(fight, marked, "SpawnMark").has(RED), "§10.8 the spawn mark of an enemy is red")
-	# Rules 7 as task 6 changed them (D-043), once the code is in (elite/damage_scale):
-	# no gold; the elite is red, its glow brighter, its spot a bigger, deeper red.
-	var task_6 := code_holds("&\"elite/damage_scale\":")
+	# Rules 7 as task 6 changed them (D-043, 0e2d639): no gold; the elite is red, its
+	# glow brighter, its spot a bigger, deeper red.
 	var marked_elite := false
 	for enemy in waves.get_enemies():
 		if (enemy as Enemy).is_elite:
-			marked_elite = marked_elite or _signals(fight, enemy, "").has(RED if task_6 else GOLD)
-	check(marked_elite, "§7 (task 6) the elite is red, no gold" if task_6 else "§7/§10.8 the elite is gold")
+			marked_elite = marked_elite or _signals(fight, enemy, "").has(RED)
+	check(marked_elite, "§7 (task 6) the elite is red, no gold")
 	var stripe := gilded_creep.get_node_or_null(^"Visual/Augmentation") as Node3D
 	if has_model(gilded_creep):
-		check_eq(_signals(fight, gilded_creep, "", "spot"), [RED if task_6 else GOLD] as Array[StringName], "§7 (task 6) the elite on a model wears a red spot" if task_6 else "§10.8 the elite on a model wears the gold spot")
-		if not task_6:
-			check(stripe == null or not stripe.is_visible_in_tree(), "§10.8 the elite on a model has no stripe of augmentation")
+		check_eq(_signals(fight, gilded_creep, "", "spot"), [RED] as Array[StringName], "§7 (task 6) the elite on a model wears a red spot")
 	else:
 		check(stripe != null and stripe.is_visible_in_tree(), "§7/§10.8 the elite capsule has its stripe of augmentation")
 	check(_signals(fight, player, "AimPivot").has(TEAL), "§10.8 the hero's aim is teal")

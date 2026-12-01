@@ -63,7 +63,7 @@ func test_her_numbers_are_the_rules() -> bool:
 		[&"boss/cleaner/sweep_radius", 3.5], [&"boss/cleaner/sweep_damage", 22.0], [&"boss/cleaner/sweep_push", 12.0],
 		[&"boss/cleaner/sweep_recover", 0.8], [&"boss/cleaner/wet_min", 2.0], [&"boss/cleaner/wet_max", 3.0],
 		[&"boss/cleaner/wet_radius", 1.5], [&"boss/cleaner/wet_damage", 6.0], [&"boss/cleaner/wet_every", 1.0],
-		[&"boss/cleaner/wet_slow", 0.6], [&"boss/cleaner/collapse_windup", 0.9], [&"boss/cleaner/collapse_windup_late", 0.8],
+		[&"boss/cleaner/wet_slow", 0.6], [&"boss/cleaner/wet_cap", 6.0], [&"boss/cleaner/collapse_windup", 0.9], [&"boss/cleaner/collapse_windup_late", 0.8],
 		[&"boss/cleaner/collapse_min", 6.0], [&"boss/cleaner/collapse_max", 10.0], [&"boss/cleaner/collapse_aimed", 3.0],
 		[&"boss/cleaner/collapse_shadow", 0.6], [&"boss/cleaner/collapse_damage", 15.0], [&"boss/cleaner/collapse_radius", 0.8],
 		[&"boss/cleaner/collapse_block", 5.0], [&"boss/cleaner/charge_windup", 0.9], [&"boss/cleaner/charge_windup_late", 0.7],
@@ -99,6 +99,7 @@ func test_a_turn_of_the_cleaner() -> bool:
 			amounts[amount] = int(amounts.get(amount, 0)) + 1
 			hits_seen += 1
 		var zones := _group(&"water_puddles")
+		check(zones.size() <= 6, "§7a.4 (cd11872) never more than 6 wet zones on the floor: %d" % zones.size())
 		for zone in zones:
 			if zone_ids.has(zone.get_instance_id()):
 				continue

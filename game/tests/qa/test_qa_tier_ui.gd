@@ -40,7 +40,6 @@ func test_the_room_line_the_fork_hints_and_the_carried_modules() -> bool:
 	no_hit_stop()
 	var hud: Node = overlay.hud
 	var forks_seen := 0
-	var carried_seen := false
 	for room in 12:
 		await physics_frames(3)
 		var info: Dictionary = director.call(&"room_info")
@@ -57,12 +56,8 @@ func test_the_room_line_the_fork_hints_and_the_carried_modules() -> bool:
 			await clear_room(90.0)
 		await physics_frames(5)
 		# The modules lying here picked: then the corner lists them.
-		# 918a409: no carrying - the modules go in at once (test_qa_modules7).
-		var picked := 0 if code_mentions("meta/module_price") else await _pick_modules()
-		if picked > 0:
-			var corner: PackedStringArray = hud.call(&"get_carried")
-			check(corner.size() == (director.call(&"carried_modules") as Array).size(), "§8a.18 the corner lists the modules in the hands: %s" % [corner])
-			carried_seen = true
+		# 918a409 (§8a.18): no corner - the modules go in at once.
+		check((hud.call(&"get_carried") as PackedStringArray).is_empty(), "§8a.18 no corner of modules carried")
 		# A fork: two or three ways, each with its hint in the rules' words.
 		var hints := _fork_hints()
 		if hints.size() >= 2:
@@ -72,14 +67,7 @@ func test_the_room_line_the_fork_hints_and_the_carried_modules() -> bool:
 		var kind := _a_door()
 		if kind == &"" or not await walk_through(kind):
 			break
-		if int(director.state) == int((RunDirector.State as Dictionary).get("INSTALL", -1)):
-			director.call(&"scrap_carried")
-			await physics_frames(3)
-			# Q-19, fixed in df917d3: the hands emptied before the events, the corner too.
-			check((hud.call(&"get_carried") as PackedStringArray).is_empty(), "§8a.18 after the choice before the boss the corner is empty")
-			break
 	check(forks_seen >= 2, "§8a.3/17 the walk met 2-3 forks with hints: %d" % forks_seen)
-	check(carried_seen or code_mentions("meta/module_price"), "control: a module was picked on the way")
 	await finish()
 	return true
 
@@ -95,24 +83,6 @@ func _fork_hints() -> Array[String]:
 		if door != null and door.has_method(&"get_label"):
 			out.append(String(door.call(&"get_label")))
 	return out
-
-
-func _pick_modules() -> int:
-	var picked := 0
-	var pickups: Array[Node3D] = []
-	for node in main.find_children("*", "", true, false):
-		var script := node.get_script() as Script
-		if script != null and script.get_global_name() == &"ModulePickup":
-			pickups.append(node as Node3D)
-	for node in pickups:
-		if not is_instance_valid(node) or not node.is_visible_in_tree():
-			continue
-		place_player(node.global_position + Vector3(0.6, 0.0, 0.0))
-		await physics_frames(2)
-		await tap(&"interact")
-		await physics_frames(3)
-		picked += 1
-	return picked
 
 
 func _a_door() -> StringName:
