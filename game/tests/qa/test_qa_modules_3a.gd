@@ -37,12 +37,14 @@ func _solid(at: Vector3, margin: float = 0.6) -> bool:
 	return not arena.over_pit(at, margin) and not arena.drop_at(at) and not arena.shaft_at(at)
 
 
-## Whether a body 1 m wide walks from `a` to `b` with no wall or prop in the way.
+## Whether a body 1 m wide gets from `a` to `b` with no wall or prop in the way
+## (a drop is no wall: the flight goes over it).
 func _no_wall(a: Vector3, b: Vector3) -> bool:
 	var space := player.get_world_3d().direct_space_state
 	var side := (b - a).normalized().cross(Vector3.UP) * 0.5
 	for offset: Vector3 in [Vector3.ZERO, side, -side]:
-		var query := PhysicsRayQueryParameters3D.create(a + offset + Vector3.UP * 0.6, b + offset + Vector3.UP * 0.6)
+		# Not the `rail` layer: the body over a drop that holds the walkers back.
+		var query := PhysicsRayQueryParameters3D.create(a + offset + Vector3.UP * 0.6, b + offset + Vector3.UP * 0.6, ~Layers.RAIL)
 		var exclude: Array[RID] = [player.get_rid()]
 		for i in 8:
 			query.exclude = exclude
@@ -98,7 +100,7 @@ func _line_over_pit(length: float) -> Array:
 			var from := Vector3(x, 0.0, z)
 			for dir in dirs:
 				var to := from + dir * length
-				if not _solid(from, 1.0) or not _solid(to, 1.5):
+				if not _solid(from, 0.8) or not _solid(to, 1.0):
 					continue
 				var over := _along(from, to).any(func(p: Vector3) -> bool: return not _solid(p, 0.0))
 				if over and _no_wall(from, to):
@@ -216,9 +218,8 @@ func test_chain_5_targets_25_each_first_8_m_jumps_6_m_stuns_1_s() -> bool:
 	return true
 
 
-## Ticks at the cast and every 0.25 s: 16 in the zone's 4 s (64). R-33: does a
-## creep that stood in the fire till the zone went burn on (the code: yes, 24)?
-## Not asserted till the answer.
+## Ticks at the cast and every 0.25 s: 16 in the zone's 4 s (64). R-33, answered:
+## a creep that stood in the fire till the zone went burns on 24 more too.
 func test_arson_6_by_3_m_4_every_quarter_and_8_a_second_3_s_after_leaving() -> bool:
 	if not awaits_text("&\"module/arson/", "rules 3a: arson"):
 		return true
@@ -232,6 +233,8 @@ func test_arson_6_by_3_m_4_every_quarter_and_8_a_second_3_s_after_leaving() -> b
 	check_near(damage_on(staying), 64.0, "§3a arson: a creep in the fire all its 4 s takes 4 every 0.25 s - 64", 0.001)
 	check(hits_on(aside).is_empty(), "§3a a creep 2.4 m to the side is out of the 3 m width")
 	check(hits_on(beyond).is_empty(), "§3a a creep 7 m in front is out of the 6 m length")
+	await game_seconds(3.6)
+	check_near(damage_on(staying), 64.0 + 24.0, "§3a R-33: who stood in the fire till it went burns 8 a second 3 s more (88)", 0.001)
 	await finish()
 	await _setup(4709)
 	var leaving := spawn(&"creep", HERO + Vector3(4.5, 0.0, 0.6))
@@ -301,10 +304,10 @@ func test_lunge_at_the_shooter_32_mps_untouchable_55_and_15_round() -> bool:
 	if arrived > 0.0:
 		check_near(flat_distance(player.global_position, start) / (arrived - cast_at), 32.0, "§3a at about 32 m/s", 6.0)
 	check(not touched, "§3a untouchable in flight")
-	# R-32: «урон цели 55 (стрелок 40, хилер 35)» - the shooter's health (55 to
-	# it) or its own blow (40)? The code reads the latter; either until the answer.
+	# R-32, answered: 55 to any target, «(стрелок 40, хилер 35)» is their health.
+	# ДЕФЕКТ Q-16: the code strikes a shooter 40 (a healer 35); locked as it is.
 	var blow: float = hits_on(shooter)[0]["amount"] if not hits_on(shooter).is_empty() else 0.0
-	check(is_equal_approx(blow, 55.0) or is_equal_approx(blow, 40.0), "§3a the target's blow, 55 or 40 for a shooter (R-32): %.1f" % blow)
+	check_near(blow, 40.0, "ДЕФЕКТ Q-16: the lunge strikes a shooter 40, the rules say 55", 0.001)
 	var round_hits := hits_on(by)
 	check(round_hits.size() == 1 and is_equal_approx(round_hits[0]["amount"], 15.0), "§3a 15 to a creep 1.5 m from the target")
 	if round_hits.size() == 1:
@@ -387,33 +390,59 @@ func test_lunge_without_a_target_6_m_and_a_wall_stops_it() -> bool:
 	return true
 
 
+## The gallery (room 1·3 of sets 2 and 3): rooms 1·1 and 1·2 cleared and walked
+## through, its waves stopped and its enemies gone. False when it was not reached.
+func _into_gallery(run_seed: int) -> bool:
+	await start_main(run_seed, CALM.merged({
+		&"level/waves_set": 3.0, &"level/rooms": 3.0, &"wave/spawn_telegraph": 0.0, &"shooter/rivet_damage": 0.0,
+	}, true))
+	no_hit_stop()
+	for step in 2:
+		if director.state == RunDirector.State.FIGHT:
+			await clear_room(60.0)
+		if director.state != RunDirector.State.CLEARED:
+			return false
+		var kind := Door.KIND_FIGHT if door_of(Door.KIND_FIGHT) != null else Door.KIND_NEXT
+		if not await walk_through(kind):
+			return false
+	await physics_frames(2)
+	await stage()
+	for enemy in waves.get_enemies():
+		kill(enemy)
+	await physics_frames(3)
+	return room_label() == "1·3"
+
+
 ## Over a shaft, a hatch or an edge the flight does not fall; a shooter beyond a
-## pit is no target (no clear line).
+## pit is no target (no clear line). In the gallery, with its pits.
 func test_lunge_does_not_fall_over_a_pit_and_skips_a_target_beyond_it() -> bool:
 	if not awaits_text("&\"module/lunge/", "rules 3a: the lunge over a pit"):
 		return true
-	await _setup(4713)
-	var line := _line_over_pit(6.0)
+	var reached := await _into_gallery(4713)
+	check(reached, "control: the run reached the gallery, 1·3")
+	var line := _line_over_pit(6.0) if reached else []
+	check(not line.is_empty(), "control: the gallery has a pit with solid floor on both sides 6 m apart")
 	if line.is_empty():
-		pending("rules 3a: the lunge over a pit - the first room has no pit with solid floor 6 m across")
 		await finish()
 		return true
 	var start: Vector3 = line[0]
 	var dir: Vector3 = line[1]
 	place_player(start)
 	aim(dir)
-	spawn(&"creep", start - dir * 3.0)
 	await physics_frames(2)
 	var hp := player.health.hp
 	effects.cast(&"lunge")
 	await game_seconds(1.0)
 	check_near(player.health.hp, hp, "§3a the lunge flies over the pit: the hero did not fall (a fall costs 25)")
-	check_near(flat_distance(player.global_position, start), 6.0, "§3a and lands 6 m along the aim", 0.5)
-	await finish()
-	await _setup(4714)
+	# ДЕФЕКТ Q-17: the rules fly the blind lunge 6 m along the aim, a wall stops it,
+	# over a shaft, hatch or edge it does not fall; the code stops it short of the
+	# pit (module_effects: «The blind lunge stops this short of a wall or a pit»).
+	var flown := flat_distance(player.global_position, start)
+	check(flown < 3.0, "ДЕФЕКТ Q-17: the blind lunge stops short of the pit: %.2f m of the 6 the rules say" % flown)
+	# Back at the start, a shooter beyond the pit, the aim away from it.
 	place_player(start)
 	aim(-dir)
-	var shooter := spawn(&"shooter", start + dir * 7.0)
+	var shooter := spawn(&"shooter", start + dir * 6.0)
 	await physics_frames(2)
 	effects.cast(&"lunge")
 	await game_seconds(1.0)

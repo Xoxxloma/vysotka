@@ -127,6 +127,10 @@ func test_a_dash_or_the_stun_gets_the_hero_out_and_a_punch_does_not() -> bool:
 			"stun":
 				aim(Vector3.RIGHT)
 				effects.cast(&"stun")
+				await physics_frames(2)
+				# Cut, not paused: a stunned brute stands, and a windup kept under the
+				# stun would land after it.
+				check(brute.state != state_of("GRAB_WINDUP") and brute.state != state_of("GRAB_HOLD"), "§7 D-041: the stun cuts the grab's windup, not pauses it")
 		await game_seconds(1.5)
 		if way == "punch":
 			check_near(hp - player.health.hp, 50.0, "§7 D-041: a punch in the windup does not cut the grab", 0.01)
