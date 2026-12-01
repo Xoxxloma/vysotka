@@ -290,6 +290,10 @@ func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 		for key: StringName in LEGACY_WAVES:
 			if not knobs.has(key):
 				_legacy(key, LEGACY_WAVES[key])
+	# Rules 8a.14a (918a409): a tier's run opens with the screen «Перед подъёмом» and
+	# waits for an answer; the tests skip it unless they name `meta/shop` themselves.
+	if not knobs.has(&"meta/shop"):
+		_legacy(&"meta/shop", 0.0)
 	for key: StringName in knobs:
 		knob(key, knobs[key])
 	var main_script: GDScript = load("res://main.gd")
