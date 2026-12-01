@@ -17,8 +17,11 @@ const REVOLVER := 4
 ## 4Б: any of the seven at random.
 const RANDOM := 5
 const CONCEPT := 6
+## Task 10 (rules §8в): the loop - the fists charge the drum, the strong strike
+## fires it; with `run/rewards` 1 the drum of the rewards (§8б).
+const LOOP := 7
 const FIRST := NONE
-const LAST := CONCEPT
+const LAST := LOOP
 
 ## What a chamber of a preset holds besides a module.
 const EMPTY := &"empty"
@@ -28,6 +31,9 @@ const CURSED := &"cursed"
 const Q_NONE := &""
 const Q_STEP := &"step"
 const Q_DRY_CLICK := &"dry_click"
+## The loop's Q (rules §8в.9): the chamber under the hammer turned past, unfired,
+## for a recharge of its own.
+const Q_LOOP := &"loop"
 
 const NAMES: Dictionary[int, String] = {
 	LEGACY: "как раньше",
@@ -38,6 +44,7 @@ const NAMES: Dictionary[int, String] = {
 	REVOLVER: "Шаг 4А — наган",
 	RANDOM: "Шаг 4Б — случайно",
 	CONCEPT: "Концепт целиком",
+	LOOP: "Петля",
 }
 
 ## Q-15: the numbers a preset 1-6 puts on the knobs as it begins; the knobs'
@@ -73,7 +80,8 @@ static func chambers(preset: int) -> Array[StringName]:
 	match preset:
 		STEP_1, STEP_2:
 			return STEP_1_2.duplicate()
-		STEP_3, REVOLVER, RANDOM:
+		STEP_3, REVOLVER, RANDOM, LOOP:
+			# The loop without the rewards (`run/rewards` 0): step 3's seven.
 			return STEP_3_UP.duplicate()
 		CONCEPT:
 			return CONCEPT_CHAMBERS.duplicate()
@@ -91,6 +99,8 @@ static func q_mode(preset: int) -> StringName:
 			return Q_STEP
 		REVOLVER:
 			return Q_DRY_CLICK
+		LOOP:
+			return Q_LOOP
 	return Q_NONE
 
 
@@ -99,9 +109,9 @@ static func can_spin(preset: int) -> bool:
 	return preset == REVOLVER
 
 
-## The next chamber is lit on the circle (steps 1-4А).
+## The next chamber is lit on the circle (steps 1-4А, the loop: §8в.7).
 static func highlights(preset: int) -> bool:
-	return preset >= STEP_1 and preset <= REVOLVER
+	return (preset >= STEP_1 and preset <= REVOLVER) or preset == LOOP
 
 
 ## The tax of the strong modules (only the concept).
@@ -110,17 +120,22 @@ static func misfires(preset: int) -> bool:
 
 
 ## The rewards of task 8 (rules §8б, `run/rewards`) work with these: the next
-## chamber is seen and there are seven chambers.
+## chamber is seen and there are seven chambers; the loop of task 10 too (§8в).
 static func takes_rewards(preset: int) -> bool:
-	return preset == STEP_3 or preset == REVOLVER
+	return preset == STEP_3 or preset == REVOLVER or preset == LOOP
 
 
-## The cursed chamber, and with it psychosis (3-6).
+## The cursed chamber, and with it psychosis (3-6, the loop).
 static func has_cursed(preset: int) -> bool:
-	return preset >= STEP_3 and preset <= CONCEPT
+	return (preset >= STEP_3 and preset <= CONCEPT) or preset == LOOP
 
 
-## Puts `preset`'s numbers on the knobs (Q-15): NUMBERS for 1-6, no loot for 0,
+## The loop of task 10 (rules §8в).
+static func is_loop(preset: int) -> bool:
+	return preset == LOOP
+
+
+## Puts `preset`'s numbers on the knobs (Q-15): NUMBERS for 1-7, no loot for 0,
 ## the knobs' defaults back for -1 (the drum as it was). A knob not registered
 ## yet takes its value when it comes (Tuning keeps it).
 static func apply_numbers(preset: int) -> void:

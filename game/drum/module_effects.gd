@@ -48,6 +48,12 @@ const TUNING: Dictionary[StringName, float] = {
 	&"mod/heartburst_damage": 60.0,
 	&"mod/heartburst_knockback": 16.0,
 	&"mod/heartburst_psychosis": 10.0,
+	## Rules §8в.11: the loop's cursed shot - a blast round the hero, the
+	## strongest of the drum (over «Синтез Корчатова»: 7 m, 60, 16); damage and
+	## push times `drum/cursed_power`.
+	&"mod/cursed_radius": 8.0,
+	&"mod/cursed_damage": 80.0,
+	&"mod/cursed_knockback": 18.0,
 	&"mod/rage_sec": 5.0,
 	&"mod/rage_scale": 2.0,
 	&"mod/rage_psychosis": 6.0,
@@ -118,6 +124,8 @@ const GRAB_PATH := ^"WeaponMount/Grab"
 const GRAB_BROKEN := &"broken"
 ## Closer than this a target has no usable direction.
 const POINT_BLANK := 0.05
+## HitInfo.tag of the loop's cursed blast (rules §8в.11).
+const CURSED_TAG := &"cursed"
 ## The ram keeps sweeping this long after its time is up: the flight ends on a tick.
 const RAM_GRACE_SEC := 0.05
 
@@ -267,12 +275,15 @@ func setup(controller: DrumController, player: Node3D) -> void:
 		_controller.module_cast.disconnect(cast)
 	if is_instance_valid(_controller) and _controller.skip_locked.is_connected(_on_skip_locked):
 		_controller.skip_locked.disconnect(_on_skip_locked)
+	if is_instance_valid(_controller) and _controller.cursed_cast.is_connected(cast_cursed):
+		_controller.cursed_cast.disconnect(cast_cursed)
 	_controller = controller
 	_player = player
 	_health = player.get_node_or_null(^"Health") as Health if player != null else null
 	if controller != null:
 		controller.module_cast.connect(cast)
 		controller.skip_locked.connect(_on_skip_locked)
+		controller.cursed_cast.connect(cast_cursed)
 	reset_history()
 
 
@@ -345,6 +356,24 @@ func cast(id: StringName) -> void:
 			_rewind()
 		_:
 			push_error("ModuleEffects: no effect for module `%s`" % id)
+
+
+## The loop's cursed shot (rules §8в.11): the blast round the hero -
+## everyone within `mod/cursed_radius` hurt and thrown away, damage and push
+## times `power`; its ring violet (the glitch's colour).
+func cast_cursed(power: float) -> void:
+	if not _player_alive():
+		return
+	Breakables.module_blast(self, _player.global_position, Breakables.MODULE_REACH)
+	var centre := _flat(_player.global_position)
+	var radius := _tune(&"mod/cursed_radius")
+	for enemy in _targets():
+		var offset := _flat(enemy.global_position) - centre
+		if offset.length() > radius:
+			continue
+		var away := _aim() if offset.length() < POINT_BLANK else offset.normalized()
+		_strike(enemy, _tune(&"mod/cursed_damage") * power, away, _tune(&"mod/cursed_knockback") * power, CURSED_TAG)
+	_ring(centre, radius, Palette.GLITCH, TRACE_SEC, 0.2)
 
 
 ## One step of game time.

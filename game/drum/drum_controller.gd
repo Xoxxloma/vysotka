@@ -24,6 +24,19 @@
 ## one or the opened cursed one costs `drum/passive_skip_cost` of the
 ## cooldown, and Q does nothing while the hammer has one chamber to stand on;
 ## the next chamber is lit always, after a spin of 4А too (§8б.5).
+##
+## The loop of task 10 (rules §8в, DrumPresets.LOOP, `drum/preset` 7): no F, no
+## R. The fists charge the drum (charge_by_fists, `drum/charge_per_hit` a swing
+## that hit; «Рекуператор» through cut_cooldown, neither under the 4 s floor),
+## the strong strike fires the chamber under the hammer (strike_shot,
+## game-developer's Strike): a module, the cursed blast (cursed_cast, +12
+## psychosis and the blindness, whatever psychosis is) or a passive's misfire
+## that spends the charge; the drum turns on and the cooldown begins. Q turns
+## the chamber under the hammer past, unfired, only charged: off a passive for
+## `drum/passive_skip_cost` of the cooldown, off a module or the cursed one for
+## the cooldown (`drum/q_cost_mode` 0) or a recharge of `drum/q_recharge` the
+## fists do not speed (1). No live enemies: the strike is uncharged, the drum
+## untouched.
 class_name DrumController
 extends Node
 
@@ -35,6 +48,12 @@ signal glitch_cast(tier: int)
 signal skip_locked(seconds: float)
 ## setup() laid the drum of a new run (Augments starts over).
 signal started
+## The loop's cursed shot (rules §8в.11): ModuleEffects' blast round the hero,
+## its damage and push times `power` (`drum/cursed_power`).
+signal cursed_cast(power: float)
+
+## The group of the drum's controller: game-developer's Strike finds it there.
+const GROUP := &"drum_controller"
 
 ## The preset whose numbers are on the knobs now (Q-15; DrumPresets.apply_numbers):
 ## a run of another preset puts its own at setup(), a run of the same one leaves
@@ -70,7 +89,27 @@ const TUNING: Dictionary[StringName, float] = {
 	## Rules §8б.4: in step 3 a step with a passive augment under the hammer
 	## costs this share of `drum/cooldown`.
 	&"drum/passive_skip_cost": 0.5,
+	## Rules §8в.5: the loop - a swing of the fists that hit someone cuts the
+	## cooldown by this much (a swing, not an enemy).
+	&"drum/charge_per_hit": 0.4,
+	## Rules §8в.9: the loop's Q off a module or the cursed chamber - 0: the
+	## cooldown, which the fists charge; 1: the drum charges by itself for
+	## `drum/q_recharge`, the fists do not speed it.
+	&"drum/q_cost_mode": 0.0,
+	&"drum/q_recharge": 5.0,
+	## Rules §8в.11: the cursed blast's damage and push times this.
+	&"drum/cursed_power": 1.0,
 }
+
+## What strike_shot() says happened (rules §8в.6-8): a module fired, the cursed
+## chamber fired, a passive's misfire (the charge spent), no charge (nothing).
+const STRIKE_SHOT := &"shot"
+const STRIKE_CURSED := &"cursed"
+const STRIKE_MISFIRE := &"misfire"
+const STRIKE_EMPTY := &"empty"
+## The modules that carry the hero (rules §8в.6): their own blow on arrival
+## stands for the strike's.
+const CARRIERS: Array[StringName] = [&"lunge", &"ram"]
 
 ## The knob of task 8 (game-developer's TierRewards registers it; rules §8б).
 const REWARDS_KEY := &"run/rewards"
@@ -117,6 +156,9 @@ var _cooldown_total: float = 0.0
 var _cooldown_gone: float = 0.0
 var _recharge_left: float = 0.0
 var _recharge_total: float = 0.0
+## The loop's Q (`drum/q_cost_mode` 1): the drum charges by itself now, the
+## fists and «Рекуператор» do not cut it.
+var _self_charging: bool = false
 var _modifiers_on: bool = false
 var _applied_dealt: float = 1.0
 var _applied_taken: float = 1.0
@@ -125,6 +167,7 @@ var _sent_psychosis: Array[float] = []
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	# Registers every key at start, so the debug HUD lists them before the first use.
 	for key: StringName in TUNING:
 		_tune(key)
@@ -175,6 +218,7 @@ func setup(rng: RandomNumberGenerator) -> void:
 	psychosis.setup(drum.module_ids())
 	_cooldown_left = 0.0
 	_cooldown_total = 0.0
+	_self_charging = false
 	last_spin = {}
 	_started = true
 	_recharge_left = 0.0
@@ -191,8 +235,8 @@ func setup(rng: RandomNumberGenerator) -> void:
 
 
 ## The rewards of task 8 work in a run of `preset` (rules §8б): `run/rewards`
-## 1, the tier (`run/structure` 1, R-39) and the preset 3 or 4А. The same as
-## game-developer's TierRewards.rewards_on.
+## 1, the tier (`run/structure` 1, R-39) and the preset 3, 4А or the loop (§8в).
+## The same as game-developer's TierRewards.rewards_on.
 static func rewards_on(preset: int) -> bool:
 	return Tuning.f(REWARDS_KEY, 1.0) >= 0.5 and roundi(TierPlan.tuned(&"run/structure")) == 1 			and DrumPresets.takes_rewards(preset)
 
@@ -200,6 +244,100 @@ static func rewards_on(preset: int) -> bool:
 ## The drum of this run is the rewards' one (rules §8б).
 func rewards() -> bool:
 	return _started and _rewards
+
+
+## The drum of this run is the loop of task 10 (rules §8в).
+func is_loop() -> bool:
+	return DrumPresets.is_loop(preset()) and is_enabled()
+
+
+## Rules §8в.6-8, game-developer's Strike at the moment of its blow: the loop's
+## shot. Charged, the chamber under the hammer fires - a module (module_cast;
+## `carries` for one that brings the hero, its blow on arrival his), the cursed
+## one (cursed_cast, +12 psychosis, the blindness) or a passive's misfire, which
+## spends the charge too («ОСЕЧКА · «Имя»», the strike uncharged); the drum
+## turns on and the cooldown begins. Uncharged (or no live enemies) nothing:
+## `outcome` STRIKE_EMPTY. Out of the loop: `charged` false, `outcome` empty.
+## Returns {charged, carries, outcome, module}.
+func strike_shot() -> Dictionary:
+	var out := {"charged": false, "carries": false, "outcome": &"", "module": ModuleDb.NONE}
+	if not _started or not is_loop():
+		return out
+	out["outcome"] = STRIKE_EMPTY
+	if not can_act():
+		return out
+	var result := drum.fire_chamber(false, _rng, 0.0, true)
+	_start_cooldown(_tune(&"drum/cooldown"))
+	var outcome: StringName = result["outcome"]
+	var module: StringName = result["module"]
+	out["module"] = module
+	if outcome == Drum.OUT_GLITCH:
+		# §8в.11: whatever psychosis is, the glitch is the blindness.
+		result["tier"] = Glitches.TIER_BLIND
+		psychosis.add_glitch(drum.module_ids())
+		if _cursed_always():
+			drum.load_glitch()
+		else:
+			_start_recharge()
+		out["charged"] = true
+		out["outcome"] = STRIKE_CURSED
+	elif outcome == Drum.OUT_MODULE:
+		out["charged"] = true
+		out["outcome"] = STRIKE_SHOT
+		out["carries"] = CARRIERS.has(module)
+	else:
+		out["outcome"] = STRIKE_MISFIRE
+	Events.drum_fired.emit(result)
+	Events.caption_requested.emit(shot_caption(result), outcome)
+	Events.drum_changed.emit()
+	_refresh_psychosis()
+	if outcome == Drum.OUT_MODULE:
+		module_cast.emit(module)
+	elif outcome == Drum.OUT_GLITCH:
+		cursed_cast.emit(maxf(_tune(&"drum/cursed_power"), 0.0))
+		glitch_cast.emit(Glitches.TIER_BLIND)
+	return out
+
+
+## Rules §8в.5: a swing of the fists (a strike out of a dash too) that hit
+## someone charges the loop's drum - `drum/charge_per_hit` off the cooldown.
+## Not out of the loop, not a swing that missed. Returns how much was cut.
+func charge_by_fists(hits: int) -> float:
+	if hits <= 0 or not is_loop():
+		return 0.0
+	return cut_cooldown(_tune(&"drum/charge_per_hit"), 0.0)
+
+
+## The loop's Q (rules §8в.9): charged, the chamber under the hammer is turned
+## past unfired (Events.drum_fired with Drum.OUT_STEP). Off a passive one for
+## `drum/passive_skip_cost` of the cooldown, which the fists charge, whatever
+## the mode; off a module or the cursed one for the cooldown (`drum/q_cost_mode`
+## 0) or for `drum/q_recharge` the fists do not speed (1); the hero busy with
+## it `drum/skip_lock` (skip_locked). Not with one chamber to stand on: nothing,
+## no pause.
+func loop_skip() -> bool:
+	if not is_loop() or not can_act() or drum.loaded_chambers().size() <= 1:
+		return _deny()
+	var passive := drum.is_passive_chamber(drum.shot_chamber(true))
+	var result := drum.step(true)
+	if passive:
+		_start_cooldown(_tune(&"drum/cooldown") * maxf(_tune(&"drum/passive_skip_cost"), 0.0))
+	elif _tune(&"drum/q_cost_mode") >= 0.5:
+		_start_cooldown(_tune(&"drum/q_recharge"))
+		_self_charging = true
+	else:
+		_start_cooldown(_tune(&"drum/cooldown"))
+	Events.drum_fired.emit(result)
+	Events.caption_requested.emit(CAPTION_SKIP, Drum.OUT_SKIP)
+	Events.drum_changed.emit()
+	# df8b51d: the hero busy with the drum, as Q of step 3 (§3а.3).
+	skip_locked.emit(_tune(&"drum/skip_lock"))
+	return true
+
+
+## The loop's drum charges by itself after a Q (`drum/q_cost_mode` 1).
+func is_self_charging() -> bool:
+	return _self_charging and _cooldown_left > 0.0
 
 
 ## Moves the cooldown and the black chamber recharge by `delta` seconds. Does
@@ -221,6 +359,9 @@ func advance(delta: float) -> void:
 ## The shot. True when the drum acted (a misfire is an act too); false, with
 ## Events.drum_denied, when it could not.
 func fire() -> bool:
+	if is_loop():
+		# §8в.6: no F in the loop - the strong strike fires.
+		return false
 	if not can_act():
 		return _deny()
 	var result: Dictionary
@@ -264,6 +405,8 @@ func dry_click() -> bool:
 		match DrumPresets.q_mode(_run_preset):
 			DrumPresets.Q_STEP:
 				return step()
+			DrumPresets.Q_LOOP:
+				return loop_skip()
 			DrumPresets.Q_NONE:
 				return _deny()
 	elif mode() != Drum.MODE_REVOLVER:
@@ -302,6 +445,9 @@ func step() -> bool:
 ## The spin of the revolver: the hammer lands on a random chamber and the drum is
 ## locked for `drum/spin_cooldown`. Only in the revolver mode (or 4А), only when ready.
 func spin() -> bool:
+	if is_loop():
+		# §8в.6: no R in the loop.
+		return false
 	var spins := mode() == Drum.MODE_REVOLVER if is_legacy() else DrumPresets.can_spin(_run_preset)
 	if not spins or not can_act():
 		return _deny()
@@ -341,10 +487,16 @@ func add_psychosis(amount: float, scaled: bool = true) -> float:
 
 ## Cuts the running cooldown by `seconds`, the drum ready no earlier than
 ## `earliest` seconds after the shot that began it (rules §8б.15, game-developer's
-## «Рекуператор»). Returns how much was cut.
+## «Рекуператор»). Returns how much was cut. In the loop (§8в.5) no floor: the
+## 4 s hold only for the base cooldown; nothing while the drum charges by itself
+## after a Q (§8в.9).
 func cut_cooldown(seconds: float, earliest: float) -> float:
 	if _cooldown_left <= 0.0 or seconds <= 0.0:
 		return 0.0
+	if is_loop():
+		if _self_charging:
+			return 0.0
+		earliest = 0.0
 	var floor_left := maxf(earliest - _cooldown_gone, 0.0)
 	var left := clampf(_cooldown_left - seconds, minf(floor_left, _cooldown_left), _cooldown_left)
 	var cut := _cooldown_left - left
@@ -536,6 +688,7 @@ func _unseal_if_due(announce: bool) -> void:
 
 
 func _start_cooldown(seconds: float) -> void:
+	_self_charging = false
 	_cooldown_total = maxf(seconds, 0.0)
 	_cooldown_left = _cooldown_total
 	_cooldown_gone = 0.0

@@ -20,6 +20,7 @@ class DrumRig:
 	var effects: ModuleEffects
 	var glitches: Glitches
 	var augments: Augments
+	var loop: DrumLoop
 
 
 ## Where the camera focus may travel so the view never shows the void outside the
@@ -62,6 +63,10 @@ static func add_drum(parent: Node, player: Node3D) -> DrumRig:
 	rig.augments.name = "Augments"
 	parent.add_child(rig.augments)
 	rig.augments.setup(rig.drum, rig.effects, player)
+	# Task 10 (rules §8в.5, §8в.10): the fists charge the loop's drum and glow.
+	rig.loop = DrumLoop.new()
+	rig.loop.setup(rig.drum, player)
+	parent.add_child(rig.loop)
 	# Rules §3а: the drum on the hero's forearm turns with every shot.
 	if player != null:
 		DrumArm.attach(player, rig.drum)
