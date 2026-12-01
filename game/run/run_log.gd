@@ -281,6 +281,7 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	Events.module_resolved.connect(_on_module_resolved)
 	Events.wave_started.connect(_on_wave_started)
 	Events.thing_broken.connect(_on_thing_broken)
+	Events.guard_broken.connect(_on_guard_broken)
 	Tuning.base_changed.connect(_on_base_changed)
 	Tuning.registered.connect(_on_key_registered)
 	_sample_grab()
@@ -593,6 +594,9 @@ func _on_room_started(info: Dictionary) -> void:
 		"waves": [],
 		# Task 5 §2a: every thing broken - {t, class, cause, wave} (wave: how many had started).
 		"breaks": [],
+		# Task 10 (rules §8в.17): every guard broken - {t, guard, cause, role, elite}:
+		# the brute's armour by a shot or a hazard, an elite's shield.
+		"guards_broken": [],
 	}
 	_entered_by = &""
 	_write()
@@ -674,6 +678,8 @@ func _room_record(finished: bool) -> Dictionary:
 		"r_presses": (_room["r_presses"] as Dictionary).duplicate(),
 		"waves": (_room["waves"] as Array).duplicate(true),
 		"breaks": (_room.get("breaks", []) as Array).duplicate(true),
+		# Rules §8в.17: the guards broken in the room - the armour by a shot or a hazard.
+		"guards_broken": (_room.get("guards_broken", []) as Array).duplicate(true),
 	}.merged(_metrics.room_record())
 
 
@@ -977,6 +983,22 @@ func _count_q_off(result: Dictionary) -> void:
 
 
 ## Task 5 §2a: a thing of the room broke - when, of which class, from what.
+## Rules §8в.17: a guard broke - in the room's list and the tier's counts.
+func _on_guard_broken(enemy: Node3D, guard: StringName, cause: StringName) -> void:
+	if _room.is_empty() or _finished:
+		return
+	var role: Variant = enemy.get(&"role") if is_instance_valid(enemy) else null
+	var elite: Variant = enemy.get(&"is_elite") if is_instance_valid(enemy) else null
+	(_room["guards_broken"] as Array).append({
+		"t": _round(_room_clock), "guard": String(guard), "cause": String(cause),
+		"role": String(role) if role != null else "", "elite": elite == true,
+	})
+	if not _tier.is_empty():
+		var counts: Dictionary = _tier.get_or_add("guards", {})
+		var of_guard: Dictionary = counts.get_or_add(String(guard), {})
+		of_guard[String(cause)] = int(of_guard.get(String(cause), 0)) + 1
+
+
 func _on_thing_broken(_thing: Node3D, break_class: StringName, cause: StringName) -> void:
 	if _room.is_empty() or _finished:
 		return
@@ -1168,6 +1190,9 @@ func _new_tier() -> Dictionary:
 		# factors from the upgrades at the boss's door (§8б.15).
 		"choices": [],
 		"fists_at_boss": {},
+		# Rules §8в.17 (task 10): the guards broken in the tier, by guard and cause:
+		# {"armor": {"shot": n, "hazard": n}, "shield": {...}}.
+		"guards": {},
 		"boss": {
 			"fight_sec": -1.0, "damage_by_persona": {}, "hits_by_persona": {}, "switches": 0, "first_persona": "",
 			# Rules §7а.11 (task 7): the phases' seconds, her damage by turn, the

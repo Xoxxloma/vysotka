@@ -545,9 +545,17 @@ func _walk_step(input_direction: Vector3, delta: float) -> void:
 	var rate := _tuned(&"player/friction")
 	if not input_direction.is_zero_approx():
 		rate = _tuned(&"player/accel")
-	velocity = velocity.move_toward(input_direction * _tuned(&"player/speed") * maxf(speed_scale, 0.0), rate * delta)
+	# The windup of the strong strike roots him (rules §8в.1).
+	var scale := 0.0 if _striking() else maxf(speed_scale, 0.0)
+	velocity = velocity.move_toward(input_direction * _tuned(&"player/speed") * scale, rate * delta)
 	velocity.y = 0.0
 	move_and_slide()
+
+
+## The Strike under the WeaponMount winds up (rules §8в.1): he stands.
+func _striking() -> bool:
+	var strike := weapon_mount.get_node_or_null(^"Strike") as Strike if weapon_mount != null else null
+	return strike != null and strike.is_winding_up()
 
 
 # --- dash ---------------------------------------------------------------------

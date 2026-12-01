@@ -62,6 +62,10 @@ const OPPOSITE_WALLS: Dictionary[StringName, StringName] = {
 ## Where enemies are added. Empty: they become children of the director.
 @export var spawn_parent: Node
 
+## Rules §8в.12 (game-developer2): the psychosis' phantoms of a wave, as it
+## begins - scenes that come with it, counted in its size and share.
+var extras: Callable
+
 ## Index of the current wave, -1 before start().
 var wave_index: int = -1
 var wave_count: int = 0
@@ -163,7 +167,7 @@ func advance(delta: float) -> void:
 					_begin_wave(wave_index + 1, REASON_CLEARED)
 			elif not is_last and _thinned_enough():
 				_begin_wave(wave_index + 1, REASON_SHARE)
-			elif not is_last and _wave_time >= _tuned(&"wave/timeout"):
+			elif not is_last and _wave_time >= _timeout():
 				_begin_wave(wave_index + 1, REASON_TIMEOUT)
 		State.CLEAR_BEAT:
 			_beat_left -= delta
@@ -214,6 +218,13 @@ func is_running() -> bool:
 
 func _tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING_DEFAULTS[key])
+
+
+## Seconds the current wave waits before the next comes whatever is alive: its
+## own (rules §8в.15, the tier's) or `wave/timeout`.
+func _timeout() -> float:
+	var wave := _waves[wave_index] if wave_index >= 0 and wave_index < _waves.size() else null
+	return wave.timeout if wave != null and wave.timeout >= 0.0 else _tuned(&"wave/timeout")
 
 
 func _begin_clear_beat() -> void:
@@ -296,6 +307,11 @@ func _spawn_wave(wave: WaveDef) -> void:
 			scenes.append(entry.scene)
 			elites.append(elite)
 			apart.append(entry.apart)
+	if extras.is_valid():
+		for scene: PackedScene in extras.call(wave_index):
+			scenes.append(scene)
+			elites.append(false)
+			apart.append(false)
 	_ambush = wave.ambush
 	if wave.from_world and _send_through_ways_in(scenes, elites, apart, wave_index):
 		_delay_late_ones_by_their_queue()
@@ -596,6 +612,10 @@ func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool, way: Dictionary 
 		push_warning("WaveDirector: %s has no setup(target, nav)" % enemy.name)
 	if elite and enemy.has_method(&"make_elite"):
 		enemy.call(&"make_elite")
+		# Rules §8в.14: in the drum's loop a share of the elites come shielded (drawn
+		# only there: the room's draws are as they were elsewhere).
+		if enemy.has_method(&"give_shield") and Guards.shield_drawn(_rng):
+			enemy.call(&"give_shield")
 	var parent: Node = spawn_parent if spawn_parent != null else self
 	var parent_3d := parent as Node3D
 	# Placed before add_child, so physics interpolation starts at the spawn point.

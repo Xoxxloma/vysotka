@@ -48,6 +48,8 @@ const PUNCH_SEC := 0.22
 ## The strike out of a dash: the double blow, quicker.
 const DASH_STRIKE := Vector2(1.02, 1.45)
 const DASH_STRIKE_SEC := 0.3
+## The strong strike plays the same double blow over its windup and this after it.
+const STRIKE_BLOW_SEC := 0.15
 ## The left arm stretched out (held while the hands are full), and the shove of the throw.
 const ARM_OUT_AT := 0.62
 const THROW := Vector2(1.25, 1.45)
@@ -59,6 +61,7 @@ const ROLL_SEC := 0.36
 
 var _fists: Fists
 var _grab: Grab
+var _strike: Strike
 var _was_dashing: bool = false
 var _was_holding: bool = false
 
@@ -75,6 +78,9 @@ func _ready() -> void:
 	_grab = host.get_node_or_null(^"WeaponMount/Grab") as Grab
 	if _fists != null:
 		_fists.swing_started.connect(_on_swing_started)
+	_strike = host.get_node_or_null(^"WeaponMount/Strike") as Strike
+	if _strike != null:
+		_strike.windup_started.connect(_on_strike_windup)
 
 
 func _drive(delta: float) -> void:
@@ -107,6 +113,15 @@ func _on_swing_started() -> void:
 	var step := clampi(_fists.combo_step(), 0, PUNCHES.size() - 1)
 	var duration := _fists.tune(&"fists/finisher_recovery") if _fists.is_finisher() else PUNCH_SEC
 	play_action(PUNCH, duration, PUNCHES[step].x, PUNCHES[step].y)
+
+
+## The strong strike (rules §8в.1): the finisher's double blow over the windup
+## and the blow, no clip of its own on the playtest.
+func _on_strike_windup() -> void:
+	if not has_model():
+		return
+	face(_strike.aim_direction())
+	play_action(PUNCH, _strike.windup() + STRIKE_BLOW_SEC, DASH_STRIKE.x, DASH_STRIKE.y)
 
 
 ## The silhouette through the crowd: a copy of every mesh of the model, on the

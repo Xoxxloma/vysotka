@@ -195,13 +195,17 @@ func is_finisher() -> bool:
 	return _step == SERIES - 1
 
 
-## True while the Grab beside this node holds an enemy.
+## True while the Grab beside this node holds an enemy, or the Strike beside it
+## winds up (rules §8в.1: the hero stands, no punch).
 func _hands_full() -> bool:
 	var parent := get_parent()
 	if parent == null:
 		return false
 	var grab := parent.get_node_or_null(^"Grab")
-	return grab != null and grab.has_method(&"is_holding") and grab.call(&"is_holding")
+	if grab != null and grab.has_method(&"is_holding") and grab.call(&"is_holding"):
+		return true
+	var strike := parent.get_node_or_null(^"Strike")
+	return strike != null and strike.has_method(&"is_winding_up") and strike.call(&"is_winding_up")
 
 
 func _tuning() -> Dictionary[StringName, float]:

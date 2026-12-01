@@ -135,6 +135,14 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	telegraph = make_telegraph()
+	# Rules §8в.13: in the drum's loop it comes armoured.
+	if Guards.loop_on() and health != null:
+		BruteArmor.attach(self)
+
+
+## Its armour (rules §8в.13); null outside the drum's loop.
+func armor() -> BruteArmor:
+	return guard_of(BruteArmor) as BruteArmor
 
 
 ## Centre of the slam being telegraphed.
@@ -256,6 +264,12 @@ func _max_hp() -> float:
 
 func _knockback_scale() -> float:
 	return tune(&"brute/knockback_scale")
+
+
+## The strong strike pushes it harder than its own scale (rules §8в.1): the
+## armour is to be broken against a hazard.
+func _strike_knockback_scale() -> float:
+	return Tuning.f(&"strike/brute_knockback_scale", Strike.TUNING[&"strike/brute_knockback_scale"])
 
 
 ## Stunned by a module: the slam being telegraphed never lands; a held hero is let go.

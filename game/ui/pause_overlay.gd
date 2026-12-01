@@ -256,7 +256,8 @@ func get_session_text() -> String:
 ## mode; a gamepad's buttons for a gamepad. The menu's own keys stay: they are
 ## the host's.
 static func controls_text(drum_on: bool, revolver: bool, gamepad: bool = false) -> String:
-	var lines := PackedStringArray([TITLE, "", LINES_FIGHT_PAD if gamepad else LINES_FIGHT])
+	# Rules §8в.1: «сильный удар» on the grab's button with the grab off.
+	var lines := PackedStringArray([TITLE, "", Strike.controls(LINES_FIGHT_PAD if gamepad else LINES_FIGHT)])
 	if drum_on:
 		lines.append(LINE_DRUM_PAD if gamepad else LINE_DRUM)
 		if revolver:

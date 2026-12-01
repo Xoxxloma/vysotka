@@ -39,6 +39,7 @@
 ##     augments (taken), screen_sec_mean, detail ("upgrade:karepin@3; ..."), items
 ##     [{kind, room, type, offered, taken, chamber, replaced, screen_sec}]},
 ##     fists_at_boss {damage, tempo, product} (the upgrades' factors at her door),
+##     guards {armor {shot, hazard}, shield {shot, behind, knocked}} (task 10, rules §8в.17),
 ##     forks [... change ("+1 skirmish", "fight>elite": what the path did, §8б.18)],
 ##     boss {fight_sec (-1: not won), fight_sec_so_far,
 ##     damage_by_persona {cook, cleaner, concierge}, hits_by_persona {same},
@@ -202,6 +203,8 @@ static func tier_summary(tier: Dictionary) -> Dictionary:
 		"climb": climb,
 		"choices": _choices(tier.get("choices", [])),
 		"fists_at_boss": tier.get("fists_at_boss", {}),
+		# Rules §8в.17 (task 10): the guards broken, by guard and cause.
+		"guards": tier.get("guards", {}),
 		"boss": {
 			"fight_sec": _round(float(boss.get("fight_sec", -1.0))),
 			"fight_sec_so_far": _round(float(boss.get("fight_sec_so_far", boss.get("fight_sec", -1.0)))),

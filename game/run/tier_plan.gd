@@ -67,6 +67,16 @@ const BOSS_LINES: Array[String] = [
 	"Вахтёрша: крипы и щит — швырни в неё крипа",
 ]
 const BOSS_SIGN := "БОСС\nКухарка: черпак, кипяток, ножи — уворачивайся\nУборщица: швабра, мокрый пол, обвал — держи позицию\nВахтёрша: крипы и щит — швырни в неё крипа"
+## Rules §8в.4: with the strong strike instead of the grab the concierge's creep
+## is knocked into her, not thrown.
+const CONCIERGE_GRAB := "швырни в неё крипа"
+const CONCIERGE_STRIKE := "отбрось в неё крипа"
+## The boss's lines as the hero fights now (rules §8в.4): `text` (BOSS_SIGN or a
+## line of it) with «отбрось» for «швырни» when the strike has the grab's button.
+static func boss_text(text: String) -> String:
+	return text.replace(CONCIERGE_GRAB, CONCIERGE_STRIKE) if Strike.is_on() else text
+
+
 ## Mean lengths, s (rules §8а.2, the lead's note: only the fighting types count).
 const MEAN_SEC: Dictionary[StringName, float] = {
 	SKIRMISH: 37.5, FIGHT: 75.0, HORDE: 135.0, ELITE: 75.0, REST: 25.0, REST_BOSS: 25.0, BOSS: 150.0,
@@ -90,6 +100,17 @@ const TUNING: Dictionary[StringName, float] = {
 	## Rules §8а.6: the creeps of a wave on the stairs and in the vents.
 	&"path/stairs_enemies": 1.3,
 	&"path/vent_enemies": 0.7,
+	## Rules §8в.15 (task 10; the defaults are the tier as it was): the next wave
+	## of a skirmish, a fight or an elite room comes once this share of the one
+	## before is killed (1: all of it; the horde keeps its half, §8а.2) ...
+	&"tier/wave_next_share": 1.0,
+	## ... or this long after the one before came, whatever is alive (every wave of the tier).
+	&"tier/wave_timeout": 45.0,
+	## 1: in the second half 1-2 kamikazes or jumpers in the last wave of a fight
+	## and a horde. Neither is in the code yet (85f78c6): 1 does nothing till they come.
+	&"tier/late_specials": 0.0,
+	## 1: from the middle of the tier on, a healer in the second wave of a fight.
+	&"tier/fight_healer": 0.0,
 }
 ## The places of the paths while the room templates say none (rules §8а.7).
 const FALLBACK_POOL: Dictionary[StringName, Array] = {
@@ -439,6 +460,9 @@ static func waves_of(type: StringName, second_half: bool, brute_ok: bool, path: 
 			rows = [_wave(6, 1, 0, 0) if second_half else _wave(7, 0, 0, 0)]
 		FIGHT:
 			rows = [_wave(6, 0, 0, 0), _wave(5, 0, 1, 0) if second_half and brute_ok else _wave(5, 2, 0, 0)]
+			# Rules §8в.15: a healer in the second wave from the middle of the tier on.
+			if second_half and tuned(&"tier/fight_healer") >= 0.5:
+				(rows[1] as Array).push_front({"role": LevelTable.SUPPORT, "elite": false})
 		HORDE:
 			rows = [_wave(8, 0, 0, 0), _wave(7, 2, 0, 0), _wave(8, 0, 1 if brute_ok else 0, 1)]
 		ELITE:
@@ -456,6 +480,23 @@ static func waves_of(type: StringName, second_half: bool, brute_ok: bool, path: 
 			wave.append(creep)
 			creeps.append(creep)
 	return rows
+
+
+## When the next wave of a room of `type` comes (rules §8в.15, WaveDef.next_share
+## for each of its `count` waves): the horde at half of the one before alive
+## (§8а.2); the others once `tier/wave_next_share` of it is killed, all of it by
+## default (no rule: as it was).
+static func wave_rules(type: StringName, count: int) -> Array:
+	var rules: Array = []
+	var killed := tuned(&"tier/wave_next_share")
+	for i in count:
+		if type == HORDE:
+			rules.append({"next_share": 0.5})
+		elif killed < 1.0:
+			rules.append({"next_share": clampf(1.0 - killed, 0.0, 1.0)})
+		else:
+			rules.append({})
+	return rules
 
 
 ## The multiplier of the creeps of a wave on `path`: tier/count_scale (§8а.4)

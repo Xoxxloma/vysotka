@@ -40,6 +40,14 @@ class PlayerStub:
 		add_child(health)
 
 
+## Whose guard broke, as the log reads it: its role, an elite or not.
+class GuardedStub:
+	extends Node3D
+
+	var role: StringName = &"brute"
+	var is_elite: bool = false
+
+
 func cleanup() -> void:
 	super.cleanup()
 	tree.paused = false
@@ -111,6 +119,48 @@ func _clear() -> void:
 			if not enemy.has_method(&"seed_with"):
 				(enemy.get_node(^"Health") as Health).apply_hit(HitInfo.make(999.0, HitInfo.KIND_MELEE))
 		await physics_frames(2)
+
+
+## Rules §8в.15 (task 10): the waves of a tier's room as the director lays
+## them - by default the whole wave and 45 s; at 0.6 and 20 s a fight's next at
+## 40 % alive, the horde's at half, every wave's timeout 20 s.
+func test_the_tiers_waves_keep_the_knobs_of_pressure() -> bool:
+	await _build()
+	await _enter(TierPlan.FIGHT)
+	var waves: Array[WaveDef] = _waves.get(&"_waves")
+	check(not waves.is_empty() and waves.all(func(wave: WaveDef) -> bool: return is_equal_approx(wave.timeout, 45.0) and wave.next_share < 0.0), "by default: 45 s, the whole wave")
+	Tuning.add_modifier(SOURCE, &"tier/wave_next_share", Tuning.Op.SET, 0.6)
+	Tuning.add_modifier(SOURCE, &"tier/wave_timeout", Tuning.Op.SET, 20.0)
+	await _enter(TierPlan.FIGHT)
+	waves = _waves.get(&"_waves")
+	check(not waves.is_empty() and waves.all(func(wave: WaveDef) -> bool: return is_equal_approx(wave.timeout, 20.0) and is_equal_approx(wave.next_share, 0.4)), "§8в.15 a fight: 20 s, 40 % alive")
+	await _enter(TierPlan.HORDE)
+	waves = _waves.get(&"_waves")
+	check(not waves.is_empty() and waves.all(func(wave: WaveDef) -> bool: return is_equal_approx(wave.timeout, 20.0) and is_equal_approx(wave.next_share, 0.5)), "§8в.15 the horde: 20 s, its half")
+	return true
+
+
+## Rules §8в.17 (task 10): what broke the brute's armour - a shot or a hazard -
+## in the room's list and the tier's counts; an elite's shield beside it.
+func test_the_record_of_the_guards_broken() -> bool:
+	await _build()
+	await _enter(TierPlan.FIGHT)
+	var brute := GuardedStub.new()
+	add_node(brute)
+	Events.guard_broken.emit(brute, Guards.ARMOR, Guards.CAUSE_SHOT)
+	Events.guard_broken.emit(brute, Guards.ARMOR, Guards.CAUSE_HAZARD)
+	Events.guard_broken.emit(brute, Guards.SHIELD, Guards.CAUSE_BEHIND)
+	var snapshot := _log.snapshot()
+	var rooms: Array = snapshot["rooms"]
+	var broken: Array = rooms[-1].get("guards_broken", [])
+	check_eq(broken.size(), 3, "§8в.17 three in the room")
+	if broken.size() == 3:
+		check_eq([broken[0]["guard"], broken[0]["cause"]], ["armor", "shot"], "the armour by a shot")
+		check_eq([broken[1]["guard"], broken[1]["cause"]], ["armor", "hazard"], "the armour by a hazard")
+		check_eq(broken[0]["role"], "brute", "whose")
+		check(broken[0].has("t") and broken[0].has("elite"), "when, and an elite or not")
+	check_eq(snapshot["tier"].get("guards", {}), {"armor": {"shot": 1, "hazard": 1}, "shield": {"behind": 1}}, "§8в.17 the tier's counts")
+	return true
 
 
 func test_the_record_of_a_tier() -> bool:
@@ -487,6 +537,7 @@ func test_the_csv_tool_has_the_tier_s_columns() -> bool:
 			"forks": [{"room": 2, "offered": ["stairs", "flats"], "taken": "flats", "change": "fight>elite"}],
 			"choices": {"upgrades": 2, "augments": 1, "screen_sec_mean": 6.5, "detail": "upgrade:karepin@3; augment:lunge@4>2"},
 			"fists_at_boss": {"damage": 1.3, "tempo": 1.2, "product": 1.56},
+			"guards": {"armor": {"shot": 3, "hazard": 2}, "shield": {"behind": 1, "knocked": 1}},
 		},
 	}
 	var file := FileAccess.open(folder.path_join("playtest_test.json"), FileAccess.WRITE)
@@ -503,8 +554,14 @@ func test_the_csv_tool_has_the_tier_s_columns() -> bool:
 			"boss_shield_raised", "boss_shield_wave", "boss_shield_thrown", "boss_shield_change", "boss_windows", "boss_windows_used",
 			"boss_window_hits", "boss_hastened", "boss_attempt", "boss_won_on_attempt",
 			"upgrades_taken", "augments_taken", "choice_screen_sec_mean", "choices_detail", "forks_changes",
-			"fists_at_boss_damage", "fists_at_boss_tempo", "fists_at_boss_product"]:
+			"fists_at_boss_damage", "fists_at_boss_tempo", "fists_at_boss_product",
+			"armor_broken_by_shot", "armor_broken_by_hazard", "shields_broken"]:
 		check(_header(runs).has(column), "the runs' table: %s" % column)
+	# The row's last three (a quoted field before them may hold a ";").
+	var values := runs.get_slice("\n", 1).strip_edges().split(";")
+	var header := _header(runs)
+	check_eq(header.slice(-3), PackedStringArray(["armor_broken_by_shot", "armor_broken_by_hazard", "shields_broken"]), "the last three columns")
+	check_eq(values.slice(-3), PackedStringArray(["3", "2", "2"]), "§8в.17 the armour by a shot 3, by a hazard 2; shields 2")
 	check(runs.contains("vent>flats") and runs.contains("arson@2<wave+1"), "with the values")
 	check(runs.contains("boil:12.0 knife:5.0") and runs.contains("cook:300.0"), "the boss's with theirs")
 	check(runs.contains("upgrade:karepin@3; augment:lunge@4>2") and runs.contains("flats:fight>elite") and runs.contains("1.56"), "§8б.24 the choices', the forks' and the fists' values")

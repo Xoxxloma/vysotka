@@ -150,6 +150,10 @@ const BASE_TUNING: Dictionary[StringName, float] = {
 var role: StringName = &""
 ## Set by make_elite() before the enemy enters the tree.
 var is_elite: bool = false
+## What guards it (rules §8в.13-14, add_guard): the brute's armour, an elite's shield.
+var guards: Array[Node] = []
+## Set by give_shield() before the enemy enters the tree.
+var _shield_due: bool = false
 
 ## Velocity the AI wants this tick (XZ only). Separation and knockback are added on top.
 var move_velocity: Vector3 = Vector3.ZERO
@@ -257,6 +261,8 @@ func _ready() -> void:
 		_normal_material = flash_mesh.material_override
 	if is_elite:
 		_apply_elite()
+	if _shield_due:
+		EliteShield.attach(self)
 
 
 func _physics_process(delta: float) -> void:
@@ -393,6 +399,35 @@ func is_active() -> bool:
 ## glowing augmentation; entering the tree it announces itself (Events.elite_spawned).
 func make_elite() -> void:
 	is_elite = true
+
+
+## Call before add_child(): it enters the tree with a shield in front (rules
+## §8в.14, the drum's loop: EliteShield; the spawner draws who gets one).
+func give_shield() -> void:
+	_shield_due = true
+
+
+## A guard of this enemy (rules §8в.13-14: BruteArmor, EliteShield): asked
+## before every hit that is not true damage (its guard_hit(hit) -> bool).
+func add_guard(guard: Node) -> void:
+	guards.append(guard)
+	if health != null:
+		health.pre_hit = _guard_hit
+
+
+## The guard of `script` on this enemy (BruteArmor, EliteShield); null when none.
+func guard_of(script: Script) -> Node:
+	for guard in guards:
+		if is_instance_valid(guard) and guard.get_script() == script:
+			return guard
+	return null
+
+
+func _guard_hit(hit: HitInfo) -> bool:
+	for guard in guards:
+		if is_instance_valid(guard) and not guard.call(&"guard_hit", hit):
+			return false
+	return true
 
 
 # --- what the player does to an enemy ------------------------------------------
@@ -532,9 +567,14 @@ func refuse_grab() -> void:
 ## that fades with `enemy/knockback_friction`. A held or thrown enemy is not pushed.
 ## A new push may slam the enemy into a wall again (rules §2.15).
 func apply_knockback(impulse: Vector3) -> void:
+	_push(impulse, _knockback_scale())
+
+
+## A push in m/s scaled by `scale` (apply_knockback; the strong strike's own, §8в.1).
+func _push(impulse: Vector3, scale: float) -> void:
 	if _holder != null or _thrown:
 		return
-	var push := Vector3(impulse.x, 0.0, impulse.z) * _knockback_scale()
+	var push := Vector3(impulse.x, 0.0, impulse.z) * scale
 	if push.length_squared() < 0.0001:
 		return
 	_knockback += push
@@ -899,6 +939,11 @@ func _max_hp() -> float:
 
 func _knockback_scale() -> float:
 	return knockback_scale
+
+
+## Multiplier of the strong strike's push (rules §8в.1): the enemy's own; the brute's is its knob.
+func _strike_knockback_scale() -> float:
+	return _knockback_scale()
 
 
 ## Whatever the enemy was doing is dropped: it was stunned, grabbed or thrown.
@@ -1291,7 +1336,8 @@ func _on_damaged(hit: HitInfo) -> void:
 	if hit.knockback > 0.0 and not hit.direction.is_zero_approx():
 		_push_kind = hit.kind
 		_push_source = hit.source
-	apply_knockback(hit.direction * hit.knockback)
+	# The strong strike pushes with its own scale (rules §8в.1: the brute ×0.5).
+	_push(hit.direction * hit.knockback, _strike_knockback_scale() if hit.tag == Strike.TAG else _knockback_scale())
 	if flash_mesh != null:
 		flash_mesh.material_override = _flash_material
 		_flash_left = FLASH_SEC

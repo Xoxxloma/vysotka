@@ -184,7 +184,7 @@ func _dress() -> void:
 	_modules.add_theme_constant_override(&"separation", 12)
 	column.add_child(_modules)
 	column.move_child(_modules, 1)
-	_boss = UiStyle.label(BOSS_TEXT, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT)
+	_boss = UiStyle.label(TierPlan.boss_text(BOSS_TEXT), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT)
 	_boss.name = "Boss"
 	_boss.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

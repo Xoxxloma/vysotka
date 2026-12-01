@@ -111,6 +111,12 @@ def tier_columns(tier: dict, death: dict) -> dict:
     row["fists_at_boss_damage"] = fists.get("damage", "")
     row["fists_at_boss_tempo"] = fists.get("tempo", "")
     row["fists_at_boss_product"] = fists.get("product", "")
+    # Rules 8c.17 (task 10): what broke the brutes' armour, and the elites' shields.
+    guards = tier.get("guards") or {}
+    armor = guards.get("armor") or {}
+    row["armor_broken_by_shot"] = armor.get("shot", 0)
+    row["armor_broken_by_hazard"] = armor.get("hazard", 0)
+    row["shields_broken"] = sum((guards.get("shield") or {}).values())
     return row
 
 

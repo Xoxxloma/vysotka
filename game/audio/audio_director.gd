@@ -225,7 +225,7 @@ func _pick_voice() -> int:
 
 func _on_enemy_hit(_enemy: Node3D, hit: HitInfo) -> void:
 	if hit.kind == HitInfo.KIND_MELEE:
-		play(&"finisher_hit" if hit.tag == Fists.FINISHER_TAG else &"melee_hit")
+		play(&"finisher_hit" if hit.tag == Fists.FINISHER_TAG or hit.tag == Strike.TAG else &"melee_hit")
 
 
 func _on_enemy_died(_enemy: Node3D, _hit: HitInfo) -> void:

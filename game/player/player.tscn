@@ -1,10 +1,11 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://core/health.gd" id="2_health"]
 [ext_resource type="Script" path="res://core/hurtbox.gd" id="3_hurtbox"]
 [ext_resource type="Script" path="res://combat/fists.gd" id="4_fists"]
 [ext_resource type="Script" path="res://combat/grab.gd" id="5_grab"]
+[ext_resource type="Script" path="res://combat/strike.gd" id="6_strike"]
 [ext_resource type="Script" path="res://art/hero_look.gd" id="look_script"]
 
 [sub_resource type="CapsuleShape3D" id="shape_body"]
@@ -78,6 +79,9 @@ script = ExtResource("4_fists")
 
 [node name="Grab" type="Node3D" parent="WeaponMount"]
 script = ExtResource("5_grab")
+
+[node name="Strike" type="Node3D" parent="WeaponMount"]
+script = ExtResource("6_strike")
 
 [node name="AimPivot" type="Node3D" parent="."]
 

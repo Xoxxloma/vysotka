@@ -646,7 +646,7 @@ func _open_doors() -> void:
 	if run.tier != null:
 		if run.tier.type_of(run.room + 1) == TierPlan.BOSS:
 			# Rules §8а.12: the sign over the door to the boss, her three lines.
-			labels = [TierPlan.BOSS_SIGN]
+			labels = [TierPlan.boss_text(TierPlan.BOSS_SIGN)]
 		elif run.tier.rooms[run.room - 1]["fork_after"] and doors.size() >= 2:
 			kinds = fork_paths(doors.size())
 			labels = []
@@ -851,13 +851,16 @@ func _start_tier_room() -> void:
 	elif TierPlan.FIGHTING.has(type):
 		var brute_ok := run.elite_rooms >= 2 or run.fight_rooms >= 2
 		_room_waves = TierPlan.waves_of(type, second, brute_ok, run.path, TierPlan.elite_role(second, rng))
-		if type == TierPlan.HORDE:
-			# Rules §8а.2: the next wave of the horde comes at half of the one before.
-			rules = [{"next_share": 0.5}, {"next_share": 0.5}]
+		# Rules §8а.2: the next wave of the horde comes at half of the one before;
+		# §8в.15: the others at `tier/wave_next_share` of it killed.
+		rules = TierPlan.wave_rules(type, _room_waves.size())
 	else:
 		_room_waves = []
 	var waves := _make_waves(_room_waves, rules, false)
 	for wave in waves:
+		# Rules §8в.15: the next wave no later than `tier/wave_timeout` after this one came.
+		if TierPlan.FIGHTING.has(type):
+			wave.timeout = TierPlan.tuned(&"tier/wave_timeout")
 		# The boss stands at her arena's spawn point (game-developer2); the rest
 		# come in by the ways in of the room.
 		wave.from_world = type != TierPlan.BOSS

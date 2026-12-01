@@ -16,6 +16,9 @@ extends Resource
 @export var ambush: bool = false
 @export var next_alive_max: int = -1
 @export var next_without: Array[PackedScene] = []
+## Task 10 (rules §8в.15, `tier/wave_timeout`): seconds after this wave came the
+## next one comes whatever is alive; -1: `wave/timeout`.
+@export var timeout: float = -1.0
 
 
 ## Builder for waves made in code: WaveDef.new().add(CREEP, 3, 1).add(BRUTE).

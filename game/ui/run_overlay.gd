@@ -196,7 +196,8 @@ func _process(_delta: float) -> void:
 	if choosing != _choosing:
 		_mute_world(choosing)
 	if is_instance_valid(_grab):
-		var shown := Tuning.f(&"grab/cooldown", Grab.TUNING[&"grab/cooldown"]) > 0.0
+		# No grab (rules §8в.1, `grab/enabled` 0): no row of its readiness.
+		var shown := Tuning.f(&"grab/cooldown", Grab.TUNING[&"grab/cooldown"]) > 0.0 and _grab.is_on()
 		hud.set_grab_readiness(_grab.readiness(), shown)
 
 

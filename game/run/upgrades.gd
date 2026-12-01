@@ -8,7 +8,8 @@
 ## The caps (§8б.15): the fists' damage from upgrades not over reward/punch_max;
 ## from a shot to the drum ready not under reward/drum_cooldown_min, whatever
 ## cuts it. «Без тормозов» and «Рефлекс Палова» are outside the cap of damage.
-## «Разгон» is not offered while the game has no strong blow (§8б.12).
+## «Разгон» is offered only with the strong strike on its button (`grab/enabled`
+## 0, rules §8в.1; §8б.12 before it): with the grab there is no strike to speed.
 class_name Upgrades
 extends RefCounted
 
@@ -32,7 +33,7 @@ const ALL: Array[StringName] = [
 	SERUM, KAREPIN, SERVO, SYNAPSE, REFLEX, THRUST, TUPOLIN, WINDUP, HYDRAULICS,
 	TSIATIM, RECUPERATOR, DAMPER, NANOREM, N7, NOBRAKES,
 ]
-## §8б.12: not offered while there is no strong blow.
+## §8б.12, §8в.1: not offered while the grab is on (no strong strike).
 const NOT_OFFERED: Array[StringName] = [WINDUP]
 ## How many times a run may take each (the column «Раз»); 0: no limit.
 const TIMES: Dictionary[StringName, int] = {
@@ -70,10 +71,13 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/reflex": 1.2,
 	&"upgrade/thrust": 1.15,
 	&"upgrade/tupolin": 1.5,
+	## strike/windup times this: a third off (rules §8в.1).
+	&"upgrade/windup": 2.0 / 3.0,
 	## player/knockback_scale times this.
 	&"upgrade/hydraulics": 1.4,
 	&"upgrade/tsiatim": 0.8,
-	## Seconds off the drum's recharge for a swing that touched anyone.
+	## Seconds more off the drum's recharge for a swing that touched anyone
+	## (the fists' charge strengthened, rules §8в.5; the loop's is game-developer2's).
 	&"upgrade/recuperator": 0.3,
 	&"upgrade/damper": 0.85,
 	&"upgrade/nanorem_kills": 5.0,
@@ -131,7 +135,7 @@ static func line(id: StringName) -> String:
 		TSIATIM:
 			return "перезарядка барабана −%d%%" % roundi((1.0 - tuned(&"upgrade/tsiatim")) * 100.0)
 		RECUPERATOR:
-			return "каждый взмах кулаком, который хоть кого-то задел, сокращает перезарядку барабана на %s с (за взмах, а не за каждого врага)" % _metres(tuned(&"upgrade/recuperator"))
+			return "усиливает зарядку кулаками: ещё −%s с за взмах с попаданием" % _metres(tuned(&"upgrade/recuperator"))
 		DAMPER:
 			return "входящий урон −%d%%" % roundi((1.0 - tuned(&"upgrade/damper")) * 100.0)
 		NANOREM:
@@ -148,12 +152,13 @@ static func card(id: StringName) -> Dictionary:
 	return {"id": id, "kind": CardFrame.UPGRADE, "title": TITLES.get(id, String(id)), "line": line(id)}
 
 
-## What a choice may offer now (§8б.14): every upgrade but «Разгон», but those
+## What a choice may offer now (§8б.14): every upgrade («Разгон» only with the
+## strong strike, §8в.1), but those
 ## taken as many times as they may be and those at a cap. `taken`: id -> times.
 static func candidates(taken: Dictionary) -> Array[StringName]:
 	var out: Array[StringName] = []
 	for id in ALL:
-		if NOT_OFFERED.has(id):
+		if NOT_OFFERED.has(id) and not Strike.is_on():
 			continue
 		var times: int = taken.get(id, 0)
 		if TIMES[id] > 0 and times >= TIMES[id]:
@@ -196,6 +201,8 @@ static func apply(taken: Dictionary) -> void:
 		add.call(&"player/speed", Tuning.Op.MUL, pow(tuned(&"upgrade/thrust"), times.call(THRUST)))
 	if times.call(TUPOLIN) > 0:
 		add.call(&"player/dash_speed", Tuning.Op.MUL, pow(tuned(&"upgrade/tupolin"), times.call(TUPOLIN)))
+	if times.call(WINDUP) > 0:
+		add.call(&"strike/windup", Tuning.Op.MUL, pow(tuned(&"upgrade/windup"), times.call(WINDUP)))
 	if times.call(HYDRAULICS) > 0:
 		add.call(KNOCKBACK_KEY, Tuning.Op.MUL, pow(tuned(&"upgrade/hydraulics"), times.call(HYDRAULICS)))
 	if times.call(TSIATIM) > 0:

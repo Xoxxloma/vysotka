@@ -16,10 +16,15 @@
 ## punch: Player.open_for); after a throw or a hold run out the next grab waits
 ## `grab/cooldown` (after a hold run out never less than `grab/break_cooldown`);
 ## `grab/hold_bar` 1 shows a bar over the held enemy, the hold left.
+##
+## `grab/enabled` 0 or the drum's loop (rules §8в.1, R-46, task 10): the grab is
+## off and its button is the strong strike's (Strike); whoever is held then is let go.
 class_name Grab
 extends WeaponBase
 
 const TUNING: Dictionary[StringName, float] = {
+	## 1: the grab; 0: the strong strike on its button (rules §8в.1).
+	&"grab/enabled": 1.0,
 	&"grab/range": 2.2,
 	&"grab/arc_deg": 160.0,
 	## After a grab that took nobody (or was refused) the next one waits this long.
@@ -128,6 +133,8 @@ func drop(reason: StringName) -> void:
 ## something happened (a grab, a refusal, a miss or a throw); false while the
 ## grab is cooling down or the owner is in a dash.
 func try_grab() -> bool:
+	if not is_on():
+		return false
 	if owner_is_dashing() and not is_holding():
 		return false
 	if is_holding():
@@ -137,6 +144,12 @@ func try_grab() -> bool:
 		return false
 	_take()
 	return true
+
+
+## The grab is on (rules §8в.1): `grab/enabled` 1 and not the drum's loop
+## (preset 7 gives the button to the strong strike whatever the knob, R-46).
+func is_on() -> bool:
+	return not Strike.is_on()
 
 
 ## The pause after the finisher of the Fists beside it (rules 2.4a): no grab.
@@ -158,6 +171,9 @@ func _buffer_sec() -> float:
 
 
 func _use() -> bool:
+	if not is_on():
+		# The button is the strike's: the press is not this weapon's.
+		return true
 	return try_grab()
 
 
@@ -175,7 +191,7 @@ func _advance(delta: float) -> void:
 		return
 	if not is_holding():
 		return
-	if _owner_lost_hold():
+	if _owner_lost_hold() or not is_on():
 		drop(REASON_BROKEN)
 		return
 	_hold_left -= delta
