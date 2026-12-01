@@ -137,7 +137,7 @@ func test_hud_layout_with_the_drum_at_every_size() -> bool:
 		hud.set_wave(0, 2)
 		hud.set_install_used(true)
 		hud.set_controls_hint_visible(true)
-		Events.caption_requested.emit("Цепной разряд", &"module")
+		Events.caption_requested.emit("Разрядник", &"module")
 		Events.blind_requested.emit(1.0)
 		await frames(3)  # containers sort a frame later
 		for line in _off_screen(hud, screen):

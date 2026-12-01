@@ -40,9 +40,11 @@ const CATEGORY_COLORS: Dictionary[StringName, Color] = {
 	PASSIVE: Palette.GREY,
 }
 
+## Names: the catalog (docs/catalog.md, rules §8б.23) for the seven modules it
+## has; the rest (ram, uppercut, stim, rage, rewind) only in the old drum.
 const ROWS: Array[Dictionary] = [
 	{
-		"id": &"wave", "title": "Ударная волна", "category": IMPACT,
+		"id": &"wave", "title": "Импульс Гарина", "short": "Импульс", "category": IMPACT,
 		"strong": false, "handmade": false,
 		"text": "Ранит и отбрасывает всех вокруг героя.",
 	},
@@ -57,12 +59,12 @@ const ROWS: Array[Dictionary] = [
 		"text": "Подбрасывает врагов в дуге перед героем: они не действуют.",
 	},
 	{
-		"id": &"chain", "title": "Цепной разряд", "category": ELEMENTAL,
+		"id": &"chain", "title": "Разрядник", "category": ELEMENTAL,
 		"strong": false, "handmade": false,
 		"text": "Бьёт ближайшего врага и перескакивает на следующего ближайшего.",
 	},
 	{
-		"id": &"arson", "title": "Поджог", "category": ELEMENTAL,
+		"id": &"arson", "title": "Керогаз", "category": ELEMENTAL,
 		"strong": false, "handmade": true,
 		"text": "Огненная зона перед героем; героя не жжёт.",
 	},
@@ -72,12 +74,12 @@ const ROWS: Array[Dictionary] = [
 		"text": "Мгновенно лечит.",
 	},
 	{
-		"id": &"casing", "title": "Кожух", "category": BODY,
+		"id": &"casing", "title": "Панцирь", "category": BODY,
 		"strong": false, "handmade": false,
 		"text": "Поглощает следующие удары целиком.",
 	},
 	{
-		"id": &"heartburst", "title": "Взрыв сердца", "category": MAD,
+		"id": &"heartburst", "title": "Синтез Корчатова", "short": "Синтез", "category": MAD,
 		"strong": true, "handmade": true,
 		"text": "Огромный взрыв вокруг героя; добавляет психоз.",
 	},
@@ -97,12 +99,12 @@ const ROWS: Array[Dictionary] = [
 ## drum (ids(), the loot), but known to get_def() and has().
 const PRESET_ROWS: Array[Dictionary] = [
 	{
-		"id": &"lunge", "title": "Бросок к цели", "category": IMPACT,
+		"id": &"lunge", "title": "Стриж", "category": IMPACT,
 		"strong": false, "handmade": false,
 		"text": "Герой летит к стрелку или хилеру сквозь толпу, неуязвим в полёте, бьёт по прибытии.",
 	},
 	{
-		"id": &"stun", "title": "Оглушение", "category": ELEMENTAL,
+		"id": &"stun", "title": "Помеха", "category": ELEMENTAL,
 		"strong": true, "handmade": false,
 		"text": "Конус по прицелу: все в нём оглушены, начатые атаки сорваны.",
 	},

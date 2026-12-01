@@ -2,16 +2,17 @@ extends TestCase
 ## The module table and the loot rule against docs/features/drum-brawl/design.md,
 ## sections 3.1, 4 and 8.10.
 
-## Section 4, typed from the rules: id -> [name, category, strong, handmade].
+## Section 4, typed from the rules: id -> [name, category, strong, handmade];
+## the names of the catalog (rules §8б.23) where it has the module.
 const RULES: Dictionary[StringName, Array] = {
-	&"wave": ["Ударная волна", "ударный", false, false],
+	&"wave": ["Импульс Гарина", "ударный", false, false],
 	&"ram": ["Таран", "ударный", false, true],
 	&"uppercut": ["Апперкот", "ударный", true, false],
-	&"chain": ["Цепной разряд", "стихийный", false, false],
-	&"arson": ["Поджог", "стихийный", false, true],
+	&"chain": ["Разрядник", "стихийный", false, false],
+	&"arson": ["Керогаз", "стихийный", false, true],
 	&"stim": ["Стимулятор", "телесный", false, false],
-	&"casing": ["Кожух", "телесный", false, false],
-	&"heartburst": ["Взрыв сердца", "безумный", true, true],
+	&"casing": ["Панцирь", "телесный", false, false],
+	&"heartburst": ["Синтез Корчатова", "безумный", true, true],
 	&"rage": ["Ярость", "безумный", true, false],
 	&"rewind": ["Перемотка", "редкий", true, false],
 }
@@ -141,4 +142,44 @@ func test_loot_repeats_with_the_seed() -> bool:
 	for i in 40:
 		second.append(ModuleDb.loot_for(&"creep", STARTERS, rng))
 	check_eq(first, second, "the same seed gives the same drops")
+	return true
+
+
+## Rules §8б.23 and the catalog: the seven active augments and the eight
+## passive ones by their names; a short name for the drum widget (§8б.20).
+func test_the_augments_by_the_catalog() -> bool:
+	var actives: Dictionary[StringName, Array] = {
+		&"wave": ["Импульс Гарина", "Импульс"], &"lunge": ["Стриж", "Стриж"],
+		&"stun": ["Помеха", "Помеха"], &"heartburst": ["Синтез Корчатова", "Синтез"],
+		&"chain": ["Разрядник", "Разрядник"], &"arson": ["Керогаз", "Керогаз"],
+		&"casing": ["Панцирь", "Панцирь"],
+	}
+	check_eq(ModuleDb.augment_actives().size(), 7, "§8б.8 seven active augments")
+	for id: StringName in actives:
+		var def := ModuleDb.get_def(id)
+		check(ModuleDb.augment_actives().has(id), "`%s` is an active augment" % id)
+		check(def != null and not def.passive, "`%s` active" % id)
+		if def != null:
+			check_eq(def.title, actives[id][0], "§8б.23 `%s` by the catalog" % id)
+			check_eq(def.short, actives[id][1], "§8б.20 `%s` short" % id)
+	var passives: Dictionary[StringName, String] = {
+		&"kinetic": "Кинетик", &"nozzle": "Сопло Кораблева", &"chapaev": "Чапаев",
+		&"utilizer": "Утилизатор", &"neverov_break": "Срыв Неверова", &"counter": "Встречный",
+		&"screen": "Заслон", &"five_year": "Пятилетка",
+	}
+	var expected: Array[StringName] = []
+	for id: StringName in passives:
+		expected.append(id)
+	check_eq(ModuleDb.passive_ids(), expected, "§8б.11 the eight passive ones")
+	for id: StringName in passives:
+		var def := ModuleDb.get_def(id)
+		check(def != null and def.passive and ModuleDb.is_passive(id), "`%s` passive" % id)
+		check(ModuleDb.has(id), "`%s` known to the drum" % id)
+		check(not ModuleDb.ids().has(id), "`%s` not in the loot pool" % id)
+		if def != null:
+			check_eq(def.title, passives[id], "§8б.11 `%s` by the catalog" % id)
+			check(not def.short.is_empty() and not def.text.is_empty(), "`%s` short name and text" % id)
+			check(not def.handmade and not def.strong, "§8б.6 `%s` an ordinary module in the base" % id)
+	for id: StringName in [&"ram", &"uppercut", &"stim", &"rage", &"rewind"]:
+		check_eq(ModuleDb.get_def(id).short, ModuleDb.get_def(id).title, "`%s` has no short name of its own" % id)
 	return true
