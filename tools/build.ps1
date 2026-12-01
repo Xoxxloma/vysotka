@@ -21,7 +21,11 @@
 param(
     [switch]$SkipCheck,
     [int]$SmokeFrames = 300,
-    [string]$Commit = ""
+    [string]$Commit = "",
+    # The folder under build\ the exe goes to. Another name than "windows" leaves
+    # the author's build\windows alone (a running game locks its exe): the zip is
+    # then build\vysotka-<Out>.zip and the commit is named in build\<Out>\commit.txt.
+    [string]$Out = "windows"
 )
 
 $ErrorActionPreference = "Stop"
@@ -32,10 +36,10 @@ $godot = Join-Path $godotDir "Godot_v4.7.2-stable_win64_console.exe"
 $templateVersion = "4.7.2.stable"
 $templatesDir = Join-Path $godotDir "editor_data\export_templates\$templateVersion"
 $archive = Join-Path $root ".tools\export_templates_4.7.2.tpz"
-$outDir = Join-Path $root "build\windows"
+$outDir = Join-Path $root "build\$Out"
 # The name must match export_path of the "Windows Desktop" preset in game\export_presets.cfg.
 $exe = Join-Path $outDir "vysotka.exe"
-$zip = Join-Path $root "build\vysotka-windows.zip"
+$zip = Join-Path $root "build\vysotka-$Out.zip"
 $needed = @("windows_release_x86_64.exe", "windows_release_x86_64_console.exe", "version.txt")
 # What the export makes in build\windows. Nothing else there is touched or
 # zipped: the author plays from that folder, and the game keeps its run logs
@@ -117,7 +121,8 @@ if ($Commit) {
                     Get-ExportFiles (Join-Path $work "build\windows") |
                         ForEach-Object { Copy-Item $_.FullName (Join-Path $outDir $_.Name) -Force }
                     Copy-Item (Join-Path $work "build\vysotka-windows.zip") $zip -Force
-                    Set-Content -Path (Join-Path $buildRoot "commit.txt") -Value $hash -Encoding Ascii
+                    $commitFile = if ($Out -eq "windows") { Join-Path $buildRoot "commit.txt" } else { Join-Path $outDir "commit.txt" }
+                    Set-Content -Path $commitFile -Value $hash -Encoding Ascii
                 } catch {
                     $failure = "could not copy the build of $short into $buildRoot (is the game running?): $_"
                 }
