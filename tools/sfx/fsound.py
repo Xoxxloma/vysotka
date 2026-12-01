@@ -51,7 +51,7 @@ SPEC = {
     "drone": (["dark drone loop", "ominous drone low", "detuned hum drone"], (2.0, 30.0), "STAND-IN for a generated low distorted drone loop"),
     "distorted_blast": (["distorted explosion glitch", "energy blast distorted", "glitch impact distorted"], (0.3, 5.0), "STAND-IN for a generated warped blast"),
     # enemies
-    "spawn_hum": (["electric hum rising", "transformer hum buildup", "electrical buzz rising"], (0.5, 6.0), "STAND-IN for a generated rising hum under the floor"),
+    "spawn_hum": (["electric hum rising", "transformer hum", "electrical buzz", "power up hum", "electric buzz riser"], (0.5, 8.0), "STAND-IN for a generated rising hum under the floor"),
     "bone_crunch": (["bone crunch", "bone break", "crunch gore"], (0.1, 3.0), "crunch"),
     "body_fall": (["body fall floor", "body fall", "body drop"], (0.2, 4.0), "body falls on the floor"),
     "rivet_gun": (["rivet gun", "nail gun burst", "nail gun"], (0.2, 5.0), "pneumatic rivet gun burst"),
@@ -192,6 +192,9 @@ def cmd_search(component: str, n: int) -> None:
         r["f"] = features(x)
         rows.append(r)
         xs.append(x)
+    if not rows:
+        print("%s: no CC0 sound for %s" % (component, queries))
+        return
     meta = [{k: r.get(k) for k in ("id", "name", "username", "license", "duration", "avg_rating", "num_ratings", "num_downloads", "tags", "query", "f", "ac_analysis")} | {"description": (r.get("description") or "")[:300]} for r in rows]
     json.dump(meta, open(os.path.join(WORK, component + ".json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print("%s: %d CC0 found, %d taken -> %s" % (component, len(found), len(rows), sheet(component, rows, xs)))
@@ -202,14 +205,173 @@ def cmd_search(component: str, n: int) -> None:
             ",".join((m.get("tags") or [])[:6]), m["description"][:90].replace("\n", " ")))
 
 
+# --- build: recipe -> assets/audio/<group>/<name>_<nn>.wav ------------------------------------
+
+def source(component: str, sid: int) -> tuple[np.ndarray, dict]:
+    meta = {m["id"]: m for m in json.load(open(os.path.join(WORK, component + ".json"), encoding="utf-8"))}
+    return load(os.path.join(WORK, component, "%d.ogg" % sid)), meta[sid]
+
+
+def event_start(x: np.ndarray, at) -> int:
+    """`at`: seconds, or "onset" (first point within 30 dB of the peak), or "peak:<k>" (k-th loudest
+    transient, from 0), backed off 4 ms so the attack is whole."""
+    if isinstance(at, (int, float)):
+        return int(at * SR)
+    win = int(0.003 * SR)
+    env = np.sqrt(np.convolve(x * x, np.ones(win) / win, mode="same"))
+    peak = env.max() or 1e-9
+    if at == "onset":
+        idx = int(np.argmax(env > peak * 0.03))
+    else:
+        k = int(at.split(":")[1])
+        hop = int(0.01 * SR)
+        e = env[::hop]
+        cands = [i for i in range(2, len(e) - 1) if e[i] >= e[i - 1] and e[i] >= e[i + 1] and e[i] > 2.5 * e[i - 2]]
+        cands.sort(key=lambda i: e[i], reverse=True)
+        picked = []
+        for i in cands:
+            if all(abs(i - j) > 8 for j in picked):
+                picked.append(i)
+        i = sorted(picked[: k + 1])[-1] if len(picked) > k else (picked[0] if picked else 0)
+        i = picked[k] if len(picked) > k else (picked[0] if picked else 0)
+        j = i * hop
+        lo = max(0, j - int(0.03 * SR))
+        idx = lo + int(np.argmax(env[lo:j + hop] > env[j] * 0.1))
+    return max(0, idx - int(0.004 * SR))
+
+
+def layer(spec: dict) -> np.ndarray:
+    x, _ = source(spec["c"], spec["id"])
+    s = event_start(x, spec.get("at", "onset"))
+    n = int(spec.get("len", 1.0) * SR)
+    seg = x[s:s + n].copy()
+    pitch = spec.get("pitch", 1.0)
+    if pitch != 1.0:
+        from scipy.signal import resample
+        seg = resample(seg, max(1, int(len(seg) / pitch)))
+    fi = int(spec.get("fade_in", 0.0) * SR)
+    if fi:
+        seg[:fi] *= np.linspace(0, 1, fi) ** spec.get("fade_in_curve", 1.0)
+    fo = int(spec.get("fade_out", 0.05) * SR)
+    if fo and fo < len(seg):
+        seg[-fo:] *= np.linspace(1, 0, fo)
+    if spec.get("lowpass"):
+        from scipy.signal import butter, sosfilt
+        seg = sosfilt(butter(4, spec["lowpass"], "low", fs=SR, output="sos"), seg)
+    seg *= spec.get("gain", 1.0) / (np.max(np.abs(seg)) or 1.0)
+    pad = int(spec.get("offset", 0.0) * SR)
+    return np.concatenate([np.zeros(pad), seg])
+
+
+def build_one(out: dict) -> tuple[np.ndarray, list[dict]]:
+    parts, used = [], []
+    for spec in out["layers"]:
+        reps = spec.get("repeat", 1)
+        for r in range(reps):
+            s = dict(spec)
+            s["offset"] = spec.get("offset", 0.0) + r * spec.get("every", 0.0)
+            if "pitch_walk" in spec:
+                s["pitch"] = spec.get("pitch", 1.0) * (1 + spec["pitch_walk"][r % len(spec["pitch_walk"])])
+            parts.append(layer(s))
+        used.append({"c": spec["c"], "id": spec["id"]})
+    mix = np.zeros(max(len(p) for p in parts))
+    for p in parts:
+        mix[: len(p)] += p
+    total = int(out.get("len", len(mix) / SR) * SR)
+    mix = mix[:total] if len(mix) >= total else np.concatenate([mix, np.zeros(total - len(mix))])
+    fo = int(out.get("fade_out", 0.05) * SR)
+    if fo:
+        mix[-fo:] *= np.linspace(1, 0, fo)
+    # trim the silence before the attack: the sound starts in its first frame
+    lead = int(np.argmax(np.abs(mix) > np.max(np.abs(mix)) * 0.01))
+    if not out.get("loop"):
+        mix = mix[max(0, lead - int(0.002 * SR)):]
+    mix *= 10 ** (-1 / 20) / (np.max(np.abs(mix)) or 1.0)
+    return mix, used
+
+
+def cmd_build(recipe_path: str, only: list[str]) -> None:
+    import soundfile as sf
+    recipe = json.load(open(recipe_path, encoding="utf-8"))
+    rows = []
+    built = []
+    for name, out in recipe.items():
+        if name.startswith("_") or (only and name not in only):
+            continue
+        group = out["group"]
+        for k, variant in enumerate(out["variants"], 1):
+            mix, used = build_one(variant)
+            rel = "assets/audio/%s/%s_%02d.wav" % (group, name, k)
+            path = os.path.join(ROOT, rel)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            sf.write(path, mix.astype(np.float32), SR, subtype="PCM_16")
+            built.append((rel, mix))
+            srcs = []
+            for u in used:
+                _, m = source(u["c"], u["id"])
+                srcs.append((m["id"], m["username"], m["name"]))
+            rows.append({
+                "file": rel, "sound": out["what"], "priority": out.get("priority", 1),
+                "source": " + ".join("https://freesound.org/s/%d/" % s[0] for s in srcs),
+                "author": " + ".join(s[1] for s in srcs), "license": "CC0 1.0",
+                "note": ("stand-in for a generated sound; " if out.get("stand_in") else "") + "Freesound preview (hq ogg), layered: " + " + ".join("%s «%s»" % (s[0], s[2]) for s in srcs),
+            })
+            print("%-44s %.2fs  %s" % (rel, len(mix) / SR, " + ".join(str(s[0]) for s in srcs)))
+    write_sources(rows)
+    sheet_built(built)
+
+
+def write_sources(rows: list[dict]) -> None:
+    import csv
+    path = os.path.join(ROOT, "assets", "audio", "SOURCES.csv")
+    old = []
+    if os.path.exists(path):
+        old = [r for r in csv.DictReader(open(path, encoding="utf-8", newline=""))]
+    keep = {r["file"]: r for r in old}
+    for r in rows:
+        keep[r["file"]] = r
+    fields = ["file", "sound", "priority", "source", "author", "license", "note"]
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=fields, lineterminator="\n")
+        w.writeheader()
+        for k in sorted(keep):
+            w.writerow({f_: keep[k].get(f_, "") for f_ in fields})
+
+
+def sheet_built(built: list) -> None:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    n = len(built)
+    cols = 3
+    rws = math.ceil(n / cols)
+    fig, axes = plt.subplots(rws, cols, figsize=(15, 1.5 * rws))
+    axes = np.array(axes).reshape(-1)
+    for ax, (rel, x) in zip(axes, built):
+        ax.specgram(x[: SR * 3] + 1e-9, NFFT=512, Fs=SR, noverlap=384, cmap="magma", vmin=-120)
+        ax.set_ylim(0, 10000)
+        ax.set_title("%s  %.2fs" % (rel.split("audio/")[1], len(x) / SR), fontsize=7, loc="left")
+        ax.tick_params(labelsize=5)
+    for ax in axes[n:]:
+        ax.axis("off")
+    fig.tight_layout()
+    fig.savefig(os.path.join(WORK, "built.png"), dpi=70)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("search")
     s.add_argument("component", nargs="+")
     s.add_argument("--n", type=int, default=6)
+    b = sub.add_parser("build")
+    b.add_argument("recipe")
+    b.add_argument("only", nargs="*")
     a = p.parse_args()
     os.makedirs(WORK, exist_ok=True)
     if a.cmd == "search":
         for c in a.component:
             cmd_search(c, a.n)
+    elif a.cmd == "build":
+        cmd_build(a.recipe, a.only)

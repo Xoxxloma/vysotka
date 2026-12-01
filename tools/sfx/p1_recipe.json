@@ -1,0 +1,130 @@
+{
+ "_about": "Task 11, priority 1 (17 sounds). Built by: .venv/Scripts/python.exe -I tools/sfx/fsound.py build tools/sfx/p1_recipe.json. Sources are CC0 Freesound previews picked by tags, descriptions and spectra (not by ear): the author's listen after priority 1 decides the direction. stand_in: the task asks a generated sound; no generator key yet, so a CC0 recording stands in.",
+
+ "fist_swing": {"group": "hero", "what": "взмах кулака", "variants": [
+  {"len": 0.32, "fade_out": 0.08, "layers": [{"c": "swing", "id": 60030, "len": 0.32, "pitch": 0.9}]},
+  {"len": 0.32, "fade_out": 0.08, "layers": [{"c": "swing", "id": 60007, "len": 0.32, "pitch": 0.9}]},
+  {"len": 0.32, "fade_out": 0.08, "layers": [{"c": "swing", "id": 60026, "len": 0.32, "pitch": 0.92}]}]},
+
+ "fist_hit": {"group": "hero", "what": "попадание кулаком", "variants": [
+  {"len": 0.45, "fade_out": 0.15, "layers": [
+   {"c": "body_impact", "id": 564230, "at": "peak:0", "len": 0.45, "gain": 1.0},
+   {"c": "bone_crack", "id": 630594, "len": 0.25, "gain": 0.35, "offset": 0.005},
+   {"c": "metal_dull", "id": 638613, "len": 0.35, "gain": 0.4}]},
+  {"len": 0.45, "fade_out": 0.15, "layers": [
+   {"c": "body_impact", "id": 276600, "at": "peak:0", "len": 0.25, "gain": 1.0},
+   {"c": "bone_crack", "id": 578874, "len": 0.25, "gain": 0.3, "offset": 0.005},
+   {"c": "metal_dull", "id": 640204, "len": 0.35, "gain": 0.45}]},
+  {"len": 0.45, "fade_out": 0.15, "layers": [
+   {"c": "body_impact", "id": 276600, "at": "peak:1", "len": 0.25, "gain": 1.0},
+   {"c": "bone_crack", "id": 192146, "len": 0.25, "gain": 0.3, "offset": 0.005},
+   {"c": "metal_dull", "id": 263620, "len": 0.35, "gain": 0.35}]},
+  {"len": 0.45, "fade_out": 0.15, "layers": [
+   {"c": "body_impact", "id": 517744, "len": 0.35, "gain": 1.0, "lowpass": 3000},
+   {"c": "bone_crack", "id": 630594, "len": 0.25, "gain": 0.3, "offset": 0.005, "pitch": 0.9},
+   {"c": "metal_dull", "id": 638613, "len": 0.35, "gain": 0.4, "pitch": 0.9}]}]},
+
+ "strike_uncharged": {"group": "hero", "what": "сильный удар без заряда", "variants": [
+  {"len": 0.7, "fade_out": 0.2, "layers": [
+   {"c": "body_impact", "id": 564230, "at": "peak:0", "len": 0.45, "gain": 1.0},
+   {"c": "metal_dull", "id": 640204, "len": 0.35, "gain": 0.45},
+   {"c": "pneumatic", "id": 521494, "len": 0.55, "gain": 0.45, "offset": 0.03}]},
+  {"len": 0.7, "fade_out": 0.2, "layers": [
+   {"c": "body_impact", "id": 276600, "at": "peak:0", "len": 0.3, "gain": 1.0},
+   {"c": "metal_dull", "id": 638613, "len": 0.35, "gain": 0.45},
+   {"c": "pneumatic", "id": 131302, "len": 0.55, "gain": 0.4, "offset": 0.03}]},
+  {"len": 0.7, "fade_out": 0.2, "layers": [
+   {"c": "body_impact", "id": 564230, "at": "peak:0", "len": 0.45, "gain": 1.0, "pitch": 0.92},
+   {"c": "metal_dull", "id": 263620, "len": 0.35, "gain": 0.4},
+   {"c": "pneumatic", "id": 521495, "len": 0.55, "gain": 0.45, "offset": 0.03}]}]},
+
+ "dash": {"group": "hero", "what": "рывок", "variants": [
+  {"len": 0.4, "fade_out": 0.12, "layers": [
+   {"c": "cloth_whoosh", "id": 494797, "len": 0.33, "gain": 1.0},
+   {"c": "servo", "id": 875419, "len": 0.3, "gain": 0.35}]},
+  {"len": 0.4, "fade_out": 0.12, "layers": [
+   {"c": "cloth_whoosh", "id": 494794, "len": 0.4, "gain": 1.0},
+   {"c": "servo", "id": 740246, "len": 0.3, "gain": 0.3}]},
+  {"len": 0.4, "fade_out": 0.12, "layers": [
+   {"c": "cloth_whoosh", "id": 494789, "len": 0.4, "gain": 1.0},
+   {"c": "servo", "id": 875419, "len": 0.3, "gain": 0.35, "pitch": 1.1}]}]},
+
+ "hurt": {"group": "hero", "what": "урон по герою", "variants": [
+  {"len": 0.5, "fade_out": 0.12, "layers": [
+   {"c": "body_hit", "id": 842508, "len": 0.4, "gain": 1.0},
+   {"c": "grunt", "id": 547202, "len": 0.3, "gain": 0.6, "offset": 0.02}]},
+  {"len": 0.5, "fade_out": 0.12, "layers": [
+   {"c": "body_hit", "id": 276600, "at": "peak:2", "len": 0.3, "gain": 1.0},
+   {"c": "grunt", "id": 547208, "len": 0.4, "gain": 0.6, "offset": 0.02}]},
+  {"len": 0.5, "fade_out": 0.12, "layers": [
+   {"c": "body_hit", "id": 344402, "len": 0.4, "gain": 1.0},
+   {"c": "grunt", "id": 547195, "len": 0.34, "gain": 0.6, "offset": 0.02}]}]},
+
+ "charge_tick": {"group": "drum", "what": "зарядка", "variants": [
+  {"len": 0.14, "fade_out": 0.04, "layers": [{"c": "ratchet", "id": 96149, "len": 0.14}]},
+  {"len": 0.14, "fade_out": 0.04, "layers": [{"c": "ratchet", "id": 96151, "len": 0.14}]},
+  {"len": 0.14, "fade_out": 0.04, "layers": [{"c": "ratchet", "id": 96150, "len": 0.14}]}]},
+
+ "drum_ready": {"group": "drum", "what": "барабан готов", "stand_in": true, "variants": [
+  {"len": 0.9, "fade_out": 0.15, "layers": [
+   {"c": "hammer_cock", "id": 111676, "len": 0.5, "gain": 1.0},
+   {"c": "spawn_hum", "id": 341611, "at": 2.0, "len": 0.6, "gain": 0.35, "offset": 0.1, "lowpass": 1500, "fade_in": 0.05, "fade_out": 0.08}]}]},
+
+ "shot_wave": {"group": "drum", "what": "выстрел «Импульс Гарина»", "variants": [
+  {"len": 1.2, "fade_out": 0.4, "layers": [
+   {"c": "cylinder_mech", "id": 240698, "at": "peak:0", "len": 0.25, "gain": 0.5},
+   {"c": "low_boom", "id": 110819, "len": 1.2, "gain": 1.0, "offset": 0.02}]},
+  {"len": 1.2, "fade_out": 0.4, "layers": [
+   {"c": "cylinder_mech", "id": 240698, "at": "peak:1", "len": 0.25, "gain": 0.5},
+   {"c": "low_boom", "id": 401628, "len": 1.2, "gain": 1.0, "offset": 0.02}]}]},
+
+ "misfire": {"group": "drum", "what": "осечка", "variants": [
+  {"len": 0.2, "fade_out": 0.03, "layers": [{"c": "dry_click", "id": 674568, "len": 0.2}]},
+  {"len": 0.2, "fade_out": 0.03, "layers": [{"c": "dry_click", "id": 725402, "len": 0.2}]}]},
+
+ "q_spin": {"group": "drum", "what": "проворот Q", "variants": [
+  {"len": 0.86, "fade_out": 0.1, "layers": [{"c": "cylinder_spin", "id": 139001, "len": 0.86, "pitch": 0.85}]}]},
+
+ "cursed_next": {"group": "drum", "what": "проклятая следующая (петля)", "stand_in": true, "variants": [
+  {"loop": true, "len": 9.7, "fade_out": 0.0, "layers": [{"c": "drone", "id": 567220, "at": 0.0, "len": 9.7, "fade_out": 0.0}]}]},
+
+ "cursed_shot": {"group": "drum", "what": "проклятый выстрел", "stand_in": true, "variants": [
+  {"len": 1.6, "fade_out": 0.5, "layers": [
+   {"c": "cylinder_mech", "id": 240698, "at": "peak:0", "len": 0.25, "gain": 0.45},
+   {"c": "distorted_blast", "id": 879269, "len": 1.6, "gain": 1.0, "offset": 0.03}]},
+  {"len": 1.4, "fade_out": 0.45, "layers": [
+   {"c": "cylinder_mech", "id": 240698, "at": "peak:1", "len": 0.25, "gain": 0.45},
+   {"c": "distorted_blast", "id": 528816, "len": 1.1, "gain": 1.0, "offset": 0.03},
+   {"c": "distorted_blast", "id": 879269, "at": 0.6, "len": 1.0, "gain": 0.5, "offset": 0.3, "pitch": 0.8}]}]},
+
+ "spawn_mark": {"group": "enemies", "what": "метка появления", "stand_in": true, "variants": [
+  {"len": 0.75, "fade_out": 0.06, "layers": [{"c": "spawn_hum", "id": 341611, "at": 1.0, "len": 0.75, "fade_in": 0.7, "fade_in_curve": 2.0, "fade_out": 0.04}]}]},
+
+ "creep_death": {"group": "enemies", "what": "крип: смерть", "variants": [
+  {"len": 0.9, "fade_out": 0.25, "layers": [
+   {"c": "bone_crunch", "id": 392883, "len": 0.4, "gain": 0.8},
+   {"c": "body_fall", "id": 325269, "len": 0.7, "gain": 1.0, "offset": 0.12}]},
+  {"len": 0.9, "fade_out": 0.25, "layers": [
+   {"c": "bone_crunch", "id": 578874, "len": 0.4, "gain": 0.7},
+   {"c": "body_fall", "id": 346694, "len": 0.7, "gain": 1.0, "offset": 0.12}]},
+  {"len": 0.9, "fade_out": 0.25, "layers": [
+   {"c": "bone_crunch", "id": 385963, "len": 0.4, "gain": 0.7},
+   {"c": "body_fall", "id": 417994, "len": 0.7, "gain": 1.0, "offset": 0.1}]},
+  {"len": 0.9, "fade_out": 0.25, "layers": [
+   {"c": "bone_crunch", "id": 134025, "len": 0.4, "gain": 0.7},
+   {"c": "body_fall", "id": 447922, "len": 0.4, "gain": 1.0, "offset": 0.1}]}]},
+
+ "shooter_burst": {"group": "enemies", "what": "стрелок: очередь", "variants": [
+  {"len": 1.15, "fade_out": 0.2, "layers": [{"c": "rivet_gun", "id": 362329, "len": 0.2, "repeat": 6, "every": 0.15, "pitch_walk": [0, 0.03, -0.02, 0.02, -0.03, 0.01]}]},
+  {"len": 1.15, "fade_out": 0.2, "layers": [{"c": "rivet_gun", "id": 131304, "len": 0.2, "repeat": 6, "every": 0.15, "pitch_walk": [0, -0.02, 0.03, -0.01, 0.02, -0.03]}]}]},
+
+ "brute_armor_hit": {"group": "enemies", "what": "громила: кулак по броне", "variants": [
+  {"len": 0.3, "fade_out": 0.1, "layers": [{"c": "armor_dull", "id": 140714, "len": 0.3, "lowpass": 4000}]},
+  {"len": 0.3, "fade_out": 0.1, "layers": [{"c": "armor_dull", "id": 140718, "len": 0.3, "lowpass": 4000}]},
+  {"len": 0.3, "fade_out": 0.1, "layers": [{"c": "armor_dull", "id": 140722, "len": 0.3, "lowpass": 4000}]}]},
+
+ "brute_armor_break": {"group": "enemies", "what": "громила: броня сломана", "variants": [
+  {"len": 1.4, "fade_out": 0.4, "layers": [
+   {"c": "metal_break", "id": 418194, "len": 0.6, "gain": 1.0},
+   {"c": "metal_debris", "id": 70887, "len": 1.3, "gain": 0.7, "offset": 0.08}]}]}
+}
