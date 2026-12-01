@@ -167,6 +167,16 @@ func _found(thing: Node3D, what: String) -> bool:
 
 
 ## The middle of `thing` on the floor: its footprint's, or its own place.
+## An enemy of `role` at `at` that has stepped in (is_active): a body still
+## stepping in does not move, a push would be lost on it.
+func _spawn_active(role: StringName, at: Vector3, chase: bool = false) -> Enemy:
+	var enemy := spawn(role, at, chase)
+	var until := clock.now + 3.0
+	while clock.now < until and not enemy.is_active():
+		await physics_frames(1)
+	return enemy
+
+
 static func spot(thing: Node3D) -> Vector3:
 	var footprint: Variant = thing.get(&"footprint")
 	if footprint is Rect2 and (footprint as Rect2).has_area():
@@ -220,8 +230,7 @@ func _throw_at(thing: Node3D, distance: float = 4.0) -> Enemy:
 	var at := spot(thing) + side * (half_of(thing, side) + distance)
 	place_player(at)
 	aim(-side)
-	var creep := spawn(&"creep", at - side * 1.3)
-	await physics_frames(2)
+	var creep := await _spawn_active(&"creep", at - side * 1.3)
 	await tap(&"grab")
 	await physics_frames(1)
 	await tap(&"grab")
@@ -312,14 +321,20 @@ func test_the_brute_charges_through_a_cover_unstunned() -> bool:
 		place_player(spot(cover) - side * (edge + 2.5))
 		await physics_frames(1)
 	check_eq(brute.state, Brute.State.CHARGE, "control: the brute charges at the hero behind the cover")
-	var stunned := false
+	# Judged where it has gone 1 m past the cover's far edge: at the end of its run a
+	# wall stuns it (D-040), and so may a hazard it broke on the way (rules 2a.10).
+	var passed := false
+	var stunned_there := false
 	until = clock.now + 2.0
-	while clock.now < until and brute.state == Brute.State.CHARGE:
+	while clock.now < until and brute.state == Brute.State.CHARGE and not passed:
 		await physics_frames(1)
-		stunned = stunned or brute.is_stunned()
+		if flat(brute.global_position - spot(cover)).dot(-side) > edge + 1.0:
+			passed = true
+			stunned_there = brute.is_stunned()
 	check(is_broken(cover), "§2a.4 the charge breaks the cover")
 	check_eq(cause_of(cover), &"charge", "§2a.4 Events.thing_broken says the charge")
-	check(not stunned, "§2a.4 and goes on: a cover does not stun the brute")
+	check(passed, "§2a.4 and goes on, 1 m past the cover's far edge, still charging")
+	check(not stunned_there, "§2a.4 a cover does not stun the brute")
 	await _done()
 	return true
 
@@ -370,13 +385,19 @@ func test_a_broken_hazard_fires_its_own_blow() -> bool:
 		await _done()
 		return true
 	var side := _side_of(hazard)
-	var near := spawn(&"creep", spot(hazard) + side.cross(Vector3.UP) * 1.0)
-	await physics_frames(2)
+	var near := await _spawn_active(&"creep", spot(hazard) + side.cross(Vector3.UP) * 1.0)
+	# Watched every frame: the switchboard's shock only stuns (1.5 s, rules 2.16).
+	var affected := [false]
+	var watch := func() -> void:
+		if is_instance_valid(near) and (near.is_stunned() or not hits_on(near).is_empty()):
+			affected[0] = true
+	tree.physics_frame.connect(watch)
 	for i in 3:
 		await _series(hazard)
-	await game_seconds(2.5)
+	await game_seconds(1.0)
+	tree.physics_frame.disconnect(watch)
 	check(broken_log.any(func(e: Array) -> bool: return e[0] == hazard and e[1] == &"hazard"), "§2a a hazard breaks from 3 heavy blows: %s" % [broken_log])
-	check(not hits_on(near).is_empty() or near.is_stunned(), "§2a and fires its own blow: a creep 1 m off is hit or stunned (%s)" % hazard.get(&"kind"))
+	check(affected[0], "§2a and fires its own blow: a creep 1 m off is hit or stunned (%s)" % hazard.get(&"kind"))
 	await _done()
 	return true
 
@@ -391,9 +412,11 @@ func test_knocked_into_a_cover_breaks_it_instead_of_a_slam() -> bool:
 		await _done()
 		return true
 	var side := _side_of(cover)
-	var creep := spawn(&"creep", spot(cover) + side * (half_of(cover, side) + 1.0))
-	await physics_frames(2)
-	creep.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_AREA, player, -side, 14.0))
+	# The hero out of the creep's way (the search for the cover left him by it).
+	place_player(spot(cover) + side * (half_of(cover, side) + 2.5) + side.cross(Vector3.UP) * 2.5)
+	var creep := await _spawn_active(&"creep", spot(cover) + side * (half_of(cover, side) + 1.0))
+	# A push of 14 m/s straight at the cover (a hit's push goes away from its source).
+	creep.apply_knockback(-side * 14.0)
 	await game_seconds(0.8)
 	check(is_broken(cover), "§2a.6 an enemy knocked into a cover at 14 m/s breaks it")
 	check_eq(cause_of(cover), &"knock", "§2a.6 Events.thing_broken says a knock")
