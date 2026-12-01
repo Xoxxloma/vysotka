@@ -176,6 +176,13 @@ func test_the_obstacles_are_junk_on_a_plinth() -> bool:
 			check(holder != null, "%s: dressed" % label)
 			if holder == null:
 				continue
+			if layout.obstacle_kind(index) == CorridorTemplate.WALL and minf(rect.size.x, rect.size.y) >= ObstacleLook.ROOF_FROM:
+				# Task 5, the author: a block of the flats is the flats in a cut.
+				for node in body.find_children("*", "MeshInstance3D", false, false):
+					check(not (node as MeshInstance3D).visible, "%s: the block's box is hidden" % label)
+				check(holder.get_node_or_null(^"FlatWalls") != null and holder.get_node_or_null(^"FlatCuts") != null, "%s: the flats' walls and their cut" % label)
+				check(not holder.find_children("FlatFloor*", "", false, false).is_empty(), "%s: the flats' floors" % label)
+				continue
 			if layout.obstacle_kind(index) == RoomTemplates.PILLAR or layout.obstacle_kind(index) == CorridorTemplate.WALL:
 				# Task 3: a column of the walls' concrete, up to the ceiling (the corridor's walls too).
 				for node in body.find_children("*", "MeshInstance3D", false, false):

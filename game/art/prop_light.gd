@@ -8,7 +8,32 @@ extends RefCounted
 ## Their tops lighter than the tiles the camera sees round them (the critic).
 const LIFT := 1.8
 
+## The furniture of the flats next door (FlatsLook) is dark: its own albedo
+## times DIM, whatever it was lifted to.
+const DIM := 0.55
+
 static var _lifted: Dictionary = {}
+static var _dimmed: Dictionary = {}
+
+
+## Darkens every material under `root` (a kit in the flats next door).
+static func dim(root: Node) -> void:
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null:
+			continue
+		for surface in mesh.mesh.get_surface_count():
+			var material := mesh.get_active_material(surface) as StandardMaterial3D
+			if material == null:
+				continue
+			var key := material.get_instance_id()
+			if not _dimmed.has(key):
+				var copy := material.duplicate() as StandardMaterial3D
+				var colour := material.albedo_color
+				var scale := DIM / LIFT if _lifted.values().has(material) else DIM
+				copy.albedo_color = Color(colour.r * scale, colour.g * scale, colour.b * scale, colour.a)
+				_dimmed[key] = copy
+			mesh.set_surface_override_material(surface, _dimmed[key])
 
 
 ## Lifts every material under `root` (a prop's model).

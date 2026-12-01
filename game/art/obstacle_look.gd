@@ -129,6 +129,12 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 			else:
 				placed += _things(holder, rect, String(kind).trim_prefix(THINGS_PREFIX).split(","), layout.obstacle_yaw(index), layout.obstacle_height, index)
 			continue
+		if kind == CorridorTemplate.WALL and minf(rect.size.x, rect.size.y) >= ROOF_FROM:
+			# Task 5, the author: a block of the flats is the flats in a cut.
+			for node in body.find_children("*", "MeshInstance3D", false, false):
+				(node as MeshInstance3D).visible = false
+			placed += FlatsLook.build(holder, rect, layout.bounds(), hash([SEED, index, rect]))
+			continue
 		if kind == RoomTemplates.PILLAR or kind == CorridorTemplate.WALL:
 			# A column of the walls' concrete (or the corridor's wall): the grey box painted, up to the ceiling.
 			# The corridor's walls cast no shadow of the moon: one 3 m high
