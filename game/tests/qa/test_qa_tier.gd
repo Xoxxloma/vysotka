@@ -24,10 +24,6 @@ const REST_BOSS := &"rest_boss"
 const BOSS := &"boss"
 ## Rules 8a.3 (R-34): the mean length of each fighting type, s.
 const MEAN_SEC: Dictionary[StringName, float] = {SKIRMISH: 37.5, FIGHT: 75.0, HORDE: 135.0, ELITE: 75.0}
-const STAIRS := &"stairs"
-const VENTS := &"vents"
-const FLATS := &"flats"
-const NEIGHBOURS: Dictionary[StringName, Array] = {FLATS: [STAIRS], STAIRS: [FLATS, VENTS], VENTS: [STAIRS]}
 
 
 ## The global script called `name`, or null (read at run time: this file compiles
@@ -105,13 +101,21 @@ func test_no_room_twice_and_a_spent_path_borrows_from_its_neighbour() -> bool:
 	if not awaits("run/structure", "rules 8a: the paths' pools"):
 		return true
 	var tier := global_script(&"TierPlan")
-	for path: StringName in [STAIRS, VENTS, FLATS]:
+	# The paths by the code's own names (TierPlan.STAIRS, VENT, FLATS).
+	var names := tier.get_script_constant_map()
+	var stairs: StringName = names.get("STAIRS", &"stairs")
+	var vent: StringName = names.get("VENT", &"vent")
+	var flats: StringName = names.get("FLATS", &"flats")
+	var neighbours: Dictionary = {flats: [stairs], stairs: [flats, vent], vent: [stairs]}
+	for path: StringName in [stairs, vent, flats]:
 		var rng := RandomNumberGenerator.new()
-		rng.seed = 6100 + [STAIRS, VENTS, FLATS].find(path)
+		rng.seed = 6100 + [stairs, vent, flats].find(path)
 		var used: Dictionary = {}
 		var seen: Array[String] = []
 		var own: Array[StringName] = []
-		for i in 9:
+		# Six picks: no path has fewer rooms of its own and its neighbour's (the vent's
+		# L-corridor twice and the stairs' other four); past that the rules say nothing.
+		for i in 6:
 			var room: Dictionary = tier.call(&"pick_room", path, used, rng)
 			check(String(room.get("template", "")) != "", "§8a.8 the %s path, pick %d: a room (its pool, or a neighbour's when spent): %s" % [path, i + 1, room])
 			var key := "%s/%s" % [room.get("template"), "m" if room.get("mirrored", false) else "n"]
@@ -121,6 +125,6 @@ func test_no_room_twice_and_a_spent_path_borrows_from_its_neighbour() -> bool:
 			var from: StringName = room.get("path", &"")
 			if i == 0:
 				own.append(from)
-			check(from == path or NEIGHBOURS[path].has(from), "§8a.8 the %s path, pick %d: from its pool or a neighbour's (%s)" % [path, i + 1, from])
+			check(from == path or (neighbours[path] as Array).has(from), "§8a.8 the %s path, pick %d: from its pool or a neighbour's (%s)" % [path, i + 1, from])
 		check_eq(own, [path] as Array[StringName], "§8a.6 the first pick of the %s path is its own" % path)
 	return true
