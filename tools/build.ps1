@@ -79,7 +79,9 @@ if ($Commit) {
     if ($LASTEXITCODE -ne 0 -or $resolved.Count -eq 0) { Fail "'$Commit' is no commit of this repository" }
     $hash = $resolved[0].Trim()
     $short = $hash.Substring(0, 7)
-    $work = Join-Path ([IO.Path]::GetTempPath()) ("vysotka-build-{0}-{1}" -f $short, $PID)
+    # Inside the project (.build_work\, gitignored): the author's rule, nothing is written outside it.
+    $work = Join-Path $root (".build_work\vysotka-build-{0}-{1}" -f $short, $PID)
+    New-Item -ItemType Directory -Force (Split-Path -Parent $work) | Out-Null
     $link = Join-Path $work ".tools"
     $buildRoot = Join-Path $root "build"
     $failure = ""
