@@ -47,8 +47,8 @@ const BARREL_REACH := 0.5
 const JET_WIDTH := 1.1
 const JET_TICK := 0.5
 ## The jet's zone on the floor is told by its red edge alone (the critic's review
-## of the run 1: a red strip read as an interface); the jet itself is steam
-## (SteamJet), the world's white-grey.
+## of the run 1: a red strip read as an interface), and only in the warning
+## before the jet (task 5); the jet itself is steam (SteamJet), the world's white-grey.
 const JET_EDGE := 0.08
 ## The colour of the grey stand-ins and of the effects: no signal colour (§10.8).
 const COLOR_BODY := Color(0.46, 0.48, 0.52)
@@ -299,9 +299,11 @@ func _tick_jet(delta: float) -> void:
 		_blow()
 		_jet_next += JET_TICK
 	if _jet_mark != null:
-		if is_hissing() or is_jetting():
+		# Task 5 (rules §10.8, D-042): the edge only in the warning before the jet;
+		# during the jet the steam alone (the author took the edge for a debug frame).
+		if is_hissing():
 			var edges := jet_edges()
-			_jet_mark.show_lines(edges[0], edges[1], JET_EDGE, Telegraph.ALPHA_STRONG if is_jetting() else Telegraph.ALPHA_ZONE)
+			_jet_mark.show_lines(edges[0], edges[1], JET_EDGE, Telegraph.ALPHA_STRONG)
 		else:
 			_jet_mark.clear()
 

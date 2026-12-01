@@ -71,6 +71,9 @@ const MAIN_KEYS: Array = [
 		[&"drum/peek", "подсматривание"], [&"drum/misfire_per_strong", "осечка за сильный модуль"],
 		[&"drum/arm_scale", "барабан на руке: размер"], [&"drum/arm_glow", "барабан на руке: свет камор"],
 	]],
+	["Телеграфы", [
+		[&"telegraph/fill_alpha", "заливка зон атак"],
+	]],
 ]
 
 ## Whether the panel is open. Static, so it survives a scene reload: a restart in
