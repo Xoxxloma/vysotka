@@ -31,6 +31,10 @@ USES = ["punch", "grab", "throw", "throw_at_enemy", "throw_into_hazard", "dash",
 DRUM = ["shots", "misfires", "cursed", "steps", "skips", "spins", "wasted"]
 KILLS = ["punch", "dash_strike", "throw", "throw_env", "shaft", "wall", "drum", "friendly", "other"]
 BRUTE = ["circle", "piston", "charge", "grab", "other"]
+# Task 5: what broke things (game/run/playtest_export.gd, breaks).
+BREAK_CLASSES = ["small", "cover", "hazard"]
+BREAK_CAUSES = ["hit", "throw", "dash", "charge", "knock", "module"]
+BREAK_COUNTS = ["throws_through_cover", "hazards_set_off", "covers_by_brute", "covers_before_wave2"]
 SOURCES = ["punch", "throw", "drum", "other"]
 
 
@@ -59,6 +63,17 @@ def run_columns(name: str, run: dict) -> dict:
         "preset": run.get("drum_preset_name", ""),
         "waves_set": run.get("waves_set", ""),
     } | ({"outcome": run.get("outcome", ""), "death_attack": death.get("attack", ""), "death_killer": death.get("killer", "")})
+
+
+def breaks(by_class: dict, by_cause: dict, counts: dict) -> dict:
+    row = {}
+    for key in BREAK_CLASSES:
+        row[f"broken_{key}"] = by_class.get(key, 0)
+    for key in BREAK_CAUSES:
+        row[f"broken_by_{key}"] = by_cause.get(key, 0)
+    for key in BREAK_COUNTS:
+        row[key] = counts.get(key, 0)
+    return row
 
 
 def numbers(source: dict, by_module: dict, brute_hits: dict, brute_damage: dict) -> dict:
@@ -113,6 +128,9 @@ def main() -> int:
                         "finished": room.get("finished", ""), "died_here": room.get("died_here", "")})
             brute = room.get("brute") or {}
             row.update(numbers(room, (room.get("drum") or {}).get("by_module") or {}, brute.get("hits_by") or {}, brute.get("damage_by") or {}))
+            br = room.get("breaks") or {}
+            row.update(breaks(br.get("by_class") or {}, br.get("by_cause") or {}, br.get("counts") or {}))
+            row["first_cover_broken_sec"] = br.get("first_cover_sec", -1)
             rooms_rows.append(row)
         totals = record.get("totals") or {}
         row = dict(head)
@@ -120,6 +138,7 @@ def main() -> int:
                     "run_time_sec": run.get("run_time_sec", 0)})
         flat = dict(totals)
         row.update(numbers(flat, totals.get("drum_by_module") or {}, totals.get("brute_hits_by") or {}, totals.get("brute_damage_by") or {}))
+        row.update(breaks(totals.get("breaks_by_class") or {}, totals.get("breaks_by_cause") or {}, totals.get("breaks") or {}))
         runs_rows.append(row)
     for file_name, rows in (("playtest_rooms.csv", rooms_rows), ("playtest_runs.csv", runs_rows)):
         path = out / file_name

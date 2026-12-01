@@ -21,6 +21,12 @@ func _snapshot() -> Dictionary:
 		"misfires": 1, "glitches": 0, "clicks": 2, "steps": 3, "spins": 0,
 		"hits_taken_by": {"creep_lunge": 3, "brute_charge": 1, "brute_grab": 1},
 		"damage_taken_by": {"creep_lunge": 24.0, "brute_charge": 20.0, "brute_grab": 50.0},
+		"breaks": [
+			{"t": 4.5, "class": "small", "cause": "hit", "wave": 1},
+			{"t": 9.0, "class": "cover", "cause": "throw", "wave": 1},
+			{"t": 21.0, "class": "cover", "cause": "charge", "wave": 2},
+			{"t": 22.0, "class": "hazard", "cause": "charge", "wave": 2},
+		],
 	}
 	var room_2 := {
 		"level": 1, "room": 2, "template": "hall", "finished": false, "duration_sec": 20.0,
@@ -73,6 +79,14 @@ func test_a_room_counts_what_the_author_asked_for() -> bool:
 	check_eq(brute["hits_by"]["charge"], 1, "the brute's charge hits")
 	check_eq(brute["hits_by"]["grab"], 1, "the brute's grab hits")
 	check_eq(brute["damage_by"]["grab"], 50.0, "with their damage")
+	var breaks: Dictionary = room["breaks"]
+	check_eq(breaks["by_class"]["cover"], 2, "covers broken")
+	check_eq(breaks["by_cause"]["charge"], 2, "things the brute's charge broke")
+	check_eq(breaks["counts"]["throws_through_cover"], 1, "a throw through a table")
+	check_eq(breaks["counts"]["covers_by_brute"], 1, "a cover the brute broke")
+	check_eq(breaks["counts"]["hazards_set_off"], 1, "a hazard set off by a break")
+	check_eq(breaks["counts"]["covers_before_wave2"], 1, "covers gone before the second wave")
+	check_eq(breaks["first_cover_sec"], 9.0, "when the first cover broke")
 	return true
 
 

@@ -16,7 +16,10 @@
 ##     uses {punch, grab, throw, throw_at_enemy, throw_into_hazard, dash, dash_strike},
 ##     drum {shots, by_module {id: count}, misfires, cursed, steps (Q of steps 2-3:
 ##       a turn, no shot), skips (the dry click of 4A), spins, wasted},
-##     brute {hits_by {circle, piston, charge, grab, other}, damage_by {same}}}]
+##     brute {hits_by {circle, piston, charge, grab, other}, damage_by {same}},
+##     breaks {by_class {small, cover, hazard}, by_cause {hit, throw, dash, charge, knock, module},
+##       counts {throws_through_cover, hazards_set_off, covers_by_brute, covers_before_wave2},
+##       first_cover_sec} (task 5 §2a)}]
 ##   totals: the same numbers as a room, summed over the rooms (no template).
 class_name PlaytestExport
 extends RefCounted
@@ -33,6 +36,10 @@ const KILLS: Array[String] = ["punch", "dash_strike", "throw", "throw_env", "sha
 const BRUTE_ATTACKS: Array[String] = ["circle", "piston", "charge", "grab", "other"]
 const USES: Array[String] = ["punch", "grab", "throw", "throw_at_enemy", "throw_into_hazard", "dash", "dash_strike"]
 const DRUM_COUNTS: Array[String] = ["shots", "misfires", "cursed", "steps", "skips", "spins", "wasted"]
+## Task 5 §2a: what breaks things.
+const BREAK_CLASSES: Array[String] = ["small", "cover", "hazard"]
+const BREAK_CAUSES: Array[String] = ["hit", "throw", "dash", "charge", "knock", "module"]
+const BREAK_COUNTS: Array[String] = ["throws_through_cover", "hazards_set_off", "covers_by_brute", "covers_before_wave2"]
 
 
 ## The file name for a run log file `run_<stamp>_seed<seed>.json`: the same stamp and seed.
@@ -152,6 +159,7 @@ static func room_summary(room: Dictionary, death: Dictionary = {}) -> Dictionary
 		"uses": uses,
 		"drum": drum,
 		"brute": _brute(room),
+		"breaks": _breaks(room),
 	}
 
 
@@ -162,6 +170,7 @@ static func totals(rooms: Array[Dictionary]) -> Dictionary:
 		"damage_dealt_by": _zeros(SOURCES, 0.0), "kills": 0, "kills_by": _zeros(KILLS, 0),
 		"uses": _zeros(USES, 0), "drum": _zeros(DRUM_COUNTS, 0), "drum_by_module": {},
 		"brute_hits_by": _zeros(BRUTE_ATTACKS, 0), "brute_damage_by": _zeros(BRUTE_ATTACKS, 0.0),
+		"breaks_by_class": _zeros(BREAK_CLASSES, 0), "breaks_by_cause": _zeros(BREAK_CAUSES, 0), "breaks": _zeros(BREAK_COUNTS, 0),
 	}
 	for room in rooms:
 		for key in ["time_sec", "damage_taken", "damage_dealt"]:
@@ -176,6 +185,10 @@ static func totals(rooms: Array[Dictionary]) -> Dictionary:
 		_add(out["drum_by_module"], drum["by_module"])
 		_add(out["brute_hits_by"], room["brute"]["hits_by"])
 		_add(out["brute_damage_by"], room["brute"]["damage_by"])
+		var breaks: Dictionary = room["breaks"]
+		_add(out["breaks_by_class"], breaks["by_class"])
+		_add(out["breaks_by_cause"], breaks["by_cause"])
+		_add(out["breaks"], breaks["counts"])
 	var kills := int(out["kills"])
 	out["drum_kill_share"] = _round(float(out["kills_by"]["drum"]) / kills) if kills > 0 else -1.0
 	return out
@@ -206,6 +219,36 @@ static func _brute(room: Dictionary) -> Dictionary:
 			hits_by[slot] += int(hits[attack])
 			damage_by[slot] = _round(float(damage_by[slot]) + float(damage.get(attack, 0.0)))
 	return {"hits_by": hits_by, "damage_by": damage_by}
+
+
+## What broke in the room (task 5 §2a): by class and by cause, throws through a cover,
+## hazards set off by a break, covers the brute's charge broke, covers broken before the
+## second wave, the second the first cover broke (-1: none did).
+static func _breaks(room: Dictionary) -> Dictionary:
+	var by_class := _zeros(BREAK_CLASSES, 0)
+	var by_cause := _zeros(BREAK_CAUSES, 0)
+	var counts := _zeros(BREAK_COUNTS, 0)
+	var first_cover := -1.0
+	for entry: Dictionary in room.get("breaks", []):
+		var klass := str(entry.get("class", ""))
+		var cause := str(entry.get("cause", ""))
+		if by_class.has(klass):
+			by_class[klass] += 1
+		if by_cause.has(cause):
+			by_cause[cause] += 1
+		if klass == "cover":
+			if cause == "throw":
+				counts["throws_through_cover"] += 1
+			if cause == "charge":
+				counts["covers_by_brute"] += 1
+			if int(entry.get("wave", 0)) <= 1:
+				counts["covers_before_wave2"] += 1
+			var t := float(entry.get("t", 0.0))
+			if first_cover < 0.0 or t < first_cover:
+				first_cover = t
+		if klass == "hazard":
+			counts["hazards_set_off"] += 1
+	return {"by_class": by_class, "by_cause": by_cause, "counts": counts, "first_cover_sec": _round(first_cover) if first_cover >= 0.0 else -1.0}
 
 
 ## The death of the run: {killer, attack, level, room}; {} when the hero lived.

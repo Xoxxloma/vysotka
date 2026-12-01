@@ -237,6 +237,7 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	Events.module_dropped.connect(_on_module_dropped)
 	Events.module_resolved.connect(_on_module_resolved)
 	Events.wave_started.connect(_on_wave_started)
+	Events.thing_broken.connect(_on_thing_broken)
 	Tuning.base_changed.connect(_on_base_changed)
 	Tuning.registered.connect(_on_key_registered)
 	_sample_grab()
@@ -496,6 +497,8 @@ func _on_room_started(info: Dictionary) -> void:
 		"q_presses": _by_presence(),
 		"r_presses": _by_presence(),
 		"waves": [],
+		# Task 5 §2a: every thing broken - {t, class, cause, wave} (wave: how many had started).
+		"breaks": [],
 	}
 	_entered_by = &""
 	_write()
@@ -568,6 +571,7 @@ func _room_record(finished: bool) -> Dictionary:
 		"q_presses": (_room["q_presses"] as Dictionary).duplicate(),
 		"r_presses": (_room["r_presses"] as Dictionary).duplicate(),
 		"waves": (_room["waves"] as Array).duplicate(true),
+		"breaks": (_room.get("breaks", []) as Array).duplicate(true),
 	}.merged(_metrics.room_record())
 
 
@@ -829,6 +833,16 @@ func _on_drum_spun() -> void:
 	_room["spins"] += 1
 	_room["spins_under_hammer"].append(_under_hammer(_drum.last_spin if is_instance_valid(_drum) else {}))
 	_ready_time = 0.0
+
+
+## Task 5 §2a: a thing of the room broke - when, of which class, from what.
+func _on_thing_broken(_thing: Node3D, break_class: StringName, cause: StringName) -> void:
+	if _room.is_empty() or _finished:
+		return
+	(_room["breaks"] as Array).append({
+		"t": _round(_room_clock), "class": String(break_class), "cause": String(cause),
+		"wave": (_room["waves"] as Array).size(),
+	})
 
 
 func _on_wave_started(index: int, _total: int) -> void:
