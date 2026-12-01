@@ -229,6 +229,61 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 	return true
 
 
+## Rules 8c.16 (task 10, the author: the hero stuck in the stone of her arena): the
+## hero standing still under three collapses - 3 pieces of each at him - is never
+## shut in a piece: after each collapse he walks off at least 1 m one way or another
+## in 0.3 s, and he is never in a wall.
+func test_the_hero_under_her_collapse_is_never_shut_in_a_piece() -> bool:
+	if not awaits("boss/cleaner/sweep_damage", "rules 8c.16: the stone of her arena"):
+		return true
+	await _cleaner(7010, 5.0)
+	var collapses := 0
+	var landed_near := 0
+	var seen: Dictionary = {}
+	var since := -1.0
+	var until := clock.now + 70.0
+	while clock.now < until and collapses < 3:
+		await physics_frames(1)
+		if flat_distance(player.global_position, _b.global_position) > 9.0:
+			place_player(_b.global_position + Vector3(-5.0, 0.0, 0.0))
+		for chunk in _group(&"boss_chunks"):
+			var id := chunk.get_instance_id()
+			if not seen.has(id):
+				seen[id] = false
+				since = clock.now
+			if not bool(seen[id]) and bool(chunk.call(&"is_lying")):
+				seen[id] = true
+				if flat_distance((chunk as Node3D).global_position, player.global_position) < 1.5:
+					landed_near += 1
+		if since > 0.0 and clock.now - since > 1.5:
+			since = -1.0
+			collapses += 1
+			var best := await _walk_off()
+			check(best >= 1.0, "§8c.16 after collapse %d the hero walks off (best of four ways %.2f m in 0.3 s)" % [collapses, best])
+			var room := arena.get_bounds().grow(-0.3)
+			check(room.has_point(Vector2(player.global_position.x, player.global_position.z)), "§8c.16 the hero is not set into a wall: %s" % player.global_position)
+	check_eq(collapses, 3, "control: she brought the ceiling down three times")
+	check(landed_near >= 3, "control: pieces landed on the hero standing still (%d within 1.5 m)" % landed_near)
+	await finish()
+	return true
+
+
+## The hero tries the four ways for 0.3 s each from where he stands; the farthest he got.
+func _walk_off() -> float:
+	var from := player.global_position
+	var best := 0.0
+	for action: StringName in MOVES:
+		place_player(from)
+		await physics_frames(1)
+		hold(action)
+		await game_seconds(0.3)
+		release(action)
+		best = maxf(best, flat_distance(player.global_position, from))
+	place_player(from)
+	await physics_frames(1)
+	return best
+
+
 ## The cleaning: into a wall, a column or a piece - stunned 2 s.
 func test_the_cleaning_crashes_and_stuns_her_2_s() -> bool:
 	if not awaits("boss/cleaner/sweep_damage", "rules 7a.4 (task 7): the cleaning"):

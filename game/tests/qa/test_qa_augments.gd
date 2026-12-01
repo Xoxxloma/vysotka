@@ -100,10 +100,6 @@ func _press_e_by(container: Node3D) -> void:
 	await physics_frames(3)
 
 
-## The catalog's line of «Утилизатор» till 823cab3 (task 8), what the card says (Q-24).
-const Q24_UTILIZER_LINE := "убийство броском в опасность лечит на 5"
-
-
 ## Q-22 and Q-23 fixed: game-developer2's fix brings the catalog's lines of the
 ## actives (ModuleDb.AUGMENT_LINES) and the spin's count with them.
 func _fixed_q22_q23() -> bool:
@@ -215,13 +211,7 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 		var line := String(card.get("line", "")).replace("\u00a0", " ")
 		var catalog: Dictionary = passives if is_passive else actives
 		check(catalog.has(title), "§8b.21 «%s» is a name of the catalog's %s" % [title, "passives" if is_passive else "actives"])
-		if title == "Утилизатор" and plain(line) == plain(Q24_UTILIZER_LINE):
-			# ДЕФЕКТ Q-24 (823cab3, task 10): the catalog's line is now «убийство
-			# отбрасыванием в опасность лечит на 5»; the card still says «броском».
-			# Locked as it is; the catalog's check takes over once the card says
-			# anything else.
-			check_eq(plain(line), plain(Q24_UTILIZER_LINE), "ДЕФЕКТ Q-24 «Утилизатор»: the card's line is still task 8's (the catalog: «%s»)" % catalog.get(title, ""))
-		elif catalog.has(title) and (is_passive or _fixed_q22_q23()):
+		if catalog.has(title) and (is_passive or _fixed_q22_q23()):
 			check_eq(plain(line), plain(String(catalog[title])), "§8b.21 (d7e8a95) «%s»: the catalog's line" % title)
 		elif catalog.has(title):
 			# ДЕФЕКТ Q-22 (till game-developer2's fix, the marker AUGMENT_LINES): an active

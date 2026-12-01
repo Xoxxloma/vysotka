@@ -257,6 +257,54 @@ func test_the_shield_breaks_by_its_wave_killed_or_a_creep_flung_into_her() -> bo
 	return true
 
 
+## Rules 8c.4 (task 10; 58b3cbc, R-46): a creep knocked into her faster than 6 m/s
+## breaks the shield - by any push, the strong strike too; one that touches her
+## slower does not.
+func test_the_shield_breaks_from_6_mps_the_strike_s_creep_too_a_slow_one_not() -> bool:
+	if not awaits("strike/windup", "rules 8c.4: the strike breaks her shield"):
+		return true
+	for way in ["slow", "strike"]:
+		await _concierge(7105 if way == "slow" else 7106, 1000.0, {&"grab/enabled": 0.0, &"drum/preset": 1.0})
+		check(await _wait_shield(30.0), "control (%s): she raised her shield" % way)
+		var toward := flat(player.global_position - _b.global_position).normalized()
+		if toward.length() < 0.5:
+			toward = Vector3.LEFT
+		if way == "slow":
+			# 0.3 m between the bodies, 5 m/s at her: it slides 0.42 m - into her body,
+			# at under 3 m/s.
+			var creep := spawn(&"creep", _b.global_position + toward * 2.0)
+			var stepped := clock.now + 1.5
+			while not creep.is_active() and clock.now < stepped:
+				await physics_frames(1)
+			creep.global_position = _b.global_position + toward * (_b.body_radius + creep.body_radius + 0.3)
+			creep.clear_knockback()
+			await physics_frames(1)
+			var start := creep.global_position
+			creep.apply_knockback(-toward * 5.0)
+			await game_seconds(1.0)
+			check(flat_distance(creep.global_position, start) > 0.2, "control: the slow creep moved into her")
+			check(broken.is_empty(), "§8c.4/§2.14 a creep slower than 6 m/s does not break the shield: %s" % [broken])
+		else:
+			# The hero 1.6 m beyond a creep 2.5 m from her: the strike (16 m/s) sends it in.
+			var creep := spawn(&"creep", _b.global_position + toward * 2.5)
+			var until := clock.now + 1.5
+			while not creep.is_active() and clock.now < until:
+				await physics_frames(1)
+			creep.global_position = _b.global_position + toward * 2.5
+			creep.clear_knockback()
+			place_player(creep.global_position + toward * 1.6)
+			aim(-toward)
+			await physics_frames(2)
+			await tap(&"grab")
+			var wait := clock.now + 1.5
+			while clock.now < wait and broken.is_empty():
+				await physics_frames(1)
+			check(not hits_on(creep).is_empty(), "control: the strike landed on the creep")
+			check(not broken.is_empty(), "§8c.4 the creep the strike sent into her breaks the shield")
+		await finish()
+	return true
+
+
 ## No shield in the last 5 s of her turn. Her first check brought to 2 s in
 ## (boss/concierge/check_first; with its windup and room the shield stands about 4.2 s
 ## in or later): a turn of 14 s has it (control), a turn of 6 s has none. At her switch the shield falls with no stun and her
