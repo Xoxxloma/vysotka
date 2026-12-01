@@ -1,0 +1,16 @@
+{
+  "id": "01a22880-f967-74be-bf91-7016a84f9212",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A broken-down hulking service robot built from scrap of old Soviet cars, slumped sitting against a wall: its head and chest are the front of an old boxy Soviet 1970s compact sedan with twin round headlights, a flat grille and faded pale grey-blue paint, the two round headlights are its dark dead eyes and the grille is its mouth, its shoulders are dented olive-green panels of an old rounded Soviet van, crude hydraulic arms and legs of grey steel, cables hanging loose, from a Soviet megablock in the year 2146. No logos, no badges, no license plates, no red color. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795975871102,
+  "started_at": 1795975871129,
+  "finished_at": 1795975903254,
+  "expires_at": 1796235103254,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22880-f967-74be-bf91-7016a84f9212_0.png?Expires=1796235103&Signature=fsChkwTTgEjwnf9zoSZgLAwRGO5D-twgVrZgzwqNlXwkjVRRXG81-Lp67MFDNJqHAyTqoLIaadL4tYPYF42Uej445wVkpy~so~0Miaa-bj1nBo1Qrwh83R0ZYYSdp5OC4OBHyYY3jAcwhjUHifMqMZKp9nebwXHpC26bIW9a-G-GPzU~-qxUegnUaOQyu2KrhNF0VvYIoInhZTZNaCRTYdFkesp3DGs6BfGNmxEIIRWfgeg~Vg2qHH0JcNu0SakgxNEVHI3LHyw5kCzO1KkrQGrWF~sjVWA7p-qFmn5Xof7qiiegxaRalzhJAuVwvlanz5C7oyMNLO7tZk7Qj9eAPA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

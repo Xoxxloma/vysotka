@@ -1,18 +1,26 @@
 ## The player actor: 8-way movement on the XZ plane, a dash with i-frames and
-## mouse aim on a horizontal plane.
+## aim by the mouse or the gamepad on a horizontal plane.
 ##
 ## Public contract (docs/ARCHITECTURE.md): get_aim_direction(), get_aim_point(),
-## apply_knockback(), control_enabled and the child nodes Health, Hurtbox, WeaponMount.
-## Every tunable number is read from Tuning at the moment it is used; implants
-## change behaviour only through those keys.
+## set_aim_override(), teleport(), apply_knockback(), is_dashing(), control_enabled,
+## stun() / is_stunned(), speed_scale, set_casing() / get_casing(), launch()
+## and the child nodes Health, Hurtbox, WeaponMount (Fists and Grab stand under it).
+## Every tunable number is read from Tuning at the moment it is used.
+##
+## The fall (rules §2.13, D-040): walking, the edge of the shaft and of a chute
+## hatch holds the player (their `rail`); a dash, or a push faster than the
+## walk, carries him over it, and when his centre is over the pit he falls:
+## `hero/fall_damage` and back on the last safe point by the edge
+## (Events.player_fell).
 class_name Player
 extends CharacterBody3D
 
 ## The number of dash charges or its maximum changed (HUD pips).
 signal dash_charges_changed(current: int, maximum: int)
+## teleport() moved the body: whoever depends on where the player stands lets go.
+signal teleported
 
 const FLOOR_Y := 0.0
-const ENEMY_GROUP := &"enemies"
 ## The cursor closer than this to the player keeps the previous aim direction.
 const MIN_AIM_DISTANCE := 0.05
 ## How far ahead the aim point sits when the aim comes from set_aim_override().
@@ -20,64 +28,100 @@ const AIM_OVERRIDE_REACH := 5.0
 ## White flash right after a hit, then blinking for the rest of the hurt i-frames.
 const HURT_FLASH_SEC := 0.1
 const HURT_BLINK_HZ := 10.0
-## Extra time a dash that cuts through enemies may run to get clear of their bodies.
-const DASH_OVERTIME_MAX := 0.15
+## The right stick aims from this deflection on.
+const AIM_STICK_MIN := 0.3
 
 ## The one place where the defaults of the player's Tuning keys live.
 const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"player/speed": 7.0,
 	&"player/accel": 70.0,
 	&"player/friction": 60.0,
-	&"player/max_hp": 6.0,
+	&"player/max_hp": 100.0,
 	&"player/dash_speed": 22.0,
 	&"player/dash_duration": 0.16,
 	&"player/dash_cooldown": 0.6,
 	&"player/dash_buffer": 0.1,
 	&"player/dash_charges": 1.0,
-	&"player/hurt_invuln": 0.6,
+	## I-frames after a hit taken: none (D-039, rules 1.3): the blows of a crowd add up.
+	&"player/hurt_invuln": 0.0,
+	## I-frames after a hit the casing absorbed (rules 4, the casing): two blows of
+	## one moment cost one charge.
+	&"player/casing_invuln": 0.6,
 	&"player/aim_plane_height": 0.0,
-	## Implant keys, off by default.
-	&"dash/damage": 0.0,
-	&"player/hurt_shockwave": 0.0,
-	&"player/shockwave_radius": 4.0,
-	&"player/shockwave_knockback": 12.0,
+	## Multiplier of every hit the player takes, except true damage (psychosis lowers it).
+	&"player/damage_taken_scale": 1.0,
+	## The fall over an edge (rules §2.13, D-040): its damage, past every guard.
+	&"hero/fall_damage": 25.0,
 }
+## The tag of the fall's hit.
+const FALL_TAG := &"fall"
+## The body's radius, and how far past it off a pit a safe point is.
+const BODY_RADIUS := 0.4
+const SAFE_MARGIN := 0.15
+## Faster than the walk by this much, the player is pushed: the edge lets him over.
+const PUSH_MARGIN := 0.5
+## Out of the dash and the push, his body this deep over the edge (wedged
+## between a pit and a wall, or left there by a dash): the edge puts him back.
+const OVER_EDGE := 0.1
+## The arena's group (Enemy.ARENA_GROUP).
+const ARENA_GROUP := &"arena"
 
 ## False stops movement, dash and aim input (death, cutscenes). A dash in progress finishes.
 var control_enabled: bool = true
+## Multiplier of the walking speed (the Grab sets it while an enemy is held).
+var speed_scale: float = 1.0
 
 var _aim_direction: Vector3 = Vector3.FORWARD
 var _aim_point: Vector3 = Vector3.ZERO
 var _has_aim_point: bool = false
-## Non-zero: the aim comes from here instead of the mouse (bots, later a gamepad stick).
+## Non-zero: the aim comes from here instead of the mouse (bots).
 var _aim_override: Vector3 = Vector3.ZERO
 ## Game time in seconds, advanced in the physics step, so buffers freeze with the game.
 var _clock: float = 0.0
+## The last point the player stood on clear of every pit (the fall brings him
+## back there); INF before the first.
+var _safe_point: Vector3 = Vector3.INF
+## Who holds him (a brute's grab, task 4): his body is where it puts it.
+var _held_by: Node3D = null
 
 var _dash_pressed_at: float = -INF
 var _dashing: bool = false
 var _dash_time_left: float = 0.0
-var _dash_overtime: float = 0.0
 var _dash_direction: Vector3 = Vector3.FORWARD
 var _dash_charges: int = 1
 var _dash_max_charges: int = 1
 ## Seconds collected toward the next charge.
 var _dash_recharge: float = 0.0
-## This dash passes through enemies and cuts them (dash/damage > 0 when it started).
-var _dash_cuts: bool = false
-## Instance ids of the hurtboxes this dash has already damaged.
-var _dash_cut_done: Dictionary[int, bool] = {}
-var _body_layer: int = 0
-var _body_mask: int = 0
 
 ## Two independent reasons to be invulnerable; Health.invulnerable is their OR.
 var _dash_invulnerable: bool = false
 ## The dash has ended; its i-frames are dropped at the start of the next physics tick.
 var _dash_invuln_ending: bool = false
 var _hurt_invuln_left: float = 0.0
-## Seconds of invulnerability given from outside (grant_invulnerability) that are left.
-var _granted_invuln_left: float = 0.0
 var _hurt_flash_left: float = 0.0
+var _stun_left: float = 0.0
+## Seconds left of being open: no dash, no punch (open_for).
+var _open_left: float = 0.0
+## Charges of the casing module: each absorbs one hit whole.
+var _casing: int = 0
+## launch(): a flight the player does not steer.
+var _launching: bool = false
+var _launch_direction: Vector3 = Vector3.FORWARD
+var _launch_speed: float = 0.0
+var _launch_left: float = 0.0
+var _launch_invulnerable: bool = false
+## The flight has ended; its i-frames are dropped at the start of the next physics tick.
+var _launch_invuln_ending: bool = false
+## A lunge (the strike out of a dash): seconds left and the speed along it. The
+## body keeps its layers: enemies stop it.
+var _lunge_left: float = 0.0
+var _lunge_velocity: Vector3 = Vector3.ZERO
+## When the last dash ended (the player's clock); -INF before the first.
+var _dash_ended_at: float = -INF
+var _body_layer: int = 0
+var _body_mask: int = 0
+## The gamepad was touched last: the aim follows the sticks, not the mouse.
+var _gamepad: bool = false
 var _flash_material: StandardMaterial3D
 var _dim_material: StandardMaterial3D
 
@@ -86,27 +130,27 @@ var _dim_material: StandardMaterial3D
 @onready var weapon_mount: Node3D = $WeaponMount
 @onready var _aim_pivot: Node3D = $AimPivot
 @onready var _body: MeshInstance3D = $Body
-@onready var _body_shape: CollisionShape3D = $CollisionShape3D
-@onready var _hurt_shape: CollisionShape3D = $Hurtbox/CollisionShape3D
 
 
 func _ready() -> void:
 	# Register every key now so the debug HUD lists them from the first frame.
 	for key in TUNING_DEFAULTS:
 		_tuned(key)
+	PlayerDamage.scale()
 	_body_layer = collision_layer
 	_body_mask = collision_mask
 	_flash_material = StandardMaterial3D.new()
 	_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash_material.albedo_color = Color.WHITE
 	_dim_material = StandardMaterial3D.new()
-	_dim_material.albedo_color = Color(0.0, 0.3, 0.35)
+	_dim_material.albedo_color = Palette.HERO_DIM
 	_dim_material.emission_enabled = true
-	_dim_material.emission = Color(0.0, 0.9, 1.0)
+	_dim_material.emission = Palette.HERO
 	_dim_material.emission_energy_multiplier = 0.12
 
 	health.max_hp = _max_hp()
 	health.reset()
+	health.pre_hit = _before_hit
 	_dash_max_charges = _max_dash_charges()
 	_dash_charges = _dash_max_charges
 	health.damaged.connect(_on_damaged)
@@ -123,28 +167,70 @@ func _physics_process(delta: float) -> void:
 	if delta <= 0.0:
 		return  # time scale 0: nothing moves
 	_clock += delta
-	if _dash_invuln_ending:
-		# The dash i-frames cover its whole last tick, whatever acts after the player in it.
+	if _dash_invuln_ending or _launch_invuln_ending:
+		# The i-frames of a dash or a flight cover its whole last tick, whatever acts after the player in it.
+		if _dash_invuln_ending:
+			_dash_invulnerable = false
+		if _launch_invuln_ending:
+			_launch_invulnerable = false
 		_dash_invuln_ending = false
-		_dash_invulnerable = false
+		_launch_invuln_ending = false
 		_refresh_invulnerability()
+	_stun_left = maxf(_stun_left - delta, 0.0)
+	_open_left = maxf(_open_left - delta, 0.0)
 	_tick_hurt_invulnerability(delta)
 	_tick_dash_charges(delta)
 	# Aim is updated in the physics step only: WeaponMount is physics-interpolated,
 	# so turning it from _process would fight the interpolation.
 	_update_aim()
+	if _held_by != null:
+		# Held: the holder moves the body; let go when it is gone or dead.
+		var holder_health := _held_by.get_node_or_null(^"Health") as Health if is_instance_valid(_held_by) else null
+		if not is_instance_valid(_held_by) or (holder_health != null and holder_health.is_dead()):
+			release_seized(_flat(global_position))
+		else:
+			velocity = Vector3.ZERO
+			return
+	# Left over a pit by whatever moved him since (Q-14): he falls before the
+	# edge's body comes back into his mask and pushes him off it.
+	_check_fall()
+	if _launching:
+		_launch_step(delta)
+		_check_fall()
+		return
+	if _lunge_left > 0.0:
+		# The lunge of a strike is his own step: the edge holds it (rules §2.13).
+		collision_mask = _body_mask
+		_lunge_step(delta)
+		_check_fall()
+		return
 	var input_direction := _read_move_input()
-	if control_enabled:
+	if _in_control():
 		if Input.is_action_just_pressed(&"dash"):
 			_dash_pressed_at = _clock
 	else:
 		_dash_pressed_at = -INF
 	if not _dashing and _can_start_dash():
 		_start_dash(input_direction)
+	# Walking, the edge holds; a dash or a push carries over it (rules §2.13).
+	collision_mask = _body_mask & ~Layers.RAIL if _dashing or _is_pushed() else _body_mask
 	if _dashing:
 		_dash_step(delta)
 	else:
 		_walk_step(input_direction, delta)
+	_check_fall()
+
+
+## Which device aims: the last one touched.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion or event is InputEventMouseButton:
+		_gamepad = false
+	elif event is InputEventJoypadButton:
+		_gamepad = true
+	elif event is InputEventJoypadMotion:
+		var motion: InputEventJoypadMotion = event
+		if absf(motion.axis_value) >= AIM_STICK_MIN:
+			_gamepad = true
 
 
 ## Flat, normalized direction from the player to the cursor. Never zero.
@@ -179,6 +265,93 @@ func has_aim_override() -> bool:
 	return not _aim_override.is_zero_approx()
 
 
+## Seized by `by` (a brute's grab, task 4) for `seconds` at most: no control
+## (a stun of that long: his own grab lets go), the body where `by` puts it
+## (carry_to) until release_seized(). False when he cannot be: dead, in a dash
+## or a flight, held already.
+func seize(by: Node3D, seconds: float) -> bool:
+	if health.is_dead() or _dashing or _launching or _held_by != null or by == null:
+		return false
+	_held_by = by
+	_lunge_left = 0.0
+	velocity = Vector3.ZERO
+	stun(seconds)
+	Events.player_seized.emit(by)
+	return true
+
+
+func is_seized() -> bool:
+	return _held_by != null
+
+
+## Where the holder puts his body (off the floor too).
+func carry_to(point: Vector3) -> void:
+	if _held_by == null:
+		return
+	global_position = point
+
+
+## Let go on the floor at `at` (flat); control comes back as the stun runs out.
+func release_seized(at: Vector3) -> void:
+	if _held_by == null:
+		return
+	_held_by = null
+	global_position = Vector3(at.x, FLOOR_Y, at.z)
+	velocity = Vector3.ZERO
+
+
+## The last point the player stood on clear of every pit; INF before the first.
+func safe_point() -> Vector3:
+	return _safe_point
+
+
+## Faster than the walk: a push (rules §2.13), not his own steps.
+func _is_pushed() -> bool:
+	var walk := _tuned(&"player/speed") * maxf(speed_scale, 0.0)
+	return _flat(velocity).length() > walk + PUSH_MARGIN
+
+
+## Over a pit, he falls; clear of them all, the place is safe.
+func _check_fall() -> void:
+	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
+	if arena == null:
+		return
+	if arena.over_pit(global_position):
+		_fall(arena)
+	elif not arena.over_pit(global_position, BODY_RADIUS + SAFE_MARGIN):
+		_safe_point = _flat(global_position)
+	elif _wedged(arena):
+		# Carried part way over and left there, his centre short of the pit: no
+		# fall, the edge takes him back to where he stood clear of it.
+		global_position = Vector3(_safe_point.x, FLOOR_Y, _safe_point.z)
+		velocity = Vector3.ZERO
+		reset_physics_interpolation()
+
+
+## Out of the dash and the push, his body OVER_EDGE or deeper over a pit.
+func _wedged(arena: Arena) -> bool:
+	if _dashing or _is_pushed() or _safe_point == Vector3.INF:
+		return false
+	return arena.over_pit(global_position, BODY_RADIUS - OVER_EDGE)
+
+
+## Rules §2.13: `hero/fall_damage` and back on the last safe point.
+func _fall(arena: Arena) -> void:
+	var back := _safe_point
+	if back == Vector3.INF:
+		var spawn := arena.layout.player_spawn
+		back = arena.to_global(Vector3(spawn.x, 0.0, spawn.y))
+	var from := global_position
+	teleport(back)
+	collision_mask = _body_mask
+	Events.player_fell.emit(from)
+	var hit := HitInfo.make(_tuned(&"hero/fall_damage"), HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, FALL_TAG)
+	hit.true_damage = true
+	health.invulnerable = false
+	health.apply_hit(hit)
+	_refresh_invulnerability()
+
+
 func is_dashing() -> bool:
 	return _dashing
 
@@ -196,39 +369,136 @@ func is_hurt_invulnerable() -> bool:
 	return _hurt_invuln_left > 0.0
 
 
-## Nothing hurts the player for `seconds` of game time from now: the breath after
-## an implant choice in the middle of a fight. A longer grant still running is
-## kept; zero or less does nothing. The body blinks as after a hit.
-func grant_invulnerability(seconds: float) -> void:
+## No control for `seconds`: the player does not walk, dash, aim or attack. A
+## dash or a flight in progress finishes. A second call keeps the longer time.
+func stun(seconds: float) -> void:
 	if seconds <= 0.0 or health.is_dead():
 		return
-	_granted_invuln_left = maxf(_granted_invuln_left, seconds)
+	_stun_left = maxf(_stun_left, seconds)
+	_dash_pressed_at = -INF
+	Events.player_stunned.emit(seconds)
+
+
+func is_stunned() -> bool:
+	return _stun_left > 0.0
+
+
+## Open for `seconds` (an enemy broke free of the hands, `grab/break_open`): the
+## player walks, but neither dashes nor punches. A second call keeps the longer time.
+func open_for(seconds: float) -> void:
+	if seconds > 0.0:
+		_open_left = maxf(_open_left, seconds)
+
+
+func is_open() -> bool:
+	return _open_left > 0.0
+
+
+## The casing module: each charge absorbs one hit whole (true damage goes past it).
+func set_casing(charges: int) -> void:
+	var value := maxi(charges, 0)
+	if value == _casing:
+		return
+	_casing = value
+	Events.casing_changed.emit(_casing)
+
+
+func get_casing() -> int:
+	return _casing
+
+
+## A flight of `distance` metres in `duration` seconds along `direction` that the
+## player does not steer and nothing hurts. The body passes through enemies and
+## stops at `world` and at the `rail` of the shaft; after it the player stands.
+func launch(direction: Vector3, distance: float, duration: float) -> void:
+	var along := _flat(direction)
+	if health.is_dead() or along.length() < 0.001 or distance <= 0.0 or duration <= 0.0:
+		return
+	_finish_dash_state()
+	_dash_invuln_ending = false
+	_dash_invulnerable = false
+	_dash_pressed_at = -INF
+	_launching = true
+	_launch_direction = along.normalized()
+	_launch_speed = distance / duration
+	_launch_left = duration
+	_launch_invulnerable = true
+	_launch_invuln_ending = false
+	collision_layer = 0
+	collision_mask = Layers.WORLD | Layers.RAIL
 	_refresh_invulnerability()
 
 
-## True while invulnerability given by grant_invulnerability() is running.
-func is_granted_invulnerable() -> bool:
-	return _granted_invuln_left > 0.0
+func is_launching() -> bool:
+	return _launching
 
 
-## Adds a flat velocity impulse in m/s. Ignored during the dash.
+## A short push of `distance` metres in `duration` seconds along `direction`
+## that the player does not steer: the lunge of a strike. Unlike launch() the
+## body keeps its layers (an enemy or a wall stops it) and nothing makes the
+## player invulnerable. It is his own step: the edge of a pit holds it (§2.13).
+func lunge(direction: Vector3, distance: float, duration: float) -> void:
+	var along := _flat(direction)
+	if health.is_dead() or along.length() < 0.001 or distance <= 0.0 or duration <= 0.0 or _launching:
+		return
+	_lunge_velocity = along.normalized() * distance / duration
+	_lunge_left = duration
+
+
+func is_lunging() -> bool:
+	return _lunge_left > 0.0
+
+
+## Seconds since the last dash ended (INF before the first): the strike out of a
+## dash reads it.
+func time_since_dash_end() -> float:
+	return _clock - _dash_ended_at
+
+
+## Flat unit vector of the last dash.
+func last_dash_direction() -> Vector3:
+	return _dash_direction
+
+
+## True while the gamepad aims (it was touched last); false while the mouse does.
+func is_gamepad_mode() -> bool:
+	return _gamepad
+
+
+## The walk the player asks for now: flat, at most 1 long. Zero while his input is
+## not obeyed (stunned, dead, a screen took control away). Doors read it.
+func get_move_input() -> Vector3:
+	return _read_move_input()
+
+
+## True while the player's input is obeyed: `control_enabled` is on (death turns
+## it off) and he is not stunned.
+func has_control() -> bool:
+	return _in_control()
+
+
+## Adds a flat velocity impulse in m/s. Ignored during the dash and a flight.
 func apply_knockback(impulse: Vector3) -> void:
-	if _dashing:
+	if _dashing or _launching:
 		return
 	velocity += Vector3(impulse.x, 0.0, impulse.z)
 
 
-## Instant move with no smoothing (floor change, respawn). Stops the body and
+## Instant move with no smoothing (a new room). Stops the body and
 ## tells physics interpolation not to slide from the old place.
 func teleport(to: Vector3) -> void:
 	global_position = Vector3(to.x, FLOOR_Y, to.z)
 	_finish_dash_state()
+	_finish_launch_state()
+	_launch_invuln_ending = false
+	_launch_invulnerable = false
 	_dash_invuln_ending = false
 	_dash_invulnerable = false
 	_refresh_invulnerability()
 	velocity = Vector3.ZERO
 	_dash_pressed_at = -INF
 	reset_physics_interpolation()
+	teleported.emit()
 
 
 ## Where a ray meets the horizontal plane y = floor_y. Returns Vector3.INF (check with
@@ -256,8 +526,13 @@ func _max_dash_charges() -> int:
 	return maxi(roundi(_tuned(&"player/dash_charges")), 1)
 
 
+## True while the player's input is obeyed.
+func _in_control() -> bool:
+	return control_enabled and _stun_left <= 0.0
+
+
 func _read_move_input() -> Vector3:
-	if not control_enabled:
+	if not _in_control():
 		return Vector3.ZERO
 	# get_vector caps the length at 1, so a diagonal is not faster than a straight line.
 	var input := Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
@@ -268,7 +543,7 @@ func _walk_step(input_direction: Vector3, delta: float) -> void:
 	var rate := _tuned(&"player/friction")
 	if not input_direction.is_zero_approx():
 		rate = _tuned(&"player/accel")
-	velocity = velocity.move_toward(input_direction * _tuned(&"player/speed"), rate * delta)
+	velocity = velocity.move_toward(input_direction * _tuned(&"player/speed") * maxf(speed_scale, 0.0), rate * delta)
 	velocity.y = 0.0
 	move_and_slide()
 
@@ -279,7 +554,7 @@ func _walk_step(input_direction: Vector3, delta: float) -> void:
 func _tick_dash_charges(delta: float) -> void:
 	var maximum := _max_dash_charges()
 	if maximum != _dash_max_charges:
-		# A new charge (implant) arrives full; a lost one is simply cut off.
+		# A new charge arrives full; a lost one is simply cut off.
 		_dash_charges = clampi(_dash_charges + maxi(maximum - _dash_max_charges, 0), 0, maximum)
 		_dash_max_charges = maximum
 		dash_charges_changed.emit(_dash_charges, _dash_max_charges)
@@ -296,9 +571,16 @@ func _tick_dash_charges(delta: float) -> void:
 
 
 func _can_start_dash() -> bool:
-	if not control_enabled or _dash_charges <= 0:
+	if not _in_control() or _dash_charges <= 0 or _finisher_locked() or is_open():
 		return false
 	return _clock - _dash_pressed_at <= _tuned(&"player/dash_buffer")
+
+
+## The pause after the finisher of a series (rules 2.4a): no dash. A press in it
+## stays buffered and may fire as the pause ends.
+func _finisher_locked() -> bool:
+	var fists := weapon_mount.get_node_or_null(^"Fists") as Fists if weapon_mount != null else null
+	return fists != null and fists.finisher_lock_left() > 0.0
 
 
 func _start_dash(input_direction: Vector3) -> void:
@@ -311,46 +593,28 @@ func _start_dash(input_direction: Vector3) -> void:
 		_dash_direction = input_direction.normalized()
 	_dashing = true
 	_dash_time_left = duration
-	_dash_overtime = 0.0
 	_dash_charges -= 1
 	dash_charges_changed.emit(_dash_charges, _dash_max_charges)
 	_dash_invulnerable = true
 	_dash_invuln_ending = false
 	_refresh_invulnerability()
-	_dash_cuts = _tuned(&"dash/damage") > 0.0
-	_dash_cut_done.clear()
-	if _dash_cuts:
-		# Off the body layers for the dash: the player passes through enemies and
-		# enemies do not push against the player. The Hurtbox is a separate area.
-		collision_layer = 0
-		collision_mask = Layers.WORLD
-		_cut_enemies()
 	Events.player_dashed.emit()
 
 
 func _dash_step(delta: float) -> void:
-	var in_overtime := _dash_time_left <= 0.00001
 	# The last tick is shortened, so the distance is dash_speed * dash_duration
 	# at any physics rate.
-	var step := delta if in_overtime else minf(_dash_time_left, delta)
+	var step := minf(_dash_time_left, delta)
 	velocity = _dash_direction * _tuned(&"player/dash_speed") * (step / delta)
 	move_and_slide()
-	if in_overtime:
-		_dash_overtime += delta
-	else:
-		_dash_time_left = maxf(_dash_time_left - step, 0.0)
-	if _dash_cuts:
-		_cut_enemies()
-	if _dash_time_left > 0.00001:
-		return
-	# A cutting dash must not end inside an enemy: it runs a little longer to get clear.
-	if _dash_cuts and _dash_overtime < DASH_OVERTIME_MAX and _overlaps_enemy_body():
-		return
-	_end_dash()
+	_dash_time_left = maxf(_dash_time_left - step, 0.0)
+	if _dash_time_left <= 0.00001:
+		_end_dash()
 
 
 func _end_dash() -> void:
 	_finish_dash_state()
+	_dash_ended_at = _clock
 	# Leave the dash at run speed: holding the direction keeps running without a hitch.
 	velocity = _dash_direction * _tuned(&"player/speed")
 
@@ -359,41 +623,41 @@ func _end_dash() -> void:
 func _finish_dash_state() -> void:
 	_dashing = false
 	_dash_time_left = 0.0
-	_dash_overtime = 0.0
-	_dash_cuts = false
-	_dash_cut_done.clear()
-	collision_layer = _body_layer
-	collision_mask = _body_mask
 	_dash_invuln_ending = _dash_invulnerable
 
 
-## Damages every enemy Hurtbox the player overlaps right now, once per dash each.
-func _cut_enemies() -> void:
-	var damage := _tuned(&"dash/damage")
-	if damage <= 0.0:
+# --- flight ---------------------------------------------------------------------
+
+func _launch_step(delta: float) -> void:
+	# The last tick is shortened, so the flight covers its distance at any physics rate.
+	var step := minf(_launch_left, delta)
+	velocity = _launch_direction * _launch_speed * (step / delta)
+	move_and_slide()
+	_launch_left = maxf(_launch_left - step, 0.0)
+	if _launch_left <= 0.00001:
+		_finish_launch_state()
+		_launch_invuln_ending = _launch_invulnerable
+
+
+func _lunge_step(delta: float) -> void:
+	# The last tick is shortened, so the lunge covers its distance at any physics rate.
+	var step := minf(_lunge_left, delta)
+	velocity = _lunge_velocity * (step / delta)
+	move_and_slide()
+	_lunge_left = maxf(_lunge_left - step, 0.0)
+	if _lunge_left <= 0.00001:
+		_lunge_left = 0.0
+		velocity = Vector3.ZERO
+
+
+func _finish_launch_state() -> void:
+	if not _launching:
 		return
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = _hurt_shape.shape
-	query.transform = _hurt_shape.global_transform
-	query.collision_mask = Layers.ENEMY_HURTBOX
-	query.collide_with_areas = true
-	query.collide_with_bodies = false
-	for result: Dictionary in get_world_3d().direct_space_state.intersect_shape(query, 16):
-		var target := result["collider"] as Hurtbox
-		if target == null or _dash_cut_done.has(target.get_instance_id()):
-			continue
-		var hit := HitInfo.make(damage, HitInfo.KIND_DASH, self, _dash_direction, 0.0)
-		if target.take_hit(hit):
-			_dash_cut_done[target.get_instance_id()] = true
-
-
-func _overlaps_enemy_body() -> bool:
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = _body_shape.shape
-	query.transform = _body_shape.global_transform
-	query.collision_mask = Layers.ENEMY_BODY
-	query.exclude = [get_rid()]
-	return not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+	_launching = false
+	_launch_left = 0.0
+	collision_layer = _body_layer
+	collision_mask = _body_mask
+	velocity = Vector3.ZERO
 
 
 # --- health and i-frames --------------------------------------------------------
@@ -409,14 +673,17 @@ func _tick_hurt_invulnerability(delta: float) -> void:
 		_hurt_invuln_left = maxf(_hurt_invuln_left - delta, 0.0)
 		if _hurt_invuln_left <= 0.0:
 			_refresh_invulnerability()
-	if _granted_invuln_left > 0.0:
-		_granted_invuln_left = maxf(_granted_invuln_left - delta, 0.0)
-		if _granted_invuln_left <= 0.0:
-			_refresh_invulnerability()
+
+
+## I-frames after a hit: `player/hurt_invuln` after a landed one, `player/casing_invuln`
+## after one the casing absorbed.
+func _start_hurt_invulnerability(key: StringName = &"player/hurt_invuln") -> void:
+	_hurt_invuln_left = maxf(_tuned(key), 0.0)
+	_refresh_invulnerability()
 
 
 func _refresh_invulnerability() -> void:
-	health.invulnerable = _dash_invulnerable or _hurt_invuln_left > 0.0 or _granted_invuln_left > 0.0
+	health.invulnerable = _dash_invulnerable or _launch_invulnerable or _hurt_invuln_left > 0.0
 
 
 ## The body is never hidden: the hurt i-frames blink between the normal and a dim look.
@@ -424,36 +691,36 @@ func _update_hurt_visual() -> void:
 	var material: Material = null
 	if _hurt_flash_left > 0.0:
 		material = _flash_material
-	elif not health.is_dead() and maxf(_hurt_invuln_left, _granted_invuln_left) > 0.0:
-		if int(maxf(_hurt_invuln_left, _granted_invuln_left) * HURT_BLINK_HZ * 2.0) % 2 == 1:
+	elif not health.is_dead() and _hurt_invuln_left > 0.0:
+		if int(_hurt_invuln_left * HURT_BLINK_HZ * 2.0) % 2 == 1:
 			material = _dim_material
 	_body.material_override = material
 
 
-## Implant "grounding": pushes every enemy around the player away. No damage.
-func _shockwave() -> void:
-	var radius := _tuned(&"player/shockwave_radius")
-	var force := _tuned(&"player/shockwave_knockback")
-	var origin := _flat(global_position)
-	for node in get_tree().get_nodes_in_group(ENEMY_GROUP):
-		var enemy := node as Node3D
-		if enemy == null or not enemy.has_method(&"apply_knockback"):
-			continue
-		var offset := _flat(enemy.global_position) - origin
-		if offset.length() > radius:
-			continue
-		var direction := offset.normalized() if offset.length() > 0.01 else _aim_direction
-		enemy.call(&"apply_knockback", direction * force)
+## Health.pre_hit: the casing absorbs the hit whole and spends a charge. The
+## absorbed hit starts `player/casing_invuln` of i-frames (rules, section 4: two
+## blows of one tick cost one charge), but it neither pushes nor counts as a hit taken
+## (no Events.player_hit). Without a charge what the player takes is scaled
+## before it lands. True damage never comes here.
+func _before_hit(hit: HitInfo) -> bool:
+	if _casing > 0:
+		set_casing(_casing - 1)
+		_start_hurt_invulnerability(&"player/casing_invuln")
+		return false
+	hit.amount *= maxf(_tuned(&"player/damage_taken_scale"), 0.0)
+	return hit.amount > 0.0
 
 
 # --- aim --------------------------------------------------------------------------
 
 func _update_aim() -> void:
-	if control_enabled and has_aim_override():
+	if not _in_control():
+		pass
+	elif has_aim_override():
 		_aim_direction = _aim_override
 		_aim_point = _flat(global_position) + _aim_direction * AIM_OVERRIDE_REACH
 		_has_aim_point = true
-	elif control_enabled:
+	elif not _aim_by_gamepad():
 		var viewport := get_viewport()
 		var camera: Camera3D = viewport.get_camera_3d() if viewport != null else null
 		if camera != null:
@@ -472,6 +739,26 @@ func _update_aim() -> void:
 	_apply_aim_to_nodes()
 
 
+## Gamepad aim (rules, section 9): the right stick when it is deflected, otherwise
+## the direction of movement. False: the mouse aims.
+func _aim_by_gamepad() -> bool:
+	var stick := Input.get_vector(&"aim_left", &"aim_right", &"aim_up", &"aim_down")
+	if stick.length() >= AIM_STICK_MIN:
+		# Only the stick is bound to these actions: it has been touched.
+		_gamepad = true
+	if not _gamepad:
+		return false
+	var wanted := Vector3(stick.x, 0.0, stick.y)
+	if stick.length() < AIM_STICK_MIN:
+		var move := Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
+		wanted = Vector3(move.x, 0.0, move.y)
+	if wanted.length() >= AIM_STICK_MIN:
+		_aim_direction = wanted.normalized()
+	_aim_point = _flat(global_position) + _aim_direction * AIM_OVERRIDE_REACH
+	_has_aim_point = true
+	return true
+
+
 func _apply_aim_to_nodes() -> void:
 	var aim_basis := Basis.looking_at(_aim_direction, Vector3.UP)
 	weapon_mount.global_basis = aim_basis
@@ -481,14 +768,11 @@ func _apply_aim_to_nodes() -> void:
 # --- signals ----------------------------------------------------------------------
 
 func _on_damaged(hit: HitInfo) -> void:
-	_hurt_invuln_left = maxf(_tuned(&"player/hurt_invuln"), 0.0)
 	_hurt_flash_left = HURT_FLASH_SEC
-	_refresh_invulnerability()
+	_start_hurt_invulnerability()
 	Events.player_hit.emit(hit)
 	if hit.knockback > 0.0 and not hit.direction.is_zero_approx():
 		apply_knockback(hit.direction * hit.knockback)
-	if _tuned(&"player/hurt_shockwave") > 0.0:
-		_shockwave()
 
 
 func _on_died(hit: HitInfo) -> void:

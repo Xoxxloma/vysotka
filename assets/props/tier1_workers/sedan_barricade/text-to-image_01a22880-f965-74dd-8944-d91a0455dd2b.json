@@ -1,0 +1,16 @@
+{
+  "id": "01a22880-f965-74dd-8944-d91a0455dd2b",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "The front half of an old boxy Soviet 1970s compact sedan with twin round headlights, a flat grille and faded pale grey-blue paint, cut off behind the front doors and welded to grey steel plates and rebar as a barricade, flat tyres, dented hood, rust along the cut, from a Soviet megablock in the year 2146. No logos, no badges, no license plates, no red color. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795975871089,
+  "started_at": 1795975871117,
+  "finished_at": 1795975899067,
+  "expires_at": 1796235099067,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22880-f965-74dd-8944-d91a0455dd2b_0.png?Expires=1796235099&Signature=AosFFrc-la1Ch6I0h~NizWwqDs3U2z74qS1xVeMV-YYL2ysomyrKEE2pDAi-tc3YOyurAnZcQdph432XDqHHrvvqqBvjAis-S6ydUINdXsRX5yd~PlI0-NkO3yx0UCEt6Tlp4Sn07crLhxg9YZM5ro0hMEKjQxztG1~3zsrTxG1bv1CbOLZUnMhTWgsgSH-g0L5bwoJunnmN13K9a4B9Z1FP6sq0fbhk2ArtQaWNFpMHOHSOS64XEDmGJQ3pKfLI0qNsYg3WfbQyGhDlBOCOm7lWOfWz0zeOhcJl6p6c9i~ll6-lpCS~pGldk8b2f3ZUbD4ee43ItyJnVKn~dd1~gw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

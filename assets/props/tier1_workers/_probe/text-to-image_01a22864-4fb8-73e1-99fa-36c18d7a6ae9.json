@@ -1,0 +1,16 @@
+{
+  "id": "01a22864-4fb8-73e1-99fa-36c18d7a6ae9",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A crude ceiling light made of one long bare neon gas tube glowing cold white, held in a dented grey steel bracket hanging on two short chains, a small grey steel transformer box wrapped in black tape, black cables, from a Soviet megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795973992664,
+  "started_at": 1795973993211,
+  "finished_at": 1795974017586,
+  "expires_at": 1796233217586,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22864-4fb8-73e1-99fa-36c18d7a6ae9_0.png?Expires=1796233217&Signature=iVJRw04MOnkZm6ai4UzLfddPicAv55oZFfxMMJzW2IrkqafLdmfcERZSaDL1dzcX2lFnzXjyqwD8A2-rsD-tFryBRLnRTXJ3C~VYpBmtyCAm4XtxQ-tVFQWxiUdjAJV9goQKlN13~a4~QQ5n2oPicdoTb4XnADbxUXq0pE67dcC6hdTrt1yOgIHGXt1VrUJ1l5jfIptd~WacCiJ9AHMGb5iz40BCoIzhNB-t1TjkoCT3BxEvea0ei6JkU7uyzFMQxTnE4xSfMBZ2s1~DX1QgI9p3jpxiP4qR3mbnU5xWU59D9RavbtN7KvYKTNEUMY2Q2tlfaYkiB7gGiw-OKxABmA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

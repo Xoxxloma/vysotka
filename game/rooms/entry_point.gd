@@ -1,0 +1,251 @@
+## A way into the room from the world (rules §8, A4): a door of a communal flat
+## or the front door, a ventilation grate high on the wall, a chute hatch at
+## the floor. announce() lights its opening for a while — a red glow, the
+## colour of the spawn mark, since an enemy is coming — and sounds there
+## (Events.entry_announced). Built by EntryPoints; Arena.entry_points() lists
+## them for the waves. It only draws: the enemy comes out by Enemy.enter_from().
+class_name EntryPoint
+extends Node3D
+
+const GROUP := &"entry_points"
+const KIND_DOOR := &"door"
+const KIND_VENT := &"vent"
+const KIND_CHUTE := &"chute"
+const KIND_FRONT := &"front"
+## Task 4: a breach in the wall into the room next door (the kitchen's): a hole
+## with broken edges and rubble at its foot, the dark of the next room in it.
+const KIND_BREACH := &"breach"
+## Sizes of the openings (width, height) and how high each sits.
+const SIZES: Dictionary[StringName, Vector2] = {
+	KIND_DOOR: Vector2(1.1, 2.1),
+	KIND_FRONT: Vector2(1.3, 2.2),
+	KIND_VENT: Vector2(0.8, 0.5),
+	KIND_CHUTE: Vector2(0.7, 0.7),
+	KIND_BREACH: Vector2(2.6, 2.7),
+}
+const LIFTS: Dictionary[StringName, float] = {KIND_DOOR: 0.0, KIND_FRONT: 0.0, KIND_VENT: 2.0, KIND_CHUTE: 0.0, KIND_BREACH: 0.0}
+const COLOR_DARK := Color(0.02, 0.022, 0.03)
+## The light of the room next door through a breach: warm, dim, a strip on the floor.
+const COLOR_BEYOND := Color(0.95, 0.85, 0.7)
+const BEYOND_ENERGY := 5.0
+const BEYOND_REACH := 9.0
+const COLOR_BROKEN := Color(0.34, 0.35, 0.38)
+const MODELS: Dictionary[StringName, String] = {KIND_DOOR: "door_iron_worn", KIND_FRONT: "door_iron_wrecked"}
+## The enemy appears this far in front of the wall.
+const DEPTH := 0.7
+const COLOR_FRAME := Color(0.3, 0.32, 0.36)
+const COLOR_BODY := Color(0.2, 0.21, 0.24)
+const COLOR_GLOW := Color(Palette.DANGER, 0.75)
+const GLOW_HZ := 4.0
+
+var kind: StringName = KIND_DOOR
+## A point on the inner face of the wall and the way into the room.
+var point: Vector2 = Vector2.ZERO
+var inward: Vector2 = Vector2(0.0, 1.0)
+
+var _lit_left: float = 0.0
+var _glow: MeshInstance3D
+var _glow_material: StandardMaterial3D
+
+
+func setup(p_kind: StringName, p_point: Vector2, p_inward: Vector2) -> EntryPoint:
+	kind = p_kind
+	point = p_point
+	inward = p_inward.normalized()
+	return self
+
+
+## Where the enemy appears: on the floor in front of the opening.
+func floor_point() -> Vector3:
+	return Vector3(point.x + inward.x * DEPTH, 0.0, point.y + inward.y * DEPTH)
+
+
+## The flat way into the room.
+func inward_3d() -> Vector3:
+	return Vector3(inward.x, 0.0, inward.y)
+
+
+## `&"north"`, `&"south"`, `&"east"` or `&"west"`: the wall it is in.
+func wall() -> StringName:
+	if inward.y > 0.5:
+		return &"north"
+	if inward.y < -0.5:
+		return &"south"
+	return &"west" if inward.x > 0.5 else &"east"
+
+
+## The point as Arena.entry_points() gives it.
+func as_entry() -> Dictionary:
+	return {"at": floor_point(), "inward": inward_3d(), "wall": wall(), "kind": kind}
+
+
+## Lights the opening for `seconds` and sounds there.
+func announce(seconds: float) -> void:
+	_lit_left = maxf(_lit_left, seconds)
+	_glow.visible = true
+	Events.entry_announced.emit(global_position, kind)
+
+
+func is_lit() -> bool:
+	return _lit_left > 0.0
+
+
+func _ready() -> void:
+	name = "Entry%s%d" % [String(kind).capitalize(), get_index()]
+	add_to_group(GROUP)
+	position = Vector3(point.x, 0.0, point.y)
+	rotation.y = atan2(inward.x, inward.y)
+	_build()
+
+
+func _process(delta: float) -> void:
+	if _lit_left <= 0.0:
+		return
+	_lit_left -= delta
+	var pulse := 0.5 + 0.5 * sin(_lit_left * TAU * GLOW_HZ)
+	_glow_material.albedo_color = Color(COLOR_GLOW, lerpf(0.35, COLOR_GLOW.a, pulse))
+	if _lit_left <= 0.0:
+		_glow.visible = false
+
+
+func _build() -> void:
+	var size: Vector2 = SIZES[kind]
+	var lift: float = LIFTS[kind]
+	if kind == KIND_BREACH:
+		_breach(size)
+	else:
+		_opening(size, lift)
+	_glow_material = StandardMaterial3D.new()
+	_glow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_glow_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_glow_material.albedo_color = COLOR_GLOW
+	var plate := QuadMesh.new()
+	plate.size = size
+	plate.material = _glow_material
+	_glow = MeshInstance3D.new()
+	_glow.name = "Glow"
+	_glow.mesh = plate
+	_glow.position = Vector3(0.0, lift + size.y * 0.5, 0.14)
+	_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_glow.visible = false
+	add_child(_glow)
+
+
+## The hole in the wall: the dark of the next room, broken edges round it,
+## rubble at its foot.
+func _breach(size: Vector2) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(point)
+	var dark := StandardMaterial3D.new()
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dark.albedo_color = COLOR_DARK
+	var hole := QuadMesh.new()
+	hole.size = size
+	hole.material = dark
+	var void_mesh := MeshInstance3D.new()
+	void_mesh.name = "Leaf"
+	void_mesh.mesh = hole
+	void_mesh.position = Vector3(0.0, size.y * 0.5, 0.03)
+	void_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(void_mesh)
+	var broken := StandardMaterial3D.new()
+	broken.albedo_color = COLOR_BROKEN
+	broken.roughness = 0.9
+	var edges := Node3D.new()
+	edges.name = "Frame"
+	add_child(edges)
+	for i in 10:
+		var chunk := BoxMesh.new()
+		chunk.size = Vector3(rng.randf_range(0.25, 0.5), rng.randf_range(0.2, 0.45), 0.12)
+		chunk.material = broken
+		var piece := MeshInstance3D.new()
+		piece.mesh = chunk
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var up := rng.randf_range(0.2, size.y)
+		if i >= 8:
+			piece.position = Vector3(rng.randf_range(-size.x, size.x) * 0.4, size.y + 0.05, 0.06)
+		else:
+			piece.position = Vector3(side * (size.x * 0.5 + rng.randf_range(-0.05, 0.1)), up, 0.06)
+		piece.rotation = Vector3(0.0, 0.0, rng.randf_range(-0.6, 0.6))
+		edges.add_child(piece)
+	# The light of the room next door: a strip of it through the hole onto the floor.
+	var beyond := SpotLight3D.new()
+	beyond.name = "Beyond"
+	beyond.position = Vector3(0.0, size.y * 0.9, -1.2)
+	beyond.rotation = Vector3(-0.45, 0.0, 0.0)
+	beyond.light_color = COLOR_BEYOND
+	beyond.light_energy = BEYOND_ENERGY
+	beyond.spot_range = BEYOND_REACH
+	beyond.spot_angle = 22.0
+	# The wall's body has no hole: a shadow would keep the light behind it.
+	beyond.shadow_enabled = false
+	add_child(beyond)
+	var scene := ObstacleLook.scene_of("rubble_pile")
+	if scene != null:
+		var box := ObstacleLook.bounds_of("rubble_pile")
+		var scale := 0.55 / maxf(box.size.y, 0.001)
+		var rubble := scene.instantiate() as Node3D
+		rubble.name = "Rubble"
+		rubble.scale = Vector3.ONE * scale
+		rubble.position = Vector3(-box.get_center().x * scale, -box.position.y * scale, 0.55)
+		add_child(rubble)
+
+
+## A door, a vent or a chute: its leaf and its frame.
+func _opening(size: Vector2, lift: float) -> void:
+	var leaf := _leaf(size)
+	leaf.position = Vector3(0.0, lift, 0.06)
+	add_child(leaf)
+	var frame_material := StandardMaterial3D.new()
+	frame_material.albedo_color = COLOR_FRAME
+	var frame := Node3D.new()
+	frame.name = "Frame"
+	frame.position = Vector3(0.0, lift + size.y * 0.5, 0.04)
+	add_child(frame)
+	for side: Vector2 in [Vector2(0.0, 1.0), Vector2(-1.0, 0.0), Vector2(1.0, 0.0)] + ([Vector2(0.0, -1.0)] if lift > 0.0 or kind == KIND_CHUTE else []):
+		var bar := BoxMesh.new()
+		bar.size = Vector3(size.x + 0.2 if side.y != 0.0 else 0.1, 0.1 if side.y != 0.0 else size.y + 0.1, 0.08)
+		bar.material = frame_material
+		var piece := MeshInstance3D.new()
+		piece.mesh = bar
+		piece.position = Vector3(side.x * (size.x + 0.1) * 0.5, side.y * (size.y + 0.1) * 0.5, 0.0)
+		frame.add_child(piece)
+
+
+## The leaf of the opening: the door's model when it loads, a grey plate otherwise;
+## the grate of a vent and the lid of a chute are plates with bars.
+func _leaf(size: Vector2) -> Node3D:
+	var holder := Node3D.new()
+	holder.name = "Leaf"
+	var model_name: String = MODELS.get(kind, "")
+	var scene := ObstacleLook.scene_of(model_name) if model_name != "" else null
+	if scene != null:
+		var box := ObstacleLook.bounds_of(model_name)
+		var model := scene.instantiate() as Node3D
+		var fit := Vector3(size.x / maxf(box.size.x, 0.001), size.y / maxf(box.size.y, 0.001), 0.12 / maxf(box.size.z, 0.001))
+		model.scale = fit
+		model.position = Vector3(-box.get_center().x * fit.x, -box.position.y * fit.y, -box.get_center().z * fit.z)
+		holder.add_child(model)
+		return holder
+	var material := StandardMaterial3D.new()
+	material.albedo_color = COLOR_BODY
+	var plate := BoxMesh.new()
+	plate.size = Vector3(size.x, size.y, 0.06)
+	plate.material = material
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = plate
+	mesh.position = Vector3(0.0, size.y * 0.5, 0.0)
+	holder.add_child(mesh)
+	if kind == KIND_VENT or kind == KIND_CHUTE:
+		var bars := StandardMaterial3D.new()
+		bars.albedo_color = COLOR_FRAME
+		var count := 4
+		for i in count:
+			var bar := BoxMesh.new()
+			bar.size = Vector3(size.x * 0.9, 0.035, 0.03)
+			bar.material = bars
+			var piece := MeshInstance3D.new()
+			piece.mesh = bar
+			piece.position = Vector3(0.0, size.y * (float(i) + 1.0) / (count + 1), 0.045)
+			holder.add_child(piece)
+	return holder

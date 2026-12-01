@@ -1,71 +1,73 @@
-## Runs the waves of one floor: spawns enemies at the room's spawn points, moves
+## Runs the waves of one room: spawns enemies at the room's spawn points, moves
 ## to the next wave when the current one is dead or timed out, and reports the
-## floor as cleared after a short beat.
+## room as cleared after a short beat.
 ##
-## A wave with a zone is a garrison (see WaveDef). All garrisons are placed at
-## start(), asleep at their posts. A garrison wakes as a whole when the target
-## enters its zone or when one of its members is hurt. Garrisons are not part of
-## the wave order: the ordinary waves follow each other as if they were alone,
-## and the floor is cleared when they are over and nobody is alive, asleep or not.
-##
-## A floor the player leaves instead of clearing sets `keep_open`: it stays in
-## the fight with nobody alive, and whoever arrives later (reinforce_at()) is
-## fought on the same floor.
+## Two knobs for the author's tries, neutral by default: `wave/count_scale`
+## multiplies the enemies of every entry of a wave (rounded up; the elites stay
+## as many as they were), and `wave/next_at_alive_share` (0: off) brings the
+## next wave once no more than that share of the current one is alive, not
+## sooner than `wave/spawn_telegraph` after it appeared. The last wave waits
+## for everybody, as without the knob; the timeout stays.
 ##
 ## All randomness comes from the RandomNumberGenerator passed to start(), so one
 ## seed always gives the same spawn points and order.
 class_name WaveDirector
 extends Node
 
-## start() has placed the floor: every garrison stands and the first wave, if
-## there is one, has begun. Not sent when the target was already dead.
-signal started
 signal wave_started(index: int, total: int)
 ## Last wave is dead and the clear beat has passed. Emitted once per start().
 signal cleared
-## A sleeping garrison woke up. `index` counts the garrisons of this floor from 0.
-## Not sent for a garrison that is awake from the start.
-signal garrison_woken(index: int)
-## The last living member of a garrison is gone.
-signal garrison_cleared(index: int)
 
 enum State { IDLE, FIGHTING, CLEAR_BEAT, CLEARED, TARGET_DEAD }
 
 ## The one place where the defaults of the wave Tuning keys live.
 const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"wave/spawn_telegraph": 0.7,
-	&"wave/timeout": 25.0,
+	&"wave/timeout": 45.0,
 	&"wave/clear_beat": 0.8,
 	&"wave/min_spawn_distance": 5.0,
 	&"wave/spawn_spread": 1.2,
-	## Seconds between a garrison noticing the player and its enemies starting to fight.
-	&"wave/alert_delay": 0.5,
+	## Enemies of every entry of a wave times this, rounded up; the elites stay as they were.
+	&"wave/count_scale": 1.0,
+	## 0: off. Above 0: the next wave comes once no more than this share of the
+	## current wave is alive (0.5: half of it is dead).
+	&"wave/next_at_alive_share": 0.0,
+	## Task 2 (rules §8): the third wave of the stream comes at no more than 3 of the
+	## second alive; with a shooter among them it waits no longer than this.
+	&"wave/shooter_grace": 3.0,
+	## Task 2 (rules §8): an enemy coming in from the world is announced at its way
+	## in this long before it steps out, never at a way in nearer to the target than
+	## wave/entry_min_distance.
+	&"wave/entry_warning": 1.0,
+	&"wave/entry_min_distance": 4.0,
 }
+## Why a wave began (last_start_reason): the first wave of the room, the wave
+## before it died, or the wave before it ran out of `wave/timeout`.
+const REASON_START := &"start"
+const REASON_CLEARED := &"cleared"
+const REASON_TIMEOUT := &"timeout"
+## The wave before it was thinned to `wave/next_at_alive_share`.
+const REASON_SHARE := &"share"
 ## Free space an enemy needs around its spawn position.
 const ENEMY_RADIUS := 0.5
 const SPREAD_TRIES := 8
+## On every enemy it spawns: the PackedScene it was made from.
+const SCENE_META := &"wave_scene"
+## Enemies sent through one way in come this far apart.
+const ENTRY_STAGGER := 0.4
+const OPPOSITE_WALLS: Dictionary[StringName, StringName] = {
+	&"north": &"south", &"south": &"north", &"east": &"west", &"west": &"east",
+}
 
 ## Where enemies are added. Empty: they become children of the director.
 @export var spawn_parent: Node
-## True: the floor is never cleared. With nobody alive it stays in the fight:
-## is_running() stays true, `cleared` and Events.room_cleared are not sent.
-## stop() and the death of the target work as usual. Set it before start();
-## start() and stop() leave it as it is.
-@export var keep_open: bool = false
 
-## One garrison of the floor in progress.
-class GarrisonState:
-	extends RefCounted
-	var def: WaveDef
-	## Living members only.
-	var members: Array[Node3D] = []
-	var awake: bool = false
-
-
-## Index of the current ordinary wave, -1 before start() and on a floor of garrisons only.
+## Index of the current wave, -1 before start().
 var wave_index: int = -1
-## Ordinary waves of the floor; garrisons are not counted.
 var wave_count: int = 0
+## Why the current wave began: REASON_START, REASON_CLEARED or REASON_TIMEOUT.
+## Set before wave_started goes out; empty before the first wave and after stop().
+var last_start_reason: StringName = &""
 
 var _state: State = State.IDLE
 var _waves: Array[WaveDef] = []
@@ -74,9 +76,18 @@ var _target: Node3D
 var _target_health: Health
 var _rng: RandomNumberGenerator
 var _alive: Array[Node3D] = []
-var _garrisons: Array[GarrisonState] = []
+## The enemies the current wave brought, and how many it brought.
+var _wave_members: Array[Node3D] = []
+var _wave_size: int = 0
 var _wave_time: float = 0.0
 var _beat_left: float = 0.0
+## Enemies of a wave that come later (WaveEntry.delay): {wave, time, scene, elite, apart};
+## the ones sent through a way in also {way, due}: they step in at `due` on the room clock.
+var _pending: Array[Dictionary] = []
+## Seconds since start(): the clock of the ways in, which a new wave does not reset.
+var _room_time: float = 0.0
+## The wave time its alive count first fell to next_alive_max; -1: not yet.
+var _low_since: float = -1.0
 
 
 func _ready() -> void:
@@ -89,18 +100,12 @@ func _physics_process(delta: float) -> void:
 	advance(delta)
 
 
-## Starts the floor. Stops and removes whatever was running before.
+## Starts the room. Stops and removes whatever was running before.
 func start(
 	waves: Array[WaveDef], arena: Arena, target: Node3D, rng: RandomNumberGenerator
 ) -> void:
 	stop()
-	_waves = []
-	var garrison_defs: Array[WaveDef] = []
-	for wave in waves:
-		if wave != null and wave.is_garrison():
-			garrison_defs.append(wave)
-		else:
-			_waves.append(wave)
+	_waves = waves.duplicate()
 	_arena = arena
 	_target = target
 	_rng = rng
@@ -111,33 +116,32 @@ func start(
 			_state = State.TARGET_DEAD
 			return
 		_target_health.died.connect(_on_target_died)
-	# Running from here on: adopt() takes the garrison members.
 	_state = State.FIGHTING
 	_wave_time = 0.0
-	for def in garrison_defs:
-		_place_garrison(def)
+	_room_time = 0.0
 	if wave_count > 0:
-		_begin_wave(0)
-	elif _alive.is_empty() and not keep_open:
+		_begin_wave(0, REASON_START)
+	else:
 		_begin_clear_beat()
-	started.emit()
 
 
-## Removes living enemies and forgets the floor (restart, floor change). Emits nothing.
+## Removes living enemies and forgets the room (restart, next room). Emits nothing.
 func stop() -> void:
-	# Forgotten first: enemies removed by a stop do not report their garrison as cleared.
-	_garrisons.clear()
 	_drop_freed_enemies()
 	for enemy in _alive.duplicate():
 		if is_instance_valid(enemy):
 			enemy.queue_free()
 	_alive.clear()
+	_wave_members.clear()
+	_pending.clear()
+	_wave_size = 0
 	if _target_health != null and _target_health.died.is_connected(_on_target_died):
 		_target_health.died.disconnect(_on_target_died)
 	_target_health = null
 	_state = State.IDLE
 	wave_index = -1
 	wave_count = 0
+	last_start_reason = &""
 
 
 ## One step of game time. Called from _physics_process; tests call it directly.
@@ -148,18 +152,19 @@ func advance(delta: float) -> void:
 				_state = State.TARGET_DEAD
 				return
 			_wave_time += delta
+			_room_time += delta
 			_drop_freed_enemies()
-			_wake_entered_garrisons()
+			_spawn_pending()
 			var is_last := wave_index >= wave_count - 1
-			# Garrison members never hold the next wave back, and the wave timeout
-			# is counted for ordinary waves only.
-			if _wave_alive_count() == 0:
-				if not is_last:
-					_begin_wave(wave_index + 1)
-				elif _alive.is_empty() and not keep_open:
+			if _alive.is_empty() and _pending.is_empty():
+				if is_last:
 					_begin_clear_beat()
+				else:
+					_begin_wave(wave_index + 1, REASON_CLEARED)
+			elif not is_last and _thinned_enough():
+				_begin_wave(wave_index + 1, REASON_SHARE)
 			elif not is_last and _wave_time >= _tuned(&"wave/timeout"):
-				_begin_wave(wave_index + 1)
+				_begin_wave(wave_index + 1, REASON_TIMEOUT)
 		State.CLEAR_BEAT:
 			_beat_left -= delta
 			if _beat_left <= 0.0:
@@ -168,38 +173,7 @@ func advance(delta: float) -> void:
 				Events.room_cleared.emit()
 
 
-## Adds enemies to the floor in progress. Returns how many were spawned.
-##
-## Works only while a wave is being fought; at any other time it does nothing and
-## returns 0. The enemies are placed by the rules of a normal wave and with the
-## floor's generator, so one seed still gives one layout. It is not a wave: the
-## wave index, the wave count and the wave timer stay as they are and no
-## wave_started is sent. The floor is not cleared while a reinforcement lives.
-func reinforce(wave: WaveDef) -> int:
-	if _state != State.FIGHTING or not is_instance_valid(_target):
-		return 0
-	return _spawn_wave(wave)
-
-
-## Like reinforce(), but the enemies stand at `points` (world positions) in turn,
-## in the order given. More enemies than points: the extra ones are spread around
-## the points as in a wave. They appear with the usual spawn telegraph. Returns
-## the enemies that appeared; outside a fight, or without points, an empty array.
-func reinforce_at(wave: WaveDef, points: Array[Vector3]) -> Array[Node3D]:
-	var none: Array[Node3D] = []
-	if _state != State.FIGHTING or not is_instance_valid(_target) or wave == null:
-		return none
-	var scenes := wave.expand()
-	if scenes.is_empty():
-		return none
-	if points.is_empty():
-		push_warning("WaveDirector: reinforce_at() was given no points, nobody appears")
-		return none
-	return _spawn_at(scenes, points, false)
-
-
-## Enemies spawned by this director that are still alive, from every wave and
-## garrison, sleeping ones included.
+## Enemies spawned by this director that are still alive, the ones under their spawn mark included.
 func alive_count() -> int:
 	return _alive.size()
 
@@ -208,50 +182,32 @@ func get_enemies() -> Array[Node3D]:
 	return _alive.duplicate()
 
 
-## Garrisons of the floor in progress; 0 on a floor of ordinary waves.
-func garrison_count() -> int:
-	return _garrisons.size()
-
-
-## Garrisons with no living member left.
-func garrisons_cleared() -> int:
+## Enemies of the current wave still alive (survivors of earlier waves not
+## counted), the ones still to come later in it too.
+func wave_alive_count() -> int:
 	var count := 0
-	for garrison in _garrisons:
-		if garrison.members.is_empty():
+	for enemy in _wave_members:
+		# A freed one cannot even be looked for in a typed array (Q-10).
+		if is_instance_valid(enemy) and _alive.has(enemy):
+			count += 1
+	for pending in _pending:
+		if pending["wave"] == wave_index:
 			count += 1
 	return count
 
 
-## True once the garrison has noticed the target (or was awake from the start).
-func is_garrison_awake(index: int) -> bool:
-	return index >= 0 and index < _garrisons.size() and _garrisons[index].awake
+## How many enemies the current wave brought.
+func wave_size() -> int:
+	return _wave_size
 
 
-## Living members of one garrison.
-func get_garrison_enemies(index: int) -> Array[Node3D]:
-	if index < 0 or index >= _garrisons.size():
-		return []
-	return _garrisons[index].members.duplicate()
+## How many enemies an entry of `count` brings with `wave/count_scale`: rounded
+## up, never below none.
+static func scaled_count(count: int, scale: float) -> int:
+	return maxi(ceili(maxi(count, 0) * maxf(scale, 0.0) - 0.0001), 0)
 
 
-## Counts an enemy this director did not spawn (a summon) like one of its own:
-## the floor is not cleared while it lives. The enemy may not be in the tree yet.
-func adopt(enemy: Node3D) -> void:
-	if enemy == null or _alive.has(enemy) or not is_running():
-		return
-	var health := enemy.get_node_or_null(^"Health") as Health
-	if health == null:
-		push_error("WaveDirector: %s has no Health child, the wave will not wait for it" % enemy.name)
-		return
-	if health.is_dead():
-		return
-	_alive.append(enemy)
-	health.died.connect(_on_enemy_died.bind(enemy), CONNECT_ONE_SHOT)
-	# One shot is not enough here: a summon enters the tree after it is adopted.
-	enemy.tree_exited.connect(_on_enemy_gone.bind(enemy))
-
-
-## True from start() until the floor is cleared, stopped or the target dies.
+## True from start() until the room is cleared, stopped or the target dies.
 func is_running() -> bool:
 	return _state == State.FIGHTING or _state == State.CLEAR_BEAT
 
@@ -265,116 +221,295 @@ func _begin_clear_beat() -> void:
 	_beat_left = _tuned(&"wave/clear_beat")
 
 
-func _begin_wave(index: int) -> void:
+func _begin_wave(index: int, reason: StringName) -> void:
 	_state = State.FIGHTING
 	wave_index = index
+	last_start_reason = reason
 	_wave_time = 0.0
+	_low_since = -1.0
 	_spawn_wave(_waves[index])
 	wave_started.emit(index, wave_count)
 	Events.wave_started.emit(index, wave_count)
 
 
-## Returns how many enemies were added to the tree.
-func _spawn_wave(wave: WaveDef) -> int:
-	if wave == null:
-		return 0
-	var scenes := wave.expand()
+## The next wave may come before this one is dead: `wave/next_at_alive_share`
+## is on, the wave has been here `wave/spawn_telegraph`, and no more than that
+## share of what it brought is alive.
+##
+## A wave may carry its own rule (task 2): a share of its own, or "no more than
+## next_alive_max alive; with one of a scene in next_without among them, after
+## `wave/shooter_grace` more at the latest" (the shooters are killed last, and the
+## third wave waited for an empty room: the author's demo, 30 Nov).
+func _thinned_enough() -> bool:
+	if _wave_size <= 0 or _wave_time < _tuned(&"wave/spawn_telegraph"):
+		return false
+	var wave := _waves[wave_index]
+	if wave.next_alive_max >= 0:
+		if wave_alive_count() > wave.next_alive_max:
+			_low_since = -1.0
+			return false
+		if _low_since < 0.0:
+			_low_since = _wave_time
+		return not _any_alive_of(wave.next_without) or _wave_time - _low_since >= _tuned(&"wave/shooter_grace")
+	var share := wave.next_share if wave.next_share >= 0.0 else _tuned(&"wave/next_at_alive_share")
+	if share <= 0.0:
+		return false
+	return wave_alive_count() <= share * _wave_size + 0.0001
+
+
+## True while an enemy of the current wave made from one of `scenes` is alive or still to come.
+func _any_alive_of(scenes: Array[PackedScene]) -> bool:
 	if scenes.is_empty():
-		return 0
-	return _spawn_at(scenes, _pick_spawn_points(), false).size()
+		return false
+	for enemy in _wave_members:
+		if is_instance_valid(enemy) and _alive.has(enemy) and scenes.has(enemy.get_meta(SCENE_META, null)):
+			return true
+	for pending in _pending:
+		if pending["wave"] == wave_index and scenes.has(pending["scene"]):
+			return true
+	return false
 
 
-## One enemy per scene on `points` in turn; the ones that share a point are
-## spread around it. Returns the enemies that were added to the tree.
-func _spawn_at(scenes: Array[PackedScene], points: Array[Vector3], dormant: bool) -> Array[Node3D]:
-	var spawned: Array[Node3D] = []
+## One enemy per scene of the wave (times `wave/count_scale`) on the spawn
+## points in turn; the ones that share a point are spread around it.
+func _spawn_wave(wave: WaveDef) -> void:
+	_wave_members.clear()
+	_wave_size = 0
+	if wave == null:
+		return
+	var scenes: Array[PackedScene] = []
+	var elites: Array[bool] = []
+	var apart: Array[bool] = []
+	var later := 0
+	var scale := _tuned(&"wave/count_scale")
+	for entry in wave.entries:
+		if entry == null or entry.scene == null:
+			continue
+		var count := scaled_count(entry.count, scale) if entry.scaled else maxi(entry.count, 0)
+		for i in count:
+			# The elites of an entry stay as many as the table says, the first ones.
+			var elite := i < mini(entry.elite, maxi(entry.count, 0))
+			if entry.delay > 0.0:
+				_pending.append({"wave": wave_index, "time": entry.delay, "scene": entry.scene, "elite": elite, "apart": entry.apart})
+				later += 1
+				continue
+			scenes.append(entry.scene)
+			elites.append(elite)
+			apart.append(entry.apart)
+	if wave.from_world and _send_through_ways_in(scenes, elites, apart, wave_index):
+		_delay_late_ones_by_their_queue()
+		_wave_size = scenes.size() + later
+		return
+	_place(scenes, elites, apart)
+	_wave_size = _wave_members.size() + later
+
+
+## The ways in of the room the enemies may come through now: not nearer to the
+## target than `wave/entry_min_distance` (with none, the farthest one), in a seeded
+## random order. Empty when the room has none. A room that lets enemies in by no
+## more than RoomLayout.ways_at_once ways at once (the corridor) gives the ways
+## still letting some in first, and new ones only up to that many in use.
+func _ways_in() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if _arena == null or not _arena.has_method(&"entry_points"):
+		return out
+	var all: Array[Dictionary] = _arena.call(&"entry_points")
+	var target_at := _target.global_position
+	var far_enough := _tuned(&"wave/entry_min_distance")
+	var farthest := -1
+	var farthest_distance := -1.0
+	for index in all.size():
+		var at: Vector3 = all[index]["at"]
+		var distance := Vector2(at.x - target_at.x, at.z - target_at.z).length()
+		if distance >= far_enough:
+			var way := all[index].duplicate()
+			way["index"] = index
+			out.append(way)
+		if distance > farthest_distance:
+			farthest_distance = distance
+			farthest = index
+	if out.is_empty() and farthest >= 0:
+		var way := all[farthest].duplicate()
+		way["index"] = farthest
+		out.append(way)
+	for i in range(out.size() - 1, 0, -1):
+		var j := _rng.randi_range(0, i)
+		var swap := out[i]
+		out[i] = out[j]
+		out[j] = swap
+	var limit: int = _arena.layout.ways_at_once if _arena.layout != null else 0
+	if limit <= 0 or out.is_empty():
+		return out
+	var busy := _busy_ways()
+	var kept: Array[Dictionary] = []
+	for way in out:
+		if busy.has(way["index"]):
+			kept.append(way)
+	var room := limit - busy.size()
+	for way in out:
+		if room <= 0:
+			break
+		if not busy.has(way["index"]):
+			kept.append(way)
+			room -= 1
+	# Every way in use is too near the hero now: one new one all the same.
+	if kept.is_empty():
+		kept.append(out[0])
+	return kept
+
+
+## The ways in that still have enemies to let in (index -> true).
+func _busy_ways() -> Dictionary:
+	var busy := {}
+	for pending in _pending:
+		if pending.has("way"):
+			busy[pending["way"]["index"]] = true
+	return busy
+
+
+## Sends the enemies of wave `member_of` through the room's ways in: each way is
+## lit `wave/entry_warning` before its first one steps out, the ones that share a
+## way come ENTRY_STAGGER apart, the `apart` ones come from opposite walls. False
+## (and nothing done) when the room has no ways in.
+func _send_through_ways_in(scenes: Array[PackedScene], elites: Array[bool], apart: Array[bool], member_of: int) -> bool:
+	if scenes.is_empty():
+		return true
+	var ways := _ways_in()
+	if ways.is_empty():
+		return false
+	var opposite := _opposite_pair(ways)
+	var warning := _tuned(&"wave/entry_warning")
+	var used: Dictionary[int, int] = {}
+	var next_way := 0
+	var apart_count := 0
+	for i in scenes.size():
+		var way: Dictionary
+		if apart[i]:
+			way = opposite[apart_count % 2]
+			apart_count += 1
+		else:
+			way = ways[next_way % ways.size()]
+			next_way += 1
+		var index: int = way["index"]
+		var queued: int = used.get(index, 0)
+		used[index] = queued + 1
+		_pending.append({
+			"wave": member_of, "time": 0.0, "due": _room_time + warning + queued * ENTRY_STAGGER,
+			"scene": scenes[i], "elite": elites[i], "apart": apart[i], "way": way,
+		})
+	for index: int in used:
+		_arena.call(&"announce_entry", index, warning + (used[index] - 1) * ENTRY_STAGGER)
+	return true
+
+
+## A late one of the wave (WaveEntry.delay: the second brute, +5 s) counts its
+## delay from when the first of its kind steps out, not from the wave's start:
+## that one may wait its turn at its way, ENTRY_STAGGER for each before it.
+func _delay_late_ones_by_their_queue() -> void:
+	var first_out: Dictionary = {}
+	for pending in _pending:
+		if pending["wave"] == wave_index and pending.has("way"):
+			first_out[pending["scene"]] = minf(first_out.get(pending["scene"], INF), pending["due"])
+	var on_time := _room_time + _tuned(&"wave/entry_warning")
+	for pending in _pending:
+		if pending["wave"] == wave_index and not pending.has("way") and first_out.has(pending["scene"]):
+			pending["time"] += first_out[pending["scene"]] - on_time
+
+
+## Two ways in on opposite walls, as far apart as there are; with no such pair,
+## the two farthest apart (the one twice when alone).
+static func _opposite_pair(ways: Array[Dictionary]) -> Array[Dictionary]:
+	var best: Array[Dictionary] = [ways[0], ways[0]]
+	var best_distance := -1.0
+	var any_opposite := false
+	for a in ways.size():
+		for b in range(a + 1, ways.size()):
+			var opposite: bool = OPPOSITE_WALLS.get(ways[a].get("wall", &""), &"-") == ways[b].get("wall", &"")
+			if any_opposite and not opposite:
+				continue
+			var distance := (ways[a]["at"] as Vector3).distance_squared_to(ways[b]["at"])
+			if (opposite and not any_opposite) or distance > best_distance:
+				any_opposite = any_opposite or opposite
+				best_distance = distance
+				best = [ways[a], ways[b]]
+	return best
+
+
+## Puts the enemies on the spawn points in turn, the ones that share a point
+## spread round it; the `apart` ones go to the two points farthest apart.
+func _place(scenes: Array[PackedScene], elites: Array[bool], apart: Array[bool]) -> void:
+	if scenes.is_empty():
+		return
+	var points := _pick_spawn_points()
+	var far_pair := _farthest_pair(points)
 	var used_per_point: Dictionary[int, int] = {}
 	var placed: Array[Vector3] = []
+	var next_slot := 0
+	var apart_count := 0
 	for i in scenes.size():
-		var slot := i % points.size()
+		var point: Vector3
+		var slot: int
+		if apart[i]:
+			point = far_pair[apart_count % 2]
+			slot = -1 - (apart_count % 2)
+			apart_count += 1
+		else:
+			slot = next_slot % points.size()
+			next_slot += 1
+			point = points[slot]
 		var already: int = used_per_point.get(slot, 0)
 		used_per_point[slot] = already + 1
-		var at := _spread(points[slot], already, placed)
+		var at := _spread(point, already, placed)
 		placed.append(at)
-		var enemy := _spawn_enemy(scenes[i], at, dormant)
-		if enemy != null:
-			spawned.append(enemy)
-	return spawned
+		var enemy := _spawn_enemy(scenes[i], at, elites[i])
+		if enemy != null and _alive.has(enemy) and not _wave_members.has(enemy):
+			_wave_members.append(enemy)
 
 
-## Puts a garrison at its posts, asleep unless it is awake from the start.
-func _place_garrison(def: WaveDef) -> void:
-	var garrison := GarrisonState.new()
-	garrison.def = def
-	garrison.awake = def.awake_at_start
-	var index := _garrisons.size()
-	_garrisons.append(garrison)
-	var scenes := def.expand()
-	if scenes.is_empty():
-		return
-	var spawned := _spawn_at(scenes, _garrison_posts(def), not def.awake_at_start)
-	var cannot_sleep := false
-	for enemy in spawned:
-		if not _alive.has(enemy):
-			continue  # no Health, or dead on arrival: adopt() did not take it
-		garrison.members.append(enemy)
-		var health := enemy.get_node(^"Health") as Health
-		health.damaged.connect(_on_garrison_member_damaged.bind(garrison))
-		if not def.awake_at_start and not enemy.has_method(&"spawn_dormant"):
-			cannot_sleep = true
-	if cannot_sleep:
-		push_warning("WaveDirector: garrison %d has enemies without spawn_dormant(), it starts awake" % index)
-		_wake_garrison(garrison, false)
+## One enemy out of a way in: it stands at the way and walks in (Enemy.enter_from).
+func _step_in(scene: PackedScene, elite: bool, way: Dictionary) -> void:
+	var enemy := _spawn_enemy(scene, way["at"], elite, way)
+	if enemy != null and _alive.has(enemy) and not _wave_members.has(enemy):
+		_wave_members.append(enemy)
 
 
-## The posts of a garrison: in a seeded random order, or as given when the
-## garrison keeps its post order (the floor's generator is then not used).
-## Without posts: the centre of its zone.
-func _garrison_posts(def: WaveDef) -> Array[Vector3]:
-	var posts: Array[Vector3] = []
-	for post in def.posts:
-		posts.append(post)
-	if posts.is_empty():
-		push_warning("WaveDirector: a garrison has no posts, using the centre of its zone")
-		var centre := def.zone.get_center()
-		return [Vector3(centre.x, _arena.global_position.y, centre.y)]
-	if def.keep_post_order:
-		return posts
-	for i in range(posts.size() - 1, 0, -1):
-		var j := _rng.randi_range(0, i)
-		var swap := posts[i]
-		posts[i] = posts[j]
-		posts[j] = swap
-	return posts
+## The two of `points` farthest from each other (the one point twice when alone).
+static func _farthest_pair(points: Array[Vector3]) -> Array[Vector3]:
+	var best: Array[Vector3] = [points[0], points[0]]
+	var best_distance := -1.0
+	for a in points.size():
+		for b in range(a + 1, points.size()):
+			var distance := points[a].distance_squared_to(points[b])
+			if distance > best_distance:
+				best_distance = distance
+				best = [points[a], points[b]]
+	return best
 
 
-## Living enemies that belong to no garrison: waves, reinforcements, summons.
-func _wave_alive_count() -> int:
-	var count := _alive.size()
-	for garrison in _garrisons:
-		count -= garrison.members.size()
-	return count
-
-
-## A sleeping garrison wakes when the target stands inside its zone.
-func _wake_entered_garrisons() -> void:
-	if _garrisons.is_empty():
-		return
-	var at := _target.global_position
-	var on_floor := Vector2(at.x, at.z)
-	for garrison in _garrisons:
-		if not garrison.awake and not garrison.members.is_empty() and garrison.def.zone.has_point(on_floor):
-			_wake_garrison(garrison, true)
-
-
-func _wake_garrison(garrison: GarrisonState, announce: bool) -> void:
-	garrison.awake = true
-	var delay := _tuned(&"wave/alert_delay")
-	for enemy in garrison.members.duplicate():
-		if is_instance_valid(enemy) and enemy.has_method(&"wake"):
-			enemy.call(&"wake", delay)
-	if announce:
-		garrison_woken.emit(_garrisons.find(garrison))
+## Enemies of a wave that come later: each when its time in the wave is up.
+func _spawn_pending() -> void:
+	for i in range(_pending.size() - 1, -1, -1):
+		var pending: Dictionary = _pending[i]
+		if pending.has("way"):
+			if _room_time < pending["due"]:
+				continue
+		elif pending["wave"] == wave_index and _wave_time < pending["time"]:
+			continue
+		_pending.remove_at(i)
+		var members_before := _wave_members.size()
+		var scenes: Array[PackedScene] = [pending["scene"]]
+		var elites: Array[bool] = [pending["elite"]]
+		var apart: Array[bool] = [pending["apart"]]
+		if pending.has("way"):
+			_step_in(pending["scene"], pending["elite"], pending["way"])
+		elif _waves[pending["wave"]].from_world and _send_through_ways_in(scenes, elites, apart, pending["wave"]):
+			# A late one of a wave from the world: its way in lights up now, it steps out after the warning.
+			continue
+		else:
+			_place(scenes, elites, apart)
+		# One of an earlier wave is no member of this one.
+		if pending["wave"] != wave_index and _wave_members.size() > members_before:
+			_wave_members.pop_back()
 
 
 ## Room spawn points not closer than wave/min_spawn_distance to the target, in a
@@ -435,80 +570,65 @@ func _is_apart(point: Vector3, others: Array[Vector3], min_distance: float) -> b
 	return true
 
 
-## `dormant`: the enemy is put to sleep at its post instead of telegraphing in.
 ## Returns the enemy, or null when the scene could not be used.
-func _spawn_enemy(scene: PackedScene, at: Vector3, dormant: bool) -> Node3D:
+func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool, way: Dictionary = {}) -> Node3D:
 	var node := scene.instantiate()
 	var enemy := node as Node3D
 	if enemy == null:
 		push_error("WaveDirector: %s is not a Node3D scene" % scene.resource_path)
 		node.free()
 		return null
+	enemy.set_meta(SCENE_META, scene)
 	if enemy.has_method(&"setup"):
 		enemy.call(&"setup", _target, _arena.nav)
 	else:
 		push_warning("WaveDirector: %s has no setup(target, nav)" % enemy.name)
+	if elite and enemy.has_method(&"make_elite"):
+		enemy.call(&"make_elite")
 	var parent: Node = spawn_parent if spawn_parent != null else self
 	var parent_3d := parent as Node3D
 	# Placed before add_child, so physics interpolation starts at the spawn point.
 	enemy.position = parent_3d.to_local(at) if parent_3d != null else at
 	parent.add_child(enemy)
-	if dormant and enemy.has_method(&"spawn_dormant"):
-		enemy.call(&"spawn_dormant")
+	if not way.is_empty() and enemy.has_method(&"enter_from"):
+		enemy.call(&"enter_from", way, _tuned(&"wave/spawn_telegraph"))
 	elif enemy.has_method(&"spawn_in"):
 		enemy.call(&"spawn_in", _tuned(&"wave/spawn_telegraph"))
 	else:
 		push_warning("WaveDirector: %s has no spawn_in(duration)" % enemy.name)
-	adopt(enemy)
-	# An enemy that calls reinforcements (the mini-boss) announces them with
-	# summoned(enemy) before it adds them to the tree.
-	if enemy.has_signal(&"summoned"):
-		enemy.connect(&"summoned", adopt)
+	_track(enemy)
 	return enemy
 
 
-## An adopted enemy that was freed before it ever entered the tree leaves no signal behind.
+## The wave waits for this enemy until it dies or leaves the tree.
+func _track(enemy: Node3D) -> void:
+	var health := enemy.get_node_or_null(^"Health") as Health
+	if health == null:
+		push_error("WaveDirector: %s has no Health child, the wave will not wait for it" % enemy.name)
+		return
+	if health.is_dead():
+		return
+	_alive.append(enemy)
+	health.died.connect(_on_enemy_died.bind(enemy), CONNECT_ONE_SHOT)
+	enemy.tree_exited.connect(_on_enemy_gone.bind(enemy), CONNECT_ONE_SHOT)
+
+
 func _drop_freed_enemies() -> void:
 	for i in range(_alive.size() - 1, -1, -1):
 		if not is_instance_valid(_alive[i]):
 			_alive.remove_at(i)
-	for index in _garrisons.size():
-		var members := _garrisons[index].members
-		var had := members.size()
-		for i in range(members.size() - 1, -1, -1):
-			if not is_instance_valid(members[i]):
-				members.remove_at(i)
-		if had > 0 and members.is_empty():
-			garrison_cleared.emit(index)
-
-
-## The enemy no longer counts: dead, or removed from the game.
-func _forget(enemy: Node3D) -> void:
-	_alive.erase(enemy)
-	for index in _garrisons.size():
-		var members := _garrisons[index].members
-		if members.has(enemy):
-			members.erase(enemy)
-			if members.is_empty():
-				garrison_cleared.emit(index)
+	for i in range(_wave_members.size() - 1, -1, -1):
+		if not is_instance_valid(_wave_members[i]):
+			_wave_members.remove_at(i)
 
 
 func _on_enemy_died(_hit: HitInfo, enemy: Node3D) -> void:
-	_forget(enemy)
-
-
-## One hurt member wakes its whole garrison.
-func _on_garrison_member_damaged(_hit: HitInfo, garrison: GarrisonState) -> void:
-	# A garrison of an earlier floor may still have members waiting to be freed.
-	if _state == State.FIGHTING and not garrison.awake and _garrisons.has(garrison):
-		_wake_garrison(garrison, true)
+	_alive.erase(enemy)
 
 
 ## An enemy removed without dying (freed by other code) must not hold the wave forever.
 func _on_enemy_gone(enemy: Node3D) -> void:
-	_forget(enemy)
-	if is_instance_valid(enemy) and enemy.tree_exited.is_connected(_on_enemy_gone):
-		enemy.tree_exited.disconnect(_on_enemy_gone)
+	_alive.erase(enemy)
 
 
 func _on_target_died(_hit: HitInfo) -> void:

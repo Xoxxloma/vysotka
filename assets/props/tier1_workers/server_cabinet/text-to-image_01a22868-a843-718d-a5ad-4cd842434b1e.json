@@ -1,0 +1,16 @@
+{
+  "id": "01a22868-a843-718d-a5ad-4cd842434b1e",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A tall forced-open grey steel server cabinet, its dented door hanging off one hinge, racks of old grey electronic units inside, tangled black cables spilling out onto the floor, small indicator lights glow dim amber status lights, no logos, from a Soviet megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795974277474,
+  "started_at": 1795974277504,
+  "finished_at": 1795974306727,
+  "expires_at": 1796233506727,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22868-a843-718d-a5ad-4cd842434b1e_0.png?Expires=1796233506&Signature=AXX-0kl~T6Idu2HfvB1E61Le30FAzZBpF6dvBa4~3O9j8LaOoB-AiFYY~fKURb4RV6NVFE5o6BPbWE5-dWppcbgXT6buSJ3jUDL3o06uGO2MDfJxkUHi9SYkpXn4t7qwrJO9xRqffO98NLzSzAeMsIRk3fLw9PlgEHTx7MlfbS7EHdMeXk-IXOcz2u23aLRdMAT8JI~~hc6ZS6D7z4bA7y4MZUF8p3NweO2dGlHtoqT2nhxdUBgKNDi5D1wqGN-LwSiCKRDQmpi0Wyob2X~ySt4yxxQXqK5XBzddBqBvqb9zy9rPNi0FZsl2lwbugyGHJdD10k6kaRH1itBj173lzQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

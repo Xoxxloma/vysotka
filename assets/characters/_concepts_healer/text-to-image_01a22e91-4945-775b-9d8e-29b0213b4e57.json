@@ -1,0 +1,16 @@
+{
+  "id": "01a22e91-4945-775b-9d8e-29b0213b4e57",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A frail cyberpsycho medic from the lowest tier of a Soviet megablock in the year 2146: stooped thin man in a filthy grey hospital orderly coat and apron, a bulky Soviet medical apparatus strapped to his back with dials and glass jars of murky fluid, rubber tubes running from the jars into his own arms and to a long brass nozzle he holds out to spray a thin pale green healing beam. Gas mask hanging at the neck. Clearly a healer, not a fighter. Red glow only on the eyes. Pale green only on the beam and the jars. Full body, seen from above at a high three-quarter angle, single character, plain dark background. Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy black shadows. Red is used only as a signal color for augmentations and eyes. Bold flat shapes, clean readable materials, exaggerated proportions, thin glowing red rim light outlining the character silhouette. Ink outlines, minimal fine detail, strong silhouette readable from far away.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796077603412,
+  "started_at": 1796077603423,
+  "finished_at": 1796077632743,
+  "expires_at": 1796336832743,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e91-4945-775b-9d8e-29b0213b4e57_0.png?Expires=1796336832&Signature=YyvIBAhr4bZvI4ZbU3dwSlpTOT12UjVchm2ybLFCFCu7te8WTVFpOmAZtEAVHSTcnMc6xPUSqBSoOvpvZWddjgCkZ4AQkUFt0LW-hAzWj2mcZA2f8nGyI1wTIGHuG5KRm8CahSutP7pyzDSLJY8yf5oPwV45B4fL3EHj-d91ci8wEqNnVAUe9anZ31DYjrck5b~KrwNm1F7ERmL~V31hOwamjK8sRA61jtyK6wrJ08znus4a8pueekgDyY8BOAjuBl07L67LMhr9HgCHyRvoHqT2gHl29mT2Wcf6YEVuOWgSi0HlgOnmaMgooegLm4TU8-ooyzS3Au6Cfl4mHQ7ZdA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

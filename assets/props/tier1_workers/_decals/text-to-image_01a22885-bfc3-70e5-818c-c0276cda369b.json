@@ -1,0 +1,16 @@
+{
+  "id": "01a22885-bfc3-70e5-818c-c0276cda369b",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "Seamless litter texture of a dirty concrete floor seen straight from above: scattered torn leaflets, old newspapers, broken glass, cigarette butts, a few crushed cans and dark wet grime. Flat top-down view, no perspective, no shadows, even lighting, muted grey colors, no text, no letters. Dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795976183966,
+  "started_at": 1795976183998,
+  "finished_at": 1795976224347,
+  "expires_at": 1796235424347,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22885-bfc3-70e5-818c-c0276cda369b_0.png?Expires=1796235424&Signature=nNpXqlMfDf3cJhkJAs5rAIwKUfnC8TQ08WAVlPTvLDl5PtD2YWdzttuQZ2mfFMwPeEAv1IcTxl7ULzbxXeCtZl3n3nzsqakXZSX3vHUt85ltD1f57qAZQxsg867vgjkwjz2MgfxjeglRlxE0O87q29bCrRDSX7-hB0T1sblTW75ycX8PesHzmT0OxF7xfUwtNqfUN4cHgDCMoFKSPVp946t7oluqIAn0P4ink2spFswimcXhSc7~yl4f5PvBM1hLHQF7MHDj0JN1HK5qWFFOMnYtaBQglfc80fITRkQRwI~F-FGOfKeOEltZtYL5k11G7NM849WRfzj71T07~zA43Q__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

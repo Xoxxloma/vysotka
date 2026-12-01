@@ -1,19 +1,62 @@
 ## The pool of hand-made room layouts. Pure data: adding a room is adding a
 ## function here and its id to IDS. Every layout is validated by tests
-## (spawns free, every enemy spawn can reach the player spawn, loudspeakers on
-## a wall the camera shows). The boss arena has no loudspeakers: no hunt there.
+## (spawns free, every enemy spawn can reach the player spawn).
+##
+## A fight room has an open lift shaft of SHAFT_SIZE at its far (north) wall,
+## clear of the enemy spawn points and of the middle of that wall, where the
+## doors stand.
 class_name RoomTemplates
 extends RefCounted
 
+## Rooms with a lift shaft: the ones fights are held in.
+const FIGHT_IDS: Array[StringName] = [
+	&"open", &"pillars", &"block", &"lanes", &"courtyard", &"bunkers", &"pillar_hall", &"kitchen",
+	&"corridor", &"gallery", &"kitchen_v2", &"pillar_hall_v2", &"gallery_v2",
+	&"corridor_l", &"corridor_kitchen", &"corridor_t",
+]
+const SHAFT_SIZE := Vector2(3.0, 3.0)
+## Two door places stand this far apart; the first is the middle of the far wall.
+const DOOR_STEP := 3.5
+## Where the west edge of the shaft is in each fight room (world X); it always touches the far wall.
+const SHAFT_X: Dictionary[StringName, float] = {
+	&"open": 7.5,
+	&"pillars": 2.0,
+	&"block": 3.5,
+	# Past the end of the lane wall: between that wall and the shaft there would be a slot a metre wide.
+	&"lanes": 9.5,
+	&"courtyard": 2.0,
+	&"bunkers": -7.0,
+	&"pillar_hall": 10.5,
+	&"kitchen": 10.0,
+	&"corridor": CorridorTemplate.SHAFT_X,
+	&"gallery": 12.0,
+	&"kitchen_v2": PlaceRooms.SHAFT_X[&"kitchen_v2"],
+	&"pillar_hall_v2": PlaceRooms.SHAFT_X[&"pillar_hall_v2"],
+	&"gallery_v2": PlaceRooms.SHAFT_X[&"gallery_v2"],
+	&"corridor_l": PlaceRooms.SHAFT_X[&"corridor_l"],
+	&"corridor_kitchen": PlaceRooms.SHAFT_X[&"corridor_kitchen"],
+	&"corridor_t": PlaceRooms.SHAFT_X[&"corridor_t"],
+}
+
 const IDS: Array[StringName] = [
 	&"open", &"pillars", &"hall", &"block", &"lanes", &"courtyard", &"split", &"bunkers",
+	&"pillar_hall", &"kitchen", &"corridor", &"gallery",
+	&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2", &"corridor_l", &"corridor_kitchen", &"corridor_t",
 ]
-const BOSS_ID := &"boss_arena"
+## The obstacle kinds of a room (RoomLayout.obstacle_kinds).
+const PILLAR := &"pillar"
+const TABLE := &"table"
 
 
 ## A fresh layout for `id`; `mirrored` flips it left-right.
 static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 	var layout: RoomLayout
+	# The long corridor lays its own walls, ways in and hazards (CorridorTemplate).
+	if id == CorridorTemplate.ID:
+		return CorridorTemplate.make(mirrored)
+	# The rooms of task 4 made as places lay their own things, ways in and hazards.
+	if PlaceRooms.IDS.has(id):
+		return PlaceRooms.make(id, mirrored)
 	match id:
 		&"open":
 			layout = _room(id, Vector2(24.0, 14.0), [
@@ -21,7 +64,7 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 			], Vector2(0.0, 4.5), [
 				Vector2(-4.0, -4.5), Vector2(0.0, -5.0), Vector2(4.0, -4.5),
 				Vector2(-10.0, 0.0), Vector2(10.0, 0.0),
-			], [Vector2(-12.0, 3.0), Vector2(7.0, -7.0)])
+			])
 		&"pillars":
 			layout = _room(id, Vector2(24.0, 16.0), [
 				Rect2(-7.0, -4.5, 2.0, 2.0), Rect2(5.0, -4.5, 2.0, 2.0),
@@ -29,29 +72,29 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 			], Vector2(0.0, 6.0), [
 				Vector2(0.0, -6.0), Vector2(-10.0, -6.0), Vector2(10.0, -6.0),
 				Vector2(-10.0, 0.0), Vector2(10.0, 0.0), Vector2(0.0, -1.0),
-			], [Vector2(-3.0, -8.0), Vector2(12.0, 0.0)])
+			])
 		&"hall":
 			layout = _room(id, Vector2(30.0, 10.0), [
 				Rect2(-8.0, -3.5, 1.5, 3.0), Rect2(-0.75, 0.5, 1.5, 3.0), Rect2(6.5, -3.5, 1.5, 3.0),
 			], Vector2(-12.5, 0.0), [
 				Vector2(12.5, -2.5), Vector2(12.5, 2.5), Vector2(4.0, -3.0),
 				Vector2(4.0, 3.0), Vector2(-3.5, -3.0),
-			], [Vector2(-3.0, -5.0), Vector2(15.0, 1.5)])
+			])
 		&"block":
 			layout = _room(id, Vector2(22.0, 16.0), [
 				Rect2(-2.0, -3.0, 4.0, 4.0),
 			], Vector2(0.0, 6.0), [
 				Vector2(0.0, -6.0), Vector2(-8.5, -5.5), Vector2(8.5, -5.5),
 				Vector2(-8.5, 1.0), Vector2(8.5, 1.0),
-			], [Vector2(0.0, -8.0), Vector2(-11.0, -2.0)])
+			])
 		&"lanes":
 			layout = _room(id, Vector2(26.0, 14.0), [
 				Rect2(-9.0, -3.0, 8.0, 1.0), Rect2(1.0, -3.0, 8.0, 1.0),
 				Rect2(-5.0, 1.5, 10.0, 1.0),
 			], Vector2(0.0, 5.0), [
-				Vector2(-10.0, -5.5), Vector2(0.0, -5.5), Vector2(10.0, -5.5),
+				Vector2(-10.0, -5.5), Vector2(0.0, -5.5), Vector2(7.0, -5.5),
 				Vector2(-11.0, 0.0), Vector2(11.0, 0.0),
-			], [Vector2(-5.0, -7.0), Vector2(13.0, 0.0)])
+			])
 		&"courtyard":
 			layout = _room(id, Vector2(20.0, 20.0), [
 				Rect2(-7.0, -7.0, 3.0, 3.0), Rect2(4.0, -7.0, 3.0, 3.0),
@@ -59,15 +102,71 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 			], Vector2(0.0, 8.0), [
 				Vector2(0.0, -8.5), Vector2(-8.5, 0.0), Vector2(8.5, 0.0),
 				Vector2(-2.5, -3.0), Vector2(2.5, -3.0),
-			], [Vector2(0.0, -10.0), Vector2(-10.0, 0.0)])
+			])
 		&"split":
 			layout = _room(id, Vector2(26.0, 14.0), [
-				# Two 2.5 m doorways: wide enough for the heavy.
+				# Two 2.5 m doorways: wide enough for the brute.
 				Rect2(-0.5, -7.0, 1.0, 3.5), Rect2(-0.5, -1.0, 1.0, 2.0), Rect2(-0.5, 3.5, 1.0, 3.5),
 			], Vector2(-9.0, 4.0), [
 				Vector2(9.0, -4.5), Vector2(9.0, 4.5), Vector2(5.0, 0.0),
 				Vector2(-9.0, -4.5), Vector2(-4.0, -5.0),
-			], [Vector2(-7.0, -7.0), Vector2(13.0, 0.0)])
+			])
+		&"pillar_hall":
+			# Task 3, the hall of pillars (rules §8 «Комнаты», D-040): six thick
+			# columns round a large open middle — cover from the shooters, a fight
+			# round the columns, a brute led round one; the outer four stand 2 m off
+			# the side walls: the narrow ways along them; ways in from both sides.
+			# For 10-15 enemies at once. No deeper than 20 m: at the far wall the
+			# camera would put the doors' signs under the room line.
+			layout = _room(id, Vector2(30.0, 20.0), [
+				Rect2(-13.0, -5.0, 2.5, 2.5), Rect2(10.5, -5.0, 2.5, 2.5),
+				Rect2(-13.0, 2.5, 2.5, 2.5), Rect2(10.5, 2.5, 2.5, 2.5),
+				Rect2(-7.0, -7.5, 2.0, 2.0), Rect2(6.5, -7.5, 2.0, 2.0),
+			], Vector2(0.0, 8.0), [
+				Vector2(0.0, -6.5), Vector2(-9.0, -1.0), Vector2(9.0, -1.0),
+				Vector2(-4.0, 2.0), Vector2(4.0, 2.0), Vector2(-11.0, -8.5), Vector2(12.0, 8.0),
+			])
+			layout.obstacle_kinds = [PILLAR, PILLAR, PILLAR, PILLAR, PILLAR, PILLAR]
+		&"kitchen":
+			# Task 3, the communal kitchen: two long rows of tables and stoves, 18 m
+			# of the room's 28, split it into three lanes along it; each row is
+			# broken by one gap of 3 m, the door between two lanes (the narrow
+			# way), the two gaps apart; the rows are open at both ends. The rows
+			# are cover from the shooters, who have to be dug out from behind
+			# them. For 10-15 enemies at once.
+			layout = _room(id, Vector2(28.0, 20.0), [
+				Rect2(-9.0, -4.6, 9.5, 1.2), Rect2(3.5, -4.6, 5.5, 1.2),
+				Rect2(-9.0, 3.4, 5.5, 1.2), Rect2(-0.5, 3.4, 9.5, 1.2),
+			], Vector2(0.0, 8.0), [
+				Vector2(-11.0, -7.0), Vector2(0.0, -7.5), Vector2(6.0, -7.5),
+				Vector2(-12.0, 0.0), Vector2(12.0, 0.0), Vector2(0.0, 0.0), Vector2(-11.0, 7.0),
+			])
+			layout.obstacle_kinds = [TABLE, TABLE, TABLE, TABLE]
+			# A gas cylinder by the stove of each long piece of row, in the middle
+			# lane: the stoves and the cylinders are the kitchen's hazards.
+			layout.gas = PackedVector2Array([Vector2(-5.0, -3.0), Vector2(5.0, 3.0)])
+		&"gallery":
+			# Task 3, the gallery along the façade (rules §8 «Комнаты», D-040):
+			# long; its near side is an edge with no railing over the drop (the
+			# whole strip of 2 m by the near wall) and two pits bitten out of the
+			# floor by it; on the far side two niches, 3 m between blocks of the
+			# wall, for the shooters, the doors between them, the lift shaft at
+			# the east end; two crates by the pits leave narrow ways along the
+			# drop. The hero comes in by the edge. Throw them down, do not fall.
+			# For 10-15 enemies at once.
+			layout = _room(id, Vector2(38.0, 16.0), [
+				Rect2(-14.0, -8.0, 1.2, 1.6), Rect2(-9.8, -8.0, 1.2, 1.6),
+				Rect2(5.0, -8.0, 1.2, 1.6), Rect2(9.2, -8.0, 1.2, 1.6),
+				Rect2(-8.5, 0.5, 2.0, 1.5), Rect2(8.0, 0.5, 2.0, 1.5),
+			], Vector2(0.0, 4.5), [
+				Vector2(-11.0, -4.5), Vector2(-4.0, -3.5), Vector2(3.5, -3.5),
+				Vector2(16.5, -3.0), Vector2(14.0, 2.5), Vector2(-15.0, 2.0),
+			])
+			# The niches' blocks are of the wall (the corridor's kind), not columns.
+			layout.obstacle_kinds = [CorridorTemplate.WALL, CorridorTemplate.WALL, CorridorTemplate.WALL, CorridorTemplate.WALL]
+			layout.drops = [
+				Rect2(-19.0, 6.0, 38.0, 2.0), Rect2(-7.5, 3.5, 3.0, 2.5), Rect2(8.25, 4.0, 2.5, 2.0),
+			] as Array[Rect2]
 		&"bunkers":
 			layout = _room(id, Vector2(28.0, 16.0), [
 				Rect2(-9.0, -4.0, 1.5, 1.5), Rect2(-3.0, -1.0, 1.5, 1.5), Rect2(3.5, -5.0, 1.5, 1.5),
@@ -75,26 +174,25 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 			], Vector2(0.0, 6.5), [
 				Vector2(-11.5, -6.0), Vector2(0.0, -6.5), Vector2(11.5, -6.0),
 				Vector2(-12.0, 1.0), Vector2(12.0, -3.0), Vector2(6.0, -1.5),
-			], [Vector2(-4.0, -8.0), Vector2(14.0, 2.0)])
-		BOSS_ID:
-			layout = _room(id, Vector2(26.0, 18.0), [
-				Rect2(-8.0, -5.0, 2.0, 2.0), Rect2(6.0, -5.0, 2.0, 2.0),
-				Rect2(-8.0, 3.0, 2.0, 2.0), Rect2(6.0, 3.0, 2.0, 2.0),
-			], Vector2(0.0, 7.0), [
-				Vector2(0.0, -5.0), Vector2(-11.0, -7.0), Vector2(11.0, -7.0),
-				Vector2(-11.0, 0.0), Vector2(11.0, 0.0),
 			])
 		_:
 			push_error("unknown room template `%s`" % id)
 			return make(&"open", mirrored)
+	if SHAFT_X.has(id):
+		layout.shaft = Rect2(Vector2(SHAFT_X[id], -layout.size.y * 0.5), SHAFT_SIZE)
+	layout.doors = _door_places(layout)
 	if mirrored:
 		_mirror(layout)
+	# The surroundings to throw into, by the room's own seed (rules §2.16).
+	EnvTargets.place(layout)
+	# The ways in from the world (rules §8), clear of the surroundings.
+	EntryPoints.place(layout)
 	return layout
 
 
 static func _room(
 	id: StringName, size: Vector2, obstacles: Array[Rect2], player_spawn: Vector2,
-	enemy_spawns: Array[Vector2], speakers: Array[Vector2] = []
+	enemy_spawns: Array[Vector2]
 ) -> RoomLayout:
 	var layout := RoomLayout.new()
 	layout.id = id
@@ -102,8 +200,22 @@ static func _room(
 	layout.obstacles = obstacles
 	layout.player_spawn = player_spawn
 	layout.enemy_spawns = PackedVector2Array(enemy_spawns)
-	layout.speakers = PackedVector2Array(speakers)
 	return layout
+
+
+## Two places in the wall far from the entrance: its middle, and one beside it
+## on the side the shaft is not on.
+static func _door_places(layout: RoomLayout) -> PackedVector2Array:
+	var half := layout.size * 0.5
+	if absf(layout.player_spawn.x) > absf(layout.player_spawn.y):
+		# The entrance is at a side wall: the far wall is the opposite side.
+		var x := -signf(layout.player_spawn.x) * half.x
+		return PackedVector2Array([Vector2(x, 0.0), Vector2(x, -DOOR_STEP)])
+	var z := -signf(layout.player_spawn.y) * half.y
+	var side := -1.0
+	if layout.has_shaft() and layout.shaft.get_center().x < 0.0:
+		side = 1.0
+	return PackedVector2Array([Vector2(0.0, z), Vector2(side * DOOR_STEP, z)])
 
 
 static func _mirror(layout: RoomLayout) -> void:
@@ -112,12 +224,23 @@ static func _mirror(layout: RoomLayout) -> void:
 	for rect in layout.obstacles:
 		flipped.append(Rect2(-rect.end.x, rect.position.y, rect.size.x, rect.size.y))
 	layout.obstacles = flipped
+	# The kinds follow their obstacles: the order of the list is kept.
 	layout.player_spawn.x = -layout.player_spawn.x
 	var spawns := PackedVector2Array()
 	for point in layout.enemy_spawns:
 		spawns.append(Vector2(-point.x, point.y))
 	layout.enemy_spawns = spawns
-	var speakers := PackedVector2Array()
-	for point in layout.speakers:
-		speakers.append(Vector2(-point.x, point.y))
-	layout.speakers = speakers
+	if layout.has_shaft():
+		layout.shaft = Rect2(-layout.shaft.end.x, layout.shaft.position.y, layout.shaft.size.x, layout.shaft.size.y)
+	var doors := PackedVector2Array()
+	for point in layout.doors:
+		doors.append(Vector2(-point.x, point.y))
+	layout.doors = doors
+	var gas := PackedVector2Array()
+	for point in layout.gas:
+		gas.append(Vector2(-point.x, point.y))
+	layout.gas = gas
+	var drops: Array[Rect2] = []
+	for rect in layout.drops:
+		drops.append(Rect2(-rect.end.x, rect.position.y, rect.size.x, rect.size.y))
+	layout.drops = drops

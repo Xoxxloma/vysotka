@@ -2,6 +2,17 @@
 #
 #   powershell -ExecutionPolicy Bypass -File tools\build.ps1
 #   powershell -ExecutionPolicy Bypass -File tools\build.ps1 -SkipCheck    # do not run the gate first
+#   powershell -ExecutionPolicy Bypass -File tools\build.ps1 -Commit 3dd03ba
+#
+# -Commit builds that commit, not the working folder: the folder all sessions
+# share often holds somebody's uncommitted edits. The commit is checked out
+# into a temporary git worktree (detached, the branch is not touched), its
+# .tools is a junction to this .tools, and this very build.ps1 runs there (a
+# commit's own may be older or broken; its check.ps1 is used: the gate on the
+# commit unless -SkipCheck), then the export and the start check, and the exe,
+# the zip and the logs are copied into this build\, with
+# build\commit.txt naming the commit. Then the junction is removed (only the
+# link: cmd /c rmdir) and so is the worktree.
 #
 # Everything stays inside the project folder: Godot runs in self-contained mode
 # (.tools\godot\_sc_), so export templates live in .tools\godot\editor_data\ and
@@ -9,7 +20,12 @@
 # Needs .tools\export_templates_4.7.2.tpz (the official templates archive) on first run.
 param(
     [switch]$SkipCheck,
-    [int]$SmokeFrames = 300
+    [int]$SmokeFrames = 300,
+    [string]$Commit = "",
+    # The folder under build\ the exe goes to. Another name than "windows" leaves
+    # the author's build\windows alone (a running game locks its exe): the zip is
+    # then build\vysotka-<Out>.zip and the commit is named in build\<Out>\commit.txt.
+    [string]$Out = "windows"
 )
 
 $ErrorActionPreference = "Stop"
@@ -20,10 +36,21 @@ $godot = Join-Path $godotDir "Godot_v4.7.2-stable_win64_console.exe"
 $templateVersion = "4.7.2.stable"
 $templatesDir = Join-Path $godotDir "editor_data\export_templates\$templateVersion"
 $archive = Join-Path $root ".tools\export_templates_4.7.2.tpz"
-$outDir = Join-Path $root "build\windows"
-$exe = Join-Path $outDir "cyber.exe"
-$zip = Join-Path $root "build\cyber-windows.zip"
+$outDir = Join-Path $root "build\$Out"
+# The name must match export_path of the "Windows Desktop" preset in game\export_presets.cfg.
+$exe = Join-Path $outDir "vysotka.exe"
+$zip = Join-Path $root "build\vysotka-$Out.zip"
 $needed = @("windows_release_x86_64.exe", "windows_release_x86_64_console.exe", "version.txt")
+# What the export makes in build\windows. Nothing else there is touched or
+# zipped: the author plays from that folder, and the game keeps its run logs
+# (logs\) and settings (tuning.cfg, host.cfg) next to the exe.
+$exportExtensions = @(".exe", ".pck", ".dll")
+# Writes the files to the pipeline one by one: none for an empty or missing
+# folder (a returned empty array would reach the pipeline as one item).
+function Get-ExportFiles([string]$dir) {
+    if (-not (Test-Path $dir)) { return }
+    Get-ChildItem $dir -File | Where-Object { $_.Extension -in $exportExtensions }
+}
 
 function Fail([string]$message) {
     Write-Host "BUILD FAILED: $message"
@@ -31,6 +58,91 @@ function Fail([string]$message) {
 }
 
 if (-not (Test-Path $godot)) { Fail "Godot binary not found at $godot" }
+
+# A native command's stderr is no error here (git prints its progress there);
+# its exit code decides. Gives the output as strings.
+function Invoke-Native([string]$exe, [string[]]$arguments) {
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $out = & $exe @arguments 2>&1
+    } finally {
+        $ErrorActionPreference = $previous
+    }
+    # The comma keeps a one-line output an array: unrolled, it would be a string.
+    return ,@($out | ForEach-Object { "$_" })
+}
+
+# 0. A commit: built in a worktree of its own, see the top of the file.
+if ($Commit) {
+    $resolved = Invoke-Native "git" @("-C", $root, "rev-parse", "--verify", "--quiet", "$Commit^{commit}")
+    if ($LASTEXITCODE -ne 0 -or $resolved.Count -eq 0) { Fail "'$Commit' is no commit of this repository" }
+    $hash = $resolved[0].Trim()
+    $short = $hash.Substring(0, 7)
+    $work = Join-Path ([IO.Path]::GetTempPath()) ("vysotka-build-{0}-{1}" -f $short, $PID)
+    $link = Join-Path $work ".tools"
+    $buildRoot = Join-Path $root "build"
+    $failure = ""
+    Write-Host "[ .. ] building commit $short in $work"
+    $added = Invoke-Native "git" @("-C", $root, "worktree", "add", "--detach", $work, $hash)
+    if ($LASTEXITCODE -ne 0) {
+        $added | Select-Object -Last 10 | ForEach-Object { Write-Host "       $_" }
+        Fail "git worktree add failed"
+    }
+    try {
+        # Git LFS: a file left as a pointer would be exported as text.
+        $lfs = Invoke-Native "git" @("-C", $work, "lfs", "ls-files")
+        $pointers = @($lfs | Where-Object { $_ -match '^\S+ - ' })
+        $innerScript = Join-Path $work "tools\build.ps1"
+        if ($LASTEXITCODE -ne 0) {
+            $failure = "git lfs ls-files failed in the worktree"
+        } elseif ($pointers.Count -gt 0) {
+            $failure = "$($pointers.Count) Git LFS file(s) of $short are not here, only their pointers (run 'git lfs pull'): $($pointers[0])"
+        } else {
+            New-Item -ItemType Directory -Force (Split-Path -Parent $innerScript) | Out-Null
+            Copy-Item $PSCommandPath $innerScript -Force
+            New-Item -ItemType Junction -Path $link -Target (Join-Path $root ".tools") | Out-Null
+            $inner = @("-ExecutionPolicy", "Bypass", "-File", $innerScript, "-SmokeFrames", "$SmokeFrames")
+            if ($SkipCheck) { $inner += "-SkipCheck" }
+            & powershell @inner
+            $innerCode = $LASTEXITCODE
+            New-Item -ItemType Directory -Force $buildRoot | Out-Null
+            # The logs come along either way: a failed build is read from them.
+            Get-ChildItem (Join-Path $work "build") -Filter "*.log" -ErrorAction SilentlyContinue |
+                ForEach-Object { Copy-Item $_.FullName (Join-Path $buildRoot $_.Name) -Force }
+            if ($innerCode -ne 0) {
+                $failure = "the build of commit $short failed (its logs are in $buildRoot)"
+            } else {
+                try {
+                    # Only what the export made: build\windows also holds the author's
+                    # run logs (logs\) and settings (tuning.cfg, host.cfg), kept as they are.
+                    New-Item -ItemType Directory -Force $outDir | Out-Null
+                    Get-ExportFiles $outDir | ForEach-Object { Remove-Item $_.FullName -Force }
+                    Get-ExportFiles (Join-Path $work "build\windows") |
+                        ForEach-Object { Copy-Item $_.FullName (Join-Path $outDir $_.Name) -Force }
+                    Copy-Item (Join-Path $work "build\vysotka-windows.zip") $zip -Force
+                    $commitFile = if ($Out -eq "windows") { Join-Path $buildRoot "commit.txt" } else { Join-Path $outDir "commit.txt" }
+                    Set-Content -Path $commitFile -Value $hash -Encoding Ascii
+                } catch {
+                    $failure = "could not copy the build of $short into $buildRoot (is the game running?): $_"
+                }
+            }
+        }
+    } finally {
+        # Only the link: a recursive delete through a junction empties the real .tools.
+        if (Test-Path $link) { & cmd /c rmdir "$link" | Out-Null }
+        if (Test-Path $link) {
+            Write-Host "       the link $link is still there: the worktree is kept. Remove the link with 'cmd /c rmdir', then 'git worktree remove --force $work'."
+        } else {
+            $null = Invoke-Native "git" @("-C", $root, "worktree", "remove", "--force", $work)
+            $null = Invoke-Native "git" @("-C", $root, "worktree", "prune")
+        }
+    }
+    if ($failure) { Fail $failure }
+    Write-Host ""
+    Write-Host "BUILD OK: $exe (commit $short)"
+    exit 0
+}
 
 # 1. The gate first: a red tree is not built.
 if (-not $SkipCheck) {
@@ -63,9 +175,9 @@ if ($missing) {
 $version = (Get-Content (Join-Path $templatesDir "version.txt") -TotalCount 1).Trim()
 if ($version -ne $templateVersion) { Fail "templates are version '$version', the editor needs '$templateVersion'" }
 
-# 3. Export.
-if (Test-Path $outDir) { Remove-Item -Recurse -Force $outDir }
+# 3. Export. Only the files of the last export go: the author's logs and settings stay.
 New-Item -ItemType Directory -Force $outDir | Out-Null
+Get-ExportFiles $outDir | ForEach-Object { Remove-Item $_.FullName -Force }
 $exportLog = Join-Path $root "build\export.log"
 & $godot --headless --path $game --export-release "Windows Desktop" $exe *> $exportLog
 if ($LASTEXITCODE -ne 0) {
@@ -104,7 +216,10 @@ if (Test-Path $zip) { Remove-Item $zip }
 $zipped = $false
 for ($attempt = 1; $attempt -le 15 -and -not $zipped; $attempt++) {
     try {
-        Compress-Archive -Path (Join-Path $outDir "*") -DestinationPath $zip -ErrorAction Stop
+        # The files of the export only: the author's logs and settings are no part of the game.
+        $files = @(Get-ExportFiles $outDir | ForEach-Object { $_.FullName })
+        if ($files.Count -eq 0) { Fail "nothing of the export to archive in $outDir" }
+        Compress-Archive -LiteralPath $files -DestinationPath $zip -ErrorAction Stop
         $zipped = $true
     } catch {
         if (Test-Path $zip) { Remove-Item $zip -ErrorAction SilentlyContinue }

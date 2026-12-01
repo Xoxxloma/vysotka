@@ -1,0 +1,16 @@
+{
+  "id": "01a22e78-84b7-70c1-aca7-e6a51333b438",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A single large rivet used as a projectile by a homemade pneumatic rivet gun, from a Soviet megablock in the year 2146, grey steel with a rough mushroom head and a short shank, scorched tip. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796075980316,
+  "started_at": 1796075980365,
+  "finished_at": 1796076002127,
+  "expires_at": 1796335202127,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e78-84b7-70c1-aca7-e6a51333b438_0.png?Expires=1796335202&Signature=goPu8oFMaO5wpNUH6QVmeq4Vu5bhYNeSBiEQzQsT1VrP7eEhq050a66rLqVwRnqxoIPVHQ8yh~GgCr0Wg5i5u8Bm64IWZXESyyHmxF~oQfugUltCGM6ZDQPd8L8iPSujG6kJp~ciPR5-piN-GaSjrNyTDqyIRZxWQ-TjHj1NslCAG7MS4mAf1H5NBDmbng8FK6wZBW7JA-kOa6mOqrm1X5ciGSqQQxWCIFWV54SD~BlbkyMgpAYySFWuSyhrKLpUiiruZRfccvQClOPte-qwf7O8HRJau250LBg352~G7OIXLUpOGrSM6t~0D9XoALbtbSbM9QNmxOr3ALEYmZmXcg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

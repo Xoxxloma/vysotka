@@ -1,0 +1,16 @@
+{
+  "id": "01a22885-35c5-7513-9b1e-91acd6e4b4c5",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A stack of four worn-out old car tyres, one leaning against the stack, a coil of black cable thrown on top, from a Soviet megablock in the year 2146. No logos, no text, no red color. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795976148727,
+  "started_at": 1795976148783,
+  "finished_at": 1795976176637,
+  "expires_at": 1796235376637,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22885-35c5-7513-9b1e-91acd6e4b4c5_0.png?Expires=1796235376&Signature=QD55oVKtePoegCNXAQAgg2SnpN1nloATCu9gsQJD0Wf-0SgMYzD4ApSDHtkwfuqrZfo2uNbTewWYv4B-kw3NgF1WBdU3LWMDVURokFtN6124MPxEAOtbCkKGojFlRzyJHC-YjgRDKGDF4x9obC1xf~nvZxfAHAi5c1mV8nNdmMgCuEiATxWtQG58htMJ3vAYCtc6JpMP~q0n21ZOrMZasba6IyC96QsASQRhV8vQo5xnxsoei6ZBbxy2VxbBi6EaRx9a9qkIXqhKbfeU2GRpTgbSluEMQ6jA5V0rZ1dBQF8EQ710q2qon183gEzhU2D4A7v3xWkUhLxqdiefM7j2xg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

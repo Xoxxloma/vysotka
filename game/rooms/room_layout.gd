@@ -1,111 +1,131 @@
-## Data for one arena: everything is in metres on the XZ plane, centred on the origin.
-## Vector2/Rect2 use x = world X and y = world Z.
+## Data for one room: everything is in metres on the XZ plane, centred on the origin.
+## Vector2/Rect2 use x = world X and y = world Z. The player comes in from the
+## south (+Z); the far wall is the north one (-Z).
 class_name RoomLayout
 extends Resource
-
-## How far into the room a loudspeaker reaches from its wall.
-const SPEAKER_DEPTH := 0.8
-## A point this close to an edge of the room counts as lying on that wall.
-const EDGE_EPS := 0.01
-## Kinds of obstacle (`obstacle_kinds`): a wall of the floor plan or a thing standing in a room.
-const KIND_WALL := 0
-const KIND_PROP := 1
-## Side of a bucket of the obstacle index.
-const INDEX_CELL := 4.0
 
 @export var id: StringName = &"room"
 ## Inner playable size: x = width (world X), y = depth (world Z).
 @export var size: Vector2 = Vector2(24.0, 14.0)
 ## Solid blocks; `position` is the min corner.
 @export var obstacles: Array[Rect2] = []
-## KIND_* of every obstacle, same order. Shorter than `obstacles`: the rest are props.
-@export var obstacle_kinds: PackedByteArray = PackedByteArray()
+## What each obstacle is, for its look (task 3): &"junk" (the default, also for
+## an obstacle past the end of this list), &"pillar" (a thick column of the
+## walls' concrete), &"table" (a row of kitchen tables and stoves). The body is
+## the same whatever it is.
+@export var obstacle_kinds: Array[StringName] = []
 @export var obstacle_height: float = 2.2
-## Height the obstacles are drawn at. Negative: as tall as they are. A big floor
-## draws its walls lower than they stop a bullet, so they hide less of the floor.
-@export var obstacle_visual_height: float = -1.0
 @export var player_spawn: Vector2 = Vector2(0.0, 4.5)
 @export var enemy_spawns: PackedVector2Array = PackedVector2Array()
-## Loudspeakers of the hunt: points on a wall face.
-@export var speakers: PackedVector2Array = PackedVector2Array()
-## Unit vector from the wall into the room for every loudspeaker, same order.
-## Empty: the loudspeakers hang on the outer walls (see inward_normal).
-@export var speaker_normals: PackedVector2Array = PackedVector2Array()
-## Halls of a big floor (see FloorComposer). Empty: the room is one arena.
-@export var halls: Array[RoomHall] = []
-## Ways off the floor (a level). Empty: the floor ends when it is cleared.
-@export var exits: Array[ExitSpot] = []
-## Where the player lands after a fall through the floor above, and the hall
-## that is awake to meet him. `hot_hall` -1: this floor has no such place.
-@export var hot_spawn: Vector2 = Vector2.ZERO
-@export var hot_hall: int = -1
+## The open lift shaft. No area: the room has none. Nobody walks into it: for
+## routes and spawn points it is an obstacle.
+@export var shaft: Rect2 = Rect2()
+## Places of the doors: points on the inner face of the far wall. A single door
+## stands on the first one; two doors take the first two.
+@export var doors: PackedVector2Array = PackedVector2Array()
+## The surroundings to throw enemies into (task 2, A2.2; rules §2.16-19; laid
+## by EnvTargets). Chute hatches in the floor at a wall: like the shaft, nobody
+## walks into one, routes and spawn points keep off it, and a thrown or flung
+## enemy falls. Switchboards and steam pipes: points on the inner face of a wall;
+## nobody walks into those either, they take a thrown or flung enemy out.
+## Barrels (task 3): points on the floor out in the room; walked past, never
+## in the way.
+@export var hatches: Array[Rect2] = []
+@export var panels: PackedVector2Array = PackedVector2Array()
+@export var pipes: PackedVector2Array = PackedVector2Array()
+@export var barrels: PackedVector2Array = PackedVector2Array()
+## Where the room itself wants its barrels (the gas cylinders by the stoves of
+## a kitchen, rules §8): EnvTargets takes them first.
+@export var gas: PackedVector2Array = PackedVector2Array()
+## Drops of the room itself (task 3, the gallery): the edge with no railing and
+## the pits by it, the void under the façade. Like the shaft: nobody walks in,
+## routes and spawn points keep off, a flung or thrown enemy falls (the brute
+## too, rules §2.17), the hero on a dash or a push (§2.13). Hazards of the room
+## (EnvTargets counts them).
+@export var drops: Array[Rect2] = []
+## Task 4, the rooms made as places (PlaceRooms): the yaw (degrees) each
+## obstacle's things are turned by (0 past the end of the list); patches of
+## other floor coverings, {rect, surface: "parquet" | "linoleum" | "concrete"};
+## decals on the floor, {at, size, kind: "puddle" | "debris", yaw}; things with
+## no body, {kind: "model" (model, at, yaw, height) | "laundry" (from, to,
+## height) | "windows" (wall, from, to, count) | "railing" (y, from, to) |
+## "outside_light" (y, from, to)}. Only the look reads them.
+@export var obstacle_yaws: Array[float] = []
+@export var floor_patches: Array[Dictionary] = []
+@export var decals: Array[Dictionary] = []
+@export var decor: Array[Dictionary] = []
+## The neon of the far wall (RoomLook); false: the room is lit by its own story
+## (its windows, its lamp, the light through its breach: PlaceLook).
+@export var neon: bool = true
+## The floor's tiles half as contrasted (the rooms made as places: their floor is
+## the patches and the things, not the check of the tiles; the critic after 6120618).
+@export var calm_floor: bool = false
+## The ways in from the world (rules §8, A4; laid by EntryPoints): points on the
+## inner face of a wall, and what each is (EntryPoint.KIND_*).
+@export var entry_points: PackedVector2Array = PackedVector2Array()
+@export var entry_kinds: Array[StringName] = []
+## No more ways in than this are used at once by a wave (the corridor: 2); 0: any.
+@export var ways_at_once: int = 0
 
-## Obstacle indices by bucket, built by build_index(). Empty: is_free() checks every obstacle.
-var _index: Dictionary[Vector2i, PackedInt32Array] = {}
+## A point this close to an edge of the room counts as lying on that wall.
+const EDGE_EPS := 0.01
 
 
 func bounds() -> Rect2:
 	return Rect2(-size * 0.5, size)
 
 
-## Unit vector pointing from the wall under `point` into the room, or zero when
-## `point` is not on the edge of the room. A corner belongs to the side wall.
+## Unit vector from the wall under `point` into the room; zero when `point` is
+## not on the edge of the room.
 func inward_normal(point: Vector2) -> Vector2:
 	var half := size * 0.5
-	if absf(absf(point.x) - half.x) <= EDGE_EPS and absf(point.y) <= half.y + EDGE_EPS:
-		return Vector2(-signf(point.x), 0.0)
 	if absf(absf(point.y) - half.y) <= EDGE_EPS and absf(point.x) <= half.x + EDGE_EPS:
 		return Vector2(0.0, -signf(point.y))
+	if absf(absf(point.x) - half.x) <= EDGE_EPS and absf(point.y) <= half.y + EDGE_EPS:
+		return Vector2(-signf(point.x), 0.0)
+	# The face of an obstacle that is a wall inside the room (the corridor's): out of it.
+	for rect in obstacles:
+		if not rect.grow(EDGE_EPS).has_point(point):
+			continue
+		if absf(point.x - rect.position.x) <= EDGE_EPS and point.y > rect.position.y and point.y < rect.end.y:
+			return Vector2(-1.0, 0.0)
+		if absf(point.x - rect.end.x) <= EDGE_EPS and point.y > rect.position.y and point.y < rect.end.y:
+			return Vector2(1.0, 0.0)
+		if absf(point.y - rect.position.y) <= EDGE_EPS and point.x > rect.position.x and point.x < rect.end.x:
+			return Vector2(0.0, -1.0)
+		if absf(point.y - rect.end.y) <= EDGE_EPS and point.x > rect.position.x and point.x < rect.end.x:
+			return Vector2(0.0, 1.0)
 	return Vector2.ZERO
 
 
-## Which way loudspeaker `index` looks: its own normal, or the outer wall it hangs on.
-func speaker_normal(index: int) -> Vector2:
-	if index < speaker_normals.size():
-		return speaker_normals[index]
-	return inward_normal(speakers[index])
+## What the `index`-th obstacle is (obstacle_kinds), &"junk" when not said.
+func obstacle_kind(index: int) -> StringName:
+	return obstacle_kinds[index] if index < obstacle_kinds.size() else &"junk"
 
 
-func obstacle_kind(index: int) -> int:
-	return obstacle_kinds[index] if index < obstacle_kinds.size() else KIND_PROP
+## The yaw (degrees) the `index`-th obstacle's things are turned by; 0 when not said.
+func obstacle_yaw(index: int) -> float:
+	return obstacle_yaws[index] if index < obstacle_yaws.size() else 0.0
 
 
-## True when a circle of `radius` at `point` is inside the room and clear of every obstacle.
+func has_shaft() -> bool:
+	return shaft.has_area()
+
+
+## True when a circle of `radius` at `point` is inside the room and clear of
+## every obstacle, of the shaft and of the chute hatches.
 func is_free(point: Vector2, radius: float) -> bool:
 	if not bounds().grow(-radius).has_point(point):
 		return false
-	if _index.is_empty():
-		for obstacle in obstacles:
-			if obstacle.grow(radius).has_point(point):
-				return false
-		return true
-	var from := _bucket(point - Vector2(radius, radius))
-	var to := _bucket(point + Vector2(radius, radius))
-	for y in range(from.y, to.y + 1):
-		for x in range(from.x, to.x + 1):
-			var bucket: PackedInt32Array = _index.get(Vector2i(x, y), PackedInt32Array())
-			for obstacle_index in bucket:
-				if obstacles[obstacle_index].grow(radius).has_point(point):
-					return false
+	for obstacle in obstacles:
+		if obstacle.grow(radius).has_point(point):
+			return false
+	if has_shaft() and shaft.grow(radius).has_point(point):
+		return false
+	for hatch in hatches:
+		if hatch.grow(radius).has_point(point):
+			return false
+	for drop in drops:
+		if drop.grow(radius).has_point(point):
+			return false
 	return true
-
-
-## Sorts the obstacles into buckets so is_free() looks only at the ones nearby.
-## For layouts with many obstacles (a level has a few hundred). Call again after
-## changing `obstacles`.
-func build_index() -> void:
-	_index.clear()
-	for obstacle_index in obstacles.size():
-		var rect := obstacles[obstacle_index]
-		var from := _bucket(rect.position)
-		var to := _bucket(rect.end)
-		for y in range(from.y, to.y + 1):
-			for x in range(from.x, to.x + 1):
-				var key := Vector2i(x, y)
-				var bucket: PackedInt32Array = _index.get(key, PackedInt32Array())
-				bucket.append(obstacle_index)
-				_index[key] = bucket
-
-
-static func _bucket(point: Vector2) -> Vector2i:
-	return Vector2i((point / INDEX_CELL).floor())

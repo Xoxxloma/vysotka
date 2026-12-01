@@ -1,0 +1,16 @@
+{
+  "id": "01a22868-8826-77b4-ad47-1fff5c53fc19",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A wall-mounted display screen in a crude welded grey steel frame with mounting brackets bolted to a cracked concrete wall panel, black cables hanging below, the screen is dark and blank, slightly convex old display glass with scratches, from a Soviet megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795974269237,
+  "started_at": 1795974269280,
+  "finished_at": 1795974297306,
+  "expires_at": 1796233497306,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22868-8826-77b4-ad47-1fff5c53fc19_0.png?Expires=1796233497&Signature=opJh8NV7GWvGnCg8BoXmmzaEGy5CyPVr73HMP8K3LnDKKGsqYPeEp6kez3dSG7gEP8H6Uk6XIVIxkLlV0xCznH8PCKfdIaSpG8mzA2u~6hSEJqtm5oAlvwcn5DxAZzYjiVyGvXuGmY--ng~VC4an231Ax8U-9K1aLxXZXdA9~YIsnsV573P3LyyZHpTXUcjKv5qb6SN3tXjgX0li3KBqiwovD3WJ-~p~K2pmwUJ8ODy9llyqXYH6HlHJ4qEs269Iktrskmkmj~LrzEBETxwvXfgjTRb383U~tszZ9Yv4XJzaxGkZsbp0knpfQXAAfvpgyuebJY5gXabNhBBbdlpeKA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

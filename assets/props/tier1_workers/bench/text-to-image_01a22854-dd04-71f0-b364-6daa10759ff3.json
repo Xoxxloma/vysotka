@@ -1,0 +1,16 @@
+{
+  "id": "01a22854-dd04-71f0-b364-6daa10759ff3",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A long wooden bench with dark worn planks on grey cast iron legs, one plank cracked and repaired with wire, from a Soviet megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795972980194,
+  "started_at": 1795972980343,
+  "finished_at": 1795973002609,
+  "expires_at": 1796232202609,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22854-dd04-71f0-b364-6daa10759ff3_0.png?Expires=1796232202&Signature=Cy3RucuvKSgNKf71A1qs-1ts21C9NgwJ7FKBFtVrlTfpedTpIaFuPdS6hakm~JjAUbPlZqLKc3vIaI~3ngcBynyCYQIcL3-ogHlje9xgJOeclEwF~fyK8Pv3qQhFdM9fVG6JacP0gUWVoxXHKzF2kzBE2SAhYOosLexs9FLf23DW4VlX0x1HHtQLiXTERLvHLyeAtfxXgGTKPAgU7EmBRw5eu0Nh7aIDyP7PQVVAwbJ8BW4KhiQgj4UnOe1Pp~nImH-y~UVQR6vwwwji0cg-3WX4McDgaGZdNen7Ul0qMcCnCT-8aAXdXK7xnc6tRadIbiPgf3f5guIAPQqX61ACfQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a2288b-af62-730f-b2b5-906b1c127ee8",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact poster design. Only change: it is heavily weathered and half torn off the wall — large ragged pieces are missing, the lower right third is ripped away showing grey concrete behind, the corners are peeling, water stains.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795976574986,
+  "started_at": 1795976575040,
+  "finished_at": 1795976600945,
+  "expires_at": 1796235800945,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2288b-af62-730f-b2b5-906b1c127ee8_0.png?Expires=1796235800&Signature=AzqXEXR9wfL7oJF3v9bUx-~5ZZl7Ibec7xnX8lmnUcO2-jzg4qbeCPVUtV7wfFKh9P8nHGnZu164g2QSGKpZCCYXA3IA739X5Z6KazIi56Raq~PVuQqfk6PvSLAmw8f~ApANrC3JzjEQJMnFOLMGYfjLZjrkIVgm4EgZAzQ8qo65ws8v00bqKgx-W3FHp6boMltHkS1haotzx0BXmpLwuT-8WQoHBJzE0~9o1F5sVDkeSCVw0LNVKy6eCjP~lzYzJX6pdRGlPDT6LUArfZ-E~Qj-do2l2W9IyMWGyb8AInpFpu-8urgheqip4aFSVNX2cT8iGpAFbsJBOr9BGmv7Eg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

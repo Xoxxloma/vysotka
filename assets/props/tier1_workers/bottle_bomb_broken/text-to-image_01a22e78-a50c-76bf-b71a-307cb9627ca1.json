@@ -1,0 +1,16 @@
+{
+  "id": "01a22e78-a50c-76bf-b71a-307cb9627ca1",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A smashed homemade incendiary bottle lying flat on the floor, from a Soviet megablock in the year 2146: shards of thick grey-green glass, the broken neck with a burnt rag wick, scraps of grey duct tape and wire, a dark wet stain. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796075988485,
+  "started_at": 1796075988572,
+  "finished_at": 1796076037589,
+  "expires_at": 1796335237589,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e78-a50c-76bf-b71a-307cb9627ca1_0.png?Expires=1796335237&Signature=ahE06S3l8Sn780lXpldcDub36HG5nhJNFm~N01a8QsOOyPwL87ToWAciIZhOXOnRla5NBG-gTswX20Ubkj62gJjpaSHZQeFvl9s2IaHtiQs8qjr7cLpFGykOk4qnG17ERTZxUNZm4hd800BA50FzHOcIaBxpNreTztz5bxkitmNFH9Yu8A~qshVvsu7jIVetF8OxqoYEs1S77HNkN~XRd3p19QK6A59uBemdo7kbEu7ZeUqeB7qS5r~t9uZ7JO71oVTiOIUqhybXWR87RhtRw-MrfVXgz8YJyh-23fxsrohFMuTNIcT3nK~3tejlIIHgBz~YKGgI6ObTVqyJ27Qsjw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

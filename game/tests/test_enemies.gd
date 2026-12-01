@@ -22,7 +22,7 @@ func test_dummy_follows_enemy_contract() -> bool:
 	check_eq(dummy.collision_layer, Layers.ENEMY_BODY, "body layer")
 	check_eq(
 		dummy.collision_mask,
-		Layers.WORLD | Layers.PLAYER_BODY | Layers.ENEMY_BODY,
+		Layers.WORLD | Layers.PLAYER_BODY | Layers.ENEMY_BODY | Layers.RAIL,
 		"body mask"
 	)
 	check(dummy.get_node_or_null(^"Health") is Health, "child Health")
@@ -30,7 +30,7 @@ func test_dummy_follows_enemy_contract() -> bool:
 	check_eq(dummy.hurtbox.collision_layer, Layers.ENEMY_HURTBOX, "hurtbox layer")
 	check_eq(dummy.hurtbox.collision_mask, 0, "hurtbox scans nothing")
 	check(dummy.hurtbox.health == dummy.health, "hurtbox points at the dummy's Health")
-	check_near(dummy.health.hp, 10.0, "starts with dummy/hp")
+	check_near(dummy.health.hp, 60.0, "starts with dummy/hp")
 	check(dummy.has_method(&"apply_knockback"), "has apply_knockback()")
 	return true
 
@@ -42,11 +42,11 @@ func test_hit_reports_to_events_and_pushes_back() -> bool:
 	var on_hit := func(enemy: Node3D, _hit: HitInfo) -> void: hits.append(enemy)
 	Events.enemy_hit.connect(on_hit)
 
-	var hit := HitInfo.make(3.0, HitInfo.KIND_BULLET, null, Vector3.RIGHT, 6.0)
+	var hit := HitInfo.make(3.0, HitInfo.KIND_THROW, null, Vector3.RIGHT, 6.0)
 	check(dummy.hurtbox.take_hit(hit), "hit applied through the hurtbox")
 	check_eq(hits, [dummy] as Array[Node3D], "Events.enemy_hit carries the enemy")
-	check_near(dummy.health.hp, 7.0, "hp reduced")
-	check_eq((dummy.get_node(^"HpLabel") as Label3D).text, "7/10", "label shows hp")
+	check_near(dummy.health.hp, 57.0, "hp reduced")
+	check_eq((dummy.get_node(^"HpLabel") as Label3D).text, "57/60", "label shows hp")
 	check(dummy.knockback_velocity().is_equal_approx(Vector3(6.0, 0.0, 0.0)), "knockback = direction * knockback")
 	await physics_frames(SETTLE_FRAMES)
 	check(dummy.global_position.x > 0.1, "the dummy was pushed along the hit direction")
@@ -95,7 +95,7 @@ func test_dummy_dies_once_and_respawns_in_place() -> bool:
 	await seconds(RESPAWN_WAIT - 1.0)
 	check(is_instance_valid(dummy), "the dummy was not freed")
 	check(not dummy.health.is_dead(), "alive again")
-	check_near(dummy.health.hp, 10.0, "full hp after respawn")
+	check_near(dummy.health.hp, 60.0, "full hp after respawn")
 	check(dummy.visible, "visible again")
 	check_eq(dummy.hurtbox.collision_layer, Layers.ENEMY_HURTBOX, "hurtbox is back on its layer")
 	check_eq(dummy.collision_layer, Layers.ENEMY_BODY, "body is back on its layer")
@@ -114,7 +114,7 @@ func test_dummy_without_respawn_is_removed() -> bool:
 	var deaths := [0]
 	var on_died := func(_enemy: Node3D, _hit: HitInfo) -> void: deaths[0] += 1
 	Events.enemy_died.connect(on_died)
-	dummy.hurtbox.take_hit(HitInfo.make(99.0, HitInfo.KIND_BULLET))
+	dummy.hurtbox.take_hit(HitInfo.make(99.0, HitInfo.KIND_THROW))
 	await frames(2)
 	check_eq(deaths[0], 1, "Events.enemy_died emitted once")
 	check(not is_instance_valid(dummy), "default death removes the enemy")

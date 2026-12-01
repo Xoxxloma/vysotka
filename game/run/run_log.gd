@@ -1,0 +1,1112 @@
+## The log of one run for the playtest: one JSON file per run, written again
+## after every room and when the run ends (death, victory, a restart, a session
+## switch, the window closed). It only listens: to the run director, the drum
+## controller, the wave director, the module effects, Events, Tuning, and the
+## keys of the player (every press is counted, also those the game ignores).
+##
+## Where the file goes: `directory` when it is set; otherwise `logs` next to the
+## exe in a built game and `.logs/runs` of the repository when the game runs
+## from its sources. A headless run with no `directory` writes nothing.
+##
+## Numbers in the file are plain JSON numbers. Game seconds (`time_sec`, `t`,
+## `duration_sec`) stop on pause and slow down on hit-stop; wall seconds
+## (`wall_time`, `wall_duration_sec`, `screen_sec`) are the clock on the wall,
+## both counted from the start of the run. Levels, rooms, waves and chambers are
+## numbered from 1 as in the rules. The format is in snapshot().
+## Rules: docs/features/drum-brawl/design.md, section 12.
+class_name RunLog
+extends Node
+
+## Goes up whenever a key of the file changes its meaning or goes away.
+const FORMAT_VERSION := 2
+const FILE_NAME := "run_%s_seed%d%s.json"
+const BUILD_FOLDER := "logs"
+const SOURCE_FOLDER := "runs"
+## How a kill or a hit is filed, by HitInfo.kind (rules, section 12.5). A fall
+## down the shaft keeps the kind of what sent the enemy there; the finisher is a
+## punch, the ticks of the arson module are the drum.
+const SOURCES: Dictionary[StringName, String] = {
+	HitInfo.KIND_MELEE: "punch",
+	HitInfo.KIND_THROW: "throw",
+	HitInfo.KIND_DRUM: "drum",
+}
+## Anything else that hurts an enemy. No such hit exists in the rules: a number
+## here is a bug to look at.
+const SOURCE_OTHER := "other"
+## Who hit the hero and with what (D-038, E): "<role>_<attack>". The attack is
+## named by the tag of the hit; untagged, by what the role has by default.
+const ATTACKS: Array[String] = [
+	"creep_lunge", "brute_circle", "brute_piston", "brute_charge", "shooter_rivet", "shooter_bottle", "shooter_fire",
+	"pipe_jet", "barrel_blast", "panel_shock", "fall", "other",
+]
+const ATTACK_BY_TAG: Dictionary[StringName, String] = {Brute.PISTON_TAG: "piston", Brute.CHARGE_TAG: "charge", Rivet.TAG: "rivet"}
+const ATTACK_BY_ROLE: Dictionary[StringName, String] = {&"creep": "lunge", &"brute": "circle"}
+## A rivet flies on after its shooter may have died: it is the shooter's all the
+## same; so are its bottle and the fire of it (D-040).
+const ATTACK_RIVET := "shooter_rivet"
+const ATTACK_BY_SHOOTER_TAG: Dictionary[StringName, String] = {
+	Rivet.TAG: "shooter_rivet", FireBottle.BOTTLE_TAG: "shooter_bottle", FirePuddle.FIRE_TAG: "shooter_fire",
+}
+const ATTACK_OTHER := "other"
+## What the room's hazards and the fall do to the hero (task 3), by the kind of
+## the hazard (EnvTarget.TAGS).
+const ATTACK_BY_HAZARD: Dictionary[StringName, String] = {
+	&"pipe": "pipe_jet", &"barrel": "barrel_blast", &"panel": "panel_shock",
+}
+const SHAFT_TAG := &"shaft"
+const MODE_NAMES: Array[String] = ["roulette", "revolver"]
+## Glitch tiers (rules, section 6): below 40, 40-69, 70 and above.
+const TIER_NAMES: Array[String] = ["low", "mid", "high"]
+## Door kinds that are a choice of the player (Events.door_taken).
+const CHOICE_DOORS: Array[StringName] = [&"fight", &"rest"]
+## The keys whose every press is counted, by the name of the input action.
+const PRESS_ACTIONS: Array[StringName] = [&"punch", &"grab", &"dash", &"drum_fire", &"drum_click", &"drum_spin"]
+## Modules that act on enemies: a shot of one that touched nobody is wasted.
+## The rage acts through the fists: wasted when the fists hit nobody under it.
+const TARGETED_MODULES: Array[StringName] = [&"wave", &"heartburst", &"ram", &"uppercut", &"chain", &"arson", &"rage"]
+const RAGE := &"rage"
+const STIM := &"stim"
+const CASING := &"casing"
+## Where the player's grab is (its cooldown_left() and is_holding() show a miss).
+const GRAB_PATH := ^"WeaponMount/Grab"
+## Module events whose decision has the number of elites ahead.
+const DECISIONS: Array[StringName] = [&"install", &"scrap", &"leave"]
+const OUTCOME_RUNNING := "running"
+const OUTCOME_VICTORY := "victory"
+const OUTCOME_DEATH := "death"
+const OUTCOME_RESTART := "restart"
+## The session was switched (F2-F4, a session button of the debug HUD).
+const OUTCOME_SESSION := "session"
+## The game was closed (the window, Q in the pause menu) or the scene went away.
+const OUTCOME_QUIT := "quit"
+## The label of the player is kept between launches in this file, next to tuning.cfg.
+const LABEL_FILE := "host.cfg"
+const LABEL_SECTION := "host"
+const LABEL_KEY := "player_label"
+
+## The label of the player, typed into the debug HUD. Static: it outlives the
+## scene reload between runs; set_player_label() also keeps it in `label_path`.
+static var player_label: String = ""
+## The file the label is kept in between launches; empty: nowhere (headless).
+static var label_path: String = ""
+static var _label_restored: bool = false
+
+## The folder of the file. Empty: the default one in a window, no file headless.
+## Set after the run began, the file is started then with everything so far.
+var directory: String = "":
+	set(value):
+		directory = value
+		if _started and _path.is_empty():
+			_path = _make_path()
+			_write()
+## The wall clock in seconds; empty: the engine's. Tests give their own.
+var wall_clock: Callable = Callable()
+
+var _director: Node
+var _drum: DrumController
+var _health: Health
+var _player: Node3D
+var _waves: Node
+var _effects: Node
+var _grab: Node
+
+var _started: bool = false
+var _finished: bool = false
+var _path: String = ""
+var _stamp: String = ""
+var _seed: int = 0
+var _header: Dictionary = {}
+var _rooms: Array[Dictionary] = []
+## The room in progress; empty between runs.
+var _room: Dictionary = {}
+var _events: Array[Dictionary] = []
+var _result: Dictionary = {}
+
+## Game seconds since the run started, and inside the room.
+var _clock: float = 0.0
+var _room_clock: float = 0.0
+## Wall seconds when the run and the room began.
+var _wall_start: float = 0.0
+var _room_wall_start: float = 0.0
+var _psychosis_sum: float = 0.0
+## Seconds the drum has been able to fire since its last action; in the whole
+## room; and the part of the latter that ended in a shot.
+var _ready_time: float = 0.0
+var _ready_total: float = 0.0
+var _ready_shot: float = 0.0
+var _level: int = 0
+var _room_number: int = 0
+## The kind of the door the next room is entered by.
+var _entered_by: StringName = &""
+var _drops_on_level: int = 0
+## Module id -> which drop of the level it was.
+var _drop_numbers: Dictionary[StringName, int] = {}
+## Module id -> how many times the install screen was opened for it, and for
+## how many wall seconds in all.
+var _offers: Dictionary[StringName, int] = {}
+var _screen_sec: Dictionary[StringName, float] = {}
+## The module the install screen is open for now; when it opened.
+var _screen_module: StringName = &""
+var _screen_since: float = 0.0
+## Module id -> the index in the room's shots of its latest shot.
+var _last_shot_of: Dictionary[StringName, int] = {}
+## Enemy instance id -> the index of the shot that hit it last (a fall down the
+## shaft after a drum blow is that shot's kill).
+var _enemy_shot: Dictionary[int, int] = {}
+## The grab as it was at the last sample: a miss shows as a new cooldown that
+## neither a refusal nor the end of a hold explains.
+var _grab_cooldown: float = 0.0
+var _grab_holding: bool = false
+var _refusals_since_sample: int = 0
+## The attack of the last hit the hero took (attack_of), for the death event.
+var _last_attack: String = ""
+## The playtest numbers of task 2, stage A (D-039): verbs, flow, roles.
+var _metrics := FightMetrics.new()
+## The wall clock at the hero's death: a restart after it says how long it took.
+var _died_wall: float = 0.0
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_finish(OUTCOME_QUIT)
+
+
+func _exit_tree() -> void:
+	# A restart or a session switch has ended the run already; nothing else takes
+	# the scene away but quitting (Q in the pause menu quits without a close request).
+	_finish(OUTCOME_QUIT)
+	_metrics.detach()
+
+
+func _physics_process(delta: float) -> void:
+	_count_presses()
+	_sample_grab()
+	advance(delta)
+
+
+## One step of game time: the clocks of the run and the room, psychosis over
+## time and how long the drum has been ready to fire.
+func advance(delta: float) -> void:
+	if not _started or _finished or delta <= 0.0:
+		return
+	_clock += delta
+	var fighting := String(_room.get("kind", "")) == "fight" and (not is_instance_valid(_drum) or _drum.combat_active)
+	_metrics.tick(delta, fighting)
+	if _room.is_empty():
+		return
+	_room_clock += delta
+	var psychosis := _psychosis()
+	_psychosis_sum += psychosis * delta
+	_room["psychosis_peak"] = maxf(_room["psychosis_peak"], psychosis)
+	if is_instance_valid(_drum) and _drum.can_act():
+		_ready_time += delta
+		_ready_total += delta
+
+
+## Whose run is logged. `director` is the RunDirector (its signals room_started,
+## run_ended, restart_requested, install_offered and state_changed are used, and
+## `run`, room_info(), summary(), elites_ahead() when they are there). `drum`,
+## `player`, `waves` (its last_start_reason) and `effects` (is_raging()) may be
+## null. Call it once, before or after the run begins: a room in progress is
+## picked up.
+func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = null, effects: Node = null) -> void:
+	_director = director
+	_drum = drum
+	_player = player
+	_health = player.get_node_or_null(^"Health") as Health if player != null else null
+	_grab = player.get_node_or_null(GRAB_PATH) if player != null else null
+	_waves = waves
+	_effects = effects
+	_metrics.attach(player)
+	_connect_director(&"room_started", _on_room_started)
+	_connect_director(&"run_ended", _on_run_ended)
+	_connect_director(&"restart_requested", _on_restart_requested)
+	_connect_director(&"install_offered", _on_install_offered)
+	_connect_director(&"state_changed", _on_director_state_changed)
+	Events.enemy_died.connect(_on_enemy_died)
+	Events.enemy_hit.connect(_on_enemy_hit)
+	Events.player_hit.connect(_on_player_hit)
+	Events.grab_started.connect(_on_grab_started)
+	Events.player_dash_struck.connect(_on_dash_struck)
+	Events.grab_refused.connect(_on_grab_refused)
+	Events.enemy_thrown.connect(_on_enemy_thrown)
+	Events.throw_hit.connect(_on_throw_hit)
+	Events.drum_fired.connect(_on_drum_fired)
+	Events.drum_spun.connect(_on_drum_spun)
+	Events.door_taken.connect(_on_door_taken)
+	Events.module_dropped.connect(_on_module_dropped)
+	Events.module_resolved.connect(_on_module_resolved)
+	Events.wave_started.connect(_on_wave_started)
+	Tuning.base_changed.connect(_on_base_changed)
+	Tuning.registered.connect(_on_key_registered)
+	_sample_grab()
+	if director != null and director.get(&"run") != null and director.has_method(&"room_info"):
+		var info: Variant = director.call(&"room_info")
+		if info is Dictionary and not (info as Dictionary).is_empty():
+			_on_room_started(info)
+
+
+## The session is switched: the run going on ends as "session" (RunOverlay's
+## session_switching comes before the knobs change).
+func end_for_session() -> void:
+	_finish(OUTCOME_SESSION)
+
+
+## The folder run logs go to when `directory` is not set.
+static func default_dir() -> String:
+	return Tuning.storage_dir().path_join(BUILD_FOLDER if OS.has_feature("template") else SOURCE_FOLDER)
+
+
+## The file of this run; empty when nothing is written.
+func file_path() -> String:
+	return _path
+
+
+## The log as it is written (format 2):
+##   header: format_version, started_at, player_label (fixed when the run
+##     starts; filled later only when it was empty), seed, drum_enabled,
+##     drum_mode ("roulette" / "revolver"), peek, tuning_changed [{key, value,
+##     default}] (a value loaded from tuning.cfg joins when its key is first read)
+##   rooms: [{level, room, kind ("fight" / "rest"), choice (entered by a door
+##     chosen out of two), finished, time_sec, wall_time, duration_sec,
+##     wall_duration_sec,
+##     kills {punch, throw, drum, other}, shaft_kills {same keys, a part of
+##     kills}, kills_under_rage (punch kills while the rage acted),
+##     damage_dealt {same keys, overkill included},
+##     presses {punch, grab, dash, drum_fire, drum_click, drum_spin} (every press),
+##     grabs, grab_misses, grab_refused, throws, throw_hits,
+##     dash_strikes (strikes out of a dash, D-038), dash_strike_hits (enemies they hit),
+##     damage_taken, hits_taken (enemies), self_damage (the shock of a glitch),
+##     damage_taken_by / hits_taken_by {creep_lunge, brute_circle, brute_piston,
+##       brute_charge (D-040), shooter_rivet, other, and any other "<role>_<tag>"} (D-038, E; the shooter's rivets D-039),
+##     psychosis_avg (over game time), psychosis_peak,
+##     shots [{t, wall_time, chamber, module, outcome ("module" / "misfire" /
+##       "glitch"), misfire_reason ("empty" / "black_empty" / "tax" / ""),
+##       targets, damage, kills, wasted}],
+##     misfires, glitches, glitches_by_tier {low, mid, high}, clicks, spins,
+##     clicks_under_hammer / spins_under_hammer [{chamber, content, module}],
+##     fire_delays_sec [...] (ready with enemies -> the shot),
+##     drum_ready_unused_sec (ready with enemies, no shot followed),
+##     q_presses / r_presses {with_enemies, without_enemies},
+##     waves [{index, t, wall_time, reason ("start" / "cleared" / "timeout")}],
+##     and the playtest numbers of task 2, stage A (D-039, FightMetrics):
+##     kills_by_method, actions, switches, punch_only_longest_sec, grab_fates,
+##     shield_rivets, hits_together, hits_together_max, healers, brutes,
+##     shooters, flow}]
+##   events: [{type, time_sec, wall_time, level, room, ...}] with type "door"
+##     (choice, hp, psychosis), "module_dropped" (module, number_on_level),
+##     "module" (module, action: install / scrap / leave / limit, chamber,
+##     number_on_level, offers, screen_sec, and elites_ahead for install / scrap /
+##     leave), "tuning" (key, value), "death" (killer, attack: of the last hit
+##     the hero took, as in damage_taken_by; enemies_within_3m, hp_lost_3s)
+##   result: outcome ("victory", "death", "restart", "session", "quit";
+##     "running" while the run goes on), level, room, run_time_sec, wall_time and
+##     what the director's summary gives (fight_time_sec, kills, scrap,
+##     rest_taken, killer); first_use_sec {grab, throw, throw_env, shield,
+##     dash_strike} (-1: never); after a death restarted, and restart_after_sec
+##     (wall seconds) once the player goes again.
+func snapshot() -> Dictionary:
+	if _started and str(_header.get("player_label", "")).is_empty() and not player_label.is_empty():
+		# A label typed after the start labels a run that had none.
+		_header["player_label"] = player_label
+	var rooms: Array[Dictionary] = []
+	for room in _rooms:
+		rooms.append(room)
+	if not _room.is_empty():
+		rooms.append(_room_record(false))
+	var result := _result.duplicate()
+	if result.is_empty():
+		result = {
+			"outcome": OUTCOME_RUNNING, "level": _level, "room": _room_number,
+			"run_time_sec": _round(_clock), "wall_time": _round(_wall_since_start()),
+		}
+	return {
+		"header": _header.duplicate(true),
+		"rooms": rooms,
+		"events": _events.duplicate(true),
+		"result": result,
+	}
+
+
+## Writes the file now.
+func flush() -> void:
+	_write()
+
+
+# --- the label of the player ---------------------------------------------------
+
+## Reads the label the last launch kept, once per launch. Headless: nothing.
+static func restore_player_label() -> void:
+	if _label_restored:
+		return
+	_label_restored = true
+	if label_path.is_empty() and DisplayServer.get_name() != "headless":
+		label_path = Tuning.storage_dir().path_join(LABEL_FILE)
+	var kept := read_player_label(label_path)
+	if not kept.is_empty():
+		player_label = kept
+
+
+## The label typed into the debug HUD; kept in `label_path` for the next launch.
+static func set_player_label(text: String) -> void:
+	player_label = text.strip_edges()
+	if not label_path.is_empty():
+		write_player_label(label_path, player_label)
+
+
+static func read_player_label(path: String) -> String:
+	if path.is_empty() or not FileAccess.file_exists(path):
+		return ""
+	var file := ConfigFile.new()
+	if file.load(path) != OK:
+		return ""
+	var kept: Variant = file.get_value(LABEL_SECTION, LABEL_KEY, "")
+	return (kept as String).strip_edges() if kept is String else ""
+
+
+static func write_player_label(path: String, label: String) -> Error:
+	var file := ConfigFile.new()
+	file.set_value(LABEL_SECTION, LABEL_KEY, label)
+	var error := DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	if error != OK:
+		return error
+	return file.save(path)
+
+
+# --- the run ---------------------------------------------------------------------
+
+func _begin_run() -> void:
+	_started = true
+	_finished = false
+	_clock = 0.0
+	_metrics.begin_run()
+	_wall_start = _wall_now()
+	_rooms = []
+	_events = []
+	_result = {}
+	_level = 0
+	_seed = 0
+	_entered_by = &""
+	_last_attack = ""
+	var run: Variant = _director.get(&"run") if _director != null else null
+	if run is RunState:
+		_seed = (run as RunState).run_seed
+	var now := Time.get_datetime_dict_from_system()
+	_stamp = "%04d%02d%02d_%02d%02d%02d" % [
+		now["year"], now["month"], now["day"], now["hour"], now["minute"], now["second"],
+	]
+	var changed: Array[Dictionary] = []
+	for entry in Tuning.changed_values():
+		changed.append(_tuning_entry(entry["key"], entry["value"], entry["default"]))
+	_header = {
+		"format_version": FORMAT_VERSION,
+		"started_at": "%04d-%02d-%02dT%02d:%02d:%02d" % [
+			now["year"], now["month"], now["day"], now["hour"], now["minute"], now["second"],
+		],
+		# Fixed now: the label typed for the next player must not relabel this run.
+		"player_label": player_label,
+		"seed": _seed,
+		"drum_enabled": _drum != null and _drum.is_enabled(),
+		"drum_mode": MODE_NAMES[_drum.mode()] if _drum != null else MODE_NAMES[0],
+		"peek": _drum != null and _drum.peek(),
+		# The drum preset of the rules 3a and the waves set: the playtest record sorts runs by them.
+		"drum_preset": roundi(_tuned(&"drum/preset", -1.0)),
+		"waves_set": roundi(_tuned(&"level/waves_set", -1.0)),
+		"tuning_changed": changed,
+	}
+	_path = _make_path()
+
+
+## The file of the run: the time it started and its seed in the name.
+func _make_path() -> String:
+	var folder := directory
+	if folder.is_empty():
+		if DisplayServer.get_name() == "headless":
+			return ""
+		folder = default_dir()
+	var path := folder.path_join(FILE_NAME % [_stamp, _seed, ""])
+	var copy := 2
+	# The same seed started twice within a second (R on the end screen) must not write over itself.
+	while FileAccess.file_exists(path):
+		path = folder.path_join(FILE_NAME % [_stamp, _seed, "_%d" % copy])
+		copy += 1
+	return path
+
+
+func _on_room_started(info: Dictionary) -> void:
+	if _finished:
+		return
+	if not _started:
+		_begin_run()
+	_close_room()
+	_metrics.begin_room("%d·%d %s" % [info.get("level", 1), info.get("room", 1), template_of(info)])
+	var level: int = info.get("level", 1)
+	if level != _level:
+		_drops_on_level = 0
+		_drop_numbers.clear()
+	_level = level
+	_room_number = info.get("room", 1)
+	_room_clock = 0.0
+	_room_wall_start = _wall_now()
+	_psychosis_sum = 0.0
+	_ready_time = 0.0
+	_ready_total = 0.0
+	_ready_shot = 0.0
+	_last_shot_of.clear()
+	_enemy_shot.clear()
+	var presses := {}
+	for action in PRESS_ACTIONS:
+		presses[String(action)] = 0
+	_room = {
+		"level": _level,
+		"room": _room_number,
+		"kind": String(info.get("kind", &"fight" if info.get("fight", true) else &"rest")),
+		"layout": String(info.get("layout", "")),
+		"template": template_of(info),
+		# Only a room behind a door the player chose out of two (none without a drum).
+		"choice": CHOICE_DOORS.has(_entered_by),
+		"time_sec": _round(_clock),
+		"wall_time": _round(_room_wall_start - _wall_start),
+		"kills": _by_source(),
+		"shaft_kills": _by_source(),
+		"kills_under_rage": 0,
+		"damage_dealt": _by_source(),
+		"presses": presses,
+		"grabs": 0,
+		"grab_misses": 0,
+		"grab_refused": 0,
+		"throws": 0,
+		"throw_hits": 0,
+		"dash_strikes": 0,
+		"dash_strike_hits": 0,
+		"damage_taken": 0.0,
+		"hits_taken": 0,
+		"damage_taken_by": _by_attack(0.0),
+		"hits_taken_by": _by_attack(0),
+		"self_damage": 0.0,
+		"psychosis_peak": _psychosis(),
+		"shots": [],
+		"misfires": 0,
+		"glitches_by_tier": _by_tier(),
+		"clicks": 0,
+		"spins": 0,
+		"clicks_under_hammer": [],
+		"spins_under_hammer": [],
+		"fire_delays_sec": [],
+		"q_presses": _by_presence(),
+		"r_presses": _by_presence(),
+		"waves": [],
+	}
+	_entered_by = &""
+	_write()
+
+
+func _close_room() -> void:
+	if _room.is_empty():
+		return
+	_rooms.append(_room_record(true))
+	_room = {}
+
+
+## The room in progress in the shape of the file.
+func _room_record(finished: bool) -> Dictionary:
+	var damage: Dictionary = _room["damage_dealt"]
+	var dealt := {}
+	for source: String in damage:
+		dealt[source] = _round(damage[source])
+	var tiers: Dictionary = _room["glitches_by_tier"]
+	var glitches := 0
+	for tier: String in tiers:
+		glitches += tiers[tier]
+	var shots: Array[Dictionary] = []
+	for shot: Dictionary in _room["shots"]:
+		shots.append(_shot_record(shot))
+	var average := _psychosis_sum / _room_clock if _room_clock > 0.0 else _psychosis()
+	return {
+		"level": _room["level"],
+		"room": _room["room"],
+		"kind": _room["kind"],
+		"layout": _room["layout"],
+		"template": _room["template"],
+		"choice": _room["choice"],
+		"finished": finished,
+		"time_sec": _room["time_sec"],
+		"wall_time": _room["wall_time"],
+		"duration_sec": _round(_room_clock),
+		"wall_duration_sec": _round(_wall_now() - _room_wall_start),
+		"kills": (_room["kills"] as Dictionary).duplicate(),
+		"shaft_kills": (_room["shaft_kills"] as Dictionary).duplicate(),
+		"kills_under_rage": _room["kills_under_rage"],
+		"damage_dealt": dealt,
+		"presses": (_room["presses"] as Dictionary).duplicate(),
+		"grabs": _room["grabs"],
+		"grab_misses": _room["grab_misses"],
+		"grab_refused": _room["grab_refused"],
+		"throws": _room["throws"],
+		"throw_hits": _room["throw_hits"],
+		"dash_strikes": _room["dash_strikes"],
+		"dash_strike_hits": _room["dash_strike_hits"],
+		"damage_taken": _round(_room["damage_taken"]),
+		"hits_taken": _room["hits_taken"],
+		"damage_taken_by": _rounded(_room["damage_taken_by"]),
+		"hits_taken_by": (_room["hits_taken_by"] as Dictionary).duplicate(),
+		"self_damage": _round(_room["self_damage"]),
+		"psychosis_avg": _round(average),
+		"psychosis_peak": _round(_room["psychosis_peak"]),
+		"shots": shots,
+		"misfires": _room["misfires"],
+		"glitches": glitches,
+		"glitches_by_tier": tiers.duplicate(),
+		"clicks": _room["clicks"],
+		# Q of steps 2 and 3 of the rules 3a: a turn with no shot (the 4A dry click is `clicks`).
+		"steps": int(_room.get("steps", 0)),
+		"spins": _room["spins"],
+		"clicks_under_hammer": (_room["clicks_under_hammer"] as Array).duplicate(true),
+		"spins_under_hammer": (_room["spins_under_hammer"] as Array).duplicate(true),
+		"fire_delays_sec": (_room["fire_delays_sec"] as Array).duplicate(),
+		"drum_ready_unused_sec": _round(maxf(_ready_total - _ready_shot, 0.0)),
+		"q_presses": (_room["q_presses"] as Dictionary).duplicate(),
+		"r_presses": (_room["r_presses"] as Dictionary).duplicate(),
+		"waves": (_room["waves"] as Array).duplicate(true),
+	}.merged(_metrics.room_record())
+
+
+## A shot in the shape of the file.
+func _shot_record(shot: Dictionary) -> Dictionary:
+	var targets := (shot["targets"] as Dictionary).size()
+	var module: StringName = shot["module"]
+	var wasted := false
+	if shot["outcome"] == Drum.OUT_MODULE:
+		if TARGETED_MODULES.has(module):
+			wasted = targets == 0
+		else:
+			wasted = shot["useless_at_cast"]
+	return {
+		"t": shot["t"],
+		"wall_time": shot["wall_time"],
+		"chamber": shot["chamber"],
+		"module": String(module),
+		"outcome": String(shot["outcome"]),
+		"misfire_reason": shot["misfire_reason"],
+		"targets": targets,
+		"damage": _round(shot["damage"]),
+		"kills": shot["kills"],
+		"wasted": wasted,
+	}
+
+
+func _on_run_ended(summary: Dictionary) -> void:
+	if not _started or _finished:
+		return
+	var victory: bool = summary.get("victory", false)
+	if not victory:
+		var death := {"killer": String(summary.get("killer", "")), "attack": _last_attack}
+		death.merge(_metrics.death_record())
+		_add_event("death", death)
+	_end(OUTCOME_VICTORY if victory else OUTCOME_DEATH, summary)
+
+
+func _on_restart_requested(_run_seed: int) -> void:
+	# After a death the run is over: the restart only says whether and when it came.
+	if _finished and _result.get("outcome") == OUTCOME_DEATH and not _result.get("restarted", false):
+		_result["restarted"] = true
+		_result["restart_after_sec"] = _round(_wall_now() - _died_wall)
+		_write()
+		return
+	_finish(OUTCOME_RESTART)
+
+
+## Closes a run nobody has ended yet: a restart, a session switch, the window
+## closed, the scene gone.
+func _finish(outcome: String) -> void:
+	if not _started or _finished:
+		return
+	var summary := {}
+	if is_instance_valid(_director) and _director.get(&"run") != null and _director.has_method(&"summary"):
+		var given: Variant = _director.call(&"summary")
+		if given is Dictionary:
+			summary = given
+	_end(outcome, summary)
+
+
+func _end(outcome: String, summary: Dictionary) -> void:
+	_close_screen()
+	_close_room()
+	_result = {
+		"outcome": outcome,
+		"level": summary.get("level", _level),
+		"room": summary.get("room", _room_number),
+		"run_time_sec": _round(_clock),
+		"wall_time": _round(_wall_since_start()),
+	}
+	if summary.has("time_sec"):
+		_result["fight_time_sec"] = _round(summary["time_sec"])
+	for key: String in ["kills", "scrap", "rest_taken"]:
+		if summary.has(key):
+			_result[key] = summary[key]
+	if outcome == OUTCOME_DEATH:
+		_result["killer"] = String(summary.get("killer", ""))
+		_result["restarted"] = false
+		_died_wall = _wall_now()
+	_result.merge(_metrics.run_record())
+	_finished = true
+	_write()
+
+
+# --- what happens in a room -------------------------------------------------------
+
+## Every press of the six keys while a room goes on, also the ones the game
+## ignores (F on cooldown, Q and R without enemies or in the roulette).
+func _count_presses() -> void:
+	if _room.is_empty() or _finished:
+		return
+	var presence := "with_enemies" if is_instance_valid(_drum) and _drum.combat_active else "without_enemies"
+	for action in PRESS_ACTIONS:
+		if not Input.is_action_just_pressed(action):
+			continue
+		_room["presses"][String(action)] += 1
+		if action == &"drum_click":
+			_room["q_presses"][presence] += 1
+		elif action == &"drum_spin":
+			_room["r_presses"][presence] += 1
+
+
+## A grab that took nobody leaves the grab cooling down with nobody in the
+## hands and no refusal: that is a miss.
+func _sample_grab() -> void:
+	if not is_instance_valid(_grab) or not _grab.has_method(&"cooldown_left") or not _grab.has_method(&"is_holding"):
+		return
+	var cooldown: float = _grab.call(&"cooldown_left")
+	var holding: bool = _grab.call(&"is_holding")
+	var new_cooldown := cooldown > _grab_cooldown + 0.0001
+	if new_cooldown and not holding and not _grab_holding and _refusals_since_sample == 0:
+		_count("grab_misses")
+	_grab_cooldown = cooldown
+	_grab_holding = holding
+	_refusals_since_sample = 0
+
+
+func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
+	if _room.is_empty():
+		return
+	var source := _source(hit)
+	_room["kills"][source] += 1
+	if hit.tag == SHAFT_TAG:
+		_room["shaft_kills"][source] += 1
+	var id := enemy.get_instance_id() if is_instance_valid(enemy) else 0
+	if hit.kind == HitInfo.KIND_DRUM:
+		var index: int = _enemy_shot.get(id, _last_shot_of.get(hit.tag, -1))
+		_credit_kill(index)
+	elif hit.kind == HitInfo.KIND_MELEE and _raging():
+		_room["kills_under_rage"] += 1
+		_credit_kill(_last_shot_of.get(RAGE, -1))
+
+
+func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
+	# The fall down the shaft is the death, not damage the player dealt.
+	if _room.is_empty() or hit.tag == SHAFT_TAG:
+		return
+	_room["damage_dealt"][_source(hit)] += hit.amount
+	var id := enemy.get_instance_id() if is_instance_valid(enemy) else 0
+	if hit.kind == HitInfo.KIND_DRUM:
+		var index: int = _last_shot_of.get(hit.tag, -1)
+		if index >= 0:
+			_credit_hit(index, id, hit.amount)
+			_enemy_shot[id] = index
+	elif hit.kind == HitInfo.KIND_MELEE and _raging():
+		_credit_hit(_last_shot_of.get(RAGE, -1), id, hit.amount)
+
+
+func _on_player_hit(hit: HitInfo) -> void:
+	if _room.is_empty():
+		return
+	if hit.kind == HitInfo.KIND_GLITCH:
+		# The shock of a glitch: the player did it to himself.
+		_room["self_damage"] += hit.amount
+		return
+	_room["damage_taken"] += hit.amount
+	_room["hits_taken"] += 1
+	_last_attack = attack_of(hit)
+	var by_damage: Dictionary = _room["damage_taken_by"]
+	var by_hits: Dictionary = _room["hits_taken_by"]
+	by_damage[_last_attack] = float(by_damage.get(_last_attack, 0.0)) + hit.amount
+	by_hits[_last_attack] = int(by_hits.get(_last_attack, 0)) + 1
+
+
+## Who hit the hero and with what: "<role>_<attack>" (ATTACKS), "other" when
+## no enemy is to blame.
+static func attack_of(hit: HitInfo) -> String:
+	if ATTACK_BY_SHOOTER_TAG.has(hit.tag):
+		return ATTACK_BY_SHOOTER_TAG[hit.tag]
+	if hit.tag == Player.FALL_TAG:
+		return "fall"
+	var hazard: Variant = EnvTarget.TAGS.find_key(hit.tag)
+	if hazard != null:
+		return ATTACK_BY_HAZARD.get(hazard, ATTACK_OTHER)
+	var enemy := hit.source as Enemy if is_instance_valid(hit.source) else null
+	if enemy == null or enemy.role == &"":
+		return ATTACK_OTHER
+	var attack: String = ATTACK_BY_TAG.get(hit.tag, String(hit.tag))
+	if hit.tag == &"":
+		attack = ATTACK_BY_ROLE.get(enemy.role, String(hit.kind))
+	return "%s_%s" % [enemy.role, attack]
+
+
+## The template of the room `info` (RunDirector.room_info) is built from: its
+## layout's id without "_mirrored".
+static func template_of(info: Dictionary) -> String:
+	return String(info.get("layout", "")).trim_suffix("_mirrored")
+
+
+func _on_grab_started(_enemy: Node3D) -> void:
+	_count("grabs")
+
+
+func _on_dash_struck(hits: int) -> void:
+	_count("dash_strikes")
+	if not _room.is_empty() and hits > 0:
+		_room["dash_strike_hits"] = int(_room["dash_strike_hits"]) + hits
+
+
+func _on_grab_refused(_enemy: Node3D) -> void:
+	_refusals_since_sample += 1
+	_count("grab_refused")
+
+
+func _on_enemy_thrown(_enemy: Node3D) -> void:
+	_count("throws")
+
+
+func _on_throw_hit(_victim: Node3D, _thrown: Node3D) -> void:
+	_count("throw_hits")
+
+
+func _on_drum_fired(result: Dictionary) -> void:
+	if _room.is_empty():
+		return
+	var outcome: StringName = result.get("outcome", &"")
+	if outcome == Drum.OUT_STEP:
+		# Q of steps 2 and 3: the drum turned, nothing was fired.
+		_room["steps"] = int(_room.get("steps", 0)) + 1
+		return
+	if outcome == Drum.OUT_SKIP:
+		_room["clicks"] += 1
+		_room["clicks_under_hammer"].append(_under_hammer(result))
+		_ready_time = 0.0
+		return
+	var module: StringName = result.get("module", &"")
+	var chamber: int = result.get("chamber", -1)
+	if outcome == Drum.OUT_MISFIRE:
+		_room["misfires"] += 1
+	elif outcome == Drum.OUT_GLITCH:
+		var tier := clampi(result.get("tier", 0), 0, TIER_NAMES.size() - 1)
+		_room["glitches_by_tier"][TIER_NAMES[tier]] += 1
+	# The time the drum stood ready with enemies before this shot.
+	_room["fire_delays_sec"].append(_round(_ready_time))
+	_ready_shot += _ready_time
+	_ready_time = 0.0
+	var shots: Array = _room["shots"]
+	shots.append({
+		"t": _round(_clock),
+		"wall_time": _round(_wall_since_start()),
+		"chamber": chamber + 1,
+		"module": module,
+		"outcome": outcome,
+		"misfire_reason": misfire_reason(result),
+		"targets": {},
+		"damage": 0.0,
+		"kills": 0,
+		# Fired before the module acts: a stim at full health, a casing already full.
+		"useless_at_cast": outcome == Drum.OUT_MODULE and _useless_now(module),
+	})
+	if outcome == Drum.OUT_MODULE:
+		_last_shot_of[module] = shots.size() - 1
+
+
+func _on_drum_spun() -> void:
+	if _room.is_empty():
+		return
+	_room["spins"] += 1
+	_room["spins_under_hammer"].append(_under_hammer(_drum.last_spin if is_instance_valid(_drum) else {}))
+	_ready_time = 0.0
+
+
+func _on_wave_started(index: int, _total: int) -> void:
+	if _room.is_empty():
+		return
+	var reason: Variant = _waves.get(&"last_start_reason") if is_instance_valid(_waves) else null
+	(_room["waves"] as Array).append({
+		"index": index + 1,
+		"t": _round(_clock),
+		"wall_time": _round(_wall_since_start()),
+		"reason": str(reason) if reason is StringName or reason is String else "",
+	})
+
+
+# --- events of the run ------------------------------------------------------------
+
+func _on_door_taken(kind: StringName) -> void:
+	_entered_by = kind
+	if not CHOICE_DOORS.has(kind):
+		return
+	_add_event("door", {
+		"choice": String(kind),
+		"hp": _round(_health.hp) if is_instance_valid(_health) else 0.0,
+		"psychosis": _round(_psychosis()),
+	})
+
+
+func _on_module_dropped(pickup: Node3D) -> void:
+	var id := _module_of(pickup)
+	_drops_on_level += 1
+	_drop_numbers[id] = _drops_on_level
+	_offers.erase(id)
+	_screen_sec.erase(id)
+	_add_event("module_dropped", {"module": String(id), "number_on_level": _drops_on_level})
+
+
+func _on_install_offered(module_id: StringName) -> void:
+	_close_screen()
+	_offers[module_id] = _offers.get(module_id, 0) + 1
+	_screen_module = module_id
+	_screen_since = _wall_now()
+
+
+## The director left its install state: the screen is closed.
+func _on_director_state_changed(_state: Variant) -> void:
+	_close_screen()
+
+
+func _on_module_resolved(module_id: StringName, action: StringName, chamber: int) -> void:
+	_close_screen()
+	var fields := {
+		"module": String(module_id),
+		"action": String(action),
+		# 1..6 as in the rules; 0 when the module went into no chamber.
+		"chamber": chamber + 1 if chamber >= 0 else 0,
+		"number_on_level": _drop_numbers.get(module_id, 0),
+		"offers": _offers.get(module_id, 0),
+		"screen_sec": _round(_screen_sec.get(module_id, 0.0)),
+	}
+	if DECISIONS.has(action) and is_instance_valid(_director) and _director.has_method(&"elites_ahead"):
+		var ahead: Variant = _director.call(&"elites_ahead")
+		if ahead is int:
+			fields["elites_ahead"] = ahead
+	_add_event("module", fields)
+	_offers.erase(module_id)
+	_screen_sec.erase(module_id)
+
+
+## A knob edited in the middle of the run. A spin box sends a value per step:
+## one event per key and room keeps the last of them.
+func _on_base_changed(key: StringName, value: float) -> void:
+	if not _started or _finished:
+		return
+	if not _events.is_empty():
+		var last := _events[_events.size() - 1]
+		if last["type"] == "tuning" and last["key"] == String(key) and last["level"] == _level and last["room"] == _room_number:
+			last["value"] = _round(value)
+			last["time_sec"] = _round(_clock)
+			last["wall_time"] = _round(_wall_since_start())
+			return
+	_add_event("tuning", {"key": String(key), "value": _round(value)})
+
+
+## A key read for the first time during the run (an enemy's, when the first one
+## appears) may bring a value loaded from tuning.cfg: it was the setting from the
+## start, so it joins the header.
+func _on_key_registered(key: StringName) -> void:
+	if not _started or _finished:
+		return
+	var value := Tuning.base(key, 0.0)
+	var default := Tuning.default_of(key)
+	if is_equal_approx(value, default):
+		return
+	var changed: Array = _header["tuning_changed"]
+	for entry: Dictionary in changed:
+		if entry["key"] == String(key):
+			return
+	changed.append(_tuning_entry(key, value, default))
+	changed.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["key"] < b["key"])
+
+
+# --- pieces -----------------------------------------------------------------------
+
+## Why a shot misfired: "empty" (an empty chamber), "black_empty" (the black
+## chamber with no glitch), "tax" (a module, by the tax of the strong ones);
+## "" for a shot that did not misfire.
+static func misfire_reason(result: Dictionary) -> String:
+	if result.get("outcome", &"") != Drum.OUT_MISFIRE:
+		return ""
+	if result.get("chamber", -1) == Drum.BLACK:
+		return "black_empty"
+	if result.get("module", ModuleDb.NONE) == ModuleDb.NONE:
+		return "empty"
+	return "tax"
+
+
+## A module that would change nothing if it went off now: the stim at full
+## health, the casing with its charges full.
+func _useless_now(module: StringName) -> bool:
+	match module:
+		STIM:
+			return is_instance_valid(_health) and _health.hp >= _health.max_hp - 0.001
+		CASING:
+			if not is_instance_valid(_player) or not _player.has_method(&"get_casing"):
+				return false
+			var full := Tuning.f(&"mod/casing_hits", ModuleEffects.TUNING[&"mod/casing_hits"])
+			var charges: Variant = _player.call(&"get_casing")
+			return charges is int and charges >= roundi(full)
+	return false
+
+
+func _credit_hit(index: int, enemy_id: int, amount: float) -> void:
+	var shots: Array = _room["shots"]
+	if index < 0 or index >= shots.size():
+		return
+	var shot: Dictionary = shots[index]
+	(shot["targets"] as Dictionary)[enemy_id] = true
+	shot["damage"] += amount
+
+
+func _credit_kill(index: int) -> void:
+	var shots: Array = _room["shots"]
+	if index < 0 or index >= shots.size():
+		return
+	shots[index]["kills"] += 1
+
+
+func _raging() -> bool:
+	return is_instance_valid(_effects) and _effects.has_method(&"is_raging") and _effects.call(&"is_raging")
+
+
+## Adds the wall seconds the install screen stood open to its module.
+func _close_screen() -> void:
+	if _screen_module == &"":
+		return
+	_screen_sec[_screen_module] = _screen_sec.get(_screen_module, 0.0) + maxf(_wall_now() - _screen_since, 0.0)
+	_screen_module = &""
+
+
+func _wall_now() -> float:
+	if wall_clock.is_valid():
+		return float(wall_clock.call())
+	return Time.get_ticks_usec() / 1000000.0
+
+
+func _wall_since_start() -> float:
+	return _wall_now() - _wall_start if _started else 0.0
+
+
+func _connect_director(signal_name: StringName, handler: Callable) -> void:
+	if _director == null:
+		return
+	if _director.has_signal(signal_name):
+		_director.connect(signal_name, handler)
+	else:
+		push_warning("RunLog: the director has no signal `%s`" % signal_name)
+
+
+func _add_event(type: String, fields: Dictionary) -> void:
+	if not _started or _finished:
+		return
+	var event := {
+		"type": type, "time_sec": _round(_clock), "wall_time": _round(_wall_since_start()),
+		"level": _level, "room": _room_number,
+	}
+	event.merge(fields)
+	_events.append(event)
+
+
+func _by_attack(zero: Variant) -> Dictionary:
+	var out := {}
+	for attack in ATTACKS:
+		out[attack] = zero
+	return out
+
+
+func _rounded(values: Dictionary) -> Dictionary:
+	var out := {}
+	for key: String in values:
+		out[key] = _round(values[key])
+	return out
+
+
+func _count(key: String) -> void:
+	if not _room.is_empty():
+		_room[key] += 1
+
+
+func _source(hit: HitInfo) -> String:
+	return SOURCES.get(hit.kind, SOURCE_OTHER)
+
+
+static func _by_source() -> Dictionary:
+	return {"punch": 0, "throw": 0, "drum": 0, SOURCE_OTHER: 0}
+
+
+static func _by_tier() -> Dictionary:
+	var tiers := {}
+	for tier in TIER_NAMES:
+		tiers[tier] = 0
+	return tiers
+
+
+static func _by_presence() -> Dictionary:
+	return {"with_enemies": 0, "without_enemies": 0}
+
+
+static func _tuning_entry(key: StringName, value: float, default: float) -> Dictionary:
+	return {"key": String(key), "value": _round(value), "default": _round(default)}
+
+
+## {chamber, content, module} of what a dry click or a spin left: the chamber is 1..7.
+static func _under_hammer(info: Dictionary) -> Dictionary:
+	var chamber: int = info.get("chamber", -1)
+	return {
+		"chamber": chamber + 1,
+		"content": String(info.get("content", &"")),
+		"module": String(info.get("module", &"")),
+	}
+
+
+static func _module_of(pickup: Node3D) -> StringName:
+	if not is_instance_valid(pickup):
+		return &""
+	var id: Variant = pickup.get(&"module_id")
+	return id if id is StringName else &""
+
+
+func _psychosis() -> float:
+	return _drum.psychosis_total() if is_instance_valid(_drum) else 0.0
+
+
+static func _round(value: float) -> float:
+	return roundf(value * 100.0) / 100.0
+
+
+func _write() -> void:
+	if _path.is_empty():
+		return
+	var error := DirAccess.make_dir_recursive_absolute(_path.get_base_dir())
+	if error != OK:
+		push_warning("RunLog: cannot make %s (%s)" % [_path.get_base_dir(), error_string(error)])
+		return
+	var file := FileAccess.open(_path, FileAccess.WRITE)
+	if file == null:
+		push_warning("RunLog: cannot write %s (%s)" % [_path, error_string(FileAccess.get_open_error())])
+		return
+	var record := snapshot()
+	file.store_string(JSON.stringify(record, "\t", false))
+	file.close()
+	# The short record of the playtest (PlaytestExport): user://playtests/, or a
+	# `playtests` folder inside `directory` when one is set (tests).
+	var folder := PlaytestExport.FOLDER if directory.is_empty() else directory.path_join("playtests")
+	var playtest := folder.path_join(PlaytestExport.file_name_for(_path))
+	if not PlaytestExport.write(playtest, PlaytestExport.summary(record)):
+		push_warning("RunLog: cannot write %s" % playtest)
+
+
+## The value of a knob some other system registered; `fallback` when nobody has.
+static func _tuned(key: StringName, fallback: float) -> float:
+	return Tuning.f(key, Tuning.default_of(key)) if Tuning.has_key(key) else fallback

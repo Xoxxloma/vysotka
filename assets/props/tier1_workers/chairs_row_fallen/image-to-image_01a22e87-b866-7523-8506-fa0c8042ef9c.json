@@ -1,0 +1,16 @@
+{
+  "id": "01a22e87-b866-7523-8506-fa0c8042ef9c",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact object, shape and view unchanged. Only mute the colors: the wood becomes a dark desaturated grey-brown, the seat fabric and frame dull grey, no warm or saturated tones. Plain flat light grey background, even soft lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796076977627,
+  "started_at": 1796076977643,
+  "finished_at": 1796077000474,
+  "expires_at": 1796336200474,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e87-b866-7523-8506-fa0c8042ef9c_0.png?Expires=1796336200&Signature=UQlAY8kwZ7AUQ-Vm89e0VIDmqx17auPk9PNA7RfXsjIu3aW2gD1jGueO9qCHA4VnG0Vuc582oQZ7gcsJbuicTwptYkjPW01YR~EtDp1oK1sM73FXNf~dz51N2OFmnrySky7SHFZpUeMnXe7bnQYgv3Al~~kjoujNon5enygCQFKdzVvqW88gQSYtxIrQJGFuemeBwhxyyVR~vXTDeu~ZZfmSoJQE~HQsov0bG0LCxVvkrIVXmUR-K6XwBxB4k--hva8sHUwLTIk~b2q09N~dPT7xeIhtXvUIHxzBhrhqpI2SkTlESXlcyjCynq0fskhyoRl2wz5J9NLENrWA8OYAxg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

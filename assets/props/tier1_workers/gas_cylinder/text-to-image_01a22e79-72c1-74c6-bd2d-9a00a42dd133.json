@@ -1,0 +1,16 @@
+{
+  "id": "01a22e79-72c1-74c6-bd2d-9a00a42dd133",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A tall Soviet domestic gas cylinder from a megablock in the year 2146: steel painted dull grey-blue (not red), dented and scratched, a grey steel valve with a short rubber hose, a blank painted band with no text. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796076041232,
+  "started_at": 1796076041275,
+  "finished_at": 1796076064896,
+  "expires_at": 1796335264896,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e79-72c1-74c6-bd2d-9a00a42dd133_0.png?Expires=1796335264&Signature=YVy6sEU89xxM6gtYGXu54JdPbH~r6XHDQWf0rxi4tXj7Di~KDWXga5T-fUUVdVH-if6lq0bL~cBFFeJPnYg5DTNKnkqAAK7k4xFDlUomxCmQ08SoAioquITC7~tzDcsLFxYnVHoqrrgHX3XonyRavUQXa5Y5bamqJgRFTs5sutNjkLJcMJ5YpTCqQ-p8S9XPpoPDwSZXHb7L8BjxXjoqr5fmqyqcsO6MlA4dJmd-eY8FKkqs91FYbHGJMZLjSx4TjFH88t5gFCYJHcZ22BfA6rnSblWfREVnzMh4RtEkSXubl9rCMd8dXe~UnhLKhf-TAuFTMT5d4ZBvGg-GMiBoSg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,445 @@
+## The obstacles of a room in the look of the gutted flat (D-037). Each Rect2 of
+## the layout gets a low dark plinth of exactly its footprint, the edge the
+## bodies stop at, and on it the junk of the workers' tier: a grid of cells of
+## about CELL metres, one prop to a cell (a pair of barrels, crates stacked two
+## high), each turned to fit and no wider than its cell, chosen and turned by a
+## generator seeded with the obstacle's place: the same junk in every run.
+## The grey box of the obstacle is hidden; its body and shape stay as they are.
+##
+## The props are the copies of assets/props/tier1_workers in game/art/props,
+## their red turned grey (art bible, section 2: red is the enemies'). A prop
+## whose model does not load (a clone without Git LFS) is not used; with none,
+## the grey box stays.
+class_name ObstacleLook
+extends RefCounted
+
+const PROPS_DIR := "res://art/props"
+const MODEL_FILE := "model.glb"
+## The side of a cell the footprint is cut into, about.
+const CELL := 0.9
+## The share of its cell a prop may fill: the plinth shows round it.
+const FILL := 0.92
+## Never taller than this share of the obstacle's height.
+const MAX_HEIGHT_SHARE := 0.9
+const PLINTH_HEIGHT := 0.08
+## Darker than the floor: the footprint of the obstacle reads from above.
+const COLOR_PLINTH := Color(0.16, 0.17, 0.2)
+## Random turn of a prop off its quarter turns, degrees.
+const JITTER_DEG := 7.0
+const SEED := 1952
+## A column of the hall reaches this high (the walls' height).
+const PILLAR_HEIGHT := 3.0
+## A wall this thick at least is a block of the flats: its top a dark roof.
+const ROOF_FROM := 3.0
+const COLOR_ROOF := Color(0.035, 0.04, 0.05)
+## Things that stand on a stage filling their obstacle (the red corner's
+## tribune: alone in its 3 x 8 m it was a speck from above, the critic after the
+## run 1): the stage's height and the thing's real height on it, m.
+const STAGED: Dictionary[String, Dictionary] = {"tribune": {"stage": 0.45, "height": 1.3}}
+## Lighter than the floor's dark: from above a dark stage read as a hole.
+const COLOR_STAGE := Color(0.36, 0.31, 0.27)
+## A kitchen table takes about this much of its row.
+const TABLE_CELL := 1.25
+## Task 4: an obstacle of kind "props:<model>[,<model>...]" is those things, side
+## by side along its longer side, turned by its yaw; a few turned a little more
+## (THINGS_JITTER degrees): a pile, not a row.
+const THINGS_PREFIX := "props:"
+const THINGS_JITTER := 9.0
+## The scaffolding: poles this thick, planks at these heights.
+const SCAFFOLD_POLE := 0.07
+const SCAFFOLD_DECKS: Array[float] = [1.2, 2.4]
+const COLOR_SCAFFOLD := Color(0.42, 0.4, 0.37)
+const COLOR_PLANK := Color(0.45, 0.4, 0.33)
+## A gas cylinder this near a row puts its stove next to it.
+const GAS_BY_ROW := 1.0
+## The junk: name -> height it really has (m), how often it is chosen, how
+## many stacked (the least and the most), barrels in pairs. A prop is brought to
+## its height unless its cell is narrower: then it fits the cell. Stacks make
+## the barricade read as one: a body cannot get over it.
+const PROPS: Dictionary[String, Dictionary] = {
+	"crate_scrap": {"height": 0.6, "weight": 3, "stack": [2, 3]},
+	"cardboard_stack": {"height": 1.0, "weight": 2, "stack": [1, 2]},
+	"trash_bags": {"height": 0.7, "weight": 2, "stack": [1, 1]},
+	"stove_gas": {"height": 0.85, "weight": 1, "stack": [1, 1]},
+	"fridge_old": {"height": 1.6, "weight": 1, "stack": [1, 1]},
+	"tire_stack": {"height": 0.9, "weight": 2, "stack": [1, 2]},
+	"rubble_pile": {"height": 0.6, "weight": 1, "stack": [1, 1]},
+}
+## Props of the kitchen's rows (not in the junk): their real height.
+const ROW_PROPS: Dictionary[String, float] = {"table_communal": 0.8, "stove_gas": 0.9}
+
+## name -> PackedScene (null: not there), and the model's box as drawn.
+static var _scenes: Dictionary[String, PackedScene] = {}
+static var _bounds: Dictionary[String, AABB] = {}
+
+
+## The path of the model of prop `name`.
+static func model_path(name: String) -> String:
+	return PROPS_DIR.path_join(name).path_join(MODEL_FILE)
+
+
+## Props whose model loads, in the order of PROPS.
+static func available_props() -> PackedStringArray:
+	var out := PackedStringArray()
+	for name: String in PROPS:
+		if scene_of(name) != null:
+			out.append(name)
+	return out
+
+
+## Dresses every obstacle of `layout` in `geometry` (the room's, with its
+## Obstacle<i> bodies) under `look`. Returns how many props were placed; 0 and
+## nothing changed without the models.
+static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
+	var names := available_props()
+	if names.is_empty():
+		return 0
+	var placed := 0
+	for index in layout.obstacles.size():
+		var rect := layout.obstacles[index]
+		var body := geometry.get_node_or_null(NodePath("Obstacle%d" % index)) as Node3D
+		if body == null:
+			continue
+		var holder := Node3D.new()
+		holder.name = "Obstacle%d" % index
+		look.add_child(holder)
+		var kind := layout.obstacle_kind(index)
+		if String(kind).begins_with(THINGS_PREFIX) or kind == PlaceRooms.SCAFFOLD:
+			# Task 4: the obstacle is a thing of the place (or the scaffolding), no plinth.
+			for node in body.find_children("*", "MeshInstance3D", false, false):
+				(node as MeshInstance3D).visible = false
+			if kind == PlaceRooms.SCAFFOLD:
+				placed += _scaffold(holder, rect)
+			else:
+				placed += _things(holder, rect, String(kind).trim_prefix(THINGS_PREFIX).split(","), layout.obstacle_yaw(index), layout.obstacle_height, index)
+			continue
+		if kind == RoomTemplates.PILLAR or kind == CorridorTemplate.WALL:
+			# A column of the walls' concrete (or the corridor's wall): the grey box painted, up to the ceiling.
+			# The corridor's walls cast no shadow of the moon: one 3 m high
+			# darkened half the corridor (the lead, after 89cdedc).
+			placed += _pillar(holder, body, rect, kind != CorridorTemplate.WALL)
+			if kind == CorridorTemplate.WALL and minf(rect.size.x, rect.size.y) >= ROOF_FROM:
+				# A block of the flats, not a wall: its top is the dark of a roof,
+				# not stripes of the wall's picture (the lead, after 7da7ea0).
+				holder.add_child(_roof(rect))
+			continue
+		holder.add_child(_plinth(rect))
+		if kind == RoomTemplates.TABLE:
+			placed += _tables(holder, rect, layout.obstacle_height, layout.barrels)
+			for node in body.find_children("*", "MeshInstance3D", false, false):
+				(node as MeshInstance3D).visible = false
+			continue
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([SEED, rect.position, rect.size])
+		var columns := maxi(1, roundi(rect.size.x / CELL))
+		var rows := maxi(1, roundi(rect.size.y / CELL))
+		var cell := Vector2(rect.size.x / columns, rect.size.y / rows)
+		var top := layout.obstacle_height * MAX_HEIGHT_SHARE
+		for column in columns:
+			for row in rows:
+				var centre := rect.position + cell * Vector2(column + 0.5, row + 0.5)
+				placed += _fill(holder, names[_pick(names, rng)], centre, cell, top, rng)
+		for node in body.find_children("*", "MeshInstance3D", false, false):
+			(node as MeshInstance3D).visible = false
+	return placed
+
+
+## Puts prop `name` into the cell at `centre` (flat x, z); a pair splits the
+## cell along its longer side. Returns how many models were placed.
+static func _fill(holder: Node3D, name: String, centre: Vector2, cell: Vector2, top: float, rng: RandomNumberGenerator) -> int:
+	if PROPS[name].get("pair", false):
+		var along := Vector2(cell.x * 0.25, 0.0) if cell.x >= cell.y else Vector2(0.0, cell.y * 0.25)
+		var half := Vector2(cell.x * 0.5, cell.y) if cell.x >= cell.y else Vector2(cell.x, cell.y * 0.5)
+		return _place(holder, name, centre - along, half, top, rng) + _place(holder, name, centre + along, half, top, rng)
+	return _place(holder, name, centre, cell, top, rng)
+
+
+## One prop (a stack of them for a crate) in the cell `cell` at `centre`: as
+## large as its real height allows, but its box, turned as it stands, inside
+## FILL of the cell and the whole stack under `top`.
+static func _place(holder: Node3D, name: String, centre: Vector2, cell: Vector2, top: float, rng: RandomNumberGenerator) -> int:
+	var box := bounds_of(name)
+	var quarter := rng.randi_range(0, 3)
+	var stacks: Array = PROPS[name]["stack"]
+	var stack := rng.randi_range(int(stacks[0]), int(stacks[1]))
+	var yaws: Array[float] = []
+	for level in stack:
+		var yaw := quarter * PI * 0.5 + deg_to_rad(rng.randf_range(-JITTER_DEG, JITTER_DEG))
+		if level > 0:
+			yaw += deg_to_rad(rng.randf_range(-15.0, 15.0))
+		yaws.append(yaw)
+	var real: float = PROPS[name]["height"]
+	var scale := minf(real / maxf(box.size.y, 0.001), top / maxf(box.size.y * stack, 0.001))
+	for yaw in yaws:
+		# The footprint of the turned box on the floor's axes.
+		var width := absf(box.size.x * cos(yaw)) + absf(box.size.z * sin(yaw))
+		var depth := absf(box.size.x * sin(yaw)) + absf(box.size.z * cos(yaw))
+		scale = minf(scale, minf(cell.x * FILL / maxf(width, 0.001), cell.y * FILL / maxf(depth, 0.001)))
+	var count := 0
+	var lift := PLINTH_HEIGHT
+	for yaw in yaws:
+		var prop := scene_of(name).instantiate() as Node3D
+		if prop == null:
+			break
+		prop.scale = Vector3.ONE * scale
+		prop.rotation.y = yaw
+		# The model's box stands on the plinth, its middle over the cell's.
+		var offset := Basis(Vector3.UP, yaw) * Vector3(-box.get_center().x, 0.0, -box.get_center().z) * scale
+		prop.position = Vector3(centre.x + offset.x, lift - box.position.y * scale, centre.y + offset.z)
+		holder.add_child(prop)
+		lift += box.size.y * scale
+		count += 1
+	return count
+
+
+## A thick column: the obstacle's box painted with the walls' picture and a
+## cap of it up to PILLAR_HEIGHT; without `shadow` it casts none. Returns 1.
+static func _pillar(holder: Node3D, body: Node3D, rect: Rect2, shadow: bool = true) -> int:
+	var paint := RoomLook.wall_material()
+	var casting := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for node in body.find_children("*", "MeshInstance3D", false, false):
+		(node as MeshInstance3D).material_override = paint
+		(node as MeshInstance3D).cast_shadow = casting
+	var cap := BoxMesh.new()
+	var below := body.position.y * 2.0
+	cap.size = Vector3(rect.size.x, maxf(PILLAR_HEIGHT - below, 0.01), rect.size.y)
+	var top := MeshInstance3D.new()
+	top.name = "Column"
+	top.mesh = cap
+	top.material_override = paint
+	top.cast_shadow = casting
+	top.position = Vector3(rect.get_center().x, below + cap.size.y * 0.5, rect.get_center().y)
+	holder.add_child(top)
+	return 1
+
+
+## A row of kitchen tables with a gas stove in it, along the longer side of
+## `rect`, each no wider than the row and under `top`; the stove stands by the
+## gas cylinder (a barrel) next to the row, else in the middle. Returns the
+## props placed.
+static func _tables(holder: Node3D, rect: Rect2, top: float, barrels: PackedVector2Array) -> int:
+	var along_x := rect.size.x >= rect.size.y
+	var length := rect.size.x if along_x else rect.size.y
+	var width := rect.size.y if along_x else rect.size.x
+	var cells := maxi(1, roundi(length / TABLE_CELL))
+	var cell := length / cells
+	var stove := cells / 2
+	for at in barrels:
+		if rect.grow(GAS_BY_ROW).has_point(at):
+			var along := (at.x - rect.position.x) if along_x else (at.y - rect.position.y)
+			stove = clampi(floori(along / cell), 0, cells - 1)
+	var placed := 0
+	for i in cells:
+		var name := "stove_gas" if i == stove else "table_communal"
+		if scene_of(name) == null:
+			continue
+		var box := bounds_of(name)
+		var offset := -length * 0.5 + (float(i) + 0.5) * cell
+		var centre := rect.get_center() + (Vector2(offset, 0.0) if along_x else Vector2(0.0, offset))
+		# The tables' long side along the row.
+		var yaw := 0.0 if (box.size.x >= box.size.z) == along_x else PI * 0.5
+		var footprint := Vector2(box.size.x, box.size.z) if yaw == 0.0 else Vector2(box.size.z, box.size.x)
+		var room := Vector2(cell, width) if along_x else Vector2(width, cell)
+		var scale := minf(room.x * FILL / maxf(footprint.x, 0.001), room.y * FILL / maxf(footprint.y, 0.001))
+		scale = minf(scale, minf(ROW_PROPS[name] / maxf(box.size.y, 0.001) * 1.2, top / maxf(box.size.y, 0.001)))
+		var prop := scene_of(name).instantiate() as Node3D
+		prop.scale = Vector3.ONE * scale
+		prop.rotation.y = yaw
+		var shift := Basis(Vector3.UP, yaw) * Vector3(-box.get_center().x, 0.0, -box.get_center().z) * scale
+		prop.position = Vector3(centre.x + shift.x, PLINTH_HEIGHT - box.position.y * scale, centre.y + shift.z)
+		holder.add_child(prop)
+		placed += 1
+	return placed
+
+
+## The things `names` of an obstacle, side by side along the longer side of
+## `rect`, each fitted to its share of it and no taller than `top`, the group
+## turned by `yaw_deg` round the middle. Returns the things placed.
+static func _things(holder: Node3D, rect: Rect2, names: PackedStringArray, yaw_deg: float, top: float, index: int) -> int:
+	var along_x := rect.size.x >= rect.size.y
+	var length := rect.size.x if along_x else rect.size.y
+	var width := rect.size.y if along_x else rect.size.x
+	var cell := length / maxf(names.size(), 1.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([SEED, index, rect])
+	var group := Node3D.new()
+	group.name = "Things"
+	group.position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
+	group.rotation.y = deg_to_rad(-yaw_deg)
+	holder.add_child(group)
+	var stage := 0.0
+	if names.size() == 1 and STAGED.has(names[0]):
+		stage = float(STAGED[names[0]]["stage"])
+		top = float(STAGED[names[0]]["height"])
+		holder.add_child(_stage(rect, stage))
+	var placed := 0
+	for i in names.size():
+		var name := names[i]
+		if scene_of(name) == null:
+			continue
+		var box := bounds_of(name)
+		var offset := -length * 0.5 + (float(i) + 0.5) * cell
+		var centre := Vector2(offset, 0.0) if along_x else Vector2(0.0, offset)
+		var yaw := 0.0 if (box.size.x >= box.size.z) == along_x else PI * 0.5
+		var footprint := Vector2(box.size.x, box.size.z) if yaw == 0.0 else Vector2(box.size.z, box.size.x)
+		var room := Vector2(cell, width) if along_x else Vector2(width, cell)
+		var scale := minf(room.x * FILL / maxf(footprint.x, 0.001), room.y * FILL / maxf(footprint.y, 0.001))
+		scale = minf(scale, top / maxf(box.size.y, 0.001))
+		if names.size() > 1:
+			yaw += deg_to_rad(rng.randf_range(-THINGS_JITTER, THINGS_JITTER))
+		var prop := scene_of(name).instantiate() as Node3D
+		prop.scale = Vector3.ONE * scale
+		prop.rotation.y = yaw
+		var shift := Basis(Vector3.UP, yaw) * Vector3(-box.get_center().x, 0.0, -box.get_center().z) * scale
+		prop.position = Vector3(centre.x + shift.x, stage - box.position.y * scale, centre.y + shift.z)
+		group.add_child(prop)
+		placed += 1
+	return placed
+
+
+## The stage under a staged thing: its obstacle's whole floor, `height` high
+## (in the holder's frame, as the rect: not turned with the things).
+static func _stage(rect: Rect2, height: float) -> MeshInstance3D:
+	var slab := BoxMesh.new()
+	slab.size = Vector3(rect.size.x * FILL, height, rect.size.y * FILL)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = COLOR_STAGE
+	material.roughness = 0.8
+	slab.material = material
+	var stage := MeshInstance3D.new()
+	stage.name = "Stage"
+	stage.mesh = slab
+	stage.position = Vector3(rect.get_center().x, height * 0.5, rect.get_center().y)
+	return stage
+
+
+## The scaffolding of the brigade: poles at its corners and every 2 m, planks
+## at SCAFFOLD_DECKS, a diagonal brace. Returns 1.
+static func _scaffold(holder: Node3D, rect: Rect2) -> int:
+	var pole_material := StandardMaterial3D.new()
+	pole_material.albedo_color = COLOR_SCAFFOLD
+	pole_material.metallic = 0.5
+	pole_material.roughness = 0.5
+	var plank_material := StandardMaterial3D.new()
+	plank_material.albedo_color = COLOR_PLANK
+	plank_material.roughness = 0.9
+	var top := SCAFFOLD_DECKS[SCAFFOLD_DECKS.size() - 1] + 0.9
+	var bays := maxi(1, roundi(rect.size.x / 2.0))
+	for i in bays + 1:
+		var x := rect.position.x + rect.size.x * float(i) / bays
+		for y: float in [rect.position.y + 0.1, rect.end.y - 0.1]:
+			var pole := CylinderMesh.new()
+			pole.top_radius = SCAFFOLD_POLE
+			pole.bottom_radius = SCAFFOLD_POLE
+			pole.height = top
+			pole.material = pole_material
+			var mesh := MeshInstance3D.new()
+			mesh.mesh = pole
+			mesh.position = Vector3(x, top * 0.5, y)
+			holder.add_child(mesh)
+	for height in SCAFFOLD_DECKS:
+		var plank := BoxMesh.new()
+		plank.size = Vector3(rect.size.x, 0.05, rect.size.y - 0.1)
+		plank.material = plank_material
+		var deck := MeshInstance3D.new()
+		deck.mesh = plank
+		deck.position = Vector3(rect.get_center().x, height, rect.get_center().y)
+		holder.add_child(deck)
+	var brace := CylinderMesh.new()
+	brace.top_radius = SCAFFOLD_POLE * 0.7
+	brace.bottom_radius = SCAFFOLD_POLE * 0.7
+	brace.height = Vector2(rect.size.x, SCAFFOLD_DECKS[0]).length()
+	brace.material = pole_material
+	var diagonal := MeshInstance3D.new()
+	diagonal.mesh = brace
+	diagonal.position = Vector3(rect.get_center().x, SCAFFOLD_DECKS[0] * 0.5, rect.end.y - 0.1)
+	diagonal.rotation.z = atan2(rect.size.x, SCAFFOLD_DECKS[0])
+	holder.add_child(diagonal)
+	return 1
+
+
+## The dark flat top of a block of the flats, over its column.
+static func _roof(rect: Rect2) -> MeshInstance3D:
+	var dark := StandardMaterial3D.new()
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dark.albedo_color = COLOR_ROOF
+	var plane := PlaneMesh.new()
+	plane.size = rect.size
+	plane.material = dark
+	var roof := MeshInstance3D.new()
+	roof.name = "Roof"
+	roof.mesh = plane
+	roof.position = Vector3(rect.get_center().x, PILLAR_HEIGHT + 0.01, rect.get_center().y)
+	roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return roof
+
+
+static func _plinth(rect: Rect2) -> MeshInstance3D:
+	var slab := BoxMesh.new()
+	slab.size = Vector3(rect.size.x, PLINTH_HEIGHT, rect.size.y)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = COLOR_PLINTH
+	material.roughness = 0.9
+	slab.material = material
+	var plinth := MeshInstance3D.new()
+	plinth.name = "Plinth"
+	plinth.mesh = slab
+	plinth.position = Vector3(rect.get_center().x, PLINTH_HEIGHT * 0.5, rect.get_center().y)
+	return plinth
+
+
+## An index of `names` drawn by their weights.
+static func _pick(names: PackedStringArray, rng: RandomNumberGenerator) -> int:
+	var total := 0
+	for name in names:
+		total += int(PROPS[name]["weight"])
+	var roll := rng.randi_range(1, total)
+	for index in names.size():
+		roll -= int(PROPS[names[index]]["weight"])
+		if roll <= 0:
+			return index
+	return names.size() - 1
+
+
+## The scene of prop `name`, loaded once; null when the model is not there.
+static func scene_of(name: String) -> PackedScene:
+	if _scenes.has(name):
+		return _scenes[name]
+	var scene: PackedScene = null
+	var path := model_path(name)
+	if ResourceLoader.exists(path):
+		scene = load(path) as PackedScene
+	_scenes[name] = scene
+	if scene != null:
+		_bounds[name] = _measure(scene)
+	return scene
+
+
+## The box of prop `name` as it is drawn, in the space of its root (the model
+## must load: scene_of() is not null).
+static func bounds_of(name: String) -> AABB:
+	scene_of(name)
+	return _bounds.get(name, AABB(Vector3(-0.5, 0.0, -0.5), Vector3.ONE))
+
+
+## The box of every mesh of `scene` as it is drawn, in the space of its root.
+static func _measure(scene: PackedScene) -> AABB:
+	var root := scene.instantiate() as Node3D
+	var box := AABB()
+	var first := true
+	if root != null:
+		for node in root.find_children("*", "MeshInstance3D", true, false):
+			var mesh := node as MeshInstance3D
+			var transform := Transform3D.IDENTITY
+			var at: Node = mesh
+			while at != null and at != root:
+				if at is Node3D:
+					transform = (at as Node3D).transform * transform
+				at = at.get_parent()
+			var drawn := transform * mesh.get_aabb()
+			box = drawn if first else box.merge(drawn)
+			first = false
+		root.free()
+	if first:
+		box = AABB(Vector3(-0.5, 0.0, -0.5), Vector3.ONE)
+	return box

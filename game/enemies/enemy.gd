@@ -1,20 +1,18 @@
 ## Base of every enemy: body layers, Health + Hurtbox children, spawn mark,
 ## target and route following, separation, knockback, hit flash and the global Events.
+## It also owns what the player can do to any enemy: stun, enrage, being held,
+## thrown and falling down the lift shaft.
 ##
 ## Wave spawner contract:
 ##     enemy.setup(player, arena.nav)   # before add_child
+##     enemy.make_elite()               # optional, before add_child
 ##     parent.add_child(enemy)
 ##     enemy.spawn_in(seconds)          # optional: floor mark, inactive and invulnerable
-## or, for an enemy that waits at its post:
-##     enemy.spawn_dormant()            # instead of spawn_in(): stands still, can be hurt
-##     enemy.wake(seconds)              # later: alert mark, then normal behaviour
-## and, right after either, for the one that carries an implant:
-##     enemy.make_carrier(room_rect)    # marked, tougher, never leaves its room
 ##
-## Subclasses steer by setting `move_velocity` in _tick() (walk_to() / stop()),
-## list their Tuning keys in _tuning(), react to hits in _on_hit_taken() and
-## change what death does in _die(). A subclass that overrides _ready() or
-## _physics_process() must call super.
+## Subclasses set `role` in _init(), steer by setting `move_velocity` in _tick()
+## (walk_to() / stop()), list their Tuning keys in _tuning(), react to hits in
+## _on_hit_taken(), drop an attack in _interrupt() and change what death does in
+## _die(). A subclass that overrides _ready() or _physics_process() must call super.
 class_name Enemy
 extends CharacterBody3D
 
@@ -34,10 +32,10 @@ const REPATH_DISTANCE := 1.0
 ## All enemies together search this many metres of route (straight, from the
 ## enemy to its goal) in one physics tick; the first search of a tick is always
 ## allowed. Whoever did not get a turn keeps its old route and asks again next
-## tick, so a floor that wakes at once gets its routes over several ticks.
+## tick, so a wave that appears at once gets its routes over several ticks.
 const SEARCH_METRES_PER_TICK := 40.0
-## An enemy that stands in the way of a route (a sleeper at its post, one that
-## waits or winds up) is walked round, not pushed against: the route grid knows
+## An enemy that stands in the way of a route (one that waits or winds up)
+## is walked round, not pushed against: the route grid knows
 ## walls only. Others are looked for this far ahead of the two bodies touching...
 const STEER_AHEAD := 1.2
 ## ...and passed with this much room to spare.
@@ -48,8 +46,8 @@ const STEER_OFF := 0.2
 const STEER_HEADWAY := 0.25
 ## Nobody further ahead than this can be in the way, whatever the two radii are.
 const STEER_REACH := 4.0
-## Both sides tried this many times and still no way round (a sleeper in a gap
-## the body only just fits): the enemy squeezes through. Until it is clear of
+## Both sides tried this many times and still no way round (somebody stands in
+## a gap the body only just fits): the enemy squeezes through. Until it is clear of
 ## other enemies its body neither stops at them nor shoves them. Never through
 ## walls or the player.
 const STEER_TRIES := 2
@@ -66,48 +64,73 @@ const MAX_ATTACK_TARGETS := 8
 const BLAST_SEGMENTS := 96
 ## A traced blast ends this far before the wall, so its drawing stays on the floor.
 const BLAST_WALL_GAP := 0.03
-const SPAWN_MARK_COLOR := Color(0.6, 0.95, 1.0, 0.6)
+## The mark of an enemy about to appear: red, a danger coming.
+const SPAWN_MARK_COLOR := Color(Palette.DANGER, 0.5)
 const SPAWN_START_SCALE := 0.05
 const SPAWN_MARK_MARGIN := 0.25
-## White "!" above the head: unlike the spawn mark and the attack telegraphs it
-## is not on the floor and has no colour of its own.
-const ALERT_MARK_COLOR := Color(1.0, 1.0, 1.0)
-const ALERT_MARK_GAP := 0.95
-const ALERT_MARK_POP_SEC := 0.12
-const ALERT_MARK_POP_SCALE := 1.7
-## How far a dormant body's colour goes towards DORMANT_COLOR.
-const DORMANT_FADE := 0.8
-const DORMANT_COLOR := Color(0.2, 0.21, 0.26)
-const DORMANT_GLOW := 0.12
-const WAKE_EPSILON := 0.00001
-## Every living carrier of an implant is in this group.
-const CARRIER_GROUP := &"carriers"
-## Blue means an implant: the carrier and the case it leaves.
-const CARRIER_COLOR := Color(0.1, 0.9, 1.0)
-const CARRIER_RING_MARGIN := 0.3
-const CARRIER_RING_WIDTH := 0.1
-const CARRIER_BEACON_GAP := 0.4
-const CARRIER_BEACON_SPIN := 3.0
-## A carrier's body stays this far inside the edge of its room, plus its radius.
-const HOME_MARGIN := 0.1
-## How fast a carrier that ended up outside its room goes back in, m/s.
-const HOME_RETURN_SPEED := 4.0
-## A carrier that cannot reach its target from the room waits out of the
-## target's sight. Places to wait are tried on a grid of this step...
-const COVER_STEP := 1.0
-## ...and chosen again this often, or when the target moved REPATH_DISTANCE.
-const COVER_SEC := 0.4
-## Once it has come out to strike, it stays out until the target is this much
-## further than its reach: no dithering at the edge of the reach.
-const STRIKE_SLACK := 1.0
+## Coming in by a way in (enter_from()): how far it walks in, and how high a
+## vent is that it drops from.
+const ENTRY_WALK := 1.2
+const ENTRY_VENT_HEIGHT := 2.0
 ## Clearance added to the body radius when a wider route grid is requested.
 const NAV_MARGIN := 0.05
+## Every enemy's body stands on the floor of the room (Player.FLOOR_Y): nothing
+## lifts it (a drop from a vent is the look's, not the body's).
+const FLOOR_Y := 0.0
+## Two bodies with one centre are parted by the physics along their axis: straight
+## up (Q-12). One of them is first moved this far across the floor, by its id.
+const UNSTACK_STEP := 0.02
+const UNSTACK_DISTANCE := 0.005
+## A spread round a way in that enter_from() keeps (across the way, not into the wall).
+const ENTRY_SPREAD_MAX := 1.5
+const BODY_MASK := Layers.WORLD | Layers.PLAYER_BODY | Layers.ENEMY_BODY | Layers.RAIL
+## HitInfo.tag of the hit that kills an enemy fallen down the lift shaft.
+const SHAFT_TAG := &"shaft"
+## The tag of the blow of a wall an enemy was knocked into (rules §2.15).
+const WALL_TAG := &"wall"
+## Kinds of the player's blows: a wall slam they cause is the player's damage too.
+const PLAYER_KINDS: Array[StringName] = [HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM]
+## The room is found by this group (Arena.GROUP) to ask it where the shaft is.
+const ARENA_GROUP := &"arena"
+## How far in front of the holder a held enemy hangs.
+const HOLD_DISTANCE := 1.1
+## A thrown enemy strikes those whose body comes this close to its own.
+const THROW_HIT_MARGIN := 0.25
+## The colour of an elite: nothing else in the game is gold.
+const ELITE_COLOR := Palette.ELITE
+## Said in red above a brute the grab cannot take: a danger, in the interface's red.
+const REFUSAL_TEXT := "НЕ ВЗЯТЬ"
+const REFUSAL_SEC := 0.8
+## The kind of the caption of an elite: ShotCaption writes it in gold.
+const CAPTION_ELITE := &"elite"
 ## Keys every enemy uses. The only place their defaults live.
 const BASE_TUNING: Dictionary[StringName, float] = {
 	&"enemy/knockback_friction": 30.0,
 	&"enemy/separation_radius": 1.3,
 	&"enemy/separation_speed": 3.0,
-	&"carrier/hp_scale": 2.0,
+	## A glitch of the drum enrages every enemy: walking speed and pauses after attacks.
+	&"glitch/enrage_speed": 1.5,
+	&"glitch/enrage_recovery": 0.6,
+	&"throw/damage": 25.0,
+	&"throw/distance": 6.0,
+	&"throw/speed": 18.0,
+	&"throw/hit_knockback": 8.0,
+	&"throw/knockdown": 1.0,
+	## Task 2, A2.1 (rules §2.10): every enemy a thrown one flies into lies this long.
+	&"throw/hit_knockdown": 1.0,
+	## Knocked back at least this fast, an enemy goes over the edge of the shaft.
+	&"shaft/min_speed": 6.0,
+	## Knocked into a wall or an obstacle at least this fast (times the enemy's
+	## knockback scale: 1.5 m/s for the brute), an enemy takes the wall's blow and
+	## is stunned, once a push (rules §2.15).
+	&"enemy/wall_slam_speed": 6.0,
+	&"enemy/wall_slam_damage": 15.0,
+	&"enemy/wall_slam_stun": 0.6,
+	## 1: on the Bottom the blows of the brute (and later the kamikaze's blast and the
+	## thrower's fire) hurt and push enemies as they do the player (rules §7.4).
+	&"enemy/friendly_fire": 1.0,
+	&"elite/hp_scale": 2.0,
+	&"elite/size_scale": 1.15,
 }
 
 ## Mesh that flashes white when the enemy takes damage. Optional.
@@ -119,20 +142,22 @@ const BASE_TUNING: Dictionary[StringName, float] = {
 ## Shown on the death screen as the killer's name.
 @export var display_name: String = ""
 
+## What kind of enemy this is: &"creep", &"brute" (later &"support"). Loot and the
+## run log read it. Set by the subclass in _init().
+var role: StringName = &""
+## Set by make_elite() before the enemy enters the tree.
+var is_elite: bool = false
+
 ## Velocity the AI wants this tick (XZ only). Separation and knockback are added on top.
 var move_velocity: Vector3 = Vector3.ZERO
 ## Multiplier of every incoming knockback.
 var knockback_scale: float = 1.0
 ## False while the enemy must stay exactly where it is (attack states).
 var separation_enabled: bool = true
-## True: the enemy slips through other enemies and they through it. Its body is
-## on no layer and does not scan `enemy_body`; separation leaves it out both
-## ways. Walls and the player still stop it. Set before _ready().
-var slips_through: bool = false
 var target: Node3D
 ## Route grid for this body's radius.
 var nav: RoomNav
-## The room's grid as it was passed to setup(): what summoned enemies get.
+## The room's grid as it was passed to setup(): the bounds its telegraphs are cut to.
 var room_nav: RoomNav
 ## Flat unit vector the enemy looks along.
 var facing: Vector3 = Vector3.FORWARD
@@ -146,18 +171,37 @@ var _normal_material: Material
 var _spawn_left: float = 0.0
 var _spawn_total: float = 0.0
 var _spawn_mark: MeshInstance3D
-var _dormant: bool = false
-var _wake_left: float = 0.0
-var _wake_total: float = 0.0
-var _alert_mark: Label3D
-## What the body looks like awake, kept while the dormant look is on.
-var _awake_material: Material
-## Parts of `visual` hidden while dormant (visor and the like).
-var _dormant_hidden: Array[GeometryInstance3D] = []
+var _entering: bool = false
+var _entry_velocity: Vector3 = Vector3.ZERO
+var _entry_drop: float = 0.0
 var _path: PackedVector3Array = PackedVector3Array()
 var _path_index: int = 0
 var _path_goal: Vector3 = Vector3.INF
 var _repath_left: float = 0.0
+var _stun_left: float = 0.0
+var _enrage_left: float = 0.0
+## Who holds this enemy in the air (the player's Grab); null when nobody does.
+var _holder: Node3D
+var _thrown: bool = false
+var _throw_direction: Vector3 = Vector3.FORWARD
+## Metres of the flight that are left.
+var _throw_left: float = 0.0
+## Instance ids of the enemies this flight has already struck.
+var _throw_struck: Dictionary[int, bool] = {}
+var _thrower: Node
+## The kind and the source of the player's last hit: what a fall down the shaft is blamed on.
+var _last_kind: StringName = HitInfo.KIND_MELEE
+var _last_source: Node
+var _fallen: bool = false
+## The push being taken has already slammed the enemy into a wall: one slam a push.
+var _slam_spent: bool = false
+## The kind and the source of the hit that pushed the enemy last: its wall slam is theirs.
+var _push_kind: StringName = HitInfo.KIND_AREA
+var _push_source: Node
+var _arena: Node
+var _visual_scale: float = 1.0
+var _refusal: Label3D
+var _refusal_left: float = 0.0
 
 ## Which side a standing enemy is being passed on: -1 left, 1 right, 0 nobody is in the way.
 var _steer_side: float = 0.0
@@ -172,28 +216,11 @@ var _squeezing: bool = false
 
 static var _search_tick: int = -1
 static var _search_metres: float = 0.0
-var _carrier: bool = false
-var _carrier_mark: Node3D
-var _carrier_beacon: Node3D
-## The room a carrier keeps to (x = world X, y = world Z). No area: it has none.
-var _home: Rect2 = Rect2()
-## Where a carrier waits out of sight, the target position it was chosen for
-## and the time until it is chosen again.
-var _cover: Vector3 = Vector3.ZERO
-var _cover_from: Vector3 = Vector3.INF
-var _cover_left: float = 0.0
-## True while a carrier stands at the edge of its room to strike a target outside.
-var _striking_out: bool = false
-
 
 func _ready() -> void:
 	add_to_group(GROUP)
-	if slips_through:
-		collision_layer = 0
-		collision_mask = Layers.WORLD | Layers.PLAYER_BODY
-	else:
-		collision_layer = Layers.ENEMY_BODY
-		collision_mask = Layers.WORLD | Layers.PLAYER_BODY | Layers.ENEMY_BODY
+	collision_layer = Layers.ENEMY_BODY
+	collision_mask = BODY_MASK
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	for key: StringName in BASE_TUNING:
 		tune(key)
@@ -223,39 +250,62 @@ func _ready() -> void:
 	_flash_material.albedo_color = Color.WHITE
 	if flash_mesh != null:
 		_normal_material = flash_mesh.material_override
+	if is_elite:
+		_apply_elite()
 
 
 func _physics_process(delta: float) -> void:
-	if _carrier_beacon != null:
-		_carrier_beacon.rotate_y(CARRIER_BEACON_SPIN * delta)
 	if _spawn_left > 0.0:
 		_spawn_left -= delta
+		if _entering and _entry_velocity != Vector3.ZERO:
+			velocity = _entry_velocity
+			_unstack()
+			move_and_slide()
+			_keep_on_floor()
 		if _spawn_left <= 0.0:
 			_finish_spawn()
 		else:
 			_show_spawn_progress()
 		return
-	var standing := _dormant or _wake_left > 0.0
-	if standing:
-		_stand(delta)
+	_enrage_left = maxf(_enrage_left - delta, 0.0)
+	_tick_marks(delta)
+	if _holder != null:
+		_follow_holder()
+		return
+	if _thrown:
+		_fly(delta)
+		return
+	if _stun_left > 0.0:
+		_stun_left = maxf(_stun_left - delta, 0.0)
+		stop()
 	else:
 		_tick(delta)
 	var total := move_velocity + _knockback
-	# Dormant enemies keep their posts: neighbours do not push them around.
-	if separation_enabled and not standing and not slips_through:
+	if separation_enabled:
 		total += _separation()
-	if _home.has_area() and not standing:
-		total = _held_at_home(total, delta)
+	# The edge of the shaft holds whoever walks; a body knocked back hard goes over it.
+	var flung := _knockback.length() >= tune(&"shaft/min_speed")
+	if flung:
+		collision_mask &= ~Layers.RAIL
+	else:
+		collision_mask |= Layers.RAIL
 	velocity = Vector3(total.x, 0.0, total.z)
-	# A sleeper nobody struck does not move at all: move_and_slide() would also
-	# push it out of whoever leans on it, a little every tick, off its post.
-	if not (_dormant and velocity == Vector3.ZERO):
-		move_and_slide()
+	var pushed := _knockback
+	_unstack()
+	move_and_slide()
+	_keep_on_floor()
+	# Flung into a switchboard or a pipe, it is out before it slams the wall (rules §2.17).
+	if flung and _env_take():
+		return
+	if not _slam_spent:
+		_check_wall_slam(pushed)
 	_knockback = _knockback.move_toward(Vector3.ZERO, tune(&"enemy/knockback_friction") * delta)
-	if _flash_left > 0.0:
-		_flash_left -= delta
-		if _flash_left <= 0.0:
-			_end_flash()
+	if flung and _over_shaft():
+		_fall()
+	elif flung and _over_hatch():
+		_fall(EnvTarget.TAGS[EnvTarget.KIND_HATCH], EnvTarget.KIND_HATCH)
+	elif flung and _over_drop():
+		_fall(EnvTarget.TAGS[EnvTarget.KIND_EDGE], EnvTarget.KIND_EDGE)
 
 
 # --- spawner contract --------------------------------------------------------
@@ -268,6 +318,37 @@ func setup(p_target: Node3D, p_nav: RoomNav) -> void:
 	nav = p_nav
 	if p_nav != null and body_radius + NAV_MARGIN > p_nav.agent_radius:
 		nav = p_nav.with_radius(body_radius + NAV_MARGIN)
+
+
+## Instead of spawn_in() (rules §8, A4): the enemy comes in by the way `entry`
+## (Arena.entry_points()): it stands at its `at` and walks ENTRY_WALK along its
+## `inward` for `seconds`, no actions and no damage taken, with no mark on the
+## floor; from a vent it drops from ENTRY_VENT_HEIGHT.
+func enter_from(entry: Dictionary, seconds: float) -> void:
+	if health == null or seconds <= 0.0:
+		return
+	var at: Vector3 = entry.get("at", global_position)
+	var inward: Vector3 = entry.get("inward", Vector3.ZERO)
+	# The spread the spawner gave round the way is kept, across the way only (Q-12).
+	var spread := flat(global_position) - flat(at)
+	var into := flat(inward).normalized()
+	spread -= into * spread.dot(into)
+	if spread.length() > ENTRY_SPREAD_MAX:
+		spread = Vector3.ZERO
+	global_position = Vector3(at.x + spread.x, FLOOR_Y, at.z + spread.z)
+	_spawn_total = seconds
+	_spawn_left = seconds
+	health.invulnerable = true
+	_entry_velocity = flat(inward).normalized() * (ENTRY_WALK / seconds) if inward.length_squared() > 0.0001 else Vector3.ZERO
+	_entry_drop = ENTRY_VENT_HEIGHT if entry.get("kind", &"") == &"vent" else 0.0
+	_entering = true
+	face(inward)
+	_show_spawn_progress()
+
+
+## True while it comes in by a way in.
+func is_entering() -> bool:
+	return _entering
 
 
 ## Call right after add_child(): a mark on the floor, no actions and no damage
@@ -297,97 +378,162 @@ func spawn_in(duration: float) -> void:
 	_show_spawn_progress()
 
 
-## Call right after add_child() instead of spawn_in(): the enemy stands at its
-## post, dimmed, and does nothing. It can be hurt, pushed and killed as usual
-## and does not wake from that on its own.
-func spawn_dormant() -> void:
-	if health == null or _dormant:
-		return
-	_dormant = true
-	_wake_left = 0.0
-	_drop_alert_mark()
-	stop()
-	_set_dormant_look(true)
-
-
-## Alert mark for `delay_sec`, then the enemy acts. It turns to the target at
-## once and can be hurt during the mark. Does nothing when not dormant.
-func wake(delay_sec: float) -> void:
-	if not _dormant:
-		return
-	_dormant = false
-	_set_dormant_look(false)
-	if has_live_target():
-		face(direction_to_target())
-	if delay_sec <= 0.0:
-		return
-	_wake_total = delay_sec
-	_wake_left = delay_sec
-	_alert_mark = Label3D.new()
-	_alert_mark.name = "AlertMark"
-	_alert_mark.text = "!"
-	_alert_mark.font_size = 96
-	_alert_mark.outline_size = 24
-	_alert_mark.pixel_size = 0.012
-	_alert_mark.modulate = ALERT_MARK_COLOR
-	_alert_mark.outline_modulate = Color.BLACK
-	_alert_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_alert_mark.no_depth_test = true
-	# Above the beacon of a carrier.
-	var lift := CARRIER_BEACON_GAP if _carrier else 0.0
-	_alert_mark.position = Vector3(0.0, _body_height() + ALERT_MARK_GAP + lift, 0.0)
-	_alert_mark.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	add_child(_alert_mark)
-	_show_wake_progress()
-
-
-## True from spawn_dormant() until wake() is called.
-func is_dormant() -> bool:
-	return _dormant
-
-
-## Alive and acting: not in its spawn mark, not dormant, not in its alert mark.
+## Alive and acting: past its spawn mark.
 func is_active() -> bool:
-	return _takes_space() and not _dormant and _wake_left <= 0.0
+	return _takes_space()
 
 
-## Call right after spawn_in() or spawn_dormant(): this enemy carries an implant.
-## It gets a blue ring under its feet and a blue beacon above its head, both
-## seen on a dormant body too, `carrier/hp_scale` times the hit points, joins
-## CARRIER_GROUP and announces its death with Events.carrier_died.
-##
-## `home` is its room in the world (x = X, y = Z). A carrier is the master of
-## the flat, not a hunter: it never leaves that rectangle. With the target
-## outside, a carrier that can reach it from the room (it shoots, or the target
-## stands in the doorway) comes to the point of the room nearest to the target
-## and fights from there; one that cannot waits beside the door, out of the
-## target's sight, and so out of its line of fire. Without an area the carrier
-## goes wherever its kind goes.
-func make_carrier(home: Rect2 = Rect2()) -> void:
-	if _carrier or health == null or health.is_dead():
+## Call before add_child(): this enemy is an elite. Its hit points are multiplied
+## by `elite/hp_scale`, its body is gold, bigger by `elite/size_scale` and carries a
+## glowing augmentation; entering the tree it announces itself (Events.elite_spawned).
+func make_elite() -> void:
+	is_elite = true
+
+
+# --- what the player does to an enemy ------------------------------------------
+
+## For `seconds` the enemy does not move and does not attack; an attack that has
+## begun is dropped. A second call keeps the longer time. Nothing happens to an
+## enemy that is held, thrown or under its spawn mark.
+func stun(seconds: float) -> void:
+	if seconds <= 0.0 or health == null or health.is_dead():
 		return
-	_carrier = true
-	_home = home
-	add_to_group(CARRIER_GROUP)
-	health.set_max_hp(health.max_hp * tune(&"carrier/hp_scale"))
-	_build_carrier_mark()
+	if _holder != null or _thrown or _spawn_left > 0.0:
+		return
+	_stun_left = maxf(_stun_left, seconds)
+	_interrupt()
+	stop()
 
 
-func is_carrier() -> bool:
-	return _carrier
+func is_stunned() -> bool:
+	return _stun_left > 0.0
 
 
-## True for a carrier with a room when `point` is outside that room.
-func is_outside_home(point: Vector3) -> bool:
-	return _home.has_area() and not _home.has_point(Vector2(point.x, point.z))
+## For `seconds` the enemy walks `glitch/enrage_speed` times faster and rests
+## `glitch/enrage_recovery` of the usual time after an attack. A second call keeps
+## the longer time.
+func enrage(seconds: float) -> void:
+	if seconds > 0.0:
+		_enrage_left = maxf(_enrage_left, seconds)
+
+
+func is_enraged() -> bool:
+	return _enrage_left > 0.0
+
+
+## Multiplier of the walking speed: more than 1 while enraged.
+func pace() -> float:
+	return tune(&"glitch/enrage_speed") if is_enraged() else 1.0
+
+
+## Multiplier of the pause after an attack: less than 1 while enraged.
+func rest_scale() -> float:
+	return tune(&"glitch/enrage_recovery") if is_enraged() else 1.0
+
+
+## True when the player's grab can take this enemy now.
+func can_be_grabbed() -> bool:
+	return _takes_space() and _holder == null and not _thrown
+
+
+## The enemy hangs in front of `holder` (along its -Z) until release() or
+## throw_along(). It does not act, is not pushed and is not stunned; hits still
+## damage it. A holder with attacker() names who is blamed for the throw.
+func grab(holder: Node3D) -> void:
+	if holder == null or not can_be_grabbed():
+		return
+	_holder = holder
+	_stun_left = 0.0
+	_knockback = Vector3.ZERO
+	_interrupt()
+	stop()
+	collision_layer = 0
+	collision_mask = 0
+	_follow_holder()
+
+
+## Let go: the enemy stands where it is and acts at once.
+func release() -> void:
+	if _holder == null:
+		return
+	_holder = null
+	_restore_body()
+
+
+## The enemy flies along `direction` for `throw/distance` at `throw/speed`, or
+## to a wall. It passes through other enemies and strikes each once; one that
+## stops_thrown() ends the flight. Over the lift shaft it falls. At the end it
+## takes `throw/damage` and lies stunned for `throw/knockdown`.
+func throw_along(direction: Vector3) -> void:
+	if health == null or health.is_dead() or _spawn_left > 0.0:
+		return
+	var along := flat(direction)
+	_thrower = target
+	if is_instance_valid(_holder) and _holder.has_method(&"attacker"):
+		_thrower = _holder.call(&"attacker")
+	_holder = null
+	_thrown = true
+	_throw_direction = along.normalized() if along.length_squared() > 0.0001 else facing
+	_throw_left = tune(&"throw/distance")
+	_throw_struck.clear()
+	_last_kind = HitInfo.KIND_THROW
+	_last_source = _thrower
+	_stun_left = 0.0
+	_knockback = Vector3.ZERO
+	_interrupt()
+	stop()
+	# In the air nothing but a wall stops it.
+	collision_layer = 0
+	collision_mask = Layers.WORLD
+	face(_throw_direction)
+
+
+func is_held() -> bool:
+	return _holder != null
+
+
+func is_thrown() -> bool:
+	return _thrown
+
+
+## A thrown enemy that flies into this one stops at it.
+func stops_thrown() -> bool:
+	return false
+
+
+## The grab was refused: says so above the head for a moment.
+func refuse_grab() -> void:
+	if _refusal == null:
+		_refusal = Label3D.new()
+		_refusal.name = "Refusal"
+		_refusal.text = REFUSAL_TEXT
+		_refusal.font_size = 64
+		_refusal.outline_size = 16
+		_refusal.pixel_size = 0.008
+		_refusal.modulate = Palette.DANGER
+		_refusal.outline_modulate = Color.BLACK
+		_refusal.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_refusal.no_depth_test = true
+		_refusal.position = Vector3(0.0, 3.0, 0.0)
+		_refusal.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		add_child(_refusal)
+	_refusal.visible = true
+	_refusal_left = REFUSAL_SEC
 
 
 # --- shared behaviour --------------------------------------------------------
 
 ## Adds a push in m/s (flattened to XZ, scaled by the enemy's knockback scale)
-## that fades with `enemy/knockback_friction`.
+## that fades with `enemy/knockback_friction`. A held or thrown enemy is not pushed.
+## A new push may slam the enemy into a wall again (rules §2.15).
 func apply_knockback(impulse: Vector3) -> void:
-	_knockback += Vector3(impulse.x, 0.0, impulse.z) * _knockback_scale()
+	if _holder != null or _thrown:
+		return
+	var push := Vector3(impulse.x, 0.0, impulse.z) * _knockback_scale()
+	if push.length_squared() < 0.0001:
+		return
+	_knockback += push
+	_slam_spent = false
 
 
 func knockback_velocity() -> Vector3:
@@ -435,7 +581,7 @@ func direction_to_target() -> Vector3:
 ## walked to from the last turn of the route only changes the route's end.
 func walk_to(goal: Vector3, speed: float, delta: float) -> void:
 	var here := flat(global_position)
-	var flat_goal := _home_goal(flat(goal), delta)
+	var flat_goal := flat(goal)
 	_repath_left -= delta
 	var due := _repath_left <= 0.0
 	var goal_moved := _path_goal.distance_to(flat_goal) > REPATH_DISTANCE
@@ -464,8 +610,6 @@ func stop() -> void:
 ## that stands still is in the way: the body heads for a point beside it and
 ## goes back to the route once it is past.
 func _steered(along: Vector3, speed: float, delta: float) -> Vector3:
-	if slips_through:
-		return along
 	var here := flat(global_position)
 	var moved := here.distance_to(_steer_was_at)
 	_steer_was_at = here
@@ -481,7 +625,7 @@ func _steered(along: Vector3, speed: float, delta: float) -> Vector3:
 		var to := other.global_position - global_position
 		to.y = 0.0
 		if _squeezing:
-			if to.length() < body_radius + other.body_radius + STEER_GAP and other._takes_space() and not other.slips_through:
+			if to.length() < body_radius + other.body_radius + STEER_GAP and other._blocks():
 				inside_somebody = true
 			continue
 		var ahead := to.dot(along)
@@ -491,7 +635,7 @@ func _steered(along: Vector3, speed: float, delta: float) -> Vector3:
 		var room := body_radius + other.body_radius + STEER_GAP
 		if ahead > room + STEER_AHEAD or absf(to.dot(right)) >= room:
 			continue
-		if not other._takes_space() or other.slips_through:
+		if not other._blocks():
 			continue
 		if flat(other.velocity).length() > STEER_SLOW_SPEED:
 			continue
@@ -649,6 +793,33 @@ func player_hurtboxes_near(centre: Vector3, radius: float) -> Array[Hurtbox]:
 	return out
 
 
+## Other enemies an area blow hurts (rules §7.4): alive, past their spawn mark,
+## not in flight (one held still takes damage, as from the player), with the
+## centre inside `outline` (a polygon on the floor, such as blast_outline() gives,
+## walls already cut out of it) and, when `origin` is finite, not hidden from it
+## by a `world` body. Empty while `enemy/friendly_fire` is 0.
+func enemies_in(outline: PackedVector3Array, origin: Vector3 = Vector3.INF) -> Array[Enemy]:
+	var out: Array[Enemy] = []
+	if tune(&"enemy/friendly_fire") <= 0.0 or outline.size() < 3:
+		return out
+	var polygon := PackedVector2Array()
+	for point in outline:
+		polygon.append(Vector2(point.x, point.z))
+	for node: Node in get_tree().get_nodes_in_group(GROUP):
+		if node == self or node is not Enemy:
+			continue
+		var other: Enemy = node
+		if not other._takes_space() or other._thrown:
+			continue
+		var at := other.global_position
+		if not Geometry2D.is_point_in_polygon(Vector2(at.x, at.z), polygon):
+			continue
+		if origin.is_finite() and not _world_hit(origin, at).is_empty():
+			continue
+		out.append(other)
+	return out
+
+
 ## What a blast of `radius` at `centre` reaches: the circle, cut where a `world`
 ## body stands in the way. Points in order around the centre; the shape is seen
 ## from the centre, not convex. The same rays decide who is hit
@@ -707,10 +878,9 @@ func _knockback_scale() -> float:
 	return knockback_scale
 
 
-## How far outside its room a carrier of this kind can reach a target from the
-## edge of the room. INF: from any distance (it shoots, or does not hide).
-func _home_reach() -> float:
-	return INF
+## Whatever the enemy was doing is dropped: it was stunned, grabbed or thrown.
+func _interrupt() -> void:
+	pass
 
 
 ## Damage went through. Stagger and similar reactions go here.
@@ -735,245 +905,309 @@ func _show_spawn_progress() -> void:
 	if visual == null or _spawn_total <= 0.0:
 		return
 	var done := clampf(1.0 - _spawn_left / _spawn_total, 0.0, 1.0)
-	visual.scale = Vector3(1.0, lerpf(SPAWN_START_SCALE, 1.0, done), 1.0)
-
-
-## Dormant or in the alert mark: no AI, only knockback moves the body.
-func _stand(delta: float) -> void:
-	stop()
-	if _dormant:
+	if _entering:
+		# Coming in by a door it is whole; from a vent it drops to the floor.
+		visual.scale = Vector3.ONE * _visual_scale
+		visual.position.y = _entry_drop * (1.0 - done)
 		return
-	if has_live_target():
-		face(direction_to_target())
-	_wake_left -= delta
-	if _wake_left <= WAKE_EPSILON:
-		_wake_left = 0.0
-		_drop_alert_mark()
-	else:
-		_show_wake_progress()
+	visual.scale = Vector3(1.0, lerpf(SPAWN_START_SCALE, 1.0, done), 1.0) * _visual_scale
 
 
-## The mark pops in large and settles.
-func _show_wake_progress() -> void:
-	if _alert_mark == null:
-		return
-	var shown := _wake_total - _wake_left
-	var pop := clampf(1.0 - shown / ALERT_MARK_POP_SEC, 0.0, 1.0)
-	_alert_mark.scale = Vector3.ONE * lerpf(1.0, ALERT_MARK_POP_SCALE, pop)
-
-
-func _drop_alert_mark() -> void:
-	if _alert_mark != null:
-		_alert_mark.queue_free()
-		_alert_mark = null
-
-
-## Dormant: the body loses its glow and most of its colour, the other parts of
-## `visual` go dark. Works together with the hit flash, which returns to
-## whichever look is current.
-func _set_dormant_look(dormant: bool) -> void:
-	if dormant:
-		_awake_material = _normal_material
-		_normal_material = _make_dormant_material()
-		if visual != null:
-			for node: Node in visual.find_children("*", "GeometryInstance3D", true, false):
-				var part: GeometryInstance3D = node
-				if part != flash_mesh and part.visible:
-					part.visible = false
-					_dormant_hidden.append(part)
-	else:
-		_normal_material = _awake_material
-		_awake_material = null
-		for part in _dormant_hidden:
-			if is_instance_valid(part):
-				part.visible = true
-		_dormant_hidden.clear()
-	if flash_mesh != null and _flash_left <= 0.0:
-		flash_mesh.material_override = _normal_material
-
-
-func _make_dormant_material() -> StandardMaterial3D:
-	var source: Material = _normal_material
-	if source == null and flash_mesh is MeshInstance3D:
-		var body: MeshInstance3D = flash_mesh
-		if body.mesh != null and body.mesh.get_surface_count() > 0:
-			source = body.mesh.surface_get_material(0)
-	var colour := DORMANT_COLOR
-	if source is BaseMaterial3D:
-		var base: BaseMaterial3D = source
-		colour = base.albedo_color.lerp(DORMANT_COLOR, DORMANT_FADE)
-	var material := StandardMaterial3D.new()
-	material.albedo_color = colour
-	material.roughness = 0.9
-	material.emission_enabled = true
-	material.emission = colour
-	material.emission_energy_multiplier = DORMANT_GLOW
-	return material
-
-
-## The ring lies on the floor and the beacon hangs above the head; neither is
-## part of `visual`, so the dormant look and the spawn mark leave them alone.
-func _build_carrier_mark() -> void:
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = CARRIER_COLOR
-	_carrier_mark = Node3D.new()
-	_carrier_mark.name = "CarrierMark"
-	add_child(_carrier_mark)
-
-	var ring_mesh := TorusMesh.new()
-	ring_mesh.inner_radius = body_radius + CARRIER_RING_MARGIN
-	ring_mesh.outer_radius = body_radius + CARRIER_RING_MARGIN + CARRIER_RING_WIDTH
-	ring_mesh.rings = 32
-	ring_mesh.ring_segments = 4
-	ring_mesh.material = glow
-	var ring := MeshInstance3D.new()
-	ring.name = "Ring"
-	ring.mesh = ring_mesh
-	ring.position = Vector3(0.0, 0.04, 0.0)
-	ring.scale = Vector3(1.0, 0.2, 1.0)
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_carrier_mark.add_child(ring)
-
-	# A sphere of four segments and one ring is a diamond.
-	var beacon_mesh := SphereMesh.new()
-	beacon_mesh.radius = 0.2
-	beacon_mesh.height = 0.52
-	beacon_mesh.radial_segments = 4
-	beacon_mesh.rings = 1
-	beacon_mesh.material = glow
-	var beacon := MeshInstance3D.new()
-	beacon.name = "Beacon"
-	beacon.mesh = beacon_mesh
-	beacon.position = Vector3(0.0, _body_height() + CARRIER_BEACON_GAP, 0.0)
-	beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_carrier_mark.add_child(beacon)
-	_carrier_beacon = beacon
-
-	var light := OmniLight3D.new()
-	light.name = "Light"
-	light.light_color = CARRIER_COLOR
-	light.light_energy = 1.5
-	light.omni_range = 3.5
-	light.position = Vector3(0.0, _body_height() + CARRIER_BEACON_GAP, 0.0)
-	_carrier_mark.add_child(light)
-
-
-## The part of a carrier's room its centre may be in.
-func _home_inside() -> Rect2:
-	var margin := body_radius + HOME_MARGIN
-	var inside := _home.grow(-margin)
-	if inside.size.x <= 0.0 or inside.size.y <= 0.0:
-		# A room smaller than the body: its middle is all there is.
-		return Rect2(_home.get_center(), Vector2.ZERO)
-	return inside
-
-
-## `point` itself, or for a carrier with a room the nearest point of that room.
-func _kept_home(point: Vector3) -> Vector3:
-	if not _home.has_area():
-		return point
-	var inside := _home_inside()
-	var kept := Vector2(point.x, point.z).clamp(inside.position, inside.end)
-	return Vector3(kept.x, 0.0, kept.y)
-
-
-## Where a walk to `goal` leads a carrier with a room; `goal` itself for anybody else.
-func _home_goal(goal: Vector3, delta: float) -> Vector3:
-	if not _home.has_area():
-		return goal
-	var nearest := _kept_home(goal)
-	var outside := nearest.distance_to(goal)
-	if outside <= 0.001:
-		_striking_out = false
-		return goal
-	_striking_out = outside <= _home_reach() + (STRIKE_SLACK if _striking_out else 0.0)
-	if _striking_out:
-		return nearest
-	_cover_left -= delta
-	if _cover_left <= 0.0 or _cover_from.distance_to(goal) > REPATH_DISTANCE:
-		_cover = _find_cover(goal, nearest)
-		_cover_from = goal
-		_cover_left = COVER_SEC
-	return _cover
-
-
-## The place in the room that cannot be seen from `eye` and is nearest to
-## `nearest` (the point of the room nearest to `eye`): beside the door, a step
-## away from striking. `nearest` itself when it is hidden or nothing is.
-func _find_cover(eye: Vector3, nearest: Vector3) -> Vector3:
-	if _is_hidden_from(eye, nearest):
-		return nearest
-	var inside := _home_inside()
-	var columns := maxi(ceili(inside.size.x / COVER_STEP), 1)
-	var rows := maxi(ceili(inside.size.y / COVER_STEP), 1)
-	var best := nearest
-	var best_distance := INF
-	for row in rows + 1:
-		for column in columns + 1:
-			var place := inside.position + inside.size * Vector2(float(column) / columns, float(row) / rows)
-			var point := Vector3(place.x, 0.0, place.y)
-			var distance := point.distance_squared_to(nearest)
-			if distance >= best_distance:
-				continue
-			if nav != null and not nav.is_walkable_line(point, point):
-				continue
-			if _is_hidden_from(eye, point):
-				best = point
-				best_distance = distance
-	return best
-
-
-## True when a body of this size standing at `point` cannot be seen, and so
-## cannot be shot, from `eye`: a `world` body covers its middle and both sides.
-func _is_hidden_from(eye: Vector3, point: Vector3) -> bool:
-	var line := flat(point) - flat(eye)
-	if line.length_squared() < 0.0001:
-		return false
-	var aside := Vector3(-line.z, 0.0, line.x).normalized() * body_radius
-	for offset: Vector3 in [Vector3.ZERO, aside, -aside]:
-		if _world_hit(eye, point + offset).is_empty():
-			return false
-	return true
-
-
-## What is left of `wanted` (m/s) when a carrier may not leave its room: the
-## step ends at the edge. One that is outside already (thrown out by a blow)
-## comes back at HOME_RETURN_SPEED.
-func _held_at_home(wanted: Vector3, delta: float) -> Vector3:
-	if delta <= 0.0:
-		return wanted
-	var here := flat(global_position)
-	var allowed := (_kept_home(here + flat(wanted) * delta) - here) / delta
-	return allowed.limit_length(maxf(flat(wanted).length(), HOME_RETURN_SPEED))
-
-
-## Height of the body capsule; a standing actor's 1.8 m when there is none.
-func _body_height() -> float:
-	for child in get_children():
-		var collider := child as CollisionShape3D
-		if collider != null and collider.shape is CapsuleShape3D:
-			var capsule: CapsuleShape3D = collider.shape
-			return capsule.height
-	return 1.8
-
-
-## Past its spawn mark and alive: neighbours keep their distance from it.
+## Past its spawn mark and alive.
 func _takes_space() -> bool:
 	return _spawn_left <= 0.0 and health != null and not health.is_dead()
+
+
+## On the floor and in the way: neighbours keep their distance from it and walk round it.
+func _blocks() -> bool:
+	return _takes_space() and _holder == null and not _thrown
 
 
 func _finish_spawn() -> void:
 	_spawn_left = 0.0
 	health.invulnerable = false
+	_entering = false
+	_entry_velocity = Vector3.ZERO
+	velocity = Vector3.ZERO
 	if visual != null:
-		visual.scale = Vector3.ONE
+		visual.scale = Vector3.ONE * _visual_scale
+		visual.position.y = 0.0
 	if _spawn_mark != null:
 		_spawn_mark.queue_free()
 		_spawn_mark = null
 
 
-## Push away from enemies closer than `enemy/separation_radius`, dormant ones included.
+## The hit flash and the refusal label run out whatever the enemy is doing.
+func _tick_marks(delta: float) -> void:
+	if _flash_left > 0.0:
+		_flash_left -= delta
+		if _flash_left <= 0.0:
+			_end_flash()
+	if _refusal_left > 0.0:
+		_refusal_left -= delta
+		if _refusal_left <= 0.0 and _refusal != null:
+			_refusal.visible = false
+
+
+func _apply_elite() -> void:
+	health.set_max_hp(health.max_hp * tune(&"elite/hp_scale"))
+	_visual_scale = tune(&"elite/size_scale")
+	var gold := StandardMaterial3D.new()
+	gold.albedo_color = ELITE_COLOR
+	gold.metallic = 0.6
+	gold.roughness = 0.35
+	gold.emission_enabled = true
+	gold.emission = ELITE_COLOR
+	gold.emission_energy_multiplier = 1.2
+	_normal_material = gold
+	if flash_mesh != null:
+		flash_mesh.material_override = gold
+	if visual != null:
+		visual.scale = Vector3.ONE * _visual_scale
+		# The augmentation: a bar of light across the shoulders.
+		var glow := StandardMaterial3D.new()
+		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glow.albedo_color = Color(1.0, 0.95, 0.6)
+		var bar := BoxMesh.new()
+		bar.size = Vector3(body_radius * 2.6, 0.12, 0.12)
+		bar.material = glow
+		var augmentation := MeshInstance3D.new()
+		augmentation.name = "Augmentation"
+		augmentation.mesh = bar
+		augmentation.position = Vector3(0.0, 1.5, body_radius)
+		augmentation.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		visual.add_child(augmentation)
+	Events.elite_spawned.emit(self)
+	Events.caption_requested.emit("ЭЛИТА", CAPTION_ELITE)
+
+
+func _restore_body() -> void:
+	collision_layer = Layers.ENEMY_BODY
+	collision_mask = BODY_MASK
+	_squeezing = false
+	velocity = Vector3.ZERO
+
+
+## Held: the enemy hangs in front of the holder, never inside a wall.
+func _follow_holder() -> void:
+	if not is_instance_valid(_holder):
+		release()
+		return
+	var forward := flat(-_holder.global_basis.z)
+	forward = forward.normalized() if forward.length_squared() > 0.0001 else facing
+	var from := flat(_holder.global_position)
+	var reach := HOLD_DISTANCE
+	var query := PhysicsRayQueryParameters3D.create(
+		Vector3(from.x, EYE_HEIGHT, from.z),
+		Vector3(from.x, EYE_HEIGHT, from.z) + forward * (HOLD_DISTANCE + body_radius),
+		Layers.WORLD | Layers.RAIL
+	)
+	var wall := get_world_3d().direct_space_state.intersect_ray(query)
+	var wall_point: Variant = wall.get("position")
+	if wall_point is Vector3:
+		var hit_at: Vector3 = wall_point
+		reach = clampf(flat_distance(hit_at, from) - body_radius, 0.0, HOLD_DISTANCE)
+	global_position = from + forward * reach
+	velocity = Vector3.ZERO
+	face(forward)
+
+
+## One tick of the flight of a thrown enemy.
+func _fly(delta: float) -> void:
+	var step := minf(tune(&"throw/speed") * delta, _throw_left)
+	velocity = _throw_direction * (step / delta)
+	move_and_slide()
+	_keep_on_floor()
+	_throw_left -= step
+	if _over_shaft():
+		_fall()
+		return
+	if _over_hatch():
+		_fall(EnvTarget.TAGS[EnvTarget.KIND_HATCH], EnvTarget.KIND_HATCH)
+		return
+	if _over_drop():
+		_fall(EnvTarget.TAGS[EnvTarget.KIND_EDGE], EnvTarget.KIND_EDGE)
+		return
+	if _env_take():
+		return
+	var stopped := _strike_on_the_way()
+	for index in get_slide_collision_count():
+		# The floor under the feet is not a wall.
+		if absf(get_slide_collision(index).get_normal().y) < 0.5:
+			stopped = true
+	if stopped or _throw_left <= 0.0001:
+		_land()
+
+
+## Damages every enemy the flight passes through, once. True: one of them stopped the flight.
+func _strike_on_the_way() -> bool:
+	var stopped := false
+	for node: Node in get_tree().get_nodes_in_group(GROUP):
+		if node == self or node is not Enemy:
+			continue
+		var other: Enemy = node
+		if _throw_struck.has(other.get_instance_id()) or not other._blocks():
+			continue
+		if flat_distance(other.global_position, global_position) > body_radius + other.body_radius + THROW_HIT_MARGIN:
+			continue
+		_throw_struck[other.get_instance_id()] = true
+		other.hurtbox.take_hit(PlayerDamage.hit(
+			tune(&"throw/damage"), HitInfo.KIND_THROW, _thrower, _throw_direction, tune(&"throw/hit_knockback")
+		))
+		Events.throw_hit.emit(other, self)
+		if other.stops_thrown():
+			stopped = true
+		elif not other.health.is_dead():
+			# Knocked off its feet: it lies as the thrown one does (§2.10, §2.11).
+			other.stun(tune(&"throw/hit_knockdown"))
+	return stopped
+
+
+## The end of a flight: the thrown enemy takes its own damage and lies for a while.
+func _land() -> void:
+	_thrown = false
+	_restore_body()
+	hurtbox.take_hit(PlayerDamage.hit(tune(&"throw/damage"), HitInfo.KIND_THROW, _thrower, _throw_direction, 0.0))
+	if not health.is_dead():
+		stun(tune(&"throw/knockdown"))
+
+
+## Rules §2.15: knocked into a wall or an obstacle (a `world` body; not the edge
+## of the shaft, not a body) with `pushed` going into it at least
+## `enemy/wall_slam_speed` times the knockback scale. A push that only grazes the
+## wall slides along it.
+func _check_wall_slam(pushed: Vector3) -> void:
+	var threshold := tune(&"enemy/wall_slam_speed") * _knockback_scale()
+	if threshold <= 0.0 or pushed.length() < threshold or health == null or health.is_dead():
+		return
+	for index in get_slide_collision_count():
+		var collision := get_slide_collision(index)
+		var wall := collision.get_collider() as CollisionObject3D
+		if wall == null or wall.collision_layer & Layers.WORLD == 0:
+			continue
+		var normal := flat(collision.get_normal())
+		if normal.length_squared() < 0.25:
+			continue
+		normal = normal.normalized()
+		if -pushed.dot(normal) >= threshold:
+			_slam_into_wall(normal)
+			return
+
+
+## The wall's blow: `enemy/wall_slam_damage` and `enemy/wall_slam_stun`, then
+## Events.wall_slammed. The wall takes the push into it; along it the body still
+## slides. The blow is of the kind and the source of the push: the player's
+## damage, scaled like every blow of theirs, when they sent the body flying.
+func _slam_into_wall(normal: Vector3) -> void:
+	_slam_spent = true
+	_knockback -= normal * minf(_knockback.dot(normal), 0.0)
+	var amount := tune(&"enemy/wall_slam_damage")
+	var hit: HitInfo
+	if PLAYER_KINDS.has(_push_kind):
+		hit = PlayerDamage.hit(amount, _push_kind, _push_source, -normal, 0.0, WALL_TAG)
+	else:
+		hit = HitInfo.make(amount, _push_kind, _push_source, -normal, 0.0, WALL_TAG)
+	hurtbox.take_hit(hit)
+	if not health.is_dead():
+		stun(tune(&"enemy/wall_slam_stun"))
+	Events.wall_slammed.emit(self, hit)
+
+
+## Over the gallery's edge or a pit of it (rules §2.17): the one hazard that
+## takes the brute too.
+func _over_drop() -> bool:
+	if not is_instance_valid(_arena):
+		_arena = get_tree().get_first_node_in_group(ARENA_GROUP)
+	var arena := _arena as Arena
+	return arena != null and arena.drop_at(global_position)
+
+
+## Over a chute hatch of the room: the brute is too heavy for any of the
+## surroundings (rules §2.17).
+func _over_hatch() -> bool:
+	if stops_thrown():
+		return false
+	if not is_instance_valid(_arena):
+		_arena = get_tree().get_first_node_in_group(ARENA_GROUP)
+	return EnvTargets.hatch_at(_arena as Arena, global_position)
+
+
+## Ends a throw or a push where the enemy is, with no landing (a hazard of the
+## room took it, rules §2.17: what the hazard does comes instead).
+func end_flight() -> void:
+	if _thrown:
+		_thrown = false
+		_throw_left = 0.0
+		_restore_body()
+	_knockback = Vector3.ZERO
+
+
+## A hazard of the room the enemy touches takes it (rules §2.17): true when one did.
+func _env_take() -> bool:
+	for target in EnvTargets.targets(self):
+		if target.is_ready() and target.touches(self) and target.take(self, _last_kind, _last_source):
+			return true
+	return false
+
+
+func _over_shaft() -> bool:
+	if not is_instance_valid(_arena):
+		_arena = get_tree().get_first_node_in_group(ARENA_GROUP)
+	var arena := _arena as Arena
+	return arena != null and arena.shaft_at(global_position)
+
+
+## Down the lift shaft (or a chute hatch, `tag` of it): a lethal hit of the
+## kind that sent the enemy flying.
+func _fall(tag: StringName = SHAFT_TAG, what: StringName = &"") -> void:
+	if _fallen or health.is_dead():
+		return
+	_fallen = true
+	_thrown = false
+	Events.enemy_fell.emit(self, global_position)
+	# A hazard of the room took it (a hatch, the gallery's drop): not the shaft.
+	if what != &"":
+		Events.env_took.emit(self, what)
+	var hit := HitInfo.make(health.hp + health.max_hp, _last_kind, _last_source, Vector3.ZERO, 0.0, tag)
+	hit.true_damage = true
+	health.invulnerable = false
+	health.apply_hit(hit)
+	_fallen = false
+
+
+## Q-12: the body is put back on the floor whatever moved it off.
+func _keep_on_floor() -> void:
+	if global_position.y != FLOOR_Y:
+		global_position.y = FLOOR_Y
+	velocity.y = 0.0
+
+
+## Q-12: a body with the very centre of another enemy's (or the target's) is
+## moved UNSTACK_STEP across the floor first, the way its id points (each its own
+## way): the physics then parts them across the floor, not along their axis.
+func _unstack() -> void:
+	var here := flat(global_position)
+	var stacked := false
+	if is_instance_valid(target) and flat_distance(target.global_position, here) < UNSTACK_DISTANCE:
+		stacked = true
+	if not stacked:
+		for node: Node in get_tree().get_nodes_in_group(GROUP):
+			if node == self or node is not Enemy:
+				continue
+			if flat_distance((node as Enemy).global_position, here) < UNSTACK_DISTANCE:
+				stacked = true
+				break
+	if stacked:
+		global_position += unstack_direction() * UNSTACK_STEP
+
+
+## The way across the floor this enemy steps off a body at its very centre: fixed by its id.
+func unstack_direction() -> Vector3:
+	var angle := fposmod(float(get_instance_id() % 7919) * 2.39996, TAU)
+	return Vector3(cos(angle), 0.0, sin(angle))
+
+
+## Push away from enemies closer than `enemy/separation_radius`.
 func _separation() -> Vector3:
 	var radius := tune(&"enemy/separation_radius")
 	if radius <= 0.0:
@@ -983,7 +1217,7 @@ func _separation() -> Vector3:
 		if node == self or node is not Enemy:
 			continue
 		var other: Enemy = node
-		if not other._takes_space() or other.slips_through:
+		if not other._blocks():
 			continue
 		var away := flat(global_position) - flat(other.global_position)
 		var distance := away.length()
@@ -997,6 +1231,12 @@ func _separation() -> Vector3:
 
 
 func _on_damaged(hit: HitInfo) -> void:
+	if hit.kind == HitInfo.KIND_MELEE or hit.kind == HitInfo.KIND_THROW or hit.kind == HitInfo.KIND_DRUM:
+		_last_kind = hit.kind
+		_last_source = hit.source
+	if hit.knockback > 0.0 and not hit.direction.is_zero_approx():
+		_push_kind = hit.kind
+		_push_source = hit.source
 	apply_knockback(hit.direction * hit.knockback)
 	if flash_mesh != null:
 		flash_mesh.material_override = _flash_material
@@ -1006,13 +1246,7 @@ func _on_damaged(hit: HitInfo) -> void:
 
 
 func _on_died(hit: HitInfo) -> void:
+	_holder = null
+	_thrown = false
 	Events.enemy_died.emit(self, hit)
-	if _carrier:
-		# A body that outlives its death (a respawning dummy) carries nothing more.
-		_carrier = false
-		remove_from_group(CARRIER_GROUP)
-		_carrier_mark.queue_free()
-		_carrier_mark = null
-		_carrier_beacon = null
-		Events.carrier_died.emit(self, global_position)
 	_die(hit)

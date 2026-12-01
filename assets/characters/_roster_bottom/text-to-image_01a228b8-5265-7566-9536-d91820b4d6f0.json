@@ -1,0 +1,16 @@
+{
+  "id": "01a228b8-5265-7566-9536-d91820b4d6f0",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A brutal fist fight inside a gutted communal apartment of a Stalinist megablock in the year 2146, seen from high above at a 45-degree angle like an isometric action game. In the middle a hooded thief hero with small turquoise lenses and a round revolver-drum device on his forearm throws a punch. Around him seven cyberpsycho enemies of five distinct types: skinny blade-fingered psychos, one huge brute swinging a hydraulic piston arm, a psycho medic with a generator hump healing from the back, a jumper on car-spring legs leaping in from the side, a bloated kamikaze with gas cylinders running in. One enemy flies back from the punch with sparks and debris. A collapsed floor hole in one part of the room, broken partition walls with rebar, a kitchen corner, a cold white neon tube lamp. Strongly exaggerated stylized proportions, every enemy readable by silhouette.\nStyle: dark graphic noir game art. Cold near-monochrome grey-blue palette, wet dark stone, heavy black shadows. Red appears only on the enemies' eyes and augmentations and on small warning lights; the hero is marked by muted turquoise. No red outlines on architecture or objects. Ink outlines, minimal fine detail.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795979498324,
+  "started_at": 1795979500313,
+  "finished_at": 1795979529287,
+  "expires_at": 1796238729287,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a228b8-5265-7566-9536-d91820b4d6f0_0.png?Expires=1796238729&Signature=UbO3-bQWxDCw8CdjIzb3m88E6q9l1-7CncS5BnCWDKnZCXE0CMOR8zmmr1qM2Yg2vCBeH6tmNdRZC~wbaQMfF3vdRjz~DojnQn5O0ILvAta24aLQizpURjI4l~Qv--ZdFlivxIT90QjqcBR~SHsqFlFlBr0cJwRo3hiX0xG7Kl0u7Upnlf2ifoCBPIYdYtccc-U7njJu1J0vbWWczruJUFhbfYSU5Snqpnx9PlbjX~Lh2hc9OzP6B722O1vUx-SZggN8QUWeINx~euwhJxlNqPlBY6KV5KrCV-RQozVjbsPap8M-R6V176BCHgZewNnsIb0O-XQZknLJCgYi9xPj4g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

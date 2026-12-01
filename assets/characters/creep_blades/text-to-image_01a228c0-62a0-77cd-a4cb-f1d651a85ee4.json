@@ -1,0 +1,16 @@
+{
+  "id": "01a228c0-62a0-77cd-a4cb-f1d651a85ee4",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A skinny hunched twitchy cyberpsycho, the basic enemy of the bottom tier, a resident of a Soviet megablock in the year 2146. Gaunt grey face, sunken cheeks, glowing red eyes, a cheap self-made implant cable stitched into the skull. Torn dark grey undershirt and black work trousers, feet wrapped in rags. Augmentation: very long welded steel blade fingers bolted to both hands with crude clamps and red-glowing wires. Full body, seen from above at a high three-quarter angle, single character, plain dark background.\nStyle: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy black shadows. Red is used only as a signal color for augmentations and eyes. Bold flat shapes, clean readable materials, strongly exaggerated stylized proportions, not realistic, thin glowing red rim light outlining the character silhouette. Ink outlines, minimal fine detail, strong silhouette readable from far away.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795980027099,
+  "started_at": 1795980029840,
+  "finished_at": 1795980056271,
+  "expires_at": 1796239256271,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a228c0-62a0-77cd-a4cb-f1d651a85ee4_0.png?Expires=1796239256&Signature=YK0ub7ECYSwg965SXGTm-5EshHA6PJWXAJMES9VG1jRN~SVoQZZFvKZXjoEWRxh9L9KKDvrSOeZ0pCOGXDWcwkh9P7RbiCw4dqOKCOzAVi5qZSRFXcNNRgrbVsXAvsHnvy9hy0b35j8in7xnsEClRxL7MlOUAzc2tjhLwaD7PPkvrgrxOvtjHSPtqubWeodT9-5VRxxkjDgaLi3d5BbZaY8-GJ8CyupLX0D5fvt~La0kFnHv2OFnwVIcM6HbC22gQBBrURcobH5IOQNgZXtFzJjTMzQdymZ5-ujvvdO32xlZksV0GliD1o1v3uBE6CtenIyXuPV-6~CgImbv6YjYiw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

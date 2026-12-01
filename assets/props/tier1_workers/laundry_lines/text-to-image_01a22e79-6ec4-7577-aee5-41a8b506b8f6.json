@@ -1,0 +1,16 @@
+{
+  "id": "01a22e79-6ec4-7577-aee5-41a8b506b8f6",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "Laundry lines strung between two grey steel poles, from a Soviet communal kitchen in the year 2146: worn grey shirts, sheets and towels hanging on sagging ropes with wooden clothespins, faded colors, some cloth torn. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796076040160,
+  "started_at": 1796076040236,
+  "finished_at": 1796076066771,
+  "expires_at": 1796335266771,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e79-6ec4-7577-aee5-41a8b506b8f6_0.png?Expires=1796335266&Signature=Z7UqRBU1jnB3lmDEbpZDH4i4bCegQL5zWzGV9zoeGWik3zUQRSFs65coeERUzLfUmsKxGlMsi8dOR0FP19Tg8B5waXdOsWafJ5KFIA9ER9AwWb0dDPc1o8ZFBMf6~b2SLbwXzJVzdXyCb1FWuJK~jC1MIDbv51a6QKL62o-1ywetlx9y77aLz9Nbg0bmB7ekzIo7AA9TA5kvqupZHgVlPChoPAyQHFfUS1ShwLAiocAGkHPp2gmhn148Qe4Dak2dnXOMeqwNl2jSU4ppli5FAqNJYIs0FqBGam6S6qKo0YgKoayB9aIBWnHR3FJ6CHkRsO0FZeTGUcZi7xqYuT~REQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

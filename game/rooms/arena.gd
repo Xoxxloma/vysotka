@@ -1,5 +1,7 @@
-## Builds the placeholder geometry of one room from a RoomLayout:
-## floor, four walls and obstacle blocks, all StaticBody3D on the `world` layer.
+## Builds the placeholder geometry of one room from a RoomLayout: floor, four
+## walls and obstacle blocks, all StaticBody3D on the `world` layer, and the open
+## lift shaft: a black pit with a white-and-black edge (gold belongs to elites) and a body on the `rail`
+## layer, which holds the player always and an enemy while it walks by itself.
 class_name Arena
 extends Node3D
 
@@ -8,29 +10,26 @@ const WALL_THICKNESS := 1.0
 ## The wall nearest to the camera is a low curb so it never hides the action.
 const NEAR_WALL_VISUAL_HEIGHT := 0.3
 const FLOOR_THICKNESS := 1.0
+## The camera's room reaches this far past a near wall with a drop along it.
+const NEAR_DROP_VIEW := 3.0
 
-const COLOR_FLOOR := Color(0.11, 0.12, 0.15)
-const COLOR_WALL := Color(0.19, 0.2, 0.26)
-const COLOR_OBSTACLE := Color(0.24, 0.25, 0.33)
-const COLOR_ACCENT_A := Color(1.0, 0.15, 0.6)
-const COLOR_ACCENT_B := Color(0.1, 0.9, 1.0)
-## A level keeps green, yellow, cyan and red for exits, alarms, implants and
-## attacks, so its own light is magenta and violet only.
-const COLOR_LEVEL_A := Color(1.0, 0.15, 0.6)
-const COLOR_LEVEL_B := Color(0.45, 0.3, 1.0)
-const COLOR_STAIRS_LIGHT := Color(0.75, 0.8, 1.0)
-## On a level the walls are most of the picture: they are darker than any floor,
-## so the floor is what the eye follows.
-const COLOR_LEVEL_WALL := Color(0.07, 0.075, 0.1)
-const COLOR_LEVEL_FLOOR := Color(0.15, 0.16, 0.2)
-## Floor of a place, by RoomHall kind; corridors keep the bare floor.
-const FLOOR_TINTS: Dictionary[StringName, Color] = {
-	RoomHall.ROOM: Color(0.2, 0.17, 0.22),
-	RoomHall.HALL: Color(0.17, 0.18, 0.25),
-	RoomHall.STAIRS: Color(0.19, 0.21, 0.25),
-	RoomHall.LIFT: Color(0.14, 0.22, 0.18),
-}
-const TINT_LIFT := 0.01
+## Cold grey-blue, lighter than every character by at least a tone (art bible, section 2).
+const COLOR_FLOOR := Palette.FLOOR
+const COLOR_WALL := Palette.WALL
+const COLOR_OBSTACLE := Palette.OBSTACLE
+## The two lamps at the far wall: cold light, no colour of a signal.
+const COLOR_LAMP := Palette.LAMP
+const COLOR_SHAFT := Color(0.0, 0.0, 0.0)
+const COLOR_RAIL_WHITE := Color(0.95, 0.95, 0.95)
+const COLOR_RAIL_BLACK := Color(0.03, 0.03, 0.03)
+## The room is in this group: enemies ask it where the shaft is.
+const GROUP := &"arena"
+## The edge of the shaft: its width, its height and the length of one stripe.
+const RAIL_WIDTH := 0.25
+const RAIL_VISUAL_HEIGHT := 0.12
+const RAIL_STRIPE := 0.5
+const SHAFT_LIFT := 0.02
+const DOOR_SCENE := preload("res://rooms/door.tscn")
 
 @export var layout: RoomLayout
 
@@ -38,15 +37,17 @@ const TINT_LIFT := 0.01
 var nav: RoomNav
 
 var _geometry: Node3D
+var _doors: Array[Door] = []
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	if layout == null:
 		layout = default_layout()
 	build(layout)
 
 
-## The grey test room of stage 1.
+## The grey test room: what the playground uses.
 static func default_layout() -> RoomLayout:
 	var room := RoomLayout.new()
 	room.id = &"test_room"
@@ -74,10 +75,9 @@ func build(new_layout: RoomLayout) -> void:
 
 	var half := layout.size * 0.5
 	var t := WALL_THICKNESS
-	var is_level := not layout.exits.is_empty()
 	_add_block("Floor", Vector3(0.0, -FLOOR_THICKNESS * 0.5, 0.0),
 		Vector3(layout.size.x + t * 2.0, FLOOR_THICKNESS, layout.size.y + t * 2.0),
-		COLOR_LEVEL_FLOOR if is_level else COLOR_FLOOR)
+		COLOR_FLOOR)
 	_add_block("WallNorth", Vector3(0.0, WALL_HEIGHT * 0.5, -half.y - t * 0.5),
 		Vector3(layout.size.x + t * 2.0, WALL_HEIGHT, t), COLOR_WALL)
 	_add_block("WallSouth", Vector3(0.0, WALL_HEIGHT * 0.5, half.y + t * 0.5),
@@ -90,67 +90,108 @@ func build(new_layout: RoomLayout) -> void:
 	for i in layout.obstacles.size():
 		var rect := layout.obstacles[i]
 		var centre := rect.get_center()
-		var color := COLOR_OBSTACLE
-		if layout.obstacle_kind(i) == RoomLayout.KIND_WALL:
-			color = COLOR_LEVEL_WALL if is_level else COLOR_WALL
 		_add_block("Obstacle%d" % i, Vector3(centre.x, layout.obstacle_height * 0.5, centre.y),
-			Vector3(rect.size.x, layout.obstacle_height, rect.size.y), color,
-			layout.obstacle_visual_height)
+			Vector3(rect.size.x, layout.obstacle_height, rect.size.y), COLOR_OBSTACLE)
 
-	if layout.halls.is_empty():
-		_add_accent_light("AccentWest", Vector3(-half.x + 1.5, 2.4, -half.y + 1.5), COLOR_ACCENT_A)
-		_add_accent_light("AccentEast", Vector3(half.x - 1.5, 2.4, -half.y + 1.5), COLOR_ACCENT_B)
-		return
-	if is_level:
-		_light_level()
-		return
-	# A big floor: every hall gets its own pair, the colours swap from hall to hall
-	# so two neighbours never look the same.
-	for index in layout.halls.size():
-		var rect := layout.halls[index].rect
-		var first := COLOR_ACCENT_A if index % 2 == 0 else COLOR_ACCENT_B
-		var second := COLOR_ACCENT_B if index % 2 == 0 else COLOR_ACCENT_A
-		_add_accent_light("Accent%dWest" % index,
-			Vector3(rect.position.x + 1.5, 2.4, rect.position.y + 1.5), first)
-		_add_accent_light("Accent%dEast" % index,
-			Vector3(rect.end.x - 1.5, 2.4, rect.position.y + 1.5), second)
+	if layout.has_shaft():
+		_add_shaft(layout.shaft)
+	_doors.clear()
+	for point in layout.doors:
+		_add_door(point)
+
+	_add_accent_light("AccentWest", Vector3(-half.x + 1.5, 2.4, -half.y + 1.5), COLOR_LAMP)
+	_add_accent_light("AccentEast", Vector3(half.x - 1.5, 2.4, -half.y + 1.5), COLOR_LAMP)
+	# The switchboards, pipes and chute hatches of the room (task 2, A2.2).
+	EnvTargets.build(self, _geometry)
+	# The ways in from the world (rules §8, A4).
+	EntryPoints.build(self, _geometry)
+	# The look of the art bible over what was just built (D-037); grey without the art.
+	RoomLook.dress(self)
 
 
-## A level: every place has a floor of its own colour and one light; the lift
-## hall is lit by the lift itself (green), corridors stay dark.
-func _light_level() -> void:
-	for index in layout.halls.size():
-		var hall := layout.halls[index]
-		var centre := hall.rect.get_center()
-		_add_floor_tint("Tint%d" % index, hall.rect, FLOOR_TINTS.get(hall.kind, COLOR_FLOOR))
-		if hall.kind == RoomHall.LIFT:
-			continue
-		var color := COLOR_LEVEL_A if index % 2 == 0 else COLOR_LEVEL_B
-		if hall.kind == RoomHall.STAIRS:
-			color = COLOR_STAIRS_LIGHT
-		var light := _add_accent_light("Accent%d" % index, Vector3(centre.x, 2.6, centre.y), color)
-		light.omni_range = clampf(maxf(hall.rect.size.x, hall.rect.size.y) * 0.7, 8.0, 16.0)
-		light.light_energy = 2.4
+## The doors of this room, closed until somebody opens them, in the order of RoomLayout.doors.
+func get_doors() -> Array[Door]:
+	return _doors.duplicate()
 
 
-func _add_floor_tint(tint_name: String, rect: Rect2, color: Color) -> void:
-	var mesh := PlaneMesh.new()
-	mesh.size = rect.size
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.85
-	mesh.material = material
-	var instance := MeshInstance3D.new()
-	instance.name = tint_name
-	instance.mesh = mesh
-	var centre := rect.get_center()
-	instance.position = Vector3(centre.x, TINT_LIFT, centre.y)
-	_geometry.add_child(instance)
+## True when `world_point` is over the open lift shaft of this room.
+## The ways in from the world (rules §8, A4), in the order of the layout: each
+## {at: Vector3, the floor point where an enemy comes out; inward: Vector3, flat;
+## wall: &"north"/&"south"/&"east"/&"west"; kind: &"door"/&"vent"/&"chute"/&"front"}.
+func entry_points() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for entry in EntryPoints.of(self):
+		out.append(entry.as_entry())
+	return out
+
+
+## The `index`-th way in lights up and sounds for `seconds`: an enemy is coming.
+func announce_entry(index: int, seconds: float) -> void:
+	var entries := EntryPoints.of(self)
+	if index >= 0 and index < entries.size():
+		entries[index].announce(seconds)
+
+
+func shaft_at(world_point: Vector3) -> bool:
+	if layout == null or not layout.has_shaft():
+		return false
+	var local := to_local(world_point)
+	return layout.shaft.has_point(Vector2(local.x, local.z))
+
+
+## True when `world_point` is over a pit of the room (the shaft, a chute
+## hatch, the gallery's edge and pits), or within `margin` of one.
+func over_pit(world_point: Vector3, margin: float = 0.0) -> bool:
+	if layout == null:
+		return false
+	var local := to_local(world_point)
+	var at := Vector2(local.x, local.z)
+	if layout.has_shaft() and layout.shaft.grow(margin).has_point(at):
+		return true
+	for rect in layout.hatches:
+		if rect.grow(margin).has_point(at):
+			return true
+	for rect in layout.drops:
+		if rect.grow(margin).has_point(at):
+			return true
+	return false
+
+
+## True when `world_point` is over a drop of the room (the gallery's edge, a pit).
+func drop_at(world_point: Vector3) -> bool:
+	if layout == null:
+		return false
+	var local := to_local(world_point)
+	for rect in layout.drops:
+		if rect.has_point(Vector2(local.x, local.z)):
+			return true
+	return false
+
+
+## The shaft of this room in world coordinates (x = world X, y = world Z); no area when there is none.
+func get_shaft() -> Rect2:
+	if layout == null or not layout.has_shaft():
+		return Rect2()
+	var corner := to_global(Vector3(layout.shaft.position.x, 0.0, layout.shaft.position.y))
+	return Rect2(Vector2(corner.x, corner.z), layout.shaft.size)
 
 
 ## Inner playable rectangle on XZ (x = world X, y = world Z).
 func get_bounds() -> Rect2:
 	return layout.bounds()
+
+
+## What the camera may show of the room (Stage.camera_bounds() of it): the room,
+## and NEAR_DROP_VIEW more past its near wall when a drop runs along that wall
+## (the gallery's edge): with the hero at the edge, the strip of it and he stay
+## above the panel of the interface at the bottom (the lead, after 8e2385e).
+func get_view_bounds() -> Rect2:
+	var room := get_bounds()
+	for drop in layout.drops:
+		if drop.end.y >= room.end.y - 0.01:
+			room.size.y += NEAR_DROP_VIEW
+			break
+	return room
 
 
 func get_player_spawn() -> Vector3:
@@ -196,12 +237,86 @@ func _add_block(
 	body.add_child(mesh_instance)
 
 
-func _add_accent_light(light_name: String, at: Vector3, color: Color) -> OmniLight3D:
+## A closed door on the inner face of the wall under `point`, looking into the room.
+func _add_door(point: Vector2) -> void:
+	var normal := layout.inward_normal(point)
+	if normal == Vector2.ZERO:
+		push_error("Arena: the door place %s of `%s` is not on a wall" % [point, layout.id])
+		return
+	var door: Door = DOOR_SCENE.instantiate()
+	door.name = "Door%d" % _doors.size()
+	door.position = Vector3(point.x, 0.0, point.y)
+	# Its +Z looks into the room.
+	door.rotation.y = atan2(normal.x, normal.y)
+	_geometry.add_child(door)
+	_doors.append(door)
+
+
+## The pit, its striped edge and the body that keeps walkers out.
+func _add_shaft(rect: Rect2) -> void:
+	var centre := rect.get_center()
+	var body := StaticBody3D.new()
+	body.name = "Shaft"
+	body.collision_layer = Layers.RAIL
+	body.collision_mask = 0
+	body.position = Vector3(centre.x, WALL_HEIGHT * 0.5, centre.y)
+	_geometry.add_child(body)
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(rect.size.x, WALL_HEIGHT, rect.size.y)
+	var collision := CollisionShape3D.new()
+	collision.shape = shape
+	body.add_child(collision)
+
+	var pit_mesh := PlaneMesh.new()
+	pit_mesh.size = rect.size
+	var black := StandardMaterial3D.new()
+	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	black.albedo_color = COLOR_SHAFT
+	pit_mesh.material = black
+	var pit := MeshInstance3D.new()
+	pit.name = "Pit"
+	pit.mesh = pit_mesh
+	pit.position = Vector3(0.0, -WALL_HEIGHT * 0.5 + SHAFT_LIFT, 0.0)
+	body.add_child(pit)
+
+	# Stripes along the four sides, white and black in turn.
+	var white := StandardMaterial3D.new()
+	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	white.albedo_color = COLOR_RAIL_WHITE
+	var dark := StandardMaterial3D.new()
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dark.albedo_color = COLOR_RAIL_BLACK
+	var rail := Node3D.new()
+	rail.name = "Rail"
+	rail.position = Vector3(0.0, -WALL_HEIGHT * 0.5, 0.0)
+	body.add_child(rail)
+	var half := rect.size * 0.5
+	var count_x := maxi(roundi(rect.size.x / RAIL_STRIPE), 1)
+	var count_z := maxi(roundi(rect.size.y / RAIL_STRIPE), 1)
+	for side: float in [-1.0, 1.0]:
+		for i in count_x:
+			var stripe := BoxMesh.new()
+			stripe.size = Vector3(rect.size.x / count_x, RAIL_VISUAL_HEIGHT, RAIL_WIDTH)
+			stripe.material = white if i % 2 == 0 else dark
+			var piece := MeshInstance3D.new()
+			piece.mesh = stripe
+			piece.position = Vector3(-half.x + (float(i) + 0.5) * rect.size.x / count_x, RAIL_VISUAL_HEIGHT * 0.5, side * (half.y - RAIL_WIDTH * 0.5))
+			rail.add_child(piece)
+		for i in count_z:
+			var stripe := BoxMesh.new()
+			stripe.size = Vector3(RAIL_WIDTH, RAIL_VISUAL_HEIGHT, rect.size.y / count_z)
+			stripe.material = dark if i % 2 == 0 else white
+			var piece := MeshInstance3D.new()
+			piece.mesh = stripe
+			piece.position = Vector3(side * (half.x - RAIL_WIDTH * 0.5), RAIL_VISUAL_HEIGHT * 0.5, -half.y + (float(i) + 0.5) * rect.size.y / count_z)
+			rail.add_child(piece)
+
+
+func _add_accent_light(light_name: String, at: Vector3, color: Color) -> void:
 	var light := OmniLight3D.new()
 	light.name = light_name
 	light.position = at
 	light.light_color = color
-	light.light_energy = 3.0
+	light.light_energy = 1.6
 	light.omni_range = 11.0
 	_geometry.add_child(light)
-	return light

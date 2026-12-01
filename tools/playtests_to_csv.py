@@ -1,0 +1,140 @@
+"""Turns the playtest records of the game into two CSV tables (autonomous run 1, item 4).
+
+    python tools/playtests_to_csv.py [folder] [--out folder]
+
+The game writes one playtest_*.json per run into user://playtests/ (game/run/playtest_export.gd),
+again after every room and when the run ends. On Windows that folder is
+%APPDATA%\\Godot\\app_userdata\\Высотка\\playtests — the default when no folder is given.
+
+Writes, into --out (default: the folder read):
+  playtest_rooms.csv — one row per room: who, which drum preset, the room, time, damage,
+                       kills and the drum's share of them, what the hero used, the drum's
+                       shots by module, misfires, cursed shots, Q and R, shots into the void,
+                       the brute's hits on the hero by attack;
+  playtest_runs.csv  — one row per run: the same numbers summed over its rooms, how it ended
+                       and what killed the hero.
+Both are UTF-8 with a BOM and ";" between columns, so Excel opens them with Cyrillic as is.
+Standard library only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import os
+import sys
+from pathlib import Path
+
+MODULES = ["wave", "lunge", "stun", "chain", "arson", "casing", "heartburst", "ram", "uppercut", "stim", "rage", "rewind"]
+USES = ["punch", "grab", "throw", "throw_at_enemy", "throw_into_hazard", "dash", "dash_strike"]
+DRUM = ["shots", "misfires", "cursed", "steps", "skips", "spins", "wasted"]
+KILLS = ["punch", "dash_strike", "throw", "throw_env", "shaft", "wall", "drum", "friendly", "other"]
+BRUTE = ["circle", "piston", "charge", "grab", "other"]
+SOURCES = ["punch", "throw", "drum", "other"]
+
+
+def default_folder() -> Path:
+    appdata = os.environ.get("APPDATA", "")
+    return Path(appdata) / "Godot" / "app_userdata" / "Высотка" / "playtests"
+
+
+def load(folder: Path) -> list[tuple[str, dict]]:
+    records = []
+    for path in sorted(folder.glob("playtest_*.json")):
+        try:
+            records.append((path.name, json.loads(path.read_text(encoding="utf-8"))))
+        except (OSError, ValueError) as error:
+            print(f"skipped {path.name}: {error}", file=sys.stderr)
+    return records
+
+
+def run_columns(name: str, run: dict) -> dict:
+    death = run.get("death") or {}
+    return {
+        "file": name,
+        "player": run.get("player_label", ""),
+        "started_at": run.get("started_at", ""),
+        "seed": run.get("seed", ""),
+        "preset": run.get("drum_preset_name", ""),
+        "waves_set": run.get("waves_set", ""),
+    } | ({"outcome": run.get("outcome", ""), "death_attack": death.get("attack", ""), "death_killer": death.get("killer", "")})
+
+
+def numbers(source: dict, by_module: dict, brute_hits: dict, brute_damage: dict) -> dict:
+    row = {
+        "time_sec": source.get("time_sec", 0),
+        "damage_taken": source.get("damage_taken", 0),
+        "damage_dealt": source.get("damage_dealt", 0),
+    }
+    for key in SOURCES:
+        row[f"dealt_{key}"] = (source.get("damage_dealt_by") or {}).get(key, 0)
+    row["kills"] = source.get("kills", 0)
+    for key in KILLS:
+        row[f"kills_{key}"] = (source.get("kills_by") or {}).get(key, 0)
+    row["drum_kill_share"] = source.get("drum_kill_share", -1)
+    for key in USES:
+        row[f"use_{key}"] = (source.get("uses") or {}).get(key, 0)
+    drum = source.get("drum") or {}
+    for key in DRUM:
+        row[f"drum_{key}"] = drum.get(key, 0)
+    # Q per shot: steps of steps 2-3 and dry clicks of 4A against the shots fired.
+    shots = drum.get("shots", 0) or 0
+    row["q_per_shot"] = round((drum.get("steps", 0) + drum.get("skips", 0)) / shots, 2) if shots else ""
+    for module in MODULES:
+        row[f"shot_{module}"] = by_module.get(module, 0)
+    others = sum(v for k, v in by_module.items() if k not in MODULES)
+    row["shot_other"] = others
+    for key in BRUTE:
+        row[f"brute_hits_{key}"] = brute_hits.get(key, 0)
+        row[f"brute_damage_{key}"] = brute_damage.get(key, 0)
+    return row
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("folder", nargs="?", default=None, help="folder with playtest_*.json (default: the game's user folder)")
+    parser.add_argument("--out", default=None, help="where the CSV files go (default: the folder read)")
+    args = parser.parse_args()
+    folder = Path(args.folder) if args.folder else default_folder()
+    if not folder.is_dir():
+        print(f"no such folder: {folder}", file=sys.stderr)
+        return 1
+    out = Path(args.out) if args.out else folder
+    out.mkdir(parents=True, exist_ok=True)
+    records = load(folder)
+    rooms_rows, runs_rows = [], []
+    for name, record in records:
+        run = record.get("run") or {}
+        head = run_columns(name, run)
+        for room in record.get("rooms") or []:
+            row = dict(head)
+            row.update({"level": room.get("level", ""), "room": room.get("room", ""), "template": room.get("template", ""),
+                        "finished": room.get("finished", ""), "died_here": room.get("died_here", "")})
+            brute = room.get("brute") or {}
+            row.update(numbers(room, (room.get("drum") or {}).get("by_module") or {}, brute.get("hits_by") or {}, brute.get("damage_by") or {}))
+            rooms_rows.append(row)
+        totals = record.get("totals") or {}
+        row = dict(head)
+        row.update({"rooms": totals.get("rooms", 0), "last_level": run.get("level", ""), "last_room": run.get("room", ""),
+                    "run_time_sec": run.get("run_time_sec", 0)})
+        flat = dict(totals)
+        row.update(numbers(flat, totals.get("drum_by_module") or {}, totals.get("brute_hits_by") or {}, totals.get("brute_damage_by") or {}))
+        runs_rows.append(row)
+    for file_name, rows in (("playtest_rooms.csv", rooms_rows), ("playtest_runs.csv", runs_rows)):
+        path = out / file_name
+        fields: list[str] = []
+        for row in rows:
+            for key in row:
+                if key not in fields:
+                    fields.append(key)
+        with path.open("w", encoding="utf-8-sig", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=fields, delimiter=";")
+            writer.writeheader()
+            writer.writerows(rows)
+        print(f"{path}: {len(rows)} rows")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

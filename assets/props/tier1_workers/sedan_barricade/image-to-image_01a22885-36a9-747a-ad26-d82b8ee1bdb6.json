@@ -1,0 +1,16 @@
+{
+  "id": "01a22885-36a9-747a-ad26-d82b8ee1bdb6",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact object, design, colors and camera unchanged. Only change: remove all four wheels so the car body rests low on its bare hubs and on two concrete blocks, and remove all the glass — the windshield and the side windows are empty frames with a few shattered glass shards left in the corners.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795976150161,
+  "started_at": 1795976150227,
+  "finished_at": 1795976172118,
+  "expires_at": 1796235372118,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22885-36a9-747a-ad26-d82b8ee1bdb6_0.png?Expires=1796235372&Signature=Aj7QV97R11wgfPR3bI1I0wqj~GMGgUwomm46-6oGZlkqyDUMp6Lr77zP-JO-O6ZVhjGCycV9589adPQqskT8iX2XmMi11c4-VSlRgambKOfgifJMTIRp3uXubmIR13Ced1C3dC2yiDl66L1n9hCqsWU~uauWvb1Dbs1wOA-EjtyR5t7zvA~xtwLUqNp~eNwBjQoIz90gUsLGt9h3OC0Ob9Hz01zSsqYIJY93ay~p7iA-KteLAXg7oWG5Gv3zNdyfytCcyREkj9Bcm1NwGCYb6dXN5AVecOCrUH7ex2ylH2N8Q66putIzbfSNlhiew24EQAfgz~cGjnUpMubgYtkpTA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

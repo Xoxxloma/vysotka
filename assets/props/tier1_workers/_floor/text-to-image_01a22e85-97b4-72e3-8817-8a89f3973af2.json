@@ -1,0 +1,16 @@
+{
+  "id": "01a22e85-97b4-72e3-8817-8a89f3973af2",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A single dark puddle of water seen straight from directly above, isolated on a plain pure white background with no floor, wet glossy near-black surface with faint cold reflections, irregular natural edges, a few tiny floating scraps. No shadows, no text. Dark graphic noir game decal.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796076837062,
+  "started_at": 1796076837107,
+  "finished_at": 1796076867545,
+  "expires_at": 1796336067545,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e85-97b4-72e3-8817-8a89f3973af2_0.png?Expires=1796336067&Signature=OpWN0FRT584VKyjcoNSAjbIHDd2coBUFSbKIRmk4trDKOwx6k3~xzxWNaB5FF5euNMS2vW7DnIuOhTC2Yhnies6W-V01zrdDZe-JfV5B8T5F4Xu3L6F1aSDj1-xI1hZbK9XcBXgWG8uPYpOUD4OS3iTUvY5AeLxaEVXVjBgj5CIBwTmg3WJ1~Y~p6akxkojv6v6SRa5rTtN7sHtCwJ4OBoo7V8v6LoCtTd52mOVGkll97YvYaMmODVbh3UV6kVE5WoeN3HXogKifpjY4-B8mnE7G94POci-d9~z~Sf8aF3KezMD-zhMTte~mR3RvJpf-7scE8~ezqWRx8ZBHg303mg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

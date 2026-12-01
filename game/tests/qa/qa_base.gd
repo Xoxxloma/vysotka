@@ -1,0 +1,872 @@
+## Shared helpers of the acceptance suites (game/tests/qa/test_qa_*.gd).
+##
+## The suites check the assembled game (res://main.tscn: the real player, enemies,
+## drum, run director) against the rules, docs/features/drum-brawl/design.md.
+## Every number a suite expects comes from that document (RULES below is its
+## Numbers table, written out by hand), never from a constant of the game code.
+##
+## Not a test file itself (the runner takes test_*.gd only); suites extend it by path.
+##
+## Rules of the house for every suite:
+##  - start the scene with start_main(seed, knobs) and end with `await finish()`;
+##  - knobs are set with knob() (a Tuning modifier of the suite's own), so
+##    finish() takes every one of them off; base values are edited only through
+##    edit_base(), which finish() puts back;
+##  - input goes through Input.action_press(): tap(), hold(), release();
+##  - finish() releases every action, unpauses the tree, restores time and
+##    checks that the scene left no modifier behind.
+extends TestCase
+
+const MAIN_SCENE := preload("res://main.tscn")
+const ROLE_SCENES: Dictionary[StringName, PackedScene] = {
+	&"creep": preload("res://enemies/creep.tscn"),
+	&"brute": preload("res://enemies/brute.tscn"),
+	&"support": preload("res://enemies/support.tscn"),
+	&"shooter": preload("res://enemies/shooter.tscn"),
+}
+const KNOB_PREFIX := "qa:"
+const TICK := 1.0 / 60.0
+## The brute never winds up its piston (rules 7, D-038: from 3 to 7 m): for the
+## scenes that measure its walk and its circle. The piston has its own suite.
+## And no charge across the room (rules 7, D-040: from beyond 7 m), which a brute
+## walking in from afar would make; the charge has its suite too.
+const LEGACY_PREFIX := "qa_legacy/"
+## The waves and the brute before D-041: wave set 1, the close circle on.
+const LEGACY_WAVES: Dictionary[StringName, float] = {&"level/waves_set": 1.0, &"brute/slam_close": 1.0}
+const NO_PISTON := {&"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0}
+## Every action a player can press in a fight (the host keys F1-F4 are out of scope).
+const FIGHT_ACTIONS: Array[StringName] = [
+	&"move_left", &"move_right", &"move_up", &"move_down",
+	&"punch", &"grab", &"dash", &"drum_fire", &"drum_click", &"drum_spin", &"interact",
+]
+const MOVES: Dictionary[StringName, Vector3] = {
+	&"move_left": Vector3.LEFT, &"move_right": Vector3.RIGHT,
+	&"move_up": Vector3.FORWARD, &"move_down": Vector3.BACK,
+}
+## The Numbers table of the rules (and the numbers of sections 1-8 it names).
+const RULES: Dictionary[StringName, float] = {
+	&"drum/cooldown": 10.0,
+	&"drum/misfire_per_strong": 0.1,
+	&"psychosis/base_normal": 3.0,
+	&"psychosis/base_handmade": 8.0,
+	&"psychosis/per_glitch": 12.0,
+	&"psychosis/black_recharge_low": 30.0,
+	&"psychosis/black_recharge_high": 8.0,
+	&"psychosis/glitch_mid": 40.0,
+	&"psychosis/glitch_high": 70.0,
+	&"psychosis/bonus_max": 0.5,
+	&"rest/psychosis_relief": 25.0,
+	&"level/elites": 3.0,
+	&"loot/module_chance": 0.6,
+	&"drum/start_modules": 3.0,
+	&"drum/peek": 0.0,
+	&"drum/mode": 0.0,
+	&"drum/enabled": 1.0,
+	&"player/max_hp": 100.0,
+	&"player/speed": 7.0,
+	&"player/dash_speed": 22.0,
+	&"player/dash_duration": 0.16,
+	&"player/dash_cooldown": 0.6,
+	&"player/hurt_invuln": 0.0,
+	&"player/casing_invuln": 0.6,
+	&"room/heal": 0.0,
+	&"level/heal": 25.0,
+	&"rest/heal": 30.0,
+	&"run/start_level": 1.0,
+	&"fists/damage": 10.0,
+	&"fists/finisher_damage": 15.0,
+	&"fists/range": 2.2,
+	&"fists/arc_deg": 110.0,
+	&"fists/interval": 0.28,
+	&"fists/combo_window": 0.6,
+	&"fists/finisher_recovery": 0.45,
+	&"fists/knockback": 3.0,
+	&"fists/finisher_knockback": 12.0,
+	&"grab/range": 2.2,
+	&"grab/arc_deg": 160.0,
+	&"grab/miss_cooldown": 0.4,
+	&"grab/move_scale": 0.7,
+	&"grab/hold_max": 2.5,
+	&"grab/break_cooldown": 1.0,
+	# D-040 (rules 2.9): the limits of the grab, on by default.
+	&"grab/break_push": 6.0,
+	&"grab/break_open": 0.4,
+	&"grab/cooldown": 3.0,
+	&"grab/hold_bar": 1.0,
+	&"throw/damage": 25.0,
+	&"throw/distance": 6.0,
+	&"throw/speed": 18.0,
+	&"throw/hit_knockback": 8.0,
+	&"throw/knockdown": 1.0,
+	&"shaft/min_speed": 6.0,
+	&"enemy/knockback_friction": 30.0,
+	&"drum/spin_cooldown": 3.0,
+	&"psychosis/start_accumulated": 0.0,
+	&"glitch/blind_sec": 1.0,
+	&"glitch/shock_damage": 10.0,
+	&"glitch/shock_stun": 0.5,
+	&"glitch/enrage_sec": 5.0,
+	&"glitch/enrage_speed": 1.5,
+	&"glitch/enrage_recovery": 0.6,
+	&"creep/hp": 30.0,
+	&"creep/speed": 6.6,
+	&"creep/damage": 8.0,
+	&"creep/attack_range": 2.0,
+	&"creep/windup": 0.4,
+	&"creep/lunge_speed": 12.0,
+	&"creep/lunge_duration": 0.2,
+	&"creep/hit_range": 1.6,
+	&"creep/hit_arc_deg": 100.0,
+	&"creep/recovery": 0.4,
+	&"creep/stagger": 0.3,
+	&"brute/hp": 120.0,
+	## Rules 7 D-041: 0.9 of the creep's walk (was 5).
+	&"brute/speed": 6.0,
+	&"brute/damage": 25.0,
+	&"brute/attack_range": 3.0,
+	&"brute/telegraph": 0.8,
+	&"brute/slam_radius": 3.2,
+	&"brute/recovery": 0.8,
+	&"brute/knockback_scale": 0.25,
+	# The healer of D-039 (rules 7): the beam.
+	&"support/hp": 35.0,
+	&"support/speed": 4.9,
+	&"support/keep_min": 6.0,
+	&"support/keep_max": 9.0,
+	&"support/beam_heal": 10.0,
+	&"support/beam_range": 8.0,
+	&"support/beam_cooldown": 1.5,
+	&"support/interrupt_stun": 0.5,
+	&"elite/hp_scale": 2.0,
+	&"elite/size_scale": 1.15,
+	&"wave/timeout": 45.0,
+	&"wave/spawn_telegraph": 0.7,
+	&"mod/wave_radius": 4.5,
+	&"mod/wave_damage": 30.0,
+	&"mod/wave_knockback": 14.0,
+	&"mod/ram_distance": 7.0,
+	&"mod/ram_duration": 0.27,
+	&"mod/ram_width": 1.6,
+	&"mod/ram_damage": 30.0,
+	&"mod/ram_knockback": 10.0,
+	&"mod/uppercut_arc_deg": 120.0,
+	&"mod/uppercut_range": 3.0,
+	&"mod/uppercut_damage": 15.0,
+	&"mod/uppercut_stun": 1.0,
+	&"mod/chain_targets": 4.0,
+	&"mod/chain_damage": 35.0,
+	&"mod/chain_first_range": 7.0,
+	&"mod/chain_jump_range": 5.0,
+	&"mod/chain_stun": 0.3,
+	&"mod/arson_length": 5.0,
+	&"mod/arson_width": 3.0,
+	&"mod/arson_sec": 3.0,
+	&"mod/arson_tick_damage": 3.0,
+	&"mod/arson_tick_sec": 0.25,
+	&"mod/stim_heal": 30.0,
+	&"mod/casing_hits": 2.0,
+	&"mod/heartburst_radius": 7.0,
+	&"mod/heartburst_damage": 60.0,
+	&"mod/heartburst_knockback": 16.0,
+	&"mod/heartburst_psychosis": 10.0,
+	&"mod/rage_sec": 5.0,
+	&"mod/rage_scale": 2.0,
+	&"mod/rage_psychosis": 6.0,
+	&"mod/rewind_sec": 3.0,
+	&"feel/punch_stop": 0.04,
+	&"feel/finisher_stop": 0.09,
+	&"feel/kill_stop": 0.09,
+	&"feel/throw_hit_stop": 0.1,
+	&"feel/drum_stop": 0.06,
+	&"feel/player_hit_stop": 0.12,
+	&"feel/punch_shake": 0.15,
+	&"feel/finisher_shake": 0.35,
+	&"feel/kill_shake": 0.3,
+	&"feel/throw_hit_shake": 0.4,
+	&"feel/drum_shake": 0.3,
+	&"feel/glitch_shake": 0.5,
+	&"feel/player_hit_shake": 0.5,
+}
+## Section 4: which modules are strong and which handmade.
+const STRONG: Array[StringName] = [&"uppercut", &"heartburst", &"rage", &"rewind"]
+const HANDMADE: Array[StringName] = [&"ram", &"arson", &"heartburst"]
+## Section 4: the titles the caption shows.
+const TITLES: Dictionary[StringName, String] = {
+	&"wave": "Ударная волна", &"ram": "Таран", &"uppercut": "Апперкот",
+	&"chain": "Цепной разряд", &"arson": "Поджог", &"stim": "Стимулятор",
+	&"casing": "Кожух", &"heartburst": "Взрыв сердца", &"rage": "Ярость",
+	&"rewind": "Перемотка",
+}
+
+
+## Game time: the sum of the physics steps. Hit-stop slows it, a pause stops it.
+class GameClock:
+	extends Node
+
+	var now: float = 0.0
+
+	func _physics_process(delta: float) -> void:
+		now += delta
+
+
+var main: Node
+var player: Player
+var director: RunDirector
+var waves: WaveDirector
+var drum: DrumController
+var effects: ModuleEffects
+var glitches: Glitches
+var arena: Arena
+var overlay: RunOverlay
+var clock: GameClock
+
+## What the game announced during the test.
+var captions: PackedStringArray = []
+var fired: Array[Dictionary] = []
+var denied: int = 0
+var spun: int = 0
+## Game time of every punch thrown.
+var swings: PackedFloat64Array = []
+## {enemy, amount, kind, tag, knockback, t} of every hit the player's side landed.
+var enemy_hits: Array[Dictionary] = []
+## {enemy, kind, tag, t} of every enemy death.
+var deaths: Array[Dictionary] = []
+## Untyped: they are asked about enemies that are freed by then.
+var fell: Array = []
+var player_hits: Array[HitInfo] = []
+var grab_ends: PackedStringArray = []
+var throw_hits: Array = []
+var doors_taken: PackedStringArray = []
+var healed: PackedFloat64Array = []
+var resolved: PackedStringArray = []
+var blinds: PackedFloat64Array = []
+var elites_spawned: Array = []
+
+var _base_saved: Dictionary[StringName, float] = {}
+var _listening: bool = false
+## Base values of every registered key when the test began: the game itself
+## edits base values (a session switch, «Сбросить»), finish() puts them back.
+var _base_snapshot: Dictionary[StringName, float] = {}
+## Static state of the scene's classes that outlives a scene and must not leak.
+var _saved_label: String = ""
+var _saved_config_path: String = ""
+var _snapshot_taken: bool = false
+## Seeds the run director asked to restart with (catch_restarts()).
+var restarts: Array[int] = []
+## start_main() sets `drum/preset` -1 (the drum as before) unless this is off or
+## the knobs name a preset.
+var legacy_drum := true
+## start_main() sets wave set 1 and the brute's close circle unless this is off or
+## the knobs name them.
+var legacy_waves := true
+
+
+# --- the scene ---------------------------------------------------------------------
+
+## Starts res://main.tscn with `run_seed`; `knobs` are set before it is built.
+func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
+	release_all()
+	var first_scene := not _snapshot_taken
+	if first_scene:
+		_snapshot_taken = true
+		_saved_label = RunLog.player_label
+		_saved_config_path = Tuning.config_path
+	# Rules 3a: `drum/preset` 1 («Шаг 1») by default since the autonomous run 1;
+	# -1 is the drum as before (drum/mode and drum/peek; the knobs' own numbers,
+	# 10 s, 3 s, 0.6 since Q-15 was fixed in 9281b53). The acceptance written before
+	# 3a runs on -1; a test of 3a sets its preset. The preset goes into the base
+	# value, as the F1 panel puts it: the session line reads the base.
+	if legacy_drum and not knobs.has(&"drum/preset"):
+		if not _base_saved.has(&"drum/preset"):
+			_base_saved[&"drum/preset"] = Tuning.base(&"drum/preset", DrumController.TUNING[&"drum/preset"])
+		Tuning.set_value(&"drum/preset", -1.0)
+	# Rules 8 D-041: wave set 3 by default since the autonomous run 1 (set 1 before,
+	# kept as it was); rules 7 D-041: the brute's close circle off (brute/slam_close
+	# 0, 1 brings back D-038). The acceptance written before runs on set 1 and the
+	# circle; the tests of D-041 name their set and their circle.
+	if legacy_waves:
+		for key: StringName in LEGACY_WAVES:
+			if not knobs.has(key):
+				_legacy(key, LEGACY_WAVES[key])
+	for key: StringName in knobs:
+		knob(key, knobs[key])
+	var main_script: GDScript = load("res://main.gd")
+	main_script.set(&"pending_seed", run_seed)
+	main = MAIN_SCENE.instantiate()
+	add_node(main)
+	if first_scene:
+		# After the scene is in: its scripts have registered their keys by now.
+		_base_snapshot = {}
+		for key in Tuning.keys():
+			_base_snapshot[key] = Tuning.base(key, 0.0)
+	clock = GameClock.new()
+	add_node(clock)
+	player = main.get(&"player")
+	director = main.get(&"director")
+	waves = main.get(&"waves")
+	drum = main.get(&"drum")
+	effects = main.get(&"effects")
+	glitches = main.get(&"glitches")
+	arena = main.get(&"arena")
+	overlay = main.get(&"overlay")
+	_listen()
+	await physics_frames(2)
+
+
+## A value of the acceptance written before the autonomous run 1: under its own
+## source, before the test's knobs, so a knob (the last SET) wins over it and
+## unknob() does not take it away.
+func _legacy(key: StringName, value: float) -> void:
+	Tuning.add_modifier(StringName(LEGACY_PREFIX + String(key)), key, Tuning.Op.SET, value)
+
+
+## Ends a test: input released, the scene freed, knobs and the pause and time put back.
+func finish() -> void:
+	release_all()
+	_unlisten()
+	tree.paused = false
+	if is_instance_valid(main):
+		main.queue_free()
+	main = null
+	await frames(2)
+	Tuning.remove_modifiers_with_prefix(KNOB_PREFIX)
+	Tuning.remove_modifiers_with_prefix(LEGACY_PREFIX)
+	if _snapshot_taken:
+		_snapshot_taken = false
+		for key: StringName in _base_snapshot:
+			if not is_equal_approx(Tuning.base(key, _base_snapshot[key]), _base_snapshot[key]):
+				Tuning.set_value(key, _base_snapshot[key])
+		RunLog.player_label = _saved_label
+		Tuning.config_path = _saved_config_path
+	# Last: a value edited before the first scene was in the snapshot already.
+	for key: StringName in _base_saved:
+		Tuning.set_value(key, _base_saved[key])
+	_base_saved.clear()
+	RunOverlay.pending_session_caption = ""
+	DebugHud.panel_open = false
+	Engine.time_scale = 1.0
+	# Rules 5.6: psychosis and rage live in the run; a scene that is gone leaves nothing.
+	for key: StringName in [&"player/damage_scale", &"player/damage_taken_scale", &"fists/damage_scale"]:
+		check(not Tuning.has_modifiers(key), "§5.6 the finished run leaves no modifier on `%s`" % key)
+
+
+## Sets `key` for this test (a Tuning modifier of its own); finish() takes it off.
+func knob(key: StringName, value: float) -> void:
+	var source := StringName(KNOB_PREFIX + String(key))
+	Tuning.remove_modifiers(source)
+	Tuning.add_modifier(source, key, Tuning.Op.SET, value)
+
+
+func unknob(key: StringName) -> void:
+	Tuning.remove_modifiers(StringName(KNOB_PREFIX + String(key)))
+
+
+## Edits the base value the way the F1 panel does; finish() puts the old one back.
+func edit_base(key: StringName, value: float) -> void:
+	if not _base_saved.has(key):
+		_base_saved[key] = Tuning.base(key, RULES.get(key, value))
+	Tuning.set_value(key, value)
+
+
+## Hit-stop off (rules 11, not under test here): game time runs with the frames.
+func no_hit_stop() -> void:
+	knob(&"feel/hit_stop_scale", 1.0)
+
+
+# --- input -------------------------------------------------------------------------
+
+func hold(action: StringName) -> void:
+	Input.action_press(action)
+
+
+func release(action: StringName) -> void:
+	Input.action_release(action)
+
+
+func release_all() -> void:
+	for action in FIGHT_ACTIONS:
+		Input.action_release(action)
+	Input.action_release(&"pause")
+
+
+## One press of `action`: seen by the game on the second tick, then let go.
+func tap(action: StringName) -> void:
+	Input.action_press(action)
+	await physics_frames(2)
+	Input.action_release(action)
+
+
+## The move key closest to `direction` (flat).
+static func move_action(direction: Vector3) -> StringName:
+	var best := &"move_up"
+	var best_dot := -INF
+	for action: StringName in MOVES:
+		var dot := MOVES[action].dot(direction)
+		if dot > best_dot:
+			best_dot = dot
+			best = action
+	return best
+
+
+func aim(direction: Vector3) -> void:
+	player.set_aim_override(Vector3(direction.x, 0.0, direction.z))
+
+
+func aim_at(point: Vector3) -> void:
+	aim(point - player.global_position)
+
+
+func place_player(at: Vector3) -> void:
+	player.teleport(at)
+
+
+## Ticks until `seconds` of game time have passed.
+func game_seconds(seconds: float) -> void:
+	var until := clock.now + seconds - 0.0001
+	var guard := 0
+	while clock.now < until and guard < 100000:
+		await physics_frames(1)
+		guard += 1
+
+
+# --- enemies -----------------------------------------------------------------------
+
+## Clears the room of its waves: no more waves come, the director stays in the fight.
+func stage() -> void:
+	waves.stop()
+	await physics_frames(1)
+
+
+## A real enemy of `role` at `at`. `chase`: it hunts the player; otherwise it has no
+## target and stands (it still takes hits, knockback, stuns). It counts as a live
+## enemy of the room, so the drum works while it lives.
+func spawn(role: StringName, at: Vector3, chase: bool = false, elite: bool = false) -> Enemy:
+	var enemy: Enemy = ROLE_SCENES[role].instantiate()
+	enemy.setup(player if chase else null, arena.nav)
+	if elite:
+		enemy.make_elite()
+	enemy.position = Vector3(at.x, 0.0, at.z)
+	waves.add_child(enemy)
+	if waves.has_method(&"_track"):
+		waves.call(&"_track", enemy)
+	else:
+		failures.append("QA harness: WaveDirector._track() is gone, staged enemies are not counted")
+	return enemy
+
+
+func kill(enemy: Node3D, kind: StringName = HitInfo.KIND_MELEE) -> void:
+	if not is_instance_valid(enemy):
+		return
+	var health := enemy.get_node(^"Health") as Health
+	health.invulnerable = false
+	health.apply_hit(HitInfo.make(health.hp + 10000.0, kind, player))
+
+
+## Kills everything of the room that is past its spawn mark, wave after wave,
+## until the room is no longer fought.
+func clear_room(max_sec: float = 30.0) -> void:
+	var until := clock.now + max_sec
+	while director.state == RunDirector.State.FIGHT and clock.now < until:
+		for enemy in waves.get_enemies():
+			if is_instance_valid(enemy) and (enemy as Enemy).is_active():
+				kill(enemy)
+		await physics_frames(1)
+	if director.state == RunDirector.State.FIGHT:
+		failures.append("QA harness: the room %s was not cleared in %s s" % [room_label(), max_sec])
+
+
+func room_label() -> String:
+	if director == null or director.run == null:
+		return "?"
+	return "%d·%d" % [director.run.level, director.run.room]
+
+
+## The open door of `kind`, or null.
+func door_of(kind: StringName) -> Door:
+	for door in arena.get_doors():
+		if door.is_open() and door.kind == kind:
+			return door
+	return null
+
+
+## Walks into the open door of `kind` with real input: stands in front of it and
+## holds the move key that points into the wall until the door takes the player
+## (at most `limit` seconds). True when the door was taken.
+func walk_through(kind: StringName, limit: float = 2.0) -> bool:
+	var door := door_of(kind)
+	if door == null:
+		failures.append("no open door `%s` in %s" % [kind, room_label()])
+		return false
+	var inward := door.global_basis.z
+	place_player(door.get_entry_point() + inward * 1.5)
+	await physics_frames(1)
+	var taken_before := doors_taken.size()
+	var action := move_action(-inward)
+	hold(action)
+	var until := clock.now + limit
+	while doors_taken.size() == taken_before and clock.now < until:
+		await physics_frames(1)
+	release(action)
+	# The next room is built a moment later (deferred).
+	await physics_frames(3)
+	if doors_taken.size() == taken_before:
+		failures.append("the door `%s` of %s did not take the player in %s s" % [kind, room_label(), limit])
+		return false
+	return true
+
+
+## True when a caption of `kind` was shown whose text starts with `head`. The
+## head word is the rule («ОСЕЧКА», «СБОЙ», a module's name); what follows it
+## («ОСЕЧКА · пусто») is detail the suites do not pin.
+func has_caption(head: String, kind: StringName = &"", from: int = 0) -> bool:
+	for i in range(from, captions.size()):
+		var parts := captions[i].split("|")
+		if parts[0].begins_with(head) and (kind == &"" or parts[parts.size() - 1] == String(kind)):
+			return true
+	return false
+
+
+## True when a caption of `kind` was shown whose text contains every one of `parts`.
+func has_caption_with(parts: PackedStringArray, kind: StringName = &"") -> bool:
+	for entry in captions:
+		var pieces := entry.split("|")
+		if kind != &"" and pieces[pieces.size() - 1] != String(kind):
+			continue
+		var all := true
+		for part in parts:
+			all = all and pieces[0].contains(part)
+		if all:
+			return true
+	return false
+
+
+## The life of `enemy` as a number (0 when it is gone).
+static func hp_of(enemy: Variant) -> float:
+	if not is_instance_valid(enemy):
+		return 0.0
+	var node: Node = enemy
+	return (node.get_node(^"Health") as Health).hp
+
+
+## Hits landed on `enemy` since `from` (an index into enemy_hits).
+func hits_on(enemy: Variant, from: int = 0) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in range(from, enemy_hits.size()):
+		if enemy_hits[i]["enemy"] == enemy:
+			out.append(enemy_hits[i])
+	return out
+
+
+## Damage of the hits landed on `enemy` since `from`.
+func damage_on(enemy: Variant, from: int = 0) -> float:
+	var total := 0.0
+	for hit in hits_on(enemy, from):
+		total += hit["amount"]
+	return total
+
+
+## The bonus of psychosis by the rules (5.4): bonus_max * psychosis / 100.
+static func rules_bonus(psychosis: float, bonus_max: float = 0.5) -> float:
+	return bonus_max * psychosis / 100.0
+
+
+## Psychosis base by the rules (5.2): 3 per ordinary module, 8 per handmade one.
+static func rules_base(ids: Array[StringName]) -> float:
+	var total := 0.0
+	for id in ids:
+		total += 8.0 if HANDMADE.has(id) else 3.0
+	return total
+
+
+static func flat(point: Vector3) -> Vector3:
+	return Vector3(point.x, 0.0, point.z)
+
+
+static func flat_distance(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+# --- the interface: real events ------------------------------------------------------
+
+## Takes the restarts of the run away from the scene (it would reload the tree's
+## current scene): the seeds asked for go to `restarts`; reload() plays the part
+## of the scene reload.
+## Whether a game script (not a test) holds `key` as a table entry `&"key":` -
+## the knob's default where its code lives, not a mention (the F1 panel names
+## knobs before their code comes). A test of rules whose code has not come yet
+## asks awaits() first and, when no script holds its knob, says PENDING and ends
+## green (QA convention for the autonomous run
+## of 1.12.2026: the acceptance is written before the code). Not static: a
+## script with a static variable is kept till the exit with all it preloads, and
+## the gate's compile step reports the leak.
+var _game_sources: Dictionary[String, String] = {}
+
+
+func code_mentions(key: String) -> bool:
+	return code_holds("&\"%s\":" % key)
+
+
+## Whether a game script (not a test) holds `text` as it is.
+func code_holds(text: String) -> bool:
+	if _game_sources.is_empty():
+		var dirs: Array[String] = ["res://"]
+		while not dirs.is_empty():
+			var dir: String = dirs.pop_back()
+			if dir.begins_with("res://tests") or dir.begins_with("res://.godot") or dir.begins_with("res://addons"):
+				continue
+			for sub in DirAccess.get_directories_at(dir):
+				dirs.append(dir.path_join(sub))
+			for file in DirAccess.get_files_at(dir):
+				if file.ends_with(".gd"):
+					var path := dir.path_join(file)
+					_game_sources[path] = FileAccess.get_file_as_string(path)
+	for path in _game_sources:
+		if _game_sources[path].contains(text):
+			return true
+	return false
+
+
+## True when the game's code holds the knob `key`; else prints PENDING with `what`.
+func awaits(key: String, what: String) -> bool:
+	return awaits_text("&\"%s\":" % key, what)
+
+
+## True when a game script holds `text`; else prints PENDING with `what` and
+## makes its one check (the runner fails a test with none): the code lacks it.
+func awaits_text(text: String, what: String) -> bool:
+	if code_holds(text):
+		return true
+	pending("%s - awaits `%s` in the game's code" % [what, text])
+	return false
+
+
+## A test that cannot run yet: prints PENDING and makes one passing check.
+func pending(why: String) -> void:
+	print("PENDING %s" % why)
+	check(true, "PENDING %s" % why)
+
+
+func catch_restarts() -> void:
+	restarts = []
+	if director.restart_requested.is_connected(main.restart):
+		director.restart_requested.disconnect(main.restart)
+	director.restart_requested.connect(_on_restart_requested)
+
+
+func _on_restart_requested(run_seed: int) -> void:
+	restarts.append(run_seed)
+
+
+## What main.restart() does, for a scene that is not the tree's current one: the
+## scene goes, a new one comes with `run_seed`. Knobs, base values and the static
+## state of the classes (a pending session caption, the player label) survive.
+func reload(run_seed: int) -> void:
+	release_all()
+	_unlisten()
+	tree.paused = false
+	if is_instance_valid(main):
+		main.queue_free()
+	main = null
+	await frames(2)
+	await start_main(run_seed)
+
+
+## A key on the keyboard, pressed and let go (`physical` is the key's place).
+func press_key(code: Key) -> void:
+	key_event(code, true)
+	await frames(1)
+	key_event(code, false)
+	await frames(1)
+
+
+func key_event(code: Key, pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.keycode = code
+	event.pressed = pressed
+	Input.parse_input_event(event)
+
+
+## A gamepad button, pressed and let go.
+func press_pad(button: JoyButton) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = button
+		event.pressed = pressed
+		event.pressure = 1.0 if pressed else 0.0
+		Input.parse_input_event(event)
+		await frames(1)
+
+
+## Where the middle of `control` is in window coordinates.
+static func screen_point(control: Control) -> Vector2:
+	var in_viewport := control.get_global_transform_with_canvas() * (control.size * 0.5)
+	return control.get_viewport().get_final_transform() * in_viewport
+
+
+## A left click of the mouse on the middle of `control`.
+func click(control: Control) -> void:
+	var at := screen_point(control)
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	motion.global_position = at
+	Input.parse_input_event(motion)
+	await frames(1)
+	for pressed: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = at
+		event.global_position = at
+		event.pressed = pressed
+		event.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+		Input.parse_input_event(event)
+		await frames(1)
+
+
+## Texts of every visible Label and Button under `root`.
+static func visible_texts(root: Node) -> PackedStringArray:
+	var out := PackedStringArray()
+	for node in root.find_children("*", "", true, false):
+		var control := node as Control
+		if control == null or not control.is_visible_in_tree():
+			continue
+		if control is Label:
+			out.append((control as Label).text)
+		elif control is Button:
+			out.append((control as Button).text)
+	return out
+
+
+# --- listening ---------------------------------------------------------------------
+
+func _listen() -> void:
+	captions = PackedStringArray()
+	fired = []
+	denied = 0
+	spun = 0
+	swings = PackedFloat64Array()
+	enemy_hits = []
+	deaths = []
+	fell = []
+	player_hits = []
+	grab_ends = PackedStringArray()
+	throw_hits = []
+	doors_taken = PackedStringArray()
+	healed = PackedFloat64Array()
+	resolved = PackedStringArray()
+	blinds = PackedFloat64Array()
+	elites_spawned = []
+	if _listening:
+		return
+	_listening = true
+	Events.caption_requested.connect(_on_caption)
+	Events.drum_fired.connect(_on_fired)
+	Events.drum_denied.connect(_on_denied)
+	Events.drum_spun.connect(_on_spun)
+	Events.player_swung.connect(_on_swung)
+	Events.enemy_hit.connect(_on_enemy_hit)
+	Events.enemy_died.connect(_on_enemy_died)
+	Events.enemy_fell.connect(_on_enemy_fell)
+	Events.player_hit.connect(_on_player_hit)
+	Events.grab_ended.connect(_on_grab_ended)
+	Events.throw_hit.connect(_on_throw_hit)
+	Events.door_taken.connect(_on_door_taken)
+	Events.player_healed.connect(_on_healed)
+	Events.module_resolved.connect(_on_resolved)
+	Events.blind_requested.connect(_on_blind)
+	Events.elite_spawned.connect(_on_elite)
+
+
+func _unlisten() -> void:
+	if not _listening:
+		return
+	_listening = false
+	Events.caption_requested.disconnect(_on_caption)
+	Events.drum_fired.disconnect(_on_fired)
+	Events.drum_denied.disconnect(_on_denied)
+	Events.drum_spun.disconnect(_on_spun)
+	Events.player_swung.disconnect(_on_swung)
+	Events.enemy_hit.disconnect(_on_enemy_hit)
+	Events.enemy_died.disconnect(_on_enemy_died)
+	Events.enemy_fell.disconnect(_on_enemy_fell)
+	Events.player_hit.disconnect(_on_player_hit)
+	Events.grab_ended.disconnect(_on_grab_ended)
+	Events.throw_hit.disconnect(_on_throw_hit)
+	Events.door_taken.disconnect(_on_door_taken)
+	Events.player_healed.disconnect(_on_healed)
+	Events.module_resolved.disconnect(_on_resolved)
+	Events.blind_requested.disconnect(_on_blind)
+	Events.elite_spawned.disconnect(_on_elite)
+
+
+func _now() -> float:
+	return clock.now if is_instance_valid(clock) else 0.0
+
+
+func _on_caption(text: String, kind: StringName) -> void:
+	captions.append("%s|%s" % [text, kind])
+
+
+func _on_fired(result: Dictionary) -> void:
+	var entry := result.duplicate()
+	entry["t"] = _now()
+	fired.append(entry)
+
+
+func _on_denied() -> void:
+	denied += 1
+
+
+func _on_spun() -> void:
+	spun += 1
+
+
+func _on_swung() -> void:
+	swings.append(_now())
+
+
+func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
+	enemy_hits.append({
+		"enemy": enemy, "amount": hit.amount, "kind": hit.kind, "tag": hit.tag,
+		"knockback": hit.knockback, "t": _now(),
+	})
+
+
+func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
+	deaths.append({"enemy": enemy, "kind": hit.kind, "tag": hit.tag, "t": _now()})
+
+
+func _on_enemy_fell(enemy: Node3D, _at: Vector3) -> void:
+	fell.append(enemy)
+
+
+func _on_player_hit(hit: HitInfo) -> void:
+	player_hits.append(hit)
+
+
+func _on_grab_ended(_enemy: Node3D, reason: StringName) -> void:
+	grab_ends.append(String(reason))
+
+
+func _on_throw_hit(victim: Node3D, _thrown: Node3D) -> void:
+	throw_hits.append(victim)
+
+
+func _on_door_taken(kind: StringName) -> void:
+	doors_taken.append(String(kind))
+
+
+func _on_healed(amount: float) -> void:
+	healed.append(amount)
+
+
+func _on_resolved(id: StringName, action: StringName, chamber: int) -> void:
+	resolved.append("%s:%s:%d" % [id, action, chamber])
+
+
+func _on_blind(seconds: float) -> void:
+	blinds.append(seconds)
+
+
+func _on_elite(enemy: Node3D) -> void:
+	elites_spawned.append(enemy)

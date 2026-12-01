@@ -1,0 +1,16 @@
+{
+  "id": "01a22854-e03e-775f-ba3c-561bdf367cbc",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A communal kitchen table with a worn checkered oilcloth top in muted grey-blue, wooden legs, a dented aluminium kettle and two chipped enamel mugs on it, from a Soviet megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795972981131,
+  "started_at": 1795972981431,
+  "finished_at": 1795973004632,
+  "expires_at": 1796232204632,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22854-e03e-775f-ba3c-561bdf367cbc_0.png?Expires=1796232204&Signature=J3ieRrNbEBw8w4tqWjkUItzYSWrQmwsKpM5p8W98XMeV~FY7DK6nt3lEP9Jj559r9ia2KHBJtO7FANcnlH1QZ8oU~ImZ7if~tTeviczz1Yeo~DTNYXSB8LOn6M2K5-sFdjgpLNJYVz~15Y6iQ7CLaZ-MoH21IGeuAhypqczFgQwSlei7rEYYWId74utvoIMZcOvTO5ilmUyN2fIYzPjVvcyywA0vKTYQ7Pf0YzTO3FeXYOxrv2gEvqb1EQ3920yY~go2BFETUShegzVlNO-6Y0Jh8u3WmEPwIUKEFtCEzoAlHLx5mf8YEqc5JXBmLMMbyzeC7zqUCfFr7X6SHXz3zw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

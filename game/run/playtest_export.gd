@@ -1,0 +1,239 @@
+## The playtest record (autonomous run 1, item 4): a short JSON per run in
+## user://playtests/, written again after every room and when the run ends,
+## next to the full run log. It holds only what the author asked to compare
+## drum presets and rooms by; everything else stays in the run log.
+## Pure: summary() turns RunLog.snapshot() into the record; RunLog writes it.
+## tools/playtests_to_csv.py turns a folder of these files into CSV tables.
+##
+## Format 1:
+##   run: started_at, player_label, seed, drum_preset (0-6), drum_preset_name,
+##     waves_set, outcome, level, room, run_time_sec, death {killer, attack, level, room}
+##     (empty when the hero did not die)
+##   rooms: [{level, room, template, finished, time_sec, damage_taken,
+##     damage_dealt, damage_dealt_by {punch, throw, drum, other}, kills,
+##     kills_by {punch, dash_strike, throw, throw_env, shaft, wall, drum, friendly, other},
+##     drum_kill_share (0..1; -1 with no kills), died_here,
+##     uses {punch, grab, throw, throw_at_enemy, throw_into_hazard, dash, dash_strike},
+##     drum {shots, by_module {id: count}, misfires, cursed, steps (Q of steps 2-3:
+##       a turn, no shot), skips (the dry click of 4A), spins, wasted},
+##     brute {hits_by {circle, piston, charge, grab, other}, damage_by {same}}}]
+##   totals: the same numbers as a room, summed over the rooms (no template).
+class_name PlaytestExport
+extends RefCounted
+
+const FORMAT_VERSION := 1
+const FOLDER := "user://playtests"
+const FILE_NAME := "playtest_%s.json"
+## The names of the drum presets (rules, section 3a), by `drum/preset`.
+const PRESET_NAMES: Array[String] = [
+	"Без барабана", "Шаг 1", "Шаг 2", "Шаг 3", "Шаг 4А — наган", "Шаг 4Б — случайно", "Концепт целиком",
+]
+const SOURCES: Array[String] = ["punch", "throw", "drum", "other"]
+const KILLS: Array[String] = ["punch", "dash_strike", "throw", "throw_env", "shaft", "wall", "drum", "friendly", "other"]
+const BRUTE_ATTACKS: Array[String] = ["circle", "piston", "charge", "grab", "other"]
+const USES: Array[String] = ["punch", "grab", "throw", "throw_at_enemy", "throw_into_hazard", "dash", "dash_strike"]
+const DRUM_COUNTS: Array[String] = ["shots", "misfires", "cursed", "steps", "skips", "spins", "wasted"]
+
+
+## The file name for a run log file `run_<stamp>_seed<seed>.json`: the same stamp and seed.
+static func file_name_for(run_log_path: String) -> String:
+	var base := run_log_path.get_file().get_basename()
+	return FILE_NAME % base.trim_prefix("run_")
+
+
+static func preset_name(preset: int) -> String:
+	if preset >= 0 and preset < PRESET_NAMES.size():
+		return PRESET_NAMES[preset]
+	return "пресет %d" % preset
+
+
+## The record of a run. `snapshot` is RunLog.snapshot().
+static func summary(snapshot: Dictionary) -> Dictionary:
+	var header: Dictionary = snapshot.get("header", {})
+	var result: Dictionary = snapshot.get("result", {})
+	var death := _death(snapshot.get("events", []))
+	var rooms: Array[Dictionary] = []
+	for room: Dictionary in snapshot.get("rooms", []):
+		rooms.append(room_summary(room, death))
+	var preset := int(header.get("drum_preset", -1))
+	return {
+		"format_version": FORMAT_VERSION,
+		"run": {
+			"started_at": header.get("started_at", ""),
+			"player_label": header.get("player_label", ""),
+			"seed": header.get("seed", 0),
+			"drum_preset": preset,
+			"drum_preset_name": preset_name(preset),
+			"waves_set": header.get("waves_set", -1),
+			"outcome": result.get("outcome", ""),
+			"level": result.get("level", 0),
+			"room": result.get("room", 0),
+			"run_time_sec": result.get("run_time_sec", 0.0),
+			"death": death,
+		},
+		"rooms": rooms,
+		"totals": totals(rooms),
+	}
+
+
+## One room of the run log in the record. `death` is the run's death ({} when none).
+static func room_summary(room: Dictionary, death: Dictionary = {}) -> Dictionary:
+	var dealt: Dictionary = room.get("damage_dealt", {})
+	var dealt_by := {}
+	var dealt_total := 0.0
+	for source in SOURCES:
+		var amount := float(dealt.get(source, 0.0))
+		dealt_by[source] = _round(amount)
+		dealt_total += amount
+	var by_method: Dictionary = room.get("kills_by_method", {})
+	var kills_by := {}
+	for method in KILLS:
+		kills_by[method] = 0
+	for method: String in by_method:
+		var count := int(by_method[method])
+		if method.begins_with("friendly"):
+			kills_by["friendly"] += count
+		elif kills_by.has(method):
+			kills_by[method] += count
+		else:
+			kills_by["other"] += count
+	var kills := 0
+	for method: String in kills_by:
+		kills += int(kills_by[method])
+	var actions: Dictionary = room.get("actions", {})
+	var presses: Dictionary = room.get("presses", {})
+	var throws_into: Dictionary = room.get("throws_into", {})
+	var into_hazard := 0
+	for kind: String in throws_into:
+		into_hazard += int(throws_into[kind])
+	var uses := {
+		"punch": int(presses.get("punch", actions.get("punch", 0))),
+		"grab": int(room.get("grabs", actions.get("grab", 0))),
+		"throw": int(room.get("throws", actions.get("throw", 0))),
+		"throw_at_enemy": int(room.get("throw_hits", 0)),
+		"throw_into_hazard": into_hazard,
+		"dash": int(actions.get("dash", presses.get("dash", 0))),
+		"dash_strike": int(room.get("dash_strikes", actions.get("dash_strike", 0))),
+	}
+	var by_module := {}
+	var wasted := 0
+	var shots: Array = room.get("shots", [])
+	for shot: Dictionary in shots:
+		if shot.get("outcome", "") == "module":
+			var id := str(shot.get("module", ""))
+			by_module[id] = int(by_module.get(id, 0)) + 1
+		if bool(shot.get("wasted", false)):
+			wasted += 1
+	var drum := {
+		"shots": shots.size(),
+		"by_module": by_module,
+		"misfires": int(room.get("misfires", 0)),
+		"cursed": int(room.get("glitches", 0)),
+		"steps": int(room.get("steps", 0)),
+		"skips": int(room.get("clicks", 0)),
+		"spins": int(room.get("spins", 0)),
+		"wasted": wasted,
+	}
+	var died_here := not death.is_empty() and int(death.get("level", -1)) == int(room.get("level", -2)) \
+		and int(death.get("room", -1)) == int(room.get("room", -2))
+	return {
+		"level": room.get("level", 0),
+		"room": room.get("room", 0),
+		"template": room.get("template", ""),
+		"finished": room.get("finished", false),
+		"time_sec": _round(float(room.get("duration_sec", 0.0))),
+		"damage_taken": _round(float(room.get("damage_taken", 0.0))),
+		"damage_dealt": _round(dealt_total),
+		"damage_dealt_by": dealt_by,
+		"kills": kills,
+		"kills_by": kills_by,
+		"drum_kill_share": _round(float(kills_by["drum"]) / kills) if kills > 0 else -1.0,
+		"died_here": died_here,
+		"uses": uses,
+		"drum": drum,
+		"brute": _brute(room),
+	}
+
+
+## The numbers of the rooms summed: what a whole run did.
+static func totals(rooms: Array[Dictionary]) -> Dictionary:
+	var out := {
+		"rooms": rooms.size(), "time_sec": 0.0, "damage_taken": 0.0, "damage_dealt": 0.0,
+		"damage_dealt_by": _zeros(SOURCES, 0.0), "kills": 0, "kills_by": _zeros(KILLS, 0),
+		"uses": _zeros(USES, 0), "drum": _zeros(DRUM_COUNTS, 0), "drum_by_module": {},
+		"brute_hits_by": _zeros(BRUTE_ATTACKS, 0), "brute_damage_by": _zeros(BRUTE_ATTACKS, 0.0),
+	}
+	for room in rooms:
+		for key in ["time_sec", "damage_taken", "damage_dealt"]:
+			out[key] = _round(float(out[key]) + float(room[key]))
+		out["kills"] += int(room["kills"])
+		_add(out["damage_dealt_by"], room["damage_dealt_by"])
+		_add(out["kills_by"], room["kills_by"])
+		_add(out["uses"], room["uses"])
+		var drum: Dictionary = room["drum"]
+		for key in DRUM_COUNTS:
+			out["drum"][key] += int(drum[key])
+		_add(out["drum_by_module"], drum["by_module"])
+		_add(out["brute_hits_by"], room["brute"]["hits_by"])
+		_add(out["brute_damage_by"], room["brute"]["damage_by"])
+	var kills := int(out["kills"])
+	out["drum_kill_share"] = _round(float(out["kills_by"]["drum"]) / kills) if kills > 0 else -1.0
+	return out
+
+
+## Writes `record` to `path` (folders made). False when it could not.
+static func write(path: String, record: Dictionary) -> bool:
+	if DirAccess.make_dir_recursive_absolute(path.get_base_dir()) != OK:
+		return false
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify(record, "\t", false))
+	file.close()
+	return true
+
+
+## The brute's blows on the hero: hits and damage by attack.
+static func _brute(room: Dictionary) -> Dictionary:
+	var hits_by := _zeros(BRUTE_ATTACKS, 0)
+	var damage_by := _zeros(BRUTE_ATTACKS, 0.0)
+	var hits: Dictionary = room.get("hits_taken_by", {})
+	var damage: Dictionary = room.get("damage_taken_by", {})
+	for attack: String in hits:
+		if attack.begins_with("brute_"):
+			var name := attack.trim_prefix("brute_")
+			var slot := name if hits_by.has(name) else "other"
+			hits_by[slot] += int(hits[attack])
+			damage_by[slot] = _round(float(damage_by[slot]) + float(damage.get(attack, 0.0)))
+	return {"hits_by": hits_by, "damage_by": damage_by}
+
+
+## The death of the run: {killer, attack, level, room}; {} when the hero lived.
+static func _death(events: Array) -> Dictionary:
+	for event: Dictionary in events:
+		if event.get("type", "") == "death":
+			return {
+				"killer": event.get("killer", ""), "attack": event.get("attack", ""),
+				"level": event.get("level", 0), "room": event.get("room", 0),
+			}
+	return {}
+
+
+static func _zeros(keys: Array[String], zero: Variant) -> Dictionary:
+	var out := {}
+	for key in keys:
+		out[key] = zero
+	return out
+
+
+static func _add(into: Dictionary, from: Dictionary) -> void:
+	for key: String in from:
+		var value: Variant = from[key]
+		if value is float:
+			into[key] = _round(float(into.get(key, 0.0)) + float(value))
+		else:
+			into[key] = int(into.get(key, 0)) + int(value)
+
+
+static func _round(value: float) -> float:
+	return roundf(value * 100.0) / 100.0

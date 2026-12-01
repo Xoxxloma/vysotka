@@ -7,8 +7,8 @@
 class_name Telegraph
 extends MeshInstance3D
 
-## Red-orange used by nothing else in a room.
-const DANGER := Color(1.0, 0.27, 0.05)
+## The red of danger: nothing but enemies wears it.
+const DANGER := Palette.DANGER
 const FLOOR_Y := 0.04
 const CIRCLE_SEGMENTS := 48
 const ARC_SEGMENTS := 10

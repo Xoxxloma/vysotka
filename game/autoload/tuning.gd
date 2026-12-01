@@ -5,30 +5,57 @@
 ## The first read registers the key with its default; the debug HUD lists every
 ## registered key and edits its base value with `set_value`. Never cache the result.
 ##
-## Implants change numbers through modifiers, not by writing base values:
+## Systems of the run (psychosis, rage, a glitch) change numbers through modifiers,
+## not by writing base values:
 ##     effective = (base + sum of ADD) * product of MUL, or the last SET when one exists.
 ## Modifiers belong to a source id and are removed with that id, so a new run
 ## starts clean without touching what the author tuned in the HUD.
+##
+## Base values that differ from their defaults are kept in `tuning.cfg`: read at
+## start, written by save_config() (the "Сохранить" button of the debug HUD).
+## Keys register lazily, so a value that arrives before its key is read (from
+## the file, or from set_value()) waits in a pending list and never becomes
+## the key's default. Headless runs (the gate, tests) touch no file unless a
+## path is given explicitly.
 extends Node
 
 signal registered(key: StringName)
 ## The effective value of `key` changed (base edit or modifier change).
 signal value_changed(key: StringName, value: float)
+## The base value of a registered `key` was edited (the HUD, a session key, the
+## config file). Modifiers do not send it.
+signal base_changed(key: StringName, value: float)
 
 enum Op { ADD, MUL, SET }
+
+const CONFIG_FILE := "tuning.cfg"
+const CONFIG_SECTION := "tuning"
+
+## The file save_config() writes and reset_config() removes. Empty: no file
+## (headless runs). Set at start; a test may point it at a temporary folder.
+var config_path: String = ""
 
 var _values: Dictionary[StringName, float] = {}
 var _defaults: Dictionary[StringName, float] = {}
 ## key -> Array of {source: StringName, op: Op, value: float}, in the order they were added.
 var _modifiers: Dictionary[StringName, Array] = {}
 var _effective: Dictionary[StringName, float] = {}
+## Base values waiting for their key to be read for the first time.
+var _pending: Dictionary[StringName, float] = {}
+
+
+func _ready() -> void:
+	if DisplayServer.get_name() != "headless":
+		config_path = default_config_path()
+		load_config(config_path)
 
 
 ## Effective value: the base (default or HUD edit) with modifiers applied.
 func f(key: StringName, default: float) -> float:
 	if not _values.has(key):
-		_values[key] = default
 		_defaults[key] = default
+		_values[key] = _pending.get(key, default)
+		_pending.erase(key)
 		_effective[key] = _compute(key)
 		registered.emit(key)
 	return _effective[key]
@@ -40,18 +67,17 @@ func base(key: StringName, default: float) -> float:
 	return _values[key]
 
 
+## Sets the base value. A key nobody has read yet keeps the value until its
+## first read: the reader's default stays the default.
 func set_value(key: StringName, value: float) -> void:
 	if not _values.has(key):
-		_defaults[key] = value
-		_values[key] = value
-		_effective[key] = _compute(key)
-		registered.emit(key)
-		value_changed.emit(key, _effective[key])
+		_pending[key] = value
 		return
 	if is_equal_approx(_values[key], value):
 		return
 	_values[key] = value
 	_refresh(key)
+	base_changed.emit(key, value)
 
 
 func has_key(key: StringName) -> bool:
@@ -62,20 +88,111 @@ func default_of(key: StringName) -> float:
 	return _defaults.get(key, 0.0)
 
 
-## Registered keys, sorted, so the HUD order is stable.
+## Registered keys in alphabetical order, so the HUD keeps every group together.
 func keys() -> Array[StringName]:
 	var out: Array[StringName] = _values.keys()
-	out.sort()
+	out.sort_custom(_by_text)
 	return out
 
 
-## Puts every base value back to its default. Modifiers stay.
-func reset_all() -> void:
+## StringNames do not compare as text by themselves.
+static func _by_text(a: StringName, b: StringName) -> bool:
+	return String(a) < String(b)
+
+
+## Puts every base value back to its default, except the keys in `keep`.
+## Modifiers stay.
+func reset_all(keep: Array[StringName] = []) -> void:
+	for key: StringName in _pending.keys():
+		if not keep.has(key):
+			_pending.erase(key)
 	for key: StringName in _values.keys():
-		set_value(key, _defaults[key])
+		if not keep.has(key):
+			set_value(key, _defaults[key])
 
 
-## Adds a modifier owned by `source` (an implant id). The key does not have to be
+## Registered keys whose base value differs from the default, sorted by key:
+## each is {key, value, default}.
+func changed_values() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for key in keys():
+		if not is_equal_approx(_values[key], _defaults[key]):
+			out.append({"key": key, "value": _values[key], "default": _defaults[key]})
+	return out
+
+
+## Where the settings live: next to the exe in a built game, in the repository's
+## .logs folder when the game runs from its sources.
+static func default_config_path() -> String:
+	return storage_dir().path_join(CONFIG_FILE)
+
+
+## The folder of the files the game writes by itself (settings, run logs).
+static func storage_dir() -> String:
+	if OS.has_feature("template"):
+		return OS.get_executable_path().get_base_dir()
+	return ProjectSettings.globalize_path("res://").path_join("../.logs").simplify_path()
+
+
+## Reads base values from `path`. A value of a registered key is set at once; any
+## other waits for its key. Returns how many values were taken; a missing file
+## is zero values and no error.
+func load_config(path: String) -> int:
+	if path.is_empty() or not FileAccess.file_exists(path):
+		return 0
+	var file := ConfigFile.new()
+	var error := file.load(path)
+	if error != OK:
+		push_warning("Tuning: cannot read %s (%s)" % [path, error_string(error)])
+		return 0
+	if not file.has_section(CONFIG_SECTION):
+		return 0
+	var taken := 0
+	for entry_name in file.get_section_keys(CONFIG_SECTION):
+		var raw: Variant = file.get_value(CONFIG_SECTION, entry_name)
+		# The file is edited by hand: anything that is not a number is skipped.
+		if raw is not float and raw is not int:
+			push_warning("Tuning: `%s` in %s is not a number" % [entry_name, path])
+			continue
+		var value: float = raw
+		set_value(StringName(entry_name), value)
+		taken += 1
+	return taken
+
+
+## Writes every base value that differs from its default (and the values still
+## waiting for their keys) to `path`; empty: to `config_path`. The keys in
+## `exclude` are never written.
+func save_config(path: String = "", exclude: Array[StringName] = []) -> Error:
+	var target := path if not path.is_empty() else config_path
+	if target.is_empty():
+		return ERR_UNCONFIGURED
+	var file := ConfigFile.new()
+	var waiting: Array[StringName] = _pending.keys()
+	waiting.sort_custom(_by_text)
+	for key in waiting:
+		if not exclude.has(key):
+			file.set_value(CONFIG_SECTION, String(key), _pending[key])
+	for entry in changed_values():
+		var key: StringName = entry["key"]
+		if not exclude.has(key):
+			file.set_value(CONFIG_SECTION, String(key), entry["value"])
+	var error := DirAccess.make_dir_recursive_absolute(target.get_base_dir())
+	if error != OK:
+		return error
+	return file.save(target)
+
+
+## Every base value back to its default except the keys in `keep`, and the
+## settings file removed (`path` empty: `config_path`).
+func reset_config(path: String = "", keep: Array[StringName] = []) -> void:
+	reset_all(keep)
+	var target := path if not path.is_empty() else config_path
+	if not target.is_empty() and FileAccess.file_exists(target):
+		DirAccess.remove_absolute(target)
+
+
+## Adds a modifier owned by `source` (the id of whoever added it). The key does not have to be
 ## registered yet: the modifier applies as soon as somebody reads it.
 func add_modifier(source: StringName, key: StringName, op: Op, value: float) -> void:
 	if not _modifiers.has(key):
@@ -100,7 +217,7 @@ func remove_modifiers(source: StringName) -> void:
 
 
 ## Removes the modifiers of every source whose id starts with `prefix`
-## (all implants: "implant:").
+## (everything one system added under ids like "psychosis:...").
 func remove_modifiers_with_prefix(prefix: String) -> void:
 	var sources: Dictionary[StringName, bool] = {}
 	for key: StringName in _modifiers:

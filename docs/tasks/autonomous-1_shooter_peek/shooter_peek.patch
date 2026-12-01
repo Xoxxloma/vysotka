@@ -1,0 +1,41 @@
+diff --git a/game/enemies/shooter.gd b/game/enemies/shooter.gd
+index 2c2ff1f..163f319 100644
+--- a/game/enemies/shooter.gd
++++ b/game/enemies/shooter.gd
+@@ -29,7 +29,10 @@
+ ## The shooter keeps behind the covers of the room (the obstacles): it goes to
+ ## the spot behind the nearest one from the target, within its band, and when
+ ## the target comes nearer than `shooter/flee_range` it falls back to another
+-## one farther from it (straight back when there is none).
++## one farther from it (straight back when there is none). For the rivets it
++## waits there till it may shoot (ready, a shot token free), then steps out onto
++## the target's line to aim; the reload takes it back behind the cover: the
++## hero sees it peek out and hide (rules §7, the lead after the run 1).
+ class_name Shooter
+ extends Enemy
+ 
+@@ -360,12 +363,22 @@ func _move(delta: float) -> bool:
+ 		var spot := _keep_cover()
+ 		if spot != Vector3.INF:
+ 			goal = spot
+-	elif not clear:
+-		goal = _side_step()
++	else:
++		# The rivets: behind its cover till it may shoot, then out onto the line.
++		var spot := Vector3.INF if _may_shoot() else _keep_cover()
++		if spot != Vector3.INF:
++			goal = spot
++		elif not clear:
++			goal = _side_step()
+ 	_walk(goal, delta)
+ 	return (clear or _bottle_next) and not _fleeing and not _approaching
+ 
+ 
++## Ready for the next burst, and the shot token is free or its own.
++func _may_shoot() -> bool:
++	return _ready_in <= 0.0 and (AttackTokens.available(target, AttackTokens.SHOT) or AttackTokens.holds(target, AttackTokens.SHOT, self))
++
++
+ ## In the reload: behind a cover, else behind the nearest creep, within the
+ ## band; back to another cover if the target is too near.
+ func _hide(delta: float) -> void:

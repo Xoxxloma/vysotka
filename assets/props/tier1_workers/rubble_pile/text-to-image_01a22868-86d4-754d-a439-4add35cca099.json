@@ -1,0 +1,16 @@
+{
+  "id": "01a22868-86d4-754d-a439-4add35cca099",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A low pile of broken concrete chunks with bent rusty grey rebar sticking out, mixed with the wreckage of a crashed small delivery drone in dented grey steel with a snapped rotor arm and torn black wires, dust and small debris, from a Soviet megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795974268884,
+  "started_at": 1795974268940,
+  "finished_at": 1795974300011,
+  "expires_at": 1796233500011,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22868-86d4-754d-a439-4add35cca099_0.png?Expires=1796233500&Signature=nzNbjcBUA1UDy96J5tXF~WaqWY5UzCG085sufN-thUbXeiPkBwNYIqn~oRxGqzdEGdrh~2AqEW4Q-ZZavgq2vd1fMPogFAqXFWGLvVGfQiRVp61MLHtskCrkof2eEVemiOg~pd0~lDM2DkNY9Q~Y6q~41gVjFL4Iz5hjbSmxlosbIraGhizQyNlIHbZ7UjAtAb9p-cVnFz9Bz0zuC~yw6JsJacBYLfTj3U-S41XALXTdv~RtwuThZrH1GincGFoIOGSoV-4ZgwqY0H6wVLnyebTJ9q~-AVlpdtqYzycwZCR4FzbYKmCtNp~h7bKgzq3cG9AetsalZ7ZCuDRhvJb-9g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

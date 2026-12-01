@@ -4,7 +4,7 @@ class_name Dummy
 extends Enemy
 
 const TUNING: Dictionary[StringName, float] = {
-	&"dummy/hp": 10.0,
+	&"dummy/hp": 60.0,
 	&"dummy/respawn_sec": 1.5,
 }
 
@@ -52,7 +52,7 @@ func _die(_hit: HitInfo) -> void:
 	_end_flash()
 	clear_knockback()
 	visible = false
-	# Off the layers: a dead dummy must not stop bullets or block movement.
+	# Off the layers: a dead dummy must not take hits or block movement.
 	collision_layer = 0
 	hurtbox.collision_layer = 0
 

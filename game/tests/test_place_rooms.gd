@@ -1,0 +1,168 @@
+## The rooms of task 4 made as places (PlaceRooms: kitchen_v2, pillar_hall_v2,
+## gallery_v2): each is a fight room with 2-4 hazards, covers, a narrow way, 3
+## ways in or more, an open middle, its landmark, patches on its floor and
+## decals; the kitchen has its breach and its gas, the hall its windows, the
+## gallery its edge with the broken railing and its pits; set 3 fights in them.
+extends TestCase
+
+const OPEN_RADIUS := 3.0
+const LANDMARKS: Dictionary[StringName, String] = {
+	&"kitchen_v2": "fridge_old", &"pillar_hall_v2": "chandelier_fallen", &"gallery_v2": "scaffold",
+}
+
+
+static func _hazards(layout: RoomLayout) -> int:
+	return layout.panels.size() + layout.pipes.size() + layout.hatches.size() + layout.barrels.size() + layout.drops.size()
+
+
+static func _gap_narrow(layout: RoomLayout) -> bool:
+	var half := layout.size * 0.5
+	for rect in layout.obstacles:
+		var gaps: Array[float] = [rect.position.x + half.x, half.x - rect.end.x, rect.position.y + half.y, half.y - rect.end.y]
+		for other in layout.obstacles:
+			if other == rect:
+				continue
+			if other.position.y < rect.end.y and other.end.y > rect.position.y:
+				gaps.append(maxf(other.position.x - rect.end.x, rect.position.x - other.end.x))
+			if other.position.x < rect.end.x and other.end.x > rect.position.x:
+				gaps.append(maxf(other.position.y - rect.end.y, rect.position.y - other.end.y))
+		for gap in gaps:
+			if gap >= 1.2 and gap <= 3.0:
+				return true
+	return false
+
+
+func test_each_place_is_a_fight_room_as_the_rules_ask() -> bool:
+	for id in PlaceRooms.IDS:
+		if PlaceRooms.CORRIDORS.has(id):
+			continue
+		check(RoomTemplates.FIGHT_IDS.has(id) and RoomTemplates.IDS.has(id), "%s is a fight room of the pool" % id)
+		for mirrored: bool in [false, true]:
+			var label := "%s%s" % [id, " mirrored" if mirrored else ""]
+			var layout := RoomTemplates.make(id, mirrored)
+			var hazards := _hazards(layout)
+			check(hazards >= 2 and hazards <= 4, "%s: §2.16 2-4 hazards: %d" % [label, hazards])
+			check(layout.obstacles.size() >= 3, "%s: covers: %d" % [label, layout.obstacles.size()])
+			check(_gap_narrow(layout), "%s: a narrow way" % label)
+			check(layout.entry_points.size() >= 3, "%s: 3 ways in or more: %d" % [label, layout.entry_points.size()])
+			check(layout.is_free(Vector2.ZERO, OPEN_RADIUS), "%s: an open middle for dodging" % label)
+			check(layout.has_shaft(), "%s: the lift shaft" % label)
+			check(not layout.floor_patches.is_empty() and not layout.decals.is_empty(), "%s: task 4: the floor kills the emptiness" % label)
+			var landmark := false
+			for index in layout.obstacles.size():
+				if String(layout.obstacle_kind(index)).contains(LANDMARKS[id]):
+					landmark = true
+			check(landmark, "%s: task 4: its landmark (%s)" % [label, LANDMARKS[id]])
+			var nav := RoomNav.new(layout)
+			for spawn in layout.enemy_spawns:
+				check(layout.is_free(spawn, 0.7), "%s: the spawn %s is free" % [label, spawn])
+				var route := nav.find_path(Vector3(spawn.x, 0.0, spawn.y), Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y))
+				check(not route.is_empty(), "%s: the spawn %s reaches the hero" % [label, spawn])
+			var again := RoomTemplates.make(id, mirrored)
+			check(again.obstacles == layout.obstacles and again.entry_points == layout.entry_points, "%s: the same in every run" % label)
+	return true
+
+
+func test_the_kitchen_the_hall_and_the_gallery_have_their_own_things() -> bool:
+	var kitchen := RoomTemplates.make(PlaceRooms.KITCHEN, false)
+	check(kitchen.entry_kinds.has(EntryPoint.KIND_BREACH), "the kitchen: the breach into the room next door")
+	check_eq(kitchen.gas.size(), 2, "its gas cylinders by the walls")
+	var stoves := 0
+	for kind in kitchen.obstacle_kinds:
+		if String(kind).contains("stove_gas"):
+			stoves += 1
+	check(stoves >= 4, "its stoves along the walls: %d" % stoves)
+	var laundry := kitchen.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "laundry")
+	check(not laundry.is_empty(), "the washing on its lines")
+	var hall := RoomTemplates.make(PlaceRooms.HALL, false)
+	check(hall.decor.any(func(item: Dictionary) -> bool: return item.get("kind") == "windows"), "the hall: a wall with windows")
+	check(hall.obstacle_kinds.has(&"props:tribune"), "its stage")
+	var widths := {}
+	for index in hall.obstacles.size():
+		if hall.obstacle_kind(index) == RoomTemplates.PILLAR:
+			widths[snappedf(hall.obstacles[index].size.x, 0.1)] = true
+	check(widths.size() >= 3, "columns of different thickness: %d" % widths.size())
+	var gallery := RoomTemplates.make(PlaceRooms.GALLERY, false)
+	check(gallery.drops.size() >= 2, "the gallery: its edge and pits")
+	check(gallery.decor.any(func(item: Dictionary) -> bool: return item.get("kind") == "railing"), "the broken railing along the edge")
+	check(gallery.decor.any(func(item: Dictionary) -> bool: return item.get("kind") == "outside_light"), "the city's light below")
+	return true
+
+
+## The variants of the corridor (task 4): fight rooms with 2-4 hazards, 3 ways
+## in or more, a narrow way, an open part to dodge in (no open middle: it is a
+## corridor), the floor's patches; the L its fallen slab at the turn, the one
+## with the kitchen its wall with two doorways, the T its stairwell (a drop).
+func test_the_variants_of_the_corridor() -> bool:
+	for id in PlaceRooms.CORRIDORS:
+		check(RoomTemplates.FIGHT_IDS.has(id), "%s is a fight room" % id)
+		for mirrored: bool in [false, true]:
+			var label := "%s%s" % [id, " mirrored" if mirrored else ""]
+			var layout := RoomTemplates.make(id, mirrored)
+			var hazards := _hazards(layout)
+			check(hazards >= 2 and hazards <= 4, "%s: 2-4 hazards: %d" % [label, hazards])
+			check(layout.entry_points.size() >= 3, "%s: 3 ways in or more" % label)
+			check(_gap_narrow(layout), "%s: a narrow way" % label)
+			var open := false
+			var half := layout.size * 0.5
+			for x in range(roundi(-half.x) + 3, roundi(half.x) - 2):
+				for y in range(roundi(-half.y) + 3, roundi(half.y) - 2):
+					if layout.is_free(Vector2(x, y), 2.5):
+						open = true
+			check(open, "%s: an open part to dodge in" % label)
+			check(not layout.floor_patches.is_empty(), "%s: the floor's patches" % label)
+			var nav := RoomNav.new(layout)
+			for spawn in layout.enemy_spawns:
+				var route := nav.find_path(Vector3(spawn.x, 0.0, spawn.y), Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y))
+				check(not route.is_empty(), "%s: the spawn %s reaches the hero" % [label, spawn])
+	check(RoomTemplates.make(PlaceRooms.CORRIDOR_L).obstacle_kinds.has(&"props:slab_collapsed"), "the L: the slab at the turn")
+	var walls := 0
+	for kind in RoomTemplates.make(PlaceRooms.CORRIDOR_KITCHEN).obstacle_kinds:
+		if kind == PlaceRooms.WALL:
+			walls += 1
+	check_eq(walls, 3, "the corridor and its kitchen: a wall of three pieces, two doorways")
+	check_eq(RoomTemplates.make(PlaceRooms.CORRIDOR_T).drops.size(), 1, "the T: its stairwell")
+	return true
+
+
+## Item 5 of the autonomous run: a tier of six rooms in set 3 - the kitchen,
+## the hall, the gallery and the three variants of the corridor - each once.
+func test_set_3_has_a_tier_of_six_rooms_each_once() -> bool:
+	Tuning.add_modifier(&"test_place_rooms", &"level/rooms", Tuning.Op.SET, 6.0)
+	for level: int in [1, 2]:
+		var templates: Array[StringName] = []
+		for index in range(1, 7):
+			templates.append(LevelTable.room(level, index, true, 0)["template"])
+		for id: StringName in [&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2", &"corridor_kitchen", &"corridor_l", &"corridor_t"]:
+			check_eq(templates.count(id), 1, "level %d: %s once" % [level, id])
+	Tuning.remove_modifiers(&"test_place_rooms")
+	return true
+
+
+func test_set_3_fights_in_the_places() -> bool:
+	var seen := {}
+	for level: int in [1, 2]:
+		for index in range(1, 4):
+			seen[LevelTable.room(level, index, true, 0)["template"]] = true
+	for id in [PlaceRooms.KITCHEN, PlaceRooms.HALL, PlaceRooms.GALLERY]:
+		check(seen.has(id), "set 3 fights in %s" % id)
+	return true
+
+
+func test_a_place_is_dressed_without_plinths_and_with_its_floor() -> bool:
+	if not RoomLook.available() or ObstacleLook.scene_of("chandelier_fallen") == null:
+		check(true, "no art in this clone")
+		return true
+	var arena := Arena.new()
+	arena.layout = RoomTemplates.make(PlaceRooms.HALL, false)
+	add_node(arena)
+	await physics_frames(1)
+	var look := arena.get_node(^"Geometry").get_node(NodePath(RoomLook.LOOK_NAME))
+	check(look.find_children("FloorPatch*", "", true, false).size() == arena.layout.floor_patches.size(), "every patch of the floor")
+	check(look.find_children("*", "Decal", true, false).size() == arena.layout.decals.size(), "every decal")
+	check(look.find_children("Window*", "", true, false).size() >= 3, "the windows")
+	for index in arena.layout.obstacles.size():
+		var holder := look.get_node_or_null(NodePath("Obstacle%d" % index))
+		if String(arena.layout.obstacle_kind(index)).begins_with(ObstacleLook.THINGS_PREFIX):
+			check(holder != null and holder.get_node_or_null(^"Plinth") == null, "obstacle %d: a thing, no plinth" % index)
+	return true

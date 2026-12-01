@@ -1,0 +1,16 @@
+{
+  "id": "01a22885-c018-71cf-8017-1dcd8fea1fed",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A long wide residential corridor of the workers' tier inside a monumental Stalinist skyscraper in the year 2146. Rows of padded communal apartment doors with card readers on both sides, cast iron radiators, rusty pipes and fiber cables along the walls, a garbage chute hatch, an open electrical panel, a wall terminal of the building AI with a red camera eye, two wall monitors, faded paper posters, piles of garbage bags, a stained mattress, cardboard boxes, puddles on the cracked tiled floor. Seen from high above at a 45-degree angle, like a level in an isometric action game, a wide open floor area for combat. Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, wet dark stone, heavy black shadows. No rim light and no red outlines on architecture or objects. Red appears only as one or two small warning lights. Lamps are bare neon tubes glowing cold white; small screens and indicator lights glow dim amber. Propaganda posters are faded and desaturated. No readable text anywhere. Ink outlines, minimal fine detail.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795976184081,
+  "started_at": 1795976184121,
+  "finished_at": 1795976209614,
+  "expires_at": 1796235409614,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22885-c018-71cf-8017-1dcd8fea1fed_0.png?Expires=1796235409&Signature=SJm9VnTDMIO1cItvliBWzcEl~OonAtfG62kV~s6Kz396MUgrWHShL3MS-g7kn1xN-MUKZbBuLbVE3p4~x2oebzg3aag-OuRT0lkEPQ-mQGFbou5OnHEVaT5gzisJ9Fsbdt-mqakVVPtuqMh4GExfQ5RqJ1-qnC-QyYywzcV~d5imE~emLiG6Beybor9YWFixAfP5N8KTP-wL0z5pY44N4paPt-d4L6QrFOccnWvjT-cYufSiImF-8lflhvj7aTAHICbsm8FFCU5xojMoxzE2L~o9dZajUG8V~9q87qfmpjLFB0W~s7dqbbAtKokdOJnvsFFGAOrr8YMDjIndRWJ6qg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

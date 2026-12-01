@@ -1,0 +1,16 @@
+{
+  "id": "01a22e78-1b97-7377-9dba-2334df8051eb",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A stooped figure carrying a huge dented grey steel pressure tank on his back, a resident of a Soviet megablock in the year 2146, a wild cyberpsycho gunner of the lowest tier. Small bald head, sunken face, glowing red eyes. Torn dark grey work jacket and padded trousers, heavy boots. A stubby rivet gun bolted onto his left forearm, fed by a thick hose from the tank; glass bottle bombs with rag wicks hang from his belt on wires. Red glow only on the tank's valve light and his eyes. Full body, seen from above at a high three-quarter angle, single character, plain dark background. Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy black shadows. Red is used only as a signal color for augmentations and eyes. Bold flat shapes, clean readable materials, exaggerated proportions, thin glowing red rim light outlining the character silhouette. Ink outlines, minimal fine detail, strong silhouette readable from far away.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796075953564,
+  "started_at": 1796075953614,
+  "finished_at": 1796075980805,
+  "expires_at": 1796335180805,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e78-1b97-7377-9dba-2334df8051eb_0.png?Expires=1796335180&Signature=RHrKV9bqDRB6XuoKaTMpIBpZkrV5LhZITRjNrV7vsnyylL42Ol-aPqRLDyaFttxA~m88t1YN~MajmkAABa01KsVZCVdE5-83E3SFv7dYjJCNpbdWeEHYloolistOgylhNT24SrAuFV99RSi-d1CFd2F1fwbfP62Dm7oWwm49qMFFiA9LldtRSue8v67Vq6OgDzXJ1HGue8A9WKSUy74-WPH7YVVg96TVNVzpMuEysEIEgfYbGJbliaZ0oiwgOTcP4~bLkBvKOGaIlqaslAh2eq-a1KD2hAXcq-pT3tYHOrqUhQlaIkPbGLSWkUujWrl~-m0ZXXWMzJT~~eJNbb86Mg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

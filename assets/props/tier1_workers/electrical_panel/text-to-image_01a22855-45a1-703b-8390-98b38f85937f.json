@@ -1,0 +1,16 @@
+{
+  "id": "01a22855-45a1-703b-8390-98b38f85937f",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An open wall-mounted electrical panel in grey steel with tangled wires spilling out, crude bypass cables taped together, one small red warning lamp, from a Soviet megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795973006919,
+  "started_at": 1795973007705,
+  "finished_at": 1795973034168,
+  "expires_at": 1796232234168,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22855-45a1-703b-8390-98b38f85937f_0.png?Expires=1796232234&Signature=Vi3JZcsfBsyZx0G5akUywtK4ugaE6B3Zr8nVOdcAGyMyMVGRwbT-eg8vBc9w3H4AaWQBYfgEQvvt0Ttl5-1U2yVDE6OfTztVJVRURi-pz0WIhq1DvEq7OzvpcNdglAGTw1aE406XzkWJ8Ao5HoSgpXfQeDQti8CnyjJODn2QJ6JZiFuQnkn4EzvnUCVl7fq6EFUvg30NpWOJtfLcnGDtRDQDj0NRDZCYbMBO4l4eFIAHNf1LaKitUJ3fNg5w1EFUYdkFepZoVzk1MQiOtcf~EjfE79qj3sZijvVBjqGxcNFBPRe~jXLgXNApFhZt6RpeLrApSvWGnG8GoBifRii7MA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a22853-6ccb-730c-9a9c-d7a3ee749567",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A dented grey steel oil drum with rusty rims, faded stencil stripes with no letters, a cable tied around it, from a Soviet megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795972885988,
+  "started_at": 1795972886121,
+  "finished_at": 1795972907872,
+  "expires_at": 1796232107872,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22853-6ccb-730c-9a9c-d7a3ee749567_0.png?Expires=1796232107&Signature=UmEg~~9kOmDOvWn1dMWYqstXQP4Bnw9KEkFkqZivGRazzI7YbAdPszFDgNr1PEihQt4LoWkEmpK9zZ7Sh12ccD9Sde5TJovH00-aq9NNxZ5b0UBXs2jYDHwn7JembOnu5NYk9TMVaWxk4tkPqnyUpfRu6phGD9xyPRj8r6TSOhLfP8HzUBhEKQnk0raQbBsk-~u9YbyYmZ~9~He3c0XYdWTakOXUiPRii4dN8WwRmBf~j6q4zziqlbOzzjVK94vvUnF8JzfJ3nkd-uLp--nEgZLF-ftfDaKzALMuuyAsAyYOnsDUfH5hkGzCmyJZ8mjBsOIC2km7vWK72eA0f60L3A__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

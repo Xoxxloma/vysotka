@@ -1,0 +1,299 @@
+## Acceptance, rules section 7: the enemies.
+extends "res://tests/qa/qa_base.gd"
+
+const HERO := Vector3(-3.0, 0.0, 2.0)
+const START_PSYCHOSIS := 9.0
+
+
+func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
+	await start_main(run_seed, knobs)
+	no_hit_stop()
+	await stage()
+	place_player(HERO)
+	aim(Vector3.RIGHT)
+	await physics_frames(2)
+
+
+## How long `enemy` stays in `state` once it gets there (the first time within `limit`).
+func _state_time(enemy: Enemy, state: int, limit: float) -> float:
+	var until := clock.now + limit
+	# A state already under way is let pass: only a whole one is measured.
+	while is_instance_valid(enemy) and enemy.get(&"state") == state and clock.now < until:
+		await physics_frames(1)
+	while is_instance_valid(enemy) and enemy.get(&"state") != state and clock.now < until:
+		await physics_frames(1)
+	var start := clock.now
+	while is_instance_valid(enemy) and enemy.get(&"state") == state and clock.now < until:
+		await physics_frames(1)
+	return clock.now - start
+
+
+func test_enemies_appear_under_a_0_7_s_mark_inactive_and_invulnerable() -> bool:
+	await start_main(1801)
+	no_hit_stop()
+	var enemies := waves.get_enemies()
+	check_eq(enemies.size(), 3, "control: three creeps in the first wave of 1·1")
+	var first := enemies[0] as Enemy
+	var at := first.global_position
+	check(not first.is_active(), "§7 an enemy appears under a mark and does not act")
+	check(not first.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE, player)), "§7 and cannot be hurt")
+	check_near(first.health.hp, 30.0, "§7 its health is untouched")
+	var appeared_at := -1.0
+	while clock.now < 2.0:
+		if first.is_active():
+			appeared_at = clock.now
+			break
+		check(flat_distance(first.global_position, at) < 0.01, "§7 it does not move under its mark")
+		await physics_frames(1)
+	check_near(appeared_at, 0.7, "§7 the mark lasts 0.7 s", 2.0 * TICK)
+	check(first.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE, player)), "§7 after the mark it can be hurt")
+	await finish()
+	return true
+
+
+func test_no_damage_by_touch() -> bool:
+	await _setup(1802)
+	var creep := spawn(&"creep", HERO + Vector3(0.8, 0.0, 0.0))
+	var brute := spawn(&"brute", HERO + Vector3(-1.05, 0.0, 0.0))
+	await game_seconds(2.0)
+	check_near(player.health.hp, 100.0, "§7 standing body to body with enemies costs nothing")
+	check(is_instance_valid(creep) and is_instance_valid(brute), "control: they are still there")
+	await finish()
+	return true
+
+
+func test_creep_winds_up_0_4_s_from_2_m_lunges_for_8_and_rests_0_4_s() -> bool:
+	await _setup(1803)
+	var creep := spawn(&"creep", HERO + Vector3(6.0, 0.0, 0.0), true) as Creep
+	check_near(creep.health.max_hp, 30.0, "§7 a creep has 30 health")
+	var waited := 0
+	while creep.state != Creep.State.WINDUP and waited < 180:
+		await physics_frames(1)
+		waited += 1
+	var from_hero := flat_distance(creep.global_position, player.global_position)
+	# Rules 7 (D-038): the windup begins 2 m from the hero.
+	var reach: float = RULES[&"creep/attack_range"]
+	check(from_hero <= reach + 0.05 and from_hero > reach - 0.5, "§7 the creep winds up from %s m: %.2f m" % [reach, from_hero])
+	check(creep.telegraph.visible, "§7 its arc is drawn on the floor")
+	var hp := player.health.hp
+	var windup := clock.now
+	# Its own limit: a state that never ends fails the test instead of hanging the gate.
+	var _cap_80 := clock.now + 10.0
+	while (creep.state == Creep.State.WINDUP) and clock.now < _cap_80:
+		await physics_frames(1)
+	check_near(clock.now - windup, RULES[&"creep/windup"], "§7 the windup lasts %s s" % RULES[&"creep/windup"], 2.0 * TICK)
+	# Its own limit: a state that never ends fails the test instead of hanging the gate.
+	var _cap_83 := clock.now + 10.0
+	while (creep.state == Creep.State.LUNGE) and clock.now < _cap_83:
+		await physics_frames(1)
+	check_near(hp - player.health.hp, 8.0 / (1.0 + rules_bonus(START_PSYCHOSIS)), "§7 the lunge hits for 8 (less the psychosis defence)", 0.01)
+	var rest := clock.now
+	# Its own limit: a state that never ends fails the test instead of hanging the gate.
+	var _cap_87 := clock.now + 10.0
+	while (creep.state == Creep.State.RECOVERY) and clock.now < _cap_87:
+		await physics_frames(1)
+	check_near(clock.now - rest, RULES[&"creep/recovery"], "§7 then it stands %s s" % RULES[&"creep/recovery"], 2.0 * TICK)
+	# The direction is fixed when the windup begins: a step aside makes it miss.
+	await game_seconds(0.7)
+	waited = 0
+	while creep.state != Creep.State.WINDUP and waited < 180:
+		await physics_frames(1)
+		waited += 1
+	var towards := flat(player.global_position - creep.global_position).normalized()
+	var aside := Vector3(-towards.z, 0.0, towards.x)
+	place_player(player.global_position + aside * 2.2)
+	hp = player.health.hp
+	# Its own limit: a state that never ends fails the test instead of hanging the gate.
+	var _cap_100 := clock.now + 10.0
+	while (creep.state == Creep.State.WINDUP or creep.state == Creep.State.LUNGE) and clock.now < _cap_100:
+		await physics_frames(1)
+	check_near(player.health.hp, hp, "§7 the lunge goes where the windup aimed: a hero who stepped aside is missed")
+	await finish()
+	return true
+
+
+## Rules 7 (R-16, decided): the lunge is a dash of 2.4 m (12 m/s x 0.2 s) along the
+## direction fixed when the windup begins; it hits in a 100° arc 1.6 m from where
+## the creep is at that moment. Straight ahead it reaches 2.4 + 1.6 = 4.0 m from
+## where the windup began. A hero beside the way is hit only while the creep is
+## still behind him: 1.0 m aside the arc and the 1.6 m meet, 1.5 m aside never.
+## The hero is put in place once the windup has fixed the direction.
+func test_the_creep_lunges_2_4_m_and_strikes_1_6_m_from_where_it_is() -> bool:
+	var cases: Array[Array] = [
+		# Metres ahead along the attack, metres aside, hit.
+		[9.0, 6.0, false], [3.6, 0.0, true], [4.4, 0.0, false], [2.0, 1.0, true], [2.0, 1.5, false],
+	]
+	for row: Array in cases:
+		await _setup(1810, {&"creep/hp": 500.0})
+		var creep := spawn(&"creep", HERO + Vector3(4.0, 0.0, 0.0), true) as Creep
+		var waited := 0
+		while creep.state != Creep.State.WINDUP and waited < 180:
+			await physics_frames(1)
+			waited += 1
+		check_eq(creep.state, Creep.State.WINDUP, "control: the creep winds up")
+		var start := creep.global_position
+		var forward := flat(player.global_position - start).normalized()
+		var side := Vector3(-forward.z, 0.0, forward.x)
+		place_player(start + forward * float(row[0]) + side * float(row[1]))
+		var hp := player.health.hp
+		# Its own limit: a state that never ends fails the test instead of hanging the gate.
+		var _cap_131 := clock.now + 10.0
+		while (creep.state == Creep.State.WINDUP or creep.state == Creep.State.LUNGE) and clock.now < _cap_131:
+			await physics_frames(1)
+		var label := "§7 the hero %.1f m ahead, %.1f m aside" % [row[0], row[1]]
+		if row[0] == 9.0:
+			# Nobody in the way: the whole dash.
+			check_near(flat_distance(creep.global_position, start), 2.4, "§7 the lunge carries the creep 2.4 m", 0.15)
+			check(flat(creep.global_position - start).normalized().dot(forward) > 0.99, "§7 along the direction fixed at the start of the windup")
+		else:
+			check_eq(player.health.hp < hp, row[2], "%s is %s" % [label, "hit" if row[2] else "missed"])
+		await finish()
+	return true
+
+
+func test_brute_slams_a_3_2_m_circle_after_0_8_s_for_25_and_rests_0_8_s() -> bool:
+	await _setup(1804, NO_PISTON)
+	var brute := spawn(&"brute", HERO + Vector3(5.0, 0.0, 0.0), true) as Brute
+	check_near(brute.health.max_hp, 120.0, "§7 a brute has 120 health")
+	var waited := 0
+	while brute.state != Brute.State.TELEGRAPH and waited < 300:
+		await physics_frames(1)
+		waited += 1
+	var from_hero := flat_distance(brute.global_position, player.global_position)
+	check(from_hero <= 3.05, "§7 the brute starts its slam from 3 m: %.2f m" % from_hero)
+	check(brute.telegraph.visible, "§7 the circle is drawn on the floor")
+	var centre := brute.slam_centre()
+	var outward := flat(player.global_position - centre).normalized()
+	place_player(centre + outward * 3.1)
+	var hp := player.health.hp
+	var telegraph := clock.now
+	# Its own limit: a state that never ends fails the test instead of hanging the gate.
+	var _cap_160 := clock.now + 10.0
+	while (brute.state == Brute.State.TELEGRAPH) and clock.now < _cap_160:
+		await physics_frames(1)
+	check_near(clock.now - telegraph, RULES[&"brute/telegraph"], "§7 the windup lasts %s s" % RULES[&"brute/telegraph"], 2.0 * TICK)
+	check_near(hp - player.health.hp, 25.0 / (1.0 + rules_bonus(START_PSYCHOSIS)), "§7 3.1 m from the centre the slam hits for 25 (less the defence)", 0.01)
+	var rest := clock.now
+	# Its own limit: a state that never ends fails the test instead of hanging the gate.
+	var _cap_165 := clock.now + 10.0
+	while (brute.state == Brute.State.RECOVERY) and clock.now < _cap_165:
+		await physics_frames(1)
+	check_near(clock.now - rest, RULES[&"brute/recovery"], "§7 then it rests %s s" % RULES[&"brute/recovery"], 2.0 * TICK)
+	# The next slam, the hero 3.3 m from its centre: outside the circle.
+	waited = 0
+	while brute.state != Brute.State.TELEGRAPH and waited < 300:
+		await physics_frames(1)
+		waited += 1
+	centre = brute.slam_centre()
+	outward = flat(player.global_position - centre).normalized()
+	place_player(centre + outward * 3.3)
+	await game_seconds(0.7)
+	hp = player.health.hp
+	# Its own limit: a state that never ends fails the test instead of hanging the gate.
+	var _cap_178 := clock.now + 10.0
+	while (brute.state == Brute.State.TELEGRAPH) and clock.now < _cap_178:
+		await physics_frames(1)
+	await physics_frames(2)
+	check_near(player.health.hp, hp, "§7 3.3 m from the centre the slam misses")
+	await finish()
+	return true
+
+
+func test_brute_is_not_staggered_by_punches_but_modules_stun_it() -> bool:
+	await _setup(1805, NO_PISTON)
+	var brute := spawn(&"brute", HERO + Vector3(4.0, 0.0, 0.0), true) as Brute
+	var waited := 0
+	while brute.state != Brute.State.TELEGRAPH and waited < 300:
+		await physics_frames(1)
+		waited += 1
+	# Up close: the brute's slam started at 3 m, out of the fists' reach.
+	place_player(brute.global_position + flat(player.global_position - brute.global_position).normalized() * 1.6)
+	await physics_frames(1)
+	aim_at(brute.global_position)
+	var hp := player.health.hp
+	for i in 3:
+		await tap(&"punch")
+		await game_seconds(0.3)
+	check_eq(hits_on(brute).size(), 3, "control: three punches landed")
+	check(not brute.is_stunned(), "§7 punches do not stagger the brute")
+	# Its own limit: a state that never ends fails the test instead of hanging the gate.
+	var _cap_203 := clock.now + 10.0
+	while (brute.state == Brute.State.TELEGRAPH) and clock.now < _cap_203:
+		await physics_frames(1)
+	await physics_frames(2)
+	check(player.health.hp < hp, "§7 its slam goes on and lands")
+	effects.cast(&"chain")
+	check(brute.is_stunned(), "§7 a module stuns it")
+	await finish()
+	return true
+
+
+## Rules 7 (D-039): the healer keeps 6-9 m from the hero and never attacks; its
+## beam has a suite of its own (test_qa_healer).
+func test_support_keeps_6_to_9_m_and_never_attacks() -> bool:
+	await _setup(1806, {&"creep/hp": 200.0})
+	# Company far away, so the support keeps its distance.
+	spawn(&"creep", Vector3(10.0, 0.0, -2.0))
+	var support := spawn(&"support", HERO + Vector3(3.0, 0.0, 0.0), true)
+	check_near(support.health.max_hp, RULES[&"support/hp"], "§7 a healer has 35 health")
+	await game_seconds(2.0)
+	var distance := flat_distance(support.global_position, player.global_position)
+	check(distance >= 5.9 and distance <= 9.1, "§7 the healer backs off to 6-9 m: %.2f m" % distance)
+	await game_seconds(1.5)
+	distance = flat_distance(support.global_position, player.global_position)
+	check(distance >= 5.9 and distance <= 9.1, "§7 and stays there: %.2f m" % distance)
+	check_near(player.health.hp, 100.0, "§7 the healer never attacks")
+	await finish()
+	return true
+
+
+func test_support_left_alone_stands_still() -> bool:
+	await _setup(1808)
+	var support := spawn(&"support", HERO + Vector3(7.0, 0.0, 0.0), true)
+	await game_seconds(0.5)
+	var at := support.global_position
+	# The hero walks up to it; nobody else is in the room.
+	place_player(at + Vector3(-2.0, 0.0, 0.0))
+	await game_seconds(1.5)
+	check(flat_distance(support.global_position, at) < 0.3, "§7 a support left alone does not back away")
+	await finish()
+	return true
+
+
+func test_elite_has_double_health_gold_size_1_15_and_says_elite() -> bool:
+	await _setup(1809)
+	var roles: Dictionary[StringName, float] = {&"creep": RULES[&"creep/hp"], &"brute": RULES[&"brute/hp"], &"support": RULES[&"support/hp"]}
+	var x := -8.0
+	for role: StringName in roles:
+		var before := captions.size()
+		var elite := spawn(role, Vector3(x, 0.0, -1.0), false, true)
+		x += 5.0
+		await physics_frames(1)
+		check(elite.is_elite, "control: the %s is an elite" % role)
+		check_near(elite.health.max_hp, roles[role] * 2.0, "§7 an elite %s has twice the health" % role)
+		check(elites_spawned.has(elite), "§7 an elite %s announces itself (the signal sound)" % role)
+		check(has_caption("ЭЛИТА", &"", before), "§7 with the caption «ЭЛИТА»")
+		check_near(elite.visual.scale.x, 1.15, "§7 an elite is 1.15 times bigger", 0.001)
+		var gold := elite.flash_mesh.material_override as StandardMaterial3D
+		# Gold: a saturated, bright yellow-orange; that no one else wears it is test_qa_colors's business.
+		var tone: Color = gold.albedo_color if gold != null else Color.BLACK
+		check(tone.h >= 0.1 and tone.h <= 0.16 and tone.s >= 0.6 and tone.v >= 0.6, "§7 an elite is gold: %s" % tone)
+		check(elite.visual.find_child("Augmentation", true, false) != null, "§7 with a glowing augmentation")
+	# Same rules as its role: an elite brute is refused, an elite creep is taken.
+	var grab := player.weapon_mount.get_node(^"Grab") as Grab
+	place_player(Vector3(-3.0, 0.0, 1.0))
+	aim(Vector3.LEFT)
+	var elite_brute := spawn(&"brute", Vector3(-4.6, 0.0, 1.0), false, true)
+	await physics_frames(2)
+	await tap(&"grab")
+	await physics_frames(1)
+	check(not grab.is_holding(), "§7 an elite brute still cannot be grabbed")
+	kill(elite_brute)
+	await game_seconds(0.5)
+	var elite_creep := spawn(&"creep", Vector3(-4.5, 0.0, 1.0), false, true)
+	await physics_frames(2)
+	await tap(&"grab")
+	await physics_frames(1)
+	check(grab.held_enemy() == elite_creep, "§7 an elite creep can be grabbed")
+	await finish()
+	return true

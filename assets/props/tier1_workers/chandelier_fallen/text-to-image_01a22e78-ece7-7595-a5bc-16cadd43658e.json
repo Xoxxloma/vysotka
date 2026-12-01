@@ -1,0 +1,16 @@
+{
+  "id": "01a22e78-ece7-7595-a5bc-16cadd43658e",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A huge fallen Stalinist chandelier lying tilted on the floor, from a Soviet megablock in the year 2146: a broken ring of ornate dark grey steel arms, cracked glass drops, tangled wires and a chunk of plaster ceiling rose still attached. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796076006990,
+  "started_at": 1796076007022,
+  "finished_at": 1796076037276,
+  "expires_at": 1796335237276,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e78-ece7-7595-a5bc-16cadd43658e_0.png?Expires=1796335237&Signature=EXf0QtPdZlfBIox6xX4ZLbHUkzcWyWE-LTOpW9bWHj9FD69CzMnnStUtoUkQMZsM6rXO5myfjOTHhhX5iU-UN5~cEKNzZrx9wJBmqg5q3bsgbkn8yYb24CoFkbvcKpfOKl9aixHTet6ZHw1rP69EpYNFhzvVzMqml1F7JDkvh0BhKUtafY4AxK0nNucYzmiboFghJA7Zo9wypCVB7EC~kFznokfvPAhKc~YHK6cQ2eKyGzuc9ued14VJIdoAi3qp3pK1u12j7YMFZUZbn2yVboUstq~CVenUk9balOO8D5o35F3fgju4oO-YyiUKipzDZw492IE2NZExmv-16~tkEg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

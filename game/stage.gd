@@ -1,5 +1,6 @@
-## What every playable scene shares: lighting and the rule for where the camera
-## may travel. Used by main.gd (the run) and playground.gd (the grey test room).
+## What every playable scene shares: lighting, the drum and the rule for where
+## the camera may travel. Used by main.gd (the run) and playground.gd (the grey
+## test room).
 class_name Stage
 extends RefCounted
 
@@ -9,7 +10,15 @@ const CAMERA_MARGIN_NORTH := 6.5
 const CAMERA_MARGIN_SOUTH := 7.0
 
 const COLOR_BACKGROUND := Color(0.02, 0.02, 0.04)
-const COLOR_AMBIENT := Color(0.35, 0.4, 0.6)
+const COLOR_AMBIENT := Color(0.42, 0.46, 0.54)
+
+
+## The drum of a scene: the controller and the two nodes that perform what it fires.
+class DrumRig:
+	extends RefCounted
+	var drum: DrumController
+	var effects: ModuleEffects
+	var glitches: Glitches
 
 
 ## Where the camera focus may travel so the view never shows the void outside the
@@ -29,8 +38,36 @@ static func camera_bounds(room: Rect2) -> Rect2:
 	return Rect2(left, top, right - left, bottom - top)
 
 
-## Adds the environment and the key light as children of `parent`.
+## Adds the drum to `parent`, after its other children: the DrumController, then
+## ModuleEffects and Glitches, both bound to it and to `player`. Nothing is started:
+## whoever owns the run gives the controller its generator (DrumController.setup)
+## and says when there is a fight (`combat_active`, `input_enabled`). The widget
+## and the psychosis scale are the interface's: RunOverlay.bind_drum().
+static func add_drum(parent: Node, player: Node3D) -> DrumRig:
+	var rig := DrumRig.new()
+	rig.drum = DrumController.new()
+	rig.drum.name = "DrumController"
+	parent.add_child(rig.drum)
+	rig.effects = ModuleEffects.new()
+	rig.effects.name = "ModuleEffects"
+	parent.add_child(rig.effects)
+	rig.effects.setup(rig.drum, player)
+	rig.glitches = Glitches.new()
+	rig.glitches.name = "Glitches"
+	parent.add_child(rig.glitches)
+	rig.glitches.setup(rig.drum, player)
+	# Rules §3а: the drum on the hero's forearm turns with every shot.
+	if player != null:
+		DrumArm.attach(player, rig.drum)
+	return rig
+
+
+## Adds the environment and the key light as children of `parent`: the light of
+## the gutted flat when the art of the rooms is there (RoomLook, D-037), the grey
+## room's otherwise.
 static func add_lighting(parent: Node) -> void:
+	if RoomLook.add_lighting(parent):
+		return
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = COLOR_BACKGROUND

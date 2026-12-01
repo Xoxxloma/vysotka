@@ -1,8 +1,11 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://core/health.gd" id="2_health"]
 [ext_resource type="Script" path="res://core/hurtbox.gd" id="3_hurtbox"]
+[ext_resource type="Script" path="res://combat/fists.gd" id="4_fists"]
+[ext_resource type="Script" path="res://combat/grab.gd" id="5_grab"]
+[ext_resource type="Script" path="res://art/hero_look.gd" id="look_script"]
 
 [sub_resource type="CapsuleShape3D" id="shape_body"]
 radius = 0.4
@@ -13,10 +16,10 @@ radius = 0.4
 height = 1.8
 
 [sub_resource type="StandardMaterial3D" id="mat_body"]
-albedo_color = Color(0, 0.9, 1, 1)
+albedo_color = Color(0.1, 0.4, 0.42, 1)
 emission_enabled = true
-emission = Color(0, 0.9, 1, 1)
-emission_energy_multiplier = 1.2
+emission = Color(0.1, 0.4, 0.42, 1)
+emission_energy_multiplier = 0.4
 
 [sub_resource type="CapsuleMesh" id="mesh_body"]
 material = SubResource("mat_body")
@@ -24,10 +27,10 @@ radius = 0.4
 height = 1.8
 
 [sub_resource type="StandardMaterial3D" id="mat_marker"]
-albedo_color = Color(1, 0.85, 0.1, 1)
+albedo_color = Color(0.32, 0.78, 0.76, 1)
 emission_enabled = true
-emission = Color(1, 0.85, 0.1, 1)
-emission_energy_multiplier = 2.0
+emission = Color(0.32, 0.78, 0.76, 1)
+emission_energy_multiplier = 1.2
 
 [sub_resource type="BoxMesh" id="mesh_nose"]
 material = SubResource("mat_marker")
@@ -39,7 +42,7 @@ size = Vector3(0.5, 0.6, 0.04)
 
 [node name="Player" type="CharacterBody3D" groups=["player"]]
 collision_layer = 2
-collision_mask = 5
+collision_mask = 69
 axis_lock_linear_y = true
 motion_mode = 1
 script = ExtResource("1_player")
@@ -54,7 +57,7 @@ mesh = SubResource("mesh_body")
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("2_health")
-max_hp = 6.0
+max_hp = 100.0
 
 [node name="Hurtbox" type="Area3D" parent="." node_paths=PackedStringArray("health")]
 collision_layer = 8
@@ -70,6 +73,12 @@ shape = SubResource("shape_hurtbox")
 [node name="WeaponMount" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 
+[node name="Fists" type="Node3D" parent="WeaponMount"]
+script = ExtResource("4_fists")
+
+[node name="Grab" type="Node3D" parent="WeaponMount"]
+script = ExtResource("5_grab")
+
 [node name="AimPivot" type="Node3D" parent="."]
 
 [node name="Nose" type="MeshInstance3D" parent="AimPivot"]
@@ -79,3 +88,16 @@ mesh = SubResource("mesh_nose")
 [node name="FloorArrow" type="MeshInstance3D" parent="AimPivot"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.03, -1.05)
 mesh = SubResource("mesh_arrow")
+
+[node name="Look" type="Node3D" parent="."]
+script = ExtResource("look_script")
+model_name = &"hero"
+height = 1.8
+capsule_parts = Array[NodePath]([NodePath("Body"), NodePath("AimPivot/Nose")])
+run_from = 3.5
+spot_kind = 1
+spot_radius = 0.7
+spot_strength = 0.6
+turn_self = true
+mirror_mesh = NodePath("Body")
+pinned_animations = PackedStringArray("Punch_Combo_1", "Roll_Dodge_1", "Roll_Dodge_3")

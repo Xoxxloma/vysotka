@@ -1,0 +1,16 @@
+{
+  "id": "01a22e86-205b-7119-a495-66f03aa8dde6",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A loose scatter of small debris seen straight from directly above, isolated on a plain pure white background with no floor: grey plaster crumbs, small glass shards, torn paper scraps, bent nails, cigarette butts. Cold desaturated grey tones, no shadows, no text. Dark graphic noir game decal.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796076872172,
+  "started_at": 1796076872223,
+  "finished_at": 1796076904045,
+  "expires_at": 1796336104045,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e86-205b-7119-a495-66f03aa8dde6_0.png?Expires=1796336104&Signature=jbfZlC6EPOxUKqSPm-h6ogS4ABZ6jIzoGg0ZU50B45m4Y8K3KvkitJeHaXk~bOaC0gEf1pQsfInZq0rl1~16-viADmOyZzgWvVaiERBJL5T59ds0tA62eFMV-onz0mvAHBRfSc9yDKaeeuUVqbGcZZuvMDRpL1pmmeKcwkVVcOBF9CPN7EJyL872HWMbNJudM5d17VF7jR~gQXSZZREP0R4wP5CZevOZ~gMi0wLTn60Ok3u6JR9zMSJv7ODrAubxZEDPyyp31V69GFVDzbTF0quQAsExcj4wtXAHhrU2day2~072Da8JFTlperM0zGUY6opc~ckym5W3HUESbFuUSg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

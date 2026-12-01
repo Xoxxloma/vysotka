@@ -1,0 +1,16 @@
+{
+  "id": "01a22885-35d6-7022-bb35-0682f572edc4",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An old stained striped mattress lying on the floor, torn with springs poking out, a dirty grey blanket on it, from a Soviet megablock in the year 2146. No logos, no text, no red color. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795976148678,
+  "started_at": 1795976148766,
+  "finished_at": 1795976178593,
+  "expires_at": 1796235378593,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22885-35d6-7022-bb35-0682f572edc4_0.png?Expires=1796235378&Signature=BiVrzOi7GvtsrsChCYzKbSm~HsxavU5kiJ3SB9fSHEji6zlNVA8iPFxWWgMC0YSnFoLNa9H9lR0tcQnNXZXJCy~UEXhBt~CWgM9K71CWhEeNYgcC-oEC7ZH5JAZVxU4tZPyiVVaCfx0i98a1nvtaH8ee5n07jR0IinG60dHLEANXrr0mSBHTf6Er0sCr06hB7A1OqCGAhXr7FHTg-TzfAAl-JJja874sP8jReqvaSEANiDZu6WO~Trsh3hIMPp7rtMTk7wc8JE5MVd4KEpAmD8bC-U6~OlxTeiEeMj96kTPAoviSoNI4vSiFG5KRYYAmWnM7fPjnaRm3vRLQi6ISNg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

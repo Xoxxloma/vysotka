@@ -1,0 +1,252 @@
+## The psychosis scale on the HUD: a 0..100 bar with the two glitch thresholds
+## (signed with what a glitch does from there: "ток", "ярость"), the mark of the
+## base (signed "база" under it) and what psychosis gives: "урон и защита +4.5 %".
+## It listens to Events.psychosis_changed and reads the bonus from the
+## DrumController given to bind(). Everything is laid out from the control's `size`.
+## Rules: docs/features/drum-brawl/design.md, section 10.4.
+class_name PsychosisBar
+extends Control
+
+const SCALE_MAX := 100.0
+const CAPTION := "ПСИХОЗ"
+const VALUE_TEXT := "%d"
+const BONUS_TEXT := "+%s %%"
+## The bonus raises the damage dealt and lowers the damage taken (section 5.4).
+const BONUS_LABEL_TEXT := "урон и защита %s"
+const MID_TEXT := "ток"
+const HIGH_TEXT := "ярость"
+const BASE_TEXT := "база"
+const TICK_FONT := 14
+
+const COLOR_BACK := Color(0.55, 0.62, 0.72, 0.25)
+## Psychosis is violet at every height (art bible, section 2): darker below the
+## first threshold, hotter past the second. Never red: red is the enemies.
+const COLOR_LOW := Color(0.5, 0.34, 0.8)
+const COLOR_MID := Palette.GLITCH
+const COLOR_HIGH := Palette.GLITCH_HOT
+const COLOR_THRESHOLD := Color(1.0, 1.0, 1.0, 0.9)
+const COLOR_BASE := Palette.GLITCH_PALE
+
+## Rows from the top, as shares of the height: the text line, the signs of the
+## thresholds, the bar, the sign of the base.
+const TEXT_SHARE := 0.3
+const TICK_SHARE := 0.23
+const BAR_SHARE := 0.2
+const MARK_WIDTH := 3.0
+## The caption takes this share of the width on the text line, the bonus the rest.
+const CAPTION_SHARE := 0.38
+
+var _controller: DrumController
+var _back: ColorRect
+var _fill: ColorRect
+var _mid_mark: ColorRect
+var _high_mark: ColorRect
+var _base_mark: ColorRect
+var _caption: Label
+var _bonus: Label
+var _mid_label: Label
+var _high_label: Label
+var _base_label: Label
+var _total: float = 0.0
+var _base: float = 0.0
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	custom_minimum_size = Vector2(360.0, 90.0)
+	# Nothing to show until a controller is bound.
+	visible = false
+
+
+func _ready() -> void:
+	_back = _rect("Back", COLOR_BACK)
+	_fill = _rect("Fill", COLOR_LOW)
+	_mid_mark = _rect("MidMark", COLOR_THRESHOLD)
+	_high_mark = _rect("HighMark", COLOR_THRESHOLD)
+	_base_mark = _rect("BaseMark", COLOR_BASE)
+	_caption = UiStyle.label(CAPTION, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	_caption.name = "Caption"
+	_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	add_child(_caption)
+	_bonus = UiStyle.label("", UiStyle.FONT_SMALL)
+	_bonus.name = "Bonus"
+	_bonus.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_bonus.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	add_child(_bonus)
+	_mid_label = _tick_label("MidLabel", MID_TEXT, COLOR_MID)
+	_high_label = _tick_label("HighLabel", HIGH_TEXT, COLOR_HIGH)
+	_base_label = _tick_label("BaseLabel", BASE_TEXT, COLOR_BASE)
+	resized.connect(_layout)
+	Events.psychosis_changed.connect(_on_psychosis_changed)
+	Events.drum_changed.connect(refresh)
+	refresh()
+
+
+## The controller whose psychosis is shown.
+func bind(controller: DrumController) -> void:
+	_controller = controller
+	if is_node_ready():
+		refresh()
+
+
+## Rereads psychosis from the controller.
+func refresh() -> void:
+	if not is_node_ready():
+		return
+	if is_instance_valid(_controller):
+		# Rules §3а.9: no scale in the presets without a cursed chamber.
+		visible = _controller.is_enabled() and _controller.psychosis_shown()
+		_total = _controller.psychosis_total()
+		_base = _controller.psychosis_base()
+	_caption.text = "%s %s" % [CAPTION, VALUE_TEXT % roundi(_total)]
+	_bonus.text = bonus_label_text()
+	_fill.color = fill_color()
+	_layout()
+
+
+## Psychosis shown, 0..100.
+func shown_total() -> float:
+	return _total
+
+
+func shown_base() -> float:
+	return _base
+
+
+## The bonus as written next to the scale: "+4.5 %", "+50 %".
+func bonus_text() -> String:
+	var percent := 0.0
+	if is_instance_valid(_controller):
+		percent = _controller.psychosis_bonus() * 100.0
+	var whole := roundf(percent)
+	if absf(percent - whole) < 0.05:
+		return BONUS_TEXT % ("%d" % int(whole))
+	return BONUS_TEXT % ("%.1f" % percent)
+
+
+## The bonus line next to the scale: "урон и защита +4.5 %".
+func bonus_label_text() -> String:
+	return BONUS_LABEL_TEXT % bonus_text()
+
+
+## The colour of the fill tells the glitch tier: calm, shock, shock with enraged enemies.
+func fill_color() -> Color:
+	if _total >= _threshold(&"psychosis/glitch_high"):
+		return COLOR_HIGH
+	if _total >= _threshold(&"psychosis/glitch_mid"):
+		return COLOR_MID
+	return COLOR_LOW
+
+
+func get_back() -> ColorRect:
+	return _back
+
+
+func get_fill() -> ColorRect:
+	return _fill
+
+
+func get_mid_mark() -> ColorRect:
+	return _mid_mark
+
+
+func get_high_mark() -> ColorRect:
+	return _high_mark
+
+
+func get_base_mark() -> ColorRect:
+	return _base_mark
+
+
+func get_bonus_label() -> Label:
+	return _bonus
+
+
+func get_caption_label() -> Label:
+	return _caption
+
+
+## The signs under and over the marks: "ток" at 40, "ярость" at 70, "база".
+func get_mid_label() -> Label:
+	return _mid_label
+
+
+func get_high_label() -> Label:
+	return _high_label
+
+
+func get_base_label() -> Label:
+	return _base_label
+
+
+func _layout() -> void:
+	if _back == null:
+		return
+	var text_height := size.y * TEXT_SHARE
+	var tick_height := size.y * TICK_SHARE
+	var bar_height := size.y * BAR_SHARE
+	var bar_top := text_height + tick_height
+	var below := bar_top + bar_height
+	_back.position = Vector2(0.0, bar_top)
+	_back.size = Vector2(size.x, bar_height)
+	_fill.position = _back.position
+	_fill.size = Vector2(size.x * clampf(_total / SCALE_MAX, 0.0, 1.0), bar_height)
+	var mid := _threshold(&"psychosis/glitch_mid")
+	var high := _threshold(&"psychosis/glitch_high")
+	_place_mark(_mid_mark, mid, bar_top, bar_height)
+	_place_mark(_high_mark, high, bar_top, bar_height)
+	# The base mark reaches down to its sign, so it reads apart from the thresholds.
+	var drop := bar_height * 0.3
+	_place_mark(_base_mark, _base, bar_top, bar_height + drop)
+	# The thresholds are signed above the bar, the base below: the base can
+	# stand close to 40 and the signs must not cover each other.
+	_place_label(_mid_label, mid, text_height, tick_height)
+	_place_label(_high_label, high, text_height, tick_height)
+	_place_label(_base_label, _base, below, size.y - below)
+	_caption.position = Vector2.ZERO
+	_caption.size = Vector2(size.x * CAPTION_SHARE, text_height)
+	_bonus.position = Vector2(size.x * CAPTION_SHARE, 0.0)
+	_bonus.size = Vector2(size.x * (1.0 - CAPTION_SHARE), text_height)
+
+
+## Centres a mark on `value` of the 0..100 scale.
+func _place_mark(mark: ColorRect, value: float, top: float, height: float) -> void:
+	var x := size.x * clampf(value / SCALE_MAX, 0.0, 1.0)
+	mark.position = Vector2(x - MARK_WIDTH / 2.0, top)
+	mark.size = Vector2(MARK_WIDTH, height)
+
+
+## Centres a sign on `value` of the scale, kept inside the control.
+func _place_label(label: Label, value: float, top: float, height: float) -> void:
+	var width := maxf(label.get_minimum_size().x, 1.0)
+	var x := size.x * clampf(value / SCALE_MAX, 0.0, 1.0) - width / 2.0
+	label.position = Vector2(clampf(x, 0.0, maxf(size.x - width, 0.0)), top)
+	label.size = Vector2(width, maxf(height, 1.0))
+
+
+func _tick_label(node_name: String, text: String, color: Color) -> Label:
+	var label := UiStyle.label(text, TICK_FONT, color)
+	label.name = node_name
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	add_child(label)
+	return label
+
+
+func _rect(node_name: String, color: Color) -> ColorRect:
+	var rect := ColorRect.new()
+	rect.name = node_name
+	rect.color = color
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(rect)
+	return rect
+
+
+func _threshold(key: StringName) -> float:
+	return Tuning.f(key, Psychosis.DEFAULTS[key])
+
+
+func _on_psychosis_changed(total: float, base: float, _accumulated: float) -> void:
+	_total = total
+	_base = base
+	refresh()

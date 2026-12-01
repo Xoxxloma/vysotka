@@ -1,0 +1,16 @@
+{
+  "id": "01a22867-75fc-71a0-80d3-867222d9ebe6",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An old cast iron sectional radiator painted dull grey-green, paint peeling, a rusty grey steel valve and pipe stubs, and a crude grey steel thermostat control box wired to the valve with black cables and electrical tape, a tiny blank amber readout with no digits, from a Soviet megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795974199104,
+  "started_at": 1795974199146,
+  "finished_at": 1795974233099,
+  "expires_at": 1796233433099,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22867-75fc-71a0-80d3-867222d9ebe6_0.png?Expires=1796233433&Signature=ECz6xtikKjCVLMQE1mhTOin8Fs2mELA1Kp7BjY~8ftVoWj-S-knNQLBFBpg6KuodvC49hZFPirCfdBlwMlOGAbwUfJQ-Pt0fHYvmtQc8Ll6g37ls-UiFOl1p0SmPcTreryC5QViYp3RC5F6OrcxS2MRWscVnNkB5JOU5778iXVSz5~8O823oWvz9RHbAcB9YxUHNGuvNh8z0oFPR6UEgoAxiAdUXXS29H-pQ2V-MGjYfxEDhqugXl6e9Ev0eUcZ950b6qoZi4UenLatxcgauCTUr7kJ5g39yFB6wOMeJilV2ZyDKn08Pi6d8w8fWMNPiUGaUfIaG7c5iUYNuYLAtGw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

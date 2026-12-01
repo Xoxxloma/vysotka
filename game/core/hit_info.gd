@@ -2,12 +2,16 @@
 class_name HitInfo
 extends RefCounted
 
+## The player's fists.
 const KIND_MELEE := &"melee"
-const KIND_BULLET := &"bullet"
+## A throw: what the thrown enemy takes and what it deals to those it flies into.
+const KIND_THROW := &"throw"
+## The effect of a drum module.
+const KIND_DRUM := &"drum"
+## A glitch of the drum hurting the player.
+const KIND_GLITCH := &"glitch"
+## Enemy attacks: a blow that touches (the creep's lunge) and a blow over an area (the brute's slam).
 const KIND_CONTACT := &"contact"
-## The player's dash passing through an enemy (implant). Refills ammo like a melee hit.
-const KIND_DASH := &"dash"
-## Damage with no attacker to blame: shockwaves, hazards.
 const KIND_AREA := &"area"
 
 var amount: float = 0.0
@@ -18,6 +22,12 @@ var source: Node = null
 var direction: Vector3 = Vector3.ZERO
 ## Knockback impulse in m/s applied along `direction`.
 var knockback: float = 0.0
+## What exactly did it: the id of a drum module, or &"shaft" for a fall down the lift shaft.
+var tag: StringName = &""
+## True: the owner's Health.pre_hit is not asked (the hit goes past every defence).
+var true_damage: bool = false
+## True: the hit never kills, it leaves 1 hp.
+var non_lethal: bool = false
 
 
 static func make(
@@ -25,7 +35,8 @@ static func make(
 	p_kind: StringName,
 	p_source: Node = null,
 	p_direction: Vector3 = Vector3.ZERO,
-	p_knockback: float = 0.0
+	p_knockback: float = 0.0,
+	p_tag: StringName = &""
 ) -> HitInfo:
 	var hit := HitInfo.new()
 	hit.amount = p_amount
@@ -33,4 +44,5 @@ static func make(
 	hit.source = p_source
 	hit.direction = p_direction
 	hit.knockback = p_knockback
+	hit.tag = p_tag
 	return hit

@@ -1,0 +1,503 @@
+## Runs the drum in a fight: holds the Drum and Psychosis models, the cooldown,
+## the black chamber recharge and the keys `drum_fire` / `drum_click` / `drum_spin`.
+## It does not perform effects: a fired module goes out as `module_cast`, a glitch
+## as `glitch_cast`, and ModuleEffects and Glitches take it from there.
+##
+## Time moves only through advance(), which _physics_process calls, so the node
+## stands still while the tree is paused. Timers also stand while `combat_active`
+## is false: the drum works only with live enemies in the room.
+## Rules: docs/features/drum-brawl/design.md, sections 3, 5 and 6.
+##
+## The presets (rules §3а, DrumPresets): `drum/preset` is read at setup() and
+## holds for the run (a change starts a new run: RunOverlay). 0 is no drum; 1-6
+## lay the preset's chambers; -1 is the drum as it was (`drum/mode`, `drum/peek`).
+## In a preset Q is a step (2, 3: the hero is held `drum/skip_lock`, see
+## skip_locked) or the revolver's dry click (4А); R spins only in 4А; the cursed
+## chamber glitches every time in 3-4Б (`drum/cursed_always`), after its
+## recharge in the concept; psychosis lives only where a cursed chamber is.
+class_name DrumController
+extends Node
+
+## A module fired. ModuleEffects performs it.
+signal module_cast(id: StringName)
+## A glitch fired. `tier` (0, 1, 2) was taken before the glitch added psychosis.
+signal glitch_cast(tier: int)
+## Q of steps 2 and 3: the hero is busy with the drum for `seconds` (ModuleEffects holds him).
+signal skip_locked(seconds: float)
+
+## The preset whose numbers are on the knobs now (Q-15; DrumPresets.apply_numbers):
+## a run of another preset puts its own at setup(), a run of the same one leaves
+## the knobs as the host left them. Static: it holds over reloads of the scene.
+static var numbers_of: int = -99
+
+## Source id of the psychosis modifiers in Tuning.
+const PSYCHOSIS_SOURCE := &"psychosis"
+const DAMAGE_KEY := &"player/damage_scale"
+const DAMAGE_TAKEN_KEY := &"player/damage_taken_scale"
+
+## Keys this script owns. `drum/start_modules` and `drum/misfire_per_strong`
+## have their defaults in Drum.DEFAULTS, the psychosis keys in Psychosis.DEFAULTS.
+const TUNING: Dictionary[StringName, float] = {
+	## §3.3; the presets 1-6 put 6 on it as they begin (rules §3а.1, Q-15).
+	&"drum/cooldown": 10.0,
+	## §3.11; the presets put 1.5 on it (rules §3а.4, Q-15).
+	&"drum/spin_cooldown": 3.0,
+	&"drum/mode": 0.0,
+	&"drum/peek": 0.0,
+	&"drum/enabled": 1.0,
+	## Rules §3а: the preset (DrumPresets): 0 none, 1 step 1 ... 6 the concept; -1 as it was.
+	&"drum/preset": 1.0,
+	## Q of steps 2 and 3: the hero is busy with the drum this long.
+	&"drum/skip_lock": 0.35,
+	## 1: the cursed chamber of steps 3-4Б fires a glitch every time.
+	&"drum/cursed_always": 1.0,
+	## The concept's empty chambers: 0 a misfire, 1 skipped.
+	&"drum/empty_mode": 0.0,
+}
+
+## Captions of a shot (rules, section 10.5): a misfire says why, a glitch what it does.
+const CAPTION_MISFIRE := "ОСЕЧКА · %s"
+const CAPTION_EMPTY := "пусто"
+const CAPTION_GLITCH := "СБОЙ · %s"
+## What a glitch does, by tier (rules, section 6).
+const GLITCH_NAMES: Array[String] = ["слепота", "ток", "ток + ярость"]
+const CAPTION_SKIP := "ПРОПУСК"
+
+var drum: Drum = Drum.new()
+var psychosis: Psychosis = Psychosis.new()
+## There are live enemies in the room (set by the run director). While false the
+## keys do nothing and the cooldown and the black chamber recharge stand.
+var combat_active: bool = false:
+	set(value):
+		if combat_active == value:
+			return
+		combat_active = value
+		Events.drum_changed.emit()
+## False: the keys are not read (the room is cleared, the hero is stunned or
+## dead, a screen is open). Calls of fire(), dry_click() and spin() still work.
+var input_enabled: bool = true
+## What the last spin left under the hammer: {chamber, content, module}. Set
+## before Events.drum_spun goes out; empty until the first spin of a run.
+var last_spin: Dictionary = {}
+
+var _rng: RandomNumberGenerator
+var _started: bool = false
+## The preset of this run, fixed at setup().
+var _run_preset: int = DrumPresets.STEP_1
+var _cooldown_left: float = 0.0
+var _cooldown_total: float = 0.0
+var _recharge_left: float = 0.0
+var _recharge_total: float = 0.0
+var _modifiers_on: bool = false
+var _applied_dealt: float = 1.0
+var _applied_taken: float = 1.0
+## total, base, accumulated as last sent in Events.psychosis_changed.
+var _sent_psychosis: Array[float] = []
+
+
+func _ready() -> void:
+	# Registers every key at start, so the debug HUD lists them before the first use.
+	for key: StringName in TUNING:
+		_tune(key)
+	for key: StringName in Drum.DEFAULTS:
+		_drum_tune(key)
+	Psychosis.register_tuning()
+
+
+func _enter_tree() -> void:
+	if not Tuning.value_changed.is_connected(_on_tuning_changed):
+		Tuning.value_changed.connect(_on_tuning_changed)
+	_refresh_psychosis()
+
+
+func _exit_tree() -> void:
+	if Tuning.value_changed.is_connected(_on_tuning_changed):
+		Tuning.value_changed.disconnect(_on_tuning_changed)
+	_clear_modifiers()
+
+
+func _physics_process(delta: float) -> void:
+	advance(delta)
+	if not input_enabled:
+		return
+	if Input.is_action_just_pressed(&"drum_fire"):
+		fire()
+	if Input.is_action_just_pressed(&"drum_click"):
+		dry_click()
+	if Input.is_action_just_pressed(&"drum_spin"):
+		spin()
+
+
+## Starts a run: the starting drum, starting psychosis, an empty black chamber
+## whose recharge begins now, the drum ready. All drum randomness comes from `rng`.
+func setup(rng: RandomNumberGenerator) -> void:
+	_rng = rng
+	_run_preset = DrumPresets.of(_tune(&"drum/preset"))
+	if _run_preset != numbers_of:
+		numbers_of = _run_preset
+		DrumPresets.apply_numbers(_run_preset)
+	if _run_preset == DrumPresets.LEGACY:
+		drum.setup(roundi(_drum_tune(&"drum/start_modules")))
+	else:
+		drum.setup_chambers(DrumPresets.chambers(_run_preset))
+	psychosis.setup(drum.module_ids())
+	_cooldown_left = 0.0
+	_cooldown_total = 0.0
+	last_spin = {}
+	_started = true
+	_recharge_left = 0.0
+	_recharge_total = 0.0
+	if _cursed_always():
+		drum.load_glitch()
+	elif _uses_recharge():
+		_start_recharge()
+	_sent_psychosis = []
+	_refresh_psychosis()
+	Events.drum_changed.emit()
+
+
+## Moves the cooldown and the black chamber recharge by `delta` seconds. Does
+## nothing without live enemies, with the drum switched off or before setup().
+func advance(delta: float) -> void:
+	if delta <= 0.0 or not _started or not combat_active or not is_enabled():
+		return
+	if _cooldown_left > 0.0:
+		_cooldown_left = maxf(_cooldown_left - delta, 0.0)
+		if _cooldown_left <= 0.0:
+			Events.drum_ready.emit()
+	if _recharge_left > 0.0 and _uses_recharge():
+		_recharge_left = maxf(_recharge_left - delta, 0.0)
+		if _recharge_left <= 0.0:
+			_load_glitch()
+
+
+## The shot. True when the drum acted (a misfire is an act too); false, with
+## Events.drum_denied, when it could not.
+func fire() -> bool:
+	if not can_act():
+		return _deny()
+	var result: Dictionary
+	if is_legacy():
+		result = drum.fire(mode(), _rng, _drum_tune(&"drum/misfire_per_strong"))
+	else:
+		var tax := _drum_tune(&"drum/misfire_per_strong") if DrumPresets.misfires(_run_preset) else 0.0
+		result = drum.fire_chamber(DrumPresets.is_random(_run_preset), _rng, tax, skip_empty())
+	_start_cooldown(_tune(&"drum/cooldown"))
+	var outcome: StringName = result["outcome"]
+	var module: StringName = result["module"]
+	var tier := 0
+	if outcome == Drum.OUT_GLITCH:
+		# Severity goes by psychosis at the moment of the shot; the glitch adds after.
+		tier = psychosis.tier(drum.module_ids())
+		result["tier"] = tier
+		psychosis.add_glitch(drum.module_ids())
+		if _cursed_always():
+			drum.load_glitch()
+		else:
+			_start_recharge()
+	var caption := shot_caption(result)
+	Events.drum_fired.emit(result)
+	Events.caption_requested.emit(caption, outcome)
+	Events.drum_changed.emit()
+	_refresh_psychosis()
+	if outcome == Drum.OUT_MODULE:
+		module_cast.emit(module)
+	elif outcome == Drum.OUT_GLITCH:
+		glitch_cast.emit(tier)
+	return true
+
+
+## Q. The old drum and 4А: the dry click of the revolver, the chamber under the
+## hammer skipped for a full cooldown. Steps 2 and 3: a step one chamber on with
+## no cooldown spent, and the hero held `drum/skip_lock` (skip_locked). Only with
+## the drum ready; elsewhere Q does nothing.
+func dry_click() -> bool:
+	if not is_legacy():
+		match DrumPresets.q_mode(_run_preset):
+			DrumPresets.Q_STEP:
+				return step()
+			DrumPresets.Q_NONE:
+				return _deny()
+	elif mode() != Drum.MODE_REVOLVER:
+		return _deny()
+	if not can_act():
+		return _deny()
+	var result := drum.dry_click()
+	_start_cooldown(_tune(&"drum/cooldown"))
+	Events.drum_fired.emit(result)
+	Events.caption_requested.emit(CAPTION_SKIP, Drum.OUT_SKIP)
+	Events.drum_changed.emit()
+	return true
+
+
+## Q of steps 2 and 3 (rules §3а.3): the drum turns one chamber, no cooldown is
+## spent, the hero is busy with it for `drum/skip_lock`. Only with the drum ready.
+func step() -> bool:
+	if not can_act() or DrumPresets.q_mode(_run_preset) != DrumPresets.Q_STEP:
+		return _deny()
+	var result := drum.step(skip_empty())
+	Events.drum_fired.emit(result)
+	Events.drum_changed.emit()
+	skip_locked.emit(_tune(&"drum/skip_lock"))
+	return true
+
+
+## The spin of the revolver: the hammer lands on a random chamber and the drum is
+## locked for `drum/spin_cooldown`. Only in the revolver mode (or 4А), only when ready.
+func spin() -> bool:
+	var spins := mode() == Drum.MODE_REVOLVER if is_legacy() else DrumPresets.can_spin(_run_preset)
+	if not spins or not can_act():
+		return _deny()
+	last_spin = drum.spin(_rng)
+	_start_cooldown(_tune(&"drum/spin_cooldown"))
+	Events.drum_spun.emit()
+	Events.drum_changed.emit()
+	return true
+
+
+func can_install(chamber: int, id: StringName) -> bool:
+	return drum.can_install(chamber, id)
+
+
+## Puts a module into a chamber (0..5) and refits psychosis to the new base.
+## Returns the module pushed out, ModuleDb.NONE for an empty chamber.
+func install(chamber: int, id: StringName) -> StringName:
+	var replaced := drum.install(chamber, id)
+	psychosis.fit(drum.module_ids())
+	Events.drum_changed.emit()
+	_refresh_psychosis()
+	return replaced
+
+
+## Accumulated psychosis from a mad module. Returns how much was really added.
+func add_psychosis(amount: float) -> float:
+	if not _psychosis_on():
+		return 0.0
+	var added := psychosis.add(amount, drum.module_ids())
+	_refresh_psychosis()
+	return added
+
+
+## The player entered a rest room. Returns how much psychosis was taken away.
+func relieve_rest() -> float:
+	if not _psychosis_on():
+		return 0.0
+	var taken := psychosis.relieve_rest()
+	_refresh_psychosis()
+	return taken
+
+
+## `drum/enabled`: 0 switches the whole drum off; so does the preset 0.
+func is_enabled() -> bool:
+	return _tune(&"drum/enabled") > 0.5 and preset() != DrumPresets.NONE
+
+
+## The preset of this run (DrumPresets); before setup() the one the knob says.
+func preset() -> int:
+	return _run_preset if _started else DrumPresets.of(_tune(&"drum/preset"))
+
+
+## The drum as it was before the presets (`drum/preset` -1).
+func is_legacy() -> bool:
+	return preset() == DrumPresets.LEGACY
+
+
+## The empty chambers are skipped (`drum/empty_mode` 1, the concept).
+func skip_empty() -> bool:
+	return _tune(&"drum/empty_mode") > 0.5
+
+
+## Psychosis (its scale, bonus and glitches) lives in this run: the old drum and
+## the presets with a cursed chamber (rules §3а.9).
+func psychosis_shown() -> bool:
+	return _psychosis_on()
+
+
+## The cursed chamber of 3-4Б fires a glitch every time: it is loaded again at once.
+func _cursed_always() -> bool:
+	var run := preset()
+	return run != DrumPresets.LEGACY and DrumPresets.has_cursed(run) \
+			and not DrumPresets.cursed_by_recharge(run) and _tune(&"drum/cursed_always") > 0.5
+
+
+## The black chamber loads its glitch after a recharge: the old drum, the concept,
+## 3-4Б with `drum/cursed_always` 0.
+func _uses_recharge() -> bool:
+	var run := preset()
+	if run == DrumPresets.LEGACY:
+		return true
+	return DrumPresets.has_cursed(run) and not _cursed_always()
+
+
+## Drum.MODE_ROULETTE or Drum.MODE_REVOLVER, from `drum/mode`.
+func mode() -> int:
+	return Drum.MODE_REVOLVER if _tune(&"drum/mode") > 0.5 else Drum.MODE_ROULETTE
+
+
+## `drum/peek`.
+func peek() -> bool:
+	return _tune(&"drum/peek") > 0.5
+
+
+## The cooldown (or the lock after a spin) is over. Says nothing about enemies.
+func is_ready() -> bool:
+	return _started and is_enabled() and _cooldown_left <= 0.0
+
+
+## A press of F would act now: ready and there are live enemies.
+func can_act() -> bool:
+	return is_ready() and combat_active
+
+
+func cooldown_left() -> float:
+	return _cooldown_left
+
+
+## The length of the running cooldown: `drum/cooldown` or `drum/spin_cooldown`
+## as it was when the cooldown started; 0 when none has run yet.
+func cooldown_total() -> float:
+	return _cooldown_total
+
+
+## Seconds of fight until a glitch appears in the black chamber; 0 when it is there.
+func recharge_left() -> float:
+	return _recharge_left
+
+
+func recharge_total() -> float:
+	return _recharge_total
+
+
+## The widget shows the hammer: revolver, peeking on, no spin since the last
+## shot; in a preset, steps 1-4А, no spin since the last shot or Q.
+func hammer_visible() -> bool:
+	if is_legacy():
+		return drum.hammer_visible(mode(), peek())
+	return DrumPresets.highlights(preset()) and not drum.highlight_hidden
+
+
+## The misfire number for the widget: Drum.forecast() under the current knobs.
+func forecast() -> Dictionary:
+	if is_legacy():
+		return drum.forecast(mode(), peek(), _drum_tune(&"drum/misfire_per_strong"))
+	var tax := _drum_tune(&"drum/misfire_per_strong") if DrumPresets.misfires(preset()) else 0.0
+	return drum.forecast_shown(hammer_visible(), tax)
+
+
+## Psychosis on the 0..100 scale; 0 with the drum switched off.
+func psychosis_total() -> float:
+	return psychosis.total(drum.module_ids()) if _psychosis_on() else 0.0
+
+
+func psychosis_base() -> float:
+	return Psychosis.base(drum.module_ids()) if _psychosis_on() else 0.0
+
+
+func psychosis_accumulated() -> float:
+	return psychosis.accumulated if _psychosis_on() else 0.0
+
+
+## The bonus as a fraction (0.5 is +50 %).
+func psychosis_bonus() -> float:
+	return psychosis.bonus(drum.module_ids()) if _psychosis_on() else 0.0
+
+
+func _psychosis_on() -> bool:
+	return _started and is_enabled() and (is_legacy() or DrumPresets.has_cursed(preset()))
+
+
+## The caption of a shot (rules, section 10.5): the module's name; a misfire
+## with why ("ОСЕЧКА · пусто" for an empty or the empty black chamber, the
+## module's name for the tax of the strong ones); a glitch with what it does.
+## `result` is what Drum.fire() returned, with `tier` for a glitch.
+static func shot_caption(result: Dictionary) -> String:
+	var module: StringName = result.get("module", ModuleDb.NONE)
+	var def: ModuleDef = ModuleDb.get_def(module) if module != ModuleDb.NONE else null
+	match result.get("outcome", &""):
+		Drum.OUT_MODULE:
+			return def.title if def != null else String(module)
+		Drum.OUT_GLITCH:
+			var tier := clampi(result.get("tier", 0), 0, GLITCH_NAMES.size() - 1)
+			return CAPTION_GLITCH % GLITCH_NAMES[tier]
+	return CAPTION_MISFIRE % (def.title if def != null else CAPTION_EMPTY)
+
+
+func _deny() -> bool:
+	# A switched-off drum is silent: F simply does not exist.
+	if _started and is_enabled():
+		Events.drum_denied.emit()
+	return false
+
+
+func _start_cooldown(seconds: float) -> void:
+	_cooldown_total = maxf(seconds, 0.0)
+	_cooldown_left = _cooldown_total
+
+
+## The time is taken by psychosis now and does not follow it afterwards.
+func _start_recharge() -> void:
+	_recharge_total = maxf(psychosis.recharge_time(drum.module_ids()), 0.0)
+	_recharge_left = _recharge_total
+	if _recharge_left <= 0.0:
+		_load_glitch()
+
+
+func _load_glitch() -> void:
+	if drum.load_glitch():
+		Events.drum_changed.emit()
+
+
+## Puts the psychosis bonus on the player's damage keys and reports a change.
+func _refresh_psychosis() -> void:
+	if not is_inside_tree():
+		return
+	if _psychosis_on():
+		var ids := drum.module_ids()
+		var dealt := psychosis.damage_scale(ids)
+		var taken := psychosis.damage_taken_scale(ids)
+		var same := is_equal_approx(dealt, _applied_dealt) and is_equal_approx(taken, _applied_taken)
+		if not _modifiers_on or not same:
+			_clear_modifiers()
+			Tuning.add_modifier(PSYCHOSIS_SOURCE, DAMAGE_KEY, Tuning.Op.MUL, dealt)
+			Tuning.add_modifier(PSYCHOSIS_SOURCE, DAMAGE_TAKEN_KEY, Tuning.Op.MUL, taken)
+			_modifiers_on = true
+			_applied_dealt = dealt
+			_applied_taken = taken
+	else:
+		_clear_modifiers()
+	if not _started:
+		return
+	var now: Array[float] = [psychosis_total(), psychosis_base(), psychosis_accumulated()]
+	var changed := _sent_psychosis.size() != now.size()
+	for i in now.size():
+		changed = changed or not is_equal_approx(now[i], _sent_psychosis[i])
+	if changed:
+		_sent_psychosis = now
+		Events.psychosis_changed.emit(now[0], now[1], now[2])
+
+
+func _clear_modifiers() -> void:
+	if _modifiers_on:
+		_modifiers_on = false
+		Tuning.remove_modifiers(PSYCHOSIS_SOURCE)
+
+
+func _on_tuning_changed(key: StringName, _value: float) -> void:
+	if key == DAMAGE_KEY or key == DAMAGE_TAKEN_KEY:
+		return
+	if TUNING.has(key) or Drum.DEFAULTS.has(key):
+		# The mode, peeking or the switch changed what the widget shows.
+		Events.drum_changed.emit()
+		_refresh_psychosis()
+	elif Psychosis.DEFAULTS.has(key):
+		if _started:
+			psychosis.fit(drum.module_ids())
+		_refresh_psychosis()
+
+
+func _tune(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
+func _drum_tune(key: StringName) -> float:
+	return Tuning.f(key, Drum.DEFAULTS[key])

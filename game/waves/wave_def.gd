@@ -1,31 +1,33 @@
-## One wave of a floor: which enemies come together. A floor is an Array[WaveDef].
-##
-## A wave with a `zone` is a garrison: its enemies stand in their hall from the
-## start of the floor and sleep until the player walks in or one of them is hurt.
+## One wave of a room: which enemies come together. A room is an Array[WaveDef].
 class_name WaveDef
 extends Resource
 
 @export var entries: Array[WaveEntry] = []
-## Has an area: this wave is a garrison. World XZ rectangle (x = world X, y = world Z) of its hall.
-@export var zone: Rect2
-## World positions the garrison stands at (inside the zone). More enemies than posts: spread around them as for a wave.
-@export var posts: PackedVector3Array
-## Garrison only. True: its enemies appear with the usual spawn telegraph and fight at once (the hall the player starts in).
-@export var awake_at_start: bool
-## Garrison only. True: the posts are taken in the order given, enemy i of the wave on post i
-## (a hall arranged by hand). False: in a seeded random order.
-@export var keep_post_order: bool
+## When the next wave comes (task 2, rules §8); the knobs decide when unset.
+## next_share >= 0: at that share of this wave alive (in place of
+## `wave/next_at_alive_share`). next_alive_max >= 0: once no more than that many
+## of this wave are alive, none of them of a scene in `next_without`.
+@export var next_share: float = -1.0
+## The enemies come in from the world (task 2, rules §8): through the room's ways
+## in (Arena.entry_points), not from marks on the floor.
+@export var from_world: bool = false
+@export var next_alive_max: int = -1
+@export var next_without: Array[PackedScene] = []
 
 
-func is_garrison() -> bool:
-	return zone.has_area()
-
-
-## Builder for waves made in code: WaveDef.new().add(RAIDER, 2).add(SHOOTER, 2).
-func add(scene: PackedScene, count: int = 1) -> WaveDef:
+## Builder for waves made in code: WaveDef.new().add(CREEP, 3, 1).add(BRUTE).
+## `elite`: how many of these enemies are elites. `scaled` false: `wave/count_scale`
+## leaves the line as it is.
+func add(
+	scene: PackedScene, count: int = 1, elite: int = 0, scaled: bool = true, delay: float = 0.0, apart: bool = false
+) -> WaveDef:
 	var entry := WaveEntry.new()
 	entry.scene = scene
 	entry.count = count
+	entry.elite = elite
+	entry.scaled = scaled
+	entry.delay = delay
+	entry.apart = apart
 	entries.append(entry)
 	return self
 
@@ -43,3 +45,14 @@ func expand() -> Array[PackedScene]:
 		for i in maxi(entry.count, 0):
 			scenes.append(entry.scene)
 	return scenes
+
+
+## For every enemy of expand(), in the same order: is it an elite.
+func expand_elites() -> Array[bool]:
+	var flags: Array[bool] = []
+	for entry in entries:
+		if entry == null or entry.scene == null:
+			continue
+		for i in maxi(entry.count, 0):
+			flags.append(i < entry.elite)
+	return flags

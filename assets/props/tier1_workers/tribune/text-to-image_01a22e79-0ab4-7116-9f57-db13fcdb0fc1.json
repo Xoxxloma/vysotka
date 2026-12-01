@@ -1,0 +1,16 @@
+{
+  "id": "01a22e79-0ab4-7116-9f57-db13fcdb0fc1",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A Soviet workers' club speaker's tribune (lectern) from a megablock in the year 2146: dark varnished wood panels, a blank grey steel emblem plate, worn and scratched, a cracked microphone on a gooseneck, a cable taped down. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796076014570,
+  "started_at": 1796076014622,
+  "finished_at": 1796076038675,
+  "expires_at": 1796335238675,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e79-0ab4-7116-9f57-db13fcdb0fc1_0.png?Expires=1796335238&Signature=UxK0BUSn708MXjUZQ9iH5HFEDyFelt3Hou2EgKMYicyvHmqHFhu4micvSx26ekqMi1keEZLqYA~y3L0ACnixBd6-xqy3l7BARY7wOF3DyMfDg0S1cNc6U-DcbJCUB13IZ7ZCcwOszTpKJkFk3hx0pOaU-AwFbPGxUsfHtj4dt6760qvf~EeAxEhEPg69hyjvDD-XTO8o6bLjBzV1CwGfD-l9RS7z0nQQV~5k3zyclJazMg~rkg5PsSg4Y0viLB5dBKouU3tM6YD0xJL~MHsGPD9tPsibf3EKqLcdBN326~VtxM79eXBBcMwYO1LeYlNy3Pt3FvhXKW8~F32E~tQZmA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

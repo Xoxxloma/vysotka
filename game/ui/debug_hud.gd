@@ -1,28 +1,111 @@
 ## Debug overlay (F1): every value registered in `Tuning` is editable live,
-## plus a status line with fps, player hp and ammo.
+## plus a status line with fps and player hp.
+##
+## For the playtest host (rules, sections 9 and 12.6): the session line on top
+## (label · session · time since the session began, RunOverlay.session_text()),
+## the label of the player (it goes into the run log and is kept between
+## launches), four session buttons that set the drum knobs and start a new run,
+## "Сохранить" (the changed values go to tuning.cfg, the session knobs never) and
+## "Сбросить" (defaults except the session, the file removed, a new run).
+## The fps / hp line shows only with the panel open: the player sees nothing.
+##
+## The knobs (autonomous run 1, item 1): on top «ГЛАВНОЕ», the ones a host turns
+## most, by group (MAIN_KEYS; a key not registered yet has no row — some come
+## later with their owners), below them every knob, folded under «Все ручки».
+## Presets of values: a name and «Сохранить пресет» write every value that differs
+## from its default to presets_dir/<name>.cfg; the list and «Загрузить» put every
+## value back to its default, apply the preset's and start a new run.
 class_name DebugHud
 extends CanvasLayer
 
 const PANEL_WIDTH := 330.0
 const SPIN_WIDTH := 100.0
-const HINT_CLOSED := "F1 — настройка   R — рестарт"
+const LABEL_PLACEHOLDER := "метка игрока"
+const SAVE_TEXT := "Сохранить"
+const RESET_TEXT := "Сбросить"
+const NOTE_SAVED := "сохранено: %s"
+const NOTE_NOT_SAVED := "не сохранено: %s"
+const NOTE_NO_FILE := "файл настроек не задан"
+const NOTE_RESET := "значения по умолчанию, файл настроек удалён, новый забег"
+## The session buttons, in the order of the rules: preset of RunOverlay -> caption.
+const SESSION_BUTTONS: Dictionary[StringName, String] = {
+	RunOverlay.SESSION_NO_DRUM: "Без барабана",
+	RunOverlay.SESSION_ROULETTE: "Рулетка",
+	RunOverlay.SESSION_REVOLVER: "Наган",
+	RunOverlay.SESSION_REVOLVER_PEEK: "Наган + подсматривание",
+}
+
+const MAIN_TITLE := "ГЛАВНОЕ"
+const ALL_TITLE := "Все ручки (%d)"
+const PRESET_PLACEHOLDER := "имя пресета"
+const PRESET_SAVE_TEXT := "Сохранить пресет"
+const PRESET_LOAD_TEXT := "Загрузить"
+const NOTE_PRESET_SAVED := "пресет «%s» сохранён: %d значений"
+const NOTE_PRESET_NOT_SAVED := "пресет «%s» не сохранён: %s"
+const NOTE_PRESET_NO_NAME := "у пресета нет имени"
+const NOTE_PRESET_LOADED := "пресет «%s»: %d значений, новый забег"
+const NOTE_PRESET_MISSING := "нет пресета «%s»"
+const PRESET_EXTENSION := ".cfg"
+## The knobs a host turns most, by group, in this order: [group, [[key, caption], ...]].
+const MAIN_KEYS: Array = [
+	["Громила", [
+		[&"brute/speed", "скорость"], [&"brute/slam_close", "круг вблизи (0 выкл.)"],
+		[&"brute/telegraph", "круг: замах"], [&"brute/recovery", "круг: пауза"],
+		[&"brute/piston_windup", "поршень: замах"], [&"brute/piston_stuck", "поршень: застрял"],
+		[&"brute/charge_windup", "рывок: подготовка"], [&"brute/charge_cooldown", "рывок: перезарядка"],
+		[&"brute/charge_speed", "рывок: скорость"],
+		[&"brute/grab_windup", "захват героя: подготовка"], [&"brute/grab_range", "захват героя: дальность"],
+		[&"brute/grab_hold", "захват героя: держит"], [&"brute/grab_damage_frac", "захват героя: доля урона"],
+	]],
+	["Волны", [
+		[&"level/waves_set", "набор волн"], [&"level/rooms", "комнат на ярус"], [&"wave/count_scale", "множитель врагов"],
+	]],
+	["Крип", [[&"creep/hp", "здоровье"]]],
+	["Герой", [
+		[&"player/max_hp", "здоровье"], [&"grab/cooldown", "перезарядка захвата"],
+		[&"player/dash_cooldown", "перезарядка рывка"],
+	]],
+	["Барабан", [
+		[&"drum/preset", "пресет"], [&"drum/cooldown", "перезарядка"], [&"drum/empty_mode", "пустая камора"],
+		[&"drum/skip_lock", "пропуск: пауза героя"], [&"drum/spin_cooldown", "прокрутка: перезарядка"],
+		[&"drum/peek", "подсматривание"], [&"drum/misfire_per_strong", "осечка за сильный модуль"],
+		[&"drum/arm_scale", "барабан на руке: размер"], [&"drum/arm_glow", "барабан на руке: свет камор"],
+	]],
+]
 
 ## Whether the panel is open. Static, so it survives a scene reload: a restart in
 ## the middle of a tuning session must not close the panel.
 static var panel_open: bool = false
+## Whether «Все ручки» is unfolded; static for the same reason.
+static var all_open: bool = false
+## Where the presets live (a test points it elsewhere).
+static var presets_dir: String = "user://presets"
+
+## The groups «ГЛАВНОЕ» shows: MAIN_KEYS (a test gives a list of its own).
+var main_keys: Array = MAIN_KEYS
 
 var _panel: PanelContainer
-var _hint: Label
 var _rows: VBoxContainer
 var _status: Label
 var _spin_boxes: Dictionary[StringName, SpinBox] = {}
+var _main_rows: VBoxContainer
+var _main_spin_boxes: Dictionary[StringName, SpinBox] = {}
+var _all_toggle: Button
+var _preset_field: LineEdit
+var _preset_list: OptionButton
 var _rebuild_queued: bool = false
 ## Keys registered while the panel was closed: the rows are built when it opens.
-## A new enemy brings a few dozen keys with it, and building their rows in the
+## A new enemy brings a dozen keys with it, and building their rows in the
 ## middle of a fight costs a visible hitch.
 var _rows_stale: bool = false
-var _ammo_text: String = "-"
 var _player_health: Health
+var _label_field: LineEdit
+var _note: Label
+var _session_buttons: Dictionary[StringName, Button] = {}
+var _preset_buttons: Dictionary[int, Button] = {}
+var _session_line: Label
+## The tree was paused by the label field taking the keyboard.
+var _paused_for_label: bool = false
 
 
 func _ready() -> void:
@@ -31,10 +114,16 @@ func _ready() -> void:
 	_build_ui()
 	Tuning.registered.connect(_on_tuning_registered)
 	Tuning.value_changed.connect(_on_tuning_value_changed)
-	Events.ammo_changed.connect(_on_ammo_changed)
 	_rows_stale = true
 	if panel_open:
 		_rebuild_rows()
+
+
+func _exit_tree() -> void:
+	# A session button reloads the scene while the label is being typed.
+	if _paused_for_label:
+		_paused_for_label = false
+		get_tree().paused = false
 
 
 func _input(event: InputEvent) -> void:
@@ -43,9 +132,10 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
-	_status.text = "FPS %d   HP %s   AMMO %s" % [
-		Engine.get_frames_per_second(), _health_text(), _ammo_text,
-	]
+	if not panel_open:
+		return
+	_status.text = "FPS %d   HP %s" % [Engine.get_frames_per_second(), _health_text()]
+	_session_line.text = RunOverlay.session_text()
 	# Give the keyboard back to the game as soon as the pointer leaves the panel.
 	if not is_pointer_over():
 		var focused := get_viewport().gui_get_focus_owner()
@@ -61,25 +151,231 @@ func set_panel_open(open: bool) -> void:
 	panel_open = open
 	if open and _rows_stale:
 		_rebuild_rows()
+	if open:
+		refresh_presets()
 	_panel.visible = open
-	_hint.visible = not open
+	# Nothing of the host's is on the player's screen while the panel is closed.
+	_status.visible = open
+	if open:
+		_session_line.text = RunOverlay.session_text()
 
 
 func is_panel_visible() -> bool:
 	return _panel.visible
 
 
-## True while the mouse is over the open panel: clicks there must not attack.
+## True while the mouse is over the open panel.
 func is_pointer_over() -> bool:
 	if not _panel.visible:
 		return false
 	return _panel.get_global_rect().has_point(_panel.get_global_mouse_position())
 
 
+## The label of the player for the run log.
+func set_player_label(text: String) -> void:
+	RunLog.set_player_label(text)
+	if _label_field != null and _label_field.text.strip_edges() != RunLog.player_label:
+		_label_field.text = RunLog.player_label
+
+
+func get_label_field() -> LineEdit:
+	return _label_field
+
+
+## True while the game stands still because the label is being typed.
+func is_paused_for_label() -> bool:
+	return _paused_for_label
+
+
+## The game reads its keys from Input, which a focused text field does not
+## stop: typing «Вася» would walk (В is the physical D) and fire the drum (а is
+## F). So the game stands still while the field has the keyboard.
+func _on_label_focus_entered() -> void:
+	if not get_tree().paused:
+		get_tree().paused = true
+		_paused_for_label = true
+
+
+func _on_label_focus_exited() -> void:
+	if _paused_for_label:
+		_paused_for_label = false
+		get_tree().paused = false
+
+
+func _on_label_submitted(_text: String) -> void:
+	_label_field.release_focus()
+
+
+## The button of a session preset (RunOverlay.SESSION_*).
+func get_session_button(preset: StringName) -> Button:
+	return _session_buttons.get(preset)
+
+
+## Sets the drum knobs of `preset` and starts a new run: RunOverlay does both.
+func start_session(preset: StringName) -> void:
+	get_tree().call_group(RunOverlay.GROUP, &"apply_session", preset)
+
+
+## The button of a drum preset (rules §3а, DrumPresets).
+func get_preset_button(preset: int) -> Button:
+	return _preset_buttons.get(preset)
+
+
+## Sets the drum preset and starts a new run: RunOverlay does both.
+func start_preset(preset: int) -> void:
+	get_tree().call_group(RunOverlay.GROUP, &"apply_preset", preset)
+
+
+## Writes the values that differ from their defaults to the settings file. The
+## session knobs are left out: a session is chosen by its button, not by the file.
+func save_settings() -> Error:
+	if Tuning.config_path.is_empty():
+		_note.text = NOTE_NO_FILE
+		return ERR_UNCONFIGURED
+	var error := Tuning.save_config("", RunOverlay.SESSION_KEYS)
+	if error == OK:
+		_note.text = NOTE_SAVED % Tuning.config_path
+	else:
+		_note.text = NOTE_NOT_SAVED % error_string(error)
+	return error
+
+
+## Every value back to its default except the session knobs; the settings file
+## is removed and a new run of the same session begins (a run must not mix two
+## sets of numbers).
+func reset_settings() -> void:
+	Tuning.reset_config("", RunOverlay.SESSION_KEYS)
+	_note.text = NOTE_RESET
+	get_tree().call_group(RunOverlay.GROUP, &"start_new_run")
+
+
+## The session line on top of the panel.
+func session_line_text() -> String:
+	return _session_line.text
+
+
+## What the panel last said about saving.
+func note_text() -> String:
+	return _note.text
+
+
 func get_spin_box(key: StringName) -> SpinBox:
 	if _rows_stale:
 		_rebuild_rows()
 	return _spin_boxes.get(key)
+
+
+## The spin box of `key` in «ГЛАВНОЕ»; null when the key is not there (or not registered yet).
+func get_main_spin_box(key: StringName) -> SpinBox:
+	if _rows_stale:
+		_rebuild_rows()
+	return _main_spin_boxes.get(key)
+
+
+## The keys «ГЛАВНОЕ» shows now, in its order.
+func main_keys_shown() -> Array[StringName]:
+	if _rows_stale:
+		_rebuild_rows()
+	var out: Array[StringName] = []
+	for group: Array in main_keys:
+		for entry: Array in group[1]:
+			if _main_spin_boxes.has(entry[0]):
+				out.append(entry[0])
+	return out
+
+
+## Folds or unfolds «Все ручки».
+func set_all_open(open: bool) -> void:
+	all_open = open
+	_rows.visible = open
+	_update_all_toggle()
+
+
+func is_all_open() -> bool:
+	return _rows.visible
+
+
+## The file of the preset `preset_name` (cleaned to a file name).
+static func preset_path(preset_name: String) -> String:
+	return presets_dir.path_join(preset_name.strip_edges().validate_filename() + PRESET_EXTENSION)
+
+
+## Writes every value that differs from its default to the preset `preset_name`.
+func save_preset(preset_name: String) -> Error:
+	var clean := preset_name.strip_edges().validate_filename()
+	if clean.is_empty():
+		_note.text = NOTE_PRESET_NO_NAME
+		return ERR_INVALID_PARAMETER
+	var error := Tuning.save_config(preset_path(clean))
+	if error == OK:
+		_note.text = NOTE_PRESET_SAVED % [clean, Tuning.changed_values().size()]
+	else:
+		_note.text = NOTE_PRESET_NOT_SAVED % [clean, error_string(error)]
+	refresh_presets()
+	if _preset_list != null:
+		var index := preset_names().find(clean)
+		if index >= 0:
+			_preset_list.select(index)
+	return error
+
+
+## The saved presets, by name.
+static func preset_names() -> PackedStringArray:
+	var out := PackedStringArray()
+	if not DirAccess.dir_exists_absolute(presets_dir):
+		return out
+	for file in DirAccess.get_files_at(presets_dir):
+		if file.ends_with(PRESET_EXTENSION):
+			out.append(file.trim_suffix(PRESET_EXTENSION))
+	out.sort()
+	return out
+
+
+## Every value back to its default, the preset's values on top, and a new run.
+## Returns how many values the preset gave; -1: there is no such preset.
+func load_preset(preset_name: String) -> int:
+	var path := preset_path(preset_name)
+	if not FileAccess.file_exists(path):
+		_note.text = NOTE_PRESET_MISSING % preset_name
+		return -1
+	var drum_preset := Tuning.base(RunOverlay.PRESET_KEY, DrumController.TUNING[RunOverlay.PRESET_KEY])
+	Tuning.reset_all()
+	var taken := Tuning.load_config(path)
+	# Its numbers are the host's: the drum preset in it puts none of its own over them.
+	DrumController.numbers_of = DrumPresets.of(Tuning.base(RunOverlay.PRESET_KEY, DrumController.TUNING[RunOverlay.PRESET_KEY]))
+	_note.text = NOTE_PRESET_LOADED % [preset_name.strip_edges().validate_filename(), taken]
+	# A new drum preset has started its new run already (RunOverlay): one run, not two.
+	if is_equal_approx(drum_preset, Tuning.base(RunOverlay.PRESET_KEY, DrumController.TUNING[RunOverlay.PRESET_KEY])):
+		get_tree().call_group(RunOverlay.GROUP, &"start_new_run")
+	return taken
+
+
+## Fills the list of presets from the folder.
+func refresh_presets() -> void:
+	if _preset_list == null:
+		return
+	var chosen := _preset_list.get_item_text(_preset_list.selected) if _preset_list.selected >= 0 else ""
+	_preset_list.clear()
+	var names := preset_names()
+	for preset_name in names:
+		_preset_list.add_item(preset_name)
+	var index := names.find(chosen)
+	if index >= 0:
+		_preset_list.select(index)
+
+
+func get_preset_field() -> LineEdit:
+	return _preset_field
+
+
+func _load_chosen_preset() -> void:
+	if _preset_list.selected >= 0:
+		load_preset(_preset_list.get_item_text(_preset_list.selected))
+
+
+func _save_typed_preset() -> void:
+	save_preset(_preset_field.text)
+	_preset_field.release_focus()
 
 
 ## Values that differ from their defaults, as `key = value` lines (for playtest notes).
@@ -103,19 +399,11 @@ func _build_ui() -> void:
 	_status.offset_right = -12.0
 	_status.offset_top = 8.0
 	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status.visible = panel_open
 	add_child(_status)
-
-	_hint = Label.new()
-	_hint.name = "Hint"
-	_hint.text = HINT_CLOSED
-	_hint.position = Vector2(12.0, 8.0)
-	_hint.modulate = Color(1.0, 1.0, 1.0, 0.6)
-	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_hint)
 
 	# Closed on the first launch so it does not cover the arena; after that it
 	# keeps the state it had before the scene was reloaded.
-	_hint.visible = not panel_open
 	_panel = PanelContainer.new()
 	_panel.name = "Panel"
 	_panel.visible = panel_open
@@ -131,40 +419,162 @@ func _build_ui() -> void:
 	_panel.add_child(column)
 
 	var title := Label.new()
-	title.text = "TUNING  ·  F1 скрыть  ·  R рестарт"
+	title.text = "TUNING  ·  F1 скрыть"
 	column.add_child(title)
 
+	_session_line = Label.new()
+	_session_line.name = "Session"
+	_session_line.text = RunOverlay.session_text()
+	_session_line.add_theme_color_override(&"font_color", UiStyle.COLOR_ACCENT)
+	column.add_child(_session_line)
+
+	_label_field = LineEdit.new()
+	_label_field.name = "PlayerLabel"
+	_label_field.placeholder_text = LABEL_PLACEHOLDER
+	_label_field.text = RunLog.player_label
+	_label_field.text_changed.connect(set_player_label)
+	_label_field.text_submitted.connect(_on_label_submitted)
+	_label_field.focus_entered.connect(_on_label_focus_entered)
+	_label_field.focus_exited.connect(_on_label_focus_exited)
+	column.add_child(_label_field)
+
+	# Rules §3а: the drum presets in place of the sessions; the old sessions below them.
+	var presets := GridContainer.new()
+	presets.name = "DrumPresets"
+	presets.columns = 2
+	column.add_child(presets)
+	for preset in range(DrumPresets.FIRST, DrumPresets.LAST + 1):
+		var button := _plain_button(DrumPresets.title(preset))
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(start_preset.bind(preset))
+		presets.add_child(button)
+		_preset_buttons[preset] = button
+	var old := Label.new()
+	old.text = "барабан как раньше:"
+	old.modulate = Color(1.0, 1.0, 1.0, 0.6)
+	column.add_child(old)
+	var sessions := GridContainer.new()
+	sessions.name = "Sessions"
+	sessions.columns = 2
+	column.add_child(sessions)
+	for preset: StringName in SESSION_BUTTONS:
+		var session := _plain_button(SESSION_BUTTONS[preset])
+		session.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		session.pressed.connect(start_session.bind(preset))
+		sessions.add_child(session)
+		_session_buttons[preset] = session
+
 	var buttons := HBoxContainer.new()
+	buttons.name = "Settings"
 	column.add_child(buttons)
-	var reset := Button.new()
-	reset.text = "Сбросить всё"
-	reset.focus_mode = Control.FOCUS_NONE
-	reset.pressed.connect(Tuning.reset_all)
+	var save := _plain_button(SAVE_TEXT)
+	save.name = "Save"
+	save.pressed.connect(save_settings)
+	buttons.add_child(save)
+	var reset := _plain_button(RESET_TEXT)
+	reset.name = "Reset"
+	reset.pressed.connect(reset_settings)
 	buttons.add_child(reset)
-	var copy := Button.new()
-	copy.text = "Скопировать изменённые"
-	copy.focus_mode = Control.FOCUS_NONE
+	var copy := _plain_button("Скопировать")
+	copy.tooltip_text = "Изменённые значения — в буфер обмена"
 	copy.pressed.connect(_copy_changed_values)
 	buttons.add_child(copy)
+	var save_preset_row := HBoxContainer.new()
+	save_preset_row.name = "PresetSave"
+	column.add_child(save_preset_row)
+	_preset_field = LineEdit.new()
+	_preset_field.name = "PresetName"
+	_preset_field.placeholder_text = PRESET_PLACEHOLDER
+	_preset_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_preset_field.text_submitted.connect(func(_text: String) -> void: _save_typed_preset())
+	# Typing a name must not walk the hero or fire the drum: the game stands still.
+	_preset_field.focus_entered.connect(_on_label_focus_entered)
+	_preset_field.focus_exited.connect(_on_label_focus_exited)
+	save_preset_row.add_child(_preset_field)
+	var save_preset_button := _plain_button(PRESET_SAVE_TEXT)
+	save_preset_button.name = "SavePreset"
+	save_preset_button.pressed.connect(_save_typed_preset)
+	save_preset_row.add_child(save_preset_button)
+	var load_preset_row := HBoxContainer.new()
+	load_preset_row.name = "PresetLoad"
+	column.add_child(load_preset_row)
+	_preset_list = OptionButton.new()
+	_preset_list.name = "Presets"
+	_preset_list.focus_mode = Control.FOCUS_NONE
+	_preset_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	load_preset_row.add_child(_preset_list)
+	var load_preset_button := _plain_button(PRESET_LOAD_TEXT)
+	load_preset_button.name = "LoadPreset"
+	load_preset_button.pressed.connect(_load_chosen_preset)
+	load_preset_row.add_child(load_preset_button)
+
+	_note = Label.new()
+	_note.name = "Note"
+	_note.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	_note.modulate = Color(1.0, 1.0, 1.0, 0.7)
+	column.add_child(_note)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(scroll)
 
+	var knobs := VBoxContainer.new()
+	knobs.name = "Knobs"
+	knobs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(knobs)
+	var main_title := Label.new()
+	main_title.text = MAIN_TITLE
+	main_title.add_theme_color_override(&"font_color", UiStyle.COLOR_ACCENT)
+	knobs.add_child(main_title)
+	_main_rows = VBoxContainer.new()
+	_main_rows.name = "Main"
+	_main_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	knobs.add_child(_main_rows)
+	_all_toggle = _plain_button(ALL_TITLE % 0)
+	_all_toggle.name = "AllToggle"
+	_all_toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_all_toggle.pressed.connect(func() -> void: set_all_open(not _rows.visible))
+	knobs.add_child(_all_toggle)
+
 	_rows = VBoxContainer.new()
+	_rows.name = "All"
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_rows)
+	_rows.visible = all_open
+	knobs.add_child(_rows)
+
+
+## A button that never takes the keyboard from the game.
+func _plain_button(text: String) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.focus_mode = Control.FOCUS_NONE
+	return button
 
 
 func _rebuild_rows() -> void:
 	_rebuild_queued = false
 	_rows_stale = false
-	for child in _rows.get_children():
-		_rows.remove_child(child)
-		child.queue_free()
+	for box: VBoxContainer in [_rows, _main_rows]:
+		for child in box.get_children():
+			box.remove_child(child)
+			child.queue_free()
 	_spin_boxes.clear()
+	_main_spin_boxes.clear()
+	for group: Array in main_keys:
+		var header: Label = null
+		for entry: Array in group[1]:
+			var key: StringName = entry[0]
+			if not Tuning.has_key(key):
+				continue
+			if header == null:
+				header = Label.new()
+				header.text = String(group[0])
+				header.modulate = UiStyle.COLOR_ACCENT
+				_main_rows.add_child(header)
+			_main_rows.add_child(_make_row(key, entry[1], _main_spin_boxes))
 	var group := ""
+	var count := 0
 	for key in Tuning.keys():
 		var key_text := String(key)
 		var key_group := key_text.get_slice("/", 0)
@@ -172,12 +582,20 @@ func _rebuild_rows() -> void:
 			group = key_group
 			var header := Label.new()
 			header.text = group.to_upper()
-			header.modulate = Color(0.1, 0.9, 1.0)
+			header.modulate = UiStyle.COLOR_ACCENT
 			_rows.add_child(header)
 		_rows.add_child(_make_row(key, key_text.trim_prefix(group + "/")))
+		count += 1
+	_all_toggle.set_meta(&"count", count)
+	_update_all_toggle()
 
 
-func _make_row(key: StringName, label_text: String) -> HBoxContainer:
+func _update_all_toggle() -> void:
+	var count: int = _all_toggle.get_meta(&"count", 0)
+	_all_toggle.text = ("▾ " if _rows.visible else "▸ ") + ALL_TITLE % count
+
+
+func _make_row(key: StringName, label_text: String, boxes: Dictionary[StringName, SpinBox] = _spin_boxes) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	var label := Label.new()
 	label.text = label_text
@@ -193,11 +611,11 @@ func _make_row(key: StringName, label_text: String) -> HBoxContainer:
 	spin.step = 0.01
 	spin.custom_arrow_step = _arrow_step(Tuning.default_of(key))
 	spin.custom_minimum_size.x = SPIN_WIDTH
-	# The HUD edits base values; implant modifiers apply on top of them.
+	# The HUD edits base values; modifiers apply on top of them.
 	spin.set_value_no_signal(Tuning.base(key, 0.0))
 	spin.value_changed.connect(func(value: float) -> void: Tuning.set_value(key, value))
 	row.add_child(spin)
-	_spin_boxes[key] = spin
+	boxes[key] = spin
 	return row
 
 
@@ -221,13 +639,10 @@ func _on_tuning_registered(_key: StringName) -> void:
 
 
 func _on_tuning_value_changed(key: StringName, _value: float) -> void:
-	var spin: SpinBox = _spin_boxes.get(key)
-	if spin != null:
-		spin.set_value_no_signal(Tuning.base(key, 0.0))
-
-
-func _on_ammo_changed(current: int, maximum: int) -> void:
-	_ammo_text = "%d/%d" % [current, maximum]
+	for boxes: Dictionary in [_spin_boxes, _main_spin_boxes]:
+		var spin: SpinBox = boxes.get(key)
+		if spin != null:
+			spin.set_value_no_signal(Tuning.base(key, 0.0))
 
 
 func _health_text() -> String:

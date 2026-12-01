@@ -1,0 +1,16 @@
+{
+  "id": "01a22e79-f7c0-7432-90d2-3811cd81c8ff",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A tall Soviet double window frame with broken glass, from a megablock in the year 2146: wooden frame painted grey-white and peeling, most panes shattered with a few sharp shards left, a strip of grey tape across one pane. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796076075201,
+  "started_at": 1796076075290,
+  "finished_at": 1796076102717,
+  "expires_at": 1796335302717,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e79-f7c0-7432-90d2-3811cd81c8ff_0.png?Expires=1796335302&Signature=e7B~ADZ9oO7Fm1iLvHGS3LJhfgPh1H~RGHMCUvvjjFPpGr-kC3V0bWZoNIBnJBGto~7~0YGrAdsl7EsqvcQkTRI-z1BBF5pW3lr9KH9dK5o~V6J6uMVDKiVMB~7PEftb84pAB5XAHUHN-qB7XSat~noX43ul7XRtk2XL~wIbYEhRl4XE3o-xef8su7GxmkTTyNsaIBLi84ltjbsKjYtZ-8lCyet~ImgzTx7dJmw1IiLP-SzQUKLXbD7C1rYdlfBrkY8o0BUULqDlfgHV3dNQu3HXto0gabchCF8KQ8xsdXOwXDz-crV1F2AaQzY48~mmhqBHhVz0n0s43k-QzQBlLA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

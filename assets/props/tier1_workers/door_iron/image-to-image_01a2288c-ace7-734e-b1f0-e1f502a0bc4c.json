@@ -1,0 +1,16 @@
+{
+  "id": "01a2288c-ace7-734e-b1f0-e1f502a0bc4c",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact object, design, colors, framing and camera unchanged. Only change: the door is badly dented and bent, partly torn from its upper hinge, and boarded over with crooked old wooden planks and a sheet of scrap metal nailed and wired across it.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795976639037,
+  "started_at": 1795976639053,
+  "finished_at": 1795976670824,
+  "expires_at": 1796235870824,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2288c-ace7-734e-b1f0-e1f502a0bc4c_0.png?Expires=1796235870&Signature=qImfmhZ5Den44W3pdfukhuIK21ow-lUYJE4VhCmjtP1ZCklBeuWND9KVoinNR-80K6MxjHfUxVRArDFBVGsTTH2TBSmC4FpP7EcTBMBZl9DOhOL6Ori77eNk3QPO~a7LUy5bEitI-wO~eYvsgl~kpgd2h1y9~zzIpZLnpLioFmKLQ0sWiZ-1azPdFsywPupjtoaJvjd3alAyyPyu80~RAueVF3IdjyJjguFAH1AvO4eRo4oVlzhwsjWCdSw6cT-1T8BrsLS2pwTVz0WA6KqUH1kV-YmvsBfb40gPWtqGvSe2CWm07NLH3v5CU~67Em2sXEIr79RLwUWryUCk4eAGUw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

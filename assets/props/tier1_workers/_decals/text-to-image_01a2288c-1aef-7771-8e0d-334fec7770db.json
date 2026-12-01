@@ -1,0 +1,16 @@
+{
+  "id": "01a2288c-1aef-7771-8e0d-334fec7770db",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "Seamless texture of a Soviet apartment corridor wall seen straight from the front: the lower half painted with old dark grey-green oil paint, the upper half whitewashed grey plaster, a thin painted dividing line between them; heavily worn: peeling paint flakes, cracks, damp stains running down, patches where plaster fell off showing pale grey silicate bricks. Flat front view, even lighting, no shadows, no text, no letters, muted cold colors, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795976600506,
+  "started_at": 1795976600522,
+  "finished_at": 1795976631496,
+  "expires_at": 1796235831496,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2288c-1aef-7771-8e0d-334fec7770db_0.png?Expires=1796235831&Signature=LgTL4DSgALtEyiFMvqVe0cRlH45CIwRrfa~EXT09XrZgOCk88X4aaVU4vViZjBkd5fFCyyjZD9f8NGKA7Wr1J08yyJSzJZg59F3ZLVw-YZFw8lLAuU9d28tUhui5TEnoVpvJ75pvqh5kdAi4SwfCt0jStpk~vVIdoYQbYljFBYp8no5WyNIW6z5c~fOklDGaGX0CR7JkwX4CXiHssaOSL3I-xpPVW6agtGB0PvuwcSJ9M7RqBV2oPJPb6LLPG7tjNpND1dQtmlF52nhpcXef7sh9AL-vwWHKTPD1igU5peVIS6st~IZdiLKYYn9s0aPJOXXvi52YFA0p8qKI3bXTsg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

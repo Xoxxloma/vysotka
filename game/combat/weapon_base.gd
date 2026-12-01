@@ -1,0 +1,181 @@
+## Shared plumbing of what the player attacks with: who aims, where an attack
+## starts and a buffered press of the input action.
+##
+## A weapon never knows the player class. It asks `aimer` (any node with
+## get_aim_direction(); the nearest such parent when none is given) and falls
+## back to its own -Z. It does not act for an owner that is dead or has
+## `control_enabled` false, and a click on a panel of the interface is not a press.
+class_name WeaponBase
+extends Node3D
+
+## World height attacks are cast at: the middle of a standing actor (floor is y = 0).
+const ATTACK_HEIGHT := 1.0
+## A press is tried at least once even when the tuned buffer is zero.
+const MIN_BUFFER_SEC := 0.001
+## Node with get_aim_direction() (the player). Empty: found among the parents in _ready().
+var aimer: Node = null
+## False: input is ignored, a buffered press is dropped and an attack in progress
+## is cancelled (the owner died, a menu opened). Direct try_*() calls still work.
+var enabled: bool = true:
+	set(value):
+		enabled = value
+		if not enabled:
+			_buffer_left = 0.0
+			_cancel()
+
+var _buffer_left: float = 0.0
+
+
+func _ready() -> void:
+	if aimer == null:
+		aimer = _find_aimer()
+	# Registers every key at start, so the debug HUD lists them before the first use.
+	for key: StringName in _tuning():
+		tune(key)
+
+
+func _physics_process(delta: float) -> void:
+	_advance(delta)
+	if Input.is_action_just_pressed(_action()) and not _pointer_on_interface():
+		press()
+	if not owner_in_control():
+		_buffer_left = 0.0
+		return
+	if _buffer_left <= 0.0:
+		return
+	# A press made during the dash waits for the dash to end, however long it is.
+	if owner_is_dashing():
+		return
+	if _use():
+		_buffer_left = 0.0
+	else:
+		_buffer_left = maxf(_buffer_left - delta, 0.0)
+
+
+## Same as pressing the weapon's action: remembered for the buffer time and
+## used on the first physics tick the weapon is able to act.
+func press() -> void:
+	if enabled:
+		_buffer_left = maxf(_buffer_sec(), MIN_BUFFER_SEC)
+
+
+## Reads one of this weapon's Tuning keys. An unknown key is a script error.
+func tune(key: StringName) -> float:
+	return Tuning.f(key, _tuning()[key])
+
+
+## True while the owner is in its dash: no attack comes out of the i-frames.
+func owner_is_dashing() -> bool:
+	if not is_instance_valid(aimer) or not aimer.has_method(&"is_dashing"):
+		return false
+	var dashing: Variant = aimer.call(&"is_dashing")
+	return dashing is bool and dashing
+
+
+## True when the owner has a Health child and it is dead.
+func owner_is_dead() -> bool:
+	if not is_instance_valid(aimer):
+		return false
+	var node := aimer.get_node_or_null(^"Health")
+	if node is Health:
+		var owner_health: Health = node
+		return owner_health.is_dead()
+	return false
+
+
+## False when the owner is dead, stunned, in a flight it does not steer, or its
+## `control_enabled` is off (the run is over, a screen is open): the weapon then
+## starts nothing.
+func owner_in_control() -> bool:
+	if owner_is_dead():
+		return false
+	if not is_instance_valid(aimer):
+		return true
+	for state: StringName in [&"is_stunned", &"is_launching"]:
+		if aimer.has_method(state) and aimer.call(state):
+			return false
+	var control: Variant = aimer.get(&"control_enabled")
+	return control is not bool or control
+
+
+## Flat, normalized, never zero.
+func aim_direction() -> Vector3:
+	if is_instance_valid(aimer) and aimer.has_method(&"get_aim_direction"):
+		var raw: Variant = aimer.call(&"get_aim_direction")
+		if raw is Vector3:
+			var aimed: Vector3 = raw
+			var flat := Vector3(aimed.x, 0.0, aimed.z)
+			if flat.length_squared() > 0.0001:
+				return flat.normalized()
+	var forward := -global_basis.z
+	forward.y = 0.0
+	if forward.length_squared() > 0.0001:
+		return forward.normalized()
+	return Vector3.FORWARD
+
+
+func attack_origin() -> Vector3:
+	var here := global_position
+	return Vector3(here.x, ATTACK_HEIGHT, here.z)
+
+
+## The node reported as HitInfo.source.
+func attacker() -> Node:
+	if is_instance_valid(aimer):
+		return aimer
+	return self
+
+
+func _find_aimer() -> Node:
+	var node := get_parent()
+	while node != null:
+		if node.has_method(&"get_aim_direction"):
+			return node
+		node = node.get_parent()
+	return null
+
+
+## True while the mouse is over a control that takes clicks (the debug panel).
+func _pointer_on_interface() -> bool:
+	var viewport := get_viewport()
+	return viewport != null and viewport.gui_get_hovered_control() != null
+
+
+static func make_glow_material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.albedo_color = color
+	return material
+
+
+# --- for subclasses ---------------------------------------------------------
+
+## This script's Tuning keys with their defaults (the only place a default lives).
+func _tuning() -> Dictionary[StringName, float]:
+	return {}
+
+
+## Input action that triggers the weapon.
+func _action() -> StringName:
+	return &""
+
+
+func _buffer_sec() -> float:
+	return 0.0
+
+
+## Advance cooldowns and visuals. Runs before input is read.
+func _advance(_delta: float) -> void:
+	pass
+
+
+## Drop an attack that has started but not landed yet.
+func _cancel() -> void:
+	pass
+
+
+## Try to act on a buffered press. Return true when the press is consumed.
+func _use() -> bool:
+	return true

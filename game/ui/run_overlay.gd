@@ -1,126 +1,136 @@
-## Run UI: the in-fight HUD, the implant choice and the end screens. It owns no
-## rules: it listens to game events, shows them, and reports the implant pick to
-## the RunDirector.
+## Run UI: the in-fight HUD and the end screens. It owns no rules: it listens to
+## game events, shows them, and asks the RunDirector for a new run.
 ##
-## Everything is updated by signals (Health.changed, Events.ammo_changed,
-## Player.dash_charges_changed, RunDirector.floor_started, Events.wave_started,
-## Events.hunt_*, and the WaveDirector's own signals once bind_waves() gave it);
-## nothing is polled per frame. The debug HUD (layer 100) stays above this layer.
+## Everything is updated by signals (Health.changed, Player.dash_charges_changed,
+## RunDirector.room_started, Events.wave_started, Events.casing_changed); nothing is
+## polled per frame. The drum widgets inside the HUD read the DrumController
+## given to bind_drum().
+## The debug HUD (layer 100) stays above this layer.
 ##
-## The overlay itself keeps running while the tree is paused, so an implant can
-## be chosen in the middle of a floor (RunDirector pauses the tree for that);
-## the HUD inside it stops with the game.
+## The overlay keeps running while the tree is paused; the HUD inside it stops
+## with the game.
 ##
-## On a floor the player leaves instead of clearing (a level) it also follows
-## the exits: bind_exits() gives the exit line its state, bind_arena() gives the
-## plan its floor, and Events.exit_*, carrier_died, implant_case_* and
-## house_said drive the arrows, the carriers line and the line of the house.
+## It also starts the sessions of the playtest host (rules, section 9): F2 the
+## drum on / off, F3 roulette / revolver, F4 peeking, and the four presets the
+## debug HUD asks for through the group GROUP. Each sets the knobs and asks the
+## director for a new run with a new seed; the new run opens with the big
+## caption "СЕССИЯ: НАГАН" for two seconds. session_text() is the line of the
+## host: label, session and how long it has been going.
 class_name RunOverlay
 extends CanvasLayer
 
-## The player picked the implant at `index` of the current offer.
-signal implant_chosen(index: int)
+## The session is about to change (the knobs are not set yet): the run log
+## closes the run that is going on.
+signal session_switching
 
-const CHOOSE_ACTIONS: Array[StringName] = [&"choose_1", &"choose_2", &"choose_3"]
-## The floor every run starts on: the controls are shown there until its first wave is dead.
-const FIRST_FLOOR := 50
-const PLAN_HEADING := "ПЛАН ЭВАКУАЦИИ · ЭТАЖ %d"
+## The overlay is in this group: the debug HUD calls apply_session() and
+## start_new_run() through it.
+const GROUP := &"run_overlay"
+## Presets of a session: the values of drum/enabled, drum/mode, drum/peek.
+const SESSION_NO_DRUM := &"no_drum"
+const SESSION_ROULETTE := &"roulette"
+const SESSION_REVOLVER := &"revolver"
+const SESSION_REVOLVER_PEEK := &"revolver_peek"
+const SESSIONS: Dictionary[StringName, Array] = {
+	SESSION_NO_DRUM: [0.0, 0.0, 0.0],
+	SESSION_ROULETTE: [1.0, 0.0, 0.0],
+	SESSION_REVOLVER: [1.0, 1.0, 0.0],
+	SESSION_REVOLVER_PEEK: [1.0, 1.0, 1.0],
+}
+const ENABLED_KEY := &"drum/enabled"
+const MODE_KEY := &"drum/mode"
+const PEEK_KEY := &"drum/peek"
+## The drum preset (rules §3а, DrumPresets); -1: the old sessions above.
+const PRESET_KEY := &"drum/preset"
+## The knobs of a session: chosen by a button or a key, never by the settings file.
+const SESSION_KEYS: Array[StringName] = [ENABLED_KEY, MODE_KEY, PEEK_KEY, PRESET_KEY]
+const SESSION_NAMES: Dictionary[StringName, String] = {
+	SESSION_NO_DRUM: "Без барабана",
+	SESSION_ROULETTE: "Рулетка",
+	SESSION_REVOLVER: "Наган",
+	SESSION_REVOLVER_PEEK: "Наган + подсматривание",
+}
+const SESSION_SHORT_NAMES: Dictionary[StringName, String] = {
+	SESSION_NO_DRUM: "Без барабана",
+	SESSION_ROULETTE: "Рулетка",
+	SESSION_REVOLVER: "Наган",
+	SESSION_REVOLVER_PEEK: "Наган + подсм.",
+}
+const SESSION_CAPTION := "СЕССИЯ: %s"
+const SESSION_CAPTION_SEC := 2.0
+const SESSION_LINE := "%s · %s · %s"
+const NO_LABEL := "без метки"
+## Frames the end screen ignores gamepad buttons after it opens (about 0.6 s).
+const END_PAD_DELAY_FRAMES := 36
+## The controls hint stays on the screen through this many rooms of a run.
+const HINT_ROOMS := 2
+
+## The caption of a session switch for the run that the switch starts: the
+## scene is reloaded in between. Empty when there is none.
+static var pending_session_caption: String = ""
+## The session knobs are being set by a button: their changes are no switch of their own.
+var _setting_session: bool = false
+## Engine milliseconds when the session began: the last switch, or the start
+## of the game.
+static var session_started_msec: int = 0
 
 var hud: GameHud
-var choice: ImplantChoice
+var install_screen: InstallScreen
 var end_screen: EndScreen
 
 var _director: RunDirector
-var _waves: WaveDirector
-## The snitch that is running now and the loudspeaker it runs to; null when none is.
-var _runner: Node3D
-var _runner_speaker: Node3D
-## The floor in progress is a level: it has exits and nobody has to be killed.
-var _level_floor: bool = false
-var _has_arena: bool = false
-## Carriers of this floor that are dead.
-var _carriers_dead: int = 0
+## Rooms of this run entered so far: the controls are shown in the first
+## HINT_ROOMS of them, whole (D-037: the author never found the grab when the
+## hint went away with the first wave).
+var _rooms_entered: int = 0
+## The player's grab: its readiness goes to the HUD (with `grab/cooldown` on).
+var _grab: Grab
+## Process frame the end screen opened on.
+var _end_opened_frame: int = 0
 
 
 func _ready() -> void:
 	layer = 50
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	Tuning.value_changed.connect(_on_tuning_changed)
+	var cursed := CursedFlash.new()
+	cursed.name = "CursedFlash"
+	add_child(cursed)
 	hud = GameHud.new()
 	hud.name = "GameHud"
-	# Countdowns and arrows are part of the game: they stand still with it.
 	hud.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(hud)
-	choice = ImplantChoice.new()
-	choice.name = "ImplantChoice"
-	add_child(choice)
+	install_screen = InstallScreen.new()
+	install_screen.name = "InstallScreen"
+	add_child(install_screen)
 	end_screen = EndScreen.new()
 	end_screen.name = "EndScreen"
 	add_child(end_screen)
 
-	choice.chosen.connect(_on_choice_chosen)
 	Events.wave_started.connect(_on_wave_started)
-	Events.ammo_changed.connect(_on_ammo_changed)
-	Events.player_dry_fired.connect(_on_player_dry_fired)
-	Events.room_cleared.connect(_on_room_cleared)
-	Events.hunt_level_changed.connect(_on_hunt_level_changed)
-	Events.hunt_call_started.connect(_on_hunt_call_started)
-	Events.hunt_call_interrupted.connect(_on_hunt_call_ended)
-	Events.hunt_reinforcements_called.connect(_on_hunt_reinforcements_called)
-	Events.hunt_stopped.connect(_on_hunt_stopped)
-	Events.hunt_runner_started.connect(_on_hunt_runner_started)
-	Events.enemy_died.connect(_on_enemy_died)
-	Events.exit_lift_called.connect(_on_exit_lift_called)
-	Events.exit_lift_opened.connect(_on_exit_lift_opened)
-	Events.exit_lift_left.connect(_on_exit_lift_left)
-	Events.exit_cargo_changed.connect(_on_exit_cargo_changed)
-	Events.exit_taken.connect(_on_exit_taken)
-	Events.carrier_died.connect(_on_carrier_died)
-	Events.implant_case_dropped.connect(_on_implant_case_dropped)
-	Events.implant_case_taken.connect(_on_implant_case_taken)
-	Events.house_said.connect(_on_house_said)
-	Events.player_hit.connect(_on_fight_started)
-	Events.enemy_hit.connect(_on_fight_started)
+	Events.casing_changed.connect(_on_casing_changed)
+	Events.module_resolved.connect(_on_module_resolved)
+	add_to_group(GROUP)
+	if not pending_session_caption.is_empty():
+		hud.shot_caption.show_caption(pending_session_caption, &"info", SESSION_CAPTION_SEC)
+		pending_session_caption = ""
 
 
 ## Call once, after the player is in the tree and before the director begins a run.
 func bind(director: RunDirector) -> void:
 	_director = director
-	director.floor_started.connect(_on_floor_started)
-	director.offer_ready.connect(_on_offer_ready)
-	director.implant_taken.connect(_on_implant_taken)
+	director.room_started.connect(_on_room_started)
 	director.run_ended.connect(_on_run_ended)
+	install_screen.bind(director)
 	var player := get_tree().get_first_node_in_group(&"player")
 	if player != null:
 		bind_player(player)
 
 
-## Gives the HUD the floor in progress: the cleared halls of a floor of garrisons,
-## and the arrow towards the nearest enemy when none is in the frame. Without
-## this call the HUD shows waves only. `player` defaults to the `player` group member.
-func bind_waves(waves: WaveDirector, player: Node3D = null) -> void:
-	_waves = waves
-	if player == null:
-		player = get_tree().get_first_node_in_group(&"player") as Node3D
-	hud.get_enemy_pointer().bind(waves, player)
-	waves.started.connect(_on_waves_started)
-	waves.garrison_cleared.connect(_on_garrison_cleared)
-	waves.garrison_woken.connect(_on_garrison_woken)
-	waves.cleared.connect(_on_waves_cleared)
-
-
-## Gives the exit line the state of the lift and the hole. Without this call
-## the line is never shown.
-func bind_exits(exits: ExitDirector) -> void:
-	hud.get_exit_meter().bind(exits)
-
-
-## Gives the evacuation plan the floor it draws. Without this call there is no
-## plan. `player` defaults to the `player` group member.
-func bind_arena(arena: Arena, player: Node3D = null) -> void:
-	if player == null:
-		player = get_tree().get_first_node_in_group(&"player") as Node3D
-	hud.get_plan().bind(arena, player)
-	_has_arena = arena != null
+## The drum widget and the psychosis scale show this controller.
+func bind_drum(controller: DrumController) -> void:
+	hud.bind_drum(controller)
+	install_screen.bind_drum(controller)
 
 
 ## Shows this actor's health and dash charges. bind() finds the player by its group;
@@ -136,241 +146,204 @@ func bind_player(player: Node) -> void:
 		_on_dash_charges_changed(
 			player.call(&"get_dash_charges"), player.call(&"get_max_dash_charges")
 		)
+	_grab = player.get_node_or_null(^"WeaponMount/Grab") as Grab
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	# Under the pause menu nothing is chosen: a pick would let the game run behind it.
-	if not choice.is_open() or PauseOverlay.is_menu_open(get_tree()):
-		return
-	for index in CHOOSE_ACTIONS.size():
-		if event.is_action_pressed(CHOOSE_ACTIONS[index]):
-			if choice.choose_by_key(index):
-				get_viewport().set_input_as_handled()
-			return
+func _process(_delta: float) -> void:
+	if is_instance_valid(_grab):
+		var shown := Tuning.f(&"grab/cooldown", Grab.TUNING[&"grab/cooldown"]) > 0.0
+		hud.set_grab_readiness(_grab.readiness(), shown)
 
 
-func _on_choice_chosen(index: int) -> void:
-	implant_chosen.emit(index)
+## Sets the three session knobs and starts a new run with a new seed. `preset`
+## is one of the SESSION_* names. False for an unknown one.
+func apply_session(preset: StringName) -> bool:
+	if not SESSIONS.has(preset):
+		push_error("RunOverlay: no session preset `%s`" % preset)
+		return false
+	var values: Array = SESSIONS[preset]
+	session_switching.emit()
+	_setting_session = true
+	Tuning.set_value(ENABLED_KEY, values[0])
+	Tuning.set_value(MODE_KEY, values[1])
+	Tuning.set_value(PEEK_KEY, values[2])
+	# The old sessions are the drum as it was.
+	Tuning.set_value(PRESET_KEY, float(DrumPresets.LEGACY))
+	_setting_session = false
+	_session_switched()
+	return true
+
+
+## Rules §3а: the drum preset `preset` (DrumPresets) and a new run with a new seed.
+func apply_preset(preset: int) -> bool:
+	if preset < DrumPresets.FIRST or preset > DrumPresets.LAST:
+		push_error("RunOverlay: no drum preset %d" % preset)
+		return false
+	session_switching.emit()
+	_setting_session = true
+	Tuning.set_value(ENABLED_KEY, 1.0)
+	Tuning.set_value(PRESET_KEY, float(preset))
+	_setting_session = false
+	_session_switched()
+	return true
+
+
+## Flips one of the session knobs (0 <-> 1) and starts a new run with a new seed.
+func toggle_session_knob(key: StringName) -> void:
+	var on := Tuning.base(key, DrumController.TUNING[key]) > 0.5
+	session_switching.emit()
+	_setting_session = true
+	Tuning.set_value(key, 0.0 if on else 1.0)
+	Tuning.set_value(PRESET_KEY, float(DrumPresets.LEGACY))
+	_setting_session = false
+	_session_switched()
+
+
+## A new run with a new seed in the same session ("Сбросить" of the debug HUD).
+func start_new_run() -> void:
 	if _director != null:
-		_director.choose_index(index)
+		_director.request_restart(true)
+
+
+## The session the knobs make now: one of the SESSION_* names. Peeking means
+## nothing in the roulette, so roulette with peeking is the roulette.
+static func current_session() -> StringName:
+	if Tuning.base(ENABLED_KEY, DrumController.TUNING[ENABLED_KEY]) < 0.5:
+		return SESSION_NO_DRUM
+	if Tuning.base(MODE_KEY, DrumController.TUNING[MODE_KEY]) < 0.5:
+		return SESSION_ROULETTE
+	if Tuning.base(PEEK_KEY, DrumController.TUNING[PEEK_KEY]) > 0.5:
+		return SESSION_REVOLVER_PEEK
+	return SESSION_REVOLVER
+
+
+## The name of the session now: the drum preset ("Шаг 1"), or for the drum as it
+## was "Наган + подсматривание", short "Наган + подсм.".
+static func session_name(short: bool = false) -> String:
+	var preset := DrumPresets.of(Tuning.base(PRESET_KEY, DrumController.TUNING[PRESET_KEY]))
+	if preset != DrumPresets.LEGACY:
+		return DrumPresets.title(preset)
+	return (SESSION_SHORT_NAMES if short else SESSION_NAMES)[current_session()]
+
+
+## The line of the playtest host: "P3-1203 · Наган + подсм. · 12:31", the time
+## being wall-clock time since the session began (the last switch, or the start
+## of the game).
+static func session_text() -> String:
+	var label := RunLog.player_label if not RunLog.player_label.is_empty() else NO_LABEL
+	var seconds := (Time.get_ticks_msec() - session_started_msec) / 1000.0
+	return SESSION_LINE % [label, session_name(true), UiStyle.clock_text(seconds)]
+
+
+## The knobs are set: the session clock starts over, the next run opens with
+## the caption of the session.
+func _session_switched() -> void:
+	session_started_msec = Time.get_ticks_msec()
+	var caption := SESSION_CAPTION % session_name().to_upper()
+	if _director != null:
+		# The scene is reloaded: the overlay of the new run shows it.
+		pending_session_caption = caption
+		_director.request_restart(true)
+	else:
+		hud.shot_caption.show_caption(caption, &"info", SESSION_CAPTION_SEC)
+
+
+## Rules §3а: a new drum preset, set anywhere (the F1 panel's row, a preset of
+## values), starts a new run.
+func _on_tuning_changed(key: StringName, _value: float) -> void:
+	# An overlay of a scene on its way out (reloaded, or a test cleaning up) starts nothing.
+	if key == PRESET_KEY and not _setting_session and not _leaving():
+		session_switching.emit()
+		_session_switched()
+
+
+## True when this overlay or a node above it is queued for deletion.
+func _leaving() -> bool:
+	var node: Node = self
+	while node != null:
+		if node.is_queued_for_deletion():
+			return true
+		node = node.get_parent()
+	return not is_inside_tree()
+
+
+## The last device touched: the hint names its keys or buttons.
+func _input(event: InputEvent) -> void:
+	var device := GameHud.device_of(event)
+	if device != GameHud.DEVICE_NONE:
+		hud.set_gamepad(device == GameHud.DEVICE_GAMEPAD)
+
+
+## The host's session keys work at any time; the end screen takes the restart
+## keys: Enter starts a new run, R the same one again.
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"session_drum"):
+		get_viewport().set_input_as_handled()
+		toggle_session_knob(ENABLED_KEY)
+		return
+	if event.is_action_pressed(&"session_mode"):
+		get_viewport().set_input_as_handled()
+		toggle_session_knob(MODE_KEY)
+		return
+	if event.is_action_pressed(&"session_peek"):
+		get_viewport().set_input_as_handled()
+		toggle_session_knob(PEEK_KEY)
+		return
+	if not end_screen.is_open() or _director == null or PauseOverlay.is_menu_open(get_tree()):
+		return
+	# A on the gamepad is also the dash: a player still mashing it as the run ends
+	# would skip the summary. Gamepad buttons wait a moment; keys act at once.
+	if event is InputEventJoypadButton and Engine.get_process_frames() - _end_opened_frame < END_PAD_DELAY_FRAMES:
+		return
+	if event.is_action_pressed(&"confirm"):
+		get_viewport().set_input_as_handled()
+		_director.request_restart(true)
+	elif event.is_action_pressed(&"drum_spin"):
+		get_viewport().set_input_as_handled()
+		_director.request_restart(false)
 
 
 func _on_health_changed(hp: float, max_hp: float) -> void:
 	hud.set_health(hp, max_hp)
 
 
-func _on_ammo_changed(current: int, maximum: int) -> void:
-	hud.set_ammo(current, maximum)
+func _on_casing_changed(charges: int) -> void:
+	hud.set_casing(charges)
+
+
+func _on_module_resolved(_module_id: StringName, _action: StringName, _chamber: int) -> void:
+	_refresh_install_mark()
+
+
+## The mark on the drum widget: the install of this level is spent.
+func _refresh_install_mark() -> void:
+	hud.set_install_used(_director != null and _director.is_install_used())
 
 
 func _on_dash_charges_changed(current: int, maximum: int) -> void:
 	hud.set_dash_charges(current, maximum)
 
 
-func _on_floor_started(plan: FloorPlan) -> void:
-	choice.close()
+func _on_room_started(info: Dictionary) -> void:
 	end_screen.close()
-	# hunt_stopped comes from the HuntDirector; a new floor starts clean either way.
-	_clear_hunt()
-	hud.get_enemy_pointer().set_active(false)
-	hud.set_floor(plan.number, plan.is_boss)
-	hud.set_controls_hint_visible(plan.number == FIRST_FLOOR)
-	_level_floor = plan.is_level()
-	_carriers_dead = 0
-	hud.set_carriers(0, 0)
-	hud.point_at_lift(null)
-	hud.point_at_case(null)
-	hud.get_house_line().clear()
-	hud.get_exit_meter().set_active(true)
-	hud.get_enemy_pointer().awake_only = _level_floor
-	hud.set_plan_hint(_level_floor and _has_arena)
-	if _has_arena:
-		# The arena is already built for this floor when the director announces it.
-		hud.get_plan().show_floor(PLAN_HEADING % plan.number)
-	# A level is rebuilt under the player with no screen in between: a short fade covers the seam.
-	hud.get_splash().show_floor(plan.number, plan.title, _level_floor)
+	_refresh_install_mark()
+	hud.set_room(info.get("level", 1), info.get("room", 1), info.get("rooms", 1), not info.get("fight", true))
+	_rooms_entered += 1
+	hud.set_controls_hint_visible(_rooms_entered <= HINT_ROOMS)
 
 
 func _on_wave_started(index: int, total: int) -> void:
 	hud.set_wave(index, total)
-	if index > 0:
-		# The first wave is dead: the player has used the controls.
-		hud.set_controls_hint_visible(false)
 
 
-func _on_room_cleared() -> void:
-	hud.set_controls_hint_visible(false)
-
-
-## The wave director has placed the floor: its garrisons are known from here on.
-func _on_waves_started() -> void:
-	_show_halls()
-	hud.get_enemy_pointer().set_active(true)
-	# The director marks the carriers right after the floor is placed.
-	_refresh_carriers.call_deferred()
-	# A floor that begins in a fight (a fall into a room that is awake).
-	for index in _waves.garrison_count():
-		if _waves.is_garrison_awake(index):
-			hud.get_splash().hurry()
-
-
-func _on_garrison_cleared(_index: int) -> void:
-	_show_halls()
-
-
-func _on_garrison_woken(_index: int) -> void:
-	hud.get_splash().hurry()
-
-
-## The first blow either way: the name of the floor gets out of the way.
-func _on_fight_started(_a: Variant = null, _b: Variant = null) -> void:
-	hud.get_splash().hurry()
-
-
-func _on_waves_cleared() -> void:
-	hud.get_enemy_pointer().set_active(false)
-
-
-## The halls line belongs to a floor that is cleared; a level shows its exit instead.
-func _show_halls() -> void:
-	if _level_floor:
-		hud.set_halls(0, 0)
-	else:
-		hud.set_halls(_waves.garrisons_cleared(), _waves.garrison_count())
-
-
-func _refresh_carriers() -> void:
-	var alive := 0
-	for node in get_tree().get_nodes_in_group(EvacPlan.CARRIER_GROUP):
-		if EvacPlan.is_alive(node):
-			alive += 1
-	hud.set_carriers(_carriers_dead, _carriers_dead + alive)
-
-
-func _on_carrier_died(_enemy: Node3D, _at: Vector3) -> void:
-	_carriers_dead += 1
-	_refresh_carriers()
-
-
-func _on_exit_lift_called(lift: Node3D, _wait_sec: float) -> void:
-	hud.get_exit_meter().note_lift_called()
-	hud.point_at_lift(lift)
-	# Whoever found the lift has used the controls.
-	hud.set_controls_hint_visible(false)
-
-
-## The doors opened: after a wait, or at once when the house sent the lift itself.
-func _on_exit_lift_opened(lift: Node3D, _cargo_count: int) -> void:
-	hud.get_exit_meter().note_lift_called()
-	hud.point_at_lift(lift)
-
-
-func _on_exit_lift_left(_lift: Node3D) -> void:
-	hud.get_exit_meter().note_lift_left()
-	hud.point_at_lift(null)
-
-
-func _on_exit_cargo_changed(count: int) -> void:
-	hud.get_exit_meter().set_cargo(count)
-
-
-func _on_exit_taken(_kind: StringName) -> void:
-	hud.point_at_lift(null)
-	hud.point_at_case(null)
-
-
-func _on_implant_case_dropped(case: Node3D) -> void:
-	hud.point_at_case(case)
-
-
-## The arrow moves on to a case that still lies on the floor, if there is one.
-func _on_implant_case_taken(case: Node3D) -> void:
-	var other: Node3D = null
-	for node in get_tree().get_nodes_in_group(ImplantCase.GROUP):
-		var candidate := node as Node3D
-		if candidate != null and candidate != case and not candidate.is_queued_for_deletion():
-			other = candidate
-	hud.point_at_case(other)
-
-
-func _on_house_said(text: String) -> void:
-	hud.say(text)
-
-
-func _on_player_dry_fired() -> void:
-	hud.show_ammo_empty()
-
-
-func _on_offer_ready(implants: Array[ImplantDef]) -> void:
-	# A choice in the middle of a floor: the director has frozen the tree for it.
-	var from_case := _director != null and _director.has_method(&"offer_note") and get_tree().paused
-	var note: String = _director.call(&"offer_note") if from_case else ""
-	choice.show_offer(implants, from_case, note)
-
-
-func _on_implant_taken(_implant: ImplantDef) -> void:
-	choice.close()
-
-
-func _on_hunt_level_changed(level: float) -> void:
-	hud.set_hunt_level(level)
-
-
-func _on_hunt_call_started(speaker: Node3D, duration_sec: float) -> void:
-	# The snitch has reached its loudspeaker: from here on the call is the news.
-	if _runner != null and speaker == _runner_speaker:
-		_end_runner()
-	hud.start_hunt_call(speaker, duration_sec)
-
-
-## A snitch set off to a loudspeaker; it reports again each time it picks the next one.
-func _on_hunt_runner_started(runner: Node3D, speaker: Node3D) -> void:
-	_runner = runner
-	_runner_speaker = speaker
-	hud.start_hunt_runner(runner)
-
-
-func _on_enemy_died(enemy: Node3D, _hit: HitInfo) -> void:
-	if _runner != null and enemy == _runner:
-		_end_runner()
-	if _level_floor:
-		# No wave ends on a level: the first kill shows the controls are known.
-		hud.set_controls_hint_visible(false)
-
-
-func _end_runner() -> void:
-	_runner = null
-	_runner_speaker = null
-	hud.end_hunt_runner()
-
-
-func _clear_hunt() -> void:
-	_runner = null
-	_runner_speaker = null
-	hud.clear_hunt()
-
-
-func _on_hunt_call_ended(_speaker: Node3D) -> void:
-	hud.end_hunt_call()
-
-
-func _on_hunt_reinforcements_called(_speaker: Node3D, _count: int) -> void:
-	hud.end_hunt_call()
-
-
-func _on_hunt_stopped() -> void:
-	_clear_hunt()
+## True while the hint belongs on the screen: the first HINT_ROOMS rooms of the run.
+func is_hint_room() -> bool:
+	return _rooms_entered >= 1 and _rooms_entered <= HINT_ROOMS
 
 
 func _on_run_ended(summary: Dictionary) -> void:
-	choice.close()
+	# The next run starts counting its rooms again.
+	_rooms_entered = 0
 	hud.set_controls_hint_visible(false)
-	_clear_hunt()
-	hud.get_enemy_pointer().set_active(false)
-	hud.get_exit_meter().set_active(false)
-	hud.point_at_lift(null)
-	hud.point_at_case(null)
-	hud.get_house_line().clear()
-	hud.get_splash().clear()
-	hud.get_plan().clear()
 	end_screen.show_summary(summary)
+	_end_opened_frame = Engine.get_process_frames()

@@ -1,0 +1,16 @@
+{
+  "id": "01a2288c-ac75-755d-b1fe-909d677a758e",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact object, design, colors, framing and camera unchanged. Only change: the steel is covered with scratches and scuff marks, a few shallow dents, the paint is chipped at the edges.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795976638964,
+  "started_at": 1795976638998,
+  "finished_at": 1795976663155,
+  "expires_at": 1796235863155,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2288c-ac75-755d-b1fe-909d677a758e_0.png?Expires=1796235863&Signature=Y-lgxZKZI819vknzl~J5pzOEwO-DLJ8-tVIHy7~~x2FHuGJwqT~Ktilv0I1~EwQEQzmwvxxDc~gGdf1WFs5T3B9Vt9aSm08CPaue3JvqjngQPes4wYOoAT10no6oqJVZ5uCx5CV8hn4pYBwrDj~ZJf1QYPSwSkAxqZI8blfx5Kurxxrpmhf-oZUPCXGiVWI9MiRgj1n-HsXG5XD7ZB4ISZNk3ur3OAYpipxsJ67BjFSGCmtcfZvyZV9EB7edyaYucgpHK4op4SMICjsBCKAZjexBCgViD-Y-QLlAecM061vUc9Or~R1ZCEKNvoMgalK2zLQVF7wbeWodgqA~dNwqcA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

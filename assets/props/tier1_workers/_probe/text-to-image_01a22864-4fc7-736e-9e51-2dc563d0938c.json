@@ -1,0 +1,16 @@
+{
+  "id": "01a22864-4fc7-736e-9e51-2dc563d0938c",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A communal kitchen table with a worn checkered oilcloth top in muted grey-blue and wooden legs; on it lies a half-disassembled crude cybernetic worker's arm made of grey steel plates, servo motors and black wires, next to a soldering iron, small tools and a chipped enamel mug, from a Soviet megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1795973992717,
+  "started_at": 1795973993289,
+  "finished_at": 1795974021644,
+  "expires_at": 1796233221644,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22864-4fc7-736e-9e51-2dc563d0938c_0.png?Expires=1796233221&Signature=XHSgtG2ccjW9FGQSHFnAmXHqaewB4-SbzDXFTiCVzK6fHHJxEVF8iZvhL0H3Rl9MSMJneyl7TMAO6WSqHCzv3dm5NNQ5P4RQ0A~F4y3jNMJxrbIfU86FifpJU6ijtrnd~KvNk61CqdcT35yrsmyzhNDEly8-tYlLhg0iU~pcuoWzzVTJFu4PMdF3axkL-jAeiqIVZZu~EIeA2~idjhbN5bbVdvrOlCi2Z5RnqepJYGzojKBEuQCXMYuFKvr-U53XTY99I8JPSHIqc~UL1AqUA8XxTZjxPMXk2iJlzn0oxDCL466g5XsP9NDL9lDp9G6qjxlFpH3D2HX3NwNoRJNpmQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

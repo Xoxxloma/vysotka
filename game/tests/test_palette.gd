@@ -1,0 +1,133 @@
+## The signal colours of the art bible (docs/art-bible.md, section 2) as the
+## game wears them: red only the enemies and danger, muted teal only the hero,
+## violet only the glitch and psychosis; the world cold grey-blue and lighter than
+## every character by at least a tone.
+extends TestCase
+
+const PLAYER_SCENE := preload("res://player/player.tscn")
+const ENEMY_SCENES: Dictionary[StringName, PackedScene] = {
+	&"creep": preload("res://enemies/creep.tscn"),
+	&"brute": preload("res://enemies/brute.tscn"),
+	&"support": preload("res://enemies/support.tscn"),
+}
+## A tone of difference in luminance.
+const TONE := 0.05
+
+
+static func _hue_deg(color: Color) -> float:
+	return color.h * 360.0
+
+
+static func _is_red(color: Color) -> bool:
+	return color.s > 0.3 and (_hue_deg(color) < 15.0 or _hue_deg(color) > 345.0)
+
+
+static func _is_teal(color: Color) -> bool:
+	return color.s > 0.3 and _hue_deg(color) > 160.0 and _hue_deg(color) < 200.0
+
+
+static func _is_violet(color: Color) -> bool:
+	return color.s > 0.3 and _hue_deg(color) > 250.0 and _hue_deg(color) < 310.0
+
+
+static func _is_signal(color: Color) -> bool:
+	return _is_red(color) or _is_teal(color) or _is_violet(color)
+
+
+func _body_colour(scene: PackedScene, mesh_path: NodePath) -> Color:
+	var node := scene.instantiate()
+	var mesh := (node.get_node(mesh_path) as MeshInstance3D).mesh
+	var material := mesh.surface_get_material(0) as StandardMaterial3D
+	var colour := material.albedo_color
+	node.free()
+	return colour
+
+
+func test_the_three_signal_colours_are_what_they_say() -> bool:
+	for colour: Color in [Palette.DANGER, Palette.CREEP, Palette.BRUTE, Palette.SUPPORT]:
+		check(_is_red(colour), "enemies and danger are red: %s" % colour)
+	for colour: Color in [Palette.HERO, Palette.HERO_BODY, Palette.HERO_DIM]:
+		check(_is_teal(colour), "the hero is teal: %s" % colour)
+	check(Palette.HERO.s < 0.75 and Palette.HERO_BODY.s < 0.8, "a muted teal, not a bright cyan")
+	for colour: Color in [Palette.GLITCH, Palette.GLITCH_DEEP, Palette.GLITCH_PALE, Palette.GLITCH_HOT]:
+		check(_is_violet(colour), "the glitch is violet: %s" % colour)
+	check(not _is_signal(Palette.ELITE), "the elite's gold is no signal colour")
+	return true
+
+
+func test_nothing_else_wears_a_signal_colour() -> bool:
+	var neutral: Dictionary[String, Color] = {
+		"orange": Palette.ORANGE, "yellow": Palette.YELLOW, "green": Palette.GREEN, "white": Palette.WHITE,
+		"grey": Palette.GREY, "heal": Palette.HEAL, "floor": Palette.FLOOR, "wall": Palette.WALL,
+		"obstacle": Palette.OBSTACLE, "lamp": Palette.LAMP, "ui accent": UiStyle.COLOR_ACCENT,
+		"health": UiStyle.COLOR_HEALTH, "end of a run": UiStyle.COLOR_DEATH, "warning": UiStyle.COLOR_WARN,
+	}
+	for category: StringName in ModuleDb.CATEGORY_COLORS:
+		neutral["category %s" % category] = ModuleDb.CATEGORY_COLORS[category]
+	for kind: StringName in Door.COLORS:
+		neutral["door %s" % kind] = Door.COLORS[kind]
+	for what: String in neutral:
+		check(not _is_signal(neutral[what]), "%s is no signal colour: %s" % [what, neutral[what]])
+		var gold := neutral[what].r > 0.6 and neutral[what].g > 0.45 and neutral[what].b < 0.3
+		check(not (gold and neutral[what] != Palette.ORANGE), "%s is not gold, the elite's colour" % what)
+	return true
+
+
+func test_the_world_is_lighter_than_every_character_by_a_tone() -> bool:
+	var characters: Dictionary[String, Color] = {
+		"hero": Palette.HERO_BODY, "creep": Palette.CREEP, "brute": Palette.BRUTE, "support": Palette.SUPPORT,
+	}
+	for world: Color in [Palette.FLOOR, Palette.WALL, Palette.OBSTACLE]:
+		check(not _is_signal(world) and world.b > world.r, "the world is cold grey-blue: %s" % world)
+		for who: String in characters:
+			check(Palette.luminance(world) >= Palette.luminance(characters[who]) + TONE,
+				"%s (%.2f) is darker than the world %s (%.2f) by a tone" % [
+					who, Palette.luminance(characters[who]), world, Palette.luminance(world)])
+	# The roles by tone: the brute darkest, the support lightest.
+	check(Palette.luminance(Palette.BRUTE) + TONE <= Palette.luminance(Palette.CREEP), "the brute is darker than the creep")
+	check(Palette.luminance(Palette.CREEP) + TONE <= Palette.luminance(Palette.SUPPORT), "the creep is darker than the support")
+	return true
+
+
+func test_the_bodies_wear_the_palette() -> bool:
+	var wanted: Dictionary[StringName, Color] = {&"creep": Palette.CREEP, &"brute": Palette.BRUTE, &"support": Palette.SUPPORT}
+	for role: StringName in ENEMY_SCENES:
+		var colour := _body_colour(ENEMY_SCENES[role], ^"Visual/Mesh")
+		check(colour.is_equal_approx(wanted[role]), "the %s's body is %s, got %s" % [role, wanted[role], colour])
+	check(_body_colour(PLAYER_SCENE, ^"Body").is_equal_approx(Palette.HERO_BODY), "the hero's body is his muted teal")
+	var marker := (PLAYER_SCENE.instantiate())
+	var nose := (marker.get_node(^"AimPivot/Nose") as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
+	check(nose.albedo_color.is_equal_approx(Palette.HERO), "his aim mark is his teal")
+	marker.free()
+	check(Telegraph.DANGER == Palette.DANGER, "the telegraphs of attacks are the red of danger")
+	check(_is_red(Enemy.SPAWN_MARK_COLOR), "the mark of an enemy coming is red")
+	check(Enemy.ELITE_COLOR == Palette.ELITE, "the elite stays gold")
+	check(not _is_signal(Support.COLOR_HEAL), "the support's healing is no signal colour")
+	check(_is_teal(Fists.ARC_COLOR), "the swing of the fists is the hero's teal")
+	return true
+
+
+func test_a_room_has_no_signal_colour_in_its_light() -> bool:
+	var arena := Arena.new()
+	add_node(arena)
+	await frames(1)
+	var lights := arena.find_children("*", "OmniLight3D", true, false)
+	check(not lights.is_empty(), "control: the room has its lamps")
+	for node in lights:
+		var light := node as OmniLight3D
+		check(not _is_signal(light.light_color), "%s lights cold, no signal colour: %s" % [light.name, light.light_color])
+	return true
+
+
+func test_the_interface_keeps_red_for_danger_and_violet_for_psychosis() -> bool:
+	check(_is_red(UiStyle.COLOR_HEALTH_LOW), "low health is red")
+	check(not _is_red(UiStyle.COLOR_DEATH), "the end of a run is not red")
+	check(_is_teal(UiStyle.COLOR_DASH), "the dash pips are the hero's")
+	for colour: Color in [PsychosisBar.COLOR_LOW, PsychosisBar.COLOR_MID, PsychosisBar.COLOR_HIGH]:
+		check(_is_violet(colour), "psychosis is violet at every height: %s" % colour)
+	check(_is_violet(DrumWidget.COLOR_BLACK) and _is_violet(DrumWidget.COLOR_GLITCH), "the black chamber and its glitch are violet")
+	check(_is_teal(DrumWidget.COLOR_LOADED) and _is_teal(DrumWidget.COLOR_RING), "loaded chambers and the cooldown ring are the hero's")
+	check(_is_violet(DrumWidget.COLOR_RECHARGE), "the recharge of the black chamber is violet")
+	check(BlindOverlay.COLOR_DARK.b > BlindOverlay.COLOR_DARK.g and BlindOverlay.COLOR_DARK.r > BlindOverlay.COLOR_DARK.g,
+		"the dark of a glitch has violet in it")
+	return true

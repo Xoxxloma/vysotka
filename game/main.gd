@@ -1,30 +1,20 @@
 ## Entry scene: the run. Owned by the architect.
-## Composes the room, the player, the camera, the weapons, the wave, run, exit and
-## hunt directors and the UI; the rules live in those systems, not here.
+## Only composes the room, the player, the camera, the wave and run directors,
+## the drum, the interface and the run log; the rules live in those systems,
+## not here. The install screen and the session keys of the playtest host
+## (F2-F4) live in RunOverlay, the settings file in Tuning.
 ##
-## Command line (after `--`): seed=123456 starts that run; floor=49 starts it on
-## that floor (debug: later floors without playing through); levels=0 plays the
-## planned run from 50 to the boss on 41 instead of the assembled levels (or
-## levels=1 the other way round, whatever run/levels says).
+## Command line (after `--`): seed=123456 starts that run; level=2 starts it on
+## the second level (the knob `run/start_level`).
+## F6 (`range_toggle`) leaves the run for the shooting range (range.tscn); F6
+## there comes back to a new run.
 extends Node3D
+
+const RANGE_SCENE := "res://range.tscn"
+const RANGE_ACTION := &"range_toggle"
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CAMERA_SCENE := preload("res://camera/camera_rig.tscn")
-const LOADOUT_SCENE := preload("res://weapons/loadout.tscn")
-const SPEAKER_SCENE := preload("res://enemies/loudspeaker.tscn")
-const LIFT_SCENE := preload("res://exits/lift.tscn")
-const SLAB_SCENE := preload("res://exits/weak_slab.tscn")
-const CASE_SCENE := preload("res://pickups/implant_case.tscn")
-## Rounds in the gun when a run of levels begins: the first swing has a chamber to fill.
-const START_AMMO_KEY := &"run/start_ammo"
-const START_AMMO_DEFAULT := 2.0
-const ENEMY_SCENES: Dictionary[StringName, PackedScene] = {
-	RunPlanner.RAIDER: preload("res://enemies/raider.tscn"),
-	RunPlanner.SHOOTER: preload("res://enemies/shooter.tscn"),
-	RunPlanner.HEAVY: preload("res://enemies/heavy.tscn"),
-	RunPlanner.MINIBOSS: preload("res://enemies/miniboss.tscn"),
-	RunPlanner.SNITCH: preload("res://enemies/snitch.tscn"),
-}
 
 ## Seed for the next scene load; 0 means "pick a random one". Static, so it
 ## survives reload_current_scene().
@@ -33,19 +23,21 @@ static var pending_seed: int = 0
 var arena: Arena
 var player: Player
 var camera_rig: CameraRig
-var loadout: Loadout
 var waves: WaveDirector
 var director: RunDirector
-var exits: ExitDirector
-var hunt: HuntDirector
+var drum: DrumController
+var effects: ModuleEffects
+var glitches: Glitches
 var hud: DebugHud
 var overlay: RunOverlay
+var run_log: RunLog
 
 
 func _ready() -> void:
+	# Once per launch: the label of the player the host typed last time.
+	RunLog.restore_player_label()
 	Stage.add_lighting(self)
 
-	# UI goes first: it must hear the gun announce its ammo in _ready().
 	hud = DebugHud.new()
 	hud.name = "DebugHud"
 	add_child(hud)
@@ -55,9 +47,6 @@ func _ready() -> void:
 	var pause := PauseOverlay.new()
 	pause.name = "PauseOverlay"
 	add_child(pause)
-	# This scene gets no input while the tree is paused, so the pause screen forwards R and N.
-	pause.restart_requested.connect(func() -> void: restart(director.run.run_seed))
-	pause.new_run_requested.connect(func() -> void: restart(0))
 
 	arena = Arena.new()
 	arena.name = "Arena"
@@ -66,9 +55,6 @@ func _ready() -> void:
 	player = PLAYER_SCENE.instantiate()
 	player.position = arena.get_player_spawn()
 	add_child(player)
-
-	loadout = LOADOUT_SCENE.instantiate()
-	player.weapon_mount.add_child(loadout)
 
 	camera_rig = CAMERA_SCENE.instantiate()
 	camera_rig.target = player
@@ -81,67 +67,56 @@ func _ready() -> void:
 	waves = WaveDirector.new()
 	waves.name = "WaveDirector"
 	add_child(waves)
-	feel.bind_waves(waves)
 
+	# Before the drum in the tree: the director tells it whether there is a fight
+	# in the same tick the drum reads its keys.
 	director = RunDirector.new()
 	director.name = "RunDirector"
 	add_child(director)
-	director.setup(arena, player, waves, ENEMY_SCENES)
-	director.floor_started.connect(_on_floor_started)
-	director.state_changed.connect(_on_state_changed)
+	director.setup(arena, player, waves)
+
+	var rig := Stage.add_drum(self, player)
+	drum = rig.drum
+	effects = rig.effects
+	glitches = rig.glitches
+	director.bind_drum(drum)
+
+	director.room_started.connect(_on_room_started)
+	director.restart_requested.connect(restart)
 	overlay.bind(director)
-	overlay.bind_waves(waves)
-
-	exits = ExitDirector.new()
-	exits.name = "ExitDirector"
-	add_child(exits)
-	exits.setup(arena, waves, player, LIFT_SCENE, SLAB_SCENE, ENEMY_SCENES)
-	exits.bind(director)
-	director.bind_exits(exits, CASE_SCENE)
-	overlay.bind_exits(exits)
-	overlay.bind_arena(arena, player)
-
-	# After the wave director in the tree: a kill is counted before the hunt looks at the floor.
-	hunt = HuntDirector.new()
-	hunt.name = "HuntDirector"
-	add_child(hunt)
-	hunt.setup(arena, waves, SPEAKER_SCENE, ENEMY_SCENES)
-	hunt.bind(director)
-	hunt.bind_exits(exits)
+	overlay.bind_drum(drum)
+	# The tree stands still under the pause screen: it asks for the restart itself.
+	pause.restart_requested.connect(director.request_restart.bind(false))
+	pause.new_run_requested.connect(director.request_restart.bind(true))
 
 	var audio := AudioDirector.new()
 	audio.name = "AudioDirector"
 	add_child(audio)
-	audio.bind(director)
-	audio.bind_waves(waves)
 
+	# Before begin(): the log takes the run from its first room. Headless it
+	# writes no file unless a folder is given.
+	run_log = RunLog.new()
+	run_log.name = "RunLog"
+	add_child(run_log)
+	run_log.setup(director, drum, player, waves, effects)
+	# A session switch ends the run as "session", before the knobs change.
+	overlay.session_switching.connect(run_log.end_for_session)
+
+	var start_level := _user_argument("level", 0)
+	if start_level > 0:
+		Tuning.set_value(&"run/start_level", float(start_level))
 	var run_seed := _take_seed()
-	var start_floor := _user_argument("floor", RunPlanner.FIRST_FLOOR)
-	var levels := _user_argument("levels", -1)
-	if levels >= 0:
-		Tuning.f(RunState.LEVELS_KEY, RunState.LEVELS_DEFAULT)
-		Tuning.set_value(RunState.LEVELS_KEY, float(levels))
 	# In the log on purpose: a bug report with this line can be replayed.
 	print("run started: seed=%d" % run_seed)
-	director.begin(run_seed, start_floor)
-	if director.run.is_levels:
-		loadout.set_ammo(roundi(Tuning.f(START_AMMO_KEY, START_AMMO_DEFAULT)))
-
-
-func _process(_delta: float) -> void:
-	# Weapons work only in a fight, for a living player, and not through the debug panel.
-	loadout.enabled = (
-		director.state == RunDirector.State.FIGHT
-		and not player.health.is_dead()
-		and not hud.is_pointer_over()
-	)
+	director.begin(run_seed)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"restart"):
-		restart(director.run.run_seed)
-	elif event.is_action_pressed(&"new_run"):
-		restart(0)
+	if event.is_action_pressed(RANGE_ACTION):
+		get_viewport().set_input_as_handled()
+		# The run ends as a session switch would end it: the log keeps what was played.
+		run_log.end_for_session()
+		get_tree().change_scene_to_file(RANGE_SCENE)
 
 
 ## Reloads the scene and starts a run with `run_seed` (0 = a random seed).
@@ -170,13 +145,9 @@ static func _user_argument(argument_name: String, fallback: int) -> int:
 	return fallback
 
 
-func _on_floor_started(plan: FloorPlan) -> void:
-	print("floor ", plan.describe())
-	camera_rig.set_bounds(Stage.camera_bounds(arena.get_bounds()))
+func _on_room_started(_info: Dictionary) -> void:
+	# A rewind never leads out of the room, and its fire does not follow the player.
+	effects.reset_history()
+	effects.clear_zones()
+	camera_rig.set_bounds(Stage.camera_bounds(arena.get_view_bounds()))
 	camera_rig.snap_to_target()
-
-
-func _on_state_changed(state: RunDirector.State) -> void:
-	# The player stands still while choosing an implant; death disables control by itself.
-	if not player.health.is_dead():
-		player.control_enabled = state == RunDirector.State.FIGHT

@@ -1,0 +1,16 @@
+{
+  "id": "01a22e7a-8080-70bd-8602-de2e188c6d4f",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A collapsed concrete ceiling slab with bent grey steel rebar sticking out, lying tilted on a pile of rubble and broken grey-white silicate bricks (not red), dusty, from a Soviet megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796076110279,
+  "started_at": 1796076110315,
+  "finished_at": 1796076140614,
+  "expires_at": 1796335340614,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a22e7a-8080-70bd-8602-de2e188c6d4f_0.png?Expires=1796335340&Signature=aFBcl8m6jHRG7Bh~X2sJ1PhCN3ah9Y6bJwJtkwC0mKTAREw40oqwNvFP7Rc9MQQO~-4gw62sF~shslktSFLrKhlvMMv3-LUyuhS9bY3imcYmqvielbPH9FS6ZB1xIQ7jHk6ivVIg5QE4JnSsWlZ7es1TBy7G0bkieK24U-dV0eunUjUpTy6-Z6s8TiabRX8H1JG8ltV7ncSpkp1VV61jJO4vqtnqZLuFnw5wnmFRqwtbdNUXHR9-km3av6-h3gXOq1cjnh2NIN0i9oWQT1QbHFjNr5tGwZneLlfCy5KBo5wUhF4LmhD-AWGWuiQkKC3SYYh2EEhHjaaAl5b27tfwGQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
