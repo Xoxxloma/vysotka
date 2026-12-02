@@ -1,0 +1,16 @@
+{
+  "id": "01a238e0-70f2-71f6-b562-f66b7ae89ebc",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Only the five armor plates from this character, without the character: one large chest plate, one belly plate, two rounded shoulder pauldrons, one forearm bracer. Lay them out apart from each other with clear empty gaps, every piece whole and fully visible, front view, curved as when worn, on a plain flat light grey background, even soft studio light, no shadows on the floor, no floor. Thick riveted steel plates, scratched and dented, with patches of dull brown rust and dark orange-brown corrosion streaks around the rivets and edges; the rust is brown, not red. Short leather strap ends with buckles riveted to the plate edges, no long loose straps. Grey steel, no paint, no red color, no symbols, no text, no glow.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796250564395,
+  "started_at": 1796250564413,
+  "finished_at": 1796250592294,
+  "expires_at": 1796509792294,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a238e0-70f2-71f6-b562-f66b7ae89ebc_0.png?Expires=1796509792&Signature=moHraYvePfAL3ue04SURm5wg6y1lsrHYrGwf1oYDsSxFt454XJIaS96ChCimgxLdZh3n47LqjvHasmZeqDcAw4olMO5zYd0DYyu99tNwCWxNhLLYscLK2NP8F6oL09ivxLsdHA02kE2z~w4smYZw2SElaGMaW-V3wi-q-soUuTbFhk0CGIhziTF3C4m7KQ9QyT0Vj2soWPAgG~~XKAAuf4dDr4WfmvNRXiTt6SYQJB53cmogS~8fm3LxzufRa5Wvx9dTfdisei11CFVcAKhuauDRMjJRuVT9nw3dXk6gTyBbvdinuLFRBl3zZPVVqb5iXwuFVP5mjMu-27lXCwYJiQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
