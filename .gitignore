@@ -23,3 +23,6 @@ Thumbs.db
 .DS_Store
 *.tmp
 __pycache__/
+
+# Playwright MCP's snapshots and screenshots (the lead's browser sessions)
+.playwright-mcp/

@@ -1,0 +1,18 @@
+# Анимации Mixamo
+
+Скачаны 3 декабря 2026 из аккаунта автора на mixamo.com (Adobe): персонаж X Bot, FBX Binary, Without Skin, 30 кадров/с, без сокращения ключей. Кости — `mixamorig:*`, те же имена, что у скелетов наших персонажей после Meshy и `fix_meshy_rig.py`.
+
+Лицензия Mixamo: анимации можно использовать в коммерческой игре; сами файлы анимаций нельзя раздавать отдельно от игры. Пока репозиторий закрытый, это соблюдается. Если репозиторий станет открытым — эту папку убрать из него.
+
+## Удары героя (задание 12, §8г.16)
+
+| Файл | В Mixamo | Для чего |
+| --- | --- | --- |
+| `jab.fbx` | Punching — «Jab Punch» | 1-й удар серии |
+| `cross.fbx` | Cross Punch — «A Cross Punch» | 2-й удар серии |
+| `hook.fbx` | Hook Punch — «A Hook Punch» | 3-й удар серии |
+| `uppercut.fbx` | Uppercut — «Standing Left Uppercut Punch» | сильный удар (ПКМ) |
+| `elbow_step.fbx` | Elbow Punch — «Illegal Elbow Rear Arm With Forward Step» | удар из рывка; в клипе шаг вперёд — движение корня по полу снять, героя двигает игра |
+| `hook_lead.fbx` | Punching — «Hook With The Lead Hand» | запас |
+| `hook_long.fbx` | Hook — «Long Hook Punch To The Head» | запас, сильный удар с разворота |
+| `cross_alt.fbx` | Punching — «Cross Punch» | запас |
