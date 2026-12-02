@@ -52,7 +52,7 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"surfaces": [RoomLayout.SURFACE_CONCRETE], "patches": [],
 		"exits": RoomLayout.EXIT_GRATE, "ways": [EntryPoint.KIND_VENT, EntryPoint.KIND_BREACH],
 		"obstacles": [DUCT, RoomTemplates.PILLAR, &"kit:dive_seat", &"kit:junk"],
-		"kits": ["dive_seat", "junk", "electrical", "upravdom_eye"],
+		"kits": ["dive_seat", "junk", "electrical", "upravdom_eye", "wall_cables"],
 		"models": ["mattress", "crate_scrap", "sack"],
 		"hazards": ["panels", "barrels"],
 		"decor": ["kit", "model", "lamp"],
@@ -64,7 +64,7 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"surfaces": [RoomLayout.SURFACE_CONCRETE], "patches": [],
 		"exits": RoomLayout.EXIT_GRATE, "ways": [EntryPoint.KIND_VENT, EntryPoint.KIND_BREACH],
 		"obstacles": [MAINS, DUCT, &"kit:junk", &"kit:dive_seat"],
-		"kits": ["junk", "dive_seat", "wall_pipes", "electrical", "upravdom_terminal"],
+		"kits": ["junk", "dive_seat", "wall_pipes", "electrical", "upravdom_terminal", "wall_cables"],
 		"models": ["mattress", "bucket"],
 		"hazards": ["panels", "pipes", "barrels"],
 		"decor": ["kit", "model", "lamp"],
@@ -78,7 +78,7 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"kits": ["barricade", "dining_table", "edge_debris", "family_corner", "family_corner_tv", "junk", "sink", "stove_island", "upravdom_eye", "upravdom_terminal", "wall_kitchen", "wall_pipes"],
 		"models": ["rubble_pile"],
 		"hazards": ["panels", "pipes", "barrels"],
-		"decor": ["kit", "model", "lamp"],
+		"decor": ["kit", "model", "lamp", "sign", "poster"],
 		"decals": ["puddle", "newspapers", "debris"],
 	},
 	HALL: {
@@ -88,17 +88,17 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"kits": ["chair_row", "dive_seat", "electrical", "junk", "scattered_chairs", "shards", "stage", "upravdom_eye", "upravdom_terminal", "wall_portraits", "wall_stand"],
 		"models": [],
 		"hazards": ["panels", "pipes", "barrels"],
-		"decor": ["kit", "lamp", "windows", "glint"],
+		"decor": ["kit", "lamp", "windows", "glint", "sign", "poster"],
 		"decals": ["debris", "puddle", "folders", "newspapers"],
 	},
 	GALLERY: {
 		"surfaces": [RoomLayout.SURFACE_TILES], "patches": [],
 		"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT, EntryPoint.KIND_CHUTE],
 		"obstacles": [SCAFFOLD, &"kit:construction", &"kit:junk"],
-		"kits": ["construction", "edge_debris", "junk", "pit_rebar", "upravdom_eye", "wall_notice", "wall_pipes"],
+		"kits": ["construction", "edge_debris", "junk", "pit_rebar", "upravdom_eye", "wall_notice", "wall_pipes", "wall_cables"],
 		"models": [],
 		"hazards": ["panels"],
-		"decor": ["kit", "lamp", "railing", "outside_light"],
+		"decor": ["kit", "lamp", "railing", "outside_light", "sign"],
 		"decals": ["debris", "puddle", "newspapers"],
 	},
 	CORRIDOR_L: {
@@ -108,7 +108,7 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"kits": ["collapse", "electrical", "fled", "junk", "threshold", "upravdom_eye", "upravdom_terminal", "wall_notice", "wall_pipes", "wall_stand"],
 		"models": [],
 		"hazards": ["panels", "pipes", "barrels"],
-		"decor": ["kit", "lamp"],
+		"decor": ["kit", "lamp", "sign"],
 		"decals": ["debris", "newspapers", "puddle"],
 	},
 	CORRIDOR_KITCHEN: {
@@ -118,17 +118,17 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"kits": ["electrical", "family_corner", "hangers", "junk", "sink", "stove_island", "threshold", "upravdom_terminal", "wall_kitchen", "wall_neon"],
 		"models": [],
 		"hazards": ["panels", "pipes", "barrels"],
-		"decor": ["kit", "lamp"],
+		"decor": ["kit", "lamp", "sign"],
 		"decals": ["puddle", "debris", "newspapers"],
 	},
 	CORRIDOR_T: {
 		"surfaces": [RoomLayout.SURFACE_TILES], "patches": [],
 		"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT],
-		"obstacles": [WALL, RoomTemplates.PILLAR, &"kit:junk"],
-		"kits": ["edge_debris", "electrical", "junk", "threshold", "upravdom_eye", "upravdom_terminal", "wall_notice", "wall_pipes", "wall_stand"],
+		"obstacles": [WALL, RoomTemplates.PILLAR, &"kit:junk", &"kit:construction", &"kit:dive_seat"],
+		"kits": ["construction", "dive_seat", "edge_debris", "electrical", "junk", "threshold", "upravdom_eye", "upravdom_terminal", "wall_notice", "wall_pipes", "wall_stand"],
 		"models": [],
 		"hazards": ["panels", "barrels"],
-		"decor": ["kit", "lamp", "railing"],
+		"decor": ["kit", "lamp", "railing", "sign"],
 		"decals": ["debris", "newspapers", "puddle"],
 	},
 }
@@ -387,10 +387,14 @@ static func _kitchen() -> RoomLayout:
 			[&"stove_island", 90.0], [&"family_corner_tv", 90.0],
 		]},
 	])
-	# The two dinner tables with their chairs in the middle, under the lamp.
+	# The dinner tables with their chairs in a group in the middle, under the
+	# lamp (R-60: about 3 x 3 m): two side by side, the third turned before them.
 	_island(layout, ISLAND_TABLES, [
-		{"from": Vector2(-1.85, -5.2), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
+		{"from": Vector2(-1.85, -6.0), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
 			[&"dining_table", 8.0], [&"dining_table", -12.0],
+		]},
+		{"from": Vector2(-0.6, -4.73), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
+			[&"dining_table", 95.0],
 		]},
 	])
 	# The junk in the south-west corner: the barricade the tenants built in the
@@ -441,9 +445,9 @@ static func _kitchen() -> RoomLayout:
 		{"at": Vector2(10.4, -4.4), "size": 1.3, "kind": "newspapers", "yaw": 15.0},
 		{"at": Vector2(10.2, -2.4), "size": 1.4, "kind": "debris", "yaw": 110.0},
 		# The tables: the papers of the night under them, a spill by them.
-		{"at": Vector2(0.3, -3.5), "size": 1.4, "kind": "newspapers", "yaw": 25.0},
-		{"at": Vector2(-2.5, -3.7), "size": 1.3, "kind": "puddle", "yaw": 140.0},
-		{"at": Vector2(2.3, -5.6), "size": 1.1, "kind": "debris", "yaw": 40.0},
+		{"at": Vector2(0.9, -3.2), "size": 1.4, "kind": "newspapers", "yaw": 25.0},
+		{"at": Vector2(-2.5, -4.2), "size": 1.3, "kind": "puddle", "yaw": 140.0},
+		{"at": Vector2(2.3, -5.9), "size": 1.1, "kind": "debris", "yaw": 40.0},
 		# The trail of bits from the barricade into the kitchen (rules 6).
 		{"at": Vector2(-10.6, 4.6), "size": 2.0, "kind": "debris", "yaw": 30.0},
 		{"at": Vector2(-8.8, 4.0), "size": 1.8, "kind": "debris", "yaw": 100.0},
@@ -457,10 +461,15 @@ static func _kitchen() -> RoomLayout:
 		{"kind": "model", "model": "rubble_pile", "at": Vector2(12.2, 6.8), "yaw": 30.0, "height": 0.6},
 		# A lamp over each island: the stoves, the tables, the barricade (rule 7).
 		{"kind": "lamp", "at": Vector2(11.2, -3.0), "height": 2.7, "energy": 7.0, "angle": 50.0},
-		{"kind": "lamp", "at": Vector2(0.0, -4.6), "height": 2.7, "energy": 12.0, "angle": 55.0},
+		{"kind": "lamp", "at": Vector2(0.0, -5.0), "height": 2.7, "energy": 12.0, "angle": 55.0},
 		{"kind": "lamp", "at": Vector2(-11.2, 7.0), "height": 2.7, "energy": 7.0, "angle": 50.0},
 		# The light by the gas on the west wall.
 		{"kind": "lamp", "at": Vector2(-11.8, -1.6), "height": 2.7, "energy": 5.0, "angle": 50.0},
+	] as Array[Dictionary])
+	# Rules §8г.18: the neon on its walls.
+	layout.decor.append_array([
+		{"kind": "sign", "text": "КУХНЯ", "at": Vector2(-12.98, 1.5), "yaw": -90.0},
+		{"kind": "poster", "at": Vector2(-7.0, -8.98), "yaw": 0.0},
 	] as Array[Dictionary])
 	layout.neon = false
 	return layout
@@ -492,8 +501,9 @@ static func _hall() -> RoomLayout:
 	])
 	# Rules §8г.2-4: three islands. The rows of seats before the stage, facing it.
 	_island(layout, ISLAND_SEATS, [
+		# (R-60: three rows, the short side over 2.5 m.)
 		{"from": Vector2(-8.8, -6.0), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
-			[&"chair_row", 90.0], [&"chair_row", 90.0],
+			[&"chair_row", 90.0], [&"chair_row", 90.0], [&"chair_row", 90.0],
 		]},
 	])
 	# The chandelier where it fell, the junk swept against it.
@@ -507,13 +517,17 @@ static func _hall() -> RoomLayout:
 		{"from": Vector2(-14.0, 10.0), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, -1.0), "kits": [
 			[&"junk", 180.0], [&"dive_seat", 180.0],
 		]},
+		# (R-60: the corner 2 m deep and more.)
+		{"from": Vector2(-14.0, 7.95), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, -1.0), "kits": [
+			[&"junk", 180.0],
+		]},
 	])
 	_dress(layout, [
 		[&"wall_portraits", Vector2(6.6, -9.98), 0.0],
 		[&"wall_stand", Vector2(-6.0, -9.98), 0.0],
 		[&"electrical", Vector2(-8.0, -9.98), 0.0],
 		[&"scattered_chairs", Vector2(6.5, -0.3), 20.0],
-		[&"shards", Vector2(-13.3, 7.4), -90.0],
+		[&"shards", Vector2(-13.3, 6.3), -90.0],
 		[&"upravdom_terminal", Vector2(-1.75, -9.98), 0.0],
 		[&"upravdom_eye", Vector2(10.3, 6.12), 0.0],
 		[&"wall_stand", Vector2(5.6, -5.18), 0.0],
@@ -550,6 +564,11 @@ static func _hall() -> RoomLayout:
 		{"kind": "lamp", "at": Vector2(-12.0, -3.5), "height": 2.8, "energy": 8.0, "angle": 60.0},
 		{"kind": "glint", "at": Vector2(6.5, -0.3), "height": 1.1, "energy": 3.5, "range": 3.0},
 	] as Array[Dictionary])
+	# Rules §8г.18: the neon on its walls.
+	layout.decor.append_array([
+		{"kind": "sign", "text": "ЭТАЖ 3", "at": Vector2(-13.98, 1.6), "yaw": -90.0},
+		{"kind": "poster", "at": Vector2(13.98, 1.4), "yaw": 90.0},
+	] as Array[Dictionary])
 	layout.neon = false
 	return layout
 
@@ -570,19 +589,27 @@ static func _gallery() -> RoomLayout:
 		[Rect2(5.3, -8.0, 4.3, 1.6), SCAFFOLD, 0.0],
 		# Its two posts out in the open part: bearing covers (rules 2a).
 		[Rect2(-6.0, -2.5, 1.2, 1.2), SCAFFOLD, 0.0],
-		[Rect2(5.5, -2.0, 1.2, 1.2), SCAFFOLD, 0.0],
+		[Rect2(5.5, -1.2, 1.2, 1.2), SCAFFOLD, 0.0],
 	])
 	# Rules §8г.2-4: two islands of the works, the gallery's floor the arena.
 	# The west corner: the scaffolding, the builders' sacks and junk before it.
+	# (The lead after 8526aad: up to 4 x 6 m on the gallery's big floor - the
+	# west one hides the hero whole.)
 	_island(layout, ISLAND_WORKS, [
 		{"from": Vector2(-18.0, -6.3), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
 			[&"construction", 0.0], [&"junk", 0.0],
+		]},
+		{"from": Vector2(-18.0, -4.9), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
+			[&"junk", 0.0], [&"junk", 0.0],
 		]},
 	], PackedInt32Array([0]))
 	# By the vent: the scaffolding and the junk before it.
 	_island(layout, ISLAND_WORKS, [
 		{"from": Vector2(5.3, -6.3), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
-			[&"junk", 0.0],
+			[&"junk", 0.0], [&"junk", 0.0],
+		]},
+		{"from": Vector2(5.3, -5.16), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
+			[&"construction", 0.0],
 		]},
 	], PackedInt32Array([1]))
 	_dress(layout, [
@@ -620,7 +647,7 @@ static func _gallery() -> RoomLayout:
 		{"at": Vector2(-12.0, 4.0), "size": 1.8, "kind": "puddle", "yaw": 0.0},
 		# The works' litter at the islands' edges.
 		{"at": Vector2(-13.6, -4.4), "size": 1.3, "kind": "newspapers", "yaw": 30.0},
-		{"at": Vector2(-16.6, -4.5), "size": 1.6, "kind": "debris", "yaw": 80.0},
+		{"at": Vector2(-16.6, -3.3), "size": 1.6, "kind": "debris", "yaw": 80.0},
 		{"at": Vector2(8.4, -4.8), "size": 1.6, "kind": "debris", "yaw": 20.0},
 	] as Array[Dictionary]
 	layout.decor.append_array([
@@ -628,6 +655,11 @@ static func _gallery() -> RoomLayout:
 		{"kind": "outside_light", "y": 8.8, "from": -16.0, "to": 16.0, "edge": Rect2(-18.0, 6.0, 36.0, 2.0)},
 		# A work lamp of the brigade over its corner (rule 7).
 		{"kind": "lamp", "at": Vector2(-16.0, -6.5), "height": 2.7, "energy": 7.0, "angle": 55.0},
+	] as Array[Dictionary])
+	# Rules §8г.18: the neon on its walls.
+	layout.decor.append_array([
+		{"kind": "sign", "text": "ВЫХОДА НЕТ", "at": Vector2(-17.98, 1.5), "yaw": -90.0},
+		{"kind": "kit", "kit": "wall_cables", "at": Vector2(13.5, -7.98), "yaw": 0.0},
 	] as Array[Dictionary])
 	layout.neon = false
 	return layout
@@ -707,6 +739,10 @@ static func _corridor_l() -> RoomLayout:
 		{"at": Vector2(8.0, -10.5), "size": 1.6, "kind": "puddle", "yaw": 30.0},
 		{"at": Vector2(6.0, -10.2), "size": 1.4, "kind": "debris", "yaw": 70.0},
 	] as Array[Dictionary]
+	# Rules §8г.18: the neon on its walls.
+	layout.decor.append_array([
+		{"kind": "sign", "text": "ПРАЧЕЧНАЯ", "at": Vector2(-7.02, 5.2), "yaw": 90.0},
+	] as Array[Dictionary])
 	return layout
 
 
@@ -791,6 +827,10 @@ static func _corridor_kitchen() -> RoomLayout:
 		{"kind": "lamp", "at": Vector2(-13.8, 3.5), "height": 2.7, "energy": 6.0, "angle": 50.0},
 		{"kind": "lamp", "at": Vector2(12.5, 8.8), "height": 2.7, "energy": 6.0, "angle": 50.0},
 	] as Array[Dictionary])
+	# Rules §8г.18: the neon on its walls.
+	layout.decor.append_array([
+		{"kind": "sign", "text": "КУХНЯ", "at": Vector2(-7.98, 0.9), "yaw": -90.0},
+	] as Array[Dictionary])
 	return layout
 
 
@@ -800,7 +840,7 @@ static func _corridor_kitchen() -> RoomLayout:
 ## from the corridors and from the stairs above and below.
 static func _corridor_t() -> RoomLayout:
 	var layout := _base(Vector2(30.0, 22.0), Vector2(0.0, 9.0), [
-		Vector2(-7.0, -5.5), Vector2(-3.0, -7.5), Vector2(5.0, -7.5),
+		Vector2(-7.0, -5.5), Vector2(-3.0, -7.5), Vector2(4.0, -6.5),
 		Vector2(0.0, 3.0), Vector2(0.5, -2.0), Vector2(13.5, -5.0),
 	] as Array[Vector2])
 	_things(layout, [
@@ -812,19 +852,28 @@ static func _corridor_t() -> RoomLayout:
 		# The columns (bearing) set against the islands of junk: the way round
 		# them full (§8г.2).
 		# 2 m deep, their middles out in the open part (§2a.7).
-		[Rect2(-7.0, -9.86, 1.0, 2.0), RoomTemplates.PILLAR, 0.0],
-		[Rect2(6.0, -9.86, 1.0, 2.0), RoomTemplates.PILLAR, 0.0],
+		[Rect2(-6.8, -9.86, 1.0, 2.0), RoomTemplates.PILLAR, 0.0],
+		[Rect2(6.4, -9.86, 1.0, 2.0), RoomTemplates.PILLAR, 0.0],
 	])
 	# Rules §8г.4, R-56: the junk by the far wall either side of the doors out,
 	# a column before each.
+	# (The lead after 8526aad: they read from the game's camera - two rows each.)
 	_island(layout, ISLAND_JUNK, [
 		{"from": Vector2(-9.5, -11.0), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
 			[&"junk", 0.0], [&"junk", 0.0],
+		]},
+		{"from": Vector2(-9.5, -9.86), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
+			[&"construction", 0.0],
 		]},
 	], PackedInt32Array([2]))
 	_island(layout, ISLAND_JUNK, [
 		{"from": Vector2(5.0, -11.0), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
 			[&"junk", 0.0],
+		]},
+		# The climbers' immersion chair before it (the future): the way to the
+		# vent by the pit stays 3 m.
+		{"from": Vector2(5.0, -9.86), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
+			[&"dive_seat", 0.0],
 		]},
 	], PackedInt32Array([3]))
 	_dress(layout, [
@@ -870,11 +919,15 @@ static func _corridor_t() -> RoomLayout:
 	layout.decals = [
 		{"at": Vector2(9.5, -6.0), "size": 2.4, "kind": "debris", "yaw": 0.0},
 		{"at": Vector2(-8.0, -8.2), "size": 1.3, "kind": "newspapers", "yaw": 40.0},
-		{"at": Vector2(7.8, -8.4), "size": 1.4, "kind": "debris", "yaw": 120.0},
+		{"at": Vector2(6.0, -7.4), "size": 1.4, "kind": "debris", "yaw": 120.0},
 		# Task 5: papers by a flat's door.
 		{"at": Vector2(1.0, 3.4), "size": 1.1, "kind": "newspapers", "yaw": 100.0},
 		{"at": Vector2(-1.0, 1.0), "size": 1.5, "kind": "puddle", "yaw": 0.0},
 	] as Array[Dictionary]
+	# Rules §8г.18: the neon on its walls.
+	layout.decor.append_array([
+		{"kind": "sign", "text": "ЭТАЖ 3", "at": Vector2(14.98, -8.5), "yaw": 90.0},
+	] as Array[Dictionary])
 	return layout
 
 
@@ -1077,6 +1130,8 @@ static func _vent_box() -> RoomLayout:
 	_dress(layout, [
 		# The fans' power where the chair is plugged in (§8г.20: no pipes in the ducts' chamber).
 		[&"electrical", Vector2(6.8, -9.98), 0.0],
+		# R-58: cables with an amber LED strip along the far wall.
+		[&"wall_cables", Vector2(-6.0, -9.98), 0.0],
 		# The Housekeeper's eye over the crossing (R-59: no screen of notices here).
 		[&"upravdom_eye", Vector2(-12.98, -1.5), -90.0],
 	])
@@ -1156,6 +1211,8 @@ static func _tech_floor() -> RoomLayout:
 		[&"wall_pipes", Vector2(-13.98, -7.5), -90.0],
 		[&"wall_pipes", Vector2(-1.0, -8.98), 0.0],
 		[&"electrical", Vector2(13.98, 1.8), 90.0],
+		# R-58: cables with an amber LED strip by the casing's wall.
+		[&"wall_cables", Vector2(6.0, -8.98), 0.0],
 		# The Housekeeper's terminal by the pump room's door.
 		[&"upravdom_terminal", Vector2(13.98, -6.0), 90.0],
 	])

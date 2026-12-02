@@ -42,6 +42,9 @@ const FOOTPRINT_SLACK := 1.3
 @export var glow: float = 0.0
 ## A small light of its colour at its middle; 0 none.
 @export var light_energy: float = 0.0
+## How far its light reaches (rules §8г.19, art bible §2.7: a screen's amber
+## lights its wall, never the floor - shorter than it hangs high).
+@export var light_reach: float = LIGHT_REACH
 ## The colour of its stand-in (no model, no picture): grey, or what a plain
 ## thing of its own is (a stage's boards, a cloth); never a colour of the
 ## signals (art bible: red, teal, violet).
@@ -70,7 +73,7 @@ func dress(rng: RandomNumberGenerator) -> bool:
 		light.name = "Light"
 		light.light_color = color
 		light.light_energy = light_energy
-		light.omni_range = LIGHT_REACH
+		light.omni_range = light_reach
 		light.light_specular = 0.1
 		light.position = Vector3(0.0, size.y * 0.5, size.z * 0.6)
 		add_child(light)

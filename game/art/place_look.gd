@@ -171,8 +171,14 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 				placed += _kit(look, item, index)
 			"duct_ribs":
 				placed += _duct_ribs(look, item)
+			"sign":
+				placed += _neon(look, NeonLook.sign(String(item["text"]), hash([item["at"], index])), item)
+			"poster":
+				placed += _neon(look, NeonLook.poster(hash([item["at"], index])), item)
 		index += 1
 	clear_doorways(look, layout)
+	# Rules §8г.18: a red beacon by each hazard.
+	placed += NeonLook.beacons(layout, look)
 	return placed
 
 
@@ -486,6 +492,16 @@ static func _grime() -> StandardMaterial3D:
 		_grime_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_grime_material.albedo_texture = texture
 	return _grime_material
+
+
+## Rules §8г.18: a sign or a poster of NeonLook on its wall, turned as a kit is.
+static func _neon(look: Node3D, node: Node3D, item: Dictionary) -> int:
+	var at: Vector2 = item["at"]
+	node.name = "%s%d" % [node.name, look.get_child_count()]
+	node.position = Vector3(at.x, 0.0, at.y)
+	node.rotation.y = deg_to_rad(-float(item.get("yaw", 0.0)))
+	look.add_child(node)
+	return 1
 
 
 static func _rib(mesh: Mesh, at: Vector3) -> MeshInstance3D:

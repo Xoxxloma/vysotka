@@ -15,6 +15,7 @@ prop = "house_ai_terminal"
 size = Vector3(0.6, 0.7, 0.25)
 color = Color(1.0, 0.62, 0.25, 1)
 light_energy = 0.5
+light_reach = 1.2
 
 [node name="Wires" type="Node3D" parent="."]
 script = ExtResource("2_item")

@@ -14,8 +14,11 @@ const CORRIDORS: Array[StringName] = [&"corridor_l", &"corridor_kitchen", &"corr
 const WAY := 2.5
 ## Closer than this they touch.
 const TOUCH := 0.5
-## §8г.4: an island is about 3 x 3 - 4 x 6 m (a corridor's may be smaller).
+## §8г.4, R-60: an island in the middle has its short side 2.5-5 m, one by a
+## wall is 2-5 m deep, its long side up to 6.5 m (a corridor's by the place).
 const SIDE_MIN := 2.5
+const DEPTH_MIN := 2.0
+const SHORT_MAX := 5.0
 const SIDE_MAX := 6.5
 ## The litter of an island lies this near its edge.
 const LITTER_NEAR := 1.5
@@ -45,9 +48,15 @@ static func _apart(a: Rect2, b: Rect2) -> float:
 func test_the_rooms_are_islands() -> bool:
 	for layout in _layouts(ROOMS):
 		check(layout.islands.size() >= 2 and layout.islands.size() <= 4, "§8г.4 %s: 2-4 islands: %d" % [layout.id, layout.islands.size()])
+		var half := layout.size * 0.5
 		for index in layout.islands.size():
+			# R-60: by its things - in the middle its short side 2.5-5 m, by a wall
+			# 2-5 m deep; its long side up to 6.5 m.
 			var rect := layout.island_rect(index)
-			check(maxf(rect.size.x, rect.size.y) >= SIDE_MIN and maxf(rect.size.x, rect.size.y) <= SIDE_MAX, "§8г.4 %s island %d (%s): about 3-6 m: %s" % [layout.id, index, layout.islands[index]["theme"], rect.size])
+			var short := minf(rect.size.x, rect.size.y)
+			var by_wall := rect.position.x + half.x < TOUCH or half.x - rect.end.x < TOUCH or rect.position.y + half.y < TOUCH or half.y - rect.end.y < TOUCH
+			check(short >= (DEPTH_MIN if by_wall else SIDE_MIN) and short <= SHORT_MAX, "R-60 %s island %d (%s, %s): its short side %.2f m" % [layout.id, index, layout.islands[index]["theme"], "by a wall" if by_wall else "in the middle", short])
+			check(maxf(rect.size.x, rect.size.y) <= SIDE_MAX, "R-60 %s island %d: its long side %s" % [layout.id, index, rect.size])
 	for layout in _layouts(CORRIDORS):
 		check(layout.islands.size() >= 1 and layout.islands.size() <= 2, "R-56 %s: 1-2 islands: %d" % [layout.id, layout.islands.size()])
 		for index in layout.islands.size():
