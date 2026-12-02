@@ -354,6 +354,21 @@ func test_the_purchase_before_the_climb_is_kept_apart() -> bool:
 	await physics_frames(2)
 	tier = _log.snapshot().get("tier", {})
 	check_eq(tier.get("climb", {}), {"bought": "none", "price": 0, "scrap_before": 10}, "nothing bought, and the scrap there was")
+	# Rules §8в.16в: two purchases - one record, "hp+module", the prices summed.
+	Tuning.add_modifier(SOURCE, &"meta/purchases", Tuning.Op.SET, 2.0)
+	await _build(100)
+	check(_director.buy_hp(), "the health")
+	check(_director.buy_module(), "and the module")
+	id = _director.offered_module()
+	for index in _drum.drum.chamber_count():
+		if _drum.can_install(index, id):
+			_director.install_carried(id, index)
+			break
+	await physics_frames(3)
+	tier = _log.snapshot().get("tier", {})
+	check_eq(tier.get("climb", {}), {"bought": "hp+module", "price": 65, "scrap_before": 100}, "§8в.16в both in one record")
+	summary = PlaytestExport.summary(_log.snapshot()).get("tier", {})
+	check_eq(summary["climb"].get("module", ""), String(id), "the climb's module")
 	return true
 
 

@@ -81,6 +81,10 @@ const DEFAULT_SCENES: Dictionary[StringName, PackedScene] = {
 	LevelTable.KAMIKAZE: preload("res://enemies/kamikaze.tscn"),
 }
 const PICKUP_SCENE := preload("res://pickups/module_pickup.tscn")
+## The two things before the climb (rules §8а.14а), by the knob of their price.
+const CLIMB_MODULE := &"module"
+const CLIMB_HP := &"hp"
+const CLIMB_THINGS: Dictionary[StringName, StringName] = {&"meta/module_price": CLIMB_MODULE, &"meta/hp_price": CLIMB_HP}
 ## Rules §8а.9: a thing of a choice stands this far ahead of the hero, the
 ## things of one choice this far apart.
 const REWARD_AHEAD := 2.2
@@ -182,6 +186,8 @@ var _pickups: Array[ModulePickup] = []
 ## The module the install screen is about; null outside State.INSTALL.
 var _offered: ModulePickup
 var _state_before_install: State = State.FIGHT
+## What this run bought before the climb (rules §8в.16в: `meta/purchases` of the two).
+var _climb_bought: Array[StringName] = []
 ## The things of the room's choice (rules §8а.9).
 var _rewards: Array[RewardPickup] = []
 ## Task 8 (rules §8б.13): the upgrades lying in the room, the one whose choice is
@@ -279,6 +285,7 @@ func begin(run_seed: int, start_level: int = 0) -> void:
 		run.path = TierPlan.PATHS[first.randi_range(0, TierPlan.PATHS.size() - 1)]
 	elapsed = 0.0
 	_killer = ""
+	_climb_bought.clear()
 	if _drum != null:
 		_drum.setup(run.rng(STREAM_DRUM))
 	if run.tier != null and TierPlan.tuned(&"run/start_at_boss") >= 0.5:
@@ -291,11 +298,16 @@ func begin(run_seed: int, start_level: int = 0) -> void:
 		# Rules §8а.14а: before the first room, the screen «Перед подъёмом».
 		if _waves != null:
 			_waves.stop()
-		_set_state(State.PREPARE)
-		get_tree().paused = true
-		before_climb_offered.emit(MetaStore.scrap(), _price(&"meta/module_price"), _price(&"meta/hp_price"))
+		_offer_climb()
 		return
 	_start_room(true)
+
+
+## The screen before the climb (again, after a purchase that left one, §8в.16в).
+func _offer_climb() -> void:
+	_set_state(State.PREPARE)
+	get_tree().paused = true
+	before_climb_offered.emit(MetaStore.scrap(), _price(&"meta/module_price"), _price(&"meta/hp_price"))
 
 
 ## The number of the boss's room in the run's tier (its last).
@@ -325,8 +337,10 @@ func buy_module() -> bool:
 	if id == ModuleDb.NONE:
 		return false
 	MetaStore.add_scrap(-price)
-	climb_bought.emit(&"module", price, before)
-	# Its install screen before the first room: the room starts once it is answered.
+	_climb_bought.append(CLIMB_MODULE)
+	climb_bought.emit(CLIMB_MODULE, price, before)
+	# Its install screen before the first room: once it is answered, the screen
+	# again with a purchase left (§8в.16в), else the first room.
 	run.carried = [id] as Array[StringName]
 	# Rules §8в.16в: with `drum/unseal_bought` 0 it opens no cursed chamber.
 	_drum.note_bought(id)
@@ -343,23 +357,49 @@ func buy_hp() -> bool:
 	MetaStore.add_scrap(-price)
 	run.max_hp += TierRewards.tuned(&"meta/hp_bonus")
 	_apply_reward_modifiers()
-	climb_bought.emit(&"hp", price, before)
-	_after_shop()
+	_climb_bought.append(CLIMB_HP)
+	climb_bought.emit(CLIMB_HP, price, before)
+	_after_purchase()
 	return true
 
 
-## Buys nothing: the climb begins.
+## «Начать»: the climb begins (with nothing bought, climb_bought(none)).
 func skip_shop() -> bool:
 	if state != State.PREPARE:
 		return false
-	climb_bought.emit(&"none", 0, MetaStore.scrap())
+	if _climb_bought.is_empty():
+		climb_bought.emit(&"none", 0, MetaStore.scrap())
 	_after_shop()
 	return true
 
 
-## True on the screen before the climb with the scrap for the price of `key`.
+## Rules §8в.16в: purchases left before the climb this run (`meta/purchases`, each thing once).
+func climb_purchases_left() -> int:
+	return maxi(maxi(roundi(TierRewards.tuned(&"meta/purchases")), 0) - _climb_bought.size(), 0)
+
+
+## What this run bought before the climb, in order: &"module", &"hp".
+func climb_bought_items() -> Array[StringName]:
+	return _climb_bought.duplicate()
+
+
+## True on the screen before the climb with the scrap for the price of `key`,
+## a purchase left and that thing not bought yet.
 func _can_buy(key: StringName) -> bool:
-	return state == State.PREPARE and MetaStore.scrap() >= _price(key)
+	return state == State.PREPARE and _buyable(key)
+
+
+## A purchase left, the thing of `key` not bought yet, the scrap for it.
+func _buyable(key: StringName) -> bool:
+	return climb_purchases_left() > 0 and not _climb_bought.has(CLIMB_THINGS[key]) and MetaStore.scrap() >= _price(key)
+
+
+## After a purchase: the screen again while another can be bought, else the climb.
+func _after_purchase() -> void:
+	if _buyable(&"meta/module_price") and has_drum() or _buyable(&"meta/hp_price"):
+		_offer_climb()
+		return
+	_after_shop()
 
 
 func _price(key: StringName) -> int:
@@ -785,7 +825,7 @@ func _offer_install(back_to: State) -> void:
 	if run.carried.is_empty() or not has_drum():
 		run.carried.clear()
 		if back_to == State.PREPARE:
-			_after_shop()
+			_after_purchase()
 		return
 	_state_before_install = back_to
 	_set_state(State.INSTALL)
@@ -1599,8 +1639,9 @@ func _resolve_offered(action: StringName, chamber: int) -> void:
 func _end_install() -> void:
 	_offered = null
 	if _state_before_install == State.PREPARE:
-		# The module bought before the climb is answered: the climb begins.
-		_after_shop()
+		# The module bought before the climb is answered: the screen again with a
+		# purchase left (§8в.16в), else the climb begins.
+		_after_purchase()
 		return
 	get_tree().paused = false
 	_set_state(_state_before_install)

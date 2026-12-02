@@ -135,8 +135,11 @@ func test_the_kamikaze_blows_within_its_radius() -> bool:
 	var far := _enemy(CREEP_SCENE, Vector3(-6.0, 0.0, -2.0))
 	await physics_frames(3)
 	check(kamikaze.is_lit(), "§7 the hero within 2.5 m: lit")
+	var lit_at := kamikaze.global_position
 	await seconds(1.0)
 	check(is_instance_valid(kamikaze) and kamikaze.is_lit(), "1.0 s: still burning")
+	if is_instance_valid(kamikaze):
+		check(Enemy.flat(kamikaze.global_position).distance_to(Enemy.flat(lit_at)) < 0.15, "§8в.15 lit, it stands (its ring readable)")
 	await seconds(0.3)
 	check(not is_instance_valid(kamikaze) or kamikaze.health.is_dead(), "§7 1.2 s: the blast, it is gone")
 	check_near(_damage_taken(), 30.0, "§7 30 to the hero")
@@ -170,6 +173,22 @@ func test_any_damage_lights_it_and_a_knocked_one_blows_where_the_fuse_ends() -> 
 	await physics_frames(2)
 	check(not is_instance_valid(other) or other.health.is_dead(), "killed lit")
 	check_near(neighbour.health.max_hp - neighbour.health.hp, 30.0, "§7 the blast at once")
+	_end()
+	return true
+
+
+## §8в.15 (31fef61): lit from afar by a blow, it stands - it walks at the hero no more.
+func test_lit_from_afar_it_stands() -> bool:
+	_begin(Vector3(0.0, 0.0, 6.0))
+	var kamikaze := _enemy(KAMIKAZE_SCENE, Vector3(0.0, 0.0, 0.0), _player) as Kamikaze
+	await seconds(0.3)
+	check(not kamikaze.is_lit() and kamikaze.global_position.z > 0.5, "control: it walks at the hero")
+	kamikaze.hurtbox.take_hit(PlayerDamage.hit(5.0, HitInfo.KIND_MELEE, _player, Vector3.ZERO, 0.0))
+	var lit_at := kamikaze.global_position
+	await seconds(0.8)
+	check(kamikaze.is_lit(), "lit by the blow")
+	check(Enemy.flat(kamikaze.global_position).distance_to(Enemy.flat(lit_at)) < 0.15, "lit, it stands")
+	await seconds(0.6)
 	_end()
 	return true
 

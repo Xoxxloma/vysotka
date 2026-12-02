@@ -1325,7 +1325,15 @@ func _on_module_picked(module_id: StringName) -> void:
 func _on_climb_bought(what: StringName, price: int, scrap_before: int) -> void:
 	if _tier.is_empty():
 		_tier = _new_tier()
-	_tier["climb"] = {"bought": String(what), "price": price, "scrap_before": scrap_before}
+	var climb: Dictionary = _tier.get("climb", {})
+	var before := String(climb.get("bought", ""))
+	if before != "" and before != "none" and what != &"none":
+		# Rules §8в.16в (`meta/purchases` 2): the second purchase joins the first:
+		# "module+hp", the prices summed, the scrap before the first.
+		climb["bought"] = before + "+" + String(what)
+		climb["price"] = int(climb.get("price", 0)) + price
+	else:
+		_tier["climb"] = {"bought": String(what), "price": price, "scrap_before": scrap_before}
 	_climb_pending = what == &"module"
 
 

@@ -49,6 +49,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"meta/module_price": 40.0,
 	&"meta/hp_price": 25.0,
 	&"meta/hp_bonus": 25.0,
+	## Rules §8в.16в: how many of the two a run may buy (each once): 1 as §8а.14а;
+	## with 2 the screen stays open after the first while scrap and a purchase are left.
+	&"meta/purchases": 1.0,
 	## Rules §8а.6: scrap on the stairs, the numbers of the rewards in the vents.
 	&"path/stairs_scrap": 1.5,
 	&"path/vent_rewards": 0.7,

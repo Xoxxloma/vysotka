@@ -451,6 +451,60 @@ func test_a_module_bought_before_the_climb_goes_in_as_an_elites_does() -> bool:
 	return true
 
 
+## Rules §8в.16в: `meta/purchases` 2 - both things a run, each once; the screen
+## again after the first while another can be bought; «Начать» always.
+func test_two_purchases_before_the_climb() -> bool:
+	Tuning.add_modifier(SOURCE, &"meta/purchases", Tuning.Op.SET, 2.0)
+	await _build_shop(100)
+	check(_director.buy_hp(), "+25 for 25")
+	check_eq(_director.state, RunDirector.State.PREPARE, "§8в.16в another left: the screen again")
+	check(tree.paused, "still standing")
+	check_eq(_climbs.size(), 2, "offered again")
+	if _climbs.size() == 2:
+		check_eq(_climbs[1], [75, 40, 25], "with the scrap left")
+	check_eq(_director.climb_purchases_left(), 1, "one left")
+	check(not _director.buy_hp(), "the health once")
+	check(_director.buy_module(), "the module too")
+	check_eq(_director.state, RunDirector.State.INSTALL, "its install screen")
+	var id: StringName = _offers[-1][0] if not _offers.is_empty() else ModuleDb.NONE
+	var chamber := -1
+	for index in _drum.drum.chamber_count():
+		if _drum.can_install(index, id):
+			chamber = index
+			break
+	check(_director.install_carried(id, chamber), "put in")
+	check_eq(_director.state, RunDirector.State.FIGHT, "both bought: the climb begins")
+	check_eq(MetaStore.scrap(), 35, "100 - 25 - 40")
+	check_eq(_bought, [[&"hp", 25, 100], [&"module", 40, 75]], "climb_bought twice, no «none»")
+	check_eq(_director.climb_bought_items(), [&"hp", &"module"] as Array[StringName], "in order")
+	return true
+
+
+## §8в.16в: the scrap short of the other thing after the first - the climb at once;
+## the module first, then «Начать» with scrap left - no «none» for it.
+func test_the_screen_closes_when_nothing_more_can_be_bought() -> bool:
+	Tuning.add_modifier(SOURCE, &"meta/purchases", Tuning.Op.SET, 2.0)
+	await _build_shop(30)
+	check(_director.buy_hp(), "+25 for 25")
+	check_eq(_director.state, RunDirector.State.FIGHT, "5 left, the module 40: the climb at once")
+	MetaStore.add_scrap(-MetaStore.scrap() + 100)
+	_bought = []
+	_director.begin(6020)
+	await physics_frames(2)
+	check_eq(_director.climb_purchases_left(), 2, "a new run: both again")
+	check(_director.buy_module(), "the module")
+	var id: StringName = _offers[-1][0] if not _offers.is_empty() else ModuleDb.NONE
+	for index in _drum.drum.chamber_count():
+		if _drum.can_install(index, id):
+			_director.install_carried(id, index)
+			break
+	check_eq(_director.state, RunDirector.State.PREPARE, "answered: the screen again (60 left, the health 25)")
+	check(_director.skip_shop(), "«Начать»")
+	check_eq(_director.state, RunDirector.State.FIGHT, "the climb")
+	check_eq(_bought, [[&"module", 40, 100]], "no «none» after a purchase")
+	return true
+
+
 func test_the_screen_before_the_climb_greys_what_the_scrap_does_not_reach() -> bool:
 	await _build()
 	var screen := BeforeClimbScreen.new()
@@ -479,4 +533,17 @@ func test_the_screen_before_the_climb_greys_what_the_scrap_does_not_reach() -> b
 	check(screen.visible, "control: open again on a new run")
 	_director.skip_shop()
 	check(not screen.visible, "closed when the director leaves the screen's state")
+	# §8в.16в: two purchases - the bought one greyed, «Начать подъём», the keys say two.
+	Tuning.add_modifier(SOURCE, &"meta/purchases", Tuning.Op.SET, 2.0)
+	MetaStore.add_scrap(100)
+	_director.begin(6012)
+	await physics_frames(1)
+	check(screen.get_text().contains("покупок за забег: 2"), "the keys: two a run")
+	check(screen.buy_hp(), "the health")
+	check(screen.visible, "§8в.16в open after it")
+	check(screen.hp_button().disabled and screen.hp_button().text.contains("куплено"), "bought: grey, «куплено»")
+	check(not screen.module_button().disabled, "the module still")
+	check_eq(screen.nothing_button().text, BeforeClimbScreen.START_TEXT, "«Начать подъём»")
+	check(screen.skip(), "started")
+	check(not screen.visible, "closed")
 	return true

@@ -13,8 +13,12 @@ const SCRAP_TEXT := "Лом: %d"
 const MODULE_TEXT := "Стартовый модуль в барабан — %d лома"
 const HP_TEXT := "+%d к здоровью на этот забег — %d лома"
 const NOTHING_TEXT := "Ничего не брать"
+## Rules §8в.16в: after a purchase, with another left, the third button starts the climb.
+const START_TEXT := "Начать подъём"
 const SHORT_TEXT := " (не хватает)"
+const BOUGHT_TEXT := " — куплено"
 const KEYS_TEXT := "1, 2, 3 — выбор  ·  покупка одна за забег"
+const KEYS_MANY_TEXT := "1, 2, 3 — выбор  ·  покупок за забег: %d"
 const BUTTON_SIZE := Vector2(560.0, 56.0)
 
 var _director: Node
@@ -22,6 +26,7 @@ var _scrap: Label
 var _module: Button
 var _hp: Button
 var _nothing: Button
+var _keys: Label
 
 
 func _ready() -> void:
@@ -64,14 +69,19 @@ func bind(director: Node) -> void:
 		director.connect(&"state_changed", _on_director_state_changed)
 
 
-## Shows the screen: `scrap` of the meta file, the two prices.
+## Shows the screen: `scrap` of the meta file, the two prices; what the run
+## bought already (`meta/purchases` 2, §8в.16в) stands greyed as bought.
 func open(scrap: int, module_price: int, hp_price: int) -> void:
 	_scrap.text = SCRAP_TEXT % scrap
 	var bonus := roundi(TierRewards.tuned(&"meta/hp_bonus"))
-	_module.text = MODULE_TEXT % module_price + (SHORT_TEXT if scrap < module_price else "")
-	_module.disabled = scrap < module_price
-	_hp.text = HP_TEXT % [bonus, hp_price] + (SHORT_TEXT if scrap < hp_price else "")
-	_hp.disabled = scrap < hp_price
+	var bought: Array = _director.call(&"climb_bought_items") if is_instance_valid(_director) and _director.has_method(&"climb_bought_items") else []
+	_module.text = MODULE_TEXT % module_price + _note(scrap < module_price, bought.has(&"module"))
+	_module.disabled = scrap < module_price or bought.has(&"module")
+	_hp.text = HP_TEXT % [bonus, hp_price] + _note(scrap < hp_price, bought.has(&"hp"))
+	_hp.disabled = scrap < hp_price or bought.has(&"hp")
+	_nothing.text = START_TEXT if not bought.is_empty() else NOTHING_TEXT
+	var purchases := maxi(roundi(TierRewards.tuned(&"meta/purchases")), 1)
+	_keys.text = KEYS_TEXT if purchases <= 1 else KEYS_MANY_TEXT % purchases
 	visible = true
 	(_nothing if _module.disabled and _hp.disabled else (_module if not _module.disabled else _hp)).grab_focus()
 
@@ -125,8 +135,16 @@ func _answer(method: StringName, button: Button) -> bool:
 	var answer: Variant = _director.call(method)
 	if answer is bool and not answer:
 		return false
-	visible = false
+	# A purchase with another left (§8в.16в): the director offered the screen again.
+	if _director.get(&"state") != RunDirector.State.PREPARE:
+		visible = false
 	return true
+
+
+func _note(short: bool, bought: bool) -> String:
+	if bought:
+		return BOUGHT_TEXT
+	return SHORT_TEXT if short else ""
 
 
 func _build_ui() -> void:
@@ -166,9 +184,10 @@ func _build_ui() -> void:
 	_nothing.text = NOTHING_TEXT
 	_nothing.pressed.connect(skip)
 	column.add_child(_nothing)
-	var keys := UiStyle.label(KEYS_TEXT, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
-	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(keys)
+	_keys = UiStyle.label(KEYS_TEXT, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	_keys.name = "Keys"
+	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(_keys)
 
 
 func _button(button_name: String) -> Button:
