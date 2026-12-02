@@ -612,6 +612,12 @@ func test_the_three_phases() -> bool:
 	check_eq(phases, [2] as Array[int], "§7а.5 after the concierge's turn phase 2")
 	check(turns.size() == 3 and turns[0][0] == Boss.COOK and is_equal_approx(float(turns[0][1]), 30.0), "§7а.11 each turn tells what she took: %s" % [turns])
 	await _run(0.5)
+	# §8в.16г: phase 3 no sooner than the end of the first turn of phase 2.
+	var waited_turn := 0.0
+	while (boss._phase2_turns < 1 or boss.is_glitching()) and waited_turn < 8.0:
+		await _run(0.1)
+		waited_turn += 0.1
+	check(boss.phase == 2 and boss._phase2_turns >= 1, "control: the second turn of phase 2")
 	_hit(boss, boss.health.max_hp * 0.7)
 	check(boss.phase == 3 and boss.is_glitching(), "§7а.5 below 35 %% phase 3 and a change: %d" % boss.phase)
 	check_near(boss.glitch_left(), boss.tune(&"boss/glitch_sec_3"), "its glitch, shorter", 0.05)
@@ -631,10 +637,14 @@ func test_the_three_phases() -> bool:
 	check(boss.switch_left() >= 10.0 - 0.5 and boss.switch_left() <= 12.0, "§7а.5 phase 3 every 10-12 s: %.1f" % boss.switch_left())
 	check_eq(phases, [2, 3] as Array[int], "each phase told once")
 	_end()
-	# In phase 1 even 35 % only ends the turn early: phase 3 comes after the
-	# concierge's turn, at once (phase 2 skipped) when her health is below 35 %.
+	# In phase 1 even 35 % only ends the turn early; after the concierge's turn
+	# phase 2 all the same, and phase 3 at the end of its first turn (rules
+	# §8в.16г: the bot at 3000 had phase 1 end below 35 % and phase 2 gone).
 	var early := await _begin()
 	Tuning.add_modifier(SOURCE, &"boss/switch_sec_1", Tuning.Op.SET, 3.0)
+	Tuning.add_modifier(SOURCE, &"boss/switch_sec_2", Tuning.Op.SET, 3.0)
+	var seen: Array[int] = []
+	early.phase_changed.connect(func(p: int) -> void: seen.append(p))
 	early.become(Boss.COOK)
 	_hit(early, early.health.max_hp * 0.7)
 	check(early.phase == 1 and early.is_glitching(), "§7а.5 in phase 1 35 %% is an early change: phase %d" % early.phase)
@@ -643,7 +653,13 @@ func test_the_three_phases() -> bool:
 	await _run(3.2)
 	check(early.persona == Boss.CONCIERGE and early.phase == 1, "§7а.5 the concierge's turn still: %s, %d" % [early.persona, early.phase])
 	await _run(3.2)
-	check_eq(early.phase, 3, "§7а.5 after her turn phase 3 at once, phase 2 skipped")
+	check_eq(early.phase, 2, "§8в.16г after her turn phase 2, though below 35 %")
+	_hit(early, early.health.max_hp * 0.05)
+	await _run(0.3)
+	check_eq(early.phase, 2, "§8в.16г a blow in the first turn of phase 2: phase 3 waits")
+	await _run(3.2)
+	check_eq(early.phase, 3, "§8в.16г phase 3 at the end of the first turn of phase 2")
+	check_eq(seen, [2, 3] as Array[int], "every phase seen, each told once")
 	_end()
 	return true
 

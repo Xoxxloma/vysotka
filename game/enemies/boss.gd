@@ -12,9 +12,10 @@
 ## of `boss/switch_sec_1`, strictly the cook, the cleaner, the concierge; at
 ## `boss/phase_1_early` and at `boss/phase_3_from` of her health the turn ends
 ## early (the next in order, the timer set back). Phase 1 is over with the
-## concierge's turn: phase 3 then if her health is below `boss/phase_3_from`,
-## else phase 2 - the next persona either of the other two, a turn of
-## `boss/switch_sec_2` - and phase 3 at `boss/phase_3_from`. Phase 3: a turn of
+## concierge's turn: phase 2 - the next persona either of the other two, a turn
+## of `boss/switch_sec_2` - and phase 3 at `boss/phase_3_from`, but no sooner
+## than the end of the first turn of phase 2 (rules §8в.16г: with the loop a
+## turn takes up to 1300, and phase 2 was gone). Phase 3: a turn of
 ## `boss/switch_sec_3_min`-`_max`, her first blow `boss/after_change_3` after a
 ## change at the soonest. Before a change, the violet glitch of psychosis, on
 ## her body alone: for `boss/glitch_sec_<phase>` she is stunned and takes
@@ -360,6 +361,8 @@ var phase: int = 1
 ## cut this turn's timer; what she took in this turn.
 var _early_done: bool = false
 var _early_low_done: bool = false
+## Rules §8в.16г: the turns of phase 2 over (phase 3 waits for the first).
+var _phase2_turns: int = 0
 var _stun_cut_done: bool = false
 var _turn_damage: float = 0.0
 var _glitch_len: float = ANIM_SEC
@@ -626,7 +629,8 @@ func _on_hit_taken(hit: HitInfo) -> void:
 		if crossed and state != State.GLITCH:
 			_glitch(REASON_HEALTH)
 		return
-	if phase == 2 and share <= tune(&"boss/phase_3_from"):
+	# §8в.16г: below 35 % in the first turn of phase 2 phase 3 waits for its end.
+	if phase == 2 and share <= tune(&"boss/phase_3_from") and _phase2_turns >= 1:
 		_enter_phase(3)
 		if state != State.GLITCH:
 			_glitch(REASON_HEALTH)
@@ -754,11 +758,16 @@ func _glitch(reason: StringName, to: StringName = &"") -> void:
 	_charges_left = 0
 	if state == State.CHARGE:
 		collision_mask |= Layers.ENEMY_BODY | Layers.PLAYER_BODY
-	# §7а.5: the change after the concierge's turn ends phase 1 - into phase 3
-	# at once if her health is below its threshold by then, else phase 2.
+	# §7а.5: the change after the concierge's turn ends phase 1 - into phase 2,
+	# whatever her health (§8в.16г); a change in phase 2 ends one of its turns,
+	# and phase 3 comes with it once her health is below its threshold.
 	if phase == 1 and persona == ORDER[-1]:
+		_enter_phase(2)
+	elif phase == 2:
+		_phase2_turns += 1
 		var share := health.hp / maxf(health.max_hp, 1.0) if health != null else 1.0
-		_enter_phase(3 if share <= tune(&"boss/phase_3_from") else 2)
+		if share <= tune(&"boss/phase_3_from"):
+			_enter_phase(3)
 	_glitch_reason = reason
 	attack = &""
 	stop()

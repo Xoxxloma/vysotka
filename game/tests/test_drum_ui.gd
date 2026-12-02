@@ -521,7 +521,8 @@ func test_blind_overlay_darkens_for_the_asked_time() -> bool:
 	Events.blind_requested.emit(1.0)
 	check(overlay.visible, "the screen goes dark")
 	check(overlay.is_blind(), "blind")
-	check(overlay.color.a > 0.9 and overlay.color.get_luminance() < 0.05, "dark and nearly opaque: %s" % overlay.color)
+	# Rules §8в.16г: 0.85 dark (`glitch/blind_alpha`), no more near black - the hero shows through.
+	check(is_equal_approx(overlay.color.a, Tuning.f(BlindOverlay.ALPHA_KEY, 0.85)) and overlay.color.get_luminance() < 0.05, "dark, at glitch/blind_alpha: %s" % overlay.color)
 	var viewport_size := overlay.get_viewport_rect().size
 	check_near(overlay.size.x, viewport_size.x, "the dark covers the whole width", 1.0)
 	check_near(overlay.size.y, viewport_size.y, "and the whole height", 1.0)

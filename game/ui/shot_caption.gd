@@ -12,6 +12,14 @@ const SHOW_SEC := 1.0
 const FONT_SIZE := 64
 ## The line is centred on this share of the height: above the hero, not on him.
 const HEIGHT_SHARE := 0.3
+## Rules §8в.16г (the eye's pass): the line never lies on the boss's name -
+## while she is on the screen, the first of these heights KEEP_OFF away from
+## her name and from the hero (down first: the hero is mostly low).
+const PLACES: Array[float] = [HEIGHT_SHARE, 0.5, 0.72, 0.15]
+const LOW_SHARE := 0.72
+const KEEP_OFF := 0.12
+const BOSS_WORD := ^"Word"
+const HERO_GROUP := &"player"
 
 ## A module is the hero's teal, a glitch violet, a misfire and a skip grey,
 ## the caption of an elite gold, a note of the run white (art bible, section 2).
@@ -28,6 +36,7 @@ const COLOR_BY_KIND: Dictionary[StringName, Color] = {
 var _label: Label
 var _left: float = 0.0
 var _kind: StringName = &""
+var _share: float = HEIGHT_SHARE
 
 
 func _init() -> void:
@@ -53,6 +62,61 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	# Hit-stop slows the game, not the second a line is shown for.
 	advance(delta / Engine.time_scale if Engine.time_scale > 0.0 else delta)
+	if is_showing():
+		_keep_off_the_boss()
+
+
+## The share of the height the line is centred on now.
+func height_share() -> float:
+	return _share
+
+
+## Where the boss's name is on the screen: a share of the height, -1 when no
+## boss's name is on it.
+func boss_name_share() -> float:
+	if not is_inside_tree():
+		return -1.0
+	var camera := get_viewport().get_camera_3d() if get_viewport() != null else null
+	if camera == null:
+		return -1.0
+	var screen := get_viewport().get_visible_rect().size
+	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+		if not (node is Boss) or node.is_queued_for_deletion():
+			continue
+		var word := (node as Node3D).get_node_or_null(BOSS_WORD) as Node3D
+		var at := word.global_position if word != null else (node as Node3D).global_position
+		if camera.is_position_behind(at):
+			continue
+		var on := camera.unproject_position(at)
+		if on.x >= 0.0 and on.y >= 0.0 and on.x <= screen.x and on.y <= screen.y and screen.y > 0.0:
+			return on.y / screen.y
+	return -1.0
+
+
+## Where the hero is on the screen: a share of the height, -1 when he is not seen.
+func hero_share() -> float:
+	if not is_inside_tree():
+		return -1.0
+	var camera := get_viewport().get_camera_3d() if get_viewport() != null else null
+	var hero := get_tree().get_first_node_in_group(HERO_GROUP) as Node3D
+	if camera == null or hero == null or camera.is_position_behind(hero.global_position):
+		return -1.0
+	var screen := get_viewport().get_visible_rect().size
+	return camera.unproject_position(hero.global_position + Vector3.UP * 0.9).y / screen.y if screen.y > 0.0 else -1.0
+
+
+func _keep_off_the_boss() -> void:
+	var name_share := boss_name_share()
+	var share := HEIGHT_SHARE
+	if name_share >= 0.0:
+		var hero := hero_share()
+		for place in PLACES:
+			if absf(place - name_share) >= KEEP_OFF and (hero < 0.0 or absf(place - hero) >= KEEP_OFF):
+				share = place
+				break
+	if not is_equal_approx(share, _share):
+		_share = share
+		_layout()
 
 
 ## Shows `text` for `seconds` (SHOW_SEC unless told) in the colour of `kind`
@@ -65,6 +129,7 @@ func show_caption(text: String, kind: StringName, seconds: float = SHOW_SEC) -> 
 	_label.text = text
 	_label.add_theme_color_override(&"font_color", color_of(kind))
 	_label.visible = true
+	_keep_off_the_boss()
 
 
 ## Moves the timer by `delta` seconds.
@@ -106,5 +171,5 @@ func _layout() -> void:
 		return
 	# A band across the whole width, centred on HEIGHT_SHARE of the height.
 	var band := size.y * 0.2
-	_label.position = Vector2(0.0, size.y * HEIGHT_SHARE - band / 2.0)
+	_label.position = Vector2(0.0, size.y * _share - band / 2.0)
 	_label.size = Vector2(size.x, band)

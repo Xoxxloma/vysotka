@@ -51,7 +51,11 @@ const FILL_ALPHA := 0.5
 const BURST_EVERY: Array[Vector2] = [Vector2.ZERO, Vector2(2.5, 4.5), Vector2(1.0, 2.2)]
 const BURST_SEC: Array[Vector2] = [Vector2.ZERO, Vector2(0.12, 0.2), Vector2(0.2, 0.35)]
 const BURST_STRIPES: Array[Vector2i] = [Vector2i.ZERO, Vector2i(2, 3), Vector2i(4, 6)]
-const STRIPE_HEIGHT: Array[float] = [0.0, 10.0, 26.0]
+## Rules §8в.16г (the eye's pass): at 70+ the stripes half as thick as they
+## were (26 px); in the boss's room the glitches at BOSS_ROOM_SCALE - they ran
+## across her.
+const STRIPE_HEIGHT: Array[float] = [0.0, 10.0, 13.0]
+const BOSS_ROOM_SCALE := 0.5
 const STRIPE_ALPHA: Array[float] = [0.0, 0.35, 0.5]
 const JITTER_PX: Array[float] = [0.0, 3.0, 8.0]
 const STRIPES_MAX := 8
@@ -265,21 +269,37 @@ func _on_psychosis_changed(total: float, _base: float, _accumulated: float) -> v
 	breakdown_started.emit()
 
 
+## The glitches' strength now: `psychosis/screen_glitch`, times BOSS_ROOM_SCALE
+## while the boss is in the room (§8в.16г).
+func strength() -> float:
+	var knob := maxf(tune(&"psychosis/screen_glitch"), 0.0)
+	return knob * BOSS_ROOM_SCALE if _boss_here() else knob
+
+
+func _boss_here() -> bool:
+	if not is_inside_tree():
+		return false
+	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+		if node is Boss and not node.is_queued_for_deletion():
+			return true
+	return false
+
+
 func _glitch_screen(delta: float) -> void:
 	var level := glitch_level()
-	var strength := maxf(tune(&"psychosis/screen_glitch"), 0.0)
+	var power := strength()
 	if _burst_left > 0.0:
 		_burst_left -= delta
 		if _burst_left <= 0.0:
 			_end_burst()
 		else:
-			_tremble(Vector2(_look_rng.randf_range(-1.0, 1.0), _look_rng.randf_range(-1.0, 1.0)) * JITTER_PX[_burst_level] * strength)
+			_tremble(Vector2(_look_rng.randf_range(-1.0, 1.0), _look_rng.randf_range(-1.0, 1.0)) * JITTER_PX[_burst_level] * power)
 		return
-	if level <= 0 or strength <= 0.0:
+	if level <= 0 or power <= 0.0:
 		_burst_wait = 0.0
 		return
 	if _burst_wait <= 0.0:
-		_burst_wait = _look_rng.randf_range(BURST_EVERY[level].x, BURST_EVERY[level].y) / strength
+		_burst_wait = _look_rng.randf_range(BURST_EVERY[level].x, BURST_EVERY[level].y) / power
 	_burst_wait -= delta
 	if _burst_wait <= 0.0:
 		_start_burst(level)
@@ -290,7 +310,7 @@ func _start_burst(level: int) -> void:
 	if level <= 0:
 		_end_burst()
 		return
-	var strength := maxf(tune(&"psychosis/screen_glitch"), 0.0)
+	var power := strength()
 	_burst_level = level
 	_burst_left = _look_rng.randf_range(BURST_SEC[level].x, BURST_SEC[level].y)
 	var screen := _layer.get_viewport().get_visible_rect().size if _layer.get_viewport() != null else Vector2(1600.0, 900.0)
@@ -305,7 +325,7 @@ func _start_burst(level: int) -> void:
 		stripe.position = Vector2(shift, _look_rng.randf_range(0.0, screen.y - height))
 		stripe.size = Vector2(screen.x, height)
 		var hue := Palette.GLITCH if _look_rng.randf() < 0.6 else Palette.GLITCH_PALE
-		stripe.color = Color(hue, clampf(STRIPE_ALPHA[level] * strength, 0.0, 1.0))
+		stripe.color = Color(hue, clampf(STRIPE_ALPHA[level] * power, 0.0, 1.0))
 
 
 func _end_burst() -> void:
