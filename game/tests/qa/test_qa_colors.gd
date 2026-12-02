@@ -796,10 +796,35 @@ func owner_of(node: Node) -> StringName:
 				return &"hud"
 			if walker == overlay:
 				return &"screens"
+		# Rules 8g.18-19 (task 12): a red beacon lamp at a hazard (a switchboard, a
+		# pipe, a cylinder, a pit) is danger's; one away from every hazard is the
+		# world's, and red there is wrong.
+		if arena != null and String(walker.name).begins_with("Beacon") and arena.is_ancestor_of(walker) and walker is Node3D and _at_a_hazard(walker as Node3D):
+			return &"danger"
 		if walker == arena:
 			return &"world"
 		walker = walker.get_parent()
 	return &"scene"
+
+
+## `node` stands within 2 m of a hazard of the room: an EnvTarget, a drop or a hatch.
+func _at_a_hazard(node: Node3D) -> bool:
+	var at := Vector2(node.global_position.x, node.global_position.z)
+	for target in arena.find_children("*", "", true, false):
+		if target is EnvTarget and not target.is_queued_for_deletion():
+			var there := (target as Node3D).global_position
+			if at.distance_to(Vector2(there.x, there.z)) <= 2.0:
+				return true
+	if arena.layout != null:
+		var local := arena.to_local(node.global_position)
+		var point := Vector2(local.x, local.z)
+		for key: String in ["drops", "hatches"]:
+			var rects: Variant = arena.layout.get(key)
+			if rects is Array:
+				for rect: Rect2 in rects:
+					if rect.grow(2.0).has_point(point):
+						return true
+	return false
 
 
 ## The hero seen through the crowd (c910382): his silhouette is his own teal.
