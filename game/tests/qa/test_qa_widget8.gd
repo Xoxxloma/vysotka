@@ -12,7 +12,7 @@
 ## «ЗАСЛОН». Until the code holds `func frame_of`, PENDING.
 extends "res://tests/qa/qa_base.gd"
 
-const META_PATH := "user://qa_meta_widget8.cfg"
+var META_PATH: String = qa_meta_path("widget8")
 const QUIET := {
 	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 3.0,
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,

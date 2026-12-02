@@ -15,7 +15,7 @@
 ## `meta/module_price`, PENDING.
 extends "res://tests/qa/qa_base.gd"
 
-const META_PATH := "user://qa_meta_test.cfg"
+var META_PATH: String = qa_meta_path("test")
 const QUIET := {
 	&"run/structure": 1.0, &"player/max_hp": 1000.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
 	&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"drum/preset": 3.0,

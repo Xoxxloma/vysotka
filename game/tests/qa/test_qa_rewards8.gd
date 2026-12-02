@@ -16,7 +16,7 @@
 ## until the code holds `reward/scrap_skirmish`, PENDING.
 extends "res://tests/qa/qa_base.gd"
 
-const META_PATH := "user://qa_meta_rewards8.cfg"
+var META_PATH: String = qa_meta_path("rewards8")
 ## Rules 8b.17.
 const SCRAP := {&"skirmish": 5, &"fight": 10, &"horde": 15, &"elite": 20}
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]

@@ -21,7 +21,7 @@
 ## `func draw_offer`, PENDING.
 extends "res://tests/qa/qa_base.gd"
 
-const META_PATH := "user://qa_meta_augments.cfg"
+var META_PATH: String = qa_meta_path("augments")
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
 const ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst"]
 const PASSIVES: Array[StringName] = [&"kinetic", &"nozzle", &"chapaev", &"utilizer", &"neverov_break", &"counter", &"screen", &"five_year"]

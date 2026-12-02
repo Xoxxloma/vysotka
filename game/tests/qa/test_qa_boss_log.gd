@@ -13,7 +13,7 @@
 ## to 30 % for phase 3 and fells her.
 extends "res://tests/qa/qa_base.gd"
 
-const META_PATH := "user://qa_meta_boss_log.cfg"
+var META_PATH: String = qa_meta_path("boss_log")
 const FIGHT := {
 	&"run/structure": 1.0, &"run/start_at_boss": 1.0, &"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0,
 	&"creep/damage": 0.0, &"creep/hp": 500.0, &"env/count_max": 0.0,

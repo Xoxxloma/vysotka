@@ -14,7 +14,7 @@
 ## PENDING.
 extends "res://tests/qa/qa_base.gd"
 
-const META_PATH := "user://qa_meta_log8.cfg"
+var META_PATH: String = qa_meta_path("log8")
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
 const QUIET := {
 	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 3.0,

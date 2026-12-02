@@ -215,6 +215,14 @@ const TITLES_CATALOG: Dictionary[StringName, String] = {
 var TITLES: Dictionary[StringName, String] = TITLES_CATALOG if _catalog_titles_in_code() else TITLES_4
 
 
+## A test's own meta file (MetaStore.path) - one per process. user:// is one folder
+## for every copy of the project (it is named by the project), and the gates of three
+## sessions run the same suites at once: a fixed name let one run's file be rewritten
+## by another's, and a purchase failed (task 12, test_qa_augments).
+static func qa_meta_path(name: String) -> String:
+	return "user://qa_meta_%s_%d.cfg" % [name, OS.get_process_id()]
+
+
 static func _catalog_titles_in_code() -> bool:
 	return FileAccess.get_file_as_string("res://drum/module_db.gd").contains("Импульс Гарина")
 

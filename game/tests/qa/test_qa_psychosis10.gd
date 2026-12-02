@@ -609,7 +609,7 @@ func test_the_record_of_the_loop() -> bool:
 	return true
 
 
-const META_PATH := "user://qa_meta_psychosis10.cfg"
+var META_PATH: String = qa_meta_path("psychosis10")
 
 
 func _use_test_meta(scrap: int) -> void:
