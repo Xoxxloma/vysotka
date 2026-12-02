@@ -58,7 +58,8 @@ func test_each_room_has_two_or_three_bearing_covers_in_its_open_part() -> bool:
 			var rect := layout.obstacles[index]
 			if layout.obstacle_kind(index) == PlaceRooms.WALL:
 				continue
-			if layout.obstacle_break(index) == RoomLayout.BREAK_BEARING and inner.intersects(rect):
+			# (§2a.7: its middle in the open part, as QA's test_qa_break counts.)
+			if layout.obstacle_break(index) == RoomLayout.BREAK_BEARING and inner.has_point(rect.get_center()):
 				bearing += 1
 		check(bearing >= 2, "rules 2a, %s: %d bearing covers in the open part" % [layout.id, bearing])
 	return true
@@ -121,13 +122,15 @@ func test_the_same_kit_varies_by_its_seed() -> bool:
 
 ## The soak bot was wedged between a row of seats and the near curb (1.15 m):
 ## an obstacle by a wall stands against it or leaves a way of 1.6 m at least.
+## (§8г.4: an island's front row stands off the wall its back row stands on - the island as a whole.)
 func test_no_trap_between_an_obstacle_and_a_wall() -> bool:
 	for layout in _layouts():
 		var half := layout.size * 0.5
 		for index in layout.obstacles.size():
 			if layout.obstacle_kind(index) == PlaceRooms.WALL:
 				continue
-			var rect := layout.obstacles[index]
+			var island := layout.island_of(index)
+			var rect := layout.island_rect(island) if island >= 0 else layout.obstacles[index]
 			for gap: float in [rect.position.x + half.x, half.x - rect.end.x, rect.position.y + half.y, half.y - rect.end.y]:
 				check(gap < 0.5 or gap >= 1.6, "%s: obstacle %d %s leaves a trap of %.2f m to a wall" % [layout.id, index, layout.obstacle_kind(index), gap])
 	return true

@@ -48,7 +48,8 @@ func test_each_place_is_a_fight_room_as_the_rules_ask() -> bool:
 			check(layout.entry_points.size() >= 3, "%s: 3 ways in or more: %d" % [label, layout.entry_points.size()])
 			check(layout.is_free(Vector2.ZERO, OPEN_RADIUS), "%s: an open middle for dodging" % label)
 			check(layout.has_shaft(), "%s: the lift shaft" % label)
-			check(not layout.floor_patches.is_empty() and not layout.decals.is_empty(), "%s: task 4: the floor kills the emptiness" % label)
+			# §8г.3: no patches under the islands; the litter and the stains stay.
+			check(layout.floor_patches.is_empty() and not layout.decals.is_empty(), "%s: §8г.3 no patches, the floor's litter" % label)
 			var landmark := false
 			for index in layout.obstacles.size():
 				if String(layout.obstacle_kind(index)).contains(LANDMARKS[id]):
@@ -95,7 +96,7 @@ func test_the_kitchen_the_hall_and_the_gallery_have_their_own_things() -> bool:
 
 ## The variants of the corridor (task 4): fight rooms with 2-4 hazards, 3 ways
 ## in or more, a narrow way, an open part to dodge in (no open middle: it is a
-## corridor), the floor's patches; the L its fallen slab at the turn, the one
+## corridor), no patches under its islands (§8г.3); the L its fallen slab at the turn, the one
 ## with the kitchen its wall with two doorways, the T its stairwell (a drop).
 func test_the_variants_of_the_corridor() -> bool:
 	for id in PlaceRooms.CORRIDORS:
@@ -114,7 +115,8 @@ func test_the_variants_of_the_corridor() -> bool:
 					if layout.is_free(Vector2(x, y), 2.5):
 						open = true
 			check(open, "%s: an open part to dodge in" % label)
-			check(not layout.floor_patches.is_empty(), "%s: the floor's patches" % label)
+			# §8г.3: no patches under the islands (test_islands holds the rest of them).
+			check(layout.floor_patches.is_empty(), "%s: §8г.3 no patches" % label)
 			var nav := RoomNav.new(layout)
 			for spawn in layout.enemy_spawns:
 				var route := nav.find_path(Vector3(spawn.x, 0.0, spawn.y), Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y))

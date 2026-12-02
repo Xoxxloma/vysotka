@@ -1,9 +1,8 @@
 ## Rules §8г.1 (task 12): the props larger - `props/scale` times the knob of
 ## their category (furniture, appliances, junk); not the walls, columns,
 ## ducts, mains, stage, nor the litter; the hazards with their bodies and
-## reach; a room reads the knobs when it is made. Till the islands (§8г.2-5)
-## the default is 1.0 (the lead); the ventilation's places already hold their
-## rules grown to the rules' 1.3.
+## reach; a room reads the knobs when it is made. The rules' 1.3 came with the
+## islands (§8г.2-5); the ventilation's places hold their rules grown too.
 extends TestCase
 
 const SOURCE := &"test_prop_scale"
@@ -23,7 +22,7 @@ func _grown(factor: float) -> void:
 func test_the_knobs_and_the_categories() -> bool:
 	for key: StringName in PropScale.TUNING:
 		check_near(PropScale.tuned(key), PropScale.TUNING[key], "%s at its default" % key, 0.0001)
-	check_near(PropScale.TUNING[&"props/scale"], 1.0, "1.0 till the islands (the lead)", 0.0001)
+	check_near(PropScale.TUNING[&"props/scale"], RULES_SCALE, "§8г.1 the props x1.3", 0.0001)
 	for key: StringName in [&"props/scale_furniture", &"props/scale_appliance", &"props/scale_junk"]:
 		check_near(PropScale.TUNING[key], 1.0, "%s 1" % key, 0.0001)
 	# Every kit has its category said (NONE too): a new kit cannot slip by.
@@ -52,6 +51,7 @@ func test_the_knobs_and_the_categories() -> bool:
 
 
 func test_a_room_grows_its_props_not_its_walls() -> bool:
+	_grown(1.0)
 	var plain := RoomTemplates.make(PlaceRooms.VENT_BOX)
 	_grown(RULES_SCALE)
 	var grown := RoomTemplates.make(PlaceRooms.VENT_BOX)
@@ -119,6 +119,7 @@ func test_a_kit_grows_but_its_litter() -> bool:
 
 
 func test_a_hazard_grows_with_its_reach() -> bool:
+	_grown(1.0)
 	var plain := EnvTarget.new()
 	plain.kind = EnvTarget.KIND_BARREL
 	plain.point = Vector2(0.0, 0.0)

@@ -59,6 +59,10 @@ const BREAK_BEARING := &"bearing"
 ## Rules §8г.1: how much each obstacle's prop grew (PropScale.grow), its rect
 ## already grown; 1 past the end of the list.
 @export var obstacle_scales: Array[float] = []
+## Rules §8г.4 (task 12): the islands of things - each {theme: StringName (the
+## PlaceRooms.ISLAND_* of what it is), members: PackedInt32Array (its
+## obstacles)}; set tight, the floor between them the arena.
+@export var islands: Array[Dictionary] = []
 ## Task 5 §3: how the `index`-th obstacle breaks (game-developer's Breakables
 ## breaks it, Arena.break_obstacle takes it out of the way): BREAK_SMALL,
 ## BREAK_COVER, BREAK_BEARING (never: walls, columns, the stage, the landmarks).
@@ -159,6 +163,25 @@ func set_broken(index: int) -> void:
 ## The yaw (degrees) the `index`-th obstacle's things are turned by; 0 when not said.
 func obstacle_yaw(index: int) -> float:
 	return obstacle_yaws[index] if index < obstacle_yaws.size() else 0.0
+
+
+## Rules §8г.4: what the `index`-th island covers - the rects of its things together.
+func island_rect(index: int) -> Rect2:
+	var members: PackedInt32Array = islands[index]["members"]
+	if members.is_empty():
+		return Rect2()
+	var rect := obstacles[members[0]]
+	for member in members:
+		rect = rect.merge(obstacles[member])
+	return rect
+
+
+## The island the `obstacle`-th obstacle is of; -1 for none.
+func island_of(obstacle: int) -> int:
+	for index in islands.size():
+		if (islands[index]["members"] as PackedInt32Array).has(obstacle):
+			return index
+	return -1
 
 
 ## Rules §8г.1: how much the `index`-th obstacle's prop grew (PropScale.grow); 1 when not said.

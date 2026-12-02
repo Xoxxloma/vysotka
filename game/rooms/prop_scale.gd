@@ -13,7 +13,7 @@ class_name PropScale
 extends RefCounted
 
 const TUNING: Dictionary[StringName, float] = {
-	&"props/scale": 1.0,
+	&"props/scale": 1.3,
 	&"props/scale_furniture": 1.0,
 	&"props/scale_appliance": 1.0,
 	&"props/scale_junk": 1.0,
@@ -96,11 +96,15 @@ static func is_litter(size: Vector3) -> bool:
 
 ## Grows `layout`'s props as the knobs say: each obstacle's rect about its
 ## middle - or away from the wall it stands against - inside the room, and its
-## scale into layout.obstacle_scales for its look.
+## scale into layout.obstacle_scales for its look. An obstacle whose scale is
+## already said (> 0: an island's thing, laid at its size) is left as it is.
 static func grow(layout: RoomLayout) -> void:
 	var scales: Array[float] = []
 	var half := layout.size * 0.5
 	for index in layout.obstacles.size():
+		if index < layout.obstacle_scales.size() and layout.obstacle_scales[index] > 0.0:
+			scales.append(layout.obstacle_scales[index])
+			continue
 		var scale := of_obstacle(layout.obstacle_kind(index))
 		scales.append(scale)
 		if is_equal_approx(scale, 1.0):
