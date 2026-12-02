@@ -332,20 +332,59 @@ func test_the_hero_punches_through_its_combo() -> bool:
 	return true
 
 
-func test_the_hero_rolls_on_a_dash() -> bool:
+## Rules §8г.12-13 (task 12; was a roll): one pose of the run leaning forward,
+## the silhouette crumbles in teal noise, he is unseen all the dash, teal
+## afterimages and a line on his way fade in 0.3 s, a teal flash where he appears.
+func test_the_hero_vanishes_on_a_dash() -> bool:
 	_begin()
 	var player := PLAYER_SCENE.instantiate() as Player
 	_world.add_child(player)
 	await physics_frames(2)
-	var look := _look(player)
-	Input.action_press(&"dash")
-	check(await _wait(func() -> bool: return player.is_dashing(), 6), "the dash")
-	Input.action_release(&"dash")
+	var look := _look(player) as HeroLook
+	var vanish := look.dash_vanish()
+	var arrow := player.get_node(^"AimPivot/FloorArrow") as Node3D
+	var played: Array[String] = []
+	look.animation_player.animation_started.connect(func(clip: StringName) -> void: played.append(String(clip)))
+	check(player.dash_toward(Vector3.RIGHT), "the dash")
 	await physics_frames(1)
-	check_eq(look.current_action(), HeroLook.ROLL, "a dash is a roll")
-	check(_at(look) >= HeroLook.ROLL_FROM, "from the dive: %.2f" % _at(look))
-	await seconds(0.5)
-	check_eq(look.current_action(), "", "and over after it")
+	await frames(1)
+	check(look.is_vanished(), "§8г.13 vanished from the dash's start")
+	check_eq(look.current_action(), look.run_animation, "§8г.12 one pose of the run")
+	check_near(look.model.rotation.x, DashVanish.LEAN, "§8г.12 leaning forward")
+	var noise := look.body_meshes()[0].material_override as ShaderMaterial
+	check(noise != null and noise.shader.code.contains("discard"), "§8г.12 the silhouette crumbles in noise")
+	check_eq(noise.get_shader_parameter(&"color") if noise != null else null, Palette.HERO, "§8г.12 teal noise")
+	await seconds(DashVanish.SCATTER_SEC + 0.03)
+	check(player.is_dashing(), "the dash goes on")
+	check(look.is_vanished() and not look.model.visible, "§8г.12 unseen on the way")
+	check(not look.spot.visible and not arrow.visible, "his spot and his arrow too")
+	check(vanish.shown_ghosts().size() >= 1, "§8г.12 an afterimage left")
+	check(vanish.line_node().visible, "§8г.12 a line on the way")
+	for i in 30:
+		await physics_frames(1)
+		if not player.is_dashing():
+			break
+	await frames(1)
+	check(not look.is_vanished() and look.model.visible, "§8г.13 seen again at the dash's end")
+	check(look.spot.visible and arrow.visible, "his spot and his arrow back")
+	check(vanish.flash_node().visible, "§8г.12 a flash where he appears")
+	var ghosts := vanish.shown_ghosts()
+	check_eq(ghosts.size(), DashVanish.GHOSTS.size(), "§8г.12 three afterimages on the way")
+	var xs: Array[float] = []
+	for ghost in ghosts:
+		xs.append(ghost.global_position.x)
+		var mesh := ghost.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		var material := mesh.material_override as ShaderMaterial
+		check_eq(material.get_shader_parameter(&"color"), Palette.HERO, "§8г.12 a teal afterimage")
+	xs.sort()
+	check(xs.size() == 3 and xs[2] - xs[0] > 1.5, "spread along the way: %s" % [xs])
+	check_near(look.model.rotation.x, 0.0, "upright again")
+	await seconds(DashVanish.GHOST_FADE_SEC + 0.1)
+	check_eq(vanish.shown_ghosts().size(), 0, "§8г.12 the afterimages faded in 0.3 s")
+	check(not vanish.line_node().visible, "the line too")
+	check(look.body_meshes()[0].material_override == null, "the noise gone off him")
+	check_eq(look.current_action(), "", "and the movement plays")
+	check(not played.has("Roll_Dodge_1") and not played.has("Roll_Dodge_3"), "§8г.12 no roll: %s" % [played])
 	return true
 
 

@@ -578,13 +578,15 @@ func test_dash_charges_recharge_one_at_a_time() -> bool:
 	return true
 
 
-func test_plain_dash_is_blocked_by_an_enemy() -> bool:
+## Rules §8г.9 (was: an enemy body stopped the dash): the dash goes through it.
+func test_a_dash_goes_through_an_enemy() -> bool:
 	var player := _spawn()
 	var enemy := _spawn_enemy(Vector3(0.0, 0.0, -1.6))
 	await physics_frames(3)
 	Input.action_press(&"dash")
 	check(await _await_dash_end(player) > 0, "the dash ran")
-	check(player.global_position.z > -0.9, "an enemy body stops a normal dash")
+	var length := _tuned(&"player/dash_speed") * _tuned(&"player/dash_duration")
+	check_near(player.global_position.z, -length, "§8г.9 through the enemy, the whole length", 0.05)
 	check_near(enemy.health.hp, 10.0, "and it deals no damage")
 	_release_all()
 	return true
@@ -663,8 +665,8 @@ func test_numbers_come_from_the_rules() -> bool:
 	var player := _spawn()
 	# Rules, section 1 and the Numbers table.
 	var expected: Dictionary[StringName, float] = {
-		&"player/max_hp": 100.0, &"player/speed": 7.0, &"player/dash_speed": 22.0,
-		&"player/dash_duration": 0.16, &"player/dash_cooldown": 0.6, &"player/hurt_invuln": 0.0,
+		&"player/max_hp": 100.0, &"player/speed": 7.0, &"player/dash_speed": 17.5,
+		&"player/dash_duration": 0.2, &"player/dash_cooldown": 0.6, &"player/hurt_invuln": 0.0,
 		&"player/casing_invuln": 0.6,
 		&"player/dash_charges": 1.0, &"player/damage_scale": 1.0, &"player/damage_taken_scale": 1.0,
 	}
@@ -673,7 +675,7 @@ func test_numbers_come_from_the_rules() -> bool:
 		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
 	for gone: StringName in [&"dash/damage", &"player/hurt_shockwave", &"player/shockwave_radius"]:
 		check(not Player.TUNING_DEFAULTS.has(gone), "the implant key `%s` is gone" % gone)
-	# 3.5 m in 0.16 s, as the rules say.
+	# 3.5 m in 0.2 s, as the rules say (§1.2, §8г.13; was 22 m/s for 0.16 s).
 	check_near(_tuned(&"player/dash_speed") * _tuned(&"player/dash_duration"), 3.5, "the dash covers 3.5 m", 0.05)
 	check(player.is_inside_tree(), "checked right after spawn")
 	return true

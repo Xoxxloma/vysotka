@@ -299,7 +299,7 @@ func test_each_upgrade_changes_its_knob_as_the_table_says() -> bool:
 	]
 	var defaults: Dictionary[StringName, float] = {
 		&"fists/damage_scale": 1.0, &"fists/range": 2.2, &"fists/interval": 0.28, &"fists/finisher_recovery": 0.45,
-		&"player/speed": 7.0, &"player/dash_speed": 22.0, &"player/max_hp": 100.0, &"player/dash_charges": 1.0,
+		&"player/speed": 7.0, &"player/dash_speed": 17.5, &"player/max_hp": 100.0, &"player/dash_charges": 1.0,
 		&"player/damage_taken_scale": 1.0, &"psychosis/gain_scale": 1.0, PlayerDamage.KNOCKBACK_KEY: 1.0,
 		PlayerDamage.SCALE_KEY: 1.0, &"drum/cooldown": 6.0,
 	}

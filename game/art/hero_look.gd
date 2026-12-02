@@ -1,7 +1,8 @@
 ## The look of the hero (D-037): it walks and runs on its clips; the punches of a
 ## series are three parts of Punch_Combo_1 (it has four blows: left, right, then
-## left and right together for the finisher), the dash is the dive and roll of
-## Roll_Dodge_1, the strike out of a dash is the finisher's double blow. The grab
+## left and right together for the finisher), the dash is a vanish with a trail
+## (rules §8г.12, DashVanish: no roll), the strike out of a dash is the
+## finisher's double blow toward the aim (rules §8г.11). The grab
 ## holds a frame with the left arm out; letting go (the throw) shoves with the right.
 ## Punching, it faces where it aims; moving, where it goes.
 class_name HeroLook
@@ -40,7 +41,6 @@ const HERO_SPOT_GLOW := 1.4
 var _xray: Array[MeshInstance3D] = []
 
 const PUNCH := "Punch_Combo_1"
-const ROLL := "Roll_Dodge_1"
 ## Seconds of Punch_Combo_1 for each punch of the series: from x to y. The blow
 ## lands near the start of each: the fists hit `fists/windup` after the press.
 const PUNCHES: Array[Vector2] = [Vector2(0.50, 0.75), Vector2(0.82, 1.0), Vector2(1.02, 1.6)]
@@ -54,16 +54,16 @@ const STRIKE_BLOW_SEC := 0.15
 const ARM_OUT_AT := 0.62
 const THROW := Vector2(1.25, 1.45)
 const THROW_SEC := 0.18
-## Roll_Dodge_1 from the dive to the end, over the dash and the moment after it.
-const ROLL_FROM := 0.5
-const ROLL_TO := 1.27
-const ROLL_SEC := 0.36
 
 var _fists: Fists
 var _grab: Grab
 var _strike: Strike
 var _was_dashing: bool = false
 var _was_holding: bool = false
+## The dash's vanish and trail (rules §8г.12).
+var _vanish: DashVanish
+## The lean of the dash's pose is held now (a blow out of it takes its place).
+var _dash_pose: bool = false
 
 
 func _ready() -> void:
@@ -72,6 +72,10 @@ func _ready() -> void:
 	spot_glow = maxf(spot_glow, HERO_SPOT_GLOW)
 	super._ready()
 	_build_xray()
+	_vanish = DashVanish.new()
+	_vanish.name = "DashVanish"
+	_vanish.look = self
+	add_child(_vanish)
 	if host == null:
 		return
 	_fists = host.get_node_or_null(^"WeaponMount/Fists") as Fists
@@ -88,8 +92,9 @@ func _drive(delta: float) -> void:
 	if player != null and has_model():
 		var dashing := player.is_dashing()
 		if dashing and not _was_dashing:
-			face(player.velocity)
-			play_action(ROLL, ROLL_SEC, ROLL_FROM, ROLL_TO)
+			_begin_dash(player)
+		elif _was_dashing and not dashing:
+			_end_dash()
 		_was_dashing = dashing
 		var holding := _grab != null and _grab.is_holding()
 		if holding and not _was_holding:
@@ -102,11 +107,49 @@ func _drive(delta: float) -> void:
 	super._drive(delta)
 
 
+## Rules §8г.12: one pose of the run leaning forward, then the vanish.
+func _begin_dash(player: Player) -> void:
+	face(player.velocity)
+	if hold_pose(run_animation, DashVanish.RUN_POSE_AT * _clip_length(run_animation)):
+		_dash_pose = true
+		model.rotation.x = DashVanish.LEAN
+	_vanish.begin(player.dash_duration())
+
+
+## The dash is over: he appears. A blow out of it may have taken the pose already.
+func _end_dash() -> void:
+	_vanish.finish()
+	if _dash_pose:
+		_drop_dash_pose()
+		end_action()
+
+
+func _drop_dash_pose() -> void:
+	_dash_pose = false
+	if model != null:
+		model.rotation.x = 0.0
+
+
+func _clip_length(clip: String) -> float:
+	return animation_player.get_animation(clip).length if animation_player.has_animation(clip) else 0.0
+
+
+## True from the start of a dash to its end (rules §8г.13: unseen all the dash).
+func is_vanished() -> bool:
+	return _vanish != null and _vanish.is_vanished()
+
+
+func dash_vanish() -> DashVanish:
+	return _vanish
+
+
 func _on_swing_started() -> void:
 	if not has_model():
 		return
+	_drop_dash_pose()
 	if _fists.is_dash_striking():
-		face(host.call(&"last_dash_direction"))
+		# Toward the aim, not along the dash (rules §8г.11).
+		face(_fists.aim_direction())
 		play_action(PUNCH, DASH_STRIKE_SEC, DASH_STRIKE.x, DASH_STRIKE.y)
 		return
 	face(_fists.aim_direction())
@@ -120,6 +163,7 @@ func _on_swing_started() -> void:
 func _on_strike_windup() -> void:
 	if not has_model():
 		return
+	_drop_dash_pose()
 	face(_strike.aim_direction())
 	play_action(PUNCH, _strike.windup() + STRIKE_BLOW_SEC, DASH_STRIKE.x, DASH_STRIKE.y)
 

@@ -13,11 +13,12 @@
 ##
 ## The strike out of a dash (rules, section 1.6, D-038): a press during the dash
 ## or within `player/dash_strike_window` after it lunges `player/dash_strike_lunge`
-## metres along the dash and strikes the arc of the fists there: damage
+## metres toward the aim (rules §8г.11: the dash carries him through a creep, the
+## lunge turns back on it) and strikes the arc of the fists there: damage
 ## `player/dash_strike_damage`, knockback and pause of the finisher, the series
 ## starts over. Its hit carries HitInfo.tag = DASH_STRIKE_TAG. It needs an owner
-## that tells its dash (time_since_dash_end(), last_dash_direction()) and can
-## lunge(); `player/dash_strike` = 0 switches it off.
+## that tells its dash (time_since_dash_end()) and can lunge();
+## `player/dash_strike` = 0 switches it off.
 class_name Fists
 extends WeaponBase
 
@@ -120,22 +121,18 @@ func can_dash_strike() -> bool:
 		return false
 	if owner_is_dashing() or _hands_full() or not is_instance_valid(aimer):
 		return false
-	if not aimer.has_method(&"time_since_dash_end") or not aimer.has_method(&"last_dash_direction"):
+	if not aimer.has_method(&"time_since_dash_end"):
 		return false
 	var since: float = aimer.call(&"time_since_dash_end")
 	return since >= 0.0 and since <= tune(&"player/dash_strike_window")
 
 
-## Lunges along the last dash and strikes at the end of the lunge. False when
-## can_dash_strike() says no.
+## Lunges toward the aim (rules §8г.11) and strikes at the end of the lunge.
+## False when can_dash_strike() says no.
 func try_dash_strike() -> bool:
 	if not can_dash_strike():
 		return false
-	var along: Vector3 = aimer.call(&"last_dash_direction")
-	along.y = 0.0
-	if along.length() < 0.001:
-		along = aim_direction()
-	_dash_strike_direction = along.normalized()
+	_dash_strike_direction = aim_direction()
 	_dash_striking = true
 	_dash_strike_left = DASH_STRIKE_LUNGE_SEC
 	_swinging = false
@@ -270,7 +267,7 @@ func _resolve_swing() -> void:
 
 
 ## The blow of the strike out of a dash, where the lunge brought the owner,
-## along the dash: the arc of the fists, the knockback of the finisher.
+## toward the aim of its press: the arc of the fists, the knockback of the finisher.
 func _resolve_dash_strike() -> void:
 	_dash_striking = false
 	_dash_strike_left = 0.0

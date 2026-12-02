@@ -15,6 +15,8 @@
 ## Presets of values: a name and «Сохранить пресет» write every value that differs
 ## from its default to presets_dir/<name>.cfg; the list and «Загрузить» put every
 ## value back to its default, apply the preset's and start a new run.
+## «Автотест рывка» (rules §8г.10): DashCheck in the room the hero is in, the
+## report in the note under the buttons.
 class_name DebugHud
 extends CanvasLayer
 
@@ -46,6 +48,11 @@ const NOTE_PRESET_NO_NAME := "у пресета нет имени"
 const NOTE_PRESET_LOADED := "пресет «%s»: %d значений, новый забег"
 const NOTE_PRESET_MISSING := "нет пресета «%s»"
 const PRESET_EXTENSION := ".cfg"
+## Rules §8г.10: the dash's autotest (DashCheck) in the room the hero is in.
+const DASH_CHECK_TEXT := "Автотест рывка"
+const NOTE_DASH_CHECK_RUNNING := "автотест рывка: %d/%d"
+const NOTE_DASH_CHECK_NO_HERO := "автотест рывка: нет героя в комнате"
+const NOTE_DASH_CHECK_BUSY := "автотест рывка уже идёт"
 ## The knobs a host turns most, by group, in this order: [group, [[key, caption], ...]].
 const MAIN_KEYS: Array = [
 	["Громила", [
@@ -127,6 +134,9 @@ var _preset_buttons: Dictionary[int, Button] = {}
 var _session_line: Label
 ## The tree was paused by the label field taking the keyboard.
 var _paused_for_label: bool = false
+## The dash's autotest running now (null: none), and the report of the last one.
+var _dash_check: DashCheck
+var _dash_check_report: Dictionary = {}
 
 
 func _ready() -> void:
@@ -235,6 +245,35 @@ func get_session_button(preset: StringName) -> Button:
 ## Sets the drum knobs of `preset` and starts a new run: RunOverlay does both.
 func start_session(preset: StringName) -> void:
 	get_tree().call_group(RunOverlay.GROUP, &"apply_session", preset)
+
+
+## Rules §8г.10: DashCheck.COUNT random dashes in the hero's room with a crowd;
+## the note shows how far it went, then the report. Returns the report
+## ({"dashes", "stuck", ...}, empty when it could not run).
+func run_dash_check(count: int = DashCheck.COUNT) -> Dictionary:
+	if _dash_check != null:
+		_note.text = NOTE_DASH_CHECK_BUSY
+		return {}
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	if player == null or get_tree().get_first_node_in_group(Arena.GROUP) == null:
+		_note.text = NOTE_DASH_CHECK_NO_HERO
+		return {}
+	_dash_check = DashCheck.new()
+	_dash_check.progressed.connect(func(done: int, of: int) -> void: _note.text = NOTE_DASH_CHECK_RUNNING % [done, of])
+	var report: Dictionary = await _dash_check.run(player, count)
+	_dash_check = null
+	_dash_check_report = report
+	_note.text = report.get("text", "")
+	print(_note.text)
+	return report
+
+
+func is_dash_check_running() -> bool:
+	return _dash_check != null
+
+
+func last_dash_check_report() -> Dictionary:
+	return _dash_check_report
 
 
 ## The button of a drum preset (rules §3а, DrumPresets).
@@ -500,6 +539,11 @@ func _build_ui() -> void:
 	copy.tooltip_text = "Изменённые значения — в буфер обмена"
 	copy.pressed.connect(_copy_changed_values)
 	buttons.add_child(copy)
+	var dash_check := _plain_button(DASH_CHECK_TEXT)
+	dash_check.name = "DashCheck"
+	dash_check.tooltip_text = "%d случайных рывков в этой комнате с толпой, отчёт о застреваниях" % DashCheck.COUNT
+	dash_check.pressed.connect(func() -> void: run_dash_check())
+	column.add_child(dash_check)
 	var save_preset_row := HBoxContainer.new()
 	save_preset_row.name = "PresetSave"
 	column.add_child(save_preset_row)

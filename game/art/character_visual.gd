@@ -184,6 +184,11 @@ func current_action() -> String:
 	return _action
 
 
+## The meshes of the model's body (not the copies a subclass hangs on them).
+func body_meshes() -> Array[MeshInstance3D]:
+	return _meshes
+
+
 ## The spot of an elite (rules §7, D-043): a deeper red, bigger, stronger.
 func set_elite(elite: bool) -> void:
 	if elite != _elite_spot:
