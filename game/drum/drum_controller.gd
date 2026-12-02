@@ -51,6 +51,8 @@ signal started
 ## The loop's cursed shot (rules §8в.11): ModuleEffects' blast round the hero,
 ## its damage and push times `power` (`drum/cursed_power`).
 signal cursed_cast(power: float)
+## Rules §8в.5, task 11 (§13.8 «зарядка»): the fists cut `seconds` off the loop's cooldown.
+signal charged(seconds: float)
 
 ## The group of the drum's controller: game-developer's Strike finds it there.
 const GROUP := &"drum_controller"
@@ -311,7 +313,10 @@ func strike_shot() -> Dictionary:
 func charge_by_fists(hits: int) -> float:
 	if hits <= 0 or not is_loop():
 		return 0.0
-	return cut_cooldown(_tune(&"drum/charge_per_hit"), 0.0)
+	var cut := cut_cooldown(_tune(&"drum/charge_per_hit"), 0.0)
+	if cut > 0.0:
+		charged.emit(cut)
+	return cut
 
 
 ## The loop's Q (rules §8в.9): charged, the chamber under the hammer is turned

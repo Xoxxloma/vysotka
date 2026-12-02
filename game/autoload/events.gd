@@ -65,6 +65,12 @@ signal boss_fell(boss: Node3D)
 ## &"door", &"vent", &"chute" or &"front" (EntryPoint.KIND_*).
 signal entry_announced(at: Vector3, kind: StringName)
 signal elite_spawned(enemy: Node3D)
+## Task 11 (rules §13.8, the lead's yes): an enemy's mark of coming on the floor
+## or its way in lights up - it is active in `seconds` (Enemy.spawn_in,
+## enter_from). The sound of the mark.
+signal enemy_spawning(enemy: Node3D, seconds: float)
+## Task 11 (rules §13.8): a shooter begins its burst of rivets - once a burst.
+signal shooter_burst(shooter: Node3D)
 ## Task 10 (rules §8в.13-14, the drum's loop): a guard of `enemy` broke, never to
 ## come back. `guard`: &"armor" (the brute's) or &"shield" (an elite's); `cause`:
 ## &"shot" (a shot of the drum), &"hazard" (knocked into one by the hero),

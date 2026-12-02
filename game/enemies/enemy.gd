@@ -355,6 +355,7 @@ func enter_from(entry: Dictionary, seconds: float) -> void:
 	_entering = true
 	face(inward)
 	_show_spawn_progress()
+	Events.enemy_spawning.emit(self, seconds)
 
 
 ## True while it comes in by a way in.
@@ -370,6 +371,7 @@ func spawn_in(duration: float) -> void:
 	_spawn_total = duration
 	_spawn_left = duration
 	health.invulnerable = true
+	Events.enemy_spawning.emit(self, duration)
 	var disc := CylinderMesh.new()
 	disc.top_radius = body_radius + SPAWN_MARK_MARGIN
 	disc.bottom_radius = body_radius + SPAWN_MARK_MARGIN

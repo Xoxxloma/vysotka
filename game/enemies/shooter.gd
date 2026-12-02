@@ -320,6 +320,7 @@ func _enter(next: State) -> void:
 			_draw_line()
 		State.BURST:
 			_shots_left = roundi(tune(&"shooter/burst"))
+			Events.shooter_burst.emit(self)
 			_state_left = 0.0
 			_fire()
 			_state_left = tune(&"shooter/burst_gap")
