@@ -38,6 +38,10 @@ SPEC = {
     "pneumatic": (["pneumatic release", "air piston", "air hiss release short"], (0.1, 4.0), "piston exhale"),
     "cloth_whoosh": (["cloth whoosh", "clothes movement fast", "fabric swish"], (0.1, 3.0), "rustle of clothes"),
     "servo": (["servo motor short", "servo motor", "robotic servo"], (0.1, 4.0), "short servo whine"),
+    # task 12, the dash as a vanish (rules §8г.14): an electric tear, a glitch, a click of reappearing
+    "electric_zap": (["electric zap short", "electric spark zap", "electricity discharge short", "taser zap"], (0.05, 3.0), "short electric tear, no laser"),
+    "glitch_digital": (["digital glitch short", "glitch stutter", "data glitch noise"], (0.05, 3.0), "digital stutter crackle"),
+    "appear_click": (["electric snap click", "relay click", "spark snap short", "electric switch click"], (0.03, 2.0), "dry electric snap of reappearing"),
     "body_hit": (["body hit", "punch body hit", "body blow"], (0.1, 3.0), "dull hit on the hero"),
     "grunt": (["male grunt pain short", "male grunt pain", "grunt hit male"], (0.1, 3.0), "pressed exhale, no scream"),
     # drum

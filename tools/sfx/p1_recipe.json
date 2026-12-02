@@ -38,16 +38,30 @@
    {"c": "metal_dull", "id": 263620, "len": 0.35, "gain": 0.4},
    {"c": "pneumatic", "id": 521495, "len": 0.55, "gain": 0.45, "offset": 0.03}]}]},
 
- "dash": {"group": "hero", "what": "рывок", "variants": [
-  {"len": 0.4, "fade_out": 0.12, "layers": [
-   {"c": "cloth_whoosh", "id": 494797, "len": 0.33, "gain": 1.0},
-   {"c": "servo", "id": 875419, "len": 0.3, "gain": 0.35}]},
-  {"len": 0.4, "fade_out": 0.12, "layers": [
-   {"c": "cloth_whoosh", "id": 494794, "len": 0.4, "gain": 1.0},
-   {"c": "servo", "id": 740246, "len": 0.3, "gain": 0.3}]},
-  {"len": 0.4, "fade_out": 0.12, "layers": [
-   {"c": "cloth_whoosh", "id": 494789, "len": 0.4, "gain": 1.0},
-   {"c": "servo", "id": 875419, "len": 0.3, "gain": 0.35, "pitch": 1.1}]}]},
+ "dash": {"group": "hero", "what": "рывок: электрический срыв при исчезновении (задание 12)", "variants": [
+  {"len": 0.3, "fade_out": 0.08, "layers": [
+   {"c": "electric_zap", "id": 512471, "len": 0.22, "gain": 1.0, "lowpass": 11000},
+   {"c": "electric_zap", "id": 264779, "len": 0.13, "gain": 0.55},
+   {"c": "glitch_digital", "id": 657811, "len": 0.22, "gain": 0.35, "offset": 0.02}]},
+  {"len": 0.3, "fade_out": 0.08, "layers": [
+   {"c": "electric_zap", "id": 136542, "len": 0.26, "gain": 1.0, "fade_out": 0.08},
+   {"c": "electric_zap", "id": 264779, "len": 0.13, "gain": 0.5},
+   {"c": "glitch_digital", "id": 657811, "len": 0.2, "gain": 0.35, "offset": 0.03, "pitch": 1.1}]},
+  {"len": 0.3, "fade_out": 0.08, "layers": [
+   {"c": "electric_zap", "id": 512471, "len": 0.22, "gain": 1.0, "pitch": 0.85, "lowpass": 11000},
+   {"c": "electric_zap", "id": 264779, "len": 0.13, "gain": 0.5, "pitch": 0.9},
+   {"c": "glitch_digital", "id": 657811, "len": 0.2, "gain": 0.4}]}]},
+
+ "dash_appear": {"group": "hero", "what": "рывок: щелчок появления (задание 12)", "variants": [
+  {"len": 0.2, "fade_out": 0.06, "layers": [
+   {"c": "appear_click", "id": 384698, "len": 0.1, "gain": 0.45},
+   {"c": "electric_zap", "id": 189630, "len": 0.15, "gain": 1.0}]},
+  {"len": 0.2, "fade_out": 0.06, "layers": [
+   {"c": "electric_zap", "id": 189630, "len": 0.15, "gain": 1.0, "pitch": 0.9},
+   {"c": "appear_click", "id": 278205, "len": 0.1, "gain": 0.4}]},
+  {"len": 0.2, "fade_out": 0.06, "layers": [
+   {"c": "electric_zap", "id": 456827, "len": 0.12, "gain": 1.0},
+   {"c": "appear_click", "id": 384698, "len": 0.1, "gain": 0.4, "pitch": 1.1}]}]},
 
  "hurt": {"group": "hero", "what": "урон по герою", "variants": [
   {"len": 0.5, "fade_out": 0.12, "layers": [
