@@ -2,8 +2,9 @@
 ## assets/characters/boss_triple, notes.md «Правки по замечаниям автора»): the
 ## model on her capsule, its clips (fixed.glb and the libraries of EXTRAS), her
 ## head-drum turned about its own axis over the animation (drum_angle), her
-## upper arms spread off her body (arm_spread), the violet of the glitch over
-## her (glitch_alpha), the places on her body her tools and eyes hang from
+## upper arms spread off her body (arm_spread), the violet noise of the glitch
+## over her (glitch_alpha) and her pose stuck in it (stutter(), §8г.17), the
+## places on her body her tools and eyes hang from
 ## (attachment()), and where a tool sits in her fist or in its place
 ## (tool_transform()), her fingers closed into fists (the rig has finger bones,
 ## notes.md «Кулаки и оружие»). The lead's viewer game/art_test/boss_view.gd is
@@ -59,6 +60,55 @@ const TOOL_LENGTH: Dictionary[StringName, float] = {&"keys": 0.45, &"ladle": 0.6
 const FIST_FROM := "Heavy_Hammer_Swing"
 const FIST_AT := 0.0
 const COLOR_GLITCH := Color(0.62, 0.3, 0.95)
+## Rules §8г.17 (task 12): her change of persona is a glitch, no clip of the
+## library - the pose she was caught in sticks and jumps back and forth by
+## chunks of STUTTER_FRAMES_MIN..MAX frames, as a video that hangs (the clip's
+## seconds off where she stuck: STUTTER_STEPS); violet noise on her body alone
+## (NOISE_SHADER over her while glitch_alpha is on: blocks of pixels, scan bands,
+## the bands torn sideways). The lead: it pulses - NOISE_BURST of her body in a
+## burst (the start, each click of the drum, the reboot: noise_burst()),
+## NOISE_CALM between, her shape and colours seen; over the head-drum and its
+## faces half as dense, so its turn and the new face read. A tool going or
+## coming wrapped in it whole for TOOL_NOISE_SEC (noise_tool).
+const STUTTER_STEPS: Array[float] = [0.0, -0.09, -0.04, -0.13, 0.03, -0.07, -0.02, -0.11]
+const STUTTER_FRAMES_MIN := 2
+const STUTTER_FRAMES_MAX := 3
+const NOISE_BURST := 0.7
+const NOISE_CALM := 0.25
+## A click's burst; the noise falls back to calm in NOISE_FALL_SEC after a burst.
+const BURST_SEC := 0.14
+const NOISE_FALL_SEC := 0.08
+const TOOL_NOISE_SEC := 0.25
+## Above the head bone's root less this (the world) the noise is the drum's: half.
+const HEAD_DROP := 0.05
+const NOISE_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_back, shadows_disabled;
+uniform vec4 color : source_color = vec4(0.62, 0.3, 0.95, 1.0);
+// The share of the body the noise covers; above head_y (the world) half of it.
+uniform float strength = 0.0;
+uniform float head_y = 1000.0;
+varying float world_y;
+float hash(vec2 p) {
+	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
+void vertex() {
+	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_y = world.y;
+	float band = floor(world.y * 7.0);
+	float step_now = floor(TIME * 18.0);
+	float tear = (hash(vec2(band, step_now)) - 0.5) * step(0.7, hash(vec2(band * 1.7, step_now + 3.0)));
+	VERTEX += inverse(mat3(MODEL_MATRIX)) * (INV_VIEW_MATRIX[0].xyz * tear * 0.35 * strength);
+}
+void fragment() {
+	float here = world_y > head_y ? strength * 0.5 : strength;
+	vec2 block = floor(FRAGCOORD.xy / 8.0);
+	float lit = step(1.0 - here, hash(block + floor(TIME * 20.0)));
+	float scan = step(0.5, fract(FRAGCOORD.y / 4.0));
+	ALBEDO = color.rgb * (1.1 + 0.9 * lit);
+	ALPHA = clamp(here * 0.12 * scan + lit * 0.8, 0.0, 0.9);
+}
+"""
 
 ## The turn of her head-drum about its axis, radians (Boss sets it).
 var drum_angle: float = 0.0
@@ -82,7 +132,19 @@ var _head_rest := Transform3D.IDENTITY
 var _grip_at := Vector3.ZERO
 var _grip_out := Vector3.UP
 var _grip_palm := Vector3.FORWARD
-var _glitch_material: StandardMaterial3D
+var _glitch_material: ShaderMaterial
+## §8г.17: the stuck pose - its clip, the second it stuck at, the step of the
+## stutter and the frames it holds yet; the tools in noise and their seconds.
+var _stuck: bool = false
+var _stuck_clip: String = ""
+var _stuck_at: float = 0.0
+var _stutter_step: int = 0
+var _stutter_frames: int = 0
+var _tool_noise: ShaderMaterial
+var _noisy: Dictionary[Node3D, float] = {}
+## The burst of the noise now: seconds left of it and since it ended.
+var _burst_left: float = 0.0
+var _since_burst: float = INF
 
 
 func _ready() -> void:
@@ -130,10 +192,135 @@ func _ready() -> void:
 	guard.fist = _grip_at
 	guard.up = up
 	skeleton.add_child(guard)
-	_glitch_material = StandardMaterial3D.new()
-	_glitch_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_glitch_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_glitch_material.albedo_color = Color(COLOR_GLITCH, 0.0)
+	var noise := Shader.new()
+	noise.code = NOISE_SHADER
+	_glitch_material = ShaderMaterial.new()
+	_glitch_material.shader = noise
+	_glitch_material.set_shader_parameter(&"color", COLOR_GLITCH)
+	_tool_noise = ShaderMaterial.new()
+	_tool_noise.shader = noise
+	_tool_noise.set_shader_parameter(&"color", COLOR_GLITCH)
+	_tool_noise.set_shader_parameter(&"strength", 1.0)
+
+
+## The lead (§8г.17): a burst of the noise for `seconds` (the start of the
+## change, a click of the drum, the reboot): NOISE_BURST of her body.
+func noise_burst(seconds: float = BURST_SEC) -> void:
+	_burst_left = maxf(_burst_left, seconds)
+	_since_burst = 0.0
+
+
+## The share of her body the noise covers now (0 with no glitch on).
+func noise_density() -> float:
+	if glitch_alpha <= 0.0:
+		return 0.0
+	if _burst_left > 0.0:
+		return NOISE_BURST
+	return lerpf(NOISE_BURST, NOISE_CALM, clampf(_since_burst / NOISE_FALL_SEC, 0.0, 1.0))
+
+
+## Where the noise thins to the drum's (the world's y).
+func head_line() -> float:
+	var head := skeleton.find_bone(HEAD) if skeleton != null else -1
+	if head < 0:
+		return 1000.0
+	return (skeleton.global_transform * skeleton.get_bone_global_pose(head).origin).y - HEAD_DROP
+
+
+## §8г.17: `on` - the pose she is in now sticks and stutters; off - the clip
+## goes on as the boss plays it (the reboot into the new persona's stance).
+func stutter(on: bool) -> void:
+	if not has_model():
+		_stuck = false
+		return
+	if on == _stuck:
+		return
+	_stuck = on
+	if not on:
+		end_action()
+		# The reboot: a burst of the noise as she jerks into her stance.
+		noise_burst(BURST_SEC * 1.8)
+		return
+	_stuck_clip = String(animation_player.assigned_animation)
+	if _stuck_clip.is_empty() or not animation_player.has_animation(_stuck_clip):
+		_stuck_clip = walk_animation
+	_stuck_at = animation_player.current_animation_position if animation_player.assigned_animation == StringName(_stuck_clip) else 0.0
+	_stutter_step = 0
+	_stutter_frames = STUTTER_FRAMES_MIN
+	hold_pose(_stuck_clip, _stuck_at)
+
+
+## True while her pose is stuck in the glitch (§8г.17).
+func is_stuttering() -> bool:
+	return _stuck
+
+
+## The clip her pose stuck in and the second (§8г.17).
+func stuck_pose() -> Array:
+	return [_stuck_clip, _stuck_at]
+
+
+## §8г.17: `tool` goes or comes wrapped in the violet noise for TOOL_NOISE_SEC.
+func noise_tool(tool: Node3D) -> void:
+	if tool == null or not has_model():
+		return
+	_noisy[tool] = TOOL_NOISE_SEC
+	for mesh in tool.find_children("*", "MeshInstance3D", true, false):
+		(mesh as MeshInstance3D).material_overlay = _tool_noise
+	if tool is MeshInstance3D:
+		(tool as MeshInstance3D).material_overlay = _tool_noise
+
+
+## The tools wrapped in the noise now.
+func noisy_tools() -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for tool: Node3D in _noisy:
+		if is_instance_valid(tool):
+			out.append(tool)
+	return out
+
+
+func _drive(delta: float) -> void:
+	_tick_stutter()
+	_tick_tool_noise(delta)
+	if _burst_left > 0.0:
+		_burst_left -= delta
+	elif _since_burst < INF:
+		_since_burst += delta
+	super._drive(delta)
+
+
+## A chunk of the stuck video: every 2-3 frames the pose jumps to the next of
+## STUTTER_STEPS off where it stuck. Another clip played over it ends the stutter.
+func _tick_stutter() -> void:
+	if not _stuck:
+		return
+	if current_action() != _stuck_clip:
+		_stuck = false
+		return
+	_stutter_frames -= 1
+	if _stutter_frames > 0:
+		return
+	_stutter_step += 1
+	_stutter_frames = STUTTER_FRAMES_MIN + _stutter_step % (STUTTER_FRAMES_MAX - STUTTER_FRAMES_MIN + 1)
+	var length := animation_player.get_animation(_stuck_clip).length
+	var at := clampf(_stuck_at + STUTTER_STEPS[_stutter_step % STUTTER_STEPS.size()], 0.0, length)
+	animation_player.seek(at, true)
+
+
+func _tick_tool_noise(delta: float) -> void:
+	for tool: Node3D in _noisy.keys():
+		var left: float = _noisy[tool] - delta
+		if left > 0.0 and is_instance_valid(tool):
+			_noisy[tool] = left
+			continue
+		_noisy.erase(tool)
+		if not is_instance_valid(tool):
+			continue
+		for mesh in tool.find_children("*", "MeshInstance3D", true, false):
+			(mesh as MeshInstance3D).material_overlay = null
+		if tool is MeshInstance3D:
+			(tool as MeshInstance3D).material_overlay = null
 
 
 ## The node on her body for `place` (&"head", &"hand", &"belt", &"back"); null
@@ -277,7 +464,8 @@ func _wanted_overlay() -> Material:
 	var wanted := super._wanted_overlay()
 	if wanted != null or glitch_alpha <= 0.0 or _glitch_material == null:
 		return wanted
-	_glitch_material.albedo_color = Color(COLOR_GLITCH, clampf(glitch_alpha, 0.0, 1.0))
+	_glitch_material.set_shader_parameter(&"strength", noise_density())
+	_glitch_material.set_shader_parameter(&"head_y", head_line())
 	return _glitch_material
 
 

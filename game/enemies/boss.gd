@@ -290,13 +290,10 @@ const CLIPS: Dictionary[StringName, String] = {
 	MOP: "Axe_Spin_Attack", COLLAPSE: "Heavy_Hammer_Swing", CHARGE: "extra3/Armature|Standard_Forward_Charge|baselayer",
 	KEYS: "Over_Shoulder_Throw", WHISTLE: "Zombie_Scream", CHECK: "Zombie_Scream",
 }
-## The glitch: she holds her head (to anim_shudder_end), then the augmentation
-## shocks her, arms out, the drum open (to anim_eyes_end; a stun too), then she
-## stamps; the author's notes (notes.md).
-const CLIP_HEADACHE := "extra2/Head_Hold_in_Pain"
+## A stun of hers: the augmentation shocks her, arms out. The glitch of a
+## change and of the finale has no clip since task 12 (rules §8г.17: her pose
+## sticks, BossLook.stutter); the fall into the chute has its own.
 const CLIP_SHOCK := "extra/Electrocution_Reaction"
-const CLIP_STOMP := "Angry_Ground_Stomp"
-const CLIP_SCREAM := "Zombie_Scream"
 const CLIP_FALL := "falling_down"
 const SHOCK_SEC := 0.8
 ## The tool each persona holds (BossLook.tool_transform).
@@ -786,10 +783,11 @@ func _glitch(reason: StringName, to: StringName = &"") -> void:
 	_paint(true)
 	_sound(&"drum_glitch")
 	_anim_cues = 0
-	_clip(CLIP_HEADACHE, _anim_at(&"boss/anim_shudder_end") * _anim_k())
+	# §8г.17 (task 12): no clip of the library - the pose she was caught in
+	# sticks, the noise bursts over her to anim_shudder_end.
 	if look != null:
-		look.arm_spread = 0.0
-		_hold_loose(persona, true)
+		look.stutter(true)
+		look.noise_burst(_anim_at(&"boss/anim_shudder_end") * _anim_k())
 	glitch_started.emit()
 
 
@@ -2010,6 +2008,7 @@ func _hold(who: StringName) -> void:
 			_put_tool(face, &"hand" if face == who else BossLook.rest_place(TOOL_IDS[face]), true)
 		look.glitch_alpha = 0.0
 		look.arm_spread = 1.0
+		look.stutter(false)
 		return
 	var others := PERSONAS.filter(func(p: StringName) -> bool: return p != who)
 	_tools[who].position = PLACE_HAND
@@ -2071,10 +2070,13 @@ func _animate_change(t: float) -> void:
 	_sparks_on(t < turn_end)
 	if look != null:
 		look.glitch_alpha = GLITCH_ALPHA + GLITCH_FLICKER * sin(t * 40.0)
+		# §8г.17: the tool goes from her hand and comes into it in the noise.
 		if t >= _anim_at(&"boss/anim_tool_out") and _tool_place.get(persona, &"") == &"hand":
+			look.noise_tool(_tools.get(persona))
 			_put_tool(persona, BossLook.rest_place(TOOL_IDS[persona]), false)
 		if t >= _anim_at(&"boss/anim_tool_in") and _tool_place.get(_next_persona, &"") != &"hand":
 			_put_tool(_next_persona, &"hand", false)
+			look.noise_tool(_tools.get(_next_persona))
 	var bend := deg_to_rad(tune(&"boss/anim_bend_deg"))
 	if visual != null and look == null:
 		var leaning := clampf(t / maxf(shudder_end, 0.01), 0.0, 1.0)
@@ -2089,10 +2091,7 @@ func _animate_change(t: float) -> void:
 		_eyes_lit(persona if blinking else &"")
 		return
 	if t < turn_end:
-		if _anim_cues < 1:
-			_clip(CLIP_SHOCK, (eyes_end - shudder_end) * _anim_k())
-			if look != null:
-				look.arm_spread = 1.0
+		# §8г.17: her body hangs in the glitch, the drum turns with its clicks.
 		_cue(1, &"drum_spin")
 		var share := (t - shudder_end) / maxf(turn_end - shudder_end, 0.01)
 		var reach := 0.0
@@ -2123,7 +2122,8 @@ func _animate_change(t: float) -> void:
 	if look != null:
 		if t >= eyes_end and _anim_cues < 3:
 			_anim_cues = 3
-			_clip(CLIP_STOMP, (glitch - eyes_end) * _anim_k())
+			# §8г.17: the reboot - at a jerk into the new persona's stance.
+			look.stutter(false)
 			_hold_loose(&"", false)
 		return
 	if t < eyes_end:
@@ -2176,6 +2176,9 @@ func _cue(index: int, sound: StringName) -> void:
 		return
 	_anim_cues = index
 	_sound(sound)
+	# §8г.17: a click of the drum bursts the noise.
+	if look != null:
+		look.noise_burst()
 
 
 ## Stunned: the drum's stun does not stun her (stun()), her crash and her
@@ -2310,7 +2313,10 @@ func _begin_fall(final_blow: float = 0.0) -> void:
 	turn_ended.emit(persona, _turn_damage + final_blow)
 	_turn_damage = -final_blow
 	_head_from = _drum()
-	_clip(CLIP_SCREAM, tune(&"boss/fall_glitch"))
+	# §8г.17: the finale's glitch as a change's, the pose stuck.
+	if look != null:
+		look.stutter(true)
+		look.noise_burst(tune(&"boss/anim_shudder_end"))
 	say(LINE_FINALE)
 	if look != null and _tool_place.get(persona, &"") == &"hand":
 		# The author: empty hands in the finale too.
@@ -2349,6 +2355,8 @@ func _tick_fall(delta: float) -> void:
 		global_position += to.normalized() * step
 		return
 	if _sinking <= 0.0:
+		if look != null:
+			look.stutter(false)
 		_clip(CLIP_FALL, SINK_SEC)
 		if look != null:
 			look.glitch_alpha = 0.0
