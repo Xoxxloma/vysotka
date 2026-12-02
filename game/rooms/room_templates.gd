@@ -57,7 +57,9 @@ const PATH_FLATS := &"flats"
 ## The pool of tier 1 by path (§8а.7); the L corridor is on two.
 const TIER_POOL: Dictionary[StringName, Array] = {
 	PATH_STAIRS: [&"corridor_t", &"gallery_v2", &"corridor_l"],
-	PATH_VENT: [&"vent_ducts", &"vent_box", &"tech_floor", &"corridor_l"],
+	# Rules §8г.20 (R-57): only the ventilation's places - the L corridor's
+	# flat doors were the author's «такие же двери в вентиляции».
+	PATH_VENT: [&"vent_ducts", &"vent_box", &"tech_floor"],
 	PATH_FLATS: [&"kitchen_v2", &"pillar_hall_v2", &"corridor_kitchen"],
 }
 ## The place a path gives first while it is free (the lead, task 10: the vents'

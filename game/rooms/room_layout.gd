@@ -84,6 +84,12 @@ const SURFACE_TILES := &"tiles"
 const SURFACE_CONCRETE := &"concrete"
 const SURFACE_DUCT := &"duct"
 @export var surface: StringName = SURFACE_TILES
+## What the doors out look like (DoorLook): EXIT_DOOR a flat's iron leaves;
+## EXIT_GRATE a duct's steel grate (rules §8г.20: the ventilation's places, no
+## flat's door can be there).
+const EXIT_DOOR := &"door"
+const EXIT_GRATE := &"grate"
+@export var exit_look: StringName = EXIT_DOOR
 ## The ways in from the world (rules §8, A4; laid by EntryPoints): points on the
 ## inner face of a wall, and what each is (EntryPoint.KIND_*).
 @export var entry_points: PackedVector2Array = PackedVector2Array()

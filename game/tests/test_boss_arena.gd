@@ -57,7 +57,8 @@ func test_the_kitchen_lobby_is_made_as_the_rules_ask() -> bool:
 func test_the_pool_of_the_tier_by_path() -> bool:
 	check_eq(RoomTemplates.tier_pool(RoomTemplates.PATH_FLATS), [&"kitchen_v2", &"pillar_hall_v2", &"corridor_kitchen"] as Array[StringName], "§8а.7 the flats")
 	check(RoomTemplates.tier_pool(RoomTemplates.PATH_STAIRS).has(&"corridor_t") and RoomTemplates.tier_pool(RoomTemplates.PATH_STAIRS).has(&"gallery_v2"), "§8а.7 the stairs")
-	check(RoomTemplates.tier_pool(RoomTemplates.PATH_VENT).has(&"corridor_l") and RoomTemplates.tier_pool(RoomTemplates.PATH_STAIRS).has(&"corridor_l"), "§8а.7 the L on two paths")
+	# §8г.20 (R-57): the L corridor only on the stairs - its flats' doors are no ventilation.
+	check(not RoomTemplates.tier_pool(RoomTemplates.PATH_VENT).has(&"corridor_l") and RoomTemplates.tier_pool(RoomTemplates.PATH_STAIRS).has(&"corridor_l"), "§8г.20 the L on the stairs only")
 	for path in RoomTemplates.TIER_POOL:
 		for id in RoomTemplates.tier_pool(path):
 			check(RoomTemplates.can_mirror(id), "%s has its mirror" % id)

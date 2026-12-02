@@ -4,6 +4,10 @@
 ## author (task 10, the polish backlog): not the white of a lit panel - its
 ## sign («ОТДЫХ», «БОЙ», «ДАЛЬШЕ») over it as before. It only draws: the door,
 ## its trigger and its sign are the Door's own. Hangs under the Door it dresses.
+## Rules §8г.20: in the ventilation's places (RoomLayout.EXIT_GRATE) no flat's
+## door - the duct goes on through the wall behind a steel grate: its frame and
+## slats in the lower GRATE_HEIGHT of the doorway, the duct's sheet steel over
+## it; open, the grate swings up into the room and the duct's dark stands there.
 class_name DoorLook
 extends Node3D
 
@@ -32,11 +36,22 @@ const COLOR_DUCT := Color(0.06, 0.06, 0.07)
 const COLOR_FLAT_LIGHT := Color(1.0, 0.72, 0.42)
 const COLOR_STAIR_LIGHT := Color(0.85, 0.88, 0.92)
 const VENT_HOLE := Vector2(1.4, 1.0)
+const GRATE_HEIGHT := 1.8
+const GRATE_SLATS := 8
+const GRATE_BAR := 0.07
+const GRATE_OPEN_DEG := 75.0
+const COLOR_GRATE := Color(0.36, 0.38, 0.41)
+
+var _grate: bool = false
 
 
-## Dresses `door`, the `index`-th door of its room. False, and nothing added,
-## without the models.
-static func dress(door: Door, index: int) -> bool:
+## Dresses `door`, the `index`-th door of its room, as `exit_look`
+## (RoomLayout.EXIT_*). False, and nothing added, without the models (a grate
+## needs none).
+static func dress(door: Door, index: int, exit_look: StringName = RoomLayout.EXIT_DOOR) -> bool:
+	if exit_look == RoomLayout.EXIT_GRATE:
+		_dress_grate(door)
+		return true
 	var model := MODELS[index % MODELS.size()]
 	var scene := ObstacleLook.scene_of(model)
 	if scene == null:
@@ -69,13 +84,50 @@ static func dress(door: Door, index: int) -> bool:
 	return true
 
 
+## §8г.20: the duct's grate in the doorway, sheet steel over it.
+static func _dress_grate(door: Door) -> void:
+	var look := DoorLook.new()
+	look.name = NAME
+	look.door = door
+	look._grate = true
+	var steel := _matte(COLOR_GRATE)
+	var sheet := _block(Vector3(Door.WIDTH, Door.HEIGHT - GRATE_HEIGHT, 0.1), DuctSurfaces.duct_wall(), Vector3(0.0, GRATE_HEIGHT + (Door.HEIGHT - GRATE_HEIGHT) * 0.5, LEAF_FRONT))
+	sheet.name = "Sheet"
+	look.add_child(sheet)
+	# The grate hangs from the top of its opening: swung up, it opens.
+	look._leaves = Node3D.new()
+	look._leaves.name = "Grate"
+	look._leaves.position = Vector3(0.0, GRATE_HEIGHT, LEAF_FRONT + 0.04)
+	look.add_child(look._leaves)
+	var half := Door.WIDTH * 0.5
+	for x: float in [-half + GRATE_BAR * 0.5, half - GRATE_BAR * 0.5]:
+		look._leaves.add_child(_block(Vector3(GRATE_BAR, GRATE_HEIGHT, GRATE_BAR), steel, Vector3(x, -GRATE_HEIGHT * 0.5, 0.0)))
+	for y: float in [-GRATE_BAR * 0.5, -GRATE_HEIGHT + GRATE_BAR * 0.5]:
+		look._leaves.add_child(_block(Vector3(Door.WIDTH, GRATE_BAR, GRATE_BAR), steel, Vector3(0.0, y, 0.0)))
+	for i in GRATE_SLATS:
+		var slat := _block(Vector3(Door.WIDTH - GRATE_BAR * 2.0, 0.05, 0.12), steel, Vector3(0.0, -GRATE_HEIGHT * (float(i) + 0.5) / GRATE_SLATS, 0.0))
+		slat.rotation.x = deg_to_rad(40.0)
+		look._leaves.add_child(slat)
+	look._dark = _dark_doorway(Vector2(Door.WIDTH, GRATE_HEIGHT))
+	look.add_child(look._dark)
+	door.add_child(look)
+	look._update()
+
+
 func _process(_delta: float) -> void:
 	_update()
 
 
-## True while the leaves stand in the doorway.
+## True while the leaves stand in the doorway (a grate: while it is down).
 func is_shut() -> bool:
+	if _grate:
+		return is_instance_valid(door) and not door.is_open()
 	return _leaves.visible
+
+
+## True for a duct's grate (§8г.20), false for a flat's door.
+func is_grate() -> bool:
+	return _grate
 
 
 ## True while the open doorway stands dark (a door of the run; a way up has its own).
@@ -83,18 +135,18 @@ func is_dark() -> bool:
 	return _dark != null and _dark.visible
 
 
-## The dark of an open doorway: a quad as big as it, unlit.
-static func _dark_doorway() -> MeshInstance3D:
+## The dark of an open doorway: a quad as big as it (or `size`, at the floor), unlit.
+static func _dark_doorway(size: Vector2 = Vector2(Door.WIDTH, Door.HEIGHT)) -> MeshInstance3D:
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.albedo_color = COLOR_DARK
 	var quad := QuadMesh.new()
-	quad.size = Vector2(Door.WIDTH, Door.HEIGHT)
+	quad.size = size
 	quad.material = material
 	var dark := MeshInstance3D.new()
 	dark.name = "Dark"
 	dark.mesh = quad
-	dark.position = Vector3(0.0, Door.HEIGHT * 0.5, DARK_FRONT)
+	dark.position = Vector3(0.0, size.y * 0.5, DARK_FRONT)
 	dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	dark.visible = false
 	return dark
@@ -103,7 +155,10 @@ static func _dark_doorway() -> MeshInstance3D:
 func _update() -> void:
 	if not is_instance_valid(door):
 		return
-	_leaves.visible = not door.is_open()
+	if _grate:
+		_leaves.rotation.x = -deg_to_rad(GRATE_OPEN_DEG) if door.is_open() else 0.0
+	else:
+		_leaves.visible = not door.is_open()
 	if _dark != null:
 		_dark.visible = door.is_open() and not door.is_path()
 	for kind in _ways:

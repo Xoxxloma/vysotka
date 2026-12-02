@@ -174,7 +174,7 @@ static func dress(arena: Arena) -> void:
 	_outside(look, layout)
 	var doors := arena.get_doors()
 	for index in doors.size():
-		DoorLook.dress(doors[index], index)
+		DoorLook.dress(doors[index], index, layout.exit_look)
 
 
 ## Task 5 §4: no black round the room - the house goes on. Beyond the north,

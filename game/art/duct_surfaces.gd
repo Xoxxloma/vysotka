@@ -28,7 +28,10 @@ const WALL_TILE := 1.6
 const WALL_PIXELS := 256
 const COLOR_SHEET := Color(0.42, 0.44, 0.47)
 ## Bare concrete: slabs of CONCRETE_TILE / 2, damp stains, a grate.
-const CONCRETE_TILE := 4.0
+## Rules §8г.20 (the author: tiles where none can be): the pour's slab as big
+## as the tile, its joint thin and soft; no grate in it.
+const CONCRETE_TILE := 8.0
+const COLOR_POUR_JOINT := Color(0.43, 0.43, 0.44)
 const CONCRETE_PIXELS := 256
 const COLOR_CONCRETE := Color(0.5, 0.5, 0.5)
 const COLOR_DAMP := Color(0.3, 0.31, 0.32)
@@ -100,12 +103,7 @@ static func concrete() -> StandardMaterial3D:
 			if value < 0.32:
 				tone = tone.lerp(COLOR_DAMP, clampf((0.32 - value) * 4.0, 0.0, 0.8))
 			image.set_pixel(x, y, tone)
-	var slab := CONCRETE_PIXELS / 2
-	for i in 2:
-		for j in 2:
-			_seams(image, Rect2i(i * slab, j * slab, slab, slab), 2)
-	var grate := CONCRETE_PIXELS / 8
-	_grate(image, Rect2i(slab + grate, grate, grate, grate))
+	_seams(image, Rect2i(0, 0, CONCRETE_PIXELS, CONCRETE_PIXELS), 1, COLOR_POUR_JOINT)
 	_concrete = _material(image, CONCRETE_TILE, 0.8, 0.0)
 	return _concrete
 

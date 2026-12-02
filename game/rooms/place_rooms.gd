@@ -25,6 +25,51 @@ const VENT_DUCTS := &"vent_ducts"
 const VENT_BOX := &"vent_box"
 const TECH_FLOOR := &"tech_floor"
 const VENTS: Array[StringName] = [VENT_DUCTS, VENT_BOX, TECH_FLOOR]
+## Rules §8г.21, «паспорт места» (the author on the ventilation: «такие же двери
+## - чего не может быть; трубы; пол из плитки»): what may be in a place - its
+## floor (surfaces, patches), its exits (RoomLayout.EXIT_*) and ways in
+## (EntryPoint kinds), its obstacles' kinds, its kits (obstacles and things of
+## its walls), the models of its decor, its hazards (the layout's lists), its
+## decor's kinds and decals'. test_room_passports holds every template to its
+## own, plain and mirrored: nothing of another place comes in. The other
+## templates get theirs with the islands (§8г.4).
+const PASSPORTS: Dictionary[StringName, Dictionary] = {
+	# The net of ducts: sheet steel, grates; the climbers' junk; a hole, the fans' board.
+	VENT_DUCTS: {
+		"surfaces": [RoomLayout.SURFACE_DUCT], "patches": [],
+		"exits": RoomLayout.EXIT_GRATE, "ways": [EntryPoint.KIND_VENT, EntryPoint.KIND_BREACH],
+		"obstacles": [DUCT_WALL, DUCT, &"kit:junk"],
+		"kits": ["junk", "upravdom_eye", "wall_notice"],
+		"models": [],
+		"hazards": ["panels", "hatches"],
+		"decor": ["kit", "duct_ribs", "lamp"],
+		"decals": ["puddle", "debris"],
+	},
+	# The chamber of the floor's ducts: bare concrete, the ducts, the frame's
+	# columns; the guides' camp (the chair, junk, a mattress, crates, a sack).
+	VENT_BOX: {
+		"surfaces": [RoomLayout.SURFACE_CONCRETE], "patches": [],
+		"exits": RoomLayout.EXIT_GRATE, "ways": [EntryPoint.KIND_VENT, EntryPoint.KIND_BREACH],
+		"obstacles": [DUCT, RoomTemplates.PILLAR, &"kit:dive_seat", &"kit:junk"],
+		"kits": ["dive_seat", "junk", "electrical", "upravdom_eye", "wall_notice"],
+		"models": ["mattress", "crate_scrap", "sack"],
+		"hazards": ["panels", "barrels"],
+		"decor": ["kit", "model", "lamp"],
+		"decals": ["puddle", "debris"],
+	},
+	# The technical floor: concrete, the mains (the only pipes of the way), the
+	# ventilation's casing, the pump room's board and the Housekeeper's terminal.
+	TECH_FLOOR: {
+		"surfaces": [RoomLayout.SURFACE_CONCRETE], "patches": [],
+		"exits": RoomLayout.EXIT_GRATE, "ways": [EntryPoint.KIND_VENT, EntryPoint.KIND_BREACH],
+		"obstacles": [MAINS, DUCT, &"kit:junk", &"kit:dive_seat"],
+		"kits": ["junk", "dive_seat", "wall_pipes", "electrical", "upravdom_terminal"],
+		"models": ["mattress", "bucket"],
+		"hazards": ["panels", "pipes", "barrels"],
+		"decor": ["kit", "model", "lamp"],
+		"decals": ["puddle", "debris"],
+	},
+}
 const IDS: Array[StringName] = [KITCHEN, HALL, GALLERY, CORRIDOR_L, CORRIDOR_KITCHEN, CORRIDOR_T, VENT_DUCTS, VENT_BOX, TECH_FLOOR]
 ## Task 6, the arena of the boss (rules §7а.2): no room of the pool, no shaft.
 const BOSS := &"boss_lobby"
@@ -699,9 +744,9 @@ static func _corridor_t() -> RoomLayout:
 ## shaft is open and the floor broke through in its corner (a hole to throw
 ## into). The bottom's people climb the house inside the ducts: they come out
 ## of the grates along the ducts, close to whoever is in them (the ambush,
-## §8а.6), and through the side walls they broke. A burst steam main runs
-## through the west duct; a board of the fans in the riser's chamber. Cold and
-## dim: four weak lamps. Every way at least 3.6 m with its covers (the
+## §8а.6), and through the side walls they broke. A board of the fans in the
+## riser's chamber; no pipes in a duct, the ways out its grates (§8г.20). Cold
+## and dim: four weak lamps. Every way at least 3.6 m with its covers (the
 ## navigation's 3.2 m); a wall either flush or 1.6 m off.
 static func _vent_ducts() -> RoomLayout:
 	var layout := _base(Vector2(30.0, 22.0), Vector2(0.0, 9.0), [
@@ -740,8 +785,7 @@ static func _vent_ducts() -> RoomLayout:
 		[&"junk", Vector2(12.2, 8.75), 0.0],
 	])
 	_dress(layout, [
-		# The cables along the collector; the Housekeeper's eye over the east duct.
-		[&"wall_pipes", Vector2(-10.0, -10.98), 0.0],
+		# The Housekeeper's eye over the east duct (§8г.20: no pipes in a duct).
 		[&"upravdom_eye", Vector2(12.98, -6.0), 90.0],
 		# The house's notice on the spine, the bottom's marks over it (the future of §8).
 		[&"wall_notice", Vector2(-2.02, -5.0), -90.0],
@@ -766,7 +810,6 @@ static func _vent_ducts() -> RoomLayout:
 		# The floor of the duct broke through in the riser's chamber (a hole, as a
 		# hatch), in its corner against two walls.
 		[EnvTarget.KIND_HATCH, Rect2(6.0, -5.5, 1.5, 1.5)],
-		[EnvTarget.KIND_PIPE, Vector2(-13.0, 4.5)],
 		[EnvTarget.KIND_PANEL, Vector2(6.0, -6.5)],
 	])
 	_ways(layout, [
@@ -788,7 +831,13 @@ static func _vent_ducts() -> RoomLayout:
 	] as Array[Dictionary]
 	layout.neon = false
 	layout.surface = RoomLayout.SURFACE_DUCT
+	layout.exit_look = RoomLayout.EXIT_GRATE
 	return layout
+
+
+## The passport of place `id` (§8г.21); {} for one that has none yet.
+static func passport(id: StringName) -> Dictionary:
+	return PASSPORTS.get(id, {})
 
 
 ## The solid of a room laid as its ways (the net of ducts): what of `room` none
@@ -855,7 +904,7 @@ static func _covered(point: Vector2, floors: Array[Rect2]) -> bool:
 ## made their camp: an immersion chair plugged into the cable they stripped off
 ## the trunk (the future), a mattress and crates of scrap; the Housekeeper's eye
 ## watches the crossing. Narrow (3.6 m between the ducts) and dark: three weak
-## lamps.
+## lamps. No pipes, the ways out the ducts' grates (§8г.20).
 static func _vent_box() -> RoomLayout:
 	var layout := _base(Vector2(26.0, 20.0), Vector2(0.0, 8.0), [
 		Vector2(-9.5, -7.5), Vector2(0.0, -6.5), Vector2(10.0, -4.5),
@@ -879,10 +928,7 @@ static func _vent_box() -> RoomLayout:
 		[&"junk", Vector2(12.2, -0.8), 0.0],
 	])
 	_dress(layout, [
-		# The cable trunk along the far wall, stripped where the chair is plugged in.
-		[&"wall_pipes", Vector2(-6.0, -9.98), 0.0],
-		[&"wall_pipes", Vector2(12.98, -5.5), 90.0],
-		[&"wall_pipes", Vector2(-12.98, 7.0), -90.0],
+		# The fans' power where the chair is plugged in (§8г.20: no pipes in the ducts' chamber).
 		[&"electrical", Vector2(6.8, -9.98), 0.0],
 		# The Housekeeper's eye over the crossing.
 		[&"upravdom_eye", Vector2(-12.98, -1.5), -90.0],
@@ -898,8 +944,8 @@ static func _vent_box() -> RoomLayout:
 		{"kind": "lamp", "at": Vector2(1.0, 6.5), "height": 2.7, "energy": 3.5, "angle": 50.0},
 	] as Array[Dictionary])
 	_hazards(layout, [
-		[EnvTarget.KIND_PIPE, Vector2(-13.0, -0.5)],
 		[EnvTarget.KIND_PANEL, Vector2(13.0, -5.0)],
+		# The guides' fire by their camp.
 		[EnvTarget.KIND_BARREL, Vector2(7.0, 1.5)],
 	])
 	_ways(layout, [
@@ -910,10 +956,8 @@ static func _vent_box() -> RoomLayout:
 		[Vector2(-13.0, 6.5), EntryPoint.KIND_BREACH],
 		[Vector2(13.0, 4.5), EntryPoint.KIND_BREACH],
 	])
-	layout.floor_patches = [
-		{"rect": Rect2(-12.5, -9.5, 10.0, 4.5), "surface": "concrete"},
-		{"rect": Rect2(-6.0, 0.0, 12.0, 4.0), "surface": "concrete"},
-	] as Array[Dictionary]
+	# §8г.20: the bare concrete itself, no patches (they read as tiles).
+	layout.floor_patches = [] as Array[Dictionary]
 	layout.decals = [
 		# Condensate dripping from the ducts; what came down the riser.
 		{"at": Vector2(-3.5, -2.8), "size": 1.6, "kind": "puddle", "yaw": 20.0},
@@ -921,8 +965,9 @@ static func _vent_box() -> RoomLayout:
 		{"at": Vector2(-9.0, 5.5), "size": 2.0, "kind": "debris", "yaw": 70.0},
 	] as Array[Dictionary]
 	layout.neon = false
-	# The polish backlog (the author): bare concrete with stains and grates, not the kitchens' tiles.
+	# The polish backlog (the author): bare concrete with stains, not the kitchens' tiles.
 	layout.surface = RoomLayout.SURFACE_CONCRETE
+	layout.exit_look = RoomLayout.EXIT_GRATE
 	return layout
 
 
@@ -935,7 +980,9 @@ static func _vent_box() -> RoomLayout:
 ## room's board on the east wall. The bottom sleeps here by the warm pipes - its
 ## beds of rags against them; one of them lies in
 ## an immersion chair plugged into the house's cable (the future); the
-## Housekeeper's terminal on the wall. Dark: three weak lamps.
+## Housekeeper's terminal on the wall. Dark: three weak lamps. The only pipes
+## of the way are here; its ways out the ducts' grates, the pump room's wall
+## broken through (§8г.20).
 static func _tech_floor() -> RoomLayout:
 	var layout := _base(Vector2(28.0, 18.0), Vector2(0.0, 7.5), [
 		Vector2(-9.0, -7.5), Vector2(3.0, -7.5), Vector2(-8.0, -2.5),
@@ -964,7 +1011,6 @@ static func _tech_floor() -> RoomLayout:
 		[&"electrical", Vector2(13.98, 1.8), 90.0],
 		# The Housekeeper's terminal by the pump room's door.
 		[&"upravdom_terminal", Vector2(13.98, -6.0), 90.0],
-		[&"wall_neon", Vector2(-13.98, 5.0), -90.0],
 	])
 	layout.decor.append_array([
 		{"kind": "model", "model": "mattress", "at": Vector2(-3.0, -3.0), "yaw": 5.0, "height": 0.25},
@@ -984,12 +1030,11 @@ static func _tech_floor() -> RoomLayout:
 		# Out of the casing in the middle: the ambush.
 		[Vector2(0.0, 0.6), EntryPoint.KIND_VENT],
 		[Vector2(-14.0, 2.5), EntryPoint.KIND_BREACH],
-		[Vector2(14.0, -2.5), EntryPoint.KIND_DOOR],
+		# §8г.20: no flat's door here - the pump room's wall broken through.
+		[Vector2(14.0, -2.5), EntryPoint.KIND_BREACH],
 	])
-	layout.floor_patches = [
-		{"rect": Rect2(-13.5, -8.5, 12.0, 3.0), "surface": "concrete"},
-		{"rect": Rect2(2.0, 1.0, 10.0, 3.0), "surface": "concrete"},
-	] as Array[Dictionary]
+	# §8г.20: the bare concrete itself, no patches (they read as tiles).
+	layout.floor_patches = [] as Array[Dictionary]
 	layout.decals = [
 		# The water of the burst main.
 		{"at": Vector2(-11.0, -7.0), "size": 2.6, "kind": "puddle", "yaw": 0.0},
@@ -997,8 +1042,9 @@ static func _tech_floor() -> RoomLayout:
 		{"at": Vector2(9.5, 6.5), "size": 2.0, "kind": "debris", "yaw": 30.0},
 	] as Array[Dictionary]
 	layout.neon = false
-	# The polish backlog (the author): bare concrete with stains and grates, not the kitchens' tiles.
+	# The polish backlog (the author): bare concrete with stains, not the kitchens' tiles.
 	layout.surface = RoomLayout.SURFACE_CONCRETE
+	layout.exit_look = RoomLayout.EXIT_GRATE
 	return layout
 
 

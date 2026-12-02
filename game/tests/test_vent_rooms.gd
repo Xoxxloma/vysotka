@@ -21,7 +21,7 @@ func test_the_vent_path_has_its_new_rooms() -> bool:
 	for id: StringName in PlaceRooms.VENTS:
 		check(pool.has(id), "§8а.7 the vents: %s" % id)
 		check(RoomTemplates.FIGHT_IDS.has(id) and RoomTemplates.IDS.has(id), "%s is a fight room of the pool" % id)
-	check(pool.has(&"corridor_l"), "§8а.7 and the L corridor")
+	check(not pool.has(&"corridor_l"), "§8г.20 R-57: no L corridor (its flats' doors)")
 	return true
 
 
@@ -45,7 +45,8 @@ func test_each_is_a_fight_room() -> bool:
 			if layout.surface == RoomLayout.SURFACE_DUCT:
 				check(layout.floor_patches.is_empty() and layout.decor.any(func(item: Dictionary) -> bool: return item.get("kind") == "duct_ribs"), "%s: no coverings, the joints of its ducts" % label)
 			else:
-				check(not layout.floor_patches.is_empty() and not layout.decals.is_empty(), "%s: the floor's patches and decals" % label)
+				# §8г.20: the bare concrete itself - its patches read as tiles.
+				check(layout.floor_patches.is_empty() and not layout.decals.is_empty(), "%s: no patches, the floor's decals" % label)
 			var nav := RoomNav.new(layout)
 			for spawn in layout.enemy_spawns:
 				check(layout.is_free(spawn, 0.7), "%s: the spawn %s is free" % [label, spawn])
