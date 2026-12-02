@@ -371,6 +371,12 @@ func _on_door_taken(kind: StringName) -> void:
 ## Presses R on the end screen of a finished run. The scene must reload itself and
 ## start a run with the same seed. Returns the scene that is current afterwards.
 func _restart_from_end_screen(scene: Node, run_seed: int) -> Node:
+	# Rules §8г.22: a death's screen opens ui/death_screen_delay after it.
+	var screen := scene.find_child("EndScreen", true, false) as EndScreen if is_instance_valid(scene) else null
+	for i in 600:
+		if screen == null or screen.is_open():
+			break
+		await _tree.process_frame
 	for pressed: bool in [true, false]:
 		var event := InputEventAction.new()
 		event.action = &"drum_spin"

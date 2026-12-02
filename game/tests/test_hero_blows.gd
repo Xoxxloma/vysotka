@@ -224,7 +224,7 @@ func test_the_authors_clips_are_on_his_skeleton() -> bool:
 		return true
 	var chest := look.skeleton.find_bone("mixamorig_Spine2")
 	var hips := look.skeleton.find_bone("mixamorig_Hips")
-	for move: StringName in HeroLook.MIXAMO_FILES:
+	for move: StringName in HeroLook.BLOWS:
 		var own := "mixamo/%s" % move
 		check(look.animation_player.has_animation(own), "§8г.16 %s on his skeleton" % own)
 		if not look.animation_player.has_animation(own):

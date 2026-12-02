@@ -62,6 +62,10 @@ const SESSION_LINE := "%s · %s · %s"
 const NO_LABEL := "без метки"
 ## Frames the end screen ignores gamepad buttons after it opens (about 0.6 s).
 const END_PAD_DELAY_FRAMES := 36
+## Rules §8г.22 (task 12): a death's end screen opens this long after it (the
+## knob's default), so the hero's death is seen; the input waits with it.
+const DEATH_DELAY_KEY := &"ui/death_screen_delay"
+const DEATH_DELAY := 1.2
 ## The controls hint stays on the screen through this many rooms of a run.
 const HINT_ROOMS := 2
 ## Rules §8б.7, §8б.9: the heading of the augmentations' cards and their «В ЛОМ».
@@ -106,11 +110,16 @@ var _rooms_entered: int = 0
 var _grab: Grab
 ## Process frame the end screen opened on.
 var _end_opened_frame: int = 0
+## The run's ends asked and the one whose screen opened (a newer end or a new
+## room drops a screen still waiting).
+var _end_ticket: int = 0
+var _end_shown_ticket: int = 0
 
 
 func _ready() -> void:
 	layer = 50
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	Tuning.f(DEATH_DELAY_KEY, DEATH_DELAY)
 	Tuning.value_changed.connect(_on_tuning_changed)
 	var cursed := CursedFlash.new()
 	cursed.name = "CursedFlash"
@@ -372,6 +381,8 @@ func _on_dash_charges_changed(current: int, maximum: int) -> void:
 
 
 func _on_room_started(info: Dictionary) -> void:
+	# A new room: an end screen still waiting to open does not.
+	_end_ticket += 1
 	end_screen.close()
 	_refresh_install_mark()
 	hud.set_room(info.get("level", 1), info.get("room", 1), info.get("rooms", 1), not info.get("fight", true))
@@ -508,5 +519,21 @@ func _on_run_ended(summary: Dictionary) -> void:
 	# The next run starts counting its rooms again.
 	_rooms_entered = 0
 	hud.set_controls_hint_visible(false)
+	# Rules §8г.22 (task 12): a death's screen waits DEATH_DELAY_KEY - it covered
+	# the hero's death; the input acts on the screen only, so not meanwhile.
+	_end_ticket += 1
+	var delay := 0.0 if summary.get("victory", false) else Tuning.f(DEATH_DELAY_KEY, DEATH_DELAY)
+	if delay > 0.0:
+		var ticket := _end_ticket
+		await get_tree().create_timer(delay, true, false, true).timeout
+		if ticket != _end_ticket or not is_inside_tree():
+			return
 	end_screen.show_summary(summary)
+	_end_shown_ticket = _end_ticket
+	# The gamepad's guard counts from the screen's opening, as before.
 	_end_opened_frame = Engine.get_process_frames()
+
+
+## True from a death to its end screen opening (DEATH_DELAY_KEY).
+func is_end_pending() -> bool:
+	return _end_ticket > _end_shown_ticket and not end_screen.is_open()

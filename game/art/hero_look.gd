@@ -85,7 +85,30 @@ const STRIKE_UPPERCUT := &"strike_uppercut"
 const MIXAMO_FILES: Dictionary[StringName, String] = {
 	&"jab": "jab.fbx", &"cross": "cross.fbx", &"hook": "hook.fbx",
 	&"strike": "hook_long.fbx", &"strike_uppercut": "uppercut.fbx", &"dash_strike": "elbow_step.fbx",
+	&"idle": "idle_boxing.fbx", &"hurt_small": "hurt_small.fbx", &"hurt_large": "hurt_large.fbx",
+	&"death_knee": "death_knee.fbx", &"death_flyback": "death_flyback.fbx",
 }
+## Rules §8г.22 (task 12): the moves that are no blows - the stance standing
+## (round), a light hurt as a layer over the body (the legs run on), a heavy one
+## (a brute, the boss, a blast) with the whole body, the deaths (on a knee; from
+## a heavy blow flying back). Their hips: the stance and the heavy hurt keep
+## their rise and fall, the deaths their way to the floor.
+const IDLE := &"idle"
+const HURT_SMALL := &"hurt_small"
+const HURT_LARGE := &"hurt_large"
+const DEATH_KNEE := &"death_knee"
+const DEATH_FLYBACK := &"death_flyback"
+const BLOWS: Array[StringName] = [&"jab", &"cross", &"hook", &"strike", &"strike_uppercut", &"dash_strike"]
+const HIPS_OF: Dictionary[StringName, int] = {
+	&"idle": MixamoClip.HIPS_HEIGHT, &"hurt_large": MixamoClip.HIPS_HEIGHT,
+	&"death_knee": MixamoClip.HIPS_ALL, &"death_flyback": MixamoClip.HIPS_ALL,
+}
+## A light hurt plays this long and no sooner than HURT_EVERY after the last; a
+## heavy one this long; a hit with this much knockback or more is heavy too.
+const HURT_SMALL_SEC := 0.4
+const HURT_EVERY := 0.35
+const HURT_LARGE_SEC := 0.75
+const HEAVY_KNOCKBACK := 10.0
 ## The strong strike's clip: 0 the long hook, 1 the uppercut.
 const STRIKE_CLIP_KEY := &"anim/strike_clip"
 ## Where the blow of each move points, the model's space (+Z ahead): the
@@ -121,6 +144,11 @@ var _to_hit: float = -1.0
 var _after_hit_speed: float = 1.0
 ## move -> the second of its clip the blow lands (the author's clips only).
 var _impacts: Dictionary = {}
+## Rules §8г.22: a heavy hurt plays with the whole body (no legs' layer); the
+## last light one; dead.
+var _whole_body: bool = false
+var _since_hurt: float = INF
+var _dead: bool = false
 
 
 func _ready() -> void:
@@ -158,6 +186,11 @@ func _ready() -> void:
 
 func _drive(delta: float) -> void:
 	var player := host as Player
+	_since_hurt += delta
+	if _whole_body and current_action() != _clip_name(HURT_LARGE):
+		_whole_body = false
+	if _dead:
+		return
 	if player != null and has_model():
 		var dashing := player.is_dashing()
 		if dashing and not _was_dashing:
@@ -207,7 +240,7 @@ func _drive_legs(player: Player, delta: float) -> void:
 		return
 	var flat := Vector3(player.velocity.x, 0.0, player.velocity.z)
 	var speed := flat.length()
-	var layered := not current_action().is_empty() and not _dash_pose and speed > MOVE_FROM
+	var layered := not current_action().is_empty() and not _dash_pose and not _whole_body and speed > MOVE_FROM
 	_legs.weight = move_toward(_legs.weight, 1.0 if layered else 0.0, delta / LEGS_BLEND_SEC)
 	if _legs.weight <= 0.0 or speed <= MOVE_FROM:
 		return
@@ -384,13 +417,78 @@ func _load_mixamo() -> void:
 			var path := MIXAMO_DIR.path_join(MIXAMO_FILES[move])
 			if not ResourceLoader.exists(path):
 				continue
-			var clip := MixamoClip.retarget(load(path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), to_skeleton)
+			var clip := MixamoClip.retarget(load(path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), to_skeleton, HIPS_OF.get(move, MixamoClip.HIPS_NONE))
 			if clip == null:
 				continue
-			var reach := UPPERCUT_REACH.normalized() if move == STRIKE_UPPERCUT else Vector3.BACK
-			_retargeted[move] = [clip, MixamoClip.impact_of(clip, skeleton, move == DASH_STRIKE_MOVE, reach)]
+			var hit := -1.0
+			if BLOWS.has(move):
+				var reach := UPPERCUT_REACH.normalized() if move == STRIKE_UPPERCUT else Vector3.BACK
+				hit = MixamoClip.impact_of(clip, skeleton, move == DASH_STRIKE_MOVE, reach)
+			_retargeted[move] = [clip, hit]
 		var made: Array = _retargeted[move]
 		add_move_clip(move, made[0], made[1])
+	# Rules §8г.22: standing, his boxing stance, round.
+	if animation_player.has_animation(_clip_name(IDLE)):
+		animation_player.get_animation(_clip_name(IDLE)).loop_mode = Animation.LOOP_LINEAR
+		idle_animation = _clip_name(IDLE)
+		# The look stood him on a frame of the walk before the clip came.
+		if current_action().is_empty():
+			_apply_movement(true)
+
+
+func _clip_name(move: StringName) -> String:
+	return "%s/%s" % [MIXAMO_LIBRARY, move]
+
+
+## Rules §8г.22: a hit of a brute or the boss, a blast, or one that throws him
+## hard is heavy (his whole body takes it, and a death by it throws him back).
+static func is_heavy(hit: HitInfo) -> bool:
+	if hit == null:
+		return false
+	if hit.source is Brute or hit.source is Boss or hit.tag == Kamikaze.BLAST_TAG:
+		return true
+	return hit.knockback >= HEAVY_KNOCKBACK
+
+
+## Rules §8г.22: a hit taken - the flash, and a heavy one with the whole body,
+## a light one as a layer over it (the legs run on) unless a blow of his plays.
+func _on_damaged(hit: HitInfo) -> void:
+	super._on_damaged(hit)
+	if _dead or not has_model() or (host != null and host.get_node_or_null(^"Health") != null and (host.get_node(^"Health") as Health).is_dead()):
+		return
+	if is_heavy(hit) and animation_player.has_animation(_clip_name(HURT_LARGE)):
+		_drop_dash_pose()
+		_to_hit = -1.0
+		play_action(_clip_name(HURT_LARGE), HURT_LARGE_SEC)
+		_whole_body = true
+		return
+	if is_blow_playing() and not current_action().begins_with(_clip_name(&"hurt")):
+		return
+	if _since_hurt < HURT_EVERY or not animation_player.has_animation(_clip_name(HURT_SMALL)):
+		return
+	_since_hurt = 0.0
+	play_action(_clip_name(HURT_SMALL), HURT_SMALL_SEC)
+
+
+## Rules §8г.22: his death - on a knee, or flying back from a heavy blow; the
+## clip at its own pace, its last frame held (no corpse: the run is over).
+func _on_died(hit: HitInfo) -> void:
+	if not has_model():
+		return
+	var move := DEATH_FLYBACK if is_heavy(hit) else DEATH_KNEE
+	if not animation_player.has_animation(_clip_name(move)):
+		return
+	_dead = true
+	_whole_body = true
+	_to_hit = -1.0
+	_drop_dash_pose()
+	if _legs != null:
+		_legs.weight = 0.0
+	play_action(_clip_name(move), -1.0, 0.0, -1.0, INF)
+
+
+func is_dead_look() -> bool:
+	return _dead
 
 
 ## The strong strike (rules §8в.1): its clip over the windup, its blow landing

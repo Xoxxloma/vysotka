@@ -54,6 +54,9 @@ enum SpotKind { ENEMY, HERO }
 @export var capsule_parts: Array[NodePath] = []
 @export var walk_animation: String = "Walking"
 @export var run_animation: String = "Running"
+## Standing, this clip plays round (the hero's boxing stance, rules §8г.22);
+## empty or missing: a frame of the walk, held.
+@export var idle_animation: String = ""
 ## Above this speed of the body the run is played, below it the walk.
 @export var run_from: float = 3.5
 ## The spot under the feet: whose it is (the colour follows: hero, enemy, an
@@ -352,6 +355,13 @@ func _apply_movement(force: bool) -> void:
 		if force or animation_player.assigned_animation != wanted or not animation_player.is_playing():
 			animation_player.play(wanted, BLEND_SEC)
 			animation_player.seek(anim_phase * animation_player.current_animation_length, true)
+		return
+	if not idle_animation.is_empty() and animation_player.has_animation(idle_animation):
+		# A hold of the walk's frame set before must not pause the stance.
+		_freeze_left = -1.0
+		animation_player.speed_scale = 1.0
+		if force or animation_player.assigned_animation != idle_animation or not animation_player.is_playing():
+			animation_player.play(idle_animation, BLEND_SEC)
 		return
 	# Standing: a frame of the walk of its own. From another animation the stand
 	# blends in first and freezes after: a paused player never ends a blend.
