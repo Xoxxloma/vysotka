@@ -5,7 +5,8 @@
 ## reset, a switch of 1.75 s; phase 2 - after phase 1 till 35 %, the next at random
 ## and never the same twice, every 20 s, a switch of 1.5 s; phase 3 - under 35 % from
 ## (62f59bb) only after phase 1 - in phase 1 the 35 % is an early switch like the 75 %,
-## and phase 1 over under 35 % goes to phase 3 at once - at random without a repeat,
+## and phase 1 over under 35 % goes to phase 3 at once (8c.16g, 8451e03: phase 2 first,
+## phase 3 not before the end of its first turn - switched on game-developer2's code) - at random without a repeat,
 ## every 10-12 s, a switch of 0.9 s, the first attack not before 0.3 s after it. A switch: she is stunned and
 ## open, the blows on her x1.5 (`boss/glitch_damage`). The drum's stun cuts 5 s
 ## (`boss/stun_cut`) off the time to the next switch, once a turn at most and never
@@ -186,19 +187,50 @@ func test_in_phase_1_the_35_percent_is_only_an_early_switch() -> bool:
 	return true
 
 
-## Phase 1 over with her health under 35 %: phase 3 at once, phase 2 skipped; its
-## switches of 0.9 s every 10-12 s, never the same twice, no attack for 0.3 s after.
+## Rules 8c.16g (8451e03, the lead): phase 3 never before the end of the first turn of
+## phase 2 - so all three phases are always seen. Till game-developer2's code holds it
+## (its marker `_phase2_turns` in boss.gd) the rule of task 7 is kept: phase 2 skipped.
+static func _phase_3_waits() -> bool:
+	return FileAccess.get_file_as_string("res://enemies/boss.gd").contains("_phase2_turns")
+
+
+## The time of the first entry into `phase`, or -1.
+func _phase_at(phase: int) -> float:
+	for p: Array in phases:
+		if p[1] == phase:
+			return float(p[0])
+	return -1.0
+
+
+## Phase 1 over with her health under 35 %: 8c.16g - phase 2 first, phase 3 at the
+## change that ends its first turn (the timer's, `boss/switch_sec_2`), not before
+## (task 7 till the code holds it: phase 3 at once, phase 2 skipped). Phase 3's switches
+## of 0.9 s every 10-12 s, never the same twice, no attack for 0.3 s after.
 func test_under_35_percent_after_phase_1_phase_3_at_once() -> bool:
 	if not awaits("boss/phase_3_from", "rules 7a.5 (task 7): phase 3"):
 		return true
-	_b = await _setup(6810, {&"boss/switch_sec_1": 2.0}, 1.5)
+	_b = await _setup(6810, {&"boss/switch_sec_1": 2.0, &"boss/switch_sec_2": 4.0}, 1.5)
 	await game_seconds(0.5)
 	await _down_to(_b, 0.30)
-	var until := clock.now + 15.0
+	var until := clock.now + 25.0
 	while clock.now < until and not _has_phase(3):
 		await physics_frames(1)
 	check(_has_phase(3), "§7a.5 after the concierge's turn, under 35 %%, phase 3: %s" % [phases])
-	check(not _has_phase(2), "§7a.5 phase 2 skipped: %s" % [phases])
+	if _phase_3_waits():
+		check(_has_phase(2), "§8c.16g (8451e03) under 35 %% after phase 1 - phase 2 first, all three seen: %s" % [phases])
+		var second := _phase_at(2)
+		var third := _phase_at(3)
+		check(second > 0.0 and third > second, "§8c.16g phase 3 after phase 2")
+		if second > 0.0 and third > second:
+			check(third - second >= 4.0 - 0.3, "§8c.16g phase 3 not before the end of phase 2's first turn (4 s here): %.2f s after" % (third - second))
+			# The change of persona comes as its switch ends (up to 1.75 s on): waited for.
+			var wait := clock.now + 2.5
+			while clock.now < wait and not changes.any(func(c: Array) -> bool: return float(c[0]) >= third - 0.1):
+				await physics_frames(1)
+			var came: Array = changes.filter(func(c: Array) -> bool: return float(c[0]) >= third - 0.1 and float(c[0]) <= third + 2.0)
+			check(not came.is_empty() and came[0][2] == &"timer", "§8c.16g phase 3 with the change that ends the turn (the timer's), not her health's: %s; phase 3 at %.2f; all %s" % [came, third, changes])
+	else:
+		check(not _has_phase(2), "§7a.5 phase 2 skipped: %s" % [phases])
 	var states: Dictionary = _b.get_script().get_script_constant_map().get("State", {})
 	var windup := int(states.get("WINDUP", -1))
 	var count := changes.size()
@@ -219,26 +251,47 @@ func test_under_35_percent_after_phase_1_phase_3_at_once() -> bool:
 	return true
 
 
-## In phase 2 the 35 % brings phase 3 with a switch.
+## In phase 2 the 35 % brings phase 3 with a switch - 8c.16g: from its second turn at
+## once (the health's switch); in its first turn not before that turn ends (the timer's).
 func test_in_phase_2_the_35_percent_brings_phase_3() -> bool:
 	if not awaits("boss/phase_3_from", "rules 7a.5 (task 7): 35 % in phase 2"):
 		return true
-	_b = await _setup(6811, {&"boss/switch_sec_1": 1.0})
-	var until := clock.now + 12.0
-	while clock.now < until and not _has_phase(2):
-		await physics_frames(1)
-	check(_has_phase(2), "control: phase 2")
-	while bool(_b.call(&"is_glitching")):
-		await physics_frames(1)
-	var before := changes.size()
-	await _down_to(_b, 0.34)
-	until = clock.now + 3.0
-	while clock.now < until and not _has_phase(3):
-		await physics_frames(1)
-	check(_has_phase(3), "§7a.5 in phase 2, 35 %% brings phase 3: %s" % [phases])
-	await _next_change(before, 2.0)
-	check(changes.size() > before and changes[before][2] == &"health", "§7a.5 with a switch: %s" % [changes.slice(before)])
-	await finish()
+	var turns := [1, 2] if _phase_3_waits() else [1]
+	for turn: int in turns:
+		_b = await _setup(6811, {&"boss/switch_sec_1": 1.0, &"boss/switch_sec_2": 6.0})
+		var until := clock.now + 12.0
+		while clock.now < until and not _has_phase(2):
+			await physics_frames(1)
+		check(_has_phase(2), "control: phase 2")
+		if turn == 2:
+			# Its first turn over (the timer's change, 6 s on), the second begun.
+			var second_at := _phase_at(2)
+			until = clock.now + 12.0
+			while clock.now < until and not changes.any(func(c: Array) -> bool: return float(c[0]) > second_at + 3.0):
+				await physics_frames(1)
+			check(changes.any(func(c: Array) -> bool: return float(c[0]) > second_at + 3.0), "control: phase 2's first turn over")
+		while bool(_b.call(&"is_glitching")):
+			await physics_frames(1)
+		var before := changes.size()
+		var hit_at := clock.now
+		await _down_to(_b, 0.34)
+		until = clock.now + 3.0
+		while clock.now < until and not _has_phase(3):
+			await physics_frames(1)
+		if turn == 1 and _phase_3_waits():
+			check(not _has_phase(3), "§8c.16g 35 %% in phase 2's first turn: no phase 3 yet: %s" % [phases])
+			until = clock.now + 8.0
+			while clock.now < until and not _has_phase(3):
+				await physics_frames(1)
+			check(_has_phase(3), "§8c.16g phase 3 comes at the end of that first turn: %s" % [phases])
+			await _next_change(before, 3.0)
+			check(changes.size() > before and changes[before][2] == &"timer", "§8c.16g with the turn's own change (the timer's): %s" % [changes.slice(before)])
+			check(_phase_at(3) - hit_at >= 6.0 - 3.0 - 0.3, "control: phase 3 at the turn's end, not at the blow")
+		else:
+			check(_has_phase(3), "§7a.5 in phase 2%s, 35 %% brings phase 3: %s" % [" (its second turn)" if turn == 2 else "", phases])
+			await _next_change(before, 2.0)
+			check(changes.size() > before and changes[before][2] == &"health", "§7a.5 with a switch: %s" % [changes.slice(before)])
+		await finish()
 	return true
 
 
