@@ -80,7 +80,10 @@ func test_the_series_is_jab_cross_hook_their_blows_in_the_hit_frame() -> bool:
 		await tap(&"punch")
 		await game_seconds(0.3)
 	var moves: Array[String] = ["jab", "cross", "hook"]
-	var series := _started.filter(func(c: String) -> bool: return c.begins_with("mixamo/"))
+	# The blows' clips (his stance, 8g.22, plays between them).
+	var idle_value: Variant = _look.get(&"idle_animation") if _look != null else null
+	var idle := String(idle_value) if idle_value != null else ""
+	var series := _started.filter(func(c: String) -> bool: return c.begins_with("mixamo/") and c != idle)
 	check_eq(series.slice(0, 3), ["mixamo/jab", "mixamo/cross", "mixamo/hook"] as Array, "§8g.16 the series: jab, cross, hook: %s" % [_started])
 	check(not _started.any(func(c: String) -> bool: return c.contains("Punch_Combo")), "§8g.16 no Punch_Combo_1: %s" % [_started])
 	check_eq(_at_hits.size(), 3, "control: three blows landed")
@@ -100,8 +103,11 @@ func test_the_series_is_jab_cross_hook_their_blows_in_the_hit_frame() -> bool:
 func test_the_strong_strike_and_the_dash_strike_on_their_clips() -> bool:
 	if not awaits_text(MARKER, "rules 8g.16: the strike and the dash strike"):
 		return true
-	for row: Array in [["strike", {&"grab/enabled": 0.0}], ["dash_strike", {}]]:
+	# The strong strike: the long hook by default, the uppercut with anim/strike_clip 1
+	# (the lead's choice, game-developer: its own clip "mixamo/strike_uppercut").
+	for row: Array in [["strike", {&"grab/enabled": 0.0}, "mixamo/strike"], ["strike", {&"grab/enabled": 0.0, &"anim/strike_clip": 1.0}, "mixamo/strike_uppercut"], ["dash_strike", {}, "mixamo/dash_strike"]]:
 		var move: String = row[0]
+		var clip: String = row[2]
 		await _setup(12602, row[1])
 		if move == "strike":
 			spawn(&"creep", HERO + Vector3(1.6, 0.0, 0.0))
@@ -117,11 +123,11 @@ func test_the_strong_strike_and_the_dash_strike_on_their_clips() -> bool:
 			Input.action_release(&"dash")
 			await tap(&"punch")
 			await game_seconds(0.8)
-		check(_started.has("mixamo/" + move), "§8g.16 the %s on its Mixamo clip: %s" % [move, _started])
+		check(_started.has(clip), "§8g.16 the %s on its Mixamo clip %s: %s" % [move, clip, _started])
 		check(not _at_hits.is_empty(), "control: the %s landed" % move)
 		if not _at_hits.is_empty():
 			var impact := float(_look.call(&"move_impact", StringName(move)))
-			check_eq(_at_hits[0][0], "mixamo/" + move, "§8g.16 the %s's hit on its clip" % move)
+			check_eq(_at_hits[0][0], clip, "§8g.16 the %s's hit on its clip" % move)
 			check_near(float(_at_hits[0][1]), impact, "§8g.16 the %s's blow in the frame of the hit" % move, IMPACT_SLACK * 1.5)
 		await _teardown()
 	return true

@@ -307,6 +307,11 @@ func _owners_scene(models: float) -> void:
 	player.health.invulnerable = false
 	player.health.apply_hit(lethal)
 	await frames(3)
+	# Rules 8g.22 (3f7537e): the end screen comes 1.2 s after the death.
+	var guard := 0
+	while not overlay.end_screen.is_open() and guard < 120:
+		await frames(1)
+		guard += 1
 	check(overlay.end_screen.is_open(), "control: the end screen is up (state %s, hp %.1f)" % [RunDirector.State.find_key(director.state), player.health.hp])
 	_scan("the end screen")
 	_report()

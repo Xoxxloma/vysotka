@@ -427,6 +427,13 @@ func test_a_brute_without_armour_has_no_sheen() -> bool:
 	await _setup(10307, {&"drum/preset": 1.0})
 	var brute := await _enemy(&"brute", _ahead(3.0))
 	check(_armor(brute) == null, "control: outside the loop the brute has no armour")
+	if code_holds(PLATES_ON_BONES):
+		# Rules 8g.7: with the plates' models there is no sheen at all; the plates are the
+		# armour's - none on a brute without armour.
+		var plates := brute.find_children("plate_*", "", true, false).filter(func(n: Node) -> bool: return n is Node3D and (n as Node3D).is_visible_in_tree())
+		check(plates.is_empty(), "§8g.7 no armour plates on a brute without armour: %d" % plates.size())
+		await _teardown()
+		return true
 	var meta: StringName = global_script(&"BruteArmor").get_script_constant_map().get("SHEEN_META", &"")
 	check(meta != &"", "control: the sheen's mark")
 	var shining := brute.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is Node3D and n.has_meta(meta) and (n as Node3D).is_visible_in_tree())
