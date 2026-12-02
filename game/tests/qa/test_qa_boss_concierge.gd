@@ -305,6 +305,63 @@ func test_the_shield_breaks_from_6_mps_the_strike_s_creep_too_a_slow_one_not() -
 	return true
 
 
+## Rules 8c.12 (3ab9ddb): in the loop at psychosis 75 her whistle brings phantoms
+## within her limit of creeps (`boss/creeps_max`; 6 here, and 4 phantoms a whistle,
+## so a whistle of 4-5 always meets it); the wave of her shield («проверка
+## документов») never has one.
+func test_her_whistle_brings_phantoms_within_8_never_in_the_shield_wave() -> bool:
+	if not awaits("psychosis/phantoms_40_min", "rules 8c.12: her phantoms"):
+		return true
+	await _concierge(7107, 1000.0, {&"drum/preset": 7.0, &"grab/enabled": 0.0, &"boss/creeps_max": 6.0,
+		&"psychosis/phantoms_70_min": 4.0, &"psychosis/phantoms_70_max": 4.0})
+	drum.call(&"set_psychosis_total", 75.0)
+	var shield := _meta("SHIELD_META")
+	var seen: Dictionary = {}
+	var most := 0
+	var batches: Array[int] = []
+	var batch_at := -10.0
+	var in_shield := 0
+	var shield_seen := false
+	var crowd_till := clock.now + 15.0
+	var until := clock.now + 45.0
+	while clock.now < until:
+		await physics_frames(1)
+		place_player(_hero_at)
+		drum.call(&"set_psychosis_total", 75.0)
+		var all: Array[Enemy] = []
+		for enemy in tree.get_nodes_in_group(Enemy.GROUP):
+			if enemy is Enemy and enemy != _b and main.is_ancestor_of(enemy) and not (enemy as Enemy).health.is_dead():
+				all.append(enemy as Enemy)
+		most = maxi(most, all.size())
+		for enemy in all:
+			if enemy.has_meta(shield):
+				shield_seen = true
+				if enemy.has_meta(&"phantom"):
+					in_shield += 1
+			if not enemy.has_meta(&"phantom") or seen.has(enemy.get_instance_id()):
+				continue
+			seen[enemy.get_instance_id()] = true
+			if clock.now - batch_at > 1.5:
+				batches.append(0)
+			batches[-1] += 1
+			batch_at = clock.now
+		# 15 s of her crowd as it comes; then room for the next whistles and the
+		# shield (as _wait_shield): her plain creeps and phantoms thinned once seen.
+		if clock.now < crowd_till:
+			continue
+		for enemy in all:
+			if not enemy.has_meta(shield) and enemy.is_active():
+				kill(enemy)
+	check(not batches.is_empty(), "§8c.12 (3ab9ddb) her whistle brings phantoms at psychosis 75")
+	for count in batches:
+		check(count <= 4, "§8c.12 at 70+ 3-4 phantoms a whistle at most: %s" % [batches])
+	check(most <= 6, "§8c.12 (3ab9ddb) her creeps with the phantoms never over her limit (6 here): %d" % most)
+	check(shield_seen, "control: her shield's wave came")
+	check_eq(in_shield, 0, "§8c.12 (3ab9ddb) no phantom in the wave of her shield")
+	await finish()
+	return true
+
+
 ## No shield in the last 5 s of her turn. Her first check brought to 2 s in
 ## (boss/concierge/check_first; with its windup and room the shield stands about 4.2 s
 ## in or later): a turn of 14 s has it (control), a turn of 6 s has none. At her switch the shield falls with no stun and her
