@@ -126,6 +126,48 @@ func test_live_creeps_in_the_way_stay_where_they_stand() -> bool:
 	return true
 
 
+## Runs a callable each physics tick after the nodes added before it.
+class AfterProbe:
+	extends Node
+
+	var on_tick: Callable
+
+	func _physics_process(_delta: float) -> void:
+		on_tick.call()
+
+
+## QA's run of the autotest (#47, #51): a creep ran into him in the tick the
+## dash ended, after his own step, while his body was off its sight. The tick
+## it comes back he steps out again, his body off a tick more: the creep is not
+## shoved, he is out of it.
+func test_a_creep_got_into_him_as_the_dash_ends() -> bool:
+	_arena()
+	Tuning.add_modifier(&"test", &"creep/speed", Tuning.Op.SET, 0.0)
+	var player := _player(START)
+	var creep := CREEP_SCENE.instantiate() as Node3D
+	add_node(creep)
+	creep.global_position = Vector3(4.0, 0.0, -4.0)
+	var put: Array[Vector3] = [Vector3.INF]
+	var was: Array[bool] = [false]
+	var probe := AfterProbe.new()
+	probe.on_tick = func() -> void:
+		if was[0] and not player.is_dashing() and not put[0].is_finite():
+			creep.global_position = player.global_position + Vector3(0.15, 0.0, 0.0)
+			put[0] = creep.global_position
+		was[0] = player.is_dashing()
+	add_node(probe)
+	await physics_frames(10)
+	check(player.dash_toward(Vector3.FORWARD), "the dash")
+	for i in 30:
+		await physics_frames(1)
+	check(put[0].is_finite(), "control: the creep came into him as the dash ended")
+	check(not player.body_blocked_at(player.global_position), "§8г.9 out of the creep: %s" % player.global_position.snappedf(0.01))
+	check(Enemy.flat_distance(creep.global_position, put[0]) < 0.15, "§8г.9 the creep not shoved: %.2f m" % Enemy.flat_distance(creep.global_position, put[0]))
+	check(player.collision_layer & Layers.PLAYER_BODY != 0, "his body back in the enemies' sight")
+	Tuning.remove_modifiers(&"test")
+	return true
+
+
 func test_a_dash_ended_inside_a_creep_steps_out_ahead() -> bool:
 	_arena()
 	var player := _player(START)

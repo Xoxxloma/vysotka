@@ -85,6 +85,12 @@ const STEP_OUT_SLACK := 0.03
 ## A wall or the rail of a pit between him and a free point: not that one. The
 ## height the line runs at.
 const STEP_OUT_RAY_Y := 0.5
+## The tick his body comes back to the enemies' sight after a dash it may be
+## inside one yet (a creep ran into him while it was off, QA's run of the
+## autotest): he steps out again and the body stays off a tick more, so the
+## physics has his new place first. At most this many ticks, then the physics
+## parts them as it does.
+const LAYER_RETRIES := 3
 
 ## False stops movement, dash and aim input (death, cutscenes). A dash in progress finishes.
 var control_enabled: bool = true
@@ -121,6 +127,8 @@ var _dash_invulnerable: bool = false
 var _dash_invuln_ending: bool = false
 ## The dash has ended; his body's layer comes back at the start of the next tick.
 var _dash_layer_ending: bool = false
+## Ticks the layer stayed off past the dash, he being inside an enemy yet.
+var _layer_retries: int = 0
 var _hurt_invuln_left: float = 0.0
 var _hurt_flash_left: float = 0.0
 var _stun_left: float = 0.0
@@ -194,9 +202,14 @@ func _physics_process(delta: float) -> void:
 		return  # time scale 0: nothing moves
 	_clock += delta
 	if _dash_layer_ending:
-		_dash_layer_ending = false
-		if not _launching:
-			collision_layer = _body_layer
+		if not _launching and _layer_retries < LAYER_RETRIES and body_blocked_at(global_position):
+			_layer_retries += 1
+			_step_out(_dash_direction)
+		else:
+			_dash_layer_ending = false
+			_layer_retries = 0
+			if not _launching:
+				collision_layer = _body_layer
 	if _dash_invuln_ending or _launch_invuln_ending:
 		# The i-frames of a dash or a flight cover its whole last tick, whatever acts after the player in it.
 		if _dash_invuln_ending:
@@ -651,6 +664,7 @@ func _start_dash(input_direction: Vector3) -> void:
 	# shoved out of it and ride the dash with him.
 	collision_layer = _body_layer & ~Layers.PLAYER_BODY
 	_dash_layer_ending = false
+	_layer_retries = 0
 	_dash_charges -= 1
 	dash_charges_changed.emit(_dash_charges, _dash_max_charges)
 	_dash_invulnerable = true
