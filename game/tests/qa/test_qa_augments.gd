@@ -559,3 +559,85 @@ func test_the_room_records_the_passive_misfires_and_steps() -> bool:
 	await finish()
 	_drop_test_meta()
 	return true
+
+
+## A room built of `template` (mirrored or not) whose layout has a hole of `kind`
+## ("drops", "hatches"); its first such rect (local) or an empty rect.
+func _room_with_hole(kind: String) -> Rect2:
+	for id: StringName in PlaceRooms.IDS:
+		for mirrored: bool in [false, true]:
+			arena.build(RoomTemplates.make(id, mirrored))
+			await physics_frames(3)
+			var holes: Array = arena.layout.get(kind)
+			if not holes.is_empty():
+				return holes[0]
+	return Rect2()
+
+
+## 8b.7 (7ea37d3, 99ff712): an elite knocked into a drop or a chute hatch - its
+## container at the nearest open point by the rim, not over the hole, on open floor,
+## the hero with a way to it (the bot pressed into the rim for one over a hole).
+func test_an_elite_down_a_hole_leaves_its_container_by_the_rim() -> bool:
+	if not awaits_text("func draw_offer", "rules 8b.7: the container by the rim"):
+		return true
+	for kind: String in ["drops", "hatches"]:
+		_use_test_meta()
+		# The chute's hatches are hazards of the room: on for this test.
+		await start_main(9420, QUIET.merged({&"env/count_min": 4.0, &"env/count_max": 4.0, &"env/pipe_period": 1000.0}, true))
+		no_hit_stop()
+		await stage()
+		var hole := await _room_with_hole(kind)
+		check(hole.size != Vector2.ZERO, "control: a room with %s" % kind)
+		if hole.size == Vector2.ZERO:
+			await finish()
+			_drop_test_meta()
+			continue
+		# A free point 0.9 m out of the hole's rim, the elite there knocked into it.
+		var centre := hole.get_center()
+		var out_at := Vector2.INF
+		for side: Vector2 in [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT]:
+			var edge := centre + side * (absf(side.x) * hole.size.x + absf(side.y) * hole.size.y) * 0.5
+			var at := edge + side * 0.9
+			if arena.layout.is_free(at, 0.5):
+				out_at = at
+				break
+		check(out_at.is_finite(), "control: a free point by the %s" % kind)
+		if not out_at.is_finite():
+			await finish()
+			_drop_test_meta()
+			continue
+		var start := arena.to_global(Vector3(out_at.x, 0.0, out_at.y))
+		var into := (arena.to_global(Vector3(centre.x, 0.0, centre.y)) - start)
+		into.y = 0.0
+		place_player(start - into.normalized() * 3.0)
+		await physics_frames(2)
+		var elite := spawn(&"creep", start, false, true)
+		var until := clock.now + 1.5
+		while not elite.is_active() and clock.now < until:
+			await physics_frames(1)
+		elite.global_position = start
+		elite.clear_knockback()
+		await physics_frames(1)
+		elite.apply_knockback(into.normalized() * 12.0)
+		await game_seconds(1.5)
+		check(not is_instance_valid(elite) or elite.health.is_dead(), "control: the elite went down the %s" % kind)
+		var containers := _containers()
+		check_eq(containers.size(), 1, "§8b.7 the elite down the %s still leaves its container" % kind)
+		if containers.is_empty():
+			await finish()
+			_drop_test_meta()
+			continue
+		var box: Node3D = containers[0]
+		var local := arena.to_local(box.global_position)
+		check(not hole.grow(0.2).has_point(Vector2(local.x, local.z)), "§8b.7 (7ea37d3) not over the %s: %s" % [kind, local])
+		check(arena.layout.is_free(Vector2(local.x, local.z), 0.3) and not arena.over_pit(box.global_position) and not arena.drop_at(box.global_position), "§8b.7 on open floor: %s" % local)
+		var by_rim := hole.grow(2.5).has_point(Vector2(local.x, local.z))
+		check(by_rim, "§8b.7 by the rim (within 2.5 m of the %s): %s" % [kind, local])
+		var path: PackedVector3Array = arena.nav.find_path(player.global_position, box.global_position)
+		check(not path.is_empty(), "§8b.7 the hero has a way to it")
+		# Taken as any container (the cards after the fight: test_a_container_opens_three_cards_then_the_circle).
+		await game_seconds(1.0)
+		check(is_instance_valid(box), "§8b.7 the container waits by the rim")
+		await finish()
+		_drop_test_meta()
+	return true
