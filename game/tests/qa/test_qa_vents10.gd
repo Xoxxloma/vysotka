@@ -15,6 +15,10 @@ const TIER := {
 	&"run/structure": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
 	&"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
 }
+## Rules 8g.20 (R-57): the vents' path is the ducts, the vent box and the tech floor
+## only (mirrored too); switched on game-developer2's pool line (4d45789).
+const VENT_ROOMS_8G: Array[StringName] = [&"vent_ducts", &"vent_box", &"tech_floor"]
+const VENT_POOL_8G := "PATH_VENT: [&\"vent_ducts\", &\"vent_box\", &\"tech_floor\"],"
 
 
 ## The widest circle of free floor in the room (layout and bodies), by 0.5 m.
@@ -82,7 +86,11 @@ func test_the_vents_path_leads_into_narrow_rooms() -> bool:
 				check(widest <= 3.0, "§8a.6 (the author) the ducts are narrow: %.1f m of floor round a point at most" % widest)
 			if came_by_vent:
 				vents_seen += 1
-				check(PlaceRooms.VENTS.has(template) or template == &"corridor_l", "§8a.7 the vent's door leads into a room of the vents' pool: %s" % template)
+				if code_holds(VENT_POOL_8G):
+					# Rules 8g.20 (R-57, 6fe838d): the L corridor out of the vents' pool.
+					check(VENT_ROOMS_8G.has(template), "§8g.20 (R-57) the vent's door leads into the ducts, the vent box or the tech floor only: %s" % template)
+				else:
+					check(PlaceRooms.VENTS.has(template) or template == &"corridor_l", "§8a.7 the vent's door leads into a room of the vents' pool: %s" % template)
 			elif info.get("fight", false):
 				wide_seen = maxf(wide_seen, _widest())
 			if director.state == RunDirector.State.FIGHT:

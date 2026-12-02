@@ -65,8 +65,9 @@ const RULES: Dictionary[StringName, float] = {
 	&"drum/enabled": 1.0,
 	&"player/max_hp": 100.0,
 	&"player/speed": 7.0,
-	&"player/dash_speed": 22.0,
-	&"player/dash_duration": 0.16,
+	## Rules 1.2 as 8g.13 (task 12, 78ea5df) changed it: 3.5 m in 0.2 s (was 22 and 0.16).
+	&"player/dash_speed": 17.5,
+	&"player/dash_duration": 0.2,
 	&"player/dash_cooldown": 0.6,
 	&"player/hurt_invuln": 0.0,
 	&"player/casing_invuln": 0.6,
@@ -175,8 +176,9 @@ const RULES: Dictionary[StringName, float] = {
 	&"mod/rage_scale": 2.0,
 	&"mod/rage_psychosis": 6.0,
 	&"mod/rewind_sec": 3.0,
-	&"feel/punch_stop": 0.04,
-	&"feel/finisher_stop": 0.09,
+	## Rules 8g.15 (task 12): 60 ms and 100 ms (was 0.04 and 0.09).
+	&"feel/punch_stop": 0.06,
+	&"feel/finisher_stop": 0.10,
 	&"feel/kill_stop": 0.09,
 	&"feel/throw_hit_stop": 0.1,
 	&"feel/drum_stop": 0.06,
@@ -188,6 +190,13 @@ const RULES: Dictionary[StringName, float] = {
 	&"feel/drum_shake": 0.3,
 	&"feel/glitch_shake": 0.5,
 	&"feel/player_hit_shake": 0.5,
+}
+## The numbers rules 8g (task 12, 78ea5df) changed: {key: the number before}. While the
+## game's default is still the old number (the developer's commit not in yet), the old
+## one is expected; any other default must be the new number of RULES.
+const RULES_BEFORE_8G: Dictionary[StringName, float] = {
+	&"player/dash_speed": 22.0, &"player/dash_duration": 0.16,
+	&"feel/punch_stop": 0.04, &"feel/finisher_stop": 0.09,
 }
 ## Section 4: which modules are strong and which handmade.
 const STRONG: Array[StringName] = [&"uppercut", &"heartburst", &"rage", &"rewind"]
@@ -211,6 +220,20 @@ const TITLES_CATALOG: Dictionary[StringName, String] = {
 ## The titles the game shows: the catalog's once the code names them (game-developer2's
 ## part A of task 8), section 4's till then.
 var TITLES: Dictionary[StringName, String] = TITLES_CATALOG if _catalog_titles_in_code() else TITLES_4
+
+
+## The number of the rules for `key` the running game must hold: the one before
+## rules 8g while its default is still that one (RULES_BEFORE_8G), RULES otherwise.
+## Read it after the scene started: the default is known once the game read the key.
+static func rule(key: StringName) -> float:
+	if RULES_BEFORE_8G.has(key) and is_equal_approx(Tuning.default_of(key), RULES_BEFORE_8G[key]):
+		return RULES_BEFORE_8G[key]
+	return RULES[key]
+
+
+## The game holds the numbers of rules 8g for `key` (its default left the old one).
+static func holds_8g(key: StringName) -> bool:
+	return not is_equal_approx(Tuning.default_of(key), RULES_BEFORE_8G[key])
 
 
 static func _catalog_titles_in_code() -> bool:

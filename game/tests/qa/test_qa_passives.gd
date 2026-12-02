@@ -192,7 +192,12 @@ func test_nozzle_2_s_of_plus_30_after_a_dash() -> bool:
 	aim(inward)
 	await tap(&"dash")
 	var first := clock.now
-	await game_seconds(0.25)
+	# From the dash's end (its length is the rules' 1.2: 0.16 s, 0.2 s by 8g.13): a fixed
+	# 0.25 s from the press left the hero 0.05 s to turn round to 9.1 on the longer dash.
+	var until := clock.now + 1.0
+	while clock.now < until and player.is_dashing():
+		await physics_frames(1)
+	await game_seconds(0.09)
 	check_near(await _speed(-inward), SPEED * 1.3, "§8b.11 «Сопло»: right after a dash 9.1 m/s", 0.15)
 	check_near(Tuning.f(&"fists/interval", INTERVAL), INTERVAL / 1.3, "§8b.11 «Сопло»: the series 1.3 times faster (fists/interval)", 0.001)
 	await game_seconds(first + 1.0 - clock.now)

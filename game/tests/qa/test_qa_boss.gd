@@ -152,6 +152,93 @@ func test_a_switch_lasts_1_75_s_in_phase_1_the_blows_on_her_x1_5() -> bool:
 	return true
 
 
+## Watches her next switch from where it begins: {span, phase, moved, acted, hit_hero,
+## taken} - its length, the phase it began in, how far she went in it, whether she wound
+## up or charged, whether a blow of hers reached the hero, and what a blow of 10 took off
+## her in its middle. span -1: no switch within `limit` s.
+func _watch_switch(limit: float) -> Dictionary:
+	var until := clock.now + limit
+	while clock.now < until and not bool(_b.call(&"is_glitching")):
+		await physics_frames(1)
+	if not bool(_b.call(&"is_glitching")):
+		return {"span": -1.0}
+	var states: Dictionary = _b.get_script().get_script_constant_map().get("State", {})
+	var acting := [int(states.get("WINDUP", -1)), int(states.get("CHARGE", -1))]
+	var from := clock.now
+	# The hero 2.2 m off her (in her reach, not touching): pressed to her (1.25 m, the
+	# bodies' radii) in phase 3 he pushed her 0.2 m with her own speed 0 - a push of his
+	# body, not her walking.
+	var away := flat(player.global_position - _b.global_position)
+	place_player(_b.global_position + (away.normalized() if away.length() > 0.01 else Vector3.RIGHT) * 2.2)
+	var at := _b.global_position
+	var speed := 0.0
+	var phase := int(_b.get(&"phase"))
+	var hits_before := player_hits.size()
+	var moved := 0.0
+	var acted := false
+	var taken := -1.0
+	while clock.now < from + 3.0 and bool(_b.call(&"is_glitching")):
+		if taken < 0.0 and clock.now - from >= 0.35:
+			var hp := _b.health.hp
+			_b.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE, player))
+			taken = hp - _b.health.hp
+		await physics_frames(1)
+		moved = maxf(moved, flat_distance(_b.global_position, at))
+		speed = maxf(speed, flat(_b.velocity).length())
+		acted = acted or acting.has(int(_b.get(&"state")))
+	var span := clock.now - from
+	var hit_hero := player_hits.slice(hits_before).any(func(h: HitInfo) -> bool: return h.source == _b)
+	return {"span": span, "phase": phase, "moved": moved, "speed": speed, "acted": acted, "hit_hero": hit_hero, "taken": taken}
+
+
+func _check_switch(seen: Dictionary, wanted: float, label: String) -> void:
+	check_near(float(seen["span"]), wanted, "§7a.7/§8g.17 %s: the switch lasts %s s" % [label, wanted], 3.0 * TICK)
+	if float(seen["span"]) < 0.0:
+		return
+	check(float(seen["moved"]) < 0.1 and float(seen["speed"]) < 0.1, "§8g.17 %s: stunned - she stays where it caught her (%.2f m, her speed up to %.2f m/s)" % [label, seen["moved"], seen["speed"]])
+	check(not bool(seen["acted"]) and not bool(seen["hit_hero"]), "§8g.17 %s: stunned - no attack in it" % label)
+	check_near(float(seen["taken"]), 15.0, "§8g.17 %s: open - a blow of 10 takes 15 (x1.5)" % label, 0.01)
+
+
+## Rules 8g.17 (task 12, the author): the change of persona keeps its mechanics - she is
+## stunned and open the whole switch, the blows on her x1.5, the times of 7a.7: 1.75 s
+## in phase 1, 1.5 s in phase 2 (x1.5/1.75), 0.9 s in phase 3. Only its look changes
+## (the glitch instead of the library's body clips). The hero 1.5 m from her.
+func test_the_switch_stuns_and_opens_her_for_1_75_1_5_and_0_9_s() -> bool:
+	if not awaits("boss/phase_3_from", "rules 7a.5 (task 7): the switch"):
+		return true
+	_b = await _setup(6812, {&"boss/switch_sec_1": 1.0, &"boss/switch_sec_2": 3.0}, 1.5)
+	# Phase 1: her first switch, the cook to the cleaner.
+	var first := await _watch_switch(4.0)
+	check_eq(int(first.get("phase", 0)), 1, "control: the first switch is phase 1's")
+	_check_switch(first, 1.75, "phase 1")
+	# Phase 2: a switch inside it (a phase-2 turn to the next).
+	var inside: Dictionary = {}
+	var until := clock.now + 20.0
+	while clock.now < until and inside.is_empty():
+		var seen := await _watch_switch(until - clock.now)
+		if float(seen["span"]) < 0.0:
+			break
+		if int(seen["phase"]) == 2 and _has_phase(2) and float(seen.get("taken", -1.0)) >= 0.0 and changes.size() >= 4:
+			inside = seen
+	check(not inside.is_empty(), "control: a switch inside phase 2: %s" % [phases])
+	if not inside.is_empty():
+		_check_switch(inside, 1.5, "phase 2")
+	# Phase 3: under 35 % in phase 2's second turn - phase 3; then a switch inside it.
+	await _down_to(_b, 0.30)
+	until = clock.now + 4.0
+	while clock.now < until and not _has_phase(3):
+		await physics_frames(1)
+	check(_has_phase(3), "control: phase 3: %s" % [phases])
+	while bool(_b.call(&"is_glitching")):
+		await physics_frames(1)
+	var third := await _watch_switch(14.0)
+	check_eq(int(third.get("phase", 0)), 3, "control: a switch of phase 3")
+	_check_switch(third, 0.9, "phase 3")
+	await finish()
+	return true
+
+
 ## 5: at 75 % in phase 1 an early switch to the next in turn, the timer reset to 15 s.
 func test_75_percent_switches_her_early_to_the_next_in_turn() -> bool:
 	if not awaits("boss/phase_3_from", "rules 7a.5 (task 7): the early switch at 75 %"):

@@ -24,6 +24,8 @@ const LOOP := {
 	&"creep/hp": 5000.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
 }
 const ARMOR_SCALE := 0.25
+## Rules 8g.8 in game-developer2's code: the stand-in plates hidden.
+const PLATES_HIDDEN := "const SHOW_PLATES := false"
 
 var broken: Array = []
 
@@ -83,6 +85,23 @@ func _enemy(role: StringName, at: Vector3, shield: bool = false) -> Enemy:
 	return enemy
 
 
+## The nodes of `nodes` still there and drawn.
+static func _seen(nodes: Array) -> Array:
+	return nodes.filter(func(n: Variant) -> bool: return is_instance_valid(n) and (n as Node3D).is_visible_in_tree())
+
+
+## How the armour shows while it holds. Rules 8c.13: steel plates on him. Rules 8g.8
+## (task 12): the stand-in plates hidden till the plates' models (8g.7), a metal sheen
+## marks the armoured brute - switched on game-developer2's PLATES_HIDDEN.
+func _check_marked(armor: Node) -> void:
+	var plates: Array = armor.call(&"plates")
+	if not code_holds(PLATES_HIDDEN):
+		check(not plates.is_empty(), "§8c.13 steel plates on him while it holds")
+		return
+	check(_seen(plates).is_empty(), "§8g.8 no stand-in plate is seen on him: %d of %d" % [_seen(plates).size(), plates.size()])
+	check(bool(armor.call(&"is_shining")) and not _seen(armor.call(&"sheen")).is_empty(), "§8g.8 a metal sheen marks the armoured brute")
+
+
 func _broken_of(enemy: Node3D) -> Array:
 	return broken.filter(func(b: Array) -> bool: return b[0] == enemy)
 
@@ -125,7 +144,7 @@ func test_the_armour_takes_the_fists_to_a_quarter_till_a_shot_breaks_it() -> boo
 	if armor == null:
 		await _teardown()
 		return true
-	check(not (armor.call(&"plates") as Array).is_empty(), "§8c.13 steel plates on him while it holds")
+	_check_marked(armor)
 	# The drum out of charge: a strike is the fists' only (the loop's drum of step 3 here).
 	await _uncharge()
 	check(not drum.is_ready(), "control: the drum out of charge")
@@ -188,6 +207,8 @@ func test_a_shot_of_the_drum_breaks_the_armour_the_casing_does_not() -> bool:
 		if module == &"wave":
 			await game_seconds(1.0)
 			check(armor != null and (armor.call(&"plates") as Array).is_empty(), "§8c.13 the plates flew off and are gone")
+			if armor != null and code_holds(PLATES_HIDDEN):
+				check(not bool(armor.call(&"is_shining")) and _seen(armor.call(&"sheen")).is_empty(), "§8g.8 broken, the metal sheen is gone too")
 			brute.global_position = _ahead(1.7)
 			brute.clear_knockback()
 			place_player(HERO)
@@ -356,6 +377,22 @@ func test_half_the_elites_come_shielded_in_the_loop_only() -> bool:
 		else:
 			check_eq(shielded, 0, "§8c.14/R-46 outside the loop no elite is shielded")
 		await _teardown()
+	return true
+
+
+## Rules 8g.8: the metal sheen marks the armoured brute - one without armour (outside
+## the loop, R-46) shows none.
+func test_a_brute_without_armour_has_no_sheen() -> bool:
+	if not awaits_text(PLATES_HIDDEN, "rules 8g.8: the sheen"):
+		return true
+	await _setup(10307, {&"drum/preset": 1.0})
+	var brute := await _enemy(&"brute", _ahead(3.0))
+	check(_armor(brute) == null, "control: outside the loop the brute has no armour")
+	var meta: StringName = global_script(&"BruteArmor").get_script_constant_map().get("SHEEN_META", &"")
+	check(meta != &"", "control: the sheen's mark")
+	var shining := brute.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is Node3D and n.has_meta(meta) and (n as Node3D).is_visible_in_tree())
+	check(shining.is_empty(), "§8g.8 no metal sheen on a brute without armour: %d" % shining.size())
+	await _teardown()
 	return true
 
 

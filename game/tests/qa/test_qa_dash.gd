@@ -1,13 +1,26 @@
 ## Acceptance, rules section 1.6 (D-038): the strike out of a dash. LMB during a
-## dash or no later than 0.15 s after it ends: a lunge of 1.5 m along the dash and
-## a blow in a 110° arc of 2.2 m - 15 damage, knockback 12 m/s like the third
-## punch of a series; then a pause of 0.45 s and the series starts over. It breaks
-## a creep's windup like any punch.
+## dash or no later than 0.15 s after it ends: a lunge of 1.5 m and a blow in a 110°
+## arc of 2.2 m - 15 damage, knockback 12 m/s like the third punch of a series; then
+## a pause of 0.45 s and the series starts over. It breaks a creep's windup like any
+## punch. The lunge went along the dash; rules 8g.11 (task 12, 78ea5df) turn it to the
+## aim: the dash now carries the hero through a creep, and a lunge on would strike the
+## air behind it. LMB does not cut the dash (R-54, 6fe838d): the whole 3.5 m, then
+## the lunge.
+##
+## Switched on game-developer's code (piece A of task 12): the lunge to the aim once
+## fists.gd holds AIM_LUNGE; the old rule till then.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-6.0, 0.0, 2.0)
 ## psychosis/bonus_max 0: the numbers of the rules exactly; the bonus is checked once.
 const EXACT := {&"psychosis/bonus_max": 0.0, &"creep/hp": 500.0}
+## The line of game-developer's lunge to the aim (rules 8g.11).
+const AIM_LUNGE := "_dash_strike_direction = aim_direction()"
+
+
+## Rules 8g.11 are in the code: the lunge goes to the aim.
+func _lunge_to_aim() -> bool:
+	return code_holds(AIM_LUNGE)
 
 
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
@@ -136,24 +149,53 @@ func test_after_the_strike_a_pause_of_0_45_s_and_the_series_starts_over() -> boo
 
 
 func test_the_strike_faces_the_way_of_the_dash_with_a_110_deg_arc_of_2_2_m() -> bool:
-	# The aim points up (-Z) while the hero dashes right: the lunge and its arc go
-	# right. After the dash and the lunge the hero stands at x -1, z 2. The reach is
-	# to the body (§2.1): a creep (0.4 m) with its centre 2.6 m away is in, 2.8 m out.
+	# The aim points up (-Z) while the hero dashes right. Before rules 8g the lunge
+	# and its arc went right: the hero stood at x -1, z 2 after them. By 8g.11 they go
+	# to the aim: the dash ends at x -2.5, the lunge takes him up to z 0.5. The reach
+	# is to the body (§2.1): a creep (0.4 m) with its centre 2.6 m away is in, 2.8 m out.
+	var to_aim := _lunge_to_aim()
+	var way := Vector3.FORWARD if to_aim else Vector3.RIGHT
+	var lunge_end := Vector3(-2.5, 0.0, 0.5) if to_aim else Vector3(-1.0, 0.0, 2.0)
+	var rule_name := "§8g.11 to the aim" if to_aim else "§1.6 the way of the dash"
 	var cases: Array[Array] = [
-		# Point relative to where the lunge ends, expected hit.
+		# Point relative to where the lunge ends, along RIGHT for the way; expected hit.
 		[Vector3(2.0, 0.0, 0.0), true], [Vector3(1.2, 0.0, -1.4), true],
 		[Vector3(0.9, 0.0, -1.8), false], [Vector3(0.0, 0.0, -2.0), false], [Vector3(2.8, 0.0, 0.0), false],
 	]
 	for row: Array in cases:
 		await _setup(2804, EXACT)
 		aim(Vector3.FORWARD)
-		var target := spawn(&"creep", Vector3(-1.0, 0.0, 2.0) + (row[0] as Vector3))
+		# The case's offset turned from RIGHT to the way of the lunge.
+		var offset: Vector3 = (row[0] as Vector3).rotated(Vector3.UP, Vector3.RIGHT.signed_angle_to(way, Vector3.UP))
+		var target := spawn(&"creep", lunge_end + offset)
 		await physics_frames(2)
-		await _dash_and_punch(&"move_right", -1.0)
-		var offset: Vector3 = row[0]
-		var degrees := rad_to_deg(Vector3.RIGHT.angle_to(offset))
-		check_eq(not hits_on(target).is_empty(), row[1], "§1.6 a creep %.1f m from the end of the lunge, %.0f° off the dash, is %s" % [offset.length(), degrees, "hit" if row[1] else "missed"])
+		var played := await _dash_and_punch(&"move_right", -1.0)
+		var degrees := rad_to_deg(way.angle_to(offset))
+		check_eq(not hits_on(target).is_empty(), row[1], "%s: a creep %.1f m from the end of the lunge, %.0f° off it, is %s" % [rule_name, offset.length(), degrees, "hit" if row[1] else "missed"])
+		if to_aim and row[1]:
+			var went := flat(player.global_position - (played["dash_end_at"] as Vector3))
+			check(went.length() > 0.5 and went.normalized().dot(Vector3.FORWARD) > 0.95, "§8g.11 the lunge goes to the aim, not on along the dash: %s" % went)
 		await finish()
+	return true
+
+
+## 8g.11: through a creep and the aim back - the lunge strikes the creep behind.
+func test_through_a_creep_and_the_aim_back_strikes_it() -> bool:
+	if not awaits_text(AIM_LUNGE, "rules 8g.11: the lunge to the aim"):
+		return true
+	await _setup(2807, EXACT)
+	# The creep 1.5 m into the dash's way; the hero aims back (left) and dashes right.
+	var creep := spawn(&"creep", HERO + Vector3(1.5, 0.0, 0.0))
+	await physics_frames(2)
+	aim(Vector3.LEFT)
+	var played := await _dash_and_punch(&"move_right", -1.0)
+	var dash_end: Vector3 = played["dash_end_at"]
+	var from: Vector3 = played["from"]
+	check(dash_end.is_finite() and dash_end.x - from.x > 3.3, "§8g.9 the dash carried him through the creep: %.2f m" % (dash_end.x - from.x))
+	var hits := hits_on(creep)
+	check(hits.size() == 1 and is_equal_approx(hits[0]["amount"], 15.0), "§8g.11 the strike out of the dash hits the creep behind (15): %s" % [hits.map(func(h: Dictionary) -> float: return h["amount"])])
+	check(player.global_position.x < dash_end.x - 0.5, "§8g.11 the lunge went back to the aim: from x %.2f to %.2f" % [dash_end.x, player.global_position.x])
+	await finish()
 	return true
 
 

@@ -90,7 +90,9 @@ func test_dash_is_3_5_m_in_0_16_s_invulnerable_one_charge_back_in_0_6_s() -> boo
 	var moved: Vector3 = flat(standing["to"] - standing["from"])
 	check_near(moved.length(), 3.5, "§1.2 a standing dash covers 3.5 m", 0.15)
 	check(moved.normalized().dot(Vector3.RIGHT) > 0.99, "§1.2 a standing dash goes along the aim: %s" % moved)
-	check_near(standing["end"] - standing["start"], 0.16, "§1.2 the dash lasts 0.16 s", 2.0 * TICK)
+	# Rules 8g.13 (task 12): 0.2 s (was 0.16) - the old time while the game's default is it.
+	var lasts := rule(&"player/dash_duration")
+	check_near(standing["end"] - standing["start"], lasts, "§1.2/§8g.13 the dash lasts %s s" % lasts, 2.0 * TICK)
 	check(standing["invulnerable"], "§1.2 the hero is invulnerable the whole dash")
 	check_near(player.health.hp, hp, "§1.2 hits during the dash take nothing")
 	# One charge: pressed again at once, nothing; it comes back 0.6 s after the dash.

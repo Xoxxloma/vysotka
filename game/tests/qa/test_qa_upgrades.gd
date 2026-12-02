@@ -7,7 +7,7 @@
 ## Неверова» max health +25; «Карепин» fists +0.15; «Сервошарнир» reach 2.8 m;
 ## «Синапс» +1 dash; «Рефлекс Палова» the series' interval and the finisher's pause
 ## / 1.2; «Тяга Кораблева» the run x 1.15; «Туполинский разгон» the dash x 1.5 (5.25
-## m in 0.16 s); «Гидравлика» the hero's push x 1.4; «Циатим-46» the drum's cooldown
+## m in the dash's time, 0.2 s by rules 8g.13); «Гидравлика» the hero's push x 1.4; «Циатим-46» the drum's cooldown
 ## x 0.8; «Демпфер» what he takes x 0.85; «Препарат Н-7» the gains of psychosis x
 ## 0.75; «Без тормозов» damage x 1.35 and gains x 1.25. 12: «Разгон» never offered.
 ##
