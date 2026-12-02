@@ -1590,15 +1590,25 @@ func _roll_loot(enemy: Node3D, hit: HitInfo) -> void:
 	Events.module_dropped.emit(pickup)
 
 
-## Where the module of an enemy that died at `at` lies: there, or in front of
-## the edge of the shaft when the enemy went down it.
+## Where the module (§8а) or the augmentation's container (§8б.7) of an enemy
+## that died at `at` lies: there; in front of the edge of the shaft when it went
+## down the shaft; and (§8б.7, 7ea37d3) over a pit, the gallery's edge or a
+## chute hatch, or anywhere no foot reaches, at the nearest walkable point by
+## the rim - a reward over a hole could be taken by nobody.
 func _drop_point(at: Vector3, hit: HitInfo) -> Vector3:
 	var shaft := _arena.get_shaft()
 	var fell := hit != null and hit.tag == Enemy.SHAFT_TAG
-	if not shaft.has_area() or not (fell or shaft.grow(0.3).has_point(Vector2(at.x, at.z))):
-		return Vector3(at.x, 0.0, at.z)
-	var x := clampf(at.x, shaft.position.x + 0.5, shaft.end.x - 0.5)
-	return Vector3(x, 0.0, shaft.end.y + RIM_GAP)
+	if shaft.has_area() and (fell or shaft.grow(0.3).has_point(Vector2(at.x, at.z))):
+		var x := clampf(at.x, shaft.position.x + 0.5, shaft.end.x - 0.5)
+		return Vector3(x, 0.0, shaft.end.y + RIM_GAP)
+	var here := Vector3(at.x, 0.0, at.z)
+	if _arena.nav == null:
+		return here
+	var over_hole := _arena.drop_at(here) or EnvTargets.hatch_at(_arena, here)
+	if over_hole or not _arena.nav.is_walkable_line(here, here):
+		var open := _arena.nav.nearest_open(Vector2(at.x, at.z))
+		return Vector3(open.x, 0.0, open.y)
+	return here
 
 
 func _on_picked(pickup: ModulePickup) -> void:

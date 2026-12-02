@@ -126,6 +126,14 @@ const BARREL_MARGIN := 0.5
 ## that line (seed 36, the middle block of `block`).
 const DOOR_APPROACH := 0.9
 const DOOR_LANE := 0.7
+## A cleared room (the lead, step 7's flake on 038f3ae: 180 s against a pit's edge
+## at (-8.7, 2.7) of gallery_v2_mirrored): no STUCK_GAIN nearer the goal for
+## STUCK_SEC - a pickup is left as out of reach, for a door the bot walks
+## DETOUR_SEC to a free point DETOUR_RADIUS off and tries again.
+const STUCK_SEC := 2.0
+const STUCK_GAIN := 0.3
+const DETOUR_SEC := 1.2
+const DETOUR_RADIUS := 3.0
 const KILL_KINDS: Array[StringName] = [HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM]
 
 var _tree: SceneTree
@@ -152,6 +160,17 @@ var _throws_total: int = 0
 ## Rules §8в.1: the strong strikes landed, of the run and of all runs.
 var _strikes: int = 0
 var _strikes_total: int = 0
+## Out of being stuck in a cleared room (_stuck_on, _detour): the goal watched,
+## its best distance, how long no nearer; the pickups left; the detour now.
+var _stuck_goal: int = 0
+var _stuck_best: float = INF
+var _stuck_for: float = 0.0
+var _out_of_reach: Dictionary[int, bool] = {}
+var _detour_left: float = 0.0
+var _detour_to: Vector3 = Vector3.ZERO
+var _detours: int = 0
+## What the bot did about it, for the run's line.
+var _stuck_notes: PackedStringArray = []
 var _shaft_kills_total: int = 0
 ## Kills by the surroundings (a switchboard, a pipe, a chute hatch) in the run, and in all.
 var _env_kills: int = 0
@@ -407,6 +426,8 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 	_grabs = 0
 	_throws = 0
 	_strikes = 0
+	_stuck_notes = []
+	_forget_stuck()
 	_kills = {}
 	_shaft_kills = 0
 	_env_kills = 0
@@ -433,6 +454,7 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 			_telegraphs.clear()
 			_windups.clear()
 			_answers.clear()
+			_forget_stuck()
 		var step := TICK * Engine.time_scale
 		match director.state:
 			RunDirector.State.FIGHT:
@@ -481,6 +503,9 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 		longest = room_time
 		longest_room = place
 	_rooms_total += rooms_done
+	for note in _stuck_notes:
+		# The game's to look at too: a pickup out of reach is a thing the author cannot take.
+		print("seed %d: out of being stuck: %s" % [run_seed, note])
 	if outcome == "victory" and healed:
 		_runs_won += 1
 	elif healed and not outcome.begins_with("stuck"):
@@ -657,10 +682,25 @@ func _leave(frame: int, player: Node3D, arena: Arena, director: RunDirector, run
 	pickups.append_array(director.get_upgrade_pickups())
 	# Rules §8б.7: the containers of augmentations.
 	pickups.append_array(director.get_augment_pickups())
+	# One that the bot could not get near is left (a container over a pit).
+	pickups = pickups.filter(func(pickup: Node3D) -> bool: return not _out_of_reach.has(pickup.get_instance_id()))
+	var step := TICK * Engine.time_scale
+	if _detour_left > 0.0:
+		# Out of a corner it stood in: to a free point near, then the goal again.
+		_detour_left -= step
+		_walk_to(player, arena, _detour_to)
+		_set_action(&"interact", false)
+		return
 	if not pickups.is_empty():
 		var pickup := pickups[0]
 		var to_pickup := _flat(pickup.global_position - player.global_position)
 		if to_pickup.length() > PICKUP_DISTANCE:
+			if _stuck_on(pickup.get_instance_id(), to_pickup.length(), step):
+				_out_of_reach[pickup.get_instance_id()] = true
+				_stuck_notes.append("%d.%d: %s at %s out of reach, left" % [
+					director.run.level, director.run.room, pickup.name, pickup.global_position.snappedf(0.1),
+				])
+				return
 			_walk_to(player, arena, pickup.global_position)
 			_set_action(&"interact", false)
 		else:
@@ -672,6 +712,9 @@ func _leave(frame: int, player: Node3D, arena: Arena, director: RunDirector, run
 	if door == null:
 		_set_move(Vector3.ZERO)
 		return
+	if _stuck_on(door.get_instance_id(), _flat(door.global_position - player.global_position).length(), step):
+		_stuck_notes.append("%d.%d: %s" % [director.run.level, director.run.room, _detour(player, arena, door.global_position)])
+		return
 	var inward := door.global_basis.z
 	var from_door := _flat(player.global_position - door.global_position)
 	var aside := absf(from_door.dot(door.global_basis.x))
@@ -682,6 +725,51 @@ func _leave(frame: int, player: Node3D, arena: Arena, director: RunDirector, run
 		_set_move(-inward)
 	else:
 		_walk_to(player, arena, door.global_position + inward * DOOR_APPROACH)
+
+
+## Whether the bot stands stuck on its way to `goal` (an instance id) in a
+## cleared room: no STUCK_GAIN nearer to it for STUCK_SEC. A new goal starts over.
+func _stuck_on(goal: int, distance: float, step: float) -> bool:
+	if goal != _stuck_goal:
+		_stuck_goal = goal
+		_stuck_best = distance
+		_stuck_for = 0.0
+		return false
+	if distance < _stuck_best - STUCK_GAIN:
+		_stuck_best = distance
+		_stuck_for = 0.0
+		return false
+	_stuck_for += step
+	if _stuck_for < STUCK_SEC:
+		return false
+	_stuck_for = 0.0
+	_stuck_best = distance
+	return true
+
+
+## Out of a corner (the lead, step 7's flake): DETOUR_SEC to a free point of the
+## nav DETOUR_RADIUS aside of the way to `goal` and a metre back, left and right in
+## turn as the room's detours go.
+func _detour(player: Node3D, arena: Arena, goal: Vector3) -> String:
+	_detours += 1
+	var here := _flat(player.global_position)
+	var along := _flat(goal) - here
+	along = along.normalized() if along.length() > 0.05 else Vector3.FORWARD
+	var side := along.cross(Vector3.UP) * (1.0 if _detours % 2 == 1 else -1.0)
+	var wanted := here + side * DETOUR_RADIUS * (1.0 + float((_detours - 1) / 2) * 0.5) - along
+	var open: Vector2 = arena.nav.nearest_open(Vector2(wanted.x, wanted.z)) if arena.nav != null else Vector2(wanted.x, wanted.z)
+	_detour_to = Vector3(open.x, 0.0, open.y)
+	_detour_left = DETOUR_SEC
+	return "stood %.0f s at %s on the way to a door, a detour to %s" % [STUCK_SEC, _flat(player.global_position).snappedf(0.1), _detour_to.snappedf(0.1)]
+
+
+## A new room: what was out of reach and the detours are forgotten.
+func _forget_stuck() -> void:
+	_out_of_reach.clear()
+	_stuck_goal = 0
+	_stuck_for = 0.0
+	_detour_left = 0.0
+	_detours = 0
 
 
 ## The rest on even seeds, the fight on odd ones; otherwise the door there is.
