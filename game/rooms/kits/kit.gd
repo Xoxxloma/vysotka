@@ -75,15 +75,37 @@ static func _contact(size: Vector2) -> MeshInstance3D:
 	return contact
 
 
-## The kit `name` as a new node, dressed by `seed`; null when there is no such kit.
-static func make(name: String, seed: int) -> Kit:
+## The kit `name` as a new node, dressed by `seed`, its props `scale` times as
+## large (rules §8г.1, PropScale): a kit on the floor grows whole - its block
+## with it - but its litter; on a wall its things grow where they hang. Null
+## when there is no such kit.
+static func make(name: String, seed: int, scale: float = 1.0) -> Kit:
 	var scene := scene_of(name)
 	if scene == null:
 		return null
 	var kit := scene.instantiate() as Kit
 	kit.name = "Kit_" + name
+	if not is_equal_approx(scale, 1.0):
+		kit._grow(scale, PropScale.on_wall(name))
 	kit.dress(seed)
 	return kit
+
+
+## Before dress: on a wall each thing's size times `factor` (but litter), where
+## it hangs; on the floor the kit times `factor` and its litter back to its size.
+func _grow(factor: float, hung: bool) -> void:
+	for node in find_children("*", "Node3D", true, false):
+		var item := node as KitItem
+		if item == null:
+			continue
+		if PropScale.is_litter(item.size):
+			if not hung:
+				item.scale = Vector3.ONE / factor
+			continue
+		if hung:
+			item.size *= factor
+	if not hung:
+		scale = Vector3.ONE * factor
 
 
 static func scene_of(name: String) -> PackedScene:

@@ -362,7 +362,8 @@ static func _model(look: Node3D, item: Dictionary) -> int:
 	if scene == null:
 		return 0
 	var box := ObstacleLook.bounds_of(name)
-	var scale := float(item.get("height", 1.0)) / maxf(box.size.y, 0.001)
+	# Rules §8г.1: as large as the knobs say now.
+	var scale := float(item.get("height", 1.0)) * PropScale.of_model(name) / maxf(box.size.y, 0.001)
 	var at: Vector2 = item["at"]
 	var model := scene.instantiate() as Node3D
 	model.name = "Decor"
@@ -647,7 +648,8 @@ static func _lamp(look: Node3D, item: Dictionary) -> int:
 ## off the floor, dressed by its index in the decor.
 static func _kit(look: Node3D, item: Dictionary, index: int) -> int:
 	var at: Vector2 = item["at"]
-	var kit := Kit.make(String(item["kit"]), hash([String(item["kit"]), index, at]))
+	# Rules §8г.1: as large as the knobs say now.
+	var kit := Kit.make(String(item["kit"]), hash([String(item["kit"]), index, at]), PropScale.of_kit(String(item["kit"])))
 	if kit == null:
 		return 0
 	kit.name = "Kit%d_%s" % [index, item["kit"]]

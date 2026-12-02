@@ -56,6 +56,9 @@ const BREAK_BEARING := &"bearing"
 ## to, count) | "railing" (y, from, to) | "outside_light" (y, from, to)}. Only
 ## the look reads them.
 @export var obstacle_yaws: Array[float] = []
+## Rules §8г.1: how much each obstacle's prop grew (PropScale.grow), its rect
+## already grown; 1 past the end of the list.
+@export var obstacle_scales: Array[float] = []
 ## Task 5 §3: how the `index`-th obstacle breaks (game-developer's Breakables
 ## breaks it, Arena.break_obstacle takes it out of the way): BREAK_SMALL,
 ## BREAK_COVER, BREAK_BEARING (never: walls, columns, the stage, the landmarks).
@@ -156,6 +159,11 @@ func set_broken(index: int) -> void:
 ## The yaw (degrees) the `index`-th obstacle's things are turned by; 0 when not said.
 func obstacle_yaw(index: int) -> float:
 	return obstacle_yaws[index] if index < obstacle_yaws.size() else 0.0
+
+
+## Rules §8г.1: how much the `index`-th obstacle's prop grew (PropScale.grow); 1 when not said.
+func obstacle_scale(index: int) -> float:
+	return obstacle_scales[index] if index < obstacle_scales.size() else 1.0
 
 
 func has_shaft() -> bool:

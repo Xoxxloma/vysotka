@@ -125,6 +125,8 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 		layout.doors = _three_doors(layout)
 	if mirrored:
 		_mirror(layout)
+	# Rules §8г.1: the props as large as the knobs say now (the next room).
+	PropScale.grow(layout)
 	return layout
 
 
@@ -782,7 +784,7 @@ static func _vent_ducts() -> RoomLayout:
 	_kits(layout, [
 		# What the climbers dragged in and left: covers that break - against the
 		# shaft's rail in the riser's chamber, in the corner of the east duct.
-		[&"junk", Vector2(9.5, -10.2), 90.0],
+		[&"junk", Vector2(9.4, -10.2), 90.0],
 		[&"junk", Vector2(12.2, 8.75), 0.0],
 	])
 	_dress(layout, [
@@ -1004,8 +1006,9 @@ static func _tech_floor() -> RoomLayout:
 		# The beds of the bottom against the warm pipes: covers that break.
 		[&"junk", Vector2(-8.5, 0.9), 180.0],
 		[&"junk", Vector2(9.0, 3.6), 0.0],
-		# The immersion chair plugged into the cable (the future).
-		[&"dive_seat", Vector2(-9.5, 6.5), 0.0],
+		# The immersion chair plugged into the cable (the future), against the
+		# near wall (§8г.1: grown, it would leave a trap of 1.5 m to it).
+		[&"dive_seat", Vector2(-9.5, 8.25), 180.0],
 	])
 	_dress(layout, [
 		[&"wall_pipes", Vector2(-13.98, -7.5), -90.0],
@@ -1018,7 +1021,7 @@ static func _tech_floor() -> RoomLayout:
 		{"kind": "model", "model": "mattress", "at": Vector2(-3.0, -3.0), "yaw": 5.0, "height": 0.25},
 		{"kind": "model", "model": "bucket", "at": Vector2(-12.0, -3.2), "yaw": 0.0, "height": 0.4},
 		# Dark: a lamp over the chair, one in the middle, one by the pump room.
-		{"kind": "lamp", "at": Vector2(-9.5, 5.5), "height": 2.4, "energy": 4.0, "angle": 50.0},
+		{"kind": "lamp", "at": Vector2(-9.5, 7.0), "height": 2.4, "energy": 4.0, "angle": 50.0},
 		{"kind": "lamp", "at": Vector2(2.5, -2.5), "height": 2.4, "energy": 3.5, "angle": 50.0},
 		{"kind": "lamp", "at": Vector2(11.0, -4.0), "height": 2.4, "energy": 4.0, "angle": 50.0},
 	] as Array[Dictionary])

@@ -78,6 +78,8 @@ var inward: Vector2 = Vector2(0.0, 1.0)
 
 var _size: Vector3 = Vector3.ONE
 var _lift: float = 0.0
+## Rules §8г.1: how much it grew as a prop (PropScale) - its body and its reach.
+var _scale: float = 1.0
 var _spent_left: float = 0.0
 var _gone: bool = false
 var _burst_left: float = 0.0
@@ -265,7 +267,7 @@ func set_jet_clock(seconds: float) -> void:
 func touches(enemy: Enemy) -> bool:
 	var at := Vector2(enemy.global_position.x, enemy.global_position.z)
 	var place := Vector2(global_position.x, global_position.z)
-	var reach := BARREL_REACH if kind == KIND_BARREL else REACH
+	var reach := (BARREL_REACH if kind == KIND_BARREL else REACH) * _scale
 	return at.distance_to(place) <= enemy.body_radius + reach
 
 
@@ -432,6 +434,9 @@ func _build() -> void:
 	var model_name: String = {KIND_PANEL: "electrical_panel", KIND_PIPE: "pipe_cluster", KIND_BARREL: "barrel"}[kind]
 	if model_override != "":
 		model_name = model_override
+	# Rules §8г.1: a hazard is a prop - its body and its reach grow, its threshold stays.
+	_scale = PropScale.of_model(model_name)
+	_size *= _scale
 	_body = _model(model_name, _size)
 	if _body == null:
 		_body = _box(_size)

@@ -1,0 +1,122 @@
+## Rules §8г.1 (task 12, the author's playtest: from the camera above the
+## props read small - a stove less than half the hero): every prop
+## `props/scale` (the rules' 1.3; 1.0 till the rooms are laid again as islands,
+## §8г.2-5 - the lead: grown, today's layouts break their rules) times its
+## category's knob - furniture, appliances, junk (`props/scale_furniture`,
+## `_appliance`, `_junk`, 1). Not the hero, the
+## enemies, the walls, the doors, the columns, the ducts, the mains, the
+## scaffolding, the stage (NONE); not the small litter (papers, shards: the
+## floor's texture) - a kit's flat thing (is_litter) keeps its size. The hazards
+## and covers are props: they grow with their bodies and their reach, the
+## threshold (6 m/s) stays. A room reads the knobs when it is made: the next one.
+class_name PropScale
+extends RefCounted
+
+const TUNING: Dictionary[StringName, float] = {
+	&"props/scale": 1.0,
+	&"props/scale_furniture": 1.0,
+	&"props/scale_appliance": 1.0,
+	&"props/scale_junk": 1.0,
+}
+const FURNITURE := &"furniture"
+const APPLIANCE := &"appliance"
+const JUNK := &"junk"
+## Not a prop: it keeps its size.
+const NONE := &""
+## The category of each kit (game/rooms/kits). A kit not here is NONE.
+const KITS: Dictionary[String, StringName] = {
+	"barricade": JUNK, "chair_row": FURNITURE, "collapse": JUNK, "construction": JUNK,
+	"dining_table": FURNITURE, "dive_seat": FURNITURE, "edge_debris": JUNK,
+	"electrical": APPLIANCE, "family_corner": APPLIANCE, "family_corner_tv": APPLIANCE,
+	"fled": JUNK, "hangers": FURNITURE, "junk": JUNK, "pit_rebar": NONE,
+	"scattered_chairs": FURNITURE, "shards": NONE, "sink": FURNITURE, "stage": NONE,
+	"stove_island": APPLIANCE, "threshold": JUNK, "upravdom_eye": APPLIANCE,
+	"upravdom_terminal": APPLIANCE, "wall_cables": NONE, "wall_kitchen": FURNITURE,
+	"wall_neon": APPLIANCE, "wall_notice": APPLIANCE, "wall_pipes": NONE,
+	"wall_portraits": FURNITURE, "wall_stand": FURNITURE,
+}
+## The kits that hang on a wall: their things grow where they hang, not up it.
+const ON_WALLS: Array[String] = [
+	"electrical", "upravdom_eye", "upravdom_terminal", "wall_cables", "wall_kitchen",
+	"wall_neon", "wall_notice", "wall_pipes", "wall_portraits", "wall_stand",
+]
+## The category of each model a room puts by itself (an obstacle "props:", a
+## decor "model", a hazard's). A model not here is NONE.
+const MODELS: Dictionary[String, StringName] = {
+	"fridge_old": APPLIANCE, "chandelier_fallen": FURNITURE, "rubble_pile": JUNK,
+	"mattress": FURNITURE, "crate_scrap": JUNK, "sack": JUNK, "bucket": JUNK,
+	"electrical_panel": APPLIANCE, "pipe_cluster": APPLIANCE, "barrel": JUNK,
+	"gas_cylinder": APPLIANCE,
+}
+## A kit's thing this flat (or flatter), and no wider, is litter.
+const LITTER_HEIGHT := 0.05
+const LITTER_WIDTH := 0.5
+## An obstacle this near a wall stands against it: it grows away from the wall.
+const WALL_TOUCH := 0.05
+
+
+static func tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
+## How much a prop of `category` grows now (1 for NONE).
+static func of(category: StringName) -> float:
+	if category == NONE:
+		return 1.0
+	return maxf(tuned(&"props/scale") * tuned(StringName("props/scale_" + String(category))), 0.05)
+
+
+static func of_kit(name: String) -> float:
+	return of(KITS.get(name, NONE))
+
+
+static func of_model(name: String) -> float:
+	return of(MODELS.get(name, NONE))
+
+
+## An obstacle of `kind` ("kit:<name>", "props:<model>[,...]"; others 1).
+static func of_obstacle(kind: StringName) -> float:
+	var text := String(kind)
+	if text.begins_with(PlaceRooms.KIT_PREFIX):
+		return of_kit(text.trim_prefix(PlaceRooms.KIT_PREFIX))
+	if text.begins_with(ObstacleLook.THINGS_PREFIX):
+		var names := text.trim_prefix(ObstacleLook.THINGS_PREFIX).split(",")
+		return of_model(names[0]) if not names.is_empty() else 1.0
+	return 1.0
+
+
+static func on_wall(kit: String) -> bool:
+	return ON_WALLS.has(kit)
+
+
+## A kit's thing of `size` that is litter (it keeps its size).
+static func is_litter(size: Vector3) -> bool:
+	return size.y <= LITTER_HEIGHT and maxf(size.x, size.z) <= LITTER_WIDTH
+
+
+## Grows `layout`'s props as the knobs say: each obstacle's rect about its
+## middle - or away from the wall it stands against - inside the room, and its
+## scale into layout.obstacle_scales for its look.
+static func grow(layout: RoomLayout) -> void:
+	var scales: Array[float] = []
+	var half := layout.size * 0.5
+	for index in layout.obstacles.size():
+		var scale := of_obstacle(layout.obstacle_kind(index))
+		scales.append(scale)
+		if is_equal_approx(scale, 1.0):
+			continue
+		var rect := layout.obstacles[index]
+		var size := rect.size * scale
+		var at := rect.get_center() - size * 0.5
+		if rect.position.x + half.x < WALL_TOUCH:
+			at.x = rect.position.x
+		elif half.x - rect.end.x < WALL_TOUCH:
+			at.x = rect.end.x - size.x
+		if rect.position.y + half.y < WALL_TOUCH:
+			at.y = rect.position.y
+		elif half.y - rect.end.y < WALL_TOUCH:
+			at.y = rect.end.y - size.y
+		at.x = clampf(at.x, -half.x, half.x - size.x)
+		at.y = clampf(at.y, -half.y, half.y - size.y)
+		layout.obstacles[index] = Rect2(at, size)
+	layout.obstacle_scales = scales

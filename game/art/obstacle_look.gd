@@ -127,7 +127,7 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 			# Task 5: a kit of things (Kit), turned as the room says, by its own seed.
 			for node in body.find_children("*", "MeshInstance3D", false, false):
 				(node as MeshInstance3D).visible = false
-			var kit := Kit.make(String(kind).trim_prefix(KIT_PREFIX), hash([SEED, index, rect]))
+			var kit := Kit.make(String(kind).trim_prefix(KIT_PREFIX), hash([SEED, index, rect]), layout.obstacle_scale(index))
 			if kit != null:
 				kit.position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
 				kit.rotation.y = deg_to_rad(-layout.obstacle_yaw(index))
@@ -141,7 +141,8 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 			if kind == PlaceRooms.SCAFFOLD:
 				placed += _scaffold(holder, rect)
 			else:
-				placed += _things(holder, rect, String(kind).trim_prefix(THINGS_PREFIX).split(","), layout.obstacle_yaw(index), layout.obstacle_height, index)
+				# §8г.1: grown as its rect, its height too.
+				placed += _things(holder, rect, String(kind).trim_prefix(THINGS_PREFIX).split(","), layout.obstacle_yaw(index), layout.obstacle_height * layout.obstacle_scale(index), index)
 			continue
 		if kind == CorridorTemplate.WALL and minf(rect.size.x, rect.size.y) >= ROOF_FROM:
 			# Task 5, the author: a block of the flats is the flats in a cut.
