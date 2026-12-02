@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
 [ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+[ext_resource type="Script" path="res://art/screen_ripple.gd" id="3_ripple"]
 
 [node name="WallNotice" type="Node3D"]
 script = ExtResource("1_kit")
@@ -17,3 +18,6 @@ light_energy = 0.4
 light_reach = 1.0
 size = Vector3(0.95, 0.8, 0.05)
 flat = true
+
+[node name="ScreenRipple" type="Node" parent="Notice"]
+script = ExtResource("3_ripple")

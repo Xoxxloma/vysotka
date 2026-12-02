@@ -39,7 +39,15 @@ func test_three_to_five_on_the_walls_of_each_room() -> bool:
 			var layout := RoomTemplates.make(id, mirrored)
 			var count := _sources(layout)
 			check(count >= 3 and count <= 5, "§8г.18 %s: 3-5 glowing things: %d" % [id, count])
+			var half := layout.size * 0.5
 			for item in layout.decor:
+				var at: Vector2 = item.get("at", Vector2.ZERO)
+				# The lead on game-developer's frames: posters on the north walls,
+				# signs on the north or side walls of the room, none on a block.
+				if item.get("kind") == "poster":
+					check(absf(at.y + half.y) < 0.1, "%s: a poster on the north wall, facing the camera: %s" % [id, at])
+				if item.get("kind") == "sign":
+					check(absf(at.y + half.y) < 0.1 or absf(absf(at.x) - half.x) < 0.1, "%s: the sign %s on the north or a side wall: %s" % [id, item["text"], at])
 				if item.get("kind") != "sign":
 					continue
 				check(NeonLook.SIGNS.has(String(item["text"])), "%s: a sign of the rules: %s" % [id, item["text"]])
@@ -109,6 +117,23 @@ func test_no_amber_on_the_floor() -> bool:
 		var made := Kit.make(kit, 1)
 		add_node(made)
 		check(not made.find_children("Light", "OmniLight3D", true, false).is_empty(), "§8г.19 %s lights its wall" % kit)
+	return true
+
+
+## Art bible §2 (the lead after 4194d5f): at the hero's glitch the room's
+## screens ripple violet - the Housekeeper's terminals and notices too.
+func test_the_housekeepers_screens_ripple_at_the_heros_glitch() -> bool:
+	var arena := Arena.new()
+	arena.layout = RoomTemplates.make(&"corridor_l", false)
+	add_node(arena)
+	await physics_frames(2)
+	var ripples := arena.find_children("ScreenRipple", "", true, false)
+	check(ripples.size() >= 3, "the corridor's terminal and its two notices: %d" % ripples.size())
+	for node in ripples:
+		var ripple := node as ScreenRipple
+		check(ripple.is_in_group(NeonGlow.SCREENS_GROUP), "a screen of the room")
+		ripple.hero_glitch()
+		check(ripple.is_violet(), "§2 violet at the hero's glitch")
 	return true
 
 

@@ -466,7 +466,9 @@ static func _kitchen() -> RoomLayout:
 		# The light by the gas on the west wall.
 		{"kind": "lamp", "at": Vector2(-11.8, -1.6), "height": 2.7, "energy": 5.0, "angle": 50.0},
 	] as Array[Dictionary])
-	# Rules §8г.18: the neon on its walls.
+	# Rules §8г.18: the neon on its walls (the lead on game-developer's frames:
+	# posters on the north walls facing the camera, signs on the north or side
+	# walls, none behind a block).
 	layout.decor.append_array([
 		{"kind": "sign", "text": "КУХНЯ", "at": Vector2(-12.98, 1.5), "yaw": -90.0},
 		{"kind": "poster", "at": Vector2(-7.0, -8.98), "yaw": 0.0},
@@ -567,7 +569,7 @@ static func _hall() -> RoomLayout:
 	# Rules §8г.18: the neon on its walls.
 	layout.decor.append_array([
 		{"kind": "sign", "text": "ЭТАЖ 3", "at": Vector2(-13.98, 1.6), "yaw": -90.0},
-		{"kind": "poster", "at": Vector2(13.98, 1.4), "yaw": 90.0},
+		{"kind": "poster", "at": Vector2(10.5, -9.98), "yaw": 0.0},
 	] as Array[Dictionary])
 	layout.neon = false
 	return layout
@@ -741,7 +743,7 @@ static func _corridor_l() -> RoomLayout:
 	] as Array[Dictionary]
 	# Rules §8г.18: the neon on its walls.
 	layout.decor.append_array([
-		{"kind": "sign", "text": "ПРАЧЕЧНАЯ", "at": Vector2(-7.02, 5.2), "yaw": 90.0},
+		{"kind": "sign", "text": "ПРАЧЕЧНАЯ", "at": Vector2(11.0, -11.98), "yaw": 0.0},
 	] as Array[Dictionary])
 	return layout
 
@@ -829,7 +831,7 @@ static func _corridor_kitchen() -> RoomLayout:
 	] as Array[Dictionary])
 	# Rules §8г.18: the neon on its walls.
 	layout.decor.append_array([
-		{"kind": "sign", "text": "КУХНЯ", "at": Vector2(-7.98, 0.9), "yaw": -90.0},
+		{"kind": "sign", "text": "КУХНЯ", "at": Vector2(2.0, -9.98), "yaw": 0.0},
 	] as Array[Dictionary])
 	return layout
 
