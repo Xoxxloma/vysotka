@@ -71,6 +71,7 @@ func test_the_ventilation_is_its_own_places() -> bool:
 			check(not layout.entry_kinds.has(EntryPoint.KIND_DOOR) and not layout.entry_kinds.has(EntryPoint.KIND_FRONT), "%s: no flat's door in" % label)
 			check(layout.surface != RoomLayout.SURFACE_TILES and layout.floor_patches.is_empty(), "§8г.20 %s: no tiles, no patches" % label)
 			check(not layout.decor.any(func(item: Dictionary) -> bool: return item.get("kit", "") == "wall_neon"), "%s: no neon sign" % label)
+			check(not layout.decor.any(func(item: Dictionary) -> bool: return item.get("kit", "") == "wall_notice"), "§8г.20 R-59 %s: no screen of the house's notices" % label)
 			if id != PlaceRooms.TECH_FLOOR:
 				check(layout.pipes.is_empty(), "§8г.20 %s: no steam main in a duct" % label)
 				check(not layout.decor.any(func(item: Dictionary) -> bool: return item.get("kit", "") == "wall_pipes"), "§8г.20 %s: no pipes on its walls" % label)
@@ -100,7 +101,6 @@ func test_the_door_out_of_a_duct_is_a_grate() -> bool:
 	arena.layout = RoomTemplates.make(PlaceRooms.VENT_DUCTS, false)
 	add_node(arena)
 	await physics_frames(2)
-	RoomLook.dress(arena)
 	var doors := arena.get_doors()
 	check_eq(doors.size(), 3, "control: three ways out")
 	for door in doors:
@@ -117,7 +117,6 @@ func test_the_door_out_of_a_duct_is_a_grate() -> bool:
 	flat.layout = RoomTemplates.make(&"kitchen_v2", false)
 	add_node(flat)
 	await physics_frames(2)
-	RoomLook.dress(flat)
 	for door in flat.get_doors():
 		var look := door.get_node_or_null(NodePath(DoorLook.NAME)) as DoorLook
 		check(look == null or not look.is_grate(), "control: a flat's door elsewhere")

@@ -1,0 +1,47 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="WallCables" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.0, 0.0)
+break_class = &"bearing"
+
+[node name="Tray" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 2.36, 0.09)
+prop = ""
+size = Vector3(3.0, 0.04, 0.18)
+color = Color(0.2, 0.21, 0.23, 1)
+
+[node name="CableThick" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 2.28, 0.06)
+prop = ""
+size = Vector3(3.0, 0.08, 0.08)
+color = Color(0.09, 0.09, 0.1, 1)
+
+[node name="CableThin" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.1, 2.24, 0.13)
+prop = ""
+size = Vector3(2.8, 0.05, 0.05)
+color = Color(0.12, 0.12, 0.13, 1)
+
+[node name="Led" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 2.33, 0.18)
+prop = ""
+size = Vector3(2.8, 0.025, 0.02)
+color = Color(1.0, 0.62, 0.25, 1)
+glow = 2.5
+light_energy = 0.45
+
+[node name="Drop" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.42, 1.85, 0.07)
+prop = ""
+size = Vector3(0.05, 0.85, 0.05)
+color = Color(0.09, 0.09, 0.1, 1)
+chance = 0.7

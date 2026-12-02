@@ -34,12 +34,13 @@ const VENTS: Array[StringName] = [VENT_DUCTS, VENT_BOX, TECH_FLOOR]
 ## own, plain and mirrored: nothing of another place comes in. The other
 ## templates get theirs with the islands (§8г.4).
 const PASSPORTS: Dictionary[StringName, Dictionary] = {
-	# The net of ducts: sheet steel, grates; the climbers' junk; a hole, the fans' board.
+	# The net of ducts: sheet steel, grates; the climbers' junk; a hole, the fans'
+	# board; the Housekeeper's eye and cables with an LED strip, no screen (R-58, R-59).
 	VENT_DUCTS: {
 		"surfaces": [RoomLayout.SURFACE_DUCT], "patches": [],
 		"exits": RoomLayout.EXIT_GRATE, "ways": [EntryPoint.KIND_VENT, EntryPoint.KIND_BREACH],
 		"obstacles": [DUCT_WALL, DUCT, &"kit:junk"],
-		"kits": ["junk", "upravdom_eye", "wall_notice"],
+		"kits": ["junk", "upravdom_eye", "wall_cables"],
 		"models": [],
 		"hazards": ["panels", "hatches"],
 		"decor": ["kit", "duct_ribs", "lamp"],
@@ -51,7 +52,7 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"surfaces": [RoomLayout.SURFACE_CONCRETE], "patches": [],
 		"exits": RoomLayout.EXIT_GRATE, "ways": [EntryPoint.KIND_VENT, EntryPoint.KIND_BREACH],
 		"obstacles": [DUCT, RoomTemplates.PILLAR, &"kit:dive_seat", &"kit:junk"],
-		"kits": ["dive_seat", "junk", "electrical", "upravdom_eye", "wall_notice"],
+		"kits": ["dive_seat", "junk", "electrical", "upravdom_eye"],
 		"models": ["mattress", "crate_scrap", "sack"],
 		"hazards": ["panels", "barrels"],
 		"decor": ["kit", "model", "lamp"],
@@ -785,10 +786,12 @@ static func _vent_ducts() -> RoomLayout:
 		[&"junk", Vector2(12.2, 8.75), 0.0],
 	])
 	_dress(layout, [
-		# The Housekeeper's eye over the east duct (§8г.20: no pipes in a duct).
+		# The Housekeeper's eye over the east duct (§8г.20: no pipes in a duct,
+		# no screen of the house's notices - R-59).
 		[&"upravdom_eye", Vector2(12.98, -6.0), 90.0],
-		# The house's notice on the spine, the bottom's marks over it (the future of §8).
-		[&"wall_notice", Vector2(-2.02, -5.0), -90.0],
+		# The future (§8г.20, R-58): a bundle of cables with an amber LED strip
+		# along the collector's far wall.
+		[&"wall_cables", Vector2(-9.0, -10.98), 0.0],
 	])
 	# The lead: a duct reads as a tunnel - the joints of its segments across
 	# every way, none in a chamber or where two ways cross.
@@ -930,9 +933,8 @@ static func _vent_box() -> RoomLayout:
 	_dress(layout, [
 		# The fans' power where the chair is plugged in (§8г.20: no pipes in the ducts' chamber).
 		[&"electrical", Vector2(6.8, -9.98), 0.0],
-		# The Housekeeper's eye over the crossing.
+		# The Housekeeper's eye over the crossing (R-59: no screen of notices here).
 		[&"upravdom_eye", Vector2(-12.98, -1.5), -90.0],
-		[&"wall_notice", Vector2(-0.5, -1.78), 0.0],
 	])
 	layout.decor.append_array([
 		{"kind": "model", "model": "mattress", "at": Vector2(3.2, -7.0), "yaw": 80.0, "height": 0.25},

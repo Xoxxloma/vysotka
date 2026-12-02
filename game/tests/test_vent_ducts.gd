@@ -92,6 +92,28 @@ func test_it_is_on_the_vents_path_and_given_first() -> bool:
 	return true
 
 
+## §8г.20: a duct along Z has the sheets turned over it, and the dirt runs along
+## the walls of every duct but where a chamber or a crossing opens it.
+func test_the_sheets_along_each_duct_and_the_dirt_by_its_walls() -> bool:
+	if not RoomLook.available():
+		return true
+	var arena := Arena.new()
+	arena.layout = RoomTemplates.make(PlaceRooms.VENT_DUCTS, false)
+	add_node(arena)
+	await physics_frames(2)
+	var turned := arena.find_children("FloorZ", "MeshInstance3D", true, false)
+	var along_z := arena.layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "duct_ribs" and (item["rect"] as Rect2).size.y > (item["rect"] as Rect2).size.x)
+	check_eq(turned.size(), along_z.size(), "each duct along Z has its sheets turned")
+	for mesh in turned:
+		check_eq((mesh as MeshInstance3D).mesh.surface_get_material(0), DuctSurfaces.duct_floor_z(), "the turned sheets")
+	var grime := arena.find_children("Grime*", "MeshInstance3D", true, false)
+	check(grime.size() >= 10, "the dirt along the ducts' walls: %d bands" % grime.size())
+	for band in grime:
+		var at := Vector2((band as Node3D).global_position.x, (band as Node3D).global_position.z)
+		check(not arena.layout.is_free(at + Vector2(PlaceLook.GRIME_WIDTH, 0.0), 0.0) or not arena.layout.is_free(at - Vector2(PlaceLook.GRIME_WIDTH, 0.0), 0.0) or not arena.layout.is_free(at + Vector2(0.0, PlaceLook.GRIME_WIDTH), 0.0) or not arena.layout.is_free(at - Vector2(0.0, PlaceLook.GRIME_WIDTH), 0.0), "a band by a wall at %s" % at)
+	return true
+
+
 func test_the_surfaces() -> bool:
 	for layout in _layouts():
 		check_eq(layout.surface, RoomLayout.SURFACE_DUCT, "%s: a duct's steel" % _label(layout))
@@ -101,6 +123,24 @@ func test_the_surfaces() -> bool:
 	var duct := DuctSurfaces.duct_floor()
 	check(duct.albedo_texture != null and duct.uv1_world_triplanar, "the duct's floor: its picture, mapped by the world")
 	check(DuctSurfaces.duct_wall().albedo_texture != null and DuctSurfaces.concrete().albedo_texture != null, "its walls, the concrete")
+	# §8г.20 (the lead after 4d45789): long sheets along the duct, no squares of tiles.
+	var along := duct.albedo_texture.get_image()
+	var turned := DuctSurfaces.duct_floor_z().albedo_texture.get_image()
+	var strip := DuctSurfaces.FLOOR_PIXELS / DuctSurfaces.SHEETS
+	var row := strip / 2 + 3
+	var steps := 0
+	var last := along.get_pixel(1, row).r
+	for x in range(2, DuctSurfaces.FLOOR_PIXELS):
+		var tone := along.get_pixel(x, row).r
+		if absf(tone - last) > 0.06:
+			steps += 1
+		last = tone
+	check_eq(steps, 0, "a sheet runs the whole tile along X: no seam across it")
+	check(absf(along.get_pixel(40, 0).r - along.get_pixel(40, row).r) > 0.03, "its seam lengthwise")
+	check_near(DuctSurfaces.SHEET_WIDTH, 1.0, "1 m sheets", 0.001)
+	check(PlaceLook.RIB_EVERY >= 3.0 and PlaceLook.RIB_EVERY <= 4.0, "the joints 3-4 m apart: the sheets' ends")
+	check(turned.get_pixel(row, 40).is_equal_approx(along.get_pixel(40, row)), "the turned sheets for a duct along Z")
+	check(duct.metallic >= 0.4, "a metal's sheen")
 	if RoomLook.available():
 		check_eq(RoomLook.floor_material(RoomTemplates.make(PlaceRooms.VENT_DUCTS)), DuctSurfaces.duct_floor(), "the room's floor is it")
 		check_eq(RoomLook.wall_material_of(RoomTemplates.make(PlaceRooms.VENT_DUCTS)), DuctSurfaces.duct_wall(), "and its walls")

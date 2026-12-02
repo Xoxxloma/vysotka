@@ -136,7 +136,8 @@ func test_no_trap_between_an_obstacle_and_a_wall() -> bool:
 ## The three layers of time (art bible §1): in every room a group of the future
 ## and a sign of the Housekeeper (its eye or its terminal).
 func test_every_room_has_the_future_and_the_housekeeper() -> bool:
-	const FUTURE: Array[String] = ["family_corner_tv", "dive_seat", "wall_neon", "wall_notice"]
+	# §8г.20 (R-58): in a duct the future is its cables' LED strip.
+	const FUTURE: Array[String] = ["family_corner_tv", "dive_seat", "wall_neon", "wall_notice", "wall_cables"]
 	for layout in _layouts():
 		var kits: Array[String] = []
 		for index in layout.obstacles.size():

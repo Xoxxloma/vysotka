@@ -57,11 +57,21 @@ const POOL_REACH := 10.0
 const COLOR_LAMP := Color(1.0, 0.9, 0.72)
 ## The vents' net: a joint of a duct every RIB_EVERY m, a rib of its steel
 ## RIB_WIDTH wide, RIB_HEIGHT over the floor, RIB_OVER into the walls' cut.
-const RIB_EVERY := 2.0
+## The joints of a duct's segments: the ends of its floor's sheets (DuctSurfaces, 4 m).
+const RIB_EVERY := 4.0
 const RIB_WIDTH := 0.2
 const RIB_HEIGHT := 0.025
 const RIB_OVER := 0.3
 const COLOR_RIB := Color(0.82, 0.85, 0.88)
+## Rules §8г.20 (the lead after 4d45789): the dirt and the condensate along a
+## duct's walls - a dark band GRIME_WIDTH into it, darkest at the wall.
+const GRIME_WIDTH := 0.7
+const GRIME_ALPHA := 0.6
+const COLOR_GRIME := Color(0.13, 0.12, 0.1)
+const DUCT_FLOOR_LIFT := 0.004
+const GRIME_LIFT := 0.007
+const GRIME_STEP := 0.5
+static var _grime_material: StandardMaterial3D
 const COLOR_SHADE := Color(0.3, 0.31, 0.3)
 ## The city below: lights beyond the edge, warm-grey, dim.
 const COLOR_CITY := Color(0.86, 0.8, 0.7)
@@ -384,6 +394,19 @@ static func _duct_ribs(look: Node3D, item: Dictionary) -> int:
 	var holder := Node3D.new()
 	holder.name = "DuctRibs%d" % look.get_child_count()
 	look.add_child(holder)
+	# §8г.20: the sheets of its floor along it - the room's floor runs along X,
+	# a duct along Z gets the sheets turned over it.
+	if not along_x:
+		var sheets := PlaneMesh.new()
+		sheets.size = rect.size
+		sheets.material = DuctSurfaces.duct_floor_z()
+		var floor_z := MeshInstance3D.new()
+		floor_z.name = "FloorZ"
+		floor_z.mesh = sheets
+		floor_z.position = Vector3(rect.get_center().x, DUCT_FLOOR_LIFT, rect.get_center().y)
+		floor_z.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(floor_z)
+	_duct_grime(holder, rect, along_x, skip)
 	var ribs := 0
 	for i in count:
 		var along := (rect.position.x if along_x else rect.position.y) + step * (float(i) + 0.5)
@@ -405,6 +428,63 @@ static func _duct_ribs(look: Node3D, item: Dictionary) -> int:
 			holder.add_child(_rib(band, Vector3(edge.x + into.x, height * 0.5, edge.y + into.y)))
 		ribs += 1
 	return ribs
+
+
+## The dirt along both long walls of duct `rect`, but where a chamber or a
+## crossing duct (`skip`) opens it: bands, each as long as its wall runs.
+static func _duct_grime(holder: Node3D, rect: Rect2, along_x: bool, skip: Array) -> void:
+	var length := rect.size.x if along_x else rect.size.y
+	var start := rect.position.x if along_x else rect.position.y
+	for side: float in [-1.0, 1.0]:
+		var wall := (rect.get_center().y + side * rect.size.y * 0.5) if along_x else (rect.get_center().x + side * rect.size.x * 0.5)
+		var runs: Array[Vector2] = []
+		var from := -1.0
+		var steps := maxi(roundi(length / GRIME_STEP), 1)
+		for i in steps + 1:
+			var along := start + length * float(i) / steps
+			var point := Vector2(along, wall) if along_x else Vector2(wall, along)
+			var open := i == steps or skip.any(func(other: Rect2) -> bool: return other.grow(0.05).has_point(point - (Vector2(0.0, side) if along_x else Vector2(side, 0.0)) * 0.1))
+			if not open and from < 0.0:
+				from = along
+			elif open and from >= 0.0:
+				runs.append(Vector2(from, along))
+				from = -1.0
+		for run in runs:
+			var band := PlaneMesh.new()
+			band.size = Vector2(run.y - run.x, GRIME_WIDTH)
+			band.material = _grime()
+			var mesh := MeshInstance3D.new()
+			mesh.name = "Grime%d" % holder.get_child_count()
+			mesh.mesh = band
+			var middle := (run.x + run.y) * 0.5
+			var inward := wall - side * GRIME_WIDTH * 0.5
+			mesh.position = Vector3(middle, GRIME_LIFT, inward) if along_x else Vector3(inward, GRIME_LIFT, middle)
+			# Its -Z edge (the dark one) against the wall.
+			if along_x:
+				mesh.rotation.y = 0.0 if side < 0.0 else PI
+			else:
+				mesh.rotation.y = PI * 0.5 if side < 0.0 else -PI * 0.5
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			holder.add_child(mesh)
+
+
+## Dark at its -Z edge, gone at its +Z edge. Made once.
+static func _grime() -> StandardMaterial3D:
+	if _grime_material == null:
+		var gradient := Gradient.new()
+		gradient.set_color(0, Color(COLOR_GRIME, GRIME_ALPHA))
+		gradient.set_color(1, Color(COLOR_GRIME, 0.0))
+		var texture := GradientTexture2D.new()
+		texture.gradient = gradient
+		texture.fill_from = Vector2(0.5, 0.0)
+		texture.fill_to = Vector2(0.5, 1.0)
+		texture.width = 8
+		texture.height = 64
+		_grime_material = StandardMaterial3D.new()
+		_grime_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_grime_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_grime_material.albedo_texture = texture
+	return _grime_material
 
 
 static func _rib(mesh: Mesh, at: Vector3) -> MeshInstance3D:
