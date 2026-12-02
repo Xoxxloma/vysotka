@@ -48,7 +48,7 @@ func test_running_and_punching_the_legs_run() -> bool:
 		await physics_frames(1)
 		_fists(player).try_swing()
 		await frames(1)
-		if look.current_action() == HeroLook.PUNCH and legs.weight > 0.99:
+		if look.is_blow_playing() and legs.weight > 0.99:
 			times.append(legs.time)
 	Input.action_release(&"move_right")
 	check(times.size() >= 5, "§8г.15 punching on the run, the legs on the run (%d frames)" % times.size())
@@ -169,27 +169,36 @@ func test_the_blows_play_faster_with_the_reflex() -> bool:
 	await physics_frames(2)
 	var look := _look(player)
 	check_near(look.attack_speed(), 1.0, "at the default interval as made")
-	Tuning.add_modifier(SOURCE, &"fists/interval", Tuning.Op.MUL, 1.0 / 1.2)
-	check_near(look.attack_speed(), 1.2, "§8г.16 «Рефлекс Палова»: the fists 1.2 times faster, the clips too")
 	if not look.has_model():
 		return true
-	_fists(player).try_swing()
-	await frames(1)
-	var clip := look.animation_player.get_animation(HeroLook.PUNCH)
-	var part := HeroLook.PUNCHES[0].y - HeroLook.PUNCHES[0].x
-	check_near(look.animation_player.speed_scale, part / (HeroLook.PUNCH_SEC / 1.2), "the jab's part played 1.2 times faster", 0.01)
-	check(clip != null, "the clip of the series")
+	var plain := await _jab_frames(player, look)
+	Tuning.add_modifier(SOURCE, &"fists/interval", Tuning.Op.MUL, 1.0 / 1.2)
+	check_near(look.attack_speed(), 1.2, "§8г.16 «Рефлекс Палова»: the fists 1.2 times faster, the clips too")
+	await physics_frames(40)
+	var quick := await _jab_frames(player, look)
+	check_near(float(plain) / float(quick), 1.2, "§8г.16 the jab's clip plays 1.2 times shorter: %d frames, %d" % [plain, quick], 0.12)
 	return true
 
 
-## Rules §8г.16: a clip of the author's put into the library takes its move's place.
-func test_a_mixamo_clip_takes_its_moves_place() -> bool:
+## Frames a jab's action plays on the model, from the swing to its end.
+func _jab_frames(player: Player, look: HeroLook) -> int:
+	check(_fists(player).try_swing(), "a jab")
+	var count := 0
+	for i in 120:
+		await frames(1)
+		if look.current_action().is_empty():
+			break
+		count += 1
+	return count
+
+
+## Rules §8г.16: a clip put into the library takes its move's place.
+func test_a_clip_in_the_library_takes_its_moves_place() -> bool:
 	var player := _hero()
 	await physics_frames(2)
 	var look := _look(player)
 	if not look.has_model():
 		return true
-	check_eq(look.move_clip(HeroLook.JAB), [HeroLook.PUNCH, HeroLook.PUNCHES[0].x, HeroLook.PUNCHES[0].y], "till the files come: Punch_Combo_1's part")
 	var jab := Animation.new()
 	jab.length = 0.6
 	var track := jab.add_track(Animation.TYPE_ROTATION_3D)
@@ -197,11 +206,93 @@ func test_a_mixamo_clip_takes_its_moves_place() -> bool:
 	jab.track_set_path(track, NodePath("%s:mixamorig_LeftArm" % path))
 	jab.rotation_track_insert_key(track, 0.0, Quaternion.IDENTITY)
 	look.add_move_clip(HeroLook.JAB, jab)
-	check_eq(look.move_clip(HeroLook.JAB), ["mixamo/jab", 0.0, -1.0], "§8г.16 the author's jab, whole")
+	check_eq(look.move_clip(HeroLook.JAB)[0], "mixamo/jab", "§8г.16 the library's jab")
 	_fists(player).try_swing()
 	await frames(1)
 	check_eq(look.current_action(), "mixamo/jab", "§8г.16 the first blow of a series plays it")
-	check_eq(look.move_clip(HeroLook.CROSS)[0], HeroLook.PUNCH, "the moves without a clip as they were")
+	return true
+
+
+## Rules §8г.16: the author's clips (1a05f02) on his skeleton - X Bot stands in
+## a T, he in an A: at its blow the striking fist (the elbow of the elbow
+## strike) is out in front of his chest, not anywhere; no step of the hips.
+func test_the_authors_clips_are_on_his_skeleton() -> bool:
+	var player := _hero()
+	await physics_frames(2)
+	var look := _look(player)
+	if not look.has_model():
+		return true
+	var chest := look.skeleton.find_bone("mixamorig_Spine2")
+	var hips := look.skeleton.find_bone("mixamorig_Hips")
+	for move: StringName in HeroLook.MIXAMO_FILES:
+		var own := "mixamo/%s" % move
+		check(look.animation_player.has_animation(own), "§8г.16 %s on his skeleton" % own)
+		if not look.animation_player.has_animation(own):
+			continue
+		var clip := look.animation_player.get_animation(own)
+		if move != HeroLook.STRIKE_UPPERCUT:
+			check(look.move_clip(move)[0] == own, "%s plays the author's clip" % move)
+		var hit := look.move_impact(move)
+		check(hit > 0.05 and hit < clip.length - 0.05, "%s: its blow inside the clip, %.2f of %.2f s" % [move, hit, clip.length])
+		for track in clip.get_track_count():
+			check(clip.track_get_type(track) == Animation.TYPE_ROTATION_3D, "%s: turns only, no step of the hips" % move)
+		var poses := MixamoClip.pose_at(clip, look.skeleton, hit)
+		# The model looks along +Z in its own space; the uppercut goes up too.
+		var front := HeroLook.UPPERCUT_REACH.normalized() if move == HeroLook.STRIKE_UPPERCUT else Vector3.BACK
+		var middle: Vector3 = (poses[chest] as Transform3D).origin
+		var ends: Array[String] = ["mixamorig_LeftHand", "mixamorig_RightHand"]
+		if move == HeroLook.DASH_STRIKE_MOVE:
+			ends = ["mixamorig_LeftForeArm", "mixamorig_RightForeArm"]
+		var best := -INF
+		var reach := 0.0
+		for bone_name in ends:
+			var at: Vector3 = (poses[look.skeleton.find_bone(bone_name)] as Transform3D).origin - middle
+			var ahead := at.dot(front)
+			if ahead > best:
+				best = ahead
+				reach = at.length()
+		check(best > 0.25, "§8г.16 %s: at its blow the fist (elbow) out in front of the chest: %.2f m" % [move, best])
+		check(reach > 0.35, "§8г.16 %s: and away from it: %.2f m" % [move, reach])
+	return true
+
+
+## The lead: the strong strike is the long hook; the knob anim/strike_clip 1
+## gives it the uppercut (the author chooses at the playtest).
+func test_the_strong_strikes_clip_by_its_knob() -> bool:
+	var player := _hero()
+	await physics_frames(2)
+	var look := _look(player)
+	if not look.has_model():
+		return true
+	check_eq(look.move_clip(HeroLook.STRIKE)[0], "mixamo/strike", "the long hook by default")
+	check_eq(HeroLook.MIXAMO_FILES[HeroLook.STRIKE], "hook_long.fbx", "the lead: hook_long")
+	Tuning.add_modifier(SOURCE, HeroLook.STRIKE_CLIP_KEY, Tuning.Op.SET, 1.0)
+	check_eq(look.move_clip(HeroLook.STRIKE)[0], "mixamo/strike_uppercut", "the uppercut by the knob")
+	check_near(look.move_impact(HeroLook.STRIKE), look.move_impact(HeroLook.STRIKE_UPPERCUT), "and its blow's second")
+	Tuning.remove_modifiers(SOURCE)
+	return true
+
+
+## Rules §8г.16: the blow's frame lands when the game's blow lands (the hit-stop,
+## the sound): the jab's clip is at its blow as the fists hit.
+func test_the_blows_frame_lands_with_the_game() -> bool:
+	var player := _hero()
+	await physics_frames(2)
+	var look := _look(player)
+	if not look.has_model() or look.move_impact(HeroLook.JAB) < 0.0:
+		return true
+	var fists := _fists(player)
+	var at_hit: Array[float] = [-1.0]
+	fists.swing_resolved.connect(func(_hits: int, _kills: int) -> void: at_hit[0] = look.animation_player.current_animation_position, CONNECT_ONE_SHOT)
+	check(fists.try_swing(), "a jab")
+	for i in 20:
+		await physics_frames(1)
+		if at_hit[0] >= 0.0:
+			break
+	var hit := look.move_impact(HeroLook.JAB)
+	var clip: Array = look.move_clip(HeroLook.JAB)
+	var windup_speed := (hit - float(clip[1])) / fists.tune(&"fists/windup")
+	check_near(at_hit[0], hit, "§8г.16 the jab's blow frame as the fists hit", windup_speed / 60.0 + 0.02)
 	return true
 
 

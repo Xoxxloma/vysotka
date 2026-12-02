@@ -10,8 +10,11 @@
 ## the body and the arms on the blow (LegsFromRun); a teal trail behind the
 ## fists on a swing and a teal flash where a blow lands (PunchMarks); the blows
 ## faster with the fists («Рефлекс Палова»). Each blow's clip comes from its
-## move: the author's Mixamo clip of the move when the model's library has it
-## (MIXAMO_LIBRARY, loaded from MIXAMO_DIR), else its part of Punch_Combo_1.
+## move: the author's Mixamo clip of the move (MIXAMO_FILES in MIXAMO_DIR, put on
+## his skeleton by MixamoClip, into the library MIXAMO_LIBRARY), else its part
+## of Punch_Combo_1. A Mixamo blow lands its frame when the game's blow lands
+## (the hit-stop and the sound): the clip's windup plays in the game's time
+## before the hit, its blow and return in the time after (_play_move).
 class_name HeroLook
 extends CharacterVisual
 
@@ -73,7 +76,28 @@ const SERIES_MOVES: Array[StringName] = [JAB, CROSS, HOOK]
 ## are loaded from (a .glb or .fbx named by the move, «Without Skin»).
 const MIXAMO_LIBRARY := &"mixamo"
 const MIXAMO_DIR := "res://art/characters/hero/anims/mixamo"
-const MIXAMO_EXTENSIONS: Array[String] = ["glb", "fbx"]
+## The lead's choice (assets/characters/hero/anims/mixamo/README.md): the file of
+## each move; hook_lead and cross_alt lie by as spares. The strong strike is
+## the long hook (its wide swing is the strike's arc of 110 degrees, he never
+## turns his back on the aim); the uppercut, turning him round 100 degrees, is
+## its other clip by the knob STRIKE_CLIP_KEY - the author chooses at the playtest.
+const STRIKE_UPPERCUT := &"strike_uppercut"
+const MIXAMO_FILES: Dictionary[StringName, String] = {
+	&"jab": "jab.fbx", &"cross": "cross.fbx", &"hook": "hook.fbx",
+	&"strike": "hook_long.fbx", &"strike_uppercut": "uppercut.fbx", &"dash_strike": "elbow_step.fbx",
+}
+## The strong strike's clip: 0 the long hook, 1 the uppercut.
+const STRIKE_CLIP_KEY := &"anim/strike_clip"
+## Where the blow of each move points, the model's space (+Z ahead): the
+## uppercut's fist goes up as much as ahead, the others' ahead.
+const UPPERCUT_REACH := Vector3(0.0, 0.6, 0.8)
+## How much of a clip before its blow and after it is played: the windup is
+## pressed into the game's time before the hit, the return into the rest.
+const CLIP_WINDUP_SEC := 0.3
+const CLIP_RETURN_SEC := 0.4
+## The clips put on his skeleton once a process: move -> [Animation, the second
+## its blow lands].
+static var _retargeted: Dictionary = {}
 ## The legs take the run over a blow in this time, and give it back.
 const LEGS_BLEND_SEC := 0.12
 ## Moving against where he faces this much (the cosine), the run goes backwards.
@@ -92,6 +116,11 @@ var _dash_pose: bool = false
 var _legs: LegsFromRun
 var _legs_phase: float = 0.0
 var _marks: PunchMarks
+## A Mixamo blow playing: game seconds to its hit, the clip's speed after it.
+var _to_hit: float = -1.0
+var _after_hit_speed: float = 1.0
+## move -> the second of its clip the blow lands (the author's clips only).
+var _impacts: Dictionary = {}
 
 
 func _ready() -> void:
@@ -112,6 +141,7 @@ func _ready() -> void:
 		_legs = LegsFromRun.new()
 		_legs.name = "LegsFromRun"
 		skeleton.add_child(_legs)
+	Tuning.f(STRIKE_CLIP_KEY, 0.0)
 	if has_model():
 		_load_mixamo()
 	if host == null:
@@ -145,7 +175,21 @@ func _drive(delta: float) -> void:
 			face(_fists.aim_direction() if _fists != null else player.velocity)
 		_drive_legs(player, delta)
 		_marks.recording = is_blow_playing()
+		_tick_blow(delta)
 	super._drive(delta)
+
+
+## The hit of a Mixamo blow has come: its blow and return at their own speed.
+func _tick_blow(delta: float) -> void:
+	if _to_hit < 0.0:
+		return
+	if not current_action().begins_with(String(MIXAMO_LIBRARY) + "/"):
+		_to_hit = -1.0
+		return
+	_to_hit -= delta
+	if _to_hit <= 0.0:
+		_to_hit = -1.0
+		animation_player.speed_scale = _after_hit_speed
 
 
 ## Rules §8г.15: a blow (not the dash's pose, not the arm held out) plays now.
@@ -239,13 +283,14 @@ func _on_swing_started() -> void:
 	if _fists.is_dash_striking():
 		# Toward the aim, not along the dash (rules §8г.11).
 		face(_fists.aim_direction())
-		_play_move(DASH_STRIKE_MOVE, DASH_STRIKE_SEC / attack_speed())
+		# Its blow lands at the end of its lunge.
+		_play_move(DASH_STRIKE_MOVE, DASH_STRIKE_SEC / attack_speed(), Fists.DASH_STRIKE_LUNGE_SEC)
 		return
 	face(_fists.aim_direction())
 	var step := clampi(_fists.combo_step(), 0, SERIES_MOVES.size() - 1)
 	# The finisher's own pause, which «Рефлекс Палова» shortens already.
 	var duration := _fists.tune(&"fists/finisher_recovery") if _fists.is_finisher() else PUNCH_SEC / attack_speed()
-	_play_move(SERIES_MOVES[step], duration)
+	_play_move(SERIES_MOVES[step], duration, _fists.tune(&"fists/windup"))
 
 
 ## Rules §8г.16: how much faster the fists swing than by default («Рефлекс
@@ -257,11 +302,17 @@ func attack_speed() -> float:
 	return Fists.TUNING[&"fists/interval"] / now if now > 0.0 else 1.0
 
 
-## The clip of `move` and its part: [name, from, to] (to -1: to its end).
+## The clip of `move` and its part: [name, from, to] (to -1: to its end). An
+## author's clip: from CLIP_WINDUP_SEC before its blow to CLIP_RETURN_SEC after.
 func move_clip(move: StringName) -> Array:
+	move = _which(move)
 	var own := "%s/%s" % [MIXAMO_LIBRARY, move]
 	if has_model() and animation_player.has_animation(own):
-		return [own, 0.0, -1.0]
+		var length := animation_player.get_animation(own).length
+		var hit: float = _impacts.get(move, -1.0)
+		if hit < 0.0:
+			return [own, 0.0, -1.0]
+		return [own, maxf(hit - CLIP_WINDUP_SEC, 0.0), minf(hit + CLIP_RETURN_SEC, length)]
 	match move:
 		JAB:
 			return [PUNCH, PUNCHES[0].x, PUNCHES[0].y]
@@ -272,16 +323,46 @@ func move_clip(move: StringName) -> Array:
 	return [PUNCH, DASH_STRIKE.x, DASH_STRIKE.y]
 
 
-func _play_move(move: StringName, duration: float) -> void:
+## The second of the author's clip of `move` its blow lands; -1 for none.
+func move_impact(move: StringName) -> float:
+	return _impacts.get(_which(move), -1.0)
+
+
+## The clip a move plays now: the strong strike's by STRIKE_CLIP_KEY.
+func _which(move: StringName) -> StringName:
+	if move == STRIKE and Tuning.f(STRIKE_CLIP_KEY, 0.0) >= 0.5 and _impacts.has(STRIKE_UPPERCUT):
+		return STRIKE_UPPERCUT
+	return move
+
+
+## Plays `move` over `duration`; the game's blow lands `hit_after` seconds in.
+## An author's clip reaches its blow's frame right then: its windup is played
+## to fit the time before, its blow and return the time after.
+func _play_move(move: StringName, duration: float, hit_after: float) -> void:
 	var clip := move_clip(move)
-	play_action(clip[0], duration, clip[1], clip[2])
+	_to_hit = -1.0
+	if not play_action(clip[0], duration, clip[1], clip[2]):
+		return
+	var hit := move_impact(move)
+	var from: float = clip[1]
+	var to: float = clip[2]
+	if hit < 0.0 or to < 0.0 or hit_after <= 0.0 or hit_after >= duration:
+		return
+	animation_player.speed_scale = maxf(hit - from, 0.001) / hit_after
+	_after_hit_speed = maxf(to - hit, 0.001) / (duration - hit_after)
+	_to_hit = hit_after
 
 
 ## Rules §8г.16: puts `clip` (the author's Mixamo clip, its tracks on this
-## model's skeleton) into the library as `move`'s: the blow plays it from now on.
-func add_move_clip(move: StringName, clip: Animation) -> void:
+## model's skeleton) into the library as `move`'s: the blow plays it from now
+## on, its blow `impact` seconds in (< 0: unknown, the whole clip at one speed).
+func add_move_clip(move: StringName, clip: Animation, impact: float = -1.0) -> void:
 	if not has_model() or clip == null:
 		return
+	if impact >= 0.0:
+		_impacts[move] = impact
+	else:
+		_impacts.erase(move)
 	var library: AnimationLibrary
 	if animation_player.has_animation_library(MIXAMO_LIBRARY):
 		library = animation_player.get_animation_library(MIXAMO_LIBRARY)
@@ -294,61 +375,32 @@ func add_move_clip(move: StringName, clip: Animation) -> void:
 	library.add_animation(move, clip)
 
 
-## The author's clips from MIXAMO_DIR, each on this skeleton: the bones found by
-## name ("mixamorig:LeftArm" or "mixamorig_LeftArm"); rotations only, the hips
-## stay over the spot.
+## The author's clips (MIXAMO_FILES), put on his skeleton by MixamoClip once a
+## process, each with the second its blow lands (the elbow strike by the elbow).
 func _load_mixamo() -> void:
 	var to_skeleton := animation_player.get_node(animation_player.root_node).get_path_to(skeleton)
-	for move: StringName in [JAB, CROSS, HOOK, STRIKE, DASH_STRIKE_MOVE]:
-		for extension in MIXAMO_EXTENSIONS:
-			var path := MIXAMO_DIR.path_join("%s.%s" % [move, extension])
+	for move: StringName in MIXAMO_FILES:
+		if not _retargeted.has(move):
+			var path := MIXAMO_DIR.path_join(MIXAMO_FILES[move])
 			if not ResourceLoader.exists(path):
 				continue
-			var clip := _clip_of(load(path) as PackedScene, to_skeleton)
-			if clip != null:
-				add_move_clip(move, clip)
-				break
+			var clip := MixamoClip.retarget(load(path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), to_skeleton)
+			if clip == null:
+				continue
+			var reach := UPPERCUT_REACH.normalized() if move == STRIKE_UPPERCUT else Vector3.BACK
+			_retargeted[move] = [clip, MixamoClip.impact_of(clip, skeleton, move == DASH_STRIKE_MOVE, reach)]
+		var made: Array = _retargeted[move]
+		add_move_clip(move, made[0], made[1])
 
 
-## The longest clip of a Mixamo file's scene, its rotation tracks on the bones
-## of this skeleton; null without one.
-func _clip_of(scene: PackedScene, to_skeleton: NodePath) -> Animation:
-	if scene == null:
-		return null
-	var root := scene.instantiate()
-	var player := ArtModel.animation_player_of(root)
-	var best: Animation = null
-	if player != null:
-		for clip_name in player.get_animation_list():
-			var found := player.get_animation(clip_name)
-			if best == null or found.length > best.length:
-				best = found
-	root.free()
-	if best == null:
-		return null
-	var clip := Animation.new()
-	clip.length = best.length
-	for track in best.get_track_count():
-		if best.track_get_type(track) != Animation.TYPE_ROTATION_3D:
-			continue
-		var bone := String(best.track_get_path(track).get_concatenated_subnames()).replace(":", "_")
-		if skeleton.find_bone(bone) < 0:
-			continue
-		var copy := clip.add_track(Animation.TYPE_ROTATION_3D)
-		clip.track_set_path(copy, NodePath("%s:%s" % [to_skeleton, bone]))
-		for key in best.track_get_key_count(track):
-			clip.rotation_track_insert_key(copy, best.track_get_key_time(track, key), best.track_get_key_value(track, key))
-	return clip
-
-
-## The strong strike (rules §8в.1): the finisher's double blow over the windup
-## and the blow, no clip of its own on the playtest.
+## The strong strike (rules §8в.1): its clip over the windup, its blow landing
+## as the windup ends, and STRIKE_BLOW_SEC after it.
 func _on_strike_windup() -> void:
 	if not has_model():
 		return
 	_drop_dash_pose()
 	face(_strike.aim_direction())
-	_play_move(STRIKE, _strike.windup() + STRIKE_BLOW_SEC)
+	_play_move(STRIKE, _strike.windup() + STRIKE_BLOW_SEC, _strike.windup())
 
 
 ## The silhouette through the crowd: a copy of every mesh of the model, on the

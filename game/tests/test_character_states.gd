@@ -324,10 +324,14 @@ func test_the_hero_punches_through_its_combo() -> bool:
 	for step in 3:
 		check(await _wait(func() -> bool: return fists.try_swing(), 60), "punch %d" % (step + 1))
 		await physics_frames(1)
-		check_eq(look.current_action(), HeroLook.PUNCH, "punch %d plays the combo" % (step + 1))
+		# Rules §8г.16: each blow of the series its own clip (the author's jab,
+		# cross and hook, or its part of Punch_Combo_1 without them).
+		var clip: Array = look.move_clip(HeroLook.SERIES_MOVES[step])
+		check_eq(look.current_action(), clip[0], "punch %d plays its clip" % (step + 1))
 		var at := _at(look)
 		seen.append(at)
-		check(at >= HeroLook.PUNCHES[step].x - 0.01 and at <= HeroLook.PUNCHES[step].y, "punch %d is its own part: %.2f" % [step + 1, at])
+		var to: float = clip[2] if float(clip[2]) >= 0.0 else look.animation_player.get_animation(clip[0]).length
+		check(at >= float(clip[1]) - 0.01 and at <= to, "punch %d is its own part: %.2f" % [step + 1, at])
 	check_near(look.rotation.y, atan2(-1.0, 0.0), "punching, it faces where it aims", 0.01)
 	return true
 
