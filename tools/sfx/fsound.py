@@ -302,9 +302,12 @@ def cmd_build(recipe_path: str, only: list[str]) -> None:
         for k, variant in enumerate(out["variants"], 1):
             mix, used = build_one(variant)
             rel = "assets/audio/%s/%s_%02d.wav" % (group, name, k)
-            path = os.path.join(ROOT, rel)
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            sf.write(path, mix.astype(np.float32), SR, subtype="PCM_16")
+            # the game's copy (game/audio/sfx, under LFS, game-developer2's 22edce6): res:// sees only
+            # game/, and test_sound compares the copies with assets/ by sha256
+            for dest in (rel, "game/audio/sfx/%s/%s_%02d.wav" % (group, name, k)):
+                path = os.path.join(ROOT, dest)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                sf.write(path, mix.astype(np.float32), SR, subtype="PCM_16")
             built.append((rel, mix))
             srcs = []
             for u in used:
