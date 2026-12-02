@@ -78,7 +78,8 @@ static func word_for(guard: StringName) -> String:
 
 ## The word over `host` (made once, under it; shown for WORD_SEC by the caller).
 static func make_word(host: Node3D, text: String) -> Label3D:
-	var label := Label3D.new()
+	# It slides along the screen's edge rather than leave it (the lead, task 12).
+	var label := ScreenWord.new()
 	label.name = "GuardWord"
 	label.text = text
 	label.font_size = 56

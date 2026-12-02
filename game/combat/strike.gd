@@ -67,8 +67,8 @@ const DRUM_GROUP := DrumController.GROUP
 const MAX_TARGETS := 32
 const ARC_SEGMENTS := 12
 const ARC_FLASH_SEC := 0.12
-## The blow is the hero's: his teal, brighter than a punch's.
-const ARC_COLOR := Color(Palette.HERO, 0.75)
+## The blow is the hero's: his teal, the edge of its reach only (§8г.15).
+const ARC_COLOR := Color(Palette.HERO, ARC_ALPHA)
 const POINT_BLANK := 0.05
 
 var _winding: bool = false
@@ -76,7 +76,8 @@ var _windup_left: float = 0.0
 var _cooldown_left: float = 0.0
 var _arc: MeshInstance3D
 var _arc_mesh: ImmediateMesh
-var _arc_left: float = 0.0
+## Unscaled seconds since the arc was shown: a hit-stop does not hold it.
+var _arc_age: float = 0.0
 var _owner_health: Health
 
 
@@ -185,10 +186,12 @@ func _cancel() -> void:
 
 func _advance(delta: float) -> void:
 	_cooldown_left = maxf(_cooldown_left - delta, 0.0)
-	if _arc_left > 0.0:
-		_arc_left -= delta
-		if _arc_left <= 0.0:
-			_arc.visible = false
+	if _arc.visible:
+		_arc_age += unscaled(delta)
+		var left := arc_left(_arc_age, ARC_FLASH_SEC)
+		var fading := _arc.material_override as StandardMaterial3D
+		fading.albedo_color = Color(ARC_COLOR, ARC_COLOR.a * left)
+		_arc.visible = left > 0.0
 	if not _winding:
 		return
 	if owner_is_dead() or owner_is_dashing() or not owner_in_control():
@@ -307,17 +310,9 @@ func _hit_arc(aim: Vector3, damage: float, knockback: float) -> Vector2i:
 
 
 func _show_arc(origin: Vector3, aim: Vector3, reach: float, half_arc: float) -> void:
-	_arc_mesh.clear_surfaces()
-	_arc_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	var previous := origin + aim.rotated(Vector3.UP, -half_arc) * reach
-	for i in range(1, ARC_SEGMENTS + 1):
-		var angle := lerpf(-half_arc, half_arc, float(i) / ARC_SEGMENTS)
-		var next := origin + aim.rotated(Vector3.UP, angle) * reach
-		_arc_mesh.surface_add_vertex(origin)
-		_arc_mesh.surface_add_vertex(previous)
-		_arc_mesh.surface_add_vertex(next)
-		previous = next
-	_arc_mesh.surface_end()
+	draw_arc_edge(_arc_mesh, origin, aim, reach, half_arc, ARC_SEGMENTS)
 	_arc.global_transform = Transform3D.IDENTITY
+	var shown := _arc.material_override as StandardMaterial3D
+	shown.albedo_color = ARC_COLOR
 	_arc.visible = true
-	_arc_left = ARC_FLASH_SEC
+	_arc_age = 0.0

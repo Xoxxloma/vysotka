@@ -62,8 +62,8 @@ const DASH_STRIKE_LUNGE_SEC := 0.12
 const MAX_TARGETS := 32
 const ARC_SEGMENTS := 10
 const ARC_FLASH_SEC := 0.08
-## The swing is the hero's: his muted teal.
-const ARC_COLOR := Color(Palette.HERO, 0.55)
+## The swing is the hero's: his teal, the edge of the reach only (§8г.15).
+const ARC_COLOR := Color(Palette.HERO, ARC_ALPHA)
 ## Closer than this the target has no usable direction: it counts as in the arc.
 const POINT_BLANK := 0.05
 
@@ -85,7 +85,8 @@ var _dash_strike_pause: float = 0.0
 var _finisher_lock_left: float = 0.0
 var _arc: MeshInstance3D
 var _arc_mesh: ImmediateMesh
-var _arc_left: float = 0.0
+## Unscaled seconds since the arc was shown: a hit-stop does not hold it.
+var _arc_age: float = 0.0
 
 
 func _ready() -> void:
@@ -244,10 +245,12 @@ func _advance(delta: float) -> void:
 		_dash_strike_left -= delta
 		if _dash_strike_left <= 0.0:
 			_resolve_dash_strike()
-	if _arc_left > 0.0:
-		_arc_left -= delta
-		if _arc_left <= 0.0:
-			_arc.visible = false
+	if _arc.visible:
+		_arc_age += unscaled(delta)
+		var left := arc_left(_arc_age, ARC_FLASH_SEC)
+		var fading := _arc.material_override as StandardMaterial3D
+		fading.albedo_color = Color(ARC_COLOR, ARC_COLOR.a * left)
+		_arc.visible = left > 0.0
 	if _swinging:
 		_windup_left -= delta
 		if _windup_left <= 0.0:
@@ -343,18 +346,16 @@ func _wall_between(space: PhysicsDirectSpaceState3D, origin: Vector3, hurtbox: H
 	return not space.intersect_ray(query).is_empty()
 
 
+## Rules §8г.15: the edge of the reach, not the filled fan.
 func _show_arc(origin: Vector3, aim: Vector3, reach: float, half_arc: float) -> void:
-	_arc_mesh.clear_surfaces()
-	_arc_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	var previous := origin + aim.rotated(Vector3.UP, -half_arc) * reach
-	for i in range(1, ARC_SEGMENTS + 1):
-		var angle := lerpf(-half_arc, half_arc, float(i) / ARC_SEGMENTS)
-		var next := origin + aim.rotated(Vector3.UP, angle) * reach
-		_arc_mesh.surface_add_vertex(origin)
-		_arc_mesh.surface_add_vertex(previous)
-		_arc_mesh.surface_add_vertex(next)
-		previous = next
-	_arc_mesh.surface_end()
+	draw_arc_edge(_arc_mesh, origin, aim, reach, half_arc, ARC_SEGMENTS)
 	_arc.global_transform = Transform3D.IDENTITY
+	var shown := _arc.material_override as StandardMaterial3D
+	shown.albedo_color = ARC_COLOR
 	_arc.visible = true
-	_arc_left = ARC_FLASH_SEC
+	_arc_age = 0.0
+
+
+## The arc of the last swing is shown now.
+func is_arc_shown() -> bool:
+	return _arc.visible

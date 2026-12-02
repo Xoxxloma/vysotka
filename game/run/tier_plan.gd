@@ -25,11 +25,17 @@ const VENT := &"vent"
 const FLATS := &"flats"
 const PATHS: Array[StringName] = [STAIRS, VENT, FLATS]
 ## Rules §8а.8: an exhausted path borrows from its neighbour (flats - stairs - vent).
+## R-57 (rules §8г.20): the vents borrow nothing - a stairs' or a flat's place
+## with flat doors is no duct; the fork offers them only while their own places
+## last its stretch (vent_fits).
 const NEIGHBOURS: Dictionary[StringName, Array] = {
 	STAIRS: [FLATS, VENT],
-	VENT: [STAIRS, FLATS],
+	VENT: [],
 	FLATS: [STAIRS, VENT],
 }
+## Never in a run the fork guards: the vents' own places all used up, a fighting
+## room still takes a place of these rather than none.
+const VENT_RESCUE: Array[StringName] = [STAIRS, FLATS]
 ## Rules §8а.5: the hint over each way out at a fork.
 const HINTS: Dictionary[StringName, String] = {
 	STAIRS: "Лестница: толпа, больше лома",
@@ -302,8 +308,7 @@ func _edit_of(after: int, path: StringName, rng: RandomNumberGenerator, augments
 			edit["index"] = run[rng.randi_range(0, run.size() - 1)]
 		VENT:
 			# A skirmish out while a fighting room is left, never two elites brought together.
-			var out := fighting.filter(func(index: int) -> bool:
-				return rooms[index]["type"] == SKIRMISH and fighting.size() > 1 and not _elites_around(index, true))
+			var out := _vent_removable(fighting)
 			if not out.is_empty():
 				edit["edit"] = EDIT_REMOVE
 				edit["index"] = out[rng.randi_range(0, out.size() - 1)]
@@ -328,6 +333,30 @@ func _edit_of(after: int, path: StringName, rng: RandomNumberGenerator, augments
 						before += 1
 				edit["augment"] = before < augments
 	return edit
+
+
+## The skirmishes of `fighting` (indices) the vents may take out (§8б.18): while
+## a fighting room is left, never two elites brought together.
+func _vent_removable(fighting: Array) -> Array:
+	return fighting.filter(func(index: int) -> bool:
+		return rooms[index]["type"] == SKIRMISH and fighting.size() > 1 and not _elites_around(index, true))
+
+
+## R-57 (rules §8г.20): the places the vents' stretch after the fork behind room
+## `after` takes - its fighting rooms, one less when the vents take a skirmish
+## out of it (`edits_on`: the rewards of §8б are on, plan_fork edits the run).
+func vent_rooms(after: int, edits_on: bool) -> int:
+	var fighting := segment(after).filter(func(index: int) -> bool: return FIGHTING.has(rooms[index]["type"]))
+	var count := fighting.size()
+	if edits_on and not _vent_removable(fighting).is_empty():
+		count -= 1
+	return count
+
+
+## R-57: the fork behind room `after` may offer the vents - their own free
+## places (`used`: room_key -> true) are no fewer than the rooms of the stretch.
+func vent_fits(after: int, used: Dictionary, edits_on: bool) -> bool:
+	return free_places(VENT, used) >= vent_rooms(after, edits_on)
 
 
 ## True when an elite room stands next to room `index`; `removed`: as if `index`
@@ -422,6 +451,16 @@ static func pool(path: StringName) -> Array[StringName]:
 	return out
 
 
+## The places of `path` not had yet: each plain and mirrored version is one (§8а.8).
+static func free_places(path: StringName, used: Dictionary) -> int:
+	var count := 0
+	for template in pool(path):
+		for mirrored: bool in [false, true]:
+			if not used.has(room_key(template, mirrored)):
+				count += 1
+	return count
+
+
 ## The key a place is counted by: a mirrored one is another room (§8а.8).
 static func room_key(template: StringName, mirrored: bool) -> String:
 	return "%s/%s" % [template, "m" if mirrored else "n"]
@@ -429,12 +468,15 @@ static func room_key(template: StringName, mirrored: bool) -> String:
 
 ## A place for the next room on `path` that `used` (room_key -> true) has not
 ## had: from the path's pool, its plain and mirrored versions; an exhausted path
-## borrows from its neighbours (§8а.8). {template, mirrored, path}; an empty
-## template when every pool is used up.
+## borrows from its neighbours (§8а.8), the vents never (R-57, VENT_RESCUE
+## aside). {template, mirrored, path}; an empty template when every pool is used up.
 static func pick_room(path: StringName, used: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var paths: Array[StringName] = [path]
 	for other: StringName in NEIGHBOURS.get(path, []):
 		paths.append(other)
+	if path == VENT and free_places(VENT, used) == 0:
+		push_warning("TierPlan: the vents' own places are used up (R-57 should have kept the fork off them)")
+		paths.append_array(VENT_RESCUE)
 	for from: StringName in paths:
 		var free: Array[Dictionary] = []
 		for template in pool(from):

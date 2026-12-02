@@ -850,9 +850,12 @@ func _add_scrap(amount: int) -> void:
 # --- the tier (task 6, rules §8а) ------------------------------------------------
 
 ## The ways out of a fork with `places` door places: all three paths when there
-## are three places, else two of them - drawn by the room's seed.
+## are three places, else two of them - drawn by the room's seed. R-57 (rules
+## §8г.20): the vents only while their own places last the stretch after it.
 func fork_paths(places: int) -> Array[StringName]:
 	var paths: Array[StringName] = TierPlan.PATHS.duplicate()
+	if run != null and run.tier != null and not run.tier.vent_fits(run.room, run.tier_used, rewards_on()):
+		paths.erase(TierPlan.VENT)
 	if places >= paths.size():
 		return paths
 	var rng := run.rng(STREAM_TIER + 1)

@@ -292,3 +292,44 @@ func test_half_the_elites_are_shielded() -> bool:
 	check(shielded > 450 and shielded < 550, "§8в.14 elite/shield_share 0.5: %d of 1000" % shielded)
 	_end()
 	return true
+
+
+## The lead (task 12): a word over an enemy by the screen's edge slides along it
+## instead of leaving the screen; over one in the middle it stays as it was.
+func test_a_word_by_the_screen_edge_stays_on_the_screen() -> bool:
+	var camera := Camera3D.new()
+	add_node(camera)
+	camera.global_position = Vector3(0.0, 14.0, 9.0)
+	camera.look_at(Vector3.ZERO)
+	camera.make_current()
+	# Its transform is the camera's from the next frame on.
+	await frames(1)
+	var rect := camera.get_viewport().get_visible_rect().grow(-ScreenWord.MARGIN_PX)
+	for side: float in [-1.0, 1.0]:
+		var host := Node3D.new()
+		add_node(host)
+		# Where the enemy's centre is at the screen's edge.
+		var x := 0.0
+		while absf(camera.unproject_position(Vector3(x, Guards.WORD_HEIGHT, 0.0)).x - rect.get_center().x) < rect.size.x * 0.5 and absf(x) < 60.0:
+			x += side * 0.1
+		host.global_position = Vector3(x, 0.0, 0.0)
+		var word := Guards.make_word(host, Guards.ARMOR_FIRST) as ScreenWord
+		check(word != null, "the word keeps itself on the screen")
+		if word == null:
+			return true
+		word.visible = true
+		check(word.keep_on_screen(), "it measured itself")
+		var units := word.pixel_size
+		var shifted := word.global_position + camera.global_basis.x * word.offset.x * units + camera.global_basis.y * word.offset.y * units
+		var at := camera.unproject_position(shifted)
+		var per_metre := (camera.unproject_position(shifted + camera.global_basis.x) - at).length()
+		var half := word.text_size().x * 0.5 * units * per_metre
+		check(at.x - half >= rect.position.x - 1.0 and at.x + half <= rect.end.x + 1.0, "side %d: the whole word on the screen: %.0f..%.0f of %.0f..%.0f" % [side, at.x - half, at.x + half, rect.position.x, rect.end.x])
+		check(word.offset.x * side < 0.0, "side %d: slid inward" % side)
+	var middle := Node3D.new()
+	add_node(middle)
+	var plain := Guards.make_word(middle, Guards.SHIELD_FIRST) as ScreenWord
+	plain.visible = true
+	plain.keep_on_screen()
+	check_eq(plain.offset, Vector2.ZERO, "in the middle it stays over its enemy")
+	return true

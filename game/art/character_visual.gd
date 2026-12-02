@@ -74,6 +74,14 @@ enum SpotKind { ENEMY, HERO }
 @export var mirror_mesh: NodePath = NodePath()
 ## How much of the copied look shows over the model.
 const MIRROR_ALPHA := 0.7
+## Rules §8г.15 (task 12): an enemy hit jerks back - its model, not its body -
+## even with no knockback: this far, tilted this much, back in this time. The
+## node between the look and the model that moves (the model keeps its own
+## transform for the poses of a subclass).
+const FLINCH_SEC := 0.16
+const FLINCH_BACK := 0.16
+const FLINCH_TILT := 0.22
+const FLINCH_NODE := "Flinch"
 ## The clip of death, from `death_from` seconds of it. Empty: no corpse.
 @export var death_animation: String = ""
 @export var death_from: float = 0.0
@@ -122,6 +130,10 @@ var _mirror: MeshInstance3D
 var _mirrored: Dictionary[Material, Material] = {}
 var _overlay: Material
 var _freeze_left: float = -1.0
+## The jerk back of a hit: seconds left (-1: none), which way (the world, flat).
+var _flinch: Node3D
+var _flinch_left: float = -1.0
+var _flinch_way: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
@@ -151,6 +163,7 @@ func _process(delta: float) -> void:
 		return
 	_flash_left = maxf(_flash_left - delta, 0.0)
 	_set_overlay(_wanted_overlay())
+	_tick_flinch(delta)
 	_drive(delta)
 	if not _action.is_empty():
 		_action_left -= delta
@@ -202,6 +215,42 @@ func set_elite(elite: bool) -> void:
 		spot.texture_emission = _spot_texture(spot_color, true)
 		spot.albedo_mix = spot_strength
 		spot.size = Vector3(spot_radius * 2.0, SPOT_DEPTH, spot_radius * 2.0)
+
+
+## Rules §8г.15: the model jerks back along `direction` (flat; zero: back from
+## where it faces) and comes back in FLINCH_SEC. The body stays where it is.
+func flinch(direction: Vector3) -> void:
+	if not has_model() or _flinch == null:
+		return
+	var way := Vector3(direction.x, 0.0, direction.z)
+	if way.length() < 0.01:
+		way = global_basis.z
+		way.y = 0.0
+	if way.length() < 0.01:
+		return
+	_flinch_way = way.normalized()
+	_flinch_left = FLINCH_SEC
+
+
+## How far the model is jerked back now (the world, metres).
+func flinch_offset() -> Vector3:
+	return _flinch.global_position - global_position if _flinch != null else Vector3.ZERO
+
+
+func _tick_flinch(delta: float) -> void:
+	if _flinch_left < 0.0 or _flinch == null:
+		return
+	_flinch_left -= delta
+	var done := clampf(1.0 - _flinch_left / FLINCH_SEC, 0.0, 1.0)
+	# Out fast, back slower.
+	var amount := sin(PI * pow(done, 0.55))
+	if _flinch_left <= 0.0:
+		_flinch_left = -1.0
+		amount = 0.0
+	var local := to_local(global_position + _flinch_way)
+	_flinch.position = local * FLINCH_BACK * amount
+	var axis := Vector3.UP.cross(local)
+	_flinch.basis = Basis(axis.normalized(), FLINCH_TILT * amount) if axis.length() > 0.0001 else Basis.IDENTITY
 
 
 ## A white flash over the model: the character was hit.
@@ -336,12 +385,16 @@ func _take_model(scene: Node3D) -> void:
 	model.scale = Vector3.ONE * model_scale
 	# The models look along +Z, the game along -Z.
 	model.rotation.y = PI
-	add_child(model)
+	_flinch = Node3D.new()
+	_flinch.name = FLINCH_NODE
+	add_child(_flinch)
+	_flinch.add_child(model)
 	animation_player = ArtModel.animation_player_of(model)
 	skeleton = ArtModel.skeleton_of(model)
 	if animation_player == null:
 		push_warning("art: %s has no animations, it stands still" % model_name)
-		model.queue_free()
+		_flinch.queue_free()
+		_flinch = null
 		model = null
 		return
 	for animation_name in animation_player.get_animation_list():
@@ -397,8 +450,10 @@ func _hide_capsule() -> void:
 			part.visible = false
 
 
-func _on_damaged(_hit: HitInfo) -> void:
+func _on_damaged(hit: HitInfo) -> void:
 	flash()
+	if spot_kind == SpotKind.ENEMY:
+		flinch(hit.direction if hit != null else Vector3.ZERO)
 
 
 ## The model leaves the dying character as a corpse; see the top of the file.

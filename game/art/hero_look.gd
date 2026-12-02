@@ -5,6 +5,13 @@
 ## finisher's double blow toward the aim (rules §8г.11). The grab
 ## holds a frame with the left arm out; letting go (the throw) shoves with the right.
 ## Punching, it faces where it aims; moving, where it goes.
+##
+## Rules §8г.15-16 (task 12): running and punching, the legs go on the run and
+## the body and the arms on the blow (LegsFromRun); a teal trail behind the
+## fists on a swing and a teal flash where a blow lands (PunchMarks); the blows
+## faster with the fists («Рефлекс Палова»). Each blow's clip comes from its
+## move: the author's Mixamo clip of the move when the model's library has it
+## (MIXAMO_LIBRARY, loaded from MIXAMO_DIR), else its part of Punch_Combo_1.
 class_name HeroLook
 extends CharacterVisual
 
@@ -54,6 +61,23 @@ const STRIKE_BLOW_SEC := 0.15
 const ARM_OUT_AT := 0.62
 const THROW := Vector2(1.25, 1.45)
 const THROW_SEC := 0.18
+## The blows by move (rules §8г.16): the series' jab, cross and hook, the strong
+## strike, the strike out of a dash.
+const JAB := &"jab"
+const CROSS := &"cross"
+const HOOK := &"hook"
+const STRIKE := &"strike"
+const DASH_STRIKE_MOVE := &"dash_strike"
+const SERIES_MOVES: Array[StringName] = [JAB, CROSS, HOOK]
+## The author's clips: the library in the model's player and the folder they
+## are loaded from (a .glb or .fbx named by the move, «Without Skin»).
+const MIXAMO_LIBRARY := &"mixamo"
+const MIXAMO_DIR := "res://art/characters/hero/anims/mixamo"
+const MIXAMO_EXTENSIONS: Array[String] = ["glb", "fbx"]
+## The legs take the run over a blow in this time, and give it back.
+const LEGS_BLEND_SEC := 0.12
+## Moving against where he faces this much (the cosine), the run goes backwards.
+const BACKWARD_DOT := -0.3
 
 var _fists: Fists
 var _grab: Grab
@@ -64,6 +88,10 @@ var _was_holding: bool = false
 var _vanish: DashVanish
 ## The lean of the dash's pose is held now (a blow out of it takes its place).
 var _dash_pose: bool = false
+## Rules §8г.15: the legs on the run under a blow; the trails and the flashes.
+var _legs: LegsFromRun
+var _legs_phase: float = 0.0
+var _marks: PunchMarks
 
 
 func _ready() -> void:
@@ -76,8 +104,19 @@ func _ready() -> void:
 	_vanish.name = "DashVanish"
 	_vanish.look = self
 	add_child(_vanish)
+	_marks = PunchMarks.new()
+	_marks.name = "PunchMarks"
+	_marks.look = self
+	add_child(_marks)
+	if skeleton != null:
+		_legs = LegsFromRun.new()
+		_legs.name = "LegsFromRun"
+		skeleton.add_child(_legs)
+	if has_model():
+		_load_mixamo()
 	if host == null:
 		return
+	Events.enemy_hit.connect(_on_enemy_hit)
 	_fists = host.get_node_or_null(^"WeaponMount/Fists") as Fists
 	_grab = host.get_node_or_null(^"WeaponMount/Grab") as Grab
 	if _fists != null:
@@ -104,7 +143,57 @@ func _drive(delta: float) -> void:
 		_was_holding = holding
 		if holding:
 			face(_fists.aim_direction() if _fists != null else player.velocity)
+		_drive_legs(player, delta)
+		_marks.recording = is_blow_playing()
 	super._drive(delta)
+
+
+## Rules §8г.15: a blow (not the dash's pose, not the arm held out) plays now.
+func is_blow_playing() -> bool:
+	var action := current_action()
+	if action.is_empty() or _dash_pose:
+		return false
+	return not (_grab != null and _grab.is_holding())
+
+
+## Rules §8г.15: moving under an action, the legs run (walk) at the body's
+## speed, backwards when he goes against where he faces.
+func _drive_legs(player: Player, delta: float) -> void:
+	if _legs == null:
+		return
+	var flat := Vector3(player.velocity.x, 0.0, player.velocity.z)
+	var speed := flat.length()
+	var layered := not current_action().is_empty() and not _dash_pose and speed > MOVE_FROM
+	_legs.weight = move_toward(_legs.weight, 1.0 if layered else 0.0, delta / LEGS_BLEND_SEC)
+	if _legs.weight <= 0.0 or speed <= MOVE_FROM:
+		return
+	var running := speed > run_from
+	var clip_name := run_animation if running and animation_player.has_animation(run_animation) else walk_animation
+	if not animation_player.has_animation(clip_name):
+		return
+	var clip := animation_player.get_animation(clip_name)
+	var natural := natural_run_speed if running else natural_walk_speed
+	var facing := -global_basis.z
+	var way := -1.0 if flat.normalized().dot(Vector3(facing.x, 0.0, facing.z).normalized()) < BACKWARD_DOT else 1.0
+	_legs_phase = fposmod(_legs_phase + way * delta * clampf(speed / natural, 0.5, 2.5) / maxf(clip.length, 0.01), 1.0)
+	_legs.clip = clip
+	_legs.time = _legs_phase * clip.length
+
+
+func legs() -> LegsFromRun:
+	return _legs
+
+
+func punch_marks() -> PunchMarks:
+	return _marks
+
+
+## Rules §8г.15: a blow of his landed - the flash there.
+func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
+	if hit == null or hit.source != host or hit.kind != HitInfo.KIND_MELEE or not is_instance_valid(enemy):
+		return
+	var heavy := hit.tag == Fists.FINISHER_TAG or hit.tag == Fists.DASH_STRIKE_TAG or hit.tag == Strike.TAG
+	_marks.flash_at(PunchMarks.hit_point(enemy, host.global_position), heavy)
 
 
 ## Rules §8г.12: one pose of the run leaning forward, then the vanish.
@@ -150,12 +239,106 @@ func _on_swing_started() -> void:
 	if _fists.is_dash_striking():
 		# Toward the aim, not along the dash (rules §8г.11).
 		face(_fists.aim_direction())
-		play_action(PUNCH, DASH_STRIKE_SEC, DASH_STRIKE.x, DASH_STRIKE.y)
+		_play_move(DASH_STRIKE_MOVE, DASH_STRIKE_SEC / attack_speed())
 		return
 	face(_fists.aim_direction())
-	var step := clampi(_fists.combo_step(), 0, PUNCHES.size() - 1)
-	var duration := _fists.tune(&"fists/finisher_recovery") if _fists.is_finisher() else PUNCH_SEC
-	play_action(PUNCH, duration, PUNCHES[step].x, PUNCHES[step].y)
+	var step := clampi(_fists.combo_step(), 0, SERIES_MOVES.size() - 1)
+	# The finisher's own pause, which «Рефлекс Палова» shortens already.
+	var duration := _fists.tune(&"fists/finisher_recovery") if _fists.is_finisher() else PUNCH_SEC / attack_speed()
+	_play_move(SERIES_MOVES[step], duration)
+
+
+## Rules §8г.16: how much faster the fists swing than by default («Рефлекс
+## Палова» shortens `fists/interval`): the clips of the blows play this faster.
+func attack_speed() -> float:
+	if _fists == null:
+		return 1.0
+	var now := _fists.tune(&"fists/interval")
+	return Fists.TUNING[&"fists/interval"] / now if now > 0.0 else 1.0
+
+
+## The clip of `move` and its part: [name, from, to] (to -1: to its end).
+func move_clip(move: StringName) -> Array:
+	var own := "%s/%s" % [MIXAMO_LIBRARY, move]
+	if has_model() and animation_player.has_animation(own):
+		return [own, 0.0, -1.0]
+	match move:
+		JAB:
+			return [PUNCH, PUNCHES[0].x, PUNCHES[0].y]
+		CROSS:
+			return [PUNCH, PUNCHES[1].x, PUNCHES[1].y]
+		HOOK:
+			return [PUNCH, PUNCHES[2].x, PUNCHES[2].y]
+	return [PUNCH, DASH_STRIKE.x, DASH_STRIKE.y]
+
+
+func _play_move(move: StringName, duration: float) -> void:
+	var clip := move_clip(move)
+	play_action(clip[0], duration, clip[1], clip[2])
+
+
+## Rules §8г.16: puts `clip` (the author's Mixamo clip, its tracks on this
+## model's skeleton) into the library as `move`'s: the blow plays it from now on.
+func add_move_clip(move: StringName, clip: Animation) -> void:
+	if not has_model() or clip == null:
+		return
+	var library: AnimationLibrary
+	if animation_player.has_animation_library(MIXAMO_LIBRARY):
+		library = animation_player.get_animation_library(MIXAMO_LIBRARY)
+	else:
+		library = AnimationLibrary.new()
+		animation_player.add_animation_library(MIXAMO_LIBRARY, library)
+	clip.loop_mode = Animation.LOOP_NONE
+	if library.has_animation(move):
+		library.remove_animation(move)
+	library.add_animation(move, clip)
+
+
+## The author's clips from MIXAMO_DIR, each on this skeleton: the bones found by
+## name ("mixamorig:LeftArm" or "mixamorig_LeftArm"); rotations only, the hips
+## stay over the spot.
+func _load_mixamo() -> void:
+	var to_skeleton := animation_player.get_node(animation_player.root_node).get_path_to(skeleton)
+	for move: StringName in [JAB, CROSS, HOOK, STRIKE, DASH_STRIKE_MOVE]:
+		for extension in MIXAMO_EXTENSIONS:
+			var path := MIXAMO_DIR.path_join("%s.%s" % [move, extension])
+			if not ResourceLoader.exists(path):
+				continue
+			var clip := _clip_of(load(path) as PackedScene, to_skeleton)
+			if clip != null:
+				add_move_clip(move, clip)
+				break
+
+
+## The longest clip of a Mixamo file's scene, its rotation tracks on the bones
+## of this skeleton; null without one.
+func _clip_of(scene: PackedScene, to_skeleton: NodePath) -> Animation:
+	if scene == null:
+		return null
+	var root := scene.instantiate()
+	var player := ArtModel.animation_player_of(root)
+	var best: Animation = null
+	if player != null:
+		for clip_name in player.get_animation_list():
+			var found := player.get_animation(clip_name)
+			if best == null or found.length > best.length:
+				best = found
+	root.free()
+	if best == null:
+		return null
+	var clip := Animation.new()
+	clip.length = best.length
+	for track in best.get_track_count():
+		if best.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+			continue
+		var bone := String(best.track_get_path(track).get_concatenated_subnames()).replace(":", "_")
+		if skeleton.find_bone(bone) < 0:
+			continue
+		var copy := clip.add_track(Animation.TYPE_ROTATION_3D)
+		clip.track_set_path(copy, NodePath("%s:%s" % [to_skeleton, bone]))
+		for key in best.track_get_key_count(track):
+			clip.rotation_track_insert_key(copy, best.track_get_key_time(track, key), best.track_get_key_value(track, key))
+	return clip
 
 
 ## The strong strike (rules §8в.1): the finisher's double blow over the windup
@@ -165,7 +348,7 @@ func _on_strike_windup() -> void:
 		return
 	_drop_dash_pose()
 	face(_strike.aim_direction())
-	play_action(PUNCH, _strike.windup() + STRIKE_BLOW_SEC, DASH_STRIKE.x, DASH_STRIKE.y)
+	_play_move(STRIKE, _strike.windup() + STRIKE_BLOW_SEC)
 
 
 ## The silhouette through the crowd: a copy of every mesh of the model, on the
