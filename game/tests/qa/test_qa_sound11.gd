@@ -26,6 +26,11 @@ const TABLE: Dictionary[String, Array] = {
 	"spawn_mark": ["enemies", 1], "creep_death": ["enemies", 4], "shooter_burst": ["enemies", 2],
 	"brute_armor_hit": ["enemies", 3], "brute_armor_break": ["enemies", 1],
 }
+## Rules 8g.14 (task 12, 78ea5df) add a row to 13.8: hero/dash_appear_01-03, the click
+## of his reappearing (the dash's own sound the electric tear of the vanish). Switched on
+## game-developer's line in sfx_player.gd: with it 18 sounds and 42 files.
+const APPEAR := "dash_appear"
+const APPEAR_LINE := "&\"dash_appear\": [\"hero\", 3"
 ## 13.10: the four the task bids generate, stand-ins for now.
 const GENERATED: Array[String] = ["drum_ready", "cursed_next", "cursed_shot", "spawn_mark"]
 ## 13.7: the enemies', the hazards' and the breaking's sounds by position.
@@ -39,6 +44,15 @@ const LOOP := {
 }
 
 var _centre := Vector3.ZERO
+
+
+## The table of 13.8 the game must hold now: with the reappearing click of 8g.14 once
+## the code has it.
+func _table() -> Dictionary:
+	var table: Dictionary = TABLE.duplicate()
+	if code_holds(APPEAR_LINE):
+		table[APPEAR] = ["hero", 3]
+	return table
 
 
 static func _root() -> String:
@@ -177,9 +191,10 @@ func test_the_files_of_priority_1() -> bool:
 			if row.size() > maxi(license, note) and not row[0].is_empty():
 				listed[row[0]] = [row[license], row[note]]
 	var files := 0
-	for name: String in TABLE:
-		var group: String = TABLE[name][0]
-		var count: int = TABLE[name][1]
+	var table := _table()
+	for name: String in table:
+		var group: String = table[name][0]
+		var count: int = table[name][1]
 		for n in range(1, count + 2):
 			var rel := "assets/audio/%s/%s_%02d.wav" % [group, name, n]
 			var there := FileAccess.file_exists(root.path_join(rel))
@@ -205,7 +220,10 @@ func test_the_files_of_priority_1() -> bool:
 				check(String(listed[rel][0]).begins_with("CC0"), "§13.10 %s: CC0 (%s)" % [rel, listed[rel][0]])
 				if GENERATED.has(name):
 					check(String(listed[rel][1]).contains("stand-in"), "§13.10 %s: marked a stand-in for the generated sound" % rel)
-	check_eq(files, 39, "§13.8 the 39 files of the 17 sounds")
+	if table.has(APPEAR):
+		check_eq(files, 42, "§13.8/§8g.14 the 42 files of the 18 sounds")
+	else:
+		check_eq(files, 39, "§13.8 the 39 files of the 17 sounds")
 	return true
 
 
@@ -267,11 +285,31 @@ func test_the_events_of_the_hero_and_the_drum() -> bool:
 	await tap(&"grab")
 	await game_seconds(0.5)
 	check_eq(_count("strike_uncharged") - uncharged, 1, "§13.8 the uncharged strike: strike_uncharged")
-	# The dash; the hero hurt.
+	# The dash: its tear as he vanishes; 8g.14, the click as he reappears at its end.
 	var dash := _count("dash")
-	await tap(&"dash")
-	await game_seconds(0.5)
-	check_eq(_count("dash") - dash, 1, "§13.8 the dash: dash")
+	var appear := _count(APPEAR) if _table().has(APPEAR) else 0
+	Input.action_press(&"dash")
+	var began := false
+	var ended := false
+	for i in 40:
+		await physics_frames(1)
+		if i == 2:
+			Input.action_release(&"dash")
+		if player.is_dashing() and not began:
+			began = true
+			check_eq(_count("dash") - dash, 1, "§13.8/§8g.14 the dash: dash as he vanishes")
+			if _table().has(APPEAR):
+				check_eq(_count(APPEAR) - appear, 0, "§8g.14 no click while he is gone")
+		elif began and not player.is_dashing():
+			ended = true
+			break
+	Input.action_release(&"dash")
+	check(began and ended, "control: a dash made")
+	await physics_frames(2)
+	if _table().has(APPEAR):
+		check_eq(_count(APPEAR) - appear, 1, "§8g.14 the dash's end: dash_appear, once")
+	await game_seconds(0.4)
+	check_eq(_count("dash") - dash, 1, "§13.8 the dash: dash once")
 	var hurt := _count("hurt")
 	player.health.apply_hit(HitInfo.make(5.0, HitInfo.KIND_MELEE, bag))
 	await physics_frames(2)

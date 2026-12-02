@@ -11,13 +11,9 @@
 ##    (game-developer2's 4d45789). R-59 (e26e34e): the vent box is the floor's
 ##    concrete vent chamber, not a duct - concrete, its barrel the guides' camp's; the
 ##    dive seat, the mattress, the crates, the sack, the bucket are the guides' junk;
-##    no wall notice in the ducts or the vent box (switched on game-developer2's
-##    commit with the ducts' long sheets, `func duct_floor_z`), the Upravdom's
-##    terminal only on the tech floor, his eye anywhere.
+##    no wall notice in the ducts or the vent box (game-developer2's d8dee9b), the
+##    Upravdom's terminal only on the tech floor, his eye anywhere.
 extends "res://tests/qa/qa_base.gd"
-
-## game-developer2's commit taking the wall notice out of the ducts (R-59).
-const NO_NOTICE_MARKER := "func duct_floor_z"
 
 const VENTS_8G: Array[StringName] = [&"vent_ducts", &"vent_box", &"tech_floor"]
 ## Words of a flat's furniture and household in the kinds of things and decor.
@@ -35,8 +31,6 @@ static func _words(text: String) -> PackedStringArray:
 
 ## 20: the vents hold only what could be in a vent.
 func test_the_vents_hold_only_what_could_be_in_a_vent() -> bool:
-	if not awaits_text("const EXIT_GRATE", "rules 8g.20: the vents' places"):
-		return true
 	await start_main(12602)
 	no_hit_stop()
 	await stage()
@@ -73,9 +67,8 @@ func test_the_vents_hold_only_what_could_be_in_a_vent() -> bool:
 			if id != &"tech_floor":
 				var terminals := things.filter(func(t: String) -> bool: return t.contains("upravdom_terminal"))
 				check(terminals.is_empty(), "§8g.20 (R-59) %s: the Upravdom's terminal only on the tech floor: %s" % [label, terminals])
-				if code_holds(NO_NOTICE_MARKER):
-					var notices := things.filter(func(t: String) -> bool: return t.contains("wall_notice") or t.contains("holo_notice"))
-					check(notices.is_empty(), "§8g.20 (R-59) %s: no wall notice in the vents: %s" % [label, notices])
+				var notices := things.filter(func(t: String) -> bool: return t.contains("wall_notice") or t.contains("holo_notice"))
+				check(notices.is_empty(), "§8g.20 (R-59) %s: no wall notice in the vents: %s" % [label, notices])
 			# Built: every door a grate; the enemies come by vents, hatches and breaches.
 			arena.build(layout)
 			await physics_frames(1)

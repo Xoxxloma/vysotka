@@ -97,9 +97,7 @@ func _measure(job: Callable) -> Dictionary:
 
 ## The hit-stop of `what` lasts `seconds` (a key of the Numbers table) and slows time.
 func _check_stop(stop: Dictionary, key: StringName, what: String) -> void:
-	# Rules 8g.15 changed the punch's and the finisher's: rule() holds the old one
-	# while the game's default is still it.
-	var wanted: float = rule(key)
+	var wanted: float = RULES[key]
 	check_near(stop["asked"], wanted, "§11 %s asks for a hit-stop of %s = %s s" % [what, key, wanted], 0.001)
 	check_near(stop["seconds"], wanted, "§11 %s: time is slowed for %s s (%.3f s measured)" % [what, wanted, stop["seconds"]], FRAME_SLACK)
 	check(stop["lowest"] < 0.5, "§11 %s: time really slows down (time scale %.2f)" % [what, stop["lowest"]])
@@ -161,13 +159,9 @@ func _strike() -> void:
 
 ## Rules 8g.15 (task 12, 78ea5df): a strong blow stops time for 100 ms
 ## (`feel/finisher_stop`) - the third punch (above), the strong strike (RMB) and the
-## strike out of a dash. Till the game's default holds the number of 8g, PENDING.
+## strike out of a dash.
 func test_the_strong_strike_and_the_dash_strike_stop_time_for_100_ms() -> bool:
 	await _setup(2505, {&"creep/hp": 500.0, &"grab/enabled": 0.0})
-	if not holds_8g(&"feel/finisher_stop"):
-		pending("rules 8g.15: the strong blows' hit-stop 0.10 (the old numbers still in the code)")
-		await _teardown()
-		return true
 	# The strong strike: RMB with the grab off (rules 8c, R-47: outside preset 7 the
 	# full strike, without the drum).
 	var bag := spawn(&"creep", HERO + Vector3(1.5, 0.0, 0.0))

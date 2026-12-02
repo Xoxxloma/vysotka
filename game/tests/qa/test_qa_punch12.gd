@@ -9,13 +9,12 @@
 ## The code (game-developer's piece V): HeroLook.legs() -> LegsFromRun (weight;
 ## _process_modification() poses the legs), HeroLook.punch_marks() -> PunchMarks
 ## (trail_points(), trail_nodes(), shown_flashes()), CharacterVisual.flinch_offset(),
-## HeroLook.attack_speed(). Until the code holds `class_name LegsFromRun`, PENDING.
+## HeroLook.attack_speed() (game-developer's 5f131de).
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const DASHLOOK := preload("res://tests/qa/test_qa_dashlook12.gd")
 const HERO := Vector3(-3.0, 0.0, 2.0)
-const MARKER := "class_name LegsFromRun"
 const THIGH := "mixamorig_LeftUpLeg"
 
 
@@ -80,8 +79,6 @@ func _sample_legs(look: HeroLook, move: StringName, punching: bool, seconds: flo
 ## 15: running and punching the legs run - the thigh swings as in a run, the layer on;
 ## standing and punching it is off and the thigh keeps still.
 func test_running_and_punching_the_legs_run() -> bool:
-	if not awaits_text(MARKER, "rules 8g.15: the legs run"):
-		return true
 	await _setup(12511)
 	var look := _look()
 	check(look != null and look.call(&"legs") != null, "control: the hero's legs' layer")
@@ -106,8 +103,6 @@ func test_running_and_punching_the_legs_run() -> bool:
 ## 15: the fist's trail on the swing and a flash at the hit, turquoise; the flash only
 ## for the hero's blows.
 func test_the_fist_leaves_a_trail_and_a_hit_a_flash_turquoise() -> bool:
-	if not awaits_text(MARKER, "rules 8g.15: the trail and the flash"):
-		return true
 	await _setup(12512)
 	var look := _look()
 	var marks: Node = look.call(&"punch_marks") if look != null else null
@@ -156,8 +151,6 @@ func test_the_fist_leaves_a_trail_and_a_hit_a_flash_turquoise() -> bool:
 ## 15: an enemy jerks back from the hero on a hit even without a push (`fists/knockback`
 ## 0): its model, not its body; and comes back.
 func test_an_enemy_jerks_back_on_a_hit_without_a_push() -> bool:
-	if not awaits_text(MARKER, "rules 8g.15: the enemy jerks back"):
-		return true
 	await _setup(12513, {&"fists/knockback": 0.0})
 	var bag := spawn(&"creep", HERO + Vector3(1.5, 0.0, 0.0))
 	await physics_frames(2)
@@ -190,11 +183,43 @@ func test_an_enemy_jerks_back_on_a_hit_without_a_push() -> bool:
 	return true
 
 
+## 15 (5d558c1): the filled fan of a swing's arc goes; a thin rim at the reach stays
+## and goes out with the swing. The arc's mesh: every point of it near the reach,
+## none near the hero (a fan has its point there), the band thin.
+func test_the_swing_shows_a_thin_rim_not_a_filled_fan() -> bool:
+	await _setup(12515)
+	var found := player.find_children("ArcFlash", "MeshInstance3D", true, false)
+	check(not found.is_empty(), "control: the fists' arc")
+	if found.is_empty():
+		await finish()
+		return true
+	var arc := found[0] as MeshInstance3D
+	var at := player.global_position
+	var distances: Array[float] = []
+	Input.action_press(&"punch")
+	for i in 8:
+		await physics_frames(1)
+		if i == 1:
+			Input.action_release(&"punch")
+		if arc.visible and distances.is_empty() and arc.mesh != null and arc.mesh.get_surface_count() > 0:
+			var arrays := arc.mesh.surface_get_arrays(0)
+			for v: Vector3 in arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array:
+				distances.append(flat_distance(arc.global_transform * v, at))
+	check(not distances.is_empty(), "§8g.15 the swing shows its arc")
+	if not distances.is_empty():
+		var nearest: float = distances.min()
+		var farthest: float = distances.max()
+		check(nearest >= 1.5, "§8g.15 no filled fan: the arc's nearest point %.2f m from the hero" % nearest)
+		check(farthest - nearest <= 0.2, "§8g.15 a thin rim at the reach: %.2f - %.2f m" % [nearest, farthest])
+	await game_seconds(0.3)
+	check(not arc.visible, "§8g.15 the rim goes out with the swing")
+	await finish()
+	return true
+
+
 ## 16: «Рефлекс Палова» (the series' interval / 1.2) plays the blows' clips 1.2 times
 ## faster.
 func test_the_clips_speed_follows_the_attack_speed() -> bool:
-	if not awaits_text(MARKER, "rules 8g.16: the clips' speed"):
-		return true
 	await _setup(12514)
 	var look := _look()
 	var base := float(look.call(&"attack_speed")) if look != null else 0.0

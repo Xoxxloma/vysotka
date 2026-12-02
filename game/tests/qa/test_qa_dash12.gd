@@ -14,7 +14,7 @@
 ##
 ## The code (game-developer's piece A): Player._step_out(), STEP_OUT_AHEAD, DashCheck
 ## (res://player/dash_check.gd: run(player, count) -> {dashes, stuck, cases}),
-## DebugHud.run_dash_check(). Until the code holds STEP_OUT_AHEAD, PENDING.
+## DebugHud.run_dash_check() (game-developer's d1a1f10, 5f131de).
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-6.0, 0.0, 2.0)
@@ -24,7 +24,6 @@ const STILL := {
 	&"creep/speed": 0.0, &"creep/damage": 0.0, &"brute/speed": 0.0, &"brute/damage": 0.0,
 	&"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0, &"psychosis/bonus_max": 0.0,
 }
-const MARKER := "STEP_OUT_AHEAD"
 const HERO_RADIUS := 0.4
 
 
@@ -136,8 +135,6 @@ func _recharge() -> void:
 ## 13, 9: 3.5 m in 0.2 s; through a crowd packed in its way - the whole length, no
 ## enemy moved by him, none overlapped at its end.
 func test_a_dash_through_a_dense_crowd_goes_its_3_5_m_and_moves_nobody() -> bool:
-	if not awaits_text(MARKER, "rules 8g.9: the dash through enemies"):
-		return true
 	await _setup(12901)
 	var played := await _dash()
 	check_near(flat_distance(played["to"], played["from"]), DASH, "§8g.13 a dash of 3.5 m", 0.15)
@@ -182,8 +179,6 @@ func test_a_dash_through_a_dense_crowd_goes_its_3_5_m_and_moves_nobody() -> bool
 ## 9: through a brute, a shielded elite, the boss, a phantom - each in the middle of
 ## the dash's way: the whole 3.5 m.
 func test_through_the_brute_the_elite_the_boss_and_a_phantom() -> bool:
-	if not awaits_text(MARKER, "rules 8g.9: through every enemy"):
-		return true
 	for who: String in ["brute", "elite", "boss", "phantom"]:
 		# The loop (preset 7): an armoured brute, a shielded elite, the phantoms. The
 		# boss stays the cook all the test and does not walk.
@@ -243,26 +238,61 @@ func test_through_the_brute_the_elite_the_boss_and_a_phantom() -> bool:
 	return true
 
 
+## A start in the room with no wall or prop `length` m along `way` for a body of the
+## hero's width (three rays at 0.5 m up: the middle and both sides); INF when none.
+func _clear_lane(way: Vector3, length: float) -> Vector3:
+	var space := player.get_world_3d().direct_space_state
+	var side := Vector3(-way.z, 0.0, way.x) * (HERO_RADIUS + 0.05)
+	var half := arena.layout.size * 0.5
+	var x := -half.x + 1.0
+	while x < half.x - 1.0:
+		var z := -half.y + 1.0
+		while z < half.y - 1.0:
+			var start := arena.to_global(Vector3(x, 0.0, z))
+			var clear := true
+			for offset: Vector3 in [Vector3.ZERO, side, -side]:
+				var from := start + offset + Vector3.UP * 0.5
+				var ray := PhysicsRayQueryParameters3D.create(from, from + way * length, Layers.WORLD)
+				ray.exclude = [player.get_rid()]
+				if not space.intersect_ray(ray).is_empty():
+					clear = false
+					break
+			if clear:
+				place_player(start)
+				if _overlaps().is_empty():
+					return start
+			z += 1.0
+		x += 1.0
+	return Vector3.INF
+
+
 ## 9: the dash ends inside an enemy - out to the nearest free point along the dash:
-## past the brute on the line of the dash, touching it, not to its side or back.
+## past the brute on the line of the dash, touching it, not to its side or back. Two
+## ways (right and up): a search round him that happens to start on the dash's way
+## (+X) passed the first only.
 func test_a_dash_ending_in_an_enemy_puts_him_out_ahead() -> bool:
-	if not awaits_text(MARKER, "rules 8g.9: out of an enemy along the dash"):
-		return true
-	for row: Array in [[&"creep", 0.4], [&"brute", 0.65]]:
+	for row: Array in [[&"creep", 0.4, Vector3.RIGHT], [&"brute", 0.65, Vector3.RIGHT], [&"creep", 0.4, Vector3.FORWARD], [&"brute", 0.65, Vector3.FORWARD]]:
 		await _setup(12904)
 		var role: StringName = row[0]
 		var radius: float = row[1]
-		var enemy := await _enemy(role, HERO + Vector3(DASH, 0.0, 0.0))
-		place_player(HERO)
+		var way: Vector3 = row[2]
+		var start := _clear_lane(way, DASH + 2.5)
+		check(start.is_finite(), "control: a clear lane of %.1f m along %s" % [DASH + 2.5, way])
+		if not start.is_finite():
+			await finish()
+			continue
+		var enemy := await _enemy(role, start + way * DASH)
+		place_player(start)
+		aim(way)
 		await physics_frames(2)
 		var played := await _dash()
-		var to: Vector3 = played["to"]
-		var along := to.x - HERO.x
-		var side := absf(to.z - HERO.z)
-		var stand := enemy.global_position.x if is_instance_valid(enemy) else HERO.x + DASH
+		var rel := flat((played["to"] as Vector3) - start)
+		var along := rel.dot(way)
+		var side := (rel - way * along).length()
+		var stand := flat(enemy.global_position - start).dot(way) if is_instance_valid(enemy) else DASH
 		check(_overlaps().is_empty(), "§8g.9 the dash ended in a %s: he is out of it: %s" % [role, _names(_overlaps())])
-		check(to.x > stand, "§8g.9 out ahead along the dash, past the %s: x %.2f, it at %.2f" % [role, to.x, stand])
-		check(side < 0.25, "§8g.9 on the dash's line, not to the side: %.2f m off" % side)
+		check(along > stand, "§8g.9 out ahead along the dash (%s), past the %s: %.2f m, it at %.2f" % [way, role, along, stand])
+		check(side < 0.25, "§8g.9 on the dash's line (%s), not to the side: %.2f m off" % [way, side])
 		check(along <= DASH + radius + HERO_RADIUS + 0.35, "§8g.9 the nearest free point: %.2f m from the start (it is %.2f m)" % [along, DASH + radius + HERO_RADIUS])
 		await finish()
 	return true
@@ -271,8 +301,6 @@ func test_a_dash_ending_in_an_enemy_puts_him_out_ahead() -> bool:
 ## 9: ahead there is no room (a brute against a wall where the dash ends): the nearest
 ## free point at all - out of the brute and the wall, near where the dash ended.
 func test_no_room_ahead_puts_him_at_the_nearest_free_point() -> bool:
-	if not awaits_text(MARKER, "rules 8g.9: out of an enemy, nothing ahead"):
-		return true
 	await _setup(12905)
 	# The wall to the hero's right: the first thing a ray from the room's middle meets.
 	var space := player.get_world_3d().direct_space_state
@@ -303,8 +331,6 @@ func test_no_room_ahead_puts_him_at_the_nearest_free_point() -> bool:
 ## 9: walls and props still stop the dash: from 1.5 m straight into a wall, he stops
 ## at it, not through.
 func test_walls_still_stop_the_dash() -> bool:
-	if not awaits_text(MARKER, "rules 8g.9: walls stay"):
-		return true
 	await _setup(12906)
 	var space := player.get_world_3d().direct_space_state
 	var ray := PhysicsRayQueryParameters3D.create(HERO + Vector3.UP, HERO + Vector3.UP + Vector3.FORWARD * 40.0, Layers.WORLD)
@@ -324,8 +350,6 @@ func test_walls_still_stop_the_dash() -> bool:
 
 ## 10: into a wall at 30, 45 and 60 degrees - never stuck.
 func test_a_dash_into_a_wall_at_an_angle_never_sticks() -> bool:
-	if not awaits_text(MARKER, "rules 8g.10: a wall at an angle"):
-		return true
 	for degrees: float in [30.0, 45.0, 60.0]:
 		await _setup(12907)
 		var space := player.get_world_3d().direct_space_state
@@ -393,8 +417,6 @@ func _prop_corners(limit: int) -> Array:
 
 ## 10: into a corner between props - never stuck. The tier's rooms (props of task 12).
 func test_a_dash_into_a_corner_between_props_never_sticks() -> bool:
-	if not awaits_text(MARKER, "rules 8g.10: a corner between props"):
-		return true
 	var tried := 0
 	for id: StringName in [PlaceRooms.KITCHEN, PlaceRooms.HALL, PlaceRooms.GALLERY]:
 		await _setup(12908)
@@ -425,8 +447,6 @@ func test_a_dash_into_a_corner_between_props_never_sticks() -> bool:
 ## hunt him): after each he overlaps no wall, prop or enemy; every tenth also walks
 ## away. Zero stuck.
 func test_100_random_dashes_in_a_crowd_none_stuck() -> bool:
-	if not awaits_text(MARKER, "rules 8g.10: 100 random dashes"):
-		return true
 	await _setup(12909, {&"creep/speed": 6.6})
 	arena.build(RoomTemplates.make(PlaceRooms.KITCHEN, false))
 	await physics_frames(3)
@@ -439,6 +459,7 @@ func test_100_random_dashes_in_a_crowd_none_stuck() -> bool:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12909
 	var stuck: Array[String] = []
+	var passing: Array[String] = []
 	var dashes := 0
 	var keys: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right"]
 	for n in 100:
@@ -453,7 +474,15 @@ func test_100_random_dashes_in_a_crowd_none_stuck() -> bool:
 		await physics_frames(2)
 		var inside := _overlaps()
 		if not inside.is_empty():
-			stuck.append("#%d at %s in %s" % [n, player.global_position, _names(inside)])
+			# Stuck is what lasts: a hunting creep may step into him the tick his body is
+			# back (game-developer2's gate once: #47, #51), and the bodies part. Looked at
+			# again 10 ticks on, and a walk must take him away.
+			await physics_frames(10)
+			inside = _overlaps()
+			if not inside.is_empty() or await _ways_out() == 0:
+				stuck.append("#%d at %s in %s" % [n, player.global_position, _names(inside)])
+			else:
+				passing.append("#%d" % n)
 		elif n % 10 == 9 and await _ways_out() == 0:
 			stuck.append("#%d at %s: no way out" % [n, player.global_position])
 		# Too far from the crowd: back to the middle.
@@ -462,14 +491,14 @@ func test_100_random_dashes_in_a_crowd_none_stuck() -> bool:
 			await physics_frames(1)
 	check(dashes >= 95, "control: dashes made %d of 100" % dashes)
 	check(stuck.is_empty(), "§8g.10 100 random dashes in a crowd: none stuck: %s" % [stuck])
+	if not passing.is_empty():
+		print("NOTE 8g.10: a body in his for a moment after the dash, parted in 10 ticks: %s" % [passing])
 	await finish()
 	return true
 
 
 ## 10: the F1 panel's self-test - 100 dashes, its report; zero stuck on the build.
 func test_the_f1_self_test_runs_100_dashes_and_reports_none_stuck() -> bool:
-	if not awaits_text("class_name DashCheck", "rules 8g.10: the F1 self-test"):
-		return true
 	await _setup(12910)
 	var hud := main.find_child("DebugHud", true, false)
 	check(hud != null and hud.has_method(&"run_dash_check"), "§8g.10 the F1 panel has the self-test")

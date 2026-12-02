@@ -7,12 +7,11 @@
 ##
 ## The code (game-developer's piece B): HeroLook.is_vanished(), HeroLook.dash_vanish()
 ## -> DashVanish: shown_ghosts(), line_node(), flash_node(), the group &"dash_trail".
-## Until the code holds `class_name DashVanish`, PENDING.
+## (game-developer's d1a1f10.)
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const HERO := Vector3(-6.0, 0.0, 2.0)
-const MARKER := "class_name DashVanish"
 
 
 func _setup(run_seed: int) -> void:
@@ -113,8 +112,6 @@ func _watch_dash(look: HeroLook, after: float) -> Dictionary:
 ## 13: invisible = dashing = invulnerable, the same ticks; the model hidden from
 ## 0.05 s in to the end, seen again as it ends.
 func test_invisible_is_the_dash_is_invulnerable() -> bool:
-	if not awaits_text(MARKER, "rules 8g.13: the vanish"):
-		return true
 	await _setup(12301)
 	var look := _look()
 	check(look != null and look.model != null, "control: the hero's look and model")
@@ -152,8 +149,6 @@ func test_invisible_is_the_dash_is_invulnerable() -> bool:
 ## 12: 2-3 after-images on the way, turquoise, gone in 0.3 s; a line on the path; a
 ## flash at the end; turquoise only; no roll.
 func test_the_trail_two_or_three_ghosts_a_line_a_flash_turquoise_no_roll() -> bool:
-	if not awaits_text(MARKER, "rules 8g.12: the trail"):
-		return true
 	await _setup(12302)
 	var look := _look()
 	var vanish: Node = look.call(&"dash_vanish") if look != null else null

@@ -10,13 +10,12 @@
 ##
 ## The code (game-developer's piece G): BossLook.is_stuttering(), stuck_pose(),
 ## noisy_tools(), body_meshes() with a material_overlay (&"color", &"strength").
-## Until the code holds `func is_stuttering`, PENDING.
+## (game-developer's 5f33705.)
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const HERO := Vector3(-3.0, 0.0, 0.75)
 const CALM := {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0}
-const MARKER := "func is_stuttering"
 ## The library's clips of the old change and finale (the author: «плохая анимация всего тела»).
 const OLD_CLIPS: Array[String] = ["head_hold_in_pain", "electrocution_reaction", "angry_ground_stomp", "zombie_scream"]
 
@@ -152,8 +151,6 @@ func _check_glitch(seen: Dictionary, span: float, label: String) -> void:
 ## (the ladle going, the mop coming), no library clip; then phase 2 and phase 3 the same
 ## in their times.
 func test_the_change_is_a_glitch_in_every_phase() -> bool:
-	if not awaits_text(MARKER, "rules 8g.17: the change as a glitch"):
-		return true
 	# Turns of 3 s: a turn of 1 s brought the next switch 0.1 s after the last one ended.
 	var look := await _setup(12801, {&"boss/switch_sec_1": 3.0, &"boss/switch_sec_2": 3.0})
 	check(look != null, "control: her look")
@@ -192,8 +189,6 @@ func test_the_change_is_a_glitch_in_every_phase() -> bool:
 
 ## The finale: her fall is the same stuck pose, no scream of the library.
 func test_her_fall_is_the_glitch_too() -> bool:
-	if not awaits_text(MARKER, "rules 8g.17: the finale"):
-		return true
 	var look := await _setup(12802, {&"boss/switch_sec_1": 1000.0})
 	if look == null:
 		check(false, "control: her look")
@@ -202,13 +197,23 @@ func test_her_fall_is_the_glitch_too() -> bool:
 	await game_seconds(0.5)
 	var from := clock.now
 	kill(_b)
+	# Watched through her whole fall: the stuck pose, then what she plays as it ends
+	# (dragged to the chute first - seconds; 30 ticks missed the clip after it).
 	var stuck := false
-	for i in 30:
+	var released := -1.0
+	var until := clock.now + 12.0
+	while clock.now < until and is_instance_valid(look):
 		await physics_frames(1)
 		if not is_instance_valid(look):
 			break
-		stuck = stuck or bool(look.call(&"is_stuttering"))
+		var now_stuck := bool(look.call(&"is_stuttering"))
+		stuck = stuck or now_stuck
+		if stuck and not now_stuck and released < 0.0:
+			released = clock.now
+		if released >= 0.0 and clock.now - released > 0.5:
+			break
 	check(stuck, "§8g.17 the finale: she freezes in the stuck pose")
+	check(released >= 0.0 or not is_instance_valid(look), "control: her fall watched past the stuck pose")
 	check(_old_clips_since(from).is_empty(), "§8g.17 the finale: none of the library's clips: %s" % [_old_clips_since(from)])
 	await finish()
 	return true
