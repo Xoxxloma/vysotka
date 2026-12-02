@@ -2009,6 +2009,7 @@ func _hold(who: StringName) -> void:
 		look.glitch_alpha = 0.0
 		look.arm_spread = 1.0
 		look.stutter(false)
+		look.set_persona(who)
 		return
 	var others := PERSONAS.filter(func(p: StringName) -> bool: return p != who)
 	_tools[who].position = PLACE_HAND
@@ -2122,7 +2123,9 @@ func _animate_change(t: float) -> void:
 	if look != null:
 		if t >= eyes_end and _anim_cues < 3:
 			_anim_cues = 3
-			# §8г.17: the reboot - at a jerk into the new persona's stance.
+			# §8г.17: the reboot - at a jerk into the new persona's stance, her
+			# walk with it (§8г.22).
+			look.set_persona(_next_persona)
 			look.stutter(false)
 			_hold_loose(&"", false)
 		return

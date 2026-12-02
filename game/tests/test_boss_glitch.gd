@@ -189,3 +189,34 @@ func test_the_reboot_and_no_clip_of_the_library() -> bool:
 	check(look.is_stuttering(), "§8г.17 the finale's glitch: her pose stuck")
 	check_eq(_old_clips(), [] as Array[String], "§8г.17 no scream clip: %s" % [_played])
 	return true
+
+
+## Rules §8г.22: each persona her own walk (the cook heavy, the cleaner quick
+## short steps, the concierge shuffling and standing old), its pace from her
+## feet's stride; the walk changes at the reboot of the change, with the tool.
+func test_each_persona_walks_her_own_walk() -> bool:
+	var boss := _begin()
+	await _run(0.6)
+	var look := _look(boss)
+	if look == null or not look.has_model():
+		return true
+	var speeds := {}
+	for persona: StringName in [Boss.COOK, Boss.CLEANER, Boss.CONCIERGE]:
+		boss.become(persona)
+		await _run(0.1)
+		var file: String = BossLook.WALK_FILES[persona]
+		check_eq(look.walk_animation, "mixamo/walk_%s" % persona, "§8г.22 %s walks her own walk (%s)" % [persona, file])
+		check(look.natural_walk_speed > 0.2, "%s: her clip's pace from its stride: %.2f m/s" % [persona, look.natural_walk_speed])
+		speeds[persona] = look.natural_walk_speed
+		check_eq(look.idle_animation, "mixamo/idle_concierge" if persona == Boss.CONCIERGE else "", "§8г.22 %s stands %s" % [persona, "as an old woman" if persona == Boss.CONCIERGE else "on a frame of her walk"])
+	check(speeds[Boss.CLEANER] != speeds[Boss.COOK] and speeds[Boss.CONCIERGE] != speeds[Boss.COOK], "three walks, three strides: %s" % [speeds])
+	# The walk changes at the reboot, not before.
+	boss.become(Boss.COOK)
+	await _run(0.2)
+	boss.change_now(Boss.CLEANER)
+	var eyes_end := boss.tune(&"boss/anim_eyes_end") * boss.glitch_seconds() / Boss.ANIM_SEC
+	await _run(eyes_end - 0.15)
+	check_eq(look.walk_animation, "mixamo/walk_cook", "§8г.22 in the glitch still the cook's walk")
+	await _run(0.3)
+	check_eq(look.walk_animation, "mixamo/walk_cleaner", "§8г.22 at the reboot the cleaner's walk, with her mop")
+	return true

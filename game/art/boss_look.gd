@@ -60,6 +60,24 @@ const TOOL_LENGTH: Dictionary[StringName, float] = {&"keys": 0.45, &"ladle": 0.6
 const FIST_FROM := "Heavy_Hammer_Swing"
 const FIST_AT := 0.0
 const COLOR_GLITCH := Color(0.62, 0.3, 0.95)
+## Rules §8г.22 (task 12, the author: «кухарке / вахтёрше / уборщице под каждый
+## стиль свой»): each persona her own walk - the cook heavy and rough, the
+## cleaner quick short steps, the concierge shuffling (and standing as an old
+## woman) - the author's Mixamo clips (In Place), put on her skeleton by
+## MixamoClip into the library MIXAMO_LIBRARY as "walk_<persona>",
+## "idle_<persona>". The walk changes with the persona (set_persona(): at the
+## reboot of the change). The clip's pace follows her speed: its natural speed
+## is its feet's stride (two strides of a foot's swing a cycle).
+const MIXAMO_DIR := "res://art/characters/boss_triple/anims/mixamo"
+const MIXAMO_LIBRARY := &"mixamo"
+const WALK_FILES: Dictionary[StringName, String] = {
+	&"cook": "walk_cook.fbx", &"cleaner": "walk_cleaner.fbx", &"concierge": "walk_warden.fbx",
+}
+const IDLE_FILES: Dictionary[StringName, String] = {&"concierge": "idle_warden.fbx"}
+const FEET: Array[String] = ["mixamorig_LeftFoot", "mixamorig_RightFoot"]
+## The clips put on her skeleton once a process: "walk_<persona>" -> [Animation,
+## its natural speed in the model's units a second].
+static var _clips: Dictionary = {}
 ## Rules §8г.17 (task 12): her change of persona is a glitch, no clip of the
 ## library - the pose she was caught in sticks and jumps back and forth by
 ## chunks of STUTTER_FRAMES_MIN..MAX frames, as a video that hangs (the clip's
@@ -165,6 +183,7 @@ func _ready() -> void:
 		spread.bones.append(skeleton.find_bone(arm))
 	skeleton.add_child(spread)
 	_build_fists()
+	_load_walks()
 	var head := skeleton.find_bone(HEAD)
 	var drum := HeadTurn.new()
 	drum.name = "HeadTurn"
@@ -225,6 +244,68 @@ func head_line() -> float:
 	if head < 0:
 		return 1000.0
 	return (skeleton.global_transform * skeleton.get_bone_global_pose(head).origin).y - HEAD_DROP
+
+
+## The walks and the stances of the personas onto her skeleton (once a process).
+func _load_walks() -> void:
+	var to_skeleton := animation_player.get_node(animation_player.root_node).get_path_to(skeleton)
+	var to_model := ArtModel.to_root(skeleton, model)
+	var library := AnimationLibrary.new()
+	for kind: String in ["walk", "idle"]:
+		var files: Dictionary = WALK_FILES if kind == "walk" else IDLE_FILES
+		for persona: StringName in files:
+			var key := "%s_%s" % [kind, persona]
+			if not _clips.has(key):
+				var path := MIXAMO_DIR.path_join(files[persona])
+				if not ResourceLoader.exists(path):
+					continue
+				var clip := MixamoClip.retarget(load(path) as PackedScene, skeleton, to_model, to_skeleton, MixamoClip.HIPS_HEIGHT)
+				if clip == null:
+					continue
+				clip.loop_mode = Animation.LOOP_LINEAR
+				_clips[key] = [clip, _stride_speed(clip)]
+			library.add_animation(key, _clips[key][0])
+	if not library.get_animation_list().is_empty():
+		animation_player.add_animation_library(MIXAMO_LIBRARY, library)
+
+
+## Model units a second her feet go over the floor in `clip` (In Place): a
+## foot's swing along her front, twice a cycle.
+func _stride_speed(clip: Animation) -> float:
+	var reach := 0.0
+	for foot_name in FEET:
+		var foot := skeleton.find_bone(foot_name)
+		if foot < 0:
+			continue
+		var front := INF
+		var back := -INF
+		var steps := maxi(int(clip.length * 30.0), 1)
+		for step in steps + 1:
+			var at: Vector3 = (MixamoClip.pose_at(clip, skeleton, clip.length * step / steps)[foot] as Transform3D).origin
+			var along := (ArtModel.to_root(skeleton, model).basis * at).z
+			front = minf(front, along)
+			back = maxf(back, along)
+		reach = maxf(reach, back - front)
+	return 2.0 * reach / clip.length if clip.length > 0.0 else 0.0
+
+
+## Rules §8г.22: the walk and the stance of `persona` from now on (her own
+## clip, its pace by her speed); a persona with no clip keeps the old walk.
+func set_persona(persona: StringName) -> void:
+	if not has_model():
+		return
+	var walk := "%s/walk_%s" % [MIXAMO_LIBRARY, persona]
+	if animation_player.has_animation(walk):
+		walk_animation = walk
+		run_animation = walk
+		var natural: float = _clips["walk_%s" % persona][1] * model_scale
+		if natural > 0.05:
+			natural_walk_speed = natural
+			natural_run_speed = natural
+	var idle := "%s/idle_%s" % [MIXAMO_LIBRARY, persona]
+	idle_animation = idle if animation_player.has_animation(idle) else ""
+	if current_action().is_empty():
+		_apply_movement(true)
 
 
 ## §8г.17: `on` - the pose she is in now sticks and stutters; off - the clip

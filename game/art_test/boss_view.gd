@@ -233,7 +233,10 @@ func _next_step() -> void:
 	match String(step["kind"]):
 		"walk":
 			if look != null:
-				look.play_action(WALK_CLIP, float(step["sec"]))
+				# Rules §8г.22: her persona's own walk (BossLook.set_persona), the
+				# old one only for a model without it.
+				var walk: String = look.walk_animation if look.animation_player.has_animation(look.walk_animation) else WALK_CLIP
+				look.play_action(walk, float(step["sec"]))
 		"blow":
 			var clip: String = Boss.CLIPS[step["blow"]]
 			step["sec"] = _clip_length(clip)
