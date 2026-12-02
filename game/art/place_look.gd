@@ -25,6 +25,19 @@ const PATCH_LIFT := Color(1.45, 1.5, 1.6)
 ## A patch is this many pieces, each turned up to PATCH_TURN degrees.
 const PATCH_PIECES := 4
 const PATCH_TURN := 14.0
+## The author (task 10, the polish backlog): a covering never lies over a hole
+## of the floor - a hatch, a drop, the shaft. A piece that reaches one is laid
+## as cells of PATCH_CELL m, those over the hole (grown by HOLE_MARGIN) left out.
+const PATCH_CELL := 0.25
+const HOLE_MARGIN := 0.1
+## The author (the polish backlog): the things of a wall never lie over a
+## doorway - this much clear on each side of a door and over it, as far as
+## DOORWAY_DEPTH into the room (and DOORWAY_BEHIND into the wall). A thing on
+## the floor lower than WALL_THING_FROM (a mat, shoes at a flat's door) stays.
+const DOOR_CLEAR := 0.3
+const DOORWAY_DEPTH := 0.35
+const DOORWAY_BEHIND := 0.3
+const WALL_THING_FROM := 1.0
 ## The washing: the cloths' muted colours (no signal colour: art bible §2).
 const CLOTHS: Array[Color] = [
 	Color(0.62, 0.6, 0.55), Color(0.5, 0.52, 0.56), Color(0.58, 0.52, 0.42),
@@ -122,8 +135,9 @@ static func _city_haze(edge: Rect2) -> MeshInstance3D:
 ## Dresses `layout`'s floor and decor under `look`. Returns what was placed.
 static func dress(layout: RoomLayout, look: Node3D) -> int:
 	var placed := 0
+	var holes := floor_holes(layout)
 	for patch in layout.floor_patches:
-		placed += _patch(look, patch)
+		placed += _patch(look, patch, holes)
 	for decal in layout.decals:
 		placed += _decal(look, decal)
 	var index := 0
@@ -146,10 +160,91 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 			"kit":
 				placed += _kit(look, item, index)
 		index += 1
+	clear_doorways(look, layout)
 	return placed
 
 
-static func _patch(look: Node3D, patch: Dictionary) -> int:
+## The openings of `layout`'s doors in the space of its look: the doors of the
+## run (on the far wall) and the doors of the flats its enemies come in by,
+## each Door.WIDTH and DOOR_CLEAR either side, as high as the door and
+## DOOR_CLEAR more, from DOORWAY_BEHIND in the wall to DOORWAY_DEPTH out of it.
+static func doorways(layout: RoomLayout) -> Array[AABB]:
+	var places: Array[Vector2] = []
+	for door in layout.doors:
+		places.append(door)
+	for index in layout.entry_points.size():
+		if index < layout.entry_kinds.size() and layout.entry_kinds[index] == EntryPoint.KIND_DOOR:
+			places.append(layout.entry_points[index])
+	var room := layout.bounds()
+	var half := Door.WIDTH * 0.5 + DOOR_CLEAR
+	var high := Door.HEIGHT + DOOR_CLEAR
+	var deep := DOORWAY_DEPTH + DOORWAY_BEHIND
+	var out: Array[AABB] = []
+	for at in places:
+		var to_wall := [absf(at.y - room.position.y), absf(at.y - room.end.y), absf(at.x - room.position.x), absf(at.x - room.end.x)]
+		var wall: int = to_wall.find(to_wall.min())
+		match wall:
+			0:
+				out.append(AABB(Vector3(at.x - half, 0.0, room.position.y - DOORWAY_BEHIND), Vector3(half * 2.0, high, deep)))
+			1:
+				out.append(AABB(Vector3(at.x - half, 0.0, room.end.y - DOORWAY_DEPTH), Vector3(half * 2.0, high, deep)))
+			2:
+				out.append(AABB(Vector3(room.position.x - DOORWAY_BEHIND, 0.0, at.y - half), Vector3(deep, high, half * 2.0)))
+			_:
+				out.append(AABB(Vector3(room.end.x - DOORWAY_DEPTH, 0.0, at.y - half), Vector3(deep, high, half * 2.0)))
+	return out
+
+
+## The author (task 10, the polish backlog: pipes over the way out): a thing of
+## a kit with no body - a wall's pipes, wires, notices - whose box reaches into
+## a doorway (doorways()) is not drawn. Returns how many were hidden.
+static func clear_doorways(look: Node3D, layout: RoomLayout) -> int:
+	var openings := doorways(layout)
+	if openings.is_empty():
+		return 0
+	var hidden := 0
+	for child in look.get_children():
+		var kit := child as Kit
+		if kit == null or kit.block != Vector2.ZERO:
+			continue
+		for node in kit.find_children("*", "Node3D", true, false):
+			var item := node as KitItem
+			if item == null or not item.visible:
+				continue
+			if over_doorway(ArtModel.to_root(item, look) * AABB(Vector3(-item.size.x * 0.5, 0.0, -item.size.z * 0.5), item.size), openings):
+				item.visible = false
+				# Nothing to break where nothing is drawn.
+				if item.is_in_group(KitItem.GROUP):
+					item.remove_from_group(KitItem.GROUP)
+				hidden += 1
+	return hidden
+
+
+## A thing of a wall with box `box` lies over one of `openings`: it reaches
+## into one and is no low thing of the floor.
+static func over_doorway(box: AABB, openings: Array[AABB]) -> bool:
+	if box.end.y <= WALL_THING_FROM:
+		return false
+	for opening in openings:
+		if opening.intersects(box):
+			return true
+	return false
+
+
+## The holes of `layout`'s floor no covering lies over: its chute hatches, its
+## drops and its shaft, each grown by HOLE_MARGIN.
+static func floor_holes(layout: RoomLayout) -> Array[Rect2]:
+	var holes: Array[Rect2] = []
+	for hatch in layout.hatches:
+		holes.append(hatch.grow(HOLE_MARGIN))
+	for drop in layout.drops:
+		holes.append(drop.grow(HOLE_MARGIN))
+	if layout.has_shaft():
+		holes.append(layout.shaft.grow(HOLE_MARGIN))
+	return holes
+
+
+static func _patch(look: Node3D, patch: Dictionary, holes: Array[Rect2] = []) -> int:
 	var file: String = SURFACES.get(String(patch.get("surface", "")), "")
 	if file == "" or not ResourceLoader.exists(FLOOR_DIR + file):
 		return 0
@@ -172,16 +267,62 @@ static func _patch(look: Node3D, patch: Dictionary) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(rect)
 	for i in PATCH_PIECES:
-		var plane := PlaneMesh.new()
-		plane.size = rect.size * Vector2(rng.randf_range(0.6, 1.0), rng.randf_range(0.6, 1.0))
-		plane.material = material
+		var size := rect.size * Vector2(rng.randf_range(0.6, 1.0), rng.randf_range(0.6, 1.0))
 		var mesh := MeshInstance3D.new()
-		mesh.mesh = plane
 		mesh.position = Vector3(rng.randf_range(-0.2, 0.2) * rect.size.x, PATCH_Y + 0.001 * i, rng.randf_range(-0.2, 0.2) * rect.size.y)
 		mesh.rotation.y = deg_to_rad(rng.randf_range(-PATCH_TURN, PATCH_TURN))
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Where the piece lies in the room: the holder's place and turn, then its own.
+		var to_room := Transform3D(Basis(Vector3.UP, holder.rotation.y), holder.position) * Transform3D(Basis(Vector3.UP, mesh.rotation.y), mesh.position)
+		mesh.mesh = _piece_mesh(size, to_room, holes, material)
+		if mesh.mesh == null:
+			mesh.free()
+			continue
 		holder.add_child(mesh)
 	return 1
+
+
+## A piece of a patch of `size`, lying by `to_room`: a plane, or where it
+## reaches a hole its cells but those over the hole; null when none is left.
+static func _piece_mesh(size: Vector2, to_room: Transform3D, holes: Array[Rect2], material: Material) -> Mesh:
+	var reach := size.length() * 0.5
+	var centre := Vector2(to_room.origin.x, to_room.origin.z)
+	var near: Array[Rect2] = []
+	for hole in holes:
+		if hole.grow(reach).has_point(centre):
+			near.append(hole)
+	if near.is_empty():
+		var plane := PlaneMesh.new()
+		plane.size = size
+		plane.material = material
+		return plane
+	var cells := Vector2i(maxi(ceili(size.x / PATCH_CELL), 1), maxi(ceili(size.y / PATCH_CELL), 1))
+	var step := Vector2(size.x / cells.x, size.y / cells.y)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_normal(Vector3.UP)
+	var kept := 0
+	for x in cells.x:
+		for z in cells.y:
+			var a := Vector3(-size.x * 0.5 + step.x * x, 0.0, -size.y * 0.5 + step.y * z)
+			var b := a + Vector3(step.x, 0.0, step.y)
+			var middle := to_room * ((a + b) * 0.5)
+			var over := false
+			for hole in near:
+				if hole.grow(step.length() * 0.5).has_point(Vector2(middle.x, middle.z)):
+					over = true
+					break
+			if over:
+				continue
+			kept += 1
+			# Two triangles, wound to face up.
+			for corner: Vector3 in [a, Vector3(b.x, 0.0, a.z), b, a, b, Vector3(a.x, 0.0, b.z)]:
+				tool.add_vertex(corner)
+	if kept == 0:
+		return null
+	var mesh := tool.commit()
+	mesh.surface_set_material(0, material)
+	return mesh
 
 
 static func _decal(look: Node3D, item: Dictionary) -> int:

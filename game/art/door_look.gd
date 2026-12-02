@@ -1,8 +1,9 @@
 ## A door of the run in the look of the gutted flat (D-037): while the door is
 ## closed, a pair of worn iron leaves (the models of the workers' tier) fills
-## its doorway; once it opens they are gone and the lit doorway with its sign
-## («ОТДЫХ», «БОЙ», «ДАЛЬШЕ») shows as before. It only draws: the door, its
-## trigger and its sign are the Door's own. Hangs under the Door it dresses.
+## its doorway; once it opens they are gone and the doorway stands dark - the
+## author (task 10, the polish backlog): not the white of a lit panel - its
+## sign («ОТДЫХ», «БОЙ», «ДАЛЬШЕ») over it as before. It only draws: the door,
+## its trigger and its sign are the Door's own. Hangs under the Door it dresses.
 class_name DoorLook
 extends Node3D
 
@@ -12,9 +13,13 @@ const MODELS: Array[String] = ["door_iron_worn", "door_iron_wrecked"]
 ## The leaves stand just in front of the lit panel of the door.
 const LEAF_DEPTH := 0.12
 const LEAF_FRONT := 0.18
+## The dark of an open doorway, just in front of the door's panel.
+const DARK_FRONT := 0.19
+const COLOR_DARK := Color(0.03, 0.03, 0.04)
 
 var door: Door
 var _leaves: Node3D
+var _dark: MeshInstance3D
 ## Task 6 (§8а.5): what is beyond a doorway of the tier's ways up, by its kind.
 var _ways: Dictionary[StringName, Node3D] = {}
 
@@ -42,6 +47,8 @@ static func dress(door: Door, index: int) -> bool:
 	look._leaves = Node3D.new()
 	look._leaves.name = "Leaves"
 	look.add_child(look._leaves)
+	look._dark = _dark_doorway()
+	look.add_child(look._dark)
 	var box := ObstacleLook.bounds_of(model)
 	var width := Door.WIDTH * 0.5
 	var size := Vector3(width / maxf(box.size.x, 0.001), Door.HEIGHT / maxf(box.size.y, 0.001), LEAF_DEPTH / maxf(box.size.z, 0.001))
@@ -71,10 +78,34 @@ func is_shut() -> bool:
 	return _leaves.visible
 
 
+## True while the open doorway stands dark (a door of the run; a way up has its own).
+func is_dark() -> bool:
+	return _dark != null and _dark.visible
+
+
+## The dark of an open doorway: a quad as big as it, unlit.
+static func _dark_doorway() -> MeshInstance3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = COLOR_DARK
+	var quad := QuadMesh.new()
+	quad.size = Vector2(Door.WIDTH, Door.HEIGHT)
+	quad.material = material
+	var dark := MeshInstance3D.new()
+	dark.name = "Dark"
+	dark.mesh = quad
+	dark.position = Vector3(0.0, Door.HEIGHT * 0.5, DARK_FRONT)
+	dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dark.visible = false
+	return dark
+
+
 func _update() -> void:
 	if not is_instance_valid(door):
 		return
 	_leaves.visible = not door.is_open()
+	if _dark != null:
+		_dark.visible = door.is_open() and not door.is_path()
 	for kind in _ways:
 		_ways[kind].visible = door.is_path() and door.kind == kind
 	if door.is_path() and not _ways.has(door.kind):
