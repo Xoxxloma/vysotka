@@ -107,7 +107,7 @@ const TUNING: Dictionary[StringName, float] = {
 	## ... or this long after the one before came, whatever is alive (every wave of the tier).
 	&"tier/wave_timeout": 45.0,
 	## 1: in the second half 1-2 kamikazes or jumpers in the last wave of a fight
-	## and a horde. Neither is in the code yet (85f78c6): 1 does nothing till they come.
+	## and a horde (late_specials, R-52).
 	&"tier/late_specials": 0.0,
 	## 1: from the middle of the tier on, a healer in the second wave of a fight.
 	&"tier/fight_healer": 0.0,
@@ -453,7 +453,7 @@ static func pick_room(path: StringName, used: Dictionary, rng: RandomNumberGener
 ## may come in an ordinary wave (from the second elite room or the second fight
 ## on); `path` multiplies the creeps (path/*_enemies, half up, at least 1);
 ## `elite_role`: the role of a room's elite.
-static func waves_of(type: StringName, second_half: bool, brute_ok: bool, path: StringName, elite_role: StringName) -> Array:
+static func waves_of(type: StringName, second_half: bool, brute_ok: bool, path: StringName, elite_role: StringName, specials: Array[StringName] = []) -> Array:
 	var rows: Array = []
 	match type:
 		SKIRMISH:
@@ -469,6 +469,10 @@ static func waves_of(type: StringName, second_half: bool, brute_ok: bool, path: 
 			var first := _wave(4, 0, 0, 0)
 			first.push_front({"role": elite_role, "elite": true})
 			rows = [first, _wave(3, 1, 0, 0)]
+	# Rules §8в.15 (R-52): the late specials of the room, in its last wave.
+	if not rows.is_empty():
+		for role in specials:
+			(rows[-1] as Array).push_front({"role": role, "elite": false})
 	var scale := creep_scale(path)
 	for wave: Array in rows:
 		var creeps := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == LevelTable.CREEP and not enemy.get("elite", false))
@@ -480,6 +484,23 @@ static func waves_of(type: StringName, second_half: bool, brute_ok: bool, path: 
 			wave.append(creep)
 			creeps.append(creep)
 	return rows
+
+
+## The late specials of a room (rules §8в.15, R-52, `tier/late_specials` 1): in
+## the second half, in a fight and a horde, 1-2 of them, each a kamikaze or a
+## jumper by `rng`, never two kamikazes (§7: no more than one in a wave). None
+## otherwise, and `rng` untouched then.
+static func late_specials(type: StringName, second_half: bool, rng: RandomNumberGenerator) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if tuned(&"tier/late_specials") < 0.5 or not second_half or not (type == FIGHT or type == HORDE):
+		return out
+	var count := rng.randi_range(1, 2)
+	for i in count:
+		var role := LevelTable.KAMIKAZE if rng.randf() < 0.5 else LevelTable.JUMPER
+		if role == LevelTable.KAMIKAZE and out.has(LevelTable.KAMIKAZE):
+			role = LevelTable.JUMPER
+		out.append(role)
+	return out
 
 
 ## When the next wave of a room of `type` comes (rules §8в.15, WaveDef.next_share

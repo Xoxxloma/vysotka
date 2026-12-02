@@ -140,6 +140,30 @@ func test_the_tiers_waves_keep_the_knobs_of_pressure() -> bool:
 	return true
 
 
+## Rules §8в.15 (R-52): with `tier/late_specials` 1 a fight of the second half
+## brings 1-2 kamikazes or jumpers in its last wave - their own scenes.
+func test_the_late_specials_come_in_the_last_wave() -> bool:
+	await _build()
+	Tuning.add_modifier(SOURCE, &"tier/late_specials", Tuning.Op.SET, 1.0)
+	var plan := _director.run.tier
+	for room in range(1, plan.size() + 1):
+		if plan.type_of(room) == TierPlan.FIGHT:
+			plan.rooms[room - 1]["second_half"] = true
+			_director.run.room = room
+			break
+	_director.call(&"_start_tier_room")
+	await physics_frames(3)
+	var waves: Array[WaveDef] = _waves.get(&"_waves")
+	var names := func(wave: WaveDef) -> Array:
+		return wave.expand().map(func(scene: PackedScene) -> String: return scene.resource_path.get_file())
+	var last: Array = names.call(waves[-1])
+	var specials := last.filter(func(file: String) -> bool: return file == "jumper.tscn" or file == "kamikaze.tscn")
+	check(specials.size() >= 1 and specials.size() <= 2, "R-52 1-2 in the last wave: %s" % [last])
+	check(specials.count("kamikaze.tscn") <= 1, "§7 one kamikaze at most")
+	check(not (names.call(waves[0]) as Array).has("jumper.tscn") and not (names.call(waves[0]) as Array).has("kamikaze.tscn"), "none in the first")
+	return true
+
+
 ## Rules §8в.17 (task 10): what broke the brute's armour - a shot or a hazard -
 ## in the room's list and the tier's counts; an elite's shield beside it.
 func test_the_record_of_the_guards_broken() -> bool:

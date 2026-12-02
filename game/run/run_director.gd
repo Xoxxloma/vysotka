@@ -76,6 +76,9 @@ const DEFAULT_SCENES: Dictionary[StringName, PackedScene] = {
 	BRUTE: preload("res://enemies/brute.tscn"),
 	SUPPORT: preload("res://enemies/support.tscn"),
 	SHOOTER: preload("res://enemies/shooter.tscn"),
+	# Rules §8в.15 (task 10): the tier's late specials, grey capsules by §7.
+	LevelTable.JUMPER: preload("res://enemies/jumper.tscn"),
+	LevelTable.KAMIKAZE: preload("res://enemies/kamikaze.tscn"),
 }
 const PICKUP_SCENE := preload("res://pickups/module_pickup.tscn")
 ## Rules §8а.9: a thing of a choice stands this far ahead of the hero, the
@@ -857,7 +860,10 @@ func _start_tier_room() -> void:
 		_room_waves = _boss_waves()
 	elif TierPlan.FIGHTING.has(type):
 		var brute_ok := run.elite_rooms >= 2 or run.fight_rooms >= 2
-		_room_waves = TierPlan.waves_of(type, second, brute_ok, run.path, TierPlan.elite_role(second, rng))
+		var elite_role := TierPlan.elite_role(second, rng)
+		# Rules §8в.15 (R-52): 1-2 kamikazes or jumpers in the last wave, drawn only with the knob on.
+		var specials := TierPlan.late_specials(type, second, rng)
+		_room_waves = TierPlan.waves_of(type, second, brute_ok, run.path, elite_role, specials)
 		# Rules §8а.2: the next wave of the horde comes at half of the one before;
 		# §8в.15: the others at `tier/wave_next_share` of it killed.
 		rules = TierPlan.wave_rules(type, _room_waves.size())

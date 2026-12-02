@@ -146,7 +146,7 @@ if (-not $Filter) {
     # strikes with ПКМ when the drum is charged; with the strike on and no strikes it fails.
     Invoke-Step -Name "9-soak-task10-loop" -Exe $godot -TimeoutSec 300 -MustMatch @('^SOAK DONE') `
         -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $soak, "--", "seeds=1",
-            "tune=player/max_hp:120,tier/rest_heal:25,run/rewards:1,drum/preset:7,grab/enabled:0,psychosis/bonus_max:0,tier/wave_next_share:0.6,tier/wave_timeout:20,tier/fight_healer:1,boss/hp:3000,drum/cursed_unseal:2,psychosis/per_glitch:7")
+            "tune=player/max_hp:120,tier/rest_heal:25,run/rewards:1,drum/preset:7,grab/enabled:0,psychosis/bonus_max:0,tier/wave_next_share:0.6,tier/wave_timeout:20,tier/fight_healer:1,boss/hp:3000,drum/cursed_unseal:2,psychosis/per_glitch:7,tier/late_specials:1")
 }
 
 if ($script:failed.Count -gt 0) {
