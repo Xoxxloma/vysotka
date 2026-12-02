@@ -12,3 +12,13 @@
 | `run_mutant.fbx` | Mutant Run — «Mutant Running» | сгорбленный, тяжёлый |
 | `run_weighted.fbx` | Running — «Male Weighted Run» | грузный |
 | `run_intent.fbx` | Running — «Running With Intention» | напористый, корпус вперёд |
+
+## Замах с телеграфом
+
+Своего долгого замаха у крипа не было (notes.md: «Своего замаха с долгим предупреждением в библиотеке нет»). Кандидаты — выбрать по игровой камере, какой читается лучше как «сейчас ударит»; замах растягивается на время телеграфа крипа, удар — в момент удара по правилам.
+
+| Файл | В Mixamo | Как выглядит |
+| --- | --- | --- |
+| `attack_horizontal.fbx` | Standing Melee Attack Horizontal — «Right To Left Attack With Axe» | широкий замах в сторону и мах поперёк — сверху видно лучше всего |
+| `attack_downward.fbx` | Standing Melee Attack Downward — «Downward Attack With Axe» | рука высоко над головой, удар сверху |
+| `attack_swipe.fbx` | Mutant Swiping — «Mutant Attacking With Left Hand» | хищный мах «когтями» — к лезвиям на руках |

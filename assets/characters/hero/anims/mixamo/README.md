@@ -24,4 +24,14 @@
 | `idle_boxing.fbx` | Idle — «Bouncing Boxing Idle» | стойка на месте (у героя её не было), пружинит на ногах |
 | `idle_fight.fbx` | Fighting Idle — «Male Fight Idle Boxing Stance» | запас, спокойнее |
 
+## Урон и смерть героя
+
+| Файл | В Mixamo | Для чего |
+| --- | --- | --- |
+| `hurt_small.fbx` | Standing React Small From Front | лёгкий удар по герою (слоем на корпус — ноги бегут) |
+| `hurt_large.fbx` | Standing React Large From Front | тяжёлый удар: громила, босс, взрыв |
+| `hurt_body.fbx` | Hit Reaction — «Receive Punch To The Body» | удар в корпус, запас |
+| `death_knee.fbx` | Dying — «Front Impact To The Head And Fall On One Knee» | смерть: валится на колено и на пол |
+| `death_flyback.fbx` | Flying Back Death — «Dying Flying Backward» | смерть от сильного удара: отлетает назад |
+
 Бег крипов — `assets/characters/creep_blades/anims/mixamo/README.md`, походки Трёхликой — `assets/characters/boss_triple/anims/mixamo/README.md`.
