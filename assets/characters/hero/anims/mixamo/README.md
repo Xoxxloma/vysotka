@@ -16,3 +16,12 @@
 | `hook_lead.fbx` | Punching — «Hook With The Lead Hand» | запас |
 | `hook_long.fbx` | Hook — «Long Hook Punch To The Head» | запас, сильный удар с разворота |
 | `cross_alt.fbx` | Punching — «Cross Punch» | запас |
+
+## Стойка героя
+
+| Файл | В Mixamo | Для чего |
+| --- | --- | --- |
+| `idle_boxing.fbx` | Idle — «Bouncing Boxing Idle» | стойка на месте (у героя её не было), пружинит на ногах |
+| `idle_fight.fbx` | Fighting Idle — «Male Fight Idle Boxing Stance» | запас, спокойнее |
+
+Бег крипов — `assets/characters/creep_blades/anims/mixamo/README.md`, походки Трёхликой — `assets/characters/boss_triple/anims/mixamo/README.md`.
