@@ -17,23 +17,14 @@
 ## 5: no islands in the vents and in her arena; the enemies' ways in and the doors'
 ##    openings free.
 ##
-## R-60 found the kitchen's tables (3.5 x 1.2 m, a strip in the middle) and the hall's
-## junk (1.95 m deep in its corner) not islands, and so are the hall's seats (2.44 m in
-## the middle) and the gallery's smaller works (3 things, R-61 wants 4): ДЕФЕКТ Q-25,
-## game-developer2 lays them again with the neon. Till his
-## line Q25_FIXED is in the code they are held as Q-25 (KNOWN_Q25), the rule for the rest.
-## How many things (R-60, R-61 74b89bc): each thing of a kit the player sees, its
-## biggest side 0.6 m or more, a row of chairs by its chairs; no fewer than 4 (3 in a
-## corridor) - a floor against a lone thing, no ceiling while the size holds.
+## R-60/R-61 found the kitchen's tables, the hall's seats and corner junk and the
+## gallery's smaller works not by the rule: ДЕФЕКТ Q-25, fixed in game-developer2's
+## 4194d5f (held till then).
 extends "res://tests/qa/qa_base.gd"
 
 const ROOMS: Array[StringName] = [&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2"]
 const CORRIDORS: Array[StringName] = [&"corridor_l", &"corridor_t", &"corridor_kitchen"]
 const VENTS: Array[StringName] = [&"vent_ducts", &"vent_box", &"tech_floor"]
-## ДЕФЕКТ Q-25 (R-60): "<room>#<theme>" of the islands not by the rule yet.
-const KNOWN_Q25: Array[String] = ["kitchen_v2#tables", "pillar_hall_v2#junk", "pillar_hall_v2#seats", "gallery_v2#works"]
-## game-developer2's line of the kitchen's second row of tables (the fix of Q-25).
-const Q25_FIXED := "{\"from\": Vector2(-0.6, -4.73), \"along\": Vector2(1.0, 0.0), \"out\": Vector2(0.0, 1.0), \"kits\": ["
 ## A thing the player sees: this big at its biggest (a stove, a table, a chair, a crate,
 ## a seat, a shelf, a TV; not a pot, a kettle, bottles, a bucket) - R-61.
 const THING_SIZE := 0.6
@@ -84,12 +75,6 @@ static func _label(row: Array) -> String:
 	return "%s%s" % [row[0], " mirrored" if row[1] else ""]
 
 
-func _check_or_q25(ok: bool, key: String, what: String) -> void:
-	if KNOWN_Q25.has(key) and not ok and not code_holds(Q25_FIXED):
-		check(true, "ДЕФЕКТ Q-25 (R-60) %s - held till game-developer2 lays it again" % what)
-		print("NOTE ДЕФЕКТ Q-25: %s" % what)
-		return
-	check(ok, what)
 
 
 func test_the_props_scale_is_1_3_by_default() -> bool:
@@ -214,7 +199,6 @@ func test_an_island_is_4_to_7_things_flush_of_its_size() -> bool:
 		var half := layout.size * 0.5
 		for i in layout.islands.size():
 			var theme := String(layout.islands[i]["theme"])
-			var key := "%s#%s" % [id, theme]
 			var label := "%s island %s" % [_label(row), theme]
 			# Flush: its obstacles one body, each within 0.5 m of another.
 			var rects := _rects(layout, i)
@@ -231,12 +215,12 @@ func test_an_island_is_4_to_7_things_flush_of_its_size() -> bool:
 			check_eq(joined.size(), rects.size(), "§8g.4 %s: its things set flush" % label)
 			var things := _things(layout, i)
 			var least := 4 if ROOMS.has(id) else 3
-			_check_or_q25(things >= least, key, "§8g.4 (R-61) %s: %d things or more the player sees: %d" % [label, least, things])
+			check(things >= least, "§8g.4 (R-61) %s: %d things or more the player sees: %d" % [label, least, things])
 			if not ROOMS.has(id):
 				continue
 			var box := _bounds(layout, i)
 			var long := maxf(box.size.x, box.size.y)
-			_check_or_q25(long <= 6.5 + 0.01, key, "§8g.4 (R-60) %s: its long side to 6.5 m: %.2f" % [label, long])
+			check(long <= 6.5 + 0.01, "§8g.4 (R-60) %s: its long side to 6.5 m: %.2f" % [label, long])
 			# By a wall: its depth off that wall 2-5 m; in the middle its short side 2.5-5 m.
 			var by_x := box.position.x + half.x < FLUSH or half.x - box.end.x < FLUSH
 			var by_y := box.position.y + half.y < FLUSH or half.y - box.end.y < FLUSH
@@ -244,10 +228,10 @@ func test_an_island_is_4_to_7_things_flush_of_its_size() -> bool:
 				var depth := box.size.x if by_x else box.size.y
 				if by_x and by_y:
 					depth = minf(box.size.x, box.size.y)
-				_check_or_q25(depth >= 2.0 - 0.01 and depth <= 5.0 + 0.01, key, "§8g.4 (R-60) %s by a wall: 2-5 m deep: %.2f" % [label, depth])
+				check(depth >= 2.0 - 0.01 and depth <= 5.0 + 0.01, "§8g.4 (R-60) %s by a wall: 2-5 m deep: %.2f" % [label, depth])
 			else:
 				var short := minf(box.size.x, box.size.y)
-				_check_or_q25(short >= 2.5 - 0.01 and short <= 5.0 + 0.01, key, "§8g.4 (R-60) %s in the middle: its short side 2.5-5 m: %.2f (a strip of one table is no island)" % [label, short])
+				check(short >= 2.5 - 0.01 and short <= 5.0 + 0.01, "§8g.4 (R-60) %s in the middle: its short side 2.5-5 m: %.2f (a strip of one table is no island)" % [label, short])
 	await finish()
 	return true
 

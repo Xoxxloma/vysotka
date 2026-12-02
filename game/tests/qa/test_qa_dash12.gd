@@ -459,7 +459,6 @@ func test_100_random_dashes_in_a_crowd_none_stuck() -> bool:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12909
 	var stuck: Array[String] = []
-	var passing: Array[String] = []
 	var dashes := 0
 	var keys: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right"]
 	for n in 100:
@@ -471,18 +470,14 @@ func test_100_random_dashes_in_a_crowd_none_stuck() -> bool:
 		var played := await _dash(move)
 		if float(played["time"]) > 0.0:
 			dashes += 1
-		await physics_frames(2)
+		# 4 ticks on: the hero's body back where the enemies see it (game-developer's
+		# 6d76798: a creep that ran into him as the dash ended steps him out again, for
+		# up to 3 ticks). A body in his then is stuck - none at all (game-developer2's
+		# gate once found #47, #51 before that fix).
+		await physics_frames(4)
 		var inside := _overlaps()
 		if not inside.is_empty():
-			# Stuck is what lasts: a hunting creep may step into him the tick his body is
-			# back (game-developer2's gate once: #47, #51), and the bodies part. Looked at
-			# again 10 ticks on, and a walk must take him away.
-			await physics_frames(10)
-			inside = _overlaps()
-			if not inside.is_empty() or await _ways_out() == 0:
-				stuck.append("#%d at %s in %s" % [n, player.global_position, _names(inside)])
-			else:
-				passing.append("#%d" % n)
+			stuck.append("#%d at %s in %s" % [n, player.global_position, _names(inside)])
 		elif n % 10 == 9 and await _ways_out() == 0:
 			stuck.append("#%d at %s: no way out" % [n, player.global_position])
 		# Too far from the crowd: back to the middle.
@@ -491,8 +486,6 @@ func test_100_random_dashes_in_a_crowd_none_stuck() -> bool:
 			await physics_frames(1)
 	check(dashes >= 95, "control: dashes made %d of 100" % dashes)
 	check(stuck.is_empty(), "§8g.10 100 random dashes in a crowd: none stuck: %s" % [stuck])
-	if not passing.is_empty():
-		print("NOTE 8g.10: a body in his for a moment after the dash, parted in 10 ticks: %s" % [passing])
 	await finish()
 	return true
 

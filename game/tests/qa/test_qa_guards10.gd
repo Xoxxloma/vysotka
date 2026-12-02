@@ -24,6 +24,13 @@ const LOOP := {
 	&"creep/hp": 5000.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
 }
 const ARMOR_SCALE := 0.25
+## game-developer2's plates' models on the brute's bones (rules 8g.7).
+const PLATES_ON_BONES := "const PLATES_MODEL := \"res://art/characters/brute/armor/plates.glb\""
+## Rules 8g.7 (R-63, 2be45aa: the concept the author passed): five plates - the chest,
+## the belly, both shoulders, the left forearm (Mixamo's bones).
+const PLATE_BONES: Array[String] = ["mixamorig_Spine2", "mixamorig_Spine1", "mixamorig_LeftArm", "mixamorig_RightArm", "mixamorig_LeftForeArm"]
+const PLATES_MIN := 5
+const PLATES_MAX := 5
 
 var broken: Array = []
 
@@ -90,11 +97,38 @@ static func _seen(nodes: Array) -> Array:
 
 ## How the armour shows while it holds. Rules 8g.8 (task 12, game-developer2's
 ## d902c29; 8c.13 had steel plates on him): the stand-in plates hidden till the plates'
-## models (8g.7), a metal sheen marks the armoured brute.
+## models (8g.7), a metal sheen marks the armoured brute. Rules 8g.7 once the models are
+## on his bones (game-developer2's line PLATES_ON_BONES; the models 90c1e0e): steel
+## plates on the bones of his chest, shoulders and left forearm (the right is the
+## piston), no sheen any more.
 func _check_marked(armor: Node) -> void:
 	var plates: Array = armor.call(&"plates")
+	if code_holds(PLATES_ON_BONES):
+		var bones: Dictionary = {}
+		for plate: Node3D in plates:
+			check(plate.is_visible_in_tree(), "§8g.7 the plate %s seen on him" % plate.name)
+			var walker: Node = plate.get_parent()
+			while walker != null and not walker is BoneAttachment3D:
+				walker = walker.get_parent()
+			check(walker != null, "§8g.7 the plate %s on a bone of his" % plate.name)
+			if walker != null:
+				bones[String((walker as BoneAttachment3D).bone_name)] = true
+		check(plates.size() >= PLATES_MIN and plates.size() <= PLATES_MAX, "§8g.7 (R-63) %d-%d plates: %d" % [PLATES_MIN, PLATES_MAX, plates.size()])
+		for bone: String in PLATE_BONES:
+			check(bones.has(bone), "§8g.7 a plate on %s (the chest, the belly, the shoulders, the left forearm): %s" % [bone, bones.keys()])
+		check(not bones.has("mixamorig_RightForeArm") and not bones.has("mixamorig_RightHand"), "§8g.7 none on the right forearm - the piston: %s" % [bones.keys()])
+		check(not bool(armor.call(&"is_shining")) and _seen(armor.call(&"sheen")).is_empty(), "§8g.8 with the plates on, no sheen")
+		return
 	check(_seen(plates).is_empty(), "§8g.8 no stand-in plate is seen on him: %d of %d" % [_seen(plates).size(), plates.size()])
 	check(bool(armor.call(&"is_shining")) and not _seen(armor.call(&"sheen")).is_empty(), "§8g.8 a metal sheen marks the armoured brute")
+
+
+## The brute's model (his look's), or null.
+static func _model_of(brute: Node) -> Node:
+	for node in brute.find_children("*", "", true, false):
+		if node is CharacterVisual:
+			return (node as CharacterVisual).model
+	return null
 
 
 func _broken_of(enemy: Node3D) -> Array:
@@ -190,9 +224,18 @@ func test_a_shot_of_the_drum_breaks_the_armour_the_casing_does_not() -> bool:
 		aim(Vector3.RIGHT)
 		await physics_frames(2)
 		var shots := fired.size()
+		var plates_on: Array = armor.call(&"plates") if armor != null else []
+		var model_before := _model_of(brute)
 		await tap(&"grab")
 		await game_seconds(0.6)
 		check(fired.size() > shots and fired[-1].get("module") == module, "control: «%s» fired with the strike" % module)
+		if module == &"wave" and code_holds(PLATES_ON_BONES):
+			# Rules 8g.7 (R-63): the plates leave his bones and fly as debris; he stays in
+			# his own model; the debris gone in 3-4 s.
+			check(not plates_on.is_empty(), "control: plates on him before the shot")
+			var flown := plates_on.filter(func(p: Variant) -> bool: return is_instance_valid(p) and not brute.is_ancestor_of(p) and (p as Node3D).is_visible_in_tree())
+			check_eq(flown.size(), plates_on.size(), "§8g.7 every plate off his bones, flying, seen")
+			check(_model_of(brute) == model_before and model_before != null, "§8g.7 he stays in his own model")
 		if module == &"casing":
 			check(armor != null and bool(armor.call(&"is_intact")), "§8c.13 «Панцирь» on the hero does not break the armour")
 		else:
@@ -204,6 +247,9 @@ func test_a_shot_of_the_drum_breaks_the_armour_the_casing_does_not() -> bool:
 			check(armor != null and (armor.call(&"plates") as Array).is_empty(), "§8c.13 the plates flew off and are gone")
 			if armor != null:
 				check(not bool(armor.call(&"is_shining")) and _seen(armor.call(&"sheen")).is_empty(), "§8g.8 broken, the metal sheen is gone too")
+			if code_holds(PLATES_ON_BONES):
+				await game_seconds(3.5)
+				check(_seen(plates_on).is_empty(), "§8g.7 (R-63) the debris gone in 3-4 s: %d left" % _seen(plates_on).size())
 			brute.global_position = _ahead(1.7)
 			brute.clear_knockback()
 			place_player(HERO)
