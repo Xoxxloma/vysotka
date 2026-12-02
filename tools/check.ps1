@@ -32,6 +32,12 @@ if (-not (Test-Path $godot)) {
     exit 2
 }
 New-Item -ItemType Directory -Force $logs | Out-Null
+# Godot's user:// (its log, the tests' files) is %APPDATA%\Godot\app_userdata\<project>: outside the
+# project and shared with the author's own game. Godot reads APPDATA from the environment, so every
+# Godot this run starts keeps user:// in this run's folder: nothing is written outside the project
+# (the author's rule), and gates running at once no longer share one user://.
+$env:APPDATA = Join-Path $logs "appdata"
+New-Item -ItemType Directory -Force $env:APPDATA | Out-Null
 # Drop log folders of runs that ended more than an hour ago.
 Get-ChildItem $logsRoot -Directory -Filter "check-*" -ErrorAction SilentlyContinue |
     Where-Object { $_.LastWriteTime -lt (Get-Date).AddHours(-1) } |

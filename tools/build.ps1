@@ -33,6 +33,10 @@ $root = Split-Path -Parent $PSScriptRoot
 $game = Join-Path $root "game"
 $godotDir = Join-Path $root ".tools\godot"
 $godot = Join-Path $godotDir "Godot_v4.7.2-stable_win64_console.exe"
+# Godot's user:// inside the project (.logs\, gitignored), not %APPDATA%: the author's rule.
+# The exported game itself is untouched: it keeps the player's user:// where Godot puts it.
+$env:APPDATA = Join-Path $root ".logs\godot_appdata\build"
+New-Item -ItemType Directory -Force $env:APPDATA | Out-Null
 $templateVersion = "4.7.2.stable"
 $templatesDir = Join-Path $godotDir "editor_data\export_templates\$templateVersion"
 $archive = Join-Path $root ".tools\export_templates_4.7.2.tpz"
