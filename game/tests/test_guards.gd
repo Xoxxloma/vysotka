@@ -126,7 +126,7 @@ func test_the_armour_takes_the_fists_and_a_shot_breaks_it() -> bool:
 	await physics_frames(2)
 	var armor := brute.armor()
 	check(armor != null and armor.is_intact(), "§8в.13 in the loop it comes armoured")
-	check_eq(armor.plates().size(), 4, "four grey plates on it")
+	check_eq(armor.plates().size(), 5, "§8г.7 (R-63) five plates on it")
 	check(not armor.is_word_shown(), "no word before a blow")
 	_hit(brute, 4.0, HitInfo.KIND_MELEE)
 	check_eq(armor.word_text(), "БРОНЯ: бей выстрелом", "§8в.16г the first time a run: what breaks it")
