@@ -191,8 +191,8 @@ static func _hazards(layout: RoomLayout, hazards: Array) -> void:
 ## below broke in; the tenants barricaded the door to the corridor with a table
 ## and the fridge, but the far east wall gave way: it was broken through from
 ## the room next door. The stoves stand along the walls with gaps between them,
-## the sinks at the far wall, the tables pushed askew; the washing still hangs
-## on its lines; two gas cylinders by the walls.
+## the sinks at the far wall, the tables pushed askew; two gas cylinders by
+## the walls.
 static func _kitchen() -> RoomLayout:
 	var layout := _base(Vector2(26.0, 18.0), Vector2(2.0, 7.5), [
 		Vector2(-6.0, -6.5), Vector2(4.0, -7.0), Vector2(9.0, -2.0),
@@ -289,8 +289,6 @@ static func _kitchen() -> RoomLayout:
 		{"at": Vector2(-10.6, 6.6), "size": 1.2, "kind": "newspapers", "yaw": 140.0},
 	] as Array[Dictionary]
 	layout.decor.append_array([
-		{"kind": "laundry", "from": Vector2(-7.5, -7.8), "to": Vector2(-1.5, -7.8), "height": 2.1},
-		{"kind": "laundry", "from": Vector2(-7.0, -6.4), "to": Vector2(-3.0, -5.6), "height": 2.0},
 		{"kind": "model", "model": "rubble_pile", "at": Vector2(12.2, 6.8), "yaw": 30.0, "height": 0.6},
 		# Its light: one lamp over the tables; the breach lets in the next room's.
 		{"kind": "lamp", "at": Vector2(0.2, -4.3), "height": 2.7, "energy": 12.0, "angle": 55.0},
@@ -608,7 +606,6 @@ static func _corridor_kitchen() -> RoomLayout:
 		{"at": Vector2(5.6, 3.8), "size": 1.2, "kind": "newspapers", "yaw": 15.0},
 	] as Array[Dictionary]
 	layout.decor.append_array([
-		{"kind": "laundry", "from": Vector2(0.0, 7.5), "to": Vector2(9.0, 8.0), "height": 2.0},
 		# A lamp over the dinner table (rules 7: the light over a group), one over each group.
 		{"kind": "lamp", "at": Vector2(5.0, 3.0), "height": 2.6, "energy": 10.0, "angle": 50.0},
 		{"kind": "lamp", "at": Vector2(1.6, -8.8), "height": 2.7, "energy": 7.0, "angle": 50.0},
@@ -936,7 +933,7 @@ static func _vent_box() -> RoomLayout:
 ## up through the middle in a concrete casing - the ambush drops out of it,
 ## close to whoever comes in. The main by the west wall burst: steam. The pump
 ## room's board on the east wall. The bottom sleeps here by the warm pipes - its
-## beds of rags against them, its washing over the way in; one of them lies in
+## beds of rags against them; one of them lies in
 ## an immersion chair plugged into the house's cable (the future); the
 ## Housekeeper's terminal on the wall. Dark: three weak lamps.
 static func _tech_floor() -> RoomLayout:
@@ -970,7 +967,6 @@ static func _tech_floor() -> RoomLayout:
 		[&"wall_neon", Vector2(-13.98, 5.0), -90.0],
 	])
 	layout.decor.append_array([
-		{"kind": "laundry", "from": Vector2(-5.0, 4.5), "to": Vector2(3.0, 5.0), "height": 1.9},
 		{"kind": "model", "model": "mattress", "at": Vector2(-3.0, -3.0), "yaw": 5.0, "height": 0.25},
 		{"kind": "model", "model": "bucket", "at": Vector2(-12.0, -3.2), "yaw": 0.0, "height": 0.4},
 		# Dark: a lamp over the chair, one in the middle, one by the pump room.
@@ -1187,10 +1183,7 @@ static func _mirror(layout: RoomLayout) -> void:
 		for key: String in ["at", "from_point", "to_point"]:
 			if copy.has(key):
 				copy[key] = Vector2(-(copy[key] as Vector2).x, (copy[key] as Vector2).y)
-		if item.get("kind") == "laundry":
-			copy["from"] = Vector2(-(item["from"] as Vector2).x, (item["from"] as Vector2).y)
-			copy["to"] = Vector2(-(item["to"] as Vector2).x, (item["to"] as Vector2).y)
-		elif item.get("kind") == "railing" or item.get("kind") == "outside_light":
+		if item.get("kind") == "railing" or item.get("kind") == "outside_light":
 			copy["from"] = -float(item["to"])
 			copy["to"] = -float(item["from"])
 		elif item.get("kind") == "windows":

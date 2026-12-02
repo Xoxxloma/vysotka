@@ -52,9 +52,9 @@ const BREAK_BEARING := &"bearing"
 ## obstacle's things are turned by (0 past the end of the list); patches of
 ## other floor coverings, {rect, surface: "parquet" | "linoleum" | "concrete"};
 ## decals on the floor, {at, size, kind: "puddle" | "debris", yaw}; things with
-## no body, {kind: "model" (model, at, yaw, height) | "laundry" (from, to,
-## height) | "windows" (wall, from, to, count) | "railing" (y, from, to) |
-## "outside_light" (y, from, to)}. Only the look reads them.
+## no body, {kind: "model" (model, at, yaw, height) | "windows" (wall, from,
+## to, count) | "railing" (y, from, to) | "outside_light" (y, from, to)}. Only
+## the look reads them.
 @export var obstacle_yaws: Array[float] = []
 ## Task 5 §3: how the `index`-th obstacle breaks (game-developer's Breakables
 ## breaks it, Arena.break_obstacle takes it out of the way): BREAK_SMALL,

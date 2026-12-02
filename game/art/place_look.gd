@@ -1,8 +1,9 @@
 ## The look of a room made as a place (task 4, PlaceRooms): the floor is no
 ## longer one tiling - patches of parquet, linoleum and bare concrete where the
 ## tiles were ripped off, puddles and debris on it - and the things with no body
-## of their own: the washing on its lines, the windows of a wall with the light
-## of outside, the broken railing of the gallery and the city's light below it.
+## of their own: the windows of a wall with the light of outside, the broken
+## railing of the gallery and the city's light below it. (Rules §8г.6: the
+## washing on its lines is gone - «вся кривая и косая», no replacement.)
 ## Nothing of it is in anybody's way. Built under the room's Look by RoomLook.
 class_name PlaceLook
 extends RefCounted
@@ -38,12 +39,6 @@ const DOOR_CLEAR := 0.3
 const DOORWAY_DEPTH := 0.35
 const DOORWAY_BEHIND := 0.3
 const WALL_THING_FROM := 1.0
-## The washing: the cloths' muted colours (no signal colour: art bible §2).
-const CLOTHS: Array[Color] = [
-	Color(0.62, 0.6, 0.55), Color(0.5, 0.52, 0.56), Color(0.58, 0.52, 0.42),
-	Color(0.4, 0.43, 0.5), Color(0.66, 0.65, 0.62), Color(0.47, 0.44, 0.4),
-]
-const COLOR_POLE := Color(0.3, 0.31, 0.33)
 ## The windows: panes of the cold light of outside, frames, each its light.
 const COLOR_PANE := Color(0.62, 0.7, 0.82)
 const COLOR_WINDOW_FRAME := Color(0.22, 0.23, 0.26)
@@ -152,8 +147,6 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 		match String(item.get("kind", "")):
 			"model":
 				placed += _model(look, item)
-			"laundry":
-				placed += _laundry(look, item, index)
 			"windows":
 				placed += _windows(look, item, layout)
 			"railing":
@@ -420,61 +413,6 @@ static func _rib(mesh: Mesh, at: Vector3) -> MeshInstance3D:
 	rib.position = at
 	rib.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return rib
-
-
-## A line between two poles and the cloths hanging from it.
-static func _laundry(look: Node3D, item: Dictionary, index: int) -> int:
-	var from: Vector2 = item["from"]
-	var to: Vector2 = item["to"]
-	var height := float(item.get("height", 2.0))
-	var holder := Node3D.new()
-	holder.name = "Laundry%d" % look.get_child_count()
-	look.add_child(holder)
-	var pole_material := StandardMaterial3D.new()
-	pole_material.albedo_color = COLOR_POLE
-	for end: Vector2 in [from, to]:
-		var pole := CylinderMesh.new()
-		pole.top_radius = 0.025
-		pole.bottom_radius = 0.025
-		pole.height = height
-		pole.material = pole_material
-		var mesh := MeshInstance3D.new()
-		mesh.mesh = pole
-		mesh.position = Vector3(end.x, height * 0.5, end.y)
-		holder.add_child(mesh)
-	var line := CylinderMesh.new()
-	line.top_radius = 0.008
-	line.bottom_radius = 0.008
-	line.height = from.distance_to(to)
-	line.material = pole_material
-	var cord := MeshInstance3D.new()
-	cord.mesh = line
-	var middle := (from + to) * 0.5
-	cord.position = Vector3(middle.x, height, middle.y)
-	var along := (to - from).normalized()
-	cord.rotation = Vector3(0.0, -atan2(along.y, along.x), PI * 0.5)
-	holder.add_child(cord)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([from, to, index])
-	var length := from.distance_to(to)
-	var t := 0.4
-	while t < length - 0.4:
-		var size := Vector2(rng.randf_range(0.45, 0.8), rng.randf_range(0.5, 0.9))
-		var cloth_material := StandardMaterial3D.new()
-		cloth_material.albedo_color = CLOTHS[rng.randi() % CLOTHS.size()]
-		cloth_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		cloth_material.roughness = 1.0
-		var quad := QuadMesh.new()
-		quad.size = size
-		quad.material = cloth_material
-		var cloth := MeshInstance3D.new()
-		cloth.mesh = quad
-		var at := from + along * (t + size.x * 0.5)
-		cloth.position = Vector3(at.x, height - size.y * 0.5 - 0.02, at.y)
-		cloth.rotation = Vector3(rng.randf_range(-0.08, 0.08), -atan2(along.y, along.x), 0.0)
-		holder.add_child(cloth)
-		t += size.x + rng.randf_range(0.15, 0.5)
-	return 1
 
 
 ## Windows in a wall: frames, panes of cold light, a light inside each.

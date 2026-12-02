@@ -73,8 +73,11 @@ func test_the_kitchen_the_hall_and_the_gallery_have_their_own_things() -> bool:
 		if String(kind).contains("stove_gas") or String(kind).contains("family_corner"):
 			stoves += 1
 	check(stoves >= 4, "its stoves along the walls: %d" % stoves)
-	var laundry := kitchen.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "laundry")
-	check(not laundry.is_empty(), "the washing on its lines")
+	# Rules §8г.6: no washing on lines in any room, plain or mirrored.
+	for id in RoomTemplates.IDS:
+		for mirrored: bool in [false, true]:
+			var room := RoomTemplates.make(id, mirrored)
+			check(not room.decor.any(func(item: Dictionary) -> bool: return item.get("kind") == "laundry"), "§8г.6 no washing in %s%s" % [id, " mirrored" if mirrored else ""])
 	var hall := RoomTemplates.make(PlaceRooms.HALL, false)
 	check(hall.decor.any(func(item: Dictionary) -> bool: return item.get("kind") == "windows"), "the hall: a wall with windows")
 	check(hall.obstacle_kinds.has(&"kit:stage"), "its stage")
