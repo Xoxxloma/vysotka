@@ -16,7 +16,7 @@ static func _hazards(layout: RoomLayout) -> int:
 	return layout.panels.size() + layout.pipes.size() + layout.hatches.size() + layout.barrels.size() + layout.drops.size()
 
 
-func test_the_vent_path_has_its_two_new_rooms() -> bool:
+func test_the_vent_path_has_its_new_rooms() -> bool:
 	var pool := RoomTemplates.tier_pool(RoomTemplates.PATH_VENT)
 	for id: StringName in PlaceRooms.VENTS:
 		check(pool.has(id), "§8а.7 the vents: %s" % id)
@@ -41,7 +41,11 @@ func test_each_is_a_fight_room() -> bool:
 					if layout.is_free(Vector2(x, y), 2.5):
 						open = true
 			check(open, "%s: a part open to dodge in" % label)
-			check(not layout.floor_patches.is_empty() and not layout.decals.is_empty(), "%s: the floor's patches and decals" % label)
+			# The lead (task 10): a duct has no coverings, only its steel and grates.
+			if layout.surface == RoomLayout.SURFACE_DUCT:
+				check(layout.floor_patches.is_empty() and layout.decor.any(func(item: Dictionary) -> bool: return item.get("kind") == "duct_ribs"), "%s: no coverings, the joints of its ducts" % label)
+			else:
+				check(not layout.floor_patches.is_empty() and not layout.decals.is_empty(), "%s: the floor's patches and decals" % label)
 			var nav := RoomNav.new(layout)
 			for spawn in layout.enemy_spawns:
 				check(layout.is_free(spawn, 0.7), "%s: the spawn %s is free" % [label, spawn])
@@ -59,7 +63,7 @@ func test_they_are_narrow() -> bool:
 		var rows := 0
 		for index in layout.obstacles.size():
 			var kind := layout.obstacle_kind(index)
-			if kind != PlaceRooms.DUCT and kind != PlaceRooms.MAINS:
+			if kind != PlaceRooms.DUCT and kind != PlaceRooms.MAINS and kind != PlaceRooms.DUCT_WALL:
 				continue
 			rows += 1
 			var rect := layout.obstacles[index]

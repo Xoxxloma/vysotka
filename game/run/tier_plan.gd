@@ -442,8 +442,26 @@ static func pick_room(path: StringName, used: Dictionary, rng: RandomNumberGener
 				if not used.has(room_key(template, mirrored)):
 					free.append({"template": template, "mirrored": mirrored, "path": from})
 		if not free.is_empty():
+			# The lead (task 10): the path gives its first place (the vents' net
+			# of ducts) while neither of its versions came yet.
+			var first := first_place(from)
+			if from == path and first != &"" and not used.has(room_key(first, false)) and not used.has(room_key(first, true)):
+				var firsts := free.filter(func(item: Dictionary) -> bool: return item["template"] == first)
+				if not firsts.is_empty():
+					return firsts[rng.randi_range(0, firsts.size() - 1)]
 			return free[rng.randi_range(0, free.size() - 1)]
 	return {"template": &"", "mirrored": false, "path": path}
+
+
+## The place `path` gives first (RoomTemplates.tier_first); &"" for none.
+static func first_place(path: StringName) -> StringName:
+	var templates := load("res://rooms/room_templates.gd") as GDScript
+	if templates == null:
+		return &""
+	for method: Dictionary in templates.get_script_method_list():
+		if method.get("name", "") == "tier_first":
+			return StringName(str(templates.call(&"tier_first", path)))
+	return &""
 
 
 # --- the waves ---------------------------------------------------------------------

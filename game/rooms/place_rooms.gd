@@ -18,17 +18,20 @@ const CORRIDOR_L := &"corridor_l"
 const CORRIDOR_KITCHEN := &"corridor_kitchen"
 const CORRIDOR_T := &"corridor_t"
 const CORRIDORS: Array[StringName] = [CORRIDOR_L, CORRIDOR_KITCHEN, CORRIDOR_T]
-## Task 6 (rules §8а.7), the rooms of the way through the ventilation.
+## Task 6 (rules §8а.7), the rooms of the way through the ventilation; the
+## net of ducts (the author's playtest of task 8: «the ventilation is the same
+## wide room»; §8в.16в: a room of its own after the sound) comes first.
+const VENT_DUCTS := &"vent_ducts"
 const VENT_BOX := &"vent_box"
 const TECH_FLOOR := &"tech_floor"
-const VENTS: Array[StringName] = [VENT_BOX, TECH_FLOOR]
-const IDS: Array[StringName] = [KITCHEN, HALL, GALLERY, CORRIDOR_L, CORRIDOR_KITCHEN, CORRIDOR_T, VENT_BOX, TECH_FLOOR]
+const VENTS: Array[StringName] = [VENT_DUCTS, VENT_BOX, TECH_FLOOR]
+const IDS: Array[StringName] = [KITCHEN, HALL, GALLERY, CORRIDOR_L, CORRIDOR_KITCHEN, CORRIDOR_T, VENT_DUCTS, VENT_BOX, TECH_FLOOR]
 ## Task 6, the arena of the boss (rules §7а.2): no room of the pool, no shaft.
 const BOSS := &"boss_lobby"
 ## The west edge of each room's shaft (it touches the far wall).
 const SHAFT_X: Dictionary[StringName, float] = {
 	KITCHEN: -11.0, HALL: 9.0, GALLERY: 12.0, CORRIDOR_L: 9.0, CORRIDOR_KITCHEN: 10.0, CORRIDOR_T: -13.0,
-	VENT_BOX: 8.0, TECH_FLOOR: 9.0,
+	VENT_BOX: 8.0, TECH_FLOOR: 9.0, VENT_DUCTS: 10.0,
 }
 const WALL := &"wall"
 ## Task 6, the rooms of the vents: a concrete duct of the ventilation (drawn as
@@ -36,6 +39,9 @@ const WALL := &"wall"
 ## row of the mains of the heating on their supports.
 const DUCT := &"duct"
 const MAINS := &"mains"
+## The net of ducts: the steel between two ducts (PlaceRooms._carve), drawn
+## cut low (ObstacleLook._duct_wall) so the ducts show from the camera.
+const DUCT_WALL := &"duct_wall"
 const SHAFT_SIZE := Vector2(3.0, 3.0)
 const SCAFFOLD := &"scaffold"
 
@@ -54,6 +60,8 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 			layout = _corridor_kitchen()
 		CORRIDOR_T:
 			layout = _corridor_t()
+		VENT_DUCTS:
+			layout = _vent_ducts()
 		VENT_BOX:
 			layout = _vent_box()
 		TECH_FLOOR:
@@ -683,6 +691,163 @@ static func _corridor_t() -> RoomLayout:
 	return layout
 
 
+## The ventilation of the house as it is (the author's playtest of task 8, the
+## polish backlog «Вентиляция — не тесная», §8а.6-7): a net of sheet-steel
+## ducts 4 m wide under the floors, not a hall. Up from the hero's chamber the
+## spine runs to the crossroads and on to the collector along the far wall;
+## the side ducts close two rings round it - away from a crowd round and
+## round, never into a dead end. Two branches meet at the crossroads.
+## The chambers of the net: the hero's by the near wall and the crossroads are
+## the open places to dodge in (§2); in the riser's by the far wall the lift
+## shaft is open and the floor broke through in its corner (a hole to throw
+## into). The bottom's people climb the house inside the ducts: they come out
+## of the grates along the ducts, close to whoever is in them (the ambush,
+## §8а.6), and through the side walls they broke. A burst steam main runs
+## through the west duct; a board of the fans in the riser's chamber. Cold and
+## dim: four weak lamps. Every way at least 3.6 m with its covers (the
+## navigation's 3.2 m); a wall either flush or 1.6 m off.
+static func _vent_ducts() -> RoomLayout:
+	var layout := _base(Vector2(30.0, 22.0), Vector2(0.0, 9.0), [
+		Vector2(-11.0, -9.0), Vector2(-4.0, -9.0), Vector2(11.0, 3.0),
+		Vector2(-11.0, 3.0), Vector2(6.0, 0.0), Vector2(-6.0, 0.0),
+	] as Array[Vector2])
+	# The chambers: the hero's at the near wall, the crossroads, the riser's
+	# (the shaft against its walls, SHAFT_X).
+	var chambers: Array[Rect2] = [Rect2(-3.0, 5.0, 6.0, 6.0), Rect2(-3.0, -3.0, 6.0, 6.0), Rect2(6.0, -11.0, 7.0, 7.0)]
+	# The ducts: the south, the west and the east ones, the collector along the
+	# far wall; the spine up to it; the crossroads' two branches.
+	var ducts: Array[Rect2] = [
+		Rect2(-13.0, 5.4, 26.0, 4.0),
+		Rect2(-13.0, -11.0, 4.0, 20.4),
+		Rect2(9.0, -11.0, 4.0, 20.4),
+		Rect2(-13.0, -11.0, 26.0, 4.0),
+		Rect2(-2.0, -7.0, 4.0, 12.0),
+		Rect2(3.0, -2.0, 6.0, 4.0),
+		Rect2(-9.0, -2.0, 6.0, 4.0),
+	]
+	var floors: Array[Rect2] = []
+	floors.append_array(chambers)
+	floors.append_array(ducts)
+	var things: Array = []
+	for block in _carve(Rect2(-layout.size * 0.5, layout.size), floors):
+		things.append([block, DUCT_WALL, 0.0])
+	things.append_array([
+		# A box of the ducts' joint along the south duct (3.6 m left).
+		[Rect2(-6.0, 9.0, 2.0, 0.4), DUCT, 0.0],
+	])
+	_things(layout, things)
+	_kits(layout, [
+		# What the climbers dragged in and left: covers that break - against the
+		# shaft's rail in the riser's chamber, in the corner of the east duct.
+		[&"junk", Vector2(9.5, -10.2), 90.0],
+		[&"junk", Vector2(12.2, 8.75), 0.0],
+	])
+	_dress(layout, [
+		# The cables along the collector; the Housekeeper's eye over the east duct.
+		[&"wall_pipes", Vector2(-10.0, -10.98), 0.0],
+		[&"upravdom_eye", Vector2(12.98, -6.0), 90.0],
+		# The house's notice on the spine, the bottom's marks over it (the future of §8).
+		[&"wall_notice", Vector2(-2.02, -5.0), -90.0],
+	])
+	# The lead: a duct reads as a tunnel - the joints of its segments across
+	# every way, none in a chamber or where two ways cross.
+	for duct in ducts:
+		var skip: Array[Rect2] = []
+		skip.append_array(chambers)
+		for other in ducts:
+			if other != duct and other.intersects(duct) and (other.size.x >= other.size.y) != (duct.size.x >= duct.size.y):
+				skip.append(other)
+		layout.decor.append({"kind": "duct_ribs", "rect": duct, "skip": skip})
+	layout.decor.append_array([
+		# Cold and dim: a lamp over each chamber, one in the collector.
+		{"kind": "lamp", "at": Vector2(0.0, 7.6), "height": 2.6, "energy": 4.0, "angle": 55.0, "color": "cold"},
+		{"kind": "lamp", "at": Vector2(0.0, 0.0), "height": 2.6, "energy": 4.0, "angle": 55.0, "color": "cold"},
+		{"kind": "lamp", "at": Vector2(8.6, -7.2), "height": 2.6, "energy": 4.0, "angle": 55.0, "color": "cold"},
+		{"kind": "lamp", "at": Vector2(-8.0, -9.0), "height": 2.6, "energy": 3.0, "angle": 50.0, "color": "cold"},
+	] as Array[Dictionary])
+	_hazards(layout, [
+		# The floor of the duct broke through in the riser's chamber (a hole, as a
+		# hatch), in its corner against two walls.
+		[EnvTarget.KIND_HATCH, Rect2(6.0, -5.5, 1.5, 1.5)],
+		[EnvTarget.KIND_PIPE, Vector2(-13.0, 4.5)],
+		[EnvTarget.KIND_PANEL, Vector2(6.0, -6.5)],
+	])
+	_ways(layout, [
+		# A grate of the far wall; the grates of the ducts' far sides, two near
+		# the hero's chamber, one in the east branch (§8 task 4: a way in facing
+		# the near wall is a vent); the side walls broken through.
+		[Vector2(-7.0, -11.0), EntryPoint.KIND_VENT],
+		[Vector2(-4.5, 5.4), EntryPoint.KIND_VENT],
+		[Vector2(4.5, 5.4), EntryPoint.KIND_VENT],
+		[Vector2(6.0, -2.0), EntryPoint.KIND_VENT],
+		[Vector2(-13.0, -4.0), EntryPoint.KIND_BREACH],
+		[Vector2(13.0, 3.0), EntryPoint.KIND_BREACH],
+	])
+	# The lead: no coverings in a duct - its steel and its grates; condensate dripping.
+	layout.floor_patches = [] as Array[Dictionary]
+	layout.decals = [
+		{"at": Vector2(-11.0, -2.0), "size": 1.4, "kind": "puddle", "yaw": 20.0},
+		{"at": Vector2(5.0, 7.4), "size": 1.2, "kind": "puddle", "yaw": 70.0},
+	] as Array[Dictionary]
+	layout.neon = false
+	layout.surface = RoomLayout.SURFACE_DUCT
+	return layout
+
+
+## The solid of a room laid as its ways (the net of ducts): what of `room` none
+## of `floors` covers, cut into rectangles - the rows of the grid of their
+## edges, a row's spans joined with the same spans of the row above. The same
+## rectangles in the same order every time.
+static func _carve(room: Rect2, floors: Array[Rect2]) -> Array[Rect2]:
+	var xs: Array[float] = [room.position.x, room.end.x]
+	var ys: Array[float] = [room.position.y, room.end.y]
+	for way in floors:
+		for x: float in [way.position.x, way.end.x]:
+			if x > room.position.x and x < room.end.x and not xs.has(x):
+				xs.append(x)
+		for y: float in [way.position.y, way.end.y]:
+			if y > room.position.y and y < room.end.y and not ys.has(y):
+				ys.append(y)
+	xs.sort()
+	ys.sort()
+	var out: Array[Rect2] = []
+	var growing: Dictionary = {}
+	for j in ys.size() - 1:
+		var middle_y := (ys[j] + ys[j + 1]) * 0.5
+		var spans: Array[Vector2] = []
+		var i := 0
+		while i < xs.size() - 1:
+			if _covered(Vector2((xs[i] + xs[i + 1]) * 0.5, middle_y), floors):
+				i += 1
+				continue
+			var start := xs[i]
+			while i < xs.size() - 1 and not _covered(Vector2((xs[i] + xs[i + 1]) * 0.5, middle_y), floors):
+				i += 1
+			spans.append(Vector2(start, xs[i]))
+		var next: Dictionary = {}
+		for span in spans:
+			if growing.has(span):
+				var block: Rect2 = growing[span]
+				block.size.y = ys[j + 1] - block.position.y
+				next[span] = block
+			else:
+				next[span] = Rect2(span.x, ys[j], span.y - span.x, ys[j + 1] - ys[j])
+		for span: Vector2 in growing:
+			if not next.has(span):
+				out.append(growing[span])
+		growing = next
+	for span: Vector2 in growing:
+		out.append(growing[span])
+	return out
+
+
+static func _covered(point: Vector2, floors: Array[Rect2]) -> bool:
+	for way in floors:
+		if way.has_point(point):
+			return true
+	return false
+
+
 ## Task 6 (rules §8а.7), the way through the ventilation, «place first»: the
 ## ventilation chamber of the floor. The concrete ducts of the house, a man's
 ## height, come together here at the riser by the far wall - its hatch torn off,
@@ -759,6 +924,8 @@ static func _vent_box() -> RoomLayout:
 		{"at": Vector2(-9.0, 5.5), "size": 2.0, "kind": "debris", "yaw": 70.0},
 	] as Array[Dictionary]
 	layout.neon = false
+	# The polish backlog (the author): bare concrete with stains and grates, not the kitchens' tiles.
+	layout.surface = RoomLayout.SURFACE_CONCRETE
 	return layout
 
 
@@ -834,6 +1001,8 @@ static func _tech_floor() -> RoomLayout:
 		{"at": Vector2(9.5, 6.5), "size": 2.0, "kind": "debris", "yaw": 30.0},
 	] as Array[Dictionary]
 	layout.neon = false
+	# The polish backlog (the author): bare concrete with stains and grates, not the kitchens' tiles.
+	layout.surface = RoomLayout.SURFACE_CONCRETE
 	return layout
 
 
@@ -1030,6 +1199,13 @@ static func _mirror(layout: RoomLayout) -> void:
 			copy["yaw"] = -float(copy["yaw"])
 		if copy.has("edge"):
 			copy["edge"] = _flip_rect(item["edge"])
+		if copy.has("rect"):
+			copy["rect"] = _flip_rect(item["rect"])
+		if copy.has("skip"):
+			var skip: Array[Rect2] = []
+			for rect: Rect2 in item["skip"]:
+				skip.append(_flip_rect(rect))
+			copy["skip"] = skip
 		decor.append(copy)
 	layout.decor = decor
 

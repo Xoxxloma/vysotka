@@ -152,9 +152,9 @@ static func dress(arena: Arena) -> void:
 	look.name = LOOK_NAME
 	geometry.add_child(look)
 	var layout := arena.layout
-	_paint(geometry, &"Floor", _floor(layout.calm_floor))
+	_paint(geometry, &"Floor", floor_material(layout))
 	for wall: StringName in [&"WallNorth", &"WallWest", &"WallEast"]:
-		_paint(geometry, wall, _wall())
+		_paint(geometry, wall, wall_material_of(layout))
 		_cut(look, geometry.get_node_or_null(NodePath(String(wall))) as Node3D)
 	var curb := StandardMaterial3D.new()
 	curb.albedo_color = COLOR_CURB
@@ -502,6 +502,25 @@ static func _floor(calm: bool = false) -> StandardMaterial3D:
 ## The walls' material (the columns of a hall wear it too): null without the art.
 static func wall_material() -> StandardMaterial3D:
 	return _wall() if available() else null
+
+
+## The walls' material of `layout` (RoomLayout.surface): a duct's riveted
+## sheet in the vents' net, the walls' picture elsewhere; null without the art.
+static func wall_material_of(layout: RoomLayout) -> StandardMaterial3D:
+	if not available():
+		return null
+	return DuctSurfaces.duct_wall() if layout != null and layout.surface == RoomLayout.SURFACE_DUCT else _wall()
+
+
+## The floor's material of `layout` (RoomLayout.surface): the tiles, bare
+## concrete or a duct's steel.
+static func floor_material(layout: RoomLayout) -> StandardMaterial3D:
+	match layout.surface:
+		RoomLayout.SURFACE_DUCT:
+			return DuctSurfaces.duct_floor()
+		RoomLayout.SURFACE_CONCRETE:
+			return DuctSurfaces.concrete()
+	return _floor(layout.calm_floor)
 
 
 ## The two tones of the wall from its picture, mapped by the world. Made once.

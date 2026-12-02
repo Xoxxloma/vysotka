@@ -39,6 +39,12 @@ const MAINS_STEP := 2.2
 const MAINS_FLANGE_EVERY := 3.0
 ## A wall this thick at least is a block of the flats: its top a dark roof.
 const ROOF_FROM := 3.0
+## The vents' net: the walls between the ducts cut this high, a rim of the
+## steel this wide round the dark of the cut.
+const DUCT_CUT := 1.5
+const DUCT_RIM := 0.05
+## The lead: out of the ducts is a void - the cut nearly black, no light, no fog's blue.
+const COLOR_VOID := Color(0.008, 0.009, 0.011)
 const COLOR_ROOF := Color(0.035, 0.04, 0.05)
 const COLOR_ROOF_EDGE := Color(0.3, 0.31, 0.34)
 const COLOR_ROOF_WINDOW := Color(0.3, 0.21, 0.12)
@@ -149,11 +155,15 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 				(node as MeshInstance3D).visible = false
 			placed += _mains(holder, rect)
 			continue
+		if kind == PlaceRooms.DUCT_WALL:
+			# The vents' net: the steel between two ducts, cut low.
+			placed += _duct_wall(holder, body, rect, RoomLook.wall_material_of(layout))
+			continue
 		if kind == RoomTemplates.PILLAR or kind == CorridorTemplate.WALL or kind == PlaceRooms.DUCT:
 			# A column of the walls' concrete (or the corridor's wall): the grey box painted, up to the ceiling.
 			# The corridor's walls cast no shadow of the moon: one 3 m high
 			# darkened half the corridor (the lead, after 89cdedc).
-			placed += _pillar(holder, body, rect, kind != CorridorTemplate.WALL)
+			placed += _pillar(holder, body, rect, kind != CorridorTemplate.WALL, RoomLook.wall_material_of(layout))
 			if kind == CorridorTemplate.WALL and minf(rect.size.x, rect.size.y) >= ROOF_FROM:
 				# A block of the flats, not a wall: its top is the dark of a roof,
 				# not stripes of the wall's picture (the lead, after 7da7ea0).
@@ -233,8 +243,9 @@ static func _place(holder: Node3D, name: String, centre: Vector2, cell: Vector2,
 
 ## A thick column: the obstacle's box painted with the walls' picture and a
 ## cap of it up to PILLAR_HEIGHT; without `shadow` it casts none. Returns 1.
-static func _pillar(holder: Node3D, body: Node3D, rect: Rect2, shadow: bool = true) -> int:
-	var paint := RoomLook.wall_material()
+static func _pillar(holder: Node3D, body: Node3D, rect: Rect2, shadow: bool = true, paint: StandardMaterial3D = null) -> int:
+	if paint == null:
+		paint = RoomLook.wall_material()
 	var casting := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for node in body.find_children("*", "MeshInstance3D", false, false):
 		(node as MeshInstance3D).material_override = paint
@@ -249,6 +260,37 @@ static func _pillar(holder: Node3D, body: Node3D, rect: Rect2, shadow: bool = tr
 	top.cast_shadow = casting
 	top.position = Vector3(rect.get_center().x, below + cap.size.y * 0.5, rect.get_center().y)
 	holder.add_child(top)
+	return 1
+
+
+## The vents' net of ducts (the lead, task 10): the steel between two ducts
+## seen from above in a cut - its sides of the duct's riveted sheet up to
+## DUCT_CUT, the dark of the cut on top inside a rim of the steel. The body
+## stays as it is (nobody goes through); the ducts show past it. Returns 1.
+static func _duct_wall(holder: Node3D, body: Node3D, rect: Rect2, paint: StandardMaterial3D) -> int:
+	for node in body.find_children("*", "MeshInstance3D", false, false):
+		(node as MeshInstance3D).visible = false
+	var box := BoxMesh.new()
+	box.size = Vector3(rect.size.x, DUCT_CUT, rect.size.y)
+	var sides := MeshInstance3D.new()
+	sides.name = "DuctWall"
+	sides.mesh = box
+	sides.material_override = paint
+	sides.position = Vector3(rect.get_center().x, DUCT_CUT * 0.5, rect.get_center().y)
+	holder.add_child(sides)
+	var dark := StandardMaterial3D.new()
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dark.albedo_color = COLOR_VOID
+	dark.set_flag(BaseMaterial3D.FLAG_DISABLE_FOG, true)
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(maxf(rect.size.x - DUCT_RIM * 2.0, 0.05), maxf(rect.size.y - DUCT_RIM * 2.0, 0.05))
+	plane.material = dark
+	var cut := MeshInstance3D.new()
+	cut.name = "Cut"
+	cut.mesh = plane
+	cut.position = Vector3(rect.get_center().x, DUCT_CUT + 0.01, rect.get_center().y)
+	cut.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(cut)
 	return 1
 
 

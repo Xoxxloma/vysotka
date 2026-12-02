@@ -60,6 +60,13 @@ const POOL_ENERGY := 6.0
 const POOL_REACH := 10.0
 ## A hanging lamp: its shade, its bulb, its light.
 const COLOR_LAMP := Color(1.0, 0.9, 0.72)
+## The vents' net: a joint of a duct every RIB_EVERY m, a rib of its steel
+## RIB_WIDTH wide, RIB_HEIGHT over the floor, RIB_OVER into the walls' cut.
+const RIB_EVERY := 2.0
+const RIB_WIDTH := 0.2
+const RIB_HEIGHT := 0.025
+const RIB_OVER := 0.3
+const COLOR_RIB := Color(0.82, 0.85, 0.88)
 const COLOR_SHADE := Color(0.3, 0.31, 0.3)
 ## The city below: lights beyond the edge, warm-grey, dim.
 const COLOR_CITY := Color(0.86, 0.8, 0.7)
@@ -159,6 +166,8 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 				placed += _glint(look, item)
 			"kit":
 				placed += _kit(look, item, index)
+			"duct_ribs":
+				placed += _duct_ribs(look, item)
 		index += 1
 	clear_doorways(look, layout)
 	return placed
@@ -362,6 +371,57 @@ static func _model(look: Node3D, item: Dictionary) -> int:
 	return 1
 
 
+## The vents' net (the lead, task 10: a duct reads as a tunnel): the joints of
+## the segments of a duct `rect` - every RIB_EVERY or so across the way a light
+## rib of its steel on the floor, up its two walls and over their cut; none
+## where a rib would stand in `skip` (a chamber, a crossing way). Returns how
+## many ribs.
+static func _duct_ribs(look: Node3D, item: Dictionary) -> int:
+	var rect: Rect2 = item["rect"]
+	var skip: Array = item.get("skip", [])
+	var along_x := rect.size.x >= rect.size.y
+	var length := rect.size.x if along_x else rect.size.y
+	var width := rect.size.y if along_x else rect.size.x
+	var count := maxi(roundi(length / RIB_EVERY), 1)
+	var step := length / count
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = COLOR_RIB
+	steel.metallic = 0.5
+	steel.roughness = 0.35
+	var holder := Node3D.new()
+	holder.name = "DuctRibs%d" % look.get_child_count()
+	look.add_child(holder)
+	var ribs := 0
+	for i in count:
+		var along := (rect.position.x if along_x else rect.position.y) + step * (float(i) + 0.5)
+		var middle := Vector2(along, rect.get_center().y) if along_x else Vector2(rect.get_center().x, along)
+		if skip.any(func(other: Rect2) -> bool: return other.grow(RIB_WIDTH).has_point(middle)):
+			continue
+		var floor := BoxMesh.new()
+		floor.size = Vector3(RIB_WIDTH, RIB_HEIGHT, width) if along_x else Vector3(width, RIB_HEIGHT, RIB_WIDTH)
+		floor.material = steel
+		holder.add_child(_rib(floor, Vector3(middle.x, RIB_HEIGHT * 0.5, middle.y)))
+		# Up both walls to their cut and over it a little: the ring of the joint.
+		for side: float in [-1.0, 1.0]:
+			var edge := middle + (Vector2(0.0, side * width * 0.5) if along_x else Vector2(side * width * 0.5, 0.0))
+			var band := BoxMesh.new()
+			var height := ObstacleLook.DUCT_CUT + RIB_HEIGHT
+			band.size = Vector3(RIB_WIDTH, height, RIB_OVER) if along_x else Vector3(RIB_OVER, height, RIB_WIDTH)
+			band.material = steel
+			var into := (Vector2(0.0, side) if along_x else Vector2(side, 0.0)) * (RIB_OVER * 0.5 - RIB_HEIGHT)
+			holder.add_child(_rib(band, Vector3(edge.x + into.x, height * 0.5, edge.y + into.y)))
+		ribs += 1
+	return ribs
+
+
+static func _rib(mesh: Mesh, at: Vector3) -> MeshInstance3D:
+	var rib := MeshInstance3D.new()
+	rib.mesh = mesh
+	rib.position = at
+	rib.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return rib
+
+
 ## A line between two poles and the cloths hanging from it.
 static func _laundry(look: Node3D, item: Dictionary, index: int) -> int:
 	var from: Vector2 = item["from"]
@@ -540,7 +600,9 @@ static func _lamp(look: Node3D, item: Dictionary) -> int:
 	holder.add_child(shade)
 	var bulb_material := StandardMaterial3D.new()
 	bulb_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bulb_material.albedo_color = COLOR_LAMP
+	# The vents' net (task 10): a cold lamp ("color": "cold").
+	var tint := RoomLook.COLOR_COLD if String(item.get("color", "")) == "cold" else COLOR_LAMP
+	bulb_material.albedo_color = tint
 	var ball := SphereMesh.new()
 	ball.radius = 0.08
 	ball.height = 0.16
@@ -553,7 +615,7 @@ static func _lamp(look: Node3D, item: Dictionary) -> int:
 	var light := SpotLight3D.new()
 	light.name = "LampLight"
 	light.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
-	light.light_color = COLOR_LAMP
+	light.light_color = tint
 	light.light_energy = float(item.get("energy", 7.0))
 	light.spot_range = height + 3.0
 	light.spot_angle = float(item.get("angle", 50.0))

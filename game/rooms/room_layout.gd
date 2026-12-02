@@ -76,6 +76,14 @@ var blocks: Array[Rect2] = []
 ## The floor's tiles half as contrasted (the rooms made as places: their floor is
 ## the patches and the things, not the check of the tiles; the critic after 6120618).
 @export var calm_floor: bool = false
+## What the floor and the walls are (RoomLook): SURFACE_TILES the kitchens'
+## tiles; SURFACE_CONCRETE bare concrete with stains and grates (the vents'
+## chambers); SURFACE_DUCT a duct's riveted sheet steel, floor and walls (the
+## author, the polish backlog: the ventilation's rooms read as kitchens).
+const SURFACE_TILES := &"tiles"
+const SURFACE_CONCRETE := &"concrete"
+const SURFACE_DUCT := &"duct"
+@export var surface: StringName = SURFACE_TILES
 ## The ways in from the world (rules §8, A4; laid by EntryPoints): points on the
 ## inner face of a wall, and what each is (EntryPoint.KIND_*).
 @export var entry_points: PackedVector2Array = PackedVector2Array()

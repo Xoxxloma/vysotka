@@ -183,12 +183,24 @@ func test_the_obstacles_are_junk_on_a_plinth() -> bool:
 				check(holder.get_node_or_null(^"FlatWalls") != null and holder.get_node_or_null(^"FlatCuts") != null, "%s: the flats' walls and their cut" % label)
 				check(not holder.find_children("FlatFloor*", "", false, false).is_empty(), "%s: the flats' floors" % label)
 				continue
+			if layout.obstacle_kind(index) == PlaceRooms.DUCT_WALL:
+				# Task 10, the vents' net: the steel between the ducts in a cut, low.
+				for node in body.find_children("*", "MeshInstance3D", false, false):
+					check(not (node as MeshInstance3D).visible, "%s: the box is hidden" % label)
+				var sides := holder.get_node_or_null(^"DuctWall") as MeshInstance3D
+				check(sides != null and sides.material_override == RoomLook.wall_material_of(layout), "%s: the duct's riveted sheet" % label)
+				if sides != null:
+					var drawn := sides.global_transform * sides.get_aabb()
+					check_near(drawn.end.y, ObstacleLook.DUCT_CUT, "%s: cut %.1f m high" % [label, ObstacleLook.DUCT_CUT], 0.01)
+					check(rect.grow(0.01).encloses(Rect2(drawn.position.x, drawn.position.z, drawn.size.x, drawn.size.z)), "%s: as wide as its body" % label)
+				check(holder.get_node_or_null(^"Cut") != null, "%s: the dark of the cut on top" % label)
+				continue
 			if layout.obstacle_kind(index) in [RoomTemplates.PILLAR, CorridorTemplate.WALL, PlaceRooms.DUCT]:
 				# Task 3: a column of the walls' concrete, up to the ceiling (the corridor's walls too;
-				# task 6: the ducts of the ventilation).
+				# task 6: the ducts of the ventilation; task 10: the vents' net's of its steel).
 				for node in body.find_children("*", "MeshInstance3D", false, false):
 					var box := node as MeshInstance3D
-					check(box.visible and box.material_override == RoomLook.wall_material(), "%s: a column of the walls' concrete" % label)
+					check(box.visible and box.material_override == RoomLook.wall_material_of(layout), "%s: a column of the walls' concrete" % label)
 				var column := holder.get_node_or_null(^"Column") as MeshInstance3D
 				check(column != null, "%s: up to the ceiling" % label)
 				if column != null:
