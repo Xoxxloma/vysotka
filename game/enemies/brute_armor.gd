@@ -125,6 +125,7 @@ func _clank() -> void:
 	if not is_instance_valid(_word) and is_instance_valid(_brute):
 		_word = Guards.make_word(_brute, Guards.ARMOR_WORD)
 	if is_instance_valid(_word):
+		_word.text = Guards.word_for(Guards.ARMOR)
 		_word.visible = true
 	_word_left = Guards.WORD_SEC
 
@@ -132,6 +133,11 @@ func _clank() -> void:
 ## True while «БРОНЯ» stands over it.
 func is_word_shown() -> bool:
 	return is_instance_valid(_word) and _word.visible
+
+
+## The word over it now ("" when none stands).
+func word_text() -> String:
+	return _word.text if is_word_shown() else ""
 
 
 ## Breaks it by `cause`: the plates fly off, Events.guard_broken.

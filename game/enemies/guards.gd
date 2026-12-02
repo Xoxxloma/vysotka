@@ -43,6 +43,9 @@ const FIST_TAGS: Array[StringName] = [&"", Fists.FINISHER_TAG, Fists.DASH_STRIKE
 ## «НЕ ВЗЯТЬ» says a refused grab; WORD_SEC, renewed by every such blow.
 const ARMOR_WORD := "БРОНЯ"
 const SHIELD_WORD := "ЩИТ"
+## Rules §8в.16г: the first time a run, with what breaks it.
+const ARMOR_FIRST := "БРОНЯ: бей выстрелом"
+const SHIELD_FIRST := "ЩИТ: выстрел или сзади"
 const WORD_SEC := 0.6
 const WORD_COLOR := Color(0.86, 0.89, 0.93)
 const WORD_HEIGHT := 3.0
@@ -50,8 +53,27 @@ const WORD_HEIGHT := 3.0
 const FLASH_SEC := 0.12
 
 
+## The guards whose word was said whole this run (ARMOR, SHIELD).
+static var _told: Dictionary[StringName, bool] = {}
+
+
 static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
+
+
+## A new run (RunDirector.begin): the first word of each guard is the whole one again.
+static func new_run() -> void:
+	_told.clear()
+
+
+## The word over an enemy whose `guard` took a blow of the fists: the whole one
+## the first time a run (§8в.16г), the short one after.
+static func word_for(guard: StringName) -> String:
+	var first: bool = not bool(_told.get(guard, false))
+	_told[guard] = true
+	if guard == SHIELD:
+		return SHIELD_FIRST if first else SHIELD_WORD
+	return ARMOR_FIRST if first else ARMOR_WORD
 
 
 ## The word over `host` (made once, under it; shown for WORD_SEC by the caller).

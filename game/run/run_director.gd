@@ -286,6 +286,8 @@ func begin(run_seed: int, start_level: int = 0) -> void:
 	elapsed = 0.0
 	_killer = ""
 	_climb_bought.clear()
+	# Rules §8в.16г: the guards' whole words once a run.
+	Guards.new_run()
 	if _drum != null:
 		_drum.setup(run.rng(STREAM_DRUM))
 	if run.tier != null and TierPlan.tuned(&"run/start_at_boss") >= 0.5:

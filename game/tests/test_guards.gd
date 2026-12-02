@@ -37,6 +37,8 @@ func _begin(loop: bool = true) -> void:
 	Tuning.add_modifier(SOURCE, Strike.GRAB_KEY, Tuning.Op.SET, 0.0)
 	_broken = []
 	Events.guard_broken.connect(_on_broken)
+	# A new run, as RunDirector.begin: the guards' whole words once again.
+	Guards.new_run()
 
 
 func _end() -> void:
@@ -126,11 +128,16 @@ func test_the_armour_takes_the_fists_and_a_shot_breaks_it() -> bool:
 	check(armor != null and armor.is_intact(), "§8в.13 in the loop it comes armoured")
 	check_eq(armor.plates().size(), 4, "four grey plates on it")
 	check(not armor.is_word_shown(), "no word before a blow")
+	_hit(brute, 4.0, HitInfo.KIND_MELEE)
+	check_eq(armor.word_text(), "БРОНЯ: бей выстрелом", "§8в.16г the first time a run: what breaks it")
 	for tag: StringName in [&"", Fists.FINISHER_TAG, Fists.DASH_STRIKE_TAG, Strike.TAG]:
 		check_near(_hit(brute, 20.0, HitInfo.KIND_MELEE, tag), 5.0, "§8в.13 the fists x0.25: «%s»" % tag)
-	check(armor.is_word_shown(), "the eye pass: «БРОНЯ» over it after a fist")
+	check_eq(armor.word_text(), "БРОНЯ", "§8в.16г after it «БРОНЯ»")
 	await seconds(Guards.WORD_SEC + 0.1)
 	check(not armor.is_word_shown(), "for 0.6 s")
+	Guards.new_run()
+	_hit(brute, 4.0, HitInfo.KIND_MELEE)
+	check_eq(armor.word_text(), "БРОНЯ: бей выстрелом", "a new run: the whole word again")
 	check_near(_hit(brute, 20.0, HitInfo.KIND_MELEE, Enemy.WALL_TAG), 20.0, "the wall's blow is no fist")
 	check_near(_hit(brute, 20.0, HitInfo.KIND_THROW), 20.0, "a throw whole")
 	check_near(_hit(brute, 10.0, HitInfo.KIND_DRUM, &"kinetic"), 10.0, "«Кинетик»'s wave whole")
@@ -219,7 +226,9 @@ func test_the_shield_in_front() -> bool:
 	elite.hurtbox.take_hit(PlayerDamage.hit(10.0, HitInfo.KIND_MELEE, _player, Vector3.FORWARD, 12.0, Fists.FINISHER_TAG))
 	check_eq(elite.health.hp, hp, "§8в.14 a blow from the front: no damage")
 	check(elite.knockback_velocity().is_zero_approx(), "and no push")
-	check(shield.is_word_shown(), "the eye pass: «ЩИТ» over it")
+	check_eq(shield.word_text(), "ЩИТ: выстрел или сзади", "§8в.16г the first time a run: what breaks it")
+	elite.hurtbox.take_hit(PlayerDamage.hit(10.0, HitInfo.KIND_MELEE, _player, Vector3.FORWARD, 12.0))
+	check_eq(shield.word_text(), "ЩИТ", "after it «ЩИТ»")
 	elite.hurtbox.take_hit(PlayerDamage.hit(20.0, HitInfo.KIND_MELEE, _player, Vector3.FORWARD, 16.0, Strike.TAG))
 	check_eq(elite.health.hp, hp, "the strong strike neither")
 	check_near(_hit(elite, 10.0, HitInfo.KIND_AREA), 10.0, "not a blow of the fists: whole")

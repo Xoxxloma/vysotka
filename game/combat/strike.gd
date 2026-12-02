@@ -59,6 +59,8 @@ const GRAB_KEY := &"grab/enabled"
 ## What the hints of the controls call the button (controls()).
 const GRAB_HINT := "захват / бросок"
 const STRIKE_HINT := "сильный удар"
+## Rules §8в.16г (the eye pass): in the loop the button strikes and shoots.
+const LOOP_HINT := "удар и выстрел"
 ## Where the drum's controller is found (game-developer2's DrumController.GROUP;
 ## a test's stand-in joins it too, hence strike_shot is called by name).
 const DRUM_GROUP := DrumController.GROUP
@@ -84,9 +86,12 @@ static func is_on() -> bool:
 	return Tuning.f(GRAB_KEY, Grab.TUNING[GRAB_KEY]) < 0.5 or Guards.loop_on()
 
 
-## A hint of the controls as the button is now: «захват / бросок» or «сильный удар».
+## A hint of the controls as the button is now: «захват / бросок», «сильный
+## удар», or in the drum's loop «удар и выстрел» (§8в.16г).
 static func controls(text: String) -> String:
-	return text.replace(GRAB_HINT, STRIKE_HINT) if is_on() else text
+	if not is_on():
+		return text
+	return text.replace(GRAB_HINT, LOOP_HINT if Guards.loop_on() else STRIKE_HINT)
 
 
 func _ready() -> void:
