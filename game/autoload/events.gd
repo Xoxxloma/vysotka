@@ -10,6 +10,9 @@ signal player_died(hit: HitInfo)
 ## The player threw a punch (hit or miss).
 signal player_swung
 signal player_dashed
+## The dash ran its length and the hero appears where it took him (rules
+## §8г.14: the click of his appearance).
+signal player_dash_ended
 ## The strike out of a dash landed (D-038): how many enemies it damaged. The
 ## run log counts these apart from the punches.
 signal player_dash_struck(hits: int)

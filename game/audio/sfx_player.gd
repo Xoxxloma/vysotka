@@ -22,6 +22,8 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"fist_hit": ["hero", 4, AudioBuses.HERO, false, 1.0],
 	&"strike_uncharged": ["hero", 3, AudioBuses.HERO, false, 0.9],
 	&"dash": ["hero", 3, AudioBuses.HERO, false, 0.55],
+	# Rules §8г.14: the click of his appearance at the dash's end.
+	&"dash_appear": ["hero", 3, AudioBuses.HERO, false, 0.55],
 	&"hurt": ["hero", 3, AudioBuses.HERO, false, 0.9],
 	# Quieter than the rest (§13.8).
 	&"charge_tick": ["drum", 3, AudioBuses.HERO, false, 0.3],

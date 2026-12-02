@@ -40,8 +40,9 @@ func test_the_files_in_the_game_are_the_assets() -> bool:
 			var asset := _root().path_join(path.replace(SfxPlayer.DIR, "assets/audio"))
 			check(FileAccess.file_exists(asset), "and in assets: %s" % asset)
 			check_eq(FileAccess.get_sha256(ProjectSettings.globalize_path(path)), FileAccess.get_sha256(asset), "the lead: %s is the asset's copy" % path)
-	check_eq(SfxPlayer.SOUNDS.size(), 17, "§13.8 the 17 sounds of priority 1")
-	check_eq(files, 39, "in 39 files")
+	# §8г.14 (task 12): the click of the dash's end came to the 17.
+	check_eq(SfxPlayer.SOUNDS.size(), 18, "§13.8 the 18 sounds of priority 1")
+	check_eq(files, 42, "in 42 files")
 	# Every file of priority 1 in SOURCES.csv has its copy, and only those.
 	var csv := FileAccess.open(_root().path_join(SOURCES_CSV), FileAccess.READ)
 	check(csv != null, "SOURCES.csv is there")
@@ -189,6 +190,7 @@ func test_the_events_of_13_8() -> bool:
 	await fire.call(&"fist_swing", func() -> void: Events.player_swung.emit())
 	await fire.call(&"fist_swing", func() -> void: Events.player_dash_struck.emit(1))
 	await fire.call(&"dash", func() -> void: Events.player_dashed.emit())
+	await fire.call(&"dash_appear", func() -> void: Events.player_dash_ended.emit())
 	await fire.call(&"hurt", func() -> void: Events.player_hit.emit(HitInfo.make(5.0, HitInfo.KIND_MELEE)))
 	await fire.call(&"drum_ready", func() -> void: Events.drum_ready.emit())
 	await fire.call(&"shot_wave", func() -> void: Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"chain"}))

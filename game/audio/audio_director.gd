@@ -134,6 +134,7 @@ func _ready() -> void:
 	Events.player_swung.connect(_play_file.bind(&"fist_swing"))
 	Events.player_dash_struck.connect(_on_dash_struck)
 	Events.player_dashed.connect(_play_file.bind(&"dash"))
+	Events.player_dash_ended.connect(_play_file.bind(&"dash_appear"))
 	Events.player_hit.connect(_play_file.bind(&"hurt").unbind(1))
 	Events.drum_ready.connect(_play_file.bind(&"drum_ready"))
 	Events.enemy_spawning.connect(_on_enemy_spawning)

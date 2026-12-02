@@ -676,6 +676,7 @@ func _end_dash() -> void:
 	# Leave the dash at run speed: holding the direction keeps running without a hitch.
 	velocity = _dash_direction * _tuned(&"player/speed")
 	_step_out(_dash_direction)
+	Events.player_dash_ended.emit()
 
 
 ## Starts a dash along `direction` (flat) now, as a press with that walk would

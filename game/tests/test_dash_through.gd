@@ -67,6 +67,20 @@ func test_the_dash_is_three_and_a_half_metres_in_a_fifth_of_a_second() -> bool:
 	return true
 
 
+## Rules §8г.14: the end of a dash is told once (the click of his appearance).
+func test_the_end_of_a_dash_is_told_once() -> bool:
+	_arena()
+	var player := _player(START)
+	var ended: Array[int] = [0]
+	var count := func() -> void: ended[0] += 1
+	Events.player_dash_ended.connect(count)
+	check(await _dash(player, Vector3.FORWARD), "the dash ran")
+	await physics_frames(3)
+	Events.player_dash_ended.disconnect(count)
+	check_eq(ended[0], 1, "§8г.14 once, at its end")
+	return true
+
+
 func test_the_dash_goes_through_a_creep_and_a_brute() -> bool:
 	_arena()
 	for scene: PackedScene in [CREEP_SCENE, BRUTE_SCENE]:
