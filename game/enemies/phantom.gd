@@ -109,24 +109,7 @@ func _dress() -> void:
 	var look := _look()
 	if look == null or not look.has_model():
 		return
-	for node in look.model.find_children("*", "MeshInstance3D", true, false):
-		var source := node as MeshInstance3D
-		if source.mesh == null or source.has_meta(RIM_META) or source.get_parent() == null:
-			continue
-		var rim := MeshInstance3D.new()
-		rim.name = "%sPhantomRim" % source.name
-		rim.set_meta(RIM_META, true)
-		rim.mesh = source.mesh
-		rim.skin = source.skin
-		rim.layers = source.layers
-		rim.custom_aabb = source.custom_aabb
-		rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		rim.material_override = _material
-		source.get_parent().add_child(rim)
-		rim.transform = source.transform
-		var bones := source.get_node_or_null(source.skeleton)
-		rim.skeleton = rim.get_path_to(bones) if bones != null else NodePath()
-		_rims.append(rim)
+	_rims.append_array(SkinShell.over(look.model, _material, RIM_META, "PhantomRim"))
 
 
 ## No model: a shell over the capsule.
@@ -151,13 +134,7 @@ func _add_shell() -> void:
 
 ## The look of the enemy (CharacterVisual), null without one.
 func _look() -> CharacterVisual:
-	var enemy := get_parent()
-	if enemy == null:
-		return null
-	for node in enemy.find_children("*", "Node3D", true, false):
-		if node is CharacterVisual:
-			return node as CharacterVisual
-	return null
+	return SkinShell.look_of(get_parent())
 
 
 func _show(on: bool) -> void:

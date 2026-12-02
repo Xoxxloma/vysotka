@@ -10,9 +10,14 @@
 ##   (§2.15: `enemy/wall_slam_speed` times its knockback scale, 1.5 m/s) on a
 ##   push of the hero's - even when the hazard does not hurt it (§2.17).
 ##
-## Seen: grey steel plates on its chest, its belly and its shoulders, on the
-## bones of its model (no new assets; on the capsule without a model, on its
-## body); broken, they fly off and are gone.
+## Seen (rules §8г.8, till the plates' models of §8г.7): the plates of the
+## stub are hidden - «броня выглядит плохо» - and the armoured brute's body
+## shines as steel: its model drawn once more (SkinShell) in a sheen of the
+## world's grey, at its edges, on what faces up and in a glint that runs down
+## it; without a model, a shell over its capsule. A blow of the fists flashes
+## it; broken, the sheen goes out in SHEEN_FADE_SEC. The plates stay, hidden,
+## on the bones of the model (their models will take their places) and still
+## fly off when it breaks.
 class_name BruteArmor
 extends Node3D
 
@@ -38,6 +43,43 @@ const FLASH_GLOW := 3.0
 const EDGE_REACH := 0.1
 ## Frames to wait for the model's skeleton (CharacterVisual loads it).
 const MODEL_WAIT_FRAMES := 4
+## §8г.8: the stub's plates are not shown (their models will be).
+const SHOW_PLATES := false
+## The sheen: the steel's grey (no signal colour), its strength at the edges, on
+## what faces up, in the running glint; a blow of the fists makes it
+## SHEEN_FLASH times as bright for Guards.FLASH_SEC; broken, it goes out.
+const SHEEN_META := &"brute_sheen"
+const SHEEN_EDGE := 0.5
+const SHEEN_TOP := 0.1
+const SHEEN_GLINT := 0.4
+const SHEEN_FLASH := 2.0
+const SHEEN_FADE_SEC := 0.3
+## Frames to wait for the model before the capsule's shell stands in.
+const SHEEN_WAIT_FRAMES := 20
+const SHELL_GROW := 0.05
+const SHELL_HEIGHT := 2.1
+const SHELL_Y := 1.05
+const SHEEN_CODE := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled;
+uniform vec4 steel : source_color = vec4(0.64, 0.68, 0.74, 1.0);
+uniform float edge = 0.9;
+uniform float top = 0.35;
+uniform float glint = 0.6;
+uniform float power = 1.0;
+varying vec3 world_at;
+varying vec3 world_normal;
+void vertex() {
+	world_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+void fragment() {
+	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	float up = smoothstep(0.35, 0.95, world_normal.y);
+	float run = pow(max(sin(TIME * 2.2 - world_at.y * 3.0 + world_at.x * 1.5), 0.0), 14.0);
+	ALBEDO = steel.rgb * power * (rim * edge + up * top + run * glint);
+}
+"""
 ## Broken: the plates fly off this fast, up and out, and are gone in FLY_SEC.
 const FLY_SPEED := 4.0
 const FLY_UP := 3.0
@@ -54,6 +96,11 @@ var _material: StandardMaterial3D
 var _word: Label3D
 var _word_left: float = 0.0
 var _flash_left: float = 0.0
+var _sheen_material: ShaderMaterial
+var _sheen: Array[MeshInstance3D] = []
+var _sheen_waited: int = 0
+var _fade_left: float = 0.0
+static var _sheen_shader: Shader
 
 
 ## Puts the armour on `brute` (in its _ready, its Health there).
@@ -85,9 +132,19 @@ func _ready() -> void:
 		plate.mesh = box
 		plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		plate.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		plate.visible = SHOW_PLATES
+		# On the bones it is under the model: no mesh of the model's own, no sheen of it.
+		plate.set_meta(SkinShell.META, true)
 		add_child(plate)
 		plate.position = CAPSULE_AT[i]
 		_plates.append(plate)
+	_sheen_material = ShaderMaterial.new()
+	_sheen_material.shader = _shader()
+	_sheen_material.set_shader_parameter(&"steel", COLOR)
+	_sheen_material.set_shader_parameter(&"edge", SHEEN_EDGE)
+	_sheen_material.set_shader_parameter(&"top", SHEEN_TOP)
+	_sheen_material.set_shader_parameter(&"glint", SHEEN_GLINT)
+	_sheen_material.set_shader_parameter(&"power", 1.0)
 
 
 func is_intact() -> bool:
@@ -97,6 +154,23 @@ func is_intact() -> bool:
 ## The plates still on it (tests, the probe).
 func plates() -> Array[MeshInstance3D]:
 	return _plates.filter(func(plate: MeshInstance3D) -> bool: return is_instance_valid(plate))
+
+
+## The meshes of its sheen (the model's copies, or the capsule's shell).
+func sheen() -> Array[MeshInstance3D]:
+	return _sheen.filter(func(mesh: MeshInstance3D) -> bool: return is_instance_valid(mesh))
+
+
+## How bright the sheen is now: 1 as it holds, SHEEN_FLASH on a blow, 0 gone.
+func sheen_power() -> float:
+	if _sheen_material == null:
+		return 0.0
+	return float(_sheen_material.get_shader_parameter(&"power"))
+
+
+## True while the sheen shows (intact, or going out).
+func is_shining() -> bool:
+	return sheen_power() > 0.0 and sheen().any(func(mesh: MeshInstance3D) -> bool: return mesh.visible)
 
 
 ## True while the plates sit on the bones of the model.
@@ -122,6 +196,7 @@ func guard_hit(hit: HitInfo) -> bool:
 func _clank() -> void:
 	_flash_left = Guards.FLASH_SEC
 	_material.emission_energy_multiplier = FLASH_GLOW
+	_sheen_material.set_shader_parameter(&"power", SHEEN_FLASH)
 	if not is_instance_valid(_word) and is_instance_valid(_brute):
 		_word = Guards.make_word(_brute, Guards.ARMOR_WORD)
 	if is_instance_valid(_word):
@@ -146,6 +221,7 @@ func break_now(cause: StringName) -> void:
 		return
 	_intact = false
 	_fly_off()
+	_fade_left = SHEEN_FADE_SEC
 	if is_instance_valid(_word):
 		_word.visible = false
 	_word_left = 0.0
@@ -156,11 +232,24 @@ func _process(delta: float) -> void:
 	if _intact and not _on_bones and _waited < MODEL_WAIT_FRAMES:
 		_waited += 1
 		_to_bones()
+	if _intact and _sheen.is_empty() and _sheen_waited < SHEEN_WAIT_FRAMES:
+		_sheen_waited += 1
+		_dress_sheen()
+	_keep_sheen()
 	_tick_flying(delta)
 	if _flash_left > 0.0:
 		_flash_left = maxf(_flash_left - delta, 0.0)
 		if _flash_left <= 0.0:
 			_material.emission_energy_multiplier = GLOW
+			if _intact:
+				_sheen_material.set_shader_parameter(&"power", 1.0)
+	if _fade_left > 0.0:
+		_fade_left = maxf(_fade_left - delta, 0.0)
+		_sheen_material.set_shader_parameter(&"power", _fade_left / SHEEN_FADE_SEC)
+		if _fade_left <= 0.0:
+			for mesh in sheen():
+				mesh.queue_free()
+			_sheen.clear()
 	if _word_left > 0.0:
 		_word_left = maxf(_word_left - delta, 0.0)
 		if _word_left <= 0.0 and is_instance_valid(_word):
@@ -222,6 +311,43 @@ func _to_bones() -> void:
 		plate.global_basis = Basis.looking_at(forward, Vector3.UP)
 		plate.global_position = world
 	_on_bones = true
+
+
+## §8г.8: the model in steel's sheen; no model by SHEEN_WAIT_FRAMES - a shell
+## over the capsule.
+func _dress_sheen() -> void:
+	var look := SkinShell.look_of(_brute)
+	if look != null and look.has_model():
+		_sheen.append_array(SkinShell.over(look.model, _sheen_material, SHEEN_META, "Sheen"))
+	if _sheen.is_empty() and _sheen_waited >= SHEEN_WAIT_FRAMES:
+		var radius := _brute.body_radius if is_instance_valid(_brute) else 0.5
+		var capsule := CapsuleMesh.new()
+		capsule.radius = radius + SHELL_GROW
+		capsule.height = SHELL_HEIGHT
+		var shell := MeshInstance3D.new()
+		shell.name = "SheenShell"
+		shell.set_meta(SkinShell.META, true)
+		shell.set_meta(SHEEN_META, true)
+		shell.mesh = capsule
+		shell.material_override = _sheen_material
+		shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		shell.position = Vector3(0.0, SHELL_Y, 0.0)
+		add_child(shell)
+		_sheen.append(shell)
+
+
+## The toon switch (F-key) dresses every mesh of a model: the sheen keeps its own.
+func _keep_sheen() -> void:
+	for mesh in _sheen:
+		if is_instance_valid(mesh) and mesh.material_override != _sheen_material:
+			mesh.material_override = _sheen_material
+
+
+static func _shader() -> Shader:
+	if _sheen_shader == null:
+		_sheen_shader = Shader.new()
+		_sheen_shader.code = SHEEN_CODE
+	return _sheen_shader
 
 
 ## Broken: every plate leaves its bone and flies off.
