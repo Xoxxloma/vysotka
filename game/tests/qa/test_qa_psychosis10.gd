@@ -44,7 +44,7 @@ func _setup(run_seed: int, knobs: Dictionary = {}, staged: bool = true) -> void:
 	if staged:
 		await stage()
 	_centre = Vector3.INF
-	for clear: float in [4.5, 3.5, 2.5]:
+	for clear: float in [4.5, 3.5, 2.5, 2.0]:
 		_centre = _open_spot(clear)
 		if _centre.is_finite():
 			break
@@ -648,6 +648,49 @@ func test_the_bought_module_unseals_only_with_unseal_bought() -> bool:
 			await physics_frames(1)
 			check(not bool(drum.drum.sealed), "§8c.11 the first augment opens it (the wave and it are 2)")
 			check_eq(overlay.hud.shot_caption.shown_text(), "КАМОРА ВСКРЫТА", "§8b.3 «КАМОРА ВСКРЫТА»")
+		await finish()
+		_drop_test_meta()
+	return true
+
+
+## 16v (c52b3f3, 6c96df8): `meta/purchases` 2 - before the climb both things, the
+## module at `meta/module_price` 60 and the health at `meta/hp_price` 40, 100 of scrap
+## spent; a second module not; the default 1 - one thing only.
+func test_both_things_before_the_climb_with_two_purchases() -> bool:
+	if not awaits("meta/purchases", "rules 8c.16v: two purchases before the climb"):
+		return true
+	var store := global_script(&"MetaStore")
+	for purchases: float in [2.0, 1.0]:
+		# 200: after both (100) still enough for another module (60) - only the rule stops it.
+		_use_test_meta(200)
+		await start_main(10578, LOOP.merged({&"meta/shop": 1.0, &"meta/purchases": purchases, &"meta/module_price": 60.0, &"meta/hp_price": 40.0}, true))
+		no_hit_stop()
+		await physics_frames(3)
+		var scrap := int(store.call(&"scrap"))
+		check(bool(director.call(&"buy_module")), "control: a module bought")
+		await physics_frames(3)
+		if overlay.chambers.is_open():
+			await press_key(KEY_2)
+			await physics_frames(3)
+		check_eq(scrap - int(store.call(&"scrap")), 60, "§8c.16v the module for 60")
+		if purchases > 1.5:
+			# A purchase left and the scrap for it: a second module still not - each thing once.
+			check(not bool(director.call(&"buy_module")), "§8c.16v each thing once: no second module")
+			await physics_frames(3)
+			if overlay.chambers.is_open():
+				await press_key(KEY_3)
+				await physics_frames(3)
+			check_eq(scrap - int(store.call(&"scrap")), 60, "§8c.16v nothing spent on a second module")
+		# The bought health is an ADD on `player/max_hp`, which this suite SETs: the
+		# answer and the scrap spent show the purchase.
+		var second: bool = director.call(&"buy_hp")
+		await physics_frames(3)
+		if purchases > 1.5:
+			check(second, "§8c.16v meta/purchases 2: the health too")
+			check_eq(scrap - int(store.call(&"scrap")), 100, "§8c.16v the health for 40: 100 spent")
+		else:
+			check(not second, "§8a.14a meta/purchases 1: one thing only")
+			check_eq(scrap - int(store.call(&"scrap")), 60, "§8a.14a nothing more spent")
 		await finish()
 		_drop_test_meta()
 	return true

@@ -55,7 +55,7 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	no_hit_stop()
 	await stage()
 	_centre = Vector3.INF
-	for clear: float in [4.5, 3.5, 2.5]:
+	for clear: float in [4.5, 3.5, 2.5, 2.0]:
 		_centre = _open_spot(clear)
 		if _centre.is_finite():
 			break

@@ -396,10 +396,14 @@ func test_the_record_says_what_broke_the_armour() -> bool:
 	if not awaits("brute/armor_fist_scale", "rules 8c.17: what broke the armour"):
 		return true
 	await _setup(10306, {&"run/rewards": 1.0, &"run/structure": 1.0})
+	# The narrow rooms of the vent (game-developer2's vent_ducts, chambers of 6 x 6)
+	# have no 3.5 m round a spot: the brute stands within what is clear.
 	var spot := Vector3.INF
-	for clear: float in [4.5, 3.5]:
-		spot = _open_spot(clear)
+	var clear := 0.0
+	for room: float in [4.5, 3.5, 2.5, 2.0]:
+		spot = _open_spot(room)
 		if spot.is_finite():
+			clear = room
 			break
 	check(spot.is_finite(), "control: open floor in the tier's room")
 	if not spot.is_finite():
@@ -408,7 +412,8 @@ func test_the_record_says_what_broke_the_armour() -> bool:
 	place_player(spot)
 	aim(Vector3.RIGHT)
 	await physics_frames(2)
-	var brute := await _enemy(&"brute", spot + Vector3.RIGHT * 3.5)
+	# Within the wave's 5 m, inside the clear circle (its body 0.6 m).
+	var brute := await _enemy(&"brute", spot + Vector3.RIGHT * minf(3.5, clear - 0.6))
 	if not drum.is_ready():
 		drum.advance(drum.cooldown_left() + 0.001)
 	await tap(&"grab")
