@@ -20,12 +20,17 @@ const SEGMENTS := 12
 ## An enemy this near beyond the two bodies hits it (as at the concierge's).
 const KNOCK_REACH := 0.3
 const FADE_SEC := 0.3
+## A fist on the band: it flashes this opaque for Guards.FLASH_SEC.
+const CLANK_ALPHA := 0.6
 
 var _enemy: Enemy
 var _intact: bool = true
 var _band: MeshInstance3D
 var _material: StandardMaterial3D
 var _fade_left: float = 0.0
+var _clank_left: float = 0.0
+var _word: Label3D
+var _word_left: float = 0.0
 
 
 ## Puts a shield on `enemy` (in its _ready, its Health there).
@@ -82,9 +87,26 @@ func guard_hit(hit: HitInfo) -> bool:
 	if not Guards.is_fist(hit):
 		return true
 	if covers(_from(hit)):
+		_clank()
 		return false
 	break_now(Guards.CAUSE_BEHIND)
 	return true
+
+
+## A blow of the fists taken: the band flashes, «ЩИТ» over it (the eye pass of task 10).
+func _clank() -> void:
+	_clank_left = Guards.FLASH_SEC
+	_material.albedo_color.a = CLANK_ALPHA
+	if not is_instance_valid(_word) and is_instance_valid(_enemy):
+		_word = Guards.make_word(_enemy, Guards.SHIELD_WORD)
+	if is_instance_valid(_word):
+		_word.visible = true
+	_word_left = Guards.WORD_SEC
+
+
+## True while «ЩИТ» stands over it.
+func is_word_shown() -> bool:
+	return is_instance_valid(_word) and _word.visible
 
 
 ## Breaks it by `cause`: the band fades, Events.guard_broken.
@@ -93,6 +115,9 @@ func break_now(cause: StringName) -> void:
 		return
 	_intact = false
 	_fade_left = FADE_SEC
+	if is_instance_valid(_word):
+		_word.visible = false
+	_word_left = 0.0
 	Events.guard_broken.emit(_enemy, Guards.SHIELD, cause)
 
 
@@ -102,6 +127,14 @@ func _physics_process(_delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if _word_left > 0.0:
+		_word_left = maxf(_word_left - delta, 0.0)
+		if (_word_left <= 0.0 or not _intact) and is_instance_valid(_word):
+			_word.visible = false
+	if _clank_left > 0.0 and _intact:
+		_clank_left = maxf(_clank_left - delta, 0.0)
+		if _clank_left <= 0.0:
+			_material.albedo_color.a = Boss.SHIELD_ALPHA
 	if _fade_left <= 0.0:
 		return
 	_fade_left = maxf(_fade_left - delta, 0.0)

@@ -32,6 +32,8 @@ const CAPSULE_AT: Array[Vector3] = [Vector3(0.0, 1.35, -0.42), Vector3(0.0, 0.95
 ## (the probe at 1600 x 900).
 const COLOR := Color(0.64, 0.68, 0.74)
 const GLOW := 0.45
+## A fist on the plates: they flash this bright for Guards.FLASH_SEC.
+const FLASH_GLOW := 3.0
 ## The edge or a pit is touched by the point of the body this far past it along the push.
 const EDGE_REACH := 0.1
 ## Frames to wait for the model's skeleton (CharacterVisual loads it).
@@ -49,6 +51,9 @@ var _flying: Array[Dictionary] = []
 var _waited: int = 0
 var _on_bones: bool = false
 var _material: StandardMaterial3D
+var _word: Label3D
+var _word_left: float = 0.0
+var _flash_left: float = 0.0
 
 
 ## Puts the armour on `brute` (in its _ready, its Health there).
@@ -109,7 +114,24 @@ func guard_hit(hit: HitInfo) -> bool:
 		return true
 	if Guards.is_fist(hit):
 		hit.amount *= maxf(Guards.tuned(&"brute/armor_fist_scale"), 0.0)
+		_clank()
 	return true
+
+
+## A blow of the fists on the armour: the plates flash, «БРОНЯ» over it (the eye pass of task 10).
+func _clank() -> void:
+	_flash_left = Guards.FLASH_SEC
+	_material.emission_energy_multiplier = FLASH_GLOW
+	if not is_instance_valid(_word) and is_instance_valid(_brute):
+		_word = Guards.make_word(_brute, Guards.ARMOR_WORD)
+	if is_instance_valid(_word):
+		_word.visible = true
+	_word_left = Guards.WORD_SEC
+
+
+## True while «БРОНЯ» stands over it.
+func is_word_shown() -> bool:
+	return is_instance_valid(_word) and _word.visible
 
 
 ## Breaks it by `cause`: the plates fly off, Events.guard_broken.
@@ -118,6 +140,9 @@ func break_now(cause: StringName) -> void:
 		return
 	_intact = false
 	_fly_off()
+	if is_instance_valid(_word):
+		_word.visible = false
+	_word_left = 0.0
 	Events.guard_broken.emit(_brute, Guards.ARMOR, cause)
 
 
@@ -126,6 +151,14 @@ func _process(delta: float) -> void:
 		_waited += 1
 		_to_bones()
 	_tick_flying(delta)
+	if _flash_left > 0.0:
+		_flash_left = maxf(_flash_left - delta, 0.0)
+		if _flash_left <= 0.0:
+			_material.emission_energy_multiplier = GLOW
+	if _word_left > 0.0:
+		_word_left = maxf(_word_left - delta, 0.0)
+		if _word_left <= 0.0 and is_instance_valid(_word):
+			_word.visible = false
 
 
 func _physics_process(_delta: float) -> void:

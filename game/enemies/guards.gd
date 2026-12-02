@@ -38,8 +38,39 @@ const CAUSE_KNOCKED := &"knocked"
 const FIST_TAGS: Array[StringName] = [&"", Fists.FINISHER_TAG, Fists.DASH_STRIKE_TAG, Strike.TAG]
 
 
+## The eye pass of task 10 (the lead): a blow of the fists a guard took says so
+## above the enemy - «БРОНЯ», «ЩИТ» - in steel white (no signal colour), as
+## «НЕ ВЗЯТЬ» says a refused grab; WORD_SEC, renewed by every such blow.
+const ARMOR_WORD := "БРОНЯ"
+const SHIELD_WORD := "ЩИТ"
+const WORD_SEC := 0.6
+const WORD_COLOR := Color(0.86, 0.89, 0.93)
+const WORD_HEIGHT := 3.0
+## The flash of the guard itself on such a blow.
+const FLASH_SEC := 0.12
+
+
 static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
+
+
+## The word over `host` (made once, under it; shown for WORD_SEC by the caller).
+static func make_word(host: Node3D, text: String) -> Label3D:
+	var label := Label3D.new()
+	label.name = "GuardWord"
+	label.text = text
+	label.font_size = 56
+	label.outline_size = 16
+	label.pixel_size = 0.008
+	label.modulate = WORD_COLOR
+	label.outline_modulate = Color.BLACK
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.position = Vector3(0.0, WORD_HEIGHT, 0.0)
+	label.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	label.visible = false
+	host.add_child(label)
+	return label
 
 
 static func register() -> void:
