@@ -49,7 +49,14 @@ func test_every_room_has_mounts_on_the_walls_seen() -> bool:
 			check(SIDES.has(mount["side"]), "%s: a mount on a wall seen: %s" % [layout.id, mount["side"]])
 			check(float(mount["width"]) >= RoomMounts.MIN_WIDTH, "%s: a run of %.2f m" % [layout.id, mount["width"]])
 			check(float(mount["top"]) > 0.0 and float(mount["depth"]) >= 0.0, "%s: its top and depth" % layout.id)
-			check_eq(mount["over"], &"", "%s: no assembly before it yet" % layout.id)
+			# Task 13: what stands at its wall - an assembly of the room's by a
+			# wall facing as the mount ("over"), how high things there are drawn.
+			var over: StringName = mount["over"]
+			if over != &"":
+				check(layout.assemblies.any(func(row: Dictionary) -> bool:
+					return row["name"] == over and (layout.places[int(row["place"])]["wall"] as Vector2).is_equal_approx(mount["inward"])), "%s: %s by the mount's wall" % [layout.id, over])
+				check(float(mount["above"]) > 0.0, "%s: %s drawn under the mount" % [layout.id, over])
+			check(float(mount.get("above", -1.0)) >= 0.0, "%s: says how high what stands under it is" % layout.id)
 			var yields := int(mount.get("yields", -2))
 			check(yields >= -1, "%s: says the tube it yields (-1 none)" % layout.id)
 			if yields >= 0:

@@ -6,13 +6,29 @@
 extends TestCase
 
 const OPEN_RADIUS := 3.0
+## The open middle beside the large island (R-75: the kitchen's is north of it):
+## a point this near the room's middle free OPEN_RADIUS round.
+const OPEN_NEAR := 2.0
+## Task 13 (§8д.5): the landmarks the templates keep - the hall's stage, the
+## gallery's scaffolding; the kitchen's stoves and barricade went to its
+## assemblies (an assembly of the kitchen's own theme, R-75).
 const LANDMARKS: Dictionary[StringName, String] = {
-	&"kitchen_v2": "barricade", &"pillar_hall_v2": "chandelier_fallen", &"gallery_v2": "scaffold",
+	&"kitchen_v2": "kit:kitchen_", &"pillar_hall_v2": "kit:stage", &"gallery_v2": "scaffold",
 }
 
 
 static func _hazards(layout: RoomLayout) -> int:
 	return layout.panels.size() + layout.pipes.size() + layout.hatches.size() + layout.barrels.size() + layout.drops.size()
+
+
+## A point within OPEN_NEAR of the middle with OPEN_RADIUS free round it.
+static func _open_middle(layout: RoomLayout) -> bool:
+	for x in range(-4, 5):
+		for y in range(-4, 5):
+			var at := Vector2(x, y) * 0.5
+			if at.length() <= OPEN_NEAR and layout.is_free(at, OPEN_RADIUS):
+				return true
+	return false
 
 
 static func _gap_narrow(layout: RoomLayout) -> bool:
@@ -46,7 +62,7 @@ func test_each_place_is_a_fight_room_as_the_rules_ask() -> bool:
 			check(layout.obstacles.size() >= 3, "%s: covers: %d" % [label, layout.obstacles.size()])
 			check(_gap_narrow(layout), "%s: a narrow way" % label)
 			check(layout.entry_points.size() >= 3, "%s: 3 ways in or more: %d" % [label, layout.entry_points.size()])
-			check(layout.is_free(Vector2.ZERO, OPEN_RADIUS), "%s: an open middle for dodging" % label)
+			check(_open_middle(layout), "%s: an open middle for dodging" % label)
 			check(layout.has_shaft(), "%s: the lift shaft" % label)
 			# §8г.3: no patches under the islands; the litter and the stains stay.
 			check(layout.floor_patches.is_empty() and not layout.decals.is_empty(), "%s: §8г.3 no patches, the floor's litter" % label)
@@ -69,11 +85,10 @@ func test_the_kitchen_the_hall_and_the_gallery_have_their_own_things() -> bool:
 	var kitchen := RoomTemplates.make(PlaceRooms.KITCHEN, false)
 	check(kitchen.entry_kinds.has(EntryPoint.KIND_BREACH), "the kitchen: the breach into the room next door")
 	check_eq(kitchen.gas.size(), 2, "its gas cylinders by the walls")
-	var stoves := 0
-	for kind in kitchen.obstacle_kinds:
-		if String(kind).contains("stove_gas") or String(kind).contains("family_corner"):
-			stoves += 1
-	check(stoves >= 4, "its stoves along the walls: %d" % stoves)
+	# Task 13 (R-75): its stoves are an assembly of its own theme, on any seed.
+	for seed in 6:
+		var dressed := RoomTemplates.make(PlaceRooms.KITCHEN, seed % 2 == 1, null, seed)
+		check(dressed.assemblies.any(func(row: Dictionary) -> bool: return row["theme"] == Assemblies.KITCHEN), "seed %d: an assembly of the kitchen: %s" % [seed, dressed.assemblies.map(func(row: Dictionary) -> StringName: return row["name"])])
 	# Rules §8г.6: no washing on lines in any room, plain or mirrored.
 	for id in RoomTemplates.IDS:
 		for mirrored: bool in [false, true]:

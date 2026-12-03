@@ -1,6 +1,7 @@
 # Runs every res://tests/**/test_*.gd that extends TestCase.
 #   godot --headless --path game --fixed-fps 60 --script res://tests/test_runner.gd
-# Optional filter: append `-- <substring>` to run only matching files.
+# Optional filter: append `-- <substring>` to run only matching files; several,
+# comma-separated (`-- test_islands,test_vent_`), run the files matching any.
 # Exit code: 0 all passed, 1 anything failed or no tests found.
 extends SceneTree
 
@@ -17,9 +18,10 @@ func _initialize() -> void:
 	var user_args := OS.get_cmdline_user_args()
 	if not user_args.is_empty():
 		filter = user_args[0]
+	var wanted := filter.split(",", false)
 	var files := PackedStringArray()
 	for path in _test_files(TEST_DIR):
-		if filter == "" or path.contains(filter):
+		if wanted.is_empty() or Array(wanted).any(func(part: String) -> bool: return path.contains(part.strip_edges())):
 			files.append(path)
 	files.sort()
 	# The gate compares this number with passed + failed, so a run that ends early

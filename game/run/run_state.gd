@@ -20,6 +20,8 @@ var rests_taken: int = 0
 var tier: TierPlan
 var path: StringName = &""
 var tier_used: Dictionary = {}
+## Task 13 (§8д.4, R-68): the assemblies the run's rooms were set with so far.
+var assembly_picks: AssemblyPicks = AssemblyPicks.new()
 var elite_rooms: int = 0
 var fight_rooms: int = 0
 ## The run's rewards that last (rules §8а.9): the fists' bonus and the cut of the

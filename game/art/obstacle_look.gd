@@ -115,6 +115,30 @@ static func available_props() -> PackedStringArray:
 	return out
 
 
+## Task 13 (§8д.1-2): an assembly's lamp - a lamp of the room's (PlaceLook)
+## this strong, this wide.
+const ASSEMBLY_LAMP_ENERGY := 6.0
+const ASSEMBLY_LAMP_ANGLE := 50.0
+
+
+## The row of layout.assemblies whose obstacle is the `index`-th; {} for none.
+static func _assembly_at(layout: RoomLayout, index: int) -> Dictionary:
+	for row: Dictionary in layout.assemblies:
+		if int(row.get("obstacle", -1)) == index:
+			return row
+	return {}
+
+
+## The lamps of assembly `kit` (Kit.lamps_now, in its space as it stands)
+## hung under `holder` where they are in the room.
+static func _assembly_lamps(holder: Node3D, kit: Kit) -> int:
+	var placed := 0
+	for point in kit.lamps_now():
+		var at := kit.transform * point
+		placed += PlaceLook._lamp(holder, {"at": Vector2(at.x, at.z), "height": at.y, "energy": ASSEMBLY_LAMP_ENERGY, "angle": ASSEMBLY_LAMP_ANGLE})
+	return placed
+
+
 ## Dresses every obstacle of `layout` in `geometry` (the room's, with its
 ## Obstacle<i> bodies) under `look`. Returns how many props were placed; 0 and
 ## nothing changed without the models.
@@ -134,14 +158,20 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 		var kind := layout.obstacle_kind(index)
 		if String(kind).begins_with(KIT_PREFIX):
 			# Task 5: a kit of things (Kit), turned as the room says, by its own seed.
+			# Task 13 (§8д.3): an assembly the room was set with in its variant,
+			# named Assembly_<name>, its lamps lit.
 			for node in body.find_children("*", "MeshInstance3D", false, false):
 				(node as MeshInstance3D).visible = false
-			var kit := Kit.make(String(kind).trim_prefix(KIT_PREFIX), hash([SEED, index, rect]), layout.obstacle_scale(index))
+			var assembly := _assembly_at(layout, index)
+			var kit := Kit.make(String(kind).trim_prefix(KIT_PREFIX), hash([SEED, index, rect]), layout.obstacle_scale(index), int(assembly.get("variant", Kit.VARIANT_PLAIN)))
 			if kit != null:
 				kit.position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
 				kit.rotation.y = deg_to_rad(-layout.obstacle_yaw(index))
 				holder.add_child(kit)
 				placed += 1
+				if not assembly.is_empty():
+					kit.name = Assemblies.NODE_PREFIX + String(assembly["name"])
+					placed += _assembly_lamps(holder, kit)
 			continue
 		if String(kind).begins_with(THINGS_PREFIX) or kind == PlaceRooms.SCAFFOLD:
 			# Task 4: the obstacle is a thing of the place (or the scaffolding), no plinth.

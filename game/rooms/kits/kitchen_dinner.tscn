@@ -6,7 +6,7 @@
 [node name="KitchenDinner" type="Node3D"]
 script = ExtResource("1_kit")
 block = Vector2(2.4, 2.2)
-break_class = &"bearing"
+break_class = &"cover"
 spill = "puddle"
 spill_size = 2.4
 theme = &"kitchen"

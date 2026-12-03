@@ -13,9 +13,10 @@
 ## "inward" the normal into the room, "side" &"north" / &"east" / &"west" (the
 ## wall it is on, as the room's walls are named), "width" the run's length,
 ## "top" how high its wall goes (a room's 3 m, a mass's cut), "depth" the free
-## floor before it, "over" the assembly standing at it (&"" for none; the
-## generator says it), "yields" the room's cold tube it takes the place of
-## (an index of RoomLook.tube_places(); -1 none).
+## floor before it, "over" the assembly standing at it (&"" for none),
+## "above" how high what stands against the wall under it is drawn (0 none:
+## the neon hangs over it), "yields" the room's cold tube it takes the place
+## of (an index of RoomLook.tube_places(); -1 none).
 ##
 ## R-69 (the lead on the crowded north walls of the corridors): a mount keeps
 ## clear of the room's cold tubes, but one of the north wall's may yield to a
@@ -77,7 +78,40 @@ static func of(layout: RoomLayout) -> Array[Dictionary]:
 			for run in _runs(layout, line, eyes, index):
 				if run.x <= t and t <= run.y:
 					out.append(_mount(layout, line, run, index))
+	_over(layout, out)
 	return out
+
+
+## Task 13 (§8д.10, §8г.20): each mount says what stands at its wall before it -
+## "over": the assembly of layout.assemblies by a wall whose back is on the
+## mount's line and overlaps it most (&"" none; the Housekeeper's corner hangs
+## over the pump room); "above": how high the tallest thing against the wall
+## under it is drawn (0 for none) - the neon hangs over it, not in it.
+static func _over(layout: RoomLayout, mounts: Array[Dictionary]) -> void:
+	for mount in mounts:
+		var inward: Vector2 = mount["inward"]
+		var along := Vector2(inward.y, -inward.x).abs()
+		var at: Vector2 = mount["at"]
+		var half := float(mount["width"]) * 0.5
+		var best := 0.0
+		var above := 0.0
+		for index in layout.obstacles.size():
+			var rect := layout.obstacles[index]
+			# Its back: the side of it towards the wall.
+			var back := rect.get_center() - inward * rect.size.dot(inward.abs()) * 0.5
+			if absf((back - at).dot(inward)) > ON_LINE:
+				continue
+			var centre := (rect.get_center() - at).dot(along)
+			var extent := rect.size.dot(along) * 0.5
+			var overlap := minf(centre + extent, half) - maxf(centre - extent, -half)
+			if overlap <= 0.0 or WALLS_OF.has(layout.obstacle_kind(index)):
+				continue
+			above = maxf(above, height_of(layout, index))
+			for row: Dictionary in layout.assemblies:
+				if int(row["obstacle"]) == index and (layout.places[int(row["place"])]["wall"] as Vector2).is_equal_approx(inward) and overlap > best:
+					best = overlap
+					mount["over"] = row["name"]
+		mount["above"] = above
 
 
 ## The free runs of `line` seen from the camera, MIN_WIDTH long or more, the
@@ -100,7 +134,7 @@ static func _mount(layout: RoomLayout, line: Dictionary, run: Vector2, yields: i
 	var inward: Vector2 = line["inward"]
 	return {
 		"at": at, "inward": inward, "side": line["side"], "width": run.y - run.x,
-		"top": line["top"], "depth": _depth(layout, at, along, inward, line.get("source", -1)), "over": &"",
+		"top": line["top"], "depth": _depth(layout, at, along, inward, line.get("source", -1)), "over": &"", "above": 0.0,
 		"yields": yields,
 	}
 
@@ -169,7 +203,11 @@ static func _cuts(layout: RoomLayout, line: Dictionary, spare: int = -1) -> Arra
 	for index in layout.obstacles.size():
 		if index == int(line.get("source", -1)):
 			continue
-		if WALLS_OF.has(layout.obstacle_kind(index)) or height_of(layout, index) >= HIDES:
+		# (An assembly's height is the eyes' to judge (R-64): over the pump room
+		# the wall is seen, behind a barricade's wardrobe it is not; the mount
+		# says how high it stands, "above".)
+		var assembly := String(layout.obstacle_kind(index)).begins_with(Assemblies.PREFIX) and Assemblies.NAMES.has(String(layout.obstacle_kind(index)).trim_prefix(Assemblies.PREFIX))
+		if WALLS_OF.has(layout.obstacle_kind(index)) or (height_of(layout, index) >= HIDES and not assembly):
 			rects.append(layout.obstacles[index])
 	for rect in rects:
 		var span := _span(line, rect)

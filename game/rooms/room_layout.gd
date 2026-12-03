@@ -104,6 +104,16 @@ const EXIT_GRATE := &"grate"
 ## Task 13 (§8д.5): the themes of the place (Assemblies.THEMES) its assemblies
 ## and neon are chosen by; empty for a room with none (the rest, the boss's).
 @export var themes: Array[StringName] = []
+## Task 13 (§8д.3, R-68): the places of its assemblies the template keeps -
+## {rect, size (Kit.SIZE_*), wall (the inward normal of the wall it stands
+## against, ZERO in the middle)} - and what was set into them (Assemblies.dress):
+## {name, variant, place, rect, theme, yaw, obstacle}.
+@export var places: Array[Dictionary] = []
+@export var assemblies: Array[Dictionary] = []
+## R-75: where a heap of junk of the template's (kit "junk", a cover that
+## breaks) may stand - {at, yaw} - set only when the assemblies hold fewer
+## than Assemblies.MIN_BREAKING of them.
+@export var spare_junk: Array[Dictionary] = []
 ## Task 13 (§8д.12, §8д.17): the free runs of its walls the neon and the
 ## hologram hang at (RoomMounts: at, inward, side, width, top, depth, over,
 ## yields).

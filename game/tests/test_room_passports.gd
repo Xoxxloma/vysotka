@@ -6,9 +6,26 @@
 extends TestCase
 
 
-## What of `layout` falls outside `passport`, as lines ("" when nothing).
+## Task 13 (R-68 п. 27): the assemblies a place may be set with - of its
+## passport's themes and its "also".
+static func assemblies_of(passport: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	for theme: StringName in passport.get("themes", []):
+		out.append_array(Assemblies.of_theme(theme))
+	for name: String in passport.get("also", []):
+		if not out.has(name):
+			out.append(name)
+	return out
+
+
+## What of `layout` falls outside `passport`, as lines ("" when nothing). An
+## obstacle of an assembly of the place's themes (Assemblies.PREFIX + its
+## name) is the place's own.
 static func strangers(layout: RoomLayout, passport: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
+	var assemblies := assemblies_of(passport)
+	var of_assembly := func(kind: StringName) -> bool:
+		return String(kind).begins_with(Assemblies.PREFIX) and assemblies.has(String(kind).trim_prefix(Assemblies.PREFIX))
 	if not (passport["surfaces"] as Array).has(layout.surface):
 		out.append("floor %s" % layout.surface)
 	for patch in layout.floor_patches:
@@ -20,7 +37,7 @@ static func strangers(layout: RoomLayout, passport: Dictionary) -> PackedStringA
 		if not (passport["ways"] as Array).has(kind):
 			out.append("way in %s" % kind)
 	for kind in layout.obstacle_kinds:
-		if not (passport["obstacles"] as Array).has(kind):
+		if not (passport["obstacles"] as Array).has(kind) and not of_assembly.call(kind):
 			out.append("obstacle %s" % kind)
 	for item in layout.decor:
 		var kind := String(item.get("kind", ""))
@@ -31,7 +48,7 @@ static func strangers(layout: RoomLayout, passport: Dictionary) -> PackedStringA
 		if kind == "model" and not (passport["models"] as Array).has(String(item.get("model", ""))):
 			out.append("model %s" % item.get("model", ""))
 	for kind in layout.obstacle_kinds:
-		if String(kind).begins_with(PlaceRooms.KIT_PREFIX) and not (passport["kits"] as Array).has(String(kind).trim_prefix(PlaceRooms.KIT_PREFIX)):
+		if String(kind).begins_with(PlaceRooms.KIT_PREFIX) and not (passport["kits"] as Array).has(String(kind).trim_prefix(PlaceRooms.KIT_PREFIX)) and not of_assembly.call(kind):
 			out.append("kit %s" % kind)
 	var hazards := {"panels": layout.panels.size(), "pipes": layout.pipes.size(), "hatches": layout.hatches.size(), "barrels": layout.barrels.size()}
 	for list: String in hazards:

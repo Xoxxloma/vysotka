@@ -55,14 +55,14 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"decals": ["puddle", "debris"],
 	},
 	# The chamber of the floor's ducts: bare concrete, the ducts, the frame's
-	# columns; the guides' camp (the chair, junk, a mattress, crates, a sack).
+	# columns; the guides' camp an assembly (vent_guides_camp), their junk.
 	VENT_BOX: {
 		"themes": [Assemblies.VENT], "also": ["junk_crates", "junk_wrecks"],
 		"surfaces": [RoomLayout.SURFACE_CONCRETE], "patches": [],
 		"exits": RoomLayout.EXIT_GRATE, "railings": false, "ways": [EntryPoint.KIND_VENT, EntryPoint.KIND_BREACH],
-		"obstacles": [DUCT, RoomTemplates.PILLAR, &"kit:dive_seat", &"kit:junk"],
-		"kits": ["dive_seat", "junk", "electrical", "upravdom_eye", "wall_cables"],
-		"models": ["mattress", "crate_scrap", "sack"],
+		"obstacles": [DUCT, RoomTemplates.PILLAR, &"kit:junk"],
+		"kits": ["junk", "electrical", "upravdom_eye", "wall_cables"],
+		"models": [],
 		"hazards": ["panels", "barrels"],
 		"decor": ["kit", "model", "lamp"],
 		"decals": ["puddle", "debris"],
@@ -85,8 +85,8 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"themes": [Assemblies.KITCHEN, Assemblies.FLATS, Assemblies.COMMON],
 		"surfaces": [RoomLayout.SURFACE_TILES], "patches": [],
 		"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT, EntryPoint.KIND_BREACH],
-		"obstacles": [RoomTemplates.PILLAR, &"kit:family_corner", &"kit:family_corner_tv", &"kit:sink", &"kit:stove_island", &"kit:dining_table", &"kit:barricade", &"kit:junk"],
-		"kits": ["barricade", "dining_table", "edge_debris", "family_corner", "family_corner_tv", "junk", "sink", "stove_island", "upravdom_eye", "upravdom_terminal", "wall_kitchen", "wall_pipes"],
+		"obstacles": [RoomTemplates.PILLAR],
+		"kits": ["edge_debris", "upravdom_eye", "upravdom_terminal", "wall_kitchen", "wall_pipes"],
 		"models": ["rubble_pile"],
 		"hazards": ["panels", "pipes", "barrels"],
 		"decor": ["kit", "model", "lamp", "sign", "poster"],
@@ -96,19 +96,19 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"themes": [Assemblies.FLATS, Assemblies.COMMON],
 		"surfaces": [RoomLayout.SURFACE_TILES], "patches": [],
 		"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT, EntryPoint.KIND_FRONT],
-		"obstacles": [RoomTemplates.PILLAR, &"props:chandelier_fallen", &"kit:stage", &"kit:chair_row", &"kit:junk", &"kit:dive_seat"],
-		"kits": ["chair_row", "dive_seat", "electrical", "junk", "scattered_chairs", "shards", "stage", "upravdom_eye", "upravdom_terminal", "wall_portraits", "wall_stand"],
+		"obstacles": [RoomTemplates.PILLAR, &"kit:stage", &"kit:chair_row"],
+		"kits": ["chair_row", "electrical", "stage", "upravdom_eye", "upravdom_terminal", "wall_portraits", "wall_stand"],
 		"models": [],
 		"hazards": ["panels", "pipes", "barrels"],
-		"decor": ["kit", "lamp", "windows", "glint", "sign", "poster"],
+		"decor": ["kit", "lamp", "windows", "sign", "poster"],
 		"decals": ["debris", "puddle", "folders", "newspapers"],
 	},
 	GALLERY: {
 		"themes": [Assemblies.HALL, Assemblies.COMMON], "also": STAIRS_ALSO,
 		"surfaces": [RoomLayout.SURFACE_TILES], "patches": [],
 		"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT, EntryPoint.KIND_CHUTE],
-		"obstacles": [SCAFFOLD, &"kit:construction", &"kit:junk"],
-		"kits": ["construction", "edge_debris", "junk", "pit_rebar", "upravdom_eye", "wall_notice", "wall_pipes", "wall_cables"],
+		"obstacles": [SCAFFOLD],
+		"kits": ["edge_debris", "pit_rebar", "upravdom_eye", "wall_notice", "wall_pipes", "wall_cables"],
 		"models": [],
 		"hazards": ["panels"],
 		"decor": ["kit", "lamp", "railing", "outside_light", "sign"],
@@ -118,7 +118,7 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"themes": [Assemblies.HALL, Assemblies.COMMON], "also": STAIRS_ALSO,
 		"surfaces": [RoomLayout.SURFACE_TILES], "patches": [],
 		"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT],
-		"obstacles": [WALL, RoomTemplates.PILLAR, &"props:fridge_old", &"kit:collapse", &"kit:junk"],
+		"obstacles": [WALL, RoomTemplates.PILLAR, &"kit:collapse", &"kit:junk"],
 		"kits": ["collapse", "electrical", "fled", "junk", "threshold", "upravdom_eye", "upravdom_terminal", "wall_notice", "wall_pipes", "wall_stand"],
 		"models": [],
 		"hazards": ["panels", "pipes", "barrels"],
@@ -129,8 +129,8 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"themes": [Assemblies.KITCHEN, Assemblies.HALL, Assemblies.COMMON],
 		"surfaces": [RoomLayout.SURFACE_TILES], "patches": [],
 		"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT, EntryPoint.KIND_CHUTE],
-		"obstacles": [WALL, RoomTemplates.PILLAR, &"kit:family_corner", &"kit:sink", &"kit:stove_island", &"kit:junk"],
-		"kits": ["electrical", "family_corner", "hangers", "junk", "sink", "stove_island", "threshold", "upravdom_terminal", "wall_kitchen", "wall_neon"],
+		"obstacles": [WALL, RoomTemplates.PILLAR, &"kit:junk"],
+		"kits": ["electrical", "hangers", "junk", "threshold", "upravdom_terminal", "wall_kitchen", "wall_neon"],
 		"models": [],
 		"hazards": ["panels", "pipes", "barrels"],
 		"decor": ["kit", "lamp", "sign"],
@@ -140,12 +140,27 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"themes": [Assemblies.HALL, Assemblies.COMMON], "also": STAIRS_ALSO,
 		"surfaces": [RoomLayout.SURFACE_TILES], "patches": [],
 		"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT],
-		"obstacles": [WALL, RoomTemplates.PILLAR, &"kit:junk", &"kit:construction", &"kit:dive_seat"],
-		"kits": ["construction", "dive_seat", "edge_debris", "electrical", "junk", "threshold", "upravdom_eye", "upravdom_terminal", "wall_notice", "wall_pipes", "wall_stand"],
+		"obstacles": [WALL, RoomTemplates.PILLAR, &"kit:junk"],
+		"kits": ["edge_debris", "electrical", "junk", "threshold", "upravdom_eye", "upravdom_terminal", "wall_notice", "wall_pipes", "wall_stand"],
 		"models": [],
 		"hazards": ["panels", "barrels"],
 		"decor": ["kit", "lamp", "railing", "sign"],
 		"decals": ["debris", "newspapers", "puddle"],
+	},
+	# R-73: the rest room (the old template "hall"): its piles are assemblies
+	# of the flats and the common ones; the surroundings and the ways in laid
+	# by the room's seed (EnvTargets, EntryPoints), as before.
+	RoomTemplates.TIER_REST: {
+		"themes": RoomTemplates.REST_THEMES,
+		"surfaces": [RoomLayout.SURFACE_TILES], "patches": [],
+		"exits": RoomLayout.EXIT_DOOR,
+		"ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT, EntryPoint.KIND_FRONT, EntryPoint.KIND_CHUTE, EntryPoint.KIND_BREACH],
+		"obstacles": [],
+		"kits": [],
+		"models": [],
+		"hazards": ["panels", "pipes", "hatches", "barrels"],
+		"decor": [],
+		"decals": [],
 	},
 }
 const IDS: Array[StringName] = [KITCHEN, HALL, GALLERY, CORRIDOR_L, CORRIDOR_KITCHEN, CORRIDOR_T, VENT_DUCTS, VENT_BOX, TECH_FLOOR]
@@ -233,6 +248,15 @@ const ISLAND_WORKS := &"works"
 const ISLAND_FALLEN := &"fallen"
 ## The things of an island stand this close (§8г.4: «вплотную»).
 const ISLAND_GAP := 0.1
+## Task 13 (§8д.3): the sizes of the places (_places) and the walls they stand
+## against - the normal into the room from it.
+const SMALL := Kit.SIZE_SMALL
+const MEDIUM := Kit.SIZE_MEDIUM
+const LARGE := Kit.SIZE_LARGE
+const AT_NORTH := Vector2(0.0, 1.0)
+const AT_SOUTH := Vector2(0.0, -1.0)
+const AT_WEST := Vector2(1.0, 0.0)
+const AT_EAST := Vector2(-1.0, 0.0)
 ## A doorway of a fork: half its width with its frame, the floor before it, and
 ## how far from a corner it stands at least.
 const DOOR_HALF := 1.4
@@ -321,6 +345,16 @@ static func _island(layout: RoomLayout, theme: StringName, rows: Array, with: Pa
 	layout.islands.append({"theme": theme, "members": members})
 
 
+## Task 13 (§8д.3, R-68): the places of the room's assemblies, which
+## Assemblies.dress sets: [rect, size (SMALL / MEDIUM / LARGE), the wall it
+## stands against (AT_*; none: in the middle)]. Each keeps the ways round it
+## (a touch or 2.5 m to a wall, a thing, a hole), off the doors, the ways in,
+## the hazards and the shaft; one smaller than it lies flush to a side of it.
+static func _places(layout: RoomLayout, places: Array) -> void:
+	for place: Array in places:
+		layout.places.append({"rect": place[0], "size": place[1], "wall": place[2] if place.size() > 2 else Vector2.ZERO})
+
+
 ## The obstacles' lists as long as the obstacles (their scales 0: not said yet).
 static func _pad(layout: RoomLayout) -> void:
 	while layout.obstacle_kinds.size() < layout.obstacles.size():
@@ -401,39 +435,18 @@ static func _kitchen() -> RoomLayout:
 		# Another west of the middle: two bearing covers out in the open (§2a.7).
 		[Rect2(-7.0, -1.5, 1.0, 1.0), RoomTemplates.PILLAR, 0.0],
 	])
-	# Rules §8г.2-4 (the author's playtest: the things were small, scattered,
-	# on dark patches): three islands set tight, the floor between them the
-	# arena. The stoves along the east wall as in a communal kitchen - three
-	# families' corners and a sink against it, the island of two stoves and the
-	# corner with the TV (the future) before them: the cover that hides the
-	# hero whole.
-	_island(layout, ISLAND_STOVES, [
-		{"from": Vector2(13.0, -5.05), "along": Vector2(0.0, 1.0), "out": Vector2(-1.0, 0.0), "kits": [
-			[&"family_corner", 90.0], [&"family_corner", 90.0], [&"family_corner", 90.0], [&"sink", 90.0],
-		]},
-		{"from": Vector2(11.99, -5.05), "along": Vector2(0.0, 1.0), "out": Vector2(-1.0, 0.0), "kits": [
-			[&"stove_island", 90.0], [&"family_corner_tv", 90.0],
-		]},
-	])
-	# The dinner tables with their chairs in a group in the middle, under the
-	# lamp (R-60: about 3 x 3 m): two side by side, the third turned before them.
-	_island(layout, ISLAND_TABLES, [
-		{"from": Vector2(-1.85, -6.0), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
-			[&"dining_table", 8.0], [&"dining_table", -12.0],
-		]},
-		{"from": Vector2(-0.6, -4.73), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
-			[&"dining_table", 95.0],
-		]},
-	])
-	# The junk in the south-west corner: the barricade the tenants built in the
-	# night (the landmark) against the west wall, the junk along the near one.
-	_island(layout, ISLAND_JUNK, [
-		{"from": Vector2(-13.0, 9.0), "along": Vector2(0.0, -1.0), "out": Vector2(1.0, 0.0), "kits": [
-			[&"barricade", -90.0],
-		]},
-		{"from": Vector2(-11.34, 9.0), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, -1.0), "kits": [
-			[&"junk", 180.0],
-		]},
+	# Task 13 (§8д.3-4, R-68): the islands are assemblies now. One large place
+	# where the tables stood north of the middle (about 4 x 5.6 m instead of
+	# their 3.5 x 3; the fight's 3 m way to the doors out before it, rule 8;
+	# the open middle beside it), a
+	# medium one by the east wall where the stoves stood, one in the south-west
+	# corner where the barricade was; two small ones by the near wall.
+	_places(layout, [
+		[Rect2(-2.8, -6.0, 5.6, 4.0), LARGE],
+		[Rect2(10.1, -5.2, 2.9, 4.0), MEDIUM, AT_EAST],
+		[Rect2(-13.0, 4.9, 2.9, 4.1), MEDIUM, AT_WEST],
+		[Rect2(-6.0, 7.1, 2.0, 1.9), SMALL, AT_SOUTH],
+		[Rect2(7.8, 7.1, 2.0, 1.9), SMALL, AT_SOUTH],
 	])
 	_dress(layout, [
 		# Its walls: shelves and a clock; pipes along the east wall by the pipe.
@@ -447,8 +460,6 @@ static func _kitchen() -> RoomLayout:
 		[&"upravdom_eye", Vector2(1.75, -8.98), 0.0],
 		# The critic after 52a780d: its terminal on the column, mid-frame.
 		[&"upravdom_terminal", Vector2(6.0, 3.02), 0.0],
-		# The bits of the barricade towards the room (rule 6).
-		[&"edge_debris", Vector2(-10.4, 4.5), -60.0],
 	])
 	layout.gas = PackedVector2Array([Vector2(-12.5, -1.8), Vector2(3.9, -4.3)])
 	_hazards(layout, [
@@ -472,10 +483,10 @@ static func _kitchen() -> RoomLayout:
 		{"at": Vector2(10.3, -0.6), "size": 1.5, "kind": "puddle", "yaw": 60.0},
 		{"at": Vector2(10.4, -4.4), "size": 1.3, "kind": "newspapers", "yaw": 15.0},
 		{"at": Vector2(10.2, -2.4), "size": 1.4, "kind": "debris", "yaw": 110.0},
-		# The tables: the papers of the night under them, a spill by them.
-		{"at": Vector2(0.9, -3.2), "size": 1.4, "kind": "newspapers", "yaw": 25.0},
-		{"at": Vector2(-2.5, -4.2), "size": 1.3, "kind": "puddle", "yaw": 140.0},
-		{"at": Vector2(2.3, -5.9), "size": 1.1, "kind": "debris", "yaw": 40.0},
+		# The large island's edges: the papers of the night, a spill by it.
+		{"at": Vector2(0.9, -1.9), "size": 1.4, "kind": "newspapers", "yaw": 25.0},
+		{"at": Vector2(-3.4, -4.2), "size": 1.3, "kind": "puddle", "yaw": 140.0},
+		{"at": Vector2(3.3, -6.2), "size": 1.1, "kind": "debris", "yaw": 40.0},
 		# The trail of bits from the barricade into the kitchen (rules 6).
 		{"at": Vector2(-10.6, 4.6), "size": 2.0, "kind": "debris", "yaw": 30.0},
 		{"at": Vector2(-8.8, 4.0), "size": 1.8, "kind": "debris", "yaw": 100.0},
@@ -487,9 +498,10 @@ static func _kitchen() -> RoomLayout:
 	] as Array[Dictionary]
 	layout.decor.append_array([
 		{"kind": "model", "model": "rubble_pile", "at": Vector2(12.2, 6.8), "yaw": 30.0, "height": 0.6},
-		# A lamp over each island: the stoves, the tables, the barricade (rule 7).
+		# A lamp over each place of an island (rule 7): by the east wall, the
+		# middle (its large assembly brings a lamp of its own), the corner.
 		{"kind": "lamp", "at": Vector2(11.2, -3.0), "height": 2.7, "energy": 7.0, "angle": 50.0},
-		{"kind": "lamp", "at": Vector2(0.0, -5.0), "height": 2.7, "energy": 12.0, "angle": 55.0},
+		{"kind": "lamp", "at": Vector2(0.0, -4.5), "height": 2.7, "energy": 7.0, "angle": 55.0},
 		{"kind": "lamp", "at": Vector2(-11.2, 7.0), "height": 2.7, "energy": 7.0, "angle": 50.0},
 		# The light by the gas on the west wall.
 		{"kind": "lamp", "at": Vector2(-11.8, -1.6), "height": 2.7, "energy": 5.0, "angle": 50.0},
@@ -522,42 +534,33 @@ static func _hall() -> RoomLayout:
 		[Rect2(4.5, -7.4, 2.2, 2.2), RoomTemplates.PILLAR, 0.0],
 		[Rect2(9.5, 4.5, 1.6, 1.6), RoomTemplates.PILLAR, 0.0],
 		[Rect2(-8.0, 4.0, 1.8, 1.8), RoomTemplates.PILLAR, 0.0],
-		# The chandelier that fell (the landmark), east of the open middle.
-		[Rect2(4.75, -2.05, 3.5, 3.5), &"props:chandelier_fallen", 20.0],
 	])
 	_kits(layout, [
 		# The stage of the assembly hall against the west wall.
 		[&"stage", Vector2(-12.7, -3.5), -90.0],
 	])
-	# Rules §8г.2-4: three islands. The rows of seats before the stage, facing it.
+	# The rows of seats before the stage, facing it (R-60: three rows, the short
+	# side over 2.5 m). Task 13 (§8д.5): the stage and the rows are the
+	# template's, no island of the generator's.
 	_island(layout, ISLAND_SEATS, [
-		# (R-60: three rows, the short side over 2.5 m.)
 		{"from": Vector2(-8.8, -6.0), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
 			[&"chair_row", 90.0], [&"chair_row", 90.0], [&"chair_row", 90.0],
 		]},
 	])
-	# The chandelier where it fell, the junk swept against it.
-	_island(layout, ISLAND_FALLEN, [
-		{"from": Vector2(8.875, -1.34), "along": Vector2(0.0, 1.0), "out": Vector2(1.0, 0.0), "kits": [
-			[&"junk", 90.0],
-		]},
-	], PackedInt32Array([4]))
-	# The south-west corner: junk and the immersion chair (the future).
-	_island(layout, ISLAND_JUNK, [
-		{"from": Vector2(-14.0, 10.0), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, -1.0), "kits": [
-			[&"junk", 180.0], [&"dive_seat", 180.0],
-		]},
-		# (R-60: the corner 2 m deep and more.)
-		{"from": Vector2(-14.0, 7.95), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, -1.0), "kits": [
-			[&"junk", 180.0],
-		]},
+	layout.islands.clear()
+	# Task 13 (§8д.3-4, R-68): the islands are assemblies now. A large place
+	# east of the open middle where the chandelier came down, a medium one in
+	# the south-west corner; small ones by the near wall and by the stage.
+	_places(layout, [
+		[Rect2(4.3, -2.3, 5.6, 4.0), LARGE],
+		[Rect2(-14.0, 5.9, 2.9, 4.1), MEDIUM, AT_WEST],
+		[Rect2(1.0, 8.1, 2.0, 1.9), SMALL, AT_SOUTH],
+		[Rect2(-14.0, -0.5, 1.9, 2.0), SMALL, AT_WEST],
 	])
 	_dress(layout, [
 		[&"wall_portraits", Vector2(6.6, -9.98), 0.0],
 		[&"wall_stand", Vector2(-6.0, -9.98), 0.0],
 		[&"electrical", Vector2(-8.0, -9.98), 0.0],
-		[&"scattered_chairs", Vector2(6.5, -0.3), 20.0],
-		[&"shards", Vector2(-13.3, 6.3), -90.0],
 		[&"upravdom_terminal", Vector2(-1.75, -9.98), 0.0],
 		[&"upravdom_eye", Vector2(10.3, 6.12), 0.0],
 		[&"wall_stand", Vector2(5.6, -5.18), 0.0],
@@ -592,7 +595,6 @@ static func _hall() -> RoomLayout:
 		{"kind": "windows", "wall": "east", "from": -9.0, "to": 0.5, "count": 4},
 		{"kind": "windows", "wall": "west", "from": 6.5, "to": 8.5, "count": 1},
 		{"kind": "lamp", "at": Vector2(-12.0, -3.5), "height": 2.8, "energy": 8.0, "angle": 60.0},
-		{"kind": "glint", "at": Vector2(6.5, -0.3), "height": 1.1, "energy": 3.5, "range": 3.0},
 	] as Array[Dictionary])
 	# Rules §8г.18: the neon on its walls.
 	layout.decor.append_array([
@@ -609,39 +611,26 @@ static func _hall() -> RoomLayout:
 ## wall. The city's light comes up from below the edge.
 static func _gallery() -> RoomLayout:
 	var layout := _base(Vector2(36.0, 16.0), Vector2(0.0, 4.5), [
-		Vector2(-12.0, -3.5), Vector2(-4.0, -4.5), Vector2(4.0, -3.5),
+		Vector2(-10.5, -3.5), Vector2(-4.0, -4.5), Vector2(4.0, -3.5),
 		Vector2(16.0, -2.5), Vector2(14.0, 2.5), Vector2(-15.0, 2.0),
 	] as Array[Vector2])
 	_things(layout, [
-		# The scaffolding of the works along the far wall (bearing): the long one
-		# in the west corner, the other by the vent.
-		[Rect2(-18.0, -8.0, 6.0, 1.6), SCAFFOLD, 0.0],
-		[Rect2(5.3, -8.0, 4.3, 1.6), SCAFFOLD, 0.0],
-		# Its two posts out in the open part: bearing covers (rules 2a).
+		# The scaffolding's two posts out in the open part: bearing covers
+		# (rules 2a).
 		[Rect2(-6.0, -2.5, 1.2, 1.2), SCAFFOLD, 0.0],
 		[Rect2(5.5, -1.2, 1.2, 1.2), SCAFFOLD, 0.0],
 	])
-	# Rules §8г.2-4: two islands of the works, the gallery's floor the arena.
-	# The west corner: the scaffolding, the builders' sacks and junk before it.
-	# (The lead after 8526aad: up to 4 x 6 m on the gallery's big floor - the
-	# west one hides the hero whole.)
-	_island(layout, ISLAND_WORKS, [
-		{"from": Vector2(-18.0, -6.3), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
-			[&"construction", 0.0], [&"junk", 0.0],
-		]},
-		{"from": Vector2(-18.0, -4.9), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
-			[&"junk", 0.0], [&"junk", 0.0],
-		]},
-	], PackedInt32Array([0]))
-	# By the vent: the scaffolding and the junk before it.
-	_island(layout, ISLAND_WORKS, [
-		{"from": Vector2(5.3, -6.3), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
-			[&"junk", 0.0], [&"junk", 0.0],
-		]},
-		{"from": Vector2(5.3, -5.16), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
-			[&"construction", 0.0],
-		]},
-	], PackedInt32Array([1]))
+	# Task 13 (§8д.3-4, R-68): the islands of the works are assemblies now. A
+	# large place in the west corner where the long scaffolding stood (the
+	# landing after the collapse has its own), a medium one by the far wall
+	# east of the doors, clear of the vent and a full way off the shaft; small
+	# ones by the side walls between their ways in.
+	_places(layout, [
+		[Rect2(-18.0, -8.0, 5.6, 4.0), LARGE],
+		[Rect2(5.0, -8.0, 4.5, 2.9), MEDIUM, AT_NORTH],
+		[Rect2(-18.0, 0.0, 1.9, 2.0), SMALL, AT_WEST],
+		[Rect2(16.1, -1.5, 1.9, 2.0), SMALL, AT_EAST],
+	])
 	_dress(layout, [
 		[&"edge_debris", Vector2(-12.0, 5.2), 180.0],
 		[&"edge_debris", Vector2(3.0, 5.3), 180.0],
@@ -701,30 +690,38 @@ static func _gallery() -> RoomLayout:
 ## round the corner is not seen until it is there.
 static func _corridor_l() -> RoomLayout:
 	var layout := _base(Vector2(30.0, 24.0), Vector2(-10.0, 10.5), [
-		Vector2(-12.0, -9.0), Vector2(0.0, -8.5), Vector2(6.0, -9.0),
+		Vector2(-12.0, -9.0), Vector2(0.0, -8.5), Vector2(7.5, -8.0),
 		Vector2(13.5, -7.5), Vector2(-11.0, 5.0), Vector2(-8.5, 0.5),
 	] as Array[Vector2])
 	_things(layout, [
 		# The block of the flats the corridor goes round.
 		[Rect2(-7.0, -5.0, 22.0, 17.0), WALL, 0.0],
-		# A fridge dumped in the far leg: a heavy cover that stays (rules 2a).
-		[Rect2(7.18, -12.0, 0.8, 0.8), &"props:fridge_old", 10.0],
 		# A column at the way in.
 		[Rect2(-11.5, 6.0, 1.0, 1.0), RoomTemplates.PILLAR, 0.0],
 	])
-	# Rules §8г.4, R-56: a corridor's islands by its walls, the way 2.5 m and more.
-	# The collapse against the west wall, the junk heaped on along it.
-	_island(layout, ISLAND_JUNK, [
-		{"from": Vector2(-15.0, -4.86), "along": Vector2(0.0, 1.0), "out": Vector2(1.0, 0.0), "kits": [
-			[&"collapse", 0.0], [&"junk", -90.0],
-		]},
+	# The collapse against the west wall at the turn: the slab that came down,
+	# the corridor's own (the way narrow there), no island of the generator's.
+	_kits(layout, [
+		[&"collapse", Vector2(-15.0 + Kit.block_of("collapse").x * 0.5, -4.86 + Kit.block_of("collapse").y * 0.5), 0.0],
 	])
-	# East of the doors out: the junk and the fridge thrown out against the far wall.
-	_island(layout, ISLAND_JUNK, [
-		{"from": Vector2(5.0, -12.0), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
-			[&"junk", 180.0],
-		]},
-	], PackedInt32Array([1]))
+	# Task 13 (§8д.3-4, R-56, R-68): the island is an assembly now - a medium
+	# place against the far wall east of the doors out, where the junk and the
+	# fridge were thrown out, a full way off the shaft; a small one by the west
+	# wall between the collapse and the way in.
+	_places(layout, [
+		[Rect2(1.6, -12.0, 4.9, 2.9), MEDIUM, AT_NORTH],
+		[Rect2(-15.0, 3.0, 1.9, 2.0), SMALL, AT_WEST],
+		# (R-75: the corridor's own - the chute, the mail - by the far wall
+		# against the shaft's edge.)
+		[Rect2(12.45, -12.0, 2.4, 1.4), SMALL, AT_NORTH],
+	])
+	# R-75: the tenants' junk against the block of the flats in the far leg,
+	# off its ways (they stay 3 m, rule 8), as many as the assemblies leave
+	# covers that break short of two.
+	layout.spare_junk.assign([
+		{"at": Vector2(-3.96, -5.52), "yaw": 180.0},
+		{"at": Vector2(13.54, -5.52), "yaw": 180.0},
+	])
 	_dress(layout, [
 		# What the tenants dropped as they fled round the corner (rules 6).
 		[&"fled", Vector2(-12.6, 0.4), -60.0],
@@ -782,7 +779,7 @@ static func _corridor_l() -> RoomLayout:
 ## back, from the narrow to the open and back again.
 static func _corridor_kitchen() -> RoomLayout:
 	var layout := _base(Vector2(30.0, 20.0), Vector2(-12.0, 7.5), [
-		Vector2(-12.0, -7.0), Vector2(-12.0, 0.0), Vector2(0.0, -6.5),
+		Vector2(-12.0, -7.0), Vector2(-12.0, 0.0), Vector2(0.0, -5.5),
 		Vector2(9.0, 6.5), Vector2(12.0, 0.0), Vector2(-3.0, 5.5),
 	] as Array[Vector2])
 	_things(layout, [
@@ -791,23 +788,20 @@ static func _corridor_kitchen() -> RoomLayout:
 		[Rect2(-9.0, -3.0, 1.0, 5.5), WALL, 0.0],
 		[Rect2(-9.0, 6.0, 1.0, 4.0), WALL, 0.0],
 	])
-	# Rules §8г.4, R-56: by the walls. The stoves of the families and a sink
-	# against the far wall, the island of two stoves before them.
-	_island(layout, ISLAND_STOVES, [
-		{"from": Vector2(-1.0, -10.0), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
-			[&"family_corner", 0.0], [&"family_corner", 0.0], [&"family_corner", 0.0], [&"sink", 0.0],
-			# What the families stacked by their stoves: a cover that breaks.
-			[&"junk", 0.0],
-		]},
-		{"from": Vector2(-1.0, -8.99), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
-			[&"stove_island", 0.0],
-		]},
+	# Task 13 (§8д.3-4, R-56, R-68): the islands are assemblies now - a medium
+	# place against the far wall where the families' stoves stood, between the
+	# gas and the pipe; a small one by the near wall in the south-east corner
+	# where the sinks were, clear of the chute.
+	_places(layout, [
+		[Rect2(-1.0, -10.0, 4.9, 2.9), MEDIUM, AT_NORTH],
+		[Rect2(10.5, 8.1, 2.0, 1.9), SMALL, AT_SOUTH],
 	])
-	# The sinks and the junk in the south-east corner.
-	_island(layout, ISLAND_SINKS, [
-		{"from": Vector2(15.0, 10.0), "along": Vector2(-1.0, 0.0), "out": Vector2(0.0, -1.0), "kits": [
-			[&"sink", 180.0], [&"sink", 180.0], [&"junk", 180.0],
-		]},
+	# R-75: the families' junk against the kitchen's side of the wall between
+	# its doorways and by the near wall, as many as the assemblies leave covers
+	# that break short of two.
+	layout.spare_junk.assign([
+		{"at": Vector2(-7.48, -0.96), "yaw": -90.0},
+		{"at": Vector2(3.04, 9.48), "yaw": 180.0},
 	])
 	# A column of the frame in the kitchen's open part: bearing (rules 2a).
 	# The kitchen's columns out in the open: two bearing covers (§2a.7).
@@ -878,34 +872,26 @@ static func _corridor_t() -> RoomLayout:
 		# §8г.2: the stem 4 m wide - a narrow way, and the fight's 3 m.
 		[Rect2(-15.0, -4.0, 13.0, 15.0), WALL, 0.0],
 		[Rect2(2.0, -4.0, 13.0, 15.0), WALL, 0.0],
-		# A column at the crossing: a cover that stays (rules 2a).
-		# The columns (bearing) set against the islands of junk: the way round
-		# them full (§8г.2).
-		# 2 m deep, their middles out in the open part (§2a.7).
-		[Rect2(-6.8, -9.86, 1.0, 2.0), RoomTemplates.PILLAR, 0.0],
-		[Rect2(6.4, -9.86, 1.0, 2.0), RoomTemplates.PILLAR, 0.0],
+		# A column before each island at the crossing: a cover that stays
+		# (rules 2a), its middle out in the open part (§2a.7), set against the
+		# island (§8г.2: the way round it full).
+		[Rect2(-7.0, -8.1, 1.0, 1.0), RoomTemplates.PILLAR, 0.0],
+		[Rect2(6.25, -8.1, 1.0, 1.0), RoomTemplates.PILLAR, 0.0],
 	])
-	# Rules §8г.4, R-56: the junk by the far wall either side of the doors out,
-	# a column before each.
-	# (The lead after 8526aad: they read from the game's camera - two rows each.)
-	_island(layout, ISLAND_JUNK, [
-		{"from": Vector2(-9.5, -11.0), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
-			[&"junk", 0.0], [&"junk", 0.0],
-		]},
-		{"from": Vector2(-9.5, -9.86), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
-			[&"construction", 0.0],
-		]},
-	], PackedInt32Array([2]))
-	_island(layout, ISLAND_JUNK, [
-		{"from": Vector2(5.0, -11.0), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
-			[&"junk", 0.0],
-		]},
-		# The climbers' immersion chair before it (the future): the way to the
-		# vent by the pit stays 3 m.
-		{"from": Vector2(5.0, -9.86), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
-			[&"dive_seat", 0.0],
-		]},
-	], PackedInt32Array([3]))
+	# Task 13 (§8д.3-4, R-56, R-68): the islands of junk by the far wall either
+	# side of the doors out are assemblies now, a column before each - a medium
+	# place each: the west one against the shaft's edge, the east one clear of
+	# the vent and a full way off the stairwell (the way to the vent by the pit
+	# stays 3 m).
+	_places(layout, [
+		[Rect2(-9.9, -11.0, 4.9, 2.9), MEDIUM, AT_NORTH],
+		[Rect2(5.0, -11.0, 3.5, 2.9), MEDIUM, AT_NORTH],
+	])
+	# R-75: the junk against the west block at the crossing's end, when the
+	# assemblies leave covers that break short of two.
+	layout.spare_junk.assign([
+		{"at": Vector2(-13.96, -4.52), "yaw": 180.0},
+	])
 	_dress(layout, [
 		# The things at the flats' doors; the switchboard on the corner.
 		[&"threshold", Vector2(1.6, 4.3), 90.0],
@@ -978,12 +964,14 @@ static func _corridor_t() -> RoomLayout:
 ## navigation's 3.2 m); a wall either flush or 1.6 m off.
 static func _vent_ducts() -> RoomLayout:
 	var layout := _base(Vector2(30.0, 22.0), Vector2(0.0, 9.0), [
-		Vector2(-11.0, -9.0), Vector2(-4.0, -9.0), Vector2(11.0, 3.0),
+		Vector2(-11.0, -8.5), Vector2(-4.0, -9.0), Vector2(11.0, 3.0),
 		Vector2(-11.0, 3.0), Vector2(6.0, 0.0), Vector2(-6.0, 0.0),
 	] as Array[Vector2])
 	# The chambers: the hero's at the near wall, the crossroads, the riser's
-	# (the shaft against its walls, SHAFT_X).
-	var chambers: Array[Rect2] = [Rect2(-3.0, 5.0, 6.0, 6.0), Rect2(-3.0, -3.0, 6.0, 6.0), Rect2(6.0, -11.0, 7.0, 7.0)]
+	# (the shaft against its walls, SHAFT_X) - open to the collector's spine
+	# (task 13, R-68: the net's medium assembly stands at its far wall, and in
+	# a duct 4 m wide one 2 m deep would leave a gap of a trap before it).
+	var chambers: Array[Rect2] = [Rect2(-3.0, 5.0, 6.0, 6.0), Rect2(-3.0, -3.0, 6.0, 6.0), Rect2(6.0, -11.0, 7.0, 7.0), Rect2(-2.0, -7.5, 8.0, 3.5)]
 	# The ducts: the south, the west and the east ones, the collector along the
 	# far wall; the spine up to it; the crossroads' two branches.
 	var ducts: Array[Rect2] = [
@@ -1006,11 +994,20 @@ static func _vent_ducts() -> RoomLayout:
 		[Rect2(-6.0, 9.0, 2.0, 0.4), DUCT, 0.0],
 	])
 	_things(layout, things)
-	_kits(layout, [
-		# What the climbers dragged in and left: covers that break - against the
-		# shaft's rail in the riser's chamber, in the corner of the east duct.
-		[&"junk", Vector2(9.4, -10.2), 90.0],
-		[&"junk", Vector2(12.2, 8.75), 0.0],
+	# Task 13 (§8д.3, §8д.8, R-68): what the climbers dragged in is assemblies
+	# now, all at walls and off the ring (the widest's way round stays, task
+	# 10) - one medium place at the riser's chamber's far wall against the
+	# shaft's edge, a small one at the collector's far wall by the west duct.
+	_places(layout, [
+		[Rect2(6.2, -11.0, 3.4, 2.1), MEDIUM, AT_NORTH],
+		[Rect2(-10.55, -11.0, 2.0, 1.5), SMALL, AT_NORTH],
+	])
+	# R-75: the climbers' junk off the ring - against the riser's chamber's
+	# south mass, against the collector's west mass - as many as the
+	# assemblies leave covers that break short of two.
+	layout.spare_junk.assign([
+		{"at": Vector2(3.04, -4.52), "yaw": 180.0},
+		{"at": Vector2(-4.96, -7.52), "yaw": 180.0},
 	])
 	_dress(layout, [
 		# The Housekeeper's eye over the east duct (§8г.20: no pipes in a duct,
@@ -1048,9 +1045,10 @@ static func _vent_ducts() -> RoomLayout:
 		# corner - Q-30: on the mass's edge its cap stood over the cut; no gap of
 		# 0.5-1.6 m to trap the bot), against the chamber's south mass.
 		[EnvTarget.KIND_HATCH, Rect2(7.7, -5.5, 1.5, 1.5)],
-		# On the chamber's north wall (Q-30: on a mass's face it and its beacon
-		# stood over the cut).
-		[EnvTarget.KIND_PANEL, Vector2(7.5, -11.0)],
+		# On the collector's far wall at its west end (Q-30: on a mass's face it
+		# and its beacon stood over the cut; task 13: the riser's chamber's far
+		# wall holds the net's medium assembly).
+		[EnvTarget.KIND_PANEL, Vector2(-11.0, -11.0)],
 	])
 	_ways(layout, [
 		# A grate of the far wall; the grates of the ducts' far sides, two near
@@ -1149,7 +1147,7 @@ static func _covered(point: Vector2, floors: Array[Rect2]) -> bool:
 static func _vent_box() -> RoomLayout:
 	var layout := _base(Vector2(26.0, 20.0), Vector2(0.0, 8.0), [
 		Vector2(-9.5, -7.5), Vector2(0.0, -6.5), Vector2(10.0, -4.5),
-		Vector2(-10.0, 0.0), Vector2(9.5, 2.0), Vector2(-4.0, 1.0),
+		Vector2(-8.5, 0.5), Vector2(9.5, 2.0), Vector2(-4.0, 1.0),
 	] as Array[Vector2])
 	_things(layout, [
 		# The ducts: west, the collector in the middle, east; the south-west one.
@@ -1159,17 +1157,24 @@ static func _vent_box() -> RoomLayout:
 		[Rect2(-13.0, 2.6, 6.0, 1.2), DUCT, 0.0],
 		# Columns of the frame in the open south part: bearing (rules 2a).
 		[Rect2(-5.0, 5.0, 1.0, 1.0), RoomTemplates.PILLAR, 0.0],
-		[Rect2(4.0, 4.5, 1.0, 1.0), RoomTemplates.PILLAR, 0.0],
+		[Rect2(3.8, 4.5, 1.0, 1.0), RoomTemplates.PILLAR, 0.0],
 	])
-	_kits(layout, [
-		# The guides' camp by the riser: the immersion chair (the future).
-		[&"dive_seat", Vector2(5.0, -5.8), 0.0],
-		# What the guides dragged out of the ducts: covers that break.
-		[&"junk", Vector2(-7.4, -5.0), 0.0],
-		[&"junk", Vector2(12.2, -0.8), 0.0],
+	# Task 13 (§8д.3, R-59, R-68): the guides' camp and what they dragged out of
+	# the ducts are assemblies now - one large place in the south-east corner
+	# (the camp: by the riser the doors and the shaft leave no room without a
+	# gap of a trap), one medium by the west wall between the ducts.
+	_places(layout, [
+		[Rect2(7.4, 6.0, 5.6, 4.0), LARGE],
+		[Rect2(-13.0, -3.3, 2.9, 3.4), MEDIUM, AT_WEST],
+	])
+	# R-75: what the guides dragged out of the ducts, against the west duct and
+	# the east one, as many as the assemblies leave covers that break short of two.
+	layout.spare_junk.assign([
+		{"at": Vector2(-7.4, -5.12), "yaw": 180.0},
+		{"at": Vector2(11.96, -0.68), "yaw": 0.0},
 	])
 	_dress(layout, [
-		# The fans' power where the chair is plugged in (§8г.20: no pipes in the ducts' chamber).
+		# The fans' power (§8г.20: no pipes in the ducts' chamber).
 		[&"electrical", Vector2(6.8, -9.98), 0.0],
 		# R-58: cables with an amber LED strip along the far wall.
 		[&"wall_cables", Vector2(-6.0, -9.98), 0.0],
@@ -1177,10 +1182,7 @@ static func _vent_box() -> RoomLayout:
 		[&"upravdom_eye", Vector2(-12.98, -1.5), -90.0],
 	])
 	layout.decor.append_array([
-		{"kind": "model", "model": "mattress", "at": Vector2(3.2, -7.0), "yaw": 80.0, "height": 0.25},
-		{"kind": "model", "model": "crate_scrap", "at": Vector2(6.6, -7.6), "yaw": 15.0, "height": 0.6},
-		{"kind": "model", "model": "sack", "at": Vector2(-10.6, 1.6), "yaw": 40.0, "height": 0.5},
-		# Dark: a lamp over the camp, one over the crossing, one by the way in.
+		# Dark: a lamp over the riser, one over the crossing, one by the way in.
 		{"kind": "lamp", "at": Vector2(4.6, -6.2), "height": 2.6, "energy": 5.0, "angle": 50.0},
 		{"kind": "lamp", "at": Vector2(-4.0, -0.5), "height": 2.7, "energy": 3.5, "angle": 50.0},
 		{"kind": "lamp", "at": Vector2(1.0, 6.5), "height": 2.7, "energy": 3.5, "angle": 50.0},
@@ -1228,8 +1230,8 @@ static func _vent_box() -> RoomLayout:
 ## broken through (§8г.20).
 static func _tech_floor() -> RoomLayout:
 	var layout := _base(Vector2(28.0, 18.0), Vector2(0.0, 7.5), [
-		Vector2(-9.0, -7.5), Vector2(3.0, -7.5), Vector2(-8.0, -2.5),
-		Vector2(8.5, -2.5), Vector2(-9.0, 2.5), Vector2(9.5, 2.0),
+		Vector2(-6.6, -6.8), Vector2(3.0, -7.5), Vector2(-8.0, -2.5),
+		Vector2(8.5, -2.5), Vector2(-12.5, 4.6), Vector2(9.5, 2.0),
 	] as Array[Vector2])
 	_things(layout, [
 		# The rows of the mains on their supports, staggered: the ways between.
@@ -1242,12 +1244,27 @@ static func _tech_floor() -> RoomLayout:
 		[Rect2(-1.4, -0.6, 2.8, 1.2), DUCT, 0.0],
 	])
 	_kits(layout, [
-		# The beds of the bottom against the warm pipes: covers that break.
-		[&"junk", Vector2(-8.5, 0.9), 180.0],
-		[&"junk", Vector2(9.0, 3.6), 0.0],
 		# The immersion chair plugged into the cable (the future), against the
 		# near wall (§8г.1: grown, it would leave a trap of 1.5 m to it).
 		[&"dive_seat", Vector2(-9.5, 8.25), 180.0],
+	])
+	# Task 13 (§8д.3, §8г.20, R-68): the pump room is an assembly now, at the
+	# far wall in its west corner (its story is on its wall, the Housekeeper's
+	# terminal over it); the beds of the bottom against the warm pipes give
+	# their places to a medium one under the west main (between the rows of
+	# the mains, 3.5-4 m apart, anything would narrow the fight's 3 m ways or
+	# leave a gap of a trap).
+	_places(layout, [
+		[Rect2(-13.55, -9.0, 5.6, 3.12), LARGE, AT_NORTH],
+		# (A way of 3 m left to the west breach, rule 8.)
+		[Rect2(-10.9, 0.5, 4.5, 2.9), MEDIUM, AT_NORTH],
+	])
+	# R-75: the beds of the bottom by the near wall either side of the way in
+	# (the ways between the mains stay 3 m, rule 8), as many as the assemblies
+	# leave covers that break short of two.
+	layout.spare_junk.assign([
+		{"at": Vector2(-2.96, 8.48), "yaw": 180.0},
+		{"at": Vector2(3.04, 8.48), "yaw": 180.0},
 	])
 	_dress(layout, [
 		[&"wall_pipes", Vector2(-13.98, -7.5), -90.0],
@@ -1272,7 +1289,8 @@ static func _tech_floor() -> RoomLayout:
 		[EnvTarget.KIND_BARREL, Vector2(-6.5, 6.0)],
 	])
 	_ways(layout, [
-		[Vector2(-8.5, -9.0), EntryPoint.KIND_VENT],
+		# (Task 13: east of the pump room's place.)
+		[Vector2(-6.2, -9.0), EntryPoint.KIND_VENT],
 		# Out of the casing in the middle: the ambush.
 		[Vector2(0.0, 0.6), EntryPoint.KIND_VENT],
 		[Vector2(-14.0, 2.5), EntryPoint.KIND_BREACH],
@@ -1429,6 +1447,10 @@ static func _door_fits(layout: RoomLayout, at: Vector2, normal: Vector2, doors: 
 		return false
 	for rect in layout.obstacles:
 		if rect.grow(0.3).intersects(front):
+			return false
+	# Task 13: nor before the places of its assemblies (set after the doors).
+	for place in layout.places:
+		if (place["rect"] as Rect2).grow(0.3).intersects(front):
 			return false
 	for drop in layout.drops:
 		if drop.intersects(front):

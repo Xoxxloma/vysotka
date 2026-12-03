@@ -2,20 +2,23 @@
 ## groups of things (Kit) that load, ways of at least 3 m for the fight (rule 8),
 ## two or three bearing covers in the open part of each room (rules 2a), the
 ## things that break marked for game-developer's Breakables, a stand-in box for
-## a thing whose model has not come yet.
+## a thing whose model has not come yet. Task 13 (§8д.3, R-75): the rooms as
+## the run makes them - set with their assemblies, on several seeds.
 extends TestCase
 
 ## Rule 8: a way for the fight is at least this wide.
 const WAY := 3.0
 ## The open part: this far from the walls at least.
 const OPEN_FROM_WALL := 2.0
+const SEEDS := 4
 
 
 func _layouts() -> Array[RoomLayout]:
 	var out: Array[RoomLayout] = []
 	for id in PlaceRooms.IDS:
-		out.append(PlaceRooms.make(id, false))
-		out.append(PlaceRooms.make(id, true))
+		for seed in SEEDS:
+			out.append(RoomTemplates.make(id, false, null, seed))
+			out.append(RoomTemplates.make(id, true, null, seed))
 	return out
 
 
@@ -74,7 +77,7 @@ func test_covers_break_and_the_landmarks_do_not() -> bool:
 				covers += 1
 			if kind == "props:chandelier_fallen" or kind.ends_with("stage") or kind == String(RoomTemplates.PILLAR) or kind == String(PlaceRooms.SCAFFOLD):
 				check_eq(layout.obstacle_break(index), RoomLayout.BREAK_BEARING, "§3 %s: %s is bearing" % [layout.id, kind])
-		check(covers >= 2, "§3 %s: covers that break: %d" % [layout.id, covers])
+		check(covers >= Assemblies.MIN_BREAKING, "§3 R-75 %s: covers that break: %d" % [layout.id, covers])
 	return true
 
 
@@ -137,7 +140,8 @@ func test_no_trap_between_an_obstacle_and_a_wall() -> bool:
 
 
 ## The three layers of time (art bible §1): in every room a group of the future
-## and a sign of the Housekeeper (its eye or its terminal).
+## and a sign of the Housekeeper (its eye or its terminal). Task 13: an
+## assembly with the things of 2146 is a group of the future (Assemblies.FUTURE).
 func test_every_room_has_the_future_and_the_housekeeper() -> bool:
 	# §8г.20 (R-58): in a duct the future is its cables' LED strip.
 	const FUTURE: Array[String] = ["family_corner_tv", "dive_seat", "wall_neon", "wall_notice", "wall_cables"]
@@ -148,6 +152,6 @@ func test_every_room_has_the_future_and_the_housekeeper() -> bool:
 		for item in layout.decor:
 			if item.get("kind") == "kit":
 				kits.append(String(item["kit"]))
-		check(kits.any(func(k: String) -> bool: return FUTURE.has(k)), "%s: a group of the future" % layout.id)
+		check(kits.any(func(k: String) -> bool: return FUTURE.has(k) or Assemblies.FUTURE.has(k)), "%s: a group of the future" % layout.id)
 		check(kits.any(func(k: String) -> bool: return k.begins_with("upravdom_")), "%s: a sign of the Housekeeper" % layout.id)
 	return true
