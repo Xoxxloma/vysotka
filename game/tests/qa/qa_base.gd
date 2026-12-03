@@ -41,6 +41,8 @@ const LEGACY_8D: Dictionary[StringName, float] = {&"grab/enabled": 1.0, &"psycho
 ## Rules 8zh.4 (task 14): the brute's size as the acceptance before it measured him.
 const LEGACY_14: Dictionary[StringName, float] = {&"brute/scale": 1.0, &"elite/brute_scale": 1.2}
 const BRUTE_14 := "&\"elite/brute_scale\":"
+## Rules 8z (task 15): the run's basement - game-developer2's line.
+const BASEMENT_15 := "&\"run/basement\":"
 ## Every action a player can press in a fight (the host keys F1-F4 are out of scope).
 const FIGHT_ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"move_up", &"move_down",
@@ -332,6 +334,12 @@ func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 	# waits for an answer; the tests skip it unless they name `meta/shop` themselves.
 	if not knobs.has(&"meta/shop"):
 		_legacy(&"meta/shop", 0.0)
+	# Rules 8z.3 (task 15, D-051): a run opens in the basement (run/basement 1), its door
+	# up to room 1. The acceptance written before starts in room 1 (or «Перед подъёмом»
+	# when it names meta/shop); the tests of 8z name run/basement. Pinned once the code
+	# has the knob (game-developer2's line), whatever code_defaults says.
+	if not knobs.has(&"run/basement") and code_holds(BASEMENT_15):
+		_legacy(&"run/basement", 0.0)
 	# Rules 8b (task 8): `run/rewards` 1 by default - the rewards, the augments and the
 	# drum of 8b at the presets 3 and 4A. The acceptance written before runs on 0 (the
 	# rewards of 8a and the drum of 3a as they were); the tests of 8b name it.

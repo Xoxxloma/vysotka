@@ -410,6 +410,23 @@ func test_the_rooms_and_their_doors_wear_no_signal() -> bool:
 	return true
 
 
+## Rules 8z.2 (task 15, D-051): the basement - warm from the clinic, green at the
+## teacher's desk, the rest a cold dusk; no red at all; the hero's teal his own. Scanned
+## as the run opens in it (run/basement 1). Until the code holds `run/basement`, PENDING.
+func test_the_basement_wears_no_signal() -> bool:
+	if not awaits("run/basement", "rules 8z.2: the basement's colours"):
+		return true
+	_wrong = PackedStringArray()
+	_unreadable = PackedStringArray()
+	await start_main(2703, {&"run/basement": 1.0, &"run/structure": 1.0})
+	await physics_frames(5)
+	check(bool(director.call(&"in_basement")), "control: the run opens in the basement")
+	_scan("the basement")
+	_report()
+	await finish()
+	return true
+
+
 # --- what the scene shows ---------------------------------------------------------------
 
 ## Collects the colours of the scene, checks every signal against its owner and returns them.
