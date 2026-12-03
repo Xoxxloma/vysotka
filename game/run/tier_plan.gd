@@ -508,27 +508,38 @@ static func first_place(path: StringName) -> StringName:
 
 # --- the waves ---------------------------------------------------------------------
 
-## The waves of a room of `type` (rules §8а.4, tier 1): lists of {role, elite}.
-## `second_half`: the room is in the second half of the tier; `brute_ok`: a brute
-## may come in an ordinary wave (from the second elite room or the second fight
-## on); `path` multiplies the creeps (path/*_enemies, half up, at least 1);
+## The waves of a room of `type` (rules §8ж.1, task 14 - the tier filled by
+## density: about 150 enemies instead of 90): lists of {role, elite}.
+## `second_half`: the room is in the second half of the tier (the elite room's
+## third wave comes only there); `_brute_ok` is no longer heard (§8ж.3: the brute
+## from the first fight on - kept for the old callers); `path` multiplies the
+## creeps (tier/count_scale and path/*_enemies, half up, at least 1);
 ## `elite_role`: the role of a room's elite.
-static func waves_of(type: StringName, second_half: bool, brute_ok: bool, path: StringName, elite_role: StringName, specials: Array[StringName] = []) -> Array:
+##
+## | type     | wave 1    | wave 2      | wave 3           | wave 4    |
+## | skirmish | 8 creeps  | 6 + shooter | -                | -         |
+## | fight    | 8 creeps  | 6 + 2 shoot | 6 + brute        | -         |
+## | horde    | 10 creeps | 8 + 2 shoot | 8 + brute + heal | 10 + brute|
+## | elite    | elite + 6 | 5 + shooter | 6 + brute (2nd half) | -     |
+static func waves_of(type: StringName, second_half: bool, _brute_ok: bool, path: StringName, elite_role: StringName, specials: Array[StringName] = []) -> Array:
 	var rows: Array = []
 	match type:
 		SKIRMISH:
-			rows = [_wave(6, 1, 0, 0) if second_half else _wave(7, 0, 0, 0)]
+			rows = [_wave(8, 0, 0, 0), _wave(6, 1, 0, 0)]
 		FIGHT:
-			rows = [_wave(6, 0, 0, 0), _wave(5, 0, 1, 0) if second_half and brute_ok else _wave(5, 2, 0, 0)]
-			# Rules §8в.15: a healer in the second wave from the middle of the tier on.
+			rows = [_wave(8, 0, 0, 0), _wave(6, 2, 0, 0), _wave(6, 0, 1, 0)]
+			# Rules §8в.15: a healer in the second wave from the middle of the tier
+			# on - R-78 took it out of the tier (the knob's default 0).
 			if second_half and tuned(&"tier/fight_healer") >= 0.5:
 				(rows[1] as Array).push_front({"role": LevelTable.SUPPORT, "elite": false})
 		HORDE:
-			rows = [_wave(8, 0, 0, 0), _wave(7, 2, 0, 0), _wave(8, 0, 1 if brute_ok else 0, 1)]
+			rows = [_wave(10, 0, 0, 0), _wave(8, 2, 0, 0), _wave(8, 0, 1, 1), _wave(10, 0, 1, 0)]
 		ELITE:
-			var first := _wave(4, 0, 0, 0)
+			var first := _wave(6, 0, 0, 0)
 			first.push_front({"role": elite_role, "elite": true})
-			rows = [first, _wave(3, 1, 0, 0)]
+			rows = [first, _wave(5, 1, 0, 0)]
+			if second_half:
+				rows.append(_wave(6, 0, 1, 0))
 	# Rules §8в.15 (R-52): the late specials of the room, in its last wave.
 	if not rows.is_empty():
 		for role in specials:

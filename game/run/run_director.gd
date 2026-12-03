@@ -911,20 +911,16 @@ func _start_tier_room() -> void:
 		_player.call(&"teleport", _arena.get_player_spawn())
 	else:
 		_player.global_position = _arena.get_player_spawn()
-	if type == TierPlan.ELITE:
-		run.elite_rooms += 1
-	elif type == TierPlan.FIGHT:
-		run.fight_rooms += 1
 	var second: bool = slot["second_half"]
 	var rules: Array = []
 	if type == TierPlan.BOSS:
 		_room_waves = _boss_waves()
 	elif TierPlan.FIGHTING.has(type):
-		var brute_ok := run.elite_rooms >= 2 or run.fight_rooms >= 2
 		var elite_role := TierPlan.elite_role(second, rng)
 		# Rules §8в.15 (R-52): 1-2 kamikazes or jumpers in the last wave, drawn only with the knob on.
 		var specials := TierPlan.late_specials(type, second, rng)
-		_room_waves = TierPlan.waves_of(type, second, brute_ok, run.path, elite_role, specials)
+		# Rules §8ж.3 (task 14): the brute from the first fight on.
+		_room_waves = TierPlan.waves_of(type, second, true, run.path, elite_role, specials)
 		# Rules §8а.2: the next wave of the horde comes at half of the one before;
 		# §8в.15: the others at `tier/wave_next_share` of it killed.
 		rules = TierPlan.wave_rules(type, _room_waves.size())
