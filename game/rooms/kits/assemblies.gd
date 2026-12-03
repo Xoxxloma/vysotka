@@ -150,7 +150,7 @@ static func dress(layout: RoomLayout, id: StringName, picks: AssemblyPicks, seed
 		musts.append([is_own, 1])
 	musts.append([is_future, 1])
 	if fight:
-		musts.append([breaks, MIN_BREAKING])
+		musts.append([breaks, MIN_BREAKING, Callable(), layout.spare_junk.is_empty()])
 	for turn in musts.size():
 		var held: Array = musts.slice(0, turn)
 		# A place holding the last of a kind met before keeps it: what comes
@@ -170,7 +170,8 @@ static func dress(layout: RoomLayout, id: StringName, picks: AssemblyPicks, seed
 					out.append(want)
 			return out
 		var where: Callable = musts[turn][2] if (musts[turn] as Array).size() > 2 else Callable()
-		_ensure(layout, base, picks, chosen, spots, solids, rng, musts[turn][0], int(musts[turn][1]), keeps, where)
+		var relax: bool = musts[turn][3] if (musts[turn] as Array).size() > 3 else true
+		_ensure(layout, base, picks, chosen, spots, solids, rng, musts[turn][0], int(musts[turn][1]), keeps, where, relax)
 	_pad(layout)
 	for index in layout.places.size():
 		var name := chosen[index]
@@ -236,7 +237,7 @@ static func junk_rect(spare: Dictionary) -> Rect2:
 ## can: the largest places first, in place of what was chosen there - a place
 ## whose assembly is the last of a kind met before (`keeps`: those kinds) only
 ## by one of those kinds too.
-static func _ensure(layout: RoomLayout, base: StringName, picks: AssemblyPicks, chosen: Array[String], spots: Array, solids: Array[Rect2], rng: RandomNumberGenerator, want: Callable, count: int, keeps: Callable, where: Callable = Callable()) -> void:
+static func _ensure(layout: RoomLayout, base: StringName, picks: AssemblyPicks, chosen: Array[String], spots: Array, solids: Array[Rect2], rng: RandomNumberGenerator, want: Callable, count: int, keeps: Callable, where: Callable = Callable(), relax: bool = true) -> void:
 	var have := 0
 	for index in chosen.size():
 		if chosen[index] != "" and want.call(chosen[index]) and (where.is_null() or where.call(index)):
@@ -245,42 +246,46 @@ static func _ensure(layout: RoomLayout, base: StringName, picks: AssemblyPicks, 
 		return
 	var order := range(layout.places.size())
 	order.sort_custom(func(a: int, b: int) -> bool: return _area(layout.places[a]) > _area(layout.places[b]))
-	for index: int in order:
-		if have >= count:
-			return
-		if not where.is_null() and not where.call(index):
-			continue
-		var name := chosen[index]
-		if name != "" and want.call(name):
-			continue
-		var kept: Array = keeps.call(index)
-		var taken := _taken(solids, spots, index)
-		var others := chosen.duplicate()
-		others[index] = ""
-		var all := func(candidate: String) -> bool:
-			return want.call(candidate) and kept.all(func(kind: Callable) -> bool: return kind.call(candidate))
-		var pick := _choose(layout, base, index, picks, others, taken, all, rng)
-		var moved := -1
-		if pick == "" and not where.is_null():
-			# The one that fits may stand in a place it is no use in (a cover
-			# shut in a corner): it moves here, that place is chosen again.
-			var useless := others.duplicate()
-			for other in chosen.size():
-				if other != index and not where.call(other) and kept.is_empty() and keeps.call(other).is_empty():
-					useless[other] = ""
-			pick = _choose(layout, base, index, picks, useless, taken, all, rng)
-			moved = chosen.find(pick)
-		if pick != "":
-			chosen[index] = pick
-			spots[index] = _spot(pick, layout.places[index], layout, taken, rng)
-			have += 1
-			if moved >= 0 and moved != index:
-				var rest := chosen.duplicate()
-				rest[moved] = ""
-				var again := _taken(solids, spots, moved)
-				var name_again := _choose(layout, base, moved, picks, rest, again, Callable(), rng)
-				chosen[moved] = name_again
-				spots[moved] = _spot(name_again, layout.places[moved], layout, again, rng) if name_again != "" else []
+	# First nowhere taking into a place what stood in it this run (the twin's,
+	# R-68); only when no place can, that one again (R-74) - unless `relax` is
+	# off (the template's junk makes the breakables up).
+	for strict: bool in ([true, false] if relax else [true]):
+		for index: int in order:
+			if have >= count:
+				return
+			if not where.is_null() and not where.call(index):
+				continue
+			var name := chosen[index]
+			if name != "" and want.call(name):
+				continue
+			var kept: Array = keeps.call(index)
+			var taken := _taken(solids, spots, index)
+			var others := chosen.duplicate()
+			others[index] = ""
+			var all := func(candidate: String) -> bool:
+				return want.call(candidate) and kept.all(func(kind: Callable) -> bool: return kind.call(candidate))
+			var pick := _choose(layout, base, index, picks, others, taken, all, rng, strict)
+			var moved := -1
+			if pick == "" and not where.is_null():
+				# The one that fits may stand in a place it is no use in (a cover
+				# shut in a corner): it moves here, that place is chosen again.
+				var useless := others.duplicate()
+				for other in chosen.size():
+					if other != index and not where.call(other) and kept.is_empty() and keeps.call(other).is_empty():
+						useless[other] = ""
+				pick = _choose(layout, base, index, picks, useless, taken, all, rng, strict)
+				moved = chosen.find(pick)
+			if pick != "":
+				chosen[index] = pick
+				spots[index] = _spot(pick, layout.places[index], layout, taken, rng)
+				have += 1
+				if moved >= 0 and moved != index:
+					var rest := chosen.duplicate()
+					rest[moved] = ""
+					var again := _taken(solids, spots, moved)
+					var name_again := _choose(layout, base, moved, picks, rest, again, Callable(), rng)
+					chosen[moved] = name_again
+					spots[moved] = _spot(name_again, layout.places[moved], layout, again, rng) if name_again != "" else []
 
 
 ## §8д.4 (R-67, §8г.4): whether a cover standing in `rect` can hide the hero
@@ -354,14 +359,15 @@ static func candidates(layout: RoomLayout, base: StringName, index: int, solids:
 ## set in a variant not seen yet, the least set. Where only what stood there
 ## fits (a place of one candidate: the red corner's and the gallery's large
 ## ones, the pump room, the guides' camp), the twin takes it again - in a
-## variant the run has not seen when it has one (_variant; R-74). Only ones
-## `want` says yes to when it is given. "" when none may stand there.
-static func _choose(layout: RoomLayout, base: StringName, index: int, picks: AssemblyPicks, chosen: Array, solids: Array[Rect2], want: Callable, rng: RandomNumberGenerator) -> String:
+## variant the run has not seen when it has one (_variant; R-74) - not when
+## `strict`. Only ones `want` says yes to when it is given. "" when none may
+## stand there.
+static func _choose(layout: RoomLayout, base: StringName, index: int, picks: AssemblyPicks, chosen: Array, solids: Array[Rect2], want: Callable, rng: RandomNumberGenerator, strict: bool = false) -> String:
 	var stood: Array = picks.stood_in(base, index) if picks != null else []
 	var fitting := candidates(layout, base, index, solids).filter(func(name: String) -> bool:
 		return not chosen.has(name) and (want.is_null() or want.call(name)))
 	var fresh := fitting.filter(func(name: String) -> bool: return not stood.has(StringName(name)))
-	var pool: Array = fresh if not fresh.is_empty() else fitting
+	var pool: Array = fresh if not fresh.is_empty() or strict else fitting
 	var best: Array[String] = []
 	var best_score := INF
 	for name: String in pool:
