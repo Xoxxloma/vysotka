@@ -18,6 +18,7 @@ lamps = PackedVector3Array(1.35, 2.7, 0.0, -0.55, 2.7, -0.9)
 script = ExtResource("2_item")
 position = Vector3(-1.75, 0.0, -1.15)
 prop = "fridge_old"
+tint = Color(0.62, 0.6, 0.57, 1)
 size = Vector3(0.736, 1.6, 0.688)
 
 [node name="Workbench" type="Node3D" parent="."]
@@ -30,6 +31,7 @@ size = Vector3(1.073, 0.95, 1.083)
 script = ExtResource("2_item")
 position = Vector3(0.2, 0.0, -0.1)
 prop = "stove_gas"
+tint = Color(0.62, 0.6, 0.57, 1)
 size = Vector3(0.578, 0.85, 0.773)
 
 [node name="Table" type="Node3D" parent="."]
