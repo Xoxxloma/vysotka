@@ -78,8 +78,8 @@ func _check_room(layout: RoomLayout, placed: Array[Dictionary], label: String, s
 		var stands: Vector2 = row["stands"]
 		check(is_zero_approx(node.rotation.y), "R-70 %s: the hologram faces the camera" % label)
 		check(stands.y <= layout.size.y * 0.5 - layout.size.y / 3.0, "R-70 %s: out of the room's south third (%.1f)" % [label, stands.y])
-		check(Hologram.floor_free(layout, Hologram.slogan_floor(stands, float(row["shift"])), PlaceLook.floor_holes(layout), PlaceLook.doorways(layout)), "R-70 %s: its slogan's floor free" % label)
-		check(absf(float(row["shift"])) <= Hologram.SLOGAN_SHIFT_MAX, "R-70 %s: its slogan at most 1 m aside" % label)
+		check(Hologram.floor_free(layout, Hologram.slogan_floor(stands), PlaceLook.floor_holes(layout), PlaceLook.doorways(layout)), "R-70, R-71 %s: the floor under it free" % label)
+		check(node.position.is_equal_approx(Vector3(stands.x, 0.0, stands.y)), "R-71 %s: it stands over that floor" % label)
 	var ids: Array[StringName] = []
 	for row: Dictionary in kits:
 		check(not ids.has(row["id"]), "§8д.12 %s: %s once" % [label, row["id"]])

@@ -268,13 +268,12 @@ static func _hang_hologram(layout: RoomLayout, mounts: Array[Dictionary], look: 
 	var spot: Dictionary = spots[rng.randi_range(0, spots.size() - 1)]
 	var holo := Hologram.new()
 	holo.seed = rng.randi()
-	holo.slogan_shift = float(spot["shift"])
 	var at: Vector2 = spot["at"]
 	# Facing the camera wherever its wall (R-70).
 	holo.position = Vector3(at.x, 0.0, at.y)
 	look.add_child(holo)
 	var mount: Dictionary = spot["mount"]
-	placed.append({"id": HOLOGRAM, "variant": 0, "at": spot["wall"], "inward": mount["inward"], "sources": 0, "node": holo, "text": "", "stands": at, "shift": spot["shift"]})
+	placed.append({"id": HOLOGRAM, "variant": 0, "at": spot["wall"], "inward": mount["inward"], "sources": 0, "node": holo, "text": "", "stands": at})
 	_take(mounts, spot["wall"], mount["inward"], Hologram.WALL_RUN)
 	_yield_tube(layout, mount, mounts)
 
