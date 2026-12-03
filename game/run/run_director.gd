@@ -890,6 +890,9 @@ func _start_tier_room() -> void:
 	else:
 		pick["template"] = _template_const(&"TIER_REST", LevelTable.REST_TEMPLATE)
 	var layout := RoomTemplates.make(pick["template"], pick["mirrored"])
+	# Task 13 (§8д.12): its neon by the run's path and the run's seed.
+	layout.path = run.path
+	layout.dress_seed = hash([run.run_seed, run.level, run.room, &"neon"])
 	_arena.build(layout)
 	if _player.has_method(&"teleport"):
 		_player.call(&"teleport", _arena.get_player_spawn())

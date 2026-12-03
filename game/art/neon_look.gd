@@ -43,10 +43,17 @@ const TUBE_OUT := 0.05
 ## The halo on the wall round the word: this much wider and taller, this bright.
 const HALO_MARGIN := Vector2(1.1, 0.9)
 const HALO_GLOW := 0.55
+## Cold white reads far brighter than amber: its tubes and halo at this share.
+const COLD_GLOW_SHARE := 0.5
 const POSTER_SIZE := Vector2(1.6, 2.2)
 const POSTER_HEIGHT := 1.75
 const POSTER_GLOW := 2.0
-const SLOGAN := "ТРУД · ПОРЯДОК · ДОМ"
+## Two lines: as wide as the poster, its letters a third larger than in one.
+const SLOGAN := "ТРУД · ПОРЯДОК
+· ДОМ ·"
+## The slogan under the poster: this far under its edge, at most this share of its width.
+const SLOGAN_GAP := 0.04
+const SLOGAN_WIDTH_SHARE := 1.1
 ## The light on the wall: this far out of it, this short (it never reaches
 ## the floor from where it hangs), this strong.
 const LIGHT_OUT := 0.3
@@ -80,9 +87,25 @@ const GLYPHS: Dictionary = {
 	"3": [[Vector2(0, 1.4), Vector2(1, 1.4), Vector2(0.45, 0.8), Vector2(0.75, 0.8), Vector2(1, 0.55), Vector2(1, 0.25), Vector2(0.75, 0), Vector2(0, 0)]],
 	"В": [[Vector2(0, 0), Vector2(0, 1.4), Vector2(0.7, 1.4), Vector2(0.92, 1.22), Vector2(0.92, 0.88), Vector2(0.7, 0.72), Vector2(0, 0.72)], [Vector2(0.7, 0.72), Vector2(1, 0.5), Vector2(1, 0.22), Vector2(0.75, 0), Vector2(0, 0)]],
 	"Ы": [[Vector2(0, 0), Vector2(0, 1.4)], [Vector2(0, 0.8), Vector2(0.5, 0.8), Vector2(0.72, 0.6), Vector2(0.72, 0.2), Vector2(0.5, 0), Vector2(0, 0)], [Vector2(1.15, 0), Vector2(1.15, 1.4)]],
-	"О": [[Vector2(0.25, 0), Vector2(0.75, 0), Vector2(1, 0.25), Vector2(1, 1.15), Vector2(0.75, 1.4), Vector2(0.25, 1.4), Vector2(0, 1.15), Vector2(0, 0.25), Vector2(0.25, 0)]],
+	"О": [[Vector2(0.5, 1.4), Vector2(0.25, 1.4), Vector2(0, 1.15), Vector2(0, 0.25), Vector2(0.25, 0), Vector2(0.75, 0), Vector2(1, 0.25), Vector2(1, 1.15), Vector2(0.75, 1.4), Vector2(0.25, 1.4)]],
 	"Д": [[Vector2(0, -0.22), Vector2(0, 0.15), Vector2(1.1, 0.15), Vector2(1.1, -0.22)], [Vector2(0.15, 0.15), Vector2(0.3, 1.4), Vector2(0.92, 1.4), Vector2(0.92, 0.15)]],
+	# Task 13 (§8д.11): the letters of «КРАСНЫЙ УГОЛОК», «ЖИЛЬЦЫ ПОД ЗАЩИТОЙ»,
+	# «СОБЛЮДАЙТЕ ГРАФИК».
+	"Б": [[Vector2(1, 1.4), Vector2(0, 1.4), Vector2(0, 0), Vector2(0.75, 0), Vector2(1, 0.22), Vector2(1, 0.56), Vector2(0.75, 0.78), Vector2(0, 0.78)]],
+	"Г": [[Vector2(1, 1.4), Vector2(0, 1.4), Vector2(0, 0)]],
+	"З": [[Vector2(0, 1.15), Vector2(0.25, 1.4), Vector2(0.75, 1.4), Vector2(1, 1.15), Vector2(1, 0.95), Vector2(0.7, 0.72), Vector2(0.3, 0.72)], [Vector2(0.7, 0.72), Vector2(1, 0.5), Vector2(1, 0.25), Vector2(0.75, 0), Vector2(0.25, 0), Vector2(0, 0.25)]],
+	"И": [[Vector2(0, 1.4), Vector2(0, 0), Vector2(1, 1.4), Vector2(1, 0)]],
+	"Й": [[Vector2(0, 1.4), Vector2(0, 0), Vector2(1, 1.4), Vector2(1, 0)], [Vector2(0.28, 1.68), Vector2(0.5, 1.56), Vector2(0.72, 1.68)]],
+	"Л": [[Vector2(0, 0), Vector2(0.5, 1.4), Vector2(1, 1.4), Vector2(1, 0)]],
+	"С": [[Vector2(1, 1.15), Vector2(0.75, 1.4), Vector2(0.25, 1.4), Vector2(0, 1.15), Vector2(0, 0.25), Vector2(0.25, 0), Vector2(0.75, 0), Vector2(1, 0.25)]],
+	"Ф": [[Vector2(0.6, -0.1), Vector2(0.6, 1.5)], [Vector2(0.6, 1.2), Vector2(0.2, 1.2), Vector2(0, 1.0), Vector2(0, 0.5), Vector2(0.2, 0.3), Vector2(1.0, 0.3), Vector2(1.2, 0.5), Vector2(1.2, 1.0), Vector2(1.0, 1.2), Vector2(0.6, 1.2)]],
+	"Ц": [[Vector2(0, 1.4), Vector2(0, 0.15), Vector2(1, 0.15), Vector2(1, 1.4)], [Vector2(1, 0.15), Vector2(1.14, 0.15), Vector2(1.14, -0.22)]],
+	"Щ": [[Vector2(0, 1.4), Vector2(0, 0.15), Vector2(1.2, 0.15), Vector2(1.2, 1.4)], [Vector2(0.6, 1.4), Vector2(0.6, 0.15)], [Vector2(1.2, 0.15), Vector2(1.34, 0.15), Vector2(1.34, -0.22)]],
+	"Ь": [[Vector2(0, 1.4), Vector2(0, 0), Vector2(0.75, 0), Vector2(1, 0.22), Vector2(1, 0.56), Vector2(0.75, 0.78), Vector2(0, 0.78)]],
+	"Ю": [[Vector2(0, 0), Vector2(0, 1.4)], [Vector2(0, 0.7), Vector2(0.38, 0.7)], [Vector2(0.62, 0.25), Vector2(0.62, 1.15), Vector2(0.84, 1.4), Vector2(1.08, 1.4), Vector2(1.3, 1.15), Vector2(1.3, 0.25), Vector2(1.08, 0), Vector2(0.84, 0), Vector2(0.62, 0.25)]],
 }
+## Two lines of a sign (a "\n" in its text): the second this far under the first.
+const SIGN_LINE := 0.8
 const POSTER_CODE := """
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never;
@@ -120,24 +143,29 @@ static var _halo_texture: GradientTexture2D
 static var _words: Dictionary = {}
 
 
-## A neon sign of `text` on a wall, its face out along +Z.
-static func sign(text: String, seed: int) -> NeonGlow:
+## A neon sign of `text` on a wall, its face out along +Z, of `colour` (amber:
+## the Housekeeper's; cold white: the old house's, task 13 §8д.11); a "\n" in it
+## puts its rest on a second line under the first, both centred.
+static func sign(text: String, seed: int, colour: Color = AMBER) -> NeonGlow:
 	var holder := NeonGlow.new()
 	holder.name = "NeonSign"
 	holder.seed = seed
 	var made := word_mesh(text)
 	var width: float = made[1]
-	var tubes := _glow_material(AMBER * TUBE_GLOW, null)
+	var lines := text.count("\n") + 1
+	var tall := SIGN_LETTER + SIGN_LINE * (lines - 1)
+	var share := COLD_GLOW_SHARE if colour.is_equal_approx(COLD) else 1.0
+	var tubes := _glow_material(colour * TUBE_GLOW * share, null)
 	var word := MeshInstance3D.new()
 	word.name = "Word"
 	word.mesh = made[0]
 	word.material_override = tubes
-	word.position = Vector3(-width * 0.5, SIGN_HEIGHT - SIGN_LETTER * 0.5, TUBE_OUT)
+	word.position = Vector3(-width * 0.5, SIGN_HEIGHT - SIGN_LETTER * 0.5 + SIGN_LINE * (lines - 1) * 0.5, TUBE_OUT)
 	word.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	holder.add_child(word)
-	var halo_material := _glow_material(AMBER * HALO_GLOW, _halo())
+	var halo_material := _glow_material(colour * HALO_GLOW * share, _halo())
 	var quad := QuadMesh.new()
-	quad.size = Vector2(width, SIGN_LETTER) + HALO_MARGIN
+	quad.size = Vector2(width, tall) + HALO_MARGIN
 	var halo := MeshInstance3D.new()
 	halo.name = "Halo"
 	halo.mesh = quad
@@ -148,38 +176,59 @@ static func sign(text: String, seed: int) -> NeonGlow:
 	holder.tubes = tubes
 	holder.halo = halo_material
 	holder.shaking = word
-	holder.add_child(_wall_light(AMBER, SIGN_HEIGHT, LIGHT_RANGE))
+	holder.add_child(_wall_light(colour, SIGN_HEIGHT, LIGHT_RANGE))
 	return holder
 
 
 ## The tubes of `text` (its letters of GLYPHS, unknown ones skipped), from its
-## left at x 0, its letters' foot at y 0, and its width: [ArrayMesh, float].
+## left at x 0, its letters' foot at y 0, and its width: [ArrayMesh, float]. A
+## "\n" starts a second line SIGN_LINE under the first; each line is centred on
+## the widest.
 static func word_mesh(text: String) -> Array:
 	if _words.has(text):
 		return _words[text]
 	var scale := SIGN_LETTER / GLYPH_HEIGHT
+	var lines := text.split("\n")
+	var widths: Array[float] = []
+	for line in lines:
+		widths.append(_line_width(line, scale))
+	var widest: float = widths.max()
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var x := 0.0
-	for index in text.length():
-		var letter := text.substr(index, 1)
-		if letter == " " or not GLYPHS.has(letter):
-			x += SIGN_SPACE
-			continue
-		var widest := 0.0
-		for stroke: Array in GLYPHS[letter]:
-			for i in stroke.size():
-				widest = maxf(widest, (stroke[i] as Vector2).x)
-			for i in stroke.size() - 1:
-				var a: Vector2 = stroke[i]
-				var b: Vector2 = stroke[i + 1]
-				_tube(tool, Vector3(x + a.x * scale, a.y * scale, 0.0), Vector3(x + b.x * scale, b.y * scale, 0.0))
-		x += widest * scale + SIGN_GAP
-	x = maxf(x - SIGN_GAP, 0.0)
+	for row in lines.size():
+		var x := (widest - widths[row]) * 0.5
+		var y := -SIGN_LINE * row
+		for index in lines[row].length():
+			var letter := lines[row].substr(index, 1)
+			if letter == " " or not GLYPHS.has(letter):
+				x += SIGN_SPACE
+				continue
+			for stroke: Array in GLYPHS[letter]:
+				for i in stroke.size() - 1:
+					var a: Vector2 = stroke[i]
+					var b: Vector2 = stroke[i + 1]
+					_tube(tool, Vector3(x + a.x * scale, y + a.y * scale, 0.0), Vector3(x + b.x * scale, y + b.y * scale, 0.0))
+			x += _glyph_width(letter) * scale + SIGN_GAP
 	tool.generate_normals()
-	var made := [tool.commit(), x]
+	var made := [tool.commit(), widest]
 	_words[text] = made
 	return made
+
+
+static func _line_width(line: String, scale: float) -> float:
+	var x := 0.0
+	for index in line.length():
+		var letter := line.substr(index, 1)
+		x += (SIGN_SPACE if letter == " " or not GLYPHS.has(letter) else _glyph_width(letter) * scale + SIGN_GAP)
+	return maxf(x - SIGN_GAP, 0.0)
+
+
+static func _glyph_width(letter: String) -> float:
+	var widest := 0.0
+	for stroke: Array in GLYPHS[letter]:
+		for point: Vector2 in stroke:
+			widest = maxf(widest, point.x)
+	return widest
 
 
 ## A tube from `a` to `b`, a little longer at both ends so the joints close.
@@ -236,7 +285,18 @@ static func poster(seed: int) -> NeonGlow:
 	slogan.modulate = Color(COLD.r * 2.0, COLD.g * 2.0, COLD.b * 2.0)
 	slogan.shaded = false
 	slogan.double_sided = false
-	slogan.position = Vector3(0.0, POSTER_HEIGHT - POSTER_SIZE.y * 0.5 - 0.16, 0.05)
+	slogan.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	# Task 13 (the lead's look at the sheet): on the wall right under the poster,
+	# no wider than it - it hung lower and off to the side, over the floor.
+	# Measured by the font itself: the label has no shape before it is in a tree.
+	var font: Font = slogan.font if slogan.font != null else ThemeDB.fallback_font
+	var wide := 0.0
+	for line in SLOGAN.split("
+"):
+		wide = maxf(wide, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, slogan.font_size).x * slogan.pixel_size)
+	if wide > POSTER_SIZE.x * SLOGAN_WIDTH_SHARE:
+		slogan.pixel_size *= POSTER_SIZE.x * SLOGAN_WIDTH_SHARE / wide
+	slogan.position = Vector3(0.0, POSTER_HEIGHT - POSTER_SIZE.y * 0.5 - SLOGAN_GAP, 0.05)
 	holder.add_child(slogan)
 	holder.picture = material
 	holder.word = slogan
