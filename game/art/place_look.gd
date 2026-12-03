@@ -55,6 +55,8 @@ const POOL_ENERGY := 6.0
 const POOL_REACH := 10.0
 ## A hanging lamp: its shade, its bulb, its light.
 const COLOR_LAMP := Color(1.0, 0.9, 0.72)
+## A lowered wall kit's lights stop this far above the floor (_lights_off_floor).
+const KIT_FLOOR_CLEAR := 0.2
 ## The vents' net: a joint of a duct every RIB_EVERY m, a rib of its steel
 ## RIB_WIDTH wide, RIB_HEIGHT over the floor, RIB_OVER into the walls' cut.
 ## The joints of a duct's segments: the ends of its floor's sheets (DuctSurfaces, 4 m).
@@ -671,8 +673,25 @@ static func _kit(look: Node3D, item: Dictionary, index: int) -> int:
 	kit.name = "Kit%d_%s" % [index, item["kit"]]
 	kit.position = Vector3(at.x, float(item.get("lift", 0.0)), at.y)
 	kit.rotation.y = deg_to_rad(-float(item.get("yaw", 0.0)))
+	if kit.position.y < 0.0:
+		_lights_off_floor(kit)
 	look.add_child(kit)
 	return 1
+
+
+## Art bible 2.7: the walls' amber never lights the floor. A kit hung lower than
+## on a room's wall (on a duct's cut, PlaceRooms.ON_DUCT_CUT) keeps each of its
+## lights' reach KIT_FLOOR_CLEAR above the floor.
+static func _lights_off_floor(kit: Node3D) -> void:
+	for node in kit.find_children("*", "OmniLight3D", true, false):
+		var light := node as OmniLight3D
+		var from_kit := Transform3D.IDENTITY
+		var step: Node = light
+		while step != kit and step is Node3D:
+			from_kit = (step as Node3D).transform * from_kit
+			step = step.get_parent()
+		var height := (kit.transform * from_kit).origin.y
+		light.omni_range = clampf(height - KIT_FLOOR_CLEAR, 0.0, light.omni_range)
 
 
 ## A bright small light over a thing (the chandelier's glints): the one highlight.

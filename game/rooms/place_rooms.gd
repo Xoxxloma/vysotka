@@ -149,6 +149,10 @@ const MAINS := &"mains"
 ## The net of ducts: the steel between two ducts (PlaceRooms._carve), drawn
 ## cut low (ObstacleLook._duct_wall) so the ducts show from the camera.
 const DUCT_WALL := &"duct_wall"
+## A wall kit on a duct wall's side instead of a room's 3 m wall: lowered so
+## its top (the cables' tray, 2.38 m on a room's wall) runs just under the
+## cut's edge (ObstacleLook.DUCT_CUT 1.5) - the camera sees it there.
+const ON_DUCT_CUT := -0.9
 const SHAFT_SIZE := Vector2(3.0, 3.0)
 const SCAFFOLD := &"scaffold"
 
@@ -988,9 +992,12 @@ static func _vent_ducts() -> RoomLayout:
 		# The Housekeeper's eye over the east duct (§8г.20: no pipes in a duct,
 		# no screen of the house's notices - R-59).
 		[&"upravdom_eye", Vector2(12.98, -6.0), 90.0],
-		# The future (§8г.20, R-58): a bundle of cables with an amber LED strip
-		# along the collector's far wall.
-		[&"wall_cables", Vector2(-9.0, -10.98), 0.0],
+		# The future (§8г.20, R-58): bundles of cables with an amber LED strip.
+		# The lead after the eye pass (r07): under a room's ceiling the camera
+		# never saw them - along the cut edges of the duct walls' sides that
+		# face it, by the west branch and by the south duct (clear of its grate).
+		[&"wall_cables", Vector2(-6.0, -1.98), 0.0, ON_DUCT_CUT],
+		[&"wall_cables", Vector2(7.3, 5.42), 0.0, ON_DUCT_CUT],
 	])
 	# The lead: a duct reads as a tunnel - the joints of its segments across
 	# every way, none in a chamber or where two ways cross.

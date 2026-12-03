@@ -117,3 +117,41 @@ func test_they_are_dark() -> bool:
 				energy += float(item.get("energy", 7.0))
 		check(lamps >= 2 and energy <= DARK_ENERGY, "%s: a few weak lamps: %d, %.1f" % [id, lamps, energy])
 	return true
+
+
+## R-58, the lead after the eye pass (r07): the cables' amber in the ducts read
+## from the game's camera - along the cut edge of a duct wall's side that faces
+## it (+Z), under the cut, their light short of the floor (art bible 2.7).
+func test_the_ducts_cables_on_the_cut_the_camera_sees() -> bool:
+	for mirrored: bool in [false, true]:
+		var layout := RoomTemplates.make(PlaceRooms.VENT_DUCTS, mirrored)
+		var cables := layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kit", "") == "wall_cables")
+		check(cables.size() >= 2, "R-58 %s: cables in the ducts: %d" % [mirrored, cables.size()])
+		for item: Dictionary in cables:
+			var at: Vector2 = item["at"]
+			var on_cut := false
+			for i in layout.obstacles.size():
+				var rect := layout.obstacles[i]
+				if layout.obstacle_kind(i) == PlaceRooms.DUCT_WALL and absf(rect.end.y - at.y) < 0.05 and at.x - 1.5 >= rect.position.x - 0.01 and at.x + 1.5 <= rect.end.x + 0.01:
+					on_cut = true
+			check(on_cut, "%s: the cables at %s along a duct wall's side facing the camera" % [mirrored, at])
+			check(is_zero_approx(float(item.get("yaw", 0.0))), "facing the camera (+Z)")
+			check_near(float(item.get("lift", 0.0)), PlaceRooms.ON_DUCT_CUT, "lowered to the cut", 0.001)
+		var arena := Arena.new()
+		arena.layout = layout
+		add_node(arena)
+		await physics_frames(2)
+		var kits := arena.find_children("Kit*wall_cables", "", true, false)
+		check_eq(kits.size(), cables.size(), "control: the cables built")
+		for kit: Node in kits:
+			for node in kit.find_children("*", "Node3D", true, false):
+				var item := node as KitItem
+				if item != null:
+					check(item.global_position.y + item.size.y * 0.5 <= ObstacleLook.DUCT_CUT + 0.001, "%s under the cut: %.2f" % [item.name, item.global_position.y + item.size.y * 0.5])
+			var lights := kit.find_children("*", "OmniLight3D", true, false)
+			check(not lights.is_empty(), "control: its LEDs light")
+			for light: OmniLight3D in lights:
+				check(light.omni_range < light.global_position.y, "2.7 its amber off the floor: reach %.2f from %.2f m" % [light.omni_range, light.global_position.y])
+		arena.queue_free()
+		await physics_frames(1)
+	return true
