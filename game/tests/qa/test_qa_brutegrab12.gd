@@ -178,6 +178,121 @@ func test_the_grab_is_the_clip_in_the_times_of_rules_7() -> bool:
 	return true
 
 
+## R-65 (ff7682c): the code of the hero's pose in its hands (game-developer).
+const POSE_MARKER := "const GRAB_FALL :="
+
+
+func _hero_look() -> HeroLook:
+	for node in player.find_children("*", "", true, false):
+		if node is HeroLook:
+			return node
+	return null
+
+
+## The hero's body on his drawn skeleton against the brute: [the lean of his spine
+## away from it (degrees, the hips-to-neck line against the vertical), how much his
+## chest faces it (the cosine)].
+static func _against(skeleton: Skeleton3D, brute_at: Vector3) -> Array[float]:
+	var hips := Vector3.INF
+	var neck := Vector3.INF
+	var left := Vector3.INF
+	var right := Vector3.INF
+	for bone in skeleton.get_bone_count():
+		var name := skeleton.get_bone_name(bone).to_lower()
+		var at := skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin
+		if name.ends_with("hips"):
+			hips = at
+		elif name.ends_with("neck"):
+			neck = at
+		elif name.ends_with("leftarm"):
+			left = at
+		elif name.ends_with("rightarm"):
+			right = at
+	if hips == Vector3.INF or neck == Vector3.INF or left == Vector3.INF or right == Vector3.INF:
+		return [NAN, NAN]
+	var away := Vector3(hips.x - brute_at.x, 0.0, hips.z - brute_at.z).normalized()
+	var spine := neck - hips
+	var chest := Vector3.UP.cross(right - left)
+	chest.y = 0.0
+	return [rad_to_deg(atan2(spine.dot(away), spine.y)), chest.normalized().dot(-away)]
+
+
+## R-65 (rules 8g.22, ff7682c): all the hold in its hands he is in the flyback's pose
+## (death_flyback at 0.14 s), facing the brute, his body thrown back from it 20° at
+## least on the drawn skeleton; a blow on him then does not break it. The slam: he
+## falls to the floor and does not die, lies 0.15 s, is up in his stance in 0.4 s. Let
+## go with no slam (the brute down): his stance at once.
+func test_in_its_hands_he_hangs_thrown_back_then_falls_and_gets_up() -> bool:
+	if not awaits_text(POSE_MARKER, "rules 8g.22 (R-65): the hero's pose in the brute's hands"):
+		return true
+	for slammed: bool in [true, false]:
+		await start_main(12831, CALM)
+		no_hit_stop()
+		await stage()
+		place_player(HERO)
+		aim(Vector3.RIGHT)
+		await physics_frames(2)
+		var brute := spawn(&"brute", HERO + Vector3(1.3, 0.0, 0.0), true) as Brute
+		brute.face(Vector3.LEFT)
+		var look := _hero_look()
+		check(look != null and look.skeleton != null, "control: the hero's skeleton")
+		if look == null or look.skeleton == null:
+			await finish()
+			continue
+		var until := clock.now + 3.0
+		while clock.now < until and brute.state != _state("GRAB_HOLD"):
+			await physics_frames(1)
+		check(brute.state == _state("GRAB_HOLD"), "control: the brute holds the hero")
+		var label := "slammed" if slammed else "let go"
+		var poses: Array = []
+		var ticks := 0
+		var hp := player.health.hp
+		while brute.state == _state("GRAB_HOLD") and ticks < 60:
+			if ticks == 12:
+				# A blow on him in its hands.
+				player.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_CONTACT, brute))
+				hp = player.health.hp
+			if not slammed and ticks == 15:
+				kill(brute)
+			await physics_frames(1)
+			ticks += 1
+			if not is_instance_valid(brute) or brute.state != _state("GRAB_HOLD"):
+				break
+			var against := _against(look.skeleton, brute.global_position)
+			poses.append([ticks, look.current_action(), against[0], against[1]])
+		# Past the blend into the pose (0.15 s): thrown back, facing it, its clip.
+		var settled := poses.filter(func(p: Array) -> bool: return int(p[0]) > 9)
+		check(not settled.is_empty(), "control: %s: the hold seen past 0.15 s" % label)
+		for p: Array in settled:
+			check(String(p[1]).contains("grab_fall") or String(p[1]).contains("flyback"), "§8g.22 (R-65) %s: tick %d in its hands - the flyback's pose: %s" % [label, p[0], p[1]])
+			check(float(p[2]) >= 20.0, "§8g.22 (R-65) %s: tick %d thrown back from it %.0f° (20 at least)" % [label, p[0], p[2]])
+			check(float(p[3]) >= 0.5, "§8g.22 (R-65) %s: tick %d facing it: %.2f" % [label, p[0], p[3]])
+		if slammed:
+			# Till he is down and back up: the slam, then 0.15 s lying, 0.4 s getting up.
+			var landed := -1.0
+			var standing := -1.0
+			until = clock.now + 2.0
+			while clock.now < until and standing < 0.0:
+				await physics_frames(1)
+				if landed < 0.0 and player.health.hp < hp - 0.001:
+					landed = clock.now
+				if landed >= 0.0 and look.current_action().is_empty():
+					standing = clock.now
+			check(landed > 0.0, "control: the slam")
+			check(not player.health.is_dead() and not bool(look.call(&"is_dead_look")), "§8g.22 (R-65) the slam: he falls and does not die")
+			if landed > 0.0 and standing > 0.0:
+				check_near(standing - landed, 0.15 + 0.4, "§8g.22 (R-65) lies 0.15 s, up in his stance in 0.4 s", 3.0 * TICK)
+			check(standing > 0.0, "§8g.22 (R-65) up in his stance after the slam")
+		else:
+			var at_once := false
+			for i in 3:
+				await physics_frames(1)
+				at_once = at_once or look.current_action().is_empty()
+			check(at_once, "§8g.22 (R-65) let go with no slam: his stance at once (%s)" % look.current_action())
+		await finish()
+	return true
+
+
 static func _names(rows: Array) -> Array:
 	var out: Array = []
 	for r: Array in rows:

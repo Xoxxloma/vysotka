@@ -146,6 +146,57 @@ func test_invisible_is_the_dash_is_invulnerable() -> bool:
 	return true
 
 
+## His body's lean along `forward`, degrees, on the drawn skeleton: the line from his
+## hips to his neck against the vertical (forward +). NAN without the bones.
+static func _lean(skeleton: Skeleton3D, forward: Vector3) -> float:
+	var hips := -1
+	var neck := -1
+	for bone in skeleton.get_bone_count():
+		var name := skeleton.get_bone_name(bone).to_lower()
+		if name.ends_with("hips"):
+			hips = bone
+		elif name.ends_with("neck"):
+			neck = bone
+	if hips < 0 or neck < 0:
+		return NAN
+	var spine := skeleton.global_transform.basis * (skeleton.get_bone_global_pose(neck).origin - skeleton.get_bone_global_pose(hips).origin)
+	return rad_to_deg(atan2(spine.dot(forward), spine.y))
+
+
+## 12 (the lead, R-65 round: «наклоняется вперёд, одна поза»): in the dash's first
+## ticks - the scatter, when he is still seen - his drawn body leans forward along the
+## dash, 15° at least and 8° more than in his stance, and it is one pose, not a run.
+## A held frame of another clip was not drawn till game-developer's fix of
+## CharacterVisual.hold_pose: PENDING till `func is_settling(`.
+func test_in_the_dash_he_leans_forward_one_pose() -> bool:
+	if not awaits_text("func is_settling(", "rules 8g.12: the dash's pose drawn"):
+		return true
+	await _setup(12303)
+	var look := _look()
+	check(look != null and look.skeleton != null, "control: the hero's skeleton")
+	if look == null or look.skeleton == null:
+		await finish()
+		return true
+	await game_seconds(0.5)
+	var stance := _lean(look.skeleton, Vector3.RIGHT)
+	check(not is_nan(stance), "control: his hips and neck")
+	Input.action_press(&"dash")
+	var leans: Array[float] = []
+	for i in 4:
+		await physics_frames(1)
+		if i == 1:
+			Input.action_release(&"dash")
+		if player.is_dashing():
+			leans.append(_lean(look.skeleton, Vector3.RIGHT))
+	Input.action_release(&"dash")
+	check(leans.size() >= 3, "control: the dash's first ticks seen: %d" % leans.size())
+	if leans.size() >= 3:
+		check(leans.all(func(a: float) -> bool: return a >= 15.0 and a >= stance + 8.0), "§8g.12 in the dash he leans forward (15° and 8° past his stance of %.0f°): %s" % [stance, leans.map(func(a: float) -> String: return "%.0f" % a)])
+		check(leans.max() - leans.min() <= 3.0, "§8g.12 one pose, not a run: the lean within %.1f°" % (leans.max() - leans.min()))
+	await finish()
+	return true
+
+
 ## 12: 2-3 after-images on the way, turquoise, gone in 0.3 s; a line on the path; a
 ## flash at the end; turquoise only; no roll.
 func test_the_trail_two_or_three_ghosts_a_line_a_flash_turquoise_no_roll() -> bool:
