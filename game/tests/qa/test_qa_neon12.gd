@@ -177,11 +177,12 @@ func test_the_colours_of_the_neon() -> bool:
 
 ## 19: each sign, poster and screen lights the wall round it, not the floor (a light by
 ## it whose reach stays above the floor, no teal); each hazard has a red beacon, and
-## no beacon puts light on the floor.
+## no beacon puts light on the floor. The vents too (R-62: the beacons as in the
+## flats; their cables lowered onto the ducts' cut edges, 8e2ba8b, keep off the floor).
 func test_the_walls_lit_the_floor_not_a_beacon_by_each_hazard() -> bool:
 	await start_main(12303)
 	await stage()
-	for row: Array in _layouts(FLATS):
+	for row: Array in _layouts(FLATS + VENTS):
 		var layout: RoomLayout = row[2]
 		arena.build(layout)
 		await physics_frames(2)

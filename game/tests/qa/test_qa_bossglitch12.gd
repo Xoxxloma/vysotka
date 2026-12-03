@@ -79,6 +79,17 @@ func _watch(look: BossLook, limit: float) -> Dictionary:
 	var from := clock.now
 	var stutter_end := -1.0
 	var seconds: Array[float] = []
+	# The drawn skeleton too, not the clip alone: her body's bones (legs, spine, neck,
+	# head - no arm, the fists' modifiers move those) each tick of the stutter.
+	var skeleton := look.skeleton
+	var body: Array[int] = []
+	if skeleton != null:
+		for bone in skeleton.get_bone_count():
+			var name := skeleton.get_bone_name(bone).to_lower()
+			if ["upleg", "leg", "foot", "spine", "neck", "head", "hips"].any(func(part: String) -> bool: return name.ends_with(part)):
+				body.append(bone)
+	var drawn: Array[Dictionary] = []
+	var stuck_clip: Animation = null
 	var clips: Dictionary = {}
 	var noise_in := 0.0
 	var tools_noisy: Array[float] = []
@@ -91,6 +102,12 @@ func _watch(look: BossLook, limit: float) -> Dictionary:
 				clips[String(pose[0])] = true
 				var anim := _player_of(look)
 				seconds.append(anim.current_animation_position if anim != null else float(pose[1]))
+				if stuck_clip == null and anim != null and anim.has_animation(String(pose[0])):
+					stuck_clip = anim.get_animation(String(pose[0]))
+				var bones: Dictionary = {}
+				for bone in body:
+					bones[skeleton.get_bone_name(bone)] = skeleton.get_bone_pose_rotation(bone)
+				drawn.append(bones)
 		elif stutter_end < 0.0 and not seconds.is_empty():
 			stutter_end = t
 		noise_in = maxf(noise_in, _noise(look))
@@ -101,7 +118,7 @@ func _watch(look: BossLook, limit: float) -> Dictionary:
 	# After it, while no next switch has begun (-1: one has).
 	var after := _noise(look) if not bool(_b.call(&"is_glitching")) else -1.0
 	return {
-		"span": span, "stutter_end": stutter_end, "seconds": seconds, "clips": clips.keys(),
+		"span": span, "stutter_end": stutter_end, "seconds": seconds, "drawn": drawn, "stuck_clip": stuck_clip, "clips": clips.keys(),
 		"noise_in": noise_in, "noise_after": after, "tools_noisy": tools_noisy,
 		"old": _old_clips_since(from),
 	}
@@ -125,12 +142,65 @@ func _player_of(look: BossLook) -> AnimationPlayer:
 	return found[0] as AnimationPlayer if not found.is_empty() else null
 
 
+## The stutter drawn: of her body's bones the one her stuck clip turns most between
+## the pieces' ends; where the clip turns it 1° or more from one piece to the next,
+## the drawn bone turns half that at least - on half such jerks at least. A clip that
+## turns no bone of her body so between its pieces (a stance) cannot show it: skipped,
+## said so.
+func _check_drawn(seen: Dictionary, label: String) -> void:
+	var seconds: Array = seen["seconds"]
+	var drawn: Array = seen.get("drawn", [])
+	var clip: Animation = seen.get("stuck_clip")
+	if clip == null or drawn.size() != seconds.size():
+		check(false, "control: %s: the stuck clip and the drawn bones" % label)
+		return
+	var ends: Array[int] = []
+	for i in range(1, seconds.size()):
+		if not is_equal_approx(float(seconds[i]), float(seconds[i - 1])):
+			ends.append(i - 1)
+	var tracks: Dictionary = {}
+	for t in clip.get_track_count():
+		if clip.track_get_type(t) == Animation.TYPE_ROTATION_3D:
+			tracks[String(clip.track_get_path(t).get_concatenated_subnames())] = t
+	var best := ""
+	var best_turn := 0.0
+	for bone: String in (drawn[0] as Dictionary).keys():
+		if not tracks.has(bone):
+			continue
+		var turn := 0.0
+		for k in range(1, ends.size()):
+			turn += rad_to_deg(clip.rotation_track_interpolate(tracks[bone], float(seconds[ends[k]])).angle_to(clip.rotation_track_interpolate(tracks[bone], float(seconds[ends[k - 1]]))))
+		if turn > best_turn:
+			best_turn = turn
+			best = bone
+	var jerks := 0
+	var followed := 0
+	for k in range(1, ends.size()):
+		if best.is_empty():
+			break
+		var want := rad_to_deg(clip.rotation_track_interpolate(tracks[best], float(seconds[ends[k]])).angle_to(clip.rotation_track_interpolate(tracks[best], float(seconds[ends[k - 1]]))))
+		if want < 1.0:
+			continue
+		jerks += 1
+		var got := rad_to_deg(((drawn[ends[k]] as Dictionary)[best] as Quaternion).angle_to((drawn[ends[k - 1]] as Dictionary)[best] as Quaternion))
+		if got >= want * 0.5:
+			followed += 1
+	if jerks < 3:
+		print("NOTE %s: her stuck clip turns no bone of her body 1° between its pieces (%s, %.1f° in all) - the drawn jerks not checked" % [label, best, best_turn])
+		return
+	check(followed * 2 >= jerks, "§8g.17 %s: the drawn skeleton jerks with the clip - %s followed %d of %d jerks of 1° or more" % [label, best, followed, jerks])
+
+
 func _check_glitch(seen: Dictionary, span: float, label: String) -> void:
 	check_near(float(seen["span"]), span, "control: %s, a switch of %s s" % [label, span], 3.0 * TICK)
 	check((seen["old"] as Array).is_empty(), "§8g.17 %s: none of the library's body clips: %s" % [label, seen["old"]])
 	var seconds: Array = seen["seconds"]
 	check(not seconds.is_empty(), "§8g.17 %s: she freezes in a stuck pose" % label)
 	check((seen["clips"] as Array).size() <= 1, "§8g.17 %s: one pose, the one the change caught her in: %s" % [label, seen["clips"]])
+	# 4557348: caught standing, the video hangs in her persona's walk, not her stance
+	# (no jerk is seen in a stance) - from game-developer's line on.
+	if code_holds("const STUTTER_WALK_AT :="):
+		check((seen["clips"] as Array).all(func(c: String) -> bool: return not c.to_lower().contains("idle")), "§8g.17 %s: the video hangs in a clip that moves, not her stance: %s" % [label, seen["clips"]])
 	if seconds.size() >= 6:
 		# Back and forth in pieces of 2-3 frames: the pose's second changes every 2-3 ticks
 		# and goes both ways, within a few tenths of a second.
@@ -154,6 +224,12 @@ func _check_glitch(seen: Dictionary, span: float, label: String) -> void:
 		check(held.all(func(r: int) -> bool: return r >= 2 and r <= 3), "§8g.17 %s: each piece 2-3 frames (caught %.2f s into her clip): %s" % [label, seconds[0], held])
 		var spread: float = seconds.max() - seconds.min()
 		check(spread < 0.3, "§8g.17 %s: a stuck video, not a clip running: %.2f s of it" % [label, spread])
+		# Drawn: the skeleton jerks with the clip (the lead: a held frame of another
+		# clip was once not drawn while the clip's second was right; on 1c15079 her
+		# thigh moved at 0 of 32 jerks - CharacterVisual.hold_pose's blend never ended
+		# on the pause). Checked from game-developer's fix of it on (`func is_settling(`).
+		if code_holds("func is_settling("):
+			_check_drawn(seen, label)
 	# The reboot: the stutter ends 1.4/1.75 of the way in (1.4 s in phase 1).
 	check_near(float(seen["stutter_end"]), span * 1.4 / 1.75, "§8g.17 %s: the reboot at 1.4 of 1.75" % label, 3.0 * TICK)
 	check(float(seen["noise_in"]) > 0.2, "§8g.17 %s: violet noise on her body: %.2f" % [label, seen["noise_in"]])

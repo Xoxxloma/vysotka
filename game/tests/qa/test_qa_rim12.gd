@@ -48,7 +48,9 @@ static func _white_rim(material: Material) -> bool:
 	var shader := (material as ShaderMaterial).shader
 	var code := shader.code
 	var fresnel := code.contains("VIEW") and code.contains("NORMAL") and code.contains("dot(")
-	var white := false
+	# White as a colour parameter, or written in the shader itself.
+	var flat := code.replace(" ", "")
+	var white := flat.contains("ALBEDO=vec3(1.0)") or flat.contains("ALBEDO=vec3(1.0,1.0,1.0)")
 	for uniform: Dictionary in shader.get_shader_uniform_list():
 		var value: Variant = (material as ShaderMaterial).get_shader_parameter(uniform["name"])
 		if value is Color:
