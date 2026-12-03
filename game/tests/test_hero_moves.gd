@@ -105,3 +105,49 @@ func test_his_death_on_a_knee_or_flying_back() -> bool:
 		player.queue_free()
 		await frames(2)
 	return true
+
+
+## The eye pass (task 12): a heavy blow turns him to it and he flies along it,
+## not through a wall behind him - with one there he falls on a knee; the body
+## stays where the blow found it; the aim's arrow goes with his life and comes
+## back with it (the playground stands him up).
+func test_his_death_flies_along_the_blow_never_through_a_wall() -> bool:
+	for walled: bool in [false, true]:
+		var player := _hero()
+		player.global_position = Vector3(0.0, Player.FLOOR_Y, 0.0)
+		var wall: StaticBody3D = null
+		if walled:
+			wall = StaticBody3D.new()
+			wall.collision_layer = Layers.WORLD
+			var shape := CollisionShape3D.new()
+			var box := BoxShape3D.new()
+			box.size = Vector3(0.3, 2.0, 4.0)
+			shape.shape = box
+			wall.add_child(shape)
+			add_node(wall)
+			# The blow comes from the west (pushes east; not his own facing at
+			# rest, so his turn shows): the wall 0.8 m east.
+			wall.global_position = Vector3(0.8, 1.0, 0.0)
+		await physics_frames(3)
+		var look := _look(player)
+		if not look.has_model():
+			return true
+		var hit := HitInfo.make(1000.0, HitInfo.KIND_AREA, null, Vector3.RIGHT, 14.0)
+		hit.true_damage = true
+		player.health.apply_hit(hit)
+		await physics_frames(10)
+		var clip := "mixamo/death_knee" if walled else "mixamo/death_flyback"
+		check_eq(look.current_action(), clip, "a wall 0.8 m behind: a knee; open: the flight" if walled else "open behind him: he flies back")
+		check(absf(angle_difference(look.rotation.y, atan2(Vector3.RIGHT.x, Vector3.RIGHT.z))) < 0.01, "he turned to the blow: %.2f" % look.rotation.y)
+		check(Vector2(player.global_position.x, player.global_position.z).length() < 0.05, "the body stays where the blow found it: %s" % player.global_position)
+		var arrow := player.get_node(DashVanish.ARROW) as Node3D
+		check(not arrow.visible, "the aim's arrow gone with his life")
+		player.health.reset()
+		await frames(2)
+		check(not look.is_dead_look() and look.current_action().is_empty(), "stood up: alive again")
+		check(arrow.visible, "the arrow back")
+		player.queue_free()
+		if wall != null:
+			wall.queue_free()
+		await frames(2)
+	return true

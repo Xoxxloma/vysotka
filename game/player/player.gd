@@ -538,7 +538,8 @@ func has_control() -> bool:
 
 ## Adds a flat velocity impulse in m/s. Ignored during the dash and a flight.
 func apply_knockback(impulse: Vector3) -> void:
-	if _dashing or _launching:
+	# Dead, he lies where he fell: no blast moves him on (the eye pass, task 12).
+	if _dashing or _launching or health.is_dead():
 		return
 	velocity += Vector3(impulse.x, 0.0, impulse.z)
 
@@ -981,6 +982,10 @@ func _on_damaged(hit: HitInfo) -> void:
 
 func _on_died(hit: HitInfo) -> void:
 	control_enabled = false
+	# The eye pass (task 12): the body stays where the blow found it - his look
+	# falls or flies back from there (HeroLook); its push slid him a metre or
+	# two more and carried the flight through the wall.
+	velocity = Vector3.ZERO
 	Events.player_died.emit(hit)
 
 

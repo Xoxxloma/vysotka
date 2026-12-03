@@ -98,6 +98,10 @@ const HURT_SMALL := &"hurt_small"
 const HURT_LARGE := &"hurt_large"
 const DEATH_KNEE := &"death_knee"
 const DEATH_FLYBACK := &"death_flyback"
+## The flight back from a heavy blow needs this much free beyond it, the ray
+## at this height (over the floor's litter, under a prop's top).
+const FLY_MARGIN := 0.4
+const FLY_RAY_Y := 0.5
 const BLOWS: Array[StringName] = [&"jab", &"cross", &"hook", &"strike", &"strike_uppercut", &"dash_strike"]
 const HIPS_OF: Dictionary[StringName, int] = {
 	&"idle": MixamoClip.HIPS_HEIGHT, &"hurt_large": MixamoClip.HIPS_HEIGHT,
@@ -182,6 +186,9 @@ func _ready() -> void:
 	_strike = host.get_node_or_null(^"WeaponMount/Strike") as Strike
 	if _strike != null:
 		_strike.windup_started.connect(_on_strike_windup)
+	var health := host.get_node_or_null(^"Health") as Health
+	if health != null:
+		health.changed.connect(_on_health_changed)
 
 
 func _drive(delta: float) -> void:
@@ -471,11 +478,17 @@ func _on_damaged(hit: HitInfo) -> void:
 
 
 ## Rules §8г.22: his death - on a knee, or flying back from a heavy blow; the
-## clip at its own pace, its last frame held (no corpse: the run is over).
+## clip at its own pace, its last frame held (no corpse: the run is over). The
+## eye pass (task 12): a heavy blow turns him to it, so he flies along it; with
+## a wall or a prop nearer behind him than the flight (and FLY_MARGIN) he falls
+## on a knee instead - he flew through the wall; the aim's arrow goes.
 func _on_died(hit: HitInfo) -> void:
 	if not has_model():
 		return
-	var move := DEATH_FLYBACK if is_heavy(hit) else DEATH_KNEE
+	var heavy := is_heavy(hit)
+	if heavy and hit != null and Vector2(hit.direction.x, hit.direction.z).length() > 0.01:
+		face(-hit.direction)
+	var move := DEATH_FLYBACK if heavy and _room_to_fly() else DEATH_KNEE
 	if not animation_player.has_animation(_clip_name(move)):
 		return
 	_dead = true
@@ -484,7 +497,45 @@ func _on_died(hit: HitInfo) -> void:
 	_drop_dash_pose()
 	if _legs != null:
 		_legs.weight = 0.0
+	_show_arrow(false)
 	play_action(_clip_name(move), -1.0, 0.0, -1.0, INF)
+
+
+## The flight back fits: nothing of the world (walls, props) on its way, from
+## his hips' place at rest to theirs at its last frame and FLY_MARGIN beyond.
+func _room_to_fly() -> bool:
+	var clip_name := _clip_name(DEATH_FLYBACK)
+	if not animation_player.has_animation(clip_name) or host == null or not is_inside_tree():
+		return false
+	var clip := animation_player.get_animation(clip_name)
+	var hips := skeleton.find_bone(MixamoClip.HIPS)
+	if hips < 0:
+		return true
+	var start: Transform3D = MixamoClip.pose_at(clip, skeleton, 0.0)[hips]
+	var end: Transform3D = MixamoClip.pose_at(clip, skeleton, clip.length)[hips]
+	var way := skeleton.global_basis * (end.origin - start.origin)
+	way.y = 0.0
+	if way.length() < 0.05:
+		return true
+	var from := host.global_position + Vector3(0.0, FLY_RAY_Y, 0.0)
+	var query := PhysicsRayQueryParameters3D.create(from, from + way + way.normalized() * FLY_MARGIN, Layers.WORLD)
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+## Back to life (the playground stands him up, health reset): his look too.
+func _on_health_changed(hp: float, _max_hp: float) -> void:
+	if not _dead or hp <= 0.0:
+		return
+	_dead = false
+	_whole_body = false
+	_show_arrow(true)
+	_end_action()
+
+
+func _show_arrow(shown: bool) -> void:
+	var arrow := host.get_node_or_null(DashVanish.ARROW) as Node3D if host != null else null
+	if arrow != null:
+		arrow.visible = shown
 
 
 func is_dead_look() -> bool:
