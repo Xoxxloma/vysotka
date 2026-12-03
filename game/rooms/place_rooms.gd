@@ -851,11 +851,12 @@ static func _corridor_t() -> RoomLayout:
 	])
 	# Task 13 (§8д.3-4, R-56, R-68): the islands of junk by the far wall either
 	# side of the doors out are assemblies now, a column before each - a medium
-	# place each: the west one against the shaft's edge, the east one clear of
-	# the vent and a full way off the stairwell (the way to the vent by the pit
-	# stays 3 m).
+	# place each: the west one against the shaft's edge and clear of the third
+	# door's place at x -3.5 (§8а.5, Q-35: its front and the 0.3 round a place),
+	# the east one clear of the vent and a full way off the stairwell (the way
+	# to the vent by the pit stays 3 m).
 	_places(layout, [
-		[Rect2(-9.9, -11.0, 4.9, 2.9), MEDIUM, AT_NORTH],
+		[Rect2(-9.9, -11.0, 4.6, 2.9), MEDIUM, AT_NORTH],
 		[Rect2(5.0, -11.0, 3.5, 2.9), MEDIUM, AT_NORTH],
 	])
 	# R-75: the junk against the west block at the crossing's end, when the
