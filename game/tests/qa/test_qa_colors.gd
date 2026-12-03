@@ -27,7 +27,7 @@ const SIGNALS: Array[StringName] = [RED, TEAL, VIOLET, GOLD]
 const ALLOWED_TASK_6: Dictionary[StringName, Array] = {
 	RED: [&"enemy", &"elite", &"health", &"danger", &"caption:elite"],
 	TEAL: [&"hero", &"hero_effect", &"drum", &"dash", &"grab", &"caption:module"],
-	VIOLET: [&"drum_black", &"psychosis", &"glitch", &"caption:glitch"],
+	VIOLET: [&"drum_black", &"psychosis", &"glitch", &"caption:glitch", &"screen"],
 	GOLD: [],
 }
 
@@ -544,6 +544,8 @@ func _material_colours(geometry: GeometryInstance3D, found: Array[Array]) -> voi
 			if xray != null and xray.shader != null and xray.shader.code == HeroLook.XRAY_SHADER:
 				found.append(["xray", xray.get_shader_parameter(&"color")])
 				continue
+			if _neon_colours(material, found):
+				continue
 			if not _toon_colours(geometry, material, found):
 				_unreadable.append("%s (%s)" % [main.get_path_to(geometry), material.get_class()])
 			continue
@@ -594,6 +596,48 @@ func _decal_colours(decal: Decal, found: Array[Array]) -> void:
 				_unreadable.append("%s (the picture of the decal cannot be read)" % main.get_path_to(decal))
 			else:
 				found.append([entry[0], mean * decal.modulate])
+
+
+## The shaders of the neon, the posters and the hologram (task 13: NeonKits' screen and
+## stripes, NeonLook's poster, Hologram's figure and beam) - their code as the scripts
+## hold it (the constants ending in _CODE).
+var _neon_codes: PackedStringArray = []
+
+
+func _neon_shader_codes() -> PackedStringArray:
+	if _neon_codes.is_empty():
+		for path: String in ["res://art/neon_kits.gd", "res://art/neon_look.gd", "res://art/hologram.gd", "res://art/neon_glow.gd"]:
+			if not ResourceLoader.exists(path):
+				continue
+			var constants := (load(path) as GDScript).get_script_constant_map()
+			for key: String in constants:
+				if key.ends_with("_CODE") and constants[key] is String:
+					_neon_codes.append(constants[key])
+		if _neon_codes.is_empty():
+			_neon_codes.append("")
+	return _neon_codes
+
+
+## The colours a neon's, a poster's or the hologram's shader is given (task 13): its
+## colour parameters but the glitch's; with its `violet` on, the glitch's tint. Their
+## own looks are checked by test_qa_neon13, test_qa_neonroom13 and test_qa_holo13.
+## False for any other shader.
+func _neon_colours(material: Material, found: Array[Array]) -> bool:
+	var shader_material := material as ShaderMaterial
+	if shader_material == null or shader_material.shader == null or shader_material.shader.code.is_empty():
+		return false
+	if not _neon_shader_codes().has(shader_material.shader.code):
+		return false
+	for uniform: Dictionary in shader_material.shader.get_shader_uniform_list():
+		var name := String(uniform["name"])
+		var value: Variant = shader_value(shader_material, StringName(name))
+		if value is Color and not name.contains("glitch"):
+			found.append(["shader", value])
+	var violet: Variant = shader_value(shader_material, &"violet")
+	if violet != null and float(violet) > 0.5:
+		var tint: Variant = shader_value(shader_material, &"glitch_tint")
+		found.append(["shader glitch", tint if tint is Color else Palette.GLITCH])
+	return true
 
 
 ## A character's toon material (D-037, art/toon.gd): its colour is read by its
@@ -806,6 +850,15 @@ func owner_of(node: Node) -> StringName:
 		# world's, and red there is wrong.
 		if arena != null and String(walker.name).begins_with("Beacon") and arena.is_ancestor_of(walker) and walker is Node3D and _at_a_hazard(walker as Node3D):
 			return &"danger"
+		# Task 13: a hazard's neon assembly (its beacon, its stripes) by a hazard is
+		# danger's too.
+		if arena != null and walker.has_meta(&"neon_id") and StringName(walker.get_meta(&"neon_id")) == &"neon_hazard" and walker is Node3D and _at_a_hazard(walker as Node3D):
+			return &"danger"
+		# The art bible §2 (§8г.19): the room's screens ripple violet at the hero's
+		# glitch and some at psychosis 40+ - the screen's own (its timing:
+		# test_qa_neonroom13).
+		if walker.is_in_group(NeonGlow.SCREENS_GROUP):
+			return &"screen"
 		if walker == arena:
 			return &"world"
 		walker = walker.get_parent()

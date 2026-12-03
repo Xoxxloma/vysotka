@@ -19,7 +19,8 @@
 ## ("themes", "also"). Reached by load() and get(). Till his line, PENDING.
 extends "res://tests/qa/qa_base.gd"
 
-const MARK := "QA13: game-developer2's line of the assemblies' generator"
+## game-developer2's run-wide picks (his word; his exact line comes with the commit).
+const MARK := "class_name AssemblyPicks"
 const CATALOG := "res://rooms/kits/assemblies.gd"
 const TIER := {
 	&"run/structure": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
@@ -51,6 +52,29 @@ static func _gap(a: Rect2, b: Rect2) -> float:
 	return sqrt(dx * dx + dy * dy)
 
 
+## The nearest points of two rects (on a's edge, on b's).
+static func _nearest(a: Rect2, b: Rect2) -> Array[Vector2]:
+	var pa := Vector2(clampf(b.get_center().x, a.position.x, a.end.x), clampf(b.get_center().y, a.position.y, a.end.y))
+	var pb := Vector2(clampf(pa.x, b.position.x, b.end.x), clampf(pa.y, b.position.y, b.end.y))
+	pa = Vector2(clampf(pb.x, a.position.x, a.end.x), clampf(pb.y, a.position.y, a.end.y))
+	return [pa, pb]
+
+
+## A gap is a trap only across free floor (R-55): when the floor between the nearest
+## points of `a` and `b` lies in another body (a mass cut in rects, its next piece),
+## nothing walks into it.
+static func _shielded(a: Rect2, b: Rect2, bodies: Array[Rect2]) -> bool:
+	var ends := _nearest(a, b)
+	for i in range(1, 8):
+		var p := ends[0].lerp(ends[1], float(i) / 8.0)
+		for body in bodies:
+			if body.is_equal_approx(a) or body.is_equal_approx(b):
+				continue
+			if body.grow(0.01).has_point(p):
+				return true
+	return false
+
+
 func _a_door(prefer: StringName) -> StringName:
 	if door_of(prefer) != null:
 		return prefer
@@ -80,6 +104,8 @@ func _walk() -> void:
 				"type": info.get("type", &""), "layout": layout,
 				"assemblies": (assemblies as Array).duplicate(true) if assemblies is Array else [],
 				"places": (layout.get(&"places") as Array).duplicate(true) if layout.get(&"places") is Array else [],
+				"plinths": arena.find_children("Plinth*", "", true, false).filter(func(n: Node) -> bool: return not n.is_queued_for_deletion()).size(),
+				"cover": _covers(layout, (assemblies as Array) if assemblies is Array else []),
 			})
 			if director.state == RunDirector.State.FIGHT:
 				await clear_room(150.0)
@@ -90,6 +116,52 @@ func _walk() -> void:
 			if kind == &"" or not await walk_through(kind):
 				break
 		await finish()
+
+
+## Whether a cover assembly of the built room hides the hero from a shooter whole: from
+## 6 m off one of its sides, the rays to the hero just behind it - his feet, middle and
+## head - all stop on a body (§8г.4, as test_qa_islands12 measures an island).
+func _covers(layout: RoomLayout, assemblies: Array) -> bool:
+	var space := player.get_world_3d().direct_space_state
+	for a: Dictionary in assemblies:
+		if not bool(_info(String(a.get("name", ""))).get("cover", false)):
+			continue
+		var box: Rect2 = a.get("rect", Rect2())
+		for way: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]:
+			var centre := box.get_center()
+			var reach := absf(way.x) * box.size.x * 0.5 + absf(way.y) * box.size.y * 0.5
+			var hero := centre - way * (reach + 0.6)
+			var shooter := centre + way * (reach + 6.0)
+			if not layout.is_free(hero, 0.4) or not layout.is_free(shooter, 0.4):
+				continue
+			var all_blocked := true
+			for height: float in [0.4, 0.9, 1.5]:
+				var from := arena.to_global(Vector3(shooter.x, 1.2, shooter.y))
+				var to := arena.to_global(Vector3(hero.x, height, hero.y))
+				if space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD)).is_empty():
+					all_blocked = false
+					break
+			if all_blocked:
+				return true
+	return false
+
+
+## 4 (R-67): in every fighting room but the net of ducts (its mass is its cover) a cover
+## assembly hides the hero from a shooter whole.
+func test_every_fighting_room_has_its_cover() -> bool:
+	if not awaits_text(MARK, "rules 8d.4 (R-67): the cover"):
+		return true
+	await _walk()
+	var fights := 0
+	for row: Dictionary in _met:
+		var template: StringName = row["template"]
+		if template == RoomTemplates.TIER_REST or template == RoomTemplates.TIER_BOSS or template == &"vent_ducts" or String(row["type"]).begins_with("rest"):
+			continue
+		fights += 1
+		check(bool(row["cover"]), "§8d.4 (R-67) %s: a cover assembly hides the hero from a shooter whole" % _room_label(row))
+	check(fights >= 20, "control: fighting rooms met: %d" % fights)
+	await finish_if_open()
+	return true
 
 
 static func _room_label(row: Dictionary) -> String:
@@ -204,10 +276,16 @@ func test_the_order_of_choice_over_a_run() -> bool:
 				check(float(mine) <= least, "§8d.4 (R-68) %s: %s set the %d-th time while %s were set %d times" % [label, name, mine + 1, could.filter(func(o: String) -> bool: return float(used.get(o, 0)) == least).slice(0, 4), int(least)])
 				if mine >= 2:
 					check(not (variants.get(name, []) as Array).has(variant), "§8d.4 (R-68) %s: %s the %d-th time by a variant unseen in the run: %d, seen %s" % [label, name, mine + 1, variant, variants.get(name, [])])
-				# The mirrored twin: not the same in the same place as its original.
+				# The mirrored twin: not the same in the same place as its original - but
+				# (R-74, cf00a98) where only that one fits the place, or it is the room's only
+				# cover, the same by a variant the run has not seen.
 				var key := "%s/%d" % [template, index]
-				if bool(row["mirrored"]) and originals.has(key):
-					check(originals[key] != name, "§8d.23 (R-68) %s: the mirrored twin's place %d not %s again" % [label, index, name])
+				if bool(row["mirrored"]) and originals.has(key) and originals[key] == name:
+					var covers := could.filter(func(o: String) -> bool: return bool(_info(o).get("cover", false)))
+					var alone := could.size() <= 1 or (bool(_info(name).get("cover", false)) and covers.size() <= 1)
+					check(alone, "§8d.23 (R-68, R-74) %s: the mirrored twin's place %d %s again though %s fit it" % [label, index, name, could])
+					if alone:
+						check(not (variants.get(name, []) as Array).has(variant), "§8d.23 (R-74) %s: the twin's %s by a variant unseen in the run: %d, seen %s" % [label, name, variant, variants.get(name, [])])
 				if not bool(row["mirrored"]):
 					originals[key] = name
 				used[name] = mine + 1
@@ -215,6 +293,98 @@ func test_the_order_of_choice_over_a_run() -> bool:
 				seen.append(variant)
 				variants[name] = seen
 				in_room[name] = true
+	await finish_if_open()
+	return true
+
+
+## 5 (R-73): the rest rooms dressed by assemblies of the flats and the common, no dark
+## underlay under anything in any room met (§8г.3).
+func test_the_rest_rooms_by_assemblies_and_no_underlay() -> bool:
+	if not awaits_text(MARK, "rules 8d.5 (R-73): the rest rooms"):
+		return true
+	await _walk()
+	var rests := 0
+	for row: Dictionary in _met:
+		check_eq(int(row["plinths"]), 0, "§8g.3 %s: no dark underlay" % _room_label(row))
+		if row["template"] != RoomTemplates.TIER_REST:
+			continue
+		rests += 1
+		var themes: Array = (row["assemblies"] as Array).map(func(a: Dictionary) -> StringName: return StringName(_info(String(a.get("name", ""))).get("theme", &"")))
+		check(not themes.is_empty(), "§8d.5 (R-73) %s: the rest room has its assemblies" % _room_label(row))
+		check(themes.all(func(t: StringName) -> bool: return t == &"flats" or t == &"common"), "§8d.5 (R-73) %s: the flats' and the common's only: %s" % [_room_label(row), themes])
+	check(rests >= 4, "control: rest rooms met: %d" % rests)
+	await finish_if_open()
+	return true
+
+
+## R-75 (4f8edb0): what the islands held.
+const BREAKABLE: Array[String] = ["kitchen_dinner", "hall_repair", "junk_crates", "junk_tyres", "flat_bundles"]
+## The kitchen's free middle: a circle of 3 m about (0, 1.5).
+const KITCHEN_MIDDLE := Vector2(0.0, 1.5)
+const KITCHEN_FREE := 3.0
+
+
+## R-75: two breakables at least in every fighting room (§2а) - the assemblies of the
+## list and, to make up the rest, the template's piles of junk (kit:junk; 28d6699: in
+## the vents the climbers' and the guides' junk) - each breaking as a cover or as small
+## things, each pile by the rule of the ways (2.5 m or flush); the kitchen's middle free
+## 3 m about (0, 1.5); an assembly of the room's first theme in each; the T corridor's
+## pillars one before each medium place, flush.
+func test_what_the_islands_held() -> bool:
+	if not awaits_text(MARK, "rules 8d.23 (R-75): what the islands held"):
+		return true
+	await _walk()
+	for row: Dictionary in _met:
+		var label := _room_label(row)
+		var template: StringName = row["template"]
+		var layout: RoomLayout = row["layout"]
+		var names: Array = (row["assemblies"] as Array).map(func(a: Dictionary) -> String: return String(a.get("name", "")))
+		var fight := template != RoomTemplates.TIER_REST and template != RoomTemplates.TIER_BOSS and not String(row["type"]).begins_with("rest")
+		var piles: Array[int] = []
+		for o in layout.obstacles.size():
+			var kind := String(layout.obstacle_kind(o))
+			if kind == "kit:junk":
+				piles.append(o)
+			if kind == "kit:junk" or (kind.begins_with("kit:") and BREAKABLE.has(kind.trim_prefix("kit:"))):
+				check([RoomLayout.BREAK_COVER, RoomLayout.BREAK_SMALL].has(layout.obstacle_break(o)), "§8d.23 (R-75) %s: %s breaks (as a cover or small things): %s" % [label, kind, layout.obstacle_break(o)])
+		if fight:
+			var breakable := names.filter(func(n: String) -> bool: return BREAKABLE.has(n))
+			check(breakable.size() + piles.size() >= 2, "§8d.23 (R-75, §2а) %s: two breakables at least - assemblies %s and %d piles of junk" % [label, breakable, piles.size()])
+		# The piles by the rule of the ways (R-55): 2.5 m or flush to any body and the edge.
+		var half := layout.size * 0.5
+		for p: int in piles:
+			var r := layout.obstacles[p]
+			var edge := minf(minf(r.position.x + half.x, half.x - r.end.x), minf(r.position.y + half.y, half.y - r.end.y))
+			check(edge < FLUSH or edge >= PASSAGE - 0.01, "§8d.23 (R-75, R-55) %s: the pile of junk at %s to the room's edge %.2f m" % [label, r.position, edge])
+			for o in layout.obstacles.size():
+				if o == p:
+					continue
+				var g := _gap(r, layout.obstacles[o])
+				if g >= 5.0 or (g >= FLUSH and g < PASSAGE and _shielded(r, layout.obstacles[o], layout.obstacles)):
+					continue
+				check(g < FLUSH or g >= PASSAGE - 0.01, "§8d.23 (R-75, R-55) %s: the pile of junk at %s to the body at %s: %.2f m" % [label, r.position, layout.obstacles[o], g])
+		if template == &"kitchen_v2":
+			for rect: Rect2 in layout.obstacles:
+				var near := Vector2(clampf(KITCHEN_MIDDLE.x, rect.position.x, rect.end.x), clampf(KITCHEN_MIDDLE.y, rect.position.y, rect.end.y))
+				check(near.distance_to(KITCHEN_MIDDLE) >= KITCHEN_FREE - 0.01, "§8d.23 (R-75) %s: the kitchen's middle free 3 m about (0, 1.5): a body at %s, %.2f m" % [label, rect, near.distance_to(KITCHEN_MIDDLE)])
+		var passport: Dictionary = PlaceRooms.PASSPORTS.get(template, {})
+		var themes: Array = passport.get("themes", [])
+		if not themes.is_empty() and not names.is_empty():
+			var first := StringName(themes[0])
+			check(names.any(func(n: String) -> bool: return StringName(_info(n).get("theme", &"")) == first), "§8d.23 (R-75) %s: an assembly of its first theme %s: %s" % [label, first, names])
+		if template == &"corridor_t":
+			var pillars: Array[Rect2] = []
+			for o in layout.obstacles.size():
+				if layout.obstacle_kind(o) == RoomTemplates.PILLAR:
+					pillars.append(layout.obstacles[o])
+			for place: Dictionary in row["places"]:
+				if _size_rank(place.get("size")) != 1:
+					continue
+				var rect: Rect2 = place.get("rect", Rect2())
+				var inward: Vector2 = place.get("wall", Vector2.ZERO)
+				var before := pillars.any(func(p: Rect2) -> bool:
+					return _gap(p, rect) < FLUSH and (p.get_center() - rect.get_center()).dot(inward) > 0.0)
+				check(before, "§8d.23 (R-75, §2а.7) %s: a pillar before the medium place %s, flush" % [label, rect])
 	await finish_if_open()
 	return true
 
@@ -264,17 +434,21 @@ func test_the_ways_round_the_assemblies_are_2_5_m_or_flush() -> bool:
 			var edge := minf(minf(r.position.x + half.x, half.x - r.end.x), minf(r.position.y + half.y, half.y - r.end.y))
 			gaps += 1
 			check(edge < FLUSH or edge >= PASSAGE - 0.01, "§8d.4 (R-55) %s: %s to the room's edge %.2f m" % [label, row["assemblies"][i].get("name"), edge])
+			var bodies: Array[Rect2] = []
+			bodies.append_array(layout.obstacles)
 			for o in layout.obstacles.size():
 				var other := layout.obstacles[o]
 				if other.intersects(r.grow(-0.01)) or mine.any(func(m: Rect2) -> bool: return m.is_equal_approx(other)):
 					continue
 				var g := _gap(r, other)
-				if g >= 5.0:
+				if g >= 5.0 or (g >= FLUSH and g < PASSAGE and _shielded(r, other, bodies)):
 					continue
 				gaps += 1
 				check(g < FLUSH or g >= PASSAGE - 0.01, "§8d.4 (R-55) %s: %s to the body at %s: %.2f m" % [label, row["assemblies"][i].get("name"), other, g])
 			for j in range(i + 1, mine.size()):
 				var g := _gap(r, mine[j])
+				if g >= FLUSH and g < PASSAGE and _shielded(r, mine[j], bodies):
+					continue
 				gaps += 1
 				check(g < FLUSH or g >= PASSAGE - 0.01, "§8d.4 (R-55) %s: between %s and %s: %.2f m" % [label, row["assemblies"][i].get("name"), row["assemblies"][j].get("name"), g])
 	check(gaps >= 60, "control: gaps measured: %d" % gaps)

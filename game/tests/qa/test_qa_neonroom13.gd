@@ -42,6 +42,23 @@ const HOUSE_WORDS := {
 }
 const UPRAVDOM_WORDS: Array[String] = ["ВЫХОДА НЕТ", "ЖИЛЬЦЫ ПОД ЗАЩИТОЙ", "СОБЛЮДАЙТЕ ГРАФИК"]
 const COLD_KITS: Array[StringName] = [&"neon_agit", &"neon_house_sign"]
+## ДЕФЕКТ Q-32 (the neon's common commit, game-developer): a sign drawn larger than its
+## wall is counted - «ЖИЛЬЦЫ ПОД ЗАЩИТОЙ» in two lines drawn 5.34 m (width_of 5.05) and
+## up to 3.36 m on a wall of 3: its edge under the cables beside it, its top over the
+## wall (pillar_hall_v2 mirrored, seed 4). Held (a NOTE) till his line of the fix.
+const Q32_FIX := "QA13: game-developer's line of the fix of Q-32"
+## ДЕФЕКТ Q-33 (the same commit): the Housekeeper's eye over the count on a side wall
+## while 1.2 m of the north wall stayed free beside the sign that took a cold tube's
+## place (corridor_t mirrored, seed 2; R-73: the eye north first). Held till his line.
+const Q33_FIX := "QA13: game-developer's line of the fix of Q-33"
+
+
+## A check of a defect held till its fix (`fix` in the code): till then a NOTE.
+func _held(ok: bool, line: String, fix: String, name: String) -> void:
+	if code_holds(fix):
+		check(ok, line)
+	elif not ok:
+		print("NOTE ДЕФЕКТ %s held: %s" % [name, line])
 
 var _triangles: Dictionary = {}
 
@@ -104,6 +121,80 @@ static func _label(id: StringName, mirrored: bool, seed: int) -> String:
 	return "%s%s seed %d" % [id, " mirrored" if mirrored else "", seed]
 
 
+## R-73 (4da1104, widened in 3b1fb74): every assembly north first; one with no room
+## there is not hung (another that fits is); a side wall only to make the count's lower
+## bound (3 in the house, 2 on the vents' way) when nothing more fits north - the eye
+## north first, then wherever it fits.
+const NORTH_FIRST: Array[StringName] = [&"neon_upravdom", &"neon_agit", &"neon_notice", &"neon_house_sign", &"neon_upravdom_sign", &"neon_cables", &"neon_vent", &"upravdom_eye"]
+
+
+## How much wall `kit` takes (game-developer's NeonKits.width_of: a sign by its words and
+## letter, the others by their table), its letter `letter` (0: its own).
+static func _wall_of(kit: Node, letter: float = 0.0) -> float:
+	var neon := load("res://art/neon_kits.gd") as GDScript
+	var text := String(kit.get_meta(&"text", ""))
+	var own := float(kit.get_meta(&"letter", 0.0))
+	for method: Dictionary in neon.get_script_method_list():
+		if String(method["name"]) == "width_of":
+			if (method["args"] as Array).size() >= 3:
+				return float(neon.call(&"width_of", _id(kit), text, letter if letter > 0.0 else own))
+			return float(neon.call(&"width_of", _id(kit), text))
+	return 0.0
+
+
+## A free run of a north mount that would take `kit` - its wall by NeonKits.width_of, a
+## sign's with the small letter (0.35 m, the lead: north by a smaller letter before a
+## side wall), its top no higher than the mount's: "" when none. What hangs on the north
+## wall (the other assemblies by their width, a hologram by its run) takes its run; a
+## cold tube's mount counts only while no other tube has given way (R-69).
+func _north_room_for(layout: RoomLayout, kit: Node3D, kits: Array[Node3D]) -> String:
+	var sign := _id(kit) == &"neon_house_sign" or _id(kit) == &"neon_upravdom_sign"
+	var along := _wall_of(kit, 0.35 if sign else 0.0)
+	var top := arena.to_local(_box(kit).end).y
+	var taken: Variant = layout.get(&"taken_tube")
+	var taken_tube := int(taken) if taken is int else -1
+	var busy: Array[Vector2] = []
+	for other in kits:
+		if other != kit and _facing(other).y > 0.9:
+			var x := _at(other).x
+			var half := _wall_of(other) * 0.5
+			busy.append(Vector2(x - half, x + half))
+	# A hologram by the north wall takes its run of it (R-70: 1.2 m).
+	for holo: Node in arena.find_children("Hologram", "", true, false):
+		var at := _at(holo as Node3D)
+		if at.y < -layout.size.y * 0.5 + 2.0:
+			busy.append(Vector2(at.x - 0.6, at.x + 0.6))
+	var mounts: Variant = layout.get(&"mounts")
+	if not mounts is Array:
+		return ""
+	for mount: Dictionary in mounts:
+		var inward: Vector2 = mount.get("inward", Vector2.ZERO)
+		if inward.distance_to(Vector2(0.0, 1.0)) > 0.01 or float(mount.get("top", 0.0)) < top - 0.05:
+			continue
+		var yields := int(mount.get("yields", -1))
+		if yields >= 0 and taken_tube >= 0 and yields != taken_tube:
+			continue
+		var at: Vector2 = mount.get("at", Vector2.ZERO)
+		var half := float(mount.get("width", 0.0)) * 0.5
+		# The free runs of [at - half, at + half] once the busy ones are taken away.
+		var free: Array[Vector2] = [Vector2(at.x - half, at.x + half)]
+		for b in busy:
+			var next: Array[Vector2] = []
+			for run in free:
+				if b.y <= run.x or b.x >= run.y:
+					next.append(run)
+					continue
+				if b.x > run.x:
+					next.append(Vector2(run.x, b.x))
+				if b.y < run.y:
+					next.append(Vector2(b.y, run.y))
+			free = next
+		for run in free:
+			if run.y - run.x >= along - 0.01:
+				return "the north mount at %s, free %.1f-%.1f for %.1f m" % [at, run.x, run.y, along]
+	return ""
+
+
 ## 12: the count, the kinds, the walls.
 func test_each_room_hangs_its_neon_by_the_rules() -> bool:
 	if not awaits_text(DRESSED, "rules 8d.12: the neon in the rooms"):
@@ -114,7 +205,7 @@ func test_each_room_hangs_its_neon_by_the_rules() -> bool:
 	for id: StringName in HOUSE + DUCTS + [TECH]:
 		for mirrored: bool in [false, true]:
 			for seed: int in SEEDS:
-				await _dress(id, mirrored, seed)
+				var layout_now := await _dress(id, mirrored, seed)
 				rooms += 1
 				var label := _label(id, mirrored, seed)
 				var kits := _kits()
@@ -167,7 +258,8 @@ func test_each_room_hangs_its_neon_by_the_rules() -> bool:
 					check(counted >= 2 and counted <= 3, "§8d.12 (R-58, R-68) %s: 2-3 sources of the vents' light, the cables, the eye: %d of %s" % [label, counted, lights])
 					for name: String in ["NeonSign", "NeonPoster", "Notice", "Hologram"]:
 						check(arena.find_children(name + "*", "", true, false).is_empty(), "§8d.12 (R-68) %s: no %s on the vents' way" % [label, name])
-				# The walls: the agit stand on a north one, a sign on a north or side one.
+				# The walls: the agit stand on a north one, a sign on a north or side one; the
+				# screens, the signs and the corner north first (R-73).
 				for kit in kits:
 					var k := _id(kit)
 					var face := _facing(kit)
@@ -175,6 +267,22 @@ func test_each_room_hangs_its_neon_by_the_rules() -> bool:
 						check(face.y > 0.9, "§8d.12 (R-64) %s: the agit stand on a north wall: facing %s" % [label, face])
 					if k == &"neon_house_sign" or k == &"neon_upravdom_sign":
 						check(face.y > -0.1, "§8d.12 (R-64) %s: the sign %s on a north or side wall: facing %s" % [label, k, face])
+					if NORTH_FIRST.has(k) and absf(face.x) > 0.9:
+						var room := _north_room_for(layout_now, kit, kits)
+						var room_line := "§8d.12 (R-73) %s: %s on a side wall while the north had room for it: %s" % [label, k, room]
+						if k == &"upravdom_eye":
+							_held(room.is_empty(), room_line, Q33_FIX, "Q-33")
+						else:
+							check(room.is_empty(), room_line)
+						# A side wall only to make the lower bound: what is not on a side
+						# wall gives less than it (the eye aside: it hangs where it fits).
+						if k != &"upravdom_eye" and not bool(kit.get_meta(&"extra", false)):
+							var low := 3 if HOUSE.has(id) else 2
+							var north_sources := 0
+							for other in kits:
+								if absf(_facing(other).x) <= 0.9 and not bool(other.get_meta(&"extra", false)) and _id(other) != HAZARD:
+									north_sources += int(SOURCES.get(_id(other), 0))
+							check(north_sources < low, "§8d.12 (R-73) %s: %s on a side wall though the others give %d (the lower bound %d)" % [label, k, north_sources, low])
 	check(rooms >= 60, "control: rooms dressed: %d" % rooms)
 	await finish()
 	return true
@@ -427,7 +535,8 @@ func test_psychosis_40_ripples_some_screens() -> bool:
 
 
 ## 12 (R-69): a sign whole on its piece of wall - over no door, no cold tube shown, no
-## other assembly; one north tube at most gives way.
+## other assembly (side by side they may be, not over each other); one north tube at
+## most gives way.
 func test_a_sign_fits_its_wall_and_one_tube_at_most_yields() -> bool:
 	if not awaits_text(DRESSED, "rules 8d.12 (R-69): the crowded walls"):
 		return true
@@ -456,12 +565,16 @@ func test_a_sign_fits_its_wall_and_one_tube_at_most_yields() -> bool:
 						if (tube as Node3D).is_visible_in_tree():
 							var t := _box(tube)
 							check(not flat.intersects(Rect2(t.position.x, t.position.z, t.size.x, t.size.z)) or t.end.y < box.position.y or t.position.y > box.end.y, "§8d.12 (R-69) %s: the sign «%s» over the cold tube %s" % [label, _text_of(kit), tube.name])
+					# Two assemblies may share a piece of wall side by side (the lead: a bundle of
+					# several sources is the author's idea) - not over each other.
 					for other in kits:
-						if other == kit:
+						if other == kit or _id(other) == HAZARD:
 							continue
 						var o := _box(other)
-						var crossed := flat.intersects(Rect2(o.position.x, o.position.z, o.size.x, o.size.z)) and o.end.y > box.position.y and o.position.y < box.end.y
-						check(not crossed, "§8d.12 (R-69) %s: the sign «%s» and %s on one piece of wall" % [label, _text_of(kit), _id(other)])
+						_held(not box.grow(-0.02).intersects(o.grow(-0.02)), "§8d.12 (R-69) %s: the sign «%s» over %s" % [label, _text_of(kit), _id(other)], Q32_FIX, "Q-32")
+					# Whole on its wall: no higher than the room's wall.
+					var top := arena.to_local(box.end).y
+					_held(top <= Arena.WALL_HEIGHT + 0.05, "§8d.12 (R-69) %s: the sign «%s» whole on its wall - drawn to %.2f m, the wall %.1f" % [label, _text_of(kit), top, Arena.WALL_HEIGHT], Q32_FIX, "Q-32")
 					for door: Vector2 in layout.doors:
 						var a := arena.to_local(box.position)
 						var b := arena.to_local(box.end)

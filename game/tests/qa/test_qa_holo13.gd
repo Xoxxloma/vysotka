@@ -215,16 +215,27 @@ static func _drawn_box(node: Node) -> AABB:
 
 
 ## R-71: the slogan stands in the figure's plane under it, over the projector, its face
-## to the camera; its letters volumetric, of the figure's shader; letters 0.35 m (R-68,
-## as the lead keeps it); a cone of light from the projector's lens up, cold white.
+## to the camera; its letters volumetric, of the figure's shader; a cone of light from
+## the projector's lens up, no teal. R-73 (4da1104): its panel leaned back to the camera
+## 30-35°, its letters 0.5 m and 14 px at least from the game's camera.
 func _check_slogan_r71(holo: Node3D) -> void:
 	var slogan := holo.get(&"slogan") as Node3D
 	check(slogan != null, "control: its slogan")
 	if slogan == null:
 		return
+	# R-73: its panel leaned back to the camera 30-35° (a standing one reads half as tall
+	# from the camera at 55°), its face to the camera on the floor's plane.
+	# R-73 comes with the ad (game-developer: one step with R-72): till then R-71's
+	# standing slogan and its letters of 0.35 m.
+	var r73 := _ad()
 	var face := slogan.global_basis.z.normalized()
-	var front := holo.global_basis.z.normalized()
-	check(face.dot(front) >= 0.95, "§8d.16 (R-71) its slogan stands facing the camera: its face %s" % face)
+	var flat_face := Vector3(face.x, 0.0, face.z).normalized()
+	check(flat_face.dot(Vector3.BACK) >= 0.95, "§8d.16 (R-71, R-73) its slogan faces the camera: its face %s" % face)
+	var lean := rad_to_deg(asin(clampf(face.y, -1.0, 1.0)))
+	if r73:
+		check(lean >= 30.0 - 1.0 and lean <= 35.0 + 1.0, "§8d.16 (R-73) its slogan leaned back to the camera 30-35°: %.1f°" % lean)
+	else:
+		check(absf(lean) <= 5.0, "§8d.16 (R-71) its slogan stands: leaned %.1f°" % lean)
 	var skeleton := holo.get(&"skeleton") as Skeleton3D
 	var feet := INF
 	var figure_z := 0.0
@@ -261,7 +272,19 @@ func _check_slogan_r71(holo: Node3D) -> void:
 	check(thick or layers.size() >= 2, "§8d.16 (R-71) its letters volumetric: depth %s, layers at %s" % [thick, layers.keys()])
 	check(not depths.is_empty() and shaders_ok, "§8d.16 (R-71) its letters in the hologram's shader, the figure's")
 	var letter := float(holo.call(&"slogan_letter"))
-	check(letter >= 0.35 - 0.001, "§8d.16 (R-68) its letters 0.35 m at least: %.3f" % letter)
+	if not r73:
+		check(letter >= 0.35 - 0.001, "§8d.16 (R-68, the lead for R-71) its letters 0.35 m at least: %.3f" % letter)
+	else:
+		check(letter >= 0.5 - 0.001, "§8d.16 (R-73) its letters 0.5 m at least: %.3f" % letter)
+	# R-73: 14 px a letter at least from the game's camera (at 1080 lines): a letter's
+	# height along the panel's up, its ends put on the screen.
+	var camera := tree.root.get_camera_3d() if r73 else null
+	if camera != null:
+		camera.get_parent().call(&"snap_to_target")
+		var base := box.get_center()
+		var top := base + slogan.global_basis.y.normalized() * letter
+		var pixels := camera.unproject_position(base).distance_to(camera.unproject_position(top)) * 1080.0 / maxf(camera.get_viewport().get_visible_rect().size.y, 1.0)
+		check(pixels >= 14.0, "§8d.16 (R-73) its letter 14 px at least from the game's camera: %.1f px (1080 lines)" % pixels)
 	check(COLORS.signal_of(_slogan_colour(holo)) != COLORS.TEAL, "§8d.16 (R-71) its slogan no teal: %s" % _slogan_colour(holo))
 	if _ad():
 		check(_is_amber(_slogan_colour(holo)), "§8d.15 (R-72) the ad's slogan amber: %s" % _slogan_colour(holo))

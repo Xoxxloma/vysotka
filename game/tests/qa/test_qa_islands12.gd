@@ -20,7 +20,25 @@
 ## R-60/R-61 found the kitchen's tables, the hall's seats and corner junk and the
 ## gallery's smaller works not by the rule: ДЕФЕКТ Q-25, fixed in game-developer2's
 ## 4194d5f (held till then).
+##
+## Task 13 (§8д.3-5, R-67, R-68): the islands become the medium and the large assemblies
+## the generator sets in the templates' places (game-developer2). Once the code holds his
+## line (GENERATOR), the tests of §8г the new rules replace - how many islands (the vents
+## have theirs now), the ways round them, their things, their themes by sense - say so
+## and leave it to test_qa_assemblies13 and test_qa_assemblyroom13; the props' scale,
+## no underlay, the doors and the ways in, the cover stay.
 extends "res://tests/qa/qa_base.gd"
+
+const GENERATOR := "class_name AssemblyPicks"
+
+
+## True (and a PENDING line) when the assemblies' generator sets the islands.
+func _replaced(what: String) -> bool:
+	if not code_holds(GENERATOR):
+		return false
+	pending("§8г %s - replaced by §8д's assemblies (test_qa_assemblies13, test_qa_assemblyroom13)" % what)
+	return true
+
 
 const ROOMS: Array[StringName] = [&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2"]
 const CORRIDORS: Array[StringName] = [&"corridor_l", &"corridor_t", &"corridor_kitchen"]
@@ -91,6 +109,8 @@ func test_the_props_scale_is_1_3_by_default() -> bool:
 
 ## 4, 5 (R-56): how many islands.
 func test_how_many_islands_each_place_has() -> bool:
+	if _replaced("4-5: how many islands"):
+		return true
 	await start_main(12202)
 	var ids: Array = []
 	ids.append_array(ROOMS)
@@ -113,6 +133,8 @@ func test_how_many_islands_each_place_has() -> bool:
 
 ## 2 (R-55): every gap to an island is a passage of 2.5 m or flush.
 func test_the_ways_round_the_islands_are_2_5_m_or_flush() -> bool:
+	if _replaced("2: the ways round the islands"):
+		return true
 	await start_main(12203)
 	var gaps := 0
 	for row: Array in _layouts(ROOMS + CORRIDORS):
@@ -189,6 +211,8 @@ static func _size_of(node: Node) -> Vector3:
 
 ## 4 (R-60): an island's things and size; its things flush.
 func test_an_island_is_4_to_7_things_flush_of_its_size() -> bool:
+	if _replaced("4: an island's things and size"):
+		return true
 	await start_main(12204)
 	await stage()
 	for row: Array in _layouts(ROOMS + CORRIDORS):
@@ -239,6 +263,8 @@ func test_an_island_is_4_to_7_things_flush_of_its_size() -> bool:
 ## 4: by sense - the stoves by a wall and none alone in the middle; the junk in the
 ## corners (the corridors': by a wall); litter or a stain by each island's edge.
 func test_the_islands_stand_by_sense_with_litter_round() -> bool:
+	if _replaced("4: the islands by sense (their themes are the assemblies' now)"):
+		return true
 	await start_main(12205)
 	for row: Array in _layouts(ROOMS + CORRIDORS):
 		var layout: RoomLayout = row[2]

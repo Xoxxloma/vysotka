@@ -432,9 +432,19 @@ func test_the_rooms_themes_are_in_their_passports() -> bool:
 			var on_layout: Array = (layout.get(&"themes") as Array).map(func(s: Variant) -> StringName: return StringName(s)) if layout.get(&"themes") is Array else []
 			on_layout.sort()
 			check_eq(on_layout, themes, "§8d.5 %s%s: the layout's themes its passport's" % [id, " mirrored" if mirrored else ""])
-	for id: StringName in [RoomTemplates.TIER_REST, RoomTemplates.TIER_BOSS]:
-		var layout := RoomTemplates.make(id, false)
-		var on_layout: Variant = layout.get(&"themes")
-		check(on_layout == null or (on_layout as Array).is_empty(), "§8d.5 %s: no theme - as it is now: %s" % [id, on_layout])
+	# The boss's arena as it is (§7а.8): no theme.
+	var arena_layout := RoomTemplates.make(RoomTemplates.TIER_BOSS, false)
+	var arena_themes: Variant = arena_layout.get(&"themes")
+	check(arena_themes == null or (arena_themes as Array).is_empty(), "§8d.5 the boss's arena: no theme: %s" % [arena_themes])
+	# R-73 (4da1104): the rest room the flats' and the common's - once its passport is in.
+	# Read through a variable: a constant key missing from the constant table is a
+	# parse error, not a miss.
+	var passports: Dictionary = PlaceRooms.PASSPORTS
+	if passports.has(RoomTemplates.TIER_REST):
+		var rest: Array = ((passports.get(RoomTemplates.TIER_REST, {}) as Dictionary).get("themes", []) as Array).map(func(s: Variant) -> StringName: return StringName(s))
+		rest.sort()
+		check_eq(rest, [&"common", &"flats"], "§8d.5 (R-73) the rest room: the flats' and the common's themes")
+	else:
+		print("PENDING rules 8d.5 (R-73): the rest room's themes - no passport of %s yet" % RoomTemplates.TIER_REST)
 	await finish()
 	return true
