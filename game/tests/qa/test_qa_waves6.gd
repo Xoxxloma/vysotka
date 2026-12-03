@@ -15,6 +15,40 @@ const C := &"creep"
 const S := &"shooter"
 const B := &"brute"
 const H := &"support"
+## Task 14 (§8ж.1-3, D-050; R-78): the author's table replaces 8a.4's, one for the whole
+## tier - skirmish 8c | 6c + S; fight 8c | 6c + 2S | 6c + B; horde 10c | 8c + 2S |
+## 8c + B + H | 10c + B; elite E + 6c | 5c + S, its third wave 6c + B in the second
+## half only. The brute from the first fight (the «second elite or fight» rule gone);
+## the healer only in the horde (R-78). The kamikaze and the jumper of the second half
+## and the phantoms come over the table (not counted here). The paths scale the creeps
+## (R-35). [type, second_half] -> the waves.
+const TABLE_14: Array[Array] = [
+	[&"skirmish", false, [{C: 8}, {C: 6, S: 1}]],
+	[&"skirmish", true, [{C: 8}, {C: 6, S: 1}]],
+	[&"fight", false, [{C: 8}, {C: 6, S: 2}, {C: 6, B: 1}]],
+	[&"fight", true, [{C: 8}, {C: 6, S: 2}, {C: 6, B: 1}]],
+	[&"horde", true, [{C: 10}, {C: 8, S: 2}, {C: 8, B: 1, H: 1}, {C: 10, B: 1}]],
+	[&"elite", false, [{C: 6}, {C: 5, S: 1}]],
+	[&"elite", true, [{C: 6}, {C: 5, S: 1}, {C: 6, B: 1}]],
+]
+## The roles of the table (the ones over it - kamikaze, jumper - not counted).
+const TABLE_ROLES: Array[StringName] = [C, S, B, H]
+
+
+## Whether TierPlan.waves_of is task 14's: its brute_ok no longer read, named
+## `_brute_ok` (game-developer2).
+static func _waves_14(tier: Script) -> bool:
+	for method: Dictionary in tier.get_script_method_list():
+		if method["name"] == "waves_of":
+			return not (method["args"] as Array).any(func(arg: Dictionary) -> bool: return String(arg["name"]) == "brute_ok")
+	return false
+
+
+## The waves of `type` by the code (its brute_ok given as true, read or not).
+static func _waves_of(tier: Script, type: StringName, second_half: bool, path: StringName) -> Array:
+	return tier.call(&"waves_of", type, second_half, true, path, C)
+
+
 ## [type, second_half, brute_ok] -> the waves the rules give, without a path.
 const TABLE: Array[Array] = [
 	[&"skirmish", false, false, [{C: 7}]],
@@ -54,6 +88,25 @@ func test_the_waves_by_type_and_the_paths_numbers() -> bool:
 	var tier := global_script(&"TierPlan")
 	var names := tier.get_script_constant_map()
 	var paths: Dictionary = {names.get("FLATS", &"flats"): 1.0, names.get("STAIRS", &"stairs"): 1.3, names.get("VENT", &"vent"): 0.7}
+	if _waves_14(tier):
+		for row in TABLE_14:
+			for path: StringName in paths:
+				var waves: Array = _waves_of(tier, row[0], row[1], path)
+				var wanted: Array = row[2]
+				var label := "%s%s on the %s path" % [row[0], " (second half)" if row[1] else " (first half)", path]
+				check_eq(waves.size(), wanted.size(), "§8ж.1 a %s has %d waves" % [label, wanted.size()])
+				for i in mini(waves.size(), wanted.size()):
+					var want: Dictionary = (wanted[i] as Dictionary).duplicate()
+					want[C] = scaled(int(want.get(C, 0)), paths[path])
+					var got := roles_of(waves[i])
+					for role: StringName in got.keys():
+						if not TABLE_ROLES.has(role):
+							got.erase(role)
+					check_eq(got, want, "§8ж.1/R-35 %s, wave %d" % [label, i + 1])
+				if row[0] == &"elite":
+					var elites: Array = (waves[0] as Array).filter(func(e: Dictionary) -> bool: return e.get("elite", false))
+					check_eq(elites.size(), 1, "§8ж.1 an elite's first wave holds one elite, not scaled by the path (%s)" % path)
+		return true
 	for row in TABLE:
 		for path: StringName in paths:
 			var waves: Array = tier.call(&"waves_of", row[0], row[1], row[2], path, C)
@@ -95,6 +148,8 @@ func _walk(run_seed: int) -> int:
 	no_hit_stop()
 	var known: Dictionary = {}
 	var creeps := [0]
+	var brutes := [0]
+	var elite_brutes := [0]
 	var watch := func() -> void:
 		if not is_instance_valid(waves):
 			return
@@ -104,10 +159,18 @@ func _walk(run_seed: int) -> int:
 			known[enemy.get_instance_id()] = true
 			if enemy.get(&"role") == C and not enemy.get(&"is_elite"):
 				creeps[0] += 1
+			if enemy.get(&"role") == B:
+				if enemy.get(&"is_elite"):
+					elite_brutes[0] += 1
+				else:
+					brutes[0] += 1
 	tree.physics_frame.connect(watch)
 	var borrowed_seen := 0
+	var fights_seen := 0
 	for room in 11:
 		creeps[0] = 0
+		brutes[0] = 0
+		elite_brutes[0] = 0
 		await physics_frames(3)
 		var info: Dictionary = director.call(&"room_info")
 		var type: StringName = info.get("type", &"")
@@ -117,8 +180,24 @@ func _walk(run_seed: int) -> int:
 		if [&"skirmish", &"fight", &"horde", &"elite"].has(type):
 			var chosen: StringName = director.get(&"run").get(&"path")
 			var wanted := 0
-			for wave: Array in tier.call(&"waves_of", type, info.get("second_half", false), true, chosen, C):
+			for wave: Array in _waves_of(tier, type, info.get("second_half", false), chosen):
 				wanted += int(roles_of(wave).get(C, 0))
+			if _waves_14(tier):
+				var second := bool(info.get("second_half", false))
+				# §8ж.3: the brute from the first fight - a fight's third wave, the
+				# horde's, the elite room's third in the second half.
+				var want_brutes := 0
+				for row in TABLE_14:
+					if row[0] == type and row[1] == second:
+						for wave: Dictionary in row[2]:
+							want_brutes += int(wave.get(B, 0))
+				check_eq(brutes[0], want_brutes, "§8ж.1/8ж.3 seed %d, %s, a %s%s: its brutes" % [run_seed, room_label(), type, " (second half)" if second else ""])
+				if type == &"fight":
+					fights_seen += 1
+					if fights_seen == 1:
+						check(brutes[0] >= 1, "§8ж.3 seed %d: a brute in the run's first fight (%s)" % [run_seed, room_label()])
+				if not second:
+					check_eq(elite_brutes[0], 0, "§8ж.3 seed %d, %s: no elite brute in the first half" % [run_seed, room_label()])
 			# Borrowed: its template is not of the chosen path's pool.
 			var borrowed := not (tier.call(&"pool", chosen) as Array).has(info.get("template", &""))
 			if borrowed:

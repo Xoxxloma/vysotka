@@ -21,6 +21,8 @@ var META_PATH: String = qa_meta_path("rewards8")
 const SCRAP := {&"skirmish": 5, &"fight": 10, &"horde": 15, &"elite": 20}
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
 const REST_HEAL := 20.0
+## Task 14 (§8ж.5): «Нанорем» remade - game-developer2's line.
+const NANOREM_14 := "&\"upgrade/nanorem_below\":"
 const QUIET := {
 	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 3.0,
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
@@ -237,8 +239,12 @@ func test_the_serum_heals_to_100_of_125_and_nobrakes_adds_15() -> bool:
 	_use_test_meta()
 	await start_main(8402, QUIET)
 	no_hit_stop()
-	for id: StringName in ALL_BUT_SERUM_AND_NOBRAKES:
-		director.run.upgrades[id] = ALL_BUT_SERUM_AND_NOBRAKES[id]
+	var all_but := ALL_BUT_SERUM_AND_NOBRAKES.duplicate()
+	# §8ж.5 (task 14): «Нанорем» taken twice now.
+	if code_holds(NANOREM_14):
+		all_but[&"nanorem"] = 2
+	for id: StringName in all_but:
+		director.run.upgrades[id] = all_but[id]
 	global_script(&"Upgrades").call(&"apply", director.run.upgrades)
 	var choices := 0
 	for room in 8:
@@ -361,6 +367,9 @@ func _on_drum_ready() -> void:
 ## begins again).
 func test_the_nanorem_heals_10_for_5_kills_in_3_s() -> bool:
 	if not awaits("reward/scrap_skirmish", "rules 8b.16: «Нанорем»"):
+		return true
+	if code_holds(NANOREM_14):
+		pending("§8б.16 «Нанорем» 10 for 5 kills - replaced by §8ж.5 (test_qa_nanorem14)")
 		return true
 	_use_test_meta()
 	await start_main(8404, QUIET)

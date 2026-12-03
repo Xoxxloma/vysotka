@@ -24,6 +24,17 @@ const TIMES := {
 	&"windup": 1, &"hydraulics": 1, &"tsiatim": 2, &"recuperator": 1, &"damper": 2, &"nanorem": 1,
 	&"n7": 2, &"nobrakes": 1,
 }
+## Task 14 (§8ж.5, D-050): «Нанорем» may be taken twice (the second raises its
+## threshold to 50 %). game-developer2's line.
+const NANOREM_14 := "&\"upgrade/nanorem_below\":"
+
+
+## TIMES as the rules now give it.
+func _times() -> Dictionary:
+	var out := TIMES.duplicate()
+	if code_holds(NANOREM_14):
+		out[&"nanorem"] = 2
+	return out
 ## No harm and no psychosis bonus: the numbers are the upgrades' alone.
 const CALM := {
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
@@ -100,9 +111,10 @@ func test_each_card_is_the_catalog_s_name_and_line() -> bool:
 		return true
 	await _setup(8340)
 	var catalog := catalog_upgrades()
-	check_eq(catalog.size(), TIMES.size(), "control: the catalog lists %d upgrades" % TIMES.size())
+	var times_now := _times()
+	check_eq(catalog.size(), times_now.size(), "control: the catalog lists %d upgrades" % times_now.size())
 	var titles: Array = []
-	for id: StringName in TIMES:
+	for id: StringName in times_now:
 		var card: Dictionary = _up().call(&"card", id)
 		var title := String(card.get("title", ""))
 		titles.append(title)
@@ -178,8 +190,9 @@ func test_a_choice_offers_three_different_but_the_spent_and_the_capped() -> bool
 	if not awaits("upgrade/karepin", "rules 8b.14: a choice of upgrades"):
 		return true
 	await _setup(8310)
+	var times_now := _times()
 	var all: Array[String] = []
-	for id: StringName in TIMES:
+	for id: StringName in times_now:
 		if id != &"windup":
 			all.append(String(id))
 	all.sort()
@@ -188,8 +201,8 @@ func test_a_choice_offers_three_different_but_the_spent_and_the_capped() -> bool
 		offered.append(String(id))
 	offered.sort()
 	check_eq(offered, all, "§8b.14/12 at the start every upgrade but «Разгон» may come")
-	for id: StringName in TIMES:
-		var times: int = TIMES[id]
+	for id: StringName in times_now:
+		var times: int = times_now[id]
 		if id == &"windup" or times == 0:
 			continue
 		check(not _candidates({id: times}).has(id), "§8b.14 «%s» taken %d times (its «Раз») is not offered" % [id, times])

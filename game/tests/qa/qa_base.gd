@@ -38,6 +38,9 @@ const NO_PISTON := {&"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0}
 ## Rules 8d.21 (task 13, R-68): the code's defaults of the drum's loop the acceptance
 ## written before runs without - the grab on, the bonus of psychosis 0.5.
 const LEGACY_8D: Dictionary[StringName, float] = {&"grab/enabled": 1.0, &"psychosis/bonus_max": 0.5}
+## Rules 8zh.4 (task 14): the brute's size as the acceptance before it measured him.
+const LEGACY_14: Dictionary[StringName, float] = {&"brute/scale": 1.0, &"elite/brute_scale": 1.2}
+const BRUTE_14 := "&\"elite/brute_scale\":"
 ## Every action a player can press in a fight (the host keys F1-F4 are out of scope).
 const FIGHT_ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"move_up", &"move_down",
@@ -343,6 +346,15 @@ func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 		for key: StringName in LEGACY_8D:
 			if not knobs.has(key):
 				_legacy_base(key, LEGACY_8D[key])
+	# Rules 8zh.4 (task 14, D-050): the brute x1.2 by default and the elite brute x1.15
+	# more, his body, paths and zones with his model. The acceptance written before
+	# measures him at 1 (3.2 / 1.6 / 0.65) and his elite's model at x1.2 (D-043; his
+	# body grows with it now - no knob keeps the old elite's body at 1); the tests of
+	# 8zh name his scale. Pinned once the code has the knobs (game-developer2's line).
+	if not code_defaults and code_holds(BRUTE_14):
+		for key: StringName in LEGACY_14:
+			if not knobs.has(key):
+				_legacy_base(key, LEGACY_14[key])
 	for key: StringName in knobs:
 		knob(key, knobs[key])
 	var main_script: GDScript = load("res://main.gd")
@@ -389,7 +401,14 @@ static func _code_default(key: StringName) -> float:
 		return Grab.TUNING[key]
 	if Psychosis.DEFAULTS.has(key):
 		return Psychosis.DEFAULTS[key]
-	return DrumController.TUNING.get(key, 0.0)
+	if DrumController.TUNING.has(key):
+		return DrumController.TUNING[key]
+	# The enemies' tables (the brute's scale, the elites'): read by name.
+	for path: String in ["res://enemies/brute.gd", "res://enemies/enemy.gd"]:
+		for value: Variant in (load(path) as GDScript).get_script_constant_map().values():
+			if value is Dictionary and (value as Dictionary).has(key):
+				return float((value as Dictionary)[key])
+	return 0.0
 
 
 ## Ends a test: input released, the scene freed, knobs and the pause and time put back.
