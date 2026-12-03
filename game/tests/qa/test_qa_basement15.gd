@@ -58,7 +58,12 @@ func _drop_test_meta() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
+## The middle of the obstacle of kit `kit` (an ObstacleLook kit: "kit:<name>"), or of its
+## decor entry; null when the room has none.
 static func _kit_at(layout: RoomLayout, kit: String) -> Variant:
+	for i in layout.obstacles.size():
+		if String(layout.obstacle_kind(i)) == "kit:" + kit:
+			return layout.obstacles[i].get_center()
 	for item: Dictionary in layout.decor:
 		if String(item.get("kind", "")) == "kit" and String(item.get("kit", "")) == kit:
 			return item.get("at", Vector2.ZERO)
@@ -69,16 +74,23 @@ func _in_basement() -> bool:
 	return bool(director.call(&"in_basement"))
 
 
-## 1-2: the template - its size; no fight in it; its things where the concept has them;
-## its lamps warm and green, none red; one door, in the north wall, nothing over it; none
-## of the house's order (the eye, the boards, the posters, the holograms) built in it.
+## 1-2 (R-81, b71574d): the template - about 12 x 9 m; no fight in it; its things where the
+## concept has them (the ambulance in the middle, the seat before it, a cart left of it; the
+## bench and the generator to the left; the teacher's desk, the board behind it facing the
+## camera, the server cabinet and the tyres at the right wall; cables on the floor); its
+## lamps warm, green and a cold one on the right wall, none red; one door, in the north
+## wall, nothing over it; none of the house's order built in it. The things' places wait
+## for game-developer2's density pass (its kit basement_generator).
 func test_the_basement_by_the_concept() -> bool:
 	if not awaits(MARK, "rules 8z.1-2: the basement"):
+		return true
+	if not awaits_text("basement_generator", "rules 8z.1 (R-81): the basement's density pass"):
 		return true
 	await start_main(15001)
 	await stage()
 	var layout := RoomTemplates.make(BASEMENT, false)
-	check(layout.size.x >= 14.0 and layout.size.x <= 18.0 and layout.size.y >= 10.0 and layout.size.y <= 14.0, "§8з.1 about 16 x 12 m: %s" % layout.size)
+	var half := layout.size * 0.5
+	check(layout.size.x >= 11.0 and layout.size.x <= 13.0 and layout.size.y >= 8.0 and layout.size.y <= 10.0, "§8з.1 (R-81) about 12 x 9 m: %s" % layout.size)
 	check(not RoomTemplates.FIGHT_IDS.has(BASEMENT), "§8з.1 not a fighting room")
 	check(layout.entry_points.is_empty(), "§8з.1 no enemies' ways in: %s" % [layout.entry_points])
 	for key: String in ["panels", "pipes", "gas"]:
@@ -88,29 +100,25 @@ func test_the_basement_by_the_concept() -> bool:
 	# The concept's places.
 	var clinic: Variant = _kit_at(layout, "basement_clinic")
 	var seat: Variant = _kit_at(layout, "basement_seat")
+	var trolley: Variant = _kit_at(layout, "basement_trolley")
 	var bench: Variant = _kit_at(layout, "basement_bench")
-	var power: Variant = _kit_at(layout, "basement_power")
-	var teacher: Variant = _kit_at(layout, "basement_teacher")
-	check(clinic is Vector2 and absf((clinic as Vector2).x) <= 2.5, "§8з.1 the ambulance in the middle: %s" % [clinic])
+	var generator: Variant = _kit_at(layout, "basement_generator")
+	var teacher: Variant = _kit_at(layout, "basement_desk")
+	var board: Variant = _kit_at(layout, "basement_board")
+	var cabinet: Variant = _kit_at(layout, "basement_cabinet")
+	var tyres: Variant = _kit_at(layout, "junk_tyres")
+	check(clinic is Vector2 and absf((clinic as Vector2).x) <= 2.0, "§8з.1 the ambulance in the middle: %s" % [clinic])
 	check(seat is Vector2 and clinic is Vector2 and (seat as Vector2).y > (clinic as Vector2).y and absf((seat as Vector2).x - (clinic as Vector2).x) <= 3.0, "§8з.1 the seat and the drip before it: %s, the ambulance %s" % [seat, clinic])
-	check(bench is Vector2 and (bench as Vector2).x < -2.0, "§8з.1 the engineer's bench to the left: %s" % [bench])
-	check(power is Vector2 and (power as Vector2).x < -2.0, "§8з.1 the generator and the server cabinet to the left: %s" % [power])
-	check(teacher is Vector2 and (teacher as Vector2).x > 2.0, "§8з.1 the teacher's desk and chalkboard to the right: %s" % [teacher])
-	# The lamps: one warm by the ambulance, one green by the desk; none red.
-	var warm := false
-	var green := false
-	for item: Dictionary in layout.decor:
-		if String(item.get("kind", "")) != "lamp":
-			continue
-		var colour: Color = item.get("color", Color.WHITE)
-		check(COLORS.signal_of(colour) != COLORS.RED, "§8з.2 no red lamp: %s" % colour)
-		var at: Vector2 = item.get("at", Vector2.INF)
-		if colour.r > colour.b and colour.h >= 0.04 and colour.h <= 0.17 and clinic is Vector2 and at.distance_to(clinic) <= 4.0:
-			warm = true
-		if colour.g > colour.r and colour.g > colour.b and teacher is Vector2 and at.distance_to(teacher) <= 3.0:
-			green = true
-	check(warm, "§8з.2 a warm light from the ambulance")
-	check(green, "§8з.2 a green light at the teacher's desk")
+	check(trolley is Vector2 and clinic is Vector2 and (trolley as Vector2).x < (clinic as Vector2).x and (trolley as Vector2).distance_to(clinic) <= 3.5, "§8з.1 (R-81) the cart left of the ambulance: %s" % [trolley])
+	check(bench is Vector2 and (bench as Vector2).x < -1.5, "§8з.1 the engineer's bench to the left: %s" % [bench])
+	check(generator is Vector2 and (generator as Vector2).x < -1.5, "§8з.1 the generator to the left: %s" % [generator])
+	check(teacher is Vector2 and (teacher as Vector2).x > 1.5, "§8з.1 the teacher's desk to the right: %s" % [teacher])
+	check(board is Vector2 and teacher is Vector2 and (board as Vector2).x > 1.5 and (board as Vector2).y < (teacher as Vector2).y, "§8з.1 (R-81) the board to the right, behind the desk: %s, the desk %s" % [board, teacher])
+	for i in layout.obstacles.size():
+		if String(layout.obstacle_kind(i)) == "kit:basement_board":
+			check(absf(wrapf(layout.obstacle_yaw(i), -180.0, 180.0)) <= 30.0, "§8з.1 (R-81) the board faces the camera: yaw %.0f" % layout.obstacle_yaw(i))
+	check(cabinet is Vector2 and (cabinet as Vector2).x >= half.x - 2.0, "§8з.1 (R-81) the server cabinet at the right wall: %s" % [cabinet])
+	check(tyres is Vector2 and (tyres as Vector2).x >= half.x - 2.5, "§8з.1 (R-81) the tyres at the right wall: %s" % [tyres])
 	# Its exit: one door, in the north wall, nothing on the wall over it.
 	check_eq(layout.doors.size(), 1, "§8з.1 one way out")
 	for door: Vector2 in layout.doors:
@@ -119,9 +127,31 @@ func test_the_basement_by_the_concept() -> bool:
 			var at: Variant = item.get("at", null)
 			if at is Vector2 and layout.inward_normal(at as Vector2).is_equal_approx(Vector2(0.0, 1.0)):
 				check(absf((at as Vector2).x - door.x) > 1.5, "§8з.1 nothing over the door: %s %s at %s" % [item.get("kind", ""), item.get("kit", ""), at])
-	# Built: none of the house's order.
+	# Built: its lamps - one warm by the ambulance, one green by the desk; no red light;
+	# none of the house's order.
 	arena.build(layout)
 	await physics_frames(2)
+	var warm := false
+	var green := false
+	var cold := false
+	for node in arena.find_children("*", "Light3D", true, false):
+		var light := node as Light3D
+		if light.is_queued_for_deletion() or light.light_energy <= 0.0:
+			continue
+		var colour := light.light_color
+		check(COLORS.signal_of(colour) != COLORS.RED, "§8з.2 no red light: %s %s" % [light.name, colour])
+		var local := arena.to_local(light.global_position)
+		var at := Vector2(local.x, local.z)
+		if colour.r > colour.b and colour.h >= 0.04 and colour.h <= 0.17 and clinic is Vector2 and at.distance_to(clinic) <= 4.0:
+			warm = true
+		if colour.g > colour.r and colour.g > colour.b and teacher is Vector2 and at.distance_to(teacher) <= 3.0:
+			green = true
+		if colour.b >= colour.r and colour.s < 0.35 and at.x >= half.x - 1.5:
+			cold = true
+	check(warm, "§8з.2 a warm light from the ambulance")
+	check(green, "§8з.2 a green light at the teacher's desk")
+	check(cold, "§8з.1 (R-81) a cold lamp on the right wall")
+	check(not arena.find_children("FloorCable*", "", true, false).is_empty(), "§8з.1 (R-81) cables on the floor")
 	for node in arena.find_children("*", "", true, false):
 		if node.is_queued_for_deletion():
 			continue
@@ -155,6 +185,9 @@ func test_the_run_opens_in_the_basement_its_door_up() -> bool:
 	check(player.global_position.distance_to(from) > 2.0, "§8з.3 the hero walks in it: %.1f m" % player.global_position.distance_to(from))
 	var door: Door = door_of(Door.KIND_NEXT)
 	check(door != null, "§8з.3 its door up")
+	if door != null:
+		var words := door.find_children("*", "Label3D", true, false).filter(func(l: Node) -> bool: return (l as Label3D).is_visible_in_tree() and not (l as Label3D).text.strip_edges().is_empty())
+		check(words.is_empty(), "§8з.1 nothing over the door, no word either: %s" % [words.map(func(l: Node) -> String: return (l as Label3D).text)])
 	check(await walk_through(Door.KIND_NEXT), "§8з.3 through it")
 	await physics_frames(5)
 	check(not _in_basement(), "§8з.3 out of the basement")
@@ -170,29 +203,39 @@ func _stall(what: StringName) -> Node3D:
 	return null
 
 
-func _stall_text(stall: Node) -> String:
+## The texts of `stall`'s labels (`visible_only`: those shown now).
+func _stall_text(stall: Node, visible_only: bool = false) -> String:
 	var out := ""
 	for label: Node in stall.find_children("*", "Label3D", true, false):
+		if visible_only and not (label as Label3D).is_visible_in_tree():
+			continue
 		out += (label as Label3D).text + " | "
 	return out
 
 
-## The hero by `stall`, E pressed.
+## The hero by `stall` (within its reach), E pressed.
 func _take(stall: Node3D) -> void:
-	place_player(stall.global_position + (Vector3(0.0, 0.0, 1.0) * 0.8))
-	await physics_frames(3)
+	await _stand_by(stall)
 	await tap(&"interact")
 	await physics_frames(5)
 
 
-## 3: the buys in the basement - a module at the engineer's bench (60), +25 health at the
-## doctor's seat (40), each with its price and «E»; two a run, a third refused; short of
-## scrap, nothing.
+func _stand_by(stall: Node3D, off: float = 0.8) -> void:
+	place_player(stall.global_position + Vector3(0.0, 0.0, off))
+	await physics_frames(3)
+
+
+## 3 (§8в.16в): the buys in the basement - a module at the engineer's bench for 60, +25
+## health at the doctor's seat for 40, each with its price; the hint «E — купить» by an
+## open place within reach, not from afar; a place taken says «куплено»; two a run (the
+## playtest's numbers, the code's defaults 40/25/1 - set here as the author plays);
+## short of scrap «мало лома» and nothing; at one a run, the other place «покупок
+## больше нет».
 func test_the_buys_at_the_bench_and_the_seat() -> bool:
 	if not awaits(MARK, "rules 8z.3: the buys in the basement"):
 		return true
 	_use_test_meta(200)
-	var knobs := IN.duplicate()
+	var knobs := IN.merged({&"meta/module_price": float(MODULE_PRICE), &"meta/hp_price": float(HP_PRICE), &"meta/purchases": float(BUYS)}, true)
 	knobs.erase(&"player/max_hp")
 	await start_main(15003, knobs)
 	await physics_frames(5)
@@ -211,30 +254,43 @@ func test_the_buys_at_the_bench_and_the_seat() -> bool:
 		return Vector2(local.x, local.z)
 	check(at_bench is Vector2 and flat.call(bench).distance_to(at_bench) <= 3.0, "§8з.3 the module at the engineer's bench: %s, the bench %s" % [flat.call(bench), at_bench])
 	check(at_seat is Vector2 and flat.call(seat).distance_to(at_seat) <= 3.0, "§8з.3 health at the doctor's seat: %s, the seat %s" % [flat.call(seat), at_seat])
-	check(_stall_text(bench).contains(str(MODULE_PRICE)), "§8з.3 (§8в.16в) the module's price 60 by it: %s" % _stall_text(bench))
-	check(_stall_text(seat).contains(str(HP_PRICE)) and _stall_text(seat).contains("25"), "§8з.3 (§8в.16в) +25 health for 40 by it: %s" % _stall_text(seat))
-	check(_stall_text(bench).contains("E") and _stall_text(seat).contains("E"), "§8з.3 a hint «E» by each")
+	check(_stall_text(bench).contains("МОДУЛЬ") and _stall_text(bench).contains(str(MODULE_PRICE)), "§8з.3 (§8в.16в) «МОДУЛЬ · 60 лома» by the bench: %s" % _stall_text(bench))
+	check(_stall_text(seat).contains("ЗДОРОВЬЕ") and _stall_text(seat).contains("+25") and _stall_text(seat).contains(str(HP_PRICE)), "§8з.3 (§8в.16в) «ЗДОРОВЬЕ +25 · 40 лома» by the seat: %s" % _stall_text(seat))
+	# The hint: from afar none, within reach «E — купить».
+	await _stand_by(seat, 5.0)
+	check(not _stall_text(seat, true).contains("E — "), "§8з.3 no hint from afar: %s" % _stall_text(seat, true))
+	await _stand_by(seat)
+	check(_stall_text(seat, true).contains("E — купить"), "§8з.3 the hint «E — купить» by the place: %s" % _stall_text(seat, true))
 	# Health.
 	var most := player.health.max_hp
 	await _take(seat)
 	check_near(player.health.max_hp - most, HP_GAIN, "§8з.3 +25 health at the seat", 0.01)
 	check_near(float(_meta().call(&"scrap")), 200.0 - HP_PRICE, "§8з.3 40 scrap for it", 0.01)
+	check(_stall_text(seat).contains("куплено"), "§8з.3 the seat says «куплено»: %s" % _stall_text(seat))
+	# Taken again: nothing.
+	most = player.health.max_hp
+	await _take(seat)
+	check_near(player.health.max_hp, most, "§8з.3 a place taken gives no more", 0.01)
 	# The module: its install screen, then the basement again.
 	await _take(bench)
-	check_eq(int(director.state), int((RunDirector.State as Dictionary).get("INSTALL", -1)), "§8з.3 the module's install screen")
+	check_eq(int(director.state), int(RunDirector.State.INSTALL), "§8з.3 the module's install screen")
 	check_near(float(_meta().call(&"scrap")), 200.0 - HP_PRICE - MODULE_PRICE, "§8з.3 60 scrap for it", 0.01)
 	var id: StringName = director.call(&"offered_module")
 	check(bool(director.call(&"install_carried", id, 1)), "control: installed")
 	await physics_frames(5)
 	check(_in_basement(), "§8з.3 back in the basement after it")
-	# Two a run: a third refused.
-	var scrap := float(_meta().call(&"scrap"))
-	most = player.health.max_hp
-	await _take(_stall(&"hp"))
-	check_near(player.health.max_hp, most, "§8з.3 (§8в.16в) two buys a run - a third refused", 0.01)
-	check_near(float(_meta().call(&"scrap")), scrap, "§8з.3 nothing spent on a third", 0.01)
 	await finish()
-	# Short of scrap: nothing.
+	# One a run: after the health, the bench «покупок больше нет».
+	_use_test_meta(200)
+	await start_main(15006, knobs.merged({&"meta/purchases": 1.0}, true))
+	await physics_frames(5)
+	await _take(_stall(&"hp"))
+	var left := float(_meta().call(&"scrap"))
+	await _take(_stall(&"module"))
+	check(_in_basement() and is_equal_approx(float(_meta().call(&"scrap")), left), "§8з.3 the buys a run kept: no second")
+	check(_stall_text(_stall(&"module")).contains("покупок больше нет"), "§8з.3 the bench «покупок больше нет»: %s" % _stall_text(_stall(&"module")))
+	await finish()
+	# Short of scrap: nothing, «мало лома».
 	_use_test_meta(30)
 	await start_main(15004, knobs)
 	await physics_frames(5)
@@ -244,6 +300,7 @@ func test_the_buys_at_the_bench_and_the_seat() -> bool:
 	check_near(player.health.max_hp, most, "§8з.3 30 scrap buys no health of 40", 0.01)
 	check(_in_basement(), "§8з.3 nor a module of 60")
 	check_near(float(_meta().call(&"scrap")), 30.0, "§8з.3 nothing spent", 0.01)
+	check(_stall_text(_stall(&"hp")).contains("мало лома") and _stall_text(_stall(&"module")).contains("мало лома"), "§8з.3 both say «мало лома»")
 	await finish()
 	_drop_test_meta()
 	return true
@@ -261,8 +318,17 @@ func test_a_new_run_from_the_end_screen_opens_in_the_basement() -> bool:
 	await game_seconds(3.0)
 	var end := int(RunDirector.State.DEAD)
 	check_eq(int(director.state), end, "control: the end screen (§8з.3: it stays)")
+	# The restart the end screen asks for: caught (it would reload the tree's scene), then
+	# played by reload() with this run's knobs - as main.restart() does with the run's.
+	catch_restarts()
 	await game_seconds(1.0)
 	await press_key(KEY_ENTER)
+	await physics_frames(3)
+	check_eq(restarts.size(), 1, "§8з.3 the end screen's Enter asks for a new run")
+	if restarts.is_empty():
+		await finish()
+		return true
+	await reload(restarts[0], IN)
 	await physics_frames(10)
 	check(_in_basement(), "§8з.3 the end screen's new run opens in the basement")
 	check_eq(int(director.run.room), 0, "§8з.3 no room of the tier yet")
