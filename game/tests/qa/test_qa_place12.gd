@@ -86,6 +86,36 @@ func test_the_vents_hold_only_what_could_be_in_a_vent() -> bool:
 	await finish()
 	return true
 
+## 20 (8cb1c32, the lead after the author's playtest): the tech floor's mains lie low -
+## nothing of them above 0.8 m over the floor (rows of pipes on posts read from above as
+## a fence) - their body as before: the hero cannot walk through them. Plain and
+## mirrored.
+func test_the_tech_floors_mains_lie_low() -> bool:
+	await start_main(12603)
+	no_hit_stop()
+	await stage()
+	for mirrored: bool in [false, true]:
+		var label := "tech_floor%s" % (" mirrored" if mirrored else "")
+		arena.build(RoomTemplates.make(&"tech_floor", mirrored))
+		await physics_frames(2)
+		var groups := arena.find_children("Mains", "Node3D", true, false).filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
+		check(not groups.is_empty(), "control: %s has its mains" % label)
+		var space := player.get_world_3d().direct_space_state
+		for group: Node3D in groups:
+			var top := -INF
+			for mesh: Node in group.find_children("*", "MeshInstance3D", true, false):
+				var m := mesh as MeshInstance3D
+				if m.mesh != null and m.is_visible_in_tree():
+					top = maxf(top, (m.global_transform * m.mesh.get_aabb()).end.y)
+			check(top <= 0.8 + 0.01, "§8g.20 (8cb1c32) %s: the mains %s lie low - %.2f m at the top (0.8 at most)" % [label, group.get_parent().name, top])
+			var query := PhysicsPointQueryParameters3D.new()
+			query.position = group.global_position + Vector3.UP * 0.9
+			query.collision_mask = Layers.WORLD
+			check(not space.intersect_point(query, 1).is_empty(), "§8g.20 (8cb1c32) %s: the mains %s keep their body - solid at the hero's chest" % [label, group.get_parent().name])
+	await finish()
+	return true
+
+
 ## Words of a washing line in a node's name or a decor's and a kit's kind.
 ## (Not "cloth": a tablecloth is no washing.)
 const WASHING := ["laundry", "washing", "clothesline"]
