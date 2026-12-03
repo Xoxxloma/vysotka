@@ -95,6 +95,32 @@ func _ways_out() -> int:
 	return ways
 
 
+## The ways out of the walls and props (not the enemies) from where he stands: the
+## number of the eight ways a body of his size moves 0.8 m along before it meets a wall
+## or a prop. A crowd of hunting creeps may close every way for a moment - that is no
+## «застревание» (game-developer2's gate on 9688e25: «#93 … in » with no body in him,
+## the walk boxed in by the crowd).
+func _free_ways() -> int:
+	var shape := CapsuleShape3D.new()
+	shape.radius = HERO_RADIUS - 0.04
+	shape.height = 1.6
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.collision_mask = Layers.WORLD
+	query.collide_with_areas = false
+	query.exclude = [player.get_rid()]
+	query.transform = Transform3D(Basis.IDENTITY, player.global_position + Vector3.UP * 0.9)
+	var space := player.get_world_3d().direct_space_state
+	var ways := 0
+	for k in 8:
+		var way := Vector3.RIGHT.rotated(Vector3.UP, TAU * k / 8.0)
+		query.motion = way * 0.8
+		var fractions := space.cast_motion(query)
+		if fractions.size() >= 1 and fractions[0] >= 0.99:
+			ways += 1
+	return ways
+
+
 ## Dashes (along `move` when given, else the aim) and watches it: {from, to, ticks,
 ## hurt}: where it began and ended, how many ticks it lasted, whether a hit landed.
 func _dash(move: Array = []) -> Dictionary:
@@ -478,8 +504,8 @@ func test_100_random_dashes_in_a_crowd_none_stuck() -> bool:
 		var inside := _overlaps()
 		if not inside.is_empty():
 			stuck.append("#%d at %s in %s" % [n, player.global_position, _names(inside)])
-		elif n % 10 == 9 and await _ways_out() == 0:
-			stuck.append("#%d at %s: no way out" % [n, player.global_position])
+		elif _free_ways() == 0:
+			stuck.append("#%d at %s: walled in by walls and props" % [n, player.global_position])
 		# Too far from the crowd: back to the middle.
 		if flat_distance(player.global_position, centre) > 6.0:
 			place_player(centre)

@@ -56,13 +56,59 @@ func _player() -> AnimationPlayer:
 	return found[0] as AnimationPlayer if not found.is_empty() else null
 
 
-## The clip and its second at the moment a blow of the hero lands.
+## The clip and its second at the moment a blow of the hero lands, and how far ahead
+## his fists are then.
 func _on_hit(_enemy: Node3D, hit: HitInfo) -> void:
 	if hit == null or hit.source != player:
 		return
 	var anim := _player()
 	if anim != null:
-		_at_hits.append([String(anim.current_animation), anim.current_animation_position])
+		_at_hits.append([String(anim.current_animation), anim.current_animation_position, _fist_reach()])
+
+
+## His arm's length, m: shoulder to elbow to hand in the skeleton's rest; -1 with none.
+func _arm_length() -> float:
+	if _look == null or _look.get(&"model") == null:
+		return -1.0
+	var skeletons := (_look.get(&"model") as Node).find_children("*", "Skeleton3D", true, false)
+	if skeletons.is_empty():
+		return -1.0
+	var skeleton := skeletons[0] as Skeleton3D
+	var chain: Array[int] = []
+	for name: String in ["mixamorig_RightArm", "mixamorig_RightForeArm", "mixamorig_RightHand"]:
+		chain.append(skeleton.find_bone(name))
+	if chain.has(-1):
+		return -1.0
+	var length := 0.0
+	for i in range(1, chain.size()):
+		var a := skeleton.global_transform * skeleton.get_bone_global_rest(chain[i - 1]).origin
+		var b := skeleton.global_transform * skeleton.get_bone_global_rest(chain[i]).origin
+		length += a.distance_to(b)
+	return length
+
+
+## How far ahead (along his aim) of his chest his farther fist is now, m; -1 with no
+## skeleton. The game's own reading of a clip's blow is not used: this is the pose.
+func _fist_reach() -> float:
+	if _look == null or _look.get(&"model") == null:
+		return -1.0
+	var skeletons := (_look.get(&"model") as Node).find_children("*", "Skeleton3D", true, false)
+	if skeletons.is_empty():
+		return -1.0
+	var skeleton := skeletons[0] as Skeleton3D
+	var chest := skeleton.find_bone("mixamorig_Spine2")
+	if chest < 0:
+		return -1.0
+	# The suite aims him right (_setup).
+	var ahead := Vector3.RIGHT
+	var from := skeleton.global_transform * skeleton.get_bone_global_pose(chest).origin
+	var best := -INF
+	for hand: String in ["mixamorig_LeftHand", "mixamorig_RightHand"]:
+		var bone := skeleton.find_bone(hand)
+		if bone >= 0:
+			var at := skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin
+			best = maxf(best, (at - from).dot(ahead))
+	return best
 
 
 ## 16: the series is jab, cross, hook on Mixamo's clips; each clip a windup, a blow and a
@@ -94,6 +140,13 @@ func test_the_series_is_jab_cross_hook_their_blows_in_the_hit_frame() -> bool:
 		check(span.size() >= 3 and float(span[1]) < impact - 0.1 and float(span[2]) > impact + 0.1, "§8g.16 %s: a windup before the blow and a return after it: %s, blow %.2f" % [move, span, impact])
 		check_eq(_at_hits[k][0], "mixamo/" + move, "§8g.16 the hit lands on the clip of the %s" % move)
 		check_near(float(_at_hits[k][1]), impact, "§8g.16 the %s's blow in the frame of the hit (its hit-stop and sound)" % move, IMPACT_SLACK)
+		# The pose itself (not the game's reading of the clip): at the hit his fist is out
+		# ahead of his chest by 0.7 of his arm or more - a blow, not a windup or a return.
+		var at_hit := float(_at_hits[k][2])
+		var arm := _arm_length()
+		check(at_hit > -1.0 and arm > 0.0, "control: his fist and arm read from the skeleton")
+		if at_hit > -1.0 and arm > 0.0:
+			check(at_hit >= arm * 0.7, "§8g.16 the %s: at the hit the fist out %.2f m ahead of the chest (arm %.2f m; 0.7 of it %.2f)" % [move, at_hit, arm, arm * 0.7])
 	await _teardown()
 	return true
 
