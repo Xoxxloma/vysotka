@@ -372,6 +372,14 @@ func _to_bones() -> void:
 		plate.reparent(place, false)
 		plate.global_transform = Transform3D(basis.scaled(Vector3.ONE * size), at + forward * float(entry["forward"]) * size + Vector3.UP * float(entry["up"]) * size + out * float(entry["out"]) * size)
 		plate.visible = true
+		# On the characters' layer and culled as the body (the spot painted them,
+		# the floor's fill lit them; test_character_visual).
+		var look := SkinShell.look_of(_brute)
+		if look != null:
+			for node in plate.find_children("*", "MeshInstance3D", true, false):
+				look.adopt(node as MeshInstance3D)
+			if plate is MeshInstance3D:
+				look.adopt(plate as MeshInstance3D)
 	_on_bones = true
 
 

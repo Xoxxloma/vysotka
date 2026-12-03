@@ -32,8 +32,9 @@ var _broken: Array = []
 
 func _begin(loop: bool = true) -> void:
 	Tuning.remove_modifiers(SOURCE)
-	if loop:
-		Tuning.add_modifier(SOURCE, Guards.PRESET_KEY, Tuning.Op.SET, float(Guards.LOOP_PRESET))
+	# Outside the loop, a preset without it (the code's default is the loop, 24ae9b3:
+	# left to it, the test held only after one that left another preset's base).
+	Tuning.add_modifier(SOURCE, Guards.PRESET_KEY, Tuning.Op.SET, float(Guards.LOOP_PRESET) if loop else 1.0)
 	Tuning.add_modifier(SOURCE, Strike.GRAB_KEY, Tuning.Op.SET, 0.0)
 	_broken = []
 	Events.guard_broken.connect(_on_broken)

@@ -52,6 +52,12 @@ func test_five_plates_on_its_bones() -> bool:
 		check(bones.has(bone), "§8г.7 a plate on %s" % bone)
 	check(not bones.has("mixamorig_RightForeArm") and not bones.has("mixamorig_RightHand"), "none on the piston's arm")
 	check(armor.sheen().is_empty() and not armor.is_shining(), "§8г.8 the sheen gone with the plates")
+	# As the body: on the characters' layer (the spot never paints them) and culled
+	# by the drawn body (test_character_visual's rules for every mesh of a model).
+	for plate in plates:
+		for mesh: MeshInstance3D in plate.find_children("*", "MeshInstance3D", true, false) + ([plate] if plate is MeshInstance3D else []):
+			check_eq(mesh.layers, 1 << (CharacterVisual.CHARACTER_LAYER - 1), "%s on the characters' layer" % plate.name)
+			check(mesh.custom_aabb.has_volume(), "%s culled by the body's box" % plate.name)
 	return true
 
 

@@ -103,6 +103,8 @@ var spot_color: Color = SPOT_COLOR_ENEMY
 ## The spot is an elite's (bigger by ELITE_SPOT_SCALE).
 var _elite_spot: bool = false
 var model: Node3D
+## The model's box in its file (_take_model): what culls the parts put on later (adopt).
+var _drawn: AABB = AABB()
 var animation_player: AnimationPlayer
 var skeleton: Skeleton3D
 var spot: Decal
@@ -468,6 +470,7 @@ func _take_model(scene: Node3D) -> void:
 		var mesh := node as MeshInstance3D
 		mesh.layers = 1 << (CHARACTER_LAYER - 1)
 		_meshes.append(mesh)
+	_drawn = box
 	_fit_culling(box)
 	ArtToon.attach(model)
 	_flash_material = StandardMaterial3D.new()
@@ -492,11 +495,25 @@ func _take_model(scene: Node3D) -> void:
 ## body instead, with CULL_MARGIN round it.
 func _fit_culling(drawn: AABB) -> void:
 	for mesh in _meshes:
-		var to_model := ArtModel.to_root(mesh, model)
-		var scale := to_model.basis.get_scale()
-		var units := model_scale * minf(scale.x, minf(scale.y, scale.z))
-		var margin := CULL_MARGIN / units if units > 0.0001 else CULL_MARGIN
-		mesh.custom_aabb = (to_model.affine_inverse() * drawn).grow(margin)
+		_fit_one(mesh, drawn)
+
+
+func _fit_one(mesh: MeshInstance3D, drawn: AABB) -> void:
+	var to_model := ArtModel.to_root(mesh, model)
+	var scale := to_model.basis.get_scale()
+	var units := model_scale * minf(scale.x, minf(scale.y, scale.z))
+	var margin := CULL_MARGIN / units if units > 0.0001 else CULL_MARGIN
+	mesh.custom_aabb = (to_model.affine_inverse() * drawn).grow(margin)
+
+
+## A part put on the model later (the brute's armour plates on its bones): on
+## the characters' layer as the body (the spot never paints it, the lights
+## light it as they light the body) and culled by the drawn body. Its own
+## materials and overlays stay its own (not the body's flash).
+func adopt(mesh: MeshInstance3D) -> void:
+	mesh.layers = 1 << (CHARACTER_LAYER - 1)
+	if has_model() and _drawn.has_volume() and mesh.is_inside_tree():
+		_fit_one(mesh, _drawn)
 
 
 func _hide_capsule() -> void:
