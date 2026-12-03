@@ -11,15 +11,13 @@
 ## The top of the mass a slab, not see-through (§8d.8): its meshes are opaque.
 ## Till the code holds `const MASS_KEY := &"vent/mass_height"`, PENDING.
 ##
-## ДЕФЕКТ Q-30 (f155560; game-developer2): the masses are cut at 1.2 m, the enemies'
-## ways in on their faces are not - a vent's grate drawn 1.9-2.6 m, a breach to 3 m, in
-## the air over the cut (vent_ducts, vent_box, tech_floor, plain and mirrored). In
-## vent_box one of them hides the waist of one behind the mass. Held (a NOTE, the check
-## passes) till game-developer2's line of the fix, Q30_FIX.
+## ДЕФЕКТ Q-30 (f155560; game-developer2), closed in 8f9c544: the masses were cut at
+## 1.2 m, what hung on their faces was not - the enemies' grates (1.9-2.6 m), the
+## breaches (to 3 m), the Housekeeper's eye, the fans' board and its beacon in the air
+## over the cut; in vent_box a grate's frame hid the waist of one behind the mass.
 extends "res://tests/qa/qa_base.gd"
 
 const MARK := "const MASS_KEY := &\"vent/mass_height\""
-const Q30_FIX := "QA13: game-developer2's line of the fix of Q-30"
 const MASSES: Array[StringName] = [&"duct_wall", &"duct"]
 const HERO_RADIUS := 0.4
 const WAIST := 0.9
@@ -103,11 +101,6 @@ func test_one_close_behind_a_mass_is_seen_from_his_waist() -> bool:
 					for height: float in [WAIST, CROWN]:
 						var target := spot + Vector3.UP * height
 						var drawn := _drawn_on(eye, target)
-						if not code_holds(Q30_FIX):
-							var ways := drawn.filter(func(n: String) -> bool: return n.contains("/Entry"))
-							if not ways.is_empty():
-								print("NOTE ДЕФЕКТ Q-30 held: %s at x %.1f, %.1f m - a way in over the cut hides him: %s" % [label, at.x, height, ways])
-								drawn = drawn.filter(func(n: String) -> bool: return not n.contains("/Entry"))
 						check(drawn.is_empty(), "§8d.8 (R-67) %s: one close behind the mass %s at x %.1f seen at %.1f m - the camera's ray meets %s" % [label, rect, at.x, height, drawn])
 			# The mass's top a slab, not see-through.
 			for node in arena.find_children("Cut*", "MeshInstance3D", true, false):
@@ -140,14 +133,15 @@ func _drawn_top(rect: Rect2) -> float:
 
 
 ## §8d.8 with §8g.21 (can it be here): a way in of the enemies on a mass's face (a
-## vent's grate, a breach) is drawn no higher than the mass is cut - not in the air
-## over it. Held under ДЕФЕКТ Q-30 till its fix.
-func test_no_way_in_hangs_over_a_cut_mass() -> bool:
+## vent's grate, a breach), and whatever else hangs on it, is drawn no higher than the
+## mass is cut - not in the air over it (Q-30).
+func test_nothing_hangs_over_a_cut_mass() -> bool:
 	if not awaits_text(MARK, "rules 8d.8: the ways in on the cut masses"):
 		return true
 	await start_main(13302)
 	await stage()
 	var on_masses := 0
+	var hung := 0
 	for id: StringName in PlaceRooms.IDS:
 		for mirrored: bool in [false, true]:
 			var layout := RoomTemplates.make(id, mirrored)
@@ -167,12 +161,31 @@ func test_no_way_in_hangs_over_a_cut_mass() -> bool:
 						var mesh := m as MeshInstance3D
 						if mesh.mesh != null and mesh.is_visible_in_tree():
 							way_top = maxf(way_top, (mesh.global_transform * mesh.get_aabb()).end.y)
-					var low := way_top <= mass_top + 0.05
-					var line := "§8d.8 %s: the way in %s (%s) on the mass %s drawn to %.2f m, the mass cut at %.2f m" % [label, entry.name, entry.kind, layout.obstacles[o], way_top, mass_top]
-					if code_holds(Q30_FIX):
-						check(low, line)
-					elif not low:
-						print("NOTE ДЕФЕКТ Q-30 held: %s" % line)
+					check(way_top <= mass_top + 0.05, "§8d.8 (Q-30) %s: the way in %s (%s) on the mass %s drawn to %.2f m, the mass cut at %.2f m" % [label, entry.name, entry.kind, layout.obstacles[o], way_top, mass_top])
+			# Whatever else hangs on a mass's face (a kit of the wall, a hazard and its
+			# beacon, a sign): off the floor, by the face, not by a wall of the room -
+			# no higher than the cut. (game-developer2 found the eye and the fans' board
+			# so, f155560.)
+			var half := layout.size * 0.5
+			for o in layout.obstacles.size():
+				if not MASSES.has(layout.obstacle_kind(o)):
+					continue
+				var rect := layout.obstacles[o]
+				var mass_top := _drawn_top(rect)
+				for node in arena.find_children("*", "MeshInstance3D", true, false):
+					var m := node as MeshInstance3D
+					if m.mesh == null or not m.is_visible_in_tree():
+						continue
+					var box := m.global_transform * m.get_aabb()
+					var middle := arena.to_local(box.get_center())
+					var at := Vector2(middle.x, middle.z)
+					if not rect.grow(0.35).has_point(at) or rect.grow(-0.05).has_point(at) or box.position.y < 0.2:
+						continue
+					if minf(half.x - absf(at.x), half.y - absf(at.y)) < 0.35:
+						continue
+					hung += 1
+					check(box.end.y <= mass_top + 0.05, "§8d.8 (Q-30) %s: %s hangs on the mass %s drawn to %.2f m, the mass cut at %.2f m" % [label, arena.get_path_to(m), rect, box.end.y, mass_top])
 	check(on_masses >= 4, "control: ways in on the masses: %d" % on_masses)
+	check(hung >= 4, "control: things hung on the masses' faces: %d" % hung)
 	await finish()
 	return true

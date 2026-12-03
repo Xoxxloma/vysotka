@@ -25,9 +25,12 @@
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
-## game-developer2's own line comes with his commit; till then held (his file is a work
-## in progress in the shared tree).
-const MARK := "QA13: game-developer2's assemblies line"
+## game-developer2's line (299d284).
+const MARK := "class_name Assemblies"
+## ДЕФЕКТ Q-31 (1522f05; game-developer2), closed in 8f9c544: flat_bundles, small, drew
+## 4 things of 0.6 m (R-67: 1-3) - the big bundle 0.603 (turned 15°, its size 0.524).
+## The rooms' themes (f155560).
+const THEMES_MARK := "const STAIRS_ALSO: Array[String] = [\"flat_barricade\", \"flat_kids\", \"flat_coats\"]"
 const CATALOG := "res://rooms/kits/assemblies.gd"
 const KIT := "res://rooms/kits/kit.gd"
 const PROP_SCALE := "res://rooms/prop_scale.gd"
@@ -64,10 +67,9 @@ const TABLE := {
 }
 ## Rules 8d.6: only in the vents' chamber.
 const ONLY_IN := {"vent_guides_camp": [&"vent_box"]}
-## Rules 8d.5: the rooms' themes. What a theme gives only in part - the stairs' rooms
-## take of the flats only the three by a wall (R-68, 23), the ducts of the common only
-## junk_crates, the vents' chamber junk_crates and junk_wrecks (24) - may stand in the
-## passport as the theme: the generator's test reads the assemblies of the rooms built.
+## R-68, 25: their story is on the wall - only on the places by the north wall.
+const WALL_IN_FRAME: Array[String] = ["hall_chute", "hall_mail", "vent_fan", "vent_damper", "tech_valves", "flat_barricade", "tech_pump_room"]
+## Rules 8d.5: the rooms' own themes (PlaceRooms.PASSPORTS[id]["themes"]).
 const ROOM_THEMES := {
 	&"kitchen_v2": [&"kitchen", &"flats", &"common"],
 	&"corridor_kitchen": [&"kitchen", &"hall", &"common"],
@@ -79,10 +81,15 @@ const ROOM_THEMES := {
 	&"vent_box": [&"vent"],
 	&"tech_floor": [&"tech", &"common"],
 }
-## The themes a room may name besides its own for the part it takes of them.
-const IN_PART := {
-	&"gallery_v2": [&"flats"], &"corridor_t": [&"flats"], &"corridor_l": [&"flats"],
-	&"vent_ducts": [&"common"], &"vent_box": [&"common"],
+## What a room takes of other themes, by name ("also"): the stairs' rooms the flats'
+## three by a wall (R-68, 23), the ducts of the common junk_crates, the vents' chamber
+## junk_crates and junk_wrecks (§8d.5, R-68 24).
+const ALSO := {
+	&"gallery_v2": ["flat_barricade", "flat_coats", "flat_kids"],
+	&"corridor_t": ["flat_barricade", "flat_coats", "flat_kids"],
+	&"corridor_l": ["flat_barricade", "flat_coats", "flat_kids"],
+	&"vent_ducts": ["junk_crates"],
+	&"vent_box": ["junk_crates", "junk_wrecks"],
 }
 ## R-68, 26: a scene's key thing; `flat_bundles` - a rolled carpet of 1 m.
 const KEY_THING := {"flat_bundles": 1.0}
@@ -181,6 +188,7 @@ func test_the_catalogue_is_the_rules_table() -> bool:
 		check_eq(bool(info.get("at_wall", false)), row[2], "§8d.6 %s: «к стене»" % name)
 		check_eq(bool(info.get("cover", false)), row[3], "§8d.6 %s: «укрытие»" % name)
 		check_eq(bool(info.get("story", false)), row[4], "§8d.6 %s: a scene (С)" % name)
+		check_eq(bool(info.get("wall_in_frame", false)), WALL_IN_FRAME.has(name), "§8d.25 (R-68) %s: «стена в кадре»" % name)
 		var only: Array = (info.get("only_in", []) as Array).map(func(s: Variant) -> StringName: return StringName(s))
 		check_eq(only, ONLY_IN.get(name, []), "§8d.6 %s: where only" % name)
 		var variants := int(info.get("variants", 0))
@@ -402,20 +410,23 @@ func test_no_teal_blue_or_red_on_any_assembly() -> bool:
 	return true
 
 
-## 5: each room's themes in its place's passport and on its layout, plain and mirrored;
-## the rest room and the boss's arena have none.
+## 5 (R-68, 23-24): each room's own themes and what it takes of others by name in its
+## place's passport, its themes on its layout, plain and mirrored; the rest room and
+## the boss's arena have none.
 func test_the_rooms_themes_are_in_their_passports() -> bool:
-	if not awaits_text(MARK, "rules 8d.5: the rooms' themes"):
+	if not awaits_text(THEMES_MARK, "rules 8d.5: the rooms' themes"):
 		return true
 	await start_main(13104)
 	for id: StringName in ROOM_THEMES:
 		var passport: Dictionary = PlaceRooms.PASSPORTS.get(id, {})
 		var themes: Array = (passport.get("themes", []) as Array).map(func(s: Variant) -> StringName: return StringName(s))
 		themes.sort()
-		var own: Array = ROOM_THEMES[id]
-		var in_part: Array = IN_PART.get(id, [])
-		check(own.all(func(t: StringName) -> bool: return themes.has(t)), "§8d.5 %s: its themes %s in its passport: %s" % [id, own, themes])
-		check(themes.all(func(t: StringName) -> bool: return own.has(t) or in_part.has(t)), "§8d.5/23-24 (R-68) %s: no theme but its own %s and %s in part: %s" % [id, own, in_part, themes])
+		var own: Array = (ROOM_THEMES[id] as Array).duplicate()
+		own.sort()
+		check_eq(themes, own, "§8d.5 %s: its themes in its passport" % id)
+		var also: Array = (passport.get("also", []) as Array).map(func(s: Variant) -> String: return String(s))
+		also.sort()
+		check_eq(also, ALSO.get(id, []), "§8d.5/23-24 (R-68) %s: what it takes of other themes" % id)
 		for mirrored: bool in [false, true]:
 			var layout := RoomTemplates.make(id, mirrored)
 			var on_layout: Array = (layout.get(&"themes") as Array).map(func(s: Variant) -> StringName: return StringName(s)) if layout.get(&"themes") is Array else []
