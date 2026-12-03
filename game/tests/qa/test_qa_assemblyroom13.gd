@@ -223,14 +223,6 @@ func finish_if_open() -> void:
 		await finish()
 
 
-## ВОПРОС ведущему (ffd153d): the twin takes the same assembly in the same place when
-## only it meets a must of the room - its first theme, two breakables (R-75), a group of
-## the future (the art bible's three layers) - though others fit: R-74 names as
-## exceptions only a place of one fit and the room's only cover. While asked, such a
-## twin prints PENDING; the lead's word turns it into a fail (R-74) or a rule.
-const R74_MUSTS_ASKED := true
-
-
 ## The assemblies whose spot fits place `a.place` of the room as it stands: the
 ## catalogue's candidates() against the room's things but this one (and the junk piles
 ## set after the assemblies, R-75), its holes and shaft.
@@ -340,19 +332,15 @@ func test_the_order_of_choice_over_a_run() -> bool:
 				if mine >= 2 and left > 0:
 					check(not seen_variants.has(variant), "§8d.4 (R-68) %s: %s the %d-th time by a variant unseen in the run: %d, seen %s" % [label, name, mine + 1, variant, seen_variants])
 				# The mirrored twin (whichever of the two comes second): not the same in the
-				# same place - but (R-74, cf00a98) where only that one fits the place, or it
-				# is the room's only cover, the same by a variant the run has not seen.
+				# same place - but (R-74, cf00a98; 2eef010) where only that one fits the
+				# place, or only it meets a requirement of the room (the cover, the first
+				# theme, two breakables, a thing of 2146), the same by a variant the run
+				# has not seen.
 				if twin_had.has(name):
-					var covers := could.filter(func(o: String) -> bool: return bool(_info(o).get("cover", false)))
-					var alone := could.size() <= 1 or (bool(_info(name).get("cover", false)) and covers.size() <= 1)
-					# A must of the room (R-75 the first theme, two breakables; the future)
-					# that only this one meets here: R-74 names no such exception.
 					var others := could.filter(func(o: String) -> bool: return o != name and not twin_had.has(o))
-					var must_only: Array = needs.filter(func(need: String) -> bool: return need != "cover" and not others.any(func(o: String) -> bool: return _needs_met(o, themes).has(need)))
-					if not alone and not must_only.is_empty() and R74_MUSTS_ASKED:
-						print("PENDING (the lead: R-74 or the room's musts) §8d.23 %s: the twin's place %d %s again for %s, though %s fit it" % [label, index, name, must_only, could])
-						alone = true
-					check(alone, "§8d.23 (R-68, R-74) %s: the mirrored twin's place %d %s again though %s fit it" % [label, index, name, could])
+					var must_only: Array = needs.filter(func(need: String) -> bool: return not others.any(func(o: String) -> bool: return _needs_met(o, themes).has(need)))
+					var alone := could.size() <= 1 or not must_only.is_empty()
+					check(alone, "§8d.23 (R-68, R-74) %s: the mirrored twin's place %d %s again though %s fit it (it alone meets none of the room's requirements: %s)" % [label, index, name, could, needs])
 					if alone:
 						var seen_now: Array = variants.get(name, [])
 						if seen_now.size() < int(_info(name).get("variants", 0)):
