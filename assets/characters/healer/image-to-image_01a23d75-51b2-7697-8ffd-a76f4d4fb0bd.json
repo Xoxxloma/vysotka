@@ -1,0 +1,16 @@
+{
+  "id": "01a23d75-51b2-7697-8ffd-a76f4d4fb0bd",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Show only the pest exterminator's equipment from this picture as one object, without the man: the dented steel pressurized canister with its pressure gauge, hand pump and small window of pale green liquid, the pale green rubber hose, and the long brass spray lance, laid out together. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art. No red color.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796327430296,
+  "started_at": 1796327430316,
+  "finished_at": 1796327457075,
+  "expires_at": 1796586657075,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23d75-51b2-7697-8ffd-a76f4d4fb0bd_0.png?Expires=1796586657&Signature=b79-pec~BqccDswKdx7fyGMcpRT~Sm-BjrrQ-CQQh1hSmVyrW4Vep4H-e0a-6FkflCwAoC1B3h-x5s0f7ik8n5NGGQvBVgfzEbWpEBIx6ZQqyUWmpRPZaWhoW0CQTppxB0LZM1iSrvAmJmu6qZeLaHe-BaWyS92RnIVhaNulsHDDjGrfmE0GQVKp2LYIfyJGx~NeDGc5unzvGm~ALtfcZ1wzEXDYof9Yj-n8JTcyqtV99WNhyEbbwbjWnwOg2cgsFnLcsk7M55KCUhBLFZpI8cP5iBfdZdcxyOMuWnsJWEL4YFFYq18x6LwMabOkgtVsXDwrNSygrEoG9mGMUHltCg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
