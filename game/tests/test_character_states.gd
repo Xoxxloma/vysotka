@@ -101,13 +101,17 @@ func test_the_creep_winds_up_thrusts_and_comes_back() -> bool:
 	check(look != null, "the creep's look is a CreepLook")
 	check(await _wait(func() -> bool: return creep.state == Creep.State.WINDUP, 30), "the creep winds up")
 	await physics_frames(3)
-	check_eq(look.current_action(), CreepLook.ATTACK, "the windup is Thrust_Slash")
+	# §8г.22: the author's attack_horizontal when it is there, else Thrust_Slash.
+	var swing := look.swing_clip if not look.swing_clip.is_empty() else CreepLook.ATTACK
+	var windup_end := look.swing_blow * CreepLook.WINDUP_SHARE if not look.swing_clip.is_empty() else CreepLook.WINDUP_END
+	var lunge_end := look.swing_blow + CreepLook.BLOW_AFTER if not look.swing_clip.is_empty() else CreepLook.LUNGE_END
+	check_eq(look.current_action(), swing, "the windup is its swing")
 	var windup_at := _at(look)
-	check(windup_at > 0.0 and windup_at < CreepLook.WINDUP_END, "its first part, the blade drawn back: %.2f" % windup_at)
+	check(windup_at > 0.0 and windup_at < windup_end, "its first part, the blade drawn back: %.2f" % windup_at)
 	check(await _wait(func() -> bool: return creep.state == Creep.State.LUNGE, 40), "the creep lunges")
 	await physics_frames(2)
 	var lunge_at := _at(look)
-	check(lunge_at > CreepLook.WINDUP_END + 0.02 and lunge_at <= CreepLook.LUNGE_END, "the lunge is the thrust, playing: %.2f" % lunge_at)
+	check(lunge_at > windup_end + 0.02 and lunge_at <= lunge_end, "the lunge is the thrust, playing: %.2f" % lunge_at)
 	check(await _wait(func() -> bool: return creep.state == Creep.State.RECOVERY, 40), "then it rests")
 	await physics_frames(2)
 	check(_at(look) >= CreepLook.LUNGE_END, "the way back after the thrust: %.2f" % _at(look))
