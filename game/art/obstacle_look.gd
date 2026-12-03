@@ -36,15 +36,16 @@ const COLOR_MAINS := Color(0.36, 0.4, 0.38)
 const COLOR_MAINS_WRAP := Color(0.58, 0.56, 0.5)
 const COLOR_MAINS_STEEL := Color(0.24, 0.25, 0.27)
 const MAINS_STEP := 2.2
+## Rules §8г.20 (the author: no railings in the ventilation; the lead: rows of
+## pipes on posts a metre high read from above as a fence): the mains lie low,
+## side by side on saddles of angle steel MAINS_SADDLE over the floor.
+const MAINS_SADDLE := 0.35
 const MAINS_FLANGE_EVERY := 3.0
 ## A wall this thick at least is a block of the flats: its top a dark roof.
 const ROOF_FROM := 3.0
-## The vents' net: the walls between the ducts cut this high, a rim of the
-## steel this wide round the dark of the cut.
+## The vents' net: the walls between the ducts cut this high, a slab of the
+## concrete on the cut (not the dark of a hole: the author after task 12).
 const DUCT_CUT := 1.5
-const DUCT_RIM := 0.05
-## The lead: out of the ducts is a void - the cut nearly black, no light, no fog's blue.
-const COLOR_VOID := Color(0.008, 0.009, 0.011)
 const COLOR_ROOF := Color(0.035, 0.04, 0.05)
 const COLOR_ROOF_EDGE := Color(0.3, 0.31, 0.34)
 const COLOR_ROOF_WINDOW := Color(0.3, 0.21, 0.12)
@@ -266,8 +267,10 @@ static func _pillar(holder: Node3D, body: Node3D, rect: Rect2, shadow: bool = tr
 
 ## The vents' net of ducts (the lead, task 10): the steel between two ducts
 ## seen from above in a cut - its sides of the duct's riveted sheet up to
-## DUCT_CUT, the dark of the cut on top inside a rim of the steel. The body
-## stays as it is (nobody goes through); the ducts show past it. Returns 1.
+## DUCT_CUT, on top a slab of the house's concrete. (The author after task 12:
+## the dark of the cut read as holes in the floor - the mass between the ducts
+## is solid, only the shaft is a hole.) The body stays as it is (nobody goes
+## through); the ducts show past it. Returns 1.
 static func _duct_wall(holder: Node3D, body: Node3D, rect: Rect2, paint: StandardMaterial3D) -> int:
 	for node in body.find_children("*", "MeshInstance3D", false, false):
 		(node as MeshInstance3D).visible = false
@@ -279,13 +282,9 @@ static func _duct_wall(holder: Node3D, body: Node3D, rect: Rect2, paint: Standar
 	sides.material_override = paint
 	sides.position = Vector3(rect.get_center().x, DUCT_CUT * 0.5, rect.get_center().y)
 	holder.add_child(sides)
-	var dark := StandardMaterial3D.new()
-	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	dark.albedo_color = COLOR_VOID
-	dark.set_flag(BaseMaterial3D.FLAG_DISABLE_FOG, true)
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(maxf(rect.size.x - DUCT_RIM * 2.0, 0.05), maxf(rect.size.y - DUCT_RIM * 2.0, 0.05))
-	plane.material = dark
+	plane.size = rect.size
+	plane.material = DuctSurfaces.concrete()
 	var cut := MeshInstance3D.new()
 	cut.name = "Cut"
 	cut.mesh = plane
@@ -296,8 +295,9 @@ static func _duct_wall(holder: Node3D, body: Node3D, rect: Rect2, paint: Standar
 
 
 ## Task 6: a row of the mains of the heating and the water along the longer
-## side of `rect` - three pipes, one wrapped in its insulation, flanges along
-## them, on supports of angle steel every MAINS_STEP; under the obstacle's top.
+## side of `rect` - three pipes side by side, one wrapped in its insulation,
+## flanges along them, lying low on saddles of angle steel every MAINS_STEP
+## (MAINS_SADDLE: no fence of posts from above, §8г.20); under the obstacle's top.
 static func _mains(holder: Node3D, rect: Rect2) -> int:
 	var along_x := rect.size.x >= rect.size.y
 	var length := rect.size.x if along_x else rect.size.y
@@ -318,8 +318,9 @@ static func _mains(holder: Node3D, rect: Rect2) -> int:
 	steel.albedo_color = COLOR_MAINS_STEEL
 	steel.roughness = 0.5
 	steel.metallic = 0.6
-	# [across, height, radius, material]
-	var pipes: Array = [[-width * 0.22, 0.45, 0.17, wrap], [width * 0.24, 0.42, 0.13, paint], [0.0, 1.0, 0.11, paint]]
+	# [across, height, radius, material]: side by side, lying on the saddles.
+	var rest := MAINS_SADDLE + 0.03
+	var pipes: Array = [[-width * 0.3, rest + 0.17, 0.17, wrap], [0.0, rest + 0.11, 0.11, paint], [width * 0.3, rest + 0.13, 0.13, paint]]
 	for pipe: Array in pipes:
 		var tube := CylinderMesh.new()
 		tube.top_radius = pipe[2]
@@ -346,22 +347,22 @@ static func _mains(holder: Node3D, rect: Rect2) -> int:
 	var supports := maxi(2, roundi(length / MAINS_STEP) + 1)
 	for i in supports:
 		var x := -length * 0.5 + 0.15 + (length - 0.3) * float(i) / float(supports - 1)
+		# A low saddle: two short legs, the beam the pipes lie on.
 		for side: float in [-1.0, 1.0]:
 			var post := BoxMesh.new()
-			post.size = Vector3(0.07, 1.2, 0.07)
+			post.size = Vector3(0.07, MAINS_SADDLE, 0.07)
 			var leg := MeshInstance3D.new()
 			leg.mesh = post
 			leg.material_override = steel
-			leg.position = Vector3(x, 0.6, side * (width * 0.5 - 0.06))
+			leg.position = Vector3(x, MAINS_SADDLE * 0.5, side * (width * 0.5 - 0.06))
 			group.add_child(leg)
-		for height: float in [0.24, 0.84]:
-			var bar := BoxMesh.new()
-			bar.size = Vector3(0.07, 0.06, width - 0.05)
-			var beam := MeshInstance3D.new()
-			beam.mesh = bar
-			beam.material_override = steel
-			beam.position = Vector3(x, height, 0.0)
-			group.add_child(beam)
+		var bar := BoxMesh.new()
+		bar.size = Vector3(0.07, 0.06, width - 0.05)
+		var beam := MeshInstance3D.new()
+		beam.mesh = bar
+		beam.material_override = steel
+		beam.position = Vector3(x, MAINS_SADDLE, 0.0)
+		group.add_child(beam)
 	return 1
 
 

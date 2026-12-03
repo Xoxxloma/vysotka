@@ -155,3 +155,47 @@ func test_the_ducts_cables_on_the_cut_the_camera_sees() -> bool:
 		arena.queue_free()
 		await physics_frames(1)
 	return true
+
+
+## The author after task 12 («дыры с перилами»): the ribs of the ducts' joints
+## run up the ducts' walls short of their cut - nothing stands over its edge
+## like a railing's post.
+func test_the_ducts_ribs_short_of_the_cut() -> bool:
+	var arena := Arena.new()
+	arena.layout = RoomTemplates.make(PlaceRooms.VENT_DUCTS, false)
+	add_node(arena)
+	await physics_frames(2)
+	var ribs := 0
+	var highest := 0.0
+	for holder in arena.find_children("DuctRibs*", "", true, false):
+		for node in holder.find_children("*", "MeshInstance3D", false, false):
+			var mesh := node as MeshInstance3D
+			if not mesh.mesh is BoxMesh:
+				continue
+			ribs += 1
+			highest = maxf(highest, (mesh.global_transform * mesh.get_aabb()).end.y)
+	check(ribs > 0, "control: the ribs")
+	check(highest <= ObstacleLook.DUCT_CUT - PlaceLook.RIB_UNDER_CUT + 0.001, "under the cut's edge: %.2f of %.2f" % [highest, ObstacleLook.DUCT_CUT])
+	return true
+
+
+## Rules §8г.20 (the author: no railings in the ventilation; the lead: rows of
+## pipes on metre-high posts read from above as a fence): the technical
+## floor's mains lie low on saddles - nothing of them over MAINS_LOW.
+const MAINS_LOW := 0.8
+
+
+func test_the_mains_lie_low() -> bool:
+	var arena := Arena.new()
+	arena.layout = RoomTemplates.make(PlaceRooms.TECH_FLOOR, false)
+	add_node(arena)
+	await physics_frames(2)
+	var rows := arena.find_children("Mains", "", true, false)
+	check(rows.size() >= 3, "control: its rows of mains: %d" % rows.size())
+	var highest := 0.0
+	for row in rows:
+		for node in row.find_children("*", "MeshInstance3D", true, false):
+			var mesh := node as MeshInstance3D
+			highest = maxf(highest, (mesh.global_transform * mesh.get_aabb()).end.y)
+	check(highest > 0.3 and highest <= MAINS_LOW, "low on their saddles, no fence of posts: %.2f m" % highest)
+	return true

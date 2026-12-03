@@ -160,7 +160,11 @@ func _update() -> void:
 	else:
 		_leaves.visible = not door.is_open()
 	if _dark != null:
-		_dark.visible = door.is_open() and not door.is_path()
+		# §8г.20 (Q-28): a duct's grate opens on the duct's dark wherever it
+		# leads - its sign says where; no way of the building beyond it.
+		_dark.visible = door.is_open() and (_grate or not door.is_path())
+	if _grate:
+		return
 	for kind in _ways:
 		_ways[kind].visible = door.is_path() and door.kind == kind
 	if door.is_path() and not _ways.has(door.kind):

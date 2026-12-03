@@ -58,12 +58,15 @@ const COLOR_LAMP := Color(1.0, 0.9, 0.72)
 ## A lowered wall kit's lights stop this far above the floor (_lights_off_floor).
 const KIT_FLOOR_CLEAR := 0.2
 ## The vents' net: a joint of a duct every RIB_EVERY m, a rib of its steel
-## RIB_WIDTH wide, RIB_HEIGHT over the floor, RIB_OVER into the walls' cut.
+## RIB_WIDTH wide, RIB_HEIGHT over the floor and off its walls, up them to
+## RIB_UNDER_CUT under their cut (the author after task 12: over the cut's edge
+## they read as a railing's posts).
 ## The joints of a duct's segments: the ends of its floor's sheets (DuctSurfaces, 4 m).
 const RIB_EVERY := 4.0
 const RIB_WIDTH := 0.2
 const RIB_HEIGHT := 0.025
 const RIB_OVER := 0.3
+const RIB_UNDER_CUT := 0.1
 const COLOR_RIB := Color(0.82, 0.85, 0.88)
 ## Rules §8г.20 (the lead after 4d45789): the dirt and the condensate along a
 ## duct's walls - a dark band GRIME_WIDTH into it, darkest at the wall.
@@ -385,7 +388,7 @@ static func _model(look: Node3D, item: Dictionary) -> int:
 
 ## The vents' net (the lead, task 10: a duct reads as a tunnel): the joints of
 ## the segments of a duct `rect` - every RIB_EVERY or so across the way a light
-## rib of its steel on the floor, up its two walls and over their cut; none
+## rib of its steel on the floor and up its two walls, short of their cut; none
 ## where a rib would stand in `skip` (a chamber, a crossing way). Returns how
 ## many ribs.
 static func _duct_ribs(look: Node3D, item: Dictionary) -> int:
@@ -426,11 +429,12 @@ static func _duct_ribs(look: Node3D, item: Dictionary) -> int:
 		floor.size = Vector3(RIB_WIDTH, RIB_HEIGHT, width) if along_x else Vector3(width, RIB_HEIGHT, RIB_WIDTH)
 		floor.material = steel
 		holder.add_child(_rib(floor, Vector3(middle.x, RIB_HEIGHT * 0.5, middle.y)))
-		# Up both walls to their cut and over it a little: the ring of the joint.
+		# Up both walls, short of their cut: the ring of the joint inside the
+		# duct (its top hidden in the wall, nothing over the cut's edge).
 		for side: float in [-1.0, 1.0]:
 			var edge := middle + (Vector2(0.0, side * width * 0.5) if along_x else Vector2(side * width * 0.5, 0.0))
 			var band := BoxMesh.new()
-			var height := ObstacleLook.DUCT_CUT + RIB_HEIGHT
+			var height := ObstacleLook.DUCT_CUT - RIB_UNDER_CUT
 			band.size = Vector3(RIB_WIDTH, height, RIB_OVER) if along_x else Vector3(RIB_OVER, height, RIB_WIDTH)
 			band.material = steel
 			var into := (Vector2(0.0, side) if along_x else Vector2(side, 0.0)) * (RIB_OVER * 0.5 - RIB_HEIGHT)

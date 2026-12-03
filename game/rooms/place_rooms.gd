@@ -27,7 +27,8 @@ const TECH_FLOOR := &"tech_floor"
 const VENTS: Array[StringName] = [VENT_DUCTS, VENT_BOX, TECH_FLOOR]
 ## Rules §8г.21, «паспорт места» (the author on the ventilation: «такие же двери
 ## - чего не может быть; трубы; пол из плитки»): what may be in a place - its
-## floor (surfaces, patches), its exits (RoomLayout.EXIT_*) and ways in
+## floor (surfaces, patches), its exits (RoomLayout.EXIT_*), its railings
+## (false: none at all, RoomLayout.railings, §8г.20; true when not said), ways in
 ## (EntryPoint kinds), its obstacles' kinds, its kits (obstacles and things of
 ## its walls), the models of its decor, its hazards (the layout's lists), its
 ## decor's kinds and decals'. test_room_passports holds every template to its
@@ -38,7 +39,7 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 	# board; the Housekeeper's eye and cables with an LED strip, no screen (R-58, R-59).
 	VENT_DUCTS: {
 		"surfaces": [RoomLayout.SURFACE_DUCT], "patches": [],
-		"exits": RoomLayout.EXIT_GRATE, "ways": [EntryPoint.KIND_VENT, EntryPoint.KIND_BREACH],
+		"exits": RoomLayout.EXIT_GRATE, "railings": false, "ways": [EntryPoint.KIND_VENT, EntryPoint.KIND_BREACH],
 		"obstacles": [DUCT_WALL, DUCT, &"kit:junk"],
 		"kits": ["junk", "upravdom_eye", "wall_cables"],
 		"models": [],
@@ -50,7 +51,7 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 	# columns; the guides' camp (the chair, junk, a mattress, crates, a sack).
 	VENT_BOX: {
 		"surfaces": [RoomLayout.SURFACE_CONCRETE], "patches": [],
-		"exits": RoomLayout.EXIT_GRATE, "ways": [EntryPoint.KIND_VENT, EntryPoint.KIND_BREACH],
+		"exits": RoomLayout.EXIT_GRATE, "railings": false, "ways": [EntryPoint.KIND_VENT, EntryPoint.KIND_BREACH],
 		"obstacles": [DUCT, RoomTemplates.PILLAR, &"kit:dive_seat", &"kit:junk"],
 		"kits": ["dive_seat", "junk", "electrical", "upravdom_eye", "wall_cables"],
 		"models": ["mattress", "crate_scrap", "sack"],
@@ -62,7 +63,7 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 	# ventilation's casing, the pump room's board and the Housekeeper's terminal.
 	TECH_FLOOR: {
 		"surfaces": [RoomLayout.SURFACE_CONCRETE], "patches": [],
-		"exits": RoomLayout.EXIT_GRATE, "ways": [EntryPoint.KIND_VENT, EntryPoint.KIND_BREACH],
+		"exits": RoomLayout.EXIT_GRATE, "railings": false, "ways": [EntryPoint.KIND_VENT, EntryPoint.KIND_BREACH],
 		"obstacles": [MAINS, DUCT, &"kit:junk", &"kit:dive_seat"],
 		"kits": ["junk", "dive_seat", "wall_pipes", "electrical", "upravdom_terminal", "wall_cables"],
 		"models": ["mattress", "bucket"],
@@ -1041,6 +1042,7 @@ static func _vent_ducts() -> RoomLayout:
 	layout.neon = false
 	layout.surface = RoomLayout.SURFACE_DUCT
 	layout.exit_look = RoomLayout.EXIT_GRATE
+	layout.railings = false
 	return layout
 
 
@@ -1178,6 +1180,7 @@ static func _vent_box() -> RoomLayout:
 	# The polish backlog (the author): bare concrete with stains, not the kitchens' tiles.
 	layout.surface = RoomLayout.SURFACE_CONCRETE
 	layout.exit_look = RoomLayout.EXIT_GRATE
+	layout.railings = false
 	return layout
 
 
@@ -1258,6 +1261,7 @@ static func _tech_floor() -> RoomLayout:
 	# The polish backlog (the author): bare concrete with stains, not the kitchens' tiles.
 	layout.surface = RoomLayout.SURFACE_CONCRETE
 	layout.exit_look = RoomLayout.EXIT_GRATE
+	layout.railings = false
 	return layout
 
 

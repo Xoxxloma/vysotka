@@ -97,6 +97,10 @@ const SURFACE_DUCT := &"duct"
 const EXIT_DOOR := &"door"
 const EXIT_GRATE := &"grate"
 @export var exit_look: StringName = EXIT_DOOR
+## Rules §8г.20 (the author after task 12's playtest): the ventilation has no
+## railings at all - not by its shaft, its holes or its ways out; its shaft is
+## a hole torn in sheet steel, dark inside (ShaftLook). True elsewhere.
+@export var railings: bool = true
 ## The ways in from the world (rules §8, A4; laid by EntryPoints): points on the
 ## inner face of a wall, and what each is (EntryPoint.KIND_*).
 @export var entry_points: PackedVector2Array = PackedVector2Array()

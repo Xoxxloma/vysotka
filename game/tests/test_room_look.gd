@@ -193,7 +193,11 @@ func test_the_obstacles_are_junk_on_a_plinth() -> bool:
 					var drawn := sides.global_transform * sides.get_aabb()
 					check_near(drawn.end.y, ObstacleLook.DUCT_CUT, "%s: cut %.1f m high" % [label, ObstacleLook.DUCT_CUT], 0.01)
 					check(rect.grow(0.01).encloses(Rect2(drawn.position.x, drawn.position.z, drawn.size.x, drawn.size.z)), "%s: as wide as its body" % label)
-				check(holder.get_node_or_null(^"Cut") != null, "%s: the dark of the cut on top" % label)
+				# The author after task 12: the dark of the cut read as holes - a slab of the concrete on it.
+				var cut := holder.get_node_or_null(^"Cut") as MeshInstance3D
+				check(cut != null and (cut.mesh as PlaneMesh).material == DuctSurfaces.concrete(), "%s: the concrete on the cut, not a hole's dark" % label)
+				if cut != null:
+					check_near((cut.mesh as PlaneMesh).size.x * (cut.mesh as PlaneMesh).size.y, rect.get_area(), "%s: all over its top" % label, 0.01)
 				continue
 			if layout.obstacle_kind(index) in [RoomTemplates.PILLAR, CorridorTemplate.WALL, PlaceRooms.DUCT]:
 				# Task 3: a column of the walls' concrete, up to the ceiling (the corridor's walls too;
@@ -323,7 +327,11 @@ func test_the_shaft_is_a_well_through_the_floor() -> bool:
 		# Task 4 (rule 5): no white and black edge; a steel one, a fence, a cable, a light.
 		check(not (geometry.get_node(^"Shaft/Rail") as Node3D).visible, "%s: the striped edge is gone" % id)
 		var steel := geometry.get_node(NodePath(RoomLook.LOOK_NAME)).get_node_or_null(NodePath(ShaftLook.EDGE_NAME))
-		check(steel != null and steel.get_node_or_null(^"Cable") != null and steel.get_node_or_null(^"Glow") != null, "%s: the steel edge, the cable, the light from below" % id)
+		if layout.railings:
+			check(steel != null and steel.get_node_or_null(^"Cable") != null and steel.get_node_or_null(^"Glow") != null, "%s: the steel edge, the cable, the light from below" % id)
+		else:
+			# Rules §8г.20: the ventilation's shaft torn in the sheet steel, dark inside.
+			check(steel != null and steel.get_node_or_null(^"Cable") != null and steel.get_node_or_null(^"Glow") == null, "%s: the torn edge, the cable, no light" % id)
 		var floor_body := geometry.get_node(^"Floor")
 		check(not (floor_body.find_children("*", "MeshInstance3D", false, false)[0] as MeshInstance3D).visible, "%s: the floor's box is hidden" % id)
 		var around := floor_body.get_node_or_null(NodePath(ShaftLook.FLOOR_NAME))
