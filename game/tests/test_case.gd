@@ -55,6 +55,52 @@ func seconds(duration: float) -> void:
 	await tree.create_timer(duration, true, true).timeout
 
 
+## Rules §8д.21 (task 13): the drum's loop is the code's default now. A file whose
+## tests are about the old presets names the knobs they run under here: set as
+## the knobs' base values before each test (so a test's own set_value or modifier
+## still wins), their bases put back after it. OLD_PRESETS: the code's defaults
+## before task 13.
+const OLD_PRESETS := {&"grab/enabled": 1.0, &"drum/preset": 1.0, &"psychosis/bonus_max": 0.5}
+
+## key -> its base before the pin (null: nobody had read the knob yet).
+var _pinned_was: Dictionary = {}
+
+
+func pinned() -> Dictionary:
+	return {}
+
+
+## Called by the runner before every test. Tuning by the tree, not by its name:
+## this file compiles with the runner, before the autoloads exist.
+func pin() -> void:
+	_pinned_was.clear()
+	var knobs := pinned()
+	var tuning := tree.root.get_node_or_null(^"Tuning")
+	if knobs.is_empty() or tuning == null:
+		return
+	for key: StringName in knobs:
+		_pinned_was[key] = tuning.call(&"base", key, 0.0) if bool(tuning.call(&"has_key", key)) else null
+		tuning.call(&"set_value", key, float(knobs[key]))
+
+
+## Called by the runner after every test (after cleanup()): the pinned bases back.
+func unpin() -> void:
+	var tuning := tree.root.get_node_or_null(^"Tuning")
+	if tuning == null:
+		_pinned_was.clear()
+		return
+	for key: StringName in _pinned_was:
+		var was: Variant = _pinned_was[key]
+		if was != null:
+			tuning.call(&"set_value", key, float(was))
+		elif bool(tuning.call(&"has_key", key)):
+			tuning.call(&"set_value", key, float(tuning.call(&"default_of", key)))
+		else:
+			# Never read: the pin waits as a pending value - it must not reach the next file.
+			(tuning.get(&"_pending") as Dictionary).erase(key)
+	_pinned_was.clear()
+
+
 ## Called by the runner after every test.
 func cleanup() -> void:
 	for node in _nodes:

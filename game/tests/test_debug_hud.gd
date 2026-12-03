@@ -418,6 +418,9 @@ func test_the_main_knobs_by_group_and_the_rest_folded() -> bool:
 ## A preset keeps the values that differ from their defaults; loading it puts the
 ## rest back to the defaults, applies it and starts a new run.
 func test_presets_save_the_changed_values_and_load_into_a_new_run() -> bool:
+	# Every base at its default first: a knob another test left changed would be
+	# saved too (drum/preset 1 is no default since §8д.21).
+	Tuning.reset_all()
 	var folder := _presets_in_scratch()
 	Tuning.f(&"creep/hp", 30.0)
 	Tuning.f(&"player/max_hp", 100.0)

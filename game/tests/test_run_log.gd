@@ -111,6 +111,11 @@ class EffectsStub:
 		return raging
 
 
+## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
+func pinned() -> Dictionary:
+	return OLD_PRESETS
+
+
 func _wall_clock() -> float:
 	return _wall
 

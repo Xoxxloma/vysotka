@@ -34,6 +34,11 @@ var _strike: Strike
 var _grab: Grab
 
 
+## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
+func pinned() -> Dictionary:
+	return OLD_PRESETS
+
+
 ## `grab_off`: `grab/enabled` 0; `loop`: the drum's loop (preset 7), the drum asked.
 func _begin(grab_off: bool = true, loop: bool = true) -> void:
 	Tuning.remove_modifiers(SOURCE)
@@ -89,12 +94,14 @@ func test_the_numbers_come_from_the_rules() -> bool:
 	var expected: Dictionary[StringName, float] = {
 		&"strike/windup": 0.25, &"strike/range": 2.4, &"strike/arc_deg": 110.0, &"strike/damage": 20.0,
 		&"strike/knockback": 16.0, &"strike/brute_knockback_scale": 0.5, &"strike/uncharged_scale": 0.6,
-		&"strike/uncharged_cooldown": 1.2, &"grab/enabled": 1.0,
+		&"strike/uncharged_cooldown": 1.2, &"grab/enabled": 0.0,
 	}
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` is registered" % key)
 		check_near(Tuning.default_of(key), expected[key], "§8в.1-2 default of `%s`" % key)
-	check(not Strike.is_on(), "§8в: the grab by default (the code's defaults kept)")
+	# Rules §8д.21 (task 13): the loop is the code's default, the grab off; this
+	# file runs pinned to the old presets (pinned()), where the grab is on.
+	check(not Strike.is_on(), "§8в: the grab in the old presets (pinned)")
 	Upgrades.register()
 	check_near(Upgrades.tuned(&"upgrade/windup"), 2.0 / 3.0, "§8в.1 «Разгон»: a third off")
 	_end()
@@ -426,9 +433,9 @@ func test_the_words_follow_the_button() -> bool:
 	check(PauseOverlay.controls_text(true, false).contains("ПКМ — захват / бросок"), "the pause too")
 	check_eq(TierPlan.boss_text(TierPlan.BOSS_SIGN), TierPlan.BOSS_SIGN, "the boss's sign as it was")
 	Tuning.add_modifier(SOURCE, Guards.PRESET_KEY, Tuning.Op.SET, float(Guards.LOOP_PRESET))
-	check(GameHud.controls_text(true, false).contains("ПКМ — удар и выстрел"), "§8в.16г the loop: «ПКМ — удар и выстрел»")
-	check(GameHud.controls_text(true, false, true).contains("RT — удар и выстрел"), "a gamepad's too")
-	check(PauseOverlay.controls_text(true, false).contains("ПКМ — удар и выстрел"), "the pause")
+	check(GameHud.controls_text(true, false).contains("ПКМ — сильный удар / выстрел"), "§8в.16г, §8д.20 the loop: «ПКМ — сильный удар / выстрел»")
+	check(GameHud.controls_text(true, false, true).contains("RT — сильный удар / выстрел"), "a gamepad's too")
+	check(PauseOverlay.controls_text(true, false).contains("ПКМ — сильный удар / выстрел"), "the pause")
 	check(TierPlan.boss_text(TierPlan.BOSS_SIGN).contains("отбрось в неё крипа"), "R-46 the loop: the sign")
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.add_modifier(SOURCE, Strike.GRAB_KEY, Tuning.Op.SET, 0.0)
@@ -441,7 +448,8 @@ func test_the_words_follow_the_button() -> bool:
 	check_eq(Upgrades.line(Upgrades.RECUPERATOR), "усиливает зарядку кулаками: ещё −0,3 с за взмах с попаданием", "catalog: «Рекуператор» of task 10")
 	# §8в.6, 9 (game-developer2's): the loop has no F and no R.
 	var loop_hint := GameHud.controls_text(true, false, false, true, true)
-	check(loop_hint.contains("Q — пропуск  ·  E — подобрать") and not loop_hint.contains("F —") and not loop_hint.contains("R —"), "the loop's line: %s" % loop_hint)
-	check(GameHud.controls_text(true, false, true, true, true).contains("LB — пропуск  ·  Y — подобрать"), "a gamepad's")
+	# §8д.20 (task 13): Q turns the chamber on.
+	check(loop_hint.contains("Q — провернуть камору  ·  E — подобрать") and not loop_hint.contains("F —") and not loop_hint.contains("R —"), "the loop's line: %s" % loop_hint)
+	check(GameHud.controls_text(true, false, true, true, true).contains("LB — провернуть камору  ·  Y — подобрать"), "a gamepad's")
 	_end()
 	return true

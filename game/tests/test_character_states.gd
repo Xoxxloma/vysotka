@@ -47,6 +47,11 @@ class TargetStub:
 var _world: Node3D
 
 
+## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
+func pinned() -> Dictionary:
+	return OLD_PRESETS
+
+
 func _begin() -> void:
 	_world = Node3D.new()
 	add_node(_world)

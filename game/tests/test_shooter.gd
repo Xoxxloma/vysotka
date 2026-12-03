@@ -35,6 +35,11 @@ var _player: Player
 var _rivet_hits: Array[HitInfo] = []
 
 
+## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
+func pinned() -> Dictionary:
+	return OLD_PRESETS
+
+
 func _begin(obstacles: Array[Rect2] = []) -> void:
 	Tuning.remove_modifiers(SOURCE)
 	# Every rivet counts: no i-frames after a hit (D-039 makes it the default).

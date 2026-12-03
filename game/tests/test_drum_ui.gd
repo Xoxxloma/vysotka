@@ -19,6 +19,12 @@ const KNOBS: Dictionary[StringName, float] = {
 }
 
 
+## Rules §8д.21 (task 13): the bonus of psychosis is 0 by default with the loop;
+## these tests are about the bonus (0.5, the old presets) - pinned.
+func pinned() -> Dictionary:
+	return {&"psychosis/bonus_max": 0.5}
+
+
 func _reset_knobs() -> void:
 	# The drum as it was before the presets (rules §3а: drum/preset -1): these are its tests.
 	Tuning.set_value(&"drum/preset", -1.0)

@@ -163,9 +163,10 @@ func test_a_drum_of_seven_the_cursed_and_the_empty() -> bool:
 
 
 func test_step_1_is_the_default_three_chambers_in_order_6_s_no_q_no_r() -> bool:
-	Tuning.set_value(&"drum/preset", Tuning.default_of(&"drum/preset") if Tuning.has_key(&"drum/preset") else 1.0)
+	# Rules §8д.21 (task 13): the loop is the code's default now; step 1 by its knob.
+	Tuning.set_value(&"drum/preset", 1.0)
 	_stage(1, false)
-	check_near(Tuning.default_of(&"drum/preset"), 1.0, "§3а the preset by default is step 1")
+	check_near(Tuning.default_of(&"drum/preset"), 7.0, "§8д.21 the preset by default is the loop (7)")
 	check_near(Tuning.default_of(&"drum/cooldown"), 10.0, "Q-15: the knob's default as it was")
 	check_near(Tuning.default_of(&"drum/spin_cooldown"), 3.0, "Q-15: as it was")
 	check_near(Tuning.base(&"drum/cooldown", 0.0), 6.0, "§3а.1 the preset put 6 s on it")

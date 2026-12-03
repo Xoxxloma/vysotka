@@ -21,6 +21,12 @@ var _fired: Array[Dictionary] = []
 var _denied: int = 0
 
 
+## Rules §8д.21 (task 13): the bonus of psychosis is 0 by default with the loop;
+## these tests are about the bonus (0.5, the old presets) - pinned.
+func pinned() -> Dictionary:
+	return {&"psychosis/bonus_max": 0.5}
+
+
 func _reset_knobs() -> void:
 	for key: StringName in KNOBS:
 		Tuning.set_value(key, KNOBS[key])

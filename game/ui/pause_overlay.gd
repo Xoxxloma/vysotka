@@ -40,6 +40,10 @@ const LINES_FIGHT_PAD := (
 )
 const LINE_DRUM_PAD := "RB — выстрел барабана        Y — подобрать модуль"
 const LINE_REVOLVER_PAD := "LB — холостой щелчок        LT — прокрутка барабана"
+## Rules §8д.20 (task 13): the drum's loop - no F, no R; the shot is the strong
+## strike's (the fight's line names it), Q turns the chamber on.
+const LINE_LOOP := "Q — провернуть камору        E — подобрать"
+const LINE_LOOP_PAD := "LB — провернуть камору        Y — подобрать"
 const LINE_MENU_PAD := "B или Start — продолжить"
 const LINES_MENU := (
 	"в этом меню: R — заново с тем же сидом        Enter — новый забег\n"
@@ -258,7 +262,9 @@ func get_session_text() -> String:
 static func controls_text(drum_on: bool, revolver: bool, gamepad: bool = false) -> String:
 	# Rules §8в.1: «сильный удар» on the grab's button with the grab off.
 	var lines := PackedStringArray([TITLE, "", Strike.controls(LINES_FIGHT_PAD if gamepad else LINES_FIGHT)])
-	if drum_on:
+	if drum_on and Guards.loop_on():
+		lines.append(LINE_LOOP_PAD if gamepad else LINE_LOOP)
+	elif drum_on:
 		lines.append(LINE_DRUM_PAD if gamepad else LINE_DRUM)
 		if revolver:
 			lines.append(LINE_REVOLVER_PAD if gamepad else LINE_REVOLVER)

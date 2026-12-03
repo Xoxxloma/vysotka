@@ -41,6 +41,10 @@ class OwnerStub:
 var _aim: AimStub
 
 
+## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
+func pinned() -> Dictionary:
+	return OLD_PRESETS
+
 ## Fists under a stub owner standing at the origin and aiming at -Z.
 func _make_fists(owner_stub: AimStub = null) -> Fists:
 	Tuning.remove_modifiers(SOURCE)

@@ -77,8 +77,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"drum/mode": 0.0,
 	&"drum/peek": 0.0,
 	&"drum/enabled": 1.0,
-	## Rules §3а: the preset (DrumPresets): 0 none, 1 step 1 ... 6 the concept; -1 as it was.
-	&"drum/preset": 1.0,
+	## Rules §3а: the preset (DrumPresets): 0 none, 1 step 1 ... 6 the concept, 7
+	## the loop; -1 as it was. Rules §8д.21 (task 13): the loop (§8в) is the code's
+	## default - the game without a config looks as the author's build does.
+	&"drum/preset": 7.0,
 	## Q of steps 2 and 3: the hero is busy with the drum this long.
 	&"drum/skip_lock": 0.35,
 	## 1: the cursed chamber of steps 3-4Б fires a glitch every time.

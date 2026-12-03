@@ -105,7 +105,7 @@ func test_the_loop_is_preset_7() -> bool:
 	check(DrumPresets.takes_rewards(DrumPresets.LOOP), "§8в with the rewards of §8б")
 	check(DrumPresets.has_cursed(DrumPresets.LOOP) and DrumPresets.highlights(DrumPresets.LOOP), "§8в.7 the cursed chamber; the next one seen")
 	check(not DrumPresets.can_spin(DrumPresets.LOOP) and DrumPresets.q_mode(DrumPresets.LOOP) == DrumPresets.Q_LOOP, "§8в.6 no R; Q its own")
-	check_eq(Tuning.default_of(&"drum/preset") if Tuning.has_key(&"drum/preset") else DrumController.TUNING[&"drum/preset"], 1.0, "the code's default stays preset 1")
+	check_eq(Tuning.default_of(&"drum/preset") if Tuning.has_key(&"drum/preset") else DrumController.TUNING[&"drum/preset"], 7.0, "§8д.21 the code's default is the loop")
 	for key: StringName in [&"drum/charge_per_hit", &"drum/q_cost_mode", &"drum/q_recharge", &"drum/cursed_power"]:
 		check(DrumController.TUNING.has(key), "F1 knob `%s`" % key)
 	check_near(DrumController.TUNING[&"drum/charge_per_hit"], 0.4, "§8в.5 0.4 s a swing", 0.0001)

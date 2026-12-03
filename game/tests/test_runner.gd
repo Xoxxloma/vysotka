@@ -84,6 +84,7 @@ func _run_file(path: String) -> void:
 		var label := "%s::%s" % [path.get_file(), method_name]
 		# Printed before the call: a test that hangs is the last "run" line in the log.
 		print("run  %s" % label)
+		test_case.pin()
 		var result: Variant = await test_case.call(method_name)
 		if result is bool and result == false:
 			test_case.failures.append("returned false (a test must end with `return true`)")
@@ -99,4 +100,7 @@ func _run_file(path: String) -> void:
 			for failure in test_case.failures:
 				printerr("FAIL %s: %s" % [label, failure])
 		test_case.cleanup()
+		# The pins go even when a file's cleanup does not call its super (the
+		# runner names no autoload: it compiles before them).
+		test_case.unpin()
 		await process_frame

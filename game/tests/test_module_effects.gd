@@ -38,6 +38,11 @@ class GrabProbe:
 		reasons.append(reason)
 
 
+## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
+func pinned() -> Dictionary:
+	return OLD_PRESETS
+
+
 ## The player, a drum controller and the effects. `started` false keeps the
 ## controller idle: no psychosis, so damage is the plain number of the rules.
 func _stage(started: bool = false) -> void:

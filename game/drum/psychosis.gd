@@ -16,7 +16,8 @@ const DEFAULTS: Dictionary[StringName, float] = {
 	&"psychosis/black_recharge_high": 8.0,
 	&"psychosis/glitch_mid": 40.0,
 	&"psychosis/glitch_high": 70.0,
-	&"psychosis/bonus_max": 0.5,
+	## Rules §8д.21 (task 13, the author's decision): no bonus of psychosis by default.
+	&"psychosis/bonus_max": 0.0,
 	&"psychosis/start_accumulated": 0.0,
 	&"rest/psychosis_relief": 25.0,
 	## Task 8 (rules §8б.16, game-developer's upgrades «Препарат Н-7» x0.75 and

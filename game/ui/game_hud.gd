@@ -30,9 +30,10 @@ const HINT_DRUM := "F — барабан  ·  E — подобрать моду�
 const HINT_DRUM_REWARDS := "F — барабан  ·  E — подобрать"
 const HINT_DRUM_REWARDS_PAD := "RB — барабан  ·  Y — подобрать"
 const HINT_REVOLVER := "Q — пропуск  ·  R — прокрутка"
-## Rules §8в.6, 9 (task 10, the drum's loop): no F, no R; the shot is the strong strike's.
-const HINT_LOOP := "Q — пропуск  ·  E — подобрать"
-const HINT_LOOP_PAD := "LB — пропуск  ·  Y — подобрать"
+## Rules §8в.6, 9 (task 10, the drum's loop): no F, no R; the shot is the strong
+## strike's. Rules §8д.20 (task 13): Q turns the chamber on.
+const HINT_LOOP := "Q — провернуть камору  ·  E — подобрать"
+const HINT_LOOP_PAD := "LB — провернуть камору  ·  Y — подобрать"
 const HINT_PAUSE := "Esc — пауза"
 const HINT_FIGHT_PAD := "левый стик — движение  ·  X — удар  ·  RT — захват / бросок  ·  A — рывок"
 const HINT_DRUM_PAD := "RB — барабан  ·  Y — подобрать модуль"

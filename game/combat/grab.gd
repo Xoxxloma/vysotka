@@ -23,8 +23,9 @@ class_name Grab
 extends WeaponBase
 
 const TUNING: Dictionary[StringName, float] = {
-	## 1: the grab; 0: the strong strike on its button (rules §8в.1).
-	&"grab/enabled": 1.0,
+	## 1: the grab; 0: the strong strike on its button (rules §8в.1). Rules §8д.21
+	## (task 13): 0 by default, the drum's loop; the grab in the old presets only.
+	&"grab/enabled": 0.0,
 	&"grab/range": 2.2,
 	&"grab/arc_deg": 160.0,
 	## After a grab that took nobody (or was refused) the next one waits this long.
