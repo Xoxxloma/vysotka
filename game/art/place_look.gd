@@ -181,6 +181,8 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 				placed += _neon(look, NeonLook.poster(hash([item["at"], index])), item)
 		index += 1
 	clear_doorways(look, layout)
+	# Rules §8е.1 (task 13б): the Housekeeper's LED boards, 1-2 a room.
+	placed += LedBoard.dress(layout, look, layout.dress_seed).size()
 	# Rules §8г.18: a red beacon by each hazard.
 	placed += NeonLook.beacons(layout, look)
 	return placed

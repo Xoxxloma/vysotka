@@ -77,6 +77,27 @@ const COLOR_FOG := Color(0.12, 0.14, 0.19)
 const FOG_DENSITY := 0.02
 const COLOR_MOON := Color(0.6, 0.7, 0.95)
 const MOON_ENERGY := 0.25
+## Rules §8е.5 (task 13б): the room's blue light (its ambient, the moon, the
+## cold tubes) at this share - the neon's pools on the floor read; the arena's
+## middle by plain lamps (CENTRE_LAMPS), the fight read, the floor lighter than
+## the figures (§8г.19).
+const BLUE_DIM := 0.65
+const CENTRE_LAMP_COLOR := Color(1.0, 0.94, 0.86)
+const CENTRE_LAMP_ENERGY := 5.0
+const CENTRE_LAMP_HEIGHT := 2.9
+const CENTRE_LAMP_ANGLE := 62.0
+const CENTRE_LAMP_REACH := 6.0
+## Tilted this far from straight down towards the camera (south): the lit floor
+## before a figure, its side the camera sees in its shade - the figures read dark
+## on a light floor (R-76).
+const CENTRE_LAMP_TILT_DEG := 25.0
+## A lamp this far clear of blocks and holes (in a corridor: over its middle); it
+## tilts only with this much free floor south of it (not onto a block's top).
+const CENTRE_LAMP_CLEAR := 1.2
+const CENTRE_LAMP_TILT_ROOM := 2.0
+## Where the lamps hang: each half of the open floor's middle (split across x),
+## pulled this share of the way to the whole floor's middle, on free floor.
+const CENTRE_LAMP_PULL := 0.4
 
 ## False: dress() leaves every room grey (tests of the grey look).
 static var enabled: bool = true
@@ -111,7 +132,7 @@ static func add_lighting(parent: Node) -> bool:
 	environment.background_color = COLOR_BACKGROUND
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = COLOR_AMBIENT
-	environment.ambient_light_energy = AMBIENT_ENERGY
+	environment.ambient_light_energy = AMBIENT_ENERGY * BLUE_DIM
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.glow_enabled = true
 	environment.glow_intensity = 0.8
@@ -133,7 +154,7 @@ static func add_lighting(parent: Node) -> bool:
 	moon.name = "KeyLight"
 	moon.rotation_degrees = Vector3(-58.0, 60.0, 0.0)
 	moon.light_color = COLOR_MOON
-	moon.light_energy = MOON_ENERGY
+	moon.light_energy = MOON_ENERGY * BLUE_DIM
 	moon.shadow_enabled = true
 	moon.shadow_bias = 0.08
 	moon.shadow_normal_bias = 3.0
@@ -166,6 +187,7 @@ static func dress(arena: Arena) -> void:
 		if lamp != null:
 			lamp.queue_free()
 	_tubes(look, layout)
+	_centre_lamps(look, layout)
 	ObstacleLook.dress(layout, geometry, look)
 	PlaceLook.dress(layout, look)
 	# R-69: the north tube the neon's generator (in PlaceLook.dress) took the
@@ -176,6 +198,95 @@ static func dress(arena: Arena) -> void:
 	var doors := arena.get_doors()
 	for index in doors.size():
 		DoorLook.dress(doors[index], index, layout.exit_look)
+
+
+## Rules §8е.5: two plain lamps over the arena's middle - hung from the unseen
+## ceiling, a bulb and its light down (no dark shade: from above it reads as a
+## hole); each over free floor near its place (not over a block).
+static func _centre_lamps(look: Node3D, layout: RoomLayout) -> void:
+	var index := 0
+	var holes := PlaceLook.floor_holes(layout)
+	for at in lamp_spots(layout):
+		var lamp := SpotLight3D.new()
+		lamp.name = "CentreLamp%d" % index
+		lamp.light_color = CENTRE_LAMP_COLOR
+		lamp.light_energy = CENTRE_LAMP_ENERGY
+		lamp.spot_range = CENTRE_LAMP_REACH
+		lamp.spot_angle = CENTRE_LAMP_ANGLE
+		lamp.spot_attenuation = 0.5
+		lamp.shadow_enabled = true
+		lamp.position = Vector3(at.x, CENTRE_LAMP_HEIGHT, at.y)
+		var tilt := CENTRE_LAMP_TILT_DEG if _open_floor(layout, at + Vector2(0.0, CENTRE_LAMP_TILT_ROOM), 0.4, holes) else 0.0
+		lamp.rotation.x = -PI * 0.5 - deg_to_rad(tilt)
+		look.add_child(lamp)
+		var bulb := MeshInstance3D.new()
+		bulb.name = "CentreBulb%d" % index
+		var ball := SphereMesh.new()
+		ball.radius = 0.07
+		ball.height = 0.14
+		bulb.mesh = ball
+		var hot := StandardMaterial3D.new()
+		hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		hot.albedo_color = Color(2.4, 2.2, 1.9)
+		bulb.material_override = hot
+		bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bulb.position = lamp.position + Vector3(0.0, 0.05, 0.0)
+		look.add_child(bulb)
+		index += 1
+
+
+## The centre lamps' two spots: the open floor (no block, no hole, a 0.5 m grid)
+## split across x into halves, each half's middle pulled CENTRE_LAMP_PULL to the
+## whole floor's, then the nearest free point to it - over an open room's middle,
+## over a corridor's arms.
+static func lamp_spots(layout: RoomLayout) -> Array[Vector2]:
+	var holes := PlaceLook.floor_holes(layout)
+	var free: Array[Vector2] = []
+	var half := layout.size * 0.5 - Vector2.ONE
+	var x := -half.x
+	while x <= half.x:
+		var z := -half.y
+		while z <= half.y:
+			var at := Vector2(x, z)
+			if _open_floor(layout, at, CENTRE_LAMP_CLEAR, holes):
+				free.append(at)
+			z += 0.5
+		x += 0.5
+	if free.is_empty():
+		return [Vector2(-layout.size.x * 0.15, 0.0), Vector2(layout.size.x * 0.15, 0.0)]
+	free.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	var whole := _middle(free)
+	var cut := free.size() / 2
+	var spots: Array[Vector2] = []
+	for part: Array[Vector2] in [free.slice(0, maxi(cut, 1)), free.slice(cut)]:
+		var want := _middle(part).lerp(whole, CENTRE_LAMP_PULL)
+		var best := part[0]
+		for at in free:
+			if at.distance_to(want) < best.distance_to(want):
+				best = at
+		spots.append(best)
+	return spots
+
+
+## True where `at` is floor `clear` clear of every block and hole of `layout`.
+static func _open_floor(layout: RoomLayout, at: Vector2, clear: float, holes: Array[Rect2]) -> bool:
+	var half := layout.size * 0.5
+	if absf(at.x) > half.x - 0.5 or absf(at.y) > half.y - 0.5:
+		return false
+	for rect in layout.obstacles:
+		if rect.grow(clear).has_point(at):
+			return false
+	for rect in holes:
+		if rect.grow(clear).has_point(at):
+			return false
+	return true
+
+
+static func _middle(points: Array[Vector2]) -> Vector2:
+	var sum := Vector2.ZERO
+	for at in points:
+		sum += at
+	return sum / maxf(float(points.size()), 1.0)
 
 
 ## Task 5 §4: no black round the room - the house goes on. Beyond the north,
@@ -421,7 +532,7 @@ static func _tubes(look: Node3D, layout: RoomLayout) -> void:
 		tube.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var light := OmniLight3D.new()
 		light.light_color = COLOR_COLD
-		light.light_energy = TUBE_ENERGY
+		light.light_energy = TUBE_ENERGY * BLUE_DIM
 		light.omni_range = TUBE_REACH
 		# Less: a full highlight on the wet floor is a white blot that outshines the hero.
 		light.light_specular = 0.2

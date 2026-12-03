@@ -1,26 +1,13 @@
-## Rules §8г.18-19 (task 12, the author: «главное на стенах, какого-то неона
-## добавить»), R-58: 3-5 glowing things on the walls of each room of the flats
-## (the Housekeeper's screens, the neon signs and tubes, the cables' LEDs, the
-## old power's poster); amber, cold white only the poster, no teal; each lights
-## the wall about it, never the floor; «ВЫХОДА НЕТ» not over a way out; a red
-## beacon by each hazard with no light; in the ventilation only cables and
-## beacons; on psychosis 40+ half the signs and posters ripple violet.
+## Rules §8г.18-19 (task 12), R-58, as task 13б (§8е) leaves them: the signs and
+## posters where the camera sees them; amber, cold white, no teal; «ВЫХОДА НЕТ»
+## not over a way out; a red beacon by each hazard with no light; in the
+## ventilation only cables and beacons; on psychosis 40+ half the signs and
+## posters ripple violet. §8е.5 replaced «3-5 glowing things» and «never the
+## floor» (the neon's pools are on the floor now); §8е.6 the Housekeeper's
+## notices and terminals by his LED boards, which ripple at the hero's glitch.
 extends TestCase
 
 const FLATS: Array[StringName] = [&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2", &"corridor_l", &"corridor_kitchen", &"corridor_t"]
-const GLOWING_KITS: Array[String] = ["upravdom_terminal", "wall_neon", "wall_notice", "wall_cables"]
-
-
-static func _sources(layout: RoomLayout) -> int:
-	var count := 0
-	for item in layout.decor:
-		if item.get("kind") == "sign" or item.get("kind") == "poster":
-			count += 1
-		elif item.get("kind") == "kit" and GLOWING_KITS.has(String(item.get("kit", ""))):
-			count += 1
-	return count
-
-
 ## Within 0.1 m of the room's wall or of a face of a block of it (the things
 ## of a wall stand 0.02 m off it).
 static func _on_a_wall(layout: RoomLayout, at: Vector2) -> bool:
@@ -33,12 +20,10 @@ static func _on_a_wall(layout: RoomLayout, at: Vector2) -> bool:
 	return false
 
 
-func test_three_to_five_on_the_walls_of_each_room() -> bool:
+func test_the_signs_and_posters_where_the_camera_sees_them() -> bool:
 	for id in FLATS:
 		for mirrored: bool in [false, true]:
 			var layout := RoomTemplates.make(id, mirrored)
-			var count := _sources(layout)
-			check(count >= 3 and count <= 5, "§8г.18 %s: 3-5 glowing things: %d" % [id, count])
 			var half := layout.size * 0.5
 			for item in layout.decor:
 				var at: Vector2 = item.get("at", Vector2.ZERO)
@@ -89,51 +74,24 @@ func test_the_walls_lit_not_the_floor_and_the_beacons() -> bool:
 	return true
 
 
-## §8г.19, art bible §2.7: every amber light of the rooms of the flats (the
-## Housekeeper's terminals and notices, the signs, the cables) lights its wall,
-## never the floor: shorter than it hangs high.
-func test_no_amber_on_the_floor() -> bool:
-	for id in FLATS:
-		var arena := Arena.new()
-		arena.layout = RoomTemplates.make(id, false)
-		add_node(arena)
-		await physics_frames(2)
-		var amber := 0
-		var room := arena.layout.bounds()
-		for node in arena.find_children("*", "OmniLight3D", true, false):
-			var light := node as OmniLight3D
-			# (The warm light of the rooms next door - in their pockets beyond the
-			# walls, in the flats seen cut in a block - is theirs.)
-			var at := Vector2(light.global_position.x, light.global_position.z)
-			if not room.has_point(at) or arena.layout.obstacles.any(func(rect: Rect2) -> bool: return rect.has_point(at)):
-				continue
-			if absf(light.light_color.h - NeonLook.AMBER.h) < 0.03 and light.light_color.s > 0.5:
-				amber += 1
-				check(light.omni_range < light.global_position.y, "§8г.19 %s: %s reaches %.1f from %.1f m up" % [id, light.get_path(), light.omni_range, light.global_position.y])
-		check(amber >= 1, "control: %s has its amber lights" % id)
-		arena.queue_free()
-		await physics_frames(1)
-	for kit: String in ["upravdom_terminal", "wall_notice"]:
-		var made := Kit.make(kit, 1)
-		add_node(made)
-		check(not made.find_children("Light", "OmniLight3D", true, false).is_empty(), "§8г.19 %s lights its wall" % kit)
-	return true
-
-
 ## Art bible §2 (the lead after 4194d5f): at the hero's glitch the room's
-## screens ripple violet - the Housekeeper's terminals and notices too.
-func test_the_housekeepers_screens_ripple_at_the_heros_glitch() -> bool:
+## screens ripple violet - the Housekeeper's LED boards (§8е.1) now.
+func test_the_housekeepers_boards_ripple_at_the_heros_glitch() -> bool:
 	var arena := Arena.new()
 	arena.layout = RoomTemplates.make(&"corridor_l", false)
 	add_node(arena)
 	await physics_frames(2)
-	var ripples := arena.find_children("ScreenRipple", "", true, false)
-	check(ripples.size() >= 3, "the corridor's terminal and its two notices: %d" % ripples.size())
-	for node in ripples:
-		var ripple := node as ScreenRipple
-		check(ripple.is_in_group(NeonGlow.SCREENS_GROUP), "a screen of the room")
-		ripple.hero_glitch()
-		check(ripple.is_violet(), "§2 violet at the hero's glitch")
+	var boards: Array[LedBoard] = []
+	for node in tree.get_nodes_in_group(LedBoard.GROUP):
+		if arena.is_ancestor_of(node):
+			boards.append(node as LedBoard)
+	check(not boards.is_empty(), "control: the corridor's boards")
+	for board in boards:
+		check(not board.is_glitching(), "steady before")
+	Events.drum_fired.emit({"outcome": Drum.OUT_GLITCH, "module": &""})
+	await physics_frames(2)
+	for board in boards:
+		check(board.is_glitching(), "§2 %s ripples at the hero's glitch" % board.name)
 	return true
 
 

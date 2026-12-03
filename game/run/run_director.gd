@@ -584,6 +584,7 @@ func _start_room(fight: bool) -> void:
 	var row := LevelTable.room(run.level, run.room, fight, elites)
 	var layout := RoomTemplates.make(row["template"], row["mirrored"])
 	_arena.build(layout)
+	_announce_intruder()
 	if _player.has_method(&"teleport"):
 		# The player's own hard cut: clears velocity, dash and interpolation.
 		_player.call(&"teleport", _arena.get_player_spawn())
@@ -864,6 +865,16 @@ func fork_paths(places: int) -> Array[StringName]:
 	return paths
 
 
+## Rules §8е.2 (task 13б): the hero came into the room - its LED boards say so
+## first: «ЗАФИКСИРОВАН ПОСТОРОННИЙ · ЭТАЖ <level> · КОМНАТА <room>».
+func _announce_intruder() -> void:
+	if not is_inside_tree():
+		return
+	for board in get_tree().get_nodes_in_group(LedBoard.GROUP):
+		if _arena.is_ancestor_of(board) and board is LedBoard:
+			(board as LedBoard).intruder(run.level, run.room)
+
+
 func _start_tier_room() -> void:
 	# What the room before left lying is gone with it.
 	_drop_rewards()
@@ -895,6 +906,7 @@ func _start_tier_room() -> void:
 	layout.path = run.path
 	layout.dress_seed = hash([run.run_seed, run.level, run.room, &"neon"])
 	_arena.build(layout)
+	_announce_intruder()
 	if _player.has_method(&"teleport"):
 		_player.call(&"teleport", _arena.get_player_spawn())
 	else:
