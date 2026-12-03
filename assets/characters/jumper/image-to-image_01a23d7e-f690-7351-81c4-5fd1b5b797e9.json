@@ -1,0 +1,16 @@
+{
+  "id": "01a23d7e-f690-7351-81c4-5fd1b5b797e9",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character: the wild psycho jumper of the slums of a Soviet megablock in the year 2146 on homemade leaf-spring leg prostheses, shaggy hair, ragged dark clothes. Make the leg prostheses more mechanical: steel leaf springs with a pneumatic piston and a shock absorber on each leg, clamped to his thighs with straps, crouched ready to leap, arms spread for balance. A standalone full body character concept of this one figure, seen from above at a high three-quarter angle, plain dark background, nothing else in the frame. Dark graphic noir game art, cold near-monochrome grey-blue palette, heavy black shadows, bold flat shapes, ink outlines, red only on his glowing eyes, wires and augmentation lights, thin glowing red rim light around the silhouette.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796328062119,
+  "started_at": 1796328062159,
+  "finished_at": 1796328110748,
+  "expires_at": 1796587310748,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23d7e-f690-7351-81c4-5fd1b5b797e9_0.png?Expires=1796587310&Signature=XhwJI1ojIodw65fZyi0fqb6ECKKYicweNA1G8yzhqu9T81sWgnB6~EagIY79FwdkjROj6NzzC4IsDBp53a4KPNhNUkUcY527oFcumr9jOj34DvTtVN4CaotD8N1gD20SYWDN6plGY7BCxEPOzYxkyOinaw8wJU74MeT3jJtK8Nk3ywmqXi3txxM0zimJ0iaLbhTsHN6O18zTVRtr6BeK-pHXmce8DxY9cjQb6H4iFH59spKmWNjTKHMEBg3oQUr4ZpiutLAEe9EtYKsZ6ghcyFWgoGlv2d1xGvPCRbWHbjHv7ajEYXHdxkqdLs7QtJnkNSpUIffuKIXHNtt8MiyeOQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
