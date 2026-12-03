@@ -35,6 +35,19 @@ func _anim_of(look: Node) -> AnimationPlayer:
 	return found[0] as AnimationPlayer if not found.is_empty() else null
 
 
+## A clip's motion in a few numbers: its length, its tracks, and its first rotation
+## track's turn halfway through.
+static func _motion_sign(clip: Animation) -> String:
+	if clip == null:
+		return "none"
+	var turn := Quaternion.IDENTITY
+	for t in clip.get_track_count():
+		if clip.track_get_type(t) == Animation.TYPE_ROTATION_3D and clip.track_get_key_count(t) > 1:
+			turn = clip.rotation_track_interpolate(t, clip.length * 0.5)
+			break
+	return "%.3f/%d/%.3f,%.3f,%.3f" % [clip.length, clip.get_track_count(), turn.x, turn.y, turn.z]
+
+
 ## The Triple-Faced: her walk per persona, the warden's stance, the change at the reboot.
 func test_each_persona_walks_her_own_walk_changed_at_the_reboot() -> bool:
 	if not awaits_text(BOSS_MARKER, "rules 8g.22: the personas' walks"):
@@ -85,6 +98,13 @@ func test_each_persona_walks_her_own_walk_changed_at_the_reboot() -> bool:
 	var clips: Array = walks.values()
 	check(clips.all(func(c: String) -> bool: return c.begins_with("mixamo/")), "§8g.22 the walks are the author's Mixamo clips: %s" % [walks])
 	check(clips[0] != clips[1] and clips[1] != clips[2] and clips[0] != clips[2], "§8g.22 each persona her own walk: %s" % [walks])
+	# Her own walk by what it is, not by its name: three clips of different motion.
+	var anim := _anim_of(look)
+	if anim != null:
+		var signs: Array[String] = []
+		for clip: String in clips:
+			signs.append(_motion_sign(anim.get_animation(clip)) if anim.has_animation(clip) else "none")
+		check(signs[0] != signs[1] and signs[1] != signs[2] and signs[0] != signs[2], "§8g.22 three different walks, not one under three names: %s" % [signs])
 	check(String(idles.get("concierge", "")).begins_with("mixamo/"), "§8g.22 the warden stands as an old woman (her own stance): %s" % [idles])
 	await finish()
 	return true

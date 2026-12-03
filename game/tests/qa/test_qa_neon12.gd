@@ -267,6 +267,127 @@ func test_psychosis_40_ripples_some_violet() -> bool:
 	return true
 
 
+## True while a violet overlay lies over a mesh of the node: a shader's colour
+## parameter or a material's albedo or emission of the violet signal.
+static func _rippling(node: Node) -> bool:
+	var meshes: Array[Node] = node.find_children("*", "MeshInstance3D", true, false)
+	if node is MeshInstance3D:
+		meshes.append(node)
+	for mesh: Node in meshes:
+		var overlay := (mesh as MeshInstance3D).material_overlay
+		var colors: Array[Color] = []
+		if overlay is StandardMaterial3D:
+			colors.append((overlay as StandardMaterial3D).albedo_color)
+			colors.append((overlay as StandardMaterial3D).emission)
+		elif overlay is ShaderMaterial and (overlay as ShaderMaterial).shader != null:
+			for uniform: Dictionary in (overlay as ShaderMaterial).shader.get_shader_uniform_list():
+				var value: Variant = (overlay as ShaderMaterial).get_shader_parameter(uniform["name"])
+				if value is Color:
+					colors.append(value)
+		if colors.any(func(c: Color) -> bool: return COLORS.signal_of(c) == COLORS.VIOLET):
+			return true
+	return false
+
+
+## Art bible §2: «во время сбоя у героя мониторы комнаты на мгновение идут фиолетовой
+## рябью» - every screen of the Housekeeper in the room (terminal, notice) at a glitch
+## fired through F; none before it; each its own look again within 1 s.
+func test_the_heros_glitch_ripples_the_rooms_screens_for_a_moment() -> bool:
+	for id: StringName in [&"kitchen_v2", &"corridor_l", &"gallery_v2"]:
+		await start_main(12307, {&"drum/mode": 1.0, &"psychosis/bonus_max": 0.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0})
+		no_hit_stop()
+		await stage()
+		arena.build(RoomTemplates.make(id, false))
+		await physics_frames(2)
+		var screens: Array = _neon()["screens"]
+		check(not screens.is_empty(), "control: %s has screens of the Housekeeper" % id)
+		for node: Node in screens:
+			check(not _rippling(node), "art bible §2, %s: %s not violet before the glitch" % [id, node.name])
+		# The drum fires in a fight only: a creep in the room.
+		var open: Vector2 = arena.nav.nearest_open(Vector2.ZERO)
+		place_player(Vector3(open.x, 0.0, open.y))
+		aim(Vector3.RIGHT)
+		spawn(&"creep", Vector3(open.x + 4.0, 0.0, open.y))
+		await physics_frames(2)
+		# A shot that is no glitch (the stimulator at full health): the screens stay.
+		drum.drum.hammer = 4
+		await tap(&"drum_fire")
+		await physics_frames(2)
+		check(not fired.is_empty() and fired[fired.size() - 1].get("outcome", &"") != Drum.OUT_GLITCH, "control: %s: a module shot" % id)
+		for node: Node in screens:
+			check(not _rippling(node), "art bible §2, %s: %s not violet at a shot that is no glitch" % [id, node.name])
+		drum.advance(drum.cooldown_left() + 0.001)
+		drum.drum.load_glitch()
+		drum.drum.hammer = Drum.BLACK
+		if not drum.is_ready():
+			drum.advance(drum.cooldown_left() + 0.001)
+		await tap(&"drum_fire")
+		await physics_frames(2)
+		check(not drum.drum.glitch_loaded, "control: %s: the glitch fired" % id)
+		for node: Node in screens:
+			check(_rippling(node), "art bible §2, %s: at the hero's glitch %s ripples violet" % [id, node.name])
+		await game_seconds(1.0)
+		for node: Node in screens:
+			check(is_instance_valid(node) and not _rippling(node), "art bible §2, %s: %s its own look again within 1 s (a moment)" % [id, node.name])
+		await finish()
+	return true
+
+
+## The middle of what a node shows: the centre of its meshes' world boxes.
+static func _middle_of(node: Node) -> Vector3:
+	var box := AABB()
+	var first := true
+	for mesh: Node in node.find_children("*", "MeshInstance3D", true, false):
+		var m := mesh as MeshInstance3D
+		if m.mesh == null or not m.is_visible_in_tree():
+			continue
+		var world := m.global_transform * m.mesh.get_aabb()
+		box = world if first else box.merge(world)
+		first = false
+	return (node as Node3D).global_position if first else box.get_center()
+
+
+## 19 (R-64, a2a6370): each sign and poster is seen from the game camera - its face to
+## it, the ray from the camera to its middle meets no block or prop - in every fighting
+## room of the flats and corridors, plain and mirrored. The camera as it stands with the
+## hero on the room's open middle. A face (+Z of NeonSign*, NeonPoster*) seen at less
+## than 6° (cos 0.1) is edge-on, not seen.
+func test_each_sign_and_poster_seen_from_the_camera() -> bool:
+	var seen := 0
+	for row: Array in _layouts(FLATS):
+		await start_main(12308, {&"creep/damage": 0.0, &"player/max_hp": 100000.0})
+		no_hit_stop()
+		await stage()
+		arena.build(row[2])
+		await physics_frames(2)
+		var open: Vector2 = arena.nav.nearest_open(Vector2.ZERO)
+		place_player(Vector3(open.x, 0.0, open.y))
+		await game_seconds(1.5)
+		var camera := tree.root.get_camera_3d()
+		check(camera != null, "control: the game camera")
+		if camera == null:
+			await finish()
+			continue
+		var eye := camera.global_position
+		var space := player.get_world_3d().direct_space_state
+		var neon := _neon()
+		for node: Node in neon["signs"] + neon["posters"]:
+			var middle := _middle_of(node)
+			var face := (node as Node3D).global_basis.z.normalized()
+			var to_eye := (eye - middle).normalized()
+			check(face.dot(to_eye) > 0.1, "§8g.19 (R-64) %s: %s at %s turned to the camera: cos %.2f" % [_label(row), node.name, middle, face.dot(to_eye)])
+			var query := PhysicsRayQueryParameters3D.create(middle + face * 0.1, eye, Layers.WORLD)
+			query.collide_with_areas = false
+			# A sign sunk in a wall or a block is hidden too.
+			query.hit_from_inside = true
+			var hit := space.intersect_ray(query)
+			check(hit.is_empty(), "§8g.19 (R-64) %s: %s at %s - the camera's ray meets %s at %s" % [_label(row), node.name, middle, (hit.get("collider") as Node).name if not hit.is_empty() and hit.get("collider") is Node else "", hit.get("position", Vector3.ZERO)])
+			seen += 1
+		await finish()
+	check(seen >= 12, "control: signs and posters looked at: %d" % seen)
+	return true
+
+
 ## 19: glow is on in the environment.
 func test_glow_is_on() -> bool:
 	await start_main(12306)
