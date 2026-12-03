@@ -286,7 +286,9 @@ func test_the_intruder_first_once_an_entry() -> bool:
 			check_eq(String(board.get(&"shown")), want, "§8е.2 room %d, %s: the reaction first" % [entry + 1, board.name])
 			counts[board] = 0
 		var last := {}
-		var until := clock.now + 60.0
+		# 35 s: the reaction (about 26 s) and the next message in - a second reaction would
+		# show (the gate's time, game-developer2's measure).
+		var until := clock.now + 35.0
 		while clock.now < until:
 			await physics_frames(5)
 			for board: Node3D in boards:

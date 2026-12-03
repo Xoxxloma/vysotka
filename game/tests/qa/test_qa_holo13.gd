@@ -325,6 +325,115 @@ static func _bones_height(skeleton: Skeleton3D) -> float:
 
 ## 16, 18: under 40 - its slogan every 6-8 s, one of the six, another each time; a
 ## short glitch every 5-10 s, never violet; its head stays.
+## 15 (R-72, the author: «он рябит, потом появляются очки, потом снова он»): the cycle -
+## the presenter 4-6 s, a ripple 0.5 s, the glasses 3-4 s, a ripple 0.5 s, the presenter
+## again; the presenter shown in his phase and the glasses not, the glasses in theirs and
+## he not; the glasses about 1.5 m, turning slowly, under the figure's own shader. At
+## psychosis 40+ the cycle stops on the presenter (18).
+func test_the_ad_cycle_presenter_ripple_glasses() -> bool:
+	if not _ad():
+		pending("§8d.15 (R-72) the ad's cycle - awaits «%s» in hologram.gd" % AD)
+		return true
+	var holo := await _setup(13511, 0.0)
+	var phases: Dictionary = (load(HOLO) as GDScript).get_script_constant_map().get("Phase", {})
+	var name_of := {}
+	for key: String in phases:
+		name_of[int(phases[key])] = key
+	var order: Array[String] = ["PRESENTER", "RIPPLE_OUT", "GLASSES", "RIPPLE_IN"]
+	var last: String = name_of.get(int(holo.get(&"phase")), "?")
+	var since := clock.now
+	var spans: Array = []
+	var wrong_order: Array[String] = []
+	var shown_wrong: Array[String] = []
+	var widest := 0.0
+	var turned := 0.0
+	var yaw_was := INF
+	var figure := holo.get(&"figure") as Node3D
+	var glasses := holo.get(&"glasses") as Node3D
+	check(figure != null and glasses != null, "control: its figure and its glasses")
+	if figure == null or glasses == null:
+		await finish()
+		return true
+	for t in 60 * 32:
+		await physics_frames(1)
+		var now: String = name_of.get(int(holo.get(&"phase")), "?")
+		if now == "PRESENTER" and (not figure.is_visible_in_tree() or glasses.is_visible_in_tree()):
+			shown_wrong.append("PRESENTER at %.2f" % clock.now)
+		if now == "GLASSES":
+			if not glasses.is_visible_in_tree() or figure.is_visible_in_tree():
+				shown_wrong.append("GLASSES at %.2f" % clock.now)
+			widest = maxf(widest, _own_width(glasses))
+			var yaw := glasses.global_basis.get_euler().y
+			if yaw_was != INF:
+				turned += absf(wrapf(yaw - yaw_was, -PI, PI))
+			yaw_was = yaw
+		else:
+			yaw_was = INF
+		if now != last:
+			spans.append([last, clock.now - since])
+			var want: String = order[(order.find(last) + 1) % order.size()] if order.has(last) else now
+			if now != want:
+				wrong_order.append("%s -> %s" % [last, now])
+			last = now
+			since = clock.now
+	check(wrong_order.is_empty(), "§8d.15 (R-72) the presenter, a ripple, the glasses, a ripple, the presenter: %s" % [wrong_order])
+	check(shown_wrong.is_empty(), "§8d.15 (R-72) the presenter in his phase, the glasses in theirs: %s" % [shown_wrong.slice(0, 4)])
+	# The first span began before the test looked: the rest are whole.
+	var whole := spans.slice(1)
+	var seen := {}
+	for span: Array in whole:
+		var phase: String = span[0]
+		var sec := float(span[1])
+		seen[phase] = true
+		match phase:
+			"PRESENTER":
+				check(sec >= 4.0 - 2.0 * TICK and sec <= 6.0 + 2.0 * TICK, "§8d.15 (R-72) the presenter 4-6 s: %.2f" % sec)
+			"GLASSES":
+				check(sec >= 3.0 - 2.0 * TICK and sec <= 4.0 + 2.0 * TICK, "§8d.15 (R-72) the glasses 3-4 s: %.2f" % sec)
+			_:
+				check_near(sec, 0.5, "§8d.15 (R-72) a ripple 0.5 s (%s)" % phase, 2.0 * TICK)
+	check(seen.has("PRESENTER") and seen.has("GLASSES") and seen.has("RIPPLE_OUT") and seen.has("RIPPLE_IN"), "control: every phase seen whole in 32 s: %s" % [seen.keys()])
+	check(widest >= 1.2 and widest <= 1.8, "§8d.15 (R-72) the glasses about 1.5 m: %.2f" % widest)
+	check(turned >= deg_to_rad(20.0), "§8d.15 (R-72) the glasses turn slowly: %.0f° over their phases" % rad_to_deg(turned))
+	# Under the figure's own shader.
+	var shader_of_figure: Shader = (holo.get(&"material") as ShaderMaterial).shader if holo.get(&"material") is ShaderMaterial else null
+	var same := false
+	for m: Node in glasses.find_children("*", "MeshInstance3D", true, false):
+		var mesh := m as MeshInstance3D
+		var material := mesh.material_override if mesh.material_override != null else (mesh.get_active_material(0) if mesh.mesh != null else null)
+		if material is ShaderMaterial and shader_of_figure != null and ((material as ShaderMaterial).shader == shader_of_figure or (material as ShaderMaterial).shader.code == shader_of_figure.code):
+			same = true
+	check(same, "§8d.15 (R-72) the glasses under the figure's shader")
+	# 40+: the cycle stops on the presenter.
+	drum.call(&"set_psychosis_total", 45.0)
+	await physics_frames(3)
+	var off := 0
+	for t in 60 * 10:
+		await physics_frames(1)
+		if name_of.get(int(holo.get(&"phase")), "?") != "PRESENTER":
+			off += 1
+	check_eq(off, 0, "§8d.15/18 (R-72) at 40+ it stays on the presenter (ticks off him in 10 s)")
+	await finish()
+	return true
+
+
+## The width of what `node` draws, in its own frame (its turning does not widen it): the
+## box of its meshes in `node`'s space, times its scale.
+static func _own_width(node: Node3D) -> float:
+	var to_local := node.global_transform.affine_inverse()
+	var box := AABB()
+	var first := true
+	for m: Node in node.find_children("*", "MeshInstance3D", true, false):
+		var mesh := m as MeshInstance3D
+		if mesh.mesh == null or not mesh.is_visible_in_tree():
+			continue
+		var own := (to_local * mesh.global_transform) * mesh.get_aabb()
+		box = own if first else box.merge(own)
+		first = false
+	var scale := node.global_basis.get_scale()
+	return maxf(box.size.x * scale.x, box.size.z * scale.z)
+
+
 func test_under_40_its_slogans_change_every_6_to_8_s_and_it_glitches_every_5_to_10() -> bool:
 	if not awaits_text(MARK, "rules 8d.16: the hologram's rounds"):
 		return true

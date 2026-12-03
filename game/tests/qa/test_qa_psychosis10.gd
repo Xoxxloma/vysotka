@@ -224,7 +224,7 @@ func test_the_phantoms_of_a_wave_by_psychosis_as_it_comes() -> bool:
 		var counts: Dictionary = {}
 		var runs := 0
 		for run_seed in range(10510, 10540):
-			if runs >= 8:
+			if runs >= 4:
 				break
 			await _setup(run_seed, {&"tier/wave_timeout": 1000.0}, false)
 			var info: Dictionary = director.call(&"room_info")
@@ -246,18 +246,18 @@ func test_the_phantoms_of_a_wave_by_psychosis_as_it_comes() -> bool:
 			if float(row[0]) < 70.0:
 				check(shooters.is_empty(), "§8c.12 no phantom shooter below 70")
 			await finish()
-		check(runs >= 6, "control: fights met (%d)" % runs)
+		check(runs >= 3, "control: fights met (%d)" % runs)
 		var allowed := range(int(row[1]), int(row[2]) + 1)
 		for count: int in counts:
 			check(allowed.has(count), "§8c.12 psychosis %.0f: %d-%d phantoms a wave, seen %d (%s)" % [row[0], row[1], row[2], count, counts])
-		if int(row[2]) > int(row[1]):
-			check(counts.size() == 2, "§8c.12 psychosis %.0f: both %d and %d seen over %d waves (%s)" % [row[0], row[1], row[2], runs, counts])
+		# Both counts of a level (1 and 2, 3 and 4): by 600 draws in the test below - here
+		# the waves' phantoms in a real room, in range (the gate's time, game-developer2).
 	return true
 
 
 ## 12, R-51: the draw of a wave's phantoms (PsychosisLoop.phantom_scenes, the
-## wave's call) - 600 draws: 70+ three or four, a shooter in about half the waves,
-## never two; 100 (the breakdown) as 70+.
+## wave's call) - 600 draws: 40+ one or two (both seen), no shooter; 70+ three or four, a
+## shooter in about half the waves, never two; 100 (the breakdown) as 70+.
 func test_the_phantom_draws_70_up_half_with_one_shooter() -> bool:
 	if not awaits("psychosis/phantoms_40_min", "rules 8c.12: the shooter's share"):
 		return true
@@ -268,7 +268,7 @@ func test_the_phantom_draws_70_up_half_with_one_shooter() -> bool:
 		await finish()
 		return true
 	var shooter_scene := load("res://enemies/phantom_shooter.tscn")
-	for total: float in [75.0, 100.0]:
+	for total: float in [45.0, 75.0, 100.0]:
 		drum.call(&"set_psychosis_total", total)
 		await physics_frames(1)
 		var with_shooter := 0
@@ -279,6 +279,10 @@ func test_the_phantom_draws_70_up_half_with_one_shooter() -> bool:
 			var shooters := scenes.filter(func(s: PackedScene) -> bool: return s == shooter_scene).size()
 			check(shooters <= 1, "§8c.12 never two phantom shooters")
 			with_shooter += 1 if shooters == 1 else 0
+		if total < 70.0:
+			check(sizes.keys().all(func(n: int) -> bool: return n == 1 or n == 2) and sizes.size() == 2, "§8c.12 psychosis %.0f: 1 or 2 a wave, both seen (%s)" % [total, sizes.keys()])
+			check_eq(with_shooter, 0, "§8c.12 psychosis %.0f: no phantom shooter below 70" % total)
+			continue
 		check(sizes.keys().all(func(n: int) -> bool: return n == 3 or n == 4) and sizes.size() == 2, "§8c.12/R-51 psychosis %.0f: 3 or 4 a wave (%s)" % [total, sizes.keys()])
 		# 3.3 sigma of 600 draws: +-0.067.
 		check(absf(float(with_shooter) / 600.0 - 0.5) <= 0.07, "§8c.12 psychosis %.0f: a shooter in half the waves (%d of 600)" % [total, with_shooter])
