@@ -182,7 +182,10 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 		index += 1
 	clear_doorways(look, layout)
 	# Rules §8е.1 (task 13б): the Housekeeper's LED boards, 1-2 a room.
-	placed += LedBoard.dress(layout, look, layout.dress_seed).size()
+	var boards := LedBoard.dress(layout, look, layout.dress_seed)
+	placed += boards.size()
+	# Rules §8е.6в (R-77): the lit poster or the hologram's place, the paper ones.
+	placed += PosterLook.dress(layout, look, hash([layout.dress_seed, "posters"]), boards).size()
 	# Rules §8г.18: a red beacon by each hazard.
 	placed += NeonLook.beacons(layout, look)
 	return placed
