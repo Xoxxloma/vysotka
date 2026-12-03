@@ -102,8 +102,14 @@ func test_up_close_in_front_it_grabs_lifts_and_throws_him_down_for_a_quarter() -
 	check_near(_player.health.hp, hp, "nothing in the windup", 0.01)
 	check(await _wait(func() -> bool: return brute.state == Brute.State.GRAB_HOLD, 0.4), "caught")
 	check(_player.is_seized() and _player.is_stunned(), "he is held, no control")
-	await seconds(0.25)
-	check(_player.global_position.y > 0.6, "lifted: %.2f m" % _player.global_position.y)
+	# §8г.22: lifted by grab_slam's hands, not along a line: the highest of the hold.
+	var highest := 0.0
+	var frames := 0
+	while brute.state == Brute.State.GRAB_HOLD and frames < 60:
+		highest = maxf(highest, _player.global_position.y)
+		await physics_frames(1)
+		frames += 1
+	check(highest > 0.6, "lifted: %.2f m" % highest)
 	check(await _wait(func() -> bool: return brute.state == Brute.State.RECOVERY, 0.5), "then down")
 	check(not _player.is_seized(), "let go")
 	check_near(_player.global_position.y, 0.0, "on the floor", 0.01)

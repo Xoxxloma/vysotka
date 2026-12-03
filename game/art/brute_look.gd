@@ -41,6 +41,33 @@ const FOLLOW := 12.0
 ## through the windup, stay up while he is held, and come down with the throw
 ## in ARMS_DOWN_SEC (ArmsRaise over the animation).
 const ARMS_DOWN_SEC := 0.15
+## Rules §8г.22: the grab is the author's Mixamo «Grab And Slam» on the brute's
+## skeleton (MixamoClip) - its catch (the hands furthest out in front) at the
+## end of the windup (`brute/grab_windup`), its slam (the hands lowest after)
+## at the end of the hold (`brute/grab_hold`), the rest of it the way back in
+## GRAB_BACK_SEC. With it the arms are the clip's, not ArmsRaise's.
+const GRAB_DIR := "res://art/characters/brute/anims/mixamo"
+const GRAB_CLIP := "grab_slam"
+const GRAB_LIBRARY := "brute_mixamo"
+const GRAB_BACK_SEC := 0.4
+const GRAB_SAMPLES := 48
+## The lead: the dip between the lift and the heave is cut (one slam): the
+## hands' tops LIFT_MIN over their height at the catch, the joint CUT_BLEND long.
+const LIFT_MIN := 0.2
+const CUT_BLEND := 0.25
+const HANDS: Array[String] = ["mixamorig_LeftHand", "mixamorig_RightHand"]
+## The lead: through the windup the piston arm stays down and forward - the
+## grab must not look like the piston's blow; the clip has the body, the legs
+## and the left arm till the catch, all of it after.
+const HEAD := "mixamorig_Head"
+const PISTON_BONES: Array[String] = ["mixamorig_RightShoulder", "mixamorig_RightArm", "mixamorig_RightForeArm", "mixamorig_RightHand"]
+const WINDUP_SUFFIX := "_windup"
+
+## The clip on the brute's skeleton and its seconds, once a process.
+static var _grab: Animation
+static var _grab_catch: float = -1.0
+static var _grab_slam: float = -1.0
+static var _grab_windup: Animation
 
 var mode: Mode = Mode.MOVE
 ## The pose shown now (see NEUTRAL).
@@ -50,6 +77,12 @@ var arms: float = 0.0
 var _mode_time: float = 0.0
 var _base_scale: Vector3 = Vector3.ONE
 var _arms_raise: ArmsRaise
+## Its grab clip on its player ("" without it) and the state it plays for.
+var grab_clip: String = ""
+var grab_catch: float = -1.0
+var grab_slam: float = -1.0
+var grab_windup_clip: String = ""
+var _grab_state: int = -1
 
 
 func _ready() -> void:
@@ -61,6 +94,7 @@ func _ready() -> void:
 			_arms_raise.name = "ArmsRaise"
 			_arms_raise.front = self
 			skeleton.add_child(_arms_raise)
+			_load_grab()
 
 
 ## The modifier that raises the arms; null without a model.
@@ -79,6 +113,7 @@ func _drive(delta: float) -> void:
 		_pose(brute, delta)
 		_apply_pose()
 		_raise_arms(brute, delta)
+		_play_grab(brute)
 	super._drive(delta)
 
 
@@ -154,5 +189,212 @@ func _raise_arms(brute: Brute, delta: float) -> void:
 			arms = 1.0
 		_:
 			arms = move_toward(arms, 0.0, delta / ARMS_DOWN_SEC)
+	if not grab_clip.is_empty():
+		# §8г.22: the clip raises them.
+		arms = 0.0
 	if _arms_raise != null:
 		_arms_raise.amount = arms
+
+
+## §8г.22: the windup plays the clip to its catch, the hold to its slam.
+func _play_grab(brute: Brute) -> void:
+	if grab_clip.is_empty():
+		return
+	var state := int(brute.state)
+	if state == _grab_state:
+		return
+	var was := _grab_state
+	_grab_state = state
+	match brute.state:
+		Brute.State.GRAB_WINDUP:
+			play_action(grab_windup_clip, brute.tune(&"brute/grab_windup"), 0.0, grab_catch, INF)
+		Brute.State.GRAB_HOLD:
+			play_action(grab_clip, brute.tune(&"brute/grab_hold"), grab_catch, grab_slam, INF)
+		_:
+			if was == int(Brute.State.GRAB_HOLD) and current_action() == grab_clip:
+				play_action(grab_clip, GRAB_BACK_SEC, grab_slam, -1.0)
+			elif was == int(Brute.State.GRAB_WINDUP) and current_action() == grab_windup_clip:
+				end_action()
+
+
+## The author's clip on this brute's skeleton, its catch and slam found.
+func _load_grab() -> void:
+	var path := GRAB_DIR.path_join(GRAB_CLIP + ".fbx")
+	if _grab == null:
+		if not ResourceLoader.exists(path):
+			return
+		var to_skeleton := animation_player.get_node(animation_player.root_node).get_path_to(skeleton)
+		_grab = MixamoClip.retarget(load(path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), to_skeleton, MixamoClip.HIPS_HEIGHT)
+		if _grab == null:
+			return
+		# Found on the clip as made (its victim before it at the catch), then
+		# its turn taken out.
+		_grab_catch = MixamoClip.impact_of(_grab, skeleton)
+		_grab_slam = _lowest_hands_after(_grab, skeleton, _grab_catch)
+		if _grab_catch > 0.0 and _grab_slam > _grab_catch:
+			# The lead: one slam - the dip between the lift and the heave cut.
+			var tops := _lift_tops(_grab, skeleton, _grab_catch, _grab_slam)
+			if tops.x > 0.0 and tops.y > tops.x + CUT_BLEND:
+				_grab = _cut(_grab, tops.x, tops.y, CUT_BLEND)
+				_grab_slam -= tops.y - tops.x - CUT_BLEND
+			_face_forward(_grab, skeleton, _grab_catch, _grab_slam)
+		# The piston's arm held at the clip's first frame (hanging down and
+		# forward): its keys but the first gone. (Removed tracks would leave the
+		# arm where the last animation put it.)
+		_grab_windup = _grab.duplicate(true) as Animation
+		for track in _grab_windup.get_track_count():
+			var bone := String(_grab_windup.track_get_path(track).get_concatenated_subnames())
+			if PISTON_BONES.has(bone) or bone.begins_with("mixamorig_RightHand"):
+				for key in range(_grab_windup.track_get_key_count(track) - 1, 0, -1):
+					_grab_windup.track_remove_key(track, key)
+	if _grab_catch <= 0.0 or _grab_slam <= _grab_catch:
+		return
+	var library: AnimationLibrary
+	if animation_player.has_animation_library(GRAB_LIBRARY):
+		library = animation_player.get_animation_library(GRAB_LIBRARY)
+	else:
+		library = AnimationLibrary.new()
+		animation_player.add_animation_library(GRAB_LIBRARY, library)
+	if not library.has_animation(GRAB_CLIP):
+		library.add_animation(GRAB_CLIP, _grab)
+		library.add_animation(GRAB_CLIP + WINDUP_SUFFIX, _grab_windup)
+	grab_clip = "%s/%s" % [GRAB_LIBRARY, GRAB_CLIP]
+	grab_windup_clip = grab_clip + WINDUP_SUFFIX
+	grab_catch = _grab_catch
+	grab_slam = _grab_slam
+
+
+## The lead: the slam is before the brute (§7). As made, the clip catches
+## its victim before it, then turns its hips some 120° and slams him behind
+## it (measured). Its windup is kept; from the catch to the slam its hips turn
+## evenly from their heading at the catch to the one that bends it straight
+## forward at the slam (its head before its hips), its own sway in between
+## taken out; after the slam they keep that heading.
+static func _face_forward(clip: Animation, skeleton: Skeleton3D, catch_at: float, slam_at: float) -> void:
+	var hips := skeleton.find_bone(MixamoClip.HIPS)
+	var head := skeleton.find_bone(HEAD)
+	if hips < 0 or head < 0:
+		return
+	var parent := skeleton.get_bone_parent(hips)
+	var above := skeleton.get_bone_global_rest(parent).basis.get_rotation_quaternion() if parent >= 0 else Quaternion.IDENTITY
+	var at_catch: Dictionary = MixamoClip.pose_at(clip, skeleton, catch_at)
+	var at_slam: Dictionary = MixamoClip.pose_at(clip, skeleton, slam_at)
+	var from := _yaw_of((at_catch[hips] as Transform3D).basis.get_rotation_quaternion())
+	var bend := (at_slam[head] as Transform3D).origin - (at_slam[hips] as Transform3D).origin
+	var to := _yaw_of((at_slam[hips] as Transform3D).basis.get_rotation_quaternion()) - atan2(bend.x, bend.z)
+	for track in clip.get_track_count():
+		if clip.track_get_type(track) != Animation.TYPE_ROTATION_3D or String(clip.track_get_path(track).get_concatenated_subnames()) != MixamoClip.HIPS:
+			continue
+		for key in clip.track_get_key_count(track):
+			var time := clip.track_get_key_time(track, key)
+			if time <= catch_at:
+				continue
+			var heading := lerp_angle(from, to, smoothstep(catch_at, slam_at, time))
+			var turned := above * (clip.track_get_key_value(track, key) as Quaternion)
+			var back := Quaternion(Vector3.UP, angle_difference(_yaw_of(turned), heading))
+			clip.track_set_key_value(track, key, (above.inverse() * back * turned).normalized())
+
+
+## Where a turn points its forward (+Z) round the up axis.
+static func _yaw_of(turn: Quaternion) -> float:
+	var forward := Basis(turn).z
+	return atan2(forward.x, forward.z)
+
+
+## The lead: the held hero is in the clip's hands - the middle of its hands
+## now (world); INF without the clip.
+func grab_hands() -> Vector3:
+	if grab_clip.is_empty() or skeleton == null or not is_inside_tree():
+		return Vector3.INF
+	var middle := Vector3.ZERO
+	for hand in HANDS:
+		var bone := skeleton.find_bone(hand)
+		if bone < 0:
+			return Vector3.INF
+		middle += skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin * (1.0 / HANDS.size())
+	return middle
+
+
+## The slam after `from`: the hands lifted highest (the hero up), then lowest
+## after that (him down on the floor), sampled.
+static func _lowest_hands_after(clip: Animation, skeleton: Skeleton3D, from: float) -> float:
+	var times: Array[float] = []
+	var heights: Array[float] = []
+	for i in GRAB_SAMPLES + 1:
+		var at := from + (clip.length - from) * float(i) / GRAB_SAMPLES
+		times.append(at)
+		heights.append(_hands_height(clip, skeleton, at))
+	var peak := 0
+	for i in heights.size():
+		if heights[i] > heights[peak]:
+			peak = i
+	var low := peak
+	for i in range(peak + 1, heights.size()):
+		if heights[i] < heights[low]:
+			low = i
+	return times[low]
+
+
+## The lead: the clip lifts its victim, lowers him to the floor, heaves him
+## up again and slams him - one slam wanted. The hands' first top after `from`
+## (the lift) and their last before `to` (the heave), each LIFT_MIN over their
+## height at `from`; -1 each without.
+static func _lift_tops(clip: Animation, skeleton: Skeleton3D, from: float, to: float) -> Vector2:
+	var times: Array[float] = []
+	var heights: Array[float] = []
+	for i in GRAB_SAMPLES + 1:
+		var at := lerpf(from, to, float(i) / GRAB_SAMPLES)
+		times.append(at)
+		heights.append(_hands_height(clip, skeleton, at))
+	var first := -1.0
+	var last := -1.0
+	for i in range(1, heights.size() - 1):
+		if heights[i] >= heights[i - 1] and heights[i] >= heights[i + 1] and heights[i] > heights[0] + LIFT_MIN:
+			if first < 0.0:
+				first = times[i]
+			last = times[i]
+	return Vector2(first, last)
+
+
+## `clip` without its stretch from `from` to `to`: the keys after it come
+## `blend` after `from`, the poses at both ends kept (their keys between them
+## smooth the joint).
+static func _cut(clip: Animation, from: float, to: float, blend: float) -> Animation:
+	var shift := to - from - blend
+	var out := Animation.new()
+	out.length = clip.length - shift
+	out.loop_mode = clip.loop_mode
+	for track in clip.get_track_count():
+		var type := clip.track_get_type(track)
+		var copy := out.add_track(type)
+		out.track_set_path(copy, clip.track_get_path(track))
+		out.track_set_interpolation_type(copy, clip.track_get_interpolation_type(track))
+		for key in clip.track_get_key_count(track):
+			var time := clip.track_get_key_time(track, key)
+			if time < from:
+				out.track_insert_key(copy, time, clip.track_get_key_value(track, key))
+			elif time > to:
+				out.track_insert_key(copy, time - shift, clip.track_get_key_value(track, key))
+		match type:
+			Animation.TYPE_ROTATION_3D:
+				out.track_insert_key(copy, from, clip.rotation_track_interpolate(track, from))
+				out.track_insert_key(copy, from + blend, clip.rotation_track_interpolate(track, to))
+			Animation.TYPE_POSITION_3D:
+				out.track_insert_key(copy, from, clip.position_track_interpolate(track, from))
+				out.track_insert_key(copy, from + blend, clip.position_track_interpolate(track, to))
+			Animation.TYPE_SCALE_3D:
+				out.track_insert_key(copy, from, clip.scale_track_interpolate(track, from))
+				out.track_insert_key(copy, from + blend, clip.scale_track_interpolate(track, to))
+	return out
+
+
+## The middle of the hands' heights with `clip` at `at` (the skeleton's space).
+static func _hands_height(clip: Animation, skeleton: Skeleton3D, at: float) -> float:
+	var poses: Dictionary = MixamoClip.pose_at(clip, skeleton, at)
+	var height := 0.0
+	for hand in HANDS:
+		# pose_at keys its poses by the bones' indices.
+		var bone := skeleton.find_bone(hand)
+		if poses.has(bone):
+			height += (poses[bone] as Transform3D).origin.y / HANDS.size()
+	return height

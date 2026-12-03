@@ -417,6 +417,14 @@ func test_the_brute_raises_its_arms_for_the_grab() -> bool:
 	check(look != null and look.has_model() and look.arms_raise() != null, "control: the brute's model with its arms' modifier")
 	if look == null or look.arms_raise() == null:
 		return true
+	if not look.grab_clip.is_empty():
+		# §8г.22: the author's grab_slam raises them (test_brute_grab): the modifier rests.
+		look.set_process(false)
+		brute.set_physics_process(false)
+		brute.state = Brute.State.GRAB_HOLD
+		look.call(&"_raise_arms", brute, 0.0)
+		check(is_zero_approx(look.arms) and is_zero_approx(look.arms_raise().amount), "§8г.22 with the clip the arms are its, ArmsRaise at rest")
+		return true
 	look.set_process(false)
 	brute.set_physics_process(false)
 	brute.state = Brute.State.GRAB_WINDUP

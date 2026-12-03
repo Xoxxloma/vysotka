@@ -81,6 +81,12 @@ const GRAB_LIFT := 1.3
 const GRAB_HOLD_OUT := 0.45
 ## Of the hold, this share lifts him; the rest throws him down.
 const GRAB_LIFT_SHARE := 0.7
+## Held in grab_slam's hands (the lead: in them, a little off its chest): his
+## middle HELD_DEPTH beyond them (they hold his near side), his feet HELD_CHEST
+## under them, never nearer its middle than its body and HELD_CLEAR.
+const HELD_DEPTH := 0.2
+const HELD_CHEST := 0.9
+const HELD_CLEAR := 0.1
 ## The tag of the grab's blow: the run log names it brute_grab.
 const GRAB_TAG := &"grab"
 const GRAB_SHAKE := 0.5
@@ -350,7 +356,7 @@ func _tick(delta: float) -> void:
 		State.GRAB_HOLD:
 			_state_left -= delta
 			if _held == null or not is_instance_valid(_held) or not _held.is_seized():
-				_held = null
+				_release_hold()
 				_enter(State.RECOVERY)
 			elif _state_left <= TIMER_EPSILON:
 				_throw_down()
@@ -451,7 +457,18 @@ func _seize() -> bool:
 	if not hero.seize(self, tune(&"brute/grab_hold")):
 		return false
 	_held = hero
+	# Held in its hands, close to its chest: their bodies do not push apart.
+	add_collision_exception_with(hero)
 	return true
+
+
+## Lets go of its hold (their bodies collide again); the hero it held, or null.
+func _release_hold() -> Player:
+	var hero := _held
+	_held = null
+	if hero != null and is_instance_valid(hero):
+		remove_collision_exception_with(hero)
+	return hero
 
 
 ## The hero held before it: lifted through GRAB_LIFT_SHARE of the hold, then
@@ -459,6 +476,18 @@ func _seize() -> bool:
 func _carry() -> void:
 	if _held == null or not is_instance_valid(_held):
 		return
+	# Rules §8г.22 (the lead): in the hands of its grab_slam - across and up
+	# with the middle of its hands, a little beyond them, off its chest.
+	var look := SkinShell.look_of(self) as BruteLook
+	if look != null:
+		var hands := look.grab_hands()
+		if hands.is_finite():
+			var at := hands + _grab_direction * HELD_DEPTH
+			var along := (at - global_position).dot(_grab_direction)
+			if along < body_radius + HELD_CLEAR:
+				at += _grab_direction * (body_radius + HELD_CLEAR - along)
+			_held.carry_to(Vector3(at.x, maxf(at.y - HELD_CHEST, 0.0), at.z))
+			return
 	var total := maxf(_state_total, 0.001)
 	var done := clampf(1.0 - _state_left / total, 0.0, 1.0)
 	var height := GRAB_LIFT * (done / GRAB_LIFT_SHARE if done < GRAB_LIFT_SHARE else (1.0 - done) / (1.0 - GRAB_LIFT_SHARE))
@@ -468,11 +497,11 @@ func _carry() -> void:
 
 ## Down on the floor: `brute/grab_damage_frac` of his maximum health.
 func _throw_down() -> void:
-	var hero := _held
-	_held = null
+	var hero := _release_hold()
 	if hero == null or not is_instance_valid(hero):
 		return
-	var at := flat(global_position) + _grab_direction * (body_radius + GRAB_HOLD_OUT)
+	# Where he was held down (by the clip's hands or the code's lift).
+	var at := flat(hero.global_position)
 	hero.release_seized(at)
 	var amount := hero.health.max_hp * tune(&"brute/grab_damage_frac")
 	hero.hurtbox.take_hit(HitInfo.make(amount, HitInfo.KIND_AREA, self, _grab_direction, 0.0, GRAB_TAG))
@@ -482,8 +511,7 @@ func _throw_down() -> void:
 
 ## Lets a held hero go unhurt where he is (stunned, dying, the room gone).
 func _let_go() -> void:
-	var hero := _held
-	_held = null
+	var hero := _release_hold()
 	if hero != null and is_instance_valid(hero) and hero.is_seized():
 		hero.release_seized(flat(hero.global_position))
 
