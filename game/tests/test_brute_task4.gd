@@ -95,7 +95,7 @@ func test_up_close_in_front_it_grabs_lifts_and_throws_him_down_for_a_quarter() -
 	var reach := 0.0
 	for point in zone:
 		reach = maxf(reach, Enemy.flat_distance(point, brute.global_position))
-	check(reach < 2.0, "a small one: %.2f m" % reach)
+	check(reach < 2.0 * brute.body_size, "a small one (grown with it, §8ж.4): %.2f m" % reach)
 	var left := brute.grab_left()
 	check(left > 0.6 and left <= 0.7, "the windup of 0.7 s: %.2f to go" % left)
 	await seconds(0.5)

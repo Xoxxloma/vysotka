@@ -209,6 +209,11 @@ var _push_kind: StringName = HitInfo.KIND_AREA
 var _push_source: Node
 var _arena: Node
 var _visual_scale: float = 1.0
+## Task 14 (rules §8ж.4): the whole body is this many times its scene's - the
+## model, the capsules of the body and of the hurtbox, body_radius and the
+## route grid (and the zones of the brute's blows). Set entering the tree, by
+## _grown_scale(); health and damage never follow it.
+var body_size: float = 1.0
 var _refusal: Label3D
 var _refusal_left: float = 0.0
 
@@ -235,6 +240,7 @@ func _ready() -> void:
 		tune(key)
 	for key: StringName in _tuning():
 		tune(key)
+	_grow(_grown_scale())
 
 	var health_node := get_node_or_null(^"Health")
 	var hurtbox_node := get_node_or_null(^"Hurtbox")
@@ -401,6 +407,57 @@ func is_active() -> bool:
 ## glowing augmentation; entering the tree it announces itself (Events.elite_spawned).
 func make_elite() -> void:
 	is_elite = true
+
+
+## How many times its scene's the whole body is (body_size): 1, the brute's
+## brute/scale (task 14, rules §8ж.4). Read entering the tree, after make_elite().
+func _grown_scale() -> float:
+	return 1.0
+
+
+## How many times its scene's an elite's model is: elite/size_scale (D-043) -
+## only the model grows; a body grown whole (the brute) has its elite's in it.
+func _elite_model_scale() -> float:
+	return tune(&"elite/size_scale")
+
+
+## The body `by` times its scene's: body_radius, the capsules of the body and of
+## the hurtbox (their own copies: the scene's shapes are shared), the model, the
+## route grid for the new radius (setup() came before, with the scene's).
+func _grow(by: float) -> void:
+	body_size = by
+	if is_equal_approx(by, 1.0):
+		return
+	body_radius *= by
+	for holder: Node in [self, get_node_or_null(^"Hurtbox")]:
+		if holder == null:
+			continue
+		for child in holder.get_children():
+			var shape_node := child as CollisionShape3D
+			if shape_node == null or shape_node.shape == null:
+				continue
+			var shape := shape_node.shape.duplicate() as Shape3D
+			var capsule := shape as CapsuleShape3D
+			var sphere := shape as SphereShape3D
+			var cylinder := shape as CylinderShape3D
+			var box := shape as BoxShape3D
+			if capsule != null:
+				capsule.radius *= by
+				capsule.height *= by
+			elif sphere != null:
+				sphere.radius *= by
+			elif cylinder != null:
+				cylinder.radius *= by
+				cylinder.height *= by
+			elif box != null:
+				box.size *= by
+			shape_node.shape = shape
+			shape_node.position *= by
+	_visual_scale = by
+	if visual != null:
+		visual.scale = Vector3.ONE * _visual_scale
+	if room_nav != null:
+		nav = room_nav.with_radius(body_radius + NAV_MARGIN) if body_radius + NAV_MARGIN > room_nav.agent_radius else room_nav
 
 
 ## Call before add_child(): it enters the tree with a shield in front (rules
@@ -1027,7 +1084,7 @@ const ELITE_GLOW := 2.5
 
 func _apply_elite() -> void:
 	health.set_max_hp(health.max_hp * tune(&"elite/hp_scale"))
-	_visual_scale = tune(&"elite/size_scale")
+	_visual_scale = _elite_model_scale()
 	var red := StandardMaterial3D.new()
 	var base := _normal_material as BaseMaterial3D
 	red.albedo_color = base.albedo_color.lerp(Palette.DANGER, 0.5) if base != null else Palette.DANGER
@@ -1040,17 +1097,19 @@ func _apply_elite() -> void:
 		flash_mesh.material_override = red
 	if visual != null:
 		visual.scale = Vector3.ONE * _visual_scale
-		# The augmentation: a bar of red light across the shoulders.
+		# The augmentation: a bar of red light across the shoulders (in the
+		# model's own measure: a body grown whole is scaled with it, §8ж.4).
+		var local_radius := body_radius / body_size
 		var glow := StandardMaterial3D.new()
 		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		glow.albedo_color = Palette.DANGER
 		var bar := BoxMesh.new()
-		bar.size = Vector3(body_radius * 2.6, 0.12, 0.12)
+		bar.size = Vector3(local_radius * 2.6, 0.12, 0.12)
 		bar.material = glow
 		var augmentation := MeshInstance3D.new()
 		augmentation.name = "Augmentation"
 		augmentation.mesh = bar
-		augmentation.position = Vector3(0.0, 1.5, body_radius)
+		augmentation.position = Vector3(0.0, 1.5, local_radius)
 		augmentation.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		visual.add_child(augmentation)
 	Events.elite_spawned.emit(self)

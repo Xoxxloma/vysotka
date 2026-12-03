@@ -72,6 +72,12 @@ const TUNING: Dictionary[StringName, float] = {
 	## before task 4); 0 (task 4: up close in front the grab, behind and at the
 	## side it is safe): no slam.
 	&"brute/slam_close": 0.0,
+	## Task 14 (rules §8ж.4): the brute as big as the elite one was (D-043) - its
+	## model, body, route grid and the zones of its blows (the slam's radius, the
+	## piston's width, the grab's reach and zone); the elite brute this much more.
+	## Its health and damage stay.
+	&"brute/scale": 1.2,
+	&"elite/brute_scale": 1.15,
 }
 ## The grab: the cone in front it catches in (the whole angle), the zone drawn
 ## before its hands (this wide), how high the hero is lifted, where he is held.
@@ -158,7 +164,7 @@ func slam_centre() -> Vector3:
 
 ## The piston's strip on the floor (flat world points, in order round it).
 func piston_outline() -> PackedVector3Array:
-	var side := _piston_direction.cross(Vector3.UP) * tune(&"brute/piston_width") * 0.5
+	var side := _piston_direction.cross(Vector3.UP) * _zone(&"brute/piston_width") * 0.5
 	var to := _piston_from + _piston_direction * tune(&"brute/piston_length")
 	return PackedVector3Array([_piston_from - side, _piston_from + side, to + side, to - side])
 
@@ -178,7 +184,7 @@ func in_piston_strip(point: Vector3) -> bool:
 	var offset := flat(point) - _piston_from
 	var along := offset.dot(_piston_direction)
 	var across := absf(offset.dot(_piston_direction.cross(Vector3.UP)))
-	return along >= 0.0 and along <= tune(&"brute/piston_length") and across <= tune(&"brute/piston_width") * 0.5
+	return along >= 0.0 and along <= tune(&"brute/piston_length") and across <= _zone(&"brute/piston_width") * 0.5
 
 
 ## Seconds of the charge's windup left; 0 out of it (in the run too).
@@ -229,8 +235,8 @@ func held() -> Player:
 ## round it): as long as `brute/grab_range`, GRAB_ZONE_WIDTH wide.
 func grab_outline() -> PackedVector3Array:
 	var from := flat(global_position)
-	var side := _grab_direction.cross(Vector3.UP) * GRAB_ZONE_WIDTH * 0.5
-	var to := from + _grab_direction * tune(&"brute/grab_range")
+	var side := _grab_direction.cross(Vector3.UP) * GRAB_ZONE_WIDTH * body_size * 0.5
+	var to := from + _grab_direction * _zone(&"brute/grab_range")
 	return PackedVector3Array([from - side, from + side, to + side, to - side])
 
 
@@ -238,7 +244,7 @@ func grab_outline() -> PackedVector3Array:
 ## in front of it along `along`.
 func in_grab_reach(point: Vector3, along: Vector3) -> bool:
 	var offset := flat(point) - flat(global_position)
-	if offset.length() > tune(&"brute/grab_range"):
+	if offset.length() > _zone(&"brute/grab_range"):
 		return false
 	if offset.length_squared() < 0.0001:
 		return true
@@ -262,6 +268,21 @@ func stops_thrown() -> bool:
 
 func _tuning() -> Dictionary[StringName, float]:
 	return TUNING
+
+
+func _grown_scale() -> float:
+	return tune(&"brute/scale") * (tune(&"elite/brute_scale") if is_elite else 1.0)
+
+
+## Its elite's size is in its body_size (elite/brute_scale): the model no more.
+func _elite_model_scale() -> float:
+	return body_size
+
+
+## Task 14 (rules §8ж.4): a measure of the zone of its blows, `key`'s metres
+## grown with its body.
+func _zone(key: StringName) -> float:
+	return tune(key) * body_size
 
 
 func _max_hp() -> float:
@@ -303,7 +324,7 @@ func _tick(delta: float) -> void:
 			if _may_grab():
 				_enter(State.GRAB_WINDUP)
 				return
-			var slams := tune(&"brute/slam_close") > 0.0 and distance <= tune(&"brute/attack_range")
+			var slams := tune(&"brute/slam_close") > 0.0 and distance <= _zone(&"brute/attack_range")
 			if slams and has_clear_line(target.global_position):
 				_enter(State.TELEGRAPH)
 				return
@@ -381,7 +402,7 @@ func _enter(next: State) -> void:
 			separation_enabled = false
 			face(direction_to_target())
 			_slam_centre = flat(global_position)
-			_slam_outline = blast_outline(_slam_centre, tune(&"brute/slam_radius"))
+			_slam_outline = blast_outline(_slam_centre, _zone(&"brute/slam_radius"))
 			_state_total = tune(&"brute/telegraph")
 			_state_left = _state_total
 			_draw_circle()
@@ -490,8 +511,8 @@ func _carry() -> void:
 			return
 	var total := maxf(_state_total, 0.001)
 	var done := clampf(1.0 - _state_left / total, 0.0, 1.0)
-	var height := GRAB_LIFT * (done / GRAB_LIFT_SHARE if done < GRAB_LIFT_SHARE else (1.0 - done) / (1.0 - GRAB_LIFT_SHARE))
-	var at := flat(global_position) + _grab_direction * (body_radius + GRAB_HOLD_OUT)
+	var height := GRAB_LIFT * body_size * (done / GRAB_LIFT_SHARE if done < GRAB_LIFT_SHARE else (1.0 - done) / (1.0 - GRAB_LIFT_SHARE))
+	var at := flat(global_position) + _grab_direction * (body_radius + GRAB_HOLD_OUT * body_size)
 	_held.carry_to(Vector3(at.x, maxf(height, 0.0), at.z))
 
 
@@ -524,11 +545,11 @@ func _draw_grab() -> void:
 
 func _draw_circle() -> void:
 	var done := 1.0 if _state_total <= 0.0 else 1.0 - _state_left / _state_total
-	telegraph.show_blast(_slam_centre, _slam_outline, tune(&"brute/slam_radius"), done)
+	telegraph.show_blast(_slam_centre, _slam_outline, _zone(&"brute/slam_radius"), done)
 
 
 func _slam() -> void:
-	for found in player_hurtboxes_near(_slam_centre, tune(&"brute/slam_radius")):
+	for found in player_hurtboxes_near(_slam_centre, _zone(&"brute/slam_radius")):
 		found.take_hit(_slam_hit(found.global_position))
 	# On the Bottom the slam hurts the brute's own as well, pushing them outward
 	# into walls (rules §2.15) and down the shaft (§2.14): rules §7.
@@ -545,7 +566,7 @@ func _draw_strip() -> void:
 	var to := _piston_from + _piston_direction * length
 	var grown := _piston_from + _piston_direction * maxf(length * done, 0.05)
 	# Q-18: the strip a full zone, its timer over it with a white front.
-	telegraph.show_path(_piston_from, to, grown, tune(&"brute/piston_width"))
+	telegraph.show_path(_piston_from, to, grown, _zone(&"brute/piston_width"))
 
 
 ## The blow of the piston: everybody in the strip and not behind a wall, the
@@ -553,7 +574,7 @@ func _draw_strip() -> void:
 func _piston() -> void:
 	var length := tune(&"brute/piston_length")
 	var middle := _piston_from + _piston_direction * length * 0.5
-	var reach := Vector2(length * 0.5, tune(&"brute/piston_width") * 0.5).length()
+	var reach := Vector2(length * 0.5, _zone(&"brute/piston_width") * 0.5).length()
 	for found in player_hurtboxes_near(middle, reach):
 		if in_piston_strip(found.global_position) and has_clear_line(found.global_position):
 			found.take_hit(_piston_hit())
