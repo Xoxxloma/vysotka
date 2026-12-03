@@ -12,6 +12,15 @@
 ## HIPS_ALL their way over the floor too (a death: down to it, flying back),
 ## scaled from the source's hips' height to the target's.
 ##
+## A skeleton may stand turned in its model's space (the creep's armature made
+## Z-up, its "up" the model's -Z): each one's frame - left from its right thigh
+## to its left one, up from its hips to its head, forward left x up - is read
+## off its rest and put on the nearest axes (frame_of: quarter turns only - a
+## model's own lean, the hero's head 4 degrees ahead of his hips, is no turn), and
+## the source is brought into the target's frame before anything is compared.
+## X Bot, the hero, the boss and the brute stand along their model's axes: the
+## frame is the identity there, their clips as before.
+##
 ## impact_of() finds the second the blow lands: the striking hand (an elbow for
 ## the elbow strike) furthest out in front of the chest (furthest from it found
 ## the windups: the uppercut's fist down by the hip, the hook's drawn back).
@@ -52,17 +61,22 @@ static func retarget(scene: PackedScene, target: Skeleton3D, target_to_model: Tr
 				clip = found
 	var out: Animation = null
 	if source != null and clip != null:
-		out = _retarget(source, _to_root(source, root), clip, target, target_to_model, to_skeleton)
+		var source_to_model := _to_root(source, root)
+		# The source's frame turned onto the target's.
+		var onto := frame_of(target, target_to_model) * frame_of(source, source_to_model).transposed()
+		var source_to_target := Transform3D(onto, Vector3.ZERO) * source_to_model
+		out = _retarget(source, source_to_target, clip, target, target_to_model, to_skeleton)
 		if hips != HIPS_NONE:
-			_hips_motion(out, source, _to_root(source, root), clip, target, target_to_model, to_skeleton, hips)
+			_hips_motion(out, source, source_to_target, clip, target, target_to_model, to_skeleton, hips)
 	root.free()
 	return out
 
 
 ## The second of `clip` (put on `skeleton` by retarget()) a blow lands: the hand
-## (`elbow`: the elbow) of either side furthest out along `front` (the
-## skeleton's space: the models look along +Z) from the chest.
-static func impact_of(clip: Animation, skeleton: Skeleton3D, elbow: bool = false, front: Vector3 = Vector3.BACK) -> float:
+## (`elbow`: the elbow) of either side furthest out along `reach` from the chest
+## - `reach` in the skeleton's own frame (x its left, y its up, z its front).
+static func impact_of(clip: Animation, skeleton: Skeleton3D, elbow: bool = false, reach: Vector3 = Vector3.BACK) -> float:
+	var front := frame_of(skeleton) * reach.normalized()
 	var chest := skeleton.find_bone(BONE_PREFIX + CHEST)
 	var ends: Array[int] = []
 	for bone_name in (ELBOWS if elbow else HANDS):
@@ -79,11 +93,40 @@ static func impact_of(clip: Animation, skeleton: Skeleton3D, elbow: bool = false
 		var poses := pose_at(clip, skeleton, time)
 		var middle: Vector3 = poses[chest].origin
 		for bone in ends:
-			var reach := ((poses[bone] as Transform3D).origin - middle).dot(front)
-			if reach > best:
-				best = reach
+			var out_there := ((poses[bone] as Transform3D).origin - middle).dot(front)
+			if out_there > best:
+				best = out_there
 				at = time
 	return at
+
+
+## The axes `skeleton` stands along, in the space `to_model` takes its rests to:
+## columns left (right thigh to left), up (hips to head), forward (left x up),
+## each the space's axis nearest to it (a skeleton made turned by quarter turns;
+## a lean of its rest is no turn). Identity without those bones.
+static func frame_of(skeleton: Skeleton3D, to_model: Transform3D = Transform3D.IDENTITY) -> Basis:
+	var hips := skeleton.find_bone(HIPS)
+	var head := skeleton.find_bone(BONE_PREFIX + "Head")
+	var left_leg := skeleton.find_bone(BONE_PREFIX + "LeftUpLeg")
+	var right_leg := skeleton.find_bone(BONE_PREFIX + "RightUpLeg")
+	if hips < 0 or head < 0 or left_leg < 0 or right_leg < 0:
+		return Basis.IDENTITY
+	var up := _nearest_axis(to_model * skeleton.get_bone_global_rest(head).origin - to_model * skeleton.get_bone_global_rest(hips).origin)
+	var left := to_model * skeleton.get_bone_global_rest(left_leg).origin - to_model * skeleton.get_bone_global_rest(right_leg).origin
+	left = _nearest_axis(left - up * left.dot(up))
+	if up == Vector3.ZERO or left == Vector3.ZERO:
+		return Basis.IDENTITY
+	return Basis(left, up, left.cross(up))
+
+
+## The axis of the space (signed) nearest to `along`; zero for a zero vector.
+static func _nearest_axis(along: Vector3) -> Vector3:
+	if along.length_squared() < 0.000001:
+		return Vector3.ZERO
+	var axis := along.abs().max_axis_index()
+	var out := Vector3.ZERO
+	out[axis] = signf(along[axis])
+	return out
 
 
 ## The skeleton's global poses (its own space) with `clip` at `time` (its turns
@@ -173,7 +216,10 @@ static func _hips_motion(out: Animation, source: Skeleton3D, source_to_model: Tr
 		return
 	var s_rest := source_to_model * source.get_bone_global_rest(s_hips).origin
 	var t_rest := target_to_model * target.get_bone_global_rest(t_hips).origin
-	var scale := t_rest.y / s_rest.y if s_rest.y > 0.01 else 1.0
+	# The hips' heights along the target's up (the source is in its frame already).
+	var up := frame_of(target, target_to_model).y
+	var s_height := s_rest.dot(up)
+	var scale := t_rest.dot(up) / s_height if absf(s_height) > 0.01 else 1.0
 	var to_target := target_to_model.affine_inverse()
 	var source_parent := source.get_bone_parent(s_hips)
 	var out_track := out.add_track(Animation.TYPE_POSITION_3D)
@@ -185,7 +231,7 @@ static func _hips_motion(out: Animation, source: Skeleton3D, source_to_model: Tr
 		var above := source.get_bone_global_rest(source_parent) if source_parent >= 0 else Transform3D.IDENTITY
 		var away := (source_to_model * (above * local)) - s_rest
 		if hips == HIPS_HEIGHT:
-			away = Vector3(0.0, away.y, 0.0)
+			away = up * away.dot(up)
 		var place := to_target * (t_rest + away * scale)
 		var t_parent := target.get_bone_parent(t_hips)
 		if t_parent >= 0:
