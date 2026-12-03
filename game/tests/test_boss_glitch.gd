@@ -111,6 +111,36 @@ func test_her_pose_sticks_and_stutters_through_the_change() -> bool:
 	return true
 
 
+## QA Q-27: caught at the very start of her clip, the steps back stay inside it -
+## chunk after chunk of 2-3 frames, no pose standing still for 18.
+func test_caught_at_her_clip_s_start_she_still_stutters() -> bool:
+	var boss := _begin()
+	await _run(0.6)
+	var look := _look(boss)
+	if look == null or not look.has_model():
+		return true
+	boss.become(Boss.COOK)
+	await _run(0.3)
+	look.animation_player.seek(0.0, true)
+	boss.change_now(Boss.CLEANER)
+	await frames(1)
+	var stuck: Array = look.stuck_pose()
+	check(float(stuck[1]) >= BossLook.STUTTER_ROOM.x - 0.001, "Q-27 room behind the stuck second: %.3f" % stuck[1])
+	var runs: Array[int] = []
+	var last := -1.0
+	for i in 30:
+		await frames(1)
+		var at := snappedf(look.animation_player.current_animation_position, 0.001)
+		if at != last:
+			runs.append(1)
+			last = at
+		else:
+			runs[runs.size() - 1] += 1
+	for run in runs.slice(1, runs.size() - 1):
+		check(run >= BossLook.STUTTER_FRAMES_MIN and run <= BossLook.STUTTER_FRAMES_MAX + 1, "Q-27 each chunk 2-3 frames at the clip's start too: %s" % [runs])
+	return true
+
+
 func test_violet_noise_on_her_body_alone_and_the_tools_in_it() -> bool:
 	var boss := _begin()
 	await _run(0.6)

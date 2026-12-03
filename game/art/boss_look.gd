@@ -89,6 +89,10 @@ static var _clips: Dictionary = {}
 ## faces half as dense, so its turn and the new face read. A tool going or
 ## coming wrapped in it whole for TOOL_NOISE_SEC (noise_tool).
 const STUTTER_STEPS: Array[float] = [0.0, -0.09, -0.04, -0.13, 0.03, -0.07, -0.02, -0.11]
+## QA Q-27: the second she sticks at keeps this much of her clip behind it and
+## ahead (the steps' furthest back, furthest ahead) - caught at its start, every
+## step back hit second 0 and she stood 18 frames still, no video hanging.
+const STUTTER_ROOM := Vector2(0.13, 0.03)
 const STUTTER_FRAMES_MIN := 2
 const STUTTER_FRAMES_MAX := 3
 const NOISE_BURST := 0.7
@@ -326,6 +330,8 @@ func stutter(on: bool) -> void:
 	if _stuck_clip.is_empty() or not animation_player.has_animation(_stuck_clip):
 		_stuck_clip = walk_animation
 	_stuck_at = animation_player.current_animation_position if animation_player.assigned_animation == StringName(_stuck_clip) else 0.0
+	var length := animation_player.get_animation(_stuck_clip).length
+	_stuck_at = clampf(_stuck_at, minf(STUTTER_ROOM.x, length), maxf(length - STUTTER_ROOM.y, minf(STUTTER_ROOM.x, length)))
 	_stutter_step = 0
 	_stutter_frames = STUTTER_FRAMES_MIN
 	hold_pose(_stuck_clip, _stuck_at)
