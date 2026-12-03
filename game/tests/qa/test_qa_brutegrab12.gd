@@ -293,6 +293,60 @@ func test_in_its_hands_he_hangs_thrown_back_then_falls_and_gets_up() -> bool:
 	return true
 
 
+## The lead after the eye pass (e89114b): lying after the slam he never slides over the
+## floor - a step (faster than a walk's start) gets him up at once; a dash then is the
+## dash's pose and no getting up after it.
+func test_lying_after_the_slam_a_step_gets_him_up_a_dash_skips_it() -> bool:
+	if not awaits_text("const RISE_ON_MOVE :=", "the lead (e89114b): a step while he lies"):
+		return true
+	for way: StringName in [&"move_left", &"dash"]:
+		await start_main(12832, CALM)
+		no_hit_stop()
+		await stage()
+		place_player(HERO)
+		aim(Vector3.LEFT)
+		await physics_frames(2)
+		var brute := spawn(&"brute", HERO + Vector3(1.3, 0.0, 0.0), true) as Brute
+		brute.face(Vector3.LEFT)
+		var look := _hero_look()
+		var hp := player.health.hp
+		var until := clock.now + 4.0
+		while clock.now < until and player.health.hp >= hp - 0.001:
+			await physics_frames(1)
+		check(player.health.hp < hp, "control: %s: the slam" % way)
+		# Lying: 2 ticks in, he steps or dashes.
+		await physics_frames(2)
+		var lying := String(look.current_action())
+		check(lying.contains("grab_fall") or lying.contains("flyback"), "control: %s: he lies (%s)" % [way, lying])
+		var slid := 0
+		var up_at := -1
+		var rose_after_dash := false
+		if way == &"dash":
+			Input.action_press(&"dash")
+		else:
+			hold(&"move_left")
+		for t in 40:
+			await physics_frames(1)
+			if t == 2 and way == &"dash":
+				Input.action_release(&"dash")
+			var moving := Vector2(player.velocity.x, player.velocity.z).length() > 0.5
+			var still_lying := String(look.current_action()).contains("grab_fall")
+			if moving and still_lying:
+				slid += 1
+			if up_at < 0 and not still_lying:
+				up_at = t
+			if way == &"dash" and not player.is_dashing() and t > 4 and bool(look.call(&"is_rising")):
+				rose_after_dash = true
+		if way != &"dash":
+			release(&"move_left")
+		check(slid <= 1, "the lead (e89114b) %s: lying he never slides over the floor: %d ticks moving lying" % [way, slid])
+		check(up_at >= 0 and up_at <= 2, "the lead (e89114b) %s: up at once: at tick %d" % [way, up_at])
+		if way == &"dash":
+			check(not rose_after_dash, "the lead (e89114b): after a dash out of lying no getting up")
+		await finish()
+	return true
+
+
 static func _names(rows: Array) -> Array:
 	var out: Array = []
 	for r: Array in rows:
