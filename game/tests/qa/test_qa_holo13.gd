@@ -3,7 +3,11 @@
 ## builds it and left to live in a room. Its places in the rooms (R-70, holo/chance,
 ## where it may be) are tested once the generator puts it there.
 ## 15-16 (R-68): the six slogans in two lines - 14 letters a line at most; their letters
-##     0.35 m at least, lying on the floor before the projector; the figure 1.4 times
+##     0.35 m at least; (R-71, a93dea9, the lead keeping the rest of R-68) the slogan
+##     standing in the figure's plane under it, over the projector, its face to the
+##     camera, volumetric, in the figure's shader, a cone of light from the projector
+##     up, cold white (before R-71's code: lying on the floor before the projector); the
+##     figure 1.4 times
 ##     the hero's height; 40-60 % see-through; a short glitch every 5-10 s; the slogan
 ##     changes every 6-8 s; no collision. holo/chance 0.6.
 ## 18, 22 (R-67): 40+ - his body still, his head on the hero (within 25° after 0.5 s
@@ -21,11 +25,34 @@ const MARK := "static func spots_on(layout: RoomLayout, mount: Dictionary"
 const HOLO := "res://art/hologram.gd"
 ## game-developer's aim of the drawn face at 40+ (HeadTurn's weight instead of its angle).
 const FACE_AIM := "var weight: float = 0.0"
-## Rules 8d.16 (R-68): the slogans as they are laid in two lines.
-const SLOGANS: Array[String] = [
+## R-71 (a93dea9): the slogan in the figure's plane - game-developer's code of it has this.
+const R71 := &"slogan_text"
+## Rules 8d.16 (R-68): the slogans of order, as they are laid in two lines.
+const SLOGANS_ORDER: Array[String] = [
 	"СОБЛЮДАЙТЕ\nПОРЯДОК", "НЕ ДОПУСКАЙТЕ\nПРАВОНАРУШЕНИЙ", "СООБЩАЙТЕ\nО ПОСТОРОННИХ",
 	"ПОСТОРОННИМ\nВХОД ВОСПРЕЩЁН", "БЕРЕГИТЕ\nОБЩЕЕ ИМУЩЕСТВО", "ТИШИНА\nПОСЛЕ 23:00",
 ]
+## Rules 8d.15 (R-72, 402e07f and f73d7ee): the hologram an ad of the VR glasses
+## «ГОРИЗОНТ», amber; its slogans change with its phase - the presenter 4-6 s, a ripple
+## 0.5 s, the glasses 3-4 s, a ripple 0.5 s - so every 3.5-6.5 s.
+const SLOGANS_AD: Array[String] = [
+	"НОВИНКА!\nГОРИЗОНТ-ВР", "ВИДЬТЕ\nЛУЧШУЮ ЖИЗНЬ", "КОММУНАЛКА?\nДВОРЕЦ!",
+	"ЗАКРОЙТЕ\nГЛАЗА НА ВСЁ", "РЕАЛЬНОСТЬ\nУСТАРЕЛА", "ВСЕГО\n999 ЛОМА",
+]
+const AD_EVERY := Vector2(3.5, 6.5)
+## The ad's code is known by the rules' own word in it.
+const AD := "ГОРИЗОНТ"
+var SLOGANS: Array[String] = []
+
+
+static func _is_amber(c: Color) -> bool:
+	return c.s >= 0.4 and c.h >= 0.03 and c.h <= 0.15
+
+
+## R-72: the ad's slogans once its code is in, the order's before.
+func _ad() -> bool:
+	code_holds("")
+	return String(_game_sources.get(HOLO, "")).contains(AD)
 const LOOP := {
 	&"drum/preset": 7.0, &"psychosis/bonus_max": 0.0, &"creep/damage": 0.0,
 	&"player/max_hp": 100000.0, &"env/count_max": 0.0,
@@ -44,6 +71,7 @@ func _make() -> Node3D:
 
 
 func _setup(run_seed: int, psychosis: float) -> Node3D:
+	SLOGANS = SLOGANS_AD if _ad() else SLOGANS_ORDER
 	await start_main(run_seed, LOOP)
 	no_hit_stop()
 	await stage()
@@ -54,10 +82,42 @@ func _setup(run_seed: int, psychosis: float) -> Node3D:
 	return await _make()
 
 
+## Rules 8d.16 as R-71 (a93dea9) has it: the slogan stands in the figure's plane, its
+## letters volumetric. Till game-developer's code of it (its slogan read by
+## slogan_text()), the slogan lies on the floor (R-68) and is read as before.
+static func _r71(holo: Node3D) -> bool:
+	return holo.has_method(R71)
+
+
+## The slogan shown now (a glitched one too) and its colour.
+func _slogan_text(holo: Node3D) -> String:
+	if _r71(holo):
+		return String(holo.call(&"slogan_text"))
+	return (holo.get(&"slogan") as Label3D).text
+
+
+func _slogan_colour(holo: Node3D) -> Color:
+	if _r71(holo):
+		return holo.call(&"slogan_colour")
+	return (holo.get(&"slogan") as Label3D).modulate
+
+
+## Its materials: the figure's and (R-71) its slogan's layers'.
+static func _materials_of(holo: Node3D) -> Array[ShaderMaterial]:
+	var out: Array[ShaderMaterial] = []
+	if holo.get(&"material") is ShaderMaterial:
+		out.append(holo.get(&"material"))
+	var more: Variant = holo.get(&"materials")
+	if more is Array:
+		for m: Variant in more:
+			if m is ShaderMaterial and not out.has(m):
+				out.append(m)
+	return out
+
+
 ## What it lives through for `seconds`: {"texts": [[t, text]], "glitches": [start t],
 ## "violet": bool ever, "glitched": [[shown, plain]]}.
 func _watch(holo: Node3D, seconds: float) -> Dictionary:
-	var slogan := holo.get(&"slogan") as Label3D
 	var out := {"texts": [], "glitches": [], "violet": false, "glitched": []}
 	var was_glitching := false
 	var plain := ""
@@ -68,18 +128,19 @@ func _watch(holo: Node3D, seconds: float) -> Dictionary:
 		if glitching and not was_glitching:
 			(out["glitches"] as Array).append(clock.now)
 		was_glitching = glitching
-		var text := slogan.text
+		var text := _slogan_text(holo)
 		if SLOGANS.has(text):
 			if text != plain:
 				(out["texts"] as Array).append([clock.now, text])
 				plain = text
 		elif not text.is_empty():
 			(out["glitched"] as Array).append([text, plain])
-		if COLORS.signal_of(slogan.modulate) == COLORS.VIOLET:
+		if COLORS.signal_of(_slogan_colour(holo)) == COLORS.VIOLET:
 			out["violet"] = true
-		var material := holo.get(&"material") as ShaderMaterial
-		if material != null and float(material.get_shader_parameter(&"violet") if material.get_shader_parameter(&"violet") != null else 0.0) > 0.5:
-			out["violet"] = true
+		for material in _materials_of(holo):
+			var violet: Variant = material.get_shader_parameter(&"violet")
+			if violet != null and float(violet) > 0.5:
+				out["violet"] = true
 	return out
 
 
@@ -98,22 +159,25 @@ func test_its_look_its_slogans_and_no_body() -> bool:
 	var holo := await _setup(13501, 0.0)
 	var script := load(HOLO) as GDScript
 	var slogans: Array = script.get_script_constant_map().get("SLOGANS", [])
-	check_eq(slogans, SLOGANS, "§8d.15-16 (R-68) the six slogans of tier 1, two lines each")
+	check_eq(slogans, SLOGANS, "§8d.15-16 (%s) the six slogans of tier 1, two lines each" % ("R-72" if _ad() else "R-68"))
 	for text: String in SLOGANS:
 		for line in text.split("\n"):
 			check(line.replace(" ", "").length() <= 14, "§8d.16 (R-68) a line of 14 letters at most: «%s»" % line)
 	script.call(&"chance")
 	check_near(Tuning.default_of(&"holo/chance"), 0.6, "§8d.17 holo/chance 0.6", 0.0001)
-	# Its letters, lying on the floor before the projector.
-	var slogan := holo.get(&"slogan") as Label3D
-	check(slogan != null, "control: its slogan")
-	if slogan != null:
-		var em := slogan.font_size * slogan.pixel_size
-		check(em >= 0.35 - 0.001, "§8d.16 (R-68) its letters 0.35 m at least: %.3f" % em)
-		var local := holo.global_transform.affine_inverse() * slogan.global_position
-		var up := slogan.global_basis.z.normalized()
-		check(absf(up.dot(Vector3.UP)) > 0.95 and local.y < 0.15, "§8d.16 (R-68) its slogan lies on the floor: its face %s, %.2f m up" % [up, local.y])
-		check(local.z > 0.3, "§8d.16 (R-68) its slogan before the projector (toward the camera): %.2f m" % local.z)
+	if _r71(holo):
+		_check_slogan_r71(holo)
+	else:
+		# Its letters, lying on the floor before the projector (R-68, before R-71).
+		var slogan := holo.get(&"slogan") as Label3D
+		check(slogan != null, "control: its slogan")
+		if slogan != null:
+			var em := slogan.font_size * slogan.pixel_size
+			check(em >= 0.35 - 0.001, "§8d.16 (R-68) its letters 0.35 m at least: %.3f" % em)
+			var local := holo.global_transform.affine_inverse() * slogan.global_position
+			var up := slogan.global_basis.z.normalized()
+			check(absf(up.dot(Vector3.UP)) > 0.95 and local.y < 0.15, "§8d.16 (R-68) its slogan lies on the floor: its face %s, %.2f m up" % [up, local.y])
+			check(local.z > 0.3, "§8d.16 (R-68) its slogan before the projector (toward the camera): %.2f m" % local.z)
 	# See-through 40-60 %.
 	var material := holo.get(&"material") as ShaderMaterial
 	check(material != null, "control: its material")
@@ -131,6 +195,96 @@ func test_its_look_its_slogans_and_no_body() -> bool:
 	check(bodies.is_empty(), "§8d.16 no collision: %s" % [bodies.map(func(n: Node) -> String: return String(n.name))])
 	await finish()
 	return true
+
+
+## The world box of what `node` draws (its meshes), AABB() when nothing.
+static func _drawn_box(node: Node) -> AABB:
+	var box := AABB()
+	var first := true
+	var meshes: Array[Node] = node.find_children("*", "MeshInstance3D", true, false)
+	if node is MeshInstance3D:
+		meshes.append(node)
+	for m: Node in meshes:
+		var mesh := m as MeshInstance3D
+		if mesh.mesh == null or not mesh.is_visible_in_tree():
+			continue
+		var world := mesh.global_transform * mesh.get_aabb()
+		box = world if first else box.merge(world)
+		first = false
+	return box
+
+
+## R-71: the slogan stands in the figure's plane under it, over the projector, its face
+## to the camera; its letters volumetric, of the figure's shader; letters 0.35 m (R-68,
+## as the lead keeps it); a cone of light from the projector's lens up, cold white.
+func _check_slogan_r71(holo: Node3D) -> void:
+	var slogan := holo.get(&"slogan") as Node3D
+	check(slogan != null, "control: its slogan")
+	if slogan == null:
+		return
+	var face := slogan.global_basis.z.normalized()
+	var front := holo.global_basis.z.normalized()
+	check(face.dot(front) >= 0.95, "§8d.16 (R-71) its slogan stands facing the camera: its face %s" % face)
+	var skeleton := holo.get(&"skeleton") as Skeleton3D
+	var feet := INF
+	var figure_z := 0.0
+	if skeleton != null:
+		for i in skeleton.get_bone_count():
+			var at := skeleton.global_transform * skeleton.get_bone_global_pose(i)
+			feet = minf(feet, at.origin.y)
+		figure_z = (holo.global_transform.affine_inverse() * skeleton.global_position).z
+	var box := _drawn_box(slogan)
+	var middle := holo.global_transform.affine_inverse() * box.get_center()
+	check(absf(middle.z - figure_z) <= 0.35, "§8d.16 (R-71) its slogan in the figure's plane: %.2f m off it" % (middle.z - figure_z))
+	var projector := holo.find_child("Projector", true, false)
+	var projector_top := _drawn_box(projector).end.y if projector != null else 0.0
+	check(box.position.y >= projector_top - 0.05, "§8d.16 (R-71) its slogan over the projector: from %.2f m, the projector to %.2f m" % [box.position.y, projector_top])
+	check(box.end.y <= feet + 0.3, "§8d.16 (R-71) its slogan under the figure: to %.2f m, his feet at %.2f m" % [box.end.y, feet])
+	# Volumetric: a mesh of letters with a depth, or layers one behind another.
+	var depths: Array[float] = []
+	var thick := false
+	var shaders_ok := true
+	var figure_shader: Shader = (holo.get(&"material") as ShaderMaterial).shader if holo.get(&"material") is ShaderMaterial else null
+	for m: Node in slogan.find_children("*", "MeshInstance3D", true, false):
+		var mesh := m as MeshInstance3D
+		if mesh.mesh == null or not mesh.is_visible_in_tree():
+			continue
+		depths.append(snappedf((holo.global_transform.affine_inverse() * mesh.global_position).z, 0.005))
+		if mesh.mesh is TextMesh and (mesh.mesh as TextMesh).depth > 0.005:
+			thick = true
+		var material := mesh.material_override if mesh.material_override != null else mesh.get_active_material(0)
+		if not (material is ShaderMaterial and (material as ShaderMaterial).shader == figure_shader):
+			shaders_ok = false
+	var layers := {}
+	for d in depths:
+		layers[d] = true
+	check(thick or layers.size() >= 2, "§8d.16 (R-71) its letters volumetric: depth %s, layers at %s" % [thick, layers.keys()])
+	check(not depths.is_empty() and shaders_ok, "§8d.16 (R-71) its letters in the hologram's shader, the figure's")
+	var letter := float(holo.call(&"slogan_letter"))
+	check(letter >= 0.35 - 0.001, "§8d.16 (R-68) its letters 0.35 m at least: %.3f" % letter)
+	check(COLORS.signal_of(_slogan_colour(holo)) != COLORS.TEAL, "§8d.16 (R-71) its slogan no teal: %s" % _slogan_colour(holo))
+	if _ad():
+		check(_is_amber(_slogan_colour(holo)), "§8d.15 (R-72) the ad's slogan amber: %s" % _slogan_colour(holo))
+	# The beam: a cone from the projector up, no teal.
+	var beam := holo.find_child("Beam", true, false)
+	check(beam != null, "§8d.16 (R-71) a beam of light from the projector")
+	if beam != null:
+		var cone := _drawn_box(beam)
+		check(cone.position.y <= projector_top + 0.2 and cone.end.y >= projector_top + 1.0, "§8d.16 (R-71) the beam up from the projector's lens: %.2f-%.2f m, the projector to %.2f m" % [cone.position.y, cone.end.y, projector_top])
+		var colours: Array[Color] = []
+		for m: Node in [beam] + beam.find_children("*", "MeshInstance3D", true, false):
+			var mesh := m as MeshInstance3D
+			if mesh == null:
+				continue
+			var material := mesh.material_override if mesh.material_override != null else (mesh.get_active_material(0) if mesh.mesh != null else null)
+			if material is ShaderMaterial and (material as ShaderMaterial).shader != null:
+				for uniform: Dictionary in (material as ShaderMaterial).shader.get_shader_uniform_list():
+					var value: Variant = (material as ShaderMaterial).get_shader_parameter(uniform["name"])
+					if value is Color:
+						colours.append(value)
+			elif material is StandardMaterial3D:
+				colours.append((material as StandardMaterial3D).albedo_color)
+		check(not colours.any(func(c: Color) -> bool: return COLORS.signal_of(c) == COLORS.TEAL), "§8d.16 (R-71) the beam cold white, no teal: %s" % [colours.slice(0, 3)])
 
 
 ## How high a drawn skeleton stands: its highest bone over its lowest.
@@ -157,7 +311,10 @@ func test_under_40_its_slogans_change_every_6_to_8_s_and_it_glitches_every_5_to_
 	var times: Array = texts.map(func(row: Array) -> float: return row[0])
 	var gaps := _gaps(times.slice(1))
 	check(gaps.size() >= 4, "control: its slogan changed: %d" % gaps.size())
-	check(gaps.all(func(g: float) -> bool: return g >= 6.0 - 2.0 * TICK and g <= 8.0 + 2.0 * TICK), "§8d.16 its slogan every 6-8 s: %s" % [gaps])
+	if _ad():
+		check(gaps.all(func(g: float) -> bool: return g >= AD_EVERY.x - 2.0 * TICK and g <= AD_EVERY.y + 2.0 * TICK), "§8d.15 (R-72) its slogan with its phase, every 3.5-6.5 s: %s" % [gaps])
+	else:
+		check(gaps.all(func(g: float) -> bool: return g >= 6.0 - 2.0 * TICK and g <= 8.0 + 2.0 * TICK), "§8d.16 its slogan every 6-8 s: %s" % [gaps])
 	for i in range(1, texts.size()):
 		check(texts[i][1] != texts[i - 1][1], "§8d.15 another slogan each time: «%s»" % texts[i][1])
 	var glitches: Array = seen["glitches"]
