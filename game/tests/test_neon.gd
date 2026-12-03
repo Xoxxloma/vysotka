@@ -1,46 +1,12 @@
-## Rules §8г.18-19 (task 12), R-58, as task 13б (§8е) leaves them: the signs and
-## posters where the camera sees them; amber, cold white, no teal; «ВЫХОДА НЕТ»
-## not over a way out; a red beacon by each hazard with no light; in the
-## ventilation only cables and beacons; on psychosis 40+ half the signs and
-## posters ripple violet. §8е.5 replaced «3-5 glowing things» and «never the
-## floor» (the neon's pools are on the floor now); §8е.6 the Housekeeper's
-## notices and terminals by his LED boards, which ripple at the hero's glitch.
+## Rules §8г.18-19 (task 12), R-58, as task 13б (§8е) leaves them: amber, cold
+## white, no teal; a red beacon by each hazard with no light; in the
+## ventilation only cables and beacons; on psychosis 40+ half the signs ripple
+## violet. §8е.5 replaced «3-5 glowing things» and «never the floor» (the
+## neon's pools are on the floor now); §8е.6 the Housekeeper's notices and
+## terminals by his LED boards, which ripple at the hero's glitch; R-76 took
+## task 12's signs and posters out of the templates (the author turned them
+## down).
 extends TestCase
-
-const FLATS: Array[StringName] = [&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2", &"corridor_l", &"corridor_kitchen", &"corridor_t"]
-## Within 0.1 m of the room's wall or of a face of a block of it (the things
-## of a wall stand 0.02 m off it).
-static func _on_a_wall(layout: RoomLayout, at: Vector2) -> bool:
-	var half := layout.size * 0.5
-	if absf(absf(at.x) - half.x) < 0.1 or absf(absf(at.y) - half.y) < 0.1:
-		return true
-	for rect in layout.obstacles:
-		if rect.grow(0.1).has_point(at) and not rect.grow(-0.1).has_point(at):
-			return true
-	return false
-
-
-func test_the_signs_and_posters_where_the_camera_sees_them() -> bool:
-	for id in FLATS:
-		for mirrored: bool in [false, true]:
-			var layout := RoomTemplates.make(id, mirrored)
-			var half := layout.size * 0.5
-			for item in layout.decor:
-				var at: Vector2 = item.get("at", Vector2.ZERO)
-				# The lead on game-developer's frames: posters on the north walls,
-				# signs on the north or side walls of the room, none on a block.
-				if item.get("kind") == "poster":
-					check(absf(at.y + half.y) < 0.1, "%s: a poster on the north wall, facing the camera: %s" % [id, at])
-				if item.get("kind") == "sign":
-					check(absf(at.y + half.y) < 0.1 or absf(absf(at.x) - half.x) < 0.1, "%s: the sign %s on the north or a side wall: %s" % [id, item["text"], at])
-				if item.get("kind") != "sign":
-					continue
-				check(NeonLook.SIGNS.has(String(item["text"])), "%s: a sign of the rules: %s" % [id, item["text"]])
-				check(_on_a_wall(layout, item["at"]), "%s: the sign %s on a wall" % [id, item["text"]])
-				if String(item["text"]) == NeonLook.NO_WAY_OUT:
-					for door in layout.doors:
-						check((item["at"] as Vector2).distance_to(door) >= 3.0, "§8г.19 %s: «ВЫХОДА НЕТ» not over a way out" % id)
-	return true
 
 
 func test_the_colours_of_the_art_bible() -> bool:
@@ -52,20 +18,29 @@ func test_the_colours_of_the_art_bible() -> bool:
 	return true
 
 
-func test_the_walls_lit_not_the_floor_and_the_beacons() -> bool:
+## R-76: task 12's signs and posters are gone from every place, plain and
+## mirrored.
+func test_no_sign_or_poster_of_task_12_left() -> bool:
+	var ids: Array[StringName] = []
+	ids.assign(PlaceRooms.IDS)
+	ids.append(PlaceRooms.BOSS)
+	for id in ids:
+		for mirrored: bool in [false, true]:
+			if mirrored and not RoomTemplates.can_mirror(id):
+				continue
+			var layout := RoomTemplates.make(id, mirrored)
+			var old := layout.decor.filter(func(item: Dictionary) -> bool:
+				return ["sign", "poster"].has(String(item.get("kind", ""))) or ["wall_notice", "upravdom_terminal", "wall_neon"].has(String(item.get("kit", ""))))
+			check(old.is_empty(), "R-76 %s%s: none of task 12's signs, posters and screens: %s" % [id, " mirrored" if mirrored else "", old])
+	return true
+
+
+## §8г.18-19: a red beacon by each hazard, no red light on the floor.
+func test_a_beacon_by_each_hazard_and_no_light() -> bool:
 	var arena := Arena.new()
 	arena.layout = RoomTemplates.make(&"kitchen_v2", false)
 	add_node(arena)
 	await physics_frames(2)
-	var signs := arena.find_children("NeonSign*", "", true, false) + arena.find_children("NeonPoster*", "", true, false)
-	check(signs.size() >= 2, "control: the kitchen's sign and poster: %d" % signs.size())
-	for node in signs:
-		var light := node.find_child("WallLight", true, false) as OmniLight3D
-		check(light != null, "%s lights its wall" % node.name)
-		if light != null:
-			check(not light.shadow_enabled, "no shadow")
-			check(light.omni_range < light.position.y, "§2.7 never the floor: range %.1f at %.1f m" % [light.omni_range, light.position.y])
-			check(light.light_color.h < 0.4 or light.light_color.h > 0.6 or light.light_color.s < 0.25, "no teal light")
 	var beacons := arena.find_children("Beacon*", "", true, false)
 	var layout := arena.layout
 	check_eq(beacons.size(), layout.panels.size() + layout.pipes.size() + layout.gas.size() + layout.hatches.size(), "§8г.18 a beacon by each hazard")
