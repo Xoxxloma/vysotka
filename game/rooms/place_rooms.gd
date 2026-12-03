@@ -34,10 +34,17 @@ const VENTS: Array[StringName] = [VENT_DUCTS, VENT_BOX, TECH_FLOOR]
 ## decor's kinds and decals'. test_room_passports holds every template to its
 ## own, plain and mirrored: nothing of another place comes in. The places of
 ## the flats got theirs with the islands (§8г.4); the boss's arena keeps §7а.8.
+## Task 13 (§8д.5, R-68): a place's "themes" (Assemblies.THEMES) its
+## assemblies are chosen of, and "also" the assemblies of other themes it takes:
+## the stairs' places the flats' by a wall (prams, sledges and barricades in a
+## house's corridor), the vents only the common crates by a wall - the chamber
+## the wrecks too (the passport R-59 names them).
+const STAIRS_ALSO: Array[String] = ["flat_barricade", "flat_kids", "flat_coats"]
 const PASSPORTS: Dictionary[StringName, Dictionary] = {
 	# The net of ducts: sheet steel, grates; the climbers' junk; a hole, the fans'
 	# board; the Housekeeper's eye and cables with an LED strip, no screen (R-58, R-59).
 	VENT_DUCTS: {
+		"themes": [Assemblies.VENT], "also": ["junk_crates"],
 		"surfaces": [RoomLayout.SURFACE_DUCT], "patches": [],
 		"exits": RoomLayout.EXIT_GRATE, "railings": false, "ways": [EntryPoint.KIND_VENT, EntryPoint.KIND_BREACH],
 		"obstacles": [DUCT_WALL, DUCT, &"kit:junk"],
@@ -50,6 +57,7 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 	# The chamber of the floor's ducts: bare concrete, the ducts, the frame's
 	# columns; the guides' camp (the chair, junk, a mattress, crates, a sack).
 	VENT_BOX: {
+		"themes": [Assemblies.VENT], "also": ["junk_crates", "junk_wrecks"],
 		"surfaces": [RoomLayout.SURFACE_CONCRETE], "patches": [],
 		"exits": RoomLayout.EXIT_GRATE, "railings": false, "ways": [EntryPoint.KIND_VENT, EntryPoint.KIND_BREACH],
 		"obstacles": [DUCT, RoomTemplates.PILLAR, &"kit:dive_seat", &"kit:junk"],
@@ -62,6 +70,7 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 	# The technical floor: concrete, the mains (the only pipes of the way), the
 	# ventilation's casing, the pump room's board and the Housekeeper's terminal.
 	TECH_FLOOR: {
+		"themes": [Assemblies.TECH, Assemblies.COMMON],
 		"surfaces": [RoomLayout.SURFACE_CONCRETE], "patches": [],
 		"exits": RoomLayout.EXIT_GRATE, "railings": false, "ways": [EntryPoint.KIND_VENT, EntryPoint.KIND_BREACH],
 		"obstacles": [MAINS, DUCT, &"kit:junk", &"kit:dive_seat"],
@@ -73,6 +82,7 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 	},
 	# The flats (§8г.21 with the islands): the tiles, the flats' doors, their islands.
 	KITCHEN: {
+		"themes": [Assemblies.KITCHEN, Assemblies.FLATS, Assemblies.COMMON],
 		"surfaces": [RoomLayout.SURFACE_TILES], "patches": [],
 		"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT, EntryPoint.KIND_BREACH],
 		"obstacles": [RoomTemplates.PILLAR, &"kit:family_corner", &"kit:family_corner_tv", &"kit:sink", &"kit:stove_island", &"kit:dining_table", &"kit:barricade", &"kit:junk"],
@@ -83,6 +93,7 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"decals": ["puddle", "newspapers", "debris"],
 	},
 	HALL: {
+		"themes": [Assemblies.FLATS, Assemblies.COMMON],
 		"surfaces": [RoomLayout.SURFACE_TILES], "patches": [],
 		"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT, EntryPoint.KIND_FRONT],
 		"obstacles": [RoomTemplates.PILLAR, &"props:chandelier_fallen", &"kit:stage", &"kit:chair_row", &"kit:junk", &"kit:dive_seat"],
@@ -93,6 +104,7 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"decals": ["debris", "puddle", "folders", "newspapers"],
 	},
 	GALLERY: {
+		"themes": [Assemblies.HALL, Assemblies.COMMON], "also": STAIRS_ALSO,
 		"surfaces": [RoomLayout.SURFACE_TILES], "patches": [],
 		"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT, EntryPoint.KIND_CHUTE],
 		"obstacles": [SCAFFOLD, &"kit:construction", &"kit:junk"],
@@ -103,6 +115,7 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"decals": ["debris", "puddle", "newspapers"],
 	},
 	CORRIDOR_L: {
+		"themes": [Assemblies.HALL, Assemblies.COMMON], "also": STAIRS_ALSO,
 		"surfaces": [RoomLayout.SURFACE_TILES], "patches": [],
 		"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT],
 		"obstacles": [WALL, RoomTemplates.PILLAR, &"props:fridge_old", &"kit:collapse", &"kit:junk"],
@@ -113,6 +126,7 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"decals": ["debris", "newspapers", "puddle"],
 	},
 	CORRIDOR_KITCHEN: {
+		"themes": [Assemblies.KITCHEN, Assemblies.HALL, Assemblies.COMMON],
 		"surfaces": [RoomLayout.SURFACE_TILES], "patches": [],
 		"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT, EntryPoint.KIND_CHUTE],
 		"obstacles": [WALL, RoomTemplates.PILLAR, &"kit:family_corner", &"kit:sink", &"kit:stove_island", &"kit:junk"],
@@ -123,6 +137,7 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"decals": ["puddle", "debris", "newspapers"],
 	},
 	CORRIDOR_T: {
+		"themes": [Assemblies.HALL, Assemblies.COMMON], "also": STAIRS_ALSO,
 		"surfaces": [RoomLayout.SURFACE_TILES], "patches": [],
 		"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT],
 		"obstacles": [WALL, RoomTemplates.PILLAR, &"kit:junk", &"kit:construction", &"kit:dive_seat"],
@@ -151,9 +166,14 @@ const MAINS := &"mains"
 ## cut low (ObstacleLook._duct_wall) so the ducts show from the camera.
 const DUCT_WALL := &"duct_wall"
 ## A wall kit on a duct wall's side instead of a room's 3 m wall: lowered so
-## its top (the cables' tray, 2.38 m on a room's wall) runs just under the
-## cut's edge (ObstacleLook.DUCT_CUT 1.5) - the camera sees it there.
-const ON_DUCT_CUT := -0.9
+## its top (the cables' tray, WALL_KIT_TOP on a room's wall) runs just under
+## the cut's edge (ObstacleLook.mass_height(), §8д.8) - the camera sees it there.
+const WALL_KIT_TOP := 2.4
+
+
+## How far a wall kit is lowered on a duct wall's side now (negative).
+static func on_duct_cut() -> float:
+	return ObstacleLook.mass_height() - WALL_KIT_TOP
 const SHAFT_SIZE := Vector2(3.0, 3.0)
 const SCAFFOLD := &"scaffold"
 
@@ -997,8 +1017,8 @@ static func _vent_ducts() -> RoomLayout:
 		# The lead after the eye pass (r07): under a room's ceiling the camera
 		# never saw them - along the cut edges of the duct walls' sides that
 		# face it, by the west branch and by the south duct (clear of its grate).
-		[&"wall_cables", Vector2(-6.0, -1.98), 0.0, ON_DUCT_CUT],
-		[&"wall_cables", Vector2(7.3, 5.42), 0.0, ON_DUCT_CUT],
+		[&"wall_cables", Vector2(-6.0, -1.98), 0.0, on_duct_cut()],
+		[&"wall_cables", Vector2(7.3, 5.42), 0.0, on_duct_cut()],
 	])
 	# The lead: a duct reads as a tunnel - the joints of its segments across
 	# every way, none in a chamber or where two ways cross.

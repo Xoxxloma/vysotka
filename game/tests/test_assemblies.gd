@@ -276,7 +276,7 @@ func test_every_theme_has_a_thing_of_2146_and_every_thing_its_model() -> bool:
 
 
 ## The vents' ones by a wall stand in the ducts too: under the duct walls' cut
-## (ObstacleLook.DUCT_CUT), and so the common one the ducts take (R-68).
+## (ObstacleLook.mass_height(), §8д.8), and so the common one the ducts take (R-68).
 func test_the_vents_by_a_wall_under_the_ducts_cut() -> bool:
 	for name in Assemblies.NAMES:
 		var record := Assemblies.info(name)
@@ -286,7 +286,7 @@ func test_the_vents_by_a_wall_under_the_ducts_cut() -> bool:
 			var kit := _made(name, 1, variant)
 			for item in _items(kit):
 				var top := _drawn(kit, item).end.y
-				check(top <= ObstacleLook.DUCT_CUT, "§8д.8 %s v%d: %s under the cut: %.2f m" % [name, variant, item.name, top])
+				check(top <= ObstacleLook.mass_height(), "§8д.8 %s v%d: %s under the cut: %.2f m" % [name, variant, item.name, top])
 			kit.free()
 	return true
 

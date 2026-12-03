@@ -136,7 +136,7 @@ func test_the_ducts_cables_on_the_cut_the_camera_sees() -> bool:
 					on_cut = true
 			check(on_cut, "%s: the cables at %s along a duct wall's side facing the camera" % [mirrored, at])
 			check(is_zero_approx(float(item.get("yaw", 0.0))), "facing the camera (+Z)")
-			check_near(float(item.get("lift", 0.0)), PlaceRooms.ON_DUCT_CUT, "lowered to the cut", 0.001)
+			check_near(float(item.get("lift", 0.0)), PlaceRooms.on_duct_cut(), "lowered to the cut", 0.001)
 		var arena := Arena.new()
 		arena.layout = layout
 		add_node(arena)
@@ -146,8 +146,11 @@ func test_the_ducts_cables_on_the_cut_the_camera_sees() -> bool:
 		for kit: Node in kits:
 			for node in kit.find_children("*", "Node3D", true, false):
 				var item := node as KitItem
-				if item != null:
-					check(item.global_position.y + item.size.y * 0.5 <= ObstacleLook.DUCT_CUT + 0.001, "%s under the cut: %.2f" % [item.name, item.global_position.y + item.size.y * 0.5])
+				if item != null and item.is_visible_in_tree():
+					# Its foot and its size up (KitItem): its top. (Was its middle: the
+					# drop of the cables stood 0.3 m over the cut, task 13.)
+					var top := item.global_position.y + item.size.y
+					check(top <= ObstacleLook.mass_height() + 0.001, "%s under the cut: %.2f" % [item.name, top])
 			var lights := kit.find_children("*", "OmniLight3D", true, false)
 			check(not lights.is_empty(), "control: its LEDs light")
 			for light: OmniLight3D in lights:
@@ -175,7 +178,7 @@ func test_the_ducts_ribs_short_of_the_cut() -> bool:
 			ribs += 1
 			highest = maxf(highest, (mesh.global_transform * mesh.get_aabb()).end.y)
 	check(ribs > 0, "control: the ribs")
-	check(highest <= ObstacleLook.DUCT_CUT - PlaceLook.RIB_UNDER_CUT + 0.001, "under the cut's edge: %.2f of %.2f" % [highest, ObstacleLook.DUCT_CUT])
+	check(highest <= ObstacleLook.mass_height() - PlaceLook.RIB_UNDER_CUT + 0.001, "under the cut's edge: %.2f of %.2f" % [highest, ObstacleLook.mass_height()])
 	return true
 
 
@@ -198,4 +201,61 @@ func test_the_mains_lie_low() -> bool:
 			var mesh := node as MeshInstance3D
 			highest = maxf(highest, (mesh.global_transform * mesh.get_aabb()).end.y)
 	check(highest > 0.3 and highest <= MAINS_LOW, "low on their saddles, no fence of posts: %.2f m" % highest)
+	return true
+
+
+## Rules §8д.8 with R-67 (task 13): the ducts' masses cut at vent/mass_height,
+## not see-through. One standing close behind a mass - his side touching its
+## north face, the far side from the camera - is seen from the game's camera
+## from his waist (0.9 m) and his crown (1.7 m): the rays to them hit no mass
+## and no column. The camera as the game holds it: its knobs' pitch and
+## distance, its focus on him or led a metre south of him by his aim, held in
+## the room's bounds (Stage.camera_bounds). Along every mass, every half metre,
+## in every place of the vents, plain and mirrored.
+const WAIST := 0.9
+const CROWN := 1.7
+## The hero's radius: «close behind», his side on the face.
+const BODY := 0.4
+const ALONG := 0.5
+const AIM_LEAD := 1.0
+
+
+func test_one_behind_a_mass_is_seen_from_his_waist() -> bool:
+	var pitch := deg_to_rad(Tuning.f(&"camera/pitch_deg", CameraRig.TUNING_DEFAULTS[&"camera/pitch_deg"]))
+	var distance := Tuning.f(&"camera/distance", CameraRig.TUNING_DEFAULTS[&"camera/distance"])
+	var lens := Vector3(0.0, sin(pitch), cos(pitch)) * distance
+	var height := ObstacleLook.mass_height()
+	for id in PlaceRooms.VENTS:
+		for mirrored: bool in [false, true]:
+			var layout := RoomTemplates.make(id, mirrored)
+			var bounds := Stage.camera_bounds(layout.bounds())
+			var room := layout.bounds().grow(-BODY)
+			var solids: Array[AABB] = []
+			var masses: Array[Rect2] = []
+			for index in layout.obstacles.size():
+				var rect := layout.obstacles[index]
+				var kind := layout.obstacle_kind(index)
+				if kind == PlaceRooms.DUCT_WALL or kind == PlaceRooms.DUCT:
+					masses.append(rect)
+					solids.append(AABB(Vector3(rect.position.x, 0.0, rect.position.y), Vector3(rect.size.x, height, rect.size.y)))
+				elif kind == RoomTemplates.PILLAR:
+					solids.append(AABB(Vector3(rect.position.x, 0.0, rect.position.y), Vector3(rect.size.x, ObstacleLook.PILLAR_HEIGHT, rect.size.y)))
+			check(not masses.is_empty(), "control: %s has its masses" % id)
+			var stood := 0
+			for rect in masses:
+				var x := rect.position.x + BODY
+				while x <= rect.end.x - BODY + 0.001:
+					var at := Vector2(x, rect.position.y - BODY)
+					x += ALONG
+					if not room.has_point(at) or layout.obstacles.any(func(other: Rect2) -> bool: return other.grow(BODY - 0.01).has_point(at)):
+						continue
+					stood += 1
+					for lead: float in [0.0, AIM_LEAD]:
+						var focus := Vector3(clampf(at.x, bounds.position.x, bounds.end.x), 0.0, clampf(at.y + lead, bounds.position.y, bounds.end.y))
+						var eye := focus + lens
+						for up: float in [WAIST, CROWN]:
+							var point := Vector3(at.x, up, at.y)
+							var blocked := solids.any(func(box: AABB) -> bool: return box.intersects_segment(eye, point) != null)
+							check(not blocked, "§8д.8 %s%s: one behind the mass at %s seen at %.1f m (the camera's focus %s)" % [id, " mirrored" if mirrored else "", at, up, focus])
+			check(stood > 0, "control: %s%s, places behind its masses" % [id, " mirrored" if mirrored else ""])
 	return true

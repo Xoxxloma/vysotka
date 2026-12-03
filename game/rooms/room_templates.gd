@@ -87,8 +87,18 @@ static func can_mirror(id: StringName) -> bool:
 	return id != TIER_BOSS
 
 
-## A fresh layout for `id`; `mirrored` flips it left-right.
+## A fresh layout for `id`; `mirrored` flips it left-right. Task 13 (§8д.12,
+## §8д.17): with the mounts of its walls for the neon and the hologram
+## (RoomMounts) and its themes (§8д.5, the place's passport).
 static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
+	var layout := _made(id, mirrored)
+	var passport := PlaceRooms.passport(id)
+	layout.themes.assign(passport.get("themes", []))
+	layout.mounts = RoomMounts.of(layout)
+	return layout
+
+
+static func _made(id: StringName, mirrored: bool) -> RoomLayout:
 	var layout: RoomLayout
 	# The long corridor lays its own walls, ways in and hazards (CorridorTemplate).
 	if id == CorridorTemplate.ID:

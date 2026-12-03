@@ -77,7 +77,6 @@ const DUCT_FLOOR_LIFT := 0.004
 const GRIME_LIFT := 0.007
 const GRIME_STEP := 0.5
 static var _grime_material: StandardMaterial3D
-const COLOR_SHADE := Color(0.3, 0.31, 0.3)
 ## The city below: lights beyond the edge, warm-grey, dim.
 const COLOR_CITY := Color(0.86, 0.8, 0.7)
 const CITY_EVERY := 8.0
@@ -434,7 +433,7 @@ static func _duct_ribs(look: Node3D, item: Dictionary) -> int:
 		for side: float in [-1.0, 1.0]:
 			var edge := middle + (Vector2(0.0, side * width * 0.5) if along_x else Vector2(side * width * 0.5, 0.0))
 			var band := BoxMesh.new()
-			var height := ObstacleLook.DUCT_CUT - RIB_UNDER_CUT
+			var height := ObstacleLook.mass_height() - RIB_UNDER_CUT
 			band.size = Vector3(RIB_WIDTH, height, RIB_OVER) if along_x else Vector3(RIB_OVER, height, RIB_WIDTH)
 			band.material = steel
 			var into := (Vector2(0.0, side) if along_x else Vector2(side, 0.0)) * (RIB_OVER * 0.5 - RIB_HEIGHT)
@@ -620,7 +619,11 @@ static func _railing(look: Node3D, item: Dictionary, index: int) -> int:
 	return placed
 
 
-## A lamp hanging over `at` at `height`: a shade, a bulb and a warm light.
+## A lamp over `at` at `height`: its warm light, no body (task 13, the lead on
+## the sheet of the assemblies: from the camera at 55° the shade of a lamp
+## 2.6 m up lay right on the thing under it - dark it read as a hole in the
+## floor, light as a plate on the thing; no ceiling is in the frame for it to
+## hang from). The light alone.
 static func _lamp(look: Node3D, item: Dictionary) -> int:
 	var at: Vector2 = item["at"]
 	var height := float(item.get("height", 2.6))
@@ -628,31 +631,8 @@ static func _lamp(look: Node3D, item: Dictionary) -> int:
 	holder.name = "Lamp%d" % look.get_child_count()
 	holder.position = Vector3(at.x, height, at.y)
 	look.add_child(holder)
-	var shade_material := StandardMaterial3D.new()
-	shade_material.albedo_color = COLOR_SHADE
-	shade_material.metallic = 0.4
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.08
-	cone.bottom_radius = 0.32
-	cone.height = 0.22
-	cone.material = shade_material
-	var shade := MeshInstance3D.new()
-	shade.mesh = cone
-	holder.add_child(shade)
-	var bulb_material := StandardMaterial3D.new()
-	bulb_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	# The vents' net (task 10): a cold lamp ("color": "cold").
 	var tint := RoomLook.COLOR_COLD if String(item.get("color", "")) == "cold" else COLOR_LAMP
-	bulb_material.albedo_color = tint
-	var ball := SphereMesh.new()
-	ball.radius = 0.08
-	ball.height = 0.16
-	ball.material = bulb_material
-	var bulb := MeshInstance3D.new()
-	bulb.mesh = ball
-	bulb.position = Vector3(0.0, -0.1, 0.0)
-	bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	holder.add_child(bulb)
 	var light := SpotLight3D.new()
 	light.name = "LampLight"
 	light.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
@@ -679,12 +659,23 @@ static func _kit(look: Node3D, item: Dictionary, index: int) -> int:
 	kit.rotation.y = deg_to_rad(-float(item.get("yaw", 0.0)))
 	if kit.position.y < 0.0:
 		_lights_off_floor(kit)
+		_under_the_cut(kit)
 	look.add_child(kit)
 	return 1
 
 
+## A wall kit lowered onto a duct wall's side (§8д.8): a thing of it that would
+## stand over the cut (the cables' drop up to a room's ceiling) is left out.
+static func _under_the_cut(kit: Node3D) -> void:
+	var cut := ObstacleLook.mass_height()
+	for node in kit.find_children("*", "Node3D", true, false):
+		var item := node as KitItem
+		if item != null and kit.position.y + (item.position.y + item.size.y) * kit.scale.y > cut + 0.001:
+			item.visible = false
+
+
 ## Art bible 2.7: the walls' amber never lights the floor. A kit hung lower than
-## on a room's wall (on a duct's cut, PlaceRooms.ON_DUCT_CUT) keeps each of its
+## on a room's wall (on a duct's cut, PlaceRooms.on_duct_cut()) keeps each of its
 ## lights' reach KIT_FLOOR_CLEAR above the floor.
 static func _lights_off_floor(kit: Node3D) -> void:
 	for node in kit.find_children("*", "OmniLight3D", true, false):

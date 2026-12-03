@@ -47,6 +47,7 @@ position = Vector3(-0.7, 0.0, 0.45)
 rotation_degrees = Vector3(0.0, 10.0, 0.0)
 prop = "sack"
 size = Vector3(0.576, 0.6, 0.42)
+tint = Color(0.95, 1.0, 1.05, 1)
 
 [node name="Plank" type="Node3D" parent="."]
 script = ExtResource("2_item")

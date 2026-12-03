@@ -44,6 +44,14 @@ const FOOTPRINT_SLACK := 1.3
 ## Its stand-in rolled up (a carpet, §8д.26): a cylinder lying along x, `size.x`
 ## long and `size.y` across.
 @export var roll: bool = false
+## Task 13 (the critic on the sheet): its model's colours times this - a cloth
+## of its own (the bundles' ochre, green, grey-blue: never a signal's hue).
+@export var tint: Color = Color.WHITE
+## Its stand-in turning about its own middle round z, degrees a second (a
+## fan's blades in their grille); 0 still.
+@export var spin: float = 0.0
+
+var _spun: Node3D
 ## A hologram over it (HoloFace): the picture `holo` of its prop's folder,
 ## `holo_height` m high, its middle at `holo_at` (metres, from its foot).
 @export var holo: String = ""
@@ -84,6 +92,11 @@ func dress(rng: RandomNumberGenerator, swapped: bool = false) -> bool:
 	drawn.set_meta(&"prop", name_now)
 	set_meta(&"prop", name_now)
 	add_child(drawn)
+	if spin != 0.0:
+		# About its middle, not its foot.
+		drawn.position = Vector3.ZERO
+		_spun = drawn
+		set_process(true)
 	if light_energy > 0.0:
 		var light := OmniLight3D.new()
 		light.name = "Light"
@@ -116,9 +129,35 @@ func _solid(name_now: String) -> Node3D:
 		scale /= footprint
 	var model := scene.instantiate() as Node3D
 	PropLight.lift(model)
+	if tint != Color.WHITE:
+		_tinted(model)
 	model.scale = Vector3.ONE * scale
 	model.position = Vector3(-box.get_center().x, -box.position.y, -box.get_center().z) * scale
 	return model
+
+
+func _ready() -> void:
+	set_process(_spun != null)
+
+
+func _process(delta: float) -> void:
+	if _spun != null:
+		_spun.rotate_z(deg_to_rad(spin) * delta)
+
+
+## Its model's surfaces times `tint` (a copy of each: the shared ones stay).
+func _tinted(model: Node3D) -> void:
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null:
+			continue
+		for surface in mesh.mesh.get_surface_count():
+			var material := mesh.get_active_material(surface) as StandardMaterial3D
+			if material == null:
+				continue
+			var copy := material.duplicate() as StandardMaterial3D
+			copy.albedo_color = material.albedo_color * tint
+			mesh.set_surface_override_material(surface, copy)
 
 
 func _flat(name_now: String) -> Node3D:

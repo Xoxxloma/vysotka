@@ -16,27 +16,45 @@ wall_in_frame = true
 
 [node name="Fan" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(-0.05, 0.1, -0.05)
+position = Vector3(-0.05, 0.38, -0.115)
 prop = "vent_fan"
-size = Vector3(1.08, 0.8, 0.504)
+size = Vector3(0.675, 0.5, 0.315)
+
+[node name="Blades" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.05, 0.63, 0.05)
+prop = ""
+size = Vector3(0.36, 0.05, 0.015)
+part = true
+color = Color(0.16, 0.16, 0.17, 1)
+spin = 240.0
+
+[node name="Blades2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.05, 0.63, 0.05)
+prop = ""
+size = Vector3(0.05, 0.36, 0.015)
+part = true
+color = Color(0.16, 0.16, 0.17, 1)
+spin = 240.0
 
 [node name="CableUp" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(0.57, 0.1, -0.27)
+position = Vector3(0.45, 0.0, -0.27)
 prop = ""
-size = Vector3(0.04, 0.45, 0.04)
+size = Vector3(0.04, 0.5, 0.04)
 color = Color(0.12, 0.12, 0.13, 1)
 
 [node name="CableFloor" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(0.57, 0.0, -0.02)
+position = Vector3(0.45, 0.0, -0.02)
 prop = ""
 size = Vector3(0.04, 0.03, 0.45)
 color = Color(0.12, 0.12, 0.13, 1)
 
 [node name="Junction" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(0.57, 0.55, -0.26)
+position = Vector3(0.45, 0.55, -0.26)
 prop = ""
-size = Vector3(0.18, 0.2, 0.08)
+size = Vector3(0.16, 0.18, 0.08)
 color = Color(0.3, 0.31, 0.33, 1)

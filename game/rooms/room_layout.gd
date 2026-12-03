@@ -101,6 +101,12 @@ const EXIT_GRATE := &"grate"
 ## railings at all - not by its shaft, its holes or its ways out; its shaft is
 ## a hole torn in sheet steel, dark inside (ShaftLook). True elsewhere.
 @export var railings: bool = true
+## Task 13 (§8д.5): the themes of the place (Assemblies.THEMES) its assemblies
+## and neon are chosen by; empty for a room with none (the rest, the boss's).
+@export var themes: Array[StringName] = []
+## Task 13 (§8д.12, §8д.17): the free runs of its walls the neon and the
+## hologram hang at (RoomMounts: at, inward, side, width, top, depth, over).
+@export var mounts: Array[Dictionary] = []
 ## The ways in from the world (rules §8, A4; laid by EntryPoints): points on the
 ## inner face of a wall, and what each is (EntryPoint.KIND_*).
 @export var entry_points: PackedVector2Array = PackedVector2Array()

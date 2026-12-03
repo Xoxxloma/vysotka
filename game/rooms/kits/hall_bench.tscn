@@ -5,7 +5,7 @@
 
 [node name="HallBench" type="Node3D"]
 script = ExtResource("1_kit")
-block = Vector2(2.8, 1.6)
+block = Vector2(3.6, 1.6)
 break_class = &"bearing"
 spill = "debris"
 spill_size = 2.2
@@ -13,45 +13,53 @@ theme = &"hall"
 size_class = &"medium"
 at_wall = true
 story = true
-lamps = PackedVector3Array(0.0, 2.7, 0.1)
+lamps = PackedVector3Array(-0.2, 2.7, 0.1)
 
-[node name="Vending" type="Node3D" parent="."]
+[node name="Bench" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(-1.0, 0.0, -0.24)
-prop = "aug_vending"
-size = Vector3(0.646, 1.9, 1.121)
+position = Vector3(-0.94, 0.0, -0.585)
+prop = "bench"
+size = Vector3(1.624, 0.7, 0.413)
 
 [node name="CarSeat" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(0.35, 0.0, -0.51)
+position = Vector3(0.5, 0.0, -0.51)
 prop = "car_seat_bench"
 size = Vector3(1.149, 0.95, 0.58)
 
+[node name="Vending" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.45, 0.0, -0.24)
+prop = "aug_vending"
+size = Vector3(0.646, 1.9, 1.121)
+
+[node name="Screen" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.45, 1.05, 0.33)
+prop = ""
+size = Vector3(0.34, 0.26, 0.02)
+part = true
+glow = 2.5
+color = Color(1.0, 0.62, 0.25, 1)
+
 [node name="Crate" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(0.35, 0.0, 0.3)
+position = Vector3(-0.2, 0.0, 0.3)
 prop = "crate_scrap"
 size = Vector3(0.74, 0.5, 0.765)
 swap = "cardboard_stack"
 swap_size = Vector3(0.764, 0.55, 0.775)
 
-[node name="Bench" type="Node3D" parent="."]
-script = ExtResource("2_item")
-position = Vector3(1.1, 0.0, 0.2)
-rotation_degrees = Vector3(0.0, 90.0, 0.0)
-prop = "bench"
-size = Vector3(1.044, 0.45, 0.266)
-
 [node name="Bottles" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(0.25, 0.5, 0.25)
+position = Vector3(-0.3, 0.5, 0.25)
 prop = "bottles"
 size = Vector3(0.246, 0.28, 0.157)
 break_class = &"small"
 
 [node name="Bottles2" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(0.45, 0.5, 0.4)
+position = Vector3(-0.1, 0.5, 0.4)
 rotation_degrees = Vector3(0.0, 40.0, 0.0)
 prop = "bottles"
 size = Vector3(0.194, 0.22, 0.123)
@@ -59,7 +67,7 @@ break_class = &"small"
 
 [node name="Cans" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(-0.35, 0.0, 0.55)
+position = Vector3(-1.0, 0.0, 0.45)
 rotation_degrees = Vector3(0.0, 20.0, 0.0)
 prop = "cans"
 size = Vector3(0.286, 0.15, 0.213)
@@ -67,7 +75,7 @@ break_class = &"small"
 
 [node name="Cans2" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(0.9, 0.0, 0.62)
+position = Vector3(0.55, 0.0, 0.5)
 rotation_degrees = Vector3(0.0, -30.0, 0.0)
 prop = "cans"
 size = Vector3(0.229, 0.12, 0.17)

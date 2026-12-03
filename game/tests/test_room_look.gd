@@ -183,15 +183,16 @@ func test_the_obstacles_are_junk_on_a_plinth() -> bool:
 				check(holder.get_node_or_null(^"FlatWalls") != null and holder.get_node_or_null(^"FlatCuts") != null, "%s: the flats' walls and their cut" % label)
 				check(not holder.find_children("FlatFloor*", "", false, false).is_empty(), "%s: the flats' floors" % label)
 				continue
-			if layout.obstacle_kind(index) == PlaceRooms.DUCT_WALL:
-				# Task 10, the vents' net: the steel between the ducts in a cut, low.
+			if layout.obstacle_kind(index) in [PlaceRooms.DUCT_WALL, PlaceRooms.DUCT]:
+				# Task 10, the vents' net: the steel between the ducts in a cut, low;
+				# task 13 (§8д.8): the chambers' concrete ducts as well, at vent/mass_height.
 				for node in body.find_children("*", "MeshInstance3D", false, false):
 					check(not (node as MeshInstance3D).visible, "%s: the box is hidden" % label)
 				var sides := holder.get_node_or_null(^"DuctWall") as MeshInstance3D
 				check(sides != null and sides.material_override == RoomLook.wall_material_of(layout), "%s: the duct's riveted sheet" % label)
 				if sides != null:
 					var drawn := sides.global_transform * sides.get_aabb()
-					check_near(drawn.end.y, ObstacleLook.DUCT_CUT, "%s: cut %.1f m high" % [label, ObstacleLook.DUCT_CUT], 0.01)
+					check_near(drawn.end.y, ObstacleLook.mass_height(), "%s: cut %.1f m high" % [label, ObstacleLook.mass_height()], 0.01)
 					check(rect.grow(0.01).encloses(Rect2(drawn.position.x, drawn.position.z, drawn.size.x, drawn.size.z)), "%s: as wide as its body" % label)
 				# The author after task 12: the dark of the cut read as holes - a slab of the concrete on it.
 				var cut := holder.get_node_or_null(^"Cut") as MeshInstance3D
@@ -199,9 +200,9 @@ func test_the_obstacles_are_junk_on_a_plinth() -> bool:
 				if cut != null:
 					check_near((cut.mesh as PlaneMesh).size.x * (cut.mesh as PlaneMesh).size.y, rect.get_area(), "%s: all over its top" % label, 0.01)
 				continue
-			if layout.obstacle_kind(index) in [RoomTemplates.PILLAR, CorridorTemplate.WALL, PlaceRooms.DUCT]:
+			if layout.obstacle_kind(index) in [RoomTemplates.PILLAR, CorridorTemplate.WALL]:
 				# Task 3: a column of the walls' concrete, up to the ceiling (the corridor's walls too;
-				# task 6: the ducts of the ventilation; task 10: the vents' net's of its steel).
+				# task 10: the vents' net's of its steel).
 				for node in body.find_children("*", "MeshInstance3D", false, false):
 					var box := node as MeshInstance3D
 					check(box.visible and box.material_override == RoomLook.wall_material_of(layout), "%s: a column of the walls' concrete" % label)
@@ -355,4 +356,28 @@ func test_the_shaft_is_a_well_through_the_floor() -> bool:
 			check(Rect2(depth.position.x, depth.position.z, depth.size.x, depth.size.z).is_equal_approx(hole), "%s: as wide as the shaft" % id)
 		arena.queue_free()
 		await physics_frames(1)
+	return true
+
+
+## Task 13 (the lead on the sheet of the assemblies): from the camera at 55°
+## a lamp's shade 2.6 m up lay on the thing under it - dark a hole in the floor
+## (in the ducts a real danger), light a plate on the thing. Every lamp of every
+## place draws no body, only its light.
+func test_a_lamp_is_its_light_alone() -> bool:
+	if not RoomLook.available():
+		check(not RoomLook.available(), "no art in this clone: no lamps to look at")
+		return true
+	var lamps := 0
+	for id: StringName in PlaceRooms.IDS + [PlaceRooms.BOSS] as Array[StringName]:
+		var arena := _arena(id, false, true)
+		await physics_frames(1)
+		for node in arena.find_children("Lamp*", "Node3D", true, false):
+			if node.get_node_or_null(^"LampLight") == null:
+				continue
+			lamps += 1
+			check(node.find_children("*", "MeshInstance3D", true, false).is_empty(), "%s %s: no body over the thing under it" % [id, node.name])
+			check(node.get_node(^"LampLight") is SpotLight3D, "%s %s: its light" % [id, node.name])
+		arena.queue_free()
+		await physics_frames(1)
+	check(lamps >= PlaceRooms.IDS.size(), "the places' lamps were looked at: %d" % lamps)
 	return true

@@ -15,7 +15,7 @@ story = true
 
 [node name="Carpet" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(0.0, 0.0, -0.4)
+position = Vector3(0.0, 0.0, -0.42)
 rotation_degrees = Vector3(0.0, 8.0, 0.0)
 prop = ""
 size = Vector3(1.2, 0.26, 0.26)
@@ -24,30 +24,56 @@ color = Color(0.42, 0.34, 0.26, 1)
 
 [node name="Bundle" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(-0.45, 0.0, 0.1)
+position = Vector3(-0.3, 0.0, 0.08)
 rotation_degrees = Vector3(0.0, 15.0, 0.0)
 prop = "sack"
 size = Vector3(0.576, 0.6, 0.42)
+tint = Color(1.15, 0.92, 0.55, 1)
 
 [node name="Bundle2" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(-0.05, 0.0, 0.4)
+position = Vector3(0.22, 0.0, 0.12)
 rotation_degrees = Vector3(0.0, -25.0, 0.0)
 prop = "sack"
 size = Vector3(0.346, 0.36, 0.252)
+tint = Color(0.72, 0.9, 0.66, 1)
 
-[node name="Box" type="Node3D" parent="."]
+[node name="Bundle3" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(0.42, 0.0, 0.15)
-rotation_degrees = Vector3(0.0, 6.0, 0.0)
-prop = "cardboard_stack"
-size = Vector3(0.625, 0.45, 0.634)
-swap = "crate_scrap"
-swap_size = Vector3(0.622, 0.42, 0.643)
+position = Vector3(0.45, 0.0, 0.42)
+rotation_degrees = Vector3(0.0, 40.0, 0.0)
+prop = "sack"
+size = Vector3(0.288, 0.3, 0.21)
+tint = Color(0.7, 0.8, 0.98, 1)
+
+[node name="Chair" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.3, 1.5, 0.06)
+rotation_degrees = Vector3(180.0, 20.0, 0.0)
+prop = "chair"
+size = Vector3(0.459, 0.9, 0.531)
+
+[node name="Rope" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.3, 0.62, 0.06)
+rotation_degrees = Vector3(0.0, 20.0, 0.0)
+prop = ""
+size = Vector3(0.03, 0.03, 0.62)
+part = true
+color = Color(0.66, 0.6, 0.44, 1)
+
+[node name="Rope2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.3, 0.64, 0.06)
+rotation_degrees = Vector3(0.0, 20.0, 0.0)
+prop = ""
+size = Vector3(0.6, 0.03, 0.03)
+part = true
+color = Color(0.66, 0.6, 0.44, 1)
 
 [node name="Shoes" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(0.1, 0.0, -0.08)
+position = Vector3(0.15, 0.0, -0.12)
 rotation_degrees = Vector3(0.0, 30.0, 0.0)
 prop = "shoes"
 size = Vector3(0.202, 0.12, 0.156)
@@ -55,7 +81,7 @@ break_class = &"small"
 
 [node name="Shoes2" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(-0.3, 0.0, 0.55)
+position = Vector3(-0.45, 0.0, 0.52)
 rotation_degrees = Vector3(0.0, -20.0, 0.0)
 prop = "shoes"
 size = Vector3(0.202, 0.12, 0.156)

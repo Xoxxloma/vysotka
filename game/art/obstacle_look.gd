@@ -43,9 +43,17 @@ const MAINS_SADDLE := 0.35
 const MAINS_FLANGE_EVERY := 3.0
 ## A wall this thick at least is a block of the flats: its top a dark roof.
 const ROOF_FROM := 3.0
-## The vents' net: the walls between the ducts cut this high, a slab of the
-## concrete on the cut (not the dark of a hole: the author after task 12).
-const DUCT_CUT := 1.5
+## Rules §8д.8 (task 13): the masses of the ducts - the steel between two ducts
+## of the net (PlaceRooms.DUCT_WALL) and the concrete ducts of the chambers
+## (PlaceRooms.DUCT) - cut this high (`vent/mass_height`), a slab of the
+## concrete on the cut (not the dark of a hole: the author after task 12), not
+## see-through. The measure (R-67): one standing close behind a mass, on the far
+## side from the camera, is seen from the game's camera from his waist (0.9 m)
+## and his crown (1.7 m), wherever the camera's bounds hold its focus (it is
+## held 4-5 m south of one by the north wall: the ray to his waist crosses the
+## mass's edge at about 1.3 m). Was 1.5 (task 10).
+const MASS_HEIGHT := 1.2
+const MASS_KEY := &"vent/mass_height"
 const COLOR_ROOF := Color(0.035, 0.04, 0.05)
 const COLOR_ROOF_EDGE := Color(0.3, 0.31, 0.34)
 const COLOR_ROOF_WINDOW := Color(0.3, 0.21, 0.12)
@@ -157,11 +165,12 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 				(node as MeshInstance3D).visible = false
 			placed += _mains(holder, rect)
 			continue
-		if kind == PlaceRooms.DUCT_WALL:
-			# The vents' net: the steel between two ducts, cut low.
+		if kind == PlaceRooms.DUCT_WALL or kind == PlaceRooms.DUCT:
+			# The ducts' masses (§8д.8): the steel between two ducts, a concrete
+			# duct of a chamber - cut low, the slab of the concrete on top.
 			placed += _duct_wall(holder, body, rect, RoomLook.wall_material_of(layout))
 			continue
-		if kind == RoomTemplates.PILLAR or kind == CorridorTemplate.WALL or kind == PlaceRooms.DUCT:
+		if kind == RoomTemplates.PILLAR or kind == CorridorTemplate.WALL:
 			# A column of the walls' concrete (or the corridor's wall): the grey box painted, up to the ceiling.
 			# The corridor's walls cast no shadow of the moon: one 3 m high
 			# darkened half the corridor (the lead, after 89cdedc).
@@ -265,22 +274,29 @@ static func _pillar(holder: Node3D, body: Node3D, rect: Rect2, shadow: bool = tr
 	return 1
 
 
-## The vents' net of ducts (the lead, task 10): the steel between two ducts
-## seen from above in a cut - its sides of the duct's riveted sheet up to
-## DUCT_CUT, on top a slab of the house's concrete. (The author after task 12:
-## the dark of the cut read as holes in the floor - the mass between the ducts
-## is solid, only the shaft is a hole.) The body stays as it is (nobody goes
-## through); the ducts show past it. Returns 1.
+## How high the ducts' masses are cut now (MASS_HEIGHT; the next room reads it).
+static func mass_height() -> float:
+	return maxf(Tuning.f(MASS_KEY, MASS_HEIGHT), 0.3)
+
+
+## A mass of the ducts (the lead, task 10; §8д.8): the steel between two ducts
+## or a concrete duct seen from above in a cut - its sides of the room's walls
+## (the duct's riveted sheet, the chamber's concrete) up to mass_height(), on top
+## a slab of the house's concrete. (The author after task 12: the dark of the
+## cut read as holes in the floor - the mass is solid, only the shaft is a
+## hole.) The body stays as it is (nobody goes through, the rivets stop); the
+## ducts and who is in them show past it. Returns 1.
 static func _duct_wall(holder: Node3D, body: Node3D, rect: Rect2, paint: StandardMaterial3D) -> int:
 	for node in body.find_children("*", "MeshInstance3D", false, false):
 		(node as MeshInstance3D).visible = false
+	var height := mass_height()
 	var box := BoxMesh.new()
-	box.size = Vector3(rect.size.x, DUCT_CUT, rect.size.y)
+	box.size = Vector3(rect.size.x, height, rect.size.y)
 	var sides := MeshInstance3D.new()
 	sides.name = "DuctWall"
 	sides.mesh = box
 	sides.material_override = paint
-	sides.position = Vector3(rect.get_center().x, DUCT_CUT * 0.5, rect.get_center().y)
+	sides.position = Vector3(rect.get_center().x, height * 0.5, rect.get_center().y)
 	holder.add_child(sides)
 	var plane := PlaneMesh.new()
 	plane.size = rect.size
@@ -288,7 +304,7 @@ static func _duct_wall(holder: Node3D, body: Node3D, rect: Rect2, paint: Standar
 	var cut := MeshInstance3D.new()
 	cut.name = "Cut"
 	cut.mesh = plane
-	cut.position = Vector3(rect.get_center().x, DUCT_CUT + 0.01, rect.get_center().y)
+	cut.position = Vector3(rect.get_center().x, height + 0.01, rect.get_center().y)
 	cut.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	holder.add_child(cut)
 	return 1

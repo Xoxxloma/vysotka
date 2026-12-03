@@ -26,12 +26,14 @@ position = Vector3(0.4, 0.0, 0.25)
 rotation_degrees = Vector3(0.0, -8.0, 0.0)
 prop = "aug_scrap_crate"
 size = Vector3(0.684, 0.45, 0.711)
+tint = Color(0.85, 0.95, 1.05, 1)
 
 [node name="Boxes" type="Node3D" parent="."]
 script = ExtResource("2_item")
 position = Vector3(0.45, 0.0, -0.35)
 prop = "cardboard_stack"
 size = Vector3(0.556, 0.4, 0.564)
+tint = Color(1.15, 0.92, 0.55, 1)
 
 [node name="Bits" type="Node3D" parent="."]
 script = ExtResource("2_item")
