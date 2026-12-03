@@ -49,3 +49,59 @@ func test_at_40_its_face_turns_to_the_hero() -> bool:
 	check(absf(_holo.head_turn()) < 0.01 and _holo.animation_player.speed_scale > 0.0, "below 40: its clip's face, moving again")
 	_holo.skeleton.skeleton_updated.disconnect(_on_drawn)
 	return true
+
+
+## §8д.15 (R-72): the ad's round - the presenter 4-6 s, a ripple 0.5 s, the
+## glasses 3-4 s, a ripple - its slogan another at each ripple; amber; at 40+ it
+## stops on the presenter. R-73: its slogan leaned back 30-35°, its letters 0.5 m.
+func test_the_ads_round() -> bool:
+	var holo := Hologram.new()
+	holo.seed = 5
+	holo.level_override = 0
+	add_node(holo)
+	await frames(2)
+	check(Hologram.SLOGANS.all(func(text: String) -> bool: return text.split("\n").size() == 2), "§8д.15 two lines a slogan")
+	check(Hologram.SLOGANS[0].contains("ГОРИЗОНТ"), "R-72 the glasses «ГОРИЗОНТ»")
+	var face := holo.slogan.global_basis.z.normalized()
+	var lean := rad_to_deg(asin(face.y))
+	check(lean >= 30.0 and lean <= 35.0, "R-73 its slogan leaned back 30-35°: %.1f" % lean)
+	check(holo.slogan_letter() >= 0.5 - 0.001, "R-73 its letters 0.5 m: %.2f" % holo.slogan_letter())
+	var amber := holo.slogan_colour()
+	check(amber.s >= 0.4 and amber.h >= 0.03 and amber.h <= 0.15, "R-72 amber: %s" % amber)
+	# Its round over 22 s: the phases' lengths and what each shows.
+	var spans: Dictionary = {}
+	var was: int = holo.phase
+	var since := 0.0
+	var texts: Array[String] = [holo.slogan_text()]
+	var shown_right := true
+	var t := 0.0
+	while t < 22.0:
+		await physics_frames(1)
+		t += 1.0 / Engine.physics_ticks_per_second
+		since += 1.0 / Engine.physics_ticks_per_second
+		if holo.phase != was:
+			(spans.get_or_add(was, []) as Array).append(since)
+			was = holo.phase
+			since = 0.0
+		if holo.slogan_text() != texts.back():
+			texts.append(holo.slogan_text())
+		var presenter: bool = holo.phase == Hologram.Phase.PRESENTER or holo.phase == Hologram.Phase.RIPPLE_OUT
+		if holo.figure != null and (holo.figure.visible != presenter or holo.glasses.visible == presenter):
+			shown_right = false
+	check(shown_right, "§8д.15 the presenter in his phase, the glasses in theirs, never both")
+	var limits := {Hologram.Phase.PRESENTER: Hologram.PRESENTER_SEC, Hologram.Phase.GLASSES: Hologram.GLASSES_SEC,
+		Hologram.Phase.RIPPLE_OUT: Vector2.ONE * Hologram.RIPPLE_SEC, Hologram.Phase.RIPPLE_IN: Vector2.ONE * Hologram.RIPPLE_SEC}
+	for key: int in spans:
+		# The first span of each counted from the start: its own may have begun before.
+		for span: float in (spans[key] as Array).slice(1 if key == Hologram.Phase.PRESENTER else 0):
+			var limit: Vector2 = limits[key]
+			check(span >= limit.x - 0.05 and span <= limit.y + 0.05, "§8д.15 phase %d: %.2f s in %s" % [key, span, limit])
+	check(spans.has(Hologram.Phase.GLASSES), "§8д.15 the glasses came")
+	check(texts.size() >= 4, "§8д.15 its slogan changes with its phase: %d" % texts.size())
+	for i in range(1, texts.size()):
+		check(texts[i] != texts[i - 1], "another slogan each time")
+	# 40+: on the presenter at once.
+	holo.level_override = 1
+	await physics_frames(2)
+	check(holo.phase == Hologram.Phase.PRESENTER and (holo.figure == null or holo.figure.visible) and not holo.glasses.visible, "§8д.15 at 40+ the round stops on the presenter")
+	return true

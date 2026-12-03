@@ -1,6 +1,11 @@
-## Rules §8д.15-19 (task 13, D-048): a hologram of the old power - tier 1's
-## volunteer of order over his projector, cold white and half clear (40-60 %);
-## his gestures round; his slogan, two lines, changing every 6-8 s. No collision.
+## Rules §8д.15-19 (task 13, D-048; R-72, the author: "an ad of some new, utterly
+## useless product"): an ad hologram over its projector - the presenter (Mixamo
+## Exo Red) selling the VR glasses «ГОРИЗОНТ», amber (the tech of the world now,
+## not the old power's cold white) and half clear (40-60 %). Its round: the
+## presenter gesturing PRESENTER_SEC (one of his four Mixamo gestures) - a ripple
+## RIPPLE_SEC, torn into bands - the glasses, 1.5 m, turning slowly GLASSES_SEC -
+## a ripple - the presenter again; its slogan, two lines, changes with each
+## ripple. No collision.
 ##
 ## R-71 (the author: "it does not look like a hologram"): seen as a projection -
 ## a beam's cone glowing up from the projector's lens, stripes running up it; his
@@ -9,14 +14,17 @@
 ## slogan stands in his plane under him, over the projector, facing the camera,
 ## its letters thick and echoed in layers deeper and dimmer, under his shader.
 ##
-## Psychosis (§8д.18): 40+ he freezes and his head follows the hero while he is
-## in the room; 70+ (and the break) his violet glitch comes every 1-2 s and some
+## Psychosis (§8д.18): 40+ its round stops on the presenter - he freezes and his
+## head follows the hero while he is in the room; 70+ (and the break) his violet glitch comes every 1-2 s and some
 ## letters of the slogan turn to the glitch's signs.
 ##
-## His figure is a stand-in until the author picks one of the lead's Mixamo
-## characters (§8д.19): a character of the game with mixamorig bones, its colours
-## gone under HOLO_CODE (only its shape and motion seen), on a clip of the
-## author's Mixamo set. Built facing +Z - the camera - its projector at its origin.
+## R-73: its slogan's panel leaned back to the camera SLOGAN_LEAN_DEG (a standing
+## one read half as tall from the camera's 55 degrees), its letters 0.5 m.
+##
+## His figure (§8д.19): Exo Red from the author's Mixamo account, its colours gone
+## under HOLO_CODE (only its shape and motion seen); without it (a clone with no
+## art) a character of the game stands in. Built facing +Z - the camera - its
+## projector at its origin.
 ##
 ## Its place (R-70, rules §8д.17): a run of a north or a side wall WALL_RUN long
 ## (not before a door, over the shaft, within ENTRY_CLEAR of a way in), it facing
@@ -55,19 +63,41 @@ const SLOGAN_LAYER_STEP := 0.045
 ## A slight shake (R-71): this far aside, this many times a second.
 const SHAKE := Vector2(0.012, 0.006)
 const SHAKE_RATE := 14.0
-## The stand-in figure and its gestures till the author's choice (§8д.19).
+## The presenter (R-72, §8д.19) and his gestures (§8д.15: a wave, the product shown
+## with both hands, pointing, a thumbs-up); a character of the game and a clip of
+## the hero's when his file is not there.
+const FIGURE_SCENE := "res://art/characters/holo_ad/exo_red.fbx"
+const GESTURE_CLIPS: Array[String] = [
+	"res://art/characters/holo_ad/anims/mixamo/wave.fbx",
+	"res://art/characters/holo_ad/anims/mixamo/present_two_hands.fbx",
+	"res://art/characters/holo_ad/anims/mixamo/point.fbx",
+	"res://art/characters/holo_ad/anims/mixamo/thumbs_up.fbx",
+]
 const STAND_IN := &"shooter"
 const GESTURE_CLIP := "res://art/characters/hero/anims/mixamo/idle_fight.fbx"
 const GESTURE_LIBRARY := &"holo"
-## Its slogans (§8д.16): two lines of 14 signs at most.
+const GESTURE_BLEND := 0.3
+## Its round (§8д.15): the presenter, a ripple, the glasses, a ripple.
+const PRESENTER_SEC := Vector2(4.0, 6.0)
+const GLASSES_SEC := Vector2(3.0, 4.0)
+const RIPPLE_SEC := 0.5
+## The glasses: a visor this wide, at this share of the figure's height, leaned
+## back to the camera as the slogan; turning slowly side to side (this far, this
+## fast) - their front, «ГОРИЗОНТ» on it, always to the camera.
+const GLASSES_WIDTH := 1.5
+const GLASSES_UP := 0.62
+const GLASSES_SWING := 0.75
+const GLASSES_TURN := 1.2
+## Its slogans (§8д.15, R-72): two lines of 14 signs at most, the ad's.
 const SLOGANS: Array[String] = [
-	"СОБЛЮДАЙТЕ\nПОРЯДОК", "НЕ ДОПУСКАЙТЕ\nПРАВОНАРУШЕНИЙ", "СООБЩАЙТЕ\nО ПОСТОРОННИХ",
-	"ПОСТОРОННИМ\nВХОД ВОСПРЕЩЁН", "БЕРЕГИТЕ\nОБЩЕЕ ИМУЩЕСТВО", "ТИШИНА\nПОСЛЕ 23:00",
+	"НОВИНКА!\nГОРИЗОНТ-ВР", "ВИДЬТЕ\nЛУЧШУЮ ЖИЗНЬ", "КОММУНАЛКА?\nДВОРЕЦ!",
+	"ЗАКРОЙТЕ\nГЛАЗА НА ВСЁ", "РЕАЛЬНОСТЬ\nУСТАРЕЛА", "ВСЕГО\n999 ЛОМА",
 ]
-const SLOGAN_EVERY := Vector2(6.0, 8.0)
-## Its letters' em (R-68: 0.35 m, about 19 px from the camera); the slogans all
-## narrowed alike as much as their widest needs to stand within WIDTH.
-const SLOGAN_LETTER := 0.35
+## Its letters' em (R-73: 0.5 m, 14 px at least from the game's camera); the
+## slogans all narrowed alike as much as their widest needs to stand within WIDTH.
+const SLOGAN_LETTER := 0.5
+## R-73: its panel leaned back to the camera (30-35 degrees).
+const SLOGAN_LEAN_DEG := 32.0
 const SLOGAN_FONT := 64
 ## The signs a glitched letter turns to (70+).
 const GLITCH_SIGNS := "#%*/=?"
@@ -87,8 +117,10 @@ const WIDTH := SLOGAN_FLOOR.x
 ## The head turning to the hero (40+): at most this far either way.
 const HEAD_TURN_MAX_DEG := 75.0
 const HEAD_TURN_SEC := 0.35
-## Its glow: cold white a touch blue - far from the hero's turquoise (178°).
-const GLOW := Color(0.7, 0.84, 1.0)
+## Its colour (R-72): amber, its rim and beam a lighter amber - far from the hero's
+## turquoise and the enemies' red.
+const TINT := Color(1.0, 0.62, 0.18)
+const GLOW := Color(1.0, 0.76, 0.4)
 
 const HOLO_CODE := """
 shader_type spatial;
@@ -184,16 +216,24 @@ var _text: TextMesh
 var _rng := RandomNumberGenerator.new()
 var _shake_rng := RandomNumberGenerator.new()
 var _slogan_at: int = 0
-var _slogan_left: float = 0.0
 var _torn: String = ""
 var _torn_of: int = -1
-var _slogan_colour: Color = NeonLook.COLD
+var _slogan_colour: Color = TINT
 var _glitch_wait: float = 0.0
 var _glitch_left: float = 0.0
 var _shake_left: float = 0.0
 var _head_turn: float = 0.0
 var _turner: HeadTurn
 var _frozen: bool = false
+## Its round (§8д.15) and how long its phase has left.
+enum Phase { PRESENTER, RIPPLE_OUT, GLASSES, RIPPLE_IN }
+var phase: Phase = Phase.PRESENTER
+var _phase_left: float = 0.0
+## The VR glasses (Godot's geometry under its shader).
+var glasses: Node3D
+var _glasses_t: float = 0.0
+var _gesture_names: Array[StringName] = []
+var _gesture_at: int = -1
 
 
 static func chance() -> float:
@@ -270,8 +310,9 @@ func _ready() -> void:
 	_build_projector()
 	_build_slogan()
 	_build_figure()
+	_build_glasses()
 	_build_beam()
-	_slogan_left = _rng.randf_range(SLOGAN_EVERY.x, SLOGAN_EVERY.y)
+	_phase_left = _rng.randf_range(PRESENTER_SEC.x, PRESENTER_SEC.y)
 	_glitch_wait = _rng.randf_range(GLITCH_EVERY.x, GLITCH_EVERY.y)
 
 
@@ -313,7 +354,7 @@ func _build_projector() -> void:
 func _hologram_material(layer: float) -> ShaderMaterial:
 	var made := ShaderMaterial.new()
 	made.shader = _shader
-	made.set_shader_parameter(&"tint", NeonLook.COLD)
+	made.set_shader_parameter(&"tint", TINT)
 	made.set_shader_parameter(&"glow_tint", GLOW)
 	made.set_shader_parameter(&"glitch_tint", Palette.GLITCH)
 	made.set_shader_parameter(&"alpha", ALPHA)
@@ -363,8 +404,10 @@ func _build_slogan() -> void:
 	_text = _text_mesh()
 	_slogan_at = _rng.randi_range(0, SLOGANS.size() - 1)
 	_text.text = SLOGANS[_slogan_at]
-	# R-71: upright in his plane, its foot over the projector, facing +Z.
-	slogan.position = Vector3(0.0, PROJECTOR_HEIGHT + SLOGAN_OVER_PROJECTOR - _slogan_box.position.y, 0.0)
+	# R-71, R-73: in his plane, leaned back to the camera, its foot over the
+	# projector, facing +Z (and up).
+	slogan.position = Vector3(0.0, PROJECTOR_HEIGHT + SLOGAN_OVER_PROJECTOR + slogan_height() * 0.5, 0.0)
+	slogan.rotation.x = -deg_to_rad(SLOGAN_LEAN_DEG)
 	slogan.scale = Vector3(_slogan_narrow, 1.0, 1.0)
 	for i in SLOGAN_LAYERS.size():
 		var layer := MeshInstance3D.new()
@@ -377,14 +420,22 @@ func _build_slogan() -> void:
 	projection.add_child(slogan)
 
 
+## How high its leaned slogan stands (R-73).
+static func slogan_height() -> float:
+	slogan_pixel_size()
+	var lean := deg_to_rad(SLOGAN_LEAN_DEG)
+	return _slogan_box.size.y * cos(lean) + (SLOGAN_DEPTH + SLOGAN_LAYER_STEP * (SLOGAN_LAYERS.size() - 1)) * sin(lean)
+
+
 ## Where his feet stand: over his slogan's top.
 static func feet_height() -> float:
-	slogan_pixel_size()
-	return PROJECTOR_HEIGHT + SLOGAN_OVER_PROJECTOR + _slogan_box.size.y + FIGURE_OVER_SLOGAN
+	return PROJECTOR_HEIGHT + SLOGAN_OVER_PROJECTOR + slogan_height() + FIGURE_OVER_SLOGAN
 
 
 func _build_figure() -> void:
-	var model := ArtModel.load_scene(ArtModel.character_path(STAND_IN))
+	var model := ArtModel.load_scene(FIGURE_SCENE) if ResourceLoader.exists(FIGURE_SCENE) else null
+	if model == null:
+		model = ArtModel.load_scene(ArtModel.character_path(STAND_IN))
 	if model == null:
 		return
 	figure = Node3D.new()
@@ -393,6 +444,10 @@ func _build_figure() -> void:
 	figure.add_child(model)
 	skeleton = ArtModel.skeleton_of(model)
 	animation_player = ArtModel.animation_player_of(model)
+	if animation_player == null and skeleton != null:
+		animation_player = AnimationPlayer.new()
+		animation_player.name = "AnimationPlayer"
+		model.add_child(animation_player)
 	# As a character's look sizes its model (the skin's own offset counted).
 	var tall := ArtModel.bounds(model).size.y
 	if tall > 0.01:
@@ -443,36 +498,177 @@ func _build_beam() -> void:
 func _play_gestures(model: Node3D) -> void:
 	if animation_player == null or skeleton == null:
 		return
-	var key := String(STAND_IN)
-	if not _gestures.has(key) and ResourceLoader.exists(GESTURE_CLIP):
-		var to_skeleton := animation_player.get_node(animation_player.root_node).get_path_to(skeleton)
-		var clip := MixamoClip.retarget(load(GESTURE_CLIP) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), to_skeleton)
-		if clip != null:
-			clip.loop_mode = Animation.LOOP_LINEAR
-		_gestures[key] = clip
-	var gestures: Animation = _gestures.get(key)
-	if gestures == null:
-		return
+	var to_skeleton := animation_player.get_node(animation_player.root_node).get_path_to(skeleton)
+	var paths: Array[String] = []
+	for path in GESTURE_CLIPS:
+		if ResourceLoader.exists(path):
+			paths.append(path)
+	if paths.is_empty():
+		paths.append(GESTURE_CLIP)
 	var library := AnimationLibrary.new()
-	library.add_animation(&"gestures", gestures)
+	for path in paths:
+		var key := "%s %s" % [path, skeleton.get_bone_count()]
+		if not _gestures.has(key) and ResourceLoader.exists(path):
+			var clip := MixamoClip.retarget(load(path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), to_skeleton)
+			if clip != null:
+				clip.loop_mode = Animation.LOOP_LINEAR
+				# His head on his neck as it is (an ad's presenter looks at the buyer):
+				# the gestures' own head turn was ±10° - at 40+ it turns to the hero alone.
+				for track in range(clip.get_track_count() - 1, -1, -1):
+					if String(clip.track_get_path(track)).ends_with(":" + MixamoClip.BONE_PREFIX + "Head"):
+						clip.remove_track(track)
+			_gestures[key] = clip
+		var gesture: Animation = _gestures.get(key)
+		if gesture != null:
+			var named := StringName(path.get_file().get_basename())
+			library.add_animation(named, gesture)
+			_gesture_names.append(named)
+	if _gesture_names.is_empty():
+		return
 	animation_player.add_animation_library(GESTURE_LIBRARY, library)
-	animation_player.play("%s/gestures" % GESTURE_LIBRARY)
-	animation_player.seek(_rng.randf() * gestures.length, true)
+	_next_gesture(false)
+
+
+## One of his gestures, another than the last (§8д.15: their round 4-6 s).
+func _next_gesture(blend: bool = true) -> void:
+	if animation_player == null or _gesture_names.is_empty():
+		return
+	var at := _rng.randi_range(0, _gesture_names.size() - 1)
+	if at == _gesture_at and _gesture_names.size() > 1:
+		at = (at + 1) % _gesture_names.size()
+	_gesture_at = at
+	var name := "%s/%s" % [GESTURE_LIBRARY, _gesture_names[at]]
+	animation_player.play(name, GESTURE_BLEND if blend else 0.0)
+	if not blend:
+		animation_player.seek(_rng.randf() * animation_player.current_animation_length, true)
+
+
+## The VR glasses «ГОРИЗОНТ» (§8д.15): a visor GLASSES_WIDTH wide, its bright
+## front with the name on it, a thin strap round behind - Godot's geometry under
+## its shader, where his chest is, leaned back to the camera.
+func _build_glasses() -> void:
+	glasses = Node3D.new()
+	glasses.name = "Glasses"
+	glasses.position = Vector3(0.0, feet_height() + HERO_HEIGHT * FIGURE_SCALE * GLASSES_UP, 0.0)
+	glasses.visible = false
+	projection.add_child(glasses)
+	var tilt := Node3D.new()
+	tilt.name = "Tilt"
+	tilt.rotation.x = -deg_to_rad(SLOGAN_LEAN_DEG)
+	glasses.add_child(tilt)
+	var body := _hologram_material(1.0)
+	var front := _hologram_material(1.6)
+	var dim := _hologram_material(0.6)
+	# The visor: rounded at its ends (a capsule along x, flat in depth).
+	var visor := MeshInstance3D.new()
+	visor.name = "Visor"
+	var capsule := CapsuleMesh.new()
+	capsule.radius = 0.3
+	capsule.height = GLASSES_WIDTH
+	visor.mesh = capsule
+	visor.rotation.z = PI * 0.5
+	visor.scale = Vector3(1.0, 1.0, 0.55)
+	visor.material_override = body
+	visor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tilt.add_child(visor)
+	var plate := MeshInstance3D.new()
+	plate.name = "Front"
+	var box := BoxMesh.new()
+	box.size = Vector3(GLASSES_WIDTH - 0.45, 0.4, 0.03)
+	plate.mesh = box
+	plate.position = Vector3(0.0, 0.0, 0.16)
+	plate.material_override = front
+	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tilt.add_child(plate)
+	var logo := MeshInstance3D.new()
+	logo.name = "Name"
+	var name_text := TextMesh.new()
+	name_text.font = ThemeDB.fallback_font
+	name_text.font_size = SLOGAN_FONT
+	name_text.pixel_size = 0.22 / float(SLOGAN_FONT)
+	name_text.depth = 0.02
+	name_text.text = "ГОРИЗОНТ"
+	logo.mesh = name_text
+	logo.position = Vector3(0.0, 0.0, 0.19)
+	logo.material_override = _hologram_material(2.0)
+	logo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tilt.add_child(logo)
+	var strap := MeshInstance3D.new()
+	strap.name = "Strap"
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.64
+	ring.outer_radius = 0.68
+	strap.mesh = ring
+	strap.position = Vector3(0.0, 0.0, -0.5)
+	strap.scale = Vector3(1.1, 1.0, 1.0)
+	strap.material_override = dim
+	strap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tilt.add_child(strap)
 
 
 func _process(delta: float) -> void:
 	var level := _level()
+	_tick_phase(delta, level)
 	_tick_slogan(delta, level)
 	_tick_glitch(delta, level)
 	_tick_head(delta, level)
 	_tick_shake(delta)
 
 
-func _tick_slogan(delta: float, level: int) -> void:
-	_slogan_left -= delta
-	if _slogan_left <= 0.0:
-		_slogan_left = _rng.randf_range(SLOGAN_EVERY.x, SLOGAN_EVERY.y)
-		_slogan_at = (_slogan_at + 1 + _rng.randi_range(0, SLOGANS.size() - 2)) % SLOGANS.size()
+## §8д.15: the presenter, a ripple, the glasses, a ripple - its slogan another at
+## each ripple. 40+: the round stops on the presenter.
+func _tick_phase(delta: float, level: int) -> void:
+	if level >= 1:
+		if phase != Phase.PRESENTER:
+			# His clip as it was: a new one blending in, then paused, would hold
+			# the old pose half drawn.
+			_enter(Phase.PRESENTER, false)
+		return
+	if phase == Phase.GLASSES and glasses != null:
+		_glasses_t += delta
+		glasses.rotation.y = sin(_glasses_t * GLASSES_TURN) * GLASSES_SWING
+	_phase_left -= delta
+	if _phase_left > 0.0:
+		return
+	match phase:
+		Phase.PRESENTER:
+			_enter(Phase.RIPPLE_OUT)
+		Phase.RIPPLE_OUT:
+			_enter(Phase.GLASSES)
+		Phase.GLASSES:
+			_enter(Phase.RIPPLE_IN)
+		Phase.RIPPLE_IN:
+			_enter(Phase.PRESENTER)
+
+
+func _enter(next: Phase, gesture: bool = true) -> void:
+	phase = next
+	match next:
+		Phase.PRESENTER:
+			_phase_left = _rng.randf_range(PRESENTER_SEC.x, PRESENTER_SEC.y)
+			if gesture:
+				_next_gesture()
+		Phase.GLASSES:
+			_phase_left = _rng.randf_range(GLASSES_SEC.x, GLASSES_SEC.y)
+			_glasses_t = 0.0
+			if glasses != null:
+				glasses.rotation.y = 0.0
+		_:
+			_phase_left = RIPPLE_SEC
+			_slogan_at = (_slogan_at + 1 + _rng.randi_range(0, SLOGANS.size() - 2)) % SLOGANS.size()
+	# The ripple tears what is there; then the other is.
+	if figure != null:
+		figure.visible = next == Phase.PRESENTER or next == Phase.RIPPLE_OUT
+	if glasses != null:
+		glasses.visible = next == Phase.GLASSES or next == Phase.RIPPLE_IN
+
+
+## A ripple between the presenter and the glasses.
+func is_rippling() -> bool:
+	return phase == Phase.RIPPLE_OUT or phase == Phase.RIPPLE_IN
+
+
+func _tick_slogan(_delta: float, level: int) -> void:
 	var shown: String = SLOGANS[_slogan_at]
 	# 70+: torn on its glitch, the same signs while it lasts.
 	if level >= 2 and _glitch_left > 0.0:
@@ -491,7 +687,7 @@ func slogan_text() -> String:
 	return _text.text if _text != null else ""
 
 
-## Its slogan's colour now: cold white, violet on a glitch at 70+.
+## Its slogan's colour now: amber (R-72), violet on a glitch at 70+.
 func slogan_colour() -> Color:
 	return _slogan_colour
 
@@ -523,10 +719,11 @@ func _tick_glitch(delta: float, level: int) -> void:
 			_glitch_left = GLITCH_SEC
 	var on := _glitch_left > 0.0
 	var violet := on and level >= 2
+	var torn := on or is_rippling()
 	for made in materials:
-		made.set_shader_parameter(&"glitch", 1.0 if on else 0.0)
+		made.set_shader_parameter(&"glitch", 1.0 if torn else 0.0)
 		made.set_shader_parameter(&"violet", 1.0 if violet else 0.0)
-	_slogan_colour = Palette.GLITCH if violet else NeonLook.COLD
+	_slogan_colour = Palette.GLITCH if violet else TINT
 
 
 ## R-71: a slight shake of the projection.
