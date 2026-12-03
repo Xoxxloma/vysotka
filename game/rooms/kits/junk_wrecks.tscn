@@ -33,7 +33,7 @@ script = ExtResource("2_item")
 position = Vector3(0.75, 0.0, -0.6)
 prop = "trash_bags"
 size = Vector3(0.836, 0.4, 0.82)
-tint = Color(0.72, 0.9, 0.66, 1)
+cloth = 5
 
 [node name="Crate" type="Node3D" parent="."]
 script = ExtResource("2_item")

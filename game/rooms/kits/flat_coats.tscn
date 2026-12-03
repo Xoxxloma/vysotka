@@ -50,4 +50,4 @@ rotation_degrees = Vector3(0.0, 20.0, 0.0)
 prop = "sack"
 size = Vector3(0.346, 0.36, 0.252)
 break_class = &"small"
-tint = Color(0.72, 0.9, 0.66, 1)
+cloth = 2

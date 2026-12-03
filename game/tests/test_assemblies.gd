@@ -199,6 +199,12 @@ func test_no_hazard_and_no_signal_colour_in_them() -> bool:
 				check(not HAZARDS.has(prop), "§8д.4 %s: no hazard (%s)" % [name, prop])
 			if item.prop == "" or ObstacleLook.scene_of(item.prop) == null:
 				check(not _hue_is_signal(item.color), "art bible %s: %s's colour no signal %s" % [name, item.name, item.color])
+			if item.tint != Color.WHITE:
+				check(not _hue_is_signal(Color(0.6, 0.6, 0.6) * item.tint), "art bible %s: %s's tint no signal %s" % [name, item.name, item.tint])
+			if item.cloth != KitItem.CLOTH_NONE:
+				var colours: Array = KitItem.CHECKS.get(item.cloth, [KitItem.PLASTICS.get(item.cloth, Color.GRAY)])
+				for colour: Color in colours:
+					check(not _hue_is_signal(colour), "art bible %s: %s's cloth no signal %s" % [name, item.name, colour])
 		for node in kit.find_children("*", "Light3D", true, false):
 			check(not _hue_is_signal((node as Light3D).light_color), "art bible %s: its light no signal" % name)
 		kit.free()

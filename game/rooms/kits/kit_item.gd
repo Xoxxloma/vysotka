@@ -50,6 +50,32 @@ const FOOTPRINT_SLACK := 1.3
 ## Its stand-in turning about its own middle round z, degrees a second (a
 ## fan's blades in their grille); 0 still.
 @export var spin: float = 0.0
+## Task 13 (the critic: the people's bundles the colour of the rubbish): its
+## model in a cloth of its own instead of its colours - CLOTH_* a check of a
+## blanket or a kerchief in one of three muted palettes, or the rubbish's
+## polyethylene, black or grey. 0 its own. Never a signal's hue.
+@export var cloth: int = CLOTH_NONE
+
+const CLOTH_NONE := 0
+const CLOTH_OCHRE := 1
+const CLOTH_GREEN := 2
+const CLOTH_BLUE := 3
+const CLOTH_BLACK_PLASTIC := 4
+const CLOTH_GREY_PLASTIC := 5
+## A check's colours: its ground, its broad stripes, its thin ones.
+const CHECKS: Dictionary[int, Array] = {
+	CLOTH_OCHRE: [Color(0.62, 0.47, 0.24), Color(0.38, 0.28, 0.2), Color(0.8, 0.74, 0.6)],
+	CLOTH_GREEN: [Color(0.42, 0.48, 0.36), Color(0.76, 0.72, 0.6), Color(0.2, 0.21, 0.2)],
+	CLOTH_BLUE: [Color(0.44, 0.48, 0.56), Color(0.78, 0.74, 0.62), Color(0.58, 0.45, 0.25)],
+}
+const PLASTICS: Dictionary[int, Color] = {
+	CLOTH_BLACK_PLASTIC: Color(0.1, 0.1, 0.11),
+	CLOTH_GREY_PLASTIC: Color(0.36, 0.37, 0.38),
+}
+## A check repeats this many times a metre of the model.
+const CHECK_SCALE := 2.5
+
+static var _cloths: Dictionary[int, StandardMaterial3D] = {}
 
 var _spun: Node3D
 ## A hologram over it (HoloFace): the picture `holo` of its prop's folder,
@@ -131,6 +157,8 @@ func _solid(name_now: String) -> Node3D:
 	PropLight.lift(model)
 	if tint != Color.WHITE:
 		_tinted(model)
+	if cloth != CLOTH_NONE:
+		_clothed(model, cloth_of(cloth))
 	model.scale = Vector3.ONE * scale
 	model.position = Vector3(-box.get_center().x, -box.position.y, -box.get_center().z) * scale
 	return model
@@ -143,6 +171,45 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _spun != null:
 		_spun.rotate_z(deg_to_rad(spin) * delta)
+
+
+## The material of cloth `kind` (CLOTH_*), made once: a check drawn of its
+## palette's stripes, laid over the model from three sides; a polyethylene
+## smooth and a little shiny.
+static func cloth_of(kind: int) -> StandardMaterial3D:
+	if not _cloths.has(kind):
+		var material := StandardMaterial3D.new()
+		if PLASTICS.has(kind):
+			material.albedo_color = PLASTICS[kind]
+			material.roughness = 0.35
+			material.metallic_specular = 0.6
+		else:
+			var colours: Array = CHECKS.get(kind, CHECKS[CLOTH_OCHRE])
+			var image := Image.create(32, 32, false, Image.FORMAT_RGB8)
+			for y in 32:
+				for x in 32:
+					var colour: Color = colours[0]
+					if (x % 16) < 5 or (y % 16) < 5:
+						colour = colours[1]
+					if x % 16 == 9 or y % 16 == 9:
+						colour = colours[2]
+					image.set_pixel(x, y, colour)
+			material.albedo_texture = ImageTexture.create_from_image(image)
+			material.uv1_triplanar = true
+			material.uv1_scale = Vector3.ONE * CHECK_SCALE
+			material.roughness = 0.95
+		_cloths[kind] = material
+	return _cloths[kind]
+
+
+## Every surface of `model` in `material`.
+static func _clothed(model: Node3D, material: StandardMaterial3D) -> void:
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null:
+			continue
+		for surface in mesh.mesh.get_surface_count():
+			mesh.set_surface_override_material(surface, material)
 
 
 ## Its model's surfaces times `tint` (a copy of each: the shared ones stay).

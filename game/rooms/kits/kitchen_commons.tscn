@@ -86,6 +86,7 @@ position = Vector3(-1.55, 0.0, 0.95)
 rotation_degrees = Vector3(0.0, 15.0, 0.0)
 prop = "trash_bags"
 size = Vector3(0.794, 0.38, 0.779)
+cloth = 4
 
 [node name="Boxes" type="Node3D" parent="."]
 script = ExtResource("2_item")
