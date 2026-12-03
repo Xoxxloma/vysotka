@@ -1,0 +1,16 @@
+{
+  "id": "01a23e25-7afb-755c-9176-0c393c29ba0d",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "The basement hideout under a Stalinist skyscraper in the year 2091, after the AGI catastrophe: a low concrete room with a vaulted ceiling, thick old pipes and bundles of cables under it, damp walls with faded Soviet tiles, a puddle on the floor. In the middle stands an old Soviet ambulance van with its side door open and a medical chair inside; in front of it a car seat torn out of the van stands on the floor with an IV drip stand beside it - the doctor's place. On the left an engineer's workbench: a welding mask, a heavy mechanical prosthetic arm on a stand, tools, a homemade battery bank and a generator with cables. On the right a teacher's corner: an old desk under a green lamp, stacks of books, school notebooks in grid paper, a cracked chalkboard. Server cabinets with dim amber lights, crates, tires, one caged lamp. Seen from high above at a 45-degree angle, like a hub level in an isometric action game. Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, wet dark stone, heavy black shadows. No rim light and no red outlines on architecture or objects. Red appears only as small light sources: warning lights. Screens and tech lights are dim amber. Ink outlines, minimal fine detail. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796338973699,
+  "started_at": 1796338973712,
+  "finished_at": 1796338996144,
+  "expires_at": 1796598196144,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23e25-7afb-755c-9176-0c393c29ba0d_0.png?Expires=1796598196&Signature=C8jQJ7QfWSWgEv0LFboG3ktAB6hzl63FaXWRH9HHIr0D5GZ807NR231rQ4CFnFWIcDaRp9hoZoxcX9yq7r-WXpjuRwq85H7bdkWLEeTuyG20iE5USOOfqjDfmLyRSna~Oh59n~VNp8YH01hVoXKZVIkHg7ciQ7n9r6Jea4cvnwYfc0eWaoaHsvAyVCi4e5785f5yT9y7qmtxJnkbtfFhhjODluO8--thi3a545LbJ3VuYOhOsPE6oGNgXRvm05efYEleKBxdUzhTaDHPnZEtQ7eRvivqdraHSp5F0dZsK3H9qNHduXEXxibDwzzu~Dlb7VaMvDslsgn9MJLVsT3f1g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

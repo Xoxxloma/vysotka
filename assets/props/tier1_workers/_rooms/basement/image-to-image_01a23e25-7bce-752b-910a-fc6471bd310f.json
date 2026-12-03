@@ -1,0 +1,16 @@
+{
+  "id": "01a23e25-7bce-752b-910a-fc6471bd310f",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep the drawing style, camera angle and the ambulance van with the chair inside from this picture, but turn the place into a basement: no balconies, no upper floors, a low ceiling. The basement hideout under a Stalinist skyscraper in the year 2091, after the AGI catastrophe: a low concrete room with a vaulted ceiling, thick old pipes and bundles of cables under it, damp walls with faded Soviet tiles, a puddle on the floor. In the middle stands an old Soviet ambulance van with its side door open and a medical chair inside; in front of it a car seat torn out of the van stands on the floor with an IV drip stand beside it - the doctor's place. On the left an engineer's workbench: a welding mask, a heavy mechanical prosthetic arm on a stand, tools, a homemade battery bank and a generator with cables. On the right a teacher's corner: an old desk under a green lamp, stacks of books, school notebooks in grid paper, a cracked chalkboard. Server cabinets with dim amber lights, crates, tires, one caged lamp. Seen from high above at a 45-degree angle, like a hub level in an isometric action game. Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, wet dark stone, heavy black shadows. No rim light and no red outlines on architecture or objects. Red appears only as small light sources: warning lights. Screens and tech lights are dim amber. Ink outlines, minimal fine detail. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796338975973,
+  "started_at": 1796338975985,
+  "finished_at": 1796339000083,
+  "expires_at": 1796598200083,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23e25-7bce-752b-910a-fc6471bd310f_0.png?Expires=1796598200&Signature=WMshPaP7jCKfzH-hm36Vg~E2KQPaJfq8mw0N9WD5t2jB1azuavi2F-FTVhtG~k~GulP7RtH-KTBmjJiu8qtQGRHR5mkYZRGXzFFkjcAHr4Rmdjy~w8rOfndO~yAlQ7U~EoGcSttzO1CGZnXgtj8t9lHYenIJ7-WoIxcXkQH4ROmviLOBxrxliCjamU-Gm7CRQYmEPcmmHydK~Wy4NZkQ9Ta6yVMHFJJaq6fN7e8haL1w6JpzfrtVOpYf9XoHcWoozQ95xXaL9eboiUDOATZ5IlgQu~mZJeL6F5F8ciqYA2SHC-UnfQz9Bob~4OTkKEkPkRIpJRoaiRRnCIIDmNebEg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
