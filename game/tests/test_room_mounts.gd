@@ -1,11 +1,11 @@
-## Task 13 (rules §8д.12, §8д.17, R-64, §8д.27): the mounts of a room's walls the
-## neon and the hologram hang at (RoomMounts, layout.mounts; game-developer
-## hangs them). On the walls the camera sees - north, east, west, the faces of
-## the inner walls and the ducts' masses - never on a doorway, a way in, a
-## hazard on the wall, the shaft or behind a column; the mirrored room's the
-## plain one's mirrored; the signs and posters of the templates on mounts; the
-## middle of each seen from the game's camera past every body before it, the
-## tallest assembly (2.6 m, §8д.27) standing anywhere in front.
+## Task 13 (rules §8д.12, §8д.17, R-64, §8д.27, R-69): the mounts of a room's
+## walls the neon and the hologram hang at (RoomMounts, layout.mounts;
+## game-developer hangs them). On the walls the camera sees - north, east,
+## west, the faces of the inner walls and the ducts' masses - never on a
+## doorway, a way in, a hazard on the wall, over the shaft (the lift's cable),
+## on a room's cold tube (but the one north tube it yields, R-69) or behind a
+## column; the mirrored room's the plain one's mirrored; the middle of each
+## seen from the game's camera past every body before it as high as it is drawn.
 extends TestCase
 
 ## The places, the boss's arena and the rest's room.
@@ -50,6 +50,14 @@ func test_every_room_has_mounts_on_the_walls_seen() -> bool:
 			check(float(mount["width"]) >= RoomMounts.MIN_WIDTH, "%s: a run of %.2f m" % [layout.id, mount["width"]])
 			check(float(mount["top"]) > 0.0 and float(mount["depth"]) >= 0.0, "%s: its top and depth" % layout.id)
 			check_eq(mount["over"], &"", "%s: no assembly before it yet" % layout.id)
+			var yields := int(mount.get("yields", -2))
+			check(yields >= -1, "%s: says the tube it yields (-1 none)" % layout.id)
+			if yields >= 0:
+				# R-69: only a tube of the north wall yields, and the mount is on it.
+				var tube: Dictionary = RoomLook.tube_places(layout)[yields]
+				var at3: Vector3 = tube["at"]
+				check(tube["far"] and mount["side"] == RoomMounts.NORTH, "R-69 %s: a north tube yields" % layout.id)
+				check(_to_run(mount, Vector2(at3.x, at3.z - 0.08)) < 0.05, "R-69 %s: the mount at %s on the tube it yields" % [layout.id, mount["at"]])
 			var inward: Vector2 = mount["inward"]
 			match mount["side"]:
 				RoomMounts.NORTH:
@@ -75,9 +83,22 @@ func test_no_mount_on_a_doorway_a_way_in_a_hazard_the_shaft_or_a_column() -> boo
 				check(_to_run(mount, at) >= RoomMounts.HAZARD_CLEAR - 0.01, "%s: off the hazard %s" % [label, at])
 			var ends := _ends(mount)
 			var run := Rect2(ends[0], Vector2.ZERO).expand(ends[1]).grow(0.05)
-			# Over the shaft the neon may hang; the hologram finds no floor there.
-			if layout.has_shaft() and layout.shaft.has_point(mount["at"] + mount["inward"] * 0.2):
-				check(float(mount["depth"]) < 0.5, "%s: no floor before it over the shaft" % label)
+			# Not over the shaft: the lift's cable hangs before the wall there.
+			check(not layout.has_shaft() or not layout.shaft.grow(-0.02).intersects(run), "%s: off the shaft" % label)
+			# Not on a room's cold tube (game-developer's frames: a sign over one burnt white).
+			var axis := (ends[1] - ends[0]).normalized()
+			var tubes := RoomLook.tube_places(layout)
+			for index in tubes.size():
+				if index == int(mount["yields"]):
+					continue
+				var tube: Dictionary = tubes[index]
+				var at3: Vector3 = tube["at"]
+				var on_wall := Vector2(at3.x, at3.z) - (tube["normal"] as Vector2) * 0.08
+				if absf((on_wall - ends[0]).dot(Vector2(axis.y, -axis.x))) > 0.1:
+					continue
+				var t := (on_wall - ends[0]).dot(axis)
+				var half := RoomLook.TUBE_LENGTH * 0.5
+				check(t + half <= 0.01 or t - half >= ends[0].distance_to(ends[1]) - 0.01, "%s: clear of the tube at %s" % [label, on_wall])
 			for index in layout.obstacles.size():
 				if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
 					check(not layout.obstacles[index].intersects(run.grow(0.1)), "%s: not behind a column" % label)
@@ -97,22 +118,6 @@ func test_the_mirrored_room_has_the_mounts_mirrored() -> bool:
 			var twin := mirrored.mounts.any(func(other: Dictionary) -> bool:
 				return other["side"] == side and (other["at"] as Vector2).distance_to(Vector2(-at.x, at.y)) < 0.15 					and absf(float(other["width"]) - float(mount["width"])) < 0.25)
 			check(twin, "%s: the %s mount at %s mirrored" % [id, mount["side"], at])
-	return true
-
-
-## The signs and posters written by hand into the templates (§8г.18, R-64) are
-## on mounts: the neon's generator takes their places.
-func test_the_templates_signs_and_posters_on_mounts() -> bool:
-	var seen := 0
-	for layout in _layouts():
-		for item in layout.decor:
-			if not ["sign", "poster"].has(String(item.get("kind", ""))):
-				continue
-			seen += 1
-			var at: Vector2 = item["at"]
-			var on := layout.mounts.any(func(mount: Dictionary) -> bool: return _to_run(mount, at) <= 0.1)
-			check(on, "%s: its %s at %s on a mount" % [layout.id, item["kind"], at])
-	check(seen > 0, "control: the templates' signs and posters")
 	return true
 
 

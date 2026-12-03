@@ -259,3 +259,54 @@ func test_one_behind_a_mass_is_seen_from_his_waist() -> bool:
 							check(not blocked, "§8д.8 %s%s: one behind the mass at %s seen at %.1f m (the camera's focus %s)" % [id, " mirrored" if mirrored else "", at, up, focus])
 			check(stood > 0, "control: %s%s, places behind its masses" % [id, " mirrored" if mirrored else ""])
 	return true
+
+
+## Q-30 (QA on f155560, §8д.8): what hangs on a mass of the ducts - the
+## enemies' ways in (a vent's grate and frame, a breach's broken edges), a
+## wall kit (the Housekeeper's eye, the cables), a hazard with its beacon, a
+## beacon's post by it - is drawn under the mass's cut (0.05 m slack), not hanging in the air over
+## it. In every place of the vents, plain and mirrored.
+func test_nothing_on_a_mass_stands_over_its_cut() -> bool:
+	var cut := ObstacleLook.mass_height()
+	for id in PlaceRooms.VENTS:
+		for mirrored: bool in [false, true]:
+			var layout := RoomTemplates.make(id, mirrored)
+			var label := "%s%s" % [id, " mirrored" if mirrored else ""]
+			var on_mass := func(at: Vector2) -> bool: return EntryPoints.top_at(layout, at) < INF
+			for at in Array(layout.panels) + Array(layout.pipes):
+				check(not on_mass.call(at), "Q-30 %s: no hazard on a mass (its beacon over the cut) at %s" % [label, at])
+			var arena := Arena.new()
+			arena.layout = layout
+			add_node(arena)
+			await physics_frames(2)
+			var hung := 0
+			var holders: Array[Node3D] = []
+			for node in arena.find_children("*", "EntryPoint", true, false):
+				var entry := node as EntryPoint
+				if on_mass.call(entry.point):
+					holders.append(entry)
+			for node in arena.find_children("Kit*", "Node3D", true, false):
+				var kit := node as Kit
+				if kit != null and kit.block == Vector2.ZERO and on_mass.call(Vector2(kit.global_position.x, kit.global_position.z)):
+					holders.append(kit)
+			# A hazard's beacon on its post by a mass (the hatch's at its corner).
+			for node in arena.find_children("Beacon*", "Node3D", true, false):
+				var beacon := node as Node3D
+				var foot := Vector2(beacon.global_position.x, beacon.global_position.z)
+				for index in layout.obstacles.size():
+					var kind := layout.obstacle_kind(index)
+					if (kind == PlaceRooms.DUCT or kind == PlaceRooms.DUCT_WALL) and layout.obstacles[index].grow(0.3).has_point(foot):
+						holders.append(beacon)
+						break
+			for holder in holders:
+				hung += 1
+				for node in holder.find_children("*", "MeshInstance3D", true, false):
+					var mesh := node as MeshInstance3D
+					if not mesh.is_visible_in_tree() or mesh.mesh == null:
+						continue
+					var top := (mesh.global_transform * mesh.get_aabb()).end.y
+					check(top <= cut + 0.05, "Q-30 %s: %s/%s under the cut: %.2f of %.2f" % [label, holder.name, mesh.name, top, cut])
+			check(hung > 0, "control: %s has things on its masses" % label)
+			arena.queue_free()
+			await physics_frames(1)
+	return true

@@ -381,3 +381,28 @@ func test_a_lamp_is_its_light_alone() -> bool:
 		await physics_frames(1)
 	check(lamps >= PlaceRooms.IDS.size(), "the places' lamps were looked at: %d" % lamps)
 	return true
+
+
+## R-69: the north wall's tube a neon assembly took the place of
+## (layout.taken_tube, an index of RoomLook.tube_places()) comes down with its
+## light; the other tubes stay. -1 takes nothing.
+func test_a_taken_tube_comes_down() -> bool:
+	if not RoomLook.available():
+		check(not RoomLook.available(), "no art in this clone: no tubes to look at")
+		return true
+	var layout := RoomTemplates.make(&"corridor_t", false)
+	var far := RoomLook.tube_places(layout).filter(func(tube: Dictionary) -> bool: return tube["far"]).size()
+	check(far >= 2, "control: corridor_t's north tubes: %d" % far)
+	for taken: int in [-1, 1]:
+		layout.taken_tube = taken
+		var arena := Arena.new()
+		arena.layout = layout
+		add_node(arena)
+		await physics_frames(1)
+		var look := arena.get_node(^"Geometry").get_node_or_null(NodePath(RoomLook.LOOK_NAME))
+		for index in far:
+			var there := look.get_node_or_null(NodePath("NeonTube%d" % index)) != null and look.get_node_or_null(NodePath("NeonLight%d" % index)) != null
+			check(there == (index != taken), "R-69 taken %d: the tube %d %s" % [taken, index, "there" if index != taken else "down"])
+		arena.queue_free()
+		await physics_frames(1)
+	return true

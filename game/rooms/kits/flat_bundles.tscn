@@ -42,7 +42,7 @@ script = ExtResource("2_item")
 position = Vector3(0.07, 0.0, -0.36)
 rotation_degrees = Vector3(0.0, 15.0, 0.0)
 prop = "sack"
-size = Vector3(0.403, 0.42, 0.294)
+size = Vector3(0.365, 0.38, 0.266)
 cloth = 1
 
 [node name="Bundle2" type="Node3D" parent="."]

@@ -165,11 +165,12 @@ static func dress(arena: Arena) -> void:
 		var lamp := geometry.get_node_or_null(NodePath(String(accent)))
 		if lamp != null:
 			lamp.queue_free()
-	if layout.neon:
-		_tubes(look, layout)
-	_wall_tubes(look, layout)
+	_tubes(look, layout)
 	ObstacleLook.dress(layout, geometry, look)
 	PlaceLook.dress(layout, look)
+	# R-69: the north tube the neon's generator (in PlaceLook.dress) took the
+	# place of comes down, its light with it.
+	_take_down(look, layout.taken_tube)
 	ShaftLook.dress(layout, geometry, look)
 	_outside(look, layout)
 	var doors := arena.get_doors()
@@ -334,58 +335,27 @@ static func _cut(look: Node3D, wall: Node3D) -> void:
 	look.add_child(cap)
 
 
-## Neon tubes along the far (north) wall, each with a cold light in front of it.
-static func _tubes(look: Node3D, layout: RoomLayout) -> void:
-	var half := layout.size * 0.5
-	var count := maxi(roundi(layout.size.x / TUBE_EVERY), 2)
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color(COLOR_COLD.r * 2.2, COLOR_COLD.g * 2.2, COLOR_COLD.b * 2.2)
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = TUBE_RADIUS
-	mesh.bottom_radius = TUBE_RADIUS
-	mesh.height = TUBE_LENGTH
-	mesh.material = glow
-	for index in count:
-		var x := -half.x + layout.size.x * (float(index) + 0.5) / count
-		var at := Vector3(x, TUBE_HEIGHT, -half.y + 0.08)
-		if _near_a_door(layout, x):
-			# Not over a door: its sign hangs there.
-			at.x += TUBE_LENGTH * 1.5
-		var tube := MeshInstance3D.new()
-		tube.name = "NeonTube%d" % index
-		tube.mesh = mesh
-		tube.rotation_degrees = Vector3(0.0, 0.0, 90.0)
-		tube.position = at
-		tube.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		look.add_child(tube)
-		var light := OmniLight3D.new()
-		light.name = "NeonLight%d" % index
-		light.position = at + Vector3(0.0, -0.1, TUBE_LIGHT_OUT)
-		light.light_color = COLOR_COLD
-		light.light_energy = TUBE_ENERGY
-		light.omni_range = TUBE_REACH
-		# Less: a full highlight on the wet floor is a white blot that outshines the hero.
-		light.light_specular = 0.2
-		light.shadow_enabled = index < SHADOWED_TUBES
-		light.shadow_bias = 0.15
-		look.add_child(light)
-
-
-## Neon tubes on the walls inside the room (the corridor's, kind
-## CorridorTemplate.WALL): about every TUBE_EVERY along the face of each that
-## looks into the room, none by a way in, each with its light. Without them the
-## corridor of 30 m had no lamp (the lead, after 89cdedc).
-static func _wall_tubes(look: Node3D, layout: RoomLayout) -> void:
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color(COLOR_COLD.r * 2.2, COLOR_COLD.g * 2.2, COLOR_COLD.b * 2.2)
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = TUBE_RADIUS
-	mesh.bottom_radius = TUBE_RADIUS
-	mesh.height = TUBE_LENGTH
-	mesh.material = glow
-	var index := 0
+## Where the room's cold neon tubes hang (task 13: RoomMounts keeps the neon
+## of game-developer off them - a sign laid over a tube was burnt white): each
+## {"at": its middle, "along_z": lying along z, "normal": the way out of its
+## wall, "far": on the far wall, "shadowed": it casts shadows}. Along the far
+## (north) wall when the room has neon; along the faces of the corridor's inner
+## walls (the lead, after 89cdedc: the corridor of 30 m had no lamp).
+static func tube_places(layout: RoomLayout) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	# A mirrored room's tubes the plain one's mirrored: its shifts along x the
+	# other way (task 13, the mounts of the walls mirror too).
+	var flip := -1.0 if String(layout.id).ends_with("_mirrored") else 1.0
+	if layout.neon:
+		var half := layout.size * 0.5
+		var count := maxi(roundi(layout.size.x / TUBE_EVERY), 2)
+		for index in count:
+			var x := -half.x + layout.size.x * (float(index) + 0.5) / count
+			var at := Vector3(x, TUBE_HEIGHT, -half.y + 0.08)
+			if _near_a_door(layout, x):
+				# Not over a door: its sign hangs there.
+				at.x += TUBE_LENGTH * 1.5 * flip
+			out.append({"at": at, "along_z": false, "normal": Vector2(0.0, 1.0), "far": true, "shadowed": index < SHADOWED_TUBES})
 	for obstacle in layout.obstacles.size():
 		if layout.obstacle_kind(obstacle) != CorridorTemplate.WALL:
 			continue
@@ -403,42 +373,80 @@ static func _wall_tubes(look: Node3D, layout: RoomLayout) -> void:
 			var count := maxi(1, roundi(length / TUBE_EVERY))
 			for i in count:
 				var offset := -length * 0.5 + length * (float(i) + 0.5) / count
-				offset = _clear_of_ways(layout, face, normal, offset, length)
-				# Not right over the hero's way in: a glare under him (the lead, after 7da7ea0).
-				var tangent_at := Vector2(0.0, 1.0) if along_z else Vector2(1.0, 0.0)
-				if not is_nan(offset) and (face + tangent_at * offset).distance_to(layout.player_spawn) < TUBE_CLEAR_OF_SPAWN:
-					continue
+				offset = _clear_of_ways(layout, face, normal, offset, length, 1.0 if along_z else flip)
 				if is_nan(offset):
 					continue
 				var tangent := Vector2(0.0, 1.0) if along_z else Vector2(1.0, 0.0)
+				# Not right over the hero's way in: a glare under him (the lead, after 7da7ea0).
+				if (face + tangent * offset).distance_to(layout.player_spawn) < TUBE_CLEAR_OF_SPAWN:
+					continue
 				var at2 := face + tangent * offset + normal * 0.08
-				var at := Vector3(at2.x, TUBE_HEIGHT, at2.y)
-				var tube := MeshInstance3D.new()
-				tube.name = "WallTube%d" % index
-				tube.mesh = mesh
-				# Lying along the wall.
-				tube.rotation_degrees = Vector3(90.0, 0.0, 0.0) if along_z else Vector3(0.0, 0.0, 90.0)
-				tube.position = at
-				tube.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				look.add_child(tube)
-				var light := OmniLight3D.new()
-				light.name = "WallTubeLight%d" % index
-				light.position = at + Vector3(normal.x, -0.1, normal.y) * TUBE_LIGHT_OUT
-				light.light_color = COLOR_COLD
-				light.light_energy = TUBE_ENERGY
-				light.omni_range = TUBE_REACH
-				light.light_specular = 0.2
-				light.shadow_enabled = false
-				look.add_child(light)
-				index += 1
+				out.append({"at": Vector3(at2.x, TUBE_HEIGHT, at2.y), "along_z": along_z, "normal": normal, "far": false, "shadowed": false})
+	return out
+
+
+## Takes the north wall's tube `index` (of tube_places(): the far ones come
+## first, named by it) and its light out of `look`; -1 none.
+static func _take_down(look: Node3D, index: int) -> void:
+	if index < 0:
+		return
+	for name in ["NeonTube%d" % index, "NeonLight%d" % index]:
+		var node := look.get_node_or_null(NodePath(name))
+		if node != null:
+			look.remove_child(node)
+			node.queue_free()
+
+
+## The cold neon tubes of the room (tube_places), each with its cold light in
+## front of it.
+static func _tubes(look: Node3D, layout: RoomLayout) -> void:
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = Color(COLOR_COLD.r * 2.2, COLOR_COLD.g * 2.2, COLOR_COLD.b * 2.2)
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = TUBE_RADIUS
+	mesh.bottom_radius = TUBE_RADIUS
+	mesh.height = TUBE_LENGTH
+	mesh.material = glow
+	var far := 0
+	var inner := 0
+	for place in tube_places(layout):
+		var at: Vector3 = place["at"]
+		var normal: Vector2 = place["normal"]
+		var tube := MeshInstance3D.new()
+		tube.mesh = mesh
+		# Lying along the wall.
+		tube.rotation_degrees = Vector3(90.0, 0.0, 0.0) if place["along_z"] else Vector3(0.0, 0.0, 90.0)
+		tube.position = at
+		tube.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var light := OmniLight3D.new()
+		light.light_color = COLOR_COLD
+		light.light_energy = TUBE_ENERGY
+		light.omni_range = TUBE_REACH
+		# Less: a full highlight on the wet floor is a white blot that outshines the hero.
+		light.light_specular = 0.2
+		light.shadow_enabled = place["shadowed"]
+		if place["far"]:
+			tube.name = "NeonTube%d" % far
+			light.name = "NeonLight%d" % far
+			light.position = at + Vector3(0.0, -0.1, TUBE_LIGHT_OUT)
+			light.shadow_bias = 0.15
+			far += 1
+		else:
+			tube.name = "WallTube%d" % inner
+			light.name = "WallTubeLight%d" % inner
+			light.position = at + Vector3(normal.x, -0.1, normal.y) * TUBE_LIGHT_OUT
+			inner += 1
+		look.add_child(tube)
+		look.add_child(light)
 
 
 ## `offset` along the face (from its middle) moved off the ways in on it (a
 ## tube over a door hid its frame); NAN when no place of the face is clear.
-static func _clear_of_ways(layout: RoomLayout, face: Vector2, normal: Vector2, offset: float, length: float) -> float:
+static func _clear_of_ways(layout: RoomLayout, face: Vector2, normal: Vector2, offset: float, length: float, flip: float = 1.0) -> float:
 	var tangent := Vector2(normal.y, -normal.x).abs()
 	for shift: float in [0.0, 2.0, -2.0, 3.0, -3.0]:
-		var at := offset + shift
+		var at := offset + shift * flip
 		if absf(at) > length * 0.5 - TUBE_LENGTH * 0.5:
 			continue
 		var point := face + tangent * at

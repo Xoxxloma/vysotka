@@ -169,11 +169,14 @@ const DUCT_WALL := &"duct_wall"
 ## its top (the cables' tray, WALL_KIT_TOP on a room's wall) runs just under
 ## the cut's edge (ObstacleLook.mass_height(), §8д.8) - the camera sees it there.
 const WALL_KIT_TOP := 2.4
+## The Housekeeper's eye's top on a room's wall (its bracket, upravdom_eye).
+const EYE_TOP := 2.9
 
 
-## How far a wall kit is lowered on a duct wall's side now (negative).
-static func on_duct_cut() -> float:
-	return ObstacleLook.mass_height() - WALL_KIT_TOP
+## How far a wall kit is lowered on a duct wall's side now (negative): its
+## things `top` high on a room's wall then end just under the cut.
+static func on_duct_cut(top: float = WALL_KIT_TOP) -> float:
+	return ObstacleLook.mass_height() - top
 const SHAFT_SIZE := Vector2(3.0, 3.0)
 const SCAFFOLD := &"scaffold"
 
@@ -1012,7 +1015,9 @@ static func _vent_ducts() -> RoomLayout:
 	_dress(layout, [
 		# The Housekeeper's eye over the east duct (§8г.20: no pipes in a duct,
 		# no screen of the house's notices - R-59).
-		[&"upravdom_eye", Vector2(12.98, -6.0), 90.0],
+		# On the mass's face, lowered under its cut (Q-30): its bracket's top
+		# is EYE_TOP on a room's wall.
+		[&"upravdom_eye", Vector2(12.98, -6.0), 90.0, on_duct_cut(EYE_TOP)],
 		# The future (§8г.20, R-58): bundles of cables with an amber LED strip.
 		# The lead after the eye pass (r07): under a room's ceiling the camera
 		# never saw them - along the cut edges of the duct walls' sides that
@@ -1039,8 +1044,13 @@ static func _vent_ducts() -> RoomLayout:
 	_hazards(layout, [
 		# The floor of the duct broke through in the riser's chamber (a hole, as a
 		# hatch), in its corner against two walls.
-		[EnvTarget.KIND_HATCH, Rect2(6.0, -5.5, 1.5, 1.5)],
-		[EnvTarget.KIND_PANEL, Vector2(6.0, -6.5)],
+		# Off the west mass by a full way (its beacon's post stands at its
+		# corner - Q-30: on the mass's edge its cap stood over the cut; no gap of
+		# 0.5-1.6 m to trap the bot), against the chamber's south mass.
+		[EnvTarget.KIND_HATCH, Rect2(7.7, -5.5, 1.5, 1.5)],
+		# On the chamber's north wall (Q-30: on a mass's face it and its beacon
+		# stood over the cut).
+		[EnvTarget.KIND_PANEL, Vector2(7.5, -11.0)],
 	])
 	_ways(layout, [
 		# A grate of the far wall; the grates of the ducts' far sides, two near

@@ -105,8 +105,18 @@ const EXIT_GRATE := &"grate"
 ## and neon are chosen by; empty for a room with none (the rest, the boss's).
 @export var themes: Array[StringName] = []
 ## Task 13 (§8д.12, §8д.17): the free runs of its walls the neon and the
-## hologram hang at (RoomMounts: at, inward, side, width, top, depth, over).
+## hologram hang at (RoomMounts: at, inward, side, width, top, depth, over,
+## yields).
 @export var mounts: Array[Dictionary] = []
+## R-69: the north wall's cold tube a neon assembly took the place of (an index
+## of RoomLook.tube_places(); -1 none) - the neon's generator says it, the
+## room's look takes it and its light down. One a room at most.
+@export var taken_tube: int = -1
+## Task 13 (§8д.12): the run's path the room is on (TierPlan.PATHS; &"" outside
+## a tier: the house's rules) and the seed its neon is drawn by (NeonKits.dress),
+## both put by the run's director before the room is built.
+@export var path: StringName = &""
+@export var dress_seed: int = 0
 ## The ways in from the world (rules §8, A4; laid by EntryPoints): points on the
 ## inner face of a wall, and what each is (EntryPoint.KIND_*).
 @export var entry_points: PackedVector2Array = PackedVector2Array()

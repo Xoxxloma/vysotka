@@ -14,7 +14,14 @@
 ## wall it is on, as the room's walls are named), "width" the run's length,
 ## "top" how high its wall goes (a room's 3 m, a mass's cut), "depth" the free
 ## floor before it, "over" the assembly standing at it (&"" for none; the
-## generator says it).
+## generator says it), "yields" the room's cold tube it takes the place of
+## (an index of RoomLook.tube_places(); -1 none).
+##
+## R-69 (the lead on the crowded north walls of the corridors): a mount keeps
+## clear of the room's cold tubes, but one of the north wall's may yield to a
+## neon assembly, one a room at most - the neon's generator takes it down. So
+## for each tube of the north wall a mount more, its run as it is with that
+## tube gone ("yields" its index), beside the mounts clear of it.
 class_name RoomMounts
 extends RefCounted
 
@@ -42,6 +49,8 @@ const WALLS_OF: Array[StringName] = [RoomTemplates.PILLAR, CorridorTemplate.WALL
 ## wall hides it (a scaffold, a fridge on the barricade's tables).
 const HANG := 2.3
 const HIDES := 2.0
+## Clear of a room's cold tube either side of it.
+const TUBE_CLEAR := 0.3
 ## The mains of the technical floor lie this low (§8г.20).
 const MAINS_TOP := 0.8
 
@@ -53,22 +62,47 @@ static var _tops: Dictionary[String, float] = {}
 static func of(layout: RoomLayout) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var eyes := _Eyes.new(layout)
+	var tubes := RoomLook.tube_places(layout)
 	for line in _lines(layout):
-		var free: Array[Vector2] = [Vector2(0.0, line["length"])]
-		for cut in _cuts(layout, line):
-			free = _without(free, cut)
-		for run in eyes.seen(free, line):
-			if run.y - run.x < MIN_WIDTH:
+		for run in _runs(layout, line, eyes, -1):
+			out.append(_mount(layout, line, run, -1))
+		if line["side"] != NORTH or int(line.get("source", -1)) >= 0:
+			continue
+		# R-69: the run each tube of the north wall yields when it is taken down.
+		for index in tubes.size():
+			if not tubes[index]["far"]:
 				continue
-			var origin: Vector2 = line["from"]
-			var along: Vector2 = line["along"]
-			var at := origin + along * (run.x + run.y) * 0.5
-			var inward: Vector2 = line["inward"]
-			out.append({
-				"at": at, "inward": inward, "side": line["side"], "width": run.y - run.x,
-				"top": line["top"], "depth": _depth(layout, at, along, inward, line.get("source", -1)), "over": &"",
-			})
+			var at: Vector3 = tubes[index]["at"]
+			var t := _on_line(line, Vector2(at.x, at.z)).x
+			for run in _runs(layout, line, eyes, index):
+				if run.x <= t and t <= run.y:
+					out.append(_mount(layout, line, run, index))
 	return out
+
+
+## The free runs of `line` seen from the camera, MIN_WIDTH long or more, the
+## tube `spare` (an index of RoomLook.tube_places(); -1 none) not cut out.
+static func _runs(layout: RoomLayout, line: Dictionary, eyes: _Eyes, spare: int) -> Array[Vector2]:
+	var free: Array[Vector2] = [Vector2(0.0, line["length"])]
+	for cut in _cuts(layout, line, spare):
+		free = _without(free, cut)
+	var out: Array[Vector2] = []
+	for run in eyes.seen(free, line):
+		if run.y - run.x >= MIN_WIDTH:
+			out.append(run)
+	return out
+
+
+static func _mount(layout: RoomLayout, line: Dictionary, run: Vector2, yields: int) -> Dictionary:
+	var origin: Vector2 = line["from"]
+	var along: Vector2 = line["along"]
+	var at := origin + along * (run.x + run.y) * 0.5
+	var inward: Vector2 = line["inward"]
+	return {
+		"at": at, "inward": inward, "side": line["side"], "width": run.y - run.x,
+		"top": line["top"], "depth": _depth(layout, at, along, inward, line.get("source", -1)), "over": &"",
+		"yields": yields,
+	}
 
 
 ## The lines of the walls a mount may be on: {from, along, length, inward,
@@ -98,8 +132,8 @@ static func _lines(layout: RoomLayout) -> Array[Dictionary]:
 	return lines
 
 
-## What is cut out of `line`: [from, to] along it.
-static func _cuts(layout: RoomLayout, line: Dictionary) -> Array[Vector2]:
+## What is cut out of `line`: [from, to] along it; the tube `spare` left.
+static func _cuts(layout: RoomLayout, line: Dictionary, spare: int = -1) -> Array[Vector2]:
 	var cuts: Array[Vector2] = []
 	var points: Array = []
 	for door in layout.doors:
@@ -115,9 +149,23 @@ static func _cuts(layout: RoomLayout, line: Dictionary) -> Array[Vector2]:
 		var on := _on_line(line, point[0])
 		if on.y <= ON_LINE:
 			cuts.append(Vector2(on.x - float(point[1]), on.x + float(point[1])))
-	# A hole in the floor by a wall (the shaft, the stairs' well) hides none of
-	# it: the neon hangs over it, its depth (none) keeps the hologram off.
+	# The room's cold tubes (RoomLook.tube_places): a sign laid over one was
+	# burnt white (game-developer's frames) - each with TUBE_CLEAR either side.
+	var tubes := RoomLook.tube_places(layout)
+	for index in tubes.size():
+		if index == spare:
+			continue
+		var at: Vector3 = tubes[index]["at"]
+		var on := _on_line(line, Vector2(at.x, at.z))
+		if on.y <= ON_LINE:
+			cuts.append(Vector2(on.x - RoomLook.TUBE_LENGTH * 0.5 - TUBE_CLEAR, on.x + RoomLook.TUBE_LENGTH * 0.5 + TUBE_CLEAR))
+	# The shaft by the far wall: the lift's cable hangs in it, from the camera
+	# a black line down the wall over it (game-developer's frames). A hole by a
+	# wall elsewhere (the stairs' well) hides none of it: the neon hangs over
+	# it, its depth (none) keeps the hologram off.
 	var rects: Array[Rect2] = []
+	if layout.has_shaft():
+		rects.append(layout.shaft)
 	for index in layout.obstacles.size():
 		if index == int(line.get("source", -1)):
 			continue

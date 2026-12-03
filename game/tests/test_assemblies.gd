@@ -76,13 +76,16 @@ static func _items(kit: Kit) -> Array[KitItem]:
 	return out
 
 
-## The things of `kit` by R-61: no piece of another, no litter, 0.6 m or more.
+## The things of `kit` by R-61: no piece of another, no litter, 0.6 m or more
+## as drawn in the kit (Q-31: a model turned in it is as wide as it is drawn,
+## not as its size says).
 static func _things(kit: Kit) -> Array[KitItem]:
 	var out: Array[KitItem] = []
 	for item in _items(kit):
 		if item.part or PropScale.is_litter(item.size):
 			continue
-		if maxf(item.size.x, maxf(item.size.y, item.size.z)) * kit.scale.x >= THING - 0.001:
+		var drawn := _drawn(kit, item).size
+		if maxf(drawn.x, maxf(drawn.y, drawn.z)) >= THING - 0.001:
 			out.append(item)
 	return out
 
