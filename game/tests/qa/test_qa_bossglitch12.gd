@@ -18,6 +18,11 @@ const HERO := Vector3(-3.0, 0.0, 0.75)
 const CALM := {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0}
 ## The library's clips of the old change and finale (the author: «плохая анимация всего тела»).
 const OLD_CLIPS: Array[String] = ["head_hold_in_pain", "electrocution_reaction", "angry_ground_stomp", "zombie_scream"]
+## ДЕФЕКТ Q-27: the line of game-developer's fix (the stutter's steps kept inside her clip).
+const Q27_FIX := "const STUTTER_ROOM :="
+## Caught nearer her clip's start than the stutter's longest step back (0.13 s), the
+## steps back stop at 0 and she stands still (ДЕФЕКТ Q-27).
+const Q27_REACH := 0.13
 
 var _b: Enemy
 var _clips: Array = []
@@ -107,6 +112,19 @@ func _watch(look: BossLook, limit: float) -> Dictionary:
 	}
 
 
+## The pieces of a stuck video: how many ticks each pose's second held, the first
+## (cut by the watch's start) and the last (cut by its end) left out.
+static func _pieces(seconds: Array) -> Array[int]:
+	var run := 0
+	var runs: Array[int] = []
+	for i in range(1, seconds.size()):
+		run += 1
+		if not is_equal_approx(float(seconds[i]), float(seconds[i - 1])):
+			runs.append(run)
+			run = 0
+	return runs.slice(1)
+
+
 func _player_of(look: BossLook) -> AnimationPlayer:
 	var found := look.find_children("*", "AnimationPlayer", true, false)
 	return found[0] as AnimationPlayer if not found.is_empty() else null
@@ -138,7 +156,12 @@ func _check_glitch(seen: Dictionary, span: float, label: String) -> void:
 					forth += 1
 		check(back > 0 and forth > 0, "§8g.17 %s: the pose jerks back and forth (%d back, %d forth)" % [label, back, forth])
 		var held := runs.slice(1)
-		check(held.all(func(r: int) -> bool: return r >= 2 and r <= 3), "§8g.17 %s: each piece 2-3 frames: %s" % [label, held])
+		if float(seconds[0]) < Q27_REACH and not code_holds(Q27_FIX):
+			# ДЕФЕКТ Q-27 (till game-developer's fix): caught this near her clip's start,
+			# the steps back stop at 0 - she stands still up to 18 frames.
+			check(held.all(func(r: int) -> bool: return r >= 2), "ДЕФЕКТ Q-27 %s: caught %.2f s into her clip, the steps back stop at 0: pieces %s" % [label, seconds[0], held])
+		else:
+			check(held.all(func(r: int) -> bool: return r >= 2 and r <= 3), "§8g.17 %s: each piece 2-3 frames (caught %.2f s into her clip): %s" % [label, seconds[0], held])
 		var spread: float = seconds.max() - seconds.min()
 		check(spread < 0.3, "§8g.17 %s: a stuck video, not a clip running: %.2f s of it" % [label, spread])
 	# The reboot: the stutter ends 1.4/1.75 of the way in (1.4 s in phase 1).
@@ -183,6 +206,42 @@ func test_the_change_is_a_glitch_in_every_phase() -> bool:
 		await physics_frames(1)
 	var third := await _watch(look, 14.0)
 	_check_glitch(third, 0.9, "phase 3")
+	await finish()
+	return true
+
+
+## ДЕФЕКТ Q-27 (8g.17; game-developer2's gate on 31e6185, phase 3: «[2, 18, 2]»):
+## caught at the very start of her clip she must jerk all the same, in pieces of 2-3
+## frames - not stand still while the steps back stop at the clip's second 0. Till
+## the marker of game-developer's fix the test holds the defect, with it the rule.
+func test_caught_at_her_clips_start_she_jerks_all_the_same() -> bool:
+	var look := await _setup(12803, {&"boss/switch_sec_1": 1000.0, &"boss/cook/speed": 0.0})
+	if look == null:
+		check(false, "control: her look")
+		await finish()
+		return true
+	await game_seconds(0.5)
+	var anim := _player_of(look)
+	check(anim != null and not String(anim.assigned_animation).is_empty(), "control: a clip of hers plays")
+	if anim == null:
+		await finish()
+		return true
+	anim.seek(0.0, true)
+	check(anim.current_animation_position < 0.02, "control: her clip at its start when the glitch catches her: %.3f s" % anim.current_animation_position)
+	look.stutter(true)
+	var seconds: Array[float] = []
+	for t in 60:
+		await physics_frames(1)
+		if not look.is_stuttering():
+			break
+		seconds.append(anim.current_animation_position)
+	look.stutter(false)
+	check(seconds.size() >= 40, "control: stuck for 40 ticks at least: %d" % seconds.size())
+	var held := _pieces(seconds)
+	if code_holds(Q27_FIX):
+		check(not held.is_empty() and held.all(func(r: int) -> bool: return r >= 2 and r <= 3), "§8g.17 (Q-27) caught at her clip's start she jerks in pieces of 2-3 frames: %s" % [held])
+	else:
+		check(held.any(func(r: int) -> bool: return r >= 10), "ДЕФЕКТ Q-27 (till the marker `%s`): caught at her clip's start she stands still: pieces %s" % [Q27_FIX, held])
 	await finish()
 	return true
 

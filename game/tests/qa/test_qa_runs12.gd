@@ -72,7 +72,8 @@ func test_each_creep_its_own_run_the_crowd_out_of_step() -> bool:
 		check(pace >= 0.9 - 0.001 and pace <= 1.1 + 0.001, "§8g.22 creep %d: its clip's pace within 10 %%: %.3f" % [k, pace])
 		check(phase >= 0.0 and phase < 1.0, "§8g.22 creep %d: its phase 0-1: %.3f" % [k, phase])
 		var anim := _anim_of(look)
-		if anim != null and String(anim.current_animation) == String(look.get(&"run_animation")):
+		# The clip it plays is its run's own (the old sprint only for that run).
+		if anim != null and String(anim.current_animation).get_file() == run:
 			played += 1
 	check(names.size() >= 3, "§8g.22 the crowd runs differently: %d runs of %d creeps: %s" % [names.size(), CROWD, names.keys()])
 	check(paces.size() >= CROWD / 2 and phases.size() >= CROWD / 2, "§8g.22 out of step: %d paces, %d phases among %d" % [paces.size(), phases.size(), CROWD])
