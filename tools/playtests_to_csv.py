@@ -111,6 +111,13 @@ def tier_columns(tier: dict, death: dict) -> dict:
     row["fists_at_boss_damage"] = fists.get("damage", "")
     row["fists_at_boss_tempo"] = fists.get("tempo", "")
     row["fists_at_boss_product"] = fists.get("product", "")
+    # Rules 8zh.6 (task 14): the tier's kills, all and by role, the room of the
+    # first brute, what «Нанорем» gave back.
+    row["kills_total"] = tier.get("kills_total", 0)
+    row["kills_by_role"] = by_role(tier.get("kills_by_role") or {})
+    row["first_brute_room"] = tier.get("first_brute_room", 0)
+    row["first_brute_sec"] = tier.get("first_brute_sec", -1)
+    row["nanorem_healed"] = tier.get("nanorem_healed", 0)
     # Rules 8c.17 (task 10): what broke the brutes' armour, and the elites' shields.
     guards = tier.get("guards") or {}
     armor = guards.get("armor") or {}
@@ -118,6 +125,11 @@ def tier_columns(tier: dict, death: dict) -> dict:
     row["armor_broken_by_hazard"] = armor.get("hazard", 0)
     row["shields_broken"] = sum((guards.get("shield") or {}).values())
     return row
+
+
+def by_role(kills: dict) -> str:
+    """The kills by role as one cell: "creep:40 brute:3" (most first)."""
+    return " ".join(f"{role}:{count}" for role, count in sorted(kills.items(), key=lambda item: (-item[1], item[0])))
 
 
 def default_folder() -> Path:
@@ -209,7 +221,11 @@ def main() -> int:
             row.update({"level": room.get("level", ""), "room": room.get("room", ""), "template": room.get("template", ""),
                         "finished": room.get("finished", ""), "died_here": room.get("died_here", ""),
                         "tier_type": room.get("tier_type", ""), "path": room.get("path", ""),
-                        "place_path": room.get("place_path", ""), "misfire_share": room.get("misfire_share", -1)})
+                        "place_path": room.get("place_path", ""), "misfire_share": room.get("misfire_share", -1),
+                        # Rules 8zh.6 (task 14): health in and out, kills by role, «Нанорем».
+                        "hp_enter": room.get("hp_enter", ""), "hp_exit": room.get("hp_exit", ""),
+                        "kills_by_role": by_role(room.get("kills_by_role") or {}),
+                        "nanorem_healed": room.get("nanorem_healed", 0)})
             brute = room.get("brute") or {}
             row.update(numbers(room, (room.get("drum") or {}).get("by_module") or {}, brute.get("hits_by") or {}, brute.get("damage_by") or {}))
             br = room.get("breaks") or {}

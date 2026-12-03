@@ -19,6 +19,8 @@ var rests_taken: int = 0
 var tier: TierPlan
 var path: StringName = &""
 var tier_used: Dictionary = {}
+## Rules §8ж.5-6 (task 14): the health «Нанорем» gave back this run.
+var nanorem_healed: float = 0.0
 ## Task 13 (§8д.4, R-68): the assemblies the run's rooms were set with so far.
 var assembly_picks: AssemblyPicks = AssemblyPicks.new()
 ## The run's rewards that last (rules §8а.9): the fists' bonus and the cut of the

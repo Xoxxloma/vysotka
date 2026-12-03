@@ -330,6 +330,53 @@ func test_the_record_of_a_tier() -> bool:
 
 ## Rules §8а.14а (the critic): what was bought before the climb, and the scrap
 ## there was, apart from the elites' modules.
+## Rules §8ж.6 (task 14): every room the hero's health as he came in and as he
+## left (the room in progress: now), its kills by role; the tier its kills, all
+## and by role, the room of the first brute and when; what «Нанорем» gave back,
+## in the room and in the tier.
+func test_the_record_of_task_14() -> bool:
+	await _build()
+	var health := _player.health
+	await _enter(TierPlan.SKIRMISH, TierPlan.FLATS)
+	var skirmish_room := _director.run.room
+	await _clear()
+	_director.run.upgrades[Upgrades.NANOREM] = 1
+	var low := health.max_hp * 0.3 - 1000.0
+	health.hp = low
+	await _enter(TierPlan.FIGHT, TierPlan.FLATS)
+	var fight_room := _director.run.room
+	await _clear()
+	await physics_frames(Engine.physics_ticks_per_second)
+	var record := _log.snapshot()
+	var rooms: Array = record["rooms"]
+	# The last record of its number: the run begins in room 1, which may be the skirmish entered again.
+	var skirmish: Dictionary = rooms.filter(func(room: Dictionary) -> bool: return room["tier_room"] == skirmish_room)[-1]
+	var fight: Dictionary = rooms[-1]
+	check_eq(fight["tier_room"], fight_room, "control: the fight is the room in progress")
+	check_near(skirmish["hp_enter"], health.max_hp, "§8ж.6 the skirmish: the health as he came in")
+	check_near(skirmish["hp_exit"], low, "and as he left")
+	check_near(skirmish["hp_max"], health.max_hp, "and its most")
+	check_near(skirmish["nanorem_healed"], 0.0, "«Нанорем» not taken there: nothing")
+	check_near(fight["hp_enter"], low, "the fight: as he came in")
+	check(float(fight["hp_exit"]) > low + 0.5, "the room in progress: the health now, «Нанорем» at work: %.2f" % float(fight["hp_exit"]))
+	check_near(fight["nanorem_healed"], float(fight["hp_exit"]) - low, "§8ж.6 what «Нанорем» gave back in the room", 0.02)
+	check_eq(skirmish["kills_by_role"], {"creep": 14, "shooter": 1}, "§8ж.6 the skirmish's kills by role (§8ж.1: 8, 6 + a shooter)")
+	check_eq(fight["kills_by_role"], {"creep": 20, "shooter": 2, "brute": 1}, "the fight's (8, 6 + 2 shooters, 6 + a brute)")
+	var tier: Dictionary = record["tier"]
+	check_eq(tier["kills_total"], 38, "§8ж.6 the tier's kills, all")
+	check_eq(tier["kills_by_role"], {"creep": 34, "shooter": 3, "brute": 1}, "and by role")
+	check_eq(tier["first_brute_room"], fight_room, "§8ж.6 the first brute's room")
+	check(float(tier["first_brute_sec"]) >= 0.0, "and when it came")
+	check_near(tier["nanorem_healed"], fight["nanorem_healed"], "«Нанорем» in the tier", 0.02)
+	var short := PlaytestExport.summary(record)
+	var last: Dictionary = (short["rooms"] as Array)[-1]
+	check(last.has("hp_enter") and last.has("hp_exit") and last.has("kills_by_role") and last.has("nanorem_healed"), "the playtest record's rooms carry them")
+	check_eq((short["tier"] as Dictionary).get("first_brute_room"), fight_room, "and its tier")
+	check_eq((short["tier"] as Dictionary).get("kills_total"), 38, "its kills")
+	_director.run.upgrades.erase(Upgrades.NANOREM)
+	return true
+
+
 func test_the_purchase_before_the_climb_is_kept_apart() -> bool:
 	await _build(50)
 	check_eq(_director.state, RunDirector.State.PREPARE, "control: the screen before the climb")
@@ -560,7 +607,8 @@ func test_the_csv_tool_has_the_tier_s_columns() -> bool:
 		DirAccess.remove_absolute(folder.path_join(file))
 	var record := {
 		"run": {"seed": 1, "death": {"tier_room": 4, "tier_type": "fight", "wave": 2}},
-		"rooms": [{"level": 1, "room": 4, "tier_type": "fight", "path": "vent", "place_path": "stairs", "misfire_share": 0.25}],
+		"rooms": [{"level": 1, "room": 4, "tier_type": "fight", "path": "vent", "place_path": "stairs", "misfire_share": 0.25,
+			"hp_enter": 90.0, "hp_exit": 41.0, "kills_by_role": {"creep": 20, "brute": 1}, "nanorem_healed": 4.5}],
 		"totals": {},
 		"tier": {
 			"time_sec": 300.0, "forks_taken": "vent>flats", "rewards": {"offered": 2, "taken": 2, "scrap_paid": 10},
@@ -577,6 +625,7 @@ func test_the_csv_tool_has_the_tier_s_columns() -> bool:
 			"choices": {"upgrades": 2, "augments": 1, "screen_sec_mean": 6.5, "detail": "upgrade:karepin@3; augment:lunge@4>2"},
 			"fists_at_boss": {"damage": 1.3, "tempo": 1.2, "product": 1.56},
 			"guards": {"armor": {"shot": 3, "hazard": 2}, "shield": {"behind": 1, "knocked": 1}},
+			"kills_total": 43, "kills_by_role": {"brute": 3, "creep": 40}, "first_brute_room": 2, "first_brute_sec": 61.5, "nanorem_healed": 12.0,
 		},
 	}
 	var file := FileAccess.open(folder.path_join("playtest_test.json"), FileAccess.WRITE)
@@ -594,6 +643,7 @@ func test_the_csv_tool_has_the_tier_s_columns() -> bool:
 			"boss_window_hits", "boss_hastened", "boss_attempt", "boss_won_on_attempt",
 			"upgrades_taken", "augments_taken", "choice_screen_sec_mean", "choices_detail", "forks_changes",
 			"fists_at_boss_damage", "fists_at_boss_tempo", "fists_at_boss_product",
+			"kills_total", "kills_by_role", "first_brute_room", "first_brute_sec", "nanorem_healed",
 			"armor_broken_by_shot", "armor_broken_by_hazard", "shields_broken"]:
 		check(_header(runs).has(column), "the runs' table: %s" % column)
 	# The row's last three (a quoted field before them may hold a ";").
@@ -604,8 +654,9 @@ func test_the_csv_tool_has_the_tier_s_columns() -> bool:
 	check(runs.contains("vent>flats") and runs.contains("arson@2<wave+1"), "with the values")
 	check(runs.contains("boil:12.0 knife:5.0") and runs.contains("cook:300.0"), "the boss's with theirs")
 	check(runs.contains("upgrade:karepin@3; augment:lunge@4>2") and runs.contains("flats:fight>elite") and runs.contains("1.56"), "§8б.24 the choices', the forks' and the fists' values")
-	for column: String in ["tier_type", "path", "place_path", "misfire_share"]:
+	for column: String in ["tier_type", "path", "place_path", "misfire_share", "hp_enter", "hp_exit", "kills_by_role", "nanorem_healed"]:
 		check(_header(rooms).has(column), "the rooms' table: %s" % column)
+	check(runs.contains("creep:40 brute:3") and rooms.contains("creep:20 brute:1"), "§8ж.6 the kills by role in one cell, most first")
 	return true
 
 

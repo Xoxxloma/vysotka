@@ -24,7 +24,9 @@
 ##   totals: the same numbers as a room, summed over the rooms (no template).
 ##   Task 6 (rules §8а), a run of the tier: each room also its tier_type,
 ##   path (the player's), place_path (where its place came from, R-36),
-##   tier_room; the death its tier_room, tier_type, wave; and
+##   tier_room (task 14, rules §8ж.6: and hp_enter, hp_exit, kills_by_role
+##   {role or "elite_<role>" or "phantom": n}, nanorem_healed); the death its
+##   tier_room, tier_type, wave; and
 ##   tier: time_sec, forks [{room, offered [paths], taken}], forks_taken ("a>b>c"),
 ##     rewards {offered, taken, left, by_kind {kind: taken}, scrap_paid, items [...]},
 ##     scrap_run, scrap_meta, modules (rules §8а.11 after the author's review;
@@ -40,6 +42,8 @@
 ##     [{kind, room, type, offered, taken, chamber, replaced, screen_sec}]},
 ##     fists_at_boss {damage, tempo, product} (the upgrades' factors at her door),
 ##     guards {armor {shot, hazard}, shield {shot, behind, knocked}} (task 10, rules §8в.17),
+##     kills_total, kills_by_role, first_brute_room (0: none), first_brute_sec
+##     (-1), nanorem_healed (task 14, rules §8ж.6),
 ##     forks [... change ("+1 skirmish", "fight>elite": what the path did, §8б.18)],
 ##     boss {fight_sec (-1: not won), fight_sec_so_far,
 ##     damage_by_persona {cook, cleaner, concierge}, hits_by_persona {same},
@@ -205,6 +209,12 @@ static func tier_summary(tier: Dictionary) -> Dictionary:
 		"fists_at_boss": tier.get("fists_at_boss", {}),
 		# Rules §8в.17 (task 10): the guards broken, by guard and cause.
 		"guards": tier.get("guards", {}),
+		# Rules §8ж.6 (task 14): the kills of the tier, the first brute's room, the heal of «Нанорем».
+		"kills_total": int(tier.get("kills_total", 0)),
+		"kills_by_role": (tier.get("kills_by_role", {}) as Dictionary).duplicate(),
+		"first_brute_room": int(tier.get("first_brute_room", 0)),
+		"first_brute_sec": _round(float(tier.get("first_brute_sec", -1.0))),
+		"nanorem_healed": _round(float(tier.get("nanorem_healed", 0.0))),
 		"boss": {
 			"fight_sec": _round(float(boss.get("fight_sec", -1.0))),
 			"fight_sec_so_far": _round(float(boss.get("fight_sec_so_far", boss.get("fight_sec", -1.0)))),
@@ -360,6 +370,12 @@ static func room_summary(room: Dictionary, death: Dictionary = {}) -> Dictionary
 		"path": room.get("path", ""),
 		"place_path": room.get("place_path", ""),
 		"tier_room": room.get("tier_room", 0),
+		# Task 14 (rules §8ж.6): the hero's health as he came in and left, the kills
+		# by role, what «Нанорем» gave back here.
+		"hp_enter": _round(float(room.get("hp_enter", 0.0))),
+		"hp_exit": _round(float(room.get("hp_exit", 0.0))),
+		"kills_by_role": (room.get("kills_by_role", {}) as Dictionary).duplicate(),
+		"nanorem_healed": _round(float(room.get("nanorem_healed", 0.0))),
 	}
 
 

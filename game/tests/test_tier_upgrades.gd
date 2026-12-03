@@ -401,7 +401,7 @@ func test_the_recuperator_cuts_the_recharge_never_under_four_seconds() -> bool:
 
 
 ## Rules §8б.16: the serum - +25 to the most and a heal of 25; «Без тормозов» -
-## psychosis +15 at once, as it is; «Нанорем» - 5 kills in 3 s, a heal of 10.
+## psychosis +15 at once, as it is («Нанорем»: its own test, §8ж.5).
 func test_the_upgrades_that_act_at_once_and_in_a_fight() -> bool:
 	await _build()
 	_director.run.fighting_cleared = 1
@@ -420,21 +420,53 @@ func test_the_upgrades_that_act_at_once_and_in_a_fight() -> bool:
 	_director.call(&"_set_state", RunDirector.State.CHOOSE)
 	check(_director.take_upgrade(Upgrades.NOBRAKES), "«Без тормозов»")
 	check_near(_drum.psychosis_accumulated() - before, 15.0, "psychosis +15 at once, its own ×1.25 not on it")
+	return true
+
+
+## Rules §8ж.5 (task 14): «Нанорем» gives back 1 health a second while the
+## hero's is under 30 % of the most, up to it and no further; nothing for 3 s
+## after a hit; taken twice - up to 50 %; kills heal nothing any more (§8б.16's
+## heal gone); what it gave the run counts (the run log's, §8ж.6).
+func test_the_nanorem_gives_back_under_its_threshold() -> bool:
+	await _build()
+	await _enter(TierPlan.FIGHT)
+	await _clear()
+	var health := _player.health
+	var most := health.max_hp
+	var second := Engine.physics_ticks_per_second
+	check_eq(Upgrades.TIMES[Upgrades.NANOREM], 2, "§8ж.5 it may be taken twice")
+	check(not Upgrades.TUNING.has(&"upgrade/nanorem_kills"), "§8ж.5 the heal for kills gone")
+	health.hp = most * 0.2
+	await physics_frames(second)
+	check_near(health.hp, most * 0.2, "not taken: nothing")
 	_director.run.upgrades[Upgrades.NANOREM] = 1
-	await _enter(TierPlan.SKIRMISH)
-	_player.health.apply_hit(HitInfo.make(50.0, HitInfo.KIND_MELEE))
-	var low := _player.health.hp
-	await _await_enemies(6)
-	var enemies := _waves.get_enemies()
-	check(enemies.size() >= 6, "control: six enemies at least, the fifth kill does not clear the room: %d" % enemies.size())
-	for index in mini(4, enemies.size()):
-		(enemies[index].get_node(^"Health") as Health).apply_hit(HitInfo.make(999.0, HitInfo.KIND_MELEE))
-	await physics_frames(2)
-	check_near(_player.health.hp, low, "four kills: nothing yet")
-	if enemies.size() > 4:
-		(enemies[4].get_node(^"Health") as Health).apply_hit(HitInfo.make(999.0, HitInfo.KIND_MELEE))
-	await physics_frames(2)
-	check_near(_player.health.hp, low + 10.0, "the fifth in 3 s: a heal of 10")
+	var from := health.hp
+	await physics_frames(second)
+	check_near(health.hp - from, 1.0, "§8ж.5 1 health a second under 30 %", 0.05)
+	health.hp = most * 0.3 - 0.5
+	await physics_frames(second)
+	check_near(health.hp, most * 0.3, "up to 30 % and no further")
+	health.hp = most * 0.5
+	await physics_frames(roundi(second * 0.5))
+	check_near(health.hp, most * 0.5, "over 30 %: nothing")
+	health.hp = most * 0.1 + 1.0
+	var hit := HitInfo.make(1.0, HitInfo.KIND_MELEE)
+	health.apply_hit(hit)
+	# The stub hero: what Player._on_damaged tells of a hit that landed.
+	Events.player_hit.emit(hit)
+	var hit_at := health.hp
+	check_near(hit_at, most * 0.1, "control: the hit took 1")
+	await physics_frames(roundi(second * 2.8))
+	check_near(health.hp, hit_at, "§8ж.5 a hit: 3 s of nothing")
+	await physics_frames(second)
+	check(health.hp > hit_at + 0.5, "then it gives back again: %.2f" % (health.hp - hit_at))
+	_director.run.upgrades[Upgrades.NANOREM] = 2
+	health.hp = most * 0.5 - 2.0
+	await physics_frames(second * 3)
+	check_near(health.hp, most * 0.5, "§8ж.5 taken twice: up to 50 %")
+	check(_director.run.nanorem_healed > 3.0, "§8ж.6 what it gave counted: %.2f" % _director.run.nanorem_healed)
+	health.hp = most * 0.2
+	_director.run.upgrades.erase(Upgrades.NANOREM)
 	return true
 
 

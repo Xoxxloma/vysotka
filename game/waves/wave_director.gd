@@ -17,6 +17,9 @@ extends Node
 signal wave_started(index: int, total: int)
 ## Last wave is dead and the clear beat has passed. Emitted once per start().
 signal cleared
+## An enemy of a wave (an extra too) is in the room, coming in (task 14: the run
+## log's first brute, rules §8ж.6).
+signal enemy_spawned(enemy: Node3D)
 
 enum State { IDLE, FIGHTING, CLEAR_BEAT, CLEARED, TARGET_DEAD }
 
@@ -628,6 +631,7 @@ func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool, way: Dictionary 
 	else:
 		push_warning("WaveDirector: %s has no spawn_in(duration)" % enemy.name)
 	_track(enemy)
+	enemy_spawned.emit(enemy)
 	return enemy
 
 

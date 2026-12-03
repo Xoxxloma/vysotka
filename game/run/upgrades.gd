@@ -2,7 +2,8 @@
 ## choice of three after every second cleared fighting room. Each is laid as
 ## modifiers of the knobs (Tuning.add_modifier, source SOURCE), all of them anew
 ## from what the run has taken (apply); the run director does the rest - the
-## serum's heal, the psychosis of «Без тормозов», the recuperator, the nanorem.
+## serum's heal, the psychosis of «Без тормозов», the recuperator, the nanorem
+## (its heal under a threshold, rules §8ж.5).
 ## Names and lines: docs/catalog.md («Улучшения»); numbers: knobs upgrade/*.
 ##
 ## The caps (§8б.15): the fists' damage from upgrades not over reward/punch_max;
@@ -38,7 +39,7 @@ const NOT_OFFERED: Array[StringName] = [WINDUP]
 ## How many times a run may take each (the column «Раз»); 0: no limit.
 const TIMES: Dictionary[StringName, int] = {
 	SERUM: 0, KAREPIN: 2, SERVO: 1, SYNAPSE: 2, REFLEX: 2, THRUST: 2, TUPOLIN: 1, WINDUP: 1,
-	HYDRAULICS: 1, TSIATIM: 2, RECUPERATOR: 1, DAMPER: 2, NANOREM: 1, N7: 2, NOBRAKES: 1,
+	HYDRAULICS: 1, TSIATIM: 2, RECUPERATOR: 1, DAMPER: 2, NANOREM: 2, N7: 2, NOBRAKES: 1,
 }
 const TITLES: Dictionary[StringName, String] = {
 	SERUM: "Сыворотка Неверова",
@@ -80,9 +81,14 @@ const TUNING: Dictionary[StringName, float] = {
 	## (the fists' charge strengthened, rules §8в.5; the loop's is game-developer2's).
 	&"upgrade/recuperator": 0.3,
 	&"upgrade/damper": 0.85,
-	&"upgrade/nanorem_kills": 5.0,
-	&"upgrade/nanorem_sec": 3.0,
-	&"upgrade/nanorem_heal": 10.0,
+	## Rules §8ж.5 (task 14): «Нанорем» gives back this much health a second ...
+	&"upgrade/nanorem_rate": 1.0,
+	## ... while the health is under this share of the most, up to it (taken
+	## twice: the second share) ...
+	&"upgrade/nanorem_below": 0.3,
+	&"upgrade/nanorem_below_2": 0.5,
+	## ... and not for this long after a hit.
+	&"upgrade/nanorem_pause": 3.0,
 	## psychosis/gain_scale times this.
 	&"upgrade/n7": 0.75,
 	&"upgrade/nobrakes_damage": 1.35,
@@ -139,7 +145,10 @@ static func line(id: StringName) -> String:
 		DAMPER:
 			return "входящий урон −%d%%" % roundi((1.0 - tuned(&"upgrade/damper")) * 100.0)
 		NANOREM:
-			return "после убийства толпы (%d+ врагов за %d с) — лечение на %d" % [roundi(tuned(&"upgrade/nanorem_kills")), roundi(tuned(&"upgrade/nanorem_sec")), roundi(tuned(&"upgrade/nanorem_heal"))]
+			return "восстанавливает %s здоровья в секунду, пока здоровье ниже %d%%; после удара — пауза %s с; второй раз поднимает порог до %d%%" % [
+				_metres(tuned(&"upgrade/nanorem_rate")), roundi(tuned(&"upgrade/nanorem_below") * 100.0),
+				_metres(tuned(&"upgrade/nanorem_pause")), roundi(tuned(&"upgrade/nanorem_below_2") * 100.0),
+			]
 		N7:
 			return "психоз растёт на %d%% медленнее" % roundi((1.0 - tuned(&"upgrade/n7")) * 100.0)
 		NOBRAKES:
@@ -240,6 +249,15 @@ static func drum_factor(times: int) -> float:
 ## The drum's recharge before the upgrades, s.
 static func drum_base() -> float:
 	return Tuning.base(DRUM_KEY, DrumController.TUNING[DRUM_KEY])
+
+
+## «Нанорем» taken `times` (rules §8ж.5): the share of the most health it gives
+## back up to - upgrade/nanorem_below, the second time upgrade/nanorem_below_2;
+## 0 not taken.
+static func nanorem_threshold(times: int) -> float:
+	if times <= 0:
+		return 0.0
+	return tuned(&"upgrade/nanorem_below_2") if times >= 2 else tuned(&"upgrade/nanorem_below")
 
 
 ## The fists from the upgrades of `taken` (§8б.24, at the door of the boss):

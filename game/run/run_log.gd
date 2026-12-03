@@ -256,6 +256,9 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	_waves = waves
 	_effects = effects
 	_metrics.attach(player)
+	# Rules §8ж.6 (task 14): the first brute of the tier, as the waves bring it.
+	if waves != null and waves.has_signal(&"enemy_spawned") and not waves.is_connected(&"enemy_spawned", _on_enemy_spawned):
+		waves.connect(&"enemy_spawned", _on_enemy_spawned)
 	# Rules §8в.17: a swing of the fists that hit anyone (a strike out of a dash too).
 	var fists := player.get_node_or_null(FISTS_PATH) as Fists if player != null else null
 	if fists != null and not fists.swing_resolved.is_connected(_on_swing_resolved):
@@ -349,7 +352,14 @@ func file_path() -> String:
 ##     and the playtest numbers of task 2, stage A (D-039, FightMetrics):
 ##     kills_by_method, actions, switches, punch_only_longest_sec, grab_fates,
 ##     shield_rivets, hits_together, hits_together_max, healers, brutes,
-##     shooters, flow}]
+##     shooters, flow;
+##     and of task 14 (rules §8ж.6): hp_enter, hp_exit (the hero's health as he
+##     came in and as he left; in the room in progress, now), hp_max,
+##     kills_by_role {creep, shooter, brute, support, kamikaze, jumper, boss,
+##     elite_<role>, phantom}, nanorem_healed (what «Нанорем» gave back here)}]
+##   tier (task 6, rules §8а): time_sec, forks, rewards, ... and of task 14
+##     (§8ж.6): kills_total, kills_by_role, first_brute_room (0: none yet),
+##     first_brute_sec (-1), nanorem_healed
 ##   events: [{type, time_sec, wall_time, level, room, ...}] with type "door"
 ##     (choice, hp, psychosis), "module_dropped" (module, number_on_level),
 ##     "module" (module, action: install / scrap / leave / limit, chamber,
@@ -396,6 +406,8 @@ func tier_snapshot() -> Dictionary:
 	var run: Variant = _director.get(&"run") if is_instance_valid(_director) else null
 	tier["scrap_run"] = int(run.get(&"scrap")) if run != null else 0
 	tier["scrap_meta"] = MetaStore.scrap()
+	# Rules §8ж.6 (task 14): what «Нанорем» gave back in the tier.
+	tier["nanorem_healed"] = _round(_nanorem_total())
 	# Rules §8б.24: the active and the passive chambers of the drum, as the tier ends.
 	tier["chambers"] = _chambers_now()
 	var boss: Dictionary = tier["boss"]
@@ -618,6 +630,12 @@ func _on_room_started(info: Dictionary) -> void:
 		"cursed_shots": 0,
 		"phantoms_killed": 0,
 		"breakdowns": 0,
+		# Rules §8ж.6 (task 14): the hero's health as he came in and its most, the
+		# kills by role, what «Нанорем» had given back in the run by then.
+		"hp_enter": _hp(),
+		"hp_max": _round(_health.max_hp) if is_instance_valid(_health) else 0.0,
+		"kills_by_role": {},
+		"nanorem_from": _nanorem_total(),
 	}
 	_entered_by = &""
 	_write()
@@ -706,6 +724,13 @@ func _room_record(finished: bool) -> Dictionary:
 		"cursed_shots": int(_room.get("cursed_shots", 0)),
 		"phantoms_killed": int(_room.get("phantoms_killed", 0)),
 		"breakdowns": int(_room.get("breakdowns", 0)),
+		# Rules §8ж.6: the health as he came in and as he left (now, in the room
+		# in progress), the kills by role, what «Нанорем» gave back in the room.
+		"hp_enter": _room.get("hp_enter", 0.0),
+		"hp_exit": _hp(),
+		"hp_max": _room.get("hp_max", 0.0),
+		"kills_by_role": (_room.get("kills_by_role", {}) as Dictionary).duplicate(),
+		"nanorem_healed": _round(_nanorem_total() - float(_room.get("nanorem_from", 0.0))),
 	}.merged(_metrics.room_record())
 
 
@@ -839,6 +864,14 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 		return
 	var source := _source(hit)
 	_room["kills"][source] += 1
+	# Rules §8ж.6 (task 14): the kills by role, the room's and the tier's.
+	var role := _role_of(enemy)
+	var by_role: Dictionary = _room.get_or_add("kills_by_role", {})
+	by_role[role] = int(by_role.get(role, 0)) + 1
+	if not _tier.is_empty():
+		_tier["kills_total"] = int(_tier.get("kills_total", 0)) + 1
+		var tier_roles: Dictionary = _tier.get_or_add("kills_by_role", {})
+		tier_roles[role] = int(tier_roles.get(role, 0)) + 1
 	if is_instance_valid(enemy) and Phantom.is_phantom(enemy):
 		# Rules §8в.17: a phantom of psychosis killed.
 		_room["phantoms_killed"] = int(_room.get("phantoms_killed", 0)) + 1
@@ -852,6 +885,46 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 	elif hit.kind == HitInfo.KIND_MELEE and _raging():
 		_room["kills_under_rage"] += 1
 		_credit_kill(_last_shot_of.get(RAGE, -1))
+
+
+## How a kill is filed by role (rules §8ж.6): its role (creep, shooter, brute,
+## support, kamikaze, jumper, boss), "elite_<role>" for an elite, "phantom" for a
+## phantom of psychosis, "other" for one with none.
+static func _role_of(enemy: Node3D) -> String:
+	if not is_instance_valid(enemy):
+		return "other"
+	if Phantom.is_phantom(enemy):
+		return "phantom"
+	var role: Variant = enemy.get(&"role")
+	var name := String(role) if role is StringName or role is String else ""
+	if name.is_empty():
+		return "other"
+	var elite: Variant = enemy.get(&"is_elite")
+	return "elite_" + name if elite is bool and elite else name
+
+
+## Rules §8ж.6 (task 14): the first brute of the tier - the room it came into, when.
+func _on_enemy_spawned(enemy: Node3D) -> void:
+	if _tier.is_empty() or _room.is_empty() or _finished or not is_instance_valid(enemy):
+		return
+	if int(_tier.get("first_brute_room", 0)) > 0 or Phantom.is_phantom(enemy) or enemy.get(&"role") != &"brute":
+		return
+	_tier["first_brute_room"] = _room_number
+	_tier["first_brute_sec"] = _round(_clock)
+
+
+## The hero's health now (0 with no hero).
+func _hp() -> float:
+	return _round(_health.hp) if is_instance_valid(_health) else 0.0
+
+
+## What «Нанорем» has given back in the run so far (RunState.nanorem_healed, §8ж.5).
+func _nanorem_total() -> float:
+	var run: Variant = _director.get(&"run") if is_instance_valid(_director) else null
+	if not (run is Object):
+		return 0.0
+	var healed: Variant = (run as Object).get(&"nanorem_healed")
+	return float(healed) if healed is float else 0.0
 
 
 func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
@@ -1281,6 +1354,13 @@ func _new_tier() -> Dictionary:
 		"loop": {"swings_hit": 0, "shots": 0, "cursed_shots": 0, "cursed_skips": 0, "phantoms_killed": 0, "breakdowns": 0},
 		"psychosis_curve": [],
 		"hp_exit": -1.0,
+		# Rules §8ж.6 (task 14): the kills of the tier, all and by role (as the
+		# rooms' kills_by_role); the room of the first brute and when it came
+		# (0 and -1 till one does); «Нанорем»'s heal is added as it is written.
+		"kills_total": 0,
+		"kills_by_role": {},
+		"first_brute_room": 0,
+		"first_brute_sec": -1.0,
 		"boss": {
 			"fight_sec": -1.0, "damage_by_persona": {}, "hits_by_persona": {}, "switches": 0, "first_persona": "",
 			# Rules §7а.11 (task 7): the phases' seconds, her damage by turn, the

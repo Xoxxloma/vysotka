@@ -203,8 +203,8 @@ var _augment_offer: Array[StringName] = []
 var _augments_drawn: int = 0
 var _upgrades_drawn: int = 0
 var _bonus_upgrades: int = 0
-## «Нанорем»: the fight's seconds of the kills not yet counted out.
-var _kill_times: Array[float] = []
+## «Нанорем» (rules §8ж.5): seconds of its pause after a hit still to go.
+var _nanorem_pause: float = 0.0
 ## Rules §8б.19: what each way out of the fork open now does (TierPlan.plan_fork).
 var _fork_edits: Dictionary = {}
 var _fists: Fists
@@ -221,6 +221,7 @@ func _ready() -> void:
 	Events.player_died.connect(_on_player_died)
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.boss_fell.connect(_on_boss_fell)
+	Events.player_hit.connect(_on_player_hit)
 
 
 func _exit_tree() -> void:
@@ -235,6 +236,7 @@ func _physics_process(delta: float) -> void:
 	if state == State.FIGHT:
 		elapsed += delta
 	_update_drum()
+	_tick_nanorem(delta)
 
 
 ## `enemy_scenes` maps enemy roles to scenes; a role it does not name gets its DEFAULT_SCENES one.
@@ -882,7 +884,6 @@ func _start_tier_room() -> void:
 	_drop_augments()
 	_upgrades_drawn = 0
 	_bonus_upgrades = 0
-	_kill_times.clear()
 	var slot: Dictionary = run.tier.rooms[run.room - 1]
 	var type: StringName = slot["type"]
 	var rng := run.rng(STREAM_TIER)
@@ -1378,18 +1379,29 @@ func _on_swing_resolved(hits: int, _kills: int) -> void:
 		_drum.call(&"cut_cooldown", Upgrades.tuned(&"upgrade/recuperator"), TierRewards.tuned(&"reward/drum_cooldown_min"))
 
 
-## «Нанорем» (§8б.16): upgrade/nanorem_kills kills within upgrade/nanorem_sec
-## of the fight - heal upgrade/nanorem_heal, and the count begins again.
-func _count_kill_for_nanorem() -> void:
-	if int(run.upgrades.get(Upgrades.NANOREM, 0)) <= 0:
+## «Нанорем» (rules §8ж.5, task 14; the heal for kills of §8б.16 is gone): taken,
+## it gives back upgrade/nanorem_rate health a second while the hero's is under
+## its threshold of the most (Upgrades.nanorem_threshold: 30 %, taken twice 50 %),
+## up to it and no further; upgrade/nanorem_pause after a hit it waits. In any
+## room of the run, never for the dead; what it gave goes to run.nanorem_healed.
+func _tick_nanorem(delta: float) -> void:
+	_nanorem_pause = maxf(_nanorem_pause - delta, 0.0)
+	if run == null or _nanorem_pause > 0.0:
 		return
-	_kill_times.append(elapsed)
-	var window := Upgrades.tuned(&"upgrade/nanorem_sec")
-	while not _kill_times.is_empty() and elapsed - _kill_times[0] > window + 0.0001:
-		_kill_times.pop_front()
-	if _kill_times.size() >= maxi(roundi(Upgrades.tuned(&"upgrade/nanorem_kills")), 1):
-		_kill_times.clear()
-		_heal(Upgrades.tuned(&"upgrade/nanorem_heal"))
+	var threshold := Upgrades.nanorem_threshold(int(run.upgrades.get(Upgrades.NANOREM, 0)))
+	var health := _player_health()
+	if threshold <= 0.0 or health == null or health.is_dead():
+		return
+	var cap := health.max_hp * threshold
+	if health.hp >= cap:
+		return
+	var before := health.hp
+	health.heal(minf(Upgrades.tuned(&"upgrade/nanorem_rate") * delta, cap - health.hp))
+	run.nanorem_healed += health.hp - before
+
+
+func _on_player_hit(_hit: HitInfo) -> void:
+	_nanorem_pause = Upgrades.tuned(&"upgrade/nanorem_pause")
 
 
 ## Elites of the tier not killed yet: alive in the room, and one in every elite room ahead.
@@ -1442,7 +1454,6 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 	if state != State.FIGHT or run == null:
 		return
 	run.kills += 1
-	_count_kill_for_nanorem()
 	if rewards_on() and is_instance_valid(enemy) and enemy.get(&"is_elite") is bool and enemy.get(&"is_elite"):
 		# Rules §8б.7, §8б.10: the first elites of the tier give an augmentation,
 		# the ones after them an upgrade when the room is cleared.
