@@ -1,0 +1,16 @@
+{
+  "id": "01a23e28-f721-72c7-b6b9-094667e41cbd",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An old school chalkboard on a wooden easel stand from the basement hideout of a Soviet megablock in the year 2091: dark green slate covered with faded chalk diagrams, arrows and a hand-drawn floor plan of a building, a crack across one corner, a tray with chalk stubs and a rag, a clamp-on lamp with a dim amber bulb on top. Any glowing lights and screens are dim amber only; no red color, no blue or teal color. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796339202196,
+  "started_at": 1796339202212,
+  "finished_at": 1796339227352,
+  "expires_at": 1796598427352,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23e28-f721-72c7-b6b9-094667e41cbd_0.png?Expires=1796598427&Signature=Axq8Q0kFsKF~pt-lcRxyV8Q2HSRXcny2dDRzVyv141ltgK8okioTs9py~O9UN5fCTD6JLaV2nPzlSDJtLgvdSnalfHItYaGdmadkYbeypXCSp-A~zkOZJx45t0-wDDD6MYGN-gh6E6ChNXF~eG2VpWbtYQZqbHZ2ZfM0WdpqPTnTP~VP64hNyJi5od9PpsIVXOlUWSMfQG1vCmf5siBvEtiIQiMAqVwVY7a~hasr9KNTTMVg9cQ6mVv8J~q28YBzG2KfsOTXne54WMIQNXabRQgWSLuXyzYqzMc4QW1N6710FgbMh3NRConz05oeB31zcfyKBHDuv6kzJO0PlB4-rQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

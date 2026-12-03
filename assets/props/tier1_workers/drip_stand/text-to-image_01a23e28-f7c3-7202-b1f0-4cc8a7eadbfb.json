@@ -1,0 +1,16 @@
+{
+  "id": "01a23e28-f7c3-7202-b1f0-4cc8a7eadbfb",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A homemade medical drip stand from the basement hideout of a Soviet megablock in the year 2091: a steel pole on a wheeled base, two hanging bags of pale green liquid with thin tubes, a small salvaged monitor with a dim amber display clamped to the pole with tape and wire. Any glowing lights and screens are dim amber only; no red color, no blue or teal color. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796339202222,
+  "started_at": 1796339202234,
+  "finished_at": 1796339225863,
+  "expires_at": 1796598425863,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23e28-f7c3-7202-b1f0-4cc8a7eadbfb_0.png?Expires=1796598425&Signature=ed74dfkWGcvV~tunFDDoWTRGeXZMugeFvzdvR8JsLbh3i8EHkRxVKOj8QYBHj8uh13D4P3dv4eaxz2ej7KVqi6j0s4RVnbNzNyzisWt~2XZfAVd4eUijgIZdoH7j5izmQl~vrpu64Xp6JGYZzDIa~Qdjeaayxd36xigABEXl0wwodgAIVTDh3I-i~M30~a9GEFIC46bDozpcCw~RWUiVC~5XwfZxiWkaL3vZ92OSfeO4G7R5QTlUreTJQ88iu8-ADF2w6SKQfmeZmZQLbRCovjyLh0t9LH12WaNa2UaRw15Is-90l8TKt1u2plhhnKu1kb~cXV1cnyDQR2YhdRyxfg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
