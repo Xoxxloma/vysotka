@@ -73,22 +73,13 @@ func _vent_doors() -> Array[String]:
 			continue
 		if not (look as DoorLook).is_grate():
 			wrong.append("%s (%s): a flat's iron door" % [door.kind, state])
-		# Q-28 (82a8388), from game-developer2's fix on: the duct's dark behind.
-		if not code_holds(Q28_FIX):
-			continue
+		# Q-28 (82a8388; fixed in f3cc8e0): the duct's dark behind.
 		for child in look.get_children():
 			if String(child.name).begins_with("Way_") and (child as Node3D).visible:
 				wrong.append("%s (%s): %s beyond it, not the duct's dark" % [door.kind, state, child.name])
 		if door.is_open() and not (look as DoorLook).is_dark():
 			wrong.append("%s (open): no duct's dark beyond the grate" % door.kind)
 	return wrong
-
-
-## ДЕФЕКТ Q-28 / Q-29 (game-developer2): the lines of the fixes; till each is in the
-## game's code its checks are held (the defect is known, the gate stays green).
-const Q28_FIX := "_dark.visible = door.is_open() and (_grate or not door.is_path())"
-const Q29_FIX := "@export var railings: bool = true"
-const CUT_FIX := "RIB_UNDER_CUT"
 
 
 ## 8g.20 (1c49bd8): «настоящий провал в коробе - рваный край стального листа, внутри
@@ -182,13 +173,12 @@ func test_every_way_of_a_vent_room_a_grate() -> bool:
 				templates["%s%s" % [template, " mirrored" if bool(info.get("mirrored", false)) else ""]] = true
 				var wrong := _vent_doors()
 				check(wrong.is_empty(), "§8g.20 %s, coming in: every way a grate, the duct's dark behind: %s" % [label, wrong])
-				# ДЕФЕКТ Q-29: held till game-developer2's fix (Q29_FIX).
-				if code_holds(Q29_FIX):
-					var rails := _vent_railings()
-					check(rails.is_empty(), "§8g.20 (the author, 1c49bd8) %s: no railing in the vents: %s" % [label, rails])
-					var torn := _vent_torn_edge()
-					check(torn.is_empty(), "§8g.20 (1c49bd8) %s: the shaft a torn edge of sheet, dark inside: %s" % [label, torn])
-				if code_holds(CUT_FIX) and template == &"vent_ducts":
+				# Q-29 (fixed in f3cc8e0).
+				var rails := _vent_railings()
+				check(rails.is_empty(), "§8g.20 (the author, 1c49bd8) %s: no railing in the vents: %s" % [label, rails])
+				var torn := _vent_torn_edge()
+				check(torn.is_empty(), "§8g.20 (1c49bd8) %s: the shaft a torn edge of sheet, dark inside: %s" % [label, torn])
+				if template == &"vent_ducts":
 					var tops := _duct_tops(cut_tops)
 					check(tops.is_empty(), "§8g.20 (1c49bd8) %s: the mass between the ducts solid on top, not black: %s" % [label, tops])
 			if director.state == RunDirector.State.FIGHT:
@@ -212,10 +202,7 @@ func test_every_way_of_a_vent_room_a_grate() -> bool:
 	check(rooms >= 6, "control: rooms of the vents walked: %d" % rooms)
 	check(forks >= 1, "control: a fork in the vents seen: %d" % forks)
 	print("NOTE the vents' rooms walked: %s" % [templates.keys()])
-	if code_holds(CUT_FIX):
-		check(not cut_tops.is_empty(), "control: the tops of the masses between the ducts seen: %d" % cut_tops.size())
-	if not code_holds(Q28_FIX) or not code_holds(Q29_FIX):
-		print("ДЕФЕКТ Q-28 / Q-29 held: the duct's dark behind the grates and no railing are checked from game-developer2's fixes on")
+	check(not cut_tops.is_empty(), "control: the tops of the masses between the ducts seen: %d" % cut_tops.size())
 	return true
 
 
