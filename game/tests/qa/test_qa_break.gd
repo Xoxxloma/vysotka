@@ -439,8 +439,19 @@ func test_knocked_into_a_cover_breaks_it_instead_of_a_slam() -> bool:
 func test_a_module_breaks_small_things() -> bool:
 	var small := await _room_with(5055, SMALL, {&"drum/preset": 1.0})
 	if _found(small, "small things"):
-		place_player(spot(small) + _side_of(small) * (half_of(small, _side_of(small)) + 2.0))
-		await physics_frames(2)
+		# The hero where he can stand 2 m off: with the generator's junk piles (R-75)
+		# the spot by the first small thing may be taken - the hero pushed out of it, past
+		# the module's reach. The first small thing he truly stands 2 m off.
+		for thing: Node3D in [small] + _things(SMALL):
+			var side := _side_of(thing)
+			place_player(spot(thing) + side * (half_of(thing, side) + 2.0))
+			await physics_frames(2)
+			var off := Vector2(player.global_position.x - spot(thing).x, player.global_position.z - spot(thing).z).length()
+			if off <= half_of(thing, side) + 2.1:
+				small = thing
+				break
+		var stands := Vector2(player.global_position.x - spot(small).x, player.global_position.z - spot(small).z).length()
+		check(stands <= half_of(small, _side_of(small)) + 2.1, "control: the hero 2 m off a small thing: %.2f m" % stands)
 		effects.cast(&"wave")
 		await game_seconds(0.5)
 		check(is_broken(small), "§2a the wave of the drum breaks a small thing 2 m off")

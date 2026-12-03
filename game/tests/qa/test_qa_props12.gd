@@ -24,6 +24,38 @@ static func _is_prop(kind: StringName) -> bool:
 	return not NOT_PROPS.any(func(word: String) -> bool: return text.contains(word))
 
 
+## Task 13 (§8д.1-5): the generator sets assemblies in the templates' places (their
+## footprints after the props' scale, §8д.1) and junk piles where breakables lack
+## (R-75): which ones a room gets may change with the scale. The template's own things
+## are compared as before; the assemblies by their catalogue's footprints.
+const GENERATOR := "class_name AssemblyPicks"
+const CATALOG := "res://rooms/kits/assemblies.gd"
+
+
+func _assembly_names() -> Array:
+	if not ResourceLoader.exists(CATALOG):
+		return []
+	return (load(CATALOG) as GDScript).get_script_constant_map().get("NAMES", [])
+
+
+## The obstacles of the template itself (not an assembly, not a pile of junk set by
+## need when the generator is in), in their order: [index].
+func _template_obstacles(layout: RoomLayout) -> Array[int]:
+	var out: Array[int] = []
+	var generated := code_holds(GENERATOR)
+	var names := _assembly_names()
+	for i in layout.obstacles.size():
+		var kind := String(layout.obstacle_kind(i))
+		if generated and (kind == "kit:junk" or names.has(kind.trim_prefix("kit:"))):
+			continue
+		out.append(i)
+	return out
+
+
+func _footprint(name: String) -> Rect2:
+	return (load(CATALOG) as GDScript).call(&"footprint", name)
+
+
 func _layouts(knobs: Dictionary) -> Dictionary:
 	for key: StringName in [&"props/scale", &"props/scale_furniture", &"props/scale_appliance", &"props/scale_junk"]:
 		knob(key, float(knobs.get(key, 1.0)))
@@ -48,10 +80,12 @@ func test_the_props_grow_1_3_and_nothing_else() -> bool:
 		var b: RoomLayout = grown[id]
 		check_eq(b.size, a.size, "§8g.1 %s: the room the same" % id)
 		check_eq(b.doors, a.doors, "§8g.1 %s: the doors the same" % id)
-		check_eq(b.obstacles.size(), a.obstacles.size(), "control: %s, the same obstacles" % id)
-		for i in mini(a.obstacles.size(), b.obstacles.size()):
-			var kind := a.obstacle_kind(i)
-			var ratio := b.obstacles[i].size / a.obstacles[i].size
+		var own_a := _template_obstacles(a)
+		var own_b := _template_obstacles(b)
+		check_eq(own_b.size(), own_a.size(), "control: %s, the same obstacles of the template" % id)
+		for n in mini(own_a.size(), own_b.size()):
+			var kind := a.obstacle_kind(own_a[n])
+			var ratio := b.obstacles[own_b[n]].size / a.obstacles[own_a[n]].size
 			if _is_prop(kind):
 				props += 1
 				check(absf(ratio.x - 1.3) < 0.01 and absf(ratio.y - 1.3) < 0.01, "§8g.1 %s: the prop %s grows 1.3: %s" % [id, kind, ratio])
@@ -62,6 +96,17 @@ func test_the_props_grow_1_3_and_nothing_else() -> bool:
 		var decals_b: Array = b.get(&"decals") if b.get(&"decals") != null else []
 		check_eq(decals_b, decals_a, "§8g.1 %s: the stains (decals) keep their size" % id)
 		check_eq(b.floor_patches, a.floor_patches, "§8g.1 %s: the floor's patches the same" % id)
+	if code_holds(GENERATOR):
+		# §8д.1: an assembly's sizes after the props' scale - its footprint 1.3 times.
+		for name: String in _assembly_names():
+			knob(&"props/scale", 1.0)
+			var small := _footprint(name)
+			knob(&"props/scale", 1.3)
+			var big := _footprint(name)
+			props += 1
+			var ratio := big.size / small.size
+			check(absf(ratio.x - 1.3) < 0.01 and absf(ratio.y - 1.3) < 0.01, "§8д.1 (§8g.1) the assembly %s grows 1.3: %s" % [name, ratio])
+		unknob(&"props/scale")
 	check(props >= 30, "control: props compared: %d" % props)
 	check(others >= 10, "control: walls and columns compared: %d" % others)
 	await finish()
@@ -96,6 +141,10 @@ func test_the_hero_and_the_enemies_do_not_grow() -> bool:
 func test_each_category_knob_grows_its_own_props() -> bool:
 	await start_main(12103)
 	await stage()
+	if code_holds(GENERATOR):
+		await _each_category_by_the_assemblies()
+		await finish()
+		return true
 	var all := _grown(_layouts({&"props/scale": 1.5}))
 	var seen: Dictionary = {}
 	for category: String in ["furniture", "appliance", "junk"]:
@@ -117,6 +166,35 @@ func test_each_category_knob_grows_its_own_props() -> bool:
 		check(seen.has(key), "§8g.1 %s (%s) grows with props/scale but with no category" % [key, all[key]])
 	await finish()
 	return true
+
+
+## §8g.1 with the generator (§8д.1): each assembly grows by one category's knob, and by
+## props/scale; the stove row the appliances', the dinner the furniture's, the crates
+## the junk's. The template's own props as before, by their order.
+func _each_category_by_the_assemblies() -> void:
+	var keys: Array[StringName] = [&"props/scale", &"props/scale_furniture", &"props/scale_appliance", &"props/scale_junk"]
+	var categories := {}
+	for name: String in _assembly_names():
+		for key in keys:
+			knob(key, 1.0)
+		var base := _footprint(name).size
+		knob(&"props/scale", 1.5)
+		check(_footprint(name).size.x > base.x * 1.01, "§8g.1 (§8д.1) the assembly %s grows with props/scale" % name)
+		knob(&"props/scale", 1.0)
+		var grown_by: Array[String] = []
+		for category: String in ["furniture", "appliance", "junk"]:
+			knob(StringName("props/scale_" + category), 1.5)
+			if _footprint(name).size.x > base.x * 1.01:
+				grown_by.append(category)
+			knob(StringName("props/scale_" + category), 1.0)
+		check_eq(grown_by.size(), 1, "§8g.1 the assembly %s grows by one category's knob: %s" % [name, grown_by])
+		if grown_by.size() == 1:
+			categories[name] = grown_by[0]
+	for key in keys:
+		unknob(key)
+	check_eq(categories.get("kitchen_stove_row", ""), "appliance", "§8g.1 the stoves are appliances (kitchen_stove_row)")
+	check_eq(categories.get("kitchen_dinner", ""), "furniture", "§8g.1 the tables are furniture (kitchen_dinner)")
+	check_eq(categories.get("junk_crates", ""), "junk", "§8g.1 the junk is junk (junk_crates)")
 
 
 ## {"<id>#<index>": kind} of the obstacles that grew (size over 1.01 x the base's).
@@ -253,11 +331,19 @@ func test_the_knob_acts_from_the_next_room() -> bool:
 	await physics_frames(5)
 	var layout := arena.layout
 	var props := 0
+	var names := _assembly_names() if code_holds(GENERATOR) else []
 	for i in layout.obstacles.size():
 		if not _is_prop(layout.obstacle_kind(i)):
 			continue
 		props += 1
-		check_near(layout.obstacle_scale(i), 1.6, "§8g.1 the next room's prop %s grown by the knob" % layout.obstacle_kind(i), 0.001)
+		var kind_text := String(layout.obstacle_kind(i)).trim_prefix("kit:")
+		if names.has(kind_text):
+			# An assembly: its spot its catalogue's footprint at the knob (either way round).
+			var foot := _footprint(kind_text).size
+			var size := layout.obstacles[i].size
+			check(size.is_equal_approx(foot) or size.is_equal_approx(Vector2(foot.y, foot.x)), "§8д.1 (§8g.1) the next room's assembly %s at its footprint at the knob: %s, the catalogue %s" % [kind_text, size, foot])
+		else:
+			check_near(layout.obstacle_scale(i), 1.6, "§8g.1 the next room's prop %s grown by the knob" % layout.obstacle_kind(i), 0.001)
 		# Its body where its footprint is: a point inside the footprint near its edge is solid.
 		var rect := layout.obstacles[i]
 		var inside := rect.get_center() + (rect.size * 0.5 - Vector2(0.15, 0.15)) * Vector2(1.0, 0.0)

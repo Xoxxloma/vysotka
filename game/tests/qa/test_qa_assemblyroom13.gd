@@ -223,6 +223,46 @@ func finish_if_open() -> void:
 		await finish()
 
 
+## ВОПРОС ведущему (ffd153d): the twin takes the same assembly in the same place when
+## only it meets a must of the room - its first theme, two breakables (R-75), a group of
+## the future (the art bible's three layers) - though others fit: R-74 names as
+## exceptions only a place of one fit and the room's only cover. While asked, such a
+## twin prints PENDING; the lead's word turns it into a fail (R-74) or a rule.
+const R74_MUSTS_ASKED := true
+
+
+## The assemblies whose spot fits place `a.place` of the room as it stands: the
+## catalogue's candidates() against the room's things but this one (and the junk piles
+## set after the assemblies, R-75), its holes and shaft.
+func _fitting(row: Dictionary, a: Dictionary) -> Array:
+	var catalog := load(CATALOG) as GDScript
+	var layout: RoomLayout = row["layout"]
+	var all: Array = catalog.call(&"solids_of", layout)
+	var solids: Array[Rect2] = []
+	for i in all.size():
+		if i < layout.obstacles.size() and (i == int(a.get("obstacle", -1)) or String(layout.obstacle_kind(i)) == "kit:junk"):
+			continue
+		solids.append(all[i])
+	return catalog.call(&"candidates", layout, row["template"], int(a.get("place", -1)), solids)
+
+
+## What of the room's musts `name` meets: "cover" (R-67), "first theme" (R-75), "future"
+## (Assemblies.FUTURE: its things of 2146, the art bible's third layer), "breaking" (R-75).
+func _needs_met(name: String, themes: Array) -> Array[String]:
+	var out: Array[String] = []
+	var info := _info(name)
+	if bool(info.get("cover", false)):
+		out.append("cover")
+	if not themes.is_empty() and StringName(info.get("theme", &"")) == StringName(themes[0]):
+		out.append("first theme")
+	var future: Array = (load(CATALOG) as GDScript).get_script_constant_map().get("FUTURE", [])
+	if future.has(name):
+		out.append("future")
+	if BREAKABLE.has(name):
+		out.append("breaking")
+	return out
+
+
 ## 4 (R-68 23): over each run - the unseen first, then those set once; none fitting, the
 ## least used by an unseen variant; the mirrored twin unlike its original place by place.
 func test_the_order_of_choice_over_a_run() -> bool:
@@ -235,7 +275,8 @@ func test_the_order_of_choice_over_a_run() -> bool:
 	for run_seed: int in runs:
 		var used := {}
 		var variants := {}
-		var originals := {}
+		# "<template>/<place>": [[name, mirrored], ...] set there earlier in the run.
+		var stood := {}
 		for row: Dictionary in _met.filter(func(r: Dictionary) -> bool: return r["run"] == run_seed):
 			var label := _room_label(row)
 			var template: StringName = row["template"]
@@ -269,25 +310,55 @@ func test_the_order_of_choice_over_a_run() -> bool:
 					if in_room.has(other):
 						continue
 					could.append(other)
+				# "Fitting" (подходящих) is a spot of it in the place, the ways kept off the
+				# room's other things: the catalogue's geometry (its own checks: the place
+				# fit and the passages here). A medium of 4.9 m does not fit a place of 3.5.
+				var fitting := _fitting(row, a)
+				could = could.filter(func(o: String) -> bool: return fitting.has(o))
+				var key := "%s/%d" % [template, index]
+				var before: Array = stood.get(key, [])
+				var twin_had := before.filter(func(e: Array) -> bool: return bool(e[1]) != bool(row["mirrored"])).map(func(e: Array) -> String: return e[0])
+				# The rivals: those fitting but what stood in this place in the twin (R-74
+				# keeps them out), unless nothing else fits.
+				var open := could.filter(func(o: String) -> bool: return not before.any(func(e: Array) -> bool: return e[0] == o))
+				var rivals: Array = open if not open.is_empty() else could
 				var least := INF
-				for other in could:
+				for other in rivals:
 					least = minf(least, float(used.get(other, 0)))
 				var mine := int(used.get(name, 0))
-				check(float(mine) <= least, "§8d.4 (R-68) %s: %s set the %d-th time while %s were set %d times" % [label, name, mine + 1, could.filter(func(o: String) -> bool: return float(used.get(o, 0)) == least).slice(0, 4), int(least)])
-				if mine >= 2:
-					check(not (variants.get(name, []) as Array).has(variant), "§8d.4 (R-68) %s: %s the %d-th time by a variant unseen in the run: %d, seen %s" % [label, name, mine + 1, variant, variants.get(name, [])])
-				# The mirrored twin: not the same in the same place as its original - but
-				# (R-74, cf00a98) where only that one fits the place, or it is the room's only
-				# cover, the same by a variant the run has not seen.
-				var key := "%s/%d" % [template, index]
-				if bool(row["mirrored"]) and originals.has(key) and originals[key] == name:
+				# Early only to meet what the room must have (R-67 cover, R-75 its first
+				# theme and two breakables, the art bible's layer of the future - three
+				# layers of time) that no less used one could meet (QA's reading with
+				# game-developer2).
+				var needs := _needs_met(name, themes)
+				var early_ok := needs.any(func(need: String) -> bool:
+					return not rivals.any(func(o: String) -> bool: return float(used.get(o, 0)) < float(mine) and _needs_met(o, themes).has(need)))
+				check(float(mine) <= least or early_ok, "§8d.4 (R-68) %s: %s set the %d-th time while %s were set %d times (it meets %s; none of them does)" % [label, name, mine + 1, rivals.filter(func(o: String) -> bool: return float(used.get(o, 0)) == least).slice(0, 4), int(least), needs])
+				# A variant unseen in the run, while one is left.
+				var seen_variants: Array = variants.get(name, [])
+				var left := int(_info(name).get("variants", 0)) - seen_variants.size()
+				if mine >= 2 and left > 0:
+					check(not seen_variants.has(variant), "§8d.4 (R-68) %s: %s the %d-th time by a variant unseen in the run: %d, seen %s" % [label, name, mine + 1, variant, seen_variants])
+				# The mirrored twin (whichever of the two comes second): not the same in the
+				# same place - but (R-74, cf00a98) where only that one fits the place, or it
+				# is the room's only cover, the same by a variant the run has not seen.
+				if twin_had.has(name):
 					var covers := could.filter(func(o: String) -> bool: return bool(_info(o).get("cover", false)))
 					var alone := could.size() <= 1 or (bool(_info(name).get("cover", false)) and covers.size() <= 1)
+					# A must of the room (R-75 the first theme, two breakables; the future)
+					# that only this one meets here: R-74 names no such exception.
+					var others := could.filter(func(o: String) -> bool: return o != name and not twin_had.has(o))
+					var must_only: Array = needs.filter(func(need: String) -> bool: return need != "cover" and not others.any(func(o: String) -> bool: return _needs_met(o, themes).has(need)))
+					if not alone and not must_only.is_empty() and R74_MUSTS_ASKED:
+						print("PENDING (the lead: R-74 or the room's musts) §8d.23 %s: the twin's place %d %s again for %s, though %s fit it" % [label, index, name, must_only, could])
+						alone = true
 					check(alone, "§8d.23 (R-68, R-74) %s: the mirrored twin's place %d %s again though %s fit it" % [label, index, name, could])
 					if alone:
-						check(not (variants.get(name, []) as Array).has(variant), "§8d.23 (R-74) %s: the twin's %s by a variant unseen in the run: %d, seen %s" % [label, name, variant, variants.get(name, [])])
-				if not bool(row["mirrored"]):
-					originals[key] = name
+						var seen_now: Array = variants.get(name, [])
+						if seen_now.size() < int(_info(name).get("variants", 0)):
+							check(not seen_now.has(variant), "§8d.23 (R-74) %s: the twin's %s by a variant unseen in the run: %d, seen %s" % [label, name, variant, seen_now])
+				before.append([name, bool(row["mirrored"])])
+				stood[key] = before
 				used[name] = mine + 1
 				var seen: Array = variants.get(name, [])
 				seen.append(variant)

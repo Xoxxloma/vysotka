@@ -410,6 +410,73 @@ func test_no_teal_blue_or_red_on_any_assembly() -> bool:
 	return true
 
 
+## The brightness of what `node` draws: the mean, over its meshes' surfaces, of the
+## albedo times its picture's mean (a gradient or an unreadable picture: the albedo).
+static func _drawn_brightness(node: Node) -> float:
+	var sum := 0.0
+	var count := 0
+	var meshes: Array[Node] = node.find_children("*", "MeshInstance3D", true, false)
+	if node is MeshInstance3D:
+		meshes.append(node)
+	for m: Node in meshes:
+		var mesh := m as MeshInstance3D
+		if mesh.mesh == null or not mesh.is_visible_in_tree():
+			continue
+		for i in mesh.mesh.get_surface_count():
+			var material := mesh.get_active_material(i) as BaseMaterial3D
+			if material == null:
+				continue
+			var colour := material.albedo_color
+			if material.albedo_texture != null:
+				var mean := COLORS.texture_mean(material.albedo_texture)
+				if mean.a >= 0.0:
+					colour = colour * mean
+			sum += Palette.luminance(colour)
+			count += 1
+	return sum / float(count) if count > 0 else -1.0
+
+
+## §8е.8 (the author, 9f1e2e5): the white props under the lamps too bright - the stoves
+## and the fridge of kitchen_stove_row and kitchen_commons darkened in their materials.
+## No number in the rules: QA's reading - each drawn 0.8 of its model's brightness at
+## most, the model as a room drew it before (lifted by PropLight, untinted).
+func test_the_kitchens_white_props_darkened() -> bool:
+	if not awaits_text(MARK, "rules 8e.8: the white props darkened"):
+		return true
+	await start_main(13105)
+	var holder := Node3D.new()
+	holder.position = Vector3(0.0, -60.0, 0.0)
+	main.add_child(holder)
+	var seen := 0
+	for name: String in ["kitchen_stove_row", "kitchen_commons"]:
+		for variant in int(_info(name).get("variants", 0)):
+			var kit := _build(name, variant, holder)
+			await physics_frames(1)
+			for node in kit.find_children("*", "", true, false):
+				var item := node as KitItem
+				if item == null or not item.is_visible_in_tree():
+					continue
+				var prop := String(item.get_meta(&"prop", item.prop))
+				if not (prop.contains("stove") or prop.contains("fridge")):
+					continue
+				var scene := ObstacleLook.scene_of(prop)
+				if scene == null:
+					continue
+				var model := scene.instantiate()
+				PropLight.lift(model)
+				holder.add_child(model)
+				var own := _drawn_brightness(model)
+				model.queue_free()
+				var drawn := _drawn_brightness(item)
+				seen += 1
+				check(own > 0.0 and drawn <= own * 0.8 + 0.001, "§8е.8 %s variant %d: its %s darkened - drawn %.2f of its model's %.2f" % [name, variant, prop, drawn, own])
+			kit.queue_free()
+			await physics_frames(1)
+	check(seen >= 4, "control: stoves and fridges seen: %d" % seen)
+	await finish()
+	return true
+
+
 ## 5 (R-68, 23-24): each room's own themes and what it takes of others by name in its
 ## place's passport, its themes on its layout, plain and mirrored; the rest room and
 ## the boss's arena have none.

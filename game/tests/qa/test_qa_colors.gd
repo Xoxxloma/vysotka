@@ -599,14 +599,17 @@ func _decal_colours(decal: Decal, found: Array[Array]) -> void:
 
 
 ## The shaders of the neon, the posters and the hologram (task 13: NeonKits' screen and
-## stripes, NeonLook's poster, Hologram's figure and beam) - their code as the scripts
+## stripes, NeonLook's poster, Hologram's figure and beam; §8е: LedBoard's board,
+## NeonPuddle's puddle - read when their scripts are there) - their code as the scripts
 ## hold it (the constants ending in _CODE).
 var _neon_codes: PackedStringArray = []
+## game-developer's group of the LED boards in a room (§8е.3).
+const LED_BOARDS := &"led_boards"
 
 
 func _neon_shader_codes() -> PackedStringArray:
 	if _neon_codes.is_empty():
-		for path: String in ["res://art/neon_kits.gd", "res://art/neon_look.gd", "res://art/hologram.gd", "res://art/neon_glow.gd"]:
+		for path: String in ["res://art/neon_kits.gd", "res://art/neon_look.gd", "res://art/hologram.gd", "res://art/neon_glow.gd", "res://art/led_board.gd", "res://art/neon_puddle.gd"]:
 			if not ResourceLoader.exists(path):
 				continue
 			var constants := (load(path) as GDScript).get_script_constant_map()
@@ -618,25 +621,36 @@ func _neon_shader_codes() -> PackedStringArray:
 	return _neon_codes
 
 
-## The colours a neon's, a poster's or the hologram's shader is given (task 13): its
-## colour parameters but the glitch's; with its `violet` on, the glitch's tint. Their
-## own looks are checked by test_qa_neon13, test_qa_neonroom13 and test_qa_holo13.
-## False for any other shader.
+## The colours a neon's, a poster's, the hologram's or the LED board's shader is given
+## (task 13, §8е): its colour parameters but the glitch's; with its glitch on, the
+## glitch's tint. The glitch's switch is a number named `violet` (the neon) or
+## `glitch` (the board); its tint a colour named with "glitch" or `violet` (the
+## board's). Their own looks are checked by their own suites. False for any other shader.
 func _neon_colours(material: Material, found: Array[Array]) -> bool:
 	var shader_material := material as ShaderMaterial
 	if shader_material == null or shader_material.shader == null or shader_material.shader.code.is_empty():
 		return false
 	if not _neon_shader_codes().has(shader_material.shader.code):
 		return false
+	var glitch_on := false
+	for key: StringName in [&"violet", &"glitch"]:
+		var switch: Variant = shader_value(shader_material, key)
+		if (switch is float or switch is int) and float(switch) > 0.5:
+			glitch_on = true
+	var tint_found := false
 	for uniform: Dictionary in shader_material.shader.get_shader_uniform_list():
 		var name := String(uniform["name"])
 		var value: Variant = shader_value(shader_material, StringName(name))
-		if value is Color and not name.contains("glitch"):
+		if not value is Color:
+			continue
+		if name.contains("glitch") or name == "violet":
+			if glitch_on:
+				found.append(["shader glitch", value])
+				tint_found = true
+		else:
 			found.append(["shader", value])
-	var violet: Variant = shader_value(shader_material, &"violet")
-	if violet != null and float(violet) > 0.5:
-		var tint: Variant = shader_value(shader_material, &"glitch_tint")
-		found.append(["shader glitch", tint if tint is Color else Palette.GLITCH])
+	if glitch_on and not tint_found:
+		found.append(["shader glitch", Palette.GLITCH])
 	return true
 
 
@@ -777,6 +791,18 @@ func picture_read(texture: Texture2D, tint: Color) -> Dictionary:
 ## The mean colour of a texture's picture, sampled on a 32 x 32 grid; alpha -1 when
 ## the picture cannot be read.
 static func texture_mean(texture: Texture2D) -> Color:
+	# A gradient's picture (the soft contact shadow under a kit or an assembly, Kit's
+	# Contact) is drawn by the renderer: read its colours themselves, 16 along it.
+	var gradient: Gradient = null
+	if texture is GradientTexture2D:
+		gradient = (texture as GradientTexture2D).gradient
+	elif texture is GradientTexture1D:
+		gradient = (texture as GradientTexture1D).gradient
+	if gradient != null:
+		var sum := Color(0.0, 0.0, 0.0, 0.0)
+		for i in 16:
+			sum += gradient.sample(float(i) / 15.0)
+		return sum / 16.0
 	var image := texture.get_image()
 	if image == null or image.is_empty():
 		return Color(0.0, 0.0, 0.0, -1.0)
@@ -858,6 +884,10 @@ func owner_of(node: Node) -> StringName:
 		# glitch and some at psychosis 40+ - the screen's own (its timing:
 		# test_qa_neonroom13).
 		if walker.is_in_group(NeonGlow.SCREENS_GROUP):
+			return &"screen"
+		# §8е.3 (D-049): the Housekeeper's LED board is a screen - violet on the
+		# hero's glitch and at 40+ (art bible §2), as the screens are.
+		if walker.is_in_group(LED_BOARDS):
 			return &"screen"
 		if walker == arena:
 			return &"world"
