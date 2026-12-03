@@ -17,22 +17,19 @@
 ## NeonGlow (glitches(), is_violet(), advance(delta, level)), nodes NeonSign*,
 ## NeonPoster*, Beacon*, the light WallLight; decor "sign" {text, at, yaw}, "poster".
 ##
-## Task 13 (§8д.10-14, R-67..R-69): the neon of the rooms is hung by assemblies
-## (NeonKits.dress in PlaceLook). Once the code holds that line (DRESSED), the tests of
-## §8г the new rules replace - the count by the templates' decor, the signs' amber, the
-## light kept off the floor, «ВЫХОДА НЕТ» by the decor - say so and leave it to
-## test_qa_neon13; the screens are the assemblies' monitor and notice.
+## Task 13b (§8е, D-049; R-76, 5722f1c): the author turned the old neon down - the
+## signs, the posters, the notice screens and the Housekeeper's CRT corner go; in the
+## rooms the LED boards, the eye, the cables with LEDs and the new light (test_qa_board13).
+## The tests of §8г on the signs, posters and screens say so (PENDING); the beacons by
+## the hazards, the cables and the glow stay here.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
-const DRESSED := "NeonKits.dress(layout, look, layout.dress_seed)"
 
 
-## True (and a NOTE) when §8д's assemblies hang the neon: the test of §8г is replaced.
+## A NOTE: the test of §8г is replaced by §8е and R-76 (the rules in HEAD since 5722f1c).
 func _replaced(what: String) -> bool:
-	if not code_holds(DRESSED):
-		return false
-	pending("§8г %s - replaced by §8д's neon assemblies (test_qa_neon13)" % what)
+	pending("§8г %s - replaced by §8е and R-76: the old signs, posters and screens are gone (test_qa_board13)" % what)
 	return true
 const FLATS: Array[StringName] = [&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2", &"corridor_l", &"corridor_kitchen", &"corridor_t"]
 const VENTS: Array[StringName] = [&"vent_ducts", &"vent_box", &"tech_floor"]
@@ -150,11 +147,9 @@ func test_three_to_five_glowing_things_on_the_walls() -> bool:
 	return true
 
 
-## 19: the colours - signs amber, posters cold white, beacons red, the screens amber;
-## teal and violet nowhere (no psychosis).
+## 19: the colours - beacons red, the cables' LEDs amber; teal and violet nowhere (no
+## psychosis). (The signs amber, the posters cold white, the screens: gone by R-76.)
 func test_the_colours_of_the_neon() -> bool:
-	if _replaced("19: the signs amber"):
-		return true
 	await start_main(12302)
 	await stage()
 	var seen := {"signs": 0, "posters": 0, "beacons": 0, "screens": 0, "cables": 0}
@@ -186,21 +181,20 @@ func test_the_colours_of_the_neon() -> bool:
 						check(not signals.has(COLORS.RED), "§8g.19 %s: the screen %s not red" % [_label(row), node.name])
 					"cables":
 						check(not signals.has(COLORS.RED) and bright.any(_is_amber), "§8g.19 %s: the cables' LEDs %s amber: %s" % [_label(row), node.name, bright.slice(0, 4)])
-	for key: String in seen:
-		# The cables may be the vents' only (R-58).
-		if key != "cables":
-			check(int(seen[key]) > 0, "control: %s seen: %d" % [key, seen[key]])
+	# R-76: the signs, posters and screens are gone; the cables may be the vents' only (R-58).
+	check(int(seen["beacons"]) > 0, "control: beacons seen: %d" % seen["beacons"])
+	for key: String in ["signs", "posters", "screens"]:
+		check_eq(int(seen[key]), 0, "§8е.6б (R-76) the old %s are gone from the flats' rooms" % key)
 	await finish()
 	return true
 
 
-## 19: each sign, poster and screen lights the wall round it, not the floor (a light by
-## it whose reach stays above the floor, no teal); each hazard has a red beacon, and
-## no beacon puts light on the floor. The vents too (R-62: the beacons as in the
-## flats; their cables lowered onto the ducts' cut edges, 8e2ba8b, keep off the floor).
+## 19: the cables' light keeps off the floor (no teal); each hazard has a red beacon,
+## and no beacon puts light on the floor (§8е.6: a red pool stays forbidden). The vents
+## too (R-62: the beacons as in the flats; their cables lowered onto the ducts' cut
+## edges, 8e2ba8b). (The signs, posters and screens lighting the wall: gone by R-76;
+## the boards light the floor, §8е.5 - test_qa_board13.)
 func test_the_walls_lit_the_floor_not_a_beacon_by_each_hazard() -> bool:
-	if _replaced("19: the light off the floor, the beacons"):
-		return true
 	await start_main(12303)
 	await stage()
 	for row: Array in _layouts(FLATS + VENTS):
@@ -208,11 +202,9 @@ func test_the_walls_lit_the_floor_not_a_beacon_by_each_hazard() -> bool:
 		arena.build(layout)
 		await physics_frames(2)
 		var neon := _neon()
-		for key: String in ["signs", "posters", "screens", "cables"]:
+		for key: String in ["cables"]:
 			for node: Node3D in neon[key]:
 				var lights := node.find_children("*", "Light3D", true, false)
-				if key != "cables":
-					check(not lights.is_empty(), "§8g.19 %s: the %s %s lights the wall round it" % [_label(row), key, node.name])
 				# Art bible 2.7 (line 155): the world's amber lives on the walls, never on the floor.
 				for light: Light3D in lights:
 					var height := light.global_position.y
@@ -263,7 +255,7 @@ func test_no_way_out_is_over_no_door() -> bool:
 ## 40 none. The psychosis of the loop (preset 7) set, the neon left to live 10 s in
 ## each room of the flats with signs.
 func test_psychosis_40_ripples_some_violet() -> bool:
-	if _replaced("19: 40+ by the signs and posters (§8д.18 for the holograms; the screens)"):
+	if _replaced("19: 40+ by the signs and posters (§8д.18 for the holograms; the boards)"):
 		return true
 	for total: float in [30.0, 45.0, 75.0]:
 		var glows := 0
@@ -319,7 +311,7 @@ static func _rippling(node: Node) -> bool:
 ## рябью» - every screen of the Housekeeper in the room (terminal, notice) at a glitch
 ## fired through F; none before it; each its own look again within 1 s.
 func test_the_heros_glitch_ripples_the_rooms_screens_for_a_moment() -> bool:
-	if _replaced("art bible §2: the screens are the assemblies' now"):
+	if _replaced("art bible §2: the screens at the hero's glitch (the boards now)"):
 		return true
 	for id: StringName in [&"kitchen_v2", &"corridor_l", &"gallery_v2"]:
 		await start_main(12307, {&"drum/mode": 1.0, &"psychosis/bonus_max": 0.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0})
@@ -381,7 +373,7 @@ static func _middle_of(node: Node) -> Vector3:
 ## hero on the room's open middle. A face (+Z of NeonSign*, NeonPoster*) seen at less
 ## than 6° (cos 0.1) is edge-on, not seen.
 func test_each_sign_and_poster_seen_from_the_camera() -> bool:
-	if _replaced("19 (R-64): by the assemblies, the tallest before a mount (§8д.27)"):
+	if _replaced("19 (R-64): the signs and posters seen from the camera"):
 		return true
 	var seen := 0
 	for row: Array in _layouts(FLATS):
