@@ -97,6 +97,8 @@ static var _gestures: Dictionary = {}
 var seed: int = 0
 ## Where along +X its slogan lies off its middle (R-70: up to SLOGAN_SHIFT_MAX).
 var slogan_shift: float = 0.0
+## A test's psychosis level (0, 1 at 40+, 2 at 70+); -1: the run's own.
+var level_override: int = -1
 var figure: Node3D
 var skeleton: Skeleton3D
 var animation_player: AnimationPlayer
@@ -302,8 +304,7 @@ static func slogan_pixel_size() -> float:
 	var font := ThemeDB.fallback_font
 	var widest := 0.0
 	for text in SLOGANS:
-		for line in text.split("
-"):
+		for line in text.split("\n"):
 			widest = maxf(widest, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, SLOGAN_FONT).x)
 	var size := SLOGAN_LETTER / float(SLOGAN_FONT)
 	if widest * size > WIDTH:
@@ -348,17 +349,17 @@ func _tick_head(delta: float, level: int) -> void:
 			animation_player.speed_scale = 0.0 if freeze else 1.0
 	if _turner == null or _turner.bone < 0:
 		return
-	var want := 0.0
+	# R-67: his drawn face to the hero - the turn his clip gives his head taken
+	# away (HeadTurn aims the face itself), coming in over HEAD_TURN_SEC.
 	var hero := get_tree().get_first_node_in_group(&"player") as Node3D if is_inside_tree() else null
-	if level >= 1 and hero != null:
-		var to := hero.global_position - figure.global_position
-		var local := figure.global_basis.inverse() * to
-		want = clampf(atan2(local.x, local.z), -deg_to_rad(HEAD_TURN_MAX_DEG), deg_to_rad(HEAD_TURN_MAX_DEG))
-	_head_turn = move_toward(_head_turn, want, delta * deg_to_rad(HEAD_TURN_MAX_DEG) / HEAD_TURN_SEC)
-	_turner.angle = _head_turn
+	var on := level >= 1 and hero != null
+	if hero != null:
+		_turner.target = hero.global_position + Vector3(0.0, 1.5, 0.0)
+	_turner.weight = move_toward(_turner.weight, 1.0 if on else 0.0, delta / HEAD_TURN_SEC)
+	_head_turn = _turner.applied
 
 
-## How far his head is turned now (radians, + to his left).
+## How far his head was turned over his clip last (radians, + to his left).
 func head_turn() -> float:
 	return _head_turn
 
@@ -368,22 +369,39 @@ func is_glitching() -> bool:
 
 
 func _level() -> int:
+	if level_override >= 0:
+		return level_override
 	if not is_inside_tree():
 		return 0
 	var loop := PsychosisLoop.of(get_tree())
 	return loop.glitch_level() if loop != null else 0
 
 
-## His head turned about his up by `angle` over whatever his clip gives it.
+## His head turned about his up so his drawn face looks at `target` (a point in
+## the world) - over whatever his clip gives it, the clip's own turn taken away -
+## at most HEAD_TURN_MAX_DEG, by `weight` (0..1).
 class HeadTurn extends SkeletonModifier3D:
 	var bone: int = -1
 	var axis: Vector3 = Vector3.UP
-	var angle: float = 0.0
+	var target: Vector3 = Vector3.ZERO
+	var weight: float = 0.0
+	## The turn put on last (radians).
+	var applied: float = 0.0
 
 	func _process_modification() -> void:
+		applied = 0.0
 		var skeleton := get_skeleton()
-		if skeleton == null or bone < 0 or absf(angle) < 0.0005:
+		if skeleton == null or bone < 0 or weight <= 0.0005:
 			return
+		var up := axis.normalized()
 		var pose := skeleton.get_bone_global_pose(bone)
-		pose.basis = Basis(axis.normalized(), angle) * pose.basis
+		var face := pose.basis.z
+		face -= up * face.dot(up)
+		var to := skeleton.global_transform.affine_inverse() * target - pose.origin
+		to -= up * to.dot(up)
+		if face.length() < 0.001 or to.length() < 0.001:
+			return
+		var turn := clampf(face.signed_angle_to(to, up), -deg_to_rad(HEAD_TURN_MAX_DEG), deg_to_rad(HEAD_TURN_MAX_DEG))
+		applied = turn * weight
+		pose.basis = Basis(up, applied) * pose.basis
 		skeleton.set_bone_global_pose(bone, pose)

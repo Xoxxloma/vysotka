@@ -49,8 +49,7 @@ const POSTER_SIZE := Vector2(1.6, 2.2)
 const POSTER_HEIGHT := 1.75
 const POSTER_GLOW := 2.0
 ## Two lines: as wide as the poster, its letters a third larger than in one.
-const SLOGAN := "ТРУД · ПОРЯДОК
-· ДОМ ·"
+const SLOGAN := "ТРУД · ПОРЯДОК\n· ДОМ ·"
 ## The slogan under the poster: this far under its edge, at most this share of its width.
 const SLOGAN_GAP := 0.04
 const SLOGAN_WIDTH_SHARE := 1.1
@@ -291,8 +290,7 @@ static func poster(seed: int) -> NeonGlow:
 	# Measured by the font itself: the label has no shape before it is in a tree.
 	var font: Font = slogan.font if slogan.font != null else ThemeDB.fallback_font
 	var wide := 0.0
-	for line in SLOGAN.split("
-"):
+	for line in SLOGAN.split("\n"):
 		wide = maxf(wide, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, slogan.font_size).x * slogan.pixel_size)
 	if wide > POSTER_SIZE.x * SLOGAN_WIDTH_SHARE:
 		slogan.pixel_size *= POSTER_SIZE.x * SLOGAN_WIDTH_SHARE / wide
