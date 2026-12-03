@@ -287,6 +287,8 @@ func _ready() -> void:
 	pool.spot_attenuation = 0.6
 	pool.shadow_enabled = false
 	pool.light_volumetric_fog_energy = 1.0
+	# Q-34: its pool is on the floor - no figure in it (as the plain lamps).
+	pool.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
 	pool.position = Vector3(0.0, -face.y * 0.5 - 0.1, 0.9)
 	pool.rotation.x = -deg_to_rad(80.0)
 	add_child(pool)

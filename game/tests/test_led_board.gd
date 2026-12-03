@@ -76,7 +76,7 @@ func test_a_rooms_boards_and_its_light() -> bool:
 				check(boards.any(func(board: LedBoard) -> bool: return is_equal_approx(board.position.y, LedBoard.OVER_DOOR_HEIGHT)), "§8е.1 %s: one over its door" % label)
 			# §8е.5: the blue down, two plain lamps over the middle on free floor.
 			var look := arena.get_node(^"Geometry").get_node_or_null(NodePath(RoomLook.LOOK_NAME))
-			for index in 2:
+			for index in RoomLook.lamp_spots(layout).size():
 				var lamp := look.get_node_or_null(NodePath("CentreLamp%d" % index)) as SpotLight3D
 				check(lamp != null, "§8е.5 %s: centre lamp %d" % [label, index])
 				if lamp == null:
@@ -84,6 +84,8 @@ func test_a_rooms_boards_and_its_light() -> bool:
 				var foot := Vector2(lamp.position.x, lamp.position.z)
 				check(not layout.obstacles.any(func(rect: Rect2) -> bool: return rect.has_point(foot)), "%s: lamp %d over free floor" % [label, index])
 				check(absf(lamp.light_color.h - NeonLook.AMBER.h) > 0.02 or lamp.light_color.s < 0.2, "a plain lamp, not the neon")
+				# Q-34: not on the figures' layer.
+				check(lamp.light_cull_mask & (1 << (CharacterVisual.CHARACTER_LAYER - 1)) == 0, "Q-34 %s: lamp %d lights no figure" % [label, index])
 			arena.queue_free()
 			await physics_frames(1)
 	return true

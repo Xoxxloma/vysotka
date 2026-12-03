@@ -643,6 +643,8 @@ static func _lamp(look: Node3D, item: Dictionary) -> int:
 	light.spot_range = height + 3.0
 	light.spot_angle = float(item.get("angle", 50.0))
 	light.shadow_enabled = true
+	# Q-34 (R-76): a plain lamp lights the floor and the things, not the figures.
+	light.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
 	holder.add_child(light)
 	return 1
 

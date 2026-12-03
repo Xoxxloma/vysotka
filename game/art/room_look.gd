@@ -83,21 +83,34 @@ const MOON_ENERGY := 0.25
 ## the figures (§8г.19).
 const BLUE_DIM := 0.65
 const CENTRE_LAMP_COLOR := Color(1.0, 0.94, 0.86)
-const CENTRE_LAMP_ENERGY := 5.0
+const CENTRE_LAMP_ENERGY := 10.0
 const CENTRE_LAMP_HEIGHT := 2.9
-const CENTRE_LAMP_ANGLE := 62.0
+const CENTRE_LAMP_ANGLE := 78.0
 const CENTRE_LAMP_REACH := 6.0
-## Tilted this far from straight down towards the camera (south): the lit floor
-## before a figure, its side the camera sees in its shade - the figures read dark
-## on a light floor (R-76).
-const CENTRE_LAMP_TILT_DEG := 25.0
-## A lamp this far clear of blocks and holes (in a corridor: over its middle); it
-## tilts only with this much free floor south of it (not onto a block's top).
+## A lamp this far clear of blocks and holes (in a corridor: over its middle).
+## Straight down: it lights no figure (PLAIN_LAMP_CULL), its pool under it.
 const CENTRE_LAMP_CLEAR := 1.2
-const CENTRE_LAMP_TILT_ROOM := 2.0
-## Where the lamps hang: each half of the open floor's middle (split across x),
-## pulled this share of the way to the whole floor's middle, on free floor.
-const CENTRE_LAMP_PULL := 0.4
+## Q-34: three lamps in a row across the arena's middle (its middle and either
+## side: the open floor split across x in thirds), each third's middle pulled
+## this share of the way to the whole floor's, on free floor.
+const CENTRE_LAMPS := 3
+## A corridor's lamps, over its arms.
+const CORRIDOR_LAMPS := 4
+## The moon (add_lighting(), one for the game): Q-34 - in the ventilation (the
+## net of ducts, the chamber: cold and dim, R-58) it lights no figure.
+const MOON_GROUP := &"room_moon"
+## Q-34: a plain light from above on the floor and the things alone (no figure:
+## PLAIN_LAMP_CULL) - the floor a touch lighter everywhere, between the lamps
+## too, the figures in their own tone on it.
+const FLOOR_FILL_ENERGY := 0.8
+const FLOOR_FILL_COLOR := Color(0.92, 0.94, 1.0)
+const CENTRE_LAMP_PULL := 0.25
+## Q-34 (R-76): the plain lamps - these and the places' own (PlaceLook "lamp") -
+## light the floor and the things, not the figures (their meshes on
+## CharacterVisual.CHARACTER_LAYER alone): a figure stays a dark silhouette on a
+## light floor. Every render layer but theirs. The tubes and the moon still light
+## them (their volume).
+const PLAIN_LAMP_CULL := 0xFFFFF & ~(1 << (CharacterVisual.CHARACTER_LAYER - 1))
 
 ## False: dress() leaves every room grey (tests of the grey look).
 static var enabled: bool = true
@@ -158,7 +171,16 @@ static func add_lighting(parent: Node) -> bool:
 	moon.shadow_enabled = true
 	moon.shadow_bias = 0.08
 	moon.shadow_normal_bias = 3.0
+	moon.add_to_group(MOON_GROUP)
 	parent.add_child(moon)
+	var fill := DirectionalLight3D.new()
+	fill.name = "FloorFill"
+	fill.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	fill.light_color = FLOOR_FILL_COLOR
+	fill.light_energy = FLOOR_FILL_ENERGY
+	fill.light_cull_mask = PLAIN_LAMP_CULL
+	fill.shadow_enabled = false
+	parent.add_child(fill)
 	return true
 
 
@@ -188,6 +210,10 @@ static func dress(arena: Arena) -> void:
 			lamp.queue_free()
 	_tubes(look, layout)
 	_centre_lamps(look, layout)
+	# Q-34: the moon on the figures but in the ventilation.
+	if arena.is_inside_tree():
+		for moon in arena.get_tree().get_nodes_in_group(MOON_GROUP):
+			(moon as Light3D).light_cull_mask = PLAIN_LAMP_CULL if layout.themes.has(&"vent") else 0xFFFFF
 	ObstacleLook.dress(layout, geometry, look)
 	PlaceLook.dress(layout, look)
 	# R-69: the north tube the neon's generator (in PlaceLook.dress) took the
@@ -205,7 +231,6 @@ static func dress(arena: Arena) -> void:
 ## hole); each over free floor near its place (not over a block).
 static func _centre_lamps(look: Node3D, layout: RoomLayout) -> void:
 	var index := 0
-	var holes := PlaceLook.floor_holes(layout)
 	for at in lamp_spots(layout):
 		var lamp := SpotLight3D.new()
 		lamp.name = "CentreLamp%d" % index
@@ -214,10 +239,11 @@ static func _centre_lamps(look: Node3D, layout: RoomLayout) -> void:
 		lamp.spot_range = CENTRE_LAMP_REACH
 		lamp.spot_angle = CENTRE_LAMP_ANGLE
 		lamp.spot_attenuation = 0.5
-		lamp.shadow_enabled = true
+		# No figure in its light, so no figure's shadow: the props' not worth it.
+		lamp.shadow_enabled = false
+		lamp.light_cull_mask = PLAIN_LAMP_CULL
 		lamp.position = Vector3(at.x, CENTRE_LAMP_HEIGHT, at.y)
-		var tilt := CENTRE_LAMP_TILT_DEG if _open_floor(layout, at + Vector2(0.0, CENTRE_LAMP_TILT_ROOM), 0.4, holes) else 0.0
-		lamp.rotation.x = -PI * 0.5 - deg_to_rad(tilt)
+		lamp.rotation.x = -PI * 0.5
 		look.add_child(lamp)
 		var bulb := MeshInstance3D.new()
 		bulb.name = "CentreBulb%d" % index
@@ -235,10 +261,10 @@ static func _centre_lamps(look: Node3D, layout: RoomLayout) -> void:
 		index += 1
 
 
-## The centre lamps' two spots: the open floor (no block, no hole, a 0.5 m grid)
-## split across x into halves, each half's middle pulled CENTRE_LAMP_PULL to the
-## whole floor's, then the nearest free point to it - over an open room's middle,
-## over a corridor's arms.
+## The centre lamps' spots (CENTRE_LAMPS, a corridor's CORRIDOR_LAMPS): the open floor (no block, no hole, a
+## 0.5 m grid) split across x into as many parts, each part's middle pulled
+## CENTRE_LAMP_PULL to the whole floor's, then the nearest free point to it - in
+## a row over an open room's middle, over a corridor's arms.
 static func lamp_spots(layout: RoomLayout) -> Array[Vector2]:
 	var holes := PlaceLook.floor_holes(layout)
 	var free: Array[Vector2] = []
@@ -253,12 +279,15 @@ static func lamp_spots(layout: RoomLayout) -> Array[Vector2]:
 			z += 0.5
 		x += 0.5
 	if free.is_empty():
-		return [Vector2(-layout.size.x * 0.15, 0.0), Vector2(layout.size.x * 0.15, 0.0)]
+		return [Vector2(-layout.size.x * 0.25, 0.0), Vector2.ZERO, Vector2(layout.size.x * 0.25, 0.0)]
 	free.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
 	var whole := _middle(free)
-	var cut := free.size() / 2
 	var spots: Array[Vector2] = []
-	for part: Array[Vector2] in [free.slice(0, maxi(cut, 1)), free.slice(cut)]:
+	var count := CORRIDOR_LAMPS if String(layout.id).begins_with("corridor") else CENTRE_LAMPS
+	for index in count:
+		var from := free.size() * index / count
+		var to := maxi(free.size() * (index + 1) / count, from + 1)
+		var part: Array[Vector2] = free.slice(from, to)
 		var want := _middle(part).lerp(whole, CENTRE_LAMP_PULL)
 		var best := part[0]
 		for at in free:

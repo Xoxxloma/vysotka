@@ -123,7 +123,11 @@ func test_the_dressed_room() -> bool:
 	check(RoomLook.add_lighting(stage), "with the art the light is the flat's")
 	var world := stage.get_node(^"WorldEnvironment") as WorldEnvironment
 	check_eq(world.environment.ambient_light_color, RoomLook.COLOR_AMBIENT, "cold and dark")
-	check_eq(stage.find_children("*", "DirectionalLight3D", false, false).size(), 1, "one moonlight")
+	var directional := stage.find_children("*", "DirectionalLight3D", false, false)
+	check_eq(directional.filter(func(node: Node) -> bool: return node.is_in_group(RoomLook.MOON_GROUP)).size(), 1, "one moonlight")
+	# Q-34: and the floor's fill from above, on no figure.
+	var fill := stage.get_node_or_null(^"FloorFill") as DirectionalLight3D
+	check(fill != null and fill.light_cull_mask & (1 << (CharacterVisual.CHARACTER_LAYER - 1)) == 0, "Q-34 the floor's fill lights no figure")
 	return true
 
 
