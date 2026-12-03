@@ -51,11 +51,10 @@ void fragment() {
 	// A violet ripple: its lines torn aside.
 	uv.x += (hash(floor(uv.y * 48.0) + floor(TIME * 30.0)) - 0.5) * 0.035 * glitch;
 	vec3 print = texture(picture, uv).rgb;
-	// The print's red stays muted under the light, as on paper: a dark rust
-	// (hue 0.06, out of the signal's band), not a red (R-77).
-	float red = clamp((print.r - max(print.g, print.b)) * 6.0, 0.0, 1.0);
-	print = mix(print, vec3(0.62, 0.3, 0.12) * print.r, red);
-	vec3 shine = print * (1.0 - 0.5 * red);
+	// The print's red stays muted under the light, as on paper: the stand's dull
+	// brick the author passed (R-80: its value and saturation 0.56 at most).
+	float red = clamp((print.r - max(print.g, print.b)) * 2.5, 0.0, 1.0);
+	vec3 shine = print * (1.0 - 0.75 * red);
 	float grey = dot(print, vec3(0.3, 0.55, 0.15));
 	ALBEDO = print * 0.5;
 	ROUGHNESS = 0.55;
