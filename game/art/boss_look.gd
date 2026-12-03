@@ -93,9 +93,24 @@ const STUTTER_STEPS: Array[float] = [0.0, -0.09, -0.04, -0.13, 0.03, -0.07, -0.0
 ## ahead (the steps' furthest back, furthest ahead) - caught at its start, every
 ## step back hit second 0 and she stood 18 frames still, no video hanging.
 const STUTTER_ROOM := Vector2(0.13, 0.03)
+## Caught standing still: the second of her walk the video hangs round (a share of
+## its length - a stride, the legs apart).
+const STUTTER_WALK_AT := 0.25
 const STUTTER_FRAMES_MIN := 2
 const STUTTER_FRAMES_MAX := 3
 const NOISE_BURST := 0.7
+## Her hit's flash: white where her surface turns away from the camera (her
+## outline), clear where it faces it.
+const RIM_SHADER := """
+shader_type spatial;
+render_mode unshaded, depth_draw_never, cull_back;
+uniform float power = 2.2;
+void fragment() {
+	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), power);
+	ALBEDO = vec3(1.0);
+	ALPHA = clamp(rim * 1.8, 0.0, 0.95);
+}
+"""
 const NOISE_CALM := 0.25
 ## A click's burst; the noise falls back to calm in NOISE_FALL_SEC after a burst.
 const BURST_SEC := 0.14
@@ -160,6 +175,7 @@ var _glitch_material: ShaderMaterial
 var _stuck: bool = false
 var _stuck_clip: String = ""
 var _stuck_at: float = 0.0
+var _rim_flash: ShaderMaterial
 var _stutter_step: int = 0
 var _stutter_frames: int = 0
 var _tool_noise: ShaderMaterial
@@ -330,6 +346,11 @@ func stutter(on: bool) -> void:
 	if _stuck_clip.is_empty() or not animation_player.has_animation(_stuck_clip):
 		_stuck_clip = walk_animation
 	_stuck_at = animation_player.current_animation_position if animation_player.assigned_animation == StringName(_stuck_clip) else 0.0
+	if not idle_animation.is_empty() and _stuck_clip == idle_animation and animation_player.has_animation(walk_animation):
+		# §8г.17 (4557348): caught standing still, the hanging video takes her
+		# persona's walk - in her stance nothing moved in a jump of the steps.
+		_stuck_clip = walk_animation
+		_stuck_at = animation_player.get_animation(walk_animation).length * STUTTER_WALK_AT
 	var length := animation_player.get_animation(_stuck_clip).length
 	_stuck_at = clampf(_stuck_at, minf(STUTTER_ROOM.x, length), maxf(length - STUTTER_ROOM.y, minf(STUTTER_ROOM.x, length)))
 	_stutter_step = 0
@@ -392,7 +413,8 @@ func _tick_stutter() -> void:
 	_stutter_frames = STUTTER_FRAMES_MIN + _stutter_step % (STUTTER_FRAMES_MAX - STUTTER_FRAMES_MIN + 1)
 	var length := animation_player.get_animation(_stuck_clip).length
 	var at := clampf(_stuck_at + STUTTER_STEPS[_stutter_step % STUTTER_STEPS.size()], 0.0, length)
-	animation_player.seek(at, true)
+	# Through the walk's blend in too (caught standing): the held second moves.
+	seek_held(at)
 
 
 func _tick_tool_noise(delta: float) -> void:
@@ -544,6 +566,27 @@ func _build_fists() -> void:
 	fists.name = "FingerFists"
 	fists.poses = fist_poses()
 	skeleton.add_child(fists)
+
+
+## The lead (task 12's eye pass): under a series of blows the white flash over
+## her whole body washed her persona's colours and tool out most of the fight;
+## her hit flashes as a white rim round her outline (RIM_SHADER), her colours on.
+func flash() -> void:
+	if not has_model():
+		return
+	if _rim_flash == null:
+		var shader := Shader.new()
+		shader.code = RIM_SHADER
+		_rim_flash = ShaderMaterial.new()
+		_rim_flash.shader = shader
+	_flash_now = _rim_flash
+	_flash_left = FLASH_SEC
+	_set_overlay(_wanted_overlay())
+
+
+## Her hit's flash (a rim, never her whole body white); null before the first.
+func rim_flash() -> ShaderMaterial:
+	return _rim_flash
 
 
 ## The hit's flash first, then the violet of the glitch.

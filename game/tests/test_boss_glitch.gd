@@ -84,6 +84,10 @@ func test_her_pose_sticks_and_stutters_through_the_change() -> bool:
 	var seen: Array[float] = []
 	var runs: Array[int] = []
 	var last := -1.0
+	# QA (the eye pass's hold_pose): the drawn skeleton jumps with the clip's
+	# second - a frozen self-blend kept the drawn pose still while it jumped.
+	var thigh := look.skeleton.find_bone("mixamorig_LeftUpLeg")
+	var drawn: Array[Quaternion] = []
 	for i in 30:
 		await frames(1)
 		var at := snappedf(look.animation_player.current_animation_position, 0.001)
@@ -91,9 +95,15 @@ func test_her_pose_sticks_and_stutters_through_the_change() -> bool:
 			seen.append(at)
 			runs.append(1)
 			last = at
+			drawn.append(look.skeleton.get_bone_global_pose(thigh).basis.get_rotation_quaternion())
 		else:
 			runs[runs.size() - 1] += 1
 	check(seen.size() >= 6, "§8г.17 the pose jumps, chunk after chunk: %s" % [seen])
+	var moved := 0
+	for i in range(1, drawn.size()):
+		if drawn[i].angle_to(drawn[i - 1]) > deg_to_rad(0.5):
+			moved += 1
+	check(moved * 2 >= drawn.size() - 1, "§8г.17 the drawn thigh jumps with it: %d of %d chunks" % [moved, drawn.size() - 1])
 	var back := 0
 	var forth := 0
 	for i in range(1, seen.size()):
@@ -108,6 +118,47 @@ func test_her_pose_sticks_and_stutters_through_the_change() -> bool:
 	for run in middle:
 		check(run >= BossLook.STUTTER_FRAMES_MIN and run <= BossLook.STUTTER_FRAMES_MAX + 1, "§8г.17 each chunk held 2-3 frames: %s" % [runs])
 	check(not look.animation_player.is_playing(), "the clip does not run on")
+	return true
+
+
+## Rules §8г.17 (4557348): caught standing still in her stance (the concierge's
+## idle), the hanging video takes her persona's walk - chunk after chunk of 2-3
+## frames, the drawn thigh jumping with them.
+func test_caught_standing_the_video_hangs_in_her_walk() -> bool:
+	var boss := _begin()
+	await _run(0.6)
+	var look := _look(boss)
+	if look == null or not look.has_model():
+		return true
+	boss.become(Boss.CONCIERGE)
+	await _run(0.3)
+	if look.idle_animation.is_empty() or not look.animation_player.has_animation(look.idle_animation):
+		return true
+	look.animation_player.play(look.idle_animation, 0.0)
+	boss.change_now(Boss.COOK)
+	await frames(1)
+	var stuck: Array = look.stuck_pose()
+	check_eq(String(stuck[0]), look.walk_animation, "§8г.17 caught standing: her walk's frames, not her stance")
+	var thigh := look.skeleton.find_bone("mixamorig_LeftUpLeg")
+	var runs: Array[int] = []
+	var drawn: Array[Quaternion] = []
+	var last := -1.0
+	for i in 30:
+		await frames(1)
+		var at := snappedf(look.animation_player.current_animation_position, 0.001)
+		if at != last:
+			runs.append(1)
+			last = at
+			drawn.append(look.skeleton.get_bone_global_pose(thigh).basis.get_rotation_quaternion())
+		else:
+			runs[runs.size() - 1] += 1
+	for run in runs.slice(1, runs.size() - 1):
+		check(run >= BossLook.STUTTER_FRAMES_MIN and run <= BossLook.STUTTER_FRAMES_MAX + 1, "§8г.17 each chunk 2-3 frames, through the walk's blend too: %s" % [runs])
+	var moved := 0
+	for i in range(2, drawn.size()):
+		if drawn[i].angle_to(drawn[i - 1]) > deg_to_rad(0.5):
+			moved += 1
+	check(moved * 2 >= drawn.size() - 2, "§8г.17 the drawn thigh jumps in her walk: %d of %d chunks" % [moved, drawn.size() - 2])
 	return true
 
 
@@ -138,6 +189,24 @@ func test_caught_at_her_clip_s_start_she_still_stutters() -> bool:
 			runs[runs.size() - 1] += 1
 	for run in runs.slice(1, runs.size() - 1):
 		check(run >= BossLook.STUTTER_FRAMES_MIN and run <= BossLook.STUTTER_FRAMES_MAX + 1, "Q-27 each chunk 2-3 frames at the clip's start too: %s" % [runs])
+	return true
+
+
+## The lead (task 12's eye pass): her hit flashes as a white rim round her
+## outline, not her whole body white - under a series her colours stay seen.
+func test_her_hit_flashes_a_rim_not_her_whole_body() -> bool:
+	var boss := _begin()
+	await _run(0.6)
+	var look := _look(boss)
+	if look == null or not look.has_model():
+		return true
+	look.flash()
+	await frames(1)
+	var overlay := look.body_meshes()[0].material_overlay
+	check(overlay != null and overlay == look.rim_flash(), "her hit: the rim")
+	check((look.rim_flash().shader.code as String).contains("rim"), "a rim of her outline, her surface clear where it faces the camera")
+	await _run(CharacterVisual.FLASH_SEC + 0.1)
+	check(look.body_meshes()[0].material_overlay != look.rim_flash(), "gone after the flash")
 	return true
 
 
