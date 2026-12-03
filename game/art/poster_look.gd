@@ -27,6 +27,9 @@ const PAPER_MIDDLE := 1.55
 const PAPER_CLEAR := 0.3
 ## The wall kits that stay there (no mount cuts them out, their neon gone).
 const WALL_KITS: Array[String] = ["upravdom_eye", "wall_cables"]
+## The ad hologram (R-72) is not made yet: till it is, its rooms get a lit
+## poster too (the lead), its place by holo/chance back when it comes.
+const HOLOGRAM_AD := false
 ## Where on a mount a poster is tried, at most, before the next mount.
 const TRIES := 6
 
@@ -60,7 +63,7 @@ static func dress(layout: RoomLayout, look: Node3D, seed: int, boards: Array[Led
 				_take(mounts, at, inward, RoomMounts._width_of(String(item["kit"])) + 0.3)
 	var vent := layout.themes.has(&"vent")
 	var eyes := RoomMounts._Eyes.new(layout)
-	var holo := hologram_spot(layout)
+	var holo := hologram_spot(layout) if HOLOGRAM_AD else {}
 	if not holo.is_empty():
 		var mount: Dictionary = holo["mount"]
 		_take(mounts, holo["wall"], mount["inward"], Hologram.WALL_RUN)

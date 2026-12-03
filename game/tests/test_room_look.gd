@@ -106,9 +106,14 @@ func test_the_dressed_room() -> bool:
 	var wall := geometry.get_node(^"WallNorth").find_children("*", "MeshInstance3D", false, false)[0] as MeshInstance3D
 	var paint := wall.material_override as StandardMaterial3D
 	check(paint != null and paint.albedo_texture != null, "the walls are painted with the picture")
-	var lights := look.find_children("*", "OmniLight3D", false, false)
+	# Q-34: each tube's light on the room and its twin on the figures alone.
+	var all_lights := look.find_children("*", "OmniLight3D", false, false)
+	var lights := all_lights.filter(func(light: Node) -> bool: return (light as Light3D).light_cull_mask != RoomLook.FIGURES_ONLY)
+	var twins := all_lights.filter(func(light: Node) -> bool: return (light as Light3D).light_cull_mask == RoomLook.FIGURES_ONLY)
 	var tubes := look.find_children("NeonTube*", "MeshInstance3D", false, false)
 	check(tubes.size() >= 2 and tubes.size() == lights.size(), "a light to every neon tube, two at least: %d, %d" % [tubes.size(), lights.size()])
+	check_eq(twins.size(), lights.size(), "Q-34 a twin on the figures to every tube's light")
+	check(lights.all(func(light: Node) -> bool: return (light as Light3D).light_cull_mask & RoomLook.FIGURES_ONLY == 0), "Q-34 the tubes' own light on the room, not the figures")
 	var shadowed := 0
 	for node in lights:
 		if (node as Light3D).shadow_enabled:
@@ -125,9 +130,23 @@ func test_the_dressed_room() -> bool:
 	check_eq(world.environment.ambient_light_color, RoomLook.COLOR_AMBIENT, "cold and dark")
 	var directional := stage.find_children("*", "DirectionalLight3D", false, false)
 	check_eq(directional.filter(func(node: Node) -> bool: return node.is_in_group(RoomLook.MOON_GROUP)).size(), 1, "one moonlight")
-	# Q-34: and the floor's fill from above, on no figure.
-	var fill := stage.get_node_or_null(^"FloorFill") as DirectionalLight3D
-	check(fill != null and fill.light_cull_mask & (1 << (CharacterVisual.CHARACTER_LAYER - 1)) == 0, "Q-34 the floor's fill lights no figure")
+	# Q-34: the moon on the room, the figures' own moon a share of it; the floor's
+	# fill from above on no figure, its energy the F1 knob's, live.
+	var moon := stage.get_node_or_null(^"KeyLight") as DirectionalLight3D
+	check(moon != null and moon.light_cull_mask & RoomLook.FIGURES_ONLY == 0, "Q-34 the moon lights the room, not the figures")
+	var figure_moon := stage.get_node_or_null(^"FigureMoon") as DirectionalLight3D
+	check(figure_moon != null and figure_moon.light_cull_mask == RoomLook.FIGURES_ONLY, "Q-34 the figures' moon lights them alone")
+	if moon != null and figure_moon != null:
+		check(is_equal_approx(figure_moon.light_energy, moon.light_energy * Tuning.f(RoomLook.FIGURE_MOON_KEY, RoomLook.FIGURE_MOON)), "Q-34 the figures' moon light/figure_moon of the moon")
+	var fill := stage.get_node_or_null(^"FloorFill") as TunedLight
+	check(fill != null and fill.light_cull_mask & RoomLook.FIGURES_ONLY == 0, "Q-34 the floor's fill lights no figure")
+	if fill != null:
+		var was := Tuning.base(RoomLook.FLOOR_FILL_KEY, RoomLook.FLOOR_FILL_ENERGY)
+		Tuning.set_value(RoomLook.FLOOR_FILL_KEY, 0.25)
+		check(is_equal_approx(fill.light_energy, 0.25), "the floor's fill follows light/floor_fill live: %.2f" % fill.light_energy)
+		Tuning.set_value(RoomLook.FLOOR_FILL_KEY, was)
+		fill.set_share(0.0)
+		check(not fill.visible, "none of it where the room has none (the ventilation)")
 	return true
 
 

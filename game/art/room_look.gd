@@ -83,7 +83,11 @@ const MOON_ENERGY := 0.25
 ## the figures (§8г.19).
 const BLUE_DIM := 0.65
 const CENTRE_LAMP_COLOR := Color(1.0, 0.94, 0.86)
-const CENTRE_LAMP_ENERGY := 10.0
+## Q-34 after the author's build (the lead: the rooms burnt white): a knob in F1.
+const CENTRE_LAMP_KEY := &"light/centre_lamp"
+const CENTRE_LAMP_ENERGY := 3.0
+## In the ventilation (no fill there) the lamps hold the floor: this share of it.
+const VENT_CENTRE_LAMP := 2.2
 const CENTRE_LAMP_HEIGHT := 2.9
 const CENTRE_LAMP_ANGLE := 78.0
 const CENTRE_LAMP_REACH := 6.0
@@ -96,13 +100,28 @@ const CENTRE_LAMP_CLEAR := 1.2
 const CENTRE_LAMPS := 3
 ## A corridor's lamps, over its arms.
 const CORRIDOR_LAMPS := 4
-## The moon (add_lighting(), one for the game): Q-34 - in the ventilation (the
-## net of ducts, the chamber: cold and dim, R-58) it lights no figure.
+## The moon (add_lighting(), one for the game, KeyLight): it lights the room,
+## not the figures (Q-34); the figures have a moon of their own, FigureMoon, the
+## same light at light/figure_moon of it - none in the ventilation (the net of
+## ducts, the chamber: cold and dim, R-58). The tubes the same: each a twin on
+## the figures alone at light/figure_tubes. The figures dark on the floor by
+## less light on them, not by a white floor (the lead after the author's build).
 const MOON_GROUP := &"room_moon"
+const FIGURE_MOON_GROUP := &"room_figure_moon"
+const FIGURE_MOON_KEY := &"light/figure_moon"
+const FIGURE_MOON := 0.4
+const FIGURE_TUBES_KEY := &"light/figure_tubes"
+const FIGURE_TUBES := 0.35
+## In the ventilation the tubes on the figures at this share of that.
+const VENT_FIGURE_TUBES := 0.5
 ## Q-34: a plain light from above on the floor and the things alone (no figure:
-## PLAIN_LAMP_CULL) - the floor a touch lighter everywhere, between the lamps
-## too, the figures in their own tone on it.
-const FLOOR_FILL_ENERGY := 0.8
+## PLAIN_LAMP_CULL), light/floor_fill in F1; none in the ventilation (the moon
+## off the figures holds the floor there).
+const FLOOR_FILL_GROUP := &"room_floor_fill"
+const FLOOR_FILL_KEY := &"light/floor_fill"
+const FLOOR_FILL_ENERGY := 0.2
+## In the ventilation none (the lead).
+const VENT_FLOOR_FILL := 0.0
 const FLOOR_FILL_COLOR := Color(0.92, 0.94, 1.0)
 const CENTRE_LAMP_PULL := 0.25
 ## Q-34 (R-76): the plain lamps - these and the places' own (PlaceLook "lamp") -
@@ -111,6 +130,8 @@ const CENTRE_LAMP_PULL := 0.25
 ## light floor. Every render layer but theirs. The tubes and the moon still light
 ## them (their volume).
 const PLAIN_LAMP_CULL := 0xFFFFF & ~(1 << (CharacterVisual.CHARACTER_LAYER - 1))
+## The figures' layer alone: the figures' moon and tubes.
+const FIGURES_ONLY := 1 << (CharacterVisual.CHARACTER_LAYER - 1)
 
 ## False: dress() leaves every room grey (tests of the grey look).
 static var enabled: bool = true
@@ -171,15 +192,26 @@ static func add_lighting(parent: Node) -> bool:
 	moon.shadow_enabled = true
 	moon.shadow_bias = 0.08
 	moon.shadow_normal_bias = 3.0
+	moon.light_cull_mask = PLAIN_LAMP_CULL
 	moon.add_to_group(MOON_GROUP)
 	parent.add_child(moon)
+	var figure_moon := DirectionalLight3D.new()
+	figure_moon.name = "FigureMoon"
+	figure_moon.rotation_degrees = moon.rotation_degrees
+	figure_moon.light_color = COLOR_MOON
+	figure_moon.light_cull_mask = FIGURES_ONLY
+	figure_moon.shadow_enabled = false
+	figure_moon.add_to_group(FIGURE_MOON_GROUP)
+	TunedLight.tune(figure_moon, FIGURE_MOON_KEY, FIGURE_MOON, MOON_ENERGY * BLUE_DIM)
+	parent.add_child(figure_moon)
 	var fill := DirectionalLight3D.new()
 	fill.name = "FloorFill"
 	fill.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 	fill.light_color = FLOOR_FILL_COLOR
-	fill.light_energy = FLOOR_FILL_ENERGY
 	fill.light_cull_mask = PLAIN_LAMP_CULL
 	fill.shadow_enabled = false
+	fill.add_to_group(FLOOR_FILL_GROUP)
+	TunedLight.tune(fill, FLOOR_FILL_KEY, FLOOR_FILL_ENERGY, 1.0)
 	parent.add_child(fill)
 	return true
 
@@ -210,10 +242,15 @@ static func dress(arena: Arena) -> void:
 			lamp.queue_free()
 	_tubes(look, layout)
 	_centre_lamps(look, layout)
-	# Q-34: the moon on the figures but in the ventilation.
+	# Q-34: in the ventilation no moon on the figures, no fill on the floor.
 	if arena.is_inside_tree():
-		for moon in arena.get_tree().get_nodes_in_group(MOON_GROUP):
-			(moon as Light3D).light_cull_mask = PLAIN_LAMP_CULL if layout.themes.has(&"vent") else 0xFFFFF
+		var vent := layout.themes.has(&"vent")
+		for light in arena.get_tree().get_nodes_in_group(FIGURE_MOON_GROUP):
+			if light is TunedLight:
+				(light as TunedLight).set_share(0.0 if vent else 1.0)
+		for light in arena.get_tree().get_nodes_in_group(FLOOR_FILL_GROUP):
+			if light is TunedLight:
+				(light as TunedLight).set_share(VENT_FLOOR_FILL if vent else 1.0)
 	ObstacleLook.dress(layout, geometry, look)
 	PlaceLook.dress(layout, look)
 	# R-69: the north tube the neon's generator (in PlaceLook.dress) took the
@@ -235,10 +272,14 @@ static func _centre_lamps(look: Node3D, layout: RoomLayout) -> void:
 		var lamp := SpotLight3D.new()
 		lamp.name = "CentreLamp%d" % index
 		lamp.light_color = CENTRE_LAMP_COLOR
-		lamp.light_energy = CENTRE_LAMP_ENERGY
+		TunedLight.tune(lamp, CENTRE_LAMP_KEY, CENTRE_LAMP_ENERGY, 1.0).set_share(VENT_CENTRE_LAMP if layout.themes.has(&"vent") else 1.0)
+		# No highlight: on the ducts' glossy floor it burnt a white blot (the lead).
+		lamp.light_specular = 0.1
 		lamp.spot_range = CENTRE_LAMP_REACH
 		lamp.spot_angle = CENTRE_LAMP_ANGLE
 		lamp.spot_attenuation = 0.5
+		# A soft edge, no hot middle: no burnt pool (the lead).
+		lamp.spot_angle_attenuation = 0.6
 		# No figure in its light, so no figure's shadow: the props' not worth it.
 		lamp.shadow_enabled = false
 		lamp.light_cull_mask = PLAIN_LAMP_CULL
@@ -530,7 +571,7 @@ static func tube_places(layout: RoomLayout) -> Array[Dictionary]:
 static func _take_down(look: Node3D, index: int) -> void:
 	if index < 0:
 		return
-	for name in ["NeonTube%d" % index, "NeonLight%d" % index]:
+	for name in ["NeonTube%d" % index, "NeonLight%d" % index, "NeonLight%dFigure" % index]:
 		var node := look.get_node_or_null(NodePath(name))
 		if node != null:
 			look.remove_child(node)
@@ -566,6 +607,8 @@ static func _tubes(look: Node3D, layout: RoomLayout) -> void:
 		# Less: a full highlight on the wet floor is a white blot that outshines the hero.
 		light.light_specular = 0.2
 		light.shadow_enabled = place["shadowed"]
+		# Q-34: the room's by it; the figures by its twin, at light/figure_tubes.
+		light.light_cull_mask = PLAIN_LAMP_CULL
 		if place["far"]:
 			tube.name = "NeonTube%d" % far
 			light.name = "NeonLight%d" % far
@@ -579,6 +622,15 @@ static func _tubes(look: Node3D, layout: RoomLayout) -> void:
 			inner += 1
 		look.add_child(tube)
 		look.add_child(light)
+		var twin := OmniLight3D.new()
+		twin.name = "%sFigure" % light.name
+		twin.light_color = COLOR_COLD
+		twin.omni_range = TUBE_REACH
+		twin.light_specular = 0.2
+		twin.light_cull_mask = FIGURES_ONLY
+		twin.position = light.position
+		TunedLight.tune(twin, FIGURE_TUBES_KEY, FIGURE_TUBES, TUBE_ENERGY * BLUE_DIM).set_share(VENT_FIGURE_TUBES if layout.themes.has(&"vent") else 1.0)
+		look.add_child(twin)
 
 
 ## `offset` along the face (from its middle) moved off the ways in on it (a

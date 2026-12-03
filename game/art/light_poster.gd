@@ -51,9 +51,11 @@ void fragment() {
 	// A violet ripple: its lines torn aside.
 	uv.x += (hash(floor(uv.y * 48.0) + floor(TIME * 30.0)) - 0.5) * 0.035 * glitch;
 	vec3 print = texture(picture, uv).rgb;
-	// The print's red stays muted under the light, as on paper.
-	float red = clamp((print.r - max(print.g, print.b)) * 2.5, 0.0, 1.0);
-	vec3 shine = print * (1.0 - 0.75 * red);
+	// The print's red stays muted under the light, as on paper: a dark rust
+	// (hue 0.06, out of the signal's band), not a red (R-77).
+	float red = clamp((print.r - max(print.g, print.b)) * 6.0, 0.0, 1.0);
+	print = mix(print, vec3(0.62, 0.3, 0.12) * print.r, red);
+	vec3 shine = print * (1.0 - 0.5 * red);
 	float grey = dot(print, vec3(0.3, 0.55, 0.15));
 	ALBEDO = print * 0.5;
 	ROUGHNESS = 0.55;
@@ -202,6 +204,8 @@ func _build() -> void:
 	pool.spot_angle = POOL_ANGLE
 	pool.spot_attenuation = 0.6
 	pool.shadow_enabled = false
+	# Q-34: its pool on the floor, not on the figures (RoomLook's plain lamps).
+	pool.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
 	pool.light_volumetric_fog_energy = 1.5
 	pool.position = Vector3(0.0, -size.y * 0.5, OUT + 0.6)
 	pool.rotation.x = -deg_to_rad(80.0)

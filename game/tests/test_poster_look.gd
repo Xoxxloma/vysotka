@@ -39,7 +39,7 @@ func test_a_rooms_posters() -> bool:
 				check(paper.size() <= 1, "R-77 %s: a scrap at most: %d" % [label, paper.size()])
 			else:
 				check(paper.size() >= 1 and paper.size() <= 2, "R-77 %s: 1-2 paper posters: %d" % [label, paper.size()])
-				if holo.is_empty():
+				if holo.is_empty() or not PosterLook.HOLOGRAM_AD:
 					check_eq(lit.size(), 1, "R-77 %s: one lit poster, the room's main thing" % label)
 					lit_rooms += 1
 				else:
@@ -49,7 +49,7 @@ func test_a_rooms_posters() -> bool:
 			var runs: Array[Array] = []
 			for board in boards:
 				runs.append([board.name, Vector2(board.position.x, board.position.z), Vector2(0.0, 1.0), board.length])
-			if not holo.is_empty():
+			if not holo.is_empty() and PosterLook.HOLOGRAM_AD:
 				var mount: Dictionary = holo["mount"]
 				runs.append(["the hologram", holo["wall"], mount["inward"], Hologram.WALL_RUN])
 			for node: Node3D in lit + paper:
