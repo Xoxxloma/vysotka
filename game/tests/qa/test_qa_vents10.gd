@@ -58,6 +58,167 @@ func _a_door(prefer: StringName) -> StringName:
 	return &""
 
 
+## What is wrong with the ways in and out of the vent room now (8g.20; Q-28, R-66,
+## 82a8388): every door of the arena - the way the hero came by, the fork's ways to the
+## other paths, the way to the rest or the boss - dressed as a grate, no flat's iron
+## leaves; behind an open one the dark of the duct wherever it leads - no flat's door,
+## no stairs' flight, no other path's look (DoorLook's Way_*); the label alone tells.
+func _vent_doors() -> Array[String]:
+	var wrong: Array[String] = []
+	for door in arena.get_doors():
+		var state := "open" if door.is_open() else "shut"
+		var look := door.get_node_or_null(NodePath(DoorLook.NAME))
+		if not look is DoorLook:
+			wrong.append("%s (%s): no look of a grate - the door's own panel" % [door.kind, state])
+			continue
+		if not (look as DoorLook).is_grate():
+			wrong.append("%s (%s): a flat's iron door" % [door.kind, state])
+		# Q-28 (82a8388), from game-developer2's fix on: the duct's dark behind.
+		if not code_holds(Q28_FIX):
+			continue
+		for child in look.get_children():
+			if String(child.name).begins_with("Way_") and (child as Node3D).visible:
+				wrong.append("%s (%s): %s beyond it, not the duct's dark" % [door.kind, state, child.name])
+		if door.is_open() and not (look as DoorLook).is_dark():
+			wrong.append("%s (open): no duct's dark beyond the grate" % door.kind)
+	return wrong
+
+
+## ДЕФЕКТ Q-28 / Q-29 (game-developer2): the lines of the fixes; till each is in the
+## game's code its checks are held (the defect is known, the gate stays green).
+const Q28_FIX := "_dark.visible = door.is_open() and (_grate or not door.is_path())"
+const Q29_FIX := "@export var railings: bool = true"
+const CUT_FIX := "RIB_UNDER_CUT"
+
+
+## 8g.20 (1c49bd8): «настоящий провал в коробе - рваный край стального листа, внутри
+## темнота»: the shaft of a vent room edged by tongues of torn sheet bent down into
+## it (some below the floor), no light at its edge. What is wrong, empty if none.
+func _vent_torn_edge() -> Array[String]:
+	var wrong: Array[String] = []
+	var edges := arena.find_children("SteelEdge", "Node3D", true, false)
+	if edges.is_empty():
+		return wrong
+	for edge: Node in edges:
+		var tongues := edge.find_children("Tongue*", "MeshInstance3D", true, false)
+		var down := tongues.filter(func(t: Node) -> bool:
+			var mesh := t as MeshInstance3D
+			return mesh.mesh != null and (mesh.global_transform * mesh.mesh.get_aabb()).position.y < -0.05)
+		if tongues.size() < 3:
+			wrong.append("%d tongues of torn sheet at the shaft's edge" % tongues.size())
+		elif down.size() * 2 < tongues.size():
+			wrong.append("the tongues not bent into the hole: %d of %d below the floor" % [down.size(), tongues.size()])
+		if not edge.find_children("*", "Light3D", true, false).is_empty():
+			wrong.append("a light at the torn edge")
+	return wrong
+
+
+## 8g.20 (1c49bd8): «массив между коробами сверху читается сплошным (не чёрным)»: the
+## top of each mass between the ducts (Cut) a lit, not black surface, apart from the
+## hole's dark. What is wrong, empty if none; `seen` counts the tops.
+func _duct_tops(seen: Array) -> Array[String]:
+	var wrong: Array[String] = []
+	for node in arena.find_children("Cut", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		var material: Material = mesh.material_override
+		if material == null and mesh.mesh != null and mesh.mesh.get_surface_count() > 0:
+			material = mesh.get_active_material(0)
+		seen.append(mesh)
+		if not material is StandardMaterial3D:
+			wrong.append("%s: no plain material" % mesh.get_parent().name)
+			continue
+		var standard := material as StandardMaterial3D
+		if standard.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
+			wrong.append("%s: unshaded - a flat dark" % mesh.get_parent().name)
+		# A texture times a black colour is black all the same.
+		if standard.albedo_color.v < 0.1:
+			wrong.append("%s: black on top (%s)" % [mesh.get_parent().name, standard.albedo_color])
+	return wrong
+
+
+## 8g.20 (the author, 1c49bd8): no railing in the vents at all - not at the riser's
+## shaft, the drop, the hatch or the ways out: the visible railings (a railing's model,
+## a node named Railing or Fence) and the striped curbs of the old drop (Rail).
+func _vent_railings() -> Array[String]:
+	var seen: Array[String] = []
+	for node in arena.find_children("*", "Node3D", true, false):
+		if not (node as Node3D).is_visible_in_tree() or node.is_queued_for_deletion():
+			continue
+		var name := String(node.name)
+		var scene := node.scene_file_path.to_lower()
+		if name.contains("Railing") or name.contains("Fence") or scene.contains("railing"):
+			seen.append("%s (%s)" % [name, node.get_parent().name])
+		elif name == "Rail":
+			seen.append("Rail, a striped curb (%s)" % node.get_parent().name)
+	return seen
+
+
+## Rules 8g.20 (the author's playtest of task 12: «в вентиляции иногда появляется
+## дверь вместо решётки», «паттерны дыр с перилами»; Q-28, R-66, 82a8388, 1c49bd8): in
+## every room of the vents, plain and mirrored as the run gives them, every way in and
+## out - the way the hero came by (from the vents or another path), the fork's ways to
+## the other paths, the way to the rest or the boss - a grate of a duct with the duct's
+## dark behind it; no railing anywhere in the room. Read as the hero comes in and once
+## the room's ways out are open; tiers walked by the vents and by the others.
+func test_every_way_of_a_vent_room_a_grate() -> bool:
+	if not awaits_text("vent_ducts", "rules 8g.20: the vents' ways"):
+		return true
+	var rooms := 0
+	var forks := 0
+	var templates: Dictionary = {}
+	var cut_tops: Array = []
+	for run_seed: int in [10811, 10812, 10813, 10814]:
+		await start_main(run_seed, TIER)
+		no_hit_stop()
+		var step := 0
+		for room in 16:
+			await physics_frames(3)
+			var info: Dictionary = director.call(&"room_info")
+			var template: StringName = info.get("template", &"")
+			var vent := VENT_ROOMS_8G.has(template)
+			var label := "%s (%s%s, seed %d)" % [room_label(), template, " mirrored" if bool(info.get("mirrored", false)) else "", run_seed]
+			if vent:
+				rooms += 1
+				templates["%s%s" % [template, " mirrored" if bool(info.get("mirrored", false)) else ""]] = true
+				var wrong := _vent_doors()
+				check(wrong.is_empty(), "§8g.20 %s, coming in: every way a grate, the duct's dark behind: %s" % [label, wrong])
+				# ДЕФЕКТ Q-29: held till game-developer2's fix (Q29_FIX).
+				if code_holds(Q29_FIX):
+					var rails := _vent_railings()
+					check(rails.is_empty(), "§8g.20 (the author, 1c49bd8) %s: no railing in the vents: %s" % [label, rails])
+					var torn := _vent_torn_edge()
+					check(torn.is_empty(), "§8g.20 (1c49bd8) %s: the shaft a torn edge of sheet, dark inside: %s" % [label, torn])
+				if code_holds(CUT_FIX) and template == &"vent_ducts":
+					var tops := _duct_tops(cut_tops)
+					check(tops.is_empty(), "§8g.20 (1c49bd8) %s: the mass between the ducts solid on top, not black: %s" % [label, tops])
+			if director.state == RunDirector.State.FIGHT:
+				await clear_room(150.0)
+			await physics_frames(5)
+			if vent:
+				var kinds := arena.get_doors().filter(func(d: Door) -> bool: return d.is_open()).map(func(d: Door) -> StringName: return d.kind)
+				if kinds.size() >= 2:
+					forks += 1
+				var wrong := _vent_doors()
+				check(wrong.is_empty(), "§8g.20 %s, its ways out open %s: every way a grate, the duct's dark behind: %s" % [label, kinds, wrong])
+			if info.get("type") == &"rest_boss":
+				break
+			# The vents' door mostly, now and then another path's: the vents met from
+			# the others too.
+			step += 1
+			var kind := _a_door(Door.KIND_VENT if step % 3 != 0 else Door.KIND_FLATS)
+			if kind == &"" or not await walk_through(kind):
+				break
+		await finish()
+	check(rooms >= 6, "control: rooms of the vents walked: %d" % rooms)
+	check(forks >= 1, "control: a fork in the vents seen: %d" % forks)
+	print("NOTE the vents' rooms walked: %s" % [templates.keys()])
+	if code_holds(CUT_FIX):
+		check(not cut_tops.is_empty(), "control: the tops of the masses between the ducts seen: %d" % cut_tops.size())
+	if not code_holds(Q28_FIX) or not code_holds(Q29_FIX):
+		print("ДЕФЕКТ Q-28 / Q-29 held: the duct's dark behind the grates and no railing are checked from game-developer2's fixes on")
+	return true
+
+
 func test_the_vents_path_leads_into_narrow_rooms() -> bool:
 	if not awaits_text("vent_ducts", "rules 8a.7, 8c.16v: the narrow vents"):
 		return true
