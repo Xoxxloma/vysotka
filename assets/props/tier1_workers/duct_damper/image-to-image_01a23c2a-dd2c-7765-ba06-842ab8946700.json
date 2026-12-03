@@ -1,0 +1,16 @@
+{
+  "id": "01a23c2a-dd2c-7765-ba06-842ab8946700",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep the same object, design, materials, camera angle and plain light grey background. Upgrade it with technology of the year 2146: the actuator box got a small status display and indicator lights, the cable bundle has thin fiber optic strands among the black cables. Any glowing lights and screens are dim amber only; no red color, no blue or teal color. No text, no letters, no numbers.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796305773294,
+  "started_at": 1796305773304,
+  "finished_at": 1796305794516,
+  "expires_at": 1796564994516,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23c2a-dd2c-7765-ba06-842ab8946700_0.png?Expires=1796564994&Signature=RKgdvYH7G-KbT5gVDlFhg-~E9Dt35ly4mIHrj5BkUPJ3TL6~ALLsY1I~y52~HSH1ZzHf-4xuuyfKGzAfOZN2qpzIK8VYKEpoiVG~1qY7LXLN09WdKHH9GcOJIjp576P1f4W46FjwI4-nKB8powqmRoHE-SqlA62BEVSJTaKbX-V9PVDSShGNeWiwqbX96qUOROU49IV~9OCKyYDPkUSFV~uZ27SGRJg4~cVve7y1pEyHrJYgTmEEkRCCALcA2t57K-MZNariu6Z49FGnNfrFFpK-poQAxt5LNd9uhAWcOZIGjoqCjwMb0hO1yYwYoAa5r85cTnIUPYPXrJZ70ODnGg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

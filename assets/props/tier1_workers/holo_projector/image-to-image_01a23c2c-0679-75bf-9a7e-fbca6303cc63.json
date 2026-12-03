@@ -1,0 +1,16 @@
+{
+  "id": "01a23c2c-0679-75bf-9a7e-fbca6303cc63",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep the same object, design, camera angle and plain light grey background. No text, no letters, no numbers. Absolutely no red color anywhere; lights stay dim amber. Replace the red plate with the star by a plain worn grey steel plate with a few rivets and no symbol at all.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796305850000,
+  "started_at": 1796305850016,
+  "finished_at": 1796305867417,
+  "expires_at": 1796565067417,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23c2c-0679-75bf-9a7e-fbca6303cc63_0.png?Expires=1796565067&Signature=nLSVvUkmDUzvoALIOJk7ao6fZF3P8Jf8DIwNjHzKSd0VCe0xad48oYa53TFlCDQTcMDTRnTLrdFQPyy8ON9ay9pYk1V-jrvSJZgg7lrgkRX0KWX6pv0ge-lKDCF~G9amjayRE5SeH8HFCcZ~~u7m0K90HAyzxoiM7dsEKqkFun4DxKUQAemcBk5hsiFN4DKuxhW0NtnuUHy6Y3cu5htRtp79Yt-k4Pb3fY7imD4CGv3itWXXeLSRiy8GsI7Ao2QpHdB9kTVbTp6m0yFpog5Nwc51ccd1m3SXEIHMQcjyXBg9jxtOyJ5WPhbwndiV43iBwO3ema7Gkcw4eINPkvZdHA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

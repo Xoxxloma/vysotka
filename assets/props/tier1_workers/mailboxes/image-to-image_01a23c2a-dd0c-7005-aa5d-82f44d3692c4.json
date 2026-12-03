@@ -1,0 +1,16 @@
+{
+  "id": "01a23c2a-dd0c-7005-aa5d-82f44d3692c4",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep the same object, design, materials, camera angle and plain light grey background. Upgrade it with homemade technology of the year 2146: each small door got a tiny card reader with a dim amber indicator light, a bundle of cables taped along one side, a small hatch on top for parcel drones. Any glowing lights and screens are dim amber only; no red color, no blue or teal color. No text, no letters, no numbers.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796305774193,
+  "started_at": 1796305774240,
+  "finished_at": 1796305813883,
+  "expires_at": 1796565013883,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23c2a-dd0c-7005-aa5d-82f44d3692c4_0.png?Expires=1796565013&Signature=qAl9zMUfNokZfBrVAlyBVdBF4BQCDP5So6mHUNDwwfFGRoAt-VyvEPbYuu6~mIGEg31XF0FdZiitqos8W7kBYSLtf8pkMgQ2qgWQ95wHkxmjg0RUNmUdjB6bHPf~Y-GNZWIJNyCf7SU3VV1yLj3VrYrUUgOR7rltr2P-rG-ugAnNGs~XjXXxebM6UpFSM~aPwYlVyhMIs9loTjeIOY45~3kMtKVdFrk3t7OthjTOMDN-D2yxlI-C2CUhhsr4L9WxA65Mv5rYQ7IVDXUdrN-4cUDzz7xNbL8fMWaRP-3svQUanpjbZUAYxSHV2Wlw7vTL1VC6-zJldwvHSGX4c5GieQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

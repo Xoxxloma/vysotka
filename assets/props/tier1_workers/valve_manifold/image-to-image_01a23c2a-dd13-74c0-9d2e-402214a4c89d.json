@@ -1,0 +1,16 @@
+{
+  "id": "01a23c2a-dd13-74c0-9d2e-402214a4c89d",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep the same object, design, materials, camera angle and plain light grey background. Upgrade it with technology of the year 2146: one round gauge replaced by a small digital display, a grey sensor box clamped to the pipe with thin fiber optic cables, black electrical tape on the joints. Any glowing lights and screens are dim amber only; no red color, no blue or teal color. No text, no letters, no numbers.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796305774024,
+  "started_at": 1796305774043,
+  "finished_at": 1796305790593,
+  "expires_at": 1796564990593,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23c2a-dd13-74c0-9d2e-402214a4c89d_0.png?Expires=1796564990&Signature=gT9MdVVcPp3wsPUeI3A4tCfw~AJoNEaINLNl0T-C~LeK6kFIVvHBWPmKXX8Cv1EKOLQ5PgC-VVcdYAyXWkZ1pZieNIH7IsrRhy6nFouRjruQbvF8P8nKNHBXGHga75l9P7lDpQzUNm465vZGyUQWGeUGmL1VJPZt8uLubhlNs6qPTh8acsOYZQIDLgNIS80KsD~qsyBZ4Y~k2cU400bR5vrJEnSBib-MLJSf0FP87mWDhmsGHHtvHQRRZAnkt5C0~yf0G8rT8u~JZFsEEOFSYnSplIRlQFTrnmNj5n-fWpk1llXzy2vYSVpcw-1OKg813uCX4u2xKldX61OOwRIG6Q__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

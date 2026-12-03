@@ -1,0 +1,16 @@
+{
+  "id": "01a23c2a-dbd2-7789-8c3f-0a45250cf48f",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A homemade battery bank from a Soviet megablock in the year 2146: old car batteries and salvaged power cells wired together in an open grey steel crate, thick cables with clamps, black electrical tape, small charge indicator lights, a hand-made switch box on the side. Any glowing lights and screens are dim amber only; no red color, no blue or teal color. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796305771715,
+  "started_at": 1796305771729,
+  "finished_at": 1796305798957,
+  "expires_at": 1796564998957,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23c2a-dbd2-7789-8c3f-0a45250cf48f_0.png?Expires=1796564998&Signature=FJejdAn9qhrI8vmWlFtjY9bZCWwU~75DApMSipS1vqRFFw1V1mbwEjve0ehxpo~6bzTvzD3mMAM-CU9gWynMd2y0g8nt7emTWJ93AfNiVrJE7aYH3Q8f0OoOEkagzrIasR3L6IvkxlMLAtPIw8Z4W9t1mQn-IT2rRhyFnQu7CZVj~D-BUhvF6bqj2DhHGy8OkdTDl7odjwOWJ~zkHHwYIfVmykxB386E1dSBTG~KgveLxqeuwcybVdUha1AZtmlr-qEEEnsM56mCvSQ7bCGCXaTRrMXeH8qw~k5AKH-ZUlP~B28xHDeBNQRov--qZ4DCaHjl1u441NTa-TieQ3cuSQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

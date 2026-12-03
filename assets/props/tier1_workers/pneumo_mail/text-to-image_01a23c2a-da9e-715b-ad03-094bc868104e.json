@@ -1,0 +1,16 @@
+{
+  "id": "01a23c2a-da9e-715b-ad03-094bc868104e",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A pneumatic tube mail station from a Soviet megablock in the year 2146: a wall-mounted worn grey steel intake with a hinged hatch, two transparent capsules in a rack beside it, a small monochrome screen, thick steel tubes going up out of frame, cables taped with black electrical tape. Any glowing lights and screens are dim amber only; no red color, no blue or teal color. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796305771431,
+  "started_at": 1796305771442,
+  "finished_at": 1796305796948,
+  "expires_at": 1796564996948,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23c2a-da9e-715b-ad03-094bc868104e_0.png?Expires=1796564996&Signature=G4x0PMLR3LEGwEi~XqRFKRMWVB21KSYH7TQGD436bdQ0RZwbKo1aLS~RTesf0yMuXk16S2d04xdd0j57A0PBUNdUDt7NVOz3iv34ZlPVsDYvRIjqcdjD-HkAwvYIcKxnFFGX5b1TUDEFbB9WyX2BGTTR-EEgOuC-GFaJIm4qIic8iieorI2bndgVM6Fgl5J-lehCWgY48uUCQDhV88h3CCdbo-kkCJYLENTAZZbSw0fEj9ah~W6IdPtF1LKOOCO33IwRDN6G6ld6MaGFfB5sEiy4~uudUZdCvF6SQfkJ1w81WyetM~FbW-X~idGzvi3e2~CjlwOseJdm6CRywlar~g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a23c2a-daa3-7702-a3df-f02c7e4976ab",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An underground augmentation repair workbench from a Soviet megablock in the year 2146: an old Soviet kitchen table turned into a workbench, a disassembled grey steel prosthetic arm with exposed servos lying on it, a soldering station, a magnifier lamp on an arm, salvaged circuit boards, cable bundles, a small old monitor. Any glowing lights and screens are dim amber only; no red color, no blue or teal color. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796305771421,
+  "started_at": 1796305771435,
+  "finished_at": 1796305801315,
+  "expires_at": 1796565001315,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23c2a-daa3-7702-a3df-f02c7e4976ab_0.png?Expires=1796565001&Signature=PiPwJ2VM-E5KUMC0MmgOSeH4a-03opuI~L8~QsrkKQC1izCxjFBWMyu0-CKuRO2IA~5pNfYEJVR7aSP--MY38AR6avUBpSgaL61vt57zjJjCDCz0e5-Qgjr~QhcdxezgLK1ADUcJnw5Vd710keXYQaUjYtj4QlNAK6sHs4qvFXcb1kbe3uq7EoEGotd3-pJ7c0i~XJtg3BYKMLl27XKFZrENIc8d7B31hmeJhcXrtJ6K9Sd3WaXqphGIWJwBm8nEHnw~6js5cfHMvPofGrVU1zIY-K-KvhgYYLGeg65za84i2flizZn7PZuoBXTmMUvpDTdmXemCEwPrfH9SMDnecw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

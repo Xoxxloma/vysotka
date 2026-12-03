@@ -1,0 +1,16 @@
+{
+  "id": "01a23c2a-dacc-7641-96b5-3a96788d33fe",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A thick trunk of bundled cables bursting out of a broken section of concrete wall from a Soviet megablock in the year 2146: dozens of black cables and thin fiber optic strands, two grey junction boxes with small indicator lights, cable ties and black electrical tape, the wall piece is part of the object. Any glowing lights and screens are dim amber only; no red color, no blue or teal color. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796305771536,
+  "started_at": 1796305771557,
+  "finished_at": 1796305798165,
+  "expires_at": 1796564998165,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23c2a-dacc-7641-96b5-3a96788d33fe_0.png?Expires=1796564998&Signature=UFAJmQi9o8~o7rDvPpCgF7RHqGV497kmFji~Cfi0z0M0KMJzTMkirGX2GVtXaLyFrMtn6DrYDEQFCfhsFxX144NDFJZeETbh2y5tfg2BH2eFVpia1C2xAvWPn2NfGmQhxwO8CBzUulALXkf1TTfDrGsAeCcRCaDyihUfnFsdmVEru4PDTpqYOHzqirnMVagmxFj7D0h7Ls~kalXR16BD5InPrT03MgUzPSqL~z9Me9ZMl8jlLjiomslDfLMuk-F4WqOTTQdltGuNADiozrMSgU8QCc4c99hUWTyFoxhhy4~yEuLZ3hnV8QdO3RsxLY3C1gPsNQ52McdBiLAUyBVzpA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
