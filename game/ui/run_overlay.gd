@@ -504,6 +504,9 @@ func is_world_muted() -> bool:
 
 ## The choice answered past the screen (the gate's bot, a restart): it closes too.
 func _on_director_state_changed(state: RunDirector.State) -> void:
+	if state == RunDirector.State.BASEMENT:
+		# Rules §8з: the run begins in the basement - its name on the room's line.
+		hud.set_basement()
 	if cards.is_open() and state != RunDirector.State.CHOOSE:
 		cards.close()
 	if chambers.is_open() and state != RunDirector.State.CHOOSE and state != RunDirector.State.INSTALL:

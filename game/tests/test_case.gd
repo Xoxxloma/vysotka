@@ -74,7 +74,11 @@ func pinned() -> Dictionary:
 ## this file compiles with the runner, before the autoloads exist.
 func pin() -> void:
 	_pinned_was.clear()
-	var knobs := pinned()
+	# Rules §8з (task 15): a run begins in the basement by default; the tests of
+	# the runs before it start in the tier's first room - a test of the basement
+	# names `run/basement` 1 in its pinned().
+	var knobs := {&"run/basement": 0.0}
+	knobs.merge(pinned(), true)
 	var tuning := tree.root.get_node_or_null(^"Tuning")
 	if knobs.is_empty() or tuning == null:
 		return

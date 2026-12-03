@@ -86,6 +86,11 @@ const CENTRE_LAMP_COLOR := Color(1.0, 0.94, 0.86)
 ## Q-34 after the author's build (the lead: the rooms burnt white): a knob in F1.
 const CENTRE_LAMP_KEY := &"light/centre_lamp"
 const CENTRE_LAMP_ENERGY := 3.0
+## Rules §8з.2 (task 15): the basement's theme (Basement) and its cold dusk - the
+## moon on the figures and the fill on the floor at these shares.
+const BASEMENT_THEME := &"basement"
+const BASEMENT_MOON := 0.6
+const BASEMENT_FILL := 0.35
 ## In the ventilation (no fill there) the lamps hold the floor: this share of it.
 const VENT_CENTRE_LAMP := 2.2
 const CENTRE_LAMP_HEIGHT := 2.9
@@ -240,17 +245,21 @@ static func dress(arena: Arena) -> void:
 		var lamp := geometry.get_node_or_null(NodePath(String(accent)))
 		if lamp != null:
 			lamp.queue_free()
-	_tubes(look, layout)
-	_centre_lamps(look, layout)
+	# Rules §8з.2 (task 15): the basement is out of the house's order - none of its
+	# tubes and lamps; a cold dusk, its own lamps warm and green (Basement).
+	var basement := layout.themes.has(BASEMENT_THEME)
+	if not basement:
+		_tubes(look, layout)
+		_centre_lamps(look, layout)
 	# Q-34: in the ventilation no moon on the figures, no fill on the floor.
 	if arena.is_inside_tree():
 		var vent := layout.themes.has(&"vent")
 		for light in arena.get_tree().get_nodes_in_group(FIGURE_MOON_GROUP):
 			if light is TunedLight:
-				(light as TunedLight).set_share(0.0 if vent else 1.0)
+				(light as TunedLight).set_share(0.0 if vent else BASEMENT_MOON if basement else 1.0)
 		for light in arena.get_tree().get_nodes_in_group(FLOOR_FILL_GROUP):
 			if light is TunedLight:
-				(light as TunedLight).set_share(VENT_FLOOR_FILL if vent else 1.0)
+				(light as TunedLight).set_share(VENT_FLOOR_FILL if vent else BASEMENT_FILL if basement else 1.0)
 	ObstacleLook.dress(layout, geometry, look)
 	PlaceLook.dress(layout, look)
 	# R-69: the north tube the neon's generator (in PlaceLook.dress) took the

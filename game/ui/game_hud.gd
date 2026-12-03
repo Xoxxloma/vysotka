@@ -49,6 +49,7 @@ const STICK_TOUCH := 0.5
 ## The room line (rules, section 10.6): "Ярус 1 · комната 3/6 · волна 2/2"; a
 ## rest room says so instead of a wave.
 const ROOM_TEXT := "Ярус %d · комната %d/%d"
+const BASEMENT_TEXT := "Подвал"
 const WAVE_TEXT := " · волна %d/%d"
 const REST_TEXT := " · отдых"
 ## Task 6 (rules §8а.16): the type of the room in a tier, and of the next one.
@@ -203,6 +204,14 @@ func set_room(level: int, room: int, rooms: int, rest: bool = false) -> void:
 	_room_text = ROOM_TEXT % [level, room, rooms]
 	if rest:
 		_room_text += REST_TEXT
+	_wave_text = ""
+	_next_text = ""
+	_refresh_room_line()
+
+
+## Rules §8з (task 15): the basement, no room of the tier - its name alone.
+func set_basement() -> void:
+	_room_text = BASEMENT_TEXT
 	_wave_text = ""
 	_next_text = ""
 	_refresh_room_line()

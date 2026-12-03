@@ -397,8 +397,8 @@ func _restart_from_end_screen(scene: Node, run_seed: int) -> Node:
 		director.skip_shop()
 	if director == null or director.run == null or director.run.run_seed != run_seed:
 		_failures.append("seed %d: the scene reloaded by R does not run the same seed" % run_seed)
-	elif director.state != RunDirector.State.FIGHT or director.run.level != 1 or director.run.room != 1:
-		_failures.append("seed %d: the scene reloaded by R is not in the first fight" % run_seed)
+	elif not (director.state == RunDirector.State.FIGHT and director.run.level == 1 and director.run.room == 1) 			and not director.in_basement():
+		_failures.append("seed %d: the scene reloaded by R is not in the first fight nor the basement" % run_seed)
 	else:
 		_restarts += 1
 		print("seed %d: R on the end screen started the same run again" % run_seed)
@@ -467,7 +467,9 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 				run_time += step
 				room_time += step
 				_fight(frame, step, player, waves, arena, drum, _grabber(run_seed))
-			RunDirector.State.CLEARED:
+			RunDirector.State.CLEARED, RunDirector.State.BASEMENT:
+				# Rules §8з (task 15): the run begins in the basement - the bot buys
+				# nothing and walks out by its door, as out of a cleared room.
 				room_time += step
 				_leave(frame, player, arena, director, run_seed)
 			RunDirector.State.INSTALL:

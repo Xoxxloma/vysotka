@@ -49,6 +49,8 @@ const IDS: Array[StringName] = [
 ]
 ## Task 6 (rules §8а): the boss's arena and the room of rest of the tier.
 const TIER_BOSS := PlaceRooms.BOSS
+## Rules §8з (task 15): the basement, where a run begins (Basement).
+const BASEMENT := Basement.ID
 const TIER_REST := &"hall"
 ## R-73 (§8д.5): the rest room's assemblies are the flats' and the common ones,
 ## in its places (PlaceRooms._places' rows): a medium one by the far wall, one
@@ -104,6 +106,10 @@ static func can_mirror(id: StringName) -> bool:
 ## none: the run's first room), the mounts of its walls for the neon and the
 ## hologram (RoomMounts) after them.
 static func make(id: StringName, mirrored: bool = false, picks: AssemblyPicks = null, seed: int = 0) -> RoomLayout:
+	# Rules §8з (task 15): the basement is no place of the house - no passport, no
+	# assemblies, no mounts for the house's neon and hologram.
+	if id == Basement.ID:
+		return Basement.make(mirrored)
 	var layout := _made(id, mirrored)
 	var passport := PlaceRooms.passport(id)
 	layout.themes.assign(passport.get("themes", []))

@@ -64,7 +64,9 @@ signal path_edited(path: StringName, change: String)
 
 ## PREPARE (task 6, §8а.14а): the screen before the climb, before the first room.
 ## CHOOSE (task 8, §8б.13): a screen of cards, the game standing still.
-enum State { IDLE, FIGHT, CLEARED, INSTALL, DEAD, VICTORY, PREPARE, CHOOSE }
+## BASEMENT (task 15, rules §8з): the run's start in the basement, its door to the
+## tier's first room, the purchases before the climb at its bench and seat.
+enum State { IDLE, FIGHT, CLEARED, INSTALL, DEAD, VICTORY, PREPARE, CHOOSE, BASEMENT }
 
 const CREEP := &"creep"
 const BRUTE := &"brute"
@@ -85,6 +87,14 @@ const PICKUP_SCENE := preload("res://pickups/module_pickup.tscn")
 const CLIMB_MODULE := &"module"
 const CLIMB_HP := &"hp"
 const CLIMB_THINGS: Dictionary[StringName, StringName] = {&"meta/module_price": CLIMB_MODULE, &"meta/hp_price": CLIMB_HP}
+## Rules §8з (task 15): the basement's room_info type, the lines of its places
+## of purchase («МОДУЛЬ · 60 лома»; spent, short, no more).
+const BASEMENT := &"basement"
+const STALL_MODULE := "МОДУЛЬ · %d лома"
+const STALL_HP := "ЗДОРОВЬЕ +%d · %d лома"
+const STALL_SPENT := "%s — куплено"
+const STALL_SHORT := "%s — мало лома"
+const STALL_NO_MORE := "%s — покупок больше нет"
 ## Rules §8а.9: a thing of a choice stands this far ahead of the hero, the
 ## things of one choice this far apart.
 const REWARD_AHEAD := 2.2
@@ -145,6 +155,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"loot/module_chance": 0.6,
 	## The level a run starts on: 1 or 2.
 	&"run/start_level": 1.0,
+	## Rules §8з.3 (task 15): 1, a run of the tier begins in the basement (its door
+	## to the tier's first room, the purchases before the climb at its bench and
+	## seat); 0, as before: the screen «Перед подъёмом» (meta/shop) or the first room.
+	&"run/basement": 1.0,
 }
 ## Keys other scripts own the defaults of.
 const ELITES_KEY := &"level/elites"
@@ -188,6 +202,8 @@ var _offered: ModulePickup
 var _state_before_install: State = State.FIGHT
 ## What this run bought before the climb (rules §8в.16в: `meta/purchases` of the two).
 var _climb_bought: Array[StringName] = []
+## Rules §8з.3 (task 15): the basement's places of purchase.
+var _stalls: Array[BasementStall] = []
 ## The things of the room's choice (rules §8а.9).
 var _rewards: Array[RewardPickup] = []
 ## Task 8 (rules §8б.13): the upgrades lying in the room, the one whose choice is
@@ -298,6 +314,10 @@ func begin(run_seed: int, start_level: int = 0) -> void:
 		run.room = _boss_room()
 		_start_room(true)
 		return
+	if run.tier != null and _tuned(&"run/basement") >= 0.5:
+		# Rules §8з.3 (task 15): the run begins in the basement.
+		_start_basement()
+		return
 	if run.tier != null and TierRewards.tuned(&"meta/shop") >= 0.5:
 		# Rules §8а.14а: before the first room, the screen «Перед подъёмом».
 		if _waves != null:
@@ -312,6 +332,100 @@ func _offer_climb() -> void:
 	_set_state(State.PREPARE)
 	get_tree().paused = true
 	before_climb_offered.emit(MetaStore.scrap(), _price(&"meta/module_price"), _price(&"meta/hp_price"))
+
+
+# --- the basement (task 15, rules §8з) ---------------------------------------------
+
+## The basement: no fight, no waves; the hero at its spawn, its one door open to
+## the tier's first room; the purchases before the climb (§8в.16в) at the
+## engineer's bench (the module) and the doctor's seat (the health). Not a room
+## of the tier: no room_started, no record of the run's log.
+func _start_basement() -> void:
+	if _waves != null:
+		_waves.stop()
+	get_tree().paused = false
+	run.room = 0
+	_arena.build(RoomTemplates.make(RoomTemplates.BASEMENT))
+	if _player.has_method(&"teleport"):
+		_player.call(&"teleport", _arena.get_player_spawn())
+	else:
+		_player.global_position = _arena.get_player_spawn()
+	_room_info = {
+		"type": BASEMENT, "room": 0, "level": run.level, "tier_room": 0,
+		"tier_rooms": run.tier.size(), "template": RoomTemplates.BASEMENT, "mirrored": false,
+		"path": run.path, "fight": false, "waves": 0,
+	}
+	_set_state(State.BASEMENT)
+	_place_stalls()
+	for door in _arena.get_doors():
+		if not door.entered.is_connected(_on_door_entered):
+			door.entered.connect(_on_door_entered)
+		# §8з.1: over the way out nothing - not even the door's sign.
+		door.open(Door.KIND_NEXT, "")
+	_update_drum()
+
+
+## True while the run is in its basement (rules §8з).
+func in_basement() -> bool:
+	return state == State.BASEMENT or state == State.INSTALL and _state_before_install == State.BASEMENT
+
+
+## The basement's places of purchase: the module's only with a drum.
+func get_stalls() -> Array[BasementStall]:
+	var out: Array[BasementStall] = []
+	for stall in _stalls:
+		if is_instance_valid(stall):
+			out.append(stall)
+	return out
+
+
+func _place_stalls() -> void:
+	_drop_stalls()
+	var places: Array = [[BasementStall.HP, Basement.STALL_HP]]
+	if has_drum():
+		places.push_front([BasementStall.MODULE, Basement.STALL_MODULE])
+	for place: Array in places:
+		var stall := BasementStall.new()
+		stall.name = "Stall_%s" % String(place[0]).capitalize()
+		stall.what = place[0]
+		var at: Vector2 = place[1]
+		stall.position = Vector3(at.x, 0.0, at.y)
+		_arena.add_child(stall)
+		stall.taken.connect(_on_stall_taken)
+		_stalls.append(stall)
+	_refresh_stalls()
+
+
+## Each place's line and whether it sells: the price, spent, short, no more.
+func _refresh_stalls() -> void:
+	for stall in get_stalls():
+		var key := &"meta/module_price" if stall.what == BasementStall.MODULE else &"meta/hp_price"
+		var line := STALL_MODULE % _price(key) if stall.what == BasementStall.MODULE else STALL_HP % [roundi(TierRewards.tuned(&"meta/hp_bonus")), _price(key)]
+		if _climb_bought.has(CLIMB_THINGS[key]):
+			stall.set_offer(STALL_SPENT % line.get_slice(" ·", 0), false)
+		elif climb_purchases_left() <= 0:
+			stall.set_offer(STALL_NO_MORE % line.get_slice(" ·", 0), false)
+		elif MetaStore.scrap() < _price(key):
+			stall.set_offer(STALL_SHORT % line, false)
+		else:
+			stall.set_offer(line, true)
+
+
+func _on_stall_taken(stall: BasementStall) -> void:
+	if state != State.BASEMENT:
+		return
+	if stall.what == BasementStall.MODULE:
+		buy_module()
+	else:
+		buy_hp()
+	_refresh_stalls()
+
+
+func _drop_stalls() -> void:
+	for stall in _stalls:
+		if is_instance_valid(stall):
+			stall.queue_free()
+	_stalls.clear()
 
 
 ## The number of the boss's room in the run's tier (its last).
@@ -348,7 +462,7 @@ func buy_module() -> bool:
 	run.carried = [id] as Array[StringName]
 	# Rules §8в.16в: with `drum/unseal_bought` 0 it opens no cursed chamber.
 	_drum.note_bought(id)
-	_offer_install(State.PREPARE)
+	_offer_install(State.BASEMENT if state == State.BASEMENT else State.PREPARE)
 	return true
 
 
@@ -387,10 +501,10 @@ func climb_bought_items() -> Array[StringName]:
 	return _climb_bought.duplicate()
 
 
-## True on the screen before the climb with the scrap for the price of `key`,
-## a purchase left and that thing not bought yet.
+## True on the screen before the climb (or in the basement, §8з.3) with the scrap
+## for the price of `key`, a purchase left and that thing not bought yet.
 func _can_buy(key: StringName) -> bool:
-	return state == State.PREPARE and _buyable(key)
+	return (state == State.PREPARE or state == State.BASEMENT) and _buyable(key)
 
 
 ## A purchase left, the thing of `key` not bought yet, the scrap for it.
@@ -398,8 +512,12 @@ func _buyable(key: StringName) -> bool:
 	return climb_purchases_left() > 0 and not _climb_bought.has(CLIMB_THINGS[key]) and MetaStore.scrap() >= _price(key)
 
 
-## After a purchase: the screen again while another can be bought, else the climb.
+## After a purchase: the screen again while another can be bought, else the
+## climb; in the basement its places say what is left (§8з.3), the door is open.
 func _after_purchase() -> void:
+	if in_basement():
+		_refresh_stalls()
+		return
 	if _buyable(&"meta/module_price") and has_drum() or _buyable(&"meta/hp_price"):
 		_offer_climb()
 		return
@@ -728,8 +846,14 @@ func _open_doors() -> void:
 
 
 func _on_door_entered(kind: StringName) -> void:
-	if state != State.CLEARED:
+	if state != State.CLEARED and state != State.BASEMENT:
 		return
+	if state == State.BASEMENT:
+		# Out of the basement (§8з.3): what was bought before the climb is said,
+		# as «Начать» said it on the screen; its places go.
+		if _climb_bought.is_empty():
+			climb_bought.emit(&"none", 0, MetaStore.scrap())
+		_drop_stalls()
 	Events.door_taken.emit(kind)
 	_drop_pickups()
 	_drop_rewards()
@@ -829,7 +953,7 @@ func _scrap_carried_rest() -> void:
 func _offer_install(back_to: State) -> void:
 	if run.carried.is_empty() or not has_drum():
 		run.carried.clear()
-		if back_to == State.PREPARE:
+		if back_to == State.PREPARE or back_to == State.BASEMENT:
 			_after_purchase()
 		return
 	_state_before_install = back_to
@@ -1676,6 +1800,12 @@ func _resolve_offered(action: StringName, chamber: int) -> void:
 
 func _end_install() -> void:
 	_offered = null
+	if _state_before_install == State.BASEMENT:
+		# The module bought in the basement is answered: back in it (§8з.3).
+		get_tree().paused = false
+		_set_state(State.BASEMENT)
+		_refresh_stalls()
+		return
 	if _state_before_install == State.PREPARE:
 		# The module bought before the climb is answered: the screen again with a
 		# purchase left (§8в.16в), else the climb begins.
@@ -1727,6 +1857,7 @@ func _set_state(new_state: State) -> void:
 	if is_instance_valid(_player) and &"control_enabled" in _player:
 		var health := _player_health()
 		var alive := health == null or not health.is_dead()
-		_player.set(&"control_enabled", alive and (state == State.FIGHT or state == State.CLEARED))
+		# Rules §8з.3: the hero walks in the basement too.
+		_player.set(&"control_enabled", alive and (state == State.FIGHT or state == State.CLEARED or state == State.BASEMENT))
 	_update_drum()
 	state_changed.emit(state)

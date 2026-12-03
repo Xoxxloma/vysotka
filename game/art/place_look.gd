@@ -181,6 +181,10 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 				placed += _neon(look, NeonLook.poster(hash([item["at"], index])), item)
 		index += 1
 	clear_doorways(look, layout)
+	# Rules §8з.2 (task 15): the basement is out of the house's order - no board
+	# of the Housekeeper's, no poster, no hologram.
+	if layout.id == Basement.ID:
+		return placed
 	# Rules §8е.1 (task 13б): the Housekeeper's LED boards, 1-2 a room.
 	var boards := LedBoard.dress(layout, look, layout.dress_seed)
 	placed += boards.size()
@@ -624,6 +628,13 @@ static func _railing(look: Node3D, item: Dictionary, index: int) -> int:
 	return placed
 
 
+## The lamps' colours by their decor's "color" (none: COLOR_LAMP).
+const LAMP_COLORS: Dictionary[String, Color] = {
+	"cold": RoomLook.COLOR_COLD,
+	"warm": Color(1.0, 0.7, 0.42),
+	"green": Color(0.56, 0.92, 0.6),
+}
+
 ## A lamp over `at` at `height`: its warm light, no body (task 13, the lead on
 ## the sheet of the assemblies: from the camera at 55° the shade of a lamp
 ## 2.6 m up lay right on the thing under it - dark it read as a hole in the
@@ -633,11 +644,12 @@ static func _lamp(look: Node3D, item: Dictionary) -> int:
 	var at: Vector2 = item["at"]
 	var height := float(item.get("height", 2.6))
 	var holder := Node3D.new()
-	holder.name = "Lamp%d" % look.get_child_count()
+	holder.name = String(item.get("name", "Lamp%d" % look.get_child_count()))
 	holder.position = Vector3(at.x, height, at.y)
 	look.add_child(holder)
-	# The vents' net (task 10): a cold lamp ("color": "cold").
-	var tint := RoomLook.COLOR_COLD if String(item.get("color", "")) == "cold" else COLOR_LAMP
+	# The vents' net (task 10): a cold lamp ("color": "cold"); the basement (§8з.2):
+	# the warm one at the ambulance, the green one over the teacher's desk.
+	var tint: Color = LAMP_COLORS.get(String(item.get("color", "")), COLOR_LAMP)
 	var light := SpotLight3D.new()
 	light.name = "LampLight"
 	light.rotation = Vector3(-PI * 0.5, 0.0, 0.0)

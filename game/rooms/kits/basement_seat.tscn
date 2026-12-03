@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="BasementSeat" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(2.2, 0.9)
+
+[node name="Seat" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.45, 0.0, 0.05)
+prop = "car_seat_bench"
+size = Vector3(1.149, 0.95, 0.58)
+
+[node name="Drip" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.75, 0.0, -0.05)
+prop = "drip_stand"
+size = Vector3(0.7, 1.8, 0.7)
