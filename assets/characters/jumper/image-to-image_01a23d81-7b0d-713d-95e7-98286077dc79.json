@@ -1,0 +1,16 @@
+{
+  "id": "01a23d81-7b0d-713d-95e7-98286077dc79",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged: the shaggy psycho on mechanical leaf-spring leg prostheses with a pneumatic piston and a shock absorber on each leg, strapped to his thighs. Change only the pose and camera: full body, straight front view at eye level, standing straight on the springs, arms held slightly away from the body, legs slightly apart, both fists clenched. Plain flat light grey background, even soft lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796328227167,
+  "started_at": 1796328227187,
+  "finished_at": 1796328266450,
+  "expires_at": 1796587466450,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23d81-7b0d-713d-95e7-98286077dc79_0.png?Expires=1796587466&Signature=p1sU2xyWkqqKNWtRbwHAVMr5-AgjhNZbxUj0OMhgusnm6XJU3iMjI-yyYseRGRAGyrKT0~Mda5iBLD2lgssN3zgbQyF1NgiePbJPvcvPonO8wn2Zoa9uaaPfVxGcJvn~OoBebwbZUwbSKagNReF3Q4Pe80qpQ7Gf4mdzoUbQUWrAZjG4PXpWAaALzc9w3UrlzT6YskPBb~GvYmu9eIONw2iP-wuUhaecIsNTzU0k~lbSARzuBGBj~EuLfLRv6TAnrf6DmLijEk39tMrqrTXoQ3l0dwUWfHt-mGanDLWQ00SgYCrJuHqI-JSzx8wmMAycDep0cIRWK-ociWACOnT5vg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
