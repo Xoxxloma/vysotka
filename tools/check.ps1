@@ -121,9 +121,10 @@ Invoke-Step -Name "3-compile" -Exe $godot `
 
 $testArgs = @("--headless", "--path", $game, "--fixed-fps", "60", "--script", "res://tests/test_runner.gd")
 if ($Filter) { $testArgs += @("--", $Filter) }
-# 900 s, not 300: four sessions run their gates at once on one machine, and the
-# whole set takes nearly 6 minutes under that load (autonomous run 1).
-Invoke-Step -Name "4-tests" -Exe $godot -Arguments $testArgs -TimeoutSec 900 `
+# 1500 s, not 900: on 4 December 2026 the set itself took 604 s on a free
+# machine (about 11 minutes with start and import), and a build timed out at
+# 900 with the author's game open beside it.
+Invoke-Step -Name "4-tests" -Exe $godot -Arguments $testArgs -TimeoutSec 1500 `
     -MustMatch @('^Planned: \d+', '^Results: \d+ passed, \d+ failed')
 
 Invoke-Step -Name "5-smoke" -Exe $godot -MustMatch @('^SMOKE DONE') `
