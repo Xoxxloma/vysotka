@@ -586,7 +586,9 @@ func _build_glasses() -> void:
 	name_text.font = ThemeDB.fallback_font
 	name_text.font_size = SLOGAN_FONT
 	name_text.pixel_size = 0.22 / float(SLOGAN_FONT)
-	name_text.depth = 0.02
+	# Flat: one face, culled from behind - with a depth its back face showed
+	# through the clear visor, its letters as if mirrored (the lead's frame).
+	name_text.depth = 0.0
 	name_text.text = "ГОРИЗОНТ"
 	logo.mesh = name_text
 	logo.position = Vector3(0.0, 0.0, 0.19)
