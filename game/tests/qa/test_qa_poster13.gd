@@ -27,11 +27,6 @@ const HOLO_SCRIPT := "res://art/hologram.gd"
 const KITS := "res://art/neon_kits.gd"
 const SEEDS: Array[int] = [0, 1, 2, 3]
 const PAPER_MOST := 2
-const LOOK := "res://art/poster_look.gd"
-## The lead's (б) (4 December): a room of the hologram's place gets a lit poster till the
-## hologram is in the rooms. game-developer's commit awaited: till then such a room
-## with no main thing says PENDING; true -> false with his commit.
-const B_AWAITED := true
 ## R-80 (ef589a1, d73b68a; the lead): red on a poster's picture a dull brick - value and
 ## saturation 0.56 at most over the poster's red pixels on a frame of the game camera (the
 ## stand the author approved had the same shader: its brick is this frame's). Brighter
@@ -129,8 +124,6 @@ func test_a_main_thing_in_every_room_of_the_house() -> bool:
 				if layout.themes.has(&"vent"):
 					check_eq(lit.size() + holo.size(), 0, "§8е.6в (R-58) %s: no lit poster, no hologram in the ventilation" % label)
 					check(paper.size() <= 1, "§8е.6в (R-58, game-developer) %s: a scrap of paper at most: %d" % [label, paper.size()])
-				elif _house(layout) and B_AWAITED and holo.is_empty() and lit.is_empty() and not (load(LOOK) as GDScript).call(&"hologram_spot", layout).is_empty():
-					pending("§8е.6в (the lead's (б)) %s: the hologram's place - a lit poster till the hologram is in the rooms (game-developer)" % label)
 				elif _house(layout):
 					check_eq(lit.size() + holo.size(), 1, "§8е.6в %s: one main thing - a lit poster or the hologram (lit %d, hologram %d)" % [label, lit.size(), holo.size()])
 					check(paper.size() >= 1 and paper.size() <= PAPER_MOST, "§8е.6в (game-developer) %s: 1-2 paper posters: %d" % [label, paper.size()])
