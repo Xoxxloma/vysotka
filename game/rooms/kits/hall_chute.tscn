@@ -1,0 +1,55 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="HallChute" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.5, 1.0)
+break_class = &"bearing"
+spill = "debris"
+spill_size = 1.6
+theme = &"hall"
+size_class = &"small"
+at_wall = true
+wall_in_frame = true
+story = true
+
+[node name="Chute" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.35, 0.0, -0.14)
+prop = "trash_chute_hatch"
+size = Vector3(0.66, 1.0, 0.72)
+
+[node name="Bags" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.24, 0.0, 0.02)
+rotation_degrees = Vector3(0.0, 12.0, 0.0)
+prop = "trash_bags"
+size = Vector3(0.836, 0.4, 0.82)
+swap = "sack"
+swap_size = Vector3(0.576, 0.6, 0.42)
+
+[node name="Cans" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.3, 0.0, 0.35)
+rotation_degrees = Vector3(0.0, 20.0, 0.0)
+prop = "cans"
+size = Vector3(0.286, 0.15, 0.213)
+break_class = &"small"
+
+[node name="Cans2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.32)
+rotation_degrees = Vector3(0.0, -35.0, 0.0)
+prop = "cans"
+size = Vector3(0.229, 0.12, 0.17)
+break_class = &"small"
+
+[node name="Bottles" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.6, 0.0, 0.35)
+rotation_degrees = Vector3(0.0, 50.0, 0.0)
+prop = "bottles"
+size = Vector3(0.246, 0.28, 0.157)
+break_class = &"small"

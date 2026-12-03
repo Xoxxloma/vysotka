@@ -22,6 +22,42 @@ const DIR := "res://rooms/kits"
 @export var spill: String = ""
 @export var spill_size: float = 2.0
 
+## Task 13 (rules §8д.1-2): an assembly - a kit the generator sets whole into a
+## place of a room (Assemblies). Its theme (§8д.5, Assemblies.THEMES; a kit of
+## task 5 has none), its size (SIZE_*: about 1.5 x 1.5, 3 x 3, 4 x 6 m after the
+## props' scale), whether it stands only flush with a wall (its back, -z,
+## against it), whether it hides the hero whole (a cover: its block stops the
+## rivets), whether it is a little scene the world tells of itself, the places
+## it alone may stand in (ids of templates; empty: any of its theme's), and the
+## points its lamps hang at (x, height, z of the kit, as it stands). One whose
+## story is on its wall (wall_in_frame, §8д.25) stands only by a north wall:
+## the camera sees no south wall and the east and west ones only aslant.
+@export_group("Assembly")
+@export var theme: StringName = &""
+@export var size_class: StringName = &""
+@export var at_wall: bool = false
+@export var wall_in_frame: bool = false
+@export var cover: bool = false
+@export var story: bool = false
+@export var only_in: Array[StringName] = []
+@export var lamps: PackedVector3Array = PackedVector3Array()
+
+const SIZE_SMALL := &"small"
+const SIZE_MEDIUM := &"medium"
+const SIZE_LARGE := &"large"
+## Its variants (§8д.1: «зеркало, поворот, замена пропа того же рода»): as it
+## stands; mirrored left-right; its things swapped for others of their kind
+## (KitItem.swap) - and one in the middle of a room turned round as well. A kit
+## by a wall with nothing to swap has the first two.
+const VARIANT_PLAIN := 0
+const VARIANT_MIRROR := 1
+const VARIANT_SWAP := 2
+## A mirror left-right (x to -x): M * basis * M is a turn again.
+const MIRROR := Basis(Vector3(-1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0), Vector3(0.0, 0.0, 1.0))
+
+## The variant it is dressed as.
+var variant: int = VARIANT_PLAIN
+
 ## The soft dark of the floor under a group (task 5: the things stand on the
 ## floor, not float over it): this far past its block, this dark at its middle.
 const CONTACT_MARGIN := 0.45
@@ -33,19 +69,59 @@ static var _blocks: Dictionary[String, Vector2] = {}
 static var _classes: Dictionary[String, StringName] = {}
 
 
-## Dresses every thing of the kit by `seed`; how many are there.
-func dress(seed: int) -> int:
+## Dresses every thing of the kit by `seed` as variant `variant_now` (VARIANT_*);
+## how many are there.
+func dress(seed: int, variant_now: int = VARIANT_PLAIN) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
+	variant = variant_now if variant_now < variants() else VARIANT_PLAIN
 	if block != Vector2.ZERO:
 		add_child(_contact(block + Vector2(CONTACT_MARGIN, CONTACT_MARGIN) * 2.0))
 	if spill != "":
-		PlaceLook._decal(self, {"at": Vector2(0.0, block.y * 0.3), "size": spill_size, "kind": spill, "yaw": rng.randf_range(0.0, 360.0)})
+		var front := _varied(Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, block.y * 0.3))).origin
+		PlaceLook._decal(self, {"at": Vector2(front.x, front.z), "size": spill_size, "kind": spill, "yaw": rng.randf_range(0.0, 360.0)})
 	var placed := 0
 	for node in find_children("*", "Node3D", true, false):
 		var item := node as KitItem
-		if item != null and item.dress(rng):
+		if item == null:
+			continue
+		item.transform = _varied(item.transform)
+		if item.dress(rng, variant == VARIANT_SWAP):
 			placed += 1
+	return placed
+
+
+## How many variants it has (VARIANT_*): three when it has a thing to swap or
+## stands in the middle (turned round), else two; an old kit of task 5 one.
+func variants() -> int:
+	if theme == &"":
+		return 1
+	if not at_wall:
+		return 3
+	for node in find_children("*", "Node3D", true, false):
+		var item := node as KitItem
+		if item != null and item.swap != "":
+			return 3
+	return 2
+
+
+## Its lamps' points as dressed (its variant).
+func lamps_now() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for point in lamps:
+		out.append(_varied(Transform3D(Basis.IDENTITY, point)).origin)
+	return out
+
+
+## `placed` (in the kit's space) as its variant has it: mirrored, or turned
+## round when swapped in the middle of a room.
+func _varied(placed: Transform3D) -> Transform3D:
+	match variant:
+		VARIANT_MIRROR:
+			return Transform3D(MIRROR * placed.basis * MIRROR, Vector3(-placed.origin.x, placed.origin.y, placed.origin.z))
+		VARIANT_SWAP:
+			if not at_wall:
+				return Transform3D(Basis(Vector3.UP, PI) * placed.basis, Vector3(-placed.origin.x, placed.origin.y, -placed.origin.z))
 	return placed
 
 
@@ -75,11 +151,11 @@ static func _contact(size: Vector2) -> MeshInstance3D:
 	return contact
 
 
-## The kit `name` as a new node, dressed by `seed`, its props `scale` times as
-## large (rules §8г.1, PropScale): a kit on the floor grows whole - its block
-## with it - but its litter; on a wall its things grow where they hang. Null
-## when there is no such kit.
-static func make(name: String, seed: int, scale: float = 1.0) -> Kit:
+## The kit `name` as a new node, dressed by `seed` as `variant`, its props
+## `scale` times as large (rules §8г.1, PropScale): a kit on the floor grows
+## whole - its block with it - but its litter; on a wall its things grow where
+## they hang. Null when there is no such kit.
+static func make(name: String, seed: int, scale: float = 1.0, variant_now: int = VARIANT_PLAIN) -> Kit:
 	var scene := scene_of(name)
 	if scene == null:
 		return null
@@ -87,7 +163,7 @@ static func make(name: String, seed: int, scale: float = 1.0) -> Kit:
 	kit.name = "Kit_" + name
 	if not is_equal_approx(scale, 1.0):
 		kit._grow(scale, PropScale.on_wall(name))
-	kit.dress(seed)
+	kit.dress(seed, variant_now)
 	return kit
 
 
@@ -104,6 +180,7 @@ func _grow(factor: float, hung: bool) -> void:
 			continue
 		if hung:
 			item.size *= factor
+			item.swap_size *= factor
 	if not hung:
 		scale = Vector3.ONE * factor
 

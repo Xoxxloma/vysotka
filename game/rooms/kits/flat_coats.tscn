@@ -1,0 +1,51 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="FlatCoats" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.3, 0.8)
+break_class = &"bearing"
+theme = &"flats"
+size_class = &"small"
+at_wall = true
+
+[node name="Rack" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.25, 0.0, -0.145)
+prop = "coat_rack"
+size = Vector3(0.612, 1.75, 0.507)
+
+[node name="Stool" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.35, 0.0, -0.15)
+prop = "stool"
+size = Vector3(0.306, 0.45, 0.306)
+break_class = &"small"
+swap = "chair"
+swap_size = Vector3(0.459, 0.9, 0.531)
+
+[node name="Shoes" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.2, 0.0, 0.25)
+rotation_degrees = Vector3(0.0, 10.0, 0.0)
+prop = "shoes"
+size = Vector3(0.202, 0.12, 0.156)
+break_class = &"small"
+
+[node name="Shoes2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.1, 0.0, 0.28)
+rotation_degrees = Vector3(0.0, -20.0, 0.0)
+prop = "shoes"
+size = Vector3(0.202, 0.12, 0.156)
+break_class = &"small"
+
+[node name="Bag" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.45, 0.0, 0.22)
+rotation_degrees = Vector3(0.0, 20.0, 0.0)
+prop = "sack"
+size = Vector3(0.346, 0.36, 0.252)
+break_class = &"small"

@@ -1,0 +1,50 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="KitchenSink" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.3, 0.9)
+break_class = &"bearing"
+spill = "puddle"
+spill_size = 1.6
+theme = &"kitchen"
+size_class = &"small"
+at_wall = true
+
+[node name="Sink" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.25, 0.0, -0.24)
+prop = "sink_cabinet"
+size = Vector3(0.531, 0.9, 0.423)
+
+[node name="Bottles" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.3, 0.9, -0.25)
+prop = "bottles"
+size = Vector3(0.246, 0.28, 0.157)
+break_class = &"small"
+
+[node name="Basin" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.3, 0.0, 0.1)
+prop = "basin"
+size = Vector3(0.436, 0.15, 0.432)
+break_class = &"small"
+swap = "bucket"
+swap_size = Vector3(0.374, 0.35, 0.382)
+
+[node name="Mop" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.35, 0.0, -0.38)
+prop = "mop"
+size = Vector3(0.456, 1.2, 0.096)
+
+[node name="BottlesFloor" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.4, 0.0, 0.25)
+rotation_degrees = Vector3(0.0, 40.0, 0.0)
+prop = "bottles"
+size = Vector3(0.246, 0.28, 0.157)
+break_class = &"small"

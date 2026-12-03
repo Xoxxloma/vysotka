@@ -1,0 +1,65 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="TechGenerator" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(2.6, 2.2)
+break_class = &"bearing"
+spill = "puddle"
+spill_size = 2.2
+theme = &"tech"
+size_class = &"medium"
+lamps = PackedVector3Array(0.0, 2.7, -0.2)
+
+[node name="Generator" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, -0.45)
+prop = "engine_generator"
+size = Vector3(1.42, 1.0, 0.95)
+
+[node name="Tyres" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.8, 0.0, 0.55)
+rotation_degrees = Vector3(0.0, 15.0, 0.0)
+prop = "tire_stack"
+size = Vector3(0.788, 0.75, 0.525)
+
+[node name="Tyres2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.75, 0.0, 0.55)
+rotation_degrees = Vector3(0.0, -10.0, 0.0)
+prop = "tire_stack"
+size = Vector3(0.63, 0.6, 0.42)
+
+[node name="Crate" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.0, 0.0, -0.55)
+prop = "crate_scrap"
+size = Vector3(0.666, 0.45, 0.689)
+swap = "cardboard_stack"
+swap_size = Vector3(0.625, 0.45, 0.634)
+
+[node name="Bucket" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.95, 0.0, -0.7)
+prop = "bucket"
+size = Vector3(0.374, 0.35, 0.382)
+break_class = &"small"
+
+[node name="Bucket2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.1, 0.0, -0.3)
+prop = "bucket"
+size = Vector3(0.321, 0.3, 0.327)
+break_class = &"small"
+
+[node name="Cable" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.3, 0.0, 0.3)
+rotation_degrees = Vector3(0.0, 30.0, 0.0)
+prop = ""
+size = Vector3(0.04, 0.03, 0.6)
+part = true
+color = Color(0.12, 0.12, 0.13, 1)

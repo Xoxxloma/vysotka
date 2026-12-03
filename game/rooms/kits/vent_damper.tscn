@@ -1,0 +1,44 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="VentDamper" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.2, 1.0)
+break_class = &"bearing"
+spill = "debris"
+spill_size = 1.2
+theme = &"vent"
+size_class = &"small"
+at_wall = true
+wall_in_frame = true
+
+[node name="Damper" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.1, 0.12, -0.085)
+prop = "duct_damper"
+size = Vector3(0.952, 0.7, 0.833)
+
+[node name="Cables" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.45, 0.0, -0.47)
+prop = ""
+size = Vector3(0.05, 1.0, 0.05)
+color = Color(0.12, 0.12, 0.13, 1)
+
+[node name="Cable2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.52, 0.0, -0.47)
+prop = ""
+size = Vector3(0.05, 0.95, 0.05)
+part = true
+color = Color(0.12, 0.12, 0.13, 1)
+
+[node name="Cable3" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.38, 0.0, -0.47)
+prop = ""
+size = Vector3(0.04, 0.9, 0.04)
+part = true
+color = Color(0.12, 0.12, 0.13, 1)

@@ -33,6 +33,17 @@ const FOOTPRINT_SLACK := 1.3
 @export_range(0.0, 1.0) var alt_chance: float = 0.0
 @export var yaw_jitter: float = 0.0
 @export var shift: float = 0.0
+## Task 13 (rules §8д.1): in its assembly's swapped variant (Kit.VARIANT_SWAP)
+## it is `swap` instead - a thing of the same kind - of `swap_size` (ZERO: its
+## own size).
+@export var swap: String = ""
+@export var swap_size: Vector3 = Vector3.ZERO
+## A piece of a thing drawn of boxes (a scaffold's poles, a duct's sheets): the
+## thing is counted once, by its piece that is no `part` (R-61).
+@export var part: bool = false
+## Its stand-in rolled up (a carpet, §8д.26): a cylinder lying along x, `size.x`
+## long and `size.y` across.
+@export var roll: bool = false
 ## A hologram over it (HoloFace): the picture `holo` of its prop's folder,
 ## `holo_height` m high, its middle at `holo_at` (metres, from its foot).
 @export var holo: String = ""
@@ -53,13 +64,18 @@ const FOOTPRINT_SLACK := 1.3
 static var _flats: Dictionary[String, Texture2D] = {}
 
 
-## Builds the thing by `rng`: false when it is left out.
-func dress(rng: RandomNumberGenerator) -> bool:
+## Builds the thing by `rng` (as its `swap` when `swapped`): false when it is
+## left out.
+func dress(rng: RandomNumberGenerator, swapped: bool = false) -> bool:
 	if rng.randf() >= chance:
 		visible = false
 		return false
 	var name_now := prop
-	if alt != "" and rng.randf() < alt_chance:
+	if swapped and swap != "":
+		name_now = swap
+		if swap_size != Vector3.ZERO:
+			size = swap_size
+	elif alt != "" and rng.randf() < alt_chance:
 		name_now = alt
 	rotation.y += deg_to_rad(rng.randf_range(-yaw_jitter, yaw_jitter))
 	position += Vector3(rng.randf_range(-shift, shift), 0.0, rng.randf_range(-shift, shift))
@@ -131,8 +147,17 @@ func _flat(name_now: String) -> Node3D:
 
 
 func _box(box_size: Vector3) -> MeshInstance3D:
-	var mesh := BoxMesh.new()
-	mesh.size = box_size
+	var mesh: PrimitiveMesh
+	if roll:
+		var cylinder := CylinderMesh.new()
+		cylinder.top_radius = box_size.y * 0.5
+		cylinder.bottom_radius = box_size.y * 0.5
+		cylinder.height = box_size.x
+		mesh = cylinder
+	else:
+		var cube := BoxMesh.new()
+		cube.size = box_size
+		mesh = cube
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.roughness = 0.9
@@ -145,5 +170,8 @@ func _box(box_size: Vector3) -> MeshInstance3D:
 	box.name = "StandIn"
 	box.mesh = mesh
 	box.position = Vector3(0.0, box_size.y * 0.5, 0.0)
+	if roll:
+		# A cylinder stands along y: laid down along x.
+		box.rotation = Vector3(0.0, 0.0, PI * 0.5)
 	return box
 

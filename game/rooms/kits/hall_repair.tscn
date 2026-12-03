@@ -1,0 +1,73 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="HallRepair" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(2.4, 2.2)
+break_class = &"bearing"
+spill = "debris"
+spill_size = 2.4
+theme = &"hall"
+size_class = &"medium"
+lamps = PackedVector3Array(0.0, 2.7, 0.0)
+
+[node name="Pile" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.6, 0.0, -0.5)
+prop = "building_pile"
+size = Vector3(1.04, 0.5, 1.04)
+
+[node name="Crate" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.55, 0.0, -0.6)
+prop = "crate_scrap"
+size = Vector3(0.888, 0.6, 0.918)
+swap = "cardboard_stack"
+swap_size = Vector3(0.903, 0.65, 0.916)
+
+[node name="Crate2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.55, 0.6, -0.6)
+rotation_degrees = Vector3(0.0, 12.0, 0.0)
+prop = "crate_scrap"
+size = Vector3(0.666, 0.45, 0.689)
+
+[node name="Tyres" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.65, 0.0, 0.5)
+rotation_degrees = Vector3(0.0, 15.0, 0.0)
+prop = "tire_stack"
+size = Vector3(0.788, 0.75, 0.525)
+
+[node name="Sack" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.7, 0.0, 0.45)
+rotation_degrees = Vector3(0.0, 10.0, 0.0)
+prop = "sack"
+size = Vector3(0.576, 0.6, 0.42)
+
+[node name="Plank" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.15, 0.0, 0.92)
+rotation_degrees = Vector3(0.0, 3.0, 0.0)
+prop = ""
+size = Vector3(2.0, 0.04, 0.22)
+color = Color(0.48, 0.4, 0.3, 1)
+
+[node name="Plank2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.1, 0.04, 0.85)
+rotation_degrees = Vector3(0.0, -4.0, 0.0)
+prop = ""
+size = Vector3(1.8, 0.04, 0.2)
+part = true
+color = Color(0.48, 0.4, 0.3, 1)
+
+[node name="Bucket" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.05, 0.0, 0.35)
+prop = "bucket"
+size = Vector3(0.374, 0.35, 0.382)
+break_class = &"small"

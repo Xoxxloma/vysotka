@@ -1,0 +1,36 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="JunkTyres" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.5, 1.3)
+break_class = &"cover"
+spill = "debris"
+spill_size = 1.4
+theme = &"common"
+size_class = &"small"
+
+[node name="Tyres" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.3, 0.0, -0.3)
+rotation_degrees = Vector3(0.0, 10.0, 0.0)
+prop = "tire_stack"
+size = Vector3(0.788, 0.75, 0.525)
+
+[node name="Bags" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.3, 0.0, 0.2)
+rotation_degrees = Vector3(0.0, -12.0, 0.0)
+prop = "trash_bags"
+size = Vector3(0.794, 0.38, 0.779)
+swap = "sack"
+swap_size = Vector3(0.576, 0.6, 0.42)
+
+[node name="Bucket" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.45, 0.0, -0.4)
+prop = "bucket"
+size = Vector3(0.374, 0.35, 0.382)
+break_class = &"small"

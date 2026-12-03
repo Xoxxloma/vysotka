@@ -34,6 +34,18 @@ const KITS: Dictionary[String, StringName] = {
 	"upravdom_terminal": APPLIANCE, "wall_cables": NONE, "wall_kitchen": FURNITURE,
 	"wall_neon": APPLIANCE, "wall_notice": APPLIANCE, "wall_pipes": NONE,
 	"wall_portraits": FURNITURE, "wall_stand": FURNITURE,
+	# Task 13 (§8д.1), the assemblies: they grow whole, as a kit on the floor.
+	"kitchen_pots": APPLIANCE, "kitchen_sink": FURNITURE, "kitchen_stove_row": APPLIANCE,
+	"kitchen_dinner": FURNITURE, "kitchen_commons": FURNITURE,
+	"flat_bundles": JUNK, "flat_coats": FURNITURE, "flat_barricade": FURNITURE,
+	"flat_kids": FURNITURE, "flat_shelter": FURNITURE,
+	"hall_chute": JUNK, "hall_mail": FURNITURE, "hall_bench": FURNITURE,
+	"hall_repair": JUNK, "hall_landing": JUNK,
+	"vent_fan": APPLIANCE, "vent_damper": APPLIANCE, "vent_open_duct": JUNK,
+	"vent_lair": JUNK, "vent_guides_camp": FURNITURE,
+	"tech_valves": APPLIANCE, "tech_cabinets": APPLIANCE, "tech_generator": APPLIANCE,
+	"tech_pump_room": APPLIANCE,
+	"junk_crates": JUNK, "junk_tyres": JUNK, "junk_wrecks": JUNK,
 }
 ## The kits that hang on a wall: their things grow where they hang, not up it.
 const ON_WALLS: Array[String] = [
