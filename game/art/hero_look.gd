@@ -87,6 +87,7 @@ const MIXAMO_FILES: Dictionary[StringName, String] = {
 	&"strike": "hook_long.fbx", &"strike_uppercut": "uppercut.fbx", &"dash_strike": "elbow_step.fbx",
 	&"idle": "idle_boxing.fbx", &"hurt_small": "hurt_small.fbx", &"hurt_large": "hurt_large.fbx",
 	&"death_knee": "death_knee.fbx", &"death_flyback": "death_flyback.fbx",
+	&"grab_fall": "death_flyback.fbx",
 }
 ## Rules §8г.22 (task 12): the moves that are no blows - the stance standing
 ## (round), a light hurt as a layer over the body (the legs run on), a heavy one
@@ -106,12 +107,29 @@ const BLOWS: Array[StringName] = [&"jab", &"cross", &"hook", &"strike", &"strike
 const HIPS_OF: Dictionary[StringName, int] = {
 	&"idle": MixamoClip.HIPS_HEIGHT, &"hurt_large": MixamoClip.HIPS_HEIGHT,
 	&"death_knee": MixamoClip.HIPS_ALL, &"death_flyback": MixamoClip.HIPS_ALL,
+	# Thrown back in the brute's hands and down: the flight's fall without its
+	# way over the floor (he lands where it slams him).
+	&"grab_fall": MixamoClip.HIPS_HEIGHT,
 }
 ## A light hurt plays this long and no sooner than HURT_EVERY after the last; a
 ## heavy one this long; a hit with this much knockback or more is heavy too.
 const HURT_SMALL_SEC := 0.4
 const HURT_EVERY := 0.35
 const HURT_LARGE_SEC := 0.75
+## The lead (rules §8г.22, the brute's grab on grab_slam; his choice of two,
+## task 12): in its hands he hangs in GRAB_FALL's frame GRAB_HELD_SEC - his
+## body thrown back 31-43 degrees (the heavy hurt leans back 10, he hung
+## straight) - the slam (R-65): the brute's hands bring him down, he drops to
+## the floor in GRAB_DROP_SEC (the clip on to his hips down), no death, lies
+## GRAB_DOWN_SEC from the slam and is up in his stance GRAB_RISE_SEC after (the
+## stance blending in over it, the end of the action); let go unhurt, the stance.
+const GRAB_FALL := &"grab_fall"
+const GRAB_HELD_SEC := 0.14
+const GRAB_DROP_SEC := 0.05
+const GRAB_DOWN_SEC := 0.15
+const GRAB_RISE_SEC := 0.4
+## The second of GRAB_FALL his hips are down on the floor (once a process).
+static var _touch_second: float = -1.0
 const HEAVY_KNOCKBACK := 10.0
 ## The strong strike's clip: 0 the long hook, 1 the uppercut.
 const STRIKE_CLIP_KEY := &"anim/strike_clip"
@@ -153,6 +171,12 @@ var _impacts: Dictionary = {}
 var _whole_body: bool = false
 var _since_hurt: float = INF
 var _dead: bool = false
+## Who holds him (Events.player_seized) while he hangs in its hands; hanging,
+## a flag of its own (a holder killed and freed that frame reads null).
+var _holder: Node3D = null
+var _hanging: bool = false
+## The slam's lying is over: up into his stance next (R-65).
+var _rise_next: bool = false
 
 
 func _ready() -> void:
@@ -189,15 +213,26 @@ func _ready() -> void:
 	var health := host.get_node_or_null(^"Health") as Health
 	if health != null:
 		health.changed.connect(_on_health_changed)
+	Events.player_seized.connect(_on_seized)
 
 
 func _drive(delta: float) -> void:
 	var player := host as Player
 	_since_hurt += delta
-	if _whole_body and current_action() != _clip_name(HURT_LARGE):
+	if _whole_body and current_action() != _clip_name(HURT_LARGE) and current_action() != _clip_name(GRAB_FALL):
 		_whole_body = false
 	if _dead:
 		return
+	if _hanging:
+		if player != null and player.is_seized():
+			if is_instance_valid(_holder):
+				face(_holder.global_position - player.global_position)
+			return
+		# Let go unhurt (the brute stunned or dead): back to his stance.
+		_hanging = false
+		_holder = null
+		if current_action() == _clip_name(GRAB_FALL):
+			end_action()
 	if player != null and has_model():
 		var dashing := player.is_dashing()
 		if dashing and not _was_dashing:
@@ -463,6 +498,17 @@ func _on_damaged(hit: HitInfo) -> void:
 	super._on_damaged(hit)
 	if _dead or not has_model() or (host != null and host.get_node_or_null(^"Health") != null and (host.get_node(^"Health") as Health).is_dead()):
 		return
+	if hit != null and hit.tag == Brute.GRAB_TAG and _hanging:
+		# The slam: down from the frame he hung in to the floor, lying, then up.
+		_hanging = false
+		_holder = null
+		play_action(_clip_name(GRAB_FALL), GRAB_DROP_SEC, GRAB_HELD_SEC, touch_second(), GRAB_DOWN_SEC - GRAB_DROP_SEC)
+		_rise_next = true
+		_whole_body = true
+		return
+	if _hanging:
+		# Hit while he hangs: the flash only, the hold's pose stays.
+		return
 	if is_heavy(hit) and animation_player.has_animation(_clip_name(HURT_LARGE)):
 		_drop_dash_pose()
 		_to_hit = -1.0
@@ -492,6 +538,9 @@ func _on_died(hit: HitInfo) -> void:
 	if not animation_player.has_animation(_clip_name(move)):
 		return
 	_dead = true
+	_holder = null
+	_hanging = false
+	_rise_next = false
 	_whole_body = true
 	_to_hit = -1.0
 	_drop_dash_pose()
@@ -520,6 +569,74 @@ func _room_to_fly() -> bool:
 	var from := host.global_position + Vector3(0.0, FLY_RAY_Y, 0.0)
 	var query := PhysicsRayQueryParameters3D.create(from, from + way + way.normalized() * FLY_MARGIN, Layers.WORLD)
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+## Seized (the brute's grab): he hangs in its hands, turned to it, his body
+## thrown back - the heavy hurt's frame held, the legs' run off.
+func _on_seized(by: Node3D) -> void:
+	if _dead or not has_model() or host == null or by == null:
+		return
+	var clip := _clip_name(GRAB_FALL)
+	if not animation_player.has_animation(clip):
+		return
+	_holder = by
+	_hanging = true
+	_rise_next = false
+	_drop_dash_pose()
+	_to_hit = -1.0
+	if _legs != null:
+		_legs.weight = 0.0
+	face(by.global_position - host.global_position)
+	hold_pose(clip, GRAB_HELD_SEC)
+	_whole_body = true
+
+
+## The second of GRAB_FALL after GRAB_HELD_SEC his hips first come within 0.1 m
+## of their lowest (down on the floor); -1 without the model.
+func touch_second() -> float:
+	if _touch_second >= 0.0:
+		return _touch_second
+	var clip_name := _clip_name(GRAB_FALL)
+	if not has_model() or not animation_player.has_animation(clip_name):
+		return -1.0
+	var clip := animation_player.get_animation(clip_name)
+	var hips := skeleton.find_bone(MixamoClip.HIPS)
+	if hips < 0:
+		return clip.length
+	var steps := maxi(int(clip.length * MixamoClip.SAMPLE_FPS), 1)
+	var heights: Array[float] = []
+	for step in steps + 1:
+		heights.append((MixamoClip.pose_at(clip, skeleton, clip.length * step / steps)[hips] as Transform3D).origin.y)
+	var lowest: float = heights.min()
+	_touch_second = clip.length
+	for step in steps + 1:
+		var time := clip.length * step / steps
+		if time > GRAB_HELD_SEC and heights[step] <= lowest + 0.1:
+			_touch_second = time
+			break
+	return _touch_second
+
+
+## Who holds him now; null when no one does.
+func holder() -> Node3D:
+	return _holder if _hanging and is_instance_valid(_holder) else null
+
+
+## The slam's lying over: his stance blends in over GRAB_RISE_SEC as an action
+## of its own (R-65: up in his stance 0.4 s after) - then the movement.
+func _end_action() -> void:
+	if _rise_next and not _dead and has_model() and animation_player.has_animation(idle_animation):
+		_rise_next = false
+		blend_next(GRAB_RISE_SEC)
+		play_action(idle_animation, GRAB_RISE_SEC, 0.0, GRAB_RISE_SEC)
+		return
+	_rise_next = false
+	super._end_action()
+
+
+## Getting up after the slam (the stance blending in).
+func is_rising() -> bool:
+	return not _hanging and not _rise_next and current_action() == idle_animation
 
 
 ## Back to life (the playground stands him up, health reset): his look too.

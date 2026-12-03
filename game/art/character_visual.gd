@@ -128,6 +128,10 @@ var _flash_left: float = 0.0
 var _flash_material: StandardMaterial3D
 ## The look of the flash running now: white for a hit, another colour by flash_color().
 var _flash_now: Material
+var _next_blend: float = -1.0
+## hold_pose's blend in: seconds left, the second it is held at.
+var _settle_left: float = -1.0
+var _settle_at: float = 0.0
 var _mirror: MeshInstance3D
 ## A look of the capsule -> the overlay that stands for it on the model.
 var _mirrored: Dictionary[Material, Material] = {}
@@ -169,6 +173,12 @@ func _process(delta: float) -> void:
 	_tick_flinch(delta)
 	_drive(delta)
 	if not _action.is_empty():
+		if _settle_left >= 0.0:
+			# A held pose blending in: kept at its second till the blend is done.
+			_settle_left -= delta
+			animation_player.seek(_settle_at, true)
+			if _settle_left < 0.0:
+				animation_player.pause()
 		_action_left -= delta
 		if _action_play_left > 0.0:
 			_action_play_left -= delta
@@ -280,10 +290,15 @@ func play_action(action_name: String, duration: float = -1.0, from_sec: float = 
 	_action_play_left = span / speed
 	_action_to = end
 	_freeze_left = -1.0
+	_settle_left = -1.0
 	animation_player.speed_scale = speed
 	if animation_player.assigned_animation == action_name:
 		animation_player.stop()
-	animation_player.play(action_name, BLEND_SEC * 0.5)
+	var blend := BLEND_SEC * 0.5
+	if _next_blend > 0.0:
+		blend = _next_blend
+		_next_blend = -1.0
+	animation_player.play(action_name, blend)
 	animation_player.seek(from_sec, true)
 	return true
 
@@ -293,15 +308,34 @@ func play_action(action_name: String, duration: float = -1.0, from_sec: float = 
 func hold_pose(action_name: String, at_sec: float) -> bool:
 	if not has_model() or not animation_player.has_animation(action_name):
 		return false
+	# The eye pass (task 12): from another clip the pose blends in first - the
+	# player kept playing at `at_sec` through BLEND_SEC, paused after; paused at
+	# once, a player never ends its blend and the held pose was never drawn (the
+	# hero hung in the brute's hands in his stance). Its own clip: no blend.
+	var blend := 0.0 if animation_player.assigned_animation == StringName(action_name) else BLEND_SEC
 	_action = action_name
 	_action_left = INF
 	_action_play_left = 0.0
 	_freeze_left = -1.0
 	animation_player.speed_scale = 1.0
-	animation_player.play(action_name, BLEND_SEC)
+	animation_player.play(action_name, blend)
 	animation_player.seek(at_sec, true)
-	animation_player.pause()
+	_settle_at = at_sec
+	_settle_left = blend if blend > 0.0 else -1.0
+	if blend <= 0.0:
+		animation_player.pause()
 	return true
+
+
+## True while a held pose still blends in (hold_pose).
+func is_settling() -> bool:
+	return _settle_left >= 0.0
+
+
+## A held pose (hold_pose) moved to `at_sec` - kept there through its blend in too.
+func seek_held(at_sec: float) -> void:
+	_settle_at = at_sec
+	animation_player.seek(at_sec, true)
 
 
 ## Stops the action now and goes back to the movement.
@@ -341,7 +375,20 @@ func _end_action() -> void:
 	_action = ""
 	_action_left = 0.0
 	_action_play_left = 0.0
+	_settle_left = -1.0
 	_apply_movement(true)
+
+
+## The next clip played (an action or the movement) blends in over `seconds`
+## (the hero rising from the floor after the brute's slam).
+func blend_next(seconds: float) -> void:
+	_next_blend = seconds
+
+
+func _blend() -> float:
+	var out := _next_blend if _next_blend > 0.0 else BLEND_SEC
+	_next_blend = -1.0
+	return out
 
 
 func _apply_movement(force: bool) -> void:
@@ -353,7 +400,7 @@ func _apply_movement(force: bool) -> void:
 	if _moving:
 		_freeze_left = -1.0
 		if force or animation_player.assigned_animation != wanted or not animation_player.is_playing():
-			animation_player.play(wanted, BLEND_SEC)
+			animation_player.play(wanted, _blend())
 			animation_player.seek(anim_phase * animation_player.current_animation_length, true)
 		return
 	if not idle_animation.is_empty() and animation_player.has_animation(idle_animation):
@@ -361,16 +408,17 @@ func _apply_movement(force: bool) -> void:
 		_freeze_left = -1.0
 		animation_player.speed_scale = 1.0
 		if force or animation_player.assigned_animation != idle_animation or not animation_player.is_playing():
-			animation_player.play(idle_animation, BLEND_SEC)
+			animation_player.play(idle_animation, _blend())
 		return
 	# Standing: a frame of the walk of its own. From another animation the stand
 	# blends in first and freezes after: a paused player never ends a blend.
 	var from_other := animation_player.assigned_animation != walk_animation
+	var blend := _blend()
 	animation_player.speed_scale = 1.0
-	animation_player.play(walk_animation, BLEND_SEC)
+	animation_player.play(walk_animation, blend)
 	animation_player.seek(anim_phase * animation_player.current_animation_length, true)
 	if from_other:
-		_freeze_left = BLEND_SEC
+		_freeze_left = blend
 	else:
 		animation_player.pause()
 

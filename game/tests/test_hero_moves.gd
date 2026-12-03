@@ -151,3 +151,78 @@ func test_his_death_flies_along_the_blow_never_through_a_wall() -> bool:
 			wall.queue_free()
 		await frames(2)
 	return true
+
+
+## The lead (rules §8г.22, R-65): seized, he hangs in its hands turned to it,
+## thrown back (the flight's frame 0.14 s, 31-43 degrees); the slam drops him to
+## the floor, no death, he lies 0.15 s and is up in his stance 0.4 s after; let go
+## unhurt (the holder killed and freed that very frame too) - the stance.
+func test_in_the_brute_s_hands_he_hangs_thrown_back() -> bool:
+	for slammed: bool in [true, false]:
+		var player := _hero()
+		player.global_position = Vector3.ZERO
+		var holder := Node3D.new()
+		# Not add_node: freed here at the let-go, as a killed brute is.
+		tree.root.add_child(holder)
+		holder.global_position = Vector3(-1.2, 0.0, 0.0)
+		await physics_frames(3)
+		var look := _look(player)
+		if not look.has_model():
+			return true
+		var clip := "mixamo/grab_fall"
+		var held := HeroLook.GRAB_HELD_SEC
+		var fall := look.animation_player.get_animation(clip)
+		var hips := look.skeleton.find_bone("mixamorig_Hips")
+		var head := look.skeleton.find_bone("mixamorig_Head")
+		var pose := MixamoClip.pose_at(fall, look.skeleton, held)
+		var spine: Vector3 = (pose[head] as Transform3D).origin - (pose[hips] as Transform3D).origin
+		var lean := rad_to_deg(atan2(-spine.z, spine.y))
+		check(lean >= 25.0, "§8г.22 his body thrown back in the held frame: %d degrees" % roundi(lean))
+		var touch := look.touch_second()
+		var rest_y := look.skeleton.get_bone_global_rest(hips).origin.y
+		var down: Transform3D = MixamoClip.pose_at(fall, look.skeleton, touch)[hips]
+		check(touch > held and down.origin.y < rest_y * 0.5, "down on the floor at %.2f s: his hips %.2f of %.2f" % [touch, down.origin.y, rest_y])
+		var start: Transform3D = MixamoClip.pose_at(fall, look.skeleton, 0.0)[hips]
+		check(Vector2(down.origin.x - start.origin.x, down.origin.z - start.origin.z).length() < 0.05, "he lands where he is slammed: the fall keeps its height only")
+		check(player.seize(holder, 3.0), "control: seized")
+		await seconds(CharacterVisual.BLEND_SEC + 0.05)
+		check_eq(look.current_action(), clip, "§8г.22 in its hands: thrown back")
+		check(not look.animation_player.is_playing(), "held, not played")
+		check_near(look.animation_player.current_animation_position, held, "at the held frame", 0.02)
+		check(absf(angle_difference(look.rotation.y, atan2(1.0, 0.0))) < 0.05, "turned to the one holding him: %.2f" % look.rotation.y)
+		# On the drawn skeleton (not the clip's numbers): his head behind his hips,
+		# away from the one holding him (who stands to the west).
+		var world_hips := look.skeleton.global_transform * look.skeleton.get_bone_global_pose(hips).origin
+		var world_head := look.skeleton.global_transform * look.skeleton.get_bone_global_pose(head).origin
+		var drawn := world_head - world_hips
+		var drawn_lean := rad_to_deg(atan2(drawn.x, drawn.y))
+		check(drawn_lean >= 20.0, "§8г.22 drawn thrown back, away from it: %d degrees" % roundi(drawn_lean))
+		# A hit while he hangs keeps the pose.
+		player.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, null, Vector3.RIGHT, 0.0))
+		await frames(2)
+		check(not look.animation_player.is_playing() and look.current_action() == clip, "a hit while held: the pose stays")
+		if slammed:
+			player.release_seized(Vector3.ZERO)
+			player.health.apply_hit(HitInfo.make(5.0, HitInfo.KIND_AREA, null, Vector3.LEFT, 0.0, Brute.GRAB_TAG))
+			await frames(2)
+			check_eq(look.current_action(), clip, "§8г.22 the slam: the fall plays on")
+			check(look.animation_player.current_animation_position >= held - 0.01, "from the held frame: %.2f" % look.animation_player.current_animation_position)
+			check(not look.is_dead_look(), "no death")
+			await seconds(HeroLook.GRAB_DROP_SEC + 0.03)
+			check_near(look.animation_player.current_animation_position, touch, "down on the floor in %.2f s" % HeroLook.GRAB_DROP_SEC, 0.02)
+			await seconds(HeroLook.GRAB_DOWN_SEC - HeroLook.GRAB_DROP_SEC)
+			check(look.is_rising(), "R-65 lies 0.15 s, then gets up (%s)" % look.current_action())
+			await seconds(HeroLook.GRAB_RISE_SEC)
+		else:
+			# The holder killed and freed: the player lets go on his own.
+			holder.free()
+			await frames(3)
+		check(look.current_action().is_empty(), "then his stance (%s)" % ("after the slam" if slammed else "let go unhurt"))
+		if slammed:
+			check_eq(String(look.animation_player.assigned_animation), "mixamo/idle", "he rises into his stance")
+		check(look.holder() == null, "no one holds him")
+		player.queue_free()
+		if is_instance_valid(holder):
+			holder.queue_free()
+		await frames(2)
+	return true

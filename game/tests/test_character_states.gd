@@ -145,7 +145,8 @@ func test_held_and_thrown_creep() -> bool:
 	var hero := _look(player) as HeroLook
 	var look := _look(creep)
 	check(grab.try_grab(), "the hero grabs the creep")
-	await physics_frames(2)
+	# The held poses blend in first (CharacterVisual.hold_pose), then stand still.
+	await seconds(CharacterVisual.BLEND_SEC + 0.05)
 	check_eq(look.current_action(), CreepLook.HIT, "held: it hangs limp")
 	check(not look.animation_player.is_playing(), "a still pose")
 	check_eq(hero.current_action(), HeroLook.PUNCH, "the hero holds it out")

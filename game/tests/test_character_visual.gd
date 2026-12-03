@@ -233,3 +233,25 @@ func test_the_hero_shows_through_the_crowd_and_has_a_larger_spot() -> bool:
 	if not creep_look.is_empty():
 		check(not (creep_look[0] as CharacterVisual).spot.size.x >= 2.0 * HeroLook.HERO_SPOT_RADIUS - 0.001 if (creep_look[0] as CharacterVisual).spot != null else true, "an enemy's spot stays smaller")
 	return true
+
+
+## The eye pass (task 12): a pose held from another clip is drawn - it blends in
+## (the player playing, kept at its second), then stands still. Paused at once,
+## the player never ended its blend: the old pose stayed on the screen.
+func test_a_held_pose_from_another_clip_is_drawn() -> bool:
+	var look := _walker(&"creep_blades", 1.75)
+	await frames(3)
+	if not look.has_model() or not look.animation_player.has_animation("Thrust_Slash"):
+		return true
+	var clip := look.animation_player.get_animation("Thrust_Slash")
+	var hand := look.skeleton.find_bone("mixamorig_RightHand")
+	var at := clip.length * 0.5
+	var want: Transform3D = MixamoClip.pose_at(clip, look.skeleton, at)[hand]
+	check(look.hold_pose("Thrust_Slash", at), "control: held")
+	check(look.is_settling(), "blending in first")
+	await seconds(CharacterVisual.BLEND_SEC + 0.05)
+	check(not look.is_settling() and not look.animation_player.is_playing(), "then still")
+	check_near(look.animation_player.current_animation_position, at, "at its second", 0.02)
+	var drawn := look.skeleton.get_bone_global_pose(hand).origin
+	check(drawn.distance_to(want.origin) < 0.05, "the held pose drawn: the hand %.2f m off the clip's" % drawn.distance_to(want.origin))
+	return true
