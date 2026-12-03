@@ -200,6 +200,11 @@ func test_the_cook_s_ladle_boiling_water_and_knives() -> bool:
 	await _run(boss.tune(&"boss/cook/boil_puddle_sec") + 0.2)
 	check(WaterPuddle.all(boss).is_empty(), "§7а.4 the puddles go after 3 s")
 	boss.perform(Boss.KNIVES)
+	# QA Q-26: each knife starts in front of her, beyond her body, on its line.
+	var centre := Enemy.flat(boss.global_position)
+	for direction: Vector3 in boss._knife_directions():
+		var start := boss.knife_start(direction) - centre
+		check(start.dot(direction) >= boss.body_radius + Boss.KNIFE_FRONT - 0.01 and start.dot(boss._aim) > 0.0, "Q-26 a knife starts in front of her: %s" % start)
 	await _run(boss.tune(&"boss/cook/knives_windup") + 0.02)
 	var knives := _player.get_tree().get_nodes_in_group(BossKnife.KNIFE_GROUP)
 	check_eq(knives.size(), roundi(boss.tune(&"boss/cook/knives_count")), "§7а.4 a fan of 7 knives")

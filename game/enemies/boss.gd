@@ -321,6 +321,10 @@ const COLOR_GLITCH := Palette.GLITCH
 const COLOR_WORD := Color(0.95, 0.95, 0.95)
 const COLOR_THING := Color(0.55, 0.55, 0.58)
 const KNIFE_HEIGHT := 1.3
+## QA Q-26: the knives fly from her front, this far beyond her body, each along
+## its line of the fan - not from the ladle's hand, which her walk may hold
+## behind her back (its edge knives were lost at once in a block behind her).
+const KNIFE_FRONT := 0.2
 ## The cleaner: her wet zones stay till her change; how far her charge looks
 ## for its end; its clip, played again and again while she runs; the shakes.
 const WET_FOREVER := 100000.0
@@ -909,10 +913,10 @@ func _draw_windup() -> void:
 		KNIVES:
 			var starts := PackedVector3Array()
 			var ends := PackedVector3Array()
-			var hand := weapon_point()
 			for direction in _knife_directions():
-				starts.append(hand)
-				ends.append(hand + direction * 8.0)
+				var start := knife_start(direction)
+				starts.append(start)
+				ends.append(start + direction * 8.0)
 			telegraph.show_lines(starts, ends, 0.12, Telegraph.ALPHA_ZONE)
 		MOP:
 			telegraph.show_circle(here, tune(&"boss/cleaner/sweep_radius") + body_radius, _windup_share())
@@ -1083,15 +1087,20 @@ func _knife_directions() -> Array[Vector3]:
 	return out
 
 
+## Where on the floor the knife thrown along `direction` starts (QA Q-26): in
+## front of her, KNIFE_FRONT beyond her body, on its own line of the fan.
+func knife_start(direction: Vector3) -> Vector3:
+	return flat(global_position) + direction * (body_radius + KNIFE_FRONT)
+
+
 func _throw_knives() -> void:
 	var exclude: Array[RID] = [get_rid()]
 	if hurtbox != null:
 		exclude.append(hurtbox.get_rid())
-	# Snatched from her belt with her free hand, thrown from beside the ladle.
-	var from := weapon_point() + Vector3(0.0, KNIFE_HEIGHT, 0.0)
+	# Snatched from her belt with her free hand, thrown out of her front.
 	for direction in _knife_directions():
 		var knife := BossKnife.new()
-		knife.setup(self, from + direction * 0.2, direction, tune(&"boss/cook/knives_speed"), tune(&"boss/cook/knives_damage"), exclude, Rivet.room_of(self))
+		knife.setup(self, knife_start(direction) + Vector3(0.0, KNIFE_HEIGHT, 0.0), direction, tune(&"boss/cook/knives_speed"), tune(&"boss/cook/knives_damage"), exclude, Rivet.room_of(self))
 		get_parent().add_child(knife)
 
 

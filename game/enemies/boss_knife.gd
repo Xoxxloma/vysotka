@@ -21,6 +21,7 @@ func _ready() -> void:
 	super._ready()
 	name = "Knife"
 	add_to_group(KNIFE_GROUP)
+	Events.boss_fell.connect(_on_boss_fell)
 	var knives := knife_meshes()
 	if knives.is_empty():
 		return
@@ -32,6 +33,14 @@ func _ready() -> void:
 	knife.mesh = knives[_next % knives.size()]
 	_next += 1
 	add_child(knife)
+
+
+## Her fall ends her fight (the tier's exit is written then): her knives still
+## in the air go with her - one thrown before it hurt him after (QA Q-26's
+## knives from her front reach him more often than those from behind her did).
+func _on_boss_fell(boss: Node3D) -> void:
+	if boss == source:
+		queue_free()
 
 
 ## The three knives of the model, each its own mesh: the blade along -Z (ahead
