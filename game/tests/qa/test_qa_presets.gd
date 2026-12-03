@@ -97,15 +97,21 @@ func test_steps_1_to_4a_fire_their_chambers_in_order() -> bool:
 func test_step_1_is_the_default_and_empty_mode_0() -> bool:
 	if not awaits("drum/preset", "rules 3a: «Шаг 1» by default"):
 		return true
+	# Rules 8d.21 (task 13): the drum's loop (7) the code's default once its interface is
+	# in; step 1 stays under its knob, named here.
+	var loop_default := code_holds("провернуть камору")
 	legacy_drum = false
-	await start_main(4610, CALM)
+	await start_main(4610, CALM.merged({&"drum/preset": 1.0}) if loop_default else CALM)
 	legacy_drum = true
 	no_hit_stop()
 	await stage()
 	place_player(HERO)
 	spawn(&"creep", Vector3(10.0, 0.0, 6.0))
 	await physics_frames(3)
-	check_near(Tuning.default_of(&"drum/preset"), 1.0, "§3a the preset by default is step 1")
+	if loop_default:
+		check_near(Tuning.default_of(&"drum/preset"), 7.0, "§8d.21 the preset by default is the loop (7)")
+	else:
+		check_near(Tuning.default_of(&"drum/preset"), 1.0, "§3a the preset by default is step 1")
 	check_near(Tuning.default_of(&"drum/empty_mode"), 0.0, "§3a.7 (R-31) drum/empty_mode is 0 by default")
 	var seen: Array[StringName] = []
 	for i in 3:

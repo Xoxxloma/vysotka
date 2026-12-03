@@ -35,6 +35,9 @@ const LEGACY_PREFIX := "qa_legacy/"
 ## before D-043 (task 6): two levels of rooms, not the tier (`run/structure` 0).
 const LEGACY_WAVES: Dictionary[StringName, float] = {&"level/waves_set": 1.0, &"brute/slam_close": 1.0, &"run/structure": 0.0}
 const NO_PISTON := {&"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0}
+## Rules 8d.21 (task 13, R-68): the code's defaults of the drum's loop the acceptance
+## written before runs without - the grab on, the bonus of psychosis 0.5.
+const LEGACY_8D: Dictionary[StringName, float] = {&"grab/enabled": 1.0, &"psychosis/bonus_max": 0.5}
 ## Every action a player can press in a fight (the host keys F1-F4 are out of scope).
 const FIGHT_ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"move_up", &"move_down",
@@ -55,7 +58,9 @@ const RULES: Dictionary[StringName, float] = {
 	&"psychosis/black_recharge_high": 8.0,
 	&"psychosis/glitch_mid": 40.0,
 	&"psychosis/glitch_high": 70.0,
-	&"psychosis/bonus_max": 0.5,
+	## Rules 8d.21 and the Numbers table (task 13, fed4dcc): 0 by default (0.5 the old
+	## presets', §5.4 - the acceptance written before keeps it, LEGACY_8D).
+	&"psychosis/bonus_max": 0.0,
 	&"rest/psychosis_relief": 25.0,
 	&"level/elites": 3.0,
 	&"loot/module_chance": 0.6,
@@ -287,6 +292,10 @@ var legacy_drum := true
 ## start_main() sets wave set 1 and the brute's close circle unless this is off or
 ## the knobs name them.
 var legacy_waves := true
+## Rules 8d.21 (task 13): the game as it comes with no config - start_main() pins none
+## of the values of the acceptance written before (the drum, the waves, the rewards,
+## the grab); only the screen before the climb is skipped.
+var code_defaults := false
 
 
 # --- the scene ---------------------------------------------------------------------
@@ -304,7 +313,7 @@ func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 	# 10 s, 3 s, 0.6 since Q-15 was fixed in 9281b53). The acceptance written before
 	# 3a runs on -1; a test of 3a sets its preset. The preset goes into the base
 	# value, as the F1 panel puts it: the session line reads the base.
-	if legacy_drum and not knobs.has(&"drum/preset"):
+	if legacy_drum and not code_defaults and not knobs.has(&"drum/preset"):
 		if not _base_saved.has(&"drum/preset"):
 			_base_saved[&"drum/preset"] = Tuning.base(&"drum/preset", DrumController.TUNING[&"drum/preset"])
 		Tuning.set_value(&"drum/preset", -1.0)
@@ -312,7 +321,7 @@ func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 	# kept as it was); rules 7 D-041: the brute's close circle off (brute/slam_close
 	# 0, 1 brings back D-038). The acceptance written before runs on set 1 and the
 	# circle; the tests of D-041 name their set and their circle.
-	if legacy_waves:
+	if legacy_waves and not code_defaults:
 		for key: StringName in LEGACY_WAVES:
 			if not knobs.has(key):
 				_legacy(key, LEGACY_WAVES[key])
@@ -323,8 +332,17 @@ func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 	# Rules 8b (task 8): `run/rewards` 1 by default - the rewards, the augments and the
 	# drum of 8b at the presets 3 and 4A. The acceptance written before runs on 0 (the
 	# rewards of 8a and the drum of 3a as they were); the tests of 8b name it.
-	if not knobs.has(&"run/rewards"):
+	if not knobs.has(&"run/rewards") and not code_defaults:
 		_legacy(&"run/rewards", 0.0)
+	# Rules 8d.21 (task 13, R-68): the drum's loop the code's default - the grab off
+	# (`grab/enabled` 0), no bonus of psychosis (`psychosis/bonus_max` 0). The acceptance
+	# written before runs with them as they were (1 and 0.5), not a hybrid nobody plays;
+	# the tests of the loop and of 8d name them. Base values, as the drum's preset: the
+	# F1 panel's edits in a test (edit_base) still take.
+	if not code_defaults:
+		for key: StringName in LEGACY_8D:
+			if not knobs.has(key):
+				_legacy_base(key, LEGACY_8D[key])
 	for key: StringName in knobs:
 		knob(key, knobs[key])
 	var main_script: GDScript = load("res://main.gd")
@@ -355,6 +373,23 @@ func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 ## unknob() does not take it away.
 func _legacy(key: StringName, value: float) -> void:
 	Tuning.add_modifier(StringName(LEGACY_PREFIX + String(key)), key, Tuning.Op.SET, value)
+
+
+## A value of the acceptance written before, as a base value (the F1 panel's way);
+## finish() puts the base back. A key nobody has read yet is registered with the
+## code's own default (Tuning.base registers its fallback as the default).
+func _legacy_base(key: StringName, value: float) -> void:
+	if not _base_saved.has(key):
+		_base_saved[key] = Tuning.base(key, _code_default(key))
+	Tuning.set_value(key, value)
+
+
+static func _code_default(key: StringName) -> float:
+	if Grab.TUNING.has(key):
+		return Grab.TUNING[key]
+	if Psychosis.DEFAULTS.has(key):
+		return Psychosis.DEFAULTS[key]
+	return DrumController.TUNING.get(key, 0.0)
 
 
 ## Ends a test: input released, the scene freed, knobs and the pause and time put back.

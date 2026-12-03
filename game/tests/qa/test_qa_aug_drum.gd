@@ -109,7 +109,11 @@ func test_8b_only_in_the_tier_at_step_3_and_4a_with_run_rewards_1() -> bool:
 		return true
 	await _setup(8101, STEP_3)
 	check_near(Tuning.default_of(&"run/rewards"), 1.0, "§8b run/rewards is 1 by default")
-	check_near(Tuning.default_of(&"drum/preset"), 1.0, "§8b (33613db) drum/preset stays 1 by default")
+	# Rules 8d.21 (task 13): the drum's loop the code's default once its interface is in.
+	if code_holds("провернуть камору"):
+		check_near(Tuning.default_of(&"drum/preset"), 7.0, "§8d.21 drum/preset 7 by default")
+	else:
+		check_near(Tuning.default_of(&"drum/preset"), 1.0, "§8b (33613db) drum/preset stays 1 by default")
 	await finish()
 	if not awaits("drum/cursed_unseal", "rules 8b.2: the drum of the rewards"):
 		return true

@@ -177,7 +177,9 @@ func test_the_halo_the_flash_and_the_hint() -> bool:
 	for text in texts:
 		if text.contains("ПКМ"):
 			hint = text
-	check(hint.contains("ПКМ — удар и выстрел"), "§8c.16g the loop's hint «ПКМ — удар и выстрел»: «%s»" % hint)
+	# Rules 8d.20 (task 13) words it anew once its interface is in: «сильный удар / выстрел».
+	var words := "ПКМ — сильный удар / выстрел" if code_holds("провернуть камору") else "ПКМ — удар и выстрел"
+	check(hint.contains(words), "§8c.16g/§8d.20 the loop's hint «%s»: «%s»" % [words, hint])
 	check(not hint.contains("захват"), "§8c.16g no grab in the loop's hint")
 	await finish()
 	return true
