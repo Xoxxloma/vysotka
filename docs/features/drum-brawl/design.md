@@ -1085,7 +1085,7 @@
 | `psychosis/per_glitch` | 12 | 5–25 |
 | `psychosis/black_recharge_low` / `psychosis/black_recharge_high` | 30 / 8 с | 5–60 |
 | `psychosis/glitch_mid` / `psychosis/glitch_high` | 40 / 70 | — |
-| `psychosis/bonus_max` | 0.5 | 0.2–1.0 |
+| `psychosis/bonus_max` | 0 (§8д.21: в петле бонуса нет; 0.5 — прежние пресеты, §5.4) | 0–1.0 |
 | `rest/psychosis_relief` | 25 | 10–50 |
 | `level/elites` | 3 | 1–5 |
 | `loot/module_chance` | 0.6 | 0.3–1.0 |
