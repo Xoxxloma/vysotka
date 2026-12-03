@@ -23,10 +23,6 @@
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
-## ДЕФЕКТ Q-26: the line of game-developer's fix (the knives start before her).
-const Q26_FIX := "const KNIFE_FRONT :="
-## Till the fix: the fan measured 2 m south, nothing behind her.
-const Q26_SHIFT := Vector3(0.0, 0.0, 2.0)
 ## The boss with the hero: nothing hurts him; no psychosis bonus.
 const CALM := {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0}
 
@@ -423,16 +419,8 @@ func test_the_knives_are_7_in_a_fan_of_70_at_18_m_s_and_look_like_knives() -> bo
 	if not awaits("boss/phase_3_from", "rules 7a.4 (task 7): the knives"):
 		return true
 	_b = await _setup(6810, {&"boss/switch_sec_1": 1000.0, &"boss/cook/speed": 0.0}, 8.0)
-	# ДЕФЕКТ Q-26 (till game-developer's fix, the marker Q26_FIX): her knives start
-	# about 1 m behind her back, and the block behind her here (Obstacle1) takes the
-	# fan's edge knives at once. Till the fix the fan is measured 2 m south, with
-	# nothing behind her; with it, here.
-	var hero_at := HERO
-	if not code_holds(Q26_FIX):
-		hero_at = HERO + Q26_SHIFT
-		place_player(hero_at)
-		_b.global_position = hero_at + Vector3(8.0, 0.0, 0.0)
-		await physics_frames(1)
+	# Q-26 (fixed in 9eadccd): a block stands behind her here (Obstacle1); the fan's
+	# edge knives were lost in it while they started behind her back.
 	for row: Array in [[&"boss/cook/knives_count", 7.0], [&"boss/cook/knives_fan", 70.0], [&"boss/cook/knives_speed", 18.0],
 			[&"boss/cook/knives_damage", 8.0], [&"boss/cook/knives_windup", 0.5]]:
 		check_near(Tuning.default_of(row[0]), row[1], "§7a.4 %s is %s" % [row[0], row[1]])
@@ -446,7 +434,7 @@ func test_the_knives_are_7_in_a_fan_of_70_at_18_m_s_and_look_like_knives() -> bo
 	var bladed := 0
 	var until := clock.now + 40.0
 	while clock.now < until and fans.size() < 2:
-		place_player(hero_at)
+		place_player(HERO)
 		await physics_frames(1)
 		frame += 1
 		for node in tree.get_nodes_in_group(&"boss_knives"):
@@ -499,11 +487,10 @@ func test_the_knives_are_7_in_a_fan_of_70_at_18_m_s_and_look_like_knives() -> bo
 	return true
 
 
-## 4 (ДЕФЕКТ Q-26, from 6849644, found by the fan above): the fan comes from her -
-## each knife starts on her front side, not behind her. The knives started at her
-## ladle's point in the throw's windup, about 1 m behind her back; a block behind
-## her took the fan's edge knives at once (6 of 7, the fan 58°). Till the marker
-## of game-developer's fix the test holds the defect, with it the rule.
+## 4 (Q-26, from 6849644, found by the fan above; fixed in 9eadccd): the fan comes
+## from her - each knife starts on her front side, not behind her. The knives started
+## at her ladle's point in the throw's windup, about 1 m behind her back; a block
+## behind her took the fan's edge knives at once (6 of 7, the fan 58°).
 func test_the_cooks_knives_start_before_her() -> bool:
 	if not awaits("boss/phase_3_from", "rules 7a.4: where her knives start"):
 		return true
@@ -526,10 +513,7 @@ func test_the_cooks_knives_start_before_her() -> bool:
 			starts.append(snappedf(rel.dot(front), 0.01))
 	check(starts.size() >= 5, "control: a throw seen: %s" % [starts])
 	var behind := starts.filter(func(a: float) -> bool: return a < 0.0).size()
-	if code_holds(Q26_FIX):
-		check_eq(behind, 0, "§7a.4 (Q-26) every knife starts before her, none behind her back: %s m ahead" % [starts])
-	else:
-		check(behind > 0, "ДЕФЕКТ Q-26 (till game-developer's fix, the marker `%s`): the knives start behind her back: %s m ahead" % [Q26_FIX, starts])
+	check_eq(behind, 0, "§7a.4 (Q-26) every knife starts before her, none behind her back: %s m ahead" % [starts])
 	await finish()
 	return true
 
