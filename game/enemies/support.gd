@@ -299,7 +299,18 @@ func _build_beam() -> void:
 	add_child(_beam)
 
 
-## A flat ribbon from the healer to its target at chest height, facing up.
+## Where its beam comes from: the nozzle of the sprayer in its hand (its model,
+## HealerLook), else its chest (the capsule).
+func beam_from() -> Vector3:
+	var look := SkinShell.look_of(self) as HealerLook
+	if look != null:
+		var at := look.nozzle()
+		if at.is_finite():
+			return at
+	return global_position + Vector3(0.0, BEAM_HEIGHT, 0.0)
+
+
+## A flat ribbon from the healer's nozzle to its target at chest height, facing up.
 func _draw_beam() -> void:
 	if _beam == null:
 		return
@@ -307,7 +318,7 @@ func _draw_beam() -> void:
 	_beam.visible = on
 	if not on:
 		return
-	var from := global_position + Vector3(0.0, BEAM_HEIGHT, 0.0)
+	var from := beam_from()
 	var to := beam_target.global_position + Vector3(0.0, BEAM_HEIGHT, 0.0)
 	var along := Vector3(to.x - from.x, 0.0, to.z - from.z)
 	if along.length_squared() < 0.0001:
