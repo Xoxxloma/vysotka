@@ -12,7 +12,7 @@
 | Подача персонажей | плакатный киберпанк | крупные плоские формы, чистые однозначные материалы, ясный силуэт |
 | Пропорции и обводка | рисованная стилизация | огромные плечи и кулаки, маленькая голова, тонкая светящаяся обводка по контуру |
 
-Настроение: сталинская высотка 2146 года — лепнина, колонны, гербы, коммунальные двери, провода и трубы поверх мрамора, мусор, вода на полу. Монументально и разрушено одновременно.
+Настроение: сталинская высотка 2091 года — лепнина, колонны, гербы, коммунальные двери, провода и трубы поверх мрамора, мусор, вода на полу. Монументально и разрушено одновременно.
 
 Аугментации зависят от яруса. Низы и рабочие — дешёвое самодельное железо: арматура, сварка, хомуты, изолента, провода, прошитые через кожу. НЕ гладкий хайтек, НЕ хром, НЕ латунь. Элита — аккуратное дорогое железо, но тоже советское.
 
@@ -66,9 +66,9 @@
 | Сломанный дрон-уборщик | будущее | концепт `drone_wreck` (дрон-курьер, без 3D), `robot_wreck` |
 | Кабельный ствол из стены | будущее | `pipe_cluster` — трубы |
 
-### Техника 2146 года
+### Техника 2091 года
 
-Мир — не музей советского быта: поверх старых вещей прикручена техника 2146 года. На нижних ярусах она самодельная, как аугментации: серая сталь, изолента, жгуты кабеля, врезки в чужие провода.
+Мир — не музей советского быта: поверх старых вещей прикручена техника 2091 года. На нижних ярусах она самодельная, как аугментации: серая сталь, изолента, жгуты кабеля, врезки в чужие провода.
 
 - **Принцип пропа** — советская вещь плюс доработка: дверь со считывателем, люк мусоропровода с моторчиком, холодильник с треснувшим экранчиком, трубы с оптоволокном. Часть вещей остаётся чисто советской — без контраста доработки не видно.
 - **Управдом присутствует в каждой комнате**: терминал на стене (динамик, экран, глаз), камеры на лампах. Глаз Управдома янтарный, как вся техника мира (решение автора 1 декабря 2026, было красным). Красный остаётся только у врагов и опасности.
@@ -170,7 +170,7 @@ Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, wet d
 
 **Концепт врага:**
 ```
-<кто: роль, ярус, телосложение>, a resident of a Soviet megablock in the year 2146. <голова и лицо>. <одежда с цветами материалов>. <аугментация: что, из чего, как прикреплена>. Full body, seen from above at a high three-quarter angle, single character, plain dark background.
+<кто: роль, ярус, телосложение>, a resident of a Soviet megablock in the year 2091. <голова и лицо>. <одежда с цветами материалов>. <аугментация: что, из чего, как прикреплена>. Full body, seen from above at a high three-quarter angle, single character, plain dark background.
 Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy black shadows. Red is used only as a signal color for augmentations and eyes. Bold flat shapes, clean readable materials, exaggerated proportions, thin glowing red rim light outlining the character silhouette. Ink outlines, minimal fine detail, strong silhouette readable from far away.
 ```
 
@@ -187,13 +187,13 @@ Keep this exact character and design unchanged. Change only the pose and camera:
 
 **Окружение:**
 ```
-<помещение и ярус> inside a monumental Stalinist skyscraper in the year 2146. <что в нём: материалы, мебель, мусор, источники света>. A wide open floor area for combat. Seen from high above at a 45-degree angle, like a level in an isometric action game.
+<помещение и ярус> inside a monumental Stalinist skyscraper in the year 2091. <что в нём: материалы, мебель, мусор, источники света>. A wide open floor area for combat. Seen from high above at a 45-degree angle, like a level in an isometric action game.
 Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, wet dark stone, heavy black shadows. No rim light and no red outlines on architecture or objects. Red appears only as small light sources: lamps, warning lights, screens. Propaganda posters are faded and desaturated. Ink outlines, minimal fine detail.
 ```
 
 **Проп для 3D:**
 ```
-<предмет> from a Soviet megablock in the year 2146, <материалы с цветами, состояние: изношен, починен, собран из лома>. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.
+<предмет> from a Soviet megablock in the year 2091, <материалы с цветами, состояние: изношен, починен, собран из лома>. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.
 ```
 
 **Бумажный плакат** (декаль, 3:4):
