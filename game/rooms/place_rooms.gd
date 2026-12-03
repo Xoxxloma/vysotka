@@ -156,10 +156,10 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"exits": RoomLayout.EXIT_DOOR,
 		"ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT, EntryPoint.KIND_FRONT, EntryPoint.KIND_CHUTE, EntryPoint.KIND_BREACH],
 		"obstacles": [],
-		"kits": [],
+		"kits": ["upravdom_eye"],
 		"models": [],
 		"hazards": ["panels", "pipes", "hatches", "barrels"],
-		"decor": [],
+		"decor": ["kit"],
 		"decals": [],
 	},
 }

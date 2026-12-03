@@ -155,3 +155,22 @@ func test_every_room_has_the_future_and_the_housekeeper() -> bool:
 		check(kits.any(func(k: String) -> bool: return FUTURE.has(k) or Assemblies.FUTURE.has(k)), "%s: a group of the future" % layout.id)
 		check(kits.any(func(k: String) -> bool: return k.begins_with("upravdom_")), "%s: a sign of the Housekeeper" % layout.id)
 	return true
+
+
+## §8е.6 (R-67): the Housekeeper's eye is his sign in every room - the rest
+## room too, plain and mirrored, on a wall clear of its hatch and its ways in.
+func test_the_rest_room_has_the_housekeepers_eye() -> bool:
+	for mirrored: bool in [false, true]:
+		var layout := RoomTemplates.make(RoomTemplates.TIER_REST, mirrored)
+		var eyes := layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kit", "") == "upravdom_eye")
+		check_eq(eyes.size(), 1, "§8е.6 the rest room%s: the Housekeeper's eye" % (" mirrored" if mirrored else ""))
+		for eye: Dictionary in eyes:
+			var at: Vector2 = eye["at"]
+			check(absf(absf(at.y) - layout.size.y * 0.5) < 0.1 or absf(absf(at.x) - layout.size.x * 0.5) < 0.1, "on a wall: %s" % at)
+			for hatch in layout.hatches:
+				check(hatch.grow(0.8).has_point(at) == false, "off the hatch %s" % hatch)
+			for way in layout.entry_points:
+				check(way.distance_to(at) >= 1.5, "off the way in %s" % way)
+			for hazard in Array(layout.panels) + Array(layout.pipes):
+				check((hazard as Vector2).distance_to(at) >= 1.5, "off the hazard %s" % hazard)
+	return true

@@ -54,6 +54,7 @@ const TIER_REST := &"hall"
 ## in its places (PlaceRooms._places' rows): a medium one by the far wall, one
 ## by the near wall, a small one by each.
 const REST_THEMES: Array[StringName] = [Assemblies.FLATS, Assemblies.COMMON]
+const REST_EYE := Vector2(3.0, -4.98)
 const REST_PLACES: Array = [
 	[Rect2(-9.5, -5.0, 4.5, 2.6), Kit.SIZE_MEDIUM, Vector2(0.0, 1.0)],
 	[Rect2(1.5, 2.1, 4.5, 2.9), Kit.SIZE_MEDIUM, Vector2(0.0, -1.0)],
@@ -148,6 +149,10 @@ static func _made(id: StringName, mirrored: bool) -> RoomLayout:
 			])
 			for place: Array in REST_PLACES:
 				layout.places.append({"rect": place[0], "size": place[1], "wall": place[2]})
+			# §8е.6 (R-67): the Housekeeper's eye, his sign in every room - on the
+			# far wall clear of its hatch, its hazards and its ways in, plain or
+			# mirrored.
+			layout.decor.append({"kind": "kit", "kit": "upravdom_eye", "at": REST_EYE, "yaw": 0.0})
 		&"block":
 			layout = _room(id, Vector2(22.0, 16.0), [
 				Rect2(-2.0, -3.0, 4.0, 4.0),
