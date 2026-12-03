@@ -600,7 +600,8 @@ func _decal_colours(decal: Decal, found: Array[Array]) -> void:
 
 ## The shaders of the neon, the posters and the hologram (task 13: NeonKits' screen and
 ## stripes, NeonLook's poster, Hologram's figure and beam; §8е: LedBoard's board,
-## NeonPuddle's puddle - read when their scripts are there) - their code as the scripts
+## NeonPuddle's puddle; R-77: LightPoster's picture, tube and halo - read when their
+## scripts are there) - their code as the scripts
 ## hold it (the constants ending in _CODE).
 var _neon_codes: PackedStringArray = []
 ## game-developer's group of the LED boards in a room (§8е.3).
@@ -609,7 +610,7 @@ const LED_BOARDS := &"led_boards"
 
 func _neon_shader_codes() -> PackedStringArray:
 	if _neon_codes.is_empty():
-		for path: String in ["res://art/neon_kits.gd", "res://art/neon_look.gd", "res://art/hologram.gd", "res://art/neon_glow.gd", "res://art/led_board.gd", "res://art/neon_puddle.gd"]:
+		for path: String in ["res://art/neon_kits.gd", "res://art/neon_look.gd", "res://art/hologram.gd", "res://art/neon_glow.gd", "res://art/led_board.gd", "res://art/neon_puddle.gd", "res://art/light_poster.gd"]:
 			if not ResourceLoader.exists(path):
 				continue
 			var constants := (load(path) as GDScript).get_script_constant_map()
