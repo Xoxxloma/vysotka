@@ -128,6 +128,8 @@ const GRAB_HELD_SEC := 0.14
 const GRAB_DROP_SEC := 0.05
 const GRAB_DOWN_SEC := 0.15
 const GRAB_RISE_SEC := 0.4
+## Lying after the slam, a step faster than this (m/s) gets him up at once.
+const RISE_ON_MOVE := 0.5
 ## The second of GRAB_FALL his hips are down on the floor (once a process).
 static var _touch_second: float = -1.0
 const HEAVY_KNOCKBACK := 10.0
@@ -232,6 +234,14 @@ func _drive(delta: float) -> void:
 		_hanging = false
 		_holder = null
 		if current_action() == _clip_name(GRAB_FALL):
+			end_action()
+	if _rise_next and player != null and current_action() == _clip_name(GRAB_FALL):
+		# The lead (R-65): he moves from the slam on - a step while he lies gets
+		# him up at once (the legs from the run), a dash takes him up itself; the
+		# model never slides over the floor lying.
+		if player.is_dashing():
+			_rise_next = false
+		elif Vector2(player.velocity.x, player.velocity.z).length() > RISE_ON_MOVE:
 			end_action()
 	if player != null and has_model():
 		var dashing := player.is_dashing()

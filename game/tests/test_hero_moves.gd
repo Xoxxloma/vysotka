@@ -107,6 +107,34 @@ func test_his_death_on_a_knee_or_flying_back() -> bool:
 	return true
 
 
+## The lead (R-65): from the slam on he moves - a step while he lies gets him up
+## at once, the model never slides over the floor lying.
+func test_a_step_while_he_lies_gets_him_up() -> bool:
+	var player := _hero()
+	player.global_position = Vector3.ZERO
+	var holder := Node3D.new()
+	add_node(holder)
+	holder.global_position = Vector3(-1.2, 0.0, 0.0)
+	await physics_frames(3)
+	var look := _look(player)
+	if not look.has_model():
+		return true
+	check(player.seize(holder, 0.05), "control: seized")
+	await seconds(CharacterVisual.BLEND_SEC + 0.05)
+	player.release_seized(Vector3.ZERO)
+	player.health.apply_hit(HitInfo.make(5.0, HitInfo.KIND_AREA, null, Vector3.LEFT, 0.0, Brute.GRAB_TAG))
+	await frames(2)
+	check_eq(look.current_action(), "mixamo/grab_fall", "control: slammed, down")
+	Input.action_press(&"move_right")
+	var up := false
+	for i in 8:
+		await physics_frames(1)
+		up = up or look.is_rising()
+	check(up, "R-65 a step while he lies: up at once (%s)" % look.current_action())
+	Input.action_release(&"move_right")
+	return true
+
+
 ## The eye pass (task 12): a heavy blow turns him to it and he flies along it,
 ## not through a wall behind him - with one there he falls on a knee; the body
 ## stays where the blow found it; the aim's arrow goes with his life and comes
