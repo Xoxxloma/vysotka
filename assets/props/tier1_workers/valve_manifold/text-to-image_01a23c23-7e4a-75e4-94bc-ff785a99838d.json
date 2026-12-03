@@ -1,0 +1,16 @@
+{
+  "id": "01a23c23-7e4a-75e4-94bc-ff785a99838d",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A wall-mounted pipe manifold from the technical floor of a Soviet megablock in the year 2146: three short vertical steel pipes joined by a horizontal header, gate valves with dark grey handwheels, steel pipe clamps, two round pressure gauges with white dials, grey painted steel, worn, rust at the joints, no red color. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796305289107,
+  "started_at": 1796305289117,
+  "finished_at": 1796305316988,
+  "expires_at": 1796564516988,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23c23-7e4a-75e4-94bc-ff785a99838d_0.png?Expires=1796564516&Signature=VsvENx9BifaN3d3qvjJ~6hJlNQ540ZiKbypwVg529zQnolJt9dd0~7KoPN5tmiPWSkTrKkpSxdXxnnyMrEy48x5WMPK5XPlmv~83Xr1iQe2wp6an-yTQyIHbEZaLbpKnCg-yBPfKofklv9q9vk1Rxwxk93-HSKb6BY-VAgmxyyBziju4QIqORn0wEclZHXl9eH-rCg4sIQElWzfkCh2-wusYvmGt9jmhQCs4kbR4TB-jQ84rxEno06O9nlp9JFuSuZ0aPcm6Nym~5eYU~zWfW4~AeaVGWkOoiR-hRuPuGhDxEkZGYBhXyYkw1oEySx5uUTpVho5rRNYtoyruNiRsUA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

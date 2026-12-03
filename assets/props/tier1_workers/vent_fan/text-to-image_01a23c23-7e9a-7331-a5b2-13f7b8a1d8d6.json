@@ -1,0 +1,16 @@
+{
+  "id": "01a23c23-7e9a-7331-a5b2-13f7b8a1d8d6",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A square industrial ventilation fan from the ventilation shafts of a Soviet megablock in the year 2146, a five-blade axial fan behind a steel grille in a square galvanized sheet steel frame meant to sit in a duct wall, dust and grime, two bent grille bars, a cable running out of the motor, no red color. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796305289179,
+  "started_at": 1796305289189,
+  "finished_at": 1796305316684,
+  "expires_at": 1796564516684,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23c23-7e9a-7331-a5b2-13f7b8a1d8d6_0.png?Expires=1796564516&Signature=lcSPiHpJLIDAsc7RNy9Lfm57~rMrreTtBNURfemCkgYarhwe98VXX85F3MKAeyTKuqX4YHVbpHMh8cA-z1RA~2iSfCcVltIvNBDvT71KFq-7Ph5LMyeWWv9awIX4lQW7KJ1b1N1lDZyRUXmLqmiAjtxkgEbOmONhDHCdEREZzzSPJr8R9I4EBY8GA5Ep4cJofdjkLNUJSIs2FBMRdXjXqC7nVgRdPPAn3Ne5rMCaorE4TwPN8HyBfKjnVPUwt8iH2-t8BzR1DvAPYK6dVBJazv6xHumz-XAvDXRHc44DGyBr7AEbcaIeJQJrOIJQN-mhMEcxpw3VoH44dXOs0RY2sA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

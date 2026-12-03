@@ -1,0 +1,16 @@
+{
+  "id": "01a23c23-7e48-7219-a6cc-cbda37847f27",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A block of Soviet apartment mailboxes from a Soviet megablock in the year 2146, a wall-mounted grid of twelve small steel boxes with slots, painted faded grey-green, several little doors bent open or missing, rust streaks, old newspapers sticking out of two boxes, no red color. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796305289021,
+  "started_at": 1796305289036,
+  "finished_at": 1796305315480,
+  "expires_at": 1796564515480,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23c23-7e48-7219-a6cc-cbda37847f27_0.png?Expires=1796564515&Signature=qm0e-c0xvo3Ix0FPb~5PvjGerr7sHCwNLDBAQzo54CWNL28CFGOMnprTYy5R5B5XnM9X547fzWClRucao6ws5sDLKKkc9vEPgEYUlGweVaEKnOc5BC~D0ZpT5Z4eOHBM48SgxHiFMJ-V3~9mSVaAFHJblCL8rAA14OVXRcf5J3FHWx35hoWkNxtXnEAFo~LBCjj7FUBCgFo2KxgXU4CCcKf0jvLPP8X8JeOTFKe4jsWB9yNPdD-nySiebOwEKCxYbfxn4JEgON5ZdUW5agsrTPhFwuQEP~wpmQZ1qULD1NLzAMAZVNr9Z2k1EP51dulu-LO6eTveDl89m6-Uegqzwg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
