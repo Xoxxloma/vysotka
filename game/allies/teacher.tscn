@@ -11,6 +11,13 @@ lift = 0.15
 still_arms = {
 "impatient": ["Right", 0.7, 1.15]
 }
+next_clips = {
+"impatient": ["look_side", "sitting_still", "talk_seated", "disapproval"],
+"look_side": ["writing", "sitting_still", "impatient", "talk_seated", "disapproval"],
+"sitting_still": ["look_side", "impatient", "talk_seated", "disapproval"],
+"typing": ["writing", "disapproval"],
+"writing": ["typing", "look_side", "talk_seated", "disapproval"]
+}
 hips_motion = 2
 work_files = PackedStringArray("res://art/characters/teacher/anims/mixamo/writing.fbx", "res://art/characters/teacher/anims/mixamo/typing.fbx", "res://art/characters/teacher/anims/mixamo/sitting_still.fbx", "res://art/characters/teacher/anims/mixamo/look_side.fbx", "res://art/characters/teacher/anims/mixamo/impatient.fbx")
 talk_files = PackedStringArray("res://art/characters/teacher/anims/mixamo/talk_seated.fbx", "res://art/characters/teacher/anims/mixamo/disapproval.fbx")

@@ -110,6 +110,28 @@ static func _crosses(node: Node3D, from: Vector3, to: Vector3) -> bool:
 	return false
 
 
+## How deep the forearm `from` (elbow) -> `to` (wrist) has gone through `node`'s
+## meshes: for each face it crosses, the wrist's distance past it along its
+## normal; the deepest, 0 when it crosses none (QA's measure, §8и.2).
+static func _cross_depth(node: Node3D, from: Vector3, to: Vector3) -> float:
+	var deepest := 0.0
+	for found in node.find_children("*", "MeshInstance3D", true, false):
+		var mesh := found as MeshInstance3D
+		if mesh.mesh == null or not mesh.is_visible_in_tree():
+			continue
+		var faces := mesh.mesh.get_faces()
+		for i in range(0, faces.size(), 3):
+			var a := mesh.global_transform * faces[i]
+			var b := mesh.global_transform * faces[i + 1]
+			var c := mesh.global_transform * faces[i + 2]
+			var hit: Variant = Geometry3D.segment_intersects_triangle(from, to, a, b, c)
+			if hit == null:
+				continue
+			var normal := (b - a).cross(c - a).normalized()
+			deepest = maxf(deepest, absf((to - (hit as Vector3)).dot(normal)))
+	return deepest
+
+
 ## The highest point of `node`'s meshes straight under (or over) `point`; -INF off them.
 static func _top_under(node: Node3D, point: Vector3, below: float = INF) -> float:
 	var top := -INF
@@ -177,6 +199,85 @@ func test_the_work_goes_from_clip_to_clip() -> bool:
 			last = now
 		check(seen.size() >= 3, "%s: the clips vary (%d of them in 12)" % [who, seen.size()])
 		check(AllyFigure.BLEND_SEC >= 0.2 and AllyFigure.BLEND_SEC <= 0.45, "the change ~0.3 s")
+	return true
+
+
+## §8и.2 (acad83f): the teacher's work clips follow his graph (next_clips) - his
+## hands-on-the-desk clips (writing, typing) and hands-in-the-lap ones meet only
+## by writing <-> look_side, each clip has another to go to, none twice running;
+## every blend his graph allows keeps his wrists under BLEND_DEPTH past the desk.
+const TEACHER_GROUPS: Array = [["writing", "typing"], ["sitting_still", "look_side", "impatient"]]
+const BRIDGE: Array = [["writing", "look_side"], ["look_side", "writing"]]
+const BLEND_DEPTH := 0.02
+
+
+func test_the_teacher_goes_by_his_graph() -> bool:
+	var figures := await _setup_frames()
+	if not _art(&"teacher"):
+		return true
+	var figure: AllyFigure = figures[&"teacher"]
+	var look := figure.look
+	var graph := figure.next_clips
+	var files := PackedStringArray()
+	for clip in figure.work_clips():
+		files.append(clip.get_file())
+	var talks := PackedStringArray()
+	for clip in figure.talk_clips():
+		talks.append(clip.get_file())
+	for file in files:
+		var work_next := (graph.get(file, []) as Array).filter(func(next: String) -> bool: return files.has(next))
+		var talk_next := (graph.get(file, []) as Array).filter(func(next: String) -> bool: return talks.has(next))
+		check(not work_next.is_empty() and not work_next.has(file), "%s: another work clip to go to, never itself" % file)
+		check(not talk_next.is_empty(), "%s: a talk to begin from it" % file)
+		for next: String in graph.get(file, []):
+			check(files.has(next) or talks.has(next), "%s -> %s: one of his clips" % [file, next])
+			if talks.has(next):
+				continue
+			var same_group := false
+			for group: Array in TEACHER_GROUPS:
+				same_group = same_group or (group.has(file) and group.has(next))
+			check(same_group or BRIDGE.has([file, next]), "§8и.2 %s -> %s: between the groups only writing <-> look_side" % [file, next])
+	# His work as it goes: every step one his graph allows.
+	var last := look.current_clip()
+	var wrong := ""
+	for i in 300:
+		look._next_clip()
+		var now := look.current_clip()
+		var allowed: Array = graph.get(last.get_file(), Array(files))
+		if wrong.is_empty() and (now == last or not allowed.has(now.get_file()) or not files.has(now.get_file())):
+			wrong = "%s -> %s at step %d" % [last, now, i]
+		last = now
+	check(wrong.is_empty(), "§8и.2 300 steps of his work by his graph (%s)" % wrong)
+	# Each blend his graph allows (into a talk too, and out of one into any work
+	# clip), frame by frame: A at its end, B from its start.
+	var blends: Array = []
+	for file in files:
+		for next: String in graph.get(file, []):
+			blends.append([file, next])
+	for talk in talks:
+		for file in files:
+			blends.append([talk, file])
+	var surface := figure.work_surface()
+	look.set_process(false)
+	var bones: Array[String] = ["LeftHand", "RightHand", "LeftForeArm", "RightForeArm"]
+	var worst := 0.0
+	var where := ""
+	for blend: Array in blends:
+		var file: String = blend[0]
+		var next: String = blend[1]
+		var from := "%s/%s" % [AllyLook.LIBRARY, file]
+		look.animation_player.play(from, 0.0)
+		look.animation_player.seek(look.animation_player.get_animation(from).length - 0.02, true)
+		await frames(2)
+		look.animation_player.play("%s/%s" % [AllyLook.LIBRARY, next], AllyLook.CLIP_BLEND_SEC)
+		for frame in roundi(AllyLook.CLIP_BLEND_SEC * 60.0) + 6:
+			var pose: Dictionary = await _drawn_pose(figure, bones)
+			for side in ["Left", "Right"]:
+				var depth := _cross_depth(surface, pose[side + "ForeArm"], pose[side + "Hand"])
+				if depth > worst:
+					worst = depth
+					where = "%s -> %s, %s, frame %d" % [file, next, side.to_lower(), frame]
+	check(worst < BLEND_DEPTH, "§8и.2 his allowed blends keep his hands out of the desk: deepest %.3f m (%s)" % [worst, where])
 	return true
 
 

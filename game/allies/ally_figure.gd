@@ -46,6 +46,8 @@ const BODY_RADIUS := 0.32
 @export var lift: float = 0.0
 ## An arm held still where a clip twitches it into the desk (AllyLook.still_arms).
 @export var still_arms: Dictionary = {}
+## The clips that may follow each, work and talk (AllyLook.next_clips; §8и.2, the teacher).
+@export var next_clips: Dictionary = {}
 @export var work_files: PackedStringArray = PackedStringArray()
 @export var talk_files: PackedStringArray = PackedStringArray()
 ## Its seat: a prop (game/art/props/<seat_model>), turned over or not, where under
@@ -102,6 +104,7 @@ func _ready() -> void:
 	look.hips_motion = hips_motion
 	look.lift = lift
 	look.still_arms = still_arms
+	look.next_clips = next_clips
 	look.work_files = work_files
 	look.talk_files = talk_files
 	look.anchor = self

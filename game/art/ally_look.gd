@@ -82,6 +82,13 @@ const WARM_TOON: Dictionary[StringName, Variant] = {
 ## fitted clip)]. Its shoulder, arm, forearm and hand go smoothly from their
 ## turn at `from` to their turn at `to` (_still_arms; the teacher's impatient).
 @export var still_arms: Dictionary = {}
+## Rules §8и.2 (acad83f): the clips that may follow each (its file name ->
+## theirs; work and talk clips) - the teacher's two groups, hands on the desk
+## and in the lap, meet only by writing <-> look_side, a straight blend between
+## the others taking a hand through the desk's edge; a talk begins from typing
+## with disapproval only (into talk_seated 2.3 cm). A clip not in it (or none
+## given): any other of the pool.
+@export var next_clips: Dictionary = {}
 ## The node whose floor it stands or sits on (its AllyFigure): seated, its hips
 ## go over its origin.
 var anchor: Node3D
@@ -269,8 +276,9 @@ func _next_clip() -> void:
 		_clip_left = INF
 		return
 	var others := PackedStringArray()
+	var allowed: Variant = next_clips.get(_clip.get_file())
 	for clip in pool:
-		if clip != _clip:
+		if clip != _clip and (allowed == null or (allowed as Array).has(clip.get_file())):
 			others.append(clip)
 	if others.is_empty():
 		others = pool
