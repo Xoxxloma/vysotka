@@ -1,10 +1,13 @@
-## The basement in the run (rules §8з.3, task 15): with `run/basement` 1 a run of
-## the tier begins in it - no fight, no enemy, its door open to the tier's first
-## room; the purchases before the climb (§8в.16в: the same knobs, two a run) at
-## the engineer's bench (the module: its install screen, then the basement
-## again) and the doctor's seat (the health); spent or short they say so; out
-## by the door the first room begins, the places gone, «nothing bought» said
-## as the screen's «Начать» said it. With the knob 0 the run is as before.
+## The basement in the run (rules §8з.3, §8и, task 15): with `run/basement` 1 a
+## run of the tier begins in it - no fight, no enemy, its door open to the
+## tier's first room, the three at their work; near one its hint and ochre
+## outline, E a talk (§8и.3, R-83: the hero stands till he moves, Esc or 2.5 m
+## away ends it, at the teacher E too); the purchases before the climb (§8в.16в:
+## the same knobs, two a run) in a talk - E at the doctor the health, the talk
+## goes on; at the engineer the module, its install screen ends the talk, then
+## the basement again; spent or short they say so; out by the door the first
+## room begins, «nothing bought» said as the screen's «Начать» said it. With
+## the knob 0 the run is as before.
 extends TestCase
 
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
@@ -39,6 +42,8 @@ func pinned() -> Dictionary:
 
 func cleanup() -> void:
 	super.cleanup()
+	for action: StringName in [&"interact", &"pause", &"move_down"]:
+		Input.action_release(action)
 	tree.paused = false
 	Tuning.remove_modifiers(SOURCE)
 	DirAccess.remove_absolute(META)
@@ -78,11 +83,25 @@ func _build(scrap: int = 0) -> void:
 	await physics_frames(3)
 
 
-func _stall(what: StringName) -> BasementStall:
-	for stall in _director.get_stalls():
-		if stall.what == what:
-			return stall
+func _ally(who: StringName) -> BasementAlly:
+	for ally in _director.get_allies():
+		if ally.who == who:
+			return ally
 	return null
+
+
+## The hero by `ally`, where its talk is measured from.
+func _go_to(ally: BasementAlly, away: float = 0.3) -> void:
+	_player.global_position = ally.talk_from() + Vector3(0.0, 0.0, away)
+	await physics_frames(2)
+
+
+## One press of `action`: seen by the game on the second tick, then let go.
+func _tap(action: StringName) -> void:
+	Input.action_press(action)
+	await physics_frames(2)
+	Input.action_release(action)
+	await physics_frames(1)
 
 
 func test_a_run_begins_in_the_basement_without_a_fight() -> bool:
@@ -101,7 +120,12 @@ func test_a_run_begins_in_the_basement_without_a_fight() -> bool:
 	if doors.size() == 1:
 		check(doors[0].is_open() and doors[0].kind == Door.KIND_NEXT, "open, the way on")
 		check_eq(doors[0].get_label(), "", "§8з.1 nothing over it")
-	check_eq(_director.get_stalls().size(), 2, "its two places of purchase: the module, the health")
+	var whos: Array[StringName] = []
+	for ally in _director.get_allies():
+		whos.append(ally.who)
+	check_eq(whos, [BasementAlly.ENGINEER, BasementAlly.DOCTOR, BasementAlly.TEACHER] as Array[StringName], "§8и.1 the three in it from the first run")
+	check(_director.basement_talk() != null, "the talk to them")
+	check(tree.get_nodes_in_group(&"basement_stalls").is_empty(), "§8и.5 no places of purchase of their own")
 	return true
 
 
@@ -113,77 +137,127 @@ func test_out_by_its_door_the_first_room() -> bool:
 	check_eq(_director.run.room, 1, "§8з.3 the door leads to the tier's first room")
 	check_eq(_director.state, RunDirector.State.FIGHT, "its fight")
 	check(not _director.in_basement(), "out of the basement")
-	check(_director.get_stalls().is_empty() and tree.get_nodes_in_group(BasementStall.GROUP).filter(func(n: Node) -> bool: return not n.is_queued_for_deletion()).is_empty(), "the places gone")
+	var left := tree.get_nodes_in_group(BasementAlly.GROUP).filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
+	check(_director.get_allies().is_empty() and left.is_empty() and _director.basement_talk() == null, "the three stay behind")
 	check_eq(_bought, [[&"none", 0, 0]], "nothing bought, said as «Начать» said it")
 	return true
 
 
-func test_the_purchases_at_the_bench_and_the_seat() -> bool:
+## §8и.3: near one of them its hint and its ochre outline, from afar neither;
+## E - the talk: it turns to the hero, the hero stands; Esc ends it.
+func test_near_one_the_hint_and_e_talks() -> bool:
 	await _build(150)
-	var hp := _stall(BasementStall.HP)
-	var module := _stall(BasementStall.MODULE)
-	check(hp != null and module != null, "control: both places")
-	if hp == null or module == null:
+	var teacher := _ally(BasementAlly.TEACHER)
+	var talk := _director.basement_talk()
+	check(teacher != null and talk != null, "control: the teacher and the talk")
+	if teacher == null or talk == null:
 		return true
-	check(hp.global_position.distance_to(Vector3(Basement.STALL_HP.x, 0.0, Basement.STALL_HP.y)) < 0.01, "the health's by the doctor's seat")
-	check(module.global_position.distance_to(Vector3(Basement.STALL_MODULE.x, 0.0, Basement.STALL_MODULE.y)) < 0.01, "the module's by the engineer's bench")
-	check_eq(hp.title_text(), RunDirector.STALL_HP % [25, 40], "§8в.16в its line: +25 for 40")
-	check_eq(module.title_text(), RunDirector.STALL_MODULE % 60, "the module for 60")
-	check(hp.is_open() and module.is_open(), "both sell")
-	var most := _player.health.max_hp
-	hp.taken.emit(hp)
+	var changes: Array = []
+	_director.talk_changed.connect(func(ally: BasementAlly) -> void: changes.append(ally))
+	await _go_to(teacher, BasementTalk.REACH + 1.0)
+	check(not teacher.is_hint_visible() and not teacher.is_outlined(), "from afar no hint, no outline")
+	await _go_to(teacher, BasementTalk.REACH - 0.2)
+	check(teacher.is_hint_visible() and teacher.hint_text() == BasementTalk.TALK_HINT, "near it «E — поговорить»")
+	check(teacher.is_outlined(), "§8и.6 and its ochre outline")
+	check_eq(teacher.outline_material().get_shader_parameter(&"ink_color"), Palette.ALLY, "the ochre of our own")
+	for other in _director.get_allies():
+		if other != teacher:
+			check(not other.is_hint_visible() and not other.is_outlined(), "%s far: nothing" % other.who)
+	await _tap(&"interact")
+	check(teacher.is_talking() and _director.talking_ally() == teacher, "E: the talk")
+	check_eq(changes, [teacher], "talk_changed(the teacher)")
+	check(not teacher.is_hint_visible() and teacher.is_outlined(), "in it no hint, the outline stays")
+	check(not _player.control_enabled, "§8и.3 the hero stands")
+	check_eq(teacher.offer_text(), "", "§8и.5 the teacher sells nothing")
+	await _tap(&"pause")
+	check(not teacher.is_talking() and _director.talking_ally() == null, "R-83 Esc ends it")
+	check_eq(changes, [teacher, null], "talk_changed(null)")
+	check(_player.control_enabled, "the hero free")
+	return true
+
+
+## R-83: at the teacher E ends the talk too; a move frees the hero in a talk
+## and END_REACH away ends it.
+func test_e_ends_at_the_teacher_and_walking_off_ends_it() -> bool:
+	await _build()
+	var teacher := _ally(BasementAlly.TEACHER)
+	await _go_to(teacher)
+	await _tap(&"interact")
+	check(teacher.is_talking(), "control: the talk")
+	await _tap(&"interact")
+	check(not teacher.is_talking(), "R-83 E at the teacher ends it")
 	await physics_frames(2)
-	check_eq(MetaStore.scrap(), 110, "40 of the scrap paid")
+	await _tap(&"interact")
+	check(teacher.is_talking(), "control: again")
+	Input.action_press(&"move_down")
+	await physics_frames(2)
+	Input.action_release(&"move_down")
+	check(_player.control_enabled and teacher.is_talking(), "a move frees the hero, the talk goes on")
+	_player.global_position = teacher.talk_from() + Vector3(0.0, 0.0, BasementTalk.END_REACH - 0.2)
+	await physics_frames(2)
+	check(teacher.is_talking(), "within END_REACH it goes on")
+	_player.global_position = teacher.talk_from() + Vector3(0.0, 0.0, BasementTalk.END_REACH + 0.2)
+	await physics_frames(2)
+	check(not teacher.is_talking() and _director.talking_ally() == null, "§8и.3 past 2.5 m it ends")
+	return true
+
+
+## §8и.5, R-83: the purchases in a talk - E at the doctor buys the health and the
+## talk goes on, its line «куплено»; E at the engineer buys the module: its
+## install screen, the talk ends, then the basement again.
+func test_the_purchases_in_a_talk() -> bool:
+	await _build(150)
+	var doctor := _ally(BasementAlly.DOCTOR)
+	var engineer := _ally(BasementAlly.ENGINEER)
+	check(doctor != null and engineer != null, "control: both who sell")
+	if doctor == null or engineer == null:
+		return true
+	check_eq(doctor.offer_text(), RunDirector.OFFER_BUY % ["E", RunDirector.OFFER_HP % [25, 40]], "§8в.16в its line: «E — купить здоровье +25 · 40 лома»")
+	check_eq(doctor.offer_text(), "E — купить здоровье +25 · 40 лома", "as the rules say it")
+	check_eq(engineer.offer_text(), "E — купить модуль · 60 лома", "the module for 60")
+	await _go_to(doctor)
+	await _tap(&"interact")
+	check(doctor.is_talking(), "control: the talk to the doctor")
+	await _tap(&"interact")
+	check_eq(MetaStore.scrap(), 110, "E: 40 of the scrap paid")
 	check_near(_director.run.max_hp, 25.0, "+25 to the most for the run")
-	check(not hp.is_open() and hp.title_text().ends_with("куплено"), "spent: %s" % hp.title_text())
-	check(module.is_open(), "the module still sells")
-	module.taken.emit(module)
+	check(doctor.is_talking(), "R-83 the talk goes on")
+	check_eq(doctor.offer_text(), "Здоровье +25 — куплено", "its line: bought")
+	await _tap(&"interact")
+	check(not doctor.is_talking(), "with nothing to buy E ends it")
+	check_eq(MetaStore.scrap(), 110, "nothing more paid")
+	await _go_to(engineer)
+	await _tap(&"interact")
+	check(engineer.is_talking(), "control: the talk to the engineer")
+	Input.action_press(&"interact")
 	await physics_frames(2)
+	Input.action_release(&"interact")
 	check_eq(MetaStore.scrap(), 50, "60 more paid")
 	check_eq(_director.state, RunDirector.State.INSTALL, "its install screen")
+	check(not engineer.is_talking() and _director.talking_ally() == null, "R-83 the talk ended with it")
 	check(_director.in_basement(), "in the basement still")
 	check(_director.scrap_carried(), "control: put in nowhere")
 	await physics_frames(2)
 	check_eq(_director.state, RunDirector.State.BASEMENT, "§8з.3 back in the basement")
 	check(not tree.paused, "the game goes on")
-	check(not module.is_open() and module.title_text().ends_with("куплено"), "spent too")
+	check(_player.control_enabled, "the hero free")
+	check_eq(engineer.offer_text(), "Модуль — куплено", "spent too")
 	check_eq(_director.climb_bought_items(), [RunDirector.CLIMB_HP, RunDirector.CLIMB_MODULE] as Array[StringName], "two a run")
-	check(most > 0.0, "control")
-	return true
-
-
-## The lead after e01b2e4: a place's line only near it (the two ran into each
-## other over the ambulance); from afar its ring alone.
-func test_a_place_says_what_it_sells_only_near_it() -> bool:
-	await _build(150)
-	var hp := _stall(BasementStall.HP)
-	check(hp != null, "control: the health's place")
-	if hp == null:
-		return true
-	_player.global_position = hp.global_position + Vector3(0.0, 0.0, 5.0)
-	await physics_frames(2)
-	check(not hp.is_title_visible() and not hp.is_hint_visible(), "from afar no line, no hint")
-	_player.global_position = hp.global_position + Vector3(0.0, 0.0, 1.0)
-	await physics_frames(2)
-	check(hp.is_title_visible() and hp.is_hint_visible(), "near it its line and «E — купить»")
-	hp.taken.emit(hp)
-	await physics_frames(2)
-	check(hp.is_title_visible() and not hp.is_hint_visible(), "spent: its line near it, no key")
-	_player.global_position = hp.global_position + Vector3(0.0, 0.0, 5.0)
-	await physics_frames(2)
-	check(not hp.is_title_visible(), "and none from afar")
 	return true
 
 
 func test_short_of_scrap_nothing_sells() -> bool:
 	await _build(30)
-	var hp := _stall(BasementStall.HP)
-	check(hp != null and not hp.is_open() and hp.title_text().ends_with("мало лома"), "§8в.16в short: %s" % (hp.title_text() if hp != null else ""))
-	if hp != null:
-		hp.taken.emit(hp)
-	await physics_frames(2)
+	var doctor := _ally(BasementAlly.DOCTOR)
+	check_eq(doctor.offer_text(), "Здоровье +25 · 40 лома — мало лома", "§8в.16в short")
+	check(not doctor.is_offer_open(), "it does not sell")
+	await _go_to(doctor)
+	await _tap(&"interact")
+	check(doctor.is_talking(), "control: the talk")
+	await _tap(&"interact")
 	check_eq(MetaStore.scrap(), 30, "nothing paid")
 	check(_director.climb_bought_items().is_empty(), "nothing bought")
+	check(not doctor.is_talking(), "E ends it")
 	return true
 
 

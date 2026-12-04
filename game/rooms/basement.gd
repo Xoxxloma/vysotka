@@ -12,7 +12,7 @@
 ## - tyres, crates, puddles; the pipes and cables on the walls (the vaulted
 ##   ceiling is out of the camera's frame).
 ## Light: calm - warm from the ambulance, green by the teacher's desk, the rest
-## a cold dusk; no red at all. The places of the three are empty for now.
+## a cold dusk; no red at all. The three at their work (§8и, BasementAlly).
 class_name Basement
 extends RefCounted
 
@@ -33,13 +33,20 @@ const KITS: Array = [
 	["basement_cabinet", Vector2(5.35, -1.2), -90.0],
 	["junk_tyres", Vector2(5.1, -3.65), 0.0],
 	["basement_board", Vector2(3.5, 0.55), 0.0],
-	["basement_desk", Vector2(3.7, 2.4), 0.0],
+	["basement_desk", Vector2(3.7, 2.4), 180.0],
 	["junk_crates", Vector2(-5.1, 3.6), 180.0],
 ]
-## Where the hero buys before the climb (§8з.3, §8в.16в): by the engineer's bench
-## the module, by the doctor's seat the health.
-const STALL_MODULE := Vector2(-4.0, -0.4)
-const STALL_HP := Vector2(-0.9, -0.15)
+## Rules §8и (task 15, D-052): the three at their work - [who, where the figure
+## stands or sits, its yaw at work (degrees from +Z), the point its talk's reach
+## is measured from]: the engineer before his bench, the doctor by the
+## ambulance's seat, the teacher at the desk (the talk from the desk's front).
+## The purchases before the climb in a talk (§8и.5): the engineer the module,
+## the doctor the health.
+const ALLIES: Array = [
+	[&"engineer", Vector2(-3.75, 0.05), -90.0, Vector2(-3.5, 0.05)],
+	[&"doctor", Vector2(-2.5, -1.1), 40.0, Vector2(-2.2, -0.6)],
+	[&"teacher", Vector2(3.95, 1.4), 0.0, Vector2(3.8, 3.5)],
+]
 ## The lamps: warm out of the ambulance's side door onto its mat and the seat,
 ## green over the teacher's desk (soft), cold in its cage on the right wall.
 const LAMP_CLINIC := Vector2(-0.8, -1.7)
@@ -79,8 +86,6 @@ static func make(mirrored: bool = false) -> RoomLayout:
 		{"kind": "wet", "at": Vector2(0.2, -0.6), "size": 1.7, "yaw": 15.0},
 		{"kind": "wet", "at": Vector2(1.6, 1.1), "size": 1.2, "yaw": 70.0},
 		{"kind": "wet", "at": Vector2(-1.9, 3.0), "size": 1.4, "yaw": 130.0},
-		# A chair at the teacher's desk.
-		{"kind": "model", "model": "chair", "at": Vector2(4.7, 3.2), "height": 0.9, "yaw": -30.0},
 		{"kind": "model", "model": "crate_scrap", "at": Vector2(5.2, 0.5), "height": 0.5, "yaw": 8.0},
 	] as Array[Dictionary])
 	layout.floor_patches = [] as Array[Dictionary]

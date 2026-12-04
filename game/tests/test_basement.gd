@@ -66,18 +66,38 @@ func test_its_things_by_the_concept() -> bool:
 	return true
 
 
-func test_the_hero_reaches_the_door_and_the_places_of_purchase() -> bool:
+## Rules §8и: the hero walks to the door and to where he talks to each of the
+## three; each at its work by its place - the engineer at the bench, the doctor
+## by the ambulance's seat, the teacher at the desk.
+func test_the_hero_reaches_the_door_and_the_three() -> bool:
 	var layout := _layout()
 	var nav := RoomNav.new(layout)
 	var hero := Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y)
 	check(layout.is_free(layout.player_spawn, 0.6), "the spawn free")
 	var front := layout.doors[0] + layout.inward_normal(layout.doors[0]) * 1.2
-	for spot: Vector2 in [front, Basement.STALL_MODULE, Basement.STALL_HP]:
+	var spots: Array[Vector2] = [front]
+	var whos: Array[StringName] = []
+	for place: Array in Basement.ALLIES:
+		whos.append(place[0])
+		var at: Vector2 = place[1]
+		var talk: Vector2 = place[3]
+		check(at.distance_to(talk) < BasementTalk.END_REACH, "%s: talked to from near it (the teacher across the desk)" % place[0])
+		spots.append(talk)
+	check_eq(whos, [BasementAlly.ENGINEER, BasementAlly.DOCTOR, BasementAlly.TEACHER] as Array[StringName], "§8и.1 all three")
+	for spot in spots:
 		var path := nav.find_path(hero, Vector3(spot.x, 0.0, spot.y))
-		check(not path.is_empty() and Vector2(path[-1].x, path[-1].z).distance_to(spot) < 0.5, "the hero walks to %s" % spot)
-	check(Basement.STALL_MODULE.distance_to(_kit_at(layout, "basement_bench").get_center()) < 2.2, "the module's place by the engineer's bench")
-	check(Basement.STALL_HP.distance_to(_kit_at(layout, "basement_seat").get_center()) < 1.5, "the health's by the doctor's seat")
+		check(not path.is_empty() and Vector2(path[-1].x, path[-1].z).distance_to(spot) < BasementTalk.REACH * 0.5, "the hero walks to %s" % spot)
+	check(_ally_at(BasementAlly.ENGINEER).distance_to(_kit_at(layout, "basement_bench").get_center()) < 2.0, "the engineer at his bench (his machine on the floor before it)")
+	check(_ally_at(BasementAlly.DOCTOR).distance_to(_kit_at(layout, "basement_seat").get_center()) < 1.8, "the doctor by the seat")
+	check(_ally_at(BasementAlly.TEACHER).distance_to(_kit_at(layout, "basement_desk").get_center()) < 1.2, "the teacher at the desk")
 	return true
+
+
+func _ally_at(who: StringName) -> Vector2:
+	for place: Array in Basement.ALLIES:
+		if place[0] == who:
+			return place[1]
+	return Vector2.INF
 
 
 func test_its_light_calm_and_none_of_the_house() -> bool:

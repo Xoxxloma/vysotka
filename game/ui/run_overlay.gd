@@ -100,6 +100,8 @@ var _choosing: bool = false
 ## The words of the world hidden for it, to be shown again.
 var _muted: Array[Node3D] = []
 var end_screen: EndScreen
+## Rules §8и.3: the panel of a talk in the basement.
+var talk_panel: TalkPanel
 
 var _director: RunDirector
 ## Rooms of this run entered so far: the controls are shown in the first
@@ -148,6 +150,10 @@ func _ready() -> void:
 	end_screen = EndScreen.new()
 	end_screen.name = "EndScreen"
 	add_child(end_screen)
+	# Rules §8и.3 (task 15): the panel of a talk in the basement.
+	talk_panel = TalkPanel.new()
+	talk_panel.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(talk_panel)
 
 	Events.wave_started.connect(_on_wave_started)
 	Events.casing_changed.connect(_on_casing_changed)
@@ -171,6 +177,7 @@ func bind(director: RunDirector) -> void:
 	director.augment_offered.connect(_on_augment_offered)
 	director.chamber_offered.connect(_on_chamber_offered)
 	director.state_changed.connect(_on_director_state_changed)
+	director.talk_changed.connect(_on_talk_changed)
 	var player := get_tree().get_first_node_in_group(&"player")
 	if player != null:
 		bind_player(player)
@@ -327,6 +334,9 @@ func _input(event: InputEvent) -> void:
 	var device := GameHud.device_of(event)
 	if device != GameHud.DEVICE_NONE:
 		hud.set_gamepad(device == GameHud.DEVICE_GAMEPAD)
+		if talk_panel.is_shown() and _director != null:
+			# The key in the purchase's line: the device's.
+			_on_talk_changed.call_deferred(_director.talking_ally())
 
 
 ## The host's session keys work at any time; the end screen takes the restart
@@ -500,6 +510,15 @@ func _mute_world(on: bool) -> void:
 ## True while the world's words are hidden for a choice.
 func is_world_muted() -> bool:
 	return _choosing
+
+
+## Rules §8и.3-5: a talk in the basement - the ally's name, its line, its
+## purchase; null closes the panel.
+func _on_talk_changed(ally: BasementAlly) -> void:
+	if ally == null or not is_instance_valid(ally):
+		talk_panel.close()
+		return
+	talk_panel.open(ally.title(), BasementLines.line_of(ally.who), _director.talk_offer(ally), ally.is_offer_open())
 
 
 ## The choice answered past the screen (the gate's bot, a restart): it closes too.

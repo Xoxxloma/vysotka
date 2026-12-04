@@ -44,6 +44,11 @@ const WHITE := Color(0.92, 0.93, 0.95)
 const GREY := Color(0.6, 0.63, 0.68)
 ## The support's healing: a dull green.
 const HEAL := Color(0.42, 0.66, 0.4)
+## Our own (rules §8и.6, D-052; the art bible: warm ochre, tone 0.10-0.16): the
+## three in the basement - their outline when the hero can talk to them, the
+## name on the talk's panel. Muted: duller than the elite's gold, not the
+## orange of a warning.
+const ALLY := Color(0.8, 0.63, 0.28)
 
 # --- the world: cold grey-blue ------------------------------------------------
 const FLOOR := Color(0.44, 0.47, 0.54)
