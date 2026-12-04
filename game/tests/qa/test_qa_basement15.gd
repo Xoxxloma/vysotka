@@ -334,3 +334,75 @@ func test_a_new_run_from_the_end_screen_opens_in_the_basement() -> bool:
 	check_eq(int(director.run.room), 0, "§8з.3 no room of the tier yet")
 	await finish()
 	return true
+
+
+## The game camera's distance to the floor point it looks at (its height over the floor
+## along its look): the rig's bounds move it, not this.
+func _camera_distance() -> float:
+	var camera := tree.root.get_camera_3d()
+	var forward := -camera.global_basis.z.normalized()
+	if forward.y > -0.05:
+		return -1.0
+	return (camera.global_position.y - arena.global_position.y) / -forward.y
+
+
+func _snap() -> void:
+	await physics_frames(2)
+	var rig: Variant = main.get(&"camera_rig")
+	if rig is Object and (rig as Object).has_method(&"snap_to_target"):
+		(rig as Object).call(&"snap_to_target")
+	await physics_frames(2)
+
+
+## R-82 (3c0b5d5): in the basement the camera closer than in a fight by
+## camera/basement_distance (about 0.7); the hero at its south wall seen, no wall between;
+## in room 1 the fighting distance again.
+func test_the_camera_closer_in_the_basement() -> bool:
+	if not awaits(MARK, "rules 8z.1 (R-82): the basement's camera"):
+		return true
+	if not awaits("camera/basement_distance", "rules 8z.1 (R-82): the basement's camera"):
+		return true
+	await start_main(15007, IN)
+	await physics_frames(5)
+	var share := Tuning.f(&"camera/basement_distance", -1.0)
+	check(share >= 0.6 and share <= 0.8, "§8з.1 (R-82) about 0.7 of the fight's distance: %.2f" % share)
+	await _snap()
+	var near := _camera_distance()
+	# The hero at the south wall: the camera sees him, no wall between.
+	var half: Vector2 = arena.layout.size * 0.5
+	var south: Vector2 = arena.nav.nearest_open(Vector2(0.0, half.y - 0.7))
+	place_player(arena.to_global(Vector3(south.x, 0.0, south.y)))
+	await _snap()
+	# By what the walls draw, not their bodies: the south wall is a low kerb drawn (0.3 m)
+	# over a body 3 m high that keeps the hero in - that body hides nothing.
+	var camera := tree.root.get_camera_3d()
+	var torso := player.global_position + Vector3.UP * 1.2
+	var hidden_by := _drawn_wall_between(camera.global_position, torso)
+	check(hidden_by.is_empty(), "§8з.1 (R-82) the hero at the south wall seen: a drawn wall between, %s" % hidden_by)
+	check(await walk_through(Door.KIND_NEXT), "control: up into room 1")
+	await physics_frames(5)
+	await _snap()
+	var far := _camera_distance()
+	check(near > 0.0 and far > 0.0, "control: the camera's distances %.2f, %.2f" % [near, far])
+	if near > 0.0 and far > 0.0:
+		check_near(near / far, share, "§8з.1 (R-82) the basement's camera at %.2f of the fight's: %.2f m and %.2f m" % [share, near, far], 0.02)
+		check_near(far, Tuning.f(&"camera/distance", -1.0), "§8з.1 (R-82) in room 1 the fighting distance again", 0.3)
+	await finish()
+	return true
+
+
+## The name of a drawn wall the segment `from` - `to` passes through (its meshes' boxes), or
+## "" when none: 100 points along it.
+func _drawn_wall_between(from: Vector3, to: Vector3) -> String:
+	var boxes: Array = []
+	for wall in arena.find_children("Wall*", "", true, false):
+		for m: Node in wall.find_children("*", "MeshInstance3D", true, false):
+			var mesh := m as MeshInstance3D
+			if mesh.mesh != null and mesh.is_visible_in_tree():
+				boxes.append([wall.name, mesh.global_transform * mesh.get_aabb()])
+	for i in range(1, 100):
+		var point := from.lerp(to, float(i) / 100.0)
+		for row: Array in boxes:
+			if (row[1] as AABB).has_point(point):
+				return String(row[0])
+	return ""
