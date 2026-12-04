@@ -42,6 +42,13 @@ const TITLE := "Убежище"
 const LAMP_KEY := "light/ally_lamp"
 const CALM := "var calm"
 const SPEED_KEY := "hero/shelter_speed"
+## §8к.9: game-developer2's dense zones (his marker).
+const ZONES := "basement_archive"
+## §8к.9: the ways to the door and to the three's talk points, and a gap that is no trap.
+const PASSAGE := 1.6
+const FLUSH := 0.5
+## The doctor's zone the author keeps as it is (§8к.9): its own pairs not measured.
+const DOCTORS: Array[String] = ["kit:basement_clinic", "kit:basement_seat", "kit:basement_trolley"]
 const WHO: Array[StringName] = [&"teacher", &"engineer", &"doctor"]
 ## §8к.5 (as §8и.3): the door's reach.
 const REACH := 1.6
@@ -275,6 +282,110 @@ func test_the_shelter_wider_every_corner_someones() -> bool:
 	return true
 
 
+# --- 9: the zones dense, the ways kept ---------------------------------------------------------
+
+static func _gap(a: Rect2, b: Rect2) -> float:
+	var dx := maxf(0.0, maxf(a.position.x - b.end.x, b.position.x - a.end.x))
+	var dy := maxf(0.0, maxf(a.position.y - b.end.y, b.position.y - a.end.y))
+	return sqrt(dx * dx + dy * dy)
+
+
+## Whether the floor between `a` and `b` (their nearest points) lies in a third body:
+## nothing walks into that gap (as test_qa_assemblyroom13).
+static func _shielded(a: Rect2, b: Rect2, bodies: Array[Rect2]) -> bool:
+	var pa := Vector2(clampf(b.get_center().x, a.position.x, a.end.x), clampf(b.get_center().y, a.position.y, a.end.y))
+	var pb := Vector2(clampf(pa.x, b.position.x, b.end.x), clampf(pa.y, b.position.y, b.end.y))
+	pa = Vector2(clampf(pb.x, a.position.x, a.end.x), clampf(pb.y, a.position.y, a.end.y))
+	for i in range(1, 8):
+		var point := pa.lerp(pb, float(i) / 8.0)
+		for body in bodies:
+			if body.is_equal_approx(a) or body.is_equal_approx(b):
+				continue
+			if body.grow(0.01).has_point(point):
+				return true
+	return false
+
+
+## 9: the ways - 1.6 m wide from where the hero comes in to the door's way out and to
+## each of the three's talk points (ending within 0.8 m of it: the last step may be
+## narrower); no trap - between a thing and the wall it stands by, and between two
+## things, flush (under 0.5 m) or a way (1.6 m or more), unless the floor between lies in
+## a third thing - a seated one's place (his figure and chair, game-developer2: the
+## teacher sits between his board and desk) is one; the doctor's zone's own pairs not
+## measured (the author keeps it).
+func test_the_zones_dense_the_ways_kept() -> bool:
+	if not awaits_text(ZONES, "rules 8k.9: the shelter's dense zones (game-developer2's assemblies)"):
+		return true
+	await start_main(16108, IN)
+	await physics_frames(10)
+	var layout: RoomLayout = arena.layout
+	var half := layout.size * 0.5
+	var start := player.global_position
+	var wide: RoomNav = arena.nav.with_radius(PASSAGE * 0.5)
+	var goals := {}
+	var door := _door()
+	if door != null:
+		# Before it: its way out lies in the wall itself.
+		var inward := Vector3(door.global_basis.z.x, 0.0, door.global_basis.z.z).normalized()
+		goals["the door"] = door.get_entry_point() + inward * 1.0
+	for who: StringName in _places():
+		goals["the %s's talk point" % who] = TRIO._ask(_places()[who], &"talk_from")
+	check(goals.size() == 4, "control: the door and three talk points: %s" % goals.keys())
+	for name: String in goals:
+		var goal: Vector3 = goals[name]
+		var path: PackedVector3Array = wide.find_path(start, goal)
+		var end := path[path.size() - 1] if not path.is_empty() else Vector3.INF
+		check(not path.is_empty() and flat_distance(end, goal) <= 0.8, "§8к.9 a way 1.6 m wide to %s: %s" % [name, "none" if path.is_empty() else "ends %.2f m off" % flat_distance(end, goal)])
+	# The gaps; the seated ones' places fill theirs.
+	var bodies: Array[Rect2] = []
+	bodies.append_array(layout.obstacles)
+	for place: Node in _places().values():
+		var seat: Variant = TRIO._ask(place, &"seat")
+		if not seat is Node3D:
+			continue
+		var at := _flat_local(TRIO._figure(place).global_position)
+		var spot := Rect2(at - Vector2(0.35, 0.35), Vector2(0.7, 0.7))
+		for node in [seat] + (seat as Node).find_children("*", "MeshInstance3D", true, false):
+			if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+				var box := (node as MeshInstance3D).global_transform * (node as MeshInstance3D).get_aabb()
+				var a := _flat_local(box.position)
+				var b := _flat_local(box.end)
+				spot = spot.merge(Rect2(Vector2(minf(a.x, b.x), minf(a.y, b.y)), (b - a).abs()))
+		bodies.append(spot)
+	var measured := 0
+	for i in layout.obstacles.size():
+		var r := layout.obstacles[i]
+		var kind := String(layout.obstacle_kind(i))
+		# To the walls it stands by (the side its nearest).
+		var sides := {"west": r.position.x + half.x, "east": half.x - r.end.x, "north": r.position.y + half.y, "south": half.y - r.end.y}
+		for side: String in sides:
+			var d: float = sides[side]
+			if d >= PASSAGE or d < FLUSH:
+				continue
+			var wall := r
+			match side:
+				"west": wall = Rect2(-half.x - 0.1, r.position.y, 0.1, r.size.y)
+				"east": wall = Rect2(half.x, r.position.y, 0.1, r.size.y)
+				"north": wall = Rect2(r.position.x, -half.y - 0.1, r.size.x, 0.1)
+				"south": wall = Rect2(r.position.x, half.y, r.size.x, 0.1)
+			if _shielded(r, wall, bodies):
+				continue
+			measured += 1
+			check(false, "§8к.9 no trap by the %s wall: %s at %s, %.2f m from it" % [side, kind, r, d])
+		for j in range(i + 1, layout.obstacles.size()):
+			var other := layout.obstacles[j]
+			if DOCTORS.has(kind) and DOCTORS.has(String(layout.obstacle_kind(j))):
+				continue
+			var g := _gap(r, other)
+			measured += 1
+			if g < FLUSH or g >= PASSAGE or _shielded(r, other, bodies):
+				continue
+			check(false, "§8к.9 no trap between %s at %s and %s at %s: %.2f m" % [kind, r, layout.obstacle_kind(j), other, g])
+	check(measured >= 20, "control: the gaps measured: %d" % measured)
+	await finish()
+	return true
+
+
 # --- 5: the door ---------------------------------------------------------------------------
 
 ## 5: from afar no «E — выйти»; within its reach (1.4 m of the way out) the hint, alone,
@@ -425,6 +536,22 @@ static func _reaches(light: Light3D, at: Vector3) -> bool:
 	return false
 
 
+## Where `point` falls in the game's frame (the project's window, 16:9 - not the headless
+## run's square root): its x and y as shares of the frame's half-width and half-height from
+## its middle (within 1: in the frame); null behind the camera. The rig's camera keeps its
+## field of view by `keep_aspect`, so the window's own size only widens or narrows it.
+static func _in_game_frame(camera: Camera3D, point: Vector3) -> Variant:
+	if camera == null or camera.is_position_behind(point):
+		return null
+	var size := camera.get_viewport().get_visible_rect().size
+	var at := camera.unproject_position(point) - size * 0.5
+	var game := Vector2(float(ProjectSettings.get_setting("display/window/size/viewport_width", 1600)), float(ProjectSettings.get_setting("display/window/size/viewport_height", 900)))
+	# The unit the fov is kept in: half the window's height (KEEP_HEIGHT) or width.
+	var unit := size.y * 0.5 if camera.keep_aspect == Camera3D.KEEP_HEIGHT else size.x * 0.5
+	var game_half := Vector2(game.x / game.y, 1.0) if camera.keep_aspect == Camera3D.KEEP_HEIGHT else Vector2(1.0, game.y / game.x)
+	return Vector2(at.x / unit / game_half.x, at.y / unit / game_half.y)
+
+
 ## 6: each of the three in a warm light of his own: a lit filament-warm lamp reaching the
 ## floor under him, nearer him than the other two, a drawn lamp within 0.3 m of it, over
 ## his thing (the teacher's on his desk, the engineer's over his bench, the doctor's over
@@ -477,9 +604,8 @@ func test_each_in_a_warm_light_of_his_own() -> bool:
 		place_player(TRIO._ask(place, &"talk_from"))
 		await _snap()
 		var camera := tree.root.get_camera_3d()
-		var frame := Rect2(Vector2.ZERO, tree.root.get_visible_rect().size).grow(-8.0)
-		var on_screen := camera != null and not camera.is_position_behind(own.global_position) and frame.has_point(camera.unproject_position(own.global_position))
-		check(on_screen, "§8к.6 the %s's lamp seen in the frame with the hero by him: %s" % [who, camera.unproject_position(own.global_position) if camera != null else "no camera"])
+		var framed: Variant = _in_game_frame(camera, own.global_position)
+		check(framed is Vector2 and absf((framed as Vector2).x) <= 0.99 and absf((framed as Vector2).y) <= 0.99, "§8к.6 the %s's lamp seen in the game's frame with the hero by him: at %s of its half-width and half-height" % [who, framed])
 	await finish()
 	return true
 
