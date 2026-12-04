@@ -1,0 +1,16 @@
+{
+  "id": "01a240cc-20cb-722a-8a7e-9d6125f0a61e",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged. Change only the pose and camera: full body, straight front view at eye level, standing straight, arms held slightly away from the body, legs slightly apart, hands relaxed and slightly open. Plain flat light grey background, even soft lighting. Keep the scanner on his chest and the eye implant.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796383450699,
+  "started_at": 1796383450711,
+  "finished_at": 1796383471856,
+  "expires_at": 1796642671856,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a240cc-20cb-722a-8a7e-9d6125f0a61e_0.png?Expires=1796642671&Signature=pz2BpyMSkESnNuBMKYaYBW4Av-5gNSev-~m6u-glF-P-96IQgLxvPJRy-Iy1jIt8hM~8Sp4Z3c-qm559Bn-da52YVWO-2S2dzx-d9BGZLuMWpstD15oMfqfEpS4W5ljv4alAPMl3YzF5Ady3YkGI~zgQ60SSksskw7pzQfxsvV~kpaeZKVYSdrMsj0UAA3W4VBxroJU4LL~VyVgm7TNa1-NefYFwNIGFMJuZWeYEG275uO3WAzXoPoorUXZFwaJiT25RuyQCjYRfQSUwdrP3fbyizOqyyZHhDymXjRlTNJcPNu3uOKThbfpbcV8KiTd2s2Eq63tt38prNPaeAV2YTQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

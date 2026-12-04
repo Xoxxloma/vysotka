@@ -180,6 +180,10 @@ def main():
         task = run('rigging', body, out, a.dry_run)
         res = task.get('result') or {}
         if res.get('rigged_character_glb_url'): download(res['rigged_character_glb_url'], out / f'{a.name}_rigged.glb')
+        # The rig comes with free walking and running clips: a GLB with one animation is
+        # what fix_meshy_rig.py needs, so no paid `anim` is required for it.
+        basic = res.get('basic_animations') or {}
+        if basic.get('walking_glb_url'): download(basic['walking_glb_url'], out / f'{a.name}_walk.glb')
         print(f'ID задачи скелета (нужен для anim): {task["id"]}')
         return
 
