@@ -46,6 +46,10 @@ const KITS: Dictionary[String, StringName] = {
 	"tech_valves": APPLIANCE, "tech_cabinets": APPLIANCE, "tech_generator": APPLIANCE,
 	"tech_pump_room": APPLIANCE,
 	"junk_crates": JUNK, "junk_tyres": JUNK, "junk_wrecks": JUNK,
+	# Task 15 (§8з), the basement: laid tight at its size (R-81) - it keeps it.
+	"basement_bench": NONE, "basement_board": NONE, "basement_cabinet": NONE,
+	"basement_clinic": NONE, "basement_desk": NONE, "basement_generator": NONE,
+	"basement_seat": NONE, "basement_trolley": NONE,
 }
 ## The kits that hang on a wall: their things grow where they hang, not up it.
 const ON_WALLS: Array[String] = [
