@@ -18,6 +18,9 @@ const CLIPS := {
 }
 
 const SOURCE := &"test_ally_figure"
+## Rules 8i.2 (c3d2959): no tolerance for a hand through the desk inside a clip -
+## each clip looked at this many moments (16 missed the teacher's impatient twitch).
+const SWEEP := 64
 
 var _arena: Node3D
 var _drawn: Dictionary = {}
@@ -229,8 +232,8 @@ func test_hands_keep_off_the_desk_and_the_bench() -> bool:
 		var bones: Array[String] = ["LeftHand", "RightHand", "LeftForeArm", "RightForeArm", "LeftLeg", "RightLeg"]
 		for clip in figure.work_clips() + figure.talk_clips():
 			look.animation_player.play(clip, 0.0)
-			for step in 16:
-				look.animation_player.seek(look.animation_player.current_animation_length * (step + 0.5) / 16.0, true)
+			for step in SWEEP:
+				look.animation_player.seek(look.animation_player.current_animation_length * (step + 0.5) / SWEEP, true)
 				var pose: Dictionary = await _drawn_pose(figure, bones)
 				var points: Array[Vector3] = [pose["LeftLeg"], pose["RightLeg"]]
 				for side in ["Left", "Right"]:
@@ -239,16 +242,16 @@ func test_hands_keep_off_the_desk_and_the_bench() -> bool:
 					points.append(wrist)
 					points.append(wrist + (wrist - elbow).normalized() * 0.08)
 					if crossed.is_empty() and _crosses(surface, elbow, wrist):
-						crossed = "%s %s forearm at %d/16" % [clip, side.to_lower(), step]
+						crossed = "%s %s forearm at %d/%d" % [clip, side.to_lower(), step, SWEEP]
 					if ON_DESK.has(clip) and off_desk.is_empty():
 						var top := _top_under(surface, wrist, wrist.y + 0.05)
 						if top == -INF or wrist.y - top > ON_TOP:
-							off_desk = "%s %s wrist at %d/16: %s" % [clip, side.to_lower(), step, "no desk under it" if top == -INF else "%.2f m over it" % (wrist.y - top)]
+							off_desk = "%s %s wrist at %d/%d: %s" % [clip, side.to_lower(), step, SWEEP, "no desk under it" if top == -INF else "%.2f m over it" % (wrist.y - top)]
 				for point in points:
 					var depth := _depth_in(surface, point)
 					if depth > worst:
 						worst = depth
-						where = "%s at %d/16" % [clip, step]
+						where = "%s at %d/%d" % [clip, step, SWEEP]
 		check(worst <= 0.03, "%s: hands and knees not in its %s (deepest %.3f m: %s)" % [who, surface.name, worst, where])
 		check(crossed.is_empty(), "%s: no forearm through its %s (%s)" % [who, surface.name, crossed])
 		if who == &"teacher":

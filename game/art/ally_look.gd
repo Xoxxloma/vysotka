@@ -44,6 +44,8 @@ const SETTLE_SEC := 0.4
 const SPINE_SHARES: Dictionary[String, float] = {"Spine": 0.3, "Spine1": 0.3, "Spine2": 0.4}
 const NO_SHARES: Dictionary[String, float] = {}
 const BODY_TURN_DEG := 45.0
+## The bones of an arm still_arms holds, from the shoulder out.
+const ARM_CHAIN: Array[String] = ["Shoulder", "Arm", "ForeArm", "Hand"]
 const HEAD_TURN_DEG := 60.0
 const STANDING_HEAD_DEG := 35.0
 
@@ -75,6 +77,11 @@ const WARM_TOON: Dictionary[StringName, Variant] = {
 @export var hips_motion: int = MixamoClip.HIPS_NONE
 ## Seated: its hips (and its seat) this much higher than its clips have them.
 @export var lift: float = 0.0
+## An arm held still in a clip where it twitches into the thing it sits at:
+## the clip's file name -> [side ("Left", "Right"), from, to (seconds of the
+## fitted clip)]. Its shoulder, arm, forearm and hand go smoothly from their
+## turn at `from` to their turn at `to` (_still_arms; the teacher's impatient).
+@export var still_arms: Dictionary = {}
 ## The node whose floor it stands or sits on (its AllyFigure): seated, its hips
 ## go over its origin.
 var anchor: Node3D
@@ -128,6 +135,7 @@ func _take_model(scene: Node3D) -> void:
 			_talk.append(clip_name)
 	if seated and anchor != null:
 		_seat_clips(library)
+	_still_arms(library)
 	animation_player.add_animation_library(LIBRARY, library)
 	_frame = MixamoClip.frame_of(skeleton)
 	_head = skeleton.find_bone(MixamoClip.BONE_PREFIX + "Head")
@@ -282,6 +290,36 @@ func _next_clip() -> void:
 	_first = false
 	_clip = chosen
 	clip_changed.emit(chosen)
+
+
+## still_arms on the clips of `library`: in each window the arm's bones turn
+## smoothly (smoothstep) from their turn at its start to their turn at its end,
+## its keys inside replaced - the clip's twitch gone, the arm's way before and
+## after it as it was.
+func _still_arms(library: AnimationLibrary) -> void:
+	for file: String in still_arms:
+		if not library.has_animation(file):
+			continue
+		var clip := library.get_animation(file)
+		var held: Array = still_arms[file]
+		var side := String(held[0])
+		var from := float(held[1])
+		var to := float(held[2])
+		if to <= from:
+			continue
+		for part in ARM_CHAIN:
+			var bone_name := MixamoClip.BONE_PREFIX + side + part
+			for track in clip.get_track_count():
+				if clip.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+					continue
+				if String(clip.track_get_path(track).get_concatenated_subnames()) != bone_name:
+					continue
+				var start := clip.rotation_track_interpolate(track, from)
+				var end := clip.rotation_track_interpolate(track, to)
+				for key in clip.track_get_key_count(track):
+					var at := clip.track_get_key_time(track, key)
+					if at > from and at < to:
+						clip.track_set_key_value(track, key, start.slerp(end, smoothstep(from, to, at)))
 
 
 ## Fits its seated clips (in `library`) to one seat; see the top of the file.
