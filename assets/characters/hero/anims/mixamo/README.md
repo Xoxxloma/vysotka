@@ -34,4 +34,17 @@
 | `death_knee.fbx` | Dying — «Front Impact To The Head And Fall On One Knee» | смерть: валится на колено и на пол |
 | `death_flyback.fbx` | Flying Back Death — «Dying Flying Backward» | смерть от сильного удара: отлетает назад |
 
+## Герой в убежище (задание 16, design.md §8к.7)
+
+Скачаны 4 декабря 2026 из аккаунта автора (персонаж Exo Red, остальное как выше; кости `mixamorig:*`). Ходьба — **In Place**: по полу героя двигает игра, скорость — ручка `hero/shelter_speed` под клип. Боевой позы нет. Основной выбор — первая строка каждой пары, остальные — запас: какая лучше смотрится на герое, решает тот, кто ставит.
+
+| Файл | В Mixamo | Для чего |
+| --- | --- | --- |
+| `walk_calm.fbx` | Walking — «Male Standard Walk» | ходьба в убежище, основная |
+| `walk_unarmed.fbx` | Unarmed Walk Forward — «Walking Forward» | запас, ровнее |
+| `walk_sad.fbx` | Sad Walk — «Walking Forward In A Sad Disposition» | запас, усталый |
+| `idle_breathing.fbx` | Breathing Idle | стойка в убежище, основная |
+| `idle_weight_shift.fbx` | Idle — «Weight Shift Idle» | запас, переминается |
+| `idle_look_around.fbx` | Standing Idle 02 — «Standing Idle Looking Around» | запас, оглядывается |
+
 Бег крипов — `assets/characters/creep_blades/anims/mixamo/README.md`, походки Трёхликой — `assets/characters/boss_triple/anims/mixamo/README.md`.
