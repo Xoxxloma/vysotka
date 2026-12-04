@@ -28,3 +28,7 @@
 ```
 The front half of an old angular boxy Soviet utility van from a Soviet megablock in the year 2091, its own generic design, not any real car model, no recognizable brand grille. The van is cut clean in half crosswise right behind the cab: the rough torch-cut edge and the cross-section of the body are clearly visible. No wheels: it stands on stacks of old bricks. No doors, the door openings are empty, the front seats are removed. Faded grey-blue paint, heavy rust, dents. A short-hood van: the hood is gone and instead of the engine the bay is packed with opened battery modules, stacked cells with exposed terminals. Thick black power cables run from the battery modules down onto the floor. A small flat screen is built into the dashboard and glows dim amber. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers. Clean flat readable materials, ink outlines, dark graphic noir game art. No red color anywhere.
 ```
+
+## Известные проблемы
+
+- В модели нет одного крыла и выреза под колесо; кузов читается целым фургоном без задней стенки, а не отрезанной половиной (в концепте — половина). Автор, 4 декабря 2026, по кадру подвала: оставить как есть, без переделки в Meshy. В игре — только разворот (капот с батареями к камере) и цвет серо-голубой, как на концепте.
