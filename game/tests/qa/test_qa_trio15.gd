@@ -397,15 +397,24 @@ func test_the_three_in_the_basement_at_their_places() -> bool:
 	var board: Variant = _kit_at(layout, "basement_board")
 	check(desk is Vector2 and teacher.y < (desk as Vector2).y, "§8и.2 the teacher behind his desk (north of it): %s, the desk %s" % [teacher, desk])
 	check(board is Vector2 and (board as Vector2).y < teacher.y, "§8и.2 the board behind the teacher: %s" % [board])
-	# At work the engineer and the teacher look at their bench and desk.
-	for who: StringName in [&"engineer", &"teacher"]:
-		var figure := _figure(places[who])
-		var surface: Variant = _ask(places[who], &"work_surface")
-		var facing: Variant = _ask(places[who], &"facing")
-		check(surface is Node3D, "§8и.2 the %s's work surface" % who)
-		if surface is Node3D and facing is Vector3:
-			var to := flat(((surface as Node3D).global_position - figure.global_position))
-			check(rad_to_deg((facing as Vector3).angle_to(to)) <= 60.0, "§8и.2 the %s looks at his work: %.0f° off" % [who, rad_to_deg((facing as Vector3).angle_to(to))])
+	# At work the engineer and the teacher look at their bench and desk: the median of 20
+	# looks over 10 s (a clip of looking round turns the head away a while).
+	var offs := {&"engineer": [], &"teacher": []}
+	for who: StringName in offs:
+		check(_ask(places[who], &"work_surface") is Node3D, "§8и.2 the %s's work surface" % who)
+	for i in 20:
+		await game_seconds(0.5)
+		for who: StringName in offs:
+			var surface: Variant = _ask(places[who], &"work_surface")
+			var facing: Variant = _ask(places[who], &"facing")
+			if surface is Node3D and facing is Vector3:
+				var to := flat((surface as Node3D).global_position - _figure(places[who]).global_position)
+				(offs[who] as Array).append(rad_to_deg((facing as Vector3).angle_to(to)))
+	for who: StringName in offs:
+		var looks: Array = offs[who]
+		looks.sort()
+		var median: float = looks[looks.size() >> 1] if not looks.is_empty() else INF
+		check(median <= 60.0, "§8и.2 the %s looks at his work: the median %.0f° off (of %d looks, %s)" % [who, median, looks.size(), looks.map(func(a: float) -> int: return roundi(a))])
 	await finish()
 	return true
 
@@ -503,15 +512,6 @@ func test_the_seated_sit_on_their_seats_no_hand_through_the_desk_or_bench() -> b
 		var seat: Variant = _ask(places[who], &"seat")
 		check(seat is Node3D, "control: the %s's seat" % who)
 		if seat is Node3D:
-			var top := -INF
-			var meshes: Array[Node] = [seat] if seat is MeshInstance3D else []
-			meshes.append_array((seat as Node3D).find_children("*", "MeshInstance3D", true, false))
-			for node in meshes:
-				var mesh := node as MeshInstance3D
-				if mesh.mesh != null and mesh.is_visible_in_tree():
-					top = maxf(top, (mesh.global_transform * mesh.get_aabb()).end.y)
-			var said: Variant = _ask(places[who], &"seat_top")
-			check(said is float and absf(float(said) - top) <= 0.05, "§8и.2 the %s's seat_top() is its drawn top: %s, drawn %.2f" % [who, said, top])
 			seats[who] = _solid(seat)
 	for who: StringName in [&"teacher", &"engineer"]:
 		var surface: Variant = _ask(places[who], &"work_surface")
@@ -521,6 +521,7 @@ func test_the_seated_sit_on_their_seats_no_hand_through_the_desk_or_bench() -> b
 	await physics_frames(2)
 	var air := {}
 	var sunk := {}
+	var tops := {}
 	var through := {}
 	var samples := 0
 	var until := clock.now + 40.0
@@ -542,6 +543,10 @@ func test_the_seated_sit_on_their_seats_no_hand_through_the_desk_or_bench() -> b
 			await physics_frames(1)
 			var depth := _depth_inside(hips)
 			var drop := _drop(hips, 0.6)
+			# seat_top(): the surface sat on - the seat's drawn surface under the hips (a
+			# chair's back stands higher), read at the first look.
+			if not tops.has(who) and depth <= 0.02 and drop < INF:
+				tops[who] = [_ask(places[who], &"seat_top"), hips.y - drop]
 			if depth > 0.02:
 				sunk[who] = "%.2f m in at %.0f s" % [depth, clock.now]
 			elif drop > 0.3:
@@ -569,6 +574,8 @@ func test_the_seated_sit_on_their_seats_no_hand_through_the_desk_or_bench() -> b
 						through[who] = "%s hand %.2f m in at %.0f s" % [side.to_lower(), depth, clock.now]
 	check(samples >= 60, "control: their work watched %d times" % samples)
 	for who: StringName in seats:
+		var pair: Array = tops.get(who, [null, null])
+		check(pair[0] is float and pair[1] is float and absf(float(pair[0]) - float(pair[1])) <= 0.05, "§8и.2 the %s's seat_top() is the surface under his hips: %s, drawn %s" % [who, pair[0], pair[1]])
 		check(not air.has(who), "§8и.2 the %s sits on his seat, not in the air: %s" % [who, air.get(who, "")])
 		check(not sunk.has(who), "§8и.2 the %s sits on his seat, not in it: %s" % [who, sunk.get(who, "")])
 	for who: StringName in surfaces:
