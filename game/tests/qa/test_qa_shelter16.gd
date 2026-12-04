@@ -22,6 +22,12 @@
 ##    room's line «Убежище». In a talk with the engineer or the doctor the drum and the
 ##    psychosis scale show, after it hide again; with the teacher nothing (the lead's
 ##    yes to QA's reading); the health stays hidden in every talk. Room 1 as before.
+## 10 (the author, 5 December; the lead's fa232e5 dropped the car's tyres - the car comes
+##    anew): the hero without his outline in the shelter - no teal on his body, no ink
+##    line round it (the lead to game-developer: «как у союзников», §8к.6), his key not
+##    darker than theirs; in room 1 his outline as before. The teacher's cabinet a big
+##    bookcase by his desk (touching it or within 0.3 m), not north of his board,
+##    bigger than it was, facing the room and the game's camera.
 ##
 ## The code, as its authors named it (their letters, 4 December): game-developer2's room
 ## and door (the hint «E — выйти» in the code; the door's kind Door.KIND_NEXT before E,
@@ -54,6 +60,20 @@ const WHO: Array[StringName] = [&"teacher", &"engineer", &"doctor"]
 const REACH := 1.6
 ## The hero's clips in the shelter: the lead's picks (README «Герой в убежище»).
 const CALM_WALKS: Array[String] = ["walk_calm", "walk_unarmed", "walk_sad"]
+## §8к.10: the markers - game-developer's HeroLook.is_outlined() (his letter, 5 December),
+## game-developer2's cabinet by the desk in the shelter's code.
+const OUTLINE_OFF := "func is_outlined"
+const BOOKCASE := "§8к.10"
+## §8к.10: the cabinet as it was drawn (1e5ddb4, QA's probe): 1.28 m wide, 2.1 m high,
+## 0.54 m deep. «Крупнее ... в рост человека с запасом и шире прежнего» - my reading: no
+## lower than it was and 2 m at least, a tenth wider at least.
+const CABINET_WAS := Vector3(1.28, 2.1, 0.54)
+const WIDER := 1.1
+const TALLER_THAN_A_MAN := 2.0
+## The lead: touching the teacher's desk or within 0.3 m of it.
+const BY_THE_DESK := 0.3
+## Its front to the game's camera: within 75 degrees.
+const FACING_CAMERA := 0.26
 ## game-developer names the stance from idle_breathing.fbx «idle_calm».
 const CALM_STANDS: Array[String] = ["idle_breathing", "idle_weight_shift", "idle_look_around", "idle_calm"]
 ## The planted foot's way against the body's while walking: above this the feet slide.
@@ -83,6 +103,75 @@ static func _rect_of(layout: RoomLayout, what: String) -> Variant:
 			if String(layout.obstacle_kind(i)) == "kit:" + name:
 				return layout.obstacles[i]
 	return null
+
+
+## The first drawn thing of a kit (KitItem) showing `prop` in the room; null when none.
+func _drawn(prop: String) -> Node3D:
+	for node in main.find_children("*", "", true, false):
+		if node is KitItem and String(node.get(&"prop")) == prop and (node as Node3D).is_visible_in_tree():
+			return node
+	return null
+
+
+## The box of a drawn thing's meshes in its own frame (its front +Z, as KitItem has it).
+static func _drawn_box(item: Node3D) -> AABB:
+	var into := item.global_transform.affine_inverse()
+	var box := AABB()
+	var first := true
+	for node in item.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null or not mesh.is_visible_in_tree():
+			continue
+		var part := (into * mesh.global_transform) * mesh.get_aabb()
+		box = part if first else box.merge(part)
+		first = false
+	return box
+
+
+## Where a drawn thing stands on the floor (room space): its box's four corners.
+func _footprint(item: Node3D) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if item == null:
+		return out
+	var box := _drawn_box(item)
+	for corner: Vector3 in [Vector3(0.0, 0.0, 0.0), Vector3(1.0, 0.0, 0.0), Vector3(1.0, 0.0, 1.0), Vector3(0.0, 0.0, 1.0)]:
+		out.append(_flat_local(item.global_transform * (box.position + box.size * corner)))
+	return out
+
+
+## The rect round a drawn thing's footprint; null without it.
+func _print_rect(item: Node3D) -> Variant:
+	var corners := _footprint(item)
+	if corners.is_empty():
+		return null
+	var rect := Rect2(corners[0], Vector2.ZERO)
+	for corner in corners:
+		rect = rect.expand(corner)
+	return rect
+
+
+static func _middle(corners: PackedVector2Array) -> Vector2:
+	var sum := Vector2.ZERO
+	for corner in corners:
+		sum += corner
+	return sum / maxf(corners.size(), 1.0)
+
+
+## How far apart two footprints are (0 when they touch or overlap).
+static func _apart(a: PackedVector2Array, b: PackedVector2Array) -> float:
+	if a.is_empty() or b.is_empty():
+		return INF
+	if not Geometry2D.intersect_polygons(a, b).is_empty():
+		return 0.0
+	var best := INF
+	for pair: Array in [[a, b], [b, a]]:
+		var points: PackedVector2Array = pair[0]
+		var edges: PackedVector2Array = pair[1]
+		for point in points:
+			for i in edges.size():
+				var near := Geometry2D.get_closest_point_to_segment(point, edges[i], edges[(i + 1) % edges.size()])
+				best = minf(best, point.distance_to(near))
+	return best
 
 
 ## How far `point` is from `rect` (0 inside it).
@@ -243,6 +332,9 @@ func test_the_shelter_wider_every_corner_someones() -> bool:
 	var bench: Variant = _rect_of(layout, "bench")
 	var desk: Variant = _rect_of(layout, "desk")
 	var cabinet: Variant = _rect_of(layout, "cabinet")
+	if not cabinet is Rect2:
+		# §8к.10: the bookcase may stand in the desk's kit - its drawn print then.
+		cabinet = _print_rect(_drawn("teacher_cabinet"))
 	check(car is Rect2 and (car as Rect2).position.y <= -half.y + 1.0, "§8к.3 the half car at the north wall: %s" % [car])
 	check(seat is Rect2 and car is Rect2 and (seat as Rect2).get_center().y > (car as Rect2).get_center().y, "§8к.3 the seats before the car: %s, the car %s" % [seat, car])
 	check(cabinet is Rect2 and (cabinet as Rect2).end.x >= half.x - 1.0, "§8к.3 the teacher's cabinet at the right wall: %s" % [cabinet])
@@ -512,9 +604,13 @@ func test_the_heavy_door_lets_out_by_E_only() -> bool:
 static func _outlines(figure: Node) -> Array:
 	var out: Array = []
 	for node in figure.find_children("*", "MeshInstance3D", true, false):
-		var mesh := node as MeshInstance3D
-		if mesh.mesh == null or not mesh.is_visible_in_tree():
-			continue
+		out.append_array(_mesh_outlines(node as MeshInstance3D))
+	return out
+
+
+static func _mesh_outlines(mesh: MeshInstance3D) -> Array:
+	var out: Array = []
+	if mesh.mesh != null and mesh.is_visible_in_tree():
 		var overlay := mesh.material_overlay as ShaderMaterial
 		if overlay != null and overlay.shader != null:
 			var colour: Variant = COLORS.shader_value(overlay, &"ink_color")
@@ -998,5 +1094,203 @@ func test_no_game_hud_in_the_shelter() -> bool:
 	check_eq(_hud_parts(), {"health": true, "dash": true, "drum": true, "psychosis": true, "controls": true}, "§8к.8 room 1: the HUD as before")
 	check(not _screen_texts("Ярус 1 · комната 1").is_empty(), "§8к.8 room 1's line: %s" % _screen_texts("Ярус"))
 	check(_screen_texts(TITLE).is_empty(), "§8к.8 no «Убежище» in room 1")
+	await finish()
+	return true
+
+
+# --- 10: the hero without his outline; the teacher's bookcase ------------------------------
+
+## The hero's body: his visible meshes on his skeleton (his model's skin and the copies
+## drawn over it) - not his drum, his marks or his aim.
+func _body_meshes() -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for node in player.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh != null and mesh.skin != null and mesh.is_visible_in_tree():
+			out.append(mesh)
+	return out
+
+
+## The teal a mesh draws: a colour of its materials (override, overlay, surfaces and their
+## next passes) - a shader's colour, a material's albedo or glow - of the hero's signal.
+## His lenses' teal is his texture's, read by the toon: no colour of a material.
+static func _teal_on(mesh: MeshInstance3D) -> PackedStringArray:
+	var out := PackedStringArray()
+	var materials: Array[Material] = [mesh.material_override, mesh.material_overlay]
+	for surface in mesh.mesh.get_surface_count():
+		materials.append(mesh.get_active_material(surface))
+	for first: Material in materials:
+		var material: Material = first
+		var depth := 0
+		while material != null and depth < 4:
+			var shader := material as ShaderMaterial
+			if shader != null and shader.shader != null:
+				for uniform: Dictionary in shader.shader.get_shader_uniform_list():
+					if int(uniform["type"]) != TYPE_COLOR:
+						continue
+					var value: Variant = COLORS.shader_value(shader, StringName(uniform["name"]))
+					if value is Color and COLORS.signal_of(value) == COLORS.TEAL:
+						out.append("%s %s" % [uniform["name"], value])
+			var base := material as BaseMaterial3D
+			if base != null:
+				if COLORS.signal_of(base.albedo_color) == COLORS.TEAL:
+					out.append("albedo %s" % base.albedo_color)
+				if base.emission_enabled and COLORS.signal_of(base.emission) == COLORS.TEAL:
+					out.append("emission %s" % base.emission)
+			material = material.next_pass
+			depth += 1
+	return out
+
+
+## The hero's outline now: the teal and the ink on his body - [mesh, what].
+func _hero_outline() -> Array:
+	var out: Array = []
+	for mesh in _body_meshes():
+		for teal in _teal_on(mesh):
+			out.append([mesh.name, "teal " + teal])
+		out.append_array(_mesh_outlines(mesh))
+	return out
+
+
+static func _drawn_as(outline: Array, head: String) -> bool:
+	for entry: Array in outline:
+		if String(entry[1]).begins_with(head):
+			return true
+	return false
+
+
+## The figures' toon materials on `meshes` (visible ones).
+static func _toons(meshes: Array) -> Array[ShaderMaterial]:
+	var out: Array[ShaderMaterial] = []
+	for node: Node in meshes:
+		var mesh := node as MeshInstance3D
+		if mesh == null or mesh.mesh == null or not mesh.is_visible_in_tree():
+			continue
+		for surface in mesh.mesh.get_surface_count():
+			var toon := mesh.get_active_material(surface) as ShaderMaterial
+			if toon != null and toon.shader == ArtToon.TOON_SHADER:
+				out.append(toon)
+	return out
+
+
+static func _keys(toons: Array[ShaderMaterial]) -> Array[float]:
+	var out: Array[float] = []
+	for toon in toons:
+		var key: Variant = COLORS.shader_value(toon, &"key_energy")
+		out.append(float(key) if key is float else -1.0)
+	return out
+
+
+## 10: in the shelter no outline on the hero - no teal on his body, no ink line round it or
+## on its edges (the lead: «как у союзников»; game-developer: his silhouette through the
+## crowd and his toon's ink off while calm) - standing, walking, by each of the three and
+## talking, by the door; his figure's key not darker than theirs (the same light/figure_key,
+## live from F1); in room 1 his outline as before - his teal silhouette and his ink.
+func test_the_hero_without_his_outline_in_the_shelter() -> bool:
+	if not awaits_in("res://art/hero_look.gd", OUTLINE_OFF, "rules 8k.10: the hero without his outline in the shelter (game-developer's HeroLook)"):
+		return true
+	await start_main(16109, IN)
+	await physics_frames(10)
+	check(_in_basement(), "control: the run opens in the shelter")
+	check(_look() != null and _look().has_model() and not _body_meshes().is_empty(), "control: the hero's model")
+	check(_hero_outline().is_empty(), "§8к.10 no outline on the hero in the shelter: %s" % [_hero_outline()])
+	# Walking.
+	var line := _open_line(2.0)
+	check(not line.is_empty(), "control: a straight way of open floor")
+	if not line.is_empty():
+		place_player(line[0])
+		await physics_frames(3)
+		hold(line[1])
+		await game_seconds(0.6)
+		check(_hero_outline().is_empty(), "§8к.10 no outline on the hero walking: %s" % [_hero_outline()])
+		release(line[1])
+		await physics_frames(5)
+	# By the three and talking.
+	var places := _places()
+	check_eq(places.size(), 3, "control: the three")
+	for who: StringName in places:
+		var place: Node = places[who]
+		place_player(TRIO._ask(place, &"talk_from"))
+		await physics_frames(5)
+		check(_hero_outline().is_empty(), "§8к.10 no outline on the hero by the %s: %s" % [who, _hero_outline()])
+		await tap(&"interact")
+		await game_seconds(0.5)
+		check(director.call(&"talking_ally") != null, "control: talking to the %s" % who)
+		check(_hero_outline().is_empty(), "§8к.10 no outline on the hero talking to the %s: %s" % [who, _hero_outline()])
+		if director.call(&"talking_ally") != null:
+			await press_key(KEY_ESCAPE)
+			await physics_frames(10)
+	# His key as theirs, and live.
+	var mine := _keys(_toons(_body_meshes()))
+	check(not mine.is_empty(), "control: the hero's toon")
+	for who: StringName in places:
+		var theirs := _keys(_toons(TRIO._figure(places[who]).find_children("*", "MeshInstance3D", true, false)))
+		check(not theirs.is_empty() and not mine.is_empty() and mine.min() >= theirs.max() - 0.001, "§8к.10 the hero's key not darker than the %s's: his %s, theirs %s" % [who, mine, theirs])
+	edit_base(ArtToon.KEY_ENERGY_KEY, 0.8)
+	await physics_frames(2)
+	mine = _keys(_toons(_body_meshes()))
+	check(not mine.is_empty() and mine.all(func(k: float) -> bool: return is_equal_approx(k, 0.8)), "§8к.10 the hero's key in the shelter follows light/figure_key 0.8: %s" % [mine])
+	# By the door.
+	var door := _door()
+	if door != null:
+		var inward := Vector3(door.global_basis.z.x, 0.0, door.global_basis.z.z).normalized()
+		place_player(door.get_entry_point() + inward * 1.4)
+		await physics_frames(5)
+		check(_hero_outline().is_empty(), "§8к.10 no outline on the hero by the door: %s" % [_hero_outline()])
+	# Room 1: as before.
+	check(await _out_by_door(), "control: up into room 1")
+	await physics_frames(10)
+	var back := _hero_outline()
+	check(_drawn_as(back, "teal"), "§8к.10 room 1: his teal silhouette as before: %s" % [back])
+	check(_drawn_as(back, "next_pass") and _drawn_as(back, "ink_rim"), "§8к.10 room 1: his ink as before: %s" % [back])
+	await finish()
+	return true
+
+
+## 10: the teacher's cabinet a big bookcase by his desk, not behind him: drawn touching the
+## desk or within 0.3 m of it (the lead), its middle not north of his board's, at the right
+## wall (§8к.3); bigger than it was - no lower, 2 m at least, a tenth wider; its front to
+## the room and to the game's camera (within 75 degrees), in the game's frame with the hero
+## at the teacher's talk point. The cable to its new place: test_the_shelter_wider_every_corner_someones.
+func test_the_teachers_bookcase_by_his_desk() -> bool:
+	if not awaits_in("res://rooms/basement.gd", BOOKCASE, "rules 8k.10: the teacher's bookcase by his desk (game-developer2's shelter)"):
+		return true
+	await start_main(16110, IN)
+	await physics_frames(10)
+	var cabinet := _drawn("teacher_cabinet")
+	var desk := _drawn("teacher_desk")
+	var board := _drawn("chalkboard")
+	check(cabinet != null and desk != null and board != null, "control: drawn - the cabinet %s, the desk %s, the board %s" % [cabinet != null, desk != null, board != null])
+	if cabinet == null or desk == null or board == null:
+		await finish()
+		return true
+	var shelves := _footprint(cabinet)
+	var table := _footprint(desk)
+	var apart := _apart(shelves, table)
+	check(apart <= BY_THE_DESK, "§8к.10 the cabinet by the teacher's desk: %.2f m from it (the cabinet %s, the desk %s)" % [apart, shelves, table])
+	var middle := _middle(shelves)
+	var behind := _middle(_footprint(board))
+	check(middle.y >= behind.y, "§8к.10 the cabinet not north of the board: its middle %s, the board's %s" % [middle, behind])
+	var half: Vector2 = arena.layout.size * 0.5
+	var rect: Variant = _print_rect(cabinet)
+	check(rect is Rect2 and (rect as Rect2).end.x >= half.x - 1.0, "§8к.3 the cabinet at the right wall: %s" % [rect])
+	var size := _drawn_box(cabinet).size
+	check(size.y >= maxf(TALLER_THAN_A_MAN, CABINET_WAS.y - 0.02), "§8к.10 the cabinet a man's height and more, no lower than it was: %.2f m (was %.2f)" % [size.y, CABINET_WAS.y])
+	check(size.x >= CABINET_WAS.x * WIDER, "§8к.10 the cabinet wider than it was: %.2f m (was %.2f)" % [size.x, CABINET_WAS.x])
+	var front_3d: Vector3 = arena.global_basis.inverse() * cabinet.global_basis.z
+	var front := Vector2(front_3d.x, front_3d.z).normalized()
+	check(front.dot(-middle.normalized()) > 0.0, "§8к.10 the cabinet facing into the room: its front %s at %s" % [front, middle])
+	var place: Node = _places().get(&"teacher")
+	check(place != null, "control: the teacher")
+	if place != null:
+		place_player(TRIO._ask(place, &"talk_from"))
+		await _snap()
+		var camera := tree.root.get_camera_3d()
+		check(camera != null, "control: the game's camera")
+		if camera != null:
+			var to_camera := _flat_local(camera.global_position) - middle
+			check(front.dot(to_camera.normalized()) >= FACING_CAMERA, "§8к.10 its shelves to the game's camera: %.0f degrees off it" % rad_to_deg(absf(front.angle_to(to_camera))))
+			var framed: Variant = _in_game_frame(camera, _world(middle) + Vector3.UP * size.y * 0.5)
+			check(framed is Vector2 and absf((framed as Vector2).x) <= 0.99 and absf((framed as Vector2).y) <= 0.99, "§8к.10 the cabinet in the game's frame with the hero by the teacher: at %s of its half-width and half-height" % [framed])
 	await finish()
 	return true
