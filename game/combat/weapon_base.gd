@@ -89,9 +89,9 @@ func owner_is_dead() -> bool:
 	return false
 
 
-## False when the owner is dead, stunned, in a flight it does not steer, or its
-## `control_enabled` is off (the run is over, a screen is open): the weapon then
-## starts nothing.
+## False when the owner is dead, stunned, in a flight it does not steer, calm
+## (Player.calm, the shelter: §8к.7, R-84) or its `control_enabled` is off (the
+## run is over, a screen is open): the weapon then starts nothing.
 func owner_in_control() -> bool:
 	if owner_is_dead():
 		return false
@@ -100,6 +100,9 @@ func owner_in_control() -> bool:
 	for state: StringName in [&"is_stunned", &"is_launching"]:
 		if aimer.has_method(state) and aimer.call(state):
 			return false
+	var calm: Variant = aimer.get(&"calm")
+	if calm is bool and calm:
+		return false
 	var control: Variant = aimer.get(&"control_enabled")
 	return control is not bool or control
 

@@ -5,8 +5,9 @@
 ## the teacher's hands over his desk and the engineer's off his bench; a talk
 ## turns them to the hero - the engineer all of him, the seated ones their
 ## spine, neck and head, their hips where they sit - and work() turns them back;
-## no red, teal or violet in their pictures. Placed at Basement.ALLIES in the
-## basement built as the game builds it.
+## no red, teal or violet in their pictures; no outline on them, each in the warm
+## pool of its own lamp (§8к.6). Placed at Basement.ALLIES in the basement built
+## as the game builds it.
 extends TestCase
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
@@ -16,8 +17,15 @@ const CLIPS := {
 	&"teacher": [5, 2], &"engineer": [5, 2], &"doctor": [5, 2],
 }
 
+const SOURCE := &"test_ally_figure"
+
 var _arena: Node3D
 var _drawn: Dictionary = {}
+
+
+func cleanup() -> void:
+	super.cleanup()
+	Tuning.remove_modifiers(SOURCE)
 
 
 func _art(who: StringName) -> bool:
@@ -343,4 +351,97 @@ func test_their_toon_is_warm_and_keyed_as_the_hero() -> bool:
 				check(float(toon.get_shader_parameter(&"band_mid")) > 0.45, "%s: its shadow side lighter than an enemy's" % who)
 				check_near(float(toon.get_shader_parameter(&"key_energy")), Tuning.f(ArtToon.KEY_ENERGY_KEY, ArtToon.KEY_ENERGY), "%s: the figures' key" % who)
 		check(toons > 0, "control: the %s's toon materials" % who)
+	return true
+
+
+## §8к.6 (task 16, in place of §8и.6's ochre one): no outline on the three - no
+## ink line round them (ArtToon's next pass), none on their inner edges (ink_rim),
+## nothing laid over them.
+func test_no_outline_on_them() -> bool:
+	var figures := await _setup_frames()
+	for who in WHO:
+		if not _art(who):
+			continue
+		var figure: AllyFigure = figures[who]
+		var surfaces := 0
+		for mesh in figure.body_meshes():
+			check(mesh.material_overlay == null, "%s: nothing laid over it" % who)
+			for surface in mesh.mesh.get_surface_count():
+				var material := mesh.get_active_material(surface)
+				surfaces += 1
+				check(material != null and material.next_pass == null, "%s: no ink line round it" % who)
+				var toon := material as ShaderMaterial
+				if toon != null and toon.shader == ArtToon.TOON_SHADER:
+					check_near(float(toon.get_shader_parameter(&"ink_rim")), 0.0, "%s: no ink on its inner edges" % who)
+		check(surfaces > 0, "control: the %s's materials" % who)
+	return true
+
+
+## §8к.6: each in the warm pool of its own lamp - incandescent (about 2700 K,
+## not the amber of the tech), its source seen (a bulb by the light), the floor
+## under it lit, the lamp its own (no other ally nearer to it), on or over its
+## thing (the teacher's: the desk's own lamp); the pool on the floor and the
+## things, the glow on the figures; light/ally_lamp sets their strength.
+func test_each_in_the_warm_pool_of_its_lamp() -> bool:
+	var figures := await _setup_frames()
+	var kinds := {&"teacher": AllyFigure.AllyLamp.DESK, &"engineer": AllyFigure.AllyLamp.CAGE, &"doctor": AllyFigure.AllyLamp.BULB}
+	var energies := {}
+	for who in WHO:
+		var figure: AllyFigure = figures[who]
+		var lamp := figure.lamp()
+		check(lamp != null, "%s: its lamp" % who)
+		if lamp == null:
+			continue
+		check_eq(lamp.get(&"kind"), kinds[who], "%s: its kind of lamp" % who)
+		var pool := lamp.get(&"pool") as Light3D
+		var glow := lamp.get(&"glow") as Light3D
+		var bulb := lamp.get(&"bulb") as MeshInstance3D
+		check(pool != null and glow != null and bulb != null, "%s: its pool, glow and bulb" % who)
+		if pool == null or glow == null or bulb == null:
+			continue
+		for light: Light3D in [pool, glow]:
+			var colour := light.light_color
+			check(light.light_energy > 0.0, "%s %s: on" % [who, light.name])
+			check(colour.r >= colour.g and colour.g >= colour.b and colour.g / colour.r >= 0.6 and colour.g / colour.r <= 0.8 and colour.b / colour.r >= 0.28 and colour.b / colour.r <= 0.58, "%s %s: about 2700 K: %s" % [who, light.name, colour])
+		energies[who] = [pool.light_energy, glow.light_energy]
+		var figures_layer := 1 << (CharacterVisual.CHARACTER_LAYER - 1)
+		check(pool.light_cull_mask & figures_layer == 0 and pool.light_cull_mask & 1 != 0, "%s: the pool on the floor and the things" % who)
+		check_eq(glow.light_cull_mask, figures_layer, "%s: the glow on the figures" % who)
+		check(bulb.is_visible_in_tree() and bulb.global_position.distance_to(pool.global_position) < 0.15, "%s: the bulb seen by its light" % who)
+		# The floor under it: in the omni's reach, or in the spot's reach and cone.
+		var under := figure.global_position
+		var lit := under.distance_to(pool.global_position)
+		if pool is SpotLight3D:
+			var spot := pool as SpotLight3D
+			var off_axis := rad_to_deg((-spot.global_basis.z).angle_to(under - spot.global_position))
+			check(lit < spot.spot_range and off_axis < spot.spot_angle, "%s: the floor under it in the spot: %.2f m, %.0f deg" % [who, lit, off_axis])
+		else:
+			check(lit < (pool as OmniLight3D).omni_range, "%s: the floor under it in reach: %.2f m" % [who, lit])
+		check(under.distance_to(glow.global_position) < (glow as OmniLight3D).omni_range, "%s: in its glow" % who)
+		for other in WHO:
+			if other != who:
+				check((figures[other] as AllyFigure).global_position.distance_to(lamp.global_position) > figure.global_position.distance_to(lamp.global_position), "%s's lamp: the %s not nearer to it" % [who, other])
+		# On or over its thing.
+		var thing := figure.lamp_surface()
+		check(thing != null and String(thing.name) == figure.lamp_item, "%s: its lamp's thing %s" % [who, figure.lamp_item])
+		if thing != null:
+			var box := AABB()
+			var first := true
+			for node in thing.find_children("*", "MeshInstance3D", true, false):
+				var mesh := node as MeshInstance3D
+				box = mesh.global_transform * mesh.get_aabb() if first else box.merge(mesh.global_transform * mesh.get_aabb())
+				first = false
+			var at := lamp.global_position
+			check(at.x > box.position.x and at.x < box.end.x and at.z > box.position.z and at.z < box.end.z, "%s: over its %s: %s in %s" % [who, thing.name, at, box])
+			if who == &"teacher":
+				check(at.y > box.position.y + 0.85 and at.y < box.end.y, "the desk's own lamp: its bulb under the shade, %.2f m" % at.y)
+			else:
+				check(at.y > box.end.y + 0.5, "%s: hanging over it, %.2f m" % [who, at.y])
+	# The knob: half as strong.
+	Tuning.add_modifier(SOURCE, AllyFigure.AllyLamp.KEY, Tuning.Op.MUL, 0.5)
+	for who in WHO:
+		var lamp := (figures[who] as AllyFigure).lamp()
+		if lamp != null and energies.has(who):
+			check_near((lamp.get(&"pool") as Light3D).light_energy, float(energies[who][0]) * 0.5, "%s: light/ally_lamp 0.5 halves its pool" % who)
+			check_near((lamp.get(&"glow") as Light3D).light_energy, float(energies[who][1]) * 0.5, "%s: and its glow" % who)
 	return true

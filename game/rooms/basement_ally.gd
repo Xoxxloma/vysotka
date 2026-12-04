@@ -3,11 +3,11 @@
 ## (Basement.ALLIES). In it the ally's figure (the child "Look": an AllyFigure,
 ## res://allies/<who>.tscn - at work, it turns to the hero in a talk; a grey
 ## capsule stands in while there is none), over it the hint «E — поговорить»
-## while it is the nearest within reach, round its body a thin ochre outline
-## while the hero can talk to it (§8и.6: the sign of our own; from afar none),
-## and what it sells on the talk's panel (§8и.5: the engineer the module, the
-## doctor the health, the teacher nothing). BasementTalk decides who is in reach
-## and who talks; this node shows it and tells the figure.
+## while it is the nearest within reach, and what it sells on the talk's panel
+## (§8и.5: the engineer the module, the doctor the health, the teacher nothing).
+## No outline round it (§8к.6, in place of §8и.6's ochre one: every colour of an
+## outline is taken; its lamp shows it, AllyFigure). BasementTalk decides who is
+## in reach and who talks; this node shows it and tells the figure.
 class_name BasementAlly
 extends Node3D
 
@@ -24,11 +24,8 @@ const TITLES: Dictionary[StringName, String] = {
 ## The figure of each, game-developer's (its root an AllyFigure: work(),
 ## talk(hero), is_talking(), body_meshes()).
 const FIGURE_PATH := "res://allies/%s.tscn"
-## §8и.6: the warm ochre of our own, its line round the body - ArtToon's ink
-## (toon_ink.gdshader, the inverted hull), wider than the dark ink of every
-## character so it shows round it.
+## The warm ochre of our own (art bible): the hint's letters.
 const OCHRE := Palette.ALLY
-const OUTLINE_WIDTH_PX := 3.5
 const HINT_HEIGHT := 2.2
 const HINT_FONT := 40
 ## The stand-in while the figure is not there: a capsule of a dull grey.
@@ -43,8 +40,7 @@ var figure: Node3D
 ## Where the reach of a talk is measured from, in the parent's space (on the floor).
 var talk_point: Vector3 = Vector3.ZERO
 var _hint: Label3D
-var _outline: ShaderMaterial
-var _outlined: bool = false
+var _reachable: bool = false
 var _talking: bool = false
 var _offer: String = ""
 var _offer_open: bool = false
@@ -67,10 +63,6 @@ func _ready() -> void:
 	figure = _make_figure()
 	figure.name = "Look"
 	add_child(figure)
-	_outline = ShaderMaterial.new()
-	_outline.shader = ArtToon.INK_SHADER
-	_outline.set_shader_parameter(&"ink_color", OCHRE)
-	_outline.set_shader_parameter(&"width_px", OUTLINE_WIDTH_PX)
 	_hint = Label3D.new()
 	_hint.name = "Hint"
 	_hint.text = BasementTalk.TALK_HINT
@@ -164,26 +156,16 @@ func hint_text() -> String:
 	return _hint.text if _hint != null else ""
 
 
-## §8и.6: the ochre outline round its body while the hero can talk to it.
+## The hero can talk to it now (BasementTalk): nothing more is drawn on it (§8к.6).
 func set_reachable(on: bool) -> void:
-	if on == _outlined:
-		return
-	_outlined = on
-	for mesh in body_meshes():
-		mesh.material_overlay = _outline if on else null
+	_reachable = on
 
 
-func is_outlined() -> bool:
-	return _outlined
+func is_reachable() -> bool:
+	return _reachable
 
 
-## The outline's material (QA reads its colour).
-func outline_material() -> ShaderMaterial:
-	return _outline
-
-
-## The meshes of its body the outline goes round: the figure's (not its seat),
-## or the stand-in's.
+## The meshes of its body: the figure's (not its seat), or the stand-in's.
 func body_meshes() -> Array[MeshInstance3D]:
 	var out: Array[MeshInstance3D] = []
 	if figure == null or not is_instance_valid(figure):

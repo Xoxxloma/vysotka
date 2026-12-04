@@ -1,7 +1,7 @@
 ## The basement in the run (rules §8з.3, §8и, task 15): with `run/basement` 1 a
 ## run of the tier begins in it - no fight, no enemy, its door open to the
-## tier's first room, the three at their work; near one its hint and ochre
-## outline, E a talk (§8и.3, R-83: the hero stands till he moves, Esc or 2.5 m
+## tier's first room, the three at their work; near one its hint (no outline,
+## §8к.6), E a talk (§8и.3, R-83: the hero stands till he moves, Esc or 2.5 m
 ## away ends it, at the teacher E too); the purchases before the climb (§8в.16в:
 ## the same knobs, two a run) in a talk - E at the doctor the health, the talk
 ## goes on; at the engineer the module, its install screen ends the talk, then
@@ -96,6 +96,11 @@ func _go_to(ally: BasementAlly, away: float = 0.3) -> void:
 	await physics_frames(2)
 
 
+## §8к.6: how many of `ally`'s body meshes wear something over them (an outline).
+func _overlays(ally: BasementAlly) -> int:
+	return ally.body_meshes().filter(func(mesh: MeshInstance3D) -> bool: return mesh.material_overlay != null).size()
+
+
 ## One press of `action`: seen by the game on the second tick, then let go.
 func _tap(action: StringName) -> void:
 	Input.action_press(action)
@@ -143,8 +148,8 @@ func test_out_by_its_door_the_first_room() -> bool:
 	return true
 
 
-## §8и.3: near one of them its hint and its ochre outline, from afar neither;
-## E - the talk: it turns to the hero, the hero stands; Esc ends it.
+## §8и.3: near one of them its hint, from afar none; no outline on it near or
+## far (§8к.6); E - the talk: it turns to the hero, the hero stands; Esc ends it.
 func test_near_one_the_hint_and_e_talks() -> bool:
 	await _build(150)
 	var teacher := _ally(BasementAlly.TEACHER)
@@ -155,18 +160,18 @@ func test_near_one_the_hint_and_e_talks() -> bool:
 	var changes: Array = []
 	_director.talk_changed.connect(func(ally: BasementAlly) -> void: changes.append(ally))
 	await _go_to(teacher, BasementTalk.REACH + 1.0)
-	check(not teacher.is_hint_visible() and not teacher.is_outlined(), "from afar no hint, no outline")
+	check(not teacher.is_hint_visible() and not teacher.is_reachable(), "from afar no hint")
+	check(_overlays(teacher) == 0, "§8к.6 no outline from afar")
 	await _go_to(teacher, BasementTalk.REACH - 0.2)
 	check(teacher.is_hint_visible() and teacher.hint_text() == BasementTalk.TALK_HINT, "near it «E — поговорить»")
-	check(teacher.is_outlined(), "§8и.6 and its ochre outline")
-	check_eq(teacher.outline_material().get_shader_parameter(&"ink_color"), Palette.ALLY, "the ochre of our own")
+	check(teacher.is_reachable() and _overlays(teacher) == 0, "§8к.6 in reach, and still no outline")
 	for other in _director.get_allies():
 		if other != teacher:
-			check(not other.is_hint_visible() and not other.is_outlined(), "%s far: nothing" % other.who)
+			check(not other.is_hint_visible() and not other.is_reachable(), "%s far: nothing" % other.who)
 	await _tap(&"interact")
 	check(teacher.is_talking() and _director.talking_ally() == teacher, "E: the talk")
 	check_eq(changes, [teacher], "talk_changed(the teacher)")
-	check(not teacher.is_hint_visible() and teacher.is_outlined(), "in it no hint, the outline stays")
+	check(not teacher.is_hint_visible() and _overlays(teacher) == 0, "in it no hint, no outline")
 	check(not _player.control_enabled, "§8и.3 the hero stands")
 	check_eq(teacher.offer_text(), "", "§8и.5 the teacher sells nothing")
 	await _tap(&"pause")

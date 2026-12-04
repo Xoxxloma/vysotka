@@ -49,6 +49,11 @@ const HERO_SPOT_STRENGTH := 0.85
 const HERO_SPOT_GLOW := 1.4
 
 var _xray: Array[MeshInstance3D] = []
+## §8к.7: calm (the shelter) as he was last told (Player.calm); his fight's walk,
+## stance and walk speed kept while he is calm; the calm walk's own speed.
+var _calm: bool = false
+var _fight_moves: Array = []
+var _calm_walk_speed: float = 0.0
 
 const PUNCH := "Punch_Combo_1"
 ## Seconds of Punch_Combo_1 for each punch of the series: from x to y. The blow
@@ -88,6 +93,7 @@ const MIXAMO_FILES: Dictionary[StringName, String] = {
 	&"idle": "idle_boxing.fbx", &"hurt_small": "hurt_small.fbx", &"hurt_large": "hurt_large.fbx",
 	&"death_knee": "death_knee.fbx", &"death_flyback": "death_flyback.fbx",
 	&"grab_fall": "death_flyback.fbx",
+	&"walk_calm": "walk_calm.fbx", &"idle_calm": "idle_breathing.fbx",
 }
 ## Rules §8г.22 (task 12): the moves that are no blows - the stance standing
 ## (round), a light hurt as a layer over the body (the legs run on), a heavy one
@@ -104,7 +110,19 @@ const DEATH_FLYBACK := &"death_flyback"
 const FLY_MARGIN := 0.4
 const FLY_RAY_Y := 0.5
 const BLOWS: Array[StringName] = [&"jab", &"cross", &"hook", &"strike", &"strike_uppercut", &"dash_strike"]
+## Rules §8к.7 (task 16): calm in the shelter (Player.calm) he walks and stands
+## on these (the lead's picks: walk_calm «Male Standard Walk», in place - the
+## game moves him; idle_breathing «Breathing Idle»), no fight stance; his walk's
+## speed the knob hero/shelter_speed, the clip played at it over the speed its
+## planted foot goes back at (_stance_speed): the feet do not slide.
+const WALK_CALM := &"walk_calm"
+const IDLE_CALM := &"idle_calm"
+## The calm walk read at this many moments a round; a foot this low (m, his
+## size) over its lowest stands on the floor.
+const STANCE_SAMPLES := 60
+const FOOT_LOW := 0.03
 const HIPS_OF: Dictionary[StringName, int] = {
+	&"walk_calm": MixamoClip.HIPS_HEIGHT, &"idle_calm": MixamoClip.HIPS_HEIGHT,
 	&"idle": MixamoClip.HIPS_HEIGHT, &"hurt_large": MixamoClip.HIPS_HEIGHT,
 	&"death_knee": MixamoClip.HIPS_ALL, &"death_flyback": MixamoClip.HIPS_ALL,
 	# Thrown back in the brute's hands and down: the flight's fall without its
@@ -220,6 +238,8 @@ func _ready() -> void:
 
 func _drive(delta: float) -> void:
 	var player := host as Player
+	if player != null and player.calm != _calm:
+		_set_calm(player.calm)
 	_since_hurt += delta
 	if _whole_body and current_action() != _clip_name(HURT_LARGE) and current_action() != _clip_name(GRAB_FALL):
 		_whole_body = false
@@ -479,6 +499,12 @@ func _load_mixamo() -> void:
 			_retargeted[move] = [clip, hit]
 		var made: Array = _retargeted[move]
 		add_move_clip(move, made[0], made[1])
+	# Rules §8к.7: his calm walk and stance, round; the walk's own speed.
+	for calm_move: StringName in [WALK_CALM, IDLE_CALM]:
+		if animation_player.has_animation(_clip_name(calm_move)):
+			animation_player.get_animation(_clip_name(calm_move)).loop_mode = Animation.LOOP_LINEAR
+	if animation_player.has_animation(_clip_name(WALK_CALM)):
+		_calm_walk_speed = _stance_speed(animation_player.get_animation(_clip_name(WALK_CALM)))
 	# Rules §8г.22: standing, his boxing stance, round.
 	if animation_player.has_animation(_clip_name(IDLE)):
 		animation_player.get_animation(_clip_name(IDLE)).loop_mode = Animation.LOOP_LINEAR
@@ -657,6 +683,84 @@ func _on_health_changed(hp: float, _max_hp: float) -> void:
 	_whole_body = false
 	_show_arrow(true)
 	_end_action()
+
+
+## Rules §8к.7 (the shelter, Player.calm): no teal spot under him and no aim
+## arrow on the floor (no fight to aim in), his calm walk and stance; back as
+## they were in a fight room.
+func _set_calm(on: bool) -> void:
+	_calm = on
+	if spot != null:
+		spot.visible = not on
+	_show_arrow(not on)
+	if not has_model():
+		return
+	if on:
+		_fight_moves = [walk_animation, idle_animation, natural_walk_speed]
+		if animation_player.has_animation(_clip_name(WALK_CALM)) and _calm_walk_speed > 0.0:
+			walk_animation = _clip_name(WALK_CALM)
+			natural_walk_speed = _calm_walk_speed
+		if animation_player.has_animation(_clip_name(IDLE_CALM)):
+			idle_animation = _clip_name(IDLE_CALM)
+	elif _fight_moves.size() == 3:
+		walk_animation = _fight_moves[0]
+		idle_animation = _fight_moves[1]
+		natural_walk_speed = _fight_moves[2]
+		_fight_moves = []
+	if current_action().is_empty():
+		_apply_movement(true)
+
+
+## The clip he walks on now and the one he stands on (§8к.7: calm, his calm ones).
+func walk_clip() -> String:
+	return walk_animation
+
+
+func stance_clip() -> String:
+	return idle_animation
+
+
+## The speed (m/s, his size) the planted foot of in-place walk `clip` goes back
+## at: the speed the game must move him at for his feet to stand on the floor.
+## The feet low (within FOOT_LOW of their lowest) are the planted ones; 0 when
+## none is found.
+func _stance_speed(clip: Animation) -> float:
+	var feet: Array[int] = []
+	for side in ["Left", "Right"]:
+		var bone := skeleton.find_bone(MixamoClip.BONE_PREFIX + side + "Foot")
+		if bone >= 0:
+			feet.append(bone)
+	if feet.is_empty() or clip.length <= 0.0:
+		return 0.0
+	var to_look := model.transform * ArtModel.to_root(skeleton, model)
+	var step := clip.length / STANCE_SAMPLES
+	# Plain arrays: a packed one in an Array is a value, append() would go to a copy.
+	var tracks: Array[Array] = []
+	for foot in feet:
+		tracks.append([])
+	for sample in STANCE_SAMPLES + 1:
+		var pose := MixamoClip.pose_at(clip, skeleton, minf(sample * step, clip.length))
+		for index in feet.size():
+			tracks[index].append(to_look * (pose[feet[index]] as Transform3D).origin)
+	var total := 0.0
+	var count := 0
+	for track: Array in tracks:
+		var lowest := INF
+		for at: Vector3 in track:
+			lowest = minf(lowest, at.y)
+		for index in track.size() - 1:
+			var here: Vector3 = track[index]
+			var next: Vector3 = track[index + 1]
+			if here.y > lowest + FOOT_LOW or next.y > lowest + FOOT_LOW:
+				continue
+			var way := next - here
+			total += Vector2(way.x, way.z).length() / step
+			count += 1
+	return total / count if count > 0 else 0.0
+
+
+func is_calm() -> bool:
+	return _calm
 
 
 func _show_arrow(shown: bool) -> void:

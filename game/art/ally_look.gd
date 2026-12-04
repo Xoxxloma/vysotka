@@ -1,8 +1,8 @@
 ## The look of one of the three in the basement (rules §8и, D-052; docs/story.md):
 ## the teacher, the engineer, the doctor. The model of game/art/characters/<who>
 ## on CharacterVisual (its height, the toon, the characters' layer), with no spot
-## under its feet: an ally wears no signal (§8и.6: its ochre outline, near only,
-## is the basement's to put on).
+## under its feet and no outline: an ally wears no signal (§8к.6: every colour of
+## an outline is taken, its own is its warm clothes and its lamp, AllyFigure).
 ##
 ## At work it plays its work clips (Mixamo, MixamoClip): each ROUNDS_MIN to
 ## ROUNDS_MAX rounds, the next one at random and never the same twice running,
@@ -61,6 +61,9 @@ const WARM_TOON: Dictionary[StringName, Variant] = {
 	&"band_high": 0.5,
 	&"band_soft": 0.12,
 	&"key_color": Color(1.0, 0.95, 0.88),
+	# §8к.6: no dark line round the body or along its inner edges (ArtToon's INK);
+	# the strokes of the paint (seams, creases) stay - they are no outline.
+	&"ink_rim": 0.0,
 }
 
 ## Its work and talk clips: the Mixamo files (res:// paths).
@@ -146,7 +149,7 @@ func _take_model(scene: Node3D) -> void:
 
 
 ## WARM_TOON on the toon materials of `root`'s meshes (an ally's own: no other
-## character wears its model's materials). Returns how many.
+## character wears its model's materials), their ink line taken off. Returns how many.
 static func warm(root: Node3D) -> int:
 	var count := 0
 	for node in root.find_children("*", "MeshInstance3D", true, false):
@@ -161,6 +164,8 @@ static func warm(root: Node3D) -> int:
 				continue
 			for key: StringName in WARM_TOON:
 				toon.set_shader_parameter(key, WARM_TOON[key])
+			# §8к.6: and no ink line round it (toon_ink.gdshader, ArtToon's next pass).
+			toon.next_pass = null
 			count += 1
 	return count
 

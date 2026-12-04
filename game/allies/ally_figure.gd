@@ -14,8 +14,16 @@
 ## crate), scaled so that its top is where the figure sits (AllyLook.seat_top: a
 ## seat as high as its legs, or the seated clips', which the seat is fitted to).
 ## A body as wide as it stands in the hero's way (Layers.WORLD).
+##
+## §8к.6 (task 16): no outline; each one in the warm pool of its own lamp
+## (ally_lamp.gd) - the teacher's desk's own office lamp, the engineer's work
+## lamp over his bench, the doctor's over the car's seats - put by its place,
+## not by numbers of the room: its bulb where lamp_offset says in this node's
+## space (the room's places move each one with its furniture as one).
 class_name AllyFigure
 extends Node3D
+
+const AllyLamp := preload("res://allies/ally_lamp.gd")
 
 signal clip_changed(clip: String)
 
@@ -62,10 +70,19 @@ const LID_INSET := 0.03
 @export var work_prop_offset: Vector3 = Vector3.ZERO
 @export var work_prop_height: float = 0.4
 @export var work_prop_yaw: float = 0.0
+## §8к.6: its lamp - its kind (AllyLamp.DESK: the desk's own lamp, a bulb under
+## its shade; CAGE, BULB: hanging; empty: none), the thing it is on or hangs
+## over (the room's KitItem of that name nearest to the bulb), its bulb's place
+## and the point a spot's light goes to (this node's space; none: down).
+@export var lamp_kind: StringName = &""
+@export var lamp_item: String = ""
+@export var lamp_offset: Vector3 = Vector3.ZERO
+@export var lamp_aim: Vector3 = Vector3.ZERO
 
 var look: AllyLook
 var _turn: Node3D
 var _seat: Node3D
+var _lamp: AllyLamp
 var _hero: Node3D
 var _talking: bool = false
 
@@ -93,6 +110,8 @@ func _ready() -> void:
 		_seat = _build_seat()
 	if not work_prop.is_empty():
 		_add_work_prop()
+	if not lamp_kind.is_empty():
+		_add_lamp()
 	_add_body()
 	work()
 
@@ -129,7 +148,7 @@ func is_talking() -> bool:
 	return _talking
 
 
-## The meshes of its body (not its seat): the ones an outline goes on.
+## The meshes of its body (not its seat, not its lamp; no outline on them, §8к.6).
 func body_meshes() -> Array[MeshInstance3D]:
 	return look.body_meshes() if look != null else ([] as Array[MeshInstance3D])
 
@@ -163,7 +182,25 @@ func seat_top() -> float:
 
 ## The desk or the bench it works at: the room's KitItem `surface_item` nearest to it.
 func work_surface() -> Node3D:
-	if surface_item.is_empty():
+	return _item_near(surface_item, global_position)
+
+
+## §8к.6: its lamp (the node "Lamp", ally_lamp.gd: its lights "Pool" and "Glow",
+## its "Bulb"); null without one.
+func lamp() -> Node3D:
+	return _lamp
+
+
+## The thing its lamp stands on or hangs over: the room's KitItem `lamp_item`
+## nearest to the bulb.
+func lamp_surface() -> Node3D:
+	return _item_near(lamp_item, _lamp.global_position) if _lamp != null else null
+
+
+## The room's node named `item_name` nearest to `at` (world): the place's thing
+## (the figure stands in the room or in a place node in it); null for none.
+func _item_near(item_name: String, at: Vector3) -> Node3D:
+	if item_name.is_empty() or not is_inside_tree():
 		return null
 	var room: Node = get_parent()
 	while room != null and not room.has_method(&"get_doors"):
@@ -173,9 +210,9 @@ func work_surface() -> Node3D:
 	if room == null:
 		return null
 	var best: Node3D = null
-	for node in room.find_children(surface_item, "", true, false):
+	for node in room.find_children(item_name, "", true, false):
 		var item := node as Node3D
-		if item != null and (best == null or item.global_position.distance_to(global_position) < best.global_position.distance_to(global_position)):
+		if item != null and (best == null or item.global_position.distance_to(at) < best.global_position.distance_to(at)):
 			best = item
 	return best
 
@@ -232,6 +269,17 @@ func _add_work_prop() -> void:
 	var shift := Basis(Vector3.UP, prop.rotation.y) * Vector3(-box.get_center().x, 0.0, -box.get_center().z) * scale
 	prop.position = work_prop_offset + Vector3(shift.x, -box.position.y * scale, shift.z)
 	add_child(prop)
+
+
+## §8к.6: its lamp where lamp_offset says, a spot's light to lamp_aim.
+func _add_lamp() -> void:
+	_lamp = AllyLamp.new()
+	_lamp.name = "Lamp"
+	_lamp.kind = lamp_kind
+	_lamp.position = lamp_offset
+	add_child(_lamp)
+	if lamp_aim != Vector3.ZERO:
+		_lamp.aim(to_global(lamp_aim))
 
 
 func _add_body() -> void:

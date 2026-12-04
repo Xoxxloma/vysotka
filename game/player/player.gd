@@ -58,6 +58,12 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"player/damage_taken_scale": 1.0,
 	## The fall over an edge (rules §2.13, D-040): its damage, past every guard.
 	&"hero/fall_damage": 25.0,
+	## Rules §8к.7 (task 16): his calm walk in the shelter (Player.calm) at the
+	## speed his calm clip's planted foot goes back at (HeroLook._stance_speed:
+	## walk_calm on him 0.871 m/s, played at its own pace; the spares walk_unarmed
+	## 0.854, walk_sad 0.791). Another value plays the clip faster or slower to it:
+	## his feet stand on the floor either way.
+	&"hero/shelter_speed": 0.87,
 }
 ## The tag of the fall's hit.
 const FALL_TAG := &"fall"
@@ -94,6 +100,11 @@ const LAYER_RETRIES := 3
 
 ## False stops movement, dash and aim input (death, cutscenes). A dash in progress finishes.
 var control_enabled: bool = true
+## Rules §8к.7 (R-84, task 16): in the shelter he is calm - no fight: no dash, no
+## blow, no grab, no strike (WeaponBase.owner_in_control()); the drum's keys are
+## off out of a fight already (RunDirector). He walks, E and Esc work. His look
+## shows no spot under him and no aim arrow (HeroLook). RunDirector sets it.
+var calm: bool = false
 ## Multiplier of the walking speed (the Grab sets it while an enemy is held).
 var speed_scale: float = 1.0
 
@@ -605,7 +616,9 @@ func _walk_step(input_direction: Vector3, delta: float) -> void:
 		rate = _tuned(&"player/accel")
 	# The windup of the strong strike roots him (rules §8в.1).
 	var scale := 0.0 if _striking() else maxf(speed_scale, 0.0)
-	velocity = velocity.move_toward(input_direction * _tuned(&"player/speed") * scale, rate * delta)
+	# Calm in the shelter (§8к.7) he walks at his calm walk's speed.
+	var walk := _tuned(&"hero/shelter_speed") if calm else _tuned(&"player/speed")
+	velocity = velocity.move_toward(input_direction * walk * scale, rate * delta)
 	velocity.y = 0.0
 	move_and_slide()
 
@@ -639,7 +652,7 @@ func _tick_dash_charges(delta: float) -> void:
 
 
 func _can_start_dash() -> bool:
-	if not _in_control() or _dash_charges <= 0 or _finisher_locked() or is_open():
+	if not _in_control() or calm or _dash_charges <= 0 or _finisher_locked() or is_open():
 		return false
 	return _clock - _dash_pressed_at <= _tuned(&"player/dash_buffer")
 
@@ -696,11 +709,11 @@ func _end_dash() -> void:
 
 ## Starts a dash along `direction` (flat) now, as a press with that walk would
 ## (the soak bot, the dash's autotest). False when no dash can start: no charge,
-## no control, in a dash, a flight or the pause after a finisher.
+## no control, calm (§8к.7), in a dash, a flight or the pause after a finisher.
 func dash_toward(direction: Vector3) -> bool:
 	if _dashing or _launching or _held_by != null or health.is_dead():
 		return false
-	if not _in_control() or _dash_charges <= 0 or _finisher_locked() or is_open():
+	if not _in_control() or calm or _dash_charges <= 0 or _finisher_locked() or is_open():
 		return false
 	_start_dash(_flat(direction))
 	return _dashing
