@@ -3,9 +3,9 @@
 ## or holes; about 14 x 10 m (§8к.3); its one door in the north wall, the blast
 ## door (§8к.5); every corner somebody's place and the middle not empty - the
 ## engineer north-west, the half car against the north wall with the doctor's
-## seat brought out before it, the teacher south-east with his cabinet on the
-## right wall, everyday life south-west, the stores along the walls; the power
-## cables from the car to the bench, the cabinet and the heater; the screens of
+## seat brought out before it, the teacher south-east with his big bookcase by
+## his desk on the right wall (§8к.10), everyday life south-west, the stores
+## along the walls; the power cables from the car to the bench, the cabinet and the heater; the screens of
 ## the plan on the teacher's desk (§8к.4); the new models in their places, no gas
 ## cylinder; its light calm - a cold lamp on the right wall, no warm one of the
 ## car's, no green or red - and none of the house's order; the hero walks from his spawn to
@@ -94,6 +94,34 @@ func test_every_corner_somebodys() -> bool:
 		check(to_wall < 0.3, "%s along a wall: %.2f m" % [kit, to_wall])
 	# The door in the north wall right of the car, clear of it.
 	check(layout.doors[0].x - Door.WIDTH * 0.5 > car.end.x, "the door right of the car")
+	return true
+
+
+## §8к.10 (the author, 5 December): the teacher's cabinet a big bookcase by his
+## desk, not behind him - its kit flush with the desk's east side at the right
+## wall, the bookcase in it beside the desk (south of the board's line), taller
+## than a man and wider than the old 1.28 m, turned to the room; the board right
+## behind him; the cable from the car's cut at its back.
+func test_the_bookcase_by_the_desk() -> bool:
+	var layout := _layout()
+	var desk := _kit_at(layout, "basement_desk")
+	var cabinet := _kit_at(layout, "basement_cabinet")
+	var board := _kit_at(layout, "basement_board")
+	check(absf(cabinet.position.x - desk.end.x) <= 0.05 and cabinet.end.x >= layout.size.x * 0.5 - 0.05, "§8к.10 the bookcase's kit between the desk and the right wall: %s, the desk %s" % [cabinet, desk])
+	check(cabinet.position.y <= board.end.y + 0.05 and cabinet.end.y >= desk.end.y, "§8к.10 from the board's line past the desk's front: %s" % cabinet)
+	var made := Kit.make("basement_cabinet", 0)
+	var bookcase: KitItem = null
+	for node in made.find_children("*", "Node3D", true, false):
+		if node is KitItem and (node as KitItem).prop == "teacher_cabinet":
+			bookcase = node
+	check(bookcase != null, "§8к.10 the bookcase (teacher_cabinet) in its kit")
+	if bookcase != null:
+		check(bookcase.size.y >= 2.3 and bookcase.size.x >= 1.41, "§8к.10 a big bookcase: %s" % bookcase.size)
+		var at := cabinet.get_center() + Vector2(bookcase.position.x, bookcase.position.z)
+		check(at.y >= desk.position.y and at.y <= desk.end.y, "§8к.10 beside the desk, not behind him: %s, the desk %s" % [at, desk])
+		var front := Vector2(sin(deg_to_rad(bookcase.rotation_degrees.y)), cos(deg_to_rad(bookcase.rotation_degrees.y)))
+		check(front.x < -0.5 and front.y > 0.2, "§8к.10 its face to the room and the camera (west-south-west): %s" % front)
+	made.free()
 	return true
 
 

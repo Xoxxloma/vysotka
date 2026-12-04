@@ -15,11 +15,15 @@
 ##   before it brought out to the middle, the medical monitor and the rack of
 ##   autoinjectors by them;
 ## - the teacher's corner, south-east: his desk with the screens of the plan
-##   (PLAN_SCREENS), the board behind him, both by the right wall, his cabinet on
-##   it north of them, turned 25 degrees from the wall to the camera (its
-##   shelves of books and drives seen, the author), his side table of files
-##   west of the desk closing his nook (basement_files), his archive north of
-##   the cabinet (basement_archive), a pile of sacks in the corner;
+##   (PLAN_SCREENS), the board right behind him; §8к.10 (the author, 5 December:
+##   «шкаф должен стоять около его стола а не сзади», «побольше (книжный)»): his
+##   cabinet a big bookcase (teacher_cabinet 2.4 m high, 1.46 wide) at the right
+##   wall right by the desk's east side, turned 25 degrees from the wall to the
+##   room and the camera (its shelves of books and drives seen), his boxes of
+##   books behind it; his side table of files by the desk's west side
+##   (basement_files); his archive along the right wall from the crates by the
+##   door to the board and the bookcase (basement_archive), where the cabinet
+##   stood; a pile of sacks in the corner;
 ## - everyday life's corner, south-west: two cots, the radio with its dish; its
 ##   hearth brought out south of the middle (the lead: the middle not empty) -
 ##   the heater made of a server on a rug, stools, the kettle on a crate;
@@ -29,8 +33,8 @@
 ##   and sacks in a pack by the north wall;
 ## - the crew's table south of the hearth to the south wall (basement_table);
 ## - the power cables from the car's batteries over the floor to the bench and
-##   the heater, and out of its cut to the teacher's cabinet - they tie the
-##   middle to the corners;
+##   the heater, and out of its cut to the teacher's bookcase (past the board's
+##   end to its back) - they tie the middle to the corners;
 ## - the door in the north wall, right of the car: the blast door (door_blast,
 ##   RoomLayout.EXIT_BLAST).
 ## Rules §8к.9 (the author): every zone a dense assembly of §8д.1 - its things
@@ -53,15 +57,21 @@ const DOOR := Vector2(3.8, -5.0)
 ## (game-developer's fits of a seat, a desk's top and a bench hold).
 const BENCH := Vector2(-6.35, -2.9)
 const SEAT := Vector2(-0.6, -0.95)
-const DESK := Vector2(6.0, 2.0)
+## §8к.10: the desk 1.2 m off the right wall (it stood 0.3 m off it), the bookcase
+## between it and the wall; its group's west end (the board's, the table's) kept east of
+## x 4.05 for the way 1.6 m wide past the doctor's trolley to the door (QA's 8k.9).
+const DESK := Vector2(5.1, 2.0)
 const CAR := Vector2(-1.2, -3.25)
 ## The hearth, everyday life's out in the middle (its kit's centre): the heater,
 ## the cables' end, the glow of its coils on its front, its rug before it.
 const HEATER := Vector2(-1.4, 2.5)
-## §8к.9: the teacher's archive on the east wall between his cabinet and the
-## crates by the door (its kit's centre), the top of its stack of boxes.
-const ARCHIVE := Vector2(6.6, -2.725)
+## §8к.9, §8к.10: the teacher's archive on the east wall from the crates by the
+## door to his board and bookcase (its kit's centre), the top of its stacks of boxes.
+const ARCHIVE := Vector2(6.6, -1.425)
 const ARCHIVE_TABLE := 0.8
+## §8к.10: the kit of the bookcase by the desk (its centre): the bookcase in its
+## south part beside the desk, its boxes of books behind it up to the board's line.
+const BOOKCASE := Vector2(6.4, 1.725)
 ## The height of the desk's top (teacher_desk at the kit's 1.3 m) and of a screen on it.
 const DESK_TOP := 0.8
 ## Its kits (game/rooms/kits): [name, centre, yaw (degrees, the kit's front from +Z)].
@@ -71,10 +81,10 @@ const KITS: Array = [
 	["basement_trolley", Vector2(1.6, -1.05), 0.0],
 	["basement_bench", BENCH, 90.0],
 	["basement_generator", Vector2(-5.15, -4.525), 0.0],
-	["basement_cabinet", Vector2(6.45, -1.2), 0.0],
-	["basement_board", DESK + Vector2(-0.3, -1.85), 0.0],
+	["basement_cabinet", BOOKCASE, 0.0],
+	["basement_board", DESK + Vector2(0.0, -1.6), 0.0],
 	["basement_desk", DESK, 180.0],
-	["basement_files", DESK + Vector2(-1.2, -0.45), 0.0],
+	["basement_files", DESK + Vector2(-1.1, -0.125), 0.0],
 	["basement_archive", ARCHIVE, 0.0],
 	["basement_pile", Vector2(6.8, 4.8), 0.0],
 	["basement_crates", Vector2(6.2, -4.25), 0.0],
@@ -109,7 +119,7 @@ const ALLIES: Array = [
 const PLAN_SCREENS: Array = [
 	[DESK + Vector2(-0.48, 0.42), 18.0, 1, DESK_TOP],
 	[DESK + Vector2(0.56, -0.08), -24.0, 2, DESK_TOP],
-	[ARCHIVE + Vector2(0.05, -0.42), -60.0, 3, ARCHIVE_TABLE],
+	[ARCHIVE + Vector2(0.05, -1.72), -60.0, 3, ARCHIVE_TABLE],
 ]
 const PLAN_SCREEN_HEIGHT := 0.55
 ## The lamp of the room: cold in its cage on the right wall over the teacher's
@@ -119,10 +129,11 @@ const PLAN_SCREEN_HEIGHT := 0.55
 const LAMP_CAGE := Vector2(6.9, -2.6)
 ## The power cables (§8к.3): from the car's batteries (its bay, the north-west
 ## end) to the bench and the heater, and through the car out of its cut to the
-## teacher's cabinet.
+## teacher's bookcase (§8к.10: past the board's east end, between it and the
+## archive, to the bookcase's back).
 const CABLES: Array = [
 	[Vector2(-2.55, -4.1), Vector2(-3.6, -3.65), Vector2(-4.8, -3.55), Vector2(-5.6, -3.5)],
-	[Vector2(0.35, -2.2), Vector2(2.4, -2.1), Vector2(4.4, -1.5), Vector2(5.6, -1.2)],
+	[Vector2(0.35, -2.2), Vector2(2.4, -2.1), Vector2(4.4, -1.3), Vector2(6.1, -0.25), Vector2(6.15, 0.4), Vector2(6.25, 0.95)],
 	[Vector2(-2.6, -3.85), Vector2(-3.25, -2.6), Vector2(-3.35, -1.0), Vector2(-3.0, 0.6), Vector2(-2.4, 1.5), Vector2(-1.75, 1.85)],
 ]
 
