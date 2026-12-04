@@ -571,6 +571,27 @@ var _air := {}
 var _sunk := {}
 var _tops := {}
 var _through := {}
+## The teacher's writing and typing moments with a wrist off his desk's top.
+var _off_top: Array[String] = []
+var _on_top_looks := 0
+## A wrist «over the top»: the desk's drawn top under it within this (a hand resting on
+## it; the wrist joint stands some cm over the palm).
+const OVER_TOP := 0.15
+
+
+## The lead (after QA's probe, 4 December): «тетрадь на столе - значит, руки над
+## крышкой»: while the teacher writes and types his wrists are over his desk's top.
+func _over_top_look(place: Node, when: String) -> void:
+	var bones := await _drawn(_figure(place), ["LeftHand", "RightHand"])
+	await _probe_only(&"teacher", "surface")
+	_on_top_looks += 1
+	for side: String in ["Left", "Right"]:
+		var wrist: Vector3 = bones.get(side + "Hand", Vector3.INF)
+		if wrist == Vector3.INF:
+			continue
+		var drop := _drop(wrist, OVER_TOP)
+		if drop == INF or _depth_inside(wrist) > 0.0:
+			_off_top.append("%s %s wrist (%.2f, %.2f, %.2f)" % [when, side.to_lower(), wrist.x, wrist.y, wrist.z])
 
 
 ## Only `who`'s probe bodies (seat or surface, `kind`) on the probe layer.
@@ -619,16 +640,15 @@ func _hands_look(who: StringName, place: Node, when: String, graze: float) -> vo
 			var depth := _depth_inside(point)
 			if depth > 0.03:
 				_through[who] = "%s hand %.2f m in, %s" % [side.to_lower(), depth, when]
-		# The forearm, elbow to the hand's middle (8 cm on from the wrist along it - a
-		# guess, as game-developer's test makes it), crosses no drawn face: an arm gone
-		# under the top is not "inside" it at any one point. A crossing counts when the
-		# far end is `graze` m or more past the face.
+		# The forearm, elbow to wrist, crosses no drawn face: an arm gone under the top is
+		# not "inside" it at any one point. To the wrist, not the hand's middle: a hand
+		# laid on the top touches it with its fingers (game-developer's test, the same). A
+		# crossing counts when the far end is `graze` m or more past the face.
 		if arm != Vector3.INF:
-			var middle := points[points.size() - 1]
-			for ends: Array in [[arm, middle], [middle, arm]]:
+			for ends: Array in [[arm, hand], [hand, arm]]:
 				var hit := _ray(ends[0], ends[1])
 				if not hit.is_empty() and (ends[1] as Vector3).distance_to(hit["position"]) >= graze:
-					_through[who] = "%s forearm through %s, %s: elbow y %.3f, the hand's middle y %.3f, the face at y %.3f" % [side.to_lower(), (hit["collider"] as Node).get_meta(&"mesh", "?"), when, arm.y, middle.y, (hit["position"] as Vector3).y]
+					_through[who] = "%s forearm through %s, %s: elbow y %.3f, wrist y %.3f, the face at y %.3f" % [side.to_lower(), (hit["collider"] as Node).get_meta(&"mesh", "?"), when, arm.y, hand.y, (hit["position"] as Vector3).y]
 
 
 ## The scripts under `figure` that drive it (its own clip changes), their processing
@@ -662,6 +682,8 @@ func test_the_seated_sit_on_their_seats_no_hand_through_the_desk_or_bench() -> b
 	_sunk = {}
 	_tops = {}
 	_through = {}
+	_off_top = []
+	_on_top_looks = 0
 	for who: StringName in [&"doctor", &"teacher"]:
 		var seat: Variant = _ask(places[who], &"seat")
 		check(seat is Node3D, "control: the %s's seat" % who)
@@ -685,7 +707,11 @@ func test_the_seated_sit_on_their_seats_no_hand_through_the_desk_or_bench() -> b
 			continue
 		var player_of := players[0] as AnimationPlayer
 		_drive(figure, false)
-		for clip: String in (_ask(places[who], &"work_clips") as PackedStringArray):
+		# The talk clips too: a talk may reach out over the desk (the teacher's
+		# «disapproval» stretches an arm 0.6 m on).
+		var clips: PackedStringArray = (_ask(places[who], &"work_clips") as PackedStringArray).duplicate()
+		clips.append_array(_ask(places[who], &"talk_clips") as PackedStringArray)
+		for clip: String in clips:
 			if not player_of.has_animation(clip):
 				continue
 			player_of.play(clip, 0.0)
@@ -696,6 +722,8 @@ func test_the_seated_sit_on_their_seats_no_hand_through_the_desk_or_bench() -> b
 					await _seat_look(who, places[who], when)
 				if _surfaces.has(who):
 					await _hands_look(who, places[who], when, 0.0)
+				if who == &"teacher" and _surfaces.has(who) and (clip.contains("writ") or clip.contains("typ")):
+					await _over_top_look(places[who], when)
 				swept += 1
 		_drive(figure, true)
 	check(swept >= 3 * 16, "control: the clips swept at %d moments" % swept)
@@ -717,6 +745,9 @@ func test_the_seated_sit_on_their_seats_no_hand_through_the_desk_or_bench() -> b
 		check(not _sunk.has(who), "§8и.2 the %s sits on his seat, not in it: %s" % [who, _sunk.get(who, "")])
 	for who: StringName in _surfaces:
 		check(not _through.has(who), "§8и.2 the %s's hands not through his %s: %s" % [who, "desk" if who == &"teacher" else "bench", _through.get(who, "")])
+	# The teacher writes and types on his desk (the lead's word on §8и.2).
+	check(_on_top_looks >= 16, "control: the teacher's writing and typing looked at %d times (his clips' names with «writ» or «typ»)" % _on_top_looks)
+	check(_off_top.is_empty(), "§8и.2 (the lead) the teacher writes and types on his desk: his wrists over its top (within %.2f m) - %d of %d off: %s" % [OVER_TOP, _off_top.size(), _on_top_looks * 2, ", ".join(_off_top.slice(0, 4))])
 	for who: StringName in _seats:
 		_free(_seats[who])
 	for who: StringName in _surfaces:
