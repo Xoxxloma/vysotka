@@ -54,5 +54,7 @@
 | `walk_hurried.fbx` | Walking — «Male Hurried Walk» | бодрая ходьба по убежищу, кандидат в основные |
 | `walk_forward.fbx` | Standing Walk Forward — «Walking Forwards» | кандидат, ровная ходьба |
 | `jog.fbx` | Jogging — «Jogging» | запас, если нужна скорость выше 2 м/с |
+| `walk_hurried_long.fbx` | Walking — «Male Hurried Walk», Stride 100 (на сайте; по умолчанию 50) | шаг длиннее: на герое `walk_hurried` идёт только 1.24–1.33 м/с в опоре |
+| `walk_hurried_long_quick.fbx` | то же, Stride 100, Speed 75 | шаг длиннее и чаще |
 
 Бег крипов — `assets/characters/creep_blades/anims/mixamo/README.md`, походки Трёхликой — `assets/characters/boss_triple/anims/mixamo/README.md`.
