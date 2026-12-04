@@ -775,7 +775,8 @@ static func _wet(look: Node3D, item: Dictionary, index: int) -> int:
 	glass.albedo_texture = load(FLOOR_DIR + file)
 	glass.albedo_color = WET_COLOR
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass.roughness = 0.06
+	# Neutral dark glass: a lamp shows in it as a narrow highlight only (the lead).
+	glass.roughness = 0.02
 	glass.metallic_specular = 1.0
 	var glow: Color = LAMP_COLORS.get(String(item.get("glow", "")), Color.BLACK)
 	if glow != Color.BLACK:

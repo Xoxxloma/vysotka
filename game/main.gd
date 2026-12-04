@@ -82,6 +82,7 @@ func _ready() -> void:
 	director.bind_drum(drum)
 
 	director.room_started.connect(_on_room_started)
+	director.state_changed.connect(_on_director_state_changed)
 	director.restart_requested.connect(restart)
 	overlay.bind(director)
 	overlay.bind_drum(drum)
@@ -137,6 +138,16 @@ func _take_seed() -> int:
 
 
 ## Integer value of `name=123` given after `--` on the command line, or `fallback`.
+## Rules §8з (the lead, task 15): in the basement, no fight - the camera nearer
+## (CameraRig.close), its bounds the basement's, on the hero at once.
+func _on_director_state_changed(state: RunDirector.State) -> void:
+	if state != RunDirector.State.BASEMENT or camera_rig.close:
+		return
+	camera_rig.close = true
+	camera_rig.set_bounds(Stage.camera_bounds(arena.get_view_bounds()))
+	camera_rig.snap_to_target()
+
+
 static func _user_argument(argument_name: String, fallback: int) -> int:
 	var prefix := argument_name + "="
 	for argument in OS.get_cmdline_user_args():
@@ -146,6 +157,8 @@ static func _user_argument(argument_name: String, fallback: int) -> int:
 
 
 func _on_room_started(_info: Dictionary) -> void:
+	# Out of the basement: the camera at the fight's distance again (rules §8з).
+	camera_rig.close = false
 	# A rewind never leads out of the room, and its fire does not follow the player.
 	effects.reset_history()
 	effects.clear_zones()

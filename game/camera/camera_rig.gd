@@ -16,6 +16,9 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"camera/aim_lead": 1.0,
 	&"camera/aim_lead_range": 8.0,
 	&"camera/distance": 24.0,
+	## Rules §8з (the lead, task 15): in the basement (no fight) the camera this
+	## share of its distance nearer, the small room filling the frame.
+	&"camera/basement_distance": 0.7,
 	&"camera/pitch_deg": 55.0,
 	&"camera/fov": 38.0,
 	&"camera/shake_decay": 1.6,
@@ -25,6 +28,8 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 }
 
 @export var target: Node3D
+## True in the basement (rules §8з): the camera `camera/basement_distance` nearer.
+var close: bool = false
 
 var _focus: Vector3 = Vector3.ZERO
 var _bounds: Rect2 = Rect2()
@@ -164,6 +169,8 @@ func _update_shake(real_delta: float) -> void:
 func _apply_lens() -> void:
 	var pitch := deg_to_rad(clampf(_tuned(&"camera/pitch_deg"), 10.0, 89.0))
 	var distance := maxf(_tuned(&"camera/distance"), 1.0)
+	if close:
+		distance *= clampf(_tuned(&"camera/basement_distance"), 0.2, 1.0)
 	camera.fov = clampf(_tuned(&"camera/fov"), 5.0, 120.0)
 	camera.position = Vector3(0.0, sin(pitch), cos(pitch)) * distance
 	camera.rotation = Vector3(-pitch, 0.0, _shake_roll)

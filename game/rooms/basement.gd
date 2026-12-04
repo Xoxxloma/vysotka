@@ -76,16 +76,15 @@ static func make(mirrored: bool = false) -> RoomLayout:
 		{"kind": "floor_cable", "points": PackedVector2Array([Vector2(-2.4, 2.1), Vector2(-0.6, 1.7), Vector2(1.2, 0.6), Vector2(2.6, -0.4), Vector2(4.7, -1.1)])},
 		{"kind": "floor_cable", "points": PackedVector2Array([Vector2(-3.7, -3.3), Vector2(-3.2, -2.6), Vector2(-2.5, -2.4)])},
 		# The puddles that take the warm light, as in the concept.
-		{"kind": "wet", "at": Vector2(0.2, -0.6), "size": 1.7, "yaw": 15.0, "glow": "warm"},
-		{"kind": "wet", "at": Vector2(1.6, 1.1), "size": 1.2, "yaw": 70.0, "glow": "warm"},
-		{"kind": "wet", "at": Vector2(-1.9, 3.0), "size": 1.4, "yaw": 130.0, "glow": "cold"},
+		{"kind": "wet", "at": Vector2(0.2, -0.6), "size": 1.7, "yaw": 15.0},
+		{"kind": "wet", "at": Vector2(1.6, 1.1), "size": 1.2, "yaw": 70.0},
+		{"kind": "wet", "at": Vector2(-1.9, 3.0), "size": 1.4, "yaw": 130.0},
 		# A chair at the teacher's desk.
 		{"kind": "model", "model": "chair", "at": Vector2(4.7, 3.2), "height": 0.9, "yaw": -30.0},
 		{"kind": "model", "model": "crate_scrap", "at": Vector2(5.2, 0.5), "height": 0.5, "yaw": 8.0},
 	] as Array[Dictionary])
 	layout.floor_patches = [] as Array[Dictionary]
 	layout.decals = [
-		{"at": Vector2(-1.2, 0.6), "size": 2.0, "kind": "puddle", "yaw": 20.0},
 		{"at": Vector2(2.2, 3.4), "size": 1.4, "kind": "puddle", "yaw": 60.0},
 		{"at": Vector2(4.2, -2.3), "size": 1.4, "kind": "debris", "yaw": 30.0},
 	] as Array[Dictionary]
