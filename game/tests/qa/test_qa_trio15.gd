@@ -793,6 +793,9 @@ func test_E_stops_the_work_and_turns_them_to_the_hero() -> bool:
 		var talk_clips: PackedStringArray = _ask(place, &"talk_clips")
 		check(talk_clips.size() >= 1 and talk_clips.size() <= 2, "§8и.3 the %s's 1-2 talk clips: %s" % [who, talk_clips])
 		var before := await _drawn(figure, ["Hips", "LeftUpLeg", "RightUpLeg"])
+		# How far off the hero his look is at work, just before E.
+		var look0: Variant = _ask(place, &"facing")
+		var off0 := rad_to_deg((look0 as Vector3).angle_to(flat(player.global_position - figure.global_position))) if look0 is Vector3 else -1.0
 		var from := player.global_position
 		await tap(&"interact")
 		await game_seconds(BLEND + 0.1)
@@ -802,7 +805,12 @@ func test_E_stops_the_work_and_turns_them_to_the_hero() -> bool:
 		await game_seconds(0.8)
 		var facing: Variant = _ask(place, &"facing")
 		var to_hero := flat(player.global_position - figure.global_position)
-		check(facing is Vector3 and rad_to_deg((facing as Vector3).angle_to(to_hero)) <= 30.0, "§8и.3 the %s turns to the hero: %.0f° off" % [who, rad_to_deg((facing as Vector3).angle_to(to_hero)) if facing is Vector3 else -1.0])
+		var off1 := rad_to_deg((facing as Vector3).angle_to(to_hero)) if facing is Vector3 else 999.0
+		check(off1 <= 30.0, "§8и.3 the %s turns to the hero: %.0f° off" % [who, off1])
+		# A look that was near him anyway proves no turn: from 35° off at work, the turn
+		# closes the gap by 10° or more (the batch's mutant: the doctor 55° -> 53°).
+		if off0 >= 35.0:
+			check(off0 - off1 >= 10.0, "§8и.3 the %s turned to him: from %.0f° off at work to %.0f°" % [who, off0, off1])
 		var after := await _drawn(figure, ["Hips", "LeftUpLeg", "RightUpLeg"])
 		if who == &"engineer":
 			# Whole: his pelvis turns with him (the drawn line of his hips), whatever turns it.
