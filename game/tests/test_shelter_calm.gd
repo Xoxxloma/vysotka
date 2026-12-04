@@ -163,8 +163,9 @@ func test_no_outline_on_him_in_the_shelter() -> bool:
 
 
 ## §8к.7: his calm walk and stance at hero/shelter_speed, his feet on the floor
-## (the knob is his calm walk's own speed); in room 1 his walk and stance as
-## before at player/speed.
+## (the clip played at the knob over its own speed, its planted foot's); §8к.10
+## (the author): twice as fast as the 0.87 of §8к.7 at least; in room 1 his walk
+## and stance as before at player/speed.
 func test_calm_walk_and_stance_in_the_shelter() -> bool:
 	await _start()
 	if _look == null or not _look.has_model():
@@ -178,14 +179,17 @@ func test_calm_walk_and_stance_in_the_shelter() -> bool:
 	check_eq(_look.stance_clip(), calm_stance, "and his calm stance")
 	await physics_frames(10)
 	check_eq(String(player_anim.current_animation), calm_stance, "standing: the calm stance plays")
+	check(float(Player.TUNING_DEFAULTS[&"hero/shelter_speed"]) >= 0.87 * 2.0 - 0.01, "§8к.10 twice as fast as 0.87 at least: %.2f" % Player.TUNING_DEFAULTS[&"hero/shelter_speed"])
 	var speed := Tuning.f(&"hero/shelter_speed", Player.TUNING_DEFAULTS[&"hero/shelter_speed"])
-	check_near(_look.natural_walk_speed, speed, "the knob is his calm walk's own speed: feet on the floor", speed * 0.05)
+	var natural := _look.natural_walk_speed
+	check(natural >= 1.4 and natural <= speed + 0.01, "control: his shelter walk's own speed, its planted foot's (1.51 on him): %.2f" % natural)
+	check(speed / natural >= 0.8 and speed / natural <= 1.25, "§8к.10 a brisk walk near its own pace, not a calm one fast-forwarded: x%.2f" % (speed / natural))
 	Input.action_press(&"move_right")
 	await physics_frames(20)
 	var flat := Vector2(_player.velocity.x, _player.velocity.z).length()
 	check_near(flat, speed, "§8к.7 he walks at hero/shelter_speed", speed * 0.05)
 	check_eq(String(player_anim.current_animation), calm_walk, "on his calm walk")
-	check_near(player_anim.speed_scale, 1.0, "the clip at its own pace", 0.05)
+	check_near(player_anim.speed_scale * natural, flat, "the clip played to his speed: the feet on the floor", flat * 0.05)
 	Input.action_release(&"move_right")
 	await physics_frames(5)
 	# Room 1: as before.

@@ -58,12 +58,14 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"player/damage_taken_scale": 1.0,
 	## The fall over an edge (rules §2.13, D-040): its damage, past every guard.
 	&"hero/fall_damage": 25.0,
-	## Rules §8к.7 (task 16): his calm walk in the shelter (Player.calm) at the
-	## speed his calm clip's planted foot goes back at (HeroLook._stance_speed:
-	## walk_calm on him 0.871 m/s, played at its own pace; the spares walk_unarmed
-	## 0.854, walk_sad 0.791). Another value plays the clip faster or slower to it:
-	## his feet stand on the floor either way.
-	&"hero/shelter_speed": 0.87,
+	## Rules §8к.7 (task 16): his walk in the shelter (Player.calm); §8к.10 (the
+	## author, 5 December 2026): at least twice as fast as the 0.87 before. His
+	## shelter walk walk_hurried_long_quick goes 1.51 m/s of its own on him (its
+	## planted foot, HeroLook._stance_speed), so it plays x1.16 here; another
+	## value plays it faster or slower to it, his feet on the floor either way.
+	## The spares on him: walk_hurried_long 1.37, walk_hurried 1.24, walk_forward
+	## 1.29 (hunched, a fist up), jog 1.29, walk_calm 0.81.
+	&"hero/shelter_speed": 1.75,
 }
 ## The tag of the fall's hit.
 const FALL_TAG := &"fall"

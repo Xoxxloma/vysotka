@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b5c5pjxgo28mc"
-path="res://.godot/imported/walk_calm.fbx-514f215e65471a3253bf56742b5f55f0.scn"
+uid="uid://ht3oufki7fhw"
+path="res://.godot/imported/walk_hurried_long_quick.fbx-0fa94fe53289a9552e136cddfb0afec7.scn"
 
 [deps]
 
-source_file="res://art/characters/hero/anims/mixamo/walk_calm.fbx"
-dest_files=["res://.godot/imported/walk_calm.fbx-514f215e65471a3253bf56742b5f55f0.scn"]
+source_file="res://art/characters/hero/anims/mixamo/walk_hurried_long_quick.fbx"
+dest_files=["res://.godot/imported/walk_hurried_long_quick.fbx-0fa94fe53289a9552e136cddfb0afec7.scn"]
 
 [params]
 

@@ -99,7 +99,7 @@ const MIXAMO_FILES: Dictionary[StringName, String] = {
 	&"idle": "idle_boxing.fbx", &"hurt_small": "hurt_small.fbx", &"hurt_large": "hurt_large.fbx",
 	&"death_knee": "death_knee.fbx", &"death_flyback": "death_flyback.fbx",
 	&"grab_fall": "death_flyback.fbx",
-	&"walk_calm": "walk_calm.fbx", &"idle_calm": "idle_breathing.fbx",
+	&"walk_hurried_long_quick": "walk_hurried_long_quick.fbx", &"idle_calm": "idle_breathing.fbx",
 }
 ## Rules §8г.22 (task 12): the moves that are no blows - the stance standing
 ## (round), a light hurt as a layer over the body (the legs run on), a heavy one
@@ -117,18 +117,25 @@ const FLY_MARGIN := 0.4
 const FLY_RAY_Y := 0.5
 const BLOWS: Array[StringName] = [&"jab", &"cross", &"hook", &"strike", &"strike_uppercut", &"dash_strike"]
 ## Rules §8к.7 (task 16): calm in the shelter (Player.calm) he walks and stands
-## on these (the lead's picks: walk_calm «Male Standard Walk», in place - the
-## game moves him; idle_breathing «Breathing Idle»), no fight stance; his walk's
-## speed the knob hero/shelter_speed, the clip played at it over the speed its
-## planted foot goes back at (_stance_speed): the feet do not slide.
-const WALK_CALM := &"walk_calm"
+## on these (the lead's picks, in place - the game moves him; idle_breathing
+## «Breathing Idle»), no fight stance; his walk's speed the knob
+## hero/shelter_speed, the clip played at it over the speed its planted foot
+## goes back at (_stance_speed): the feet do not slide. §8к.10 (the author: at
+## least twice as fast, 1.75 m/s): walk_hurried_long_quick - Mixamo's «Male
+## Hurried Walk» at Stride 100 and Speed 75 - 1.51 m/s of its own on him (played
+## x1.16, 2.3 steps a second). Spares in assets/, on him: walk_hurried_long
+## (Stride 100: 1.37, x1.28), walk_hurried (1.24: x1.41, 3.3 steps a second),
+## walk_calm «Male Standard Walk» (0.81: x2.15, 3.5 steps a second, a
+## fast-forward), walk_forward (1.29, hunched, his right fist up before him: a
+## fight's pose) and jog.
+const WALK_CALM := &"walk_hurried_long_quick"
 const IDLE_CALM := &"idle_calm"
 ## The calm walk read at this many moments a round; a foot this low (m, his
 ## size) over its lowest stands on the floor.
 const STANCE_SAMPLES := 60
 const FOOT_LOW := 0.03
 const HIPS_OF: Dictionary[StringName, int] = {
-	&"walk_calm": MixamoClip.HIPS_HEIGHT, &"idle_calm": MixamoClip.HIPS_HEIGHT,
+	&"walk_hurried_long_quick": MixamoClip.HIPS_HEIGHT, &"idle_calm": MixamoClip.HIPS_HEIGHT,
 	&"idle": MixamoClip.HIPS_HEIGHT, &"hurt_large": MixamoClip.HIPS_HEIGHT,
 	&"death_knee": MixamoClip.HIPS_ALL, &"death_flyback": MixamoClip.HIPS_ALL,
 	# Thrown back in the brute's hands and down: the flight's fall without its
@@ -729,8 +736,10 @@ func stance_clip() -> String:
 
 ## The speed (m/s, his size) the planted foot of in-place walk `clip` goes back
 ## at: the speed the game must move him at for his feet to stand on the floor.
-## The feet low (within FOOT_LOW of their lowest) are the planted ones; 0 when
-## none is found.
+## A foot low (within FOOT_LOW of its lowest) and going back is a planted one; a
+## low one still going forward is a swing landing (walk_hurried's heel comes down
+## 1-2 cm over the floor at up to 2.8 m/s forward: its flat speed took it for
+## 1.41 m/s, planted it goes 1.24). 0 when none is found.
 func _stance_speed(clip: Animation) -> float:
 	var feet: Array[int] = []
 	for side in ["Left", "Right"]:
@@ -760,8 +769,11 @@ func _stance_speed(clip: Animation) -> float:
 			var next: Vector3 = track[index + 1]
 			if here.y > lowest + FOOT_LOW or next.y > lowest + FOOT_LOW:
 				continue
-			var way := next - here
-			total += Vector2(way.x, way.z).length() / step
+			# His front is -Z of the look (CharacterVisual): planted, a foot goes +Z.
+			var back := (next.z - here.z) / step
+			if back <= 0.0:
+				continue
+			total += back
 			count += 1
 	return total / count if count > 0 else 0.0
 
