@@ -1,0 +1,16 @@
+{
+  "id": "01a240be-eb79-76c0-8ea2-838f613a4d38",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A huge, heavy-set mechanic in the year 2091, the gear man of a crew of thieves hiding in a basement under a Soviet megablock. Shaved head, thick neck, stubble, a welding mask pushed up on his forehead. A large industrial mechanical right arm, much bigger than a human arm, built from scrap hydraulics, brass-toned steel plates and cables, bolted at the shoulder. Oil-stained work overalls tied at the waist, a dark tank top, a tool belt with salvaged parts. Rough but fair stance. Full body, seen from above at a high three-quarter angle, single character, plain dark warm-brown background. Style: dark graphic noir game art, but warm: a muted warm palette of ochre, sepia, faded brown leather and worn cloth, lit by a soft warm lamp, softer shadows. A thin warm golden-ochre rim light outlining the silhouette. No red, no turquoise, no purple anywhere. Bold flat shapes, clean readable materials, ink outlines, minimal fine detail, strong silhouette readable from far away.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796382583878,
+  "started_at": 1796382583896,
+  "finished_at": 1796382605433,
+  "expires_at": 1796641805433,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a240be-eb79-76c0-8ea2-838f613a4d38_0.png?Expires=1796641805&Signature=K5k6L1h-4OSQxX6IFVUY904kEwYn9iq-w4eoyCYuUgYe8DsGKYLAt7RpPJWYFKvNBiEajz31iB3hnoTQEofD0n1Y7DDrnPc5AAx-7uFNEUz37OrLro8UzysM8vUNTmc4iwgVYtDvbW3b89YMbLmn8BJ6ZGSEfGMX~Lh6N2-R33mMs7fvXibxJzugluu28O8IsIBsron0StW1Qq2NtCqdx9EroXwKdkBd25YS3PZEAEsUmQvO8gxQXMLLve7Mxy1GqC1VI0YgBn-YPicie34i24XODkD4LHRHCTMkpAiuz8Z52xwjJL2de2negOzgHwWACHv184zQWHXlaFvtsoj4-A__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

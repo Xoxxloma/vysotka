@@ -1,0 +1,16 @@
+{
+  "id": "01a240c7-4258-70a2-97d6-64f2f54cb7b0",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character, pose, palette and style unchanged. Only add a small cybernetic medical implant around his left eye: a thin dark metal ocular lens fitted into the skin at the temple, with a faint warm amber glow. No red, no turquoise, no purple.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796383131966,
+  "started_at": 1796383131981,
+  "finished_at": 1796383151013,
+  "expires_at": 1796642351013,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a240c7-4258-70a2-97d6-64f2f54cb7b0_0.png?Expires=1796642351&Signature=M9qnbGNQTa8-8-QGp1qy-H44AbmQGJJlQY8Cu~POFapcyXRy7YN1ATo1AEqHbYnRBkoy-Tpcou8rNe5HKse0m9cSttNlD7YIXSEcMVfAUtGeL3NpsJw2oyvMhJe4tK9uHoXCqWmiAfaVBpmQPCTk2q~pi3FksYt1CPu0DBXh-cLWBDIarNncrPqMJ14v6rU4V186y8-G5veFKmF940kWjS9chKaYmQ2hyNpLahtiTfUoKK~XUCP6t6k-90ljfwgSOhNP07vSwGwIiO1CoIWIrk8qCpey9uqtEq19JZt4NnARzYbeSDzT-FJBjhl6Pme95aStTkdegBJh9AH7SRCc7A__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
