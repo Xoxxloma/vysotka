@@ -1,0 +1,16 @@
+{
+  "id": "01a24191-0f29-71b0-a7a2-8af44c20d718",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An old bench oscilloscope from a Soviet megablock in the year 2091: a boxy grey-beige metal case with knobs and switches, a small round screen showing one wave line glowing dim amber, two probes with coiled cables, dusty, a hand-written strip of tape on the case. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers. Clean flat readable materials, ink outlines, dark graphic noir game art. No red color anywhere.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796396355635,
+  "started_at": 1796396355645,
+  "finished_at": 1796396380466,
+  "expires_at": 1796655580466,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a24191-0f29-71b0-a7a2-8af44c20d718_0.png?Expires=1796655580&Signature=hdKLZF2o-5o2UsczMs5Lo3G~qIyIxfw5kki19xFBmss6apmeD7YqnEwL5TegScZxgG-5yxegWjK43RF2YTNgy2c8ZT10XnOviQOTEHT5IY~OxDnlK-a2lgxlSv~UbYy6EifQGI0Rn68L2~v-DMGzrPXBzliheXJxT3TGUzbV~fZdd98nd~o2c2PeI6RgZLoHoICq73faP3XlOguNQXbG-8MScmzPArjNXWBieoThBN3j58RtP2hxN8op6RmZzfHPJ5TIudQcwAW-alQPKTuCfs2zTY1M9IaD9DlJzzJyzCI5LIuPII4hcSdh6D8Gs1Q6NYvVF2afJOQEV4NjwBbO1w__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

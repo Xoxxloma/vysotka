@@ -1,0 +1,29 @@
+# Медицинский монитор
+
+Проп убежища, задание 16 (`tasks/16_shelter.md`, design.md §8к). Стиль и правила — `docs/art-bible.md`.
+
+Для чего: у сидений врача (§8к.2): монитор с кривыми на тележке.
+
+## Файлы
+
+- `concept_1.png` — утверждённый концепт (автор, 4 декабря 2026, сводная картинка `.logs/lead/shelter_concepts.png`).
+- `model.glb` — 3D, Smart Topology; `check.png` — проверка; `model_thumb_*.png` — виды Meshy.
+- `_meshy_log.jsonl` и `*.json` — журнал задач Meshy без ключа.
+
+## Проверка
+
+1152 треугольников, 43 кусков, текстура есть. Габариты (доли, наибольшая ≈ 0.95): [0.51, 0.953, 0.458] — масштаб в игре задаёт сборка комнаты.
+
+## Задачи Meshy
+
+| Что | ID задачи | Кредиты |
+| --- | --- | --- |
+| text-to-image | `01a24190-a627-744e-8c12-3df7ffa6aaf7` | 9 |
+| image-to-3d | `01a24193-7804-7000-8a8a-a39c5030a811` | 15 |
+| итого | | 24 |
+
+## Запрос концепта
+
+```
+A medical vital signs monitor on a wheeled steel cart from a Soviet megablock in the year 2091, repaired with tape: the screen shows abstract heartbeat curves glowing dim amber on black, coiled sensor leads hanging from a hook, scuffed grey plastic and steel, a basket with spare cables below. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers. Clean flat readable materials, ink outlines, dark graphic noir game art. No red color anywhere.
+```

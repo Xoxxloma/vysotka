@@ -1,0 +1,16 @@
+{
+  "id": "01a24190-a5d8-719d-90f0-f24761e14c02",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A tall wide cabinet from a Soviet megablock in the year 2091. The left half is dark varnished wooden shelves crammed with old books, cardboard folders and school notebooks. The right half is converted into a server rack: rows of data drives with tiny blinking amber lights, stacked data cassettes and dead tablets, cables hanging. On top of the cabinet stands an old CRT monitor whose screen shows abstract unreadable lines glowing dim amber. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers. Clean flat readable materials, ink outlines, dark graphic noir game art. No red color anywhere.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796396328684,
+  "started_at": 1796396328726,
+  "finished_at": 1796396349957,
+  "expires_at": 1796655549957,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a24190-a5d8-719d-90f0-f24761e14c02_0.png?Expires=1796655549&Signature=oNl2lwCJgHPjXezgOvfgzVroVOsbQ5tawh7LDVBzZg4sN7hAdlnMlMKgRBD7rfF6oDRagTvsDohEOcCZ0ZUOAUZuxF1jKnk9RnOmFDTyljJBxDWtr4cKTT8~jzQ1Xb9dvJBP3j-S0GHeNqx-MJm0H94h1Yz~OTcE5JBksz30Vca8SyW1zfLL~-KTzT1Ccfm5luBGqjf54WhCv0x0HRaOnzJDzMDdbjL1cS8KErZBilx4CS52KN~l7IBUvP2kOfFnxfLO1Uqi7D2nAD9~cNU7G3gl58cm0EGyOqpc5CC8p9B9G3rUCnRqJ90naoaNKbt6RIyxsn9E8xa9r4axWxTFgg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

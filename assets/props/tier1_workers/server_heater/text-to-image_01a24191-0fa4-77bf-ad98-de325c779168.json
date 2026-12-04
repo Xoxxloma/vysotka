@@ -1,0 +1,16 @@
+{
+  "id": "01a24191-0fa4-77bf-ad98-de325c779168",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A homemade space heater built from a gutted server unit, from a Soviet megablock in the year 2091: an open server chassis standing upright, its insides replaced by heating coils glowing warm dim amber behind a wire grille, a small fan, a taped power cable, grey steel with soot marks. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers. Clean flat readable materials, ink outlines, dark graphic noir game art. No red color anywhere.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796396355737,
+  "started_at": 1796396355748,
+  "finished_at": 1796396377194,
+  "expires_at": 1796655577194,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a24191-0fa4-77bf-ad98-de325c779168_0.png?Expires=1796655577&Signature=CeNq2N8eeOd8TcIoo-Jr2CvmNe-ex56iD0Y5cVcPJAny~W3OiHRPqE7-~~aRfX6313cOuSPRe-44sZTOQeUZgWqC24AZ1awhhHXeqJIuJQKTZt2f7Sf7~3urAwvQQi2rDXukPpLsjypznZROhZgFc6bVUFReMXoZQM~jPmP1AYr8YIEubQKJMpFocgea57TI~lPcr~M4w-zntlG39~932Ja~Zd1hlM4Evr6KIv923TTVS1jehMS4crqvNFKLRUiB3RSMDSD6Ze8hQpCaQMtbHxPXfBaGyIc63JmG7ewwGe6cVWqNgkUc2bohYIzVKqyk5Ct2XTgXhle0eka7sVhFDA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

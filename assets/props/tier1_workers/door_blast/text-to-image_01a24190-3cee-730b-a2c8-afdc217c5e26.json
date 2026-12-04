@@ -1,0 +1,16 @@
+{
+  "id": "01a24190-3cee-730b-a2c8-afdc217c5e26",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A heavy steel blast door of a Soviet bomb shelter from a Soviet megablock in the year 2091, set in a thick concrete wall frame. A rectangular door with rounded corners, a big steering-wheel handle in the middle, massive hinges and three heavy sliding bolts on the side. Painted dark grey-green steel, chipped paint, rust streaks. Over the old door the crew's homemade electronic lock is bolted on: a small keypad panel with buttons, a hand scanner plate, a bundle of cables held with tape running into the wall, one small indicator light glowing dim amber. Single object, front view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers. Clean flat readable materials, ink outlines, dark graphic noir game art. No red color anywhere.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796396301816,
+  "started_at": 1796396301826,
+  "finished_at": 1796396326395,
+  "expires_at": 1796655526395,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a24190-3cee-730b-a2c8-afdc217c5e26_0.png?Expires=1796655526&Signature=B5dZOooqym5KpYlHHwXnG9KIJC2wEgukbfa4MYmry6-2JcSBgXcR~5ho4v9QTSdVlXmRwJlGNsncMPoSW3F5qSYFO5fDXKFtuG9ddTWnk5gk2JdeZl0gKWwiriG9S3DENlumU2WLUbfO7e2wGCl85mdr4hzAUKJSsmfiqKj6Lxkws1Ot4eVuZ73ua8ZzZHnphQV70pWCJ~7rY9tNDMyC46x2lEnkIG5JuCSVF7jB89qTViYbW-Y6CA~f0AP2JC68ms6x3bAdScV4TnGS9oXxioo8hmzl2dXQB5DvFQWQD3C-P5PvxtZnCFOB1YwDERxghoJf1nNBZ3Cu5orvMqRrPg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
