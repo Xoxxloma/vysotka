@@ -14,15 +14,19 @@
 ##
 ## The code (game-developer2): run/basement (TierPlan), RoomTemplates.BASEMENT,
 ## RunDirector.State.BASEMENT and in_basement(), room_info() type basement room 0;
-## Door.KIND_NEXT «НАВЕРХ»; BasementStall (group basement_stalls; what &"module" / &"hp",
-## REACH, its label); the kits basement_clinic, _seat, _bench, _power, _teacher and the
+## Door.KIND_NEXT; the places of buying (group basement_stalls; what &"module" / &"hp",
+## its labels); the kits basement_clinic, _seat, _bench, _power, _teacher and the
 ## lamps Lamp_Clinic, Lamp_Desk in layout.decor. Until the code holds `run/basement`,
-## PENDING.
+## PENDING. §8и.5 (D-052, R-83) moves the buys into talking to the engineer and the
+## doctor and takes the places away: with game-developer2's talk (class_name
+## BasementTalk) the buys at the places are PENDING here - test_qa_trio15 has them.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const MARK := "run/basement"
 const STALLS := &"basement_stalls"
+## §8и.5: game-developer2's talk - the buys move into it.
+const TALK := "class_name BasementTalk"
 const BASEMENT := &"basement"
 const IN := {&"run/basement": 1.0, &"run/structure": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100.0, &"wave/spawn_telegraph": 0.0}
 ## §8в.16в.
@@ -233,6 +237,9 @@ func _stand_by(stall: Node3D, off: float = 0.8) -> void:
 ## больше нет».
 func test_the_buys_at_the_bench_and_the_seat() -> bool:
 	if not awaits(MARK, "rules 8z.3: the buys in the basement"):
+		return true
+	if code_holds(TALK):
+		pending("rules 8z.3: the buys at the places - replaced by §8и.5 (R-83): the buys in talking to the engineer and the doctor (test_qa_trio15)")
 		return true
 	_use_test_meta(200)
 	var knobs := IN.merged({&"meta/module_price": float(MODULE_PRICE), &"meta/hp_price": float(HP_PRICE), &"meta/purchases": float(BUYS)}, true)

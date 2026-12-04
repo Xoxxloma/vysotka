@@ -28,11 +28,17 @@ const ALLOWED_TASK_6: Dictionary[StringName, Array] = {
 	RED: [&"enemy", &"elite", &"health", &"danger", &"caption:elite"],
 	TEAL: [&"hero", &"hero_effect", &"drum", &"dash", &"grab", &"caption:module"],
 	VIOLET: [&"drum_black", &"psychosis", &"glitch", &"caption:glitch", &"screen"],
-	GOLD: [],
+	# §8и.6 (the lead, 3529ab5): the warm ochre is the sign of our own - the gold band,
+	# the elite's before 1 December, is the three allies' now (their outline and all
+	# they wear); nobody else's.
+	GOLD: [&"ally"],
 }
+## The groups of the basement's three (§8и: the place and the figure, whichever of
+## the two the code has).
+const ALLY_GROUPS: Array[StringName] = [&"allies", &"basement_allies", &"ally_figures"]
 
 
-## Who may wear each signal: rules 7 of task 6 (no gold).
+## Who may wear each signal: rules 7 of task 6; the gold band the allies' (§8и.6).
 func allowed() -> Dictionary[StringName, Array]:
 	return ALLOWED_TASK_6
 
@@ -422,6 +428,15 @@ func test_the_basement_wears_no_signal() -> bool:
 	await physics_frames(5)
 	check(bool(director.call(&"in_basement")), "control: the run opens in the basement")
 	_scan("the basement")
+	# §8и.6: the three's ochre outline shows only by them - the hero at each one's talk
+	# point, the scene read again (their ochre is the gold band, theirs: 3529ab5).
+	for group: StringName in [&"basement_allies", &"allies"]:
+		for place in tree.get_nodes_in_group(group):
+			if not main.is_ancestor_of(place) or place.get(&"who") == null or not place.has_method(&"talk_from"):
+				continue
+			player.teleport(place.call(&"talk_from"))
+			await physics_frames(5)
+			_scan("the basement, by the %s" % place.get(&"who"))
 	_report()
 	await finish()
 	return true
@@ -560,6 +575,11 @@ func _material_colours(geometry: GeometryInstance3D, found: Array[Array]) -> voi
 			var xray := material as ShaderMaterial
 			if xray != null and xray.shader != null and xray.shader.code == HeroLook.XRAY_SHADER:
 				found.append(["xray", xray.get_shader_parameter(&"color")])
+				continue
+			# An outline laid over a mesh (§8и.6: the allies' ochre, material_overlay
+			# with the toon's ink shader): its ink colour.
+			if xray != null and xray.shader == ArtToon.INK_SHADER:
+				found.append(["ink overlay", shader_value(xray, &"ink_color")])
 				continue
 			if _neon_colours(material, found):
 				continue
@@ -853,6 +873,9 @@ func owner_of(node: Node) -> StringName:
 			return &"enemy" if walker.get_parent() == waves else &"hero"
 		if walker is Enemy:
 			return &"elite" if (walker as Enemy).is_elite else &"enemy"
+		for group: StringName in ALLY_GROUPS:
+			if walker.is_in_group(group):
+				return &"ally"
 		# The drum on the hero's forearm (rules 3a, 0d5d4fd): its black chamber, the
 		# cursed one of the presets («седьмая камора, фиолетовая»), as on the HUD.
 		if String(walker.name) == "Chamber%d" % Drum.BLACK and walker.get_parent() != null and walker.get_parent().get_parent() is DrumArm:

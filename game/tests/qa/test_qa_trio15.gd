@@ -1,0 +1,924 @@
+## Acceptance, rules 8и (task 15, D-052; R-83): the three in the basement - the teacher,
+## the engineer, the doctor.
+## 1: all three in the basement at once, from the first start.
+## 2: each at their place at work on 4-5 Mixamo clips, a clip 1-2 rounds, the next a random
+##    other one, never the same twice running, a blend of ~0.3 s; the engineer stands at
+##    his bench, the doctor sits on a crate by the car seat, the teacher sits at his desk on
+##    a chair; the seated sit on their seats (not in the air, not in them); hands not
+##    through the desk or the bench.
+## 3: the hero within reach (~1.6 m): «E — поговорить»; on E the ally stops work (~0.3 s)
+##    and turns to the hero - the engineer whole, the seated by the body and head, not
+##    getting up; a talk clip (1-2 each); a panel below: the name and a line. Past ~2.5 m,
+##    or Esc, the talk ends and the ally goes back to work. (R-83) The hero stands on his
+##    own, but moving lifts that and he can walk away; E at the teacher ends the talk too.
+## 4: the panel's names «Учитель», «Инженер», «Врач»; a line each.
+## 5: the buys in talking (R-83): the engineer a module, the doctor health, §8в.16в's
+##    numbers; the panel's line «E — купить …» / «куплено» / «мало лома» / «покупок больше
+##    нет»; E buys and the talk goes on, the module's install screen ends it; the teacher
+##    sells nothing; no rings of the places left.
+## 6: a thin ochre outline only while the ally can be talked to (the hero near); none
+##    from afar; no red, teal or violet on the three (the gold band is theirs: the lead,
+##    3529ab5 - test_qa_colors::test_the_basement_wears_no_signal reads them too).
+## 7: the three's figures lit by the figures' key (light/figure_key) as the hero; in the
+##    light of their places - warm by the ambulance, green at the desk, cold at the bench.
+##
+## The code: game-developer's figures (work_clips(), talk_clips(), current_clip(),
+## clip_changed, seat(), seat_top(), work_surface(), facing(), BLEND_SEC, ROUNDS_*) and
+## game-developer2's talk (BasementTalk, group basement_talk: REACH, END_REACH;
+## TalkPanel, group talk_panel; the director's talking_ally(); RunDirector.OFFER_*). The
+## ally's place is a node in group allies or basement_allies with `who`; its figure the
+## node with work_clips() (itself or a child): the test reads whichever the code has.
+## Until the code holds both, PENDING.
+extends "res://tests/qa/qa_base.gd"
+
+const COLORS := preload("res://tests/qa/test_qa_colors.gd")
+const FIGURES := "func work_clips("
+const TALK := "class_name BasementTalk"
+const PLACE_GROUPS: Array[StringName] = [&"basement_allies", &"allies"]
+const WHO: Array[StringName] = [&"teacher", &"engineer", &"doctor"]
+const NAMES: Dictionary[StringName, String] = {&"teacher": "Учитель", &"engineer": "Инженер", &"doctor": "Врач"}
+const IN := {&"run/basement": 1.0, &"run/structure": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0}
+## §8и.3.
+const REACH := 1.6
+const END_REACH := 2.5
+const BLEND := 0.3
+## §8в.16в (the playtest's numbers, as the author plays).
+const MODULE_PRICE := 60
+const HP_PRICE := 40
+const HP_GAIN := 25.0
+const BUYS := 2
+## The layer of the probe bodies made from drawn meshes (the inside test); nobody's.
+const PROBE_LAYER := 1 << 23
+
+
+# --- finding the three -----------------------------------------------------------------
+
+## The three's places by who (the nodes with `who` in the places' group).
+func _places() -> Dictionary:
+	var out := {}
+	for group in PLACE_GROUPS:
+		for node in tree.get_nodes_in_group(group):
+			if main.is_ancestor_of(node) and node.get(&"who") != null and not out.has(StringName(node.get(&"who"))):
+				out[StringName(node.get(&"who"))] = node
+		if not out.is_empty():
+			return out
+	return out
+
+
+## The figure of a place: the node with work_clips() (the place itself or a child).
+static func _figure(place: Node) -> Node3D:
+	if place == null:
+		return null
+	if place.has_method(&"work_clips"):
+		return place as Node3D
+	for node in place.find_children("*", "", true, false):
+		if node.has_method(&"work_clips"):
+			return node as Node3D
+	return null
+
+
+## `method` of the place, or else of its figure; null when neither has it.
+static func _ask(place: Node, method: StringName, args: Array = []) -> Variant:
+	if place.has_method(method):
+		return place.callv(method, args)
+	var figure := _figure(place)
+	if figure != null and figure.has_method(method):
+		return figure.callv(method, args)
+	return null
+
+
+func _talk_node() -> Node:
+	for node in tree.get_nodes_in_group(&"basement_talk"):
+		if main.is_ancestor_of(node):
+			return node
+	return null
+
+
+func _panel() -> Node:
+	for node in tree.get_nodes_in_group(&"talk_panel"):
+		if main.is_ancestor_of(node):
+			return node
+	return null
+
+
+func _talking() -> Variant:
+	return director.call(&"talking_ally")
+
+
+func _in_basement() -> bool:
+	return bool(director.call(&"in_basement"))
+
+
+## The visible «… — поговорить» hints in the scene.
+func _hints() -> Array[Label3D]:
+	var out: Array[Label3D] = []
+	for node in main.find_children("*", "Label3D", true, false):
+		var label := node as Label3D
+		if label.is_visible_in_tree() and label.text.contains("поговорить"):
+			out.append(label)
+	return out
+
+
+## The place's outline on: is_outlined() of the place, else is_reachable() of its figure.
+static func _outlined(place: Node) -> bool:
+	var on: Variant = _ask(place, &"is_outlined")
+	if on == null:
+		on = _ask(place, &"is_reachable")
+	return bool(on)
+
+
+## The outline overlays drawn on the figure's meshes now: [mesh, ink colour].
+static func _overlays(figure: Node) -> Array:
+	var out: Array = []
+	for node in figure.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if not mesh.is_visible_in_tree():
+			continue
+		var overlay := mesh.material_overlay as ShaderMaterial
+		if overlay == null or overlay.shader == null:
+			continue
+		var colour: Variant = COLORS.shader_value(overlay, &"ink_color")
+		if colour == null:
+			colour = COLORS.shader_value(overlay, &"color")
+		var width: Variant = COLORS.shader_value(overlay, &"ink_width")
+		if colour is Color and (colour as Color).a > 0.05 and not (width is float and float(width) <= 0.0):
+			out.append([mesh, colour])
+	return out
+
+
+# --- the room ---------------------------------------------------------------------------
+
+## The middle of the obstacle of kit `kit` ("kit:<name>"); null when the room has none.
+static func _kit_at(layout: RoomLayout, kit: String) -> Variant:
+	for i in layout.obstacles.size():
+		if String(layout.obstacle_kind(i)) == "kit:" + kit:
+			return layout.obstacles[i].get_center()
+	return null
+
+
+func _flat_local(point: Vector3) -> Vector2:
+	var local := arena.to_local(point)
+	return Vector2(local.x, local.z)
+
+
+## A point of open floor (world) about `distance` m from `from`, `turn`-`most` degrees off
+## `facing` (flat), not within 0.7 m of any of the three; null when there is none. The
+## one nearest the middle of the angles.
+func _spot(from: Vector3, facing: Vector3, distance: float, turn: float, most: float) -> Variant:
+	var best: Variant = null
+	var best_miss := INF
+	var forward := Vector3(facing.x, 0.0, facing.z).normalized()
+	for i in 36:
+		var angle := TAU * float(i) / 36.0
+		var direction := Vector3(sin(angle), 0.0, cos(angle))
+		var off := rad_to_deg(forward.angle_to(direction)) if forward.length() > 0.5 else (turn + most) * 0.5
+		if off < turn or off > most:
+			continue
+		var want := from + direction * distance
+		var local := _flat_local(want)
+		var open: Vector2 = arena.nav.nearest_open(local)
+		if open.distance_to(local) > 0.2:
+			continue
+		var point := arena.to_global(Vector3(open.x, 0.0, open.y))
+		var crowded := false
+		for place: Node in _places().values():
+			var figure := _figure(place)
+			if figure != null and flat_distance(point, figure.global_position) < 0.7:
+				crowded = true
+		if crowded:
+			continue
+		var miss := absf(off - (turn + most) * 0.5)
+		if miss < best_miss:
+			best_miss = miss
+			best = point
+	return best
+
+
+# --- the drawn skeleton ------------------------------------------------------------------
+
+static func _skeleton(figure: Node) -> Skeleton3D:
+	var found := figure.find_children("*", "Skeleton3D", true, false)
+	return found[0] as Skeleton3D if not found.is_empty() else null
+
+
+static func _bone_index(skeleton: Skeleton3D, suffix: String) -> int:
+	for i in skeleton.get_bone_count():
+		if skeleton.get_bone_name(i).ends_with(suffix):
+			return i
+	return -1
+
+
+## The drawn places of the bones ending with `suffixes` (after the modifiers ran: read in
+## skeleton_updated); Vector3.INF for a bone not found.
+func _drawn(figure: Node, suffixes: Array) -> Dictionary:
+	var out := {}
+	var skeleton := _skeleton(figure)
+	if skeleton == null:
+		return out
+	await skeleton.skeleton_updated
+	for suffix: String in suffixes:
+		var index := _bone_index(skeleton, suffix)
+		out[suffix] = skeleton.global_transform * skeleton.get_bone_global_pose(index).origin if index >= 0 else Vector3.INF
+	return out
+
+
+# --- drawn solids (the inside test) -------------------------------------------------------
+
+## Probe bodies from the drawn meshes under `root` (their triangles), on PROBE_LAYER.
+func _solid(root: Node) -> Array[StaticBody3D]:
+	var bodies: Array[StaticBody3D] = []
+	var meshes: Array[Node] = [root] if root is MeshInstance3D else []
+	meshes.append_array(root.find_children("*", "MeshInstance3D", true, false))
+	for node in meshes:
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null or not mesh.is_visible_in_tree():
+			continue
+		var shape := mesh.mesh.create_trimesh_shape()
+		if shape == null:
+			continue
+		var body := StaticBody3D.new()
+		body.collision_layer = PROBE_LAYER
+		body.collision_mask = 0
+		var collider := CollisionShape3D.new()
+		collider.shape = shape
+		body.add_child(collider)
+		arena.add_child(body)
+		body.global_transform = mesh.global_transform
+		bodies.append(body)
+	return bodies
+
+
+func _ray(from: Vector3, to: Vector3) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(from, to, PROBE_LAYER)
+	query.hit_back_faces = false
+	query.hit_from_inside = false
+	return arena.get_world_3d().direct_space_state.intersect_ray(query)
+
+
+## How deep `point` is inside the probe solids: the drawn surface both above and below
+## it (front faces only), the depth the nearer of the two; 0 when it is not inside.
+func _depth_inside(point: Vector3) -> float:
+	var above := _ray(point + Vector3.UP * 2.0, point)
+	var below := _ray(point + Vector3.DOWN * 2.0, point)
+	if above.is_empty() or below.is_empty():
+		return 0.0
+	return minf((above["position"] as Vector3).y - point.y, point.y - (below["position"] as Vector3).y)
+
+
+## The drawn surface under `point` within `reach` (front faces): how far down; INF if none.
+func _drop(point: Vector3, reach: float) -> float:
+	var hit := _ray(point, point + Vector3.DOWN * reach)
+	return point.y - (hit["position"] as Vector3).y if not hit.is_empty() else INF
+
+
+static func _free(bodies: Array[StaticBody3D]) -> void:
+	for body in bodies:
+		if is_instance_valid(body):
+			body.queue_free()
+
+
+# --- set-up -------------------------------------------------------------------------------
+
+func _ready_for(what: String) -> bool:
+	if not awaits_text(FIGURES, what + " (game-developer's figures)"):
+		return false
+	return awaits_text(TALK, what + " (game-developer2's talk)")
+
+
+func _open(run_seed: int, knobs: Dictionary = IN) -> void:
+	await start_main(run_seed, knobs)
+	await physics_frames(10)
+
+
+## The hero by `place` at an open spot `turn`-`most` degrees off its working facing, about
+## 1 m from its figure and within reach of its talk point; false when no such spot.
+func _stand_by(place: Node, turn: float = 0.0, most: float = 180.0) -> bool:
+	var figure := _figure(place)
+	var from: Vector3 = _ask(place, &"talk_from") if _ask(place, &"talk_from") is Vector3 else figure.global_position
+	var facing: Variant = _ask(place, &"facing")
+	for distance: float in [1.0, 1.2, 0.8, 1.4]:
+		var spot: Variant = _spot(figure.global_position, facing if facing is Vector3 else Vector3.ZERO, distance, turn, most)
+		if spot is Vector3 and flat_distance(spot, from) <= REACH - 0.15:
+			place_player(spot)
+			await physics_frames(5)
+			return true
+	return false
+
+
+## The hero on open floor about 5 m from `place`'s figure, 3.5 m or more from all three.
+func _stand_far(place: Node) -> void:
+	var figure := _figure(place)
+	var away := figure.global_position
+	var best := Vector3.INF
+	for i in 24:
+		var angle := TAU * float(i) / 24.0
+		var want := figure.global_position + Vector3(sin(angle), 0.0, cos(angle)) * 5.0
+		var open: Vector2 = arena.nav.nearest_open(_flat_local(want))
+		var point := arena.to_global(Vector3(open.x, 0.0, open.y))
+		var nearest := INF
+		for other: Node in _places().values():
+			nearest = minf(nearest, flat_distance(point, _figure(other).global_position))
+		if nearest >= 3.5 and (best == Vector3.INF or flat_distance(point, away) < flat_distance(best, away)):
+			best = point
+	if best != Vector3.INF:
+		place_player(best)
+	await physics_frames(5)
+
+
+## E by the ally the hero stands by; its turn given time.
+func _talk_to() -> void:
+	await tap(&"interact")
+	await game_seconds(BLEND + 0.4)
+
+
+func _use_test_meta(scrap: int) -> void:
+	var path := qa_meta_path("trio15")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_meta().set(&"path", path)
+	if scrap > 0:
+		_meta().call(&"add_scrap", scrap)
+
+
+func _drop_test_meta() -> void:
+	var path: String = _meta().get(&"path")
+	_meta().set(&"path", "")
+	if not path.is_empty():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+func _meta() -> Script:
+	for entry in ProjectSettings.get_global_class_list():
+		if entry["class"] == &"MetaStore":
+			return load(entry["path"])
+	return null
+
+
+# --- 1-2: the three at their places --------------------------------------------------------
+
+## 1-2: all three in the basement from the start, drawn as their models; the engineer at
+## the bench standing, the doctor by the car seat sitting, the teacher at the desk sitting,
+## behind it (the desk between him and the camera, the board behind him); at work the
+## engineer and the teacher look at their bench and desk.
+func test_the_three_in_the_basement_at_their_places() -> bool:
+	if not _ready_for("rules 8i.1-2: the three at their places"):
+		return true
+	await _open(16001)
+	check(_in_basement(), "control: the run opens in the basement")
+	var places := _places()
+	check_eq(places.size(), 3, "§8и.1 three in the basement")
+	for who in WHO:
+		check(places.has(who), "§8и.1 the %s in it" % who)
+	if places.size() != 3:
+		await finish()
+		return true
+	var layout: RoomLayout = arena.layout
+	var kits := {&"engineer": _kit_at(layout, "basement_bench"), &"doctor": _kit_at(layout, "basement_seat"), &"teacher": _kit_at(layout, "basement_desk")}
+	for who in WHO:
+		var figure := _figure(places[who])
+		check(figure != null, "§8и.2 the %s's figure" % who)
+		if figure == null:
+			continue
+		var skinned := figure.find_children("*", "MeshInstance3D", true, false).filter(func(m: Node) -> bool: return (m as MeshInstance3D).skin != null or m.get_parent() is Skeleton3D)
+		check(not skinned.is_empty(), "§8и the %s drawn as the author's model, not a capsule" % who)
+		var at := _flat_local(figure.global_position)
+		var own: Variant = kits[who]
+		check(own is Vector2 and at.distance_to(own) <= 2.0, "§8и.2 the %s at his place: %s, its kit %s" % [who, at, own])
+		for other in WHO:
+			if other != who and own is Vector2 and kits[other] is Vector2:
+				check(at.distance_to(own) < at.distance_to(kits[other]), "§8и.2 the %s nearer his place than the %s's" % [who, other])
+		var seat: Variant = _ask(places[who], &"seat")
+		if who == &"engineer":
+			check(seat == null, "§8и.2 the engineer stands")
+		else:
+			check(seat is Node3D, "§8и.2 the %s has his seat" % who)
+	# The teacher behind his desk: the desk south of him (towards the camera), the board north.
+	var teacher := _flat_local(_figure(places[&"teacher"]).global_position)
+	var desk: Variant = kits[&"teacher"]
+	var board: Variant = _kit_at(layout, "basement_board")
+	check(desk is Vector2 and teacher.y < (desk as Vector2).y, "§8и.2 the teacher behind his desk (north of it): %s, the desk %s" % [teacher, desk])
+	check(board is Vector2 and (board as Vector2).y < teacher.y, "§8и.2 the board behind the teacher: %s" % [board])
+	# At work the engineer and the teacher look at their bench and desk.
+	for who: StringName in [&"engineer", &"teacher"]:
+		var figure := _figure(places[who])
+		var surface: Variant = _ask(places[who], &"work_surface")
+		var facing: Variant = _ask(places[who], &"facing")
+		check(surface is Node3D, "§8и.2 the %s's work surface" % who)
+		if surface is Node3D and facing is Vector3:
+			var to := flat(((surface as Node3D).global_position - figure.global_position))
+			check(rad_to_deg((facing as Vector3).angle_to(to)) <= 60.0, "§8и.2 the %s looks at his work: %.0f° off" % [who, rad_to_deg((facing as Vector3).angle_to(to))])
+	await finish()
+	return true
+
+
+## 2: 4-5 work clips each (Mixamo; their list in assets/characters/<who>/anims/mixamo/
+## README.md), a clip 1-2 rounds, the next another one - never the same twice running;
+## over 90 s of game time each shows at least 3 of his clips; the blend ~0.3 s.
+func test_each_at_work_on_four_or_five_clips_never_twice_running() -> bool:
+	if not _ready_for("rules 8i.2: the work clips"):
+		return true
+	var missing: Array[String] = []
+	for who in WHO:
+		var readme := ProjectSettings.globalize_path("res://").path_join("../assets/characters/%s/anims/mixamo/README.md" % who)
+		if not FileAccess.file_exists(readme):
+			missing.append(String(who))
+	if not missing.is_empty():
+		pending("rules 8i.2: the work clips - awaits the Mixamo clips of %s (assets/characters/<who>/anims/mixamo/README.md)" % ", ".join(missing))
+		return true
+	await _open(16002)
+	var places := _places()
+	var heard := {}
+	var lengths := {}
+	for who in WHO:
+		var place: Node = places.get(who)
+		check(place != null, "control: the %s" % who)
+		if place == null:
+			continue
+		var figure := _figure(place)
+		var clips: PackedStringArray = _ask(place, &"work_clips")
+		check(clips.size() >= 4 and clips.size() <= 5, "§8и.2 the %s at work on 4-5 clips: %s" % [who, clips])
+		var players := figure.find_children("*", "AnimationPlayer", true, false)
+		check(not players.is_empty(), "control: the %s's AnimationPlayer" % who)
+		var lengths_of := {}
+		for clip in clips:
+			var has := not players.is_empty() and (players[0] as AnimationPlayer).has_animation(clip)
+			check(has, "§8и.2 the %s's clip %s is there" % [who, clip])
+			if has:
+				lengths_of[clip] = (players[0] as AnimationPlayer).get_animation(clip).length / maxf(absf((players[0] as AnimationPlayer).speed_scale), 0.01)
+		lengths[who] = lengths_of
+		check(clips.has(String(_ask(place, &"current_clip"))), "§8и.2 the %s at work from the start: %s" % [who, _ask(place, &"current_clip")])
+		var changes: Array = [[clock.now, String(_ask(place, &"current_clip"))]]
+		heard[who] = changes
+		check(figure.has_signal(&"clip_changed"), "control: the %s's clip_changed" % who)
+		if figure.has_signal(&"clip_changed"):
+			figure.connect(&"clip_changed", func(clip: String) -> void: changes.append([clock.now, clip]))
+	var blend: Variant = null
+	if not places.is_empty() and _figure(places.values()[0]) != null:
+		blend = (_figure(places.values()[0]).get_script() as Script).get_script_constant_map().get("BLEND_SEC")
+	check(blend is float and float(blend) >= 0.2 and float(blend) <= 0.45, "§8и.2 the blend ~0.3 s: %s" % [blend])
+	await game_seconds(90.0)
+	for who in WHO:
+		if not heard.has(who):
+			continue
+		var changes: Array = heard[who]
+		var clips: PackedStringArray = _ask(places[who], &"work_clips")
+		var seen := {}
+		var twice := 0
+		var rounds_off: Array[String] = []
+		for i in changes.size():
+			var clip: String = changes[i][1]
+			seen[clip] = true
+			check(clips.has(clip), "§8и.2 the %s plays only his work clips: %s" % [who, clip])
+			if i > 0 and clip == String(changes[i - 1][1]):
+				twice += 1
+			# The first clip may have started before the watch; the rest play 1-2 rounds.
+			if i > 1 and (lengths[who] as Dictionary).has(String(changes[i - 1][1])):
+				var length: float = lengths[who][String(changes[i - 1][1])]
+				var played: float = float(changes[i][0]) - float(changes[i - 1][0])
+				if played < length * 0.85 - BLEND or played > length * 2.15 + BLEND:
+					rounds_off.append("%s %.1f s of %.1f" % [changes[i - 1][1], played, length])
+		check(changes.size() >= 4, "§8и.2 the %s's work goes on, clip after clip: %d clips in 90 s" % [who, changes.size()])
+		check_eq(twice, 0, "§8и.2 the %s never plays the same clip twice running" % who)
+		check(seen.size() >= 3, "§8и.2 the %s shows at least 3 of his clips in 90 s: %s" % [who, seen.keys()])
+		check(rounds_off.is_empty(), "§8и.2 the %s's clips 1-2 rounds each: %s" % [who, rounds_off])
+	await finish()
+	return true
+
+
+## 2: the seated sit on their seats - the hips over the seat's drawn top, not in the air
+## (within 0.3 m of it) and not in it; seat_top() is the drawn top; hands not through the
+## desk and the bench (wrists and the hands' middles not inside their drawn meshes) - over
+## 40 s of their work.
+func test_the_seated_sit_on_their_seats_no_hand_through_the_desk_or_bench() -> bool:
+	if not _ready_for("rules 8i.2: the seats and the hands"):
+		return true
+	await _open(16003)
+	var places := _places()
+	if places.size() != 3:
+		check(false, "control: the three (%d)" % places.size())
+		await finish()
+		return true
+	var seats := {}
+	var surfaces := {}
+	for who: StringName in [&"doctor", &"teacher"]:
+		var seat: Variant = _ask(places[who], &"seat")
+		check(seat is Node3D, "control: the %s's seat" % who)
+		if seat is Node3D:
+			var top := -INF
+			var meshes: Array[Node] = [seat] if seat is MeshInstance3D else []
+			meshes.append_array((seat as Node3D).find_children("*", "MeshInstance3D", true, false))
+			for node in meshes:
+				var mesh := node as MeshInstance3D
+				if mesh.mesh != null and mesh.is_visible_in_tree():
+					top = maxf(top, (mesh.global_transform * mesh.get_aabb()).end.y)
+			var said: Variant = _ask(places[who], &"seat_top")
+			check(said is float and absf(float(said) - top) <= 0.05, "§8и.2 the %s's seat_top() is its drawn top: %s, drawn %.2f" % [who, said, top])
+			seats[who] = _solid(seat)
+	for who: StringName in [&"teacher", &"engineer"]:
+		var surface: Variant = _ask(places[who], &"work_surface")
+		check(surface is Node3D, "control: the %s's work surface" % who)
+		if surface is Node3D:
+			surfaces[who] = _solid(surface)
+	await physics_frames(2)
+	var air := {}
+	var sunk := {}
+	var through := {}
+	var samples := 0
+	var until := clock.now + 40.0
+	while clock.now < until:
+		await game_seconds(0.5)
+		samples += 1
+		for who: StringName in seats:
+			var bones := await _drawn(_figure(places[who]), ["Hips"])
+			var hips: Vector3 = bones.get("Hips", Vector3.INF)
+			if hips == Vector3.INF:
+				continue
+			# Only this seat's bodies in the probe layer while measuring it.
+			for other: StringName in seats:
+				for body: StaticBody3D in seats[other]:
+					body.collision_layer = PROBE_LAYER if other == who else 0
+			for other: StringName in surfaces:
+				for body: StaticBody3D in surfaces[other]:
+					body.collision_layer = 0
+			await physics_frames(1)
+			var depth := _depth_inside(hips)
+			var drop := _drop(hips, 0.6)
+			if depth > 0.02:
+				sunk[who] = "%.2f m in at %.0f s" % [depth, clock.now]
+			elif drop > 0.3:
+				air[who] = "%s m over it at %.0f s" % ["%.2f" % drop if drop < INF else "> 0.6", clock.now]
+		for who: StringName in surfaces:
+			var bones := await _drawn(_figure(places[who]), ["LeftHand", "RightHand", "LeftForeArm", "RightForeArm"])
+			for other: StringName in seats:
+				for body: StaticBody3D in seats[other]:
+					body.collision_layer = 0
+			for other: StringName in surfaces:
+				for body: StaticBody3D in surfaces[other]:
+					body.collision_layer = PROBE_LAYER if other == who else 0
+			await physics_frames(1)
+			for side: String in ["Left", "Right"]:
+				var hand: Vector3 = bones.get(side + "Hand", Vector3.INF)
+				var arm: Vector3 = bones.get(side + "ForeArm", Vector3.INF)
+				if hand == Vector3.INF:
+					continue
+				var points: Array[Vector3] = [hand]
+				if arm != Vector3.INF:
+					points.append(hand + (hand - arm).normalized() * 0.08)
+				for point in points:
+					var depth := _depth_inside(point)
+					if depth > 0.03:
+						through[who] = "%s hand %.2f m in at %.0f s" % [side.to_lower(), depth, clock.now]
+	check(samples >= 60, "control: their work watched %d times" % samples)
+	for who: StringName in seats:
+		check(not air.has(who), "§8и.2 the %s sits on his seat, not in the air: %s" % [who, air.get(who, "")])
+		check(not sunk.has(who), "§8и.2 the %s sits on his seat, not in it: %s" % [who, sunk.get(who, "")])
+	for who: StringName in surfaces:
+		check(not through.has(who), "§8и.2 the %s's hands not through his %s: %s" % [who, "desk" if who == &"teacher" else "bench", through.get(who, "")])
+	for who: StringName in seats:
+		_free(seats[who])
+	for who: StringName in surfaces:
+		_free(surfaces[who])
+	await finish()
+	return true
+
+
+# --- 3-4: the talk ----------------------------------------------------------------------------
+
+## 3-4: from afar no hint; within reach «E — поговорить» over the ally; on E it stops work
+## (a talk clip within ~0.3 s), turns to the hero (its head within 30° of him) - the
+## engineer whole, the seated by the body and head with their hips where they were; the
+## hint gone; the panel: its name and a line; the hero stands. Esc ends it: back to work.
+func test_E_stops_the_work_and_turns_them_to_the_hero() -> bool:
+	if not _ready_for("rules 8i.3: the talk"):
+		return true
+	await _open(16004)
+	var places := _places()
+	for who in WHO:
+		var place: Node = places.get(who)
+		if place == null:
+			check(false, "control: the %s" % who)
+			continue
+		var figure := _figure(place)
+		# From afar: no hint.
+		await _stand_far(place)
+		check(_hints().is_empty(), "§8и.3 no hint from afar (the %s): %s" % [who, _hints().map(func(l: Label3D) -> String: return l.text)])
+		# By him, off his working look.
+		var placed := await _stand_by(place, 55.0, 110.0)
+		check(placed, "control: a spot by the %s off his look" % who)
+		if not placed:
+			continue
+		var hints := _hints()
+		check(hints.size() == 1 and hints[0].text.begins_with("E — поговорить"), "§8и.3 «E — поговорить» by the %s: %s" % [who, hints.map(func(l: Label3D) -> String: return l.text)])
+		if hints.size() == 1:
+			check(flat_distance(hints[0].global_position, figure.global_position) <= 1.0, "§8и.3 the hint over the %s: %.1f m off" % [who, flat_distance(hints[0].global_position, figure.global_position)])
+		var work_clips: PackedStringArray = _ask(place, &"work_clips")
+		var talk_clips: PackedStringArray = _ask(place, &"talk_clips")
+		check(talk_clips.size() >= 1 and talk_clips.size() <= 2, "§8и.3 the %s's 1-2 talk clips: %s" % [who, talk_clips])
+		var yaw0 := figure.global_basis.get_euler().y
+		var before := await _drawn(figure, ["Hips"])
+		var from := player.global_position
+		await tap(&"interact")
+		await game_seconds(BLEND + 0.1)
+		check(bool(_ask(place, &"is_talking")), "§8и.3 E: the %s talks" % who)
+		check(_talking() == place or _talking() == figure, "§8и.3 the director talks to the %s" % who)
+		check(talk_clips.has(String(_ask(place, &"current_clip"))) and not work_clips.has(String(_ask(place, &"current_clip"))), "§8и.3 the %s stops work for a talk clip within ~0.3 s: %s" % [who, _ask(place, &"current_clip")])
+		await game_seconds(0.8)
+		var facing: Variant = _ask(place, &"facing")
+		var to_hero := flat(player.global_position - figure.global_position)
+		check(facing is Vector3 and rad_to_deg((facing as Vector3).angle_to(to_hero)) <= 30.0, "§8и.3 the %s turns to the hero: %.0f° off" % [who, rad_to_deg((facing as Vector3).angle_to(to_hero)) if facing is Vector3 else -1.0])
+		var turned := absf(rad_to_deg(wrapf(figure.global_basis.get_euler().y - yaw0, -PI, PI)))
+		var after := await _drawn(figure, ["Hips"])
+		if who == &"engineer":
+			check(turned >= 30.0, "§8и.3 the engineer turns whole: %.0f°" % turned)
+		else:
+			check(turned <= 2.0, "§8и.3 the %s turns by the body and head only, his root still: %.1f°" % [who, turned])
+			var hips0: Vector3 = before.get("Hips", Vector3.INF)
+			var hips1: Vector3 = after.get("Hips", Vector3.INF)
+			check(hips0 != Vector3.INF and hips1 != Vector3.INF and hips0.distance_to(hips1) <= 0.06, "§8и.3 the %s does not get up: his hips %.2f m off" % [who, hips0.distance_to(hips1) if hips0 != Vector3.INF and hips1 != Vector3.INF else -1.0])
+		check(_hints().is_empty(), "§8и.3 no hint while talking")
+		var panel := _panel()
+		check(panel != null and bool(panel.call(&"is_shown")), "§8и.3 the panel below")
+		if panel != null:
+			check_eq(String(panel.call(&"name_text")), NAMES[who], "§8и.4 the panel's name")
+			check(not String(panel.call(&"line_text")).strip_edges().is_empty(), "§8и.4 the %s's line: %s" % [who, panel.call(&"line_text")])
+		# The hero stands on his own.
+		check(not player.control_enabled, "§8и.3 the hero stands while they talk")
+		await game_seconds(1.0)
+		check(flat_distance(player.global_position, from) <= 0.05, "§8и.3 the hero stays put: %.2f m" % flat_distance(player.global_position, from))
+		# Esc: the talk over, back to work.
+		await press_key(KEY_ESCAPE)
+		await game_seconds(BLEND + 0.4)
+		check(not bool(_ask(place, &"is_talking")) and _talking() == null, "§8и.3 Esc ends the talk with the %s" % who)
+		check(work_clips.has(String(_ask(place, &"current_clip"))), "§8и.3 the %s back at work: %s" % [who, _ask(place, &"current_clip")])
+		check(panel == null or not bool(panel.call(&"is_shown")), "§8и.3 the panel gone")
+		check(player.control_enabled, "§8и.3 the hero his own again")
+	await finish()
+	return true
+
+
+## 3 (R-83): moving lifts the hero's stand - he walks away; the talk goes on within ~2.5 m
+## and ends past it, the ally back at work. At the teacher E ends the talk too.
+func test_walking_away_ends_the_talk_and_E_at_the_teacher() -> bool:
+	if not _ready_for("rules 8i.3 (R-83): walking away"):
+		return true
+	await _open(16005)
+	var places := _places()
+	for who in WHO:
+		var place: Node = places.get(who)
+		if place == null:
+			check(false, "control: the %s" % who)
+			continue
+		var figure := _figure(place)
+		var from: Vector3 = _ask(place, &"talk_from")
+		# A way out: an open spot 3.5 m off, straight from where he stands.
+		var placed := await _stand_by(place)
+		check(placed, "control: by the %s" % who)
+		if not placed:
+			continue
+		# The move keys walk along the room's axes: the axis most away from the talk
+		# point whose 3.5 m are walkable.
+		var out_dir := flat(player.global_position - from).normalized()
+		var axes: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]
+		axes.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.dot(out_dir) > b.dot(out_dir))
+		var target: Variant = null
+		for direction in axes:
+			if direction.dot(out_dir) > -0.2 and arena.nav.is_walkable_line(player.global_position, player.global_position + direction * 3.5):
+				target = direction
+				break
+		check(target != null, "control: a way out from the %s" % who)
+		if target == null:
+			continue
+		await tap(&"interact")
+		await game_seconds(BLEND + 0.2)
+		check(bool(_ask(place, &"is_talking")), "control: talking to the %s" % who)
+		var talked_at := 0.0
+		var ended_at := -1.0
+		var action := move_action(target)
+		hold(action)
+		var until := clock.now + 3.0
+		while clock.now < until:
+			await physics_frames(1)
+			var away := flat_distance(player.global_position, from)
+			if bool(_ask(place, &"is_talking")):
+				talked_at = maxf(talked_at, away)
+			elif ended_at < 0.0:
+				ended_at = away
+		release(action)
+		check(talked_at >= END_REACH - 0.4, "§8и.3 (R-83) moving lifts the stand: the talk goes on as he walks, to %.1f m" % talked_at)
+		check(talked_at <= END_REACH + 0.2, "§8и.3 the talk not past ~2.5 m: %.1f m" % talked_at)
+		check(ended_at >= END_REACH - 0.2, "§8и.3 it ends past ~2.5 m: at %.1f m" % ended_at)
+		await game_seconds(BLEND + 0.3)
+		check(_talking() == null, "§8и.3 the director's talk over")
+		check((_ask(place, &"work_clips") as PackedStringArray).has(String(_ask(place, &"current_clip"))), "§8и.3 the %s back at work" % who)
+	# The teacher: E ends the talk (R-83), he sells nothing.
+	var teacher: Node = places.get(&"teacher")
+	if teacher != null and await _stand_by(teacher):
+		await tap(&"interact")
+		await game_seconds(BLEND + 0.2)
+		check(bool(_ask(teacher, &"is_talking")), "control: talking to the teacher")
+		var panel := _panel()
+		check(panel != null and String(panel.call(&"offer_text")).strip_edges().is_empty(), "§8и.5 the teacher sells nothing: %s" % (panel.call(&"offer_text") if panel != null else ""))
+		await tap(&"interact")
+		await game_seconds(BLEND + 0.2)
+		check(not bool(_ask(teacher, &"is_talking")) and _talking() == null, "§8и.3 (R-83) E at the teacher ends the talk")
+	await finish()
+	return true
+
+
+# --- 5: the buys --------------------------------------------------------------------------------
+
+func _offer() -> String:
+	var panel := _panel()
+	return String(panel.call(&"offer_text")) if panel != null else ""
+
+
+## 5 (R-83): the doctor's health and the engineer's module in talking - their line on the
+## panel, E buys and the talk goes on, the line «куплено»; the module's install screen
+## ends the talk; two a run; at one a run the other «покупок больше нет»; short of scrap
+## «мало лома» and nothing; no rings of places left.
+func test_the_buys_in_talking_to_the_engineer_and_the_doctor() -> bool:
+	if not _ready_for("rules 8i.5 (R-83): the buys in talking"):
+		return true
+	_use_test_meta(200)
+	var knobs := IN.merged({&"meta/module_price": float(MODULE_PRICE), &"meta/hp_price": float(HP_PRICE), &"meta/purchases": float(BUYS)}, true)
+	await _open(16006, knobs)
+	check(tree.get_nodes_in_group(&"basement_stalls").is_empty(), "§8и.5 no rings of the places left")
+	var places := _places()
+	var doctor: Node = places.get(&"doctor")
+	var engineer: Node = places.get(&"engineer")
+	if doctor == null or engineer == null:
+		check(false, "control: the doctor and the engineer")
+		await finish()
+		_drop_test_meta()
+		return true
+	# The doctor: health.
+	check(await _stand_by(doctor), "control: by the doctor")
+	await _talk_to()
+	var offer := _offer()
+	check(offer.begins_with("E — купить") and offer.to_lower().contains("здоровье") and offer.contains("+25") and offer.contains(str(HP_PRICE)), "§8и.5 the doctor's «E — купить здоровье +25 · 40 лома»: %s" % offer)
+	var most := player.health.max_hp
+	await tap(&"interact")
+	await physics_frames(5)
+	check_near(player.health.max_hp - most, HP_GAIN, "§8и.5 +25 health from the doctor", 0.01)
+	check_near(float(_meta().call(&"scrap")), 200.0 - HP_PRICE, "§8и.5 40 scrap for it", 0.01)
+	check(bool(_ask(doctor, &"is_talking")), "§8и.5 (R-83) the talk goes on after the buy")
+	check(_offer().contains("куплено"), "§8и.5 the line «куплено»: %s" % _offer())
+	most = player.health.max_hp
+	await tap(&"interact")
+	await physics_frames(5)
+	check_near(player.health.max_hp, most, "§8и.5 bought once: no more", 0.01)
+	await press_key(KEY_ESCAPE)
+	await game_seconds(BLEND + 0.2)
+	# The engineer: a module; the install screen ends the talk.
+	check(await _stand_by(engineer), "control: by the engineer")
+	await _talk_to()
+	offer = _offer()
+	check(offer.begins_with("E — купить") and offer.to_lower().contains("модуль") and offer.contains(str(MODULE_PRICE)), "§8и.5 the engineer's «E — купить модуль · 60 лома»: %s" % offer)
+	await tap(&"interact")
+	await physics_frames(5)
+	check_eq(int(director.state), int(RunDirector.State.INSTALL), "§8и.5 the module's install screen")
+	check_near(float(_meta().call(&"scrap")), 200.0 - HP_PRICE - MODULE_PRICE, "§8и.5 60 scrap for it", 0.01)
+	check(_talking() == null and not bool(_ask(engineer, &"is_talking")), "§8и.5 (R-83) the install screen ends the talk")
+	var id: StringName = director.call(&"offered_module")
+	check(bool(director.call(&"install_carried", id, 1)), "control: installed")
+	await physics_frames(5)
+	check(_in_basement(), "§8и.5 back in the basement after it")
+	await finish()
+	# One a run: after the health, the engineer «покупок больше нет».
+	_use_test_meta(200)
+	await _open(16007, knobs.merged({&"meta/purchases": 1.0}, true))
+	places = _places()
+	check(await _stand_by(places[&"doctor"]), "control: by the doctor")
+	await _talk_to()
+	await tap(&"interact")
+	await physics_frames(5)
+	await press_key(KEY_ESCAPE)
+	await game_seconds(BLEND + 0.2)
+	var left := float(_meta().call(&"scrap"))
+	check(await _stand_by(places[&"engineer"]), "control: by the engineer")
+	await _talk_to()
+	check(_offer().contains("покупок больше нет"), "§8и.5 the engineer «покупок больше нет»: %s" % _offer())
+	await tap(&"interact")
+	await physics_frames(5)
+	check(_in_basement() and is_equal_approx(float(_meta().call(&"scrap")), left), "§8и.5 the buys a run kept: no second")
+	await finish()
+	# Short of scrap: «мало лома», nothing.
+	_use_test_meta(30)
+	await _open(16008, knobs)
+	places = _places()
+	most = player.health.max_hp
+	for who: StringName in [&"doctor", &"engineer"]:
+		check(await _stand_by(places[who]), "control: by the %s" % who)
+		await _talk_to()
+		check(_offer().contains("мало лома"), "§8и.5 the %s «мало лома»: %s" % [who, _offer()])
+		await tap(&"interact")
+		await physics_frames(5)
+		await press_key(KEY_ESCAPE)
+		await game_seconds(BLEND + 0.2)
+	check_near(player.health.max_hp, most, "§8и.5 30 scrap buys no health of 40", 0.01)
+	check(_in_basement(), "§8и.5 nor a module of 60")
+	check_near(float(_meta().call(&"scrap")), 30.0, "§8и.5 nothing spent", 0.01)
+	await finish()
+	_drop_test_meta()
+	return true
+
+
+# --- 6-7: the outline and the light --------------------------------------------------------------
+
+## 6: from afar no outline; within reach the ally's outline on (the overlay drawn on its
+## figure), ochre - the gold band, the sign of our own (3529ab5) - and the others' off.
+func test_the_ochre_outline_only_within_reach() -> bool:
+	if not _ready_for("rules 8i.6: the ochre outline"):
+		return true
+	await _open(16009)
+	var places := _places()
+	for who in WHO:
+		var place: Node = places.get(who)
+		if place == null:
+			check(false, "control: the %s" % who)
+			continue
+		var figure := _figure(place)
+		await _stand_far(place)
+		check(not _outlined(place) and _overlays(figure).is_empty(), "§8и.6 no outline on the %s from afar: %d drawn" % [who, _overlays(figure).size()])
+		check(await _stand_by(place), "control: by the %s" % who)
+		await physics_frames(3)
+		var drawn := _overlays(figure)
+		check(_outlined(place) and not drawn.is_empty(), "§8и.6 the %s outlined within reach: %d meshes" % [who, drawn.size()])
+		for row: Array in drawn:
+			var colour: Color = row[1]
+			check(COLORS.signal_of(colour) == COLORS.GOLD and colour.h >= 0.07 and colour.h <= 0.16, "§8и.6 the outline ochre: %s (h %.2f s %.2f v %.2f)" % [colour, colour.h, colour.s, colour.v])
+		for other in WHO:
+			if other != who and places.has(other):
+				check(_overlays(_figure(places[other])).is_empty(), "§8и.6 only the one within reach outlined: the %s too by the %s" % [other, who])
+	await finish()
+	return true
+
+
+## 7: the three's figures wear the figures' toon material and its key light, as the hero
+## (light/figure_key, live from F1); in the light of their places - warm by the doctor,
+## green by the teacher, cold by the engineer.
+func test_their_light_the_figures_key_and_their_places() -> bool:
+	if not _ready_for("rules 8i.7: their light"):
+		return true
+	await _open(16010)
+	var places := _places()
+	var hero_key: Variant = null
+	for node in player.find_children("*", "MeshInstance3D", true, false):
+		for surface in ((node as MeshInstance3D).mesh.get_surface_count() if (node as MeshInstance3D).mesh != null else 0):
+			var toon := (node as MeshInstance3D).get_surface_override_material(surface) as ShaderMaterial
+			if toon != null and toon.shader == ArtToon.TOON_SHADER and hero_key == null:
+				hero_key = toon.get_shader_parameter(&"key_energy")
+	check(hero_key != null, "control: the hero's toon key")
+	for who in WHO:
+		var figure := _figure(places.get(who)) if places.has(who) else null
+		if figure == null:
+			check(false, "control: the %s" % who)
+			continue
+		var toons: Array[ShaderMaterial] = []
+		for node in figure.find_children("*", "MeshInstance3D", true, false):
+			var mesh := node as MeshInstance3D
+			if mesh.mesh == null or not mesh.is_visible_in_tree():
+				continue
+			for surface in mesh.mesh.get_surface_count():
+				var toon := mesh.get_surface_override_material(surface) as ShaderMaterial
+				if toon != null and toon.shader == ArtToon.TOON_SHADER:
+					toons.append(toon)
+		check(not toons.is_empty(), "§8и.7 the %s wears the figures' toon material" % who)
+		for toon in toons:
+			check(hero_key != null and is_equal_approx(float(toon.get_shader_parameter(&"key_energy")), float(hero_key)), "§8и.7 the %s's key as the hero's: %s, his %s" % [who, toon.get_shader_parameter(&"key_energy"), hero_key])
+	# Live from F1: one knob for all.
+	edit_base(ArtToon.KEY_ENERGY_KEY, 0.8)
+	await physics_frames(2)
+	for who in WHO:
+		var figure := _figure(places.get(who)) if places.has(who) else null
+		if figure == null:
+			continue
+		var keys: Array[float] = []
+		for node in figure.find_children("*", "MeshInstance3D", true, false):
+			var mesh := node as MeshInstance3D
+			for surface in (mesh.mesh.get_surface_count() if mesh.mesh != null else 0):
+				var toon := mesh.get_surface_override_material(surface) as ShaderMaterial
+				if toon != null and toon.shader == ArtToon.TOON_SHADER:
+					keys.append(float(toon.get_shader_parameter(&"key_energy")))
+		check(not keys.is_empty() and keys.all(func(k: float) -> bool: return is_equal_approx(k, 0.8)), "§8и.7 the %s's key follows light/figure_key 0.8: %s" % [who, keys])
+	# The lights of their places.
+	var want := {&"doctor": "warm", &"teacher": "green", &"engineer": "cold"}
+	for who in WHO:
+		var figure := _figure(places.get(who)) if places.has(who) else null
+		if figure == null:
+			continue
+		var found := false
+		for node in arena.find_children("*", "Light3D", true, false):
+			var light := node as Light3D
+			if light.is_queued_for_deletion() or light.light_energy <= 0.0 or flat_distance(light.global_position, figure.global_position) > 3.5:
+				continue
+			var c := light.light_color
+			match want[who]:
+				"warm":
+					found = found or (c.r > c.b and c.h >= 0.04 and c.h <= 0.17)
+				"green":
+					found = found or (c.g > c.r and c.g > c.b)
+				"cold":
+					found = found or (c.b >= c.r and c.s < 0.35)
+		check(found, "§8и.7 the %s in the %s light of his place (a lamp within 3.5 m)" % [who, want[who]])
+	await finish()
+	return true
