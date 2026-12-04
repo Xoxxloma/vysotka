@@ -17,28 +17,34 @@ class_name Basement
 extends RefCounted
 
 const ID := &"basement"
-const SIZE := Vector2(16.0, 12.0)
-const SPAWN := Vector2(0.0, 3.6)
+## The lead's density pass: a tight lived-in den, the things fill it - the free
+## floor a way from the door to the places and a patch in the middle.
+const SIZE := Vector2(12.0, 9.0)
+const SPAWN := Vector2(0.4, 3.3)
 ## The way out: the steel door, the north wall, right of the ambulance.
-const DOOR := Vector2(4.6, -6.0)
+const DOOR := Vector2(2.8, -4.5)
 ## Its kits (game/rooms/kits): [name, centre, yaw (degrees, the kit's front from +Z)].
 const KITS: Array = [
-	["basement_clinic", Vector2(-1.2, -4.85), 0.0],
-	["basement_seat", Vector2(-1.4, -2.45), 0.0],
-	["basement_bench", Vector2(-7.3, -0.4), 90.0],
-	["basement_power", Vector2(-7.3, -4.2), 90.0],
-	["basement_desk", Vector2(5.0, 2.7), 0.0],
-	["basement_board", Vector2(7.7, -1.2), -90.0],
-	["junk_tyres", Vector2(6.9, -4.75), 0.0],
-	["junk_crates", Vector2(6.9, 5.0), 180.0],
+	["basement_clinic", Vector2(-1.2, -3.375), 0.0],
+	["basement_seat", Vector2(-0.9, -1.2), 0.0],
+	["basement_trolley", Vector2(-4.55, -3.7), 0.0],
+	["basement_bench", Vector2(-5.35, -0.4), 90.0],
+	["basement_generator", Vector2(-3.0, 1.9), 15.0],
+	["basement_cabinet", Vector2(5.35, -1.2), -90.0],
+	["junk_tyres", Vector2(5.1, -3.65), 0.0],
+	["basement_board", Vector2(3.5, 0.55), 0.0],
+	["basement_desk", Vector2(3.7, 2.4), 0.0],
+	["junk_crates", Vector2(-5.1, 3.6), 180.0],
 ]
 ## Where the hero buys before the climb (§8з.3, §8в.16в): by the engineer's bench
 ## the module, by the doctor's seat the health.
-const STALL_MODULE := Vector2(-5.7, -0.4)
-const STALL_HP := Vector2(-1.4, -1.45)
-## The lamps: warm at the ambulance's side, green over the teacher's desk.
-const LAMP_CLINIC := Vector2(-1.2, -3.3)
-const LAMP_DESK := Vector2(4.6, 2.5)
+const STALL_MODULE := Vector2(-4.0, -0.4)
+const STALL_HP := Vector2(-0.9, -0.15)
+## The lamps: warm out of the ambulance's side door onto its mat and the seat,
+## green over the teacher's desk (soft), cold in its cage on the right wall.
+const LAMP_CLINIC := Vector2(-0.8, -1.7)
+const LAMP_DESK := Vector2(3.4, 2.3)
+const LAMP_CAGE := Vector2(5.9, 0.6)
 
 
 static func make(mirrored: bool = false) -> RoomLayout:
@@ -53,23 +59,35 @@ static func make(mirrored: bool = false) -> RoomLayout:
 	layout.themes.assign([&"basement"])
 	PlaceRooms._kits(layout, KITS)
 	layout.doors = PackedVector2Array([DOOR])
-	# The pipes and the cables along the walls; the door's wall clear round it.
+	# The pipes and the cables along the walls, the door's place clear.
 	PlaceRooms._dress(layout, [
-		[&"wall_pipes", Vector2(-5.5, -5.98), 0.0],
-		[&"wall_cables", Vector2(1.8, -5.98), 0.0],
-		[&"wall_pipes", Vector2(-7.98, 3.4), 90.0],
-		[&"wall_cables", Vector2(7.98, 2.6), -90.0],
+		[&"wall_pipes", Vector2(-3.8, -4.48), 0.0],
+		[&"wall_cables", Vector2(0.4, -4.48), 0.0],
+		[&"wall_pipes", Vector2(-5.98, 2.6), 90.0],
+		[&"wall_cables", Vector2(5.98, 2.4), -90.0],
 	])
 	layout.decor.append_array([
-		{"kind": "lamp", "name": "Lamp_Clinic", "at": LAMP_CLINIC, "height": 1.8, "energy": 4.5, "angle": 70.0, "color": "warm"},
-		{"kind": "lamp", "name": "Lamp_Desk", "at": LAMP_DESK, "height": 1.5, "energy": 3.0, "angle": 65.0, "color": "green"},
+		{"kind": "lamp", "name": "Lamp_Clinic", "at": LAMP_CLINIC, "height": 2.1, "energy": 6.5, "angle": 70.0, "soft": 2.2, "color": "warm"},
+		{"kind": "lamp", "name": "Lamp_Desk", "at": LAMP_DESK, "height": 1.5, "energy": 1.4, "angle": 75.0, "soft": 2.5, "color": "green"},
+		{"kind": "lamp", "name": "Lamp_Cage", "at": LAMP_CAGE, "height": 2.3, "energy": 3.5, "angle": 75.0, "soft": 1.6, "color": "cold", "bulb": true},
+		# The generator's cables snake over the floor to the ambulance, the bench and the cabinet.
+		{"kind": "floor_cable", "points": PackedVector2Array([Vector2(-2.7, 1.5), Vector2(-2.2, 0.4), Vector2(-2.8, -0.7), Vector2(-2.2, -2.3)])},
+		{"kind": "floor_cable", "points": PackedVector2Array([Vector2(-3.5, 1.6), Vector2(-4.1, 1.1), Vector2(-4.6, 0.5)])},
+		{"kind": "floor_cable", "points": PackedVector2Array([Vector2(-2.4, 2.1), Vector2(-0.6, 1.7), Vector2(1.2, 0.6), Vector2(2.6, -0.4), Vector2(4.7, -1.1)])},
+		{"kind": "floor_cable", "points": PackedVector2Array([Vector2(-3.7, -3.3), Vector2(-3.2, -2.6), Vector2(-2.5, -2.4)])},
+		# The puddles that take the warm light, as in the concept.
+		{"kind": "wet", "at": Vector2(0.2, -0.6), "size": 1.7, "yaw": 15.0, "glow": "warm"},
+		{"kind": "wet", "at": Vector2(1.6, 1.1), "size": 1.2, "yaw": 70.0, "glow": "warm"},
+		{"kind": "wet", "at": Vector2(-1.9, 3.0), "size": 1.4, "yaw": 130.0, "glow": "cold"},
+		# A chair at the teacher's desk.
+		{"kind": "model", "model": "chair", "at": Vector2(4.7, 3.2), "height": 0.9, "yaw": -30.0},
+		{"kind": "model", "model": "crate_scrap", "at": Vector2(5.2, 0.5), "height": 0.5, "yaw": 8.0},
 	] as Array[Dictionary])
 	layout.floor_patches = [] as Array[Dictionary]
 	layout.decals = [
-		{"at": Vector2(-3.4, 1.2), "size": 2.4, "kind": "puddle", "yaw": 20.0},
-		{"at": Vector2(1.8, -1.0), "size": 1.6, "kind": "puddle", "yaw": 0.0},
-		{"at": Vector2(3.4, 4.6), "size": 1.4, "kind": "puddle", "yaw": 60.0},
-		{"at": Vector2(6.2, -3.4), "size": 1.6, "kind": "debris", "yaw": 30.0},
+		{"at": Vector2(-1.2, 0.6), "size": 2.0, "kind": "puddle", "yaw": 20.0},
+		{"at": Vector2(2.2, 3.4), "size": 1.4, "kind": "puddle", "yaw": 60.0},
+		{"at": Vector2(4.2, -2.3), "size": 1.4, "kind": "debris", "yaw": 30.0},
 	] as Array[Dictionary]
 	if mirrored:
 		RoomTemplates._mirror(layout)

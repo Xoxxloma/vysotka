@@ -24,7 +24,7 @@ func _kit_at(layout: RoomLayout, kit: String) -> Rect2:
 func test_its_own_template_no_fight_room() -> bool:
 	var layout := _layout()
 	check_eq(layout.id, RoomTemplates.BASEMENT, "§8з.1 its template")
-	check(layout.size.x >= 14.0 and layout.size.x <= 18.0 and layout.size.y >= 10.0 and layout.size.y <= 14.0, "about 16 x 12 m: %s" % layout.size)
+	check(layout.size.x >= 11.0 and layout.size.x <= 13.0 and layout.size.y >= 8.0 and layout.size.y <= 10.0, "the lead's density pass: about 12 x 9 m: %s" % layout.size)
 	check(not RoomTemplates.FIGHT_IDS.has(RoomTemplates.BASEMENT) and not PlaceRooms.IDS.has(RoomTemplates.BASEMENT), "no fight room, no place of the tier")
 	check(layout.enemy_spawns.is_empty() and layout.entry_points.is_empty(), "no enemies, no ways in")
 	check(layout.panels.is_empty() and layout.pipes.is_empty() and layout.barrels.is_empty() and layout.gas.is_empty(), "no hazards")
@@ -39,18 +39,19 @@ func test_its_own_template_no_fight_room() -> bool:
 
 func test_its_things_by_the_concept() -> bool:
 	var layout := _layout()
-	for kit: String in ["basement_clinic", "basement_seat", "basement_bench", "basement_power", "basement_desk", "basement_board", "junk_tyres", "junk_crates"]:
+	for kit: String in ["basement_clinic", "basement_seat", "basement_trolley", "basement_bench", "basement_generator", "basement_cabinet", "basement_desk", "basement_board", "junk_tyres", "junk_crates"]:
 		check(_kit_at(layout, kit).has_area(), "§8з.1 %s stands" % kit)
 	var clinic := _kit_at(layout, "basement_clinic")
 	var seat := _kit_at(layout, "basement_seat")
 	check(absf(clinic.get_center().x) < 2.0 and clinic.position.y < -layout.size.y * 0.5 + 0.2, "the ambulance in the middle, against the far wall: %s" % clinic)
 	check(seat.position.y >= clinic.end.y and absf(seat.get_center().x - clinic.get_center().x) < 1.5, "the seat and the drip before it: %s" % seat)
-	for kit: String in ["basement_bench", "basement_power"]:
-		check(_kit_at(layout, kit).get_center().x < -layout.size.x * 0.25, "%s on the left" % kit)
-	for kit: String in ["basement_desk", "basement_board"]:
-		check(_kit_at(layout, kit).get_center().x > layout.size.x * 0.25, "%s on the right" % kit)
+	for kit: String in ["basement_bench", "basement_generator"]:
+		check(_kit_at(layout, kit).get_center().x < -layout.size.x * 0.2, "%s on the left" % kit)
+	for kit: String in ["basement_desk", "basement_board", "basement_cabinet", "junk_tyres"]:
+		check(_kit_at(layout, kit).get_center().x > layout.size.x * 0.2, "%s on the right" % kit)
+	check(_kit_at(layout, "basement_board").end.y <= _kit_at(layout, "basement_desk").position.y, "the board behind the teacher's desk, its face to the camera")
 	var props := {}
-	for kit: String in ["basement_clinic", "basement_seat", "basement_bench", "basement_power", "basement_desk", "basement_board"]:
+	for kit: String in ["basement_clinic", "basement_seat", "basement_trolley", "basement_bench", "basement_generator", "basement_cabinet", "basement_desk", "basement_board"]:
 		var made := Kit.make(kit, 0)
 		check(made != null, "the kit %s is there" % kit)
 		if made == null:
@@ -59,7 +60,7 @@ func test_its_things_by_the_concept() -> bool:
 			if node is KitItem and not (node as KitItem).prop.is_empty():
 				props[(node as KitItem).prop] = true
 		made.free()
-	for prop: String in ["van_clinic", "car_seat_bench", "drip_stand", "aug_workbench", "engine_generator", "battery_bank", "server_cabinet", "teacher_desk", "chalkboard"]:
+	for prop: String in ["van_clinic", "car_seat_bench", "drip_stand", "aug_workbench", "engine_generator", "battery_bank", "server_cabinet", "teacher_desk", "chalkboard", "wall_monitor", "gas_cylinder"]:
 		check(props.has(prop), "§8з.1 its %s" % prop)
 		check(ObstacleLook.scene_of(prop) != null, "the model of %s in game/art/props" % prop)
 	return true

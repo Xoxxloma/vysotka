@@ -3,18 +3,12 @@
 [ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
 [ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
 
-[node name="BasementPower" type="Node3D"]
+[node name="BasementCabinet" type="Node3D"]
 script = ExtResource("1_kit")
-block = Vector2(2.8, 1.3)
-
-[node name="Generator" type="Node3D" parent="."]
-script = ExtResource("2_item")
-position = Vector3(-0.6, 0.0, 0.1)
-prop = "engine_generator"
-size = Vector3(1.42, 1.0, 0.95)
+block = Vector2(1.3, 1.3)
 
 [node name="Cabinet" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(0.75, 0.0, -0.03)
+position = Vector3(0.0, 0.0, 0.0)
 prop = "server_cabinet"
 size = Vector3(1.105, 1.7, 1.19)

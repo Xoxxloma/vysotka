@@ -13,8 +13,28 @@ position = Vector3(-0.45, 0.0, 0.0)
 prop = "aug_workbench"
 size = Vector3(1.25, 1.1, 1.26)
 
+[node name="Monitor1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.7, 1.1, -0.3)
+rotation_degrees = Vector3(0.0, 12.0, 0.0)
+prop = "wall_monitor"
+size = Vector3(0.46, 0.34, 0.13)
+
+[node name="Monitor2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.15, 1.1, -0.35)
+rotation_degrees = Vector3(0.0, -8.0, 0.0)
+prop = "wall_monitor"
+size = Vector3(0.4, 0.3, 0.12)
+
 [node name="Batteries" type="Node3D" parent="."]
 script = ExtResource("2_item")
 position = Vector3(0.75, 0.0, 0.15)
 prop = "battery_bank"
 size = Vector3(0.584, 0.4, 0.92)
+
+[node name="Crate" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.8, 0.0, -0.35)
+prop = "crate_scrap"
+size = Vector3(0.6, 0.42, 0.55)

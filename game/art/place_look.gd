@@ -169,6 +169,10 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 				placed += _city(look, item)
 			"lamp":
 				placed += _lamp(look, item)
+			"floor_cable":
+				placed += _floor_cable(look, item, index)
+			"wet":
+				placed += _wet(look, item, index)
 			"glint":
 				placed += _glint(look, item)
 			"kit":
@@ -389,7 +393,7 @@ static func _model(look: Node3D, item: Dictionary) -> int:
 	model.scale = Vector3.ONE * scale
 	model.rotation.y = deg_to_rad(float(item.get("yaw", 0.0)))
 	var shift := Basis(Vector3.UP, model.rotation.y) * Vector3(-box.get_center().x, 0.0, -box.get_center().z) * scale
-	model.position = Vector3(at.x + shift.x, -box.position.y * scale, at.y + shift.z)
+	model.position = Vector3(at.x + shift.x, -box.position.y * scale + float(item.get("lift", 0.0)), at.y + shift.z)
 	look.add_child(model)
 	return 1
 
@@ -628,6 +632,15 @@ static func _railing(look: Node3D, item: Dictionary, index: int) -> int:
 	return placed
 
 
+## A cable on the floor (_floor_cable): its thickness, its sides, its steps a span.
+const CABLE_RADIUS := 0.028
+const CABLE_SIDES := 6
+const CABLE_STEPS := 8
+const CABLE_COLOR := Color(0.07, 0.07, 0.075)
+## A wet patch (_wet): a dark glass that takes the lamps' light.
+const WET_COLOR := Color(0.07, 0.08, 0.1, 0.75)
+const WET_GLOW := 0.05
+
 ## The lamps' colours by their decor's "color" (none: COLOR_LAMP).
 const LAMP_COLORS: Dictionary[String, Color] = {
 	"cold": RoomLook.COLOR_COLD,
@@ -658,9 +671,128 @@ static func _lamp(look: Node3D, item: Dictionary) -> int:
 	light.spot_range = height + 3.0
 	light.spot_angle = float(item.get("angle", 50.0))
 	light.shadow_enabled = true
+	# A soft edge (the basement's lamps: a pool, not a burnt plate).
+	light.spot_angle_attenuation = float(item.get("soft", 1.0))
 	# Q-34 (R-76): a plain lamp lights the floor and the things, not the figures.
 	light.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
 	holder.add_child(light)
+	if bool(item.get("bulb", false)):
+		# A bulb in its cage on the wall (the basement's cold lamp): seen, not a hole.
+		var bulb := MeshInstance3D.new()
+		bulb.name = "Bulb"
+		var ball := SphereMesh.new()
+		ball.radius = 0.08
+		ball.height = 0.16
+		var hot := StandardMaterial3D.new()
+		hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		hot.albedo_color = Color(tint.r * 2.2, tint.g * 2.2, tint.b * 2.2)
+		ball.material = hot
+		bulb.mesh = ball
+		bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(bulb)
+		var cage := MeshInstance3D.new()
+		cage.name = "Cage"
+		var box := BoxMesh.new()
+		box.size = Vector3(0.24, 0.3, 0.2)
+		var wire := StandardMaterial3D.new()
+		wire.albedo_color = Color(0.16, 0.16, 0.17)
+		wire.metallic = 0.5
+		wire.roughness = 0.5
+		wire.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		wire.albedo_color.a = 0.35
+		box.material = wire
+		cage.mesh = box
+		holder.add_child(cage)
+	return 1
+
+
+## A cable lying on the floor (the basement: from the generator to the things it
+## feeds), a smooth curve through `points` (x, z), CABLE_RADIUS thick, black rubber.
+static func _floor_cable(look: Node3D, item: Dictionary, index: int) -> int:
+	var points: PackedVector2Array = item.get("points", PackedVector2Array())
+	if points.size() < 2:
+		return 0
+	var along: Array[Vector3] = []
+	for i in points.size() - 1:
+		var p0 := points[maxi(i - 1, 0)]
+		var p1 := points[i]
+		var p2 := points[i + 1]
+		var p3 := points[mini(i + 2, points.size() - 1)]
+		for step in CABLE_STEPS:
+			var t := float(step) / CABLE_STEPS
+			var t2 := t * t
+			var t3 := t2 * t
+			var at := 0.5 * (2.0 * p1 + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3)
+			along.append(Vector3(at.x, CABLE_RADIUS, at.y))
+	var last := points[points.size() - 1]
+	along.append(Vector3(last.x, CABLE_RADIUS, last.y))
+	var mesh := ImmediateMesh.new()
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings: Array[PackedVector3Array] = []
+	var normals: Array[PackedVector3Array] = []
+	for i in along.size():
+		var ahead := (along[mini(i + 1, along.size() - 1)] - along[maxi(i - 1, 0)]).normalized()
+		var side := ahead.cross(Vector3.UP).normalized()
+		var up := side.cross(ahead).normalized()
+		var ring := PackedVector3Array()
+		var ring_normals := PackedVector3Array()
+		for k in CABLE_SIDES:
+			var angle := TAU * k / CABLE_SIDES
+			var out := side * cos(angle) + up * sin(angle)
+			ring.append(along[i] + out * CABLE_RADIUS)
+			ring_normals.append(out)
+		rings.append(ring)
+		normals.append(ring_normals)
+	for i in rings.size() - 1:
+		for k in CABLE_SIDES:
+			var n := (k + 1) % CABLE_SIDES
+			for corner: Vector2i in [Vector2i(i, k), Vector2i(i + 1, k), Vector2i(i + 1, n), Vector2i(i, k), Vector2i(i + 1, n), Vector2i(i, n)]:
+				mesh.surface_set_normal(normals[corner.x][corner.y])
+				mesh.surface_add_vertex(rings[corner.x][corner.y])
+	mesh.surface_end()
+	var rubber := StandardMaterial3D.new()
+	rubber.albedo_color = CABLE_COLOR
+	rubber.roughness = 0.45
+	var cable := MeshInstance3D.new()
+	cable.name = "FloorCable%d" % index
+	cable.mesh = mesh
+	cable.material_override = rubber
+	look.add_child(cable)
+	return 1
+
+
+## A wet patch of the floor that shows the lamps (the basement's puddles by the
+## concept): the puddle's shape, glassy, a hair over the floor, with the faint
+## light of the lamp over it in it ("glow": a LAMP_COLORS key) - there are no
+## reflections in the room's environment to show it.
+static func _wet(look: Node3D, item: Dictionary, index: int) -> int:
+	var file: String = DECALS["puddle"]
+	if not ResourceLoader.exists(FLOOR_DIR + file):
+		return 0
+	var at: Vector2 = item["at"]
+	var size := float(item.get("size", 1.5))
+	var glass := StandardMaterial3D.new()
+	glass.albedo_texture = load(FLOOR_DIR + file)
+	glass.albedo_color = WET_COLOR
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.roughness = 0.06
+	glass.metallic_specular = 1.0
+	var glow: Color = LAMP_COLORS.get(String(item.get("glow", "")), Color.BLACK)
+	if glow != Color.BLACK:
+		glass.emission_enabled = true
+		glass.emission = glow
+		glass.emission_energy_multiplier = WET_GLOW
+		glass.emission_texture = glass.albedo_texture
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(size, size)
+	plane.material = glass
+	var wet := MeshInstance3D.new()
+	wet.name = "Wet%d" % index
+	wet.mesh = plane
+	wet.position = Vector3(at.x, 0.006, at.y)
+	wet.rotation.y = deg_to_rad(float(item.get("yaw", 0.0)))
+	wet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	look.add_child(wet)
 	return 1
 
 
