@@ -142,6 +142,16 @@ func _take_model(scene: Node3D) -> void:
 			_talk.append(clip_name)
 	if seated and anchor != null:
 		_seat_clips(library)
+	elif not seated:
+		# Standing (the engineer): each clip turned to face his front on the
+		# average, as a seated one's - Mixamo turned some aside (wiping_sweat 47
+		# degrees, kneeling_inspect 25), so a talk's turn to the hero (his node)
+		# left his hips that much short of him, or past him (QA's trio15).
+		var hips := skeleton.find_bone(MixamoClip.HIPS)
+		if hips >= 0:
+			var frame := MixamoClip.frame_of(skeleton)
+			for clip_name in library.get_animation_list():
+				_face_forward(library.get_animation(clip_name), frame, hips)
 	_still_arms(library)
 	animation_player.add_animation_library(LIBRARY, library)
 	_frame = MixamoClip.frame_of(skeleton)
