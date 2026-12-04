@@ -32,3 +32,28 @@ The front half of an old angular boxy Soviet utility van from a Soviet megablock
 ## Известные проблемы
 
 - В модели нет одного крыла и выреза под колесо; кузов читается целым фургоном без задней стенки, а не отрезанной половиной (в концепте — половина). Автор, 4 декабря 2026, по кадру подвала: оставить как есть, без переделки в Meshy. В игре — только разворот (капот с батареями к камере) и цвет серо-голубой, как на концепте.
+- 5 декабря 2026 автор по сборке `task-16`: «пересобери модель полностью через меши, кажется что она слишком калечной получилась» — см. ниже, `model_v4.glb`. Старая модель остаётся здесь.
+
+## Модель v4 — бывшая «скорая» врача (5 декабря 2026, design.md §8к.10)
+
+Рабочая модель для игры — `model_v4.glb`. Причина переделки: пустые дверные проёмы и тонкие листы распила Meshy превратил в калечный кузов. В новом концепте кузов цельный до распила.
+
+- `concept_v3_1.png`, `concept_v4_1.png` — два концепта (сводная `.logs/lead/ambulance_concepts.png`); автор выбрал вариант 2 — `concept_v4_1.png`: половина фургона, зад заварен листом с люком, из люка кабели на пол, батареи под открытым капотом. Выцветшая двухцветная окраска (светлый верх, серо-голубой низ), полоса и крест — белые и голубые, красного нет.
+- `model_v4.glb` — 3D, Smart Topology, 3000 по запросу; `check_v4.png` — проверка; `model_v4_thumb_*.png` — виды Meshy.
+- Проверка: 2517 треугольников, 80 кусков (крупный — кузов, мелкие — батареи, кабели, кирпичи, мигалка), текстура есть, дыр нет. Габариты (доли): [0.954, 0.508, 0.559]. Крылья и арки целые с обеих сторон, капот открыт, крест на обоих бортах.
+- В игре: мордой с открытым капотом к центру и камере, батареи видны сверху; кабели из люка заваренного зада — к остальному подвалу.
+
+| Что | ID задачи | Кредиты |
+| --- | --- | --- |
+| text-to-image (v3) | `01a242e3-665e-7289-af79-849e2124569b` | 9 |
+| text-to-image (v4) | `01a242e3-665b-711d-bd51-6bbd682e4a3a` | 9 |
+| image-to-3d (v4) | `01a2430d-75ce-71fd-acce-a91e96dd5aa4` | 15 |
+| итого | | 33 |
+
+Бюджет задания 16: 258 + 33 = 291 из 300.
+
+Запрос концепта v4:
+
+```
+The front half of an old angular boxy Soviet ambulance van from a Soviet megablock in the year 2091, its own generic design, not any real car model, no brand grille. It was the crew doctor's ambulance: faded two-tone paint, off-white upper body and grey-blue lower body, a wide faded light-blue stripe along the side, a big hand-painted white cross on the side door outlined in light blue, an old roof light bar with dirty dead glass. All markings are white and light blue only, no red markings. Heavy rust streaks along the seams, dents, scratches. No wheels: it stands on stacks of old bricks, the wheel arches empty. The body is solid and complete up to the cut: closed doors, intact dark tinted windows, both front fenders and wheel arches whole and undamaged. The van is cut in half crosswise right behind the side door, the cut closed with a rough welded steel sheet with a small hatch, thick black power cables coming out of the hatch down onto the floor. The hood is propped open and instead of the engine the bay is packed with opened battery modules, stacked cells with exposed terminals and one small dim amber indicator. Three-quarter front view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers. Clean flat readable materials, ink outlines, dark graphic noir game art. No red color anywhere.
+```

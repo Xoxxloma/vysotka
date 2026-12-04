@@ -1,0 +1,16 @@
+{
+  "id": "01a242e3-665b-711d-bd51-6bbd682e4a3a",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "The front half of an old angular boxy Soviet ambulance van from a Soviet megablock in the year 2091, its own generic design, not any real car model, no brand grille. It was the crew doctor's ambulance: faded two-tone paint, off-white upper body and grey-blue lower body, a wide faded light-blue stripe along the side, a big hand-painted white cross on the side door outlined in light blue, an old roof light bar with dirty dead glass. All markings are white and light blue only, no red markings. Heavy rust streaks along the seams, dents, scratches. No wheels: it stands on stacks of old bricks, the wheel arches empty. The body is solid and complete up to the cut: closed doors, intact dark tinted windows, both front fenders and wheel arches whole and undamaged. The van is cut in half crosswise right behind the side door, the cut closed with a rough welded steel sheet with a small hatch, thick black power cables coming out of the hatch down onto the floor. The hood is propped open and instead of the engine the bay is packed with opened battery modules, stacked cells with exposed terminals and one small dim amber indicator. Three-quarter front view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers. Clean flat readable materials, ink outlines, dark graphic noir game art. No red color anywhere.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796418529139,
+  "started_at": 1796418529158,
+  "finished_at": 1796418551743,
+  "expires_at": 1796677751743,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a242e3-665b-711d-bd51-6bbd682e4a3a_0.png?Expires=1796677751&Signature=THhTLthYDwIgfimDuK~K3ikRGfV0p3-O80L9qQL8~qUJvd42H2rt2a-oSETdw7fVurJr8SO4nJbxJK1UOJ-pTwIXC6a1ZJSjFIYGgSkAKkQLxMzbFg2Wm9ADQ0Ys6nQ~dMVyjsmo2ZYLuRgBsQgQ-omgWLeBr21Tl2ViRTmDPNTRSA90QjevYg7gevvLmGxZaHB7veSO~6ZDf1OKABwPdml8zyHFpGSoP6u9qEPmqYswbG6HCQk4iCRC6chwwIPcYiSgiin4WHzoa2xoWuEMS0DpVa9mfGroLUBgEdUf8j8FhIp6916gXlfjKIb61z034rpY~jD2NUKb66J~MoKdhQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
