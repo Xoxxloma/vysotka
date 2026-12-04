@@ -45,7 +45,7 @@ const KITS: Array = [
 const ALLIES: Array = [
 	[&"engineer", Vector2(-3.75, 0.05), -90.0, Vector2(-3.5, 0.05)],
 	[&"doctor", Vector2(-2.5, -1.1), 40.0, Vector2(-2.2, -0.6)],
-	[&"teacher", Vector2(3.95, 1.4), 0.0, Vector2(3.8, 3.5)],
+	[&"teacher", Vector2(3.95, 1.47), 0.0, Vector2(3.8, 3.5)],
 ]
 ## The lamps: warm out of the ambulance's side door onto its mat and the seat,
 ## green over the teacher's desk (soft), cold in its cage on the right wall.

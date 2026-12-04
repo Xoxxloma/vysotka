@@ -1,0 +1,17 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://allies/ally_figure.gd" id="1_figure"]
+
+[node name="Teacher" type="Node3D"]
+script = ExtResource("1_figure")
+who = &"teacher"
+height = 1.68
+seated = true
+lift = 0.15
+hips_motion = 2
+work_files = PackedStringArray("res://art/characters/teacher/anims/mixamo/writing.fbx", "res://art/characters/teacher/anims/mixamo/typing.fbx", "res://art/characters/teacher/anims/mixamo/sitting_still.fbx", "res://art/characters/teacher/anims/mixamo/look_side.fbx", "res://art/characters/teacher/anims/mixamo/impatient.fbx")
+talk_files = PackedStringArray("res://art/characters/teacher/anims/mixamo/talk_seated.fbx", "res://art/characters/teacher/anims/mixamo/disapproval.fbx")
+seat_model = "chair"
+seat_offset = Vector3(0, 0, -0.05)
+seat_surface = 0.57
+surface_item = "Desk"

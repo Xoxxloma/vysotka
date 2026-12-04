@@ -1,0 +1,16 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://allies/ally_figure.gd" id="1_figure"]
+
+[node name="Engineer" type="Node3D"]
+script = ExtResource("1_figure")
+who = &"engineer"
+height = 1.95
+hips_motion = 1
+work_files = PackedStringArray("res://art/characters/engineer/anims/mixamo/working_device.fbx", "res://art/characters/engineer/anims/mixamo/kneeling_inspect.fbx", "res://art/characters/engineer/anims/mixamo/wiping_sweat.fbx", "res://art/characters/engineer/anims/mixamo/picking_up.fbx", "res://art/characters/engineer/anims/mixamo/putting_down.fbx")
+talk_files = PackedStringArray("res://art/characters/engineer/anims/mixamo/talk_general.fbx", "res://art/characters/engineer/anims/mixamo/talk_one_hand.fbx")
+surface_item = "Workbench"
+work_prop = "drone_wreck"
+work_prop_offset = Vector3(0, 0, 0.62)
+work_prop_height = 0.32
+work_prop_yaw = 20.0
