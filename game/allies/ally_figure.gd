@@ -82,6 +82,9 @@ const LID_INSET := 0.03
 @export var lamp_item: String = ""
 @export var lamp_offset: Vector3 = Vector3.ZERO
 @export var lamp_aim: Vector3 = Vector3.ZERO
+## A hanging lamp's cord ends this high over the floor (AllyLamp.CORD_TOP: the
+## ceiling over the frame; the doctor's lower, not across the half car).
+@export var lamp_cord_top: float = AllyLamp.CORD_TOP
 
 var look: AllyLook
 var _turn: Node3D
@@ -282,6 +285,7 @@ func _add_lamp() -> void:
 	_lamp = AllyLamp.new()
 	_lamp.name = "Lamp"
 	_lamp.kind = lamp_kind
+	_lamp.cord_top = lamp_cord_top
 	_lamp.position = lamp_offset
 	add_child(_lamp)
 	if lamp_aim != Vector3.ZERO:

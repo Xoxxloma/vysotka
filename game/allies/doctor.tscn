@@ -17,3 +17,4 @@ seat_offset = Vector3(0, 0, -0.08)
 lamp_kind = &"bulb"
 lamp_item = "Seat"
 lamp_offset = Vector3(0.735, 2.1, 0.29)
+lamp_cord_top = 2.7

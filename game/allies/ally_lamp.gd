@@ -34,7 +34,8 @@ const LIGHTS: Dictionary[StringName, Dictionary] = {
 	CAGE: {"pool": 2.6, "reach": 3.6, "cone": 0.0, "soft": 1.0, "glow": 1.8, "glow_reach": 2.6},
 	BULB: {"pool": 2.6, "reach": 3.6, "cone": 0.0, "soft": 1.0, "glow": 1.8, "glow_reach": 2.6},
 }
-## A hanging lamp's cord goes up this high (the room's ceiling, over the frame).
+## A hanging lamp's cord goes up this high (the room's ceiling, over the frame)
+## unless its figure says lower (cord_top).
 const CORD_TOP := 3.4
 const METAL := Color(0.13, 0.13, 0.14)
 const CORD := Color(0.03, 0.03, 0.03)
@@ -42,6 +43,9 @@ const CORD := Color(0.03, 0.03, 0.03)
 ## DESK, CAGE or BULB (a bare bulb on its cord: under a shade the game's camera
 ## from above would see a dark disc, not a lamp); its bulb at this node's origin.
 var kind: StringName = CAGE
+## Where its cord ends over the floor: the lead on the shelter's frame - the
+## doctor's, out in the room, drew a long black line up across the half car.
+var cord_top: float = CORD_TOP
 var pool: Light3D
 var glow: OmniLight3D
 var bulb: MeshInstance3D
@@ -184,9 +188,9 @@ func _build_bulb() -> void:
 	add_child(_cord(0.12))
 
 
-## The cord from `from` over the bulb up to CORD_TOP over the floor.
+## The cord from `from` over the bulb up to cord_top over the floor.
 func _cord(from: float) -> MeshInstance3D:
-	var up := maxf(CORD_TOP - position.y - from, 0.1)
+	var up := maxf(cord_top - position.y - from, 0.1)
 	var cord := _cylinder("Cord", 0.007, 0.007, up, _material(CORD, 0.0, 0.8))
 	cord.position = Vector3(0.0, from + up * 0.5, 0.0)
 	return cord
