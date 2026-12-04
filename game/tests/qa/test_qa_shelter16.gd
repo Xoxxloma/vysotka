@@ -95,7 +95,9 @@ const KEPT := 0.1
 const CALM_STANDS: Array[String] = ["idle_breathing", "idle_weight_shift", "idle_look_around", "idle_calm"]
 ## The planted foot's way against the body's while walking: above this the feet slide.
 ## QA's probe on the hero's walk at 2.1 m/s: 0.18 as it is, 0.30 with the clip 43 % too
-## fast, 0.39 with it 40 % too slow (docs/qa/acceptance.md, §8к).
+## fast, 0.39 with it 40 % too slow (docs/qa/acceptance.md, §8к). By the stiller foot
+## (5 December, _slide): the calm walk 0.14 as it is, 0.40 at x1.43, 0.42 at x0.60;
+## walk_hurried_long_quick at 1.75 (x1.16) 0.13.
 const SLIDE_MOST := 0.25
 ## The kits by what they are: the basement's own names or §8к.4's ready and new ones.
 const KITS := {
@@ -863,9 +865,12 @@ func _feet() -> Array:
 
 
 ## The planted foot's way against the body's over `frames` frames of steady walking: the
-## lower foot, while within 3 cm of the lowest a foot gets, moves this share of the
-## body's way meanwhile (0: it stands as it should; 1: it slides with him). -1 without
-## bones.
+## stiller foot in the world each frame - a walk keeps one foot on the floor, the other
+## swings faster than the body - moves this share of the body's way meanwhile (0: it
+## stands as it should; 1: it slides with him). -1 without bones. Not «the lower foot»: in
+## a brisk walk the planted heel lifts 3.5-4 cm at the end of its step while the landing
+## foot, lower, still flies forward at 3-5 m/s (game-developer's probe, 5 December); the
+## lower foot read 0.60-0.70 on walk_hurried and the long strides, the stiller 0.10-0.16.
 func _slide(frames: int) -> float:
 	var reads: Array = []
 	for i in frames:
@@ -873,18 +878,12 @@ func _slide(frames: int) -> float:
 		if read.is_empty():
 			return -1.0
 		reads.append(read)
-	var lowest := INF
-	for read: Array in reads:
-		lowest = minf(lowest, minf((read[1] as Vector3).y, (read[2] as Vector3).y))
 	var foot_way := 0.0
 	var body_way := 0.0
 	for i in range(1, reads.size()):
 		var before: Array = reads[i - 1]
 		var now: Array = reads[i]
-		var which := 1 if (before[1] as Vector3).y <= (before[2] as Vector3).y else 2
-		if (before[which] as Vector3).y > lowest + 0.03 or (now[which] as Vector3).y > lowest + 0.03:
-			continue
-		foot_way += flat_distance(before[which], now[which])
+		foot_way += minf(flat_distance(before[1], now[1]), flat_distance(before[2], now[2]))
 		body_way += flat_distance(before[0], now[0])
 	return foot_way / body_way if body_way > 0.05 else -1.0
 
