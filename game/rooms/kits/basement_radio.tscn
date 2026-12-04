@@ -12,3 +12,18 @@ script = ExtResource("2_item")
 position = Vector3(0.0, 0.0, 0.0)
 prop = "radio_dish"
 size = Vector3(1.51, 1.2, 1.09)
+
+[node name="Cans" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.6, 0.0, 0.4)
+rotation_degrees = Vector3(0.0, 25.0, 0.0)
+prop = "cans"
+size = Vector3(0.229, 0.12, 0.17)
+break_class = &"small"
+
+[node name="Panel" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.65, 0.9, -0.3)
+rotation_degrees = Vector3(0.0, 90.0, 0.0)
+prop = "electrical_panel"
+size = Vector3(0.35, 0.62, 0.32)

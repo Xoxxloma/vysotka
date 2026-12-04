@@ -46,8 +46,8 @@ func test_every_corner_somebodys() -> bool:
 	var layout := _layout()
 	var half := layout.size * 0.5
 	var kits := ["basement_clinic", "basement_seat", "basement_trolley", "basement_bench", "basement_generator",
-		"basement_cabinet", "basement_desk", "basement_board", "junk_crates", "basement_stores", "basement_bed",
-		"basement_heater", "basement_radio"]
+		"basement_cabinet", "basement_desk", "basement_board", "basement_archive", "basement_crates", "basement_water",
+		"basement_table", "basement_pile", "basement_files", "basement_stores", "basement_bed", "basement_heater", "basement_radio"]
 	for kit: String in kits:
 		check(_kit_at(layout, kit).has_area(), "§8к.3 %s stands" % kit)
 	# The engineer's corner, north-west: his bench on the west wall, the generator by it.
@@ -87,8 +87,8 @@ func test_every_corner_somebodys() -> bool:
 		if Vector2(clampf(0.0, place.position.x, place.end.x), clampf(0.0, place.position.y, place.end.y)).length() < 2.0:
 			middle = true
 	check(middle, "§8к.3 the middle not empty")
-	# The stores along the walls.
-	for kit: String in ["basement_stores", "junk_crates"]:
+	# The stores along the walls, the teacher's archive by his desk on the right wall.
+	for kit: String in ["basement_stores", "basement_crates", "basement_water", "basement_archive", "basement_table", "basement_pile"]:
 		var place := _kit_at(layout, kit)
 		var to_wall := minf(minf(place.position.x + half.x, half.x - place.end.x), minf(place.position.y + half.y, half.y - place.end.y))
 		check(to_wall < 0.3, "%s along a wall: %.2f m" % [kit, to_wall])
@@ -105,7 +105,7 @@ func test_its_models() -> bool:
 	var props := {}
 	for kit: String in ["basement_clinic", "basement_seat", "basement_trolley", "basement_bench", "basement_generator",
 			"basement_cabinet", "basement_desk", "basement_board", "basement_stores", "basement_bed", "basement_heater",
-			"basement_radio", "junk_crates"]:
+			"basement_radio", "basement_archive", "basement_crates", "basement_water", "basement_table", "basement_pile", "basement_files"]:
 		var made := Kit.make(kit, 0)
 		check(made != null, "the kit %s is there" % kit)
 		if made == null:
@@ -117,9 +117,11 @@ func test_its_models() -> bool:
 	for prop: String in ["van_half", "car_seat_bench", "drip_stand", "med_monitor", "autoinjector_rack", "aug_workbench",
 			"manipulator_arm", "oscilloscope", "battery_bank", "engine_generator", "teacher_cabinet", "teacher_desk",
 			"chalkboard", "cot", "stool", "cookware", "server_heater", "radio_dish", "fridge_old", "cans", "sack",
-			"crate_scrap", "aug_scrap_crate"]:
+			"crate_scrap", "aug_scrap_crate", "table_communal", "cardboard_stack", "wall_shelf", "wall_clock",
+			"electrical_panel", "trash_bags", "bottles", "shoes", "bucket"]:
 		check(props.has(prop), "§8к its %s" % prop)
-		check(ObstacleLook.scene_of(prop) != null, "the model of %s in game/art/props" % prop)
+		var flat := ResourceLoader.exists(ObstacleLook.PROPS_DIR.path_join(prop).path_join(KitItem.FLAT_FILE))
+		check(ObstacleLook.scene_of(prop) != null or flat, "the model (or the flat picture) of %s in game/art/props" % prop)
 	for prop: String in ["van_clinic", "server_cabinet", "gas_cylinder", "wall_monitor"]:
 		check(not props.has(prop), "§8к no %s in its kits" % prop)
 	check(ObstacleLook.scene_of(DoorLook.BLAST_MODEL) != null, "§8к.5 the blast door's model")
@@ -148,12 +150,15 @@ func test_the_cables_and_the_plan() -> bool:
 	check_eq(cables, 3, "three cables")
 	check_eq(ends.size(), 3, "§8к.3 to the bench, the cabinet and the heater: %s" % [ends.keys()])
 	var desk := _kit_at(layout, "basement_desk")
+	var archive := _kit_at(layout, "basement_archive")
 	var screens := 0
+	var on_desk := 0
 	for item: Dictionary in layout.decor:
 		if item.get("kind", "") == "plan_screen":
 			screens += 1
-			check(desk.has_point(item["at"]), "§8к.4 a screen of the plan on the desk: %s" % [item["at"]])
-	check(screens >= 2 and screens <= 3, "§8к.4 two or three screens: %d" % screens)
+			on_desk += 1 if desk.has_point(item["at"]) else 0
+			check(desk.has_point(item["at"]) or archive.has_point(item["at"]), "§8к.4 a screen of the plan on the desk or the archive by it: %s" % [item["at"]])
+	check(screens >= 2 and screens <= 3 and on_desk >= 2, "§8к.4 two or three screens, two on the desk: %d, %d" % [screens, on_desk])
 	return true
 
 

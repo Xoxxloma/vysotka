@@ -6,6 +6,10 @@
 [node name="BasementBed" type="Node3D"]
 script = ExtResource("1_kit")
 block = Vector2(2.6, 1.7)
+spill = "newspapers"
+spill_size = 2.0
+size_class = &"large"
+at_wall = true
 
 [node name="CotA" type="Node3D" parent="."]
 script = ExtResource("2_item")
@@ -20,15 +24,57 @@ rotation_degrees = Vector3(0.0, 3.0, 0.0)
 prop = "cot"
 size = Vector3(1.9, 0.47, 0.72)
 
+[node name="Bundle" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.95, 0.0, -0.45)
+rotation_degrees = Vector3(0.0, 20.0, 0.0)
+prop = "sack"
+size = Vector3(0.55, 0.55, 0.42)
+cloth = 1
+
 [node name="Sack" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(1.0, 0.0, -0.3)
-rotation_degrees = Vector3(0.0, 15.0, 0.0)
+position = Vector3(1.0, 0.0, 0.1)
+rotation_degrees = Vector3(0.0, -10.0, 0.0)
 prop = "sack"
 size = Vector3(0.48, 0.5, 0.35)
+cloth = 3
 
 [node name="Bucket" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(1.05, 0.0, 0.35)
+position = Vector3(1.05, 0.0, 0.6)
 prop = "bucket"
 size = Vector3(0.3, 0.35, 0.3)
+break_class = &"small"
+
+[node name="ShoesA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.75, 0.0, 0.78)
+rotation_degrees = Vector3(0.0, 30.0, 0.0)
+prop = "shoes"
+size = Vector3(0.202, 0.12, 0.156)
+break_class = &"small"
+
+[node name="ShoesB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.65, 0.0, -0.8)
+rotation_degrees = Vector3(0.0, -40.0, 0.0)
+prop = "shoes"
+size = Vector3(0.202, 0.12, 0.156)
+break_class = &"small"
+
+[node name="Bottles" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.7, 0.0, 0.05)
+rotation_degrees = Vector3(0.0, 10.0, 0.0)
+prop = "bottles"
+size = Vector3(0.2, 0.25, 0.15)
+break_class = &"small"
+
+[node name="Shelf" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.37, 1.2, 0.0)
+rotation_degrees = Vector3(0.0, 90.0, 0.0)
+prop = "wall_shelf"
+size = Vector3(0.8, 0.9, 0.25)
+flat = true

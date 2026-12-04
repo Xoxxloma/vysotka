@@ -53,6 +53,10 @@ const KITS: Dictionary[String, StringName] = {
 	# Task 16 (§8к.3), the shelter's everyday corner and its stores.
 	"basement_bed": NONE, "basement_heater": NONE, "basement_radio": NONE,
 	"basement_stores": NONE,
+	# §8к.9: the dense zones - the teacher's archive, files and pile, the crates
+	# by the door, the crew's table, the water.
+	"basement_archive": NONE, "basement_crates": NONE, "basement_files": NONE,
+	"basement_pile": NONE, "basement_table": NONE, "basement_water": NONE,
 }
 ## The kits that hang on a wall: their things grow where they hang, not up it.
 const ON_WALLS: Array[String] = [

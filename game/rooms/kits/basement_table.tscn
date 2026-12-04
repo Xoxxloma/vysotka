@@ -1,0 +1,91 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="BasementTable" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.6, 1.8)
+spill = "newspapers"
+spill_size = 1.6
+size_class = &"medium"
+at_wall = true
+
+[node name="Table" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.45)
+rotation_degrees = Vector3(0.0, 2.0, 0.0)
+prop = "table_communal"
+size = Vector3(1.2, 0.75, 0.8)
+swap = "table_communal_broken"
+swap_size = Vector3(1.054, 0.68, 1.115)
+
+[node name="Kettle" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.3, 0.75, 0.4)
+rotation_degrees = Vector3(0.0, 20.0, 0.0)
+prop = "cookware"
+size = Vector3(0.28, 0.18, 0.28)
+
+[node name="BottlesA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.2, 0.75, 0.55)
+rotation_degrees = Vector3(0.0, -15.0, 0.0)
+prop = "bottles"
+size = Vector3(0.246, 0.28, 0.157)
+break_class = &"small"
+
+[node name="BottlesB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.4, 0.75, 0.3)
+rotation_degrees = Vector3(0.0, 40.0, 0.0)
+prop = "bottles"
+size = Vector3(0.2, 0.24, 0.13)
+break_class = &"small"
+
+[node name="Cans" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.05, 0.75, 0.25)
+rotation_degrees = Vector3(0.0, 10.0, 0.0)
+prop = "cans"
+size = Vector3(0.229, 0.12, 0.17)
+break_class = &"small"
+
+[node name="StoolA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.4, 0.0, -0.15)
+rotation_degrees = Vector3(0.0, 10.0, 0.0)
+prop = "stool"
+size = Vector3(0.35, 0.45, 0.35)
+break_class = &"small"
+
+[node name="StoolB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.45, 0.0, -0.12)
+rotation_degrees = Vector3(0.0, -20.0, 0.0)
+prop = "stool"
+size = Vector3(0.35, 0.45, 0.35)
+break_class = &"small"
+
+[node name="Crate" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.68, 0.0, 0.55)
+rotation_degrees = Vector3(0.0, 15.0, 0.0)
+prop = "crate_scrap"
+size = Vector3(0.4, 0.3, 0.38)
+
+[node name="Bundle" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.45, 0.0, -0.62)
+rotation_degrees = Vector3(0.0, 30.0, 0.0)
+prop = "sack"
+size = Vector3(0.45, 0.4, 0.35)
+cloth = 3
+
+[node name="CansFloor" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.3, 0.0, -0.65)
+rotation_degrees = Vector3(0.0, -25.0, 0.0)
+prop = "cans"
+size = Vector3(0.229, 0.12, 0.17)
+break_class = &"small"
