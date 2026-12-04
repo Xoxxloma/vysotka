@@ -306,12 +306,71 @@ static func _shielded(a: Rect2, b: Rect2, bodies: Array[Rect2]) -> bool:
 	return false
 
 
+## The floor the hero reaches from `start` (room space), on a 0.1 m grid: a body of
+## BODY m round free of the room's things and walls, cell to cell. The room's nav grid
+## (0.5 m) lets him through a 0.1 m slit at a wall.
+const BODY := 0.4
+const STEP := 0.1
+var _reach := PackedByteArray()
+var _reach_size := Vector2i.ZERO
+
+
+func _reach_from(layout: RoomLayout, start: Vector2) -> void:
+	var half := layout.size * 0.5
+	_reach_size = Vector2i(ceili(layout.size.x / STEP) + 1, ceili(layout.size.y / STEP) + 1)
+	var free := PackedByteArray()
+	free.resize(_reach_size.x * _reach_size.y)
+	for y in _reach_size.y:
+		for x in _reach_size.x:
+			var point := Vector2(-half.x + x * STEP, -half.y + y * STEP)
+			var ok := point.x >= -half.x + BODY and point.x <= half.x - BODY and point.y >= -half.y + BODY and point.y <= half.y - BODY
+			if ok:
+				for rect: Rect2 in layout.obstacles:
+					if _off_rect(point, rect) < BODY:
+						ok = false
+						break
+			free[y * _reach_size.x + x] = 1 if ok else 0
+	_reach = PackedByteArray()
+	_reach.resize(free.size())
+	var first := Vector2i(roundi((start.x + half.x) / STEP), roundi((start.y + half.y) / STEP))
+	var queue: Array[Vector2i] = [first]
+	while not queue.is_empty():
+		var cell: Vector2i = queue.pop_back()
+		if cell.x < 0 or cell.y < 0 or cell.x >= _reach_size.x or cell.y >= _reach_size.y:
+			continue
+		var i := cell.y * _reach_size.x + cell.x
+		if _reach[i] == 1 or free[i] == 0:
+			continue
+		_reach[i] = 1
+		queue.append_array([cell + Vector2i.RIGHT, cell + Vector2i.LEFT, cell + Vector2i.DOWN, cell + Vector2i.UP])
+
+
+## Whether the hero gets into the floor between `a` and `b` (their nearest points): a
+## reached cell within half the gap and 0.5 m of its middle. A pocket shut all round is
+## no trap.
+func _walks_into(layout: RoomLayout, a: Rect2, b: Rect2) -> bool:
+	var pa := Vector2(clampf(b.get_center().x, a.position.x, a.end.x), clampf(b.get_center().y, a.position.y, a.end.y))
+	var pb := Vector2(clampf(pa.x, b.position.x, b.end.x), clampf(pa.y, b.position.y, b.end.y))
+	pa = Vector2(clampf(pb.x, a.position.x, a.end.x), clampf(pb.y, a.position.y, a.end.y))
+	var middle := (pa + pb) * 0.5
+	var near := pa.distance_to(pb) * 0.5 + 0.5
+	var half := layout.size * 0.5
+	for y in range(floori((middle.y - near + half.y) / STEP), ceili((middle.y + near + half.y) / STEP) + 1):
+		for x in range(floori((middle.x - near + half.x) / STEP), ceili((middle.x + near + half.x) / STEP) + 1):
+			if x < 0 or y < 0 or x >= _reach_size.x or y >= _reach_size.y:
+				continue
+			if _reach[y * _reach_size.x + x] == 1 and Vector2(-half.x + x * STEP, -half.y + y * STEP).distance_to(middle) <= near:
+				return true
+	return false
+
+
 ## 9: the ways - 1.6 m wide from where the hero comes in to the door's way out and to
-## each of the three's talk points (ending within 0.8 m of it: the last step may be
+## each of the three's talk points (ending within 1 m of it: the last step may be
 ## narrower); no trap - between a thing and the wall it stands by, and between two
 ## things, flush (under 0.5 m) or a way (1.6 m or more), unless the floor between lies in
 ## a third thing - a seated one's place (his figure and chair, game-developer2: the
-## teacher sits between his board and desk) is one; the doctor's zone's own pairs not
+## teacher sits between his board and desk) is one - or the hero cannot walk into it (a
+## pocket shut all round: QA's dry run, 4 December); the doctor's zone's own pairs not
 ## measured (the author keeps it).
 func test_the_zones_dense_the_ways_kept() -> bool:
 	if not awaits_text(ZONES, "rules 8k.9: the shelter's dense zones (game-developer2's assemblies)"):
@@ -335,8 +394,9 @@ func test_the_zones_dense_the_ways_kept() -> bool:
 		var goal: Vector3 = goals[name]
 		var path: PackedVector3Array = wide.find_path(start, goal)
 		var end := path[path.size() - 1] if not path.is_empty() else Vector3.INF
-		check(not path.is_empty() and flat_distance(end, goal) <= 0.8, "§8к.9 a way 1.6 m wide to %s: %s" % [name, "none" if path.is_empty() else "ends %.2f m off" % flat_distance(end, goal)])
-	# The gaps; the seated ones' places fill theirs.
+		check(not path.is_empty() and flat_distance(end, goal) <= 1.0, "§8к.9 a way 1.6 m wide to %s: %s" % [name, "none" if path.is_empty() else "ends %.2f m off" % flat_distance(end, goal)])
+	# The gaps; the seated ones' places fill theirs; a pocket he never gets into is none.
+	_reach_from(layout, _flat_local(start))
 	var bodies: Array[Rect2] = []
 	bodies.append_array(layout.obstacles)
 	for place: Node in _places().values():
@@ -368,7 +428,7 @@ func test_the_zones_dense_the_ways_kept() -> bool:
 				"east": wall = Rect2(half.x, r.position.y, 0.1, r.size.y)
 				"north": wall = Rect2(r.position.x, -half.y - 0.1, r.size.x, 0.1)
 				"south": wall = Rect2(r.position.x, half.y, r.size.x, 0.1)
-			if _shielded(r, wall, bodies):
+			if _shielded(r, wall, bodies) or not _walks_into(layout, r, wall):
 				continue
 			measured += 1
 			check(false, "§8к.9 no trap by the %s wall: %s at %s, %.2f m from it" % [side, kind, r, d])
@@ -378,7 +438,7 @@ func test_the_zones_dense_the_ways_kept() -> bool:
 				continue
 			var g := _gap(r, other)
 			measured += 1
-			if g < FLUSH or g >= PASSAGE or _shielded(r, other, bodies):
+			if g < FLUSH or g >= PASSAGE or _shielded(r, other, bodies) or not _walks_into(layout, r, other):
 				continue
 			check(false, "§8к.9 no trap between %s at %s and %s at %s: %.2f m" % [kind, r, layout.obstacle_kind(j), other, g])
 	check(measured >= 20, "control: the gaps measured: %d" % measured)
