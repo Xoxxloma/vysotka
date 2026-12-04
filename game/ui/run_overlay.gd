@@ -513,11 +513,14 @@ func is_world_muted() -> bool:
 
 
 ## Rules §8и.3-5: a talk in the basement - the ally's name, its line, its
-## purchase; null closes the panel.
+## purchase; null closes the panel. §8к.8: in a talk to the engineer or the
+## doctor (the two who sell) the drum and the psychosis show.
 func _on_talk_changed(ally: BasementAlly) -> void:
 	if ally == null or not is_instance_valid(ally):
 		talk_panel.close()
+		hud.set_shelter_drum(false)
 		return
+	hud.set_shelter_drum(ally.sells())
 	talk_panel.open(ally.title(), BasementLines.line_of(ally.who), _director.talk_offer(ally), ally.is_offer_open())
 
 
@@ -526,6 +529,9 @@ func _on_director_state_changed(state: RunDirector.State) -> void:
 	if state == RunDirector.State.BASEMENT:
 		# Rules §8з: the run begins in the basement - its name on the room's line.
 		hud.set_basement()
+	# Rules §8к.8: in the shelter (its install screen too) none of the game's
+	# interface; out of it, in room 1, all as it was.
+	hud.set_shelter(_director != null and _director.in_basement())
 	if cards.is_open() and state != RunDirector.State.CHOOSE:
 		cards.close()
 	if chambers.is_open() and state != RunDirector.State.CHOOSE and state != RunDirector.State.INSTALL:

@@ -1,0 +1,53 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="BasementHeater" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.7, 0.8)
+
+[node name="Rug" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.75)
+prop = ""
+size = Vector3(1.6, 0.02, 1.1)
+color = Color(0.2, 0.15, 0.12, 1)
+
+[node name="Heater" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.25, 0.0, -0.15)
+prop = "server_heater"
+size = Vector3(0.85, 1.0, 0.56)
+
+[node name="Coils" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.03, 0.1, 0.135)
+flat = true
+part = true
+prop = "server_heater"
+size = Vector3(0.39, 0.78, 0.6)
+glow = 0.5
+light_energy = 0.3
+light_reach = 1.6
+color = Color(1, 0.86, 0.66, 1)
+
+[node name="Stool" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.55, 0.0, 0.1)
+prop = "stool"
+size = Vector3(0.35, 0.45, 0.35)
+
+[node name="Kettle" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.55, 0.45, 0.1)
+rotation_degrees = Vector3(0.0, 25.0, 0.0)
+prop = "cookware"
+size = Vector3(0.28, 0.18, 0.28)
+
+[node name="StoolB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.65, 0.0, 0.25)
+rotation_degrees = Vector3(0.0, -15.0, 0.0)
+prop = "stool"
+size = Vector3(0.35, 0.45, 0.35)

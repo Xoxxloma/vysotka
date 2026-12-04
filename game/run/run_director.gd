@@ -345,10 +345,11 @@ func _offer_climb() -> void:
 
 # --- the basement (task 15, rules §8з) ---------------------------------------------
 
-## The basement: no fight, no waves; the hero at its spawn, its one door open to
-## the tier's first room; the three in it (§8и), the purchases before the climb
-## (§8в.16в) in a talk to the engineer (the module) and the doctor (the health).
-## Not a room of the tier: no room_started, no record of the run's log.
+## The basement: no fight, no waves; the hero at its spawn, its one door to the
+## tier's first room - shut, E at it leads up (§8к.5, task 16: BasementExit); the
+## three in it (§8и), the purchases before the climb (§8в.16в) in a talk to the
+## engineer (the module) and the doctor (the health). Not a room of the tier: no
+## room_started, no record of the run's log.
 func _start_basement() -> void:
 	if _waves != null:
 		_waves.stop()
@@ -365,12 +366,12 @@ func _start_basement() -> void:
 		"path": run.path, "fight": false, "waves": 0,
 	}
 	_set_state(State.BASEMENT)
-	_place_allies()
 	for door in _arena.get_doors():
-		if not door.entered.is_connected(_on_door_entered):
-			door.entered.connect(_on_door_entered)
-		# §8з.1: over the way out nothing - not even the door's sign.
-		door.open(Door.KIND_NEXT, "")
+		# §8к.5: the way up, shut - no walk into it takes the hero; E does
+		# (BasementTalk). Over it nothing (§8з.1), not even the door's sign.
+		door.kind = Door.KIND_NEXT
+		door.close()
+	_place_allies()
 	_update_drum()
 
 
@@ -391,6 +392,12 @@ func get_allies() -> Array[BasementAlly]:
 ## The talk in the basement (rules §8и.3); null outside it.
 func basement_talk() -> BasementTalk:
 	return _talk if _talk != null and is_instance_valid(_talk) else null
+
+
+## The shelter's way out by E (rules §8к.5); null outside it.
+func basement_exit() -> BasementExit:
+	var talk := basement_talk()
+	return talk.exit() if talk != null else null
 
 
 ## The ally the hero talks to now; null outside a talk.
@@ -414,9 +421,16 @@ func _place_allies() -> void:
 	_talk = BasementTalk.new()
 	_talk.name = "BasementTalk"
 	_arena.add_child(_talk)
-	_talk.setup(get_allies())
+	# §8к.5: the way out by E, at the basement's one door.
+	var way_out: BasementExit = null
+	var doors := _arena.get_doors()
+	if not doors.is_empty():
+		way_out = BasementExit.make(doors[0])
+		doors[0].add_child(way_out)
+	_talk.setup(get_allies(), way_out)
 	_talk.talk_changed.connect(_on_talk_changed)
 	_talk.buy_asked.connect(_on_buy_asked)
+	_talk.exit_asked.connect(_on_exit_asked)
 	_refresh_offers()
 
 
@@ -471,10 +485,19 @@ func _on_buy_asked(ally: BasementAlly) -> void:
 	_refresh_offers()
 
 
+## §8к.5: E at the shelter's door - out of it as through a door (_on_door_entered).
+func _on_exit_asked() -> void:
+	if state == State.BASEMENT:
+		_on_door_entered(Door.KIND_NEXT)
+
+
 func _drop_allies() -> void:
 	var talk := basement_talk()
 	if talk != null:
 		talk.end_talk()
+		var way_out := talk.exit()
+		if way_out != null:
+			way_out.queue_free()
 		talk.queue_free()
 	_talk = null
 	for ally in _allies:
@@ -904,8 +927,8 @@ func _on_door_entered(kind: StringName) -> void:
 	if state != State.CLEARED and state != State.BASEMENT:
 		return
 	if state == State.BASEMENT:
-		# Out of the basement (§8з.3): what was bought before the climb is said,
-		# as «Начать» said it on the screen; the three stay behind.
+		# Out of the basement (§8з.3; by E, §8к.5): what was bought before the
+		# climb is said, as «Начать» said it on the screen; the three stay behind.
 		if _climb_bought.is_empty():
 			climb_bought.emit(&"none", 0, MetaStore.scrap())
 		_drop_allies()

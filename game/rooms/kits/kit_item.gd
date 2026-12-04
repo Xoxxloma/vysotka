@@ -83,13 +83,18 @@ var _spun: Node3D
 @export var holo: String = ""
 @export var holo_at: Vector3 = Vector3.ZERO
 @export var holo_height: float = 0.4
-## A stand-in that glows (a lens, a lamp): its colour times this; 0 none.
+## A stand-in that glows (a lens, a lamp): its colour times this; a flat
+## picture glows by its own colours times `color` and this; 0 none.
 @export var glow: float = 0.0
 ## A small light of its colour at its middle; 0 none.
 @export var light_energy: float = 0.0
 ## How far its light reaches (rules §8г.19, art bible §2.7: a screen's amber
 ## lights its wall, never the floor - shorter than it hangs high).
 @export var light_reach: float = LIGHT_REACH
+## Its model's colours lifted as every prop's are (PropLight.lift: from above
+## they read apart from the floor); false: its own texture as it is (the
+## shelter's half car, task 16: the author wants its grey-blue and rust).
+@export var lifted: bool = true
 ## The colour of its stand-in (no model, no picture): grey, or what a plain
 ## thing of its own is (a stage's boards, a cloth); never a colour of the
 ## signals (art bible: red, teal, violet).
@@ -154,7 +159,8 @@ func _solid(name_now: String) -> Node3D:
 	if footprint > FOOTPRINT_SLACK:
 		scale /= footprint
 	var model := scene.instantiate() as Node3D
-	PropLight.lift(model)
+	if lifted:
+		PropLight.lift(model)
 	if tint != Color.WHITE:
 		_tinted(model)
 	if cloth != CLOTH_NONE:
@@ -238,6 +244,13 @@ func _flat(name_now: String) -> Node3D:
 	material.albedo_texture = picture
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	material.roughness = 0.9
+	if glow > 0.0:
+		# A picture that shines by itself (the shelter's heater, its coils: task
+		# 16): each of its colours as bright as it is, times `color`.
+		material.emission_enabled = true
+		material.emission_texture = picture
+		material.emission = color
+		material.emission_energy_multiplier = glow
 	# The picture keeps its proportions inside `size`.
 	var aspect := float(picture.get_width()) / maxf(float(picture.get_height()), 1.0)
 	var drawn := Vector2(size.x, size.x / aspect)

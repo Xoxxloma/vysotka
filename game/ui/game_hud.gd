@@ -4,6 +4,10 @@
 ## dark of the blindness glitch over all of it and the shot caption over the dark.
 ## It only shows what it is told through its methods; RunOverlay feeds it from
 ## game events, nothing is polled.
+## Rules §8к.8 (task 16): in the shelter none of the game's interface - no
+## health, dash, psychosis, drum or controls hint (set_shelter); the room line
+## says «Убежище». In a talk to the engineer or the doctor the drum and the
+## psychosis come back (set_shelter_drum), hidden again as it ends.
 class_name GameHud
 extends Control
 
@@ -49,7 +53,8 @@ const STICK_TOUCH := 0.5
 ## The room line (rules, section 10.6): "Ярус 1 · комната 3/6 · волна 2/2"; a
 ## rest room says so instead of a wave.
 const ROOM_TEXT := "Ярус %d · комната %d/%d"
-const BASEMENT_TEXT := "Подвал"
+## Rules §8к.8 (task 16): the shelter's name on the room line (was «Подвал», §8з).
+const SHELTER_TEXT := "Убежище"
 const WAVE_TEXT := " · волна %d/%d"
 const REST_TEXT := " · отдых"
 ## Task 6 (rules §8а.16): the type of the room in a tier, and of the next one.
@@ -85,6 +90,13 @@ var _controller: DrumController
 var _gamepad: bool = false
 var _room_text: String = ""
 var _wave_text: String = ""
+## §8к.8: the corners of the health and the dash, of the drum and the psychosis.
+var _resources_corner: Control
+var _drum_corner: Control
+var _shelter: bool = false
+var _shelter_drum: bool = false
+## The controls hint as RunOverlay wants it (shown in the first rooms).
+var _hint_wanted: bool = false
 
 
 func _init() -> void:
@@ -209,12 +221,42 @@ func set_room(level: int, room: int, rooms: int, rest: bool = false) -> void:
 	_refresh_room_line()
 
 
-## Rules §8з (task 15): the basement, no room of the tier - its name alone.
+## Rules §8з (task 15): the basement, no room of the tier - its name alone,
+## «Убежище» (§8к.8).
 func set_basement() -> void:
-	_room_text = BASEMENT_TEXT
+	_room_text = SHELTER_TEXT
 	_wave_text = ""
 	_next_text = ""
 	_refresh_room_line()
+
+
+## Rules §8к.8: in the shelter (true) no health, dash, psychosis, drum or
+## controls hint; out of it (false) all as it was.
+func set_shelter(on: bool) -> void:
+	_shelter = on
+	if not on:
+		_shelter_drum = false
+	_apply_shelter()
+
+
+func is_shelter() -> bool:
+	return _shelter
+
+
+## Rules §8к.8: the drum and the psychosis in the shelter while the hero talks to
+## the engineer or the doctor (true); hidden again (false).
+func set_shelter_drum(on: bool) -> void:
+	_shelter_drum = on
+	_apply_shelter()
+
+
+func _apply_shelter() -> void:
+	if _resources_corner != null:
+		_resources_corner.visible = not _shelter
+	if _drum_corner != null:
+		_drum_corner.visible = not _shelter or _shelter_drum
+	if _controls_label != null:
+		_controls_label.visible = _hint_wanted and not _shelter
 
 
 ## A room of the tier (rules §8а.16): its type after its number, the next
@@ -261,7 +303,8 @@ func get_room_text() -> String:
 
 
 func set_controls_hint_visible(shown: bool) -> void:
-	_controls_label.visible = shown
+	_hint_wanted = shown
+	_apply_shelter()
 
 
 func is_controls_hint_visible() -> bool:
@@ -334,6 +377,7 @@ func _build_resources() -> void:
 	corner.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	corner.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(corner)
+	_resources_corner = corner
 
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override(&"separation", 10)
@@ -427,6 +471,7 @@ func _build_drum() -> void:
 	corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	corner.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(corner)
+	_drum_corner = corner
 
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override(&"separation", 8)

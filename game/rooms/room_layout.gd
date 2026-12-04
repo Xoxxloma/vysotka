@@ -93,9 +93,11 @@ const SURFACE_DUCT := &"duct"
 @export var surface: StringName = SURFACE_TILES
 ## What the doors out look like (DoorLook): EXIT_DOOR a flat's iron leaves;
 ## EXIT_GRATE a duct's steel grate (rules §8г.20: the ventilation's places, no
-## flat's door can be there).
+## flat's door can be there); EXIT_BLAST the shelter's blast door with the
+## crew's lock (rules §8к.5, task 16: door_blast, shut till E).
 const EXIT_DOOR := &"door"
 const EXIT_GRATE := &"grate"
+const EXIT_BLAST := &"blast"
 @export var exit_look: StringName = EXIT_DOOR
 ## Rules §8г.20 (the author after task 12's playtest): the ventilation has no
 ## railings at all - not by its shaft, its holes or its ways out; its shaft is

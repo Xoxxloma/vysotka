@@ -3,9 +3,9 @@
 ## are off out of a fight already); he walks on his calm clips (the lead's
 ## Mixamo picks, in place) at hero/shelter_speed, the speed his calm walk's
 ## planted foot goes back at (his feet do not slide), stands on his calm stance;
-## no teal spot under him, no aim arrow. Out by the door, in room 1, all as
-## before: his fight's walk and stance, player/speed, the spot, the punch and
-## the dash.
+## no teal spot under him, no aim arrow. Out by E at the door (§8к.5), in room
+## 1, all as before: his fight's walk and stance, player/speed, the spot, the
+## punch and the dash.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -22,7 +22,7 @@ func pinned() -> Dictionary:
 
 
 func cleanup() -> void:
-	for action: StringName in [&"punch", &"grab", &"dash", &"move_right"]:
+	for action: StringName in [&"punch", &"grab", &"dash", &"move_right", &"interact"]:
 		Input.action_release(action)
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
@@ -47,10 +47,11 @@ func _tap(action: StringName) -> void:
 	await physics_frames(2)
 
 
-## Up by the basement's door into room 1.
+## Up by E at the basement's door into room 1 (§8к.5).
 func _up() -> void:
-	var door := _arena.get_doors()[0]
-	door.entered.emit(door.kind)
+	_player.call(&"teleport", _director.basement_exit().exit_from())
+	await physics_frames(2)
+	await _tap(&"interact")
 	await frames(5)
 
 

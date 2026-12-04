@@ -8,6 +8,10 @@
 ## door - the duct goes on through the wall behind a steel grate: its frame and
 ## slats in the lower GRATE_HEIGHT of the doorway, the duct's sheet steel over
 ## it; open, the grate swings up into the room and the duct's dark stands there.
+## Rules §8к.5 (task 16): the shelter's way out (RoomLayout.EXIT_BLAST) is the
+## blast door with the crew's lock (door_blast) - its thick concrete frame sunk in
+## the wall, only its face out; the door's own frame and panel hidden. It does
+## not open: E at it leads up (BasementTalk), the room changes.
 class_name DoorLook
 extends Node3D
 
@@ -41,8 +45,19 @@ const GRATE_SLATS := 8
 const GRATE_BAR := 0.07
 const GRATE_OPEN_DEG := 75.0
 const COLOR_GRATE := Color(0.36, 0.38, 0.41)
+## §8к.5: the blast door's model, its height with the frame, its face this far
+## out of the wall (the rest of its frame in the wall).
+const BLAST_MODEL := "door_blast"
+const BLAST_HEIGHT := 2.3
+const BLAST_FRONT := 0.16
+## The crew's lock: its indicator a dim amber dot over the keypad (its place in
+## the model's units from its middle) and its glow on the door.
+const LOCK_AT := Vector3(0.05, 0.25, 0.0)
+const LOCK_LIGHT := 0.6
+const LOCK_REACH := 1.6
 
 var _grate: bool = false
+var _blast: bool = false
 
 
 ## Dresses `door`, the `index`-th door of its room, as `exit_look`
@@ -51,6 +66,8 @@ var _grate: bool = false
 static func dress(door: Door, index: int, exit_look: StringName = RoomLayout.EXIT_DOOR) -> bool:
 	if exit_look == RoomLayout.EXIT_GRATE:
 		_dress_grate(door)
+		return true
+	if exit_look == RoomLayout.EXIT_BLAST and _dress_blast(door):
 		return true
 	var model := MODELS[index % MODELS.size()]
 	var scene := ObstacleLook.scene_of(model)
@@ -81,6 +98,56 @@ static func dress(door: Door, index: int, exit_look: StringName = RoomLayout.EXI
 		look._leaves.add_child(leaf)
 	door.add_child(look)
 	look._update()
+	return true
+
+
+## §8к.5: the blast door in the wall (false, nothing added, without its model).
+static func _dress_blast(door: Door) -> bool:
+	var scene := ObstacleLook.scene_of(BLAST_MODEL)
+	if scene == null:
+		return false
+	var look := DoorLook.new()
+	look.name = NAME
+	look.door = door
+	look._blast = true
+	var box := ObstacleLook.bounds_of(BLAST_MODEL)
+	var scale := BLAST_HEIGHT / maxf(box.size.y, 0.001)
+	var model := scene.instantiate() as Node3D
+	model.name = "Blast"
+	model.scale = Vector3.ONE * scale
+	# Its middle on the door's, its foot on the floor, its face BLAST_FRONT out.
+	model.position = Vector3(-box.get_center().x * scale, -box.position.y * scale, BLAST_FRONT - box.end.z * scale)
+	look._leaves = model
+	look.add_child(model)
+	# The lock's amber indicator (art bible §2.7: the world's technology).
+	var at := Vector3(LOCK_AT.x * scale, BLAST_HEIGHT * 0.5 + LOCK_AT.y * scale, BLAST_FRONT)
+	var dot := MeshInstance3D.new()
+	dot.name = "LockIndicator"
+	var bead := SphereMesh.new()
+	bead.radius = 0.025
+	bead.height = 0.05
+	var lit := StandardMaterial3D.new()
+	lit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lit.albedo_color = NeonLook.AMBER
+	bead.material = lit
+	dot.mesh = bead
+	dot.position = at
+	dot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	look.add_child(dot)
+	var glow := OmniLight3D.new()
+	glow.name = "LockLight"
+	glow.light_color = NeonLook.AMBER
+	glow.light_energy = LOCK_LIGHT
+	glow.omni_range = LOCK_REACH
+	glow.light_specular = 0.1
+	glow.position = at + Vector3(0.0, 0.0, 0.3)
+	look.add_child(glow)
+	# The door's own frame and lit panel would stand round it: its frame is the wall's.
+	for part: String in ["Frame", "Panel"]:
+		var node := door.get_node_or_null(part) as Node3D
+		if node != null:
+			node.visible = false
+	door.add_child(look)
 	return true
 
 
@@ -130,6 +197,11 @@ func is_grate() -> bool:
 	return _grate
 
 
+## True for the shelter's blast door (§8к.5).
+func is_blast() -> bool:
+	return _blast
+
+
 ## True while the open doorway stands dark (a door of the run; a way up has its own).
 func is_dark() -> bool:
 	return _dark != null and _dark.visible
@@ -153,7 +225,7 @@ static func _dark_doorway(size: Vector2 = Vector2(Door.WIDTH, Door.HEIGHT)) -> M
 
 
 func _update() -> void:
-	if not is_instance_valid(door):
+	if not is_instance_valid(door) or _blast:
 		return
 	if _grate:
 		_leaves.rotation.x = -deg_to_rad(GRATE_OPEN_DEG) if door.is_open() else 0.0

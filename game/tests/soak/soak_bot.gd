@@ -126,6 +126,9 @@ const BARREL_MARGIN := 0.5
 ## that line (seed 36, the middle block of `block`).
 const DOOR_APPROACH := 0.9
 const DOOR_LANE := 0.7
+## Rules §8к.5 (task 16): the shelter's door is shut and takes E - the bot
+## walks to within this of its point (BasementTalk.REACH is 1.6) and presses E.
+const EXIT_NEAR := 0.8
 ## A cleared room (the lead, step 7's flake on 038f3ae: 180 s against a pit's edge
 ## at (-8.7, 2.7) of gallery_v2_mirrored): no STUCK_GAIN nearer the goal for
 ## STUCK_SEC - a pickup is left as out of reach, for a door the bot walks
@@ -469,7 +472,7 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 				_fight(frame, step, player, waves, arena, drum, _grabber(run_seed))
 			RunDirector.State.CLEARED, RunDirector.State.BASEMENT:
 				# Rules §8з (task 15): the run begins in the basement - the bot buys
-				# nothing and walks out by its door, as out of a cleared room.
+				# nothing and leaves by its door: up to it and E (§8к.5).
 				room_time += step
 				_leave(frame, player, arena, director, run_seed)
 			RunDirector.State.INSTALL:
@@ -711,6 +714,20 @@ func _leave(frame: int, player: Node3D, arena: Arena, director: RunDirector, run
 				return
 			_walk_to(player, arena, pickup.global_position)
 			_set_action(&"interact", false)
+		else:
+			_set_move(Vector3.ZERO)
+			_set_action(&"interact", frame % 2 == 0)
+		return
+	# Rules §8к.5 (task 16): the shelter's door is shut - up to its point and E.
+	var way_out := director.basement_exit()
+	if way_out != null:
+		var to_exit := _flat(way_out.exit_from() - player.global_position)
+		if to_exit.length() > EXIT_NEAR:
+			_set_action(&"interact", false)
+			if _stuck_on(way_out.get_instance_id(), to_exit.length(), step):
+				_stuck_notes.append("%d.%d: %s" % [director.run.level, director.run.room, _detour(player, arena, way_out.exit_from())])
+				return
+			_walk_to(player, arena, way_out.exit_from())
 		else:
 			_set_move(Vector3.ZERO)
 			_set_action(&"interact", frame % 2 == 0)

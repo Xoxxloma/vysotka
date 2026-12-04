@@ -1,13 +1,14 @@
-## The basement in the run (rules §8з.3, §8и, task 15): with `run/basement` 1 a
-## run of the tier begins in it - no fight, no enemy, its door open to the
-## tier's first room, the three at their work; near one its hint (no outline,
-## §8к.6), E a talk (§8и.3, R-83: the hero stands till he moves, Esc or 2.5 m
-## away ends it, at the teacher E too); the purchases before the climb (§8в.16в:
-## the same knobs, two a run) in a talk - E at the doctor the health, the talk
-## goes on; at the engineer the module, its install screen ends the talk, then
-## the basement again; spent or short they say so; out by the door the first
-## room begins, «nothing bought» said as the screen's «Начать» said it. With
-## the knob 0 the run is as before.
+## The basement in the run (rules §8з.3, §8и, §8к.5; tasks 15 and 16): with
+## `run/basement` 1 a run of the tier begins in it - no fight, no enemy, its door
+## to the tier's first room shut, the three at their work; near one its hint (no
+## outline, §8к.6), E a talk (§8и.3, R-83: the hero stands till he moves, Esc
+## or 2.5 m away ends it, at the teacher E too); the purchases before the climb
+## (§8в.16в: the same knobs, two a run) in a talk - E at the doctor the health,
+## the talk goes on; at the engineer the module, its install screen ends the
+## talk, then the basement again; spent or short they say so; near the door
+## «E — выйти», E there and the first room begins, «nothing bought» said as the
+## screen's «Начать» said it; no walk into the door takes the hero. With the knob
+## 0 the run is as before.
 extends TestCase
 
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
@@ -123,8 +124,9 @@ func test_a_run_begins_in_the_basement_without_a_fight() -> bool:
 	var doors := _arena.get_doors()
 	check_eq(doors.size(), 1, "one door")
 	if doors.size() == 1:
-		check(doors[0].is_open() and doors[0].kind == Door.KIND_NEXT, "open, the way on")
+		check(not doors[0].is_open() and doors[0].kind == Door.KIND_NEXT, "§8к.5 shut, the way on")
 		check_eq(doors[0].get_label(), "", "§8з.1 nothing over it")
+		check(_director.basement_exit() != null and _director.basement_exit().door == doors[0], "§8к.5 its way out by E")
 	var whos: Array[StringName] = []
 	for ally in _director.get_allies():
 		whos.append(ally.who)
@@ -134,16 +136,42 @@ func test_a_run_begins_in_the_basement_without_a_fight() -> bool:
 	return true
 
 
-func test_out_by_its_door_the_first_room() -> bool:
+## §8к.5: the door takes no walk into it; near it «E — выйти», from afar none;
+## E there - the tier's first room.
+func test_out_by_e_at_its_door_the_first_room() -> bool:
 	await _build()
 	var door := _arena.get_doors()[0]
-	door.entered.emit(door.kind)
-	await physics_frames(3)
-	check_eq(_director.run.room, 1, "§8з.3 the door leads to the tier's first room")
+	var way_out := _director.basement_exit()
+	check(way_out != null, "control: the way out")
+	if way_out == null:
+		return true
+	# In the doorway, a while: the door is shut.
+	_player.global_position = door.get_entry_point()
+	await physics_frames(30)
+	check(not door.is_open() and _director.in_basement(), "§8к.5 no walk into it takes the hero")
+	check(way_out.is_hint_visible() and way_out.hint_text() == BasementExit.HINT, "near it «E — выйти»")
+	check(way_out.hint_label().global_position.distance_to(door.global_position) < 2.0, "by the door")
+	for ally in _director.get_allies():
+		check(not ally.is_hint_visible(), "%s: no hint of its own" % ally.who)
+	_player.global_position = way_out.exit_from() + Vector3(0.0, 0.0, BasementTalk.REACH + 0.5)
+	await physics_frames(2)
+	check(not way_out.is_hint_visible(), "from afar none")
+	_player.global_position = way_out.exit_from() + Vector3(0.0, 0.0, BasementTalk.REACH - 0.3)
+	await physics_frames(2)
+	check(way_out.is_hint_visible(), "near again")
+	var taken: Array[StringName] = []
+	var on_door := func(kind: StringName) -> void: taken.append(kind)
+	Events.door_taken.connect(on_door)
+	await _tap(&"interact")
+	await physics_frames(2)
+	Events.door_taken.disconnect(on_door)
+	check_eq(_director.run.room, 1, "§8к.5 E leads to the tier's first room")
 	check_eq(_director.state, RunDirector.State.FIGHT, "its fight")
 	check(not _director.in_basement(), "out of the basement")
+	check_eq(taken, [Door.KIND_NEXT] as Array[StringName], "once, as through a door")
 	var left := tree.get_nodes_in_group(BasementAlly.GROUP).filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
 	check(_director.get_allies().is_empty() and left.is_empty() and _director.basement_talk() == null, "the three stay behind")
+	check(_director.basement_exit() == null, "the way out with them")
 	check_eq(_bought, [[&"none", 0, 0]], "nothing bought, said as «Начать» said it")
 	return true
 
@@ -168,6 +196,7 @@ func test_near_one_the_hint_and_e_talks() -> bool:
 	for other in _director.get_allies():
 		if other != teacher:
 			check(not other.is_hint_visible() and not other.is_reachable(), "%s far: nothing" % other.who)
+	check(not _director.basement_exit().is_hint_visible(), "§8к.5 nor the door's")
 	await _tap(&"interact")
 	check(teacher.is_talking() and _director.talking_ally() == teacher, "E: the talk")
 	check_eq(changes, [teacher], "talk_changed(the teacher)")

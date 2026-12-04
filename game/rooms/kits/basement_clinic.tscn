@@ -5,25 +5,12 @@
 
 [node name="BasementClinic" type="Node3D"]
 script = ExtResource("1_kit")
-block = Vector2(4.8, 2.25)
+block = Vector2(3.4, 3.4)
 
 [node name="Van" type="Node3D" parent="."]
 script = ExtResource("2_item")
 position = Vector3(0.0, 0.0, 0.0)
-prop = "van_clinic"
-size = Vector3(4.75, 1.95, 2.2)
-
-[node name="Mat" type="Node3D" parent="."]
-script = ExtResource("2_item")
-position = Vector3(0.4, 0.0, 1.55)
-prop = ""
-size = Vector3(1.3, 0.02, 0.85)
-color = Color(0.11, 0.1, 0.09, 1)
-
-[node name="Awning" type="Node3D" parent="."]
-script = ExtResource("2_item")
-position = Vector3(0.4, 2.05, 1.45)
-rotation_degrees = Vector3(-14.0, 0.0, 0.0)
-prop = ""
-size = Vector3(1.9, 0.03, 1.0)
-color = Color(0.24, 0.26, 0.22, 1)
+rotation_degrees = Vector3(0.0, -45.0, 0.0)
+prop = "van_half"
+size = Vector3(3.1, 1.8, 1.7)
+lifted = false

@@ -173,6 +173,8 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 				placed += _floor_cable(look, item, index)
 			"wet":
 				placed += _wet(look, item, index)
+			"plan_screen":
+				placed += _plan_screen(look, item)
 			"glint":
 				placed += _glint(look, item)
 			"kit":
@@ -376,6 +378,18 @@ static func _decal(look: Node3D, item: Dictionary) -> int:
 	# The floor's layer only: never on a character (CharacterVisual.CHARACTER_LAYER).
 	decal.cull_mask = 1
 	look.add_child(decal)
+	return 1
+
+
+## Rules §8к.4 (task 16): a screen of the plan (PlanScreen) on the teacher's
+## desk - `at` (x, z), `lift` (the desk's top), `yaw` (its face from +Z),
+## `height`, `seed` (which plan).
+static func _plan_screen(look: Node3D, item: Dictionary) -> int:
+	var screen := PlanScreen.make(float(item.get("height", 0.6)), int(item.get("seed", 1)))
+	var at: Vector2 = item["at"]
+	screen.position = Vector3(at.x, float(item.get("lift", 0.0)), at.y)
+	screen.rotation.y = deg_to_rad(float(item.get("yaw", 0.0)))
+	look.add_child(screen)
 	return 1
 
 

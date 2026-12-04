@@ -2,6 +2,10 @@
 ## doctor E opens the panel at the bottom of the screen - «Врач», her line, «E —
 ## купить здоровье +25 · 40 лома»; E buys and the panel says «куплено»; Esc
 ## ends the talk and closes the panel without opening the pause.
+## Rules §8к.5, §8к.8 (task 16): in the shelter none of the game's interface -
+## «Убежище» on the room line; in a talk to the engineer or the doctor the drum
+## and the psychosis, at the teacher not; the hero pushing into its door stays,
+## E by it - room 1 and the interface as it was.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -15,7 +19,8 @@ func pinned() -> Dictionary:
 
 func cleanup() -> void:
 	super.cleanup()
-	Input.action_release(&"interact")
+	for action: StringName in [&"interact", &"move_up"]:
+		Input.action_release(action)
 	tree.paused = false
 	Tuning.remove_modifiers(SOURCE)
 	DirAccess.remove_absolute(META)
@@ -73,6 +78,69 @@ func test_the_panel_of_a_talk() -> bool:
 	check(not panel.is_shown(), "the panel gone")
 	check(not tree.paused and not PauseOverlay.is_menu_open(tree), "and no pause opened by that Esc")
 	return true
+
+
+## §8к.8: what of the HUD shows in the shelter, in its talks and out of it.
+func test_the_shelter_shows_none_of_the_game_hud() -> bool:
+	MetaStore.path = META
+	DirAccess.remove_absolute(META)
+	(load("res://main.gd") as GDScript).set(&"pending_seed", 7)
+	var scene := MAIN_SCENE.instantiate()
+	add_node(scene)
+	await frames(5)
+	var director: RunDirector = scene.get(&"director")
+	var overlay: RunOverlay = scene.get(&"overlay")
+	var player: Player = scene.get(&"player")
+	var hud := overlay.hud
+	check(director.in_basement(), "control: the run begins in the basement")
+	check(hud.is_shelter(), "§8к.8 the shelter's HUD")
+	check_eq(hud.get_room_text(), "Убежище", "§8к.8 «Убежище» on the room line")
+	_check_hud(hud, false, false, "in the shelter")
+	for who: StringName in [BasementAlly.TEACHER, BasementAlly.ENGINEER, BasementAlly.DOCTOR]:
+		var ally: BasementAlly = null
+		for each in director.get_allies():
+			if each.who == who:
+				ally = each
+		player.call(&"teleport", ally.talk_from() + Vector3(0.0, 0.0, 0.3))
+		await physics_frames(3)
+		await _tap(&"interact")
+		check(director.talking_ally() == ally, "control: the talk to %s" % who)
+		_check_hud(hud, false, who != BasementAlly.TEACHER, "in the talk to %s" % who)
+		_key_event(&"pause", true)
+		await physics_frames(2)
+		_key_event(&"pause", false)
+		await physics_frames(2)
+		check(director.talking_ally() == null, "control: the talk ended")
+		_check_hud(hud, false, false, "after the talk to %s" % who)
+	# §8к.5: pushing into the door takes the hero nowhere; E by it leads up.
+	var door := director.basement_exit().door
+	player.call(&"teleport", door.get_entry_point() + door.global_basis.z * 0.5)
+	await physics_frames(2)
+	Input.action_press(&"move_up")
+	await physics_frames(60)
+	Input.action_release(&"move_up")
+	await physics_frames(2)
+	check(director.in_basement(), "§8к.5 a walk into the door takes him nowhere")
+	check(director.basement_exit().is_hint_visible(), "«E — выйти» by it")
+	await _tap(&"interact")
+	await physics_frames(5)
+	check_eq(director.run.room, 1, "E: the tier's first room")
+	check(not hud.is_shelter(), "§8к.8 out of the shelter")
+	check(hud.get_room_text().begins_with("Ярус"), "the room line as it was: %s" % hud.get_room_text())
+	_check_hud(hud, true, true, "in room 1")
+	check(hud.is_controls_hint_visible(), "the controls hint in room 1")
+	return true
+
+
+## The health and the dash shown (`body`), the drum and the psychosis (`drum`).
+func _check_hud(hud: GameHud, body: bool, drum: bool, where: String) -> void:
+	check_eq(hud.get_health_bar().is_visible_in_tree(), body, "%s: the health shown %s" % [where, body])
+	var dash := hud.find_child("Dash", true, false) as Control
+	check(dash != null and dash.is_visible_in_tree() == body, "%s: the dash shown %s" % [where, body])
+	check_eq(hud.drum_widget.get_parent().get_parent().is_visible_in_tree(), drum, "%s: the drum's corner shown %s" % [where, drum])
+	check_eq(hud.psychosis_bar.get_parent().is_visible_in_tree(), drum, "%s: the psychosis shown %s" % [where, drum])
+	if not body:
+		check(not (hud.find_child("ControlsHint", true, false) as Control).is_visible_in_tree(), "%s: no controls hint" % where)
 
 
 func _tap(action: StringName) -> void:
