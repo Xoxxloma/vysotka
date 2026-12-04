@@ -17,11 +17,12 @@
 ##    нет»; E buys and the talk goes on, the module's install screen ends it; with nothing
 ##    left to buy E ends the talk, as at the teacher (4f51ebb); the teacher sells nothing;
 ##    no rings of the places left.
-## 6: a thin ochre outline only while the ally can be talked to (the hero near); none
-##    from afar; no red, teal or violet on the three (the gold band is theirs: the lead,
-##    3529ab5 - test_qa_colors::test_the_basement_wears_no_signal reads them too).
-## 7: the three's figures lit by the figures' key (light/figure_key) as the hero; in the
-##    light of their places - warm by the ambulance, green at the desk, cold at the bench.
+## 6: no red, teal or violet on the three (the gold band is theirs: the lead, 3529ab5 -
+##    test_qa_colors::test_the_basement_wears_no_signal reads them). Their ochre outline
+##    is gone: §8к.6 (task 16) replaced it - no outline at all, each in a warm light of
+##    his own (test_qa_shelter16).
+## 7: the three's figures lit by the figures' key (light/figure_key) as the hero. The
+##    light of their places (warm, green, cold) §8к.6 replaced too: test_qa_shelter16.
 ##
 ## The code: game-developer's figures (work_clips(), talk_clips(), current_clip(),
 ## clip_changed, seat(), seat_top(), work_surface(), facing(), BLEND_SEC, ROUNDS_*) and
@@ -32,7 +33,6 @@
 ## Until the code holds both, PENDING.
 extends "res://tests/qa/qa_base.gd"
 
-const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const FIGURES := "func work_clips("
 const TALK := "class_name BasementTalk"
 const PLACE_GROUPS: Array[StringName] = [&"basement_allies", &"allies"]
@@ -120,40 +120,25 @@ func _hints() -> Array[Label3D]:
 	return out
 
 
-## The place's outline on: is_outlined() of the place, else is_reachable() of its figure.
-static func _outlined(place: Node) -> bool:
-	var on: Variant = _ask(place, &"is_outlined")
-	if on == null:
-		on = _ask(place, &"is_reachable")
-	return bool(on)
-
-
-## The outline overlays drawn on the figure's meshes now: [mesh, ink colour].
-static func _overlays(figure: Node) -> Array:
-	var out: Array = []
-	for node in figure.find_children("*", "MeshInstance3D", true, false):
-		var mesh := node as MeshInstance3D
-		if not mesh.is_visible_in_tree():
-			continue
-		var overlay := mesh.material_overlay as ShaderMaterial
-		if overlay == null or overlay.shader == null:
-			continue
-		var colour: Variant = COLORS.shader_value(overlay, &"ink_color")
-		if colour == null:
-			colour = COLORS.shader_value(overlay, &"color")
-		var width: Variant = COLORS.shader_value(overlay, &"ink_width")
-		if colour is Color and (colour as Color).a > 0.05 and not (width is float and float(width) <= 0.0):
-			out.append([mesh, colour])
-	return out
-
-
 # --- the room ---------------------------------------------------------------------------
 
-## The middle of the obstacle of kit `kit` ("kit:<name>"); null when the room has none.
+## The kits of the three's places by what they are: the basement's own, or the ready ones
+## §8к.4 (task 16) names for the wider room.
+const KITS := {
+	"bench": ["basement_bench", "aug_workbench"],
+	"seat": ["basement_seat", "car_seat_bench"],
+	"desk": ["basement_desk", "teacher_desk"],
+	"board": ["basement_board", "chalkboard"],
+}
+
+
+## The middle of the obstacle of kit `kit` ("kit:<name>"), or of the first of KITS[kit]
+## the room has; null when the room has none.
 static func _kit_at(layout: RoomLayout, kit: String) -> Variant:
-	for i in layout.obstacles.size():
-		if String(layout.obstacle_kind(i)) == "kit:" + kit:
-			return layout.obstacles[i].get_center()
+	for name: String in KITS.get(kit, [kit]):
+		for i in layout.obstacles.size():
+			if String(layout.obstacle_kind(i)) == "kit:" + name:
+				return layout.obstacles[i].get_center()
 	return null
 
 
@@ -441,7 +426,7 @@ func test_the_three_in_the_basement_at_their_places() -> bool:
 		await finish()
 		return true
 	var layout: RoomLayout = arena.layout
-	var kits := {&"engineer": _kit_at(layout, "basement_bench"), &"doctor": _kit_at(layout, "basement_seat"), &"teacher": _kit_at(layout, "basement_desk")}
+	var kits := {&"engineer": _kit_at(layout, "bench"), &"doctor": _kit_at(layout, "seat"), &"teacher": _kit_at(layout, "desk")}
 	for who in WHO:
 		var figure := _figure(places[who])
 		check(figure != null, "§8и.2 the %s's figure" % who)
@@ -463,7 +448,7 @@ func test_the_three_in_the_basement_at_their_places() -> bool:
 	# The teacher behind his desk: the desk south of him (towards the camera), the board north.
 	var teacher := _flat_local(_figure(places[&"teacher"]).global_position)
 	var desk: Variant = kits[&"teacher"]
-	var board: Variant = _kit_at(layout, "basement_board")
+	var board: Variant = _kit_at(layout, "board")
 	check(desk is Vector2 and teacher.y < (desk as Vector2).y, "§8и.2 the teacher behind his desk (north of it): %s, the desk %s" % [teacher, desk])
 	check(board is Vector2 and (board as Vector2).y < teacher.y, "§8и.2 the board behind the teacher: %s" % [board])
 	# At work the engineer and the teacher look at their bench and desk: the median of 20
@@ -1010,41 +995,11 @@ func test_the_buys_in_talking_to_the_engineer_and_the_doctor() -> bool:
 	return true
 
 
-# --- 6-7: the outline and the light --------------------------------------------------------------
-
-## 6: from afar no outline; within reach the ally's outline on (the overlay drawn on its
-## figure), ochre - the gold band, the sign of our own (3529ab5) - and the others' off.
-func test_the_ochre_outline_only_within_reach() -> bool:
-	if not _ready_for("rules 8i.6: the ochre outline"):
-		return true
-	await _open(16009)
-	var places := _places()
-	for who in WHO:
-		var place: Node = places.get(who)
-		if place == null:
-			check(false, "control: the %s" % who)
-			continue
-		var figure := _figure(place)
-		await _stand_far(place)
-		check(not _outlined(place) and _overlays(figure).is_empty(), "§8и.6 no outline on the %s from afar: %d drawn" % [who, _overlays(figure).size()])
-		check(await _stand_by(place), "control: by the %s" % who)
-		await physics_frames(3)
-		var drawn := _overlays(figure)
-		check(_outlined(place) and not drawn.is_empty(), "§8и.6 the %s outlined within reach: %d meshes" % [who, drawn.size()])
-		for row: Array in drawn:
-			var colour: Color = row[1]
-			check(COLORS.signal_of(colour) == COLORS.GOLD and colour.h >= 0.07 and colour.h <= 0.16, "§8и.6 the outline ochre: %s (h %.2f s %.2f v %.2f)" % [colour, colour.h, colour.s, colour.v])
-		for other in WHO:
-			if other != who and places.has(other):
-				check(_overlays(_figure(places[other])).is_empty(), "§8и.6 only the one within reach outlined: the %s too by the %s" % [other, who])
-	await finish()
-	return true
-
+# --- 7: the figures' key -----------------------------------------------------------------------
 
 ## 7: the three's figures wear the figures' toon material and its key light, as the hero
-## (light/figure_key, live from F1); in the light of their places - warm by the doctor,
-## green by the teacher, cold by the engineer.
-func test_their_light_the_figures_key_and_their_places() -> bool:
+## (light/figure_key, live from F1). Their lights are §8к.6's (test_qa_shelter16).
+func test_their_light_the_figures_key_as_the_hero() -> bool:
 	if not _ready_for("rules 8i.7: their light"):
 		return true
 	await _open(16010)
@@ -1088,33 +1043,5 @@ func test_their_light_the_figures_key_and_their_places() -> bool:
 				if toon != null and toon.shader == ArtToon.TOON_SHADER:
 					keys.append(float(toon.get_shader_parameter(&"key_energy")))
 		check(not keys.is_empty() and keys.all(func(k: float) -> bool: return is_equal_approx(k, 0.8)), "§8и.7 the %s's key follows light/figure_key 0.8: %s" % [who, keys])
-	# The lights of their places: the doctor in the ambulance's warm, the teacher in his
-	# desk's green; the engineer's «cold» is the basement's cold dusk (§8з.2: «остальное
-	# холодный полумрак» - no lamp named for the bench; my reading): no warm or green lamp
-	# within 2 m of him.
-	var warm := func(c: Color) -> bool: return c.r > c.b and c.h >= 0.04 and c.h <= 0.17
-	var green := func(c: Color) -> bool: return c.g > c.r and c.g > c.b
-	for who in WHO:
-		var figure := _figure(places.get(who)) if places.has(who) else null
-		if figure == null:
-			continue
-		var found := false
-		var near_colour := ""
-		for node in arena.find_children("*", "Light3D", true, false):
-			var light := node as Light3D
-			if light.is_queued_for_deletion() or light.light_energy <= 0.0:
-				continue
-			var away := flat_distance(light.global_position, figure.global_position)
-			var c := light.light_color
-			if who == &"doctor" and away <= 3.5 and warm.call(c):
-				found = true
-			if who == &"teacher" and away <= 3.5 and green.call(c):
-				found = true
-			if who == &"engineer" and away <= 2.0 and (warm.call(c) or green.call(c)):
-				near_colour += "%s %.1f m; " % [light.name, away]
-		if who == &"engineer":
-			check(near_colour.is_empty(), "§8и.7 the engineer in the cold dusk at his bench: no warm or green lamp within 2 m (%s)" % near_colour)
-		else:
-			check(found, "§8и.7 the %s in the %s light of his place (a lamp within 3.5 m)" % [who, "warm" if who == &"doctor" else "green"])
 	await finish()
 	return true

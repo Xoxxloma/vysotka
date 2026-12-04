@@ -29,8 +29,9 @@ const ALLOWED_TASK_6: Dictionary[StringName, Array] = {
 	TEAL: [&"hero", &"hero_effect", &"drum", &"dash", &"grab", &"caption:module"],
 	VIOLET: [&"drum_black", &"psychosis", &"glitch", &"caption:glitch", &"screen"],
 	# §8и.6 (the lead, 3529ab5): the warm ochre is the sign of our own - the gold band,
-	# the elite's before 1 December, is the three allies' now (their outline and all
-	# they wear); nobody else's.
+	# the elite's before 1 December, is the three allies' now (all they wear and their
+	# lamps; §8к.6, task 16: no outline any more, the warm of their clothes); nobody
+	# else's.
 	GOLD: [&"ally"],
 }
 ## The groups of the basement's three (§8и: the place and the figure, whichever of
@@ -420,6 +421,9 @@ func test_the_rooms_and_their_doors_wear_no_signal() -> bool:
 ## Rules 8z.2 (task 15, D-051): the basement - warm from the clinic, green at the
 ## teacher's desk, the rest a cold dusk; no red at all; the hero's teal his own. Scanned
 ## as the run opens in it (run/basement 1). Until the code holds `run/basement`, PENDING.
+## §8к (task 16): the shelter - each of the three in a warm lamp of his own (the green
+## at the desk gone), the cold lamp kept; the drum and the psychosis scale shown in a
+## talk with the engineer and the doctor: read by each one and in the talk.
 func test_the_basement_wears_no_signal() -> bool:
 	if not awaits("run/basement", "rules 8z.2: the basement's colours"):
 		return true
@@ -429,8 +433,9 @@ func test_the_basement_wears_no_signal() -> bool:
 	await physics_frames(5)
 	check(bool(director.call(&"in_basement")), "control: the run opens in the basement")
 	_scan("the basement")
-	# §8и.6: the three's ochre outline shows only by them - the hero at each one's talk
-	# point, the scene read again (their ochre is the gold band, theirs: 3529ab5).
+	# By each of the three - the hero at his talk point, the scene read again (§8и.6
+	# showed an ochre outline there; §8к.6 none - their lamps and hint), and in the talk
+	# (its panel; §8к.8 the drum and the psychosis scale with the engineer and the doctor).
 	for group: StringName in [&"basement_allies", &"allies"]:
 		for place in tree.get_nodes_in_group(group):
 			if not main.is_ancestor_of(place) or place.get(&"who") == null or not place.has_method(&"talk_from"):
@@ -584,8 +589,8 @@ func _material_colours(geometry: GeometryInstance3D, found: Array[Array]) -> voi
 			if xray != null and xray.shader != null and xray.shader.code == HeroLook.XRAY_SHADER:
 				found.append(["xray", xray.get_shader_parameter(&"color")])
 				continue
-			# An outline laid over a mesh (§8и.6: the allies' ochre, material_overlay
-			# with the toon's ink shader): its ink colour.
+			# An outline laid over a mesh (material_overlay with the toon's ink shader -
+			# §8и.6's ochre of the allies, which §8к.6 took away): its ink colour.
 			if xray != null and xray.shader == ArtToon.INK_SHADER:
 				found.append(["ink overlay", shader_value(xray, &"ink_color")])
 				continue

@@ -1,0 +1,816 @@
+## Acceptance, rules 8к (task 16, D-053; tasks/16_shelter.md): the shelter - the basement
+## made the crew's den. What it changes of §8з and §8и; the rest of those stands
+## (test_qa_basement15, test_qa_trio15).
+## 3: wider - about 14 x 10 m; every corner someone's place, the middle not empty: the
+##    engineer's bench in a corner, the teacher's desk and cabinet (at the right wall) in
+##    another, the half car at the north wall with the seats before it; the power cables
+##    on the floor from the car to the bench and the teacher's cabinet, through the
+##    middle; the way out a heavy door in the north wall.
+## 5: out by E only: by the door (~1.6 m) the hint «E — выйти», from afar none; walking
+##    into it lets nobody out; E by it - the tier's room 1.
+## 6: the three without an outline - neither black nor ochre, far, near or talking; each
+##    in a warm light of his own (~2700 K, not the signal's amber) from a lamp seen in the
+##    frame: the teacher's desk lamp, the engineer's work lamp over his bench, the doctor's
+##    lamp over the seats. The green at the desk is gone, the cold lamp on the right wall
+##    stays (the lead, ea745d4; test_qa_basement15).
+## 7: the hero calm in the shelter - his own walk and stance (Mixamo, the lead's picks in
+##    assets/characters/hero/anims/mixamo/README.md «Герой в убежище»), the walk's speed
+##    hero/shelter_speed, the feet not sliding; no teal spot under him. In room 1 the
+##    fight's clips, speed and spot as before. R-84: no fight in the shelter - the punch,
+##    the strong strike, the dash and the drum's keys do nothing; walking, E and Esc work.
+## 8: no game HUD in the shelter: no health, dash, drum, psychosis or controls hint; the
+##    room's line «Убежище». In a talk with the engineer or the doctor the drum and the
+##    psychosis scale show, after it hide again; with the teacher nothing (the lead's
+##    yes to QA's reading); the health stays hidden in every talk. Room 1 as before.
+##
+## The code, as its authors named it (their letters, 4 December): game-developer2's room
+## and door (the hint «E — выйти» in the code; the door's kind Door.KIND_NEXT before E,
+## shut, get_entry_point() its way out; one BasementTalk hint at a time) and HUD
+## («Убежище»; GameHud's corners Resources, Drum, ControlsHint hidden); game-developer's
+## lamps (knob light/ally_lamp; AllyFigure.lamp(), a Light3D "Pool" on the floor and
+## "Glow" on the figures), the calm hero (Player.calm: no dash, no weapon, the spot
+## hidden) and his clips (knob hero/shelter_speed). Each part PENDING until its marker.
+extends "res://tests/qa/qa_base.gd"
+
+const COLORS := preload("res://tests/qa/test_qa_colors.gd")
+const TRIO := preload("res://tests/qa/test_qa_trio15.gd")
+const BASEMENT := &"basement"
+const IN := {&"run/basement": 1.0, &"run/structure": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0}
+## The markers of the parts.
+const ROOM := "E — выйти"
+const TITLE := "Убежище"
+const LAMP_KEY := "light/ally_lamp"
+const CALM := "var calm"
+const SPEED_KEY := "hero/shelter_speed"
+const WHO: Array[StringName] = [&"teacher", &"engineer", &"doctor"]
+## §8к.5 (as §8и.3): the door's reach.
+const REACH := 1.6
+## The hero's clips in the shelter: the lead's picks (README «Герой в убежище»).
+const CALM_WALKS: Array[String] = ["walk_calm", "walk_unarmed", "walk_sad"]
+## game-developer names the stance from idle_breathing.fbx «idle_calm».
+const CALM_STANDS: Array[String] = ["idle_breathing", "idle_weight_shift", "idle_look_around", "idle_calm"]
+## The planted foot's way against the body's while walking: above this the feet slide.
+## QA's probe on the hero's walk at 2.1 m/s: 0.18 as it is, 0.30 with the clip 43 % too
+## fast, 0.39 with it 40 % too slow (docs/qa/acceptance.md, §8к).
+const SLIDE_MOST := 0.25
+## The kits by what they are: the basement's own names or §8к.4's ready and new ones.
+const KITS := {
+	"car": ["basement_clinic", "van_half", "van_clinic"],
+	"seat": ["basement_seat", "car_seat_bench"],
+	"bench": ["basement_bench", "aug_workbench"],
+	"desk": ["basement_desk", "teacher_desk"],
+	"cabinet": ["basement_cabinet", "teacher_cabinet"],
+}
+
+
+# --- reading the room ---------------------------------------------------------------------
+
+func _in_basement() -> bool:
+	return bool(director.call(&"in_basement"))
+
+
+## The floor rect of the first kit of KITS[what] the room has; null when none.
+static func _rect_of(layout: RoomLayout, what: String) -> Variant:
+	for name: String in KITS.get(what, [what]):
+		for i in layout.obstacles.size():
+			if String(layout.obstacle_kind(i)) == "kit:" + name:
+				return layout.obstacles[i]
+	return null
+
+
+## How far `point` is from `rect` (0 inside it).
+static func _off_rect(point: Vector2, rect: Rect2) -> float:
+	var nearest := Vector2(clampf(point.x, rect.position.x, rect.end.x), clampf(point.y, rect.position.y, rect.end.y))
+	return point.distance_to(nearest)
+
+
+## The points of the room's floor cables (room space).
+static func _cable_points(layout: RoomLayout) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for item: Dictionary in layout.decor:
+		if String(item.get("kind", "")) == "floor_cable":
+			var points: PackedVector2Array = item.get("points", PackedVector2Array())
+			# The spans between the points too, at 0.25 m.
+			for i in points.size():
+				out.append(points[i])
+				if i + 1 < points.size():
+					var steps := ceili(points[i].distance_to(points[i + 1]) / 0.25)
+					for k in range(1, steps):
+						out.append(points[i].lerp(points[i + 1], float(k) / steps))
+	return out
+
+
+static func _nearest_to_rect(points: PackedVector2Array, rect: Variant) -> float:
+	if not rect is Rect2:
+		return INF
+	var best := INF
+	for point in points:
+		best = minf(best, _off_rect(point, rect))
+	return best
+
+
+func _flat_local(point: Vector3) -> Vector2:
+	var local := arena.to_local(point)
+	return Vector2(local.x, local.z)
+
+
+func _world(local: Vector2) -> Vector3:
+	return arena.to_global(Vector3(local.x, 0.0, local.y))
+
+
+## The three's places by who.
+func _places() -> Dictionary:
+	var out := {}
+	for group: StringName in TRIO.PLACE_GROUPS:
+		for node in tree.get_nodes_in_group(group):
+			if main.is_ancestor_of(node) and node.get(&"who") != null and not out.has(StringName(node.get(&"who"))):
+				out[StringName(node.get(&"who"))] = node
+		if not out.is_empty():
+			return out
+	return out
+
+
+## The basement's door up: shut till E (§8к.5), its kind set all the same.
+func _door() -> Door:
+	for door in arena.get_doors():
+		if door.kind == Door.KIND_NEXT:
+			return door
+	return null
+
+
+## The visible Label3D texts beginning with `head` (all when empty).
+func _labels(head: String) -> Array[Label3D]:
+	var out: Array[Label3D] = []
+	for node in main.find_children("*", "Label3D", true, false):
+		var label := node as Label3D
+		if label.is_visible_in_tree() and not label.text.strip_edges().is_empty() and label.text.begins_with(head):
+			out.append(label)
+	return out
+
+
+## The hero on open floor at about `at` (room space): where he stands.
+func _put(at: Vector2) -> Vector3:
+	var open: Vector2 = arena.nav.nearest_open(at)
+	place_player(_world(open))
+	await physics_frames(5)
+	return player.global_position
+
+
+func _snap() -> void:
+	await physics_frames(2)
+	var rig: Variant = main.get(&"camera_rig")
+	if rig is Object and (rig as Object).has_method(&"snap_to_target"):
+		(rig as Object).call(&"snap_to_target")
+	await physics_frames(2)
+
+
+## A spot of open floor (world) 3 m or more from the three and 4 m or more from the
+## door's way out, the nearest the middle; Vector3.INF when none.
+func _far_spot() -> Vector3:
+	return _open_spot(3.0, 4.0)
+
+
+## A spot of open floor (world) `from_three` m or more from the three and `from_door` m
+## or more from the door's way out, the nearest the middle; Vector3.INF when none.
+func _open_spot(from_three: float, from_door: float) -> Vector3:
+	var half: Vector2 = arena.layout.size * 0.5
+	var door := _door()
+	var best := Vector3.INF
+	for x in range(int(-half.x), int(half.x) + 1):
+		for z in range(int(-half.y), int(half.y) + 1):
+			var want := Vector2(x, z)
+			var open: Vector2 = arena.nav.nearest_open(want)
+			if open.distance_to(want) > 0.5:
+				continue
+			var point := _world(open)
+			var fits := door == null or flat_distance(point, door.get_entry_point()) >= from_door
+			for place: Node in _places().values():
+				if flat_distance(point, TRIO._figure(place).global_position) < from_three:
+					fits = false
+			if fits and (best == Vector3.INF or open.length() < _flat_local(best).length()):
+				best = point
+	return best
+
+
+## E by the door - true when the tier's room 1 came within 3 s. Till game-developer2's
+## door (ROOM in the code) through the open doorway, as before §8к.
+func _out_by_door() -> bool:
+	if not code_holds(ROOM):
+		return await walk_through(Door.KIND_NEXT)
+	var door := _door()
+	if door == null:
+		return false
+	place_player(door.get_entry_point() + door.global_basis.z * 0.8)
+	await physics_frames(3)
+	await tap(&"interact")
+	var until := clock.now + 3.0
+	while _in_basement() and clock.now < until:
+		await physics_frames(1)
+	await physics_frames(3)
+	return not _in_basement() and int(director.run.room) == 1
+
+
+# --- 3: the room ---------------------------------------------------------------------------
+
+## 3: about 14 x 10 m (13-15 x 9-11); one door, in the north wall; the half car at the north
+## wall (its rect within 1 m of it), the seats before it (south); the teacher's cabinet at
+## the right wall; every corner someone's - a thing within 2 m of each corner, the
+## engineer's bench within 3 m of one, the teacher's desk or cabinet within 3 m of
+## another; the middle not empty - a thing or a cable within 2 m of it; the cables from
+## the car to the bench and the cabinet (my reading of «тянутся ... к верстаку, шкафу
+## учителя»: a cable within 1 m of each; the heater waits for its model).
+func test_the_shelter_wider_every_corner_someones() -> bool:
+	if not awaits_text(ROOM, "rules 8k.3: the wider shelter (game-developer2's room and door)"):
+		return true
+	await start_main(16101, IN)
+	await physics_frames(5)
+	check(_in_basement(), "control: the run opens in the shelter")
+	var layout: RoomLayout = arena.layout
+	var half := layout.size * 0.5
+	check(layout.size.x >= 13.0 and layout.size.x <= 15.0 and layout.size.y >= 9.0 and layout.size.y <= 11.0, "§8к.3 about 14 x 10 m: %s" % layout.size)
+	check_eq(layout.doors.size(), 1, "§8к.3 one way out")
+	for door: Vector2 in layout.doors:
+		check(layout.inward_normal(door).is_equal_approx(Vector2(0.0, 1.0)), "§8к.3 the door in the north wall: %s" % door)
+	var car: Variant = _rect_of(layout, "car")
+	var seat: Variant = _rect_of(layout, "seat")
+	var bench: Variant = _rect_of(layout, "bench")
+	var desk: Variant = _rect_of(layout, "desk")
+	var cabinet: Variant = _rect_of(layout, "cabinet")
+	check(car is Rect2 and (car as Rect2).position.y <= -half.y + 1.0, "§8к.3 the half car at the north wall: %s" % [car])
+	check(seat is Rect2 and car is Rect2 and (seat as Rect2).get_center().y > (car as Rect2).get_center().y, "§8к.3 the seats before the car: %s, the car %s" % [seat, car])
+	check(cabinet is Rect2 and (cabinet as Rect2).end.x >= half.x - 1.0, "§8к.3 the teacher's cabinet at the right wall: %s" % [cabinet])
+	# The corners.
+	var corners: Array[Vector2] = [Vector2(-half.x, -half.y), Vector2(half.x, -half.y), Vector2(-half.x, half.y), Vector2(half.x, half.y)]
+	for corner in corners:
+		var nearest := INF
+		for rect: Rect2 in layout.obstacles:
+			nearest = minf(nearest, _off_rect(corner, rect))
+		check(nearest <= 2.0, "§8к.3 the corner %s someone's place: the nearest thing %.1f m off" % [corner, nearest])
+	var bench_corner := -1
+	var teacher_corner := -1
+	for i in corners.size():
+		if bench is Rect2 and _off_rect(corners[i], bench) <= 3.0 and bench_corner < 0:
+			bench_corner = i
+	for i in corners.size():
+		if i == bench_corner:
+			continue
+		for rect: Variant in [desk, cabinet]:
+			if rect is Rect2 and _off_rect(corners[i], rect) <= 3.0 and teacher_corner < 0:
+				teacher_corner = i
+	check(bench_corner >= 0, "§8к.3 the engineer's corner: his bench %s" % [bench])
+	check(teacher_corner >= 0, "§8к.3 the teacher's corner (another): his desk %s, his cabinet %s" % [desk, cabinet])
+	# The middle and the cables.
+	var cables := _cable_points(layout)
+	var middle := INF
+	for rect: Rect2 in layout.obstacles:
+		middle = minf(middle, _off_rect(Vector2.ZERO, rect))
+	for point in cables:
+		middle = minf(middle, point.length())
+	check(middle <= 2.0, "§8к.3 the middle not empty: the nearest thing or cable %.1f m off" % middle)
+	check(not cables.is_empty(), "§8к.3 power cables on the floor")
+	check(_nearest_to_rect(cables, car) <= 1.0, "§8к.3 the cables from the car's batteries: %.1f m off it" % _nearest_to_rect(cables, car))
+	check(_nearest_to_rect(cables, bench) <= 1.0, "§8к.3 a cable to the bench: %.1f m off it" % _nearest_to_rect(cables, bench))
+	check(_nearest_to_rect(cables, cabinet) <= 1.0, "§8к.3 a cable to the teacher's cabinet: %.1f m off it" % _nearest_to_rect(cables, cabinet))
+	await finish()
+	return true
+
+
+# --- 5: the door ---------------------------------------------------------------------------
+
+## 5: from afar no «E — выйти»; within its reach (1.4 m of the way out) the hint, alone,
+## by the door; past ~1.6 m (at 2 m) none; walking into the door for 2 s lets nobody out
+## (still the shelter, no door taken, not past the doorway); E away from it does
+## nothing; E by it - the tier's room 1.
+func test_the_heavy_door_lets_out_by_E_only() -> bool:
+	if not awaits_text(ROOM, "rules 8k.5: the heavy door (game-developer2's door)"):
+		return true
+	await start_main(16102, IN)
+	await physics_frames(5)
+	var door := _door()
+	check(door != null, "§8к.5 the door up (kind next)")
+	if door == null:
+		await finish()
+		return true
+	var out := door.get_entry_point()
+	var inward := door.global_basis.z
+	inward = Vector3(inward.x, 0.0, inward.z).normalized()
+	# From afar.
+	var far := _far_spot()
+	check(far != Vector3.INF, "control: open floor far from the door and the three")
+	place_player(far)
+	await physics_frames(5)
+	check(_labels(ROOM).is_empty(), "§8к.5 no «E — выйти» from afar (%.1f m)" % flat_distance(player.global_position, out))
+	# Within reach and past it.
+	place_player(out + inward * 1.4)
+	await physics_frames(5)
+	var hints := _labels(ROOM)
+	check(hints.size() == 1, "§8к.5 «E — выйти» by the door (%.1f m): %d shown" % [flat_distance(player.global_position, out), hints.size()])
+	for hint in hints:
+		check(flat_distance(hint.global_position, door.global_position) <= 2.0, "§8к.5 the hint at the door: %.1f m off" % flat_distance(hint.global_position, door.global_position))
+	check(_labels("E — ").size() == 1, "§8к.5 one hint at a time: %s" % [_labels("E — ").map(func(l: Label3D) -> String: return l.text)])
+	place_player(out + inward * 2.0)
+	await physics_frames(5)
+	check(_labels(ROOM).is_empty(), "§8к.5 no hint past its reach (%.1f m)" % flat_distance(player.global_position, out))
+	# Walking into it: nobody out.
+	place_player(out + inward * 1.5)
+	await physics_frames(2)
+	var taken := doors_taken.size()
+	var action := move_action(-inward)
+	hold(action)
+	await game_seconds(2.0)
+	release(action)
+	await physics_frames(5)
+	check(_in_basement() and doors_taken.size() == taken and int(director.run.room) == 0, "§8к.5 walking into the door lets nobody out: in the shelter %s, doors taken %d" % [_in_basement(), doors_taken.size() - taken])
+	check((player.global_position - out).dot(inward) > -0.3, "§8к.5 not past the doorway: %.2f m beyond the way out" % -(player.global_position - out).dot(inward))
+	# E away from it.
+	place_player(far)
+	await physics_frames(5)
+	await tap(&"interact")
+	await game_seconds(1.0)
+	check(_in_basement() and director.call(&"talking_ally") == null, "§8к.5 E away from the door does nothing")
+	# E by it.
+	check(await _out_by_door(), "§8к.5 E by the door: the tier's room 1")
+	await finish()
+	return true
+
+
+# --- 6: the three without an outline, in their own warm light ----------------------------
+
+## The outlines drawn on `figure` now: the ink laid over a mesh (material_overlay) or
+## after its toon (next_pass), and the toon's own rim of ink: [where, what].
+static func _outlines(figure: Node) -> Array:
+	var out: Array = []
+	for node in figure.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null or not mesh.is_visible_in_tree():
+			continue
+		var overlay := mesh.material_overlay as ShaderMaterial
+		if overlay != null and overlay.shader != null:
+			var colour: Variant = COLORS.shader_value(overlay, &"ink_color")
+			var width: Variant = COLORS.shader_value(overlay, &"ink_width")
+			if not (colour is Color and (colour as Color).a <= 0.05) and not (width is float and float(width) <= 0.0):
+				out.append([mesh.name, "overlay %s" % [colour]])
+		for surface in mesh.mesh.get_surface_count():
+			var material := mesh.get_active_material(surface)
+			var toon := material as ShaderMaterial
+			if material != null and material.next_pass != null:
+				var ink := material.next_pass as ShaderMaterial
+				if ink == null or ink.shader == ArtToon.INK_SHADER:
+					out.append([mesh.name, "next_pass %s" % (COLORS.shader_value(ink, &"ink_color") if ink != null else material.next_pass)])
+			if toon != null and toon.shader == ArtToon.TOON_SHADER:
+				var rim: Variant = COLORS.shader_value(toon, &"ink_rim")
+				if rim is float and float(rim) > 0.0:
+					out.append([mesh.name, "ink_rim %.2f" % float(rim)])
+	return out
+
+
+## 6: no outline on any of the three - from afar, within reach, talking.
+func test_the_three_without_an_outline() -> bool:
+	if not awaits_text(LAMP_KEY, "rules 8k.6: the three without an outline (game-developer's lamps)"):
+		return true
+	await start_main(16103, IN)
+	await physics_frames(10)
+	var places := _places()
+	check_eq(places.size(), 3, "control: the three")
+	for who: StringName in places:
+		var place: Node = places[who]
+		var figure := TRIO._figure(place)
+		await _put(_flat_local(figure.global_position) + Vector2(0.0, 5.0))
+		var drawn := _outlines(figure)
+		check(drawn.is_empty(), "§8к.6 no outline on the %s from afar: %s" % [who, drawn])
+		place_player(TRIO._ask(place, &"talk_from"))
+		await physics_frames(5)
+		drawn = _outlines(figure)
+		check(drawn.is_empty(), "§8к.6 no outline on the %s within reach: %s" % [who, drawn])
+		await tap(&"interact")
+		await game_seconds(0.5)
+		check(director.call(&"talking_ally") != null, "control: talking to the %s" % who)
+		drawn = _outlines(figure)
+		check(drawn.is_empty(), "§8к.6 no outline on the %s talking: %s" % [who, drawn])
+		if director.call(&"talking_ally") != null:
+			await press_key(KEY_ESCAPE)
+			await physics_frames(10)
+	await finish()
+	return true
+
+
+## The colour a light gives: its light_color, by its temperature where physical units
+## are on.
+static func _light_colour(light: Light3D) -> Color:
+	var colour := light.light_color
+	if bool(ProjectSettings.get_setting("rendering/lights_and_shadows/use_physical_light_units", false)):
+		colour *= light.get_correlated_color()
+	return colour
+
+
+## §8к.6: warm as a filament lamp (~2700 K: 2500-3500 K), not the signal's amber (1.0,
+## 0.62, 0.2): red the strongest, green 0.60-0.80 of it, blue 0.28-0.58.
+static func is_filament(colour: Color) -> bool:
+	if colour.r <= 0.0 or colour.r < colour.g or colour.r < colour.b:
+		return false
+	var g := colour.g / colour.r
+	var b := colour.b / colour.r
+	return g >= 0.6 and g <= 0.8 and b >= 0.28 and b <= 0.58
+
+
+## Whether `light` reaches the floor point `at`: an omni within 0.9 of its range, a spot
+## within its range and cone.
+static func _reaches(light: Light3D, at: Vector3) -> bool:
+	var to := at - light.global_position
+	if light is OmniLight3D:
+		return to.length() <= (light as OmniLight3D).omni_range * 0.9
+	if light is SpotLight3D:
+		var spot := light as SpotLight3D
+		return to.length() <= spot.spot_range and rad_to_deg((-light.global_basis.z).angle_to(to)) <= spot.spot_angle
+	return false
+
+
+## 6: each of the three in a warm light of his own: a lit filament-warm lamp reaching the
+## floor under him, nearer him than the other two, a drawn lamp within 0.3 m of it, over
+## his thing (the teacher's on his desk, the engineer's over his bench, the doctor's over
+## the seats: within 0.6 m of its rect, higher than 0.8 m); with the hero by him the
+## lamp in the frame.
+func test_each_in_a_warm_light_of_his_own() -> bool:
+	if not awaits_text(LAMP_KEY, "rules 8k.6: their own warm lights (game-developer's lamps)"):
+		return true
+	await start_main(16104, IN)
+	await physics_frames(10)
+	var places := _places()
+	check_eq(places.size(), 3, "control: the three")
+	var things := {&"teacher": "desk", &"engineer": "bench", &"doctor": "seat"}
+	for who: StringName in places:
+		var place: Node = places[who]
+		var figure := TRIO._figure(place)
+		var ground := Vector3(figure.global_position.x, arena.global_position.y + 0.02, figure.global_position.z)
+		var own: Light3D = null
+		var seen := PackedStringArray()
+		for node in main.find_children("*", "Light3D", true, false):
+			var light := node as Light3D
+			if light.is_queued_for_deletion() or not light.is_visible_in_tree() or light.light_energy <= 0.0:
+				continue
+			if not is_filament(_light_colour(light)) or not _reaches(light, ground):
+				continue
+			seen.append("%s %s" % [light.name, _light_colour(light)])
+			var mine := true
+			for other: StringName in places:
+				var body := TRIO._figure(places[other])
+				if other != who and flat_distance(light.global_position, body.global_position) < flat_distance(light.global_position, figure.global_position):
+					mine = false
+			if mine and own == null:
+				own = light
+		check(own != null, "§8к.6 the %s in a warm light of his own (~2700 K reaching the floor under him; warm and reaching: %s)" % [who, seen])
+		if own == null:
+			continue
+		# The lamp drawn there.
+		var bulb := false
+		for node in main.find_children("*", "MeshInstance3D", true, false):
+			var mesh := node as MeshInstance3D
+			if mesh.mesh != null and mesh.is_visible_in_tree() and (mesh.global_transform * mesh.get_aabb()).grow(0.3).has_point(own.global_position):
+				bulb = true
+				break
+		check(bulb, "§8к.6 the %s's lamp drawn at its light %s" % [who, own.name])
+		var rect: Variant = _rect_of(arena.layout, things[who])
+		var at := _flat_local(own.global_position)
+		var height := own.global_position.y - arena.global_position.y
+		check(rect is Rect2 and _off_rect(at, rect) <= 0.6 and height > 0.8, "§8к.6 the %s's lamp over his %s: %s at %.1f m high, the %s %s" % [who, things[who], at, height, things[who], rect])
+		# In the frame with the hero by him.
+		place_player(TRIO._ask(place, &"talk_from"))
+		await _snap()
+		var camera := tree.root.get_camera_3d()
+		var frame := Rect2(Vector2.ZERO, tree.root.get_visible_rect().size).grow(-8.0)
+		var on_screen := camera != null and not camera.is_position_behind(own.global_position) and frame.has_point(camera.unproject_position(own.global_position))
+		check(on_screen, "§8к.6 the %s's lamp seen in the frame with the hero by him: %s" % [who, camera.unproject_position(own.global_position) if camera != null else "no camera"])
+	await finish()
+	return true
+
+
+# --- 7: the calm hero, R-84 -----------------------------------------------------------------
+
+func _look() -> HeroLook:
+	for node in player.find_children("*", "", true, false):
+		if node is HeroLook:
+			return node
+	return null
+
+
+## The visible spots under the hero (Decals) and teal lights on him.
+func _hero_marks() -> PackedStringArray:
+	var out := PackedStringArray()
+	for node in player.find_children("*", "Decal", true, false):
+		if (node as Decal).is_visible_in_tree():
+			out.append("decal %s" % node.name)
+	for node in player.find_children("*", "Light3D", true, false):
+		var light := node as Light3D
+		if light.is_visible_in_tree() and light.light_energy > 0.0 and COLORS.signal_of(light.light_color) == COLORS.TEAL:
+			out.append("teal light %s" % node.name)
+	return out
+
+
+## A straight run of open floor `length` m long for a move key: [start (world), action];
+## empty when the room has none. Away from the three (0.9 m) and the door (2.5 m).
+func _open_line(length: float) -> Array:
+	var half: Vector2 = arena.layout.size * 0.5
+	var bodies: Array[Vector3] = []
+	for place: Node in _places().values():
+		bodies.append(TRIO._figure(place).global_position)
+	var door := _door()
+	var best: Array = []
+	var best_middle := INF
+	for x in range(int(-half.x * 2.0), int(half.x * 2.0) + 1):
+		for z in range(int(-half.y * 2.0), int(half.y * 2.0) + 1):
+			var open: Vector2 = arena.nav.nearest_open(Vector2(x, z) * 0.5)
+			var start := _world(open)
+			for action: StringName in MOVES:
+				var way: Vector3 = MOVES[action]
+				if not arena.nav.is_walkable_line(start, start + way * length):
+					continue
+				var fits := true
+				for k in ceili(length / 0.25) + 1:
+					var world := start + way * (0.25 * k)
+					for body in bodies:
+						if flat_distance(world, body) < 0.9:
+							fits = false
+					if door != null and flat_distance(world, door.get_entry_point()) < 2.5:
+						fits = false
+					if not fits:
+						break
+				if fits and open.length() < best_middle:
+					best_middle = open.length()
+					best = [start, action]
+	return best
+
+
+## The drawn feet (bones ending LeftFoot, RightFoot) and the hero's place, one frame
+## after the modifiers ran.
+func _feet() -> Array:
+	var skeleton: Skeleton3D = null
+	for node in player.find_children("*", "Skeleton3D", true, false):
+		skeleton = node
+		break
+	if skeleton == null:
+		return []
+	await skeleton.skeleton_updated
+	var out := [player.global_position]
+	for suffix in ["LeftFoot", "RightFoot"]:
+		var index := -1
+		for i in skeleton.get_bone_count():
+			if skeleton.get_bone_name(i).ends_with(suffix):
+				index = i
+				break
+		if index < 0:
+			return []
+		out.append(skeleton.global_transform * skeleton.get_bone_global_pose(index).origin)
+	return out
+
+
+## The planted foot's way against the body's over `frames` frames of steady walking: the
+## lower foot, while within 3 cm of the lowest a foot gets, moves this share of the
+## body's way meanwhile (0: it stands as it should; 1: it slides with him). -1 without
+## bones.
+func _slide(frames: int) -> float:
+	var reads: Array = []
+	for i in frames:
+		var read: Array = await _feet()
+		if read.is_empty():
+			return -1.0
+		reads.append(read)
+	var lowest := INF
+	for read: Array in reads:
+		lowest = minf(lowest, minf((read[1] as Vector3).y, (read[2] as Vector3).y))
+	var foot_way := 0.0
+	var body_way := 0.0
+	for i in range(1, reads.size()):
+		var before: Array = reads[i - 1]
+		var now: Array = reads[i]
+		var which := 1 if (before[1] as Vector3).y <= (before[2] as Vector3).y else 2
+		if (before[which] as Vector3).y > lowest + 0.03 or (now[which] as Vector3).y > lowest + 0.03:
+			continue
+		foot_way += flat_distance(before[which], now[which])
+		body_way += flat_distance(before[0], now[0])
+	return foot_way / body_way if body_way > 0.05 else -1.0
+
+
+## How the hero walks along an open line: [speed m/s, the clip walking, the clip standing
+## after, the slide (or -1 when `slide_frames` is 0)].
+func _walk(seconds_to_speed: float, slide_frames: int, length: float) -> Array:
+	var line := _open_line(length)
+	if line.is_empty():
+		return []
+	place_player(line[0])
+	await game_seconds(0.5)
+	var look := _look()
+	hold(line[1])
+	await game_seconds(0.3)
+	var from := player.global_position
+	var at := clock.now
+	await game_seconds(seconds_to_speed)
+	var speed := flat_distance(player.global_position, from) / maxf(clock.now - at, 0.001)
+	var walking := look.current_animation() if look != null else ""
+	var slide := -1.0
+	if slide_frames > 0:
+		slide = await _slide(slide_frames)
+	release(line[1])
+	await game_seconds(1.0)
+	var standing := look.current_animation() if look != null else ""
+	return [speed, walking, standing, slide]
+
+
+static func _one_of(clip: String, names: Array[String]) -> bool:
+	for name in names:
+		if clip.contains(name):
+			return true
+	return false
+
+
+## 7: in the shelter the hero walks at hero/shelter_speed (within 5 %) on a calm walk and
+## stands in a calm stance (the lead's picks), the planted foot not sliding (under
+## SLIDE_MOST of the body's way), no spot or teal light on him; in room 1 the fight's
+## speed (player/speed), other clips, his spot again.
+func test_the_hero_calm_in_the_shelter() -> bool:
+	if not awaits(SPEED_KEY, "rules 8k.7: the calm hero (game-developer's clips and speed)"):
+		return true
+	await start_main(16105, IN)
+	await physics_frames(10)
+	check(_look() != null and _look().has_model(), "control: the hero's model")
+	var calm_speed := Tuning.f(&"hero/shelter_speed", -1.0)
+	check(calm_speed > 0.5 and calm_speed < Tuning.f(&"player/speed", 7.0), "§8к.7 hero/shelter_speed a walk's, slower than the fight's: %.2f" % calm_speed)
+	var shelter := await _walk(0.6, 60, maxf(calm_speed, 1.0) * 2.4 + 0.5)
+	check(not shelter.is_empty(), "control: a straight way of open floor in the shelter")
+	if not shelter.is_empty():
+		check_near(shelter[0], calm_speed, "§8к.7 the walk at hero/shelter_speed", calm_speed * 0.05)
+		check(_one_of(shelter[1], CALM_WALKS), "§8к.7 a calm walk (%s): %s" % [CALM_WALKS, shelter[1]])
+		check(_one_of(shelter[2], CALM_STANDS), "§8к.7 a calm stance (%s): %s" % [CALM_STANDS, shelter[2]])
+		check(shelter[3] >= 0.0 and shelter[3] <= SLIDE_MOST, "§8к.7 the feet not sliding: the planted foot goes %.2f of the body's way" % shelter[3])
+	check(_hero_marks().is_empty(), "§8к.7 no teal spot under the hero in the shelter: %s" % _hero_marks())
+	check(await _out_by_door(), "control: up into room 1")
+	await physics_frames(10)
+	var fight := await _walk(0.25, 0, Tuning.f(&"player/speed", 7.0) * 0.8 + 0.5)
+	check(not fight.is_empty(), "control: a straight way of open floor in room 1")
+	if not fight.is_empty() and not shelter.is_empty():
+		check_near(fight[0], Tuning.f(&"player/speed", 7.0), "§8к.7 in room 1 the fight's speed", Tuning.f(&"player/speed", 7.0) * 0.05)
+		check(fight[1] != shelter[1] and not _one_of(fight[1], CALM_WALKS), "§8к.7 in room 1 the fight's moving clip: %s (the shelter's %s)" % [fight[1], shelter[1]])
+		check(fight[2] != shelter[2] and not _one_of(fight[2], CALM_STANDS), "§8к.7 in room 1 the fight's stance: %s (the shelter's %s)" % [fight[2], shelter[2]])
+	check(not _hero_marks().is_empty(), "§8к.7 in room 1 his spot again")
+	await finish()
+	return true
+
+
+## R-84: in the shelter the punch, the strong strike (the grab's button), the dash and the
+## drum's keys (F, Q, R) do nothing - no swing, no windup, no dash, no drum's signal, the
+## hero where he stood; walking works (test_the_hero_calm_in_the_shelter). Control: in
+## room 1 the punch swings and the dash dashes.
+func test_no_fight_in_the_shelter() -> bool:
+	if not awaits_in("res://player/player.gd", CALM, "rules 8k.7 (R-84): no fight in the shelter (game-developer's Player.calm)"):
+		return true
+	await start_main(16106, IN)
+	await physics_frames(10)
+	var events: Array[String] = []
+	var fists := player.get_node_or_null(^"WeaponMount/Fists") as Fists
+	var strike := player.get_node_or_null(^"WeaponMount/Strike") as Strike
+	check(fists != null, "control: the fists")
+	if fists != null:
+		fists.swing_started.connect(func() -> void: events.append("swing"))
+	if strike != null:
+		strike.windup_started.connect(func() -> void: events.append("windup"))
+		strike.struck.connect(func(_h: int, _k: int, _c: bool, _r: bool) -> void: events.append("struck"))
+	var drum: DrumController = main.get(&"drum")
+	if drum != null:
+		drum.module_cast.connect(func(id: StringName) -> void: events.append("module %s" % id))
+		drum.glitch_cast.connect(func(tier: int) -> void: events.append("glitch %d" % tier))
+		drum.cursed_cast.connect(func(_p: float) -> void: events.append("cursed"))
+		drum.skip_locked.connect(func(_s: float) -> void: events.append("skip"))
+		drum.started.connect(func() -> void: events.append("drum started"))
+	var spot := _open_spot(1.5, 2.5)
+	check(spot != Vector3.INF, "control: open floor in the shelter")
+	if spot != Vector3.INF:
+		place_player(spot)
+	await game_seconds(0.5)
+	var at := player.global_position
+	var charges := player.get_dash_charges()
+	var dashed := false
+	for action: StringName in [&"punch", &"grab", &"dash", &"drum_fire", &"drum_click", &"drum_spin"]:
+		if action == &"grab":
+			hold(action)
+			await game_seconds(0.8)
+			release(action)
+		else:
+			await tap(action)
+		for i in 20:
+			dashed = dashed or player.is_dashing()
+			await physics_frames(1)
+	await game_seconds(0.5)
+	check(events.is_empty(), "R-84 no fight in the shelter: %s" % [events])
+	check(not dashed and player.get_dash_charges() == charges, "R-84 no dash in the shelter: dashed %s, charges %d -> %d" % [dashed, charges, player.get_dash_charges()])
+	check(flat_distance(player.global_position, at) < 0.3, "R-84 the hero where he stood: %.2f m off" % flat_distance(player.global_position, at))
+	# Control: room 1.
+	check(await _out_by_door(), "control: up into room 1")
+	await game_seconds(1.0)
+	events.clear()
+	var line := _open_line(5.0)
+	if not line.is_empty():
+		place_player(line[0])
+	await game_seconds(0.5)
+	await tap(&"punch")
+	await game_seconds(0.5)
+	check(events.has("swing"), "control (R-84): in room 1 the punch swings: %s" % [events])
+	dashed = false
+	at = player.global_position
+	await tap(&"dash")
+	for i in 30:
+		dashed = dashed or player.is_dashing()
+		await physics_frames(1)
+	check(dashed, "control (R-84): in room 1 the dash dashes (%.1f m)" % flat_distance(player.global_position, at))
+	await finish()
+	return true
+
+
+# --- 8: no game HUD --------------------------------------------------------------------------
+
+func _hud() -> GameHud:
+	for node in main.find_children("*", "", true, false):
+		if node is GameHud:
+			return node
+	return null
+
+
+## Whether `item` is drawn: visible up its tree (and its canvas layer), not faded out.
+static func _shown(item: CanvasItem) -> bool:
+	if item == null or not item.is_inside_tree() or not item.is_visible_in_tree():
+		return false
+	var alpha := item.self_modulate.a
+	var node: Node = item
+	while node != null:
+		if node is CanvasItem:
+			alpha *= (node as CanvasItem).modulate.a
+		if node is CanvasLayer and not (node as CanvasLayer).visible:
+			return false
+		node = node.get_parent()
+	return alpha > 0.05
+
+
+## What of the game's HUD shows now: health, dash, drum, psychosis, controls.
+func _hud_parts() -> Dictionary:
+	var hud := _hud()
+	if hud == null:
+		return {}
+	return {
+		"health": _shown(hud.get_health_bar()),
+		"dash": _shown(hud.find_child("Dash", true, false) as CanvasItem),
+		"drum": _shown(hud.drum_widget),
+		"psychosis": _shown(hud.psychosis_bar),
+		"controls": _shown(hud.find_child("ControlsHint", true, false) as CanvasItem),
+	}
+
+
+## The texts of the visible Labels (2D) holding `text`.
+func _screen_texts(text: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for node in main.find_children("*", "Label", true, false):
+		var label := node as Label
+		if _shown(label) and label.text.contains(text):
+			out.append(label.text)
+	return out
+
+
+## 8: in the shelter none of the HUD (health, dash, drum, psychosis, controls), its line
+## «Убежище» and no «Ярус»; by an ally the same; talking to the engineer or the doctor the
+## drum and the psychosis scale show, the rest not, after the talk all hidden; talking to
+## the teacher nothing; room 1 - all of it, its line «Ярус 1 · комната 1».
+func test_no_game_hud_in_the_shelter() -> bool:
+	if not awaits_text(TITLE, "rules 8k.8: no game HUD in the shelter (game-developer2's HUD)"):
+		return true
+	await start_main(16107, IN)
+	await physics_frames(10)
+	check(_hud() != null, "control: the game's HUD")
+	var none := {"health": false, "dash": false, "drum": false, "psychosis": false, "controls": false}
+	check_eq(_hud_parts(), none, "§8к.8 no game HUD in the shelter")
+	check(not _screen_texts(TITLE).is_empty(), "§8к.8 the room's line «Убежище»")
+	check(_screen_texts("Ярус").is_empty(), "§8к.8 no «Ярус» in the shelter: %s" % _screen_texts("Ярус"))
+	var places := _places()
+	for who in WHO:
+		var place: Node = places.get(who)
+		if place == null:
+			check(false, "control: the %s" % who)
+			continue
+		place_player(TRIO._ask(place, &"talk_from"))
+		await physics_frames(5)
+		check_eq(_hud_parts(), none, "§8к.8 no game HUD by the %s" % who)
+		await tap(&"interact")
+		await game_seconds(0.5)
+		check(director.call(&"talking_ally") != null, "control: talking to the %s" % who)
+		var talking := none.duplicate()
+		if who != &"teacher":
+			talking["drum"] = true
+			talking["psychosis"] = true
+		check_eq(_hud_parts(), talking, "§8к.8 talking to the %s: %s" % [who, "the drum and the psychosis scale" if who != &"teacher" else "nothing"])
+		await press_key(KEY_ESCAPE)
+		await physics_frames(10)
+		check(director.call(&"talking_ally") == null, "control: the talk to the %s over" % who)
+		check_eq(_hud_parts(), none, "§8к.8 after the talk to the %s hidden again" % who)
+	check(await _out_by_door(), "control: up into room 1")
+	await physics_frames(10)
+	check_eq(_hud_parts(), {"health": true, "dash": true, "drum": true, "psychosis": true, "controls": true}, "§8к.8 room 1: the HUD as before")
+	check(not _screen_texts("Ярус 1 · комната 1").is_empty(), "§8к.8 room 1's line: %s" % _screen_texts("Ярус"))
+	check(_screen_texts(TITLE).is_empty(), "§8к.8 no «Убежище» in room 1")
+	await finish()
+	return true

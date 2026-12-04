@@ -20,6 +20,12 @@
 ## PENDING. §8и.5 (D-052, R-83) moves the buys into talking to the engineer and the
 ## doctor and takes the places away: with game-developer2's talk (class_name
 ## BasementTalk) the buys at the places are PENDING here - test_qa_trio15 has them.
+## §8к (task 16, D-053) makes the room wider (about 14 x 10), lays its corners anew and
+## shuts its door till E: with game-developer2's door (its hint «E — выйти» in the code)
+## 12 x 9, the places of §8з.1 and the walk into the door are not checked here -
+## test_qa_shelter16 has the shelter; up into room 1 goes by E. The teacher's green light
+## §8к.6 replaced by his warm lamp (the lead, ea745d4); the cold lamp on the right wall
+## stays.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
@@ -27,6 +33,8 @@ const MARK := "run/basement"
 const STALLS := &"basement_stalls"
 ## §8и.5: game-developer2's talk - the buys move into it.
 const TALK := "class_name BasementTalk"
+## §8к.5: game-developer2's heavy door - out by E only.
+const DOOR_E := "E — выйти"
 const BASEMENT := &"basement"
 const IN := {&"run/basement": 1.0, &"run/structure": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100.0, &"wave/spawn_telegraph": 0.0}
 ## §8в.16в.
@@ -78,13 +86,14 @@ func _in_basement() -> bool:
 	return bool(director.call(&"in_basement"))
 
 
-## 1-2 (R-81, b71574d): the template - about 12 x 9 m; no fight in it; its things where the
-## concept has them (the ambulance in the middle, the seat before it, a cart left of it; the
-## bench and the generator to the left; the teacher's desk, the board behind it facing the
-## camera, the server cabinet and the tyres at the right wall; cables on the floor); its
-## lamps warm, green and a cold one on the right wall, none red; one door, in the north
-## wall, nothing over it; none of the house's order built in it. The things' places wait
-## for game-developer2's density pass (its kit basement_generator).
+## 1-2 (R-81, b71574d): the template - no fight in it; one door, in the north wall, nothing
+## over it; cables on the floor; a cold lamp on the right wall (R-81, kept by §8к.6), no red
+## light; none of the house's order built in it. Till §8к's room (DOOR_E): about 12 x 9 m;
+## its things where the concept has them (the ambulance in the middle, the seat before it,
+## a cart left of it; the bench and the generator to the left; the teacher's desk, the
+## board behind it facing the camera, the server cabinet and the tyres at the right wall);
+## a warm lamp by the ambulance. The things' places wait for game-developer2's density
+## pass (its kit basement_generator).
 func test_the_basement_by_the_concept() -> bool:
 	if not awaits(MARK, "rules 8z.1-2: the basement"):
 		return true
@@ -94,7 +103,9 @@ func test_the_basement_by_the_concept() -> bool:
 	await stage()
 	var layout := RoomTemplates.make(BASEMENT, false)
 	var half := layout.size * 0.5
-	check(layout.size.x >= 11.0 and layout.size.x <= 13.0 and layout.size.y >= 8.0 and layout.size.y <= 10.0, "§8з.1 (R-81) about 12 x 9 m: %s" % layout.size)
+	# §8к.3: the wider room lays its corners anew - test_qa_shelter16 checks it; here the
+	# old room's size and places only while it stands.
+	var old_room := not code_holds(DOOR_E)
 	check(not RoomTemplates.FIGHT_IDS.has(BASEMENT), "§8з.1 not a fighting room")
 	check(layout.entry_points.is_empty(), "§8з.1 no enemies' ways in: %s" % [layout.entry_points])
 	for key: String in ["panels", "pipes", "gas"]:
@@ -111,18 +122,20 @@ func test_the_basement_by_the_concept() -> bool:
 	var board: Variant = _kit_at(layout, "basement_board")
 	var cabinet: Variant = _kit_at(layout, "basement_cabinet")
 	var tyres: Variant = _kit_at(layout, "junk_tyres")
-	check(clinic is Vector2 and absf((clinic as Vector2).x) <= 2.0, "§8з.1 the ambulance in the middle: %s" % [clinic])
-	check(seat is Vector2 and clinic is Vector2 and (seat as Vector2).y > (clinic as Vector2).y and absf((seat as Vector2).x - (clinic as Vector2).x) <= 3.0, "§8з.1 the seat and the drip before it: %s, the ambulance %s" % [seat, clinic])
-	check(trolley is Vector2 and clinic is Vector2 and (trolley as Vector2).x < (clinic as Vector2).x and (trolley as Vector2).distance_to(clinic) <= 3.5, "§8з.1 (R-81) the cart left of the ambulance: %s" % [trolley])
-	check(bench is Vector2 and (bench as Vector2).x < -1.5, "§8з.1 the engineer's bench to the left: %s" % [bench])
-	check(generator is Vector2 and (generator as Vector2).x < -1.5, "§8з.1 the generator to the left: %s" % [generator])
-	check(teacher is Vector2 and (teacher as Vector2).x > 1.5, "§8з.1 the teacher's desk to the right: %s" % [teacher])
-	check(board is Vector2 and teacher is Vector2 and (board as Vector2).x > 1.5 and (board as Vector2).y < (teacher as Vector2).y, "§8з.1 (R-81) the board to the right, behind the desk: %s, the desk %s" % [board, teacher])
-	for i in layout.obstacles.size():
-		if String(layout.obstacle_kind(i)) == "kit:basement_board":
-			check(absf(wrapf(layout.obstacle_yaw(i), -180.0, 180.0)) <= 30.0, "§8з.1 (R-81) the board faces the camera: yaw %.0f" % layout.obstacle_yaw(i))
-	check(cabinet is Vector2 and (cabinet as Vector2).x >= half.x - 2.0, "§8з.1 (R-81) the server cabinet at the right wall: %s" % [cabinet])
-	check(tyres is Vector2 and (tyres as Vector2).x >= half.x - 2.5, "§8з.1 (R-81) the tyres at the right wall: %s" % [tyres])
+	if old_room:
+		check(layout.size.x >= 11.0 and layout.size.x <= 13.0 and layout.size.y >= 8.0 and layout.size.y <= 10.0, "§8з.1 (R-81) about 12 x 9 m: %s" % layout.size)
+		check(clinic is Vector2 and absf((clinic as Vector2).x) <= 2.0, "§8з.1 the ambulance in the middle: %s" % [clinic])
+		check(seat is Vector2 and clinic is Vector2 and (seat as Vector2).y > (clinic as Vector2).y and absf((seat as Vector2).x - (clinic as Vector2).x) <= 3.0, "§8з.1 the seat and the drip before it: %s, the ambulance %s" % [seat, clinic])
+		check(trolley is Vector2 and clinic is Vector2 and (trolley as Vector2).x < (clinic as Vector2).x and (trolley as Vector2).distance_to(clinic) <= 3.5, "§8з.1 (R-81) the cart left of the ambulance: %s" % [trolley])
+		check(bench is Vector2 and (bench as Vector2).x < -1.5, "§8з.1 the engineer's bench to the left: %s" % [bench])
+		check(generator is Vector2 and (generator as Vector2).x < -1.5, "§8з.1 the generator to the left: %s" % [generator])
+		check(teacher is Vector2 and (teacher as Vector2).x > 1.5, "§8з.1 the teacher's desk to the right: %s" % [teacher])
+		check(board is Vector2 and teacher is Vector2 and (board as Vector2).x > 1.5 and (board as Vector2).y < (teacher as Vector2).y, "§8з.1 (R-81) the board to the right, behind the desk: %s, the desk %s" % [board, teacher])
+		for i in layout.obstacles.size():
+			if String(layout.obstacle_kind(i)) == "kit:basement_board":
+				check(absf(wrapf(layout.obstacle_yaw(i), -180.0, 180.0)) <= 30.0, "§8з.1 (R-81) the board faces the camera: yaw %.0f" % layout.obstacle_yaw(i))
+		check(cabinet is Vector2 and (cabinet as Vector2).x >= half.x - 2.0, "§8з.1 (R-81) the server cabinet at the right wall: %s" % [cabinet])
+		check(tyres is Vector2 and (tyres as Vector2).x >= half.x - 2.5, "§8з.1 (R-81) the tyres at the right wall: %s" % [tyres])
 	# Its exit: one door, in the north wall, nothing on the wall over it.
 	check_eq(layout.doors.size(), 1, "§8з.1 one way out")
 	for door: Vector2 in layout.doors:
@@ -131,12 +144,12 @@ func test_the_basement_by_the_concept() -> bool:
 			var at: Variant = item.get("at", null)
 			if at is Vector2 and layout.inward_normal(at as Vector2).is_equal_approx(Vector2(0.0, 1.0)):
 				check(absf((at as Vector2).x - door.x) > 1.5, "§8з.1 nothing over the door: %s %s at %s" % [item.get("kind", ""), item.get("kit", ""), at])
-	# Built: its lamps - one warm by the ambulance, one green by the desk; no red light;
-	# none of the house's order.
+	# Built: its lamps - a cold one on the right wall (R-81; §8к.6 keeps it), in the old
+	# room a warm one by the ambulance; no red light; none of the house's order. The green
+	# at the desk §8к.6 replaced (the lead, ea745d4): the teacher's warm lamp.
 	arena.build(layout)
 	await physics_frames(2)
 	var warm := false
-	var green := false
 	var cold := false
 	for node in arena.find_children("*", "Light3D", true, false):
 		var light := node as Light3D
@@ -148,13 +161,11 @@ func test_the_basement_by_the_concept() -> bool:
 		var at := Vector2(local.x, local.z)
 		if colour.r > colour.b and colour.h >= 0.04 and colour.h <= 0.17 and clinic is Vector2 and at.distance_to(clinic) <= 4.0:
 			warm = true
-		if colour.g > colour.r and colour.g > colour.b and teacher is Vector2 and at.distance_to(teacher) <= 3.0:
-			green = true
 		if colour.b >= colour.r and colour.s < 0.35 and at.x >= half.x - 1.5:
 			cold = true
-	check(warm, "§8з.2 a warm light from the ambulance")
-	check(green, "§8з.2 a green light at the teacher's desk")
-	check(cold, "§8з.1 (R-81) a cold lamp on the right wall")
+	if old_room:
+		check(warm, "§8з.2 a warm light from the ambulance")
+	check(cold, "§8з.1 (R-81, §8к.6) a cold lamp on the right wall")
 	check(not arena.find_children("FloorCable*", "", true, false).is_empty(), "§8з.1 (R-81) cables on the floor")
 	for node in arena.find_children("*", "", true, false):
 		if node.is_queued_for_deletion():
@@ -169,8 +180,9 @@ func test_the_basement_by_the_concept() -> bool:
 	return true
 
 
-## 3: the run opens in the basement - no enemy in 5 s, the hero walks; its door «НАВЕРХ»
-## open, through it the tier's room 1.
+## 3: the run opens in the basement - no enemy in 5 s, the hero walks; its door up, no
+## word over it (§8к.5: from afar - by it only «E — выйти»), through it (by E with §8к's
+## door) the tier's room 1.
 func test_the_run_opens_in_the_basement_its_door_up() -> bool:
 	if not awaits(MARK, "rules 8z.3: the run opens in the basement"):
 		return true
@@ -186,18 +198,47 @@ func test_the_run_opens_in_the_basement_its_door_up() -> bool:
 	hold(&"move_right")
 	await game_seconds(1.0)
 	release(&"move_right")
-	check(player.global_position.distance_to(from) > 2.0, "§8з.3 the hero walks in it: %.1f m" % player.global_position.distance_to(from))
-	var door: Door = door_of(Door.KIND_NEXT)
+	# §8к.7 (task 16): in the shelter he walks at hero/shelter_speed (where the code has it).
+	var speed := Tuning.f(&"hero/shelter_speed", 0.0) if code_mentions("hero/shelter_speed") else Tuning.f(&"player/speed", 7.0)
+	check(player.global_position.distance_to(from) > 0.7 * speed, "§8з.3 (§8к.7) the hero walks in it: %.1f m in 1 s at %.2f m/s" % [player.global_position.distance_to(from), speed])
+	var door := _door()
 	check(door != null, "§8з.3 its door up")
 	if door != null:
-		var words := door.find_children("*", "Label3D", true, false).filter(func(l: Node) -> bool: return (l as Label3D).is_visible_in_tree() and not (l as Label3D).text.strip_edges().is_empty())
+		var near := flat_distance(player.global_position, door.get_entry_point()) <= 2.5
+		var words := main.find_children("*", "Label3D", true, false).filter(func(l: Node) -> bool: return (l as Label3D).is_visible_in_tree() and not (l as Label3D).text.strip_edges().is_empty() and flat_distance((l as Label3D).global_position, door.global_position) <= 2.0 and not (near and (l as Label3D).text.begins_with(DOOR_E)))
 		check(words.is_empty(), "§8з.1 nothing over the door, no word either: %s" % [words.map(func(l: Node) -> String: return (l as Label3D).text)])
-	check(await walk_through(Door.KIND_NEXT), "§8з.3 through it")
+	check(await _go_up(), "§8з.3 through it")
 	await physics_frames(5)
 	check(not _in_basement(), "§8з.3 out of the basement")
 	check_eq(int(director.run.room), 1, "§8з.3 the tier's room 1")
 	await finish()
 	return true
+
+
+## The basement's door up: §8к.5's is shut till E, its kind set all the same.
+func _door() -> Door:
+	for door in arena.get_doors():
+		if door.kind == Door.KIND_NEXT:
+			return door
+	return null
+
+
+## Up into the tier's room 1: through the open door, or with §8к.5's door (DOOR_E in the
+## code) by E within its reach. True when room 1 came.
+func _go_up() -> bool:
+	if not code_holds(DOOR_E):
+		return await walk_through(Door.KIND_NEXT)
+	var door := _door()
+	if door == null:
+		return false
+	place_player(door.get_entry_point() + door.global_basis.z * 0.8)
+	await physics_frames(3)
+	await tap(&"interact")
+	var until := clock.now + 3.0
+	while _in_basement() and clock.now < until:
+		await physics_frames(1)
+	await physics_frames(3)
+	return not _in_basement() and int(director.run.room) == 1
 
 
 func _stall(what: StringName) -> Node3D:
@@ -319,7 +360,7 @@ func test_a_new_run_from_the_end_screen_opens_in_the_basement() -> bool:
 		return true
 	await start_main(15005, IN)
 	await physics_frames(5)
-	check(await walk_through(Door.KIND_NEXT), "control: up into room 1")
+	check(await _go_up(), "control: up into room 1")
 	await physics_frames(5)
 	player.health.apply_hit(HitInfo.make(player.health.hp + 100.0, HitInfo.KIND_MELEE))
 	await game_seconds(3.0)
@@ -386,7 +427,7 @@ func test_the_camera_closer_in_the_basement() -> bool:
 	var torso := player.global_position + Vector3.UP * 1.2
 	var hidden_by := _drawn_wall_between(camera.global_position, torso)
 	check(hidden_by.is_empty(), "§8з.1 (R-82) the hero at the south wall seen: a drawn wall between, %s" % hidden_by)
-	check(await walk_through(Door.KIND_NEXT), "control: up into room 1")
+	check(await _go_up(), "control: up into room 1")
 	await physics_frames(5)
 	await _snap()
 	var far := _camera_distance()
