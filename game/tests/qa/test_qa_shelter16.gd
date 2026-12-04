@@ -389,7 +389,7 @@ func test_the_zones_dense_the_ways_kept() -> bool:
 		goals["the door"] = door.get_entry_point() + inward * 1.0
 	for who: StringName in _places():
 		goals["the %s's talk point" % who] = TRIO._ask(_places()[who], &"talk_from")
-	check(goals.size() == 4, "control: the door and three talk points: %s" % goals.keys())
+	check(goals.size() == 4, "control: the door and three talk points: %s" % [goals.keys()])
 	for name: String in goals:
 		var goal: Vector3 = goals[name]
 		var path: PackedVector3Array = wide.find_path(start, goal)
