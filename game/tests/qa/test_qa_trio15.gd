@@ -475,7 +475,9 @@ func test_the_three_in_the_basement_at_their_places() -> bool:
 
 ## 2: 4-5 work clips each (Mixamo; their list in assets/characters/<who>/anims/mixamo/
 ## README.md), a clip 1-2 rounds, the next another one - never the same twice running;
-## over 90 s of game time each shows at least 3 of his clips; the blend ~0.3 s.
+## over 90 s of game time each shows at least 3 of his clips; the blend ~0.3 s. The
+## teacher between his hands on the desk and under its edge only by writing <-> look_side
+## (§8и.2, the lead, acad83f).
 func test_each_at_work_on_four_or_five_clips_never_twice_running() -> bool:
 	if not _ready_for("rules 8i.2: the work clips"):
 		return true
@@ -543,8 +545,35 @@ func test_each_at_work_on_four_or_five_clips_never_twice_running() -> bool:
 		check_eq(twice, 0, "§8и.2 the %s never plays the same clip twice running" % who)
 		check(seen.size() >= 3, "§8и.2 the %s shows at least 3 of his clips in 90 s: %s" % [who, seen.keys()])
 		check(rounds_off.is_empty(), "§8и.2 the %s's clips 1-2 rounds each: %s" % [who, rounds_off])
+		# The teacher's hands on the desk and under its edge (the lead, acad83f): from one
+		# group to the other only writing <-> look_side - a straight blend between them
+		# takes the hand through the desk's edge.
+		if who == &"teacher":
+			var wrong: Array[String] = []
+			for i in range(1, changes.size()):
+				var from := _hands_group(changes[i - 1][1])
+				var to := _hands_group(changes[i][1])
+				var pair := [String(changes[i - 1][1]), String(changes[i][1])]
+				if from < 0 or to < 0:
+					wrong.append("%s -> %s (a clip of no group)" % pair)
+				elif from != to and not ((pair[0].contains("writ") and pair[1].contains("look_side")) or (pair[0].contains("look_side") and pair[1].contains("writ"))):
+					wrong.append("%s -> %s" % pair)
+			check(changes.size() >= 6, "control: the teacher's changes watched: %d" % changes.size())
+			check(wrong.is_empty(), "§8и.2 (acad83f) the teacher goes from his desk's top to under its edge and back only by writing <-> look_side: %s" % [wrong])
 	await finish()
 	return true
+
+
+## The teacher's clip's group (the lead, acad83f): 0 his hands on the desk (writing,
+## typing), 1 under its edge (sitting_still, look_side, impatient); -1 none of them.
+static func _hands_group(clip: Variant) -> int:
+	var name := String(clip)
+	if name.contains("writ") or name.contains("typ"):
+		return 0
+	for under: String in ["sitting_still", "look_side", "impatient"]:
+		if name.contains(under):
+			return 1
+	return -1
 
 
 ## The probe bodies of the seats and the work surfaces by who (the seats test).
@@ -562,6 +591,8 @@ var _on_top_looks := 0
 ## A wrist «over the top»: the desk's drawn top under it within this (a hand resting on
 ## it; the wrist joint stands some cm over the palm).
 const OVER_TOP := 0.15
+## The moments a clip is looked at in the seats test.
+const SWEEP := 64
 
 
 ## The lead (after QA's probe, 4 December): «тетрадь на столе - значит, руки над
@@ -628,11 +659,12 @@ func _hands_look(who: StringName, place: Node, when: String, graze: float) -> vo
 		# The forearm, elbow to wrist, crosses no drawn face: an arm gone under the top is
 		# not "inside" it at any one point. To the wrist, not the hand's middle: a hand
 		# laid on the top touches it with its fingers (game-developer's test, the same). A
-		# crossing counts when the far end is `graze` m or more past the face.
+		# crossing counts when the far end is `graze` m or more behind the face, across it
+		# (along its normal: how deep, not how far along a flat arm).
 		if arm != Vector3.INF:
 			for ends: Array in [[arm, hand], [hand, arm]]:
 				var hit := _ray(ends[0], ends[1])
-				if not hit.is_empty() and (ends[1] as Vector3).distance_to(hit["position"]) >= graze:
+				if not hit.is_empty() and ((hit["position"] as Vector3) - (ends[1] as Vector3)).dot(hit["normal"]) >= graze:
 					_through[who] = "%s forearm through %s, %s: elbow y %.3f, wrist y %.3f, the face at y %.3f" % [side.to_lower(), (hit["collider"] as Node).get_meta(&"mesh", "?"), when, arm.y, hand.y, (hit["position"] as Vector3).y]
 
 
@@ -650,8 +682,11 @@ static func _drive(figure: Node, on: bool) -> void:
 ## 2: the seated sit on their seats - the hips over the seat's drawn surface, not in the
 ## air (within 0.3 m of it) and not in it; seat_top() is that surface; hands not through
 ## the desk and the bench (wrists and the hands' middles not inside them, forearms not
-## across their faces). Every work clip at 16 moments each (as game-developer's test
-## sweeps them), then 20 s of the live work with its blends.
+## across their faces). Every work and talk clip at 64 moments each (at 16 the teacher's
+## «impatient» put his right forearm 1.7 cm through his desk between two of them - QA's
+## probe, 4 December), then 20 s of the live work with its blends, the hands looked at
+## all through: in a blend (0.3 s) a wrist may dip under the top by less than 2 cm, in a
+## clip not at all (§8и.2, c3d2959).
 func test_the_seated_sit_on_their_seats_no_hand_through_the_desk_or_bench() -> bool:
 	if not _ready_for("rules 8i.2: the seats and the hands"):
 		return true
@@ -700,9 +735,9 @@ func test_the_seated_sit_on_their_seats_no_hand_through_the_desk_or_bench() -> b
 			if not player_of.has_animation(clip):
 				continue
 			player_of.play(clip, 0.0)
-			for step in 16:
-				player_of.seek(player_of.current_animation_length * (step + 0.5) / 16.0, true)
-				var when := "%s at %d/16" % [clip, step]
+			for step in SWEEP:
+				player_of.seek(player_of.current_animation_length * (step + 0.5) / SWEEP, true)
+				var when := "%s at %d/%d" % [clip, step, SWEEP]
 				if _seats.has(who):
 					await _seat_look(who, places[who], when)
 				if _surfaces.has(who):
@@ -711,18 +746,24 @@ func test_the_seated_sit_on_their_seats_no_hand_through_the_desk_or_bench() -> b
 					await _over_top_look(places[who], when)
 				swept += 1
 		_drive(figure, true)
-	check(swept >= 3 * 16, "control: the clips swept at %d moments" % swept)
-	# Then the live work, its blends between clips too.
+	check(swept >= 3 * SWEEP, "control: the clips swept at %d moments" % swept)
+	# Then the live work, its blends between clips too: the hands all through, the seats
+	# every 0.5 s.
 	var samples := 0
+	var hand_looks := 0
+	var next_seat := clock.now
 	var until := clock.now + 20.0
 	while clock.now < until:
-		await game_seconds(0.5)
-		samples += 1
-		for who: StringName in _seats:
-			await _seat_look(who, places[who], "live at %.1f s (%s)" % [clock.now, _ask(places[who], &"current_clip")])
+		if clock.now >= next_seat:
+			next_seat += 0.5
+			samples += 1
+			for who: StringName in _seats:
+				await _seat_look(who, places[who], "live at %.1f s (%s)" % [clock.now, _ask(places[who], &"current_clip")])
 		for who: StringName in _surfaces:
-			await _hands_look(who, places[who], "live at %.1f s (%s)" % [clock.now, _ask(places[who], &"current_clip")], 0.02)
+			await _hands_look(who, places[who], "live at %.2f s (%s)" % [clock.now, _ask(places[who], &"current_clip")], 0.02)
+		hand_looks += 1
 	check(samples >= 30, "control: their live work watched %d times" % samples)
+	check(hand_looks >= 200, "control: their hands looked at %d times live" % hand_looks)
 	for who: StringName in _seats:
 		var pair: Array = _tops.get(who, [null, null])
 		check(pair[0] is float and pair[1] is float and absf(float(pair[0]) - float(pair[1])) <= 0.05, "§8и.2 the %s's seat_top() is the surface under his hips: %s, drawn %s" % [who, pair[0], pair[1]])
