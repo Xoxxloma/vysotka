@@ -47,4 +47,12 @@
 | `idle_weight_shift.fbx` | Idle — «Weight Shift Idle» | запас, переминается |
 | `idle_look_around.fbx` | Standing Idle 02 — «Standing Idle Looking Around» | запас, оглядывается |
 
+5 декабря 2026 автор попросил ходить по убежищу минимум вдвое быстрее (design.md §8к.10, `hero/shelter_speed` 1.75 м/с). `walk_calm` на такой скорости играется вдвое быстрее и похож на перемотку. Поэтому скачаны бодрые ходьбы, у которых своя скорость ближе к 1.75 (тот же аккаунт, Exo Red, In Place). Какую взять основной — решает тот, кто ставит, по скорости клипа на герое и по кадрам.
+
+| Файл | В Mixamo | Для чего |
+| --- | --- | --- |
+| `walk_hurried.fbx` | Walking — «Male Hurried Walk» | бодрая ходьба по убежищу, кандидат в основные |
+| `walk_forward.fbx` | Standing Walk Forward — «Walking Forwards» | кандидат, ровная ходьба |
+| `jog.fbx` | Jogging — «Jogging» | запас, если нужна скорость выше 2 м/с |
+
 Бег крипов — `assets/characters/creep_blades/anims/mixamo/README.md`, походки Трёхликой — `assets/characters/boss_triple/anims/mixamo/README.md`.
