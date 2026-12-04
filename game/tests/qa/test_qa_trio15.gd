@@ -223,6 +223,45 @@ static func _turn_of(before: Dictionary, after: Dictionary) -> float:
 	return rad_to_deg(line0.angle_to(line1))
 
 
+## Looking further down than this (degrees), a head's flat look is no look: the
+## engineer's working_device looks 73 degrees down at his hands, its flat look then
+## anywhere 6-107 degrees off his bench (QA's probe on 9dc5327, 5 December).
+const LOOK_DOWN := 45.0
+
+
+## How far down (degrees) the figure's head looks - its look in 3D, read as AllyLook reads
+## its flat facing (the head's turn from its rest on the figure's front, its `_frame`);
+## -999 when it cannot be read. Call it after the skeleton updated.
+static func _look_down(figure: Node) -> float:
+	var look: Node = null
+	for node: Node in [figure] + figure.find_children("*", "", true, false):
+		if node is AllyLook:
+			look = node
+			break
+	var skeleton := _skeleton(figure)
+	if look == null or skeleton == null:
+		return -999.0
+	var frame: Variant = look.get(&"_frame")
+	var head := _bone_index(skeleton, "Head")
+	if not frame is Basis or head < 0:
+		return -999.0
+	var pose := skeleton.get_bone_global_pose(head)
+	var rest := skeleton.get_bone_global_rest(head)
+	var ahead := skeleton.global_basis * ((pose.basis * rest.basis.inverse()) * (frame as Basis).z)
+	return rad_to_deg(asin(clampf(-ahead.normalized().y, -1.0, 1.0)))
+
+
+## The flat front of the drawn hips (a reading of _drawn()): the line from the left thigh
+## to the right turned a right angle up (Mixamo's bones, +Z ahead: the left thigh at +X);
+## ZERO when a bone is missing.
+static func _hips_front(reading: Dictionary) -> Vector3:
+	var left: Vector3 = reading.get("LeftUpLeg", Vector3.INF)
+	var right: Vector3 = reading.get("RightUpLeg", Vector3.INF)
+	if left == Vector3.INF or right == Vector3.INF:
+		return Vector3.ZERO
+	return Vector3.UP.cross(flat(right - left)).normalized()
+
+
 ## Probe bodies from the drawn meshes under `root` (their triangles), on PROBE_LAYER.
 func _solid(root: Node) -> Array[StaticBody3D]:
 	var bodies: Array[StaticBody3D] = []
@@ -294,11 +333,12 @@ func _open(run_seed: int, knobs: Dictionary = IN) -> void:
 
 ## The hero by `place` within reach of its talk point: at the spot `turn`-`most` degrees
 ## off its working look nearest the middle of the two, else the one most off (its angle
-## in _off); false when there is no spot in reach.
-func _stand_by(place: Node, turn: float = 0.0, most: float = 180.0) -> bool:
+## in _off); false when there is no spot in reach. `look`: the front measured from instead
+## of its `facing` (its head) - the engineer's hips.
+func _stand_by(place: Node, turn: float = 0.0, most: float = 180.0, look: Vector3 = Vector3.ZERO) -> bool:
 	if not _ask(place, &"talk_from") is Vector3:
 		return false
-	var facing: Variant = _ask(place, &"facing")
+	var facing: Variant = _ask(place, &"facing") if look == Vector3.ZERO else look
 	var spots := _spots(place, facing if facing is Vector3 else Vector3.ZERO)
 	if spots.is_empty():
 		return false
@@ -452,23 +492,38 @@ func test_the_three_in_the_basement_at_their_places() -> bool:
 	check(desk is Vector2 and teacher.y < (desk as Vector2).y, "§8и.2 the teacher behind his desk (north of it): %s, the desk %s" % [teacher, desk])
 	check(board is Vector2 and (board as Vector2).y < teacher.y, "§8и.2 the board behind the teacher: %s" % [board])
 	# At work the engineer and the teacher look at their bench and desk: the median of 20
-	# looks over 10 s (a clip of looking round turns the head away a while).
+	# looks over 10 s (a clip of looking round turns the head away a while). A head looking
+	# LOOK_DOWN or more down looks at his hands, at what is before him: his body's front
+	# (his hips) is the look then.
 	var offs := {&"engineer": [], &"teacher": []}
+	var down := {&"engineer": 0, &"teacher": 0}
+	var unread := {&"engineer": 0, &"teacher": 0}
 	for who: StringName in offs:
 		check(_ask(places[who], &"work_surface") is Node3D, "§8и.2 the %s's work surface" % who)
 	for i in 20:
 		await game_seconds(0.5)
 		for who: StringName in offs:
+			var figure := _figure(places[who])
 			var surface: Variant = _ask(places[who], &"work_surface")
 			var facing: Variant = _ask(places[who], &"facing")
-			if surface is Node3D and facing is Vector3:
-				var to := flat((surface as Node3D).global_position - _figure(places[who]).global_position)
-				(offs[who] as Array).append(rad_to_deg((facing as Vector3).angle_to(to)))
+			if not (surface is Node3D and facing is Vector3):
+				continue
+			var hips := _hips_front(await _drawn(figure, ["LeftUpLeg", "RightUpLeg"]))
+			var looks_down := _look_down(figure)
+			var ahead: Vector3 = facing
+			if looks_down < -90.0:
+				unread[who] += 1
+			elif looks_down >= LOOK_DOWN and hips != Vector3.ZERO:
+				ahead = hips
+				down[who] += 1
+			var to := flat((surface as Node3D).global_position - figure.global_position)
+			(offs[who] as Array).append(rad_to_deg(ahead.angle_to(to)))
 	for who: StringName in offs:
+		check(unread[who] == 0, "control: the %s's head's look read: %d of 20 not" % [who, unread[who]])
 		var looks: Array = offs[who]
 		looks.sort()
 		var median: float = looks[looks.size() >> 1] if not looks.is_empty() else INF
-		check(median <= 60.0, "§8и.2 the %s looks at his work: the median %.0f° off (of %d looks, %s)" % [who, median, looks.size(), looks.map(func(a: float) -> int: return roundi(a))])
+		check(median <= 60.0, "§8и.2 the %s looks at his work: the median %.0f° off (of %d looks, %d of them down at his hands - by his hips; %s)" % [who, median, looks.size(), down[who], looks.map(func(a: float) -> int: return roundi(a))])
 	await finish()
 	return true
 
@@ -802,8 +857,13 @@ func test_E_stops_the_work_and_turns_them_to_the_hero() -> bool:
 		# From afar: no hint.
 		await _stand_far(place)
 		check(_hints().is_empty(), "§8и.3 no hint from afar (the %s): %s" % [who, _hints().map(func(l: Label3D) -> String: return l.text)])
-		# By him, off his working look.
-		var placed := await _stand_by(place, 55.0, 110.0)
+		# By him, off his working look - the engineer's, off his hips: at work his head
+		# strays far from them (game-developer's probe, 5 December: in working_device
+		# -104..+45 degrees, in picking_up to -162), his hips stay by his front.
+		var look := Vector3.ZERO
+		if who == &"engineer":
+			look = _hips_front(await _drawn(figure, ["LeftUpLeg", "RightUpLeg"]))
+		var placed := await _stand_by(place, 55.0, 110.0, look)
 		check(placed, "control: a spot by the %s off his look" % who)
 		if not placed:
 			continue
@@ -819,6 +879,7 @@ func test_E_stops_the_work_and_turns_them_to_the_hero() -> bool:
 		var talk_clips: PackedStringArray = _ask(place, &"talk_clips")
 		check(talk_clips.size() >= 1 and talk_clips.size() <= 2, "§8и.3 the %s's 1-2 talk clips: %s" % [who, talk_clips])
 		var before := await _drawn(figure, ["Hips", "LeftUpLeg", "RightUpLeg"])
+		var own := flat(figure.global_basis.z)
 		# How far off the hero his look is at work, just before E.
 		var look0: Variant = _ask(place, &"facing")
 		var off0 := rad_to_deg((look0 as Vector3).angle_to(flat(player.global_position - figure.global_position))) if look0 is Vector3 else -1.0
@@ -839,9 +900,19 @@ func test_E_stops_the_work_and_turns_them_to_the_hero() -> bool:
 			check(off0 - off1 >= 10.0, "§8и.3 the %s turned to him: from %.0f° off at work to %.0f°" % [who, off0, off1])
 		var after := await _drawn(figure, ["Hips", "LeftUpLeg", "RightUpLeg"])
 		if who == &"engineer":
-			# Whole: his pelvis turns with him (the drawn line of his hips), whatever turns it.
+			# Whole: his pelvis turns with him (the drawn line of his hips), whatever turns it
+			# - hips against hips: the hero off his hips' front at E, his hips' turn, his hips'
+			# front after it (a hero off his head was not as far off his hips: «47° for the
+			# hero 79° off» in game-developer2's run, 5 December). Control: his hips' front by
+			# his own front (the figure's +Z) at work.
+			var front0 := _hips_front(before)
+			var front1 := _hips_front(after)
+			check(front0 != Vector3.ZERO and rad_to_deg(front0.angle_to(own)) <= 45.0, "control: the engineer's hips by his front at work: %.0f° off it" % (rad_to_deg(front0.angle_to(own)) if front0 != Vector3.ZERO else -1.0))
+			var hips_off := rad_to_deg(front0.angle_to(flat(from - figure.global_position))) if front0 != Vector3.ZERO else -1.0
+			var hips_left := rad_to_deg(front1.angle_to(to_hero)) if front1 != Vector3.ZERO else 999.0
+			check(hips_off >= 30.0, "control: the hero %.0f° off the engineer's hips at E" % hips_off)
 			var turned := _turn_of(before, after)
-			check(turned >= off * 0.6, "§8и.3 the engineer turns whole: his hips %.0f° for the hero %.0f° off" % [turned, off])
+			check(turned >= hips_off * 0.6 and hips_left <= 25.0, "§8и.3 the engineer turns whole: his hips %.0f° for the hero %.0f° off them, after it %.0f° off" % [turned, hips_off, hips_left])
 		else:
 			var hips0: Vector3 = before.get("Hips", Vector3.INF)
 			var hips1: Vector3 = after.get("Hips", Vector3.INF)
