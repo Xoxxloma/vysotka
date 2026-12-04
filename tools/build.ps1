@@ -185,10 +185,16 @@ if ($version -ne $templateVersion) { Fail "templates are version '$version', the
 New-Item -ItemType Directory -Force $outDir | Out-Null
 Get-ExportFiles $outDir | ForEach-Object { Remove-Item $_.FullName -Force }
 $exportLog = Join-Path $root "build\export.log"
+# Its stderr is no error: under "Stop" the first warning line on it (an FBX
+# import's "rest pose" warning, since the hologram's Exo Red, ac3c758) ended
+# the script mid-import. The exit code decides.
+$ErrorActionPreference = "Continue"
 & $godot --headless --path $game --export-release "Windows Desktop" $exe *> $exportLog
-if ($LASTEXITCODE -ne 0) {
+$exportCode = $LASTEXITCODE
+$ErrorActionPreference = "Stop"
+if ($exportCode -ne 0) {
     Get-Content $exportLog | Select-Object -Last 30 | ForEach-Object { Write-Host "       $_" }
-    Fail "export exited with code $LASTEXITCODE (log: $exportLog)"
+    Fail "export exited with code $exportCode (log: $exportLog)"
 }
 if (-not (Test-Path $exe)) { Fail "export reported success but $exe does not exist (log: $exportLog)" }
 Write-Host ("[ ok ] exported {0} ({1:N1} MB)" -f $exe, ((Get-Item $exe).Length / 1MB))
