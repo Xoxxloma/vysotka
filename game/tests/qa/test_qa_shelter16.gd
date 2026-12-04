@@ -74,6 +74,23 @@ const TALLER_THAN_A_MAN := 2.0
 const BY_THE_DESK := 0.3
 ## Its front to the game's camera: within 75 degrees.
 const FACING_CAMERA := 0.26
+## §8к.10 (the author, 5 December: «минимум вдвое» faster; the lead's d8b5c42): the hero's
+## shelter walk at least 1.75 m/s on a brisk Mixamo walk - Male Hurried Walk or Walking
+## Forwards (game-developer picks; the jog no: a walk, no fight stance) - at its own pace:
+## my reading, its clip played 0.8-1.25 of its speed (the calm walk at 1.75 was x2), the
+## lead's yes (5 December: a faster knob is another clip, not a wider window). The move's
+## name is its file's (MIXAMO_FILES; the lead's longer strides walk_hurried_long and
+## walk_hurried_long_quick too), its clip «mixamo/<move>»: the marker and the clip at once.
+const BRISK_WALKS: Array[String] = ["walk_hurried", "walk_forward"]
+const SHELTER_SPEED_LEAST := 1.75
+const CLIP_PACE := Vector2(0.8, 1.25)
+## §8к.9-10 (the author: «зону врача не трогать»): her place as accepted on 9dc5327 - the
+## car's seat with the drip, the cart with the monitor and the rack; she by her seat, her
+## talk point. Kept within 0.1 m.
+const DOCTORS_KITS := {"kit:basement_seat": Vector2(-0.6, -0.95), "kit:basement_trolley": Vector2(1.6, -1.05)}
+const DOCTOR_AT := Vector2(-2.2, -0.85)
+const DOCTOR_TALK := Vector2(-1.9, 0.15)
+const KEPT := 0.1
 ## game-developer names the stance from idle_breathing.fbx «idle_calm».
 const CALM_STANDS: Array[String] = ["idle_breathing", "idle_weight_shift", "idle_look_around", "idle_calm"]
 ## The planted foot's way against the body's while walking: above this the feet slide.
@@ -873,7 +890,8 @@ func _slide(frames: int) -> float:
 
 
 ## How the hero walks along an open line: [speed m/s, the clip walking, the clip standing
-## after, the slide (or -1 when `slide_frames` is 0)].
+## after, the slide (or -1 when `slide_frames` is 0), the pace the walking clip plays at
+## (its player's speed_scale: 1 its own)].
 func _walk(seconds_to_speed: float, slide_frames: int, length: float) -> Array:
 	var line := _open_line(length)
 	if line.is_empty():
@@ -888,13 +906,14 @@ func _walk(seconds_to_speed: float, slide_frames: int, length: float) -> Array:
 	await game_seconds(seconds_to_speed)
 	var speed := flat_distance(player.global_position, from) / maxf(clock.now - at, 0.001)
 	var walking := look.current_animation() if look != null else ""
+	var pace := look.animation_player.speed_scale if look != null and look.animation_player != null else -1.0
 	var slide := -1.0
 	if slide_frames > 0:
 		slide = await _slide(slide_frames)
 	release(line[1])
 	await game_seconds(1.0)
 	var standing := look.current_animation() if look != null else ""
-	return [speed, walking, standing, slide]
+	return [speed, walking, standing, slide, pace]
 
 
 static func _one_of(clip: String, names: Array[String]) -> bool:
@@ -907,7 +926,9 @@ static func _one_of(clip: String, names: Array[String]) -> bool:
 ## 7: in the shelter the hero walks at hero/shelter_speed (within 5 %) on a calm walk and
 ## stands in a calm stance (the lead's picks), the planted foot not sliding (under
 ## SLIDE_MOST of the body's way), no spot or teal light on him; in room 1 the fight's
-## speed (player/speed), other clips, his spot again.
+## speed (player/speed), other clips, his spot again. §8к.10 (the author: at least twice as
+## fast): hero/shelter_speed 1.75 or more, on a brisk Mixamo walk (BRISK_WALKS) played near
+## its own pace (CLIP_PACE: no calm walk played twice as fast); its feet as above.
 func test_the_hero_calm_in_the_shelter() -> bool:
 	if not awaits(SPEED_KEY, "rules 8k.7: the calm hero (game-developer's clips and speed)"):
 		return true
@@ -916,11 +937,20 @@ func test_the_hero_calm_in_the_shelter() -> bool:
 	check(_look() != null and _look().has_model(), "control: the hero's model")
 	var calm_speed := Tuning.f(&"hero/shelter_speed", -1.0)
 	check(calm_speed > 0.5 and calm_speed < Tuning.f(&"player/speed", 7.0), "§8к.7 hero/shelter_speed a walk's, slower than the fight's: %.2f" % calm_speed)
-	var shelter := await _walk(0.6, 60, maxf(calm_speed, 1.0) * 2.4 + 0.5)
+	var brisk := false
+	for clip in BRISK_WALKS:
+		brisk = brisk or code_holds(clip)
+	if brisk:
+		check(calm_speed >= SHELTER_SPEED_LEAST - 0.001, "§8к.10 hero/shelter_speed at least %.2f: %.2f" % [SHELTER_SPEED_LEAST, calm_speed])
+	else:
+		pending("rules 8k.10: the hero's brisk walk at 1.75 m/s - awaits %s in the game's code (game-developer)" % [BRISK_WALKS])
+	var walks: Array[String] = BRISK_WALKS if brisk else CALM_WALKS
+	var shelter := await _walk(0.6, 60, maxf(calm_speed, 1.0) * 2.0 + 0.6)
 	check(not shelter.is_empty(), "control: a straight way of open floor in the shelter")
 	if not shelter.is_empty():
 		check_near(shelter[0], calm_speed, "§8к.7 the walk at hero/shelter_speed", calm_speed * 0.05)
-		check(_one_of(shelter[1], CALM_WALKS), "§8к.7 a calm walk (%s): %s" % [CALM_WALKS, shelter[1]])
+		check(_one_of(shelter[1], walks), "§8к.7, §8к.10 his shelter walk (%s): %s" % [walks, shelter[1]])
+		check(shelter[4] >= CLIP_PACE.x and shelter[4] <= CLIP_PACE.y, "§8к.10 the walk's clip near its own pace (%.2f-%.2f, not twice as fast): played x%.2f" % [CLIP_PACE.x, CLIP_PACE.y, shelter[4]])
 		check(_one_of(shelter[2], CALM_STANDS), "§8к.7 a calm stance (%s): %s" % [CALM_STANDS, shelter[2]])
 		check(shelter[3] >= 0.0 and shelter[3] <= SLIDE_MOST, "§8к.7 the feet not sliding: the planted foot goes %.2f of the body's way" % shelter[3])
 	check(_hero_marks().is_empty(), "§8к.7 no teal spot under the hero in the shelter: %s" % _hero_marks())
@@ -930,7 +960,7 @@ func test_the_hero_calm_in_the_shelter() -> bool:
 	check(not fight.is_empty(), "control: a straight way of open floor in room 1")
 	if not fight.is_empty() and not shelter.is_empty():
 		check_near(fight[0], Tuning.f(&"player/speed", 7.0), "§8к.7 in room 1 the fight's speed", Tuning.f(&"player/speed", 7.0) * 0.05)
-		check(fight[1] != shelter[1] and not _one_of(fight[1], CALM_WALKS), "§8к.7 in room 1 the fight's moving clip: %s (the shelter's %s)" % [fight[1], shelter[1]])
+		check(fight[1] != shelter[1] and not _one_of(fight[1], CALM_WALKS) and not _one_of(fight[1], BRISK_WALKS), "§8к.7 in room 1 the fight's moving clip: %s (the shelter's %s)" % [fight[1], shelter[1]])
 		check(fight[2] != shelter[2] and not _one_of(fight[2], CALM_STANDS), "§8к.7 in room 1 the fight's stance: %s (the shelter's %s)" % [fight[2], shelter[2]])
 	check(not _hero_marks().is_empty(), "§8к.7 in room 1 his spot again")
 	await finish()
@@ -1292,5 +1322,32 @@ func test_the_teachers_bookcase_by_his_desk() -> bool:
 			check(front.dot(to_camera.normalized()) >= FACING_CAMERA, "§8к.10 its shelves to the game's camera: %.0f degrees off it" % rad_to_deg(absf(front.angle_to(to_camera))))
 			var framed: Variant = _in_game_frame(camera, _world(middle) + Vector3.UP * size.y * 0.5)
 			check(framed is Vector2 and absf((framed as Vector2).x) <= 0.99 and absf((framed as Vector2).y) <= 0.99, "§8к.10 the cabinet in the game's frame with the hero by the teacher: at %s of its half-width and half-height" % [framed])
+	await finish()
+	return true
+
+
+## 9-10 (the author: «зону врача не трогать»; the car anew around it): the doctor's place
+## where it was accepted (9dc5327) - the seat's and the cart's kits, she by her seat, her
+## talk point - within 0.1 m. The ways to her and the door 1.6 m wide past the new car:
+## test_the_zones_dense_the_ways_kept.
+func test_the_doctors_place_kept() -> bool:
+	await start_main(16111, IN)
+	await physics_frames(10)
+	var layout: RoomLayout = arena.layout
+	for kind: String in DOCTORS_KITS:
+		var at := Vector2.INF
+		for i in layout.obstacles.size():
+			if String(layout.obstacle_kind(i)) == kind:
+				at = layout.obstacles[i].get_center()
+		var was: Vector2 = DOCTORS_KITS[kind]
+		check(at != Vector2.INF and at.distance_to(was) <= KEPT, "§8к.10 the doctor's place kept: %s at %s (was %s)" % [kind, at, was])
+	var place: Node = _places().get(&"doctor")
+	check(place != null, "control: the doctor")
+	if place != null:
+		var at := _flat_local(TRIO._figure(place).global_position)
+		check(at.distance_to(DOCTOR_AT) <= KEPT, "§8к.10 the doctor where she was: %s (was %s)" % [at, DOCTOR_AT])
+		var talk: Variant = TRIO._ask(place, &"talk_from")
+		var point: Vector2 = _flat_local(talk) if talk is Vector3 else Vector2.INF
+		check(point.distance_to(DOCTOR_TALK) <= KEPT, "§8к.10 her talk point where it was: %s (was %s)" % [point, DOCTOR_TALK])
 	await finish()
 	return true
