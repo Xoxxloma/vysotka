@@ -54,6 +54,12 @@ var _xray: Array[MeshInstance3D] = []
 var _calm: bool = false
 var _fight_moves: Array = []
 var _calm_walk_speed: float = 0.0
+## §8к.10 (the author, 5 December 2026): calm he wears no outline. His meshes ->
+## what they wore in a fight ([material_override, then each surface's]) while
+## they wear copies of their toon materials without the ink; those copies, made
+## once (his toon -> its copy).
+var _inked: Dictionary = {}
+var _uninked: Dictionary = {}
 
 const PUNCH := "Punch_Combo_1"
 ## Seconds of Punch_Combo_1 for each punch of the series: from x to y. The blow
@@ -687,12 +693,13 @@ func _on_health_changed(hp: float, _max_hp: float) -> void:
 
 ## Rules §8к.7 (the shelter, Player.calm): no teal spot under him and no aim
 ## arrow on the floor (no fight to aim in), his calm walk and stance; back as
-## they were in a fight room.
+## they were in a fight room. §8к.10: and no outline.
 func _set_calm(on: bool) -> void:
 	_calm = on
 	if spot != null:
 		spot.visible = not on
 	_show_arrow(not on)
+	_set_outline(not on)
 	if not has_model():
 		return
 	if on:
@@ -761,6 +768,86 @@ func _stance_speed(clip: Animation) -> float:
 
 func is_calm() -> bool:
 	return _calm
+
+
+## Rules §8к.10 (the author, 5 December 2026): in the shelter no teal outline on
+## him - no ink line round him or along his inner edges (ArtToon's INK, as the
+## allies, §8к.6) and no teal silhouette (_xray: drawn where his own parts hide
+## each other too, it laid teal over his whole body - the author's teal outline
+## and glow; the frame .logs/game-developer/shelter/rim). The teal of his lenses
+## and drum is their paint and stays. In a fight room all as before. His toon
+## materials are his model's own, but a copy is worn, not them changed: a hero
+## freed calm (a test) would leave the next one without his ink.
+func _set_outline(on: bool) -> void:
+	for ghost in _xray:
+		ghost.visible = on
+	if on:
+		for mesh: MeshInstance3D in _inked:
+			if not is_instance_valid(mesh):
+				continue
+			var worn: Array = _inked[mesh]
+			mesh.material_override = worn[0]
+			for surface in mesh.mesh.get_surface_count():
+				mesh.set_surface_override_material(surface, worn[surface + 1])
+		_inked.clear()
+		return
+	if not has_model():
+		return
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null or _inked.has(mesh) or _xray.has(mesh):
+			continue
+		var worn: Array = [mesh.material_override]
+		mesh.material_override = _without_ink(mesh.material_override)
+		for surface in mesh.mesh.get_surface_count():
+			var material := mesh.get_surface_override_material(surface)
+			worn.append(material)
+			mesh.set_surface_override_material(surface, _without_ink(material))
+		_inked[mesh] = worn
+	if not Tuning.value_changed.is_connected(_on_tuning):
+		Tuning.value_changed.connect(_on_tuning)
+
+
+## His toon material without its ink line and inner ink (its copy, made once);
+## anything else as it is. The figures' key light as it is now.
+func _without_ink(material: Material) -> Material:
+	var toon := material as ShaderMaterial
+	if toon == null or toon.shader != ArtToon.TOON_SHADER:
+		return material
+	if not _uninked.has(toon):
+		var copy := toon.duplicate() as ShaderMaterial
+		copy.next_pass = null
+		copy.set_shader_parameter(&"ink_rim", 0.0)
+		_uninked[toon] = copy
+	var bare: ShaderMaterial = _uninked[toon]
+	bare.set_shader_parameter(&"key_energy", Tuning.f(ArtToon.KEY_ENERGY_KEY, ArtToon.KEY_ENERGY))
+	return bare
+
+
+## The figures' key (light/figure_key, F1) live on his copies too.
+func _on_tuning(key: StringName, value: float) -> void:
+	if key == ArtToon.KEY_ENERGY_KEY:
+		for bare: ShaderMaterial in _uninked.values():
+			bare.set_shader_parameter(&"key_energy", value)
+
+
+## §8к.10: his outline drawn now - the ink line on his toon materials and his
+## see-through silhouette shown.
+func is_outlined() -> bool:
+	if not has_model():
+		return false
+	for ghost in _xray:
+		if not ghost.visible:
+			return false
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null or _xray.has(mesh):
+			continue
+		for surface in mesh.mesh.get_surface_count():
+			var toon := mesh.get_active_material(surface) as ShaderMaterial
+			if toon != null and toon.shader == ArtToon.TOON_SHADER and toon.next_pass == null:
+				return false
+	return true
 
 
 func _show_arrow(shown: bool) -> void:

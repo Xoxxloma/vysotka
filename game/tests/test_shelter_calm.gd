@@ -3,9 +3,9 @@
 ## are off out of a fight already); he walks on his calm clips (the lead's
 ## Mixamo picks, in place) at hero/shelter_speed, the speed his calm walk's
 ## planted foot goes back at (his feet do not slide), stands on his calm stance;
-## no teal spot under him, no aim arrow. Out by E at the door (§8к.5), in room
-## 1, all as before: his fight's walk and stance, player/speed, the spot, the
-## punch and the dash.
+## no teal spot under him, no aim arrow, no outline (§8к.10). Out by E at the
+## door (§8к.5), in room 1, all as before: his fight's walk and stance,
+## player/speed, the spot, the outline, the punch and the dash.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -108,6 +108,57 @@ func test_no_spot_under_him_in_the_shelter() -> bool:
 	await _up()
 	await physics_frames(2)
 	check(_spot_shown() and _arrow_shown(), "in room 1 his spot and his arrow")
+	return true
+
+
+## His toon materials worn now (his model's meshes, not his see-through copies).
+func _toons() -> Array[ShaderMaterial]:
+	var found: Array[ShaderMaterial] = []
+	for node in _look.model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null or _look.xray_meshes().has(mesh):
+			continue
+		for surface in mesh.mesh.get_surface_count():
+			var toon := mesh.get_active_material(surface) as ShaderMaterial
+			if toon != null and toon.shader == ArtToon.TOON_SHADER:
+				found.append(toon)
+	return found
+
+
+## §8к.10 (the author): no outline on him in the shelter - no ink line round him
+## or along his inner edges, no teal silhouette; his key the figures' (the
+## allies'), live on the knob; in room 1 all of it back.
+func test_no_outline_on_him_in_the_shelter() -> bool:
+	await _start()
+	if _look == null or not _look.has_model():
+		check(not ArtModel.models_on(), "control: his model there with the art on")
+		return true
+	check(not _look.xray_meshes().is_empty(), "control: his see-through silhouette made")
+	check(not _look.is_outlined(), "§8к.10 no outline on him in the shelter")
+	for ghost in _look.xray_meshes():
+		check(not ghost.visible, "no teal silhouette: %s hidden" % ghost.name)
+	var toons := _toons()
+	check(not toons.is_empty(), "control: he wears the toon")
+	var key := Tuning.f(ArtToon.KEY_ENERGY_KEY, ArtToon.KEY_ENERGY)
+	for toon in toons:
+		check(toon.next_pass == null, "no ink line round him")
+		check_near(float(toon.get_shader_parameter(&"ink_rim")), 0.0, "nor along his inner edges", 0.001)
+		check_near(float(toon.get_shader_parameter(&"key_energy")), key, "his key the figures' (the allies')", 0.001)
+	Tuning.add_modifier(SOURCE, ArtToon.KEY_ENERGY_KEY, Tuning.Op.SET, key + 0.25)
+	for toon in toons:
+		check_near(float(toon.get_shader_parameter(&"key_energy")), key + 0.25, "light/figure_key live on him there", 0.001)
+	Tuning.remove_modifiers(SOURCE)
+	await _up()
+	await physics_frames(2)
+	check(not _director.in_basement() and not _player.calm, "control: room 1, not calm")
+	check(_look.is_outlined(), "in room 1 his outline back")
+	toons = _toons()
+	check(not toons.is_empty(), "control: he wears the toon there")
+	for toon in toons:
+		check(toon.next_pass != null and float(toon.get_shader_parameter(&"ink_rim")) > 0.0, "the ink line round him and on his inner edges")
+		check_near(float(toon.get_shader_parameter(&"key_energy")), key, "his key as it was", 0.001)
+	for ghost in _look.xray_meshes():
+		check(ghost.visible, "his teal silhouette through the crowd: %s" % ghost.name)
 	return true
 
 
