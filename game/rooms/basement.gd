@@ -10,10 +10,12 @@
 ##   the north row from the corner to the car - the generator, crates, fuel, a
 ##   charging rack;
 ## - the doctor's: the half car (van_half) against the north wall, turned
-##   corner-wise - its cut, the open back, to the middle, its bay of batteries
-##   seen from above past its roof (the author); the car's seat and the drip
-##   before it brought out to the middle, the medical monitor and the rack of
-##   autoinjectors by them;
+##   corner-wise; §8к.10 (the author's «да», 5 December) the doctor's former
+##   ambulance - its back welded shut with a hatch in the north-west corner, its
+##   cables out of the hatch to the rest of the shelter, its nose with the open
+##   hood to the middle and the camera, the batteries under it seen from above;
+##   the car's seat and the drip before it brought out to the middle, the
+##   medical monitor and the rack of autoinjectors by them;
 ## - the teacher's corner, south-east: his desk with the screens of the plan
 ##   (PLAN_SCREENS), the board right behind him; §8к.10 (the author, 5 December:
 ##   «шкаф должен стоять около его стола а не сзади», «побольше (книжный)»): his
@@ -61,7 +63,10 @@ const SEAT := Vector2(-0.6, -0.95)
 ## between it and the wall; its group's west end (the board's, the table's) kept east of
 ## x 4.05 for the way 1.6 m wide past the doctor's trolley to the door (QA's 8k.9).
 const DESK := Vector2(5.1, 2.0)
-const CAR := Vector2(-1.2, -3.25)
+## §8к.10: the ambulance's kit (basement_clinic): its block from the north wall
+## to 0.1 m short of the seat's, its body 0.17 m off the wall (a cable behind it)
+## and 0.17 m off the seat.
+const CAR := Vector2(-1.2, -3.225)
 ## The hearth, everyday life's out in the middle (its kit's centre): the heater,
 ## the cables' end, the glow of its coils on its front, its rug before it.
 const HEATER := Vector2(-1.4, 2.5)
@@ -124,17 +129,19 @@ const PLAN_SCREENS: Array = [
 const PLAN_SCREEN_HEIGHT := 0.55
 ## The lamp of the room: cold in its cage on the right wall over the teacher's
 ## cabinet. The warm ones are the three's own (AllyFigure's, §8к.6); the car
-## takes no warm lamp of its own - its grey-blue and rust as they are (the
+## takes no warm lamp of its own - its white, grey-blue and rust as they are (the
 ## author).
 const LAMP_CAGE := Vector2(6.9, -2.6)
-## The power cables (§8к.3): from the car's batteries (its bay, the north-west
-## end) to the bench and the heater, and through the car out of its cut to the
-## teacher's bookcase (§8к.10: past the board's east end, between it and the
-## archive, to the bookcase's back).
+## The power cables (§8к.3, §8к.10): out of the ambulance's hatch (its welded
+## back, the north-west end) - on from the ends of its own cables to the bench
+## and the heater, and from under the hatch along the north wall behind the car,
+## out by its nose and over the floor to the teacher's bookcase (past the
+## board's east end, between it and the archive, to the bookcase's back).
 const CABLES: Array = [
-	[Vector2(-2.55, -4.1), Vector2(-3.6, -3.65), Vector2(-4.8, -3.55), Vector2(-5.6, -3.5)],
-	[Vector2(0.35, -2.2), Vector2(2.4, -2.1), Vector2(4.4, -1.3), Vector2(6.1, -0.25), Vector2(6.15, 0.4), Vector2(6.25, 0.95)],
-	[Vector2(-2.6, -3.85), Vector2(-3.25, -2.6), Vector2(-3.35, -1.0), Vector2(-3.0, 0.6), Vector2(-2.4, 1.5), Vector2(-1.75, 1.85)],
+	[Vector2(-2.6, -3.5), Vector2(-3.6, -3.65), Vector2(-4.8, -3.55), Vector2(-5.6, -3.5)],
+	[Vector2(-2.3, -4.45), Vector2(-1.85, -4.85), Vector2(-1.4, -4.9), Vector2(0.2, -4.85), Vector2(0.55, -4.0), Vector2(0.75, -3.0),
+		Vector2(2.4, -2.1), Vector2(4.4, -1.3), Vector2(6.1, -0.25), Vector2(6.15, 0.4), Vector2(6.25, 0.95)],
+	[Vector2(-2.55, -3.2), Vector2(-3.25, -2.6), Vector2(-3.35, -1.0), Vector2(-3.0, 0.6), Vector2(-2.4, 1.5), Vector2(-1.75, 1.85)],
 ]
 
 

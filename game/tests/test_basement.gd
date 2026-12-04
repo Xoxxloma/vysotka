@@ -125,6 +125,33 @@ func test_the_bookcase_by_the_desk() -> bool:
 	return true
 
 
+## §8к.10 (the author's «да», 5 December): the half car the doctor's former
+## ambulance - its nose with the open hood and the batteries (the model's -X) to
+## the middle and the camera (south-east), its welded back with the hatch to the
+## north-west corner; its own picture, not lifted; the cables out of the hatch.
+func test_the_ambulance_nose_to_the_middle() -> bool:
+	var made := Kit.make("basement_clinic", 0)
+	var van: KitItem = null
+	for node in made.find_children("*", "Node3D", true, false):
+		if node is KitItem and (node as KitItem).prop == "van_half":
+			van = node
+	check(van != null, "§8к.10 the ambulance (van_half) in its kit")
+	if van != null:
+		var yaw := deg_to_rad(van.rotation_degrees.y)
+		var nose := Vector2(-cos(yaw), sin(yaw))
+		check(nose.x > 0.5 and nose.y > 0.5, "§8к.10 its nose to the middle and the camera (south-east): %s" % nose)
+		check(not van.lifted, "§8к.10 its own picture, not lifted")
+	made.free()
+	var layout := _layout()
+	var car := _kit_at(layout, "basement_clinic")
+	var back := car.get_center() + Vector2(-1.0, -1.0)
+	for item: Dictionary in layout.decor:
+		if item.get("kind", "") == "floor_cable":
+			var start: Vector2 = (item["points"] as PackedVector2Array)[0]
+			check(start.distance_to(back) < 1.6, "§8к.10 a cable out of the hatch (the car's north-west end): %s" % start)
+	return true
+
+
 ## §8к.2-4: the shelter's models in their kits - the half car, the medical monitor
 ## and the injectors, the manipulator's arm and the oscilloscope on the bench, the
 ## teacher's cabinet, the cots, the heater, the radio; the stand-ins of the

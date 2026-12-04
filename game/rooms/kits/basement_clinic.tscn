@@ -5,12 +5,12 @@
 
 [node name="BasementClinic" type="Node3D"]
 script = ExtResource("1_kit")
-block = Vector2(3.4, 3.4)
+block = Vector2(3.6, 3.45)
 
 [node name="Van" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(0.0, 0.0, 0.0)
-rotation_degrees = Vector3(0.0, -45.0, 0.0)
+position = Vector3(0.025, 0.0, 0.165)
+rotation_degrees = Vector3(0.0, 135.0, 0.0)
 prop = "van_half"
-size = Vector3(3.1, 1.8, 1.7)
+size = Vector3(3.244, 1.727, 1.901)
 lifted = false
