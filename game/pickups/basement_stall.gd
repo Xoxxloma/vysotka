@@ -1,8 +1,10 @@
 ## A place in the basement where the hero buys before the climb (rules §8з.3,
 ## §8в.16в): by the engineer's bench the module, by the doctor's seat the health.
-## Over it what it sells and the price; near it the key's hint «E — купить»;
-## `interact` within REACH emits `taken` and the RunDirector buys. Spent, short of
-## scrap or with no purchase left, it says so and takes no key.
+## Near it (within REACH) what it sells and the price over it, and the key's
+## hint «E — купить» while it sells; from afar its ring alone (the lead: the two
+## lines over the ambulance ran into each other). `interact` within REACH emits
+## `taken` and the RunDirector buys. Spent, short of scrap or with no purchase
+## left, its line says so and it takes no key.
 ## A faint steel ring on the floor marks it: no signal colour (cold steel, as the
 ## upgrade's frame).
 class_name BasementStall
@@ -46,6 +48,7 @@ func _ready() -> void:
 	add_child(ring)
 	if _title == null:
 		_title = _label("Title", "", 30, 1.9, Color.WHITE)
+	_title.visible = false
 	_hint = _label("Hint", HINT_TEXT, 40, 2.35, COLOR)
 	_hint.visible = false
 
@@ -54,6 +57,7 @@ func _ready() -> void:
 func set_offer(text: String, open: bool) -> void:
 	if _title == null:
 		_title = _label("Title", "", 30, 1.9, Color.WHITE)
+		_title.visible = false
 	_title.text = text
 	_title.modulate = Color.WHITE if open else Color(0.6, 0.62, 0.66)
 	_open = open
@@ -71,12 +75,19 @@ func is_hint_visible() -> bool:
 	return _hint != null and _hint.visible
 
 
+## True while its line is shown: the hero near it.
+func is_title_visible() -> bool:
+	return _title != null and _title.visible
+
+
 func _physics_process(_delta: float) -> void:
-	var near := _open and _player_in_reach()
-	_hint.visible = near
-	if near:
+	var near := _player_in_reach()
+	_title.visible = near
+	var sells := _open and near
+	_hint.visible = sells
+	if sells:
 		_hint.text = _hint_text()
-	if near and Input.is_action_just_pressed(&"interact"):
+	if sells and Input.is_action_just_pressed(&"interact"):
 		taken.emit(self)
 
 

@@ -26,6 +26,7 @@ class PlayerStub:
 	var health: Health
 
 	func _init() -> void:
+		add_to_group(&"player")
 		health = Health.new()
 		health.name = "Health"
 		health.max_hp = 100.0
@@ -148,6 +149,29 @@ func test_the_purchases_at_the_bench_and_the_seat() -> bool:
 	check(not module.is_open() and module.title_text().ends_with("куплено"), "spent too")
 	check_eq(_director.climb_bought_items(), [RunDirector.CLIMB_HP, RunDirector.CLIMB_MODULE] as Array[StringName], "two a run")
 	check(most > 0.0, "control")
+	return true
+
+
+## The lead after e01b2e4: a place's line only near it (the two ran into each
+## other over the ambulance); from afar its ring alone.
+func test_a_place_says_what_it_sells_only_near_it() -> bool:
+	await _build(150)
+	var hp := _stall(BasementStall.HP)
+	check(hp != null, "control: the health's place")
+	if hp == null:
+		return true
+	_player.global_position = hp.global_position + Vector3(0.0, 0.0, 5.0)
+	await physics_frames(2)
+	check(not hp.is_title_visible() and not hp.is_hint_visible(), "from afar no line, no hint")
+	_player.global_position = hp.global_position + Vector3(0.0, 0.0, 1.0)
+	await physics_frames(2)
+	check(hp.is_title_visible() and hp.is_hint_visible(), "near it its line and «E — купить»")
+	hp.taken.emit(hp)
+	await physics_frames(2)
+	check(hp.is_title_visible() and not hp.is_hint_visible(), "spent: its line near it, no key")
+	_player.global_position = hp.global_position + Vector3(0.0, 0.0, 5.0)
+	await physics_frames(2)
+	check(not hp.is_title_visible(), "and none from afar")
 	return true
 
 
