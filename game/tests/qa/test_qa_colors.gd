@@ -34,8 +34,9 @@ const ALLOWED_TASK_6: Dictionary[StringName, Array] = {
 	GOLD: [&"ally"],
 }
 ## The groups of the basement's three (§8и: the place and the figure, whichever of
-## the two the code has).
-const ALLY_GROUPS: Array[StringName] = [&"allies", &"basement_allies", &"ally_figures"]
+## the two the code has) and of the talk's panel, which speaks for them (its name in
+## their ochre, Palette.ALLY).
+const ALLY_GROUPS: Array[StringName] = [&"allies", &"basement_allies", &"ally_figures", &"talk_panel"]
 
 
 ## Who may wear each signal: rules 7 of task 6; the gold band the allies' (§8и.6).
@@ -437,6 +438,13 @@ func test_the_basement_wears_no_signal() -> bool:
 			player.teleport(place.call(&"talk_from"))
 			await physics_frames(5)
 			_scan("the basement, by the %s" % place.get(&"who"))
+			# And talking to him: the panel up.
+			await tap(&"interact")
+			await physics_frames(20)
+			if director.has_method(&"talking_ally") and director.call(&"talking_ally") != null:
+				_scan("the basement, talking to the %s" % place.get(&"who"))
+				await press_key(KEY_ESCAPE)
+				await physics_frames(20)
 	_report()
 	await finish()
 	return true
