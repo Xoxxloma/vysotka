@@ -474,7 +474,13 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 			RunDirector.State.FIGHT:
 				run_time += step
 				room_time += step
-				_fight(frame, step, player, waves, arena, drum, _grabber(run_seed))
+				if director.boss_intro() != null:
+					# Rules §8о.4 (task 20): the Trio's entrance - a short E now and then reads it
+					# on (the short one goes by itself).
+					_release_all()
+					_set_action(&"interact", frame % 12 < 3)
+				else:
+					_fight(frame, step, player, waves, arena, drum, _grabber(run_seed))
 			RunDirector.State.CLEARED, RunDirector.State.BASEMENT, RunDirector.State.HALL:
 				# Rules §8з (task 15): the run begins in the basement - the bot buys
 				# nothing and leaves by its door: up to it and E (§8к.5). The hall (§8н.7):

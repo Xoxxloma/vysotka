@@ -471,7 +471,13 @@ func _start_basement() -> void:
 	run.room = 0
 	_arena.build(RoomTemplates.make(RoomTemplates.BASEMENT))
 	if _player.has_method(&"teleport"):
-		_player.call(&"teleport", _arena.get_player_spawn())
+		# Rules §8н.8 (task 20; the author, 82c55c8): with the story he comes to in
+		# the doctor's chair - every return and the first start; before it as before.
+		if story_on() and _player.has_method(&"sit"):
+			_player.call(&"teleport", _arena.to_global(Vector3(Basement.HERO_STAND.x, 0.0, Basement.HERO_STAND.y)))
+			_player.call(&"sit", _arena.to_global(Vector3(Basement.HERO_SEAT.x, 0.0, Basement.HERO_SEAT.y)))
+		else:
+			_player.call(&"teleport", _arena.get_player_spawn())
 	else:
 		_player.global_position = _arena.get_player_spawn()
 	_room_info = {

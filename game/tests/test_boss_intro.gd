@@ -2,7 +2,8 @@
 ## meeting: her heads round once - the cook, the cleaner, the concierge, each its
 ## line (the first of five till the author picks) - and a fourth click back to the
 ## cook; she stands and nothing hurts her, the hero still; E on, held E 1 s the
-## fight. The meetings after: the cook's one line, by itself in 2.5 s. boss/intro
+## fight. The meetings after: a head's one line (82c55c8), by itself in 2.5 s, the
+## fight with that head. boss/intro
 ## 0: the fight at once.
 extends TestCase
 
@@ -107,13 +108,16 @@ func test_the_meetings_after_the_cook_s_one_line() -> bool:
 		check(false, "control: the entrance")
 		return true
 	check(not intro.full, "§8о.4 met before: the short one")
-	check(String(intro.line_key()).begins_with("BOSS_INTRO_COOK_"), "§8о.4 a line of the cook's: %s" % intro.line_key())
+	# The author (82c55c8): a head at random, a line of its; the fight begins with it.
+	check(String(intro.line_key()).begins_with("BOSS_INTRO_%s_" % String(intro.head).to_upper()), "§8о.4 a line of the head's: %s, %s" % [intro.head, intro.line_key()])
+	var spoke := intro.head
 	# Game time (--fixed-fps runs faster than the wall).
 	var lasted := 0.0
 	while intro.is_running() and lasted < 5.0:
 		await physics_frames(1)
 		lasted += 1.0 / float(Engine.physics_ticks_per_second)
 	check(not intro.is_running() and lasted >= BossIntro.SHORT_SEC - 0.4 and lasted <= BossIntro.SHORT_SEC + 0.4, "§8о.4 gone by itself in 2.5 s: %.2f" % lasted)
+	check_eq(Boss.intro_head(StringName(intro.boss.get(&"persona"))), spoke, "§8о.4 the fight begins with the head that spoke")
 	return true
 
 

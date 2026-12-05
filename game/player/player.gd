@@ -109,6 +109,9 @@ var control_enabled: bool = true
 ## off out of a fight already (RunDirector). He walks, E and Esc work. His look
 ## shows no spot under him and no aim arrow (HeroLook). RunDirector sets it.
 var calm: bool = false
+## Rules §8н.8: seated in the doctor's chair (sit()); his look back over him in this long.
+var _seated: bool = false
+const STAND_SEC := 0.25
 ## Multiplier of the walking speed (the Grab sets it while an enemy is held).
 var speed_scale: float = 1.0
 
@@ -265,6 +268,9 @@ func _physics_process(delta: float) -> void:
 		_check_fall()
 		return
 	var input_direction := _read_move_input()
+	# §8н.8: the first move gets him up from the chair, a step at once.
+	if _seated and not input_direction.is_zero_approx():
+		stand()
 	if _in_control():
 		if Input.is_action_just_pressed(&"dash"):
 			_dash_pressed_at = _clock
@@ -576,8 +582,48 @@ func apply_knockback(impulse: Vector3) -> void:
 
 ## Instant move with no smoothing (a new room). Stops the body and
 ## tells physics interpolation not to slide from the old place.
+## Rules §8н.8 (task 20; the author, 82c55c8): he comes to seated in the
+## doctor's chair at `seat` (a point of the world) - his body where it stands,
+## before the chair; his look on the seat in its seated clip (HeroLook.SEATED),
+## facing `facing`; the first move stands him up (stand()).
+func sit(seat: Vector3, facing: Vector3 = Vector3.BACK) -> void:
+	var look := get_node_or_null(^"Look") as CharacterVisual
+	if look == null:
+		return
+	velocity = Vector3.ZERO
+	_seated = true
+	look.face(facing)
+	look.position = Vector3(seat.x - global_position.x, 0.0, seat.z - global_position.z)
+	look.hold_pose("%s/%s" % [HeroLook.MIXAMO_LIBRARY, HeroLook.SEATED], HeroLook.SEATED_AT)
+
+
+## True while he sits in the chair (sit()).
+func is_seated() -> bool:
+	return _seated
+
+
+## Up from the chair: his look back over his body, his movement on.
+func stand() -> void:
+	if not _seated:
+		return
+	_seated = false
+	var look := get_node_or_null(^"Look") as CharacterVisual
+	if look == null:
+		return
+	look.end_action()
+	var tween := create_tween()
+	tween.tween_property(look, ^"position", Vector3.ZERO, STAND_SEC)
+
+
 func teleport(to: Vector3) -> void:
 	global_position = Vector3(to.x, FLOOR_Y, to.z)
+	# Out of the chair at once (§8н.8): his look over his body again.
+	if _seated:
+		_seated = false
+		var look := get_node_or_null(^"Look") as CharacterVisual
+		if look != null:
+			look.end_action()
+			look.position = Vector3.ZERO
 	_finish_dash_state()
 	_finish_launch_state()
 	_launch_invuln_ending = false

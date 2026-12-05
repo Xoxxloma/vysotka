@@ -55,6 +55,17 @@ func _reload() -> RunDirector:
 func test_a_new_game_empty_shelter_then_the_hall() -> bool:
 	var director := await _main(true)
 	check(director.in_basement(), "control: the run opens in the shelter")
+	# §8н.8 (the author, 82c55c8): he comes to seated in the doctor's chair.
+	var player: Player = _scene.get(&"player")
+	check(player.is_seated(), "§8н.8 he comes to seated in the doctor's chair")
+	var stand := (_scene.get(&"arena") as Arena).to_global(Vector3(Basement.HERO_STAND.x, 0.0, Basement.HERO_STAND.y))
+	check(Vector2(player.global_position.x - stand.x, player.global_position.z - stand.z).length() < 0.05, "his body before the chair")
+	Input.action_press(&"move_down")
+	await physics_frames(3)
+	Input.action_release(&"move_down")
+	await physics_frames(2)
+	check(not player.is_seated(), "§8н.8 the first move gets him up")
+	check(player.global_position.z > stand.z + 0.01, "and the step comes at once")
 	check(not MetaStore.has_returned(), "control: a clean meta file - a new game")
 	check(director.get_allies().is_empty(), "§8н.7 the shelter empty: no three")
 	check(director.basement_exit() != null, "its way out by E as ever")

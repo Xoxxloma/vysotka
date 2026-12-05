@@ -8,9 +8,10 @@
 ##   head turns with the drum's mechanical click and the common portrait shows;
 ##   after the concierge a fourth click with no line - back to the cook, the whole
 ##   turn; about 14 s;
-## - the short one (the meetings after): no bars, one line of the cook's at
-##   random of her five, never the same twice running; the window goes by itself
-##   in SHORT_SEC, sooner by E or a punch.
+## - the short one (the meetings after; the author, 82c55c8): no bars, a head at
+## random and a line of its five at random, never the same line twice running;
+## the fight begins with that head (phase 1 round from it); the window goes by
+## itself in SHORT_SEC, sooner by E or a punch.
 ## While it lasts she stands and nothing hurts her (Boss.held), the hero has no
 ## control, the others the wave brought stand. A short E - the rest of the line,
 ## then the next; a short Esc or Start - the pause, it waits; E or Esc held
@@ -35,8 +36,9 @@ const COMMON := &"boss_all"
 const ORDER: Array[StringName] = [&"cook", &"cleaner", &"concierge"]
 const TITLE_KEYS: Dictionary[StringName, StringName] = {&"cook": &"BOSS_COOK", &"cleaner": &"BOSS_CLEANER", &"concierge": &"BOSS_CONCIERGE"}
 const NEXT_KEY := &"DLG_NEXT"
-## The short one's line said last ([talks] boss/cook_last), never twice running.
-const LAST_KEY := "cook_last"
+## The short one's line said last ([talks] boss/short_last: head x 10 + line),
+## never twice running.
+const LAST_KEY := "short_last"
 const SAVE_WHO := &"boss"
 
 var full: bool = true
@@ -181,31 +183,41 @@ func _begin() -> void:
 	if ResourceLoader.exists(CLICK):
 		_click.stream = load(CLICK)
 	add_child(_click)
-	# The fight always begins with the cook (§7а): she faces him first.
-	boss.call(&"intro_turn", &"cook", 0.0)
-	_persona = &"cook"
-	head = &"cook"
 	if full:
+		# The full one begins with the cook (§7а): she faces him first.
+		boss.call(&"intro_turn", &"cook", 0.0)
+		_persona = &"cook"
+		head = &"cook"
 		_build_bars()
 		_hide_hud(true)
 		_say(Dialogues.boss_line(&"cook"))
 	else:
-		_say(_short_line())
+		var said := _short_line()
+		# Her head on the one that speaks: the fight begins with it.
+		boss.call(&"intro_turn", _persona, 0.0)
+		_say(said)
 
 
-## The cook's line of the short one: at random of her five, not the last one.
+## The short one's line: a head at random and a line of its at random, never
+## the last one said (of all fifteen); the head and her persona set by it.
 func _short_line() -> StringName:
-	var lines := Dialogues.boss_lines(&"cook")
-	if lines.is_empty():
-		return &""
 	var last := MetaStore.talk_value(SAVE_WHO, LAST_KEY, -1)
 	var pool: Array[int] = []
-	for index in lines.size():
-		if index != last:
-			pool.append(index)
-	var at := pool[randi() % pool.size()] if not pool.is_empty() else 0
-	MetaStore.set_talk_value(SAVE_WHO, LAST_KEY, at)
-	return lines[at]
+	for at_head in ORDER.size():
+		var lines := Dialogues.boss_lines(Boss.intro_head(ORDER[at_head]))
+		for index in lines.size():
+			var code := at_head * 10 + index
+			if code != last:
+				pool.append(code)
+	if pool.is_empty():
+		_persona = &"cook"
+		head = &"cook"
+		return &""
+	var code := pool[randi() % pool.size()]
+	MetaStore.set_talk_value(SAVE_WHO, LAST_KEY, code)
+	_persona = ORDER[code / 10]
+	head = Boss.intro_head(_persona)
+	return Dialogues.boss_lines(head)[code % 10]
 
 
 func _say(key: StringName) -> void:
@@ -259,8 +271,9 @@ func _end(was_skipped: bool) -> void:
 		return
 	_running = false
 	if is_instance_valid(boss):
-		# The fight begins with the cook (§7а), her head back on her.
-		if _persona != &"cook":
+		# The full one's fight begins with the cook (§7а), her head back on her; the
+		# short one's with the head that spoke.
+		if full and _persona != &"cook":
 			boss.call(&"intro_turn", &"cook", 0.0)
 		boss.set(&"held", false)
 	for enemy in _frozen:

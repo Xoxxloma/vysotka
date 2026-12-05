@@ -60,6 +60,12 @@ const DOOR := Vector2(3.8, -5.0)
 ## (game-developer's fits of a seat, a desk's top and a bench hold).
 const BENCH := Vector2(-6.35, -2.9)
 const SEAT := Vector2(-0.6, -0.95)
+## Rules §8н.8 (the author, 82c55c8): where he comes to - the doctor's chair, the
+## car seat of basement_seat (its Seat: 0.45 m west of the kit's centre); his
+## body on the free floor before it (the kit's block ends at z -0.5), his look
+## seated on it. The place of his return, one parameter.
+const HERO_SEAT := Vector2(-1.05, -0.95)
+const HERO_STAND := Vector2(-1.05, -0.1)
 ## §8к.10: the desk 1.2 m off the right wall (it stood 0.3 m off it), the bookcase
 ## between it and the wall; its group's west end (the board's, the table's) kept east of
 ## x 4.05 for the way 1.6 m wide past the doctor's trolley to the door (QA's 8k.9).

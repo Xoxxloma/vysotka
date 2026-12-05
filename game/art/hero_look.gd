@@ -100,6 +100,9 @@ const MIXAMO_FILES: Dictionary[StringName, String] = {
 	&"death_knee": "death_knee.fbx", &"death_flyback": "death_flyback.fbx",
 	&"grab_fall": "death_flyback.fbx",
 	&"walk_hurried_long_quick": "walk_hurried_long_quick.fbx", &"idle_calm": "idle_breathing.fbx",
+	# Rules §8н.8 (the author, 82c55c8): he comes to seated in the doctor's chair -
+	# a seated clip of the doctor's (Mixamo, the three's: a path of its own).
+	&"seated": "res://art/characters/doctor/anims/mixamo/hands_thighs.fbx",
 }
 ## Rules §8г.22 (task 12): the moves that are no blows - the stance standing
 ## (round), a light hurt as a layer over the body (the legs run on), a heavy one
@@ -130,6 +133,9 @@ const BLOWS: Array[StringName] = [&"jab", &"cross", &"hook", &"strike", &"strike
 ## fight's pose) and jog.
 const WALK_CALM := &"walk_hurried_long_quick"
 const IDLE_CALM := &"idle_calm"
+## Rules §8н.8: seated in the doctor's chair, held at this second of its clip.
+const SEATED := &"seated"
+const SEATED_AT := 1.0
 ## The calm walk read at this many moments a round; a foot this low (m, his
 ## size) over its lowest stands on the floor.
 const STANCE_SAMPLES := 60
@@ -141,6 +147,8 @@ const HIPS_OF: Dictionary[StringName, int] = {
 	# Thrown back in the brute's hands and down: the flight's fall without its
 	# way over the floor (he lands where it slams him).
 	&"grab_fall": MixamoClip.HIPS_HEIGHT,
+	# Seated: the clip's hips where it has them (on its chair).
+	&"seated": MixamoClip.HIPS_ALL,
 }
 ## A light hurt plays this long and no sooner than HURT_EVERY after the last; a
 ## heavy one this long; a hit with this much knockback or more is heavy too.
@@ -499,7 +507,8 @@ func _load_mixamo() -> void:
 	var to_skeleton := animation_player.get_node(animation_player.root_node).get_path_to(skeleton)
 	for move: StringName in MIXAMO_FILES:
 		if not _retargeted.has(move):
-			var path := MIXAMO_DIR.path_join(MIXAMO_FILES[move])
+			var file := MIXAMO_FILES[move]
+			var path := file if file.begins_with("res://") else MIXAMO_DIR.path_join(file)
 			if not ResourceLoader.exists(path):
 				continue
 			var clip := MixamoClip.retarget(load(path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), to_skeleton, HIPS_OF.get(move, MixamoClip.HIPS_NONE))
