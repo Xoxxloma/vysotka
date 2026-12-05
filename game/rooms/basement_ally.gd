@@ -4,7 +4,8 @@
 ## res://allies/<who>.tscn - at work, it turns to the hero in a talk; a grey
 ## capsule stands in while there is none), over it the hint «E — поговорить»
 ## while it is the nearest within reach, and what it sells on the talk's panel
-## (§8и.5: the engineer the module, the doctor the health, the teacher nothing).
+## (§8и.5: the engineer the module, the doctor the health, the teacher nothing;
+## §8л.5: each of the three his screen of permanent purchases).
 ## No outline round it (§8к.6, in place of §8и.6's ochre one: every colour of an
 ## outline is taken; its lamp shows it, AllyFigure). BasementTalk decides who is
 ## in reach and who talks; this node shows it and tells the figure.
@@ -26,6 +27,8 @@ const TITLES: Dictionary[StringName, String] = {
 const FIGURE_PATH := "res://allies/%s.tscn"
 ## The warm ochre of our own (art bible): the hint's letters.
 const OCHRE := Palette.ALLY
+## §8л.5: the line of a talk whose E opens the ally's screen - «E — улучшения · лом 145».
+const OFFER_SCREEN := "%s — %s"
 const HINT_HEIGHT := 2.2
 const HINT_FONT := 40
 ## The stand-in while the figure is not there: a capsule of a dull grey.
@@ -44,6 +47,8 @@ var _reachable: bool = false
 var _talking: bool = false
 var _offer: String = ""
 var _offer_open: bool = false
+## §8л.5: E opens the ally's screen, the offer names it.
+var _offer_screen: bool = false
 
 
 ## One of the three at `at` (the parent's floor, x and z), facing `yaw` degrees
@@ -181,10 +186,12 @@ func body_meshes() -> Array[MeshInstance3D]:
 # --- what it sells --------------------------------------------------------------
 
 ## What it sells as the panel says it (the director's RunDirector.OFFER_*, the
-## key not in it) and whether E buys it now; "" for nothing.
-func set_offer(text: String, open: bool) -> void:
+## key not in it) and whether E buys it now; "" for nothing. `screen`: E opens
+## its screen (§8л.5: «улучшения · лом 145», «тетрадь · лом 145»), no «купить».
+func set_offer(text: String, open: bool, screen: bool = false) -> void:
 	_offer = text
 	_offer_open = open and not text.is_empty()
+	_offer_screen = screen
 
 
 func offer() -> String:
@@ -196,10 +203,19 @@ func is_offer_open() -> bool:
 
 
 ## The line of its purchase on the panel, with the key while it sells:
-## «E — купить модуль · 60 лома», «Модуль — куплено», "" for the teacher.
+## «E — купить модуль · 60 лома», «Модуль — куплено», "" for the teacher; with
+## its screen (§8л.5) «E — улучшения · лом 145» («Y — …» on a gamepad).
 func offer_text(gamepad: bool = false) -> String:
 	if _offer.is_empty():
 		return ""
+	var key := BasementTalk.BUY_KEY_GAMEPAD if gamepad else BasementTalk.BUY_KEY
+	if _offer_open and _offer_screen:
+		return OFFER_SCREEN % [key, _offer]
 	if _offer_open:
-		return RunDirector.OFFER_BUY % [BasementTalk.BUY_KEY_GAMEPAD if gamepad else BasementTalk.BUY_KEY, _offer]
+		return RunDirector.OFFER_BUY % [key, _offer]
 	return _offer
+
+
+## True while E opens its screen (§8л.5), not a purchase on the panel.
+func offers_screen() -> bool:
+	return _offer_open and _offer_screen
