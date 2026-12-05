@@ -105,3 +105,36 @@ func test_the_ads_round() -> bool:
 	await physics_frames(2)
 	check(holo.phase == Hologram.Phase.PRESENTER and (holo.figure == null or holo.figure.visible) and not holo.glasses.visible, "§8д.15 at 40+ the round stops on the presenter")
 	return true
+
+
+## §8и.6 (the allies' ochre theirs alone) and R-72 (the ad amber): its tint, glow
+## and lens and its projector's picture (its brass, its lamps) under the gold band
+## test_qa_colors reads (hue 0.1-0.16 at saturation and value 0.6) - it stands in
+## the rooms now.
+func test_its_amber_is_not_the_allies_ochre() -> bool:
+	for colour: Color in [Hologram.TINT, Hologram.GLOW, Hologram.LENS]:
+		check(not _ochre(colour), "§8и.6 %s not the allies' ochre (hue %.3f, saturation %.2f)" % [colour, colour.h, colour.s])
+	var holo := Hologram.new()
+	add_node(holo)
+	await frames(1)
+	var pictures := 0
+	for mesh: MeshInstance3D in holo.get_node(^"Projector").find_children("*", "MeshInstance3D", true, false):
+		for surface in mesh.mesh.get_surface_count():
+			var material := mesh.get_active_material(surface) as StandardMaterial3D
+			if material == null or material.albedo_texture == null:
+				continue
+			pictures += 1
+			var image := material.albedo_texture.get_image()
+			if image.is_compressed():
+				image.decompress()
+			var ochre := 0
+			for y in image.get_height():
+				for x in image.get_width():
+					ochre += int(_ochre(image.get_pixel(x, y) * material.albedo_color))
+			check(float(ochre) <= image.get_width() * image.get_height() * 0.0005,"§8и.6 the projector's picture: %d points of the allies' ochre" % ochre)
+	check(pictures > 0 or ObstacleLook.scene_of("holo_projector") == null, "control: the projector's pictures read: %d" % pictures)
+	return true
+
+
+static func _ochre(colour: Color) -> bool:
+	return colour.h >= 0.1 and colour.h <= 0.16 and colour.s >= 0.6 and colour.v >= 0.6

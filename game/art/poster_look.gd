@@ -1,14 +1,14 @@
 ## Rules §8е.6в (R-77, the author: «плакаты можно так»): a room's posters. Its
 ## main thing one lit poster (LightPoster) or the ad hologram (§8д.17, R-70: the
-## house's rooms but the boss's arena, by holo/chance) - the hologram to come,
-## its wall's run kept free now (hologram_spot()); 1-2 paper ones, torn or
-## faded; in the ventilation (the net of ducts, the chamber: R-58) no lit
-## poster, a scrap of paper at most. On the wall's mounts (layout.mounts), clear
-## of the room's boards and the wall kits left there (the eye, the cables), over
-## what stands under the mount; a north wall first (a side wall the camera sees
-## edge on), a lit one as near the room's middle as it goes. The camera
-## (R-64: RoomMounts' eyes) sees each one's lower corners - the mounts are seen
-## at a sign's height, a poster comes lower.
+## house's rooms but the boss's arena, by holo/chance; the author, 5 December:
+## «ок делай») - in the hologram's room no lit poster (hologram_spot()); 1-2
+## paper ones, torn or faded; in the ventilation (the net of ducts, the
+## chamber: R-58) no lit poster, a scrap of paper at most. On the wall's mounts
+## (layout.mounts), clear of the room's boards and the wall kits left there (the
+## eye, the cables), over what stands under the mount; a north wall first (a
+## side wall the camera sees edge on), a lit one as near the room's middle as
+## it goes. The camera (R-64: RoomMounts' eyes) sees each one's lower corners -
+## the mounts are seen at a sign's height, a poster comes lower.
 class_name PosterLook
 extends RefCounted
 
@@ -27,9 +27,9 @@ const PAPER_MIDDLE := 1.55
 const PAPER_CLEAR := 0.3
 ## The wall kits that stay there (no mount cuts them out, their neon gone).
 const WALL_KITS: Array[String] = ["upravdom_eye", "wall_cables"]
-## The ad hologram (R-72) is not made yet: till it is, its rooms get a lit
-## poster too (the lead), its place by holo/chance back when it comes.
-const HOLOGRAM_AD := false
+## The ad hologram (R-72) stands in its rooms (the author, 5 December: «ок
+## делай»); false: a lit poster in its place, as before it was made.
+const HOLOGRAM_AD := true
 ## Where on a mount a poster is tried, at most, before the next mount.
 const TRIES := 6
 
@@ -48,25 +48,20 @@ static func dress(layout: RoomLayout, look: Node3D, seed: int, boards: Array[Led
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var placed: Array[Node3D] = []
-	var mounts: Array[Dictionary] = []
-	for mount in layout.mounts:
-		# A cold tube's place is the neon's, not a poster's.
-		if int(mount.get("yields", -1)) < 0:
-			mounts.append(mount.duplicate())
-	for board in boards:
-		_take(mounts, Vector2(board.position.x, board.position.z - LedBoard.WALL_OUT), Vector2(0.0, 1.0), board.length + 0.4)
-	for item in layout.decor:
-		if String(item.get("kind", "")) == "kit" and WALL_KITS.has(String(item.get("kit", ""))):
-			var at: Vector2 = item["at"]
-			var inward := layout.inward_normal(at)
-			if inward != Vector2.ZERO:
-				_take(mounts, at, inward, RoomMounts._width_of(String(item["kit"])) + 0.3)
+	var mounts := _free_mounts(layout, boards)
 	var vent := layout.themes.has(&"vent")
 	var eyes := RoomMounts._Eyes.new(layout)
-	var holo := hologram_spot(layout) if HOLOGRAM_AD else {}
+	var holo := hologram_spot(layout, boards) if HOLOGRAM_AD else {}
 	if not holo.is_empty():
 		var mount: Dictionary = holo["mount"]
 		_take(mounts, holo["wall"], mount["inward"], Hologram.WALL_RUN)
+		var hologram := Hologram.new()
+		hologram.seed = rng.randi()
+		var at: Vector2 = holo["at"]
+		# Built facing +Z, the camera, wherever its wall (R-70).
+		hologram.position = Vector3(at.x, 0.0, at.y)
+		look.add_child(hologram)
+		placed.append(hologram)
 	elif not vent:
 		var lit := _lit(mounts, rng, eyes)
 		if lit != null:
@@ -84,10 +79,13 @@ static func dress(layout: RoomLayout, look: Node3D, seed: int, boards: Array[Led
 
 
 ## R-77: where the room's ad hologram stands, when the room is the hologram's
-## (§8д.17, R-70: a room of the house's rule, not the boss's arena, holo/chance
-## by its own seed, a place for it on a mount not a cold tube's): Hologram.spots_on's
-## {at, wall} and its "mount"; {} for a poster's room. The same every call.
-static func hologram_spot(layout: RoomLayout) -> Dictionary:
+## (§8д.17, R-70: a room of the house's rule - the flats, the stairs, a rest -
+## not the boss's arena, holo/chance by its own seed, a place for it on a mount
+## not a cold tube's, its wall's run clear of `boards` (the room's,
+## LedBoard.dress), the eye and the cables as a poster is): Hologram.spots_on's
+## {at, wall} and its "mount" (the free piece of it); {} for a poster's room. The
+## same every call.
+static func hologram_spot(layout: RoomLayout, boards: Array[LedBoard] = []) -> Dictionary:
 	if NeonKits.rule_of(layout) != NeonKits.RULE_HOUSE or layout.id == RoomTemplates.TIER_BOSS:
 		return {}
 	var rng := RandomNumberGenerator.new()
@@ -97,15 +95,31 @@ static func hologram_spot(layout: RoomLayout) -> Dictionary:
 	var holes := PlaceLook.floor_holes(layout)
 	var doors := PlaceLook.doorways(layout)
 	var spots: Array[Dictionary] = []
-	for mount in layout.mounts:
-		if int(mount.get("yields", -1)) >= 0:
-			continue
+	for mount in _free_mounts(layout, boards):
 		for spot: Dictionary in Hologram.spots_on(layout, mount, holes, doors):
 			spot["mount"] = mount
 			spots.append(spot)
 	if spots.is_empty():
 		return {}
 	return spots[rng.randi_range(0, spots.size() - 1)]
+
+
+## `layout`'s mounts a poster or the hologram may take: not a cold tube's (the
+## neon's place), the runs of `boards` and of the wall kits left there taken out.
+static func _free_mounts(layout: RoomLayout, boards: Array[LedBoard]) -> Array[Dictionary]:
+	var mounts: Array[Dictionary] = []
+	for mount in layout.mounts:
+		if int(mount.get("yields", -1)) < 0:
+			mounts.append(mount.duplicate())
+	for board in boards:
+		_take(mounts, Vector2(board.position.x, board.position.z - LedBoard.WALL_OUT), Vector2(0.0, 1.0), board.length + 0.4)
+	for item in layout.decor:
+		if String(item.get("kind", "")) == "kit" and WALL_KITS.has(String(item.get("kit", ""))):
+			var at: Vector2 = item["at"]
+			var inward := layout.inward_normal(at)
+			if inward != Vector2.ZERO:
+				_take(mounts, at, inward, RoomMounts._width_of(String(item["kit"])) + 0.3)
+	return mounts
 
 
 static func _lit(mounts: Array[Dictionary], rng: RandomNumberGenerator, eyes: RoomMounts._Eyes) -> LightPoster:

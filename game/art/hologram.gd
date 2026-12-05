@@ -112,15 +112,28 @@ const ALPHA := 0.5
 const WALL_RUN := 1.2
 const SLOGAN_FLOOR := Vector2(3.0, 1.2)
 const ENTRY_CLEAR := 1.0
+## No slogan before a door (R-70): the floor this deep into the room before its
+## doorway, and this round the doorway.
+const DOOR_FRONT := 1.0
+const DOORWAY_CLEAR := 0.2
 ## Its slogans no wider than the floor under it.
 const WIDTH := SLOGAN_FLOOR.x
 ## The head turning to the hero (40+): at most this far either way.
 const HEAD_TURN_MAX_DEG := 75.0
 const HEAD_TURN_SEC := 0.35
 ## Its colour (R-72): amber, its rim and beam a lighter amber - far from the hero's
-## turquoise and the enemies' red.
+## turquoise and the enemies' red, and under the allies' ochre (§8и.6: test_qa_colors'
+## gold from hue 0.1 at saturation 0.6).
 const TINT := Color(1.0, 0.62, 0.18)
-const GLOW := Color(1.0, 0.76, 0.4)
+const GLOW := Color(1.0, 0.75, 0.4)
+## Its lens lit, hot and paler.
+const LENS := Color(1.3, 1.05, 0.72)
+## The projector's picture (a model of the props'): its brass and its lamps, the
+## allies' ochre on it, turned the ad's amber (this hue) - PROJECTOR_PIXELS wide,
+## made once.
+const PROJECTOR_AMBER_HUE := 0.08
+const PROJECTOR_PIXELS := 256
+static var _projector_picture: Dictionary[Texture2D, Texture2D] = {}
 
 const HOLO_CODE := """
 shader_type spatial;
@@ -130,7 +143,7 @@ uniform vec4 glow_tint : source_color = vec4(0.7, 0.84, 1.0, 1.0);
 uniform vec4 glitch_tint : source_color = vec4(0.66, 0.36, 1.0, 1.0);
 uniform float alpha = 0.5;
 uniform float layer = 1.0;
-uniform float glitch = 0.0;
+uniform float torn = 0.0;
 uniform float violet = 0.0;
 uniform float seed = 0.0;
 varying vec3 world;
@@ -139,7 +152,7 @@ void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	// Torn on a glitch: horizontal bands, each shifted aside.
 	float band = floor(world.y * 5.0);
-	float shift = (hash(band * 12.9898 + floor(TIME * 20.0) * 3.7 + seed) - 0.5) * 0.4 * glitch;
+	float shift = (hash(band * 12.9898 + floor(TIME * 20.0) * 3.7 + seed) - 0.5) * 0.4 * torn;
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(shift, 0.0, 0.0, 0.0)).xyz;
 }
 void fragment() {
@@ -152,10 +165,10 @@ void fragment() {
 	// His rim glowing, his middle clearer.
 	float rim = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.0);
 	vec3 colour = mix(mix(tint.rgb, glow_tint.rgb, rim), glitch_tint.rgb, violet);
-	ALBEDO = colour * (1.0 + rim * 1.6 + line * 1.2 + glitch * 0.6) * flicker;
-	float torn = glitch * step(0.7, hash(floor(world.y * 5.0) * 7.31 + floor(TIME * 20.0)));
+	ALBEDO = colour * (1.0 + rim * 1.6 + line * 1.2 + torn * 0.6) * flicker;
+	float gaps = torn * step(0.7, hash(floor(world.y * 5.0) * 7.31 + floor(TIME * 20.0)));
 	float a = alpha * (0.6 * band * fine + 0.9 * rim + 0.5 * line);
-	ALPHA = clamp(a * layer * flicker * (1.0 - 0.85 * torn), 0.0, 0.9);
+	ALPHA = clamp(a * layer * flicker * (1.0 - 0.85 * gaps), 0.0, 0.9);
 }
 """
 
@@ -166,7 +179,7 @@ uniform vec4 tint : source_color = vec4(0.7, 0.84, 1.0, 1.0);
 uniform vec4 glitch_tint : source_color = vec4(0.66, 0.36, 1.0, 1.0);
 uniform float strength = 0.5;
 uniform float height = 3.0;
-uniform float glitch = 0.0;
+uniform float torn = 0.0;
 uniform float violet = 0.0;
 varying float up;
 varying float wy;
@@ -183,7 +196,7 @@ void fragment() {
 	float stripes = 0.65 + 0.35 * smoothstep(0.3, 0.45, phase) * (1.0 - smoothstep(0.55, 0.7, phase));
 	float flicker = 0.85 + 0.15 * hash(floor(TIME * 13.0));
 	vec3 colour = mix(tint.rgb, glitch_tint.rgb, violet);
-	ALBEDO = colour * strength * fade * edge * stripes * flicker * (1.0 - 0.6 * glitch);
+	ALBEDO = colour * strength * fade * edge * stripes * flicker * (1.0 - 0.6 * torn);
 }
 """
 
@@ -275,8 +288,29 @@ static func slogan_floor(at: Vector2) -> Rect2:
 	return Rect2(at - SLOGAN_FLOOR * 0.5, SLOGAN_FLOOR)
 
 
-## R-70: inside the room, on no assembly's spot (an obstacle), no doorway, hole
-## or the shaft, no way in within ENTRY_CLEAR.
+## A doorway `box` of `layout` (PlaceLook.doorways) on the floor, DOORWAY_CLEAR
+## round it, and the floor before it DOOR_FRONT into the room from its wall
+## (R-70: no slogan before a door).
+static func door_front(layout: RoomLayout, box: AABB) -> Rect2:
+	var rect := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
+	var room := layout.bounds()
+	var centre := rect.get_center()
+	var to_wall: Array[float] = [absf(centre.y - room.position.y), absf(centre.y - room.end.y), absf(centre.x - room.position.x), absf(centre.x - room.end.x)]
+	var front: Rect2
+	match to_wall.find(to_wall.min()):
+		0:
+			front = Rect2(rect.position.x, room.position.y, rect.size.x, DOOR_FRONT)
+		1:
+			front = Rect2(rect.position.x, room.end.y - DOOR_FRONT, rect.size.x, DOOR_FRONT)
+		2:
+			front = Rect2(room.position.x, rect.position.y, DOOR_FRONT, rect.size.y)
+		_:
+			front = Rect2(room.end.x - DOOR_FRONT, rect.position.y, DOOR_FRONT, rect.size.y)
+	return rect.merge(front).grow(DOORWAY_CLEAR)
+
+
+## R-70: inside the room, on no assembly's spot (an obstacle), no doorway or the
+## floor before it, hole or the shaft, no way in within ENTRY_CLEAR.
 static func floor_free(layout: RoomLayout, floor: Rect2, holes: Array[Rect2], doors: Array[AABB]) -> bool:
 	if not layout.bounds().encloses(floor):
 		return false
@@ -287,7 +321,7 @@ static func floor_free(layout: RoomLayout, floor: Rect2, holes: Array[Rect2], do
 		if rect.intersects(floor):
 			return false
 	for box in doors:
-		if Rect2(box.position.x, box.position.z, box.size.x, box.size.z).grow(0.2).intersects(floor):
+		if door_front(layout, box).intersects(floor):
 			return false
 	for entry in layout.entry_points:
 		if floor.grow(ENTRY_CLEAR).has_point(entry):
@@ -323,6 +357,7 @@ func _build_projector() -> void:
 		projector = scene.instantiate() as Node3D
 		projector.scale = Vector3.ONE * (PROJECTOR_HEIGHT / 0.7)
 		projector.position = Vector3(0.0, PROJECTOR_HEIGHT * 0.5, 0.0)
+		_amber_projector(projector)
 	else:
 		var box := MeshInstance3D.new()
 		var mesh := CylinderMesh.new()
@@ -344,11 +379,53 @@ func _build_projector() -> void:
 	lens.mesh = disc
 	var lit := StandardMaterial3D.new()
 	lit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	lit.albedo_color = GLOW * 1.3
+	lit.albedo_color = LENS
 	lens.material_override = lit
 	lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	lens.position = Vector3(0.0, PROJECTOR_HEIGHT + 0.01, 0.0)
 	add_child(lens)
+
+
+## The projector's pictures turned amber (amber_picture()), its own materials left
+## as they are.
+static func _amber_projector(projector: Node3D) -> void:
+	for mesh: MeshInstance3D in projector.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh == null:
+			continue
+		for surface in mesh.mesh.get_surface_count():
+			var base := mesh.get_active_material(surface) as StandardMaterial3D
+			if base == null or base.albedo_texture == null:
+				continue
+			var picture := amber_picture(base.albedo_texture)
+			if picture == null:
+				continue
+			var made := base.duplicate() as StandardMaterial3D
+			made.albedo_texture = picture
+			mesh.set_surface_override_material(surface, made)
+
+
+## `source` PROJECTOR_PIXELS wide, its ochre and yellow (hue 0.085-0.18, as
+## saturated as a lamp) turned PROJECTOR_AMBER_HUE - the ad's amber, not the
+## allies' (§8и.6). Made once a picture; null when it cannot be read.
+static func amber_picture(source: Texture2D) -> Texture2D:
+	if _projector_picture.has(source):
+		return _projector_picture[source]
+	var image := source.get_image()
+	if image == null:
+		return null
+	if image.is_compressed():
+		image.decompress()
+	image.convert(Image.FORMAT_RGB8)
+	image.resize(PROJECTOR_PIXELS, roundi(float(PROJECTOR_PIXELS) * image.get_height() / image.get_width()), Image.INTERPOLATE_BILINEAR)
+	for y in image.get_height():
+		for x in image.get_width():
+			var c := image.get_pixel(x, y)
+			if c.h >= 0.085 and c.h <= 0.18 and c.s >= 0.4:
+				image.set_pixel(x, y, Color.from_hsv(PROJECTOR_AMBER_HUE, c.s, c.v))
+	image.generate_mipmaps()
+	var made := ImageTexture.create_from_image(image)
+	_projector_picture[source] = made
+	return made
 
 
 func _hologram_material(layer: float) -> ShaderMaterial:
@@ -723,7 +800,7 @@ func _tick_glitch(delta: float, level: int) -> void:
 	var violet := on and level >= 2
 	var torn := on or is_rippling()
 	for made in materials:
-		made.set_shader_parameter(&"glitch", 1.0 if torn else 0.0)
+		made.set_shader_parameter(&"torn", 1.0 if torn else 0.0)
 		made.set_shader_parameter(&"violet", 1.0 if violet else 0.0)
 	_slogan_colour = Palette.GLITCH if violet else TINT
 
