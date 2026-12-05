@@ -16,6 +16,7 @@ func cleanup() -> void:
 	Tuning.set_value(&"meta/perks", MetaPerks.TUNING[&"meta/perks"])
 	Tuning.set_value(&"meta/enabled", MetaPerks.TUNING[&"meta/enabled"])
 	Tuning.set_value(&"meta/health/price_1", float(MetaPerks.PRICES[&"health"][0]))
+	Tuning.set_value(&"meta/price_scale", MetaPerks.TUNING[&"meta/price_scale"])
 
 
 ## §8л.7 (TestCase.pin): each test its own empty meta file.
@@ -91,20 +92,79 @@ func test_the_rows_of_the_three() -> bool:
 	MetaStore.add_scrap(50)
 	var doctor := MetaPerks.rows(MetaPerks.DOCTOR)
 	var ids: Array = doctor.map(func(row: Dictionary) -> StringName: return row["id"])
-	check_eq(ids, [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit", &"second_wind"], "the doctor's rows in order")
+	check_eq(ids, [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit", &"feed", &"second_wind"], "§8м.1 the doctor's rows: at once, tier 2, tier 3")
 	var health: Dictionary = doctor[0]
 	check_eq(health["title"], "Здоровье", "its title")
 	check_eq(health["line"], "+10 к максимуму здоровья", "the next step's line")
 	check_eq([health["bought"], health["steps"], health["price"], health["state"]], [0, 5, 40, MetaPerks.BUY], "0 of 5, 40, buy")
 	check_eq((doctor[1] as Dictionary)["state"], MetaPerks.SHORT, "«Отдых» 60 of 50: short")
 	check_eq([(doctor[4] as Dictionary)["state"], (doctor[4] as Dictionary)["tier"]], [MetaPerks.LOCKED, 2], "«Сброс»: locked, tier 2")
-	check_eq((doctor[7] as Dictionary)["tier"], 3, "«Вторая попытка»: tier 3")
+	check_eq((doctor[8] as Dictionary)["tier"], 3, "«Вторая попытка»: tier 3")
 	var engineer := MetaPerks.rows(MetaPerks.ENGINEER)
-	check_eq(engineer.size(), 11, "the engineer's eleven")
+	check_eq(engineer.map(func(row: Dictionary) -> StringName: return row["id"]), [
+		&"fists", &"drive", &"cock", &"mod_arson", &"reorder", &"long_dash", &"armor", &"servo", &"pneumo",
+		&"mod_casing", &"ratchet", &"mod_chain", &"dash_charge", &"series", &"trail",
+		&"start_pick", &"second_module"], "§8м.1 the engineer's seventeen: at once, tier 2, tiers 3-4")
 	check_eq((engineer[2] as Dictionary)["line"], "перезарядка барабана −0,6 с", "«Взвод» 1: −0,6 с")
 	var teacher := MetaPerks.rows(MetaPerks.TEACHER)
 	check_eq([(teacher[0] as Dictionary)["id"], (teacher[0] as Dictionary)["steps"]], [&"notebook", 5], "the notebook: five pages in all")
 	check_eq(MetaPerks.TALK_LINE[MetaPerks.TEACHER], "тетрадь", "the teacher's talk: «тетрадь»")
+	return true
+
+
+## §8м: the seven new rows - whose, their steps and prices, when sold, the
+## first step's line.
+func test_the_seven_rows_of_8m() -> bool:
+	MetaStore.add_scrap(5000)
+	var want := {
+		&"armor": [MetaPerks.ENGINEER, [100, 140, 270, 540], 1, "броня +15: серая полоска над здоровьем"],
+		&"servo": [MetaPerks.ENGINEER, [90, 130, 300], 1, "скорость атаки +6 %"],
+		&"pneumo": [MetaPerks.ENGINEER, [110, 160], 1, "незаряженный сильный удар: пауза −0,2 с, урон +15 %"],
+		&"reorder": [MetaPerks.ENGINEER, [140], 1, "на отдыхе переставить каморы барабана"],
+		&"series": [MetaPerks.ENGINEER, [240], 2, "третий удар серии — дугой 180°"],
+		&"trail": [MetaPerks.ENGINEER, [310], 2, "рывок оставляет шлейф: враги в нём замедлены на 1,5 с"],
+		&"feed": [MetaPerks.DOCTOR, [150, 230], 2, "каждый 15-й враг за забег — +3 здоровья"],
+	}
+	for id: StringName in want:
+		var spec: Array = want[id]
+		var prices: Array = spec[1]
+		var found := MetaPerks.rows(spec[0]).filter(func(row: Dictionary) -> bool: return row["id"] == id)
+		check_eq(found.size(), 1, "«%s» a row of the %s" % [id, spec[0]])
+		if found.is_empty():
+			continue
+		var row: Dictionary = found[0]
+		check_eq([row["steps"], row["price"]], [prices.size(), prices[0]], "«%s» its steps and first price" % id)
+		check_eq(row["state"], MetaPerks.BUY if spec[2] == 1 else MetaPerks.LOCKED, "«%s» sold from tier %d" % [id, spec[2]])
+		check_eq(row["line"], spec[3], "«%s» its line" % id)
+		for step in prices.size():
+			check_eq(MetaPerks.price_of(id, step + 1), int(prices[step]), "«%s» step %d's price" % [id, step + 1])
+	check_eq(MetaPerks.line(&"armor", 2), "броня +10: серая полоска над здоровьем", "«Броня» 2: +10")
+	MetaPerks.open_tier(2)
+	for id: StringName in [&"series", &"trail", &"feed"]:
+		check_eq(MetaPerks.state(id), MetaPerks.BUY, "«%s» sold at tier 2" % id)
+	return true
+
+
+## §8м.6: every price × meta/price_scale, rounded; the reset gives back what was
+## paid, whatever the scale is then.
+func test_the_price_scale() -> bool:
+	Tuning.set_value(&"meta/price_scale", 0.9)
+	check_eq(MetaPerks.price_of(&"health", 1), 36, "«Здоровье» 1: 40 × 0.9")
+	check_eq(MetaPerks.price_of(&"armor", 1), 90, "«Броня» 1: 100 × 0.9")
+	check_eq(MetaPerks.price_of(&"servo", 1), 81, "«Сервопривод» 1: 90 × 0.9")
+	check_eq(MetaPerks.price_of(&"health", 3), 99, "«Здоровье» 3: 110 × 0.9")
+	check_eq(MetaPerks.price_of(&"rest", 1), 54, "«Отдых» 1: 60 × 0.9")
+	Tuning.set_value(&"meta/price_scale", 1.1)
+	check_eq(MetaPerks.price_of(&"rest", 2), 99, "«Отдых» 2: 90 × 1.1 rounded")
+	Tuning.set_value(&"meta/price_scale", 0.9)
+	MetaStore.add_scrap(100)
+	check_eq((MetaPerks.rows(MetaPerks.DOCTOR)[0] as Dictionary)["price"], 36, "the row shows the scaled price")
+	check(MetaPerks.buy(&"health"), "«Здоровье» 1 bought")
+	check_eq(MetaStore.scrap(), 64, "for 36")
+	Tuning.set_value(&"meta/price_scale", 1.0)
+	check_eq(MetaPerks.spent(), 36, "the reset would give back the 36 paid")
+	check_eq(MetaPerks.reset(), 36, "and does")
+	check_eq(MetaStore.scrap(), 100, "all the scrap back")
 	return true
 
 

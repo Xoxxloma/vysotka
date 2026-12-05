@@ -11,7 +11,10 @@
 ## only); `meta/enabled` 0 a run as if nothing were bought.
 ## The screens of the three (game-developer2's) read rows(who) and call buy(id),
 ## reset(); Events.meta_changed after every change.
-## §8л-data §8л-effects §8л-pool
+## Rules §8м (task 18, D-055) add seven rows on the same scale - the engineer's
+## «Броня», «Сервопривод», «Пневмоудар», «Перестановка», «Серия», «Шлейф», the
+## doctor's «Подпитка» - and `meta/price_scale` over every price.
+## §8л-data §8л-effects §8л-pool §8м-data
 class_name MetaPerks
 extends RefCounted
 
@@ -39,10 +42,11 @@ const TALK_LINE: Dictionary[StringName, String] = {
 	TEACHER: "тетрадь",
 }
 
-## The rows of each, in the order of the tables of §8л.
+## The rows of each (§8м.1): by when they are sold - at once, tier 2, tiers
+## 3-4 - and within that in the order of the task's tables.
 const ROWS: Dictionary[StringName, Array] = {
-	DOCTOR: [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit", &"second_wind"],
-	ENGINEER: [&"fists", &"drive", &"cock", &"mod_arson", &"long_dash", &"mod_casing", &"ratchet", &"mod_chain", &"dash_charge", &"start_pick", &"second_module"],
+	DOCTOR: [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit", &"feed", &"second_wind"],
+	ENGINEER: [&"fists", &"drive", &"cock", &"mod_arson", &"reorder", &"long_dash", &"armor", &"servo", &"pneumo", &"mod_casing", &"ratchet", &"mod_chain", &"dash_charge", &"series", &"trail", &"start_pick", &"second_module"],
 	TEACHER: [&"notebook", &"scouting", &"reroll", &"head_start", &"tier_map", &"choice_four"],
 }
 ## id -> [title, kind, tier it opens on, steps sold now, steps in all, made in
@@ -57,6 +61,7 @@ const DEFS: Dictionary[StringName, Array] = {
 	&"threshold": ["Порог", POWER, 2, 2, 2, true],
 	&"profit": ["Навар", OPTION, 2, 2, 2, true],
 	&"second_wind": ["Вторая попытка", POWER, 3, 2, 2, false],
+	&"feed": ["Подпитка", POWER, 2, 2, 2, true],
 	&"fists": ["Кулаки", POWER, 1, 3, 3, true],
 	&"drive": ["Привод", POWER, 1, 3, 3, true],
 	&"cock": ["Взвод", POWER, 1, 3, 3, true],
@@ -68,6 +73,12 @@ const DEFS: Dictionary[StringName, Array] = {
 	&"dash_charge": ["Второй заряд рывка", POWER, 2, 1, 1, true],
 	&"start_pick": ["Стартовый выбор", OPTION, 3, 1, 1, false],
 	&"second_module": ["Второй модуль на старте", POWER, 4, 1, 1, false],
+	&"armor": ["Броня", POWER, 1, 4, 4, true],
+	&"servo": ["Сервопривод", POWER, 1, 3, 3, true],
+	&"pneumo": ["Пневмоудар", POWER, 1, 2, 2, true],
+	&"reorder": ["Перестановка", OPTION, 1, 1, 1, true],
+	&"series": ["Серия", POWER, 2, 1, 1, true],
+	&"trail": ["Шлейф", POWER, 2, 1, 1, true],
 	&"notebook": ["Тетрадь", OPTION, 1, 2, 5, true],
 	&"scouting": ["Разведка путей", OPTION, 1, 1, 1, true],
 	&"reroll": ["Переброс", POWER, 2, 2, 2, true],
@@ -85,6 +96,7 @@ const PRICES: Dictionary[StringName, Array] = {
 	&"threshold": [170, 410],
 	&"profit": [200, 510],
 	&"second_wind": [410, 1020],
+	&"feed": [150, 230],
 	&"fists": [60, 95, 220],
 	&"drive": [50, 75, 160],
 	&"cock": [70, 110, 250],
@@ -96,6 +108,12 @@ const PRICES: Dictionary[StringName, Array] = {
 	&"dash_charge": [610],
 	&"start_pick": [820],
 	&"second_module": [2040],
+	&"armor": [100, 140, 270, 540],
+	&"servo": [90, 130, 300],
+	&"pneumo": [110, 160],
+	&"reorder": [140],
+	&"series": [240],
+	&"trail": [310],
 	&"notebook": [40, 60, 130, 290, 640],
 	&"scouting": [170],
 	&"reroll": [270, 680],
@@ -128,6 +146,31 @@ const TUNING: Dictionary[StringName, float] = {
 	&"meta/long_dash/length": 0.15,
 	&"meta/ratchet/cut": 0.15,
 	&"meta/dash_charge/charges": 1.0,
+	# §8м: «Броня» the bar's points a step (+15, then +10: 45 on four).
+	&"meta/armor/points_1": 15.0,
+	&"meta/armor/points_2": 10.0,
+	&"meta/armor/points_3": 10.0,
+	&"meta/armor/points_4": 10.0,
+	# «Сервопривод» the fists' speed a step (their interval and the finisher's
+	# recovery ÷ 1 + it, as «Рефлекс Палова»).
+	&"meta/servo/speed": 0.06,
+	# «Пневмоудар» the uncharged strong strike's pause off, s, and damage on a step.
+	&"meta/pneumo/pause": 0.2,
+	&"meta/pneumo/damage": 0.15,
+	# «Серия» the third punch's arc, degrees.
+	&"meta/series/arc": 180.0,
+	# «Шлейф» (game-developer2's): the slow's seconds and scale, the seconds after
+	# it an enemy takes no new strip (f8c3991), the strip's life, s, and width, m.
+	&"meta/trail/sec": 1.5,
+	&"meta/trail/slow": 0.5,
+	&"meta/trail/immune": 2.0,
+	&"meta/trail/life": 1.0,
+	&"meta/trail/width": 1.2,
+	# «Подпитка» every this many enemies down a run, the health a step.
+	&"meta/feed/kills": 15.0,
+	&"meta/feed/heal": 3.0,
+	# §8м.6: every step's price × this, rounded.
+	&"meta/price_scale": 1.0,
 }
 ## The active augmentations in the choice from the start of the game (§8л.10);
 ## the other three come in as the engineer sells them.
@@ -214,12 +257,14 @@ static func title(id: StringName) -> String:
 	return DEFS[id][0] if DEFS.has(id) else String(id)
 
 
-## The price of step `step` (1..) of `id`: its knob meta/<id>/price_<step>.
+## The price of step `step` (1..) of `id`: its knob meta/<id>/price_<step> ×
+## `meta/price_scale` (§8м.6), rounded. The reset gives back what was paid.
 static func price_of(id: StringName, step: int) -> int:
 	var prices: Array = PRICES.get(id, [])
 	if step < 1 or step > prices.size():
 		return 0
-	return maxi(roundi(Tuning.f(StringName("meta/%s/price_%d" % [id, step]), float(prices[step - 1]))), 0)
+	var price := Tuning.f(StringName("meta/%s/price_%d" % [id, step]), float(prices[step - 1]))
+	return maxi(roundi(price * maxf(tuned(&"meta/price_scale"), 0.0)), 0)
 
 
 ## The state of `id` for the screen now (§8л.5): BUY, SHORT, DONE, LOCKED, SOON.
@@ -335,6 +380,8 @@ static func line(id: StringName, step: int) -> String:
 			return "лом за психоз ×%s и ×%s" % [_decimal(1.5 + more), _decimal(2.0 + more)]
 		&"second_wind":
 			return "раз за забег при 0 здоровья встать с %d %%" % (30 if at == 1 else 50)
+		&"feed":
+			return "каждый %d-й враг за забег — +%d здоровья" % [roundi(tuned(&"meta/feed/kills")), roundi(tuned(&"meta/feed/heal"))]
 		&"fists":
 			return "урон кулаков +%d %%" % roundi(tuned(StringName("meta/fists/damage_%d" % at)) * 100.0)
 		&"drive":
@@ -353,6 +400,18 @@ static func line(id: StringName, step: int) -> String:
 			return "перед забегом выбрать стартовый модуль из открытых"
 		&"second_module":
 			return "забег начинается со вторым случайным модулем"
+		&"armor":
+			return "броня +%d: серая полоска над здоровьем" % roundi(tuned(StringName("meta/armor/points_%d" % at)))
+		&"servo":
+			return "скорость атаки +%d %%" % roundi(tuned(&"meta/servo/speed") * 100.0)
+		&"pneumo":
+			return "незаряженный сильный удар: пауза −%s с, урон +%d %%" % [_decimal(tuned(&"meta/pneumo/pause")), roundi(tuned(&"meta/pneumo/damage") * 100.0)]
+		&"reorder":
+			return "на отдыхе переставить каморы барабана"
+		&"series":
+			return "третий удар серии — дугой %d°" % roundi(tuned(&"meta/series/arc"))
+		&"trail":
+			return "рывок оставляет шлейф: враги в нём замедлены на %s с" % _decimal(tuned(&"meta/trail/sec"))
 		&"notebook":
 			return "страница заданий %d — три задания" % at
 		&"scouting":
