@@ -13,7 +13,8 @@
 ##   corner-wise; §8к.10 (the author's «да», 5 December) the doctor's former
 ##   ambulance - its back welded shut with a hatch in the north-west corner, its
 ##   cables out of the hatch to the rest of the shelter, its nose with the open
-##   hood to the middle and the camera, the batteries under it seen from above;
+##   battery bay to the middle and the camera, the batteries in it seen from
+##   above (§8к.11, the author: the bay without its hood lid, no lid over it);
 ##   the car's seat and the drip before it brought out to the middle, the
 ##   medical monitor and the rack of autoinjectors by them;
 ## - the teacher's corner, south-east: his desk with the screens of the plan

@@ -126,9 +126,10 @@ func test_the_bookcase_by_the_desk() -> bool:
 
 
 ## §8к.10 (the author's «да», 5 December): the half car the doctor's former
-## ambulance - its nose with the open hood and the batteries (the model's -X) to
-## the middle and the camera (south-east), its welded back with the hatch to the
-## north-west corner; its own picture, not lifted; the cables out of the hatch.
+## ambulance - its nose (the model's -X) with the open battery bay, no hood lid
+## over it (§8к.11), to the middle and the camera (south-east), its welded back
+## with the hatch to the north-west corner; its own picture, not lifted; the
+## cables out of the hatch.
 func test_the_ambulance_nose_to_the_middle() -> bool:
 	var made := Kit.make("basement_clinic", 0)
 	var van: KitItem = null
