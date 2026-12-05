@@ -25,7 +25,14 @@ param(
     # The folder under build\ the exe goes to. Another name than "windows" leaves
     # the author's build\windows alone (a running game locks its exe): the zip is
     # then build\vysotka-<Out>.zip and the commit is named in build\<Out>\commit.txt.
-    [string]$Out = "windows"
+    [string]$Out = "windows",
+    # The slice for people from outside (rules 8n.12, 8n.15b): the export gets the
+    # feature "slice" (OS.has_feature("slice"): "to be continued" after the first
+    # breakthrough, no host keys). Only with -Commit: the preset is changed in the
+    # commit's worktree, never in the shared folder. It stops if the strings table
+    # (game\text\strings.csv) still holds a [TODO] stub, unless -AllowTodo.
+    [switch]$Slice,
+    [switch]$AllowTodo
 )
 
 $ErrorActionPreference = "Stop"
@@ -77,6 +84,44 @@ function Invoke-Native([string]$exe, [string[]]$arguments) {
     return ,@($out | ForEach-Object { "$_" })
 }
 
+# The slice (-Slice): in the worktree $dir, refuses a strings table with [TODO]
+# stubs (unless -AllowTodo) and adds the feature "slice" to the Windows preset.
+# $true when done; else $false with the reason in $script:sliceFailure.
+$script:sliceFailure = ""
+function Set-SliceExport([string]$dir) {
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    $table = Join-Path $dir "game\text\strings.csv"
+    if (-not (Test-Path $table)) {
+        $script:sliceFailure = "the slice needs the strings table game\text\strings.csv (task 19), the commit has none"
+        return $false
+    }
+    $todo = @([IO.File]::ReadAllLines($table, $utf8) | Where-Object { $_ -match '\[TODO\]' })
+    if ($todo.Count -gt 0) {
+        $keys = ($todo | Select-Object -First 5 | ForEach-Object { ($_ -split ',', 2)[0] }) -join ', '
+        if (-not $AllowTodo) {
+            $script:sliceFailure = "the strings table has $($todo.Count) [TODO] stub(s) ($keys ...): the slice does not go to people with stubs; -AllowTodo builds it anyway"
+            return $false
+        }
+        Write-Host "[warn] slice with $($todo.Count) [TODO] stub(s) ($keys ...), -AllowTodo"
+    }
+    $presets = Join-Path $dir "game\export_presets.cfg"
+    $text = [IO.File]::ReadAllText($presets, $utf8)
+    $match = [regex]::Match($text, '(?m)^custom_features="([^"]*)"')
+    if (-not $match.Success) {
+        $script:sliceFailure = "no custom_features line in $presets"
+        return $false
+    }
+    $features = @($match.Groups[1].Value -split ',' | Where-Object { $_ -ne '' })
+    if ($features -notcontains 'slice') { $features += 'slice' }
+    $line = 'custom_features="' + ($features -join ',') + '"'
+    $text = $text.Substring(0, $match.Index) + $line + $text.Substring($match.Index + $match.Length)
+    [IO.File]::WriteAllText($presets, $text, $utf8)
+    Write-Host "[ ok ] slice: the export gets the feature 'slice' ($line)"
+    return $true
+}
+
+if ($Slice -and -not $Commit) { Fail "-Slice builds a commit only: add -Commit <hash> (the preset is changed in its worktree, not in the shared folder)" }
+
 # 0. A commit: built in a worktree of its own, see the top of the file.
 if ($Commit) {
     $resolved = Invoke-Native "git" @("-C", $root, "rev-parse", "--verify", "--quiet", "$Commit^{commit}")
@@ -104,6 +149,8 @@ if ($Commit) {
             $failure = "git lfs ls-files failed in the worktree"
         } elseif ($pointers.Count -gt 0) {
             $failure = "$($pointers.Count) Git LFS file(s) of $short are not here, only their pointers (run 'git lfs pull'): $($pointers[0])"
+        } elseif ($Slice -and -not (Set-SliceExport $work)) {
+            $failure = $script:sliceFailure
         } else {
             New-Item -ItemType Directory -Force (Split-Path -Parent $innerScript) | Out-Null
             Copy-Item $PSCommandPath $innerScript -Force
