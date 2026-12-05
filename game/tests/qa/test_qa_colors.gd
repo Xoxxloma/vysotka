@@ -418,6 +418,42 @@ func test_the_rooms_and_their_doors_wear_no_signal() -> bool:
 	return true
 
 
+## Rules 8д.15 (R-72) and the author's «да» on the ad in the rooms (5 December): the ad
+## hologram stands in a room of the house - its amber is no signal, every material of it
+## (the figure's, the slogan's, the beam's shader, the projector) read. holo/chance 1 so
+## the rooms have one; till PosterLook puts it there (HOLOGRAM_AD), PENDING.
+func test_the_ad_hologram_in_a_room_wears_no_signal() -> bool:
+	var map := (load("res://art/poster_look.gd") as GDScript).get_script_constant_map()
+	if not bool(map.get("HOLOGRAM_AD", true)):
+		pending("§8д.15 the ad hologram in a room - awaits PosterLook.HOLOGRAM_AD on (game-developer)")
+		return true
+	_wrong = PackedStringArray()
+	_unreadable = PackedStringArray()
+	await start_main(2704, {&"holo/chance": 1.0})
+	no_hit_stop()
+	await stage()
+	var seen := 0
+	for id: StringName in [&"kitchen_v2", RoomTemplates.TIER_REST, &"gallery_v2", &"corridor_t"]:
+		for dress_seed in 3:
+			var layout := RoomTemplates.make(id, false, null, dress_seed)
+			layout.dress_seed = hash([2704, dress_seed, id])
+			arena.build(layout)
+			await physics_frames(2)
+			var holograms := arena.find_children("*", "", true, false).filter(func(node: Node) -> bool: return not node.is_queued_for_deletion() and node.get_script() != null and (node.get_script() as Script).resource_path == "res://art/hologram.gd")
+			if holograms.is_empty():
+				continue
+			seen += 1
+			# Its presenter and, a round later, its glasses.
+			_scan("%s (seed %d) with its ad hologram" % [id, dress_seed])
+			await game_seconds(6.5)
+			_scan("%s (seed %d) with its ad hologram, 6.5 s on" % [id, dress_seed])
+			break
+	check(seen >= 3, "control: rooms with the ad hologram scanned: %d" % seen)
+	_report()
+	await finish()
+	return true
+
+
 ## Rules 8z.2 (task 15, D-051): the basement - warm from the clinic, green at the
 ## teacher's desk, the rest a cold dusk; no red at all; the hero's teal his own. Scanned
 ## as the run opens in it (run/basement 1). Until the code holds `run/basement`, PENDING.

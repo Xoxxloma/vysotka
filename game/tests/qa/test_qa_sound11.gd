@@ -549,8 +549,12 @@ func test_the_buses_psychosis_and_the_synth_off() -> bool:
 	var parent_of := {}
 	for i in AudioServer.bus_count:
 		parent_of[AudioServer.get_bus_name(i)] = AudioServer.get_bus_send(i)
-	for row: Array in [[&"Music", &"Master"], [&"SFX", &"Master"], [&"Ambience", &"Master"], [&"Hero", &"SFX"], [&"Enemies", &"SFX"], [&"World", &"SFX"], [&"UI", &"SFX"]]:
-		check_eq(parent_of.get(row[0], &""), row[1], "§13.2 the bus %s goes to %s" % row)
+	# Rules 8н.4 (task 19, e0adc9d; game-developer2): the UI bus Master's child, not SFX's -
+	# the slider of the effects would mute the interface. With his settings' volume in the
+	# code (§13.2 changed).
+	var ui_parent := &"Master" if code_holds("func set_volume(") else &"SFX"
+	for row: Array in [[&"Music", &"Master"], [&"SFX", &"Master"], [&"Ambience", &"Master"], [&"Hero", &"SFX"], [&"Enemies", &"SFX"], [&"World", &"SFX"], [&"UI", ui_parent]]:
+		check_eq(parent_of.get(row[0], &""), row[1], "§13.2 (§8н.4) the bus %s goes to %s" % row)
 	var buses := global_script(&"AudioBuses")
 	for row: Array in [[30.0, [false, false, false]], [45.0, [true, false, false]], [75.0, [true, true, false]]]:
 		drum.call(&"set_psychosis_total", float(row[0]))

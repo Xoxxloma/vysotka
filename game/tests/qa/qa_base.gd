@@ -47,6 +47,11 @@ const BASEMENT_15 := "&\"run/basement\":"
 ## the pool of four; game-developer's marker. The acceptance of the one-run buys (it names
 ## their knobs) runs on 0, all as before 8л; so does a test with `legacy_perks` on.
 const PERKS_17 := "§8л-data"
+## Rules 8н.8-9 (task 19, D-056): a new game's first run opens in an empty basement and
+## the hall (story/intro 1); a death goes into the basement with a summary, no end screen
+## (run/end_screen 0). The acceptance written before runs on 0 and 1; pinned once the
+## code names each knob.
+const LEGACY_19: Dictionary[StringName, float] = {&"story/intro": 0.0, &"run/end_screen": 1.0}
 const ONE_RUN_BUYS: Array[StringName] = [&"meta/shop", &"meta/module_price", &"meta/hp_price", &"meta/purchases"]
 ## Every action a player can press in a fight (the host keys F1-F4 are out of scope).
 const FIGHT_ACTIONS: Array[StringName] = [
@@ -354,6 +359,13 @@ func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 	# has the knob (game-developer2's line), whatever code_defaults says.
 	if not knobs.has(&"run/basement") and code_holds(BASEMENT_15):
 		_legacy(&"run/basement", 0.0)
+	# Rules 8н.8-9 (task 19): in a clean user:// every test is a new game's first start -
+	# the empty basement, the hall, no end screen. The acceptance written before keeps the
+	# three there from the first start and its end screen; the tests of 8н name the knobs.
+	# Whatever code_defaults says, as the basement.
+	for key: StringName in LEGACY_19:
+		if not knobs.has(key) and code_holds("\"%s\"" % key):
+			_legacy(key, LEGACY_19[key])
 	# Rules 8b (task 8): `run/rewards` 1 by default - the rewards, the augments and the
 	# drum of 8b at the presets 3 and 4A. The acceptance written before runs on 0 (the
 	# rewards of 8a and the drum of 3a as they were); the tests of 8b name it.

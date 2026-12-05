@@ -1,7 +1,7 @@
 ## Acceptance, rules 8d.15-18 and 22 (task 13, D-048; R-67, R-68, R-70;
 ## game-developer's hologram): the warden's hologram of tier 1, built as the game
 ## builds it and left to live in a room. Its places in the rooms (R-70, holo/chance,
-## where it may be) are tested once the generator puts it there.
+## where it may be; the author's «да» on the ad in the rooms, 5 December): test_qa_poster13.
 ## 15-16 (R-68): the six slogans in two lines - 14 letters a line at most; their letters
 ##     0.35 m at least; (R-71, a93dea9, the lead keeping the rest of R-68) the slogan
 ##     standing in the figure's plane under it, over the projector, its face to the
