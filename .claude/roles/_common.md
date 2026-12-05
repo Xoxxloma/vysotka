@@ -14,7 +14,7 @@
 
 ## Проект
 
-- Папка `C:\Users\Konstantin\projects\cyber`, игра «Высотка», Godot 4.7.2, GDScript. Ветка `agent/task-6`.
+- Папка `C:\Users\Konstantin\projects\cyber`, игра «Высотка», Godot 4.7.2, GDScript. Ветка `experimental` (от `agent/task-6`, f1a2898).
 - При старте прочитай: `CLAUDE.md`, `PLAN.md` (состояние), `docs/GDD.md`, `docs/features/drum-brawl/design.md` (правила прототипа), `docs/ARCHITECTURE.md` (работа в общем дереве и контракты кода), `docs/art-bible.md` (стиль). Источник правды — эти документы, а не то, что ты помнишь о проекте: игра менялась.
 
 ## Как работаем
