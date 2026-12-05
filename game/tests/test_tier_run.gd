@@ -255,6 +255,8 @@ func test_the_boss_falling_wins_the_tier() -> bool:
 func test_a_run_can_start_at_the_boss() -> bool:
 	_build()
 	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 1.0)
+	# Rules §8л.4: the screen before the climb is `meta/perks` 0's.
+	Tuning.add_modifier(SOURCE, &"meta/perks", Tuning.Op.SET, 0.0)
 	Tuning.set_value(&"run/start_at_boss", 1.0)
 	for attempt in 2:
 		_rooms.clear()
