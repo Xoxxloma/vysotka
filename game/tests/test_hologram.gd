@@ -60,8 +60,8 @@ func test_the_ads_round() -> bool:
 	holo.level_override = 0
 	add_node(holo)
 	await frames(2)
-	check(Hologram.SLOGANS.all(func(text: String) -> bool: return text.split("\n").size() == 2), "§8д.15 two lines a slogan")
-	check(Hologram.SLOGANS[0].contains("ГОРИЗОНТ"), "R-72 the glasses «ГОРИЗОНТ»")
+	check(Hologram.slogans().all(func(text: String) -> bool: return text.split("\n").size() == 2), "§8д.15 two lines a slogan")
+	check(Hologram.slogans()[0].contains("ГОРИЗОНТ"), "R-72 the glasses «ГОРИЗОНТ»")
 	var face := holo.slogan.global_basis.z.normalized()
 	var lean := rad_to_deg(asin(face.y))
 	check(lean >= 30.0 and lean <= 35.0, "R-73 its slogan leaned back 30-35°: %.1f" % lean)

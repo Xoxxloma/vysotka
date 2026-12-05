@@ -212,6 +212,9 @@ var _paused_for_label: bool = false
 ## The dash's autotest running now (null: none), and the report of the last one.
 var _dash_check: DashCheck
 var _dash_check_report: Dictionary = {}
+## §8н.6: the last frame's start (µs) and the frame time shown (ms).
+var _last_frame_usec: int = 0
+var _frame_ms: float = 0.0
 
 
 func _ready() -> void:
@@ -240,7 +243,12 @@ func _input(event: InputEvent) -> void:
 func _process(_delta: float) -> void:
 	if not panel_open:
 		return
-	_status.text = "FPS %d   HP %s" % [Engine.get_frames_per_second(), _health_text()]
+	# Rules §8н.6 (task 19): the frames and a frame's time by the clock, smoothed.
+	var now := Time.get_ticks_usec()
+	if _last_frame_usec > 0:
+		_frame_ms = lerpf(_frame_ms, float(now - _last_frame_usec) / 1000.0, 0.1)
+	_last_frame_usec = now
+	_status.text = "FPS %d   кадр %.1f мс   HP %s" % [Engine.get_frames_per_second(), _frame_ms, _health_text()]
 	_session_line.text = RunOverlay.session_text()
 	# Give the keyboard back to the game as soon as the pointer leaves the panel.
 	if not is_pointer_over():

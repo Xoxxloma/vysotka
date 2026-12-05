@@ -88,11 +88,14 @@ const GLASSES_WIDTH := 1.5
 const GLASSES_UP := 0.62
 const GLASSES_SWING := 0.75
 const GLASSES_TURN := 1.2
-## Its slogans (§8д.15, R-72): two lines of 14 signs at most, the ad's.
-const SLOGANS: Array[String] = [
-	"НОВИНКА!\nГОРИЗОНТ-ВР", "ВИДЬТЕ\nЛУЧШУЮ ЖИЗНЬ", "КОММУНАЛКА?\nДВОРЕЦ!",
-	"ЗАКРОЙТЕ\nГЛАЗА НА ВСЁ", "РЕАЛЬНОСТЬ\nУСТАРЕЛА", "ВСЕГО\n999 ЛОМА",
+## Its slogans (§8д.15, R-72): two lines of 14 signs at most, the ad's. Rules
+## §8н.13 (task 19): keys of the strings table, slogans() the words.
+const SLOGANS: Array[StringName] = [
+	&"HOLO_SLOGAN_1", &"HOLO_SLOGAN_2", &"HOLO_SLOGAN_3",
+	&"HOLO_SLOGAN_4", &"HOLO_SLOGAN_5", &"HOLO_SLOGAN_6",
 ]
+## The glasses' name on their visor (a key too).
+const BRAND := &"HOLO_BRAND"
 ## Its letters' em (R-73: 0.5 m, 14 px at least from the game's camera); the
 ## slogans all narrowed alike as much as their widest needs to stand within WIDTH.
 const SLOGAN_LETTER := 0.5
@@ -446,6 +449,14 @@ func _hologram_material(layer: float) -> ShaderMaterial:
 	return made
 
 
+## Its slogans in the language now, two lines each.
+static func slogans() -> Array[String]:
+	var out: Array[String] = []
+	for key in SLOGANS:
+		out.append(Strings.of(key))
+	return out
+
+
 ## The slogans' pixel size (their em SLOGAN_LETTER); measured once with it, the
 ## box any of them takes and how much all are narrowed (slogan_narrow()).
 static func slogan_pixel_size() -> float:
@@ -453,8 +464,9 @@ static func slogan_pixel_size() -> float:
 		return _slogan_pixel
 	_slogan_pixel = SLOGAN_LETTER / float(SLOGAN_FONT)
 	var probe := _text_mesh()
-	for i in SLOGANS.size():
-		probe.text = SLOGANS[i]
+	var words := slogans()
+	for i in words.size():
+		probe.text = words[i]
 		_slogan_box = probe.get_aabb() if i == 0 else _slogan_box.merge(probe.get_aabb())
 	_slogan_narrow = minf(1.0, WIDTH / _slogan_box.size.x)
 	_slogan_box.position.x *= _slogan_narrow
@@ -485,7 +497,7 @@ func _build_slogan() -> void:
 	slogan.name = "Slogan"
 	_text = _text_mesh()
 	_slogan_at = _rng.randi_range(0, SLOGANS.size() - 1)
-	_text.text = SLOGANS[_slogan_at]
+	_text.text = Strings.of(SLOGANS[_slogan_at])
 	# R-71, R-73: in his plane, leaned back to the camera, its foot over the
 	# projector, facing +Z (and up).
 	slogan.position = Vector3(0.0, PROJECTOR_HEIGHT + SLOGAN_OVER_PROJECTOR + slogan_height() * 0.5, 0.0)
@@ -671,7 +683,7 @@ func _build_glasses() -> void:
 	# Flat: one face, culled from behind - with a depth its back face showed
 	# through the clear visor, its letters as if mirrored (the lead's frame).
 	name_text.depth = 0.0
-	name_text.text = "ГОРИЗОНТ"
+	name_text.text = Strings.of(BRAND)
 	logo.mesh = name_text
 	logo.position = Vector3(0.0, 0.0, 0.19)
 	logo.material_override = _hologram_material(2.0)
@@ -753,7 +765,7 @@ func is_rippling() -> bool:
 
 
 func _tick_slogan(_delta: float, level: int) -> void:
-	var shown: String = SLOGANS[_slogan_at]
+	var shown: String = Strings.of(SLOGANS[_slogan_at])
 	# 70+: torn on its glitch, the same signs while it lasts.
 	if level >= 2 and _glitch_left > 0.0:
 		if _torn_of != _slogan_at:
