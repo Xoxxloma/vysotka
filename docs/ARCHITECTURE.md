@@ -18,7 +18,7 @@ Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или `GODOT_BIN`)
 
 ## Правила работы в общем дереве
 
-Все сессии пишут в одну рабочую папку и одну ветку `vysotka-prototype`.
+Все сессии пишут в одну рабочую папку и одну ветку — сейчас `experimental` (`.claude/roles/_common.md` называет текущую).
 
 1. **У каждой задачи есть список файлов-владений.** Пишешь только в них. Нужна правка чужого файла — напиши архитектору в отчёте, не правь.
 2. **Общие файлы** правит архитектор или тот, кому он отдал их в задаче: `game/project.godot`, `game/main.*`, `game/autoload/*`, `game/core/*`, `game/tests/test_runner.gd`, `game/tests/test_case.gd`, `tools/*`, `docs/*` (кроме `docs/qa/*`), `PLAN.md`.
@@ -86,7 +86,7 @@ Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или `GODOT_BIN`)
 
 - `get_move_input()` (ноль без управления), `has_control()`, `is_gamepad_mode()`.
 
-`Fists` (`game/combat/fists.gd`) — серия из трёх ударов; третий помечает `HitInfo.tag = &"finisher"`. `Grab` (`game/combat/grab.gd`) — захват и бросок: `is_holding()`, `held_enemy()`, `drop(reason)`, `target_in_reach()` (кого возьмёт нажатие сейчас).
+`Fists` (`game/combat/fists.gd`) — серия из трёх ударов; третий помечает `HitInfo.tag = &"finisher"`. `Grab` (`game/combat/grab.gd`) — захват и бросок (с задания 10 выключен ручкой `grab/enabled` 0; сильный удар — `Strike`, §8в): `is_holding()`, `held_enemy()`, `drop(reason)`, `target_in_reach()` (кого возьмёт нажатие сейчас).
 
 ## Враг
 
