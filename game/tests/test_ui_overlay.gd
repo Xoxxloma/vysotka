@@ -46,11 +46,18 @@ func _on_restart(run_seed: int) -> void:
 	_restarts.append(run_seed)
 
 
+## A tap of `action`: its press and, right after it, its release - an action
+## left held would eat the first press of the next file's tests (test_run_log's
+## Q and R, task 18).
 func _press(action: StringName) -> void:
 	var event := InputEventAction.new()
 	event.action = action
 	event.pressed = true
 	Input.parse_input_event(event)
+	var release := InputEventAction.new()
+	release.action = action
+	release.pressed = false
+	Input.parse_input_event(release)
 
 
 func _room(level: int, room: int, rooms: int) -> Dictionary:
