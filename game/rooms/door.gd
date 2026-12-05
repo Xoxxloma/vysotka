@@ -69,6 +69,15 @@ const SIGN_FADE_PX := 24.0
 ## The no-break space a dash on a sign keeps to its word with.
 const NBSP := "\u00a0"
 const COLOR_FRAME := Color(0.3, 0.32, 0.4)
+## Rules §8л (task 17, the teacher's «Разведка путей»): under a fork's hint the
+## rooms of its way in order, «стычка · бой · элитка» - smaller, in the ochre of
+## our own (the teacher's scouting), the camera's up from the sign. Wrapped to
+## about a doorway's spacing: the lines of a fork's three never run into each other.
+const SCOUT_FONT_SIZE := 44
+const SCOUT_WIDTH := 3.4
+const SCOUT_GAP := 0.08
+const SCOUT_SEPARATOR := " · "
+const COLOR_SCOUT := Palette.ALLY
 ## Neutral, as everything in a room that is not a character or a danger: the
 ## sign says where a door leads; the rest is told by green, never by a signal colour.
 const COLORS: Dictionary[StringName, Color] = {
@@ -89,6 +98,9 @@ var _panel_material: StandardMaterial3D
 var _label: Label3D
 ## The sign's words as open() got them (the label shows them with no-break spaces).
 var _text: String = ""
+## §8л: the scouting's line under a fork's hint; "" for none.
+var _scout: Label3D
+var _scout_text: String = ""
 ## Half the sign's height, m: its text laid out by its font, wrapped to its width
 ## (open() measures it; the fade of §10.9 takes its top from it).
 var _half_height: float = 0.0
@@ -115,12 +127,29 @@ func open(p_kind: StringName, label: String) -> void:
 	var font := _label.font if _label.font != null else ThemeDB.fallback_font
 	var laid := font.get_multiline_string_size(_label.text, _label.horizontal_alignment, _label.width, _label.font_size)
 	_half_height = (laid.y + _label.outline_size * 2.0) * SIGN_PIXEL * 0.5
+	_scout_text = ""
 	_show()
 
 
 func close() -> void:
 	_open = false
+	_scout_text = ""
 	_show()
+
+
+## §8л («Разведка путей»): the rooms of this way under its hint, in order -
+## `types` TierPlan's room types; empty clears the line.
+func set_scout(types: Array) -> void:
+	var words := PackedStringArray()
+	for type: StringName in types:
+		words.append(TierPlan.TITLES.get(type, String(type)))
+	_scout_text = SCOUT_SEPARATOR.join(words)
+	_show()
+
+
+## The scouting's line under the hint, "" when there is none.
+func get_scout() -> String:
+	return _scout_text if _open else ""
 
 
 func is_open() -> bool:
@@ -148,6 +177,8 @@ func _show() -> void:
 	_label.visible = _open
 	_label.modulate = color
 	_label.outline_modulate = Color.BLACK
+	_scout.text = _scout_text
+	_scout.visible = _open and not _scout_text.is_empty()
 	if _open:
 		_fade_under_room_line()
 	# Deferred: a door may be opened from inside a physics callback.
@@ -192,6 +223,23 @@ func _build() -> void:
 	_label.position = Vector3(0.0, SIGN_HEIGHT, SIGN_OUT)
 	add_child(_label)
 
+	_scout = Label3D.new()
+	_scout.name = "Scout"
+	_scout.font_size = SCOUT_FONT_SIZE
+	_scout.outline_size = 12
+	_scout.outline_modulate = Color.BLACK
+	_scout.modulate = COLOR_SCOUT
+	_scout.pixel_size = SIGN_PIXEL
+	_scout.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_scout.no_depth_test = true
+	_scout.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_scout.width = SCOUT_WIDTH / SIGN_PIXEL
+	_scout.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_scout.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_scout.position = _label.position
+	_scout.visible = false
+	add_child(_scout)
+
 	_trigger = Area3D.new()
 	_trigger.name = "Trigger"
 	_trigger.collision_layer = Layers.PICKUP
@@ -225,6 +273,12 @@ func _fade_under_room_line() -> void:
 	if not is_equal_approx(_label.modulate.a, alpha):
 		_label.modulate.a = alpha
 		_label.outline_modulate.a = alpha
+	if _scout.visible:
+		# §8л: right under the hint on the screen (the camera's up), as faded as it.
+		var down := camera.global_basis.y if camera != null else Vector3.UP
+		_scout.global_position = _label.global_position - down * (_half_height + SCOUT_GAP)
+		_scout.modulate.a = alpha
+		_scout.outline_modulate.a = alpha
 
 
 ## The sign's alpha now (§10.9: 0 while it would stand under the room line).

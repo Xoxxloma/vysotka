@@ -56,6 +56,9 @@ const QUIT_NO := "Остаться"
 const QUIT_KEYS := "Enter — выйти        Esc — остаться"
 const FONT_TEXT := 24
 const TAKEN_WIDTH := 900.0
+## Rules §8л.12: the teacher's tasks under way.
+const TASKS_TITLE := "Задания учителя:"
+const TASK_LINE := "• %s"
 ## The knobs of the drum the controls hint follows; their defaults live in DrumController.
 const ENABLED_KEY := &"drum/enabled"
 const MODE_KEY := &"drum/mode"
@@ -68,6 +71,8 @@ var _menu: VBoxContainer
 var _text: Label
 ## The upgrades the run has taken (§8б.22); hidden when none.
 var _taken: Label
+## Rules §8л.12: the teacher's tasks under way; hidden when none.
+var _tasks: Label
 var _quit_button: Button
 var _question: VBoxContainer
 var _session: Label
@@ -108,6 +113,12 @@ func _ready() -> void:
 	_taken.custom_minimum_size.x = TAKEN_WIDTH
 	_taken.visible = false
 	_menu.add_child(_taken)
+	# Task 17 (rules §8л.12): the teacher's tasks under way, by the upgrades.
+	_tasks = _label("Tasks", "", UiStyle.FONT_BODY, Palette.ALLY)
+	_tasks.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tasks.custom_minimum_size.x = TAKEN_WIDTH
+	_tasks.visible = false
+	_menu.add_child(_tasks)
 	_quit_button = _button("QuitButton", QUIT_BUTTON, ask_quit)
 	_quit_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_menu.add_child(_quit_button)
@@ -206,6 +217,7 @@ func set_paused(paused: bool) -> void:
 		_refresh_text()
 		_refresh_session()
 		_refresh_taken()
+		_refresh_tasks()
 	_show_question(false)
 	_dim.visible = paused
 	get_tree().paused = paused or _frozen_before
@@ -297,6 +309,26 @@ func _refresh_taken() -> void:
 		text = str(director.call(&"taken_text"))
 	_taken.text = text
 	_taken.visible = not text.is_empty()
+
+
+## Rules §8л.12: «Задания учителя:» and a line a task under way («• Урок:
+## «Выстрели проклятой каморой»»); "" with none.
+func get_tasks_text() -> String:
+	return _tasks.text if _tasks.visible else ""
+
+
+static func tasks_text(active: Array) -> String:
+	if active.is_empty():
+		return ""
+	var lines := PackedStringArray([TASKS_TITLE])
+	for task: Dictionary in active:
+		lines.append(TASK_LINE % PerkShopScreen.task_line(task))
+	return "\n".join(lines)
+
+
+func _refresh_tasks() -> void:
+	_tasks.text = tasks_text(TeacherTasks.active())
+	_tasks.visible = not _tasks.text.is_empty()
 
 
 ## The host's line: label, session, how long it has been going. Empty hides it.

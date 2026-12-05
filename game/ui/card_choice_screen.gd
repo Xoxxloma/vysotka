@@ -2,8 +2,9 @@
 ## fighting room (§8б.13), an augmentation from an elite (§8б.7, game-developer2).
 ## The game stands still. Each card: the frame of its kind (CardFrame) with the
 ## name in «ёлочки» inside, one line of effect under it; an augmentation says
-## «активная» or «пассивная — занимает камору, осечка». An extra answer under the
-## cards when the owner gives one («В ЛОМ»).
+## «активная» or «пассивная — занимает камору, осечка»; a teacher's perk «перк
+## учителя» in ochre (§8л.12). An extra answer under the cards when the owner
+## gives one («В ЛОМ», §8л: «Перебросить (1)»).
 ##
 ## Keys: 1-N a card, X the extra answer; Space and Esc do nothing (§10.7: the
 ## dash by reflex; the choice is to be made). The mouse, and a gamepad by focus
@@ -22,6 +23,8 @@ signal extra_chosen
 
 const NOTE_ACTIVE := "активная"
 const NOTE_PASSIVE := "пассивная — занимает камору, осечка"
+## Rules §8л.12 (task 17): an upgrade a task of the teacher's opened ("teacher": true).
+const NOTE_TEACHER := "перк учителя"
 const TITLE_FORMAT := "«%s»"
 const KEYS_TEXT := "1–%d — выбор"
 const KEYS_EXTRA_TEXT := "  ·  X — %s"
@@ -156,6 +159,8 @@ func card_frame(index: int) -> CardFrame:
 static func note_of(card: Dictionary) -> String:
 	if card.has("note"):
 		return str(card["note"])
+	if card.get("teacher", false):
+		return NOTE_TEACHER
 	match card.get("kind", CardFrame.UPGRADE):
 		CardFrame.ACTIVE:
 			return NOTE_ACTIVE
@@ -232,7 +237,11 @@ func _card(index: int, card: Dictionary) -> Button:
 	column.add_child(line)
 	var note_text := note_of(card)
 	# The kind's colour, lit: the muted teal of a passive one is a frame's, not a text's.
-	var note := UiStyle.label(typeset(note_text), UiStyle.FONT_SMALL, CardFrame.color_of(kind).lightened(0.3) if kind != CardFrame.UPGRADE else UiStyle.COLOR_TEXT_DIM)
+	# A teacher's perk (§8л.12): the ochre of our own.
+	var note_color := CardFrame.color_of(kind).lightened(0.3) if kind != CardFrame.UPGRADE else UiStyle.COLOR_TEXT_DIM
+	if card.get("teacher", false):
+		note_color = Palette.ALLY
+	var note := UiStyle.label(typeset(note_text), UiStyle.FONT_SMALL, note_color)
 	note.name = "Note"
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

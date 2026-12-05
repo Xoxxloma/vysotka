@@ -8,7 +8,9 @@
 ## In the talk E buys from the engineer and the doctor while their line sells
 ## (buy_asked: the director buys and the talk goes on; the module's install
 ## screen ends it), and ends it at the teacher or with nothing to buy; Esc (B,
-## Start on the gamepad) ends it, and so does the hero END_REACH away.
+## Start on the gamepad) ends it, and so does the hero END_REACH away. §8л.5: E
+## opens the ally's screen of permanent purchases (buy_asked too, the line
+## «E — улучшения · лом N»); the Esc that closes the screen leaves the talk on.
 ## Rules §8к.5 (task 16): the way out is one of what E answers - the blast door
 ## (BasementExit) within REACH of its point shows «E — выйти» when it is nearer
 ## than any of the three; E there asks to go up (exit_asked), once. One hint at a
@@ -238,7 +240,10 @@ func _distance(player: Node3D, ally: BasementAlly) -> float:
 	return Vector2(offset.x, offset.z).length()
 
 
+## Esc or B now - unless it closed an ally's screen (§8л.5: the talk goes on).
 func _cancel_pressed() -> bool:
+	if PerkShopScreen.holds_input(get_tree()):
+		return false
 	return Input.is_action_just_pressed(&"pause") or Input.is_action_just_pressed(&"ui_cancel")
 
 

@@ -73,6 +73,12 @@ const AUGMENT_TITLE := "Аугментация"
 const AUGMENT_SCRAP_TEXT := "В ЛОМ +%d"
 ## Rules §8б.13: the heading of the upgrades' cards.
 const UPGRADE_TITLE := "УЛУЧШЕНИЕ"
+## Rules §8л («Переброс»): the reroll under the upgrades' cards, the run's left in it.
+const REROLL_TEXT := "Перебросить (%d)"
+## Rules §8л.13 («Перемена»): the hint in a rest room, over the bottom's bars.
+const SWAP_HINT := "E — обменять улучшение"
+const SWAP_HINT_PAD := "Y — обменять улучшение"
+const SWAP_HINT_BOTTOM := 130.0
 
 ## The caption of a session switch for the run that the switch starts: the
 ## scene is reloaded in between. Empty when there is none.
@@ -102,6 +108,17 @@ var _muted: Array[Node3D] = []
 var end_screen: EndScreen
 ## Rules §8и.3: the panel of a talk in the basement.
 var talk_panel: TalkPanel
+## Rules §8л.5 (task 17): the screen of permanent purchases of the one of the three
+## the hero talks to - over the talk's panel, the game paused under it.
+var perk_shop: PerkShopScreen
+## Rules §8л.12: a task of the teacher's done - its banner for 2 s.
+var task_banner: TaskBanner
+## Rules §8л.13 («Перемена»): in a rest room the upgrades taken, one to swap.
+var swap_screen: UpgradeSwapScreen
+## «E — обменять улучшение» while the swap is open (director.swap_open()).
+var _swap_hint: Label
+## The last device touched was a gamepad: the hint names its button.
+var _gamepad: bool = false
 
 var _director: RunDirector
 ## Rooms of this run entered so far: the controls are shown in the first
@@ -154,6 +171,28 @@ func _ready() -> void:
 	talk_panel = TalkPanel.new()
 	talk_panel.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(talk_panel)
+	# Rules §8л.5 (task 17): over the talk's panel.
+	perk_shop = PerkShopScreen.new()
+	perk_shop.name = "PerkShopScreen"
+	add_child(perk_shop)
+	perk_shop.buy_asked.connect(_on_perk_buy_asked)
+	perk_shop.reset_confirmed.connect(_on_perk_reset)
+	Events.meta_changed.connect(_on_meta_changed)
+	task_banner = TaskBanner.new()
+	add_child(task_banner)
+	Events.teacher_task_done.connect(_on_teacher_task_done)
+	# Rules §8л.13: «Перемена» - its hint at the bottom, its list over the room.
+	_swap_hint = UiStyle.chip(SWAP_HINT, Palette.ALLY, UiStyle.FONT_BODY)
+	_swap_hint.name = "SwapHint"
+	_swap_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_swap_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_swap_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_swap_hint.offset_bottom = -SWAP_HINT_BOTTOM
+	_swap_hint.visible = false
+	add_child(_swap_hint)
+	swap_screen = UpgradeSwapScreen.new()
+	add_child(swap_screen)
+	swap_screen.chosen.connect(_on_swap_chosen)
 
 	Events.wave_started.connect(_on_wave_started)
 	Events.casing_changed.connect(_on_casing_changed)
@@ -178,6 +217,8 @@ func bind(director: RunDirector) -> void:
 	director.chamber_offered.connect(_on_chamber_offered)
 	director.state_changed.connect(_on_director_state_changed)
 	director.talk_changed.connect(_on_talk_changed)
+	director.ally_screen_asked.connect(open_ally_screen)
+	director.doors_opened.connect(_on_doors_opened)
 	var player := get_tree().get_first_node_in_group(&"player")
 	if player != null:
 		bind_player(player)
@@ -211,6 +252,7 @@ func _process(_delta: float) -> void:
 	var choosing := cards.is_open() or chambers.is_open()
 	if choosing != _choosing:
 		_mute_world(choosing)
+	_refresh_swap_hint()
 	if is_instance_valid(_grab):
 		# No grab (rules §8в.1, `grab/enabled` 0): no row of its readiness.
 		var shown := Tuning.f(&"grab/cooldown", Grab.TUNING[&"grab/cooldown"]) > 0.0 and _grab.is_on()
@@ -334,6 +376,7 @@ func _input(event: InputEvent) -> void:
 	var device := GameHud.device_of(event)
 	if device != GameHud.DEVICE_NONE:
 		hud.set_gamepad(device == GameHud.DEVICE_GAMEPAD)
+		_gamepad = device == GameHud.DEVICE_GAMEPAD
 		if talk_panel.is_shown() and _director != null:
 			# The key in the purchase's line: the device's.
 			_on_talk_changed.call_deferred(_director.talking_ally())
@@ -342,6 +385,11 @@ func _input(event: InputEvent) -> void:
 ## The host's session keys work at any time; the end screen takes the restart
 ## keys: Enter starts a new run, R the same one again.
 func _unhandled_input(event: InputEvent) -> void:
+	if _swap_hint.visible and event.is_action_pressed(&"interact"):
+		# Rules §8л.13: E in a rest room with «Перемена» - the upgrades taken.
+		get_viewport().set_input_as_handled()
+		open_swap()
+		return
 	if event.is_action_pressed(&"session_drum"):
 		get_viewport().set_input_as_handled()
 		toggle_session_knob(ENABLED_KEY)
@@ -419,12 +467,15 @@ func _on_wave_started(index: int, total: int) -> void:
 	hud.set_wave(index, total)
 
 
-## Rules §8б.13: the choice of an upgrade - its cards.
+## Rules §8б.13: the choice of an upgrade - its cards; §8л («Переброс», task 17):
+## «Перебросить (N)» under them while the run has a reroll left - three new
+## cards, the same choice (upgrade_offered again).
 func _on_upgrade_offered(ids: Array[StringName]) -> void:
 	var shown: Array[Dictionary] = []
 	for id in ids:
 		shown.append(Upgrades.card(id))
-	cards.open(UPGRADE_TITLE, shown)
+	var rerolls := _director.rerolls_left() if _director != null else 0
+	cards.open(UPGRADE_TITLE, shown, REROLL_TEXT % rerolls if rerolls > 0 else "")
 
 
 ## A card chosen: the upgrade, when the director's choice is about it; an
@@ -450,10 +501,15 @@ func _on_augment_offered(ids: Array[StringName]) -> void:
 	cards.open(AUGMENT_TITLE, shown, AUGMENT_SCRAP_TEXT % roundi(TierRewards.tuned(&"reward/module_scrap")))
 
 
-## «В ЛОМ» under the augmentations' cards.
+## «В ЛОМ» under the augmentations' cards; «Перебросить (N)» under the upgrades'.
 func _on_card_extra() -> void:
-	if _director != null and not _director.offered_augments().is_empty():
+	if _director == null:
+		return
+	if not _director.offered_augments().is_empty():
 		_director.scrap_augments()
+	elif not _director.offered_upgrades().is_empty() and not _director.reroll_upgrades():
+		# No reroll after all: the same cards again, the choice is still to be made.
+		_on_upgrade_offered(_director.offered_upgrades())
 
 
 ## Rules §8б.17: the module bought before the climb - its chamber, no way back.
@@ -513,15 +569,109 @@ func is_world_muted() -> bool:
 
 
 ## Rules §8и.3-5: a talk in the basement - the ally's name, its line, its
-## purchase; null closes the panel. §8к.8: in a talk to the engineer or the
-## doctor (the two who sell) the drum and the psychosis show.
+## purchase; null closes the panel (and the ally's screen with it). §8к.8: in a
+## talk to the engineer or the doctor (the two who sell) the drum and the
+## psychosis show - only for the one-run buys (`meta/perks` 0): §8л (9730ca5)
+## drops it, nothing of the drum is bought in a talk.
 func _on_talk_changed(ally: BasementAlly) -> void:
 	if ally == null or not is_instance_valid(ally):
 		talk_panel.close()
 		hud.set_shelter_drum(false)
+		perk_shop.close()
 		return
-	hud.set_shelter_drum(ally.sells())
+	hud.set_shelter_drum(ally.sells() and not ally.offers_screen())
 	talk_panel.open(ally.title(), BasementLines.line_of(ally.who), _director.talk_offer(ally), ally.is_offer_open())
+
+
+## Rules §8л.5: E in a talk - the screen of `who`'s permanent purchases.
+func open_ally_screen(who: StringName) -> void:
+	perk_shop.open(ally_page(who))
+
+
+## What `who`'s screen shows (PerkShopScreen.open): his rows, the scrap; the
+## engineer's reset (§8л.6: MetaPerks.spent(), all but the notebook); the
+## teacher's tasks and the pages of lore open (§8л.12).
+static func ally_page(who: StringName) -> Dictionary:
+	var page := {
+		"who": who, "title": BasementAlly.TITLES.get(who, ""), "scrap": MetaPerks.scrap(),
+		"rows": MetaPerks.rows(who),
+	}
+	if who == BasementAlly.ENGINEER:
+		page["reset"] = MetaPerks.spent()
+	if who == BasementAlly.TEACHER:
+		page["tasks"] = TeacherTasks.tasks()
+		var pages: Array[Dictionary] = []
+		for lore: Dictionary in TeacherTasks.lore():
+			if lore.get("open", false):
+				pages.append(lore)
+		page["pages"] = pages
+	return page
+
+
+func _on_perk_buy_asked(id: StringName) -> void:
+	MetaPerks.buy(id)
+	_on_meta_changed()
+
+
+func _on_perk_reset() -> void:
+	MetaPerks.reset()
+	_on_meta_changed()
+
+
+## A purchase, the reset or F1's actions: the screen shows them at once.
+func _on_meta_changed() -> void:
+	if perk_shop.is_open():
+		perk_shop.refresh(ally_page(perk_shop.who()))
+
+
+## Rules §8л.13 («Перемена»): the hint while the director offers the swap and no
+## screen or pause is over the room.
+func _refresh_swap_hint() -> void:
+	var shown := _director != null and _director.swap_open() and not swap_screen.is_open() \
+		and not cards.is_open() and not chambers.is_open() and not end_screen.is_open() \
+		and not PauseOverlay.is_menu_open(get_tree())
+	if shown:
+		_swap_hint.text = SWAP_HINT_PAD if _gamepad else SWAP_HINT
+	_swap_hint.visible = shown
+
+
+## Rules §8л.13: the list of the upgrades the run has taken, one to swap.
+func open_swap() -> bool:
+	if _director == null or not _director.swap_open():
+		return false
+	# The upgrades taken but «Перемена» itself (director.swap_choices), each with its count.
+	var taken: Dictionary = _director.taken_upgrades()
+	var shown: Array[Dictionary] = []
+	for id: StringName in _director.swap_choices():
+		var card := Upgrades.card(id).duplicate()
+		card["count"] = int(taken.get(id, 1))
+		shown.append(card)
+	if shown.is_empty():
+		return false
+	swap_screen.open(shown)
+	return true
+
+
+## The one chosen goes; the director offers three of its kind (upgrade_offered).
+func _on_swap_chosen(id: StringName) -> void:
+	if _director != null:
+		_director.swap_upgrade(id)
+
+
+## Rules §8л («Разведка путей»): under each way of a fork its rooms in order;
+## nothing without the purchase (scouted_rooms empty).
+func _on_doors_opened(_kinds: Array) -> void:
+	if _director == null:
+		return
+	for node in get_tree().get_nodes_in_group(Door.GROUP):
+		var door := node as Door
+		if door != null and door.is_path() and not door.is_queued_for_deletion():
+			door.set_scout(_director.scouted_rooms(door.kind))
+
+
+## Rules §8л.12: «ЗАДАНИЕ УЧИТЕЛЯ: «…» — выполнено» for 2 s, at once.
+func _on_teacher_task_done(_id: StringName, text: String) -> void:
+	task_banner.show_done(text)
 
 
 ## The choice answered past the screen (the gate's bot, a restart): it closes too.

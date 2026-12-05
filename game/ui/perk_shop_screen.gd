@@ -1,0 +1,926 @@
+## Rules §8л.5 (task 17, D-054): the screen of one of the three in the shelter -
+## the doctor's and the engineer's permanent upgrades, the teacher's notebook
+## (§8л.12: his purchases, the tasks of the pages bought, the pages of lore).
+## E in a talk to any of the three opens it («E — улучшения», «E — тетрадь»);
+## the game stands still (the tree paused, put back as the screen found it); Esc
+## closes it and the talk goes on.
+##
+## The ally's name in the ochre of our own, the player's scrap in the dim amber of
+## the world's technology; a row a purchase, a line each: its name, the effect of
+## its next step, its steps (●●○, drawn), its price and its state - «купить»,
+## «мало лома», «всё куплено», «откроется после победы над Трёхликой» / «на ярусе
+## 3» (grey, with a lock). The engineer's last row returns the scrap spent on all
+## but the notebook (§8л.6), asked first. The teacher's tasks and pages of lore
+## under his rows. No red, teal or violet: none of it is a danger, the hero or a
+## glitch.
+##
+## Keys: the arrows, W/S, a gamepad's stick and cross move between the rows;
+## Enter, A or a click buys the row in focus (a step only for the scrap: «мало
+## лома» takes nothing) or opens the page; Space does nothing (the dash by
+## reflex); Esc, B or Start - back:
+## from the reset's question or a page to the list, from the list out of the screen.
+##
+## It knows no director: the owner opens it with open() and hears buy_asked(),
+## reset_confirmed() and closed(); after a purchase it gives the screen its rows
+## anew with refresh() (the focus stays on the same row).
+class_name PerkShopScreen
+extends Control
+
+## E (Enter, A, a click) on a row with a step to sell («купить», «мало лома»).
+signal buy_asked(id: StringName)
+## The reset confirmed (the engineer's, §8л.6).
+signal reset_confirmed
+## The screen closed (Esc): the talk goes on.
+signal closed
+
+const GROUP := &"perk_shop"
+const DOCTOR := &"doctor"
+const ENGINEER := &"engineer"
+const TEACHER := &"teacher"
+## A row's state, as the owner gives it (MetaPerks.rows).
+const STATE_BUY := &"buy"
+const STATE_SHORT := &"short"
+const STATE_DONE := &"done"
+const STATE_LOCKED := &"locked"
+## The notebook with its two pages bought: pages 3-5 later (§8л.12).
+const STATE_SOON := &"soon"
+## The rows Enter asks the owner to buy (it decides by the scrap it has now).
+const SELLING: Array[StringName] = [STATE_BUY, STATE_SHORT]
+## A task's state on the teacher's screen.
+const TASK_ACTIVE := &"active"
+const TASK_DONE := &"done"
+const TASK_QUEUED := &"queued"
+
+const TEXT_BUY := "купить"
+const TEXT_SHORT := "мало лома"
+const TEXT_DONE := "всё куплено"
+## §8л.3: «ярус 2» is the first win over the boss of tier 1.
+const TEXT_LOCKED_BOSS := "откроется после победы над Трёхликой"
+const TEXT_LOCKED_TIER := "откроется на ярусе %d"
+const TEXT_NOTEBOOK_SOON := "следующие страницы — скоро"
+const SCRAP_TEXT := "Лом: %d"
+const PRICE_TEXT := "%d лома"
+const SUBTITLES: Dictionary[StringName, String] = {
+	DOCTOR: "здоровье и психоз",
+	ENGINEER: "сила, скорость, барабан",
+	TEACHER: "тетрадь: задания, награды, маршрут",
+}
+const RESET_TEXT := "Сбросить всё — вернуть %d лома"
+const RESET_QUESTION := "Сбросить покупки у всех троих и вернуть %d лома?"
+## §8л.6 (9730ca5): all but the notebook.
+const RESET_NOTE := "«Тетрадь», выполненные задания и их перки останутся."
+const RESET_YES := "Сбросить"
+const RESET_NO := "Отмена"
+const TASKS_TITLE := "Задания"
+const PAGES_TITLE := "Страницы"
+const NO_TASKS := "Заданий пока нет: они на страницах тетради."
+const NO_PAGES := "Страница открывается за выполненное задание."
+const TASK_PERK := "перк «%s»"
+const TASK_LORE := "страница лора"
+const TASK_DONE_TEXT := "выполнено · %s"
+const TASK_QUEUED_TEXT := "в очереди"
+const KEYS := "W/S или стрелки — выбор   ·   Enter — купить   ·   Esc — назад"
+const KEYS_PAD := "стик — выбор   ·   A — купить   ·   B — назад"
+const KEYS_TEACHER := "W/S или стрелки — выбор   ·   Enter — купить или открыть   ·   Esc — назад"
+const KEYS_TEACHER_PAD := "стик — выбор   ·   A — купить или открыть   ·   B — назад"
+const KEYS_RESET := "Enter — сбросить   ·   Esc — отмена"
+const KEYS_RESET_PAD := "A — сбросить   ·   B — отмена"
+const KEYS_PAGE := "Esc — к списку"
+const KEYS_PAGE_PAD := "B — к списку"
+
+## Our own (§8и.6): the name, the focus, the steps bought.
+const COLOR_OURS := Palette.ALLY
+## The world's technology (art bible §2.7), dim: the scrap.
+const COLOR_SCRAP := Color(1.0, 0.62, 0.25)
+const COLOR_LOCKED := Color(0.5, 0.54, 0.6)
+const COLOR_DONE := Palette.GREEN
+const COLOR_ROW := Color(1.0, 1.0, 1.0, 0.035)
+const COLOR_ROW_FOCUS := Color(0.8, 0.63, 0.28, 0.12)
+
+## One width for the three: the engineer's eleven rows fit a 900 px screen a line
+## each, the lock's «откроется после победы над Трёхликой» a line too.
+const WIDTH := 1500.0
+const PADDING := 24
+const ROW_HEIGHT := 44.0
+const ROW_GAP := 4
+## The columns of a row: its name, its next step's effect, its steps, its price, its state.
+const COLUMNS: Array[float] = [280.0, 470.0, 96.0, 112.0, 410.0]
+const COLUMN_GAP := 14
+const ROW_MARGIN := 14
+## The teacher's tasks and pages under his rows (§8л.12).
+const TASKS_WIDTH := 900.0
+const TASK_NOTE_WIDTH := 310.0
+const PIP_RADIUS := 6.0
+const PIP_STEP := 19.0
+
+var _who: StringName = &""
+var _page: Dictionary = {}
+var _rows: Dictionary[StringName, Dictionary] = {}
+## What can take the focus, in the order W/S walk it.
+var _focusables: Array[Control] = []
+var _frozen_before: bool = false
+var _gamepad: bool = false
+var _closed_frame: int = -100
+var _reading_id: StringName = &""
+
+var _panel: PanelContainer
+var _name: Label
+var _subtitle: Label
+var _scrap: Label
+## What the list shows: the rows, the reset, the teacher's tasks and pages.
+var _main: VBoxContainer
+var _list: VBoxContainer
+var _reset: Button
+var _notebook: HBoxContainer
+var _tasks: VBoxContainer
+var _pages: VBoxContainer
+var _question: VBoxContainer
+var _question_text: Label
+var _question_yes: Button
+var _reading: VBoxContainer
+var _reading_title: Label
+var _reading_text: Label
+var _keys: Label
+
+
+func _ready() -> void:
+	if name.is_empty() or name.begins_with("@"):
+		name = "PerkShopScreen"
+	add_to_group(GROUP)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	visible = false
+	_build_ui()
+
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	var device := GameHud.device_of(event)
+	if device != GameHud.DEVICE_NONE and (device == GameHud.DEVICE_GAMEPAD) != _gamepad:
+		_gamepad = device == GameHud.DEVICE_GAMEPAD
+		_refresh_keys()
+	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		back()
+		return
+	var key := event as InputEventKey
+	if key == null:
+		return
+	if key.physical_keycode == KEY_SPACE:
+		# Space is the dash, pressed by reflex, and Godot's ui_accept: it buys nothing.
+		get_viewport().set_input_as_handled()
+		return
+	if not key.pressed:
+		return
+	if key.physical_keycode == KEY_W:
+		get_viewport().set_input_as_handled()
+		_step_focus(-1)
+	elif key.physical_keycode == KEY_S:
+		get_viewport().set_input_as_handled()
+		_step_focus(1)
+
+
+## Shows the screen of `page`:
+##   "who": DOCTOR / ENGINEER / TEACHER, "title": the ally's name ("Врач"),
+##   "scrap": the player's scrap,
+##   "rows": MetaPerks.rows(who) - [{"id", "title", "line" (the next step's
+##     effect; the last one's when all is bought), "bought", "steps", "price" (the
+##     next step's), "state" (STATE_*), "tier" (the tier a locked row waits for:
+##     2, 3, 4), "note" (optional: the state's words instead of the usual)}],
+##   "reset": the scrap the reset returns (the engineer's; absent or -1: no reset),
+##   "tasks": TeacherTasks.tasks() - [{"id", "kind" («урок»), "text", "perk" (its
+##     name, "" for none), "state" (TASK_*)}],
+##   "pages": the pages of lore open - [{"id", "title", "text"}] (the teacher's).
+## The tree is paused while it is open.
+func open(page: Dictionary) -> void:
+	if not visible:
+		_frozen_before = get_tree().paused
+	_fill(page)
+	_question.visible = false
+	_reading.visible = false
+	_main.visible = true
+	visible = true
+	get_tree().paused = true
+	_refresh_keys()
+	_focus_first()
+
+
+## The same screen with its rows anew (after a purchase or a reset); the focus
+## stays on the row it was on.
+func refresh(page: Dictionary) -> void:
+	if not visible:
+		return
+	var focused := _focused_name()
+	_fill(page)
+	if not _focus_named(focused):
+		_focus_first()
+
+
+## Esc: one step back - the page or the question to the list, the list out.
+func back() -> void:
+	if not visible:
+		return
+	if _reading.visible:
+		close_page()
+	elif is_asking_reset():
+		cancel_reset()
+	else:
+		close()
+
+
+func close() -> void:
+	if not visible:
+		return
+	visible = false
+	_question.visible = false
+	_reading.visible = false
+	get_tree().paused = _frozen_before
+	_frozen_before = false
+	_closed_frame = Engine.get_physics_frames()
+	closed.emit()
+
+
+func is_open() -> bool:
+	return visible
+
+
+## Whose screen it is: DOCTOR, ENGINEER or TEACHER; empty before the first open.
+func who() -> StringName:
+	return _who
+
+
+## True while a screen in `tree` is open, or one closed on this physics frame or
+## the one before: the key that closed it is no key of the talk under it
+## (BasementTalk reads Esc by polling).
+static func holds_input(tree: SceneTree) -> bool:
+	for node in tree.get_nodes_in_group(GROUP):
+		var screen := node as PerkShopScreen
+		if screen != null and (screen.visible or Engine.get_physics_frames() - screen._closed_frame <= 1):
+			return true
+	return false
+
+
+## Buys the row `id` as Enter on it would: buy_asked() for a row that has a step
+## to sell - «купить» or «мало лома» (the scrap may have come since the rows were
+## given: F1, a test; the owner's MetaPerks.buy decides). A locked row, one all
+## bought and the notebook's «скоро» ask nothing.
+func buy(id: StringName) -> bool:
+	if not visible or is_asking_reset() or _reading.visible or not _rows.has(id):
+		return false
+	if not SELLING.has(_rows[id].get("state", &"")):
+		return false
+	buy_asked.emit(id)
+	return true
+
+
+func row(id: StringName) -> Button:
+	return _list.get_node_or_null(NodePath("RowBox_%s/Row_%s" % [id, id])) as Button
+
+
+## What the row `id` shows: the owner's fields and "state_text".
+func row_info(id: StringName) -> Dictionary:
+	if not _rows.has(id):
+		return {}
+	var info := _rows[id].duplicate()
+	info["state_text"] = state_text(info)
+	return info
+
+
+## The steps of the row `id` as text: «●●○» for two of three bought.
+func pips_text(id: StringName) -> String:
+	if not _rows.has(id):
+		return ""
+	var info := _rows[id]
+	var bought := int(info.get("bought", 0))
+	var steps := int(info.get("steps", 0))
+	return "●".repeat(bought) + "○".repeat(maxi(steps - bought, 0))
+
+
+## Everything the row `id` says, a line each.
+func row_text(id: StringName) -> String:
+	var button := row(id)
+	if button == null:
+		return ""
+	var parts := PackedStringArray()
+	for node in button.get_parent().find_children("*", "Label", true, false):
+		if (node as Label).visible and not (node as Label).text.is_empty():
+			parts.append((node as Label).text)
+	return "\n".join(parts)
+
+
+func scrap_text() -> String:
+	return _scrap.text
+
+
+## The reset's row (the engineer's); null on the others' screens.
+func reset_button() -> Button:
+	return _reset if _reset.visible else null
+
+
+## The reset's question: «Сбросить …?» and its two answers, in place of the list.
+func ask_reset() -> bool:
+	if not visible or not _reset.visible or _reset.disabled or _reading.visible:
+		return false
+	_question.visible = true
+	_main.visible = false
+	_question_yes.grab_focus()
+	_refresh_keys()
+	return true
+
+
+func is_asking_reset() -> bool:
+	return visible and _question.visible
+
+
+func confirm_reset() -> bool:
+	if not is_asking_reset():
+		return false
+	cancel_reset()
+	reset_confirmed.emit()
+	return true
+
+
+func cancel_reset() -> void:
+	if not _question.visible:
+		return
+	_question.visible = false
+	_main.visible = true
+	if _reset.visible and not _reset.disabled:
+		_reset.grab_focus()
+	else:
+		_focus_first()
+	_refresh_keys()
+
+
+## The teacher's task `id` on the screen: {"text", "state"}; empty without it.
+func task_info(id: StringName) -> Dictionary:
+	for task: Dictionary in _page.get("tasks", []):
+		if task.get("id", &"") == id:
+			return {"text": task_line(task), "state": task.get("state", TASK_ACTIVE)}
+	return {}
+
+
+## A task as the teacher's screen and the pause write it: «Урок: «Пробей броню
+## громилы выстрелом барабана»» - its kind, then its words in «ёлочки».
+static func task_line(task: Dictionary) -> String:
+	var text := str(task.get("text", ""))
+	var kind := str(task.get("kind", ""))
+	if kind.is_empty() or text.begins_with("«") or text.to_lower().begins_with(kind.to_lower()):
+		return text
+	return "%s: «%s»" % [kind.left(1).to_upper() + kind.substr(1), text]
+
+
+## The button of the page of lore `id` (a task done); null without it.
+func page_button(id: StringName) -> Button:
+	return _pages.get_node_or_null(NodePath("Page_%s" % id)) as Button
+
+
+## Opens the page of lore `id` to read, in place of the list; Esc back to it.
+func open_page(id: StringName) -> bool:
+	if not visible:
+		return false
+	for page: Dictionary in _page.get("pages", []):
+		if page.get("id", &"") == id:
+			_reading_id = id
+			_reading_title.text = str(page.get("title", ""))
+			_reading_text.text = str(page.get("text", ""))
+			_reading.visible = true
+			_main.visible = false
+			_refresh_keys()
+			return true
+	return false
+
+
+func close_page() -> void:
+	if not _reading.visible:
+		return
+	_reading.visible = false
+	_main.visible = true
+	var button := page_button(_reading_id)
+	_reading_id = &""
+	if button != null:
+		button.grab_focus()
+	_refresh_keys()
+
+
+## The page being read; empty when none is open.
+func page_text() -> String:
+	return _reading_text.text if _reading.visible else ""
+
+
+## The words of a row's state, as the screen shows them.
+static func state_text(info: Dictionary) -> String:
+	if info.has("note") and not str(info["note"]).is_empty():
+		return str(info["note"])
+	match info.get("state", &""):
+		STATE_BUY:
+			return TEXT_BUY
+		STATE_SHORT:
+			return TEXT_SHORT
+		STATE_DONE:
+			return TEXT_DONE
+		STATE_SOON:
+			return TEXT_NOTEBOOK_SOON
+		STATE_LOCKED:
+			var tier := int(info.get("tier", 2))
+			return TEXT_LOCKED_BOSS if tier <= 2 else TEXT_LOCKED_TIER % tier
+	return ""
+
+
+## All the text on the screen (for tests).
+func get_text() -> String:
+	var parts := PackedStringArray()
+	for node in find_children("*", "Label", true, false):
+		var label := node as Label
+		if label.is_visible_in_tree() and not label.text.is_empty():
+			parts.append(label.text)
+	for node in find_children("*", "Button", true, false):
+		var button := node as Button
+		if button.is_visible_in_tree() and not button.text.is_empty():
+			parts.append(button.text)
+	return "\n".join(parts)
+
+
+# --- filling ------------------------------------------------------------------
+
+func _fill(page: Dictionary) -> void:
+	_page = page.duplicate(true)
+	_who = page.get("who", &"")
+	var teacher := _who == TEACHER
+	_name.text = str(page.get("title", ""))
+	_subtitle.text = SUBTITLES.get(_who, "")
+	_scrap.text = SCRAP_TEXT % int(page.get("scrap", 0))
+	_rows.clear()
+	_focusables.clear()
+	_clear(_list)
+	for info: Dictionary in page.get("rows", []):
+		var id: StringName = info.get("id", &"")
+		_rows[id] = info.duplicate()
+		var box := _row(id, info)
+		_list.add_child(box)
+		_focusables.append(box.get_node(NodePath("Row_%s" % id)) as Button)
+	var refund := int(page.get("reset", -1))
+	_reset.visible = refund >= 0
+	if _reset.visible:
+		_reset.text = RESET_TEXT % refund
+		_reset.disabled = refund <= 0
+		_reset.focus_mode = Control.FOCUS_NONE if _reset.disabled else Control.FOCUS_ALL
+		_question_text.text = RESET_QUESTION % refund
+		if not _reset.disabled:
+			_focusables.append(_reset)
+	_notebook.visible = teacher
+	_clear(_tasks)
+	_clear(_pages)
+	if teacher:
+		_fill_tasks(page.get("tasks", []))
+		_fill_pages(page.get("pages", []))
+
+
+func _fill_tasks(tasks: Array) -> void:
+	if tasks.is_empty():
+		_tasks.add_child(_wrapped(NO_TASKS, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM, TASKS_WIDTH))
+		return
+	for task: Dictionary in tasks:
+		_tasks.add_child(_task(task))
+
+
+func _fill_pages(pages: Array) -> void:
+	var side := WIDTH - PADDING * 2.0 - TASKS_WIDTH - 40.0
+	if pages.is_empty():
+		_pages.add_child(_wrapped(NO_PAGES, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM, side))
+		return
+	for page: Dictionary in pages:
+		var id: StringName = page.get("id", &"")
+		var button := _flat_button("Page_%s" % id, str(page.get("title", "")), UiStyle.FONT_BODY)
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.custom_minimum_size = Vector2(side, ROW_HEIGHT)
+		button.pressed.connect(open_page.bind(id))
+		_pages.add_child(button)
+		_focusables.append(button)
+
+
+## A row: its name, its next step's effect, its steps, its price, its state - a
+## line over a button the size of the row (a container lays both on one rect, so
+## the row is as tall as its tallest cell: an effect may take two lines).
+func _row(id: StringName, info: Dictionary) -> MarginContainer:
+	var state: StringName = info.get("state", &"")
+	var locked := state == STATE_LOCKED
+	var box := UiStyle.margin(0)
+	box.name = "RowBox_%s" % id
+	var button := Button.new()
+	button.name = "Row_%s" % id
+	button.focus_mode = Control.FOCUS_ALL
+	button.custom_minimum_size.y = ROW_HEIGHT
+	_style_row(button)
+	button.pressed.connect(_on_row_pressed.bind(id))
+	button.mouse_entered.connect(button.grab_focus)
+	box.add_child(button)
+	var inset := UiStyle.margin(5)
+	inset.add_theme_constant_override(&"margin_left", ROW_MARGIN)
+	inset.add_theme_constant_override(&"margin_right", ROW_MARGIN)
+	box.add_child(inset)
+	var line := HBoxContainer.new()
+	line.name = "Line"
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_theme_constant_override(&"separation", COLUMN_GAP)
+	inset.add_child(line)
+	var title := _cell(str(info.get("title", "")), UiStyle.FONT_BODY, COLOR_LOCKED if locked else UiStyle.COLOR_TEXT, COLUMNS[0])
+	title.name = "Title"
+	line.add_child(title)
+	var effect := _cell(CardChoiceScreen.typeset(str(info.get("line", ""))), UiStyle.FONT_SMALL, COLOR_LOCKED if locked else UiStyle.COLOR_TEXT_DIM, COLUMNS[1])
+	effect.name = "Effect"
+	line.add_child(effect)
+	var pips := Pips.new()
+	pips.name = "Pips"
+	pips.bought = int(info.get("bought", 0))
+	pips.steps = int(info.get("steps", 0))
+	pips.locked = locked
+	pips.custom_minimum_size = Vector2(COLUMNS[2], 0.0)
+	pips.size_flags_vertical = Control.SIZE_FILL
+	line.add_child(pips)
+	var price_text := ""
+	if state != STATE_DONE and state != STATE_SOON and int(info.get("price", 0)) > 0:
+		price_text = PRICE_TEXT % int(info["price"])
+	var price := _cell(price_text, UiStyle.FONT_BODY, COLOR_LOCKED if locked or state == STATE_SHORT else UiStyle.COLOR_TEXT, COLUMNS[3])
+	price.name = "Price"
+	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	line.add_child(price)
+	var status := HBoxContainer.new()
+	status.name = "Status"
+	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	status.alignment = BoxContainer.ALIGNMENT_END
+	status.add_theme_constant_override(&"separation", 8)
+	status.custom_minimum_size.x = COLUMNS[4]
+	line.add_child(status)
+	if locked:
+		var lock := Lock.new()
+		lock.name = "Lock"
+		lock.custom_minimum_size = Vector2(14.0, 18.0)
+		lock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		status.add_child(lock)
+	var said := _cell(state_text(info), UiStyle.FONT_SMALL, _state_color(state), COLUMNS[4] - (22.0 if locked else 0.0))
+	said.name = "State"
+	said.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	status.add_child(said)
+	return box
+
+
+## A task: its mark, its words, what it gives (or that it is done), a line.
+func _task(task: Dictionary) -> Control:
+	var state: StringName = task.get("state", TASK_ACTIVE)
+	var line := HBoxContainer.new()
+	line.name = "Task_%s" % task.get("id", &"")
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_theme_constant_override(&"separation", 12)
+	var mark := Mark.new()
+	mark.name = "Mark"
+	mark.state = state
+	mark.custom_minimum_size = Vector2(18.0, 26.0)
+	mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	line.add_child(mark)
+	var queued := state == TASK_QUEUED
+	var words := _cell(task_line(task), UiStyle.FONT_BODY, COLOR_LOCKED if queued else UiStyle.COLOR_TEXT, TASKS_WIDTH - TASK_NOTE_WIDTH - 42.0)
+	words.name = "Text"
+	line.add_child(words)
+	var perk := str(task.get("perk", ""))
+	var gives := TASK_PERK % perk if not perk.is_empty() else TASK_LORE
+	var note := gives
+	match state:
+		TASK_DONE:
+			note = TASK_DONE_TEXT % gives
+		TASK_QUEUED:
+			note = TASK_QUEUED_TEXT
+	var under := _cell(note, UiStyle.FONT_SMALL, COLOR_DONE if state == TASK_DONE else UiStyle.COLOR_TEXT_DIM, TASK_NOTE_WIDTH)
+	under.name = "Note"
+	under.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	line.add_child(under)
+	return line
+
+
+func _state_color(state: StringName) -> Color:
+	match state:
+		STATE_BUY:
+			return COLOR_OURS
+		STATE_LOCKED:
+			return COLOR_LOCKED
+	return UiStyle.COLOR_TEXT_DIM
+
+
+func _on_row_pressed(id: StringName) -> void:
+	buy(id)
+
+
+# --- focus ----------------------------------------------------------------------
+
+func _focus_first() -> void:
+	for control in _focusables:
+		var id := StringName(control.name.trim_prefix("Row_"))
+		if control.name.begins_with("Row_") and _rows.has(id) and _rows[id].get("state", &"") == STATE_BUY:
+			control.grab_focus()
+			return
+	if not _focusables.is_empty():
+		_focusables[0].grab_focus()
+
+
+func _focused_name() -> String:
+	var owner_now := get_viewport().gui_get_focus_owner()
+	return String(owner_now.name) if owner_now != null and is_ancestor_of(owner_now) else ""
+
+
+func _focus_named(control_name: String) -> bool:
+	for control in _focusables:
+		if String(control.name) == control_name and control.is_visible_in_tree():
+			control.grab_focus()
+			return true
+	return false
+
+
+func _step_focus(step: int) -> void:
+	if is_asking_reset() or _reading.visible:
+		return
+	var shown: Array[Control] = []
+	for control in _focusables:
+		if control.is_visible_in_tree():
+			shown.append(control)
+	if shown.is_empty():
+		return
+	var index := shown.find(get_viewport().gui_get_focus_owner())
+	index = clampi(index + step, 0, shown.size() - 1) if index >= 0 else 0
+	shown[index].grab_focus()
+
+
+# --- building -------------------------------------------------------------------
+
+func _refresh_keys() -> void:
+	if _reading.visible:
+		_keys.text = KEYS_PAGE_PAD if _gamepad else KEYS_PAGE
+	elif _question.visible:
+		_keys.text = KEYS_RESET_PAD if _gamepad else KEYS_RESET
+	elif _who == TEACHER:
+		_keys.text = KEYS_TEACHER_PAD if _gamepad else KEYS_TEACHER
+	else:
+		_keys.text = KEYS_PAD if _gamepad else KEYS
+
+
+func _build_ui() -> void:
+	var dim := ColorRect.new()
+	dim.name = "Dim"
+	dim.color = UiStyle.COLOR_DIM
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(dim)
+	var centre := CenterContainer.new()
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(centre)
+	_panel = PanelContainer.new()
+	_panel.name = "Panel"
+	_panel.add_theme_stylebox_override(&"panel", UiStyle.panel_box(Color(COLOR_OURS, 0.55)))
+	_panel.custom_minimum_size.x = WIDTH
+	centre.add_child(_panel)
+	var margin := UiStyle.margin(PADDING)
+	_panel.add_child(margin)
+	var column := VBoxContainer.new()
+	column.name = "Column"
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override(&"separation", 12)
+	margin.add_child(column)
+	# The head: the ally's name and what he sells, the player's scrap on the right.
+	var head := HBoxContainer.new()
+	head.name = "Head"
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_theme_constant_override(&"separation", 18)
+	column.add_child(head)
+	_name = UiStyle.label("", UiStyle.FONT_TITLE, COLOR_OURS)
+	_name.name = "Name"
+	head.add_child(_name)
+	_subtitle = UiStyle.label("", UiStyle.FONT_HEADING, UiStyle.COLOR_TEXT_DIM)
+	_subtitle.name = "Subtitle"
+	_subtitle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_subtitle.size_flags_vertical = Control.SIZE_SHRINK_END
+	head.add_child(_subtitle)
+	_scrap = UiStyle.label("", UiStyle.FONT_HEADING, COLOR_SCRAP)
+	_scrap.name = "Scrap"
+	_scrap.size_flags_vertical = Control.SIZE_SHRINK_END
+	head.add_child(_scrap)
+	var rule := ColorRect.new()
+	rule.name = "Rule"
+	rule.color = Color(COLOR_OURS, 0.35)
+	rule.custom_minimum_size.y = 2.0
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(rule)
+	# The list: the rows, the engineer's reset, the teacher's tasks and pages.
+	_main = VBoxContainer.new()
+	_main.name = "Main"
+	_main.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_main.add_theme_constant_override(&"separation", 12)
+	column.add_child(_main)
+	_list = VBoxContainer.new()
+	_list.name = "Rows"
+	_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_list.add_theme_constant_override(&"separation", ROW_GAP)
+	_main.add_child(_list)
+	_reset = _flat_button("Reset", "", UiStyle.FONT_BODY)
+	_reset.custom_minimum_size.y = ROW_HEIGHT + 4.0
+	_reset.pressed.connect(ask_reset)
+	_reset.visible = false
+	_main.add_child(_reset)
+	_notebook = HBoxContainer.new()
+	_notebook.name = "Notebook"
+	_notebook.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_notebook.add_theme_constant_override(&"separation", 40)
+	_notebook.visible = false
+	_main.add_child(_notebook)
+	var tasks_column := VBoxContainer.new()
+	tasks_column.name = "TasksColumn"
+	tasks_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tasks_column.custom_minimum_size.x = TASKS_WIDTH
+	tasks_column.add_theme_constant_override(&"separation", 8)
+	_notebook.add_child(tasks_column)
+	tasks_column.add_child(_heading("TasksTitle", TASKS_TITLE))
+	_tasks = VBoxContainer.new()
+	_tasks.name = "Tasks"
+	_tasks.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tasks.add_theme_constant_override(&"separation", 6)
+	tasks_column.add_child(_tasks)
+	var pages_column := VBoxContainer.new()
+	pages_column.name = "PagesColumn"
+	pages_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pages_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pages_column.add_theme_constant_override(&"separation", 8)
+	_notebook.add_child(pages_column)
+	pages_column.add_child(_heading("PagesTitle", PAGES_TITLE))
+	_pages = VBoxContainer.new()
+	_pages.name = "Pages"
+	_pages.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pages.add_theme_constant_override(&"separation", ROW_GAP)
+	pages_column.add_child(_pages)
+	# The reset's question, in place of the list.
+	_question = VBoxContainer.new()
+	_question.name = "ResetQuestion"
+	_question.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_question.add_theme_constant_override(&"separation", 18)
+	_question.visible = false
+	column.add_child(_question)
+	var top := Control.new()
+	top.custom_minimum_size.y = 40.0
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_question.add_child(top)
+	_question_text = UiStyle.label("", UiStyle.FONT_HEADING)
+	_question_text.name = "Ask"
+	_question_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_question.add_child(_question_text)
+	var note := UiStyle.label(RESET_NOTE, UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM)
+	note.name = "Note"
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_question.add_child(note)
+	var answers := HBoxContainer.new()
+	answers.name = "Answers"
+	answers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	answers.alignment = BoxContainer.ALIGNMENT_CENTER
+	answers.add_theme_constant_override(&"separation", 32)
+	_question.add_child(answers)
+	_question_yes = _flat_button("Yes", RESET_YES, UiStyle.FONT_HEADING)
+	_question_yes.custom_minimum_size = Vector2(220.0, 56.0)
+	_question_yes.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_question_yes.pressed.connect(confirm_reset)
+	answers.add_child(_question_yes)
+	var no := _flat_button("No", RESET_NO, UiStyle.FONT_HEADING)
+	no.custom_minimum_size = Vector2(220.0, 56.0)
+	no.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	no.pressed.connect(cancel_reset)
+	answers.add_child(no)
+	var bottom := Control.new()
+	bottom.custom_minimum_size.y = 40.0
+	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_question.add_child(bottom)
+	# A page of lore, in place of the list.
+	_reading = VBoxContainer.new()
+	_reading.name = "Reading"
+	_reading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_reading.add_theme_constant_override(&"separation", 14)
+	_reading.visible = false
+	column.add_child(_reading)
+	_reading_title = UiStyle.label("", UiStyle.FONT_HEADING, COLOR_OURS)
+	_reading_title.name = "PageTitle"
+	_reading.add_child(_reading_title)
+	_reading_text = _wrapped("", UiStyle.FONT_BODY, UiStyle.COLOR_TEXT, WIDTH - PADDING * 2.0 - 40.0)
+	_reading_text.name = "PageText"
+	_reading.add_child(_reading_text)
+	_keys = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	_keys.name = "Keys"
+	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(_keys)
+
+
+func _heading(node_name: String, text: String) -> Label:
+	var label := UiStyle.label(text, UiStyle.FONT_HEADING, COLOR_OURS)
+	label.name = node_name
+	return label
+
+
+## A cell of a row: its words wrapped to its column, in the middle of the line.
+func _cell(text: String, font_size: int, color: Color, width: float) -> Label:
+	var label := _wrapped(text, font_size, color, width)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.size_flags_vertical = Control.SIZE_FILL
+	return label
+
+
+func _wrapped(text: String, font_size: int, color: Color, width: float) -> Label:
+	var label := UiStyle.label(text, font_size, color)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = width
+	return label
+
+
+func _flat_button(button_name: String, text: String, font_size: int) -> Button:
+	var button := Button.new()
+	button.name = button_name
+	button.text = text
+	button.focus_mode = Control.FOCUS_ALL
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.add_theme_font_size_override(&"font_size", font_size)
+	_style_row(button)
+	button.mouse_entered.connect(func() -> void:
+		if button.focus_mode != Control.FOCUS_NONE:
+			button.grab_focus())
+	return button
+
+
+static func _style_row(button: Button) -> void:
+	var normal := UiStyle.panel_box(Color(0.0, 0.0, 0.0, 0.0), COLOR_ROW, 0)
+	var focus := UiStyle.panel_box(COLOR_OURS, COLOR_ROW_FOCUS, 2)
+	var pressed := UiStyle.panel_box(COLOR_OURS, Color(COLOR_OURS, 0.22), 2)
+	var off := UiStyle.panel_box(Color(0.0, 0.0, 0.0, 0.0), Color(1.0, 1.0, 1.0, 0.015), 0)
+	for box: StyleBoxFlat in [normal, focus, pressed, off]:
+		box.content_margin_left = float(ROW_MARGIN)
+		box.content_margin_right = float(ROW_MARGIN)
+	button.add_theme_stylebox_override(&"normal", normal)
+	button.add_theme_stylebox_override(&"hover", normal)
+	button.add_theme_stylebox_override(&"focus", focus)
+	button.add_theme_stylebox_override(&"pressed", pressed)
+	button.add_theme_stylebox_override(&"hover_pressed", pressed)
+	button.add_theme_stylebox_override(&"disabled", off)
+	button.add_theme_color_override(&"font_color", UiStyle.COLOR_TEXT)
+	button.add_theme_color_override(&"font_focus_color", UiStyle.COLOR_TEXT)
+	button.add_theme_color_override(&"font_hover_color", UiStyle.COLOR_TEXT)
+	button.add_theme_color_override(&"font_pressed_color", UiStyle.COLOR_TEXT)
+	button.add_theme_color_override(&"font_disabled_color", COLOR_LOCKED)
+
+
+static func _clear(box: Node) -> void:
+	for child in box.get_children():
+		box.remove_child(child)
+		child.queue_free()
+
+
+## The steps of a purchase: a filled ochre circle a step bought, a ring a step left.
+class Pips extends Control:
+	var bought: int = 0
+	var steps: int = 0
+	var locked: bool = false
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var y := size.y * 0.5
+		var ring := Color(COLOR_LOCKED, 0.8)
+		for step in steps:
+			var centre := Vector2(PIP_RADIUS + 1.0 + step * PIP_STEP, y)
+			if step < bought and not locked:
+				draw_circle(centre, PIP_RADIUS, COLOR_OURS)
+			else:
+				draw_arc(centre, PIP_RADIUS - 0.75, 0.0, TAU, 20, ring, 1.5, true)
+
+
+## A padlock: its body and its shackle, in the grey of what is shut.
+class Lock extends Control:
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var body := Rect2(Vector2(1.0, size.y * 0.45), Vector2(size.x - 2.0, size.y * 0.55))
+		draw_rect(body, COLOR_LOCKED)
+		draw_arc(Vector2(size.x * 0.5, size.y * 0.45), size.x * 0.32, PI, TAU, 14, COLOR_LOCKED, 2.0, true)
+
+
+## A task's mark: a tick for one done, an ochre ring for one under way, a grey
+## ring for one waiting its turn.
+class Mark extends Control:
+	var state: StringName = &""
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var centre := Vector2(size.x * 0.5, 14.0)
+		match state:
+			TASK_DONE:
+				draw_polyline(PackedVector2Array([centre + Vector2(-6.0, 0.0), centre + Vector2(-1.5, 5.0), centre + Vector2(7.0, -6.0)]), COLOR_DONE, 2.5, true)
+			TASK_QUEUED:
+				draw_arc(centre, 6.0, 0.0, TAU, 20, COLOR_LOCKED, 1.5, true)
+			_:
+				draw_arc(centre, 6.0, 0.0, TAU, 20, COLOR_OURS, 2.0, true)
