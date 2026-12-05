@@ -51,6 +51,10 @@ func _done() -> void:
 	await finish()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	MetaStore.path = ""
+	# A run that ended here with no shelter after it leaves its summary for the next
+	# scene (StoryDirector.pending_summary, static - game-developer): not past this test.
+	if ResourceLoader.exists("res://story/story_director.gd"):
+		(load("res://story/story_director.gd") as GDScript).set(&"pending_summary", {})
 
 
 func _story() -> Object:
