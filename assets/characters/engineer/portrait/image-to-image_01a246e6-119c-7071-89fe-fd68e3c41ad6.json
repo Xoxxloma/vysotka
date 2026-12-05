@@ -1,0 +1,16 @@
+{
+  "id": "01a246e6-119c-7071-89fe-fd68e3c41ad6",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character design unchanged: the same heavy broad bearded man with a short beard, the welding mask pushed up on his forehead, black tank top, worn brown work overalls with straps, the huge mechanical arm of dull brass-colored plates and dark grey steel with black hoses. Make a portrait of him: bust from mid-chest up, three-quarter view at eye level, the mechanical shoulder and upper arm visible, the character fills most of the square frame. Calm, stern neutral expression. Lighting: warm light from an incandescent work lamp hanging above to one side, soft warm glow on his face and the metal, no colored rim light and no glowing outline. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background. No red color anywhere. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796485815224,
+  "started_at": 1796485815238,
+  "finished_at": 1796485882263,
+  "expires_at": 1796745082263,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a246e6-119c-7071-89fe-fd68e3c41ad6_0.png?Expires=1796745082&Signature=kRErAdnaVei8-DlTqU6He-JJyN5XBq68C3aKN7g9RjlIwEtk~mIrY2P81465zfLCxnlKv9uSVILIwSVjrO03wqQG-6sRyPO6ZJOeYPzue-WeBX9n7q1jz7IPqGqtiXOO5CXOKexcmW5z1THb0weU4UIgO8Zmmj8JEeX-6tAAbCKeUknCJpb1pbo6nY0zZRcE7R5i2Rr8~fhM~LbBAEsncyv-QYaDLlPhYX~oTOQRE~Br8IJMd2mjhQFKPqF0~pq-MgAMiwU9i9j7GBXyFGb5ieE2KLcSjIPpqIXzbJ44asmwnVROznuVEXP5gWZvYFZ9L8MGnClMTar1QLdbS0HS6Q__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

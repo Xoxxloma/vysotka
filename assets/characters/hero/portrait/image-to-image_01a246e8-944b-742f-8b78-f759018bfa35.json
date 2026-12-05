@@ -1,0 +1,16 @@
+{
+  "id": "01a246e8-944b-742f-8b78-f759018bfa35",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character, outfit, lighting, background and drawing style unchanged. Change only his pose: he leans forward toward the viewer with his head lowered, and raises his clenched fist with the revolver-drum augmentation in front of his chest, ready to fight; brows drawn down hard above the goggles. Bust framing as before, the raised fist inside the frame. No red color anywhere. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796485978598,
+  "started_at": 1796485978609,
+  "finished_at": 1796485993816,
+  "expires_at": 1796745193816,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a246e8-944b-742f-8b78-f759018bfa35_0.png?Expires=1796745193&Signature=dOuR3QeVrE08-S0qgpE3Q9tBEHap~nxnSMbB81xjTxIVZ-r3gHThPARhzf0cGLG77i4qpGgvnW1-LAgzp33o7Ig77KAaKc--~sNOt~RABD-W2rEsJArqrkeNDXZMAHdSX9I-OmP716PMjieHnS-YyyhGXeUIdgTjEpRh1-9LzMmhjz6rmVBYe9aZXfi6G2EZ8R3omZCMK4b98tqdZmuQY8L9NhhmUhOnMDpqo-7iW-AYyWquDiqfGK7iau58igOweEcP0lt2VWPZn~MkMeUOcwR84AZd29zIsZFgNn8Bn5Y4VyWDWvS5MEe6SNn1tHoKOtlicvBH-Th-UU~zO57jVw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

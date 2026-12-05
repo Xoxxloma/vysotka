@@ -1,0 +1,16 @@
+{
+  "id": "01a246e7-7d70-77d8-ad56-1e54227e7d18",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character, outfit, framing, lighting, background and drawing style unchanged. Change only his expression and posture: hard, grim, threatening - brows drawn down hard above the goggles, head lowered slightly, shoulders tense and squared, as if ready to fight. No red color anywhere. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796485907387,
+  "started_at": 1796485907401,
+  "finished_at": 1796485930361,
+  "expires_at": 1796745130361,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a246e7-7d70-77d8-ad56-1e54227e7d18_0.png?Expires=1796745130&Signature=gpj2ONIbITb61uT26DsukHD2Y6aUATi3PrChozHvq3nFCkCxK8JoPVPr88Sdb~mSgC9ZEIO6VM9KWoSgmZe1wXOMx5Gxp-jdrGCrYy-qtdaXvLH32RgWXcn74lsc6RJW17ekB0ou82RK~cMzxHwYWZ9k7SovjV7lxbUpzfzzT2UevhnzO9vb2NTnT2uUpa2yafP1IBvAnN38UR6ThS-lomwbItqxPePAwHbLMvNkNXkPbSLCP27Ili9jCAqGU2FQn9gCbEnF4~HGgQV5UPPMwfud3ofxDOmumS7kNrp3-nx9JYca33EceN5eKrxEe1SgI3ckUdk-ZJ1FTEex6Tn4hg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

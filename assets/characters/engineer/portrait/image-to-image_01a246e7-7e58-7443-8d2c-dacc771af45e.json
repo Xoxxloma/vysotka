@@ -1,0 +1,16 @@
+{
+  "id": "01a246e7-7e58-7443-8d2c-dacc771af45e",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character, outfit, framing, lighting, background and drawing style unchanged. Change only his expression: displeased and grumpy - a heavy frown, brows knitted together, mouth turned down, looking at the viewer with disapproval. No red color anywhere. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796485907447,
+  "started_at": 1796485907463,
+  "finished_at": 1796485932240,
+  "expires_at": 1796745132240,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a246e7-7e58-7443-8d2c-dacc771af45e_0.png?Expires=1796745132&Signature=eH8jRKvxUyRFQrTK5z4FKeLqhDObbiAbScDfQL9sneJmwIy-xxXqRAOEEm2t6e5GoKlfn-PNHHcs1Y85tEr1bAUK3CKLr4tNOrAFEnYxJBumss-PLQflGvXRnAnNf5RwUw01ckLeA80QWsSW8TVZx4SM2n0Lacw4e-aBD4cq0qA5vqL7Cc5hhE47c4DI6MO0H2r-sxrrqsnPZAyCk~BRQvNB9hCqcY~iBdL5he1lP-yuk30hTGeWHI~TTqRyol3GRqWWjUyrDfA~UCZQg7tEkjdDLr-SdxcDQ15Pl06aNyIVo1d2OO1j7WVS55RxjCzWOmT6eq4GL7HtPUIA6EXahA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
