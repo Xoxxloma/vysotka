@@ -210,10 +210,14 @@ func test_the_first_victory_the_scene_before_the_job() -> bool:
 	await physics_frames(3)
 	check_eq(director.room_type(), TierPlan.BOSS, "control: the boss's room")
 	var started: Array[StringName] = []
+	# The hero's own toon as it is (the scene's hero figure must not change it).
+	var inks := _hero_inks(_scene.get(&"player") as Node)
+	check(not inks.is_empty(), "control: the hero's toon with its ink")
 	director.story().scene_started.connect(func(id: StringName) -> void: started.append(id))
 	director.call(&"_win_tier")
 	await seconds(DeathNoise.NOISE_SEC + 0.5)
 	check_eq(started, [BeforeTheJob.ID] as Array[StringName], "§8н.12 the scene «Перед делом» after the first victory")
+	check_eq(_hero_inks(_scene.get(&"player") as Node), inks, "the hero's own toon and ink untouched by the scene's figure of him")
 	var cutscene := director.story().cutscene
 	check(cutscene != null and cutscene.is_running(), "§8н.10 a Cutscene plays it")
 	if cutscene == null:
@@ -278,3 +282,18 @@ func test_the_slice_build_ends_with_its_card() -> bool:
 
 func get_tree_paused() -> bool:
 	return _scene.get_tree().paused
+
+
+## The hero's toon materials: [material, its next pass (the ink), its key and ink rim].
+static func _hero_inks(player: Node) -> Array:
+	var out: Array = []
+	if player == null:
+		return out
+	for mesh: MeshInstance3D in player.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh == null:
+			continue
+		for surface in mesh.mesh.get_surface_count():
+			var toon := mesh.get_active_material(surface) as ShaderMaterial
+			if toon != null and toon.shader == ArtToon.TOON_SHADER:
+				out.append([toon, toon.next_pass, toon.get_shader_parameter(&"keep_hue"), toon.get_shader_parameter(&"ink_rim")])
+	return out

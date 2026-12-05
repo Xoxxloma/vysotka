@@ -106,6 +106,12 @@ static func cycle(tree: SceneTree) -> void:
 	set_mode(tree, ((mode + 1) % Mode.size()) as Mode)
 
 
+## A copy of one of its toons (an ally's own, AllyLook.warm) follows the knobs too.
+static func adopt(copy: ShaderMaterial) -> void:
+	if not _made.has(copy):
+		_made.append(copy)
+
+
 static func _on_tuning(key: StringName, value: float) -> void:
 	if key == KEY_ENERGY_KEY:
 		for toon in _made:

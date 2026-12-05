@@ -173,8 +173,8 @@ func _take_model(scene: Node3D) -> void:
 		_apply_movement(true)
 
 
-## WARM_TOON on the toon materials of `root`'s meshes (an ally's own: no other
-## character wears its model's materials), their ink line taken off. Returns how many.
+## WARM_TOON on copies of the toon materials of `root`'s meshes, their ink line
+## taken off (the model's own materials as they were). Returns how many.
 static func warm(root: Node3D) -> int:
 	var count := 0
 	for node in root.find_children("*", "MeshInstance3D", true, false):
@@ -182,16 +182,28 @@ static func warm(root: Node3D) -> int:
 		if mesh.mesh == null:
 			continue
 		for surface in mesh.mesh.get_surface_count():
+			var whole := false
 			var toon := mesh.get_surface_override_material(surface) as ShaderMaterial
 			if toon == null:
 				toon = mesh.material_override as ShaderMaterial
+				whole = toon != null
 			if toon == null or toon.shader != ArtToon.TOON_SHADER:
 				continue
+			# Its own copy: a model's toon may be worn by another (the hero's in a
+			# scene of the story, task 19) - warmed in place it lost his ink for good.
+			toon = toon.duplicate() as ShaderMaterial
+			ArtToon.adopt(toon)
+			if whole:
+				mesh.material_override = toon
+			else:
+				mesh.set_surface_override_material(surface, toon)
 			for key: StringName in WARM_TOON:
 				toon.set_shader_parameter(key, WARM_TOON[key])
 			# §8к.6: and no ink line round it (toon_ink.gdshader, ArtToon's next pass).
 			toon.next_pass = null
 			count += 1
+			if whole:
+				break
 	return count
 
 
