@@ -25,7 +25,7 @@ const KITS: Array = [
 	["hall_chute", Vector2(4.25, -3.5), 0.0],
 ]
 ## The Housekeeper's eye on the north wall east of the door (§8н.7).
-const EYE := Vector2(2.4, -3.98)
+const EYE := Vector2(3.2, -3.98)
 
 
 static func make() -> RoomLayout:
@@ -40,7 +40,7 @@ static func make() -> RoomLayout:
 	layout.doors = PackedVector2Array([DOOR])
 	PlaceRooms._dress(layout, [
 		[&"upravdom_eye", EYE, 0.0],
-		[&"wall_cables", Vector2(-2.4, -3.98), 0.0],
+		[&"wall_cables", Vector2(-3.2, -3.98), 0.0],
 		[&"wall_pipes", Vector2(-4.98, 1.4), 90.0],
 		[&"wall_notice", Vector2(4.98, -2.4), -90.0],
 	])

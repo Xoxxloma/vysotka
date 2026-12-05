@@ -241,6 +241,8 @@ var _torn: String = ""
 var _torn_of: int = -1
 var _slogan_colour: Color = TINT
 var _glitch_wait: float = 0.0
+## The psychosis level its glitch waits by (a change sets the wait anew).
+var _glitch_level: int = 0
 var _glitch_left: float = 0.0
 var _shake_left: float = 0.0
 var _head_turn: float = 0.0
@@ -806,6 +808,10 @@ static func glitched(text: String, rng: RandomNumberGenerator) -> String:
 
 func _tick_glitch(delta: float, level: int) -> void:
 	var every := GLITCH_EVERY_HIGH if level >= 2 else GLITCH_EVERY
+	# §8д.18: at 70+ its violet glitch every 1-2 s from the change on, not after the calm wait.
+	if level != _glitch_level:
+		_glitch_level = level
+		_glitch_wait = minf(_glitch_wait, _rng.randf_range(every.x, every.y))
 	if _glitch_left > 0.0:
 		_glitch_left -= delta
 	else:

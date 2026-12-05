@@ -43,6 +43,13 @@ const NIGHT := Color(0.02, 0.025, 0.04)
 const WARM := Color(1.0, 0.72, 0.42)
 const COLD := Color(0.62, 0.74, 1.0)
 const TEAL := Color(0.2, 0.95, 0.9)
+## The cabin's lamp (warm, dim: their shadows, forms and faces read) and the
+## figures' own toon key here (toon.gdshader key_energy, lit_gain - the shelter's
+## figures are lit no brighter); the cabin's walls darker than their picture.
+const CABIN_LAMP := 0.35
+const FIGURE_KEY := 0.45
+const FIGURE_GAIN := 0.95
+const WALLS := 0.55
 ## The figures in the car (the car's space, x to its nose): [who, at, yaw (deg,
 ## their +Z), work clip files].
 const CREW: Array = [
@@ -91,6 +98,7 @@ func _ready() -> void:
 	_build_yard()
 	_build_van()
 	_build_crew()
+	_dim_figures.call_deferred()
 	camera = Camera3D.new()
 	camera.name = "SceneCamera"
 	camera.fov = 38.0
@@ -219,7 +227,7 @@ func _build_van() -> void:
 			made.shader = _cut_shader
 			made.set_shader_parameter(&"cut", cut)
 			if base != null:
-				made.set_shader_parameter(&"albedo", base.albedo_color)
+				made.set_shader_parameter(&"albedo", base.albedo_color * Color(WALLS, WALLS, WALLS, 1.0))
 				if base.albedo_texture != null:
 					made.set_shader_parameter(&"albedo_texture", base.albedo_texture)
 					made.set_shader_parameter(&"textured", true)
@@ -255,8 +263,8 @@ func _build_van() -> void:
 	var lamp := OmniLight3D.new()
 	lamp.name = "CabinLamp"
 	lamp.light_color = WARM
-	lamp.light_energy = 0.9
-	lamp.omni_range = 3.8
+	lamp.light_energy = CABIN_LAMP
+	lamp.omni_range = 3.4
 	lamp.position = Vector3(0.2, 2.1, 0.0)
 	add_child(lamp)
 
@@ -287,6 +295,33 @@ func _build_crew() -> void:
 	add_child(hero)
 	actors[&"hero"] = hero
 	_add_bracelet(hero)
+
+
+## The figures' own toon key down (FIGURE_KEY): in the dim cabin they read by
+## their shadows, not as white shapes. Their materials their own copies.
+func _dim_figures() -> void:
+	await get_tree().process_frame
+	for actor: Node in actors.values():
+		for mesh: MeshInstance3D in actor.find_children("*", "MeshInstance3D", true, false):
+			if mesh.mesh == null:
+				continue
+			var whole := mesh.material_override as ShaderMaterial
+			if whole != null and whole.shader == ArtToon.TOON_SHADER:
+				mesh.material_override = _dimmed(whole)
+				continue
+			for surface in mesh.mesh.get_surface_count():
+				var toon := mesh.get_active_material(surface) as ShaderMaterial
+				if toon == null or toon.shader != ArtToon.TOON_SHADER:
+					continue
+				mesh.set_surface_override_material(surface, _dimmed(toon))
+
+
+static func _dimmed(toon: ShaderMaterial) -> ShaderMaterial:
+	var own := toon.duplicate() as ShaderMaterial
+	own.set_shader_parameter(&"key_energy", FIGURE_KEY)
+	own.set_shader_parameter(&"lit_gain", FIGURE_GAIN)
+	# Its outline's pass (next_pass) as it was.
+	return own
 
 
 ## His drum on the arm, a bracelet glowing turquoise (his colour).
