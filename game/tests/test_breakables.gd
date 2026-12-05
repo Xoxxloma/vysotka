@@ -218,10 +218,12 @@ func test_the_fists_strike_the_things_in_their_arc() -> bool:
 	await physics_frames(5)
 	var fists := player.get_node(^"WeaponMount/Fists") as Fists
 	var table := _thing(0)
-	fists.call(&"_strike", Vector3.FORWARD, 10.0, 0.0, &"")
+	# The arc of the fists (rules §8м, 4ceb311: Fists._strike takes its arc).
+	var arc: float = Fists.TUNING[&"fists/arc_deg"]
+	fists.call(&"_strike", Vector3.FORWARD, 10.0, 0.0, &"", arc)
 	check_eq(table.hits_left(), 3, "a punch of a series: the cover stands")
-	fists.call(&"_strike", Vector3.FORWARD, 10.0, 0.0, Fists.FINISHER_TAG)
-	fists.call(&"_strike", Vector3.FORWARD, 10.0, 0.0, Fists.DASH_STRIKE_TAG)
+	fists.call(&"_strike", Vector3.FORWARD, 10.0, 0.0, Fists.FINISHER_TAG, arc)
+	fists.call(&"_strike", Vector3.FORWARD, 10.0, 0.0, Fists.DASH_STRIKE_TAG, arc)
 	check_eq(table.hits_left(), 1, "the finisher and the strike out of a dash: heavy")
 	return true
 
