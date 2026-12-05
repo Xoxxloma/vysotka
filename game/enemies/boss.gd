@@ -338,6 +338,20 @@ const CRASH_SHAKE := 0.35
 
 var state: State = State.IDLE
 var persona: StringName = COOK
+## Rules §8о.4 (task 20): held by her entrance (BossIntro) - standing, no blow, no
+## change of her own, nothing hurts her; her heads turned by intro_turn().
+var held: bool = false
+## The entrance's line of each head said (its key): her phase-1 captions are the
+## heads' other lines (§8о.4), never the one said.
+var intro_said: Dictionary[StringName, StringName] = {}
+## The key of her last phase-1 caption of a head's line (§8о.4; &"" for a stand-in).
+var line_key: StringName = &""
+var _intro_left: float = 0.0
+var _intro_sec: float = 0.0
+var _intro_from: float = 0.0
+var _intro_to: float = 0.0
+## The captions' own draw: her fight's randomness (_rng, by the run's seed) untouched.
+var _line_rng := RandomNumberGenerator.new()
 var attack: StringName = &""
 var telegraph: Telegraph
 ## The concierge: her shield stands; when her keys, whistle and check may come
@@ -548,6 +562,44 @@ func perform(blow: StringName) -> void:
 	_windup(blow)
 
 
+## Rules §8о.4: her head turned to `who` over `seconds` with no glitch - a
+## change of persona (§8г) as the drum turns, a third of a turn a head; the
+## fourth click (the concierge back to the cook) the whole turn's last third.
+func intro_turn(who: StringName, seconds: float) -> void:
+	_intro_from = _drum()
+	_become(who, REASON_START)
+	_intro_to = _drum()
+	_set_drum(_intro_from)
+	_intro_sec = maxf(seconds, 0.01)
+	_intro_left = _intro_sec
+
+
+## True while her head still turns (intro_turn()).
+func is_intro_turning() -> bool:
+	return _intro_left > 0.0
+
+
+## The head of the rules' lines (§8о.4: cook, cleaner, warden) for `who`.
+static func intro_head(who: StringName) -> StringName:
+	return &"warden" if who == CONCIERGE else who
+
+
+## Her caption at a change in phase 1 (§8о.4): another line of the head's in
+## docs/characters.md than the entrance said; the stand-in's after it.
+func _change_line(who: StringName) -> String:
+	if phase == 1:
+		var head := intro_head(who)
+		var pool: Array[StringName] = []
+		for key in Dialogues.boss_lines(head):
+			if key != intro_said.get(head, &""):
+				pool.append(key)
+		if not pool.is_empty():
+			line_key = pool[_line_rng.randi_range(0, pool.size() - 1)]
+			return tr(line_key)
+	line_key = &""
+	return tr(LINES_CHANGE[who]) if LINES_CHANGE.has(who) else ""
+
+
 ## Becomes persona `who` now, no glitch (for the tests and the F1 panel).
 func become(who: StringName) -> void:
 	_become(who, REASON_START)
@@ -599,6 +651,9 @@ func stun(seconds: float) -> void:
 func _pre_hit(hit: HitInfo) -> bool:
 	if state == State.FALLING:
 		return false
+	# §8о.4: her entrance - nothing hurts her.
+	if held:
+		return false
 	# §7а.4: under her shield nothing hurts her.
 	if shielded:
 		return false
@@ -647,6 +702,14 @@ func _enter_phase(next: int) -> void:
 
 
 func _tick(delta: float) -> void:
+	# §8о.4: her entrance - she stands, her head turning only.
+	if held:
+		move_velocity = Vector3.ZERO
+		_tick_line(delta)
+		if _intro_left > 0.0:
+			_intro_left = maxf(_intro_left - delta, 0.0)
+			_set_drum(lerp_angle(_intro_from, _intro_to, ease(1.0 - _intro_left / _intro_sec, -2.0)))
+		return
 	_state_left -= delta
 	_tick_leaving(delta)
 	_tick_line(delta)
@@ -745,7 +808,7 @@ func _become(next: StringName, reason: StringName) -> void:
 	if _sparks != null:
 		_sparks.emitting = false
 	if reason != REASON_START:
-		say(tr(LINES_CHANGE[persona]) if LINES_CHANGE.has(persona) else "")
+		say(_change_line(persona))
 		_voice()
 	persona_changed.emit(persona, reason)
 

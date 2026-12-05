@@ -158,7 +158,7 @@ func test_the_teachers_tasks_and_pages() -> bool:
 		"pages": [{"id": &"armor", "title": "Страница 1", "text": "Текст страницы."}]})
 	await frames(1)
 	check_eq(String(screen.row_info(&"notebook").get("state_text", "")), "следующие страницы — скоро", "§8л.12 the notebook")
-	check_eq(screen.task_info(&"armor"), {"text": "Урок: «Пробей броню громилы выстрелом барабана»", "state": PerkShopScreen.TASK_DONE}, "§8л.12 a task done, its kind and words")
+	check_eq(screen.task_info(&"armor"), {"text": "Пробей броню громилы выстрелом барабана", "state": PerkShopScreen.TASK_DONE}, "§8л.12 a task done, its words (§8о.3: no «урок» shown)")
 	check_eq(String(screen.task_info(&"vent").get("state", "")), "queued", "one waiting its turn")
 	check(screen.get_text().contains("выполнено · перк «Отличник»"), "§8л.12 what it opened")
 	check(screen.page_button(&"armor") != null, "§8л.12 its page of lore")
@@ -266,7 +266,7 @@ func test_the_banner_of_a_task_done() -> bool:
 func test_the_tasks_in_the_pause() -> bool:
 	check_eq(PauseOverlay.tasks_text([]), "", "none: no lines")
 	check_eq(PauseOverlay.tasks_text([{"kind": "урок", "text": "Выстрели проклятой каморой"}]),
-		"Задания учителя:\n• Урок: «Выстрели проклятой каморой»", "§8л.12 the tasks under way")
+		"Задания учителя:\n• Выстрели проклятой каморой", "§8л.12 the tasks under way (§8о.3: no «урок»)")
 	return true
 
 

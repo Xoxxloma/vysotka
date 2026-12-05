@@ -136,6 +136,11 @@ var _reading_id: StringName = &""
 var _panel: PanelContainer
 var _name: Label
 var _subtitle: Label
+## Rules §8о.2 (task 20): the ally's line of «задания и покупки» over the list,
+## one at random each time the screen opens.
+var _said: Label
+## A purchase asked: its line («Подкрутил…») once the rows come anew.
+var _bought: bool = false
 var _scrap: Label
 ## What the list shows: the rows, the reset, the teacher's tasks and pages.
 var _main: VBoxContainer
@@ -207,6 +212,9 @@ func open(page: Dictionary) -> void:
 	if not visible:
 		_frozen_before = get_tree().paused
 	_fill(page)
+	# §8о.2: his line of «задания и покупки», another each time it opens.
+	_said.text = Dialogues.shop_line(_who, Dialogues.OPEN)
+	_said.visible = not _said.text.is_empty()
 	_question.visible = false
 	_reading.visible = false
 	_main.visible = true
@@ -219,6 +227,13 @@ func open(page: Dictionary) -> void:
 ## The same screen with its rows anew (after a purchase or a reset); the focus
 ## stays on the row it was on.
 func refresh(page: Dictionary) -> void:
+	# §8о.2: after a purchase his line of it in the top line's place.
+	if _bought:
+		_bought = false
+		var said := Dialogues.shop_line(_who, Dialogues.BOUGHT)
+		if not said.is_empty():
+			_said.text = said
+			_said.visible = true
 	if not visible:
 		return
 	var focused := _focused_name()
@@ -280,6 +295,7 @@ func buy(id: StringName) -> bool:
 		return false
 	if not SELLING.has(_rows[id].get("state", &"")):
 		return false
+	_bought = true
 	buy_asked.emit(id)
 	return true
 
@@ -371,14 +387,11 @@ func task_info(id: StringName) -> Dictionary:
 	return {}
 
 
-## A task as the teacher's screen and the pause write it: «Урок: «Пробей броню
-## громилы выстрелом барабана»» - its kind, then its words in «ёлочки».
+## A task as the teacher's screen and the pause write it: its words, his
+## observation of the house (rules §8о.3, task 20: no «урок», «упражнение»,
+## «контрольная» shown - its kind stays in the data only).
 static func task_line(task: Dictionary) -> String:
-	var text := str(task.get("text", ""))
-	var kind := str(task.get("kind", ""))
-	if kind.is_empty() or text.begins_with("«") or text.to_lower().begins_with(kind.to_lower()):
-		return text
-	return "%s: «%s»" % [kind.left(1).to_upper() + kind.substr(1), text]
+	return str(task.get("text", ""))
 
 
 ## The button of the page of lore `id` (a task done); null without it.
@@ -720,6 +733,11 @@ func _build_ui() -> void:
 	rule.custom_minimum_size.y = 2.0
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(rule)
+	_said = UiStyle.label("", UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM)
+	_said.name = "Said"
+	_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_said.visible = false
+	column.add_child(_said)
 	# The list: the rows, the engineer's reset, the teacher's tasks and pages.
 	_main = VBoxContainer.new()
 	_main.name = "Main"
@@ -934,3 +952,8 @@ class Mark extends Control:
 				draw_arc(centre, 6.0, 0.0, TAU, 20, COLOR_LOCKED, 1.5, true)
 			_:
 				draw_arc(centre, 6.0, 0.0, TAU, 20, COLOR_OURS, 2.0, true)
+
+
+## Rules §8о.2: the ally's line over the list now ("" with none).
+func said_text() -> String:
+	return _said.text if _said != null and _said.visible else ""

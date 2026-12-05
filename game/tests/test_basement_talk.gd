@@ -61,7 +61,7 @@ func test_the_panel_of_a_talk() -> bool:
 	check(director.talking_ally() == doctor, "E: the talk")
 	check(panel.is_shown(), "§8и.3 the panel")
 	check_eq(panel.name_text(), "Врач", "§8и.4 her name")
-	check_eq(panel.line_text(), BasementLines.line_of(BasementAlly.DOCTOR), "her line (a stub), as it was")
+	check_eq(panel.line_text(), tr(&"TALK_DOCTOR_MEET_1"), "§8о.2 her first talk: her meeting's first line")
 	check(not panel.line_text().is_empty(), "control: a line")
 	check_eq(panel.offer_text(), "", "§8н.14 no purchase in the lines")
 	await _to_choice(director.basement_talk())

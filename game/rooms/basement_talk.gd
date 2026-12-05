@@ -56,7 +56,7 @@ var _exit_asked: bool = false
 var _lines: Array[Dictionary] = []
 var _line: int = 0
 var _typed: float = 0.0
-## §8н.15б: the allies whose lines were heard this return.
+## The allies talked to this return (§8н.15б, §8о.2: their lines once a return).
 var _heard: Dictionary[StringName, bool] = {}
 
 
@@ -251,8 +251,11 @@ func refresh() -> void:
 func _begin(ally: BasementAlly, player: Node3D) -> void:
 	_talking = ally
 	_lines.clear()
+	# Rules §8о.2 (task 20; the critic's review): the first talk with him in a
+	# return - his meeting, or the return's line and the next of the round
+	# (Dialogues.opening); a talk again in the same return - the choice at once.
 	if not heard(ally.who):
-		_lines = Dialogues.pick(ally.who, Dialogues.facts())
+		_lines = Dialogues.opening(ally.who)
 	_heard[ally.who] = true
 	_line = 0
 	_typed = 0.0

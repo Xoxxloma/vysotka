@@ -4,15 +4,17 @@
 ## (512 px copies in res://art/portraits, the expression by the line, talk while
 ## typing and calm after, the hero's calm for one he has not), the typing (60 a
 ## second), E (the rest of a line, the next), the choice (the purchase, Esc away),
-## the world standing (the hero held), the lines once a return.
+## the world standing (the hero held); task 20 (§8о): the author's lines, one
+## opening each talk by seniority.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
 const META := "user://test_dialogue19_meta.cfg"
-const OLD_LINES := {
-	&"teacher": "Береги себя там, наверху. Мы будем ждать.",
-	&"engineer": "Принёс лом? Поставлю тебе модуль.",
-	&"doctor": "Садись. Посмотрю, что с тобой.",
+## Rules §8о.1 (task 20): how many lines docs/characters.md gives each group.
+const COUNTS := {
+	&"teacher": {"meet": 3, "after1": 1, "return": 3, "house": 3, "tries": 3, "shelter": 2, "shop": 3},
+	&"engineer": {"meet": 2, "after1": 1, "return": 3, "house": 3, "tries": 3, "shelter": 2, "shop": 3},
+	&"doctor": {"meet": 3, "after1": 1, "return": 3, "house": 2, "tries": 2, "shelter": 1, "shop": 3},
 }
 
 
@@ -48,31 +50,28 @@ func _cancel() -> void:
 # --- the data and the portraits ---------------------------------------------------
 
 func test_the_data_a_group_each_its_lines_from_the_table() -> bool:
-	for who: StringName in OLD_LINES:
-		var lines := Dialogues.pick(who)
-		check(lines.size() >= 2, "§8н.14 %s: lines" % who)
-		if lines.is_empty():
-			continue
-		check_eq(tr(lines[0]["text"]), OLD_LINES[who], "§8н.13 %s's line as it was, ni a letter changed" % who)
-		var speakers := lines.map(func(line: Dictionary) -> StringName: return line["who"])
-		check(speakers.has(Dialogues.HERO) and speakers.has(who), "§8н.14 two speak: %s and the hero" % who)
-		for line: Dictionary in lines:
-			check(tr(line["text"]) != String(line["text"]), "%s's key %s in the table" % [who, line["text"]])
+	# Rules §8о.1 (task 20): the author's lines of docs/characters.md, by group.
+	for who: StringName in COUNTS:
+		for group: String in Dialogues.GROUPS:
+			var lines := Dialogues.keys(who, group)
+			check_eq(lines.size(), int(COUNTS[who][group]), "§8о.1 %s's %s: as many as characters.md has" % [who, group])
+			for line: Dictionary in lines:
+				var key := String(line["text"])
+				check(key.begins_with("TALK_%s_%s_" % [String(who).to_upper(), group.to_upper()]), "§8о.1 %s: its key %s" % [who, key])
+				check(tr(key) != key and not tr(key).contains("[TODO]"), "%s's key %s in the table" % [who, key])
+	check_eq(tr(&"TALK_DOCTOR_MEET_1"), "Сядь, не вставай пока. Голова будет кружиться минуту-другую, у всех так.", "§8о.1 word for word")
 	return true
 
 
 func test_a_group_by_the_story_s_counters() -> bool:
-	check(Dialogues.fits({}, {}), "no `when`: always")
-	check(Dialogues.fits({"returns": [1, -1]}, {"returns": 3}), "after the first return")
-	check(not Dialogues.fits({"returns": [1, -1]}, {"returns": 0}), "not before it")
-	check(not Dialogues.fits({"returns": [0, 0], "breakthroughs": [0, 0]}, {"returns": 0, "breakthroughs": 1}), "every counter asked")
 	MetaStore.path = META
 	DirAccess.remove_absolute(META)
 	var config := ConfigFile.new()
 	config.set_value(MetaStore.STORY_SECTION, "returns", 2)
 	config.set_value(MetaStore.STORY_SECTION, "breakthroughs", 1)
 	config.save(META)
-	check_eq(Dialogues.facts(), {"returns": 2, "breakthroughs": 1}, "the save's [story] counters")
+	var story := Dialogues.facts()
+	check_eq([story.get("returns"), story.get("breakthroughs")], [2, 1], "the save's [story] counters")
 	return true
 
 
@@ -153,12 +152,9 @@ func test_the_window_types_e_shows_whole_then_next_then_the_choice() -> bool:
 	await _tap(&"interact")
 	await frames(1)
 	check_eq(talk.line_index(), 1, "§8н.14 E: the next line")
-	check_eq(panel.speaker(), &"hero", "the hero answers")
-	check_eq(panel.name_text(), "Рыжий", "his name")
-	portraits = panel.portraits()
-	check(portraits["hero_bright"] and not portraits["ally_bright"], "now he is bright")
-	check_eq(portraits["hero"], Dialogues.PORTRAIT % [&"hero", &"hard"], "§8н.15 the line's own: hard")
-	check(panel.line_text().begins_with("[TODO]"), "§8н.13 a stub, seen")
+	# §8о.2 (task 20): his meeting, its lines in order, all his.
+	check_eq(panel.speaker(), &"engineer", "§8о.2 the meeting: his second line")
+	check_eq(panel.line_text(), tr(&"TALK_ENGINEER_MEET_2"), "§8о.1 the author's line")
 	for i in 6:
 		if talk.at_choice():
 			break
@@ -178,9 +174,9 @@ func test_the_window_types_e_shows_whole_then_next_then_the_choice() -> bool:
 	check(not PauseOverlay.is_menu_open(tree), "no pause")
 	await physics_frames(2)
 	check(player.has_control(), "the hero free again")
-	# §8н.15б: once a return - the talk again opens at the choice.
+	# §8н.15б, §8о.2: his lines once a return - the talk again opens at the choice.
 	await _tap(&"interact")
-	check(talk.talking_ally() == engineer and talk.at_choice(), "§8н.15б the lines once a return: straight to the choice")
+	check(talk.talking_ally() == engineer and talk.at_choice(), "§8о.2 the lines once a return: straight to the choice")
 	check(talk.heard(&"engineer") and not talk.heard(&"doctor"), "the doctor's not heard yet")
 	await _cancel()
 	return true
@@ -198,7 +194,7 @@ func test_the_teacher_s_notebook_and_the_window_s_place() -> bool:
 	var talk := director.basement_talk()
 	var panel := overlay.talk_panel
 	await frames(1)
-	check_eq(panel.line_text(), OLD_LINES[&"teacher"], "§8н.13 his line as it was")
+	check_eq(panel.line_text(), tr(&"TALK_TEACHER_MEET_1"), "§8о.1 his first line: the meeting's")
 	var box := panel.box_rect()
 	var screen := tree.root.get_visible_rect()
 	check(box.end.y <= screen.end.y and box.position.y > screen.size.y * 0.5, "§8н.14 at the bottom: %s in %s" % [box, screen.size])

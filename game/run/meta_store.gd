@@ -304,3 +304,44 @@ static func set_breakthroughs(count: int) -> void:
 	var config := _read()
 	config.set_value(STORY_SECTION, BREAKTHROUGHS_KEY, clampi(count, 0, BREAKTHROUGHS_MAX))
 	_write(config)
+
+
+# --- the talks (task 20, rules §8о.2) ---------------------------------------------
+
+## What the three have said (Dialogues.opening): [talks] <who>/<key> -> int.
+const TALKS_SECTION := "talks"
+
+
+static func talk_value(who: StringName, key: String, fallback: int = 0) -> int:
+	return int(_read().get_value(TALKS_SECTION, "%s/%s" % [who, key], fallback))
+
+
+static func set_talk_value(who: StringName, key: String, value: int) -> void:
+	var config := _read()
+	config.set_value(TALKS_SECTION, "%s/%s" % [who, key], value)
+	_write(config)
+
+
+## Rules §8о.2 (the critic's review): the run that ended last - how ("death",
+## "victory"), its rooms done, the rooms of the run before it, its scrap - for
+## the lines that must be true ([last_run]).
+const LAST_RUN_SECTION := "last_run"
+
+
+static func last_run() -> Dictionary:
+	var config := _read()
+	var out := {}
+	if config.has_section(LAST_RUN_SECTION):
+		for key in config.get_section_keys(LAST_RUN_SECTION):
+			out[key] = config.get_value(LAST_RUN_SECTION, key)
+	return out
+
+
+## A run ended `end` with `rooms` done and `scrap` brought: the run before's rooms kept.
+static func note_run_end(end: String, rooms: int, scrap: int) -> void:
+	var config := _read()
+	config.set_value(LAST_RUN_SECTION, "rooms_before", int(config.get_value(LAST_RUN_SECTION, "rooms", 0)))
+	config.set_value(LAST_RUN_SECTION, "end", end)
+	config.set_value(LAST_RUN_SECTION, "rooms", rooms)
+	config.set_value(LAST_RUN_SECTION, "scrap", scrap)
+	_write(config)

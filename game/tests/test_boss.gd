@@ -677,9 +677,11 @@ func test_her_lines_and_sounds() -> bool:
 	boss.line_said.connect(func(text: String) -> void: said.append(text))
 	boss.change_now(Boss.CLEANER)
 	await _run(boss.glitch_seconds() + 0.1)
-	check_eq(said.back() if not said.is_empty() else "", "Кто натоптал?!", "§7а.6 a line at her change (§8н.13 from the table)")
+	# §8о.4 (task 20): in phase 1 a line of the head's from the entrance's (docs/characters.md).
+	check(String(boss.line_key).begins_with("BOSS_INTRO_CLEANER_"), "§7а.6, §8о.4 a line at her change, the cleaner's: %s" % boss.line_key)
+	check_eq(said.back() if not said.is_empty() else "", tr(boss.line_key), "said from the table")
 	var line := boss.get_node(^"Line") as Label3D
-	check(line.visible and line.text == "Кто натоптал?!", "over her head")
+	check(line.visible and line.text == tr(boss.line_key), "over her head")
 	await _run(Boss.LINE_SEC + 0.1)
 	check(not line.visible, "§7а.6 for 1.5 s")
 	boss.become(Boss.CONCIERGE)

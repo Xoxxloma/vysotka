@@ -103,7 +103,8 @@ func pin() -> void:
 	# names `run/basement` 1 in its pinned(). Rules §8н.8-9 (task 19): no story -
 	# the three there from the first start, no hall (story/intro 0) - and the end
 	# screen of before (run/end_screen 1); a test of the story names them.
-	var knobs := {&"run/basement": 0.0, &"story/intro": 0.0, &"run/end_screen": 1.0}
+	# Rules §8о.4 (task 20): no entrance of the Trio (boss/intro 0) - its tests name it.
+	var knobs := {&"run/basement": 0.0, &"story/intro": 0.0, &"run/end_screen": 1.0, &"boss/intro": 0.0}
 	knobs.merge(pinned(), true)
 	var tuning := tree.root.get_node_or_null(^"Tuning")
 	if knobs.is_empty() or tuning == null:

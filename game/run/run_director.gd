@@ -208,6 +208,12 @@ const TUNING: Dictionary[StringName, float] = {
 	## Rules §8н.8: 0, a death's violet noise into the shelter and the summary over
 	## it; 1, the end screen of before (§8з.3) - for the old tests.
 	&"run/end_screen": 0.0,
+	## Rules §8о.4 (task 20): 1, the Trio's entrance as the fight in her arena
+	## begins (BossIntro); 0, the fight at once (the old tests).
+	&"boss/intro": 1.0,
+	## Rules §8о.4: 1, the full entrance every time (the author's F1); 0, the full one
+	## at the first meeting only (boss_met), the short one after.
+	&"boss/intro_full": 0.0,
 }
 ## Keys other scripts own the defaults of.
 const ELITES_KEY := &"level/elites"
@@ -293,6 +299,8 @@ var _feed_kills: int = 0
 ## run ended (§8н.8, R-85: the summary's).
 var _first_run: bool = false
 var _story: StoryDirector
+## Rules §8о.4: the Trio's entrance playing (null outside it).
+var _boss_intro: BossIntro
 var _rooms_done: int = 0
 var _psychosis_at_end: float = 0.0
 
@@ -1534,6 +1542,7 @@ func _start_tier_room() -> void:
 	var type: StringName = slot["type"]
 	var rng := run.rng(STREAM_TIER)
 	var pick := {"template": LevelTable.REST_TEMPLATE, "mirrored": false, "path": run.path}
+	var met_before := true
 	if TierPlan.FIGHTING.has(type):
 		pick = TierPlan.pick_room(run.path, run.tier_used, rng)
 		if String(pick["template"]) == "":
@@ -1541,6 +1550,8 @@ func _start_tier_room() -> void:
 		run.tier_used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
 	elif type == TierPlan.BOSS:
 		pick["template"] = _template_const(&"TIER_BOSS", LevelTable.REST_TEMPLATE)
+		# Rules §8о.4: the first meeting read before this room marks her met.
+		met_before = MetaStore.boss_met()
 		# Rules §8а.12: met once, her lines stand on the install screen from then on.
 		MetaStore.set_boss_met()
 		# Rules §7а.11: the fights with her counted (the record: the attempt she fell on).
@@ -1616,6 +1627,10 @@ func _start_tier_room() -> void:
 		_waves.start(waves, _arena, _player, run.rng(STREAM_SPAWNS))
 		if type == TierPlan.BOSS:
 			_seed_boss()
+			# Rules §8о.4 (task 20): her entrance before the fight - the full one at the
+			# first meeting (or with boss/intro_full), the cook's one line after.
+			if _tuned(&"boss/intro") >= 0.5:
+				_start_boss_intro(not met_before or _tuned(&"boss/intro_full") >= 0.5)
 	else:
 		_waves.stop()
 		_set_state(State.CLEARED)
@@ -1652,6 +1667,21 @@ func _seed_boss() -> void:
 	for enemy in _waves.get_enemies():
 		if is_instance_valid(enemy) and enemy.has_method(&"seed_with"):
 			enemy.call(&"seed_with", run.rng(STREAM_BOSS).randi())
+
+
+## Rules §8о.4: the Trio's entrance (BossIntro) over the fight just begun - her
+## held and standing, the hero still, no wave of others; the fight from its end.
+func _start_boss_intro(full: bool) -> void:
+	if _boss_intro != null and is_instance_valid(_boss_intro):
+		_boss_intro.queue_free()
+	_boss_intro = BossIntro.new()
+	add_child(_boss_intro)
+	_boss_intro.start(self, _player, _waves, full)
+
+
+## Rules §8о.4: the Trio's entrance playing now; null outside it.
+func boss_intro() -> BossIntro:
+	return _boss_intro if _boss_intro != null and is_instance_valid(_boss_intro) and _boss_intro.is_running() else null
 
 
 ## A rest of the tier (rules §8а.2): psychosis taken off, `tier/rest_heal`, the door open.
@@ -2431,6 +2461,8 @@ func _close_run(victory: bool) -> void:
 	_rooms_done = maxi(run.room - (0 if victory or state != State.FIGHT else 1), 0)
 	_psychosis_at_end = _drum.psychosis_total() if _drum != null else 0.0
 	MetaStore.add_story_return()
+	# Rules §8о.2 (the critic's review): what the run was, for the lines that must be true.
+	MetaStore.note_run_end("victory" if victory else "death", _rooms_done, run.scrap)
 
 
 ## Rules §8н.8-12: the story's ends of a run (StoryDirector).
