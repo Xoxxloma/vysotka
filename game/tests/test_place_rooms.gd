@@ -6,13 +6,29 @@
 extends TestCase
 
 const OPEN_RADIUS := 3.0
+## The open middle beside the large island (R-75: the kitchen's is north of it):
+## a point this near the room's middle free OPEN_RADIUS round.
+const OPEN_NEAR := 2.0
+## Task 13 (§8д.5): the landmarks the templates keep - the hall's stage, the
+## gallery's scaffolding; the kitchen's stoves and barricade went to its
+## assemblies (an assembly of the kitchen's own theme, R-75).
 const LANDMARKS: Dictionary[StringName, String] = {
-	&"kitchen_v2": "fridge_old", &"pillar_hall_v2": "chandelier_fallen", &"gallery_v2": "scaffold",
+	&"kitchen_v2": "kit:kitchen_", &"pillar_hall_v2": "kit:stage", &"gallery_v2": "scaffold",
 }
 
 
 static func _hazards(layout: RoomLayout) -> int:
 	return layout.panels.size() + layout.pipes.size() + layout.hatches.size() + layout.barrels.size() + layout.drops.size()
+
+
+## A point within OPEN_NEAR of the middle with OPEN_RADIUS free round it.
+static func _open_middle(layout: RoomLayout) -> bool:
+	for x in range(-4, 5):
+		for y in range(-4, 5):
+			var at := Vector2(x, y) * 0.5
+			if at.length() <= OPEN_NEAR and layout.is_free(at, OPEN_RADIUS):
+				return true
+	return false
 
 
 static func _gap_narrow(layout: RoomLayout) -> bool:
@@ -26,15 +42,16 @@ static func _gap_narrow(layout: RoomLayout) -> bool:
 				gaps.append(maxf(other.position.x - rect.end.x, rect.position.x - other.end.x))
 			if other.position.x < rect.end.x and other.end.x > rect.position.x:
 				gaps.append(maxf(other.position.y - rect.end.y, rect.position.y - other.end.y))
+		# Task 5, rule 8: a way is 3 m at least; a narrow one is up to 4 m.
 		for gap in gaps:
-			if gap >= 1.2 and gap <= 3.0:
+			if gap >= 1.2 and gap <= 4.0:
 				return true
 	return false
 
 
 func test_each_place_is_a_fight_room_as_the_rules_ask() -> bool:
 	for id in PlaceRooms.IDS:
-		if PlaceRooms.CORRIDORS.has(id):
+		if PlaceRooms.CORRIDORS.has(id) or PlaceRooms.VENTS.has(id):
 			continue
 		check(RoomTemplates.FIGHT_IDS.has(id) and RoomTemplates.IDS.has(id), "%s is a fight room of the pool" % id)
 		for mirrored: bool in [false, true]:
@@ -45,9 +62,10 @@ func test_each_place_is_a_fight_room_as_the_rules_ask() -> bool:
 			check(layout.obstacles.size() >= 3, "%s: covers: %d" % [label, layout.obstacles.size()])
 			check(_gap_narrow(layout), "%s: a narrow way" % label)
 			check(layout.entry_points.size() >= 3, "%s: 3 ways in or more: %d" % [label, layout.entry_points.size()])
-			check(layout.is_free(Vector2.ZERO, OPEN_RADIUS), "%s: an open middle for dodging" % label)
+			check(_open_middle(layout), "%s: an open middle for dodging" % label)
 			check(layout.has_shaft(), "%s: the lift shaft" % label)
-			check(not layout.floor_patches.is_empty() and not layout.decals.is_empty(), "%s: task 4: the floor kills the emptiness" % label)
+			# §8г.3: no patches under the islands; the litter and the stains stay.
+			check(layout.floor_patches.is_empty() and not layout.decals.is_empty(), "%s: §8г.3 no patches, the floor's litter" % label)
 			var landmark := false
 			for index in layout.obstacles.size():
 				if String(layout.obstacle_kind(index)).contains(LANDMARKS[id]):
@@ -67,16 +85,18 @@ func test_the_kitchen_the_hall_and_the_gallery_have_their_own_things() -> bool:
 	var kitchen := RoomTemplates.make(PlaceRooms.KITCHEN, false)
 	check(kitchen.entry_kinds.has(EntryPoint.KIND_BREACH), "the kitchen: the breach into the room next door")
 	check_eq(kitchen.gas.size(), 2, "its gas cylinders by the walls")
-	var stoves := 0
-	for kind in kitchen.obstacle_kinds:
-		if String(kind).contains("stove_gas"):
-			stoves += 1
-	check(stoves >= 4, "its stoves along the walls: %d" % stoves)
-	var laundry := kitchen.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "laundry")
-	check(not laundry.is_empty(), "the washing on its lines")
+	# Task 13 (R-75): its stoves are an assembly of its own theme, on any seed.
+	for seed in 6:
+		var dressed := RoomTemplates.make(PlaceRooms.KITCHEN, seed % 2 == 1, null, seed)
+		check(dressed.assemblies.any(func(row: Dictionary) -> bool: return row["theme"] == Assemblies.KITCHEN), "seed %d: an assembly of the kitchen: %s" % [seed, dressed.assemblies.map(func(row: Dictionary) -> StringName: return row["name"])])
+	# Rules §8г.6: no washing on lines in any room, plain or mirrored.
+	for id in RoomTemplates.IDS:
+		for mirrored: bool in [false, true]:
+			var room := RoomTemplates.make(id, mirrored)
+			check(not room.decor.any(func(item: Dictionary) -> bool: return item.get("kind") == "laundry"), "§8г.6 no washing in %s%s" % [id, " mirrored" if mirrored else ""])
 	var hall := RoomTemplates.make(PlaceRooms.HALL, false)
 	check(hall.decor.any(func(item: Dictionary) -> bool: return item.get("kind") == "windows"), "the hall: a wall with windows")
-	check(hall.obstacle_kinds.has(&"props:tribune"), "its stage")
+	check(hall.obstacle_kinds.has(&"kit:stage"), "its stage")
 	var widths := {}
 	for index in hall.obstacles.size():
 		if hall.obstacle_kind(index) == RoomTemplates.PILLAR:
@@ -91,7 +111,7 @@ func test_the_kitchen_the_hall_and_the_gallery_have_their_own_things() -> bool:
 
 ## The variants of the corridor (task 4): fight rooms with 2-4 hazards, 3 ways
 ## in or more, a narrow way, an open part to dodge in (no open middle: it is a
-## corridor), the floor's patches; the L its fallen slab at the turn, the one
+## corridor), no patches under its islands (§8г.3); the L its fallen slab at the turn, the one
 ## with the kitchen its wall with two doorways, the T its stairwell (a drop).
 func test_the_variants_of_the_corridor() -> bool:
 	for id in PlaceRooms.CORRIDORS:
@@ -110,12 +130,13 @@ func test_the_variants_of_the_corridor() -> bool:
 					if layout.is_free(Vector2(x, y), 2.5):
 						open = true
 			check(open, "%s: an open part to dodge in" % label)
-			check(not layout.floor_patches.is_empty(), "%s: the floor's patches" % label)
+			# §8г.3: no patches under the islands (test_islands holds the rest of them).
+			check(layout.floor_patches.is_empty(), "%s: §8г.3 no patches" % label)
 			var nav := RoomNav.new(layout)
 			for spawn in layout.enemy_spawns:
 				var route := nav.find_path(Vector3(spawn.x, 0.0, spawn.y), Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y))
 				check(not route.is_empty(), "%s: the spawn %s reaches the hero" % [label, spawn])
-	check(RoomTemplates.make(PlaceRooms.CORRIDOR_L).obstacle_kinds.has(&"props:slab_collapsed"), "the L: the slab at the turn")
+	check(RoomTemplates.make(PlaceRooms.CORRIDOR_L).obstacle_kinds.has(&"kit:collapse"), "the L: the slab fallen at the turn")
 	var walls := 0
 	for kind in RoomTemplates.make(PlaceRooms.CORRIDOR_KITCHEN).obstacle_kinds:
 		if kind == PlaceRooms.WALL:
@@ -159,7 +180,8 @@ func test_a_place_is_dressed_without_plinths_and_with_its_floor() -> bool:
 	await physics_frames(1)
 	var look := arena.get_node(^"Geometry").get_node(NodePath(RoomLook.LOOK_NAME))
 	check(look.find_children("FloorPatch*", "", true, false).size() == arena.layout.floor_patches.size(), "every patch of the floor")
-	check(look.find_children("*", "Decal", true, false).size() == arena.layout.decals.size(), "every decal")
+	# (The room's own; a kit lays its spill under itself, task 5.)
+	check(look.find_children("*", "Decal", false, false).size() == arena.layout.decals.size(), "every decal")
 	check(look.find_children("Window*", "", true, false).size() >= 3, "the windows")
 	for index in arena.layout.obstacles.size():
 		var holder := look.get_node_or_null(NodePath("Obstacle%d" % index))

@@ -1,0 +1,43 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="PitRebar" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.0, 0.0)
+break_class = &"bearing"
+
+[node name="RebarA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.8, 0.1, 0.0)
+rotation_degrees = Vector3(60.0, 10.0, 0.0)
+prop = ""
+size = Vector3(0.04, 0.04, 0.9)
+color = Color(0.3, 0.23, 0.19, 1)
+
+[node name="RebarB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.1, 0.1, 0.0)
+rotation_degrees = Vector3(70.0, -15.0, 0.0)
+prop = ""
+size = Vector3(0.04, 0.04, 1.1)
+color = Color(0.3, 0.23, 0.19, 1)
+
+[node name="RebarC" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.6, 0.1, 0.0)
+rotation_degrees = Vector3(55.0, 25.0, 0.0)
+prop = ""
+size = Vector3(0.04, 0.04, 0.8)
+chance = 0.8
+color = Color(0.3, 0.23, 0.19, 1)
+
+[node name="Chunk" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.2, 0.0, -0.35)
+rotation_degrees = Vector3(0.0, 20.0, 0.0)
+prop = ""
+size = Vector3(0.4, 0.12, 0.3)
+yaw_jitter = 40.0
+color = Color(0.4, 0.4, 0.42, 1)

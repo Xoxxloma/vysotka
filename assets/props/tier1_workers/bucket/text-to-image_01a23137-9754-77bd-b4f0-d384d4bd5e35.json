@@ -1,0 +1,16 @@
+{
+  "id": "01a23137-9754-77bd-b4f0-d384d4bd5e35",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A dented grey galvanized metal bucket with a wire handle, from a Soviet communal flat in a megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Muted desaturated grey, brown and off-white colors, nothing red, nothing teal. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796122056751,
+  "started_at": 1796122056767,
+  "finished_at": 1796122087105,
+  "expires_at": 1796381287105,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23137-9754-77bd-b4f0-d384d4bd5e35_0.png?Expires=1796381287&Signature=f6ZNSPzJweWDb~Xix4bhphjDRmBZl1nS2cimn961hOYgNJVREDuzmmC8YPlJtX2OcW1fmzt9Mu2MPmQ3wYtjsTUCqkd-GqwLNRsBTI77o6dX4i7r4SzVPFT5QJdLpfRFNvMPImjD3j81evpGKw4WOrW-1lrrKbti9nqU~XCu3pUNMRv1s34VjjGxQPM9mRtXCkztuAPo6UACAsbn4I17~k-TO0agzTBrqeuRYI1mtiTHCxgpSlF-6YsusGt8vAf1L6lyej21-L765AwbxEtVfzjpF3pDncCVyVQV-Q2teDiYOwJORlMEpPACuAbI5hCpinewNzHQiKIWYDnyQ~x9Kg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,641 @@
+## The tier of task 6 (rules §8а, D-043): its rooms from the first to the boss,
+## by type, and where the forks are. The type is the fight, not the place (§8а.2):
+## a room's place is picked when the player enters it, from the pool of the path
+## he chose at the last fork (pick_room), as no room repeats in a run (§8а.8).
+##
+## The assembler (§8а.3): the counts of the types are knobs (tier/*); the horde in
+## the second half, the elites never one after the other, one rest in the middle
+## and one before the boss, the boss last; `tier/forks` forks cut the fighting
+## rooms into near-equal runs of 2-3. Longer than `run/max_minutes` by the mean
+## lengths of the fighting types (rest and boss not counted) - skirmishes go first.
+class_name TierPlan
+extends RefCounted
+
+const SKIRMISH := &"skirmish"
+const FIGHT := &"fight"
+const HORDE := &"horde"
+const ELITE := &"elite"
+const REST := &"rest"
+const REST_BOSS := &"rest_boss"
+const BOSS := &"boss"
+const FIGHTING: Array[StringName] = [SKIRMISH, FIGHT, HORDE, ELITE]
+
+const STAIRS := &"stairs"
+const VENT := &"vent"
+const FLATS := &"flats"
+const PATHS: Array[StringName] = [STAIRS, VENT, FLATS]
+## Rules §8а.8: an exhausted path borrows from its neighbour (flats - stairs - vent).
+## R-57 (rules §8г.20): the vents borrow nothing - a stairs' or a flat's place
+## with flat doors is no duct; the fork offers them only while their own places
+## last its stretch (vent_fits).
+const NEIGHBOURS: Dictionary[StringName, Array] = {
+	STAIRS: [FLATS, VENT],
+	VENT: [],
+	FLATS: [STAIRS, VENT],
+}
+## Never in a run the fork guards: the vents' own places all used up, a fighting
+## room still takes a place of these rather than none.
+const VENT_RESCUE: Array[StringName] = [STAIRS, FLATS]
+## Rules §8а.5: the hint over each way out at a fork.
+## Rules §8н.13: keys of the strings table (hint_of() the words).
+const HINTS: Dictionary[StringName, StringName] = {
+	STAIRS: &"ROUTE_STAIRS",
+	VENT: &"ROUTE_VENT",
+	FLATS: &"ROUTE_FLATS",
+}
+## Rules §8б.18-19 (task 8, after the critic): the hints with the rewards of §8б -
+## each promises only what its path does to the run after the fork.
+const HINT_STAIRS_8B := &"ROUTE_STAIRS_8B"
+const HINT_VENT_8B := &"ROUTE_VENT_8B"
+const HINT_VENT_NOTHING := &"ROUTE_VENT_NOTHING"
+const HINT_FLATS_AUGMENT := &"ROUTE_FLATS_AUGMENT"
+const HINT_FLATS_UPGRADE := &"ROUTE_FLATS_UPGRADE"
+const HINT_FLATS_NOTHING := &"ROUTE_FLATS_NOTHING"
+## What a path does to the run after a fork (§8б.18): adds skirmishes (the stairs),
+## takes one out or turns a fight into one (the vents), turns a skirmish or a
+## fight into an elite room (the flats); nothing.
+const EDIT_ADD := &"add"
+const EDIT_REMOVE := &"remove"
+const EDIT_SIMPLIFY := &"simplify"
+const EDIT_ELITE := &"elite"
+const EDIT_NONE := &"none"
+## §8б.18: the stairs add skirmishes till the run has this many fighting rooms (one at least).
+const STAIRS_FIGHTING := 3
+## The types as the room line names them (rules §8а.16).
+## Rules §8н.13: keys of the strings table (title_of() the words).
+const TITLES: Dictionary[StringName, StringName] = {
+	SKIRMISH: &"ROOM_SKIRMISH", FIGHT: &"ROOM_FIGHT", HORDE: &"ROOM_HORDE", ELITE: &"ROOM_ELITE",
+	REST: &"ROOM_REST", REST_BOSS: &"ROOM_REST_BOSS", BOSS: &"ROOM_BOSS",
+}
+## Rules §8а.12: the boss's three personalities (after task 7), and the sign over
+## the door to her room.
+const BOSS_LINES: Array[StringName] = [&"BOSS_LINE_COOK", &"BOSS_LINE_CLEANER", &"BOSS_LINE_CONCIERGE"]
+const BOSS_SIGN := &"BOSS_SIGN"
+## Rules §8в.4: with the strong strike instead of the grab the concierge's creep
+## is knocked into her, not thrown.
+const CONCIERGE_GRAB := &"BOSS_CONCIERGE_GRAB"
+const CONCIERGE_STRIKE := &"BOSS_CONCIERGE_STRIKE"
+## The boss's lines as the hero fights now (rules §8в.4): `text` (Strings.of(BOSS_SIGN) or a
+## line of it) with «отбрось» for «швырни» when the strike has the grab's button.
+## The words of a room type (TITLES) on the room's line and a door; "" for none.
+static func title_of(type: StringName) -> String:
+	return Strings.of(TITLES[type]) if TITLES.has(type) else ""
+
+
+## The words over a way out at a fork (HINTS).
+static func hint_of(path: StringName) -> String:
+	return Strings.of(HINTS[path]) if HINTS.has(path) else ""
+
+
+## The boss's three lines in words.
+static func boss_lines() -> Array[String]:
+	var out: Array[String] = []
+	for key in BOSS_LINES:
+		out.append(Strings.of(key))
+	return out
+
+
+static func boss_text(text: String) -> String:
+	return text.replace(Strings.of(CONCIERGE_GRAB), Strings.of(CONCIERGE_STRIKE)) if Strike.is_on() else text
+
+
+## Mean lengths, s (rules §8а.2, the lead's note: only the fighting types count).
+const MEAN_SEC: Dictionary[StringName, float] = {
+	SKIRMISH: 37.5, FIGHT: 75.0, HORDE: 135.0, ELITE: 75.0, REST: 25.0, REST_BOSS: 25.0, BOSS: 150.0,
+}
+const TUNING: Dictionary[StringName, float] = {
+	## 1: the tier of task 6; 0: the two levels of rules §8 as they were.
+	&"run/structure": 1.0,
+	## 1 (the author's level of the boss alone): a run of the tier starts in her
+	## arena, with her - no rooms before, no screen before the climb.
+	&"run/start_at_boss": 0.0,
+	&"run/max_minutes": 12.0,
+	&"tier/skirmishes": 3.0,
+	&"tier/fights": 2.0,
+	&"tier/hordes": 1.0,
+	&"tier/elites": 2.0,
+	&"tier/forks": 3.0,
+	## Rules §8а.2: a rest room heals this (rest/heal stays the old levels').
+	&"tier/rest_heal": 20.0,
+	## Rules §8а.4: the creeps of every wave of the tier, whatever its type.
+	&"tier/count_scale": 1.0,
+	## Rules §8а.6: the creeps of a wave on the stairs and in the vents.
+	&"path/stairs_enemies": 1.3,
+	&"path/vent_enemies": 0.7,
+	## Rules §8в.15 (task 10; the defaults are the tier as it was): the next wave
+	## of a skirmish, a fight or an elite room comes once this share of the one
+	## before is killed (1: all of it; the horde keeps its half, §8а.2) ...
+	&"tier/wave_next_share": 1.0,
+	## ... or this long after the one before came, whatever is alive (every wave of the tier).
+	&"tier/wave_timeout": 45.0,
+	## 1: in the second half 1-2 kamikazes or jumpers in the last wave of a fight
+	## and a horde (late_specials, R-52).
+	&"tier/late_specials": 0.0,
+	## 1: from the middle of the tier on, a healer in the second wave of a fight.
+	&"tier/fight_healer": 0.0,
+}
+## The places of the paths while the room templates say none (rules §8а.7).
+const FALLBACK_POOL: Dictionary[StringName, Array] = {
+	STAIRS: [&"corridor_t", &"gallery_v2", &"corridor_l"],
+	VENT: [&"corridor_l"],
+	FLATS: [&"kitchen_v2", &"pillar_hall_v2", &"corridor_kitchen"],
+}
+## Orders tried before the example of the rules is taken as it is.
+const TRIES := 400
+
+## Per room, in order: {type, second_half, fork_after, ordinal (its number among
+## the fighting rooms, from 1; 0 for rest and boss)}.
+var rooms: Array[Dictionary] = []
+## Skirmishes taken out for the length.
+var removed_skirmishes: int = 0
+
+
+static func tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
+static func register() -> void:
+	for key: StringName in TUNING:
+		tuned(key)
+
+
+## The tier of `rng_seed`.
+static func build(rng_seed: int) -> TierPlan:
+	var plan := TierPlan.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([rng_seed, &"tier"])
+	var counts: Dictionary[StringName, int] = {
+		SKIRMISH: maxi(roundi(tuned(&"tier/skirmishes")), 0),
+		FIGHT: maxi(roundi(tuned(&"tier/fights")), 0),
+		HORDE: maxi(roundi(tuned(&"tier/hordes")), 0),
+		ELITE: maxi(roundi(tuned(&"tier/elites")), 0),
+	}
+	var limit := tuned(&"run/max_minutes") * 60.0
+	while counts[SKIRMISH] > 0 and fighting_sec(counts) > limit:
+		counts[SKIRMISH] -= 1
+		plan.removed_skirmishes += 1
+	var order := _order(counts, rng)
+	var total := order.size()
+	var middle := ceili(total / 2.0)
+	var forks := _fork_points(total, maxi(roundi(tuned(&"tier/forks")), 0))
+	for index in total:
+		plan.rooms.append({"type": order[index], "second_half": index >= total / 2, "fork_after": false, "ordinal": index + 1})
+		if index + 1 == middle and total > 1:
+			plan.rooms.append({"type": REST, "second_half": index + 1 >= total / 2, "fork_after": false, "ordinal": 0})
+	# A fork comes after the room before the first fighting room of each next run:
+	# after the rest when one stands there (as in the example of the rules).
+	for after in forks:
+		for position in plan.rooms.size():
+			if plan.rooms[position]["ordinal"] == after + 1:
+				plan.rooms[position - 1]["fork_after"] = true
+				break
+	plan.rooms.append({"type": REST_BOSS, "second_half": true, "fork_after": false, "ordinal": 0})
+	plan.rooms.append({"type": BOSS, "second_half": true, "fork_after": false, "ordinal": 0})
+	return plan
+
+
+## The mean length of the fighting rooms of `counts`, s.
+static func fighting_sec(counts: Dictionary) -> float:
+	var sum := 0.0
+	for type: StringName in counts:
+		if FIGHTING.has(type):
+			sum += MEAN_SEC[type] * float(counts[type])
+	return sum
+
+
+## The mean length of the plan's fighting rooms, s.
+func estimate_sec() -> float:
+	var counts := {}
+	for room in rooms:
+		counts[room["type"]] = int(counts.get(room["type"], 0)) + 1
+	return fighting_sec(counts)
+
+
+## The numbers (from 1) of the rooms after which a fork comes.
+func forks() -> Array[int]:
+	var out: Array[int] = []
+	for index in rooms.size():
+		if rooms[index]["fork_after"]:
+			out.append(index + 1)
+	return out
+
+
+func size() -> int:
+	return rooms.size()
+
+
+func type_of(room: int) -> StringName:
+	return rooms[room - 1]["type"] if room >= 1 and room <= rooms.size() else &""
+
+
+# --- the paths of rules §8б.18-19 (task 8) -------------------------------------------
+
+## The run after the fork behind room `after` (from 1): the indices (from 0) of
+## its rooms, up to the room of the next fork, or up to the rest before the boss.
+func segment(after: int) -> Array[int]:
+	var out: Array[int] = []
+	for index in range(after, rooms.size()):
+		var type: StringName = rooms[index]["type"]
+		if type == REST_BOSS or type == BOSS:
+			break
+		out.append(index)
+		if rooms[index]["fork_after"]:
+			break
+	return out
+
+
+## What each of `paths` would do to the run after the fork behind room `after`
+## (§8б.18-19): path -> {path, edit (EDIT_*), index (the room it adds before,
+## takes out or turns; -1 for none), count (skirmishes added), augment (the
+## flats' elite gives an augmentation: fewer than `augments` elites before it)}.
+## The fork builds them first and writes the hints from them, so a hint
+## promises only what its path does. `rng` picks the rooms.
+func plan_fork(after: int, paths: Array[StringName], rng: RandomNumberGenerator, augments: int = 2) -> Dictionary:
+	var out := {}
+	for path in paths:
+		out[path] = _edit_of(after, path, rng, augments)
+	return out
+
+
+## The hint over the way out of `edit`'s path (plan_fork).
+static func hint_8b(edit: Dictionary) -> String:
+	match edit.get("path", &""):
+		STAIRS:
+			return Strings.of(HINT_STAIRS_8B)
+		VENT:
+			return Strings.of(HINT_VENT_NOTHING) if edit.get("edit", EDIT_NONE) == EDIT_NONE else Strings.of(HINT_VENT_8B)
+		FLATS:
+			if edit.get("edit", EDIT_NONE) == EDIT_NONE:
+				return Strings.of(HINT_FLATS_NOTHING)
+			return Strings.of(HINT_FLATS_AUGMENT) if edit.get("augment", false) else Strings.of(HINT_FLATS_UPGRADE)
+	return ""
+
+
+## Does `edit` (plan_fork) to the rooms: the plan of the tier changes from the fork on.
+func apply_edit(edit: Dictionary) -> void:
+	var index: int = edit.get("index", -1)
+	if index < 0 or index >= rooms.size():
+		return
+	match edit.get("edit", EDIT_NONE):
+		EDIT_ADD:
+			for i in int(edit.get("count", 0)):
+				rooms.insert(index, {"type": SKIRMISH, "second_half": rooms[index]["second_half"], "fork_after": false, "ordinal": 0, "by_path": String(edit["path"])})
+		EDIT_REMOVE:
+			if rooms[index]["fork_after"] and index > 0:
+				rooms[index - 1]["fork_after"] = true
+			rooms.remove_at(index)
+		EDIT_SIMPLIFY:
+			rooms[index]["type"] = SKIRMISH
+			rooms[index]["by_path"] = String(edit["path"])
+		EDIT_ELITE:
+			rooms[index]["type"] = ELITE
+			rooms[index]["by_path"] = String(edit["path"])
+
+
+## A short line of what `edit` did, for the record: "+2 skirmish", "-skirmish",
+## "fight>skirmish", "fight>elite", "" for nothing.
+static func edit_text(edit: Dictionary, rooms_before: Array[Dictionary]) -> String:
+	var index: int = edit.get("index", -1)
+	var type := String(rooms_before[index]["type"]) if index >= 0 and index < rooms_before.size() else ""
+	match edit.get("edit", EDIT_NONE):
+		EDIT_ADD:
+			return "+%d skirmish" % int(edit.get("count", 0))
+		EDIT_REMOVE:
+			return "-" + type
+		EDIT_SIMPLIFY:
+			return type + ">skirmish"
+		EDIT_ELITE:
+			return type + ">elite"
+	return ""
+
+
+func _edit_of(after: int, path: StringName, rng: RandomNumberGenerator, augments: int) -> Dictionary:
+	var edit := {"path": path, "edit": EDIT_NONE, "index": -1, "count": 0, "augment": false}
+	var run := segment(after)
+	if run.is_empty():
+		return edit
+	var fighting := run.filter(func(index: int) -> bool: return FIGHTING.has(rooms[index]["type"]))
+	match path:
+		STAIRS:
+			# Skirmishes till 3 fighting rooms, one at least; before a room of the
+			# run (never past its last: the fork after it stays where it is).
+			edit["edit"] = EDIT_ADD
+			edit["count"] = maxi(STAIRS_FIGHTING - fighting.size(), 1)
+			edit["index"] = run[rng.randi_range(0, run.size() - 1)]
+		VENT:
+			# A skirmish out while a fighting room is left, never two elites brought together.
+			var out := _vent_removable(fighting)
+			if not out.is_empty():
+				edit["edit"] = EDIT_REMOVE
+				edit["index"] = out[rng.randi_range(0, out.size() - 1)]
+			else:
+				# No skirmish to take out (R-41): a fight becomes one.
+				var fights := fighting.filter(func(index: int) -> bool: return rooms[index]["type"] == FIGHT)
+				if not fights.is_empty():
+					edit["edit"] = EDIT_SIMPLIFY
+					edit["index"] = fights[rng.randi_range(0, fights.size() - 1)]
+		FLATS:
+			# A skirmish or a fight next to no elite room (§8а.3 first), the rooms on
+			# both sides of the fork counted.
+			var turn := fighting.filter(func(index: int) -> bool:
+				return (rooms[index]["type"] == SKIRMISH or rooms[index]["type"] == FIGHT) and not _elites_around(index, false))
+			if not turn.is_empty():
+				var index: int = turn[rng.randi_range(0, turn.size() - 1)]
+				edit["edit"] = EDIT_ELITE
+				edit["index"] = index
+				var before := 0
+				for other in index:
+					if rooms[other]["type"] == ELITE:
+						before += 1
+				edit["augment"] = before < augments
+	return edit
+
+
+## The skirmishes of `fighting` (indices) the vents may take out (§8б.18): while
+## a fighting room is left, never two elites brought together.
+func _vent_removable(fighting: Array) -> Array:
+	return fighting.filter(func(index: int) -> bool:
+		return rooms[index]["type"] == SKIRMISH and fighting.size() > 1 and not _elites_around(index, true))
+
+
+## R-57 (rules §8г.20): the places the vents' stretch after the fork behind room
+## `after` takes - its fighting rooms, one less when the vents take a skirmish
+## out of it (`edits_on`: the rewards of §8б are on, plan_fork edits the run).
+func vent_rooms(after: int, edits_on: bool) -> int:
+	var fighting := segment(after).filter(func(index: int) -> bool: return FIGHTING.has(rooms[index]["type"]))
+	var count := fighting.size()
+	if edits_on and not _vent_removable(fighting).is_empty():
+		count -= 1
+	return count
+
+
+## R-57: the fork behind room `after` may offer the vents - their own free
+## places (`used`: room_key -> true) are no fewer than the rooms of the stretch.
+func vent_fits(after: int, used: Dictionary, edits_on: bool) -> bool:
+	return free_places(VENT, used) >= vent_rooms(after, edits_on)
+
+
+## True when an elite room stands next to room `index`; `removed`: as if `index`
+## were taken out (its two neighbours would meet).
+func _elites_around(index: int, removed: bool) -> bool:
+	var before: bool = index > 0 and rooms[index - 1]["type"] == ELITE
+	var after: bool = index + 1 < rooms.size() and rooms[index + 1]["type"] == ELITE
+	return (before and after) if removed else (before or after)
+
+
+## The fighting rooms in an order the rules allow: not an elite or the horde
+## first, the horde in the second half, no two elites one after the other.
+static func _order(counts: Dictionary[StringName, int], rng: RandomNumberGenerator) -> Array[StringName]:
+	var bag: Array[StringName] = []
+	for type: StringName in FIGHTING:
+		for i in counts[type]:
+			bag.append(type)
+	for attempt in TRIES:
+		var order := bag.duplicate()
+		for i in range(order.size() - 1, 0, -1):
+			var j := rng.randi_range(0, i)
+			var keep: StringName = order[i]
+			order[i] = order[j]
+			order[j] = keep
+		if allowed(order):
+			return order
+	return _example(counts)
+
+
+## True when `order` (the fighting rooms) keeps the rules of §8а.3: it starts
+## with a skirmish or a fight when there is one; the horde is in the second half;
+## no elite comes right after an elite (the middle rest between two is enough).
+static func allowed(order: Array[StringName]) -> bool:
+	var total := order.size()
+	if total == 0:
+		return true
+	var middle := ceili(total / 2.0)
+	var mild := order.has(SKIRMISH) or order.has(FIGHT)
+	if mild and order[0] != SKIRMISH and order[0] != FIGHT:
+		return false
+	for index in total:
+		var type := order[index]
+		if type == HORDE and index < total / 2:
+			return false
+		if type == ELITE and index > 0 and order[index - 1] == ELITE and index != middle:
+			return false
+	return true
+
+
+## The example of the rules, cut or filled to `counts`: what is taken when no
+## shuffle keeps the rules.
+static func _example(counts: Dictionary[StringName, int]) -> Array[StringName]:
+	var left := counts.duplicate()
+	var order: Array[StringName] = []
+	var pattern: Array[StringName] = [SKIRMISH, FIGHT, SKIRMISH, ELITE, FIGHT, ELITE, HORDE, SKIRMISH]
+	for type in pattern:
+		if int(left[type]) > 0:
+			order.append(type)
+			left[type] = int(left[type]) - 1
+	for type: StringName in FIGHTING:
+		for i in int(left[type]):
+			order.append(type)
+	return order
+
+
+## After which fighting rooms (their number, from 1) the forks come: `count`
+## forks cut `total` rooms into count + 1 runs as equal as can be.
+static func _fork_points(total: int, count: int) -> Array[int]:
+	var out: Array[int] = []
+	count = mini(count, maxi(total - 1, 0))
+	for i in range(1, count + 1):
+		var point := roundi(float(total) * float(i) / float(count + 1))
+		if point > 0 and point < total and not out.has(point):
+			out.append(point)
+	return out
+
+
+# --- the places --------------------------------------------------------------------
+
+## The places of `path` (RoomTemplates.tier_pool when there is one).
+static func pool(path: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	var templates := load("res://rooms/room_templates.gd") as GDScript
+	if templates != null:
+		for method: Dictionary in templates.get_script_method_list():
+			if method.get("name", "") == "tier_pool":
+				for id: Variant in templates.call(&"tier_pool", path):
+					out.append(StringName(str(id)))
+				return out
+	for id: StringName in FALLBACK_POOL.get(path, []):
+		out.append(id)
+	return out
+
+
+## The places of `path` not had yet: each plain and mirrored version is one (§8а.8).
+static func free_places(path: StringName, used: Dictionary) -> int:
+	var count := 0
+	for template in pool(path):
+		for mirrored: bool in [false, true]:
+			if not used.has(room_key(template, mirrored)):
+				count += 1
+	return count
+
+
+## The key a place is counted by: a mirrored one is another room (§8а.8).
+static func room_key(template: StringName, mirrored: bool) -> String:
+	return "%s/%s" % [template, "m" if mirrored else "n"]
+
+
+## A place for the next room on `path` that `used` (room_key -> true) has not
+## had: from the path's pool, its plain and mirrored versions; an exhausted path
+## borrows from its neighbours (§8а.8), the vents never (R-57, VENT_RESCUE
+## aside). {template, mirrored, path}; an empty template when every pool is used up.
+static func pick_room(path: StringName, used: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var paths: Array[StringName] = [path]
+	for other: StringName in NEIGHBOURS.get(path, []):
+		paths.append(other)
+	if path == VENT and free_places(VENT, used) == 0:
+		push_warning("TierPlan: the vents' own places are used up (R-57 should have kept the fork off them)")
+		paths.append_array(VENT_RESCUE)
+	for from: StringName in paths:
+		var free: Array[Dictionary] = []
+		for template in pool(from):
+			for mirrored: bool in [false, true]:
+				if not used.has(room_key(template, mirrored)):
+					free.append({"template": template, "mirrored": mirrored, "path": from})
+		if not free.is_empty():
+			# The lead (task 10): the path gives its first place (the vents' net
+			# of ducts) while neither of its versions came yet.
+			var first := first_place(from)
+			if from == path and first != &"" and not used.has(room_key(first, false)) and not used.has(room_key(first, true)):
+				var firsts := free.filter(func(item: Dictionary) -> bool: return item["template"] == first)
+				if not firsts.is_empty():
+					return firsts[rng.randi_range(0, firsts.size() - 1)]
+			return free[rng.randi_range(0, free.size() - 1)]
+	return {"template": &"", "mirrored": false, "path": path}
+
+
+## The place `path` gives first (RoomTemplates.tier_first); &"" for none.
+static func first_place(path: StringName) -> StringName:
+	var templates := load("res://rooms/room_templates.gd") as GDScript
+	if templates == null:
+		return &""
+	for method: Dictionary in templates.get_script_method_list():
+		if method.get("name", "") == "tier_first":
+			return StringName(str(templates.call(&"tier_first", path)))
+	return &""
+
+
+# --- the waves ---------------------------------------------------------------------
+
+## The waves of a room of `type` (rules §8ж.1, task 14 - the tier filled by
+## density: about 150 enemies instead of 90): lists of {role, elite}.
+## `second_half`: the room is in the second half of the tier (the elite room's
+## third wave comes only there); `_brute_ok` is no longer heard (§8ж.3: the brute
+## from the first fight on - kept for the old callers); `path` multiplies the
+## creeps (tier/count_scale and path/*_enemies, half up, at least 1);
+## `elite_role`: the role of a room's elite.
+##
+## | type     | wave 1    | wave 2      | wave 3           | wave 4    |
+## | skirmish | 8 creeps  | 6 + shooter | -                | -         |
+## | fight    | 8 creeps  | 6 + 2 shoot | 6 + brute        | -         |
+## | horde    | 10 creeps | 8 + 2 shoot | 8 + brute + heal | 10 + brute|
+## | elite    | elite + 6 | 5 + shooter | 6 + brute (2nd half) | -     |
+static func waves_of(type: StringName, second_half: bool, _brute_ok: bool, path: StringName, elite_role: StringName, specials: Array[StringName] = []) -> Array:
+	var rows: Array = []
+	match type:
+		SKIRMISH:
+			rows = [_wave(8, 0, 0, 0), _wave(6, 1, 0, 0)]
+		FIGHT:
+			rows = [_wave(8, 0, 0, 0), _wave(6, 2, 0, 0), _wave(6, 0, 1, 0)]
+			# Rules §8в.15: a healer in the second wave from the middle of the tier
+			# on - R-78 took it out of the tier (the knob's default 0).
+			if second_half and tuned(&"tier/fight_healer") >= 0.5:
+				(rows[1] as Array).push_front({"role": LevelTable.SUPPORT, "elite": false})
+		HORDE:
+			rows = [_wave(10, 0, 0, 0), _wave(8, 2, 0, 0), _wave(8, 0, 1, 1), _wave(10, 0, 1, 0)]
+		ELITE:
+			var first := _wave(6, 0, 0, 0)
+			first.push_front({"role": elite_role, "elite": true})
+			rows = [first, _wave(5, 1, 0, 0)]
+			if second_half:
+				rows.append(_wave(6, 0, 1, 0))
+	# Rules §8в.15 (R-52): the late specials of the room, in its last wave.
+	if not rows.is_empty():
+		for role in specials:
+			(rows[-1] as Array).push_front({"role": role, "elite": false})
+	var scale := creep_scale(path)
+	for wave: Array in rows:
+		var creeps := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == LevelTable.CREEP and not enemy.get("elite", false))
+		var wanted := maxi(floori(float(creeps.size()) * scale + 0.5), 1) if not creeps.is_empty() else 0
+		while creeps.size() > wanted:
+			wave.erase(creeps.pop_back())
+		while creeps.size() < wanted:
+			var creep := {"role": LevelTable.CREEP, "elite": false}
+			wave.append(creep)
+			creeps.append(creep)
+	return rows
+
+
+## The late specials of a room (rules §8в.15, R-52, `tier/late_specials` 1): in
+## the second half, in a fight and a horde, 1-2 of them, each a kamikaze or a
+## jumper by `rng`, never two kamikazes (§7: no more than one in a wave). None
+## otherwise, and `rng` untouched then.
+static func late_specials(type: StringName, second_half: bool, rng: RandomNumberGenerator) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if tuned(&"tier/late_specials") < 0.5 or not second_half or not (type == FIGHT or type == HORDE):
+		return out
+	var count := rng.randi_range(1, 2)
+	for i in count:
+		var role := LevelTable.KAMIKAZE if rng.randf() < 0.5 else LevelTable.JUMPER
+		if role == LevelTable.KAMIKAZE and out.has(LevelTable.KAMIKAZE):
+			role = LevelTable.JUMPER
+		out.append(role)
+	return out
+
+
+## When the next wave of a room of `type` comes (rules §8в.15, WaveDef.next_share
+## for each of its `count` waves): the horde at half of the one before alive
+## (§8а.2); the others once `tier/wave_next_share` of it is killed, all of it by
+## default (no rule: as it was).
+static func wave_rules(type: StringName, count: int) -> Array:
+	var rules: Array = []
+	var killed := tuned(&"tier/wave_next_share")
+	for i in count:
+		if type == HORDE:
+			rules.append({"next_share": 0.5})
+		elif killed < 1.0:
+			rules.append({"next_share": clampf(1.0 - killed, 0.0, 1.0)})
+		else:
+			rules.append({})
+	return rules
+
+
+## The multiplier of the creeps of a wave on `path`: tier/count_scale (§8а.4)
+## times the path's (§8а.6).
+static func creep_scale(path: StringName) -> float:
+	var scale := tuned(&"tier/count_scale")
+	match path:
+		STAIRS:
+			return scale * tuned(&"path/stairs_enemies")
+		VENT:
+			return scale * tuned(&"path/vent_enemies")
+	return scale
+
+
+## The role of an elite (rules §8а.4): a creep, a shooter or a healer; a brute
+## too in the second half.
+static func elite_role(second_half: bool, rng: RandomNumberGenerator) -> StringName:
+	var roles: Array[StringName] = [LevelTable.CREEP, LevelTable.SHOOTER, LevelTable.SUPPORT]
+	if second_half:
+		roles.append(LevelTable.BRUTE)
+	return roles[rng.randi_range(0, roles.size() - 1)]
+
+
+static func _wave(creeps: int, shooters: int, brutes: int, healers: int) -> Array:
+	var wave: Array = []
+	for i in brutes:
+		wave.append({"role": LevelTable.BRUTE, "elite": false})
+	for i in healers:
+		wave.append({"role": LevelTable.SUPPORT, "elite": false})
+	for i in shooters:
+		wave.append({"role": LevelTable.SHOOTER, "elite": false})
+	for i in creeps:
+		wave.append({"role": LevelTable.CREEP, "elite": false})
+	return wave

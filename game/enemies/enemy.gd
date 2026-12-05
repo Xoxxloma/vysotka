@@ -97,9 +97,10 @@ const HOLD_DISTANCE := 1.1
 ## A thrown enemy strikes those whose body comes this close to its own.
 const THROW_HIT_MARGIN := 0.25
 ## The colour of an elite: nothing else in the game is gold.
+## The elite's gold before task 6 (rules §7, D-043: no gold any more); kept, unused.
 const ELITE_COLOR := Palette.ELITE
 ## Said in red above a brute the grab cannot take: a danger, in the interface's red.
-const REFUSAL_TEXT := "НЕ ВЗЯТЬ"
+const REFUSAL_TEXT := &"WORD_REFUSAL"
 const REFUSAL_SEC := 0.8
 ## The kind of the caption of an elite: ShotCaption writes it in gold.
 const CAPTION_ELITE := &"elite"
@@ -130,7 +131,9 @@ const BASE_TUNING: Dictionary[StringName, float] = {
 	## thrower's fire) hurt and push enemies as they do the player (rules §7.4).
 	&"enemy/friendly_fire": 1.0,
 	&"elite/hp_scale": 2.0,
-	&"elite/size_scale": 1.15,
+	## Rules §7 (D-043, task 6): an elite is 1.2 times as big and hits 1.3 times as hard.
+	&"elite/size_scale": 1.2,
+	&"elite/damage_scale": 1.3,
 }
 
 ## Mesh that flashes white when the enemy takes damage. Optional.
@@ -147,6 +150,10 @@ const BASE_TUNING: Dictionary[StringName, float] = {
 var role: StringName = &""
 ## Set by make_elite() before the enemy enters the tree.
 var is_elite: bool = false
+## What guards it (rules §8в.13-14, add_guard): the brute's armour, an elite's shield.
+var guards: Array[Node] = []
+## Set by give_shield() before the enemy enters the tree.
+var _shield_due: bool = false
 
 ## Velocity the AI wants this tick (XZ only). Separation and knockback are added on top.
 var move_velocity: Vector3 = Vector3.ZERO
@@ -180,6 +187,9 @@ var _path_goal: Vector3 = Vector3.INF
 var _repath_left: float = 0.0
 var _stun_left: float = 0.0
 var _enrage_left: float = 0.0
+## «Конспект» (rules §8л.13): seconds left of the slow and how fast it walks then.
+var _slow_left: float = 0.0
+var _slow_scale: float = 1.0
 ## Who holds this enemy in the air (the player's Grab); null when nobody does.
 var _holder: Node3D
 var _thrown: bool = false
@@ -193,6 +203,8 @@ var _thrower: Node
 var _last_kind: StringName = HitInfo.KIND_MELEE
 var _last_source: Node
 var _fallen: bool = false
+## The flight being flown broke a cover: it ends on it with the bonus (rules §2а.3).
+var _through_cover: bool = false
 ## The push being taken has already slammed the enemy into a wall: one slam a push.
 var _slam_spent: bool = false
 ## The kind and the source of the hit that pushed the enemy last: its wall slam is theirs.
@@ -200,6 +212,11 @@ var _push_kind: StringName = HitInfo.KIND_AREA
 var _push_source: Node
 var _arena: Node
 var _visual_scale: float = 1.0
+## Task 14 (rules §8ж.4): the whole body is this many times its scene's - the
+## model, the capsules of the body and of the hurtbox, body_radius and the
+## route grid (and the zones of the brute's blows). Set entering the tree, by
+## _grown_scale(); health and damage never follow it.
+var body_size: float = 1.0
 var _refusal: Label3D
 var _refusal_left: float = 0.0
 
@@ -226,6 +243,7 @@ func _ready() -> void:
 		tune(key)
 	for key: StringName in _tuning():
 		tune(key)
+	_grow(_grown_scale())
 
 	var health_node := get_node_or_null(^"Health")
 	var hurtbox_node := get_node_or_null(^"Hurtbox")
@@ -252,6 +270,8 @@ func _ready() -> void:
 		_normal_material = flash_mesh.material_override
 	if is_elite:
 		_apply_elite()
+	if _shield_due:
+		EliteShield.attach(self)
 
 
 func _physics_process(delta: float) -> void:
@@ -268,6 +288,7 @@ func _physics_process(delta: float) -> void:
 			_show_spawn_progress()
 		return
 	_enrage_left = maxf(_enrage_left - delta, 0.0)
+	_slow_left = maxf(_slow_left - delta, 0.0)
 	_tick_marks(delta)
 	if _holder != null:
 		_follow_holder()
@@ -344,6 +365,7 @@ func enter_from(entry: Dictionary, seconds: float) -> void:
 	_entering = true
 	face(inward)
 	_show_spawn_progress()
+	Events.enemy_spawning.emit(self, seconds)
 
 
 ## True while it comes in by a way in.
@@ -359,6 +381,7 @@ func spawn_in(duration: float) -> void:
 	_spawn_total = duration
 	_spawn_left = duration
 	health.invulnerable = true
+	Events.enemy_spawning.emit(self, duration)
 	var disc := CylinderMesh.new()
 	disc.top_radius = body_radius + SPAWN_MARK_MARGIN
 	disc.bottom_radius = body_radius + SPAWN_MARK_MARGIN
@@ -388,6 +411,86 @@ func is_active() -> bool:
 ## glowing augmentation; entering the tree it announces itself (Events.elite_spawned).
 func make_elite() -> void:
 	is_elite = true
+
+
+## How many times its scene's the whole body is (body_size): 1, the brute's
+## brute/scale (task 14, rules §8ж.4). Read entering the tree, after make_elite().
+func _grown_scale() -> float:
+	return 1.0
+
+
+## How many times its scene's an elite's model is: elite/size_scale (D-043) -
+## only the model grows; a body grown whole (the brute) has its elite's in it.
+func _elite_model_scale() -> float:
+	return tune(&"elite/size_scale")
+
+
+## The body `by` times its scene's: body_radius, the capsules of the body and of
+## the hurtbox (their own copies: the scene's shapes are shared), the model, the
+## route grid for the new radius (setup() came before, with the scene's).
+func _grow(by: float) -> void:
+	body_size = by
+	if is_equal_approx(by, 1.0):
+		return
+	body_radius *= by
+	for holder: Node in [self, get_node_or_null(^"Hurtbox")]:
+		if holder == null:
+			continue
+		for child in holder.get_children():
+			var shape_node := child as CollisionShape3D
+			if shape_node == null or shape_node.shape == null:
+				continue
+			var shape := shape_node.shape.duplicate() as Shape3D
+			var capsule := shape as CapsuleShape3D
+			var sphere := shape as SphereShape3D
+			var cylinder := shape as CylinderShape3D
+			var box := shape as BoxShape3D
+			if capsule != null:
+				capsule.radius *= by
+				capsule.height *= by
+			elif sphere != null:
+				sphere.radius *= by
+			elif cylinder != null:
+				cylinder.radius *= by
+				cylinder.height *= by
+			elif box != null:
+				box.size *= by
+			shape_node.shape = shape
+			shape_node.position *= by
+	_visual_scale = by
+	if visual != null:
+		visual.scale = Vector3.ONE * _visual_scale
+	if room_nav != null:
+		nav = room_nav.with_radius(body_radius + NAV_MARGIN) if body_radius + NAV_MARGIN > room_nav.agent_radius else room_nav
+
+
+## Call before add_child(): it enters the tree with a shield in front (rules
+## §8в.14, the drum's loop: EliteShield; the spawner draws who gets one).
+func give_shield() -> void:
+	_shield_due = true
+
+
+## A guard of this enemy (rules §8в.13-14: BruteArmor, EliteShield): asked
+## before every hit that is not true damage (its guard_hit(hit) -> bool).
+func add_guard(guard: Node) -> void:
+	guards.append(guard)
+	if health != null:
+		health.pre_hit = _guard_hit
+
+
+## The guard of `script` on this enemy (BruteArmor, EliteShield); null when none.
+func guard_of(script: Script) -> Node:
+	for guard in guards:
+		if is_instance_valid(guard) and guard.get_script() == script:
+			return guard
+	return null
+
+
+func _guard_hit(hit: HitInfo) -> bool:
+	for guard in guards:
+		if is_instance_valid(guard) and not guard.call(&"guard_hit", hit):
+			return false
+	return true
 
 
 # --- what the player does to an enemy ------------------------------------------
@@ -421,9 +524,23 @@ func is_enraged() -> bool:
 	return _enrage_left > 0.0
 
 
-## Multiplier of the walking speed: more than 1 while enraged.
+## For `seconds` the enemy walks `scale` as fast (rules §8л.13, «Конспект»).
+## A second call keeps the longer time and the slower walk.
+func slow(seconds: float, scale: float) -> void:
+	if seconds <= 0.0 or health == null or health.is_dead():
+		return
+	_slow_scale = clampf(scale, 0.0, 1.0) if _slow_left <= 0.0 else minf(_slow_scale, clampf(scale, 0.0, 1.0))
+	_slow_left = maxf(_slow_left, seconds)
+
+
+func is_slowed() -> bool:
+	return _slow_left > 0.0
+
+
+## Multiplier of the walking speed: more than 1 while enraged, less while slowed.
 func pace() -> float:
-	return tune(&"glitch/enrage_speed") if is_enraged() else 1.0
+	var enraged := tune(&"glitch/enrage_speed") if is_enraged() else 1.0
+	return enraged * (_slow_scale if is_slowed() else 1.0)
 
 
 ## Multiplier of the pause after an attack: less than 1 while enraged.
@@ -506,7 +623,7 @@ func refuse_grab() -> void:
 	if _refusal == null:
 		_refusal = Label3D.new()
 		_refusal.name = "Refusal"
-		_refusal.text = REFUSAL_TEXT
+		_refusal.text = Strings.of(REFUSAL_TEXT)
 		_refusal.font_size = 64
 		_refusal.outline_size = 16
 		_refusal.pixel_size = 0.008
@@ -527,9 +644,14 @@ func refuse_grab() -> void:
 ## that fades with `enemy/knockback_friction`. A held or thrown enemy is not pushed.
 ## A new push may slam the enemy into a wall again (rules §2.15).
 func apply_knockback(impulse: Vector3) -> void:
+	_push(impulse, _knockback_scale())
+
+
+## A push in m/s scaled by `scale` (apply_knockback; the strong strike's own, §8в.1).
+func _push(impulse: Vector3, scale: float) -> void:
 	if _holder != null or _thrown:
 		return
-	var push := Vector3(impulse.x, 0.0, impulse.z) * _knockback_scale()
+	var push := Vector3(impulse.x, 0.0, impulse.z) * scale
 	if push.length_squared() < 0.0001:
 		return
 	_knockback += push
@@ -540,6 +662,12 @@ func knockback_velocity() -> Vector3:
 	return _knockback
 
 
+## Who sent the enemy flying with the last push that had a knockback (task 8,
+## «Чапаев»: the hero's pushes only); null when nobody did.
+func pushed_by() -> Node:
+	return _push_source if is_instance_valid(_push_source) else null
+
+
 func clear_knockback() -> void:
 	_knockback = Vector3.ZERO
 
@@ -547,9 +675,21 @@ func clear_knockback() -> void:
 ## Reads one of this enemy's Tuning keys. An unknown key is a script error.
 func tune(key: StringName) -> float:
 	var own := _tuning()
-	if own.has(key):
-		return Tuning.f(key, own[key])
-	return Tuning.f(key, BASE_TUNING[key])
+	var value := Tuning.f(key, own[key]) if own.has(key) else Tuning.f(key, BASE_TUNING[key])
+	# Rules §7 (task 6): an elite hits elite/damage_scale times as hard - every
+	# damage of its own role's (creep/damage, brute/piston_damage, shooter/rivet_damage ...).
+	if is_elite and role != &"" and String(key).begins_with(String(role) + "/") and String(key).contains("damage"):
+		value *= Tuning.f(&"elite/damage_scale", BASE_TUNING[&"elite/damage_scale"])
+	return value
+
+
+## How much harder `source` hits: elite/damage_scale for an elite enemy, else 1
+## (for what an enemy leaves behind: the shooter's bottle and its fire).
+static func damage_scale_of(source: Node) -> float:
+	var enemy := source as Enemy
+	if enemy == null or not is_instance_valid(enemy) or not enemy.is_elite:
+		return 1.0
+	return Tuning.f(&"elite/damage_scale", BASE_TUNING[&"elite/damage_scale"])
 
 
 ## True while the target exists and is not dead.
@@ -878,6 +1018,11 @@ func _knockback_scale() -> float:
 	return knockback_scale
 
 
+## Multiplier of the strong strike's push (rules §8в.1): the enemy's own; the brute's is its knob.
+func _strike_knockback_scale() -> float:
+	return _knockback_scale()
+
+
 ## Whatever the enemy was doing is dropped: it was stunned, grabbed or thrown.
 func _interrupt() -> void:
 	pass
@@ -949,36 +1094,44 @@ func _tick_marks(delta: float) -> void:
 			_refusal.visible = false
 
 
+## Rules §7 (D-043, task 6): no gold - more red is more danger. The body's red
+## glows ELITE_GLOW times as bright (the model wears it as its tint), the bar of
+## the augmentation glows red; its spot is a deeper red, bigger (CharacterVisual).
+const ELITE_GLOW := 2.5
+
+
 func _apply_elite() -> void:
 	health.set_max_hp(health.max_hp * tune(&"elite/hp_scale"))
-	_visual_scale = tune(&"elite/size_scale")
-	var gold := StandardMaterial3D.new()
-	gold.albedo_color = ELITE_COLOR
-	gold.metallic = 0.6
-	gold.roughness = 0.35
-	gold.emission_enabled = true
-	gold.emission = ELITE_COLOR
-	gold.emission_energy_multiplier = 1.2
-	_normal_material = gold
+	_visual_scale = _elite_model_scale()
+	var red := StandardMaterial3D.new()
+	var base := _normal_material as BaseMaterial3D
+	red.albedo_color = base.albedo_color.lerp(Palette.DANGER, 0.5) if base != null else Palette.DANGER
+	red.roughness = 0.5
+	red.emission_enabled = true
+	red.emission = Palette.DANGER
+	red.emission_energy_multiplier = ELITE_GLOW
+	_normal_material = red
 	if flash_mesh != null:
-		flash_mesh.material_override = gold
+		flash_mesh.material_override = red
 	if visual != null:
 		visual.scale = Vector3.ONE * _visual_scale
-		# The augmentation: a bar of light across the shoulders.
+		# The augmentation: a bar of red light across the shoulders (in the
+		# model's own measure: a body grown whole is scaled with it, §8ж.4).
+		var local_radius := body_radius / body_size
 		var glow := StandardMaterial3D.new()
 		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		glow.albedo_color = Color(1.0, 0.95, 0.6)
+		glow.albedo_color = Palette.DANGER
 		var bar := BoxMesh.new()
-		bar.size = Vector3(body_radius * 2.6, 0.12, 0.12)
+		bar.size = Vector3(local_radius * 2.6, 0.12, 0.12)
 		bar.material = glow
 		var augmentation := MeshInstance3D.new()
 		augmentation.name = "Augmentation"
 		augmentation.mesh = bar
-		augmentation.position = Vector3(0.0, 1.5, body_radius)
+		augmentation.position = Vector3(0.0, 1.5, local_radius)
 		augmentation.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		visual.add_child(augmentation)
 	Events.elite_spawned.emit(self)
-	Events.caption_requested.emit("ЭЛИТА", CAPTION_ELITE)
+	Events.caption_requested.emit(tr(&"CAPTION_ELITE_WORD"), CAPTION_ELITE)
 
 
 func _restore_body() -> void:
@@ -1015,6 +1168,9 @@ func _follow_holder() -> void:
 ## One tick of the flight of a thrown enemy.
 func _fly(delta: float) -> void:
 	var step := minf(tune(&"throw/speed") * delta, _throw_left)
+	# Task 5 (rules §2а.3): the small things on the way break, the flight goes on.
+	var small: Array[StringName] = [Breakable.SMALL]
+	Breakables.break_near(self, global_position + _throw_direction * step, body_radius + 0.1, small, Breakable.CAUSE_THROW)
 	velocity = _throw_direction * (step / delta)
 	move_and_slide()
 	_keep_on_floor()
@@ -1033,8 +1189,16 @@ func _fly(delta: float) -> void:
 	var stopped := _strike_on_the_way()
 	for index in get_slide_collision_count():
 		# The floor under the feet is not a wall.
-		if absf(get_slide_collision(index).get_normal().y) < 0.5:
-			stopped = true
+		var collision := get_slide_collision(index)
+		if absf(collision.get_normal().y) >= 0.5:
+			continue
+		# Task 5 (rules §2а.3): thrown through a table - the cover breaks and the
+		# flight ends on it, with the bonus; a small thing breaks, the flight goes on.
+		var broke := Breakables.throw_ends_at(self, collision.get_collider(), Breakable.CAUSE_THROW)
+		if broke == Breakable.SMALL:
+			continue
+		_through_cover = _through_cover or broke == Breakable.COVER
+		stopped = true
 	if stopped or _throw_left <= 0.0001:
 		_land()
 
@@ -1064,12 +1228,22 @@ func _strike_on_the_way() -> bool:
 
 
 ## The end of a flight: the thrown enemy takes its own damage and lies for a while.
+## Thrown through a cover (rules §2а.3): the damage `break/throw_bonus` times,
+## and `break/throw_stun` more on the ground; the ones struck on the way had theirs.
 func _land() -> void:
 	_thrown = false
 	_restore_body()
-	hurtbox.take_hit(PlayerDamage.hit(tune(&"throw/damage"), HitInfo.KIND_THROW, _thrower, _throw_direction, 0.0))
+	var through := _through_cover
+	_through_cover = false
+	var amount := tune(&"throw/damage") * (Breakables.tuned(&"break/throw_bonus") if through else 1.0)
+	hurtbox.take_hit(PlayerDamage.hit(amount, HitInfo.KIND_THROW, _thrower, _throw_direction, 0.0))
 	if not health.is_dead():
-		stun(tune(&"throw/knockdown"))
+		stun(tune(&"throw/knockdown") + (Breakables.tuned(&"break/throw_stun") if through else 0.0))
+
+
+## True when the last flight ended on a cover it broke (rules §2а.3), till it lands.
+func is_through_cover() -> bool:
+	return _through_cover
 
 
 ## Rules §2.15: knocked into a wall or an obstacle (a `world` body; not the edge
@@ -1090,6 +1264,10 @@ func _check_wall_slam(pushed: Vector3) -> void:
 			continue
 		normal = normal.normalized()
 		if -pushed.dot(normal) >= threshold:
+			# Task 5 (rules §2а.6): the wall's blow is a bearing thing's only; a
+			# cover or a small thing knocked into breaks instead, no slam.
+			if Breakables.throw_ends_at(self, wall, Breakable.CAUSE_KNOCK) != &"":
+				return
 			_slam_into_wall(normal)
 			return
 
@@ -1237,7 +1415,8 @@ func _on_damaged(hit: HitInfo) -> void:
 	if hit.knockback > 0.0 and not hit.direction.is_zero_approx():
 		_push_kind = hit.kind
 		_push_source = hit.source
-	apply_knockback(hit.direction * hit.knockback)
+	# The strong strike pushes with its own scale (rules §8в.1: the brute ×0.5).
+	_push(hit.direction * hit.knockback, _strike_knockback_scale() if hit.tag == Strike.TAG else _knockback_scale())
 	if flash_mesh != null:
 		flash_mesh.material_override = _flash_material
 		_flash_left = FLASH_SEC

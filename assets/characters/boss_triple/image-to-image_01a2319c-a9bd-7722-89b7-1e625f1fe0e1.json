@@ -1,0 +1,16 @@
+{
+  "id": "01a2319c-a9bd-7722-89b7-1e625f1fe0e1",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character, body, uniforms, pose, tools, style and palette. Change only the head drum: it must hold exactly three faces and no more - the elderly concierge woman with glasses and a bun in front, the cook in a white cap on one side, the cleaner in a headscarf on the other side. Remove the fourth head at the back completely: no man, no police officer, no cap behind or above. Make the three faces larger, life-size, filling the drum, back to back around one compact mechanical core with steel hoops and bolts, wires into the neck, nothing above the head. Only the front face has glowing red eyes, the two side faces have dark dead eyes. Also remove the red name badge and red piping from the cardigan: red only in the active eyes and augmentations. Plain dark background.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796128682100,
+  "started_at": 1796128682114,
+  "finished_at": 1796128703479,
+  "expires_at": 1796387903479,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2319c-a9bd-7722-89b7-1e625f1fe0e1_0.png?Expires=1796387903&Signature=nH2zhwUj9QepIHx~G7qVBkBJ6OhqXzXsEaFlGj~ivYLCFfZlqL1RRK74zZYszB2I2ZKShO6V8AILBmK6Ak9NNtousYY9eSsjAAcVGFFacxwgncwZdJF5kux-5MNZNEot1flY0DjMBqAn1rzq~NdvtEwdpCq4pK2u8-dajFqhOzPSY2MZu3mm5gErYmyeojYdwWbnc47x7TNIq~1bd73b0Mn9PixqzuLE63x8bq2gNHoZrnkmG-qmCGwOf8RlMA~jICule-v2bnmSpvmNM4MRVSp7uMhpoq3Qc5Mpy~9lsqUE7V-IjCr-LY5tlfYvOVYU0VvxKgUWWUe40NbSftl6YA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

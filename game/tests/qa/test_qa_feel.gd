@@ -152,6 +152,45 @@ func test_punches_throws_and_deaths_stop_time_for_their_numbers() -> bool:
 	return true
 
 
+func _strike() -> void:
+	await tap(&"grab")
+	await game_seconds(0.4)
+
+
+## Rules 8g.15 (task 12, 78ea5df): a strong blow stops time for 100 ms
+## (`feel/finisher_stop`) - the third punch (above), the strong strike (RMB) and the
+## strike out of a dash.
+func test_the_strong_strike_and_the_dash_strike_stop_time_for_100_ms() -> bool:
+	await _setup(2505, {&"creep/hp": 500.0, &"grab/enabled": 0.0})
+	# The strong strike: RMB with the grab off (rules 8c, R-47: outside preset 7 the
+	# full strike, without the drum).
+	var bag := spawn(&"creep", HERO + Vector3(1.5, 0.0, 0.0))
+	await frames(2)
+	var strike := await _measure(_strike)
+	check_eq(hits_on(bag).size(), 1, "control: the strong strike landed")
+	_check_stop(strike, &"feel/finisher_stop", "§8g.15 the strong strike")
+	await _teardown()
+	# The strike out of a dash: the standing dash (3.5 m) with LMB in it, the creep
+	# 1.5 m past the dash's end. No psychosis bonus: the strike is 15 exactly.
+	await _setup(2506, {&"creep/hp": 500.0, &"psychosis/bonus_max": 0.0})
+	place_player(HERO - Vector3(3.5, 0.0, 0.0))
+	var target := spawn(&"creep", HERO + Vector3(1.5, 0.0, 0.0))
+	await frames(2)
+	var dash_strike := await _measure(func() -> void:
+		Input.action_press(&"dash")
+		await physics_frames(2)
+		Input.action_release(&"dash")
+		await tap(&"punch")
+		var until := clock.now + 1.0
+		while clock.now < until and hits_on(target).is_empty():
+			await physics_frames(1))
+	var hits := hits_on(target)
+	check(hits.size() == 1 and is_equal_approx(hits[0]["amount"], 15.0), "control: the strike out of the dash landed (15)")
+	_check_stop(dash_strike, &"feel/finisher_stop", "§8g.15 the strike out of a dash")
+	await _teardown()
+	return true
+
+
 func test_drum_shots_glitches_and_blows_on_the_hero_stop_time() -> bool:
 	await _setup(2504, {&"drum/mode": 1.0})
 	spawn(&"creep", Vector3(10.0, 0.0, 5.0))

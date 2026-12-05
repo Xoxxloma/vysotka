@@ -1,0 +1,31 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://allies/ally_figure.gd" id="1_figure"]
+
+[node name="Teacher" type="Node3D"]
+script = ExtResource("1_figure")
+who = &"teacher"
+height = 1.68
+seated = true
+lift = 0.15
+still_arms = {
+"impatient": ["Right", 0.7, 1.15]
+}
+next_clips = {
+"impatient": ["look_side", "sitting_still", "talk_seated", "disapproval"],
+"look_side": ["writing", "sitting_still", "impatient", "talk_seated", "disapproval"],
+"sitting_still": ["look_side", "impatient", "talk_seated", "disapproval"],
+"typing": ["writing", "disapproval"],
+"writing": ["typing", "look_side", "talk_seated", "disapproval"]
+}
+hips_motion = 2
+work_files = PackedStringArray("res://art/characters/teacher/anims/mixamo/writing.fbx", "res://art/characters/teacher/anims/mixamo/typing.fbx", "res://art/characters/teacher/anims/mixamo/sitting_still.fbx", "res://art/characters/teacher/anims/mixamo/look_side.fbx", "res://art/characters/teacher/anims/mixamo/impatient.fbx")
+talk_files = PackedStringArray("res://art/characters/teacher/anims/mixamo/talk_seated.fbx", "res://art/characters/teacher/anims/mixamo/disapproval.fbx")
+seat_model = "chair"
+seat_offset = Vector3(0, 0, -0.05)
+seat_surface = 0.57
+surface_item = "Desk"
+lamp_kind = &"desk"
+lamp_item = "Desk"
+lamp_offset = Vector3(0.1, 1.15, 1.24)
+lamp_aim = Vector3(-0.1, 0.8, 0.45)

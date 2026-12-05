@@ -1,0 +1,295 @@
+## Rules §8н.14-15 (task 19): the dialogue window of a talk in the basement, at
+## the bottom of the screen - the ally's portrait on the left, the hero's on the
+## right, the one who speaks bright, the other dimmed; over the text a plate
+## with the speaker's name; the line typed as BasementTalk types it (60 signs a
+## second, no sound); under it «E — дальше · Esc — уйти». After the lines the
+## choice: the ally's purchase («E — улучшения · лом 145», the teacher's
+## «E — тетрадь · лом 145», the old one-run purchases as they were) and
+## «Esc — уйти». It shows what its BasementTalk holds, each frame.
+##
+## The portraits: Dialogues.portrait() (res://art/portraits/), the speaker's
+## expression by its line (talk while typing, calm after, unless the line names
+## one), the listener's calm. The hero's frame has his teal; the three's a plain
+## dark one (their lamp's warmth is in the pictures).
+##
+## Replaces §8и.3's panel; the old open(title, line, offer, open) still shows a
+## line with no portraits (a talk with no dialogue).
+class_name TalkPanel
+extends Control
+
+const GROUP := &"talk_panel"
+const WIDTH := 1360.0
+const BOTTOM := 24.0
+const PADDING := 16
+const PORTRAIT := 256.0
+const FRAME := 3
+const NAME_COLOR := Palette.ALLY
+const HERO_COLOR := Palette.HERO
+const FRAME_ALLY := Color(0.42, 0.45, 0.5, 0.6)
+const OFFER_OPEN_COLOR := UiStyle.COLOR_TEXT
+const OFFER_SHUT_COLOR := UiStyle.COLOR_TEXT_DIM
+## The one not speaking.
+const DIMMED := Color(0.42, 0.42, 0.46, 1.0)
+const LINE_FONT := 26
+
+var _box: PanelContainer
+var _ally_frame: PanelContainer
+var _hero_frame: PanelContainer
+var _ally_picture: TextureRect
+var _hero_picture: TextureRect
+var _plate: Label
+var _name: Label
+var _line: Label
+var _offer: Label
+var _keys: Label
+var _talk: BasementTalk
+var _ally: BasementAlly
+var _offer_text: String = ""
+var _offer_open: bool = false
+var _gamepad: bool = false
+
+
+func _ready() -> void:
+	name = "TalkPanel"
+	add_to_group(GROUP)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_build()
+	visible = false
+
+
+func _input(event: InputEvent) -> void:
+	var device := GameHud.device_of(event)
+	if device != GameHud.DEVICE_NONE:
+		_gamepad = device == GameHud.DEVICE_GAMEPAD
+
+
+func _process(_delta: float) -> void:
+	if visible and _talk != null:
+		_show_talk()
+
+
+## Shows the talk `talk` holds with `ally`: its lines, then `offer` (its key in
+## it; `offer_open`: E takes it now). Called again (a purchase) it keeps the line.
+func open_talk(talk: BasementTalk, ally: BasementAlly, offer: String, offer_open: bool) -> void:
+	_talk = talk
+	_ally = ally
+	_offer_text = offer
+	_offer_open = offer_open
+	visible = true
+	_ally_frame.visible = true
+	_hero_frame.visible = true
+	_show_talk()
+
+
+## §8и.3's panel: a name, a line and a purchase, no portraits.
+func open(title: String, line: String, offer: String, offer_open: bool) -> void:
+	_talk = null
+	_ally = null
+	_ally_frame.visible = false
+	_hero_frame.visible = false
+	_name.text = title
+	_plate.visible = true
+	_line.text = line
+	_line.visible_characters = -1
+	_set_offer(offer, offer_open)
+	_keys.text = ""
+	visible = true
+
+
+## Rules §8о.4 (task 20): a speaker of no talk (the Trio's entrance) - `who`'s
+## portrait on the left (Dialogues.portrait: talk while typing, calm after; none
+## yet: an empty frame), bright, `title` on its plate in `title_color`; the
+## hero's calm on the right, dimmed; `text` typed to `shown` signs (-1 all; ""
+## with no line: the portrait alone); `keys` under it.
+func show_speaker(who: StringName, title: String, text: String, shown: int, keys: String, title_color: Color = NAME_COLOR) -> void:
+	_talk = null
+	_ally = null
+	visible = true
+	_ally_frame.visible = true
+	_hero_frame.visible = true
+	_name.text = title
+	_name.add_theme_color_override(&"font_color", title_color)
+	_plate.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var typing := shown >= 0 and shown < text.length()
+	_ally_picture.texture = Dialogues.portrait(who, Dialogues.TALK if typing else Dialogues.CALM)
+	_hero_picture.texture = Dialogues.portrait(Dialogues.HERO, Dialogues.CALM)
+	_ally_frame.modulate = Color.WHITE
+	_hero_frame.modulate = DIMMED
+	if _line.text != text:
+		_line.text = text
+	_line.visible_characters = shown
+	_offer.visible = false
+	_keys.text = keys
+
+
+func close() -> void:
+	visible = false
+	_talk = null
+	_ally = null
+
+
+func is_shown() -> bool:
+	return visible
+
+
+## The speaker's name on the plate.
+func name_text() -> String:
+	return _name.text
+
+
+## The line shown (whole, though it may still be typing); "" at the choice.
+func line_text() -> String:
+	return _line.text
+
+
+## The signs of the line shown so far (-1: all).
+func shown_characters() -> int:
+	return _line.visible_characters
+
+
+## The purchase's line at the choice; "" in the lines.
+func offer_text() -> String:
+	return _offer.text if _offer.visible else ""
+
+
+## The keys' line under the text.
+func keys_text() -> String:
+	return _keys.text
+
+
+## Who speaks: &"hero" or the ally's; &"" at the choice.
+func speaker() -> StringName:
+	if _talk == null or _talk.line().is_empty():
+		return &""
+	return StringName(_talk.line().get("who", &""))
+
+
+## The pictures shown now: {"ally": path, "hero": path} and which is bright.
+func portraits() -> Dictionary:
+	return {
+		"ally": _ally_picture.texture.resource_path if _ally_picture.texture != null else "",
+		"hero": _hero_picture.texture.resource_path if _hero_picture.texture != null else "",
+		"ally_bright": _ally_frame.modulate == Color.WHITE,
+		"hero_bright": _hero_frame.modulate == Color.WHITE,
+	}
+
+
+## The window's box on the screen (the checks of its place).
+func box_rect() -> Rect2:
+	return _box.get_global_rect()
+
+
+func _show_talk() -> void:
+	if _talk == null or not is_instance_valid(_talk) or _ally == null or not is_instance_valid(_ally):
+		return
+	var line := _talk.line()
+	var who := _ally.who
+	if line.is_empty():
+		# The choice: the ally listening, the purchase and the way away.
+		_set_speaker(who, false, Dialogues.CALM)
+		_line.text = ""
+		_set_offer(_offer_text, _offer_open)
+		_keys.text = tr(&"DLG_LEAVE_PAD" if _gamepad else &"DLG_LEAVE")
+		return
+	var speaker_who := StringName(line.get("who", who))
+	var hero_speaks := speaker_who == Dialogues.HERO
+	_set_speaker(speaker_who, hero_speaks, Dialogues.expression_of(line, _talk.is_typing()))
+	var text := _talk.line_text()
+	if _line.text != text:
+		_line.text = text
+	_line.visible_characters = _talk.typed() if _talk.is_typing() else -1
+	_offer.visible = false
+	_keys.text = Settings.hint(tr(&"DLG_NEXT"), _gamepad) + "   ·   " + tr(&"DLG_LEAVE_PAD" if _gamepad else &"DLG_LEAVE")
+
+
+## The plate and the pictures: `speaker_who` bright with `expression`, the other
+## dimmed and calm.
+func _set_speaker(speaker_who: StringName, hero_speaks: bool, expression: StringName) -> void:
+	var ally_who := _ally.who
+	_name.text = tr(&"NAME_HERO") if hero_speaks else _ally.title()
+	_name.add_theme_color_override(&"font_color", HERO_COLOR if hero_speaks else NAME_COLOR)
+	_plate.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if hero_speaks else HORIZONTAL_ALIGNMENT_LEFT
+	_name.horizontal_alignment = _plate.horizontal_alignment
+	_ally_picture.texture = Dialogues.portrait(ally_who, Dialogues.CALM if hero_speaks else expression)
+	_hero_picture.texture = Dialogues.portrait(Dialogues.HERO, expression if hero_speaks else Dialogues.CALM)
+	_ally_frame.modulate = DIMMED if hero_speaks else Color.WHITE
+	_hero_frame.modulate = Color.WHITE if hero_speaks else DIMMED
+	if speaker_who != Dialogues.HERO and speaker_who != ally_who:
+		# A third voice the data may bring later: on the ally's side.
+		_ally_picture.texture = Dialogues.portrait(speaker_who, expression)
+
+
+func _set_offer(offer: String, offer_open: bool) -> void:
+	_offer.text = offer
+	_offer.visible = not offer.is_empty()
+	_offer.add_theme_color_override(&"font_color", OFFER_OPEN_COLOR if offer_open else OFFER_SHUT_COLOR)
+
+
+func _build() -> void:
+	_box = PanelContainer.new()
+	_box.name = "Box"
+	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_box.add_theme_stylebox_override(&"panel", UiStyle.panel_box(Color(UiStyle.COLOR_ACCENT, 0.35)))
+	_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_box.offset_left = -WIDTH * 0.5
+	_box.offset_right = WIDTH * 0.5
+	_box.offset_bottom = -BOTTOM
+	_box.offset_top = -BOTTOM - PORTRAIT - PADDING * 2.0 - FRAME * 2.0
+	add_child(_box)
+	var margin := UiStyle.margin(PADDING)
+	_box.add_child(margin)
+	var row := HBoxContainer.new()
+	row.name = "Row"
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override(&"separation", 24)
+	margin.add_child(row)
+	_ally_frame = _frame("AllyFrame", FRAME_ALLY)
+	_ally_picture = _ally_frame.get_child(0) as TextureRect
+	row.add_child(_ally_frame)
+	var column := VBoxContainer.new()
+	column.name = "Text"
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override(&"separation", 10)
+	row.add_child(column)
+	_hero_frame = _frame("HeroFrame", HERO_COLOR)
+	_hero_picture = _hero_frame.get_child(0) as TextureRect
+	row.add_child(_hero_frame)
+	_name = UiStyle.label("", UiStyle.FONT_HEADING, NAME_COLOR)
+	_name.name = "Name"
+	_plate = _name
+	column.add_child(_name)
+	_line = UiStyle.label("", LINE_FONT)
+	_line.name = "Line"
+	_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_line.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_line.custom_minimum_size = Vector2(200.0, 0.0)
+	column.add_child(_line)
+	_offer = UiStyle.label("", UiStyle.FONT_HEADING, OFFER_OPEN_COLOR)
+	_offer.name = "Offer"
+	_offer.visible = false
+	column.add_child(_offer)
+	_keys = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	_keys.name = "Keys"
+	column.add_child(_keys)
+
+
+func _frame(node_name: String, border: Color) -> PanelContainer:
+	var frame := PanelContainer.new()
+	frame.name = node_name
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box := UiStyle.panel_box(border, Color(0.02, 0.02, 0.03, 1.0), FRAME)
+	box.set_content_margin_all(float(FRAME))
+	frame.add_theme_stylebox_override(&"panel", box)
+	var picture := TextureRect.new()
+	picture.name = "Picture"
+	picture.custom_minimum_size = Vector2(PORTRAIT, PORTRAIT)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(picture)
+	return frame

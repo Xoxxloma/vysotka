@@ -13,6 +13,10 @@ const BODY := &"body"
 const MAD := &"mad"
 const RARE := &"rare"
 
+## The category of the passive augments (rules §8б.11): not one of the
+## module categories of the loot (CATEGORIES).
+const PASSIVE := &"passive"
+
 const CATEGORIES: Array[StringName] = [IMPACT, ELEMENTAL, BODY, MAD, RARE]
 const CATEGORY_TITLES: Dictionary[StringName, String] = {
 	IMPACT: "ударный",
@@ -20,6 +24,7 @@ const CATEGORY_TITLES: Dictionary[StringName, String] = {
 	BODY: "телесный",
 	MAD: "безумный",
 	RARE: "редкий",
+	PASSIVE: "пассивная",
 }
 
 ## The colour of a category: the rim and the letters of its chamber on the
@@ -32,11 +37,14 @@ const CATEGORY_COLORS: Dictionary[StringName, Color] = {
 	BODY: Palette.GREEN,
 	MAD: Palette.WHITE,
 	RARE: Palette.GREY,
+	PASSIVE: Palette.GREY,
 }
 
+## Names: the catalog (docs/catalog.md, rules §8б.23) for the seven modules it
+## has; the rest (ram, uppercut, stim, rage, rewind) only in the old drum.
 const ROWS: Array[Dictionary] = [
 	{
-		"id": &"wave", "title": "Ударная волна", "category": IMPACT,
+		"id": &"wave", "title": "Импульс Гарина", "short": "Импульс", "category": IMPACT,
 		"strong": false, "handmade": false,
 		"text": "Ранит и отбрасывает всех вокруг героя.",
 	},
@@ -51,12 +59,12 @@ const ROWS: Array[Dictionary] = [
 		"text": "Подбрасывает врагов в дуге перед героем: они не действуют.",
 	},
 	{
-		"id": &"chain", "title": "Цепной разряд", "category": ELEMENTAL,
+		"id": &"chain", "title": "Разрядник", "category": ELEMENTAL,
 		"strong": false, "handmade": false,
 		"text": "Бьёт ближайшего врага и перескакивает на следующего ближайшего.",
 	},
 	{
-		"id": &"arson", "title": "Поджог", "category": ELEMENTAL,
+		"id": &"arson", "title": "Керогаз", "category": ELEMENTAL,
 		"strong": false, "handmade": true,
 		"text": "Огненная зона перед героем; героя не жжёт.",
 	},
@@ -66,12 +74,12 @@ const ROWS: Array[Dictionary] = [
 		"text": "Мгновенно лечит.",
 	},
 	{
-		"id": &"casing", "title": "Кожух", "category": BODY,
+		"id": &"casing", "title": "Панцирь", "category": BODY,
 		"strong": false, "handmade": false,
 		"text": "Поглощает следующие удары целиком.",
 	},
 	{
-		"id": &"heartburst", "title": "Взрыв сердца", "category": MAD,
+		"id": &"heartburst", "title": "Синтез Корчатова", "short": "Синтез", "category": MAD,
 		"strong": true, "handmade": true,
 		"text": "Огромный взрыв вокруг героя; добавляет психоз.",
 	},
@@ -91,16 +99,54 @@ const ROWS: Array[Dictionary] = [
 ## drum (ids(), the loot), but known to get_def() and has().
 const PRESET_ROWS: Array[Dictionary] = [
 	{
-		"id": &"lunge", "title": "Бросок к цели", "category": IMPACT,
+		"id": &"lunge", "title": "Стриж", "category": IMPACT,
 		"strong": false, "handmade": false,
 		"text": "Герой летит к стрелку или хилеру сквозь толпу, неуязвим в полёте, бьёт по прибытии.",
 	},
 	{
-		"id": &"stun", "title": "Оглушение", "category": ELEMENTAL,
+		"id": &"stun", "title": "Помеха", "category": ELEMENTAL,
 		"strong": true, "handmade": false,
 		"text": "Конус по прицелу: все в нём оглушены, начатые атаки сорваны.",
 	},
 ]
+
+## The passive augments (rules §8б.11, the catalog): each takes a chamber, its
+## effect on while it is there (Augments), a shot from it a misfire. In the
+## psychosis base as an ordinary module (§8б.6). Not in the loot pool (ids()).
+const PASSIVE_ROWS: Array[Dictionary] = [
+	{"id": &"kinetic", "title": "Кинетик", "short": "Кинетик",
+		"text": "Рывок оставляет ударную волну в точке старта."},
+	{"id": &"nozzle", "title": "Сопло Кораблева", "short": "Сопло",
+		"text": "После рывка 2 с скорость бега и атаки +30 %."},
+	{"id": &"chapaev", "title": "Чапаев", "short": "Чапаев",
+		"text": "Отброшенный враг сбивает тех, в кого врезался."},
+	{"id": &"utilizer", "title": "Утилизатор", "short": "Утилизатор",
+		"text": "Убийство отбрасыванием в опасность лечит на 5."},
+	{"id": &"neverov_break", "title": "Срыв Неверова", "short": "Срыв",
+		"text": "После выстрела из проклятой каморы следующие 3 удара — двойной урон."},
+	{"id": &"counter", "title": "Встречный", "short": "Встречный",
+		"text": "Рывок сквозь атаку врага в последний момент оглушает его."},
+	{"id": &"screen", "title": "Заслон", "short": "Заслон",
+		"text": "Первый удар по герою в каждой комнате не проходит."},
+	{"id": &"five_year", "title": "Пятилетка", "short": "Пятилетка",
+		"text": "Каждый выстрел активного модуля — +10 % урона кулаками на 4 с, до 3 раз."},
+]
+
+## The active augments (rules §8б.8): the modules a choice of an augment offers.
+const AUGMENT_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst"]
+
+## The line of an active augment's card (the catalog's effect, rules §8б
+## preamble and §8б.21; QA's Q-22): not the module's text of §4, which the
+## install screen of the old drum keeps.
+const AUGMENT_LINES: Dictionary[StringName, String] = {
+	&"wave": "Волна вокруг героя, отбрасывает толпу.",
+	&"lunge": "Бросок к цели с ударом — против стрелков и хилеров.",
+	&"stun": "Оглушение конусом: глушит импланты врагов, сбивает замах громилы.",
+	&"heartburst": "Огромный взрыв вокруг героя, +10 психоза.",
+	&"chain": "Молния по цепочке до 5 врагов, оглушает.",
+	&"arson": "Полоса огня перед героем, враги догорают.",
+	&"casing": "Поглощает следующие удары по герою.",
+}
 
 ## The order in which the starting drum is filled (section 3.1).
 const STARTER_ORDER: Array[StringName] = [&"wave", &"chain", &"stim", &"casing", &"ram"]
@@ -121,7 +167,7 @@ static func ids() -> Array[StringName]:
 
 
 static func has(id: StringName) -> bool:
-	for row in ROWS + PRESET_ROWS:
+	for row in ROWS + PRESET_ROWS + PASSIVE_ROWS:
 		if row["id"] == id:
 			return true
 	return false
@@ -132,7 +178,37 @@ static func get_def(id: StringName) -> ModuleDef:
 	for row in ROWS + PRESET_ROWS:
 		if row["id"] == id:
 			return _from_row(row)
+	for row in PASSIVE_ROWS:
+		if row["id"] == id:
+			return _from_passive_row(row)
 	return null
+
+
+## The passive augments' ids, in the catalog's order.
+static func passive_ids() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for row in PASSIVE_ROWS:
+		out.append(row["id"])
+	return out
+
+
+## True for a passive augment's id.
+static func is_passive(id: StringName) -> bool:
+	return passive_ids().has(id)
+
+
+## The active augments' ids (rules §8б.8).
+static func augment_actives() -> Array[StringName]:
+	return AUGMENT_ACTIVES.duplicate()
+
+
+## The line of an augment's card (§8б.21): the catalog's effect - an active
+## one's from AUGMENT_LINES, a passive one's its text (the catalog's already).
+static func augment_line(id: StringName) -> String:
+	if AUGMENT_LINES.has(id):
+		return AUGMENT_LINES[id]
+	var def := get_def(id)
+	return def.text if def != null else ""
 
 
 static func starter_order() -> Array[StringName]:
@@ -183,4 +259,19 @@ static func _from_row(row: Dictionary) -> ModuleDef:
 	def.strong = row["strong"]
 	def.handmade = row["handmade"]
 	def.text = row["text"]
+	def.passive = false
+	def.short = row.get("short", row["title"])
+	return def
+
+
+static func _from_passive_row(row: Dictionary) -> ModuleDef:
+	var def := ModuleDef.new()
+	def.id = row["id"]
+	def.title = row["title"]
+	def.category = PASSIVE
+	def.strong = false
+	def.handmade = false
+	def.text = row["text"]
+	def.passive = true
+	def.short = row.get("short", row["title"])
 	return def

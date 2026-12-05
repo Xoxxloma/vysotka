@@ -15,14 +15,25 @@
 ## Presets of values: a name and «Сохранить пресет» write every value that differs
 ## from its default to presets_dir/<name>.cfg; the list and «Загрузить» put every
 ## value back to its default, apply the preset's and start a new run.
+## «Автотест рывка» (rules §8г.10): DashCheck in the room the hero is in, the
+## report in the note under the buttons.
+## Rules §8н.3 (task 19): the host's tools that left the pause - «Заново (тот же
+## сид)», «Новый забег» and «Выйти из игры» (at once: the player leaves the game
+## from the main menu) - under the session's line.
 class_name DebugHud
 extends CanvasLayer
+
+## «Выйти из игры» pressed; the game quits right after unless `quits_game` is false.
+signal quit_confirmed
 
 const PANEL_WIDTH := 330.0
 const SPIN_WIDTH := 100.0
 const LABEL_PLACEHOLDER := "метка игрока"
 const SAVE_TEXT := "Сохранить"
 const RESET_TEXT := "Сбросить"
+const RESTART_SAME_TEXT := "Заново (тот же сид)"
+const RESTART_NEW_TEXT := "Новый забег"
+const QUIT_TEXT := "Выйти из игры"
 const NOTE_SAVED := "сохранено: %s"
 const NOTE_NOT_SAVED := "не сохранено: %s"
 const NOTE_NO_FILE := "файл настроек не задан"
@@ -46,6 +57,11 @@ const NOTE_PRESET_NO_NAME := "у пресета нет имени"
 const NOTE_PRESET_LOADED := "пресет «%s»: %d значений, новый забег"
 const NOTE_PRESET_MISSING := "нет пресета «%s»"
 const PRESET_EXTENSION := ".cfg"
+## Rules §8г.10: the dash's autotest (DashCheck) in the room the hero is in.
+const DASH_CHECK_TEXT := "Автотест рывка"
+const NOTE_DASH_CHECK_RUNNING := "автотест рывка: %d/%d"
+const NOTE_DASH_CHECK_NO_HERO := "автотест рывка: нет героя в комнате"
+const NOTE_DASH_CHECK_BUSY := "автотест рывка уже идёт"
 ## The knobs a host turns most, by group, in this order: [group, [[key, caption], ...]].
 const MAIN_KEYS: Array = [
 	["Громила", [
@@ -71,7 +87,92 @@ const MAIN_KEYS: Array = [
 		[&"drum/peek", "подсматривание"], [&"drum/misfire_per_strong", "осечка за сильный модуль"],
 		[&"drum/arm_scale", "барабан на руке: размер"], [&"drum/arm_glow", "барабан на руке: свет камор"],
 	]],
+	["Телеграфы", [
+		[&"telegraph/fill_alpha", "заливка зон атак"],
+	]],
+	["Ярус", [
+		[&"run/structure", "структура: 1 ярус, 0 два уровня"], [&"run/max_minutes", "ярус не дольше, мин"],
+		[&"tier/skirmishes", "стычек"], [&"tier/fights", "боёв"], [&"tier/hordes", "накатов"],
+		[&"tier/elites", "элиток"], [&"tier/forks", "развилок"], [&"tier/rest_heal", "отдых: лечение"],
+		[&"tier/count_scale", "крипов ×"], [&"path/stairs_enemies", "лестница: крипов ×"],
+		[&"path/vent_enemies", "вентиляция: крипов ×"],
+		[&"reward/heal", "награда: лечение"], [&"reward/scrap", "награда: лом"],
+		[&"reward/max_hp", "награда: +здоровье"], [&"reward/punch", "награда: +кулаки (доля)"],
+		[&"reward/psychosis", "награда: −психоз"], [&"reward/drum_cooldown", "награда: −перезарядка (доля)"],
+		[&"reward/punch_max", "кулаки: потолок"], [&"reward/drum_cooldown_min", "перезарядка: не меньше, с"],
+		[&"reward/psychosis_from", "−психоз в выборе от"], [&"reward/module_scrap", "лом за лишний модуль"],
+		[&"path/stairs_scrap", "лестница: лом ×"], [&"path/vent_rewards", "вентиляция: награды ×"],
+	]],
+	["Разрушаемость", [
+		[&"break/cover_hits", "укрытие: тяжёлых ударов"], [&"break/throw_bonus", "бросок в укрытие: урон ×"],
+		[&"break/throw_stun", "бросок в укрытие: оглушение"], [&"break/debris_sec", "обломки: секунд"],
+		[&"break/debris_max", "обломки: не больше"],
+	]],
+	# Rules §8л.8 (task 17): the lasting purchases - the switches and the effects.
+	["Мета", [
+		[&"meta/perks", "постоянные покупки (0 — прежние)"], [&"meta/enabled", "купленное действует"],
+		[&"meta/health/hp", "здоровье: + за ступень"], [&"meta/rest/heal", "отдых: + за ступень"],
+		[&"meta/guard/cut_1", "защита: ступень 1"], [&"meta/guard/cut_2", "защита: ступень 2"],
+		[&"meta/guard/cut_3", "защита: ступень 3"], [&"meta/stabilizer/cut", "стабилизатор: доля за ступень"],
+		[&"meta/purge/share", "сброс: доля психоза"], [&"meta/threshold/shift", "порог: + за ступень"],
+		[&"meta/profit/scale", "навар: + за ступень"],
+		[&"meta/fists/damage_1", "кулаки: ступень 1"], [&"meta/fists/damage_2", "кулаки: ступень 2"],
+		[&"meta/fists/damage_3", "кулаки: ступень 3"],
+		[&"meta/drive/speed_1", "привод: ступень 1"], [&"meta/drive/speed_2", "привод: ступень 2"],
+		[&"meta/drive/speed_3", "привод: ступень 3"],
+		[&"meta/cock/cut_1", "взвод: ступень 1, с"], [&"meta/cock/cut_2", "взвод: ступень 2, с"],
+		[&"meta/cock/cut_3", "взвод: ступень 3, с"], [&"meta/long_dash/length", "длинный рывок: доля"],
+		[&"meta/ratchet/cut", "храповик: доля за ступень"], [&"meta/dash_charge/charges", "второй заряд: зарядов"],
+		# Rules §8м (task 18).
+		[&"meta/price_scale", "цены: множитель"],
+		[&"meta/armor/points_1", "броня: ступень 1"], [&"meta/armor/points_2", "броня: ступень 2"],
+		[&"meta/armor/points_3", "броня: ступень 3"], [&"meta/armor/points_4", "броня: ступень 4"],
+		[&"meta/servo/speed", "сервопривод: доля за ступень"],
+		[&"meta/pneumo/pause", "пневмоудар: пауза − за ступень, с"], [&"meta/pneumo/damage", "пневмоудар: урон + за ступень"],
+		[&"meta/series/arc", "серия: дуга третьего удара, °"],
+		[&"meta/trail/sec", "шлейф: замедление, с"], [&"meta/trail/slow", "шлейф: скорость ×"],
+		[&"meta/trail/immune", "шлейф: без новой полосы после, с"],
+		[&"meta/trail/life", "шлейф: живёт, с"], [&"meta/trail/width", "шлейф: ширина, м"],
+		[&"meta/feed/kills", "подпитка: каждый N-й враг"], [&"meta/feed/heal", "подпитка: здоровья за ступень"],
+		[&"notebook/active", "тетрадь: заданий активно"],
+		[&"perk/teacher/konspekt_sec", "конспект: секунд"], [&"perk/teacher/konspekt_slow", "конспект: скорость ×"],
+		[&"perk/teacher/shpargalka_charges", "шпаргалка: зарядов"],
+		[&"perk/teacher/dezhurny_sec", "дежурный: секунд"], [&"perk/teacher/dezhurny_cut", "дежурный: доля урона"],
+	]],
+	["Мета: цены", [
+		[&"meta/health/price_1", "здоровье 1"], [&"meta/health/price_2", "здоровье 2"], [&"meta/health/price_3", "здоровье 3"],
+		[&"meta/health/price_4", "здоровье 4"], [&"meta/health/price_5", "здоровье 5"],
+		[&"meta/rest/price_1", "отдых 1"], [&"meta/rest/price_2", "отдых 2"], [&"meta/rest/price_3", "отдых 3"],
+		[&"meta/guard/price_1", "защита 1"], [&"meta/guard/price_2", "защита 2"], [&"meta/guard/price_3", "защита 3"],
+		[&"meta/stabilizer/price_1", "стабилизатор 1"], [&"meta/stabilizer/price_2", "стабилизатор 2"],
+		[&"meta/stabilizer/price_3", "стабилизатор 3"], [&"meta/purge/price_1", "сброс"],
+		[&"meta/threshold/price_1", "порог 1"], [&"meta/threshold/price_2", "порог 2"],
+		[&"meta/profit/price_1", "навар 1"], [&"meta/profit/price_2", "навар 2"],
+		[&"meta/fists/price_1", "кулаки 1"], [&"meta/fists/price_2", "кулаки 2"], [&"meta/fists/price_3", "кулаки 3"],
+		[&"meta/drive/price_1", "привод 1"], [&"meta/drive/price_2", "привод 2"], [&"meta/drive/price_3", "привод 3"],
+		[&"meta/cock/price_1", "взвод 1"], [&"meta/cock/price_2", "взвод 2"], [&"meta/cock/price_3", "взвод 3"],
+		[&"meta/mod_arson/price_1", "модуль «Керогаз»"], [&"meta/long_dash/price_1", "длинный рывок 1"],
+		[&"meta/long_dash/price_2", "длинный рывок 2"], [&"meta/mod_casing/price_1", "модуль «Панцирь»"],
+		[&"meta/ratchet/price_1", "храповик 1"], [&"meta/ratchet/price_2", "храповик 2"],
+		[&"meta/mod_chain/price_1", "модуль «Разрядник»"], [&"meta/dash_charge/price_1", "второй заряд рывка"],
+		[&"meta/notebook/price_1", "тетрадь 1"], [&"meta/notebook/price_2", "тетрадь 2"],
+		[&"meta/scouting/price_1", "разведка путей"], [&"meta/reroll/price_1", "переброс 1"],
+		[&"meta/reroll/price_2", "переброс 2"], [&"meta/head_start/price_1", "фора 1"], [&"meta/head_start/price_2", "фора 2"],
+		[&"meta/feed/price_1", "подпитка 1"], [&"meta/feed/price_2", "подпитка 2"],
+		[&"meta/armor/price_1", "броня 1"], [&"meta/armor/price_2", "броня 2"], [&"meta/armor/price_3", "броня 3"],
+		[&"meta/armor/price_4", "броня 4"],
+		[&"meta/servo/price_1", "сервопривод 1"], [&"meta/servo/price_2", "сервопривод 2"], [&"meta/servo/price_3", "сервопривод 3"],
+		[&"meta/pneumo/price_1", "пневмоудар 1"], [&"meta/pneumo/price_2", "пневмоудар 2"],
+		[&"meta/reorder/price_1", "перестановка"], [&"meta/series/price_1", "серия"], [&"meta/trail/price_1", "шлейф"],
+	]],
 ]
+## Rules §8л.8: the actions of F1 «Мета».
+const META_SCRAP := 500
+const META_ADD_TEXT := "лом +500"
+const META_ZERO_TEXT := "лом → 0"
+const META_TIER_TEXT := "открыть ярус 2"
+const META_WIPE_TEXT := "сбросить мету"
+const NOTE_META := "мета: лом %d · ярус %d"
 
 ## Whether the panel is open. Static, so it survives a scene reload: a restart in
 ## the middle of a tuning session must not close the panel.
@@ -99,6 +200,8 @@ var _rebuild_queued: bool = false
 ## middle of a fight costs a visible hitch.
 var _rows_stale: bool = false
 var _player_health: Health
+## False: «Выйти из игры» only sends quit_confirmed (tests).
+var quits_game: bool = true
 var _label_field: LineEdit
 var _note: Label
 var _session_buttons: Dictionary[StringName, Button] = {}
@@ -106,6 +209,12 @@ var _preset_buttons: Dictionary[int, Button] = {}
 var _session_line: Label
 ## The tree was paused by the label field taking the keyboard.
 var _paused_for_label: bool = false
+## The dash's autotest running now (null: none), and the report of the last one.
+var _dash_check: DashCheck
+var _dash_check_report: Dictionary = {}
+## §8н.6: the last frame's start (µs) and the frame time shown (ms).
+var _last_frame_usec: int = 0
+var _frame_ms: float = 0.0
 
 
 func _ready() -> void:
@@ -134,7 +243,12 @@ func _input(event: InputEvent) -> void:
 func _process(_delta: float) -> void:
 	if not panel_open:
 		return
-	_status.text = "FPS %d   HP %s" % [Engine.get_frames_per_second(), _health_text()]
+	# Rules §8н.6 (task 19): the frames and a frame's time by the clock, smoothed.
+	var now := Time.get_ticks_usec()
+	if _last_frame_usec > 0:
+		_frame_ms = lerpf(_frame_ms, float(now - _last_frame_usec) / 1000.0, 0.1)
+	_last_frame_usec = now
+	_status.text = "FPS %d   кадр %.1f мс   HP %s" % [Engine.get_frames_per_second(), _frame_ms, _health_text()]
 	_session_line.text = RunOverlay.session_text()
 	# Give the keyboard back to the game as soon as the pointer leaves the panel.
 	if not is_pointer_over():
@@ -211,9 +325,55 @@ func get_session_button(preset: StringName) -> Button:
 	return _session_buttons.get(preset)
 
 
+## The run again (`same_seed`: the same run; else a new seed): the director asks
+## its scene; a scene with no director (the range, the playground) reloads.
+func restart_run(same_seed: bool) -> void:
+	var director := get_tree().get_first_node_in_group(&"run_director")
+	if director != null and director.has_method(&"request_restart"):
+		director.call(&"request_restart", not same_seed)
+	else:
+		get_tree().reload_current_scene()
+
+
+## «Выйти из игры»: the host's way out, no question.
+func quit_game() -> void:
+	quit_confirmed.emit()
+	if quits_game:
+		get_tree().quit()
+
+
 ## Sets the drum knobs of `preset` and starts a new run: RunOverlay does both.
 func start_session(preset: StringName) -> void:
 	get_tree().call_group(RunOverlay.GROUP, &"apply_session", preset)
+
+
+## Rules §8г.10: DashCheck.COUNT random dashes in the hero's room with a crowd;
+## the note shows how far it went, then the report. Returns the report
+## ({"dashes", "stuck", ...}, empty when it could not run).
+func run_dash_check(count: int = DashCheck.COUNT) -> Dictionary:
+	if _dash_check != null:
+		_note.text = NOTE_DASH_CHECK_BUSY
+		return {}
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	if player == null or get_tree().get_first_node_in_group(Arena.GROUP) == null:
+		_note.text = NOTE_DASH_CHECK_NO_HERO
+		return {}
+	_dash_check = DashCheck.new()
+	_dash_check.progressed.connect(func(done: int, of: int) -> void: _note.text = NOTE_DASH_CHECK_RUNNING % [done, of])
+	var report: Dictionary = await _dash_check.run(player, count)
+	_dash_check = null
+	_dash_check_report = report
+	_note.text = report.get("text", "")
+	print(_note.text)
+	return report
+
+
+func is_dash_check_running() -> bool:
+	return _dash_check != null
+
+
+func last_dash_check_report() -> Dictionary:
+	return _dash_check_report
 
 
 ## The button of a drum preset (rules §3а, DrumPresets).
@@ -438,6 +598,18 @@ func _build_ui() -> void:
 	_label_field.focus_exited.connect(_on_label_focus_exited)
 	column.add_child(_label_field)
 
+	# Rules §8н.3: the restarts and the way out, from the pause.
+	var host := GridContainer.new()
+	host.name = "Host"
+	host.columns = 2
+	column.add_child(host)
+	for each: Array in [["RestartSame", RESTART_SAME_TEXT, restart_run.bind(true)], ["RestartNew", RESTART_NEW_TEXT, restart_run.bind(false)], ["QuitGame", QUIT_TEXT, quit_game]]:
+		var host_button := _plain_button(each[1])
+		host_button.name = each[0]
+		host_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		host_button.pressed.connect(each[2])
+		host.add_child(host_button)
+
 	# Rules §3а: the drum presets in place of the sessions; the old sessions below them.
 	var presets := GridContainer.new()
 	presets.name = "DrumPresets"
@@ -479,6 +651,29 @@ func _build_ui() -> void:
 	copy.tooltip_text = "Изменённые значения — в буфер обмена"
 	copy.pressed.connect(_copy_changed_values)
 	buttons.add_child(copy)
+	var dash_check := _plain_button(DASH_CHECK_TEXT)
+	dash_check.name = "DashCheck"
+	dash_check.tooltip_text = "%d случайных рывков в этой комнате с толпой, отчёт о застреваниях" % DashCheck.COUNT
+	dash_check.pressed.connect(func() -> void: run_dash_check())
+	column.add_child(dash_check)
+	# Rules §8л.8: «Мета» - the scrap and the tier for a try of the purchases.
+	var meta := GridContainer.new()
+	meta.name = "Meta"
+	meta.columns = 2
+	column.add_child(meta)
+	for action: Array in [
+		[META_ADD_TEXT, func() -> void: MetaPerks.add_scrap(META_SCRAP)],
+		[META_ZERO_TEXT, func() -> void: MetaPerks.zero_scrap()],
+		[META_TIER_TEXT, func() -> void: MetaPerks.open_tier(2)],
+		[META_WIPE_TEXT, func() -> void: MetaPerks.wipe()],
+	]:
+		var button := _plain_button(action[0])
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var act: Callable = action[1]
+		button.pressed.connect(func() -> void:
+			act.call()
+			_note.text = NOTE_META % [MetaStore.scrap(), MetaStore.tier_reached()])
+		meta.add_child(button)
 	var save_preset_row := HBoxContainer.new()
 	save_preset_row.name = "PresetSave"
 	column.add_child(save_preset_row)

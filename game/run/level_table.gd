@@ -28,6 +28,9 @@ const CREEP := &"creep"
 const BRUTE := &"brute"
 const SUPPORT := &"support"
 const SHOOTER := &"shooter"
+## Rules §7 (task 10: grey capsules till their models): the tier's late specials (§8в.15).
+const JUMPER := &"jumper"
+const KAMIKAZE := &"kamikaze"
 ## Roles `wave/count_scale` does not multiply (rules §8: the shooters of a wave are
 ## `shooter/per_wave`, whatever the scale).
 const UNSCALED_ROLES: Array[StringName] = [SHOOTER]

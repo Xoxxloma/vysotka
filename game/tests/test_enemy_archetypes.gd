@@ -144,7 +144,7 @@ func test_archetypes_have_names_and_fitting_route_grids() -> bool:
 	check_eq(creep.display_name, "Крип", "creep name for the death screen")
 	check_eq(brute.display_name, "Громила", "brute name for the death screen")
 	check(creep.nav == room_nav, "a body that fits the room grid uses it as is")
-	check_near(brute.nav.agent_radius, 0.7, "the wide brute routes on a grid for its radius")
+	check_near(brute.nav.agent_radius, 0.65 * Brute.TUNING[&"brute/scale"] + Enemy.NAV_MARGIN, "the wide brute routes on a grid for its radius (§8ж.4: grown)")
 	check(brute.room_nav == room_nav, "the room grid is kept as it was given")
 	return true
 
@@ -587,6 +587,10 @@ func test_enemy_attacks_carry_their_kind_and_source() -> bool:
 
 func test_creep_dies_from_three_punches_and_brute_from_twelve() -> bool:
 	_begin()
+	# Without the drum's loop: in it the brute comes armoured (§8в.13), the fists
+	# cut. The default preset is the loop - the test held only after a test that
+	# left another preset's base (a short filter ran it red).
+	Tuning.add_modifier(&"test", Guards.PRESET_KEY, Tuning.Op.SET, 1.0)
 	var creep := _spawn(CREEP_SCENE, Vector3(-6.0, 0.0, 0.0), null) as Creep
 	var brute := _spawn(BRUTE_SCENE, Vector3(6.0, 0.0, 0.0), null) as Brute
 	# Rules: a punch is 10, a creep has 30 hp, a brute 120.
@@ -935,3 +939,6 @@ const SLAM_SOURCE := &"legacy_slam"
 
 func _slam_close() -> void:
 	Tuning.add_modifier(SLAM_SOURCE, &"brute/slam_close", Tuning.Op.SET, 1.0)
+	# The measures of these tests are the scene's brute's (task 14, §8ж.4 grows
+	# it with its zones: test_brute_size).
+	Tuning.add_modifier(SLAM_SOURCE, &"brute/scale", Tuning.Op.SET, 1.0)

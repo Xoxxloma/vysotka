@@ -1,0 +1,16 @@
+{
+  "id": "01a231a7-b31c-75ac-911b-322b9d147250",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A huge oversized Soviet kitchen ladle, a deep dented steel bowl the size of a small basin, a long thick handle wrapped with cloth tape near the grip, scorched and stained, a heavy weapon-sized cooking tool for a giant cook. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no readable text. Muted desaturated grey and brown colors, nothing red, nothing teal. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796129403960,
+  "started_at": 1796129403987,
+  "finished_at": 1796129433172,
+  "expires_at": 1796388633172,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a231a7-b31c-75ac-911b-322b9d147250_0.png?Expires=1796388633&Signature=h1VS9KO-FvwNGFcMTEoWyfvxwJrK05x9QBFMGi1QGwQsqDDVqj0xNVN3YpDYiaZRdAPQacCUCPm0dgj3Ubfn6lpabX00LgjGOcTbmsW3KcD3VTwHoRb3VolKVODX0-m6UeIWZQVRsRvoM~fRnqZUeoEwelWLegr9DtrC1xNSv5wyXHfmexjbbPvO6b87sgCAS61qVTZyqwDsXl88lbgitk-twzsx5u8Kr-KveMyNELt0jtrbTZqf-seZWQB-SjFjUeT1pZoeKKQeJaa33q-9gyt1buQkR1tYK8OAJblOzTmo~osbCv8beGWjp8wIUnhCmgi2vhnAi7ZIeqO14EU2rQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

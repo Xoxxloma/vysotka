@@ -9,11 +9,12 @@ extends Node
 
 ## The one place where the defaults of the feel Tuning keys live.
 const TUNING_DEFAULTS: Dictionary[StringName, float] = {
-	## A punch that landed and did not kill.
-	&"feel/punch_stop": 0.04,
+	## A punch that landed and did not kill (rules §8г.15: 60 ms, was 40).
+	&"feel/punch_stop": 0.06,
 	&"feel/punch_shake": 0.15,
-	## The third punch of a series.
-	&"feel/finisher_stop": 0.09,
+	## The heavy blows (rules §8г.15: 100 ms, was 90): the third punch of a
+	## series, the strong strike, the strike out of a dash.
+	&"feel/finisher_stop": 0.1,
 	&"feel/finisher_shake": 0.35,
 	## A thrown enemy flew into another one.
 	&"feel/throw_hit_stop": 0.1,
@@ -127,7 +128,9 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 		return
 	if hit.kind != HitInfo.KIND_MELEE:
 		return
-	if hit.tag == Fists.FINISHER_TAG:
+	# The strong strike (rules §8в.1) and the strike out of a dash (§8г.15) are
+	# as heavy as the finisher.
+	if hit.tag == Fists.FINISHER_TAG or hit.tag == Strike.TAG or hit.tag == Fists.DASH_STRIKE_TAG:
 		request_hit_stop(_tuned(&"feel/finisher_stop"))
 		_shake(_tuned(&"feel/finisher_shake"))
 	else:

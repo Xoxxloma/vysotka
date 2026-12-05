@@ -1,0 +1,111 @@
+## The buses of the game's sound (task 11, rules §13.2, §13.6): Master ->
+## Music, SFX (Hero, Enemies, World), UI, Ambience - the interface its own
+## slider beside the effects' (§8н.4, task 19) - and psychosis on SFX:
+## at 40+ a reverb whose time floats, at 70+ a chorus that doubles and
+## detunes, in the breakdown a low-pass filter. The buses live in the
+## AudioServer and outlive a scene: ensure() lays what is missing, once.
+class_name AudioBuses
+extends RefCounted
+
+const MASTER := &"Master"
+const MUSIC := &"Music"
+const SFX := &"SFX"
+const HERO := &"Hero"
+const ENEMIES := &"Enemies"
+const WORLD := &"World"
+const UI := &"UI"
+const AMBIENCE := &"Ambience"
+## Each bus and the bus it sends to, parents first.
+const LAYOUT: Array[Array] = [
+	[MUSIC, MASTER], [SFX, MASTER], [HERO, SFX], [ENEMIES, SFX], [WORLD, SFX], [UI, MASTER], [AMBIENCE, MASTER],
+]
+## The effects of psychosis on SFX, in this order.
+const FX_REVERB := 0
+const FX_CHORUS := 1
+const FX_LOWPASS := 2
+
+## The knobs of psychosis on the buses (F1): the reverb's wet level and how far
+## its room floats, the chorus's wet level and its detune (ms of the voices'
+## delay swing), the low-pass's cut in the breakdown.
+const TUNING: Dictionary[StringName, float] = {
+	&"audio/psy_reverb_wet": 0.25,
+	&"audio/psy_reverb_float": 0.3,
+	&"audio/psy_chorus_wet": 0.35,
+	&"audio/psy_detune": 2.5,
+	&"audio/psy_lowpass_hz": 650.0,
+}
+## The reverb's room floats round REVERB_ROOM by `audio/psy_reverb_float`, a
+## full swing every REVERB_FLOAT_SEC.
+const REVERB_ROOM := 0.55
+const REVERB_FLOAT_SEC := 4.0
+
+
+## Lays the buses and psychosis' effects that are missing.
+static func ensure() -> void:
+	for pair: Array in LAYOUT:
+		var bus: StringName = pair[0]
+		if AudioServer.get_bus_index(bus) == -1:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
+		AudioServer.set_bus_send(AudioServer.get_bus_index(bus), pair[1])
+	var sfx := AudioServer.get_bus_index(SFX)
+	if AudioServer.get_bus_effect_count(sfx) < 3:
+		while AudioServer.get_bus_effect_count(sfx) > 0:
+			AudioServer.remove_bus_effect(sfx, 0)
+		var reverb := AudioEffectReverb.new()
+		reverb.room_size = REVERB_ROOM
+		reverb.dry = 1.0
+		AudioServer.add_bus_effect(sfx, reverb, FX_REVERB)
+		var chorus := AudioEffectChorus.new()
+		chorus.voice_count = 2
+		AudioServer.add_bus_effect(sfx, chorus, FX_CHORUS)
+		var lowpass := AudioEffectLowPassFilter.new()
+		AudioServer.add_bus_effect(sfx, lowpass, FX_LOWPASS)
+		for index in 3:
+			AudioServer.set_bus_effect_enabled(sfx, index, false)
+
+
+## Puts psychosis `total` (0-100) and the breakdown on SFX's effects; `time`
+## (seconds) floats the reverb's room.
+static func apply_psychosis(total: float, breakdown: bool, time: float) -> void:
+	var sfx := AudioServer.get_bus_index(SFX)
+	if sfx == -1 or AudioServer.get_bus_effect_count(sfx) < 3:
+		return
+	var mid := Tuning.f(&"psychosis/glitch_mid", 40.0)
+	var high := Tuning.f(&"psychosis/glitch_high", 70.0)
+	var reverb := AudioServer.get_bus_effect(sfx, FX_REVERB) as AudioEffectReverb
+	var reverb_on := total >= mid
+	AudioServer.set_bus_effect_enabled(sfx, FX_REVERB, reverb_on)
+	if reverb_on:
+		reverb.wet = clampf(tuned(&"audio/psy_reverb_wet"), 0.0, 1.0)
+		var swing := clampf(tuned(&"audio/psy_reverb_float"), 0.0, 0.45)
+		reverb.room_size = clampf(REVERB_ROOM + swing * sin(TAU * time / REVERB_FLOAT_SEC), 0.0, 1.0)
+	var chorus := AudioServer.get_bus_effect(sfx, FX_CHORUS) as AudioEffectChorus
+	var chorus_on := total >= high
+	AudioServer.set_bus_effect_enabled(sfx, FX_CHORUS, chorus_on)
+	if chorus_on:
+		chorus.wet = clampf(tuned(&"audio/psy_chorus_wet"), 0.0, 1.0)
+		var detune := maxf(tuned(&"audio/psy_detune"), 0.0)
+		for voice in chorus.voice_count:
+			chorus.set_voice_delay_ms(voice, 12.0 + detune * float(voice + 1))
+			chorus.set_voice_rate_hz(voice, 0.4 + 0.3 * float(voice))
+			chorus.set_voice_depth_ms(voice, detune)
+	var lowpass := AudioServer.get_bus_effect(sfx, FX_LOWPASS) as AudioEffectLowPassFilter
+	AudioServer.set_bus_effect_enabled(sfx, FX_LOWPASS, breakdown)
+	if breakdown:
+		lowpass.cutoff_hz = maxf(tuned(&"audio/psy_lowpass_hz"), 50.0)
+
+
+## Which of psychosis' effects stand on now: [reverb, chorus, low-pass].
+static func psychosis_effects() -> Array[bool]:
+	var sfx := AudioServer.get_bus_index(SFX)
+	var out: Array[bool] = [false, false, false]
+	if sfx == -1 or AudioServer.get_bus_effect_count(sfx) < 3:
+		return out
+	for index in 3:
+		out[index] = AudioServer.is_bus_effect_enabled(sfx, index)
+	return out
+
+
+static func tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])

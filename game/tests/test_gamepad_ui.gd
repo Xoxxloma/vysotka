@@ -60,6 +60,7 @@ func test_a_confirms_the_install_screen_and_in_a_fight_is_only_the_dash() -> boo
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.add_modifier(SOURCE, &"loot/module_chance", Tuning.Op.SET, 1.0)
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 5150)
+	_old_levels()
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
 	await physics_frames(3)
@@ -118,29 +119,23 @@ func test_a_confirms_the_install_screen_and_in_a_fight_is_only_the_dash() -> boo
 	return true
 
 
+## Rules §8н.3 (task 19): Продолжить · Настройки · Выйти в меню, the focus on
+## the first; A presses it, B goes back to the game.
 func test_the_pause_menu_on_the_gamepad() -> bool:
 	var overlay := PauseOverlay.new()
-	overlay.quits_game = false
+	overlay.leaves = false
 	add_node(overlay)
-	var new_runs := [0]
-	var quits := [0]
-	overlay.new_run_requested.connect(func() -> void: new_runs[0] += 1)
-	overlay.quit_confirmed.connect(func() -> void: quits[0] += 1)
+	var left := [0]
+	overlay.menu_requested.connect(func() -> void: left[0] += 1)
 	await _pad(JOY_BUTTON_START)
 	check(overlay.is_paused(), "Start pauses")
-	await _pad(JOY_BUTTON_A)
-	check(overlay.is_paused(), "A in the menu does not close it")
-	check_eq(new_runs[0], 0, "and throws no run away (Enter on the keyboard does that)")
+	check(overlay.buttons()[0].has_focus(), "§8н.3 the gamepad's focus on «Продолжить»")
 	await _pad(JOY_BUTTON_B)
 	check(not overlay.is_paused() and not tree.paused, "B goes back to the game")
-	overlay.set_paused(true)
-	overlay.ask_quit()
-	await _pad(JOY_BUTTON_B)
-	check(overlay.is_paused() and not overlay.is_asking_to_quit(), "B takes the question back to the menu")
-	overlay.ask_quit()
+	await _pad(JOY_BUTTON_START)
 	await _pad(JOY_BUTTON_A)
-	check_eq(quits[0], 1, "A answers the question: leave")
-	overlay.set_paused(false)
+	check(not overlay.is_paused() and not tree.paused, "§8н.3 A on «Продолжить»: the game again")
+	check_eq(left[0], 0, "nobody left")
 	return true
 
 
@@ -153,6 +148,16 @@ func _end(director: RunDirector) -> void:
 
 
 func cleanup() -> void:
+	Tuning.remove_modifiers(OLD_LEVELS)
 	super.cleanup()
 	# After the nodes are queued away: no overlay of this test starts a run for it.
 	Tuning.set_value(&"drum/preset", 1.0)
+
+
+## These tests are of the two levels of rules §8: `run/structure` 0 (task 6 made
+## the tier the default), for this test only (cleanup takes it off).
+const OLD_LEVELS := &"old_levels"
+
+
+func _old_levels() -> void:
+	Tuning.add_modifier(OLD_LEVELS, &"run/structure", Tuning.Op.SET, 0.0)

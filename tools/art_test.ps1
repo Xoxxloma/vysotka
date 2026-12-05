@@ -43,6 +43,10 @@ param(
 
 $root = Split-Path -Parent $PSScriptRoot
 $game = Join-Path $root "game"
+# Godot's user:// inside the project (.logs\, gitignored), not %APPDATA%: the author's rule, and the
+# author's own saves stay untouched.
+$env:APPDATA = Join-Path $root ".logs\godot_appdata\art_test"
+New-Item -ItemType Directory -Force $env:APPDATA | Out-Null
 $godot = $env:GODOT_BIN
 if (-not $godot) {
     $godot = Join-Path $root ".tools\godot\Godot_v4.7.2-stable_win64.exe"

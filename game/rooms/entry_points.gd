@@ -66,11 +66,21 @@ static func place(layout: RoomLayout) -> void:
 
 
 ## Builds the entries of `arena`'s layout under its geometry.
+## One on a mass of the ducts stays under its cut (§8д.8, Q-30).
 static func build(arena: Arena, geometry: Node3D) -> void:
 	var layout := arena.layout
 	for index in layout.entry_points.size():
 		var at := layout.entry_points[index]
-		geometry.add_child(EntryPoint.new().setup(layout.entry_kinds[index], at, layout.inward_normal(at)))
+		geometry.add_child(EntryPoint.new().setup(layout.entry_kinds[index], at, layout.inward_normal(at), top_at(layout, at)))
+
+
+## How high the wall under `at` goes: a mass's cut, INF a room's wall or another.
+static func top_at(layout: RoomLayout, at: Vector2) -> float:
+	for index in layout.obstacles.size():
+		var kind := layout.obstacle_kind(index)
+		if (kind == PlaceRooms.DUCT or kind == PlaceRooms.DUCT_WALL) and layout.obstacles[index].grow(RoomLayout.EDGE_EPS).has_point(at):
+			return ObstacleLook.mass_height()
+	return INF
 
 
 ## The entries of the room `node` is in, in the order of the layout.

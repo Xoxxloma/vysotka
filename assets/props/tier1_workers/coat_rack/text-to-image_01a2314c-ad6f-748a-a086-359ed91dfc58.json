@@ -1,0 +1,16 @@
+{
+  "id": "01a2314c-ad6f-748a-a086-359ed91dfc58",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A standing wooden coat rack with old coats, a padded work jacket, a scarf and a fur hat hanging on it, a cheap reflective strip taped on one jacket, from a run-down communal flat of a Soviet megablock in the year 2146. Single object group, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no readable text or letters. Muted desaturated grey, brown and off-white colors; any light is amber or cold neutral white, no blue tint, not cyan, not teal; nothing red, nothing violet. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796123438629,
+  "started_at": 1796123438639,
+  "finished_at": 1796123463045,
+  "expires_at": 1796382663045,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2314c-ad6f-748a-a086-359ed91dfc58_0.png?Expires=1796382663&Signature=c42VemsRI-5fmGQWznwqbMIasWTi0wUqdGc3FNmURlngQ5E6Ekw8k1ip9QqbnL7Yv-zGDwwId-z5zotYUj-xfNnLI~EMDcRWzQktbxN~maAKIaMELaT7DBjVtopJlsub7wXotXnPn9WdLedTgQW7Ke~YtupFhtDK~FHKOxhwzKx4fnK6DUu8mPmI~RXwlMtsahSZJT9RHyehAcJDmmAmArKzziyuvmLpBa3Tie7jyVwpYxkcgqH4l4fak-SO4E2bFHM0TkWQ4Hk8CoqCC4uD8-seqq1yL35O2a~C8ry-7DbAHuGGFRu9ksTOjU3nmFeuMa1dulGqxNX715mBdyyvLQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

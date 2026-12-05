@@ -19,6 +19,12 @@ const KNOBS: Dictionary[StringName, float] = {
 }
 
 
+## Rules §8д.21 (task 13): the bonus of psychosis is 0 by default with the loop;
+## these tests are about the bonus (0.5, the old presets) - pinned.
+func pinned() -> Dictionary:
+	return {&"psychosis/bonus_max": 0.5}
+
+
 func _reset_knobs() -> void:
 	# The drum as it was before the presets (rules §3а: drum/preset -1): these are its tests.
 	Tuning.set_value(&"drum/preset", -1.0)
@@ -431,10 +437,10 @@ func test_caption_shows_for_one_second() -> bool:
 	add_node(caption)
 	check(not caption.is_showing(), "nothing is shown at first")
 	check(not caption.get_label().visible, "the line is hidden")
-	Events.caption_requested.emit("Ударная волна", &"module")
+	Events.caption_requested.emit("Импульс Гарина", &"module")
 	check(caption.is_showing(), "a requested line is shown")
 	check(caption.get_label().visible, "the label is on screen")
-	check_eq(caption.shown_text(), "Ударная волна", "the module's name")
+	check_eq(caption.shown_text(), "Импульс Гарина", "the module's name")
 	check(caption.get_label().uppercase, "drawn in capitals")
 	check_eq(caption.shown_kind(), &"module", "its kind")
 	caption.advance(0.9)
@@ -455,10 +461,10 @@ func test_caption_is_replaced_and_coloured_by_kind() -> bool:
 		&"info": "В ЛОМ: лимит яруса", &"elite": "ЭЛИТА",
 	}
 	# Art bible, section 2: a module in the hero's teal, a glitch violet, a misfire
-	# and a skip grey, the elite gold, a note of the run white.
+	# and a skip grey, the elite red (rules §7, D-043: no gold any more), a note of the run white.
 	var wanted: Dictionary[StringName, Color] = {
 		&"module": Palette.HERO, &"misfire": Palette.GREY, &"glitch": Palette.GLITCH, &"skip": Palette.GREY,
-		&"info": Palette.WHITE, &"elite": Palette.ELITE,
+		&"info": Palette.WHITE, &"elite": Palette.DANGER,
 	}
 	for kind: StringName in texts:
 		Events.caption_requested.emit(texts[kind], kind)
@@ -496,7 +502,7 @@ func test_controller_captions_reach_the_screen() -> bool:
 	var caption := ShotCaption.new()
 	add_node(caption)
 	controller.fire()
-	check_eq(caption.shown_text(), "Ударная волна", "a module shot")
+	check_eq(caption.shown_text(), "Импульс Гарина", "a module shot")
 	check_eq(caption.shown_kind(), &"module", "of the module kind")
 	controller.advance(COOLDOWN + 0.1)
 	controller.fire()
@@ -521,7 +527,8 @@ func test_blind_overlay_darkens_for_the_asked_time() -> bool:
 	Events.blind_requested.emit(1.0)
 	check(overlay.visible, "the screen goes dark")
 	check(overlay.is_blind(), "blind")
-	check(overlay.color.a > 0.9 and overlay.color.get_luminance() < 0.05, "dark and nearly opaque: %s" % overlay.color)
+	# Rules §8в.16г: 0.85 dark (`glitch/blind_alpha`), no more near black - the hero shows through.
+	check(is_equal_approx(overlay.color.a, Tuning.f(BlindOverlay.ALPHA_KEY, 0.85)) and overlay.color.get_luminance() < 0.05, "dark, at glitch/blind_alpha: %s" % overlay.color)
 	var viewport_size := overlay.get_viewport_rect().size
 	check_near(overlay.size.x, viewport_size.x, "the dark covers the whole width", 1.0)
 	check_near(overlay.size.y, viewport_size.y, "and the whole height", 1.0)

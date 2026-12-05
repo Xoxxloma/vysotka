@@ -93,7 +93,7 @@ func test_shot_captions_word_for_word() -> bool:
 	await _setup(2303, NO_GLITCH.merged({&"drum/mode": 1.0}))
 	var caption := overlay.hud.shot_caption
 	await _fire_chamber(0)
-	check_eq(caption.shown_text(), "Ударная волна", "§10.5 a module: its name")
+	check_eq(caption.shown_text(), TITLES[&"wave"], "§10.5/§8b.23 a module: its name")
 	check_near(caption.time_left(), 1.0, "§10.5 for 1 s", 0.05)
 	await game_seconds(1.1)
 	check(not caption.is_showing(), "§10.5 gone after 1 s")
@@ -104,7 +104,7 @@ func test_shot_captions_word_for_word() -> bool:
 	drum.install(1, &"rage")
 	knob(&"drum/misfire_per_strong", 1.0)
 	await _fire_chamber(0)
-	check_eq(caption.shown_text(), "ОСЕЧКА · Ударная волна", "§10.5 a misfire of the tax: «ОСЕЧКА · <имя модуля>»")
+	check_eq(caption.shown_text(), "ОСЕЧКА · " + TITLES[&"wave"], "§10.5 a misfire of the tax: «ОСЕЧКА · <имя модуля>»")
 	unknob(&"drum/misfire_per_strong")
 	drum.drum.hammer = 2
 	drum.advance(drum.cooldown_left() + 0.001)
@@ -156,6 +156,30 @@ func test_the_room_line_health_and_casing_marks() -> bool:
 	return true
 
 
+## Rules 8g.22 (3f7537e): the end screen 1.2 s after the hero's death
+## (`ui/death_screen_delay`), so it does not close over his death's clip; no key acts
+## till then. Before game-developer's code holds the knob, the screen at once.
+const DEATH_DELAY_KEY := "const DEATH_DELAY_KEY := &\"ui/death_screen_delay\""
+
+
+## Waits for the end screen after the hero's death. With the delay of 8g.22: not open
+## at 1.0 s, a key pressed at 0.5 s does nothing, open by 1.3 s.
+func _end_screen_after_death() -> void:
+	if not code_holds(DEATH_DELAY_KEY):
+		await frames(2)
+		return
+	var died := clock.now
+	await frames(30)
+	var before := restarts.size()
+	await press_key(KEY_R)
+	await press_key(KEY_ENTER)
+	check_eq(restarts.size(), before, "§8g.22 a key 0.5 s after the death does nothing")
+	await frames(28)
+	check(not overlay.end_screen.is_open(), "§8g.22 no end screen 1.0 s after the death (his death plays)")
+	await frames(18)
+	check(overlay.end_screen.is_open(), "§8g.22 the end screen 1.2 s after the death (%.2f s of game time)" % (clock.now - died))
+
+
 func test_end_screens_and_their_keys() -> bool:
 	await start_main(2307, {&"wave/spawn_telegraph": 0.0})
 	no_hit_stop()
@@ -165,7 +189,7 @@ func test_end_screens_and_their_keys() -> bool:
 	var kills := director.run.kills
 	player.health.invulnerable = false
 	player.health.apply_hit(HitInfo.make(1000.0, HitInfo.KIND_AREA))
-	await frames(2)
+	await _end_screen_after_death()
 	var screen := overlay.end_screen
 	check(screen.is_open(), "§10.7 death opens the end screen")
 	var text := screen.get_text()
@@ -221,7 +245,7 @@ func test_the_end_screen_counts_the_fight_and_waits_before_the_gamepad() -> bool
 	var total := clock.now
 	player.health.invulnerable = false
 	player.health.apply_hit(HitInfo.make(1000.0, HitInfo.KIND_AREA))
-	await frames(2)
+	await _end_screen_after_death()
 	check(overlay.end_screen.is_open(), "control: the end screen is up")
 	var shown := _stat("Время боя")
 	var parts := shown.split(":")

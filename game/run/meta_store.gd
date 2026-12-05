@@ -1,0 +1,347 @@
+## What lasts between launches of the game (rules §8а.14, task 6; §8л, task 17):
+## the scrap, the steps bought from the three in the shelter and the scrap paid
+## for each, the teacher's tasks done, the tier reached - in user://meta.cfg. A
+## death keeps it, a new run keeps it. `path` is a static so a test can point it
+## elsewhere and never touch the author's file (TestCase.pin gives every test an
+## empty one of its own, §8л.7). No autoload here: test_case.gd compiles before
+## the autoloads exist and calls this.
+class_name MetaStore
+extends RefCounted
+
+const DEFAULT_PATH := "user://meta.cfg"
+## Without a window (the tests, the gate's smoke and soak) the scrap goes here:
+## the game's user folder is the author's, and his file is never touched by them.
+const HEADLESS_PATH := "user://meta_headless.cfg"
+const SECTION := "meta"
+const SCRAP_KEY := "scrap"
+## Rules §8а.12: the player has met the boss (her lines on the install screen).
+const BOSS_MET_KEY := "boss_met"
+## Rules §7а.11: the boss fights so far, in every launch (the attempt she fell on).
+const BOSS_ATTEMPTS_KEY := "boss_attempts"
+## Rules §8л.7: the steps bought (id -> steps), the scrap paid for each step
+## (a list of [id, step, price], the reset gives back just that), the teacher's
+## tasks done (ids) and the tier the player has reached (1 till the first win
+## over the boss of tier 1, §8л.3).
+const STEPS_SECTION := "steps"
+const PAID_KEY := "paid"
+const TASKS_KEY := "tasks_done"
+const TIER_KEY := "tier_reached"
+## Rules §8н.9, §8н.11: the story's counters (game-developer's keys) live here.
+const STORY_SECTION := "story"
+
+## Where the meta lives; a test may set its own ("" means the default of this run).
+static var path: String = ""
+
+
+## The file used now.
+static func file() -> String:
+	if path != "":
+		return path
+	return HEADLESS_PATH if DisplayServer.get_name() == "headless" else DEFAULT_PATH
+
+
+static func _read() -> ConfigFile:
+	var config := ConfigFile.new()
+	config.load(file())
+	return config
+
+
+static func _write(config: ConfigFile) -> void:
+	var error := config.save(file())
+	if error != OK:
+		push_error("MetaStore: cannot write %s (%s)" % [file(), error_string(error)])
+
+
+## The scrap saved; 0 when there is no file yet.
+static func scrap() -> int:
+	return maxi(int(_read().get_value(SECTION, SCRAP_KEY, 0)), 0)
+
+
+## Adds `amount` (it may be negative, never under 0) and writes it. The scrap now.
+static func add_scrap(amount: int) -> int:
+	var config := _read()
+	var now := maxi(int(config.get_value(SECTION, SCRAP_KEY, 0)) + amount, 0)
+	config.set_value(SECTION, SCRAP_KEY, now)
+	_write(config)
+	return now
+
+
+## How many times the player has entered the boss's room, in every launch.
+static func boss_attempts() -> int:
+	return int(_read().get_value(SECTION, BOSS_ATTEMPTS_KEY, 0))
+
+
+## One more fight with the boss: the count now.
+static func add_boss_attempt() -> int:
+	var config := _read()
+	var now := int(config.get_value(SECTION, BOSS_ATTEMPTS_KEY, 0)) + 1
+	config.set_value(SECTION, BOSS_ATTEMPTS_KEY, now)
+	_write(config)
+	return now
+
+
+## True once the player has met the boss of the tier, in any launch.
+static func boss_met() -> bool:
+	return bool(_read().get_value(SECTION, BOSS_MET_KEY, false))
+
+
+## The player has met the boss: kept between launches.
+static func set_boss_met() -> void:
+	var config := _read()
+	if bool(config.get_value(SECTION, BOSS_MET_KEY, false)):
+		return
+	config.set_value(SECTION, BOSS_MET_KEY, true)
+	_write(config)
+
+
+# --- §8л: the steps, the scrap paid, the tasks, the tier ----------------------------
+
+## The steps of `id` bought (0 none).
+static func steps(id: StringName) -> int:
+	return maxi(int(_read().get_value(STEPS_SECTION, String(id), 0)), 0)
+
+
+## Every purchase's steps now: id -> steps (those above 0).
+static func all_steps() -> Dictionary[StringName, int]:
+	var config := _read()
+	var out: Dictionary[StringName, int] = {}
+	if config.has_section(STEPS_SECTION):
+		for key in config.get_section_keys(STEPS_SECTION):
+			var count := int(config.get_value(STEPS_SECTION, key, 0))
+			if count > 0:
+				out[StringName(key)] = count
+	return out
+
+
+## Sets the steps of `id` with no scrap paid (a test's start, F1); 0 takes it away.
+static func set_steps(id: StringName, count: int) -> void:
+	var config := _read()
+	if count > 0:
+		config.set_value(STEPS_SECTION, String(id), count)
+	elif config.has_section_key(STEPS_SECTION, String(id)):
+		config.erase_section_key(STEPS_SECTION, String(id))
+	_write(config)
+
+
+## A step of `id` bought for `price`: the steps one more, the scrap taken, the
+## price remembered for the reset. The scrap now.
+static func buy_step(id: StringName, price: int) -> int:
+	var config := _read()
+	var step := maxi(int(config.get_value(STEPS_SECTION, String(id), 0)), 0) + 1
+	config.set_value(STEPS_SECTION, String(id), step)
+	var paid: Array = config.get_value(SECTION, PAID_KEY, [])
+	paid.append([String(id), step, price])
+	config.set_value(SECTION, PAID_KEY, paid)
+	var now := maxi(int(config.get_value(SECTION, SCRAP_KEY, 0)) - price, 0)
+	config.set_value(SECTION, SCRAP_KEY, now)
+	_write(config)
+	return now
+
+
+## The scrap paid for every step bought so far (what the reset gives back).
+static func spent() -> int:
+	var total := 0
+	for entry: Array in _read().get_value(SECTION, PAID_KEY, []):
+		total += int(entry[2])
+	return total
+
+
+## The purchases so far, in order: each [id, step, price].
+static func paid() -> Array:
+	return _read().get_value(SECTION, PAID_KEY, [])
+
+
+## The scrap paid for the steps of every purchase but those in `keep`.
+static func spent_but(keep: Array[StringName]) -> int:
+	var total := 0
+	for entry: Array in _read().get_value(SECTION, PAID_KEY, []):
+		if not keep.has(StringName(entry[0])):
+			total += int(entry[2])
+	return total
+
+
+## Rules §8л.6: every step gone but those of `keep` (the notebook's pages stay
+## open), the scrap paid for them back; the tasks done and the tier stay. The
+## scrap given back.
+static func refund_all(keep: Array[StringName] = []) -> int:
+	var config := _read()
+	var back := 0
+	var kept: Array = []
+	for entry: Array in config.get_value(SECTION, PAID_KEY, []):
+		if keep.has(StringName(entry[0])):
+			kept.append(entry)
+		else:
+			back += int(entry[2])
+	if config.has_section(STEPS_SECTION):
+		for key in config.get_section_keys(STEPS_SECTION):
+			if not keep.has(StringName(key)):
+				config.erase_section_key(STEPS_SECTION, key)
+	if kept.is_empty():
+		if config.has_section_key(SECTION, PAID_KEY):
+			config.erase_section_key(SECTION, PAID_KEY)
+	else:
+		config.set_value(SECTION, PAID_KEY, kept)
+	config.set_value(SECTION, SCRAP_KEY, maxi(int(config.get_value(SECTION, SCRAP_KEY, 0)), 0) + back)
+	_write(config)
+	return back
+
+
+## The teacher's tasks done, in the order they were done.
+static func tasks_done() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id in _read().get_value(SECTION, TASKS_KEY, []):
+		out.append(StringName(id))
+	return out
+
+
+## `id` done: kept for ever. False when it was done before.
+static func add_task_done(id: StringName) -> bool:
+	var config := _read()
+	var done: Array = config.get_value(SECTION, TASKS_KEY, [])
+	if done.has(String(id)):
+		return false
+	done.append(String(id))
+	config.set_value(SECTION, TASKS_KEY, done)
+	_write(config)
+	return true
+
+
+## The tier the player has reached (§8л.3): 1 at first, 2 after the first win
+## over the boss of tier 1.
+static func tier_reached() -> int:
+	return maxi(int(_read().get_value(SECTION, TIER_KEY, 1)), 1)
+
+
+## The player has reached `tier` (never down).
+static func reach_tier(tier: int) -> void:
+	var config := _read()
+	if int(config.get_value(SECTION, TIER_KEY, 1)) >= tier:
+		return
+	config.set_value(SECTION, TIER_KEY, tier)
+	_write(config)
+
+
+## F1 «сбросить мету» (§8л.8): the steps, the scrap paid for them, the tasks and
+## the tier wiped; the scrap kept as it is.
+static func wipe_progress() -> void:
+	var config := _read()
+	if config.has_section(STEPS_SECTION):
+		config.erase_section(STEPS_SECTION)
+	for key: String in [PAID_KEY, TASKS_KEY, TIER_KEY]:
+		if config.has_section_key(SECTION, key):
+			config.erase_section_key(SECTION, key)
+	_write(config)
+
+
+# --- §8н.2: the save (task 19) ------------------------------------------------
+
+## Rules §8н.2: a game has begun - scrap, a purchase, a task done, a tier past the
+## first, the boss met or a story counter (the section `story`, game-developer's)
+## not 0. The main menu's «Продолжить» stands on it.
+static func has_progress() -> bool:
+	var config := _read()
+	if int(config.get_value(SECTION, SCRAP_KEY, 0)) > 0 or not all_steps().is_empty():
+		return true
+	if not (config.get_value(SECTION, TASKS_KEY, []) as Array).is_empty() or int(config.get_value(SECTION, TIER_KEY, 1)) > 1:
+		return true
+	if bool(config.get_value(SECTION, BOSS_MET_KEY, false)):
+		return true
+	if config.has_section(STORY_SECTION):
+		for key in config.get_section_keys(STORY_SECTION):
+			var value: Variant = config.get_value(STORY_SECTION, key)
+			if (value is int or value is float or value is bool) and float(value) != 0.0:
+				return true
+	return false
+
+
+## Rules §8н.2, §8н.15б: «Новая игра» - the whole file gone (the scrap, the
+## purchases, the tasks, the tier, the boss's keys, the story's counters and any
+## key to come); the settings live elsewhere and stay.
+static func new_game() -> void:
+	var target := file()
+	if FileAccess.file_exists(target):
+		var error := DirAccess.remove_absolute(ProjectSettings.globalize_path(target))
+		if error != OK:
+			push_error("MetaStore: cannot remove %s (%s)" % [target, error_string(error)])
+
+
+# --- the story (task 19, rules §8н.9, 11) -----------------------------------------
+
+## Rules §8н.9: the returns to the shelter from a run (a death, a victory, the
+## menu mid-run); §8н.11: the breakthroughs, 0-4.
+const RETURNS_KEY := "returns"
+const BREAKTHROUGHS_KEY := "breakthroughs"
+const BREAKTHROUGHS_MAX := 4
+
+
+## Rules §8н.9: how many times the hero has come back to the shelter from a run.
+static func story_returns() -> int:
+	return maxi(int(_read().get_value(STORY_SECTION, RETURNS_KEY, 0)), 0)
+
+
+## One more return to the shelter; the count now.
+static func add_story_return() -> int:
+	var config := _read()
+	var now := maxi(int(config.get_value(STORY_SECTION, RETURNS_KEY, 0)), 0) + 1
+	config.set_value(STORY_SECTION, RETURNS_KEY, now)
+	_write(config)
+	return now
+
+
+## Rules §8н.9 and R-88: the save has come back from a run - a return counted, or
+## progress from before §8н (scrap, a purchase): the three there, no hall. A clean
+## file (a new game) has not.
+static func has_returned() -> bool:
+	return story_returns() > 0 or scrap() > 0 or not all_steps().is_empty()
+
+
+## Rules §8н.11: the breakthroughs so far (0-4).
+static func breakthroughs() -> int:
+	return clampi(int(_read().get_value(STORY_SECTION, BREAKTHROUGHS_KEY, 0)), 0, BREAKTHROUGHS_MAX)
+
+
+static func set_breakthroughs(count: int) -> void:
+	var config := _read()
+	config.set_value(STORY_SECTION, BREAKTHROUGHS_KEY, clampi(count, 0, BREAKTHROUGHS_MAX))
+	_write(config)
+
+
+# --- the talks (task 20, rules §8о.2) ---------------------------------------------
+
+## What the three have said (Dialogues.opening): [talks] <who>/<key> -> int.
+const TALKS_SECTION := "talks"
+
+
+static func talk_value(who: StringName, key: String, fallback: int = 0) -> int:
+	return int(_read().get_value(TALKS_SECTION, "%s/%s" % [who, key], fallback))
+
+
+static func set_talk_value(who: StringName, key: String, value: int) -> void:
+	var config := _read()
+	config.set_value(TALKS_SECTION, "%s/%s" % [who, key], value)
+	_write(config)
+
+
+## Rules §8о.2 (the critic's review): the run that ended last - how ("death",
+## "victory"), its rooms done, the rooms of the run before it, its scrap - for
+## the lines that must be true ([last_run]).
+const LAST_RUN_SECTION := "last_run"
+
+
+static func last_run() -> Dictionary:
+	var config := _read()
+	var out := {}
+	if config.has_section(LAST_RUN_SECTION):
+		for key in config.get_section_keys(LAST_RUN_SECTION):
+			out[key] = config.get_value(LAST_RUN_SECTION, key)
+	return out
+
+
+## A run ended `end` with `rooms` done and `scrap` brought: the run before's rooms kept.
+static func note_run_end(end: String, rooms: int, scrap: int) -> void:
+	var config := _read()
+	config.set_value(LAST_RUN_SECTION, "rooms_before", int(config.get_value(LAST_RUN_SECTION, "rooms", 0)))
+	config.set_value(LAST_RUN_SECTION, "end", end)
+	config.set_value(LAST_RUN_SECTION, "rooms", rooms)
+	config.set_value(LAST_RUN_SECTION, "scrap", scrap)
+	_write(config)

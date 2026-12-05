@@ -64,12 +64,12 @@ func test_tuning_keys_are_registered_on_ready() -> bool:
 
 func test_numbers_come_from_the_rules() -> bool:
 	_setup()
-	# The Numbers table of the rules.
+	# The Numbers table of the rules; the hit-stops of §8г.15 (task 12: 60 and 100 ms).
 	var expected: Dictionary[StringName, float] = {
-		&"feel/punch_stop": 0.04, &"feel/punch_shake": 0.15,
+		&"feel/punch_stop": 0.06, &"feel/punch_shake": 0.15,
 		&"feel/kill_stop": 0.09, &"feel/kill_shake": 0.3,
 		&"feel/player_hit_stop": 0.12, &"feel/player_hit_shake": 0.5,
-		&"feel/finisher_stop": 0.09, &"feel/finisher_shake": 0.35,
+		&"feel/finisher_stop": 0.1, &"feel/finisher_shake": 0.35,
 		&"feel/throw_hit_stop": 0.1, &"feel/throw_hit_shake": 0.4,
 		&"feel/drum_stop": 0.06, &"feel/drum_shake": 0.3, &"feel/glitch_shake": 0.5,
 	}
@@ -222,6 +222,23 @@ func test_finisher_is_heavier_than_a_punch() -> bool:
 	check(_tuned(&"feel/finisher_stop") > _tuned(&"feel/punch_stop"), "longer than a punch")
 	check(_tuned(&"feel/finisher_shake") > _tuned(&"feel/punch_shake"), "and harder")
 	_teardown()
+	return true
+
+
+## Rules §8г.15: the strike out of a dash and the strong strike are heavy blows too.
+func test_the_strike_out_of_a_dash_and_the_strong_strike_are_heavy() -> bool:
+	for tag: StringName in [Fists.DASH_STRIKE_TAG, Strike.TAG]:
+		_setup()
+		var blow := _hit(HitInfo.KIND_MELEE)
+		blow.tag = tag
+		var shaken := _shake_total()
+		Events.enemy_hit.emit(_enemy(50.0), blow)
+		check_near(_feel.hit_stop_left(), _tuned(&"feel/finisher_stop"), "§8г.15 %s stops time for feel/finisher_stop" % tag, 0.001)
+		check_near(_shake_total() - shaken, _tuned(&"feel/finisher_shake"), "§8г.15 %s shakes as the finisher" % tag)
+		_teardown()
+		# The director of this round goes, or the next round hears two.
+		_feel.queue_free()
+		await frames(1)
 	return true
 
 

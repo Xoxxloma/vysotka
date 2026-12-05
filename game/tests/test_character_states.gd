@@ -47,6 +47,11 @@ class TargetStub:
 var _world: Node3D
 
 
+## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
+func pinned() -> Dictionary:
+	return OLD_PRESETS
+
+
 func _begin() -> void:
 	_world = Node3D.new()
 	add_node(_world)
@@ -101,13 +106,17 @@ func test_the_creep_winds_up_thrusts_and_comes_back() -> bool:
 	check(look != null, "the creep's look is a CreepLook")
 	check(await _wait(func() -> bool: return creep.state == Creep.State.WINDUP, 30), "the creep winds up")
 	await physics_frames(3)
-	check_eq(look.current_action(), CreepLook.ATTACK, "the windup is Thrust_Slash")
+	# §8г.22: the author's attack_horizontal when it is there, else Thrust_Slash.
+	var swing := look.swing_clip if not look.swing_clip.is_empty() else CreepLook.ATTACK
+	var windup_end := look.swing_blow * CreepLook.WINDUP_SHARE if not look.swing_clip.is_empty() else CreepLook.WINDUP_END
+	var lunge_end := look.swing_blow + CreepLook.BLOW_AFTER if not look.swing_clip.is_empty() else CreepLook.LUNGE_END
+	check_eq(look.current_action(), swing, "the windup is its swing")
 	var windup_at := _at(look)
-	check(windup_at > 0.0 and windup_at < CreepLook.WINDUP_END, "its first part, the blade drawn back: %.2f" % windup_at)
+	check(windup_at > 0.0 and windup_at < windup_end, "its first part, the blade drawn back: %.2f" % windup_at)
 	check(await _wait(func() -> bool: return creep.state == Creep.State.LUNGE, 40), "the creep lunges")
 	await physics_frames(2)
 	var lunge_at := _at(look)
-	check(lunge_at > CreepLook.WINDUP_END + 0.02 and lunge_at <= CreepLook.LUNGE_END, "the lunge is the thrust, playing: %.2f" % lunge_at)
+	check(lunge_at > windup_end + 0.02 and lunge_at <= lunge_end, "the lunge is the thrust, playing: %.2f" % lunge_at)
 	check(await _wait(func() -> bool: return creep.state == Creep.State.RECOVERY, 40), "then it rests")
 	await physics_frames(2)
 	check(_at(look) >= CreepLook.LUNGE_END, "the way back after the thrust: %.2f" % _at(look))
@@ -141,7 +150,8 @@ func test_held_and_thrown_creep() -> bool:
 	var hero := _look(player) as HeroLook
 	var look := _look(creep)
 	check(grab.try_grab(), "the hero grabs the creep")
-	await physics_frames(2)
+	# The held poses blend in first (CharacterVisual.hold_pose), then stand still.
+	await seconds(CharacterVisual.BLEND_SEC + 0.05)
 	check_eq(look.current_action(), CreepLook.HIT, "held: it hangs limp")
 	check(not look.animation_player.is_playing(), "a still pose")
 	check_eq(hero.current_action(), HeroLook.PUNCH, "the hero holds it out")
@@ -324,28 +334,71 @@ func test_the_hero_punches_through_its_combo() -> bool:
 	for step in 3:
 		check(await _wait(func() -> bool: return fists.try_swing(), 60), "punch %d" % (step + 1))
 		await physics_frames(1)
-		check_eq(look.current_action(), HeroLook.PUNCH, "punch %d plays the combo" % (step + 1))
+		# Rules §8г.16: each blow of the series its own clip (the author's jab,
+		# cross and hook, or its part of Punch_Combo_1 without them).
+		var clip: Array = look.move_clip(HeroLook.SERIES_MOVES[step])
+		check_eq(look.current_action(), clip[0], "punch %d plays its clip" % (step + 1))
 		var at := _at(look)
 		seen.append(at)
-		check(at >= HeroLook.PUNCHES[step].x - 0.01 and at <= HeroLook.PUNCHES[step].y, "punch %d is its own part: %.2f" % [step + 1, at])
+		var to: float = clip[2] if float(clip[2]) >= 0.0 else look.animation_player.get_animation(clip[0]).length
+		check(at >= float(clip[1]) - 0.01 and at <= to, "punch %d is its own part: %.2f" % [step + 1, at])
 	check_near(look.rotation.y, atan2(-1.0, 0.0), "punching, it faces where it aims", 0.01)
 	return true
 
 
-func test_the_hero_rolls_on_a_dash() -> bool:
+## Rules §8г.12-13 (task 12; was a roll): one pose of the run leaning forward,
+## the silhouette crumbles in teal noise, he is unseen all the dash, teal
+## afterimages and a line on his way fade in 0.3 s, a teal flash where he appears.
+func test_the_hero_vanishes_on_a_dash() -> bool:
 	_begin()
 	var player := PLAYER_SCENE.instantiate() as Player
 	_world.add_child(player)
 	await physics_frames(2)
-	var look := _look(player)
-	Input.action_press(&"dash")
-	check(await _wait(func() -> bool: return player.is_dashing(), 6), "the dash")
-	Input.action_release(&"dash")
+	var look := _look(player) as HeroLook
+	var vanish := look.dash_vanish()
+	var arrow := player.get_node(^"AimPivot/FloorArrow") as Node3D
+	var played: Array[String] = []
+	look.animation_player.animation_started.connect(func(clip: StringName) -> void: played.append(String(clip)))
+	check(player.dash_toward(Vector3.RIGHT), "the dash")
 	await physics_frames(1)
-	check_eq(look.current_action(), HeroLook.ROLL, "a dash is a roll")
-	check(_at(look) >= HeroLook.ROLL_FROM, "from the dive: %.2f" % _at(look))
-	await seconds(0.5)
-	check_eq(look.current_action(), "", "and over after it")
+	await frames(1)
+	check(look.is_vanished(), "§8г.13 vanished from the dash's start")
+	check_eq(look.current_action(), look.run_animation, "§8г.12 one pose of the run")
+	check_near(look.model.rotation.x, DashVanish.LEAN, "§8г.12 leaning forward")
+	var noise := look.body_meshes()[0].material_override as ShaderMaterial
+	check(noise != null and noise.shader.code.contains("discard"), "§8г.12 the silhouette crumbles in noise")
+	check_eq(noise.get_shader_parameter(&"color") if noise != null else null, Palette.HERO, "§8г.12 teal noise")
+	await seconds(DashVanish.SCATTER_SEC + 0.03)
+	check(player.is_dashing(), "the dash goes on")
+	check(look.is_vanished() and not look.model.visible, "§8г.12 unseen on the way")
+	check(not look.spot.visible and not arrow.visible, "his spot and his arrow too")
+	check(vanish.shown_ghosts().size() >= 1, "§8г.12 an afterimage left")
+	check(vanish.line_node().visible, "§8г.12 a line on the way")
+	for i in 30:
+		await physics_frames(1)
+		if not player.is_dashing():
+			break
+	await frames(1)
+	check(not look.is_vanished() and look.model.visible, "§8г.13 seen again at the dash's end")
+	check(look.spot.visible and arrow.visible, "his spot and his arrow back")
+	check(vanish.flash_node().visible, "§8г.12 a flash where he appears")
+	var ghosts := vanish.shown_ghosts()
+	check_eq(ghosts.size(), DashVanish.GHOSTS.size(), "§8г.12 three afterimages on the way")
+	var xs: Array[float] = []
+	for ghost in ghosts:
+		xs.append(ghost.global_position.x)
+		var mesh := ghost.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		var material := mesh.material_override as ShaderMaterial
+		check_eq(material.get_shader_parameter(&"color"), Palette.HERO, "§8г.12 a teal afterimage")
+	xs.sort()
+	check(xs.size() == 3 and xs[2] - xs[0] > 1.5, "spread along the way: %s" % [xs])
+	check_near(look.model.rotation.x, 0.0, "upright again")
+	await seconds(DashVanish.GHOST_FADE_SEC + 0.1)
+	check_eq(vanish.shown_ghosts().size(), 0, "§8г.12 the afterimages faded in 0.3 s")
+	check(not vanish.line_node().visible, "the line too")
+	check(look.body_meshes()[0].material_override == null, "the noise gone off him")
+	check_eq(look.current_action(), "", "and the movement plays")
+	check(not played.has("Roll_Dodge_1") and not played.has("Roll_Dodge_3"), "§8г.12 no roll: %s" % [played])
 	return true
 
 
@@ -369,6 +422,14 @@ func test_the_brute_raises_its_arms_for_the_grab() -> bool:
 	var look := _look(brute) as BruteLook
 	check(look != null and look.has_model() and look.arms_raise() != null, "control: the brute's model with its arms' modifier")
 	if look == null or look.arms_raise() == null:
+		return true
+	if not look.grab_clip.is_empty():
+		# §8г.22: the author's grab_slam raises them (test_brute_grab): the modifier rests.
+		look.set_process(false)
+		brute.set_physics_process(false)
+		brute.state = Brute.State.GRAB_HOLD
+		look.call(&"_raise_arms", brute, 0.0)
+		check(is_zero_approx(look.arms) and is_zero_approx(look.arms_raise().amount), "§8г.22 with the clip the arms are its, ArmsRaise at rest")
 		return true
 	look.set_process(false)
 	brute.set_physics_process(false)

@@ -1,0 +1,16 @@
+{
+  "id": "01a246e7-7dc5-773e-b5c1-9632f20b72f4",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character, outfit, framing, lighting, background and drawing style unchanged. Change only his expression: focused and concentrated - eyes narrowed, brows slightly drawn together, lips pressed, looking intently slightly downward. No red color anywhere. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796485907930,
+  "started_at": 1796485907947,
+  "finished_at": 1796485947042,
+  "expires_at": 1796745147042,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a246e7-7dc5-773e-b5c1-9632f20b72f4_0.png?Expires=1796745147&Signature=DU0cXbOPgC-smDZqoQnprC8AF6VGwVTzJTeg59Ln2GvXSndJ-v7gRmALgc5WMPpHofDDTF0GyR09flSjmjwxkeCR3SXvMIn9k0nxmFb2irqKhM8DKrfMZHv6rkARXvhBnq4zk8tbd8qeHcKFqkC~NwS97HJ57O~fD6grYoVfBdmpwLqHhHeiCfYniI3r6mmnL4OwngGhFJsc9ZD3Aa6XDDWCRiIBTC79eoHodEKqCuYgLhhDVNYxwRmfsPjD7j2JrjT~HZtePUf~VHAWnThIdlvKpw2hNe87wbG3sETVOGZKtlfuGlTpAOCI-6xXwIZ1qVpNv-MQ7N~8HguzTYJ6hg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

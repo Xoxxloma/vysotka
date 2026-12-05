@@ -1,0 +1,16 @@
+{
+  "id": "01a2313b-8c11-7307-a0b8-b6892e987247",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact table, same view, same materials and colors, but broken: two legs snapped off, the tabletop cracked in two and tilted down onto the floor, the grey checkered tablecloth slid half off, wooden splinters and the scattered tools around. The table must still be clearly visible as a broken table. Plain flat light grey background, even soft lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796122317320,
+  "started_at": 1796122317332,
+  "finished_at": 1796122339325,
+  "expires_at": 1796381539325,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2313b-8c11-7307-a0b8-b6892e987247_0.png?Expires=1796381539&Signature=SeqZa7AWlVkBswtGWmJTeeZp6DcrpER~ZKTPYFySyurfbdEMSvtxaLGMULLKEaIUbUsRO6lxj3~ccenc5XwUDsK-2WnDS1wwoTmrGWS0chkVr5U4Vak~2kPLGDgUgpVHh7OTAJtAa7XLPnZslCXMa~nVqKwkHSAvSMBmcg0bN39y3V095DAwrj0MrFQ~55lkUNbf62JXsljs0Q58OJe0V5T7SYUj4jlrr~uMwMZvJCmfgaaHh7E4O7K60TFg2kJFEqy8ZLlBKSM9wxgpCzrLZWl0d9UjakjQXFYvDD5ODjwNbtOdaH8x~3cpAD2vWZQeYUy-~yMNGYUdchev~9VPbw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

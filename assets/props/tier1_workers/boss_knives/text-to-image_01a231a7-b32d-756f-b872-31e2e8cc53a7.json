@@ -1,0 +1,16 @@
+{
+  "id": "01a231a7-b32d-756f-b872-31e2e8cc53a7",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "Three old Soviet kitchen knives of different sizes lying fanned out together, worn wooden handles, chipped and sharpened blades, one big cleaver among them. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no readable text. Muted desaturated grey and brown colors, nothing red, nothing teal. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796129404006,
+  "started_at": 1796129404016,
+  "finished_at": 1796129432873,
+  "expires_at": 1796388632873,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a231a7-b32d-756f-b872-31e2e8cc53a7_0.png?Expires=1796388632&Signature=ggw6FRzCbpeFEjXQe-pFA~rQn~im6XPy6xzpjbuQS-VUYiZ2iPlPfnMFEQDzBt2aRmdiAwSHLw5PPshm-plyOs0zf6Pa8F17WQGFRjk0xkCbQFMNTFAKSBkGhCIEnYW1UKdeISETZDAUV9KH4NGmJN4JQVoK5gWc8aIls9f3OFRp~THW2sEWWcSP~EepcJQmY4EjrfSLWe1i-ggOs8-Y7podWVceatOYCudhwKxMqo5usdeLC2DWHl8SKG2fEVKoxPS~a4Ety~h08~LjOE77UxIRnr2wnzPZ548~RRLfpdy7i0iXrvrX1OhG2aEg9ywS063w2IsTgspgFBB54b1H9w__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

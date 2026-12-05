@@ -1,0 +1,16 @@
+{
+  "id": "01a2314c-2378-70d7-be47-d95ab3c0b304",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "Three empty glass bottles together: a tall dark green one standing, a brown one lying on its side, a cheap scratched plastic bottle of synthetic drink with a blank grey label, from a run-down communal flat of a Soviet megablock in the year 2146. Single object group, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no readable text or letters. Muted desaturated grey, brown and off-white colors; any light is amber or cold neutral white, no blue tint, not cyan, not teal; nothing red, nothing violet. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796123403486,
+  "started_at": 1796123403525,
+  "finished_at": 1796123428920,
+  "expires_at": 1796382628920,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2314c-2378-70d7-be47-d95ab3c0b304_0.png?Expires=1796382628&Signature=g0WD5f4Sc6nuLnaODGCJvFZQbae5Y4NG2~Ns5qIJOf1aVC18XIaMZgXybn8vp7KKa9bVKPU26-kba7a9Y3qhxsKD~-CVH53jFZIxUfArB4tFGrlKPDG8sS6kDlINy-Q6cnW~iRfgUbECuNFWqTLj-tRqg8bSV~4FAeG~w8faSnhPMVThhO0r4uW2YpTXFSxkf7851oonCrYZpc06n3zWceZZTtD7-dXzgVHyxCKs~npDvYzVO2lnIBQCLnYRk0lXLFv6H0nTFZsuaSwsZmGtC8RJF1U2R~4XL6ksd3v0G~XQNgE-Ong4DYGD3Rj9GkWI-F9wHMmhS3J11OZmBgL0pA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

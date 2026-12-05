@@ -1,0 +1,16 @@
+{
+  "id": "01a23d73-7da8-7130-8231-2b34633fb2de",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character: the same face, gas mask with one glowing red eye lens, short dark hair, grey stained apron coat, red cross armband, dark trousers and boots, the same stance, camera angle, dark background and graphic noir style. Remove the backpack apparatus and its tanks from his back completely: nothing on his back. Like a pest exterminator, he holds a long industrial gas cylinder with a valve and a gauge tucked under his left arm. A thick pale green hose runs from the cylinder to a short wide spray nozzle gripped in his right hand, pointed forward and spraying a pale green mist. Pale green only in the liquid window, the hose and the mist.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796327310527,
+  "started_at": 1796327310739,
+  "finished_at": 1796327335862,
+  "expires_at": 1796586535862,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23d73-7da8-7130-8231-2b34633fb2de_0.png?Expires=1796586535&Signature=jegc1rP63Pi9P5CpnIFvmEBOwDBaqur3W5Ahvfqsvy0WUUI5jnQCmgvI1dET4cokbLwNwNLiy2ZzJWQiE8mbyomuRtL8vknaW~F5pCLNp-gXeagUh9HppepxudFXbhXgl3u6935TWxlOx57J9x3BDEZrxy3qy~LffWyH7Yp-zbTxPMUdcPYXNXYRqc9-H3WgJZQ7Jjerbrv2nKAq9zCnOfCrNSAcZi3IuyGIAOYHGemRpPKcpCSaPjSbSnnuyODhlWvnUi1I9~WPclNWAR4FksYsYTTIFX0989P1gIJpmamH2zavPdkcHCxtKHnjflPFA6Ju69QKVHmCcFAAqdGuLQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a23c23-7e47-7098-8e71-169764ba10a8",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A small pile of old Soviet children toys from a Soviet megablock in the year 2146, one compact group on the floor: a worn wooden rocking horse with chipped faded paint, a torn cardboard box of wooden blocks, a plush bear missing one eye, a small dented tin truck, muted faded colors, no red color. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796305289066,
+  "started_at": 1796305289075,
+  "finished_at": 1796305315819,
+  "expires_at": 1796564515819,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23c23-7e47-7098-8e71-169764ba10a8_0.png?Expires=1796564515&Signature=odA29Aohcva8OP~xIkUZqoGBbowEejRa0QPS7ZD2XG6P5bR-3Pc6NsosW70er2RFc4Z9VRtl1gipNMaIgLNF66LNyxuxGp3rhefBUZ2KJFt9uVIgtXBQpx6ip2YDcB7cYS8gsfTDd9ywejx8sEiqJmGfsS0fsbv684KZJ8h5as75txpSMRnQgt8c~uyTSvC9QTQfaVVcNH-CD-5M60vMfv9FQSLAuUj9VqCKvcMcwOZDdqr8XvPK~guBomT4PMJz265U~WNcAFA3xFOqOwtTQaVPoQ0wdKhaLo11R029Upbf8wALS3U43Sq48pXmYxbTxdVQFjmqYdBG6yrYKbfNIw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

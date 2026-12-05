@@ -1,0 +1,289 @@
+## Rules §8г.16 (task 12): a clip of Mixamo (the author's FBX, X Bot, «Without
+## Skin») put on the hero's skeleton. The bones go by name ("mixamorig:LeftArm"
+## comes in as "mixamorig_LeftArm"), but the two skeletons stand otherwise at
+## rest - X Bot in a T, the hero (Meshy's rig) in an A, each bone with axes of
+## its own - so a bone's local turns cannot be copied. Each bone takes the turn
+## the source bone makes away from its own rest, in the model's space, laid
+## over the hero's rest bent first to point where the source's rest points
+## (its arm out to the T); then back to the hero's local turns. Rotations only
+## by default: the hips stay over the spot (the game moves the hero; the elbow
+## strike's step forward is the game's lunge), and the hips' turns are kept.
+## `hips` HIPS_HEIGHT keeps their rise and fall (a stance's bounce, a stagger),
+## HIPS_ALL their way over the floor too (a death: down to it, flying back),
+## scaled from the source's hips' height to the target's.
+##
+## A skeleton may stand turned in its model's space (the creep's armature made
+## Z-up, its "up" the model's -Z): each one's frame - left from its right thigh
+## to its left one, up from its hips to its head, forward left x up - is read
+## off its rest and put on the nearest axes (frame_of: quarter turns only - a
+## model's own lean, the hero's head 4 degrees ahead of his hips, is no turn), and
+## the source is brought into the target's frame before anything is compared.
+## X Bot, the hero, the boss and the brute stand along their model's axes: the
+## frame is the identity there, their clips as before.
+##
+## impact_of() finds the second the blow lands: the striking hand (an elbow for
+## the elbow strike) furthest out in front of the chest (furthest from it found
+## the windups: the uppercut's fist down by the hip, the hook's drawn back).
+class_name MixamoClip
+extends RefCounted
+
+const BONE_PREFIX := "mixamorig_"
+const HIPS := "mixamorig_Hips"
+enum { HIPS_NONE, HIPS_HEIGHT, HIPS_ALL }
+## The bone each bone points to at rest (its direction), where it has one.
+const POINTS_TO: Dictionary[String, String] = {
+	"Spine": "Spine1", "Spine1": "Spine2", "Spine2": "Neck", "Neck": "Head", "Head": "HeadTop_End",
+	"LeftShoulder": "LeftArm", "LeftArm": "LeftForeArm", "LeftForeArm": "LeftHand", "LeftHand": "LeftHandMiddle1",
+	"RightShoulder": "RightArm", "RightArm": "RightForeArm", "RightForeArm": "RightHand", "RightHand": "RightHandMiddle1",
+	"LeftUpLeg": "LeftLeg", "LeftLeg": "LeftFoot", "LeftFoot": "LeftToeBase", "LeftToeBase": "LeftToe_End",
+	"RightUpLeg": "RightLeg", "RightLeg": "RightFoot", "RightFoot": "RightToeBase", "RightToeBase": "RightToe_End",
+}
+const SAMPLE_FPS := 30.0
+const CHEST := "Spine2"
+const HANDS: Array[String] = ["LeftHand", "RightHand"]
+const ELBOWS: Array[String] = ["LeftForeArm", "RightForeArm"]
+
+
+## The clip of `scene` (its longest) on `target`, its tracks at `to_skeleton`
+## (the path from the target's AnimationPlayer root to its skeleton); null
+## without a clip or a skeleton in it.
+static func retarget(scene: PackedScene, target: Skeleton3D, target_to_model: Transform3D, to_skeleton: NodePath, hips: int = HIPS_NONE) -> Animation:
+	if scene == null or target == null:
+		return null
+	var root := scene.instantiate() as Node3D
+	var source := ArtModel.skeleton_of(root)
+	var player := ArtModel.animation_player_of(root)
+	var clip: Animation = null
+	if player != null:
+		for clip_name in player.get_animation_list():
+			var found := player.get_animation(clip_name)
+			if clip == null or found.length > clip.length:
+				clip = found
+	var out: Animation = null
+	if source != null and clip != null:
+		var source_to_model := _to_root(source, root)
+		# The source's frame turned onto the target's.
+		var onto := frame_of(target, target_to_model) * frame_of(source, source_to_model).transposed()
+		var source_to_target := Transform3D(onto, Vector3.ZERO) * source_to_model
+		out = _retarget(source, source_to_target, clip, target, target_to_model, to_skeleton)
+		if hips != HIPS_NONE:
+			_hips_motion(out, source, source_to_target, clip, target, target_to_model, to_skeleton, hips)
+	root.free()
+	return out
+
+
+## The second of `clip` (put on `skeleton` by retarget()) a blow lands: the hand
+## (`elbow`: the elbow) of either side furthest out along `reach` from the chest
+## - `reach` in the skeleton's own frame (x its left, y its up, z its front).
+static func impact_of(clip: Animation, skeleton: Skeleton3D, elbow: bool = false, reach: Vector3 = Vector3.BACK) -> float:
+	var front := frame_of(skeleton) * reach.normalized()
+	var chest := skeleton.find_bone(BONE_PREFIX + CHEST)
+	var ends: Array[int] = []
+	for bone_name in (ELBOWS if elbow else HANDS):
+		var bone := skeleton.find_bone(BONE_PREFIX + bone_name)
+		if bone >= 0:
+			ends.append(bone)
+	if chest < 0 or ends.is_empty():
+		return 0.0
+	var best := -INF
+	var at := 0.0
+	var steps := maxi(int(clip.length * SAMPLE_FPS), 1)
+	for step in steps + 1:
+		var time := clip.length * step / steps
+		var poses := pose_at(clip, skeleton, time)
+		var middle: Vector3 = poses[chest].origin
+		for bone in ends:
+			var out_there := ((poses[bone] as Transform3D).origin - middle).dot(front)
+			if out_there > best:
+				best = out_there
+				at = time
+	return at
+
+
+## The axes `skeleton` stands along, in the space `to_model` takes its rests to:
+## columns left (right thigh to left), up (hips to head), forward (left x up),
+## each the space's axis nearest to it (a skeleton made turned by quarter turns;
+## a lean of its rest is no turn). Identity without those bones.
+static func frame_of(skeleton: Skeleton3D, to_model: Transform3D = Transform3D.IDENTITY) -> Basis:
+	var hips := skeleton.find_bone(HIPS)
+	var head := skeleton.find_bone(BONE_PREFIX + "Head")
+	var left_leg := skeleton.find_bone(BONE_PREFIX + "LeftUpLeg")
+	var right_leg := skeleton.find_bone(BONE_PREFIX + "RightUpLeg")
+	if hips < 0 or head < 0 or left_leg < 0 or right_leg < 0:
+		return Basis.IDENTITY
+	var up := _nearest_axis(to_model * skeleton.get_bone_global_rest(head).origin - to_model * skeleton.get_bone_global_rest(hips).origin)
+	var left := to_model * skeleton.get_bone_global_rest(left_leg).origin - to_model * skeleton.get_bone_global_rest(right_leg).origin
+	left = _nearest_axis(left - up * left.dot(up))
+	if up == Vector3.ZERO or left == Vector3.ZERO:
+		return Basis.IDENTITY
+	return Basis(left, up, left.cross(up))
+
+
+## The axis of the space (signed) nearest to `along`; zero for a zero vector.
+static func _nearest_axis(along: Vector3) -> Vector3:
+	if along.length_squared() < 0.000001:
+		return Vector3.ZERO
+	var axis := along.abs().max_axis_index()
+	var out := Vector3.ZERO
+	out[axis] = signf(along[axis])
+	return out
+
+
+## The skeleton's global poses (its own space) with `clip` at `time` (its turns
+## and its places where it has them): bone -> Transform3D.
+static func pose_at(clip: Animation, skeleton: Skeleton3D, time: float) -> Dictionary:
+	var turns := {}
+	var places := {}
+	for track in clip.get_track_count():
+		var bone := skeleton.find_bone(String(clip.track_get_path(track).get_concatenated_subnames()))
+		if bone < 0:
+			continue
+		match clip.track_get_type(track):
+			Animation.TYPE_ROTATION_3D:
+				turns[bone] = clip.rotation_track_interpolate(track, time)
+			Animation.TYPE_POSITION_3D:
+				places[bone] = clip.position_track_interpolate(track, time)
+	var out := {}
+	for bone in skeleton.get_bone_count():
+		var rest := skeleton.get_bone_rest(bone)
+		var local := Transform3D(Basis(turns.get(bone, rest.basis.get_rotation_quaternion())).scaled(rest.basis.get_scale()), places.get(bone, rest.origin))
+		var parent := skeleton.get_bone_parent(bone)
+		out[bone] = (out[parent] as Transform3D) * local if parent >= 0 else local
+	return out
+
+
+static func _retarget(source: Skeleton3D, source_to_model: Transform3D, clip: Animation, target: Skeleton3D, target_to_model: Transform3D, to_skeleton: NodePath) -> Animation:
+	var s_model := source_to_model.basis.get_rotation_quaternion()
+	var t_model := target_to_model.basis.get_rotation_quaternion()
+	# Each source bone: its rotation track, its rest's global turn and place (model space).
+	var tracks := {}
+	for track in clip.get_track_count():
+		if clip.track_get_type(track) == Animation.TYPE_ROTATION_3D:
+			var bone := source.find_bone(String(clip.track_get_path(track).get_concatenated_subnames()).replace(":", "_"))
+			if bone >= 0:
+				tracks[bone] = track
+	var s_rest := _global_rests(source, s_model)
+	var t_rest := _global_rests(target, t_model)
+	var s_place := _rest_places(source, source_to_model)
+	var t_place := _rest_places(target, target_to_model)
+	# Target bone -> source bone, and the bend of the target's rest onto the source's.
+	var pairs := {}
+	var bends := {}
+	for bone in target.get_bone_count():
+		var source_bone := source.find_bone(target.get_bone_name(bone))
+		if source_bone < 0 or not tracks.has(source_bone):
+			continue
+		pairs[bone] = source_bone
+		bends[bone] = _bend(target.get_bone_name(bone), source, target, source_bone, bone, s_place, t_place)
+	var out := Animation.new()
+	out.length = clip.length
+	var outs := {}
+	for bone: int in pairs:
+		var track := out.add_track(Animation.TYPE_ROTATION_3D)
+		out.track_set_path(track, NodePath("%s:%s" % [to_skeleton, target.get_bone_name(bone)]))
+		outs[bone] = track
+	var steps := maxi(roundi(clip.length * SAMPLE_FPS), 1)
+	for step in steps + 1:
+		var time := clip.length * step / steps
+		var s_now := _global_turns(source, s_model, tracks, clip, time)
+		var t_now := {}
+		for bone in target.get_bone_count():
+			var parent := target.get_bone_parent(bone)
+			var above: Quaternion = t_now[parent] if parent >= 0 else t_model
+			if pairs.has(bone):
+				var source_bone: int = pairs[bone]
+				var away: Quaternion = s_now[source_bone] * (s_rest[source_bone] as Quaternion).inverse()
+				t_now[bone] = (away * (bends[bone] as Quaternion) * (t_rest[bone] as Quaternion)).normalized()
+				out.rotation_track_insert_key(outs[bone], time, (above.inverse() * t_now[bone]).normalized())
+			else:
+				t_now[bone] = above * target.get_bone_rest(bone).basis.get_rotation_quaternion()
+	return out
+
+
+## The hips' way of the source clip onto the target's hips: the moves away
+## from the source's rest, in the model's space, scaled by the two hips'
+## heights, laid on the target's rest; HIPS_HEIGHT keeps only the rise and fall.
+static func _hips_motion(out: Animation, source: Skeleton3D, source_to_model: Transform3D, clip: Animation, target: Skeleton3D, target_to_model: Transform3D, to_skeleton: NodePath, hips: int) -> void:
+	var s_hips := source.find_bone(HIPS)
+	var t_hips := target.find_bone(HIPS)
+	if s_hips < 0 or t_hips < 0:
+		return
+	var track := -1
+	for index in clip.get_track_count():
+		if clip.track_get_type(index) == Animation.TYPE_POSITION_3D and String(clip.track_get_path(index).get_concatenated_subnames()).replace(":", "_") == HIPS:
+			track = index
+	if track < 0:
+		return
+	var s_rest := source_to_model * source.get_bone_global_rest(s_hips).origin
+	var t_rest := target_to_model * target.get_bone_global_rest(t_hips).origin
+	# The hips' heights along the target's up (the source is in its frame already).
+	var up := frame_of(target, target_to_model).y
+	var s_height := s_rest.dot(up)
+	var scale := t_rest.dot(up) / s_height if absf(s_height) > 0.01 else 1.0
+	var to_target := target_to_model.affine_inverse()
+	var source_parent := source.get_bone_parent(s_hips)
+	var out_track := out.add_track(Animation.TYPE_POSITION_3D)
+	out.track_set_path(out_track, NodePath("%s:%s" % [to_skeleton, HIPS]))
+	var steps := maxi(roundi(clip.length * SAMPLE_FPS), 1)
+	for step in steps + 1:
+		var time := clip.length * step / steps
+		var local := clip.position_track_interpolate(track, time)
+		var above := source.get_bone_global_rest(source_parent) if source_parent >= 0 else Transform3D.IDENTITY
+		var away := (source_to_model * (above * local)) - s_rest
+		if hips == HIPS_HEIGHT:
+			away = up * away.dot(up)
+		var place := to_target * (t_rest + away * scale)
+		var t_parent := target.get_bone_parent(t_hips)
+		if t_parent >= 0:
+			place = target.get_bone_global_rest(t_parent).affine_inverse() * place
+		out.position_track_insert_key(out_track, time, place)
+
+
+## The turn that brings the target bone's rest direction onto the source's
+## (the A onto the T); none for a bone with no direction of its own (the hips).
+static func _bend(bone_name: String, source: Skeleton3D, target: Skeleton3D, source_bone: int, bone: int, s_place: Dictionary, t_place: Dictionary) -> Quaternion:
+	var short := bone_name.trim_prefix(BONE_PREFIX)
+	if not POINTS_TO.has(short):
+		return Quaternion.IDENTITY
+	var s_to := source.find_bone(BONE_PREFIX + POINTS_TO[short])
+	var t_to := target.find_bone(BONE_PREFIX + POINTS_TO[short])
+	if s_to < 0 or t_to < 0:
+		return Quaternion.IDENTITY
+	var s_way: Vector3 = (s_place[s_to] as Vector3) - (s_place[source_bone] as Vector3)
+	var t_way: Vector3 = (t_place[t_to] as Vector3) - (t_place[bone] as Vector3)
+	if s_way.length() < 0.0001 or t_way.length() < 0.0001:
+		return Quaternion.IDENTITY
+	return Quaternion(t_way.normalized(), s_way.normalized())
+
+
+static func _global_rests(skeleton: Skeleton3D, model: Quaternion) -> Dictionary:
+	var out := {}
+	for bone in skeleton.get_bone_count():
+		out[bone] = (model * skeleton.get_bone_global_rest(bone).basis.get_rotation_quaternion()).normalized()
+	return out
+
+
+static func _rest_places(skeleton: Skeleton3D, to_model: Transform3D) -> Dictionary:
+	var out := {}
+	for bone in skeleton.get_bone_count():
+		out[bone] = to_model * skeleton.get_bone_global_rest(bone).origin
+	return out
+
+
+static func _global_turns(skeleton: Skeleton3D, model: Quaternion, tracks: Dictionary, clip: Animation, time: float) -> Dictionary:
+	var out := {}
+	for bone in skeleton.get_bone_count():
+		var local: Quaternion = clip.rotation_track_interpolate(tracks[bone], time) if tracks.has(bone) else skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()
+		var parent := skeleton.get_bone_parent(bone)
+		out[bone] = ((out[parent] as Quaternion) if parent >= 0 else model) * local
+	return out
+
+
+static func _to_root(node: Node, root: Node) -> Transform3D:
+	var out := Transform3D.IDENTITY
+	var at := node
+	while at != null and at != root:
+		if at is Node3D:
+			out = (at as Node3D).transform * out
+		at = at.get_parent()
+	return out

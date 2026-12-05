@@ -1,0 +1,51 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="FlatKids" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(2.8, 1.6)
+break_class = &"bearing"
+spill = "newspapers"
+spill_size = 2.0
+theme = &"flats"
+size_class = &"medium"
+at_wall = true
+story = true
+lamps = PackedVector3Array(0.0, 2.7, 0.0)
+
+[node name="Pram" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.9, 0.0, -0.45)
+rotation_degrees = Vector3(0.0, 10.0, 0.0)
+prop = "pram"
+size = Vector3(0.99, 1.0, 0.58)
+
+[node name="Toys" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.05, 0.0, -0.45)
+prop = "toys_pile"
+size = Vector3(0.852, 0.6, 0.66)
+
+[node name="Mattress" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.85, 0.0, -0.4)
+prop = "mattress"
+size = Vector3(1.163, 0.25, 0.7)
+
+[node name="Sled" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.25, 0.0, 0.35)
+rotation_degrees = Vector3(0.0, 20.0, 0.0)
+prop = "sled"
+size = Vector3(0.823, 0.35, 0.353)
+
+[node name="Stool" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.75, 0.0, 0.45)
+prop = "stool"
+size = Vector3(0.306, 0.45, 0.306)
+break_class = &"small"
+swap = "chair"
+swap_size = Vector3(0.459, 0.9, 0.531)

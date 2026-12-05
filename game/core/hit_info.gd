@@ -28,6 +28,9 @@ var tag: StringName = &""
 var true_damage: bool = false
 ## True: the hit never kills, it leaves 1 hp.
 var non_lethal: bool = false
+## How much of `amount` the target's armour took when the hit landed (Health:
+## the hero's «Броня», rules §8м.2); the rest went into hp.
+var armor_taken: float = 0.0
 
 
 static func make(

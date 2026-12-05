@@ -47,8 +47,8 @@ const BARREL_REACH := 0.5
 const JET_WIDTH := 1.1
 const JET_TICK := 0.5
 ## The jet's zone on the floor is told by its red edge alone (the critic's review
-## of the run 1: a red strip read as an interface); the jet itself is steam
-## (SteamJet), the world's white-grey.
+## of the run 1: a red strip read as an interface), and only in the warning
+## before the jet (task 5); the jet itself is steam (SteamJet), the world's white-grey.
 const JET_EDGE := 0.08
 ## The colour of the grey stand-ins and of the effects: no signal colour (§10.8).
 const COLOR_BODY := Color(0.46, 0.48, 0.52)
@@ -78,6 +78,8 @@ var inward: Vector2 = Vector2(0.0, 1.0)
 
 var _size: Vector3 = Vector3.ONE
 var _lift: float = 0.0
+## Rules §8г.1: how much it grew as a prop (PropScale) - its body and its reach.
+var _scale: float = 1.0
 var _spent_left: float = 0.0
 var _gone: bool = false
 var _burst_left: float = 0.0
@@ -87,6 +89,8 @@ var _jet_clock: float = 0.0
 var _jet_next: float = 0.0
 var _jet_mark: Telegraph
 var _steam: SteamJet
+## Task 5 (rules §2а): heavy blows left before it breaks and goes off; -1 not counted yet.
+var _hits_left: int = -1
 var _burst: MeshInstance3D
 var _body: Node3D
 var _edge: Node3D
@@ -187,6 +191,54 @@ func is_live() -> bool:
 	return is_ready()
 
 
+## Task 5 (rules §2а): a hazard breaks as a cover does - `break/cover_hits`
+## heavy blows, an enemy thrown into it, the brute's charge - and goes off: the
+## barrel blows up (§2.18), the pipe jets now (§2.17), the panel discharges
+## (§2.16). A hatch and an edge never break. True while it can.
+func is_breakable() -> bool:
+	return (kind == KIND_PANEL or kind == KIND_PIPE or kind == KIND_BARREL) and is_ready()
+
+
+## Heavy blows left before it breaks; 0 when it cannot now.
+func hits_left() -> int:
+	if not is_breakable():
+		return 0
+	return _hits_left if _hits_left > 0 else Breakable.cover_hits()
+
+
+## A blow of the hero's: only a heavy one counts. True when it went off.
+func strike(heavy: bool, cause: StringName = &"hit") -> bool:
+	if not heavy or not is_breakable():
+		return false
+	_hits_left = hits_left() - 1
+	if _hits_left > 0:
+		return false
+	go_off(cause)
+	return true
+
+
+## Broken: it goes off with its own blow, as when an enemy is thrown into it,
+## on everyone in its reach - whoever broke it too (rules §2а.10: the brute
+## charging into a panel takes its shock, the hero who punched a barrel open
+## its blast).
+func go_off(cause: StringName) -> void:
+	if not is_breakable():
+		return
+	_hits_left = -1
+	match kind:
+		KIND_BARREL:
+			_explode(HitInfo.KIND_AREA, null)
+		KIND_PIPE:
+			_spent_left = tuned(&"env/recharge")
+			set_jet_clock(tuned(&"env/pipe_hiss"))
+			_burst_left = BURST_SEC
+		KIND_PANEL:
+			_spent_left = tuned(&"env/recharge")
+			_shock(null)
+			_burst_left = BURST_SEC
+	Events.thing_broken.emit(self, &"hazard", cause)
+
+
 ## The pipe hisses: its jet comes next.
 func is_hissing() -> bool:
 	return kind == KIND_PIPE and _jet_clock < tuned(&"env/pipe_hiss")
@@ -215,7 +267,7 @@ func set_jet_clock(seconds: float) -> void:
 func touches(enemy: Enemy) -> bool:
 	var at := Vector2(enemy.global_position.x, enemy.global_position.z)
 	var place := Vector2(global_position.x, global_position.z)
-	var reach := BARREL_REACH if kind == KIND_BARREL else REACH
+	var reach := (BARREL_REACH if kind == KIND_BARREL else REACH) * _scale
 	return at.distance_to(place) <= enemy.body_radius + reach
 
 
@@ -299,9 +351,11 @@ func _tick_jet(delta: float) -> void:
 		_blow()
 		_jet_next += JET_TICK
 	if _jet_mark != null:
-		if is_hissing() or is_jetting():
+		# Task 5 (rules §10.8, D-042): the edge only in the warning before the jet;
+		# during the jet the steam alone (the author took the edge for a debug frame).
+		if is_hissing():
 			var edges := jet_edges()
-			_jet_mark.show_lines(edges[0], edges[1], JET_EDGE, Telegraph.ALPHA_STRONG if is_jetting() else Telegraph.ALPHA_ZONE)
+			_jet_mark.show_lines(edges[0], edges[1], JET_EDGE, Telegraph.ALPHA_STRONG)
 		else:
 			_jet_mark.clear()
 
@@ -380,6 +434,9 @@ func _build() -> void:
 	var model_name: String = {KIND_PANEL: "electrical_panel", KIND_PIPE: "pipe_cluster", KIND_BARREL: "barrel"}[kind]
 	if model_override != "":
 		model_name = model_override
+	# Rules §8г.1: a hazard is a prop - its body and its reach grow, its threshold stays.
+	_scale = PropScale.of_model(model_name)
+	_size *= _scale
 	_body = _model(model_name, _size)
 	if _body == null:
 		_body = _box(_size)

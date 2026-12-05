@@ -1,0 +1,16 @@
+{
+  "id": "01a24789-ca76-7718-8b03-bb8607bd0d07",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact boss, outfit, framing, lighting and drawing style. Show the head-drum caught in the middle of turning: no face is straight in front, two faces are both seen in three-quarter view turning past each other inside the steel cage, the third partly visible behind, a few short motion lines around the cage to show the mechanical turn. Glowing red eyes on the faces. Keep the flat clean graphic style, bold thick ink outlines, the thin red rim light, the framing and the very dark background exactly as in the first image. Red only in the eyes and the rim light. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796496543517,
+  "started_at": 1796496543528,
+  "finished_at": 1796496560343,
+  "expires_at": 1796755760343,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a24789-ca76-7718-8b03-bb8607bd0d07_0.png?Expires=1796755760&Signature=V28sThq4jZN75xqPuWU69qcouJna~8dQ9OpULk8WnWFak3p6Xgsnnps8uZX0aAvK9quBz8qrbYR46umyVI-yemuXdd60iWewUfHDbi4QYIsocJrum0-DE5TZeLwquBPWtSphubp0i61OCUGiP3WjcchWveOC6PITcp4fJjP8Tczjr4F8J3jvNmRMHEVDE1vk13yB0aXNf7Zcp0gxY7Xp9VDiqVWRT0aoeQpHnjP9PBaExZEJQNDDxFfp96f3aYaVg7zZ0km1wgkisG5RLTyMbA1MlvmKnKqZBNADxqKqb-jZGodh~E3Ps0bzNKQLLPPR3Rs8W2mmJyO0fC89YR8i-A__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

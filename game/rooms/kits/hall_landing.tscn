@@ -1,0 +1,136 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="HallLanding" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(4.3, 3.05)
+break_class = &"bearing"
+spill = "debris"
+spill_size = 3.4
+theme = &"hall"
+size_class = &"large"
+cover = true
+
+[node name="Scaffold" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-2.05, 0.0, -1.45)
+prop = ""
+size = Vector3(0.06, 2.3, 0.06)
+color = Color(0.4, 0.31, 0.24, 1)
+
+[node name="Pole2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.95, 0.0, -1.45)
+prop = ""
+size = Vector3(0.06, 2.3, 0.06)
+part = true
+color = Color(0.4, 0.31, 0.24, 1)
+
+[node name="Pole3" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-2.05, 0.0, -0.55)
+prop = ""
+size = Vector3(0.06, 2.3, 0.06)
+part = true
+color = Color(0.4, 0.31, 0.24, 1)
+
+[node name="Pole4" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.95, 0.0, -0.55)
+prop = ""
+size = Vector3(0.06, 2.3, 0.06)
+part = true
+color = Color(0.4, 0.31, 0.24, 1)
+
+[node name="Deck1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.5, 1.15, -1.0)
+prop = ""
+size = Vector3(1.16, 0.05, 0.96)
+part = true
+color = Color(0.48, 0.4, 0.3, 1)
+
+[node name="Deck2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.5, 2.25, -1.0)
+prop = ""
+size = Vector3(1.16, 0.05, 0.96)
+part = true
+color = Color(0.48, 0.4, 0.3, 1)
+
+[node name="Trunk" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.3, 0.0, -0.9)
+prop = "cable_trunk"
+size = Vector3(1.078, 1.1, 1.199)
+
+[node name="Slab" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.15, 0.0, -0.55)
+rotation_degrees = Vector3(0.0, 10.0, 0.0)
+prop = "slab_collapsed"
+size = Vector3(1.72, 0.8, 1.64)
+
+[node name="Rubble" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.0, 0.0, 0.6)
+rotation_degrees = Vector3(0.0, 15.0, 0.0)
+prop = "rubble_pile"
+size = Vector3(0.995, 0.5, 0.925)
+
+[node name="Bricks" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.5, 0.0, 0.95)
+rotation_degrees = Vector3(0.0, -10.0, 0.0)
+prop = "building_pile"
+size = Vector3(0.936, 0.45, 0.936)
+swap = "rubble_pile"
+swap_size = Vector3(0.895, 0.45, 0.833)
+
+[node name="Railing" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.25, 0.0, 0.75)
+rotation_degrees = Vector3(0.0, 25.0, 0.0)
+prop = "railing_broken"
+size = Vector3(1.395, 0.75, 0.203)
+
+[node name="LampStand" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.55, 0.0, 0.0)
+prop = ""
+size = Vector3(0.05, 1.5, 0.05)
+color = Color(0.16, 0.16, 0.17, 1)
+
+[node name="LampHead" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.55, 1.5, 0.0)
+prop = ""
+size = Vector3(0.28, 0.18, 0.2)
+part = true
+glow = 2.5
+light_energy = 1.4
+light_reach = 4.0
+color = Color(1.0, 0.85, 0.62, 1)
+
+[node name="Sack" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.8, 0.0, 0.25)
+rotation_degrees = Vector3(0.0, 20.0, 0.0)
+prop = "sack"
+size = Vector3(0.528, 0.55, 0.385)
+
+[node name="Sack2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.7, 0.0, 1.1)
+rotation_degrees = Vector3(0.0, 40.0, 0.0)
+prop = "sack"
+size = Vector3(0.48, 0.5, 0.35)
+
+[node name="Bucket" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.7, 0.0, 1.25)
+prop = "bucket"
+size = Vector3(0.374, 0.35, 0.382)
+break_class = &"small"

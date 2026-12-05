@@ -62,8 +62,26 @@ const SESSION_LINE := "%s · %s · %s"
 const NO_LABEL := "без метки"
 ## Frames the end screen ignores gamepad buttons after it opens (about 0.6 s).
 const END_PAD_DELAY_FRAMES := 36
+## Rules §8г.22 (task 12): a death's end screen opens this long after it (the
+## knob's default), so the hero's death is seen; the input waits with it.
+const DEATH_DELAY_KEY := &"ui/death_screen_delay"
+const DEATH_DELAY := 1.2
 ## The controls hint stays on the screen through this many rooms of a run.
 const HINT_ROOMS := 2
+## Rules §8б.7, §8б.9: the heading of the augmentations' cards and their «В ЛОМ».
+const AUGMENT_TITLE := &"OVERLAY_AUGMENT_TITLE"
+const AUGMENT_SCRAP_TEXT := &"OVERLAY_AUGMENT_SCRAP"
+## Rules §8б.13: the heading of the upgrades' cards.
+const UPGRADE_TITLE := &"OVERLAY_UPGRADE_TITLE"
+## Rules §8л («Переброс»): the reroll under the upgrades' cards, the run's left in it.
+const REROLL_TEXT := &"OVERLAY_REROLL"
+## Rules §8л.13 («Перемена»), §8м.3 («Перестановка»): the hint in a rest room,
+## over the bottom's bars - the one open, or both (E asks which).
+## Rules §8н.13, §8н.15б: keys of the strings table, the key of the device in them.
+const SWAP_HINT := &"HINT_REST_SWAP"
+const REORDER_HINT := &"HINT_REST_REORDER"
+const REST_BOTH_HINT := &"HINT_REST_BOTH"
+const REST_HINT_BOTTOM := 130.0
 
 ## The caption of a session switch for the run that the switch starts: the
 ## scene is reloaded in between. Empty when there is none.
@@ -76,7 +94,43 @@ static var session_started_msec: int = 0
 
 var hud: GameHud
 var install_screen: InstallScreen
+## Task 6 (rules §8а.11): the install screen of a module of the tier.
+var module_choice: ModuleChoiceScreen
+## Task 6 (rules §8а.14а): the screen before the climb.
+var before_climb: BeforeClimbScreen
+## Task 8 (rules §8б.13, §8б.21): the screen of cards - the upgrades' choice here.
+var cards: CardChoiceScreen
+## Task 8 (rules §8б.9, §8б.17): the chamber on the drum's circle for an
+## augmentation chosen on its card, or for the module bought before the climb.
+var chambers: ChamberChoiceScreen
+var _drum_controller: DrumController
+## A choice's screen is up (the cards or the circle): the world's words hidden.
+var _choosing: bool = false
+## The words of the world hidden for it, to be shown again.
+var _muted: Array[Node3D] = []
 var end_screen: EndScreen
+## Rules §8и.3: the panel of a talk in the basement.
+var talk_panel: TalkPanel
+## Rules §8л.5 (task 17): the screen of permanent purchases of the one of the three
+## the hero talks to - over the talk's panel, the game paused under it.
+var perk_shop: PerkShopScreen
+## Rules §8л.12: a task of the teacher's done - its banner for 2 s.
+var task_banner: TaskBanner
+## Rules §8л.13 («Перемена»): in a rest room the upgrades taken, one to swap.
+var swap_screen: UpgradeSwapScreen
+## Rules §8м.3 («Перестановка», task 18): the drum's circle, two chambers swapped.
+var reorder: ChamberReorderScreen
+## §8м.3: with «Перемена» and «Перестановка» both open, which of the two.
+var rest_choice: RestChoiceScreen
+## The rest room's hint while «Перемена» or «Перестановка» is open
+## (director.swap_open(), director.reorder_open()).
+var _rest_hint: Label
+## A screen of the purchases or of the rest is up: what lies under it - the HUD
+## (the room's line «Убежище», the shot's caption «КАМОРА ВСКРЫТА»), the talk's
+## panel, the task's banner - is not seen through it (the lead, task 18).
+var _covered: bool = false
+## The last device touched was a gamepad: the hint names its button.
+var _gamepad: bool = false
 
 var _director: RunDirector
 ## Rooms of this run entered so far: the controls are shown in the first
@@ -87,11 +141,16 @@ var _rooms_entered: int = 0
 var _grab: Grab
 ## Process frame the end screen opened on.
 var _end_opened_frame: int = 0
+## The run's ends asked and the one whose screen opened (a newer end or a new
+## room drops a screen still waiting).
+var _end_ticket: int = 0
+var _end_shown_ticket: int = 0
 
 
 func _ready() -> void:
 	layer = 50
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	Tuning.f(DEATH_DELAY_KEY, DEATH_DELAY)
 	Tuning.value_changed.connect(_on_tuning_changed)
 	var cursed := CursedFlash.new()
 	cursed.name = "CursedFlash"
@@ -103,13 +162,61 @@ func _ready() -> void:
 	install_screen = InstallScreen.new()
 	install_screen.name = "InstallScreen"
 	add_child(install_screen)
+	module_choice = ModuleChoiceScreen.new()
+	add_child(module_choice)
+	before_climb = BeforeClimbScreen.new()
+	add_child(before_climb)
+	cards = CardChoiceScreen.new()
+	cards.name = "CardChoiceScreen"
+	add_child(cards)
+	cards.chosen.connect(_on_card_chosen)
+	cards.extra_chosen.connect(_on_card_extra)
+	chambers = ChamberChoiceScreen.new()
+	chambers.name = "ChamberChoiceScreen"
+	add_child(chambers)
+	chambers.chosen.connect(_on_chamber_chosen)
+	chambers.back.connect(_on_chamber_back)
 	end_screen = EndScreen.new()
 	end_screen.name = "EndScreen"
 	add_child(end_screen)
+	# Rules §8и.3 (task 15): the panel of a talk in the basement.
+	talk_panel = TalkPanel.new()
+	talk_panel.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(talk_panel)
+	# Rules §8л.5 (task 17): over the talk's panel.
+	perk_shop = PerkShopScreen.new()
+	perk_shop.name = "PerkShopScreen"
+	add_child(perk_shop)
+	perk_shop.buy_asked.connect(_on_perk_buy_asked)
+	perk_shop.reset_confirmed.connect(_on_perk_reset)
+	Events.meta_changed.connect(_on_meta_changed)
+	task_banner = TaskBanner.new()
+	add_child(task_banner)
+	Events.teacher_task_done.connect(_on_teacher_task_done)
+	# Rules §8л.13, §8м.3: «Перемена» and «Перестановка» - the hint at the
+	# bottom, their screens over the room.
+	_rest_hint = UiStyle.chip(Strings.hint(SWAP_HINT, false), Palette.ALLY, UiStyle.FONT_BODY)
+	_rest_hint.name = "RestHint"
+	_rest_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_rest_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_rest_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_rest_hint.offset_bottom = -REST_HINT_BOTTOM
+	_rest_hint.visible = false
+	add_child(_rest_hint)
+	swap_screen = UpgradeSwapScreen.new()
+	add_child(swap_screen)
+	swap_screen.chosen.connect(_on_swap_chosen)
+	reorder = ChamberReorderScreen.new()
+	add_child(reorder)
+	reorder.closed.connect(_on_reorder_closed)
+	rest_choice = RestChoiceScreen.new()
+	add_child(rest_choice)
+	rest_choice.chosen.connect(_on_rest_chosen)
 
 	Events.wave_started.connect(_on_wave_started)
 	Events.casing_changed.connect(_on_casing_changed)
 	Events.module_resolved.connect(_on_module_resolved)
+	Events.module_picked.connect(_on_module_picked)
 	add_to_group(GROUP)
 	if not pending_session_caption.is_empty():
 		hud.shot_caption.show_caption(pending_session_caption, &"info", SESSION_CAPTION_SEC)
@@ -122,6 +229,15 @@ func bind(director: RunDirector) -> void:
 	director.room_started.connect(_on_room_started)
 	director.run_ended.connect(_on_run_ended)
 	install_screen.bind(director)
+	module_choice.bind(director)
+	before_climb.bind(director)
+	director.upgrade_offered.connect(_on_upgrade_offered)
+	director.augment_offered.connect(_on_augment_offered)
+	director.chamber_offered.connect(_on_chamber_offered)
+	director.state_changed.connect(_on_director_state_changed)
+	director.talk_changed.connect(_on_talk_changed)
+	director.ally_screen_asked.connect(open_ally_screen)
+	director.doors_opened.connect(_on_doors_opened)
 	var player := get_tree().get_first_node_in_group(&"player")
 	if player != null:
 		bind_player(player)
@@ -129,8 +245,10 @@ func bind(director: RunDirector) -> void:
 
 ## The drum widget and the psychosis scale show this controller.
 func bind_drum(controller: DrumController) -> void:
+	_drum_controller = controller
 	hud.bind_drum(controller)
 	install_screen.bind_drum(controller)
+	module_choice.bind_drum(controller)
 
 
 ## Shows this actor's health and dash charges. bind() finds the player by its group;
@@ -141,6 +259,8 @@ func bind_player(player: Node) -> void:
 		health.changed.connect(_on_health_changed)
 		# Signals do not replay: set the current value once.
 		_on_health_changed(health.hp, health.max_hp)
+		# §8м.2: the armour as it stands (Events.armor_changed tells the rest).
+		hud.set_armor(health.armor, health.max_armor)
 	if player.has_signal(&"dash_charges_changed"):
 		player.connect(&"dash_charges_changed", _on_dash_charges_changed)
 		_on_dash_charges_changed(
@@ -150,8 +270,19 @@ func bind_player(player: Node) -> void:
 
 
 func _process(_delta: float) -> void:
+	var choosing := cards.is_open() or chambers.is_open()
+	if choosing != _choosing:
+		_mute_world(choosing)
+	_refresh_rest_hint()
+	if _rest_hint.visible and Input.is_action_just_pressed(&"interact"):
+		# Rules §8л.13, §8м.3: E in a rest room - «Перемена»'s list, the drum's
+		# circle, or which of the two. Read as the pickups and the talk read it
+		# (the action, not an event: a held key, the bot's press).
+		open_rest()
+	_refresh_cover()
 	if is_instance_valid(_grab):
-		var shown := Tuning.f(&"grab/cooldown", Grab.TUNING[&"grab/cooldown"]) > 0.0
+		# No grab (rules §8в.1, `grab/enabled` 0): no row of its readiness.
+		var shown := Tuning.f(&"grab/cooldown", Grab.TUNING[&"grab/cooldown"]) > 0.0 and _grab.is_on()
 		hud.set_grab_readiness(_grab.readiness(), shown)
 
 
@@ -272,6 +403,10 @@ func _input(event: InputEvent) -> void:
 	var device := GameHud.device_of(event)
 	if device != GameHud.DEVICE_NONE:
 		hud.set_gamepad(device == GameHud.DEVICE_GAMEPAD)
+		_gamepad = device == GameHud.DEVICE_GAMEPAD
+		if talk_panel.is_shown() and _director != null:
+			# The key in the purchase's line: the device's.
+			_on_talk_changed.call_deferred(_director.talking_ally())
 
 
 ## The host's session keys work at any time; the end screen takes the restart
@@ -313,6 +448,7 @@ func _on_casing_changed(charges: int) -> void:
 
 func _on_module_resolved(_module_id: StringName, _action: StringName, _chamber: int) -> void:
 	_refresh_install_mark()
+	_refresh_carried()
 
 
 ## The mark on the drum widget: the install of this level is spent.
@@ -325,15 +461,329 @@ func _on_dash_charges_changed(current: int, maximum: int) -> void:
 
 
 func _on_room_started(info: Dictionary) -> void:
+	# A new room: an end screen still waiting to open does not.
+	_end_ticket += 1
 	end_screen.close()
 	_refresh_install_mark()
 	hud.set_room(info.get("level", 1), info.get("room", 1), info.get("rooms", 1), not info.get("fight", true))
+	if info.has("type"):
+		# Task 6 (rules §8а.16): the type of this room and of the next.
+		var next: StringName = info.get("next_type", &"")
+		hud.set_tier_types(TierPlan.title_of(info["type"]), TierPlan.title_of(next))
+	_refresh_carried()
 	_rooms_entered += 1
 	hud.set_controls_hint_visible(_rooms_entered <= HINT_ROOMS)
 
 
+func _on_module_picked(_module_id: StringName) -> void:
+	_refresh_carried()
+
+
+## Rules §8а.18 (the author's review): no corner «В РУКАХ» - a module is put in
+## at once, never carried; the corner stays empty.
+func _refresh_carried() -> void:
+	hud.set_carried([] as Array[StringName])
+
+
 func _on_wave_started(index: int, total: int) -> void:
 	hud.set_wave(index, total)
+
+
+## Rules §8б.13: the choice of an upgrade - its cards; §8л («Переброс», task 17):
+## «Перебросить (N)» under them while the run has a reroll left - three new
+## cards, the same choice (upgrade_offered again).
+func _on_upgrade_offered(ids: Array[StringName]) -> void:
+	var shown: Array[Dictionary] = []
+	for id in ids:
+		shown.append(Upgrades.card(id))
+	var rerolls := _director.rerolls_left() if _director != null else 0
+	cards.open(Strings.of(UPGRADE_TITLE), shown, Strings.of(REROLL_TEXT) % rerolls if rerolls > 0 else "")
+
+
+## A card chosen: the upgrade, when the director's choice is about it; an
+## augmentation goes on to its chamber on the circle (§8б.21).
+func _on_card_chosen(_index: int, id: StringName) -> void:
+	if _director == null:
+		return
+	if _director.offered_upgrades().has(id):
+		_director.take_upgrade(id)
+	elif _director.offered_augments().has(id):
+		_open_chambers(id, true)
+
+
+## Rules §8б.7-8: the container opened - the cards of three augmentations, «В ЛОМ» under them.
+func _on_augment_offered(ids: Array[StringName]) -> void:
+	var shown: Array[Dictionary] = []
+	for id in ids:
+		var def := ModuleDb.get_def(id)
+		shown.append({
+			"id": id, "kind": CardFrame.PASSIVE if def != null and def.passive else CardFrame.ACTIVE,
+			"title": def.title if def != null else String(id), "line": ModuleDb.augment_line(id),
+		})
+	cards.open(Strings.of(AUGMENT_TITLE), shown, Strings.of(AUGMENT_SCRAP_TEXT) % roundi(TierRewards.tuned(&"reward/module_scrap")))
+
+
+## «В ЛОМ» under the augmentations' cards; «Перебросить (N)» under the upgrades'.
+func _on_card_extra() -> void:
+	if _director == null:
+		return
+	if not _director.offered_augments().is_empty():
+		_director.scrap_augments()
+	elif not _director.offered_upgrades().is_empty() and not _director.reroll_upgrades():
+		# No reroll after all: the same cards again, the choice is still to be made.
+		_on_upgrade_offered(_director.offered_upgrades())
+
+
+## Rules §8б.17: the module bought before the climb - its chamber, no way back.
+func _on_chamber_offered(module_id: StringName) -> void:
+	_open_chambers(module_id, false)
+
+
+func _open_chambers(id: StringName, can_back: bool) -> void:
+	if _drum_controller == null:
+		return
+	var allowed: Array[int] = []
+	for chamber in _drum_controller.drum.chamber_count():
+		if _drum_controller.can_install(chamber, id):
+			allowed.append(chamber)
+	chambers.open(id, _drum_controller.drum, allowed, can_back, roundi(TierRewards.tuned(&"reward/module_scrap")))
+
+
+func _on_chamber_chosen(chamber: int) -> void:
+	if _director == null:
+		return
+	var id := chambers.augment()
+	if _director.offered_augments().has(id):
+		_director.take_augment(id, chamber)
+	elif _director.state == RunDirector.State.INSTALL:
+		_director.install_carried(id, chamber)
+
+
+## Esc on the circle: back to the same three cards.
+func _on_chamber_back() -> void:
+	if _director != null and not _director.offered_augments().is_empty():
+		_on_augment_offered(_director.offered_augments())
+
+
+## The lead (task 8): while the cards or the circle are up, nothing of the world
+## reads as a part of them - the words standing in the air (a pickup's title, a
+## door's sign, a name) and the caption frozen by the pause are hidden; shown
+## again as the screen closes.
+func _mute_world(on: bool) -> void:
+	_choosing = on
+	hud.shot_caption.visible = not on
+	if on:
+		for node in get_tree().root.find_children("*", "Label3D", true, false):
+			var label := node as Label3D
+			if label.visible:
+				label.visible = false
+				_muted.append(label)
+		return
+	for label in _muted:
+		if is_instance_valid(label):
+			label.visible = true
+	_muted.clear()
+
+
+## True while the world's words are hidden for a choice.
+func is_world_muted() -> bool:
+	return _choosing
+
+
+## Rules §8и.3-5: a talk in the basement - the ally's name, its line, its
+## purchase; null closes the panel (and the ally's screen with it). §8к.8: in a
+## talk to the engineer or the doctor (the two who sell) the drum and the
+## psychosis show - only for the one-run buys (`meta/perks` 0): §8л (9730ca5)
+## drops it, nothing of the drum is bought in a talk.
+func _on_talk_changed(ally: BasementAlly) -> void:
+	if ally == null or not is_instance_valid(ally):
+		talk_panel.close()
+		hud.set_shelter_drum(false)
+		perk_shop.close()
+		return
+	hud.set_shelter_drum(ally.sells() and not ally.offers_screen())
+	# Rules §8н.14 (task 19): the dialogue window shows the talk's lines, then the purchase.
+	talk_panel.open_talk(_director.basement_talk(), ally, _director.talk_offer(ally), ally.is_offer_open())
+
+
+## Rules §8л.5: E in a talk - the screen of `who`'s permanent purchases.
+func open_ally_screen(who: StringName) -> void:
+	perk_shop.open(ally_page(who))
+
+
+## What `who`'s screen shows (PerkShopScreen.open): his rows, the scrap; the
+## engineer's reset (§8л.6: MetaPerks.spent(), all but the notebook); the
+## teacher's tasks and the pages of lore open (§8л.12).
+static func ally_page(who: StringName) -> Dictionary:
+	var page := {
+		"who": who, "title": BasementAlly.title_of(who), "scrap": MetaPerks.scrap(),
+		"rows": MetaPerks.rows(who),
+	}
+	if who == BasementAlly.ENGINEER:
+		page["reset"] = MetaPerks.spent()
+	if who == BasementAlly.TEACHER:
+		page["tasks"] = TeacherTasks.tasks()
+		var pages: Array[Dictionary] = []
+		for lore: Dictionary in TeacherTasks.lore():
+			if lore.get("open", false):
+				pages.append(lore)
+		page["pages"] = pages
+	return page
+
+
+func _on_perk_buy_asked(id: StringName) -> void:
+	MetaPerks.buy(id)
+	_on_meta_changed()
+
+
+func _on_perk_reset() -> void:
+	MetaPerks.reset()
+	_on_meta_changed()
+
+
+## A purchase, the reset or F1's actions: the screen shows them at once.
+func _on_meta_changed() -> void:
+	if perk_shop.is_open():
+		perk_shop.refresh(ally_page(perk_shop.who()))
+
+
+## Rules §8л.13 («Перемена»), §8м.3 («Перестановка»): the hint while the
+## director offers either and no screen or pause is over the room.
+func _refresh_rest_hint() -> void:
+	var swap := _director != null and _director.swap_open()
+	var shuffle := _director != null and _director.reorder_open()
+	var shown := (swap or shuffle) and not swap_screen.is_open() and not reorder.is_open() \
+		and not rest_choice.is_open() and not cards.is_open() and not chambers.is_open() \
+		and not end_screen.is_open() and not PauseOverlay.is_menu_open(get_tree())
+	if shown:
+		if swap and shuffle:
+			_rest_hint.text = Strings.hint(REST_BOTH_HINT, _gamepad)
+		elif swap:
+			_rest_hint.text = Strings.hint(SWAP_HINT, _gamepad)
+		else:
+			_rest_hint.text = Strings.hint(REORDER_HINT, _gamepad)
+	_rest_hint.visible = shown
+
+
+## While the screen of one of the three (§8л.5) or one of the rest's (§8л.13,
+## §8м.3) is up, the HUD, the talk's panel and the task's banner under it are
+## not seen: their alpha 0, their state as it is (a talk still on, a caption
+## still timed - the game stands still under the screen anyway).
+func _refresh_cover() -> void:
+	var covered := perk_shop.is_open() or swap_screen.is_open() or rest_choice.is_open() or reorder.is_open()
+	if covered == _covered:
+		return
+	_covered = covered
+	for node: CanvasItem in [hud, talk_panel, task_banner]:
+		node.modulate.a = 0.0 if covered else 1.0
+
+
+## True while a screen of the purchases or of the rest hides what is under it.
+func is_covered() -> bool:
+	return _covered
+
+
+## The rest room's hint as shown ("" when it is not).
+func rest_hint_text() -> String:
+	return _rest_hint.text if _rest_hint.visible else ""
+
+
+## E in a rest room (§8л.13, §8м.3): «Перемена»'s list, the drum's circle, or
+## with both the choice of the two. False when neither is open.
+func open_rest() -> bool:
+	if _director == null:
+		return false
+	var swap := _director.swap_open()
+	var shuffle := _director.reorder_open()
+	if swap and shuffle:
+		rest_choice.open()
+		return true
+	if swap:
+		return open_swap()
+	if shuffle:
+		return open_reorder()
+	return false
+
+
+## Rules §8м.3: the drum's circle, two chambers swapped by the director.
+func open_reorder() -> bool:
+	if _director == null or not _director.reorder_open() or not is_instance_valid(_drum_controller):
+		return false
+	reorder.open(_drum_controller.drum, _director.reorder_chambers)
+	return true
+
+
+func _on_reorder_closed() -> void:
+	# §8м.3: the hammer off an empty chamber onto the next loaded one, free.
+	if _director != null:
+		_director.reorder_done()
+
+
+func _on_rest_chosen(id: StringName) -> void:
+	if id == RestChoiceScreen.SWAP:
+		open_swap()
+	elif id == RestChoiceScreen.REORDER:
+		open_reorder()
+
+
+## Rules §8л.13: the list of the upgrades the run has taken, one to swap.
+func open_swap() -> bool:
+	if _director == null or not _director.swap_open():
+		return false
+	# The upgrades taken but «Перемена» itself (director.swap_choices), each with its count.
+	var taken: Dictionary = _director.taken_upgrades()
+	var shown: Array[Dictionary] = []
+	for id: StringName in _director.swap_choices():
+		var card := Upgrades.card(id).duplicate()
+		card["count"] = int(taken.get(id, 1))
+		shown.append(card)
+	if shown.is_empty():
+		return false
+	swap_screen.open(shown)
+	return true
+
+
+## The one chosen goes; the director offers three of its kind (upgrade_offered).
+func _on_swap_chosen(id: StringName) -> void:
+	if _director != null:
+		_director.swap_upgrade(id)
+
+
+## Rules §8л («Разведка путей»): under each way of a fork its rooms in order;
+## nothing without the purchase (scouted_rooms empty).
+func _on_doors_opened(_kinds: Array) -> void:
+	if _director == null:
+		return
+	for node in get_tree().get_nodes_in_group(Door.GROUP):
+		var door := node as Door
+		if door != null and door.is_path() and not door.is_queued_for_deletion():
+			door.set_scout(_director.scouted_rooms(door.kind))
+
+
+## Rules §8л.12: «ЗАДАНИЕ УЧИТЕЛЯ: «…» — выполнено» for 2 s, at once.
+func _on_teacher_task_done(_id: StringName, text: String) -> void:
+	task_banner.show_done(text)
+
+
+## The choice answered past the screen (the gate's bot, a restart): it closes too.
+## Rules §8н.7: the hall's name on the room's line (the strings' HUD_HALL).
+const HALL_KEY := &"HUD_HALL"
+
+
+func _on_director_state_changed(state: RunDirector.State) -> void:
+	if state == RunDirector.State.BASEMENT:
+		# Rules §8з: the run begins in the basement - its name on the room's line.
+		hud.set_basement()
+	elif state == RunDirector.State.HALL:
+		# Rules §8н.7 (task 19): the hall as the shelter, its own name.
+		hud.set_place(tr(HALL_KEY))
+	# Rules §8к.8: in the shelter (its install screen too) none of the game's
+	# interface; out of it, in room 1, all as it was. §8н.7: the hall as it.
+	hud.set_shelter(_director != null and (_director.in_basement() or state == RunDirector.State.HALL))
+	if cards.is_open() and state != RunDirector.State.CHOOSE:
+		cards.close()
+	if chambers.is_open() and state != RunDirector.State.CHOOSE and state != RunDirector.State.INSTALL:
+		chambers.close()
 
 
 ## True while the hint belongs on the screen: the first HINT_ROOMS rooms of the run.
@@ -345,5 +795,25 @@ func _on_run_ended(summary: Dictionary) -> void:
 	# The next run starts counting its rooms again.
 	_rooms_entered = 0
 	hud.set_controls_hint_visible(false)
+	# Rules §8н.8 (task 19): run/end_screen 0 - no end screen; the story's noise
+	# and the summary over the shelter instead (StoryDirector).
+	if StoryDirector.story_ending():
+		return
+	# Rules §8г.22 (task 12): a death's screen waits DEATH_DELAY_KEY - it covered
+	# the hero's death; the input acts on the screen only, so not meanwhile.
+	_end_ticket += 1
+	var delay := 0.0 if summary.get("victory", false) else Tuning.f(DEATH_DELAY_KEY, DEATH_DELAY)
+	if delay > 0.0:
+		var ticket := _end_ticket
+		await get_tree().create_timer(delay, true, false, true).timeout
+		if ticket != _end_ticket or not is_inside_tree():
+			return
 	end_screen.show_summary(summary)
+	_end_shown_ticket = _end_ticket
+	# The gamepad's guard counts from the screen's opening, as before.
 	_end_opened_frame = Engine.get_process_frames()
+
+
+## True from a death to its end screen opening (DEATH_DELAY_KEY).
+func is_end_pending() -> bool:
+	return _end_ticket > _end_shown_ticket and not end_screen.is_open()

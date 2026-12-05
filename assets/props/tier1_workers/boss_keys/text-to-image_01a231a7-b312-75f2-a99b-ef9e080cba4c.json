@@ -1,0 +1,16 @@
+{
+  "id": "01a231a7-b312-75f2-a99b-ef9e080cba4c",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A huge heavy iron ring of many big old keys of all shapes, with a dented tin whistle on a short chain, a concierge's key ring big enough to swing as a weapon, rusty and worn. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no readable text. Muted desaturated grey and brown colors, nothing red, nothing teal. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796129403993,
+  "started_at": 1796129404002,
+  "finished_at": 1796129433613,
+  "expires_at": 1796388633613,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a231a7-b312-75f2-a99b-ef9e080cba4c_0.png?Expires=1796388633&Signature=T~VDjs55Tc3cRi2dT~CUvYSjjwMQdwttY~Z2KprQnO-78odBlUCErztOB3DKH4izTumK64EPItAmpbFo-bcJID6cQVzBom25c1RTdz2UNUL2aiDUi88EeZUVn815oxOfeZwMsdP4l8LjWatSfspCcW2t6Fwl91CQl4FQIGbf0x8KX0-EO6078qg5WmG30llNf8MO6t9GeJEIi4oZJuqnEXRfV3IDTjSgqDQCDDyOWmkH5Ag3Na1FGR96HLxFZVXXfFM2Se06KY45dN4ifp7q52Zwy6~iMvf-8Bt6~r0vAc8noLQM5f6SBXhAs7hFFiioCJRCai21l0A9AncjzCgzKg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,43 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="EdgeDebris" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.0, 0.0)
+break_class = &"bearing"
+spill = "debris"
+spill_size = 1.8
+
+[node name="Rubble" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.0)
+rotation_degrees = Vector3(0.0, 20.0, 0.0)
+prop = "rubble_pile"
+size = Vector3(1.0, 0.35, 0.8)
+yaw_jitter = 40.0
+
+[node name="Crate" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.9, 0.0, 0.3)
+prop = "crate_scrap_broken"
+size = Vector3(0.6, 0.35, 0.5)
+chance = 0.7
+yaw_jitter = 40.0
+
+[node name="Papers" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.7, 0.0, 0.5)
+prop = ""
+size = Vector3(0.4, 0.01, 0.3)
+yaw_jitter = 80.0
+color = Color(0.62, 0.6, 0.55, 1)
+
+[node name="Bits" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.4, 0.0, 0.8)
+prop = ""
+size = Vector3(0.3, 0.05, 0.12)
+yaw_jitter = 80.0
+color = Color(0.34, 0.28, 0.22, 1)

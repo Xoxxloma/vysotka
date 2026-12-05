@@ -11,13 +11,14 @@ config_version=5
 [application]
 
 config/name="Высотка"
-run/main_scene="res://main.tscn"
+run/main_scene="res://boot.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]
 
 Events="*res://autoload/events.gd"
 Tuning="*res://autoload/tuning.gd"
+Settings="*res://autoload/settings.gd"
 
 [display]
 
@@ -176,6 +177,11 @@ range_toggle={
 "events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":4194337,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
 ]
 }
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://text/strings.ru.translation")
+locale/fallback="ru"
 
 [layer_names]
 

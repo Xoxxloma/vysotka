@@ -1,0 +1,16 @@
+{
+  "id": "01a23142-6fc8-7678-9729-951c2333e03b",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A translucent hologram of the head and shoulders of an anonymous middle-aged woman announcer facing forward, made of fine horizontal scanlines and glitch noise, cold pale white light with a slight grey-blue tint, not cyan, not teal, glowing on a pure black background, centered, no text, no frame. Ink-like graphic noir style.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796122767558,
+  "started_at": 1796122767567,
+  "finished_at": 1796122794978,
+  "expires_at": 1796381994978,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23142-6fc8-7678-9729-951c2333e03b_0.png?Expires=1796381994&Signature=Cl00pYwqPZG6HM78MlcmAYHtZTQkOn78g7dCinRQtr8rMuCeWWirZYRWRvKJlhiGZnnJK~SljBKsqGuC6pypCua7YFiUXFb6Gwo~OmKkPm4nsg4ldGL80U56fivj5jbJZM8lniJtjWvs2tOb2ieTprk5nkeBRwu-wu4sHlI617iZFcWxHmvzZlBkihQGx1p8VkzMCyE7pxM0yq0IQXxcN99Z3UsnhDnnUvD27VTxUST~xSu3ggqEtUzipYbm~BiWurRFgMP~PV8jfLpbodj8hD8DytMkCKz8sq1mvJrei3CWCCGVetTlHCPfyCN7-4BLnv0Grdstnm2j3x~5yAdmNg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

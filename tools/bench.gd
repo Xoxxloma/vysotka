@@ -1,0 +1,318 @@
+# The frame bench (rules §8н.6, §8н.15б «Стенд кадров», task 19): one situation of
+# the game, in a window (never headless, never --fixed-fps), played by the gate's
+# bot for `seconds` of wall clock; every frame's time by the clock
+# (Time.get_ticks_usec), written as one JSON line.
+#
+#   godot --path game --script <abs>/tools/bench.gd -- situation=horde_psy75 seed=7 seconds=60 out=<abs file.jsonl> [label=run1]
+#
+# Situations: fight (a fight room), horde (the horde), horde_psy75 (the horde at
+# psychosis 75: phantoms, the screen's glitches - its seed one whose room has the
+# ad hologram and breakable assemblies), boss (her arena), shelter (the basement
+# with the three, the hero walking round). The window full screen at the
+# monitor's own size (the first start's, §8н.15б), vsync off, no frame cap.
+#
+# Besides the frames: the engine's monitors as means and peaks - process and
+# physics time, the GPU's and the CPU's render time of the main viewport, draw
+# calls, objects and primitives in a frame, nodes, enemies - what eats a frame.
+#
+# This file names no project class (a --script runner compiles before the
+# autoloads exist): the game's scripts are loaded at run time.
+extends SceneTree
+
+const SITUATIONS := ["fight", "horde", "horde_psy75", "boss", "shelter"]
+## The first wall seconds after the fight begins are not counted (the room's
+## first frames build things once).
+const WARMUP_SEC := 2.0
+const PSYCHOSIS := 75.0
+## The bench's own files (its user:// is APPDATA's, set by bench.ps1).
+const SETTINGS_FILE := "user://bench_settings.cfg"
+const META_FILE := "user://bench_meta.cfg"
+
+var _situation := "horde"
+var _seed := 7
+var _seconds := 60.0
+var _out := ""
+var _label := ""
+var _frames: PackedFloat32Array = PackedFloat32Array()
+var _monitors := {}
+var _last_usec := 0
+var _measuring := false
+## The fight's frames counted so far (s): the fight situations count only FIGHT.
+var _measured_sec := 0.0
+## Rules (the lead): the hitches - a frame over HITCH_MS - each with when it came
+## (s since the fight began), how long, the state, the nodes it added and the
+## game's events in it.
+const HITCH_MS := 50.0
+var _hitches: Array = []
+var _events_now: PackedStringArray = PackedStringArray()
+var _state_now := ""
+var _nodes_before := 0
+var _started_usec := 0
+var _clock_usec := 0
+var _scene_usec := 0
+## The enemies seen so far (instance ids): a hitch names the new ones' kinds.
+var _enemies_seen := {}
+
+
+func _initialize() -> void:
+	for argument in OS.get_cmdline_user_args():
+		var parts := argument.split("=", true, 1)
+		if parts.size() != 2:
+			continue
+		match parts[0]:
+			"situation":
+				_situation = parts[1]
+			"seed":
+				_seed = int(parts[1])
+			"seconds":
+				_seconds = float(parts[1])
+			"out":
+				_out = parts[1]
+			"label":
+				_label = parts[1]
+	if not SITUATIONS.has(_situation):
+		printerr("BENCH FAILED: no situation %s (%s)" % [_situation, SITUATIONS])
+		quit(2)
+		return
+	# A watchdog: the run never outlives its minutes.
+	create_timer(_seconds + 240.0, true, false, true).timeout.connect(func() -> void:
+		printerr("BENCH FAILED: watchdog")
+		quit(3))
+	await process_frame
+	var settings := root.get_node("Settings")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS_FILE))
+	settings.set(&"path", SETTINGS_FILE)
+	settings.call(&"reload")
+	settings.call(&"set_flash_seen", true)
+	settings.call(&"set_vsync", false)
+	settings.call(&"set_fps_cap", 0)
+	settings.call(&"set_window_mode", 1)
+	settings.call(&"apply_screen")
+	var meta_store := load("res://run/meta_store.gd") as GDScript
+	meta_store.set(&"path", META_FILE)
+	meta_store.call(&"new_game")
+	var tuning := root.get_node("Tuning")
+	for key: StringName in _knobs():
+		tuning.call(&"set_value", key, _knobs()[key])
+	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
+	var events := root.get_node("Events")
+	for info: Dictionary in events.get_signal_list():
+		var signal_name: String = info["name"]
+		if signal_name == "psychosis_changed" or signal_name == "armor_changed":
+			continue
+		events.connect(signal_name, _on_event.bind(signal_name))
+	(load("res://main.gd") as GDScript).set(&"pending_seed", _seed)
+	var scene: Node = (load("res://main.tscn") as PackedScene).instantiate()
+	scene.child_entered_tree.connect(func(node: Node) -> void:
+		if node.name == "RunLog":
+			node.set(&"directory", ""))
+	root.add_child(scene)
+	current_scene = scene
+	await _play(scene)
+	_write()
+	quit(0)
+
+
+## The knobs of the situation (set before the run, as F1 would).
+func _knobs() -> Dictionary:
+	var knobs := {&"run/end_screen": 1.0, &"story/intro": 0.0}
+	match _situation:
+		"fight":
+			knobs.merge({&"run/basement": 0.0, &"tier/skirmishes": 0.0, &"tier/fights": 1.0, &"tier/hordes": 0.0, &"tier/elites": 0.0})
+		"horde", "horde_psy75":
+			knobs.merge({&"run/basement": 0.0, &"tier/skirmishes": 0.0, &"tier/fights": 0.0, &"tier/hordes": 1.0, &"tier/elites": 0.0})
+		"boss":
+			knobs.merge({&"run/basement": 0.0, &"run/start_at_boss": 1.0})
+		"shelter":
+			knobs.merge({&"run/basement": 1.0})
+	return knobs
+
+
+func _play(scene: Node) -> void:
+	var director: Node = scene.get(&"director")
+	var player: Node3D = scene.get(&"player")
+	var waves: Node = scene.get(&"waves")
+	var arena: Node = scene.get(&"arena")
+	var drum: Node = scene.get(&"drum")
+	var health: Node = player.get_node(^"Health")
+	var bot: Object = (load("res://tests/soak/soak_bot.gd") as GDScript).new()
+	bot.set(&"_tree", self)
+	var states: Dictionary = (director.get_script() as Script).get_script_constant_map()["State"]
+	var fighting := _situation != "shelter"
+	var started := -1
+	var frame := 0
+	var walk := 0.0
+	while true:
+		await physics_frame
+		frame += 1
+		health.call(&"heal", 1000.0)
+		if _situation == "horde_psy75" and drum.call(&"psychosis_total") != PSYCHOSIS:
+			drum.call(&"set_psychosis_total", PSYCHOSIS)
+		var state := String(states.find_key(director.get(&"state")))
+		if fighting and state == "FIGHT":
+			if started < 0:
+				started = Time.get_ticks_msec()
+			bot.call(&"_fight", frame, 1.0 / 60.0, player, waves, arena, drum, false)
+		elif fighting and state == "INSTALL":
+			bot.call(&"_release_all")
+			bot.call(&"_answer_install", director, drum)
+		elif fighting and state == "CHOOSE":
+			bot.call(&"_release_all")
+			var offered: Array = director.call(&"offered_upgrades")
+			if not offered.is_empty():
+				director.call(&"take_upgrade", offered[0])
+			var augments: Array = director.call(&"offered_augments")
+			if not augments.is_empty():
+				director.call(&"scrap_augments")
+		elif not fighting:
+			if started < 0:
+				started = Time.get_ticks_msec()
+			# Round and round the basement's middle: a walk, the camera following.
+			walk += 1.0 / 60.0
+			var dir := Vector2(cos(walk * 0.8), sin(walk * 0.8))
+			_press(&"move_right", dir.x > 0.3)
+			_press(&"move_left", dir.x < -0.3)
+			_press(&"move_down", dir.y > 0.3)
+			_press(&"move_up", dir.y < -0.3)
+		else:
+			bot.call(&"_release_all")
+		_state_now = state
+		if started >= 0:
+			var since := float(Time.get_ticks_msec() - started) / 1000.0
+			if since >= WARMUP_SEC and not _measuring and (state == "FIGHT" or not fighting):
+				_measuring = true
+				_last_usec = Time.get_ticks_usec()
+				_started_usec = Time.get_ticks_usec()
+				_nodes_before = int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+			if _measuring and fighting and state != "FIGHT":
+				# The fight over (cleared, won): what follows is no fight.
+				break
+			if _measured_sec >= _seconds:
+				break
+		if frame > 60 * 60 * 6:
+			printerr("BENCH: the situation never began (state %s)" % state)
+			break
+	_measuring = false
+	_monitors["fight_sec"] = snappedf(_measured_sec, 0.1)
+	bot.call(&"_release_all")
+	_monitors["fight_state_at_end"] = String(states.find_key(director.get(&"state")))
+	_monitors["layout"] = str((director.call(&"room_info") as Dictionary).get("layout", ""))
+	_monitors["holograms"] = get_nodes_in_group(&"hologram").size() + _count_class(scene, "Hologram")
+	_monitors["breakables"] = get_nodes_in_group(&"breakables").size() + get_nodes_in_group(&"breakable").size()
+
+
+func _press(action: StringName, on: bool) -> void:
+	if on and not Input.is_action_pressed(action):
+		Input.action_press(action)
+	elif not on and Input.is_action_pressed(action):
+		Input.action_release(action)
+
+
+func _count_class(node: Node, name: String) -> int:
+	var count := 0
+	for child in node.find_children("*", "", true, false):
+		var script := child.get_script() as Script
+		if script != null and script.get_global_name() == name:
+			count += 1
+	return count
+
+
+func _process(_delta: float) -> bool:
+	# The hitches' journal from the scene's first frame (the rooms' builds behind
+	# their fade too); the frames counted only while measuring.
+	var now := Time.get_ticks_usec()
+	if _clock_usec == 0:
+		_clock_usec = now
+		_scene_usec = now
+		return false
+	var ms := float(now - _clock_usec) / 1000.0
+	_clock_usec = now
+	var nodes := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var new_kinds := PackedStringArray()
+	for enemy in get_nodes_in_group(&"enemies"):
+		var id := enemy.get_instance_id()
+		if not _enemies_seen.has(id):
+			_enemies_seen[id] = true
+			var script := enemy.get_script() as Script
+			new_kinds.append("%s/%s" % [script.get_global_name() if script != null else enemy.get_class(), str(enemy.get(&"role"))])
+	if ms > HITCH_MS:
+		_hitches.append({
+			"t": snappedf(float(now - _scene_usec) / 1000000.0, 0.01), "ms": snappedf(ms, 0.1),
+			"state": _state_now, "counted": _measuring, "nodes_added": nodes - _nodes_before,
+			"enemies": get_nodes_in_group(&"enemies").size(), "events": ",".join(_events_now),
+			"new": ",".join(new_kinds),
+		})
+	_events_now = PackedStringArray()
+	_nodes_before = nodes
+	if not _measuring:
+		return false
+	ms = float(now - _last_usec) / 1000.0
+	_frames.append(ms)
+	_measured_sec += ms / 1000.0
+	_last_usec = now
+	_sample(&"process_ms", Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+	_sample(&"physics_ms", Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0)
+	var rid := root.get_viewport_rid()
+	_sample(&"gpu_ms", RenderingServer.viewport_get_measured_render_time_gpu(rid))
+	_sample(&"render_cpu_ms", RenderingServer.viewport_get_measured_render_time_cpu(rid))
+	_sample(&"draw_calls", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	_sample(&"objects", Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
+	_sample(&"primitives", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+	_sample(&"nodes", Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	_sample(&"enemies", get_nodes_in_group(&"enemies").size())
+	return false
+
+
+## An event of the game in the frame (the hitches' journal).
+func _on_event(...args: Array) -> void:
+	var event_name: String = args[args.size() - 1]
+	if not _events_now.has(event_name):
+		_events_now.append(event_name)
+
+
+## A monitor's sum, peak and count (means and peaks in the line).
+func _sample(key: StringName, value: float) -> void:
+	var entry: Array = _monitors.get(key, [0.0, 0.0, 0])
+	entry[0] += value
+	entry[1] = maxf(entry[1], value)
+	entry[2] += 1
+	_monitors[key] = entry
+
+
+func _write() -> void:
+	var sorted := _frames.duplicate()
+	sorted.sort()
+	var count := sorted.size()
+	var total := 0.0
+	for ms in sorted:
+		total += ms
+	var line := {
+		"situation": _situation, "seed": _seed, "label": _label, "seconds": _seconds,
+		"window": "%dx%d" % [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y],
+		"frames": count,
+	}
+	if count > 0:
+		var worst := maxi(count / 100, 1)
+		var worst_total := 0.0
+		for i in worst:
+			worst_total += sorted[count - 1 - i]
+		line["avg_fps"] = snappedf(1000.0 * count / total, 0.1)
+		line["low1_fps"] = snappedf(1000.0 * worst / worst_total, 0.1)
+		line["p50_ms"] = snappedf(sorted[count / 2], 0.01)
+		line["p99_ms"] = snappedf(sorted[mini(int(count * 0.99), count - 1)], 0.01)
+		line["max_ms"] = snappedf(sorted[count - 1], 0.01)
+	for key in _monitors:
+		var value: Variant = _monitors[key]
+		if value is Array:
+			line[String(key) + "_avg"] = snappedf(value[0] / maxf(value[2], 1.0), 0.01)
+			line[String(key) + "_max"] = snappedf(value[1], 0.01)
+		else:
+			line[String(key)] = value
+	line["hitches"] = _hitches
+	var text := JSON.stringify(line)
+	print("BENCH ", text)
+	if not _out.is_empty():
+		var file := FileAccess.open(_out, FileAccess.READ_WRITE if FileAccess.file_exists(_out) else FileAccess.WRITE)
+		if file != null:
+			file.seek_end()
+			file.store_line(text)

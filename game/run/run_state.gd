@@ -14,6 +14,31 @@ var scrap: int = 0
 var install_used: bool = false
 ## Rest rooms the player chose.
 var rests_taken: int = 0
+## Task 6 (rules §8а, `run/structure` 1): the tier, the path the player is on,
+## the places used (TierPlan.room_key -> true: none repeats in a run).
+var tier: TierPlan
+var path: StringName = &""
+var tier_used: Dictionary = {}
+## Rules §8ж.5-6 (task 14): the health «Нанорем» gave back this run.
+var nanorem_healed: float = 0.0
+## Rules §8м.5 (task 18): the health «Подпитка» gave back this run.
+var feed_healed: float = 0.0
+## Task 13 (§8д.4, R-68): the assemblies the run's rooms were set with so far.
+var assembly_picks: AssemblyPicks = AssemblyPicks.new()
+## The run's rewards that last (rules §8а.9): the fists' bonus and the cut of the
+## drum's recharge, as shares.
+var punch: float = 0.0
+var drum_cut: float = 0.0
+## The hero's health the run's rewards added.
+var max_hp: float = 0.0
+## Modules picked up and carried to the rest before the boss (rules §8а.11).
+var carried: Array[StringName] = []
+## Rules §8б (task 8): the upgrades taken (id -> times), the fighting rooms of
+## the tier cleared (an upgrade after every second), the augmentations of the
+## elites taken (their containers opened, «В ЛОМ» too: §8б.7).
+var upgrades: Dictionary[StringName, int] = {}
+var fighting_cleared: int = 0
+var augments_taken: int = 0
 
 
 static func start(p_seed: int) -> RunState:

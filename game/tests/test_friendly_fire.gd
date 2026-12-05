@@ -216,6 +216,9 @@ const SLAM_SOURCE := &"legacy_slam"
 
 func _slam_close() -> void:
 	Tuning.add_modifier(SLAM_SOURCE, &"brute/slam_close", Tuning.Op.SET, 1.0)
+	# The measures of these tests are the scene's brute's (task 14, §8ж.4 grows
+	# it with its zones: test_brute_size).
+	Tuning.add_modifier(SLAM_SOURCE, &"brute/scale", Tuning.Op.SET, 1.0)
 
 
 func cleanup() -> void:

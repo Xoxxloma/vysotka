@@ -1,0 +1,16 @@
+{
+  "id": "01a23841-6f6f-7788-be90-5ac5567fecec",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character, pose, face, outfit, colors, lighting and dark background unchanged. Add heavy removable armor on top of his clothes: four thick cold grey steel plates, clearly separate bolted pieces with big rivets and worn leather straps and buckles: one large slab over the chest and belly, one heavy rounded pauldron on each shoulder, and one bracer plate strapped over the bandaged left forearm. The right arm with the piston mechanism stays as it is, no plate on it. The plates are thicker and brighter than the existing thin plates, scratched and dented raw steel, no paint, no red color on the plates, no symbols, no text. The plates stand off the body a little so they read as separate pieces that can fall off.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796240143831,
+  "started_at": 1796240143850,
+  "finished_at": 1796240184696,
+  "expires_at": 1796499384696,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23841-6f6f-7788-be90-5ac5567fecec_0.png?Expires=1796499384&Signature=mVzqN4bJKTL-ETaTbI1BIWWTxr4ppu9-4fEyylO0rtDBqRgWfvg25xkK8xMm3yFKNSD3MV0uYMd-N9cxygKqAVmmffmJrHu4lVBMHqcTV4MThqRqTAxW01NlKe05YFxGmnV0X8OVzh4KYHrqqYJMaljAOYCGq5TDOmvzmGwbOLmBpNURsfY~KSOITx0XtB76X3hkczRlENmuCBbFHzihFikTQ1yV1AdKcb~PnGQ9XJrs7mKi7ZISVAsSCpUWpiAXaPnsYCe0koaRw3hfAmQkUZcEFuyynSff4mROTllTjnLLeXOuE~GbGQ91YN1LjUgGb6Tax5ltuJZj06OUzH261Q__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

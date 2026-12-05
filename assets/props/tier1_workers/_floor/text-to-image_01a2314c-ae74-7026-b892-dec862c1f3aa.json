@@ -1,0 +1,16 @@
+{
+  "id": "01a2314c-ae74-7026-b892-dec862c1f3aa",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A few dropped cardboard office folders with paper sheets spilled out around them lying flat, seen straight from directly above, isolated on a plain flat uniform mid-grey background with no floor, flat top-down view, no perspective, no shadows, even lighting, muted grey and yellowed paper colors, no readable text or letters, only grey blocks and lines where print would be. Dark graphic noir game decal.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796123438883,
+  "started_at": 1796123438899,
+  "finished_at": 1796123464291,
+  "expires_at": 1796382664291,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2314c-ae74-7026-b892-dec862c1f3aa_0.png?Expires=1796382664&Signature=XmLsARUWaXa8vpqzg0eu9TQZwJuVaKdUQlHVPxLR0P46RP70LC9tkf43aOgjTf8W6c6-XLkeVor~jLgG5NT8djJKbs9kwaMU0Sacm-YiGRXQL7m~Y6RjYXyhoxW5VfVnOwAaLxLoINrT2E9jI5AtW1rO7FQgLp3~yjvVYgWEALK3xOjFdiTjdYYhdlMmW~KWlbjcqwGcuRPCofTkGh~I192X8ayh58XnsAhlZ-sU6MEGGsypOEG~GVFgqUKmYeJeExN~4R3LSv3tA7Db989S2KWBBUAoYTjdhune1EvRFi4z~VDVRgdhCw1MFOaeEF6Ib-pH5Je0y2qT74KkF9lAGg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

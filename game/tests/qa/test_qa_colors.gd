@@ -1,6 +1,6 @@
 ## Acceptance, rules section 10.8 [АВТОР] and the art bible, section 2: the
 ## signal colours. Red is the enemies and danger only, muted teal the hero only,
-## violet the glitch and psychosis only; gold, which is no signal, is the elite's alone. The world is cold grey-blue and its
+## violet the glitch and psychosis only; gold no one wears since task 6 (D-043: the elite is red). The world is cold grey-blue and its
 ## floor and walls are lighter than the characters; a module's category is a
 ## letter and a neutral rim; the black chamber differs in shape too.
 ##
@@ -23,12 +23,26 @@ const SIGNALS: Array[StringName] = [RED, TEAL, VIOLET, GOLD]
 ## Who may wear each signal colour (rules 10.8). The dash charges and the caption
 ## naming a module the hero fired are his own; the caption «СБОЙ» is the glitch.
 ## The shooter's rivets outlive it, beside the enemies: «danger».
-const ALLOWED: Dictionary[StringName, Array] = {
-	RED: [&"enemy", &"elite", &"health", &"danger"],
+## Rules 7 as task 6 changed them (D-043): no gold; the elite and its caption red.
+const ALLOWED_TASK_6: Dictionary[StringName, Array] = {
+	RED: [&"enemy", &"elite", &"health", &"danger", &"caption:elite"],
 	TEAL: [&"hero", &"hero_effect", &"drum", &"dash", &"grab", &"caption:module"],
-	VIOLET: [&"drum_black", &"psychosis", &"glitch", &"caption:glitch"],
-	GOLD: [&"elite", &"caption:elite"],
+	VIOLET: [&"drum_black", &"psychosis", &"glitch", &"caption:glitch", &"screen"],
+	# §8и.6 (the lead, 3529ab5): the warm ochre is the sign of our own - the gold band,
+	# the elite's before 1 December, is the three allies' now (all they wear and their
+	# lamps; §8к.6, task 16: no outline any more, the warm of their clothes); nobody
+	# else's.
+	GOLD: [&"ally"],
 }
+## The groups of the basement's three (§8и: the place and the figure, whichever of
+## the two the code has) and of the talk's panel, which speaks for them (its name in
+## their ochre, Palette.ALLY).
+const ALLY_GROUPS: Array[StringName] = [&"allies", &"basement_allies", &"ally_figures", &"talk_panel"]
+
+
+## Who may wear each signal: rules 7 of task 6; the gold band the allies' (§8и.6).
+func allowed() -> Dictionary[StringName, Array]:
+	return ALLOWED_TASK_6
 
 ## The look of a character (D-037), or null.
 static func look_of(character: Node) -> CharacterVisual:
@@ -164,15 +178,16 @@ func _owners_scene(models: float) -> void:
 	check(_signals(fight, creep, "Telegraph", "vertex").has(RED), "§10.8 the creep's windup on the floor is red")
 	check(_signals(fight, brute, "Telegraph", "vertex").has(RED), "§10.8 the brute's slam circle is red")
 	check(_signals(fight, marked, "SpawnMark").has(RED), "§10.8 the spawn mark of an enemy is red")
-	var gilded := false
+	# Rules 7 as task 6 changed them (D-043, 0e2d639): no gold; the elite is red, its
+	# glow brighter, its spot a bigger, deeper red.
+	var marked_elite := false
 	for enemy in waves.get_enemies():
 		if (enemy as Enemy).is_elite:
-			gilded = gilded or _signals(fight, enemy, "").has(GOLD)
-	check(gilded, "§7/§10.8 the elite is gold")
+			marked_elite = marked_elite or _signals(fight, enemy, "").has(RED)
+	check(marked_elite, "§7 (task 6) the elite is red, no gold")
 	var stripe := gilded_creep.get_node_or_null(^"Visual/Augmentation") as Node3D
 	if has_model(gilded_creep):
-		check_eq(_signals(fight, gilded_creep, "", "spot"), [GOLD] as Array[StringName], "§10.8 the elite on a model wears the gold spot")
-		check(stripe == null or not stripe.is_visible_in_tree(), "§10.8 the elite on a model has no stripe of augmentation")
+		check_eq(_signals(fight, gilded_creep, "", "spot"), [RED] as Array[StringName], "§7 (task 6) the elite on a model wears a red spot")
 	else:
 		check(stripe != null and stripe.is_visible_in_tree(), "§7/§10.8 the elite capsule has its stripe of augmentation")
 	check(_signals(fight, player, "AimPivot").has(TEAL), "§10.8 the hero's aim is teal")
@@ -300,6 +315,11 @@ func _owners_scene(models: float) -> void:
 	player.health.invulnerable = false
 	player.health.apply_hit(lethal)
 	await frames(3)
+	# Rules 8g.22 (3f7537e): the end screen comes 1.2 s after the death.
+	var guard := 0
+	while not overlay.end_screen.is_open() and guard < 120:
+		await frames(1)
+		guard += 1
 	check(overlay.end_screen.is_open(), "control: the end screen is up (state %s, hp %.1f)" % [RunDirector.State.find_key(director.state), player.health.hp])
 	_scan("the end screen")
 	_report()
@@ -398,6 +418,79 @@ func test_the_rooms_and_their_doors_wear_no_signal() -> bool:
 	return true
 
 
+## Rules 8д.15 (R-72) and the author's «да» on the ad in the rooms (5 December): the ad
+## hologram stands in a room of the house - its amber is no signal, every material of it
+## (the figure's, the slogan's, the beam's shader, the projector) read. holo/chance 1 so
+## the rooms have one; till PosterLook puts it there (HOLOGRAM_AD), PENDING.
+func test_the_ad_hologram_in_a_room_wears_no_signal() -> bool:
+	var map := (load("res://art/poster_look.gd") as GDScript).get_script_constant_map()
+	if not bool(map.get("HOLOGRAM_AD", true)):
+		pending("§8д.15 the ad hologram in a room - awaits PosterLook.HOLOGRAM_AD on (game-developer)")
+		return true
+	_wrong = PackedStringArray()
+	_unreadable = PackedStringArray()
+	await start_main(2704, {&"holo/chance": 1.0})
+	no_hit_stop()
+	await stage()
+	var seen := 0
+	for id: StringName in [&"kitchen_v2", RoomTemplates.TIER_REST, &"gallery_v2", &"corridor_t"]:
+		for dress_seed in 3:
+			var layout := RoomTemplates.make(id, false, null, dress_seed)
+			layout.dress_seed = hash([2704, dress_seed, id])
+			arena.build(layout)
+			await physics_frames(2)
+			var holograms := arena.find_children("*", "", true, false).filter(func(node: Node) -> bool: return not node.is_queued_for_deletion() and node.get_script() != null and (node.get_script() as Script).resource_path == "res://art/hologram.gd")
+			if holograms.is_empty():
+				continue
+			seen += 1
+			# Its presenter and, a round later, its glasses.
+			_scan("%s (seed %d) with its ad hologram" % [id, dress_seed])
+			await game_seconds(6.5)
+			_scan("%s (seed %d) with its ad hologram, 6.5 s on" % [id, dress_seed])
+			break
+	check(seen >= 3, "control: rooms with the ad hologram scanned: %d" % seen)
+	_report()
+	await finish()
+	return true
+
+
+## Rules 8z.2 (task 15, D-051): the basement - warm from the clinic, green at the
+## teacher's desk, the rest a cold dusk; no red at all; the hero's teal his own. Scanned
+## as the run opens in it (run/basement 1). Until the code holds `run/basement`, PENDING.
+## §8к (task 16): the shelter - each of the three in a warm lamp of his own (the green
+## at the desk gone), the cold lamp kept; the drum and the psychosis scale shown in a
+## talk with the engineer and the doctor: read by each one and in the talk.
+func test_the_basement_wears_no_signal() -> bool:
+	if not awaits("run/basement", "rules 8z.2: the basement's colours"):
+		return true
+	_wrong = PackedStringArray()
+	_unreadable = PackedStringArray()
+	await start_main(2703, {&"run/basement": 1.0, &"run/structure": 1.0})
+	await physics_frames(5)
+	check(bool(director.call(&"in_basement")), "control: the run opens in the basement")
+	_scan("the basement")
+	# By each of the three - the hero at his talk point, the scene read again (§8и.6
+	# showed an ochre outline there; §8к.6 none - their lamps and hint), and in the talk
+	# (its panel; §8к.8 the drum and the psychosis scale with the engineer and the doctor).
+	for group: StringName in [&"basement_allies", &"allies"]:
+		for place in tree.get_nodes_in_group(group):
+			if not main.is_ancestor_of(place) or place.get(&"who") == null or not place.has_method(&"talk_from"):
+				continue
+			player.teleport(place.call(&"talk_from"))
+			await physics_frames(5)
+			_scan("the basement, by the %s" % place.get(&"who"))
+			# And talking to him: the panel up.
+			await tap(&"interact")
+			await physics_frames(20)
+			if director.has_method(&"talking_ally") and director.call(&"talking_ally") != null:
+				_scan("the basement, talking to the %s" % place.get(&"who"))
+				await press_key(KEY_ESCAPE)
+				await physics_frames(20)
+	_report()
+	await finish()
+	return true
+
+
 # --- what the scene shows ---------------------------------------------------------------
 
 ## Collects the colours of the scene, checks every signal against its owner and returns them.
@@ -407,7 +500,7 @@ func _scan(state: String) -> Array[Dictionary]:
 		var signal_name := signal_of(sample["color"])
 		if signal_name == &"":
 			continue
-		if not ALLOWED[signal_name].has(sample["owner"]):
+		if not allowed()[signal_name].has(sample["owner"]):
 			var line := "%s: %s %s on %s (%s %s)" % [state, signal_name, sample["source"], sample["path"], sample["owner"], sample["color"]]
 			if not _wrong.has(line):
 				_wrong.append(line)
@@ -532,6 +625,13 @@ func _material_colours(geometry: GeometryInstance3D, found: Array[Array]) -> voi
 			if xray != null and xray.shader != null and xray.shader.code == HeroLook.XRAY_SHADER:
 				found.append(["xray", xray.get_shader_parameter(&"color")])
 				continue
+			# An outline laid over a mesh (material_overlay with the toon's ink shader -
+			# §8и.6's ochre of the allies, which §8к.6 took away): its ink colour.
+			if xray != null and xray.shader == ArtToon.INK_SHADER:
+				found.append(["ink overlay", shader_value(xray, &"ink_color")])
+				continue
+			if _neon_colours(material, found):
+				continue
 			if not _toon_colours(geometry, material, found):
 				_unreadable.append("%s (%s)" % [main.get_path_to(geometry), material.get_class()])
 			continue
@@ -582,6 +682,63 @@ func _decal_colours(decal: Decal, found: Array[Array]) -> void:
 				_unreadable.append("%s (the picture of the decal cannot be read)" % main.get_path_to(decal))
 			else:
 				found.append([entry[0], mean * decal.modulate])
+
+
+## The shaders of the neon, the posters and the hologram (task 13: NeonKits' screen and
+## stripes, NeonLook's poster, Hologram's figure and beam; §8е: LedBoard's board,
+## NeonPuddle's puddle; R-77: LightPoster's picture, tube and halo - read when their
+## scripts are there) - their code as the scripts
+## hold it (the constants ending in _CODE).
+var _neon_codes: PackedStringArray = []
+## game-developer's group of the LED boards in a room (§8е.3).
+const LED_BOARDS := &"led_boards"
+
+
+func _neon_shader_codes() -> PackedStringArray:
+	if _neon_codes.is_empty():
+		for path: String in ["res://art/neon_kits.gd", "res://art/neon_look.gd", "res://art/hologram.gd", "res://art/neon_glow.gd", "res://art/led_board.gd", "res://art/neon_puddle.gd", "res://art/light_poster.gd"]:
+			if not ResourceLoader.exists(path):
+				continue
+			var constants := (load(path) as GDScript).get_script_constant_map()
+			for key: String in constants:
+				if key.ends_with("_CODE") and constants[key] is String:
+					_neon_codes.append(constants[key])
+		if _neon_codes.is_empty():
+			_neon_codes.append("")
+	return _neon_codes
+
+
+## The colours a neon's, a poster's, the hologram's or the LED board's shader is given
+## (task 13, §8е): its colour parameters but the glitch's; with its glitch on, the
+## glitch's tint. The glitch's switch is a number named `violet` (the neon) or
+## `glitch` (the board); its tint a colour named with "glitch" or `violet` (the
+## board's). Their own looks are checked by their own suites. False for any other shader.
+func _neon_colours(material: Material, found: Array[Array]) -> bool:
+	var shader_material := material as ShaderMaterial
+	if shader_material == null or shader_material.shader == null or shader_material.shader.code.is_empty():
+		return false
+	if not _neon_shader_codes().has(shader_material.shader.code):
+		return false
+	var glitch_on := false
+	for key: StringName in [&"violet", &"glitch"]:
+		var switch: Variant = shader_value(shader_material, key)
+		if (switch is float or switch is int) and float(switch) > 0.5:
+			glitch_on = true
+	var tint_found := false
+	for uniform: Dictionary in shader_material.shader.get_shader_uniform_list():
+		var name := String(uniform["name"])
+		var value: Variant = shader_value(shader_material, StringName(name))
+		if not value is Color:
+			continue
+		if name.contains("glitch") or name == "violet":
+			if glitch_on:
+				found.append(["shader glitch", value])
+				tint_found = true
+		else:
+			found.append(["shader", value])
+	if glitch_on and not tint_found:
+		found.append(["shader glitch", Palette.GLITCH])
+	return true
 
 
 ## A character's toon material (D-037, art/toon.gd): its colour is read by its
@@ -721,6 +878,18 @@ func picture_read(texture: Texture2D, tint: Color) -> Dictionary:
 ## The mean colour of a texture's picture, sampled on a 32 x 32 grid; alpha -1 when
 ## the picture cannot be read.
 static func texture_mean(texture: Texture2D) -> Color:
+	# A gradient's picture (the soft contact shadow under a kit or an assembly, Kit's
+	# Contact) is drawn by the renderer: read its colours themselves, 16 along it.
+	var gradient: Gradient = null
+	if texture is GradientTexture2D:
+		gradient = (texture as GradientTexture2D).gradient
+	elif texture is GradientTexture1D:
+		gradient = (texture as GradientTexture1D).gradient
+	if gradient != null:
+		var sum := Color(0.0, 0.0, 0.0, 0.0)
+		for i in 16:
+			sum += gradient.sample(float(i) / 15.0)
+		return sum / 16.0
 	var image := texture.get_image()
 	if image == null or image.is_empty():
 		return Color(0.0, 0.0, 0.0, -1.0)
@@ -735,6 +904,16 @@ static func texture_mean(texture: Texture2D) -> Color:
 			sum += image.get_pixel(x, y)
 			count += 1
 	return sum / float(count)
+
+
+## Whether `node` is in the dialogue's window (game-developer2's TalkPanel).
+static func _in_talk_panel(node: Node) -> bool:
+	var walker := node.get_parent()
+	while walker != null:
+		if String(walker.name) == "TalkPanel":
+			return true
+		walker = walker.get_parent()
+	return false
 
 
 ## Who a node belongs to.
@@ -753,11 +932,18 @@ func owner_of(node: Node) -> StringName:
 			return &"enemy" if walker.get_parent() == waves else &"hero"
 		if walker is Enemy:
 			return &"elite" if (walker as Enemy).is_elite else &"enemy"
+		for group: StringName in ALLY_GROUPS:
+			if walker.is_in_group(group):
+				return &"ally"
 		# The drum on the hero's forearm (rules 3a, 0d5d4fd): its black chamber, the
 		# cursed one of the presets («седьмая камора, фиолетовая»), as on the HUD.
 		if String(walker.name) == "Chamber%d" % Drum.BLACK and walker.get_parent() != null and walker.get_parent().get_parent() is DrumArm:
 			return &"drum_black"
 		if walker == player:
+			return &"hero"
+		# Rules 8н.15 (task 19, a329569): the hero's portrait in the dialogue's window - its
+		# teal rim his colour. The allies' frames are warm, no colour: teal there is wrong.
+		if String(walker.name) == "HeroFrame" and _in_talk_panel(walker):
 			return &"hero"
 		if walker == effects:
 			return &"hero_effect"
@@ -789,10 +975,48 @@ func owner_of(node: Node) -> StringName:
 				return &"hud"
 			if walker == overlay:
 				return &"screens"
+		# Rules 8g.18-19 (task 12): a red beacon lamp at a hazard (a switchboard, a
+		# pipe, a cylinder, a pit) is danger's; one away from every hazard is the
+		# world's, and red there is wrong.
+		if arena != null and String(walker.name).begins_with("Beacon") and arena.is_ancestor_of(walker) and walker is Node3D and _at_a_hazard(walker as Node3D):
+			return &"danger"
+		# Task 13: a hazard's neon assembly (its beacon, its stripes) by a hazard is
+		# danger's too.
+		if arena != null and walker.has_meta(&"neon_id") and StringName(walker.get_meta(&"neon_id")) == &"neon_hazard" and walker is Node3D and _at_a_hazard(walker as Node3D):
+			return &"danger"
+		# The art bible §2 (§8г.19): the room's screens ripple violet at the hero's
+		# glitch and some at psychosis 40+ - the screen's own (its timing:
+		# test_qa_neonroom13).
+		if walker.is_in_group(NeonGlow.SCREENS_GROUP):
+			return &"screen"
+		# §8е.3 (D-049): the Housekeeper's LED board is a screen - violet on the
+		# hero's glitch and at 40+ (art bible §2), as the screens are.
+		if walker.is_in_group(LED_BOARDS):
+			return &"screen"
 		if walker == arena:
 			return &"world"
 		walker = walker.get_parent()
 	return &"scene"
+
+
+## `node` stands within 2 m of a hazard of the room: an EnvTarget, a drop or a hatch.
+func _at_a_hazard(node: Node3D) -> bool:
+	var at := Vector2(node.global_position.x, node.global_position.z)
+	for target in arena.find_children("*", "", true, false):
+		if target is EnvTarget and not target.is_queued_for_deletion():
+			var there := (target as Node3D).global_position
+			if at.distance_to(Vector2(there.x, there.z)) <= 2.0:
+				return true
+	if arena.layout != null:
+		var local := arena.to_local(node.global_position)
+		var point := Vector2(local.x, local.z)
+		for key: String in ["drops", "hatches"]:
+			var rects: Variant = arena.layout.get(key)
+			if rects is Array:
+				for rect: Rect2 in rects:
+					if rect.grow(2.0).has_point(point):
+						return true
+	return false
 
 
 ## The hero seen through the crowd (c910382): his silhouette is his own teal.

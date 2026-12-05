@@ -33,6 +33,11 @@ const COLOR_BROKEN := Color(0.34, 0.35, 0.38)
 const MODELS: Dictionary[StringName, String] = {KIND_DOOR: "door_iron_worn", KIND_FRONT: "door_iron_wrecked"}
 ## The enemy appears this far in front of the wall.
 const DEPTH := 0.7
+## Task 13 (§8д.8, Q-30): on a mass of the ducts, cut at vent/mass_height, an
+## opening stays under its cut - a vent's grate and frame this far under it, a
+## breach's broken top this far.
+const GRATE_UNDER_CUT := 0.15
+const BREACH_UNDER_CUT := 0.4
 const COLOR_FRAME := Color(0.3, 0.32, 0.36)
 const COLOR_BODY := Color(0.2, 0.21, 0.24)
 const COLOR_GLOW := Color(Palette.DANGER, 0.75)
@@ -42,16 +47,19 @@ var kind: StringName = KIND_DOOR
 ## A point on the inner face of the wall and the way into the room.
 var point: Vector2 = Vector2.ZERO
 var inward: Vector2 = Vector2(0.0, 1.0)
+## How high its wall goes: INF a room's wall, a mass's cut (§8д.8).
+var top: float = INF
 
 var _lit_left: float = 0.0
 var _glow: MeshInstance3D
 var _glow_material: StandardMaterial3D
 
 
-func setup(p_kind: StringName, p_point: Vector2, p_inward: Vector2) -> EntryPoint:
+func setup(p_kind: StringName, p_point: Vector2, p_inward: Vector2, p_top: float = INF) -> EntryPoint:
 	kind = p_kind
 	point = p_point
 	inward = p_inward.normalized()
+	top = p_top
 	return self
 
 
@@ -111,6 +119,12 @@ func _process(delta: float) -> void:
 func _build() -> void:
 	var size: Vector2 = SIZES[kind]
 	var lift: float = LIFTS[kind]
+	if top < INF:
+		# On a mass of the ducts (Q-30): under its cut, not hanging over it.
+		if kind == KIND_BREACH:
+			size.y = minf(size.y, top - BREACH_UNDER_CUT)
+		else:
+			lift = clampf(top - GRATE_UNDER_CUT - size.y - 0.1, 0.0, lift)
 	if kind == KIND_BREACH:
 		_breach(size)
 	else:

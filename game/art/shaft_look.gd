@@ -6,8 +6,10 @@
 ## 6120618): no white and black edge - the shaft is a thing: a steel edge of dark
 ## angle iron round the hole, the remains of a fence on its sides that face the
 ## room (railing_broken, posts without it), the cable of the lift hanging into it
-## and a faint cold light from below. It only draws: the shaft's body, the edge
-## that keeps walkers out and the fall stay the Arena's.
+## and a faint cold light from below - but in the ventilation (rules §8г.20, no
+## railings there): a hole torn in the sheet steel, dark inside (_torn). It only
+## draws: the shaft's body, the edge that keeps walkers out and the fall stay
+## the Arena's.
 class_name ShaftLook
 extends RefCounted
 
@@ -27,6 +29,16 @@ const FENCE_HEIGHT := 1.0
 const COLOR_GLOW := Color(0.55, 0.62, 0.75)
 const GLOW_ENERGY := 0.8
 const GLOW_REACH := 4.5
+## Rules §8г.20 (the author: no railings in the ventilation, RoomLayout.railings
+## false): the hole torn in the sheet steel - a tongue every TORN_STEP along each
+## side (TORN_GAP of them torn off), TORN_REACH long, bent TORN_BEND degrees
+## down into the dark.
+const TORN_STEP := 0.3
+const TORN_GAP := 0.15
+const TORN_REACH := Vector2(0.12, 0.4)
+const TORN_BEND := Vector2(20.0, 70.0)
+const TORN_THICK := 0.02
+const COLOR_TORN := Color(0.36, 0.38, 0.41)
 
 
 ## Dresses the shaft of `layout` in `geometry` (with its Floor and Shaft
@@ -84,6 +96,8 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> bool:
 ## The shaft as a thing: the angle iron round the hole, what is left of a fence
 ## on its sides that face the room, the lift's cable, a cold light from below.
 static func _steel(layout: RoomLayout, hole: Rect2, top: float) -> Node3D:
+	if not layout.railings:
+		return _torn(hole, top)
 	var edge := Node3D.new()
 	edge.name = EDGE_NAME
 	var steel := StandardMaterial3D.new()
@@ -132,6 +146,64 @@ static func _steel(layout: RoomLayout, hole: Rect2, top: float) -> Node3D:
 				mesh.position = Vector3(spot.x, top + FENCE_HEIGHT * 0.5, spot.y)
 				mesh.rotation.z = 0.15 * float(i - 1)
 				edge.add_child(mesh)
+	edge.add_child(_cable(hole, top, steel))
+	var glow := OmniLight3D.new()
+	glow.name = "Glow"
+	glow.position = Vector3(centre.x, top - PIT_DEPTH * 0.6, centre.y)
+	glow.light_color = COLOR_GLOW
+	glow.light_energy = GLOW_ENERGY
+	glow.omni_range = GLOW_REACH
+	glow.shadow_enabled = false
+	edge.add_child(glow)
+	return edge
+
+
+## Rules §8г.20 (the author: «перил в вентиляции нет совсем»): the shaft of
+## a vent place is a hole torn through the sheet steel of its floor - jagged
+## tongues of it bent down into the dark along every side; no angle iron, no
+## fence, no light from below; the lift's cable still hangs in it.
+static func _torn(hole: Rect2, top: float) -> Node3D:
+	var edge := Node3D.new()
+	edge.name = EDGE_NAME
+	var sheet := StandardMaterial3D.new()
+	sheet.albedo_color = COLOR_TORN
+	sheet.metallic = 0.5
+	sheet.roughness = 0.55
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(hole)
+	var half := hole.size * 0.5
+	var centre := hole.get_center()
+	for side: Vector2 in [Vector2(0.0, -1.0), Vector2(0.0, 1.0), Vector2(-1.0, 0.0), Vector2(1.0, 0.0)]:
+		var along_x := side.y != 0.0
+		var length := hole.size.x if along_x else hole.size.y
+		var count := maxi(roundi(length / TORN_STEP), 2)
+		for i in count:
+			if rng.randf() < TORN_GAP:
+				continue
+			var reach := rng.randf_range(TORN_REACH.x, TORN_REACH.y)
+			var tongue := BoxMesh.new()
+			tongue.size = Vector3(length / count * rng.randf_range(0.6, 1.0), TORN_THICK, reach)
+			tongue.material = sheet
+			var piece := MeshInstance3D.new()
+			piece.name = "Tongue"
+			piece.mesh = tongue
+			piece.position = Vector3(0.0, 0.0, reach * 0.5)
+			# Hinged on the edge at the floor's top, its +Z into the hole, bent down.
+			var hinge := Node3D.new()
+			var t := -length * 0.5 + (float(i) + 0.5) * length / count
+			var at := centre + side * half + (Vector2(t, 0.0) if along_x else Vector2(0.0, t))
+			hinge.position = Vector3(at.x, top - TORN_THICK * 0.5, at.y)
+			hinge.rotation = Vector3(deg_to_rad(rng.randf_range(TORN_BEND.x, TORN_BEND.y)), atan2(-side.x, -side.y), rng.randf_range(-0.2, 0.2))
+			hinge.add_child(piece)
+			edge.add_child(hinge)
+	edge.add_child(_cable(hole, top, sheet))
+	return edge
+
+
+## The lift's cable hanging into the shaft `hole`.
+static func _cable(hole: Rect2, top: float, steel: Material) -> MeshInstance3D:
+	var half := hole.size * 0.5
+	var centre := hole.get_center()
 	var cable := CylinderMesh.new()
 	cable.top_radius = 0.02
 	cable.bottom_radius = 0.02
@@ -142,16 +214,7 @@ static func _steel(layout: RoomLayout, hole: Rect2, top: float) -> Node3D:
 	rope.mesh = cable
 	rope.position = Vector3(centre.x + half.x * 0.3, top + 1.5 - PIT_DEPTH * 0.5, centre.y - half.y * 0.2)
 	rope.rotation.z = 0.04
-	edge.add_child(rope)
-	var glow := OmniLight3D.new()
-	glow.name = "Glow"
-	glow.position = Vector3(centre.x, top - PIT_DEPTH * 0.6, centre.y)
-	glow.light_color = COLOR_GLOW
-	glow.light_energy = GLOW_ENERGY
-	glow.omni_range = GLOW_REACH
-	glow.shadow_enabled = false
-	edge.add_child(glow)
-	return edge
+	return rope
 
 
 ## The floor round `hole` inside `outer`: the strips north and south of it the

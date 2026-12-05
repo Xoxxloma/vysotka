@@ -1,0 +1,59 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="Junk" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.6, 0.8)
+break_class = &"cover"
+spill = "newspapers"
+spill_size = 1.8
+
+[node name="Crate" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.45, 0.0, 0.0)
+rotation_degrees = Vector3(0.0, 8.0, 0.0)
+prop = "crate_scrap"
+size = Vector3(0.7, 0.5, 0.5)
+break_class = &"small"
+alt = "crate_scrap_broken"
+alt_chance = 0.25
+yaw_jitter = 10.0
+
+[node name="CrateTop" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.4, 0.5, 0.0)
+rotation_degrees = Vector3(0.0, -12.0, 0.0)
+prop = "crate_scrap"
+size = Vector3(0.6, 0.45, 0.45)
+break_class = &"small"
+chance = 0.6
+yaw_jitter = 20.0
+
+[node name="Boxes" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.4, 0.0, -0.05)
+prop = "cardboard_stack"
+size = Vector3(0.7, 0.8, 0.55)
+break_class = &"small"
+yaw_jitter = 15.0
+
+[node name="Bags" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.55, 0.0, 0.55)
+rotation_degrees = Vector3(0.0, 30.0, 0.0)
+prop = "trash_bags"
+size = Vector3(0.6, 0.4, 0.45)
+break_class = &"small"
+chance = 0.6
+yaw_jitter = 30.0
+
+[node name="Bottles" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.1, 0.0, 0.6)
+prop = "bottles"
+size = Vector3(0.28, 0.3, 0.22)
+break_class = &"small"
+chance = 0.6
+yaw_jitter = 90.0

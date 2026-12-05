@@ -1,0 +1,16 @@
+{
+  "id": "01a246e7-7de8-7091-b91f-a4b8dbbb437c",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character, outfit, framing, lighting, background and drawing style unchanged. Change only his expression: ironic - a wry lopsided half smile, one eyebrow raised, looking at the viewer over the top of his glasses. No red color anywhere. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796485907586,
+  "started_at": 1796485907602,
+  "finished_at": 1796485933887,
+  "expires_at": 1796745133887,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a246e7-7de8-7091-b91f-a4b8dbbb437c_0.png?Expires=1796745133&Signature=adNQhOZ2O43NtH2iU4Jawcn3SJnkYvZIw8aEj1XR2o2nbo1vwwzthYdFZnOoCN0J2tx8z1lMHDzMZrUvT2zSwomtUFZMmZrURQbzwCCLaE-59YObFx0qY1goyChKCw3~jNOpHvqlt2kontF4rGdSNG08yT~jrsix~lmFDmyk6MbQ8n7KhWXUfnRkgWH0ZcXFvSrjHAOBGWW7Of1Vkk1W4JDH6yWYBruTOeCve29FC855d0LIw2suUUju5MdWfqlt9atB~unRuJpeNyRblH3ZtcO~-J1PNnFR3pO33AavoMWcm7dP~5sbHBV048RebNLriKKaFbjr5Ers1QNyliZMmg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

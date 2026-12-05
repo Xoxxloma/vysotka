@@ -1,14 +1,19 @@
 # Runs every res://tests/**/test_*.gd that extends TestCase.
 #   godot --headless --path game --fixed-fps 60 --script res://tests/test_runner.gd
-# Optional filter: append `-- <substring>` to run only matching files.
+# Optional filter: append `-- <substring>` to run only matching files; several,
+# comma-separated (`-- test_islands,test_vent_`), run the files matching any.
 # Exit code: 0 all passed, 1 anything failed or no tests found.
 extends SceneTree
 
 const TEST_DIR := "res://tests"
 const RUNNER_FILES: PackedStringArray = ["test_runner.gd", "test_case.gd"]
+## How many of the slowest tests are listed after the results.
+const SLOWEST := 15
 
 var _passed: int = 0
 var _failed: int = 0
+## Wall seconds of each test (label -> s), for the slowest list at the end.
+var _seconds: Dictionary[String, float] = {}
 
 
 func _initialize() -> void:
@@ -17,9 +22,10 @@ func _initialize() -> void:
 	var user_args := OS.get_cmdline_user_args()
 	if not user_args.is_empty():
 		filter = user_args[0]
+	var wanted := filter.split(",", false)
 	var files := PackedStringArray()
 	for path in _test_files(TEST_DIR):
-		if filter == "" or path.contains(filter):
+		if wanted.is_empty() or Array(wanted).any(func(part: String) -> bool: return path.contains(part.strip_edges())):
 			files.append(path)
 	files.sort()
 	# The gate compares this number with passed + failed, so a run that ends early
@@ -38,7 +44,20 @@ func _initialize() -> void:
 	for i in 4:
 		await process_frame
 	print("Results: %d passed, %d failed" % [_passed, _failed])
+	_print_slowest()
 	quit(1 if _failed > 0 else 0)
+
+
+## The tests that took longest, wall seconds (the check's step has 900 s for all).
+func _print_slowest() -> void:
+	var labels := _seconds.keys()
+	labels.sort_custom(func(a: String, b: String) -> bool: return _seconds[a] > _seconds[b])
+	var total := 0.0
+	for label: String in labels:
+		total += _seconds[label]
+	print("Slowest of %.0f s:" % total)
+	for label: String in labels.slice(0, SLOWEST):
+		print("  %6.1f s  %s" % [_seconds[label], label])
 
 
 func _test_files(dir: String) -> PackedStringArray:
@@ -84,7 +103,10 @@ func _run_file(path: String) -> void:
 		var label := "%s::%s" % [path.get_file(), method_name]
 		# Printed before the call: a test that hangs is the last "run" line in the log.
 		print("run  %s" % label)
+		test_case.pin()
+		var started := Time.get_ticks_msec()
 		var result: Variant = await test_case.call(method_name)
+		_seconds[label] = (Time.get_ticks_msec() - started) / 1000.0
 		if result is bool and result == false:
 			test_case.failures.append("returned false (a test must end with `return true`)")
 		elif result is not bool:
@@ -99,4 +121,7 @@ func _run_file(path: String) -> void:
 			for failure in test_case.failures:
 				printerr("FAIL %s: %s" % [label, failure])
 		test_case.cleanup()
+		# The pins go even when a file's cleanup does not call its super (the
+		# runner names no autoload: it compiles before them).
+		test_case.unpin()
 		await process_frame

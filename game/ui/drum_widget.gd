@@ -6,6 +6,14 @@
 ## Events.drum_changed; the rings, the flash and the pulse move every frame.
 ## Everything is laid out from the control's own `size`.
 ## Rules: docs/features/drum-brawl/design.md, sections 10.1-10.3.
+##
+## The drum of the rewards (task 8, rules §8б.20; DrumController.rewards()):
+## the frames are drawn by the code (CardFrame.draw_frame) - an active chamber
+## a teal circle with rivets, a passive one a muted teal nut, an empty one grey,
+## the cursed one a violet circle with a crack, a lock on it while sealed; on a
+## chamber the first letters of its short name; in the middle, instead of the
+## chances, what the next shot is: «дальше: «Имя»», «дальше: осечка» or
+## «дальше: сбой».
 class_name DrumWidget
 extends Control
 
@@ -45,11 +53,25 @@ const COLOR_RECHARGE := Color(Palette.GLITCH, 0.85)
 
 ## The chances of the next shot (section 10.3): over the whole drum, or the
 ## truth about the chamber under a visible hammer.
-const MISFIRE_TEXT := "осечка %d %%"
-const GLITCH_SHARE_TEXT := "сбой %d %%"
+const MISFIRE_TEXT := &"DRUM_MISFIRE_TEXT"
+const GLITCH_SHARE_TEXT := &"DRUM_GLITCH_SHARE_TEXT"
 const FORECAST_SEPARATOR := " · "
-const GLITCH_TEXT := "СБОЙ"
-const INSTALL_USED_TEXT := "УСТАНОВКА ПОТРАЧЕНА"
+const GLITCH_TEXT := &"DRUM_GLITCH_TEXT"
+const INSTALL_USED_TEXT := &"DRUM_INSTALL_USED_TEXT"
+## Rules §8б.20: the middle of the rewards' drum.
+const NEXT_TEXT := &"DRUM_NEXT_TEXT"
+const NEXT_MISFIRE_TEXT := &"DRUM_NEXT_MISFIRE_TEXT"
+const NEXT_GLITCH_TEXT := &"DRUM_NEXT_GLITCH_TEXT"
+## Letters of a short name on a chamber of the rewards' drum.
+const SHORT_LETTERS := 3
+## The size of those letters, a share of the chamber's width.
+const LETTERS_SHARE := 0.4
+## The lock of the sealed chamber.
+const COLOR_LOCK := Palette.GLITCH_PALE
+## The smallest size the middle line of the rewards' drum shrinks to, to fit.
+const NEXT_FONT_MIN := 8
+## The room the middle keeps to the edge of any chamber (the lead).
+const MIDDLE_GAP := 3.0
 const FORECAST_FONT := 14
 
 ## Opacity of the whole widget while there are no live enemies.
@@ -65,6 +87,10 @@ const PULSE_HZ := 2.0
 ## Shares of the circle radius.
 const ORBIT_SHARE := 0.62
 const CHAMBER_SHARE := 0.4
+## The rewards' drum (§8б.20): the chambers a little smaller and further out,
+## so «дальше: «Разрядник»» stands inside their ring (the lead).
+const ORBIT_SHARE_FRAMED := 0.68
+const CHAMBER_SHARE_FRAMED := 0.34
 const RING_SHARE := 0.95
 const RING_WIDTH_SHARE := 0.06
 ## Height kept under the circle for the install mark, as a share of the height.
@@ -95,6 +121,10 @@ var _turner := DrumTurn.new()
 var _last_fired: int = -1
 ## How many chambers the circle was laid out for.
 var _laid_count: int = Drum.CHAMBERS
+## The geometry was laid for the rewards' drum.
+var _laid_framed: bool = false
+## The side of the middle's square as _layout() lays it.
+var _misfire_side: float = 0.0
 
 
 func _init() -> void:
@@ -130,7 +160,7 @@ func _ready() -> void:
 	_misfire.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(_misfire)
 	# Two lines: the words one under the other fit the narrower widget.
-	_mark = UiStyle.label(INSTALL_USED_TEXT.replace(" ", "
+	_mark = UiStyle.label(Strings.of(INSTALL_USED_TEXT).replace(" ", "
 "), UiStyle.FONT_SMALL, UiStyle.COLOR_WARN)
 	_mark.name = "InstallMark"
 	_mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -163,7 +193,7 @@ func advance(delta: float) -> void:
 	_flash_left = maxf(_flash_left - delta, 0.0)
 	_shot_left = maxf(_shot_left - delta, 0.0)
 	var black := _black()
-	if is_black_pulsing() and black >= 0 and black < _boxes.size():
+	if is_black_pulsing() and black >= 0 and black < _boxes.size() and not is_framed():
 		_pulse += delta
 		_boxes[black].bg_color = black_color()
 	if _turner.advance(delta):
@@ -189,25 +219,110 @@ func refresh() -> void:
 	visible = _controller.is_enabled()
 	modulate.a = DIM_ALPHA if is_dimmed() else 1.0
 	var hammer := highlighted_chamber()
+	if is_framed() != _laid_framed:
+		_laid_framed = is_framed()
+		_layout()
+		return
 	if _shown_count() != _laid_count:
 		_turner.reset(_top_now())
 		_place_chambers()
+	var framed := is_framed()
 	for chamber in Drum.CHAMBERS:
 		_chambers[chamber].visible = chamber < _shown_count()
 		if chamber >= _shown_count():
 			continue
 		var box := _boxes[chamber]
-		box.bg_color = chamber_color(chamber)
 		var under_hammer := chamber == hammer
-		box.border_color = COLOR_HAMMER if under_hammer else _rim_color(chamber)
-		box.set_border_width_all(_rim_width(under_hammer))
+		if framed:
+			# §8б.20: the frame is drawn under the panel; the panel only rings the next one.
+			box.bg_color = Color.TRANSPARENT
+			box.border_color = COLOR_HAMMER if under_hammer else Color.TRANSPARENT
+			box.set_border_width_all(_rim_width(true) if under_hammer else 0)
+			_letters[chamber].add_theme_color_override(&"font_color", UiStyle.COLOR_TEXT)
+			_letters[chamber].add_theme_font_size_override(&"font_size", maxi(roundi(_dot * LETTERS_SHARE), 8))
+		else:
+			box.bg_color = chamber_color(chamber)
+			box.border_color = COLOR_HAMMER if under_hammer else _rim_color(chamber)
+			box.set_border_width_all(_rim_width(under_hammer))
+			_letters[chamber].add_theme_color_override(&"font_color", category_color(chamber))
+			_letters[chamber].remove_theme_font_size_override(&"font_size")
 		_letters[chamber].text = chamber_text(chamber)
-		_letters[chamber].add_theme_color_override(&"font_color", category_color(chamber))
 	if not is_black_pulsing():
 		_pulse = 0.0
 	# One line in the rules, two lines in the middle of the drum.
 	_misfire.text = misfire_text().replace(FORECAST_SEPARATOR, "\n")
+	_fit_middle(framed)
 	queue_redraw()
+
+
+## §8б.20 (the lead): «дальше: «Разрядник»» inside the chambers' ring with
+## MIDDLE_GAP to the edge of any chamber, whatever the circle's turn: the
+## name's line stands on the centre (the longest chord), «дальше:» above it;
+## the size goes down till every corner of every line (with its outline) is
+## that far inside the ring. The chances keep FORECAST_FONT, centred.
+func _fit_middle(framed: bool) -> void:
+	var font_size := FORECAST_FONT
+	var font := _misfire.get_theme_font(&"font")
+	if framed and _misfire.size.x > 0.0 and font != null:
+		while font_size > NEXT_FONT_MIN and middle_clearance_at(font, font_size) < MIDDLE_GAP:
+			font_size -= 1
+	_misfire.add_theme_font_size_override(&"font_size", font_size)
+	# A Label never gets narrower than its text: laid before the size came down
+	# it kept the old width and stood off the centre. Laid again around the
+	# circle's centre now; raised half a line: the last line (the name) on it.
+	var lift := _middle_lift(font, font_size) if framed and font != null else 0.0
+	_misfire.size = Vector2(_misfire_side, _misfire_side)
+	_misfire.position = _center - _misfire.size * 0.5 - Vector2(0.0, lift)
+
+
+## Where the middle's lines are centred now (for checks): the label's centre,
+## lowered back by the lift.
+func middle_center() -> Vector2:
+	var font := _misfire.get_theme_font(&"font")
+	var lift := _middle_lift(font, middle_font_size()) if is_framed() and font != null else 0.0
+	return _misfire.position + _misfire.size * 0.5 + Vector2(0.0, lift)
+
+
+## How far the block of the middle is raised: half a line for two lines.
+func _middle_lift(font: Font, font_size: int) -> float:
+	var lines := _misfire.text.split("\n").size()
+	return font.get_height(font_size) * float(lines - 1) * 0.5
+
+
+## The least room between the lines of the middle at `font_size` (their
+## corners, with half the outline) and the inner edge of the chambers' ring.
+func middle_clearance_at(font: Font, font_size: int) -> float:
+	var inner := _orbit() - _dot * 0.5
+	var lines := _misfire.text.split("\n")
+	var height := font.get_height(font_size)
+	var outline := float(_misfire.get_theme_constant(&"outline_size")) * 0.5
+	var lift := _middle_lift(font, font_size)
+	var least := INF
+	for index in lines.size():
+		var middle := (float(index) - float(lines.size() - 1) * 0.5) * height - lift
+		var far_y := absf(middle) + height * 0.5 + outline
+		var half_x := font.get_string_size(lines[index], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x * 0.5 + outline
+		least = minf(least, inner - Vector2(half_x, far_y).length())
+	return least
+
+
+## The room the middle has now to the chambers' ring (for checks).
+func middle_clearance() -> float:
+	var font := _misfire.get_theme_font(&"font")
+	return middle_clearance_at(font, middle_font_size()) if font != null else INF
+
+
+## The radius the chambers' centres stand on.
+func _orbit() -> float:
+	return _radius * (ORBIT_SHARE_FRAMED if _laid_framed else ORBIT_SHARE)
+
+
+
+
+
+## The size of the middle line now (for checks).
+func middle_font_size() -> int:
+	return _misfire.get_theme_font_size(&"font_size")
 
 
 ## The fill colour of a chamber now: the hero's teal with a module in it, grey
@@ -242,13 +357,17 @@ func black_color() -> Color:
 	return COLOR_BLACK.lerp(COLOR_GLITCH, 0.5 - 0.5 * cos(_pulse * TAU * PULSE_HZ))
 
 
-## The letters on a chamber: the module's icon, nothing for an empty or the black one.
+## The letters on a chamber: the module's icon, nothing for an empty or the
+## black one; in the rewards' drum the first letters of the short name (§8б.20).
 func chamber_text(chamber: int) -> String:
 	if not is_instance_valid(_controller):
 		return ""
 	var id := _controller.drum.module_at(chamber)
 	if id == ModuleDb.NONE:
 		return ""
+	if is_framed():
+		var short := ModuleDb.get_def(id)
+		return short.short.left(SHORT_LETTERS).to_upper() if short != null else "?"
 	if ICONS.has(id):
 		return ICONS[id]
 	var def := ModuleDb.get_def(id)
@@ -260,11 +379,32 @@ func chamber_node(chamber: int) -> Panel:
 	return _chambers[chamber]
 
 
-## The chamber shown under the hammer, -1 when the hammer is not shown.
+## The chamber shown under the hammer, -1 when the hammer is not shown; in the
+## rewards' drum the one the next shot fires (over the skipped ones).
 func highlighted_chamber() -> int:
 	if is_instance_valid(_controller) and _controller.hammer_visible():
+		if is_framed():
+			return _controller.drum.shot_chamber(_controller.skip_empty())
 		return _controller.drum.hammer
 	return -1
+
+
+## The drum of the rewards is shown (rules §8б.20): frames drawn by the code.
+func is_framed() -> bool:
+	return is_instance_valid(_controller) and _controller.rewards()
+
+
+## The frame of a chamber of the rewards' drum: CardFrame.ACTIVE, PASSIVE,
+## CURSED, or &"empty" / &"sealed" (the cursed one with a lock).
+func frame_of(chamber: int) -> StringName:
+	if not is_instance_valid(_controller):
+		return &"empty"
+	var drum := _controller.drum
+	if chamber == drum.black_chamber():
+		return &"sealed" if drum.sealed else CardFrame.CURSED
+	if drum.is_passive_chamber(chamber):
+		return CardFrame.PASSIVE
+	return CardFrame.ACTIVE if drum.module_at(chamber) != ModuleDb.NONE else &"empty"
 
 
 ## True while a glitch sits in the black chamber: it pulses.
@@ -299,14 +439,30 @@ func is_flashing() -> bool:
 func misfire_text() -> String:
 	if not is_instance_valid(_controller):
 		return ""
+	if is_framed():
+		return next_text()
 	var forecast := _controller.forecast()
 	var chance: float = forecast["chance"]
 	if forecast["exact"]:
-		return GLITCH_TEXT if forecast["glitch"] else MISFIRE_TEXT % roundi(chance * 100.0)
+		return Strings.of(GLITCH_TEXT) if forecast["glitch"] else Strings.of(MISFIRE_TEXT) % roundi(chance * 100.0)
 	var glitch: float = forecast.get("glitch_chance", 0.0)
 	return "%s%s%s" % [
-		MISFIRE_TEXT % roundi(chance * 100.0), FORECAST_SEPARATOR, GLITCH_SHARE_TEXT % roundi(glitch * 100.0),
+		Strings.of(MISFIRE_TEXT) % roundi(chance * 100.0), FORECAST_SEPARATOR, Strings.of(GLITCH_SHARE_TEXT) % roundi(glitch * 100.0),
 	]
+
+
+## Rules §8б.20: what the next shot of the rewards' drum is - «дальше: «Имя»»
+## (the short name), «дальше: осечка» (a passive one), «дальше: сбой» (the
+## opened cursed one).
+func next_text() -> String:
+	var drum := _controller.drum
+	var next := drum.shot_chamber(_controller.skip_empty())
+	if next == drum.black_chamber():
+		return Strings.of(NEXT_GLITCH_TEXT)
+	if drum.is_passive_chamber(next):
+		return Strings.of(NEXT_MISFIRE_TEXT)
+	var def := ModuleDb.get_def(drum.module_at(next))
+	return Strings.of(NEXT_TEXT) % def.short if def != null else Strings.of(NEXT_MISFIRE_TEXT)
 
 
 ## The chamber that fired within the last SHOT_FLASH_SEC; -1 when none glows.
@@ -355,6 +511,8 @@ func _draw() -> void:
 	if glowing >= 0 and glowing < _chamber_centers.size():
 		var strength := _shot_left / SHOT_FLASH_SEC
 		draw_circle(_chamber_centers[glowing], _dot * SHOT_GLOW_SHARE, Color(_shot_color, strength))
+	if is_framed():
+		_draw_frames()
 	# The recharge of the black chamber: a thin arc that closes when the glitch is in.
 	var recharge := recharge_fill()
 	var black := _black()
@@ -373,6 +531,30 @@ func _draw() -> void:
 		draw_arc(_center, ring_radius, -PI / 2.0, -PI / 2.0 + TAU * fill, 64, color, line, true)
 
 
+## §8б.20: the chambers of the rewards' drum, their frames by the code.
+func _draw_frames() -> void:
+	var half := _dot * 0.5
+	for chamber in mini(_shown_count(), _chamber_centers.size()):
+		var at := _chamber_centers[chamber]
+		var frame := frame_of(chamber)
+		match frame:
+			&"empty":
+				draw_circle(at, half, COLOR_EMPTY)
+				draw_arc(at, half - 1.0, 0.0, TAU, 32, COLOR_RIM, 2.0, true)
+			&"sealed":
+				CardFrame.draw_frame(self, CardFrame.CURSED, at, half)
+				_draw_lock(at, half)
+			_:
+				CardFrame.draw_frame(self, frame, at, half)
+
+
+## A padlock over the sealed chamber: a body and its shackle.
+func _draw_lock(at: Vector2, half: float) -> void:
+	var body := Rect2(at + Vector2(-0.42, -0.05) * half, Vector2(0.84, 0.62) * half)
+	draw_rect(body, COLOR_LOCK)
+	draw_arc(at + Vector2(0.0, -0.05) * half, 0.28 * half, PI, TAU, 16, COLOR_LOCK, maxf(half * 0.12, 2.0), true)
+
+
 func _layout() -> void:
 	if _chambers.is_empty():
 		return
@@ -380,11 +562,13 @@ func _layout() -> void:
 	var circle_height := size.y - mark_height
 	_radius = minf(size.x, circle_height) / 2.0
 	_center = Vector2(size.x / 2.0, circle_height / 2.0)
-	_dot = _radius * CHAMBER_SHARE
+	_laid_framed = is_framed()
+	_dot = _radius * (CHAMBER_SHARE_FRAMED if _laid_framed else CHAMBER_SHARE)
 	_place_chambers()
-	var orbit := _radius * ORBIT_SHARE
+	var orbit := _orbit()
 	var dot := _dot
 	var inner := (orbit - dot / 2.0) * 2.0
+	_misfire_side = inner
 	_misfire.position = _center - Vector2(inner, inner) / 2.0
 	_misfire.size = Vector2(inner, inner)
 	_mark.position = Vector2(0.0, circle_height)
@@ -399,7 +583,7 @@ func _layout() -> void:
 func _place_chambers() -> void:
 	var count := _shown_count()
 	_laid_count = count
-	var orbit := _radius * ORBIT_SHARE
+	var orbit := _orbit()
 	var dot := _dot
 	_chamber_centers.clear()
 	for chamber in Drum.CHAMBERS:
@@ -408,7 +592,7 @@ func _place_chambers() -> void:
 		_chamber_centers.append(_center + Vector2(cos(angle), sin(angle)) * orbit)
 		panel.position = _chamber_centers[chamber] - Vector2(dot, dot) / 2.0
 		panel.size = Vector2(dot, dot)
-		_boxes[chamber].set_corner_radius_all(ceili(dot / 2.0) if is_round(chamber) else 0)
+		_boxes[chamber].set_corner_radius_all(ceili(dot / 2.0) if is_round(chamber) or is_framed() else 0)
 
 
 ## The chambers shown: the bound drum's count, 7 before one is bound.

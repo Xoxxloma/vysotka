@@ -1,0 +1,47 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="ChairRow" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(3.8, 0.9)
+break_class = &"cover"
+spill = "folders"
+spill_size = 2.2
+
+[node name="Row" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.0)
+prop = "chairs_row_fallen"
+size = Vector3(3.6, 0.9, 0.8)
+alt = "chairs_row_broken"
+alt_chance = 0.35
+yaw_jitter = 4.0
+
+[node name="PaperA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.0, 0.0, 0.55)
+prop = ""
+size = Vector3(0.35, 0.01, 0.25)
+chance = 0.7
+yaw_jitter = 60.0
+color = Color(0.62, 0.6, 0.55, 1)
+
+[node name="PaperB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.2, 0.0, -0.5)
+prop = ""
+size = Vector3(0.3, 0.01, 0.22)
+chance = 0.7
+yaw_jitter = 60.0
+color = Color(0.62, 0.6, 0.55, 1)
+
+[node name="Bottles" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.4, 0.0, 0.62)
+prop = "bottles"
+size = Vector3(0.28, 0.3, 0.22)
+break_class = &"small"
+chance = 0.5
+yaw_jitter = 90.0

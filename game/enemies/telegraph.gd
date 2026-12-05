@@ -15,11 +15,28 @@ const ARC_SEGMENTS := 10
 const RING_WIDTH := 0.1
 const ALPHA_ZONE := 0.5
 const ALPHA_STRONG := 0.85
+## Task 5 (rules §10.8, D-042): a zone of an attack is its outline (RING_WIDTH,
+## ALPHA_STRONG) and a see-through fill, `telegraph/fill_alpha` (0.3): the floor,
+## the enemies and the hero show under it. A caller's alpha is the zone's
+## strength: ALPHA_ZONE and more draws the full outline and fill, less draws
+## them fainter in proportion (a timer growing, a strip under another).
+const TUNING: Dictionary[StringName, float] = {&"telegraph/fill_alpha": 0.3}
+## A strip this narrow or narrower is a line (an aim line, an edge): drawn
+## solid at its alpha, no outline.
+const LINE_MAX_WIDTH := 0.4
+## The timer over a path (Q-18): its front a white line across, this thick. White
+## is no signal: it is the clock, the red is the danger.
+const TIMER_EDGE := 0.12
+const TIMER_EDGE_COLOR := Color(1.0, 1.0, 1.0, 0.85)
+## A hazard on a path (rules §2а.8): a ring round it, this wide.
+const HAZARD_RING_WIDTH := 0.12
 
 ## The room on XZ (x = world X, y = world Z). Everything drawn is cut to it, so
 ## a zone never shows on top of a wall or outside the room. No area: nothing is cut.
 ## Nobody can stand out there, so the cut never hides a place that takes damage.
 var clip_rect: Rect2 = Rect2()
+## The width of its outline (the boss's is thicker, §7а.2).
+var ring_width: float = RING_WIDTH
 
 var _shape: ImmediateMesh
 
@@ -32,6 +49,8 @@ func _init() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	visible = false
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Known to F1 from the first telegraph on.
+	fill_alpha()
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -45,10 +64,29 @@ func clear() -> void:
 	visible = false
 
 
-## Convex outline of flat world points.
+## The see-through fill of a zone (`telegraph/fill_alpha`, 0..1).
+static func fill_alpha() -> float:
+	return clampf(Tuning.f(&"telegraph/fill_alpha", TUNING[&"telegraph/fill_alpha"]), 0.0, 1.0)
+
+
+## A zone's outline and fill at `alpha` (its strength, see TUNING).
+static func zone_alphas(alpha: float) -> Vector2:
+	var strength := clampf(alpha / ALPHA_ZONE, 0.0, 1.0)
+	return Vector2(ALPHA_STRONG * strength, fill_alpha() * strength)
+
+
+## Convex outline of flat world points: a zone, its outline and its fill.
 func show_polygon(points: PackedVector3Array, alpha: float = ALPHA_ZONE) -> void:
 	_shape.clear_surfaces()
-	_add_fan(points, alpha)
+	_add_zone(points, alpha)
+	visible = true
+
+
+## Several round zones at once (the boss's puddles, §7а): [centre, radius] each.
+func show_circles(circles: Array, alpha: float = ALPHA_ZONE) -> void:
+	_shape.clear_surfaces()
+	for circle: Array in circles:
+		_add_zone(circle_points(circle[0], float(circle[1])), alpha)
 	visible = true
 
 
@@ -65,17 +103,65 @@ func show_lines(starts: PackedVector3Array, ends: PackedVector3Array, width: flo
 		if along.length_squared() < 0.0001:
 			continue
 		var side := along.normalized().cross(Vector3.UP) * width * 0.5
-		_add_fan(
-			PackedVector3Array([starts[i] - side, starts[i] + side, ends[i] + side, ends[i] - side]), alpha
-		)
+		var strip := PackedVector3Array([starts[i] - side, starts[i] + side, ends[i] + side, ends[i] - side])
+		if width > LINE_MAX_WIDTH:
+			_add_zone(strip, alpha)
+		else:
+			_add_fan(strip, alpha)
 	visible = true
+
+
+## A path and its timer (the brute's piston and charge, Q-18): the path from
+## `from` to `to` a full zone; the part grown so far, to `grown`, filled once
+## more over it, its front a white line across. A ring round each of `rings`
+## ([centre, radius]): a hazard on the path (rules §2а.8).
+func show_path(from: Vector3, to: Vector3, grown: Vector3, width: float, rings: Array = []) -> void:
+	_shape.clear_surfaces()
+	_add_zone(strip(from, to, width), ALPHA_ZONE)
+	var along := Vector3(grown.x - from.x, 0.0, grown.z - from.z)
+	if along.length() > 0.01:
+		_add_fan(strip(from, grown, width), fill_alpha())
+		var front := along.normalized()
+		var back := grown - front * minf(TIMER_EDGE, along.length())
+		_add_fan(strip(back, grown, width), TIMER_EDGE_COLOR.a, TIMER_EDGE_COLOR)
+	for ring: Array in rings:
+		_add_ring(ring[0], float(ring[1]))
+	visible = true
+
+
+## The four corners of a strip from `from` to `to`, `width` wide (flat).
+static func strip(from: Vector3, to: Vector3, width: float) -> PackedVector3Array:
+	var along := Vector3(to.x - from.x, 0.0, to.z - from.z)
+	if along.length_squared() < 0.0001:
+		along = Vector3.FORWARD * 0.01
+	var side := along.normalized().cross(Vector3.UP) * width * 0.5
+	return PackedVector3Array([from - side, from + side, to + side, to - side])
+
+
+## A ring round `centre`, `radius` out, HAZARD_RING_WIDTH wide, at ALPHA_STRONG.
+func _add_ring(centre: Vector3, radius: float) -> void:
+	var outer := circle_points(centre, radius)
+	var inner := circle_points(centre, maxf(radius - HAZARD_RING_WIDTH, 0.0))
+	var ring := PackedVector3Array()
+	for i in outer.size():
+		var next := (i + 1) % outer.size()
+		if not (_in_room(outer[i]) and _in_room(outer[next])):
+			continue
+		ring.append_array([outer[i], outer[next], inner[next], outer[i], inner[next], inner[i]])
+	if ring.is_empty():
+		return
+	_shape.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	_shape.surface_set_color(Color(DANGER, ALPHA_STRONG))
+	for point in ring:
+		_vertex(point)
+	_shape.surface_end()
 
 
 ## Full-size ring (the zone) and a disc that grows with `fill` 0..1 (the timer).
 func show_circle(centre: Vector3, radius: float, fill: float) -> void:
 	_shape.clear_surfaces()
 	var outer := circle_points(centre, radius)
-	var inner := circle_points(centre, maxf(radius - RING_WIDTH, 0.0))
+	var inner := circle_points(centre, maxf(radius - ring_width, 0.0))
 	# The ring is many short pieces: a piece that leaves the room is simply skipped.
 	var ring := PackedVector3Array()
 	for i in outer.size():
@@ -91,7 +177,7 @@ func show_circle(centre: Vector3, radius: float, fill: float) -> void:
 		_shape.surface_end()
 	var grown := radius * clampf(fill, 0.0, 1.0)
 	if grown > 0.01:
-		_add_fan(circle_points(centre, grown), ALPHA_ZONE)
+		_add_fan(circle_points(centre, grown), fill_alpha())
 	visible = true
 
 
@@ -126,7 +212,7 @@ func show_blast(centre: Vector3, outline: PackedVector3Array, radius: float, fil
 	_shape.surface_end()
 	if grown > 0.01:
 		_shape.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-		_shape.surface_set_color(Color(DANGER, ALPHA_ZONE))
+		_shape.surface_set_color(Color(DANGER, fill_alpha()))
 		for i in count:
 			var next := (i + 1) % count
 			_vertex(centre)
@@ -159,13 +245,48 @@ static func circle_points(centre: Vector3, radius: float) -> PackedVector3Array:
 	return out
 
 
-## Fills a convex outline, cut to the room.
-func _add_fan(points: PackedVector3Array, alpha: float) -> void:
+## A zone: its fill and, along the inside of its border, its outline; cut to the room.
+func _add_zone(points: PackedVector3Array, alpha: float) -> void:
+	var alphas := zone_alphas(alpha)
+	_add_fan(points, alphas.y)
+	for piece in _cut_to_room(points):
+		_add_rim(piece, alphas.x)
+
+
+## The outline of a convex piece: a strip RING_WIDTH wide along the inside of each side.
+func _add_rim(piece: PackedVector3Array, alpha: float) -> void:
+	var count := piece.size()
+	if count < 3 or alpha <= 0.0:
+		return
+	var twice_area := 0.0
+	for i in count:
+		var a := piece[i]
+		var b := piece[(i + 1) % count]
+		twice_area += a.x * b.z - b.x * a.z
+	var inward_sign := 1.0 if twice_area > 0.0 else -1.0
+	_shape.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	_shape.surface_set_color(Color(DANGER, alpha))
+	for i in count:
+		var a := piece[i]
+		var b := piece[(i + 1) % count]
+		var side := Vector3(b.x - a.x, 0.0, b.z - a.z)
+		var length := side.length()
+		if length < 0.0001:
+			continue
+		side /= length
+		var inward := Vector3(-side.z, 0.0, side.x) * inward_sign * minf(ring_width, length)
+		for point: Vector3 in [a, b, b + inward, a, b + inward, a + inward]:
+			_vertex(point)
+	_shape.surface_end()
+
+
+## Fills a convex outline, cut to the room, in the danger's red (or `colour`).
+func _add_fan(points: PackedVector3Array, alpha: float, colour: Color = DANGER) -> void:
 	for piece in _cut_to_room(points):
 		if piece.size() < 3:
 			continue
 		_shape.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-		_shape.surface_set_color(Color(DANGER, alpha))
+		_shape.surface_set_color(Color(colour, alpha))
 		for i in range(1, piece.size() - 1):
 			_vertex(piece[0])
 			_vertex(piece[i])

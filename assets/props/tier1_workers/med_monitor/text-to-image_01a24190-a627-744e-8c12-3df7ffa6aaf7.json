@@ -1,0 +1,16 @@
+{
+  "id": "01a24190-a627-744e-8c12-3df7ffa6aaf7",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A medical vital signs monitor on a wheeled steel cart from a Soviet megablock in the year 2091, repaired with tape: the screen shows abstract heartbeat curves glowing dim amber on black, coiled sensor leads hanging from a hook, scuffed grey plastic and steel, a basket with spare cables below. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers. Clean flat readable materials, ink outlines, dark graphic noir game art. No red color anywhere.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796396328730,
+  "started_at": 1796396328758,
+  "finished_at": 1796396351592,
+  "expires_at": 1796655551592,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a24190-a627-744e-8c12-3df7ffa6aaf7_0.png?Expires=1796655551&Signature=n7og9K162yYittGG1BUdOuIh2Yop61IwzQGhsZh4BobXsLQMUDproSbamLWus30mzzEthlwYNI6XueWC-k-dyRwZDHUoduNwEePARBByvlyLbUb7e2nNgF8W3JIMyHDxMFec~hIIULZ0fb7kROvE2d~rTfCOvv5rmPOE0IEIYvCKM6RCfQXWLe3GPrDmhCbu8PttpCnP6TXUJlA5iTb-f0xBn~yhvkG7FptSDFiRGv2TtL5myaK6wq4aBjqbbWS3FmbaOhD7uOf-bzKgJEW7NO285BwlIQa7WaQf6ZPkKCLCcjuDraVqly5omiPIOQxSIilsh-MpidOi3UZbbmazfQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

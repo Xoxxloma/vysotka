@@ -7,6 +7,9 @@ extends RefCounted
 const SCALE_KEY := &"player/damage_scale"
 ## The only place the default of the key lives.
 const SCALE_DEFAULT := 1.0
+## Task 8 (rules §8б.16, «Гидравлика»): the push of everything the player deals.
+const KNOCKBACK_KEY := &"player/knockback_scale"
+const KNOCKBACK_DEFAULT := 1.0
 
 
 ## Multiplier of everything the player deals. Reading it registers the key.
@@ -14,7 +17,12 @@ static func scale() -> float:
 	return Tuning.f(SCALE_KEY, SCALE_DEFAULT)
 
 
-## A HitInfo of `amount` times `player/damage_scale`.
+## Multiplier of the push of everything the player deals.
+static func knockback_scale() -> float:
+	return maxf(Tuning.f(KNOCKBACK_KEY, KNOCKBACK_DEFAULT), 0.0)
+
+
+## A HitInfo of `amount` times `player/damage_scale`, its push times `player/knockback_scale`.
 static func hit(
 	amount: float,
 	kind: StringName,
@@ -23,4 +31,4 @@ static func hit(
 	knockback: float,
 	tag: StringName = &""
 ) -> HitInfo:
-	return HitInfo.make(amount * scale(), kind, source, direction, knockback, tag)
+	return HitInfo.make(amount * scale(), kind, source, direction, knockback * knockback_scale(), tag)

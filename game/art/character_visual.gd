@@ -40,7 +40,10 @@ const LIBRARY_RUN_SPEED := 4.5
 ## The colours of the spot live here only; a scene says whose spot it is (spot_kind).
 const SPOT_COLOR_HERO := Color(0.24, 0.62, 0.6)
 const SPOT_COLOR_ENEMY := Color(0.42, 0.05, 0.04)
-const SPOT_COLOR_ELITE := Color(0.85, 0.65, 0.15)
+## Rules §7 (D-043): an elite's spot is a deeper, more saturated red, and bigger.
+const SPOT_COLOR_ELITE := Color(0.62, 0.01, 0.01)
+const ELITE_SPOT_SCALE := 1.4
+const ELITE_SPOT_STRENGTH := 0.75
 enum SpotKind { ENEMY, HERO }
 
 ## Which model: a folder of game/art/characters.
@@ -51,6 +54,9 @@ enum SpotKind { ENEMY, HERO }
 @export var capsule_parts: Array[NodePath] = []
 @export var walk_animation: String = "Walking"
 @export var run_animation: String = "Running"
+## Standing, this clip plays round (the hero's boxing stance, rules §8г.22);
+## empty or missing: a frame of the walk, held.
+@export var idle_animation: String = ""
 ## Above this speed of the body the run is played, below it the walk.
 @export var run_from: float = 3.5
 ## The spot under the feet: whose it is (the colour follows: hero, enemy, an
@@ -71,6 +77,14 @@ enum SpotKind { ENEMY, HERO }
 @export var mirror_mesh: NodePath = NodePath()
 ## How much of the copied look shows over the model.
 const MIRROR_ALPHA := 0.7
+## Rules §8г.15 (task 12): an enemy hit jerks back - its model, not its body -
+## even with no knockback: this far, tilted this much, back in this time. The
+## node between the look and the model that moves (the model keeps its own
+## transform for the poses of a subclass).
+const FLINCH_SEC := 0.16
+const FLINCH_BACK := 0.16
+const FLINCH_TILT := 0.22
+const FLINCH_NODE := "Flinch"
 ## The clip of death, from `death_from` seconds of it. Empty: no corpse.
 @export var death_animation: String = ""
 @export var death_from: float = 0.0
@@ -86,7 +100,11 @@ const CORPSES_GROUP := &"corpses"
 
 ## The colour of the spot, from spot_kind (and the elite).
 var spot_color: Color = SPOT_COLOR_ENEMY
+## The spot is an elite's (bigger by ELITE_SPOT_SCALE).
+var _elite_spot: bool = false
 var model: Node3D
+## The model's box in its file (_take_model): what culls the parts put on later (adopt).
+var _drawn: AABB = AABB()
 var animation_player: AnimationPlayer
 var skeleton: Skeleton3D
 var spot: Decal
@@ -112,11 +130,19 @@ var _flash_left: float = 0.0
 var _flash_material: StandardMaterial3D
 ## The look of the flash running now: white for a hit, another colour by flash_color().
 var _flash_now: Material
+var _next_blend: float = -1.0
+## hold_pose's blend in: seconds left, the second it is held at.
+var _settle_left: float = -1.0
+var _settle_at: float = 0.0
 var _mirror: MeshInstance3D
 ## A look of the capsule -> the overlay that stands for it on the model.
 var _mirrored: Dictionary[Material, Material] = {}
 var _overlay: Material
 var _freeze_left: float = -1.0
+## The jerk back of a hit: seconds left (-1: none), which way (the world, flat).
+var _flinch: Node3D
+var _flinch_left: float = -1.0
+var _flinch_way: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
@@ -132,6 +158,9 @@ func _ready() -> void:
 		spot_color = SPOT_COLOR_HERO if spot_kind == SpotKind.HERO else SPOT_COLOR_ENEMY
 		if spot_kind == SpotKind.ENEMY and host != null and host.get(&"is_elite") == true:
 			spot_color = SPOT_COLOR_ELITE
+			spot_radius *= ELITE_SPOT_SCALE
+			spot_strength = maxf(spot_strength, ELITE_SPOT_STRENGTH)
+			_elite_spot = true
 		_build_spot()
 		# The character adds parts of its capsule in its own _ready (the bar of an elite).
 		_hide_capsule.call_deferred()
@@ -143,8 +172,15 @@ func _process(delta: float) -> void:
 		return
 	_flash_left = maxf(_flash_left - delta, 0.0)
 	_set_overlay(_wanted_overlay())
+	_tick_flinch(delta)
 	_drive(delta)
 	if not _action.is_empty():
+		if _settle_left >= 0.0:
+			# A held pose blending in: kept at its second till the blend is done.
+			_settle_left -= delta
+			animation_player.seek(_settle_at, true)
+			if _settle_left < 0.0:
+				animation_player.pause()
 		_action_left -= delta
 		if _action_play_left > 0.0:
 			_action_play_left -= delta
@@ -176,12 +212,60 @@ func current_action() -> String:
 	return _action
 
 
-## The spot tinted gold: the character is an elite.
+## The meshes of the model's body (not the copies a subclass hangs on them).
+func body_meshes() -> Array[MeshInstance3D]:
+	return _meshes
+
+
+## The spot of an elite (rules §7, D-043): a deeper red, bigger, stronger.
 func set_elite(elite: bool) -> void:
+	if elite != _elite_spot:
+		spot_radius = spot_radius * ELITE_SPOT_SCALE if elite else spot_radius / ELITE_SPOT_SCALE
+		_elite_spot = elite
+	if elite:
+		spot_strength = maxf(spot_strength, ELITE_SPOT_STRENGTH)
 	spot_color = SPOT_COLOR_ELITE if elite else SPOT_COLOR_ENEMY
 	if spot != null:
 		spot.texture_albedo = _spot_texture(spot_color)
 		spot.texture_emission = _spot_texture(spot_color, true)
+		spot.albedo_mix = spot_strength
+		spot.size = Vector3(spot_radius * 2.0, SPOT_DEPTH, spot_radius * 2.0)
+
+
+## Rules §8г.15: the model jerks back along `direction` (flat; zero: back from
+## where it faces) and comes back in FLINCH_SEC. The body stays where it is.
+func flinch(direction: Vector3) -> void:
+	if not has_model() or _flinch == null:
+		return
+	var way := Vector3(direction.x, 0.0, direction.z)
+	if way.length() < 0.01:
+		way = global_basis.z
+		way.y = 0.0
+	if way.length() < 0.01:
+		return
+	_flinch_way = way.normalized()
+	_flinch_left = FLINCH_SEC
+
+
+## How far the model is jerked back now (the world, metres).
+func flinch_offset() -> Vector3:
+	return _flinch.global_position - global_position if _flinch != null else Vector3.ZERO
+
+
+func _tick_flinch(delta: float) -> void:
+	if _flinch_left < 0.0 or _flinch == null:
+		return
+	_flinch_left -= delta
+	var done := clampf(1.0 - _flinch_left / FLINCH_SEC, 0.0, 1.0)
+	# Out fast, back slower.
+	var amount := sin(PI * pow(done, 0.55))
+	if _flinch_left <= 0.0:
+		_flinch_left = -1.0
+		amount = 0.0
+	var local := to_local(global_position + _flinch_way)
+	_flinch.position = local * FLINCH_BACK * amount
+	var axis := Vector3.UP.cross(local)
+	_flinch.basis = Basis(axis.normalized(), FLINCH_TILT * amount) if axis.length() > 0.0001 else Basis.IDENTITY
 
 
 ## A white flash over the model: the character was hit.
@@ -208,10 +292,15 @@ func play_action(action_name: String, duration: float = -1.0, from_sec: float = 
 	_action_play_left = span / speed
 	_action_to = end
 	_freeze_left = -1.0
+	_settle_left = -1.0
 	animation_player.speed_scale = speed
 	if animation_player.assigned_animation == action_name:
 		animation_player.stop()
-	animation_player.play(action_name, BLEND_SEC * 0.5)
+	var blend := BLEND_SEC * 0.5
+	if _next_blend > 0.0:
+		blend = _next_blend
+		_next_blend = -1.0
+	animation_player.play(action_name, blend)
 	animation_player.seek(from_sec, true)
 	return true
 
@@ -221,15 +310,34 @@ func play_action(action_name: String, duration: float = -1.0, from_sec: float = 
 func hold_pose(action_name: String, at_sec: float) -> bool:
 	if not has_model() or not animation_player.has_animation(action_name):
 		return false
+	# The eye pass (task 12): from another clip the pose blends in first - the
+	# player kept playing at `at_sec` through BLEND_SEC, paused after; paused at
+	# once, a player never ends its blend and the held pose was never drawn (the
+	# hero hung in the brute's hands in his stance). Its own clip: no blend.
+	var blend := 0.0 if animation_player.assigned_animation == StringName(action_name) else BLEND_SEC
 	_action = action_name
 	_action_left = INF
 	_action_play_left = 0.0
 	_freeze_left = -1.0
 	animation_player.speed_scale = 1.0
-	animation_player.play(action_name, BLEND_SEC)
+	animation_player.play(action_name, blend)
 	animation_player.seek(at_sec, true)
-	animation_player.pause()
+	_settle_at = at_sec
+	_settle_left = blend if blend > 0.0 else -1.0
+	if blend <= 0.0:
+		animation_player.pause()
 	return true
+
+
+## True while a held pose still blends in (hold_pose).
+func is_settling() -> bool:
+	return _settle_left >= 0.0
+
+
+## A held pose (hold_pose) moved to `at_sec` - kept there through its blend in too.
+func seek_held(at_sec: float) -> void:
+	_settle_at = at_sec
+	animation_player.seek(at_sec, true)
 
 
 ## Stops the action now and goes back to the movement.
@@ -269,7 +377,20 @@ func _end_action() -> void:
 	_action = ""
 	_action_left = 0.0
 	_action_play_left = 0.0
+	_settle_left = -1.0
 	_apply_movement(true)
+
+
+## The next clip played (an action or the movement) blends in over `seconds`
+## (the hero rising from the floor after the brute's slam).
+func blend_next(seconds: float) -> void:
+	_next_blend = seconds
+
+
+func _blend() -> float:
+	var out := _next_blend if _next_blend > 0.0 else BLEND_SEC
+	_next_blend = -1.0
+	return out
 
 
 func _apply_movement(force: bool) -> void:
@@ -281,17 +402,25 @@ func _apply_movement(force: bool) -> void:
 	if _moving:
 		_freeze_left = -1.0
 		if force or animation_player.assigned_animation != wanted or not animation_player.is_playing():
-			animation_player.play(wanted, BLEND_SEC)
+			animation_player.play(wanted, _blend())
 			animation_player.seek(anim_phase * animation_player.current_animation_length, true)
+		return
+	if not idle_animation.is_empty() and animation_player.has_animation(idle_animation):
+		# A hold of the walk's frame set before must not pause the stance.
+		_freeze_left = -1.0
+		animation_player.speed_scale = 1.0
+		if force or animation_player.assigned_animation != idle_animation or not animation_player.is_playing():
+			animation_player.play(idle_animation, _blend())
 		return
 	# Standing: a frame of the walk of its own. From another animation the stand
 	# blends in first and freezes after: a paused player never ends a blend.
 	var from_other := animation_player.assigned_animation != walk_animation
+	var blend := _blend()
 	animation_player.speed_scale = 1.0
-	animation_player.play(walk_animation, BLEND_SEC)
+	animation_player.play(walk_animation, blend)
 	animation_player.seek(anim_phase * animation_player.current_animation_length, true)
 	if from_other:
-		_freeze_left = BLEND_SEC
+		_freeze_left = blend
 	else:
 		animation_player.pause()
 
@@ -316,12 +445,16 @@ func _take_model(scene: Node3D) -> void:
 	model.scale = Vector3.ONE * model_scale
 	# The models look along +Z, the game along -Z.
 	model.rotation.y = PI
-	add_child(model)
+	_flinch = Node3D.new()
+	_flinch.name = FLINCH_NODE
+	add_child(_flinch)
+	_flinch.add_child(model)
 	animation_player = ArtModel.animation_player_of(model)
 	skeleton = ArtModel.skeleton_of(model)
 	if animation_player == null:
 		push_warning("art: %s has no animations, it stands still" % model_name)
-		model.queue_free()
+		_flinch.queue_free()
+		_flinch = null
 		model = null
 		return
 	for animation_name in animation_player.get_animation_list():
@@ -337,6 +470,7 @@ func _take_model(scene: Node3D) -> void:
 		var mesh := node as MeshInstance3D
 		mesh.layers = 1 << (CHARACTER_LAYER - 1)
 		_meshes.append(mesh)
+	_drawn = box
 	_fit_culling(box)
 	ArtToon.attach(model)
 	_flash_material = StandardMaterial3D.new()
@@ -361,11 +495,25 @@ func _take_model(scene: Node3D) -> void:
 ## body instead, with CULL_MARGIN round it.
 func _fit_culling(drawn: AABB) -> void:
 	for mesh in _meshes:
-		var to_model := ArtModel.to_root(mesh, model)
-		var scale := to_model.basis.get_scale()
-		var units := model_scale * minf(scale.x, minf(scale.y, scale.z))
-		var margin := CULL_MARGIN / units if units > 0.0001 else CULL_MARGIN
-		mesh.custom_aabb = (to_model.affine_inverse() * drawn).grow(margin)
+		_fit_one(mesh, drawn)
+
+
+func _fit_one(mesh: MeshInstance3D, drawn: AABB) -> void:
+	var to_model := ArtModel.to_root(mesh, model)
+	var scale := to_model.basis.get_scale()
+	var units := model_scale * minf(scale.x, minf(scale.y, scale.z))
+	var margin := CULL_MARGIN / units if units > 0.0001 else CULL_MARGIN
+	mesh.custom_aabb = (to_model.affine_inverse() * drawn).grow(margin)
+
+
+## A part put on the model later (the brute's armour plates on its bones): on
+## the characters' layer as the body (the spot never paints it, the lights
+## light it as they light the body) and culled by the drawn body. Its own
+## materials and overlays stay its own (not the body's flash).
+func adopt(mesh: MeshInstance3D) -> void:
+	mesh.layers = 1 << (CHARACTER_LAYER - 1)
+	if has_model() and _drawn.has_volume() and mesh.is_inside_tree():
+		_fit_one(mesh, _drawn)
 
 
 func _hide_capsule() -> void:
@@ -377,8 +525,10 @@ func _hide_capsule() -> void:
 			part.visible = false
 
 
-func _on_damaged(_hit: HitInfo) -> void:
+func _on_damaged(hit: HitInfo) -> void:
 	flash()
+	if spot_kind == SpotKind.ENEMY:
+		flinch(hit.direction if hit != null else Vector3.ZERO)
 
 
 ## The model leaves the dying character as a corpse; see the top of the file.

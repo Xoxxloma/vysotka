@@ -42,6 +42,13 @@ const INK_WIDTH_PX := 2.0
 
 ## The mode of the scene: what attach() puts on.
 static var mode: Mode = Mode.INK
+## Q-34 after the author's build (the lead: the figures dark on the floor by
+## less light on them, not by a white floor): the strength of the figures' own
+## key light (the shader's key_energy, 0.9 before), a knob in F1 - live on
+## every toon material made.
+const KEY_ENERGY_KEY := &"light/figure_key"
+const KEY_ENERGY := 0.6
+static var _made: Array[ShaderMaterial] = []
 
 
 ## Puts `to_mode` on every mesh under `root` (the node itself included).
@@ -99,6 +106,18 @@ static func cycle(tree: SceneTree) -> void:
 	set_mode(tree, ((mode + 1) % Mode.size()) as Mode)
 
 
+## A copy of one of its toons (an ally's own, AllyLook.warm) follows the knobs too.
+static func adopt(copy: ShaderMaterial) -> void:
+	if not _made.has(copy):
+		_made.append(copy)
+
+
+static func _on_tuning(key: StringName, value: float) -> void:
+	if key == KEY_ENERGY_KEY:
+		for toon in _made:
+			toon.set_shader_parameter(&"key_energy", value)
+
+
 ## The toon material standing for `source` in `to_mode` (BANDS or INK), made
 ## once and kept in the metadata of `source`: every copy of a model gets the
 ## same one. `source` null: a plain grey one.
@@ -118,6 +137,10 @@ static func toon_material(source: Material, to_mode: Mode) -> ShaderMaterial:
 	toon.set_shader_parameter(&"use_texture", texture != null)
 	if texture != null:
 		toon.set_shader_parameter(&"albedo_texture", with_mipmaps(texture))
+	toon.set_shader_parameter(&"key_energy", Tuning.f(KEY_ENERGY_KEY, KEY_ENERGY))
+	if _made.is_empty() and not Tuning.value_changed.is_connected(_on_tuning):
+		Tuning.value_changed.connect(_on_tuning)
+	_made.append(toon)
 	var inked := to_mode == Mode.INK
 	toon.set_shader_parameter(&"ink_rim", INK_RIM if inked else 0.0)
 	toon.set_shader_parameter(&"ink_lines", INK_LINES if inked else 0.0)

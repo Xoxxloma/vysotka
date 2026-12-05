@@ -13,11 +13,12 @@
 ##
 ## The strike out of a dash (rules, section 1.6, D-038): a press during the dash
 ## or within `player/dash_strike_window` after it lunges `player/dash_strike_lunge`
-## metres along the dash and strikes the arc of the fists there: damage
+## metres toward the aim (rules §8г.11: the dash carries him through a creep, the
+## lunge turns back on it) and strikes the arc of the fists there: damage
 ## `player/dash_strike_damage`, knockback and pause of the finisher, the series
 ## starts over. Its hit carries HitInfo.tag = DASH_STRIKE_TAG. It needs an owner
-## that tells its dash (time_since_dash_end(), last_dash_direction()) and can
-## lunge(); `player/dash_strike` = 0 switches it off.
+## that tells its dash (time_since_dash_end()) and can lunge();
+## `player/dash_strike` = 0 switches it off.
 class_name Fists
 extends WeaponBase
 
@@ -33,6 +34,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"fists/damage_scale": 1.0,
 	&"fists/range": 2.2,
 	&"fists/arc_deg": 110.0,
+	## The third punch's own arc (rules §8м, f8c3991: «Серия» bought sets it 180).
+	&"fists/finisher_arc_deg": 110.0,
 	## Seconds from the start of one punch to the start of the next.
 	&"fists/interval": 0.28,
 	## The next punch of the series must start within this time of the previous one.
@@ -61,8 +64,8 @@ const DASH_STRIKE_LUNGE_SEC := 0.12
 const MAX_TARGETS := 32
 const ARC_SEGMENTS := 10
 const ARC_FLASH_SEC := 0.08
-## The swing is the hero's: his muted teal.
-const ARC_COLOR := Color(Palette.HERO, 0.55)
+## The swing is the hero's: his teal, the edge of the reach only (§8г.15).
+const ARC_COLOR := Color(Palette.HERO, ARC_ALPHA)
 ## Closer than this the target has no usable direction: it counts as in the arc.
 const POINT_BLANK := 0.05
 
@@ -84,7 +87,8 @@ var _dash_strike_pause: float = 0.0
 var _finisher_lock_left: float = 0.0
 var _arc: MeshInstance3D
 var _arc_mesh: ImmediateMesh
-var _arc_left: float = 0.0
+## Unscaled seconds since the arc was shown: a hit-stop does not hold it.
+var _arc_age: float = 0.0
 
 
 func _ready() -> void:
@@ -120,22 +124,18 @@ func can_dash_strike() -> bool:
 		return false
 	if owner_is_dashing() or _hands_full() or not is_instance_valid(aimer):
 		return false
-	if not aimer.has_method(&"time_since_dash_end") or not aimer.has_method(&"last_dash_direction"):
+	if not aimer.has_method(&"time_since_dash_end"):
 		return false
 	var since: float = aimer.call(&"time_since_dash_end")
 	return since >= 0.0 and since <= tune(&"player/dash_strike_window")
 
 
-## Lunges along the last dash and strikes at the end of the lunge. False when
-## can_dash_strike() says no.
+## Lunges toward the aim (rules §8г.11) and strikes at the end of the lunge.
+## False when can_dash_strike() says no.
 func try_dash_strike() -> bool:
 	if not can_dash_strike():
 		return false
-	var along: Vector3 = aimer.call(&"last_dash_direction")
-	along.y = 0.0
-	if along.length() < 0.001:
-		along = aim_direction()
-	_dash_strike_direction = along.normalized()
+	_dash_strike_direction = aim_direction()
 	_dash_striking = true
 	_dash_strike_left = DASH_STRIKE_LUNGE_SEC
 	_swinging = false
@@ -195,13 +195,17 @@ func is_finisher() -> bool:
 	return _step == SERIES - 1
 
 
-## True while the Grab beside this node holds an enemy.
+## True while the Grab beside this node holds an enemy, or the Strike beside it
+## winds up (rules §8в.1: the hero stands, no punch).
 func _hands_full() -> bool:
 	var parent := get_parent()
 	if parent == null:
 		return false
 	var grab := parent.get_node_or_null(^"Grab")
-	return grab != null and grab.has_method(&"is_holding") and grab.call(&"is_holding")
+	if grab != null and grab.has_method(&"is_holding") and grab.call(&"is_holding"):
+		return true
+	var strike := parent.get_node_or_null(^"Strike")
+	return strike != null and strike.has_method(&"is_winding_up") and strike.call(&"is_winding_up")
 
 
 func _tuning() -> Dictionary[StringName, float]:
@@ -243,10 +247,12 @@ func _advance(delta: float) -> void:
 		_dash_strike_left -= delta
 		if _dash_strike_left <= 0.0:
 			_resolve_dash_strike()
-	if _arc_left > 0.0:
-		_arc_left -= delta
-		if _arc_left <= 0.0:
-			_arc.visible = false
+	if _arc.visible:
+		_arc_age += unscaled(delta)
+		var left := arc_left(_arc_age, ARC_FLASH_SEC)
+		var fading := _arc.material_override as StandardMaterial3D
+		fading.albedo_color = Color(ARC_COLOR, ARC_COLOR.a * left)
+		_arc.visible = left > 0.0
 	if _swinging:
 		_windup_left -= delta
 		if _windup_left <= 0.0:
@@ -261,12 +267,13 @@ func _resolve_swing() -> void:
 	var finisher := is_finisher()
 	var damage := tune(&"fists/finisher_damage" if finisher else &"fists/damage") * tune(&"fists/damage_scale")
 	var knockback := tune(&"fists/finisher_knockback" if finisher else &"fists/knockback")
-	var landed := _strike(aim_direction(), damage, knockback, FINISHER_TAG if finisher else &"")
+	var arc := tune(&"fists/finisher_arc_deg" if finisher else &"fists/arc_deg")
+	var landed := _strike(aim_direction(), damage, knockback, FINISHER_TAG if finisher else &"", arc)
 	swing_resolved.emit(landed.x, landed.y)
 
 
 ## The blow of the strike out of a dash, where the lunge brought the owner,
-## along the dash: the arc of the fists, the knockback of the finisher.
+## toward the aim of its press: the arc of the fists, the knockback of the finisher.
 func _resolve_dash_strike() -> void:
 	_dash_striking = false
 	_dash_strike_left = 0.0
@@ -275,17 +282,17 @@ func _resolve_dash_strike() -> void:
 		Events.player_dash_struck.emit(0)
 		return
 	var damage := tune(&"player/dash_strike_damage") * tune(&"fists/damage_scale")
-	var landed := _strike(_dash_strike_direction, damage, tune(&"fists/finisher_knockback"), DASH_STRIKE_TAG)
+	var landed := _strike(_dash_strike_direction, damage, tune(&"fists/finisher_knockback"), DASH_STRIKE_TAG, tune(&"fists/arc_deg"))
 	swing_resolved.emit(landed.x, landed.y)
 	Events.player_dash_struck.emit(landed.x)
 
 
-## Damages every enemy Hurtbox in the arc of the fists along `aim`, once each.
-## Returns (hits, kills).
-func _strike(aim: Vector3, damage: float, knockback: float, tag: StringName) -> Vector2i:
+## Damages every enemy Hurtbox in the arc of `arc_deg` along `aim`, once each:
+## `fists/arc_deg`, the third punch's `fists/finisher_arc_deg`. Returns (hits, kills).
+func _strike(aim: Vector3, damage: float, knockback: float, tag: StringName, arc_deg: float) -> Vector2i:
 	var origin := attack_origin()
 	var reach := tune(&"fists/range")
-	var half_arc := deg_to_rad(tune(&"fists/arc_deg")) * 0.5
+	var half_arc := deg_to_rad(clampf(arc_deg, 0.0, 360.0)) * 0.5
 	if reach <= 0.0:
 		return Vector2i.ZERO
 	_show_arc(origin, aim, reach, half_arc)
@@ -326,6 +333,10 @@ func _strike(aim: Vector3, damage: float, knockback: float, tag: StringName) -> 
 			if hurtbox.health != null and hurtbox.health.is_dead():
 				kills += 1
 			hit_landed.emit(hurtbox, hit)
+	# Task 5 §3 (rules §2а): the things of the room in the arc take the blow too:
+	# a small one breaks at any, a cover only at a heavy one - the third of a
+	# series or the strike out of a dash. No hit-stop, no break in the series.
+	Breakables.strike_arc(self, origin, aim, reach, half_arc, tag == FINISHER_TAG or tag == DASH_STRIKE_TAG)
 	return Vector2i(hits, kills)
 
 
@@ -338,18 +349,16 @@ func _wall_between(space: PhysicsDirectSpaceState3D, origin: Vector3, hurtbox: H
 	return not space.intersect_ray(query).is_empty()
 
 
+## Rules §8г.15: the edge of the reach, not the filled fan.
 func _show_arc(origin: Vector3, aim: Vector3, reach: float, half_arc: float) -> void:
-	_arc_mesh.clear_surfaces()
-	_arc_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	var previous := origin + aim.rotated(Vector3.UP, -half_arc) * reach
-	for i in range(1, ARC_SEGMENTS + 1):
-		var angle := lerpf(-half_arc, half_arc, float(i) / ARC_SEGMENTS)
-		var next := origin + aim.rotated(Vector3.UP, angle) * reach
-		_arc_mesh.surface_add_vertex(origin)
-		_arc_mesh.surface_add_vertex(previous)
-		_arc_mesh.surface_add_vertex(next)
-		previous = next
-	_arc_mesh.surface_end()
+	draw_arc_edge(_arc_mesh, origin, aim, reach, half_arc, ARC_SEGMENTS)
 	_arc.global_transform = Transform3D.IDENTITY
+	var shown := _arc.material_override as StandardMaterial3D
+	shown.albedo_color = ARC_COLOR
 	_arc.visible = true
-	_arc_left = ARC_FLASH_SEC
+	_arc_age = 0.0
+
+
+## The arc of the last swing is shown now.
+func is_arc_shown() -> bool:
+	return _arc.visible

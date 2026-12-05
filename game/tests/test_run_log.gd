@@ -111,6 +111,11 @@ class EffectsStub:
 		return raging
 
 
+## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
+func pinned() -> Dictionary:
+	return OLD_PRESETS
+
+
 func _wall_clock() -> float:
 	return _wall
 
@@ -148,6 +153,7 @@ func _stage(mode: float = 1.0, peek: float = 0.0, with_folder: bool = true) -> v
 
 ## Starts the run: the director has its seed, the drum is set up, the log listens.
 func _begin(run_seed: int = 777) -> void:
+	_old_levels()
 	_director.begin(run_seed)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = run_seed
@@ -253,6 +259,32 @@ func test_header() -> bool:
 	_log.end_for_session()
 	header = _read().get("header", {})
 	check_eq(header.get("player_label"), "Игрок 3", "the label is fixed when the run starts")
+	_finish()
+	return true
+
+
+## Rules §8н.15б (task 19): the player's accessibility settings and the device
+## last touched are in the header (their modifiers are not in tuning_changed).
+func test_the_header_has_the_players_settings() -> bool:
+	_legacy_set()
+	_stage()
+	Settings.set_shake(40)
+	Settings.set_glitches(Settings.GLITCH_OFF)
+	Settings.set_flicker(false)
+	Settings.set_hit_stop(false)
+	Settings.last_device = &"gamepad"
+	_begin()
+	_director.enter(1, 1, &"fight")
+	var header: Dictionary = _read().get("header", {})
+	var settings: Dictionary = header.get("settings", {})
+	check_near(_number(settings.get("shake")), 40.0, "§8н.15б the shake")
+	check_eq(settings.get("glitches"), "off", "§8н.15б the glitches")
+	check_eq(settings.get("flicker"), false, "§8н.15б the flicker")
+	check_eq(settings.get("hit_stop"), false, "§8н.15б the hit-stop")
+	check_eq(header.get("input_device"), "gamepad", "§8н.15б the device")
+	for entry: Dictionary in header.get("tuning_changed", []):
+		check(not String(entry.get("key", "")).begins_with("camera/shake"), "the settings' modifier is not a changed knob")
+	Settings.last_device = &"keyboard"
 	_finish()
 	return true
 
@@ -820,6 +852,7 @@ func test_two_runs_never_share_a_file() -> bool:
 func test_log_set_up_after_the_run_began() -> bool:
 	_legacy_set()
 	_stage()
+	_old_levels()
 	_director.begin(888)
 	_director.enter(1, 1, &"fight")
 	var rng := RandomNumberGenerator.new()
@@ -1287,6 +1320,7 @@ func test_waves_and_why_they_came() -> bool:
 func test_a_wave_director_without_a_reason_leaves_it_empty() -> bool:
 	_legacy_set()
 	_stage()
+	_old_levels()
 	_director.begin(777)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 777
@@ -1433,6 +1467,7 @@ func test_log_of_the_real_scene() -> bool:
 	RunLog.player_label = "тест"
 	var main_script: GDScript = load("res://main.gd")
 	main_script.set(&"pending_seed", 6161)
+	_old_levels()
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
 	var director: RunDirector = scene.get(&"director")
@@ -1493,6 +1528,7 @@ func test_a_session_button_in_the_real_scene_ends_its_log_as_session() -> bool:
 		Tuning.set_value(key, KNOBS[key])
 	var main_script: GDScript = load("res://main.gd")
 	main_script.set(&"pending_seed", 6262)
+	_old_levels()
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
 	var director: RunDirector = scene.get(&"director")
@@ -1535,7 +1571,16 @@ func _legacy_set() -> void:
 
 
 func cleanup() -> void:
+	Tuning.remove_modifiers(OLD_LEVELS)
 	Tuning.remove_modifiers(LEGACY_SET)
 	super.cleanup()
 	# After the nodes are queued away: no overlay of this test starts a run for it.
 	Tuning.set_value(&"drum/preset", 1.0)
+
+## These tests are of the two levels of rules §8: `run/structure` 0 (task 6 made
+## the tier the default), for this test only (cleanup takes it off).
+const OLD_LEVELS := &"old_levels"
+
+
+func _old_levels() -> void:
+	Tuning.add_modifier(OLD_LEVELS, &"run/structure", Tuning.Op.SET, 0.0)

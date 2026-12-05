@@ -1,0 +1,16 @@
+{
+  "id": "01a23138-20b8-710d-b48f-42cd4137ab0a",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An old Soviet baby pram with a faded grey fabric hood and thin wire wheels, one wheel bent, from a Soviet communal flat in a megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Muted desaturated grey, brown and off-white colors, nothing red, nothing teal. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796122091951,
+  "started_at": 1796122092032,
+  "finished_at": 1796122121311,
+  "expires_at": 1796381321311,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23138-20b8-710d-b48f-42cd4137ab0a_0.png?Expires=1796381321&Signature=I1Zm5mXSL~ncC78sN03NjSTFWMue38JAJsO8vlctr7-omasnm7g6wrM9u9f4dx5aOUmyczH5LzXVQ4UbPcb4q6fJfTUvFiQTPzyBOshi7Tt-A40RC0P~lmlb6jGmG0kEIIbQt-9Qi-IsROapNPZmn7r2RJEPDs1OUNT7Vih1S9D~m2L6Gdom9bC2hzf6~bGldqBIb282d7Ql3HGsEkoF9eKVG2NQhXwzSW14CCEQLkhzWg2AwdYvyt-4Fx6rHgD3Kgryvwr8616Q-TJqR52CFH6hMCwpnT04eCMb4oGKRWWrLD3-IaqKUfoE8c7IDdAvcdQhzx0StVW81FGZW2Geaw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

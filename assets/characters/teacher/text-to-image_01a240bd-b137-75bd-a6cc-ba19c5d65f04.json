@@ -1,0 +1,16 @@
+{
+  "id": "01a240bd-b137-75bd-a6cc-ba19c5d65f04",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A short, slight middle-aged intellectual in the year 2091, the brains of a crew of thieves hiding in a basement under a Soviet megablock. Thin face, neat grey beard, round glasses with one cracked lens and a small warm data readout in the other. A cheap pseudo-classical outfit with a cyberpunk twist: worn tweed jacket with patched elbows, a bow tie made from twisted data cable, a knitted vest, a squared school notebook and a stylus tablet in hand. Calm, polite, slightly ironic posture. Full body, seen from above at a high three-quarter angle, single character, plain dark warm-brown background. Style: dark graphic noir game art, but warm: a muted warm palette of ochre, sepia, faded brown leather and worn cloth, lit by a soft warm lamp, softer shadows. A thin warm golden-ochre rim light outlining the silhouette. No red, no turquoise, no purple anywhere. Bold flat shapes, clean readable materials, ink outlines, minimal fine detail, strong silhouette readable from far away.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796382503463,
+  "started_at": 1796382503475,
+  "finished_at": 1796382524032,
+  "expires_at": 1796641724032,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a240bd-b137-75bd-a6cc-ba19c5d65f04_0.png?Expires=1796641724&Signature=MlQxKxyGcgYB3VB1hPKRZ0BkU~e3OCG9-xKzIW4r9yflOYFrcETTM7-aeulSOQ4mTIwx0A30MG~v0spjBh7V2MpT4fYsIScGYqDF1UKiDngjT6DM~9VJsD7MjtQJuFyjAfaRTAHnHsEFsMQRQM0aHFD46rq4S37bVwTUAOaYT0TdiR8wE~GwosAiKFmMkJ237n-CXOipUYhBeJdyeg4FMnChsVfkQM3iM9pTFRN7fueI9-CMXlVNqPnr4zmbTl-5QbGWciLJy4pRGyy4n9qjOWWeqB~HqQN3czOnbpk9hTUPAfYaDuiYctrbHSYy9v7Wn7NaFnn5sss~SBx1mbcf9A__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

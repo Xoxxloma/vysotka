@@ -1,9 +1,20 @@
 ## The look of the hero (D-037): it walks and runs on its clips; the punches of a
 ## series are three parts of Punch_Combo_1 (it has four blows: left, right, then
-## left and right together for the finisher), the dash is the dive and roll of
-## Roll_Dodge_1, the strike out of a dash is the finisher's double blow. The grab
+## left and right together for the finisher), the dash is a vanish with a trail
+## (rules §8г.12, DashVanish: no roll), the strike out of a dash is the
+## finisher's double blow toward the aim (rules §8г.11). The grab
 ## holds a frame with the left arm out; letting go (the throw) shoves with the right.
 ## Punching, it faces where it aims; moving, where it goes.
+##
+## Rules §8г.15-16 (task 12): running and punching, the legs go on the run and
+## the body and the arms on the blow (LegsFromRun); a teal trail behind the
+## fists on a swing and a teal flash where a blow lands (PunchMarks); the blows
+## faster with the fists («Рефлекс Палова»). Each blow's clip comes from its
+## move: the author's Mixamo clip of the move (MIXAMO_FILES in MIXAMO_DIR, put on
+## his skeleton by MixamoClip, into the library MIXAMO_LIBRARY), else its part
+## of Punch_Combo_1. A Mixamo blow lands its frame when the game's blow lands
+## (the hit-stop and the sound): the clip's windup plays in the game's time
+## before the hit, its blow and return in the time after (_play_move).
 class_name HeroLook
 extends CharacterVisual
 
@@ -38,9 +49,19 @@ const HERO_SPOT_STRENGTH := 0.85
 const HERO_SPOT_GLOW := 1.4
 
 var _xray: Array[MeshInstance3D] = []
+## §8к.7: calm (the shelter) as he was last told (Player.calm); his fight's walk,
+## stance and walk speed kept while he is calm; the calm walk's own speed.
+var _calm: bool = false
+var _fight_moves: Array = []
+var _calm_walk_speed: float = 0.0
+## §8к.10 (the author, 5 December 2026): calm he wears no outline. His meshes ->
+## what they wore in a fight ([material_override, then each surface's]) while
+## they wear copies of their toon materials without the ink; those copies, made
+## once (his toon -> its copy).
+var _inked: Dictionary = {}
+var _uninked: Dictionary = {}
 
 const PUNCH := "Punch_Combo_1"
-const ROLL := "Roll_Dodge_1"
 ## Seconds of Punch_Combo_1 for each punch of the series: from x to y. The blow
 ## lands near the start of each: the fists hit `fists/windup` after the press.
 const PUNCHES: Array[Vector2] = [Vector2(0.50, 0.75), Vector2(0.82, 1.0), Vector2(1.02, 1.6)]
@@ -48,19 +69,155 @@ const PUNCH_SEC := 0.22
 ## The strike out of a dash: the double blow, quicker.
 const DASH_STRIKE := Vector2(1.02, 1.45)
 const DASH_STRIKE_SEC := 0.3
+## The strong strike plays the same double blow over its windup and this after it.
+const STRIKE_BLOW_SEC := 0.15
 ## The left arm stretched out (held while the hands are full), and the shove of the throw.
 const ARM_OUT_AT := 0.62
 const THROW := Vector2(1.25, 1.45)
 const THROW_SEC := 0.18
-## Roll_Dodge_1 from the dive to the end, over the dash and the moment after it.
-const ROLL_FROM := 0.5
-const ROLL_TO := 1.27
-const ROLL_SEC := 0.36
+## The blows by move (rules §8г.16): the series' jab, cross and hook, the strong
+## strike, the strike out of a dash.
+const JAB := &"jab"
+const CROSS := &"cross"
+const HOOK := &"hook"
+const STRIKE := &"strike"
+const DASH_STRIKE_MOVE := &"dash_strike"
+const SERIES_MOVES: Array[StringName] = [JAB, CROSS, HOOK]
+## The author's clips: the library in the model's player and the folder they
+## are loaded from (a .glb or .fbx named by the move, «Without Skin»).
+const MIXAMO_LIBRARY := &"mixamo"
+const MIXAMO_DIR := "res://art/characters/hero/anims/mixamo"
+## The lead's choice (assets/characters/hero/anims/mixamo/README.md): the file of
+## each move; hook_lead and cross_alt lie by as spares. The strong strike is
+## the long hook (its wide swing is the strike's arc of 110 degrees, he never
+## turns his back on the aim); the uppercut, turning him round 100 degrees, is
+## its other clip by the knob STRIKE_CLIP_KEY - the author chooses at the playtest.
+const STRIKE_UPPERCUT := &"strike_uppercut"
+const MIXAMO_FILES: Dictionary[StringName, String] = {
+	&"jab": "jab.fbx", &"cross": "cross.fbx", &"hook": "hook.fbx",
+	&"strike": "hook_long.fbx", &"strike_uppercut": "uppercut.fbx", &"dash_strike": "elbow_step.fbx",
+	&"idle": "idle_boxing.fbx", &"hurt_small": "hurt_small.fbx", &"hurt_large": "hurt_large.fbx",
+	&"death_knee": "death_knee.fbx", &"death_flyback": "death_flyback.fbx",
+	&"grab_fall": "death_flyback.fbx",
+	&"walk_hurried_long_quick": "walk_hurried_long_quick.fbx", &"idle_calm": "idle_breathing.fbx",
+	# Rules §8н.8 (the author, 82c55c8): he comes to seated in the doctor's chair -
+	# a seated clip of the doctor's (Mixamo, the three's: a path of its own).
+	&"seated": "res://art/characters/doctor/anims/mixamo/hands_thighs.fbx",
+}
+## Rules §8г.22 (task 12): the moves that are no blows - the stance standing
+## (round), a light hurt as a layer over the body (the legs run on), a heavy one
+## (a brute, the boss, a blast) with the whole body, the deaths (on a knee; from
+## a heavy blow flying back). Their hips: the stance and the heavy hurt keep
+## their rise and fall, the deaths their way to the floor.
+const IDLE := &"idle"
+const HURT_SMALL := &"hurt_small"
+const HURT_LARGE := &"hurt_large"
+const DEATH_KNEE := &"death_knee"
+const DEATH_FLYBACK := &"death_flyback"
+## The flight back from a heavy blow needs this much free beyond it, the ray
+## at this height (over the floor's litter, under a prop's top).
+const FLY_MARGIN := 0.4
+const FLY_RAY_Y := 0.5
+const BLOWS: Array[StringName] = [&"jab", &"cross", &"hook", &"strike", &"strike_uppercut", &"dash_strike"]
+## Rules §8к.7 (task 16): calm in the shelter (Player.calm) he walks and stands
+## on these (the lead's picks, in place - the game moves him; idle_breathing
+## «Breathing Idle»), no fight stance; his walk's speed the knob
+## hero/shelter_speed, the clip played at it over the speed its planted foot
+## goes back at (_stance_speed): the feet do not slide. §8к.10 (the author: at
+## least twice as fast, 1.75 m/s): walk_hurried_long_quick - Mixamo's «Male
+## Hurried Walk» at Stride 100 and Speed 75 - 1.51 m/s of its own on him (played
+## x1.16, 2.3 steps a second). Spares in assets/, on him: walk_hurried_long
+## (Stride 100: 1.37, x1.28), walk_hurried (1.24: x1.41, 3.3 steps a second),
+## walk_calm «Male Standard Walk» (0.81: x2.15, 3.5 steps a second, a
+## fast-forward), walk_forward (1.29, hunched, his right fist up before him: a
+## fight's pose) and jog.
+const WALK_CALM := &"walk_hurried_long_quick"
+const IDLE_CALM := &"idle_calm"
+## Rules §8н.8: seated in the doctor's chair, held at this second of its clip.
+const SEATED := &"seated"
+const SEATED_AT := 1.0
+## The calm walk read at this many moments a round; a foot this low (m, his
+## size) over its lowest stands on the floor.
+const STANCE_SAMPLES := 60
+const FOOT_LOW := 0.03
+const HIPS_OF: Dictionary[StringName, int] = {
+	&"walk_hurried_long_quick": MixamoClip.HIPS_HEIGHT, &"idle_calm": MixamoClip.HIPS_HEIGHT,
+	&"idle": MixamoClip.HIPS_HEIGHT, &"hurt_large": MixamoClip.HIPS_HEIGHT,
+	&"death_knee": MixamoClip.HIPS_ALL, &"death_flyback": MixamoClip.HIPS_ALL,
+	# Thrown back in the brute's hands and down: the flight's fall without its
+	# way over the floor (he lands where it slams him).
+	&"grab_fall": MixamoClip.HIPS_HEIGHT,
+	# Seated: the clip's hips where it has them (on its chair).
+	&"seated": MixamoClip.HIPS_ALL,
+}
+## A light hurt plays this long and no sooner than HURT_EVERY after the last; a
+## heavy one this long; a hit with this much knockback or more is heavy too.
+const HURT_SMALL_SEC := 0.4
+const HURT_EVERY := 0.35
+const HURT_LARGE_SEC := 0.75
+## The lead (rules §8г.22, the brute's grab on grab_slam; his choice of two,
+## task 12): in its hands he hangs in GRAB_FALL's frame GRAB_HELD_SEC - his
+## body thrown back 31-43 degrees (the heavy hurt leans back 10, he hung
+## straight) - the slam (R-65): the brute's hands bring him down, he drops to
+## the floor in GRAB_DROP_SEC (the clip on to his hips down), no death, lies
+## GRAB_DOWN_SEC from the slam and is up in his stance GRAB_RISE_SEC after (the
+## stance blending in over it, the end of the action); let go unhurt, the stance.
+const GRAB_FALL := &"grab_fall"
+const GRAB_HELD_SEC := 0.14
+const GRAB_DROP_SEC := 0.05
+const GRAB_DOWN_SEC := 0.15
+const GRAB_RISE_SEC := 0.4
+## Lying after the slam, a step faster than this (m/s) gets him up at once.
+const RISE_ON_MOVE := 0.5
+## The second of GRAB_FALL his hips are down on the floor (once a process).
+static var _touch_second: float = -1.0
+const HEAVY_KNOCKBACK := 10.0
+## The strong strike's clip: 0 the long hook, 1 the uppercut.
+const STRIKE_CLIP_KEY := &"anim/strike_clip"
+## Where the blow of each move points, the model's space (+Z ahead): the
+## uppercut's fist goes up as much as ahead, the others' ahead.
+const UPPERCUT_REACH := Vector3(0.0, 0.6, 0.8)
+## How much of a clip before its blow and after it is played: the windup is
+## pressed into the game's time before the hit, the return into the rest.
+const CLIP_WINDUP_SEC := 0.3
+const CLIP_RETURN_SEC := 0.4
+## The clips put on his skeleton once a process: move -> [Animation, the second
+## its blow lands].
+static var _retargeted: Dictionary = {}
+## The legs take the run over a blow in this time, and give it back.
+const LEGS_BLEND_SEC := 0.12
+## Moving against where he faces this much (the cosine), the run goes backwards.
+const BACKWARD_DOT := -0.3
 
 var _fists: Fists
 var _grab: Grab
+var _strike: Strike
 var _was_dashing: bool = false
 var _was_holding: bool = false
+## The dash's vanish and trail (rules §8г.12).
+var _vanish: DashVanish
+## The lean of the dash's pose is held now (a blow out of it takes its place).
+var _dash_pose: bool = false
+## Rules §8г.15: the legs on the run under a blow; the trails and the flashes.
+var _legs: LegsFromRun
+var _legs_phase: float = 0.0
+var _marks: PunchMarks
+## A Mixamo blow playing: game seconds to its hit, the clip's speed after it.
+var _to_hit: float = -1.0
+var _after_hit_speed: float = 1.0
+## move -> the second of its clip the blow lands (the author's clips only).
+var _impacts: Dictionary = {}
+## Rules §8г.22: a heavy hurt plays with the whole body (no legs' layer); the
+## last light one; dead.
+var _whole_body: bool = false
+var _since_hurt: float = INF
+var _dead: bool = false
+## Who holds him (Events.player_seized) while he hangs in its hands; hanging,
+## a flag of its own (a holder killed and freed that frame reads null).
+var _holder: Node3D = null
+var _hanging: bool = false
+## The slam's lying is over: up into his stance next (R-65).
+var _rise_next: bool = false
 
 
 func _ready() -> void:
@@ -69,21 +226,70 @@ func _ready() -> void:
 	spot_glow = maxf(spot_glow, HERO_SPOT_GLOW)
 	super._ready()
 	_build_xray()
+	_vanish = DashVanish.new()
+	_vanish.name = "DashVanish"
+	_vanish.look = self
+	add_child(_vanish)
+	_marks = PunchMarks.new()
+	_marks.name = "PunchMarks"
+	_marks.look = self
+	add_child(_marks)
+	if skeleton != null:
+		_legs = LegsFromRun.new()
+		_legs.name = "LegsFromRun"
+		skeleton.add_child(_legs)
+	Tuning.f(STRIKE_CLIP_KEY, 0.0)
+	if has_model():
+		_load_mixamo()
 	if host == null:
 		return
+	Events.enemy_hit.connect(_on_enemy_hit)
 	_fists = host.get_node_or_null(^"WeaponMount/Fists") as Fists
 	_grab = host.get_node_or_null(^"WeaponMount/Grab") as Grab
 	if _fists != null:
 		_fists.swing_started.connect(_on_swing_started)
+	_strike = host.get_node_or_null(^"WeaponMount/Strike") as Strike
+	if _strike != null:
+		_strike.windup_started.connect(_on_strike_windup)
+	var health := host.get_node_or_null(^"Health") as Health
+	if health != null:
+		health.changed.connect(_on_health_changed)
+	Events.player_seized.connect(_on_seized)
 
 
 func _drive(delta: float) -> void:
 	var player := host as Player
+	if player != null and player.calm != _calm:
+		_set_calm(player.calm)
+	_since_hurt += delta
+	if _whole_body and current_action() != _clip_name(HURT_LARGE) and current_action() != _clip_name(GRAB_FALL):
+		_whole_body = false
+	if _dead:
+		return
+	if _hanging:
+		if player != null and player.is_seized():
+			if is_instance_valid(_holder):
+				face(_holder.global_position - player.global_position)
+			return
+		# Let go unhurt (the brute stunned or dead): back to his stance.
+		_hanging = false
+		_holder = null
+		if current_action() == _clip_name(GRAB_FALL):
+			end_action()
+	if _rise_next and player != null and current_action() == _clip_name(GRAB_FALL):
+		# The lead (R-65): he moves from the slam on - a step while he lies gets
+		# him up at once (the legs from the run), a dash takes him up itself; the
+		# model never slides over the floor lying.
+		if player.is_dashing():
+			_rise_next = false
+		elif Vector2(player.velocity.x, player.velocity.z).length() > RISE_ON_MOVE:
+			end_action()
 	if player != null and has_model():
 		var dashing := player.is_dashing()
 		if dashing and not _was_dashing:
-			face(player.velocity)
-			play_action(ROLL, ROLL_SEC, ROLL_FROM, ROLL_TO)
+			_begin_dash(player)
+		elif _was_dashing and not dashing:
+			_end_dash()
 		_was_dashing = dashing
 		var holding := _grab != null and _grab.is_holding()
 		if holding and not _was_holding:
@@ -93,20 +299,596 @@ func _drive(delta: float) -> void:
 		_was_holding = holding
 		if holding:
 			face(_fists.aim_direction() if _fists != null else player.velocity)
+		_drive_legs(player, delta)
+		_marks.recording = is_blow_playing()
+		_tick_blow(delta)
 	super._drive(delta)
+
+
+## The hit of a Mixamo blow has come: its blow and return at their own speed.
+func _tick_blow(delta: float) -> void:
+	if _to_hit < 0.0:
+		return
+	if not current_action().begins_with(String(MIXAMO_LIBRARY) + "/"):
+		_to_hit = -1.0
+		return
+	_to_hit -= delta
+	if _to_hit <= 0.0:
+		_to_hit = -1.0
+		animation_player.speed_scale = _after_hit_speed
+
+
+## Rules §8г.15: a blow (not the dash's pose, not the arm held out) plays now.
+func is_blow_playing() -> bool:
+	var action := current_action()
+	if action.is_empty() or _dash_pose:
+		return false
+	return not (_grab != null and _grab.is_holding())
+
+
+## Rules §8г.15: moving under an action, the legs run (walk) at the body's
+## speed, backwards when he goes against where he faces.
+func _drive_legs(player: Player, delta: float) -> void:
+	if _legs == null:
+		return
+	var flat := Vector3(player.velocity.x, 0.0, player.velocity.z)
+	var speed := flat.length()
+	var layered := not current_action().is_empty() and not _dash_pose and not _whole_body and speed > MOVE_FROM
+	_legs.weight = move_toward(_legs.weight, 1.0 if layered else 0.0, delta / LEGS_BLEND_SEC)
+	if _legs.weight <= 0.0 or speed <= MOVE_FROM:
+		return
+	var running := speed > run_from
+	var clip_name := run_animation if running and animation_player.has_animation(run_animation) else walk_animation
+	if not animation_player.has_animation(clip_name):
+		return
+	var clip := animation_player.get_animation(clip_name)
+	var natural := natural_run_speed if running else natural_walk_speed
+	var facing := -global_basis.z
+	var way := -1.0 if flat.normalized().dot(Vector3(facing.x, 0.0, facing.z).normalized()) < BACKWARD_DOT else 1.0
+	_legs_phase = fposmod(_legs_phase + way * delta * clampf(speed / natural, 0.5, 2.5) / maxf(clip.length, 0.01), 1.0)
+	_legs.clip = clip
+	_legs.time = _legs_phase * clip.length
+
+
+func legs() -> LegsFromRun:
+	return _legs
+
+
+func punch_marks() -> PunchMarks:
+	return _marks
+
+
+## Rules §8г.15: a blow of his landed - the flash there.
+func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
+	if hit == null or hit.source != host or hit.kind != HitInfo.KIND_MELEE or not is_instance_valid(enemy):
+		return
+	var heavy := hit.tag == Fists.FINISHER_TAG or hit.tag == Fists.DASH_STRIKE_TAG or hit.tag == Strike.TAG
+	_marks.flash_at(PunchMarks.hit_point(enemy, host.global_position), heavy)
+
+
+## Rules §8г.12: one pose of the run leaning forward, then the vanish.
+func _begin_dash(player: Player) -> void:
+	face(player.velocity)
+	if hold_pose(run_animation, DashVanish.RUN_POSE_AT * _clip_length(run_animation)):
+		_dash_pose = true
+		model.rotation.x = DashVanish.LEAN
+	_vanish.begin(player.dash_duration())
+
+
+## The dash is over: he appears. A blow out of it may have taken the pose already.
+func _end_dash() -> void:
+	_vanish.finish()
+	if _dash_pose:
+		_drop_dash_pose()
+		end_action()
+
+
+func _drop_dash_pose() -> void:
+	_dash_pose = false
+	if model != null:
+		model.rotation.x = 0.0
+
+
+func _clip_length(clip: String) -> float:
+	return animation_player.get_animation(clip).length if animation_player.has_animation(clip) else 0.0
+
+
+## True from the start of a dash to its end (rules §8г.13: unseen all the dash).
+func is_vanished() -> bool:
+	return _vanish != null and _vanish.is_vanished()
+
+
+func dash_vanish() -> DashVanish:
+	return _vanish
 
 
 func _on_swing_started() -> void:
 	if not has_model():
 		return
+	_drop_dash_pose()
 	if _fists.is_dash_striking():
-		face(host.call(&"last_dash_direction"))
-		play_action(PUNCH, DASH_STRIKE_SEC, DASH_STRIKE.x, DASH_STRIKE.y)
+		# Toward the aim, not along the dash (rules §8г.11).
+		face(_fists.aim_direction())
+		# Its blow lands at the end of its lunge.
+		_play_move(DASH_STRIKE_MOVE, DASH_STRIKE_SEC / attack_speed(), Fists.DASH_STRIKE_LUNGE_SEC)
 		return
 	face(_fists.aim_direction())
-	var step := clampi(_fists.combo_step(), 0, PUNCHES.size() - 1)
-	var duration := _fists.tune(&"fists/finisher_recovery") if _fists.is_finisher() else PUNCH_SEC
-	play_action(PUNCH, duration, PUNCHES[step].x, PUNCHES[step].y)
+	var step := clampi(_fists.combo_step(), 0, SERIES_MOVES.size() - 1)
+	# The finisher's own pause, which «Рефлекс Палова» shortens already.
+	var duration := _fists.tune(&"fists/finisher_recovery") if _fists.is_finisher() else PUNCH_SEC / attack_speed()
+	_play_move(SERIES_MOVES[step], duration, _fists.tune(&"fists/windup"))
+
+
+## Rules §8г.16: how much faster the fists swing than by default («Рефлекс
+## Палова» shortens `fists/interval`): the clips of the blows play this faster.
+func attack_speed() -> float:
+	if _fists == null:
+		return 1.0
+	var now := _fists.tune(&"fists/interval")
+	return Fists.TUNING[&"fists/interval"] / now if now > 0.0 else 1.0
+
+
+## The clip of `move` and its part: [name, from, to] (to -1: to its end). An
+## author's clip: from CLIP_WINDUP_SEC before its blow to CLIP_RETURN_SEC after.
+func move_clip(move: StringName) -> Array:
+	move = _which(move)
+	var own := "%s/%s" % [MIXAMO_LIBRARY, move]
+	if has_model() and animation_player.has_animation(own):
+		var length := animation_player.get_animation(own).length
+		var hit: float = _impacts.get(move, -1.0)
+		if hit < 0.0:
+			return [own, 0.0, -1.0]
+		return [own, maxf(hit - CLIP_WINDUP_SEC, 0.0), minf(hit + CLIP_RETURN_SEC, length)]
+	match move:
+		JAB:
+			return [PUNCH, PUNCHES[0].x, PUNCHES[0].y]
+		CROSS:
+			return [PUNCH, PUNCHES[1].x, PUNCHES[1].y]
+		HOOK:
+			return [PUNCH, PUNCHES[2].x, PUNCHES[2].y]
+	return [PUNCH, DASH_STRIKE.x, DASH_STRIKE.y]
+
+
+## The second of the author's clip of `move` its blow lands; -1 for none.
+func move_impact(move: StringName) -> float:
+	return _impacts.get(_which(move), -1.0)
+
+
+## The clip a move plays now: the strong strike's by STRIKE_CLIP_KEY.
+func _which(move: StringName) -> StringName:
+	if move == STRIKE and Tuning.f(STRIKE_CLIP_KEY, 0.0) >= 0.5 and _impacts.has(STRIKE_UPPERCUT):
+		return STRIKE_UPPERCUT
+	return move
+
+
+## Plays `move` over `duration`; the game's blow lands `hit_after` seconds in.
+## An author's clip reaches its blow's frame right then: its windup is played
+## to fit the time before, its blow and return the time after.
+func _play_move(move: StringName, duration: float, hit_after: float) -> void:
+	var clip := move_clip(move)
+	_to_hit = -1.0
+	if not play_action(clip[0], duration, clip[1], clip[2]):
+		return
+	var hit := move_impact(move)
+	var from: float = clip[1]
+	var to: float = clip[2]
+	if hit < 0.0 or to < 0.0 or hit_after <= 0.0 or hit_after >= duration:
+		return
+	animation_player.speed_scale = maxf(hit - from, 0.001) / hit_after
+	_after_hit_speed = maxf(to - hit, 0.001) / (duration - hit_after)
+	_to_hit = hit_after
+
+
+## Rules §8г.16: puts `clip` (the author's Mixamo clip, its tracks on this
+## model's skeleton) into the library as `move`'s: the blow plays it from now
+## on, its blow `impact` seconds in (< 0: unknown, the whole clip at one speed).
+func add_move_clip(move: StringName, clip: Animation, impact: float = -1.0) -> void:
+	if not has_model() or clip == null:
+		return
+	if impact >= 0.0:
+		_impacts[move] = impact
+	else:
+		_impacts.erase(move)
+	var library: AnimationLibrary
+	if animation_player.has_animation_library(MIXAMO_LIBRARY):
+		library = animation_player.get_animation_library(MIXAMO_LIBRARY)
+	else:
+		library = AnimationLibrary.new()
+		animation_player.add_animation_library(MIXAMO_LIBRARY, library)
+	clip.loop_mode = Animation.LOOP_NONE
+	if library.has_animation(move):
+		library.remove_animation(move)
+	library.add_animation(move, clip)
+
+
+## The author's clips (MIXAMO_FILES), put on his skeleton by MixamoClip once a
+## process, each with the second its blow lands (the elbow strike by the elbow).
+func _load_mixamo() -> void:
+	var to_skeleton := animation_player.get_node(animation_player.root_node).get_path_to(skeleton)
+	for move: StringName in MIXAMO_FILES:
+		if not _retargeted.has(move):
+			var file := MIXAMO_FILES[move]
+			var path := file if file.begins_with("res://") else MIXAMO_DIR.path_join(file)
+			if not ResourceLoader.exists(path):
+				continue
+			var clip := MixamoClip.retarget(load(path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), to_skeleton, HIPS_OF.get(move, MixamoClip.HIPS_NONE))
+			if clip == null:
+				continue
+			var hit := -1.0
+			if BLOWS.has(move):
+				var reach := UPPERCUT_REACH.normalized() if move == STRIKE_UPPERCUT else Vector3.BACK
+				hit = MixamoClip.impact_of(clip, skeleton, move == DASH_STRIKE_MOVE, reach)
+			_retargeted[move] = [clip, hit]
+		var made: Array = _retargeted[move]
+		add_move_clip(move, made[0], made[1])
+	# Rules §8к.7: his calm walk and stance, round; the walk's own speed.
+	for calm_move: StringName in [WALK_CALM, IDLE_CALM]:
+		if animation_player.has_animation(_clip_name(calm_move)):
+			animation_player.get_animation(_clip_name(calm_move)).loop_mode = Animation.LOOP_LINEAR
+	if animation_player.has_animation(_clip_name(WALK_CALM)):
+		_calm_walk_speed = _stance_speed(animation_player.get_animation(_clip_name(WALK_CALM)))
+	# Rules §8г.22: standing, his boxing stance, round.
+	if animation_player.has_animation(_clip_name(IDLE)):
+		animation_player.get_animation(_clip_name(IDLE)).loop_mode = Animation.LOOP_LINEAR
+		idle_animation = _clip_name(IDLE)
+		# The look stood him on a frame of the walk before the clip came.
+		if current_action().is_empty():
+			_apply_movement(true)
+
+
+func _clip_name(move: StringName) -> String:
+	return "%s/%s" % [MIXAMO_LIBRARY, move]
+
+
+## Rules §8г.22: a hit of a brute or the boss, a blast, or one that throws him
+## hard is heavy (his whole body takes it, and a death by it throws him back).
+static func is_heavy(hit: HitInfo) -> bool:
+	if hit == null:
+		return false
+	if hit.source is Brute or hit.source is Boss or hit.tag == Kamikaze.BLAST_TAG:
+		return true
+	return hit.knockback >= HEAVY_KNOCKBACK
+
+
+## Rules §8г.22: a hit taken - the flash, and a heavy one with the whole body,
+## a light one as a layer over it (the legs run on) unless a blow of his plays.
+func _on_damaged(hit: HitInfo) -> void:
+	super._on_damaged(hit)
+	if _dead or not has_model() or (host != null and host.get_node_or_null(^"Health") != null and (host.get_node(^"Health") as Health).is_dead()):
+		return
+	if hit != null and hit.tag == Brute.GRAB_TAG and _hanging:
+		# The slam: down from the frame he hung in to the floor, lying, then up.
+		_hanging = false
+		_holder = null
+		play_action(_clip_name(GRAB_FALL), GRAB_DROP_SEC, GRAB_HELD_SEC, touch_second(), GRAB_DOWN_SEC - GRAB_DROP_SEC)
+		_rise_next = true
+		_whole_body = true
+		return
+	if _hanging:
+		# Hit while he hangs: the flash only, the hold's pose stays.
+		return
+	if is_heavy(hit) and animation_player.has_animation(_clip_name(HURT_LARGE)):
+		_drop_dash_pose()
+		_to_hit = -1.0
+		play_action(_clip_name(HURT_LARGE), HURT_LARGE_SEC)
+		_whole_body = true
+		return
+	if is_blow_playing() and not current_action().begins_with(_clip_name(&"hurt")):
+		return
+	if _since_hurt < HURT_EVERY or not animation_player.has_animation(_clip_name(HURT_SMALL)):
+		return
+	_since_hurt = 0.0
+	play_action(_clip_name(HURT_SMALL), HURT_SMALL_SEC)
+
+
+## Rules §8г.22: his death - on a knee, or flying back from a heavy blow; the
+## clip at its own pace, its last frame held (no corpse: the run is over). The
+## eye pass (task 12): a heavy blow turns him to it, so he flies along it; with
+## a wall or a prop nearer behind him than the flight (and FLY_MARGIN) he falls
+## on a knee instead - he flew through the wall; the aim's arrow goes.
+func _on_died(hit: HitInfo) -> void:
+	if not has_model():
+		return
+	var heavy := is_heavy(hit)
+	if heavy and hit != null and Vector2(hit.direction.x, hit.direction.z).length() > 0.01:
+		face(-hit.direction)
+	var move := DEATH_FLYBACK if heavy and _room_to_fly() else DEATH_KNEE
+	if not animation_player.has_animation(_clip_name(move)):
+		return
+	_dead = true
+	_holder = null
+	_hanging = false
+	_rise_next = false
+	_whole_body = true
+	_to_hit = -1.0
+	_drop_dash_pose()
+	if _legs != null:
+		_legs.weight = 0.0
+	_show_arrow(false)
+	play_action(_clip_name(move), -1.0, 0.0, -1.0, INF)
+
+
+## The flight back fits: nothing of the world (walls, props) on its way, from
+## his hips' place at rest to theirs at its last frame and FLY_MARGIN beyond.
+func _room_to_fly() -> bool:
+	var clip_name := _clip_name(DEATH_FLYBACK)
+	if not animation_player.has_animation(clip_name) or host == null or not is_inside_tree():
+		return false
+	var clip := animation_player.get_animation(clip_name)
+	var hips := skeleton.find_bone(MixamoClip.HIPS)
+	if hips < 0:
+		return true
+	var start: Transform3D = MixamoClip.pose_at(clip, skeleton, 0.0)[hips]
+	var end: Transform3D = MixamoClip.pose_at(clip, skeleton, clip.length)[hips]
+	var way := skeleton.global_basis * (end.origin - start.origin)
+	way.y = 0.0
+	if way.length() < 0.05:
+		return true
+	var from := host.global_position + Vector3(0.0, FLY_RAY_Y, 0.0)
+	var query := PhysicsRayQueryParameters3D.create(from, from + way + way.normalized() * FLY_MARGIN, Layers.WORLD)
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+## Seized (the brute's grab): he hangs in its hands, turned to it, his body
+## thrown back - the heavy hurt's frame held, the legs' run off.
+func _on_seized(by: Node3D) -> void:
+	if _dead or not has_model() or host == null or by == null:
+		return
+	var clip := _clip_name(GRAB_FALL)
+	if not animation_player.has_animation(clip):
+		return
+	_holder = by
+	_hanging = true
+	_rise_next = false
+	_drop_dash_pose()
+	_to_hit = -1.0
+	if _legs != null:
+		_legs.weight = 0.0
+	face(by.global_position - host.global_position)
+	hold_pose(clip, GRAB_HELD_SEC)
+	_whole_body = true
+
+
+## The second of GRAB_FALL after GRAB_HELD_SEC his hips first come within 0.1 m
+## of their lowest (down on the floor); -1 without the model.
+func touch_second() -> float:
+	if _touch_second >= 0.0:
+		return _touch_second
+	var clip_name := _clip_name(GRAB_FALL)
+	if not has_model() or not animation_player.has_animation(clip_name):
+		return -1.0
+	var clip := animation_player.get_animation(clip_name)
+	var hips := skeleton.find_bone(MixamoClip.HIPS)
+	if hips < 0:
+		return clip.length
+	var steps := maxi(int(clip.length * MixamoClip.SAMPLE_FPS), 1)
+	var heights: Array[float] = []
+	for step in steps + 1:
+		heights.append((MixamoClip.pose_at(clip, skeleton, clip.length * step / steps)[hips] as Transform3D).origin.y)
+	var lowest: float = heights.min()
+	_touch_second = clip.length
+	for step in steps + 1:
+		var time := clip.length * step / steps
+		if time > GRAB_HELD_SEC and heights[step] <= lowest + 0.1:
+			_touch_second = time
+			break
+	return _touch_second
+
+
+## Who holds him now; null when no one does.
+func holder() -> Node3D:
+	return _holder if _hanging and is_instance_valid(_holder) else null
+
+
+## The slam's lying over: his stance blends in over GRAB_RISE_SEC as an action
+## of its own (R-65: up in his stance 0.4 s after) - then the movement.
+func _end_action() -> void:
+	if _rise_next and not _dead and has_model() and animation_player.has_animation(idle_animation):
+		_rise_next = false
+		blend_next(GRAB_RISE_SEC)
+		play_action(idle_animation, GRAB_RISE_SEC, 0.0, GRAB_RISE_SEC)
+		return
+	_rise_next = false
+	super._end_action()
+
+
+## Getting up after the slam (the stance blending in).
+func is_rising() -> bool:
+	return not _hanging and not _rise_next and current_action() == idle_animation
+
+
+## Back to life (the playground stands him up, health reset): his look too.
+func _on_health_changed(hp: float, _max_hp: float) -> void:
+	if not _dead or hp <= 0.0:
+		return
+	_dead = false
+	_whole_body = false
+	_show_arrow(true)
+	_end_action()
+
+
+## Rules §8к.7 (the shelter, Player.calm): no teal spot under him and no aim
+## arrow on the floor (no fight to aim in), his calm walk and stance; back as
+## they were in a fight room. §8к.10: and no outline.
+func _set_calm(on: bool) -> void:
+	_calm = on
+	if spot != null:
+		spot.visible = not on
+	_show_arrow(not on)
+	_set_outline(not on)
+	if not has_model():
+		return
+	if on:
+		_fight_moves = [walk_animation, idle_animation, natural_walk_speed]
+		if animation_player.has_animation(_clip_name(WALK_CALM)) and _calm_walk_speed > 0.0:
+			walk_animation = _clip_name(WALK_CALM)
+			natural_walk_speed = _calm_walk_speed
+		if animation_player.has_animation(_clip_name(IDLE_CALM)):
+			idle_animation = _clip_name(IDLE_CALM)
+	elif _fight_moves.size() == 3:
+		walk_animation = _fight_moves[0]
+		idle_animation = _fight_moves[1]
+		natural_walk_speed = _fight_moves[2]
+		_fight_moves = []
+	if current_action().is_empty():
+		_apply_movement(true)
+
+
+## The clip he walks on now and the one he stands on (§8к.7: calm, his calm ones).
+func walk_clip() -> String:
+	return walk_animation
+
+
+func stance_clip() -> String:
+	return idle_animation
+
+
+## The speed (m/s, his size) the planted foot of in-place walk `clip` goes back
+## at: the speed the game must move him at for his feet to stand on the floor.
+## A foot low (within FOOT_LOW of its lowest) and going back is a planted one; a
+## low one still going forward is a swing landing (walk_hurried's heel comes down
+## 1-2 cm over the floor at up to 2.8 m/s forward: its flat speed took it for
+## 1.41 m/s, planted it goes 1.24). 0 when none is found.
+func _stance_speed(clip: Animation) -> float:
+	var feet: Array[int] = []
+	for side in ["Left", "Right"]:
+		var bone := skeleton.find_bone(MixamoClip.BONE_PREFIX + side + "Foot")
+		if bone >= 0:
+			feet.append(bone)
+	if feet.is_empty() or clip.length <= 0.0:
+		return 0.0
+	var to_look := model.transform * ArtModel.to_root(skeleton, model)
+	var step := clip.length / STANCE_SAMPLES
+	# Plain arrays: a packed one in an Array is a value, append() would go to a copy.
+	var tracks: Array[Array] = []
+	for foot in feet:
+		tracks.append([])
+	for sample in STANCE_SAMPLES + 1:
+		var pose := MixamoClip.pose_at(clip, skeleton, minf(sample * step, clip.length))
+		for index in feet.size():
+			tracks[index].append(to_look * (pose[feet[index]] as Transform3D).origin)
+	var total := 0.0
+	var count := 0
+	for track: Array in tracks:
+		var lowest := INF
+		for at: Vector3 in track:
+			lowest = minf(lowest, at.y)
+		for index in track.size() - 1:
+			var here: Vector3 = track[index]
+			var next: Vector3 = track[index + 1]
+			if here.y > lowest + FOOT_LOW or next.y > lowest + FOOT_LOW:
+				continue
+			# His front is -Z of the look (CharacterVisual): planted, a foot goes +Z.
+			var back := (next.z - here.z) / step
+			if back <= 0.0:
+				continue
+			total += back
+			count += 1
+	return total / count if count > 0 else 0.0
+
+
+func is_calm() -> bool:
+	return _calm
+
+
+## Rules §8к.10 (the author, 5 December 2026): in the shelter no teal outline on
+## him - no ink line round him or along his inner edges (ArtToon's INK, as the
+## allies, §8к.6) and no teal silhouette (_xray: drawn where his own parts hide
+## each other too, it laid teal over his whole body - the author's teal outline
+## and glow; the frame .logs/game-developer/shelter/rim). The teal of his lenses
+## and drum is their paint and stays. In a fight room all as before. His toon
+## materials are his model's own, but a copy is worn, not them changed: a hero
+## freed calm (a test) would leave the next one without his ink.
+func _set_outline(on: bool) -> void:
+	for ghost in _xray:
+		ghost.visible = on
+	if on:
+		for mesh: MeshInstance3D in _inked:
+			if not is_instance_valid(mesh):
+				continue
+			var worn: Array = _inked[mesh]
+			mesh.material_override = worn[0]
+			for surface in mesh.mesh.get_surface_count():
+				mesh.set_surface_override_material(surface, worn[surface + 1])
+		_inked.clear()
+		return
+	if not has_model():
+		return
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null or _inked.has(mesh) or _xray.has(mesh):
+			continue
+		var worn: Array = [mesh.material_override]
+		mesh.material_override = _without_ink(mesh.material_override)
+		for surface in mesh.mesh.get_surface_count():
+			var material := mesh.get_surface_override_material(surface)
+			worn.append(material)
+			mesh.set_surface_override_material(surface, _without_ink(material))
+		_inked[mesh] = worn
+	if not Tuning.value_changed.is_connected(_on_tuning):
+		Tuning.value_changed.connect(_on_tuning)
+
+
+## His toon material without its ink line and inner ink (its copy, made once);
+## anything else as it is. The figures' key light as it is now.
+func _without_ink(material: Material) -> Material:
+	var toon := material as ShaderMaterial
+	if toon == null or toon.shader != ArtToon.TOON_SHADER:
+		return material
+	if not _uninked.has(toon):
+		var copy := toon.duplicate() as ShaderMaterial
+		copy.next_pass = null
+		copy.set_shader_parameter(&"ink_rim", 0.0)
+		_uninked[toon] = copy
+	var bare: ShaderMaterial = _uninked[toon]
+	bare.set_shader_parameter(&"key_energy", Tuning.f(ArtToon.KEY_ENERGY_KEY, ArtToon.KEY_ENERGY))
+	return bare
+
+
+## The figures' key (light/figure_key, F1) live on his copies too.
+func _on_tuning(key: StringName, value: float) -> void:
+	if key == ArtToon.KEY_ENERGY_KEY:
+		for bare: ShaderMaterial in _uninked.values():
+			bare.set_shader_parameter(&"key_energy", value)
+
+
+## §8к.10: his outline drawn now - the ink line on his toon materials and his
+## see-through silhouette shown.
+func is_outlined() -> bool:
+	if not has_model():
+		return false
+	for ghost in _xray:
+		if not ghost.visible:
+			return false
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null or _xray.has(mesh):
+			continue
+		for surface in mesh.mesh.get_surface_count():
+			var toon := mesh.get_active_material(surface) as ShaderMaterial
+			if toon != null and toon.shader == ArtToon.TOON_SHADER and toon.next_pass == null:
+				return false
+	return true
+
+
+func _show_arrow(shown: bool) -> void:
+	var arrow := host.get_node_or_null(DashVanish.ARROW) as Node3D if host != null else null
+	if arrow != null:
+		arrow.visible = shown
+
+
+func is_dead_look() -> bool:
+	return _dead
+
+
+## The strong strike (rules §8в.1): its clip over the windup, its blow landing
+## as the windup ends, and STRIKE_BLOW_SEC after it.
+func _on_strike_windup() -> void:
+	if not has_model():
+		return
+	_drop_dash_pose()
+	face(_strike.aim_direction())
+	_play_move(STRIKE, _strike.windup() + STRIKE_BLOW_SEC, _strike.windup())
 
 
 ## The silhouette through the crowd: a copy of every mesh of the model, on the

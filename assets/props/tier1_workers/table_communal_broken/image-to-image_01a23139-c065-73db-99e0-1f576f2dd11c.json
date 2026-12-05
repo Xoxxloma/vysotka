@@ -1,0 +1,16 @@
+{
+  "id": "01a23139-c065-73db-99e0-1f576f2dd11c",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact object, same view, same materials and colors. This exact object, broken: split into pieces, splinters, debris around it on the floor. Plain flat light grey background, even soft lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796122199740,
+  "started_at": 1796122199750,
+  "finished_at": 1796122229982,
+  "expires_at": 1796381429982,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23139-c065-73db-99e0-1f576f2dd11c_0.png?Expires=1796381429&Signature=BY847WzfJj4hj25h2DMVUCf2yMtrHrXLUYF22YWuLvWSfXxeYd6L~D2LZNqLbKmBYaf7WLUfd2znck39ZO737O4n5bUMQN9wbgi52jmGbVQl7rtvjkq-qx-h9~qvMK0bju7bgD61ZZ9S~Oml92WqYpsisMbBkbCLoAW3np3NA5hSsK8lCQQFH2IKpZLyrMfh6Nqt8fEPj2~NOCyAeYwribTqWDIwqjTV2Pb0n~zhIPeqMkH9vBp6ajTWD5ZElF-4FD4Uclk95~EYqILUxURVX6Ynsm-nftjU--ovx8MKCe5NgqUW31h-Cl19e6mrZovfyh9s3DF8C5OAp7ZZRIroaw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

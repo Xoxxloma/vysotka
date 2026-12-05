@@ -1,0 +1,16 @@
+{
+  "id": "01a24789-03d6-774e-8078-8bbf4aad8f41",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character design unchanged: the same heavy old woman boss with one head-drum of three faces in a steel cage, the front face is the strict old concierge with grey hair in a bun, glasses and glowing red eyes; the cook face in a white chef hat and the cleaner face in a headscarf are seen in profile on both sides of the cage; the patched work coat, the dirty apron. Make a portrait of her: bust from mid-chest up, three-quarter view at eye level, the front face fills the upper middle of the square frame, the two side faces partly visible. Stern, suspicious expression. Lighting: dim cold light and a thin glowing red rim light outlining her silhouette. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail, like a game dialogue portrait. Plain very dark background. Red only in her eyes and the thin rim light. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796496493313,
+  "started_at": 1796496493329,
+  "finished_at": 1796496511299,
+  "expires_at": 1796755711299,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a24789-03d6-774e-8078-8bbf4aad8f41_0.png?Expires=1796755711&Signature=I-0ato1~SGs~OXjM7fboJxAbuVVROGzRfVcIgWH922-Z5SuLheR8yYTXf4MtBmNs3WJF6QlYmy~~ByMA1luDAiaXnNLye9IaQQ0tQNBYTp7475hlJOR-5QZzEtHcd436P8-pLpvnnudmQESRHFgwsfOdPCfJ3jvc-lnjBc2k2dSypJ8y-QP20jpWwCnQ58JOexXdSyd-Y47fEkO5657rVqV4wgn4z4FA98FuwUyyWHxRM~ADCxLkiy-~m66T3L6ySHnrKN7kReSTakMiBE5p0BEbpuaQDlMwAEI8ANGx1E-lR6kLmQ1DYB6sisDMnHPDr1~NbleyReeaf6NsfltqrQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

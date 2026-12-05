@@ -1,0 +1,51 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="Shards" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.0, 0.0)
+break_class = &"bearing"
+
+[node name="ShardA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.4, 0.0, 0.3)
+prop = ""
+size = Vector3(0.18, 0.01, 0.1)
+yaw_jitter = 90.0
+color = Color(0.55, 0.6, 0.62, 1)
+
+[node name="ShardB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.1, 0.0, 0.55)
+prop = ""
+size = Vector3(0.12, 0.01, 0.08)
+yaw_jitter = 90.0
+color = Color(0.55, 0.6, 0.62, 1)
+
+[node name="ShardC" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.5, 0.0, 0.25)
+prop = ""
+size = Vector3(0.2, 0.01, 0.12)
+yaw_jitter = 90.0
+color = Color(0.55, 0.6, 0.62, 1)
+
+[node name="ShardD" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.2, 0.0, 0.9)
+prop = ""
+size = Vector3(0.1, 0.01, 0.07)
+chance = 0.8
+yaw_jitter = 90.0
+color = Color(0.55, 0.6, 0.62, 1)
+
+[node name="ShardE" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.25, 0.0, 0.8)
+prop = ""
+size = Vector3(0.14, 0.01, 0.09)
+chance = 0.8
+yaw_jitter = 90.0
+color = Color(0.55, 0.6, 0.62, 1)

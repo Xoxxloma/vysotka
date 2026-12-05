@@ -260,7 +260,9 @@ func test_support_left_alone_stands_still() -> bool:
 	return true
 
 
-func test_elite_has_double_health_gold_size_1_15_and_says_elite() -> bool:
+## Rules 7 as task 6 changed them (D-043, 0e2d639): x1.2, no gold, the red of danger
+## brighter.
+func test_elite_has_double_health_size_1_2_no_gold_and_says_elite() -> bool:
 	await _setup(1809)
 	var roles: Dictionary[StringName, float] = {&"creep": RULES[&"creep/hp"], &"brute": RULES[&"brute/hp"], &"support": RULES[&"support/hp"]}
 	var x := -8.0
@@ -273,11 +275,11 @@ func test_elite_has_double_health_gold_size_1_15_and_says_elite() -> bool:
 		check_near(elite.health.max_hp, roles[role] * 2.0, "§7 an elite %s has twice the health" % role)
 		check(elites_spawned.has(elite), "§7 an elite %s announces itself (the signal sound)" % role)
 		check(has_caption("ЭЛИТА", &"", before), "§7 with the caption «ЭЛИТА»")
-		check_near(elite.visual.scale.x, 1.15, "§7 an elite is 1.15 times bigger", 0.001)
-		var gold := elite.flash_mesh.material_override as StandardMaterial3D
-		# Gold: a saturated, bright yellow-orange; that no one else wears it is test_qa_colors's business.
-		var tone: Color = gold.albedo_color if gold != null else Color.BLACK
-		check(tone.h >= 0.1 and tone.h <= 0.16 and tone.s >= 0.6 and tone.v >= 0.6, "§7 an elite is gold: %s" % tone)
+		var body := elite.flash_mesh.material_override as StandardMaterial3D
+		var tone: Color = body.albedo_color if body != null else Color.BLACK
+		check_near(elite.visual.scale.x, 1.2, "§7 (task 6) an elite is 1.2 times bigger", 0.001)
+		check(not (tone.h >= 0.1 and tone.h <= 0.16 and tone.s >= 0.6 and tone.v >= 0.6), "§7 (task 6) no gold any more: %s" % tone)
+		check(body != null and body.emission_enabled and (body.emission.h < 0.04 or body.emission.h > 0.96), "§7 (task 6) its body glows the red of danger: %s" % [body.emission if body != null else null])
 		check(elite.visual.find_child("Augmentation", true, false) != null, "§7 with a glowing augmentation")
 	# Same rules as its role: an elite brute is refused, an elite creep is taken.
 	var grab := player.weapon_mount.get_node(^"Grab") as Grab

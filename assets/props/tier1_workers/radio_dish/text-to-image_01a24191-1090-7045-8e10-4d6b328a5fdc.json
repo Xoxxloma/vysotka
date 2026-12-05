@@ -1,0 +1,16 @@
+{
+  "id": "01a24191-1090-7045-8e10-4d6b328a5fdc",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A homemade radio receiver with a dish antenna, from a Soviet megablock in the year 2091: a small dish made from an old metal basin on a tripod, a cable to a boxy hand-made receiver with dials and switches and a small screen showing a signal wave glowing dim amber, taped wires, grey and olive metal. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers. Clean flat readable materials, ink outlines, dark graphic noir game art. No red color anywhere.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796396355927,
+  "started_at": 1796396355937,
+  "finished_at": 1796396380098,
+  "expires_at": 1796655580098,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a24191-1090-7045-8e10-4d6b328a5fdc_0.png?Expires=1796655580&Signature=XD-oo1t3hEm4lhmdZSLMicKTM7W80XmnrfUuKXJUVxAIZdGqPMdlMXkkLBCOaXFmNjY19AFaqpEujNMwPFTctt-p3x9cf5r7T1rksgS019DEoWtQ3U02Y8VM2KCKdaIwVGtTVd53nN3lPiInpIUIar7QvC7-~G0uaVYAchlJUxgsddCIaE6guDGycBRil2xtxmsLzBBxSYwSqYLkLLqOIWCdXGtB5Qgi0UHduyu6KXb6np5VXqTdcl8s9Cr3qOZWqFGf9C4FbFYuNIVwC8PkPHCc5HSeQfi2mTsorNGa8M3r75RHFXJPDms0BVj1DwqD9ApR00jGaksujcEQWc6uAg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

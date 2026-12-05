@@ -1,0 +1,97 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://enemies/jumper.gd" id="1_script"]
+[ext_resource type="Script" path="res://core/health.gd" id="2_health"]
+[ext_resource type="Script" path="res://core/hurtbox.gd" id="3_hurtbox"]
+[ext_resource type="Script" path="res://art/jumper_look.gd" id="look_script"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.35
+height = 1.7
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_body"]
+albedo_color = Color(0.6, 0.08, 0.07, 1)
+emission_enabled = true
+emission = Color(0.6, 0.08, 0.07, 1)
+emission_energy_multiplier = 0.4
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_body"]
+material = SubResource("StandardMaterial3D_body")
+radius = 0.35
+height = 1.2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_spring"]
+albedo_color = Color(0.46, 0.48, 0.52, 1)
+metallic = 0.5
+roughness = 0.4
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_spring"]
+material = SubResource("StandardMaterial3D_spring")
+top_radius = 0.07
+bottom_radius = 0.12
+height = 0.6
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_visor"]
+shading_mode = 0
+albedo_color = Color(1, 1, 1, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_visor"]
+material = SubResource("StandardMaterial3D_visor")
+size = Vector3(0.44, 0.12, 0.26)
+
+[node name="Jumper" type="CharacterBody3D" node_paths=PackedStringArray("flash_mesh", "visual")]
+collision_layer = 4
+collision_mask = 7
+motion_mode = 1
+script = ExtResource("1_script")
+flash_mesh = NodePath("Visual/Mesh")
+visual = NodePath("Visual")
+body_radius = 0.35
+display_name = "Прыгун"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Mesh" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
+mesh = SubResource("CapsuleMesh_body")
+
+[node name="SpringLeft" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.16, 0.3, 0)
+mesh = SubResource("CylinderMesh_spring")
+
+[node name="SpringRight" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.16, 0.3, 0)
+mesh = SubResource("CylinderMesh_spring")
+
+[node name="Visor" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, -0.33)
+mesh = SubResource("BoxMesh_visor")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("2_health")
+
+[node name="Hurtbox" type="Area3D" parent="." node_paths=PackedStringArray("health")]
+collision_layer = 16
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_hurtbox")
+health = NodePath("../Health")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="Look" type="Node3D" parent="Visual"]
+script = ExtResource("look_script")
+model_name = &"jumper"
+height = 1.9
+capsule_parts = Array[NodePath]([NodePath("Visual/Mesh"), NodePath("Visual/SpringLeft"), NodePath("Visual/SpringRight"), NodePath("Visual/Visor")])
+walk_animation = "Jump_Run"
+run_animation = "Jump_Run"
+idle_animation = "Idle"
+run_from = 3.0
+death_animation = "dying_backwards"

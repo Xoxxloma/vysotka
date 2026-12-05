@@ -8,7 +8,7 @@
 ## The knob `playground/enemies_hunt` (1) lets the enemies fight; at 0 they stand
 ## like dummies. A player who dies stands up again at the entrance after
 ## REVIVE_SEC with full health; the drum and psychosis stay as they were. The
-## pause menu (R or Enter) starts the room anew with a new drum.
+## F1 panel's restarts (rules §8н.3) start the room anew with a new drum.
 extends Node3D
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -67,9 +67,6 @@ func _ready() -> void:
 	var pause := PauseOverlay.new()
 	pause.name = "PauseOverlay"
 	add_child(pause)
-	# Tuning is an autoload, so tuned values survive the reload.
-	pause.restart_requested.connect(get_tree().reload_current_scene)
-	pause.new_run_requested.connect(get_tree().reload_current_scene)
 
 	arena = Arena.new()
 	arena.name = "Arena"

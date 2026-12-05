@@ -442,7 +442,8 @@ func test_a_thrown_enemy_knocks_down_everyone_it_hits() -> bool:
 ## The critic's review of the run 1: the pipe's jet read as an interface (a red
 ## strip with white balls along it). The jet is steam now - translucent, its
 ## noise running, white-grey; red is only the edge of its zone on the floor, on
-## the border of the zone it hurts in, nothing across the middle.
+## the border of the zone it hurts in, nothing across the middle, and only in the
+## warning before the jet (task 5: the author took it for a debug frame).
 func test_the_pipe_s_jet_is_steam_with_a_red_edge_on_the_floor() -> bool:
 	_begin()
 	await physics_frames(2)
@@ -470,8 +471,11 @@ func test_the_pipe_s_jet_is_steam_with_a_red_edge_on_the_floor() -> bool:
 		check(colour.r > 0.85 and colour.g > 0.85 and colour.b > 0.85, "white-grey, no signal: %s" % colour)
 	for index in EnvTarget.PUFFS:
 		check(not (pipe.get_node(NodePath("Steam%d" % index)) as Node3D).visible, "no white balls along it")
-	# The red: the edge alone.
-	check(mark.visible, "§2.19 its zone still shows on the floor")
+	check(not mark.visible, "during the jet the steam alone: no red edge")
+	# The red: the edge alone, in the warning.
+	pipe.set_jet_clock(0.5)
+	await physics_frames(2)
+	check(pipe.is_hissing() and mark.visible, "§2.19 its zone shows on the floor in the warning")
 	var length := EnvTarget.tuned(&"env/pipe_jet_length")
 	var along := Enemy.flat(pipe.global_basis.z).normalized()
 	var side := Vector3(-along.z, 0.0, along.x)

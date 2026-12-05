@@ -1,0 +1,323 @@
+## The hero's strong strike (rules §8в.1-2, task 10): instead of the grab, on its
+## button (RMB), when `grab/enabled` is 0 or in the drum's loop (preset 7, R-46).
+## Stands under Player/WeaponMount beside the Fists and the Grab; with the grab
+## on it does nothing.
+##
+## A press roots the hero for `strike/windup` (the Fists do not punch); a blow
+## that lands on him meanwhile, a stun, a flight or his dash breaks it off, and
+## nothing comes out. Then the blow: every enemy within `strike/range` of the arc
+## `strike/arc_deg` in front of the aim, measured to its body as the fists'
+## punch is, takes `strike/damage` and a push of `strike/knockback` (a brute
+## `strike/brute_knockback_scale` of it, Enemy._strike_knockback_scale). The
+## things of the room in the arc take a heavy blow.
+##
+## In the loop the drum (game-developer2's DrumController.strike_shot) is asked
+## at the blow, once (a windup broken off never asks it): charged - its chamber
+## fired with the blow and the blow is whole, no pause of its own (the drum's
+## recharge holds it); not charged (no charge, no live enemies, or a passive
+## chamber's misfire) - damage and push `strike/uncharged_scale` of it and
+## `strike/uncharged_cooldown` before the next; a module that carries the hero
+## itself («Стриж») strikes on arrival instead of this blow, which never lands.
+## With no drum in the scene the strike is not charged. Outside the loop the
+## drum is not asked: the blow is whole, with `strike/uncharged_cooldown` after
+## it (nothing else holds it).
+##
+## Its hits are the fists' (HitInfo.KIND_MELEE, `fists/damage_scale` and the
+## player's scales), tagged TAG. It does not charge the drum: that is a swing of
+## the fists (rules §8в.5).
+class_name Strike
+extends WeaponBase
+
+## The windup began.
+signal windup_started
+## The windup was broken off: no blow.
+signal broken_off
+## The blow landed (`carried`: a carrying module struck instead, `hits` 0).
+signal struck(hits: int, kills: int, charged: bool, carried: bool)
+
+const TUNING: Dictionary[StringName, float] = {
+	## Seconds the hero stands before the blow; «Разгон» cuts it by a third.
+	&"strike/windup": 0.25,
+	&"strike/range": 2.4,
+	&"strike/arc_deg": 110.0,
+	&"strike/damage": 20.0,
+	## m/s: about 4 m at the enemies' friction.
+	&"strike/knockback": 16.0,
+	## The brute's push by the strike: instead of his own brute/knockback_scale.
+	&"strike/brute_knockback_scale": 0.5,
+	## An uncharged strike: damage and push times this, and its own pause.
+	&"strike/uncharged_scale": 0.6,
+	## The uncharged strike's damage alone times this, its push as it was
+	## (rules §8м: «Пневмоудар» bought adds +0.15 a step).
+	&"strike/uncharged_damage_scale": 1.0,
+	&"strike/uncharged_cooldown": 1.2,
+	&"strike/buffer": 0.1,
+}
+## The tag of its hits (HitInfo.tag).
+const TAG := &"strike"
+## Outside the loop the drum is not asked: the strike is whole (R-46).
+const WHOLE := {"charged": true, "carries": false, "outcome": &"", "module": &""}
+## The knob of the grab (Grab.TUNING): 0 gives its button to the strike.
+const GRAB_KEY := &"grab/enabled"
+## What the hints of the controls call the button (controls()).
+const GRAB_HINT := &"HINT_GRAB_WORDS"
+const STRIKE_HINT := &"HINT_STRIKE_WORDS"
+## Rules §8в.16г, §8д.20 (task 13): in the loop the button strikes and shoots.
+const LOOP_HINT := &"HINT_LOOP_WORDS"
+## Where the drum's controller is found (game-developer2's DrumController.GROUP;
+## a test's stand-in joins it too, hence strike_shot is called by name).
+const DRUM_GROUP := DrumController.GROUP
+const MAX_TARGETS := 32
+const ARC_SEGMENTS := 12
+const ARC_FLASH_SEC := 0.12
+## The blow is the hero's: his teal, the edge of its reach only (§8г.15).
+const ARC_COLOR := Color(Palette.HERO, ARC_ALPHA)
+const POINT_BLANK := 0.05
+
+var _winding: bool = false
+var _windup_left: float = 0.0
+var _cooldown_left: float = 0.0
+var _arc: MeshInstance3D
+var _arc_mesh: ImmediateMesh
+## Unscaled seconds since the arc was shown: a hit-stop does not hold it.
+var _arc_age: float = 0.0
+var _owner_health: Health
+
+
+## The grab's button is the strike's: `grab/enabled` 0, or the drum's loop
+## (preset 7, whatever `grab/enabled` says: the shot needs the strike, R-46).
+static func is_on() -> bool:
+	return Tuning.f(GRAB_KEY, Grab.TUNING[GRAB_KEY]) < 0.5 or Guards.loop_on()
+
+
+## A hint of the controls as the button is now: «захват / бросок», «сильный
+## удар», or in the drum's loop «сильный удар / выстрел» (§8д.20).
+static func controls(text: String) -> String:
+	if not is_on():
+		return text
+	return text.replace(Strings.of(GRAB_HINT), Strings.of(LOOP_HINT) if Guards.loop_on() else Strings.of(STRIKE_HINT))
+
+
+func _ready() -> void:
+	super._ready()
+	Tuning.f(GRAB_KEY, Grab.TUNING[GRAB_KEY])
+	_arc_mesh = ImmediateMesh.new()
+	_arc = MeshInstance3D.new()
+	_arc.name = "StrikeFlash"
+	_arc.mesh = _arc_mesh
+	_arc.material_override = make_glow_material(ARC_COLOR)
+	_arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_arc.top_level = true
+	_arc.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_arc.visible = false
+	add_child(_arc)
+	if is_instance_valid(aimer):
+		_owner_health = aimer.get_node_or_null(^"Health") as Health
+		if _owner_health != null:
+			_owner_health.damaged.connect(_on_owner_damaged)
+
+
+func _exit_tree() -> void:
+	if _owner_health != null and is_instance_valid(_owner_health) and _owner_health.damaged.is_connected(_on_owner_damaged):
+		_owner_health.damaged.disconnect(_on_owner_damaged)
+
+
+## True from the press until the blow lands or is broken off: the hero stands.
+func is_winding_up() -> bool:
+	return _winding
+
+
+## Seconds of the windup left; 0 when there is none.
+func windup_left() -> float:
+	return _windup_left if _winding else 0.0
+
+
+## Seconds of the uncharged strike's pause left.
+func cooldown_left() -> float:
+	return _cooldown_left
+
+
+## The windup now (`strike/windup`, «Разгон» on it).
+func windup() -> float:
+	return maxf(tune(&"strike/windup"), 0.0)
+
+
+## A press now would start a strike.
+func is_ready() -> bool:
+	if not is_on() or _winding or _cooldown_left > 0.0:
+		return false
+	if owner_is_dashing() or not owner_in_control() or _owner_open() or _finisher_locked():
+		return false
+	return true
+
+
+## Starts the windup. False when is_ready() says no.
+func try_strike() -> bool:
+	if not is_ready():
+		return false
+	_winding = true
+	_windup_left = windup()
+	windup_started.emit()
+	if _windup_left <= 0.0:
+		_blow()
+	return true
+
+
+func _tuning() -> Dictionary[StringName, float]:
+	return TUNING
+
+
+func _action() -> StringName:
+	return &"grab"
+
+
+func _buffer_sec() -> float:
+	return tune(&"strike/buffer")
+
+
+func _use() -> bool:
+	if not is_on():
+		# The button is the grab's: the press is not this weapon's.
+		return true
+	return try_strike()
+
+
+## Disabled (a screen, death): the windup is dropped, no blow.
+func _cancel() -> void:
+	_break_off()
+
+
+func _advance(delta: float) -> void:
+	_cooldown_left = maxf(_cooldown_left - delta, 0.0)
+	if _arc.visible:
+		_arc_age += unscaled(delta)
+		var left := arc_left(_arc_age, ARC_FLASH_SEC)
+		var fading := _arc.material_override as StandardMaterial3D
+		fading.albedo_color = Color(ARC_COLOR, ARC_COLOR.a * left)
+		_arc.visible = left > 0.0
+	if not _winding:
+		return
+	if owner_is_dead() or owner_is_dashing() or not owner_in_control():
+		_break_off()
+		return
+	_windup_left -= delta
+	if _windup_left <= 0.0:
+		_blow()
+
+
+func _break_off() -> void:
+	if not _winding:
+		return
+	_winding = false
+	_windup_left = 0.0
+	broken_off.emit()
+
+
+## A blow that landed on the hero breaks the windup off (rules §8в.1).
+func _on_owner_damaged(_hit: HitInfo) -> void:
+	_break_off()
+
+
+## Open after an enemy broke free of the hands (Player.open_for): no strike.
+func _owner_open() -> bool:
+	return is_instance_valid(aimer) and aimer.has_method(&"is_open") and aimer.call(&"is_open")
+
+
+## The pause after the finisher of the Fists beside it (rules 2.4a): no strike, as no grab.
+func _finisher_locked() -> bool:
+	var fists := get_parent().get_node_or_null(^"Fists") as Fists if get_parent() != null else null
+	return fists != null and fists.finisher_lock_left() > 0.0
+
+
+## What the drum says at the blow: {charged, carries, outcome, module}.
+func _ask_drum() -> Dictionary:
+	var none := {"charged": false, "carries": false, "outcome": &"", "module": &""}
+	if not is_inside_tree():
+		return none
+	var drum := get_tree().get_first_node_in_group(DRUM_GROUP)
+	if drum == null or not drum.has_method(&"strike_shot"):
+		return none
+	var shot: Variant = drum.call(&"strike_shot")
+	return shot if shot is Dictionary else none
+
+
+func _blow() -> void:
+	_winding = false
+	_windup_left = 0.0
+	if owner_is_dead():
+		return
+	var loop := Guards.loop_on()
+	var shot := _ask_drum() if loop else WHOLE
+	var charged := bool(shot.get("charged", false))
+	if bool(shot.get("carries", false)):
+		struck.emit(0, 0, charged, true)
+		return
+	var scale := 1.0 if charged else maxf(tune(&"strike/uncharged_scale"), 0.0)
+	# Uncharged, or whole outside the loop where no drum's recharge holds it.
+	if not charged or not loop:
+		_cooldown_left = maxf(tune(&"strike/uncharged_cooldown"), 0.0)
+	var damage := tune(&"strike/damage") * Tuning.f(&"fists/damage_scale", Fists.TUNING[&"fists/damage_scale"]) * scale
+	if not charged:
+		damage *= maxf(tune(&"strike/uncharged_damage_scale"), 0.0)
+	var landed := _hit_arc(aim_direction(), damage, tune(&"strike/knockback") * scale)
+	struck.emit(landed.x, landed.y, charged, false)
+
+
+## Damages every enemy Hurtbox in the strike's arc along `aim`, once each, as
+## the fists' punch does. Returns (hits, kills).
+func _hit_arc(aim: Vector3, damage: float, knockback: float) -> Vector2i:
+	var origin := attack_origin()
+	var reach := tune(&"strike/range")
+	var half_arc := deg_to_rad(tune(&"strike/arc_deg")) * 0.5
+	if reach <= 0.0:
+		return Vector2i.ZERO
+	_show_arc(origin, aim, reach, half_arc)
+	var shape := SphereShape3D.new()
+	shape.radius = reach
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.transform = Transform3D(Basis.IDENTITY, origin)
+	query.collision_mask = Layers.ENEMY_HURTBOX
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	var space := get_world_3d().direct_space_state
+	var struck_boxes: Array[Hurtbox] = []
+	var hits := 0
+	var kills := 0
+	for result: Dictionary in space.intersect_shape(query, MAX_TARGETS):
+		var collider: Variant = result.get("collider")
+		if collider is not Hurtbox:
+			continue
+		var hurtbox: Hurtbox = collider
+		if struck_boxes.has(hurtbox):
+			continue
+		var to_target := hurtbox.global_position - origin
+		to_target.y = 0.0
+		var push := aim
+		if to_target.length() > POINT_BLANK:
+			push = to_target.normalized()
+			if aim.angle_to(push) > half_arc:
+				continue
+		struck_boxes.append(hurtbox)
+		var wall := PhysicsRayQueryParameters3D.create(
+			origin, Vector3(hurtbox.global_position.x, origin.y, hurtbox.global_position.z), Layers.WORLD
+		)
+		if not space.intersect_ray(wall).is_empty():
+			continue
+		var hit := PlayerDamage.hit(damage, HitInfo.KIND_MELEE, attacker(), push, knockback, TAG)
+		if hurtbox.take_hit(hit):
+			hits += 1
+			if hurtbox.health != null and hurtbox.health.is_dead():
+				kills += 1
+	# Rules §2а: a heavy blow, as the third of a series - a cover breaks too.
+	Breakables.strike_arc(self, origin, aim, reach, half_arc, true)
+	return Vector2i(hits, kills)
+
+
+func _show_arc(origin: Vector3, aim: Vector3, reach: float, half_arc: float) -> void:
+	draw_arc_edge(_arc_mesh, origin, aim, reach, half_arc, ARC_SEGMENTS)
+	_arc.global_transform = Transform3D.IDENTITY
+	var shown := _arc.material_override as StandardMaterial3D
+	shown.albedo_color = ARC_COLOR
+	_arc.visible = true
+	_arc_age = 0.0

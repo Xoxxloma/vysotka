@@ -362,6 +362,8 @@ func _strike() -> void:
 		# A target in its i-frames may still be caught later in the lunge; anything
 		# else (a hit, or one absorbed by the target) is this attack's one strike.
 		if found.health != null and found.health.invulnerable:
+			# Task 8 (§8б.11, «Встречный»): the blow went through the hero's i-frames.
+			found.health.note_dodged(hit)
 			continue
 		_struck.append(found)
 		found.take_hit(hit)

@@ -1,0 +1,45 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="TechValves" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.5, 1.1)
+break_class = &"bearing"
+spill = "puddle"
+spill_size = 1.2
+theme = &"tech"
+size_class = &"small"
+at_wall = true
+wall_in_frame = true
+
+[node name="Valves" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.1, 0.2, -0.1)
+prop = "valve_manifold"
+size = Vector3(1.08, 1.2, 0.9)
+
+[node name="Bucket" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.55, 0.0, 0.2)
+prop = "bucket"
+size = Vector3(0.374, 0.35, 0.382)
+break_class = &"small"
+swap = "basin"
+swap_size = Vector3(0.436, 0.15, 0.432)
+
+[node name="Clamp1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.45, 0.0, -0.3)
+prop = ""
+size = Vector3(0.12, 0.04, 0.1)
+color = Color(0.47, 0.49, 0.52, 1)
+
+[node name="Clamp2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.2, 0.0, 0.45)
+rotation_degrees = Vector3(0.0, 30.0, 0.0)
+prop = ""
+size = Vector3(0.12, 0.04, 0.1)
+color = Color(0.47, 0.49, 0.52, 1)

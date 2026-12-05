@@ -1,0 +1,20 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://allies/ally_figure.gd" id="1_figure"]
+
+[node name="Doctor" type="Node3D"]
+script = ExtResource("1_figure")
+who = &"doctor"
+height = 1.8
+seated = true
+hips_motion = 2
+work_files = PackedStringArray("res://art/characters/doctor/anims/mixamo/breathing.fbx", "res://art/characters/doctor/anims/mixamo/hands_thighs.fbx", "res://art/characters/doctor/anims/mixamo/rubbing_arm.fbx", "res://art/characters/doctor/anims/mixamo/drinking.fbx", "res://art/characters/doctor/anims/mixamo/look_side.fbx")
+talk_files = PackedStringArray("res://art/characters/doctor/anims/mixamo/talk_sitting.fbx", "res://art/characters/doctor/anims/mixamo/thumbs_up.fbx")
+seat_model = "crate_scrap"
+seat_flip = true
+seat_lid = true
+seat_offset = Vector3(0, 0, -0.08)
+lamp_kind = &"bulb"
+lamp_item = "Seat"
+lamp_offset = Vector3(0.735, 2.1, 0.29)
+lamp_cord_top = 2.7

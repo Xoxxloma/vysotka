@@ -1,0 +1,16 @@
+{
+  "id": "01a23d81-0a55-7615-b82d-73c75e7b2686",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character, pose and design unchanged. Only change the background to plain flat light grey, remove the floor and reflections, remove the outline and the rim light around the character, and make the lighting even and soft with no dramatic shadows.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796328198806,
+  "started_at": 1796328198819,
+  "finished_at": 1796328217501,
+  "expires_at": 1796587417501,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23d81-0a55-7615-b82d-73c75e7b2686_0.png?Expires=1796587417&Signature=mjyR7yy7OszMyeRyE-2TCOB-20QnWOgzsSHl~EbdGl5grtawdRc2Nr8DWWwTDanvHFgg9uFFUhobgHtT2jDpXx9KRJexdbMUUsGnp559oMdMue9bBvTNGfthgb8ZlqVjRNdkCgx4YKAAvn-yI2tzaX0Hc4UOFB5h25xM1IBvWKSZaHrcWAXlqpeViiMyshaUJIUsRzqPY5OEPIbFB9yG9Jhzm-lJY4~Dj4GODVS3UWLWeK0M7eXiF8rF90Vl2n8A5~J6Rq7ClSgjQikPSvLjpwDI8sfKhYz~2gBHWkInJVPnBua6j8PsgMtumzOaiFkEKLmWNbn9Likh-U6Ns~v5EQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

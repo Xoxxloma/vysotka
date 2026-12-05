@@ -1,0 +1,146 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="FlatBundles" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.5, 1.3)
+break_class = &"cover"
+spill = "newspapers"
+spill_size = 1.6
+theme = &"flats"
+size_class = &"small"
+story = true
+
+[node name="Box" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.35, 0.0, -0.35)
+prop = "cardboard_stack"
+size = Vector3(0.445, 0.32, 0.451)
+
+[node name="Sleeve" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.22, 0.27, -0.14)
+rotation_degrees = Vector3(0.0, 20.0, -25.0)
+prop = ""
+size = Vector3(0.3, 0.05, 0.14)
+part = true
+color = Color(0.55, 0.45, 0.3, 1)
+
+[node name="Sleeve2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.47, 0.29, -0.17)
+rotation_degrees = Vector3(0.0, -15.0, 20.0)
+prop = ""
+size = Vector3(0.26, 0.05, 0.12)
+part = true
+color = Color(0.46, 0.5, 0.56, 1)
+
+[node name="Bundle" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.07, 0.0, -0.36)
+rotation_degrees = Vector3(0.0, 15.0, 0.0)
+prop = "sack"
+size = Vector3(0.365, 0.38, 0.266)
+cloth = 1
+
+[node name="Bundle2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.35, 0.32, -0.36)
+rotation_degrees = Vector3(0.0, -20.0, 0.0)
+prop = "sack"
+size = Vector3(0.288, 0.3, 0.21)
+cloth = 3
+
+[node name="Bundle3" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.36, 0.0, -0.22)
+rotation_degrees = Vector3(0.0, 40.0, 0.0)
+prop = "sack"
+size = Vector3(0.326, 0.34, 0.238)
+cloth = 2
+
+[node name="Knot" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.07, 0.3, -0.36)
+rotation_degrees = Vector3(0.0, 15.0, 0.0)
+prop = ""
+size = Vector3(0.4, 0.02, 0.02)
+part = true
+color = Color(0.66, 0.6, 0.44, 1)
+
+[node name="Knot2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.07, 0.32, -0.36)
+rotation_degrees = Vector3(0.0, 15.0, 0.0)
+prop = ""
+size = Vector3(0.02, 0.02, 0.3)
+part = true
+color = Color(0.66, 0.6, 0.44, 1)
+
+[node name="Chair" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.15, 0.87, -0.36)
+rotation_degrees = Vector3(180.0, 10.0, 0.0)
+prop = "chair"
+size = Vector3(0.459, 0.9, 0.531)
+
+[node name="Rope" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.15, 0.44, -0.36)
+rotation_degrees = Vector3(0.0, 10.0, 0.0)
+prop = ""
+size = Vector3(0.03, 0.03, 0.62)
+part = true
+color = Color(0.66, 0.6, 0.44, 1)
+
+[node name="Rope2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.15, 0.46, -0.36)
+rotation_degrees = Vector3(0.0, 10.0, 0.0)
+prop = ""
+size = Vector3(0.66, 0.03, 0.03)
+part = true
+color = Color(0.66, 0.6, 0.44, 1)
+
+[node name="Lamp" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.6, 0.0, -0.5)
+prop = ""
+size = Vector3(0.035, 1.4, 0.035)
+color = Color(0.16, 0.16, 0.17, 1)
+
+[node name="LampShade" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.6, 1.36, -0.5)
+rotation_degrees = Vector3(0.0, 0.0, 12.0)
+prop = ""
+size = Vector3(0.3, 0.24, 0.3)
+part = true
+color = Color(0.78, 0.74, 0.62, 1)
+
+[node name="Carpet" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.05, 0.0, 0.25)
+rotation_degrees = Vector3(0.0, -6.0, 0.0)
+prop = ""
+size = Vector3(1.2, 0.26, 0.26)
+roll = true
+color = Color(0.42, 0.34, 0.26, 1)
+
+[node name="Shoes" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.42, 0.0, 0.45)
+rotation_degrees = Vector3(0.0, 30.0, 0.0)
+prop = "shoes"
+size = Vector3(0.202, 0.12, 0.156)
+break_class = &"small"
+
+[node name="Shoes2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.55, 0.0, 0.5)
+rotation_degrees = Vector3(0.0, -20.0, 0.0)
+prop = "shoes"
+size = Vector3(0.202, 0.12, 0.156)
+break_class = &"small"

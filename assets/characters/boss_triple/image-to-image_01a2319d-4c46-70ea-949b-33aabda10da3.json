@@ -1,0 +1,16 @@
+{
+  "id": "01a2319d-4c46-70ea-949b-33aabda10da3",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character, body, uniforms, pose, tools, three faces, style and palette. Change only the size of the head drum: make the three faces much bigger - each face as big as a normal adult head on this huge body, wide and heavy, the side faces touching the front face, the whole drum about one and a half times as wide as her neck and shoulders' top, a big heavy head. Keep exactly three faces, nothing above them, no cap or cylinder on top, the steel hoops wrapped tightly around the three faces. Only the front face has glowing red eyes. Plain dark background.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796128723531,
+  "started_at": 1796128723541,
+  "finished_at": 1796128792513,
+  "expires_at": 1796387992513,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2319d-4c46-70ea-949b-33aabda10da3_0.png?Expires=1796387992&Signature=kh3RTr-DHTnkknz4Imk3LW7CM1wXXh1GmL30FoX5lVG9KIQ0xGdEQWnrIsXQG-IrNwXeQnji7DxU3nZNB0~IokvZwFvZ7aJ4M69B7AmPpBPQy3iJRtOCuQftFX4IA1CXsZTmEGIZa6IkOyv0ipA5Envj~q8vb2AUQwupQVhP4GuErnCfr34IRYfFBFJX8o38qA7XQKMVkxTQ4U6ewud9kWrahQo1FRHyeUeVLqnQ16byv371dsfR-nCmrtwHN-mnOnC-eJ8becWKpQEA4QlIXWe88MouS0y4pCQDsovvSfkYXGGO-IOXOA2HIZnPY530hNdv~Uf9066SJox~3dD39g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

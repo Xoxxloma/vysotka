@@ -1,0 +1,16 @@
+{
+  "id": "01a23d75-51cc-74b0-a2cf-9a3ea4279f69",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character, pose and design unchanged. Only change the background to plain flat medium blue-grey, remove the floor and reflections, remove the outline around the character, and make the lighting even and soft with no dramatic shadows. Remove the spray mist.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796327430371,
+  "started_at": 1796327430634,
+  "finished_at": 1796327478807,
+  "expires_at": 1796586678807,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23d75-51cc-74b0-a2cf-9a3ea4279f69_0.png?Expires=1796586678&Signature=Vu~CEh3RLExoqnDaDOPJYv~Ct5R2c0NyKWj6dXjaMJihuj0JHN~2t8YdUKJ3G5SzbmyZAwV6TC~d0WWJv~-RR584Vxl2L3x6LiNkRiTbw-zr1mbcmtIe-2HloUB6RrY8cBW-N0WCXX14VBE7o8tlVjm09Hg9-bIJMUXpFaLvSrYbOQjRcexqVCzmw6ycJRJLioRuZHJBAPF2hnWL-z8XWGTaDfUcEAbCHjwah8GrdQNv3vylegDPDnM7fO-Z531ISpc2bDyQLVSEp4bd4EnmJg5DoLQZdPZXiupxzABPFmQ5OgiuOC4sYB4DkDKLKY56COsmxsCvImDZiHIRntoYGQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

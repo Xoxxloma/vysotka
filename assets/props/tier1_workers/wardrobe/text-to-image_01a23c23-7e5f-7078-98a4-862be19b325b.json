@@ -1,0 +1,16 @@
+{
+  "id": "01a23c23-7e5f-7078-98a4-862be19b325b",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An old Soviet wooden wardrobe from a Soviet megablock in the year 2146, tall two-door clothes wardrobe with a mirror on one door, dark brown worn varnish, chipped corners, the mirror cracked, one door hanging slightly open, a dent patched with a riveted metal plate, no red color. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796305289045,
+  "started_at": 1796305289055,
+  "finished_at": 1796305313861,
+  "expires_at": 1796564513861,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23c23-7e5f-7078-98a4-862be19b325b_0.png?Expires=1796564513&Signature=eMO0oxQIpcAVTIUtZ4jNf2226WepfFQQU6s~Aa5qKvuzPeqNyAk22yeOPLJPAeHH5CCMozkoQP1YibpNgxWrP3cX6I2tmvueEeUZ9aaHAHeVKBs2U7S190KaPLbUu7ZzLoKMqXvyodIauZg3H738Z-VvoiCg~4syJlKG1vjxU-VDTPoKdZGT-a-dBrXCQYLHVyMWjGOk6t7TEc~8VWtEq8DU6qIkw9rTg-W5hWLoEEHZa7jB~U3-63IR-w-LkwL7aexCKEWAFAPYAm9mABol99f-LGw~SE-xB5HFHrs4Zo6HJCQgkW0DzL44ecR5vKDgh6ZkhvMDQjaXHSCktltkMg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

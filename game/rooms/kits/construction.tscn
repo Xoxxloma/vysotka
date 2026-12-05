@@ -1,0 +1,88 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="Construction" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(2.0, 1.0)
+break_class = &"cover"
+spill = "debris"
+spill_size = 2.2
+
+[node name="SackA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.62, 0.0, 0.0)
+rotation_degrees = Vector3(0.0, 10.0, 0.0)
+prop = "sack"
+size = Vector3(0.5, 0.6, 0.35)
+break_class = &"small"
+yaw_jitter = 15.0
+
+[node name="SackB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.12, 0.0, 0.05)
+rotation_degrees = Vector3(0.0, -15.0, 0.0)
+prop = "sack"
+size = Vector3(0.5, 0.6, 0.35)
+break_class = &"small"
+chance = 0.85
+yaw_jitter = 15.0
+
+[node name="SackTop" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.38, 0.6, 0.0)
+rotation_degrees = Vector3(0.0, 80.0, 0.0)
+prop = "sack"
+size = Vector3(0.5, 0.6, 0.35)
+break_class = &"small"
+chance = 0.6
+
+[node name="Pile" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.5, 0.0, 0.0)
+prop = "building_pile"
+size = Vector3(1.0, 0.6, 0.9)
+
+[node name="MortarA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.95, 0.0, 0.6)
+prop = "bucket"
+size = Vector3(0.3, 0.35, 0.3)
+break_class = &"small"
+shift = 0.1
+
+[node name="MortarB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.5, 0.0, 0.75)
+prop = "bucket"
+size = Vector3(0.3, 0.35, 0.3)
+break_class = &"small"
+chance = 0.6
+shift = 0.1
+
+[node name="BoardsA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.25, 0.0, 0.82)
+rotation_degrees = Vector3(0.0, 3.0, 0.0)
+prop = ""
+size = Vector3(2.0, 0.05, 0.25)
+color = Color(0.34, 0.28, 0.22, 1)
+
+[node name="BoardsB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.3, 0.05, 0.85)
+rotation_degrees = Vector3(0.0, -4.0, 0.0)
+prop = ""
+size = Vector3(2.0, 0.05, 0.25)
+chance = 0.8
+color = Color(0.34, 0.28, 0.22, 1)
+
+[node name="Tools" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.75, 0.6, 0.1)
+rotation_degrees = Vector3(0.0, 30.0, 0.0)
+prop = ""
+size = Vector3(0.4, 0.05, 0.1)
+yaw_jitter = 40.0
+color = Color(0.16, 0.16, 0.18, 1)

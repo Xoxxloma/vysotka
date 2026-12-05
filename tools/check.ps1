@@ -4,7 +4,8 @@
 #   powershell -ExecutionPolicy Bypass -File tools\check.ps1 -Filter test_core   # tests only matching a name
 #
 # Steps: import -> project references -> script compilation -> tests -> smoke run of the
-# main scene -> soak (a bot plays whole runs of two levels; skipped with -Filter).
+# main scene -> soak (a bot plays whole runs of the tier; skipped with -Filter) -> the
+# same bot on the Concept preset in both arms of the task 6 playtest.
 # Logs of every step land in .logs\check-<pid>\ (git-ignored); the path is printed at the end.
 param(
     [string]$Filter = "",
@@ -31,6 +32,12 @@ if (-not (Test-Path $godot)) {
     exit 2
 }
 New-Item -ItemType Directory -Force $logs | Out-Null
+# Godot's user:// (its log, the tests' files) is %APPDATA%\Godot\app_userdata\<project>: outside the
+# project and shared with the author's own game. Godot reads APPDATA from the environment, so every
+# Godot this run starts keeps user:// in this run's folder: nothing is written outside the project
+# (the author's rule), and gates running at once no longer share one user://.
+$env:APPDATA = Join-Path $logs "appdata"
+New-Item -ItemType Directory -Force $env:APPDATA | Out-Null
 # Drop log folders of runs that ended more than an hour ago.
 Get-ChildItem $logsRoot -Directory -Filter "check-*" -ErrorAction SilentlyContinue |
     Where-Object { $_.LastWriteTime -lt (Get-Date).AddHours(-1) } |
@@ -114,9 +121,10 @@ Invoke-Step -Name "3-compile" -Exe $godot `
 
 $testArgs = @("--headless", "--path", $game, "--fixed-fps", "60", "--script", "res://tests/test_runner.gd")
 if ($Filter) { $testArgs += @("--", $Filter) }
-# 900 s, not 300: four sessions run their gates at once on one machine, and the
-# whole set takes nearly 6 minutes under that load (autonomous run 1).
-Invoke-Step -Name "4-tests" -Exe $godot -Arguments $testArgs -TimeoutSec 900 `
+# 1500 s, not 900: on 4 December 2026 the set itself took 604 s on a free
+# machine (about 11 minutes with start and import), and a build timed out at
+# 900 with the author's game open beside it.
+Invoke-Step -Name "4-tests" -Exe $godot -Arguments $testArgs -TimeoutSec 1500 `
     -MustMatch @('^Planned: \d+', '^Results: \d+ passed, \d+ failed')
 
 Invoke-Step -Name "5-smoke" -Exe $godot -MustMatch @('^SMOKE DONE') `
@@ -131,6 +139,21 @@ Invoke-Step -Name "5-smoke" -Exe $godot -MustMatch @('^SMOKE DONE') `
 if (-not $Filter) {
     Invoke-Step -Name "6-soak" -Exe $godot -TimeoutSec 420 -MustMatch @('^SOAK DONE') `
         -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $soak, "--", "seeds=1,2", "raw=3")
+    # The tier's playtest with task 8 (rules 8b) is played in two arms, the drum's
+    # preset the one variable (docs/playtest/task-8_step3.cfg, task-8_nagan.cfg):
+    # the bot must climb the tier on each with the rewards of 8b on - seed 1 on
+    # Step 3, seed 2 on the Nagan 4A. For the time of that playtest (the lead).
+    Invoke-Step -Name "7-soak-task8-step3" -Exe $godot -TimeoutSec 300 -MustMatch @('^SOAK DONE') `
+        -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $soak, "--", "seeds=1",
+            "tune=run/rewards:1,drum/preset:3")
+    Invoke-Step -Name "8-soak-task8-nagan" -Exe $godot -TimeoutSec 300 -MustMatch @('^SOAK DONE') `
+        -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $soak, "--", "seeds=2",
+            "tune=run/rewards:1,drum/preset:4")
+    # Task 10 (rules 8c): the drum's loop on the knobs of docs/playtest/task-10.cfg - the bot
+    # strikes with ПКМ when the drum is charged; with the strike on and no strikes it fails.
+    Invoke-Step -Name "9-soak-task10-loop" -Exe $godot -TimeoutSec 300 -MustMatch @('^SOAK DONE') `
+        -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $soak, "--", "seeds=1",
+            "tune=player/max_hp:120,tier/rest_heal:25,run/rewards:1,drum/preset:7,grab/enabled:0,psychosis/bonus_max:0,tier/wave_next_share:0.6,tier/wave_timeout:20,tier/fight_healer:1,boss/hp:3000,drum/cursed_unseal:2,psychosis/per_glitch:7,tier/late_specials:1")
 }
 
 if ($script:failed.Count -gt 0) {

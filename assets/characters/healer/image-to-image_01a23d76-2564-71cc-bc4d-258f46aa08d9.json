@@ -1,0 +1,16 @@
+{
+  "id": "01a23d76-2564-71cc-bc4d-258f46aa08d9",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged: gas mask with one red eye lens, grey stained apron coat, red cross armband, dark trousers, boots. Remove the canister, the hose and the spray lance: his hands are empty. Change only the pose and camera: full body, straight front view at eye level, standing straight, arms held slightly away from the body, legs slightly apart, both fists clenched. Plain flat medium blue-grey background, even soft lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796327484559,
+  "started_at": 1796327484574,
+  "finished_at": 1796327504880,
+  "expires_at": 1796586704880,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23d76-2564-71cc-bc4d-258f46aa08d9_0.png?Expires=1796586704&Signature=MfR90xCFZI7FQUW3TgCY6286rkzkUbH3P3um9ozzuFWT8kQkiS32wpe2xluqLbgYiWGW1kVSLT9tSshrvTfXCSGJD27p2tOzNm2qlqAq1RIR0gYM~W4g5lfdXr1hTcS7ymWqoMARoTQQb96Dy5ifscAm7PVUUkQE76hznq1LbyR-HVXq4NUXooi3Amt22NmOVAgAE~5b6141neUCbP7XUSizxLu6db9vtSWqHb-0YWCi5V1x84jw~skOi1dsxAfBkG-twCHiZv7GWlkLu2StsKiZtMoCjmbpnzCHf56LUsPgYB3VbIv3l55JifjL5X-7-sME2KNCskLZJZXsfl35~A__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

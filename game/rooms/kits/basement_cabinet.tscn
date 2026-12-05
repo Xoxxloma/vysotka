@@ -1,0 +1,42 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="BasementCabinet" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.2, 2.15)
+
+[node name="Cabinet" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.275)
+rotation_degrees = Vector3(0.0, -65.0, 0.0)
+prop = "teacher_cabinet"
+size = Vector3(1.46, 2.4, 0.62)
+
+[node name="Books" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.2, 0.0, -0.8)
+prop = "cardboard_stack"
+size = Vector3(0.7, 0.8, 0.55)
+
+[node name="BooksTop" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.22, 0.8, -0.8)
+rotation_degrees = Vector3(0.0, 10.0, 0.0)
+prop = "cardboard_stack"
+size = Vector3(0.445, 0.32, 0.451)
+
+[node name="Folders" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.38, 0.0, -0.8)
+rotation_degrees = Vector3(0.0, 6.0, 0.0)
+prop = "cardboard_stack"
+size = Vector3(0.4, 0.25, 0.42)
+
+[node name="FoldersTop" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.36, 0.25, -0.82)
+rotation_degrees = Vector3(0.0, -18.0, 0.0)
+prop = "cardboard_stack"
+size = Vector3(0.32, 0.2, 0.34)

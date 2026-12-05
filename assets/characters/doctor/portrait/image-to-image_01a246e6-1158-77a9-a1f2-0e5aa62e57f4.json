@@ -1,0 +1,16 @@
+{
+  "id": "01a246e6-1158-77a9-a1f2-0e5aa62e57f4",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character design unchanged: the same lean tired face, short dark hair, the eye implant lens with thin wires at his eye, the worn brown paramedic jacket with pale reflective stripes, the handheld scanner on a coiled cord clipped to his chest, fingerless driving gloves. Make a portrait of him: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Calm, quiet expression. Lighting: warm light from an incandescent work lamp to one side, soft warm glow on his face and shoulder, no colored rim light and no glowing outline. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background. No red color anywhere. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796485814492,
+  "started_at": 1796485814503,
+  "finished_at": 1796485850968,
+  "expires_at": 1796745050968,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a246e6-1158-77a9-a1f2-0e5aa62e57f4_0.png?Expires=1796745050&Signature=pGU-fPaV0TAklNWl0EYJcyY28NTdlnrzB8NR1nPxq~UzskHAkIc2EyH95nAdel8J4XPMbzZqvLYLMWTeKXB8miPoNCswURWBSNoTARzdKKmLOiHaDkpP9u50kzxK7TRtV9BaB8b3~bOoyohvooj5c3ybcDqt0YhIwg-CFcOtOzPi9~lLqYTac2Vng3mr39c9iIB9dA2IYP-IuuIT4voSJ7WD4ICn9c9rdnijDo1jwuRn2lGAQiCVP4KAM3uJQJMmzt0NP9NcBNjyrwQpZ4LGTsuwLarQu78Jzffs2rgKfC~b162R~thVEXDwccuvmI-XnXWOlGx4DHggklzbuKrC-A__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

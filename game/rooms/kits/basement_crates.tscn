@@ -1,0 +1,79 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="BasementCrates" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.6, 1.4)
+spill = "debris"
+spill_size = 1.8
+size_class = &"medium"
+at_wall = true
+
+[node name="CrateA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.4, 0.0, -0.35)
+prop = "crate_scrap"
+size = Vector3(0.888, 0.6, 0.918)
+swap = "crate_scrap_broken"
+swap_size = Vector3(0.851, 0.28, 0.924)
+
+[node name="CrateB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.42, 0.6, -0.38)
+rotation_degrees = Vector3(0.0, 12.0, 0.0)
+prop = "crate_scrap"
+size = Vector3(0.6, 0.42, 0.55)
+
+[node name="AugCrate" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.4, 0.0, -0.3)
+rotation_degrees = Vector3(0.0, -8.0, 0.0)
+prop = "aug_scrap_crate"
+size = Vector3(0.684, 0.45, 0.711)
+tint = Color(0.85, 0.95, 1.05, 1)
+
+[node name="AugCrateB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.42, 0.45, -0.32)
+rotation_degrees = Vector3(0.0, 6.0, 0.0)
+prop = "aug_scrap_crate"
+size = Vector3(0.6, 0.4, 0.62)
+tint = Color(0.85, 0.95, 1.05, 1)
+
+[node name="Boxes" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.45, 0.0, 0.4)
+rotation_degrees = Vector3(0.0, 10.0, 0.0)
+prop = "cardboard_stack"
+size = Vector3(0.556, 0.4, 0.564)
+tint = Color(1.15, 0.92, 0.55, 1)
+
+[node name="Bags" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.4, 0.0, 0.45)
+rotation_degrees = Vector3(0.0, 5.0, 0.0)
+prop = "trash_bags"
+size = Vector3(0.8, 0.55, 0.5)
+
+[node name="Cans" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.6)
+rotation_degrees = Vector3(0.0, 40.0, 0.0)
+prop = "cans"
+size = Vector3(0.286, 0.15, 0.213)
+break_class = &"small"
+
+[node name="LockPanel" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.95, 1.2, -0.58)
+prop = "electrical_panel"
+size = Vector3(0.4, 0.7, 0.36)
+
+[node name="LockWire" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.4, 1.62, -0.66)
+prop = ""
+size = Vector3(0.9, 0.05, 0.05)
+color = Color(0.06, 0.06, 0.07, 1)

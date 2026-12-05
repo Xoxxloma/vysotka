@@ -1,0 +1,228 @@
+## A puddle the Triple-Faced left (rules §7а): her cleaner's water, her cook's
+## boiling water (task 7). One that burns (burns()) hurts the hero standing in
+## it every so often and steams (§7а.2: steam and bubbling, not red; red is for
+## what is about to strike). The colour of dull water: no signal colour (§10.8).
+class_name WaterPuddle
+extends Node3D
+
+const GROUP := &"water_puddles"
+const FLOOR_Y := 0.025
+const COLOR_WATER := Color(0.3, 0.34, 0.38, 0.6)
+## Wet (the cleaner's zones, §7а.4): the shine of a wet floor, not blue - light
+## glints round its edge and a slow ripple over it, so it reads as lying water,
+## not as a shadow of what is about to fall.
+const COLOR_WET := Color(0.1, 0.105, 0.11, 0.5)
+const COLOR_GLINT := Color(0.82, 0.83, 0.85, 0.55)
+const RIPPLE_SEC := 1.6
+## Boiling: paler water, and the steam off it.
+const COLOR_BOIL := Color(0.62, 0.62, 0.6, 0.6)
+const COLOR_STEAM := Color(0.88, 0.89, 0.9, 0.6)
+
+var centre: Vector3 = Vector3.ZERO
+var radius: float = 2.0
+var source: Node
+
+var _left: float = 0.0
+## A burning one: its damage, how often, its tag (0: it hurts nobody).
+var _damage: float = 0.0
+var _every: float = 0.5
+var _tag: StringName = &""
+var _next: float = 0.0
+## A wet zone slows whoever walks in it to this share (1: no slow).
+var _slow: float = 1.0
+var _ripple: MeshInstance3D
+var _ripple_time: float = 0.0
+
+
+## Call before add_child(): a puddle of `p_radius` at `p_centre` for `seconds`.
+func setup(p_source: Node, p_centre: Vector3, p_radius: float, seconds: float) -> WaterPuddle:
+	source = p_source
+	centre = Vector3(p_centre.x, 0.0, p_centre.z)
+	radius = p_radius
+	_left = seconds
+	return self
+
+
+## Call before add_child(): it burns the hero standing in it, `damage` every
+## `every` seconds, tagged `tag`.
+func burns(damage: float, every: float, tag: StringName) -> WaterPuddle:
+	_damage = damage
+	_every = maxf(every, 0.05)
+	_tag = tag
+	return self
+
+
+## Call before add_child(): a wet zone of the cleaner's, slowing to `slow`.
+func wets(slow: float) -> WaterPuddle:
+	_slow = clampf(slow, 0.05, 1.0)
+	return self
+
+
+## True for a wet zone (it slows).
+func is_wet() -> bool:
+	return _slow < 1.0
+
+
+func slow_factor() -> float:
+	return _slow
+
+
+func _ready() -> void:
+	name = "WaterPuddle"
+	add_to_group(GROUP)
+	top_level = true
+	global_position = Vector3(centre.x, FLOOR_Y, centre.z)
+	var water := StandardMaterial3D.new()
+	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	water.albedo_color = COLOR_WATER
+	if is_wet():
+		water.albedo_color = COLOR_WET
+		water.roughness = 0.02
+		water.metallic = 0.3
+	elif _damage > 0.0:
+		water.albedo_color = COLOR_BOIL
+	water.roughness = 0.05
+	water.metallic_specular = 0.8
+	var disc := CylinderMesh.new()
+	disc.top_radius = radius
+	disc.bottom_radius = radius
+	disc.height = 0.01
+	disc.radial_segments = 32
+	disc.material = water
+	var mesh := MeshInstance3D.new()
+	mesh.name = "Water"
+	mesh.mesh = disc
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mesh)
+	if _damage > 0.0 and not is_wet():
+		add_child(_steam())
+	if is_wet():
+		add_child(_ring("Glint", radius, 0.07, COLOR_GLINT))
+		_ripple = _ring("Ripple", radius, 0.04, COLOR_GLINT)
+		add_child(_ripple)
+
+
+func _process(delta: float) -> void:
+	if _ripple == null:
+		return
+	# A slow ripple from the middle out to the edge, fading.
+	_ripple_time = fmod(_ripple_time + delta, RIPPLE_SEC)
+	var share := _ripple_time / RIPPLE_SEC
+	var grown := lerpf(0.2, 0.95, share)
+	_ripple.scale = Vector3(grown, 1.0, grown)
+	(_ripple.material_override as StandardMaterial3D).albedo_color = Color(COLOR_GLINT, COLOR_GLINT.a * (1.0 - share))
+
+
+## A thin light ring of `ring_radius`, `width` wide, on the water.
+func _ring(ring_name: String, ring_radius: float, width: float, colour: Color) -> MeshInstance3D:
+	var ring := TorusMesh.new()
+	ring.inner_radius = maxf(ring_radius - width, 0.01)
+	ring.outer_radius = ring_radius
+	ring.rings = 40
+	ring.ring_segments = 6
+	var light := StandardMaterial3D.new()
+	light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	light.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	light.albedo_color = colour
+	var mesh := MeshInstance3D.new()
+	mesh.name = ring_name
+	mesh.mesh = ring
+	mesh.material_override = light
+	mesh.position.y = 0.01
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mesh
+
+
+func _physics_process(delta: float) -> void:
+	_left -= delta
+	if _left <= 0.0:
+		queue_free()
+		return
+	if _damage <= 0.0:
+		return
+	_next -= delta
+	if _next > 0.0:
+		return
+	var burnt := false
+	for hurtbox in _hurtboxes_in():
+		var to := Vector3(hurtbox.global_position.x - centre.x, 0.0, hurtbox.global_position.z - centre.z)
+		hurtbox.take_hit(HitInfo.make(_damage, HitInfo.KIND_AREA, source if is_instance_valid(source) else self, to.normalized() if to.length() > 0.01 else Vector3.FORWARD, 0.0, _tag))
+		burnt = true
+	if burnt:
+		_next = _every
+
+
+## The hero's hurtboxes standing in it.
+func _hurtboxes_in() -> Array[Hurtbox]:
+	var out: Array[Hurtbox] = []
+	var shape := CylinderShape3D.new()
+	shape.radius = radius
+	shape.height = 2.0
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.transform = Transform3D(Basis.IDENTITY, Vector3(centre.x, 1.0, centre.z))
+	query.collision_mask = Layers.PLAYER_HURTBOX
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	for result: Dictionary in get_world_3d().direct_space_state.intersect_shape(query, 4):
+		var collider: Variant = result.get("collider")
+		if collider is Hurtbox:
+			out.append(collider as Hurtbox)
+	return out
+
+
+## The steam and the bubbles off boiling water: pale puffs rising from all of it.
+func _steam() -> CPUParticles3D:
+	var puff := SphereMesh.new()
+	puff.radius = 0.14
+	puff.height = 0.2
+	puff.radial_segments = 8
+	puff.rings = 4
+	var white := StandardMaterial3D.new()
+	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	white.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	white.vertex_color_use_as_albedo = true
+	puff.material = white
+	var steam := CPUParticles3D.new()
+	steam.name = "Steam"
+	steam.mesh = puff
+	steam.amount = 14
+	steam.lifetime = 0.9
+	# Born just over the water, in a flat layer: none under its surface.
+	steam.position = Vector3(0.0, 0.15, 0.0)
+	steam.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	steam.emission_box_extents = Vector3(radius * 0.6, 0.02, radius * 0.6)
+	steam.direction = Vector3.UP
+	steam.spread = 15.0
+	steam.gravity = Vector3(0.0, 0.6, 0.0)
+	steam.initial_velocity_min = 0.4
+	steam.initial_velocity_max = 0.9
+	steam.scale_amount_min = 0.7
+	steam.scale_amount_max = 1.5
+	var fade := Gradient.new()
+	fade.set_color(0, COLOR_STEAM)
+	fade.set_color(1, Color(COLOR_STEAM, 0.0))
+	steam.color_ramp = fade
+	steam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return steam
+
+
+## Seconds it stays.
+func left() -> float:
+	return maxf(_left, 0.0)
+
+
+## True when `point` (any height) stands in it.
+func holds(point: Vector3) -> bool:
+	return Vector2(point.x - centre.x, point.z - centre.z).length() <= radius
+
+
+## The puddles of the scene `node` is in, not going.
+static func all(node: Node) -> Array[WaterPuddle]:
+	var out: Array[WaterPuddle] = []
+	if node == null or not node.is_inside_tree():
+		return out
+	for found in node.get_tree().get_nodes_in_group(GROUP):
+		if found is WaterPuddle and not found.is_queued_for_deletion():
+			out.append(found as WaterPuddle)
+	return out

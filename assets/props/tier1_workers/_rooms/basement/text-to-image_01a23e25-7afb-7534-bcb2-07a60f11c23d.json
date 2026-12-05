@@ -1,0 +1,16 @@
+{
+  "id": "01a23e25-7afb-7534-bcb2-07a60f11c23d",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "The basement hideout under a Stalinist skyscraper in the year 2091, after the AGI catastrophe: a low concrete room with a vaulted ceiling, thick old pipes and bundles of cables under it, damp walls with faded Soviet tiles, a puddle on the floor. In the middle stands an old Soviet ambulance van with its side door open and a medical chair inside; in front of it a car seat torn out of the van stands on the floor with an IV drip stand beside it - the doctor's place. On the left an engineer's workbench: a welding mask, a heavy mechanical prosthetic arm on a stand, tools, a homemade battery bank and a generator with cables. On the right a teacher's corner: an old desk under a green lamp, stacks of books, school notebooks in grid paper, a cracked chalkboard. Server cabinets with dim amber lights, crates, tires, one caged lamp. Seen from high above at a 45-degree angle, like a hub level in an isometric action game. The van is turned into a field clinic: old monitors on the dashboard, cables from the generator into the van, a curtain on the side door. A rusty steel door with light from under it at the far wall. Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, wet dark stone, heavy black shadows. No rim light and no red outlines on architecture or objects. Red appears only as small light sources: warning lights. Screens and tech lights are dim amber. Ink outlines, minimal fine detail. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796338973715,
+  "started_at": 1796338973726,
+  "finished_at": 1796338994594,
+  "expires_at": 1796598194594,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23e25-7afb-7534-bcb2-07a60f11c23d_0.png?Expires=1796598194&Signature=DK-3Se~ZmFnDc1j~eFttj-ZxYpio9xwePFj0jgBLXjJvhHFSGPfy4sqhNvAV8xjfaMf4TuU5ppTT~xoWYy-YlPdL42CMTTAOQGPQY5nsEnva4-gkiLSxxTI8Ciw7pjfNbbYXx8LpNkNePtVXyX6i4z~lU~a7ttbIhpJxwCzRWyeG~~iHybNKD-Seq1HyQy1wiPz9Jz0VcDmOyNvUNWxhmIMFUrwrECIsnpLLdaGpcQs9g0e7nsCzqHp1pUbNtrcLyx6JwAp~ZX0w0~VKIbE7wEXiI4mrMWl1pZTAm4hc5DNqloq6~up6m9tBOK0Zzts~fBYdcUAgFDDYx3Q~M1uW0w__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

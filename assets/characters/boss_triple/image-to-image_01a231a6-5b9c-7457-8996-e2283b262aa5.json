@@ -1,0 +1,16 @@
+{
+  "id": "01a231a6-5b9c-7457-8996-e2283b262aa5",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged: the huge body in three stitched uniforms and the head drum of exactly three faces (concierge with glasses and bun in front, cook in a white cap and cleaner in a headscarf on the sides) with steel hoops and wires into the neck. Change only: the background to plain flat light grey with no floor; remove the red outline and the red rim light around her; even soft lighting without dramatic shadows; all eyes of all three faces dark and not glowing; her hands empty - no keys in the hand, no ladle on the belt, no mop on the back.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796129317363,
+  "started_at": 1796129317376,
+  "finished_at": 1796129340739,
+  "expires_at": 1796388540739,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a231a6-5b9c-7457-8996-e2283b262aa5_0.png?Expires=1796388540&Signature=FmYI8pu~NPr~DitCsr23JOQT2eKv1bEQKpxrRMXKpqzy58Jw6HhwroNScakrdhlTwgRmQaRR9eLxm4hIJ5fn93xmt7nOmeoCY-MRPCD8WB58tIDsycjEGobC01MexhSqEOyEYarq9zClIcxCfBCFUmGqZolcNlU4YTsBzOU7I8XQIQAp8P~UrUCk2uYv4NnOkmSUYIP-W96qdIZMz2OL-7BhhWZghNoDkKqMhEQ566GkDxxxO4lEvnRuuhEtG9GTEFWC9NDILpbY~qK85pb-yy3DmQOmBAFsLFo6UH8thVxKHBqXOJu3j5JSpJEb4hmlObB-AarNouIpkqy2Di-glg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

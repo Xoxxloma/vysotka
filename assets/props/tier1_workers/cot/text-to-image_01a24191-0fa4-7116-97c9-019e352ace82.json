@@ -1,0 +1,16 @@
+{
+  "id": "01a24191-0fa4-7116-97c9-019e352ace82",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A folding camp cot from a Soviet megablock in the year 2091: steel tube frame, faded olive canvas, a rumpled grey wool blanket and a flat pillow, worn and patched. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers. Clean flat readable materials, ink outlines, dark graphic noir game art. No red color anywhere.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796396355724,
+  "started_at": 1796396355734,
+  "finished_at": 1796396377101,
+  "expires_at": 1796655577101,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a24191-0fa4-7116-97c9-019e352ace82_0.png?Expires=1796655577&Signature=qr~BUwS3rCV6dSne2hhMOlJSx0MdfsRvfDLdDx6qDkolP~N9hSP8kbGGmyqi5sfqXuHYquIZ04XyUqpNQPHkeBOAckxTpMNPBeggM9N3nsqS6vvWu0SnmFHfHGigAopCR2fljF7U9o-dfWS640tCHHmYv4UVPe7-72Wp3D5XhMzR3RWefTyOB9STrY70lSGaXxzQCvZ7YeRt~dzuw9PxrD2qOl~eSO3T0vsJeTA-bwW8LaPTnEMXU0QD6AbDxRVEQx-UFYbvkG0d5NVzgD7DXHIA4-M6x3c1~TsKQ2srbwvNizZoUguSmhwRYTn0eeg51VqNXYvdwiZYjJdTotEwcA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

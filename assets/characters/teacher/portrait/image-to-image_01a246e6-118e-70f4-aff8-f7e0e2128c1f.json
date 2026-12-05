@@ -1,0 +1,16 @@
+{
+  "id": "01a246e6-118e-70f4-aff8-f7e0e2128c1f",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character design unchanged: the same thin older man with messy grey hair and a short grey beard, round glasses with one cracked lens and one lens glowing with a small amber display, worn brown tweed jacket with elbow patches, patterned knitted vest, light shirt, a bow tie made of twisted cable. Make a portrait of him: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Calm, kind, thoughtful expression. Lighting: warm light from an incandescent desk lamp to one side, soft warm glow on his face, no colored rim light and no glowing outline. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background. No red color anywhere. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796485814793,
+  "started_at": 1796485814809,
+  "finished_at": 1796485840952,
+  "expires_at": 1796745040952,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a246e6-118e-70f4-aff8-f7e0e2128c1f_0.png?Expires=1796745040&Signature=PFOes2xQv5uVsokOAZu4pMp4hiDbygbXEucDmFU8OoqKjs~fzlrbf4aHWuVBTbZVubjrrZg~ZaP9lAlVstFaqEp5UqMAQDH1QFacfZHOVwOcgM7iYdlifII-Bm3tKNVc2sBiq7LX9egNsrqTLflY8p0nZicgWzQ4b2odQ9kQvm2xRwPlN2fdQW07icrnWyn7LUc-zTp04Jo16w0CnSQIPTdyaLbSszg1kidigOdK8ILBSil-lmcrTRhuTETzT7JMkdKEPh59OBdXweMjPEd4K~YQaJrTfluPv~YnOdUTSwjtg-7HNiNiLMk~UG14iCf4sU9SNYDpyMUQLLFyy9fpmQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

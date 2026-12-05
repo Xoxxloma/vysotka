@@ -12,6 +12,11 @@
 ## nothing is mixed, so a started voice would never be released. There the
 ## director starts no voice at all and only keeps its own books: which slot is
 ## busy and until when. Every rule above works the same either way.
+##
+## Task 11 (rules §13): the recorded sounds (SfxPlayer, game/audio/sfx) play
+## on the events of §13.8; the buses (AudioBuses) carry psychosis. The 8-bit
+## synth above is off (`audio/synth` 0, §13.9): its sounds keep their books -
+## counted, a voice taken - but are not heard; 1 brings them back.
 class_name AudioDirector
 extends Node
 
@@ -50,6 +55,11 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"audio/drum_denied": 0.5,
 	&"audio/drum_spin": 0.7,
 	&"audio/hiss": 0.6,
+	&"audio/boss_cook": 0.7,
+	&"audio/boss_cleaner": 0.8,
+	&"audio/boss_whistle": 0.7,
+	## Rules §13.9: 0 - the synth is not heard (an event with no file is silent); 1 - it is.
+	&"audio/synth": 0.0,
 }
 
 var _streams: Dictionary[StringName, AudioStreamWAV] = {}
@@ -67,6 +77,12 @@ var _voice_ends_at: Array[float] = []
 var _last_frame: Dictionary[StringName, int] = {}
 var _play_counts: Dictionary[StringName, int] = {}
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+## Per voice of the synth: kept in the books only, not heard (the synth off).
+var _booked: Array[bool] = []
+## Task 11: the recorded sounds.
+var files: SfxPlayer
+var _strike: Strike
+var _drum: DrumController
 
 
 func _ready() -> void:
@@ -76,6 +92,10 @@ func _ready() -> void:
 	_silent = AudioServer.get_driver_name() == SILENT_DRIVER
 	_update_processing()
 	_ensure_bus()
+	AudioBuses.ensure()
+	files = SfxPlayer.new()
+	# Internal: the synth's voices stay the director's only children.
+	add_child(files, false, Node.INTERNAL_MODE_BACK)
 	_streams = SfxSynth.make_all()
 	for i in MAX_VOICES:
 		var voice := AudioStreamPlayer.new()
@@ -87,6 +107,7 @@ func _ready() -> void:
 		_voices.append(voice)
 		_voice_order.append(0)
 		_voice_ends_at.append(0.0)
+		_booked.append(false)
 
 	Events.player_swung.connect(play.bind(&"swing"))
 	Events.player_dashed.connect(play.bind(&"dash"))
@@ -109,11 +130,25 @@ func _ready() -> void:
 	Events.drum_ready.connect(play.bind(&"drum_ready"))
 	Events.drum_denied.connect(play.bind(&"drum_denied"))
 	Events.drum_spun.connect(play.bind(&"drum_spin"))
+	# Task 11 (§13.8): the recorded sounds.
+	Events.player_swung.connect(_play_file.bind(&"fist_swing"))
+	Events.player_dash_struck.connect(_on_dash_struck)
+	Events.player_dashed.connect(_play_file.bind(&"dash"))
+	Events.player_dash_ended.connect(_play_file.bind(&"dash_appear"))
+	Events.player_hit.connect(_play_file.bind(&"hurt").unbind(1))
+	Events.drum_ready.connect(_play_file.bind(&"drum_ready"))
+	Events.enemy_spawning.connect(_on_enemy_spawning)
+	Events.shooter_burst.connect(_on_shooter_burst)
+	Events.guard_broken.connect(_on_guard_broken)
 
 
-## Runs only with the silent driver: its clock.
+## The clock of the books; the cursed loop and psychosis on the buses (task 11).
 func _process(delta: float) -> void:
 	_clock += delta
+	_bind_hero_and_drum()
+	files.set_loop(_cursed_next())
+	var total := _drum.psychosis_total() if is_instance_valid(_drum) and _drum.psychosis_shown() else 0.0
+	AudioBuses.apply_psychosis(total, PsychosisLoop.breaking(get_tree()), files.clock())
 
 
 func _exit_tree() -> void:
@@ -145,11 +180,19 @@ func play(sound: StringName) -> bool:
 	voice.pitch_scale = 1.0
 	if not FIXED_PITCH.has(sound):
 		voice.pitch_scale = 1.0 + _rng.randf_range(-PITCH_SPREAD, PITCH_SPREAD)
-	if _silent:
+	# Rules §13.9: the synth off - its books kept, nothing heard.
+	_booked[index] = _silent or not synth_on()
+	if _booked[index]:
+		voice.stop()
 		_voice_ends_at[index] = _clock + _streams[sound].get_length() / voice.pitch_scale
 	else:
 		voice.play()
 	return true
+
+
+## Rules §13.9: the 8-bit synth is heard (`audio/synth` 1).
+func synth_on() -> bool:
+	return _tuned(&"audio/synth") >= 0.5
 
 
 ## Linear gain of an effect: its own level times the master level squared, so the
@@ -186,7 +229,7 @@ func is_silent_driver() -> bool:
 
 
 func _is_busy(index: int) -> bool:
-	if _silent:
+	if _silent or _booked[index]:
 		return _clock < _voice_ends_at[index]
 	return _voices[index].playing
 
@@ -196,7 +239,7 @@ func _tuned(key: StringName) -> float:
 
 
 func _update_processing() -> void:
-	set_process(_silent)
+	set_process(true)
 
 
 ## The bus lives in the AudioServer, so it survives scene reloads: add it once.
@@ -220,13 +263,89 @@ func _pick_voice() -> int:
 	return oldest
 
 
-func _on_enemy_hit(_enemy: Node3D, hit: HitInfo) -> void:
+func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	if hit.kind == HitInfo.KIND_MELEE:
-		play(&"finisher_hit" if hit.tag == Fists.FINISHER_TAG else &"melee_hit")
+		play(&"finisher_hit" if hit.tag == Fists.FINISHER_TAG or hit.tag == Strike.TAG else &"melee_hit")
+		# Task 11 (§13.8): the strong strike's sound is its own (_on_struck); a
+		# brute whose armour holds rings the steel.
+		if hit.tag == Strike.TAG:
+			return
+		var armour := (enemy as Enemy).guard_of(BruteArmor) as BruteArmor if is_instance_valid(enemy) and enemy is Enemy else null
+		if armour != null and armour.is_intact():
+			files.play(&"brute_armor_hit", enemy.global_position)
+		else:
+			files.play(&"fist_hit")
 
 
-func _on_enemy_died(_enemy: Node3D, _hit: HitInfo) -> void:
+func _on_enemy_died(enemy: Node3D, _hit: HitInfo) -> void:
 	play(&"enemy_death")
+	# Task 11 (§13.8): a creep's death, a phantom's too till priority 2.
+	if is_instance_valid(enemy) and (enemy.get(&"role") == &"creep" or Phantom.is_phantom(enemy)):
+		files.play(&"creep_death", enemy.global_position)
+
+
+func _play_file(id: StringName) -> void:
+	files.play(id)
+
+
+## The strike out of a dash is a swing too (§13.8).
+func _on_dash_struck(_hits: int) -> void:
+	files.play(&"fist_swing")
+
+
+## Game-developer's Strike at its blow (§13.8): uncharged (or after a
+## misfire) its own sound; charged the fist's hit with the shot's; a module
+## that carries the hero has its own.
+func _on_struck(hits: int, _kills: int, charged: bool, carried: bool) -> void:
+	if carried:
+		return
+	if not charged:
+		files.play(&"strike_uncharged")
+	elif hits > 0:
+		files.play(&"fist_hit")
+
+
+func _on_charged(_seconds: float) -> void:
+	files.play(&"charge_tick")
+
+
+func _on_enemy_spawning(enemy: Node3D, _seconds: float) -> void:
+	if is_instance_valid(enemy):
+		files.play(&"spawn_mark", enemy.global_position)
+
+
+func _on_shooter_burst(shooter: Node3D) -> void:
+	if is_instance_valid(shooter):
+		files.play(&"shooter_burst", shooter.global_position)
+
+
+func _on_guard_broken(enemy: Node3D, guard: StringName, _cause: StringName) -> void:
+	if guard == Guards.ARMOR and is_instance_valid(enemy):
+		files.play(&"brute_armor_break", enemy.global_position)
+
+
+## The hero's Strike and the drum's controller, found once they are there.
+func _bind_hero_and_drum() -> void:
+	if not is_inside_tree():
+		return
+	if not is_instance_valid(_strike):
+		var hero := get_tree().get_first_node_in_group(&"player")
+		_strike = hero.get_node_or_null(^"WeaponMount/Strike") as Strike if hero != null else null
+		if _strike != null and not _strike.struck.is_connected(_on_struck):
+			_strike.struck.connect(_on_struck)
+	if not is_instance_valid(_drum):
+		_drum = get_tree().get_first_node_in_group(DrumController.GROUP) as DrumController
+		if _drum != null and not _drum.charged.is_connected(_on_charged):
+			_drum.charged.connect(_on_charged)
+
+
+## Rules §13.8: the cursed chamber is under the hammer, open, in a fight.
+func _cursed_next() -> bool:
+	if not is_instance_valid(_drum) or not _drum.is_enabled() or not _drum.combat_active:
+		return false
+	if not DrumPresets.has_cursed(_drum.preset()) or _drum.is_legacy() or _drum.drum.sealed:
+		return false
+	return _drum.drum.shot_chamber(_drum.skip_empty()) == _drum.drum.black_chamber()
 
 
 func _on_player_hit(_hit: HitInfo) -> void:
@@ -252,9 +371,14 @@ func _on_drum_fired(result: Dictionary) -> void:
 	match result.get("outcome", &""):
 		&"module":
 			play(&"drum_module")
+			# Task 11 (§13.8): every module's shot is the wave's till priority 2.
+			files.play(&"shot_wave")
 		&"misfire":
 			play(&"drum_misfire")
+			files.play(&"misfire")
 		&"glitch":
 			play(&"drum_glitch")
+			files.play(&"cursed_shot")
 		&"skip", &"step":
 			play(&"drum_skip")
+			files.play(&"q_spin")

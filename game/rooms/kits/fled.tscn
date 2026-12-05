@@ -1,0 +1,56 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="Fled" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.0, 0.0)
+break_class = &"bearing"
+spill = "newspapers"
+spill_size = 2.0
+
+[node name="Sack" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.0)
+rotation_degrees = Vector3(0.0, 30.0, 0.0)
+prop = "sack"
+size = Vector3(0.5, 0.6, 0.35)
+break_class = &"small"
+yaw_jitter = 40.0
+
+[node name="Suitcase" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.7, 0.0, 0.3)
+rotation_degrees = Vector3(0.0, -20.0, 0.0)
+prop = ""
+size = Vector3(0.6, 0.2, 0.4)
+break_class = &"small"
+yaw_jitter = 40.0
+color = Color(0.34, 0.28, 0.22, 1)
+
+[node name="Pram" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.8, 0.0, 0.4)
+rotation_degrees = Vector3(0.0, -60.0, 80.0)
+prop = "pram"
+size = Vector3(0.5, 1.0, 0.9)
+break_class = &"small"
+chance = 0.6
+
+[node name="Papers" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.3, 0.0, 0.9)
+prop = ""
+size = Vector3(0.4, 0.01, 0.3)
+yaw_jitter = 80.0
+color = Color(0.62, 0.6, 0.55, 1)
+
+[node name="Shoe" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.3, 0.0, 1.0)
+prop = "shoes"
+size = Vector3(0.32, 0.12, 0.3)
+break_class = &"small"
+chance = 0.7
+yaw_jitter = 90.0

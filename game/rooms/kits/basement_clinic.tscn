@@ -1,0 +1,16 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="BasementClinic" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(3.6, 3.45)
+
+[node name="Van" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.025, 0.0, 0.165)
+rotation_degrees = Vector3(0.0, 135.0, 0.0)
+prop = "van_half"
+size = Vector3(3.244, 1.727, 1.901)
+lifted = false

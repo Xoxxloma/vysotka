@@ -1,0 +1,16 @@
+{
+  "id": "01a23c23-7e60-7618-a7b7-e5bc39e31e3b",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An old Soviet city bicycle from a Soviet megablock in the year 2146, faded dark green steel frame, worn black saddle, rusty chain, one bent wheel rim, a rear rack with a bundle tied by rope, standing on its kickstand, no red color. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796305289001,
+  "started_at": 1796305289017,
+  "finished_at": 1796305316695,
+  "expires_at": 1796564516695,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23c23-7e60-7618-a7b7-e5bc39e31e3b_0.png?Expires=1796564516&Signature=H0UeiWKxlSHoOoqfD9MSQ0L-oOEOJd4N-HceCbWa786Hb9Ai0UrYHTS6ZQwApXKN~PMmhiBzw4PBd-6MX1TfAPiG4LkE7yOj7WBRKABQlu5HUkslfL5lFVhwxPYItYWLuTcELAHcgR-87dY4KgdhiFmGnTBn2BOts47q0sS~uJFqUdZiNxuncmBkZQUjM-GrjMP6zlFeydYHGrTC8VlIeLZvky98uBYsqi1mGQk5oES~Q0n~2RM7olu2~M1dI2MDjrWwT9A9FJl6sj8JxyvzOIZ65GFHEcW5FvZN6G9Et3ItEFSoodk40CwQEVzjZhm3PQsG5CDGNu50cRmB0BLqAQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

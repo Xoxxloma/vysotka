@@ -7,6 +7,12 @@ const STARTERS: Array[StringName] = [&"wave", &"chain", &"stim"]
 const START_KEY := &"psychosis/start_accumulated"
 
 
+## Rules §8д.21 (task 13): the bonus of psychosis is 0 by default with the loop;
+## these tests are about the bonus (0.5, the old presets) - pinned.
+func pinned() -> Dictionary:
+	return {&"psychosis/bonus_max": 0.5}
+
+
 func _drum(start_modules: int = 3) -> Drum:
 	var drum := Drum.new()
 	drum.setup(start_modules)
@@ -30,7 +36,8 @@ func test_knob_defaults_are_the_rules_numbers() -> bool:
 		&"psychosis/black_recharge_high": 8.0,
 		&"psychosis/glitch_mid": 40.0,
 		&"psychosis/glitch_high": 70.0,
-		&"psychosis/bonus_max": 0.5,
+		# Rules §8д.21, Numbers (fed4dcc): 0 with the loop; 0.5 stays the old presets'.
+		&"psychosis/bonus_max": 0.0,
 		&"psychosis/start_accumulated": 0.0,
 		&"rest/psychosis_relief": 25.0,
 	}

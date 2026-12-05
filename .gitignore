@@ -7,6 +7,9 @@ export_credentials.cfg
 .tools/
 .logs/
 build/
+# work folders kept inside the project (the author: nothing is written outside it)
+.build_work/
+.sfx_work/
 
 # Claude local settings
 .claude/settings.local.json
@@ -20,3 +23,6 @@ Thumbs.db
 .DS_Store
 *.tmp
 __pycache__/
+
+# Playwright MCP's snapshots and screenshots (the lead's browser sessions)
+.playwright-mcp/

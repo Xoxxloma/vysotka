@@ -1,0 +1,16 @@
+{
+  "id": "01a23fc7-b58f-752b-8ec8-70908df1fab8",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A wiry, lean, quick man in the year 2091, the driver and medic of a crew of thieves hiding in a basement under a Soviet megablock, a former ambulance paramedic. Thin face, short dark hair, focused tired eyes, long thin fingers in fingerless driving gloves. An old ambulance paramedic jacket with faded reflective stripes, a stethoscope and a compact injector on a sling, worn cargo trousers, sturdy boots. Collected, ready to move. Full body, seen from above at a high three-quarter angle, single character, plain dark warm-brown background. Style: dark graphic noir game art, but warm: a muted warm palette of ochre, sepia, faded brown leather and worn cloth, lit by a soft warm lamp, softer shadows. A thin warm golden-ochre rim light outlining the silhouette. No red, no turquoise, no purple anywhere. Bold flat shapes, clean readable materials, ink outlines, minimal fine detail, strong silhouette readable from far away.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796366382769,
+  "started_at": 1796366382797,
+  "finished_at": 1796366403883,
+  "expires_at": 1796625603883,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23fc7-b58f-752b-8ec8-70908df1fab8_0.png?Expires=1796625603&Signature=mMeUN5mKQOvdIFPfAmIVlfmdULjb41Cho16MOZzz0b72MxK7KB6czlhPq-2gkEhPxkZ-nNXuNIiUbyU0XyKKouBmPGHLHj8RFRNkQFYw6ltE3u-hAMM7~QjSmSB9BnHsgpVZmAotSLTsn9e-wmLbsnn2YloNSRjbQQFJm9UCFPMWiVzXMdvL6~N4Kd1lo4uKrWNvN0BeoWSTqtgau-RsHXVyu75NnQrgGKdMSRprksyGeA5NS-ORyDRy1WzkvOpbUNcZNjkuWulpQuwWT2VOKoLJo92grLiSv2Ovds5JyXAVzcKW6~vJaZBkMSNWkVq5rXoW~eTnObQxnXQm4OvpTA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

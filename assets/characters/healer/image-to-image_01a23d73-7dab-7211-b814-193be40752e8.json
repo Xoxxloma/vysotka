@@ -1,0 +1,16 @@
+{
+  "id": "01a23d73-7dab-7211-b814-193be40752e8",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character: the same face, gas mask with one glowing red eye lens, short dark hair, grey stained apron coat, red cross armband, dark trousers and boots, the same stance, camera angle, dark background and graphic noir style. Remove the backpack apparatus and its tanks from his back completely: nothing on his back. Like a pest exterminator, he carries a pressurized metal canister by its handle in his left hand: a dented steel tank with a pressure gauge and a hand pump, a small window showing pale green liquid. A pale green rubber hose runs from the canister to a long brass spray lance in his right hand, its nozzle spraying a faint pale green mist forward. Pale green only in the liquid, the hose and the mist.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796327311166,
+  "started_at": 1796327311427,
+  "finished_at": 1796327331695,
+  "expires_at": 1796586531695,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23d73-7dab-7211-b814-193be40752e8_0.png?Expires=1796586531&Signature=Q7YSeMSE1-252OScWnaf4jUsdAM4cdodA0nXoGKqLP~uXuGAqyGcTYEpk7c5PjeVtvE4pleBvtbAfqD-53tRyquZo5R7UTeSvhdwoTlyu69aY2FrkHWHFyuwAA3~gV27nNsSv9d4HwuCK764WgZTwQNFt51Dvb~-CNXluiJhtVJ-QDTjnmRyX6UTks5s8NchnplIbzcOMYbNJorEzLmi-zs1kC-A7x28QRQ2unIOdZE5CRJXmVGaWHVvFtGVMUN9gAW5tZol-Gt8qbWZLnNGZbIbbRoSAkLgqFhYexyLvK~~Hmy~U9ej8adox1w0mo8xbVoFIcdIhyy75KS3fsoAFg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,207 @@
+{
+	"_about": "Rules §8о.1-4 (task 20; §8н.14; the critic's review e8a5d30): what the three and the Trio say, the texts keys of strings.csv. Per ally its groups, each a list of lines - a key, or {\"text\": key, \"when\": {...}, \"expression\": ...}: meet (the first talk, all in order), after1 (the first talk after breakthrough 1), return (the first talk after a return, at random of those true, never the same twice running), house / tries / shelter (the round: house 1, tries 1, shelter 1, house 2...; the next one after the return's line), shop (over the list of the shop and the teacher's notebook: on open, or after a purchase). A line's `when` asks the last run's facts: end (death or victory), more_rooms (more rooms cleared than the run before), scrap ([min, max] of the run's), task_done (a task of the teacher's done since his notebook was open last), on (open, bought). The boss: per head its lines and the one chosen (1-based; the author's pick, the first till then).",
+	"teacher": {
+		"meet": [
+			"TALK_TEACHER_MEET_1",
+			"TALK_TEACHER_MEET_2",
+			"TALK_TEACHER_MEET_3"
+		],
+		"after1": [
+			"TALK_TEACHER_AFTER1_1"
+		],
+		"return": [
+			"TALK_TEACHER_RETURN_1",
+			"TALK_TEACHER_RETURN_2",
+			{
+				"text": "TALK_TEACHER_RETURN_3",
+				"when": {
+					"more_rooms": true
+				}
+			}
+		],
+		"house": [
+			"TALK_TEACHER_HOUSE_1",
+			"TALK_TEACHER_HOUSE_2",
+			"TALK_TEACHER_HOUSE_3"
+		],
+		"tries": [
+			"TALK_TEACHER_TRIES_1",
+			"TALK_TEACHER_TRIES_2",
+			"TALK_TEACHER_TRIES_3"
+		],
+		"shelter": [
+			"TALK_TEACHER_SHELTER_1",
+			"TALK_TEACHER_SHELTER_2"
+		],
+		"shop": [
+			{
+				"text": "TALK_TEACHER_SHOP_1",
+				"when": {
+					"on": "open"
+				}
+			},
+			{
+				"text": "TALK_TEACHER_SHOP_2",
+				"when": {
+					"on": "bought"
+				}
+			},
+			{
+				"text": "TALK_TEACHER_SHOP_3",
+				"when": {
+					"on": "open",
+					"task_done": true
+				}
+			}
+		]
+	},
+	"engineer": {
+		"meet": [
+			"TALK_ENGINEER_MEET_1",
+			"TALK_ENGINEER_MEET_2"
+		],
+		"after1": [
+			"TALK_ENGINEER_AFTER1_1"
+		],
+		"return": [
+			{
+				"text": "TALK_ENGINEER_RETURN_1",
+				"when": {
+					"end": "death"
+				}
+			},
+			{
+				"text": "TALK_ENGINEER_RETURN_2",
+				"when": {
+					"scrap": [
+						0,
+						0
+					]
+				}
+			},
+			"TALK_ENGINEER_RETURN_3"
+		],
+		"house": [
+			"TALK_ENGINEER_HOUSE_1",
+			"TALK_ENGINEER_HOUSE_2",
+			"TALK_ENGINEER_HOUSE_3"
+		],
+		"tries": [
+			"TALK_ENGINEER_TRIES_1",
+			"TALK_ENGINEER_TRIES_2",
+			"TALK_ENGINEER_TRIES_3"
+		],
+		"shelter": [
+			"TALK_ENGINEER_SHELTER_1",
+			"TALK_ENGINEER_SHELTER_2"
+		],
+		"shop": [
+			{
+				"text": "TALK_ENGINEER_SHOP_1",
+				"when": {
+					"on": "open"
+				}
+			},
+			{
+				"text": "TALK_ENGINEER_SHOP_2",
+				"when": {
+					"on": "open"
+				}
+			},
+			{
+				"text": "TALK_ENGINEER_SHOP_3",
+				"when": {
+					"on": "bought"
+				}
+			}
+		]
+	},
+	"doctor": {
+		"meet": [
+			"TALK_DOCTOR_MEET_1",
+			"TALK_DOCTOR_MEET_2",
+			"TALK_DOCTOR_MEET_3"
+		],
+		"after1": [
+			"TALK_DOCTOR_AFTER1_1"
+		],
+		"return": [
+			"TALK_DOCTOR_RETURN_1",
+			{
+				"text": "TALK_DOCTOR_RETURN_2",
+				"when": {
+					"end": "death"
+				}
+			},
+			{
+				"text": "TALK_DOCTOR_RETURN_3",
+				"when": {
+					"end": "death"
+				}
+			}
+		],
+		"house": [
+			"TALK_DOCTOR_HOUSE_1",
+			"TALK_DOCTOR_HOUSE_2"
+		],
+		"tries": [
+			"TALK_DOCTOR_TRIES_1",
+			"TALK_DOCTOR_TRIES_2"
+		],
+		"shelter": [
+			"TALK_DOCTOR_SHELTER_1"
+		],
+		"shop": [
+			{
+				"text": "TALK_DOCTOR_SHOP_1",
+				"when": {
+					"on": "open"
+				}
+			},
+			{
+				"text": "TALK_DOCTOR_SHOP_2",
+				"when": {
+					"on": "open"
+				}
+			},
+			{
+				"text": "TALK_DOCTOR_SHOP_3",
+				"when": {
+					"on": "bought"
+				}
+			}
+		]
+	},
+	"boss": {
+		"cook": {
+			"lines": [
+				"BOSS_INTRO_COOK_1",
+				"BOSS_INTRO_COOK_2",
+				"BOSS_INTRO_COOK_3",
+				"BOSS_INTRO_COOK_4",
+				"BOSS_INTRO_COOK_5"
+			],
+			"chosen": 1
+		},
+		"cleaner": {
+			"lines": [
+				"BOSS_INTRO_CLEANER_1",
+				"BOSS_INTRO_CLEANER_2",
+				"BOSS_INTRO_CLEANER_3",
+				"BOSS_INTRO_CLEANER_4",
+				"BOSS_INTRO_CLEANER_5"
+			],
+			"chosen": 1
+		},
+		"warden": {
+			"lines": [
+				"BOSS_INTRO_WARDEN_1",
+				"BOSS_INTRO_WARDEN_2",
+				"BOSS_INTRO_WARDEN_3",
+				"BOSS_INTRO_WARDEN_4",
+				"BOSS_INTRO_WARDEN_5"
+			],
+			"chosen": 1
+		}
+	}
+}

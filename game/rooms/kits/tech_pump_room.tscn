@@ -1,0 +1,85 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="TechPumpRoom" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(4.3, 2.4)
+break_class = &"bearing"
+spill = "puddle"
+spill_size = 3.0
+theme = &"tech"
+size_class = &"large"
+at_wall = true
+wall_in_frame = true
+cover = true
+lamps = PackedVector3Array(0.0, 2.7, -0.1)
+
+[node name="Cabinet" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.6, 0.0, -0.64)
+prop = "server_cabinet"
+size = Vector3(1.04, 1.6, 1.12)
+
+[node name="Valves1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.45, 0.2, -0.785)
+prop = "valve_manifold"
+size = Vector3(0.99, 1.1, 0.825)
+
+[node name="Valves2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.6, 0.2, -0.785)
+prop = "valve_manifold"
+size = Vector3(0.99, 1.1, 0.825)
+
+[node name="Pump" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.3, 0.0, 0.35)
+prop = "engine_generator"
+size = Vector3(1.278, 0.9, 0.855)
+
+[node name="Crate1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.6, 0.0, -0.74)
+prop = "crate_scrap"
+size = Vector3(0.888, 0.6, 0.918)
+
+[node name="Crate2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.6, 0.6, -0.74)
+rotation_degrees = Vector3(0.0, 10.0, 0.0)
+prop = "crate_scrap"
+size = Vector3(0.666, 0.45, 0.689)
+
+[node name="Boxes" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.5, 0.0, 0.6)
+prop = "cardboard_stack"
+size = Vector3(0.764, 0.55, 0.775)
+swap = "crate_scrap"
+swap_size = Vector3(0.74, 0.5, 0.765)
+
+[node name="FloorCable" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.8, 0.0, 0.05)
+rotation_degrees = Vector3(0.0, -20.0, 0.0)
+prop = ""
+size = Vector3(1.0, 0.03, 0.05)
+part = true
+color = Color(0.12, 0.12, 0.13, 1)
+
+[node name="Bucket" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.5, 0.0, 0.6)
+prop = "bucket"
+size = Vector3(0.374, 0.35, 0.382)
+break_class = &"small"
+
+[node name="Bucket2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.8, 0.0, 0.85)
+prop = "bucket"
+size = Vector3(0.321, 0.3, 0.327)
+break_class = &"small"

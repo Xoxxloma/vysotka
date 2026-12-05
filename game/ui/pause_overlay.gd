@@ -1,69 +1,55 @@
-## Pause (Esc, Start): freezes the tree and shows the controls. From the menu R
-## starts the same run again and Enter (the key, not the gamepad's A) a new one;
-## B goes back to the game. Leaving the game asks first: the button «Выйти из
-## игры» or `quit_game` (Backspace) opens the question, Enter, A or «Выйти» quits,
-## Esc, B or «Остаться» goes back to the menu. Q quits nothing: in the revolver
-## mode it is a drum key. F11 toggles fullscreen at any time.
+## Pause (Esc, Start; rules §8н.3, task 19): freezes the tree and shows
+## Продолжить · Настройки · Выйти в меню over the controls. Esc closes what is
+## open first (a shop, a choice, a talk read the key ahead of this menu); the
+## pause comes when nothing is open.
 ##
-## The drum keys are named only when there is a drum, Q and R only in the
-## revolver mode; the text is written anew each time the menu opens. A small
-## line at the bottom tells the host's session, RunOverlay.session_text(), and
-## its clock runs while the menu is open.
+## «Выйти в меню» mid-run asks first - «Выйти? Забег засчитается как смерть» - and
+## the yes ends the run as a death (RunDirector.quit_run(): the modules, the run's
+## upgrades and psychosis gone, the run's scrap kept, the log's end `quit`), then
+## the main menu (boot.tscn). From the basement no question. The question's
+## focus starts on «Остаться»; Esc or B is «Остаться» too.
+##
+## The controls name the keys the actions have now (Settings.hint), a gamepad's
+## once the last device touched is one; the drum's keys only with a drum, Q and
+## R in the revolver. The host's tools (the session's line, the restarts, leaving
+## the game) are in the F1 panel (§8н.3). F11 is the settings' (any screen).
 ##
 ## The tree may already stand still when the menu opens (another screen paused
 ## it). Closing the menu then leaves the tree as it was found, so Esc never
-## unfreezes the game under that screen. A restart always lets the tree run.
+## unfreezes the game under that screen.
 class_name PauseOverlay
 extends CanvasLayer
 
-## R or Enter pressed on the pause screen. The scene that owns the overlay
-## restarts; while the tree is paused that scene gets no input of its own.
-signal restart_requested
-signal new_run_requested
-## The player confirmed leaving the game. The game quits right after, unless
-## `quits_game` is false (tests).
-signal quit_confirmed
+## The way to the main menu was taken (after quit_run() mid-run).
+signal menu_requested
 
 ## The pause menu is in this group: other screens ask it whether it is open.
 const GROUP := &"pause_menu"
-const TITLE := "ПАУЗА"
-const LINES_FIGHT := (
-	"WASD — движение        мышь — прицел\n"
-	+ "ЛКМ — удар        ПКМ — захват / бросок        пробел — рывок"
-)
-const LINE_DRUM := "F — выстрел барабана        E — подобрать модуль"
-const LINE_REVOLVER := "Q — холостой щелчок        R — прокрутка барабана"
-## The same for a gamepad (rules, section 9): named once the last device touched is one.
-const LINES_FIGHT_PAD := (
-	"левый стик — движение        правый стик — прицел\n"
-	+ "X — удар        RT — захват / бросок        A — рывок"
-)
-const LINE_DRUM_PAD := "RB — выстрел барабана        Y — подобрать модуль"
-const LINE_REVOLVER_PAD := "LB — холостой щелчок        LT — прокрутка барабана"
-const LINE_MENU_PAD := "B или Start — продолжить"
-const LINES_MENU := (
-	"в этом меню: R — заново с тем же сидом        Enter — новый забег\n"
-	+ "Esc — продолжить        F11 — полный экран        Backspace — выйти из игры"
-)
-const QUIT_BUTTON := "Выйти из игры"
-const QUIT_QUESTION := "Выйти из игры?"
-const QUIT_YES := "Выйти"
-const QUIT_NO := "Остаться"
-const QUIT_KEYS := "Enter — выйти        Esc — остаться"
 const FONT_TEXT := 24
+const TAKEN_WIDTH := 900.0
+## Rules §8л.12: the teacher's tasks under way.
+const TASK_LINE := "• %s"
 ## The knobs of the drum the controls hint follows; their defaults live in DrumController.
 const ENABLED_KEY := &"drum/enabled"
 const MODE_KEY := &"drum/mode"
+const BUTTON_SIZE := Vector2(380.0, 54.0)
+## The question's key in the strings table («Выйти? Забег засчитается как смерть»).
+const QUESTION_KEY := &"PAUSE_ASK"
 
-## False: a confirmed exit only sends quit_confirmed (tests).
-var quits_game: bool = true
+## False: the way to the menu only sends menu_requested (tests); true: the
+## director's quit_run() mid-run, then boot.tscn.
+var leaves: bool = true
 
 var _dim: ColorRect
 var _menu: VBoxContainer
+var _buttons: VBoxContainer
 var _text: Label
-var _quit_button: Button
+## The upgrades the run has taken (§8б.22); hidden when none.
+var _taken: Label
+## Rules §8л.12: the teacher's tasks under way; hidden when none.
+var _tasks: Label
 var _question: VBoxContainer
-var _session: Label
+var _settings: SettingsScreen
 ## The tree was already paused by somebody else when the menu opened.
 var _frozen_before: bool = false
 ## The last device touched was a gamepad: the menu names its buttons.
@@ -91,47 +77,57 @@ func _ready() -> void:
 
 	_menu = VBoxContainer.new()
 	_menu.name = "Menu"
-	_menu.add_theme_constant_override(&"separation", 24)
+	_menu.add_theme_constant_override(&"separation", 22)
 	centre.add_child(_menu)
-	_text = _label("Text", "", FONT_TEXT)
+	_menu.add_child(_label("Title", tr(&"PAUSE_TITLE"), UiStyle.FONT_TITLE))
+	_buttons = VBoxContainer.new()
+	_buttons.name = "Buttons"
+	_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	_buttons.add_theme_constant_override(&"separation", 8)
+	_buttons.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_menu.add_child(_buttons)
+	_buttons.add_child(_button("Resume", &"PAUSE_RESUME", resume))
+	_buttons.add_child(_button("Settings", &"PAUSE_SETTINGS", open_settings))
+	_buttons.add_child(_button("ToMenu", &"PAUSE_TO_MENU", to_menu))
+	_text = _label("Text", "", FONT_TEXT, UiStyle.COLOR_TEXT_DIM)
 	_menu.add_child(_text)
-	_quit_button = _button("QuitButton", QUIT_BUTTON, ask_quit)
-	_quit_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_menu.add_child(_quit_button)
+	# Task 8 (rules §8б.22): what the run has taken.
+	_taken = _label("Taken", "", UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
+	_taken.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_taken.custom_minimum_size.x = TAKEN_WIDTH
+	_taken.visible = false
+	_menu.add_child(_taken)
+	# Task 17 (rules §8л.12): the teacher's tasks under way, by the upgrades.
+	_tasks = _label("Tasks", "", UiStyle.FONT_BODY, Palette.ALLY)
+	_tasks.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tasks.custom_minimum_size.x = TAKEN_WIDTH
+	_tasks.visible = false
+	_menu.add_child(_tasks)
 
 	_question = VBoxContainer.new()
 	_question.name = "Question"
 	_question.add_theme_constant_override(&"separation", 24)
 	_question.visible = false
 	centre.add_child(_question)
-	_question.add_child(_label("Ask", QUIT_QUESTION, UiStyle.FONT_TITLE))
+	_question.add_child(_label("Ask", tr(QUESTION_KEY), UiStyle.FONT_TITLE))
 	var answers := HBoxContainer.new()
 	answers.name = "Answers"
 	answers.alignment = BoxContainer.ALIGNMENT_CENTER
 	answers.add_theme_constant_override(&"separation", 32)
-	answers.add_child(_button("Yes", QUIT_YES, confirm_quit))
-	answers.add_child(_button("No", QUIT_NO, cancel_quit))
+	answers.add_child(_button("Yes", &"PAUSE_ASK_YES", confirm_to_menu))
+	answers.add_child(_button("No", &"PAUSE_ASK_NO", cancel_to_menu))
 	_question.add_child(answers)
-	_question.add_child(_label("Keys", QUIT_KEYS, UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM))
 
-	_session = _label("Session", "", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
-	_session.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_session.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_session.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_session.offset_bottom = -16.0
-	_session.visible = false
-	_dim.add_child(_session)
+	_settings = SettingsScreen.new()
+	add_child(_settings)
+	_settings.closed.connect(_on_settings_closed)
+	Settings.controls_changed.connect(_refresh_text)
 	_refresh_text()
 
 
 func _exit_tree() -> void:
-	# A scene reload while paused must not leave the next scene frozen.
+	# A scene change while paused must not leave the next scene frozen.
 	get_tree().paused = false
-
-
-func _process(_delta: float) -> void:
-	if is_paused():
-		_refresh_session()
 
 
 func _input(event: InputEvent) -> void:
@@ -142,41 +138,21 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"toggle_fullscreen"):
-		toggle_fullscreen()
-	elif is_asking_to_quit():
-		# The question takes every key: Enter or A leaves, Esc or B goes back,
-		# nothing else counts.
-		if event.is_action_pressed(&"confirm"):
+	if is_settings_open():
+		return
+	if is_asking():
+		# Esc or B: «Остаться»; Enter or A press the focused answer.
+		if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 			get_viewport().set_input_as_handled()
-			confirm_quit()
-		elif event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
-			get_viewport().set_input_as_handled()
-			cancel_quit()
-		elif event.is_action_pressed(&"drum_spin") or event.is_action_pressed(&"quit_game"):
-			get_viewport().set_input_as_handled()
-	elif event.is_action_pressed(&"pause"):
+			cancel_to_menu()
+		return
+	if event.is_action_pressed(&"pause"):
 		set_paused(not is_paused())
 		get_viewport().set_input_as_handled()
-	elif not is_paused():
-		return
-	elif event.is_action_pressed(&"ui_cancel"):
+	elif is_paused() and event.is_action_pressed(&"ui_cancel"):
 		# B on the gamepad: back to the game.
 		get_viewport().set_input_as_handled()
 		set_paused(false)
-	elif event.is_action_pressed(&"quit_game"):
-		get_viewport().set_input_as_handled()
-		ask_quit()
-	elif event.is_action_pressed(&"drum_spin"):
-		_close_and_run()
-		get_viewport().set_input_as_handled()
-		restart_requested.emit()
-	elif event.is_action_pressed(&"confirm") and event is not InputEventJoypadButton:
-		# Enter only: A on a gamepad means "choose" and is pressed out of habit;
-		# it must not throw the run away.
-		_close_and_run()
-		get_viewport().set_input_as_handled()
-		new_run_requested.emit()
 
 
 func is_paused() -> bool:
@@ -191,12 +167,17 @@ func set_paused(paused: bool) -> void:
 	if paused:
 		_frozen_before = get_tree().paused
 		_refresh_text()
-		_refresh_session()
+		_refresh_taken()
+		_refresh_tasks()
+	else:
+		_settings.close()
 	_show_question(false)
 	_dim.visible = paused
 	get_tree().paused = paused or _frozen_before
 	if not paused:
 		_frozen_before = false
+	else:
+		(_buttons.get_node(^"Resume") as Button).grab_focus()
 
 
 ## True when some pause menu in `tree` is open.
@@ -208,54 +189,134 @@ static func is_menu_open(tree: SceneTree) -> bool:
 	return false
 
 
-## Asks whether to leave the game. Only from the open menu.
-func ask_quit() -> void:
+## The buttons in order: "Resume", "Settings", "ToMenu".
+func buttons() -> Array[Button]:
+	var out: Array[Button] = []
+	for button: Button in _buttons.get_children():
+		out.append(button)
+	return out
+
+
+## «Продолжить».
+func resume() -> void:
+	set_paused(false)
+
+
+## «Настройки»: the settings over the pause; closing them comes back here.
+func open_settings() -> void:
+	if not is_paused():
+		return
+	_show_question(false)
+	_menu.visible = false
+	_settings.open()
+
+
+func is_settings_open() -> bool:
+	return _settings.is_open()
+
+
+## The settings' screen of the pause.
+func settings_screen() -> SettingsScreen:
+	return _settings
+
+
+func _on_settings_closed() -> void:
+	_menu.visible = true
 	if is_paused():
+		_refresh_text()
+		(_buttons.get_node(^"Settings") as Button).grab_focus()
+
+
+## «Выйти в меню»: mid-run the question first, from the basement straight out.
+func to_menu() -> void:
+	if not is_paused():
+		return
+	if is_mid_run():
 		_show_question(true)
+		return
+	_leave()
 
 
-func is_asking_to_quit() -> bool:
+## True while a run goes on (the way out counts as a death): the director's word
+## (RunDirector.is_mid_run, game-developer's) or, before it, not the basement
+## and not over.
+func is_mid_run() -> bool:
+	var node := get_tree().get_first_node_in_group(&"run_director")
+	if node == null:
+		return false
+	if node.has_method(&"is_mid_run"):
+		return bool(node.call(&"is_mid_run"))
+	var director := node as RunDirector
+	return director != null and not director.in_basement() \
+			and not (director.state in [RunDirector.State.IDLE, RunDirector.State.DEAD, RunDirector.State.VICTORY])
+
+
+func is_asking() -> bool:
 	return is_paused() and _question.visible
 
 
-## The answer is yes: the game quits.
-func confirm_quit() -> void:
-	if not is_asking_to_quit():
+## The question's words as shown.
+func question_text() -> String:
+	return (_question.get_node(^"Ask") as Label).text
+
+
+## The answer is yes: the run counted as a death, the main menu.
+func confirm_to_menu() -> void:
+	if not is_asking():
 		return
-	quit_confirmed.emit()
-	if quits_game:
-		get_tree().quit()
+	_leave()
 
 
-## The answer is no: back to the menu, the game still paused.
-func cancel_quit() -> void:
+## The answer is no: back to the pause.
+func cancel_to_menu() -> void:
+	if not is_asking():
+		return
 	_show_question(false)
+	(_buttons.get_node(^"ToMenu") as Button).grab_focus()
 
 
-## The controls the menu shows now (without the menu's own keys).
+func _leave() -> void:
+	menu_requested.emit()
+	if not leaves:
+		return
+	var director := get_tree().get_first_node_in_group(&"run_director")
+	if director != null and director.has_method(&"quit_run") and is_mid_run():
+		director.call(&"quit_run")
+	_frozen_before = false
+	get_tree().paused = false
+	get_tree().change_scene_to_file(Boot.SCENE)
+
+
+## The controls the menu shows now.
 func get_controls_text() -> String:
 	return _text.text
 
 
-## The host's session line at the bottom of the menu as it is shown now.
-func get_session_text() -> String:
-	return _session.text
-
-
 ## The controls: the drum keys only with a drum, Q and R only in the revolver
-## mode; a gamepad's buttons for a gamepad. The menu's own keys stay: they are
-## the host's.
+## mode; a gamepad's buttons for a gamepad. Each key the one its action has now.
 static func controls_text(drum_on: bool, revolver: bool, gamepad: bool = false) -> String:
-	var lines := PackedStringArray([TITLE, "", LINES_FIGHT_PAD if gamepad else LINES_FIGHT])
-	if drum_on:
-		lines.append(LINE_DRUM_PAD if gamepad else LINE_DRUM)
+	var settings := _settings_node()
+	# Rules §8в.1: «сильный удар» on the grab's button with the grab off.
+	var lines := PackedStringArray([
+		_tr(&"PAUSE_TITLE"), "",
+		Strike.controls(_tr(&"PAUSE_CONTROLS_MOVE") + "\n" + _tr(&"PAUSE_CONTROLS_FIGHT")),
+	])
+	if drum_on and Guards.loop_on():
+		lines.append(_tr(&"PAUSE_CONTROLS_LOOP"))
+	elif drum_on:
+		lines.append(_tr(&"PAUSE_CONTROLS_DRUM"))
 		if revolver:
-			lines.append(LINE_REVOLVER_PAD if gamepad else LINE_REVOLVER)
+			lines.append(_tr(&"PAUSE_CONTROLS_REVOLVER"))
 	lines.append("")
 	if gamepad:
-		lines.append(LINE_MENU_PAD)
-	lines.append(LINES_MENU)
-	return "\n".join(lines)
+		lines.append(_tr(&"PAUSE_MENU_KEYS_PAD"))
+	lines.append(_tr(&"PAUSE_MENU_KEYS"))
+	var text := "\n".join(lines)
+	if settings == null:
+		return text
+	# The menu's own line is the keyboard's even on a gamepad (F11, Esc).
+	var cut := text.rfind("\n")
+	return settings.call(&"hint", text.substr(0, cut), gamepad) + "\n" + settings.call(&"hint", text.substr(cut + 1), false)
 
 
 func is_gamepad() -> bool:
@@ -265,28 +326,50 @@ func is_gamepad() -> bool:
 func _refresh_text() -> void:
 	var drum_on := Tuning.f(ENABLED_KEY, DrumController.TUNING[ENABLED_KEY]) > 0.5
 	var revolver := Tuning.f(MODE_KEY, DrumController.TUNING[MODE_KEY]) > 0.5
-	_text.text = controls_text(drum_on, drum_on and revolver, _gamepad)
+	# The title is the menu's own label: the controls start under it.
+	var text := controls_text(drum_on, drum_on and revolver, _gamepad)
+	_text.text = text.substr(text.find("\n") + 2)
 
 
-## The host's line: label, session, how long it has been going. Empty hides it.
-func _refresh_session() -> void:
-	var text := RunOverlay.session_text()
-	if text != _session.text:
-		_session.text = text
-	_session.visible = not text.is_empty()
+## What the run has taken, as its director says (RunDirector.taken_text); hidden when nothing.
+func get_taken_text() -> String:
+	return _taken.text if _taken.visible else ""
+
+
+func _refresh_taken() -> void:
+	var text := ""
+	var director := get_tree().get_first_node_in_group(&"run_director")
+	if director != null and director.has_method(&"taken_text"):
+		text = str(director.call(&"taken_text"))
+	_taken.text = text
+	_taken.visible = not text.is_empty()
+
+
+## Rules §8л.12: «Задания учителя:» and a line a task under way («• Урок:
+## «Выстрели проклятой каморой»»); "" with none.
+func get_tasks_text() -> String:
+	return _tasks.text if _tasks.visible else ""
+
+
+static func tasks_text(active: Array) -> String:
+	if active.is_empty():
+		return ""
+	var lines := PackedStringArray([_tr(&"PAUSE_TASKS_TITLE")])
+	for task: Dictionary in active:
+		lines.append(TASK_LINE % PerkShopScreen.task_line(task))
+	return "\n".join(lines)
+
+
+func _refresh_tasks() -> void:
+	_tasks.text = tasks_text(TeacherTasks.active())
+	_tasks.visible = not _tasks.text.is_empty()
 
 
 func _show_question(shown: bool) -> void:
 	_question.visible = shown
 	_menu.visible = not shown
-
-
-## Leaving the run from the menu: whatever froze the tree belongs to the old run.
-func _close_and_run() -> void:
-	_frozen_before = false
-	_show_question(false)
-	_dim.visible = false
-	get_tree().paused = false
+	if shown:
+		(_question.get_node(^"Answers/No") as Button).grab_focus()
 
 
 func _label(node_name: String, text: String, font_size: int, color: Color = UiStyle.COLOR_TEXT) -> Label:
@@ -296,19 +379,30 @@ func _label(node_name: String, text: String, font_size: int, color: Color = UiSt
 	return label
 
 
-## A button for the mouse: it never takes the keyboard from the menu.
-func _button(node_name: String, text: String, action: Callable) -> Button:
+func _button(node_name: String, key: StringName, action: Callable) -> Button:
 	var button := Button.new()
 	button.name = node_name
-	button.text = text
-	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override(&"font_size", UiStyle.FONT_HEADING)
+	button.text = tr(key)
+	button.custom_minimum_size = BUTTON_SIZE
+	SettingsScreen.style_button(button, UiStyle.FONT_HEADING)
 	button.pressed.connect(action)
+	button.mouse_entered.connect(button.grab_focus)
 	return button
 
 
+## F11 (the settings keep the window's mode).
 static func toggle_fullscreen() -> void:
-	var fullscreen := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-	DisplayServer.window_set_mode(
-		DisplayServer.WINDOW_MODE_WINDOWED if fullscreen else DisplayServer.WINDOW_MODE_FULLSCREEN
-	)
+	var settings := _settings_node()
+	if settings != null:
+		settings.call(&"toggle_fullscreen")
+
+
+static func _tr(key: StringName) -> String:
+	return String(TranslationServer.translate(key))
+
+
+## The autoload Settings (by the tree: static functions here are called by tests
+## that may run before it).
+static func _settings_node() -> Node:
+	var tree := Engine.get_main_loop() as SceneTree
+	return tree.root.get_node_or_null(^"Settings") if tree != null else null

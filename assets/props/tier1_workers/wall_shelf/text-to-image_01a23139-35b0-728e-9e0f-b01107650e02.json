@@ -1,0 +1,16 @@
+{
+  "id": "01a23139-35b0-728e-9e0f-b01107650e02",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A small wooden wall shelf with glass jars of pickles and grain, a tin can and a cup, from a Soviet communal flat in a megablock in the year 2146. Flat straight-on front view, orthographic, centered, the object fills most of the frame. Plain flat light grey background, even soft lighting, no shadows, no readable text or letters anywhere. Muted desaturated colors, nothing red, nothing teal. Ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796122162853,
+  "started_at": 1796122162861,
+  "finished_at": 1796122189677,
+  "expires_at": 1796381389677,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23139-35b0-728e-9e0f-b01107650e02_0.png?Expires=1796381389&Signature=nJHyoZYTCXRr0NsJ8BvJNTIxPKyZJHfXIdqY-OvQ3A5E3aUIOfGB0F6ybpB0sgZPlbG7qzefuwYbM81NQeiwn6ZoPFD85MLwrngZRmGeBAdWFiTNKwBsWiQZjaba3qXWInzo9YP9Epb446SL~XXaRXAzwycu1ACrVgoxSBiovq1FjpX9ISMOT7EMlAtbzOkNSLA9xkMlfPqSgLNe98F3dSp9UDaIhGeOj5vEmoZlGFPMto8ZLAK3vYKdj2OV5fM9YZ~pnfjoDGG6dJbi0jAOS0mTIM~4iMWMh29iET2XXrUrqtH0T371iQGBMgDW7iIWC5M3bKAjPpcR~r9t8Xmenw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

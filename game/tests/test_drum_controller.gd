@@ -78,6 +78,12 @@ class Recorder extends RefCounted:
 		tiers.append(tier)
 
 
+## Rules §8д.21 (task 13): the bonus of psychosis is 0 by default with the loop;
+## these tests are about the bonus (0.5, the old presets) - pinned.
+func pinned() -> Dictionary:
+	return {&"psychosis/bonus_max": 0.5}
+
+
 func _reset_knobs() -> void:
 	for key: StringName in KNOBS:
 		Tuning.set_value(key, KNOBS[key])
@@ -203,7 +209,7 @@ func test_cooldown_after_a_module_shot() -> bool:
 	var wave: Array[StringName] = [&"wave"]
 	check_eq(recorder.modules, wave, "module_cast(wave) for ModuleEffects")
 	check_eq(recorder.tiers.size(), 0, "no glitch_cast")
-	check_eq(recorder.captions, [["Ударная волна", &"module"]], "the caption is the module's name")
+	check_eq(recorder.captions, [["Импульс Гарина", &"module"]], "the caption is the module's name")
 	_check_cooldown(controller, recorder, COOLDOWN, "module")
 	_reset_knobs()
 	return true
@@ -634,7 +640,7 @@ func test_captions_name_the_module_that_fired() -> bool:
 	controller.combat_active = true
 	var recorder := Recorder.new(controller)
 	# Chambers 1..5 hold wave, casing, chain, ram, stim; none of them is strong.
-	var names: Array[String] = ["Ударная волна", "Кожух", "Цепной разряд", "Таран", "Стимулятор"]
+	var names: Array[String] = ["Импульс Гарина", "Панцирь", "Разрядник", "Таран", "Стимулятор"]
 	var ids: Array[StringName] = [&"wave", &"casing", &"chain", &"ram", &"stim"]
 	for i in names.size():
 		check(controller.fire(), "shot %d" % (i + 1))
@@ -743,7 +749,7 @@ func test_captions_say_why_a_shot_misfired_and_what_a_glitch_does() -> bool:
 		check_eq(DrumController.shot_caption({"outcome": &"glitch", "module": &"", "chamber": BLACK, "tier": tier}),
 			names[tier], "a glitch of tier %d" % tier)
 	check_eq(DrumController.shot_caption({"outcome": &"module", "module": &"chain", "chamber": 2}),
-		"Цепной разряд", "a module that went off is named")
+		"Разрядник", "a module that went off is named")
 	# A real misfire by the tax: 100 % for one strong module.
 	var controller := _fight(REVOLVER)
 	Tuning.set_value(&"drum/misfire_per_strong", 1.0)

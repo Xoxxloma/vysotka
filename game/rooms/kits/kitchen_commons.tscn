@@ -1,0 +1,129 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="KitchenCommons" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(4.3, 3.05)
+break_class = &"bearing"
+spill = "debris"
+spill_size = 3.2
+theme = &"kitchen"
+size_class = &"large"
+cover = true
+lamps = PackedVector3Array(1.35, 2.7, 0.0, -0.55, 2.7, -0.9)
+
+[node name="Fridge" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.75, 0.0, -1.15)
+prop = "fridge_old"
+tint = Color(0.62, 0.6, 0.57, 1)
+size = Vector3(0.736, 1.6, 0.688)
+
+[node name="Workbench" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.55, 0.0, -0.95)
+prop = "aug_workbench"
+size = Vector3(1.073, 0.95, 1.083)
+
+[node name="Stove" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.2, 0.0, -0.1)
+prop = "stove_gas"
+tint = Color(0.62, 0.6, 0.57, 1)
+size = Vector3(0.578, 0.85, 0.773)
+
+[node name="Table" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.35, 0.0, 0.0)
+rotation_degrees = Vector3(0.0, 3.0, 0.0)
+prop = "table_communal"
+size = Vector3(1.23, 0.75, 0.825)
+swap = "table_communal_broken"
+swap_size = Vector3(1.085, 0.7, 1.148)
+
+[node name="ChairNorth" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.3, 0.0, -0.72)
+prop = "chair"
+size = Vector3(0.459, 0.9, 0.531)
+break_class = &"small"
+
+[node name="ChairSouth" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.4, 0.0, 0.72)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+prop = "chair"
+size = Vector3(0.459, 0.9, 0.531)
+break_class = &"small"
+swap = "stool"
+swap_size = Vector3(0.306, 0.45, 0.306)
+
+[node name="ChairBench" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.55, 0.0, -0.1)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+prop = "chair"
+size = Vector3(0.459, 0.9, 0.531)
+break_class = &"small"
+
+[node name="Stool1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.3, 0.0, 0.7)
+prop = "stool"
+size = Vector3(0.306, 0.45, 0.306)
+break_class = &"small"
+
+[node name="Stool2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.2, 0.0, 0.25)
+prop = "stool"
+size = Vector3(0.306, 0.45, 0.306)
+break_class = &"small"
+
+[node name="Trash" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.55, 0.0, 0.95)
+rotation_degrees = Vector3(0.0, 15.0, 0.0)
+prop = "trash_bags"
+size = Vector3(0.794, 0.38, 0.779)
+cloth = 4
+
+[node name="Boxes" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.6, 0.0, -1.0)
+prop = "cardboard_stack"
+size = Vector3(0.973, 0.7, 0.987)
+swap = "crate_scrap"
+swap_size = Vector3(0.888, 0.6, 0.918)
+
+[node name="Pot" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.2, 0.85, -0.1)
+prop = "cookware"
+size = Vector3(0.383, 0.18, 0.256)
+break_class = &"small"
+
+[node name="TableBottles" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.2, 0.75, 0.1)
+prop = "bottles"
+size = Vector3(0.246, 0.28, 0.157)
+break_class = &"small"
+
+[node name="Cans" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.3, 0.0, 1.2)
+rotation_degrees = Vector3(0.0, 30.0, 0.0)
+prop = "cans"
+size = Vector3(0.286, 0.15, 0.213)
+break_class = &"small"
+
+[node name="Bottles" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(2.0, 0.0, 1.25)
+rotation_degrees = Vector3(0.0, 30.0, 0.0)
+prop = "bottles"
+size = Vector3(0.246, 0.28, 0.157)
+break_class = &"small"

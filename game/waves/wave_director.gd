@@ -17,6 +17,9 @@ extends Node
 signal wave_started(index: int, total: int)
 ## Last wave is dead and the clear beat has passed. Emitted once per start().
 signal cleared
+## An enemy of a wave (an extra too) is in the room, coming in (task 14: the run
+## log's first brute, rules §8ж.6).
+signal enemy_spawned(enemy: Node3D)
 
 enum State { IDLE, FIGHTING, CLEAR_BEAT, CLEARED, TARGET_DEAD }
 
@@ -61,6 +64,10 @@ const OPPOSITE_WALLS: Dictionary[StringName, StringName] = {
 
 ## Where enemies are added. Empty: they become children of the director.
 @export var spawn_parent: Node
+
+## Rules §8в.12 (game-developer2): the psychosis' phantoms of a wave, as it
+## begins - scenes that come with it, counted in its size and share.
+var extras: Callable
 
 ## Index of the current wave, -1 before start().
 var wave_index: int = -1
@@ -163,7 +170,7 @@ func advance(delta: float) -> void:
 					_begin_wave(wave_index + 1, REASON_CLEARED)
 			elif not is_last and _thinned_enough():
 				_begin_wave(wave_index + 1, REASON_SHARE)
-			elif not is_last and _wave_time >= _tuned(&"wave/timeout"):
+			elif not is_last and _wave_time >= _timeout():
 				_begin_wave(wave_index + 1, REASON_TIMEOUT)
 		State.CLEAR_BEAT:
 			_beat_left -= delta
@@ -214,6 +221,13 @@ func is_running() -> bool:
 
 func _tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING_DEFAULTS[key])
+
+
+## Seconds the current wave waits before the next comes whatever is alive: its
+## own (rules §8в.15, the tier's) or `wave/timeout`.
+func _timeout() -> float:
+	var wave := _waves[wave_index] if wave_index >= 0 and wave_index < _waves.size() else null
+	return wave.timeout if wave != null and wave.timeout >= 0.0 else _tuned(&"wave/timeout")
 
 
 func _begin_clear_beat() -> void:
@@ -296,6 +310,12 @@ func _spawn_wave(wave: WaveDef) -> void:
 			scenes.append(entry.scene)
 			elites.append(elite)
 			apart.append(entry.apart)
+	if extras.is_valid():
+		for scene: PackedScene in extras.call(wave_index):
+			scenes.append(scene)
+			elites.append(false)
+			apart.append(false)
+	_ambush = wave.ambush
 	if wave.from_world and _send_through_ways_in(scenes, elites, apart, wave_index):
 		_delay_late_ones_by_their_queue()
 		_wave_size = scenes.size() + later
@@ -309,6 +329,10 @@ func _spawn_wave(wave: WaveDef) -> void:
 ## random order. Empty when the room has none. A room that lets enemies in by no
 ## more than RoomLayout.ways_at_once ways at once (the corridor) gives the ways
 ## still letting some in first, and new ones only up to that many in use.
+## The wave being sent is an ambush (WaveDef.ambush): the nearest ways first.
+var _ambush: bool = false
+
+
 func _ways_in() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if _arena == null or not _arena.has_method(&"entry_points"):
@@ -337,6 +361,12 @@ func _ways_in() -> Array[Dictionary]:
 		var swap := out[i]
 		out[i] = out[j]
 		out[j] = swap
+	if _ambush:
+		# Rules §8а.6: the vents' creeps come out of the ways nearest the hero.
+		out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var at_a: Vector3 = a["at"]
+			var at_b: Vector3 = b["at"]
+			return Vector2(at_a.x - target_at.x, at_a.z - target_at.z).length() < Vector2(at_b.x - target_at.x, at_b.z - target_at.z).length())
 	var limit: int = _arena.layout.ways_at_once if _arena.layout != null else 0
 	if limit <= 0 or out.is_empty():
 		return out
@@ -585,6 +615,10 @@ func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool, way: Dictionary 
 		push_warning("WaveDirector: %s has no setup(target, nav)" % enemy.name)
 	if elite and enemy.has_method(&"make_elite"):
 		enemy.call(&"make_elite")
+		# Rules §8в.14: in the drum's loop a share of the elites come shielded (drawn
+		# only there: the room's draws are as they were elsewhere).
+		if enemy.has_method(&"give_shield") and Guards.shield_drawn(_rng):
+			enemy.call(&"give_shield")
 	var parent: Node = spawn_parent if spawn_parent != null else self
 	var parent_3d := parent as Node3D
 	# Placed before add_child, so physics interpolation starts at the spawn point.
@@ -597,6 +631,7 @@ func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool, way: Dictionary 
 	else:
 		push_warning("WaveDirector: %s has no spawn_in(duration)" % enemy.name)
 	_track(enemy)
+	enemy_spawned.emit(enemy)
 	return enemy
 
 

@@ -1,0 +1,56 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="BasementFiles" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.8, 1.55)
+spill = "folders"
+spill_size = 1.6
+size_class = &"medium"
+
+[node name="Table" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.1)
+rotation_degrees = Vector3(0.0, 90.0, 0.0)
+prop = "table_communal"
+size = Vector3(1.2, 0.75, 0.8)
+swap = "table_communal_broken"
+swap_size = Vector3(1.054, 0.68, 1.115)
+
+[node name="Box" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.02, 0.75, -0.28)
+rotation_degrees = Vector3(0.0, 12.0, 0.0)
+prop = "cardboard_stack"
+size = Vector3(0.445, 0.32, 0.451)
+
+[node name="Folders" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.05, 1.07, -0.3)
+rotation_degrees = Vector3(0.0, 8.0, 0.0)
+prop = "cardboard_stack"
+size = Vector3(0.32, 0.2, 0.34)
+
+[node name="FoldersB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.1, 0.75, 0.25)
+rotation_degrees = Vector3(0.0, -20.0, 0.0)
+prop = "cardboard_stack"
+size = Vector3(0.4, 0.25, 0.42)
+
+[node name="Glass" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.15, 0.75, 0.55)
+rotation_degrees = Vector3(0.0, 30.0, 0.0)
+prop = "bottles"
+size = Vector3(0.2, 0.24, 0.13)
+break_class = &"small"
+
+[node name="FloorFolders" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.1, 0.0, -0.6)
+rotation_degrees = Vector3(0.0, -25.0, 0.0)
+prop = "cardboard_stack"
+size = Vector3(0.32, 0.2, 0.34)

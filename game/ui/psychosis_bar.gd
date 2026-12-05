@@ -3,19 +3,24 @@
 ## base (signed "база" under it) and what psychosis gives: "урон и защита +4.5 %".
 ## It listens to Events.psychosis_changed and reads the bonus from the
 ## DrumController given to bind(). Everything is laid out from the control's `size`.
-## Rules: docs/features/drum-brawl/design.md, section 10.4.
+## Rules: docs/features/drum-brawl/design.md, section 10.4. In the drum's loop
+## (rules §8в.12, R-51): 40 «фантомы», 70 «больше фантомов», 100 «срыв», no
+## bonus line (no bonus there).
 class_name PsychosisBar
 extends Control
 
 const SCALE_MAX := 100.0
-const CAPTION := "ПСИХОЗ"
+const CAPTION := &"PSY_CAPTION"
 const VALUE_TEXT := "%d"
 const BONUS_TEXT := "+%s %%"
 ## The bonus raises the damage dealt and lowers the damage taken (section 5.4).
-const BONUS_LABEL_TEXT := "урон и защита %s"
-const MID_TEXT := "ток"
-const HIGH_TEXT := "ярость"
-const BASE_TEXT := "база"
+const BONUS_LABEL_TEXT := &"PSY_BONUS"
+const MID_TEXT := &"PSY_MID"
+const HIGH_TEXT := &"PSY_HIGH"
+const LOOP_MID_TEXT := &"PSY_LOOP_MID"
+const LOOP_HIGH_TEXT := &"PSY_LOOP_HIGH"
+const LOOP_TOP_TEXT := &"PSY_LOOP_TOP"
+const BASE_TEXT := &"PSY_BASE"
 const TICK_FONT := 14
 
 const COLOR_BACK := Color(0.55, 0.62, 0.72, 0.25)
@@ -42,11 +47,14 @@ var _fill: ColorRect
 var _mid_mark: ColorRect
 var _high_mark: ColorRect
 var _base_mark: ColorRect
+var _top_mark: ColorRect
 var _caption: Label
 var _bonus: Label
 var _mid_label: Label
 var _high_label: Label
 var _base_label: Label
+var _top_label: Label
+var _loop: bool = false
 var _total: float = 0.0
 var _base: float = 0.0
 
@@ -64,7 +72,8 @@ func _ready() -> void:
 	_mid_mark = _rect("MidMark", COLOR_THRESHOLD)
 	_high_mark = _rect("HighMark", COLOR_THRESHOLD)
 	_base_mark = _rect("BaseMark", COLOR_BASE)
-	_caption = UiStyle.label(CAPTION, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	_top_mark = _rect("TopMark", COLOR_THRESHOLD)
+	_caption = UiStyle.label(tr(CAPTION), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	_caption.name = "Caption"
 	_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(_caption)
@@ -73,9 +82,10 @@ func _ready() -> void:
 	_bonus.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_bonus.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(_bonus)
-	_mid_label = _tick_label("MidLabel", MID_TEXT, COLOR_MID)
-	_high_label = _tick_label("HighLabel", HIGH_TEXT, COLOR_HIGH)
-	_base_label = _tick_label("BaseLabel", BASE_TEXT, COLOR_BASE)
+	_mid_label = _tick_label("MidLabel", tr(MID_TEXT), COLOR_MID)
+	_high_label = _tick_label("HighLabel", tr(HIGH_TEXT), COLOR_HIGH)
+	_base_label = _tick_label("BaseLabel", tr(BASE_TEXT), COLOR_BASE)
+	_top_label = _tick_label("TopLabel", tr(LOOP_TOP_TEXT), COLOR_HIGH)
 	resized.connect(_layout)
 	Events.psychosis_changed.connect(_on_psychosis_changed)
 	Events.drum_changed.connect(refresh)
@@ -98,8 +108,14 @@ func refresh() -> void:
 		visible = _controller.is_enabled() and _controller.psychosis_shown()
 		_total = _controller.psychosis_total()
 		_base = _controller.psychosis_base()
-	_caption.text = "%s %s" % [CAPTION, VALUE_TEXT % roundi(_total)]
-	_bonus.text = bonus_label_text()
+		_loop = _controller.is_loop()
+	_caption.text = "%s %s" % [tr(CAPTION), VALUE_TEXT % roundi(_total)]
+	_bonus.text = "" if _loop else bonus_label_text()
+	_bonus.visible = not _loop
+	_mid_label.text = tr(LOOP_MID_TEXT if _loop else MID_TEXT)
+	_high_label.text = tr(LOOP_HIGH_TEXT if _loop else HIGH_TEXT)
+	_top_mark.visible = _loop
+	_top_label.visible = _loop
 	_fill.color = fill_color()
 	_layout()
 
@@ -126,7 +142,7 @@ func bonus_text() -> String:
 
 ## The bonus line next to the scale: "урон и защита +4.5 %".
 func bonus_label_text() -> String:
-	return BONUS_LABEL_TEXT % bonus_text()
+	return tr(BONUS_LABEL_TEXT) % bonus_text()
 
 
 ## The colour of the fill tells the glitch tier: calm, shock, shock with enraged enemies.
@@ -179,6 +195,11 @@ func get_base_label() -> Label:
 	return _base_label
 
 
+## The loop's sign at 100: «срыв» (hidden out of the loop).
+func get_top_label() -> Label:
+	return _top_label
+
+
 func _layout() -> void:
 	if _back == null:
 		return
@@ -203,6 +224,8 @@ func _layout() -> void:
 	_place_label(_mid_label, mid, text_height, tick_height)
 	_place_label(_high_label, high, text_height, tick_height)
 	_place_label(_base_label, _base, below, size.y - below)
+	_place_mark(_top_mark, SCALE_MAX, bar_top, bar_height)
+	_place_label(_top_label, SCALE_MAX, text_height, tick_height)
 	_caption.position = Vector2.ZERO
 	_caption.size = Vector2(size.x * CAPTION_SHARE, text_height)
 	_bonus.position = Vector2(size.x * CAPTION_SHARE, 0.0)

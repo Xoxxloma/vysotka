@@ -1,0 +1,16 @@
+{
+  "id": "01a23138-ab67-7437-a109-578172d514ca",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A small pile of grey bricks and a few broken wooden boards stacked loosely together, construction debris, from a Soviet communal flat in a megablock in the year 2146. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Muted desaturated grey, brown and off-white colors, nothing red, nothing teal. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796122127469,
+  "started_at": 1796122127477,
+  "finished_at": 1796122153065,
+  "expires_at": 1796381353065,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23138-ab67-7437-a109-578172d514ca_0.png?Expires=1796381353&Signature=Tp~ZjEbKFAhEEG0~FzDY6BPvCYZ4RRURNErdVEKJJ94Q44~vwpe8yIbw1DwCOb~oWbwPkrtd0IkhKyrt3zbdOjKFuDPnrCsAzvl-m6ZzITulmZH3LyVUeiKjDCCxvJfnif-eiP9hF91F2RKp3aG7Voh2tdPyoUr4pYPKMpF0BVCx~vTI4UJOK04ujAnGrCPhonerwI24zg0OieXUkiFe3v3H~8zJl8BTOQ5eSTJ27ziaOEMET4B4LjoGORxKyHTA0mqsssg5ujJf8IT7sUSXUCpt3aAVDyPtr4rNpikKfwmffyAGX3N0yag5riIAGkhbE9n0bTQUpcZX7ExYeMzl1Q__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

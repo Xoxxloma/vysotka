@@ -144,7 +144,7 @@ func test_shows_the_module() -> bool:
 	_stage()
 	_director.offer(&"heartburst")
 	var text := _screen.get_text()
-	check(text.contains("Взрыв сердца"), "the name")
+	check(text.contains("Синтез Корчатова"), "the name")
 	check(text.contains("безумный"), "the category")
 	check(text.contains(ModuleDb.get_def(&"heartburst").text), "the effect")
 	check(text.contains("сильный: +10 % осечки"), "strong, with what it costs")
@@ -155,10 +155,10 @@ func test_shows_the_module() -> bool:
 	_screen.leave()
 	_director.offer(&"casing")
 	text = _screen.get_text()
-	check(text.contains("Кожух") and text.contains("телесный"), "another module, another name and category")
+	check(text.contains("Панцирь") and text.contains("телесный"), "another module, another name and category")
 	check(not text.contains("сильный") and not text.contains("кустарный"), "a plain module has neither mark")
 	check(text.contains("база психоза: +3"), "and brings a base of 3")
-	check(not text.contains("Взрыв сердца"), "nothing is left of the previous offer")
+	check(not text.contains("Синтез Корчатова"), "nothing is left of the previous offer")
 	_finish()
 	return true
 
@@ -200,12 +200,12 @@ func test_chambers_say_empty_or_replace_and_the_new_base() -> bool:
 	# Starters: wave in chamber 1, chain in 3, stim in 5; the base is 9.
 	_director.offer(&"heartburst")
 	var first := _screen.chamber_button(0).text
-	check(first.contains("1") and first.contains("заменить «Ударная волна»"), "chamber 1 is taken by the wave: %s" % first)
+	check(first.contains("1") and first.contains("заменить «Импульс Гарина»"), "chamber 1 is taken by the wave: %s" % first)
 	check(first.contains("база психоза станет 14"), "9 - 3 + 8 = 14 with the wave replaced: %s" % first)
 	var second := _screen.chamber_button(1).text
 	check(second.contains("2") and second.contains("пусто"), "chamber 2 is empty: %s" % second)
 	check(second.contains("база психоза станет 17"), "9 + 8 = 17 in an empty chamber: %s" % second)
-	check(_screen.chamber_button(2).text.contains("заменить «Цепной разряд»"), "chamber 3 holds the chain")
+	check(_screen.chamber_button(2).text.contains("заменить «Разрядник»"), "chamber 3 holds the chain")
 	check(_screen.chamber_button(4).text.contains("заменить «Стимулятор»"), "chamber 5 holds the stim")
 	for chamber in 6:
 		check(not _screen.chamber_button(chamber).disabled, "chamber %d can be chosen" % (chamber + 1))
@@ -446,7 +446,7 @@ func test_run_overlay_owns_the_screen() -> bool:
 	director.install_offered.emit(&"rage")
 	check(overlay.install_screen.is_open(), "the director's offer opens it")
 	check(overlay.install_screen.get_text().contains("Ярость"), "for the offered module")
-	check(overlay.install_screen.chamber_button(0).text.contains("Ударная волна"), "with the drum of the run")
+	check(overlay.install_screen.chamber_button(0).text.contains("Импульс Гарина"), "with the drum of the run")
 	overlay.install_screen.close()
 	_finish()
 	return true
@@ -473,6 +473,7 @@ func _scene_with_a_module(run_seed: int) -> Node:
 	Tuning.add_modifier(LOOT_SOURCE, &"loot/module_chance", Tuning.Op.SET, 1.0)
 	var main_script: GDScript = load("res://main.gd")
 	main_script.set(&"pending_seed", run_seed)
+	_old_levels()
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
 	await physics_frames(3)
@@ -522,7 +523,7 @@ func test_pickup_in_the_real_scene_opens_the_screen_and_a_key_installs() -> bool
 	check(screen.get_text().contains(LIMIT_LINE), "and the limit of the level")
 	# Rules 8 (elites): 3 on a level, in rooms 2, 5 and 3; none in room 1.
 	check(screen.get_text().contains("Элит впереди на ярусе: 3"), "and the elites still ahead: %s" % screen.get_text())
-	check(screen.chamber_button(0).text.contains("Ударная волна"), "chamber 1 holds the wave")
+	check(screen.chamber_button(0).text.contains("Импульс Гарина"), "chamber 1 holds the wave")
 	# Chamber 2 is empty in the starting drum.
 	await _key(KEY_2)
 	check(not screen.is_open(), "key 2 closes the screen")
@@ -584,6 +585,15 @@ func test_screen_closes_when_the_offer_ends_without_it() -> bool:
 
 
 func cleanup() -> void:
+	Tuning.remove_modifiers(OLD_LEVELS)
 	super.cleanup()
 	# After the nodes are queued away: no overlay of this test starts a run for it.
 	Tuning.set_value(&"drum/preset", 1.0)
+
+## These tests are of the two levels of rules §8: `run/structure` 0 (task 6 made
+## the tier the default), for this test only (cleanup takes it off).
+const OLD_LEVELS := &"old_levels"
+
+
+func _old_levels() -> void:
+	Tuning.add_modifier(OLD_LEVELS, &"run/structure", Tuning.Op.SET, 0.0)

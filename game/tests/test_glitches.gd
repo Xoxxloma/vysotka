@@ -26,6 +26,11 @@ var _player_hits: Array[HitInfo] = []
 var _stuns: Array[float] = []
 
 
+## Rules §8д.21 (task 13): the bonus of psychosis is 0 by default with the loop;
+## these tests are about the bonus (0.5, the old presets) - pinned.
+func pinned() -> Dictionary:
+	return {&"psychosis/bonus_max": 0.5}
+
 ## The player, a drum controller and the glitches. `started` false keeps the
 ## controller idle, so no psychosis stands between a hit and the player.
 func _stage(started: bool = false) -> void:

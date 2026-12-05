@@ -10,6 +10,12 @@ extends Node3D
 
 ## World height attacks are cast at: the middle of a standing actor (floor is y = 0).
 const ATTACK_HEIGHT := 1.0
+## Rules §8г.15 (task 12): the arc of a swing is a thin edge at its reach - the
+## filled fan hid the flash of a hit and the fist's trail through a hit-stop -
+## this wide, this bright, gone in its seconds of the game's time unscaled: a
+## hit-stop slowing the game does not hold it.
+const ARC_EDGE := 0.08
+const ARC_ALPHA := 0.25
 ## A press is tried at least once even when the tuned buffer is zero.
 const MIN_BUFFER_SEC := 0.001
 ## Node with get_aim_direction() (the player). Empty: found among the parents in _ready().
@@ -83,9 +89,9 @@ func owner_is_dead() -> bool:
 	return false
 
 
-## False when the owner is dead, stunned, in a flight it does not steer, or its
-## `control_enabled` is off (the run is over, a screen is open): the weapon then
-## starts nothing.
+## False when the owner is dead, stunned, in a flight it does not steer, calm
+## (Player.calm, the shelter: §8к.7, R-84) or its `control_enabled` is off (the
+## run is over, a screen is open): the weapon then starts nothing.
 func owner_in_control() -> bool:
 	if owner_is_dead():
 		return false
@@ -94,6 +100,9 @@ func owner_in_control() -> bool:
 	for state: StringName in [&"is_stunned", &"is_launching"]:
 		if aimer.has_method(state) and aimer.call(state):
 			return false
+	var calm: Variant = aimer.get(&"calm")
+	if calm is bool and calm:
+		return false
 	var control: Variant = aimer.get(&"control_enabled")
 	return control is not bool or control
 
@@ -139,6 +148,28 @@ func _find_aimer() -> Node:
 func _pointer_on_interface() -> bool:
 	var viewport := get_viewport()
 	return viewport != null and viewport.gui_get_hovered_control() != null
+
+
+## Rules §8г.15: the edge of a swing's arc, ARC_EDGE wide inside `reach`, from
+## -half_arc to half_arc about `aim`, round `origin`.
+static func draw_arc_edge(mesh: ImmediateMesh, origin: Vector3, aim: Vector3, reach: float, half_arc: float, segments: int) -> void:
+	mesh.clear_surfaces()
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in segments + 1:
+		var way := aim.rotated(Vector3.UP, lerpf(-half_arc, half_arc, float(i) / segments))
+		mesh.surface_add_vertex(origin + way * reach)
+		mesh.surface_add_vertex(origin + way * maxf(reach - ARC_EDGE, 0.0))
+	mesh.surface_end()
+
+
+## How much of an arc shown `age` unscaled seconds ago for `seconds` is left, 1..0.
+static func arc_left(age: float, seconds: float) -> float:
+	return clampf(1.0 - age / maxf(seconds, 0.001), 0.0, 1.0)
+
+
+## `delta` of a tick without the time scale: a hit-stop's slowed tick is a whole one.
+static func unscaled(delta: float) -> float:
+	return delta / Engine.time_scale if Engine.time_scale > 0.0 else 0.0
 
 
 static func make_glow_material(color: Color) -> StandardMaterial3D:

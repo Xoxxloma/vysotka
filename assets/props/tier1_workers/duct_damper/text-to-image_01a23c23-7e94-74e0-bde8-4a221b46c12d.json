@@ -1,0 +1,16 @@
+{
+  "id": "01a23c23-7e94-74e0-bde8-4a221b46c12d",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A ventilation duct damper section from the ventilation shafts of a Soviet megablock in the year 2146, a short square galvanized sheet steel duct segment with rivets and a damper lever handle, an electric actuator box bolted on its side with a bundle of black cables tied with wire, dusty, no red color. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796305289125,
+  "started_at": 1796305289134,
+  "finished_at": 1796305315099,
+  "expires_at": 1796564515099,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23c23-7e94-74e0-bde8-4a221b46c12d_0.png?Expires=1796564515&Signature=Joyl85lnhlDT5BQ3OX1JgcZx-o9FcPgX8fbF2RPjEMmgt7SxyFkxdeSjSvJmL1Xc67H3W5H~sPgBDvNvoSL-0b~KYh-XIEWuvwYtE8-p18NlvW59oMkGfSQ259IaUeED1OpLeg4qL8laVUO5Ve0FxOWM6iJKBlW5ej5ThH9PBD5YmjFHiEaWVVQ~76RfPvhHA49J29Ju2nezeIpr1HIe~ORAvYjs7Nmo8-z-MMvzy74NiM8risHJihzKiVIkv~BP77YBzqlliK8seKXm52YHtGmm4KJVfhZu18CQlSHFcSP2LE4~wtI1kGmWbdiatu7M5khRCx~gVoa89~1ueFPRNw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

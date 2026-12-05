@@ -10,6 +10,9 @@ signal player_died(hit: HitInfo)
 ## The player threw a punch (hit or miss).
 signal player_swung
 signal player_dashed
+## The dash ran its length and the hero appears where it took him (rules
+## §8г.14: the click of his appearance).
+signal player_dash_ended
 ## The strike out of a dash landed (D-038): how many enemies it damaged. The
 ## run log counts these apart from the punches.
 signal player_dash_struck(hits: int)
@@ -50,10 +53,33 @@ signal obstacle_broken(index: int, break_class: StringName)
 ## or &"hazard"; `cause`: &"hit", &"throw", &"dash" (the hero's) or &"charge"
 ## (the brute's).
 signal thing_broken(thing: Node3D, break_class: StringName, cause: StringName)
+## Task 6 (rules §8а): a room of the tier begins; `info` is RunDirector.room_info()
+## (type, path, template, mirrored, tier_room, tier_rooms and the rest).
+signal tier_room_started(info: Dictionary)
+## The player went out by a way of the building at a fork: &"stairs", &"vent" or &"flats".
+signal path_chosen(path: StringName)
+## A reward of the tier was taken (rules §8а.9): its id and how much it gave.
+signal reward_taken(reward: StringName, amount: float)
+## A module was picked up and carried (rules §8а.11).
+signal module_picked(module_id: StringName)
+## The boss fell down the chute (rules §7а.5, game-developer2): the tier is won.
+signal boss_fell(boss: Node3D)
 ## An enemy is about to come in by the way in at `at` (rules §8): `kind` is
 ## &"door", &"vent", &"chute" or &"front" (EntryPoint.KIND_*).
 signal entry_announced(at: Vector3, kind: StringName)
 signal elite_spawned(enemy: Node3D)
+## Task 11 (rules §13.8, the lead's yes): an enemy's mark of coming on the floor
+## or its way in lights up - it is active in `seconds` (Enemy.spawn_in,
+## enter_from). The sound of the mark.
+signal enemy_spawning(enemy: Node3D, seconds: float)
+## Task 11 (rules §13.8): a shooter begins its burst of rivets - once a burst.
+signal shooter_burst(shooter: Node3D)
+## Task 10 (rules §8в.13-14, the drum's loop): a guard of `enemy` broke, never to
+## come back. `guard`: &"armor" (the brute's) or &"shield" (an elite's); `cause`:
+## &"shot" (a shot of the drum), &"hazard" (knocked into one by the hero),
+## &"behind" (a blow from outside the shield's arc) or &"knocked" (an enemy
+## knocked into the shield). Guards.ARMOR, Guards.CAUSE_* and the rest.
+signal guard_broken(enemy: Node3D, guard: StringName, cause: StringName)
 ## A drum action resolved. Keys: outcome (&"module", &"misfire", &"glitch", &"skip"),
 ## module (id or &""), chamber (0..6), tier (glitch only: 0, 1, 2).
 signal drum_fired(result: Dictionary)
@@ -75,6 +101,8 @@ signal player_fell(at: Vector3)
 signal player_seized(by: Node3D)
 ## Charges of the casing module left on the player.
 signal casing_changed(charges: int)
+## «Заслон» (task 8, rules §8б.11) armed on the player, or spent.
+signal screen_changed(ready: bool)
 ## A module lies on the floor.
 signal module_dropped(pickup: Node3D)
 ## The player dealt with a module: `action` is &"install", &"scrap", &"leave" or &"limit";
@@ -83,7 +111,23 @@ signal module_resolved(module_id: StringName, action: StringName, chamber: int)
 ## Big text in the middle of the screen for a second: `kind` is &"module", &"misfire",
 ## &"glitch", &"skip" or &"info".
 signal caption_requested(text: String, kind: StringName)
+## The same for `seconds` (rules §8б.3: «КАМОРА ВСКРЫТА» for 1.5 s).
+signal caption_requested_for(text: String, kind: StringName, seconds: float)
 ## The player walked through a door: `kind` is &"next", &"fight" or &"rest".
 signal door_taken(kind: StringName)
 ## The player was healed by the run (room cleared, new level), not by a module.
 signal player_healed(amount: float)
+## Rules §8л (task 17): the lasting purchases changed - a step bought, the reset,
+## an action of F1 (the screens of the three read MetaPerks.rows again).
+signal meta_changed
+## A step of `id` bought in the shelter (§8л.9: what, the step, the price, the scrap before).
+signal meta_bought(id: StringName, step: int, price: int, scrap_before: int)
+## The engineer's reset (§8л.6): the scrap given back, the scrap before.
+signal meta_reset(returned: int, scrap_before: int)
+## A task of the teacher done in a run (§8л.12): kept in the meta file at once;
+## `text` its words («Пробей броню громилы выстрелом барабана»).
+signal teacher_task_done(id: StringName, text: String)
+## Rules §8м.2 (task 18): the hero's armour («Броня») and its full size - as he
+## leaves the shelter, as a room starts, at every hit into it, when its maximum
+## changes; `max_armor` 0: no bar (game-developer2's GameHud).
+signal armor_changed(armor: float, max_armor: float)

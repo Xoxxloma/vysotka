@@ -1,0 +1,54 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="TechCabinets" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(3.4, 2.0)
+break_class = &"bearing"
+spill = "debris"
+spill_size = 2.4
+theme = &"tech"
+size_class = &"medium"
+at_wall = true
+cover = true
+
+[node name="Cabinet1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.1, 0.0, -0.405)
+prop = "server_cabinet"
+size = Vector3(1.105, 1.7, 1.19)
+
+[node name="Cabinet2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.05, 0.0, -0.405)
+prop = "server_cabinet"
+size = Vector3(1.105, 1.7, 1.19)
+
+[node name="Trunk" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.15, 0.0, -0.455)
+prop = "cable_trunk"
+size = Vector3(0.98, 1.0, 1.09)
+
+[node name="CableTray" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 2.1, -0.97)
+prop = ""
+size = Vector3(3.0, 0.05, 0.06)
+color = Color(0.12, 0.12, 0.13, 1)
+
+[node name="Crate" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.2, 0.0, 0.6)
+prop = "crate_scrap"
+size = Vector3(0.74, 0.5, 0.765)
+swap = "cardboard_stack"
+swap_size = Vector3(0.764, 0.55, 0.775)
+
+[node name="Boxes" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.2, 0.0, 0.6)
+prop = "cardboard_stack"
+size = Vector3(0.764, 0.55, 0.775)

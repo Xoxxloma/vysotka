@@ -29,9 +29,35 @@ const JITTER_DEG := 7.0
 const SEED := 1952
 ## A column of the hall reaches this high (the walls' height).
 const PILLAR_HEIGHT := 3.0
+## Task 6, the mains of the technical floor: painted pipe, its insulation, the
+## steel of the supports and flanges (no signal colour), a support every this
+## many metres, a flange every this many.
+const COLOR_MAINS := Color(0.36, 0.4, 0.38)
+const COLOR_MAINS_WRAP := Color(0.58, 0.56, 0.5)
+const COLOR_MAINS_STEEL := Color(0.24, 0.25, 0.27)
+const MAINS_STEP := 2.2
+## Rules §8г.20 (the author: no railings in the ventilation; the lead: rows of
+## pipes on posts a metre high read from above as a fence): the mains lie low,
+## side by side on saddles of angle steel MAINS_SADDLE over the floor.
+const MAINS_SADDLE := 0.35
+const MAINS_FLANGE_EVERY := 3.0
 ## A wall this thick at least is a block of the flats: its top a dark roof.
 const ROOF_FROM := 3.0
+## Rules §8д.8 (task 13): the masses of the ducts - the steel between two ducts
+## of the net (PlaceRooms.DUCT_WALL) and the concrete ducts of the chambers
+## (PlaceRooms.DUCT) - cut this high (`vent/mass_height`), a slab of the
+## concrete on the cut (not the dark of a hole: the author after task 12), not
+## see-through. The measure (R-67): one standing close behind a mass, on the far
+## side from the camera, is seen from the game's camera from his waist (0.9 m)
+## and his crown (1.7 m), wherever the camera's bounds hold its focus (it is
+## held 4-5 m south of one by the north wall: the ray to his waist crosses the
+## mass's edge at about 1.3 m). Was 1.5 (task 10).
+const MASS_HEIGHT := 1.2
+const MASS_KEY := &"vent/mass_height"
 const COLOR_ROOF := Color(0.035, 0.04, 0.05)
+const COLOR_ROOF_EDGE := Color(0.3, 0.31, 0.34)
+const COLOR_ROOF_WINDOW := Color(0.3, 0.21, 0.12)
+const ROOF_EDGE := 0.25
 ## Things that stand on a stage filling their obstacle (the red corner's
 ## tribune: alone in its 3 x 8 m it was a speck from above, the critic after the
 ## run 1): the stage's height and the thing's real height on it, m.
@@ -44,6 +70,8 @@ const TABLE_CELL := 1.25
 ## by side along its longer side, turned by its yaw; a few turned a little more
 ## (THINGS_JITTER degrees): a pile, not a row.
 const THINGS_PREFIX := "props:"
+## Task 5: an obstacle of kind "kit:<name>" is the kit `name` (Kit, game/rooms/kits).
+const KIT_PREFIX := "kit:"
 const THINGS_JITTER := 9.0
 ## The scaffolding: poles this thick, planks at these heights.
 const SCAFFOLD_POLE := 0.07
@@ -87,6 +115,30 @@ static func available_props() -> PackedStringArray:
 	return out
 
 
+## Task 13 (§8д.1-2): an assembly's lamp - a lamp of the room's (PlaceLook)
+## this strong, this wide.
+const ASSEMBLY_LAMP_ENERGY := 6.0
+const ASSEMBLY_LAMP_ANGLE := 50.0
+
+
+## The row of layout.assemblies whose obstacle is the `index`-th; {} for none.
+static func _assembly_at(layout: RoomLayout, index: int) -> Dictionary:
+	for row: Dictionary in layout.assemblies:
+		if int(row.get("obstacle", -1)) == index:
+			return row
+	return {}
+
+
+## The lamps of assembly `kit` (Kit.lamps_now, in its space as it stands)
+## hung under `holder` where they are in the room.
+static func _assembly_lamps(holder: Node3D, kit: Kit) -> int:
+	var placed := 0
+	for point in kit.lamps_now():
+		var at := kit.transform * point
+		placed += PlaceLook._lamp(holder, {"at": Vector2(at.x, at.z), "height": at.y, "energy": ASSEMBLY_LAMP_ENERGY, "angle": ASSEMBLY_LAMP_ANGLE})
+	return placed
+
+
 ## Dresses every obstacle of `layout` in `geometry` (the room's, with its
 ## Obstacle<i> bodies) under `look`. Returns how many props were placed; 0 and
 ## nothing changed without the models.
@@ -104,6 +156,23 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 		holder.name = "Obstacle%d" % index
 		look.add_child(holder)
 		var kind := layout.obstacle_kind(index)
+		if String(kind).begins_with(KIT_PREFIX):
+			# Task 5: a kit of things (Kit), turned as the room says, by its own seed.
+			# Task 13 (§8д.3): an assembly the room was set with in its variant,
+			# named Assembly_<name>, its lamps lit.
+			for node in body.find_children("*", "MeshInstance3D", false, false):
+				(node as MeshInstance3D).visible = false
+			var assembly := _assembly_at(layout, index)
+			var kit := Kit.make(String(kind).trim_prefix(KIT_PREFIX), hash([SEED, index, rect]), layout.obstacle_scale(index), int(assembly.get("variant", Kit.VARIANT_PLAIN)))
+			if kit != null:
+				kit.position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
+				kit.rotation.y = deg_to_rad(-layout.obstacle_yaw(index))
+				holder.add_child(kit)
+				placed += 1
+				if not assembly.is_empty():
+					kit.name = Assemblies.NODE_PREFIX + String(assembly["name"])
+					placed += _assembly_lamps(holder, kit)
+			continue
 		if String(kind).begins_with(THINGS_PREFIX) or kind == PlaceRooms.SCAFFOLD:
 			# Task 4: the obstacle is a thing of the place (or the scaffolding), no plinth.
 			for node in body.find_children("*", "MeshInstance3D", false, false):
@@ -111,13 +180,31 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 			if kind == PlaceRooms.SCAFFOLD:
 				placed += _scaffold(holder, rect)
 			else:
-				placed += _things(holder, rect, String(kind).trim_prefix(THINGS_PREFIX).split(","), layout.obstacle_yaw(index), layout.obstacle_height, index)
+				# §8г.1: grown as its rect, its height too.
+				placed += _things(holder, rect, String(kind).trim_prefix(THINGS_PREFIX).split(","), layout.obstacle_yaw(index), layout.obstacle_height * layout.obstacle_scale(index), index)
+			continue
+		if kind == CorridorTemplate.WALL and minf(rect.size.x, rect.size.y) >= ROOF_FROM:
+			# Task 5, the author: a block of the flats is the flats in a cut.
+			for node in body.find_children("*", "MeshInstance3D", false, false):
+				(node as MeshInstance3D).visible = false
+			placed += FlatsLook.build(holder, rect, layout.bounds(), hash([SEED, index, rect]))
+			continue
+		if kind == PlaceRooms.MAINS:
+			# Task 6: the mains of the heating on their supports (the technical floor).
+			for node in body.find_children("*", "MeshInstance3D", false, false):
+				(node as MeshInstance3D).visible = false
+			placed += _mains(holder, rect)
+			continue
+		if kind == PlaceRooms.DUCT_WALL or kind == PlaceRooms.DUCT:
+			# The ducts' masses (§8д.8): the steel between two ducts, a concrete
+			# duct of a chamber - cut low, the slab of the concrete on top.
+			placed += _duct_wall(holder, body, rect, RoomLook.wall_material_of(layout))
 			continue
 		if kind == RoomTemplates.PILLAR or kind == CorridorTemplate.WALL:
 			# A column of the walls' concrete (or the corridor's wall): the grey box painted, up to the ceiling.
 			# The corridor's walls cast no shadow of the moon: one 3 m high
 			# darkened half the corridor (the lead, after 89cdedc).
-			placed += _pillar(holder, body, rect, kind != CorridorTemplate.WALL)
+			placed += _pillar(holder, body, rect, kind != CorridorTemplate.WALL, RoomLook.wall_material_of(layout))
 			if kind == CorridorTemplate.WALL and minf(rect.size.x, rect.size.y) >= ROOF_FROM:
 				# A block of the flats, not a wall: its top is the dark of a roof,
 				# not stripes of the wall's picture (the lead, after 7da7ea0).
@@ -179,6 +266,9 @@ static func _place(holder: Node3D, name: String, centre: Vector2, cell: Vector2,
 	var lift := PLINTH_HEIGHT
 	for yaw in yaws:
 		var prop := scene_of(name).instantiate() as Node3D
+		# Which prop it is (game-developer's Breakables looks for "<prop>_broken").
+		prop.set_meta(&"prop", name)
+		PropLight.lift(prop)
 		if prop == null:
 			break
 		prop.scale = Vector3.ONE * scale
@@ -194,8 +284,9 @@ static func _place(holder: Node3D, name: String, centre: Vector2, cell: Vector2,
 
 ## A thick column: the obstacle's box painted with the walls' picture and a
 ## cap of it up to PILLAR_HEIGHT; without `shadow` it casts none. Returns 1.
-static func _pillar(holder: Node3D, body: Node3D, rect: Rect2, shadow: bool = true) -> int:
-	var paint := RoomLook.wall_material()
+static func _pillar(holder: Node3D, body: Node3D, rect: Rect2, shadow: bool = true, paint: StandardMaterial3D = null) -> int:
+	if paint == null:
+		paint = RoomLook.wall_material()
 	var casting := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for node in body.find_children("*", "MeshInstance3D", false, false):
 		(node as MeshInstance3D).material_override = paint
@@ -210,6 +301,114 @@ static func _pillar(holder: Node3D, body: Node3D, rect: Rect2, shadow: bool = tr
 	top.cast_shadow = casting
 	top.position = Vector3(rect.get_center().x, below + cap.size.y * 0.5, rect.get_center().y)
 	holder.add_child(top)
+	return 1
+
+
+## How high the ducts' masses are cut now (MASS_HEIGHT; the next room reads it).
+static func mass_height() -> float:
+	return maxf(Tuning.f(MASS_KEY, MASS_HEIGHT), 0.3)
+
+
+## A mass of the ducts (the lead, task 10; §8д.8): the steel between two ducts
+## or a concrete duct seen from above in a cut - its sides of the room's walls
+## (the duct's riveted sheet, the chamber's concrete) up to mass_height(), on top
+## a slab of the house's concrete. (The author after task 12: the dark of the
+## cut read as holes in the floor - the mass is solid, only the shaft is a
+## hole.) The body stays as it is (nobody goes through, the rivets stop); the
+## ducts and who is in them show past it. Returns 1.
+static func _duct_wall(holder: Node3D, body: Node3D, rect: Rect2, paint: StandardMaterial3D) -> int:
+	for node in body.find_children("*", "MeshInstance3D", false, false):
+		(node as MeshInstance3D).visible = false
+	var height := mass_height()
+	var box := BoxMesh.new()
+	box.size = Vector3(rect.size.x, height, rect.size.y)
+	var sides := MeshInstance3D.new()
+	sides.name = "DuctWall"
+	sides.mesh = box
+	sides.material_override = paint
+	sides.position = Vector3(rect.get_center().x, height * 0.5, rect.get_center().y)
+	holder.add_child(sides)
+	var plane := PlaneMesh.new()
+	plane.size = rect.size
+	plane.material = DuctSurfaces.concrete()
+	var cut := MeshInstance3D.new()
+	cut.name = "Cut"
+	cut.mesh = plane
+	cut.position = Vector3(rect.get_center().x, height + 0.01, rect.get_center().y)
+	cut.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(cut)
+	return 1
+
+
+## Task 6: a row of the mains of the heating and the water along the longer
+## side of `rect` - three pipes side by side, one wrapped in its insulation,
+## flanges along them, lying low on saddles of angle steel every MAINS_STEP
+## (MAINS_SADDLE: no fence of posts from above, §8г.20); under the obstacle's top.
+static func _mains(holder: Node3D, rect: Rect2) -> int:
+	var along_x := rect.size.x >= rect.size.y
+	var length := rect.size.x if along_x else rect.size.y
+	var width := rect.size.y if along_x else rect.size.x
+	var group := Node3D.new()
+	group.name = "Mains"
+	group.position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
+	group.rotation.y = 0.0 if along_x else PI * 0.5
+	holder.add_child(group)
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = COLOR_MAINS
+	paint.roughness = 0.55
+	paint.metallic = 0.35
+	var wrap := StandardMaterial3D.new()
+	wrap.albedo_color = COLOR_MAINS_WRAP
+	wrap.roughness = 0.95
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = COLOR_MAINS_STEEL
+	steel.roughness = 0.5
+	steel.metallic = 0.6
+	# [across, height, radius, material]: side by side, lying on the saddles.
+	var rest := MAINS_SADDLE + 0.03
+	var pipes: Array = [[-width * 0.3, rest + 0.17, 0.17, wrap], [0.0, rest + 0.11, 0.11, paint], [width * 0.3, rest + 0.13, 0.13, paint]]
+	for pipe: Array in pipes:
+		var tube := CylinderMesh.new()
+		tube.top_radius = pipe[2]
+		tube.bottom_radius = pipe[2]
+		tube.height = length - 0.1
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = tube
+		mesh.material_override = pipe[3]
+		mesh.rotation.z = PI * 0.5
+		mesh.position = Vector3(0.0, pipe[1], pipe[0])
+		group.add_child(mesh)
+		var flanges := maxi(1, floori(length / MAINS_FLANGE_EVERY))
+		for i in flanges:
+			var ring := CylinderMesh.new()
+			ring.top_radius = float(pipe[2]) + 0.035
+			ring.bottom_radius = ring.top_radius
+			ring.height = 0.06
+			var flange := MeshInstance3D.new()
+			flange.mesh = ring
+			flange.material_override = steel
+			flange.rotation.z = PI * 0.5
+			flange.position = Vector3(-length * 0.5 + length * (float(i) + 0.5) / flanges, pipe[1], pipe[0])
+			group.add_child(flange)
+	var supports := maxi(2, roundi(length / MAINS_STEP) + 1)
+	for i in supports:
+		var x := -length * 0.5 + 0.15 + (length - 0.3) * float(i) / float(supports - 1)
+		# A low saddle: two short legs, the beam the pipes lie on.
+		for side: float in [-1.0, 1.0]:
+			var post := BoxMesh.new()
+			post.size = Vector3(0.07, MAINS_SADDLE, 0.07)
+			var leg := MeshInstance3D.new()
+			leg.mesh = post
+			leg.material_override = steel
+			leg.position = Vector3(x, MAINS_SADDLE * 0.5, side * (width * 0.5 - 0.06))
+			group.add_child(leg)
+		var bar := BoxMesh.new()
+		bar.size = Vector3(0.07, 0.06, width - 0.05)
+		var beam := MeshInstance3D.new()
+		beam.mesh = bar
+		beam.material_override = steel
+		beam.position = Vector3(x, MAINS_SADDLE, 0.0)
+		group.add_child(beam)
 	return 1
 
 
@@ -243,6 +442,9 @@ static func _tables(holder: Node3D, rect: Rect2, top: float, barrels: PackedVect
 		var scale := minf(room.x * FILL / maxf(footprint.x, 0.001), room.y * FILL / maxf(footprint.y, 0.001))
 		scale = minf(scale, minf(ROW_PROPS[name] / maxf(box.size.y, 0.001) * 1.2, top / maxf(box.size.y, 0.001)))
 		var prop := scene_of(name).instantiate() as Node3D
+		# Which prop it is (game-developer's Breakables looks for "<prop>_broken").
+		prop.set_meta(&"prop", name)
+		PropLight.lift(prop)
 		prop.scale = Vector3.ONE * scale
 		prop.rotation.y = yaw
 		var shift := Basis(Vector3.UP, yaw) * Vector3(-box.get_center().x, 0.0, -box.get_center().z) * scale
@@ -288,6 +490,9 @@ static func _things(holder: Node3D, rect: Rect2, names: PackedStringArray, yaw_d
 		if names.size() > 1:
 			yaw += deg_to_rad(rng.randf_range(-THINGS_JITTER, THINGS_JITTER))
 		var prop := scene_of(name).instantiate() as Node3D
+		# Which prop it is (game-developer's Breakables looks for "<prop>_broken").
+		prop.set_meta(&"prop", name)
+		PropLight.lift(prop)
 		prop.scale = Vector3.ONE * scale
 		prop.rotation.y = yaw
 		var shift := Basis(Vector3.UP, yaw) * Vector3(-box.get_center().x, 0.0, -box.get_center().z) * scale
@@ -363,6 +568,15 @@ static func _roof(rect: Rect2) -> MeshInstance3D:
 	var dark := StandardMaterial3D.new()
 	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	dark.albedo_color = COLOR_ROOF
+	# The critic after 52a780d: the blocks read as a void - the roof has the
+	# grain of the walls, a light edge of its cut and a few warm windows of the
+	# flats under it.
+	var wall := RoomLook.wall_material()
+	if wall != null:
+		dark.albedo_texture = wall.albedo_texture
+		dark.uv1_triplanar = true
+		dark.uv1_world_triplanar = true
+		dark.uv1_scale = wall.uv1_scale
 	var plane := PlaneMesh.new()
 	plane.size = rect.size
 	plane.material = dark
@@ -371,7 +585,37 @@ static func _roof(rect: Rect2) -> MeshInstance3D:
 	roof.mesh = plane
 	roof.position = Vector3(rect.get_center().x, PILLAR_HEIGHT + 0.01, rect.get_center().y)
 	roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var edge := StandardMaterial3D.new()
+	edge.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	edge.albedo_color = COLOR_ROOF_EDGE
+	var half := rect.size * 0.5
+	for strip: Array in [
+			[Vector2(rect.size.x, ROOF_EDGE), Vector2(0.0, -half.y + ROOF_EDGE * 0.5)],
+			[Vector2(rect.size.x, ROOF_EDGE), Vector2(0.0, half.y - ROOF_EDGE * 0.5)],
+			[Vector2(ROOF_EDGE, rect.size.y), Vector2(-half.x + ROOF_EDGE * 0.5, 0.0)],
+			[Vector2(ROOF_EDGE, rect.size.y), Vector2(half.x - ROOF_EDGE * 0.5, 0.0)]]:
+		roof.add_child(_flat_piece(strip[0], strip[1], edge, 0.004))
+	var warm := StandardMaterial3D.new()
+	warm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	warm.albedo_color = COLOR_ROOF_WINDOW
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(rect)
+	var count := clampi(roundi(rect.size.x * rect.size.y / 60.0), 2, 4)
+	for i in count:
+		var at := Vector2(rng.randf_range(-half.x + 1.5, half.x - 1.5), rng.randf_range(0.0, half.y - 1.5))
+		roof.add_child(_flat_piece(Vector2(0.9, 0.55), at, warm, 0.006))
 	return roof
+
+
+static func _flat_piece(size: Vector2, at: Vector2, material: Material, lift: float) -> MeshInstance3D:
+	var plane := PlaneMesh.new()
+	plane.size = size
+	plane.material = material
+	var piece := MeshInstance3D.new()
+	piece.mesh = plane
+	piece.position = Vector3(at.x, lift, at.y)
+	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return piece
 
 
 static func _plinth(rect: Rect2) -> MeshInstance3D:

@@ -15,6 +15,11 @@ var _throw_hits: Array[Node3D] = []
 var _refused: Array[Node3D] = []
 
 
+## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
+func pinned() -> Dictionary:
+	return OLD_PRESETS
+
+
 func _begin() -> void:
 	Tuning.remove_modifiers(&"test")
 	for action in ACTIONS:

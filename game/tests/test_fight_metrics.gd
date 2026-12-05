@@ -13,6 +13,11 @@ var _metrics: FightMetrics
 var _player: Player
 
 
+## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
+func pinned() -> Dictionary:
+	return OLD_PRESETS
+
+
 func _begin() -> void:
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)

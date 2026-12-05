@@ -21,6 +21,12 @@ var _fired: Array[Dictionary] = []
 var _denied: int = 0
 
 
+## Rules §8д.21 (task 13): the bonus of psychosis is 0 by default with the loop;
+## these tests are about the bonus (0.5, the old presets) - pinned.
+func pinned() -> Dictionary:
+	return {&"psychosis/bonus_max": 0.5}
+
+
 func _reset_knobs() -> void:
 	for key: StringName in KNOBS:
 		Tuning.set_value(key, KNOBS[key])
@@ -57,6 +63,7 @@ func _main(run_seed: int) -> Node:
 	_reset_knobs()
 	var main_script: GDScript = load("res://main.gd")
 	main_script.set(&"pending_seed", run_seed)
+	_old_levels()
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
 	return scene
@@ -136,7 +143,7 @@ func test_hud_layout_with_the_drum_at_every_size() -> bool:
 		hud.set_wave(0, 2)
 		hud.set_install_used(true)
 		hud.set_controls_hint_visible(true)
-		Events.caption_requested.emit("Цепной разряд", &"module")
+		Events.caption_requested.emit("Разрядник", &"module")
 		Events.blind_requested.emit(1.0)
 		await frames(3)  # containers sort a frame later
 		for line in _off_screen(hud, screen):
@@ -458,7 +465,16 @@ func _legacy_set() -> void:
 
 
 func cleanup() -> void:
+	Tuning.remove_modifiers(OLD_LEVELS)
 	Tuning.remove_modifiers(LEGACY_SET)
 	super.cleanup()
 	# After the nodes are queued away: no overlay of this test starts a run for it.
 	Tuning.set_value(&"drum/preset", 1.0)
+
+## These tests are of the two levels of rules §8: `run/structure` 0 (task 6 made
+## the tier the default), for this test only (cleanup takes it off).
+const OLD_LEVELS := &"old_levels"
+
+
+func _old_levels() -> void:
+	Tuning.add_modifier(OLD_LEVELS, &"run/structure", Tuning.Op.SET, 0.0)

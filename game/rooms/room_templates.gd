@@ -12,7 +12,7 @@ extends RefCounted
 const FIGHT_IDS: Array[StringName] = [
 	&"open", &"pillars", &"block", &"lanes", &"courtyard", &"bunkers", &"pillar_hall", &"kitchen",
 	&"corridor", &"gallery", &"kitchen_v2", &"pillar_hall_v2", &"gallery_v2",
-	&"corridor_l", &"corridor_kitchen", &"corridor_t",
+	&"corridor_l", &"corridor_kitchen", &"corridor_t", &"vent_ducts", &"vent_box", &"tech_floor",
 ]
 const SHAFT_SIZE := Vector2(3.0, 3.0)
 ## Two door places stand this far apart; the first is the middle of the far wall.
@@ -36,26 +36,100 @@ const SHAFT_X: Dictionary[StringName, float] = {
 	&"corridor_l": PlaceRooms.SHAFT_X[&"corridor_l"],
 	&"corridor_kitchen": PlaceRooms.SHAFT_X[&"corridor_kitchen"],
 	&"corridor_t": PlaceRooms.SHAFT_X[&"corridor_t"],
+	&"vent_ducts": PlaceRooms.SHAFT_X[&"vent_ducts"],
+	&"vent_box": PlaceRooms.SHAFT_X[&"vent_box"],
+	&"tech_floor": PlaceRooms.SHAFT_X[&"tech_floor"],
 }
 
 const IDS: Array[StringName] = [
 	&"open", &"pillars", &"hall", &"block", &"lanes", &"courtyard", &"split", &"bunkers",
 	&"pillar_hall", &"kitchen", &"corridor", &"gallery",
 	&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2", &"corridor_l", &"corridor_kitchen", &"corridor_t",
+	&"vent_ducts", &"vent_box", &"tech_floor",
 ]
+## Task 6 (rules §8а): the boss's arena and the room of rest of the tier.
+const TIER_BOSS := PlaceRooms.BOSS
+## Rules §8з (task 15): the basement, where a run begins (Basement).
+const BASEMENT := Basement.ID
+## Rules §8н.7 (task 19): the hall between the shelter and room 1 (Lobby).
+const LOBBY := Lobby.ID
+const TIER_REST := &"hall"
+## R-73 (§8д.5): the rest room's assemblies are the flats' and the common ones,
+## in its places (PlaceRooms._places' rows): a medium one by the far wall, one
+## by the near wall, a small one by each.
+const REST_THEMES: Array[StringName] = [Assemblies.FLATS, Assemblies.COMMON]
+const REST_EYE := Vector2(3.0, -4.98)
+const REST_PLACES: Array = [
+	[Rect2(-9.5, -5.0, 4.5, 2.6), Kit.SIZE_MEDIUM, Vector2(0.0, 1.0)],
+	[Rect2(1.5, 2.1, 4.5, 2.9), Kit.SIZE_MEDIUM, Vector2(0.0, -1.0)],
+	[Rect2(10.5, -5.0, 2.0, 1.9), Kit.SIZE_SMALL, Vector2(0.0, 1.0)],
+	[Rect2(-8.0, 3.1, 2.0, 1.9), Kit.SIZE_SMALL, Vector2(0.0, -1.0)],
+]
+## The paths of the tier (game-developer's TierPlan names them the same).
+const PATH_STAIRS := &"stairs"
+const PATH_VENT := &"vent"
+const PATH_FLATS := &"flats"
+## The pool of tier 1 by path (§8а.7); the L corridor is on two.
+const TIER_POOL: Dictionary[StringName, Array] = {
+	PATH_STAIRS: [&"corridor_t", &"gallery_v2", &"corridor_l"],
+	# Rules §8г.20 (R-57): only the ventilation's places - the L corridor's
+	# flat doors were the author's «такие же двери в вентиляции».
+	PATH_VENT: [&"vent_ducts", &"vent_box", &"tech_floor"],
+	PATH_FLATS: [&"kitchen_v2", &"pillar_hall_v2", &"corridor_kitchen"],
+}
+## The place a path gives first while it is free (the lead, task 10: the vents'
+## net of ducts is the ventilation the hint promises), plain or mirrored.
+const TIER_FIRST: Dictionary[StringName, StringName] = {PATH_VENT: &"vent_ducts"}
 ## The obstacle kinds of a room (RoomLayout.obstacle_kinds).
 const PILLAR := &"pillar"
 const TABLE := &"table"
 
 
-## A fresh layout for `id`; `mirrored` flips it left-right.
-static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
+## The rooms of the tier's pool on `path` (§8а.7): ids of templates.
+## The place `path` gives first while it is free (TIER_FIRST); &"" for none.
+static func tier_first(path: StringName) -> StringName:
+	return TIER_FIRST.get(path, &"")
+
+
+static func tier_pool(path: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	out.assign(TIER_POOL.get(path, []))
+	return out
+
+
+## True when `id` has a mirrored version (a different room for the tier, §8а.8).
+static func can_mirror(id: StringName) -> bool:
+	return id != TIER_BOSS
+
+
+## A fresh layout for `id`; `mirrored` flips it left-right. Task 13 (§8д.12,
+## §8д.17): with its themes (§8д.5, the place's passport), its places set with
+## assemblies by `seed` and the run's `picks` (§8д.3-4, R-68: Assemblies.dress;
+## none: the run's first room), the mounts of its walls for the neon and the
+## hologram (RoomMounts) after them.
+static func make(id: StringName, mirrored: bool = false, picks: AssemblyPicks = null, seed: int = 0) -> RoomLayout:
+	# Rules §8з (task 15): the basement is no place of the house - no passport, no
+	# assemblies, no mounts for the house's neon and hologram.
+	if id == Basement.ID:
+		return Basement.make(mirrored)
+	# Rules §8н.7: the hall, no place of the house either.
+	if id == Lobby.ID:
+		return Lobby.make()
+	var layout := _made(id, mirrored)
+	var passport := PlaceRooms.passport(id)
+	layout.themes.assign(passport.get("themes", []))
+	Assemblies.dress(layout, layout.id, picks, seed)
+	layout.mounts = RoomMounts.of(layout)
+	return layout
+
+
+static func _made(id: StringName, mirrored: bool) -> RoomLayout:
 	var layout: RoomLayout
 	# The long corridor lays its own walls, ways in and hazards (CorridorTemplate).
 	if id == CorridorTemplate.ID:
 		return CorridorTemplate.make(mirrored)
 	# The rooms of task 4 made as places lay their own things, ways in and hazards.
-	if PlaceRooms.IDS.has(id):
+	if PlaceRooms.IDS.has(id) or id == PlaceRooms.BOSS:
 		return PlaceRooms.make(id, mirrored)
 	match id:
 		&"open":
@@ -74,12 +148,22 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 				Vector2(-10.0, 0.0), Vector2(10.0, 0.0), Vector2(0.0, -1.0),
 			])
 		&"hall":
-			layout = _room(id, Vector2(30.0, 10.0), [
-				Rect2(-8.0, -3.5, 1.5, 3.0), Rect2(-0.75, 0.5, 1.5, 3.0), Rect2(6.5, -3.5, 1.5, 3.0),
-			], Vector2(-12.5, 0.0), [
+			# R-73: the rest room's piles are assemblies now (the flats', the
+			# common ones): its places stand in for obstacles while the
+			# surroundings and the ways in are laid round them.
+			var rest: Array[Rect2] = []
+			for place: Array in REST_PLACES:
+				rest.append(place[0])
+			layout = _room(id, Vector2(30.0, 10.0), rest, Vector2(-12.5, 0.0), [
 				Vector2(12.5, -2.5), Vector2(12.5, 2.5), Vector2(4.0, -3.0),
-				Vector2(4.0, 3.0), Vector2(-3.5, -3.0),
+				Vector2(9.5, 2.5), Vector2(-3.5, -3.0),
 			])
+			for place: Array in REST_PLACES:
+				layout.places.append({"rect": place[0], "size": place[1], "wall": place[2]})
+			# §8е.6 (R-67): the Housekeeper's eye, his sign in every room - on the
+			# far wall clear of its hatch, its hazards and its ways in, plain or
+			# mirrored.
+			layout.decor.append({"kind": "kit", "kit": "upravdom_eye", "at": REST_EYE, "yaw": 0.0})
 		&"block":
 			layout = _room(id, Vector2(22.0, 16.0), [
 				Rect2(-2.0, -3.0, 4.0, 4.0),
@@ -187,6 +271,9 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 	EnvTargets.place(layout)
 	# The ways in from the world (rules §8), clear of the surroundings.
 	EntryPoints.place(layout)
+	if id == TIER_REST:
+		# Its places are no obstacles: the assemblies set into them are (R-73).
+		layout.obstacles = [] as Array[Rect2]
 	return layout
 
 
@@ -244,3 +331,17 @@ static func _mirror(layout: RoomLayout) -> void:
 	for rect in layout.drops:
 		drops.append(Rect2(-rect.end.x, rect.position.y, rect.size.x, rect.size.y))
 	layout.drops = drops
+	# Task 13 (§8д.3): the places of its assemblies, their walls with them.
+	var places: Array[Dictionary] = []
+	for place in layout.places:
+		var copy := place.duplicate()
+		var rect: Rect2 = place["rect"]
+		copy["rect"] = Rect2(-rect.end.x, rect.position.y, rect.size.x, rect.size.y)
+		var wall: Vector2 = place.get("wall", Vector2.ZERO)
+		copy["wall"] = Vector2(-wall.x, wall.y)
+		places.append(copy)
+	layout.places = places
+	var junk: Array[Dictionary] = []
+	for spare in layout.spare_junk:
+		junk.append({"at": Vector2(-(spare["at"] as Vector2).x, (spare["at"] as Vector2).y), "yaw": -float(spare.get("yaw", 0.0))})
+	layout.spare_junk = junk

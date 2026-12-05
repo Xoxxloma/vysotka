@@ -4,18 +4,19 @@ class_name EndScreen
 extends Control
 
 const PANEL_WIDTH := 780.0
-const TITLE_DEATH := "ПОЙМАН"
-const TITLE_VICTORY := "ЯРУС ПРОЙДЕН"
-const PLACE_TEXT := "Ярус %d · комната %d/%d"
-## What a hit is called when nobody is to blame for it, by HitInfo kind.
-const KILLER_NAMES: Dictionary[String, String] = {
-	"": "неизвестно",
-	"melee": "удар",
-	"throw": "бросок",
-	"drum": "барабан",
-	"glitch": "сбой",
-	"contact": "удар",
-	"area": "удар по площади",
+## Rules §8н.13 (task 19): the texts are keys of the strings table.
+const TITLE_DEATH := &"END_DEATH"
+const TITLE_VICTORY := &"END_VICTORY"
+const PLACE_TEXT := &"END_PLACE"
+## What a hit is called when nobody is to blame for it, by HitInfo kind (keys).
+const KILLER_NAMES: Dictionary[String, StringName] = {
+	"": &"END_KILLER_NONE",
+	"melee": &"END_KILLER_MELEE",
+	"throw": &"END_KILLER_THROW",
+	"drum": &"END_KILLER_DRUM",
+	"glitch": &"END_KILLER_GLITCH",
+	"contact": &"END_KILLER_MELEE",
+	"area": &"END_KILLER_AREA",
 }
 
 var _panel: PanelContainer
@@ -33,20 +34,20 @@ func _ready() -> void:
 func show_summary(summary: Dictionary) -> void:
 	var victory: bool = summary.get("victory", false)
 	var color := UiStyle.COLOR_VICTORY if victory else UiStyle.COLOR_DEATH
-	_title.text = TITLE_VICTORY if victory else TITLE_DEATH
+	_title.text = tr(TITLE_VICTORY if victory else TITLE_DEATH)
 	_title.add_theme_color_override(&"font_color", color)
 	_panel.add_theme_stylebox_override(&"panel", UiStyle.panel_box(color))
 
 	for child in _stats.get_children():
 		_stats.remove_child(child)
 		child.queue_free()
-	_add_stat("Где", PLACE_TEXT % [summary.get("level", 1), summary.get("room", 1), summary.get("rooms", 1)])
+	_add_stat(tr(&"END_WHERE"), tr(PLACE_TEXT) % [summary.get("level", 1), summary.get("room", 1), summary.get("rooms", 1)])
 	if not victory:
-		_add_stat("Убил", killer_text(summary.get("killer", "")))
-	_add_stat("Время боя", UiStyle.clock_text(summary.get("time_sec", 0.0)))
-	_add_stat("Убито врагов", str(summary.get("kills", 0)))
-	_add_stat("Лом", str(summary.get("scrap", 0)))
-	_add_stat("Сид забега", str(summary.get("seed", 0)))
+		_add_stat(tr(&"END_KILLED_BY"), killer_text(summary.get("killer", "")))
+	_add_stat(tr(&"END_TIME"), UiStyle.clock_text(summary.get("time_sec", 0.0)))
+	_add_stat(tr(&"END_KILLS"), str(summary.get("kills", 0)))
+	_add_stat(tr(&"END_SCRAP"), str(summary.get("scrap", 0)))
+	_add_stat(tr(&"END_SEED"), str(summary.get("seed", 0)))
 	visible = true
 
 
@@ -71,7 +72,7 @@ func get_text() -> String:
 
 
 static func killer_text(killer: String) -> String:
-	return KILLER_NAMES.get(killer, killer)
+	return Strings.of(KILLER_NAMES[killer]) if KILLER_NAMES.has(killer) else killer
 
 
 func _add_stat(caption: String, value: String) -> void:
@@ -122,8 +123,8 @@ func _build_ui() -> void:
 	hints.add_theme_constant_override(&"separation", 40)
 	hints.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(hints)
-	hints.add_child(_make_hint("Enter", "новый забег"))
-	hints.add_child(_make_hint("R", "ещё раз с тем же сидом"))
+	hints.add_child(_make_hint("Enter", tr(&"END_NEW_RUN")))
+	hints.add_child(_make_hint("R", tr(&"END_SAME_SEED")))
 
 
 func _make_hint(key: String, text: String) -> HBoxContainer:

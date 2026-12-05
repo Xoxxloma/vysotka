@@ -11,8 +11,14 @@ extends Resource
 ## The enemies come in from the world (task 2, rules §8): through the room's ways
 ## in (Arena.entry_points), not from marks on the floor.
 @export var from_world: bool = false
+## Task 6 (rules §8а.6, the vents): an ambush - of the ways in far enough from
+## the target, the nearest ones are taken first, not a random order.
+@export var ambush: bool = false
 @export var next_alive_max: int = -1
 @export var next_without: Array[PackedScene] = []
+## Task 10 (rules §8в.15, `tier/wave_timeout`): seconds after this wave came the
+## next one comes whatever is alive; -1: `wave/timeout`.
+@export var timeout: float = -1.0
 
 
 ## Builder for waves made in code: WaveDef.new().add(CREEP, 3, 1).add(BRUTE).

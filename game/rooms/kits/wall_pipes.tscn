@@ -1,0 +1,37 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="WallPipes" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.0, 0.0)
+break_class = &"bearing"
+
+[node name="PipeHigh" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 2.2, 0.08)
+prop = ""
+size = Vector3(4.0, 0.14, 0.14)
+color = Color(0.16, 0.16, 0.18, 1)
+
+[node name="PipeLow" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 1.95, 0.08)
+prop = ""
+size = Vector3(4.0, 0.1, 0.1)
+color = Color(0.3, 0.23, 0.19, 1)
+
+[node name="Wires" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 2.4, 0.05)
+prop = ""
+size = Vector3(4.0, 0.05, 0.05)
+color = Color(0.16, 0.16, 0.18, 1)
+
+[node name="Riser" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.6, 0.0, 0.2)
+prop = "pipe_cluster"
+size = Vector3(0.5, 2.6, 0.5)
+chance = 0.6

@@ -1,0 +1,76 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="VentLair" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(2.6, 1.6)
+break_class = &"bearing"
+spill = "debris"
+spill_size = 2.0
+theme = &"vent"
+size_class = &"medium"
+at_wall = true
+story = true
+
+[node name="Mattress" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.4, 0.0, -0.35)
+prop = "mattress"
+size = Vector3(1.395, 0.3, 0.84)
+
+[node name="Sack" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.0, 0.0, 0.45)
+rotation_degrees = Vector3(0.0, 15.0, 0.0)
+prop = "sack"
+size = Vector3(0.576, 0.6, 0.42)
+
+[node name="Batteries" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.0, 0.0, -0.35)
+prop = "battery_bank"
+size = Vector3(0.584, 0.4, 0.92)
+
+[node name="Crate" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.4, 0.0, 0.35)
+prop = "crate_scrap"
+size = Vector3(0.666, 0.45, 0.689)
+swap = "cardboard_stack"
+swap_size = Vector3(0.625, 0.45, 0.634)
+
+[node name="Torch" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.35, 0.45, 0.3)
+prop = ""
+size = Vector3(0.1, 0.2, 0.1)
+glow = 2.0
+light_energy = 0.6
+light_reach = 2.5
+color = Color(1.0, 0.85, 0.62, 1)
+
+[node name="Cans" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.2, 0.0, 0.45)
+rotation_degrees = Vector3(0.0, 20.0, 0.0)
+prop = "cans"
+size = Vector3(0.286, 0.15, 0.213)
+break_class = &"small"
+
+[node name="Cans2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.95, 0.0, 0.45)
+rotation_degrees = Vector3(0.0, 40.0, 0.0)
+prop = "cans"
+size = Vector3(0.229, 0.12, 0.17)
+break_class = &"small"
+
+[node name="Bottles" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.55, 0.0, 0.62)
+rotation_degrees = Vector3(0.0, -30.0, 0.0)
+prop = "bottles"
+size = Vector3(0.194, 0.22, 0.123)
+break_class = &"small"

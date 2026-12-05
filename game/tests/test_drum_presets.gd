@@ -43,6 +43,8 @@ func _stage(preset: int, with_effects: bool = true) -> void:
 	DrumController.numbers_of = -99
 	# The numbers of the modules as the rules write them: no psychosis bonus on damage.
 	Tuning.add_modifier(&"test_drum_presets", &"psychosis/bonus_max", Tuning.Op.SET, 0.0)
+	# The drums of §3а as they are: not the rewards' drum of task 8 (§8б, the lead).
+	Tuning.add_modifier(&"test_drum_presets", &"run/rewards", Tuning.Op.SET, 0.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.set_aim_override(AHEAD)
@@ -161,9 +163,10 @@ func test_a_drum_of_seven_the_cursed_and_the_empty() -> bool:
 
 
 func test_step_1_is_the_default_three_chambers_in_order_6_s_no_q_no_r() -> bool:
-	Tuning.set_value(&"drum/preset", Tuning.default_of(&"drum/preset") if Tuning.has_key(&"drum/preset") else 1.0)
+	# Rules §8д.21 (task 13): the loop is the code's default now; step 1 by its knob.
+	Tuning.set_value(&"drum/preset", 1.0)
 	_stage(1, false)
-	check_near(Tuning.default_of(&"drum/preset"), 1.0, "§3а the preset by default is step 1")
+	check_near(Tuning.default_of(&"drum/preset"), 7.0, "§8д.21 the preset by default is the loop (7)")
 	check_near(Tuning.default_of(&"drum/cooldown"), 10.0, "Q-15: the knob's default as it was")
 	check_near(Tuning.default_of(&"drum/spin_cooldown"), 3.0, "Q-15: as it was")
 	check_near(Tuning.base(&"drum/cooldown", 0.0), 6.0, "§3а.1 the preset put 6 s on it")

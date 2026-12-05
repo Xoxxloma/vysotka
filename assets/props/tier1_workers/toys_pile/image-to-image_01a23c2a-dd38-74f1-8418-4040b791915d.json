@@ -1,0 +1,16 @@
+{
+  "id": "01a23c2a-dd38-74f1-8418-4040b791915d",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep the same object, design, materials, camera angle and plain light grey background. Replace the tin truck with a small broken toy robot of the year 2146 with dim amber eyes and a cracked plastic body; keep the rocking horse, the bear and the box of blocks. Any glowing lights and screens are dim amber only; no red color, no blue or teal color. No text, no letters, no numbers.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796305773334,
+  "started_at": 1796305773345,
+  "finished_at": 1796305789368,
+  "expires_at": 1796564989368,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23c2a-dd38-74f1-8418-4040b791915d_0.png?Expires=1796564989&Signature=ap9SAtgL6Ion6jk7n7RN76bk0wm5UOPwfiLiJ7iyilR6u1SV4gVemW2MijdQXfHqRCk4obGUCXLe49VHBj6FmarbX~F1MNXy1W34n9hMp0pET-qR0yk~1QJasK9nNAEwzd885LgklRuZnIf0QF~PQckp0GYA8fCgko69qlXciRcjrfMHAXDF5KW7w8A8DhKFhG5D5U-aPuoueQnVjVDrgavmC5rhXhIO7sgA7a11Bl-58cjxa6czS0xuXqiVm-lWp7k0iOjNs9TyVjZtdQjK-FtQzSFeJffBzMq2CsoA3VuORQLc4CzqPdceXyejRTfBw7TjrCszBieBoThPm6wRNA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

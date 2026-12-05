@@ -1,0 +1,16 @@
+{
+  "id": "01a23d81-5971-765e-a68e-cce323a4855b",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged: the bloated kamikaze in a gas mask with red eyes, the homemade bomb of battery cells and capacitors taped over his belly with small red lights, two gas cylinders on his belt. Remove the detonator and its wire from his hand: his hands are empty. Change only the pose and camera: full body, straight front view at eye level, standing straight, arms held slightly away from the body, legs slightly apart, both fists clenched. Plain flat light grey background, even soft lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796328218934,
+  "started_at": 1796328218945,
+  "finished_at": 1796328285381,
+  "expires_at": 1796587485381,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23d81-5971-765e-a68e-cce323a4855b_0.png?Expires=1796587485&Signature=MSy-NtIznuEaEG5-yK8WVW2YP1XlgATZOGKST5au1IprfP9kdxKYXzVpb3Hcc2XLVK9lVBaNbPWNE4ErICF3O5ieXALjcTVJ36q8giMurh4j6d9wgMIBF8AcNr7r5jwg1c2~BP237cgsvTCL~uZ-LXDdY3nxHLuW5dVoeReAky1KB35yhMafkT2DSstDbpJuDVmldFv97UI5gpSzLhVSfh8KX2aew1icpKVxkdAYFhQG5n3gIzwfDTIhz4sPxYoIev5zSC1H7btFHWD0pltoXVRi232rEFeioQ~MMlLDiA~C41o-Rs3vYnhYkfk-CdhW4BiVdxtI2d-Af0JCQsQBqg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

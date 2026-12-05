@@ -1,0 +1,16 @@
+{
+  "id": "01a23c2c-06e9-712e-aab6-a38857c688cc",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep the same object, design, camera angle and plain light grey background. No text, no letters, no numbers. Absolutely no red color anywhere; lights stay dim amber. Make every red cable, red terminal cap and red clamp black or dark grey.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796305849685,
+  "started_at": 1796305849698,
+  "finished_at": 1796305866486,
+  "expires_at": 1796565066486,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23c2c-06e9-712e-aab6-a38857c688cc_0.png?Expires=1796565066&Signature=Fsf7v~aIJovDDuLpg7SvvL8TrMhHtWLn5KCsMZEpJ519cBjdiexw9ePL1pzEwHYGQh0RR30OnZYlTrmIGMGyOUV32FYK~itJ0InwEYU76DfhO~uH0OIsUMrsTG-2vK1qPo1WyPg-cdjBxf4btIkmeX-6tWa7L-c31-4UkLESmIJNZJGyYVlAuJBBtvjCBa3fsfqmWz2WTmBNOfc7a0XaunVTCIfLy0Ghy4GVXzqYrvcqqrk7ZYI~Mgk5e3Oe1XsuWpYvGNOqVtVhAPFPUXJmKgqbl7WObiPBkRb5uJLmxzQ~4pT84NeRm6mlWFPAFkSRrplA72j4pcll6I9iVsl9QA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

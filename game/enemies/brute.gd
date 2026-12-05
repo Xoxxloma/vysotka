@@ -72,6 +72,12 @@ const TUNING: Dictionary[StringName, float] = {
 	## before task 4); 0 (task 4: up close in front the grab, behind and at the
 	## side it is safe): no slam.
 	&"brute/slam_close": 0.0,
+	## Task 14 (rules §8ж.4): the brute as big as the elite one was (D-043) - its
+	## model, body, route grid and the zones of its blows (the slam's radius, the
+	## piston's width, the grab's reach and zone); the elite brute this much more.
+	## Its health and damage stay.
+	&"brute/scale": 1.2,
+	&"elite/brute_scale": 1.15,
 }
 ## The grab: the cone in front it catches in (the whole angle), the zone drawn
 ## before its hands (this wide), how high the hero is lifted, where he is held.
@@ -81,6 +87,12 @@ const GRAB_LIFT := 1.3
 const GRAB_HOLD_OUT := 0.45
 ## Of the hold, this share lifts him; the rest throws him down.
 const GRAB_LIFT_SHARE := 0.7
+## Held in grab_slam's hands (the lead: in them, a little off its chest): his
+## middle HELD_DEPTH beyond them (they hold his near side), his feet HELD_CHEST
+## under them, never nearer its middle than its body and HELD_CLEAR.
+const HELD_DEPTH := 0.2
+const HELD_CHEST := 0.9
+const HELD_CLEAR := 0.1
 ## The tag of the grab's blow: the run log names it brute_grab.
 const GRAB_TAG := &"grab"
 const GRAB_SHAKE := 0.5
@@ -93,6 +105,10 @@ const TIMER_EPSILON := 0.00001
 ## Whoever's centre comes this close to the charging brute's body is run into:
 ## the hero's body radius (the strip on the floor is as wide).
 const CHARGE_REACH := 0.4
+## A hazard this far beside the charge's path is on it (rules §2а.8), and the
+## ring it is lit with is this wide.
+const HAZARD_MARGIN := 0.5
+const HAZARD_RING := 0.9
 ## The body that finds the path rides this high over the floor (which is a
 ## `world` body too): anything taller stops a charge.
 const CHARGE_FLOOR_GAP := 0.05
@@ -131,6 +147,14 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	telegraph = make_telegraph()
+	# Rules §8в.13: in the drum's loop it comes armoured.
+	if Guards.loop_on() and health != null:
+		BruteArmor.attach(self)
+
+
+## Its armour (rules §8в.13); null outside the drum's loop.
+func armor() -> BruteArmor:
+	return guard_of(BruteArmor) as BruteArmor
 
 
 ## Centre of the slam being telegraphed.
@@ -140,7 +164,7 @@ func slam_centre() -> Vector3:
 
 ## The piston's strip on the floor (flat world points, in order round it).
 func piston_outline() -> PackedVector3Array:
-	var side := _piston_direction.cross(Vector3.UP) * tune(&"brute/piston_width") * 0.5
+	var side := _piston_direction.cross(Vector3.UP) * _zone(&"brute/piston_width") * 0.5
 	var to := _piston_from + _piston_direction * tune(&"brute/piston_length")
 	return PackedVector3Array([_piston_from - side, _piston_from + side, to + side, to - side])
 
@@ -160,7 +184,7 @@ func in_piston_strip(point: Vector3) -> bool:
 	var offset := flat(point) - _piston_from
 	var along := offset.dot(_piston_direction)
 	var across := absf(offset.dot(_piston_direction.cross(Vector3.UP)))
-	return along >= 0.0 and along <= tune(&"brute/piston_length") and across <= tune(&"brute/piston_width") * 0.5
+	return along >= 0.0 and along <= tune(&"brute/piston_length") and across <= _zone(&"brute/piston_width") * 0.5
 
 
 ## Seconds of the charge's windup left; 0 out of it (in the run too).
@@ -211,8 +235,8 @@ func held() -> Player:
 ## round it): as long as `brute/grab_range`, GRAB_ZONE_WIDTH wide.
 func grab_outline() -> PackedVector3Array:
 	var from := flat(global_position)
-	var side := _grab_direction.cross(Vector3.UP) * GRAB_ZONE_WIDTH * 0.5
-	var to := from + _grab_direction * tune(&"brute/grab_range")
+	var side := _grab_direction.cross(Vector3.UP) * GRAB_ZONE_WIDTH * body_size * 0.5
+	var to := from + _grab_direction * _zone(&"brute/grab_range")
 	return PackedVector3Array([from - side, from + side, to + side, to - side])
 
 
@@ -220,7 +244,7 @@ func grab_outline() -> PackedVector3Array:
 ## in front of it along `along`.
 func in_grab_reach(point: Vector3, along: Vector3) -> bool:
 	var offset := flat(point) - flat(global_position)
-	if offset.length() > tune(&"brute/grab_range"):
+	if offset.length() > _zone(&"brute/grab_range"):
 		return false
 	if offset.length_squared() < 0.0001:
 		return true
@@ -246,12 +270,33 @@ func _tuning() -> Dictionary[StringName, float]:
 	return TUNING
 
 
+func _grown_scale() -> float:
+	return tune(&"brute/scale") * (tune(&"elite/brute_scale") if is_elite else 1.0)
+
+
+## Its elite's size is in its body_size (elite/brute_scale): the model no more.
+func _elite_model_scale() -> float:
+	return body_size
+
+
+## Task 14 (rules §8ж.4): a measure of the zone of its blows, `key`'s metres
+## grown with its body.
+func _zone(key: StringName) -> float:
+	return tune(key) * body_size
+
+
 func _max_hp() -> float:
 	return tune(&"brute/hp")
 
 
 func _knockback_scale() -> float:
 	return tune(&"brute/knockback_scale")
+
+
+## The strong strike pushes it harder than its own scale (rules §8в.1): the
+## armour is to be broken against a hazard.
+func _strike_knockback_scale() -> float:
+	return Tuning.f(&"strike/brute_knockback_scale", Strike.TUNING[&"strike/brute_knockback_scale"])
 
 
 ## Stunned by a module: the slam being telegraphed never lands; a held hero is let go.
@@ -279,7 +324,7 @@ func _tick(delta: float) -> void:
 			if _may_grab():
 				_enter(State.GRAB_WINDUP)
 				return
-			var slams := tune(&"brute/slam_close") > 0.0 and distance <= tune(&"brute/attack_range")
+			var slams := tune(&"brute/slam_close") > 0.0 and distance <= _zone(&"brute/attack_range")
 			if slams and has_clear_line(target.global_position):
 				_enter(State.TELEGRAPH)
 				return
@@ -332,7 +377,7 @@ func _tick(delta: float) -> void:
 		State.GRAB_HOLD:
 			_state_left -= delta
 			if _held == null or not is_instance_valid(_held) or not _held.is_seized():
-				_held = null
+				_release_hold()
 				_enter(State.RECOVERY)
 			elif _state_left <= TIMER_EPSILON:
 				_throw_down()
@@ -357,7 +402,7 @@ func _enter(next: State) -> void:
 			separation_enabled = false
 			face(direction_to_target())
 			_slam_centre = flat(global_position)
-			_slam_outline = blast_outline(_slam_centre, tune(&"brute/slam_radius"))
+			_slam_outline = blast_outline(_slam_centre, _zone(&"brute/slam_radius"))
 			_state_total = tune(&"brute/telegraph")
 			_state_left = _state_total
 			_draw_circle()
@@ -433,7 +478,18 @@ func _seize() -> bool:
 	if not hero.seize(self, tune(&"brute/grab_hold")):
 		return false
 	_held = hero
+	# Held in its hands, close to its chest: their bodies do not push apart.
+	add_collision_exception_with(hero)
 	return true
+
+
+## Lets go of its hold (their bodies collide again); the hero it held, or null.
+func _release_hold() -> Player:
+	var hero := _held
+	_held = null
+	if hero != null and is_instance_valid(hero):
+		remove_collision_exception_with(hero)
+	return hero
 
 
 ## The hero held before it: lifted through GRAB_LIFT_SHARE of the hold, then
@@ -441,20 +497,32 @@ func _seize() -> bool:
 func _carry() -> void:
 	if _held == null or not is_instance_valid(_held):
 		return
+	# Rules §8г.22 (the lead): in the hands of its grab_slam - across and up
+	# with the middle of its hands, a little beyond them, off its chest.
+	var look := SkinShell.look_of(self) as BruteLook
+	if look != null:
+		var hands := look.grab_hands()
+		if hands.is_finite():
+			var at := hands + _grab_direction * HELD_DEPTH
+			var along := (at - global_position).dot(_grab_direction)
+			if along < body_radius + HELD_CLEAR:
+				at += _grab_direction * (body_radius + HELD_CLEAR - along)
+			_held.carry_to(Vector3(at.x, maxf(at.y - HELD_CHEST, 0.0), at.z))
+			return
 	var total := maxf(_state_total, 0.001)
 	var done := clampf(1.0 - _state_left / total, 0.0, 1.0)
-	var height := GRAB_LIFT * (done / GRAB_LIFT_SHARE if done < GRAB_LIFT_SHARE else (1.0 - done) / (1.0 - GRAB_LIFT_SHARE))
-	var at := flat(global_position) + _grab_direction * (body_radius + GRAB_HOLD_OUT)
+	var height := GRAB_LIFT * body_size * (done / GRAB_LIFT_SHARE if done < GRAB_LIFT_SHARE else (1.0 - done) / (1.0 - GRAB_LIFT_SHARE))
+	var at := flat(global_position) + _grab_direction * (body_radius + GRAB_HOLD_OUT * body_size)
 	_held.carry_to(Vector3(at.x, maxf(height, 0.0), at.z))
 
 
 ## Down on the floor: `brute/grab_damage_frac` of his maximum health.
 func _throw_down() -> void:
-	var hero := _held
-	_held = null
+	var hero := _release_hold()
 	if hero == null or not is_instance_valid(hero):
 		return
-	var at := flat(global_position) + _grab_direction * (body_radius + GRAB_HOLD_OUT)
+	# Where he was held down (by the clip's hands or the code's lift).
+	var at := flat(hero.global_position)
 	hero.release_seized(at)
 	var amount := hero.health.max_hp * tune(&"brute/grab_damage_frac")
 	hero.hurtbox.take_hit(HitInfo.make(amount, HitInfo.KIND_AREA, self, _grab_direction, 0.0, GRAB_TAG))
@@ -464,8 +532,7 @@ func _throw_down() -> void:
 
 ## Lets a held hero go unhurt where he is (stunned, dying, the room gone).
 func _let_go() -> void:
-	var hero := _held
-	_held = null
+	var hero := _release_hold()
 	if hero != null and is_instance_valid(hero) and hero.is_seized():
 		hero.release_seized(flat(hero.global_position))
 
@@ -478,11 +545,11 @@ func _draw_grab() -> void:
 
 func _draw_circle() -> void:
 	var done := 1.0 if _state_total <= 0.0 else 1.0 - _state_left / _state_total
-	telegraph.show_blast(_slam_centre, _slam_outline, tune(&"brute/slam_radius"), done)
+	telegraph.show_blast(_slam_centre, _slam_outline, _zone(&"brute/slam_radius"), done)
 
 
 func _slam() -> void:
-	for found in player_hurtboxes_near(_slam_centre, tune(&"brute/slam_radius")):
+	for found in player_hurtboxes_near(_slam_centre, _zone(&"brute/slam_radius")):
 		found.take_hit(_slam_hit(found.global_position))
 	# On the Bottom the slam hurts the brute's own as well, pushing them outward
 	# into walls (rules §2.15) and down the shaft (§2.14): rules §7.
@@ -498,10 +565,8 @@ func _draw_strip() -> void:
 	var length := tune(&"brute/piston_length")
 	var to := _piston_from + _piston_direction * length
 	var grown := _piston_from + _piston_direction * maxf(length * done, 0.05)
-	telegraph.show_lines(
-		PackedVector3Array([_piston_from, _piston_from]), PackedVector3Array([to, grown]),
-		tune(&"brute/piston_width"), Telegraph.ALPHA_ZONE * 0.6
-	)
+	# Q-18: the strip a full zone, its timer over it with a white front.
+	telegraph.show_path(_piston_from, to, grown, _zone(&"brute/piston_width"))
 
 
 ## The blow of the piston: everybody in the strip and not behind a wall, the
@@ -509,7 +574,7 @@ func _draw_strip() -> void:
 func _piston() -> void:
 	var length := tune(&"brute/piston_length")
 	var middle := _piston_from + _piston_direction * length * 0.5
-	var reach := Vector2(length * 0.5, tune(&"brute/piston_width") * 0.5).length()
+	var reach := Vector2(length * 0.5, _zone(&"brute/piston_width") * 0.5).length()
 	for found in player_hurtboxes_near(middle, reach):
 		if in_piston_strip(found.global_position) and has_clear_line(found.global_position):
 			found.take_hit(_piston_hit())
@@ -524,7 +589,16 @@ func _may_charge(distance: float) -> bool:
 	if tune(&"brute/charge_length") <= 0.0 or tune(&"brute/charge_speed") <= 0.0:
 		return false
 	return distance > tune(&"brute/charge_min_range") and _charge_cooldown_left <= 0.0 \
-			and has_clear_line(target.global_position)
+			and charge_line_clear(target.global_position)
+
+
+## A clear line for a charge: what breaks is no wall to it (rules §2а.4).
+func charge_line_clear(point: Vector3) -> bool:
+	var query := PhysicsRayQueryParameters3D.create(
+		Vector3(global_position.x, EYE_HEIGHT, global_position.z), Vector3(point.x, EYE_HEIGHT, point.z), Layers.WORLD
+	)
+	query.exclude = Breakables.bodies(self)
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
 func _charge_half_width() -> float:
@@ -541,6 +615,9 @@ func _free_run(from: Vector3, direction: Vector3, limit: float) -> float:
 	query.transform = Transform3D(Basis.IDENTITY, Vector3(from.x, body_radius + CHARGE_FLOOR_GAP, from.z))
 	query.motion = direction * limit
 	query.collision_mask = Layers.WORLD | Layers.RAIL
+	# Task 5 (rules §2а.4): it breaks through the covers and the small things:
+	# only what bears ends its run.
+	query.exclude = Breakables.bodies(self)
 	var share := get_world_3d().direct_space_state.cast_motion(query)
 	if share.is_empty():
 		return limit
@@ -551,16 +628,39 @@ func _free_run(from: Vector3, direction: Vector3, limit: float) -> float:
 ## During the run: what is left of the path ahead.
 func _draw_charge() -> void:
 	var to := _charge_from + _charge_direction * maxf(_charge_reach, 0.05)
+	# Rules §2а.8: a hazard on the path is lit with it (a ring round it).
+	var rings: Array = []
+	for hazard in hazards_on_path():
+		rings.append([flat(hazard.global_position), HAZARD_RING])
 	if state == State.CHARGE:
 		var here := flat(global_position)
-		telegraph.show_lines(PackedVector3Array([here]), PackedVector3Array([to]), _charge_half_width() * 2.0, Telegraph.ALPHA_ZONE * 0.6)
+		telegraph.show_path(here, to, here, _charge_half_width() * 2.0, rings)
 		return
 	var done := 1.0 if _state_total <= 0.0 else clampf(1.0 - _state_left / _state_total, 0.0, 1.0)
 	var grown := _charge_from + _charge_direction * maxf(_charge_reach * done, 0.05)
-	telegraph.show_lines(
-		PackedVector3Array([_charge_from, _charge_from]), PackedVector3Array([to, grown]),
-		_charge_half_width() * 2.0, Telegraph.ALPHA_ZONE * 0.6
-	)
+	# Q-18: the path a full zone, its timer over it with a white front.
+	telegraph.show_path(_charge_from, to, grown, _charge_half_width() * 2.0, rings)
+
+
+## The hazards (EnvTarget) the charge's path runs over or by (rules §2а.8): it
+## sets them off on its way; they are lit with its telegraph.
+func hazards_on_path() -> Array[EnvTarget]:
+	var out: Array[EnvTarget] = []
+	if not is_inside_tree():
+		return out
+	var from := flat(_charge_from)
+	var length := maxf(_charge_reach, 0.0)
+	var reach := _charge_half_width() + HAZARD_MARGIN
+	for target in EnvTargets.targets(get_tree().root):
+		if target.kind == EnvTarget.KIND_HATCH or target.kind == EnvTarget.KIND_EDGE:
+			continue
+		var offset := flat(target.global_position) - from
+		var ahead := offset.dot(_charge_direction)
+		if ahead < -reach or ahead > length + reach:
+			continue
+		if absf(offset.dot(_charge_direction.cross(Vector3.UP))) <= reach:
+			out.append(target)
+	return out
 
 
 ## One tick of the run: a wall met on the last step ends it stunned; whoever is
@@ -570,6 +670,9 @@ func _run(delta: float) -> void:
 	var moved := here.distance_to(_charge_last_at)
 	_charge_last_at = here
 	_charge_travelled += moved
+	# Task 5 (rules §2а.4): the covers and the small things in its way break, the
+	# hazards go off; the run goes on, unstunned.
+	Breakables.charge_through(self, here, body_radius + CHARGE_REACH)
 	var wall := _wall_met()
 	if wall.is_finite():
 		_crash(wall)
@@ -597,6 +700,11 @@ func _wall_met() -> Vector3:
 		if normal.length_squared() < 0.25:
 			continue
 		if normal.normalized().dot(_charge_direction) <= -0.5:
+			# A thing that breaks is broken through, not run into (rules §2а.4).
+			var thing := Breakables.of_body(self, body)
+			if thing != null:
+				thing.break_now(Breakable.CAUSE_CHARGE)
+				continue
 			return collision.get_position()
 	return Vector3.INF
 

@@ -1,0 +1,16 @@
+{
+  "id": "01a246e6-1085-7739-a703-967eb9e82ac4",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character design unchanged: the same grey hooded jacket with the hood up, round goggles with glowing teal lenses, black cloth mask over the lower face, black shirt, the revolver-drum augmentation on his forearm. Make a portrait of him: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Calm, watchful, neutral expression, relaxed shoulders. Lighting: dim cold light and a thin glowing teal rim light outlining his silhouette. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark grey-blue background. No red color anywhere. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796485814230,
+  "started_at": 1796485814261,
+  "finished_at": 1796485828784,
+  "expires_at": 1796745028784,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a246e6-1085-7739-a703-967eb9e82ac4_0.png?Expires=1796745028&Signature=fiFJ1AL~a9j7ZFj48erVaoN2JMlJKYKkNiiqlfnVSVAPjFCSSsi7o9D5vhfwVrYHJaz4kG4AlyMDXf~JVYWS0-i3MGj67We0CEzT7HpMBKn3KVGTNWl5myaE5Vx4Ie~d4jFm~LZu4HOYDVhbG0Pm6pcK~Sa3tLXQ0PKWi-sO8PvxcWHiNlgh6ZFQZdeFrnbmHTareGxvsOuaZA6~bcQOEncjVoA2UqkNWgvSRmF7sqcSWQSzRvcD1BOGPi7~Cy8XgKRJmKeKE~xZgtV7~SW5W9jFT8NUqO-ybZ-vZiFKQPjwar3itQpbG03uzseSE7e-xGXjo-ol1V9qeDGGq~qm3w__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

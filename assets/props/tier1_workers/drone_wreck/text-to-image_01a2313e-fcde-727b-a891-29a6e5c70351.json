@@ -1,0 +1,16 @@
+{
+  "id": "01a2313e-fcde-727b-a891-29a6e5c70351",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A crashed small delivery drone with four bent rotors, a cracked grey shell, a cheap cargo box hanging off it, sparking wires, from a run-down communal flat of a Soviet megablock in the year 2146: Soviet design roots, rebuilt with cheap cyberpunk tech - exposed cables, cheap circuit boards, hacked parts, duct tape. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no readable text or letters. Muted desaturated grey, gunmetal and off-white colors; any screen or lamp glows cold pale white-blue only; nothing red, nothing teal, nothing violet, no gold. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796122541512,
+  "started_at": 1796122541523,
+  "finished_at": 1796122572486,
+  "expires_at": 1796381772486,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2313e-fcde-727b-a891-29a6e5c70351_0.png?Expires=1796381772&Signature=Qkf6zFSiuzuT5caq~YxzheB~5Elf~m9SLikRrTDWs2PAyk2m0LEDJ935Q~zdEpwGItn4OEUcQGUrcsBGlDwf~OxTsB12mw7j3Iie03YtrCG7McJDARvVB4e49om-GInf~oX4Q7QDPd4z-SXVW3M-YFklQBn7fmA5BaAEGJNC2T7efe~YKvxEZllilz-sR4x5Y8mVGiDb71T25XApq076dDrLICEEp7VVZlm9nJyEwfqbkbzIyN0RamzumopU-KhnFXnbKvIaI0C~MpB9aXyyM005MfUbZvOcmgb82w8zHK5XUScMXgezGDtgoHwQj~U8JBm0f~d0fxvgYxMzB8~A2Q__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

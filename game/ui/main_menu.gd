@@ -1,0 +1,228 @@
+## The main menu (rules §8н.2, task 19): Продолжить · Новая игра · Настройки ·
+## Выход over a dark screen, «ВЫСОТКА» on top; the Housekeeper's LED board under
+## the name is Boot's (a 3D board behind this layer).
+##
+## «Продолжить» only with a save (MetaStore.has_progress()); «Новая игра» with a
+## save asks first («Начать заново? …») and wipes it (MetaStore.new_game()), the
+## settings kept; both lead into the game (play_requested: Boot loads main.tscn,
+## the run starts in the basement). Mouse, keyboard (↑/↓, W/S, Enter) and
+## gamepad (the stick, A; B takes the question back).
+class_name MainMenu
+extends CanvasLayer
+
+## Into the game (the save as it is now: kept, or wiped by «Новая игра»).
+signal play_requested
+signal settings_requested
+signal quit_requested
+
+const GROUP := &"main_menu"
+const TITLE_SIZE := 120
+## The name's top and the buttons' column (base 1600 x 900): the board sits
+## between them (Boot's camera puts it there).
+const TITLE_TOP := 96.0
+const BUTTONS_TOP := 470.0
+const BUTTON_SIZE := Vector2(420.0, 56.0)
+
+var _root: Control
+var _list: VBoxContainer
+var _question: VBoxContainer
+var _keys: Label
+var _gamepad: bool = false
+
+
+func _ready() -> void:
+	if name.is_empty() or name.begins_with("@"):
+		name = "MainMenu"
+	add_to_group(GROUP)
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_build_ui()
+	show_menu()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _root != null:
+		_retext()
+
+
+func _input(event: InputEvent) -> void:
+	if not is_shown():
+		return
+	var device := GameHud.device_of(event)
+	if device != GameHud.DEVICE_NONE and (device == GameHud.DEVICE_GAMEPAD) != _gamepad:
+		_gamepad = device == GameHud.DEVICE_GAMEPAD
+		_keys.text = tr(&"MENU_KEYS_PAD" if _gamepad else &"MENU_KEYS")
+	if is_confirming() and (event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"pause")):
+		get_viewport().set_input_as_handled()
+		cancel_new_game()
+		return
+	var key := event as InputEventKey
+	if key != null and key.pressed and (key.physical_keycode == KEY_W or key.physical_keycode == KEY_S):
+		get_viewport().set_input_as_handled()
+		var focused := get_viewport().gui_get_focus_owner()
+		if focused != null:
+			var next := focused.find_valid_focus_neighbor(SIDE_TOP if key.physical_keycode == KEY_W else SIDE_BOTTOM)
+			if next != null:
+				next.grab_focus()
+
+
+## Shows the menu as the save is now («Продолжить» or not), focus on the first.
+func show_menu() -> void:
+	visible = true
+	_root.visible = true
+	_show_question(false)
+	(_list.get_node(^"Continue") as Button).visible = can_continue()
+	var first := buttons()
+	if not first.is_empty():
+		first[0].grab_focus()
+
+
+func hide_menu() -> void:
+	_root.visible = false
+
+
+func is_shown() -> bool:
+	return _root != null and _root.visible
+
+
+## There is a save to go on with (§8н.2).
+func can_continue() -> bool:
+	return MetaStore.has_progress()
+
+
+## The buttons shown, in order (of "Continue", "NewGame", "Settings", "Quit").
+func buttons() -> Array[Button]:
+	var out: Array[Button] = []
+	for button: Button in _list.get_children():
+		if button.visible:
+			out.append(button)
+	return out
+
+
+func press_continue() -> void:
+	if is_shown() and can_continue():
+		play_requested.emit()
+
+
+## «Новая игра»: with a save the question first, without one straight in.
+func press_new_game() -> void:
+	if not is_shown():
+		return
+	if can_continue():
+		_show_question(true)
+		return
+	MetaStore.new_game()
+	play_requested.emit()
+
+
+func is_confirming() -> bool:
+	return is_shown() and _question.visible
+
+
+## The answer is yes: the save wiped (the settings kept), into the game.
+func confirm_new_game() -> void:
+	if not is_confirming():
+		return
+	MetaStore.new_game()
+	_show_question(false)
+	play_requested.emit()
+
+
+func cancel_new_game() -> void:
+	if not is_confirming():
+		return
+	_show_question(false)
+	(_list.get_node(^"NewGame") as Button).grab_focus()
+
+
+func press_settings() -> void:
+	if is_shown():
+		settings_requested.emit()
+
+
+func press_quit() -> void:
+	if is_shown():
+		quit_requested.emit()
+
+
+func _show_question(shown: bool) -> void:
+	_question.visible = shown
+	_list.visible = not shown
+	if shown:
+		(_question.get_node(^"Answers/No") as Button).grab_focus()
+
+
+func _retext() -> void:
+	(_root.get_node(^"Title") as Label).text = tr(&"MENU_TITLE")
+	for pair: Array in [["Continue", &"MENU_CONTINUE"], ["NewGame", &"MENU_NEW_GAME"], ["Settings", &"MENU_SETTINGS"], ["Quit", &"MENU_QUIT"]]:
+		(_list.get_node(NodePath(pair[0])) as Button).text = tr(pair[1])
+	(_question.get_node(^"Ask") as Label).text = tr(&"MENU_NEW_GAME_ASK")
+	(_question.get_node(^"Answers/Yes") as Button).text = tr(&"MENU_NEW_GAME_YES")
+	(_question.get_node(^"Answers/No") as Button).text = tr(&"MENU_NEW_GAME_NO")
+	_keys.text = tr(&"MENU_KEYS_PAD" if _gamepad else &"MENU_KEYS")
+
+
+func _build_ui() -> void:
+	_root = Control.new()
+	_root.name = "Root"
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
+	var title := UiStyle.label("", TITLE_SIZE, UiStyle.COLOR_TEXT)
+	title.name = "Title"
+	title.add_theme_constant_override(&"outline_size", 0)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	title.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	title.offset_top = TITLE_TOP
+	_root.add_child(title)
+	_list = VBoxContainer.new()
+	_list.name = "Buttons"
+	_list.add_theme_constant_override(&"separation", 10)
+	_list.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_list.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_list.offset_top = BUTTONS_TOP
+	_list.offset_left = -BUTTON_SIZE.x * 0.5
+	_list.offset_right = BUTTON_SIZE.x * 0.5
+	_root.add_child(_list)
+	for pair: Array in [["Continue", press_continue], ["NewGame", press_new_game], ["Settings", press_settings], ["Quit", press_quit]]:
+		_list.add_child(_button(pair[0], pair[1]))
+	_question = VBoxContainer.new()
+	_question.name = "Question"
+	_question.add_theme_constant_override(&"separation", 24)
+	_question.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_question.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_question.offset_top = BUTTONS_TOP
+	_question.visible = false
+	_root.add_child(_question)
+	var ask := UiStyle.label("", UiStyle.FONT_HEADING, UiStyle.COLOR_TEXT)
+	ask.name = "Ask"
+	ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_question.add_child(ask)
+	var answers := HBoxContainer.new()
+	answers.name = "Answers"
+	answers.alignment = BoxContainer.ALIGNMENT_CENTER
+	answers.add_theme_constant_override(&"separation", 28)
+	_question.add_child(answers)
+	var yes := _button("Yes", confirm_new_game)
+	var no := _button("No", cancel_new_game)
+	answers.add_child(yes)
+	answers.add_child(no)
+	_keys = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	_keys.name = "Keys"
+	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_keys.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_keys.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_keys.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_keys.offset_bottom = -24.0
+	_root.add_child(_keys)
+	_retext()
+
+
+func _button(node_name: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.name = node_name
+	button.custom_minimum_size = BUTTON_SIZE
+	SettingsScreen.style_button(button, UiStyle.FONT_HEADING)
+	button.pressed.connect(action)
+	button.mouse_entered.connect(button.grab_focus)
+	return button

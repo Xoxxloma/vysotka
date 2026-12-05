@@ -106,7 +106,11 @@ func test_the_strike_out_of_a_dash_gives_no_pause() -> bool:
 			await tap(&"punch")
 			break
 	Input.action_release(&"dash")
-	await game_seconds(0.25)
+	# Till it lands (the dash 0.16 s, 0.2 s by rules 8g.13, then the lunge): a fixed
+	# 0.25 s from the press was too short for the longer dash.
+	var until := clock.now + 1.0
+	while clock.now < until and hits_on(bag).is_empty():
+		await physics_frames(1)
 	check(not hits_on(bag).is_empty() and is_equal_approx(hits_on(bag)[0]["amount"], 15.0), "control: the strike out of the dash landed")
 	bag.global_position = player.global_position + Vector3(1.3, 0.0, 0.0)
 	aim(Vector3.RIGHT)
@@ -243,7 +247,10 @@ func test_a_hard_creep_is_not_cut_by_the_strike_out_of_a_dash() -> bool:
 			break
 	release(move_action(-toward))
 	Input.action_release(&"dash")
-	await game_seconds(0.25)
+	# Till it lands (the dash 0.2 s by rules 8g.13, then the lunge), not a fixed 0.25 s.
+	until = clock.now + 1.0
+	while clock.now < until and hits_on(creep, from).is_empty():
+		await physics_frames(1)
 	var struck := hits_on(creep, from)
 	check(not struck.is_empty(), "control: the strike out of the dash reached the creep")
 	check(not creep.is_stunned(), "§2.4 a hard creep is not cut by the strike out of a dash")

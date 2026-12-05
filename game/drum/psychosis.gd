@@ -16,9 +16,13 @@ const DEFAULTS: Dictionary[StringName, float] = {
 	&"psychosis/black_recharge_high": 8.0,
 	&"psychosis/glitch_mid": 40.0,
 	&"psychosis/glitch_high": 70.0,
-	&"psychosis/bonus_max": 0.5,
+	## Rules §8д.21 (task 13, the author's decision): no bonus of psychosis by default.
+	&"psychosis/bonus_max": 0.0,
 	&"psychosis/start_accumulated": 0.0,
 	&"rest/psychosis_relief": 25.0,
+	## Task 8 (rules §8б.16, game-developer's upgrades «Препарат Н-7» x0.75 and
+	## «Без тормозов» x1.25): what add() and add_glitch() put on the accumulated.
+	&"psychosis/gain_scale": 1.0,
 }
 
 ## The part of psychosis that glitches and mad modules add and a rest room takes
@@ -65,10 +69,13 @@ func total(module_ids: Array[StringName]) -> float:
 	return minf(base(module_ids) + accumulated, MAX)
 
 
-## Adds accumulated psychosis up to the cap. Returns how much was really added.
-func add(amount: float, module_ids: Array[StringName]) -> float:
+## Adds accumulated psychosis up to the cap, `amount` times
+## `psychosis/gain_scale` (`scaled` false: `amount` as it is). Returns how much
+## was really added.
+func add(amount: float, module_ids: Array[StringName], scaled: bool = true) -> float:
+	var gain := maxf(_t(&"psychosis/gain_scale"), 0.0) if scaled else 1.0
 	var before := minf(accumulated, accumulated_cap(module_ids))
-	accumulated = clampf(before + maxf(amount, 0.0), 0.0, accumulated_cap(module_ids))
+	accumulated = clampf(before + maxf(amount, 0.0) * gain, 0.0, accumulated_cap(module_ids))
 	return accumulated - before
 
 

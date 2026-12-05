@@ -1,0 +1,16 @@
+{
+  "id": "01a23d7e-f692-7542-b819-bbab62ae4ecd",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character: the bloated wild psycho kamikaze of the slums of a Soviet megablock in the year 2146, gas mask, grey skin, dark trousers and boots, a dead man's switch detonator in his hand on a red wire. Keep the gas cylinders strapped on his back and the battery box with a lightning bolt on his chest, as in the original. A standalone full body character concept of this one figure, seen from above at a high three-quarter angle, plain dark background, nothing else in the frame. Dark graphic noir game art, cold near-monochrome grey-blue palette, heavy black shadows, bold flat shapes, ink outlines, red only on his glowing eyes, wires and augmentation lights, thin glowing red rim light around the silhouette.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796328062258,
+  "started_at": 1796328062274,
+  "finished_at": 1796328087200,
+  "expires_at": 1796587287200,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23d7e-f692-7542-b819-bbab62ae4ecd_0.png?Expires=1796587287&Signature=mfAlkfWDUKIIfyud1q0tE1skGFOeAMJZATsjjvyLGd2opwaUts9Qng4h7BUNPfi0l2tKhNQOf8Y81pXeiCM2QF4rV0EqSFKRFiPCzJHWcRMRi96oG-uKRY1jza3FynOCbugTmoMsV~nOB00~AAzgVYKkAwiyQjMYTMBjZxPDceZ9ZrPqRbOWqD6o6A1B-nsvH24K3EmnQdD0RB1cwA1smpfztwAd3A14puGQqCe5dafGWiObT51pd-MTrSWJ7oeN9LvC5KE9wMNK8JmkMFDJ3hPPKPNYC6AvDnHi5dNm0e3nZ0h8YpbH9wLupMalCqT-D5JlBVaziqz5m8OwswocJg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,32 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="BasementPile" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.4, 0.4)
+size_class = &"small"
+at_wall = true
+
+[node name="SackA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.02)
+rotation_degrees = Vector3(0.0, 35.0, 0.0)
+prop = "sack"
+size = Vector3(0.38, 0.5, 0.28)
+
+[node name="SackB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.02, 0.5, 0.0)
+rotation_degrees = Vector3(0.0, -50.0, 0.0)
+prop = "sack"
+size = Vector3(0.3, 0.32, 0.22)
+
+[node name="Cans" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.08, 0.0, -0.12)
+rotation_degrees = Vector3(0.0, 15.0, 0.0)
+prop = "cans"
+size = Vector3(0.2, 0.1, 0.15)
+break_class = &"small"

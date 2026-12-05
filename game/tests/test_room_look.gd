@@ -106,9 +106,14 @@ func test_the_dressed_room() -> bool:
 	var wall := geometry.get_node(^"WallNorth").find_children("*", "MeshInstance3D", false, false)[0] as MeshInstance3D
 	var paint := wall.material_override as StandardMaterial3D
 	check(paint != null and paint.albedo_texture != null, "the walls are painted with the picture")
-	var lights := look.find_children("*", "OmniLight3D", false, false)
+	# Q-34: each tube's light on the room and its twin on the figures alone.
+	var all_lights := look.find_children("*", "OmniLight3D", false, false)
+	var lights := all_lights.filter(func(light: Node) -> bool: return (light as Light3D).light_cull_mask != RoomLook.FIGURES_ONLY)
+	var twins := all_lights.filter(func(light: Node) -> bool: return (light as Light3D).light_cull_mask == RoomLook.FIGURES_ONLY)
 	var tubes := look.find_children("NeonTube*", "MeshInstance3D", false, false)
 	check(tubes.size() >= 2 and tubes.size() == lights.size(), "a light to every neon tube, two at least: %d, %d" % [tubes.size(), lights.size()])
+	check_eq(twins.size(), lights.size(), "Q-34 a twin on the figures to every tube's light")
+	check(lights.all(func(light: Node) -> bool: return (light as Light3D).light_cull_mask & RoomLook.FIGURES_ONLY == 0), "Q-34 the tubes' own light on the room, not the figures")
 	var shadowed := 0
 	for node in lights:
 		if (node as Light3D).shadow_enabled:
@@ -123,7 +128,25 @@ func test_the_dressed_room() -> bool:
 	check(RoomLook.add_lighting(stage), "with the art the light is the flat's")
 	var world := stage.get_node(^"WorldEnvironment") as WorldEnvironment
 	check_eq(world.environment.ambient_light_color, RoomLook.COLOR_AMBIENT, "cold and dark")
-	check_eq(stage.find_children("*", "DirectionalLight3D", false, false).size(), 1, "one moonlight")
+	var directional := stage.find_children("*", "DirectionalLight3D", false, false)
+	check_eq(directional.filter(func(node: Node) -> bool: return node.is_in_group(RoomLook.MOON_GROUP)).size(), 1, "one moonlight")
+	# Q-34: the moon on the room, the figures' own moon a share of it; the floor's
+	# fill from above on no figure, its energy the F1 knob's, live.
+	var moon := stage.get_node_or_null(^"KeyLight") as DirectionalLight3D
+	check(moon != null and moon.light_cull_mask & RoomLook.FIGURES_ONLY == 0, "Q-34 the moon lights the room, not the figures")
+	var figure_moon := stage.get_node_or_null(^"FigureMoon") as DirectionalLight3D
+	check(figure_moon != null and figure_moon.light_cull_mask == RoomLook.FIGURES_ONLY, "Q-34 the figures' moon lights them alone")
+	if moon != null and figure_moon != null:
+		check(is_equal_approx(figure_moon.light_energy, moon.light_energy * Tuning.f(RoomLook.FIGURE_MOON_KEY, RoomLook.FIGURE_MOON)), "Q-34 the figures' moon light/figure_moon of the moon")
+	var fill := stage.get_node_or_null(^"FloorFill") as TunedLight
+	check(fill != null and fill.light_cull_mask & RoomLook.FIGURES_ONLY == 0, "Q-34 the floor's fill lights no figure")
+	if fill != null:
+		var was := Tuning.base(RoomLook.FLOOR_FILL_KEY, RoomLook.FLOOR_FILL_ENERGY)
+		Tuning.set_value(RoomLook.FLOOR_FILL_KEY, 0.25)
+		check(is_equal_approx(fill.light_energy, 0.25), "the floor's fill follows light/floor_fill live: %.2f" % fill.light_energy)
+		Tuning.set_value(RoomLook.FLOOR_FILL_KEY, was)
+		fill.set_share(0.0)
+		check(not fill.visible, "none of it where the room has none (the ventilation)")
 	return true
 
 
@@ -176,11 +199,36 @@ func test_the_obstacles_are_junk_on_a_plinth() -> bool:
 			check(holder != null, "%s: dressed" % label)
 			if holder == null:
 				continue
-			if layout.obstacle_kind(index) == RoomTemplates.PILLAR or layout.obstacle_kind(index) == CorridorTemplate.WALL:
-				# Task 3: a column of the walls' concrete, up to the ceiling (the corridor's walls too).
+			if layout.obstacle_kind(index) == CorridorTemplate.WALL and minf(rect.size.x, rect.size.y) >= ObstacleLook.ROOF_FROM:
+				# Task 5, the author: a block of the flats is the flats in a cut.
+				for node in body.find_children("*", "MeshInstance3D", false, false):
+					check(not (node as MeshInstance3D).visible, "%s: the block's box is hidden" % label)
+				check(holder.get_node_or_null(^"FlatWalls") != null and holder.get_node_or_null(^"FlatCuts") != null, "%s: the flats' walls and their cut" % label)
+				check(not holder.find_children("FlatFloor*", "", false, false).is_empty(), "%s: the flats' floors" % label)
+				continue
+			if layout.obstacle_kind(index) in [PlaceRooms.DUCT_WALL, PlaceRooms.DUCT]:
+				# Task 10, the vents' net: the steel between the ducts in a cut, low;
+				# task 13 (§8д.8): the chambers' concrete ducts as well, at vent/mass_height.
+				for node in body.find_children("*", "MeshInstance3D", false, false):
+					check(not (node as MeshInstance3D).visible, "%s: the box is hidden" % label)
+				var sides := holder.get_node_or_null(^"DuctWall") as MeshInstance3D
+				check(sides != null and sides.material_override == RoomLook.wall_material_of(layout), "%s: the duct's riveted sheet" % label)
+				if sides != null:
+					var drawn := sides.global_transform * sides.get_aabb()
+					check_near(drawn.end.y, ObstacleLook.mass_height(), "%s: cut %.1f m high" % [label, ObstacleLook.mass_height()], 0.01)
+					check(rect.grow(0.01).encloses(Rect2(drawn.position.x, drawn.position.z, drawn.size.x, drawn.size.z)), "%s: as wide as its body" % label)
+				# The author after task 12: the dark of the cut read as holes - a slab of the concrete on it.
+				var cut := holder.get_node_or_null(^"Cut") as MeshInstance3D
+				check(cut != null and (cut.mesh as PlaneMesh).material == DuctSurfaces.concrete(), "%s: the concrete on the cut, not a hole's dark" % label)
+				if cut != null:
+					check_near((cut.mesh as PlaneMesh).size.x * (cut.mesh as PlaneMesh).size.y, rect.get_area(), "%s: all over its top" % label, 0.01)
+				continue
+			if layout.obstacle_kind(index) in [RoomTemplates.PILLAR, CorridorTemplate.WALL]:
+				# Task 3: a column of the walls' concrete, up to the ceiling (the corridor's walls too;
+				# task 10: the vents' net's of its steel).
 				for node in body.find_children("*", "MeshInstance3D", false, false):
 					var box := node as MeshInstance3D
-					check(box.visible and box.material_override == RoomLook.wall_material(), "%s: a column of the walls' concrete" % label)
+					check(box.visible and box.material_override == RoomLook.wall_material_of(layout), "%s: a column of the walls' concrete" % label)
 				var column := holder.get_node_or_null(^"Column") as MeshInstance3D
 				check(column != null, "%s: up to the ceiling" % label)
 				if column != null:
@@ -191,8 +239,13 @@ func test_the_obstacles_are_junk_on_a_plinth() -> bool:
 			for node in body.find_children("*", "MeshInstance3D", false, false):
 				check(not (node as MeshInstance3D).visible, "%s: the grey box is hidden" % label)
 			var kind := String(layout.obstacle_kind(index))
-			if kind.begins_with(ObstacleLook.THINGS_PREFIX) or kind == String(PlaceRooms.SCAFFOLD):
-				# Task 4: a thing of the place (or the scaffolding) stands on the floor, no plinth.
+			if kind.begins_with(ObstacleLook.KIT_PREFIX):
+				# Task 5: a kit of things, no plinth.
+				check(holder.get_node_or_null(^"Plinth") == null, "%s: no plinth under a kit" % label)
+				check(holder.find_children("*", "Kit", true, false).size() + holder.get_children().filter(func(n: Node) -> bool: return n is Kit).size() >= 1, "%s: the kit is there" % label)
+				continue
+			if kind.begins_with(ObstacleLook.THINGS_PREFIX) or kind == String(PlaceRooms.SCAFFOLD) or kind == String(PlaceRooms.MAINS):
+				# Task 4: a thing of the place (or the scaffolding; task 6: the mains) stands on the floor, no plinth.
 				check(holder.get_node_or_null(^"Plinth") == null, "%s: no plinth under a thing of the place" % label)
 				check(holder.find_children("*", "MeshInstance3D", true, false).size() >= 1, "%s: the thing is there" % label)
 				continue
@@ -298,7 +351,11 @@ func test_the_shaft_is_a_well_through_the_floor() -> bool:
 		# Task 4 (rule 5): no white and black edge; a steel one, a fence, a cable, a light.
 		check(not (geometry.get_node(^"Shaft/Rail") as Node3D).visible, "%s: the striped edge is gone" % id)
 		var steel := geometry.get_node(NodePath(RoomLook.LOOK_NAME)).get_node_or_null(NodePath(ShaftLook.EDGE_NAME))
-		check(steel != null and steel.get_node_or_null(^"Cable") != null and steel.get_node_or_null(^"Glow") != null, "%s: the steel edge, the cable, the light from below" % id)
+		if layout.railings:
+			check(steel != null and steel.get_node_or_null(^"Cable") != null and steel.get_node_or_null(^"Glow") != null, "%s: the steel edge, the cable, the light from below" % id)
+		else:
+			# Rules §8г.20: the ventilation's shaft torn in the sheet steel, dark inside.
+			check(steel != null and steel.get_node_or_null(^"Cable") != null and steel.get_node_or_null(^"Glow") == null, "%s: the torn edge, the cable, no light" % id)
 		var floor_body := geometry.get_node(^"Floor")
 		check(not (floor_body.find_children("*", "MeshInstance3D", false, false)[0] as MeshInstance3D).visible, "%s: the floor's box is hidden" % id)
 		var around := floor_body.get_node_or_null(NodePath(ShaftLook.FLOOR_NAME))
@@ -320,6 +377,55 @@ func test_the_shaft_is_a_well_through_the_floor() -> bool:
 			var depth := well.get_aabb()
 			check_near(depth.position.y, -ShaftLook.PIT_DEPTH, "%s: %.0f m down" % [id, ShaftLook.PIT_DEPTH], 0.01)
 			check(Rect2(depth.position.x, depth.position.z, depth.size.x, depth.size.z).is_equal_approx(hole), "%s: as wide as the shaft" % id)
+		arena.queue_free()
+		await physics_frames(1)
+	return true
+
+
+## Task 13 (the lead on the sheet of the assemblies): from the camera at 55°
+## a lamp's shade 2.6 m up lay on the thing under it - dark a hole in the floor
+## (in the ducts a real danger), light a plate on the thing. Every lamp of every
+## place draws no body, only its light.
+func test_a_lamp_is_its_light_alone() -> bool:
+	if not RoomLook.available():
+		check(not RoomLook.available(), "no art in this clone: no lamps to look at")
+		return true
+	var lamps := 0
+	for id: StringName in PlaceRooms.IDS + [PlaceRooms.BOSS] as Array[StringName]:
+		var arena := _arena(id, false, true)
+		await physics_frames(1)
+		for node in arena.find_children("Lamp*", "Node3D", true, false):
+			if node.get_node_or_null(^"LampLight") == null:
+				continue
+			lamps += 1
+			check(node.find_children("*", "MeshInstance3D", true, false).is_empty(), "%s %s: no body over the thing under it" % [id, node.name])
+			check(node.get_node(^"LampLight") is SpotLight3D, "%s %s: its light" % [id, node.name])
+		arena.queue_free()
+		await physics_frames(1)
+	check(lamps >= PlaceRooms.IDS.size(), "the places' lamps were looked at: %d" % lamps)
+	return true
+
+
+## R-69: the north wall's tube a neon assembly took the place of
+## (layout.taken_tube, an index of RoomLook.tube_places()) comes down with its
+## light; the other tubes stay. -1 takes nothing.
+func test_a_taken_tube_comes_down() -> bool:
+	if not RoomLook.available():
+		check(not RoomLook.available(), "no art in this clone: no tubes to look at")
+		return true
+	var layout := RoomTemplates.make(&"corridor_t", false)
+	var far := RoomLook.tube_places(layout).filter(func(tube: Dictionary) -> bool: return tube["far"]).size()
+	check(far >= 2, "control: corridor_t's north tubes: %d" % far)
+	for taken: int in [-1, 1]:
+		layout.taken_tube = taken
+		var arena := Arena.new()
+		arena.layout = layout
+		add_node(arena)
+		await physics_frames(1)
+		var look := arena.get_node(^"Geometry").get_node_or_null(NodePath(RoomLook.LOOK_NAME))
+		for index in far:
+			var there := look.get_node_or_null(NodePath("NeonTube%d" % index)) != null and look.get_node_or_null(NodePath("NeonLight%d" % index)) != null
+			check(there == (index != taken), "R-69 taken %d: the tube %d %s" % [taken, index, "there" if index != taken else "down"])
 		arena.queue_free()
 		await physics_frames(1)
 	return true

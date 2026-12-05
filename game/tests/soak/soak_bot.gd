@@ -126,6 +126,17 @@ const BARREL_MARGIN := 0.5
 ## that line (seed 36, the middle block of `block`).
 const DOOR_APPROACH := 0.9
 const DOOR_LANE := 0.7
+## Rules §8к.5 (task 16): the shelter's door is shut and takes E - the bot
+## walks to within this of its point (BasementTalk.REACH is 1.6) and presses E.
+const EXIT_NEAR := 0.8
+## A cleared room (the lead, step 7's flake on 038f3ae: 180 s against a pit's edge
+## at (-8.7, 2.7) of gallery_v2_mirrored): no STUCK_GAIN nearer the goal for
+## STUCK_SEC - a pickup is left as out of reach, for a door the bot walks
+## DETOUR_SEC to a free point DETOUR_RADIUS off and tries again.
+const STUCK_SEC := 2.0
+const STUCK_GAIN := 0.3
+const DETOUR_SEC := 1.2
+const DETOUR_RADIUS := 3.0
 const KILL_KINDS: Array[StringName] = [HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM]
 
 var _tree: SceneTree
@@ -149,6 +160,20 @@ var _kills: Dictionary[StringName, int] = {}
 var _shaft_kills: int = 0
 var _grabs_total: int = 0
 var _throws_total: int = 0
+## Rules §8в.1: the strong strikes landed, of the run and of all runs.
+var _strikes: int = 0
+var _strikes_total: int = 0
+## Out of being stuck in a cleared room (_stuck_on, _detour): the goal watched,
+## its best distance, how long no nearer; the pickups left; the detour now.
+var _stuck_goal: int = 0
+var _stuck_best: float = INF
+var _stuck_for: float = 0.0
+var _out_of_reach: Dictionary[int, bool] = {}
+var _detour_left: float = 0.0
+var _detour_to: Vector3 = Vector3.ZERO
+var _detours: int = 0
+## What the bot did about it, for the run's line.
+var _stuck_notes: PackedStringArray = []
 var _shaft_kills_total: int = 0
 ## Kills by the surroundings (a switchboard, a pipe, a chute hatch) in the run, and in all.
 var _env_kills: int = 0
@@ -157,6 +182,10 @@ var _env_kills_total: int = 0
 var _falls: int = 0
 var _shots_total: int = 0
 var _pickups_total: int = 0
+## Rules §8б.13: the upgrades the bot took (the first card each time).
+var _upgrades_taken: int = 0
+## Rules §8б.7: the containers of augmentations it opened.
+var _augments_taken: int = 0
 ## Instance id of a brute -> game seconds it has been telegraphing its slam.
 var _telegraphs: Dictionary[int, float] = {}
 ## The one winding creep the bot steps up to and punches this tick; null: none (_danger).
@@ -206,6 +235,11 @@ func run(
 ) -> bool:
 	_tree = tree
 	_room_limit_sec = room_limit_sec
+	# Rules §8н (task 19): the end screen of before - R restarts from it (the last
+	# run's check); each soak a new game, so its first run comes to in the empty
+	# shelter and goes through the hall (story/intro 1, §8н.7), the rest with the three.
+	Tuning.set_value(&"run/end_screen", 1.0)
+	MetaStore.new_game()
 	for key in tuned:
 		Tuning.set_value(key, tuned[key])
 	if not tuned.is_empty():
@@ -261,14 +295,17 @@ func run(
 		grabbers = grabbers or _grabber(run_seed)
 	if _failures.is_empty() and grabbers and (_grabs_total == 0 or _throws_total == 0):
 		_failures.append("the grab was not exercised: %d grabs, %d throws" % [_grabs_total, _throws_total])
+	if _failures.is_empty() and _striker() and _strikes_total == 0:
+		_failures.append("the strong strike was not exercised (rules §8в.1)")
 	if _failures.is_empty() and not seeds.is_empty() and _restarts != 1:
 		_failures.append("the restart from the end screen was not exercised")
 	if _failures.is_empty() and not seeds.is_empty() and _doors_total.get(Door.KIND_NEXT, 0) == 0:
 		_failures.append("no door was walked through")
 	if _failures.is_empty():
-		print("SOAK DONE healed=%d raw=%d runs_won=%d rooms=%d punches=%d dashes=%d shots=%d grabs=%d throws=%d shaft_kills=%d env_kills=%d pickups=%d rests=%d restarts=%d" % [
+		print("SOAK DONE healed=%d raw=%d runs_won=%d rooms=%d punches=%d dashes=%d shots=%d grabs=%d throws=%d shaft_kills=%d env_kills=%d pickups=%d rests=%d restarts=%d upgrades=%d augments=%d strikes=%d" % [
 			seeds.size(), raw_seeds.size(), _runs_won, _rooms_total, _punches, _dashes, _shots_total,
 			_grabs_total, _throws_total, _shaft_kills_total, _env_kills_total, _pickups_total, _doors_total.get(Door.KIND_REST, 0), _restarts,
+			_upgrades_taken, _augments_taken, _strikes_total,
 		])
 		return true
 	for failure in _failures:
@@ -313,6 +350,12 @@ func _on_grab_started(_enemy: Node3D) -> void:
 	_grabs_total += 1
 
 
+## A strong strike landed (or a carrying module struck instead).
+func _on_struck(_hits: int, _kills: int, _charged: bool, _carried: bool) -> void:
+	_strikes += 1
+	_strikes_total += 1
+
+
 func _on_enemy_thrown(_enemy: Node3D) -> void:
 	_throws += 1
 	_throws_total += 1
@@ -336,6 +379,12 @@ func _on_door_taken(kind: StringName) -> void:
 ## Presses R on the end screen of a finished run. The scene must reload itself and
 ## start a run with the same seed. Returns the scene that is current afterwards.
 func _restart_from_end_screen(scene: Node, run_seed: int) -> Node:
+	# Rules §8г.22: a death's screen opens ui/death_screen_delay after it.
+	var screen := scene.find_child("EndScreen", true, false) as EndScreen if is_instance_valid(scene) else null
+	for i in 600:
+		if screen == null or screen.is_open():
+			break
+		await _tree.process_frame
 	for pressed: bool in [true, false]:
 		var event := InputEventAction.new()
 		event.action = &"drum_spin"
@@ -351,10 +400,13 @@ func _restart_from_end_screen(scene: Node, run_seed: int) -> Node:
 		_failures.append("seed %d: R on the end screen did not reload the scene" % run_seed)
 		return scene if is_instance_valid(scene) else null
 	var director: RunDirector = fresh.get(&"director")
+	if director != null and director.state == RunDirector.State.PREPARE:
+		# Rules §8а.14а: the screen before the climb comes first; the gate's bot buys nothing.
+		director.skip_shop()
 	if director == null or director.run == null or director.run.run_seed != run_seed:
 		_failures.append("seed %d: the scene reloaded by R does not run the same seed" % run_seed)
-	elif director.state != RunDirector.State.FIGHT or director.run.level != 1 or director.run.room != 1:
-		_failures.append("seed %d: the scene reloaded by R is not in the first fight" % run_seed)
+	elif not (director.state == RunDirector.State.FIGHT and director.run.level == 1 and director.run.room == 1) 			and not director.in_basement():
+		_failures.append("seed %d: the scene reloaded by R is not in the first fight nor the basement" % run_seed)
 	else:
 		_restarts += 1
 		print("seed %d: R on the end screen started the same run again" % run_seed)
@@ -368,6 +420,9 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 	var arena: Arena = scene.get(&"arena")
 	var drum: DrumController = scene.get(&"drum")
 	var health := player.get_node(^"Health") as Health
+	var strike := player.get_node_or_null(^"WeaponMount/Strike") as Strike
+	if strike != null and not strike.struck.is_connected(_on_struck):
+		strike.struck.connect(_on_struck)
 	var mode := "healed" if healed else "raw"
 	var run_time := 0.0
 	var room_time := 0.0
@@ -384,6 +439,9 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 	_doors = {}
 	_grabs = 0
 	_throws = 0
+	_strikes = 0
+	_stuck_notes = []
+	_forget_stuck()
 	_kills = {}
 	_shaft_kills = 0
 	_env_kills = 0
@@ -410,18 +468,46 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 			_telegraphs.clear()
 			_windups.clear()
 			_answers.clear()
+			_forget_stuck()
 		var step := TICK * Engine.time_scale
 		match director.state:
 			RunDirector.State.FIGHT:
 				run_time += step
 				room_time += step
-				_fight(frame, step, player, waves, arena, drum, _grabber(run_seed))
-			RunDirector.State.CLEARED:
+				if director.boss_intro() != null:
+					# Rules §8о.4 (task 20): the Trio's entrance - a short E now and then reads it
+					# on (the short one goes by itself).
+					_release_all()
+					_set_action(&"interact", frame % 12 < 3)
+				else:
+					_fight(frame, step, player, waves, arena, drum, _grabber(run_seed))
+			RunDirector.State.CLEARED, RunDirector.State.BASEMENT, RunDirector.State.HALL:
+				# Rules §8з (task 15): the run begins in the basement - the bot buys
+				# nothing and leaves by its door: up to it and E (§8к.5). The hall (§8н.7):
+				# its way on once open - till then it stands.
 				room_time += step
 				_leave(frame, player, arena, director, run_seed)
 			RunDirector.State.INSTALL:
 				_release_all()
 				_answer_install(director, drum)
+			RunDirector.State.PREPARE:
+				# Before the climb (rules §8а.14а): the gate's bot buys nothing.
+				_release_all()
+				director.skip_shop()
+			RunDirector.State.CHOOSE:
+				# Rules §8б.13: the choice of an upgrade - the first card.
+				_release_all()
+				var offered := director.offered_upgrades()
+				if not offered.is_empty():
+					director.take_upgrade(offered[0])
+					_upgrades_taken += 1
+				# Rules §8б.7-9: an augmentation - the first card into its first chamber.
+				var augments := director.offered_augments()
+				if not augments.is_empty():
+					var chambers := director.augment_chambers(augments[0])
+					if chambers.is_empty() or not director.take_augment(augments[0], chambers[0]):
+						director.scrap_augments()
+					_augments_taken += 1
 			RunDirector.State.VICTORY:
 				rooms_done += 1
 				outcome = "victory"
@@ -440,20 +526,31 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 		longest = room_time
 		longest_room = place
 	_rooms_total += rooms_done
+	for note in _stuck_notes:
+		# The game's to look at too: a pickup out of reach is a thing the author cannot take.
+		print("seed %d: out of being stuck: %s" % [run_seed, note])
 	if outcome == "victory" and healed:
 		_runs_won += 1
 	elif healed and not outcome.begins_with("stuck"):
 		_failures.append("seed %d: the healed bot %s" % [run_seed, outcome])
-	print("seed %d (%s, %s): %s, rooms %d/12, fight time %.0f s, longest room %s %.0f s, hits taken %d %s, falls %d, hp left %d, kills %d (%s), creep windups met %d dodged %d, grabs %d, throws %d, shots %d %s, modules %s, doors %s, scrap %d" % [
-		run_seed, mode, "grab" if _grabber(run_seed) else "fists", outcome, rooms_done, run_time, longest_room, longest,
-		_hits, _hits_by, _falls, roundi(health.hp), _sum(_kills), _describe_kills(), _met, _dodged, _grabs, _throws, _sum(_shots), _shots,
+	print("seed %d (%s, %s): %s, rooms %d/12, fight time %.0f s, longest room %s %.0f s, hits taken %d %s, falls %d, hp left %d, kills %d (%s), creep windups met %d dodged %d, grabs %d, throws %d, strikes %d, shots %d %s, modules %s, doors %s, scrap %d" % [
+		run_seed, mode, "strike" if _striker() else ("grab" if _grabber(run_seed) else "fists"), outcome, rooms_done, run_time, longest_room, longest,
+		_hits, _hits_by, _falls, roundi(health.hp), _sum(_kills), _describe_kills(), _met, _dodged, _grabs, _throws, _strikes, _sum(_shots), _shots,
 		_resolved, _doors, director.run.scrap,
 	])
 
 
-## Odd seeds grab and throw; even ones fight with the fists only.
+## Odd seeds grab and throw; even ones fight with the fists only. With the
+## strong strike on the grab's button (rules §8в.1, R-46) nobody grabs.
 static func _grabber(run_seed: int) -> bool:
-	return absi(run_seed) % 2 == 1
+	return absi(run_seed) % 2 == 1 and not Strike.is_on()
+
+
+## Rules §8в.1-2 (task 10): the strong strike on the grab's button - every seed
+## strikes; in the drum's loop only with the drum charged (the strike is the
+## shot), outside it whenever the strike is ready.
+static func _striker() -> bool:
+	return Strike.is_on()
 
 
 func _sum(counts: Dictionary[StringName, int]) -> int:
@@ -482,6 +579,14 @@ func _fight(
 ) -> void:
 	_set_action(&"interact", false)
 	var grab := player.get_node_or_null(^"WeaponMount/Grab") as Grab
+	var strike := player.get_node_or_null(^"WeaponMount/Strike") as Strike if _striker() else null
+	if strike != null and strike.is_winding_up():
+		# The strong strike winds up (the hero stands): nothing else till its blow.
+		_set_action(&"punch", false)
+		_set_action(&"dash", false)
+		_set_action(&"grab", false)
+		_set_move(Vector3.ZERO)
+		return
 	if use_grab and grab != null and grab.is_holding():
 		# An enemy in the hands: turn to where it goes and throw.
 		_set_action(&"punch", false)
@@ -529,6 +634,9 @@ func _fight(
 	if use_grab and grab != null and grab.cooldown_left() <= 0.0:
 		var reachable := grab.target_in_reach()
 		grabs = reachable != null and reachable.has_method(&"can_be_grabbed") and reachable.call(&"can_be_grabbed")
+	if strike != null and strike.is_ready() and distance <= PUNCH_DISTANCE + 0.3 and _clear_line(player, target):
+		# In the loop the strike is the shot: with the drum charged; outside it, whenever ready.
+		grabs = drum_ready or not Guards.loop_on()
 	_set_action(&"grab", grabs and frame % 2 == 0)
 	_set_action(&"punch", not grabs and frame % 2 == 0 and distance <= PUNCH_DISTANCE + 0.3 and _clear_line(player, target))
 
@@ -591,13 +699,47 @@ func _leave(frame: int, player: Node3D, arena: Arena, director: RunDirector, run
 	_set_action(&"dash", false)
 	_set_action(&"drum_fire", false)
 	_set_action(&"grab", false)
-	var pickups := director.get_pickups()
+	var pickups: Array[Node3D] = []
+	pickups.append_array(director.get_pickups())
+	# Rules §8б.13: the upgrades lying in the room, after the modules.
+	pickups.append_array(director.get_upgrade_pickups())
+	# Rules §8б.7: the containers of augmentations.
+	pickups.append_array(director.get_augment_pickups())
+	# One that the bot could not get near is left (a container over a pit).
+	pickups = pickups.filter(func(pickup: Node3D) -> bool: return not _out_of_reach.has(pickup.get_instance_id()))
+	var step := TICK * Engine.time_scale
+	if _detour_left > 0.0:
+		# Out of a corner it stood in: to a free point near, then the goal again.
+		_detour_left -= step
+		_walk_to(player, arena, _detour_to)
+		_set_action(&"interact", false)
+		return
 	if not pickups.is_empty():
 		var pickup := pickups[0]
 		var to_pickup := _flat(pickup.global_position - player.global_position)
 		if to_pickup.length() > PICKUP_DISTANCE:
+			if _stuck_on(pickup.get_instance_id(), to_pickup.length(), step):
+				_out_of_reach[pickup.get_instance_id()] = true
+				_stuck_notes.append("%d.%d: %s at %s out of reach, left" % [
+					director.run.level, director.run.room, pickup.name, pickup.global_position.snappedf(0.1),
+				])
+				return
 			_walk_to(player, arena, pickup.global_position)
 			_set_action(&"interact", false)
+		else:
+			_set_move(Vector3.ZERO)
+			_set_action(&"interact", frame % 2 == 0)
+		return
+	# Rules §8к.5 (task 16): the shelter's door is shut - up to its point and E.
+	var way_out := director.basement_exit()
+	if way_out != null:
+		var to_exit := _flat(way_out.exit_from() - player.global_position)
+		if to_exit.length() > EXIT_NEAR:
+			_set_action(&"interact", false)
+			if _stuck_on(way_out.get_instance_id(), to_exit.length(), step):
+				_stuck_notes.append("%d.%d: %s" % [director.run.level, director.run.room, _detour(player, arena, way_out.exit_from())])
+				return
+			_walk_to(player, arena, way_out.exit_from())
 		else:
 			_set_move(Vector3.ZERO)
 			_set_action(&"interact", frame % 2 == 0)
@@ -606,6 +748,9 @@ func _leave(frame: int, player: Node3D, arena: Arena, director: RunDirector, run
 	var door := _pick_door(arena, run_seed)
 	if door == null:
 		_set_move(Vector3.ZERO)
+		return
+	if _stuck_on(door.get_instance_id(), _flat(door.global_position - player.global_position).length(), step):
+		_stuck_notes.append("%d.%d: %s" % [director.run.level, director.run.room, _detour(player, arena, door.global_position)])
 		return
 	var inward := door.global_basis.z
 	var from_door := _flat(player.global_position - door.global_position)
@@ -617,6 +762,51 @@ func _leave(frame: int, player: Node3D, arena: Arena, director: RunDirector, run
 		_set_move(-inward)
 	else:
 		_walk_to(player, arena, door.global_position + inward * DOOR_APPROACH)
+
+
+## Whether the bot stands stuck on its way to `goal` (an instance id) in a
+## cleared room: no STUCK_GAIN nearer to it for STUCK_SEC. A new goal starts over.
+func _stuck_on(goal: int, distance: float, step: float) -> bool:
+	if goal != _stuck_goal:
+		_stuck_goal = goal
+		_stuck_best = distance
+		_stuck_for = 0.0
+		return false
+	if distance < _stuck_best - STUCK_GAIN:
+		_stuck_best = distance
+		_stuck_for = 0.0
+		return false
+	_stuck_for += step
+	if _stuck_for < STUCK_SEC:
+		return false
+	_stuck_for = 0.0
+	_stuck_best = distance
+	return true
+
+
+## Out of a corner (the lead, step 7's flake): DETOUR_SEC to a free point of the
+## nav DETOUR_RADIUS aside of the way to `goal` and a metre back, left and right in
+## turn as the room's detours go.
+func _detour(player: Node3D, arena: Arena, goal: Vector3) -> String:
+	_detours += 1
+	var here := _flat(player.global_position)
+	var along := _flat(goal) - here
+	along = along.normalized() if along.length() > 0.05 else Vector3.FORWARD
+	var side := along.cross(Vector3.UP) * (1.0 if _detours % 2 == 1 else -1.0)
+	var wanted := here + side * DETOUR_RADIUS * (1.0 + float((_detours - 1) / 2) * 0.5) - along
+	var open: Vector2 = arena.nav.nearest_open(Vector2(wanted.x, wanted.z)) if arena.nav != null else Vector2(wanted.x, wanted.z)
+	_detour_to = Vector3(open.x, 0.0, open.y)
+	_detour_left = DETOUR_SEC
+	return "stood %.0f s at %s on the way to a door, a detour to %s" % [STUCK_SEC, _flat(player.global_position).snappedf(0.1), _detour_to.snappedf(0.1)]
+
+
+## A new room: what was out of reach and the detours are forgotten.
+func _forget_stuck() -> void:
+	_out_of_reach.clear()
+	_stuck_goal = 0
+	_stuck_for = 0.0
+	_detour_left = 0.0
+	_detours = 0
 
 
 ## The rest on even seeds, the fight on odd ones; otherwise the door there is.

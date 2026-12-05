@@ -1,0 +1,16 @@
+{
+  "id": "01a2313e-fbd1-740c-93cc-091ce3487347",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An old Soviet dentist chair turned into a cheap neural immersion rig: a battered helmet with cables hanging over the headrest, a jury-rigged box of electronics bolted to the arm, cables running to the floor, from a run-down communal flat of a Soviet megablock in the year 2146: Soviet design roots, rebuilt with cheap cyberpunk tech - exposed cables, cheap circuit boards, hacked parts, duct tape. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no readable text or letters. Muted desaturated grey, gunmetal and off-white colors; any screen or lamp glows cold pale white-blue only; nothing red, nothing teal, nothing violet, no gold. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796122541239,
+  "started_at": 1796122541248,
+  "finished_at": 1796122570288,
+  "expires_at": 1796381770288,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2313e-fbd1-740c-93cc-091ce3487347_0.png?Expires=1796381770&Signature=QufvSPVPTatVUE6YJ8n0yw~wsIuq1ns2RiuxX7bjNmrAkU-gq2xyHsQ~Njv41S2erXxSSMxNJnMTXq5SJ8sFoe1LO4-s4P35TeKLTsXeVM49YSBwDI8gUGcYN5AHPDzbwmOo~tDXXpKRwj90ATZJyZ2GoLW9jSyg2GKqqADWlp8rBujidIgF8Y6z6V7BcFgDtI~FyJ3UARln-eta5jiRA8v1I41qyvmW6yHsTdvtxsz1id5Ggn0DxNKKLN8TMbngJWRqPcttzvzCjoyVF~hs4J8Rk7FEG3yS7BbOloHuGYvkh7uyyANpDax0QsKqjaLCYvAtqjJOq-JxjGK72pDMnw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

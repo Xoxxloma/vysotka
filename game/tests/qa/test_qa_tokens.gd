@@ -64,6 +64,7 @@ func test_without_a_token_a_creep_circles_3_to_4_m_works_round_and_feints() -> b
 	var was_feinting := false
 	var nearest := INF
 	var farthest := 0.0
+	var circling: Array[float] = []
 	var zone_seen := false
 	for i in 360:
 		await physics_frames(1)
@@ -74,6 +75,7 @@ func test_without_a_token_a_creep_circles_3_to_4_m_works_round_and_feints() -> b
 			if creep.state == Creep.State.CIRCLE:
 				nearest = minf(nearest, distance)
 				farthest = maxf(farthest, distance)
+				circling.append(distance)
 		if creep.state == Creep.State.FEINT and not was_feinting:
 			feints += 1
 		was_feinting = creep.state == Creep.State.FEINT
@@ -81,7 +83,17 @@ func test_without_a_token_a_creep_circles_3_to_4_m_works_round_and_feints() -> b
 			zone_seen = true
 		if attacking(creep):
 			check(false, "§7.3 without a token it never attacks")
-	check(nearest >= 3.0 - 0.3 and farthest <= 4.0 + 0.3, "§7.3 it circles 3-4 m from the hero: %.2f-%.2f m" % [nearest, farthest])
+	# The rule's ring of 3-4 m (§7.3), as the lead set the measure (O-1): the median of
+	# the circling 2.8 m at least, and 80 % of it within 2.5-4.5 m. The creep's ring
+	# lies on ai/circle_min-max, so its median sits on 3.0 give or take a step; in
+	# full gates side by side it has come out 2.89 and 2.98. A ring moved to 2-2.5 m
+	# still fails (median 2.31).
+	circling.sort()
+	var median: float = circling[circling.size() / 2] if not circling.is_empty() else 0.0
+	var inside := circling.filter(func(d: float) -> bool: return d >= 2.5 and d <= 4.5).size()
+	var share := float(inside) / float(maxi(circling.size(), 1))
+	check(median >= 2.8 and median <= 4.0, "§7.3 it circles 3-4 m from the hero: the median %.2f m" % median)
+	check(share >= 0.8, "§7.3 80 %% of its circling within 2.5-4.5 m: %.0f %% (%.2f-%.2f m)" % [share * 100.0, nearest, farthest])
 	check(feints >= 1, "§7.3 it feints: %d feints in 6 s" % feints)
 	check_near(player.health.hp, hp, "§7.3 the feints do no damage")
 	check(not zone_seen, "§7.3 a feint shows no zone on the floor")

@@ -6,10 +6,29 @@
 ## misfire (short), a glitch - each its own; a shot - a hit-stop of 0.06 s and a
 ## camera shake; a misfire - no hit-stop; the cursed chamber - a violet flash at
 ## the edges 0.25 s and a warp of the screen 0.3 s.
+## §8к.11 (the author by the build task-16b, 5 December; the lead's b4a0fdc): the drum on
+## the arm a bracelet, not a glowing disc wider than the shoulder - everywhere, the fight's
+## rooms and the shelter.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
 const CALM := {&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0}
+## §8к.11: the marker - game-developer's drum_arm.gd names the rule by its new sizes.
+const BRACELET := "§8к.11"
+## The drum as it was (1 December to b4a0fdc): its body 28 cm across, 22 cm long; its
+## chambers 8 cm, centred on its rim - 36 cm across with them. The rule: «примерно вдвое
+## меньше в поперечнике и втрое короче ... каморы мельче, по ободу». My reading: across
+## 0.4-0.6 of it, as long 0.25-0.45 of it, with its chambers no more than 0.6 of 36 cm, the
+## chambers at most three quarters of theirs and on the rim.
+const WAS_ACROSS := 0.28
+const WAS_LONG := 0.22
+const WAS_CHAMBER := 0.08
+const WAS_WHOLE := 0.36
+const HALF := Vector2(0.4, 0.6)
+const THIRD := Vector2(0.25, 0.45)
+const SMALLER := 0.75
+const ON_RIM := 0.005
+const SHELTER := {&"run/basement": 1.0, &"run/structure": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"drum/preset": 1.0}
 
 var _shakes := 0
 
@@ -190,6 +209,118 @@ func test_a_shot_stops_the_frame_0_06_s_and_shakes_a_misfire_does_not() -> bool:
 
 func _on_shake(_trauma: float) -> void:
 	_shakes += 1
+
+
+## §8к.11: the drum on the arm as drawn, in the frame of what holds it (the forearm's bone:
+## the skeleton's own scale left out, as the code's sizes are; the drum's own scale and its
+## knob's kept) - "across" its body's width across its turning axis (through Barrel's
+## origin: the drum sits off the bone's axis, round the sleeve), "long" along it, "whole"
+## across with its chambers, "chambers" [[size, off the axis]], "bodies" its Body meshes,
+## "world" the holder's scale in the world.
+static func drum_drawn(arm: DrumArm) -> Dictionary:
+	var holder := arm.get_parent() as Node3D
+	var into: Transform3D = holder.global_transform.affine_inverse()
+	var turner: Node3D = arm.get_node_or_null(^"Barrel") as Node3D
+	if turner == null:
+		turner = arm
+	var turning: Transform3D = into * turner.global_transform
+	var axis := turning.basis.y.normalized()
+	var centre := turning.origin
+	var out := {"across": 0.0, "long": 0.0, "whole": 0.0, "chambers": [], "bodies": 0, "world": holder.global_basis.get_scale(), "names": []}
+	var low := INF
+	var high := -INF
+	for node in arm.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null or not mesh.is_visible_in_tree():
+			continue
+		(out["names"] as Array).append(String(mesh.name))
+		var to_holder: Transform3D = into * mesh.global_transform
+		var far := 0.0
+		var near := INF
+		var away := -INF
+		for vertex: Vector3 in mesh.mesh.get_faces():
+			var off := to_holder * vertex - centre
+			var along := off.dot(axis)
+			far = maxf(far, (off - axis * along).length())
+			near = minf(near, along)
+			away = maxf(away, along)
+		out["whole"] = maxf(float(out["whole"]), far * 2.0)
+		# The chambers rebuilt for another count lose their names (the old ones freed at the
+		# frame's end: «@MeshInstance3D@1247», QA's run in the shelter) - all but its Body.
+		if String(mesh.name) != "Body":
+			var middle := to_holder * mesh.get_aabb().get_center() - centre
+			(out["chambers"] as Array).append([away - near, (middle - axis * middle.dot(axis)).length()])
+		else:
+			out["bodies"] = int(out["bodies"]) + 1
+			out["across"] = maxf(float(out["across"]), far * 2.0)
+			low = minf(low, near)
+			high = maxf(high, away)
+	if high > low:
+		out["long"] = high - low
+	return out
+
+
+## The rule's lines on a drawn drum (drum_drawn): [held, what].
+static func bracelet_lines(drawn: Dictionary, where: String) -> Array:
+	var across: float = drawn["across"]
+	var long: float = drawn["long"]
+	var whole: float = drawn["whole"]
+	var lines: Array = [
+		[across >= WAS_ACROSS * HALF.x and across <= WAS_ACROSS * HALF.y,
+			"§8к.11 %s the drum about half as wide across: %.3f m (was %.2f; %.3f-%.3f)" % [where, across, WAS_ACROSS, WAS_ACROSS * HALF.x, WAS_ACROSS * HALF.y]],
+		[long >= WAS_LONG * THIRD.x and long <= WAS_LONG * THIRD.y,
+			"§8к.11 %s the drum about a third as long: %.3f m (was %.2f; %.3f-%.3f)" % [where, long, WAS_LONG, WAS_LONG * THIRD.x, WAS_LONG * THIRD.y]],
+		[whole <= WAS_WHOLE * HALF.y,
+			"§8к.11 %s with its chambers no disc: %.3f m across (was %.2f; %.3f at most)" % [where, whole, WAS_WHOLE, WAS_WHOLE * HALF.y]],
+	]
+	var biggest := 0.0
+	var off_rim := 0.0
+	for chamber: Array in drawn["chambers"]:
+		biggest = maxf(biggest, float(chamber[0]))
+		off_rim = maxf(off_rim, absf(float(chamber[1]) - across * 0.5) - float(chamber[0]) * 0.5)
+	lines.append([biggest <= WAS_CHAMBER * SMALLER, "§8к.11 %s the chambers smaller: %.3f m (was %.2f; %.3f at most)" % [where, biggest, WAS_CHAMBER, WAS_CHAMBER * SMALLER]])
+	lines.append([off_rim <= ON_RIM, "§8к.11 %s the chambers on the rim: %.3f m off it" % [where, maxf(off_rim, 0.0)]])
+	return lines
+
+
+## Waits for the drum to go onto the forearm of the hero's model (DrumArm.MODEL_WAIT_FRAMES).
+func _arm_on_forearm() -> DrumArm:
+	var arm := _arm()
+	for i in 90:
+		if arm == null or arm.bone_name() != "":
+			break
+		await frames(1)
+	return arm
+
+
+## §8к.11: the drum on the arm a bracelet - in a fight's room and in the shelter, its knobs'
+## defaults as they were (drum/arm_scale 1, drum/arm_glow 0).
+func test_the_drum_on_the_arm_a_bracelet_everywhere() -> bool:
+	if not awaits_in("res://drum/drum_arm.gd", BRACELET, "rules 8k.11: the drum on the arm a bracelet (game-developer's DrumArm)"):
+		return true
+	check_near(DrumArm.TUNING[&"drum/arm_scale"], 1.0, "§8к.11 the knob drum/arm_scale 1 by default, as it was")
+	check_near(DrumArm.TUNING[&"drum/arm_glow"], 0.0, "§8к.11 the knob drum/arm_glow 0 by default, as it was")
+	for where: String in ["in a fight's room", "in the shelter"]:
+		if where == "in the shelter":
+			await start_main(4911, SHELTER)
+			await physics_frames(10)
+			check(bool(director.call(&"in_basement")), "control: the run opens in the shelter")
+		else:
+			await _setup(4910, 3)
+		var arm := await _arm_on_forearm()
+		check(arm != null and arm.bone_name() == DrumArm.BONE, "control: %s the drum on the forearm of the hero's model" % where)
+		check(arm != null and arm.is_visible_in_tree(), "control: %s the drum shows" % where)
+		if arm == null or arm.bone_name() == "":
+			await finish()
+			continue
+		var drawn := drum_drawn(arm)
+		check(int(drawn["bodies"]) >= 1, "control: %s the drum's body drawn" % where)
+		check_eq((drawn["chambers"] as Array).size(), arm.chamber_count(), "control: %s its chambers drawn: %s" % [where, drawn["names"]])
+		for line: Array in bracelet_lines(drawn, where):
+			check(bool(line[0]), String(line[1]))
+		print("QA §8к.11 %s the drum: %.3f across, %.3f long, %.3f with its chambers, the world x%s" % [where, drawn["across"], drawn["long"], drawn["whole"], drawn["world"]])
+		await finish()
+	return true
 
 
 ## The cursed chamber: a violet flash at the edges 0.25 s, a warp of the screen 0.3 s.

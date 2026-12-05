@@ -1,0 +1,37 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="Electrical" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.0, 0.0)
+break_class = &"bearing"
+
+[node name="WiresHigh" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 2.05, -0.06)
+prop = ""
+size = Vector3(3.2, 0.06, 0.06)
+color = Color(0.16, 0.16, 0.18, 1)
+
+[node name="WiresLow" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.3, 1.9, -0.06)
+prop = ""
+size = Vector3(2.4, 0.05, 0.05)
+color = Color(0.16, 0.16, 0.18, 1)
+
+[node name="WiresDown" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.15, 1.45, -0.06)
+prop = ""
+size = Vector3(0.06, 0.9, 0.06)
+color = Color(0.16, 0.16, 0.18, 1)
+
+[node name="Plate" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.6, 1.45, -0.06)
+prop = ""
+size = Vector3(0.3, 0.2, 0.02)
+color = Color(0.62, 0.6, 0.55, 1)

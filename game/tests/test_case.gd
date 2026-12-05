@@ -55,6 +55,83 @@ func seconds(duration: float) -> void:
 	await tree.create_timer(duration, true, true).timeout
 
 
+## Rules §8д.21 (task 13): the drum's loop is the code's default now. A file whose
+## tests are about the old presets names the knobs they run under here: set as
+## the knobs' base values before each test (so a test's own set_value or modifier
+## still wins), their bases put back after it. OLD_PRESETS: the code's defaults
+## before task 13.
+const OLD_PRESETS := {&"grab/enabled": 1.0, &"drum/preset": 1.0, &"psychosis/bonus_max": 0.5}
+
+## key -> its base before the pin (null: nobody had read the knob yet).
+var _pinned_was: Dictionary = {}
+
+
+func pinned() -> Dictionary:
+	return {}
+
+
+## Rules §8л.7 (task 17): every test starts with an empty meta file of its own -
+## no scrap, steps, tasks or tier from the test before (meta_headless.cfg would
+## carry a purchase on). A test with a file of its own sets MetaStore.path over it.
+static func meta_test_path() -> String:
+	return "user://meta_test_%d.cfg" % OS.get_process_id()
+
+
+func _clean_meta() -> void:
+	if FileAccess.file_exists(meta_test_path()):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(meta_test_path()))
+	# The purchases laid on the knobs (MetaPerks.SOURCE) go with the test too.
+	var tuning := tree.root.get_node_or_null(^"Tuning") if tree != null else null
+	if tuning != null:
+		tuning.call(&"remove_modifiers", &"meta")
+
+
+## Called by the runner before every test. Tuning by the tree, not by its name:
+## this file compiles with the runner, before the autoloads exist.
+func pin() -> void:
+	_clean_meta()
+	MetaStore.path = meta_test_path()
+	# Rules §8н.15б (task 19): every test starts at the settings' defaults - no
+	# file, the project's keys, no modifier of theirs - whatever the test before set.
+	var settings := tree.root.get_node_or_null(^"Settings") if tree != null else null
+	if settings != null and bool(settings.call(&"is_touched")):
+		settings.set(&"path", "")
+		settings.call(&"reload")
+	_pinned_was.clear()
+	# Rules §8з (task 15): a run begins in the basement by default; the tests of
+	# the runs before it start in the tier's first room - a test of the basement
+	# names `run/basement` 1 in its pinned(). Rules §8н.8-9 (task 19): no story -
+	# the three there from the first start, no hall (story/intro 0) - and the end
+	# screen of before (run/end_screen 1); a test of the story names them.
+	# Rules §8о.4 (task 20): no entrance of the Trio (boss/intro 0) - its tests name it.
+	var knobs := {&"run/basement": 0.0, &"story/intro": 0.0, &"run/end_screen": 1.0, &"boss/intro": 0.0}
+	knobs.merge(pinned(), true)
+	var tuning := tree.root.get_node_or_null(^"Tuning")
+	if knobs.is_empty() or tuning == null:
+		return
+	for key: StringName in knobs:
+		_pinned_was[key] = tuning.call(&"base", key, 0.0) if bool(tuning.call(&"has_key", key)) else null
+		tuning.call(&"set_value", key, float(knobs[key]))
+
+
+## Called by the runner after every test (after cleanup()): the pinned bases back.
+func unpin() -> void:
+	var tuning := tree.root.get_node_or_null(^"Tuning")
+	if tuning == null:
+		_pinned_was.clear()
+		return
+	for key: StringName in _pinned_was:
+		var was: Variant = _pinned_was[key]
+		if was != null:
+			tuning.call(&"set_value", key, float(was))
+		elif bool(tuning.call(&"has_key", key)):
+			tuning.call(&"set_value", key, float(tuning.call(&"default_of", key)))
+		else:
+			# Never read: the pin waits as a pending value - it must not reach the next file.
+			(tuning.get(&"_pending") as Dictionary).erase(key)
+	_pinned_was.clear()
+
+
 ## Called by the runner after every test.
 func cleanup() -> void:
 	for node in _nodes:
@@ -63,3 +140,5 @@ func cleanup() -> void:
 	_nodes.clear()
 	failures = PackedStringArray()
 	checks = 0
+	_clean_meta()
+	MetaStore.path = ""

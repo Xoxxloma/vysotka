@@ -1,0 +1,89 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="DiningTable" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.3, 0.9)
+break_class = &"cover"
+spill = "newspapers"
+spill_size = 2.4
+
+[node name="Table" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.0)
+prop = "table_communal"
+size = Vector3(1.2, 0.75, 0.8)
+yaw_jitter = 6.0
+
+[node name="ChairWest" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.85, 0.0, 0.05)
+rotation_degrees = Vector3(0.0, 90.0, 0.0)
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+break_class = &"small"
+chance = 0.9
+alt = "chair_broken"
+alt_chance = 0.15
+yaw_jitter = 15.0
+shift = 0.08
+
+[node name="ChairEast" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.85, 0.0, -0.05)
+rotation_degrees = Vector3(0.0, -90.0, 0.0)
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+break_class = &"small"
+chance = 0.8
+yaw_jitter = 15.0
+shift = 0.08
+
+[node name="ChairSouth" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.1, 0.0, 0.68)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+break_class = &"small"
+chance = 0.6
+yaw_jitter = 20.0
+shift = 0.1
+
+[node name="ChairDown" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.3, 0.25, -0.95)
+rotation_degrees = Vector3(-90.0, 25.0, 0.0)
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+break_class = &"small"
+yaw_jitter = 30.0
+
+[node name="Crockery" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.25, 0.75, 0.1)
+prop = "cookware"
+size = Vector3(0.25, 0.15, 0.25)
+break_class = &"small"
+chance = 0.8
+yaw_jitter = 40.0
+
+[node name="Bottles" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.3, 0.75, -0.15)
+prop = "bottles"
+size = Vector3(0.28, 0.3, 0.22)
+break_class = &"small"
+chance = 0.8
+yaw_jitter = 40.0
+
+[node name="Newspaper" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.15, 0.75, 0.12)
+prop = ""
+size = Vector3(0.42, 0.015, 0.3)
+chance = 0.8
+yaw_jitter = 30.0
+color = Color(0.62, 0.6, 0.55, 1)

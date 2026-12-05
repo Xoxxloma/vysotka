@@ -1,0 +1,16 @@
+{
+  "id": "01a23c2a-dd23-73f5-be31-8224cae283a3",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep the same object, design, materials, camera angle and plain light grey background. Convert it into a homemade electric bicycle of the year 2146: a salvaged battery pack strapped to the frame with tape, a hub motor in the rear wheel, cables taped along the frame, a small old display on the handlebar. Any glowing lights and screens are dim amber only; no red color, no blue or teal color. No text, no letters, no numbers.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796305773677,
+  "started_at": 1796305773687,
+  "finished_at": 1796305796338,
+  "expires_at": 1796564996338,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a23c2a-dd23-73f5-be31-8224cae283a3_0.png?Expires=1796564996&Signature=Obye-uayp4CarIZNgGZF9ae0EUMD2krzloWjMv71Z3kr2LEDPRpCoSSt5TN8Nk-~4bufC8K40dabkkCZo5sOy5TBQcCAR8sgOqQgN58zJc6MN6RnBjWLnkBhBO8csLzHjlsHiUtJBF9mMsNjLjarxFPA9XcNcMI7je0Erc2Un2I15Ksi5olgeWOvdrPyl2xRx2Fk058a301WkoIVk0kHyfMedKgXJDOlBLu-y39kKcjQfmXYJREU9hcJ3rh8xGDp8idt5vRfxFQmYqaw9XS7u3IYxMiQveGkaWdZ3n~N9tWqvqqdXPVtVfO8VDdiPMpIsyxwwBSzzpEuLmjBLWoNtw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

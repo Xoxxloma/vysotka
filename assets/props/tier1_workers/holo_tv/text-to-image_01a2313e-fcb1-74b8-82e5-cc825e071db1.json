@@ -1,0 +1,16 @@
+{
+  "id": "01a2313e-fcb1-74b8-82e5-cc825e071db1",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An old Soviet wooden-cased CRT television on short legs, its screen replaced by a cheap hacked hologram projector emitting a faint pale floating image, bundles of cables and a taped circuit board on the side, from a run-down communal flat of a Soviet megablock in the year 2146: Soviet design roots, rebuilt with cheap cyberpunk tech - exposed cables, cheap circuit boards, hacked parts, duct tape. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no readable text or letters. Muted desaturated grey, gunmetal and off-white colors; any screen or lamp glows cold pale white-blue only; nothing red, nothing teal, nothing violet, no gold. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796122541497,
+  "started_at": 1796122541506,
+  "finished_at": 1796122571520,
+  "expires_at": 1796381771520,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2313e-fcb1-74b8-82e5-cc825e071db1_0.png?Expires=1796381771&Signature=SlRAP2b5aFMn-1hcDzRuC532HNVm2LoakYWu1CrnPUU6JhvTJ8M95M8FgJ~35SHrG8egj-25HnCzknwCqMVzDi-cXSOt-y5ZeDU4GDCGEQbZKWD8LeqT9q315mUKzs3CR430Z9d4oCnhnI4duGuZXMiZ9a9r2GSPjTtiQiFE0NN-YWds3Kg1SUfI6lRXFMbyKiVtSqLnUlPr6vUYP10c1YwkKmfUp34rWOd4-BuJrdRjYQDW8TAWWO6dZhw~h3AjmBN8l79UG4klaEyVBNKtrARb1XFSL9cwvk2VI7LF1hC9XnacRhsQE5-tsohssvNjG7lvK-ZxApLdoGR9FNPeJw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

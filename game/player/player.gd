@@ -2,10 +2,15 @@
 ## aim by the mouse or the gamepad on a horizontal plane.
 ##
 ## Public contract (docs/ARCHITECTURE.md): get_aim_direction(), get_aim_point(),
-## set_aim_override(), teleport(), apply_knockback(), is_dashing(), control_enabled,
-## stun() / is_stunned(), speed_scale, set_casing() / get_casing(), launch()
-## and the child nodes Health, Hurtbox, WeaponMount (Fists and Grab stand under it).
+## set_aim_override(), teleport(), apply_knockback(), is_dashing(), dash_toward(),
+## body_blocked_at(), control_enabled, stun() / is_stunned(), speed_scale,
+## set_casing() / get_casing(), launch() and the child nodes Health, Hurtbox,
+## WeaponMount (Fists and Grab stand under it).
 ## Every tunable number is read from Tuning at the moment it is used.
+##
+## The dash (rules §1.2, §8г.9-13): 3.5 m in 0.2 s, invulnerable, through every
+## enemy (walls and props stop it); ended inside an enemy or a prop, he stands on
+## the nearest free point ahead along it (_step_out).
 ##
 ## The fall (rules §2.13, D-040): walking, the edge of the shaft and of a chute
 ## hatch holds the player (their `rail`); a dash, or a push faster than the
@@ -37,8 +42,11 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"player/accel": 70.0,
 	&"player/friction": 60.0,
 	&"player/max_hp": 100.0,
-	&"player/dash_speed": 22.0,
-	&"player/dash_duration": 0.16,
+	## Rules §8м.2 (task 18): the armour over his health, «Броня» bought adds to it.
+	&"player/max_armor": 0.0,
+	## Rules §1.2, §8г.13: 3.5 m in 0.2 s (was 22 in 0.16): the vanish is the dash.
+	&"player/dash_speed": 17.5,
+	&"player/dash_duration": 0.2,
 	&"player/dash_cooldown": 0.6,
 	&"player/dash_buffer": 0.1,
 	&"player/dash_charges": 1.0,
@@ -52,6 +60,14 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"player/damage_taken_scale": 1.0,
 	## The fall over an edge (rules §2.13, D-040): its damage, past every guard.
 	&"hero/fall_damage": 25.0,
+	## Rules §8к.7 (task 16): his walk in the shelter (Player.calm); §8к.10 (the
+	## author, 5 December 2026): at least twice as fast as the 0.87 before. His
+	## shelter walk walk_hurried_long_quick goes 1.51 m/s of its own on him (its
+	## planted foot, HeroLook._stance_speed), so it plays x1.16 here; another
+	## value plays it faster or slower to it, his feet on the floor either way.
+	## The spares on him: walk_hurried_long 1.37, walk_hurried 1.24, walk_forward
+	## 1.29 (hunched, a fist up), jog 1.29, walk_calm 0.81.
+	&"hero/shelter_speed": 1.75,
 }
 ## The tag of the fall's hit.
 const FALL_TAG := &"fall"
@@ -65,9 +81,37 @@ const PUSH_MARGIN := 0.5
 const OVER_EDGE := 0.1
 ## The arena's group (Enemy.ARENA_GROUP).
 const ARENA_GROUP := &"arena"
+## Rules §8г.9: a dash that ended inside an enemy or a prop puts him on the
+## nearest free point ahead along it, this far at most, else on the nearest
+## free point round him, this far at most; tried every STEP_OUT_STEP metres,
+## round him at STEP_OUT_ANGLES directions.
+const STEP_OUT_AHEAD := 3.0
+const STEP_OUT_AROUND := 3.0
+const STEP_OUT_STEP := 0.1
+const STEP_OUT_ANGLES := 16
+## The body of that check is thinner than his by this: touching a wall or an
+## enemy is not being inside it.
+const STEP_OUT_SLACK := 0.03
+## A wall or the rail of a pit between him and a free point: not that one. The
+## height the line runs at.
+const STEP_OUT_RAY_Y := 0.5
+## The tick his body comes back to the enemies' sight after a dash it may be
+## inside one yet (a creep ran into him while it was off, QA's run of the
+## autotest): he steps out again and the body stays off a tick more, so the
+## physics has his new place first. At most this many ticks, then the physics
+## parts them as it does.
+const LAYER_RETRIES := 3
 
 ## False stops movement, dash and aim input (death, cutscenes). A dash in progress finishes.
 var control_enabled: bool = true
+## Rules §8к.7 (R-84, task 16): in the shelter he is calm - no fight: no dash, no
+## blow, no grab, no strike (WeaponBase.owner_in_control()); the drum's keys are
+## off out of a fight already (RunDirector). He walks, E and Esc work. His look
+## shows no spot under him and no aim arrow (HeroLook). RunDirector sets it.
+var calm: bool = false
+## Rules §8н.8: seated in the doctor's chair (sit()); his look back over him in this long.
+var _seated: bool = false
+const STAND_SEC := 0.25
 ## Multiplier of the walking speed (the Grab sets it while an enemy is held).
 var speed_scale: float = 1.0
 
@@ -93,10 +137,16 @@ var _dash_max_charges: int = 1
 ## Seconds collected toward the next charge.
 var _dash_recharge: float = 0.0
 
+## «Заслон» (rules §8б.11): the next hit is taken whole (Augments arms it).
+var _screen: bool = false
 ## Two independent reasons to be invulnerable; Health.invulnerable is their OR.
 var _dash_invulnerable: bool = false
 ## The dash has ended; its i-frames are dropped at the start of the next physics tick.
 var _dash_invuln_ending: bool = false
+## The dash has ended; his body's layer comes back at the start of the next tick.
+var _dash_layer_ending: bool = false
+## Ticks the layer stayed off past the dash, he being inside an enemy yet.
+var _layer_retries: int = 0
 var _hurt_invuln_left: float = 0.0
 var _hurt_flash_left: float = 0.0
 var _stun_left: float = 0.0
@@ -124,6 +174,8 @@ var _body_mask: int = 0
 var _gamepad: bool = false
 var _flash_material: StandardMaterial3D
 var _dim_material: StandardMaterial3D
+## His body, a little thinner, for the check of being inside something (body_blocked_at).
+var _blocked_shape: CapsuleShape3D
 
 @onready var health: Health = $Health
 @onready var hurtbox: Hurtbox = $Hurtbox
@@ -149,6 +201,8 @@ func _ready() -> void:
 	_dim_material.emission_energy_multiplier = 0.12
 
 	health.max_hp = _max_hp()
+	health.max_armor = _max_armor()
+	health.armor_changed.connect(_on_armor_changed)
 	health.reset()
 	health.pre_hit = _before_hit
 	_dash_max_charges = _max_dash_charges()
@@ -167,6 +221,15 @@ func _physics_process(delta: float) -> void:
 	if delta <= 0.0:
 		return  # time scale 0: nothing moves
 	_clock += delta
+	if _dash_layer_ending:
+		if not _launching and _layer_retries < LAYER_RETRIES and body_blocked_at(global_position):
+			_layer_retries += 1
+			_step_out(_dash_direction)
+		else:
+			_dash_layer_ending = false
+			_layer_retries = 0
+			if not _launching:
+				collision_layer = _body_layer
 	if _dash_invuln_ending or _launch_invuln_ending:
 		# The i-frames of a dash or a flight cover its whole last tick, whatever acts after the player in it.
 		if _dash_invuln_ending:
@@ -205,6 +268,9 @@ func _physics_process(delta: float) -> void:
 		_check_fall()
 		return
 	var input_direction := _read_move_input()
+	# §8н.8: the first move gets him up from the chair, a step at once.
+	if _seated and not input_direction.is_zero_approx():
+		stand()
 	if _in_control():
 		if Input.is_action_just_pressed(&"dash"):
 			_dash_pressed_at = _clock
@@ -212,8 +278,7 @@ func _physics_process(delta: float) -> void:
 		_dash_pressed_at = -INF
 	if not _dashing and _can_start_dash():
 		_start_dash(input_direction)
-	# Walking, the edge holds; a dash or a push carries over it (rules §2.13).
-	collision_mask = _body_mask & ~Layers.RAIL if _dashing or _is_pushed() else _body_mask
+	collision_mask = _step_mask()
 	if _dashing:
 		_dash_step(delta)
 	else:
@@ -305,6 +370,18 @@ func safe_point() -> Vector3:
 	return _safe_point
 
 
+## What his body bumps into this step. Walking, the edge holds; a dash or a
+## push carries over it (rules §2.13). A dash goes through every enemy, the boss
+## and the phantoms too (rules §8г.9); walls and props stop it. Its own layer is
+## off the enemies' masks meanwhile (_start_dash).
+func _step_mask() -> int:
+	if _dashing:
+		return _body_mask & ~(Layers.RAIL | Layers.ENEMY_BODY)
+	if _is_pushed():
+		return _body_mask & ~Layers.RAIL
+	return _body_mask
+
+
 ## Faster than the walk: a push (rules §2.13), not his own steps.
 func _is_pushed() -> bool:
 	var walk := _tuned(&"player/speed") * maxf(speed_scale, 0.0)
@@ -356,12 +433,30 @@ func is_dashing() -> bool:
 	return _dashing
 
 
+## Seconds a dash lasts now (`player/dash_duration`): the look's vanish follows it.
+func dash_duration() -> float:
+	return _tuned(&"player/dash_duration")
+
+
 func get_dash_charges() -> int:
 	return _dash_charges
 
 
 func get_max_dash_charges() -> int:
 	return _dash_max_charges
+
+
+## Gives `count` charges of the dash back at once, never past the most (rules
+## §8л.13, the teacher's «Шпаргалка»). How many came back.
+func give_dash_charges(count: int) -> int:
+	var given := clampi(count, 0, maxi(_dash_max_charges - _dash_charges, 0))
+	if given <= 0:
+		return 0
+	_dash_charges += given
+	if _dash_charges >= _dash_max_charges:
+		_dash_recharge = 0.0
+	dash_charges_changed.emit(_dash_charges, _dash_max_charges)
+	return given
 
 
 ## True while the i-frames after a hit are running.
@@ -479,15 +574,56 @@ func has_control() -> bool:
 
 ## Adds a flat velocity impulse in m/s. Ignored during the dash and a flight.
 func apply_knockback(impulse: Vector3) -> void:
-	if _dashing or _launching:
+	# Dead, he lies where he fell: no blast moves him on (the eye pass, task 12).
+	if _dashing or _launching or health.is_dead():
 		return
 	velocity += Vector3(impulse.x, 0.0, impulse.z)
 
 
 ## Instant move with no smoothing (a new room). Stops the body and
 ## tells physics interpolation not to slide from the old place.
+## Rules §8н.8 (task 20; the author, 82c55c8): he comes to seated in the
+## doctor's chair at `seat` (a point of the world) - his body where it stands,
+## before the chair; his look on the seat in its seated clip (HeroLook.SEATED),
+## facing `facing`; the first move stands him up (stand()).
+func sit(seat: Vector3, facing: Vector3 = Vector3.BACK) -> void:
+	var look := get_node_or_null(^"Look") as CharacterVisual
+	if look == null:
+		return
+	velocity = Vector3.ZERO
+	_seated = true
+	look.face(facing)
+	look.position = Vector3(seat.x - global_position.x, 0.0, seat.z - global_position.z)
+	look.hold_pose("%s/%s" % [HeroLook.MIXAMO_LIBRARY, HeroLook.SEATED], HeroLook.SEATED_AT)
+
+
+## True while he sits in the chair (sit()).
+func is_seated() -> bool:
+	return _seated
+
+
+## Up from the chair: his look back over his body, his movement on.
+func stand() -> void:
+	if not _seated:
+		return
+	_seated = false
+	var look := get_node_or_null(^"Look") as CharacterVisual
+	if look == null:
+		return
+	look.end_action()
+	var tween := create_tween()
+	tween.tween_property(look, ^"position", Vector3.ZERO, STAND_SEC)
+
+
 func teleport(to: Vector3) -> void:
 	global_position = Vector3(to.x, FLOOR_Y, to.z)
+	# Out of the chair at once (§8н.8): his look over his body again.
+	if _seated:
+		_seated = false
+		var look := get_node_or_null(^"Look") as CharacterVisual
+		if look != null:
+			look.end_action()
+			look.position = Vector3.ZERO
 	_finish_dash_state()
 	_finish_launch_state()
 	_launch_invuln_ending = false
@@ -522,6 +658,10 @@ func _max_hp() -> float:
 	return maxf(_tuned(&"player/max_hp"), 1.0)
 
 
+func _max_armor() -> float:
+	return maxf(_tuned(&"player/max_armor"), 0.0)
+
+
 func _max_dash_charges() -> int:
 	return maxi(roundi(_tuned(&"player/dash_charges")), 1)
 
@@ -543,9 +683,19 @@ func _walk_step(input_direction: Vector3, delta: float) -> void:
 	var rate := _tuned(&"player/friction")
 	if not input_direction.is_zero_approx():
 		rate = _tuned(&"player/accel")
-	velocity = velocity.move_toward(input_direction * _tuned(&"player/speed") * maxf(speed_scale, 0.0), rate * delta)
+	# The windup of the strong strike roots him (rules §8в.1).
+	var scale := 0.0 if _striking() else maxf(speed_scale, 0.0)
+	# Calm in the shelter (§8к.7) he walks at his calm walk's speed.
+	var walk := _tuned(&"hero/shelter_speed") if calm else _tuned(&"player/speed")
+	velocity = velocity.move_toward(input_direction * walk * scale, rate * delta)
 	velocity.y = 0.0
 	move_and_slide()
+
+
+## The Strike under the WeaponMount winds up (rules §8в.1): he stands.
+func _striking() -> bool:
+	var strike := weapon_mount.get_node_or_null(^"Strike") as Strike if weapon_mount != null else null
+	return strike != null and strike.is_winding_up()
 
 
 # --- dash ---------------------------------------------------------------------
@@ -571,7 +721,7 @@ func _tick_dash_charges(delta: float) -> void:
 
 
 func _can_start_dash() -> bool:
-	if not _in_control() or _dash_charges <= 0 or _finisher_locked() or is_open():
+	if not _in_control() or calm or _dash_charges <= 0 or _finisher_locked() or is_open():
 		return false
 	return _clock - _dash_pressed_at <= _tuned(&"player/dash_buffer")
 
@@ -593,6 +743,11 @@ func _start_dash(input_direction: Vector3) -> void:
 		_dash_direction = input_direction.normalized()
 	_dashing = true
 	_dash_time_left = duration
+	# Rules §8г.9, both ways: enemies do not see his body either, or they are
+	# shoved out of it and ride the dash with him.
+	collision_layer = _body_layer & ~Layers.PLAYER_BODY
+	_dash_layer_ending = false
+	_layer_retries = 0
 	_dash_charges -= 1
 	dash_charges_changed.emit(_dash_charges, _dash_max_charges)
 	_dash_invulnerable = true
@@ -617,10 +772,119 @@ func _end_dash() -> void:
 	_dash_ended_at = _clock
 	# Leave the dash at run speed: holding the direction keeps running without a hitch.
 	velocity = _dash_direction * _tuned(&"player/speed")
+	_step_out(_dash_direction)
+	Events.player_dash_ended.emit()
+
+
+## Starts a dash along `direction` (flat) now, as a press with that walk would
+## (the soak bot, the dash's autotest). False when no dash can start: no charge,
+## no control, calm (§8к.7), in a dash, a flight or the pause after a finisher.
+func dash_toward(direction: Vector3) -> bool:
+	if _dashing or _launching or _held_by != null or health.is_dead():
+		return false
+	if not _in_control() or calm or _dash_charges <= 0 or _finisher_locked() or is_open():
+		return false
+	_start_dash(_flat(direction))
+	return _dashing
+
+
+## True when his body standing at `at` would be inside a wall, a prop or an
+## enemy: touching one is not being inside it (STEP_OUT_SLACK).
+func body_blocked_at(at: Vector3) -> bool:
+	return blocking_body(at) != null
+
+
+## What his body standing at `at` would be inside of (a wall, a prop, an
+## enemy); null when nothing.
+func blocking_body(at: Vector3) -> Node:
+	if not is_inside_tree():
+		return null
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = _check_shape()
+	query.transform = Transform3D(Basis.IDENTITY, _flat(at) + _shape_offset())
+	query.collision_mask = Layers.WORLD | Layers.ENEMY_BODY
+	query.exclude = [get_rid()]
+	var found := get_world_3d().direct_space_state.intersect_shape(query, 1)
+	return found[0].get("collider") as Node if not found.is_empty() else null
+
+
+## Rules §8г.9: the dash ended inside an enemy or a prop. He stands on the
+## nearest free point ahead along `along`, with none there on the nearest free
+## point round him; a free point is clear of bodies and of pits, and no wall or
+## rail stands between. Over a pit he falls as before (D-040).
+func _step_out(along: Vector3) -> void:
+	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
+	if arena != null and arena.over_pit(global_position):
+		return
+	if not body_blocked_at(global_position):
+		return
+	var here := _flat(global_position)
+	var ahead := _flat(along).normalized()
+	var found := Vector3.INF
+	var steps := int(STEP_OUT_AHEAD / STEP_OUT_STEP + 0.5)
+	for i in range(1, steps + 1):
+		if ahead.is_zero_approx():
+			break
+		var point := here + ahead * STEP_OUT_STEP * i
+		if _free_spot(here, point, arena):
+			found = point
+			break
+	if not found.is_finite():
+		found = _nearest_free_round(here, arena)
+	if found.is_finite():
+		global_position = found
+		reset_physics_interpolation()
+
+
+## The nearest free point round `here`, ring by ring; INF when there is none.
+func _nearest_free_round(here: Vector3, arena: Arena) -> Vector3:
+	var rings := int(STEP_OUT_AROUND / STEP_OUT_STEP + 0.5)
+	for ring in range(1, rings + 1):
+		var radius := STEP_OUT_STEP * ring
+		for k in STEP_OUT_ANGLES:
+			var angle := TAU * k / STEP_OUT_ANGLES
+			var point := here + Vector3(cos(angle), 0.0, sin(angle)) * radius
+			if _free_spot(here, point, arena):
+				return point
+	return Vector3.INF
+
+
+func _free_spot(from: Vector3, point: Vector3, arena: Arena) -> bool:
+	if arena != null and arena.over_pit(point, BODY_RADIUS):
+		return false
+	if body_blocked_at(point):
+		return false
+	var lift := Vector3.UP * STEP_OUT_RAY_Y
+	var ray := PhysicsRayQueryParameters3D.create(from + lift, point + lift, Layers.WORLD | Layers.RAIL, [get_rid()])
+	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+## His body for the check of being inside something: STEP_OUT_SLACK thinner.
+func _check_shape() -> CapsuleShape3D:
+	if _blocked_shape == null:
+		var own := _body_shape_node().shape as CapsuleShape3D if _body_shape_node() != null else null
+		_blocked_shape = CapsuleShape3D.new()
+		_blocked_shape.radius = (own.radius if own != null else BODY_RADIUS) - STEP_OUT_SLACK
+		_blocked_shape.height = (own.height if own != null else 1.8) - 2.0 * STEP_OUT_SLACK
+	return _blocked_shape
+
+
+func _shape_offset() -> Vector3:
+	var node := _body_shape_node()
+	return node.position if node != null else Vector3(0.0, 0.98, 0.0)
+
+
+func _body_shape_node() -> CollisionShape3D:
+	return get_node_or_null(^"CollisionShape3D") as CollisionShape3D
 
 
 ## Everything a dash switched on is switched off here, however the dash ends.
 func _finish_dash_state() -> void:
+	# The body comes back to the enemies' sight on the next tick, as the i-frames
+	# go: the physics has his body where the dash and its step out left him only
+	# after this step, and an enemy that saw it at once saw it a tick behind, in
+	# itself, and was shoved through him (QA's probe of task 12).
+	_dash_layer_ending = _dash_layer_ending or _dashing
 	_dashing = false
 	_dash_time_left = 0.0
 	_dash_invuln_ending = _dash_invulnerable
@@ -667,6 +931,26 @@ func _apply_max_hp() -> void:
 	health.set_max_hp(_max_hp(), true)
 
 
+## «Броня» (rules §8м.2, §8м-armor): his armour full - as he leaves the shelter
+## and as every room of a run starts (RunDirector). It never grows inside a room.
+func refill_armor() -> void:
+	health.set_max_armor(_max_armor())
+	health.refill_armor()
+
+
+func armor() -> float:
+	return health.armor
+
+
+func max_armor() -> float:
+	return health.max_armor
+
+
+## The armour's bar (game-developer2's GameHud) reads Events.armor_changed.
+func _on_armor_changed(value: float, most: float) -> void:
+	Events.armor_changed.emit(value, most)
+
+
 func _tick_hurt_invulnerability(delta: float) -> void:
 	_hurt_flash_left = maxf(_hurt_flash_left - delta, 0.0)
 	if _hurt_invuln_left > 0.0:
@@ -697,12 +981,35 @@ func _update_hurt_visual() -> void:
 	_body.material_override = material
 
 
+## «Заслон» (task 8, rules §8б.11): `ready` - the next hit is taken whole as a
+## charge of the casing is, with its i-frames, and spends it.
+func set_screen(ready: bool) -> void:
+	if _screen == ready:
+		return
+	_screen = ready
+	Events.screen_changed.emit(ready)
+
+
+func has_screen() -> bool:
+	return _screen
+
+
+## The i-frames of a dash are on now (task 8, «Встречный»).
+func is_dash_invulnerable() -> bool:
+	return _dash_invulnerable
+
+
 ## Health.pre_hit: the casing absorbs the hit whole and spends a charge. The
 ## absorbed hit starts `player/casing_invuln` of i-frames (rules, section 4: two
 ## blows of one tick cost one charge), but it neither pushes nor counts as a hit taken
 ## (no Events.player_hit). Without a charge what the player takes is scaled
 ## before it lands. True damage never comes here.
 func _before_hit(hit: HitInfo) -> bool:
+	# «Заслон» first: the first hit of the room, as a charge of the casing.
+	if _screen:
+		set_screen(false)
+		_start_hurt_invulnerability(&"player/casing_invuln")
+		return false
 	if _casing > 0:
 		set_casing(_casing - 1)
 		_start_hurt_invulnerability(&"player/casing_invuln")
@@ -777,12 +1084,19 @@ func _on_damaged(hit: HitInfo) -> void:
 
 func _on_died(hit: HitInfo) -> void:
 	control_enabled = false
+	# The eye pass (task 12): the body stays where the blow found it - his look
+	# falls or flies back from there (HeroLook); its push slid him a metre or
+	# two more and carried the flight through the wall.
+	velocity = Vector3.ZERO
 	Events.player_died.emit(hit)
 
 
 func _on_tuning_changed(key: StringName, _value: float) -> void:
 	if key == &"player/max_hp":
 		_apply_max_hp()
+	elif key == &"player/max_armor":
+		# A lower maximum cuts the armour; a higher one waits for the next refill.
+		health.set_max_armor(_max_armor())
 
 
 static func _flat(vector: Vector3) -> Vector3:

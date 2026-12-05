@@ -1,0 +1,186 @@
+## Task 6 (rules §8а.2-8), the tier's assembler: the types and their counts, the
+## rules of the order (the horde in the second half, no elites one after the
+## other, a rest in the middle and one before the boss, the boss last), the forks,
+## the length (fighting types only, skirmishes go first past run/max_minutes),
+## the waves by type and the creeps by path, the places by path never repeated
+## (a mirrored one is another room, an exhausted path borrows from its neighbour).
+extends TestCase
+
+const SEEDS := 300
+
+
+func cleanup() -> void:
+	super.cleanup()
+	for key: StringName in TierPlan.TUNING:
+		Tuning.set_value(key, TierPlan.TUNING[key])
+
+
+func _defaults() -> void:
+	for key: StringName in TierPlan.TUNING:
+		Tuning.set_value(key, TierPlan.TUNING[key])
+
+
+func _types(plan: TierPlan) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for room in plan.rooms:
+		out.append(room["type"])
+	return out
+
+
+func test_a_tier_is_eleven_rooms_by_its_rules_for_every_seed() -> bool:
+	_defaults()
+	var broken: Array[String] = []
+	for seed_value in SEEDS:
+		var plan := TierPlan.build(seed_value)
+		var types := _types(plan)
+		var why := ""
+		if types.size() < 9 or types.size() > 11:
+			why = "rooms %d" % types.size()
+		elif types[-1] != TierPlan.BOSS or types[-2] != TierPlan.REST_BOSS:
+			why = "the rest before the boss, the boss last"
+		elif types.count(TierPlan.REST) != 1:
+			why = "one rest in the middle"
+		else:
+			var fighting := types.filter(func(t: StringName) -> bool: return TierPlan.FIGHTING.has(t))
+			var middle := types.find(TierPlan.REST)
+			var before := types.slice(0, middle).filter(func(t: StringName) -> bool: return TierPlan.FIGHTING.has(t)).size()
+			if absi(before - (fighting.size() - before)) > 1:
+				why = "the rest not in the middle: %d before, %d after" % [before, fighting.size() - before]
+			elif fighting.find(TierPlan.HORDE) < fighting.size() / 2:
+				why = "the horde in the first half"
+			elif fighting[0] == TierPlan.ELITE or fighting[0] == TierPlan.HORDE:
+				why = "it starts hard"
+			else:
+				for i in range(1, types.size()):
+					if types[i] == TierPlan.ELITE and types[i - 1] == TierPlan.ELITE:
+						why = "two elites one after the other"
+			if why == "" and (plan.forks().size() < 2 or plan.forks().size() > 3):
+				why = "forks %d" % plan.forks().size()
+		if why != "":
+			broken.append("%d: %s %s" % [seed_value, why, types])
+	check(broken.is_empty(), "§8а.3 every seed of %d keeps the rules: %s" % [SEEDS, broken.slice(0, 3)])
+	var plan := TierPlan.build(7)
+	var types := _types(plan)
+	check_eq(types.count(TierPlan.SKIRMISH), 3, "§8а.2 3 skirmishes")
+	check_eq(types.count(TierPlan.FIGHT), 2, "2 fights")
+	check_eq(types.count(TierPlan.HORDE), 1, "1 horde")
+	check_eq(types.count(TierPlan.ELITE), 2, "2 elite rooms")
+	check_eq(types.size(), 11, "§8а.1 11 rooms with the 2 rests and the boss")
+	return true
+
+
+func test_forks_cut_the_fighting_rooms_into_runs_of_two_or_three() -> bool:
+	_defaults()
+	for seed_value in 50:
+		var plan := TierPlan.build(seed_value)
+		var runs: Array[int] = [0]
+		for room in plan.rooms:
+			if TierPlan.FIGHTING.has(room["type"]):
+				runs[-1] += 1
+			if room["fork_after"]:
+				runs.append(0)
+		check_eq(runs.size(), 4, "%d: 3 forks, 4 runs: %s" % [seed_value, runs])
+		for count in runs.slice(1):
+			check(count >= 1 and count <= 3, "%d: a path runs 2-3 rooms till the next fork: %s" % [seed_value, runs])
+		for room in plan.rooms:
+			if room["fork_after"]:
+				check(room["type"] != TierPlan.REST_BOSS and room["type"] != TierPlan.BOSS, "no fork before the boss")
+	return true
+
+
+func test_the_length_counts_the_fighting_rooms_and_cuts_skirmishes_first() -> bool:
+	_defaults()
+	var plan := TierPlan.build(3)
+	check_near(plan.estimate_sec(), 3 * 37.5 + 2 * 75.0 + 135.0 + 2 * 75.0, "§8а.3 the mean lengths of the fighting rooms only", 0.01)
+	check_eq(plan.removed_skirmishes, 0, "9.1 min: nothing cut")
+	Tuning.set_value(&"tier/fights", 3.0)
+	Tuning.set_value(&"tier/elites", 3.0)
+	Tuning.set_value(&"tier/skirmishes", 4.0)
+	plan = TierPlan.build(3)
+	check(plan.estimate_sec() <= 12.0 * 60.0, "never past run/max_minutes: %.0f s" % plan.estimate_sec())
+	check_eq(plan.removed_skirmishes, 1, "§8а.3 735 s: one skirmish cut")
+	check_eq(_types(plan).count(TierPlan.FIGHT), 3, "the fights kept")
+	Tuning.set_value(&"run/max_minutes", 8.0)
+	plan = TierPlan.build(3)
+	check_eq(_types(plan).count(TierPlan.SKIRMISH), 0, "skirmishes first, all of them")
+	return true
+
+
+## Rules §8ж.1-3 (task 14): the tier's waves by the author's table - the
+## brute from the first fight on, the elite room's third wave in the second
+## half only; the creeps by tier/count_scale and the path (half up, at least 1).
+func test_the_waves_by_type_and_the_creeps_by_path() -> bool:
+	_defaults()
+	var skirmish := TierPlan.waves_of(TierPlan.SKIRMISH, false, false, TierPlan.FLATS, LevelTable.CREEP)
+	check_eq(skirmish.size(), 2, "§8ж.1 a skirmish: two waves")
+	check_eq(_count(skirmish[0], LevelTable.CREEP), 8, "a skirmish: 8 creeps")
+	check(_count(skirmish[1], LevelTable.CREEP) == 6 and _count(skirmish[1], LevelTable.SHOOTER) == 1, "then 6 + a shooter")
+	for second: bool in [false, true]:
+		var fight := TierPlan.waves_of(TierPlan.FIGHT, second, false, TierPlan.FLATS, LevelTable.CREEP)
+		check_eq(fight.size(), 3, "§8ж.1 a fight: three waves")
+		check_eq(_count(fight[0], LevelTable.CREEP), 8, "a fight: 8")
+		check(_count(fight[1], LevelTable.CREEP) == 6 and _count(fight[1], LevelTable.SHOOTER) == 2, "then 6 + 2 shooters")
+		check(_count(fight[2], LevelTable.CREEP) == 6 and _count(fight[2], LevelTable.BRUTE) == 1, "§8ж.3 then 6 + a brute, from the first fight (second half %s)" % second)
+		check_eq(_count(fight[1], LevelTable.SUPPORT), 0, "R-78 no healer in a fight")
+	var horde := TierPlan.waves_of(TierPlan.HORDE, true, true, TierPlan.FLATS, LevelTable.CREEP)
+	check_eq(horde.size(), 4, "§8ж.1 a horde: four waves")
+	check_eq(_count(horde[0], LevelTable.CREEP), 10, "a horde: 10")
+	check(_count(horde[1], LevelTable.CREEP) == 8 and _count(horde[1], LevelTable.SHOOTER) == 2, "then 8 + 2 shooters")
+	check(_count(horde[2], LevelTable.CREEP) == 8 and _count(horde[2], LevelTable.BRUTE) == 1 and _count(horde[2], LevelTable.SUPPORT) == 1, "then 8 + a brute + a healer")
+	check(_count(horde[3], LevelTable.CREEP) == 10 and _count(horde[3], LevelTable.BRUTE) == 1, "then 10 + a brute")
+	var elite := TierPlan.waves_of(TierPlan.ELITE, false, false, TierPlan.FLATS, LevelTable.SHOOTER)
+	check_eq(elite.size(), 2, "§8ж.1 an elite room in the first half: two waves")
+	check(elite[0].any(func(e: Dictionary) -> bool: return e["elite"] and e["role"] == LevelTable.SHOOTER) and _count(elite[0], LevelTable.CREEP) == 6, "the elite + 6 creeps")
+	check(_count(elite[1], LevelTable.CREEP) == 5 and _count(elite[1], LevelTable.SHOOTER) == 1, "then 5 + a shooter")
+	var later := TierPlan.waves_of(TierPlan.ELITE, true, false, TierPlan.FLATS, LevelTable.CREEP)
+	check(later.size() == 3 and _count(later[2], LevelTable.CREEP) == 6 and _count(later[2], LevelTable.BRUTE) == 1, "in the second half a third: 6 + a brute")
+	var stairs := TierPlan.waves_of(TierPlan.SKIRMISH, false, false, TierPlan.STAIRS, LevelTable.CREEP)
+	check_eq(_count(stairs[0], LevelTable.CREEP), 10, "§8а.6 the stairs: 8 x 1.3 = 10.4 -> 10")
+	var vent := TierPlan.waves_of(TierPlan.ELITE, false, false, TierPlan.VENT, LevelTable.CREEP)
+	check_eq(_count(vent[0], LevelTable.CREEP), 4, "the vents: 6 x 0.7 = 4.2 -> 4; the elite not counted")
+	check_eq(vent[0].filter(func(e: Dictionary) -> bool: return e["elite"]).size(), 1, "the elite not multiplied")
+	check_eq(_count(TierPlan.waves_of(TierPlan.FIGHT, true, false, TierPlan.VENT, LevelTable.CREEP)[1], LevelTable.SHOOTER), 2, "the shooters not multiplied")
+	check_eq(_count(TierPlan.waves_of(TierPlan.FIGHT, true, false, TierPlan.VENT, LevelTable.CREEP)[2], LevelTable.BRUTE), 1, "nor the brute")
+	Tuning.set_value(&"tier/count_scale", 1.3)
+	check_eq(_count(TierPlan.waves_of(TierPlan.HORDE, false, false, TierPlan.FLATS, LevelTable.CREEP)[0], LevelTable.CREEP), 13, "§8ж.2 the common creeps' knob: 10 x 1.3 = 13")
+	Tuning.set_value(&"tier/count_scale", 0.1)
+	check_eq(_count(TierPlan.waves_of(TierPlan.SKIRMISH, false, false, TierPlan.FLATS, LevelTable.CREEP)[0], LevelTable.CREEP), 1, "at least 1 creep")
+	return true
+
+
+func _count(wave: Array, role: StringName) -> int:
+	return wave.filter(func(e: Dictionary) -> bool: return e["role"] == role and not e.get("elite", false)).size()
+
+
+func test_the_elite_is_a_creep_shooter_or_healer_and_a_brute_only_later() -> bool:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var early: Dictionary = {}
+	var late: Dictionary = {}
+	for i in 200:
+		early[TierPlan.elite_role(false, rng)] = true
+		late[TierPlan.elite_role(true, rng)] = true
+	check(not early.has(LevelTable.BRUTE) and early.size() == 3, "§8а.4 in the first half: %s" % [early.keys()])
+	check(late.has(LevelTable.BRUTE), "a brute elite in the second half")
+	return true
+
+
+func test_no_place_repeats_a_mirrored_one_is_another_and_a_path_borrows() -> bool:
+	_defaults()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	var used := {}
+	var keys: Array[String] = []
+	var flats := TierPlan.pool(TierPlan.FLATS).size() * 2
+	for i in flats + 2:
+		var pick := TierPlan.pick_room(TierPlan.FLATS, used, rng)
+		var key := TierPlan.room_key(pick["template"], pick["mirrored"])
+		check(not used.has(key), "§8а.8 never the same room twice: %s" % key)
+		used[key] = true
+		keys.append(key)
+		if i < flats:
+			check_eq(pick["path"], TierPlan.FLATS, "the flats' own while they last")
+		else:
+			check_eq(pick["path"], TierPlan.STAIRS, "§8а.8 then the neighbour's: the stairs")
+	check(keys.has(TierPlan.room_key(TierPlan.pool(TierPlan.FLATS)[0], true)) and keys.has(TierPlan.room_key(TierPlan.pool(TierPlan.FLATS)[0], false)), "a mirrored room is another room")
+	return true

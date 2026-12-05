@@ -1,0 +1,27 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+[ext_resource type="Texture2D" path="res://art/props/chalkboard/board_face.png" id="3_face"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_face"]
+albedo_texture = ExtResource("3_face")
+roughness = 0.9
+
+[sub_resource type="QuadMesh" id="QuadMesh_face"]
+material = SubResource("StandardMaterial3D_face")
+size = Vector2(1.6, 1.0)
+
+[node name="BasementBoard" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(2.0, 0.5)
+
+[node name="Board" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.0)
+prop = "chalkboard"
+size = Vector3(1.92, 2.0, 0.44)
+
+[node name="BoardFace" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0.12)
+mesh = SubResource("QuadMesh_face")

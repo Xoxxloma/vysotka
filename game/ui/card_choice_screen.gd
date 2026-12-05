@@ -1,0 +1,292 @@
+## The choice of cards (rules §8б.21, task 8): an upgrade after every second
+## fighting room (§8б.13), an augmentation from an elite (§8б.7, game-developer2).
+## The game stands still. Each card: the frame of its kind (CardFrame) with the
+## name in «ёлочки» inside, one line of effect under it; an augmentation says
+## «активная» or «пассивная — занимает камору, осечка»; a teacher's perk «перк
+## учителя» in ochre (§8л.12). An extra answer under the cards when the owner
+## gives one («В ЛОМ», §8л: «Перебросить (1)»).
+##
+## Keys: 1-N a card, X the extra answer; Space and Esc do nothing (§10.7: the
+## dash by reflex; the choice is to be made). The mouse, and a gamepad by focus
+## and confirm. The keys are read in _input, ahead of the pause menu and the GUI.
+##
+## It knows no director: the owner opens it with open() and hears chosen() or
+## extra_chosen(); the screen closes itself on either. close() closes it from
+## outside (the owner's offer ended past it).
+class_name CardChoiceScreen
+extends Control
+
+## A card was chosen: its index in the cards given to open() and its "id".
+signal chosen(index: int, id: StringName)
+## The extra answer was chosen.
+signal extra_chosen
+
+const NOTE_ACTIVE := &"CARD_ACTIVE"
+const NOTE_PASSIVE := &"CARD_PASSIVE"
+## Rules §8л.12 (task 17): an upgrade a task of the teacher's opened ("teacher": true).
+const NOTE_TEACHER := &"CARD_TEACHER"
+const TITLE_FORMAT := "«%s»"
+const KEYS_TEXT := &"CARD_KEYS"
+const KEYS_EXTRA_TEXT := "  ·  X — %s"
+## Tall enough for the longest card: five lines of effect («Рекуператор»), or two
+## of effect and two of the kind under them («Встречный»), and a margin below.
+const CARD_SIZE := Vector2(330.0, 500.0)
+const CARD_MARGIN := 16.0
+const CARD_MARGIN_BOTTOM := 28.0
+const EMBLEM_SIZE := 200.0
+const NAME_WIDTH := 172.0
+## The no-break space of the typesetting of a card's lines (typeset).
+const NBSP := "\u00a0"
+## A word this short at the end of a line keeps to the word before it («лечение на 10»).
+const SHORT_LAST := 3
+const CARD_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5]
+const CARD_PAD_KEYS: Array[Key] = [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5]
+const EXTRA_KEY := KEY_X
+
+var _cards: Array[Dictionary] = []
+var _title: Label
+var _row: HBoxContainer
+var _extra: Button
+var _keys: Label
+
+
+func _ready() -> void:
+	if name.is_empty() or name.begins_with("@"):
+		name = "CardChoiceScreen"
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	visible = false
+	_build_ui()
+
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event.is_action_pressed(&"pause"):
+		# Esc: the choice is to be made, the screen stays.
+		get_viewport().set_input_as_handled()
+		return
+	var key := event as InputEventKey
+	if key == null:
+		return
+	var code := key.physical_keycode
+	if code == KEY_SPACE:
+		# Space is the dash, pressed by reflex, and Godot's ui_accept: it must not
+		# choose the focused card. Enter and the pad's confirm do.
+		get_viewport().set_input_as_handled()
+		return
+	if not key.pressed or key.echo:
+		return
+	var index := CARD_KEYS.find(code)
+	if index < 0:
+		index = CARD_PAD_KEYS.find(code)
+	if index >= 0:
+		get_viewport().set_input_as_handled()
+		choose(index)
+	elif code == EXTRA_KEY and _extra.visible:
+		get_viewport().set_input_as_handled()
+		choose_extra()
+
+
+## Shows the cards: each {"id": StringName, "kind": CardFrame.UPGRADE / ACTIVE /
+## PASSIVE / ELITE, "title": the name without quotes, "line": one line of effect,
+## "note": a line under it (optional; an active or a passive one has its own)}.
+## `extra_text`: the extra answer's button (X), none when empty.
+func open(title: String, cards: Array[Dictionary], extra_text: String = "") -> void:
+	_cards = cards.duplicate(true)
+	_title.text = title
+	for child in _row.get_children():
+		_row.remove_child(child)
+		child.queue_free()
+	for index in _cards.size():
+		_row.add_child(_card(index, _cards[index]))
+	_extra.text = extra_text
+	_extra.visible = not extra_text.is_empty()
+	_keys.text = Strings.of(KEYS_TEXT) % _cards.size() + (KEYS_EXTRA_TEXT % extra_text if _extra.visible else "")
+	visible = true
+	if not _cards.is_empty():
+		card_button(0).grab_focus()
+
+
+func close() -> void:
+	visible = false
+	_cards.clear()
+
+
+func is_open() -> bool:
+	return visible
+
+
+## The cards shown, as open() got them.
+func cards() -> Array[Dictionary]:
+	return _cards.duplicate(true)
+
+
+## Chooses the card `index`: chosen() and the screen closes. False when it is closed or there is no such card.
+func choose(index: int) -> bool:
+	if not visible or index < 0 or index >= _cards.size():
+		return false
+	var id: StringName = _cards[index].get("id", &"")
+	close()
+	chosen.emit(index, id)
+	return true
+
+
+## The extra answer: extra_chosen() and the screen closes. False without one.
+func choose_extra() -> bool:
+	if not visible or not _extra.visible:
+		return false
+	close()
+	extra_chosen.emit()
+	return true
+
+
+func card_button(index: int) -> Button:
+	return _row.get_child(index) as Button if index >= 0 and index < _row.get_child_count() else null
+
+
+func extra_button() -> Button:
+	return _extra
+
+
+## The frame of the card `index`.
+func card_frame(index: int) -> CardFrame:
+	var button := card_button(index)
+	return button.find_child("Frame", true, false) as CardFrame if button != null else null
+
+
+## The note an augmentation's card shows by its kind; empty for an upgrade.
+static func note_of(card: Dictionary) -> String:
+	if card.has("note"):
+		return str(card["note"])
+	if card.get("teacher", false):
+		return Strings.of(NOTE_TEACHER)
+	match card.get("kind", CardFrame.UPGRADE):
+		CardFrame.ACTIVE:
+			return Strings.of(NOTE_ACTIVE)
+		CardFrame.PASSIVE:
+			return Strings.of(NOTE_PASSIVE)
+	return ""
+
+
+## A card's line as it is printed: a dash keeps to the word before it, a number
+## to its unit («0,3 с», «2,8 м»), a short last word to the one before it - no
+## «—», «с» or «10» alone on a line. The words stay the catalog's.
+static func typeset(text: String) -> String:
+	var out := text.replace(" — ", NBSP + "— ")
+	var units := RegEx.create_from_string("(\\d) ([см])(?=[\\s),.]|$)")
+	out = units.sub(out, "$1" + NBSP + "$2", true)
+	var last := out.rfind(" ")
+	if last > 0 and out.length() - last - 1 <= SHORT_LAST:
+		out = out.substr(0, last) + NBSP + out.substr(last + 1)
+	return out
+
+
+## All the text on the screen (for tests).
+func get_text() -> String:
+	var parts := PackedStringArray()
+	for node in find_children("*", "Label", true, false):
+		if (node as Label).visible:
+			parts.append((node as Label).text)
+	if _extra.visible:
+		parts.append(_extra.text)
+	return "\n".join(parts)
+
+
+func _card(index: int, card: Dictionary) -> Button:
+	var kind: StringName = card.get("kind", CardFrame.UPGRADE)
+	var button := Button.new()
+	button.name = "Card%d" % (index + 1)
+	button.custom_minimum_size = CARD_SIZE
+	button.focus_mode = Control.FOCUS_ALL
+	button.pressed.connect(choose.bind(index))
+	var column := VBoxContainer.new()
+	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	column.offset_left = CARD_MARGIN
+	column.offset_right = -CARD_MARGIN
+	column.offset_top = CARD_MARGIN
+	column.offset_bottom = -CARD_MARGIN_BOTTOM
+	column.add_theme_constant_override(&"separation", 12)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(column)
+	var key := UiStyle.label(str(index + 1), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	key.name = "Key"
+	column.add_child(key)
+	var holder := CenterContainer.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(holder)
+	var frame := CardFrame.new()
+	frame.name = "Frame"
+	frame.kind = kind
+	frame.custom_minimum_size = Vector2(EMBLEM_SIZE, EMBLEM_SIZE)
+	holder.add_child(frame)
+	var title := UiStyle.label(TITLE_FORMAT % str(card.get("title", "")), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
+	title.name = "Title"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.custom_minimum_size.x = NAME_WIDTH
+	title.size = Vector2(NAME_WIDTH, EMBLEM_SIZE * 0.6)
+	title.position = (Vector2(EMBLEM_SIZE, EMBLEM_SIZE) - title.size) * 0.5
+	frame.add_child(title)
+	var line := UiStyle.label(typeset(str(card.get("line", ""))), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
+	line.name = "Line"
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.custom_minimum_size.x = CARD_SIZE.x - 40.0
+	column.add_child(line)
+	var note_text := note_of(card)
+	# The kind's colour, lit: the muted teal of a passive one is a frame's, not a text's.
+	# A teacher's perk (§8л.12): the ochre of our own.
+	var note_color := CardFrame.color_of(kind).lightened(0.3) if kind != CardFrame.UPGRADE else UiStyle.COLOR_TEXT_DIM
+	if card.get("teacher", false):
+		note_color = Palette.ALLY
+	var note := UiStyle.label(typeset(note_text), UiStyle.FONT_SMALL, note_color)
+	note.name = "Note"
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size.x = CARD_SIZE.x - 40.0
+	note.visible = not note_text.is_empty()
+	column.add_child(note)
+	return button
+
+
+func _build_ui() -> void:
+	var dim := ColorRect.new()
+	dim.name = "Dim"
+	dim.color = UiStyle.COLOR_DIM
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(dim)
+	var centre := CenterContainer.new()
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(centre)
+	var column := VBoxContainer.new()
+	column.name = "Column"
+	column.add_theme_constant_override(&"separation", 22)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	centre.add_child(column)
+	_title = UiStyle.label("", UiStyle.FONT_TITLE)
+	_title.name = "Heading"
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(_title)
+	_row = HBoxContainer.new()
+	_row.name = "Cards"
+	_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_row.add_theme_constant_override(&"separation", 24)
+	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(_row)
+	_extra = Button.new()
+	_extra.name = "Extra"
+	_extra.custom_minimum_size = Vector2(340.0, 56.0)
+	_extra.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_extra.focus_mode = Control.FOCUS_ALL
+	_extra.add_theme_font_size_override(&"font_size", UiStyle.FONT_BODY)
+	_extra.visible = false
+	_extra.pressed.connect(choose_extra)
+	column.add_child(_extra)
+	_keys = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	_keys.name = "Keys"
+	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(_keys)

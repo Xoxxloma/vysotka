@@ -1,0 +1,116 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="Barricade" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(2.8, 1.2)
+break_class = &"cover"
+spill = "debris"
+spill_size = 3.0
+
+[node name="TableA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.75, 0.4, -0.3)
+rotation_degrees = Vector3(90.0, 0.0, 0.0)
+prop = "table_communal"
+size = Vector3(1.2, 0.75, 0.8)
+
+[node name="TableB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.6, 0.4, -0.25)
+rotation_degrees = Vector3(90.0, 8.0, 0.0)
+prop = "table_communal"
+size = Vector3(1.2, 0.75, 0.8)
+chance = 0.85
+
+[node name="Fridge" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.8, 1.15, -0.45)
+rotation_degrees = Vector3(0.0, 0.0, 90.0)
+prop = "fridge_old"
+size = Vector3(0.7, 1.6, 0.65)
+chance = 0.9
+
+[node name="Mattress" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.2, 0.5, 0.25)
+rotation_degrees = Vector3(-65.0, 0.0, 0.0)
+prop = "mattress"
+size = Vector3(1.9, 0.4, 1.15)
+chance = 0.8
+
+[node name="Chair" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.25, 0.0, 0.35)
+rotation_degrees = Vector3(0.0, 40.0, 0.0)
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+break_class = &"small"
+yaw_jitter = 20.0
+
+[node name="ChairDown" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.2, 0.25, 0.4)
+rotation_degrees = Vector3(-90.0, 30.0, 0.0)
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+break_class = &"small"
+chance = 0.8
+
+[node name="Bags" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.3, 0.0, -0.1)
+prop = "trash_bags"
+size = Vector3(0.8, 0.55, 0.6)
+break_class = &"small"
+chance = 0.7
+
+[node name="Crate" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.35, 0.0, -0.25)
+rotation_degrees = Vector3(0.0, 15.0, 0.0)
+prop = "crate_scrap"
+size = Vector3(0.7, 0.5, 0.5)
+break_class = &"small"
+chance = 0.8
+alt = "crate_scrap_broken"
+alt_chance = 0.3
+
+[node name="Bottles" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.9, 0.0, 0.6)
+prop = "bottles"
+size = Vector3(0.28, 0.3, 0.22)
+break_class = &"small"
+chance = 0.8
+yaw_jitter = 60.0
+
+[node name="BitA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.4, 0.0, 0.75)
+rotation_degrees = Vector3(0.0, 20.0, 0.0)
+prop = ""
+size = Vector3(0.35, 0.05, 0.15)
+yaw_jitter = 50.0
+color = Color(0.34, 0.28, 0.22, 1)
+
+[node name="BitB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.3, 0.0, 0.9)
+rotation_degrees = Vector3(0.0, -35.0, 0.0)
+prop = ""
+size = Vector3(0.25, 0.05, 0.12)
+yaw_jitter = 50.0
+color = Color(0.34, 0.28, 0.22, 1)
+
+[node name="BitC" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.9, 0.0, 0.7)
+rotation_degrees = Vector3(0.0, 70.0, 0.0)
+prop = ""
+size = Vector3(0.3, 0.04, 0.1)
+chance = 0.7
+yaw_jitter = 50.0
+color = Color(0.34, 0.28, 0.22, 1)

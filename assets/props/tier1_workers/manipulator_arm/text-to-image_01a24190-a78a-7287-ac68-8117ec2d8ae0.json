@@ -1,0 +1,16 @@
+{
+  "id": "01a24190-a78a-7287-ac68-8117ec2d8ae0",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A salvaged robotic manipulator arm of the AGI era from a Soviet megablock in the year 2091, bolted on a heavy steel base plate with clamps for a workbench: three joints, a two-finger gripper, grey steel, black rubber hoses, taped cables, one small amber status light. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers. Clean flat readable materials, ink outlines, dark graphic noir game art. No red color anywhere.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796396329108,
+  "started_at": 1796396329151,
+  "finished_at": 1796396353990,
+  "expires_at": 1796655553990,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a24190-a78a-7287-ac68-8117ec2d8ae0_0.png?Expires=1796655553&Signature=k1pBDPmI1CVnPYnl3jFVNBPfCnDLDsxYGmvK-omsPaMUusO49KlFLup4Akp2TWKrepy7DwiVrc-F1biO1Y4-521FDdAS0Y5OiHtKEDjhWLKm~mY-CC6bpFw8AzBCtAAu5C-ihmXfYS7zCvLnx2NfPyr5eg7591pASBaitj2Ub2dtfz79k6t9EKfHUsuv-eKWVJmCzoH9AWd~DmJKrrpRKgAMYxROlW4udnZvdAq99Qix3rM1D8fv0l-pEhzOBdAVC2h-GoJuFD7O6RBQfCuq4Jo40nwWGIFKJd5quCR1T-xblbA4ryd-k8PxnDy3GdoMr8xyPyw4WSf1D3QP3MrwQQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,52 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="JunkWrecks" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(2.6, 2.2)
+break_class = &"bearing"
+spill = "debris"
+spill_size = 2.6
+theme = &"common"
+size_class = &"medium"
+cover = true
+lamps = PackedVector3Array(0.0, 2.7, 0.0)
+
+[node name="Robot" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.45, 0.0, -0.25)
+rotation_degrees = Vector3(0.0, 10.0, 0.0)
+prop = "robot_wreck"
+size = Vector3(1.094, 0.72, 1.181)
+
+[node name="Drone" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.75, 0.0, 0.5)
+rotation_degrees = Vector3(0.0, -20.0, 0.0)
+prop = "drone_wreck"
+size = Vector3(0.889, 0.35, 0.952)
+
+[node name="Bags" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.75, 0.0, -0.6)
+prop = "trash_bags"
+size = Vector3(0.836, 0.4, 0.82)
+cloth = 5
+
+[node name="Crate" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.6, 0.0, 0.7)
+prop = "crate_scrap"
+size = Vector3(0.74, 0.5, 0.765)
+swap = "cardboard_stack"
+swap_size = Vector3(0.695, 0.5, 0.705)
+
+[node name="Bits" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.1, 0.0, 0.2)
+rotation_degrees = Vector3(0.0, 20.0, 0.0)
+prop = ""
+size = Vector3(0.25, 0.03, 0.15)
+color = Color(0.3, 0.31, 0.33, 1)

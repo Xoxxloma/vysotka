@@ -1,0 +1,16 @@
+{
+  "id": "01a240c6-af0b-7661-bcd9-9a45852e1396",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character, pose, palette and style unchanged. Only replace the old-fashioned stethoscope around his neck with a compact medical device of the year 2091: a slim diagnostic scanner wand on a short coiled cable clipped to his chest strap, with a small glowing warm amber screen. No red, no turquoise, no purple.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796383094998,
+  "started_at": 1796383095016,
+  "finished_at": 1796383126370,
+  "expires_at": 1796642326370,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a240c6-af0b-7661-bcd9-9a45852e1396_0.png?Expires=1796642326&Signature=MKbIjMfZM1CK6QL8xXKyXOdcCzxKQpGQtD4krfvbZmX5opBTxkYhzkDzDrK~WLWiTX9NnfmJJlSnwVl2R9Kw4N9q9VRV3oXKMkK-nYQs8ut8B7POaW3W48jI6q9x4dtWfa3dxas2rd-HV6R4iNCIET4~cf~sab79zUMreCFKRzViv4h9iueQCszhG1VNb6z9jewJwUZr7fVNcs7O1HPU2-jY7NF1lLIRD~71UBH4cDaJI8WRmEYYfRZlCR6ApdK1x19z26R56hp5MWfM9UAmzQO5xlolJUm2RxTjNQEqvEEGu4rMXEVGyIKoDO5pII4zZQDsV0cxaYR5agUflvpCHw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

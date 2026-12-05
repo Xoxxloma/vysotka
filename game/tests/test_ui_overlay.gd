@@ -8,7 +8,24 @@ const UI_SIZES: Array[Vector2i] = [Vector2i(1600, 900), Vector2i(2133, 900), Vec
 var _restarts: Array[int] = []
 
 
+## The death's screen at once for the tests of the screen itself (rules §8г.22
+## delays it: test_a_deaths_screen_waits_for_his_death holds that).
+const NO_DELAY := &"test_ui_overlay"
+
+
+## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
+func pinned() -> Dictionary:
+	return OLD_PRESETS
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(NO_DELAY)
+	super.cleanup()
+
+
 func _overlay(parent: Node = null) -> RunOverlay:
+	Tuning.remove_modifiers(NO_DELAY)
+	Tuning.add_modifier(NO_DELAY, RunOverlay.DEATH_DELAY_KEY, Tuning.Op.SET, 0.0)
 	var overlay := RunOverlay.new()
 	if parent == null:
 		add_node(overlay)
@@ -29,11 +46,18 @@ func _on_restart(run_seed: int) -> void:
 	_restarts.append(run_seed)
 
 
+## A tap of `action`: its press and, right after it, its release - an action
+## left held would eat the first press of the next file's tests (test_run_log's
+## Q and R, task 18).
 func _press(action: StringName) -> void:
 	var event := InputEventAction.new()
 	event.action = action
 	event.pressed = true
 	Input.parse_input_event(event)
+	var release := InputEventAction.new()
+	release.action = action
+	release.pressed = false
+	Input.parse_input_event(release)
 
 
 func _room(level: int, room: int, rooms: int) -> Dictionary:
@@ -154,15 +178,16 @@ func test_end_screen_takes_enter_and_r() -> bool:
 	await frames(2)
 	check_eq(_restarts, [777, 0] as Array[int], "Enter on the end screen: a new run")
 
-	# Under the pause menu the end screen leaves the keys to the menu.
+	# Under the pause menu the end screen leaves the keys to the menu - which
+	# takes no R since §8н.3 (task 19): the restarts are F1's.
 	var pause := PauseOverlay.new()
 	add_node(pause)
 	pause.set_paused(true)
-	pause.restart_requested.connect(_on_restart.bind(-1))
 	_press(&"drum_spin")
 	await frames(2)
-	check_eq(_restarts, [777, 0, -1] as Array[int], "with the pause menu open only the menu answers R")
-	check(not tree.paused, "and the menu let the tree run")
+	check_eq(_restarts, [777, 0] as Array[int], "§8н.3 with the pause menu open R restarts nothing")
+	check(pause.is_paused() and tree.paused, "and the menu stays")
+	pause.set_paused(false)
 	return true
 
 
@@ -351,4 +376,40 @@ func test_controls_hint_names_the_gamepad_buttons() -> bool:
 	check(GameHud.controls_text(true, false, true).contains("RB — барабан") and GameHud.controls_text(true, false, true).contains("Y — подобрать модуль"), "a drum: RB and Y")
 	check(GameHud.controls_text(true, false, true).find("LB") < 0, "the roulette: no LB")
 	check(GameHud.controls_text(true, true, true).contains("LB — пропуск") and GameHud.controls_text(true, true, true).contains("LT — прокрутка"), "the revolver: LB and LT")
+	return true
+
+
+## Rules §8г.22 (3f7537e): a death's end screen opens ui/death_screen_delay
+## (1.2 s) after it - his death is seen; meanwhile R and Enter do nothing; the
+## gamepad's guard counts from the opening; a victory's opens at once; a new
+## room drops one still waiting.
+func test_a_deaths_screen_waits_for_his_death() -> bool:
+	var overlay := _overlay()
+	Tuning.remove_modifiers(NO_DELAY)
+	check_near(Tuning.f(RunOverlay.DEATH_DELAY_KEY, -1.0), 1.2, "§8г.22 ui/death_screen_delay 1.2 s")
+	var director := _director()
+	overlay.bind(director)
+	director.run = RunState.start(777)
+	director.run_ended.emit(_summary(false))
+	await frames(2)
+	check(not overlay.end_screen.is_open(), "§8г.22 not at once: his death is seen")
+	check(overlay.is_end_pending(), "it waits")
+	_press(&"drum_spin")
+	_press(&"confirm")
+	await frames(2)
+	check_eq(_restarts.size(), 0, "§8г.22 R and Enter do nothing meanwhile")
+	await seconds(RunOverlay.DEATH_DELAY + 0.1)
+	check(overlay.end_screen.is_open(), "§8г.22 after 1.2 s it opens")
+	_pad_a()
+	await frames(2)
+	check_eq(_restarts.size(), 0, "the gamepad's guard counts from the opening")
+	overlay.end_screen.close()
+	director.run_ended.emit(_summary(true))
+	await frames(1)
+	check(overlay.end_screen.is_open(), "a victory's screen at once")
+	overlay.end_screen.close()
+	director.run_ended.emit(_summary(false))
+	director.room_started.emit({"level": 1, "room": 1, "rooms": 6, "fight": true})
+	await seconds(RunOverlay.DEATH_DELAY + 0.1)
+	check(not overlay.end_screen.is_open(), "a new room drops a screen still waiting")
 	return true
