@@ -32,23 +32,18 @@ const SCREEN_TEXT := "ЗАСЛОН"
 const HINT_LINE := 72
 ## The controls hint (rules, section 9): the fight on the first line, the drum on
 ## the second. The drum keys are named only when there is a drum, Q and R only
-## in the revolver mode. The buttons of a gamepad once the last device touched
-## is one (device_of()).
-const HINT_FIGHT := "WASD — движение  ·  ЛКМ — удар  ·  ПКМ — захват / бросок  ·  пробел — рывок"
-const HINT_DRUM := "F — барабан  ·  E — подобрать модуль"
+## in the revolver mode. Rules §8н.15б (task 19): each "{action}" the key that
+## action has now (Settings.hint), a gamepad's once the last device touched is
+## one (device_of()); at the defaults the text is the one it always was.
+const HINT_FIGHT := "{move} — движение  ·  {punch} — удар  ·  {grab} — захват / бросок  ·  {dash} — рывок"
+const HINT_DRUM := "{drum_fire} — барабан  ·  {interact} — подобрать модуль"
 ## Task 8 (the lead): with the rewards' drum E takes an upgrade or an augment.
-const HINT_DRUM_REWARDS := "F — барабан  ·  E — подобрать"
-const HINT_DRUM_REWARDS_PAD := "RB — барабан  ·  Y — подобрать"
-const HINT_REVOLVER := "Q — пропуск  ·  R — прокрутка"
+const HINT_DRUM_REWARDS := "{drum_fire} — барабан  ·  {interact} — подобрать"
+const HINT_REVOLVER := "{drum_click} — пропуск  ·  {drum_spin} — прокрутка"
 ## Rules §8в.6, 9 (task 10, the drum's loop): no F, no R; the shot is the strong
 ## strike's. Rules §8д.20 (task 13): Q turns the chamber on.
-const HINT_LOOP := "Q — провернуть камору  ·  E — подобрать"
-const HINT_LOOP_PAD := "LB — провернуть камору  ·  Y — подобрать"
-const HINT_PAUSE := "Esc — пауза"
-const HINT_FIGHT_PAD := "левый стик — движение  ·  X — удар  ·  RT — захват / бросок  ·  A — рывок"
-const HINT_DRUM_PAD := "RB — барабан  ·  Y — подобрать модуль"
-const HINT_REVOLVER_PAD := "LB — пропуск  ·  LT — прокрутка"
-const HINT_PAUSE_PAD := "Start — пауза"
+const HINT_LOOP := "{drum_click} — провернуть камору  ·  {interact} — подобрать"
+const HINT_PAUSE := "{pause} — пауза"
 const HINT_SEPARATOR := "  ·  "
 ## What device_of() says of an input event.
 const DEVICE_NONE := -1
@@ -127,6 +122,8 @@ func _ready() -> void:
 	Events.drum_changed.connect(_refresh_controls)
 	# §8м.2: game-developer's Health tells the armour (the room's start, a hit, the maximum).
 	Events.armor_changed.connect(set_armor)
+	# Rules §8н.4: a key bound anew is named at once.
+	Settings.controls_changed.connect(_refresh_controls)
 
 
 func set_health(hp: float, max_hp: float) -> void:
@@ -274,7 +271,13 @@ func set_room(level: int, room: int, rooms: int, rest: bool = false) -> void:
 ## Rules §8з (task 15): the basement, no room of the tier - its name alone,
 ## «Убежище» (§8к.8).
 func set_basement() -> void:
-	_room_text = SHELTER_TEXT
+	set_place(SHELTER_TEXT)
+
+
+## A place with no fight (the basement, the hall of §8н.7): its name alone on
+## the room's line, no wave, no way on.
+func set_place(title: String) -> void:
+	_room_text = title
 	_wave_text = ""
 	_next_text = ""
 	_refresh_room_line()
@@ -382,16 +385,16 @@ func is_gamepad() -> bool:
 static func controls_text(has_drum: bool, revolver: bool, gamepad: bool = false, rewards: bool = false, loop: bool = false) -> String:
 	var second := PackedStringArray()
 	if has_drum and loop:
-		second.append(HINT_LOOP_PAD if gamepad else HINT_LOOP)
+		second.append(HINT_LOOP)
 	elif has_drum and rewards:
-		second.append(HINT_DRUM_REWARDS_PAD if gamepad else HINT_DRUM_REWARDS)
+		second.append(HINT_DRUM_REWARDS)
 	elif has_drum:
-		second.append(HINT_DRUM_PAD if gamepad else HINT_DRUM)
+		second.append(HINT_DRUM)
 		if revolver:
-			second.append(HINT_REVOLVER_PAD if gamepad else HINT_REVOLVER)
-	second.append(HINT_PAUSE_PAD if gamepad else HINT_PAUSE)
+			second.append(HINT_REVOLVER)
+	second.append(HINT_PAUSE)
 	# Rules §8в.1: «сильный удар» on the grab's button with the grab off.
-	return "%s\n%s" % [Strike.controls(HINT_FIGHT_PAD if gamepad else HINT_FIGHT), HINT_SEPARATOR.join(second)]
+	return Settings.hint("%s\n%s" % [Strike.controls(HINT_FIGHT), HINT_SEPARATOR.join(second)], gamepad)
 
 
 ## Which device an input event comes from: DEVICE_GAMEPAD for a button or a

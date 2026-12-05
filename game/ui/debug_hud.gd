@@ -17,14 +17,23 @@
 ## value back to its default, apply the preset's and start a new run.
 ## «Автотест рывка» (rules §8г.10): DashCheck in the room the hero is in, the
 ## report in the note under the buttons.
+## Rules §8н.3 (task 19): the host's tools that left the pause - «Заново (тот же
+## сид)», «Новый забег» and «Выйти из игры» (at once: the player leaves the game
+## from the main menu) - under the session's line.
 class_name DebugHud
 extends CanvasLayer
+
+## «Выйти из игры» pressed; the game quits right after unless `quits_game` is false.
+signal quit_confirmed
 
 const PANEL_WIDTH := 330.0
 const SPIN_WIDTH := 100.0
 const LABEL_PLACEHOLDER := "метка игрока"
 const SAVE_TEXT := "Сохранить"
 const RESET_TEXT := "Сбросить"
+const RESTART_SAME_TEXT := "Заново (тот же сид)"
+const RESTART_NEW_TEXT := "Новый забег"
+const QUIT_TEXT := "Выйти из игры"
 const NOTE_SAVED := "сохранено: %s"
 const NOTE_NOT_SAVED := "не сохранено: %s"
 const NOTE_NO_FILE := "файл настроек не задан"
@@ -191,6 +200,8 @@ var _rebuild_queued: bool = false
 ## middle of a fight costs a visible hitch.
 var _rows_stale: bool = false
 var _player_health: Health
+## False: «Выйти из игры» only sends quit_confirmed (tests).
+var quits_game: bool = true
 var _label_field: LineEdit
 var _note: Label
 var _session_buttons: Dictionary[StringName, Button] = {}
@@ -304,6 +315,23 @@ func _on_label_submitted(_text: String) -> void:
 ## The button of a session preset (RunOverlay.SESSION_*).
 func get_session_button(preset: StringName) -> Button:
 	return _session_buttons.get(preset)
+
+
+## The run again (`same_seed`: the same run; else a new seed): the director asks
+## its scene; a scene with no director (the range, the playground) reloads.
+func restart_run(same_seed: bool) -> void:
+	var director := get_tree().get_first_node_in_group(&"run_director")
+	if director != null and director.has_method(&"request_restart"):
+		director.call(&"request_restart", not same_seed)
+	else:
+		get_tree().reload_current_scene()
+
+
+## «Выйти из игры»: the host's way out, no question.
+func quit_game() -> void:
+	quit_confirmed.emit()
+	if quits_game:
+		get_tree().quit()
 
 
 ## Sets the drum knobs of `preset` and starts a new run: RunOverlay does both.
@@ -561,6 +589,18 @@ func _build_ui() -> void:
 	_label_field.focus_entered.connect(_on_label_focus_entered)
 	_label_field.focus_exited.connect(_on_label_focus_exited)
 	column.add_child(_label_field)
+
+	# Rules §8н.3: the restarts and the way out, from the pause.
+	var host := GridContainer.new()
+	host.name = "Host"
+	host.columns = 2
+	column.add_child(host)
+	for each: Array in [["RestartSame", RESTART_SAME_TEXT, restart_run.bind(true)], ["RestartNew", RESTART_NEW_TEXT, restart_run.bind(false)], ["QuitGame", QUIT_TEXT, quit_game]]:
+		var host_button := _plain_button(each[1])
+		host_button.name = each[0]
+		host_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		host_button.pressed.connect(each[2])
+		host.add_child(host_button)
 
 	# Rules §3а: the drum presets in place of the sessions; the old sessions below them.
 	var presets := GridContainer.new()

@@ -10,8 +10,15 @@
 ## psychosis 40+ the line breaks up: its signs scatter, violet dots flash. Its
 ## light: an amber pool on the floor before it. Built facing +Z, its middle at its
 ## origin.
+##
+## Rules §8н.4 (task 19): the neon's flicker off (the knob `light/flicker` 0, the
+## settings' modifier) - its flickering column lit steady. `notices` - its own
+## lines (the main menu's from the strings table); "[TODO]" reads on it too.
 class_name LedBoard
 extends Node3D
+
+## A message has passed out at the left edge (the hall's board, §8н.15б).
+signal message_passed(text: String)
 
 ## The distance between two LEDs; the line's rows and a margin row above and below.
 const PITCH := 0.025
@@ -36,6 +43,8 @@ const NOTICES: Array[String] = [
 const INTRUDER := "ЗАФИКСИРОВАН ПОСТОРОННИЙ · ЭТАЖ %d · КОМНАТА %d"
 ## A room's boards (run_director tells them the hero came in).
 const GROUP := &"led_boards"
+## Rules §8н.4: 1 the neon flickers, 0 steady (the settings' «Мерцание неона»).
+const FLICKER_KEY := &"light/flicker"
 ## Its first message after this empty while (the hero's reaction, told on his
 ## coming in, is then the first in its queue, §8е.2).
 const START_EMPTY := 0.5
@@ -70,6 +79,7 @@ uniform vec4 backing : source_color = vec4(0.045, 0.04, 0.038, 1.0);
 uniform vec4 led_off : source_color = vec4(0.022, 0.02, 0.019, 1.0);
 uniform float glitch = 0.0;
 uniform float flicker_col = 17.0;
+uniform float flicker = 1.0;
 uniform float seed = 0.0;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + seed * 1.37) * 43758.5453); }
 void fragment() {
@@ -94,7 +104,7 @@ void fragment() {
 	if (hash(cell + vec2(3.1, 7.7)) < 0.004) {
 		lit = 0.0;
 	}
-	if (abs(cell.x - flicker_col) < 0.5) {
+	if (flicker > 0.5 && abs(cell.x - flicker_col) < 0.5) {
 		lit *= step(0.4, hash(vec2(floor(TIME * 11.0), cell.x)));
 	}
 	vec3 tint = amber.rgb;
@@ -165,6 +175,12 @@ const DOTS: Dictionary[String, Array] = {
 	",": [".....", ".....", ".....", ".....", ".....", "..#..", ".#..."],
 	"%": ["##..#", "##.#.", "..#..", ".#...", "#.##.", "...##", "....."],
 	"№": ["#..#.", "##.#.", "#.##.", "#..#.", "#..##", ".....", "....#"],
+	# The strings table's stubs: «[TODO] …» (§8н.13).
+	"[": [".###.", ".#...", ".#...", ".#...", ".#...", ".#...", ".###."],
+	"]": [".###.", "...#.", "...#.", "...#.", "...#.", "...#.", ".###."],
+	"T": ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
+	"O": [".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
+	"D": ["####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."],
 }
 
 static var _shader: Shader
@@ -224,6 +240,10 @@ var length: float = 2.4
 var seed: int = 0
 ## Its queue of messages; the notices come round again when it is empty.
 var queue: Array[String] = []
+## Its notices (the Housekeeper's by default); set before it enters the tree.
+var notices: Array[String] = NOTICES.duplicate()
+## Its pace, signs a second (the hall's own by its knob, §8н.15б).
+var chars_per_sec: float = CHARS_PER_SEC
 ## A test's psychosis level (0, 1 at 40+, 2 at 70+); -1: the run's own.
 var level_override: int = -1
 var material: ShaderMaterial
@@ -240,7 +260,9 @@ var _hero_glitch: float = 0.0
 
 func _ready() -> void:
 	_rng.seed = seed
-	_notice = _rng.randi_range(0, NOTICES.size() - 1)
+	if notices.is_empty():
+		notices = NOTICES.duplicate()
+	_notice = _rng.randi_range(0, notices.size() - 1)
 	if _shader == null:
 		_shader = Shader.new()
 		_shader.code = BOARD_CODE
@@ -294,7 +316,7 @@ func _ready() -> void:
 	add_child(pool)
 	add_to_group(GROUP)
 	Events.drum_fired.connect(_on_drum_fired)
-	_scroll = -START_EMPTY * CHARS_PER_SEC * float(GLYPH_COLS + GLYPH_GAP)
+	_scroll = -START_EMPTY * chars_per_sec * float(GLYPH_COLS + GLYPH_GAP)
 	material.set_shader_parameter(&"message_cols", 0.0)
 
 
@@ -320,8 +342,8 @@ static func message_image(text: String) -> Array:
 
 func _next() -> void:
 	if queue.is_empty():
-		shown = NOTICES[_notice]
-		_notice = (_notice + 1) % NOTICES.size()
+		shown = notices[_notice]
+		_notice = (_notice + 1) % notices.size()
 	else:
 		shown = queue.pop_front()
 	var made := message_image(shown)
@@ -332,16 +354,23 @@ func _next() -> void:
 
 
 func _process(delta: float) -> void:
-	_scroll += delta * CHARS_PER_SEC * float(GLYPH_COLS + GLYPH_GAP)
+	_scroll += delta * chars_per_sec * float(GLYPH_COLS + GLYPH_GAP)
 	# Its first message after a short empty while; each passed out at the left,
 	# then an empty run.
 	if shown.is_empty() and _scroll >= 0.0:
 		_next()
 	elif _scroll >= float(_message_cols + columns + EMPTY_RUN):
+		message_passed.emit(shown)
 		_next()
 	material.set_shader_parameter(&"scroll", _scroll)
 	_hero_glitch = maxf(_hero_glitch - delta, 0.0)
 	material.set_shader_parameter(&"glitch", 1.0 if _level() >= 1 or _hero_glitch > 0.0 else 0.0)
+	material.set_shader_parameter(&"flicker", 1.0 if flickers() else 0.0)
+
+
+## Rules §8н.4: its column flickers unless the neon's flicker is off.
+static func flickers() -> bool:
+	return Tuning.f(FLICKER_KEY, 1.0) > 0.5
 
 
 ## True while its line breaks up (psychosis 40+ or the hero's glitch).

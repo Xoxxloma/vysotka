@@ -263,6 +263,32 @@ func test_header() -> bool:
 	return true
 
 
+## Rules §8н.15б (task 19): the player's accessibility settings and the device
+## last touched are in the header (their modifiers are not in tuning_changed).
+func test_the_header_has_the_players_settings() -> bool:
+	_legacy_set()
+	_stage()
+	Settings.set_shake(40)
+	Settings.set_glitches(Settings.GLITCH_OFF)
+	Settings.set_flicker(false)
+	Settings.set_hit_stop(false)
+	Settings.last_device = &"gamepad"
+	_begin()
+	_director.enter(1, 1, &"fight")
+	var header: Dictionary = _read().get("header", {})
+	var settings: Dictionary = header.get("settings", {})
+	check_near(_number(settings.get("shake")), 40.0, "§8н.15б the shake")
+	check_eq(settings.get("glitches"), "off", "§8н.15б the glitches")
+	check_eq(settings.get("flicker"), false, "§8н.15б the flicker")
+	check_eq(settings.get("hit_stop"), false, "§8н.15б the hit-stop")
+	check_eq(header.get("input_device"), "gamepad", "§8н.15б the device")
+	for entry: Dictionary in header.get("tuning_changed", []):
+		check(not String(entry.get("key", "")).begins_with("camera/shake"), "the settings' modifier is not a changed knob")
+	Settings.last_device = &"keyboard"
+	_finish()
+	return true
+
+
 func test_a_run_started_without_a_label_takes_the_first_one_typed() -> bool:
 	_legacy_set()
 	_stage()

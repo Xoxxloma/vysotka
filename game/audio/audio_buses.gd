@@ -1,5 +1,6 @@
 ## The buses of the game's sound (task 11, rules §13.2, §13.6): Master ->
-## Music, SFX (Hero, Enemies, World, UI), Ambience - and psychosis on SFX:
+## Music, SFX (Hero, Enemies, World), UI, Ambience - the interface its own
+## slider beside the effects' (§8н.4, task 19) - and psychosis on SFX:
 ## at 40+ a reverb whose time floats, at 70+ a chorus that doubles and
 ## detunes, in the breakdown a low-pass filter. The buses live in the
 ## AudioServer and outlive a scene: ensure() lays what is missing, once.
@@ -16,7 +17,7 @@ const UI := &"UI"
 const AMBIENCE := &"Ambience"
 ## Each bus and the bus it sends to, parents first.
 const LAYOUT: Array[Array] = [
-	[MUSIC, MASTER], [SFX, MASTER], [HERO, SFX], [ENEMIES, SFX], [WORLD, SFX], [UI, SFX], [AMBIENCE, MASTER],
+	[MUSIC, MASTER], [SFX, MASTER], [HERO, SFX], [ENEMIES, SFX], [WORLD, SFX], [UI, MASTER], [AMBIENCE, MASTER],
 ]
 ## The effects of psychosis on SFX, in this order.
 const FX_REVERB := 0

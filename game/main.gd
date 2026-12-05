@@ -86,9 +86,6 @@ func _ready() -> void:
 	director.restart_requested.connect(restart)
 	overlay.bind(director)
 	overlay.bind_drum(drum)
-	# The tree stands still under the pause screen: it asks for the restart itself.
-	pause.restart_requested.connect(director.request_restart.bind(false))
-	pause.new_run_requested.connect(director.request_restart.bind(true))
 
 	var audio := AudioDirector.new()
 	audio.name = "AudioDirector"

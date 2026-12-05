@@ -59,6 +59,12 @@ const BOSS_ROOM_SCALE := 0.5
 const STRIPE_ALPHA: Array[float] = [0.0, 0.35, 0.5]
 const JITTER_PX: Array[float] = [0.0, 3.0, 8.0]
 const STRIPES_MAX := 8
+## Rules §8н.15б (task 19): with the screen's glitches off (the settings'
+## `psychosis/screen_glitch` 0) the breakdown is a still violet frame round the
+## screen's edge instead of the fill - the player knows the phantoms glow no
+## more; weak (0.5) - the fill half as strong.
+const FRAME_WIDTH := 10
+const FRAME_ALPHA := 0.85
 
 var _controller: DrumController
 var _rng := RandomNumberGenerator.new()
@@ -67,6 +73,7 @@ var _breakdown_left: float = 0.0
 var _breakdowns: int = 0
 var _layer: CanvasLayer
 var _fill: ColorRect
+var _frame: Panel
 var _stripes: Array[ColorRect] = []
 var _burst_wait: float = 0.0
 var _burst_left: float = 0.0
@@ -91,6 +98,17 @@ func _ready() -> void:
 	_fill.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_fill.visible = false
 	_layer.add_child(_fill)
+	_frame = Panel.new()
+	_frame.name = "BreakdownFrame"
+	var edge := StyleBoxFlat.new()
+	edge.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	edge.border_color = Color(Palette.GLITCH, FRAME_ALPHA)
+	edge.set_border_width_all(FRAME_WIDTH)
+	_frame.add_theme_stylebox_override(&"panel", edge)
+	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_frame.visible = false
+	_layer.add_child(_frame)
 	for i in STRIPES_MAX:
 		var stripe := ColorRect.new()
 		stripe.name = "Stripe%d" % i
@@ -201,7 +219,7 @@ func advance(delta: float) -> void:
 		return
 	_breakdown_left = maxf(_breakdown_left - delta, 0.0)
 	if _breakdown_left <= 0.0:
-		_fill.visible = false
+		_show_breakdown(false)
 		if is_instance_valid(_controller):
 			_controller.set_psychosis_total(tune(&"psychosis/breakdown_after"))
 		breakdown_ended.emit()
@@ -223,6 +241,20 @@ func breakdowns() -> int:
 ## The violet fill of the breakdown over the world.
 func get_fill() -> ColorRect:
 	return _fill
+
+
+## The still frame of the breakdown with the screen's glitches off.
+func get_frame() -> Panel:
+	return _frame
+
+
+## The breakdown's screen on or off: the fill at FILL_ALPHA times the glitches'
+## knob (up to 1), or the frame when the knob is 0.
+func _show_breakdown(on: bool) -> void:
+	var knob := maxf(tune(&"psychosis/screen_glitch"), 0.0)
+	_fill.color = Color(Palette.GLITCH, FILL_ALPHA * minf(knob, 1.0))
+	_fill.visible = on and knob > 0.0
+	_frame.visible = on and knob <= 0.0
 
 
 ## The screen's glitch level now (glitch_level_of psychosis; 0 out of the loop).
@@ -256,7 +288,7 @@ func _on_started() -> void:
 	_breakdowns = 0
 	if _breakdown_left > 0.0:
 		_breakdown_left = 0.0
-		_fill.visible = false
+		_show_breakdown(false)
 		breakdown_ended.emit()
 
 
@@ -265,7 +297,7 @@ func _on_psychosis_changed(total: float, _base: float, _accumulated: float) -> v
 		return
 	_breakdown_left = maxf(tune(&"psychosis/breakdown_sec"), 0.01)
 	_breakdowns += 1
-	_fill.visible = true
+	_show_breakdown(true)
 	breakdown_started.emit()
 
 
@@ -286,6 +318,9 @@ func _boss_here() -> bool:
 
 
 func _glitch_screen(delta: float) -> void:
+	if _breakdown_left > 0.0:
+		# The settings may change under a breakdown (the pause's settings).
+		_show_breakdown(true)
 	var level := glitch_level()
 	var power := strength()
 	if _burst_left > 0.0:

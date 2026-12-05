@@ -91,6 +91,12 @@ func _clean_meta() -> void:
 func pin() -> void:
 	_clean_meta()
 	MetaStore.path = meta_test_path()
+	# Rules §8н.15б (task 19): every test starts at the settings' defaults - no
+	# file, the project's keys, no modifier of theirs - whatever the test before set.
+	var settings := tree.root.get_node_or_null(^"Settings") if tree != null else null
+	if settings != null and bool(settings.call(&"is_touched")):
+		settings.set(&"path", "")
+		settings.call(&"reload")
 	_pinned_was.clear()
 	# Rules §8з (task 15): a run begins in the basement by default; the tests of
 	# the runs before it start in the tier's first room - a test of the basement

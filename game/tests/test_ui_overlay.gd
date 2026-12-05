@@ -178,15 +178,16 @@ func test_end_screen_takes_enter_and_r() -> bool:
 	await frames(2)
 	check_eq(_restarts, [777, 0] as Array[int], "Enter on the end screen: a new run")
 
-	# Under the pause menu the end screen leaves the keys to the menu.
+	# Under the pause menu the end screen leaves the keys to the menu - which
+	# takes no R since §8н.3 (task 19): the restarts are F1's.
 	var pause := PauseOverlay.new()
 	add_node(pause)
 	pause.set_paused(true)
-	pause.restart_requested.connect(_on_restart.bind(-1))
 	_press(&"drum_spin")
 	await frames(2)
-	check_eq(_restarts, [777, 0, -1] as Array[int], "with the pause menu open only the menu answers R")
-	check(not tree.paused, "and the menu let the tree run")
+	check_eq(_restarts, [777, 0] as Array[int], "§8н.3 with the pause menu open R restarts nothing")
+	check(pause.is_paused() and tree.paused, "and the menu stays")
+	pause.set_paused(false)
 	return true
 
 

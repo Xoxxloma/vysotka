@@ -7,6 +7,10 @@
 ## the tube. At psychosis 40+ (and at the hero's glitch) a violet ripple runs
 ## over it, as over the screens. Built facing +Z, its back to the wall at z 0,
 ## its middle at its origin's height.
+##
+## Rules §8н.4 (task 19): the neon's flicker off (`light/flicker` 0, the
+## settings' modifier) - its whole tube lit steady: no bursts, never out for a
+## second, no dead stretch.
 class_name LightPoster
 extends Node3D
 
@@ -236,9 +240,10 @@ func _process(delta: float) -> void:
 	_tick_tube(delta)
 	_tick_ripple(delta, _level())
 	var on := 1.0 if _on else 0.0
+	var steady := not LedBoard.flickers()
 	var lit := 0
 	for stretch in stretches:
-		var value := 0.0 if stretch["dead"] else on
+		var value := 0.0 if stretch["dead"] and not steady else on
 		(stretch["tube"] as ShaderMaterial).set_shader_parameter(&"lit", value)
 		(stretch["halo"] as ShaderMaterial).set_shader_parameter(&"lit", value)
 		lit += int(value > 0.5)
@@ -255,6 +260,11 @@ func is_violet() -> bool:
 ## Its tube: lit for a while, then a burst of quick flickers; now and then out
 ## for a second.
 func _tick_tube(delta: float) -> void:
+	if not LedBoard.flickers():
+		_on = true
+		_burst = 0
+		_wait = 0.0
+		return
 	_wait -= delta
 	if _wait > 0.0:
 		return

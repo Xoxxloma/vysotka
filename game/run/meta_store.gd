@@ -26,6 +26,8 @@ const STEPS_SECTION := "steps"
 const PAID_KEY := "paid"
 const TASKS_KEY := "tasks_done"
 const TIER_KEY := "tier_reached"
+## Rules §8н.9, §8н.11: the story's counters (game-developer's keys) live here.
+const STORY_SECTION := "story"
 
 ## Where the meta lives; a test may set its own ("" means the default of this run).
 static var path: String = ""
@@ -229,3 +231,35 @@ static func wipe_progress() -> void:
 		if config.has_section_key(SECTION, key):
 			config.erase_section_key(SECTION, key)
 	_write(config)
+
+
+# --- §8н.2: the save (task 19) ------------------------------------------------
+
+## Rules §8н.2: a game has begun - scrap, a purchase, a task done, a tier past the
+## first, the boss met or a story counter (the section `story`, game-developer's)
+## not 0. The main menu's «Продолжить» stands on it.
+static func has_progress() -> bool:
+	var config := _read()
+	if int(config.get_value(SECTION, SCRAP_KEY, 0)) > 0 or not all_steps().is_empty():
+		return true
+	if not (config.get_value(SECTION, TASKS_KEY, []) as Array).is_empty() or int(config.get_value(SECTION, TIER_KEY, 1)) > 1:
+		return true
+	if bool(config.get_value(SECTION, BOSS_MET_KEY, false)):
+		return true
+	if config.has_section(STORY_SECTION):
+		for key in config.get_section_keys(STORY_SECTION):
+			var value: Variant = config.get_value(STORY_SECTION, key)
+			if (value is int or value is float or value is bool) and float(value) != 0.0:
+				return true
+	return false
+
+
+## Rules §8н.2, §8н.15б: «Новая игра» - the whole file gone (the scrap, the
+## purchases, the tasks, the tier, the boss's keys, the story's counters and any
+## key to come); the settings live elsewhere and stay.
+static func new_game() -> void:
+	var target := file()
+	if FileAccess.file_exists(target):
+		var error := DirAccess.remove_absolute(ProjectSettings.globalize_path(target))
+		if error != OK:
+			push_error("MetaStore: cannot remove %s (%s)" % [target, error_string(error)])

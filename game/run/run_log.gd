@@ -57,6 +57,8 @@ const SHAFT_TAG := &"shaft"
 const MODE_NAMES: Array[String] = ["roulette", "revolver"]
 ## Glitch tiers (rules, section 6): below 40, 40-69, 70 and above.
 const TIER_NAMES: Array[String] = ["low", "mid", "high"]
+## The settings' screen glitches in the header (Settings.GLITCH_FULL, _WEAK, _OFF).
+const GLITCH_NAMES: Array[String] = ["full", "weak", "off"]
 ## Door kinds that are a choice of the player (Events.door_taken).
 const CHOICE_DOORS: Array[StringName] = [&"fight", &"rest"]
 ## The keys whose every press is counted, by the name of the input action.
@@ -340,7 +342,10 @@ func file_path() -> String:
 ##   header: format_version, started_at, player_label (fixed when the run
 ##     starts; filled later only when it was empty), seed, drum_enabled,
 ##     drum_mode ("roulette" / "revolver"), peek, tuning_changed [{key, value,
-##     default}] (a value loaded from tuning.cfg joins when its key is first read)
+##     default}] (a value loaded from tuning.cfg joins when its key is first read),
+##     settings {shake (0-100), glitches ("full" / "weak" / "off"), flicker,
+##     hit_stop} and input_device ("keyboard" / "gamepad", the last touched) - the
+##     player's settings (§8н.15б)
 ##   rooms: [{level, room, kind ("fight" / "rest"), choice (entered by a door
 ##     chosen out of two), finished, time_sec, wall_time, duration_sec,
 ##     wall_duration_sec,
@@ -528,6 +533,15 @@ func _begin_run() -> void:
 		"drum_preset": roundi(_tuned(&"drum/preset", -1.0)),
 		"waves_set": roundi(_tuned(&"level/waves_set", -1.0)),
 		"tuning_changed": changed,
+		# Rules §8н.15б (task 19): the player's accessibility settings (their
+		# modifiers are not in tuning_changed) and the device last touched.
+		"settings": {
+			"shake": Settings.shake(),
+			"glitches": GLITCH_NAMES[clampi(Settings.glitches(), 0, GLITCH_NAMES.size() - 1)],
+			"flicker": Settings.flicker(),
+			"hit_stop": Settings.hit_stop(),
+		},
+		"input_device": Settings.last_device,
 	}
 	_path = _make_path()
 

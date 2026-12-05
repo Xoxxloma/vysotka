@@ -87,8 +87,6 @@ func _ready() -> void:
 	var pause := PauseOverlay.new()
 	pause.name = "PauseOverlay"
 	add_child(pause)
-	pause.restart_requested.connect(get_tree().reload_current_scene)
-	pause.new_run_requested.connect(get_tree().reload_current_scene)
 
 	arena = Arena.new()
 	arena.name = "Arena"
