@@ -50,3 +50,6 @@ design.md §8н.15. Бюджет автора на все портреты — 1
 | --- | --- | --- | --- | --- | --- |
 | portrait/portrait_talk_1.png | говорящий | 01a246f5-f2cc-76d4-b11a-714d3364e421 | по portrait_calm_1.png | engineer_talk.txt | 9 |
 | portrait/portrait_surprised_1.png | удивлённый | 01a246f5-f3ae-70ba-bb94-74b880db4eee | по portrait_calm_1.png | engineer_surprised.txt | 9 |
+| portrait/portrait_surprised_v2_1.png | удивлённый, переделка: первый вышел объёмным рендером без обводки; образец — говорящий, в запросе плоская заливка и толстая обводка | 01a246f9-4039-7517-92c0-dc4743d334e1 | по portrait_talk_1.png | engineer_surprised2.txt | 9 |
+
+5 декабря 2026, автор: говорящий и удивлённый троих — «ок». В игру идут `portrait_talk_1.png` и `portrait_surprised_v2_1.png` (`portrait_surprised_1.png` не берём). Итого на портреты — 144 кредита (135 + переделка 9 по «да» автора).

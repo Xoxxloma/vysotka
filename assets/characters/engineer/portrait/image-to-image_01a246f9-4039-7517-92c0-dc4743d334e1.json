@@ -1,0 +1,16 @@
+{
+  "id": "01a246f9-4039-7517-92c0-dc4743d334e1",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact image unchanged - the same character, outfit, mechanical arm, framing, lighting, background and the same flat cel-shaded drawing style with thick black ink outlines and flat color fills, exactly like the reference. Change only his face: surprised - eyebrows raised high, eyes wide open, mouth open in the beard. Do not render it in 3D, no realistic shading, no soft volumetric light: keep it a flat graphic illustration. No red color anywhere. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796487071501,
+  "started_at": 1796487071516,
+  "finished_at": 1796487089918,
+  "expires_at": 1796746289918,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a246f9-4039-7517-92c0-dc4743d334e1_0.png?Expires=1796746289&Signature=Rb2qadGSx5b3GEUh61Y2aun~iKPwu0WpMnCH3j1ZRHcwYyOjH5Kfbch-5ZJkYIgrmsl7hmU7hYt5ySXg3NKDLeHCOIpiV0gxqxemGKtah5xd7ds6VLdOEIS0~KDz4u2WvKLu~NtGuf3D-dsiIZ-m2MDju~oUXfYvXVmv88wiB77sptEVOA4wsPyBbTz9vl87nE-G4PADbpwxIxCGujZnN2yo2wli5MWwLCa6NOmYCMWHXd0eCJVvMZMxGfRg5kWk09Vij3MjWfG5zV6wqE2nf2FKIhHIa8iuvek~IsoXsz0GlHXWYZwnvl5FaAodLB5iE-~KGIBZCG4kSjIXs1IH0A__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

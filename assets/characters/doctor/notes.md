@@ -68,3 +68,5 @@ design.md §8н.15. Бюджет автора на все портреты — 1
 | --- | --- | --- | --- | --- | --- |
 | portrait/portrait_talk_1.png | говорящий | 01a246f5-f08b-74d6-948b-f6d30415b639 | по portrait_calm_1.png | doctor_talk.txt | 9 |
 | portrait/portrait_surprised_1.png | удивлённый | 01a246f5-f0b1-705c-8a96-b210fdd79d0d | по portrait_calm_1.png | doctor_surprised.txt | 9 |
+
+5 декабря 2026, автор: говорящий и удивлённый — «ок», в игру идут `portrait_talk_1.png` и `portrait_surprised_1.png`.
