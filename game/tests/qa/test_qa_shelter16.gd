@@ -64,6 +64,10 @@ const CALM_WALKS: Array[String] = ["walk_calm", "walk_unarmed", "walk_sad"]
 ## game-developer2's cabinet by the desk in the shelter's code.
 const OUTLINE_OFF := "func is_outlined"
 const BOOKCASE := "§8к.10"
+## §8л.4-5: game-developer2's screens of the three (their marker): no drum and psychosis in
+## a talk.
+const PERK_SCREEN := "res://ui/perk_shop_screen.gd"
+const SCREENS_8L := "§8л.5"
 ## §8к.10: the cabinet as it was drawn (1e5ddb4, QA's probe): 1.28 m wide, 2.1 m high,
 ## 0.54 m deep. «Крупнее ... в рост человека с запасом и шире прежнего» - my reading: no
 ## lower than it was and 2 m at least, a tenth wider at least.
@@ -1086,10 +1090,13 @@ func _screen_texts(text: String) -> PackedStringArray:
 ## 8: in the shelter none of the HUD (health, dash, drum, psychosis, controls), its line
 ## «Убежище» and no «Ярус»; by an ally the same; talking to the engineer or the doctor the
 ## drum and the psychosis scale show, the rest not, after the talk all hidden; talking to
-## the teacher nothing; room 1 - all of it, its line «Ярус 1 · комната 1».
+## the teacher nothing; room 1 - all of it, its line «Ярус 1 · комната 1». §8л.4-5
+## (9730ca5, game-developer2's screens): the talk's line «E — улучшения · лом N» in place of
+## the one-run buys - no drum and no psychosis in any talk.
 func test_no_game_hud_in_the_shelter() -> bool:
 	if not awaits_text(TITLE, "rules 8k.8: no game HUD in the shelter (game-developer2's HUD)"):
 		return true
+	var screens := FileAccess.file_exists(PERK_SCREEN) and FileAccess.get_file_as_string(PERK_SCREEN).contains(SCREENS_8L)
 	await start_main(16107, IN)
 	await physics_frames(10)
 	check(_hud() != null, "control: the game's HUD")
@@ -1110,10 +1117,11 @@ func test_no_game_hud_in_the_shelter() -> bool:
 		await game_seconds(0.5)
 		check(director.call(&"talking_ally") != null, "control: talking to the %s" % who)
 		var talking := none.duplicate()
-		if who != &"teacher":
+		if who != &"teacher" and not screens:
 			talking["drum"] = true
 			talking["psychosis"] = true
-		check_eq(_hud_parts(), talking, "§8к.8 talking to the %s: %s" % [who, "the drum and the psychosis scale" if who != &"teacher" else "nothing"])
+		var shown := "nothing (§8л.5)" if screens else ("the drum and the psychosis scale" if who != &"teacher" else "nothing")
+		check_eq(_hud_parts(), talking, "§8к.8 talking to the %s: %s" % [who, shown])
 		await press_key(KEY_ESCAPE)
 		await physics_frames(10)
 		check(director.call(&"talking_ally") == null, "control: the talk to the %s over" % who)
