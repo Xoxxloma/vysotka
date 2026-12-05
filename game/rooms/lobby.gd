@@ -42,7 +42,6 @@ static func make() -> RoomLayout:
 		[&"upravdom_eye", EYE, 0.0],
 		[&"wall_cables", Vector2(-2.4, -3.98), 0.0],
 		[&"wall_pipes", Vector2(-4.98, 1.4), 90.0],
-		[&"wall_pipes", Vector2(1.6, 3.98), 180.0],
 		[&"wall_notice", Vector2(4.98, -2.4), -90.0],
 	])
 	layout.decor.append_array([

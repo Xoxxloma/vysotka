@@ -14,6 +14,8 @@ class_name Cutscene
 extends CanvasLayer
 
 signal finished(skipped: bool)
+## Its camera made current (past a leading glitch): the game's world may go.
+signal camera_on
 
 const LAYER := 80
 const BAR := 0.11
@@ -111,13 +113,19 @@ func play(scene_steps: Array[Dictionary], eye: Camera3D, cast: Dictionary[String
 	_running = true
 	_was_paused = get_tree().paused
 	get_tree().paused = true
-	if camera != null:
-		camera.make_current()
 	for index in steps.size():
 		if skipped:
 			break
 		step_index = index
+		# Its camera from its first step past a leading glitch: the glitch breaks up
+		# the game's own frame.
+		if camera != null and not camera.is_current() and StringName(steps[index].get("kind", &"")) != &"glitch":
+			camera.make_current()
+			camera_on.emit()
 		await _play_step(steps[index])
+	if camera != null and not camera.is_current():
+		camera.make_current()
+		camera_on.emit()
 	_running = false
 	get_tree().paused = _was_paused
 	subtitle.text = ""
@@ -155,6 +163,9 @@ func _play_step(step: Dictionary) -> void:
 		&"glitch":
 			noise.rect.visible = true
 			await noise.play()
+			# Ends dark: the scene's own dark on, the noise off.
+			dark.color.a = 1.0
+			noise.rect.visible = false
 		_:
 			await _over(sec, Callable())
 

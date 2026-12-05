@@ -17,6 +17,11 @@ var _restarts: Array[int] = []
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	StoryDirector.pending_summary = {}
+	StoryDirector.slice_build = OS.has_feature("slice")
+	StoryDirector.menu_scene = Boot.SCENE
+	Input.action_release(&"interact")
+	if tree != null:
+		tree.paused = false
 	super()
 
 
@@ -191,3 +196,85 @@ func test_an_assembly_after_a_breakthrough() -> bool:
 	MetaStore.set_breakthroughs(9)
 	check_eq(MetaStore.breakthroughs(), MetaStore.BREAKTHROUGHS_MAX, "§8н.11 0-4")
 	return true
+
+
+## Rules §8н.12: the first victory over the boss (no breakthrough yet) - the noise,
+## then the scene «Перед делом» (a Cutscene, the game's interface gone, the fight
+## standing; held E 1 s skips it), the counter 1, back to the shelter with the
+## summary; the second victory - no scene, the counter stays. The slice build:
+## after the scene its end card, then the menu.
+func test_the_first_victory_the_scene_before_the_job() -> bool:
+	var director := await _main(true)
+	Tuning.add_modifier(SOURCE, &"run/start_at_boss", Tuning.Op.SET, 1.0)
+	director.begin(1908)
+	await physics_frames(3)
+	check_eq(director.room_type(), TierPlan.BOSS, "control: the boss's room")
+	var started: Array[StringName] = []
+	director.story().scene_started.connect(func(id: StringName) -> void: started.append(id))
+	director.call(&"_win_tier")
+	await seconds(DeathNoise.NOISE_SEC + 0.5)
+	check_eq(started, [BeforeTheJob.ID] as Array[StringName], "§8н.12 the scene «Перед делом» after the first victory")
+	var cutscene := director.story().cutscene
+	check(cutscene != null and cutscene.is_running(), "§8н.10 a Cutscene plays it")
+	if cutscene == null:
+		return true
+	check(get_tree_paused(), "§8н.10 the fight stands")
+	check(director.story().scene_set.actors.size() == 4, "§8н.12 the three and the hero in the car: %d" % director.story().scene_set.actors.size())
+	# Held E under a second skips nothing; a second does.
+	Input.action_press(&"interact")
+	await seconds(0.5)
+	Input.action_release(&"interact")
+	await seconds(0.2)
+	check(cutscene.is_running() and not cutscene.skipped, "§8н.10 held under 1 s: no skip")
+	Input.action_press(&"interact")
+	await seconds(1.2)
+	Input.action_release(&"interact")
+	await seconds(0.3)
+	check(cutscene.skipped and not cutscene.is_running(), "§8н.10 held 1 s: skipped")
+	check_eq(MetaStore.breakthroughs(), 1, "§8н.12 the counter 1")
+	check_eq(_restarts.size(), 1, "then back to the shelter")
+	check(bool(StoryDirector.pending_summary.get("victory", false)), "with the run's summary")
+	# The second victory: no scene, the counter stays.
+	StoryDirector.pending_summary = {}
+	director = await _reload()
+	director.restart_requested.disconnect(_scene.restart)
+	director.restart_requested.connect(func(run_seed: int) -> void: _restarts.append(run_seed))
+	director.begin(1909)
+	await physics_frames(3)
+	started.clear()
+	director.story().scene_started.connect(func(id: StringName) -> void: started.append(id))
+	director.call(&"_win_tier")
+	await seconds(DeathNoise.NOISE_SEC + 0.5)
+	check(started.is_empty(), "§8н.12 the second victory: no scene")
+	check_eq(MetaStore.breakthroughs(), 1, "§8н.12 the counter stays 1")
+	check_eq(_restarts.size(), 2, "the shelter and the summary")
+	return true
+
+
+## Rules §8н.12: in the slice build after the scene its end card «Продолжение
+## следует», then the menu.
+func test_the_slice_build_ends_with_its_card() -> bool:
+	StoryDirector.slice_build = true
+	StoryDirector.menu_scene = ""
+	var director := await _main(true)
+	Tuning.add_modifier(SOURCE, &"run/start_at_boss", Tuning.Op.SET, 1.0)
+	director.begin(1910)
+	await physics_frames(3)
+	director.call(&"_win_tier")
+	await seconds(DeathNoise.NOISE_SEC + 0.5)
+	var story := director.story()
+	Input.action_press(&"interact")
+	await seconds(1.2)
+	Input.action_release(&"interact")
+	await seconds(0.3)
+	check(story.end_card != null and story.end_card.is_open(), "§8н.12 the slice: «Продолжение следует» after the scene")
+	if story.end_card != null:
+		check_eq(story.end_card.label.text, "Продолжение следует", "its words")
+	check_eq(_restarts.size(), 0, "no shelter after it: the menu")
+	StoryDirector.slice_build = OS.has_feature("slice")
+	StoryDirector.menu_scene = Boot.SCENE
+	return true
+
+
+func get_tree_paused() -> bool:
+	return _scene.get_tree().paused
