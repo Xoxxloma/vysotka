@@ -541,7 +541,6 @@ func test_an_upgrade_not_taken_is_gone_with_the_room() -> bool:
 func test_the_pause_lists_the_upgrades_taken() -> bool:
 	await _build()
 	var pause := PauseOverlay.new()
-	pause.quits_game = false
 	add_node(pause)
 	pause.set_paused(true)
 	# The augmentations line (game-developer2, §8б.22): the drum's, the wave from the start.
