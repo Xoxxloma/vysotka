@@ -59,3 +59,12 @@ design.md §8н.15. Бюджет автора на все портреты — 1
 | --- | --- | --- | --- | --- | --- |
 | portrait/portrait_calm_1.png | спокойный | 01a246e6-1158-77a9-a1f2-0e5aa62e57f4 | по concept_v3_tech_eye_1.png | doctor_calm.txt | 9 |
 | portrait/portrait_focused_1.png | сосредоточенный | 01a246e7-7dc5-773e-b5c1-9632f20b72f4 | по portrait_calm_1.png | doctor_focused.txt | 9 |
+
+5 декабря 2026, автор: «да» восьми портретам первой сводной — в игру идут `portrait_calm_1.png` и `portrait_focused_1.png`.
+
+Говорящий и удивлённый («я бы ещё добавил говорящий референс и удивлённый, и их можно будет менять»; бюджет 135):
+
+| Файл | Что | ID задачи | Образец | Запрос | Кредиты |
+| --- | --- | --- | --- | --- | --- |
+| portrait/portrait_talk_1.png | говорящий | 01a246f5-f08b-74d6-948b-f6d30415b639 | по portrait_calm_1.png | doctor_talk.txt | 9 |
+| portrait/portrait_surprised_1.png | удивлённый | 01a246f5-f0b1-705c-8a96-b210fdd79d0d | по portrait_calm_1.png | doctor_surprised.txt | 9 |

@@ -1,0 +1,16 @@
+{
+  "id": "01a246f5-f2cc-76d4-b11a-714d3364e421",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character, outfit, framing, lighting, background and drawing style unchanged. Change only his expression: talking - mouth open mid-word as if saying something gruff, eyes looking at the viewer. No red color anywhere. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796486854930,
+  "started_at": 1796486854941,
+  "finished_at": 1796486894637,
+  "expires_at": 1796746094637,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a246f5-f2cc-76d4-b11a-714d3364e421_0.png?Expires=1796746094&Signature=P8KhBX9tbYcXkDKdbQVjsui7It1Q5TmgC9L9gMwS4PFCt~GNp13qvgKjKu7QuUVbX5FXTkl2CXP9Sy4nv-GitVahLJZ2u4R75pOcrmWRkA4cH7cMnjGMqtILRHBTEJ3leV2b5nW-YnFgMGTo4r3wA0K3LnQsrF-pTvkACqqs0drQwj8eOilHVVAhhzlXu22fJeI03aTGj3spVeQEXbsPQuchMpVGu6rwUlCLJwp2d1WniSssfzxbXfkayjISnNPxfN2ND34Ag8-0fkN7fJxvpVcGaUDyQa0lC2i303xkmXLDKJ4xu6cxAr4Qs5aevdNU9FRpAEYp225z0gXE~oqYgA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

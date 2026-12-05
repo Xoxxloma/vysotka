@@ -1,0 +1,16 @@
+{
+  "id": "01a246f5-f453-708f-8f7c-2020ffe39ecf",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character, outfit, framing, lighting, background and drawing style unchanged. Change only his expression: surprised - eyebrows raised high above the glasses, eyes wide open, mouth slightly open. No red color anywhere. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796486854894,
+  "started_at": 1796486854904,
+  "finished_at": 1796486897078,
+  "expires_at": 1796746097078,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a246f5-f453-708f-8f7c-2020ffe39ecf_0.png?Expires=1796746097&Signature=kkpO1uoOBN4UWloYzoe3pJzkc0qIrEMCxFyUcYae8o6hOgx2RL8tqzaEBPQtL18ALbykY5iBqtAmtE~lai4nEwqr9TBF9qT0uYHmJw5H9a2CLB-Lrg8A13B5N4cp1S32dzYLgsoCxDo6KTdJZdNCBG0n0ZGihkGTvjONR9FgIrnQTlThtmiiAAprLhjWnbluRKGCfyxIO3DgpBfQLSwQhyPM-en1ULEwyMcsqtVIl-Q-wHmyFFbToJC3c~wBBSp02Tw2Ke5w0CCFOin7oP0GQf50oxoKvel891lcKlaze-U4M5yF2eiiKE1sPkevMFmv-dzFTPrrVMgI91E6ezXLLA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

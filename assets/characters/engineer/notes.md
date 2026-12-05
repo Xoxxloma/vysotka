@@ -41,3 +41,12 @@ design.md §8н.15. Бюджет автора на все портреты — 1
 | --- | --- | --- | --- | --- | --- |
 | portrait/portrait_calm_1.png | спокойный | 01a246e6-119c-7071-89fe-fd68e3c41ad6 | по concept_v1_1.png | engineer_calm.txt | 9 |
 | portrait/portrait_displeased_1.png | недовольный | 01a246e7-7e58-7443-8d2c-dacc771af45e | по portrait_calm_1.png | engineer_displeased.txt | 9 |
+
+5 декабря 2026, автор: «да» восьми портретам первой сводной — в игру идут `portrait_calm_1.png` и `portrait_displeased_1.png`.
+
+Говорящий и удивлённый («я бы ещё добавил говорящий референс и удивлённый, и их можно будет менять»; бюджет 135): Удивлённый выпал из стиля (объёмный рендер без обводки) — переделка ждёт «да» автора на кредиты сверх 135.
+
+| Файл | Что | ID задачи | Образец | Запрос | Кредиты |
+| --- | --- | --- | --- | --- | --- |
+| portrait/portrait_talk_1.png | говорящий | 01a246f5-f2cc-76d4-b11a-714d3364e421 | по portrait_calm_1.png | engineer_talk.txt | 9 |
+| portrait/portrait_surprised_1.png | удивлённый | 01a246f5-f3ae-70ba-bb94-74b880db4eee | по portrait_calm_1.png | engineer_surprised.txt | 9 |

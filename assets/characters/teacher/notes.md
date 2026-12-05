@@ -41,3 +41,12 @@ design.md §8н.15. Бюджет автора на все портреты — 1
 | --- | --- | --- | --- | --- | --- |
 | portrait/portrait_calm_1.png | спокойный (в кадре видна настольная лампа) | 01a246e6-118e-70f4-aff8-f7e0e2128c1f | по concept_v3_1.png | teacher_calm.txt | 9 |
 | portrait/portrait_ironic_1.png | ироничный | 01a246e7-7de8-7091-b91f-a4b8dbbb437c | по portrait_calm_1.png | teacher_ironic.txt | 9 |
+
+5 декабря 2026, автор: «да» восьми портретам первой сводной — в игру идут `portrait_calm_1.png` и `portrait_ironic_1.png`.
+
+Говорящий и удивлённый («я бы ещё добавил говорящий референс и удивлённый, и их можно будет менять»; бюджет 135):
+
+| Файл | Что | ID задачи | Образец | Запрос | Кредиты |
+| --- | --- | --- | --- | --- | --- |
+| portrait/portrait_talk_1.png | говорящий | 01a246f5-f3dd-70f7-976f-5a5bfb9e46d6 | по portrait_calm_1.png | teacher_talk.txt | 9 |
+| portrait/portrait_surprised_1.png | удивлённый | 01a246f5-f453-708f-8f7c-2020ffe39ecf | по portrait_calm_1.png | teacher_surprised.txt | 9 |
