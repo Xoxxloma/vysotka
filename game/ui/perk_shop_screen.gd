@@ -23,6 +23,11 @@
 ## It knows no director: the owner opens it with open() and hears buy_asked(),
 ## reset_confirmed() and closed(); after a purchase it gives the screen its rows
 ## anew with refresh() (the focus stays on the same row).
+##
+## §8м.1 (task 18): the engineer's 17 rows and the doctor's 9 (MetaPerks.ROWS:
+## at once, tier 2, tiers 3-4) on 1280 × 720 - the 1600 × 900 of the canvas -
+## with no scrolling: one table still, its rows denser (ROW_HEIGHT), a line
+## each; up and down the only way to go, as with a gamepad's cross.
 class_name PerkShopScreen
 extends Control
 
@@ -97,14 +102,20 @@ const COLOR_DONE := Palette.GREEN
 const COLOR_ROW := Color(1.0, 1.0, 1.0, 0.035)
 const COLOR_ROW_FOCUS := Color(0.8, 0.63, 0.28, 0.12)
 
-## One width for the three: the engineer's eleven rows fit a 900 px screen a line
-## each, the lock's «откроется после победы над Трёхликой» a line too.
-const WIDTH := 1500.0
+## One width for the three: the engineer's seventeen rows (§8м.1) fit a 900 px
+## screen a line each, the lock's «откроется после победы над Трёхликой» a line too.
+const WIDTH := 1560.0
 const PADDING := 24
-const ROW_HEIGHT := 44.0
-const ROW_GAP := 4
-## The columns of a row: its name, its next step's effect, its steps, its price, its state.
-const COLUMNS: Array[float] = [280.0, 470.0, 96.0, 112.0, 410.0]
+const ROW_HEIGHT := 34.0
+const ROW_GAP := 2
+## The space above and below a row's words, inside its height.
+const ROW_INSET := 3
+## Between the head, its rule, the list and the keys.
+const BLOCK_GAP := 8
+## The columns of a row: its name, its next step's effect, its steps, its price,
+## its state. §8м.1: the effect a line wide for «Шлейф»'s and «Пневмоудар»'s,
+## the state for «откроется после победы над Трёхликой» with its lock.
+const COLUMNS: Array[float] = [260.0, 560.0, 96.0, 104.0, 408.0]
 const COLUMN_GAP := 14
 const ROW_MARGIN := 14
 ## The teacher's tasks and pages under his rows (§8л.12).
@@ -516,7 +527,7 @@ func _row(id: StringName, info: Dictionary) -> MarginContainer:
 	button.pressed.connect(_on_row_pressed.bind(id))
 	button.mouse_entered.connect(button.grab_focus)
 	box.add_child(button)
-	var inset := UiStyle.margin(5)
+	var inset := UiStyle.margin(ROW_INSET)
 	inset.add_theme_constant_override(&"margin_left", ROW_MARGIN)
 	inset.add_theme_constant_override(&"margin_right", ROW_MARGIN)
 	box.add_child(inset)
@@ -684,7 +695,7 @@ func _build_ui() -> void:
 	var column := VBoxContainer.new()
 	column.name = "Column"
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_theme_constant_override(&"separation", 12)
+	column.add_theme_constant_override(&"separation", BLOCK_GAP)
 	margin.add_child(column)
 	# The head: the ally's name and what he sells, the player's scrap on the right.
 	var head := HBoxContainer.new()
@@ -714,7 +725,7 @@ func _build_ui() -> void:
 	_main = VBoxContainer.new()
 	_main.name = "Main"
 	_main.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_main.add_theme_constant_override(&"separation", 12)
+	_main.add_theme_constant_override(&"separation", BLOCK_GAP)
 	column.add_child(_main)
 	_list = VBoxContainer.new()
 	_list.name = "Rows"

@@ -531,6 +531,29 @@ func install(chamber: int, id: StringName) -> StringName:
 	return replaced
 
 
+## «Перестановка» (rules §8м.3, game-developer2's): `a` and `b` trade what they
+## hold (Drum.swap_chambers: the cursed chamber and the hammer stay); no
+## cooldown, no psychosis - the same modules in the drum. False when it cannot.
+func swap_chambers(a: int, b: int) -> bool:
+	if not _started or not drum.swap_chambers(a, b):
+		return false
+	Events.drum_changed.emit()
+	return true
+
+
+## Rules §8м.3: the reorder's screen shut with the hammer on an empty chamber -
+## it goes free, with no pause of a turn, onto the next loaded one round the
+## circle (the empty ones are skipped, §8б.1). Returns the chamber it left, -1
+## when it stayed.
+func settle_hammer() -> int:
+	if not _started or not skip_empty():
+		return -1
+	var left := drum.settle_hammer()
+	if left >= 0:
+		Events.drum_changed.emit()
+	return left
+
+
 ## Accumulated psychosis from a mad module, times `psychosis/gain_scale`
 ## (`scaled` false: `amount` as it is). Returns how much was really added.
 func add_psychosis(amount: float, scaled: bool = true) -> float:

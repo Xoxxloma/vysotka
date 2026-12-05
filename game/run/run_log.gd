@@ -285,6 +285,9 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	_connect_director(&"head_start_given", _on_head_start_given)
 	_connect_director(&"upgrades_rerolled", _on_upgrades_rerolled)
 	_connect_director(&"upgrade_swapped", _on_upgrade_swapped)
+	# Rules §8м.3 («Перестановка», game-developer2's): each swap of two chambers.
+	_connect_director(&"chambers_reordered", _on_chambers_reordered)
+	_connect_director(&"hammer_settled", _on_hammer_settled)
 	Events.meta_bought.connect(_on_meta_bought)
 	Events.meta_reset.connect(_on_meta_reset)
 	Events.teacher_task_done.connect(_on_teacher_task_done)
@@ -1531,6 +1534,17 @@ func _on_head_start_given(ids: Array[StringName]) -> void:
 ## «Перемена» (§8л.13): the upgrade given up for a choice of three.
 func _on_upgrade_swapped(id: StringName) -> void:
 	_add_meta_event("swap", {"id": String(id)})
+
+
+## «Перестановка» (§8м.3): the chambers swapped (from 1) and what each held
+## before ("" for nothing).
+func _on_chambers_reordered(a: int, b: int, held_a: StringName, held_b: StringName) -> void:
+	_add_meta_event("reorder", {"a": a + 1, "b": b + 1, "a_held": String(held_a), "b_held": String(held_b)})
+
+
+## §8м.3: the screen shut with the hammer on an empty chamber - where it went (from 1).
+func _on_hammer_settled(left: int, now: int) -> void:
+	_add_meta_event("reorder_hammer", {"from": left + 1, "to": now + 1})
 
 
 ## Rules §8а.14а: what was bought before the climb, kept apart from the elites' modules.

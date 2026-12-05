@@ -1,4 +1,5 @@
-## In-fight HUD: the health bar with its number, the casing charges and the dash
+## In-fight HUD: the health bar with its number (and the armour's grey bar right
+## over it, §8м.2, with the armour bought), the casing charges and the dash
 ## charges in the bottom-left corner, the drum with the psychosis scale in the
 ## bottom-right one, the room line at the top centre, the controls hint, the
 ## dark of the blindness glitch over all of it and the shot caption over the dark.
@@ -14,6 +15,11 @@ extends Control
 const EDGE_MARGIN := 28
 const CAPTION_WIDTH := 110.0
 const HEALTH_BAR_SIZE := Vector2(320.0, 30.0)
+## Rules §8м.2 (task 18, «Броня»): the grey bar right over the health's, a
+## point of armour as wide as a point of health; thinner, its number beside it.
+const ARMOR_BAR_HEIGHT := 16.0
+const ARMOR_GAP := 2
+const COLOR_ARMOR := Palette.GREY
 const DASH_PIP_SIZE := Vector2(26.0, 14.0)
 const GRAB_BAR_SIZE := Vector2(58.0, 14.0)
 ## Health at or below this share of the maximum is shown in the alarm colour.
@@ -69,6 +75,13 @@ var shot_caption: ShotCaption
 var blind_overlay: BlindOverlay
 
 var _health_bar: ProgressBar
+## §8м.2: the armour's row (its caption, its bar, its number); hidden with none bought.
+var _armor_row: Control
+var _armor_bar: ProgressBar
+var _armor_label: Label
+var _armor: float = 0.0
+var _max_armor: float = 0.0
+var _max_hp: float = 0.0
 var _casing_row: HBoxContainer
 var _casing: int = 0
 var _screen_mark: Label
@@ -112,6 +125,8 @@ func _ready() -> void:
 	_build_controls_hint()
 	_build_glitch_layers()
 	Events.drum_changed.connect(_refresh_controls)
+	# §8м.2: game-developer's Health tells the armour (the room's start, a hit, the maximum).
+	Events.armor_changed.connect(set_armor)
 
 
 func set_health(hp: float, max_hp: float) -> void:
@@ -123,6 +138,9 @@ func set_health(hp: float, max_hp: float) -> void:
 	# The number stays a number: the colour only repeats what it says.
 	var low := max_hp > 0.0 and hp <= max_hp * HEALTH_LOW_SHARE
 	_health_fill.bg_color = UiStyle.COLOR_HEALTH_LOW if low else UiStyle.COLOR_HEALTH
+	if not is_equal_approx(max_hp, _max_hp):
+		_max_hp = max_hp
+		_refresh_armor()
 
 
 func get_health_text() -> String:
@@ -131,6 +149,38 @@ func get_health_text() -> String:
 
 func get_health_bar() -> ProgressBar:
 	return _health_bar
+
+
+## Rules §8м.2: the armour now and its maximum; none bought (`max_armor` 0) - no bar.
+func set_armor(armor: float, max_armor: float) -> void:
+	_max_armor = maxf(max_armor, 0.0)
+	_armor = clampf(armor, 0.0, _max_armor)
+	_refresh_armor()
+
+
+## The armour's number as shown («15»), "" without a bar.
+func get_armor_text() -> String:
+	return _armor_label.text if _armor_row.visible else ""
+
+
+func get_armor_bar() -> ProgressBar:
+	return _armor_bar
+
+
+## The bar as long as the armour's maximum in the health's measure (the health
+## bar's width a whole maximum of health), the number of the armour beside it.
+func _refresh_armor() -> void:
+	if _armor_bar == null:
+		return
+	_armor_row.visible = _max_armor > 0.0
+	if not _armor_row.visible:
+		return
+	var per_point := HEALTH_BAR_SIZE.x / maxf(_max_hp, 1.0)
+	_armor_bar.custom_minimum_size.x = maxf(_max_armor * per_point, 4.0)
+	_armor_bar.size.x = _armor_bar.custom_minimum_size.x
+	_armor_bar.max_value = _max_armor
+	_armor_bar.value = _armor
+	_armor_label.text = "%d" % ceili(_armor - 0.001)
 
 
 ## Charges of the casing module: one mark per hit it will still absorb.
@@ -408,6 +458,45 @@ func _build_resources() -> void:
 	_grab_row = _grab_bar.get_parent()
 	_grab_row.visible = false
 
+	# §8м.2: the armour right over the health, both their bars on one left edge.
+	var stack := VBoxContainer.new()
+	stack.name = "HealthStack"
+	stack.add_theme_constant_override(&"separation", ARMOR_GAP)
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rows.add_child(stack)
+	_armor_bar = ProgressBar.new()
+	_armor_bar.name = "Armor"
+	_armor_bar.custom_minimum_size = Vector2(4.0, ARMOR_BAR_HEIGHT)
+	_armor_bar.show_percentage = false
+	_armor_bar.step = 0.0
+	_armor_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_armor_bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var armor_fill := StyleBoxFlat.new()
+	armor_fill.bg_color = COLOR_ARMOR
+	armor_fill.set_corner_radius_all(2)
+	var armor_back := StyleBoxFlat.new()
+	armor_back.bg_color = Color(COLOR_ARMOR, 0.15)
+	armor_back.border_color = Color(COLOR_ARMOR, 0.6)
+	armor_back.set_border_width_all(1)
+	armor_back.set_corner_radius_all(2)
+	_armor_bar.add_theme_stylebox_override(&"fill", armor_fill)
+	_armor_bar.add_theme_stylebox_override(&"background", armor_back)
+	_armor_label = UiStyle.label("", UiStyle.FONT_SMALL)
+	_armor_label.name = "ArmorNumber"
+	_armor_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var armor_line := HBoxContainer.new()
+	armor_line.add_theme_constant_override(&"separation", 8)
+	armor_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	armor_line.add_child(_armor_bar)
+	armor_line.add_child(_armor_label)
+	_add_row(stack, "БРОНЯ", armor_line)
+	# Its bar on the row's bottom: right over the health's, not in the middle of the words.
+	armor_line.size_flags_vertical = Control.SIZE_SHRINK_END
+	_armor_bar.size_flags_vertical = Control.SIZE_SHRINK_END
+	_armor_row = armor_line.get_parent()
+	_armor_row.name = "ArmorRow"
+	_armor_row.visible = false
+
 	_health_bar = ProgressBar.new()
 	_health_bar.name = "Health"
 	_health_bar.custom_minimum_size = HEALTH_BAR_SIZE
@@ -445,7 +534,7 @@ func _build_resources() -> void:
 	_screen_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	health_line.add_child(_screen_mark)
 	Events.screen_changed.connect(set_screen)
-	_add_row(rows, "ЗДОРОВЬЕ", health_line)
+	_add_row(stack, "ЗДОРОВЬЕ", health_line)
 
 
 func _add_row(rows: VBoxContainer, caption: String, content: Control) -> void:

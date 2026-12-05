@@ -75,6 +75,12 @@ signal head_start_given(ids: Array[StringName])
 signal upgrades_rerolled(offered: Array[StringName], drawn: Array[StringName], left: int)
 ## «Перемена» (§8л.13): an upgrade given up in a rest room for a choice of three.
 signal upgrade_swapped(id: StringName)
+## «Перестановка» (§8м.3): chambers `a` and `b` (0-based) traded what they held -
+## `held_a` was in `a`, `held_b` in `b` (a module or augment id, &"" for nothing).
+signal chambers_reordered(a: int, b: int, held_a: StringName, held_b: StringName)
+## §8м.3: the reorder's screen shut with the hammer on an empty chamber - it went
+## free from `left` to `now`.
+signal hammer_settled(left: int, now: int)
 
 ## PREPARE (task 6, §8а.14а): the screen before the climb, before the first room.
 ## CHOOSE (task 8, §8б.13): a screen of cards, the game standing still.
@@ -254,6 +260,8 @@ var _fists: Fists
 ## at the shelter's door (the active augmentations, the teacher's perks); the
 ## purchases laid, «Фора» given, the rerolls spent, «Перемена» spent in this rest.
 var _teacher: TeacherTasks
+## Rules §8м.4: «Шлейф»'s strips (setup).
+var _trail: MetaTrail
 var _run_pool: Array[StringName] = []
 var _run_perks: Array[StringName] = []
 var _meta_laid: bool = false
@@ -321,6 +329,11 @@ func setup(
 		add_child(_teacher)
 	_teacher.setup(self, player)
 	_teacher.bind_drum(_drum)
+	# Rules §8м.4 («Шлейф», game-developer2's): the dash's strip.
+	if _trail == null:
+		_trail = MetaTrail.new()
+		add_child(_trail)
+	_trail.setup(player)
 
 
 ## Gives the run its drum: the director starts it with the run, tells it when
@@ -355,6 +368,8 @@ func begin(run_seed: int, start_level: int = 0) -> void:
 	_feed_kills = 0
 	if _teacher != null:
 		_teacher.reset()
+	if _trail != null:
+		_trail.reset()
 	var level := start_level if start_level > 0 else roundi(_tuned(&"run/start_level"))
 	run.level = clampi(level, 1, LevelTable.level_count())
 	if is_tier():
@@ -637,6 +652,11 @@ func teacher() -> TeacherTasks:
 	return _teacher
 
 
+## «Шлейф»'s strips of the run (§8м.4).
+func trail() -> MetaTrail:
+	return _trail
+
+
 ## Gives the run upgrade `id` with no choice («Фора»; the tests): on the knobs,
 ## the serum's heal and the psychosis of «Без тормозов» as a choice gives them.
 func grant_upgrade(id: StringName) -> void:
@@ -744,6 +764,49 @@ func swap_upgrade(id: StringName) -> bool:
 	get_tree().paused = true
 	upgrade_offered.emit(ids.duplicate())
 	return true
+
+
+## «Перестановка» (§8м.3, game-developer2's): in a rest room (and the one before
+## the boss), the room open, with the purchase acting - the drum's chambers but
+## the cursed one may trade places, as many times as the player likes.
+func reorder_open() -> bool:
+	if run == null or run.tier == null or state != State.CLEARED or _drum == null:
+		return false
+	var type := room_type()
+	if type != TierPlan.REST and type != TierPlan.REST_BOSS:
+		return false
+	if MetaPerks.steps_acting(&"reorder") <= 0 or not _drum.is_enabled():
+		return false
+	var movable := 0
+	for chamber in _drum.drum.chamber_count():
+		if _drum.drum.can_reorder(chamber):
+			movable += 1
+	return movable >= 2
+
+
+## §8м.3: chambers `a` and `b` (0-based) trade what they hold; the record has it
+## (chambers_reordered). False - nothing changes - when it cannot be done now.
+func reorder_chambers(a: int, b: int) -> bool:
+	if not reorder_open():
+		return false
+	var held_a := _drum.drum.module_at(a)
+	var held_b := _drum.drum.module_at(b)
+	if not _drum.swap_chambers(a, b):
+		return false
+	chambers_reordered.emit(a, b, held_a, held_b)
+	return true
+
+
+## §8м.3: the reorder's screen shut - the hammer off an empty chamber onto the
+## next loaded one, free (DrumController.settle_hammer). The chamber it left,
+## -1 when it stayed.
+func reorder_done() -> int:
+	if _drum == null:
+		return -1
+	var left := _drum.settle_hammer()
+	if left >= 0:
+		hammer_settled.emit(left, _drum.drum.hammer)
+	return left
 
 
 ## «Разведка путей» (§8л): the types of the rooms of the segment `path` leads to

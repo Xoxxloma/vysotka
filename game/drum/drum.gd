@@ -309,6 +309,44 @@ func install(chamber: int, id: StringName) -> StringName:
 	return replaced
 
 
+## True when «Перестановка» (rules §8м.3) may move `chamber`: a chamber of the
+## drum but the cursed one, which stays where it is.
+func can_reorder(chamber: int) -> bool:
+	return chamber >= 0 and chamber < chamber_count() and chamber != black_chamber()
+
+
+## «Перестановка» (rules §8м.3): `a` and `b` trade what they hold - a module, a
+## passive augment, nothing. The cursed chamber stays, the hammer stays: what
+## came under it fires next. False - nothing changes - for the cursed chamber,
+## one outside the drum or `a` == `b`.
+func swap_chambers(a: int, b: int) -> bool:
+	if a == b or not can_reorder(a) or not can_reorder(b):
+		return false
+	if is_preset_drum():
+		var held := _layout[a]
+		_layout[a] = _layout[b]
+		_layout[b] = held
+	else:
+		var held := _modules[a]
+		_modules[a] = _modules[b]
+		_modules[b] = held
+	return true
+
+
+## Rules §8м.3: the hammer off a skipped chamber (an empty one) onto the next
+## one with something to fire, round the circle, free. Returns the chamber it
+## left, -1 when it stayed (on a loaded chamber, or nothing loaded to go to).
+func settle_hammer() -> int:
+	if not is_skipped(hammer):
+		return -1
+	var next := _next_chamber(hammer, true)
+	if next == hammer:
+		return -1
+	var left := hammer
+	hammer = next
+	return left
+
+
 ## Puts a glitch into the black chamber. False when one is already there.
 func load_glitch() -> bool:
 	if glitch_loaded:

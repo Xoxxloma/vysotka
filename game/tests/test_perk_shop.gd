@@ -169,26 +169,71 @@ func test_the_teachers_tasks_and_pages() -> bool:
 	return true
 
 
-## The engineer's eleven rows, of the rules' lengths, on a 1600 x 900 screen: the
-## panel on it, each row's words inside the panel.
+## §8м.1 (task 18): the engineer's 17 rows and the doctor's 9 - MetaPerks' own,
+## with tier 2 shut and open (the locks' words, the prices) - on 1280 x 720, the
+## canvas's 1600 x 900 (canvas_items, expand): the panel on it, a line a row (no
+## effect wrapped), each row's words inside the panel; no scrolling anywhere.
 func test_it_fits_the_screen() -> bool:
 	var screen := _screen()
 	await frames(1)
-	var rows: Array[Dictionary] = []
-	for i in 11:
-		var row := _row("r%d" % i, 0, 3, 2040, PerkShopScreen.STATE_LOCKED, 2)
-		row["title"] = "Второй модуль на старте"
-		row["line"] = "перезарядка барабана −0,3 с (ступень 3: 4,8 с)"
-		rows.append(row)
-	screen.open({"who": PerkShopScreen.ENGINEER, "title": "Инженер", "scrap": 9999, "reset": 9999, "rows": rows})
-	await frames(3)
-	var panel := screen.find_child("Panel", true, false) as Control
-	var size := panel.get_global_rect().size
-	check(size.x <= 1600.0 and size.y <= 900.0, "the panel fits a 1600 x 900 screen: %s" % size)
-	for node in panel.find_children("*", "Label", true, false):
-		var label := node as Label
-		if label.is_visible_in_tree() and not label.text.is_empty():
-			check(panel.get_global_rect().grow(1.0).encloses(label.get_global_rect()), "«%s» inside the panel: %s" % [label.text, label.get_global_rect()])
+	var counts := {PerkShopScreen.ENGINEER: 17, PerkShopScreen.DOCTOR: 9, PerkShopScreen.TEACHER: 6}
+	for tier: int in [1, 2]:
+		if tier == 2:
+			MetaPerks.open_tier(2)
+			MetaPerks.add_scrap(5000)
+		for who: StringName in counts:
+			screen.open(RunOverlay.ally_page(who))
+			await frames(3)
+			var rows := screen.find_children("RowBox_*", "", true, false)
+			check_eq(rows.size(), int(counts[who]), "§8м.1 %s's rows" % who)
+			var panel := screen.find_child("Panel", true, false) as Control
+			var size := panel.get_global_rect().size
+			check(size.x <= 1600.0 and size.y <= 900.0, "§8м.1 %s's panel fits 1600 x 900 (tier %d): %s" % [who, tier, size])
+			for box: Control in rows:
+				check(box.size.y <= PerkShopScreen.ROW_HEIGHT + 1.0, "§8м.1 «%s» a line (tier %d): %.0f px" % [box.name, tier, box.size.y])
+			for node in panel.find_children("*", "Label", true, false):
+				var label := node as Label
+				if label.is_visible_in_tree() and not label.text.is_empty():
+					check(panel.get_global_rect().grow(1.0).encloses(label.get_global_rect()), "«%s» inside the panel: %s" % [label.text, label.get_global_rect()])
+			check(screen.find_children("*", "ScrollContainer", true, false).is_empty(), "§8м.1 nothing scrolls")
+			screen.close()
+	return true
+
+
+func _pad(button: JoyButton) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = button
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await frames(1)
+
+
+## §8м.1: a gamepad's cross walks the engineer's rows from the first to the last
+## and back; A buys the one in focus.
+func test_the_cross_walks_all_seventeen() -> bool:
+	MetaPerks.add_scrap(60)
+	var screen := _screen()
+	await frames(1)
+	var asked: Array[StringName] = []
+	screen.buy_asked.connect(func(id: StringName) -> void: asked.append(id))
+	screen.open(RunOverlay.ally_page(PerkShopScreen.ENGINEER))
+	await frames(2)
+	var ids: Array = MetaPerks.ROWS[PerkShopScreen.ENGINEER]
+	check(screen.row(ids[0]).has_focus(), "the first row to buy in focus: «Кулаки»")
+	var seen: Array[StringName] = []
+	for i in ids.size() + 2:
+		await _pad(JOY_BUTTON_DPAD_DOWN)
+		var focus := screen.get_viewport().gui_get_focus_owner()
+		if focus != null and focus.name.begins_with("Row_") and not seen.has(StringName(focus.name.trim_prefix("Row_"))):
+			seen.append(StringName(focus.name.trim_prefix("Row_")))
+	check_eq(seen.size(), ids.size() - 1, "§8м.1 the cross reached every row after the first: %s" % [seen])
+	check(screen.row(ids[ids.size() - 1]).has_focus(), "the last, «%s», in focus at the bottom" % ids[ids.size() - 1])
+	for i in ids.size() + 2:
+		await _pad(JOY_BUTTON_DPAD_UP)
+	check(screen.row(ids[0]).has_focus(), "§8м.1 and back up to the first")
+	await _pad(JOY_BUTTON_A)
+	check_eq(asked, [ids[0]] as Array[StringName], "§8м.1 A buys it")
 	screen.close()
 	return true
 

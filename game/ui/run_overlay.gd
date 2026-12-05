@@ -75,10 +75,15 @@ const AUGMENT_SCRAP_TEXT := "В ЛОМ +%d"
 const UPGRADE_TITLE := "УЛУЧШЕНИЕ"
 ## Rules §8л («Переброс»): the reroll under the upgrades' cards, the run's left in it.
 const REROLL_TEXT := "Перебросить (%d)"
-## Rules §8л.13 («Перемена»): the hint in a rest room, over the bottom's bars.
+## Rules §8л.13 («Перемена»), §8м.3 («Перестановка»): the hint in a rest room,
+## over the bottom's bars - the one open, or both (E asks which).
 const SWAP_HINT := "E — обменять улучшение"
 const SWAP_HINT_PAD := "Y — обменять улучшение"
-const SWAP_HINT_BOTTOM := 130.0
+const REORDER_HINT := "E — переставить каморы"
+const REORDER_HINT_PAD := "Y — переставить каморы"
+const REST_BOTH_HINT := "E — обменять улучшение или переставить каморы"
+const REST_BOTH_HINT_PAD := "Y — обменять улучшение или переставить каморы"
+const REST_HINT_BOTTOM := 130.0
 
 ## The caption of a session switch for the run that the switch starts: the
 ## scene is reloaded in between. Empty when there is none.
@@ -115,8 +120,13 @@ var perk_shop: PerkShopScreen
 var task_banner: TaskBanner
 ## Rules §8л.13 («Перемена»): in a rest room the upgrades taken, one to swap.
 var swap_screen: UpgradeSwapScreen
-## «E — обменять улучшение» while the swap is open (director.swap_open()).
-var _swap_hint: Label
+## Rules §8м.3 («Перестановка», task 18): the drum's circle, two chambers swapped.
+var reorder: ChamberReorderScreen
+## §8м.3: with «Перемена» and «Перестановка» both open, which of the two.
+var rest_choice: RestChoiceScreen
+## The rest room's hint while «Перемена» or «Перестановка» is open
+## (director.swap_open(), director.reorder_open()).
+var _rest_hint: Label
 ## The last device touched was a gamepad: the hint names its button.
 var _gamepad: bool = false
 
@@ -181,18 +191,25 @@ func _ready() -> void:
 	task_banner = TaskBanner.new()
 	add_child(task_banner)
 	Events.teacher_task_done.connect(_on_teacher_task_done)
-	# Rules §8л.13: «Перемена» - its hint at the bottom, its list over the room.
-	_swap_hint = UiStyle.chip(SWAP_HINT, Palette.ALLY, UiStyle.FONT_BODY)
-	_swap_hint.name = "SwapHint"
-	_swap_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_swap_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_swap_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_swap_hint.offset_bottom = -SWAP_HINT_BOTTOM
-	_swap_hint.visible = false
-	add_child(_swap_hint)
+	# Rules §8л.13, §8м.3: «Перемена» and «Перестановка» - the hint at the
+	# bottom, their screens over the room.
+	_rest_hint = UiStyle.chip(SWAP_HINT, Palette.ALLY, UiStyle.FONT_BODY)
+	_rest_hint.name = "RestHint"
+	_rest_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_rest_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_rest_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_rest_hint.offset_bottom = -REST_HINT_BOTTOM
+	_rest_hint.visible = false
+	add_child(_rest_hint)
 	swap_screen = UpgradeSwapScreen.new()
 	add_child(swap_screen)
 	swap_screen.chosen.connect(_on_swap_chosen)
+	reorder = ChamberReorderScreen.new()
+	add_child(reorder)
+	reorder.closed.connect(_on_reorder_closed)
+	rest_choice = RestChoiceScreen.new()
+	add_child(rest_choice)
+	rest_choice.chosen.connect(_on_rest_chosen)
 
 	Events.wave_started.connect(_on_wave_started)
 	Events.casing_changed.connect(_on_casing_changed)
@@ -240,6 +257,8 @@ func bind_player(player: Node) -> void:
 		health.changed.connect(_on_health_changed)
 		# Signals do not replay: set the current value once.
 		_on_health_changed(health.hp, health.max_hp)
+		# §8м.2: the armour as it stands (Events.armor_changed tells the rest).
+		hud.set_armor(health.armor, health.max_armor)
 	if player.has_signal(&"dash_charges_changed"):
 		player.connect(&"dash_charges_changed", _on_dash_charges_changed)
 		_on_dash_charges_changed(
@@ -252,7 +271,12 @@ func _process(_delta: float) -> void:
 	var choosing := cards.is_open() or chambers.is_open()
 	if choosing != _choosing:
 		_mute_world(choosing)
-	_refresh_swap_hint()
+	_refresh_rest_hint()
+	if _rest_hint.visible and Input.is_action_just_pressed(&"interact"):
+		# Rules §8л.13, §8м.3: E in a rest room - «Перемена»'s list, the drum's
+		# circle, or which of the two. Read as the pickups and the talk read it
+		# (the action, not an event: a held key, the bot's press).
+		open_rest()
 	if is_instance_valid(_grab):
 		# No grab (rules §8в.1, `grab/enabled` 0): no row of its readiness.
 		var shown := Tuning.f(&"grab/cooldown", Grab.TUNING[&"grab/cooldown"]) > 0.0 and _grab.is_on()
@@ -385,11 +409,6 @@ func _input(event: InputEvent) -> void:
 ## The host's session keys work at any time; the end screen takes the restart
 ## keys: Enter starts a new run, R the same one again.
 func _unhandled_input(event: InputEvent) -> void:
-	if _swap_hint.visible and event.is_action_pressed(&"interact"):
-		# Rules §8л.13: E in a rest room with «Перемена» - the upgrades taken.
-		get_viewport().set_input_as_handled()
-		open_swap()
-		return
 	if event.is_action_pressed(&"session_drum"):
 		get_viewport().set_input_as_handled()
 		toggle_session_knob(ENABLED_KEY)
@@ -624,15 +643,65 @@ func _on_meta_changed() -> void:
 		perk_shop.refresh(ally_page(perk_shop.who()))
 
 
-## Rules §8л.13 («Перемена»): the hint while the director offers the swap and no
-## screen or pause is over the room.
-func _refresh_swap_hint() -> void:
-	var shown := _director != null and _director.swap_open() and not swap_screen.is_open() \
-		and not cards.is_open() and not chambers.is_open() and not end_screen.is_open() \
-		and not PauseOverlay.is_menu_open(get_tree())
+## Rules §8л.13 («Перемена»), §8м.3 («Перестановка»): the hint while the
+## director offers either and no screen or pause is over the room.
+func _refresh_rest_hint() -> void:
+	var swap := _director != null and _director.swap_open()
+	var shuffle := _director != null and _director.reorder_open()
+	var shown := (swap or shuffle) and not swap_screen.is_open() and not reorder.is_open() \
+		and not rest_choice.is_open() and not cards.is_open() and not chambers.is_open() \
+		and not end_screen.is_open() and not PauseOverlay.is_menu_open(get_tree())
 	if shown:
-		_swap_hint.text = SWAP_HINT_PAD if _gamepad else SWAP_HINT
-	_swap_hint.visible = shown
+		if swap and shuffle:
+			_rest_hint.text = REST_BOTH_HINT_PAD if _gamepad else REST_BOTH_HINT
+		elif swap:
+			_rest_hint.text = SWAP_HINT_PAD if _gamepad else SWAP_HINT
+		else:
+			_rest_hint.text = REORDER_HINT_PAD if _gamepad else REORDER_HINT
+	_rest_hint.visible = shown
+
+
+## The rest room's hint as shown ("" when it is not).
+func rest_hint_text() -> String:
+	return _rest_hint.text if _rest_hint.visible else ""
+
+
+## E in a rest room (§8л.13, §8м.3): «Перемена»'s list, the drum's circle, or
+## with both the choice of the two. False when neither is open.
+func open_rest() -> bool:
+	if _director == null:
+		return false
+	var swap := _director.swap_open()
+	var shuffle := _director.reorder_open()
+	if swap and shuffle:
+		rest_choice.open()
+		return true
+	if swap:
+		return open_swap()
+	if shuffle:
+		return open_reorder()
+	return false
+
+
+## Rules §8м.3: the drum's circle, two chambers swapped by the director.
+func open_reorder() -> bool:
+	if _director == null or not _director.reorder_open() or not is_instance_valid(_drum_controller):
+		return false
+	reorder.open(_drum_controller.drum, _director.reorder_chambers)
+	return true
+
+
+func _on_reorder_closed() -> void:
+	# §8м.3: the hammer off an empty chamber onto the next loaded one, free.
+	if _director != null:
+		_director.reorder_done()
+
+
+func _on_rest_chosen(id: StringName) -> void:
+	if id == RestChoiceScreen.SWAP:
+		open_swap()
+	elif id == RestChoiceScreen.REORDER:
+		open_reorder()
 
 
 ## Rules §8л.13: the list of the upgrades the run has taken, one to swap.
