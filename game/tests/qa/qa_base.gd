@@ -50,8 +50,9 @@ const PERKS_17 := "§8л-data"
 ## Rules 8н.8-9 (task 19, D-056): a new game's first run opens in an empty basement and
 ## the hall (story/intro 1); a death goes into the basement with a summary, no end screen
 ## (run/end_screen 0). The acceptance written before runs on 0 and 1; pinned once the
-## code names each knob.
-const LEGACY_19: Dictionary[StringName, float] = {&"story/intro": 0.0, &"run/end_screen": 1.0}
+## code names each knob. Rules 8о.4-5 (task 20, dcf0230): the Trio's entry before her fight
+## (boss/intro 1) - the acceptance written before starts her fight at once (0).
+const LEGACY_19: Dictionary[StringName, float] = {&"story/intro": 0.0, &"run/end_screen": 1.0, &"boss/intro": 0.0}
 const ONE_RUN_BUYS: Array[StringName] = [&"meta/shop", &"meta/module_price", &"meta/hp_price", &"meta/purchases"]
 ## Every action a player can press in a fight (the host keys F1-F4 are out of scope).
 const FIGHT_ACTIONS: Array[StringName] = [

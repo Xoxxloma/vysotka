@@ -118,6 +118,8 @@ func test_a_new_game_opens_in_the_empty_basement() -> bool:
 	await physics_frames(5)
 	check(_in_basement(), "control: the run opens in the shelter")
 	check(not bool(_meta().call(&"has_returned")), "control: a new game - no return")
+	# §8н.8 (82c55c8): the first start too - in the doctor's chair, the same in the empty basement.
+	await _the_hero_wakes_in_the_doctor_s_chair("at a new game's first start")
 	check(not bool(director.call(&"three_in_shelter")), "§8н.7 a new game: none of the three")
 	check(_allies_shown().is_empty(), "§8н.7 no figure of the three: %s" % [_allies_shown().map(func(n: Node) -> String: return String(n.name))])
 	var kinds := Array(arena.layout.obstacle_kinds).duplicate()
@@ -229,6 +231,36 @@ func test_the_hall_only_in_the_first_run() -> bool:
 	return true
 
 
+## §8н.8 (82c55c8, the author): the hero comes to in the doctor's chair (car_seat_bench) at
+## every return and the first start - seated (player.is_seated(), game-developer), his body
+## by the chair (Basement.HERO_SEAT); he stays seated with no input; the first move stands
+## him up and he walks. Only where the code has is_seated (till then a NOTE).
+func _the_hero_wakes_in_the_doctor_s_chair(when: String, stand_up: bool = true) -> void:
+	if not player.has_method(&"is_seated"):
+		print("NOTE §8н.8 the doctor's chair (%s) - awaits player.is_seated() in the code" % when)
+		return
+	check(bool(player.call(&"is_seated")), "§8н.8 (82c55c8) %s the hero comes to in the doctor's chair" % when)
+	# His body by the chair (Basement.HERO_STAND), his look on its seat (HERO_SEAT).
+	var stand: Variant = (Basement as Script).get_script_constant_map().get("HERO_STAND")
+	if stand is Vector2:
+		var world := arena.to_global(Vector3((stand as Vector2).x, 0.0, (stand as Vector2).y))
+		check(flat_distance(player.global_position, world) <= 0.5, "§8н.8 %s by the chair: %.2f m off its standing point" % [when, flat_distance(player.global_position, world)])
+	else:
+		check(false, "control: Basement.HERO_STAND - the hero's body by the chair: %s" % [stand])
+	# Standing up wants time and a move: not under the summary's first second (15б).
+	if not stand_up:
+		return
+	await physics_frames(60)
+	check(bool(player.call(&"is_seated")), "§8н.8 %s no input - he stays seated" % when)
+	var from := player.global_position
+	hold(&"move_right")
+	await physics_frames(30)
+	release(&"move_right")
+	check(not bool(player.call(&"is_seated")), "§8н.8 %s the first move stands him up" % when)
+	check(flat_distance(player.global_position, from) > 0.3, "§8н.8 %s and he walks at once: %.2f m in 0.5 s" % [when, flat_distance(player.global_position, from)])
+	check(director.call(&"talking_ally") == null, "§8н.8 no talk opens by itself")
+
+
 ## On to the next fight: through the first open door of the way on (the next room's, a
 ## fight's, a fork's path); false when none.
 func _walk_on() -> bool:
@@ -281,9 +313,10 @@ func _kill_the_hero() -> void:
 func test_the_death_noise_the_shelter_and_the_summary() -> bool:
 	if not awaits_text(MARK, "rules 8n.8: the death"):
 		return true
+	# The story on (the doctor's chair is its, 82c55c8) with a return in the save: no hall.
 	_fresh_meta()
+	_meta().call(&"add_story_return")
 	var knobs := NEW_GAME.duplicate()
-	knobs[&"story/intro"] = 0.0
 	knobs[&"wave/spawn_telegraph"] = 0.0
 	await start_main(19204, knobs)
 	no_hit_stop()
@@ -304,8 +337,7 @@ func test_the_death_noise_the_shelter_and_the_summary() -> bool:
 	check(float(got["asked"]) >= float(noise_span[1]), "§8н.8 the shelter after the noise")
 	check(not bool(got["end_screen"]), "§8н.8 no end screen")
 	check(bool(got["back"]), "§8н.8 back in the shelter, the summary over it")
-	var spawn := arena.to_global(Vector3(arena.layout.player_spawn.x, 0.0, arena.layout.player_spawn.y))
-	check(flat_distance(player.global_position, spawn) <= 0.5, "§8н.8 the hero at the shelter's start: %.2f m off it" % flat_distance(player.global_position, spawn))
+	await _the_hero_wakes_in_the_doctor_s_chair("after the death", false)
 	var plate := _plate()
 	check(plate != null and bool(plate.call(&"is_open")), "§8н.8 the summary over the shelter")
 	if plate != null:
@@ -329,6 +361,8 @@ func test_the_death_noise_the_shelter_and_the_summary() -> bool:
 	await game_seconds(1.0)
 	release(&"move_right")
 	check(plate != null and bool(plate.call(&"is_open")), "§8н.15б moving never shuts it")
+	if player.has_method(&"is_seated"):
+		check(not bool(player.call(&"is_seated")), "§8н.8 (82c55c8) the move stood him up from the chair")
 	await tap(&"interact")
 	await physics_frames(3)
 	check(plate != null and not bool(plate.call(&"is_open")), "§8н.15б E after its first second shuts it")
