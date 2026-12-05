@@ -37,8 +37,9 @@ class PlayerStub:
 		add_child(health)
 
 
+## Rules §8л.4: the one-run purchases of §8и.5 are `meta/perks` 0's.
 func pinned() -> Dictionary:
-	return {&"run/basement": 1.0}
+	return {&"run/basement": 1.0, &"meta/perks": 0.0}
 
 
 func cleanup() -> void:

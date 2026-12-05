@@ -64,6 +64,17 @@ signal path_edited(path: StringName, change: String)
 ## Rules §8и.3 (task 15): a talk in the basement began (`ally`), its panel's line
 ## changed (the same ally, after a purchase) or it ended (null).
 signal talk_changed(ally: BasementAlly)
+## Rules §8л.5 (task 17): E in a talk opens the screen of `who` (BasementAlly.*).
+signal ally_screen_asked(who: StringName)
+## Rules §8л.1, 9: the purchases laid at the shelter's door (lay_meta), for the
+## record: {steps, tasks_done, tasks_counted, augment_pool, teacher_perks}.
+signal meta_laid(info: Dictionary)
+## «Фора» (§8л): the upgrades the run began with.
+signal head_start_given(ids: Array[StringName])
+## «Переброс» (§8л): the cards of the choice before, the new ones, rerolls left.
+signal upgrades_rerolled(offered: Array[StringName], drawn: Array[StringName], left: int)
+## «Перемена» (§8л.13): an upgrade given up in a rest room for a choice of three.
+signal upgrade_swapped(id: StringName)
 
 ## PREPARE (task 6, §8а.14а): the screen before the climb, before the first room.
 ## CHOOSE (task 8, §8б.13): a screen of cards, the game standing still.
@@ -102,6 +113,8 @@ const OFFER_BUY := "%s — купить %s"
 const OFFER_SPENT := "%s — куплено"
 const OFFER_SHORT := "%s — мало лома"
 const OFFER_NO_MORE := "%s — покупок больше нет"
+## Rules §8л.5: the talk's line with the purchases of §8л: «улучшения · лом N».
+const OFFER_META := "%s · лом %d"
 ## Rules §8а.9: a thing of a choice stands this far ahead of the hero, the
 ## things of one choice this far apart.
 const REWARD_AHEAD := 2.2
@@ -128,6 +141,11 @@ const STREAM_DRUM := 10
 const STREAM_UPGRADE := 20
 ## Rules §8б.8: the draws of the augmentations' choices.
 const STREAM_AUGMENT := 30
+## Rules §8л: «Фора»'s draws, «Переброс»'s, «Перемена»'s (+ the room).
+const STREAM_HEAD_START := 40
+const STREAM_REROLL := 50
+const STREAM_SWAP := 60
+const CAPTION_HEAD_START := "ФОРА: %s"
 ## The director is in this group: the pause menu asks it what the run has taken (§8б.22).
 const GROUP := &"run_director"
 const CAPTION_UPGRADE := "УЛУЧШЕНИЕ: «%s»"
@@ -232,6 +250,16 @@ var _nanorem_pause: float = 0.0
 ## Rules §8б.19: what each way out of the fork open now does (TierPlan.plan_fork).
 var _fork_edits: Dictionary = {}
 var _fists: Fists
+## Rules §8л (task 17): the teacher's tasks and perks in the run; the pools fixed
+## at the shelter's door (the active augmentations, the teacher's perks); the
+## purchases laid, «Фора» given, the rerolls spent, «Перемена» spent in this rest.
+var _teacher: TeacherTasks
+var _run_pool: Array[StringName] = []
+var _run_perks: Array[StringName] = []
+var _meta_laid: bool = false
+var _head_start: Array[StringName] = []
+var _rerolls_used: int = 0
+var _swap_used: bool = false
 
 
 func _ready() -> void:
@@ -242,18 +270,23 @@ func _ready() -> void:
 	TierPlan.register()
 	TierRewards.register()
 	Upgrades.register()
+	MetaPerks.register()
+	TeacherTasks.register()
 	Events.player_died.connect(_on_player_died)
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.boss_fell.connect(_on_boss_fell)
 	Events.player_hit.connect(_on_player_hit)
+	Events.meta_changed.connect(_on_meta_changed)
 
 
 func _exit_tree() -> void:
 	# A scene reload in the middle of an install must not leave the next scene frozen.
 	if state == State.INSTALL or state == State.CHOOSE:
 		get_tree().paused = false
-	# The run's upgrades go with it: the knobs as they were for whatever comes next.
+	# The run's upgrades go with it: the knobs as they were for whatever comes next;
+	# the purchases too (§8л: they are laid again at the next shelter's door).
 	Upgrades.clear()
+	MetaPerks.clear()
 
 
 func _physics_process(delta: float) -> void:
@@ -280,6 +313,12 @@ func setup(
 	_fists = player.get_node_or_null(^"WeaponMount/Fists") as Fists if player != null else null
 	if _fists != null and not _fists.swing_resolved.is_connected(_on_swing_resolved):
 		_fists.swing_resolved.connect(_on_swing_resolved)
+	# Rules §8л.12-13: the teacher's tasks and perks of the run.
+	if _teacher == null:
+		_teacher = TeacherTasks.new()
+		add_child(_teacher)
+	_teacher.setup(self, player)
+	_teacher.bind_drum(_drum)
 
 
 ## Gives the run its drum: the director starts it with the run, tells it when
@@ -287,6 +326,8 @@ func setup(
 ## what it holds. Call before begin(); null takes the drum away.
 func bind_drum(controller: DrumController) -> void:
 	_drum = controller
+	if _teacher != null:
+		_teacher.bind_drum(controller)
 
 
 ## Starts a new run in the first room of `start_level` (0: the level of `run/start_level`).
@@ -300,6 +341,17 @@ func begin(run_seed: int, start_level: int = 0) -> void:
 	_drop_upgrades()
 	_drop_allies()
 	_fork_edits = {}
+	# Rules §8л.1: the purchases off the knobs till the shelter's door (lay_meta);
+	# a run without the shelter lays them before its first room.
+	MetaPerks.clear()
+	_meta_laid = false
+	_run_pool.clear()
+	_run_perks.clear()
+	_head_start.clear()
+	_rerolls_used = 0
+	_swap_used = false
+	if _teacher != null:
+		_teacher.reset()
 	var level := start_level if start_level > 0 else roundi(_tuned(&"run/start_level"))
 	run.level = clampi(level, 1, LevelTable.level_count())
 	if is_tier():
@@ -321,13 +373,16 @@ func begin(run_seed: int, start_level: int = 0) -> void:
 		# The author's level of the boss alone: the run starts in her room, as the
 		# tier's last; no screen before the climb. Every new run starts there again.
 		run.room = _boss_room()
+		lay_meta()
 		_start_room(true)
 		return
 	if run.tier != null and _tuned(&"run/basement") >= 0.5:
 		# Rules §8з.3 (task 15): the run begins in the basement.
 		_start_basement()
 		return
-	if run.tier != null and TierRewards.tuned(&"meta/shop") >= 0.5:
+	lay_meta()
+	# Rules §8л.4: with the purchases of §8л no screen «Перед подъёмом».
+	if run.tier != null and TierRewards.tuned(&"meta/shop") >= 0.5 and not MetaPerks.is_on():
 		# Rules §8а.14а: before the first room, the screen «Перед подъёмом».
 		if _waves != null:
 			_waves.stop()
@@ -436,7 +491,16 @@ func _place_allies() -> void:
 
 ## Rules §8и.5: what the engineer and the doctor sell - the price, spent, short,
 ## no more; the engineer the module only with a drum; the teacher nothing.
+## Rules §8л.5 (`meta/perks` 1): «E — улучшения · лом N» at each of the three
+## (the teacher's «E — тетрадь · лом N»), E opens the screen.
 func _refresh_offers() -> void:
+	if MetaPerks.is_on():
+		for ally in get_allies():
+			ally.set_offer(OFFER_META % [MetaPerks.TALK_LINE.get(ally.who, ""), MetaStore.scrap()], true, true)
+		var screen_talk := basement_talk()
+		if screen_talk != null:
+			screen_talk.refresh()
+		return
 	for ally in get_allies():
 		var key := &""
 		var line := ""
@@ -476,6 +540,10 @@ func _on_talk_changed(ally: BasementAlly) -> void:
 func _on_buy_asked(ally: BasementAlly) -> void:
 	if state != State.BASEMENT:
 		return
+	if MetaPerks.is_on():
+		# Rules §8л.5: the screen of the three (game-developer2's); the talk goes on.
+		ally_screen_asked.emit(ally.who)
+		return
 	if ally.who == BasementAlly.ENGINEER:
 		if _can_buy(&"meta/module_price") and has_drum():
 			_talk.end_talk()
@@ -512,6 +580,189 @@ func _boss_room() -> int:
 		if run.tier.type_of(room) == TierPlan.BOSS:
 			return room
 	return run.tier.size()
+
+
+# --- the lasting purchases (rules §8л, task 17) -------------------------------------
+# §8л-run
+
+## The shelter's door (§8л.1, 9): the purchases laid on the knobs, the run's
+## pools fixed (the active augmentations, §8л.10; the teacher's perks of tasks
+## done before, §8л.12), the tasks the run counts, the hero's health the new most
+## in full, the record, and «Фора» drawn - once a run. A run without the shelter
+## calls it before its first room.
+func lay_meta() -> void:
+	if run == null:
+		return
+	MetaPerks.apply()
+	_run_pool = MetaPerks.augment_pool()
+	_run_perks = TeacherTasks.perks_open()
+	if _teacher != null:
+		_teacher.begin_run()
+	var health := _player_health()
+	if health != null and not health.is_dead():
+		health.heal(health.max_hp)
+	var first := not _meta_laid
+	_meta_laid = true
+	if not MetaPerks.is_on():
+		return
+	meta_laid.emit({
+		"steps": MetaPerks.bought_now() if MetaPerks.is_on() else {},
+		"tasks_done": MetaStore.tasks_done() if MetaPerks.is_on() else ([] as Array[StringName]),
+		"tasks_counted": _teacher.counted() if _teacher != null else ([] as Array[StringName]),
+		"augment_pool": _run_pool.duplicate(),
+		"teacher_perks": _run_perks.duplicate(),
+		"acting": MetaPerks.acts(),
+	})
+	if first:
+		_give_head_start()
+
+
+## The active augmentations this run may draw (§8л.10), fixed at the shelter's door.
+func run_augment_pool() -> Array[StringName]:
+	return _run_pool.duplicate()
+
+
+## The teacher's perks in this run's pool of upgrades (§8л.12), fixed at the door.
+func run_teacher_perks() -> Array[StringName]:
+	return _run_perks.duplicate()
+
+
+## The teacher's tasks and perks of the run (TeacherTasks).
+func teacher() -> TeacherTasks:
+	return _teacher
+
+
+## Gives the run upgrade `id` with no choice («Фора»; the tests): on the knobs,
+## the serum's heal and the psychosis of «Без тормозов» as a choice gives them.
+func grant_upgrade(id: StringName) -> void:
+	if run == null:
+		return
+	run.upgrades[id] = int(run.upgrades.get(id, 0)) + 1
+	Upgrades.apply(run.upgrades)
+	match id:
+		Upgrades.SERUM:
+			_heal(Upgrades.tuned(&"upgrade/serum_heal"))
+		Upgrades.NOBRAKES:
+			_add_psychosis_flat(Upgrades.tuned(&"upgrade/nobrakes_psychosis"))
+	if _teacher != null:
+		_teacher.on_upgrade_taken(id)
+
+
+## «Фора» (§8л): the run begins with one random upgrade of those a choice could
+## give (two at the second step), each drawn after the one before is taken.
+func _give_head_start() -> void:
+	var count := MetaPerks.steps_acting(&"head_start")
+	if count <= 0 or not rewards_on():
+		return
+	for index in count:
+		var ids := Upgrades.draw(run.upgrades, run.rng(STREAM_HEAD_START + index), _run_perks)
+		if ids.is_empty():
+			break
+		grant_upgrade(ids[0])
+		_head_start.append(ids[0])
+	if not _head_start.is_empty():
+		Events.caption_requested.emit(CAPTION_HEAD_START % " · ".join(_head_start.map(func(id: StringName) -> String: return "«%s»" % Upgrades.title_of(id))), CAPTION_KIND)
+		head_start_given.emit(_head_start.duplicate())
+
+
+## The upgrades «Фора» gave this run.
+func head_start_ids() -> Array[StringName]:
+	return _head_start.duplicate()
+
+
+## «Переброс» (§8л): rerolls of the choice of an upgrade left this run.
+func rerolls_left() -> int:
+	return maxi(MetaPerks.steps_acting(&"reroll") - _rerolls_used, 0)
+
+
+## «Перебросить» on the choice of an upgrade open now: three new cards, not
+## those on it (fewer when fewer are left; false - nothing changes - without a
+## reroll left, outside the choice or with nothing else to draw). The new cards
+## come by upgrade_offered, as the first ones did.
+func reroll_upgrades() -> bool:
+	if state != State.CHOOSE or _upgrade_offer.is_empty() or rerolls_left() <= 0:
+		return false
+	var before := _upgrade_offer.duplicate()
+	var ids := Upgrades.draw(run.upgrades, run.rng(STREAM_REROLL + _rerolls_used), _run_perks, before)
+	if ids.is_empty():
+		return false
+	_rerolls_used += 1
+	_upgrade_offer = ids
+	upgrades_rerolled.emit(before, ids.duplicate(), rerolls_left())
+	upgrade_offered.emit(ids.duplicate())
+	return true
+
+
+## «Перемена» (§8л.13): in a rest room, with the perk taken, once a rest - an
+## upgrade the run has taken can be given up for a choice of three.
+func swap_open() -> bool:
+	if run == null or run.tier == null or state != State.CLEARED or _swap_used:
+		return false
+	var type := room_type()
+	if type != TierPlan.REST and type != TierPlan.REST_BOSS:
+		return false
+	return int(run.upgrades.get(TeacherTasks.PEREMENA, 0)) > 0 and not swap_choices().is_empty()
+
+
+## What «Перемена» may give up: the upgrades taken, but itself.
+func swap_choices() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if run == null:
+		return out
+	for id: StringName in run.upgrades:
+		if int(run.upgrades[id]) > 0 and id != TeacherTasks.PEREMENA:
+			out.append(id)
+	return out
+
+
+## Gives up one of `id` (swap_open, swap_choices) and opens the choice of three
+## in its place (upgrade_offered; take_upgrade answers it), the one given up not
+## on it. False - nothing changes - when it cannot be done now.
+func swap_upgrade(id: StringName) -> bool:
+	if not swap_open() or not swap_choices().has(id):
+		return false
+	var times := int(run.upgrades.get(id, 0)) - 1
+	if times > 0:
+		run.upgrades[id] = times
+	else:
+		run.upgrades.erase(id)
+	Upgrades.apply(run.upgrades)
+	_swap_used = true
+	var given: Array[StringName] = [id]
+	var ids := Upgrades.draw(run.upgrades, run.rng(STREAM_SWAP + run.room), _run_perks, given)
+	upgrade_swapped.emit(id)
+	if ids.is_empty():
+		return true
+	_choosing = null
+	_upgrade_offer = ids
+	_set_state(State.CHOOSE)
+	get_tree().paused = true
+	upgrade_offered.emit(ids.duplicate())
+	return true
+
+
+## «Разведка путей» (§8л): the types of the rooms of the segment `path` leads to
+## at the fork open now (TierPlan.TITLES words them), in order, with the path's
+## edit; empty without the purchase acting or off a fork.
+func scouted_rooms(path: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if run == null or run.tier == null or MetaPerks.steps_acting(&"scouting") <= 0:
+		return out
+	if run.room < 1 or run.room > run.tier.size() or not run.tier.rooms[run.room - 1]["fork_after"]:
+		return out
+	var plan := TierPlan.new()
+	plan.rooms = run.tier.rooms.duplicate(true)
+	if _fork_edits.has(path):
+		plan.apply_edit(_fork_edits[path])
+	for index in plan.segment(run.room):
+		out.append(plan.rooms[index]["type"])
+	return out
+
+
+## The meta changed (a purchase, the reset, F1): the talk's lines say the scrap now.
+func _on_meta_changed() -> void:
+	if state == State.BASEMENT:
+		_refresh_offers()
 
 
 # --- before the climb (rules §8а.14а) -----------------------------------------------
@@ -929,9 +1180,11 @@ func _on_door_entered(kind: StringName) -> void:
 	if state == State.BASEMENT:
 		# Out of the basement (§8з.3; by E, §8к.5): what was bought before the
 		# climb is said, as «Начать» said it on the screen; the three stay behind.
-		if _climb_bought.is_empty():
+		if _climb_bought.is_empty() and not MetaPerks.is_on():
 			climb_bought.emit(&"none", 0, MetaStore.scrap())
 		_drop_allies()
+		# Rules §8л.1: what was bought in the shelter acts from its door on.
+		lay_meta()
 	Events.door_taken.emit(kind)
 	_drop_pickups()
 	_drop_rewards()
@@ -1231,6 +1484,9 @@ func _win_tier() -> void:
 	# Rules §8в.12 (R-51): the boss dead, the loop's accumulated psychosis is 0.
 	if _drum != null and room_type() == TierPlan.BOSS:
 		_drum.clear_psychosis()
+	# Rules §8л.3: the first win over the boss of tier 1 opens «ярус 2».
+	if room_type() == TierPlan.BOSS:
+		MetaPerks.open_tier(run.level + 1)
 	_waves.stop()
 	_set_state(State.VICTORY)
 	run_ended.emit(summary())
@@ -1463,12 +1719,14 @@ func take_upgrade(id: StringName) -> bool:
 			_heal(Upgrades.tuned(&"upgrade/serum_heal"))
 		Upgrades.NOBRAKES:
 			_add_psychosis_flat(Upgrades.tuned(&"upgrade/nobrakes_psychosis"))
+	if _teacher != null:
+		_teacher.on_upgrade_taken(id)
 	_upgrade_offer.clear()
 	if is_instance_valid(_choosing):
 		_upgrade_pickups.erase(_choosing)
 		_choosing.queue_free()
 	_choosing = null
-	Events.caption_requested.emit(CAPTION_UPGRADE % Upgrades.TITLES.get(id, String(id)), CAPTION_KIND)
+	Events.caption_requested.emit(CAPTION_UPGRADE % Upgrades.title_of(id), CAPTION_KIND)
 	upgrade_taken.emit(id, offered)
 	get_tree().paused = false
 	_set_state(State.CLEARED)
@@ -1528,7 +1786,8 @@ static func _seen(layout: RoomLayout, point: Vector2) -> bool:
 func _on_upgrade_pickup_taken(pickup: UpgradePickup) -> void:
 	if state != State.CLEARED or not _upgrade_pickups.has(pickup):
 		return
-	var ids := Upgrades.draw(run.upgrades, run.rng(STREAM_UPGRADE + _upgrades_drawn))
+	# Rules §8л.12: the teacher's perks of the run's pool join the draw.
+	var ids := Upgrades.draw(run.upgrades, run.rng(STREAM_UPGRADE + _upgrades_drawn), _run_perks)
 	_upgrades_drawn += 1
 	if ids.is_empty():
 		_upgrade_pickups.erase(pickup)
@@ -1751,8 +2010,9 @@ func _on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 		return
 	if state != State.CLEARED or _drum == null:
 		return
+	# Rules §8л.10: the active ones of the run's pool (fixed at the shelter's door).
 	var ids := Augments.draw_offer(_drum.drum, _drum.unseal_at(),
-		run.rng(STREAM_AUGMENT + _augments_drawn))
+		run.rng(STREAM_AUGMENT + _augments_drawn), 3, _run_pool)
 	_augments_drawn += 1
 	count_augment_taken()
 	if ids.is_empty():

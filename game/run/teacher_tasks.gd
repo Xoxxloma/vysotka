@@ -1,0 +1,416 @@
+## The teacher's notebook (rules §8л.12-13, task 17): the tasks of the pages
+## bought («Тетрадь»: 40 the first, 60 the second), up to `notebook/active` of
+## them active at a time, in order; one done is kept in the meta file at once
+## (a death after it takes nothing back), its perk joins the pool of upgrades
+## from the next run on (the pool of a run is fixed at the shelter's door) and a
+## page of lore opens at the teacher.
+## The static part is the notebook for the screens (game-developer2's: pages,
+## tasks, lore); a node of it in a run (RunDirector's) counts the active tasks
+## and does what the perks taken in the run do:
+##   - «Отличник»: a shot that broke a brute's armour charges the drum at once;
+##   - «Конспект»: after the cursed shot the enemies within its blast walk
+##     `perk/teacher/konspekt_slow` as fast for `perk/teacher/konspekt_sec`;
+##   - «Шпаргалка»: an enemy the hero sent into the room's danger or a pit (as
+##     «Утилизатор» counts it) gives a charge of the dash back;
+##   - «Дежурный»: the first `perk/teacher/dezhurny_sec` of every fighting room
+##     the damage taken times 1 − `perk/teacher/dezhurny_cut`;
+##   - «Перемена»: the swap in a rest room is RunDirector's (swap_upgrade).
+## §8л-tasks
+class_name TeacherTasks
+extends Node
+
+const LESSON_ARMOR := &"lesson_armor"
+const LESSON_CURSED := &"lesson_cursed"
+const LESSON_PSY40 := &"lesson_psy40"
+const DRILL_HAZARDS := &"drill_hazards"
+const DRILL_VENT := &"drill_vent"
+const TEST_BOSS70 := &"test_boss70"
+
+const OTLICHNIK := &"otlichnik"
+const KONSPEKT := &"konspekt"
+const SHPARGALKA := &"shpargalka"
+const DEZHURNY := &"dezhurny"
+const PEREMENA := &"peremena"
+
+const LESSON := "урок"
+const DRILL := "упражнение"
+const TEST := "контрольная"
+
+## The tasks of pages 1-2 in order (§8л.12): {id, page, kind, text, perk}.
+const TASKS: Array[Dictionary] = [
+	{"id": LESSON_ARMOR, "page": 1, "kind": LESSON, "text": "Пробей броню громилы выстрелом барабана", "perk": OTLICHNIK},
+	{"id": LESSON_CURSED, "page": 1, "kind": LESSON, "text": "Выстрели проклятой каморой", "perk": KONSPEKT},
+	{"id": LESSON_PSY40, "page": 1, "kind": LESSON, "text": "Дойди до порога психоза 40", "perk": &""},
+	{"id": DRILL_HAZARDS, "page": 2, "kind": DRILL, "text": "Отбрось трёх врагов в опасность за одну комнату", "perk": SHPARGALKA},
+	{"id": DRILL_VENT, "page": 2, "kind": DRILL, "text": "Пройди вентиляцию без урона", "perk": DEZHURNY},
+	{"id": TEST_BOSS70, "page": 2, "kind": TEST, "text": "Дойди до босса с психозом 70+", "perk": PEREMENA},
+]
+## The perks (working names, §8л.13): title and the line of its card.
+const PERKS: Dictionary[StringName, Array] = {
+	OTLICHNIK: ["Отличник", "выстрел, сломавший броню громилы, сразу заряжает барабан"],
+	KONSPEKT: ["Конспект", "после проклятого выстрела враги вокруг замедлены вдвое на 3 с"],
+	SHPARGALKA: ["Шпаргалка", "враг, отброшенный в опасность, возвращает заряд рывка"],
+	DEZHURNY: ["Дежурный", "первые 10 с каждой боевой комнаты входящий урон −50 %"],
+	PEREMENA: ["Перемена", "на отдыхе — обменять одно улучшение на выбор из трёх"],
+}
+## The pages there are (§8л: 3-5 later) and those sold now.
+const PAGES_ALL := 5
+const PAGES_SOLD := 2
+## The tasks of a page.
+const PER_PAGE := 3
+## Rules §8л.12: the lesson's psychosis and the test's, whatever «Порог» moves.
+const PSY_LESSON := 40.0
+const PSY_TEST := 70.0
+## The hazards' task: different enemies in one fighting room.
+const HAZARDS_NEEDED := 3
+const TUNING: Dictionary[StringName, float] = {
+	&"notebook/active": 3.0,
+	&"perk/teacher/konspekt_sec": 3.0,
+	&"perk/teacher/konspekt_slow": 0.5,
+	&"perk/teacher/shpargalka_charges": 1.0,
+	&"perk/teacher/dezhurny_sec": 10.0,
+	&"perk/teacher/dezhurny_cut": 0.5,
+}
+## «Дежурный»'s modifier.
+const DEZHURNY_SOURCE := &"perk_dezhurny"
+## The lore page of each task (a stub, as the lines are, §8и.4).
+const LORE_TITLE := "Страница: %s"
+const LORE_STUB := "…текст страницы о мире до катастрофы — скоро…"
+
+var _director: RunDirector
+var _player: Node3D
+var _controller: DrumController
+var _health: Health
+## The tasks counted this run (fixed at the shelter's door, RunDirector.lay_meta).
+var _active: Array[StringName] = []
+## The perks the run has taken (their effects): RunDirector.taken_upgrades().
+var _hazard_ids: Dictionary = {}
+var _hp_seen: float = -1.0
+## The vents' task: the segment counted (its first room's index, -1 none), its
+## fighting rooms not cleared yet, and whether the hero's health dropped in it.
+var _vent_segment: int = -1
+var _vent_left: Array[int] = []
+var _vent_clean: bool = false
+var _dezhurny_left: float = 0.0
+## Seconds of the game in the room so far, and whether it is a fighting one.
+var _room_sec: float = 0.0
+var _in_fight_room: bool = false
+
+
+static func tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
+static func register() -> void:
+	for key: StringName in TUNING:
+		tuned(key)
+
+
+# --- the notebook (static) ----------------------------------------------------------
+
+## The pages: {bought, sellable, total} (§8л: 2 sold now of 5).
+static func pages() -> Dictionary:
+	return {"bought": mini(MetaStore.steps(&"notebook"), PAGES_ALL), "sellable": PAGES_SOLD, "total": PAGES_ALL}
+
+
+static func task(id: StringName) -> Dictionary:
+	for row in TASKS:
+		if row["id"] == id:
+			return row
+	return {}
+
+
+## The tasks of the pages bought, in order: {id, page, kind, text, perk,
+## perk_id, state}; `perk` its title ("" for none), `state` &"active", &"done"
+## or &"queued" (§8л.12: up to `notebook/active` undone ones active, in order).
+static func tasks() -> Array[Dictionary]:
+	var bought := int(pages()["bought"])
+	var done := MetaStore.tasks_done()
+	var active := active_ids()
+	var out: Array[Dictionary] = []
+	for row in TASKS:
+		if int(row["page"]) > bought:
+			continue
+		var id: StringName = row["id"]
+		var perk: StringName = row["perk"]
+		out.append({
+			"id": id, "page": row["page"], "kind": row["kind"], "text": row["text"],
+			"perk": perk_title(perk), "perk_id": perk,
+			"state": &"done" if done.has(id) else (&"active" if active.has(id) else &"queued"),
+		})
+	return out
+
+
+## The ids of the tasks active now (the pause, the teacher's screen).
+static func active_ids() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if not MetaPerks.is_on():
+		return out
+	var bought := int(pages()["bought"])
+	var done := MetaStore.tasks_done()
+	var most := maxi(roundi(tuned(&"notebook/active")), 0)
+	for row in TASKS:
+		if out.size() >= most:
+			break
+		if int(row["page"]) <= bought and not done.has(row["id"]):
+			out.append(row["id"])
+	return out
+
+
+## The active tasks as tasks() gives them.
+static func active() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for row in tasks():
+		if row["state"] == &"active":
+			out.append(row)
+	return out
+
+
+## The lore pages, one a task of pages 1-2: {id, open, title, text}; open once
+## the task is done.
+static func lore() -> Array[Dictionary]:
+	var done := MetaStore.tasks_done()
+	var out: Array[Dictionary] = []
+	for row in TASKS:
+		out.append({"id": row["id"], "open": done.has(row["id"]), "title": LORE_TITLE % row["text"], "text": LORE_STUB})
+	return out
+
+
+## The teacher's perks open now (their tasks done), in the order of the
+## tasks; none while what is bought does not act (`meta/enabled` 0, §8л.8).
+static func perks_open() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if not MetaPerks.acts():
+		return out
+	var done := MetaStore.tasks_done()
+	for row in TASKS:
+		var perk: StringName = row["perk"]
+		if perk != &"" and done.has(row["id"]):
+			out.append(perk)
+	return out
+
+
+static func is_perk(id: StringName) -> bool:
+	return PERKS.has(id)
+
+
+static func perk_title(id: StringName) -> String:
+	return PERKS[id][0] if PERKS.has(id) else ""
+
+
+static func perk_line(id: StringName) -> String:
+	return PERKS[id][1] if PERKS.has(id) else ""
+
+
+# --- a run --------------------------------------------------------------------------
+
+func _ready() -> void:
+	name = "TeacherTasks"
+	register()
+	Events.guard_broken.connect(_on_guard_broken)
+	Events.drum_fired.connect(_on_drum_fired)
+	Events.enemy_died.connect(_on_enemy_died)
+	Events.psychosis_changed.connect(_on_psychosis_changed)
+	Events.tier_room_started.connect(_on_room_started)
+	Events.room_cleared.connect(_on_room_cleared)
+
+
+func _exit_tree() -> void:
+	Tuning.remove_modifiers(DEZHURNY_SOURCE)
+
+
+func _physics_process(delta: float) -> void:
+	advance(delta)
+
+
+## Whose run: the director (the tier, the upgrades taken) and the hero.
+func setup(director: RunDirector, player: Node3D) -> void:
+	_director = director
+	_player = player
+	_health = player.get_node_or_null(^"Health") as Health if player != null else null
+	if _health != null and not _health.changed.is_connected(_on_health_changed):
+		_health.changed.connect(_on_health_changed)
+
+
+## The run's drum (its charge for «Отличник», its psychosis at the boss's door).
+func bind_drum(controller: DrumController) -> void:
+	_controller = controller
+
+
+## A run begins: nothing counted, no task active till the shelter's door.
+func reset() -> void:
+	_active.clear()
+	_hazard_ids.clear()
+	_vent_segment = -1
+	_vent_left.clear()
+	_vent_clean = false
+	_dezhurny_left = 0.0
+	Tuning.remove_modifiers(DEZHURNY_SOURCE)
+	_hp_seen = _health.hp if _health != null else -1.0
+
+
+## The shelter's door (RunDirector.lay_meta): the tasks this run counts.
+func begin_run() -> void:
+	_active = active_ids()
+
+
+## The tasks this run counts.
+func counted() -> Array[StringName]:
+	return _active.duplicate()
+
+
+## «Дежурный»'s time left in this room, s.
+func dezhurny_left() -> float:
+	return _dezhurny_left
+
+
+## Moves the room's time and «Дежурный» on by `delta` seconds of the game.
+func advance(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	_room_sec += delta
+	if _dezhurny_left <= 0.0:
+		return
+	_dezhurny_left = maxf(_dezhurny_left - delta, 0.0)
+	if _dezhurny_left <= 0.0:
+		Tuning.remove_modifiers(DEZHURNY_SOURCE)
+
+
+## True while the run has taken perk `id` as an upgrade.
+func _has(perk: StringName) -> bool:
+	return _director != null and int(_director.taken_upgrades().get(perk, 0)) > 0
+
+
+## `id` is done, if it is counted this run: kept, the caption, the record.
+func _done(id: StringName) -> void:
+	if not _active.has(id):
+		return
+	_active.erase(id)
+	if not MetaStore.add_task_done(id):
+		return
+	Events.teacher_task_done.emit(id, String(task(id).get("text", "")))
+	Events.meta_changed.emit()
+
+
+func _on_guard_broken(_enemy: Node3D, guard: StringName, cause: StringName) -> void:
+	if guard != Guards.ARMOR or cause != Guards.CAUSE_SHOT:
+		return
+	_done(LESSON_ARMOR)
+	if _has(OTLICHNIK) and is_instance_valid(_controller):
+		_controller.cut_cooldown(INF, 0.0)
+
+
+## The cursed chamber fired (the loop's strike or F of the presets before it).
+func _on_drum_fired(result: Dictionary) -> void:
+	if result.get("outcome", &"") != Drum.OUT_GLITCH:
+		return
+	_done(LESSON_CURSED)
+	if not _has(KONSPEKT) or not is_instance_valid(_player) or not is_inside_tree():
+		return
+	var radius := Tuning.f(&"mod/cursed_radius", ModuleEffects.TUNING[&"mod/cursed_radius"])
+	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+		var enemy := node as Enemy
+		if enemy == null or enemy.is_queued_for_deletion() or enemy.health == null or enemy.health.is_dead():
+			continue
+		var gap := Vector2(enemy.global_position.x - _player.global_position.x, enemy.global_position.z - _player.global_position.z).length()
+		if gap <= radius:
+			enemy.slow(tuned(&"perk/teacher/konspekt_sec"), tuned(&"perk/teacher/konspekt_slow"))
+
+
+func _on_psychosis_changed(total: float, _base: float, _accumulated: float) -> void:
+	if total >= PSY_LESSON - 0.001:
+		_done(LESSON_PSY40)
+
+
+## «Утилизатор»'s count (§8б.11): the room's danger or a pit took an enemy the
+## hero sent there - the hazards' task, «Шпаргалка». Not a kamikaze's blast,
+## not a push of someone else's.
+func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
+	if hit == null or not is_instance_valid(_player) or enemy == null:
+		return
+	if hit.tag != Enemy.SHAFT_TAG and not EnvTarget.is_env_tag(hit.tag):
+		return
+	if hit.source != _player or not [HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM].has(hit.kind):
+		return
+	_hazard_ids[enemy.get_instance_id()] = true
+	if _hazard_ids.size() >= HAZARDS_NEEDED:
+		_done(DRILL_HAZARDS)
+	if _has(SHPARGALKA) and _player.has_method(&"give_dash_charges"):
+		_player.call(&"give_dash_charges", roundi(tuned(&"perk/teacher/shpargalka_charges")))
+
+
+func _on_room_started(info: Dictionary) -> void:
+	_hazard_ids.clear()
+	_room_sec = 0.0
+	_in_fight_room = bool(info.get("fight", false))
+	var type: StringName = info.get("type", &"")
+	if type == TierPlan.BOSS and is_instance_valid(_controller) and _controller.psychosis_total() >= PSY_TEST - 0.001:
+		_done(TEST_BOSS70)
+	Tuning.remove_modifiers(DEZHURNY_SOURCE)
+	_dezhurny_left = 0.0
+	_start_dezhurny()
+	_track_vent(info)
+
+
+## «Дежурный» in a fighting room: the cut for what is left of its first seconds.
+func _start_dezhurny() -> void:
+	if not _in_fight_room or not _has(DEZHURNY):
+		return
+	var left := tuned(&"perk/teacher/dezhurny_sec") - _room_sec
+	if left <= 0.0:
+		return
+	Tuning.remove_modifiers(DEZHURNY_SOURCE)
+	Tuning.add_modifier(DEZHURNY_SOURCE, MetaPerks.TAKEN, Tuning.Op.MUL, maxf(1.0 - tuned(&"perk/teacher/dezhurny_cut"), 0.0))
+	_dezhurny_left = left
+
+
+## An upgrade taken in the middle of a room (RunDirector: a choice, «Фора», a
+## grant): a perk that acts by the room acts in what is left of it.
+func on_upgrade_taken(id: StringName) -> void:
+	if id == DEZHURNY and _dezhurny_left <= 0.0:
+		_start_dezhurny()
+
+
+## The vents' task (§8л.12, 9730ca5): every fighting room of one segment of the
+## vents (the first one too), the hero's health never down in it.
+func _track_vent(info: Dictionary) -> void:
+	if _director == null or _director.run == null or _director.run.tier == null:
+		return
+	if not bool(info.get("fight", false)) or info.get("path", &"") != TierPlan.VENT:
+		return
+	var room := int(info.get("tier_room", 0))
+	var start := _segment_start(room)
+	if start == _vent_segment:
+		return
+	_vent_segment = start
+	_vent_clean = true
+	_vent_left.clear()
+	for index in _director.run.tier.segment(start):
+		if TierPlan.FIGHTING.has(_director.run.tier.rooms[index]["type"]):
+			_vent_left.append(index + 1)
+
+
+## The index of the first room of the segment room `room` (from 1) is in.
+func _segment_start(room: int) -> int:
+	var rooms: Array = _director.run.tier.rooms
+	var start := 0
+	for index in range(0, mini(room - 1, rooms.size())):
+		if rooms[index]["fork_after"]:
+			start = index + 1
+	return start
+
+
+func _on_room_cleared() -> void:
+	if _director == null or _director.run == null or _vent_segment < 0:
+		return
+	_vent_left.erase(_director.run.room)
+	if _vent_left.is_empty():
+		if _vent_clean:
+			_done(DRILL_VENT)
+		_vent_segment = -1
+
+
+func _on_health_changed(hp: float, _max_hp: float) -> void:
+	if _hp_seen >= 0.0 and hp < _hp_seen - 0.0001:
+		_vent_clean = false
+	_hp_seen = hp

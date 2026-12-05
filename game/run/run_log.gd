@@ -180,6 +180,9 @@ var _chambers_before: Array[StringName] = []
 var _hammer_before: int = 0
 ## A module bought before the climb: its screen comes next.
 var _climb_pending: bool = false
+## Rules §8л.9 (task 17): events before the run's first room (the shelter's
+## purchases and reset, its door, «Фора») - the run's events begin with them.
+var _early_events: Array[Dictionary] = []
 var _boss: Node
 var _boss_since: float = -1.0
 ## Rules §7а.11: the phase she is in and since when (the run's clock).
@@ -277,6 +280,14 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	_connect_director(&"augment_offered", _on_augment_offered)
 	_connect_director(&"augment_taken", _on_augment_taken)
 	_connect_director(&"path_edited", _on_path_edited)
+	# Rules §8л.9: the lasting purchases.
+	_connect_director(&"meta_laid", _on_meta_laid)
+	_connect_director(&"head_start_given", _on_head_start_given)
+	_connect_director(&"upgrades_rerolled", _on_upgrades_rerolled)
+	_connect_director(&"upgrade_swapped", _on_upgrade_swapped)
+	Events.meta_bought.connect(_on_meta_bought)
+	Events.meta_reset.connect(_on_meta_reset)
+	Events.teacher_task_done.connect(_on_teacher_task_done)
 	Events.path_chosen.connect(_on_path_chosen)
 	Events.reward_taken.connect(_on_reward_taken)
 	Events.module_picked.connect(_on_module_picked)
@@ -476,6 +487,9 @@ func _begin_run() -> void:
 	_wall_start = _wall_now()
 	_rooms = []
 	_events = []
+	# Rules §8л.9: what came before the first room opens the run's events.
+	_events.append_array(_early_events)
+	_early_events.clear()
 	_result = {}
 	_level = 0
 	_seed = 0
@@ -1399,6 +1413,73 @@ func _on_module_picked(module_id: StringName) -> void:
 	if not item.is_empty() and _dropped_at.has(module_id):
 		item["pick_sec"] = _round(_clock - _dropped_at[module_id])
 		_dropped_at.erase(module_id)
+
+
+## An event of §8л.9: in the run's events, or kept for them while the run has
+## not reached its first room (the shelter, its door).
+func _add_meta_event(type: String, fields: Dictionary) -> void:
+	if _finished:
+		return
+	if _started:
+		_add_event(type, fields)
+		return
+	var event := {"type": type, "time_sec": 0.0, "wall_time": 0.0, "level": 0, "room": 0}
+	event.merge(fields)
+	_early_events.append(event)
+
+
+static func _names(ids: Array) -> Array[String]:
+	var out: Array[String] = []
+	for id in ids:
+		out.append(String(id))
+	return out
+
+
+## Rules §8л.9: the shelter's door - the steps bought, the tasks done, the
+## tasks the run counts, the run's pools.
+func _on_meta_laid(info: Dictionary) -> void:
+	var steps := {}
+	var bought: Dictionary = info.get("steps", {})
+	for id in bought:
+		steps[String(id)] = int(bought[id])
+	_add_meta_event("meta_exit", {
+		"steps": steps,
+		"tasks_done": _names(info.get("tasks_done", [])),
+		"tasks_counted": _names(info.get("tasks_counted", [])),
+		"augment_pool": _names(info.get("augment_pool", [])),
+		"teacher_perks": _names(info.get("teacher_perks", [])),
+		"acting": bool(info.get("acting", false)),
+	})
+
+
+## Rules §8л.9: a step bought in the shelter - what, the step, the price, the scrap before.
+func _on_meta_bought(id: StringName, step: int, price: int, scrap_before: int) -> void:
+	_add_meta_event("meta_buy", {"id": String(id), "step": step, "price": price, "scrap_before": scrap_before})
+
+
+## Rules §8л.9: the engineer's reset - the scrap given back, the scrap before.
+func _on_meta_reset(returned: int, scrap_before: int) -> void:
+	_add_meta_event("meta_reset", {"returned": returned, "scrap_before": scrap_before})
+
+
+## Rules §8л.9: a task of the teacher done (the room in the event).
+func _on_teacher_task_done(id: StringName, _text: String) -> void:
+	_add_meta_event("teacher_task", {"id": String(id)})
+
+
+## Rules §8л.9: «Переброс» - the cards before, the new ones, rerolls left.
+func _on_upgrades_rerolled(offered: Array[StringName], drawn: Array[StringName], left: int) -> void:
+	_add_meta_event("reroll", {"offered": _names(offered), "new": _names(drawn), "left": left})
+
+
+## Rules §8л.9: the upgrades of «Фора».
+func _on_head_start_given(ids: Array[StringName]) -> void:
+	_add_meta_event("head_start", {"ids": _names(ids)})
+
+
+## «Перемена» (§8л.13): the upgrade given up for a choice of three.
+func _on_upgrade_swapped(id: StringName) -> void:
+	_add_meta_event("swap", {"id": String(id)})
 
 
 ## Rules §8а.14а: what was bought before the climb, kept apart from the elites' modules.

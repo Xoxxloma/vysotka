@@ -118,11 +118,14 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -
 ## there are such; «Срыв Неверова» only when the cursed chamber is open already
 ## or this choice opens it (an empty chamber left and the augment the
 ## `unseal_at`-th). Fewer when the pools run dry. Drawn from `rng`.
-static func draw_offer(drum: Drum, unseal_at: int, rng: RandomNumberGenerator, count: int = 3) -> Array[StringName]:
+## `active_pool`: the active ones a run may draw (rules §8л.10, fixed at the
+## shelter's door: RunDirector.run_augment_pool); empty - all of them.
+static func draw_offer(drum: Drum, unseal_at: int, rng: RandomNumberGenerator, count: int = 3, active_pool: Array[StringName] = []) -> Array[StringName]:
 	var held := drum.module_ids()
 	var opens := not drum.sealed or (drum.has_empty() and held.size() + 1 >= unseal_at)
 	var actives: Array[StringName] = []
-	for id in ModuleDb.augment_actives():
+	var drawn_from: Array[StringName] = active_pool if not active_pool.is_empty() else ModuleDb.augment_actives()
+	for id in drawn_from:
 		if not held.has(id):
 			actives.append(id)
 	var passives: Array[StringName] = []

@@ -36,9 +36,10 @@ class PlayerStub:
 		add_child(health)
 
 
-## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
+## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned;
+## §8л.4: the screen before the climb and its purchases are `meta/perks` 0's.
 func pinned() -> Dictionary:
-	return OLD_PRESETS
+	return OLD_PRESETS.merged({&"meta/perks": 0.0})
 
 
 func cleanup() -> void:

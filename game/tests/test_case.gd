@@ -70,9 +70,27 @@ func pinned() -> Dictionary:
 	return {}
 
 
+## Rules §8л.7 (task 17): every test starts with an empty meta file of its own -
+## no scrap, steps, tasks or tier from the test before (meta_headless.cfg would
+## carry a purchase on). A test with a file of its own sets MetaStore.path over it.
+static func meta_test_path() -> String:
+	return "user://meta_test_%d.cfg" % OS.get_process_id()
+
+
+func _clean_meta() -> void:
+	if FileAccess.file_exists(meta_test_path()):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(meta_test_path()))
+	# The purchases laid on the knobs (MetaPerks.SOURCE) go with the test too.
+	var tuning := tree.root.get_node_or_null(^"Tuning") if tree != null else null
+	if tuning != null:
+		tuning.call(&"remove_modifiers", &"meta")
+
+
 ## Called by the runner before every test. Tuning by the tree, not by its name:
 ## this file compiles with the runner, before the autoloads exist.
 func pin() -> void:
+	_clean_meta()
+	MetaStore.path = meta_test_path()
 	_pinned_was.clear()
 	# Rules §8з (task 15): a run begins in the basement by default; the tests of
 	# the runs before it start in the tier's first room - a test of the basement
@@ -113,3 +131,5 @@ func cleanup() -> void:
 	_nodes.clear()
 	failures = PackedStringArray()
 	checks = 0
+	_clean_meta()
+	MetaStore.path = ""

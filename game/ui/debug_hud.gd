@@ -99,7 +99,54 @@ const MAIN_KEYS: Array = [
 		[&"break/throw_stun", "бросок в укрытие: оглушение"], [&"break/debris_sec", "обломки: секунд"],
 		[&"break/debris_max", "обломки: не больше"],
 	]],
+	# Rules §8л.8 (task 17): the lasting purchases - the switches and the effects.
+	["Мета", [
+		[&"meta/perks", "постоянные покупки (0 — прежние)"], [&"meta/enabled", "купленное действует"],
+		[&"meta/health/hp", "здоровье: + за ступень"], [&"meta/rest/heal", "отдых: + за ступень"],
+		[&"meta/guard/cut_1", "защита: ступень 1"], [&"meta/guard/cut_2", "защита: ступень 2"],
+		[&"meta/guard/cut_3", "защита: ступень 3"], [&"meta/stabilizer/cut", "стабилизатор: доля за ступень"],
+		[&"meta/purge/share", "сброс: доля психоза"], [&"meta/threshold/shift", "порог: + за ступень"],
+		[&"meta/profit/scale", "навар: + за ступень"],
+		[&"meta/fists/damage_1", "кулаки: ступень 1"], [&"meta/fists/damage_2", "кулаки: ступень 2"],
+		[&"meta/fists/damage_3", "кулаки: ступень 3"],
+		[&"meta/drive/speed_1", "привод: ступень 1"], [&"meta/drive/speed_2", "привод: ступень 2"],
+		[&"meta/drive/speed_3", "привод: ступень 3"],
+		[&"meta/cock/cut_1", "взвод: ступень 1, с"], [&"meta/cock/cut_2", "взвод: ступень 2, с"],
+		[&"meta/cock/cut_3", "взвод: ступень 3, с"], [&"meta/long_dash/length", "длинный рывок: доля"],
+		[&"meta/ratchet/cut", "храповик: доля за ступень"], [&"meta/dash_charge/charges", "второй заряд: зарядов"],
+		[&"notebook/active", "тетрадь: заданий активно"],
+		[&"perk/teacher/konspekt_sec", "конспект: секунд"], [&"perk/teacher/konspekt_slow", "конспект: скорость ×"],
+		[&"perk/teacher/shpargalka_charges", "шпаргалка: зарядов"],
+		[&"perk/teacher/dezhurny_sec", "дежурный: секунд"], [&"perk/teacher/dezhurny_cut", "дежурный: доля урона"],
+	]],
+	["Мета: цены", [
+		[&"meta/health/price_1", "здоровье 1"], [&"meta/health/price_2", "здоровье 2"], [&"meta/health/price_3", "здоровье 3"],
+		[&"meta/health/price_4", "здоровье 4"], [&"meta/health/price_5", "здоровье 5"],
+		[&"meta/rest/price_1", "отдых 1"], [&"meta/rest/price_2", "отдых 2"], [&"meta/rest/price_3", "отдых 3"],
+		[&"meta/guard/price_1", "защита 1"], [&"meta/guard/price_2", "защита 2"], [&"meta/guard/price_3", "защита 3"],
+		[&"meta/stabilizer/price_1", "стабилизатор 1"], [&"meta/stabilizer/price_2", "стабилизатор 2"],
+		[&"meta/stabilizer/price_3", "стабилизатор 3"], [&"meta/purge/price_1", "сброс"],
+		[&"meta/threshold/price_1", "порог 1"], [&"meta/threshold/price_2", "порог 2"],
+		[&"meta/profit/price_1", "навар 1"], [&"meta/profit/price_2", "навар 2"],
+		[&"meta/fists/price_1", "кулаки 1"], [&"meta/fists/price_2", "кулаки 2"], [&"meta/fists/price_3", "кулаки 3"],
+		[&"meta/drive/price_1", "привод 1"], [&"meta/drive/price_2", "привод 2"], [&"meta/drive/price_3", "привод 3"],
+		[&"meta/cock/price_1", "взвод 1"], [&"meta/cock/price_2", "взвод 2"], [&"meta/cock/price_3", "взвод 3"],
+		[&"meta/mod_arson/price_1", "модуль «Керогаз»"], [&"meta/long_dash/price_1", "длинный рывок 1"],
+		[&"meta/long_dash/price_2", "длинный рывок 2"], [&"meta/mod_casing/price_1", "модуль «Панцирь»"],
+		[&"meta/ratchet/price_1", "храповик 1"], [&"meta/ratchet/price_2", "храповик 2"],
+		[&"meta/mod_chain/price_1", "модуль «Разрядник»"], [&"meta/dash_charge/price_1", "второй заряд рывка"],
+		[&"meta/notebook/price_1", "тетрадь 1"], [&"meta/notebook/price_2", "тетрадь 2"],
+		[&"meta/scouting/price_1", "разведка путей"], [&"meta/reroll/price_1", "переброс 1"],
+		[&"meta/reroll/price_2", "переброс 2"], [&"meta/head_start/price_1", "фора 1"], [&"meta/head_start/price_2", "фора 2"],
+	]],
 ]
+## Rules §8л.8: the actions of F1 «Мета».
+const META_SCRAP := 500
+const META_ADD_TEXT := "лом +500"
+const META_ZERO_TEXT := "лом → 0"
+const META_TIER_TEXT := "открыть ярус 2"
+const META_WIPE_TEXT := "сбросить мету"
+const NOTE_META := "мета: лом %d · ярус %d"
 
 ## Whether the panel is open. Static, so it survives a scene reload: a restart in
 ## the middle of a tuning session must not close the panel.
@@ -544,6 +591,24 @@ func _build_ui() -> void:
 	dash_check.tooltip_text = "%d случайных рывков в этой комнате с толпой, отчёт о застреваниях" % DashCheck.COUNT
 	dash_check.pressed.connect(func() -> void: run_dash_check())
 	column.add_child(dash_check)
+	# Rules §8л.8: «Мета» - the scrap and the tier for a try of the purchases.
+	var meta := GridContainer.new()
+	meta.name = "Meta"
+	meta.columns = 2
+	column.add_child(meta)
+	for action: Array in [
+		[META_ADD_TEXT, func() -> void: MetaPerks.add_scrap(META_SCRAP)],
+		[META_ZERO_TEXT, func() -> void: MetaPerks.zero_scrap()],
+		[META_TIER_TEXT, func() -> void: MetaPerks.open_tier(2)],
+		[META_WIPE_TEXT, func() -> void: MetaPerks.wipe()],
+	]:
+		var button := _plain_button(action[0])
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var act: Callable = action[1]
+		button.pressed.connect(func() -> void:
+			act.call()
+			_note.text = NOTE_META % [MetaStore.scrap(), MetaStore.tier_reached()])
+		meta.add_child(button)
 	var save_preset_row := HBoxContainer.new()
 	save_preset_row.name = "PresetSave"
 	column.add_child(save_preset_row)

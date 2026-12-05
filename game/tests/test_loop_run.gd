@@ -12,6 +12,11 @@ const SOURCE := &"test_loop_run"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const META := "user://test_loop_run_meta.cfg"
 
+
+## Rules §8л.4: the screen before the climb and its purchases are `meta/perks` 0's.
+func pinned() -> Dictionary:
+	return {&"meta/perks": 0.0}
+
 var _director: RunDirector
 var _waves: WaveDirector
 var _arena: Arena

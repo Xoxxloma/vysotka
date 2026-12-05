@@ -1,0 +1,485 @@
+## The lasting purchases of the shelter (rules §8л, task 17, D-054): steps bought
+## for scrap from the three - the doctor's health and psychosis, the engineer's
+## strength, speed and drum, the teacher's notebook and route - kept in the
+## meta file (MetaStore) and laid on the knobs as the hero's base, before the
+## run's upgrades (§8л.1): modifiers of SOURCE, one a purchase, its steps summed
+## (§8л.1а). They are laid as the hero leaves the shelter by its door (begin_run:
+## the run starts in the shelter and what is bought there acts in it), and the
+## run's pools are fixed there. Prices and effects are knobs `meta/<id>/*` (F1
+## «Мета», §8л.8); `meta/perks` 0 is the world before §8л (the one-run
+## purchases, the full pool, no effects, tasks or teacher's perks; old tests
+## only); `meta/enabled` 0 a run as if nothing were bought.
+## The screens of the three (game-developer2's) read rows(who) and call buy(id),
+## reset(); Events.meta_changed after every change.
+## §8л-data §8л-effects §8л-pool
+class_name MetaPerks
+extends RefCounted
+
+## The modifiers of the purchases are this source's.
+const SOURCE := &"meta"
+const DOCTOR := BasementAlly.DOCTOR
+const ENGINEER := BasementAlly.ENGINEER
+const TEACHER := BasementAlly.TEACHER
+
+## The states of a row (rules §8л.5): «купить», «мало лома», «всё куплено», a lock
+## (its tier in the row), «следующие страницы — скоро» (the notebook's pages 3-5).
+const BUY := &"buy"
+const SHORT := &"short"
+const DONE := &"done"
+const LOCKED := &"locked"
+const SOON := &"soon"
+## The kind of a purchase (the task's column «Тип»).
+const POWER := &"power"
+const OPTION := &"option"
+
+## The line of the talk (§8л.5): «E — улучшения», the teacher's «E — тетрадь».
+const TALK_LINE: Dictionary[StringName, String] = {
+	DOCTOR: "улучшения",
+	ENGINEER: "улучшения",
+	TEACHER: "тетрадь",
+}
+
+## The rows of each, in the order of the tables of §8л.
+const ROWS: Dictionary[StringName, Array] = {
+	DOCTOR: [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit", &"second_wind"],
+	ENGINEER: [&"fists", &"drive", &"cock", &"mod_arson", &"long_dash", &"mod_casing", &"ratchet", &"mod_chain", &"dash_charge", &"start_pick", &"second_module"],
+	TEACHER: [&"notebook", &"scouting", &"reroll", &"head_start", &"tier_map", &"choice_four"],
+}
+## id -> [title, kind, tier it opens on, steps sold now, steps in all, made in
+## this pass]. The notebook sells 2 pages of 5 (§8л: pages 3-5 later); the rows
+## of tiers 3 and 4 stand locked, not made (§8л.3, §8л.14).
+const DEFS: Dictionary[StringName, Array] = {
+	&"health": ["Здоровье", POWER, 1, 5, 5, true],
+	&"rest": ["Отдых", POWER, 1, 3, 3, true],
+	&"guard": ["Защита", POWER, 1, 3, 3, true],
+	&"stabilizer": ["Стабилизатор", POWER, 1, 3, 3, true],
+	&"purge": ["Сброс", POWER, 2, 1, 1, true],
+	&"threshold": ["Порог", POWER, 2, 2, 2, true],
+	&"profit": ["Навар", OPTION, 2, 2, 2, true],
+	&"second_wind": ["Вторая попытка", POWER, 3, 2, 2, false],
+	&"fists": ["Кулаки", POWER, 1, 3, 3, true],
+	&"drive": ["Привод", POWER, 1, 3, 3, true],
+	&"cock": ["Взвод", POWER, 1, 3, 3, true],
+	&"mod_arson": ["Модуль «Керогаз»", OPTION, 1, 1, 1, true],
+	&"long_dash": ["Длинный рывок", POWER, 1, 2, 2, true],
+	&"mod_casing": ["Модуль «Панцирь»", OPTION, 2, 1, 1, true],
+	&"ratchet": ["Храповик", POWER, 2, 2, 2, true],
+	&"mod_chain": ["Модуль «Разрядник»", OPTION, 2, 1, 1, true],
+	&"dash_charge": ["Второй заряд рывка", POWER, 2, 1, 1, true],
+	&"start_pick": ["Стартовый выбор", OPTION, 3, 1, 1, false],
+	&"second_module": ["Второй модуль на старте", POWER, 4, 1, 1, false],
+	&"notebook": ["Тетрадь", OPTION, 1, 2, 5, true],
+	&"scouting": ["Разведка путей", OPTION, 1, 1, 1, true],
+	&"reroll": ["Переброс", POWER, 2, 2, 2, true],
+	&"head_start": ["Фора", POWER, 2, 2, 2, true],
+	&"tier_map": ["Карта яруса", OPTION, 3, 1, 1, false],
+	&"choice_four": ["Выбор из четырёх", POWER, 3, 1, 1, false],
+}
+## The prices of the steps (the task's; each a knob meta/<id>/price_<n>).
+const PRICES: Dictionary[StringName, Array] = {
+	&"health": [40, 55, 110, 220, 440],
+	&"rest": [60, 90, 200],
+	&"guard": [80, 120, 260],
+	&"stabilizer": [70, 100, 230],
+	&"purge": [270],
+	&"threshold": [170, 410],
+	&"profit": [200, 510],
+	&"second_wind": [410, 1020],
+	&"fists": [60, 95, 220],
+	&"drive": [50, 75, 160],
+	&"cock": [70, 110, 250],
+	&"mod_arson": [150],
+	&"long_dash": [120, 190],
+	&"mod_casing": [200],
+	&"ratchet": [180, 290],
+	&"mod_chain": [410],
+	&"dash_charge": [610],
+	&"start_pick": [820],
+	&"second_module": [2040],
+	&"notebook": [40, 60, 130, 290, 640],
+	&"scouting": [170],
+	&"reroll": [270, 680],
+	&"head_start": [480, 1140],
+	&"tier_map": [540],
+	&"choice_four": [1020],
+}
+## The effects (F1 «Мета»); per step where the steps differ (§8л: _1, _2, _3).
+const TUNING: Dictionary[StringName, float] = {
+	&"meta/perks": 1.0,
+	&"meta/enabled": 1.0,
+	&"meta/health/hp": 10.0,
+	&"meta/rest/heal": 10.0,
+	&"meta/guard/cut_1": 0.08,
+	&"meta/guard/cut_2": 0.04,
+	&"meta/guard/cut_3": 0.04,
+	&"meta/stabilizer/cut": 0.12,
+	&"meta/purge/share": 2.0 / 3.0,
+	&"meta/threshold/shift": 5.0,
+	&"meta/profit/scale": 0.25,
+	&"meta/fists/damage_1": 0.10,
+	&"meta/fists/damage_2": 0.05,
+	&"meta/fists/damage_3": 0.05,
+	&"meta/drive/speed_1": 0.06,
+	&"meta/drive/speed_2": 0.03,
+	&"meta/drive/speed_3": 0.03,
+	&"meta/cock/cut_1": 0.6,
+	&"meta/cock/cut_2": 0.3,
+	&"meta/cock/cut_3": 0.3,
+	&"meta/long_dash/length": 0.15,
+	&"meta/ratchet/cut": 0.15,
+	&"meta/dash_charge/charges": 1.0,
+}
+## The active augmentations in the choice from the start of the game (§8л.10);
+## the other three come in as the engineer sells them.
+const POOL_START: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst"]
+const POOL_BOUGHT: Dictionary[StringName, StringName] = {
+	&"mod_arson": &"arson",
+	&"mod_casing": &"casing",
+	&"mod_chain": &"chain",
+}
+## The engineer's reset leaves these (§8л.6, the critic's review: the notebook's
+## pages stay open - else a page bought, its tasks done, a reset gave the
+## scrap back and the perks stayed).
+const KEPT_BY_RESET: Array[StringName] = [&"notebook"]
+## The keys the purchases touch.
+const MAX_HP := &"player/max_hp"
+const REST_HEAL := &"tier/rest_heal"
+const TAKEN := &"player/damage_taken_scale"
+const PER_GLITCH := &"psychosis/per_glitch"
+const REST_SHARE := &"psychosis/rest_share"
+const GLITCH_MID := &"psychosis/glitch_mid"
+const GLITCH_HIGH := &"psychosis/glitch_high"
+const SCRAP_40 := &"scrap/psychosis_40"
+const SCRAP_70 := &"scrap/psychosis_70"
+const FISTS := &"fists/damage_scale"
+const SPEED := &"player/speed"
+const DRUM := &"drum/cooldown"
+const DASH_SPEED := &"player/dash_speed"
+const Q_STEP := &"drum/q_step_scale"
+const DASH_CHARGES := &"player/dash_charges"
+## «Взвод» leaves the drum this much of its recharge at the least, s.
+const DRUM_LEFT := 0.5
+## The thresholds of psychosis the scale shows by default (Psychosis.DEFAULTS).
+const MID_DEFAULT := 40.0
+const HIGH_DEFAULT := 70.0
+
+
+static func tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
+## Every knob of §8л in F1 from the first frame: the prices and the effects.
+static func register() -> void:
+	for key: StringName in TUNING:
+		tuned(key)
+	for id: StringName in PRICES:
+		for step in PRICES[id].size():
+			price_of(id, step + 1)
+
+
+## True with `meta/perks` 1: the purchases of §8л are sold (else the one-run ones).
+static func is_on() -> bool:
+	return tuned(&"meta/perks") >= 0.5
+
+
+## True when what is bought acts in a run: §8л on and `meta/enabled` 1.
+static func acts() -> bool:
+	return is_on() and tuned(&"meta/enabled") >= 0.5
+
+
+## The steps of `id` that act in a run now (0 with the purchases off).
+static func steps_acting(id: StringName) -> int:
+	return MetaStore.steps(id) if acts() else 0
+
+
+static func steps(id: StringName) -> int:
+	return MetaStore.steps(id)
+
+
+static func scrap() -> int:
+	return MetaStore.scrap()
+
+
+## What the engineer's reset gives back now (§8л.6): the scrap paid for every
+## step but the notebook's.
+static func spent() -> int:
+	return MetaStore.spent_but(KEPT_BY_RESET)
+
+
+static func tier_reached() -> int:
+	return MetaStore.tier_reached()
+
+
+static func title(id: StringName) -> String:
+	return DEFS[id][0] if DEFS.has(id) else String(id)
+
+
+## The price of step `step` (1..) of `id`: its knob meta/<id>/price_<step>.
+static func price_of(id: StringName, step: int) -> int:
+	var prices: Array = PRICES.get(id, [])
+	if step < 1 or step > prices.size():
+		return 0
+	return maxi(roundi(Tuning.f(StringName("meta/%s/price_%d" % [id, step]), float(prices[step - 1]))), 0)
+
+
+## The state of `id` for the screen now (§8л.5): BUY, SHORT, DONE, LOCKED, SOON.
+static func state(id: StringName) -> StringName:
+	var def: Array = DEFS[id]
+	var bought := MetaStore.steps(id)
+	if not def[5] or int(def[2]) > MetaStore.tier_reached():
+		return LOCKED
+	if bought >= int(def[3]):
+		return SOON if bought < int(def[4]) else DONE
+	return SHORT if MetaStore.scrap() < price_of(id, bought + 1) else BUY
+
+
+## The rows of `who` (DOCTOR, ENGINEER, TEACHER) in the order of the tables:
+## {id, title, line, bought, steps, price, state, tier, kind}. `line` the effect
+## of the next step (of the last when all are bought), `steps` all there are
+## (the notebook's 5), `price` the next step's (0 when there is none), `tier`
+## the tier a locked one opens on (0 else).
+static func rows(who: StringName) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for id: StringName in ROWS.get(who, []):
+		var def: Array = DEFS[id]
+		var bought := MetaStore.steps(id)
+		var now := state(id)
+		var next := mini(bought + 1, int(def[4]))
+		out.append({
+			"id": id,
+			"title": def[0],
+			"line": line(id, next),
+			"bought": bought,
+			"steps": int(def[4]),
+			"price": price_of(id, bought + 1) if now != DONE and now != SOON else 0,
+			"state": now,
+			"tier": int(def[2]) if now == LOCKED else 0,
+			"kind": def[1],
+		})
+	return out
+
+
+## Buys the next step of `id` (rules §8л.5: one at a time, in order): the scrap
+## paid, the step kept, Events.meta_bought and meta_changed. It acts from the
+## shelter's door on (begin_run). False when it cannot be bought now (state not BUY).
+static func buy(id: StringName) -> bool:
+	if not is_on() or not DEFS.has(id) or state(id) != BUY:
+		return false
+	var before := MetaStore.scrap()
+	var step := MetaStore.steps(id) + 1
+	var price := price_of(id, step)
+	MetaStore.buy_step(id, price)
+	Events.meta_bought.emit(id, step, price, before)
+	Events.meta_changed.emit()
+	return true
+
+
+## The engineer's reset (§8л.6): every step of the three but the notebook's
+## gone, the scrap paid for them back (whatever the prices are now); the tasks
+## done and their perks stay. The scrap given back.
+static func reset() -> int:
+	if not is_on():
+		return 0
+	var before := MetaStore.scrap()
+	var back := MetaStore.refund_all(KEPT_BY_RESET)
+	Events.meta_reset.emit(back, before)
+	Events.meta_changed.emit()
+	return back
+
+
+## F1 «открыть ярус N» (§8л.8); the first win over the boss opens tier 2 (§8л.3).
+static func open_tier(tier: int) -> void:
+	MetaStore.reach_tier(tier)
+	Events.meta_changed.emit()
+
+
+## F1 «сбросить мету» (§8л.8): the purchases, the tasks and the tier wiped; the
+## scrap kept (the scrap paid is not given back).
+static func wipe() -> void:
+	MetaStore.wipe_progress()
+	Events.meta_changed.emit()
+
+
+## F1 «лом +N».
+static func add_scrap(amount: int) -> int:
+	var now := MetaStore.add_scrap(amount)
+	Events.meta_changed.emit()
+	return now
+
+
+## F1 «лом → 0» (§8л.8, with «сбросить мету» the curve from nothing).
+static func zero_scrap() -> void:
+	MetaStore.add_scrap(-MetaStore.scrap())
+	Events.meta_changed.emit()
+
+
+## The line of step `step` (1..) of `id`: what that step gives.
+static func line(id: StringName, step: int) -> String:
+	var at := clampi(step, 1, maxi(int(DEFS[id][4]) if DEFS.has(id) else 1, 1))
+	match id:
+		&"health":
+			return "+%d к максимуму здоровья" % roundi(tuned(&"meta/health/hp"))
+		&"rest":
+			return "отдых лечит ещё +%d" % roundi(tuned(&"meta/rest/heal"))
+		&"guard":
+			return "входящий урон −%d %%" % roundi(tuned(StringName("meta/guard/cut_%d" % at)) * 100.0)
+		&"stabilizer":
+			return "психоз проклятого выстрела −%d %%" % roundi(tuned(&"meta/stabilizer/cut") * 100.0)
+		&"purge":
+			return "отдых снимает %s психоза, а не половину" % ("две трети" if is_equal_approx(tuned(&"meta/purge/share"), 2.0 / 3.0) else "%d %%" % roundi(tuned(&"meta/purge/share") * 100.0))
+		&"threshold":
+			var shift := tuned(&"meta/threshold/shift") * at
+			return "пороги психоза +%d: фантомы и глюки с %d и %d" % [roundi(tuned(&"meta/threshold/shift")), roundi(MID_DEFAULT + shift), roundi(HIGH_DEFAULT + shift)]
+		&"profit":
+			var more := tuned(&"meta/profit/scale") * at
+			return "лом за психоз ×%s и ×%s" % [_decimal(1.5 + more), _decimal(2.0 + more)]
+		&"second_wind":
+			return "раз за забег при 0 здоровья встать с %d %%" % (30 if at == 1 else 50)
+		&"fists":
+			return "урон кулаков +%d %%" % roundi(tuned(StringName("meta/fists/damage_%d" % at)) * 100.0)
+		&"drive":
+			return "скорость бега +%d %%" % roundi(tuned(StringName("meta/drive/speed_%d" % at)) * 100.0)
+		&"cock":
+			return "перезарядка барабана −%s с" % _decimal(tuned(StringName("meta/cock/cut_%d" % at)))
+		&"mod_arson", &"mod_casing", &"mod_chain":
+			return "модуль в выборе аугментаций"
+		&"long_dash":
+			return "рывок длиннее на %d %%" % roundi(tuned(&"meta/long_dash/length") * 100.0)
+		&"ratchet":
+			return "поворот каморы через Q на %d %% дешевле" % roundi(tuned(&"meta/ratchet/cut") * 100.0)
+		&"dash_charge":
+			return "+%d заряд рывка" % roundi(tuned(&"meta/dash_charge/charges"))
+		&"start_pick":
+			return "перед забегом выбрать стартовый модуль из открытых"
+		&"second_module":
+			return "забег начинается со вторым случайным модулем"
+		&"notebook":
+			return "страница заданий %d — три задания" % at
+		&"scouting":
+			return "на развилке видны комнаты пути"
+		&"reroll":
+			return "переброс выбора улучшения — %s за забег" % ("раз" if at == 1 else "два раза")
+		&"head_start":
+			return "забег начинается %s" % ("со случайным улучшением" if at == 1 else "с двумя случайными улучшениями")
+		&"tier_map":
+			return "в начале яруса видна вся его схема"
+		&"choice_four":
+			return "выбор улучшения из 4, а не из 3"
+	return ""
+
+
+# --- the effects (§8л.1, 1а) ----------------------------------------------------------
+
+## Lays what is bought on the knobs as the hero's base (source SOURCE), the
+## modifiers before gone: as the hero leaves the shelter (RunDirector.lay_meta),
+## at the start of a run without it. Nothing with the purchases off
+## (`meta/perks` 0, `meta/enabled` 0).
+static func apply() -> void:
+	clear()
+	if not acts():
+		return
+	var add := func(key: StringName, op: Tuning.Op, value: float) -> void: Tuning.add_modifier(SOURCE, key, op, value)
+	var health := MetaStore.steps(&"health")
+	if health > 0:
+		add.call(MAX_HP, Tuning.Op.ADD, tuned(&"meta/health/hp") * health)
+	var rest := MetaStore.steps(&"rest")
+	if rest > 0:
+		add.call(REST_HEAL, Tuning.Op.ADD, tuned(&"meta/rest/heal") * rest)
+	var guard := _summed(&"guard", &"meta/guard/cut_%d")
+	if guard > 0.0:
+		add.call(TAKEN, Tuning.Op.MUL, maxf(1.0 - guard, 0.0))
+	var stabilizer := MetaStore.steps(&"stabilizer")
+	if stabilizer > 0:
+		# 9730ca5: a share of the cursed shot's psychosis, whatever the config's.
+		add.call(PER_GLITCH, Tuning.Op.MUL, maxf(1.0 - tuned(&"meta/stabilizer/cut") * stabilizer, 0.0))
+	if MetaStore.steps(&"purge") > 0:
+		add.call(REST_SHARE, Tuning.Op.SET, clampf(tuned(&"meta/purge/share"), 0.0, 1.0))
+	var shift := threshold_shift()
+	if shift != 0.0:
+		# One level of psychosis for the player (ac608fd, 9730ca5): the phantoms,
+		# the screen's glitches, the scale, its colour and the scrap's multipliers.
+		add.call(GLITCH_MID, Tuning.Op.ADD, shift)
+		add.call(GLITCH_HIGH, Tuning.Op.ADD, shift)
+	var profit := MetaStore.steps(&"profit")
+	if profit > 0:
+		add.call(SCRAP_40, Tuning.Op.ADD, tuned(&"meta/profit/scale") * profit)
+		add.call(SCRAP_70, Tuning.Op.ADD, tuned(&"meta/profit/scale") * profit)
+	var fists := _summed(&"fists", &"meta/fists/damage_%d")
+	if fists > 0.0:
+		# Outside the cap of «Карепин» (§8л.1): added to the scale, as the upgrade is.
+		add.call(FISTS, Tuning.Op.ADD, fists)
+	var drive := _summed(&"drive", &"meta/drive/speed_%d")
+	if drive > 0.0:
+		add.call(SPEED, Tuning.Op.MUL, 1.0 + drive)
+	var cock := drum_cut()
+	if cock > 0.0:
+		add.call(DRUM, Tuning.Op.ADD, -cock)
+	var dash := MetaStore.steps(&"long_dash")
+	if dash > 0:
+		add.call(DASH_SPEED, Tuning.Op.MUL, 1.0 + tuned(&"meta/long_dash/length") * dash)
+	var ratchet := MetaStore.steps(&"ratchet")
+	if ratchet > 0:
+		add.call(Q_STEP, Tuning.Op.MUL, maxf(1.0 - tuned(&"meta/ratchet/cut") * ratchet, 0.0))
+	var charges := MetaStore.steps(&"dash_charge")
+	if charges > 0:
+		add.call(DASH_CHARGES, Tuning.Op.ADD, tuned(&"meta/dash_charge/charges") * charges)
+
+
+## Takes the purchases off the knobs.
+static func clear() -> void:
+	Tuning.remove_modifiers(SOURCE)
+
+
+## The sum of the steps of `id` bought (the knobs `pattern` % step), acting now.
+static func _summed(id: StringName, pattern: String) -> float:
+	var total := 0.0
+	for step in range(1, steps_acting(id) + 1):
+		total += tuned(StringName(pattern % step))
+	return total
+
+
+## «Взвод» (§8л.1): seconds off the drum's base recharge, outside the floor of
+## «Циатим-46» as «Кулаки» are outside the cap of «Карепин» (9730ca5): that floor
+## stays 2/3 of the base, the base with «Взвод» (Upgrades.drum_factor). Never so
+## far that the recharge is gone.
+static func drum_cut() -> float:
+	var cut := _summed(&"cock", &"meta/cock/cut_%d")
+	if cut <= 0.0:
+		return 0.0
+	var base := Tuning.base(DRUM, DrumController.TUNING[DRUM])
+	return clampf(cut, 0.0, maxf(base - DRUM_LEFT, 0.0))
+
+
+## «Порог» (§8л): how far the thresholds of psychosis are moved now.
+static func threshold_shift() -> float:
+	return tuned(&"meta/threshold/shift") * steps_acting(&"threshold")
+
+
+## The active augmentations a choice may offer now (§8л.10): the four of the
+## start and those the engineer sold; all seven with §8л off (`meta/perks` 0).
+## `meta/enabled` 0: the four.
+static func augment_pool() -> Array[StringName]:
+	if not is_on():
+		return ModuleDb.augment_actives()
+	var out: Array[StringName] = []
+	for id in ModuleDb.augment_actives():
+		if POOL_START.has(id):
+			out.append(id)
+			continue
+		for perk: StringName in POOL_BOUGHT:
+			if POOL_BOUGHT[perk] == id and steps_acting(perk) > 0:
+				out.append(id)
+	return out
+
+
+## What a run starts with, for the playtest's record (§8л.9): id -> steps.
+static func bought_now() -> Dictionary[StringName, int]:
+	return MetaStore.all_steps()
+
+
+## 0.6 -> "0,6"; 2.0 -> "2" (the catalog writes a decimal comma).
+static func _decimal(value: float) -> String:
+	if is_equal_approx(value, roundf(value)):
+		return str(roundi(value))
+	var text := ("%.2f" % value).rstrip("0")
+	return text.replace(".", ",")

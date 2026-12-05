@@ -187,6 +187,9 @@ var _path_goal: Vector3 = Vector3.INF
 var _repath_left: float = 0.0
 var _stun_left: float = 0.0
 var _enrage_left: float = 0.0
+## «Конспект» (rules §8л.13): seconds left of the slow and how fast it walks then.
+var _slow_left: float = 0.0
+var _slow_scale: float = 1.0
 ## Who holds this enemy in the air (the player's Grab); null when nobody does.
 var _holder: Node3D
 var _thrown: bool = false
@@ -285,6 +288,7 @@ func _physics_process(delta: float) -> void:
 			_show_spawn_progress()
 		return
 	_enrage_left = maxf(_enrage_left - delta, 0.0)
+	_slow_left = maxf(_slow_left - delta, 0.0)
 	_tick_marks(delta)
 	if _holder != null:
 		_follow_holder()
@@ -520,9 +524,23 @@ func is_enraged() -> bool:
 	return _enrage_left > 0.0
 
 
-## Multiplier of the walking speed: more than 1 while enraged.
+## For `seconds` the enemy walks `scale` as fast (rules §8л.13, «Конспект»).
+## A second call keeps the longer time and the slower walk.
+func slow(seconds: float, scale: float) -> void:
+	if seconds <= 0.0 or health == null or health.is_dead():
+		return
+	_slow_scale = clampf(scale, 0.0, 1.0) if _slow_left <= 0.0 else minf(_slow_scale, clampf(scale, 0.0, 1.0))
+	_slow_left = maxf(_slow_left, seconds)
+
+
+func is_slowed() -> bool:
+	return _slow_left > 0.0
+
+
+## Multiplier of the walking speed: more than 1 while enraged, less while slowed.
 func pace() -> float:
-	return tune(&"glitch/enrage_speed") if is_enraged() else 1.0
+	var enraged := tune(&"glitch/enrage_speed") if is_enraged() else 1.0
+	return enraged * (_slow_scale if is_slowed() else 1.0)
 
 
 ## Multiplier of the pause after an attack: less than 1 while enraged.

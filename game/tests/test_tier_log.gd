@@ -19,6 +19,11 @@ const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const BossStub := preload("res://tests/stubs/stub_seeded_boss.gd")
 const META := "user://test_tier_log_meta.cfg"
 
+
+## Rules §8л.4: the screen before the climb and its purchases are `meta/perks` 0's.
+func pinned() -> Dictionary:
+	return {&"meta/perks": 0.0}
+
 var _director: RunDirector
 var _waves: WaveDirector
 var _arena: Arena

@@ -117,3 +117,13 @@ signal caption_requested_for(text: String, kind: StringName, seconds: float)
 signal door_taken(kind: StringName)
 ## The player was healed by the run (room cleared, new level), not by a module.
 signal player_healed(amount: float)
+## Rules §8л (task 17): the lasting purchases changed - a step bought, the reset,
+## an action of F1 (the screens of the three read MetaPerks.rows again).
+signal meta_changed
+## A step of `id` bought in the shelter (§8л.9: what, the step, the price, the scrap before).
+signal meta_bought(id: StringName, step: int, price: int, scrap_before: int)
+## The engineer's reset (§8л.6): the scrap given back, the scrap before.
+signal meta_reset(returned: int, scrap_before: int)
+## A task of the teacher done in a run (§8л.12): kept in the meta file at once;
+## `text` its words («Пробей броню громилы выстрелом барабана»).
+signal teacher_task_done(id: StringName, text: String)

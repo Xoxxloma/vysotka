@@ -156,16 +156,29 @@ static func line(id: StringName) -> String:
 	return ""
 
 
-## The card of `id` for CardChoiceScreen.
+## The card of `id` for CardChoiceScreen; a perk of the teacher (rules §8л.12)
+## is marked "teacher": true.
 static func card(id: StringName) -> Dictionary:
+	if TeacherTasks.is_perk(id):
+		return {"id": id, "kind": CardFrame.UPGRADE, "title": TeacherTasks.perk_title(id), "line": TeacherTasks.perk_line(id), "teacher": true}
 	return {"id": id, "kind": CardFrame.UPGRADE, "title": TITLES.get(id, String(id)), "line": line(id)}
+
+
+## The title of `id`, an upgrade's or a teacher's perk's.
+static func title_of(id: StringName) -> String:
+	return TeacherTasks.perk_title(id) if TeacherTasks.is_perk(id) else TITLES.get(id, String(id))
 
 
 ## What a choice may offer now (§8б.14): every upgrade («Разгон» only with the
 ## strong strike, §8в.1), but those
 ## taken as many times as they may be and those at a cap. `taken`: id -> times.
-static func candidates(taken: Dictionary) -> Array[StringName]:
+## `teacher_perks`: the teacher's perks of the run's pool (rules §8л.12: fixed at
+## the shelter's door), each once a run.
+static func candidates(taken: Dictionary, teacher_perks: Array[StringName] = []) -> Array[StringName]:
 	var out: Array[StringName] = []
+	for perk in teacher_perks:
+		if int(taken.get(perk, 0)) <= 0 and not out.has(perk):
+			out.append(perk)
 	for id in ALL:
 		if NOT_OFFERED.has(id) and not Strike.is_on():
 			continue
@@ -180,9 +193,13 @@ static func candidates(taken: Dictionary) -> Array[StringName]:
 	return out
 
 
-## CHOICE different upgrades of candidates(taken), drawn by `rng`; fewer when fewer are left.
-static func draw(taken: Dictionary, rng: RandomNumberGenerator) -> Array[StringName]:
-	var bag := candidates(taken)
+## CHOICE different upgrades of candidates(taken, teacher_perks), drawn by
+## `rng`; fewer when fewer are left. Those in `exclude` not drawn (the reroll's
+## cards before, §8л).
+static func draw(taken: Dictionary, rng: RandomNumberGenerator, teacher_perks: Array[StringName] = [], exclude: Array[StringName] = []) -> Array[StringName]:
+	var bag := candidates(taken, teacher_perks)
+	for id in exclude:
+		bag.erase(id)
 	var out: Array[StringName] = []
 	while out.size() < CHOICE and not bag.is_empty():
 		out.append(bag.pop_at(rng.randi_range(0, bag.size() - 1)))
@@ -276,6 +293,10 @@ static func list_text(taken: Dictionary) -> String:
 		if times <= 0:
 			continue
 		parts.append("«%s»%s" % [TITLES[id], " ×%d" % times if times > 1 else ""])
+	# The teacher's perks after them (rules §8л.12), once each.
+	for perk: StringName in TeacherTasks.PERKS:
+		if int(taken.get(perk, 0)) > 0:
+			parts.append("«%s»" % TeacherTasks.perk_title(perk))
 	return " · ".join(parts)
 
 

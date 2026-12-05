@@ -436,6 +436,19 @@ func get_max_dash_charges() -> int:
 	return _dash_max_charges
 
 
+## Gives `count` charges of the dash back at once, never past the most (rules
+## §8л.13, the teacher's «Шпаргалка»). How many came back.
+func give_dash_charges(count: int) -> int:
+	var given := clampi(count, 0, maxi(_dash_max_charges - _dash_charges, 0))
+	if given <= 0:
+		return 0
+	_dash_charges += given
+	if _dash_charges >= _dash_max_charges:
+		_dash_recharge = 0.0
+	dash_charges_changed.emit(_dash_charges, _dash_max_charges)
+	return given
+
+
 ## True while the i-frames after a hit are running.
 func is_hurt_invulnerable() -> bool:
 	return _hurt_invuln_left > 0.0

@@ -1,0 +1,204 @@
+## The lasting purchases of the shelter (rules §8л, task 17): the meta file's
+## steps and scrap paid, buying a step at a time for its price, the engineer's
+## reset (the notebook kept), the rows of the three, the effects laid as one
+## modifier a purchase, the pool of the active augmentations, the teacher's
+## notebook, its perks in the choice; «Конспект»'s slow, «Шпаргалка»'s charge.
+extends TestCase
+
+const PLAYER_SCENE := preload("res://player/player.tscn")
+const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
+
+
+func cleanup() -> void:
+	super.cleanup()
+	MetaPerks.clear()
+	# The knobs' own defaults: default_of() of a key nobody has read yet is 0.
+	Tuning.set_value(&"meta/perks", MetaPerks.TUNING[&"meta/perks"])
+	Tuning.set_value(&"meta/enabled", MetaPerks.TUNING[&"meta/enabled"])
+	Tuning.set_value(&"meta/health/price_1", float(MetaPerks.PRICES[&"health"][0]))
+
+
+## §8л.7 (TestCase.pin): each test its own empty meta file.
+func test_each_test_starts_with_an_empty_meta() -> bool:
+	check(MetaStore.file().contains("meta_test_"), "the test's own file: %s" % MetaStore.file())
+	check_eq(MetaStore.scrap(), 0, "no scrap")
+	check(MetaStore.all_steps().is_empty(), "no steps")
+	check_eq(MetaStore.tier_reached(), 1, "tier 1")
+	check(MetaStore.tasks_done().is_empty(), "no tasks")
+	MetaStore.add_scrap(100)
+	MetaStore.set_steps(&"health", 2)
+	return true
+
+
+func test_and_the_next_has_none_of_it() -> bool:
+	check_eq(MetaStore.scrap(), 0, "the scrap of the test before is gone")
+	check_eq(MetaStore.steps(&"health"), 0, "and its steps")
+	return true
+
+
+## §8л.5: a step at a time, in order, for its price; short - nothing; locked - nothing.
+func test_buying_a_step_at_a_time() -> bool:
+	MetaStore.add_scrap(100)
+	check_eq(MetaPerks.state(&"health"), MetaPerks.BUY, "«Здоровье»: buy")
+	check(MetaPerks.buy(&"health"), "step 1 bought")
+	check_eq(MetaStore.scrap(), 60, "for 40")
+	check(MetaPerks.buy(&"health"), "step 2 bought")
+	check_eq(MetaStore.scrap(), 5, "for 55")
+	check_eq(MetaPerks.state(&"health"), MetaPerks.SHORT, "step 3 of 110: short")
+	check(not MetaPerks.buy(&"health"), "not bought")
+	check_eq(MetaStore.scrap(), 5, "nothing taken")
+	check_eq(MetaStore.steps(&"health"), 2, "two steps")
+	MetaStore.add_scrap(5000)
+	check_eq(MetaPerks.state(&"purge"), MetaPerks.LOCKED, "«Сброс» (ярус 2) locked at tier 1")
+	check(not MetaPerks.buy(&"purge"), "not sold")
+	check_eq(MetaPerks.state(&"second_wind"), MetaPerks.LOCKED, "«Вторая попытка» (ярус 3) locked")
+	MetaPerks.open_tier(2)
+	check(MetaPerks.buy(&"purge"), "«Сброс» sold at tier 2")
+	check_eq(MetaPerks.state(&"purge"), MetaPerks.DONE, "all bought")
+	check_eq(MetaPerks.state(&"second_wind"), MetaPerks.LOCKED, "tier 3 still locked at tier 2")
+	check(MetaPerks.buy(&"notebook") and MetaPerks.buy(&"notebook"), "the notebook's two pages")
+	check_eq(MetaPerks.state(&"notebook"), MetaPerks.SOON, "pages 3-5: soon")
+	Tuning.set_value(&"meta/perks", 0.0)
+	check(not MetaPerks.buy(&"health"), "meta/perks 0: nothing sold")
+	return true
+
+
+## §8л.6 (9730ca5): the reset gives back what was paid but the notebook's, at the prices paid.
+func test_the_reset_keeps_the_notebook() -> bool:
+	MetaStore.add_scrap(500)
+	for id: StringName in [&"health", &"fists", &"notebook", &"health"]:
+		check(MetaPerks.buy(id), "control: «%s» bought" % id)
+	check_eq(MetaStore.scrap(), 500 - 40 - 60 - 40 - 55, "control: paid")
+	check_eq(MetaPerks.spent(), 40 + 60 + 55, "spent() is what the reset gives: not the notebook's 40")
+	check_eq(MetaStore.spent(), 40 + 60 + 40 + 55, "MetaStore.spent(): all paid")
+	Tuning.set_value(&"meta/health/price_1", 999.0)
+	check_eq(MetaPerks.reset(), 155, "the reset gives back 155, a price changed or not")
+	check_eq(MetaStore.scrap(), 460, "the scrap less the notebook's page")
+	check_eq(MetaStore.steps(&"health"), 0, "«Здоровье» gone")
+	check_eq(MetaStore.steps(&"notebook"), 1, "the page stays open")
+	check_eq(MetaPerks.spent(), 0, "nothing more to give back")
+	MetaStore.add_task_done(TeacherTasks.LESSON_ARMOR)
+	MetaPerks.reset()
+	check(MetaStore.tasks_done().has(TeacherTasks.LESSON_ARMOR), "the tasks done stay")
+	MetaPerks.wipe()
+	check(MetaStore.tasks_done().is_empty() and MetaStore.steps(&"notebook") == 0, "F1 «сбросить мету»: tasks and pages gone")
+	check_eq(MetaStore.scrap(), 460, "the scrap kept")
+	return true
+
+
+## §8л.5: the rows of each in the order of the tables, with their state and price.
+func test_the_rows_of_the_three() -> bool:
+	MetaStore.add_scrap(50)
+	var doctor := MetaPerks.rows(MetaPerks.DOCTOR)
+	var ids: Array = doctor.map(func(row: Dictionary) -> StringName: return row["id"])
+	check_eq(ids, [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit", &"second_wind"], "the doctor's rows in order")
+	var health: Dictionary = doctor[0]
+	check_eq(health["title"], "Здоровье", "its title")
+	check_eq(health["line"], "+10 к максимуму здоровья", "the next step's line")
+	check_eq([health["bought"], health["steps"], health["price"], health["state"]], [0, 5, 40, MetaPerks.BUY], "0 of 5, 40, buy")
+	check_eq((doctor[1] as Dictionary)["state"], MetaPerks.SHORT, "«Отдых» 60 of 50: short")
+	check_eq([(doctor[4] as Dictionary)["state"], (doctor[4] as Dictionary)["tier"]], [MetaPerks.LOCKED, 2], "«Сброс»: locked, tier 2")
+	check_eq((doctor[7] as Dictionary)["tier"], 3, "«Вторая попытка»: tier 3")
+	var engineer := MetaPerks.rows(MetaPerks.ENGINEER)
+	check_eq(engineer.size(), 11, "the engineer's eleven")
+	check_eq((engineer[2] as Dictionary)["line"], "перезарядка барабана −0,6 с", "«Взвод» 1: −0,6 с")
+	var teacher := MetaPerks.rows(MetaPerks.TEACHER)
+	check_eq([(teacher[0] as Dictionary)["id"], (teacher[0] as Dictionary)["steps"]], [&"notebook", 5], "the notebook: five pages in all")
+	check_eq(MetaPerks.TALK_LINE[MetaPerks.TEACHER], "тетрадь", "the teacher's talk: «тетрадь»")
+	return true
+
+
+## §8л.1а: one modifier a purchase, its steps summed; nothing with meta/enabled 0.
+func test_the_effects_laid_as_one_a_purchase() -> bool:
+	for id: StringName in [&"health", &"guard", &"drive", &"long_dash", &"stabilizer", &"cock"]:
+		MetaStore.set_steps(id, 3 if id != &"long_dash" else 2)
+	MetaStore.set_steps(&"ratchet", 2)
+	MetaStore.set_steps(&"threshold", 2)
+	MetaStore.set_steps(&"profit", 1)
+	MetaStore.set_steps(&"fists", 3)
+	MetaPerks.apply()
+	check_near(Tuning.f(&"player/max_hp", 100.0), 130.0, "«Здоровье» 3: +30")
+	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), 0.84, "«Защита» 3: ×0.84")
+	check_near(Tuning.f(&"player/speed", 7.0), 7.0 * 1.12, "«Привод» 3: ×1.12")
+	check_near(Tuning.f(&"player/dash_speed", 17.5), 17.5 * 1.30, "«Длинный рывок» 2: ×1.30")
+	check_near(Tuning.f(&"psychosis/per_glitch", 12.0), 12.0 * 0.64, "«Стабилизатор» 3: ×0.64")
+	check_near(Tuning.f(&"drum/q_step_scale", 1.0), 0.7, "«Храповик» 2: ×0.7")
+	check_near(Tuning.f(&"psychosis/glitch_mid", 40.0), 50.0, "«Порог» 2: 50")
+	check_near(Tuning.f(&"psychosis/glitch_high", 70.0), 80.0, "and 80")
+	check_near(Tuning.f(&"scrap/psychosis_40", 1.5), 1.75, "«Навар» 1: ×1.75")
+	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.2, "«Кулаки» 3: +0.20")
+	var base := Tuning.base(&"drum/cooldown", DrumController.TUNING[&"drum/cooldown"])
+	check_near(Tuning.f(&"drum/cooldown", 10.0), base - 1.2, "«Взвод» 3: −1.2 s, outside the floor")
+	Tuning.set_value(&"meta/enabled", 0.0)
+	MetaPerks.apply()
+	check(not Tuning.has_modifiers(&"player/max_hp") or is_equal_approx(Tuning.f(&"player/max_hp", 100.0), Tuning.base(&"player/max_hp", 100.0)), "meta/enabled 0: nothing laid")
+	return true
+
+
+## §8л.10: four actives at the start; the engineer's modules join; meta/perks 0 all seven.
+func test_the_pool_of_actives() -> bool:
+	check_eq(MetaPerks.augment_pool(), [&"wave", &"lunge", &"stun", &"heartburst"] as Array[StringName], "four at the start")
+	MetaStore.set_steps(&"mod_arson", 1)
+	check(MetaPerks.augment_pool().has(&"arson"), "«Керогаз» bought: in the pool")
+	Tuning.set_value(&"meta/enabled", 0.0)
+	check_eq(MetaPerks.augment_pool().size(), 4, "meta/enabled 0: the four")
+	Tuning.set_value(&"meta/enabled", 1.0)
+	Tuning.set_value(&"meta/perks", 0.0)
+	check_eq(MetaPerks.augment_pool().size(), 7, "meta/perks 0: all seven")
+	var drum := Drum.new()
+	drum.setup(0)
+	var rng := RandomNumberGenerator.new()
+	for i in 30:
+		rng.seed = i
+		for id in Augments.draw_offer(drum, 3, rng, 3, [&"wave", &"lunge", &"stun", &"heartburst"] as Array[StringName]):
+			check(not [&"arson", &"casing", &"chain"].has(id), "a draw from the pool of four: no %s" % id)
+	return true
+
+
+## §8л.12: no free page; page 1 three active; a task done - the next in its place,
+## its page of lore open, its perk open (in the choice when passed).
+func test_the_notebook() -> bool:
+	check(TeacherTasks.tasks().is_empty(), "no page, no tasks")
+	MetaStore.set_steps(&"notebook", 2)
+	check_eq(TeacherTasks.active_ids(), [TeacherTasks.LESSON_ARMOR, TeacherTasks.LESSON_CURSED, TeacherTasks.LESSON_PSY40] as Array[StringName], "page 1's three active")
+	MetaStore.add_task_done(TeacherTasks.LESSON_CURSED)
+	check(TeacherTasks.active_ids().has(TeacherTasks.DRILL_HAZARDS), "page 2's first in its place")
+	check_eq(TeacherTasks.perks_open(), [TeacherTasks.KONSPEKT] as Array[StringName], "«Конспект» open")
+	var lore := TeacherTasks.lore()
+	check(bool((lore[1] as Dictionary)["open"]) and not bool((lore[0] as Dictionary)["open"]), "its page of lore open, the others not")
+	check(Upgrades.candidates({}, TeacherTasks.perks_open()).has(TeacherTasks.KONSPEKT), "in the choice when passed")
+	check(not Upgrades.candidates({TeacherTasks.KONSPEKT: 1}, TeacherTasks.perks_open()).has(TeacherTasks.KONSPEKT), "once a run")
+	check(not Upgrades.candidates({}).has(TeacherTasks.KONSPEKT), "not without the run's pool")
+	check(bool(Upgrades.card(TeacherTasks.KONSPEKT).get("teacher", false)), "its card «перк учителя»")
+	return true
+
+
+## «Конспект»: the enemy walks half as fast for its seconds; with the glitch's rage both.
+func test_an_enemy_slowed() -> bool:
+	var dummy := DUMMY_SCENE.instantiate() as Dummy
+	dummy.respawn = false
+	add_node(dummy)
+	await physics_frames(2)
+	check_near(dummy.pace(), 1.0, "control: its pace")
+	dummy.slow(0.2, 0.5)
+	check(dummy.is_slowed(), "slowed")
+	check_near(dummy.pace(), 0.5, "half as fast")
+	dummy.enrage(1.0)
+	check_near(dummy.pace(), 1.5 * 0.5, "enraged too: both")
+	await physics_frames(18)
+	check(not dummy.is_slowed(), "after 0.2 s no more")
+	check_near(dummy.pace(), 1.5, "the rage alone")
+	return true
+
+
+## «Шпаргалка»: a charge of the dash back, never past the most.
+func test_a_dash_charge_given_back() -> bool:
+	var player := PLAYER_SCENE.instantiate() as Player
+	add_node(player)
+	await frames(2)
+	var most := player.get_max_dash_charges()
+	check_eq(player.give_dash_charges(1), 0, "full: none given")
+	player.set(&"_dash_charges", 0)
+	check_eq(player.give_dash_charges(1), 1, "one given")
+	check_eq(player.get_dash_charges(), mini(1, most), "a charge")
+	return true

@@ -101,6 +101,9 @@ const TUNING: Dictionary[StringName, float] = {
 	## `drum/q_recharge`, the fists do not speed it.
 	&"drum/q_cost_mode": 0.0,
 	&"drum/q_recharge": 5.0,
+	## Rules §8л («Храповик»): the loop's Q costs this share of each of its three
+	## prices - the cooldown, the passive's part of it, `drum/q_recharge`.
+	&"drum/q_step_scale": 1.0,
 	## Rules §8в.11: the cursed blast's damage and push times this.
 	&"drum/cursed_power": 1.0,
 	## Rules §8в.16в: 1 - the module bought before the climb counts towards
@@ -333,13 +336,15 @@ func loop_skip() -> bool:
 		return _deny()
 	var passive := drum.is_passive_chamber(drum.shot_chamber(true))
 	var result := drum.step(true)
+	# Rules §8л: «Храповик» cuts each of the three prices.
+	var scale := maxf(_tune(&"drum/q_step_scale"), 0.0)
 	if passive:
-		_start_cooldown(_tune(&"drum/cooldown") * maxf(_tune(&"drum/passive_skip_cost"), 0.0))
+		_start_cooldown(_tune(&"drum/cooldown") * maxf(_tune(&"drum/passive_skip_cost"), 0.0) * scale)
 	elif _tune(&"drum/q_cost_mode") >= 0.5:
-		_start_cooldown(_tune(&"drum/q_recharge"))
+		_start_cooldown(_tune(&"drum/q_recharge") * scale)
 		_self_charging = true
 	else:
-		_start_cooldown(_tune(&"drum/cooldown"))
+		_start_cooldown(_tune(&"drum/cooldown") * scale)
 	Events.drum_fired.emit(result)
 	Events.caption_requested.emit(CAPTION_SKIP, Drum.OUT_SKIP)
 	Events.drum_changed.emit()
