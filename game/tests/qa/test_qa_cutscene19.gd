@@ -63,6 +63,9 @@ func _at_the_boss(run_seed: int) -> void:
 	_finished = 0
 	await start_main(run_seed, AT_BOSS)
 	no_hit_stop()
+	# A run's end asks for the scene again (main.restart: reload_current_scene); in a test
+	# the scene is not the tree's current one - caught here, built again where needed.
+	catch_restarts()
 	var story := _story()
 	if story != null:
 		story.connect(&"scene_started", func(id: Variant) -> void: _started.append(StringName(id)))
@@ -133,7 +136,6 @@ func test_the_first_win_plays_before_the_job_once() -> bool:
 	_fresh_meta(0)
 	await _at_the_boss(19301)
 	check_eq(int(director.state), int(RunDirector.State.FIGHT), "control: the Trio's fight on")
-	catch_restarts()
 	await _win()
 	check_eq(_started, [SCENE_ID] as Array[StringName], "§8н.12 the first win: «Перед делом»")
 	var scene := _cutscene()
@@ -162,7 +164,6 @@ func test_the_first_win_plays_before_the_job_once() -> bool:
 	_meta().call(&"add_story_return")
 	_meta().call(&"set_breakthroughs", 1)
 	await _at_the_boss(19302)
-	catch_restarts()
 	await _win()
 	var back := await _back_to_the_shelter()
 	check(_started.is_empty(), "§8н.12 (M5) a second win: no scene: %s" % [_started])
