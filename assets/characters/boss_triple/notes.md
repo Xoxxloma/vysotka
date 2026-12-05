@@ -169,3 +169,5 @@ design.md §8о.5. Бюджет автора — 100 кредитов, потр�
 | portrait/portrait_cook_1.png | кухарка спереди | 01a24789-ca2b-70dc-9d43-3c4b85d2ab6b | по portrait_warden_1.png + concept_cook_front_1.png (лицо) | boss_cook.txt | 9 |
 | portrait/portrait_cleaner_1.png | уборщица спереди | 01a24789-ca5b-7462-9cb7-46bcc2038921 | по portrait_warden_1.png | boss_cleaner.txt | 9 |
 | portrait/portrait_all_1.png | общий — голова-барабан в повороте | 01a24789-ca76-7718-8b03-bb8607bd0d07 | по portrait_warden_1.png | boss_all.txt | 9 |
+
+5 декабря 2026, автор: «трёхликая да» — все четыре портрета идут в игру.
