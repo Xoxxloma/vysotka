@@ -233,10 +233,33 @@ func _first_blow() -> float:
 	return float(got[0]["amount"]) if not got.is_empty() else -1.0
 
 
+## Of the four ways the move keys go, the one with the most open floor ahead of the hero's
+## body (three rays, his middle and 0.35 m to each side): a prop in the way slowed the run
+## to 2.6 m/s on seed 17070 (game-developer's run).
+func _open_way() -> Vector3:
+	var space := player.get_world_3d().direct_space_state
+	var best := Vector3.FORWARD
+	var farthest := -1.0
+	for way: Vector3 in [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]:
+		var side := way.cross(Vector3.UP)
+		var free := 8.0
+		for offset: float in [-0.35, 0.0, 0.35]:
+			var from := player.global_position + Vector3.UP * 0.5 + side * offset
+			var query := PhysicsRayQueryParameters3D.create(from, from + way * 8.0)
+			query.exclude = [player.get_rid()]
+			var hit := space.intersect_ray(query)
+			if not hit.is_empty():
+				free = minf(free, from.distance_to(hit["position"]))
+		if free > farthest:
+			farthest = free
+			best = way
+	return best
+
+
 func _run_speed() -> float:
 	await game_seconds(0.5)
 	var start := player.global_position
-	var action := move_action(_inward())
+	var action := move_action(_open_way())
 	hold(action)
 	await game_seconds(0.3)
 	var from := player.global_position
@@ -252,7 +275,7 @@ func _run_speed() -> float:
 func _dash_length() -> float:
 	await game_seconds(1.0)
 	var start := player.global_position
-	aim(_inward())
+	aim(_open_way())
 	await tap(&"dash")
 	var until := clock.now + 0.5
 	while player.is_dashing() and clock.now < until:
@@ -526,10 +549,10 @@ func test_steps_bought_in_order_for_their_price() -> bool:
 	check(not _buy(&"health"), "§8л «Здоровье» has five steps, no sixth")
 	check_eq(MetaStore.scrap(), scrap, "§8л nothing taken for it")
 	check_eq(_spent(), _cost(&"health", 5), "§8л spent: %d" % _cost(&"health", 5))
-	# Short of scrap: 1000 - 865 = 135 left; «Отдых» 60 yes, then 90 yes, then 200 no.
-	check(_buy(&"rest") and _buy(&"rest"), "control: «Отдых» 1-2 bought")
+	# Short of scrap: 1000 - 865 = 135 left; «Отдых» 1 for 60, then 75 short of its 90.
+	check(_buy(&"rest"), "control: «Отдых» 1 bought")
 	var left := MetaStore.scrap()
-	check(left < int(PRICES[&"rest"][2]), "control: short of scrap for «Отдых» 3: %d" % left)
+	check(left < int(PRICES[&"rest"][1]), "control: short of scrap for «Отдых» 2: %d" % left)
 	check(not _buy(&"rest"), "§8л.5 short of scrap: not bought")
 	check_eq(MetaStore.scrap(), left, "§8л.5 and nothing taken")
 	# Tier 2 and later.
@@ -586,6 +609,7 @@ func test_the_reset_gives_back_what_was_spent() -> bool:
 	await physics_frames(2)
 	check_near(player.health.max_hp, Tuning.default_of(&"player/max_hp"), "§8л.6 laid after it, the effects go: the max health as its knob")
 	# F1 «сбросить мету».
+	edit_base(&"meta/health/price_1", float(PRICES[&"health"][0]))
 	_perks().call(&"open_tier", 2)
 	check(_buy(&"health"), "control: «Здоровье» bought again")
 	var scrap := MetaStore.scrap()

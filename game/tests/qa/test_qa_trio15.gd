@@ -939,11 +939,14 @@ func test_E_stops_the_work_and_turns_them_to_the_hero() -> bool:
 
 
 ## 3 (R-83): moving lifts the hero's stand - he walks away; the talk goes on within ~2.5 m
-## and ends past it, the ally back at work. At the teacher E ends the talk too.
+## and ends past it, the ally back at work. At the teacher E ends the talk too - as before
+## 8л (meta/perks 0): §8л.5 (9730ca5) has E open his notebook, test_qa_perks17.
 func test_walking_away_ends_the_talk_and_E_at_the_teacher() -> bool:
 	if not _ready_for("rules 8i.3 (R-83): walking away"):
 		return true
+	legacy_perks = true
 	await _open(16005)
+	legacy_perks = false
 	var places := _places()
 	for who in WHO:
 		var place: Node = places.get(who)
