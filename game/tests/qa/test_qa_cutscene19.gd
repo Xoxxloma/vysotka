@@ -27,7 +27,7 @@ const SCENE_ID := &"before_the_job"
 const SCENE_MARK := "before_the_job"
 const SKIP_WORDS := "удерживай E — пропустить"
 const AT_BOSS := {
-	&"story/intro": 1.0, &"run/end_screen": 0.0, &"run/structure": 1.0, &"run/start_at_boss": 1.0,
+	&"story/intro": 1.0, &"run/end_screen": 0.0, &"run/structure": 1.0, &"run/start_at_boss": 1.0, &"run/basement": 1.0,
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"env/count_max": 0.0,
 }
 
@@ -87,6 +87,42 @@ func _cutscene() -> Node:
 	return null
 
 
+## The scene pauses the tree (8н.10: the fight still) and the game clock with it: time is
+## counted in physics steps (--fixed-fps 60), each 1/60 s (game-developer).
+const STEP := 1.0 / 60.0
+
+
+func _steps(seconds: float) -> void:
+	await physics_frames(roundi(seconds / STEP))
+
+
+## After a run's end the game asks for its scene again (StoryDirector's request_restart);
+## in a test the scene is not the tree's current one, so it is built again here as
+## main.restart() would - not at the boss now: the new run opens in the shelter. True when
+## the shelter and its summary came.
+func _back_to_the_shelter() -> bool:
+	var steps := 0
+	while restarts.is_empty() and steps < 60 * 30:
+		await physics_frames(1)
+		steps += 1
+	if restarts.is_empty():
+		return false
+	var knobs := AT_BOSS.duplicate()
+	knobs[&"run/start_at_boss"] = 0.0
+	await reload(restarts[restarts.size() - 1], knobs)
+	catch_restarts()
+	steps = 0
+	var plate: Object = null
+	while steps < 60 * 5:
+		var story := _story()
+		plate = story.get(&"plate") if story != null else null
+		if bool(director.call(&"in_basement")) and plate != null and bool(plate.call(&"is_open")):
+			return true
+		await physics_frames(1)
+		steps += 1
+	return false
+
+
 ## 12, 10: the first win - «Перед делом» 12-15 s, no HUD, no lines, the fight still; then
 ## the counter 1, the shelter, the summary. A second win - no scene, the counter 1. M5.
 func test_the_first_win_plays_before_the_job_once() -> bool:
@@ -97,43 +133,41 @@ func test_the_first_win_plays_before_the_job_once() -> bool:
 	_fresh_meta(0)
 	await _at_the_boss(19301)
 	check_eq(int(director.state), int(RunDirector.State.FIGHT), "control: the Trio's fight on")
+	catch_restarts()
 	await _win()
 	check_eq(_started, [SCENE_ID] as Array[StringName], "§8н.12 the first win: «Перед делом»")
 	var scene := _cutscene()
 	check(scene != null, "§8н.10 a scene running")
-	var began := clock.now
+	var steps := 0
 	var hud_seen := false
 	var lines: PackedStringArray = []
-	while scene != null and bool(scene.call(&"is_running")) and clock.now - began < 30.0:
+	while scene != null and is_instance_valid(scene) and bool(scene.call(&"is_running")) and steps < 60 * 30:
 		await physics_frames(1)
+		steps += 1
 		if overlay.hud.is_visible_in_tree():
 			hud_seen = true
 		for text in visible_texts(scene):
 			if not text.strip_edges().is_empty() and text != SKIP_WORDS and not lines.has(text):
 				lines.append(text)
-	var lasted := clock.now - began
+	var lasted := steps * STEP
 	check(lasted >= 12.0 - 0.1 and lasted <= 15.0 + 0.1, "§8н.12 12-15 s: %.1f" % lasted)
 	check(not hud_seen, "§8н.10 no HUD of the game during it")
 	check(lines.is_empty(), "§8н.12 no lines, no subtitles: %s" % [lines])
 	check_eq(_finished, 1, "§8н.12 the scene finished")
-	await physics_frames(10)
 	check_eq(int(_meta().call(&"breakthroughs")), 1, "§8н.12 the counter 1")
-	check(bool(director.call(&"in_basement")), "§8н.12 then the shelter")
-	var plate: Object = _story().get(&"plate") if _story() != null else null
-	check(plate != null and bool(plate.call(&"is_open")), "§8н.8 the summary after the scene")
+	check(await _back_to_the_shelter(), "§8н.12 then the shelter, the summary over it (8н.8)")
 	await _done()
 	# The second win: no scene, the counter stays.
 	MetaStore.path = qa_meta_path("cutscene19")
 	_meta().call(&"add_story_return")
 	_meta().call(&"set_breakthroughs", 1)
 	await _at_the_boss(19302)
+	catch_restarts()
 	await _win()
-	var back_by := clock.now + 8.0
-	while not bool(director.call(&"in_basement")) and clock.now < back_by:
-		await physics_frames(1)
+	var back := await _back_to_the_shelter()
 	check(_started.is_empty(), "§8н.12 (M5) a second win: no scene: %s" % [_started])
 	check_eq(int(_meta().call(&"breakthroughs")), 1, "§8н.12 (M5) a second win: the counter as it was")
-	check(bool(director.call(&"in_basement")), "§8н.12 a second win: the shelter")
+	check(back, "§8н.12 a second win: the shelter and the summary")
 	await _done()
 	return true
 
@@ -154,14 +188,14 @@ func test_holding_e_one_second_skips_the_scene() -> bool:
 		return true
 	check(" ".join(visible_texts(scene)).contains(SKIP_WORDS) or " ".join(visible_texts(main)).contains(SKIP_WORDS), "§8н.10 «%s» shown" % SKIP_WORDS)
 	hold(&"interact")
-	await game_seconds(0.5)
+	await _steps(0.5)
 	var share := float(scene.call(&"hold_share"))
 	release(&"interact")
 	await physics_frames(3)
 	check(share >= 0.35 and share <= 0.65, "§8н.10 the ring half full after 0.5 s: %.2f" % share)
 	check(bool(scene.call(&"is_running")) and not bool(scene.get(&"skipped")), "§8н.10 half a second does not skip it")
 	hold(&"interact")
-	await game_seconds(1.1)
+	await _steps(1.1)
 	release(&"interact")
 	await physics_frames(3)
 	check(bool(scene.get(&"skipped")) and not bool(scene.call(&"is_running")), "§8н.10 holding E 1 s skips it")
@@ -180,11 +214,13 @@ func test_the_scene_s_van_and_no_house_signals() -> bool:
 	_fresh_meta(0)
 	await _at_the_boss(19304)
 	await _win()
-	await game_seconds(2.0)
+	await _steps(2.0)
 	var scene := _cutscene()
 	check(scene != null, "control: the scene running")
 	if scene != null:
-		var root: Node = scene
+		# The scene's set (story().scene_set, game-developer: van, camera, actors).
+		var set_root: Variant = _story().get(&"scene_set") if _story() != null else null
+		var root: Node = set_root if set_root is Node else scene
 		var van := root.find_children("*", "", true, false).filter(func(node: Node) -> bool: return node.scene_file_path.contains("van_half") or String(node.name).to_lower().contains("van"))
 		check(not van.is_empty(), "§8н.12 (2a7219b) the doctor's van in the scene")
 		var signals: Array[String] = []
@@ -197,6 +233,49 @@ func test_the_scene_s_van_and_no_house_signals() -> bool:
 				signals.append(String(node.name))
 		check(signals.is_empty(), "§8н.12 none of the house's signals seen in the scene: %s" % [signals.slice(0, 6)])
 	await _done()
+	return true
+
+
+## 12, 15б: the slice's build (game-developer's StoryDirector.slice_build, what
+## OS.has_feature("slice") sets; menu_scene "" - the scene stays for the test): after the
+## first win's scene «Продолжение следует» (story().end_card), then the menu - not the
+## shelter; the counter 1.
+func test_the_slice_ends_on_to_be_continued() -> bool:
+	if not awaits_text(MARK, "rules 8n.12: the slice's end"):
+		return true
+	if not awaits_text("slice_build", "rules 8n.12: the slice's end - its switch in the code"):
+		return true
+	_fresh_meta(0)
+	await _at_the_boss(19305)
+	var story := _story()
+	# Static vars of StoryDirector (game-developer): set on its script, put back after.
+	var story_script := load("res://story/story_director.gd") as GDScript
+	var was_slice: Variant = story_script.get(&"slice_build")
+	var was_menu: Variant = story_script.get(&"menu_scene")
+	story_script.set(&"slice_build", true)
+	story_script.set(&"menu_scene", "")
+	await _win()
+	var scene := _cutscene()
+	if scene != null:
+		# Past the scene: skipped by holding E.
+		hold(&"interact")
+		await _steps(1.2)
+		release(&"interact")
+	# The card may be made when it shows: read it anew each step.
+	var card: Object = null
+	var steps := 0
+	while steps < 60 * 6 and not (card != null and bool(card.call(&"is_open"))):
+		await physics_frames(1)
+		steps += 1
+		card = story.get(&"end_card")
+	check(card != null and bool(card.call(&"is_open")), "§8н.12 the slice: «Продолжение следует» after the scene")
+	if card != null:
+		check(" ".join(visible_texts(card as Node)).contains("Продолжение следует"), "§8н.12 its words «Продолжение следует»: %s" % " ".join(visible_texts(card as Node)))
+	check(not bool(director.call(&"in_basement")), "§8н.12 the slice: not the shelter")
+	check_eq(int(_meta().call(&"breakthroughs")), 1, "§8н.12 the slice: the counter 1")
+	await _done()
+	story_script.set(&"slice_build", was_slice)
+	story_script.set(&"menu_scene", was_menu)
 	return true
 
 

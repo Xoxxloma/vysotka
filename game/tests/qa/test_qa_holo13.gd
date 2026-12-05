@@ -49,10 +49,12 @@ static func _is_amber(c: Color) -> bool:
 	return c.s >= 0.4 and c.h >= 0.03 and c.h <= 0.15
 
 
-## R-72: the ad's slogans once its code is in, the order's before.
+## R-72: the ad's slogans once its code is in, the order's before. 8н.13 (game-developer2):
+## its words move into the table of strings - the code keeps the keys HOLO_SLOGAN_*.
 func _ad() -> bool:
 	code_holds("")
-	return String(_game_sources.get(HOLO, "")).contains(AD)
+	var code := String(_game_sources.get(HOLO, ""))
+	return code.contains(AD) or code.contains("HOLO_SLOGAN")
 const LOOP := {
 	&"drum/preset": 7.0, &"psychosis/bonus_max": 0.0, &"creep/damage": 0.0,
 	&"player/max_hp": 100000.0, &"env/count_max": 0.0,
@@ -158,7 +160,8 @@ func test_its_look_its_slogans_and_no_body() -> bool:
 		return true
 	var holo := await _setup(13501, 0.0)
 	var script := load(HOLO) as GDScript
-	var slogans: Array = script.get_script_constant_map().get("SLOGANS", [])
+	# 8н.13: the slogans may be keys of the table of strings - read as the screen shows them.
+	var slogans: Array = (script.get_script_constant_map().get("SLOGANS", []) as Array).map(func(value: Variant) -> String: return ui_text(value))
 	check_eq(slogans, SLOGANS, "§8d.15-16 (%s) the six slogans of tier 1, two lines each" % ("R-72" if _ad() else "R-68"))
 	for text: String in SLOGANS:
 		for line in text.split("\n"):

@@ -906,6 +906,16 @@ static func texture_mean(texture: Texture2D) -> Color:
 	return sum / float(count)
 
 
+## Whether `node` is in the dialogue's window (game-developer2's TalkPanel).
+static func _in_talk_panel(node: Node) -> bool:
+	var walker := node.get_parent()
+	while walker != null:
+		if String(walker.name) == "TalkPanel":
+			return true
+		walker = walker.get_parent()
+	return false
+
+
 ## Who a node belongs to.
 func owner_of(node: Node) -> StringName:
 	var walker := node
@@ -930,6 +940,10 @@ func owner_of(node: Node) -> StringName:
 		if String(walker.name) == "Chamber%d" % Drum.BLACK and walker.get_parent() != null and walker.get_parent().get_parent() is DrumArm:
 			return &"drum_black"
 		if walker == player:
+			return &"hero"
+		# Rules 8н.15 (task 19, a329569): the hero's portrait in the dialogue's window - its
+		# teal rim his colour. The allies' frames are warm, no colour: teal there is wrong.
+		if String(walker.name) == "HeroFrame" and _in_talk_panel(walker):
 			return &"hero"
 		if walker == effects:
 			return &"hero_effect"
