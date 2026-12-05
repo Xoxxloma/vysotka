@@ -1,5 +1,5 @@
 ## The drum on the hero's forearm (rules §3а «Ощущение выстрела»): a teal cylinder
-## with its chambers round it, on the left forearm of the hero's model
+## with its chambers round it, a bracelet (§8к.11), on the left forearm of the hero's model
 ## (BONE; a hero with no model wears it at ARM_OFFSET). It turns as the circle of
 ## the HUD does (DrumTurn): one chamber at every F and Q, two turns and on at a
 ## spin. Hidden while there is no drum (preset 0, drum/enabled 0).
@@ -7,14 +7,21 @@ class_name DrumArm
 extends Node3D
 
 const BONE := "mixamorig_LeftForeArm"
-## Along the forearm bone (its +Y) to the middle of the forearm.
-const ALONG_BONE := 0.12
+## Where it sits in the forearm bone's space: along the bone (its +Y) to the
+## middle of the forearm, and off the bone's axis to the middle of his sleeve
+## there - the sleeve hangs off the bone, 4 cm from it on one side, 8.6 on the
+## other; round its middle it fits in 6.9 cm.
+const ON_BONE := Vector3(-0.013, 0.12, 0.015)
 ## Where the drum hangs on a hero without a model: by his left side, chest high.
 const ARM_OFFSET := Vector3(0.38, 1.0, 0.0)
-## Big enough to read from the game's camera, 24 m off.
-const RADIUS := 0.14
-const LENGTH := 0.22
-const CHAMBER_RADIUS := 0.04
+## §8к.11 (the author: «бирюзовое кольцо ОГРОМНОЕ … надо сильно уменьшать и
+## утоньшать»): a bracelet tight on the forearm, 6 mm over his sleeve, not a
+## glowing disc wider than the shoulder (it was 0.14 across 0.22 long, balls of
+## 0.04 round it). The chambers small, sunk into its rim: domes on it.
+const RADIUS := 0.075
+const LENGTH := 0.07
+const CHAMBER_RADIUS := 0.018
+const CHAMBER_SINK := 0.006
 ## A lit rim at the chamber under the hammer side: the drum reads at a glance.
 const COLOR_BODY := Palette.HERO
 const COLOR_CHAMBER := Color(0.04, 0.06, 0.07)
@@ -155,8 +162,8 @@ func _to_forearm() -> void:
 		attachment.bone_name = BONE
 		skeleton.add_child(attachment)
 		reparent(attachment, false)
-		# Along the forearm, its axis along the bone.
-		transform = Transform3D(Basis.IDENTITY, Vector3(0.0, ALONG_BONE, 0.0))
+		# Round the forearm, its axis along the bone.
+		transform = Transform3D(Basis.IDENTITY, ON_BONE)
 		_waited = MODEL_WAIT_FRAMES
 		return
 
@@ -188,7 +195,7 @@ func _build_chambers(count: int) -> void:
 		mesh.material_override = _material(COLOR_CURSED, 1.2) if cursed else (_lit if _lit_now else _dark)
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var angle := TAU * i / count
-		mesh.position = Vector3(sin(angle), 0.0, cos(angle)) * RADIUS
+		mesh.position = Vector3(sin(angle), 0.0, cos(angle)) * (RADIUS - CHAMBER_SINK)
 		_barrel.add_child(mesh)
 		_chambers.append(mesh)
 
