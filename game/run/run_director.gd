@@ -386,6 +386,10 @@ func bind_drum(controller: DrumController) -> void:
 ## Starts a new run in the first room of `start_level` (0: the level of `run/start_level`).
 func begin(run_seed: int, start_level: int = 0) -> void:
 	run = RunState.start(run_seed)
+	# Rules §8н.6 (task 19): the props' models and pictures asked of the
+	# loader's threads once a run of the game (none headless): the rooms' builds
+	# find them in memory (PropPreload).
+	PropPreload.start()
 	# A new run: the lasting rewards of the one before are gone (rules §8а.9),
 	# and its upgrades (§8б.14).
 	_clear_reward_modifiers()
@@ -1209,6 +1213,8 @@ func _start_room(fight: bool) -> void:
 	if fight:
 		# Rules §8н.6 (task 19): the kinds of enemy built once, before the fight.
 		_warm_enemies.call_deferred()
+	# §8н.6: what the loader's threads have finished, held (PropPreload).
+	PropPreload.collect()
 	if run.tier != null:
 		_start_tier_room()
 		return
