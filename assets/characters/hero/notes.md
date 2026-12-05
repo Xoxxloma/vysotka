@@ -38,3 +38,5 @@ design.md §8н.15. Бюджет автора на все портреты — 1
 | portrait/portrait_calm_1.png | спокойный | 01a246e6-1085-7739-a703-967eb9e82ac4 | по concept.png | hero_calm.txt | 9 |
 | portrait/portrait_hard_1.png | жёсткий, первая попытка — почти не отличается от спокойного (лицо закрыто), не берём | 01a246e7-7d70-77d8-ad56-1e54227e7d18 | по portrait_calm_1.png | hero_hard.txt | 9 |
 | portrait/portrait_hard_v2_1.png | жёсткий — через позу: подался вперёд, кулак с барабаном у груди | 01a246e8-944b-742f-8b78-f759018bfa35 | по portrait_calm_1.png | hero_hard2.txt | 9 |
+
+5 декабря 2026, автор: «да» портретам первой сводной — в игру идут `portrait_calm_1.png` и `portrait_hard_v2_1.png` (`portrait_hard_1.png` не берём). Дальше портреты Рыжего не делаем (автор: «рыжего пока не делай вообще дальше»).
