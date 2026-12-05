@@ -28,6 +28,9 @@ signal doors_opened(kinds: Array[StringName])
 signal install_offered(module_id: StringName)
 ## Death or victory. See summary() for the keys.
 signal run_ended(summary: Dictionary)
+## Rules §8н.3: the run left mid-way for the menu (quit_run()) - a death, but no
+## noise and no summary; the playtest record ends as "quit".
+signal run_quit(summary: Dictionary)
 ## Task 6 (rules §8а.11, the author's review): a module picked up in a cleared
 ## room, or bought before the climb, the game stands still - which chamber it
 ## goes into. Answer with install_carried(module_id, chamber) or scrap_carried().
@@ -87,7 +90,9 @@ signal hammer_settled(left: int, now: int)
 ## BASEMENT (task 15, rules §8з): the run's start in the basement, its door to the
 ## tier's first room, the purchases before the climb in a talk to the engineer
 ## and the doctor (§8и.5).
-enum State { IDLE, FIGHT, CLEARED, INSTALL, DEAD, VICTORY, PREPARE, CHOOSE, BASEMENT }
+## HALL (task 19, rules §8н.7): the hall between the shelter and room 1, a new
+## game's first run - no fight, the way on opens when its board's line has passed.
+enum State { IDLE, FIGHT, CLEARED, INSTALL, DEAD, VICTORY, PREPARE, CHOOSE, BASEMENT, HALL }
 
 const CREEP := &"creep"
 const BRUTE := &"brute"
@@ -110,6 +115,8 @@ const CLIMB_HP := &"hp"
 const CLIMB_THINGS: Dictionary[StringName, StringName] = {&"meta/module_price": CLIMB_MODULE, &"meta/hp_price": CLIMB_HP}
 ## Rules §8з (task 15): the basement's room_info type.
 const BASEMENT := &"basement"
+## Rules §8н.7 (task 19): the hall's room type (room_info()).
+const HALL := &"hall_intro"
 ## Rules §8и.5 (R-83): the line of a purchase on the talk's panel - the
 ## engineer's module, the doctor's health («E — купить модуль · 60 лома»;
 ## spent, short, no more purchases).
@@ -190,6 +197,17 @@ const TUNING: Dictionary[StringName, float] = {
 	## to the tier's first room, the purchases before the climb at its bench and
 	## seat); 0, as before: the screen «Перед подъёмом» (meta/shop) or the first room.
 	&"run/basement": 1.0,
+	## Rules §8н.9 (task 19): 1, a new game's story - the shelter empty and the hall
+	## till the first return, the three there after it; 0, as before §8н: the
+	## three there from the first start, no hall (the old tests: every one a first
+	## start in a clean user://).
+	&"story/intro": 1.0,
+	## Rules §8н.7: 1, the hall in every run (the author's comparison); 0, in the
+	## first run of a new game only.
+	&"story/hall_always": 0.0,
+	## Rules §8н.8: 0, a death's violet noise into the shelter and the summary over
+	## it; 1, the end screen of before (§8з.3) - for the old tests.
+	&"run/end_screen": 0.0,
 }
 ## Keys other scripts own the defaults of.
 const ELITES_KEY := &"level/elites"
@@ -270,6 +288,13 @@ var _rerolls_used: int = 0
 var _swap_used: bool = false
 ## Rules §8м.5 («Подпитка», §8м-feed): enemies down this run, phantoms not counted.
 var _feed_kills: int = 0
+## Rules §8н.7-9: the run began before the first return of a new game (the
+## shelter empty, the hall on its way); the rooms done and the psychosis as the
+## run ended (§8н.8, R-85: the summary's).
+var _first_run: bool = false
+var _story: StoryDirector
+var _rooms_done: int = 0
+var _psychosis_at_end: float = 0.0
 
 
 func _ready() -> void:
@@ -334,6 +359,11 @@ func setup(
 		_trail = MetaTrail.new()
 		add_child(_trail)
 	_trail.setup(player)
+	# Rules §8н.8-12 (task 19): the story's ends of a run - the noise, the summary, the scenes.
+	if _story == null:
+		_story = StoryDirector.new()
+		add_child(_story)
+		_story.setup(self)
 
 
 ## Gives the run its drum: the director starts it with the run, tells it when
@@ -366,6 +396,9 @@ func begin(run_seed: int, start_level: int = 0) -> void:
 	_rerolls_used = 0
 	_swap_used = false
 	_feed_kills = 0
+	_first_run = story_on() and not MetaStore.has_returned()
+	_rooms_done = 0
+	_psychosis_at_end = 0.0
 	if _teacher != null:
 		_teacher.reset()
 	if _trail != null:
@@ -448,6 +481,62 @@ func _start_basement() -> void:
 	_update_drum()
 
 
+## Rules §8н.7 (task 19): the hall - a new game's first run between the shelter
+## and room 1 (story/hall_always 1: every run). No fight, no waves; the camera
+## and the interface as in the shelter, «Холл»; its board over the way on runs
+## the goal line (HallBoard); the way on, a door as a fight room's, opens once
+## the line has passed once - at once when it was read in a run before.
+func _start_hall() -> void:
+	if _waves != null:
+		_waves.stop()
+	get_tree().paused = false
+	run.room = 0
+	_arena.build(RoomTemplates.make(RoomTemplates.LOBBY))
+	if _player.has_method(&"teleport"):
+		_player.call(&"teleport", _arena.get_player_spawn())
+	else:
+		_player.global_position = _arena.get_player_spawn()
+	_room_info = {
+		"type": HALL, "room": 0, "level": run.level, "tier_room": 0,
+		"tier_rooms": run.tier.size() if run.tier != null else 0, "template": RoomTemplates.LOBBY,
+		"mirrored": false, "path": run.path, "fight": false, "waves": 0,
+	}
+	_set_state(State.HALL)
+	for door in _arena.get_doors():
+		door.kind = Door.KIND_NEXT
+		door.close()
+		if not door.entered.is_connected(_on_door_entered):
+			door.entered.connect(_on_door_entered)
+	var board := hall_board()
+	if board == null or not _first_run:
+		_open_hall()
+	else:
+		board.goal_passed.connect(_open_hall, CONNECT_ONE_SHOT)
+	_update_drum()
+
+
+## Rules §8н.7, 15б: the hall's board (HallBoard); null outside the hall.
+func hall_board() -> HallBoard:
+	if state != State.HALL or _arena == null:
+		return null
+	for node in _arena.find_children("HallBoard", "", true, false):
+		if node is HallBoard and not node.is_queued_for_deletion():
+			return node as HallBoard
+	return null
+
+
+## True while the hall's way on is open.
+func hall_open() -> bool:
+	return state == State.HALL and _arena.get_doors().any(func(door: Door) -> bool: return door.is_open())
+
+
+func _open_hall() -> void:
+	if state != State.HALL:
+		return
+	for door in _arena.get_doors():
+		door.open(Door.KIND_NEXT, LABEL_NEXT)
+
+
 ## True while the run is in its basement (rules §8з).
 func in_basement() -> bool:
 	return state == State.BASEMENT or state == State.INSTALL and _state_before_install == State.BASEMENT
@@ -487,10 +576,13 @@ func talk_offer(ally: BasementAlly) -> String:
 
 func _place_allies() -> void:
 	_drop_allies()
-	for place: Array in Basement.ALLIES:
-		var ally := BasementAlly.make(place[0], place[1], place[2], place[3])
-		_arena.add_child(ally)
-		_allies.append(ally)
+	# Rules §8н.7, 9: a new game's shelter is empty till the first return - the
+	# same things and light, no three, no talk, no purchase; its way out by E.
+	if three_in_shelter():
+		for place: Array in Basement.ALLIES:
+			var ally := BasementAlly.make(place[0], place[1], place[2], place[3])
+			_arena.add_child(ally)
+			_allies.append(ally)
 	_talk = BasementTalk.new()
 	_talk.name = "BasementTalk"
 	_arena.add_child(_talk)
@@ -972,6 +1064,9 @@ func summary() -> Dictionary:
 		"kills": run.kills,
 		"scrap": run.scrap,
 		"rest_taken": run.rests_taken,
+		# Rules §8н.8 (R-85): the rooms done and the psychosis as the run ended.
+		"rooms_done": _rooms_done,
+		"psychosis": _psychosis_at_end,
 	}
 
 
@@ -1193,6 +1288,7 @@ func _on_room_cleared() -> void:
 		_open_doors()
 		return
 	if run.level >= LevelTable.level_count() and run.room >= LevelTable.room_count():
+		_close_run(true)
 		_set_state(State.VICTORY)
 		run_ended.emit(summary())
 		return
@@ -1246,7 +1342,13 @@ func _open_doors() -> void:
 
 
 func _on_door_entered(kind: StringName) -> void:
-	if state != State.CLEARED and state != State.BASEMENT:
+	if state != State.CLEARED and state != State.BASEMENT and state != State.HALL:
+		return
+	if state == State.BASEMENT and hall_due():
+		# Rules §8н.7: out of the shelter into the hall first; room 1 after it.
+		_drop_allies()
+		lay_meta()
+		_start_hall.call_deferred()
 		return
 	if state == State.BASEMENT:
 		# Out of the basement (§8з.3; by E, §8к.5): what was bought before the
@@ -1559,6 +1661,7 @@ func _win_tier() -> void:
 	if room_type() == TierPlan.BOSS:
 		MetaPerks.open_tier(run.level + 1)
 	_waves.stop()
+	_close_run(true)
 	_set_state(State.VICTORY)
 	run_ended.emit(summary())
 
@@ -2274,11 +2377,72 @@ func _drop_pickups() -> void:
 
 # --- the endings -------------------------------------------------------------------
 
+## Rules §8н.3: a run goes on - out of the shelter, not ended (a death, a
+## victory, quit_run()). The pause asks before leaving it for the menu; from the
+## shelter it leaves at once.
+func is_mid_run() -> bool:
+	if run == null or in_basement():
+		return false
+	return not [State.IDLE, State.DEAD, State.VICTORY, State.BASEMENT].has(state)
+
+
+## Rules §8н.3: the pause's «Выйти в меню» mid-run - the run counts as a death:
+## its modules, upgrades and psychosis go with it (the lasting rewards and the
+## purchases' knobs off now; the next run begins clean), its scrap stays (banked
+## as it came, MetaStore); no noise of death, no summary, no end screen; the
+## playtest record's outcome "quit". The caller changes the scene right after.
+## False when no run goes on (is_mid_run()).
+func quit_run() -> bool:
+	if not is_mid_run():
+		return false
+	_killer = ""
+	if _waves != null:
+		_waves.stop()
+	_close_run(false)
+	_set_state(State.DEAD)
+	run_quit.emit(summary())
+	_clear_reward_modifiers()
+	Upgrades.clear()
+	MetaPerks.clear()
+	return true
+
+
+## The run ends (a death, a victory, the menu): the rooms done (R-85: a death in
+## room 3 - 2), the psychosis now, and a return to the shelter counted (§8н.9).
+func _close_run(victory: bool) -> void:
+	_rooms_done = maxi(run.room - (0 if victory or state != State.FIGHT else 1), 0)
+	_psychosis_at_end = _drum.psychosis_total() if _drum != null else 0.0
+	MetaStore.add_story_return()
+
+
+## Rules §8н.8-12: the story's ends of a run (StoryDirector).
+func story() -> StoryDirector:
+	return _story
+
+
+## Rules §8н.9: the story of a new game is on (story/intro 1).
+func story_on() -> bool:
+	return _tuned(&"story/intro") >= 0.5
+
+
+## Rules §8н.9: the three are in the shelter - after the first return (R-88: or a
+## save with progress from before), always with the story off.
+func three_in_shelter() -> bool:
+	return not story_on() or MetaStore.has_returned()
+
+
+## Rules §8н.7: this run goes through the hall - a new game's first run, or every
+## run with story/hall_always 1.
+func hall_due() -> bool:
+	return story_on() and (_first_run or _tuned(&"story/hall_always") >= 0.5)
+
+
 func _on_player_died(hit: HitInfo) -> void:
 	if state == State.DEAD or state == State.VICTORY or run == null:
 		return
 	_killer = _killer_name(hit)
 	_waves.stop()
+	_close_run(false)
 	_set_state(State.DEAD)
 	run_ended.emit(summary())
 
@@ -2300,10 +2464,10 @@ func _set_state(new_state: State) -> void:
 	if is_instance_valid(_player) and &"control_enabled" in _player:
 		var health := _player_health()
 		var alive := health == null or not health.is_dead()
-		# Rules §8з.3: the hero walks in the basement too.
-		_player.set(&"control_enabled", alive and (state == State.FIGHT or state == State.CLEARED or state == State.BASEMENT))
+		# Rules §8з.3: the hero walks in the basement too; §8н.7, in the hall.
+		_player.set(&"control_enabled", alive and (state == State.FIGHT or state == State.CLEARED or state == State.BASEMENT or state == State.HALL))
 	# Rules §8к.7 (R-84): calm in the shelter - no fight there; as before in a room.
 	if is_instance_valid(_player) and &"calm" in _player:
-		_player.set(&"calm", in_basement())
+		_player.set(&"calm", in_basement() or state == State.HALL)
 	_update_drum()
 	state_changed.emit(state)

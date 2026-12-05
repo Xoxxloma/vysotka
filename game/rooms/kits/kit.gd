@@ -41,6 +41,9 @@ const DIR := "res://rooms/kits"
 @export var story: bool = false
 @export var only_in: Array[StringName] = []
 @export var lamps: PackedVector3Array = PackedVector3Array()
+## Rules §8н.11 (task 19): set only after breakthrough N (MetaStore.breakthroughs();
+## docs/story.md, «Высотка меняется вместе с правдой»); 0: from the start.
+@export var after_breakthrough: int = 0
 
 const SIZE_SMALL := &"small"
 const SIZE_MEDIUM := &"medium"

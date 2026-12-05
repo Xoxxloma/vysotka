@@ -191,6 +191,13 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 	# of the Housekeeper's, no poster, no hologram.
 	if layout.id == Basement.ID:
 		return placed
+	# Rules §8н.7 (task 19): the hall - its one board over the way on, the goal
+	# line on it (HallBoard); no poster, no hologram.
+	if layout.id == Lobby.ID:
+		if not layout.doors.is_empty():
+			HallBoard.hang(look, layout.doors[0])
+			placed += 1
+		return placed
 	# Rules §8е.1 (task 13б): the Housekeeper's LED boards, 1-2 a room.
 	var boards := LedBoard.dress(layout, look, layout.dress_seed)
 	placed += boards.size()

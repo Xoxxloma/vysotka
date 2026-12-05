@@ -1,0 +1,193 @@
+## Rules §8н.7-9, 15а-б (task 19): a new game's story. story/intro 1 and a clean
+## meta file: the shelter empty (no three, no talk), its door to the hall; the
+## hall's board runs its goal line first, the way on shut till it has passed
+## once; then room 1. A death: the violet noise, a return counted, the shelter
+## with the three and the summary over it (no end screen); quit_run() a return
+## too. R-88: progress from before §8н counts as come back. story/intro 0: the
+## three from the first start, no hall.
+extends TestCase
+
+const SOURCE := &"test_story"
+const MAIN_SCENE := preload("res://main.tscn")
+
+var _scene: Node
+var _restarts: Array[int] = []
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(SOURCE)
+	StoryDirector.pending_summary = {}
+	super()
+
+
+func _main(intro: bool, end_screen: float = 0.0) -> RunDirector:
+	Tuning.add_modifier(SOURCE, &"run/basement", Tuning.Op.SET, 1.0)
+	Tuning.add_modifier(SOURCE, &"story/intro", Tuning.Op.SET, 1.0 if intro else 0.0)
+	Tuning.add_modifier(SOURCE, &"run/end_screen", Tuning.Op.SET, end_screen)
+	# The hall's line fast: some 1.5 s.
+	Tuning.add_modifier(SOURCE, HallBoard.SPEED_KEY, Tuning.Op.SET, 60.0)
+	(load("res://main.gd") as GDScript).set(&"pending_seed", 1907)
+	_scene = MAIN_SCENE.instantiate()
+	add_node(_scene)
+	await physics_frames(3)
+	var director: RunDirector = _scene.get(&"director")
+	_restarts = []
+	director.restart_requested.disconnect(_scene.restart)
+	director.restart_requested.connect(func(run_seed: int) -> void: _restarts.append(run_seed))
+	return director
+
+
+## The scene again, as a restart reloads it.
+func _reload() -> RunDirector:
+	_scene.queue_free()
+	await physics_frames(1)
+	_scene = MAIN_SCENE.instantiate()
+	add_node(_scene)
+	await physics_frames(3)
+	return _scene.get(&"director")
+
+
+func test_a_new_game_empty_shelter_then_the_hall() -> bool:
+	var director := await _main(true)
+	check(director.in_basement(), "control: the run opens in the shelter")
+	check(not MetaStore.has_returned(), "control: a clean meta file - a new game")
+	check(director.get_allies().is_empty(), "§8н.7 the shelter empty: no three")
+	check(director.basement_exit() != null, "its way out by E as ever")
+	check(director.hall_due(), "§8н.7 this run goes through the hall")
+	director.call(&"_on_exit_asked")
+	await physics_frames(3)
+	check_eq(director.state, RunDirector.State.HALL, "§8н.7 out of the shelter into the hall")
+	check(director.is_mid_run(), "§8н.3 the hall is part of the run")
+	check_eq(director.room_info().get("template"), RoomTemplates.LOBBY, "the hall's template")
+	var board := director.hall_board()
+	check(board != null, "§8н.7 the hall's board")
+	if board == null:
+		return true
+	# Its empty start (LedBoard.START_EMPTY), then the first line.
+	for i in 120:
+		if not board.shown.is_empty():
+			break
+		await physics_frames(1)
+	check_eq(board.shown, HallBoard.goal(), "§8н.15б the goal line first")
+	check(not director.hall_open(), "§8н.15б the way on shut till the line has passed")
+	var overlay: RunOverlay = _scene.get(&"overlay")
+	check(not overlay.hud.visible or overlay.hud.get_room_text() == "Холл" or overlay.hud.get_room_text().contains("Холл"), "§8н.7 «Холл» on the room's line")
+	await seconds(board.goal_seconds() + 0.6)
+	check(board.passes >= 1, "control: the line passed once")
+	check(director.hall_open(), "§8н.15б the way on open once the line has passed")
+	check_eq(board.shown, HallBoard.goal(), "§8н.15б the goal line again, nothing else")
+	for door in (_scene.get(&"arena") as Arena).get_doors():
+		if door.is_open():
+			door.entered.emit(door.kind)
+			break
+	await physics_frames(3)
+	check_eq(director.state, RunDirector.State.FIGHT, "§8н.7 from the hall into room 1")
+	check_eq(director.run.room, 1, "room 1")
+	return true
+
+
+func test_a_death_noise_then_the_three_and_the_summary() -> bool:
+	var director := await _main(true)
+	director.call(&"_on_exit_asked")
+	await physics_frames(2)
+	# Straight to the fight: the hall's way on at once.
+	director.call(&"_open_hall")
+	for door in (_scene.get(&"arena") as Arena).get_doors():
+		door.entered.emit(Door.KIND_NEXT)
+		break
+	await physics_frames(3)
+	check_eq(director.state, RunDirector.State.FIGHT, "control: room 1")
+	director.call(&"_add_scrap", 5)
+	var player: Player = _scene.get(&"player")
+	player.health.apply_hit(HitInfo.make(99999.0, HitInfo.KIND_MELEE))
+	await physics_frames(2)
+	check_eq(director.state, RunDirector.State.DEAD, "control: dead")
+	var story := director.story()
+	check(story.noise.is_playing(), "§8н.8 the violet noise")
+	check(not (_scene.get(&"overlay") as RunOverlay).end_screen.visible, "§8н.8 no end screen")
+	await seconds(DeathNoise.NOISE_SEC + 0.3)
+	check_eq(_restarts.size(), 1, "§8н.8 then back to the shelter (a new run)")
+	check_eq(MetaStore.story_returns(), 1, "§8н.9 a return counted")
+	var summary: Dictionary = StoryDirector.pending_summary
+	check_eq(int(summary.get("rooms_done", -1)), 0, "R-85 a death in room 1: 0 rooms done")
+	check_eq(int(summary.get("scrap", -1)), 5, "the run's scrap")
+	director = await _reload()
+	check(director.in_basement(), "§8н.8 the shelter")
+	check_eq(director.get_allies().size(), 3, "§8н.9 the three there after the first return")
+	check(not director.hall_due(), "§8н.7 no hall after it")
+	var plate := director.story().plate
+	check(plate.is_open(), "§8н.8 the summary over the shelter")
+	check_eq(plate.text(), "Ярус 1 · комнат 0 · лом +5 · психоз %d" % roundi(float(summary.get("psychosis", 0.0))), "§8н.8 its line")
+	check(not plate.text().to_lower().contains("смерть"), "no word «смерть»")
+	await seconds(SummaryPlate.SHOW_SEC + 0.3)
+	check(not plate.is_open(), "§8н.8 it goes by itself after 6 s")
+	return true
+
+
+func test_quitting_mid_run_is_a_return() -> bool:
+	var director := await _main(true)
+	director.call(&"_on_exit_asked")
+	await physics_frames(2)
+	check(director.quit_run(), "control: quit from the hall")
+	check_eq(MetaStore.story_returns(), 1, "§8н.9 quitting for the menu is a return")
+	check(StoryDirector.pending_summary.is_empty(), "R-87 no summary after a quit")
+	return true
+
+
+func test_progress_from_before_counts_as_come_back() -> bool:
+	MetaStore.add_scrap(30)
+	var director := await _main(true)
+	check(MetaStore.has_returned(), "R-88 scrap from before: come back")
+	check_eq(director.get_allies().size(), 3, "R-88 the three there")
+	check(not director.hall_due(), "R-88 no hall")
+	return true
+
+
+func test_no_story_the_three_from_the_start() -> bool:
+	var director := await _main(false)
+	check_eq(director.get_allies().size(), 3, "§8н.9 story/intro 0: the three from the first start")
+	check(not director.hall_due(), "story/intro 0: no hall")
+	return true
+
+
+func test_the_end_screen_of_before() -> bool:
+	var director := await _main(false, 1.0)
+	director.call(&"_on_exit_asked")
+	await physics_frames(3)
+	var player: Player = _scene.get(&"player")
+	player.health.apply_hit(HitInfo.make(99999.0, HitInfo.KIND_MELEE))
+	await physics_frames(2)
+	check(not director.story().noise.is_playing(), "run/end_screen 1: no noise")
+	await seconds(3.0)
+	check((_scene.get(&"overlay") as RunOverlay).end_screen.visible, "run/end_screen 1: the end screen of before")
+	check_eq(_restarts.size(), 0, "and no restart by itself")
+	return true
+
+
+## Rules §8н.11: an assembly «after breakthrough N» is a candidate only once the
+## breakthroughs reach N; every assembly now 0 - from the start.
+func test_an_assembly_after_a_breakthrough() -> bool:
+	var layout := RoomTemplates._made(&"kitchen_v2", false)
+	layout.themes.assign(PlaceRooms.passport(&"kitchen_v2").get("themes", []))
+	var found := ""
+	var index := -1
+	for i in layout.places.size():
+		var names := Assemblies.candidates(layout, layout.id, i)
+		if not names.is_empty():
+			found = names[0]
+			index = i
+			break
+	check(found != "", "control: a place with a candidate")
+	if found == "":
+		return true
+	var record := Assemblies.info(found)
+	check_eq(int(record.get("after_breakthrough", -1)), 0, "§8н.11 every assembly now: from the start")
+	record["after_breakthrough"] = 1
+	check(not Assemblies.candidates(layout, layout.id, index).has(found), "§8н.11 after breakthrough 1: not with none")
+	MetaStore.set_breakthroughs(1)
+	check(Assemblies.candidates(layout, layout.id, index).has(found), "§8н.11 after breakthrough 1: there with one")
+	record["after_breakthrough"] = 0
+	check_eq(MetaStore.breakthroughs(), 1, "§8н.11 the counter in the save")
+	MetaStore.set_breakthroughs(9)
+	check_eq(MetaStore.breakthroughs(), MetaStore.BREAKTHROUGHS_MAX, "§8н.11 0-4")
+	return true

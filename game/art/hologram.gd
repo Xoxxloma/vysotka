@@ -107,6 +107,9 @@ const GLITCH_EVERY := Vector2(5.0, 10.0)
 const GLITCH_EVERY_HIGH := Vector2(1.0, 2.0)
 const GLITCH_SEC := 0.2
 const ALPHA := 0.5
+## Rules §8н.4 (task 19): the setting «мерцание неона» - 0: its light steady, no
+## flicker (its glitches as they are).
+const FLICKER_KEY := &"light/flicker"
 ## R-70, R-71: the wall it stands at; the floor under it (its slogan's width,
 ## centred on the projector); a way in no nearer than this.
 const WALL_RUN := 1.2
@@ -146,6 +149,7 @@ uniform float layer = 1.0;
 uniform float torn = 0.0;
 uniform float violet = 0.0;
 uniform float seed = 0.0;
+uniform float flickers = 1.0;
 varying vec3 world;
 float hash(float n) { return fract(sin(n) * 43758.5453); }
 void vertex() {
@@ -161,7 +165,7 @@ void fragment() {
 	float band = 0.35 + 0.65 * smoothstep(0.0, 0.12, phase) * (1.0 - smoothstep(0.55, 0.68, phase));
 	float line = smoothstep(0.86, 0.94, phase) * (1.0 - smoothstep(0.94, 1.0, phase));
 	float fine = 0.78 + 0.22 * step(0.5, fract(world.y * 45.0));
-	float flicker = 0.8 + 0.2 * hash(floor(TIME * 13.0) + seed);
+	float flicker = mix(1.0, 0.8 + 0.2 * hash(floor(TIME * 13.0) + seed), flickers);
 	// His rim glowing, his middle clearer.
 	float rim = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.0);
 	vec3 colour = mix(mix(tint.rgb, glow_tint.rgb, rim), glitch_tint.rgb, violet);
@@ -181,6 +185,7 @@ uniform float strength = 0.5;
 uniform float height = 3.0;
 uniform float torn = 0.0;
 uniform float violet = 0.0;
+uniform float flickers = 1.0;
 varying float up;
 varying float wy;
 float hash(float n) { return fract(sin(n) * 43758.5453); }
@@ -194,7 +199,7 @@ void fragment() {
 	float edge = 0.3 + pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 1.5);
 	float phase = fract(wy * 2.5 - TIME * 1.1);
 	float stripes = 0.65 + 0.35 * smoothstep(0.3, 0.45, phase) * (1.0 - smoothstep(0.55, 0.7, phase));
-	float flicker = 0.85 + 0.15 * hash(floor(TIME * 13.0));
+	float flicker = mix(1.0, 0.85 + 0.15 * hash(floor(TIME * 13.0)), flickers);
 	vec3 colour = mix(tint.rgb, glitch_tint.rgb, violet);
 	ALBEDO = colour * strength * fade * edge * stripes * flicker * (1.0 - 0.6 * torn);
 }
@@ -799,8 +804,10 @@ func _tick_glitch(delta: float, level: int) -> void:
 	var on := _glitch_left > 0.0
 	var violet := on and level >= 2
 	var torn := on or is_rippling()
+	var flickers := 1.0 if Tuning.f(FLICKER_KEY, 1.0) >= 0.5 else 0.0
 	for made in materials:
 		made.set_shader_parameter(&"torn", 1.0 if torn else 0.0)
+		made.set_shader_parameter(&"flickers", flickers)
 		made.set_shader_parameter(&"violet", 1.0 if violet else 0.0)
 	_slogan_colour = Palette.GLITCH if violet else TINT
 

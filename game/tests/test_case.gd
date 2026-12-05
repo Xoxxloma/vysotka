@@ -100,8 +100,10 @@ func pin() -> void:
 	_pinned_was.clear()
 	# Rules §8з (task 15): a run begins in the basement by default; the tests of
 	# the runs before it start in the tier's first room - a test of the basement
-	# names `run/basement` 1 in its pinned().
-	var knobs := {&"run/basement": 0.0}
+	# names `run/basement` 1 in its pinned(). Rules §8н.8-9 (task 19): no story -
+	# the three there from the first start, no hall (story/intro 0) - and the end
+	# screen of before (run/end_screen 1); a test of the story names them.
+	var knobs := {&"run/basement": 0.0, &"story/intro": 0.0, &"run/end_screen": 1.0}
 	knobs.merge(pinned(), true)
 	var tuning := tree.root.get_node_or_null(^"Tuning")
 	if knobs.is_empty() or tuning == null:

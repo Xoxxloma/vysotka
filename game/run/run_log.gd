@@ -270,6 +270,9 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 		fists.swing_resolved.connect(_on_swing_resolved)
 	_connect_director(&"room_started", _on_room_started)
 	_connect_director(&"run_ended", _on_run_ended)
+	# Rules §8н.3: left mid-run for the menu - "quit" (a stand-in director may have none).
+	if _director != null and _director.has_signal(&"run_quit"):
+		_director.connect(&"run_quit", _on_run_quit)
 	_connect_director(&"restart_requested", _on_restart_requested)
 	_connect_director(&"install_offered", _on_install_offered)
 	_connect_director(&"state_changed", _on_director_state_changed)
@@ -388,8 +391,9 @@ func file_path() -> String:
 ##     number_on_level, offers, screen_sec, and elites_ahead for install / scrap /
 ##     leave), "tuning" (key, value), "death" (killer, attack: of the last hit
 ##     the hero took, as in damage_taken_by; enemies_within_3m, hp_lost_3s)
-##   result: outcome ("victory", "death", "restart", "session", "quit";
-##     "running" while the run goes on), level, room, run_time_sec, wall_time and
+##   result: outcome ("victory", "death", "restart", "session", "quit" - the
+##     window closed or, §8н.3, the menu mid-run; "running" while the run goes
+##     on), level, room, run_time_sec, wall_time and
 ##     what the director's summary gives (fight_time_sec, kills, scrap,
 ##     rest_taken, killer); first_use_sec {grab, throw, throw_env, shield,
 ##     dash_strike} (-1: never); after a death restarted, and restart_after_sec
@@ -824,6 +828,14 @@ func _on_run_ended(summary: Dictionary) -> void:
 			death["wave"] = int(waves[-1]["index"]) if not waves.is_empty() else 0
 		_add_event("death", death)
 	_end(OUTCOME_VICTORY if victory else OUTCOME_DEATH, summary)
+
+
+## Rules §8н.3: the run left for the menu mid-way - counted as a death, recorded
+## as "quit" (no death event: nobody killed him).
+func _on_run_quit(summary: Dictionary) -> void:
+	if not _started or _finished:
+		return
+	_end(OUTCOME_QUIT, summary)
 
 
 func _on_restart_requested(_run_seed: int) -> void:

@@ -235,6 +235,11 @@ func run(
 ) -> bool:
 	_tree = tree
 	_room_limit_sec = room_limit_sec
+	# Rules §8н (task 19): the end screen of before - R restarts from it (the last
+	# run's check); each soak a new game, so its first run comes to in the empty
+	# shelter and goes through the hall (story/intro 1, §8н.7), the rest with the three.
+	Tuning.set_value(&"run/end_screen", 1.0)
+	MetaStore.new_game()
 	for key in tuned:
 		Tuning.set_value(key, tuned[key])
 	if not tuned.is_empty():
@@ -470,9 +475,10 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 				run_time += step
 				room_time += step
 				_fight(frame, step, player, waves, arena, drum, _grabber(run_seed))
-			RunDirector.State.CLEARED, RunDirector.State.BASEMENT:
+			RunDirector.State.CLEARED, RunDirector.State.BASEMENT, RunDirector.State.HALL:
 				# Rules §8з (task 15): the run begins in the basement - the bot buys
-				# nothing and leaves by its door: up to it and E (§8к.5).
+				# nothing and leaves by its door: up to it and E (§8к.5). The hall (§8н.7):
+				# its way on once open - till then it stands.
 				room_time += step
 				_leave(frame, player, arena, director, run_seed)
 			RunDirector.State.INSTALL:

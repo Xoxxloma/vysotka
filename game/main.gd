@@ -138,7 +138,8 @@ func _take_seed() -> int:
 ## Rules §8з (the lead, task 15): in the basement, no fight - the camera nearer
 ## (CameraRig.close), its bounds the basement's, on the hero at once.
 func _on_director_state_changed(state: RunDirector.State) -> void:
-	if state != RunDirector.State.BASEMENT or camera_rig.close:
+	# Rules §8н.7 (task 19): the hall as the shelter - near, on its own bounds.
+	if state != RunDirector.State.BASEMENT and state != RunDirector.State.HALL or state == RunDirector.State.BASEMENT and camera_rig.close:
 		return
 	camera_rig.close = true
 	camera_rig.set_bounds(Stage.camera_bounds(arena.get_view_bounds()))

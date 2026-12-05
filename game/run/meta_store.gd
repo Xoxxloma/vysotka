@@ -263,3 +263,44 @@ static func new_game() -> void:
 		var error := DirAccess.remove_absolute(ProjectSettings.globalize_path(target))
 		if error != OK:
 			push_error("MetaStore: cannot remove %s (%s)" % [target, error_string(error)])
+
+
+# --- the story (task 19, rules §8н.9, 11) -----------------------------------------
+
+## Rules §8н.9: the returns to the shelter from a run (a death, a victory, the
+## menu mid-run); §8н.11: the breakthroughs, 0-4.
+const RETURNS_KEY := "returns"
+const BREAKTHROUGHS_KEY := "breakthroughs"
+const BREAKTHROUGHS_MAX := 4
+
+
+## Rules §8н.9: how many times the hero has come back to the shelter from a run.
+static func story_returns() -> int:
+	return maxi(int(_read().get_value(STORY_SECTION, RETURNS_KEY, 0)), 0)
+
+
+## One more return to the shelter; the count now.
+static func add_story_return() -> int:
+	var config := _read()
+	var now := maxi(int(config.get_value(STORY_SECTION, RETURNS_KEY, 0)), 0) + 1
+	config.set_value(STORY_SECTION, RETURNS_KEY, now)
+	_write(config)
+	return now
+
+
+## Rules §8н.9 and R-88: the save has come back from a run - a return counted, or
+## progress from before §8н (scrap, a purchase): the three there, no hall. A clean
+## file (a new game) has not.
+static func has_returned() -> bool:
+	return story_returns() > 0 or scrap() > 0 or not all_steps().is_empty()
+
+
+## Rules §8н.11: the breakthroughs so far (0-4).
+static func breakthroughs() -> int:
+	return clampi(int(_read().get_value(STORY_SECTION, BREAKTHROUGHS_KEY, 0)), 0, BREAKTHROUGHS_MAX)
+
+
+static func set_breakthroughs(count: int) -> void:
+	var config := _read()
+	config.set_value(STORY_SECTION, BREAKTHROUGHS_KEY, clampi(count, 0, BREAKTHROUGHS_MAX))
+	_write(config)

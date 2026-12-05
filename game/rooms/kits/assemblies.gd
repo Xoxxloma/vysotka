@@ -60,7 +60,8 @@ static var _info: Dictionary[String, Dictionary] = {}
 
 
 ## The record of assembly `name`: "theme", "size" (Kit.SIZE_*), "at_wall",
-## "wall_in_frame" (by a north wall only), "cover", "story", "only_in" (ids of
+## "wall_in_frame" (by a north wall only), "cover", "story", "after_breakthrough"
+## (§8н.11: set after breakthrough N only), "only_in" (ids of
 ## templates; empty: any), "variants" (2-3) and "block" (its obstacle before
 ## the props' scale). {} for no such one.
 static func info(name: String) -> Dictionary:
@@ -73,10 +74,17 @@ static func info(name: String) -> Dictionary:
 			"theme": kit.theme, "size": kit.size_class, "at_wall": kit.at_wall,
 			"wall_in_frame": kit.wall_in_frame,
 			"cover": kit.cover, "story": kit.story, "only_in": kit.only_in.duplicate(),
+			"after_breakthrough": kit.after_breakthrough,
 			"variants": kit.variants(), "block": kit.block,
 		}
 		kit.free()
 	return _info[name]
+
+
+## Rules §8н.11: the assembly of `record` may be set now - its
+## after_breakthrough no more than the breakthroughs so far.
+static func available(record: Dictionary) -> bool:
+	return int(record.get("after_breakthrough", 0)) <= MetaStore.breakthroughs()
 
 
 ## Its spot on the floor now - the block grown by the props' scale (PropScale)
@@ -345,6 +353,8 @@ static func candidates(layout: RoomLayout, base: StringName, index: int, solids:
 		if not only.is_empty() and not only.has(base):
 			continue
 		if bool(record["at_wall"]) and wall == Vector2.ZERO:
+			continue
+		if not available(record):
 			continue
 		if bool(record["wall_in_frame"]) and not wall.is_equal_approx(NORTH):
 			continue

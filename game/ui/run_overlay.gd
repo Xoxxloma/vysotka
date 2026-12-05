@@ -768,13 +768,21 @@ func _on_teacher_task_done(_id: StringName, text: String) -> void:
 
 
 ## The choice answered past the screen (the gate's bot, a restart): it closes too.
+## Rules §8н.7: the hall's name on the room's line (the strings' HUD_HALL).
+const HALL_KEY := "HUD_HALL"
+const HALL_TEXT := "Холл"
+
+
 func _on_director_state_changed(state: RunDirector.State) -> void:
 	if state == RunDirector.State.BASEMENT:
 		# Rules §8з: the run begins in the basement - its name on the room's line.
 		hud.set_basement()
+	elif state == RunDirector.State.HALL:
+		# Rules §8н.7 (task 19): the hall as the shelter, its own name.
+		hud.set_place(tr(HALL_KEY) if tr(HALL_KEY) != HALL_KEY else HALL_TEXT)
 	# Rules §8к.8: in the shelter (its install screen too) none of the game's
-	# interface; out of it, in room 1, all as it was.
-	hud.set_shelter(_director != null and _director.in_basement())
+	# interface; out of it, in room 1, all as it was. §8н.7: the hall as it.
+	hud.set_shelter(_director != null and (_director.in_basement() or state == RunDirector.State.HALL))
 	if cards.is_open() and state != RunDirector.State.CHOOSE:
 		cards.close()
 	if chambers.is_open() and state != RunDirector.State.CHOOSE and state != RunDirector.State.INSTALL:
@@ -790,6 +798,10 @@ func _on_run_ended(summary: Dictionary) -> void:
 	# The next run starts counting its rooms again.
 	_rooms_entered = 0
 	hud.set_controls_hint_visible(false)
+	# Rules §8н.8 (task 19): run/end_screen 0 - no end screen; the story's noise
+	# and the summary over the shelter instead (StoryDirector).
+	if StoryDirector.story_ending():
+		return
 	# Rules §8г.22 (task 12): a death's screen waits DEATH_DELAY_KEY - it covered
 	# the hero's death; the input acts on the screen only, so not meanwhile.
 	_end_ticket += 1
