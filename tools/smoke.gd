@@ -9,7 +9,9 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
 		frame_count = maxi(int(args[0]), 1)
-	var scene_path: String = ProjectSettings.get_setting("application/run/main_scene")
+	# The game itself, not the project's main scene: since task 19 (rules 8n.1)
+	# that is boot.tscn - the flash warning and the menu before the game.
+	var scene_path := "res://main.tscn"
 	var packed := load(scene_path) as PackedScene
 	if packed == null:
 		printerr("FAIL smoke: cannot load %s" % scene_path)
