@@ -207,6 +207,9 @@ static func tier_summary(tier: Dictionary) -> Dictionary:
 		"climb": climb,
 		"choices": _choices(tier.get("choices", [])),
 		"fists_at_boss": tier.get("fists_at_boss", {}),
+		# Rules §8м.8 (task 18): from what is bought, and all of them.
+		"fists_at_boss_meta": tier.get("fists_at_boss_meta", {}),
+		"fists_at_boss_all": tier.get("fists_at_boss_all", {}),
 		# Rules §8в.17 (task 10): the guards broken, by guard and cause.
 		"guards": tier.get("guards", {}),
 		# Rules §8ж.6 (task 14): the kills of the tier, the first brute's room, the heal of «Нанорем».
@@ -215,6 +218,8 @@ static func tier_summary(tier: Dictionary) -> Dictionary:
 		"first_brute_room": int(tier.get("first_brute_room", 0)),
 		"first_brute_sec": _round(float(tier.get("first_brute_sec", -1.0))),
 		"nanorem_healed": _round(float(tier.get("nanorem_healed", 0.0))),
+		# Rules §8м.5 (task 18): the heal of «Подпитка».
+		"feed_healed": _round(float(tier.get("feed_healed", 0.0))),
 		"boss": {
 			"fight_sec": _round(float(boss.get("fight_sec", -1.0))),
 			"fight_sec_so_far": _round(float(boss.get("fight_sec_so_far", boss.get("fight_sec", -1.0)))),
@@ -376,21 +381,25 @@ static func room_summary(room: Dictionary, death: Dictionary = {}) -> Dictionary
 		"hp_exit": _round(float(room.get("hp_exit", 0.0))),
 		"kills_by_role": (room.get("kills_by_role", {}) as Dictionary).duplicate(),
 		"nanorem_healed": _round(float(room.get("nanorem_healed", 0.0))),
+		# Task 18 (rules §8м.2, 5): the damage the armour took (damage_taken is the
+		# health's), the heal of «Подпитка».
+		"armor_damage": _round(float(room.get("armor_damage", 0.0))),
+		"feed_healed": _round(float(room.get("feed_healed", 0.0))),
 	}
 
 
 ## The numbers of the rooms summed: what a whole run did.
 static func totals(rooms: Array[Dictionary]) -> Dictionary:
 	var out := {
-		"rooms": rooms.size(), "time_sec": 0.0, "damage_taken": 0.0, "damage_dealt": 0.0,
+		"rooms": rooms.size(), "time_sec": 0.0, "damage_taken": 0.0, "armor_damage": 0.0, "damage_dealt": 0.0,
 		"damage_dealt_by": _zeros(SOURCES, 0.0), "kills": 0, "kills_by": _zeros(KILLS, 0),
 		"uses": _zeros(USES, 0), "drum": _zeros(DRUM_COUNTS, 0), "drum_by_module": {},
 		"brute_hits_by": _zeros(BRUTE_ATTACKS, 0), "brute_damage_by": _zeros(BRUTE_ATTACKS, 0.0),
 		"breaks_by_class": _zeros(BREAK_CLASSES, 0), "breaks_by_cause": _zeros(BREAK_CAUSES, 0), "breaks": _zeros(BREAK_COUNTS, 0),
 	}
 	for room in rooms:
-		for key in ["time_sec", "damage_taken", "damage_dealt"]:
-			out[key] = _round(float(out[key]) + float(room[key]))
+		for key in ["time_sec", "damage_taken", "armor_damage", "damage_dealt"]:
+			out[key] = _round(float(out[key]) + float(room.get(key, 0.0)))
 		out["kills"] += int(room["kills"])
 		_add(out["damage_dealt_by"], room["damage_dealt_by"])
 		_add(out["kills_by"], room["kills_by"])

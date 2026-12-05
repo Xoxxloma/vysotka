@@ -42,6 +42,8 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"player/accel": 70.0,
 	&"player/friction": 60.0,
 	&"player/max_hp": 100.0,
+	## Rules §8м.2 (task 18): the armour over his health, «Броня» bought adds to it.
+	&"player/max_armor": 0.0,
 	## Rules §1.2, §8г.13: 3.5 m in 0.2 s (was 22 in 0.16): the vanish is the dash.
 	&"player/dash_speed": 17.5,
 	&"player/dash_duration": 0.2,
@@ -196,6 +198,8 @@ func _ready() -> void:
 	_dim_material.emission_energy_multiplier = 0.12
 
 	health.max_hp = _max_hp()
+	health.max_armor = _max_armor()
+	health.armor_changed.connect(_on_armor_changed)
 	health.reset()
 	health.pre_hit = _before_hit
 	_dash_max_charges = _max_dash_charges()
@@ -608,6 +612,10 @@ func _max_hp() -> float:
 	return maxf(_tuned(&"player/max_hp"), 1.0)
 
 
+func _max_armor() -> float:
+	return maxf(_tuned(&"player/max_armor"), 0.0)
+
+
 func _max_dash_charges() -> int:
 	return maxi(roundi(_tuned(&"player/dash_charges")), 1)
 
@@ -877,6 +885,26 @@ func _apply_max_hp() -> void:
 	health.set_max_hp(_max_hp(), true)
 
 
+## «Броня» (rules §8м.2, §8м-armor): his armour full - as he leaves the shelter
+## and as every room of a run starts (RunDirector). It never grows inside a room.
+func refill_armor() -> void:
+	health.set_max_armor(_max_armor())
+	health.refill_armor()
+
+
+func armor() -> float:
+	return health.armor
+
+
+func max_armor() -> float:
+	return health.max_armor
+
+
+## The armour's bar (game-developer2's GameHud) reads Events.armor_changed.
+func _on_armor_changed(value: float, most: float) -> void:
+	Events.armor_changed.emit(value, most)
+
+
 func _tick_hurt_invulnerability(delta: float) -> void:
 	_hurt_flash_left = maxf(_hurt_flash_left - delta, 0.0)
 	if _hurt_invuln_left > 0.0:
@@ -1020,6 +1048,9 @@ func _on_died(hit: HitInfo) -> void:
 func _on_tuning_changed(key: StringName, _value: float) -> void:
 	if key == &"player/max_hp":
 		_apply_max_hp()
+	elif key == &"player/max_armor":
+		# A lower maximum cuts the armour; a higher one waits for the next refill.
+		health.set_max_armor(_max_armor())
 
 
 static func _flat(vector: Vector3) -> Vector3:

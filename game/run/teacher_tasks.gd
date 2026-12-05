@@ -230,6 +230,8 @@ func setup(director: RunDirector, player: Node3D) -> void:
 	_health = player.get_node_or_null(^"Health") as Health if player != null else null
 	if _health != null and not _health.changed.is_connected(_on_health_changed):
 		_health.changed.connect(_on_health_changed)
+	if _health != null and not _health.damaged.is_connected(_on_damaged):
+		_health.damaged.connect(_on_damaged)
 
 
 ## The run's drum (its charge for «Отличник», its psychosis at the boss's door).
@@ -414,3 +416,10 @@ func _on_health_changed(hp: float, _max_hp: float) -> void:
 	if _hp_seen >= 0.0 and hp < _hp_seen - 0.0001:
 		_vent_clean = false
 	_hp_seen = hp
+
+
+## Rules §8м.2 (§8м-vent): a hit into «Броня» is damage for the vents' task too -
+## else 45 armour full in every room would make the drill all but free.
+func _on_damaged(hit: HitInfo) -> void:
+	if hit != null and hit.armor_taken > 0.0:
+		_vent_clean = false

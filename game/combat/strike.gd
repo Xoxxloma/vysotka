@@ -47,6 +47,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"strike/brute_knockback_scale": 0.5,
 	## An uncharged strike: damage and push times this, and its own pause.
 	&"strike/uncharged_scale": 0.6,
+	## The uncharged strike's damage alone times this, its push as it was
+	## (rules §8м: «Пневмоудар» bought adds +0.15 a step).
+	&"strike/uncharged_damage_scale": 1.0,
 	&"strike/uncharged_cooldown": 1.2,
 	&"strike/buffer": 0.1,
 }
@@ -254,6 +257,8 @@ func _blow() -> void:
 	if not charged or not loop:
 		_cooldown_left = maxf(tune(&"strike/uncharged_cooldown"), 0.0)
 	var damage := tune(&"strike/damage") * Tuning.f(&"fists/damage_scale", Fists.TUNING[&"fists/damage_scale"]) * scale
+	if not charged:
+		damage *= maxf(tune(&"strike/uncharged_damage_scale"), 0.0)
 	var landed := _hit_arc(aim_direction(), damage, tune(&"strike/knockback") * scale)
 	struck.emit(landed.x, landed.y, charged, false)
 

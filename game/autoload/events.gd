@@ -127,3 +127,7 @@ signal meta_reset(returned: int, scrap_before: int)
 ## A task of the teacher done in a run (§8л.12): kept in the meta file at once;
 ## `text` its words («Пробей броню громилы выстрелом барабана»).
 signal teacher_task_done(id: StringName, text: String)
+## Rules §8м.2 (task 18): the hero's armour («Броня») and its full size - as he
+## leaves the shelter, as a room starts, at every hit into it, when its maximum
+## changes; `max_armor` 0: no bar (game-developer2's GameHud).
+signal armor_changed(armor: float, max_armor: float)

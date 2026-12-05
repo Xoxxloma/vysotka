@@ -367,10 +367,13 @@ func file_path() -> String:
 ##     and of task 14 (rules §8ж.6): hp_enter, hp_exit (the hero's health as he
 ##     came in and as he left; in the room in progress, now), hp_max,
 ##     kills_by_role {creep, shooter, brute, support, kamikaze, jumper, boss,
-##     elite_<role>, phantom}, nanorem_healed (what «Нанорем» gave back here)}]
+##     elite_<role>, phantom}, nanorem_healed (what «Нанорем» gave back here);
+##     and of task 18 (rules §8м.2, 5): armor_damage (what the armour took here;
+##     damage_taken and the rest are the health's), feed_healed («Подпитка»)}]
 ##   tier (task 6, rules §8а): time_sec, forks, rewards, ... and of task 14
 ##     (§8ж.6): kills_total, kills_by_role, first_brute_room (0: none yet),
-##     first_brute_sec (-1), nanorem_healed
+##     first_brute_sec (-1), nanorem_healed; of task 18 feed_healed and at the
+##     boss's door (§8м.8) fists_at_boss_meta, fists_at_boss_all beside fists_at_boss
 ##   events: [{type, time_sec, wall_time, level, room, ...}] with type "door"
 ##     (choice, hp, psychosis), "module_dropped" (module, number_on_level),
 ##     "module" (module, action: install / scrap / leave / limit, chamber,
@@ -419,6 +422,8 @@ func tier_snapshot() -> Dictionary:
 	tier["scrap_meta"] = MetaStore.scrap()
 	# Rules §8ж.6 (task 14): what «Нанорем» gave back in the tier.
 	tier["nanorem_healed"] = _round(_nanorem_total())
+	# Rules §8м.5 (task 18): what «Подпитка» gave back in the tier.
+	tier["feed_healed"] = _round(_feed_total())
 	# Rules §8б.24: the active and the passive chambers of the drum, as the tier ends.
 	tier["chambers"] = _chambers_now()
 	var boss: Dictionary = tier["boss"]
@@ -578,8 +583,12 @@ func _on_room_started(info: Dictionary) -> void:
 		if not _tier.is_empty():
 			# The director has counted this fight in the meta file by now.
 			_tier["boss"]["attempt"] = MetaStore.boss_attempts()
-			# Rules §8б.24 (§8б.15): the fists' factors from the upgrades at her door.
+			# Rules §8б.24 (§8б.15): the fists' factors from the upgrades at her door;
+			# §8м.8 (task 18): from what is bought, and all of them (the alarm of
+			# §8б.15 reads the run's alone).
 			_tier["fists_at_boss"] = _fists_factors()
+			_tier["fists_at_boss_meta"] = _rounded_factors(MetaPerks.fists_factors())
+			_tier["fists_at_boss_all"] = _all_fists_factors()
 	_room = {
 		"level": _level,
 		"room": _room_number,
@@ -650,6 +659,10 @@ func _on_room_started(info: Dictionary) -> void:
 		"hp_max": _round(_health.max_hp) if is_instance_valid(_health) else 0.0,
 		"kills_by_role": {},
 		"nanorem_from": _nanorem_total(),
+		# Rules §8м.2, §8м.5 (task 18): the damage the armour took here, what
+		# «Подпитка» had given back in the run by then.
+		"armor_damage": 0.0,
+		"feed_from": _feed_total(),
 	}
 	_entered_by = &""
 	_write()
@@ -745,6 +758,9 @@ func _room_record(finished: bool) -> Dictionary:
 		"hp_max": _room.get("hp_max", 0.0),
 		"kills_by_role": (_room.get("kills_by_role", {}) as Dictionary).duplicate(),
 		"nanorem_healed": _round(_nanorem_total() - float(_room.get("nanorem_from", 0.0))),
+		# Rules §8м.2: beside damage_taken (the health's) the armour's; §8м.5 «Подпитка».
+		"armor_damage": _round(float(_room.get("armor_damage", 0.0))),
+		"feed_healed": _round(_feed_total() - float(_room.get("feed_from", 0.0))),
 	}.merged(_metrics.room_record())
 
 
@@ -941,6 +957,15 @@ func _nanorem_total() -> float:
 	return float(healed) if healed is float else 0.0
 
 
+## What «Подпитка» has given back in the run so far (RunState.feed_healed, §8м.5).
+func _feed_total() -> float:
+	var run: Variant = _director.get(&"run") if is_instance_valid(_director) else null
+	if not (run is Object):
+		return 0.0
+	var healed: Variant = (run as Object).get(&"feed_healed")
+	return float(healed) if healed is float else 0.0
+
+
 func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	# The fall down the shaft is the death, not damage the player dealt.
 	if _room.is_empty() or hit.tag == SHAFT_TAG:
@@ -961,25 +986,30 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 func _on_player_hit(hit: HitInfo) -> void:
 	if _room.is_empty():
 		return
+	# Rules §8м.2 (task 18): what the armour took is its own number; the rest of
+	# the record - damage_taken, by attack, by the boss's persona - is the health's.
+	var armor := clampf(hit.armor_taken, 0.0, hit.amount)
+	var amount := hit.amount - armor
+	_room["armor_damage"] = float(_room.get("armor_damage", 0.0)) + armor
 	if hit.kind == HitInfo.KIND_GLITCH:
 		# The shock of a glitch: the player did it to himself.
-		_room["self_damage"] += hit.amount
+		_room["self_damage"] += amount
 		return
-	_room["damage_taken"] += hit.amount
+	_room["damage_taken"] += amount
 	_room["hits_taken"] += 1
 	_last_attack = attack_of(hit)
 	if not _tier.is_empty() and is_instance_valid(hit.source) and &"persona" in hit.source:
 		# Task 6: the boss's blows by her personality at the moment.
 		var persona := str(hit.source.get(&"persona"))
 		var boss: Dictionary = _tier["boss"]
-		boss["damage_by_persona"][persona] = _round(float(boss["damage_by_persona"].get(persona, 0.0)) + hit.amount)
+		boss["damage_by_persona"][persona] = _round(float(boss["damage_by_persona"].get(persona, 0.0)) + amount)
 		boss["hits_by_persona"][persona] = int(boss["hits_by_persona"].get(persona, 0)) + 1
 		# Rules §7а.11: and by her attack (the hit's tag: boil, knife, mop, keys...).
 		var attack := String(hit.tag) if hit.tag != &"" else "other"
-		boss["damage_by_attack"][attack] = _round(float(boss["damage_by_attack"].get(attack, 0.0)) + hit.amount)
+		boss["damage_by_attack"][attack] = _round(float(boss["damage_by_attack"].get(attack, 0.0)) + amount)
 	var by_damage: Dictionary = _room["damage_taken_by"]
 	var by_hits: Dictionary = _room["hits_taken_by"]
-	by_damage[_last_attack] = float(by_damage.get(_last_attack, 0.0)) + hit.amount
+	by_damage[_last_attack] = float(by_damage.get(_last_attack, 0.0)) + amount
 	by_hits[_last_attack] = int(by_hits.get(_last_attack, 0)) + 1
 
 
@@ -1335,11 +1365,30 @@ func _on_path_edited(_path: StringName, change: String) -> void:
 
 ## The fists' damage and tempo factors from the run's upgrades and their product (§8б.15).
 func _fists_factors() -> Dictionary:
+	return _rounded_factors(_run_fists_factors())
+
+
+func _run_fists_factors() -> Dictionary:
 	var taken: Variant = _director.call(&"taken_upgrades") if is_instance_valid(_director) and _director.has_method(&"taken_upgrades") else {}
-	var factors := Upgrades.fists_factors(taken if taken is Dictionary else {})
-	for key: String in factors:
-		factors[key] = _round(factors[key])
-	return factors
+	return Upgrades.fists_factors(taken if taken is Dictionary else {})
+
+
+## §8м.8 (7d3e70d): all the fists' factors at the boss's door - damage
+## 1 + «Кулаки» + «Карепин» (the bought outside the run's cap), tempo
+## «Палов» × «Сервопривод», their product.
+func _all_fists_factors() -> Dictionary:
+	var run := _run_fists_factors()
+	var meta := MetaPerks.fists_factors()
+	var damage := float(run["damage"]) + float(meta["damage"]) - 1.0
+	var tempo := float(run["tempo"]) * float(meta["tempo"])
+	return _rounded_factors({"damage": damage, "tempo": tempo, "product": damage * tempo})
+
+
+func _rounded_factors(factors: Dictionary) -> Dictionary:
+	var out := factors.duplicate()
+	for key: String in out:
+		out[key] = _round(out[key])
+	return out
 
 
 ## The tier's record, empty: begun by its first room, or by the purchase before
@@ -1357,6 +1406,8 @@ func _new_tier() -> Dictionary:
 		# factors from the upgrades at the boss's door (§8б.15).
 		"choices": [],
 		"fists_at_boss": {},
+		"fists_at_boss_meta": {},
+		"fists_at_boss_all": {},
 		# Rules §8в.17 (task 10): the guards broken in the tier, by guard and cause:
 		# {"armor": {"shot": n, "hazard": n}, "shield": {...}}.
 		"guards": {},

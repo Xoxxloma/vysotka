@@ -14,7 +14,7 @@
 ## Rules §8м (task 18, D-055) add seven rows on the same scale - the engineer's
 ## «Броня», «Сервопривод», «Пневмоудар», «Перестановка», «Серия», «Шлейф», the
 ## doctor's «Подпитка» - and `meta/price_scale` over every price.
-## §8л-data §8л-effects §8л-pool §8м-data
+## §8л-data §8л-effects §8л-pool §8м-data §8м-effects
 class_name MetaPerks
 extends RefCounted
 
@@ -200,6 +200,13 @@ const DRUM := &"drum/cooldown"
 const DASH_SPEED := &"player/dash_speed"
 const Q_STEP := &"drum/q_step_scale"
 const DASH_CHARGES := &"player/dash_charges"
+## Rules §8м (task 18).
+const ARMOR := &"player/max_armor"
+const INTERVAL := &"fists/interval"
+const RECOVERY := &"fists/finisher_recovery"
+const UNCHARGED_PAUSE := &"strike/uncharged_cooldown"
+const UNCHARGED_DAMAGE := &"strike/uncharged_damage_scale"
+const FINISHER_ARC := &"fists/finisher_arc_deg"
 ## «Взвод» leaves the drum this much of its recharge at the least, s.
 const DRUM_LEFT := 0.5
 ## The thresholds of psychosis the scale shows by default (Psychosis.DEFAULTS).
@@ -482,6 +489,25 @@ static func apply() -> void:
 	var charges := MetaStore.steps(&"dash_charge")
 	if charges > 0:
 		add.call(DASH_CHARGES, Tuning.Op.ADD, tuned(&"meta/dash_charge/charges") * charges)
+	# §8м-effects (task 18).
+	var armor := _summed(&"armor", &"meta/armor/points_%d")
+	if armor > 0.0:
+		add.call(ARMOR, Tuning.Op.ADD, armor)
+	var tempo := servo_tempo()
+	if tempo > 1.0:
+		# The knobs of «Рефлекс Палова» (§8б), multiplied with it; the clips of the
+		# blows follow fists/interval (HeroLook.attack_speed, §8г.16).
+		add.call(INTERVAL, Tuning.Op.MUL, 1.0 / tempo)
+		add.call(RECOVERY, Tuning.Op.MUL, 1.0 / tempo)
+	var pneumo := MetaStore.steps(&"pneumo")
+	if pneumo > 0:
+		# The uncharged strong strike only (§8в.1-2): its pause, its damage; the
+		# push as it was. Outside the loop every strike is whole: the pause alone.
+		add.call(UNCHARGED_PAUSE, Tuning.Op.ADD, -tuned(&"meta/pneumo/pause") * pneumo)
+		add.call(UNCHARGED_DAMAGE, Tuning.Op.ADD, tuned(&"meta/pneumo/damage") * pneumo)
+	if MetaStore.steps(&"series") > 0:
+		# The third punch of a series only (f8c3991); the strike out of a dash keeps fists/arc_deg.
+		add.call(FINISHER_ARC, Tuning.Op.SET, tuned(&"meta/series/arc"))
 
 
 ## Takes the purchases off the knobs.
@@ -512,6 +538,32 @@ static func drum_cut() -> float:
 ## «Порог» (§8л): how far the thresholds of psychosis are moved now.
 static func threshold_shift() -> float:
 	return tuned(&"meta/threshold/shift") * steps_acting(&"threshold")
+
+
+## «Сервопривод» (§8м): the fists' tempo now - 1 + `meta/servo/speed` a step
+## (the steps add: 1.18 on three, 7d3e70d).
+static func servo_tempo() -> float:
+	return 1.0 + maxf(tuned(&"meta/servo/speed"), 0.0) * steps_acting(&"servo")
+
+
+## The fists from what is bought (§8м.8, the record at the boss's door): the
+## damage factor 1 + «Кулаки», the tempo «Сервопривод», their product.
+static func fists_factors() -> Dictionary:
+	var damage := 1.0 + _summed(&"fists", &"meta/fists/damage_%d")
+	var tempo := servo_tempo()
+	return {"damage": damage, "tempo": tempo, "product": damage * tempo}
+
+
+## «Подпитка» (§8м.5, §8м-feed): every this many enemies down a run heal; 0 not bought.
+static func feed_every() -> int:
+	if steps_acting(&"feed") <= 0:
+		return 0
+	return maxi(roundi(tuned(&"meta/feed/kills")), 1)
+
+
+## «Подпитка»: the health every feed_every()-th enemy gives (+3 a step).
+static func feed_heal() -> float:
+	return maxf(tuned(&"meta/feed/heal"), 0.0) * steps_acting(&"feed")
 
 
 ## The active augmentations a choice may offer now (§8л.10): the four of the

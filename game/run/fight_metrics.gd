@@ -379,7 +379,8 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 func _on_player_hit(hit: HitInfo) -> void:
 	if hit == null:
 		return
-	_losses.append(Vector2(clock, hit.amount))
+	# hp_lost_3s is the health's: what «Броня» took is not lost (rules §8м.2).
+	_losses.append(Vector2(clock, maxf(hit.amount - hit.armor_taken, 0.0)))
 	while not _losses.is_empty() and _losses[0].x < clock - LOSS_WINDOW_SEC:
 		_losses.pop_front()
 	if _room.is_empty() or hit.kind == HitInfo.KIND_GLITCH:

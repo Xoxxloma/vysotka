@@ -34,6 +34,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"fists/damage_scale": 1.0,
 	&"fists/range": 2.2,
 	&"fists/arc_deg": 110.0,
+	## The third punch's own arc (rules §8м, f8c3991: «Серия» bought sets it 180).
+	&"fists/finisher_arc_deg": 110.0,
 	## Seconds from the start of one punch to the start of the next.
 	&"fists/interval": 0.28,
 	## The next punch of the series must start within this time of the previous one.
@@ -265,7 +267,8 @@ func _resolve_swing() -> void:
 	var finisher := is_finisher()
 	var damage := tune(&"fists/finisher_damage" if finisher else &"fists/damage") * tune(&"fists/damage_scale")
 	var knockback := tune(&"fists/finisher_knockback" if finisher else &"fists/knockback")
-	var landed := _strike(aim_direction(), damage, knockback, FINISHER_TAG if finisher else &"")
+	var arc := tune(&"fists/finisher_arc_deg" if finisher else &"fists/arc_deg")
+	var landed := _strike(aim_direction(), damage, knockback, FINISHER_TAG if finisher else &"", arc)
 	swing_resolved.emit(landed.x, landed.y)
 
 
@@ -279,17 +282,17 @@ func _resolve_dash_strike() -> void:
 		Events.player_dash_struck.emit(0)
 		return
 	var damage := tune(&"player/dash_strike_damage") * tune(&"fists/damage_scale")
-	var landed := _strike(_dash_strike_direction, damage, tune(&"fists/finisher_knockback"), DASH_STRIKE_TAG)
+	var landed := _strike(_dash_strike_direction, damage, tune(&"fists/finisher_knockback"), DASH_STRIKE_TAG, tune(&"fists/arc_deg"))
 	swing_resolved.emit(landed.x, landed.y)
 	Events.player_dash_struck.emit(landed.x)
 
 
-## Damages every enemy Hurtbox in the arc of the fists along `aim`, once each.
-## Returns (hits, kills).
-func _strike(aim: Vector3, damage: float, knockback: float, tag: StringName) -> Vector2i:
+## Damages every enemy Hurtbox in the arc of `arc_deg` along `aim`, once each:
+## `fists/arc_deg`, the third punch's `fists/finisher_arc_deg`. Returns (hits, kills).
+func _strike(aim: Vector3, damage: float, knockback: float, tag: StringName, arc_deg: float) -> Vector2i:
 	var origin := attack_origin()
 	var reach := tune(&"fists/range")
-	var half_arc := deg_to_rad(tune(&"fists/arc_deg")) * 0.5
+	var half_arc := deg_to_rad(clampf(arc_deg, 0.0, 360.0)) * 0.5
 	if reach <= 0.0:
 		return Vector2i.ZERO
 	_show_arc(origin, aim, reach, half_arc)

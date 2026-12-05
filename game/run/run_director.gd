@@ -260,6 +260,8 @@ var _meta_laid: bool = false
 var _head_start: Array[StringName] = []
 var _rerolls_used: int = 0
 var _swap_used: bool = false
+## Rules §8м.5 («Подпитка», §8м-feed): enemies down this run, phantoms not counted.
+var _feed_kills: int = 0
 
 
 func _ready() -> void:
@@ -350,6 +352,7 @@ func begin(run_seed: int, start_level: int = 0) -> void:
 	_head_start.clear()
 	_rerolls_used = 0
 	_swap_used = false
+	_feed_kills = 0
 	if _teacher != null:
 		_teacher.reset()
 	var level := start_level if start_level > 0 else roundi(_tuned(&"run/start_level"))
@@ -601,6 +604,8 @@ func lay_meta() -> void:
 	var health := _player_health()
 	if health != null and not health.is_dead():
 		health.heal(health.max_hp)
+	# Rules §8м.2: «Броня» full as he leaves the shelter.
+	_refill_armor()
 	var first := not _meta_laid
 	_meta_laid = true
 	if not MetaPerks.is_on():
@@ -1026,6 +1031,9 @@ func _tuned(key: StringName) -> float:
 
 
 func _start_room(fight: bool) -> void:
+	# Rules §8м.2: «Броня» full as every room of the run starts - a fight, a
+	# rest, the boss's.
+	_refill_armor()
 	if run.tier != null:
 		_start_tier_room()
 		return
@@ -1912,6 +1920,7 @@ func _player_health() -> Health:
 
 
 func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
+	_feed(enemy)
 	if state != State.FIGHT or run == null:
 		return
 	run.kills += 1
@@ -1924,6 +1933,39 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 			_bonus_upgrades += 1
 		return
 	_roll_loot(enemy, hit)
+
+
+## «Подпитка» (rules §8м.5, f8c3991, §8м-feed): every enemy down in the run counts, by
+## whatever - fists, drum, hazard, a kamikaze's blast; the boss is one, the
+## warden's creeps count; a phantom of psychosis is not a resident and does not.
+## Every MetaPerks.feed_every()-th heals MetaPerks.feed_heal() (no higher than
+## the most), with the flash of healing (Events.player_healed).
+func _feed(enemy: Node3D) -> void:
+	if run == null or state == State.BASEMENT or state == State.IDLE:
+		return
+	if not is_instance_valid(enemy) or Phantom.is_phantom(enemy):
+		return
+	_feed_kills += 1
+	var every := MetaPerks.feed_every()
+	if every <= 0 or _feed_kills % every != 0:
+		return
+	var health := _player_health()
+	if health == null or health.is_dead():
+		return
+	var before := health.hp
+	_heal(MetaPerks.feed_heal())
+	run.feed_healed += health.hp - before
+
+
+## The enemies down this run that «Подпитка» counts (§8м.5).
+func feed_kills() -> int:
+	return _feed_kills
+
+
+## «Броня» full (rules §8м.2): as the hero leaves the shelter and as every room starts.
+func _refill_armor() -> void:
+	if is_instance_valid(_player) and _player.has_method(&"refill_armor"):
+		_player.call(&"refill_armor")
 
 
 ## What an elite whose augmentation is due drops (§8б.7): the container of an
