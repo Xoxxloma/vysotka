@@ -79,6 +79,8 @@ func _open_shop(who: StringName) -> bool:
 	await physics_frames(5)
 	await tap(&"interact")
 	await game_seconds(0.5)
+	# §8н.14: through the dialogue's lines to the choice.
+	await to_the_choice()
 	await tap(&"interact")
 	await frames(3)
 	var screen := _shop()

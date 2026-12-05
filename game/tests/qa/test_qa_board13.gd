@@ -129,7 +129,9 @@ func test_a_board_its_size_its_case_its_pool() -> bool:
 		return true
 	await start_main(13402)
 	await stage()
-	var notices: Array = (load(BOARD) as GDScript).get_script_constant_map().get("NOTICES", [])
+	# Rules 8н.13: the notices may be keys of the table of strings - read as the screen
+	# shows them (ui_text).
+	var notices: Array = ((load(BOARD) as GDScript).get_script_constant_map().get("NOTICES", []) as Array).map(func(value: Variant) -> String: return ui_text(value))
 	for text: String in AUTHORS_NOTICES:
 		check(notices.has(text), "§8е.2 the author's notice on the boards: %s" % text)
 	var seen := 0
@@ -278,7 +280,7 @@ func test_the_intruder_first_once_an_entry() -> bool:
 		var run: Variant = director.get(&"run")
 		var want := ""
 		if run != null:
-			want = String((load(BOARD) as GDScript).get_script_constant_map().get("INTRUDER", "")) % [int(run.get(&"level")), int(run.get(&"room"))]
+			want = ui_text((load(BOARD) as GDScript).get_script_constant_map().get("INTRUDER", "")) % [int(run.get(&"level")), int(run.get(&"room"))]
 		check(want.begins_with(INTRUDER_HEAD), "control: the reaction's words: %s" % want)
 		await game_seconds(1.0)
 		var counts := {}

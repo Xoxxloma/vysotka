@@ -48,7 +48,7 @@ func test_the_room_line_the_fork_hints_and_the_carried_modules() -> bool:
 		check(text.contains(mark), "§8a.16 %s: the line names the room of all (%s): «%s»" % [room_label(), mark, text])
 		var next: StringName = info.get("next_type", &"")
 		if next != &"":
-			var title := String(titles.get(next, next))
+			var title := ui_text(titles.get(next, next)) if titles.has(next) else String(next)
 			check(text.contains("дальше: " + title), "§8a.16 %s: and the next room's type (%s): «%s»" % [room_label(), title, text])
 		elif info.get("type") == &"boss":
 			check(not text.contains("дальше"), "§8a.16 the boss's room has no «дальше»: «%s»" % text)

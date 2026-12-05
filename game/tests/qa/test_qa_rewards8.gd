@@ -223,7 +223,7 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 	check(PauseOverlay.is_menu_open(tree), "control: the pause menu is open")
 	var text := String(pause.call(&"get_taken_text"))
 	for id: StringName in taken:
-		var title := String(global_script(&"Upgrades").get_script_constant_map()["TITLES"][id])
+		var title := ui_text(global_script(&"Upgrades").get_script_constant_map()["TITLES"][id])
 		var named := "«%s»" % title + (" ×%d" % taken[id] if int(taken[id]) > 1 else "")
 		check(text.contains(named), "§8b.22 the pause lists %s: «%s»" % [named, text])
 	await finish()

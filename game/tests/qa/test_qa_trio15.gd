@@ -419,10 +419,12 @@ func _steer(direction: Vector3) -> void:
 			release(action)
 
 
-## E by the ally the hero stands by; its turn given time.
+## E by the ally the hero stands by; its turn given time; through the dialogue's lines to
+## its choice (§8н.14).
 func _talk_to() -> void:
 	await tap(&"interact")
 	await game_seconds(BLEND + 0.4)
+	await to_the_choice()
 
 
 func _use_test_meta(scrap: int) -> void:
@@ -938,9 +940,31 @@ func test_E_stops_the_work_and_turns_them_to_the_hero() -> bool:
 	return true
 
 
+## Rules 8н.14 (task 19, a329569: the dialogue's window, «пауза мира»): while the window is
+## open, moving does nothing - he stands till Esc, the talk on; past ~2.5 m (only by a
+## teleport now) it still ends, the ally back at work. Changes R-83's «moving lifts the
+## stand» (the lead).
+func _the_window_holds_him(place: Node, who: StringName, from: Vector3, path: PackedVector3Array) -> void:
+	var at := player.global_position
+	var until := clock.now + 1.5
+	while clock.now < until:
+		_steer(path[0] - player.global_position if not path.is_empty() else Vector3.RIGHT)
+		await physics_frames(1)
+	_steer(Vector3.ZERO)
+	check(flat_distance(player.global_position, at) <= 0.05, "§8н.14 the window open: moving does nothing - he stands: %.2f m" % flat_distance(player.global_position, at))
+	check(bool(_ask(place, &"is_talking")), "§8н.14 the talk with the %s goes on" % who)
+	# Past ~2.5 m (a teleport): the talk over, the ally back at work.
+	place_player(path[path.size() - 1] if not path.is_empty() else from + Vector3.RIGHT * (END_REACH + 1.0))
+	await game_seconds(BLEND + 0.4)
+	check(flat_distance(player.global_position, from) >= END_REACH + 0.3, "control: put %.1f m off the %s" % [flat_distance(player.global_position, from), who])
+	check(_talking() == null and not bool(_ask(place, &"is_talking")), "§8и.3 past ~2.5 m the talk with the %s ends" % who)
+	check((_ask(place, &"work_clips") as PackedStringArray).has(String(_ask(place, &"current_clip"))), "§8и.3 the %s back at work" % who)
+
+
 ## 3 (R-83): moving lifts the hero's stand - he walks away; the talk goes on within ~2.5 m
-## and ends past it, the ally back at work. At the teacher E ends the talk too - as before
-## 8л (meta/perks 0): §8л.5 (9730ca5) has E open his notebook, test_qa_perks17.
+## and ends past it, the ally back at work (with the dialogue's window, 8н.14: he stands,
+## the end by a teleport - _the_window_holds_him). At the teacher E ends the talk too - as
+## before 8л (meta/perks 0): §8л.5 (9730ca5) has E open his notebook, test_qa_perks17.
 func test_walking_away_ends_the_talk_and_E_at_the_teacher() -> bool:
 	if not _ready_for("rules 8i.3 (R-83): walking away"):
 		return true
@@ -967,6 +991,9 @@ func test_walking_away_ends_the_talk_and_E_at_the_teacher() -> bool:
 		await tap(&"interact")
 		await game_seconds(BLEND + 0.2)
 		check(bool(_ask(place, &"is_talking")), "control: talking to the %s" % who)
+		if code_holds(TALK_19):
+			await _the_window_holds_him(place, who, from, path)
+			continue
 		var talked_at := 0.0
 		var ended_at := -1.0
 		var next := 0

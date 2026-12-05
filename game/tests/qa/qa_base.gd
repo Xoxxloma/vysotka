@@ -515,6 +515,28 @@ func release_all() -> void:
 
 
 ## One press of `action`: seen by the game on the second tick, then let go.
+## Rules 8н.14 (task 19): the dialogue's window - game-developer2's BasementTalk (the group
+## &"basement_talk"). After the E that opened a talk: E through its lines (E on one still
+## typing shows it whole) to the choice line «E — …»; true there, false when no talk or
+## not reached. With no dialogue's window in the code (§8и.3's panel shows the choice at
+## once), at once.
+const TALK_19 := "func at_choice("
+
+
+func to_the_choice(max_presses: int = 16) -> bool:
+	if not code_holds(TALK_19):
+		return true
+	for i in max_presses:
+		var talk := tree.get_first_node_in_group(&"basement_talk")
+		if talk == null:
+			return false
+		if bool(talk.call(&"at_choice")):
+			return true
+		await tap(&"interact")
+		await game_seconds(0.1)
+	return false
+
+
 func tap(action: StringName) -> void:
 	Input.action_press(action)
 	await physics_frames(2)
@@ -725,10 +747,28 @@ static func flat_distance(a: Vector3, b: Vector3) -> float:
 ## script with a static variable is kept till the exit with all it preloads, and
 ## the gate's compile step reports the leak.
 var _game_sources: Dictionary[String, String] = {}
+## Rules 8н.13: the table of strings; 8н.15б: the loop's default keys its «{name}» show.
+const STRINGS := "res://text/strings.csv"
+const DEFAULT_KEYS := {
+	"interact": "E", "punch": "ЛКМ", "grab": "ПКМ", "dash": "пробел", "drum_click": "Q",
+	"drum_fire": "F", "drum_spin": "R", "pause": "Esc", "move": "WASD", "aim": "мышь",
+}
 
 
 func code_mentions(key: String) -> bool:
 	return code_holds("&\"%s\":" % key)
+
+
+## Rules 8н.13 (task 19): a constant of the game's interface as the screen shows it - a key
+## of the table of strings through game-developer2's Strings.of(), the text as it is
+## while the code has no Strings (res://text/strings.gd).
+const STRINGS_SCRIPT := "res://text/strings.gd"
+
+
+static func ui_text(value: Variant) -> String:
+	if value is StringName and ResourceLoader.exists(STRINGS_SCRIPT):
+		return String((load(STRINGS_SCRIPT) as GDScript).call(&"of", value))
+	return String(value) if value != null else ""
 
 
 ## Whether a game script (not a test) holds `text` as it is.
@@ -745,6 +785,15 @@ func code_holds(text: String) -> bool:
 				if file.ends_with(".gd"):
 					var path := dir.path_join(file)
 					_game_sources[path] = FileAccess.get_file_as_string(path)
+		# Rules 8н.13 (task 19): the player's texts move into the table of strings - the
+		# markers of the interface's words read there too; its «{interact} — …» as the
+		# default keys show it (8н.15б's table).
+		if FileAccess.file_exists(STRINGS):
+			var table := FileAccess.get_file_as_string(STRINGS)
+			_game_sources[STRINGS] = table
+			for key: String in DEFAULT_KEYS:
+				table = table.replace("{%s}" % key, DEFAULT_KEYS[key])
+			_game_sources[STRINGS + " (default keys)"] = table
 	for path in _game_sources:
 		if _game_sources[path].contains(text):
 			return true

@@ -159,9 +159,21 @@ func test_leaving_mid_run_counts_as_a_death() -> bool:
 	check_eq(result.get("outcome"), "quit", "§8н.3 (M3) the playtest's record ends «quit»")
 	check(MetaStore.scrap() >= scrap_before, "§8н.3 the run's scrap kept: %d -> %d" % [scrap_before, MetaStore.scrap()])
 	check_eq(_returns(), returns_before + 1, "§8н.9 (M3) leaving mid-run is a return (story/returns)")
-	var shown := " | ".join(visible_texts(main))
-	check(not shown.contains("комнат") and not shown.contains("лом +"), "§8н.3 (R-87) no summary after leaving: %s" % shown.left(200))
-	check(not shown.to_lower().contains("смерть") and not shown.to_lower().contains("погиб"), "§8н.8 no word of death")
+	# The summary's plate (game-developer's StoryDirector.plate, a SummaryPlate) not up, nor
+	# the death's noise; no «лом +» shown. The pause's own question («…как смерть») stays
+	# on the screen here (the test keeps the scene): the words of death read outside it.
+	var story: Object = director.call(&"story") if director.has_method(&"story") else null
+	var plate: Object = story.get(&"plate") if story != null else null
+	var noise: Object = story.get(&"noise") if story != null else null
+	check(plate == null or not bool(plate.call(&"is_open")), "§8н.3 (R-87) no summary after leaving")
+	check(noise == null or not bool(noise.call(&"is_playing")), "§8н.3 no death's noise after leaving")
+	var shown := PackedStringArray()
+	for child in main.get_children():
+		if child != pause:
+			shown.append_array(visible_texts(child))
+	var said := " | ".join(shown)
+	check(not said.contains("лом +"), "§8н.3 (R-87) no summary's «лом +» on the screen: %s" % said.left(200))
+	check(not said.to_lower().contains("смерть") and not said.to_lower().contains("погиб"), "§8н.8 no word of death but the pause's question: %s" % said.left(200))
 	await finish()
 	MetaStore.path = ""
 	return true

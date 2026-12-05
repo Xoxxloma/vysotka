@@ -783,6 +783,8 @@ func _open_shop(who: StringName) -> bool:
 	await physics_frames(5)
 	await tap(&"interact")
 	await game_seconds(0.5)
+	# §8н.14: through the dialogue's lines to the choice.
+	await to_the_choice()
 	await tap(&"interact")
 	await frames(3)
 	var screen := _screen()
@@ -833,6 +835,7 @@ func test_the_three_sell_on_their_screens() -> bool:
 		await physics_frames(5)
 		await tap(&"interact")
 		await game_seconds(0.5)
+		await to_the_choice()
 		var line := "%s · лом %d" % ["E — тетрадь" if who == &"teacher" else "E — улучшения", MetaStore.scrap()]
 		check_eq(_offer(), line, "§8л.5 talking to the %s: «%s»" % [who, line])
 		check(not _offer().contains("купить"), "§8л.4 no one-run buy: %s" % _offer())
@@ -948,6 +951,7 @@ func test_no_one_run_buys() -> bool:
 		await physics_frames(5)
 		await tap(&"interact")
 		await game_seconds(0.5)
+		await to_the_choice()
 		check(not _offer().contains("купить"), "§8л.4 no module for 60: %s" % _offer())
 	await finish()
 	await start_main(17091, SHELTER.merged({&"meta/perks": 0.0, &"meta/module_price": 60.0}, true))
@@ -958,6 +962,7 @@ func test_no_one_run_buys() -> bool:
 		await physics_frames(5)
 		await tap(&"interact")
 		await game_seconds(0.5)
+		await to_the_choice()
 		check(_offer().begins_with("E — купить"), "§8л.4 meta/perks 0: the one-run buy as before: %s" % _offer())
 		check(_screen() == null or not bool(_screen().call(&"is_open")), "§8л.4 and no screen of purchases")
 	await finish()
