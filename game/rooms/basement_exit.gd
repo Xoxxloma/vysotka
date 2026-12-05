@@ -48,9 +48,9 @@ func _ready() -> void:
 ## The point on the floor (world) the reach of the way out is measured from:
 ## before the door, where a hero walks up to it.
 func exit_from() -> Vector3:
-	if is_instance_valid(door):
+	if is_instance_valid(door) and door.is_inside_tree():
 		return door.get_entry_point()
-	return global_position
+	return global_position if is_inside_tree() else Vector3.ZERO
 
 
 ## «E — выйти» by the door (`text`: the key of the device) or nothing.

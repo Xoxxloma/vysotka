@@ -71,7 +71,11 @@ func setup(allies: Array[BasementAlly], way_out: BasementExit = null) -> void:
 
 ## The way out (§8к.5); null without one.
 func exit() -> BasementExit:
-	return _exit if _exit != null and is_instance_valid(_exit) else null
+	# Out of the tree (the basement going, the scene changing): no way out to
+	# measure - its door's place would be read off the tree.
+	if _exit == null or not is_instance_valid(_exit) or not _exit.is_inside_tree():
+		return null
+	return _exit
 
 
 ## True while «E — выйти» is shown by the door.
