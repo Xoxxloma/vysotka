@@ -237,7 +237,8 @@ func test_the_strings_table_gives_every_key_its_russian() -> bool:
 		if row.size() < 2 or row[0].is_empty():
 			continue
 		count += 1
-		check_eq(tr(row[0]), row[1], "§8н.13 %s" % row[0])
+		# The importer unescapes the cells (a "\n" is a new line).
+		check_eq(tr(row[0]), row[1].c_unescape(), "§8н.13 %s" % row[0])
 	check(count > 50, "the slice's keys: %d" % count)
 	# An English Windows: the empty English column falls back to Russian.
 	TranslationServer.set_locale("en")

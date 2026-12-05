@@ -7,8 +7,8 @@ class_name BasementExit
 extends Node3D
 
 const GROUP := &"basement_exit"
-const HINT := "E — выйти"
-const HINT_GAMEPAD := "Y — выйти"
+## Rules §8н.13, §8н.15б: its hint, the key of the device in it (Strings.hint).
+const HINT := &"HINT_EXIT"
 ## The hint by the door: this far into the room and this high (within 2 m of the
 ## door), in the neutral white of the doors' signs.
 const HINT_OUT := 0.9
@@ -32,7 +32,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	_hint = Label3D.new()
 	_hint.name = "Hint"
-	_hint.text = HINT
+	_hint.text = Strings.hint(HINT, false)
 	_hint.font_size = HINT_FONT
 	_hint.outline_size = 18
 	_hint.pixel_size = 0.008
@@ -54,10 +54,10 @@ func exit_from() -> Vector3:
 
 
 ## «E — выйти» by the door (`text`: the key of the device) or nothing.
-func show_hint(on: bool, text: String = HINT) -> void:
+func show_hint(on: bool, text: String = "") -> void:
 	_hint.visible = on
 	if on:
-		_hint.text = text
+		_hint.text = text if not text.is_empty() else Strings.hint(HINT, false)
 
 
 func is_hint_visible() -> bool:

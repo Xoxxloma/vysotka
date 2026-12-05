@@ -218,7 +218,7 @@ func test_at_a_fork_the_hints_say_what_each_path_does_and_the_one_taken_does_it(
 		check(edits.has(path), "the fork built what %s does" % path)
 		if edits.has(path):
 			check_eq(labels[path], TierPlan.hint_8b(edits[path]), "§8б.19 the hint over %s says what it does" % path)
-		check(not TierPlan.HINTS.values().has(labels[path]), "no hint of §8а: %s" % labels[path])
+		check(not [TierPlan.hint_of(TierPlan.STAIRS), TierPlan.hint_of(TierPlan.VENT), TierPlan.hint_of(TierPlan.FLATS)].has(labels[path]), "no hint of §8а: %s" % labels[path])
 	var taken: StringName = labels.keys()[0]
 	var expected := plan.rooms.duplicate(true)
 	var mirror := TierPlan.new()

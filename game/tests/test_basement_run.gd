@@ -159,7 +159,7 @@ func test_out_by_e_at_its_door_the_first_room() -> bool:
 	_player.global_position = door.get_entry_point()
 	await physics_frames(30)
 	check(not door.is_open() and _director.in_basement(), "§8к.5 no walk into it takes the hero")
-	check(way_out.is_hint_visible() and way_out.hint_text() == BasementExit.HINT, "near it «E — выйти»")
+	check(way_out.is_hint_visible() and way_out.hint_text() == "E — выйти", "near it «E — выйти» (§8н.13 from the table, as it was)")
 	check(way_out.hint_label().global_position.distance_to(door.global_position) < 2.0, "by the door")
 	for ally in _director.get_allies():
 		check(not ally.is_hint_visible(), "%s: no hint of its own" % ally.who)
@@ -201,7 +201,7 @@ func test_near_one_the_hint_and_e_talks() -> bool:
 	check(not teacher.is_hint_visible() and not teacher.is_reachable(), "from afar no hint")
 	check(_overlays(teacher) == 0, "§8к.6 no outline from afar")
 	await _go_to(teacher, BasementTalk.REACH - 0.2)
-	check(teacher.is_hint_visible() and teacher.hint_text() == BasementTalk.TALK_HINT, "near it «E — поговорить»")
+	check(teacher.is_hint_visible() and teacher.hint_text() == "E — поговорить", "near it «E — поговорить» (§8н.13 from the table, as it was)")
 	check(teacher.is_reachable() and _overlays(teacher) == 0, "§8к.6 in reach, and still no outline")
 	for other in _director.get_allies():
 		if other != teacher:
@@ -258,7 +258,7 @@ func test_the_purchases_in_a_talk() -> bool:
 	check(doctor != null and engineer != null, "control: both who sell")
 	if doctor == null or engineer == null:
 		return true
-	check_eq(doctor.offer_text(), RunDirector.OFFER_BUY % ["E", RunDirector.OFFER_HP % [25, 40]], "§8в.16в its line: «E — купить здоровье +25 · 40 лома»")
+	check_eq(doctor.offer_text(), Strings.of(RunDirector.OFFER_BUY) % ["E", Strings.of(RunDirector.OFFER_HP) % [25, 40]], "§8в.16в its line: «E — купить здоровье +25 · 40 лома»")
 	check_eq(doctor.offer_text(), "E — купить здоровье +25 · 40 лома", "as the rules say it")
 	check_eq(engineer.offer_text(), "E — купить модуль · 60 лома", "the module for 60")
 	await _go_to(doctor)

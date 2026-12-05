@@ -56,43 +56,42 @@ const TASK_ACTIVE := &"active"
 const TASK_DONE := &"done"
 const TASK_QUEUED := &"queued"
 
-const TEXT_BUY := "купить"
-const TEXT_SHORT := "мало лома"
-const TEXT_DONE := "всё куплено"
+const TEXT_BUY := &"SHOP_TEXT_BUY"
+const TEXT_SHORT := &"SHOP_TEXT_SHORT"
+const TEXT_DONE := &"SHOP_TEXT_DONE"
 ## §8л.3: «ярус 2» is the first win over the boss of tier 1.
-const TEXT_LOCKED_BOSS := "откроется после победы над Трёхликой"
-const TEXT_LOCKED_TIER := "откроется на ярусе %d"
-const TEXT_NOTEBOOK_SOON := "следующие страницы — скоро"
-const SCRAP_TEXT := "Лом: %d"
-const PRICE_TEXT := "%d лома"
-const SUBTITLES: Dictionary[StringName, String] = {
-	DOCTOR: "здоровье и психоз",
-	ENGINEER: "сила, скорость, барабан",
-	TEACHER: "тетрадь: задания, награды, маршрут",
+const TEXT_LOCKED_BOSS := &"SHOP_TEXT_LOCKED_BOSS"
+const TEXT_LOCKED_TIER := &"SHOP_TEXT_LOCKED_TIER"
+const TEXT_NOTEBOOK_SOON := &"SHOP_TEXT_NOTEBOOK_SOON"
+const SCRAP_TEXT := &"SHOP_SCRAP_TEXT"
+const PRICE_TEXT := &"SHOP_PRICE_TEXT"
+const SUBTITLES: Dictionary[StringName, StringName] = {
+	DOCTOR: &"SHOP_SUB_DOCTOR",
+	ENGINEER: &"SHOP_SUB_ENGINEER",
+	TEACHER: &"SHOP_SUB_TEACHER",
 }
-const RESET_TEXT := "Сбросить всё — вернуть %d лома"
-const RESET_QUESTION := "Сбросить покупки у всех троих и вернуть %d лома?"
+const RESET_TEXT := &"SHOP_RESET_TEXT"
+const RESET_QUESTION := &"SHOP_RESET_QUESTION"
 ## §8л.6 (9730ca5): all but the notebook.
-const RESET_NOTE := "«Тетрадь», выполненные задания и их перки останутся."
-const RESET_YES := "Сбросить"
-const RESET_NO := "Отмена"
-const TASKS_TITLE := "Задания"
-const PAGES_TITLE := "Страницы"
-const NO_TASKS := "Заданий пока нет: они на страницах тетради."
-const NO_PAGES := "Страница открывается за выполненное задание."
-const TASK_PERK := "перк «%s»"
-const TASK_LORE := "страница лора"
-const TASK_DONE_TEXT := "выполнено · %s"
-const TASK_QUEUED_TEXT := "в очереди"
-const KEYS := "W/S или стрелки — выбор   ·   Enter — купить   ·   Esc — назад"
-const KEYS_PAD := "стик — выбор   ·   A — купить   ·   B — назад"
-const KEYS_TEACHER := "W/S или стрелки — выбор   ·   Enter — купить или открыть   ·   Esc — назад"
-const KEYS_TEACHER_PAD := "стик — выбор   ·   A — купить или открыть   ·   B — назад"
-const KEYS_RESET := "Enter — сбросить   ·   Esc — отмена"
-const KEYS_RESET_PAD := "A — сбросить   ·   B — отмена"
-const KEYS_PAGE := "Esc — к списку"
-const KEYS_PAGE_PAD := "B — к списку"
-
+const RESET_NOTE := &"SHOP_RESET_NOTE"
+const RESET_YES := &"SHOP_RESET_YES"
+const RESET_NO := &"SHOP_RESET_NO"
+const TASKS_TITLE := &"SHOP_TASKS_TITLE"
+const PAGES_TITLE := &"SHOP_PAGES_TITLE"
+const NO_TASKS := &"SHOP_NO_TASKS"
+const NO_PAGES := &"SHOP_NO_PAGES"
+const TASK_PERK := &"SHOP_TASK_PERK"
+const TASK_LORE := &"SHOP_TASK_LORE"
+const TASK_DONE_TEXT := &"SHOP_TASK_DONE_TEXT"
+const TASK_QUEUED_TEXT := &"SHOP_TASK_QUEUED_TEXT"
+const KEYS := &"SHOP_KEYS"
+const KEYS_PAD := &"SHOP_KEYS_PAD"
+const KEYS_TEACHER := &"SHOP_KEYS_TEACHER"
+const KEYS_TEACHER_PAD := &"SHOP_KEYS_TEACHER_PAD"
+const KEYS_RESET := &"SHOP_KEYS_RESET"
+const KEYS_RESET_PAD := &"SHOP_KEYS_RESET_PAD"
+const KEYS_PAGE := &"SHOP_KEYS_PAGE"
+const KEYS_PAGE_PAD := &"SHOP_KEYS_PAGE_PAD"
 ## Our own (§8и.6): the name, the focus, the steps bought.
 const COLOR_OURS := Palette.ALLY
 ## The world's technology (art bible §2.7), dim: the scrap.
@@ -426,16 +425,16 @@ static func state_text(info: Dictionary) -> String:
 		return str(info["note"])
 	match info.get("state", &""):
 		STATE_BUY:
-			return TEXT_BUY
+			return Strings.of(TEXT_BUY)
 		STATE_SHORT:
-			return TEXT_SHORT
+			return Strings.of(TEXT_SHORT)
 		STATE_DONE:
-			return TEXT_DONE
+			return Strings.of(TEXT_DONE)
 		STATE_SOON:
-			return TEXT_NOTEBOOK_SOON
+			return Strings.of(TEXT_NOTEBOOK_SOON)
 		STATE_LOCKED:
 			var tier := int(info.get("tier", 2))
-			return TEXT_LOCKED_BOSS if tier <= 2 else TEXT_LOCKED_TIER % tier
+			return Strings.of(TEXT_LOCKED_BOSS) if tier <= 2 else Strings.of(TEXT_LOCKED_TIER) % tier
 	return ""
 
 
@@ -460,8 +459,8 @@ func _fill(page: Dictionary) -> void:
 	_who = page.get("who", &"")
 	var teacher := _who == TEACHER
 	_name.text = str(page.get("title", ""))
-	_subtitle.text = SUBTITLES.get(_who, "")
-	_scrap.text = SCRAP_TEXT % int(page.get("scrap", 0))
+	_subtitle.text = tr(SUBTITLES[_who]) if SUBTITLES.has(_who) else ""
+	_scrap.text = Strings.of(SCRAP_TEXT) % int(page.get("scrap", 0))
 	_rows.clear()
 	_focusables.clear()
 	_clear(_list)
@@ -474,10 +473,10 @@ func _fill(page: Dictionary) -> void:
 	var refund := int(page.get("reset", -1))
 	_reset.visible = refund >= 0
 	if _reset.visible:
-		_reset.text = RESET_TEXT % refund
+		_reset.text = Strings.of(RESET_TEXT) % refund
 		_reset.disabled = refund <= 0
 		_reset.focus_mode = Control.FOCUS_NONE if _reset.disabled else Control.FOCUS_ALL
-		_question_text.text = RESET_QUESTION % refund
+		_question_text.text = Strings.of(RESET_QUESTION) % refund
 		if not _reset.disabled:
 			_focusables.append(_reset)
 	_notebook.visible = teacher
@@ -490,7 +489,7 @@ func _fill(page: Dictionary) -> void:
 
 func _fill_tasks(tasks: Array) -> void:
 	if tasks.is_empty():
-		_tasks.add_child(_wrapped(NO_TASKS, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM, TASKS_WIDTH))
+		_tasks.add_child(_wrapped(Strings.of(NO_TASKS), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM, TASKS_WIDTH))
 		return
 	for task: Dictionary in tasks:
 		_tasks.add_child(_task(task))
@@ -499,7 +498,7 @@ func _fill_tasks(tasks: Array) -> void:
 func _fill_pages(pages: Array) -> void:
 	var side := WIDTH - PADDING * 2.0 - TASKS_WIDTH - 40.0
 	if pages.is_empty():
-		_pages.add_child(_wrapped(NO_PAGES, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM, side))
+		_pages.add_child(_wrapped(Strings.of(NO_PAGES), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM, side))
 		return
 	for page: Dictionary in pages:
 		var id: StringName = page.get("id", &"")
@@ -552,7 +551,7 @@ func _row(id: StringName, info: Dictionary) -> MarginContainer:
 	line.add_child(pips)
 	var price_text := ""
 	if state != STATE_DONE and state != STATE_SOON and int(info.get("price", 0)) > 0:
-		price_text = PRICE_TEXT % int(info["price"])
+		price_text = Strings.of(PRICE_TEXT) % int(info["price"])
 	var price := _cell(price_text, UiStyle.FONT_BODY, COLOR_LOCKED if locked or state == STATE_SHORT else UiStyle.COLOR_TEXT, COLUMNS[3])
 	price.name = "Price"
 	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -595,13 +594,13 @@ func _task(task: Dictionary) -> Control:
 	words.name = "Text"
 	line.add_child(words)
 	var perk := str(task.get("perk", ""))
-	var gives := TASK_PERK % perk if not perk.is_empty() else TASK_LORE
+	var gives := Strings.of(TASK_PERK) % perk if not perk.is_empty() else Strings.of(TASK_LORE)
 	var note := gives
 	match state:
 		TASK_DONE:
-			note = TASK_DONE_TEXT % gives
+			note = Strings.of(TASK_DONE_TEXT) % gives
 		TASK_QUEUED:
-			note = TASK_QUEUED_TEXT
+			note = Strings.of(TASK_QUEUED_TEXT)
 	var under := _cell(note, UiStyle.FONT_SMALL, COLOR_DONE if state == TASK_DONE else UiStyle.COLOR_TEXT_DIM, TASK_NOTE_WIDTH)
 	under.name = "Note"
 	under.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -665,13 +664,13 @@ func _step_focus(step: int) -> void:
 
 func _refresh_keys() -> void:
 	if _reading.visible:
-		_keys.text = KEYS_PAGE_PAD if _gamepad else KEYS_PAGE
+		_keys.text = Strings.of(KEYS_PAGE_PAD) if _gamepad else Strings.of(KEYS_PAGE)
 	elif _question.visible:
-		_keys.text = KEYS_RESET_PAD if _gamepad else KEYS_RESET
+		_keys.text = Strings.of(KEYS_RESET_PAD) if _gamepad else Strings.of(KEYS_RESET)
 	elif _who == TEACHER:
-		_keys.text = KEYS_TEACHER_PAD if _gamepad else KEYS_TEACHER
+		_keys.text = Strings.of(KEYS_TEACHER_PAD) if _gamepad else Strings.of(KEYS_TEACHER)
 	else:
-		_keys.text = KEYS_PAD if _gamepad else KEYS
+		_keys.text = Strings.of(KEYS_PAD) if _gamepad else Strings.of(KEYS)
 
 
 func _build_ui() -> void:
@@ -749,7 +748,7 @@ func _build_ui() -> void:
 	tasks_column.custom_minimum_size.x = TASKS_WIDTH
 	tasks_column.add_theme_constant_override(&"separation", 8)
 	_notebook.add_child(tasks_column)
-	tasks_column.add_child(_heading("TasksTitle", TASKS_TITLE))
+	tasks_column.add_child(_heading("TasksTitle", Strings.of(TASKS_TITLE)))
 	_tasks = VBoxContainer.new()
 	_tasks.name = "Tasks"
 	_tasks.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -761,7 +760,7 @@ func _build_ui() -> void:
 	pages_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pages_column.add_theme_constant_override(&"separation", 8)
 	_notebook.add_child(pages_column)
-	pages_column.add_child(_heading("PagesTitle", PAGES_TITLE))
+	pages_column.add_child(_heading("PagesTitle", Strings.of(PAGES_TITLE)))
 	_pages = VBoxContainer.new()
 	_pages.name = "Pages"
 	_pages.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -782,7 +781,7 @@ func _build_ui() -> void:
 	_question_text.name = "Ask"
 	_question_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_question.add_child(_question_text)
-	var note := UiStyle.label(RESET_NOTE, UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM)
+	var note := UiStyle.label(Strings.of(RESET_NOTE), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM)
 	note.name = "Note"
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_question.add_child(note)
@@ -792,12 +791,12 @@ func _build_ui() -> void:
 	answers.alignment = BoxContainer.ALIGNMENT_CENTER
 	answers.add_theme_constant_override(&"separation", 32)
 	_question.add_child(answers)
-	_question_yes = _flat_button("Yes", RESET_YES, UiStyle.FONT_HEADING)
+	_question_yes = _flat_button("Yes", Strings.of(RESET_YES), UiStyle.FONT_HEADING)
 	_question_yes.custom_minimum_size = Vector2(220.0, 56.0)
 	_question_yes.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_question_yes.pressed.connect(confirm_reset)
 	answers.add_child(_question_yes)
-	var no := _flat_button("No", RESET_NO, UiStyle.FONT_HEADING)
+	var no := _flat_button("No", Strings.of(RESET_NO), UiStyle.FONT_HEADING)
 	no.custom_minimum_size = Vector2(220.0, 56.0)
 	no.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	no.pressed.connect(cancel_reset)

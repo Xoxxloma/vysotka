@@ -21,12 +21,12 @@ signal chosen(index: int, id: StringName)
 ## The extra answer was chosen.
 signal extra_chosen
 
-const NOTE_ACTIVE := "активная"
-const NOTE_PASSIVE := "пассивная — занимает камору, осечка"
+const NOTE_ACTIVE := &"CARD_ACTIVE"
+const NOTE_PASSIVE := &"CARD_PASSIVE"
 ## Rules §8л.12 (task 17): an upgrade a task of the teacher's opened ("teacher": true).
-const NOTE_TEACHER := "перк учителя"
+const NOTE_TEACHER := &"CARD_TEACHER"
 const TITLE_FORMAT := "«%s»"
-const KEYS_TEXT := "1–%d — выбор"
+const KEYS_TEXT := &"CARD_KEYS"
 const KEYS_EXTRA_TEXT := "  ·  X — %s"
 ## Tall enough for the longest card: five lines of effect («Рекуператор»), or two
 ## of effect and two of the kind under them («Встречный»), and a margin below.
@@ -102,7 +102,7 @@ func open(title: String, cards: Array[Dictionary], extra_text: String = "") -> v
 		_row.add_child(_card(index, _cards[index]))
 	_extra.text = extra_text
 	_extra.visible = not extra_text.is_empty()
-	_keys.text = KEYS_TEXT % _cards.size() + (KEYS_EXTRA_TEXT % extra_text if _extra.visible else "")
+	_keys.text = Strings.of(KEYS_TEXT) % _cards.size() + (KEYS_EXTRA_TEXT % extra_text if _extra.visible else "")
 	visible = true
 	if not _cards.is_empty():
 		card_button(0).grab_focus()
@@ -160,12 +160,12 @@ static func note_of(card: Dictionary) -> String:
 	if card.has("note"):
 		return str(card["note"])
 	if card.get("teacher", false):
-		return NOTE_TEACHER
+		return Strings.of(NOTE_TEACHER)
 	match card.get("kind", CardFrame.UPGRADE):
 		CardFrame.ACTIVE:
-			return NOTE_ACTIVE
+			return Strings.of(NOTE_ACTIVE)
 		CardFrame.PASSIVE:
-			return NOTE_PASSIVE
+			return Strings.of(NOTE_PASSIVE)
 	return ""
 
 

@@ -13,14 +13,14 @@
 class_name ModuleChoiceScreen
 extends InstallScreen
 
-const CHOICE_TITLE := "НОВЫЙ МОДУЛЬ"
+const CHOICE_TITLE := &"MODULE_CHOICE_TITLE"
 ## Rules §8а.11 (the author's review): any chamber but the cursed one, in place
 ## of what is there, or scrap.
-const CHOICE_LIMIT_TEXT := "В любую камору, кроме проклятой, — с заменой. Или в лом: +%d"
+const CHOICE_LIMIT_TEXT := &"MODULE_CHOICE_LIMIT"
 ## Rules §8а.12: the three personalities of the boss, word for word (after task 7, 145c5dd).
-const BOSS_TEXT := "Кухарка: черпак, кипяток, ножи — уворачивайся · Уборщица: швабра, мокрый пол, обвал — держи позицию · Вахтёрша: крипы и щит — швырни в неё крипа"
-const SCRAP_ALL_TEXT := "В ЛОМ"
-const CHOICE_KEYS_TEXT := "1–%d — камора  ·  X — в лом"
+const BOSS_TEXT := &"MODULE_CHOICE_BOSS"
+const SCRAP_ALL_TEXT := &"MODULE_CHOICE_SCRAP"
+const CHOICE_KEYS_TEXT := &"MODULE_CHOICE_KEYS"
 const MODULE_SIZE := Vector2(200.0, 56.0)
 
 var _carried: Array[StringName] = []
@@ -100,8 +100,8 @@ func select(index: int) -> void:
 	open(_carried[_selected])
 	# Rules §8а.12: her lines once the player has met her.
 	_boss.visible = MetaStore.boss_met()
-	_keys.text = CHOICE_KEYS_TEXT % chamber_count()
-	_limit.text = CHOICE_LIMIT_TEXT % roundi(TierRewards.tuned(&"reward/module_scrap"))
+	_keys.text = Strings.of(CHOICE_KEYS_TEXT) % chamber_count()
+	_limit.text = Strings.of(CHOICE_LIMIT_TEXT) % roundi(TierRewards.tuned(&"reward/module_scrap"))
 	_elites.visible = false
 	for child_index in _modules.get_child_count():
 		var button := _modules.get_child(child_index) as Button
@@ -177,21 +177,21 @@ func _close_choice() -> void:
 func _dress() -> void:
 	var column := _panel.get_child(0).get_child(0) as VBoxContainer
 	var title := column.get_child(0) as Label
-	title.text = CHOICE_TITLE
+	title.text = Strings.of(CHOICE_TITLE)
 	_modules = HBoxContainer.new()
 	_modules.name = "Modules"
 	_modules.alignment = BoxContainer.ALIGNMENT_CENTER
 	_modules.add_theme_constant_override(&"separation", 12)
 	column.add_child(_modules)
 	column.move_child(_modules, 1)
-	_boss = UiStyle.label(TierPlan.boss_text(BOSS_TEXT), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT)
+	_boss = UiStyle.label(TierPlan.boss_text(Strings.of(BOSS_TEXT)), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT)
 	_boss.name = "Boss"
 	_boss.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_boss)
 	column.move_child(_boss, column.get_child_count() - 3)
-	_scrap.text = SCRAP_ALL_TEXT
+	_scrap.text = Strings.of(SCRAP_ALL_TEXT)
 	_scrap.custom_minimum_size.x = 340.0
 	_leave.visible = false
 	_keys = column.get_child(column.get_child_count() - 1) as Label
-	_keys.text = CHOICE_KEYS_TEXT % Drum.MODULE_CHAMBERS
+	_keys.text = Strings.of(CHOICE_KEYS_TEXT) % Drum.MODULE_CHAMBERS

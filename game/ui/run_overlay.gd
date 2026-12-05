@@ -69,20 +69,18 @@ const DEATH_DELAY := 1.2
 ## The controls hint stays on the screen through this many rooms of a run.
 const HINT_ROOMS := 2
 ## Rules §8б.7, §8б.9: the heading of the augmentations' cards and their «В ЛОМ».
-const AUGMENT_TITLE := "Аугментация"
-const AUGMENT_SCRAP_TEXT := "В ЛОМ +%d"
+const AUGMENT_TITLE := &"OVERLAY_AUGMENT_TITLE"
+const AUGMENT_SCRAP_TEXT := &"OVERLAY_AUGMENT_SCRAP"
 ## Rules §8б.13: the heading of the upgrades' cards.
-const UPGRADE_TITLE := "УЛУЧШЕНИЕ"
+const UPGRADE_TITLE := &"OVERLAY_UPGRADE_TITLE"
 ## Rules §8л («Переброс»): the reroll under the upgrades' cards, the run's left in it.
-const REROLL_TEXT := "Перебросить (%d)"
+const REROLL_TEXT := &"OVERLAY_REROLL"
 ## Rules §8л.13 («Перемена»), §8м.3 («Перестановка»): the hint in a rest room,
 ## over the bottom's bars - the one open, or both (E asks which).
-const SWAP_HINT := "E — обменять улучшение"
-const SWAP_HINT_PAD := "Y — обменять улучшение"
-const REORDER_HINT := "E — переставить каморы"
-const REORDER_HINT_PAD := "Y — переставить каморы"
-const REST_BOTH_HINT := "E — обменять улучшение или переставить каморы"
-const REST_BOTH_HINT_PAD := "Y — обменять улучшение или переставить каморы"
+## Rules §8н.13, §8н.15б: keys of the strings table, the key of the device in them.
+const SWAP_HINT := &"HINT_REST_SWAP"
+const REORDER_HINT := &"HINT_REST_REORDER"
+const REST_BOTH_HINT := &"HINT_REST_BOTH"
 const REST_HINT_BOTTOM := 130.0
 
 ## The caption of a session switch for the run that the switch starts: the
@@ -197,7 +195,7 @@ func _ready() -> void:
 	Events.teacher_task_done.connect(_on_teacher_task_done)
 	# Rules §8л.13, §8м.3: «Перемена» and «Перестановка» - the hint at the
 	# bottom, their screens over the room.
-	_rest_hint = UiStyle.chip(SWAP_HINT, Palette.ALLY, UiStyle.FONT_BODY)
+	_rest_hint = UiStyle.chip(Strings.hint(SWAP_HINT, false), Palette.ALLY, UiStyle.FONT_BODY)
 	_rest_hint.name = "RestHint"
 	_rest_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_rest_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -471,7 +469,7 @@ func _on_room_started(info: Dictionary) -> void:
 	if info.has("type"):
 		# Task 6 (rules §8а.16): the type of this room and of the next.
 		var next: StringName = info.get("next_type", &"")
-		hud.set_tier_types(TierPlan.TITLES.get(info["type"], ""), TierPlan.TITLES.get(next, ""))
+		hud.set_tier_types(TierPlan.title_of(info["type"]), TierPlan.title_of(next))
 	_refresh_carried()
 	_rooms_entered += 1
 	hud.set_controls_hint_visible(_rooms_entered <= HINT_ROOMS)
@@ -499,7 +497,7 @@ func _on_upgrade_offered(ids: Array[StringName]) -> void:
 	for id in ids:
 		shown.append(Upgrades.card(id))
 	var rerolls := _director.rerolls_left() if _director != null else 0
-	cards.open(UPGRADE_TITLE, shown, REROLL_TEXT % rerolls if rerolls > 0 else "")
+	cards.open(Strings.of(UPGRADE_TITLE), shown, Strings.of(REROLL_TEXT) % rerolls if rerolls > 0 else "")
 
 
 ## A card chosen: the upgrade, when the director's choice is about it; an
@@ -522,7 +520,7 @@ func _on_augment_offered(ids: Array[StringName]) -> void:
 			"id": id, "kind": CardFrame.PASSIVE if def != null and def.passive else CardFrame.ACTIVE,
 			"title": def.title if def != null else String(id), "line": ModuleDb.augment_line(id),
 		})
-	cards.open(AUGMENT_TITLE, shown, AUGMENT_SCRAP_TEXT % roundi(TierRewards.tuned(&"reward/module_scrap")))
+	cards.open(Strings.of(AUGMENT_TITLE), shown, Strings.of(AUGMENT_SCRAP_TEXT) % roundi(TierRewards.tuned(&"reward/module_scrap")))
 
 
 ## «В ЛОМ» under the augmentations' cards; «Перебросить (N)» under the upgrades'.
@@ -618,7 +616,7 @@ func open_ally_screen(who: StringName) -> void:
 ## teacher's tasks and the pages of lore open (§8л.12).
 static func ally_page(who: StringName) -> Dictionary:
 	var page := {
-		"who": who, "title": BasementAlly.TITLES.get(who, ""), "scrap": MetaPerks.scrap(),
+		"who": who, "title": BasementAlly.title_of(who), "scrap": MetaPerks.scrap(),
 		"rows": MetaPerks.rows(who),
 	}
 	if who == BasementAlly.ENGINEER:
@@ -659,11 +657,11 @@ func _refresh_rest_hint() -> void:
 		and not end_screen.is_open() and not PauseOverlay.is_menu_open(get_tree())
 	if shown:
 		if swap and shuffle:
-			_rest_hint.text = REST_BOTH_HINT_PAD if _gamepad else REST_BOTH_HINT
+			_rest_hint.text = Strings.hint(REST_BOTH_HINT, _gamepad)
 		elif swap:
-			_rest_hint.text = SWAP_HINT_PAD if _gamepad else SWAP_HINT
+			_rest_hint.text = Strings.hint(SWAP_HINT, _gamepad)
 		else:
-			_rest_hint.text = REORDER_HINT_PAD if _gamepad else REORDER_HINT
+			_rest_hint.text = Strings.hint(REORDER_HINT, _gamepad)
 	_rest_hint.visible = shown
 
 
@@ -769,8 +767,7 @@ func _on_teacher_task_done(_id: StringName, text: String) -> void:
 
 ## The choice answered past the screen (the gate's bot, a restart): it closes too.
 ## Rules §8н.7: the hall's name on the room's line (the strings' HUD_HALL).
-const HALL_KEY := "HUD_HALL"
-const HALL_TEXT := "Холл"
+const HALL_KEY := &"HUD_HALL"
 
 
 func _on_director_state_changed(state: RunDirector.State) -> void:
@@ -779,7 +776,7 @@ func _on_director_state_changed(state: RunDirector.State) -> void:
 		hud.set_basement()
 	elif state == RunDirector.State.HALL:
 		# Rules §8н.7 (task 19): the hall as the shelter, its own name.
-		hud.set_place(tr(HALL_KEY) if tr(HALL_KEY) != HALL_KEY else HALL_TEXT)
+		hud.set_place(tr(HALL_KEY))
 	# Rules §8к.8: in the shelter (its install screen too) none of the game's
 	# interface; out of it, in room 1, all as it was. §8н.7: the hall as it.
 	hud.set_shelter(_director != null and (_director.in_basement() or state == RunDirector.State.HALL))

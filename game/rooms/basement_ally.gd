@@ -17,10 +17,10 @@ const TEACHER := &"teacher"
 const ENGINEER := &"engineer"
 const DOCTOR := &"doctor"
 ## The names on the talk's panel (§8и.4).
-const TITLES: Dictionary[StringName, String] = {
-	TEACHER: "Учитель",
-	ENGINEER: "Инженер",
-	DOCTOR: "Врач",
+const TITLES: Dictionary[StringName, StringName] = {
+	TEACHER: &"NAME_TEACHER",
+	ENGINEER: &"NAME_ENGINEER",
+	DOCTOR: &"NAME_DOCTOR",
 }
 ## The figure of each, game-developer's (its root an AllyFigure: work(),
 ## talk(hero), is_talking(), body_meshes()).
@@ -107,7 +107,12 @@ func _make_figure() -> Node3D:
 
 ## «Учитель», «Инженер», «Врач».
 func title() -> String:
-	return TITLES.get(who, String(who))
+	return title_of(who)
+
+
+## The name of `who` (TITLES, the strings table's words); its id with none.
+static func title_of(ally: StringName) -> String:
+	return Strings.of(TITLES[ally]) if TITLES.has(ally) else String(ally)
 
 
 ## True for the two who sell (§8и.5): the engineer and the doctor.
@@ -147,10 +152,10 @@ func is_talking() -> bool:
 # --- what the hero sees ------------------------------------------------------------
 
 ## «E — поговорить» over it (`text`: the key of the device) or nothing.
-func show_hint(on: bool, text: String = BasementTalk.TALK_HINT) -> void:
+func show_hint(on: bool, text: String = "") -> void:
 	_hint.visible = on and not _talking
 	if on:
-		_hint.text = text
+		_hint.text = text if not text.is_empty() else Strings.hint(BasementTalk.TALK_HINT, false)
 
 
 func is_hint_visible() -> bool:
@@ -208,11 +213,12 @@ func is_offer_open() -> bool:
 func offer_text(gamepad: bool = false) -> String:
 	if _offer.is_empty():
 		return ""
-	var key := BasementTalk.BUY_KEY_GAMEPAD if gamepad else BasementTalk.BUY_KEY
+	# Rules §8н.15б: the key E (interact) has now, the device's.
+	var key := Settings.key_name(&"interact", gamepad)
 	if _offer_open and _offer_screen:
 		return OFFER_SCREEN % [key, _offer]
 	if _offer_open:
-		return RunDirector.OFFER_BUY % [key, _offer]
+		return Strings.of(RunDirector.OFFER_BUY) % [key, _offer]
 	return _offer
 
 

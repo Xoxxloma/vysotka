@@ -13,21 +13,21 @@ extends Control
 
 const PANEL_WIDTH := 900.0
 const CHAMBER_SIZE := Vector2(270.0, 96.0)
-const TITLE := "НОВЫЙ МОДУЛЬ"
-const STRONG_TEXT := "сильный: +%d %% осечки"
-const HANDMADE_TEXT := "кустарный"
-const GAIN_TEXT := "база психоза: +%d"
-const EMPTY_TEXT := "%d · пусто"
-const REPLACE_TEXT := "%d · заменить «%s»"
-const BASE_AFTER_TEXT := "база психоза станет %d"
-const TAKEN_TEXT := "%d · %s\nуже стоит в барабане"
+const TITLE := &"INSTALL_TITLE"
+const STRONG_TEXT := &"INSTALL_STRONG"
+const HANDMADE_TEXT := &"INSTALL_HANDMADE"
+const GAIN_TEXT := &"INSTALL_GAIN"
+const EMPTY_TEXT := &"INSTALL_EMPTY"
+const REPLACE_TEXT := &"INSTALL_REPLACE"
+const BASE_AFTER_TEXT := &"INSTALL_BASE_AFTER"
+const TAKEN_TEXT := &"INSTALL_TAKEN"
 ## The line of the rules (section 8.11), with the installs made on the level.
-const LIMIT_TEXT := "Установка на ярусе: %d/1. Поставишь — остальные модули этого яруса уйдут в лом"
+const LIMIT_TEXT := &"INSTALL_LIMIT"
 ## Under the limit: how many elites (who may drop a module) the level still has.
-const ELITES_TEXT := "Элит впереди на ярусе: %d"
-const SCRAP_TEXT := "В ЛОМ"
-const LEAVE_TEXT := "ОСТАВИТЬ"
-const KEYS_TEXT := "1–6 — камора  ·  X — в лом  ·  Esc — оставить"
+const ELITES_TEXT := &"INSTALL_ELITES"
+const SCRAP_TEXT := &"INSTALL_SCRAP"
+const LEAVE_TEXT := &"INSTALL_LEAVE"
+const KEYS_TEXT := &"INSTALL_KEYS"
 ## Physical keys of the chambers, in order.
 const CHAMBER_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]
 const CHAMBER_PAD_KEYS: Array[Key] = [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KEY_KP_6]
@@ -120,10 +120,10 @@ func open(module_id: StringName) -> void:
 	_category.text = ModuleDb.category_title(def.category)
 	_effect.text = def.text
 	_traits.text = traits_text(def)
-	_limit.text = LIMIT_TEXT % (1 if _install_used() else 0)
+	_limit.text = Strings.of(LIMIT_TEXT) % (1 if _install_used() else 0)
 	var ahead := elites_ahead()
 	_elites.visible = ahead >= 0
-	_elites.text = ELITES_TEXT % maxi(ahead, 0)
+	_elites.text = Strings.of(ELITES_TEXT) % maxi(ahead, 0)
 	visible = true
 	for chamber in _chambers.size():
 		var button := _chambers[chamber]
@@ -180,16 +180,16 @@ func leave() -> void:
 ## psychosis base the drum would have with the module there.
 func chamber_text(chamber: int) -> String:
 	if not is_instance_valid(_controller):
-		return EMPTY_TEXT % (chamber + 1)
+		return Strings.of(EMPTY_TEXT) % (chamber + 1)
 	var current := _controller.drum.module_at(chamber)
 	if not _controller.can_install(chamber, _module):
 		var held := ModuleDb.get_def(current)
-		return TAKEN_TEXT % [chamber + 1, held.title if held != null else "пусто"]
-	var head := EMPTY_TEXT % (chamber + 1)
+		return Strings.of(TAKEN_TEXT) % [chamber + 1, held.title if held != null else tr(&"CHAMBER_EMPTY")]
+	var head := Strings.of(EMPTY_TEXT) % (chamber + 1)
 	var held_def := ModuleDb.get_def(current)
 	if held_def != null:
-		head = REPLACE_TEXT % [chamber + 1, held_def.title]
-	return "%s\n%s" % [head, BASE_AFTER_TEXT % roundi(base_after(chamber))]
+		head = Strings.of(REPLACE_TEXT) % [chamber + 1, held_def.title]
+	return "%s\n%s" % [head, Strings.of(BASE_AFTER_TEXT) % roundi(base_after(chamber))]
 
 
 ## The psychosis base of the drum with the offered module in `chamber`.
@@ -209,11 +209,11 @@ static func traits_text(def: ModuleDef) -> String:
 	var parts := PackedStringArray()
 	if def.strong:
 		var tax := Tuning.f(&"drum/misfire_per_strong", Drum.DEFAULTS[&"drum/misfire_per_strong"])
-		parts.append(STRONG_TEXT % roundi(tax * 100.0))
+		parts.append(Strings.of(STRONG_TEXT) % roundi(tax * 100.0))
 	if def.handmade:
-		parts.append(HANDMADE_TEXT)
+		parts.append(Strings.of(HANDMADE_TEXT))
 	var ids: Array[StringName] = [def.id]
-	parts.append(GAIN_TEXT % roundi(Psychosis.base(ids)))
+	parts.append(Strings.of(GAIN_TEXT) % roundi(Psychosis.base(ids)))
 	return "  ·  ".join(parts)
 
 
@@ -317,7 +317,7 @@ func _build_ui() -> void:
 	column.add_theme_constant_override(&"separation", 12)
 	margin.add_child(column)
 
-	var title := UiStyle.label(TITLE, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	var title := UiStyle.label(Strings.of(TITLE), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
 	_name = UiStyle.label("", UiStyle.FONT_TITLE)
@@ -367,16 +367,16 @@ func _build_ui() -> void:
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	actions.add_theme_constant_override(&"separation", 24)
 	column.add_child(actions)
-	_scrap = _button(SCRAP_TEXT, Vector2(220.0, 52.0))
+	_scrap = _button(Strings.of(SCRAP_TEXT), Vector2(220.0, 52.0))
 	_scrap.name = "Scrap"
 	_scrap.pressed.connect(scrap)
 	actions.add_child(_scrap)
-	_leave = _button(LEAVE_TEXT, Vector2(220.0, 52.0))
+	_leave = _button(Strings.of(LEAVE_TEXT), Vector2(220.0, 52.0))
 	_leave.name = "Leave"
 	_leave.pressed.connect(leave)
 	actions.add_child(_leave)
 
-	var keys := UiStyle.label(KEYS_TEXT, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	var keys := UiStyle.label(Strings.of(KEYS_TEXT), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(keys)
 

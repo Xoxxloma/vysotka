@@ -53,15 +53,15 @@ const COLOR_RECHARGE := Color(Palette.GLITCH, 0.85)
 
 ## The chances of the next shot (section 10.3): over the whole drum, or the
 ## truth about the chamber under a visible hammer.
-const MISFIRE_TEXT := "осечка %d %%"
-const GLITCH_SHARE_TEXT := "сбой %d %%"
+const MISFIRE_TEXT := &"DRUM_MISFIRE_TEXT"
+const GLITCH_SHARE_TEXT := &"DRUM_GLITCH_SHARE_TEXT"
 const FORECAST_SEPARATOR := " · "
-const GLITCH_TEXT := "СБОЙ"
-const INSTALL_USED_TEXT := "УСТАНОВКА ПОТРАЧЕНА"
+const GLITCH_TEXT := &"DRUM_GLITCH_TEXT"
+const INSTALL_USED_TEXT := &"DRUM_INSTALL_USED_TEXT"
 ## Rules §8б.20: the middle of the rewards' drum.
-const NEXT_TEXT := "дальше:\n«%s»"
-const NEXT_MISFIRE_TEXT := "дальше:\nосечка"
-const NEXT_GLITCH_TEXT := "дальше:\nсбой"
+const NEXT_TEXT := &"DRUM_NEXT_TEXT"
+const NEXT_MISFIRE_TEXT := &"DRUM_NEXT_MISFIRE_TEXT"
+const NEXT_GLITCH_TEXT := &"DRUM_NEXT_GLITCH_TEXT"
 ## Letters of a short name on a chamber of the rewards' drum.
 const SHORT_LETTERS := 3
 ## The size of those letters, a share of the chamber's width.
@@ -160,7 +160,7 @@ func _ready() -> void:
 	_misfire.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(_misfire)
 	# Two lines: the words one under the other fit the narrower widget.
-	_mark = UiStyle.label(INSTALL_USED_TEXT.replace(" ", "
+	_mark = UiStyle.label(Strings.of(INSTALL_USED_TEXT).replace(" ", "
 "), UiStyle.FONT_SMALL, UiStyle.COLOR_WARN)
 	_mark.name = "InstallMark"
 	_mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -444,10 +444,10 @@ func misfire_text() -> String:
 	var forecast := _controller.forecast()
 	var chance: float = forecast["chance"]
 	if forecast["exact"]:
-		return GLITCH_TEXT if forecast["glitch"] else MISFIRE_TEXT % roundi(chance * 100.0)
+		return Strings.of(GLITCH_TEXT) if forecast["glitch"] else Strings.of(MISFIRE_TEXT) % roundi(chance * 100.0)
 	var glitch: float = forecast.get("glitch_chance", 0.0)
 	return "%s%s%s" % [
-		MISFIRE_TEXT % roundi(chance * 100.0), FORECAST_SEPARATOR, GLITCH_SHARE_TEXT % roundi(glitch * 100.0),
+		Strings.of(MISFIRE_TEXT) % roundi(chance * 100.0), FORECAST_SEPARATOR, Strings.of(GLITCH_SHARE_TEXT) % roundi(glitch * 100.0),
 	]
 
 
@@ -458,11 +458,11 @@ func next_text() -> String:
 	var drum := _controller.drum
 	var next := drum.shot_chamber(_controller.skip_empty())
 	if next == drum.black_chamber():
-		return NEXT_GLITCH_TEXT
+		return Strings.of(NEXT_GLITCH_TEXT)
 	if drum.is_passive_chamber(next):
-		return NEXT_MISFIRE_TEXT
+		return Strings.of(NEXT_MISFIRE_TEXT)
 	var def := ModuleDb.get_def(drum.module_at(next))
-	return NEXT_TEXT % def.short if def != null else NEXT_MISFIRE_TEXT
+	return Strings.of(NEXT_TEXT) % def.short if def != null else Strings.of(NEXT_MISFIRE_TEXT)
 
 
 ## The chamber that fired within the last SHOT_FLASH_SEC; -1 when none glows.

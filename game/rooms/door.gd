@@ -142,7 +142,7 @@ func close() -> void:
 func set_scout(types: Array) -> void:
 	var words := PackedStringArray()
 	for type: StringName in types:
-		words.append(TierPlan.TITLES.get(type, String(type)))
+		words.append(TierPlan.title_of(type) if TierPlan.TITLES.has(type) else String(type))
 	_scout_text = SCOUT_SEPARATOR.join(words)
 	_show()
 

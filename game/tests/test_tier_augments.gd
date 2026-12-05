@@ -127,7 +127,7 @@ func test_the_first_elite_drops_a_container_opened_after_the_fight() -> bool:
 	check(_director.get_pickups().is_empty(), "no module of §8а.10")
 	if _director.state == RunDirector.State.FIGHT:
 		await _open()
-		check(_captions.has(RunDirector.CAPTION_AUGMENT_AFTER_FIGHT), "§8б.7 (e054673) «Аугментация — после боя»")
+		check(_captions.has(Strings.of(RunDirector.CAPTION_AUGMENT_AFTER_FIGHT)), "§8б.7 (e054673) «Аугментация — после боя»")
 		check_eq(_director.state, RunDirector.State.FIGHT, "nothing opens in the fight")
 		check_eq(_director.run.augments_taken, 0, "not spent")
 	await _kill()

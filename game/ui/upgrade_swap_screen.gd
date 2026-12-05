@@ -18,11 +18,11 @@ signal chosen(id: StringName)
 signal closed
 
 const GROUP := &"upgrade_swap"
-const TITLE := "ПЕРЕМЕНА"
-const SUBTITLE := "Какое улучшение обменять? Взамен — выбор из трёх."
+const TITLE := &"SWAP_TITLE"
+const SUBTITLE := &"SWAP_SUBTITLE"
 const COUNT_TEXT := "×%d"
-const KEYS := "W/S или стрелки — выбор   ·   Enter — обменять   ·   Esc — отмена"
-const KEYS_PAD := "стик — выбор   ·   A — обменять   ·   B — отмена"
+const KEYS := &"SWAP_KEYS"
+const KEYS_PAD := &"SWAP_KEYS_PAD"
 ## Wide enough for the longest card's line on one line («Отличник»'s).
 const WIDTH := 1100.0
 const ROW_HEIGHT := 48.0
@@ -51,7 +51,7 @@ func _input(event: InputEvent) -> void:
 	var device := GameHud.device_of(event)
 	if device != GameHud.DEVICE_NONE and (device == GameHud.DEVICE_GAMEPAD) != _gamepad:
 		_gamepad = device == GameHud.DEVICE_GAMEPAD
-		_keys.text = KEYS_PAD if _gamepad else KEYS
+		_keys.text = Strings.of(KEYS_PAD) if _gamepad else Strings.of(KEYS)
 	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close()
@@ -88,7 +88,7 @@ func open(cards: Array[Dictionary]) -> void:
 		var button := _row(id, card)
 		_list.add_child(button)
 		_rows.append(button)
-	_keys.text = KEYS_PAD if _gamepad else KEYS
+	_keys.text = Strings.of(KEYS_PAD) if _gamepad else Strings.of(KEYS)
 	visible = true
 	get_tree().paused = true
 	if not _rows.is_empty():
@@ -186,10 +186,10 @@ func _build_ui() -> void:
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_theme_constant_override(&"separation", 12)
 	margin.add_child(column)
-	var title := UiStyle.label(TITLE, UiStyle.FONT_TITLE, Palette.ALLY)
+	var title := UiStyle.label(Strings.of(TITLE), UiStyle.FONT_TITLE, Palette.ALLY)
 	title.name = "Title"
 	column.add_child(title)
-	var subtitle := UiStyle.label(SUBTITLE, UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM)
+	var subtitle := UiStyle.label(Strings.of(SUBTITLE), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM)
 	subtitle.name = "Subtitle"
 	column.add_child(subtitle)
 	_list = VBoxContainer.new()
@@ -197,7 +197,7 @@ func _build_ui() -> void:
 	_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_list.add_theme_constant_override(&"separation", 4)
 	column.add_child(_list)
-	_keys = UiStyle.label(KEYS, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	_keys = UiStyle.label(Strings.of(KEYS), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	_keys.name = "Keys"
 	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_keys)

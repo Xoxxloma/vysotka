@@ -8,7 +8,7 @@ class_name TaskBanner
 extends PanelContainer
 
 const GROUP := &"task_banner"
-const TEXT := "ЗАДАНИЕ УЧИТЕЛЯ: «%s» — выполнено"
+const TEXT := &"BANNER_TASK_DONE"
 const SHOW_SEC := 2.0
 const FADE_SEC := 0.3
 ## Its middle this share of the screen's height down: under the room's line.
@@ -48,7 +48,7 @@ func _process(delta: float) -> void:
 
 ## Shows the task `words` done (its words without the kind: «Пробей броню …»).
 func show_done(words: String) -> void:
-	_label.text = TEXT % words.trim_prefix("«").trim_suffix("»")
+	_label.text = tr(TEXT) % words.trim_prefix("«").trim_suffix("»")
 	_left = SHOW_SEC
 	modulate.a = 1.0
 	visible = true

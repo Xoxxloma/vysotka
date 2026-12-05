@@ -21,14 +21,14 @@ extends Control
 signal closed
 
 const GROUP := &"chamber_reorder"
-const TITLE := "ПЕРЕСТАНОВКА"
-const SUBTITLE := "Выберите камору, потом вторую — они поменяются местами."
-const NOTE := "Проклятая камора и курок — на месте: что встанет под курок, выстрелит следующим."
-const KEYS := "1–%d или стрелки — камора   ·   Enter — выбрать   ·   Esc — готово"
-const KEYS_PICKED := "1–%d или стрелки — камора   ·   Enter — поменять   ·   Esc — снять выбор"
-const KEYS_PAD := "стик — камора   ·   A — выбрать   ·   B — готово"
-const KEYS_PICKED_PAD := "стик — камора   ·   A — поменять   ·   B — снять выбор"
-const HAMMER_TEXT := "курок"
+const TITLE := &"REORDER_TITLE"
+const SUBTITLE := &"REORDER_SUBTITLE"
+const NOTE := &"REORDER_NOTE"
+const KEYS := &"REORDER_KEYS"
+const KEYS_PICKED := &"REORDER_KEYS_PICKED"
+const KEYS_PAD := &"REORDER_KEYS_PAD"
+const KEYS_PICKED_PAD := &"REORDER_KEYS_PICKED_PAD"
+const HAMMER_TEXT := &"REORDER_HAMMER"
 const CIRCLE_RADIUS := ChamberChoiceScreen.CIRCLE_RADIUS
 const CHAMBER_RADIUS := ChamberChoiceScreen.CHAMBER_RADIUS
 const NAME_FONT := ChamberChoiceScreen.NAME_FONT
@@ -230,9 +230,9 @@ func pick(chamber: int) -> bool:
 func name_of(chamber: int) -> String:
 	if _drum == null:
 		return ""
-	var what := "пусто"
+	var what := tr(&"CHAMBER_EMPTY")
 	if chamber == _drum.black_chamber():
-		what = "запечатана" if _drum.sealed else "проклятая"
+		what = tr(&"CHAMBER_SEALED" if _drum.sealed else &"CHAMBER_CURSED")
 	else:
 		var def := ModuleDb.get_def(_drum.module_at(chamber))
 		if def != null:
@@ -241,7 +241,7 @@ func name_of(chamber: int) -> String:
 
 
 func get_text() -> String:
-	var parts := PackedStringArray([TITLE, SUBTITLE, NOTE, _keys.text])
+	var parts := PackedStringArray([Strings.of(TITLE), Strings.of(SUBTITLE), Strings.of(NOTE), _keys.text])
 	for label in _names:
 		if label.visible:
 			parts.append(label.text)
@@ -303,10 +303,10 @@ func _draw_hammer(canvas: Control) -> void:
 	canvas.draw_colored_polygon(PackedVector2Array([tip, base + side * HAMMER_SIZE, base - side * HAMMER_SIZE]), COLOR_HAMMER)
 	# Its word behind the wedge, towards the middle.
 	var font := canvas.get_theme_default_font()
-	var text_size := font.get_string_size(HAMMER_TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_FONT)
+	var text_size := font.get_string_size(Strings.of(HAMMER_TEXT), HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_FONT)
 	var centre := base - toward * (text_size.length() * 0.5 + 4.0)
 	var at := centre + Vector2(-text_size.x * 0.5, text_size.y * 0.3)
-	canvas.draw_string(font, at, HAMMER_TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_FONT, UiStyle.COLOR_TEXT_DIM)
+	canvas.draw_string(font, at, Strings.of(HAMMER_TEXT), HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_FONT, UiStyle.COLOR_TEXT_DIM)
 
 
 func _step_cursor(step: int) -> void:
@@ -325,9 +325,9 @@ func _step_cursor(step: int) -> void:
 func _refresh_keys() -> void:
 	var count := _drum.chamber_count() if _drum != null else Drum.CHAMBERS
 	if _gamepad:
-		_keys.text = KEYS_PICKED_PAD if _picked >= 0 else KEYS_PAD
+		_keys.text = Strings.of(KEYS_PICKED_PAD) if _picked >= 0 else Strings.of(KEYS_PAD)
 	else:
-		_keys.text = (KEYS_PICKED if _picked >= 0 else KEYS) % count
+		_keys.text = (Strings.of(KEYS_PICKED) if _picked >= 0 else Strings.of(KEYS)) % count
 
 
 func _layout_names() -> void:
@@ -359,15 +359,15 @@ func _build_ui() -> void:
 	column.add_theme_constant_override(&"separation", 10)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	centre.add_child(column)
-	var title := UiStyle.label(TITLE, UiStyle.FONT_TITLE, Palette.ALLY)
+	var title := UiStyle.label(Strings.of(TITLE), UiStyle.FONT_TITLE, Palette.ALLY)
 	title.name = "Title"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
-	var subtitle := UiStyle.label(SUBTITLE, UiStyle.FONT_BODY)
+	var subtitle := UiStyle.label(Strings.of(SUBTITLE), UiStyle.FONT_BODY)
 	subtitle.name = "Subtitle"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(subtitle)
-	var note := UiStyle.label(NOTE, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	var note := UiStyle.label(Strings.of(NOTE), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	note.name = "Note"
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(note)

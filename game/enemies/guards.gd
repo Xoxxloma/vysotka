@@ -41,11 +41,11 @@ const FIST_TAGS: Array[StringName] = [&"", Fists.FINISHER_TAG, Fists.DASH_STRIKE
 ## The eye pass of task 10 (the lead): a blow of the fists a guard took says so
 ## above the enemy - «БРОНЯ», «ЩИТ» - in steel white (no signal colour), as
 ## «НЕ ВЗЯТЬ» says a refused grab; WORD_SEC, renewed by every such blow.
-const ARMOR_WORD := "БРОНЯ"
-const SHIELD_WORD := "ЩИТ"
+const ARMOR_WORD := &"WORD_ARMOR"
+const SHIELD_WORD := &"WORD_SHIELD"
 ## Rules §8в.16г: the first time a run, with what breaks it.
-const ARMOR_FIRST := "БРОНЯ: бей выстрелом"
-const SHIELD_FIRST := "ЩИТ: выстрел или сзади"
+const ARMOR_FIRST := &"WORD_ARMOR_FIRST"
+const SHIELD_FIRST := &"WORD_SHIELD_FIRST"
 const WORD_SEC := 0.6
 const WORD_COLOR := Color(0.86, 0.89, 0.93)
 const WORD_HEIGHT := 3.0
@@ -72,8 +72,8 @@ static func word_for(guard: StringName) -> String:
 	var first: bool = not bool(_told.get(guard, false))
 	_told[guard] = true
 	if guard == SHIELD:
-		return SHIELD_FIRST if first else SHIELD_WORD
-	return ARMOR_FIRST if first else ARMOR_WORD
+		return Strings.of(SHIELD_FIRST) if first else Strings.of(SHIELD_WORD)
+	return Strings.of(ARMOR_FIRST) if first else Strings.of(ARMOR_WORD)
 
 
 ## The word over `host` (made once, under it; shown for WORD_SEC by the caller).

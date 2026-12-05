@@ -188,7 +188,7 @@ func test_the_tier_runs_from_its_first_room_to_the_boss() -> bool:
 			check(kinds.size() >= 2 and kinds.all(func(k: StringName) -> bool: return TierPlan.PATHS.has(k)), "§8а.5 a fork after room %d: the ways of the building %s" % [room, kinds])
 			for door in _arena.get_doors():
 				if door.is_open():
-					check_eq(door.get_label(), TierPlan.HINTS[door.kind], "§8а.5 the hint over the %s" % door.kind)
+					check_eq(door.get_label(), TierPlan.hint_of(door.kind), "§8а.5 the hint over the %s" % door.kind)
 			path = kinds[room % kinds.size()]
 			await _take_door(path)
 			check(not _paths.is_empty() and _paths[-1] == path, "Events.path_chosen %s" % path)

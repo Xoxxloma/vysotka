@@ -125,18 +125,17 @@ const CARRIERS: Array[StringName] = [&"lunge", &"ram"]
 const REWARDS_KEY := &"run/rewards"
 
 ## Captions of a shot (rules, section 10.5): a misfire says why, a glitch what it does.
-const CAPTION_MISFIRE := "ОСЕЧКА · %s"
-const CAPTION_EMPTY := "пусто"
-const CAPTION_GLITCH := "СБОЙ · %s"
+const CAPTION_MISFIRE := &"SHOT_MISFIRE"
+const CAPTION_EMPTY := &"SHOT_EMPTY"
+const CAPTION_GLITCH := &"SHOT_GLITCH"
 ## What a glitch does, by tier (rules, section 6).
-const GLITCH_NAMES: Array[String] = ["слепота", "ток", "ток + ярость"]
-const CAPTION_SKIP := "ПРОПУСК"
+const GLITCH_NAMES: Array[StringName] = [&"SHOT_GLITCH_BLIND", &"SHOT_GLITCH_SHOCK", &"SHOT_GLITCH_RAGE"]
+const CAPTION_SKIP := &"SHOT_SKIP"
 ## Rules §8б.3: the cursed chamber unsealed, for UNSEALED_SEC.
-const CAPTION_UNSEALED := "КАМОРА ВСКРЫТА"
+const CAPTION_UNSEALED := &"SHOT_UNSEALED"
 const UNSEALED_SEC := 1.5
 ## Rules §8б.1: a passive augment's misfire names it in «».
-const CAPTION_PASSIVE := "ОСЕЧКА · «%s»"
-
+const CAPTION_PASSIVE := &"SHOT_PASSIVE"
 var drum: Drum = Drum.new()
 var psychosis: Psychosis = Psychosis.new()
 ## There are live enemies in the room (set by the run director). While false the
@@ -346,7 +345,7 @@ func loop_skip() -> bool:
 	else:
 		_start_cooldown(_tune(&"drum/cooldown") * scale)
 	Events.drum_fired.emit(result)
-	Events.caption_requested.emit(CAPTION_SKIP, Drum.OUT_SKIP)
+	Events.caption_requested.emit(Strings.of(CAPTION_SKIP), Drum.OUT_SKIP)
 	Events.drum_changed.emit()
 	# df8b51d: the hero busy with the drum, as Q of step 3 (§3а.3).
 	skip_locked.emit(_tune(&"drum/skip_lock"))
@@ -471,7 +470,7 @@ func dry_click() -> bool:
 	var result := drum.dry_click()
 	_start_cooldown(_tune(&"drum/cooldown"))
 	Events.drum_fired.emit(result)
-	Events.caption_requested.emit(CAPTION_SKIP, Drum.OUT_SKIP)
+	Events.caption_requested.emit(Strings.of(CAPTION_SKIP), Drum.OUT_SKIP)
 	Events.drum_changed.emit()
 	return true
 
@@ -750,10 +749,10 @@ static func shot_caption(result: Dictionary) -> String:
 			return def.title if def != null else String(module)
 		Drum.OUT_GLITCH:
 			var tier := clampi(result.get("tier", 0), 0, GLITCH_NAMES.size() - 1)
-			return CAPTION_GLITCH % GLITCH_NAMES[tier]
+			return Strings.of(CAPTION_GLITCH) % Strings.of(GLITCH_NAMES[tier])
 	if result.get("misfire_reason", "") == Drum.REASON_PASSIVE and def != null:
-		return CAPTION_PASSIVE % def.title
-	return CAPTION_MISFIRE % (def.title if def != null else CAPTION_EMPTY)
+		return Strings.of(CAPTION_PASSIVE) % def.title
+	return Strings.of(CAPTION_MISFIRE) % (def.title if def != null else Strings.of(CAPTION_EMPTY))
 
 
 func _deny() -> bool:
@@ -796,7 +795,7 @@ func _unseal_if_due(announce: bool) -> void:
 		return
 	drum.sealed = false
 	if announce:
-		Events.caption_requested_for.emit(CAPTION_UNSEALED, Drum.OUT_GLITCH, UNSEALED_SEC)
+		Events.caption_requested_for.emit(Strings.of(CAPTION_UNSEALED), Drum.OUT_GLITCH, UNSEALED_SEC)
 
 
 func _start_cooldown(seconds: float) -> void:

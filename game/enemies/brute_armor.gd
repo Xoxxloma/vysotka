@@ -161,7 +161,7 @@ func _clank() -> void:
 	_flash_left = Guards.FLASH_SEC
 	_overlay(_flash)
 	if not is_instance_valid(_word) and is_instance_valid(_brute):
-		_word = Guards.make_word(_brute, Guards.ARMOR_WORD)
+		_word = Guards.make_word(_brute, Strings.of(Guards.ARMOR_WORD))
 	if is_instance_valid(_word):
 		_word.text = Guards.word_for(Guards.ARMOR)
 		_word.visible = true

@@ -120,27 +120,27 @@ const HALL := &"hall_intro"
 ## Rules §8и.5 (R-83): the line of a purchase on the talk's panel - the
 ## engineer's module, the doctor's health («E — купить модуль · 60 лома»;
 ## spent, short, no more purchases).
-const OFFER_MODULE := "модуль · %d лома"
-const OFFER_HP := "здоровье +%d · %d лома"
-const OFFER_BUY := "%s — купить %s"
-const OFFER_SPENT := "%s — куплено"
-const OFFER_SHORT := "%s — мало лома"
-const OFFER_NO_MORE := "%s — покупок больше нет"
+const OFFER_MODULE := &"RUN_OFFER_MODULE"
+const OFFER_HP := &"RUN_OFFER_HP"
+const OFFER_BUY := &"RUN_OFFER_BUY"
+const OFFER_SPENT := &"RUN_OFFER_SPENT"
+const OFFER_SHORT := &"RUN_OFFER_SHORT"
+const OFFER_NO_MORE := &"RUN_OFFER_NO_MORE"
 ## Rules §8л.5: the talk's line with the purchases of §8л: «улучшения · лом N».
-const OFFER_META := "%s · лом %d"
+const OFFER_META := &"RUN_OFFER_META"
 ## Rules §8а.9: a thing of a choice stands this far ahead of the hero, the
 ## things of one choice this far apart.
 const REWARD_AHEAD := 2.2
 const REWARD_APART := 2.8
-const CAPTION_REWARD := "НАГРАДА: %s"
-const CAPTION_SCRAP := "ЛОМ +%d"
+const CAPTION_REWARD := &"RUN_CAPTION_REWARD"
+const CAPTION_SCRAP := &"RUN_CAPTION_SCRAP"
 ## Rules §8в.12 (3ab9ddb): the scrap of a room cleared at psychosis 40+ / 70+ in
 ## the loop says its multiplier: «ЛОМ ×2: +20», «ЛОМ ×1,5: +8».
-const CAPTION_SCRAP_SCALED := "ЛОМ ×%s: +%d"
+const CAPTION_SCRAP_SCALED := &"RUN_CAPTION_SCRAP_SCALED"
 ## Rules §8а.10: the modules an elite of the tier drops - those of §3а and the
 ## heart burst; the ram, the uppercut, the stimulant, the rage and the rewind not yet.
 const TIER_MODULES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst"]
-const CAPTION_CARRIED := "МОДУЛЬ: %s — поставишь перед боссом"
+const CAPTION_CARRIED := &"RUN_CAPTION_CARRIED"
 ## Streams of RunState.rng(): spawn points and loot are drawn per room, the drum
 ## has one generator for the whole run.
 const STREAM_SPAWNS := 2
@@ -158,10 +158,10 @@ const STREAM_AUGMENT := 30
 const STREAM_HEAD_START := 40
 const STREAM_REROLL := 50
 const STREAM_SWAP := 60
-const CAPTION_HEAD_START := "ФОРА: %s"
+const CAPTION_HEAD_START := &"RUN_CAPTION_HEAD_START"
 ## The director is in this group: the pause menu asks it what the run has taken (§8б.22).
 const GROUP := &"run_director"
-const CAPTION_UPGRADE := "УЛУЧШЕНИЕ: «%s»"
+const CAPTION_UPGRADE := &"RUN_CAPTION_UPGRADE"
 ## Two upgrades of one room (R-42) stand this far apart, m.
 const UPGRADE_APART := 3.2
 ## Where an upgrade is looked for (upgrade_spot): this far around the centre, on
@@ -175,13 +175,13 @@ const UPGRADE_CLEAR := 0.45
 ## last room is an elite brute with its retinue.
 const BOSS := &"boss"
 const BOSS_SCENE_PATH := "res://enemies/boss.tscn"
-const LABEL_BOSS := "БОСС"
+const LABEL_BOSS := &"RUN_LABEL_BOSS"
 ## Rules §8а.11: E on a module before the room is cleared.
-const CAPTION_AFTER_FIGHT := "Модуль — после боя"
+const CAPTION_AFTER_FIGHT := &"RUN_CAPTION_AFTER_FIGHT"
 ## Rules §8б.7 (e054673): E by a container while the room still fights.
-const CAPTION_AUGMENT_AFTER_FIGHT := "Аугментация — после боя"
-const CAPTION_AUGMENT := "АУГМЕНТАЦИЯ: «%s»"
-const CAPTION_AUGMENT_SCRAP := "В ЛОМ: +%d"
+const CAPTION_AUGMENT_AFTER_FIGHT := &"RUN_CAPTION_AUGMENT_AFTER_FIGHT"
+const CAPTION_AUGMENT := &"RUN_CAPTION_AUGMENT"
+const CAPTION_AUGMENT_SCRAP := &"RUN_CAPTION_AUGMENT_SCRAP"
 ## The one place where the defaults of these Tuning keys live.
 const TUNING: Dictionary[StringName, float] = {
 	## Health given back when a fight room is cleared, on entering the second level, in a rest room.
@@ -212,14 +212,14 @@ const TUNING: Dictionary[StringName, float] = {
 ## Keys other scripts own the defaults of.
 const ELITES_KEY := &"level/elites"
 const RELIEF_KEY := &"rest/psychosis_relief"
-const LABEL_NEXT := "ДАЛЬШЕ"
-const LABEL_FIGHT := "БОЙ"
+const LABEL_NEXT := &"RUN_LABEL_NEXT"
+const LABEL_FIGHT := &"RUN_LABEL_FIGHT"
 ## Rules §8.4 (D-038): the rest door says it heals (`rest/heal`) and how much
 ## psychosis it takes (`rest/psychosis_relief`).
-const LABEL_REST := "ОТДЫХ: здоровье +%d, психоз −%d"
-const CAPTION_REST := "ОТДЫХ: психоз −%d"
+const LABEL_REST := &"RUN_LABEL_REST"
+const CAPTION_REST := &"RUN_CAPTION_REST"
 ## The name of the module that went to scrap because the install of the level is spent.
-const CAPTION_LIMIT := "В ЛОМ: %s (лимит яруса)"
+const CAPTION_LIMIT := &"RUN_CAPTION_LIMIT"
 const CAPTION_KIND := &"info"
 const ACTION_INSTALL := &"install"
 const ACTION_SCRAP := &"scrap"
@@ -534,7 +534,7 @@ func _open_hall() -> void:
 	if state != State.HALL:
 		return
 	for door in _arena.get_doors():
-		door.open(Door.KIND_NEXT, LABEL_NEXT)
+		door.open(Door.KIND_NEXT, Strings.of(LABEL_NEXT))
 
 
 ## True while the run is in its basement (rules §8з).
@@ -606,7 +606,7 @@ func _place_allies() -> void:
 func _refresh_offers() -> void:
 	if MetaPerks.is_on():
 		for ally in get_allies():
-			ally.set_offer(OFFER_META % [MetaPerks.TALK_LINE.get(ally.who, ""), MetaStore.scrap()], true, true)
+			ally.set_offer(Strings.of(OFFER_META) % [MetaPerks.TALK_LINE.get(ally.who, ""), MetaStore.scrap()], true, true)
 		var screen_talk := basement_talk()
 		if screen_talk != null:
 			screen_talk.refresh()
@@ -616,20 +616,20 @@ func _refresh_offers() -> void:
 		var line := ""
 		if ally.who == BasementAlly.ENGINEER and has_drum():
 			key = &"meta/module_price"
-			line = OFFER_MODULE % _price(key)
+			line = Strings.of(OFFER_MODULE) % _price(key)
 		elif ally.who == BasementAlly.DOCTOR:
 			key = &"meta/hp_price"
-			line = OFFER_HP % [roundi(TierRewards.tuned(&"meta/hp_bonus")), _price(key)]
+			line = Strings.of(OFFER_HP) % [roundi(TierRewards.tuned(&"meta/hp_bonus")), _price(key)]
 		if key.is_empty():
 			ally.set_offer("", false)
 			continue
 		var thing := _capitalized(line.get_slice(" ·", 0))
 		if _climb_bought.has(CLIMB_THINGS[key]):
-			ally.set_offer(OFFER_SPENT % thing, false)
+			ally.set_offer(Strings.of(OFFER_SPENT) % thing, false)
 		elif climb_purchases_left() <= 0:
-			ally.set_offer(OFFER_NO_MORE % thing, false)
+			ally.set_offer(Strings.of(OFFER_NO_MORE) % thing, false)
 		elif MetaStore.scrap() < _price(key):
-			ally.set_offer(OFFER_SHORT % _capitalized(line), false)
+			ally.set_offer(Strings.of(OFFER_SHORT) % _capitalized(line), false)
 		else:
 			ally.set_offer(line, true)
 	var talk := basement_talk()
@@ -778,7 +778,7 @@ func _give_head_start() -> void:
 		grant_upgrade(ids[0])
 		_head_start.append(ids[0])
 	if not _head_start.is_empty():
-		Events.caption_requested.emit(CAPTION_HEAD_START % " · ".join(_head_start.map(func(id: StringName) -> String: return "«%s»" % Upgrades.title_of(id))), CAPTION_KIND)
+		Events.caption_requested.emit(Strings.of(CAPTION_HEAD_START) % " · ".join(_head_start.map(func(id: StringName) -> String: return "«%s»" % Upgrades.title_of(id))), CAPTION_KIND)
 		head_start_given.emit(_head_start.duplicate())
 
 
@@ -1266,7 +1266,7 @@ func _rest() -> void:
 	run.rests_taken += 1
 	if _drum != null:
 		var taken := _drum.relieve_rest()
-		Events.caption_requested.emit(CAPTION_REST % roundi(taken), CAPTION_KIND)
+		Events.caption_requested.emit(Strings.of(CAPTION_REST) % roundi(taken), CAPTION_KIND)
 	_heal(_tuned(&"rest/heal"))
 	_open_doors()
 
@@ -1311,11 +1311,11 @@ func _heal(amount: float) -> void:
 func _open_doors() -> void:
 	var doors := _arena.get_doors()
 	var kinds: Array[StringName] = [Door.KIND_NEXT]
-	var labels: Array[String] = [LABEL_NEXT]
+	var labels: Array[String] = [Strings.of(LABEL_NEXT)]
 	if run.tier != null:
 		if run.tier.type_of(run.room + 1) == TierPlan.BOSS:
 			# Rules §8а.12: the sign over the door to the boss, her three lines.
-			labels = [TierPlan.boss_text(TierPlan.BOSS_SIGN)]
+			labels = [TierPlan.boss_text(Strings.of(TierPlan.BOSS_SIGN))]
 		elif run.tier.rooms[run.room - 1]["fork_after"] and doors.size() >= 2:
 			kinds = fork_paths(doors.size())
 			labels = []
@@ -1325,11 +1325,11 @@ func _open_doors() -> void:
 				# then the hints - each promises only that.
 				_fork_edits = run.tier.plan_fork(run.room, kinds, run.rng(STREAM_TIER + 6), roundi(Tuning.f(&"aug/per_tier", 2.0)))
 			for path in kinds:
-				labels.append(TierPlan.hint_8b(_fork_edits[path]) if _fork_edits.has(path) else TierPlan.HINTS[path])
+				labels.append(TierPlan.hint_8b(_fork_edits[path]) if _fork_edits.has(path) else TierPlan.hint_of(path))
 	elif LevelTable.is_choice_room(run.room + 1) and has_drum() and doors.size() >= 2:
 		var relief := Tuning.f(RELIEF_KEY, Psychosis.DEFAULTS[RELIEF_KEY])
 		kinds = [Door.KIND_REST, Door.KIND_FIGHT]
-		labels = [LABEL_REST % [roundi(_tuned(&"rest/heal")), roundi(relief)], LABEL_FIGHT]
+		labels = [Strings.of(LABEL_REST) % [roundi(_tuned(&"rest/heal")), roundi(relief)], Strings.of(LABEL_FIGHT)]
 	if doors.size() < kinds.size():
 		push_error("RunDirector: the room `%s` has %d door places, %d needed" % [_arena.layout.id, doors.size(), kinds.size()])
 		return
@@ -1642,7 +1642,7 @@ func _tier_rest() -> void:
 	if _drum != null:
 		# Rules §8в.12: in the loop the rest before the boss takes nothing.
 		var taken := _drum.relieve_rest(room_type() == TierPlan.REST_BOSS)
-		Events.caption_requested.emit(CAPTION_REST % roundi(taken), CAPTION_KIND)
+		Events.caption_requested.emit(Strings.of(CAPTION_REST) % roundi(taken), CAPTION_KIND)
 	_heal(TierPlan.tuned(&"tier/rest_heal"))
 	_open_doors()
 
@@ -1761,7 +1761,7 @@ func _give(kind: StringName, value: float) -> void:
 			run.drum_cut = TierRewards.drum_cut_after(run.drum_cut, value, _drum_base_cooldown())
 			given = run.drum_cut - before_cut
 	_apply_reward_modifiers()
-	var text := CAPTION_SCRAP % roundi(given) if kind == TierRewards.SCRAP else CAPTION_REWARD % TierRewards.title(kind, value)
+	var text := Strings.of(CAPTION_SCRAP) % roundi(given) if kind == TierRewards.SCRAP else Strings.of(CAPTION_REWARD) % TierRewards.title(kind, value)
 	Events.caption_requested.emit(text, CAPTION_KIND)
 	Events.reward_taken.emit(kind, given)
 
@@ -1822,7 +1822,7 @@ func _give_scaled_scrap(scrap: int, scale: float) -> void:
 	var amount := floori(float(scrap) * scale + 0.5)
 	_add_scrap(amount)
 	var times := ("%.1f" % scale).trim_suffix(".0").replace(".", ",")
-	Events.caption_requested.emit(CAPTION_SCRAP_SCALED % [times, amount], CAPTION_KIND)
+	Events.caption_requested.emit(Strings.of(CAPTION_SCRAP_SCALED) % [times, amount], CAPTION_KIND)
 	Events.reward_taken.emit(TierRewards.SCRAP, float(amount))
 
 
@@ -1857,10 +1857,10 @@ func taken_text() -> String:
 	var lines := PackedStringArray()
 	var upgrades := Upgrades.list_text(taken_upgrades())
 	if not upgrades.is_empty():
-		lines.append("Улучшения: " + upgrades)
+		lines.append(tr(&"RUN_TAKEN_UPGRADES") % upgrades)
 	var augments := augments_text()
 	if not augments.is_empty():
-		lines.append("Аугментации: " + augments)
+		lines.append(tr(&"RUN_TAKEN_AUGMENTS") % augments)
 	return "\n".join(lines)
 
 
@@ -1874,7 +1874,7 @@ func augments_text() -> String:
 		var def := ModuleDb.get_def(id)
 		if def == null:
 			continue
-		names.append("«%s»%s" % [def.title, " (пассивная)" if def.passive else ""])
+		names.append("«%s»%s" % [def.title, tr(&"RUN_TAKEN_PASSIVE") if def.passive else ""])
 	return " · ".join(names)
 
 
@@ -1900,7 +1900,7 @@ func take_upgrade(id: StringName) -> bool:
 		_upgrade_pickups.erase(_choosing)
 		_choosing.queue_free()
 	_choosing = null
-	Events.caption_requested.emit(CAPTION_UPGRADE % Upgrades.title_of(id), CAPTION_KIND)
+	Events.caption_requested.emit(Strings.of(CAPTION_UPGRADE) % Upgrades.title_of(id), CAPTION_KIND)
 	upgrade_taken.emit(id, offered)
 	get_tree().paused = false
 	_set_state(State.CLEARED)
@@ -2188,7 +2188,7 @@ func take_augment(id: StringName, chamber: int) -> bool:
 	if replaced != ModuleDb.NONE:
 		_add_scrap(roundi(TierRewards.tuned(&"reward/module_scrap")))
 	var def := ModuleDb.get_def(id)
-	Events.caption_requested.emit(CAPTION_AUGMENT % (def.title if def != null else String(id)), CAPTION_KIND)
+	Events.caption_requested.emit(Strings.of(CAPTION_AUGMENT) % (def.title if def != null else String(id)), CAPTION_KIND)
 	_end_augment_choice()
 	augment_taken.emit(id, offered, chamber, replaced)
 	return true
@@ -2201,7 +2201,7 @@ func scrap_augments() -> bool:
 	var offered := _augment_offer.duplicate()
 	var scrap := roundi(TierRewards.tuned(&"reward/module_scrap"))
 	_add_scrap(scrap)
-	Events.caption_requested.emit(CAPTION_AUGMENT_SCRAP % scrap, CAPTION_KIND)
+	Events.caption_requested.emit(Strings.of(CAPTION_AUGMENT_SCRAP) % scrap, CAPTION_KIND)
 	_end_augment_choice()
 	augment_taken.emit(&"", offered, -1, ModuleDb.NONE)
 	return true
@@ -2214,7 +2214,7 @@ func _on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 	if not _augment_pickups.has(pickup):
 		return
 	if state == State.FIGHT:
-		Events.caption_requested.emit(CAPTION_AUGMENT_AFTER_FIGHT, CAPTION_KIND)
+		Events.caption_requested.emit(Strings.of(CAPTION_AUGMENT_AFTER_FIGHT), CAPTION_KIND)
 		return
 	if state != State.CLEARED or _drum == null:
 		return
@@ -2316,7 +2316,7 @@ func _on_picked(pickup: ModulePickup) -> void:
 		# Rules §8а.11: put in at once, in a cleared room only (in a fight the
 		# screen's pause would be a free breather); till then it lies and glows.
 		if state != State.CLEARED:
-			Events.caption_requested.emit(CAPTION_AFTER_FIGHT, CAPTION_KIND)
+			Events.caption_requested.emit(Strings.of(CAPTION_AFTER_FIGHT), CAPTION_KIND)
 			return
 		_offered = pickup
 		run.carried = [pickup.module_id] as Array[StringName]
@@ -2326,7 +2326,7 @@ func _on_picked(pickup: ModulePickup) -> void:
 	if run.install_used:
 		# The install of this level is spent: the module is scrap at once.
 		run.scrap += 1
-		Events.caption_requested.emit(CAPTION_LIMIT % pickup.title(), CAPTION_KIND)
+		Events.caption_requested.emit(Strings.of(CAPTION_LIMIT) % pickup.title(), CAPTION_KIND)
 		_remove_pickup(pickup)
 		Events.module_resolved.emit(pickup.module_id, ACTION_LIMIT, -1)
 		return

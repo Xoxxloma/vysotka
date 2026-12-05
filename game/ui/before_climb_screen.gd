@@ -8,17 +8,17 @@
 class_name BeforeClimbScreen
 extends Control
 
-const TITLE := "ПЕРЕД ПОДЪЁМОМ"
-const SCRAP_TEXT := "Лом: %d"
-const MODULE_TEXT := "Стартовый модуль в барабан — %d лома"
-const HP_TEXT := "+%d к здоровью на этот забег — %d лома"
-const NOTHING_TEXT := "Ничего не брать"
+const TITLE := &"CLIMB_TITLE"
+const SCRAP_TEXT := &"CLIMB_SCRAP"
+const MODULE_TEXT := &"CLIMB_MODULE"
+const HP_TEXT := &"CLIMB_HP"
+const NOTHING_TEXT := &"CLIMB_NOTHING"
 ## Rules §8в.16в: after a purchase, with another left, the third button starts the climb.
-const START_TEXT := "Начать подъём"
-const SHORT_TEXT := " (не хватает)"
-const BOUGHT_TEXT := " — куплено"
-const KEYS_TEXT := "1, 2, 3 — выбор  ·  покупка одна за забег"
-const KEYS_MANY_TEXT := "1, 2, 3 — выбор  ·  покупок за забег: %d"
+const START_TEXT := &"CLIMB_START"
+const SHORT_TEXT := &"CLIMB_SHORT"
+const BOUGHT_TEXT := &"CLIMB_BOUGHT"
+const KEYS_TEXT := &"CLIMB_KEYS"
+const KEYS_MANY_TEXT := &"CLIMB_KEYS_MANY"
 const BUTTON_SIZE := Vector2(560.0, 56.0)
 
 var _director: Node
@@ -72,16 +72,16 @@ func bind(director: Node) -> void:
 ## Shows the screen: `scrap` of the meta file, the two prices; what the run
 ## bought already (`meta/purchases` 2, §8в.16в) stands greyed as bought.
 func open(scrap: int, module_price: int, hp_price: int) -> void:
-	_scrap.text = SCRAP_TEXT % scrap
+	_scrap.text = Strings.of(SCRAP_TEXT) % scrap
 	var bonus := roundi(TierRewards.tuned(&"meta/hp_bonus"))
 	var bought: Array = _director.call(&"climb_bought_items") if is_instance_valid(_director) and _director.has_method(&"climb_bought_items") else []
-	_module.text = MODULE_TEXT % module_price + _note(scrap < module_price, bought.has(&"module"))
+	_module.text = Strings.of(MODULE_TEXT) % module_price + _note(scrap < module_price, bought.has(&"module"))
 	_module.disabled = scrap < module_price or bought.has(&"module")
-	_hp.text = HP_TEXT % [bonus, hp_price] + _note(scrap < hp_price, bought.has(&"hp"))
+	_hp.text = Strings.of(HP_TEXT) % [bonus, hp_price] + _note(scrap < hp_price, bought.has(&"hp"))
 	_hp.disabled = scrap < hp_price or bought.has(&"hp")
-	_nothing.text = START_TEXT if not bought.is_empty() else NOTHING_TEXT
+	_nothing.text = Strings.of(START_TEXT) if not bought.is_empty() else Strings.of(NOTHING_TEXT)
 	var purchases := maxi(roundi(TierRewards.tuned(&"meta/purchases")), 1)
-	_keys.text = KEYS_TEXT if purchases <= 1 else KEYS_MANY_TEXT % purchases
+	_keys.text = Strings.of(KEYS_TEXT) if purchases <= 1 else Strings.of(KEYS_MANY_TEXT) % purchases
 	visible = true
 	(_nothing if _module.disabled and _hp.disabled else (_module if not _module.disabled else _hp)).grab_focus()
 
@@ -143,8 +143,8 @@ func _answer(method: StringName, button: Button) -> bool:
 
 func _note(short: bool, bought: bool) -> String:
 	if bought:
-		return BOUGHT_TEXT
-	return SHORT_TEXT if short else ""
+		return Strings.of(BOUGHT_TEXT)
+	return Strings.of(SHORT_TEXT) if short else ""
 
 
 func _build_ui() -> void:
@@ -167,7 +167,7 @@ func _build_ui() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override(&"separation", 14)
 	margin.add_child(column)
-	var title := UiStyle.label(TITLE, UiStyle.FONT_TITLE)
+	var title := UiStyle.label(Strings.of(TITLE), UiStyle.FONT_TITLE)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
 	_scrap = UiStyle.label("", UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM)
@@ -181,10 +181,10 @@ func _build_ui() -> void:
 	_hp.pressed.connect(buy_hp)
 	column.add_child(_hp)
 	_nothing = _button("Nothing")
-	_nothing.text = NOTHING_TEXT
+	_nothing.text = Strings.of(NOTHING_TEXT)
 	_nothing.pressed.connect(skip)
 	column.add_child(_nothing)
-	_keys = UiStyle.label(KEYS_TEXT, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	_keys = UiStyle.label(Strings.of(KEYS_TEXT), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	_keys.name = "Keys"
 	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_keys)

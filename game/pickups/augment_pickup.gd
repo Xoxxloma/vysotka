@@ -13,7 +13,7 @@ signal taken(pickup: AugmentPickup)
 
 const GROUP := &"augment_pickups"
 const REACH := 1.5
-const TITLE := "АУГМЕНТАЦИЯ"
+const TITLE := &"PICKUP_AUGMENT"
 const HINT_TEXT := "E"
 const HINT_TEXT_GAMEPAD := "Y"
 const BOX_SIZE := Vector3(0.55, 0.38, 0.4)
@@ -53,7 +53,7 @@ func _ready() -> void:
 	glow.shadow_enabled = false
 	glow.position = Vector3(0.0, 0.7, 0.0)
 	add_child(glow)
-	_title = _label("Title", TITLE, 32, 1.45, Color.WHITE)
+	_title = _label("Title", Strings.of(TITLE), 32, 1.45, Color.WHITE)
 	_hint = _label("Hint", HINT_TEXT, 64, 2.05, COLOR)
 	_hint.visible = false
 

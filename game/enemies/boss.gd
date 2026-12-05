@@ -66,7 +66,8 @@ const COOK := &"cook"
 const CLEANER := &"cleaner"
 const CONCIERGE := &"concierge"
 const PERSONAS: Array[StringName] = [COOK, CLEANER, CONCIERGE]
-const TITLES: Dictionary[StringName, String] = {COOK: "КУХАРКА", CLEANER: "УБОРЩИЦА", CONCIERGE: "ВАХТЁРША"}
+## Rules §8н.13: keys of the strings table.
+const TITLES: Dictionary[StringName, StringName] = {COOK: &"BOSS_COOK", CLEANER: &"BOSS_CLEANER", CONCIERGE: &"BOSS_CONCIERGE"}
 const BOIL := &"boil"
 const KNIVES := &"knives"
 ## Task 7, the cook's base blow: a series of quick blows of the ladle, then one
@@ -732,7 +733,7 @@ func _become(next: StringName, reason: StringName) -> void:
 		_check_wait = tune(&"boss/concierge/check_first")
 	_switch_left = _switch_seconds()
 	_paint(false)
-	_word.text = TITLES[persona]
+	_word.text = tr(TITLES[persona])
 	_hold(persona)
 	_light_eyes(persona)
 	if state != State.GLITCH:
@@ -744,7 +745,7 @@ func _become(next: StringName, reason: StringName) -> void:
 	if _sparks != null:
 		_sparks.emitting = false
 	if reason != REASON_START:
-		say(LINES_CHANGE.get(persona, ""))
+		say(tr(LINES_CHANGE[persona]) if LINES_CHANGE.has(persona) else "")
 		_voice()
 	persona_changed.emit(persona, reason)
 
@@ -803,7 +804,7 @@ func _paint(glitching: bool) -> void:
 		_body_material.emission_energy_multiplier = 0.9 if glitching else 0.4
 	if _word != null:
 		_word.modulate = COLOR_GLITCH if glitching else COLOR_WORD
-		_word.text = "СБОЙ" if glitching else TITLES.get(persona, "")
+		_word.text = tr(&"BOSS_GLITCH") if glitching else (tr(TITLES[persona]) if TITLES.has(persona) else "")
 
 
 # --- her choice of blow -------------------------------------------------------
@@ -965,11 +966,11 @@ func _strike(blow: StringName) -> void:
 			recover = KEYS_RECOVER
 		WHISTLE:
 			_whistle()
-			say(LINE_CALL)
+			say(Strings.of(LINE_CALL))
 			recover = KEYS_RECOVER
 		CHECK:
 			_check_documents()
-			say(LINE_CALL)
+			say(Strings.of(LINE_CALL))
 			recover = KEYS_RECOVER
 	attack = &""
 	_enter(State.RECOVERY, recover * rest_scale())
@@ -1578,7 +1579,7 @@ func _break_shield(cause: StringName) -> void:
 	shield_broken.emit(cause)
 	if cause == &"change":
 		return
-	say(LINE_SHIELD)
+	say(Strings.of(LINE_SHIELD))
 	attack = &""
 	stop()
 	_clip(CLIP_SHOCK, tune(&"boss/concierge/check_stun"))
@@ -1676,12 +1677,12 @@ const WINDOW_BLOWS: Array[StringName] = [SLAM, BOIL, MOP, COLLAPSE]
 ## texts come with the story (the author's three, the rest mine).
 const LINE_SEC := 1.5
 const LINE_FADE := 0.3
-const LINES_CHANGE: Dictionary[StringName, String] = {
-	COOK: "Обед не готов!", CLEANER: "Кто натоптал?!", CONCIERGE: "Документы!",
+const LINES_CHANGE: Dictionary[StringName, StringName] = {
+	COOK: &"BOSS_SAYS_COOK", CLEANER: &"BOSS_SAYS_CLEANER", CONCIERGE: &"BOSS_SAYS_CONCIERGE",
 }
-const LINE_CALL := "Документы!"
-const LINE_SHIELD := "Не положено!.."
-const LINE_FINALE := "Обед… натоптал… документы…"
+const LINE_CALL := &"BOSS_SAYS_CALL"
+const LINE_SHIELD := &"BOSS_SAYS_SHIELD"
+const LINE_FINALE := &"BOSS_SAYS_FINALE"
 ## §7а.2: the sound of each persona (sfx_synth stand-ins) - the cook's pots and
 ## hiss, the cleaner's splash and crash, the concierge's whistle.
 const VOICES: Dictionary[StringName, StringName] = {
@@ -2317,7 +2318,7 @@ func _begin_fall(final_blow: float = 0.0) -> void:
 	stop()
 	_enter(State.FALLING, tune(&"boss/fall_glitch"))
 	_paint(true)
-	_word.text = "%s · %s · %s" % [TITLES[COOK], TITLES[CLEANER], TITLES[CONCIERGE]]
+	_word.text = "%s · %s · %s" % [tr(TITLES[COOK]), tr(TITLES[CLEANER]), tr(TITLES[CONCIERGE])]
 	_fall_to = _chute()
 	_dry()
 	_falls.clear()
@@ -2329,7 +2330,7 @@ func _begin_fall(final_blow: float = 0.0) -> void:
 	if look != null:
 		look.stutter(true)
 		look.noise_burst(tune(&"boss/anim_shudder_end"))
-	say(LINE_FINALE)
+	say(Strings.of(LINE_FINALE))
 	if look != null and _tool_place.get(persona, &"") == &"hand":
 		# The author: empty hands in the finale too.
 		_put_tool(persona, BossLook.rest_place(TOOL_IDS[persona]), false)

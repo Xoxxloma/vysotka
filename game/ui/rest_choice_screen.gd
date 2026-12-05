@@ -16,13 +16,13 @@ signal closed
 const GROUP := &"rest_choice"
 const SWAP := &"swap"
 const REORDER := &"reorder"
-const TITLE := "ОТДЫХ"
+const TITLE := &"REST_TITLE"
 const ROWS: Array[Array] = [
-	[SWAP, "Обменять улучшение", "одно взятое — на выбор из трёх, раз за отдых"],
-	[REORDER, "Переставить каморы", "поменять местами каморы барабана"],
+	[SWAP, &"REST_SWAP", &"REST_SWAP_LINE"],
+	[REORDER, &"REST_REORDER", &"REST_REORDER_LINE"],
 ]
-const KEYS := "W/S или стрелки — выбор   ·   Enter — открыть   ·   Esc — отмена"
-const KEYS_PAD := "стик — выбор   ·   A — открыть   ·   B — отмена"
+const KEYS := &"REST_KEYS"
+const KEYS_PAD := &"REST_KEYS_PAD"
 const WIDTH := 820.0
 const ROW_HEIGHT := 46.0
 
@@ -48,7 +48,7 @@ func _input(event: InputEvent) -> void:
 	var device := GameHud.device_of(event)
 	if device != GameHud.DEVICE_NONE and (device == GameHud.DEVICE_GAMEPAD) != _gamepad:
 		_gamepad = device == GameHud.DEVICE_GAMEPAD
-		_keys.text = KEYS_PAD if _gamepad else KEYS
+		_keys.text = Strings.of(KEYS_PAD) if _gamepad else Strings.of(KEYS)
 	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close()
@@ -70,7 +70,7 @@ func _input(event: InputEvent) -> void:
 func open() -> void:
 	if not visible:
 		_frozen_before = get_tree().paused
-	_keys.text = KEYS_PAD if _gamepad else KEYS
+	_keys.text = Strings.of(KEYS_PAD) if _gamepad else Strings.of(KEYS)
 	visible = true
 	get_tree().paused = true
 	(_list.get_child(0) as Control).grab_focus()
@@ -152,7 +152,7 @@ func _build_ui() -> void:
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_theme_constant_override(&"separation", 12)
 	margin.add_child(column)
-	var title := UiStyle.label(TITLE, UiStyle.FONT_TITLE, Palette.ALLY)
+	var title := UiStyle.label(Strings.of(TITLE), UiStyle.FONT_TITLE, Palette.ALLY)
 	title.name = "Title"
 	column.add_child(title)
 	_list = VBoxContainer.new()
@@ -161,8 +161,8 @@ func _build_ui() -> void:
 	_list.add_theme_constant_override(&"separation", 6)
 	column.add_child(_list)
 	for each: Array in ROWS:
-		_list.add_child(_row(each[0], each[1], each[2]))
-	_keys = UiStyle.label(KEYS, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+		_list.add_child(_row(each[0], tr(each[1]), tr(each[2])))
+	_keys = UiStyle.label(Strings.of(KEYS), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	_keys.name = "Keys"
 	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_keys)

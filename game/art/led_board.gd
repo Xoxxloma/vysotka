@@ -33,14 +33,10 @@ const EMPTY_RUN := 24
 const CASE_RIM := 0.04
 const CASE_DEPTH := 0.07
 const POOL_ENERGY := 5.0
-## The Housekeeper's notices (§8е.2).
-const NOTICES: Array[String] = [
-	"ВНИМАНИЕ ЖИЛЬЦАМ · ЛИФТ НЕ РАБОТАЕТ · ГОРЯЧАЯ ВОДА ПО ГРАФИКУ",
-	"О ПОСТОРОННИХ СООБЩАЙТЕ УПРАВДОМУ",
-	"ТИШИНА ПОСЛЕ 23:00 · БЕРЕГИТЕ ОБЩЕЕ ИМУЩЕСТВО",
-	"ВЕНТИЛЯЦИОННЫЙ ХОД Б-4 ЗАКРЫТ НА ПРОФИЛАКТИКУ",
-]
-const INTRUDER := "ЗАФИКСИРОВАН ПОСТОРОННИЙ · ЭТАЖ %d · КОМНАТА %d"
+## The Housekeeper's notices (§8е.2): keys of the strings table (§8н.13);
+## notices_text() the words.
+const NOTICES: Array[StringName] = [&"LED_NOTICE_1", &"LED_NOTICE_2", &"LED_NOTICE_3", &"LED_NOTICE_4"]
+const INTRUDER := &"LED_INTRUDER"
 ## A room's boards (run_director tells them the hero came in).
 const GROUP := &"led_boards"
 ## Rules §8н.4: 1 the neon flickers, 0 steady (the settings' «Мерцание неона»).
@@ -175,6 +171,8 @@ const DOTS: Dictionary[String, Array] = {
 	",": [".....", ".....", ".....", ".....", ".....", "..#..", ".#..."],
 	"%": ["##..#", "##.#.", "..#..", ".#...", "#.##.", "...##", "....."],
 	"№": ["#..#.", "##.#.", "#.##.", "#..#.", "#..##", ".....", "....#"],
+	# The hall's line (game-developer's HallBoard): «ВЫХОДЫ … ЗАКРЫТЫ · ЭВАКУАЦИЯ — …».
+	"—": [".....", ".....", ".....", "#####", ".....", ".....", "....."],
 	# The strings table's stubs: «[TODO] …» (§8н.13).
 	"[": [".###.", ".#...", ".#...", ".#...", ".#...", ".#...", ".###."],
 	"]": [".###.", "...#.", "...#.", "...#.", "...#.", "...#.", ".###."],
@@ -241,7 +239,7 @@ var seed: int = 0
 ## Its queue of messages; the notices come round again when it is empty.
 var queue: Array[String] = []
 ## Its notices (the Housekeeper's by default); set before it enters the tree.
-var notices: Array[String] = NOTICES.duplicate()
+var notices: Array[String] = notices_text()
 ## Its pace, signs a second (the hall's own by its knob, §8н.15б).
 var chars_per_sec: float = CHARS_PER_SEC
 ## A test's psychosis level (0, 1 at 40+, 2 at 70+); -1: the run's own.
@@ -261,7 +259,7 @@ var _hero_glitch: float = 0.0
 func _ready() -> void:
 	_rng.seed = seed
 	if notices.is_empty():
-		notices = NOTICES.duplicate()
+		notices = notices_text()
 	_notice = _rng.randi_range(0, notices.size() - 1)
 	if _shader == null:
 		_shader = Shader.new()
@@ -322,7 +320,15 @@ func _ready() -> void:
 
 ## The hero came into room `room` of floor `floor`: the reaction first (§8е.2).
 func intruder(floor: int, room: int) -> void:
-	queue.push_front(INTRUDER % [floor, room])
+	queue.push_front(Strings.of(INTRUDER) % [floor, room])
+
+
+## The Housekeeper's notices in the language now.
+static func notices_text() -> Array[String]:
+	var out: Array[String] = []
+	for key in NOTICES:
+		out.append(Strings.of(key))
+	return out
 
 
 ## `text` as a row-major mask of lit dots: [Image (columns x ROWS, R8), columns].

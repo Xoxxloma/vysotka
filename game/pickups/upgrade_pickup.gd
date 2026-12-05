@@ -13,7 +13,7 @@ signal taken(pickup: UpgradePickup)
 
 const GROUP := &"upgrade_pickups"
 const REACH := 1.5
-const TITLE := "УЛУЧШЕНИЕ"
+const TITLE := &"PICKUP_UPGRADE"
 const HINT_TEXT := "E"
 const HINT_TEXT_GAMEPAD := "Y"
 ## Thick and lit enough to read on the dark floors of the gallery and the L
@@ -49,7 +49,7 @@ func _ready() -> void:
 	_ring.position = Vector3(0.0, 0.75, 0.0)
 	_ring.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_ring)
-	_title = _label("Title", TITLE, 32, 1.55, Color.WHITE)
+	_title = _label("Title", Strings.of(TITLE), 32, 1.55, Color.WHITE)
 	_hint = _label("Hint", HINT_TEXT, 64, 2.15, COLOR)
 	_hint.visible = false
 

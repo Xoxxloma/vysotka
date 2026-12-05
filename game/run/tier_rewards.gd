@@ -16,13 +16,14 @@ const PUNCH := &"punch"
 const PSYCHOSIS := &"psychosis"
 const DRUM := &"drum_cooldown"
 const CHOICES: Array[StringName] = [HEAL, MAX_HP, PUNCH, PSYCHOSIS, DRUM]
-const TITLES: Dictionary[StringName, String] = {
-	HEAL: "Лечение +%d",
-	SCRAP: "Лом +%d",
-	MAX_HP: "Здоровье +%d",
-	PUNCH: "Кулаки +%d %%",
-	PSYCHOSIS: "Психоз −%d",
-	DRUM: "Перезарядка −%d %%",
+## Rules §8н.13: keys of the strings table.
+const TITLES: Dictionary[StringName, StringName] = {
+	HEAL: &"REWARD_HEAL",
+	SCRAP: &"REWARD_SCRAP",
+	MAX_HP: &"REWARD_MAX_HP",
+	PUNCH: &"REWARD_PUNCH",
+	PSYCHOSIS: &"REWARD_PSYCHOSIS",
+	DRUM: &"REWARD_DRUM",
 }
 const TUNING: Dictionary[StringName, float] = {
 	## Rules §8б (task 8): 1 - the upgrades, the augmentations, the scrap of every
@@ -150,7 +151,7 @@ static func amount(kind: StringName, path: StringName) -> float:
 ## The title of a thing of a choice, with its number.
 static func title(kind: StringName, value: float) -> String:
 	var shown := value * 100.0 if kind == PUNCH or kind == DRUM else value
-	return TITLES.get(kind, "%s %d") % roundi(shown)
+	return (Strings.of(TITLES[kind]) if TITLES.has(kind) else String(kind) + " %d") % roundi(shown)
 
 
 ## The run's fists after `punch` (a share): +punch, never past reward/punch_max.

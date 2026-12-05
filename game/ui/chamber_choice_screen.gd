@@ -19,11 +19,11 @@ signal chosen(chamber: int)
 signal back
 
 ## The lead: no case to bend - «Куда поставить «Встречный»».
-const TITLE_FORMAT := "Куда поставить «%s»"
-const NOTE_EMPTY := "Пока есть пустые — только в пустую"
-const NOTE_REPLACE := "Пустых нет: заменённая уходит в лом +%d"
-const KEYS_TEXT := "1–%d — камора"
-const KEYS_BACK_TEXT := "  ·  Esc — назад"
+const TITLE_FORMAT := &"CHAMBER_TITLE"
+const NOTE_EMPTY := &"CHAMBER_NOTE_EMPTY"
+const NOTE_REPLACE := &"CHAMBER_NOTE_REPLACE"
+const KEYS_TEXT := &"CHAMBER_KEYS"
+const KEYS_BACK_TEXT := &"CHAMBER_KEYS_BACK"
 const CIRCLE_RADIUS := 170.0
 const CHAMBER_RADIUS := 46.0
 const NAME_FONT := 15
@@ -117,9 +117,9 @@ func open(id: StringName, drum: Drum, allowed: Array[int], can_back: bool, scrap
 	_can_back = can_back
 	_selected = _allowed[0] if not _allowed.is_empty() else -1
 	var def := ModuleDb.get_def(id)
-	_title.text = TITLE_FORMAT % (def.title if def != null else String(id))
-	_note.text = NOTE_EMPTY if drum.has_empty() else NOTE_REPLACE % scrap
-	_keys.text = KEYS_TEXT % drum.chamber_count() + (KEYS_BACK_TEXT if can_back else "")
+	_title.text = Strings.of(TITLE_FORMAT) % (def.title if def != null else String(id))
+	_note.text = Strings.of(NOTE_EMPTY) if drum.has_empty() else Strings.of(NOTE_REPLACE) % scrap
+	_keys.text = Strings.of(KEYS_TEXT) % drum.chamber_count() + (Strings.of(KEYS_BACK_TEXT) if can_back else "")
 	for chamber in _names.size():
 		_names[chamber].visible = chamber < drum.chamber_count()
 		if chamber < drum.chamber_count():
@@ -179,9 +179,9 @@ func get_text() -> String:
 func name_of(chamber: int) -> String:
 	if _drum == null:
 		return ""
-	var what := "пусто"
+	var what := tr(&"CHAMBER_EMPTY")
 	if chamber == _drum.black_chamber():
-		what = "запечатана" if _drum.sealed else "проклятая"
+		what = tr(&"CHAMBER_SEALED" if _drum.sealed else &"CHAMBER_CURSED")
 	else:
 		var def := ModuleDb.get_def(_drum.module_at(chamber))
 		if def != null:

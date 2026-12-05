@@ -11,8 +11,9 @@ const PLACES: Array[StringName] = [&"kitchen_v2", &"corridor_kitchen", &"pillar_
 
 func test_its_dot_font_and_its_line() -> bool:
 	var texts: Array[String] = []
-	texts.append_array(LedBoard.NOTICES)
-	texts.append(LedBoard.INTRUDER % [1, 4])
+	texts.append_array(LedBoard.notices_text())
+	texts.append(Strings.of(LedBoard.INTRUDER) % [1, 4])
+	texts.append("ЭВАКУАЦИЯ — ЧЕРЕЗ КРЫШУ")
 	for text in texts:
 		for index in text.length():
 			check(LedBoard.DOTS.has(text.substr(index, 1)), "§8е.2 «%s»: its sign «%s» in the dot font" % [text, text.substr(index, 1)])
@@ -32,7 +33,7 @@ func test_the_reaction_first_and_its_glitch() -> bool:
 	board.intruder(1, 4)
 	add_node(board)
 	await seconds(LedBoard.START_EMPTY + 0.2)
-	check_eq(board.shown, LedBoard.INTRUDER % [1, 4], "§8е.2 the hero's reaction first")
+	check_eq(board.shown, Strings.of(LedBoard.INTRUDER) % [1, 4], "§8е.2 the hero's reaction first")
 	check(not board.is_glitching(), "steady under 40")
 	board.level_override = 1
 	await frames(2)

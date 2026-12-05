@@ -60,10 +60,10 @@ const WHOLE := {"charged": true, "carries": false, "outcome": &"", "module": &""
 ## The knob of the grab (Grab.TUNING): 0 gives its button to the strike.
 const GRAB_KEY := &"grab/enabled"
 ## What the hints of the controls call the button (controls()).
-const GRAB_HINT := "захват / бросок"
-const STRIKE_HINT := "сильный удар"
+const GRAB_HINT := &"HINT_GRAB_WORDS"
+const STRIKE_HINT := &"HINT_STRIKE_WORDS"
 ## Rules §8в.16г, §8д.20 (task 13): in the loop the button strikes and shoots.
-const LOOP_HINT := "сильный удар / выстрел"
+const LOOP_HINT := &"HINT_LOOP_WORDS"
 ## Where the drum's controller is found (game-developer2's DrumController.GROUP;
 ## a test's stand-in joins it too, hence strike_shot is called by name).
 const DRUM_GROUP := DrumController.GROUP
@@ -95,7 +95,7 @@ static func is_on() -> bool:
 static func controls(text: String) -> String:
 	if not is_on():
 		return text
-	return text.replace(GRAB_HINT, LOOP_HINT if Guards.loop_on() else STRIKE_HINT)
+	return text.replace(Strings.of(GRAB_HINT), Strings.of(LOOP_HINT) if Guards.loop_on() else Strings.of(STRIKE_HINT))
 
 
 func _ready() -> void:

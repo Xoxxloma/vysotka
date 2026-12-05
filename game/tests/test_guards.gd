@@ -314,7 +314,7 @@ func test_a_word_by_the_screen_edge_stays_on_the_screen() -> bool:
 		while absf(camera.unproject_position(Vector3(x, Guards.WORD_HEIGHT, 0.0)).x - rect.get_center().x) < rect.size.x * 0.5 and absf(x) < 60.0:
 			x += side * 0.1
 		host.global_position = Vector3(x, 0.0, 0.0)
-		var word := Guards.make_word(host, Guards.ARMOR_FIRST) as ScreenWord
+		var word := Guards.make_word(host, Strings.of(Guards.ARMOR_FIRST)) as ScreenWord
 		check(word != null, "the word keeps itself on the screen")
 		if word == null:
 			return true
@@ -329,7 +329,7 @@ func test_a_word_by_the_screen_edge_stays_on_the_screen() -> bool:
 		check(word.offset.x * side < 0.0, "side %d: slid inward" % side)
 	var middle := Node3D.new()
 	add_node(middle)
-	var plain := Guards.make_word(middle, Guards.SHIELD_FIRST) as ScreenWord
+	var plain := Guards.make_word(middle, Strings.of(Guards.SHIELD_FIRST)) as ScreenWord
 	plain.visible = true
 	plain.keep_on_screen()
 	check_eq(plain.offset, Vector2.ZERO, "in the middle it stays over its enemy")

@@ -74,7 +74,7 @@ func test_the_screen_before_the_climb_is_on_the_overlay() -> bool:
 
 
 func test_the_hints_over_a_fork_are_the_rules_words() -> bool:
-	check_eq(TierPlan.HINTS[TierPlan.STAIRS], "Лестница: толпа, больше лома", "§8а.5 the stairs")
-	check_eq(TierPlan.HINTS[TierPlan.VENT], "Вентиляция: тесно, засады, быстро", "the vents")
-	check_eq(TierPlan.HINTS[TierPlan.FLATS], "Квартиры: опасности, чаще награды", "the flats")
+	check_eq(TierPlan.hint_of(TierPlan.STAIRS), "Лестница: толпа, больше лома", "§8а.5 the stairs")
+	check_eq(TierPlan.hint_of(TierPlan.VENT), "Вентиляция: тесно, засады, быстро", "the vents")
+	check_eq(TierPlan.hint_of(TierPlan.FLATS), "Квартиры: опасности, чаще награды", "the flats")
 	return true

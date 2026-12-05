@@ -20,8 +20,8 @@ func cleanup() -> void:
 func test_the_rest_door_says_it_heals() -> bool:
 	var heal := Tuning.f(&"rest/heal", RunDirector.TUNING[&"rest/heal"])
 	var relief := Tuning.f(RunDirector.RELIEF_KEY, Psychosis.DEFAULTS[RunDirector.RELIEF_KEY])
-	check_eq(RunDirector.LABEL_REST % [roundi(heal), roundi(relief)], "ОТДЫХ: здоровье +30, психоз −25", "§8.4 the rest door's sign")
-	check_eq(RunDirector.LABEL_FIGHT, "БОЙ", "§8.4 the fight door's")
+	check_eq(Strings.of(RunDirector.LABEL_REST) % [roundi(heal), roundi(relief)], "ОТДЫХ: здоровье +30, психоз −25", "§8.4 the rest door's sign")
+	check_eq(Strings.of(RunDirector.LABEL_FIGHT), "БОЙ", "§8.4 the fight door's")
 	return true
 
 
@@ -50,10 +50,10 @@ func test_no_sign_goes_under_the_room_line() -> bool:
 		rig.set_bounds(Stage.camera_bounds(arena.get_view_bounds()))
 		var doors := arena.get_doors()
 		if doors.size() >= 2:
-			doors[0].open(Door.KIND_REST, RunDirector.LABEL_REST % [30, 25])
-			doors[1].open(Door.KIND_FIGHT, RunDirector.LABEL_FIGHT)
+			doors[0].open(Door.KIND_REST, Strings.of(RunDirector.LABEL_REST) % [30, 25])
+			doors[1].open(Door.KIND_FIGHT, Strings.of(RunDirector.LABEL_FIGHT))
 		else:
-			doors[0].open(Door.KIND_NEXT, RunDirector.LABEL_NEXT)
+			doors[0].open(Door.KIND_NEXT, Strings.of(RunDirector.LABEL_NEXT))
 		for door in doors:
 			# At the door: the camera goes as far north as it may.
 			player.teleport(door.get_entry_point())
@@ -98,7 +98,7 @@ func test_a_sign_scrolling_up_fades_out_before_the_room_line() -> bool:
 		arena.build(RoomTemplates.make(id, false))
 		rig.set_bounds(Stage.camera_bounds(arena.get_view_bounds()))
 		var door := arena.get_doors()[0]
-		door.open(TierPlan.STAIRS, TierPlan.HINT_STAIRS_8B)
+		door.open(TierPlan.STAIRS, Strings.of(TierPlan.HINT_STAIRS_8B))
 		var label := door.get_node(^"Label") as Label3D
 		for step in 24:
 			var at := door.get_entry_point() + door.global_basis.z * (1.0 + step * 0.75)

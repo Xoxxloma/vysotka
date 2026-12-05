@@ -27,7 +27,7 @@ const HEALTH_LOW_SHARE := 0.25
 const CASING_PIP_SIZE := Vector2(12.0, 26.0)
 const COLOR_CASING := Color(0.8, 0.9, 1.0)
 ## «Заслон» (task 8, rules §8б.11): its mark by the health while it is armed.
-const SCREEN_TEXT := "ЗАСЛОН"
+const SCREEN_TEXT := &"HUD_SCREEN"
 ## Room left under the drum block for the two lines of the controls hint.
 const HINT_LINE := 72
 ## The controls hint (rules, section 9): the fight on the first line, the drum on
@@ -35,15 +35,15 @@ const HINT_LINE := 72
 ## in the revolver mode. Rules §8н.15б (task 19): each "{action}" the key that
 ## action has now (Settings.hint), a gamepad's once the last device touched is
 ## one (device_of()); at the defaults the text is the one it always was.
-const HINT_FIGHT := "{move} — движение  ·  {punch} — удар  ·  {grab} — захват / бросок  ·  {dash} — рывок"
-const HINT_DRUM := "{drum_fire} — барабан  ·  {interact} — подобрать модуль"
+const HINT_FIGHT := &"HINT_FIGHT"
+const HINT_DRUM := &"HINT_DRUM"
 ## Task 8 (the lead): with the rewards' drum E takes an upgrade or an augment.
-const HINT_DRUM_REWARDS := "{drum_fire} — барабан  ·  {interact} — подобрать"
-const HINT_REVOLVER := "{drum_click} — пропуск  ·  {drum_spin} — прокрутка"
+const HINT_DRUM_REWARDS := &"HINT_DRUM_REWARDS"
+const HINT_REVOLVER := &"HINT_REVOLVER"
 ## Rules §8в.6, 9 (task 10, the drum's loop): no F, no R; the shot is the strong
 ## strike's. Rules §8д.20 (task 13): Q turns the chamber on.
-const HINT_LOOP := "{drum_click} — провернуть камору  ·  {interact} — подобрать"
-const HINT_PAUSE := "{pause} — пауза"
+const HINT_LOOP := &"HINT_LOOP"
+const HINT_PAUSE := &"HINT_PAUSE"
 const HINT_SEPARATOR := "  ·  "
 ## What device_of() says of an input event.
 const DEVICE_NONE := -1
@@ -53,16 +53,16 @@ const DEVICE_GAMEPAD := 1
 const STICK_TOUCH := 0.5
 ## The room line (rules, section 10.6): "Ярус 1 · комната 3/6 · волна 2/2"; a
 ## rest room says so instead of a wave.
-const ROOM_TEXT := "Ярус %d · комната %d/%d"
+const ROOM_TEXT := &"HUD_ROOM"
 ## Rules §8к.8 (task 16): the shelter's name on the room line (was «Подвал», §8з).
-const SHELTER_TEXT := "Убежище"
-const WAVE_TEXT := " · волна %d/%d"
-const REST_TEXT := " · отдых"
+const SHELTER_TEXT := &"HUD_SHELTER"
+const WAVE_TEXT := &"HUD_WAVE"
+const REST_TEXT := &"HUD_REST"
 ## Task 6 (rules §8а.16): the type of the room in a tier, and of the next one.
 const TYPE_TEXT := " · %s"
-const NEXT_TEXT := " · дальше: %s"
+const NEXT_TEXT := &"HUD_NEXT"
 ## Rules §8а.18: the modules carried, in the top right corner till they are put in.
-const CARRIED_TITLE := "В РУКАХ"
+const CARRIED_TITLE := &"HUD_CARRIED"
 
 var drum_widget: DrumWidget
 var psychosis_bar: PsychosisBar
@@ -260,9 +260,9 @@ func get_grab_readiness() -> float:
 ## `level` and `room` count from 1; `rooms` is how many rooms the level has;
 ## `rest`: a rest room, with no waves.
 func set_room(level: int, room: int, rooms: int, rest: bool = false) -> void:
-	_room_text = ROOM_TEXT % [level, room, rooms]
+	_room_text = tr(ROOM_TEXT) % [level, room, rooms]
 	if rest:
-		_room_text += REST_TEXT
+		_room_text += tr(REST_TEXT)
 	_wave_text = ""
 	_next_text = ""
 	_refresh_room_line()
@@ -271,7 +271,7 @@ func set_room(level: int, room: int, rooms: int, rest: bool = false) -> void:
 ## Rules §8з (task 15): the basement, no room of the tier - its name alone,
 ## «Убежище» (§8к.8).
 func set_basement() -> void:
-	set_place(SHELTER_TEXT)
+	set_place(tr(SHELTER_TEXT))
 
 
 ## A place with no fight (the basement, the hall of §8н.7): its name alone on
@@ -315,9 +315,9 @@ func _apply_shelter() -> void:
 ## A room of the tier (rules §8а.16): its type after its number, the next
 ## room's at the end ("" for none: the boss's room).
 func set_tier_types(type_title: String, next_title: String) -> void:
-	if not type_title.is_empty() and not _room_text.ends_with(TYPE_TEXT % type_title) and not _room_text.ends_with(REST_TEXT):
+	if not type_title.is_empty() and not _room_text.ends_with(TYPE_TEXT % type_title) and not _room_text.ends_with(tr(REST_TEXT)):
 		_room_text += TYPE_TEXT % type_title
-	_next_text = NEXT_TEXT % next_title if not next_title.is_empty() else ""
+	_next_text = tr(NEXT_TEXT) % next_title if not next_title.is_empty() else ""
 	_refresh_room_line()
 
 
@@ -347,7 +347,7 @@ func get_carried() -> PackedStringArray:
 
 ## `index` starts at 0. `total` 0 shows no wave (a room of rest).
 func set_wave(index: int, total: int) -> void:
-	_wave_text = WAVE_TEXT % [index + 1, total] if total > 0 else ""
+	_wave_text = tr(WAVE_TEXT) % [index + 1, total] if total > 0 else ""
 	_refresh_room_line()
 
 
@@ -385,16 +385,16 @@ func is_gamepad() -> bool:
 static func controls_text(has_drum: bool, revolver: bool, gamepad: bool = false, rewards: bool = false, loop: bool = false) -> String:
 	var second := PackedStringArray()
 	if has_drum and loop:
-		second.append(HINT_LOOP)
+		second.append(Strings.of(HINT_LOOP))
 	elif has_drum and rewards:
-		second.append(HINT_DRUM_REWARDS)
+		second.append(Strings.of(HINT_DRUM_REWARDS))
 	elif has_drum:
-		second.append(HINT_DRUM)
+		second.append(Strings.of(HINT_DRUM))
 		if revolver:
-			second.append(HINT_REVOLVER)
-	second.append(HINT_PAUSE)
+			second.append(Strings.of(HINT_REVOLVER))
+	second.append(Strings.of(HINT_PAUSE))
 	# Rules §8в.1: «сильный удар» on the grab's button with the grab off.
-	return Settings.hint("%s\n%s" % [Strike.controls(HINT_FIGHT), HINT_SEPARATOR.join(second)], gamepad)
+	return Settings.hint("%s\n%s" % [Strike.controls(Strings.of(HINT_FIGHT)), HINT_SEPARATOR.join(second)], gamepad)
 
 
 ## Which device an input event comes from: DEVICE_GAMEPAD for a button or a
@@ -441,7 +441,7 @@ func _build_resources() -> void:
 	_dash_row.name = "Dash"
 	_dash_row.add_theme_constant_override(&"separation", 6)
 	_dash_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_add_row(rows, "РЫВОК", _dash_row)
+	_add_row(rows, tr(&"HUD_DASH"), _dash_row)
 
 	_grab_bar = ProgressBar.new()
 	_grab_bar.name = "Grab"
@@ -457,7 +457,7 @@ func _build_resources() -> void:
 	var grab_back := StyleBoxFlat.new()
 	grab_back.bg_color = UiStyle.COLOR_PIP_EMPTY
 	_grab_bar.add_theme_stylebox_override(&"background", grab_back)
-	_add_row(rows, "ЗАХВАТ", _grab_bar)
+	_add_row(rows, tr(&"HUD_GRAB"), _grab_bar)
 	_grab_row = _grab_bar.get_parent()
 	_grab_row.visible = false
 
@@ -492,7 +492,7 @@ func _build_resources() -> void:
 	armor_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	armor_line.add_child(_armor_bar)
 	armor_line.add_child(_armor_label)
-	_add_row(stack, "БРОНЯ", armor_line)
+	_add_row(stack, tr(&"HUD_ARMOR"), armor_line)
 	# Its bar on the row's bottom: right over the health's, not in the middle of the words.
 	armor_line.size_flags_vertical = Control.SIZE_SHRINK_END
 	_armor_bar.size_flags_vertical = Control.SIZE_SHRINK_END
@@ -531,13 +531,13 @@ func _build_resources() -> void:
 	_casing_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	health_line.add_child(_casing_row)
 	# Task 8: the player tells it through Events, as he tells the casing's charges.
-	_screen_mark = UiStyle.chip(SCREEN_TEXT, Palette.HERO)
+	_screen_mark = UiStyle.chip(tr(SCREEN_TEXT), Palette.HERO)
 	_screen_mark.name = "Screen"
 	_screen_mark.visible = false
 	_screen_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	health_line.add_child(_screen_mark)
 	Events.screen_changed.connect(set_screen)
-	_add_row(stack, "ЗДОРОВЬЕ", health_line)
+	_add_row(stack, tr(&"HUD_HEALTH"), health_line)
 
 
 func _add_row(rows: VBoxContainer, caption: String, content: Control) -> void:
@@ -602,7 +602,7 @@ func _build_carried() -> void:
 	column.alignment = BoxContainer.ALIGNMENT_BEGIN
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_carried_box.add_child(column)
-	var title := UiStyle.label(CARRIED_TITLE, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	var title := UiStyle.label(tr(CARRIED_TITLE), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	column.add_child(title)
 	_carried_list = VBoxContainer.new()

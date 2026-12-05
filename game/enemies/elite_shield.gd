@@ -98,7 +98,7 @@ func _clank() -> void:
 	_clank_left = Guards.FLASH_SEC
 	_material.albedo_color.a = CLANK_ALPHA
 	if not is_instance_valid(_word) and is_instance_valid(_enemy):
-		_word = Guards.make_word(_enemy, Guards.SHIELD_WORD)
+		_word = Guards.make_word(_enemy, Strings.of(Guards.SHIELD_WORD))
 	if is_instance_valid(_word):
 		_word.text = Guards.word_for(Guards.SHIELD)
 		_word.visible = true

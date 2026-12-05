@@ -10,17 +10,17 @@ class_name PsychosisBar
 extends Control
 
 const SCALE_MAX := 100.0
-const CAPTION := "ПСИХОЗ"
+const CAPTION := &"PSY_CAPTION"
 const VALUE_TEXT := "%d"
 const BONUS_TEXT := "+%s %%"
 ## The bonus raises the damage dealt and lowers the damage taken (section 5.4).
-const BONUS_LABEL_TEXT := "урон и защита %s"
-const MID_TEXT := "ток"
-const HIGH_TEXT := "ярость"
-const LOOP_MID_TEXT := "фантомы"
-const LOOP_HIGH_TEXT := "больше фантомов"
-const LOOP_TOP_TEXT := "срыв"
-const BASE_TEXT := "база"
+const BONUS_LABEL_TEXT := &"PSY_BONUS"
+const MID_TEXT := &"PSY_MID"
+const HIGH_TEXT := &"PSY_HIGH"
+const LOOP_MID_TEXT := &"PSY_LOOP_MID"
+const LOOP_HIGH_TEXT := &"PSY_LOOP_HIGH"
+const LOOP_TOP_TEXT := &"PSY_LOOP_TOP"
+const BASE_TEXT := &"PSY_BASE"
 const TICK_FONT := 14
 
 const COLOR_BACK := Color(0.55, 0.62, 0.72, 0.25)
@@ -73,7 +73,7 @@ func _ready() -> void:
 	_high_mark = _rect("HighMark", COLOR_THRESHOLD)
 	_base_mark = _rect("BaseMark", COLOR_BASE)
 	_top_mark = _rect("TopMark", COLOR_THRESHOLD)
-	_caption = UiStyle.label(CAPTION, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	_caption = UiStyle.label(tr(CAPTION), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	_caption.name = "Caption"
 	_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(_caption)
@@ -82,10 +82,10 @@ func _ready() -> void:
 	_bonus.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_bonus.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(_bonus)
-	_mid_label = _tick_label("MidLabel", MID_TEXT, COLOR_MID)
-	_high_label = _tick_label("HighLabel", HIGH_TEXT, COLOR_HIGH)
-	_base_label = _tick_label("BaseLabel", BASE_TEXT, COLOR_BASE)
-	_top_label = _tick_label("TopLabel", LOOP_TOP_TEXT, COLOR_HIGH)
+	_mid_label = _tick_label("MidLabel", tr(MID_TEXT), COLOR_MID)
+	_high_label = _tick_label("HighLabel", tr(HIGH_TEXT), COLOR_HIGH)
+	_base_label = _tick_label("BaseLabel", tr(BASE_TEXT), COLOR_BASE)
+	_top_label = _tick_label("TopLabel", tr(LOOP_TOP_TEXT), COLOR_HIGH)
 	resized.connect(_layout)
 	Events.psychosis_changed.connect(_on_psychosis_changed)
 	Events.drum_changed.connect(refresh)
@@ -109,11 +109,11 @@ func refresh() -> void:
 		_total = _controller.psychosis_total()
 		_base = _controller.psychosis_base()
 		_loop = _controller.is_loop()
-	_caption.text = "%s %s" % [CAPTION, VALUE_TEXT % roundi(_total)]
+	_caption.text = "%s %s" % [tr(CAPTION), VALUE_TEXT % roundi(_total)]
 	_bonus.text = "" if _loop else bonus_label_text()
 	_bonus.visible = not _loop
-	_mid_label.text = LOOP_MID_TEXT if _loop else MID_TEXT
-	_high_label.text = LOOP_HIGH_TEXT if _loop else HIGH_TEXT
+	_mid_label.text = tr(LOOP_MID_TEXT if _loop else MID_TEXT)
+	_high_label.text = tr(LOOP_HIGH_TEXT if _loop else HIGH_TEXT)
 	_top_mark.visible = _loop
 	_top_label.visible = _loop
 	_fill.color = fill_color()
@@ -142,7 +142,7 @@ func bonus_text() -> String:
 
 ## The bonus line next to the scale: "урон и защита +4.5 %".
 func bonus_label_text() -> String:
-	return BONUS_LABEL_TEXT % bonus_text()
+	return tr(BONUS_LABEL_TEXT) % bonus_text()
 
 
 ## The colour of the fill tells the glitch tier: calm, shock, shock with enraged enemies.

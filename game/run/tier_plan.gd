@@ -37,19 +37,20 @@ const NEIGHBOURS: Dictionary[StringName, Array] = {
 ## room still takes a place of these rather than none.
 const VENT_RESCUE: Array[StringName] = [STAIRS, FLATS]
 ## Rules §8а.5: the hint over each way out at a fork.
-const HINTS: Dictionary[StringName, String] = {
-	STAIRS: "Лестница: толпа, больше лома",
-	VENT: "Вентиляция: тесно, засады, быстро",
-	FLATS: "Квартиры: опасности, чаще награды",
+## Rules §8н.13: keys of the strings table (hint_of() the words).
+const HINTS: Dictionary[StringName, StringName] = {
+	STAIRS: &"ROUTE_STAIRS",
+	VENT: &"ROUTE_VENT",
+	FLATS: &"ROUTE_FLATS",
 }
 ## Rules §8б.18-19 (task 8, after the critic): the hints with the rewards of §8б -
 ## each promises only what its path does to the run after the fork.
-const HINT_STAIRS_8B := "Лестница: больше боёв — больше улучшений и лома"
-const HINT_VENT_8B := "Вентиляция: быстро, мало боёв, меньше наград"
-const HINT_VENT_NOTHING := "Вентиляция: тесно, засады"
-const HINT_FLATS_AUGMENT := "Квартиры: лишняя элитка — аугментация, но опасности"
-const HINT_FLATS_UPGRADE := "Квартиры: лишняя элитка — улучшение, но опасности"
-const HINT_FLATS_NOTHING := "Квартиры: опасности"
+const HINT_STAIRS_8B := &"ROUTE_STAIRS_8B"
+const HINT_VENT_8B := &"ROUTE_VENT_8B"
+const HINT_VENT_NOTHING := &"ROUTE_VENT_NOTHING"
+const HINT_FLATS_AUGMENT := &"ROUTE_FLATS_AUGMENT"
+const HINT_FLATS_UPGRADE := &"ROUTE_FLATS_UPGRADE"
+const HINT_FLATS_NOTHING := &"ROUTE_FLATS_NOTHING"
 ## What a path does to the run after a fork (§8б.18): adds skirmishes (the stairs),
 ## takes one out or turns a fight into one (the vents), turns a skirmish or a
 ## fight into an elite room (the flats); nothing.
@@ -61,26 +62,41 @@ const EDIT_NONE := &"none"
 ## §8б.18: the stairs add skirmishes till the run has this many fighting rooms (one at least).
 const STAIRS_FIGHTING := 3
 ## The types as the room line names them (rules §8а.16).
-const TITLES: Dictionary[StringName, String] = {
-	SKIRMISH: "стычка", FIGHT: "бой", HORDE: "накат", ELITE: "элитка",
-	REST: "отдых", REST_BOSS: "отдых перед боссом", BOSS: "босс",
+## Rules §8н.13: keys of the strings table (title_of() the words).
+const TITLES: Dictionary[StringName, StringName] = {
+	SKIRMISH: &"ROOM_SKIRMISH", FIGHT: &"ROOM_FIGHT", HORDE: &"ROOM_HORDE", ELITE: &"ROOM_ELITE",
+	REST: &"ROOM_REST", REST_BOSS: &"ROOM_REST_BOSS", BOSS: &"ROOM_BOSS",
 }
 ## Rules §8а.12: the boss's three personalities (after task 7), and the sign over
 ## the door to her room.
-const BOSS_LINES: Array[String] = [
-	"Кухарка: черпак, кипяток, ножи — уворачивайся",
-	"Уборщица: швабра, мокрый пол, обвал — держи позицию",
-	"Вахтёрша: крипы и щит — швырни в неё крипа",
-]
-const BOSS_SIGN := "БОСС\nКухарка: черпак, кипяток, ножи — уворачивайся\nУборщица: швабра, мокрый пол, обвал — держи позицию\nВахтёрша: крипы и щит — швырни в неё крипа"
+const BOSS_LINES: Array[StringName] = [&"BOSS_LINE_COOK", &"BOSS_LINE_CLEANER", &"BOSS_LINE_CONCIERGE"]
+const BOSS_SIGN := &"BOSS_SIGN"
 ## Rules §8в.4: with the strong strike instead of the grab the concierge's creep
 ## is knocked into her, not thrown.
-const CONCIERGE_GRAB := "швырни в неё крипа"
-const CONCIERGE_STRIKE := "отбрось в неё крипа"
-## The boss's lines as the hero fights now (rules §8в.4): `text` (BOSS_SIGN or a
+const CONCIERGE_GRAB := &"BOSS_CONCIERGE_GRAB"
+const CONCIERGE_STRIKE := &"BOSS_CONCIERGE_STRIKE"
+## The boss's lines as the hero fights now (rules §8в.4): `text` (Strings.of(BOSS_SIGN) or a
 ## line of it) with «отбрось» for «швырни» when the strike has the grab's button.
+## The words of a room type (TITLES) on the room's line and a door; "" for none.
+static func title_of(type: StringName) -> String:
+	return Strings.of(TITLES[type]) if TITLES.has(type) else ""
+
+
+## The words over a way out at a fork (HINTS).
+static func hint_of(path: StringName) -> String:
+	return Strings.of(HINTS[path]) if HINTS.has(path) else ""
+
+
+## The boss's three lines in words.
+static func boss_lines() -> Array[String]:
+	var out: Array[String] = []
+	for key in BOSS_LINES:
+		out.append(Strings.of(key))
+	return out
+
+
 static func boss_text(text: String) -> String:
-	return text.replace(CONCIERGE_GRAB, CONCIERGE_STRIKE) if Strike.is_on() else text
+	return text.replace(Strings.of(CONCIERGE_GRAB), Strings.of(CONCIERGE_STRIKE)) if Strike.is_on() else text
 
 
 ## Mean lengths, s (rules §8а.2, the lead's note: only the fighting types count).
@@ -245,13 +261,13 @@ func plan_fork(after: int, paths: Array[StringName], rng: RandomNumberGenerator,
 static func hint_8b(edit: Dictionary) -> String:
 	match edit.get("path", &""):
 		STAIRS:
-			return HINT_STAIRS_8B
+			return Strings.of(HINT_STAIRS_8B)
 		VENT:
-			return HINT_VENT_NOTHING if edit.get("edit", EDIT_NONE) == EDIT_NONE else HINT_VENT_8B
+			return Strings.of(HINT_VENT_NOTHING) if edit.get("edit", EDIT_NONE) == EDIT_NONE else Strings.of(HINT_VENT_8B)
 		FLATS:
 			if edit.get("edit", EDIT_NONE) == EDIT_NONE:
-				return HINT_FLATS_NOTHING
-			return HINT_FLATS_AUGMENT if edit.get("augment", false) else HINT_FLATS_UPGRADE
+				return Strings.of(HINT_FLATS_NOTHING)
+			return Strings.of(HINT_FLATS_AUGMENT) if edit.get("augment", false) else Strings.of(HINT_FLATS_UPGRADE)
 	return ""
 
 

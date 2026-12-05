@@ -100,7 +100,7 @@ const THROW_HIT_MARGIN := 0.25
 ## The elite's gold before task 6 (rules §7, D-043: no gold any more); kept, unused.
 const ELITE_COLOR := Palette.ELITE
 ## Said in red above a brute the grab cannot take: a danger, in the interface's red.
-const REFUSAL_TEXT := "НЕ ВЗЯТЬ"
+const REFUSAL_TEXT := &"WORD_REFUSAL"
 const REFUSAL_SEC := 0.8
 ## The kind of the caption of an elite: ShotCaption writes it in gold.
 const CAPTION_ELITE := &"elite"
@@ -623,7 +623,7 @@ func refuse_grab() -> void:
 	if _refusal == null:
 		_refusal = Label3D.new()
 		_refusal.name = "Refusal"
-		_refusal.text = REFUSAL_TEXT
+		_refusal.text = Strings.of(REFUSAL_TEXT)
 		_refusal.font_size = 64
 		_refusal.outline_size = 16
 		_refusal.pixel_size = 0.008
@@ -1131,7 +1131,7 @@ func _apply_elite() -> void:
 		augmentation.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		visual.add_child(augmentation)
 	Events.elite_spawned.emit(self)
-	Events.caption_requested.emit("ЭЛИТА", CAPTION_ELITE)
+	Events.caption_requested.emit(tr(&"CAPTION_ELITE_WORD"), CAPTION_ELITE)
 
 
 func _restore_body() -> void:

@@ -165,7 +165,7 @@ func test_e_in_a_fight_leaves_the_module_lying() -> bool:
 		check(not tree.paused, "no pause: no breather in the fight")
 		check(_director.get_pickups().has(pickup), "the module lies on")
 		check(_offers.is_empty(), "nothing offered")
-		check(captions.has(RunDirector.CAPTION_AFTER_FIGHT), "the hero is told: after the fight")
+		check(captions.has(Strings.of(RunDirector.CAPTION_AFTER_FIGHT)), "the hero is told: after the fight")
 	Events.caption_requested.disconnect(on_caption)
 	await _clear()
 	if pickup != null and is_instance_valid(pickup):
@@ -248,9 +248,9 @@ func test_the_rest_before_the_boss_just_heals_and_signs_her_door() -> bool:
 	for door in _arena.get_doors():
 		if door.visible:
 			labels.append(door.get_label())
-	check(labels.has(TierPlan.BOSS_SIGN), "§8а.12 the sign over the door to the boss: %s" % [labels])
-	for line in TierPlan.BOSS_LINES:
-		check(TierPlan.BOSS_SIGN.contains(line), "the sign holds «%s»" % line)
+	check(labels.has(Strings.of(TierPlan.BOSS_SIGN)), "§8а.12 the sign over the door to the boss: %s" % [labels])
+	for line in TierPlan.boss_lines():
+		check(Strings.of(TierPlan.BOSS_SIGN).contains(line), "the sign holds «%s»" % line)
 	return true
 
 
@@ -297,7 +297,7 @@ func test_the_screen_shows_the_boss_once_she_is_met() -> bool:
 func _boss_lines_shown(screen: ModuleChoiceScreen) -> bool:
 	for node in screen.find_children("*", "Label", true, false):
 		var label := node as Label
-		if label.text.contains(ModuleChoiceScreen.BOSS_TEXT) and label.is_visible_in_tree():
+		if label.text.contains(Strings.of(ModuleChoiceScreen.BOSS_TEXT)) and label.is_visible_in_tree():
 			return true
 	return false
 
@@ -521,7 +521,7 @@ func test_the_screen_before_the_climb_greys_what_the_scrap_does_not_reach() -> b
 	_director.begin(6010)
 	await physics_frames(1)
 	check(screen.visible, "§8а.14а opens on the director's offer")
-	check(screen.get_text().contains(BeforeClimbScreen.TITLE), "«Перед подъёмом»")
+	check(screen.get_text().contains(Strings.of(BeforeClimbScreen.TITLE)), "«Перед подъёмом»")
 	check(screen.get_text().contains("Лом: 30"), "the meta file's scrap")
 	check(screen.module_button().disabled, "the module, 40: grey")
 	check(screen.module_button().text.contains("40"), "with its price")
@@ -549,7 +549,7 @@ func test_the_screen_before_the_climb_greys_what_the_scrap_does_not_reach() -> b
 	check(screen.visible, "§8в.16в open after it")
 	check(screen.hp_button().disabled and screen.hp_button().text.contains("куплено"), "bought: grey, «куплено»")
 	check(not screen.module_button().disabled, "the module still")
-	check_eq(screen.nothing_button().text, BeforeClimbScreen.START_TEXT, "«Начать подъём»")
+	check_eq(screen.nothing_button().text, Strings.of(BeforeClimbScreen.START_TEXT), "«Начать подъём»")
 	check(screen.skip(), "started")
 	check(not screen.visible, "closed")
 	return true

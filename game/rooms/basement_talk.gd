@@ -37,11 +37,8 @@ const GROUP := &"basement_talk"
 ## §8и.3: near as a place of purchase was, ~1.6 m; the talk ends past ~2.5 m.
 const REACH := 1.6
 const END_REACH := 2.5
-const TALK_HINT := "E — поговорить"
-const TALK_HINT_GAMEPAD := "Y — поговорить"
-## The key that buys, in the purchase's line on the panel.
-const BUY_KEY := "E"
-const BUY_KEY_GAMEPAD := "Y"
+## Rules §8н.13, §8н.15б: the hint by an ally, the key of the device in it.
+const TALK_HINT := &"HINT_TALK"
 ## §8н.14: the lines typed this fast, signs a second, no sound.
 const CHARS_PER_SEC := 60.0
 
@@ -275,13 +272,13 @@ func _release() -> void:
 func _show_reach(ally: BasementAlly, player: Node3D) -> void:
 	_hint_ally = ally if talking_ally() == null else null
 	var gamepad := _gamepad(player)
-	var text := TALK_HINT_GAMEPAD if gamepad else TALK_HINT
+	var text := Strings.hint(TALK_HINT, gamepad)
 	for each in allies():
 		each.set_reachable(each == ally)
 		each.show_hint(each == _hint_ally, text)
 	var way := exit()
 	if way != null:
-		way.show_hint(_exit_hinted and talking_ally() == null and player != null, BasementExit.HINT_GAMEPAD if gamepad else BasementExit.HINT)
+		way.show_hint(_exit_hinted and talking_ally() == null and player != null, Strings.hint(BasementExit.HINT, gamepad))
 
 
 ## The nearest ally within REACH of a hero who has his control (not mid-dash,

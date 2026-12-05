@@ -228,7 +228,7 @@ func _next_step() -> void:
 		_boss.become(face)
 	_boss.face(Vector3.BACK)
 	var look := _boss.look
-	_caption.text = "%s — %s" % [Boss.TITLES[face], WEAPON_NAMES[face]]
+	_caption.text = "%s — %s" % [Strings.of(Boss.TITLES[face]), WEAPON_NAMES[face]]
 	_subcaption.text = String(step.get("text", ""))
 	match String(step["kind"]):
 		"walk":
@@ -253,7 +253,7 @@ func _next_step() -> void:
 			var to: StringName = step["to"]
 			_boss.change_now(to)
 			step["sec"] = _boss.glitch_seconds() + 0.35
-			_caption.text = "СМЕНА ЛИЧНОСТИ: %s → %s" % [Boss.TITLES[face], Boss.TITLES[to]]
+			_caption.text = "СМЕНА ЛИЧНОСТИ: %s → %s" % [Strings.of(Boss.TITLES[face]), Strings.of(Boss.TITLES[to])]
 			_subcaption.text = "сбой: барабан дёргается, поворот на 120°, глаза, оружие за спину и в руку"
 		"finale":
 			_boss.fall_now()
