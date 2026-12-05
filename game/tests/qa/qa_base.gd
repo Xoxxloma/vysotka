@@ -43,6 +43,11 @@ const LEGACY_14: Dictionary[StringName, float] = {&"brute/scale": 1.0, &"elite/b
 const BRUTE_14 := "&\"elite/brute_scale\":"
 ## Rules 8z (task 15): the run's basement - game-developer2's line.
 const BASEMENT_15 := "&\"run/basement\":"
+## Rules 8л.4 (task 17): meta/perks 1 by default - the permanent purchases, no one-run buys,
+## the pool of four; game-developer's marker. The acceptance of the one-run buys (it names
+## their knobs) runs on 0, all as before 8л; so does a test with `legacy_perks` on.
+const PERKS_17 := "§8л-data"
+const ONE_RUN_BUYS: Array[StringName] = [&"meta/shop", &"meta/module_price", &"meta/hp_price", &"meta/purchases"]
 ## Every action a player can press in a fight (the host keys F1-F4 are out of scope).
 const FIGHT_ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"move_up", &"move_down",
@@ -301,6 +306,8 @@ var legacy_waves := true
 ## of the values of the acceptance written before (the drum, the waves, the rewards,
 ## the grab); only the screen before the climb is skipped.
 var code_defaults := false
+## Rules 8л.4 (task 17): start_main() runs the test on meta/perks 0 - all as before 8л.
+var legacy_perks := false
 
 
 # --- the scene ---------------------------------------------------------------------
@@ -334,6 +341,13 @@ func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 	# waits for an answer; the tests skip it unless they name `meta/shop` themselves.
 	if not knobs.has(&"meta/shop"):
 		_legacy(&"meta/shop", 0.0)
+	# Rules 8л.4 (task 17): the one-run buys only on meta/perks 0.
+	if not knobs.has(&"meta/perks") and code_holds(PERKS_17):
+		var old := legacy_perks
+		for key: StringName in ONE_RUN_BUYS:
+			old = old or knobs.has(key)
+		if old:
+			_legacy(&"meta/perks", 0.0)
 	# Rules 8z.3 (task 15, D-051): a run opens in the basement (run/basement 1), its door
 	# up to room 1. The acceptance written before starts in room 1 (or «Перед подъёмом»
 	# when it names meta/shop); the tests of 8z name run/basement. Pinned once the code
