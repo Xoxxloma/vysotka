@@ -8,7 +8,7 @@
 ## The knob `playground/enemies_hunt` (1) lets the enemies fight; at 0 they stand
 ## like dummies. A player who dies stands up again at the entrance after
 ## REVIVE_SEC with full health; the drum and psychosis stay as they were. The
-## pause menu (R or Enter) starts the room anew with a new drum.
+## F1 panel's restarts (rules §8н.3) start the room anew with a new drum.
 extends Node3D
 
 const PLAYER_SCENE := preload("res://player/player.tscn")

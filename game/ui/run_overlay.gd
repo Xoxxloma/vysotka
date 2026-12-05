@@ -604,7 +604,8 @@ func _on_talk_changed(ally: BasementAlly) -> void:
 		perk_shop.close()
 		return
 	hud.set_shelter_drum(ally.sells() and not ally.offers_screen())
-	talk_panel.open(ally.title(), BasementLines.line_of(ally.who), _director.talk_offer(ally), ally.is_offer_open())
+	# Rules §8н.14 (task 19): the dialogue window shows the talk's lines, then the purchase.
+	talk_panel.open_talk(_director.basement_talk(), ally, _director.talk_offer(ally), ally.is_offer_open())
 
 
 ## Rules §8л.5: E in a talk - the screen of `who`'s permanent purchases.

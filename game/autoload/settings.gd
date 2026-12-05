@@ -40,7 +40,8 @@ const DEFAULT_PATH := "user://settings.cfg"
 
 ## Sound: the sliders' buses (AudioBuses), 0-100 %.
 const BUSES: Array[StringName] = [AudioBuses.MASTER, AudioBuses.MUSIC, AudioBuses.SFX, AudioBuses.AMBIENCE, AudioBuses.UI]
-## Screen: the window's modes.
+## Screen: the window's modes - a window, the full screen (Godot's
+## WINDOW_MODE_FULLSCREEN, not exclusive), a window of the chosen size with no frame.
 const WINDOWED := 0
 const FULLSCREEN := 1
 const BORDERLESS := 2
@@ -297,14 +298,15 @@ func apply_screen() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync() else DisplayServer.VSYNC_DISABLED)
 	match window_mode():
 		FULLSCREEN:
-			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
-		BORDERLESS:
-			# Godot's full screen is a window with no frame over the whole monitor.
+			# Not exclusive (the lead, §8н.15б): a recording (OBS) and Alt+Tab keep
+			# the picture - the monitor's whole screen, no frame.
+			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		_:
+			# A window of the chosen size in the middle; BORDERLESS with no frame.
 			if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
+			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, window_mode() == BORDERLESS)
 			var size := resolution()
 			var screen := DisplayServer.window_get_current_screen()
 			var area := DisplayServer.screen_get_usable_rect(screen)

@@ -103,6 +103,15 @@ func _overlays(ally: BasementAlly) -> int:
 	return ally.body_meshes().filter(func(mesh: MeshInstance3D) -> bool: return mesh.material_overlay != null).size()
 
 
+## Rules §8н.14 (task 19): E through the talk's lines to its choice.
+func _to_choice() -> void:
+	var talk := _director.basement_talk()
+	for i in 12:
+		if talk == null or talk.at_choice():
+			return
+		await _tap(&"interact")
+
+
 ## One press of `action`: seen by the game on the second tick, then let go.
 func _tap(action: StringName) -> void:
 	Input.action_press(action)
@@ -211,23 +220,25 @@ func test_near_one_the_hint_and_e_talks() -> bool:
 	return true
 
 
-## R-83: at the teacher E ends the talk too; a move frees the hero in a talk
-## and END_REACH away ends it.
+## R-83: at the teacher E (at the choice, §8н.14) ends the talk too; §8н.14 a
+## move frees nothing in a talk; END_REACH away ends it.
 func test_e_ends_at_the_teacher_and_walking_off_ends_it() -> bool:
 	await _build()
 	var teacher := _ally(BasementAlly.TEACHER)
 	await _go_to(teacher)
 	await _tap(&"interact")
 	check(teacher.is_talking(), "control: the talk")
+	await _to_choice()
 	await _tap(&"interact")
-	check(not teacher.is_talking(), "R-83 E at the teacher ends it")
+	check(not teacher.is_talking(), "R-83 E at the teacher's choice ends it")
 	await physics_frames(2)
 	await _tap(&"interact")
 	check(teacher.is_talking(), "control: again")
+	check(_director.basement_talk().at_choice(), "§8н.15б the lines once a return: the choice at once")
 	Input.action_press(&"move_down")
 	await physics_frames(2)
 	Input.action_release(&"move_down")
-	check(_player.control_enabled and teacher.is_talking(), "a move frees the hero, the talk goes on")
+	check(not _player.control_enabled and teacher.is_talking(), "§8н.14 a move frees nothing, the talk goes on")
 	_player.global_position = teacher.talk_from() + Vector3(0.0, 0.0, BasementTalk.END_REACH - 0.2)
 	await physics_frames(2)
 	check(teacher.is_talking(), "within END_REACH it goes on")
@@ -253,6 +264,7 @@ func test_the_purchases_in_a_talk() -> bool:
 	await _go_to(doctor)
 	await _tap(&"interact")
 	check(doctor.is_talking(), "control: the talk to the doctor")
+	await _to_choice()
 	await _tap(&"interact")
 	check_eq(MetaStore.scrap(), 110, "E: 40 of the scrap paid")
 	check_near(_director.run.max_hp, 25.0, "+25 to the most for the run")
@@ -264,6 +276,7 @@ func test_the_purchases_in_a_talk() -> bool:
 	await _go_to(engineer)
 	await _tap(&"interact")
 	check(engineer.is_talking(), "control: the talk to the engineer")
+	await _to_choice()
 	Input.action_press(&"interact")
 	await physics_frames(2)
 	Input.action_release(&"interact")
@@ -289,6 +302,7 @@ func test_short_of_scrap_nothing_sells() -> bool:
 	await _go_to(doctor)
 	await _tap(&"interact")
 	check(doctor.is_talking(), "control: the talk")
+	await _to_choice()
 	await _tap(&"interact")
 	check_eq(MetaStore.scrap(), 30, "nothing paid")
 	check(_director.climb_bought_items().is_empty(), "nothing bought")

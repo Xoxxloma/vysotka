@@ -1,7 +1,8 @@
 ## A talk in the basement in the game's own scene (rules §8и.3-5, R-83): by the
-## doctor E opens the panel at the bottom of the screen - «Врач», her line, «E —
-## купить здоровье +25 · 40 лома»; E buys and the panel says «куплено»; Esc
-## ends the talk and closes the panel without opening the pause.
+## doctor E opens the window at the bottom of the screen - «Врач», her line (§8н.14:
+## the dialogue's lines first, E through them), then «E — купить здоровье +25 · 40
+## лома»; E buys and the window says «куплено»; Esc ends the talk and closes the
+## window without opening the pause.
 ## Rules §8к.5, §8к.8 (task 16): in the shelter none of the game's interface -
 ## «Убежище» on the room line; in a talk to the engineer or the doctor the drum
 ## and the psychosis, at the teacher not; the hero pushing into its door stays,
@@ -60,9 +61,11 @@ func test_the_panel_of_a_talk() -> bool:
 	check(director.talking_ally() == doctor, "E: the talk")
 	check(panel.is_shown(), "§8и.3 the panel")
 	check_eq(panel.name_text(), "Врач", "§8и.4 her name")
-	check_eq(panel.line_text(), BasementLines.line_of(BasementAlly.DOCTOR), "her line (a stub)")
+	check_eq(panel.line_text(), BasementLines.line_of(BasementAlly.DOCTOR), "her line (a stub), as it was")
 	check(not panel.line_text().is_empty(), "control: a line")
-	check_eq(panel.offer_text(), "E — купить здоровье +25 · 40 лома", "§8и.5 the line of her purchase")
+	check_eq(panel.offer_text(), "", "§8н.14 no purchase in the lines")
+	await _to_choice(director.basement_talk())
+	check_eq(panel.offer_text(), "E — купить здоровье +25 · 40 лома", "§8и.5 the line of her purchase after the lines")
 	var box := panel.box_rect()
 	var screen := tree.root.get_visible_rect()
 	check(box.end.y <= screen.end.y and box.position.y > screen.size.y * 0.6, "at the bottom of the screen: %s in %s" % [box, screen.size])
@@ -106,6 +109,7 @@ func test_the_shelter_shows_none_of_the_game_hud() -> bool:
 		await physics_frames(3)
 		await _tap(&"interact")
 		check(director.talking_ally() == ally, "control: the talk to %s" % who)
+		await _to_choice(director.basement_talk())
 		_check_hud(hud, false, who != BasementAlly.TEACHER, "in the talk to %s" % who)
 		_key_event(&"pause", true)
 		await physics_frames(2)
@@ -142,6 +146,16 @@ func _check_hud(hud: GameHud, body: bool, drum: bool, where: String) -> void:
 	check_eq(hud.psychosis_bar.get_parent().is_visible_in_tree(), drum, "%s: the psychosis shown %s" % [where, drum])
 	if not body:
 		check(not (hud.find_child("ControlsHint", true, false) as Control).is_visible_in_tree(), "%s: no controls hint" % where)
+
+
+## E through the talk's lines to its choice (§8н.14).
+func _to_choice(talk: BasementTalk) -> void:
+	for i in 12:
+		if talk.at_choice():
+			break
+		await _tap(&"interact")
+	# The window shows what the talk holds on its next frame.
+	await frames(1)
 
 
 func _tap(action: StringName) -> void:

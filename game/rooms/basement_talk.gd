@@ -3,8 +3,8 @@
 ## shows «E — поговорить» (no outline since §8к.6: its own lamp tells it). E
 ## begins the talk: the ally
 ## leaves its work and turns to the hero; the hero stands - his control off
-## until any move, a move frees him and he may walk off; the panel below shows
-## the name, the line and the purchase (the director, talk_changed).
+## for the whole talk (§8н.14: a move frees nothing); the window below shows
+## the lines, then the purchase (the director, talk_changed).
 ## In the talk E buys from the engineer and the doctor while their line sells
 ## (buy_asked: the director buys and the talk goes on; the module's install
 ## screen ends it), and ends it at the teacher or with nothing to buy; Esc (B,
@@ -15,6 +15,14 @@
 ## (BasementExit) within REACH of its point shows «E — выйти» when it is nearer
 ## than any of the three; E there asks to go up (exit_asked), once. One hint at a
 ## time, the nearest's.
+##
+## Rules §8н.14 (task 19): a talk is a dialogue - the ally's lines and the hero's
+## (Dialogues: the group that fits the story's counters), typed CHARS_PER_SEC
+## (game time); E shows a line still typing whole, else the next; after the last
+## the choice: E - the ally's purchases (buy_asked, as before), Esc - away. The
+## world stands: the hero holds still for the whole talk (a move frees nothing),
+## the ally in its talk's clip; Esc ends it. The lines once a return (§8н.15б):
+## a talk again with the same ally opens at the choice.
 class_name BasementTalk
 extends Node3D
 
@@ -34,8 +42,8 @@ const TALK_HINT_GAMEPAD := "Y — поговорить"
 ## The key that buys, in the purchase's line on the panel.
 const BUY_KEY := "E"
 const BUY_KEY_GAMEPAD := "Y"
-## A move of the stick or the keys past this frees the hero held by a talk.
-const MOVE_FREES := 0.2
+## §8н.14: the lines typed this fast, signs a second, no sound.
+const CHARS_PER_SEC := 60.0
 
 var _allies: Array[BasementAlly] = []
 var _talking: BasementAlly
@@ -46,6 +54,13 @@ var _held: Node
 var _exit: BasementExit
 var _exit_hinted: bool = false
 var _exit_asked: bool = false
+## §8н.14: the talk's lines ({who, text (a key), expression}), the one shown, its
+## signs typed so far; past the last - the choice.
+var _lines: Array[Dictionary] = []
+var _line: int = 0
+var _typed: float = 0.0
+## §8н.15б: the allies whose lines were heard this return.
+var _heard: Dictionary[StringName, bool] = {}
 
 
 func _ready() -> void:
@@ -101,6 +116,63 @@ func offer_text(ally: BasementAlly) -> String:
 	return ally.offer_text(_gamepad()) if ally != null else ""
 
 
+# --- §8н.14: the dialogue -----------------------------------------------------
+
+## The talk's lines (each {who, text, expression}); empty at a talk again.
+func lines() -> Array[Dictionary]:
+	return _lines
+
+
+## The line shown now ({} at the choice or outside a talk).
+func line() -> Dictionary:
+	return _lines[_line] if talking_ally() != null and _line < _lines.size() else {}
+
+
+func line_index() -> int:
+	return _line
+
+
+## The line's text in the language now ("" at the choice).
+func line_text() -> String:
+	var shown := line()
+	return tr(StringName(shown.get("text", &""))) if not shown.is_empty() else ""
+
+
+## The signs of the line typed so far.
+func typed() -> int:
+	return mini(int(_typed), line_text().length())
+
+
+func is_typing() -> bool:
+	return not line().is_empty() and typed() < line_text().length()
+
+
+## After the lines: E - the purchases, Esc - away.
+func at_choice() -> bool:
+	return talking_ally() != null and _line >= _lines.size()
+
+
+## E in the lines: a line still typing shown whole, else the next one.
+func next() -> void:
+	if at_choice():
+		return
+	if is_typing():
+		_typed = float(line_text().length())
+		return
+	_line += 1
+	_typed = 0.0
+
+
+## True when `who`'s lines were heard this return.
+func heard(who: StringName) -> bool:
+	return _heard.get(who, false)
+
+
+func _type(delta: float) -> void:
+	if not at_choice():
+		_typed = minf(_typed + delta * CHARS_PER_SEC, float(line_text().length()))
+
+
 func _physics_process(_delta: float) -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Node3D
 	_exit_hinted = false
@@ -112,14 +184,17 @@ func _physics_process(_delta: float) -> void:
 	if talking == null and _talking != null:
 		end_talk()
 	if talking != null:
-		_free_on_move()
 		if _distance(player, talking) > END_REACH or _cancel_pressed():
 			end_talk()
 		elif Input.is_action_just_pressed(&"interact"):
-			if talking.is_offer_open():
+			if not at_choice():
+				next()
+			elif talking.is_offer_open():
 				buy_asked.emit(talking)
 			else:
 				end_talk()
+		else:
+			_type(_delta)
 		_show_reach(talking_ally(), player)
 		return
 	var near := _nearest(player)
@@ -156,6 +231,9 @@ func end_talk() -> void:
 		return
 	var ally := _talking
 	_talking = null
+	_lines.clear()
+	_line = 0
+	_typed = 0.0
 	_release()
 	if is_instance_valid(ally):
 		ally.end_talk()
@@ -171,6 +249,12 @@ func refresh() -> void:
 
 func _begin(ally: BasementAlly, player: Node3D) -> void:
 	_talking = ally
+	_lines.clear()
+	if not heard(ally.who):
+		_lines = Dialogues.pick(ally.who, Dialogues.facts())
+	_heard[ally.who] = true
+	_line = 0
+	_typed = 0.0
 	ally.begin_talk(player)
 	# §8и.3: the hero stands: what he was doing stops, his control waits for a move.
 	var control: Variant = player.get(&"control_enabled")
@@ -180,13 +264,6 @@ func _begin(ally: BasementAlly, player: Node3D) -> void:
 	if player is CharacterBody3D:
 		(player as CharacterBody3D).velocity = Vector3.ZERO
 	talk_changed.emit(ally)
-
-
-func _free_on_move() -> void:
-	if not is_holding():
-		return
-	if Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down").length() > MOVE_FREES:
-		_release()
 
 
 func _release() -> void:

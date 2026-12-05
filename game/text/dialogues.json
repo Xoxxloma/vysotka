@@ -1,0 +1,33 @@
+{
+	"_about": "Rules §8н.14 (task 19): the talks of the three in the basement. Per ally a list of groups, the first that fits is played: 'when' (optional) asks the story's counters - 'returns' and 'breakthroughs' as [min, max] (max -1: no top). A line: 'who' (hero, doctor, engineer, teacher), 'text' (a key of strings.csv), 'expression' (optional: calm, talk, surprised or the speaker's own - hard, focused, displeased, ironic; none - talk while it types, calm after). Task 20 brings the author's groups (meeting, about home, the return...).",
+	"teacher": [
+		{
+			"id": "return",
+			"lines": [
+				{"who": "teacher", "text": "DLG_TEACHER_RETURN_1"},
+				{"who": "hero", "text": "DLG_TEACHER_RETURN_2"},
+				{"who": "teacher", "text": "DLG_TEACHER_RETURN_3", "expression": "ironic"}
+			]
+		}
+	],
+	"engineer": [
+		{
+			"id": "return",
+			"lines": [
+				{"who": "engineer", "text": "DLG_ENGINEER_RETURN_1"},
+				{"who": "hero", "text": "DLG_ENGINEER_RETURN_2", "expression": "hard"},
+				{"who": "engineer", "text": "DLG_ENGINEER_RETURN_3", "expression": "displeased"}
+			]
+		}
+	],
+	"doctor": [
+		{
+			"id": "return",
+			"lines": [
+				{"who": "doctor", "text": "DLG_DOCTOR_RETURN_1"},
+				{"who": "hero", "text": "DLG_DOCTOR_RETURN_2"},
+				{"who": "doctor", "text": "DLG_DOCTOR_RETURN_3", "expression": "focused"}
+			]
+		}
+	]
+}
