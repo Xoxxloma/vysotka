@@ -181,6 +181,9 @@ func _refresh() -> void:
 
 func _build_chambers(count: int) -> void:
 	for chamber in _chambers:
+		# Out of the barrel at once: queued, it would keep its name to the frame's
+		# end and the new one would get a made-up name, not Chamber<i>.
+		_barrel.remove_child(chamber)
 		chamber.queue_free()
 	_chambers.clear()
 	_count = count

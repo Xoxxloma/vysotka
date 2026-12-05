@@ -149,6 +149,32 @@ func test_the_drum_on_the_forearm_turns_with_the_shots() -> bool:
 	return true
 
 
+## A drum of another size (a preset's three, the old drum's seven): the chambers
+## on the forearm built anew under their own names, Chamber0.., the cursed one
+## violet (found by its name). QA: the old ones, queued, kept the names to the
+## frame's end and the new ones got made-up names.
+func test_the_drum_on_the_forearm_rebuilds_its_chambers_by_name() -> bool:
+	_stage(1)
+	var arm := DrumArm.attach(_player, _controller)
+	await frames(3)
+	var barrel := arm.get_node(^"Barrel") as Node3D
+	check_eq(arm.chamber_count(), 3, "control: the preset's three chambers")
+	_controller.drum.setup(0)
+	Events.drum_changed.emit()
+	check_eq(arm.chamber_count(), 7, "control: the old drum's seven")
+	for i in 7:
+		var now := barrel.get_node_or_null(NodePath("Chamber%d" % i))
+		check(now != null and not now.is_queued_for_deletion(), "Chamber%d by its name at once, a new one" % i)
+	await frames(2)
+	check_eq(barrel.get_child_count(), 8, "the body and seven chambers, the three gone")
+	for i in 7:
+		check(barrel.get_node_or_null(NodePath("Chamber%d" % i)) != null, "Chamber%d by its name" % i)
+	var cursed := barrel.get_node_or_null(NodePath("Chamber%d" % Drum.BLACK)) as MeshInstance3D
+	var violet: StandardMaterial3D = cursed.material_override as StandardMaterial3D if cursed != null else null
+	check(violet != null and violet.albedo_color.is_equal_approx(Palette.GLITCH), "the cursed one violet")
+	return true
+
+
 func test_a_shot_stops_the_frame_and_shakes_a_misfire_does_not() -> bool:
 	var feel := FeelDirector.new()
 	add_node(feel)
