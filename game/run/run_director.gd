@@ -1192,6 +1192,9 @@ func _start_room(fight: bool) -> void:
 	# Rules §8м.2: «Броня» full as every room of the run starts - a fight, a
 	# rest, the boss's.
 	_refill_armor()
+	if fight:
+		# Rules §8н.6 (task 19): the kinds of enemy built once, before the fight.
+		_warm_enemies.call_deferred()
 	if run.tier != null:
 		_start_tier_room()
 		return
@@ -1232,6 +1235,21 @@ func _start_room(fight: bool) -> void:
 		room_started.emit(_room_info.duplicate())
 		_rest()
 	_update_drum()
+
+
+## Rules §8н.6: one of each kind of the run's enemies (the boss has her own
+## room's build) and the phantoms, under the floor where the hero stands - the
+## first of a kind no more half a second of a fight (EnemyWarmup).
+func _warm_enemies() -> void:
+	if not is_inside_tree() or _player == null or not _player.is_inside_tree():
+		return
+	var scenes: Array[PackedScene] = []
+	for role: StringName in _enemy_scenes:
+		if role != BOSS:
+			scenes.append(_enemy_scenes[role])
+	scenes.append(Phantom.scene(false))
+	scenes.append(Phantom.scene(true))
+	EnemyWarmup.warm(self, scenes, _player.global_position)
 
 
 ## One WaveDef per wave of the level table; a wave there is a list of {role,
