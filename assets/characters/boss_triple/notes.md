@@ -158,3 +158,14 @@ fix_meshy_rig.py char_extra_anim.glb fixed_extra.glb --drum-head
 - Анимация рывка для «генеральной уборки» — Standard_Forward_Charge (№ 510), одна, 3 кредита, с согласия автора («одну анимацию можешь сделать да»). `fixed_extra3.glb` (из `charf_charge_anim.glb`), после `--fingers --drum-head` и `even_drum_faces.py`. В Godot клип называется `Armature|Standard_Forward_Charge|baselayer`.
 - Остальное из готового: удар черпаком сверху — Heavy_Hammer_Swing; кипяток и мах шваброй на 360° — Axe_Spin_Attack; серия ударов черпаком — Right_Hand_Sword_Slash; ножи — Crouch_Pull_and_Throw; обвал — Heavy_Hammer_Swing в пол; ключи-бумеранг — Over_Shoulder_Throw; свисток — Zombie_Scream; оглушение — Electrocution_Reaction. Куски штукатурки — обломки и кучи пропов задания 5.
 - Кредиты на босса: 211 из 300 (баланс 1576).
+
+## Портреты для окна диалога (задание 20, 5 декабря 2026)
+
+design.md §8о.5. Бюджет автора — 100 кредитов, потрачено 36. Стиль — как у портретов троих (§8н.15): плоская заливка, толстая обводка, тонкая красная кайма врага, красные только глаза. nano-banana-pro, 1:1, 1024×1024. Запросы — `.logs/lead/portraits/`, сводная — `.logs/lead/portraits/boss_portraits_sheet.png`. **В игру — только после «да» автора.**
+
+| Файл | Что | ID задачи | Образец | Запрос | Кредиты |
+| --- | --- | --- | --- | --- | --- |
+| portrait/portrait_warden_1.png | вахтёрша спереди (проба стиля) | 01a24789-03d6-774e-8078-8bbf4aad8f41 | по concept_drumhead4_1.png | boss_warden.txt | 9 |
+| portrait/portrait_cook_1.png | кухарка спереди | 01a24789-ca2b-70dc-9d43-3c4b85d2ab6b | по portrait_warden_1.png + concept_cook_front_1.png (лицо) | boss_cook.txt | 9 |
+| portrait/portrait_cleaner_1.png | уборщица спереди | 01a24789-ca5b-7462-9cb7-46bcc2038921 | по portrait_warden_1.png | boss_cleaner.txt | 9 |
+| portrait/portrait_all_1.png | общий — голова-барабан в повороте | 01a24789-ca76-7718-8b03-bb8607bd0d07 | по portrait_warden_1.png | boss_all.txt | 9 |

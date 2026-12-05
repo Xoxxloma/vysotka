@@ -1,0 +1,16 @@
+{
+  "id": "01a24789-ca2b-70dc-9d43-3c4b85d2ab6b",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact boss, outfit, framing, lighting and drawing style from the first image. Change only which face is in front: turn the head-drum so the cook in the white chef hat faces the viewer, with her face exactly as in the second image (heavy grim face, glowing red eyes); the concierge with glasses and the cleaner in the headscarf are now seen in profile on both sides of the cage. Stern, hostile expression. Keep the flat clean graphic style, bold thick ink outlines, the thin red rim light, the framing and the very dark background exactly as in the first image. Red only in the eyes and the rim light. No text, no letters.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796496544567,
+  "started_at": 1796496544579,
+  "finished_at": 1796496560891,
+  "expires_at": 1796755760891,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a24789-ca2b-70dc-9d43-3c4b85d2ab6b_0.png?Expires=1796755760&Signature=nHk~sWXnKyL77pqwrQBOrdMMJ8cS4rFdBPb46UVT-nBLYugDw~oE5kiaXuZLjGTcWdYGUgF75k2AHoh6oWlqfFxOOBrYfazSfzwzuCFssZtO2ayggtsodrCv0Ai97mClP4n0AS6FiKzz3jSNS1sF-zQjZPiH-3Z9YIvIE6DUTlgQ2v1KE3hHpwaZhXNS0Ch6fqx9gImrvSFA-yLYF0-W7fdESzA4727iLxG7s2nT0~1au5-f0P6njl4Jxn5-wQKHlJE2E5LBHvs5x2P4we3aEXgTd1BO3Q2nx4zTMMVktQnsbaZPJbITVhIcikNniBJ3a3B9pwUNDF~IADo5m97RGQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
