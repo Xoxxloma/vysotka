@@ -41,6 +41,13 @@ const FADES: Array[float] = [0.4, 0.55]
 ## The red of a picture turned this hue: rust (test_qa_colors' red ends at 0.04).
 const RUST_HUE := 0.065
 static var _pictures: Dictionary[String, Texture2D] = {}
+## Rules §8н.6 (task 19, the rooms' transitions): the paper pictures (each ~25 ms
+## of a room's build the first time) made in the worker threads at a run's
+## start (bake_pictures), their textures made as a room starts (collect).
+static var _baked: Dictionary[String, Image] = {}
+static var _baking: Dictionary[String, bool] = {}
+static var _bake_lock := Mutex.new()
+static var _tasks: Array[int] = []
 
 
 ## Hangs `layout`'s posters under `look`, clear of `boards` (LedBoard.dress).
@@ -241,9 +248,76 @@ static func _shuffled(rows: Array, rng: RandomNumberGenerator) -> Array:
 ## Paper poster `file`'s picture: PAPER_PIXELS wide, its red a dark rust (R-77:
 ## the red muted, the signal's alone), `fade` of the way to a pale grey. Made once.
 static func picture(file: String, fade: float) -> Texture2D:
-	var key := "%s %.2f" % [file, fade]
+	var key := _picture_key(file, fade)
+	collect_pictures()
 	if _pictures.has(key):
 		return _pictures[key]
+	var image := _source_image(file)
+	if image == null:
+		return null
+	_paper_pixels(image, fade)
+	var made := ImageTexture.create_from_image(image)
+	_pictures[key] = made
+	return made
+
+
+static func _picture_key(file: String, fade: float) -> String:
+	return "%s %.2f" % [file, fade]
+
+
+## Every paper picture (PAPER by its fades) not made yet: its source read here,
+## its pixels in a worker thread. The number given to the workers.
+static func bake_pictures() -> int:
+	var count := 0
+	for file in PAPER:
+		var fades: Array[float] = [0.0]
+		if not TORN.has(file):
+			fades = FADES
+		for fade in fades:
+			var key := _picture_key(file, fade)
+			if _pictures.has(key) or _baking.has(key):
+				continue
+			var image := _source_image(file)
+			if image == null:
+				continue
+			_baking[key] = true
+			_tasks.append(WorkerThreadPool.add_task(_bake.bind(key, image, fade), false, "paper poster"))
+			count += 1
+	return count
+
+
+## The pictures the workers have finished made textures (the main thread's):
+## the number made now.
+static func collect_pictures() -> int:
+	_bake_lock.lock()
+	var done := _baked.duplicate()
+	_baked.clear()
+	_bake_lock.unlock()
+	for key: String in done:
+		if not _pictures.has(key):
+			_pictures[key] = ImageTexture.create_from_image(done[key])
+	# The finished tasks waited on (their pool's entries let go).
+	for id in _tasks.duplicate():
+		if WorkerThreadPool.is_task_completed(id):
+			WorkerThreadPool.wait_for_task_completion(id)
+			_tasks.erase(id)
+	return done.size()
+
+
+## True once `file` with `fade` has its texture (the tests).
+static func has_picture(file: String, fade: float) -> bool:
+	return _pictures.has(_picture_key(file, fade))
+
+
+static func _bake(key: String, image: Image, fade: float) -> void:
+	_paper_pixels(image, fade)
+	_bake_lock.lock()
+	_baked[key] = image
+	_bake_lock.unlock()
+
+
+## Paper poster `file`'s picture as read: PAPER_PIXELS wide, RGB.
+static func _source_image(file: String) -> Image:
 	var source := load(LightPoster.POSTERS_DIR.path_join(file)) as Texture2D
 	if source == null:
 		return null
@@ -252,6 +326,12 @@ static func picture(file: String, fade: float) -> Texture2D:
 		image.decompress()
 	image.convert(Image.FORMAT_RGB8)
 	image.resize(PAPER_PIXELS, roundi(float(PAPER_PIXELS) * image.get_height() / image.get_width()), Image.INTERPOLATE_BILINEAR)
+	return image
+
+
+## Its red a dark rust, `fade` of the way to a pale grey, the mipmaps made
+## (thread-safe: the image alone).
+static func _paper_pixels(image: Image, fade: float) -> void:
 	for y in image.get_height():
 		for x in image.get_width():
 			var c := image.get_pixel(x, y)
@@ -261,9 +341,6 @@ static func picture(file: String, fade: float) -> Texture2D:
 			var grey := c.r * 0.3 + c.g * 0.55 + c.b * 0.15
 			image.set_pixel(x, y, c.lerp(Color(grey * 0.85 + 0.12, grey * 0.85 + 0.11, grey * 0.85 + 0.1), fade))
 	image.generate_mipmaps()
-	var made := ImageTexture.create_from_image(image)
-	_pictures[key] = made
-	return made
 
 
 ## A point on `mount`'s line where `width` fits, drawn by `rng`.

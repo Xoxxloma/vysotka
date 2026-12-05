@@ -215,6 +215,12 @@ static var _gestures: Dictionary = {}
 static var _slogan_pixel: float = 0.0
 static var _slogan_box: AABB
 static var _slogan_narrow: float = 1.0
+## Rules §8н.6 (task 19, the rooms' transitions): a TextMesh lays out its
+## letters anew each time it is made (a slogan ~30 ms, the visor's name ~25 ms
+## of a room's build) - each slogan and the name made once a run of the game, by
+## its text, and shared (a hologram shows the one it needs; a torn slogan of a
+## glitch keeps a mesh of its own).
+static var _meshes: Dictionary[String, TextMesh] = {}
 
 var seed: int = 0
 ## A test's psychosis level (0, 1 at 40+, 2 at 70+); -1: the run's own.
@@ -234,6 +240,9 @@ var material: ShaderMaterial
 ## violet set on each.
 var materials: Array[ShaderMaterial] = []
 var _text: TextMesh
+## The slogan's layers (all on _text) and its own mesh for a torn slogan.
+var _layers: Array[MeshInstance3D] = []
+var _torn_mesh: TextMesh
 var _rng := RandomNumberGenerator.new()
 var _shake_rng := RandomNumberGenerator.new()
 var _slogan_at: int = 0
@@ -493,13 +502,35 @@ static func _text_mesh() -> TextMesh:
 	return mesh
 
 
+## The slogan mesh of `text`, made once a run of the game (_meshes).
+static func slogan_mesh(text: String) -> TextMesh:
+	var key := "slogan " + text
+	if not _meshes.has(key):
+		var mesh := _text_mesh()
+		mesh.text = text
+		_meshes[key] = mesh
+	return _meshes[key]
+
+
+## Its slogan shows `text`: a slogan's shared mesh, a torn one its own.
+func _show_slogan(text: String, torn: bool) -> void:
+	if torn:
+		if _torn_mesh == null:
+			_torn_mesh = _text_mesh()
+		_torn_mesh.text = text
+		_text = _torn_mesh
+	else:
+		_text = slogan_mesh(text)
+	for layer in _layers:
+		layer.mesh = _text
+
+
 func _build_slogan() -> void:
 	slogan_pixel_size()
 	slogan = Node3D.new()
 	slogan.name = "Slogan"
-	_text = _text_mesh()
 	_slogan_at = _rng.randi_range(0, SLOGANS.size() - 1)
-	_text.text = Strings.of(SLOGANS[_slogan_at])
+	_text = slogan_mesh(Strings.of(SLOGANS[_slogan_at]))
 	# R-71, R-73: in his plane, leaned back to the camera, its foot over the
 	# projector, facing +Z (and up).
 	slogan.position = Vector3(0.0, PROJECTOR_HEIGHT + SLOGAN_OVER_PROJECTOR + slogan_height() * 0.5, 0.0)
@@ -513,6 +544,7 @@ func _build_slogan() -> void:
 		layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		layer.position = Vector3(0.0, 0.0, -SLOGAN_LAYER_STEP * i)
 		slogan.add_child(layer)
+		_layers.append(layer)
 	projection.add_child(slogan)
 
 
@@ -678,15 +710,19 @@ func _build_glasses() -> void:
 	tilt.add_child(plate)
 	var logo := MeshInstance3D.new()
 	logo.name = "Name"
-	var name_text := TextMesh.new()
-	name_text.font = ThemeDB.fallback_font
-	name_text.font_size = SLOGAN_FONT
-	name_text.pixel_size = 0.22 / float(SLOGAN_FONT)
-	# Flat: one face, culled from behind - with a depth its back face showed
-	# through the clear visor, its letters as if mirrored (the lead's frame).
-	name_text.depth = 0.0
-	name_text.text = Strings.of(BRAND)
-	logo.mesh = name_text
+	# §8н.6: the name's mesh made once a run of the game (_meshes).
+	var key := "brand " + Strings.of(BRAND)
+	if not _meshes.has(key):
+		var name_text := TextMesh.new()
+		name_text.font = ThemeDB.fallback_font
+		name_text.font_size = SLOGAN_FONT
+		name_text.pixel_size = 0.22 / float(SLOGAN_FONT)
+		# Flat: one face, culled from behind - with a depth its back face showed
+		# through the clear visor, its letters as if mirrored (the lead's frame).
+		name_text.depth = 0.0
+		name_text.text = Strings.of(BRAND)
+		_meshes[key] = name_text
+	logo.mesh = _meshes[key]
 	logo.position = Vector3(0.0, 0.0, 0.19)
 	logo.material_override = _hologram_material(2.0)
 	logo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -768,16 +804,18 @@ func is_rippling() -> bool:
 
 func _tick_slogan(_delta: float, level: int) -> void:
 	var shown: String = Strings.of(SLOGANS[_slogan_at])
+	var torn := false
 	# 70+: torn on its glitch, the same signs while it lasts.
 	if level >= 2 and _glitch_left > 0.0:
 		if _torn_of != _slogan_at:
 			_torn = glitched(shown, _rng)
 			_torn_of = _slogan_at
 		shown = _torn
+		torn = true
 	else:
 		_torn_of = -1
 	if _text.text != shown:
-		_text.text = shown
+		_show_slogan(shown, torn)
 
 
 ## The slogan shown now (torn on a glitch at 70+).

@@ -25,6 +25,8 @@ static var _held: Dictionary[String, Resource] = {}
 static func start(force: bool = false) -> int:
 	if DisplayServer.get_name() == "headless" and not force:
 		return 0
+	# The paper posters' pictures in the worker threads too (PosterLook).
+	PosterLook.bake_pictures()
 	return request(paths())
 
 
@@ -43,6 +45,7 @@ static func request(wanted: PackedStringArray) -> int:
 
 ## Holds what has finished loading (a room's start calls it): the number held.
 static func collect() -> int:
+	PosterLook.collect_pictures()
 	for path: String in _asked.keys():
 		if _held.has(path):
 			continue
