@@ -127,6 +127,10 @@ var rest_choice: RestChoiceScreen
 ## The rest room's hint while «Перемена» or «Перестановка» is open
 ## (director.swap_open(), director.reorder_open()).
 var _rest_hint: Label
+## A screen of the purchases or of the rest is up: what lies under it - the HUD
+## (the room's line «Убежище», the shot's caption «КАМОРА ВСКРЫТА»), the talk's
+## panel, the task's banner - is not seen through it (the lead, task 18).
+var _covered: bool = false
 ## The last device touched was a gamepad: the hint names its button.
 var _gamepad: bool = false
 
@@ -277,6 +281,7 @@ func _process(_delta: float) -> void:
 		# circle, or which of the two. Read as the pickups and the talk read it
 		# (the action, not an event: a held key, the bot's press).
 		open_rest()
+	_refresh_cover()
 	if is_instance_valid(_grab):
 		# No grab (rules §8в.1, `grab/enabled` 0): no row of its readiness.
 		var shown := Tuning.f(&"grab/cooldown", Grab.TUNING[&"grab/cooldown"]) > 0.0 and _grab.is_on()
@@ -659,6 +664,24 @@ func _refresh_rest_hint() -> void:
 		else:
 			_rest_hint.text = REORDER_HINT_PAD if _gamepad else REORDER_HINT
 	_rest_hint.visible = shown
+
+
+## While the screen of one of the three (§8л.5) or one of the rest's (§8л.13,
+## §8м.3) is up, the HUD, the talk's panel and the task's banner under it are
+## not seen: their alpha 0, their state as it is (a talk still on, a caption
+## still timed - the game stands still under the screen anyway).
+func _refresh_cover() -> void:
+	var covered := perk_shop.is_open() or swap_screen.is_open() or rest_choice.is_open() or reorder.is_open()
+	if covered == _covered:
+		return
+	_covered = covered
+	for node: CanvasItem in [hud, talk_panel, task_banner]:
+		node.modulate.a = 0.0 if covered else 1.0
+
+
+## True while a screen of the purchases or of the rest hides what is under it.
+func is_covered() -> bool:
+	return _covered
 
 
 ## The rest room's hint as shown ("" when it is not).

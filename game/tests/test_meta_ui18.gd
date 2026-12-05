@@ -160,6 +160,46 @@ func test_the_rest_rooms_choice_of_two() -> bool:
 	return true
 
 
+## The lead (task 18, by the frames): while a screen of the purchases or of the
+## rest is up, what lies under it is not seen through it - the HUD (the room's
+## line «Убежище», a shot's caption «КАМОРА ВСКРЫТА»), the talk's panel, the
+## task's banner; the talk still on, all back as it shuts.
+func test_nothing_seen_through_a_screen() -> bool:
+	var overlay := add_node(RunOverlay.new()) as RunOverlay
+	await frames(2)
+	overlay.talk_panel.open("Инженер", "Принёс лом?", "E — улучшения · лом 380", true)
+	overlay.hud.set_basement()
+	overlay.hud.shot_caption.show_caption("КАМОРА ВСКРЫТА", &"glitch")
+	await frames(1)
+	var under: Array[CanvasItem] = [overlay.hud, overlay.talk_panel, overlay.task_banner]
+	check(not overlay.is_covered(), "control: no screen up")
+	for node in under:
+		check_eq(node.modulate.a, 1.0, "control: %s seen" % node.name)
+	var opens: Dictionary[String, Callable] = {
+		"the shop": func() -> void: overlay.perk_shop.open({"who": PerkShopScreen.ENGINEER, "title": "Инженер", "scrap": 0, "rows": []}),
+		"the circle": func() -> void: overlay.reorder.open(_drum(), func(_a: int, _b: int) -> bool: return false),
+		"the choice of two": func() -> void: overlay.rest_choice.open(),
+		"«Перемена»'s list": func() -> void: overlay.swap_screen.open([{"id": &"karepin", "title": "Карепин", "line": "урон", "count": 1}] as Array[Dictionary]),
+	}
+	var shuts: Dictionary[String, Callable] = {
+		"the shop": overlay.perk_shop.close, "the circle": overlay.reorder.close,
+		"the choice of two": overlay.rest_choice.close, "«Перемена»'s list": overlay.swap_screen.close,
+	}
+	for what: String in opens:
+		opens[what].call()
+		await frames(2)
+		check(overlay.is_covered(), "%s covers what is under it" % what)
+		for node in under:
+			check_eq(node.modulate.a, 0.0, "%s: %s not seen through it" % [what, node.name])
+		check(overlay.talk_panel.is_shown(), "%s: the talk still on under it" % what)
+		shuts[what].call()
+		await frames(2)
+		check(not overlay.is_covered(), "%s shut" % what)
+		for node in under:
+			check_eq(node.modulate.a, 1.0, "%s shut: %s seen again" % [what, node.name])
+	return true
+
+
 func test_the_hints_words() -> bool:
 	check_eq(RunOverlay.REORDER_HINT, "E — переставить каморы", "§8м.3 the hint")
 	check(RunOverlay.REST_BOTH_HINT.contains("обменять улучшение") and RunOverlay.REST_BOTH_HINT.contains("переставить каморы"), "both: both named")
