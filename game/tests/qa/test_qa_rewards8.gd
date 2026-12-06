@@ -231,7 +231,8 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 	return true
 
 
-## 16, R-44: the serum - 50/100 to 100/125; «Без тормозов» - psychosis +15 at once.
+## 16 with task 25 §6: the serum - 50/100 to 75/125 (+25 to the max, those 25 full; R-44's
+## 100/125 before); «Без тормозов» - psychosis +15 at once.
 ## Every other upgrade at its «Раз»: the choice offers just these two.
 func test_the_serum_heals_to_100_of_125_and_nobrakes_adds_15() -> bool:
 	if not awaits("reward/scrap_skirmish", "rules 8b.16: the serum and «Без тормозов»"):
@@ -267,7 +268,9 @@ func test_the_serum_heals_to_100_of_125_and_nobrakes_adds_15() -> bool:
 				var max_before := player.health.max_hp
 				await _pick(&"serum")
 				check_near(player.health.max_hp, max_before + 25.0, "§8b.16 the serum: the max +25")
-				check_near(player.health.hp, 100.0, "§8b.16 (R-44) the serum: 50/100 -> 100/125")
+				# Task 25 §6 (the author): one rule - +25 to the max, those 25 full at once; no second
+				# heal of 25 (it was R-44's 50/100 -> 100/125).
+				check_near(player.health.hp, 75.0, "§8яд §6 the serum: 50/100 -> 75/125")
 			else:
 				var psychosis := drum.psychosis_accumulated()
 				await _pick(&"nobrakes")

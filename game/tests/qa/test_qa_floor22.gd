@@ -1,6 +1,7 @@
 ## Acceptance, rules 8ya-a with the critic's 8ya-a.8a (task 22, D-073; game-developer's 770d294,
 ## 9220b00, c639dd1): the psychosis with its floor, the knock in place of the throw.
-## 3: the ampoule (C held 0.3 s) - psychosis to the floor, the floor +5; at the floor not spent.
+## 3: the ampoule (C pressed - task 25 §4; it was held 0.3 s) - psychosis to the floor, the floor
+##    +5; at the floor not spent.
 ## 4: the breakdown at 100 - 5 s, then psychosis to the floor and the floor +10.
 ## 3: a phantom killed - psychosis -3, not under the floor.
 ## 8, 8a: the fused - an enemy knocked into him by the strong strike slams him for the wall's blow
@@ -28,7 +29,6 @@ const BREAKDOWN_FLOOR := 10.0
 const BREAKDOWN_SEC := 5.0
 const PHANTOM_KILL := 3.0
 const WALL_SLAM := 15.0
-const AMPOULE_HOLD := 0.3
 const FUSED := "res://enemies/fused.tscn"
 
 var _centre := Vector3.ZERO
@@ -110,11 +110,9 @@ func _psy(level: float, total: float) -> void:
 	await physics_frames(2)
 
 
-## C held past its 0.3 s.
+## C pressed - task 25 §4 (the author): a plain press, no hold (it was 0.3 s held, 8ya-a.8a).
 func _prick() -> void:
-	hold(&"ampoule")
-	await game_seconds(AMPOULE_HOLD + 0.15)
-	release(&"ampoule")
+	await tap(&"ampoule")
 	await physics_frames(3)
 
 

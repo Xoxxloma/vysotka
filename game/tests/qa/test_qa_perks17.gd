@@ -736,7 +736,9 @@ func test_the_engineer_s_steps() -> bool:
 	check(bool(director.call(&"in_basement")), "control: in the shelter")
 	_perks().call(LAY)
 	await physics_frames(2)
-	check_near(await _shelter_walk(), SHELTER_WALK, "§8л «Привод» 3 laid: in the shelter the walk as it was, 1.75 m/s", 0.1)
+	# «Привод» leaves the shelter's walk as it is - the knob's (1.75, 2.6 since §8яд.6).
+	var shelter_walk := Tuning.f(&"hero/shelter_speed", SHELTER_WALK)
+	check_near(await _shelter_walk(), shelter_walk, "§8л «Привод» 3 laid: in the shelter the walk as it was, %.2f m/s (hero/shelter_speed)" % shelter_walk, 0.1)
 	await finish()
 	_gone()
 	return true

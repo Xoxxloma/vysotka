@@ -88,6 +88,10 @@ const FACING_CAMERA := 0.26
 const BRISK_WALKS: Array[String] = ["walk_hurried", "walk_forward"]
 const SHELTER_SPEED_LEAST := 1.75
 const CLIP_PACE := Vector2(0.8, 1.25)
+## §8яд.6 (hero/shelter_speed 2.6): over HeroLook.CALM_WALK_MAX_RATE the shelter plays the run
+## slowed (game-developer2) - its pace x0.5-1.0.
+const CALM_RUN_MARK := "CALM_WALK_MAX_RATE"
+const RUN_PACE := Vector2(0.5, 1.0)
 ## §8к.9-10 (the author: «зону врача не трогать»): her place as accepted on 9dc5327 - the
 ## car's seat with the drip, the cart with the monitor and the rack; she by her seat, her
 ## talk point. Kept within 0.1 m.
@@ -875,12 +879,12 @@ func _feet() -> Array:
 ## a brisk walk the planted heel lifts 3.5-4 cm at the end of its step while the landing
 ## foot, lower, still flies forward at 3-5 m/s (game-developer's probe, 5 December); the
 ## lower foot read 0.60-0.70 on walk_hurried and the long strides, the stiller 0.10-0.16.
-func _slide(frames: int) -> float:
+func _slide(frames: int) -> Array:
 	var reads: Array = []
 	for i in frames:
 		var read: Array = await _feet()
 		if read.is_empty():
-			return -1.0
+			return [-1.0, -1.0]
 		reads.append(read)
 	var foot_way := 0.0
 	var body_way := 0.0
@@ -889,6 +893,29 @@ func _slide(frames: int) -> float:
 		var now: Array = reads[i]
 		foot_way += minf(flat_distance(before[1], now[1]), flat_distance(before[2], now[2]))
 		body_way += flat_distance(before[0], now[0])
+	return [foot_way / body_way if body_way > 0.05 else -1.0, _planted_slide(reads)]
+
+
+## §8яд.6 (game-developer2's probe on the slowed run): a run has its flight - both feet in the air
+## flying with the body - so «the stiller foot» reads 0.48-0.65 though nothing slides. The way of
+## each foot only while it is on the floor (within PLANTED_RISE of its own lowest point over the
+## window) against the body's way over the same frames; -1 with none.
+const PLANTED_RISE := 0.04
+
+
+static func _planted_slide(reads: Array) -> float:
+	var foot_way := 0.0
+	var body_way := 0.0
+	for foot in [1, 2]:
+		var lowest := INF
+		for read: Array in reads:
+			lowest = minf(lowest, (read[foot] as Vector3).y)
+		for i in range(1, reads.size()):
+			var before: Array = reads[i - 1]
+			var now: Array = reads[i]
+			if (before[foot] as Vector3).y <= lowest + PLANTED_RISE and (now[foot] as Vector3).y <= lowest + PLANTED_RISE:
+				foot_way += flat_distance(before[foot], now[foot])
+				body_way += flat_distance(before[0], now[0])
 	return foot_way / body_way if body_way > 0.05 else -1.0
 
 
@@ -910,13 +937,13 @@ func _walk(seconds_to_speed: float, slide_frames: int, length: float) -> Array:
 	var speed := flat_distance(player.global_position, from) / maxf(clock.now - at, 0.001)
 	var walking := look.current_animation() if look != null else ""
 	var pace := look.animation_player.speed_scale if look != null and look.animation_player != null else -1.0
-	var slide := -1.0
+	var slide := [-1.0, -1.0]
 	if slide_frames > 0:
 		slide = await _slide(slide_frames)
 	release(line[1])
 	await game_seconds(1.0)
 	var standing := look.current_animation() if look != null else ""
-	return [speed, walking, standing, slide, pace]
+	return [speed, walking, standing, slide[0], pace, slide[1]]
 
 
 static func _one_of(clip: String, names: Array[String]) -> bool:
@@ -948,14 +975,28 @@ func test_the_hero_calm_in_the_shelter() -> bool:
 	else:
 		pending("rules 8k.10: the hero's brisk walk at 1.75 m/s - awaits %s in the game's code (game-developer)" % [BRISK_WALKS])
 	var walks: Array[String] = BRISK_WALKS if brisk else CALM_WALKS
+	# §8яд.6 (the author: «ещё на 50 %», 1.75 -> 2.6): a brisk walk at x1.7 of its pace looks
+	# fussy - over HeroLook.CALM_WALK_MAX_RATE the shelter plays the jog or the fight's run
+	# slowed to the knob (game-developer2): its clip the look's run_animation, x0.5-1.0.
+	var run_clip := ""
+	if code_holds(CALM_RUN_MARK) and _look() != null and _look().get(&"run_animation") != null:
+		run_clip = String(_look().get(&"run_animation"))
+		walks = walks.duplicate()
+		walks.append(run_clip)
 	var shelter := await _walk(0.6, 60, maxf(calm_speed, 1.0) * 2.0 + 0.6)
 	check(not shelter.is_empty(), "control: a straight way of open floor in the shelter")
 	if not shelter.is_empty():
 		check_near(shelter[0], calm_speed, "§8к.7 the walk at hero/shelter_speed", calm_speed * 0.05)
-		check(_one_of(shelter[1], walks), "§8к.7, §8к.10 his shelter walk (%s): %s" % [walks, shelter[1]])
-		check(shelter[4] >= CLIP_PACE.x and shelter[4] <= CLIP_PACE.y, "§8к.10 the walk's clip near its own pace (%.2f-%.2f, not twice as fast): played x%.2f" % [CLIP_PACE.x, CLIP_PACE.y, shelter[4]])
+		check(_one_of(shelter[1], walks), "§8к.7, §8к.10, §8яд.6 his shelter walk (%s): %s" % [walks, shelter[1]])
+		if run_clip != "" and String(shelter[1]).contains(run_clip):
+			check(shelter[4] >= RUN_PACE.x and shelter[4] <= RUN_PACE.y, "§8яд.6 the run slowed to the shelter's speed (x%.1f-%.1f): played x%.2f" % [RUN_PACE.x, RUN_PACE.y, shelter[4]])
+		else:
+			check(shelter[4] >= CLIP_PACE.x and shelter[4] <= CLIP_PACE.y, "§8к.10 the walk's clip near its own pace (%.2f-%.2f, not twice as fast): played x%.2f" % [CLIP_PACE.x, CLIP_PACE.y, shelter[4]])
 		check(_one_of(shelter[2], CALM_STANDS), "§8к.7 a calm stance (%s): %s" % [CALM_STANDS, shelter[2]])
-		check(shelter[3] >= 0.0 and shelter[3] <= SLIDE_MOST, "§8к.7 the feet not sliding: the planted foot goes %.2f of the body's way" % shelter[3])
+		# A walk: the stiller foot; the slowed run (8ya-d.6): each foot only while on the floor.
+		var running := run_clip != "" and String(shelter[1]).contains(run_clip)
+		var slid: float = shelter[5] if running else shelter[3]
+		check(slid >= 0.0 and slid <= SLIDE_MOST, "§8к.7 the feet not sliding: the planted foot goes %.2f of the body's way (%s)" % [slid, "on the floor only" if running else "the stiller foot"])
 	check(_hero_marks().is_empty(), "§8к.7 no teal spot under the hero in the shelter: %s" % _hero_marks())
 	check(await _out_by_door(), "control: up into room 1")
 	await physics_frames(10)
@@ -963,7 +1004,9 @@ func test_the_hero_calm_in_the_shelter() -> bool:
 	check(not fight.is_empty(), "control: a straight way of open floor in room 1")
 	if not fight.is_empty() and not shelter.is_empty():
 		check_near(fight[0], Tuning.f(&"player/speed", 7.0), "§8к.7 in room 1 the fight's speed", Tuning.f(&"player/speed", 7.0) * 0.05)
-		check(fight[1] != shelter[1] and not _one_of(fight[1], CALM_WALKS) and not _one_of(fight[1], BRISK_WALKS), "§8к.7 in room 1 the fight's moving clip: %s (the shelter's %s)" % [fight[1], shelter[1]])
+		# §8яд.6: the shelter may run the fight's run slowed - then the fight's is the same clip faster.
+		var same_run := run_clip != "" and String(shelter[1]).contains(run_clip)
+		check((fight[1] != shelter[1] or (same_run and float(fight[4]) > float(shelter[4]) + 0.1)) and not _one_of(fight[1], CALM_WALKS) and not _one_of(fight[1], BRISK_WALKS), "§8к.7 in room 1 the fight's moving clip: %s x%.2f (the shelter's %s x%.2f)" % [fight[1], float(fight[4]), shelter[1], float(shelter[4])])
 		check(fight[2] != shelter[2] and not _one_of(fight[2], CALM_STANDS), "§8к.7 in room 1 the fight's stance: %s (the shelter's %s)" % [fight[2], shelter[2]])
 	check(not _hero_marks().is_empty(), "§8к.7 in room 1 his spot again")
 	await finish()
