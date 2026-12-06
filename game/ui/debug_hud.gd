@@ -171,6 +171,8 @@ const META_SCRAP := 500
 const META_ADD_TEXT := "лом +500"
 const META_ZERO_TEXT := "лом → 0"
 const META_TIER_TEXT := "открыть ярус 2"
+## The final build's check (the lead): the roof's tier for a try of tier 3.
+const META_TIER3_TEXT := "открыть ярус 3"
 const META_WIPE_TEXT := "сбросить мету"
 ## Rules §8х.7 (task 21, idea 7): the passes without a run.
 const META_PASS_TEXT := "засчитать прохождение"
@@ -189,6 +191,16 @@ static var panel_open: bool = false
 static var all_open: bool = false
 ## Where the presets live (a test points it elsewhere).
 static var presets_dir: String = "user://presets"
+## The final build's check (the lead): «Все ручки» lists a knob once code has
+## read it, so the knobs of what has not come yet (tier 2's fixer, the fused,
+## the Brigade, the roof...) were missing from F1 on tier 1. As the panel first
+## opens every table of knobs of the game's classes (KNOB_TABLES; their keys
+## with a "/", their defaults the ones the code reads them with - no key has two)
+## is registered. Not headless: the tests keep their keys unread.
+const KNOB_TABLES: Array[String] = ["TUNING", "DEFAULTS", "TUNING_DEFAULTS", "PRESET_TUNING", "TUNING_OWN", "BASE_TUNING"]
+## Not the root's scripts (the playground's, the range's) nor the art tests'.
+const KNOB_SKIP: Array[String] = ["res://tests/", "res://art_test/"]
+static var _every_knob_registered: bool = false
 
 ## The groups «ГЛАВНОЕ» shows: MAIN_KEYS (a test gives a list of its own).
 var main_keys: Array = MAIN_KEYS
@@ -271,6 +283,8 @@ func toggle() -> void:
 
 func set_panel_open(open: bool) -> void:
 	panel_open = open
+	if open and not _every_knob_registered and DisplayServer.get_name() != "headless":
+		register_every_knob()
 	if open and _rows_stale:
 		_rebuild_rows()
 	if open:
@@ -284,6 +298,30 @@ func set_panel_open(open: bool) -> void:
 
 func is_panel_visible() -> bool:
 	return _panel.visible
+
+
+## Registers every knob of the game's classes (KNOB_TABLES) with its default;
+## returns how many were new.
+static func register_every_knob() -> int:
+	_every_knob_registered = true
+	var before := Tuning.keys().size()
+	for entry: Dictionary in ProjectSettings.get_global_class_list():
+		var path := String(entry.get("path", ""))
+		if path.is_empty() or path.get_base_dir() == "res://" or KNOB_SKIP.any(func(skip: String) -> bool: return path.begins_with(skip)):
+			continue
+		var script := load(path) as Script
+		if script == null:
+			continue
+		var constants := script.get_script_constant_map()
+		for table_name in KNOB_TABLES:
+			var table: Variant = constants.get(table_name)
+			if not table is Dictionary:
+				continue
+			for key: Variant in table:
+				var value: Variant = table[key]
+				if (key is StringName or key is String) and String(key).contains("/") and (value is float or value is int):
+					Tuning.f(StringName(key), float(value))
+	return Tuning.keys().size() - before
 
 
 ## True while the mouse is over the open panel.
@@ -681,6 +719,7 @@ func _build_ui() -> void:
 		[META_ADD_TEXT, func() -> void: MetaPerks.add_scrap(META_SCRAP)],
 		[META_ZERO_TEXT, func() -> void: MetaPerks.zero_scrap()],
 		[META_TIER_TEXT, func() -> void: MetaPerks.open_tier(2)],
+		[META_TIER3_TEXT, func() -> void: MetaPerks.open_tier(3)],
 		[META_WIPE_TEXT, func() -> void: MetaPerks.wipe()],
 		[META_PASS_TEXT, func() -> void: _story_call(&"count_pass_now")],
 		[META_STAY_TEXT, func() -> void: _story_call(&"choose_stay_now")],

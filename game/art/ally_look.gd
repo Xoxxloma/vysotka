@@ -483,7 +483,9 @@ static func _hips_track(clip: Animation) -> int:
 
 
 func _read_facing() -> void:
-	if _head < 0:
+	# The skeleton may update once more on its way out of the tree (a breakthrough's
+	# scene ending, F1 «засчитать прохождение»): no global basis there.
+	if _head < 0 or not skeleton.is_inside_tree():
 		return
 	var pose := skeleton.get_bone_global_pose(_head)
 	var rest := skeleton.get_bone_global_rest(_head)
