@@ -131,6 +131,58 @@ func test_only_the_drum_stuns_a_worker() -> bool:
 	return true
 
 
+## 14 (9fcc359; game-developer2's d84e9e7): the ring at its hold squeezes - a hero standing
+## still in its middle loses health once, by the chain (M7 of the batch of 7-8).
+func test_the_ring_squeezes_a_hero_standing_in_its_middle() -> bool:
+	if not awaits_text("signal squeezed", "rules 8u.14: the ring's squeeze"):
+		return true
+	var brigade := await _to_it(21804)
+	check(brigade != null, "control: the Brigade in its room")
+	if brigade == null:
+		await finish()
+		return true
+	player.health.invulnerable = false
+	player.set_casing(0)
+	var squeezes := [0]
+	var squeezed_at := [-1.0]
+	brigade.connect(&"squeezed", _on_squeezed.bind(squeezes, squeezed_at))
+	# The ring next (Form.RING), the hero still where he stands.
+	brigade.set(&"next_override", 2)
+	brigade.set(&"held", false)
+	var hits_at: Array[float] = []
+	var seen := player_hits.size()
+	var until := clock.now + 20.0
+	while (squeezes[0] == 0 or clock.now < squeezed_at[0] + 0.5) and clock.now < until:
+		await physics_frames(1)
+		for i in range(seen, player_hits.size()):
+			if player_hits[i].tag == &"brigade_chain":
+				hits_at.append(clock.now)
+		seen = player_hits.size()
+	check(squeezes[0] >= 1, "control: the ring closed and held (squeezed)")
+	var before := 0
+	var at_it := 0
+	var after := 0
+	for t in hits_at:
+		if t < squeezed_at[0] - 0.05:
+			before += 1
+		elif t <= squeezed_at[0] + 0.05:
+			at_it += 1
+		else:
+			after += 1
+	check_eq(before, 0, "§8у.14 standing still in the closing ring's middle: no chain before its squeeze (%s, squeeze at %.2f)" % [hits_at, squeezed_at[0]])
+	check_eq(at_it, 1, "§8у.14 (M7) a hero standing still in the ring's middle: the squeeze strikes him")
+	# The lead's «loses health once»: its push must not carry him into the chain's bite as well.
+	check_eq(at_it + after, 1, "§8у.14 he loses health once - no chain's bite after the squeeze's push: %s, squeeze at %.2f" % [hits_at, squeezed_at[0]])
+	await finish()
+	return true
+
+
+func _on_squeezed(count: Array, first_at: Array) -> void:
+	count[0] = int(count[0]) + 1
+	if float(first_at[0]) < 0.0:
+		first_at[0] = clock.now
+
+
 ## 13: the plan -5 % for every 150 of the bar taken; +0.5 % a second (M3).
 func test_the_plan_falls_by_5_a_150() -> bool:
 	if not awaits_text(MARK, "rules 8u.13: the plan"):

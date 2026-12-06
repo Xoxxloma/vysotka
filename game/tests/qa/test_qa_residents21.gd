@@ -16,7 +16,8 @@ const MARK := "class_name ResidentEvents"
 const EVENT_FROM := 4
 const QUEUE_PRICE := 40
 const GRANNY_HP := 25.0
-const SEEDS := 200
+## §8ш.7: 500 seeds a tier.
+const SEEDS := 500
 const TIER := {
 	&"run/structure": 1.0, &"tier/event_rooms": 1.0, &"wave/spawn_telegraph": 0.0,
 	&"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 200.0,
@@ -40,14 +41,15 @@ func test_an_event_room_from_room_4_one_a_tier() -> bool:
 			for index in rooms.size():
 				if StringName((rooms[index] as Dictionary).get("type", &"")) == &"event":
 					events.append(index + 1)
-			if events.size() > 1 or (events.size() == 1 and events[0] < EVENT_FROM):
+			# §8ш.7 (the critic's play-review): exactly one in every plan, from room 4.
+			if events.size() != 1 or events[0] < EVENT_FROM:
 				if problems.size() < 6:
 					problems.append("tier %d seed %d: events at rooms %s" % [tier, 9000 + run_seed, events])
 			if events.size() == 1:
 				with_one += 1
 	unknob(&"tier/event_rooms")
-	check(with_one > SEEDS / 2, "control: plans with an event room: %d of %d" % [with_one, SEEDS * 2])
-	check(problems.is_empty(), "§8ш.1 (M1) one event a tier, not before room 4: %s" % [problems])
+	check_eq(with_one, SEEDS * 2, "§8ш.7 every plan has its event room")
+	check(problems.is_empty(), "§8ш.1, §8ш.7 (M1) exactly one event a tier, not before room 4: %s" % [problems])
 	return true
 
 

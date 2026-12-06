@@ -12,7 +12,8 @@
 # -Runs       the seed's runs one after another in one process (2): the first run loads what
 #             the rooms need - hundreds of MB that are no leak; the leak is judged by the trend
 #             of the last run (MB per 20 rooms, least squares) and the memory it carried over.
-#             With -Runs 1 (half the time) the trend from the 5th room on - rougher.
+#             With -Runs 1 (half the time) the trend from the 5th room on is shown, not judged:
+#             tier 2's and the roof's first loads are still in it.
 # -StuckSec   game seconds with no progress in a room before the run is called stuck (60).
 # -TimeoutSec wall seconds a seed may take before it is killed (1200).
 # -Root       the project to run (a clean export, e.g. a gate copy); this repository by default.
@@ -196,7 +197,9 @@ foreach ($seed in $list) {
         # (the same seed, the same rooms - the loads of the first run are in both).
         if ($last -gt 1 -and $endMem.ContainsKey($last) -and $endMem.ContainsKey($last - 1)) { $carry = $endMem[$last] - $endMem[$last - 1] }
     }
-    $leak = $memTrend -gt 50.0
+    # A leak is judged on a warm run only (-Runs 2 and more): one run's trend still carries tier 2's
+    # and the roof's first loads (+90..+115 MB/20 rooms on 1-50, dc97338) - shown, not judged.
+    $leak = $last -gt 1 -and $memTrend -gt 50.0
     $won = ($outcomes.Count -eq $Runs) -and (@($outcomes | Where-Object { $_ -ne "victory" -and -not ($Raw -and $_ -eq "death") }).Count -eq 0)
     $clean = $won -and -not $stuck -and -not $r.timeout -and $errors.Count -eq 0 -and -not $leak
     if (-not $clean) { $bad++ }
