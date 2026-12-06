@@ -182,6 +182,8 @@ const META_BREAKS_TEXT := "прорывы +1 (0–4)"
 const META_ENDING_TEXT := "сбросить концовку"
 ## Rules §8ц.5 (task 21): the house's memory wiped.
 const META_HOUSE_TEXT := "сбросить память дома"
+## Plan 26, А9: the first meeting's hints new again.
+const META_HINTS_TEXT := "сбросить подсказки"
 const NOTE_META := "мета: лом %d · ярус %d · прорывы %d · концовка %s"
 
 ## Whether the panel is open. Static, so it survives a scene reload: a restart in
@@ -727,6 +729,7 @@ func _build_ui() -> void:
 		[META_BREAKS_TEXT, func() -> void: MetaStore.set_breakthroughs((MetaStore.breakthroughs() + 1) % (MetaStore.BREAKTHROUGHS_MAX + 1))],
 		[META_ENDING_TEXT, func() -> void: MetaStore.set_ending("")],
 		[META_HOUSE_TEXT, func() -> void: HouseMemory.wipe()],
+		[META_HINTS_TEXT, func() -> void: FirstHints.reset_seen()],
 	]:
 		var button := _plain_button(action[0])
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL

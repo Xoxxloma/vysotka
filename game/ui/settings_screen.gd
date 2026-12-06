@@ -317,6 +317,7 @@ func _refresh_all() -> void:
 	(control("HitStop") as Choice).set_options(_on_off(), 0 if Settings.hit_stop() else 1)
 	(control("HealthBars") as Choice).set_options(PackedStringArray([tr(&"SET_HEALTH_BARS_ALWAYS"), tr(&"SET_HEALTH_BARS_HURT"), tr(&"SET_HEALTH_BARS_OFF")]), Settings.health_bars())
 	(control("CursorSize") as Choice).set_options(PackedStringArray([tr(&"SET_CURSOR_SMALL"), tr(&"SET_CURSOR_MEDIUM"), tr(&"SET_CURSOR_LARGE")]), Settings.cursor_size())
+	(control("Hints") as Choice).set_options(_on_off(), 0 if Settings.hints() else 1)
 	var language := control("Language") as OptionButton
 	language.clear()
 	for code in Settings.LOCALES:
@@ -615,6 +616,10 @@ func _access_page() -> VBoxContainer:
 	var cursor_size := _choice()
 	cursor_size.picked.connect(func(index: int) -> void: Settings.set_cursor_size(index))
 	_row(page, "CursorSize", &"SET_CURSOR_SIZE", cursor_size)
+	# Plan 26, А9: the first meeting's hints - on, off.
+	var hints := _choice()
+	hints.picked.connect(func(index: int) -> void: Settings.set_hints(index == 0))
+	_row(page, "Hints", &"SET_FIRST_HINTS", hints)
 	var again := Button.new()
 	again.name = "ShowWarning"
 	again.text = tr(&"SET_SHOW_WARNING")

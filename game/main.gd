@@ -86,6 +86,9 @@ func _ready() -> void:
 	director.restart_requested.connect(restart)
 	overlay.bind(director)
 	overlay.bind_drum(drum)
+	# The author's plan 26, А9: the first meeting's hints.
+	var hints := FirstHints.new().setup(director, drum)
+	add_child(hints)
 
 	var audio := AudioDirector.new()
 	audio.name = "AudioDirector"

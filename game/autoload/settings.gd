@@ -119,6 +119,8 @@ const DEFAULTS: Dictionary[StringName, Variant] = {
 	&"access/hit_stop": true,
 	&"access/health_bars": BARS_ALWAYS,
 	&"access/cursor_size": CURSOR_MEDIUM,
+	# The author's plan 26, А9: the first meeting's hints (FirstHints).
+	&"access/hints": true,
 	&"language/locale": "ru",
 	&"boot/flash_seen": false,
 }
@@ -415,6 +417,15 @@ func cursor_size() -> int:
 
 func set_cursor_size(size: int) -> void:
 	_store(&"access/cursor_size", clampi(size, CURSOR_SMALL, CURSOR_LARGE))
+
+
+## Plan 26, А9: the first meeting's hints shown (FirstHints reads it every frame).
+func hints() -> bool:
+	return bool(_values.get(&"access/hints", true))
+
+
+func set_hints(on: bool) -> void:
+	_store(&"access/hints", on)
 
 
 ## The modifiers of SOURCE as the accessibility settings stand: none at the defaults.

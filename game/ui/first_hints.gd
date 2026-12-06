@@ -1,0 +1,249 @@
+## The author's plan 26, А9: short hints at the first meeting - the drum's first
+## full charge, the first misfire, the first throw chamber under the hammer with
+## the drum charged, the first armoured brute, the first ampoule that may be
+## pricked, the first rest room. Each once a save (MetaStore's [hints], marked as
+## it shows; «Новая игра» wipes it, F1 «сбросить подсказки» too), none with the
+## setting off (Settings.hints). The game never stands for them (a pause before
+## a room broke every test of main.tscn once): a card at the top of the screen,
+## SHOW_SEC, faded; met at once they queue, one after another. They show in a
+## fight or a room done (SHOW_STATES) - never over a screen of choice; while a
+## scene or a comic of the story plays they wait; paused, the card hides and its
+## time stands. Their words are keys of the strings table (TEXT_KEYS, drafts: the
+## scriptwriter's), the keys of the game in them by Settings.hint.
+class_name FirstHints
+extends CanvasLayer
+
+signal shown(id: StringName)
+
+const DRUM_FULL := &"drum_full"
+const MISFIRE := &"misfire"
+const AIM_CHAMBER := &"aim_chamber"
+const ARMORED_BRUTE := &"armored_brute"
+const AMPOULE := &"ampoule"
+const REST_ROOM := &"rest_room"
+const IDS: Array[StringName] = [DRUM_FULL, MISFIRE, AIM_CHAMBER, ARMORED_BRUTE, AMPOULE, REST_ROOM]
+const TEXT_KEYS: Dictionary[StringName, StringName] = {
+	DRUM_FULL: &"FIRST_DRUM_FULL", MISFIRE: &"FIRST_MISFIRE", AIM_CHAMBER: &"FIRST_AIM_CHAMBER",
+	ARMORED_BRUTE: &"FIRST_ARMORED_BRUTE", AMPOULE: &"FIRST_AMPOULE", REST_ROOM: &"FIRST_REST_ROOM",
+}
+const TITLE_KEY := &"FIRST_HINT_TITLE"
+const LAYER := 55
+## The director's states a card shows in.
+const SHOW_STATES: Array[int] = [RunDirector.State.FIGHT, RunDirector.State.CLEARED]
+const SHOW_SEC := 6.0
+const FADE_SEC := 0.4
+## Between two cards of the queue.
+const GAP_SEC := 0.4
+## How often the game is looked at for a first meeting.
+const POLL_SEC := 0.2
+## The card: this wide at most (a 1920 x 1080 screen), its top this far down.
+const WIDTH := 720.0
+const TOP := 0.12
+const FONT := 24
+const TITLE_FONT := 16
+
+## How long a card shows (SHOW_SEC; a test shortens it).
+var show_sec: float = SHOW_SEC
+## The run's nodes it looks at (main.gd's).
+var director: RunDirector
+var drum: DrumController
+var card: PanelContainer
+var title: Label
+var text: Label
+## The hint showing now (&"" none) and its seconds left; the queue.
+var current: StringName = &""
+var left: float = 0.0
+var queue: Array[StringName] = []
+var _gap: float = 0.0
+var _poll: float = 0.0
+var _gamepad: bool = false
+
+
+func setup(p_director: RunDirector, p_drum: DrumController) -> FirstHints:
+	director = p_director
+	drum = p_drum
+	return self
+
+
+func _ready() -> void:
+	name = "FirstHints"
+	layer = LAYER
+	process_mode = Node.PROCESS_MODE_PAUSABLE
+	card = PanelContainer.new()
+	card.name = "Card"
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_theme_stylebox_override(&"panel", _style())
+	card.visible = false
+	add_child(card)
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override(&"separation", 4)
+	card.add_child(column)
+	title = UiStyle.label(Strings.of(TITLE_KEY), TITLE_FONT, UiStyle.COLOR_TEXT_DIM)
+	title.name = "Title"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(title)
+	text = UiStyle.label("", FONT, UiStyle.COLOR_TEXT)
+	text.name = "Text"
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.custom_minimum_size = Vector2(WIDTH - 48.0, 0.0)
+	column.add_child(text)
+	Events.drum_fired.connect(_on_drum_fired)
+	Events.tier_room_started.connect(_on_room_started)
+	get_viewport().size_changed.connect(_place)
+
+
+## True when the hints are on (the setting).
+static func enabled() -> bool:
+	return Settings.hints()
+
+
+## True when `id` was shown in this save.
+static func seen(id: StringName) -> bool:
+	return MetaStore.hint_seen(id)
+
+
+## F1 «сбросить подсказки»: every hint new again.
+static func reset_seen() -> void:
+	MetaStore.hints_wipe()
+
+
+## `id` met: queued to show unless it was seen, is queued or shows now, or the
+## hints are off. True when queued.
+func notice(id: StringName) -> bool:
+	if not IDS.has(id) or not enabled() or seen(id) or current == id or queue.has(id):
+		return false
+	queue.append(id)
+	return true
+
+
+## The words of `id`'s card (its key's, the game's keys in it).
+func words_of(id: StringName) -> String:
+	return Settings.hint(Strings.of(TEXT_KEYS[id]), _gamepad)
+
+
+func _input(event: InputEvent) -> void:
+	var pad := event is InputEventJoypadButton or event is InputEventJoypadMotion
+	if pad != _gamepad and (pad or event is InputEventKey or event is InputEventMouseButton):
+		_gamepad = pad
+		if current != &"":
+			text.text = words_of(current)
+
+
+func _process(delta: float) -> void:
+	if not enabled():
+		queue.clear()
+		_hide()
+		return
+	_poll -= delta
+	if _poll <= 0.0:
+		_poll = POLL_SEC
+		_look()
+	if current != &"":
+		left -= delta
+		card.modulate.a = clampf(left / FADE_SEC, 0.0, 1.0)
+		if left <= 0.0:
+			_hide()
+			_gap = GAP_SEC
+		return
+	if _gap > 0.0:
+		_gap -= delta
+		return
+	if not queue.is_empty() and _may_show():
+		_show(queue.pop_front())
+
+
+func _notification(what: int) -> void:
+	if card == null:
+		return
+	if what == NOTIFICATION_PAUSED:
+		card.visible = false
+	elif what == NOTIFICATION_UNPAUSED:
+		card.visible = current != &""
+
+
+## A card may come now: a fight or a room done, no scene of the story playing.
+func _may_show() -> bool:
+	if director != null and not SHOW_STATES.has(int(director.state)):
+		return false
+	return not _story_playing()
+
+
+func _show(id: StringName) -> void:
+	current = id
+	left = show_sec
+	MetaStore.set_hint_seen(id)
+	title.text = Strings.of(TITLE_KEY)
+	text.text = words_of(id)
+	card.modulate.a = 1.0
+	card.visible = true
+	_place()
+	shown.emit(id)
+
+
+func _hide() -> void:
+	current = &""
+	left = 0.0
+	card.visible = false
+
+
+## The card at the top, in the middle: as wide as its words need, WIDTH at most.
+func _place() -> void:
+	if card == null:
+		return
+	var screen := get_viewport().get_visible_rect().size
+	card.reset_size()
+	var size := card.get_combined_minimum_size()
+	card.size = size
+	card.position = Vector2((screen.x - size.x) * 0.5, screen.y * TOP)
+
+
+static func _style() -> StyleBoxFlat:
+	var box := UiStyle.panel_box(UiStyle.COLOR_ACCENT.darkened(0.35))
+	box.set_content_margin_all(18.0)
+	box.content_margin_top = 10.0
+	return box
+
+
+## A scene or a comic of the story plays (the group cutscenes).
+func _story_playing() -> bool:
+	for node in get_tree().get_nodes_in_group(Cutscene.GROUP):
+		if node.has_method(&"is_running") and bool(node.call(&"is_running")):
+			return true
+	return false
+
+
+## The first meetings the game shows by its state, in a fight: the drum's full
+## charge, a throw chamber under the hammer charged, an ampoule that may be
+## pricked, an armoured brute among the enemies.
+func _look() -> void:
+	if director == null or director.state != RunDirector.State.FIGHT:
+		return
+	if drum != null and is_instance_valid(drum) and drum.is_enabled() and drum.combat_active:
+		var ready := drum.is_ready()
+		if ready:
+			notice(DRUM_FULL)
+			if ModuleEffects.THROWN_MODULES.has(drum.shot_under_hammer()):
+				notice(AIM_CHAMBER)
+		if drum.can_use_ampoule():
+			notice(AMPOULE)
+	if not seen(ARMORED_BRUTE):
+		for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+			var enemy := node as Enemy
+			if enemy == null or not enemy.is_active() or not enemy.has_method(&"armor"):
+				continue
+			var armor: Variant = enemy.call(&"armor")
+			if armor is BruteArmor and (armor as BruteArmor).is_intact():
+				notice(ARMORED_BRUTE)
+				break
+
+
+func _on_drum_fired(result: Dictionary) -> void:
+	if StringName(result.get("outcome", &"")) == Drum.OUT_MISFIRE:
+		notice(MISFIRE)
+
+
+func _on_room_started(info: Dictionary) -> void:
+	if StringName(info.get("type", &"")) == TierPlan.REST:
+		notice(REST_ROOM)

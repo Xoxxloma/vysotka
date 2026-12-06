@@ -362,6 +362,31 @@ static func set_ending(end: String) -> void:
 	_write(config)
 
 
+# --- the first meeting's hints (the author's plan 26, А9) -------------------------
+
+## FirstHints' ids shown in this save: [hints] <id> = true. «Новая игра» wipes it
+## with the rest; F1 «сбросить подсказки» (hints_wipe) alone. No progress of the
+## game (has_progress does not read it).
+const HINTS_SECTION := "hints"
+
+
+static func hint_seen(id: StringName) -> bool:
+	return bool(_read().get_value(HINTS_SECTION, String(id), false))
+
+
+static func set_hint_seen(id: StringName) -> void:
+	var config := _read()
+	config.set_value(HINTS_SECTION, String(id), true)
+	_write(config)
+
+
+static func hints_wipe() -> void:
+	var config := _read()
+	if config.has_section(HINTS_SECTION):
+		config.erase_section(HINTS_SECTION)
+		_write(config)
+
+
 # --- the teacher's archive (task 21, idea 9, rules §8ч) ---------------------------
 
 ## Rules §8ч: what the archive holds - [archive] "notes" (the notes found, their
