@@ -3,6 +3,11 @@
 ## (a wave, and a violet and a white ghost of the frame shifted aside — no red or
 ## blue fringe), before the glitch takes over.
 ## Violet: the colour of a glitch (art bible, §2). Nothing is drawn otherwise.
+## Rules §8яб.3 (the lead's reading for game-developer2): it obeys the screen's
+## glitches of the settings (§8н.4, `psychosis/screen_glitch`) - «полные» (1) as
+## it was, «слабые» (0.5) half as strong, «выкл» (0) none: no warp, no flicker
+## (the cursed shot's still violet frame is PsychosisLoop.tear's). An
+## accessibility setting: the photosensitive turn it off.
 class_name CursedFlash
 extends CanvasLayer
 
@@ -40,6 +45,8 @@ var _material: ShaderMaterial
 var _edge_left: float = 0.0
 var _warp_left: float = 0.0
 var _clock: float = 0.0
+## The strength the flash was fired at (glitch_scale()), at most 1.
+var _scale: float = 1.0
 
 
 func _ready() -> void:
@@ -74,25 +81,37 @@ func advance(delta: float) -> void:
 	_show()
 
 
-## The flash now, as from the cursed chamber.
+## The flash now, as from the cursed chamber - at the glitches' strength; none
+## with them off.
 func flash() -> void:
+	_scale = minf(glitch_scale(), 1.0)
+	if _scale <= 0.0:
+		_edge_left = 0.0
+		_warp_left = 0.0
+		_show()
+		return
 	_edge_left = EDGE_SEC
 	_warp_left = WARP_SEC
 	_clock = 0.0
 	_show()
 
 
+## The screen's glitches of the settings (§8н.4): 1 «полные», 0.5 «слабые», 0 «выкл».
+static func glitch_scale() -> float:
+	return maxf(Tuning.f(&"psychosis/screen_glitch", PsychosisLoop.TUNING[&"psychosis/screen_glitch"]), 0.0)
+
+
 func is_flashing() -> bool:
 	return _rect.visible
 
 
-## How strong the violet edge and the warp are now, 0..1.
+## How strong the violet edge and the warp are now, 0..1 (times the glitches' strength).
 func edge_strength() -> float:
-	return _edge_left / EDGE_SEC
+	return _edge_left / EDGE_SEC * _scale
 
 
 func warp_strength() -> float:
-	return _warp_left / WARP_SEC
+	return _warp_left / WARP_SEC * _scale
 
 
 func _show() -> void:

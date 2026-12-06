@@ -447,6 +447,33 @@ func test_the_cursed_one_s_violet_discharges_and_the_tear() -> bool:
 	return true
 
 
+## Rules §8яб.3 (the lead's reading): the cursed shot's flash (CursedFlash, §3а)
+## obeys the screen's glitches - full as it was, weak half, off none.
+func test_the_cursed_flash_obeys_the_screen_glitches() -> bool:
+	var flash := CursedFlash.new()
+	add_node(flash)
+	var cursed := {"outcome": Drum.OUT_GLITCH, "module": &"", "chamber": 6, "tier": 0}
+	Events.drum_fired.emit(cursed)
+	check_near(flash.edge_strength(), 1.0, "«полные»: the edges at full")
+	check_near(flash.warp_strength(), 1.0, "and the warp")
+	flash.advance(0.31)
+	check(not flash.is_flashing(), "control: over")
+	_knob(&"psychosis/screen_glitch", 0.5)
+	Events.drum_fired.emit(cursed)
+	check_near(flash.edge_strength(), 0.5, "«слабые»: the edges half")
+	check_near(flash.warp_strength(), 0.5, "the warp half")
+	flash.advance(0.26)
+	check_near(flash.edge_strength(), 0.0, "as long as ever: the edges 0.25 s")
+	check(flash.warp_strength() > 0.0, "the warp 0.3 s")
+	flash.advance(0.05)
+	Tuning.remove_modifiers(SOURCE)
+	_knob(&"psychosis/screen_glitch", 0.0)
+	Events.drum_fired.emit(cursed)
+	check(not flash.is_flashing(), "«выкл»: no warp, no flicker")
+	check_near(flash.warp_strength(), 0.0, "none")
+	return true
+
+
 func test_coupling_s_chain_is_the_hero_s_teal() -> bool:
 	_stage([&"coupling"])
 	_enemy(CREEP_SCENE, Vector3(0.0, 0.0, -3.0))
