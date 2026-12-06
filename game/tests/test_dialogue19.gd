@@ -10,11 +10,13 @@ extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
 const META := "user://test_dialogue19_meta.cfg"
-## Rules §8о.1 (task 20): how many lines docs/characters.md gives each group.
+## Rules §8о.1 (task 20): how many lines docs/characters.md gives each group;
+## §8п (task 21): the lore, after2-4 and the lines of recognition at the round's
+## groups' ends.
 const COUNTS := {
-	&"teacher": {"meet": 3, "after1": 1, "return": 3, "house": 3, "tries": 3, "shelter": 2, "shop": 3},
-	&"engineer": {"meet": 2, "after1": 1, "return": 3, "house": 3, "tries": 3, "shelter": 2, "shop": 3},
-	&"doctor": {"meet": 3, "after1": 1, "return": 3, "house": 2, "tries": 2, "shelter": 1, "shop": 3},
+	&"teacher": {"meet": 3, "after1": 1, "after2": 2, "after3": 2, "after4": 2, "return": 3, "house": 4, "tries": 4, "shelter": 3, "lore": 6, "shop": 3},
+	&"engineer": {"meet": 2, "after1": 1, "after2": 2, "after3": 2, "after4": 2, "return": 3, "house": 4, "tries": 4, "shelter": 3, "lore": 6, "shop": 3},
+	&"doctor": {"meet": 3, "after1": 1, "after2": 1, "after3": 1, "after4": 2, "return": 3, "house": 3, "tries": 3, "shelter": 2, "lore": 6, "shop": 3},
 }
 
 

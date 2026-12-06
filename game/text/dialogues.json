@@ -1,5 +1,5 @@
 {
-	"_about": "Rules §8о.1-4 (task 20; §8н.14; the critic's review e8a5d30): what the three and the Trio say, the texts keys of strings.csv. Per ally its groups, each a list of lines - a key, or {\"text\": key, \"when\": {...}, \"expression\": ...}: meet (the first talk, all in order), after1 (the first talk after breakthrough 1), return (the first talk after a return, at random of those true, never the same twice running), house / tries / shelter (the round: house 1, tries 1, shelter 1, house 2...; the next one after the return's line), shop (over the list of the shop and the teacher's notebook: on open, or after a purchase). A line's `when` asks the last run's facts: end (death or victory), more_rooms (more rooms cleared than the run before), scrap ([min, max] of the run's), task_done (a task of the teacher's done since his notebook was open last), on (open, bought). The boss: per head its lines and the one chosen (1-based; the author's pick, the first till then).",
+	"_about": "Rules §8о.1-4 (task 20; §8н.14; the critic's review e8a5d30): what the three and the Trio say, the texts keys of strings.csv. Per ally its groups, each a list of lines - a key, or {\"text\": key, \"when\": {...}, \"expression\": ...}: meet (the first talk, all in order), after1..after4 (§8п.3: the first talk after breakthrough N, all of the group in a row; of several reached only the highest, the lower marked heard), return (the first talk after a return, at random of those true, never the same twice running), house / tries / shelter (the round: house 1, tries 1, shelter 1, house 2...; the next one after the return's line; a line whose `when` is false skipped and kept for later), lore (§8п.2: the round's fourth from story/returns 3 on - house, tries, shelter, lore, house...; in order), shop (over the list of the shop and the teacher's notebook: on open, or after a purchase). A line's `when` asks the last run's facts: end (death or victory), more_rooms (more rooms cleared than the run before), scrap ([min, max] of the run's), task_done (a task of the teacher's done since his notebook was open last), on (open, bought), breakthroughs ([min, max], §8п.4: the lines of recognition [3, 4], those that ring false after it [0, 2]). The boss: per head its lines and the one chosen (1-based; the author's pick, the first till then).",
 	"teacher": {
 		"meet": [
 			"TALK_TEACHER_MEET_1",
@@ -8,6 +8,18 @@
 		],
 		"after1": [
 			"TALK_TEACHER_AFTER1_1"
+		],
+		"after2": [
+			"TALK_TEACHER_AFTER2_1",
+			"TALK_TEACHER_AFTER2_2"
+		],
+		"after3": [
+			"TALK_TEACHER_AFTER3_1",
+			"TALK_TEACHER_AFTER3_2"
+		],
+		"after4": [
+			"TALK_TEACHER_AFTER4_1",
+			"TALK_TEACHER_AFTER4_2"
 		],
 		"return": [
 			"TALK_TEACHER_RETURN_1",
@@ -22,16 +34,51 @@
 		"house": [
 			"TALK_TEACHER_HOUSE_1",
 			"TALK_TEACHER_HOUSE_2",
-			"TALK_TEACHER_HOUSE_3"
+			"TALK_TEACHER_HOUSE_3",
+			{
+				"text": "TALK_TEACHER_HOUSE_4",
+				"when": {
+					"breakthroughs": [
+						3,
+						4
+					]
+				}
+			}
 		],
 		"tries": [
 			"TALK_TEACHER_TRIES_1",
 			"TALK_TEACHER_TRIES_2",
-			"TALK_TEACHER_TRIES_3"
+			"TALK_TEACHER_TRIES_3",
+			{
+				"text": "TALK_TEACHER_TRIES_4",
+				"when": {
+					"breakthroughs": [
+						3,
+						4
+					]
+				}
+			}
 		],
 		"shelter": [
 			"TALK_TEACHER_SHELTER_1",
-			"TALK_TEACHER_SHELTER_2"
+			"TALK_TEACHER_SHELTER_2",
+			{
+				"text": "TALK_TEACHER_SHELTER_3",
+				"when": {
+					"breakthroughs": [
+						3,
+						4
+					]
+				}
+			}
+		],
+		"lore": [
+			"TALK_TEACHER_LORE_1",
+			"TALK_TEACHER_LORE_2",
+			"TALK_TEACHER_LORE_3",
+			"TALK_TEACHER_LORE_4",
+			"TALK_TEACHER_LORE_5",
+			"TALK_TEACHER_LORE_6"
 		],
 		"shop": [
 			{
@@ -63,6 +110,18 @@
 		"after1": [
 			"TALK_ENGINEER_AFTER1_1"
 		],
+		"after2": [
+			"TALK_ENGINEER_AFTER2_1",
+			"TALK_ENGINEER_AFTER2_2"
+		],
+		"after3": [
+			"TALK_ENGINEER_AFTER3_1",
+			"TALK_ENGINEER_AFTER3_2"
+		],
+		"after4": [
+			"TALK_ENGINEER_AFTER4_1",
+			"TALK_ENGINEER_AFTER4_2"
+		],
 		"return": [
 			{
 				"text": "TALK_ENGINEER_RETURN_1",
@@ -84,16 +143,51 @@
 		"house": [
 			"TALK_ENGINEER_HOUSE_1",
 			"TALK_ENGINEER_HOUSE_2",
-			"TALK_ENGINEER_HOUSE_3"
+			"TALK_ENGINEER_HOUSE_3",
+			{
+				"text": "TALK_ENGINEER_HOUSE_4",
+				"when": {
+					"breakthroughs": [
+						3,
+						4
+					]
+				}
+			}
 		],
 		"tries": [
 			"TALK_ENGINEER_TRIES_1",
 			"TALK_ENGINEER_TRIES_2",
-			"TALK_ENGINEER_TRIES_3"
+			"TALK_ENGINEER_TRIES_3",
+			{
+				"text": "TALK_ENGINEER_TRIES_4",
+				"when": {
+					"breakthroughs": [
+						3,
+						4
+					]
+				}
+			}
 		],
 		"shelter": [
 			"TALK_ENGINEER_SHELTER_1",
-			"TALK_ENGINEER_SHELTER_2"
+			"TALK_ENGINEER_SHELTER_2",
+			{
+				"text": "TALK_ENGINEER_SHELTER_3",
+				"when": {
+					"breakthroughs": [
+						3,
+						4
+					]
+				}
+			}
+		],
+		"lore": [
+			"TALK_ENGINEER_LORE_1",
+			"TALK_ENGINEER_LORE_2",
+			"TALK_ENGINEER_LORE_3",
+			"TALK_ENGINEER_LORE_4",
+			"TALK_ENGINEER_LORE_5",
+			"TALK_ENGINEER_LORE_6"
 		],
 		"shop": [
 			{
@@ -125,6 +219,16 @@
 		"after1": [
 			"TALK_DOCTOR_AFTER1_1"
 		],
+		"after2": [
+			"TALK_DOCTOR_AFTER2_1"
+		],
+		"after3": [
+			"TALK_DOCTOR_AFTER3_1"
+		],
+		"after4": [
+			"TALK_DOCTOR_AFTER4_1",
+			"TALK_DOCTOR_AFTER4_2"
+		],
 		"return": [
 			"TALK_DOCTOR_RETURN_1",
 			{
@@ -142,14 +246,57 @@
 		],
 		"house": [
 			"TALK_DOCTOR_HOUSE_1",
-			"TALK_DOCTOR_HOUSE_2"
+			"TALK_DOCTOR_HOUSE_2",
+			{
+				"text": "TALK_DOCTOR_HOUSE_3",
+				"when": {
+					"breakthroughs": [
+						3,
+						4
+					]
+				}
+			}
 		],
 		"tries": [
 			"TALK_DOCTOR_TRIES_1",
-			"TALK_DOCTOR_TRIES_2"
+			{
+				"text": "TALK_DOCTOR_TRIES_2",
+				"when": {
+					"breakthroughs": [
+						0,
+						2
+					]
+				}
+			},
+			{
+				"text": "TALK_DOCTOR_TRIES_3",
+				"when": {
+					"breakthroughs": [
+						3,
+						4
+					]
+				}
+			}
 		],
 		"shelter": [
-			"TALK_DOCTOR_SHELTER_1"
+			"TALK_DOCTOR_SHELTER_1",
+			{
+				"text": "TALK_DOCTOR_SHELTER_2",
+				"when": {
+					"breakthroughs": [
+						3,
+						4
+					]
+				}
+			}
+		],
+		"lore": [
+			"TALK_DOCTOR_LORE_1",
+			"TALK_DOCTOR_LORE_2",
+			"TALK_DOCTOR_LORE_3",
+			"TALK_DOCTOR_LORE_4",
+			"TALK_DOCTOR_LORE_5",
+			"TALK_DOCTOR_LORE_6"
 		],
 		"shop": [
 			{

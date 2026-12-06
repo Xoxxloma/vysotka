@@ -40,7 +40,8 @@ func test_the_meeting_then_the_return_and_the_round() -> bool:
 		if lines.size() == 2:
 			check(String(lines[0]).begins_with("TALK_TEACHER_RETURN_"), "§8о.2 the return's line first: %s" % lines[0])
 			rounds.append(lines[1])
-	check_eq(rounds, [&"TALK_TEACHER_HOUSE_1", &"TALK_TEACHER_TRIES_1", &"TALK_TEACHER_SHELTER_1", &"TALK_TEACHER_HOUSE_2"] as Array[StringName], "§8о.2 the round in turn")
+	# Rules §8п.2 (task 21): from the 3rd return the lore the round's fourth.
+	check_eq(rounds, [&"TALK_TEACHER_HOUSE_1", &"TALK_TEACHER_TRIES_1", &"TALK_TEACHER_SHELTER_1", &"TALK_TEACHER_LORE_1"] as Array[StringName], "§8о.2 the round in turn, §8п.2 the lore its fourth")
 	return true
 
 
