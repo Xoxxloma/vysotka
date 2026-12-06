@@ -465,7 +465,15 @@ func _on_room_started(info: Dictionary) -> void:
 	_end_ticket += 1
 	end_screen.close()
 	_refresh_install_mark()
-	hud.set_room(info.get("level", 1), info.get("room", 1), info.get("rooms", 1), not info.get("fight", true))
+	# Rules §8с.8 (task 21): a tier's name where it has one (a tier's rooms only:
+	# run/structure 0 has a level 2 of its own); the stairs between the tiers
+	# their name alone - «Ярус 2 · Цеха · лестница».
+	var tier_name := Tiers.name_of(info.get("level", 1)) if info.has("type") else ""
+	if info.get("type", &"") == Tiers.STAIRWAY:
+		hud.set_place(tr(STAIRS_KEY) % [info.get("level", 2), tier_name])
+		_refresh_carried()
+		return
+	hud.set_room(info.get("level", 1), info.get("room", 1), info.get("rooms", 1), not info.get("fight", true), tier_name)
 	if info.has("type"):
 		# Task 6 (rules §8а.16): the type of this room and of the next.
 		var next: StringName = info.get("next_type", &"")
@@ -768,6 +776,8 @@ func _on_teacher_task_done(_id: StringName, text: String) -> void:
 ## The choice answered past the screen (the gate's bot, a restart): it closes too.
 ## Rules §8н.7: the hall's name on the room's line (the strings' HUD_HALL).
 const HALL_KEY := &"HUD_HALL"
+## Rules §8с.2: the stairs' (HUD_STAIRS: «Ярус 2 · Цеха · лестница»).
+const STAIRS_KEY := &"HUD_STAIRS"
 
 
 func _on_director_state_changed(state: RunDirector.State) -> void:

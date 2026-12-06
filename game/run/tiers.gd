@@ -1,0 +1,127 @@
+## Rules §8с (task 21, idea 3, D-060): a run through the tiers. The tier of
+## task 6 (TierPlan, run/structure 1) is tier 1; after the Trio's fall - when the
+## run goes on (RunDirector.is_last_boss) - the stairs (room 0 of tier 2, a rest)
+## and tier 2 «Цеха», its boss's stand-in the last room. Its knobs, its names,
+## its numbers (t2/*: Tuning modifiers while a room of tier 2 goes on, never
+## under run/structure 0 - its level 2 is a level of tier 1).
+class_name Tiers
+extends RefCounted
+
+## The type of the stairs between the tiers (room 0 of tier 2; RunDirector.room_type).
+const STAIRWAY := &"stairway"
+## The source of the modifiers of tier 2's numbers (Tuning.add_modifier).
+const SOURCE := &"tier:2"
+## The enemies whose health and damage tier 2 scales (their scripts' TUNING).
+const ROLE_SCRIPTS: Array[String] = [
+	"res://enemies/creep.gd", "res://enemies/brute.gd", "res://enemies/shooter.gd",
+	"res://enemies/support.gd", "res://enemies/jumper.gd", "res://enemies/kamikaze.gd",
+]
+## §8с.8: the tiers' names (keys of the strings table); tier 1 has none yet.
+const NAMES: Dictionary[int, StringName] = {2: &"TIER_NAME_2"}
+## §8с.3, §8с.9: the paths of tier 2 are the tier's three by their rules (the
+## stairs, the vents, the flats), named as the record writes them.
+const RECORD_PATHS: Dictionary[StringName, String] = {
+	&"stairs": "workshop", &"vent": "cable", &"flats": "store",
+}
+const TUNING: Dictionary[StringName, float] = {
+	## §8с.1: the tiers a run goes through (1: as before §8с, the Trio ends it).
+	&"run/tiers": 2.0,
+	## 2: a run begins on the stairs before tier 2's room 1 (the author's, the tests').
+	&"run/start_tier": 1.0,
+	## §8с.6 with §8с.12 (the critic): tier 2's numbers - the creep's health its
+	## own (a series of fists, 35, still kills it), the other roles' t2/enemy_hp.
+	&"t2/enemy_hp": 1.3,
+	&"t2/creep_hp": 1.15,
+	&"t2/enemy_dmg": 1.2,
+	&"t2/scrap": 1.5,
+	&"t2/density": 1.0,
+	## §8с.12: tier 2 is 8-9 rooms with 1 fork (the counts of its fighting rooms;
+	## a rest in the middle, one before the boss, the boss), ≤ 12 minutes.
+	&"t2/skirmishes": 1.0,
+	&"t2/fights": 2.0,
+	&"t2/hordes": 1.0,
+	&"t2/elites": 2.0,
+	&"t2/forks": 1.0,
+	## §8с.12: the stairs heal this (not tier/rest_heal).
+	&"t2/stair_heal": 50.0,
+	## §8с.5 with §8с.12: the belt and the press.
+	&"t2/belt_speed": 4.0,
+	&"t2/press_period": 4.0,
+	&"t2/press_damage": 40.0,
+	&"t2/press_warn": 0.8,
+}
+
+static var _scaled_keys: Dictionary[StringName, bool] = {}
+
+
+static func tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
+static func register() -> void:
+	for key: StringName in TUNING:
+		tuned(key)
+
+
+## How many tiers a run may go through (run/tiers: 1 or 2).
+static func count() -> int:
+	return clampi(roundi(tuned(&"run/tiers")), 1, 2)
+
+
+## The tier a run begins on (run/start_tier, no higher than count()).
+static func start_tier() -> int:
+	return clampi(roundi(tuned(&"run/start_tier")), 1, count())
+
+
+## The name of `tier` («Цеха»); "" for one with none.
+static func name_of(tier: int) -> String:
+	return Strings.of(NAMES[tier]) if NAMES.has(tier) else ""
+
+
+## The path `path` as the record writes it on `tier` (§8с.9).
+static func record_path(path: StringName, tier: int) -> String:
+	if tier >= 2 and RECORD_PATHS.has(path):
+		return RECORD_PATHS[path]
+	return String(path)
+
+
+## §8с.6 with §8с.12: tier `tier`'s numbers on the enemies - on tier 2 the
+## creep's health t2/creep_hp, the other roles' t2/enemy_hp, every damage of
+## theirs t2/enemy_dmg times; off elsewhere.
+static func apply_numbers(tier: int) -> void:
+	clear_numbers()
+	if tier < 2:
+		return
+	for key: StringName in enemy_keys():
+		Tuning.add_modifier(SOURCE, key, Tuning.Op.MUL, scale_of(key))
+
+
+## What tier 2 multiplies enemy key `key` by (enemy_keys()).
+static func scale_of(key: StringName) -> float:
+	if key == &"creep/hp":
+		return tuned(&"t2/creep_hp")
+	if String(key).ends_with("/hp"):
+		return tuned(&"t2/enemy_hp")
+	return tuned(&"t2/enemy_dmg")
+
+
+static func clear_numbers() -> void:
+	Tuning.remove_modifiers(SOURCE)
+
+
+## The keys tier 2 scales: each role's health (<role>/hp) and its damages
+## (a key with "damage" in it).
+static func enemy_keys() -> Array[StringName]:
+	if _scaled_keys.is_empty():
+		for path in ROLE_SCRIPTS:
+			var script := load(path) as GDScript
+			var table: Variant = script.get_script_constant_map().get("TUNING", {}) if script != null else {}
+			if table is not Dictionary:
+				continue
+			for key: StringName in table:
+				var text := String(key)
+				if text.ends_with("/hp") or text.contains("damage"):
+					_scaled_keys[key] = true
+	var out: Array[StringName] = []
+	out.assign(_scaled_keys.keys())
+	return out

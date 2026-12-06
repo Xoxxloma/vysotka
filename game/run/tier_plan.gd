@@ -51,6 +51,10 @@ const HINT_VENT_NOTHING := &"ROUTE_VENT_NOTHING"
 const HINT_FLATS_AUGMENT := &"ROUTE_FLATS_AUGMENT"
 const HINT_FLATS_UPGRADE := &"ROUTE_FLATS_UPGRADE"
 const HINT_FLATS_NOTHING := &"ROUTE_FLATS_NOTHING"
+## Rules §8с.3: the keys of tier 2's paths in place of tier 1's (route_key).
+const T2_ROUTES: Dictionary[String, String] = {
+	"ROUTE_STAIRS": "ROUTE_T2_WORKSHOP", "ROUTE_VENT": "ROUTE_T2_CABLE", "ROUTE_FLATS": "ROUTE_T2_STORE",
+}
 ## What a path does to the run after a fork (§8б.18): adds skirmishes (the stairs),
 ## takes one out or turns a fight into one (the vents), turns a skirmish or a
 ## fight into an elite room (the flats); nothing.
@@ -82,9 +86,22 @@ static func title_of(type: StringName) -> String:
 	return Strings.of(TITLES[type]) if TITLES.has(type) else ""
 
 
-## The words over a way out at a fork (HINTS).
-static func hint_of(path: StringName) -> String:
-	return Strings.of(HINTS[path]) if HINTS.has(path) else ""
+## The words over a way out at a fork (HINTS); on tier 2 its path's (§8с.3).
+static func hint_of(path: StringName, tier: int = 1) -> String:
+	return Strings.of(route_key(HINTS[path], tier)) if HINTS.has(path) else ""
+
+
+## Rules §8с.3: a hint's key on `tier` - tier 2's paths are the workshop (the
+## stairs' rules), the cable tunnel (the vents') and the store (the flats'):
+## ROUTE_STAIRS_8B -> ROUTE_T2_WORKSHOP_8B and so on.
+static func route_key(key: StringName, tier: int) -> StringName:
+	if tier < 2:
+		return key
+	var text := String(key)
+	for from: String in T2_ROUTES:
+		if text.begins_with(from):
+			return StringName(T2_ROUTES[from] + text.substr(from.length()))
+	return key
 
 
 ## The boss's three lines in words.
@@ -146,6 +163,8 @@ const TRIES := 400
 ## Per room, in order: {type, second_half, fork_after, ordinal (its number among
 ## the fighting rooms, from 1; 0 for rest and boss)}.
 var rooms: Array[Dictionary] = []
+## Rules §8с: the tier this plan is (1; 2 the workshops).
+var number: int = 1
 ## Skirmishes taken out for the length.
 var removed_skirmishes: int = 0
 
@@ -159,16 +178,20 @@ static func register() -> void:
 		tuned(key)
 
 
-## The tier of `rng_seed`.
-static func build(rng_seed: int) -> TierPlan:
+## The tier of `rng_seed`; `tier` 2 (rules §8с.3, §8с.12): tier 2's, its
+## counts and forks of the t2/* knobs (Tiers).
+static func build(rng_seed: int, tier: int = 1) -> TierPlan:
 	var plan := TierPlan.new()
+	plan.number = tier
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([rng_seed, &"tier"])
+	rng.seed = hash([rng_seed, &"tier"]) if tier < 2 else hash([rng_seed, &"tier", tier])
+	var knob := func(key: String) -> int:
+		return maxi(roundi(Tiers.tuned(StringName("t2/" + key)) if tier >= 2 else tuned(StringName("tier/" + key))), 0)
 	var counts: Dictionary[StringName, int] = {
-		SKIRMISH: maxi(roundi(tuned(&"tier/skirmishes")), 0),
-		FIGHT: maxi(roundi(tuned(&"tier/fights")), 0),
-		HORDE: maxi(roundi(tuned(&"tier/hordes")), 0),
-		ELITE: maxi(roundi(tuned(&"tier/elites")), 0),
+		SKIRMISH: knob.call("skirmishes"),
+		FIGHT: knob.call("fights"),
+		HORDE: knob.call("hordes"),
+		ELITE: knob.call("elites"),
 	}
 	var limit := tuned(&"run/max_minutes") * 60.0
 	while counts[SKIRMISH] > 0 and fighting_sec(counts) > limit:
@@ -177,7 +200,7 @@ static func build(rng_seed: int) -> TierPlan:
 	var order := _order(counts, rng)
 	var total := order.size()
 	var middle := ceili(total / 2.0)
-	var forks := _fork_points(total, maxi(roundi(tuned(&"tier/forks")), 0))
+	var forks := _fork_points(total, knob.call("forks"))
 	for index in total:
 		plan.rooms.append({"type": order[index], "second_half": index >= total / 2, "fork_after": false, "ordinal": index + 1})
 		if index + 1 == middle and total > 1:
@@ -257,18 +280,20 @@ func plan_fork(after: int, paths: Array[StringName], rng: RandomNumberGenerator,
 	return out
 
 
-## The hint over the way out of `edit`'s path (plan_fork).
-static func hint_8b(edit: Dictionary) -> String:
+## The hint over the way out of `edit`'s path (plan_fork); on tier 2 its path's.
+static func hint_8b(edit: Dictionary, tier: int = 1) -> String:
+	var key := &""
 	match edit.get("path", &""):
 		STAIRS:
-			return Strings.of(HINT_STAIRS_8B)
+			key = HINT_STAIRS_8B
 		VENT:
-			return Strings.of(HINT_VENT_NOTHING) if edit.get("edit", EDIT_NONE) == EDIT_NONE else Strings.of(HINT_VENT_8B)
+			key = HINT_VENT_NOTHING if edit.get("edit", EDIT_NONE) == EDIT_NONE else HINT_VENT_8B
 		FLATS:
 			if edit.get("edit", EDIT_NONE) == EDIT_NONE:
-				return Strings.of(HINT_FLATS_NOTHING)
-			return Strings.of(HINT_FLATS_AUGMENT) if edit.get("augment", false) else Strings.of(HINT_FLATS_UPGRADE)
-	return ""
+				key = HINT_FLATS_NOTHING
+			else:
+				key = HINT_FLATS_AUGMENT if edit.get("augment", false) else HINT_FLATS_UPGRADE
+	return Strings.of(route_key(key, tier)) if key != &"" else ""
 
 
 ## Does `edit` (plan_fork) to the rooms: the plan of the tier changes from the fork on.
@@ -372,7 +397,7 @@ func vent_rooms(after: int, edits_on: bool) -> int:
 ## R-57: the fork behind room `after` may offer the vents - their own free
 ## places (`used`: room_key -> true) are no fewer than the rooms of the stretch.
 func vent_fits(after: int, used: Dictionary, edits_on: bool) -> bool:
-	return free_places(VENT, used) >= vent_rooms(after, edits_on)
+	return free_places(VENT, used, number) >= vent_rooms(after, edits_on)
 
 
 ## True when an elite room stands next to room `index`; `removed`: as if `index`
@@ -452,14 +477,14 @@ static func _fork_points(total: int, count: int) -> Array[int]:
 
 # --- the places --------------------------------------------------------------------
 
-## The places of `path` (RoomTemplates.tier_pool when there is one).
-static func pool(path: StringName) -> Array[StringName]:
+## The places of `path` on `tier` (RoomTemplates.tier_pool when there is one).
+static func pool(path: StringName, tier: int = 1) -> Array[StringName]:
 	var out: Array[StringName] = []
 	var templates := load("res://rooms/room_templates.gd") as GDScript
 	if templates != null:
 		for method: Dictionary in templates.get_script_method_list():
 			if method.get("name", "") == "tier_pool":
-				for id: Variant in templates.call(&"tier_pool", path):
+				for id: Variant in templates.call(&"tier_pool", path, tier):
 					out.append(StringName(str(id)))
 				return out
 	for id: StringName in FALLBACK_POOL.get(path, []):
@@ -468,9 +493,9 @@ static func pool(path: StringName) -> Array[StringName]:
 
 
 ## The places of `path` not had yet: each plain and mirrored version is one (§8а.8).
-static func free_places(path: StringName, used: Dictionary) -> int:
+static func free_places(path: StringName, used: Dictionary, tier: int = 1) -> int:
 	var count := 0
-	for template in pool(path):
+	for template in pool(path, tier):
 		for mirrored: bool in [false, true]:
 			if not used.has(room_key(template, mirrored)):
 				count += 1
@@ -486,23 +511,23 @@ static func room_key(template: StringName, mirrored: bool) -> String:
 ## had: from the path's pool, its plain and mirrored versions; an exhausted path
 ## borrows from its neighbours (§8а.8), the vents never (R-57, VENT_RESCUE
 ## aside). {template, mirrored, path}; an empty template when every pool is used up.
-static func pick_room(path: StringName, used: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+static func pick_room(path: StringName, used: Dictionary, rng: RandomNumberGenerator, tier: int = 1) -> Dictionary:
 	var paths: Array[StringName] = [path]
 	for other: StringName in NEIGHBOURS.get(path, []):
 		paths.append(other)
-	if path == VENT and free_places(VENT, used) == 0:
+	if path == VENT and free_places(VENT, used, tier) == 0:
 		push_warning("TierPlan: the vents' own places are used up (R-57 should have kept the fork off them)")
 		paths.append_array(VENT_RESCUE)
 	for from: StringName in paths:
 		var free: Array[Dictionary] = []
-		for template in pool(from):
+		for template in pool(from, tier):
 			for mirrored: bool in [false, true]:
 				if not used.has(room_key(template, mirrored)):
 					free.append({"template": template, "mirrored": mirrored, "path": from})
 		if not free.is_empty():
 			# The lead (task 10): the path gives its first place (the vents' net
 			# of ducts) while neither of its versions came yet.
-			var first := first_place(from)
+			var first := first_place(from, tier)
 			if from == path and first != &"" and not used.has(room_key(first, false)) and not used.has(room_key(first, true)):
 				var firsts := free.filter(func(item: Dictionary) -> bool: return item["template"] == first)
 				if not firsts.is_empty():
@@ -511,14 +536,14 @@ static func pick_room(path: StringName, used: Dictionary, rng: RandomNumberGener
 	return {"template": &"", "mirrored": false, "path": path}
 
 
-## The place `path` gives first (RoomTemplates.tier_first); &"" for none.
-static func first_place(path: StringName) -> StringName:
+## The place `path` gives first on `tier` (RoomTemplates.tier_first); &"" for none.
+static func first_place(path: StringName, tier: int = 1) -> StringName:
 	var templates := load("res://rooms/room_templates.gd") as GDScript
 	if templates == null:
 		return &""
 	for method: Dictionary in templates.get_script_method_list():
 		if method.get("name", "") == "tier_first":
-			return StringName(str(templates.call(&"tier_first", path)))
+			return StringName(str(templates.call(&"tier_first", path, tier)))
 	return &""
 
 
@@ -537,7 +562,7 @@ static func first_place(path: StringName) -> StringName:
 ## | fight    | 8 creeps  | 6 + 2 shoot | 6 + brute        | -         |
 ## | horde    | 10 creeps | 8 + 2 shoot | 8 + brute + heal | 10 + brute|
 ## | elite    | elite + 6 | 5 + shooter | 6 + brute (2nd half) | -     |
-static func waves_of(type: StringName, second_half: bool, _brute_ok: bool, path: StringName, elite_role: StringName, specials: Array[StringName] = []) -> Array:
+static func waves_of(type: StringName, second_half: bool, _brute_ok: bool, path: StringName, elite_role: StringName, specials: Array[StringName] = [], tier: int = 1) -> Array:
 	var rows: Array = []
 	match type:
 		SKIRMISH:
@@ -560,7 +585,7 @@ static func waves_of(type: StringName, second_half: bool, _brute_ok: bool, path:
 	if not rows.is_empty():
 		for role in specials:
 			(rows[-1] as Array).push_front({"role": role, "elite": false})
-	var scale := creep_scale(path)
+	var scale := creep_scale(path, tier)
 	for wave: Array in rows:
 		var creeps := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == LevelTable.CREEP and not enemy.get("elite", false))
 		var wanted := maxi(floori(float(creeps.size()) * scale + 0.5), 1) if not creeps.is_empty() else 0
@@ -608,9 +633,11 @@ static func wave_rules(type: StringName, count: int) -> Array:
 
 
 ## The multiplier of the creeps of a wave on `path`: tier/count_scale (§8а.4)
-## times the path's (§8а.6).
-static func creep_scale(path: StringName) -> float:
+## times the path's (§8а.6); on tier 2 t2/density times too (§8с.6).
+static func creep_scale(path: StringName, tier: int = 1) -> float:
 	var scale := tuned(&"tier/count_scale")
+	if tier >= 2:
+		scale *= Tiers.tuned(&"t2/density")
 	match path:
 		STAIRS:
 			return scale * tuned(&"path/stairs_enemies")

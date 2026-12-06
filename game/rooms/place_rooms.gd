@@ -1311,8 +1311,10 @@ static func _boss_lobby() -> RoomLayout:
 		[&"family_corner", Vector2(12.65, 2.0), 90.0],
 		[&"sink", Vector2(-12.65, 7.8), -90.0],
 		[&"sink", Vector2(12.65, 7.8), 90.0],
-		# The concierge's desk by the chute.
-		[&"dining_table", Vector2(3.0, -9.0), 0.0, &"bearing"],
+		# The concierge's desk by the chute, flush with the far wall (task 21: its
+		# gap of 0.4 m to the wall caught the soak bot on the way to the door out
+		# when the run goes on to tier 2, rules §8с.1).
+		[&"dining_table", Vector2(3.0, -9.4), 0.0, &"bearing"],
 		# Junk by the near curb.
 		[&"junk", Vector2(-9.0, 9.6), 180.0],
 		[&"junk", Vector2(9.0, 9.6), 180.0],

@@ -84,6 +84,8 @@ func _clean_meta() -> void:
 	var tuning := tree.root.get_node_or_null(^"Tuning") if tree != null else null
 	if tuning != null:
 		tuning.call(&"remove_modifiers", &"meta")
+		# Rules §8с.6: tier 2's numbers (Tiers.SOURCE) too.
+		tuning.call(&"remove_modifiers", &"tier:2")
 
 
 ## Called by the runner before every test. Tuning by the tree, not by its name:
@@ -104,7 +106,9 @@ func pin() -> void:
 	# the three there from the first start, no hall (story/intro 0) - and the end
 	# screen of before (run/end_screen 1); a test of the story names them.
 	# Rules §8о.4 (task 20): no entrance of the Trio (boss/intro 0) - its tests name it.
-	var knobs := {&"run/basement": 0.0, &"story/intro": 0.0, &"run/end_screen": 1.0, &"boss/intro": 0.0}
+	# Rules §8с.1 (task 21): one tier - the run ends with the Trio (run/tiers 1);
+	# a test of tier 2 names run/tiers 2.
+	var knobs := {&"run/basement": 0.0, &"story/intro": 0.0, &"run/end_screen": 1.0, &"boss/intro": 0.0, &"run/tiers": 1.0}
 	knobs.merge(pinned(), true)
 	var tuning := tree.root.get_node_or_null(^"Tuning")
 	if knobs.is_empty() or tuning == null:

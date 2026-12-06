@@ -54,6 +54,8 @@ const STICK_TOUCH := 0.5
 ## The room line (rules, section 10.6): "Ярус 1 · комната 3/6 · волна 2/2"; a
 ## rest room says so instead of a wave.
 const ROOM_TEXT := &"HUD_ROOM"
+## Rules §8с.8 (task 21): a tier with a name - «Ярус 2 · Цеха · комната 3/9».
+const ROOM_NAMED_TEXT := &"HUD_ROOM_NAMED"
 ## Rules §8к.8 (task 16): the shelter's name on the room line (was «Подвал», §8з).
 const SHELTER_TEXT := &"HUD_SHELTER"
 const WAVE_TEXT := &"HUD_WAVE"
@@ -258,9 +260,13 @@ func get_grab_readiness() -> float:
 
 
 ## `level` and `room` count from 1; `rooms` is how many rooms the level has;
-## `rest`: a rest room, with no waves.
-func set_room(level: int, room: int, rooms: int, rest: bool = false) -> void:
-	_room_text = tr(ROOM_TEXT) % [level, room, rooms]
+## `rest`: a rest room, with no waves; `tier_name`: the tier's name (rules §8с.8,
+## «Ярус 2 · Цеха · комната 3/9»), "" for none.
+func set_room(level: int, room: int, rooms: int, rest: bool = false, tier_name: String = "") -> void:
+	if tier_name.is_empty():
+		_room_text = tr(ROOM_TEXT) % [level, room, rooms]
+	else:
+		_room_text = tr(ROOM_NAMED_TEXT) % [level, tier_name, room, rooms]
 	if rest:
 		_room_text += tr(REST_TEXT)
 	_wave_text = ""

@@ -8,6 +8,7 @@ const PANEL_WIDTH := 780.0
 const TITLE_DEATH := &"END_DEATH"
 const TITLE_VICTORY := &"END_VICTORY"
 const PLACE_TEXT := &"END_PLACE"
+const PLACE_NAMED_TEXT := &"END_PLACE_NAMED"
 ## What a hit is called when nobody is to blame for it, by HitInfo kind (keys).
 const KILLER_NAMES: Dictionary[String, StringName] = {
 	"": &"END_KILLER_NONE",
@@ -41,7 +42,12 @@ func show_summary(summary: Dictionary) -> void:
 	for child in _stats.get_children():
 		_stats.remove_child(child)
 		child.queue_free()
-	_add_stat(tr(&"END_WHERE"), tr(PLACE_TEXT) % [summary.get("level", 1), summary.get("room", 1), summary.get("rooms", 1)])
+	# Rules §8с.8 (task 21): a tier with a name - «Ярус 2 · Цеха · комната N/M».
+	var tier_name := String(summary.get("tier_name", ""))
+	if int(summary.get("tier", 0)) >= 2 and not tier_name.is_empty():
+		_add_stat(tr(&"END_WHERE"), tr(PLACE_NAMED_TEXT) % [summary.get("level", 1), tier_name, summary.get("room", 1), summary.get("rooms", 1)])
+	else:
+		_add_stat(tr(&"END_WHERE"), tr(PLACE_TEXT) % [summary.get("level", 1), summary.get("room", 1), summary.get("rooms", 1)])
 	if not victory:
 		_add_stat(tr(&"END_KILLED_BY"), killer_text(summary.get("killer", "")))
 	_add_stat(tr(&"END_TIME"), UiStyle.clock_text(summary.get("time_sec", 0.0)))

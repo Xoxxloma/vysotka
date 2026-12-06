@@ -13,6 +13,9 @@ const LOCK_SEC := 1.0
 const LAYER := 40
 const LINE_KEY := "SUMMARY_LINE"
 const LINE := "Ярус %d · комнат %d · лом +%d · психоз %d"
+## Rules §8с.8 (task 21): the line of a tier with a name (SUMMARY_LINE_NAMED).
+const NAMED_KEY := "SUMMARY_LINE_NAMED"
+const NAMED := "Ярус %d · %s · комнат %d · лом +%d · психоз %d"
 const CLOSE_ACTIONS: Array[StringName] = [&"interact", &"punch", &"pause"]
 
 var panel: PanelContainer
@@ -49,6 +52,13 @@ static func line_of(summary: Dictionary) -> String:
 	var text := String(TranslationServer.translate(LINE_KEY))
 	if text == LINE_KEY or text.is_empty():
 		text = LINE
+	# Rules §8с.8 (task 21): a tier with a name - «Ярус 2 · Цеха · комнат N ...».
+	var tier_name := String(summary.get("tier_name", ""))
+	if int(summary.get("tier", 0)) >= 2 and not tier_name.is_empty():
+		var named := String(TranslationServer.translate(NAMED_KEY))
+		if named.is_empty() or named == String(NAMED_KEY):
+			named = NAMED
+		return named % [int(summary.get("level", 1)), tier_name, int(summary.get("rooms_done", 0)), int(summary.get("scrap", 0)), roundi(float(summary.get("psychosis", 0.0)))]
 	return text % [int(summary.get("level", 1)), int(summary.get("rooms_done", 0)), int(summary.get("scrap", 0)), roundi(float(summary.get("psychosis", 0.0)))]
 
 

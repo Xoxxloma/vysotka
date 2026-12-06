@@ -1,0 +1,98 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="StairFlight" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(2.6, 3.6)
+break_class = &"bearing"
+spill = "debris"
+spill_size = 2.0
+
+[node name="Step1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 1.575)
+prop = ""
+size = Vector3(2.2, 0.2, 0.45)
+part = true
+color = Color(0.42, 0.41, 0.4, 1)
+
+[node name="Step2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 1.125)
+prop = ""
+size = Vector3(2.2, 0.4, 0.45)
+part = true
+color = Color(0.42, 0.41, 0.4, 1)
+
+[node name="Step3" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.675)
+prop = ""
+size = Vector3(2.2, 0.6, 0.45)
+part = true
+color = Color(0.42, 0.41, 0.4, 1)
+
+[node name="Step4" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.225)
+prop = ""
+size = Vector3(2.2, 0.8, 0.45)
+part = true
+color = Color(0.42, 0.41, 0.4, 1)
+
+[node name="Step5" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, -0.225)
+prop = ""
+size = Vector3(2.2, 1.0, 0.45)
+part = true
+color = Color(0.42, 0.41, 0.4, 1)
+
+[node name="Step6" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, -0.675)
+prop = ""
+size = Vector3(2.2, 1.2, 0.45)
+part = true
+color = Color(0.42, 0.41, 0.4, 1)
+
+[node name="Step7" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, -1.125)
+prop = ""
+size = Vector3(2.2, 1.4, 0.45)
+part = true
+color = Color(0.42, 0.41, 0.4, 1)
+
+[node name="Step8" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, -1.575)
+prop = ""
+size = Vector3(2.2, 1.6, 0.45)
+part = true
+color = Color(0.42, 0.41, 0.4, 1)
+
+[node name="Stringer" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.2, 0.0, 0.0)
+prop = ""
+size = Vector3(0.2, 0.9, 3.6)
+part = true
+color = Color(0.3, 0.3, 0.31, 1)
+
+[node name="Railing1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.2, 0.9, 0.9)
+rotation_degrees = Vector3(0.0, 90.0, 0.0)
+prop = "railing_broken"
+size = Vector3(1.395, 0.75, 0.203)
+
+[node name="Railing2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.2, 0.9, -0.6)
+rotation_degrees = Vector3(0.0, 90.0, 0.0)
+prop = "railing_broken"
+size = Vector3(1.395, 0.75, 0.203)
+chance = 0.7

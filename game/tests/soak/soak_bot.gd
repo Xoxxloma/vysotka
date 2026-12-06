@@ -1,4 +1,5 @@
-## Soak bot: plays whole runs of the real main scene, both levels, through real
+## Soak bot: plays whole runs of the real main scene, both levels (rules §8с.10:
+## both tiers, the stairs between them by E), through real
 ## input (move, punch, dash, the drum, interact). It walks to the nearest enemy
 ## along the room's route, punches it, dashes out of a brute's circle that is
 ## about to land and fires the drum whenever it is ready.
@@ -242,6 +243,10 @@ func run(
 	MetaStore.new_game()
 	for key in tuned:
 		Tuning.set_value(key, tuned[key])
+	# Rules §8с.10 (task 21): the bot goes through both tiers - tier 2 open from
+	# the first run (the first win over the Trio would open it and end that run).
+	if Tiers.count() >= 2:
+		MetaPerks.open_tier(2)
 	if not tuned.is_empty():
 		print("soak knobs: %s" % tuned)
 	Events.player_hit.connect(_on_player_hit)
@@ -533,7 +538,7 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 		_runs_won += 1
 	elif healed and not outcome.begins_with("stuck"):
 		_failures.append("seed %d: the healed bot %s" % [run_seed, outcome])
-	print("seed %d (%s, %s): %s, rooms %d/12, fight time %.0f s, longest room %s %.0f s, hits taken %d %s, falls %d, hp left %d, kills %d (%s), creep windups met %d dodged %d, grabs %d, throws %d, strikes %d, shots %d %s, modules %s, doors %s, scrap %d" % [
+	print("seed %d (%s, %s): %s, rooms %d, fight time %.0f s, longest room %s %.0f s, hits taken %d %s, falls %d, hp left %d, kills %d (%s), creep windups met %d dodged %d, grabs %d, throws %d, strikes %d, shots %d %s, modules %s, doors %s, scrap %d" % [
 		run_seed, mode, "strike" if _striker() else ("grab" if _grabber(run_seed) else "fists"), outcome, rooms_done, run_time, longest_room, longest,
 		_hits, _hits_by, _falls, roundi(health.hp), _sum(_kills), _describe_kills(), _met, _dodged, _grabs, _throws, _strikes, _sum(_shots), _shots,
 		_resolved, _doors, director.run.scrap,

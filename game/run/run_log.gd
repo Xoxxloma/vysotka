@@ -144,6 +144,11 @@ var _ready_time: float = 0.0
 var _ready_total: float = 0.0
 var _ready_shot: float = 0.0
 var _level: int = 0
+## Rules §8с.9 (task 21): the tier the run is on (1 outside a tier's rooms too),
+## when it began (the run's clock) and how long each tier before took ("1": s).
+var _tier_now: int = 1
+var _tier_from: float = 0.0
+var _tier_sec: Dictionary = {}
 var _room_number: int = 0
 ## The kind of the door the next room is entered by.
 var _entered_by: StringName = &""
@@ -509,6 +514,9 @@ func _begin_run() -> void:
 	_early_events.clear()
 	_result = {}
 	_level = 0
+	_tier_now = 1
+	_tier_from = 0.0
+	_tier_sec = {}
 	_seed = 0
 	_entered_by = &""
 	_last_attack = ""
@@ -578,6 +586,12 @@ func _on_room_started(info: Dictionary) -> void:
 		_drops_on_level = 0
 		_drop_numbers.clear()
 	_level = level
+	# Rules §8с.9: a tier's rooms say their tier (run/structure 0's level 2 is tier 1's).
+	var tier: int = level if info.has("type") else 1
+	if tier != _tier_now:
+		_tier_sec[str(_tier_now)] = _round(_clock - _tier_from)
+		_tier_now = tier
+		_tier_from = _clock
 	_room_number = info.get("room", 1)
 	_room_clock = 0.0
 	_room_wall_start = _wall_now()
@@ -592,7 +606,8 @@ func _on_room_started(info: Dictionary) -> void:
 		presses[String(action)] = 0
 	if info.has("type") and _tier.is_empty():
 		_tier = _new_tier()
-	if String(info.get("type", "")) == String(TierPlan.BOSS):
+	# The Trio's fight (tier 1's boss; tier 2's stand-in is a horde, §8с.1).
+	if String(info.get("type", "")) == String(TierPlan.BOSS) and _tier_now < 2:
 		_boss_since = _clock
 		_boss = null
 		_phase = 1
@@ -613,13 +628,16 @@ func _on_room_started(info: Dictionary) -> void:
 	_room = {
 		"level": _level,
 		"room": _room_number,
+		# Rules §8с.9: the room's tier.
+		"tier": _tier_now,
 		"kind": String(info.get("kind", &"fight" if info.get("fight", true) else &"rest")),
 		"layout": String(info.get("layout", "")),
 		"template": template_of(info),
 		# Task 6: the tier's type, the player's path and where the place came from (R-36).
 		"tier_type": String(info.get("type", "")),
-		"path": String(info.get("path", "")),
-		"place_path": String(info.get("place_path", "")),
+		# §8с.9: tier 2's paths by their names (workshop, cable, store).
+		"path": Tiers.record_path(StringName(info.get("path", "")), _tier_now),
+		"place_path": Tiers.record_path(StringName(info.get("place_path", "")), _tier_now),
 		"tier_room": int(info.get("tier_room", 0)),
 		# Only a room behind a door the player chose out of two (none without a drum).
 		"choice": CHOICE_DOORS.has(_entered_by),
@@ -713,6 +731,7 @@ func _room_record(finished: bool) -> Dictionary:
 	return {
 		"level": _room["level"],
 		"room": _room["room"],
+		"tier": _room.get("tier", 1),
 		"kind": _room["kind"],
 		"layout": _room["layout"],
 		"template": _room["template"],
@@ -823,6 +842,8 @@ func _on_run_ended(summary: Dictionary) -> void:
 			# Task 6: on which room of the tier, of which type, in which wave.
 			death["tier_room"] = _room_number
 			death["tier_type"] = String(_room.get("tier_type", ""))
+			# Rules §8с.9: the tier he died on.
+			death["tier"] = _tier_now
 			# The last wave the room started (the director stops the waves before it tells of the end).
 			var waves: Array = _room.get("waves", [])
 			death["wave"] = int(waves[-1]["index"]) if not waves.is_empty() else 0
@@ -873,6 +894,11 @@ func _end(outcome: String, summary: Dictionary) -> void:
 	}
 	if summary.has("time_sec"):
 		_result["fight_time_sec"] = _round(summary["time_sec"])
+	# Rules §8с.9 (task 21): the tier it ended on and the time of each tier ("1": s).
+	_result["tier"] = _tier_now
+	var tier_sec := _tier_sec.duplicate()
+	tier_sec[str(_tier_now)] = _round(_clock - _tier_from)
+	_result["tier_sec"] = tier_sec
 	for key: String in ["kills", "scrap", "rest_taken"]:
 		if summary.has(key):
 			_result[key] = summary[key]

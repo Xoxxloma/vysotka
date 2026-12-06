@@ -176,6 +176,14 @@ const UPGRADE_CLEAR := 0.45
 const BOSS := &"boss"
 const BOSS_SCENE_PATH := "res://enemies/boss.tscn"
 const LABEL_BOSS := &"RUN_LABEL_BOSS"
+## Rules §8с.1: the sign over the door to tier 2's boss (its stand-in, till the
+## Brigade, §8у).
+const TIER2_BOSS_SIGN := &"ROUTE_T2_BOSS"
+## Rules §8с.1, §8с.12: the stand-in's brigadier, an elite brute, comes with
+## the horde's third wave (index 2); the room is won when all are down.
+const BRIGADIER_WAVE := 2
+## Rules §8с.1: «ЯРУС ПРОЙДЕН» as the run goes on past a tier's boss.
+const CAPTION_TIER_DONE := &"END_VICTORY"
 ## Rules §8а.11: E on a module before the room is cleared.
 const CAPTION_AFTER_FIGHT := &"RUN_CAPTION_AFTER_FIGHT"
 ## Rules §8б.7 (e054673): E by a container while the room still fights.
@@ -303,6 +311,9 @@ var _story: StoryDirector
 var _boss_intro: BossIntro
 var _rooms_done: int = 0
 var _psychosis_at_end: float = 0.0
+## Rules §8с.8: the rooms done on the tiers before this one (the summary's
+## «комнат N» counts the whole run's).
+var _rooms_before_tier: int = 0
 
 
 func _ready() -> void:
@@ -311,6 +322,7 @@ func _ready() -> void:
 	for key in TUNING:
 		_tuned(key)
 	TierPlan.register()
+	Tiers.register()
 	TierRewards.register()
 	Upgrades.register()
 	MetaPerks.register()
@@ -330,6 +342,8 @@ func _exit_tree() -> void:
 	# the purchases too (§8л: they are laid again at the next shelter's door).
 	Upgrades.clear()
 	MetaPerks.clear()
+	# Rules §8с.6: tier 2's numbers go with the run.
+	Tiers.clear_numbers()
 
 
 func _physics_process(delta: float) -> void:
@@ -410,7 +424,10 @@ func begin(run_seed: int, start_level: int = 0) -> void:
 	_feed_kills = 0
 	_first_run = story_on() and not MetaStore.has_returned()
 	_rooms_done = 0
+	_rooms_before_tier = 0
 	_psychosis_at_end = 0.0
+	# Rules §8с.6: a run begins on tier 1's numbers (tier 2's on its stairs).
+	Tiers.clear_numbers()
 	if _teacher != null:
 		_teacher.reset()
 	if _trail != null:
@@ -432,6 +449,12 @@ func begin(run_seed: int, start_level: int = 0) -> void:
 	Guards.new_run()
 	if _drum != null:
 		_drum.setup(run.rng(STREAM_DRUM))
+	if run.tier != null and Tiers.start_tier() >= 2:
+		# Rules §8с.1 (run/start_tier 2, the author's and the tests'): the run begins
+		# on the stairs before tier 2's room 1 - with run/start_at_boss in its boss's room.
+		lay_meta()
+		_enter_tier(Tiers.start_tier(), TierPlan.tuned(&"run/start_at_boss") >= 0.5)
+		return
 	if run.tier != null and TierPlan.tuned(&"run/start_at_boss") >= 0.5:
 		# The author's level of the boss alone: the run starts in her room, as the
 		# tier's last; no screen before the climb. Every new run starts there again.
@@ -682,8 +705,12 @@ func _on_buy_asked(ally: BasementAlly) -> void:
 
 
 ## §8к.5: E at the shelter's door - out of it as through a door (_on_door_entered).
+## Rules §8с.2: E at the stairs' far flight - up to tier 2's room 1.
 func _on_exit_asked() -> void:
 	if state == State.BASEMENT:
+		_on_door_entered(Door.KIND_NEXT)
+	elif state == State.CLEARED and on_stairs():
+		_drop_allies()
 		_on_door_entered(Door.KIND_NEXT)
 
 
@@ -828,13 +855,19 @@ func reroll_upgrades() -> bool:
 	return true
 
 
+## A rest of the tier - the middle one, the one before the boss, or the stairs
+## between the tiers (rules §8с.2: as the middle one).
+func is_rest_room() -> bool:
+	var type := room_type()
+	return type == TierPlan.REST or type == TierPlan.REST_BOSS or type == Tiers.STAIRWAY
+
+
 ## «Перемена» (§8л.13): in a rest room, with the perk taken, once a rest - an
 ## upgrade the run has taken can be given up for a choice of three.
 func swap_open() -> bool:
 	if run == null or run.tier == null or state != State.CLEARED or _swap_used:
 		return false
-	var type := room_type()
-	if type != TierPlan.REST and type != TierPlan.REST_BOSS:
+	if not is_rest_room():
 		return false
 	return int(run.upgrades.get(TeacherTasks.PEREMENA, 0)) > 0 and not swap_choices().is_empty()
 
@@ -882,8 +915,7 @@ func swap_upgrade(id: StringName) -> bool:
 func reorder_open() -> bool:
 	if run == null or run.tier == null or state != State.CLEARED or _drum == null:
 		return false
-	var type := room_type()
-	if type != TierPlan.REST and type != TierPlan.REST_BOSS:
+	if not is_rest_room():
 		return false
 	if MetaPerks.steps_acting(&"reorder") <= 0 or not _drum.is_enabled():
 		return false
@@ -1054,9 +1086,39 @@ func rewards_on() -> bool:
 	return TierRewards.rewards_on(preset)
 
 
-## The type of the room in progress in a tier (TierPlan.*); empty on the old levels.
+## The type of the room in progress in a tier (TierPlan.*; the stairs between
+## the tiers Tiers.STAIRWAY); empty on the old levels.
 func room_type() -> StringName:
-	return run.tier.type_of(run.room) if run != null and run.tier != null else &""
+	if run == null or run.tier == null:
+		return &""
+	if on_stairs():
+		return Tiers.STAIRWAY
+	return run.tier.type_of(run.room)
+
+
+## Rules §8с.2: the run is on the stairs between the tiers (room 0 of tier 2).
+func on_stairs() -> bool:
+	return run != null and run.tier != null and run.room == 0 and run.level >= 2 and _room_info.get("type", &"") == Tiers.STAIRWAY
+
+
+## Rules §8с.1: the tier the run is on (1, 2); 0 outside a tier (run/structure 0,
+## whose level 2 is a level of tier 1).
+func tier_number() -> int:
+	return run.level if run != null and run.tier != null else 0
+
+
+## Rules §8с.1 (the lead: one function for the run's last tier, as run/tiers and
+## later run/roof move it): the tier whose boss ends the run - run/tiers, no
+## further than the tiers the player has opened (the first win over the Trio
+## opens tier 2, §8л.3: that run still ends with her).
+func last_tier() -> int:
+	return mini(Tiers.count(), MetaStore.tier_reached())
+
+
+## Rules §8с.1, §8с.7 (R-51 at the run's last boss only): the boss of the room
+## in progress ends the run.
+func is_last_boss() -> bool:
+	return run != null and run.tier != null and run.level >= last_tier()
 
 
 ## The room in progress, as it was announced by room_started.
@@ -1082,9 +1144,13 @@ func summary() -> Dictionary:
 		"kills": run.kills,
 		"scrap": run.scrap,
 		"rest_taken": run.rests_taken,
-		# Rules §8н.8 (R-85): the rooms done and the psychosis as the run ended.
+		# Rules §8н.8 (R-85): the rooms done and the psychosis as the run ended
+		# (§8с.8: the rooms of every tier of the run).
 		"rooms_done": _rooms_done,
 		"psychosis": _psychosis_at_end,
+		# Rules §8с.8: the tier it ended on (0 outside a tier) and its name («Цеха»).
+		"tier": tier_number(),
+		"tier_name": Tiers.name_of(tier_number()),
 	}
 
 
@@ -1352,8 +1418,9 @@ func _open_doors() -> void:
 	var labels: Array[String] = [Strings.of(LABEL_NEXT)]
 	if run.tier != null:
 		if run.tier.type_of(run.room + 1) == TierPlan.BOSS:
-			# Rules §8а.12: the sign over the door to the boss, her three lines.
-			labels = [TierPlan.boss_text(Strings.of(TierPlan.BOSS_SIGN))]
+			# Rules §8а.12: the sign over the door to the boss, her three lines;
+			# §8с.1: tier 2's, its stand-in's.
+			labels = [TierPlan.boss_text(Strings.of(TierPlan.BOSS_SIGN)) if run.level < 2 else Strings.of(TIER2_BOSS_SIGN)]
 		elif run.tier.rooms[run.room - 1]["fork_after"] and doors.size() >= 2:
 			kinds = fork_paths(doors.size())
 			labels = []
@@ -1363,7 +1430,7 @@ func _open_doors() -> void:
 				# then the hints - each promises only that.
 				_fork_edits = run.tier.plan_fork(run.room, kinds, run.rng(STREAM_TIER + 6), roundi(Tuning.f(&"aug/per_tier", 2.0)))
 			for path in kinds:
-				labels.append(TierPlan.hint_8b(_fork_edits[path]) if _fork_edits.has(path) else TierPlan.hint_of(path))
+				labels.append(TierPlan.hint_8b(_fork_edits[path], run.level) if _fork_edits.has(path) else TierPlan.hint_of(path, run.level))
 	elif LevelTable.is_choice_room(run.room + 1) and has_drum() and doors.size() >= 2:
 		var relief := Tuning.f(RELIEF_KEY, Psychosis.DEFAULTS[RELIEF_KEY])
 		kinds = [Door.KIND_REST, Door.KIND_FIGHT]
@@ -1401,6 +1468,12 @@ func _on_door_entered(kind: StringName) -> void:
 	_drop_rewards()
 	_drop_upgrades()
 	if run.tier != null:
+		if room_type() == TierPlan.BOSS:
+			# Rules §8с.1: out of the boss's room of a tier the run goes on from -
+			# up the stairs to the next tier; its rooms counted for the summary (§8с.8).
+			_rooms_before_tier += run.room
+			_enter_tier.call_deferred(run.level + 1)
+			return
 		if TierPlan.PATHS.has(kind):
 			run.path = kind
 			Events.path_chosen.emit(kind)
@@ -1556,10 +1629,13 @@ func _start_tier_room() -> void:
 	var pick := {"template": LevelTable.REST_TEMPLATE, "mirrored": false, "path": run.path}
 	var met_before := true
 	if TierPlan.FIGHTING.has(type):
-		pick = TierPlan.pick_room(run.path, run.tier_used, rng)
+		pick = TierPlan.pick_room(run.path, run.tier_used, rng, run.tier.number)
 		if String(pick["template"]) == "":
 			pick = {"template": LevelTable.REST_TEMPLATE, "mirrored": false, "path": run.path}
 		run.tier_used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
+	elif type == TierPlan.BOSS and run.level >= 2:
+		# Rules §8с.1: tier 2's boss's stand-in - a horde with the brigadier.
+		pick["template"] = RoomTemplates.TIER2_BOSS
 	elif type == TierPlan.BOSS:
 		pick["template"] = _template_const(&"TIER_BOSS", LevelTable.REST_TEMPLATE)
 		# Rules §8о.4: the first meeting read before this room marks her met.
@@ -1583,14 +1659,18 @@ func _start_tier_room() -> void:
 		_player.global_position = _arena.get_player_spawn()
 	var second: bool = slot["second_half"]
 	var rules: Array = []
-	if type == TierPlan.BOSS:
+	var stand_in := type == TierPlan.BOSS and run.level >= 2
+	if stand_in:
+		_room_waves = _brigade_waves(rng)
+		rules = TierPlan.wave_rules(TierPlan.HORDE, _room_waves.size())
+	elif type == TierPlan.BOSS:
 		_room_waves = _boss_waves()
 	elif TierPlan.FIGHTING.has(type):
 		var elite_role := TierPlan.elite_role(second, rng)
 		# Rules §8в.15 (R-52): 1-2 kamikazes or jumpers in the last wave, drawn only with the knob on.
 		var specials := TierPlan.late_specials(type, second, rng)
 		# Rules §8ж.3 (task 14): the brute from the first fight on.
-		_room_waves = TierPlan.waves_of(type, second, true, run.path, elite_role, specials)
+		_room_waves = TierPlan.waves_of(type, second, true, run.path, elite_role, specials, run.level)
 		# Rules §8а.2: the next wave of the horde comes at half of the one before;
 		# §8в.15: the others at `tier/wave_next_share` of it killed.
 		rules = TierPlan.wave_rules(type, _room_waves.size())
@@ -1599,19 +1679,20 @@ func _start_tier_room() -> void:
 	var waves := _make_waves(_room_waves, rules, false)
 	for wave in waves:
 		# Rules §8в.15: the next wave no later than `tier/wave_timeout` after this one came.
-		if TierPlan.FIGHTING.has(type):
+		if TierPlan.FIGHTING.has(type) or stand_in:
 			wave.timeout = TierPlan.tuned(&"tier/wave_timeout")
 		# The boss stands at her arena's spawn point (game-developer2); the rest
-		# come in by the ways in of the room.
-		wave.from_world = type != TierPlan.BOSS
+		# come in by the ways in of the room (tier 2's stand-in's horde too).
+		wave.from_world = type != TierPlan.BOSS or stand_in
 		# Rules §8а.6: in the vents the creeps come out of ambush, nearer the hero.
 		wave.ambush = run.path == TierPlan.VENT
 	var is_fight := not _room_waves.is_empty()
 	_room_info = {
-		"level": 1,
+		# Rules §8с.1: the tier (1; 2 the workshops) and how many the run may go through.
+		"level": run.level,
 		"room": run.room,
 		"rooms": run.tier.size(),
-		"levels": 1,
+		"levels": maxi(run.level, last_tier()),
 		"fight": is_fight,
 		"kind": LevelTable.FIGHT if is_fight else LevelTable.REST,
 		"choice": false,
@@ -1637,7 +1718,7 @@ func _start_tier_room() -> void:
 		_set_state(State.FIGHT)
 		room_started.emit(_room_info.duplicate())
 		_waves.start(waves, _arena, _player, run.rng(STREAM_SPAWNS))
-		if type == TierPlan.BOSS:
+		if type == TierPlan.BOSS and not stand_in:
 			_seed_boss()
 			# Rules §8о.4 (task 20): her entrance before the fight - the full one at the
 			# first meeting (or with boss/intro_full), the cook's one line after.
@@ -1671,6 +1752,100 @@ func _boss_waves() -> Array:
 	for i in 4:
 		wave.append({"role": CREEP, "elite": false})
 	return [wave]
+
+
+## Rules §8с.1, §8с.12: tier 2's boss's stand-in till the Brigade (§8у) - the
+## horde's waves of the tier (its second half, the path's creeps, t2/density),
+## the brigadier (an elite brute) in the third; won when all are down.
+func _brigade_waves(rng: RandomNumberGenerator) -> Array:
+	var rows := TierPlan.waves_of(TierPlan.HORDE, true, true, run.path, TierPlan.elite_role(true, rng), [], run.level)
+	if rows.size() > BRIGADIER_WAVE:
+		(rows[BRIGADIER_WAVE] as Array).push_front({"role": BRUTE, "elite": true})
+	return rows
+
+
+## Rules §8с.1-2: on to tier `tier` - its plan (TierPlan.build: tier 2's 8-9
+## rooms, its fork), its places counted anew (the same forms, other places) and
+## its augmentations (aug/per_tier: «the first elites of the tier»), its first
+## path drawn by the seed, its numbers (Tiers.apply_numbers); its stairs first
+## (room 0) - or its boss's room with `at_boss` (run/start_at_boss).
+func _enter_tier(tier: int, at_boss: bool = false) -> void:
+	if run == null:
+		return
+	run.level = tier
+	run.tier = TierPlan.build(run.run_seed, tier)
+	run.tier_used = {}
+	run.augments_taken = 0
+	var first := RandomNumberGenerator.new()
+	first.seed = hash([run.run_seed, &"path", tier])
+	run.path = TierPlan.PATHS[first.randi_range(0, TierPlan.PATHS.size() - 1)]
+	_fork_edits = {}
+	Tiers.apply_numbers(tier)
+	if at_boss:
+		run.room = _boss_room()
+		_start_room(true)
+		return
+	_start_stairs()
+
+
+## Rules §8с.2: the stairs between the tiers (Stairway) - room 0 of tier 2, no
+## fight; a rest as the one in the middle of the tier (§8м: «Перестановка»,
+## «Перемена»; psychosis -½) healing t2/stair_heal (§8с.12); the way up shut,
+## E at it (BasementExit, as the shelter's) - to tier 2's room 1.
+func _start_stairs() -> void:
+	if _waves != null:
+		_waves.stop()
+	get_tree().paused = false
+	_drop_rewards()
+	_drop_upgrades()
+	_drop_augments()
+	_drop_pickups()
+	run.room = 0
+	_refill_armor()
+	PropPreload.collect()
+	var layout := RoomTemplates.make(RoomTemplates.STAIRWAY)
+	layout.path = run.path
+	layout.dress_seed = hash([run.run_seed, run.level, run.room, &"neon"])
+	_arena.build(layout)
+	_announce_intruder()
+	if _player.has_method(&"teleport"):
+		_player.call(&"teleport", _arena.get_player_spawn())
+	else:
+		_player.global_position = _arena.get_player_spawn()
+	_room_waves = []
+	_room_info = {
+		"level": run.level, "room": 0, "rooms": run.tier.size(), "levels": maxi(run.level, last_tier()),
+		"fight": false, "kind": LevelTable.REST, "choice": false, "layout": layout.id, "waves": 0,
+		"type": Tiers.STAIRWAY, "path": run.path, "place_path": run.path,
+		"template": RoomTemplates.STAIRWAY, "mirrored": false,
+		"tier_room": 0, "tier_rooms": run.tier.size(), "second_half": false,
+		"next_type": run.tier.type_of(1),
+	}
+	_loot_rng = run.rng(STREAM_LOOT)
+	Events.tier_room_started.emit(_room_info.duplicate())
+	_set_state(State.CLEARED)
+	room_started.emit(_room_info.duplicate())
+	run.rests_taken += 1
+	if _drum != null:
+		# As the middle rest (§8с.2): the loop's psychosis -rest_share.
+		var taken := _drum.relieve_rest(false)
+		Events.caption_requested.emit(Strings.of(CAPTION_REST) % roundi(taken), CAPTION_KIND)
+	_heal(Tiers.tuned(&"t2/stair_heal"))
+	# The way up, shut: E at it (the shelter's way out, BasementTalk with nobody to talk to).
+	_drop_allies()
+	_talk = BasementTalk.new()
+	_talk.name = "BasementTalk"
+	_arena.add_child(_talk)
+	var way_out: BasementExit = null
+	for door in _arena.get_doors():
+		door.kind = Door.KIND_NEXT
+		door.close()
+		if way_out == null:
+			way_out = BasementExit.make(door)
+			door.add_child(way_out)
+	_talk.setup([] as Array[BasementAlly], way_out)
+	_talk.exit_asked.connect(_on_exit_asked)
+	_update_drum()
 
 
 ## The boss chooses her personalities by the run's seed (game-developer2's
@@ -1712,15 +1887,24 @@ func _on_boss_fell(_boss: Node3D) -> void:
 		_win_tier()
 
 
-## Rules §8а.15: the boss is down the chute - «ЯРУС ПРОЙДЕН».
+## Rules §8а.15: the boss is down the chute - «ЯРУС ПРОЙДЕН». Rules §8с.1: the
+## run's last boss (is_last_boss) ends it; a boss before it opens its room's
+## doors - up the stairs to the next tier (_on_door_entered).
 func _win_tier() -> void:
-	# Rules §8в.12 (R-51): the boss dead, the loop's accumulated psychosis is 0.
-	if _drum != null and room_type() == TierPlan.BOSS:
+	var last := is_last_boss()
+	# Rules §8в.12 (R-51; §8с.7: at the run's last boss only): the boss dead, the
+	# loop's accumulated psychosis is 0 - when the run goes on, it goes on with it.
+	if _drum != null and room_type() == TierPlan.BOSS and last:
 		_drum.clear_psychosis()
 	# Rules §8л.3: the first win over the boss of tier 1 opens «ярус 2».
 	if room_type() == TierPlan.BOSS:
 		MetaPerks.open_tier(run.level + 1)
 	_waves.stop()
+	if not last and room_type() == TierPlan.BOSS:
+		_set_state(State.CLEARED)
+		Events.caption_requested.emit(Strings.of(CAPTION_TIER_DONE), CAPTION_KIND)
+		_open_doors()
+		return
 	_close_run(true)
 	_set_state(State.VICTORY)
 	run_ended.emit(summary())
@@ -1748,7 +1932,7 @@ func _offer_rewards() -> void:
 	var count := TierRewards.choice_size(type, path)
 	if count == 0:
 		if type == TierPlan.SKIRMISH and TierRewards.skirmish_pays(rng):
-			_give(TierRewards.SCRAP, TierRewards.amount(TierRewards.SCRAP, path))
+			_give(TierRewards.SCRAP, tier_scrap(TierRewards.amount(TierRewards.SCRAP, path)))
 		return
 	var psychosis := _drum.psychosis_total() if _drum != null else 0.0
 	var kinds := TierRewards.draw(TierRewards.candidates(psychosis, run.punch, run.drum_cut, _drum_base_cooldown()), count, rng)
@@ -1759,6 +1943,8 @@ func _offer_rewards() -> void:
 		pickup.name = "Reward%d" % index
 		pickup.reward = kinds[index]
 		pickup.amount = TierRewards.amount(kinds[index], path)
+		if kinds[index] == TierRewards.SCRAP:
+			pickup.amount = tier_scrap(pickup.amount)
 		pickup.position = _arena.to_local(spots[index])
 		_arena.add_child(pickup)
 		pickup.taken.connect(_on_reward_taken)
@@ -1864,7 +2050,7 @@ func _tier_room_rewards() -> void:
 	if not TierPlan.FIGHTING.has(type):
 		return
 	run.fighting_cleared += 1
-	var scrap := TierRewards.scrap_for(type)
+	var scrap := roundi(tier_scrap(TierRewards.scrap_for(type)))
 	# Rules §8в.12: in the loop with §8б x1.5 / x2 by psychosis as the room is cleared.
 	var scale := _drum.scrap_scale() if _drum != null else 1.0
 	if scrap > 0 and scale > 1.0 + 0.0001:
@@ -1874,6 +2060,13 @@ func _tier_room_rewards() -> void:
 	var every := maxi(roundi(Upgrades.tuned(&"reward/upgrade_every")), 1)
 	_lay_upgrades((1 if run.fighting_cleared % every == 0 else 0) + _bonus_upgrades)
 	_bonus_upgrades = 0
+
+
+## Rules §8с.6: a room's scrap on tier 2 t2/scrap times (rounded half up); as it is elsewhere.
+func tier_scrap(value: float) -> float:
+	if run == null or run.tier == null or run.level < 2:
+		return value
+	return float(floori(value * Tiers.tuned(&"t2/scrap") + 0.5))
 
 
 ## Rules §8в.12 (R-51): `scrap` times `scale`, rounded half up, and its
@@ -2470,7 +2663,7 @@ func quit_run() -> bool:
 ## The run ends (a death, a victory, the menu): the rooms done (R-85: a death in
 ## room 3 - 2), the psychosis now, and a return to the shelter counted (§8н.9).
 func _close_run(victory: bool) -> void:
-	_rooms_done = maxi(run.room - (0 if victory or state != State.FIGHT else 1), 0)
+	_rooms_done = _rooms_before_tier + maxi(run.room - (0 if victory or state != State.FIGHT else 1), 0)
 	_psychosis_at_end = _drum.psychosis_total() if _drum != null else 0.0
 	MetaStore.add_story_return()
 	# Rules §8о.2 (the critic's review): what the run was, for the lines that must be true.

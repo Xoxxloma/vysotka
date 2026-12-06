@@ -53,6 +53,11 @@ const TIER_BOSS := PlaceRooms.BOSS
 const BASEMENT := Basement.ID
 ## Rules §8н.7 (task 19): the hall between the shelter and room 1 (Lobby).
 const LOBBY := Lobby.ID
+## Rules §8с.2 (task 21): the stairs between tier 1 and tier 2 (Stairway).
+const STAIRWAY := Stairway.ID
+## Rules §8с.1: tier 2's boss's stand-in - a horde in the old hall of pillars
+## (30 x 20 m, for 10-15 enemies at once), till the Brigade (§8у).
+const TIER2_BOSS := &"pillar_hall"
 const TIER_REST := &"hall"
 ## R-73 (§8д.5): the rest room's assemblies are the flats' and the common ones,
 ## in its places (PlaceRooms._places' rows): a medium one by the far wall, one
@@ -80,20 +85,30 @@ const TIER_POOL: Dictionary[StringName, Array] = {
 ## The place a path gives first while it is free (the lead, task 10: the vents'
 ## net of ducts is the ventilation the hint promises), plain or mirrored.
 const TIER_FIRST: Dictionary[StringName, StringName] = {PATH_VENT: &"vent_ducts"}
+## Rules §8с.3-4 (task 21): the pool of tier 2 by path - the forms of tier 1's
+## places: the workshop (the stairs' rules) its open halls, the cable tunnel
+## (the vents') its tight ducts, the store (the flats') its corridors; the
+## workshops' own assemblies and forms come later (§8с.4, §8с.12).
+const TIER2_POOL: Dictionary[StringName, Array] = {
+	PATH_STAIRS: [&"pillar_hall_v2", &"kitchen_v2", &"gallery_v2"],
+	PATH_VENT: [&"vent_ducts", &"vent_box", &"tech_floor"],
+	PATH_FLATS: [&"corridor_t", &"corridor_l", &"corridor_kitchen"],
+}
 ## The obstacle kinds of a room (RoomLayout.obstacle_kinds).
 const PILLAR := &"pillar"
 const TABLE := &"table"
 
 
-## The rooms of the tier's pool on `path` (§8а.7): ids of templates.
 ## The place `path` gives first while it is free (TIER_FIRST); &"" for none.
-static func tier_first(path: StringName) -> StringName:
+static func tier_first(path: StringName, _tier: int = 1) -> StringName:
 	return TIER_FIRST.get(path, &"")
 
 
-static func tier_pool(path: StringName) -> Array[StringName]:
+## The rooms of the tier's pool on `path` (§8а.7): ids of templates; on tier 2
+## its own (§8с.3).
+static func tier_pool(path: StringName, tier: int = 1) -> Array[StringName]:
 	var out: Array[StringName] = []
-	out.assign(TIER_POOL.get(path, []))
+	out.assign((TIER2_POOL if tier >= 2 else TIER_POOL).get(path, []))
 	return out
 
 
@@ -115,6 +130,9 @@ static func make(id: StringName, mirrored: bool = false, picks: AssemblyPicks = 
 	# Rules §8н.7: the hall, no place of the house either.
 	if id == Lobby.ID:
 		return Lobby.make()
+	# Rules §8с.2: the stairs between the tiers, nor them.
+	if id == Stairway.ID:
+		return Stairway.make()
 	var layout := _made(id, mirrored)
 	var passport := PlaceRooms.passport(id)
 	layout.themes.assign(passport.get("themes", []))
