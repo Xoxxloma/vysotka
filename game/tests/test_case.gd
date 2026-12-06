@@ -109,7 +109,9 @@ func pin() -> void:
 	# Rules §8с.1 (task 21): one tier - the run ends with the Trio (run/tiers 1);
 	# a test of tier 2 names run/tiers 2.
 	# Rules §8ю.4 (task 21): no door's dark (room/fade 0) - the room at once.
-	var knobs := {&"run/basement": 0.0, &"story/intro": 0.0, &"run/end_screen": 1.0, &"boss/intro": 0.0, &"run/tiers": 1.0, &"room/fade": 0.0}
+	# Rules §8р.2 (task 21): the house's reactions off (led/reactions 0) - the
+	# boards' queues as before; a test of them names it.
+	var knobs := {&"run/basement": 0.0, &"story/intro": 0.0, &"run/end_screen": 1.0, &"boss/intro": 0.0, &"run/tiers": 1.0, &"room/fade": 0.0, &"led/reactions": 0.0}
 	knobs.merge(pinned(), true)
 	var tuning := tree.root.get_node_or_null(^"Tuning")
 	if knobs.is_empty() or tuning == null:

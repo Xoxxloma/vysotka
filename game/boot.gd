@@ -12,8 +12,9 @@ extends Node3D
 
 const SCENE := "res://boot.tscn"
 const GAME_SCENE := "res://main.tscn"
-## The menu board's lines (the strings table).
-const BOARD_LINES: Array[StringName] = [&"LED_MENU_1", &"LED_MENU_2"]
+## The menu board's lines (the strings table): §8р.1 (task 21) the set MENU,
+## LED_MENU_1... (LedBoard.set_keys).
+const BOARD_SET := LedBoard.MENU
 ## The camera before the board: how far, its field (the board under the name).
 const CAMERA_DISTANCE := 3.0
 const CAMERA_FOV := 40.0
@@ -120,8 +121,6 @@ func _build_world() -> void:
 	board.length = BOARD_LENGTH
 	board.seed = 47
 	board.position = Vector3(0.0, BOARD_HEIGHT, 0.0)
-	var lines: Array[String] = []
-	for key in BOARD_LINES:
-		lines.append(tr(key))
-	board.notices = lines
+	board.notices = LedBoard.set_text(BOARD_SET)
+	board.notice_set = BOARD_SET
 	add_child(board)

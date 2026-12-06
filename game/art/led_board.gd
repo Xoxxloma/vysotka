@@ -37,6 +37,40 @@ const POOL_ENERGY := 5.0
 ## notices_text() the words.
 const NOTICES: Array[StringName] = [&"LED_NOTICE_1", &"LED_NOTICE_2", &"LED_NOTICE_3", &"LED_NOTICE_4"]
 const INTRUDER := &"LED_INTRUDER"
+## Rules §8р.1 (task 21, the Housekeeper's voice): the notices by place - keys
+## LED_<SET>_<N> of the strings table, N from 1 on while the table has it
+## (set_keys()); T1 the author's four (NOTICES) first, as they are.
+const T1 := &"T1"
+const T2 := &"T2"
+const STAIRS := &"STAIRS"
+const BOSS1 := &"BOSS1"
+const BOSS2 := &"BOSS2"
+const ROOF := &"ROOF"
+const MENU := &"MENU"
+const SETS: Array[StringName] = [T1, T2, STAIRS, BOSS1, BOSS2, ROOF, MENU]
+## The most lines a set is looked for.
+const SET_MAX := 60
+## §8р.2: in room 1 of each tier the intruder's attempt (story/returns + 1).
+const INTRUDER_RUN := &"LED_INTRUDER_RUN"
+## §8р.2: the reactions to the intruder - keys LED_REACT_<KIND>_<N> (HouseVoice
+## says which and when): first in the queue, one a board each `led/react_cooldown`
+## seconds, a newer one in the meantime taking the waiting one's place.
+const REACTS: Array[StringName] = [&"DAMAGE", &"ELITE", &"UNSTABLE", &"CRITICAL", &"CLEAN", &"LOW"]
+## §8р.3: the leaks of the real world and the breakthrough each waits for (the
+## critic's review: no line gives a scene away before the player has seen it).
+const LEAKS: Dictionary[StringName, int] = {
+	&"LED_LEAK_3": 1, &"LED_LEAK_2": 1, &"LED_LEAK_11": 1,
+	&"LED_LEAK_9": 2, &"LED_LEAK_1": 2,
+	&"LED_LEAK_4": 3, &"LED_LEAK_6": 3, &"LED_LEAK_5": 3, &"LED_LEAK_7": 3,
+	&"LED_LEAK_10": 4, &"LED_LEAK_8": 4,
+}
+## §8р: the knobs' defaults - a reaction's pause a board, a leak's share of the
+## notices a breakthrough (1 → 6 %, 4 → 24 %), the reactions on (0: off, the tests).
+const TUNING: Dictionary[StringName, float] = {
+	&"led/react_cooldown": 8.0,
+	&"led/leak_chance": 0.06,
+	&"led/reactions": 1.0,
+}
 ## A room's boards (run_director tells them the hero came in).
 const GROUP := &"led_boards"
 ## Rules §8н.4: 1 the neon flickers, 0 steady (the settings' «Мерцание неона»).
@@ -254,6 +288,15 @@ var _message_cols: int = 0
 var _notice: int = 0
 var _rng := RandomNumberGenerator.new()
 var _hero_glitch: float = 0.0
+## §8р.1: the set its notices are of (empty: set by hand, `notices`).
+var notice_set: StringName = &""
+## §8р.3: the breakthroughs its leaks count by (-1: the save's, read as it starts).
+var breakthroughs: int = -1
+## True while the message running is a leak.
+var leaking: bool = false
+## §8р.2: the reaction waiting and the seconds before a reaction may run again.
+var _reaction: String = ""
+var _react_left: float = 0.0
 
 
 func _ready() -> void:
@@ -261,6 +304,8 @@ func _ready() -> void:
 	if notices.is_empty():
 		notices = notices_text()
 	_notice = _rng.randi_range(0, notices.size() - 1)
+	if breakthroughs < 0:
+		breakthroughs = MetaStore.breakthroughs()
 	if _shader == null:
 		_shader = Shader.new()
 		_shader.code = BOARD_CODE
@@ -318,9 +363,34 @@ func _ready() -> void:
 	material.set_shader_parameter(&"message_cols", 0.0)
 
 
-## The hero came into room `room` of floor `floor`: the reaction first (§8е.2).
-func intruder(floor: int, room: int) -> void:
-	queue.push_front(Strings.of(INTRUDER) % [floor, room])
+## The hero came into room `room` of floor `floor`: the reaction first (§8е.2);
+## §8р.2 `attempt` over 0 (room 1 of a tier): «ПОСТОРОННИЙ · ПОПЫТКА №<attempt>».
+func intruder(floor: int, room: int, attempt: int = 0) -> void:
+	if attempt > 0:
+		queue.push_front(Strings.of(INTRUDER_RUN) % attempt)
+	else:
+		queue.push_front(Strings.of(INTRUDER) % [floor, room])
+
+
+## §8р.2: a reaction to the intruder - first in its queue once a reaction may run
+## again (`led/react_cooldown` after the last), in place of one still waiting.
+func react(text: String) -> void:
+	_reaction = text
+
+
+## The reaction waiting to run ("" with none).
+func reaction_waiting() -> String:
+	return _reaction
+
+
+## §8р.1: its notices those of `set_name` (set_keys()), from a place of them by its seed.
+func use_set(set_name: StringName) -> void:
+	var lines := set_text(set_name)
+	if lines.is_empty():
+		return
+	notice_set = set_name
+	notices = lines
+	_notice = _rng.randi_range(0, notices.size() - 1)
 
 
 ## The Housekeeper's notices in the language now.
@@ -329,6 +399,54 @@ static func notices_text() -> Array[String]:
 	for key in NOTICES:
 		out.append(Strings.of(key))
 	return out
+
+
+## §8р.1: the keys of the set `set_name` - LED_<SET>_1, 2... as long as the
+## strings table has them; T1 the author's four (NOTICES) first.
+static func set_keys(set_name: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if set_name == T1:
+		out.append_array(NOTICES)
+	out.append_array(numbered("LED_%s_%%d" % set_name))
+	return out
+
+
+## The words of the set `set_name` in the language now.
+static func set_text(set_name: StringName) -> Array[String]:
+	var out: Array[String] = []
+	for key in set_keys(set_name):
+		out.append(Strings.of(key))
+	return out
+
+
+## §8р.2: the keys of a reaction `kind` (REACTS): LED_REACT_<KIND>_1, 2...
+static func react_keys(kind: StringName) -> Array[StringName]:
+	return numbered("LED_REACT_%s_%%d" % kind)
+
+
+## The keys `pattern` % 1, 2... that the strings table has, in order.
+static func numbered(pattern: String) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for n in range(1, SET_MAX + 1):
+		var key := StringName(pattern % n)
+		if TranslationServer.translate(key) == String(key):
+			break
+		out.append(key)
+	return out
+
+
+## §8р.3: the leaks open at `count` breakthroughs (LEAKS), in LEAKS' order.
+static func leaks_at(count: int) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for key: StringName in LEAKS:
+		if LEAKS[key] <= count:
+			out.append(key)
+	return out
+
+
+## A knob of §8р by its default (TUNING).
+static func tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
 
 
 ## `text` as a row-major mask of lit dots: [Image (columns x ROWS, R8), columns].
@@ -347,11 +465,24 @@ static func message_image(text: String) -> Array:
 
 
 func _next() -> void:
-	if queue.is_empty():
-		shown = notices[_notice]
-		_notice = (_notice + 1) % notices.size()
-	else:
+	leaking = false
+	if not _reaction.is_empty() and _react_left <= 0.0:
+		# §8р.2: the reaction first, then a pause before the next.
+		shown = _reaction
+		_reaction = ""
+		_react_left = tuned(&"led/react_cooldown")
+	elif not queue.is_empty():
 		shown = queue.pop_front()
+	else:
+		var leak := _leak()
+		if not leak.is_empty():
+			# §8р.3: a leak in place of a notice, the board glitching as it comes.
+			shown = leak
+			leaking = true
+			_hero_glitch = HERO_GLITCH_SEC
+		else:
+			shown = notices[_notice]
+			_notice = (_notice + 1) % notices.size()
 	var made := message_image(shown)
 	_message_cols = made[1]
 	material.set_shader_parameter(&"message", ImageTexture.create_from_image(made[0]))
@@ -359,7 +490,19 @@ func _next() -> void:
 	_scroll = 0.0
 
 
+## §8р.3: a leak's words in place of the next notice - `led/leak_chance` a
+## breakthrough, by its own seed; "" with none.
+func _leak() -> String:
+	if breakthroughs <= 0:
+		return ""
+	var open := leaks_at(breakthroughs)
+	if open.is_empty() or _rng.randf() >= tuned(&"led/leak_chance") * float(breakthroughs):
+		return ""
+	return Strings.of(open[_rng.randi_range(0, open.size() - 1)])
+
+
 func _process(delta: float) -> void:
+	_react_left = maxf(_react_left - delta, 0.0)
 	_scroll += delta * chars_per_sec * float(GLYPH_COLS + GLYPH_GAP)
 	# Its first message after a short empty while; each passed out at the left,
 	# then an empty run.

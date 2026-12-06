@@ -262,6 +262,8 @@ var _killer: String = ""
 var _room_info: Dictionary = {}
 ## Rules §8ю.4: the door's dark (made at the first with `room/fade` over 0).
 var _fade: RoomFade
+## Rules §8р.2: the house's reactions on the room's boards.
+var _voice: HouseVoice
 ## The waves of the room in progress as LevelTable.room() made them: each a list
 ## of {role, elite}. Empty in a rest room.
 var _room_waves: Array = []
@@ -378,6 +380,12 @@ func setup(
 	_fists = player.get_node_or_null(^"WeaponMount/Fists") as Fists if player != null else null
 	if _fists != null and not _fists.swing_resolved.is_connected(_on_swing_resolved):
 		_fists.swing_resolved.connect(_on_swing_resolved)
+	# Rules §8р.2 (task 21): the house answers the intruder on its boards.
+	if _voice == null:
+		_voice = HouseVoice.new()
+		_voice.name = "HouseVoice"
+		add_child(_voice)
+	_voice.setup(self, arena, player)
 	# Rules §8л.12-13: the teacher's tasks and perks of the run.
 	if _teacher == null:
 		_teacher = TeacherTasks.new()
@@ -412,6 +420,8 @@ func begin(run_seed: int, start_level: int = 0) -> void:
 	# loader's threads once a run of the game (none headless): the rooms' builds
 	# find them in memory (PropPreload).
 	PropPreload.start()
+	if _voice != null:
+		_voice.new_run()
 	# A new run: the lasting rewards of the one before are gone (rules §8а.9),
 	# and its upgrades (§8б.14).
 	_clear_reward_modifiers()
@@ -1637,13 +1647,36 @@ func fork_paths(places: int) -> Array[StringName]:
 
 
 ## Rules §8е.2 (task 13б): the hero came into the room - its LED boards say so
-## first: «ЗАФИКСИРОВАН ПОСТОРОННИЙ · ЭТАЖ <level> · КОМНАТА <room>».
+## first: «ЗАФИКСИРОВАН ПОСТОРОННИЙ · ЭТАЖ <level> · КОМНАТА <room>»; §8р.2 (task
+## 21) in room 1 of a tier «ПОСТОРОННИЙ · ПОПЫТКА №<story/returns + 1>»; §8р.1
+## their notices the place's (board_set()).
 func _announce_intruder() -> void:
 	if not is_inside_tree():
 		return
+	var notices := board_set()
+	var attempt := MetaStore.story_returns() + 1 if run.tier != null and run.room == 1 else 0
 	for board in get_tree().get_nodes_in_group(LedBoard.GROUP):
 		if _arena.is_ancestor_of(board) and board is LedBoard:
-			(board as LedBoard).intruder(run.level, run.room)
+			(board as LedBoard).use_set(notices)
+			(board as LedBoard).intruder(run.level, run.room, attempt)
+
+
+## Rules §8р.1: the notices' set of the room in progress - the stairs between
+## the tiers (room 0 of tier 2), the boss's room by its tier, a tier's rooms (the
+## old levels of §8: tier 1's).
+func board_set() -> StringName:
+	if run == null or run.tier == null:
+		return LedBoard.T1
+	if run.room == 0 and run.level >= 2:
+		return LedBoard.STAIRS
+	if run.tier.type_of(run.room) == TierPlan.BOSS:
+		return LedBoard.BOSS2 if run.level >= 2 else LedBoard.BOSS1
+	return LedBoard.T2 if run.level >= 2 else LedBoard.T1
+
+
+## Rules §8р.2: the house's reactions (HouseVoice; null before setup).
+func house_voice() -> HouseVoice:
+	return _voice
 
 
 func _start_tier_room() -> void:
