@@ -647,11 +647,14 @@ static func creep_scale(path: StringName, tier: int = 1) -> float:
 
 
 ## The role of an elite (rules §8а.4): a creep, a shooter or a healer; a brute
-## too in the second half.
-static func elite_role(second_half: bool, rng: RandomNumberGenerator) -> StringName:
+## too in the second half; on tier 2 a fixer or a shock-worker too (§8т.5: never
+## the fused).
+static func elite_role(second_half: bool, rng: RandomNumberGenerator, tier: int = 1) -> StringName:
 	var roles: Array[StringName] = [LevelTable.CREEP, LevelTable.SHOOTER, LevelTable.SUPPORT]
 	if second_half:
 		roles.append(LevelTable.BRUTE)
+	if tier >= 2:
+		roles.append_array([Tiers.FIXER, Tiers.SHOCK])
 	return roles[rng.randi_range(0, roles.size() - 1)]
 
 

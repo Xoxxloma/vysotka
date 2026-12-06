@@ -11,11 +11,21 @@ extends RefCounted
 const STAIRWAY := &"stairway"
 ## The source of the modifiers of tier 2's numbers (Tuning.add_modifier).
 const SOURCE := &"tier:2"
-## The enemies whose health and damage tier 2 scales (their scripts' TUNING).
+## The enemies whose health and damage tier 2 scales (their scripts' TUNING,
+## TUNING_OWN): the roles of tier 1 and the workshops' (§8т).
 const ROLE_SCRIPTS: Array[String] = [
 	"res://enemies/creep.gd", "res://enemies/brute.gd", "res://enemies/shooter.gd",
 	"res://enemies/support.gd", "res://enemies/jumper.gd", "res://enemies/kamikaze.gd",
+	"res://enemies/fixer.gd", "res://enemies/fused.gd", "res://enemies/shock.gd",
 ]
+## Rules §8т (task 21, idea 4): the workshops' roles - the fixer (control), the
+## fused (a still threat), the shock-worker (haste).
+const FIXER := &"fixer"
+const FUSED := &"fused"
+const SHOCK := &"shock"
+## §8т.4: the order their first meetings come in - a room meets one new role at
+## most (the others of its plan wait for a room of their own).
+const NEW_ROLES: Array[StringName] = [SHOCK, FUSED, FIXER]
 ## §8с.8: the tiers' names (keys of the strings table); tier 1 has none yet.
 const NAMES: Dictionary[int, StringName] = {2: &"TIER_NAME_2"}
 ## §8с.3, §8с.9: the paths of tier 2 are the tier's three by their rules (the
@@ -44,6 +54,16 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t2/forks": 1.0,
 	## §8с.12: the stairs heal this (not tier/rest_heal).
 	&"t2/stair_heal": 50.0,
+	## Rules §8т.4 (task 21, idea 4): tier 2's waves - shock-workers in place of
+	## this share of the creeps; 1-2 fixers in a fight and a horde from the
+	## fighting room `t2/fixers_from` on; 0-2 fused in a room with the
+	## workshops' machines, boiler or take-apart; at most `t2/red_max` red
+	## sources on the floor of a room (§8т.7: the fused, the presses, the fixers).
+	&"t2/shock_share": 0.3,
+	&"t2/fixers_from": 3.0,
+	&"t2/fixers_max": 2.0,
+	&"t2/fused_max": 2.0,
+	&"t2/red_max": 3.0,
 	## §8с.5 with §8с.12: the belt and the press.
 	&"t2/belt_speed": 4.0,
 	&"t2/press_period": 4.0,
@@ -115,13 +135,15 @@ static func enemy_keys() -> Array[StringName]:
 	if _scaled_keys.is_empty():
 		for path in ROLE_SCRIPTS:
 			var script := load(path) as GDScript
-			var table: Variant = script.get_script_constant_map().get("TUNING", {}) if script != null else {}
-			if table is not Dictionary:
-				continue
-			for key: StringName in table:
-				var text := String(key)
-				if text.ends_with("/hp") or text.contains("damage"):
-					_scaled_keys[key] = true
+			var constants: Dictionary = script.get_script_constant_map() if script != null else {}
+			for name: String in ["TUNING", "TUNING_OWN"]:
+				var table: Variant = constants.get(name, {})
+				if table is not Dictionary:
+					continue
+				for key: StringName in table:
+					var text := String(key)
+					if text.ends_with("/hp") or text.contains("damage"):
+						_scaled_keys[key] = true
 	var out: Array[StringName] = []
 	out.assign(_scaled_keys.keys())
 	return out

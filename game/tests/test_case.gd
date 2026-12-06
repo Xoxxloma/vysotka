@@ -84,8 +84,9 @@ func _clean_meta() -> void:
 	var tuning := tree.root.get_node_or_null(^"Tuning") if tree != null else null
 	if tuning != null:
 		tuning.call(&"remove_modifiers", &"meta")
-		# Rules §8с.6: tier 2's numbers (Tiers.SOURCE) too.
+		# Rules §8с.6: tier 2's numbers (Tiers.SOURCE) too, §8т.1 a fixer's slow (FixerZone.SOURCE).
 		tuning.call(&"remove_modifiers", &"tier:2")
+		tuning.call(&"remove_modifiers", &"fixer_zone")
 
 
 ## Called by the runner before every test. Tuning by the tree, not by its name:

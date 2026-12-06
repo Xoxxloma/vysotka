@@ -172,6 +172,79 @@ static func _line_free(layout: RoomLayout, at: Vector2) -> bool:
 	return true
 
 
+## Rules §8т.2, §8т.4 (task 21, idea 4): the fused grow into the workshops'
+## machines - by a machines' row, a boiler room or a take-apart (an assembly or
+## a kit of the form's), the middle of one of its sides FUSED_OFF out; on free
+## floor off the machines (belts, presses), FUSED_FROM_SPAWN off the hero's way
+## in, FUSED_FROM_DOOR off the doors, FUSED_APART apart. Up to `count` by `rng`.
+const FUSED_THEMES: Array[StringName] = [Assemblies.MACHINES, Assemblies.BOILER, Assemblies.SCRAPYARD]
+const FUSED_OFF := 0.75
+const FUSED_CLEAR := 0.6
+const FUSED_FROM_SPAWN := 5.0
+const FUSED_FROM_DOOR := 3.0
+const FUSED_FROM_ENTRY := 2.0
+const FUSED_APART := 4.0
+
+
+## The rects of the room's things the fused may grow into (FUSED_THEMES').
+static func fused_machines(layout: RoomLayout) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for index in layout.obstacles.size():
+		var kind := String(layout.obstacle_kind(index))
+		if not kind.begins_with(Assemblies.PREFIX):
+			continue
+		var record := Assemblies.info(kind.trim_prefix(Assemblies.PREFIX))
+		if FUSED_THEMES.has(record.get("theme", &"")):
+			out.append(layout.obstacles[index])
+	return out
+
+
+static func fused_spots(layout: RoomLayout, count: int, rng: RandomNumberGenerator) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if count <= 0:
+		return out
+	var candidates: Array[Vector2] = []
+	for rect in fused_machines(layout):
+		var centre := rect.get_center()
+		for side: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+			var reach := absf(side.x) * rect.size.x * 0.5 + absf(side.y) * rect.size.y * 0.5 + FUSED_OFF
+			var at := centre + side * reach
+			if _fused_fits(layout, at):
+				candidates.append(at)
+	_shuffle(candidates, rng)
+	for at in candidates:
+		if out.size() >= count:
+			break
+		var apart := true
+		for taken in out:
+			apart = apart and taken.distance_to(at) >= FUSED_APART
+		if apart:
+			out.append(at)
+	return out
+
+
+static func _fused_fits(layout: RoomLayout, at: Vector2) -> bool:
+	if not layout.is_free(at, FUSED_CLEAR) or layout.on_machine(at, FUSED_CLEAR + 0.3):
+		return false
+	if at.distance_to(layout.player_spawn) < FUSED_FROM_SPAWN:
+		return false
+	for door in layout.doors:
+		if door.distance_to(at) < FUSED_FROM_DOOR:
+			return false
+	for point in layout.entry_points:
+		if point.distance_to(at) < FUSED_FROM_ENTRY:
+			return false
+	return true
+
+
+static func _shuffle(items: Array, rng: RandomNumberGenerator) -> void:
+	for i in range(items.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var keep: Variant = items[i]
+		items[i] = items[j]
+		items[j] = keep
+
+
 ## The machines of a fighting room of tier 2 whose number among them is
 ## `ordinal` (from 1): none in the even ones (§8с.13: the odd ones, 1, 3, 5),
 ## in the odd ones - the n-th of them by (ordinal + 1) / 2 - the first a belt,

@@ -145,6 +145,9 @@ const EXIT_BLAST := &"blast"
 ## its halls (0: none; 1: RoomLook.HAZE_DENSITY over the fog).
 @export var floor_tint: Color = Color.WHITE
 @export var haze: float = 0.0
+## Rules §8т.2 (task 21): where the room's fused stand (Workshops.fused_spots):
+## by its machines, on free floor; RunDirector puts them there for its fight.
+@export var fused_spots: PackedVector2Array = PackedVector2Array()
 
 ## A point this close to an edge of the room counts as lying on that wall.
 const EDGE_EPS := 0.01

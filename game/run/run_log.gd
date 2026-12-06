@@ -40,10 +40,12 @@ const SOURCE_ENVIRONMENT := "environment"
 ## named by the tag of the hit; untagged, by what the role has by default.
 const ATTACKS: Array[String] = [
 	"creep_lunge", "brute_circle", "brute_piston", "brute_charge", "shooter_rivet", "shooter_bottle", "shooter_fire",
-	"pipe_jet", "barrel_blast", "panel_shock", "press_blow", "fall", "other",
+	"pipe_jet", "barrel_blast", "panel_shock", "press_blow", "fall",
+	# Rules §8т (task 21): the workshops' roles - the shock-worker's lunge, the fused's arm.
+	"shock_lunge", "fused_arm", "other",
 ]
 const ATTACK_BY_TAG: Dictionary[StringName, String] = {Brute.PISTON_TAG: "piston", Brute.CHARGE_TAG: "charge", Rivet.TAG: "rivet"}
-const ATTACK_BY_ROLE: Dictionary[StringName, String] = {&"creep": "lunge", &"brute": "circle"}
+const ATTACK_BY_ROLE: Dictionary[StringName, String] = {&"creep": "lunge", &"brute": "circle", &"shock": "lunge", &"fused": "arm"}
 ## A rivet flies on after its shooter may have died: it is the shooter's all the
 ## same; so are its bottle and the fire of it (D-040).
 const ATTACK_RIVET := "shooter_rivet"

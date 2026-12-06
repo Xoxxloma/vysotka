@@ -764,3 +764,4 @@ ROUTE_T2_BOSS,БОСС\nБригада: пятеро на одной цепи �
 RUN_CAPTION_REST_HEAL,ОТДЫХ: здоровье +%d,
 RUN_CAPTION_REST_BOTH,"ОТДЫХ: здоровье +%d, психоз −%d",
 RUN_CAPTION_REST_PLAIN,ОТДЫХ: лечить нечего,
+SHOCK_PLAN,ПЛАН %d %%,

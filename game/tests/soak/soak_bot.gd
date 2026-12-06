@@ -906,6 +906,18 @@ func _danger(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> 
 			var at := press.global_position
 			_circles.append(Vector3(at.x, at.z, press.rect.size.length() * 0.5 + SLAM_MARGIN))
 			_circles_left.append(press.time_to_blow())
+	# Rules §8т.1-2: a fixer's zone in its telegraph and a fused's strike in its
+	# telegraph are circles to be out of (the fused's sector by his whole reach).
+	for node in _tree.get_nodes_in_group(FixerZone.GROUP):
+		var zone := node as FixerZone
+		if zone != null and zone.is_inside_tree() and zone.is_warning():
+			_circles.append(Vector3(zone.global_position.x, zone.global_position.z, zone.radius + SLAM_MARGIN))
+			_circles_left.append(maxf(zone.left, 0.0))
+	for enemy in waves.get_enemies():
+		var fused := enemy as Fused
+		if fused != null and is_instance_valid(fused) and fused.is_winding_up():
+			_circles.append(Vector3(fused.global_position.x, fused.global_position.z, fused.tune(&"fused/reach") + SLAM_MARGIN))
+			_circles_left.append(fused.windup_left())
 	for known: int in _telegraphs.keys():
 		if not is_instance_id_valid(known):
 			_telegraphs.erase(known)
@@ -1369,13 +1381,17 @@ func _nearest_enemy(player: Node3D, waves: WaveDirector, grabber: bool) -> Node3
 	for enemy in waves.get_enemies():
 		if not is_instance_valid(enemy):
 			continue
+		# Rules §8т.2 (task 21): the fused is no target - he switches off once the
+		# room's last wave is down.
+		if enemy is Fused:
+			continue
 		var distance := enemy.global_position.distance_squared_to(player.global_position)
 		var rank := 2
 		if enemy.has_method(&"is_active") and not enemy.call(&"is_active"):
 			rank = 3
 		elif enemy is Creep and (enemy as Creep).is_poised():
 			rank = 3
-		elif enemy is Shooter:
+		elif enemy is Shooter or enemy is Fixer:
 			rank = 0
 		elif grabber and enemy is Creep:
 			rank = 1

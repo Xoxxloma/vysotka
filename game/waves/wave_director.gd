@@ -163,6 +163,10 @@ func advance(delta: float) -> void:
 			_drop_freed_enemies()
 			_spawn_pending()
 			var is_last := wave_index >= wave_count - 1
+			# Rules §8т.7 (task 21): the last wave down, the ones left that hold the
+			# room only while it fights (the fused) switch off - out of the count.
+			if is_last and _pending.is_empty():
+				_power_off_the_rest()
 			if _alive.is_empty() and _pending.is_empty():
 				if is_last:
 					_begin_clear_beat()
@@ -178,6 +182,43 @@ func advance(delta: float) -> void:
 				_state = State.CLEARED
 				cleared.emit()
 				Events.room_cleared.emit()
+
+
+## Rules §8т.2 (task 21): an enemy made by someone else (the fused the room's
+## generator put) taken into the count - the room waits for it as for its own.
+func adopt(enemy: Node3D) -> void:
+	if enemy == null or _alive.has(enemy):
+		return
+	_track(enemy)
+	enemy_spawned.emit(enemy)
+
+
+## Rules §8у.13 (the Brigade's breaks, game-developer2): `scenes` sent in now
+## through the room's ways in, as a wave from the world comes - counted
+## (alive_count), no wave of their own.
+func send_in(scenes: Array[PackedScene]) -> void:
+	if scenes.is_empty() or _arena == null:
+		return
+	var elites: Array[bool] = []
+	var apart: Array[bool] = []
+	for scene in scenes:
+		elites.append(false)
+		apart.append(false)
+	if not _send_through_ways_in(scenes, elites, apart, maxi(wave_index, 0)):
+		_place(scenes, elites, apart)
+
+
+## §8т.7: when only those that switch off (power_off) are left of the room, off
+## they go and out of the count.
+func _power_off_the_rest() -> void:
+	if _alive.is_empty():
+		return
+	for enemy in _alive:
+		if not is_instance_valid(enemy) or not enemy.has_method(&"power_off"):
+			return
+	for enemy in _alive.duplicate():
+		enemy.call(&"power_off")
+		_alive.erase(enemy)
 
 
 ## Enemies spawned by this director that are still alive, the ones under their spawn mark included.
