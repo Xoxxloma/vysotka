@@ -97,7 +97,8 @@ func test_it_stamps_him_after_its_0_5_s_windup_over_his_head() -> bool:
 	check(mark != null and inspector.stamps == 1, "§8яв.3а then the mark at once")
 	if mark == null:
 		return true
-	check_eq(mark.text(), Strings.of(&"STAMP_DEFECT"), "§8яв.1 «БРАК» over him")
+	check_eq(mark.text(), Strings.of(&"STAMP_DEFECT"), "§8яв.1 «БРАК»")
+	check(mark.find_children("*", "Label3D", true, false).is_empty(), "§8яд.5б nothing over his head: «БРАК» at the health bar only")
 	check(not _player.is_ancestor_of(mark), "§8яв.3а beside him, not in his tree: his teal his own")
 	check_near(mark.left, 5.0, "§8яв.1 5 s", 0.1)
 	return true
@@ -188,7 +189,7 @@ func test_at_the_health_bar_a_red_frame_and_plus_25() -> bool:
 	var mark := Inspector.stamp(_player)
 	await frames(2)
 	check(hud.is_defect_shown(), "§8яв.3а a red frame at the health bar")
-	check_eq(hud.defect_text(), "+25 %", "§8яв.3а «+25 %» by it")
+	check_eq(hud.defect_text(), "%s +25 %%" % Strings.of(&"STAMP_DEFECT"), "§8яв.3а with §8яд.5б «БРАК +25 %» by it")
 	mark.take_off()
 	await frames(2)
 	check(not hud.is_defect_shown() and hud.defect_text() == "", "gone with the mark")

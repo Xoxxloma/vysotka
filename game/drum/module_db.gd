@@ -147,7 +147,7 @@ const PASSIVE_ROWS: Array[Dictionary] = [
 const TROPHY_ROWS: Array[Dictionary] = [
 	{"id": &"thermo_loop", "title": "Термоконтур", "short": "Термоконтур", "boss": &"trio", "passive": true,
 		"text": "Каждый четвёртый удар кулаком плещет кипятком вокруг: лужи на 3 с жгут врагов."},
-	{"id": &"ram_drive", "title": "Таран-привод", "short": "Таран", "boss": &"trio", "passive": false,
+	{"id": &"ram_drive", "title": "Таран-привод", "short": "Таран-привод", "boss": &"trio", "passive": false,
 		"text": "Широкий мах с отбросом; пол перед героем 5 с мокрый — отброшенные по нему улетают в полтора раза дальше."},
 	{"id": &"watch_code", "title": "Код вахты", "short": "Вахта", "boss": &"trio", "passive": true,
 		"text": "Каждый выстрел барабана зовёт двух жильцов: 8 с они дерутся за героя."},

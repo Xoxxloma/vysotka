@@ -26,6 +26,10 @@ const CHAMBER_SINK := 0.006
 const COLOR_BODY := Palette.HERO
 const COLOR_CHAMBER := Color(0.04, 0.06, 0.07)
 const COLOR_CURSED := Palette.GLITCH
+## Rules §8яд (task 25, section 3): a misfire - the drum jerks idle on his arm,
+## JERK_SEC, a kick of JERK m along it and back.
+const JERK_SEC := 0.18
+const JERK := 0.05
 ## Frames to wait for the hero's model before the drum goes on his side.
 const MODEL_WAIT_FRAMES := 30
 ## The author's knobs (F1 «Главное» -> Барабан): from the game's camera the drum
@@ -53,6 +57,9 @@ var _dark: StandardMaterial3D
 var _lit: StandardMaterial3D
 var _glow: float = -1.0
 var _lit_now: bool = false
+var _jerk_left: float = 0.0
+## Misfires it jerked at (tests).
+var jerks: int = 0
 
 
 ## The drum of `controller` on `player`'s forearm. Returns the node; it finds the
@@ -98,6 +105,11 @@ func _process(delta: float) -> void:
 	if _turner.advance(delta):
 		_show_turn()
 	_apply_knobs()
+	# §8яд: the idle jerk of a misfire - out along the forearm and back.
+	if _jerk_left > 0.0:
+		_jerk_left = maxf(_jerk_left - delta, 0.0)
+		var done := 1.0 - _jerk_left / JERK_SEC
+		_barrel.position = Vector3(0.0, JERK * sin(done * PI), 0.0)
 
 
 ## The size of the drum and its chambers' light, after the knobs and the drum now.
@@ -223,6 +235,9 @@ func _on_drum_fired(result: Dictionary) -> void:
 	if not is_instance_valid(_controller) or _count <= 0:
 		return
 	_last_fired = result.get("chamber", -1)
+	if result.get("outcome", &"") == Drum.OUT_MISFIRE:
+		_jerk_left = JERK_SEC
+		jerks += 1
 	var top := _top_now()
 	if top == _turner.top():
 		# Fired at random into the same chamber again: still one full turn of the drum.

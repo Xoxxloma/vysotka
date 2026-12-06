@@ -28,8 +28,9 @@ const CASING_PIP_SIZE := Vector2(12.0, 26.0)
 const COLOR_CASING := Color(0.8, 0.9, 1.0)
 ## «Заслон» (task 8, rules §8б.11): its mark by the health while it is armed.
 const SCREEN_TEXT := &"HUD_SCREEN"
-## §8яв.3а: the inspector's mark at the health bar - its share, the frame's width.
-const DEFECT_TEXT := "+%d %%"
+## §8яв.3а with §8яд.5б: the inspector's mark at the health bar - «БРАК +25 %»
+## (its word there only), the frame's width.
+const DEFECT_TEXT := "%s +%d %%"
 const DEFECT_BORDER := 3
 ## Room left under the drum block for the two lines of the controls hint.
 const HINT_LINE := 72
@@ -175,7 +176,7 @@ func _process(_delta: float) -> void:
 func _show_defect(on: bool) -> void:
 	_defect_on = on
 	if _defect_chip != null:
-		_defect_chip.text = DEFECT_TEXT % roundi(Inspector.boost_share() * 100.0)
+		_defect_chip.text = DEFECT_TEXT % [Strings.of(Inspector.STAMP_KEY), roundi(Inspector.boost_share() * 100.0)]
 		_defect_chip.visible = on
 	if _health_back != null:
 		_health_back.border_color = Palette.DANGER if on else UiStyle.COLOR_PIP_EMPTY
@@ -626,7 +627,7 @@ func _build_resources() -> void:
 	health_line.add_child(_screen_mark)
 	Events.screen_changed.connect(set_screen)
 	# §8яв.3а: the inspector's mark - its share by the bar, red (a danger).
-	_defect_chip = UiStyle.chip(DEFECT_TEXT % roundi(Inspector.boost_share() * 100.0), Palette.DANGER)
+	_defect_chip = UiStyle.chip(DEFECT_TEXT % [Strings.of(Inspector.STAMP_KEY), roundi(Inspector.boost_share() * 100.0)], Palette.DANGER)
 	_defect_chip.name = "Defect"
 	_defect_chip.visible = false
 	_defect_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE

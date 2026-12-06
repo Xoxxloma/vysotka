@@ -253,25 +253,94 @@ func test_the_cursed_chamber_opens_at_2_and_blasts() -> bool:
 	return true
 
 
+## §8в.10 with §8яд.1 (task 25): the fists glow in the next chamber's family's
+## colour - «Импульс» teal, «Разрядник» amber - dim while the drum recharges;
+## a passive next never lights them; the cursed one violet; no fight, no glow.
 func test_the_fists_glow_by_what_the_strike_does() -> bool:
 	_stage([&"kinetic", &"chain"])
 	await physics_frames(2)
-	check_eq(DrumLoop.glow_of(_controller), DrumLoop.Glow.CHARGED, "§8в.10 charged, a module: teal")
+	check_eq(DrumLoop.glow_of(_controller), DrumLoop.Glow.CHARGED, "§8в.10 charged, a module")
+	check_eq(DrumLoop.glow_color(_controller), ChamberMark.TEAL, "§8яд.1 «Импульс» (the first chamber): its family's teal")
 	check_eq(_loop.shown(), DrumLoop.Glow.CHARGED, "drawn")
 	check(_loop.glows().size() == 2 and _loop.glows().all(func(glow: Node3D) -> bool: return glow.visible), "on the fists")
-	check_eq(DrumLoop.color_of(DrumLoop.Glow.CHARGED), Palette.HERO, "teal")
+	var chain := -1
+	for chamber in _controller.drum.chamber_count():
+		if _controller.drum.module_at(chamber) == &"chain":
+			chain = chamber
 	_controller.strike_shot()
 	await physics_frames(1)
-	check_eq(_loop.shown(), DrumLoop.Glow.NONE, "§8в.10 not charged: dark")
+	check_eq(_loop.shown(), DrumLoop.Glow.NONE, "§8яд a passive next: never lit")
 	check(_loop.glows().all(func(glow: Node3D) -> bool: return not glow.visible), "no glow")
+	_controller.drum.hammer = chain
+	await physics_frames(1)
+	check_eq(DrumLoop.glow_of(_controller), DrumLoop.Glow.DIM, "§8яд.1 «Разрядник» next, recharging: dim")
+	check_eq(DrumLoop.glow_color(_controller), ChamberMark.AMBER, "§8яд.1 «Разрядник»: amber")
+	check_eq(_loop.shown(), DrumLoop.Glow.DIM, "drawn dim")
 	_charge()
-	check_eq(DrumLoop.glow_of(_controller), DrumLoop.Glow.PASSIVE, "§8в.10 charged, a passive: steel")
-	check_eq(DrumLoop.color_of(DrumLoop.Glow.PASSIVE), Palette.GREY, "grey steel")
+	_controller.drum.hammer = posmod(chain + 1, _controller.drum.chamber_count())
+	if _controller.drum.module_at(_controller.drum.hammer) == &"kinetic":
+		check_eq(DrumLoop.glow_of(_controller), DrumLoop.Glow.NONE, "§8яд charged, a passive next: never lit")
 	_controller.drum.hammer = _controller.drum.black_chamber()
-	check_eq(DrumLoop.glow_of(_controller), DrumLoop.Glow.CURSED, "§8в.10 the cursed one: violet")
-	check_eq(DrumLoop.color_of(DrumLoop.Glow.CURSED), Palette.GLITCH, "violet")
+	check_eq(DrumLoop.glow_of(_controller), DrumLoop.Glow.CURSED, "§8в.10 the cursed one")
+	check_eq(DrumLoop.glow_color(_controller), ChamberMark.VIOLET, "violet")
 	_controller.combat_active = false
 	check_eq(DrumLoop.glow_of(_controller), DrumLoop.Glow.NONE, "no fight: no glow")
+	return true
+
+
+## §8яд (task 25, sections 2-3): over the hero the next chamber's mark - its
+## letters in its family's colour, dim recharging, bright charged; a passive
+## next crossed and grey; a refused press blinks it grey. A shot says its name
+## beside him 0.6 s; a misfire «ОСЕЧКА» and the drum on his arm jerks idle.
+func test_the_chamber_mark_over_him_and_what_a_shot_says() -> bool:
+	_stage([&"kinetic", &"chain"])
+	await physics_frames(2)
+	var mark := _player.get_node_or_null(ChamberMark.NODE_NAME) as ChamberMark
+	check(mark != null, "§8яд the mark over him (the loop puts it there)")
+	if mark == null:
+		return true
+	await physics_frames(1)
+	check(mark.shown.get("visible", false), "shown in a fight")
+	check_eq(String(mark.shown.get("text", "")), "ИМП", "«Импульс»'s letters (the first chamber)")
+	check_eq(mark.shown.get("color", Color.WHITE), ChamberMark.TEAL, "its family's teal")
+	check(mark.shown.get("bright", false), "charged: bright")
+	check(not mark.shown.get("crossed", true), "no misfire ahead")
+	_controller.strike_shot()
+	await physics_frames(2)
+	var caption := HeroCaption.of(_player)
+	check(caption != null and caption.said.has("Импульс"), "§8яд its name beside him as it fires: %s" % [caption.said if caption != null else []])
+	check(mark.shown.get("crossed", false) and mark.shown.get("color", Color.WHITE) == ChamberMark.GREY, "§8яд a passive next: grey, crossed")
+	check(not mark.shown.get("bright", true), "recharging: dim")
+	Events.strike_refused.emit(&"pause")
+	await physics_frames(2)
+	check_eq(mark.shown.get("color", Color.WHITE), ChamberMark.GREY, "§8яд a refused press: the mark blinks grey")
+	_charge()
+	var arm := _player.find_child("DrumArm", true, false) as DrumArm
+	var jerks := arm.jerks if arm != null else 0
+	_controller.strike_shot()
+	await physics_frames(2)
+	check(caption.said.has(Strings.of(ChamberMark.MISFIRE_TEXT)), "§8яд a misfire: «ОСЕЧКА» beside him")
+	if arm != null:
+		check_eq(arm.jerks, jerks + 1, "§8яд the drum jerks idle on his arm")
+	for chamber in _controller.drum.chamber_count():
+		if _controller.drum.module_at(chamber) == &"chain":
+			_controller.drum.hammer = chamber
+	# Past the refused press's grey blink.
+	await seconds(ChamberMark.BLINK_SEC + 0.05)
+	check_eq(String(mark.shown.get("text", "")), "РАЗ", "«Разрядник»'s letters")
+	check_eq(mark.shown.get("color", Color.WHITE), ChamberMark.AMBER, "its family's amber")
+	_controller.combat_active = false
+	await physics_frames(2)
+	check(not mark.visible, "no fight: no mark")
+	return true
+
+
+func test_the_families_colours() -> bool:
+	for id: StringName in [&"wave", &"lunge", &"stun", &"coupling"]:
+		check_eq(ChamberMark.family_color(id), ChamberMark.TEAL, "§8яд.1 %s teal" % id)
+	for id: StringName in [&"heartburst", &"arson", &"chain", &"casing", &"ram_drive"]:
+		check_eq(ChamberMark.family_color(id), ChamberMark.AMBER, "§8яд.1 %s amber" % id)
+	check_eq(String(ModuleDb.get_def(&"ram_drive").short), "Таран-привод", "the scriptwriter: «Таран-привод», not «Таран» twice")
 	return true
 
 

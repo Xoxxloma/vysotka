@@ -9,9 +9,10 @@
 ## it, never doubles it. While it lasts every enemy's blow on the hero from
 ## within `inspector/near` 8 m of him does ×(1 + `inspector/boost` 0.25) - not
 ## a hazard's, the pit's, a phantom's or a boss's. A blow of the hero's on the
-## inspector takes the mark off. The mark is seen over his head (a red «БРАК»,
-## STAMP_DEFECT: a danger) and at his health bar (GameHud: a red frame, «+25 %»);
-## nothing on the floor (the red outline there is the fixer's). His teal stays.
+## inspector takes the mark off. The mark is seen at his health bar only
+## (§8яд.5б, the critic: over his head stands the chamber's mark) - GameHud's red
+## frame and «БРАК +25 %» (STAMP_DEFECT: a danger); nothing on the floor (the red
+## outline there is the fixer's). His teal stays.
 ## Health `inspector/hp` - the healer's 35 (tier 2 scales it). Its look till
 ## its art: the healer's model drawn out ×1.15 tall, a clipboard stamp in its
 ## hand, loupe goggles - primitives.
@@ -56,28 +57,14 @@ class Mark:
 	extends Node3D
 
 	const GROUP := &"defect_marks"
-	const HEIGHT := 2.5
 
 	var hero: Player
 	var left: float = 0.0
 	var _previous: Callable = Callable()
-	var _label: Label3D
 
 	func _ready() -> void:
 		add_to_group(GROUP)
 		top_level = true
-		_label = Label3D.new()
-		_label.name = "Stamp"
-		_label.text = Strings.of(STAMP_KEY)
-		_label.font_size = 64
-		_label.outline_size = 14
-		_label.pixel_size = 0.008
-		_label.modulate = Palette.DANGER
-		_label.outline_modulate = Color.BLACK
-		_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		_label.no_depth_test = true
-		_label.position = Vector3(0.0, HEIGHT, 0.0)
-		add_child(_label)
 		_follow()
 
 	func hook() -> void:
@@ -108,8 +95,9 @@ class Mark:
 		if not is_queued_for_deletion():
 			queue_free()
 
+	## Its word (at the health bar, GameHud).
 	func text() -> String:
-		return _label.text if _label != null else ""
+		return Strings.of(STAMP_KEY)
 
 	func _boost(hit: HitInfo) -> bool:
 		if _previous.is_valid():

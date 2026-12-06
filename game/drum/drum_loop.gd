@@ -1,15 +1,19 @@
 ## The loop of task 10 on the hero (rules §8в.5, §8в.10): each swing of the
 ## fists that hit someone (a strike out of a dash too) charges the drum
-## (DrumController.charge_by_fists), and the fists show the charge - teal while
-## the drum is charged, violet with the cursed chamber under the hammer, grey
-## steel with a passive one there (charged, but a misfire ahead: the critic's
-## review), dark while it charges. Out of the loop it does nothing and nothing
-## glows.
+## (DrumController.charge_by_fists), and the fists show the charge. Rules §8яд.1
+## (the author's task 25, «в той же палитре»): in the next chamber's family's
+## colour (ChamberMark.family_color: teal, amber; violet the cursed one), dim
+## while the drum recharges, bright and flaring with the cock's sound once
+## charged; a passive or an empty chamber next never lights them (a misfire
+## ahead: ChamberMark's crossed mark says it). Brighter than task 10's (the
+## author: «заметно ярче»). Out of the loop it does nothing and nothing glows;
+## it puts ChamberMark over the hero.
 class_name DrumLoop
 extends Node
 
-## What the fists show (glow_of).
-enum Glow { NONE, CHARGED, CURSED, PASSIVE }
+## What the fists show (glow_of); DIM (§8яд.1): the family's colour, recharging.
+## PASSIVE no longer shown (§8яд: a passive or empty chamber never lights them).
+enum Glow { NONE, CHARGED, CURSED, PASSIVE, DIM }
 
 ## Rules §8в.10 (the critic's review): charged with a passive under the hammer -
 ## «ready, but a misfire», grey steel, not the dark of «not ready».
@@ -23,9 +27,11 @@ const ALONG_HAND := 0.08
 ## A ball of light round the fist and its light on the floor, read from the
 ## game's camera 24 m off.
 const GLOW_RADIUS := 0.17
-const GLOW_ENERGY := 3.0
-const LIGHT_RANGE := 1.6
-const LIGHT_ENERGY := 2.4
+const GLOW_ENERGY := 6.0
+const LIGHT_RANGE := 1.8
+const LIGHT_ENERGY := 4.5
+## §8яд.1: recharging, the glow this much of its light.
+const DIM_SHARE := 0.3
 ## The ball's core is the colour lightened this much, so it reads over the
 ## hero's own teal spot.
 const CORE_LIGHTEN := 0.35
@@ -52,6 +58,8 @@ var _flare_left: float = 0.0
 var _lights: Array[OmniLight3D] = []
 var _waited: int = 0
 var _shown: int = -1
+var _shown_color: Color = Color(0.0, 0.0, 0.0, 0.0)
+var _mark: ChamberMark
 
 
 ## The loop of `controller` on `player`: his fists charge it and glow.
@@ -136,23 +144,29 @@ func _process(delta: float) -> void:
 	if _waited < MODEL_WAIT_FRAMES:
 		_waited += 1
 		_to_hands()
-	_show(glow_of(_controller))
+	_show(glow_of(_controller), glow_color(_controller))
+	# §8яд: what fires next over his head, once the drum is the loop's.
+	if _mark == null and is_instance_valid(_player) and is_instance_valid(_controller) and _controller.is_loop():
+		_mark = ChamberMark.attach(_controller, _player)
 
 
-## What the fists show now (rules §8в.10): CHARGED - the strike fires a module;
-## CURSED - it fires the cursed chamber; PASSIVE - charged, a passive under the
-## hammer (a misfire); NONE - out of the loop, not charged or no fight.
+## What the fists show now (§8яд.1): CHARGED - the strike fires a module;
+## CURSED - it fires the cursed chamber; DIM - one of them next, the drum
+## recharging; NONE - out of the loop or a fight, or a passive or an empty
+## chamber next (never lit).
 static func glow_of(controller: DrumController) -> Glow:
-	if not is_instance_valid(controller) or not controller.is_loop() or not controller.can_act():
+	var next := ChamberMark.next_of(controller)
+	if next.is_empty() or next["crossed"]:
 		return Glow.NONE
-	var chamber := controller.drum.shot_chamber(true)
-	if chamber == controller.drum.black_chamber():
-		return Glow.CURSED
-	if controller.drum.is_passive_chamber(chamber):
-		return Glow.PASSIVE
-	if controller.drum.is_empty_chamber(chamber):
-		return Glow.NONE
-	return Glow.CHARGED
+	if not controller.can_act():
+		return Glow.DIM
+	return Glow.CURSED if next["cursed"] else Glow.CHARGED
+
+
+## The colour the fists glow in now: the next chamber's family's (§8яд.1).
+static func glow_color(controller: DrumController) -> Color:
+	var next := ChamberMark.next_of(controller)
+	return next.get("color", Color(0.0, 0.0, 0.0, 0.0))
 
 
 ## The colour of a glow; transparent for NONE.
@@ -177,22 +191,23 @@ func glows() -> Array[Node3D]:
 	return _glows.duplicate()
 
 
-func _show(glow: Glow) -> void:
-	if glow == _shown:
+func _show(glow: Glow, color: Color) -> void:
+	if glow == _shown and color.is_equal_approx(_shown_color):
 		return
 	_shown = glow
-	var color := color_of(glow)
+	_shown_color = color
+	var share := DIM_SHARE if glow == Glow.DIM else 1.0
 	for i in _glows.size():
 		if not is_instance_valid(_glows[i]):
 			continue
 		_glows[i].visible = glow != Glow.NONE
-		_materials[i].albedo_color = Color(color.lerp(Color.WHITE, CORE_LIGHTEN), 0.85)
+		_materials[i].albedo_color = Color(color.lerp(Color.WHITE, CORE_LIGHTEN), 0.85 * share)
+		_materials[i].emission_energy_multiplier = GLOW_ENERGY * share
 		if i < _halo_materials.size():
-			# The steel lighter than the floor's blue, so it reads too.
-			var halo_colour := color.lerp(Color.WHITE, 0.25) if glow == Glow.PASSIVE else color
-			_halo_materials[i].albedo_color = Color(halo_colour, HALO_ALPHA)
+			_halo_materials[i].albedo_color = Color(color, HALO_ALPHA * share)
 		_materials[i].emission = color
 		_lights[i].light_color = color
+		_lights[i].light_energy = LIGHT_ENERGY * share
 
 
 ## Rules §8в.16г: the drum charged - the fists' halo flares with the sound of «барабан готов».
