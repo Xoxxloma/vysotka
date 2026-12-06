@@ -37,6 +37,10 @@ const AUTHORS_NOTICES: Array[String] = [
 	"ТИШИНА ПОСЛЕ 23:00 · БЕРЕГИТЕ ОБЩЕЕ ИМУЩЕСТВО",
 ]
 const INTRUDER_HEAD := "ЗАФИКСИРОВАН ПОСТОРОННИЙ · ЭТАЖ "
+## Rules 8р.2 (task 21; game-developer2's line in game/art/led_board.gd): in room 1 of each
+## tier the reaction names the attempt - «ПОСТОРОННИЙ · ПОПЫТКА №N», N story/returns + 1.
+const INTRUDER_RUN_MARK := "const INTRUDER_RUN := &\"LED_INTRUDER_RUN\""
+const RUN_LINE := "ПОСТОРОННИЙ · ПОПЫТКА №%d"
 ## What R-76 takes out: the kits of the old screens and tube, the decor's kinds.
 const GONE_KITS: Array[String] = ["wall_notice", "upravdom_terminal", "wall_neon"]
 const GONE_DECOR: Array[String] = ["sign", "poster"]
@@ -263,12 +267,13 @@ func test_the_line_runs_2_to_3_characters_a_second_an_empty_run_between() -> boo
 
 ## 2: the hero comes into a room - its boards' first message the reaction with this
 ## room's number, once an entry; in the first two rooms of a run that have boards (the
-## ducts have none, R-76).
+## ducts have none, R-76). §8р.2 (task 21): in room 1 the attempt's line instead.
 func test_the_intruder_first_once_an_entry() -> bool:
 	if not awaits_text(MARK, "rules 8e.2: the reaction to the hero"):
 		return true
 	await start_main(13404, {&"run/structure": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0})
 	no_hit_stop()
+	var by_attempt := code_holds(INTRUDER_RUN_MARK)
 	var entry := 0
 	for room in 8:
 		await physics_frames(3)
@@ -279,13 +284,18 @@ func test_the_intruder_first_once_an_entry() -> bool:
 			continue
 		var run: Variant = director.get(&"run")
 		var want := ""
+		var head := INTRUDER_HEAD
 		if run != null:
 			want = ui_text((load(BOARD) as GDScript).get_script_constant_map().get("INTRUDER", "")) % [int(run.get(&"level")), int(run.get(&"room"))]
-		check(want.begins_with(INTRUDER_HEAD), "control: the reaction's words: %s" % want)
+			if by_attempt and int(run.get(&"room")) == 1:
+				head = RUN_LINE.get_slice("№", 0)
+				want = RUN_LINE % (MetaStore.story_returns() + 1)
+		check(want.begins_with(head), "control: the reaction's words: %s" % want)
+		var rule := "§8е.2" if head == INTRUDER_HEAD else "§8р.2 (the attempt in room 1)"
 		await game_seconds(1.0)
 		var counts := {}
 		for board: Node3D in boards:
-			check_eq(String(board.get(&"shown")), want, "§8е.2 room %d, %s: the reaction first" % [entry + 1, board.name])
+			check_eq(String(board.get(&"shown")), want, "%s room %d, %s: the reaction first" % [rule, entry + 1, board.name])
 			counts[board] = 0
 		var last := {}
 		# 35 s: the reaction (about 26 s) and the next message in - a second reaction would
@@ -297,11 +307,11 @@ func test_the_intruder_first_once_an_entry() -> bool:
 				if not is_instance_valid(board):
 					continue
 				var shown := String(board.get(&"shown"))
-				if shown != String(last.get(board, "")) and shown.begins_with(INTRUDER_HEAD):
+				if shown != String(last.get(board, "")) and shown.begins_with(head):
 					counts[board] = int(counts[board]) + 1
 				last[board] = shown
 		for board: Node3D in counts:
-			check_eq(int(counts[board]), 1, "§8е.2 room %d: the reaction once an entry (%s)" % [entry + 1, board.name if is_instance_valid(board) else "?"])
+			check_eq(int(counts[board]), 1, "%s room %d: the reaction once an entry (%s)" % [rule, entry + 1, board.name if is_instance_valid(board) else "?"])
 		entry += 1
 		if entry >= 2 or not await _next_room():
 			break

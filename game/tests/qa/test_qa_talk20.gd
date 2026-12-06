@@ -30,6 +30,9 @@ const HEADINGS := {
 	"SHOP": ["Задания и покупки", "Покупки", "Лечение и покупки"], "RETURN": ["Возвращение"], "AFTER1": ["После первого прорыва"],
 }
 const ROUND: Array[String] = ["HOUSE", "TRIES", "SHELTER"]
+## Rules 8п.2 (task 21; game-developer2's line in game/text/dialogues.gd): from story/returns 3
+## the lore enters the round fourth.
+const LORE_MARK := "const LORE_FROM := 3"
 const SCHOOL: Array[String] = ["урок", "упражнени", "контрольн", "отметк", "сдач", "домашн"]
 ## The shelter with the three there (8н: story/intro 1 and a return in the save).
 const SHELTER := {&"story/intro": 1.0, &"run/basement": 1.0, &"run/structure": 1.0, &"run/end_screen": 0.0}
@@ -215,26 +218,36 @@ func test_the_meeting_once_whole_then_the_return_and_the_round() -> bool:
 
 
 ## 2: the round house / tries / shelter in turn, a return each: house 1, tries 1, shelter 1,
-## house 2; each first talk «the return» first.
+## house 2; each first talk «the return» first. Rules 8п.2 (task 21): from the 3rd return the
+## lore fourth in the round, in order - on returns 2-6: house 1, tries 1, shelter 1, lore 1,
+## house 2 (once game-developer2's line LORE_MARK is in the code).
 func test_the_round_goes_house_tries_shelter() -> bool:
 	if not awaits_text(MARK, "rules 8o.2: the round"):
 		return true
+	var lore := code_holds(LORE_MARK)
+	var groups: Array[String] = ROUND.duplicate()
+	var wanted: Array[String] = ["TALK_ENGINEER_HOUSE_1", "TALK_ENGINEER_TRIES_1", "TALK_ENGINEER_SHELTER_1", "TALK_ENGINEER_HOUSE_2"]
+	var rule := "§8о.2 the round: house 1, tries 1, shelter 1, house 2"
+	if lore:
+		groups.append("LORE")
+		wanted = ["TALK_ENGINEER_HOUSE_1", "TALK_ENGINEER_TRIES_1", "TALK_ENGINEER_SHELTER_1", "TALK_ENGINEER_LORE_1", "TALK_ENGINEER_HOUSE_2"]
+		rule = "§8о.2, §8п.2 the round from the 3rd return with the lore fourth: house 1, tries 1, shelter 1, lore 1, house 2"
 	_meta_with(1)
 	await start_main(20111, SHELTER)
 	await physics_frames(5)
 	await _lines_of_a_talk(&"engineer")
 	await finish()
 	var round_seen: Array[String] = []
-	for i in 4:
+	for i in wanted.size():
 		_another_return({"end": "death", "rooms": 1, "rooms_before": 1, "scrap": 0})
 		await start_main(20112 + i, SHELTER)
 		await physics_frames(5)
 		var said := await _lines_of_a_talk(&"engineer")
 		for key in said:
-			if ROUND.has(_group_of(key)):
+			if groups.has(_group_of(key)):
 				round_seen.append(key)
 		await finish()
-	check_eq(round_seen, ["TALK_ENGINEER_HOUSE_1", "TALK_ENGINEER_TRIES_1", "TALK_ENGINEER_SHELTER_1", "TALK_ENGINEER_HOUSE_2"] as Array[String], "§8о.2 the round: house 1, tries 1, shelter 1, house 2")
+	check_eq(round_seen, wanted, rule)
 	await _done()
 	return true
 

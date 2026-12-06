@@ -72,6 +72,29 @@ func _make() -> Node3D:
 	return holo
 
 
+## A hologram of seed `holo_seed` standing at `at` of the room.
+func _make_at(holo_seed: int, at: Vector3) -> Node3D:
+	var holo: Node3D = (load(HOLO) as GDScript).new()
+	holo.set(&"seed", holo_seed)
+	holo.position = at
+	arena.add_child(holo)
+	await physics_frames(2)
+	return holo
+
+
+## What its slogan's layers draw (R-71: a text mesh each, in its plane).
+static func _drawn(holo: Node3D) -> PackedStringArray:
+	var out := PackedStringArray()
+	var slogan: Variant = holo.get(&"slogan")
+	if not (slogan is Node3D):
+		return out
+	for layer: Node in (slogan as Node3D).get_children():
+		if layer is MeshInstance3D:
+			var mesh := (layer as MeshInstance3D).mesh
+			out.append((mesh as TextMesh).text if mesh is TextMesh else "")
+	return out
+
+
 func _setup(run_seed: int, psychosis: float) -> Node3D:
 	SLOGANS = SLOGANS_AD if _ad() else SLOGANS_ORDER
 	await start_main(run_seed, LOOP)
@@ -602,4 +625,59 @@ func test_at_70_and_100_it_glitches_violet_every_1_to_2_s_its_slogan_torn() -> b
 						check(not (shown[i] >= "А" and shown[i] <= "Я") and shown[i] != "Ё", "§8d.18 %.0f: a letter turned to a sign of the glitch, not another letter: «%s»" % [psychosis, shown[i]])
 			check(same_length and turned >= 1 and kept > turned, "§8d.18 %.0f: some letters turned, the slogan read: «%s» of «%s»" % [psychosis, shown.c_escape(), plain.c_escape()])
 		await finish()
+	return true
+
+
+## 18 under §8н.6 (dc5d2e8: a slogan's mesh made once and shared by the holograms that
+## show it; the frames' fixes change no rule): a glitch tears its own hologram's slogan
+## only - one beside it on the same slogan, out of its own glitch, shows it whole; and
+## each draws what it shows (its layers' text).
+func test_a_torn_slogan_tears_its_own_hologram_only() -> bool:
+	if not awaits_text(MARK, "rules 8d.18: the hologram at 70+"):
+		return true
+	var first := await _setup(13504, 75.0)
+	var plain := _slogan_text(first)
+	var second: Node3D = null
+	for holo_seed in range(13600, 13680):
+		var holo := await _make_at(holo_seed, AT + Vector3(3.0, 0.0, 0.0))
+		if _slogan_text(holo) == plain:
+			second = holo
+			break
+		holo.free()
+	check(second != null, "control: a second hologram on «%s»" % plain.c_escape())
+	if second == null:
+		await finish()
+		return true
+	var pair: Array[Node3D] = [first, second]
+	# Frames since its glitch ended, its last whole slogan.
+	var clean: Array[int] = [0, 0]
+	var whole: Array[String] = [plain, plain]
+	var alone := 0
+	var leaks: Array[String] = []
+	var off: Array[String] = []
+	var until := clock.now + 12.0
+	while clock.now < until:
+		await physics_frames(1)
+		var texts: Array[String] = [_slogan_text(first), _slogan_text(second)]
+		var torn: Array[bool] = [false, false]
+		for i in 2:
+			clean[i] = 0 if bool(pair[i].call(&"is_glitching")) else clean[i] + 1
+			if SLOGANS.has(texts[i]):
+				whole[i] = texts[i]
+			torn[i] = not texts[i].is_empty() and not SLOGANS.has(texts[i])
+			var drawn := _drawn(pair[i])
+			var same := not drawn.is_empty()
+			for text in drawn:
+				same = same and text == texts[i]
+			if not same and off.size() < 4:
+				off.append("%d shows «%s», draws %s" % [i, texts[i].c_escape(), drawn])
+			if clean[i] >= 2 and torn[i] and leaks.size() < 4:
+				leaks.append("%d out of its glitch: «%s»" % [i, texts[i].c_escape()])
+		for i in 2:
+			if torn[i] and clean[1 - i] >= 2 and texts[1 - i] == whole[i]:
+				alone += 1
+	check(alone > 0, "control: one torn while the other, on its slogan, out of its glitch: %d frames" % alone)
+	check(leaks.is_empty(), "§8d.18, §8н.6: a glitch tears its own hologram's slogan only: %s" % [leaks])
+	check(off.is_empty(), "§8d.18, §8н.6: each hologram draws the slogan it shows: %s" % [off])
+	await finish()
 	return true

@@ -158,6 +158,14 @@ func test_holding_e_skips_and_esc_pauses() -> bool:
 	await press_key(KEY_ESCAPE)
 	await frames(3)
 	check(not tree.paused or bool(intro.call(&"is_running")), "control: back from the pause")
+	# On by short E to another head than the cook: a skip mid-way still begins with the cook
+	# (game-developer: the fight always with the cook after the full entry, §7а).
+	var taps := 0
+	while is_instance_valid(intro) and bool(intro.call(&"is_running")) and StringName(intro.get(&"head")) == &"cook" and taps < 12:
+		await tap(&"interact")
+		await physics_frames(30)
+		taps += 1
+	check(StringName(intro.get(&"head")) != &"cook", "control: the entry on to another head before the skip: %s" % intro.get(&"head"))
 	# E held: the action and its key (the entry may read either).
 	hold(&"interact")
 	key_event(KEY_E, true)
