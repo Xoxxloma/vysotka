@@ -1,5 +1,5 @@
 {
-	"_about": "Rules §8о.1-4 (task 20; §8н.14; the critic's review e8a5d30): what the three and the Trio say, the texts keys of strings.csv. Per ally its groups, each a list of lines - a key, or {\"text\": key, \"when\": {...}, \"expression\": ...}: meet (the first talk, all in order), after1..after4 (§8п.3: the first talk after breakthrough N, all of the group in a row; of several reached only the highest, the lower marked heard), return (the first talk after a return, at random of those true, never the same twice running), house / tries / shelter (the round: house 1, tries 1, shelter 1, house 2...; the next one after the return's line; a line whose `when` is false skipped and kept for later), lore (§8п.2: the round's fourth from story/returns 3 on - house, tries, shelter, lore, house...; in order), shop (over the list of the shop and the teacher's notebook: on open, or after a purchase). A line's `when` asks the last run's facts: end (death or victory), more_rooms (more rooms cleared than the run before), scrap ([min, max] of the run's), task_done (a task of the teacher's done since his notebook was open last), on (open, bought), breakthroughs ([min, max], §8п.4: the lines of recognition [3, 4], those that ring false after it [0, 2]). The boss: per head its lines and the one chosen (1-based; the author's pick, the first till then).",
+	"_about": "Rules §8о.1-4 (task 20; §8н.14; the critic's review e8a5d30): what the three and the Trio say, the texts keys of strings.csv. Per ally its groups, each a list of lines - a key, or {\"text\": key, \"when\": {...}, \"expression\": ...}: meet (the first talk, all in order), after1..after4 (§8п.3: the first talk after breakthrough N, all of the group in a row; of several reached only the highest, the lower marked heard), return (the first talk after a return, at random of those true, never the same twice running), house / tries / shelter (the round: house 1, tries 1, shelter 1, house 2...; the next one after the return's line; a line whose `when` is false skipped and kept for later), stay (§8х.6: after «остаться» each one's first talk, once), lore (§8п.2: the round's fourth from story/returns 3 on - house, tries, shelter, lore, house...; in order), shop (over the list of the shop and the teacher's notebook: on open, or after a purchase). A line's `when` asks the last run's facts: end (death or victory), more_rooms (more rooms cleared than the run before), scrap ([min, max] of the run's), task_done (a task of the teacher's done since his notebook was open last), on (open, bought), breakthroughs ([min, max], §8п.4: the lines of recognition [3, 4], those that ring false after it [0, 2]). The boss: per head its lines and the one chosen (1-based; the author's pick, the first till then).",
 	"teacher": {
 		"meet": [
 			"TALK_TEACHER_MEET_1",
@@ -79,6 +79,9 @@
 			"TALK_TEACHER_LORE_4",
 			"TALK_TEACHER_LORE_5",
 			"TALK_TEACHER_LORE_6"
+		],
+		"stay": [
+			"TALK_TEACHER_STAY_1"
 		],
 		"shop": [
 			{
@@ -189,6 +192,9 @@
 			"TALK_ENGINEER_LORE_5",
 			"TALK_ENGINEER_LORE_6"
 		],
+		"stay": [
+			"TALK_ENGINEER_STAY_1"
+		],
 		"shop": [
 			{
 				"text": "TALK_ENGINEER_SHOP_1",
@@ -297,6 +303,9 @@
 			"TALK_DOCTOR_LORE_4",
 			"TALK_DOCTOR_LORE_5",
 			"TALK_DOCTOR_LORE_6"
+		],
+		"stay": [
+			"TALK_DOCTOR_STAY_1"
 		],
 		"shop": [
 			{

@@ -172,7 +172,12 @@ const META_ADD_TEXT := "лом +500"
 const META_ZERO_TEXT := "лом → 0"
 const META_TIER_TEXT := "открыть ярус 2"
 const META_WIPE_TEXT := "сбросить мету"
-const NOTE_META := "мета: лом %d · ярус %d"
+## Rules §8х.7 (task 21, idea 7): the passes without a run.
+const META_PASS_TEXT := "засчитать прохождение"
+const META_STAY_TEXT := "выбор: остаться"
+const META_BREAKS_TEXT := "прорывы +1 (0–4)"
+const META_ENDING_TEXT := "сбросить концовку"
+const NOTE_META := "мета: лом %d · ярус %d · прорывы %d · концовка %s"
 
 ## Whether the panel is open. Static, so it survives a scene reload: a restart in
 ## the middle of a tuning session must not close the panel.
@@ -323,6 +328,14 @@ func _on_label_submitted(_text: String) -> void:
 ## The button of a session preset (RunOverlay.SESSION_*).
 func get_session_button(preset: StringName) -> Button:
 	return _session_buttons.get(preset)
+
+
+## Rules §8х.7: `method` of the run's StoryDirector (none without a run).
+func _story_call(method: StringName) -> void:
+	var director := get_tree().get_first_node_in_group(&"run_director")
+	var story: Variant = director.call(&"story") if director != null and director.has_method(&"story") else null
+	if story is StoryDirector:
+		(story as StoryDirector).call(method)
 
 
 ## The run again (`same_seed`: the same run; else a new seed): the director asks
@@ -666,13 +679,17 @@ func _build_ui() -> void:
 		[META_ZERO_TEXT, func() -> void: MetaPerks.zero_scrap()],
 		[META_TIER_TEXT, func() -> void: MetaPerks.open_tier(2)],
 		[META_WIPE_TEXT, func() -> void: MetaPerks.wipe()],
+		[META_PASS_TEXT, func() -> void: _story_call(&"count_pass_now")],
+		[META_STAY_TEXT, func() -> void: _story_call(&"choose_stay_now")],
+		[META_BREAKS_TEXT, func() -> void: MetaStore.set_breakthroughs((MetaStore.breakthroughs() + 1) % (MetaStore.BREAKTHROUGHS_MAX + 1))],
+		[META_ENDING_TEXT, func() -> void: MetaStore.set_ending("")],
 	]:
 		var button := _plain_button(action[0])
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var act: Callable = action[1]
 		button.pressed.connect(func() -> void:
 			act.call()
-			_note.text = NOTE_META % [MetaStore.scrap(), MetaStore.tier_reached()])
+			_note.text = NOTE_META % [MetaStore.scrap(), MetaStore.tier_reached(), MetaStore.breakthroughs(), MetaStore.ending() if not MetaStore.ending().is_empty() else "—"])
 		meta.add_child(button)
 	var save_preset_row := HBoxContainer.new()
 	save_preset_row.name = "PresetSave"

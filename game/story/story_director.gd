@@ -11,6 +11,15 @@ extends Node
 ## A scene of the story is played: `scene_id`. The slice's end: the menu next.
 signal scene_started(scene_id: StringName)
 signal scene_finished(scene_id: StringName)
+## Rules §8х.1 (task 21, idea 7): a pass counted - breakthrough `n` shown.
+signal pass_counted(n: int)
+## Rules §8х.4 (slice C): the choice is due on the roof (RoofChoice listens).
+signal choice_due
+
+## §8х.1: what the next pass brings.
+const PASS_SCENE := &"scene"
+const PASS_CHOICE := &"choice"
+const PASS_NONE := &"none"
 
 const END_SCREEN_KEY := &"run/end_screen"
 
@@ -41,6 +50,101 @@ func setup(director: RunDirector) -> void:
 	add_child(plate)
 	director.run_ended.connect(_on_run_ended)
 	director.state_changed.connect(_on_state_changed)
+	# Rules §8х (task 21): the roof's core down (game-developer's, §8ф.4) - a pass.
+	director.core_fell.connect(_on_core_fell)
+
+
+## Rules §8х.1: what the next pass brings - a breakthrough's scene (2-4: one
+## shown already, §8н.12's first by the Trio's first fall), the choice after
+## the fourth, nothing once an ending is chosen (or before breakthrough 1).
+static func next_pass() -> StringName:
+	if not MetaStore.ending().is_empty():
+		return PASS_NONE
+	var shown := MetaStore.breakthroughs()
+	if shown >= MetaStore.BREAKTHROUGHS_MAX:
+		return PASS_CHOICE
+	return PASS_SCENE if shown >= 1 else PASS_NONE
+
+
+## The roof's core down: a breakthrough's scene (the run held - hold_roof right
+## in the signal, before RunDirector's time starts - then won with
+## finish_roof(&"scene"): the noise, the shelter, the three's after<N>) or the
+## choice. Before breakthrough 1 nothing: the roof's time wins the run and its
+## end plays «Перед делом» (§8н.12). With run/end_screen 1 nothing (the end
+## screen of before: the soak bot, the tests).
+func _on_core_fell(_info: Dictionary) -> void:
+	if not story_ending():
+		return
+	match next_pass():
+		PASS_SCENE:
+			_director.hold_roof()
+			await count_pass()
+			if is_inside_tree():
+				_director.finish_roof(PASS_SCENE)
+		PASS_CHOICE:
+			# Held only for a choice to make (RoofChoice, slice C): without one
+			# the run is won by the roof's time.
+			if choice_due.get_connections().is_empty():
+				return
+			_director.hold_roof()
+			choice_due.emit()
+
+
+## §8х.1-2, §8х.7 (F1 «засчитать прохождение»): the next breakthrough's scene
+## played and counted (+1). Nothing past the fourth (the choice's own).
+func count_pass() -> void:
+	var shown := MetaStore.breakthroughs() + 1
+	if shown < 2 or shown > MetaStore.BREAKTHROUGHS_MAX:
+		return
+	await play_breakthrough(shown)
+	MetaStore.set_breakthroughs(shown)
+	pass_counted.emit(shown)
+
+
+## §8х.7 F1 «засчитать прохождение»: the pass without a run - the scene, then
+## the shelter again (as after a death's noise).
+func count_pass_now() -> void:
+	if next_pass() != PASS_SCENE:
+		return
+	await count_pass()
+	if is_inside_tree():
+		_director.request_restart(true)
+
+
+## §8х.7 F1 «выбор: остаться» without a run: the ending, the shelter.
+func choose_stay_now() -> void:
+	MetaStore.set_ending(MetaStore.ENDING_STAY)
+	if is_inside_tree():
+		_director.request_restart(true)
+
+
+## §8х.2: breakthrough `n`'s scene (BreakthroughScenes) played by a Cutscene.
+func play_breakthrough(n: int) -> void:
+	var made := BreakthroughScenes.make(n)
+	if made == null:
+		return
+	var id: StringName = made.get_meta(&"scene_id", &"")
+	scene_started.emit(id)
+	plate.close()
+	_hide_interface()
+	scene_set = made as BeforeTheJob
+	add_child(made)
+	cutscene = Cutscene.new()
+	cutscene.name = "Cutscene"
+	add_child(cutscene)
+	noise.rect.visible = false
+	cutscene.camera_on.connect(_hide_world, CONNECT_ONE_SHOT)
+	await cutscene.play(BreakthroughScenes.steps_of(made), made.get(&"camera"), made.get(&"actors"))
+	scene_finished.emit(id)
+
+
+func _hide_interface() -> void:
+	var overlay := _director.get_parent().get(&"overlay") as CanvasLayer if _director != null and _director.get_parent() != null else null
+	if overlay != null:
+		overlay.visible = false
+		var hud: Variant = overlay.get(&"hud")
+		if hud is CanvasItem:
+			(hud as CanvasItem).visible = false
 
 
 static func story_ending() -> bool:

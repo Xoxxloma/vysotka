@@ -71,6 +71,9 @@ func show_menu() -> void:
 	_root.visible = true
 	_show_question(false)
 	(_list.get_node(^"Continue") as Button).visible = can_continue()
+	var done := _root.get_node_or_null(^"Done") as Label
+	if done != null:
+		done.visible = MetaStore.ending() == MetaStore.ENDING_WAKE
 	var first := buttons()
 	if not first.is_empty():
 		first[0].grab_focus()
@@ -84,9 +87,16 @@ func is_shown() -> bool:
 	return _root != null and _root.visible
 
 
-## There is a save to go on with (§8н.2).
+## There is a save to go on with (§8н.2) - not after «очнуться» (§8х.10: the
+## game ended, only «Новая игра»).
 func can_continue() -> bool:
-	return MetaStore.has_progress()
+	return MetaStore.has_progress() and MetaStore.ending() != MetaStore.ENDING_WAKE
+
+
+## Rules §8х.5: «Пройдено» under the title after «очнуться».
+func is_done_shown() -> bool:
+	var done := _root.get_node_or_null(^"Done") as Label if _root != null else null
+	return done != null and done.visible
 
 
 ## The buttons shown, in order (of "Continue", "NewGame", "Settings", "Quit").
@@ -153,6 +163,7 @@ func _show_question(shown: bool) -> void:
 
 func _retext() -> void:
 	(_root.get_node(^"Title") as Label).text = tr(&"MENU_TITLE")
+	(_root.get_node(^"Done") as Label).text = tr(&"MENU_DONE")
 	for pair: Array in [["Continue", &"MENU_CONTINUE"], ["NewGame", &"MENU_NEW_GAME"], ["Settings", &"MENU_SETTINGS"], ["Quit", &"MENU_QUIT"]]:
 		(_list.get_node(NodePath(pair[0])) as Button).text = tr(pair[1])
 	(_question.get_node(^"Ask") as Label).text = tr(&"MENU_NEW_GAME_ASK")
@@ -175,6 +186,15 @@ func _build_ui() -> void:
 	title.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	title.offset_top = TITLE_TOP
 	_root.add_child(title)
+	# Rules §8х.5: «Пройдено», small, under the title after «очнуться».
+	var done := UiStyle.label(tr(&"MENU_DONE"), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
+	done.name = "Done"
+	done.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	done.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	done.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	done.offset_top = TITLE_TOP + TITLE_SIZE * 1.25
+	done.visible = false
+	_root.add_child(done)
 	_list = VBoxContainer.new()
 	_list.name = "Buttons"
 	_list.add_theme_constant_override(&"separation", 10)

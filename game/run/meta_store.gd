@@ -322,6 +322,25 @@ static func set_breakthroughs(count: int) -> void:
 	_write(config)
 
 
+## Rules §8х.5-6 (task 21, idea 7): the ending chosen on the roof - "" none yet,
+## ENDING_WAKE («очнуться»: the game ends, only «Новая игра»), ENDING_STAY
+## («остаться»: runs with no end, no light, no breakthroughs, no leaks).
+const ENDING_KEY := "ending"
+const ENDING_WAKE := "wake"
+const ENDING_STAY := "stay"
+
+
+static func ending() -> String:
+	return str(_read().get_value(STORY_SECTION, ENDING_KEY, ""))
+
+
+## `end` one of ENDING_WAKE, ENDING_STAY, or "" (F1 «сбросить концовку»).
+static func set_ending(end: String) -> void:
+	var config := _read()
+	config.set_value(STORY_SECTION, ENDING_KEY, end)
+	_write(config)
+
+
 # --- the talks (task 20, rules §8о.2) ---------------------------------------------
 
 ## What the three have said (Dialogues.opening): [talks] <who>/<key> -> int.

@@ -521,7 +521,8 @@ func _next() -> void:
 ## §8р.3: a leak's words in place of the next notice - `led/leak_chance` a
 ## breakthrough, by its own seed; "" with none.
 func _leak() -> String:
-	if breakthroughs <= 0:
+	# §8х.6: after «остаться» the house has taken its own - no leaks.
+	if breakthroughs <= 0 or MetaStore.ending() == MetaStore.ENDING_STAY:
 		return ""
 	var open := leaks_at(breakthroughs)
 	if open.is_empty() or _rng.randf() >= tuned(&"led/leak_chance") * float(breakthroughs):

@@ -48,8 +48,10 @@ const TRIES := "tries"
 const SHELTER := "shelter"
 ## Rules §8п.2 (task 21): the three's lives before the house, in order.
 const LORE := "lore"
+## Rules §8х.6 (task 21, idea 7): after «остаться» each one's first talk, once.
+const STAY := "stay"
 const SHOP := "shop"
-const GROUPS: Array[String] = [MEET, AFTER1, AFTER2, AFTER3, AFTER4, RETURN, HOUSE, TRIES, SHELTER, LORE, SHOP]
+const GROUPS: Array[String] = [MEET, AFTER1, AFTER2, AFTER3, AFTER4, RETURN, HOUSE, TRIES, SHELTER, LORE, STAY, SHOP]
 ## The groups after breakthrough 1, 2, 3, 4.
 const AFTERS: Array[String] = [AFTER1, AFTER2, AFTER3, AFTER4]
 ## The groups that go round, one a talk, in this order.
@@ -243,6 +245,14 @@ static func opening(who: StringName) -> Array[Dictionary]:
 			out.append(_line(who, entry))
 		MetaStore.set_talk_value(who, HEARD_MEET, 1)
 		MetaStore.set_talk_value(who, RETURN_AT, returns)
+		return out
+	# §8х.6: «остаться» chosen - its line first, once (the group's name its mark).
+	var stay := keys(who, STAY)
+	if MetaStore.ending() == MetaStore.ENDING_STAY and MetaStore.talk_value(who, STAY) == 0 and not stay.is_empty():
+		for entry in stay:
+			out.append(_line(who, entry))
+		MetaStore.set_talk_value(who, STAY, 1)
+		MetaStore.set_talk_value(who, RETURN_AT, maxi(returns, MetaStore.talk_value(who, RETURN_AT)))
 		return out
 	var after := after_due(who, story)
 	if not after.is_empty():
