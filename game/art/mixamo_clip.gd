@@ -38,6 +38,15 @@ const POINTS_TO: Dictionary[String, String] = {
 	"LeftUpLeg": "LeftLeg", "LeftLeg": "LeftFoot", "LeftFoot": "LeftToeBase", "LeftToeBase": "LeftToe_End",
 	"RightUpLeg": "RightLeg", "RightLeg": "RightFoot", "RightFoot": "RightToeBase", "RightToeBase": "RightToe_End",
 }
+## Task 25, section 8 (the doctor's wrists spinning): a bone's direction when its
+## POINTS_TO bone is not in both skeletons - the first of these that is. Meshy's
+## allies have no HandMiddle1, only the finger's end HandMiddle4: their hands got
+## no turn from the A pose onto the T (IDENTITY), bent up to 114° and rolled to
+## 158° off their forearms in the clips.
+const POINTS_TO_ELSE: Dictionary[String, Array] = {
+	"LeftHand": ["LeftHandMiddle2", "LeftHandMiddle3", "LeftHandMiddle4", "LeftHandIndex1"],
+	"RightHand": ["RightHandMiddle2", "RightHandMiddle3", "RightHandMiddle4", "RightHandIndex1"],
+}
 const SAMPLE_FPS := 30.0
 const CHEST := "Spine2"
 const HANDS: Array[String] = ["LeftHand", "RightHand"]
@@ -366,6 +375,12 @@ static func _bend(bone_name: String, source: Skeleton3D, target: Skeleton3D, sou
 		return Quaternion.IDENTITY
 	var s_to := source.find_bone(BONE_PREFIX + POINTS_TO[short])
 	var t_to := target.find_bone(BONE_PREFIX + POINTS_TO[short])
+	if (s_to < 0 or t_to < 0) and POINTS_TO_ELSE.has(short):
+		for other: String in POINTS_TO_ELSE[short]:
+			s_to = source.find_bone(BONE_PREFIX + other)
+			t_to = target.find_bone(BONE_PREFIX + other)
+			if s_to >= 0 and t_to >= 0:
+				break
 	if s_to < 0 or t_to < 0:
 		return Quaternion.IDENTITY
 	var s_way: Vector3 = (s_place[s_to] as Vector3) - (s_place[source_bone] as Vector3)

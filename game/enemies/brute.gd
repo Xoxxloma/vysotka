@@ -419,6 +419,8 @@ func _enter(next: State) -> void:
 			_state_total = tune(&"brute/piston_windup")
 			_state_left = _state_total
 			_draw_strip()
+			# Task 25, section 8: the piston hisses through its windup (as the ram's).
+			Events.brute_piston_windup.emit(self)
 		State.JAMMED:
 			stop()
 			telegraph.clear()

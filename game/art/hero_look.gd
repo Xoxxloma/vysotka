@@ -111,6 +111,9 @@ const MIXAMO_FILES: Dictionary[StringName, String] = {
 	&"cast_wave": "pulse_ground.fbx", &"cast_cursed": "cursed_cast.fbx", &"cast_stun": "jam_cast.fbx",
 	&"cast_chain": "bolt_cast.fbx", &"cast_casing": "casing_brace.fbx", &"cast_heartburst": "synth_throw.fbx",
 	&"cast_arson": "canister_throw.fbx", &"cast_ram_drive": "ram_swing.fbx",
+	# Task 25, section 8: the legs under a blow (LEGS_MOVES).
+	&"walk_back": "walk_back.fbx", &"run_back": "run_back.fbx",
+	&"strafe_left": "strafe_left.fbx", &"strafe_right": "strafe_right.fbx",
 }
 ## Rules §8яб.7 (task 23): the strong strike that fires a chamber plays its
 ## clip (the lead's table) - module (DrumController.shot_under_hammer) -> move;
@@ -178,6 +181,8 @@ const STANCE_SAMPLES := 60
 const FOOT_LOW := 0.03
 const HIPS_OF: Dictionary[StringName, int] = {
 	&"walk_hurried_long_quick": MixamoClip.HIPS_HEIGHT, &"idle_calm": MixamoClip.HIPS_HEIGHT,
+	&"walk_back": MixamoClip.HIPS_HEIGHT, &"run_back": MixamoClip.HIPS_HEIGHT,
+	&"strafe_left": MixamoClip.HIPS_HEIGHT, &"strafe_right": MixamoClip.HIPS_HEIGHT,
 	&"idle": MixamoClip.HIPS_HEIGHT, &"hurt_large": MixamoClip.HIPS_HEIGHT,
 	&"death_knee": MixamoClip.HIPS_ALL, &"death_flyback": MixamoClip.HIPS_ALL,
 	# Thrown back in the brute's hands and down: the flight's fall without its
@@ -222,8 +227,25 @@ const CLIP_RETURN_SEC := 0.4
 static var _retargeted: Dictionary = {}
 ## The legs take the run over a blow in this time, and give it back.
 const LEGS_BLEND_SEC := 0.12
-## Moving against where he faces this much (the cosine), the run goes backwards.
+## Moving against where he faces this much (the cosine), the run goes backwards
+## (without the clips of LEGS_MOVES only).
 const BACKWARD_DOT := -0.3
+## Task 25, section 8 (the author: «ноги героя сзади при медленной ходьбе»: under a
+## blow the walk played backwards dragged his legs behind him): the legs walk the
+## way he goes against where he faces - within 45° of his front his walk or run,
+## within 45° of his back Mixamo's backwards walk or run, else a side step; each
+## at the body's speed over its own (its planted foot's, any way: _ground_speed).
+const WALK_BACK := &"walk_back"
+const RUN_BACK := &"run_back"
+const STRAFE_LEFT := &"strafe_left"
+const STRAFE_RIGHT := &"strafe_right"
+const LEGS_MOVES: Array[StringName] = [WALK_BACK, RUN_BACK, STRAFE_LEFT, STRAFE_RIGHT]
+## The cosine of 45°: the front's and the back's sectors.
+const SECTOR_DOT := 0.7071
+## The legs' clip plays no slower than this over its own speed (0.5 slid the feet
+## at a slow step).
+const LEGS_RATE_MIN := 0.3
+const LEGS_RATE_MAX := 2.5
 
 var _fists: Fists
 var _grab: Grab
@@ -237,6 +259,8 @@ var _dash_pose: bool = false
 ## Rules §8г.15: the legs on the run under a blow; the trails and the flashes.
 var _legs: LegsFromRun
 var _legs_phase: float = 0.0
+## Task 25, section 8: each legs' clip's own speed (m/s, _ground_speed), read once.
+var _legs_speeds: Dictionary = {}
 var _marks: PunchMarks
 ## A Mixamo blow playing: game seconds to its hit, the clip's speed after it.
 var _to_hit: float = -1.0
@@ -376,15 +400,42 @@ func _drive_legs(player: Player, delta: float) -> void:
 		return
 	var running := speed > run_from
 	var clip_name := run_animation if running and animation_player.has_animation(run_animation) else walk_animation
-	if not animation_player.has_animation(clip_name):
+	var natural := natural_run_speed if running else natural_walk_speed
+	var way := 1.0
+	var facing := -global_basis.z
+	facing = Vector3(facing.x, 0.0, facing.z).normalized()
+	var going := flat.normalized()
+	var ahead := going.dot(facing)
+	# Task 25, section 8: back or aside, its own clip where he has it.
+	var own := legs_move_for(ahead, going.dot(facing.cross(Vector3.UP)), running)
+	if own != &"" and animation_player.has_animation(_clip_name(own)):
+		clip_name = _clip_name(own)
+		natural = _legs_speed(clip_name)
+	elif ahead < BACKWARD_DOT:
+		way = -1.0
+	if not animation_player.has_animation(clip_name) or natural <= 0.0:
 		return
 	var clip := animation_player.get_animation(clip_name)
-	var natural := natural_run_speed if running else natural_walk_speed
-	var facing := -global_basis.z
-	var way := -1.0 if flat.normalized().dot(Vector3(facing.x, 0.0, facing.z).normalized()) < BACKWARD_DOT else 1.0
-	_legs_phase = fposmod(_legs_phase + way * delta * clampf(speed / natural, 0.5, 2.5) / maxf(clip.length, 0.01), 1.0)
+	_legs_phase = fposmod(_legs_phase + way * delta * clampf(speed / natural, LEGS_RATE_MIN, LEGS_RATE_MAX) / maxf(clip.length, 0.01), 1.0)
 	_legs.clip = clip
 	_legs.time = _legs_phase * clip.length
+
+
+## Task 25, section 8: the legs' clip of LEGS_MOVES for a way `ahead` (its cosine
+## to his front) and `right` (to his right) - &"" within 45° of his front.
+static func legs_move_for(ahead: float, right: float, running: bool) -> StringName:
+	if ahead >= SECTOR_DOT:
+		return &""
+	if ahead <= -SECTOR_DOT:
+		return RUN_BACK if running else WALK_BACK
+	return STRAFE_RIGHT if right > 0.0 else STRAFE_LEFT
+
+
+## The legs' clip's own speed (its planted foot's, read once).
+func _legs_speed(clip_name: String) -> float:
+	if not _legs_speeds.has(clip_name):
+		_legs_speeds[clip_name] = _ground_speed(animation_player.get_animation(clip_name))
+	return float(_legs_speeds[clip_name])
 
 
 func legs() -> LegsFromRun:
@@ -562,6 +613,10 @@ func _load_mixamo() -> void:
 			_retargeted[move] = [clip, hit]
 		var made: Array = _retargeted[move]
 		add_move_clip(move, made[0], made[1])
+	# Task 25, section 8: the legs' clips round.
+	for legs_move: StringName in LEGS_MOVES:
+		if animation_player.has_animation(_clip_name(legs_move)):
+			animation_player.get_animation(_clip_name(legs_move)).loop_mode = Animation.LOOP_LINEAR
 	# Rules §8к.7: his calm walk and stance, round; the walk's own speed.
 	for calm_move: StringName in [WALK_CALM, IDLE_CALM]:
 		if animation_player.has_animation(_clip_name(calm_move)):
@@ -862,6 +917,44 @@ func _stance_speed(clip: Animation) -> float:
 			total += back
 			count += 1
 	return total / count if count > 0 else 0.0
+
+
+## Task 25, section 8: the speed (m/s, his size) the planted foot of in-place clip
+## `clip` goes along the floor, any way (a backwards walk's goes forward, a side
+## step's aside): the median of a low foot's speed between samples (a landing
+## foot's fast frames left out by the median). 0 when none is found.
+func _ground_speed(clip: Animation) -> float:
+	var feet: Array[int] = []
+	for side in ["Left", "Right"]:
+		var bone := skeleton.find_bone(MixamoClip.BONE_PREFIX + side + "Foot")
+		if bone >= 0:
+			feet.append(bone)
+	if feet.is_empty() or clip.length <= 0.0:
+		return 0.0
+	var to_look := model.transform * ArtModel.to_root(skeleton, model)
+	var step := clip.length / STANCE_SAMPLES
+	var tracks: Array[Array] = []
+	for foot in feet:
+		tracks.append([])
+	for sample in STANCE_SAMPLES + 1:
+		var pose := MixamoClip.pose_at(clip, skeleton, minf(sample * step, clip.length))
+		for index in feet.size():
+			tracks[index].append(to_look * (pose[feet[index]] as Transform3D).origin)
+	var speeds: Array[float] = []
+	for track: Array in tracks:
+		var lowest := INF
+		for at: Vector3 in track:
+			lowest = minf(lowest, at.y)
+		for index in track.size() - 1:
+			var here: Vector3 = track[index]
+			var next: Vector3 = track[index + 1]
+			if here.y > lowest + FOOT_LOW or next.y > lowest + FOOT_LOW:
+				continue
+			speeds.append(Vector2(next.x - here.x, next.z - here.z).length() / step)
+	if speeds.is_empty():
+		return 0.0
+	speeds.sort()
+	return speeds[speeds.size() / 2]
 
 
 func is_calm() -> bool:

@@ -21,6 +21,8 @@ signal player_dash_struck(hits: int)
 signal wall_slammed(enemy: Node3D, hit: HitInfo)
 ## A brute crouched for its charge across the room (D-040): its piston hisses.
 signal brute_charge_windup(brute: Node3D)
+## Task 25, section 8: a brute's piston winds up (its hiss).
+signal brute_piston_windup(brute: Node3D)
 ## `index` starts at 0.
 signal wave_started(index: int, total: int)
 ## Last wave is dead and the clear beat has passed.

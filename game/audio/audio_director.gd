@@ -133,6 +133,7 @@ func _ready() -> void:
 	Events.entry_announced.connect(play.bind(&"throw_hit").unbind(2))
 	Events.elite_spawned.connect(play.bind(&"elite").unbind(1))
 	Events.brute_charge_windup.connect(play.bind(&"hiss").unbind(1))
+	Events.brute_piston_windup.connect(play.bind(&"hiss").unbind(1))
 	Events.player_stunned.connect(_on_player_stunned)
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.drum_ready.connect(play.bind(&"drum_ready"))

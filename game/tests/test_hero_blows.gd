@@ -42,6 +42,8 @@ func test_running_and_punching_the_legs_run() -> bool:
 		return true
 	var legs := look.legs()
 	check(legs != null and legs.get_parent() == look.skeleton, "§8г.15 the legs' layer on his skeleton")
+	# Punching the way he runs (task 25, section 8: aside or back the legs take their own clips).
+	player.set_aim_override(Vector3(1.0, 0.0, 0.0))
 	Input.action_press(&"move_right")
 	var times: Array[float] = []
 	for i in 40:

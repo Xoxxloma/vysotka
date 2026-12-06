@@ -27,6 +27,19 @@ const HUNCH := Vector3(0.8, 0.42, -0.1)
 const RAM := Vector3(0.96, 0.5, 0.15)
 ## The hunch trembles this much while the piston hisses.
 const TREMBLE := 0.025
+## Task 25, section 8 (the author: «замах тарана и поршня выглядит как медленное
+## заклинание»): the piston's lean back and the ram's hunch reached in this long,
+## at a blow's own speed, then held - trembling, the piston hissing and steaming -
+## to the windup's end (`brute/piston_windup`, `brute/charge_windup` unchanged).
+const WINDUP_TO_POSE := 0.25
+## The tremble comes up over this long once the pose is held.
+const TREMBLE_IN := 0.1
+## The piston's steam: from its end (the right hand's bone), while a windup holds.
+const STEAM_BONE := "mixamorig_RightHand"
+const STEAM_COLOR := Color(0.9, 0.91, 0.93, 0.6)
+## Standing, his stance: the grab clip's first frame (feet together), held - the
+## model has no idle of its own (a walk's frame stood frozen under the windups).
+const STANCE := "stance"
 ## The slam: the rise takes RISE_SEC, the blow down SLAM_SEC, the way back BACK_SEC.
 const RISE_SEC := 0.07
 const SLAM_SEC := 0.09
@@ -83,6 +96,8 @@ var grab_catch: float = -1.0
 var grab_slam: float = -1.0
 var grab_windup_clip: String = ""
 var _grab_state: int = -1
+## Task 25, section 8: the piston's steam (null without a model).
+var _steam: CPUParticles3D
 
 
 func _ready() -> void:
@@ -95,6 +110,9 @@ func _ready() -> void:
 			_arms_raise.front = self
 			skeleton.add_child(_arms_raise)
 			_load_grab()
+			_add_steam()
+			# Standing from the start: his stance now (it is set after the base's first look).
+			_apply_movement(true)
 
 
 ## The modifier that raises the arms; null without a model.
@@ -114,6 +132,7 @@ func _drive(delta: float) -> void:
 		_apply_pose()
 		_raise_arms(brute, delta)
 		_play_grab(brute)
+		_hiss_steam()
 	super._drive(delta)
 
 
@@ -149,9 +168,7 @@ func _pose(brute: Brute, delta: float) -> void:
 			else:
 				pose = SLAMMED.lerp(NEUTRAL, ease(clampf((_mode_time - RISE_SEC - SLAM_SEC) / BACK_SEC, 0.0, 1.0), 0.5))
 		Mode.PISTON_WINDUP:
-			var total := brute.tune(&"brute/piston_windup")
-			var done := 1.0 - brute.piston_left() / total if total > 0.0 else 1.0
-			pose = NEUTRAL.lerp(LEAN_BACK, clampf(done, 0.0, 1.0))
+			pose = _held(LEAN_BACK)
 		Mode.JAMMED:
 			if _mode_time < THRUST_SEC:
 				pose = LEAN_BACK.lerp(THRUST, _mode_time / THRUST_SEC)
@@ -159,15 +176,72 @@ func _pose(brute: Brute, delta: float) -> void:
 				var settle := clampf((_mode_time - THRUST_SEC) / 0.2, 0.0, 1.0)
 				pose = THRUST.lerp(BENT, settle) + Vector3(0.0, sin(_mode_time * 40.0) * SHAKE, 0.0)
 		Mode.CHARGE_WINDUP:
-			var total := brute.tune(&"brute/charge_windup")
-			var done := 1.0 - brute.charge_left() / total if total > 0.0 else 1.0
-			pose = NEUTRAL.lerp(HUNCH, clampf(done * 2.5, 0.0, 1.0)) + Vector3(sin(_mode_time * 55.0) * TREMBLE, 0.0, 0.0)
+			pose = _held(HUNCH)
 		Mode.CHARGE:
 			pose = pose.lerp(RAM, clampf(delta * FOLLOW * 2.0, 0.0, 1.0))
 		Mode.STUN:
 			pose = pose.lerp(SAG, clampf(delta * FOLLOW, 0.0, 1.0))
 		Mode.MOVE:
 			pose = pose.lerp(NEUTRAL, clampf(delta * FOLLOW, 0.0, 1.0))
+
+
+## Task 25, section 8: a windup's pose - `target` in WINDUP_TO_POSE (eased out, a
+## blow's speed), then held, trembling.
+func _held(target: Vector3) -> Vector3:
+	var share := clampf(_mode_time / WINDUP_TO_POSE, 0.0, 1.0)
+	share = 1.0 - (1.0 - share) * (1.0 - share)
+	var shake := clampf((_mode_time - WINDUP_TO_POSE) / TREMBLE_IN, 0.0, 1.0)
+	return NEUTRAL.lerp(target, share) + Vector3(sin(_mode_time * 55.0) * TREMBLE * shake, 0.0, 0.0)
+
+
+## True while a windup's pose is held (its piston hisses and steams).
+func holding_windup() -> bool:
+	return (mode == Mode.PISTON_WINDUP or mode == Mode.CHARGE_WINDUP) and _mode_time >= WINDUP_TO_POSE * 0.5
+
+
+## The piston's steam: soft puffs from its end, rising and thinning (ChamberFx's
+## lit sprites; steam is the world's white-grey, no signal).
+func _add_steam() -> void:
+	if skeleton == null or skeleton.find_bone(STEAM_BONE) < 0:
+		return
+	var holder := BoneAttachment3D.new()
+	holder.name = "PistonSteam"
+	holder.bone_name = STEAM_BONE
+	skeleton.add_child(holder)
+	_steam = CPUParticles3D.new()
+	_steam.name = "Steam"
+	_steam.emitting = false
+	_steam.amount = 18
+	_steam.lifetime = 0.7
+	_steam.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	_steam.emission_sphere_radius = 0.08
+	_steam.direction = Vector3.UP
+	_steam.spread = 50.0
+	_steam.initial_velocity_min = 0.8
+	_steam.initial_velocity_max = 1.6
+	_steam.damping_min = 1.0
+	_steam.damping_max = 2.0
+	_steam.gravity = Vector3(0.0, 0.6, 0.0)
+	var grow := Curve.new()
+	grow.add_point(Vector2(0.0, 0.5))
+	grow.add_point(Vector2(1.0, 1.8))
+	_steam.scale_amount_curve = grow
+	_steam.mesh = ChamberFx._soft_puff(0.4)
+	_steam.material_override = ChamberFx._soft_particles()
+	_steam.color = STEAM_COLOR
+	_steam.color_ramp = ChamberFx._fading(STEAM_COLOR)
+	holder.add_child(_steam)
+
+
+## The piston's steam on while a windup holds.
+func _hiss_steam() -> void:
+	if _steam != null:
+		_steam.emitting = holding_windup()
+
+
+## The steam's particles (tests; null without a model).
+func steam() -> CPUParticles3D:
+	return _steam
 
 
 func _apply_pose() -> void:
@@ -258,6 +332,16 @@ func _load_grab() -> void:
 	if not library.has_animation(GRAB_CLIP):
 		library.add_animation(GRAB_CLIP, _grab)
 		library.add_animation(GRAB_CLIP + WINDUP_SUFFIX, _grab_windup)
+	# Task 25, section 8: standing, his stance - the clip's first frame, held.
+	if not library.has_animation(STANCE):
+		var stance := _grab.duplicate(true) as Animation
+		for track in stance.get_track_count():
+			for key in range(stance.track_get_key_count(track) - 1, 0, -1):
+				stance.track_remove_key(track, key)
+		stance.length = 1.0
+		stance.loop_mode = Animation.LOOP_LINEAR
+		library.add_animation(STANCE, stance)
+	idle_animation = "%s/%s" % [GRAB_LIBRARY, STANCE]
 	grab_clip = "%s/%s" % [GRAB_LIBRARY, GRAB_CLIP]
 	grab_windup_clip = grab_clip + WINDUP_SUFFIX
 	grab_catch = _grab_catch
