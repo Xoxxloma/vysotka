@@ -372,6 +372,7 @@ func test_the_hero_vanishes_on_a_dash() -> bool:
 	check(player.is_dashing(), "the dash goes on")
 	check(look.is_vanished() and not look.model.visible, "§8г.12 unseen on the way")
 	check(not look.spot.visible and not arrow.visible, "his spot and his arrow too")
+	check(look.ring() != null and not look.ring().visible, "§8яд.5г his ring too")
 	check(vanish.shown_ghosts().size() >= 1, "§8г.12 an afterimage left")
 	check(vanish.line_node().visible, "§8г.12 a line on the way")
 	for i in 30:
@@ -380,7 +381,9 @@ func test_the_hero_vanishes_on_a_dash() -> bool:
 			break
 	await frames(1)
 	check(not look.is_vanished() and look.model.visible, "§8г.13 seen again at the dash's end")
-	check(look.spot.visible and arrow.visible, "his spot and his arrow back")
+	# §8яд.5г (task 25): his ring back under him; the soft spot stays hidden.
+	check(look.ring() != null and look.ring().visible and arrow.visible, "§8яд.5г his ring and his arrow back")
+	check(not look.spot.visible, "§8яд.5г the soft spot not back")
 	check(vanish.flash_node().visible, "§8г.12 a flash where he appears")
 	var ghosts := vanish.shown_ghosts()
 	check_eq(ghosts.size(), DashVanish.GHOSTS.size(), "§8г.12 three afterimages on the way")

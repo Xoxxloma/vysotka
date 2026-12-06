@@ -173,7 +173,7 @@ func show_section(id: StringName) -> void:
 
 ## The control of row `id`: a bus's slider ("Master", "Music", "SFX", "Ambience",
 ## "UI"), "Mode", "Resolution", "Vsync", "FpsCap", "Shake", "Flicker",
-## "Glitches", "HitStop", "HealthBars" (§8яд, task 25), "ShowWarning",
+## "Glitches", "HitStop", "HealthBars" (§8яд, task 25), "CursorSize" (§8яд.5г), "ShowWarning",
 ## "Language", "ResetControls", "Back".
 func control(id: String) -> Control:
 	return _controls.get(id)
@@ -316,6 +316,7 @@ func _refresh_all() -> void:
 	(control("Glitches") as Choice).set_options(PackedStringArray([tr(&"SET_GLITCH_FULL"), tr(&"SET_GLITCH_WEAK"), tr(&"SET_GLITCH_OFF")]), Settings.glitches())
 	(control("HitStop") as Choice).set_options(_on_off(), 0 if Settings.hit_stop() else 1)
 	(control("HealthBars") as Choice).set_options(PackedStringArray([tr(&"SET_HEALTH_BARS_ALWAYS"), tr(&"SET_HEALTH_BARS_HURT"), tr(&"SET_HEALTH_BARS_OFF")]), Settings.health_bars())
+	(control("CursorSize") as Choice).set_options(PackedStringArray([tr(&"SET_CURSOR_SMALL"), tr(&"SET_CURSOR_MEDIUM"), tr(&"SET_CURSOR_LARGE")]), Settings.cursor_size())
 	var language := control("Language") as OptionButton
 	language.clear()
 	for code in Settings.LOCALES:
@@ -610,6 +611,10 @@ func _access_page() -> VBoxContainer:
 	var bars := _choice()
 	bars.picked.connect(func(index: int) -> void: Settings.set_health_bars(index))
 	_row(page, "HealthBars", &"SET_HEALTH_BARS", bars)
+	# §8яд.5г (task 25, section 11): the game's cursor - small, medium, large.
+	var cursor_size := _choice()
+	cursor_size.picked.connect(func(index: int) -> void: Settings.set_cursor_size(index))
+	_row(page, "CursorSize", &"SET_CURSOR_SIZE", cursor_size)
 	var again := Button.new()
 	again.name = "ShowWarning"
 	again.text = tr(&"SET_SHOW_WARNING")

@@ -60,6 +60,11 @@ const GLITCH_WEAK_SCALE := 0.5
 const BARS_ALWAYS := 0
 const BARS_HURT := 1
 const BARS_OFF := 2
+## §8яд.5г (task 25, section 11): the size of the game's cursor (FightCursor).
+const CURSOR_SMALL := 0
+const CURSOR_MEDIUM := 1
+const CURSOR_LARGE := 2
+const CURSOR_SCRIPT := "res://ui/fight_cursor.gd"
 ## The languages offered (the strings table's columns that are filled).
 const LOCALES: Array[String] = ["ru"]
 
@@ -113,6 +118,7 @@ const DEFAULTS: Dictionary[StringName, Variant] = {
 	&"access/glitches": GLITCH_FULL,
 	&"access/hit_stop": true,
 	&"access/health_bars": BARS_ALWAYS,
+	&"access/cursor_size": CURSOR_MEDIUM,
 	&"language/locale": "ru",
 	&"boot/flash_seen": false,
 }
@@ -144,6 +150,16 @@ const SCREEN_ACTIONS: Dictionary[String, StringName] = {
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	reload()
+	# §8яд.5г (task 25, section 11): the game's own cursor over every scene, with a
+	# window (headless there is no mouse to draw; tests make their own).
+	if DisplayServer.get_name() != "headless":
+		_attach_cursor.call_deferred()
+
+
+func _attach_cursor() -> void:
+	var script := load(CURSOR_SCRIPT) as GDScript
+	if script != null:
+		script.call(&"attach", get_tree())
 
 
 func _input(event: InputEvent) -> void:
@@ -389,6 +405,16 @@ func health_bars() -> int:
 
 func set_health_bars(mode: int) -> void:
 	_store(&"access/health_bars", clampi(mode, BARS_ALWAYS, BARS_OFF))
+
+
+## §8яд.5г: the cursor's size - CURSOR_SMALL, CURSOR_MEDIUM (the default), CURSOR_LARGE
+## (FightCursor reads it every frame).
+func cursor_size() -> int:
+	return int(_values.get(&"access/cursor_size", CURSOR_MEDIUM))
+
+
+func set_cursor_size(size: int) -> void:
+	_store(&"access/cursor_size", clampi(size, CURSOR_SMALL, CURSOR_LARGE))
 
 
 ## The modifiers of SOURCE as the accessibility settings stand: none at the defaults.

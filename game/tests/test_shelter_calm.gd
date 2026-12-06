@@ -59,6 +59,11 @@ func _spot_shown() -> bool:
 	return _look.spot != null and _look.spot.visible
 
 
+## §8яд.5г: his ring under his feet (the spot made, hidden for good).
+func _ring_shown() -> bool:
+	return _look.ring() != null and _look.ring().visible
+
+
 func _arrow_shown() -> bool:
 	var arrow := _player.get_node_or_null(DashVanish.ARROW) as Node3D
 	return arrow != null and arrow.visible
@@ -103,11 +108,12 @@ func test_no_spot_under_him_in_the_shelter() -> bool:
 	if _look == null or not _look.has_model():
 		check(not ArtModel.models_on(), "control: his model there with the art on")
 		return true
-	check(_look.spot != null, "control: his spot made")
-	check(not _spot_shown() and not _arrow_shown(), "§8к.7 no spot, no arrow in the shelter")
+	check(_look.ring() != null, "control: his ring made")
+	check(not _spot_shown() and not _ring_shown() and not _arrow_shown(), "§8к.7 no spot, no ring, no arrow in the shelter")
 	await _up()
 	await physics_frames(2)
-	check(_spot_shown() and _arrow_shown(), "in room 1 his spot and his arrow")
+	check(_ring_shown() and _arrow_shown(), "§8яд.5г in room 1 his ring and his arrow")
+	check(not _spot_shown(), "§8яд.5г the soft spot never")
 	return true
 
 
@@ -155,7 +161,11 @@ func test_no_outline_on_him_in_the_shelter() -> bool:
 	toons = _toons()
 	check(not toons.is_empty(), "control: he wears the toon there")
 	for toon in toons:
-		check(toon.next_pass != null and float(toon.get_shader_parameter(&"ink_rim")) > 0.0, "the ink line round him and on his inner edges")
+		# §8яд.5г (the author: «контур только по силуэту»): his mask, then a teal line
+		# off it - no ink line, no ink on his inner edges.
+		check(toon.next_pass == HeroLook.silhouette_passes(), "§8яд.5г his silhouette line round him")
+		check_near(float(toon.get_shader_parameter(&"ink_rim")), 0.0, "§8яд.5г no ink on his inner edges", 0.001)
+		check_near(float(toon.get_shader_parameter(&"ink_lines")), 0.0, "nor the paint's strokes", 0.001)
 		check_near(float(toon.get_shader_parameter(&"key_energy")), key, "his key as it was", 0.001)
 	for ghost in _look.xray_meshes():
 		check(ghost.visible, "his teal silhouette through the crowd: %s" % ghost.name)

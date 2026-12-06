@@ -228,6 +228,11 @@ func test_the_hero_shows_through_the_crowd_and_has_a_larger_spot() -> bool:
 	check_eq(xray.size() * 2, meshes.size(), "one copy for every mesh of his")
 	check(look.spot_radius >= HeroLook.HERO_SPOT_RADIUS and look.spot_strength >= HeroLook.HERO_SPOT_STRENGTH, "his spot larger and stronger")
 	check(look.spot.size.x >= 2.0 * HeroLook.HERO_SPOT_RADIUS - 0.001, "as drawn")
+	# §8яд.5г (task 25): the spot hidden for good; a thin sharp ring under his feet.
+	check(not look.spot.visible, "§8яд.5г no soft spot under him")
+	check(look.ring() != null and look.ring().visible, "§8яд.5г his ring instead")
+	for ghost in xray:
+		check((ghost.material_override as ShaderMaterial).shader.code.contains("stencil_mode read, compare_not_equal, %d" % HeroLook.MASK_REF), "§8яд.5г %s not over his own body (his mask)" % ghost.name)
 	var creep_look := creep.find_children("*", "CharacterVisual", true, false)
 	check(not creep_look.is_empty() and creep_look[0] is not HeroLook, "control: the creep is no hero")
 	if not creep_look.is_empty():

@@ -1,0 +1,111 @@
+## Rules §8яд.5г (task 25, section 9; the author: «давай контур только по
+## силуэту»): in a fight the hero wears a thin teal line round his silhouette
+## only - his toon (TOON_SHADER, no ink inside), then his mask in the stencil,
+## then the line drawn off the mask; his see-through copies off his mask too;
+## a thin ring with a dark edge under his feet, not the soft spot; the aim's
+## arrow a small triangle at the ring. The enemies keep their ink.
+extends TestCase
+
+const PLAYER_SCENE := preload("res://player/player.tscn")
+const CREEP_SCENE := preload("res://enemies/creep.tscn")
+
+
+func _look_of(player: Node) -> HeroLook:
+	for node in player.find_children("*", "", true, false):
+		if node is HeroLook:
+			return node
+	return null
+
+
+func _toons(look: HeroLook) -> Array[ShaderMaterial]:
+	var found: Array[ShaderMaterial] = []
+	for node in look.model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null or look.xray_meshes().has(mesh):
+			continue
+		for surface in mesh.mesh.get_surface_count():
+			var toon := mesh.get_active_material(surface) as ShaderMaterial
+			if toon != null and toon.shader == ArtToon.TOON_SHADER:
+				found.append(toon)
+	return found
+
+
+func test_his_line_round_the_silhouette_only() -> bool:
+	var player := PLAYER_SCENE.instantiate() as Player
+	add_node(player)
+	await frames(3)
+	var look := _look_of(player)
+	if look == null or not look.has_model():
+		check(not ArtModel.models_on(), "control: his model there with the art on")
+		return true
+	var toons := _toons(look)
+	check(not toons.is_empty(), "control: he wears the toon")
+	for toon in toons:
+		check(toon.next_pass == HeroLook.silhouette_passes(), "§8яд.5г after his toon: his mask, then the line")
+		check_near(float(toon.get_shader_parameter(&"ink_rim")), 0.0, "no ink on his inner edges", 0.001)
+		check_near(float(toon.get_shader_parameter(&"ink_lines")), 0.0, "nor the paint's strokes", 0.001)
+	var mask := HeroLook.silhouette_passes()
+	check(mask.shader.code.contains("stencil_mode write, compare_always, %d" % HeroLook.MASK_REF), "his mask: his pixels marked")
+	check(mask.shader.code.contains("ALPHA = 0.0"), "and nothing drawn by it")
+	var line := mask.next_pass as ShaderMaterial
+	check(line != null, "then the line")
+	if line == null:
+		return true
+	check(line.shader.code.contains("stencil_mode read, compare_not_equal, %d" % HeroLook.MASK_REF), "§8яд.5г the line only off his mask: never across his body")
+	check(line.shader.code.contains("cull_front"), "an inverted hull: round him")
+	var colour: Color = line.get_shader_parameter(&"line_color")
+	check(Color(colour, 1.0).is_equal_approx(Color(Palette.HERO, 1.0)), "in his teal: %s" % colour)
+	check_near(float(line.get_shader_parameter(&"width_px")), 2.0, "thin: 2 px", 0.001)
+	check(mask.render_priority < line.render_priority and line.render_priority < HeroLook.XRAY_PRIORITY, "his mask, then the line, then the x-ray")
+	check(look.is_outlined(), "outlined in a fight")
+	for ghost in look.xray_meshes():
+		var ghost_material := ghost.material_override as ShaderMaterial
+		check(ghost_material.shader.code.contains("stencil_mode read, compare_not_equal, %d" % HeroLook.MASK_REF), "§8яд.5г %s only where something not his hides him" % ghost.name)
+	# The enemies keep their ink (their line moves to the same rule only after the author's word).
+	var creep := CREEP_SCENE.instantiate() as Node3D
+	add_node(creep)
+	await frames(3)
+	var inked := false
+	for node in creep.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null:
+			continue
+		for surface in mesh.mesh.get_surface_count():
+			var toon := mesh.get_active_material(surface) as ShaderMaterial
+			if toon != null and toon.shader == ArtToon.TOON_SHADER:
+				inked = inked or (toon.next_pass is ShaderMaterial and (toon.next_pass as ShaderMaterial).shader == ArtToon.INK_SHADER)
+	check(inked or not ArtModel.models_on(), "the creep keeps its ink line")
+	return true
+
+
+func test_a_ring_under_his_feet_and_the_arrow_at_it() -> bool:
+	var player := PLAYER_SCENE.instantiate() as Player
+	add_node(player)
+	await frames(3)
+	var look := _look_of(player)
+	if look == null or not look.has_model():
+		check(not ArtModel.models_on(), "control: his model there with the art on")
+		return true
+	check(look.spot != null and not look.spot.visible, "§8яд.5г no soft spot")
+	var ring := look.ring()
+	check(ring != null and ring.visible and ring.get_parent() == player, "§8яд.5г a ring under him, going with him")
+	if ring == null:
+		return true
+	check_near(ring.position.y, HeroLook.RING_HEIGHT, "just over the floor", 0.001)
+	var mesh := ring.mesh as ArrayMesh
+	check_eq(mesh.get_surface_count(), 2, "its dark edge and its teal line")
+	var edge := mesh.surface_get_material(0) as StandardMaterial3D
+	var teal := mesh.surface_get_material(1) as StandardMaterial3D
+	check(edge.albedo_color.v < 0.1, "a dark edge")
+	check(teal.albedo_color.is_equal_approx(Palette.HERO), "a teal line")
+	var box := mesh.get_aabb()
+	check_near(box.size.x, (HeroLook.RING_RADIUS + HeroLook.RING_EDGE * 0.5) * 2.0, "%.2f m across" % box.size.x, 0.02)
+	var arrow := player.get_node(DashVanish.ARROW) as MeshInstance3D
+	var tip := arrow.mesh as ArrayMesh
+	check(tip != null and tip.get_surface_count() == 2, "§8яд.5г the aim's arrow: a triangle with a dark edge")
+	if tip == null:
+		return true
+	var tip_box := tip.get_aabb()
+	check(tip_box.position.z > -(HeroLook.ARROW_FROM + HeroLook.ARROW_LENGTH + 0.1) and tip_box.end.z < -HeroLook.RING_RADIUS, "at the ring, ahead along the aim: %s" % tip_box)
+	check(arrow.visible, "shown in a fight")
+	return true
