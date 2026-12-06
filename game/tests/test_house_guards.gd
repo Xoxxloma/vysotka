@@ -211,3 +211,22 @@ func test_the_guarded_module_s_card_a_grey_line() -> bool:
 	check(not screen.get_text().contains(line), "none with no guard")
 	return true
 
+
+func test_the_guarded_module_s_augment_card_a_grey_line_too() -> bool:
+	Tuning.add_modifier(SOURCE, &"house/enabled", Tuning.Op.SET, 1.0)
+	HouseMemory.wipe()
+	HouseMemory.keep_run({"paths": {}, "shots": {"chain": 20}})
+	(load("res://main.gd") as GDScript).set(&"pending_seed", 2902)
+	var scene := (load("res://main.tscn") as PackedScene).instantiate()
+	add_node(scene)
+	await physics_frames(4)
+	var director: RunDirector = scene.get(&"director")
+	check_eq(director.house_guard(), &"chain", "control: the run guards against the chain")
+	var overlay: RunOverlay = scene.get(&"overlay")
+	overlay.call(&"_on_augment_offered", [&"chain", &"stun"] as Array[StringName])
+	var line := Strings.of(&"HOUSE_GUARD_CARD_CHAIN") % roundi(HouseMemory.tuned(&"house/guard_share") * 100.0)
+	check(overlay.cards.get_text().contains(line), "§8ц.8 on the augment card of the guarded module: «%s»" % line)
+	check_eq(overlay.cards.get_text().count(Strings.of(&"HOUSE_GUARD_CARD_CHAIN").get_slice("%", 0)), 1, "only on its card")
+	HouseMemory.wipe()
+	return true
+

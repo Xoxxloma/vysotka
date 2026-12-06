@@ -554,6 +554,8 @@ func _on_augment_offered(ids: Array[StringName]) -> void:
 		shown.append({
 			"id": id, "kind": CardFrame.PASSIVE if def != null and def.passive else CardFrame.ACTIVE,
 			"title": def.title if def != null else String(id), "line": ModuleDb.augment_line(id),
+			# Rules §8ц.8: the house's guard against this module - a grey line.
+			"guard": install_screen.guard_line(id) if install_screen != null else "",
 		})
 	cards.open(Strings.of(AUGMENT_TITLE), shown, Strings.of(AUGMENT_SCRAP_TEXT) % roundi(TierRewards.tuned(&"reward/module_scrap")))
 

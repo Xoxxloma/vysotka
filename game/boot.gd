@@ -32,9 +32,12 @@ var menu: MainMenu
 var settings: SettingsScreen
 var board: LedBoard
 var camera: Camera3D
+## Rules §8ы.5 (task 21): the launch's check of a run cut short done (once a launch).
+static var _launch_checked: bool = false
 
 
 func _ready() -> void:
+	check_launch()
 	if DisplayServer.get_name() == "headless" and not menu_in_headless:
 		get_tree().change_scene_to_file.call_deferred(GAME_SCENE)
 		return
@@ -55,6 +58,16 @@ func _ready() -> void:
 		warning.access_requested.connect(_on_warning_access)
 		menu.hide_menu()
 		warning.open()
+
+
+## Rules §8ы.5: once a launch, before the menu - a run the game was shut in the
+## middle of counted as left for the menu (RunDirector.recover_crashed_run). True
+## when one was.
+static func check_launch() -> bool:
+	if _launch_checked:
+		return false
+	_launch_checked = true
+	return RunDirector.recover_crashed_run()
 
 
 ## The warning is up (the first start).

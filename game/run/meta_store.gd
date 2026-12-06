@@ -419,6 +419,34 @@ static func last_run() -> Dictionary:
 
 
 ## A run ended `end` with `rooms` done and `scrap` brought: the run before's rooms kept.
+# --- the run on now (rules §8ы.5, task 21) ---------------------------------------------
+
+## Rules §8ы.5: the mark of a run on now (run/in_progress) and what it has done
+## so far - {rooms, scrap, house: the house's count of it}; set as it leaves the
+## shelter, kept after each room cleared, gone as it ends. {} with none.
+const RUN_SECTION := "run"
+const IN_PROGRESS_KEY := "in_progress"
+
+
+static func run_in_progress() -> Dictionary:
+	var info: Variant = _read().get_value(RUN_SECTION, IN_PROGRESS_KEY, {})
+	return info if info is Dictionary else {}
+
+
+static func set_run_in_progress(info: Dictionary) -> void:
+	var config := _read()
+	config.set_value(RUN_SECTION, IN_PROGRESS_KEY, info)
+	_write(config)
+
+
+static func clear_run_in_progress() -> void:
+	var config := _read()
+	if not config.has_section_key(RUN_SECTION, IN_PROGRESS_KEY):
+		return
+	config.erase_section_key(RUN_SECTION, IN_PROGRESS_KEY)
+	_write(config)
+
+
 static func note_run_end(end: String, rooms: int, scrap: int) -> void:
 	var config := _read()
 	config.set_value(LAST_RUN_SECTION, "rooms_before", int(config.get_value(LAST_RUN_SECTION, "rooms", 0)))

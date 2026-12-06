@@ -296,9 +296,14 @@ func test_the_summary_at_the_shelter_s_door() -> bool:
 	await physics_frames(4)
 	check(director.basement_talk().is_exit_hinted(), "control: «E — выйти» lit")
 	check_eq(overlay.hud.house_text(), Strings.of(&"HOUSE_PATH_VENT"), "§8ц.8 the summary at the shelter's door")
+	var plate := overlay.hud.house_plate()
+	var height := overlay.hud.get_viewport_rect().size.y
+	check(plate.position.y > height * 0.5, "§8ц.8 in the shelter below the middle (not on the door): %.0f of %.0f" % [plate.position.y, height])
 	player.call(&"teleport", start)
 	await physics_frames(4)
 	check(not director.basement_talk().is_exit_hinted(), "control: away from the door")
-	check_eq(overlay.hud.house_text(), "", "away again: hidden")
+	check_eq(overlay.hud.house_text(), Strings.of(&"HOUSE_PATH_VENT"), "§8ц.8 once lit it holds")
+	await seconds(6.5)
+	check_eq(overlay.hud.house_text(), "", "§8ц.8 gone HOUSE_SUMMARY_SEC after the door")
 	return true
 

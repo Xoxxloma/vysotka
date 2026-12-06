@@ -25,7 +25,7 @@ signal room_started(info: Dictionary)
 signal doors_opened(kinds: Array[StringName])
 ## Rules §8ц.8 (task 21): the house's summary on its plate (the HUD's) - its
 ## lines; none, the plate hidden.
-signal house_plate(lines: Array[String])
+signal house_plate(lines: Array[String], low: bool)
 ## The player picked a module up and the game stands still: answer with
 ## install(chamber), scrap() or leave().
 signal install_offered(module_id: StringName)
@@ -352,6 +352,7 @@ var _house: HouseMemory
 var _house_told: bool = false
 ## §8ц.8: the plate on now, its time left over room 1, shown at the shelter's door this run.
 var _house_plate_on: bool = false
+var _house_plate_low: bool = false
 var _house_plate_left: float = 0.0
 var _house_plate_seen: bool = false
 
@@ -434,23 +435,26 @@ func house_answers() -> Array[String]:
 	return out
 
 
-## §8ц.8: the plate shown while the hero stands at the shelter's door (its
-## «E — выйти» lit), or over room 1 for HOUSE_SUMMARY_SEC with no shelter.
+## §8ц.8: the plate shown as the hero stands at the shelter's door (its
+## «E — выйти» lit), or over room 1 with no shelter - HOUSE_SUMMARY_SEC.
+## §8ц.8 (the critic's re-check): once lit it holds HOUSE_SUMMARY_SEC whatever
+## happens - through the way out's dark and over room 1; in the shelter below the
+## middle of the screen (at the top it lay on the door and its hint).
 func _tick_house_plate(delta: float) -> void:
-	var want := false
 	if state == State.BASEMENT:
 		var talk := basement_talk()
-		want = talk != null and talk.is_exit_hinted()
-		if want:
+		if talk != null and talk.is_exit_hinted() and not house_lines().is_empty():
 			_house_plate_seen = true
-	elif _house_plate_left > 0.0:
-		_house_plate_left = maxf(_house_plate_left - delta, 0.0)
-		want = _house_plate_left > 0.0
+			_house_plate_left = HOUSE_SUMMARY_SEC
+	var want := _house_plate_left > 0.0
+	_house_plate_left = maxf(_house_plate_left - delta, 0.0)
 	var lines: Array[String] = house_lines() if want else ([] as Array[String])
 	var on := not lines.is_empty()
-	if on != _house_plate_on:
+	var low := state == State.BASEMENT
+	if on != _house_plate_on or (on and low != _house_plate_low):
 		_house_plate_on = on
-		house_plate.emit(lines)
+		_house_plate_low = low
+		house_plate.emit(lines, low)
 
 
 func house_plate_on() -> bool:
@@ -1044,6 +1048,8 @@ func lay_meta() -> void:
 	_refill_armor()
 	var first := not _meta_laid
 	_meta_laid = true
+	# Rules §8ы.5 (task 21): the run's mark - out of the shelter, a run on now.
+	_mark_run(_rooms_before_tier)
 	if not MetaPerks.is_on():
 		return
 	meta_laid.emit({
@@ -1695,6 +1701,8 @@ func _on_room_cleared() -> void:
 	if state != State.FIGHT:
 		return
 	_set_state(State.CLEARED)
+	# Rules §8ы.4-5: the autosave after a room cleared - the run's mark, what it has done.
+	_mark_run(_rooms_before_tier + run.room)
 	_heal(_tuned(&"room/heal"))
 	if run.tier != null:
 		# The boss falls down the chute (Events.boss_fell); its stand-in is won by clearing.
@@ -4025,7 +4033,39 @@ func quit_run() -> bool:
 
 ## The run ends (a death, a victory, the menu): the rooms done (R-85: a death in
 ## room 3 - 2), the psychosis now, and a return to the shelter counted (§8н.9).
+## Rules §8ы.5: the run's mark kept - `rooms` cleared, its scrap, the house's count.
+func _mark_run(rooms: int) -> void:
+	if run == null:
+		return
+	MetaStore.set_run_in_progress({
+		"rooms": rooms,
+		"scrap": run.scrap,
+		"house": _house.counting.duplicate(true) if _house != null else {},
+	})
+
+
+## Rules §8ы.5: the game started with a run's mark (it crashed or was shut mid-
+## run) - the run counted as left for the menu (§8н.3): its scrap stays (banked
+## as it came), no summary, story/returns +1, the last run's note, the house's
+## window its count. The mark goes first (a crash in here never counts it twice).
+## True when there was one.
+static func recover_crashed_run() -> bool:
+	var info := MetaStore.run_in_progress()
+	if info.is_empty():
+		return false
+	MetaStore.clear_run_in_progress()
+	MetaStore.add_story_return()
+	MetaStore.note_run_end("death", int(info.get("rooms", 0)), int(info.get("scrap", 0)))
+	var house: Variant = info.get("house", {})
+	if HouseMemory.enabled() and house is Dictionary and not (house as Dictionary).is_empty():
+		HouseMemory.keep_run(house as Dictionary)
+	push_warning("RunDirector: the last run was cut short (run/in_progress) - counted as left for the menu")
+	return true
+
+
 func _close_run(victory: bool) -> void:
+	# Rules §8ы.5: the run ends - its mark gone.
+	MetaStore.clear_run_in_progress()
 	# Rules §8ц.1: the run's counters kept in the house's window; the Brigade's
 	# formation if the run ends in its fight.
 	if _house != null:

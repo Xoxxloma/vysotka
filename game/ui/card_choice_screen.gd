@@ -248,6 +248,15 @@ func _card(index: int, card: Dictionary) -> Button:
 	note.custom_minimum_size.x = CARD_SIZE.x - 40.0
 	note.visible = not note_text.is_empty()
 	column.add_child(note)
+	# Rules §8ц.8 (task 21): the house's guard against the card's module - grey.
+	var guard := str(card.get("guard", ""))
+	if not guard.is_empty():
+		var grey := UiStyle.label(typeset(guard), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+		grey.name = "HouseGuard"
+		grey.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		grey.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		grey.custom_minimum_size.x = CARD_SIZE.x - 40.0
+		column.add_child(grey)
 	return button
 
 
