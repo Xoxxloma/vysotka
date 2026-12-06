@@ -33,11 +33,14 @@ const SOURCES: Dictionary[StringName, String] = {
 ## Anything else that hurts an enemy. No such hit exists in the rules: a number
 ## here is a bug to look at.
 const SOURCE_OTHER := "other"
+## Rules §8с.13 (task 21): a hazard's own blow (the press's, no one sent the
+## enemy there) - the environment, not «other».
+const SOURCE_ENVIRONMENT := "environment"
 ## Who hit the hero and with what (D-038, E): "<role>_<attack>". The attack is
 ## named by the tag of the hit; untagged, by what the role has by default.
 const ATTACKS: Array[String] = [
 	"creep_lunge", "brute_circle", "brute_piston", "brute_charge", "shooter_rivet", "shooter_bottle", "shooter_fire",
-	"pipe_jet", "barrel_blast", "panel_shock", "fall", "other",
+	"pipe_jet", "barrel_blast", "panel_shock", "press_blow", "fall", "other",
 ]
 const ATTACK_BY_TAG: Dictionary[StringName, String] = {Brute.PISTON_TAG: "piston", Brute.CHARGE_TAG: "charge", Rivet.TAG: "rivet"}
 const ATTACK_BY_ROLE: Dictionary[StringName, String] = {&"creep": "lunge", &"brute": "circle"}
@@ -52,6 +55,8 @@ const ATTACK_OTHER := "other"
 ## the hazard (EnvTarget.TAGS).
 const ATTACK_BY_HAZARD: Dictionary[StringName, String] = {
 	&"pipe": "pipe_jet", &"barrel": "barrel_blast", &"panel": "panel_shock",
+	# Rules §8с.13: the workshops' press.
+	&"press": "press_blow",
 }
 const SHAFT_TAG := &"shaft"
 const MODE_NAMES: Array[String] = ["roulette", "revolver"]
@@ -1941,11 +1946,14 @@ func _count(key: String) -> void:
 
 
 func _source(hit: HitInfo) -> String:
-	return SOURCES.get(hit.kind, SOURCE_OTHER)
+	if SOURCES.has(hit.kind):
+		return SOURCES[hit.kind]
+	# §8с.13: a hazard's own blow is the environment's.
+	return SOURCE_ENVIRONMENT if EnvTarget.is_env_tag(hit.tag) else SOURCE_OTHER
 
 
 static func _by_source() -> Dictionary:
-	return {"punch": 0, "throw": 0, "drum": 0, SOURCE_OTHER: 0}
+	return {"punch": 0, "throw": 0, "drum": 0, SOURCE_ENVIRONMENT: 0, SOURCE_OTHER: 0}
 
 
 static func _by_tier() -> Dictionary:

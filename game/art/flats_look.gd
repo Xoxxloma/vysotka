@@ -38,12 +38,19 @@ const LAMP_ENERGY := 0.9
 ## The furniture of a flat: the kits that stand by a wall (obstacle kits).
 const FURNITURE: Array[String] = ["dining_table", "family_corner", "junk", "sink", "stove_island"]
 const FLOORS: Array[String] = ["parquet", "linoleum", "linoleum", "concrete"]
+## Rules §8с.13 (task 21, the critic's play-review): on tier 2 the cut is the
+## store's bays - racks, crates, scrap on bare concrete, no stove nor kitchen;
+## the largest bay an aisle of racks for the communal kitchen. A furniture list
+## a tier (`store` in build()).
+const STORE_FURNITURE: Array[String] = ["store_rack", "store_crates", "scrap_pile", "scrap_bay"]
+const STORE_LARGE := "store_aisle"
+const STORE_FLOOR := "concrete"
 
 
 ## Draws the flats of the block `rect` (room space) under `holder`; `room`
 ## is the room's inner rectangle (no wall of its own where the block meets it).
 ## Returns how many things were placed.
-static func build(holder: Node3D, rect: Rect2, room: Rect2, seed: int) -> int:
+static func build(holder: Node3D, rect: Rect2, room: Rect2, seed: int, store: bool = false) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var walls: Array[Transform3D] = []
@@ -68,7 +75,7 @@ static func build(holder: Node3D, rect: Rect2, room: Rect2, seed: int) -> int:
 			communal.append(flat)
 	var placed := 0
 	for index in flats.size():
-		placed += _flat(holder, walls, flats[index], communal.has(flats[index]), rng, index)
+		placed += _flat(holder, walls, flats[index], communal.has(flats[index]), rng, index, store)
 	holder.add_child(_walls(walls, RoomLook.wall_material(), "FlatWalls"))
 	holder.add_child(_cuts(walls))
 	return placed + 2
@@ -114,9 +121,11 @@ static func _split(rect: Rect2, rng: RandomNumberGenerator, walls: Array[Transfo
 
 
 ## One flat: its floor, a wall across a big one, its furniture, its lamp.
-static func _flat(holder: Node3D, walls: Array[Transform3D], flat: Rect2, communal: bool, rng: RandomNumberGenerator, index: int) -> int:
+static func _flat(holder: Node3D, walls: Array[Transform3D], flat: Rect2, communal: bool, rng: RandomNumberGenerator, index: int, store: bool = false) -> int:
 	var floor_material := StandardMaterial3D.new()
 	var surface := "linoleum" if communal else FLOORS[rng.randi_range(0, FLOORS.size() - 1)]
+	if store:
+		surface = STORE_FLOOR
 	var file: String = PlaceLook.SURFACES.get(surface, "")
 	if file != "" and ResourceLoader.exists(PlaceLook.FLOOR_DIR + file):
 		floor_material.albedo_texture = load(PlaceLook.FLOOR_DIR + file)
@@ -136,7 +145,10 @@ static func _flat(holder: Node3D, walls: Array[Transform3D], flat: Rect2, commun
 	holder.add_child(floor_mesh)
 	var placed := 0
 	var inner := flat
-	if communal:
+	if store and communal:
+		# The store's large bay: an aisle of racks in its middle.
+		placed += _kit(holder, STORE_LARGE, Vector3(flat.get_center().x, 0.0, flat.get_center().y), 0.0, rng)
+	elif communal:
 		# A communal kitchen: families' corners along its far wall, a table in the middle.
 		var corners := clampi(floori(flat.size.x / 1.6), 2, 3)
 		for i in corners:
@@ -156,8 +168,9 @@ static func _flat(holder: Node3D, walls: Array[Transform3D], flat: Rect2, commun
 				_wall_run(walls, Vector2(flat.position.x, y), Vector2(flat.end.x, y), PARTITION, INNER_HEIGHT, rng, true)
 				inner = Rect2(flat.position, Vector2(flat.size.x, flat.size.y * at))
 		var count := rng.randi_range(1, 2)
+		var furniture := STORE_FURNITURE if store else FURNITURE
 		for i in count:
-			var name := FURNITURE[rng.randi_range(0, FURNITURE.size() - 1)]
+			var name := furniture[rng.randi_range(0, furniture.size() - 1)]
 			var block := Kit.block_of(name)
 			if i == 0:
 				placed += _kit(holder, name, Vector3(inner.get_center().x + rng.randf_range(-0.3, 0.3) * inner.size.x, 0.0, inner.position.y + WALL + block.y * 0.5 + 0.05), 0.0, rng)

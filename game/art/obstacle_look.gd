@@ -187,7 +187,8 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 			# Task 5, the author: a block of the flats is the flats in a cut.
 			for node in body.find_children("*", "MeshInstance3D", false, false):
 				(node as MeshInstance3D).visible = false
-			placed += FlatsLook.build(holder, rect, layout.bounds(), hash([SEED, index, rect]))
+			# §8с.13: on tier 2 the cut is the store's bays.
+			placed += FlatsLook.build(holder, rect, layout.bounds(), hash([SEED, index, rect]), String(layout.id).begins_with(RoomTemplates.T2_PREFIX))
 			continue
 		if kind == PlaceRooms.MAINS:
 			# Task 6: the mains of the heating on their supports (the technical floor).

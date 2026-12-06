@@ -1,8 +1,10 @@
-## Rules §8с.5 with §8с.12 (task 21, idea 3): the machines of tier 2's rooms -
+## Rules §8с.5 with §8с.12-13 (task 21, idea 3): the machines of tier 2's rooms -
 ## the belt (Conveyor) and the press (MachinePress), «things, not markings».
-## In every second fighting room of tier 2 (its signature) one or two of them in
-## place of the room's old hazards - 2-4 hazards a room in all, as ever (§2.16);
-## a press at the belt's end (covering its last 2 m) in one belt room of three.
+## In the odd fighting rooms of tier 2 (1, 3, 5: its signature) one or two of
+## them in place of the room's old hazards - 2-4 hazards a room in all, as ever
+## (§2.16): the first a belt (its plainest sign), the second a pair (the press's
+## plate centred on the belt's end), the ones after a belt or a press, a pair in
+## one belt room of three.
 ## Each on free floor: off the room's things, its places, its holes and the
 ## shaft, off the hero's way in, the doors' fronts, the enemies' ways in and
 ## spawn points and the old hazards (the belt is no free point: RoomLayout.on_machine).
@@ -15,10 +17,12 @@ const BELT_LENGTHS: Array[float] = [10.0, 9.0, 8.0, 7.0, 6.0]
 const STEP := 0.5
 ## The press's plate, and how much of the belt's end it covers (§8с.12).
 const PRESS_SIZE := Vector2(2.0, 2.0)
-const PRESS_ON_BELT := 2.0
 ## Clearances: off things and holes, off the walls, off the hero's way in, the
 ## doors' fronts and the enemies' ways in and spawn points, off the old hazards.
 const FROM_SOLID := 0.6
+## §8с.13: a belt keeps this off the room's things - it lies in an aisle of the
+## shop hall's rows of machines (2.8 m between them).
+const BELT_CLEAR := 0.4
 const FROM_WALL := 1.0
 const FROM_SPAWN := 2.5
 const FROM_DOOR := 3.0
@@ -169,14 +173,20 @@ static func _line_free(layout: RoomLayout, at: Vector2) -> bool:
 
 
 ## The machines of a fighting room of tier 2 whose number among them is
-## `ordinal` (from 1): none in the odd ones (§8с.12: every second), in the even
-## ones a belt or a press, sometimes both (a pair) - by `seed`. Puts them on
-## `layout` (belts, presses) and takes as many old hazards out of it. Returns
-## what was laid: {belt, press, pair}.
-static func lay(layout: RoomLayout, ordinal: int, seed: int) -> Dictionary:
+## `ordinal` (from 1): none in the even ones (§8с.13: the odd ones, 1, 3, 5),
+## in the odd ones - the n-th of them by (ordinal + 1) / 2 - the first a belt,
+## the second a pair (a belt and a press on its end), the others a belt or a
+## press, sometimes a pair, by `seed`. Puts them on `layout` (belts, presses)
+## and takes as many old hazards out of it. Returns what was laid: {belt, press, pair}.
+## `pair_due` (the director's: the tier's sure pair not laid yet): a pair from
+## the second machine room on, till one is laid (a room with no room for it
+## hands it on to the next one).
+static func lay(layout: RoomLayout, ordinal: int, seed: int, pair_due: bool = false) -> Dictionary:
 	var laid := {"belt": false, "press": false, "pair": false}
-	if ordinal <= 0 or ordinal % 2 != 0:
+	if not machine_room(ordinal):
 		return laid
+	@warning_ignore("integer_division")
+	var nth := (ordinal + 1) / 2
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([seed, &"workshops"])
 	# What the room keeps whatever comes (its drops, hatches, gas): the machines
@@ -185,9 +195,19 @@ static func lay(layout: RoomLayout, ordinal: int, seed: int) -> Dictionary:
 	if room_for <= 0:
 		return laid
 	var want_belt := rng.randf() < 0.6
-	var pair := want_belt and rng.randi_range(1, PAIR_ONE_IN) == 1 and room_for >= 2
+	var pair := want_belt and rng.randi_range(1, PAIR_ONE_IN) == 1
+	if nth == 1:
+		want_belt = true
+		pair = false
+	elif nth == 2 or pair_due:
+		want_belt = true
+		pair = true
+	pair = pair and room_for >= 2
 	if want_belt:
-		var belt := find_belt(layout, rng)
+		# The sure pair looks for a belt whose end has the press's plate's room.
+		var belt := find_belt(layout, rng, pair)
+		if belt.is_empty() and pair:
+			belt = find_belt(layout, rng)
 		if not belt.is_empty():
 			layout.belts.append(belt)
 			laid["belt"] = true
@@ -206,26 +226,36 @@ static func lay(layout: RoomLayout, ordinal: int, seed: int) -> Dictionary:
 	return laid
 
 
-## The press's plate over the last PRESS_ON_BELT metres of `belt` ({rect, along}).
+## True when the fighting room `ordinal` of tier 2 has machines (§8с.13: the odd ones).
+static func machine_room(ordinal: int) -> bool:
+	return ordinal > 0 and ordinal % 2 == 1
+
+
+## §8с.13: the press's plate centred on `belt`'s end ({rect, along}) - a metre
+## over the belt, a metre past it: what the belt carries stops in its middle.
 static func press_on_belt(belt: Dictionary) -> Rect2:
 	var rect: Rect2 = belt["rect"]
 	var along: Vector2 = belt["along"]
 	var centre := rect.get_center()
 	var half_length := (rect.size.x if absf(along.x) > 0.5 else rect.size.y) * 0.5
-	var at := centre + along * (half_length - PRESS_ON_BELT * 0.5)
+	var at := centre + along * half_length
 	return Rect2(at - PRESS_SIZE * 0.5, PRESS_SIZE)
 
 
-## A belt on free floor of `layout`: {rect, along}; {} when none fits.
-static func find_belt(layout: RoomLayout, rng: RandomNumberGenerator) -> Dictionary:
+## A belt on free floor of `layout`: {rect, along}; {} when none fits. With
+## `pair`, only one whose end has room for the press's plate (press_on_belt).
+static func find_belt(layout: RoomLayout, rng: RandomNumberGenerator, pair: bool = false) -> Dictionary:
 	for length in BELT_LENGTHS:
 		var found: Array[Dictionary] = []
 		for across_x: bool in [true, false]:
 			var size := Vector2(length, BELT_WIDTH) if across_x else Vector2(BELT_WIDTH, length)
 			for rect in _grid(layout, size):
-				if _fits(layout, rect, false):
+				if _fits(layout, rect, false, BELT_CLEAR):
 					var way := Vector2(1.0, 0.0) if across_x else Vector2(0.0, 1.0)
-					found.append({"rect": rect, "along": way if rng.randf() < 0.5 else -way})
+					for along: Vector2 in ([way, -way] if pair else [way if rng.randf() < 0.5 else -way]):
+						var belt := {"rect": rect, "along": along}
+						if not pair or press_fits(layout, press_on_belt(belt), true):
+							found.append(belt)
 		if not found.is_empty():
 			return found[rng.randi_range(0, found.size() - 1)]
 	return {}
@@ -262,8 +292,8 @@ static func _grid(layout: RoomLayout, size: Vector2) -> Array[Rect2]:
 ## holes and shaft, its doors' fronts, the hero's way in, the enemies' ways in
 ## and spawn points, the old hazards and the machines laid (a press on its
 ## belt's end, `on_belt`, may lie on that belt).
-static func _fits(layout: RoomLayout, rect: Rect2, on_belt: bool) -> bool:
-	var grown := rect.grow(FROM_SOLID)
+static func _fits(layout: RoomLayout, rect: Rect2, on_belt: bool, clear: float = FROM_SOLID) -> bool:
+	var grown := rect.grow(clear)
 	for solid in Assemblies.solids_of(layout):
 		if solid.intersects(grown):
 			return false

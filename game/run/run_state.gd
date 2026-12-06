@@ -39,6 +39,8 @@ var carried: Array[StringName] = []
 var upgrades: Dictionary[StringName, int] = {}
 var fighting_cleared: int = 0
 var augments_taken: int = 0
+## Rules §8с.13 (task 21): tier 2's sure pair of a belt and a press laid.
+var pair_laid: bool = false
 
 
 static func start(p_seed: int) -> RunState:

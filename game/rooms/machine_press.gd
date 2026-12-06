@@ -6,9 +6,9 @@
 ## as other hazards). t2/press_warn (0.8 s) before the blow its telegraph: the
 ## plate's red outline (danger is red, §10.8) and a hiss. An enemy thrown or
 ## knocked into the zone while the outline is lit lies there till the blow - a
-## window for a throw (§8с.12). Paired with a belt it stands over the belt's
-## last 2 m (Workshops). Of primitives and valve_manifold: the plate, the head
-## on its ram, the hydraulic block on the head.
+## window for a throw (§8с.12), its slide stopped on the plate (§8с.13). Paired
+## with a belt its plate is centred on the belt's end (Workshops). Of primitives
+## and valve_manifold: the plate, the head on its ram, the hydraulic block on the head.
 class_name MachinePress
 extends Node3D
 
@@ -178,6 +178,9 @@ func _hold_the_thrown() -> void:
 			continue
 		if landed or enemy.knockback_velocity().length() >= KNOCKED_SPEED:
 			_held[id] = true
+			# §8с.13: its slide stops here - a shove of 16 m/s would carry it across
+			# the 2 m plate (a free stun instead of the kill).
+			enemy.clear_knockback()
 			enemy.stun(time_to_blow() + DOWN_SEC)
 
 

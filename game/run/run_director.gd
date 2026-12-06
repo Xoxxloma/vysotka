@@ -242,6 +242,10 @@ const LABEL_FIGHT := &"RUN_LABEL_FIGHT"
 ## psychosis it takes (`rest/psychosis_relief`).
 const LABEL_REST := &"RUN_LABEL_REST"
 const CAPTION_REST := &"RUN_CAPTION_REST"
+## §8с.13: the rest's caption with the health healed, with both, with nothing.
+const CAPTION_REST_HEAL := &"RUN_CAPTION_REST_HEAL"
+const CAPTION_REST_BOTH := &"RUN_CAPTION_REST_BOTH"
+const CAPTION_REST_PLAIN := &"RUN_CAPTION_REST_PLAIN"
 ## The name of the module that went to scrap because the install of the level is spent.
 const CAPTION_LIMIT := &"RUN_CAPTION_LIMIT"
 const CAPTION_KIND := &"info"
@@ -1388,13 +1392,35 @@ func _make_waves(rows: Array, rules: Array = [], scaled: bool = true) -> Array[W
 	return waves
 
 
+## Rules §8с.13 (the critic's play-review): the rest's caption says what it
+## did - «ОТДЫХ: здоровье +N, психоз −N», a part of none left out, «ОТДЫХ» alone
+## when it did nothing.
+func _rest_caption(healed: float, taken: float) -> void:
+	var health := roundi(healed)
+	var psychosis := roundi(taken)
+	var text := Strings.of(CAPTION_REST_PLAIN)
+	if health > 0 and psychosis > 0:
+		text = Strings.of(CAPTION_REST_BOTH) % [health, psychosis]
+	elif health > 0:
+		text = Strings.of(CAPTION_REST_HEAL) % health
+	elif psychosis > 0:
+		text = Strings.of(CAPTION_REST) % psychosis
+	Events.caption_requested.emit(text, CAPTION_KIND)
+
+
+## _heal(`amount`) and the health he really got.
+func _heal_told(amount: float) -> float:
+	var health := _player_health()
+	var before := health.hp if health != null else 0.0
+	_heal(amount)
+	return maxf((health.hp if health != null else 0.0) - before, 0.0)
+
+
 ## A rest room: accumulated psychosis goes down, nobody is there, the door is open.
 func _rest() -> void:
 	run.rests_taken += 1
-	if _drum != null:
-		var taken := _drum.relieve_rest()
-		Events.caption_requested.emit(Strings.of(CAPTION_REST) % roundi(taken), CAPTION_KIND)
-	_heal(_tuned(&"rest/heal"))
+	var taken := _drum.relieve_rest() if _drum != null else 0.0
+	_rest_caption(_heal_told(_tuned(&"rest/heal")), taken)
 	_open_doors()
 
 
@@ -1725,7 +1751,11 @@ func _start_tier_room() -> void:
 	# Rules §8с.5, §8с.12: tier 2's machines - a belt or a press in every second
 	# fighting room of the tier, in place of old hazards.
 	if run.level >= 2 and TierPlan.FIGHTING.has(type):
-		Workshops.lay(layout, _fighting_ordinal(), hash([run.run_seed, run.level, run.room, &"machines"]))
+		var ordinal := _fighting_ordinal()
+		# §8с.13: the sure pair from the second machine room on, till one is laid.
+		var laid := Workshops.lay(layout, ordinal, hash([run.run_seed, run.level, run.room, &"machines"]), ordinal >= 3 and not run.pair_laid)
+		if laid.get("pair", false):
+			run.pair_laid = true
 	_arena.build(layout)
 	_announce_intruder()
 	if _player.has_method(&"teleport"):
@@ -1912,11 +1942,9 @@ func _start_stairs() -> void:
 	_set_state(State.CLEARED)
 	room_started.emit(_room_info.duplicate())
 	run.rests_taken += 1
-	if _drum != null:
-		# As the middle rest (§8с.2): the loop's psychosis -rest_share.
-		var taken := _drum.relieve_rest(false)
-		Events.caption_requested.emit(Strings.of(CAPTION_REST) % roundi(taken), CAPTION_KIND)
-	_heal(Tiers.tuned(&"t2/stair_heal"))
+	# As the middle rest (§8с.2): the loop's psychosis -rest_share.
+	var taken := _drum.relieve_rest(false) if _drum != null else 0.0
+	_rest_caption(_heal_told(Tiers.tuned(&"t2/stair_heal")), taken)
 	# The way up, shut: E at it (the shelter's way out, BasementTalk with nobody to talk to).
 	_drop_allies()
 	_talk = BasementTalk.new()
@@ -1992,11 +2020,9 @@ func boss_intro() -> BossIntro:
 ## A rest of the tier (rules §8а.2): psychosis taken off, `tier/rest_heal`, the door open.
 func _tier_rest() -> void:
 	run.rests_taken += 1
-	if _drum != null:
-		# Rules §8в.12: in the loop the rest before the boss takes nothing.
-		var taken := _drum.relieve_rest(room_type() == TierPlan.REST_BOSS)
-		Events.caption_requested.emit(Strings.of(CAPTION_REST) % roundi(taken), CAPTION_KIND)
-	_heal(TierPlan.tuned(&"tier/rest_heal"))
+	# Rules §8в.12: in the loop the rest before the boss takes nothing.
+	var taken := _drum.relieve_rest(room_type() == TierPlan.REST_BOSS) if _drum != null else 0.0
+	_rest_caption(_heal_told(TierPlan.tuned(&"tier/rest_heal")), taken)
 	_open_doors()
 
 

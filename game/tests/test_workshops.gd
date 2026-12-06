@@ -161,18 +161,26 @@ func test_an_enemy_thrown_in_under_the_outline_lies_till_the_blow() -> bool:
 
 # --- the generator -------------------------------------------------------------
 
-func test_every_second_fighting_room_of_tier_two_has_a_machine() -> bool:
+func test_the_odd_fighting_rooms_of_tier_two_have_machines() -> bool:
 	var with := 0
 	var rooms := 0
-	for template: StringName in [&"pillar_hall_v2", &"kitchen_v2", &"gallery_v2", &"vent_ducts", &"vent_box", &"tech_floor", &"corridor_t", &"corridor_l", &"corridor_kitchen"]:
-		for ordinal in [1, 2, 3, 4]:
+	var pairs := 0
+	var seconds := 0
+	for template: StringName in [&"t2_shop_hall", &"t2_pillar_hall_v2", &"t2_kitchen_v2", &"t2_cable_tunnel", &"t2_vent_box", &"t2_tech_floor", &"t2_corridor_t", &"t2_corridor_l", &"t2_gallery_v2"]:
+		for ordinal in [1, 2, 3, 4, 5]:
 			var layout := RoomTemplates.make(template, false, null, hash([template, ordinal]))
 			var laid := Workshops.lay(layout, ordinal, hash([template, ordinal, &"m"]))
 			var machines := layout.belts.size() + layout.presses.size()
-			if ordinal % 2 == 1:
-				check_eq(machines, 0, "%s #%d: an odd room has none" % [template, ordinal])
+			if ordinal % 2 == 0:
+				check_eq(machines, 0, "§8с.13 %s #%d: an even room has none" % [template, ordinal])
 				continue
 			rooms += 1
+			if ordinal == 1:
+				check_eq(layout.belts.size(), 1, "§8с.13 %s: room 1 a belt" % template)
+			if ordinal == 3:
+				seconds += 1
+				if laid.get("pair", false):
+					pairs += 1
 			if machines > 0:
 				with += 1
 			check(machines <= 2, "1-2 machines")
@@ -189,6 +197,58 @@ func test_every_second_fighting_room_of_tier_two_has_a_machine() -> bool:
 				var length := rect.size.x if absf((belt["along"] as Vector2).x) > 0.5 else rect.size.y
 				check(length >= 6.0 and length <= 10.0, "§8с.5 6-10 m long: %.1f" % length)
 			if laid.get("pair", false):
-				check_eq(layout.presses[0], Workshops.press_on_belt(layout.belts[0]), "§8с.12 the pair's press over the belt's last 2 m")
-	check(with * 10 >= rooms * 8, "§8с.12 a machine in (nearly) every second room: %d of %d" % [with, rooms])
+				var plate := Workshops.press_on_belt(layout.belts[0])
+				check_eq(layout.presses[0], plate, "§8с.13 the pair's plate on the belt's end")
+				var belt: Dictionary = layout.belts[0]
+				var rect: Rect2 = belt["rect"]
+				var along: Vector2 = belt["along"]
+				var end := rect.get_center() + along * ((rect.size.x if absf(along.x) > 0.5 else rect.size.y) * 0.5)
+				check(plate.get_center().distance_to(end) < 0.01, "§8с.13 centred on the end: a metre over the belt, a metre past it")
+	check(with * 10 >= rooms * 8, "§8с.13 a machine in (nearly) every odd room: %d of %d" % [with, rooms])
+	check(pairs * 3 >= seconds * 2, "§8с.13 the second machine room a pair where it has the room: %d of %d" % [pairs, seconds])
+	# The sure pair handed on: a room with no room for it, the next one lays it.
+	var handed := 0
+	for template: StringName in [&"t2_shop_hall", &"t2_pillar_hall_v2", &"t2_kitchen_v2", &"t2_vent_box", &"t2_gallery_v2"]:
+		var layout := RoomTemplates.make(template, false, null, hash([template, 5]))
+		if Workshops.lay(layout, 5, hash([template, 5, &"m"]), true).get("pair", false):
+			handed += 1
+	check(handed >= 4, "§8с.13 the pair due in a later machine room: %d of 5" % handed)
+	return true
+
+
+## §8с.13 (the critic: 30 of 30 missed): what the belt carries to its end stops
+## in the middle of the pair's plate - the blow finds it.
+func test_the_belt_brings_a_body_under_the_pairs_press() -> bool:
+	var arena := _floor()
+	var belt := {"rect": Rect2(-4.0, -0.875, 6.0, 1.75), "along": Vector2.RIGHT}
+	arena.add_child(Conveyor.new().setup(belt["rect"], belt["along"]))
+	var plate := Workshops.press_on_belt(belt)
+	var press := MachinePress.new().setup(plate, 0.0)
+	arena.add_child(press)
+	var creep := _creep_at(Vector3(-3.0, 0.0, 0.0))
+	await physics_frames(2)
+	press.clock = 0.0
+	await seconds(2.5)
+	check(press.covers(creep.global_position), "§8с.13 the body on the plate: %s" % creep.global_position)
+	return true
+
+
+## §8с.13: a shove of 16 m/s from a metre off the plate (the PKM's) - the press
+## holds the body, its slide stopped: it lies on the plate till the blow.
+func test_a_shove_into_the_press_stays_on_the_plate() -> bool:
+	var arena := _floor()
+	var press := MachinePress.new().setup(Rect2(-1.0, -1.0, 2.0, 2.0), 0.0)
+	arena.add_child(press)
+	var creep := CREEP_SCENE.instantiate() as Enemy
+	add_node(creep)
+	creep.global_position = Vector3(-2.0 - creep.body_radius, 0.0, 0.0)
+	await physics_frames(2)
+	press.clock = MachinePress.period() - MachinePress.warn_sec() + 0.05
+	creep.apply_knockback(Vector3(16.0, 0.0, 0.0))
+	for frame in 120:
+		await physics_frames(1)
+		if press.strikes > 0:
+			break
+	check(press.strikes > 0, "control: the blow")
+	check(not is_instance_valid(creep) or creep.health.is_dead() or press.covers(creep.global_position), "§8с.13 still on the plate at the blow, not carried across")
 	return true
