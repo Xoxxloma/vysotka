@@ -39,6 +39,8 @@ signal phase_changed(phase: int)
 ## §8у.4, §8у.13: its plan changed (percent); done ahead of time.
 signal plan_changed(percent: float)
 signal plan_done
+## §8у.14: the ring's squeeze struck the hero.
+signal squeezed
 ## §8у.5: a worker stunned; two at once tore the formation.
 signal worker_stunned(worker: BrigadeWorker)
 signal formation_torn
@@ -196,6 +198,8 @@ var _rng := RandomNumberGenerator.new()
 var _line_way: Vector3 = Vector3.RIGHT
 ## §8у.14: the line's across, set once in _place_line (its turn keeps it).
 var _line_across: Vector3 = Vector3.FORWARD
+## §8у.14: this ring's squeeze done.
+var _squeezed: bool = false
 var _line_at: Vector3 = Vector3.ZERO
 var _passes: int = 0
 ## RING / STAR: the middle, the radius now, the turn now.
@@ -404,6 +408,7 @@ func _begin(next: Form) -> void:
 	_last = next
 	running = false
 	_torn_now = false
+	_squeezed = false
 	_gather_left = GATHER_MOST
 	_passes = 0
 	_link(next)
@@ -479,6 +484,10 @@ func _run(delta: float) -> void:
 			_left -= delta
 			_radius = maxf(_radius - (RING_FROM - RING_TO) / RING_SEC * step, RING_TO)
 			_drive((RING_FROM - RING_TO) / RING_SEC * pace() * 2.0)
+			# §8у.14: closed to RING_TO - its hold: the chain squeezes, once.
+			if not _squeezed and _radius <= RING_TO + 0.001:
+				_squeezed = true
+				_squeeze()
 			if _left <= 0.0:
 				_begin_break(_break_sec())
 				return
@@ -492,6 +501,45 @@ func _run(delta: float) -> void:
 	for chain in chains:
 		if form == Form.RING:
 			chain.length = chord(_radius, COUNT)
+
+
+## §8у.14 «Стяжка кольца»: the ring closed (its hold), the chain squeezes - a
+## hero inside its pentagon (the five as they stand) takes one strike of the
+## chain (t2boss/chain_damage, chain_knockback outward from the middle); in a
+## dash he goes through (note_dodged, «Встречный»). Out of it - dashed through
+## the chain or by a stunned one's hole - nothing.
+func _squeeze() -> void:
+	var pentagon := PackedVector2Array()
+	for worker in workers:
+		pentagon.append(Vector2(worker.global_position.x, worker.global_position.z))
+	if pentagon.size() < 3 or not is_inside_tree():
+		return
+	var middle := Vector2(_middle.x, _middle.z)
+	var reach := 0.0
+	for corner in pentagon:
+		reach = maxf(reach, corner.distance_to(middle))
+	var shape := SphereShape3D.new()
+	shape.radius = reach + 0.5
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.transform = Transform3D(Basis.IDENTITY, Vector3(middle.x, BrigadeChain.HAND_HEIGHT, middle.y))
+	query.collision_mask = Layers.PLAYER_HURTBOX
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	for result: Dictionary in get_world_3d().direct_space_state.intersect_shape(query, 4):
+		var found := result.get("collider") as Hurtbox
+		if found == null:
+			continue
+		var at := Vector2(found.global_position.x, found.global_position.z)
+		if not Geometry2D.is_point_in_polygon(at, pentagon):
+			continue
+		var away := Vector3(at.x - middle.x, 0.0, at.y - middle.y)
+		var hit := HitInfo.make(tuned(&"t2boss/chain_damage"), HitInfo.KIND_CONTACT, self, away.normalized() if away.length() > 0.01 else Vector3.BACK, tuned(&"t2boss/chain_knockback"), BrigadeChain.TAG)
+		if found.health != null and found.health.invulnerable:
+			found.health.note_dodged(hit)
+			continue
+		found.take_hit(hit)
+		squeezed.emit()
 
 
 ## Each to its place at `speed` - §8у.14: one behind it more than CATCH_FROM

@@ -20,6 +20,51 @@ func _brigade(at_hero: Vector3 = Vector3(6.0, 0.0, 2.0)) -> Brigade:
 	return brigade
 
 
+## A hurtbox of the hero's layer at `at` (its own Health of 100).
+func _hero_box(at: Vector3) -> Hurtbox:
+	var health := Health.new()
+	health.max_hp = 100.0
+	add_node(health)
+	var box := Hurtbox.new()
+	box.collision_layer = Layers.PLAYER_HURTBOX
+	box.collision_mask = 0
+	box.monitoring = false
+	box.health = health
+	var shape := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = 0.4
+	shape.shape = sphere
+	box.add_child(shape)
+	box.position = at + Vector3(0.0, 1.0, 0.0)
+	add_node(box)
+	return box
+
+
+## A ring round the hero at (1, 0.5) run to its break, the hero's box `moved`
+## (at the ring's half way: out of it, or into a dash) - the health it lost.
+func _ring_squeeze(moved: Callable) -> float:
+	var brigade := _brigade(Vector3(1.0, 0.0, 0.5))
+	var box := _hero_box(_hero.position)
+	brigade.next_override = Brigade.Form.RING
+	brigade.set(&"_left", 0.0)
+	await physics_frames(2)
+	var before := box.health.hp
+	check(await _until(brigade, func() -> bool: return brigade.running), "control: the ring gathered")
+	check(await _until(brigade, func() -> bool: return brigade.radius() < 4.0, 6.0), "control: it closes")
+	moved.call(box)
+	check(await _until(brigade, func() -> bool: return brigade.form == Brigade.Form.BREAK, 8.0), "control: closed, held, a break")
+	brigade.queue_free()
+	return before - box.health.hp
+
+
+func test_the_ring_squeezes_one_left_in_its_middle_once() -> bool:
+	var damage := Brigade.tuned(&"t2boss/chain_damage")
+	check_near(await _ring_squeeze(func(_box: Hurtbox) -> void: pass), damage, "§8у.14 standing in the middle at its hold: one strike of the chain")
+	check_near(await _ring_squeeze(func(box: Hurtbox) -> void: box.position = Vector3(6.0, 1.0, 0.5)), 0.0, "§8у.14 out of it before the hold: nothing")
+	check_near(await _ring_squeeze(func(box: Hurtbox) -> void: box.health.invulnerable = true), 0.0, "§8у.14 in a dash at the hold: through it")
+	return true
+
+
 func _until(brigade: Brigade, what: Callable, most: float = 12.0) -> bool:
 	var until := Time.get_ticks_msec()
 	var left := most
