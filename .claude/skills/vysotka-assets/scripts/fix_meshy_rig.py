@@ -21,6 +21,9 @@
   python3 fix_meshy_rig.py вход.glb выход.glb --mechanical-arm Right --backpack
       (так сделан стрелок: баллон на спине, ящик бутылок на баллоне)
 
+--forearm Left|Right (задание 25, раздел 8): рукав или бинты предплечья едут с костью предплечья
+(у громилы бинты левого предплечья тянулись к плечу на 9 см); у локтя — переход к плечу, кисть не трогает.
+
 Нужно: Python 3.9+, numpy, trimesh  (pip install numpy trimesh)
 """
 import argparse, json, struct, sys
@@ -146,6 +149,9 @@ def main():
                     help='баллон или ранец за спиной едет с грудью целиком (персонаж смотрит в +Z)')
     ap.add_argument('--fingers', action='store_true',
                     help='скелет с костями пальцев (rig --fingers): кисть не делать жёсткой, пальцы сжимает код')
+    ap.add_argument('--forearm', choices=['Right', 'Left'], action='append', default=[],
+                    help='предплечье (рукав, бинты) едет со своей костью: вершины руки между локтем и кистью '
+                         'целиком на предплечье, у локтя — плавный переход к плечу; кисть не трогает')
     ap.add_argument('--drum-head', action='store_true',
                     help='голова-барабан (босс Трёхликая): всё в цилиндре головы выше подбородка едет с костью '
                          'головы целиком, чтобы код мог повернуть её на 120° без растяжки; ниже — переход к шее')
@@ -219,6 +225,27 @@ def main():
             if s in a.mechanical_arm: hw[:] = 0
             v = body[sel]; dense[v] = 0; dense[v, h] = hw; dense[v, fa] = 1 - hw
             fists[s] = v[(hw >= 1) | (s in a.mechanical_arm)]
+
+        # 4. предплечье по кости (задание 25, раздел 8: бинты громилы тянулись к плечу на 9 см):
+        # вершины руки от локтя до кисти — на предплечье, у локтя (t от -0.08 до 0.18 длины) — переход
+        # к плечу; кисть и кулак (t > 0.88) не трогаем. Радиус — по вершинам, которые Meshy уже отдал
+        # предплечью, с запасом 2 см.
+        for s in a.forearm:
+            ar, fa, h = bone[s]['Arm'], bone[s]['ForeArm'], bone[s]['Hand']
+            if ar is None or fa is None or h is None:
+                sys.exit(f'--forearm {s}: нет костей {s}Arm/{s}ForeArm/{s}Hand — нужен скелет с именами Mixamo')
+            d = jp[h] - jp[fa]; length = np.linalg.norm(d); d /= length
+            Q = P[body] - jp[fa]; t = (Q @ d) / length
+            rad = np.linalg.norm(Q - np.outer(t * length, d), axis=1)
+            own = orig[body][:, [ar, fa, h]].sum(1) > 0.9
+            core = own & (orig[body][:, fa] > 0.5) & (t > 0.2) & (t < 0.9)
+            R = float(np.percentile(rad[core], 98)) + 0.02 if core.any() else 0.16
+            sel = own & (t > -0.08) & (t < 0.88) & (rad < R)
+            x = np.clip((t[sel] + 0.08) / 0.26, 0, 1); fw = x * x * (3 - 2 * x)
+            v = body[sel]; dense[v] = 0; dense[v, fa] = fw; dense[v, ar] = 1 - fw
+            report['предплечье ' + s] = (R, int((fw >= 1).sum()), int(((fw > 0) & (fw < 1)).sum()))
+            print(f'Предплечье {s}: радиус {R:.3f} м; {int((fw >= 1).sum())} вершин на {names[fa]}, '
+                  f'{int(((fw > 0) & (fw < 1)).sum())} в переходе к {names[ar]}')
 
         # 5. ранец: вершины тела за плоскостью спины, между тазом и шеей, в ширину плеч
         if a.backpack and chest is not None:
@@ -298,6 +325,14 @@ def main():
         groups = {f'кусок {k}': v for k, v in enumerate(comps[1:], start=1) if len(v) >= 20}
         for s, v in fists.items():
             if len(v) > 20: groups[f'кулак {s}'] = v
+        stray = {}
+        for s in a.forearm:
+            fa, h = bone[s]['ForeArm'], bone[s]['Hand']
+            d = jp[h] - jp[fa]; length = np.linalg.norm(d); d /= length
+            Q = P[body] - jp[fa]; t = (Q @ d) / length
+            rad = np.linalg.norm(Q - np.outer(t * length, d), axis=1)
+            v = body[(t > 0.25) & (t < 0.85) & (rad < report['предплечье ' + s][0]) & (orig[body][:, fa] > 0.3)]
+            stray[s] = (v, [0.0, 0.0])
         pairs = {g: (rng.choice(v, 200), rng.choice(v, 200)) for g, v in groups.items()}
         rest = {g: np.linalg.norm(P[x] - P[y], axis=1) for g, (x, y) in pairs.items()}
         worst_before = {g: 0.0 for g in groups}; worst_after = {g: 0.0 for g in groups}
@@ -305,11 +340,18 @@ def main():
         for over in r.frames():
             M = r.mats(over)
             Sb = skin(P, Jo, Wo, M); Sa = skin(P, J2.astype(int), W2.astype(float), M)
+            for s, (v, worst) in stray.items():
+                fa = bone[s]['ForeArm']; Ph = np.c_[P[v], np.ones(len(v))]
+                rigid = (M[fa] @ Ph.T).T[:, :3]
+                worst[0] = max(worst[0], float(np.max(np.linalg.norm(Sb[v] - rigid, axis=1))))
+                worst[1] = max(worst[1], float(np.max(np.linalg.norm(Sa[v] - rigid, axis=1))))
             for g, (x, y) in pairs.items():
                 den = np.maximum(rest[g], 0.01)
                 worst_before[g] = max(worst_before[g], float(np.max(np.abs(np.linalg.norm(Sb[x] - Sb[y], axis=1) - rest[g]) / den)))
                 worst_after[g] = max(worst_after[g], float(np.max(np.abs(np.linalg.norm(Sa[x] - Sa[y], axis=1) - rest[g]) / den)))
         report['деформация (было -> стало)'] = {g: f'{worst_before[g]*100:.0f}% -> {worst_after[g]*100:.0f}%' for g in groups}
+        for s, (v, worst) in stray.items():
+            print(f'Предплечье {s}: кожа от кости во всех кадрах до {worst[0]*100:.1f} см -> {worst[1]*100:.1f} см ({len(v)} вершин)')
 
     open(a.dst, 'wb').write(r.raw)
     print('Кости заменены:', ', '.join(f'{k} -> {v}' for k, v in moved.items()) or 'нет')
