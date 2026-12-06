@@ -19,6 +19,15 @@ const TUNING: Dictionary[StringName, float] = {
 	&"elite/shield_arc_deg": 120.0,
 	## An enemy knocked into it this fast breaks it (as the concierge's, §7а.4).
 	&"elite/shield_break_speed": 6.0,
+	## §8яд.5 (task 25, section 5): the blows of the fists on the armour that
+	## break it - a swing counts once; a strong strike counts this many.
+	&"brute/armor_hits": 10.0,
+	&"brute/armor_strike_hits": 3.0,
+	## Its plates crack (and spark) at these counts.
+	&"brute/armor_crack_1": 5.0,
+	&"brute/armor_crack_2": 8.0,
+	## §8яд.5б: the loader's armour is in front only - the arc it covers, degrees.
+	&"loader/armor_arc_deg": 180.0,
 }
 ## The loop's preset (game-developer2's DrumPresets.LOOP).
 const LOOP_PRESET := DrumPresets.LOOP
@@ -30,6 +39,8 @@ const SHIELD := &"shield"
 const CAUSE_SHOT := &"shot"
 ## Knocked by the hero into a hazard, an edge or a pit (the armour).
 const CAUSE_HAZARD := &"hazard"
+## §8яд.5: the fists' counted blows reached `brute/armor_hits` (the armour).
+const CAUSE_FISTS := &"fists"
 ## A blow of the fists from outside the shield's arc.
 const CAUSE_BEHIND := &"behind"
 ## An enemy knocked into it (the shield).
