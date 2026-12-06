@@ -77,6 +77,9 @@ signal meta_laid(info: Dictionary)
 ## hatch} (roof_spots()). The run is won roof/fall_sec later unless hold_roof()
 ## was called (game-developer2's choice, §8х); Events.roof_core_fell the same.
 signal core_fell(info: Dictionary)
+## Rules §8ч.1 (task 21, idea 9): a note left in a cleared room / picked up.
+signal note_dropped(note: int)
+signal note_picked(note: int)
 ## Rules §8ш.2 (task 21, idea 10): a resident's deals to choose (the overlay's
 ## EventChoiceScreen; choose_event): his name, [{id, text, on}] («Уйти» added).
 signal event_offered(title: String, rows: Array[Dictionary])
@@ -220,6 +223,11 @@ const CAPTION_AUGMENT_AFTER_FIGHT := &"RUN_CAPTION_AUGMENT_AFTER_FIGHT"
 const CAPTION_AUGMENT := &"RUN_CAPTION_AUGMENT"
 const CAPTION_AUGMENT_SCRAP := &"RUN_CAPTION_AUGMENT_SCRAP"
 ## The one place where the defaults of these Tuning keys live.
+## Rules §8ч.1 (task 21): the notes a run leaves at most; a note this far in from
+## its wall, its floor free this wide round it.
+const NOTES_MAX := 2
+const NOTE_FROM_WALL := 0.9
+const NOTE_CLEAR := 0.5
 const TUNING: Dictionary[StringName, float] = {
 	## Health given back when a fight room is cleared, on entering the second level, in a rest room.
 	&"room/heal": 0.0,
@@ -255,6 +263,9 @@ const TUNING: Dictionary[StringName, float] = {
 	## it coming, the next room built in it, held over its first frames, half
 	## going; 0, none: the room at once, as before (the tests).
 	&"room/fade": 0.35,
+	## Rules §8ч.1 (task 21, idea 9): a cleared fight room of a tier leaves one
+	## of the teacher's notes this often (NOTES_MAX a run; 0 none - the tests).
+	&"notes/chance": 0.15,
 	## Rules §8у (task 21, game-developer2's): 1, tier 2's boss the Brigade;
 	## 0, game-developer's stand-in (the horde with the brigadier, §8с.1) - the
 	## tests of the stand-in (TestCase pins 0).
@@ -315,6 +326,8 @@ var _brigade_intro: BrigadeIntro
 var _core: HouseCore
 var _roof_rows: Array = []
 var _roof_wave: int = 0
+## Rules §8ч.1: the notes left this run (NOTES_MAX at most).
+var _notes_dropped: int = 0
 var _roof_held: bool = false
 var _roof_end: StringName = &""
 var _roof_ticket: int = 0
@@ -530,6 +543,8 @@ func _ready() -> void:
 	Events.player_died.connect(_on_player_died)
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.boss_fell.connect(_on_boss_fell)
+	# Rules §8ч.2 (task 21): the core's card at its fall.
+	Events.roof_core_fell.connect(func(_info: Dictionary) -> void: Archive.open_card(&"house_core"))
 	Events.player_hit.connect(_on_player_hit)
 	Events.meta_changed.connect(_on_meta_changed)
 
@@ -610,6 +625,7 @@ func bind_drum(controller: DrumController) -> void:
 func begin(run_seed: int, start_level: int = 0) -> void:
 	_drop_resident()
 	run = RunState.start(run_seed)
+	_notes_dropped = 0
 	# Rules §8ц.2: the house's answers to this run, chosen as it begins.
 	run.house_answers = HouseMemory.answers(Tiers.count(), Tiers.count() >= 2 and MetaStore.tier_reached() >= 2)
 	_house_told = false
@@ -1649,6 +1665,9 @@ func _on_room_cleared() -> void:
 			_tier_room_rewards()
 		else:
 			_offer_rewards()
+		# Rules §8ч (task 21): the fused switched off here - their card; a note.
+		_open_fused_cards()
+		_maybe_drop_note()
 		_open_doors()
 		return
 	if run.level >= LevelTable.level_count() and run.room >= LevelTable.room_count():
@@ -2160,6 +2179,8 @@ func _on_brigade_spawned(enemy: Node3D) -> void:
 		# the one that hurts most this time kept as it falls.
 		(enemy as Brigade).remembered = house_brigade()
 		(enemy as Brigade).fell.connect(_keep_brigade.bind(enemy))
+		# Rules §8ч.2 (task 21): its card at its fall.
+		(enemy as Brigade).fell.connect(func() -> void: Archive.open_card(Brigade.ROLE))
 		# Rules §8у.7: its entrance as it comes in.
 		if _tuned(&"boss2/intro") >= 0.5:
 			if _brigade_intro != null and is_instance_valid(_brigade_intro):
@@ -3065,7 +3086,79 @@ func _tier_rest() -> void:
 	_open_doors()
 
 
+## Rules §8ч.1 (task 21, idea 9): a cleared fight room of a tier leaves a note
+## by its wall with notes/chance, NOTES_MAX a run (the boss's and the event's
+## rooms never come here); which: Archive.next_note - the tier's, the real ones
+## after breakthrough 2, the stray thing's touch (run.reality_note_due) making
+## the next a real one (taken off here).
+func _maybe_drop_note() -> void:
+	if _arena == null or _arena.layout == null or run == null or _notes_dropped >= NOTES_MAX:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run.run_seed, &"note", run.level, run.room])
+	if rng.randf() >= _tuned(&"notes/chance"):
+		return
+	var psychosis := _drum.psychosis.total(_drum.drum.module_ids()) if _drum != null else 0.0
+	var note := Archive.next_note(run.level, rng, run.reality_note_due, psychosis)
+	if note <= 0:
+		return
+	if Archive.is_real(note):
+		run.reality_note_due = false
+	var pickup := NotePickup.new()
+	pickup.name = "Note"
+	pickup.note = note
+	_arena.add_child(pickup)
+	pickup.global_position = _arena.to_global(_note_spot(rng))
+	pickup.taken.connect(_on_note_taken)
+	_notes_dropped += 1
+	note_dropped.emit(note)
+
+
+## A spot on the floor by one of the room's walls (NOTE_FROM_WALL in), free of
+## its things; the room's middle failing that.
+func _note_spot(rng: RandomNumberGenerator) -> Vector3:
+	var layout := _arena.layout
+	var bounds := layout.bounds().grow(-NOTE_FROM_WALL)
+	for attempt in 24:
+		var along := rng.randf()
+		var at: Vector2
+		match rng.randi_range(0, 3):
+			0:
+				at = Vector2(lerpf(bounds.position.x, bounds.end.x, along), bounds.position.y)
+			1:
+				at = Vector2(lerpf(bounds.position.x, bounds.end.x, along), bounds.end.y)
+			2:
+				at = Vector2(bounds.position.x, lerpf(bounds.position.y, bounds.end.y, along))
+			_:
+				at = Vector2(bounds.end.x, lerpf(bounds.position.y, bounds.end.y, along))
+		if layout.is_free(at, NOTE_CLEAR):
+			return Vector3(at.x, 0.0, at.y)
+	return Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y)
+
+
+## A note picked up: in the archive (unread), «Записка: <title>» for 2 s.
+func _on_note_taken(pickup: NotePickup) -> void:
+	if not is_instance_valid(pickup):
+		return
+	Archive.find_note(pickup.note)
+	var banner := get_tree().get_first_node_in_group(TaskBanner.GROUP) as TaskBanner
+	if banner != null:
+		banner.show_text(tr(Archive.NOTE_PICKED) % Archive.note_title(pickup.note))
+	note_picked.emit(pickup.note)
+	pickup.queue_free()
+
+
+## Rules §8ч.2: a fused switched off at the room's end (no death of his) - his card.
+func _open_fused_cards() -> void:
+	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+		if node is Fused and not (node as Fused).powered:
+			Archive.open_card(Fused.ROLE)
+			return
+
+
 func _on_boss_fell(_boss: Node3D) -> void:
+	# Rules §8ч.2 (task 21): the Trio's card.
+	Archive.open_card(&"boss")
 	# Rules §8ц.1: the head the Trio fell under, the house's flag.
 	if HouseMemory.enabled() and is_instance_valid(_boss) and &"persona" in _boss:
 		HouseMemory.keep_trio(String(_boss.get(&"persona")))
@@ -3549,6 +3642,8 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 	# §8ф.4: the ones the core's fall drops are no kills of the hero's.
 	if hit != null and hit.tag == HouseCore.FALL_TAG:
 		return
+	# Rules §8ч.2 (task 21): its role's card at its first switching off.
+	Archive.open_for(enemy)
 	_feed(enemy)
 	if state != State.FIGHT or run == null:
 		return

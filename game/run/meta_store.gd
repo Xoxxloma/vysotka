@@ -361,6 +361,32 @@ static func set_ending(end: String) -> void:
 	_write(config)
 
 
+# --- the teacher's archive (task 21, idea 9, rules §8ч) ---------------------------
+
+## Rules §8ч: what the archive holds - [archive] "notes" (the notes found, their
+## numbers), "notes_read", "cards" (the roles whose cards are open), "cards_read".
+## Archive is its reader; «Новая игра» wipes it with the rest of meta.cfg.
+const ARCHIVE_SECTION := "archive"
+const ARCHIVE_LISTS: Array[String] = ["notes", "notes_read", "cards", "cards_read"]
+
+
+## The list `key` of the archive (one of ARCHIVE_LISTS): its items as strings.
+static func archive_list(key: String) -> PackedStringArray:
+	return PackedStringArray(_read().get_value(ARCHIVE_SECTION, key, PackedStringArray()))
+
+
+## `item` added to the archive's list `key` (once); false when it was there.
+static func archive_add(key: String, item: String) -> bool:
+	var config := _read()
+	var list := PackedStringArray(config.get_value(ARCHIVE_SECTION, key, PackedStringArray()))
+	if list.has(item):
+		return false
+	list.append(item)
+	config.set_value(ARCHIVE_SECTION, key, list)
+	_write(config)
+	return true
+
+
 # --- the talks (task 20, rules §8о.2) ---------------------------------------------
 
 ## What the three have said (Dialogues.opening): [talks] <who>/<key> -> int.
