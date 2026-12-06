@@ -123,6 +123,13 @@ func fall_down() -> void:
 	speed = 0.0
 	goal = global_position
 	set_physics_process(false)
+	# Down, it stops nobody (the critic's and QA's soak: the five fallen in the
+	# hall, bodies the room's paths knew nothing of, walled the hero off its
+	# last Stakhanovite) and takes no blow.
+	collision_layer = 0
+	collision_mask = 0
+	if hurtbox != null:
+		hurtbox.collision_layer = 0
 	var look := visual.get_node_or_null(^"Look") as CharacterVisual if visual != null else null
 	if look != null and look.has_model() and not look.death_animation.is_empty():
 		look.call(&"play_action", look.death_animation)

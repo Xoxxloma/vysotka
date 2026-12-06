@@ -18,6 +18,8 @@ signal decided(end: StringName)
 ## The first touch of E at a way lit its path.
 signal path_lit(end: StringName)
 
+## Where the soak bot (and a test) finds it.
+const GROUP := &"roof_choices"
 const WAKE := &"wake"
 const STAY := &"stay"
 const HOLD_SEC := 1.5
@@ -83,6 +85,7 @@ var _gamepad: bool = false
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	_layer = CanvasLayer.new()
 	_layer.name = "ChoiceLayer"
 	_layer.layer = LAYER
@@ -148,6 +151,15 @@ func begin(p_hero: Node3D, arena: Node3D, roof_spots: Dictionary) -> void:
 
 func is_open() -> bool:
 	return opened and chosen.is_empty()
+
+
+## `end` (WAKE / STAY) chosen at once, as the hero's held E would choose it
+## (the soak bot: «вниз» - the run goes on); false while it is not open.
+func choose(end: StringName) -> bool:
+	if not is_open() or (end != WAKE and end != STAY):
+		return false
+	_decide(end)
+	return true
 
 
 ## The way within NEAR of `point` (&"" none).

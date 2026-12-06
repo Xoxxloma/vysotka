@@ -25,6 +25,8 @@ const RIPPLE_SEC := 1.1
 const RIPPLE_WIDTH := 0.07
 const RIPPLE_COLOR := Color(0.86, 0.87, 0.9, 0.8)
 const FLICKER_HZ := 11.0
+## The field's outline this far over the haze's top.
+const OUTLINE_OVER := 0.03
 
 enum Phase { WARN, FIELD, DONE }
 
@@ -179,6 +181,9 @@ func _show() -> void:
 		# The field: its outline, the haze inside, the ripple over it.
 		_mark.show_circle(centre, radius, 0.0)
 		_haze.visible = true
+	# §8т.8 (the lead): the field's red outline over its haze - red (danger), not
+	# pink under the grey. The telegraph is top_level: its node lifts all of it.
+	_mark.global_position = Vector3(0.0, HAZE_HEIGHT + OUTLINE_OVER if phase == Phase.FIELD else 0.0, 0.0)
 	for ripple in _ripples:
 		ripple.visible = phase == Phase.FIELD
 

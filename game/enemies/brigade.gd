@@ -382,6 +382,20 @@ func turn() -> float:
 	return _turn
 
 
+## The ring's or the star's middle (flat).
+func middle() -> Vector3:
+	return _middle
+
+
+## §8у.14: the seconds till the running ring closes to RING_TO (its squeeze);
+## -1 when no ring runs or it has squeezed.
+func squeeze_in() -> float:
+	if form != Form.RING or not running or _squeezed:
+		return -1.0
+	var rate := (RING_FROM - RING_TO) / RING_SEC * pace()
+	return maxf(_radius - RING_TO, 0.0) / maxf(rate, 0.001)
+
+
 ## Seconds left of the break or the run (0 while gathering).
 func time_left() -> float:
 	return _left

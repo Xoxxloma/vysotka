@@ -141,6 +141,10 @@ const STUCK_GAIN := 0.3
 const DETOUR_SEC := 1.2
 const DETOUR_RADIUS := 3.0
 const KILL_KINDS: Array[StringName] = [HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM]
+## Rules §8у.14: a biting chain of the Brigade is a strip this much wider each
+## side than its reach (it comes on: seen before it is touched), always due.
+const CHAIN_MARGIN := 1.0
+const CHAIN_DUE := 0.2
 
 var _tree: SceneTree
 var _room_limit_sec: float = 180.0
@@ -384,6 +388,18 @@ func _on_door_taken(kind: StringName) -> void:
 	_doors_total[kind] = _doors_total.get(kind, 0) + 1
 
 
+## The run's first room as the knobs start it: tier `run/start_tier`'s first
+## (its stairs or its fight), its boss's with `run/start_at_boss`; or the basement.
+static func _first_room(director: RunDirector) -> bool:
+	if director.in_basement():
+		return true
+	if director.run.level != Tiers.start_tier():
+		return false
+	if Tuning.f(&"run/start_at_boss", 0.0) >= 0.5:
+		return director.state == RunDirector.State.FIGHT and director.room_type() == TierPlan.BOSS
+	return director.run.room <= 1 and (director.state == RunDirector.State.FIGHT or director.state == RunDirector.State.CLEARED)
+
+
 ## Presses R on the end screen of a finished run. The scene must reload itself and
 ## start a run with the same seed. Returns the scene that is current afterwards.
 func _restart_from_end_screen(scene: Node, run_seed: int) -> Node:
@@ -413,7 +429,7 @@ func _restart_from_end_screen(scene: Node, run_seed: int) -> Node:
 		director.skip_shop()
 	if director == null or director.run == null or director.run.run_seed != run_seed:
 		_failures.append("seed %d: the scene reloaded by R does not run the same seed" % run_seed)
-	elif not (director.state == RunDirector.State.FIGHT and director.run.level == 1 and director.run.room == 1) 			and not director.in_basement():
+	elif not _first_room(director):
 		_failures.append("seed %d: the scene reloaded by R is not in the first fight nor the basement" % run_seed)
 	else:
 		_restarts += 1
@@ -478,6 +494,13 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 			_answers.clear()
 			_forget_stuck()
 		var step := TICK * Engine.time_scale
+		# Rules §8х.4 (task 21; the story's end on): the roof's choice - «вниз», so
+		# the runs go on (the lead: the 200 seeds' bot).
+		var choice := _tree.get_first_node_in_group(RoofChoice.GROUP) as RoofChoice
+		if choice != null and choice.is_open():
+			_release_all()
+			choice.choose(RoofChoice.STAY)
+			continue
 		match director.state:
 			RunDirector.State.FIGHT:
 				run_time += step
@@ -889,6 +912,9 @@ func _danger(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> 
 	for enemy in waves.get_enemies():
 		if not is_instance_valid(enemy):
 			continue
+		if enemy is Brigade:
+			_see_brigade(enemy as Brigade)
+			continue
 		var brute := enemy as Brute
 		if brute != null:
 			_see_piston(step, brute)
@@ -1027,6 +1053,39 @@ func _danger(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> 
 	if _keep_out(player, away) != Vector3.ZERO:
 		return away
 	return -away if _keep_out(player, -away) != Vector3.ZERO else Vector3.ZERO
+
+
+## Rules §8у.14 (the lead: the Brigade fought as a player would): its running
+## ring a circle to be out of before its squeeze (the way out across the chain
+## with a dash, as from any circle); each chain that bites a strip to keep out of
+## (its reach and CHAIN_MARGIN each side: walking in is never, a dash across when
+## it comes) - so its workers are hit in its breaks, when nothing bites.
+func _see_brigade(brigade: Brigade) -> void:
+	if not brigade.is_active():
+		return
+	var squeeze := brigade.squeeze_in()
+	if squeeze >= 0.0:
+		var middle := brigade.middle()
+		_circles.append(Vector3(middle.x, middle.z, brigade.radius() + SLAM_MARGIN))
+		_circles_left.append(squeeze)
+	for chain in brigade.chains:
+		if not is_instance_valid(chain) or not chain.is_biting():
+			continue
+		var ends := chain.ends()
+		var along := Enemy.flat(ends[1] - ends[0])
+		if along.length() < 0.05:
+			continue
+		var way := along.normalized()
+		var side := Vector3(-way.z, 0.0, way.x)
+		var wide := BrigadeChain.REACH + CHAIN_MARGIN
+		var a := Enemy.flat(ends[0]) - way * wide
+		var b := Enemy.flat(ends[1]) + way * wide
+		_strips.append(PackedVector2Array([
+			Vector2(a.x + side.x * wide, a.z + side.z * wide), Vector2(b.x + side.x * wide, b.z + side.z * wide),
+			Vector2(b.x - side.x * wide, b.z - side.z * wide), Vector2(a.x - side.x * wide, a.z - side.z * wide),
+		]))
+		_strips_left.append(CHAIN_DUE)
+		_strips_along.append(along.normalized())
 
 
 ## True when `point` is inside `circle` (x, z, radius).
