@@ -21,8 +21,11 @@ const MOVE := 2.5
 const LINE_SEC := 3.5
 const AFTER_SEC := 0.8
 const OUT_SEC := 1.5
-## The cabin's lamp brighter than the night's (the reality, warm).
-const LAMP := 0.7
+## The cabin's lamp as the others' (the lead: the four in «Кузов»'s warm look);
+## the three's glows, all three close round him, each this share of their own -
+## together on him what one's is in «Кузов» (three at full burned him white).
+const LAMP := BeforeTheJob.CABIN_LAMP
+const GLOW_SHARE := 0.45
 const HERO_SEAT := Vector3(-0.15, 0.0, -0.6)
 const DOCTOR_AT := Vector3(-0.2, 0.0, 0.3)
 const ENGINEER_AT := Vector3(0.6, 0.0, -0.1)
@@ -45,6 +48,8 @@ func _build() -> void:
 	var lamp := get_node_or_null(^"CabinLamp") as OmniLight3D
 	if lamp != null:
 		lamp.light_energy = LAMP
+	for glow in find_children("FigureGlow", "OmniLight3D", true, false):
+		(glow as OmniLight3D).light_energy = FIGURE_GLOW * GLOW_SHARE
 
 
 func _build_crew() -> void:
