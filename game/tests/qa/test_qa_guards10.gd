@@ -1,5 +1,8 @@
 ## Acceptance, rules 8c.13-14 (task 10, D-045; 58b3cbc, 3ab9ddb, df8b51d R-46):
 ## the enemies to be broken through, in the drum's loop (preset 7) only.
+## With rules 8ya-d.5 and the critic's 8ya-d.5b (task 25 §5, game-developer-3's 6e7806a): 10
+## counted blows of the fists break the armour too (a swing once on each it struck, the strong
+## strike 3), the plates crack at 5 and 8; the loader's armour in front only (180°).
 ## 13: the brute's armour - the fists (punches and the strong strike) deal him x0.25
 ##     (`brute/armor_fist_scale`); a shot of the drum that touched him breaks it
 ##     (damage, stun or push; «Панцирь» on the hero does not), and so does a hazard
@@ -31,6 +34,15 @@ const PLATES_ON_BONES := "const PLATES_MODEL := \"res://art/characters/brute/arm
 const PLATE_BONES: Array[String] = ["mixamorig_Spine2", "mixamorig_Spine1", "mixamorig_LeftArm", "mixamorig_RightArm", "mixamorig_LeftForeArm"]
 const PLATES_MIN := 5
 const PLATES_MAX := 5
+## Rules 8ya-d.5 (the author's task 25 §5): 10 blows of the fists counted break the armour, the
+## strong strike counts 3, the cracks at 5 and 8; 8ya-d.5b: the loader's armour in front, 180°.
+const ARMOR_HITS_KEY := "brute/armor_hits"
+const ARMOR_ARC_KEY := "loader/armor_arc_deg"
+const ARMOR_HITS := 10
+const STRIKE_COUNTS := 3
+const CRACK_2 := 8
+const FISTS_CAUSE := &"fists"
+const LOADER_SCENE := "res://enemies/loader.tscn"
 
 var broken: Array = []
 
@@ -190,7 +202,9 @@ func test_the_armour_takes_the_fists_to_a_quarter_till_a_shot_breaks_it() -> boo
 	await tap(&"grab")
 	await game_seconds(0.5)
 	check_near(hp - hp_of(brute), 12.0 * ARMOR_SCALE, "§8c.13 the uncharged strike 12 x 0.25 = 3 on the armour", 0.001)
-	check(bool(armor.call(&"is_intact")), "§8c.13 the fists do not break it")
+	# Task 25 §5 (8ya-d.5, game-developer-3's 6e7806a): 10 counted fist blows break it, the strong
+	# strike counts 3 - a punch and a strike are 4 of 10: not yet.
+	check(bool(armor.call(&"is_intact")), "§8c.13, §8яд.5 a punch and a strike (4 counted of 10) do not break it yet")
 	# Into a wall (nobody's push, 6 m/s): the slam, the armour holds (df8b51d).
 	var wall_at := Vector3(-3.0, 0.0, -6.0)
 	var walls := player.get_world_3d().direct_space_state
@@ -205,6 +219,135 @@ func test_the_armour_takes_the_fists_to_a_quarter_till_a_shot_breaks_it() -> boo
 		await game_seconds(0.8)
 		check(bool(armor.call(&"is_intact")), "§8c.13 (df8b51d) a wall does not break the armour")
 	check(_broken_of(brute).is_empty(), "§8c.13 nothing broke it yet: %s" % [_broken_of(brute)])
+	await _teardown()
+	return true
+
+
+## One press of `action` (the punch, or the grab's button for the strong strike) on `enemy`
+## stood `distance` m ahead at `degrees`, the hero at HERO aiming at it; `wait` s after the
+## press (a punch's series reset: past `fists/combo_window` 0.6). The damage it took.
+func _press_on(enemy: Enemy, action: StringName, wait: float, distance: float = 1.7, degrees: float = 0.0) -> float:
+	enemy.global_position = _ahead(distance, degrees)
+	enemy.clear_knockback()
+	place_player(HERO)
+	aim(Vector3.RIGHT)
+	await physics_frames(2)
+	var hp := hp_of(enemy)
+	await tap(action)
+	await game_seconds(wait)
+	return hp - hp_of(enemy)
+
+
+func _hits(armor: Node) -> int:
+	return int(armor.call(&"hits"))
+
+
+## §8яд.5 (task 25 §5, game-developer-3's 6e7806a): 10 counted blows of the fists break the
+## brute's armour (CAUSE_FISTS) - a punch 1, the strong strike 3 (uncharged: a charged one's
+## shot breaks it anyway); x0.25 each, the 10th too, whole after; its cracks at 5 and 8 (and
+## they spark); its bar's cells the blows it still holds. Real presses, the drum out of charge.
+func test_ten_blows_of_the_fists_break_the_armour() -> bool:
+	if not awaits(ARMOR_HITS_KEY, "rules 8ya-d.5: the armour broken by the fists"):
+		return true
+	await _setup(10311)
+	var brute := await _enemy(&"brute", _ahead(1.7))
+	var armor := _armor(brute)
+	check(armor != null and bool(armor.call(&"is_intact")), "control: the brute armoured in the loop")
+	if armor == null:
+		await _teardown()
+		return true
+	check_eq(int(armor.call(&"cells_left")), ARMOR_HITS, "§8яд.5 its bar's 10 cells")
+	await _uncharge()
+	check(not drum.is_ready(), "control: the drum out of charge")
+	var dealt := await _press_on(brute, &"grab", 0.8)
+	check_near(dealt, 12.0 * ARMOR_SCALE, "§8яд.5 the uncharged strike x0.25 on the armour: 3", 0.001)
+	check_eq(_hits(armor), STRIKE_COUNTS, "§8яд.5 the strong strike counts 3")
+	check_eq(int(armor.call(&"crack_stage")), 0, "§8яд.5 three: no cracks")
+	await _press_on(brute, &"punch", 0.9)
+	check_eq(_hits(armor), STRIKE_COUNTS + 1, "§8яд.5 a punch counts 1: 4")
+	check_eq(int(armor.call(&"crack_stage")), 0, "§8яд.5 four: no cracks")
+	dealt = await _press_on(brute, &"punch", 0.9)
+	check_near(dealt, 10.0 * ARMOR_SCALE, "§8яд.5 the 5th blow x0.25: 2.5", 0.001)
+	check_eq(int(armor.call(&"crack_stage")), 1, "§8яд.5 five: the plates cracked")
+	check(bool(armor.call(&"is_sparking")), "§8яд.5 the cracks spark")
+	for i in 3:
+		await _press_on(brute, &"punch", 0.9)
+	check_eq(_hits(armor), CRACK_2, "control: 8 counted")
+	check_eq(int(armor.call(&"crack_stage")), 2, "§8яд.5 eight: cracked more")
+	await _press_on(brute, &"punch", 0.9)
+	check(bool(armor.call(&"is_intact")), "§8яд.5 nine: it holds")
+	check_eq(int(armor.call(&"cells_left")), 1, "§8яд.5 one cell left")
+	check(_broken_of(brute).is_empty(), "§8яд.5 nothing broke it yet: %s" % [_broken_of(brute)])
+	dealt = await _press_on(brute, &"punch", 0.9)
+	check_near(dealt, 10.0 * ARMOR_SCALE, "§8яд.5 the 10th blow itself x0.25: 2.5", 0.001)
+	check(not bool(armor.call(&"is_intact")), "§8яд.5 the 10th blow breaks it")
+	check_eq(int(armor.call(&"cells_left")), 0, "§8яд.5 no cells left")
+	var causes := _broken_of(brute).map(func(b: Array) -> StringName: return b[2])
+	check_eq(causes, [FISTS_CAUSE], "§8яд.5 broken once, by the fists")
+	dealt = await _press_on(brute, &"punch", 0.9)
+	check_near(dealt, 10.0, "§8яд.5 broken: a punch whole", 0.001)
+	await _teardown()
+	return true
+
+
+## §8яд.5: one swing that struck two brutes counts once on each.
+func test_a_swing_counts_once_on_each_brute() -> bool:
+	if not awaits(ARMOR_HITS_KEY, "rules 8ya-d.5: a swing counted once"):
+		return true
+	await _setup(10312)
+	# Within the fists' 110° and 2.2 m, 1.35 m apart (their bodies clear of each other).
+	var left := await _enemy(&"brute", _ahead(1.6, -25.0))
+	var right := await _enemy(&"brute", _ahead(1.6, 25.0))
+	left.global_position = _ahead(1.6, -25.0)
+	right.global_position = _ahead(1.6, 25.0)
+	left.clear_knockback()
+	right.clear_knockback()
+	place_player(HERO)
+	aim(Vector3.RIGHT)
+	await physics_frames(2)
+	var hp := [hp_of(left), hp_of(right)]
+	await tap(&"punch")
+	await game_seconds(0.9)
+	check(hp_of(left) < hp[0] and hp_of(right) < hp[1], "control: the swing struck both: %.1f, %.1f" % [hp[0] - hp_of(left), hp[1] - hp_of(right)])
+	check_eq(_hits(_armor(left)), 1, "§8яд.5 one swing counts once on the one")
+	check_eq(_hits(_armor(right)), 1, "§8яд.5 and once on the other")
+	await _teardown()
+	return true
+
+
+## §8яд.5б (the critic): the loader's armour in front only - a punch from its front cut x0.25
+## and counted; from behind whole and not counted. The loader without a target (it does not
+## turn to the hero), turned by hand.
+func test_the_loader_s_armour_in_front_only() -> bool:
+	if not awaits_text("class_name Loader", "rules 8ya-d.5b: the loader's armour"):
+		return true
+	if not awaits(ARMOR_ARC_KEY, "rules 8ya-d.5b: the loader's armour in front only"):
+		return true
+	await _setup(10313)
+	var loader := (load(LOADER_SCENE) as PackedScene).instantiate() as Enemy
+	loader.setup(null, arena.nav)
+	loader.position = _ahead(1.7)
+	waves.add_child(loader)
+	waves.call(&"_track", loader)
+	var until := clock.now + 1.5
+	while not loader.is_active() and clock.now < until:
+		await physics_frames(1)
+	var armor := _armor(loader)
+	check(armor != null and bool(armor.call(&"is_intact")), "control: the loader armoured in the loop")
+	if armor == null:
+		await _teardown()
+		return true
+	loader.face(Vector3.LEFT)
+	var dealt := await _press_on(loader, &"punch", 0.9)
+	check(loader.facing.dot(Vector3.LEFT) > 0.7, "control: it faced the hero: %s" % loader.facing)
+	check_near(dealt, 10.0 * ARMOR_SCALE, "§8яд.5б a punch from its front x0.25", 0.001)
+	check_eq(_hits(armor), 1, "§8яд.5б and counted")
+	loader.face(Vector3.RIGHT)
+	dealt = await _press_on(loader, &"punch", 0.9)
+	check(loader.facing.dot(Vector3.RIGHT) > 0.7, "control: its back to the hero: %s" % loader.facing)
+	check_near(dealt, 10.0, "§8яд.5б a punch on its back whole", 0.001)
+	check_eq(_hits(armor), 1, "§8яд.5б and not counted")
+	check(bool(armor.call(&"is_intact")), "§8яд.5б its armour holds")
 	await _teardown()
 	return true
 
