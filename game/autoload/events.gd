@@ -139,3 +139,9 @@ signal armor_changed(armor: float, max_armor: float)
 ## `reason` (Strike.BREAK_*), a press of it refused (Strike.REFUSE_PAUSE).
 signal strike_broken(reason: StringName)
 signal strike_refused(reason: StringName)
+
+## Rules §8яд (task 25, section 6): a rest took psychosis down to the floor,
+## `from` -> `to` (the bar drains it in 1 s, a sigh, «Отдых: психоз до дна»).
+signal psychosis_drained(from: float, to: float)
+## §8яд.4 (task 25): the strong strike's blow came out (`charged`: the drum fired with it).
+signal strike_struck(charged: bool)

@@ -414,7 +414,7 @@ func test_the_upgrades_that_act_at_once_and_in_a_fight() -> bool:
 	_director.call(&"_set_state", RunDirector.State.CHOOSE)
 	check(_director.take_upgrade(Upgrades.SERUM), "the serum")
 	check_near(_player.health.max_hp, most + 25.0, "§8б.16 +25 to the most")
-	check_near(_player.health.hp, minf(hp + 25.0 + 25.0, most + 25.0), "the gain and a heal of 25")
+	check_near(_player.health.hp, minf(hp + 25.0, most + 25.0), "§8яд (task 25): the gain alone, no second heal")
 	var before := _drum.psychosis_accumulated()
 	_director.set(&"_upgrade_offer", [Upgrades.NOBRAKES] as Array[StringName])
 	_director.call(&"_set_state", RunDirector.State.CHOOSE)

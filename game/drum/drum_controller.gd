@@ -44,6 +44,9 @@ extends Node
 ## Rules §8яа.3: the ampoule pricked - the hero still for `seconds`.
 signal injected(seconds: float)
 signal ampoule_used
+## Rules §8яд (task 25, section 4): a press of the ampoule that pricked nothing -
+## `reason` AMPOULE_AT_FLOOR (not spent) or AMPOULE_NONE (none left).
+signal ampoule_refused(reason: StringName)
 signal module_cast(id: StringName)
 ## A glitch fired. `tier` (0, 1, 2) was taken before the glitch added psychosis.
 signal glitch_cast(tier: int)
@@ -171,7 +174,11 @@ var _run_preset: int = DrumPresets.STEP_1
 var _rewards: bool = false
 ## Rules §8яа.3 (task 22): the ampoules used this run, the hold of the action,
 ## its deaf time after a screen, a press let go since.
-const AMPOULE_HOLD := 0.3
+## §8яд (task 25): the ampoule pricks on a press - no hold (was 0.3 s).
+const AMPOULE_HOLD := 0.0
+## Why a press pricked nothing (ampoule_refused; the hero's caption says it).
+const AMPOULE_AT_FLOOR := &"at_floor"
+const AMPOULE_NONE := &"none"
 const AMPOULE_DEAF := 0.2
 var _ampoules_used: int = 0
 var _ampoule_hold: float = 0.0
@@ -678,7 +685,11 @@ func relieve_rest(before_boss: bool = false) -> float:
 	if floor_on():
 		# Rules §8яа.3, §8яа.5 (the lead): any rest (the one before the boss too) and
 		# the stairs - psychosis to the floor, free.
+		var before := psychosis_total()
 		taken = psychosis.to_floor()
+		# §8яд (task 25, section 6): seen and heard - the bar drains, a sigh, the caption.
+		if taken > 0.001:
+			Events.psychosis_drained.emit(before, psychosis_total())
 	elif not is_loop():
 		taken = psychosis.relieve_rest()
 	elif not before_boss:
@@ -864,9 +875,10 @@ func can_use_ampoule() -> bool:
 	return floor_on() and ampoules_left() > 0 and psychosis_total() > psychosis_floor() + 0.001
 
 
-## §8яа.8а: the hold's share for its ring (0..1).
+## §8яд (task 25): the ring by the ampoule's row - full while one may be
+## pricked now, empty otherwise (no hold to fill it any more).
 func ampoule_hold_share() -> float:
-	return clampf(_ampoule_hold / AMPOULE_HOLD, 0.0, 1.0)
+	return 1.0 if can_use_ampoule() else 0.0
 
 
 ## §8яа.3: the prick - psychosis to the floor, the floor +`psychosis/ampoule_floor`
@@ -887,10 +899,12 @@ func use_ampoule() -> bool:
 	return true
 
 
-## §8яа.8а: the action held AMPOULE_HOLD s pricks; the first AMPOULE_DEAF s
-## after a screen (the drum's input off, the tree paused) it is not read - B
-## closing the pause or the cards never pricks - and a press held from then
-## counts only once let go.
+## §8яд (task 25, section 4): a press pricks (was a hold of 0.3 s); one press,
+## one prick. At the floor it is not spent and says «Психоз на дне», with none
+## left «Ампул нет» (ampoule_refused: the hero's caption). §8яа.8а still: the
+## first AMPOULE_DEAF s after a screen (the drum's input off, the tree paused)
+## it is not read - B closing the pause or the cards never pricks - and a press
+## held from then counts only once let go.
 func _tick_ampoule(delta: float) -> void:
 	if not input_enabled or not floor_on():
 		_ampoule_hold = 0.0
@@ -899,21 +913,20 @@ func _tick_ampoule(delta: float) -> void:
 	var held := Input.is_action_pressed(&"ampoule")
 	if _ampoule_deaf > 0.0:
 		_ampoule_deaf = maxf(_ampoule_deaf - delta, 0.0)
-		_ampoule_hold = 0.0
 		if held:
 			_ampoule_fresh = false
 		return
 	if not held:
 		_ampoule_fresh = true
-		_ampoule_hold = 0.0
 		return
-	if not _ampoule_fresh or not can_use_ampoule():
-		_ampoule_hold = 0.0
+	if not _ampoule_fresh:
 		return
-	_ampoule_hold += delta
-	if _ampoule_hold >= AMPOULE_HOLD:
-		_ampoule_hold = 0.0
-		_ampoule_fresh = false
+	_ampoule_fresh = false
+	if ampoules_left() <= 0:
+		ampoule_refused.emit(AMPOULE_NONE)
+	elif not can_use_ampoule():
+		ampoule_refused.emit(AMPOULE_AT_FLOOR)
+	else:
 		use_ampoule()
 
 

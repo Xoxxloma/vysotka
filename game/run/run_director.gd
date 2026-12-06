@@ -1115,9 +1115,8 @@ func grant_upgrade(id: StringName) -> void:
 		return
 	run.upgrades[id] = int(run.upgrades.get(id, 0)) + 1
 	Upgrades.apply(run.upgrades)
+	# §8яд (task 25): the serum is its +25 to player/max_hp alone (the hero heals by the gain).
 	match id:
-		Upgrades.SERUM:
-			_heal(Upgrades.tuned(&"upgrade/serum_heal"))
 		Upgrades.NOBRAKES:
 			_add_psychosis_flat(Upgrades.tuned(&"upgrade/nobrakes_psychosis"))
 	if _teacher != null:
@@ -3662,12 +3661,10 @@ func take_upgrade(id: StringName) -> bool:
 		return false
 	var offered := _upgrade_offer.duplicate()
 	run.upgrades[id] = int(run.upgrades.get(id, 0)) + 1
-	# On player/max_hp: the hero follows it and heals by the gain (the serum's
-	# +25), then the serum's own heal.
+	# On player/max_hp: the hero follows it and heals by the gain (the serum's +25).
 	Upgrades.apply(run.upgrades)
+	# §8яд (task 25): the serum is its +25 to player/max_hp alone (the hero heals by the gain).
 	match id:
-		Upgrades.SERUM:
-			_heal(Upgrades.tuned(&"upgrade/serum_heal"))
 		Upgrades.NOBRAKES:
 			_add_psychosis_flat(Upgrades.tuned(&"upgrade/nobrakes_psychosis"))
 	if _teacher != null:

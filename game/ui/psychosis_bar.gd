@@ -36,6 +36,8 @@ const RING_SIZE := 22.0
 ## it reads on a lit floor and over props; no colour of its own (no signal).
 const COLOR_BACKING := Color(0.0, 0.0, 0.0, 0.5)
 const BACKING_PAD := 8.0
+## Rules §8яд (task 25, section 6): a rest's drain to the floor drawn this long.
+const DRAIN_SEC := 1.0
 
 
 ## The hold's ring: the share of the hold, drawn as an arc.
@@ -91,6 +93,9 @@ var _top_label: Label
 var _loop: bool = false
 var _total: float = 0.0
 var _base: float = 0.0
+## §8яд: a rest's drain drawn - from what, how long still.
+var _drain_from: float = 0.0
+var _drain_left: float = 0.0
 
 
 func _init() -> void:
@@ -136,6 +141,7 @@ func _ready() -> void:
 	_top_label = _tick_label("TopLabel", tr(LOOP_TOP_TEXT), COLOR_HIGH)
 	resized.connect(_layout)
 	Events.psychosis_changed.connect(_on_psychosis_changed)
+	Events.psychosis_drained.connect(_on_drained)
 	Events.drum_changed.connect(refresh)
 	refresh()
 
@@ -162,7 +168,7 @@ func refresh() -> void:
 	_base_label.text = tr(FLOOR_TEXT if _floor else BASE_TEXT)
 	_floor_fill.visible = _floor and _base > 0.0
 	_show_ampoule()
-	_caption.text = "%s %s" % [tr(CAPTION), VALUE_TEXT % roundi(_total)]
+	_caption.text = "%s %s" % [tr(CAPTION), VALUE_TEXT % roundi(drawn_total())]
 	_bonus.text = "" if _loop else bonus_label_text()
 	_bonus.visible = not _loop
 	_mid_label.text = tr(LOOP_MID_TEXT if _loop else MID_TEXT)
@@ -184,7 +190,11 @@ func _show_ampoule() -> void:
 	_ampoule.add_theme_color_override(&"font_color", COLOR_AMPOULE if _controller.can_use_ampoule() else COLOR_AMPOULE_OFF)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _drain_left > 0.0:
+		_drain_left = maxf(_drain_left - delta, 0.0)
+		_caption.text = "%s %s" % [tr(CAPTION), VALUE_TEXT % roundi(drawn_total())]
+		_layout()
 	if _ring == null or not _ring.visible or not is_instance_valid(_controller):
 		return
 	var share := _controller.ampoule_hold_share()
@@ -201,6 +211,24 @@ func ampoule_text() -> String:
 ## Psychosis shown, 0..100.
 func shown_total() -> float:
 	return _total
+
+
+## What the bar draws now: psychosis, or on its way down to the floor in a
+## rest's drain (§8яд, section 6).
+func drawn_total() -> float:
+	if _drain_left <= 0.0:
+		return _total
+	return lerpf(_total, _drain_from, _drain_left / DRAIN_SEC)
+
+
+func is_draining() -> bool:
+	return _drain_left > 0.0
+
+
+## §8яд: a rest took psychosis down - the bar drains it in DRAIN_SEC.
+func _on_drained(from: float, _to: float) -> void:
+	_drain_from = from
+	_drain_left = DRAIN_SEC
 
 
 func shown_base() -> float:
@@ -289,7 +317,7 @@ func _layout() -> void:
 	_back.position = Vector2(0.0, bar_top)
 	_back.size = Vector2(size.x, bar_height)
 	_fill.position = _back.position
-	_fill.size = Vector2(size.x * clampf(_total / SCALE_MAX, 0.0, 1.0), bar_height)
+	_fill.size = Vector2(size.x * clampf(drawn_total() / SCALE_MAX, 0.0, 1.0), bar_height)
 	_floor_fill.position = _back.position
 	_floor_fill.size = Vector2(size.x * clampf(_base / SCALE_MAX, 0.0, 1.0), bar_height)
 	var mid := _threshold(&"psychosis/glitch_mid")

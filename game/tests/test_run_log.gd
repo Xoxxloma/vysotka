@@ -1586,3 +1586,44 @@ const OLD_LEVELS := &"old_levels"
 
 func _old_levels() -> void:
 	Tuning.add_modifier(OLD_LEVELS, &"run/structure", Tuning.Op.SET, 0.0)
+
+
+## §8яд.4 (task 25): the room's record for the author's report - the strong
+## strike's blows (charged among them), windups broken off by reason, presses
+## refused in its pause; the misfires by reason, the shots by module.
+func test_the_strong_strike_and_the_shots_summed_for_the_report() -> bool:
+	_legacy_set()
+	_stage()
+	_begin()
+	_director.enter(1, 1, &"fight")
+	_controller.combat_active = true
+	_controller.drum.glitch_loaded = false
+	_log.advance(1.0)
+	Events.strike_struck.emit(true)
+	Events.strike_struck.emit(false)
+	Events.strike_broken.emit(Strike.BREAK_HIT)
+	Events.strike_broken.emit(Strike.BREAK_HIT)
+	Events.strike_broken.emit(Strike.BREAK_STUN)
+	Events.strike_refused.emit(Strike.REFUSE_PAUSE)
+	# A shot of chamber 1 (the wave), then an empty one's misfire.
+	_controller.fire()
+	_controller.advance(10.1)
+	_controller.fire()
+	_controller.advance(10.1)
+	var rooms: Array = _log.snapshot().get("rooms", [])
+	check(not rooms.is_empty(), "control: the room's record")
+	if rooms.is_empty():
+		return true
+	var room: Dictionary = rooms[-1]
+	var strike: Dictionary = room.get("strike", {})
+	check_eq(int(strike.get("blows", 0)), 2, "§8яд.4 blows that came out")
+	check_eq(int(strike.get("charged", 0)), 1, "one charged")
+	check_eq((strike.get("broken", {}) as Dictionary).get("hit", 0), 2, "broken by a blow")
+	check_eq((strike.get("broken", {}) as Dictionary).get("stun", 0), 1, "by a stun")
+	check_eq(int(strike.get("refused", 0)), 1, "refused in the pause")
+	var by_module: Dictionary = room.get("shots_by_module", {})
+	check_eq(int(by_module.get("wave", 0)), 1, "§8яд.4 the shots by module: the wave once")
+	var by_reason: Dictionary = room.get("misfires_by_reason", {})
+	check(int(by_reason.get("empty", 0)) >= 1, "§8яд.4 the misfires by reason: an empty chamber's: %s" % [by_reason])
+	_finish()
+	return true

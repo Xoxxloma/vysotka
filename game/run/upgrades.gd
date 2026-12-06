@@ -62,7 +62,6 @@ const TUNING: Dictionary[StringName, float] = {
 	## §8б.13: an upgrade after every this many cleared fighting rooms.
 	&"reward/upgrade_every": 2.0,
 	&"upgrade/serum_hp": 25.0,
-	&"upgrade/serum_heal": 25.0,
 	## Added to fists/damage_scale.
 	&"upgrade/karepin": 0.15,
 	## fists/range set to this, m.
@@ -121,7 +120,8 @@ static func register() -> void:
 static func line(id: StringName) -> String:
 	match id:
 		SERUM:
-			return "+%d к максимуму здоровья и лечение на %d" % [roundi(tuned(&"upgrade/serum_hp")), roundi(tuned(&"upgrade/serum_heal"))]
+			# §8яд (task 25, section 6): one rule - +25 to the maximum, those 25 full at once.
+			return "+%d к здоровью и к максимуму" % roundi(tuned(&"upgrade/serum_hp"))
 		KAREPIN:
 			return "урон удара +%d%%" % roundi(tuned(&"upgrade/karepin") * 100.0)
 		SERVO:

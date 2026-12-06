@@ -348,6 +348,10 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	Events.wave_started.connect(_on_wave_started)
 	Events.thing_broken.connect(_on_thing_broken)
 	Events.guard_broken.connect(_on_guard_broken)
+	# Rules §8яд.4 (task 25): the strong strike's presses' fates.
+	Events.strike_struck.connect(_on_strike_struck)
+	Events.strike_broken.connect(_on_strike_broken)
+	Events.strike_refused.connect(_on_strike_refused)
 	Tuning.base_changed.connect(_on_base_changed)
 	Tuning.registered.connect(_on_key_registered)
 	_sample_grab()
@@ -717,6 +721,9 @@ func _on_room_started(info: Dictionary) -> void:
 		"waves": [],
 		# Task 5 §2a: every thing broken - {t, class, cause, wave} (wave: how many had started).
 		"breaks": [],
+		# §8яд.4 (task 25): the strong strike - blows that came out (charged among
+		# them), windups broken off by reason, presses refused in its pause.
+		"strike": {"blows": 0, "charged": 0, "broken": {}, "refused": 0},
 		# Task 10 (rules §8в.17): every guard broken - {t, guard, cause, role, elite}:
 		# the brute's armour by a shot or a hazard, an elite's shield.
 		"guards_broken": [],
@@ -828,6 +835,11 @@ func _room_record(finished: bool) -> Dictionary:
 		# Rules §8в.17: the guards broken in the room - the armour by a shot or a hazard.
 		"guards_broken": (_room.get("guards_broken", []) as Array).duplicate(true),
 		"swings_hit": int(_room.get("swings_hit", 0)),
+		# §8яд.4 (task 25): for the author's report - the strong strike's fates, the
+		# misfires by their reason, the shots by their chamber's module.
+		"strike": (_room.get("strike", {}) as Dictionary).duplicate(true),
+		"misfires_by_reason": _misfires_by_reason(),
+		"shots_by_module": _shots_by_module(),
 		"loop_shots": int(_room.get("loop_shots", 0)),
 		"cursed_shots": int(_room.get("cursed_shots", 0)),
 		"phantoms_killed": int(_room.get("phantoms_killed", 0)),
@@ -1161,6 +1173,51 @@ func _on_dash_struck(hits: int) -> void:
 	_count("dash_strikes")
 	if not _room.is_empty() and hits > 0:
 		_room["dash_strike_hits"] = int(_room["dash_strike_hits"]) + hits
+
+
+## §8яд.4: the strong strike's blow came out.
+func _on_strike_struck(charged: bool) -> void:
+	if _room.is_empty():
+		return
+	var strike: Dictionary = _room.get("strike", {})
+	strike["blows"] = int(strike.get("blows", 0)) + 1
+	if charged:
+		strike["charged"] = int(strike.get("charged", 0)) + 1
+
+
+## §8яд.4: its windup broken off by `reason` (Strike.BREAK_*).
+func _on_strike_broken(reason: StringName) -> void:
+	if _room.is_empty():
+		return
+	var broken: Dictionary = (_room.get("strike", {}) as Dictionary).get("broken", {})
+	broken[String(reason)] = int(broken.get(String(reason), 0)) + 1
+
+
+## §8яд.4: a press refused in its pause (the dry click).
+func _on_strike_refused(_reason: StringName) -> void:
+	if _room.is_empty():
+		return
+	var strike: Dictionary = _room.get("strike", {})
+	strike["refused"] = int(strike.get("refused", 0)) + 1
+
+
+## §8яд.4: the room's misfires by their reason ("empty", "tax", "passive", "jammed" ...).
+func _misfires_by_reason() -> Dictionary:
+	var out := {}
+	for shot: Dictionary in _room.get("shots", []):
+		if shot.get("outcome", &"") == Drum.OUT_MISFIRE:
+			var reason := String(shot.get("misfire_reason", ""))
+			out[reason] = int(out.get(reason, 0)) + 1
+	return out
+
+
+## §8яд.4: the room's shots by their chamber's module ("" the cursed one's).
+func _shots_by_module() -> Dictionary:
+	var out := {}
+	for shot: Dictionary in _room.get("shots", []):
+		var module := String(shot.get("module", ""))
+		out[module] = int(out.get(module, 0)) + 1
+	return out
 
 
 func _on_grab_refused(_enemy: Node3D) -> void:

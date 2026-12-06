@@ -11,7 +11,8 @@
 ##
 ## It also says what came out of a shot beside the hero (HeroCaption, one
 ## line): the chamber's short name 0.6 s as it fires; «ОСЕЧКА» 0.6 s on a
-## misfire (and the drum arm jerks idle - DrumArm).
+## misfire (and the drum arm jerks idle - DrumArm); a press of the ampoule that
+## pricked nothing - «Психоз на дне» (not spent) or «Ампул нет» (§8яд, section 4).
 class_name ChamberMark
 extends Node3D
 
@@ -24,6 +25,11 @@ const DIM := 0.35
 const BLINK_SEC := 0.3
 const NAME_SEC := 0.6
 const MISFIRE_TEXT := &"SHOT_MISFIRE_HERO"
+const AT_FLOOR_TEXT := &"PSY_AT_FLOOR"
+## §8яд (section 6): a rest's drain, said this long.
+const REST_TEXT := &"PSY_REST_FLOOR"
+const REST_SEC := 1.6
+const NO_AMPOULES_TEXT := &"PSY_NO_AMPOULES"
 ## The cursed chamber has no module's letters: its sign (violet).
 const CURSED_TEXT := "!!!"
 ## The families' colours (§8яд.1: the shots' palette of task 23).
@@ -54,7 +60,12 @@ static func attach(controller: DrumController, hero: Node3D) -> ChamberMark:
 		mark = ChamberMark.new()
 		mark.name = NODE_NAME
 		hero.add_child(mark)
-	mark._controller = controller
+	if mark._controller != controller:
+		if is_instance_valid(mark._controller) and mark._controller.ampoule_refused.is_connected(mark._on_ampoule_refused):
+			mark._controller.ampoule_refused.disconnect(mark._on_ampoule_refused)
+		mark._controller = controller
+		if controller != null:
+			controller.ampoule_refused.connect(mark._on_ampoule_refused)
 	return mark
 
 
@@ -114,6 +125,7 @@ func _ready() -> void:
 	add_child(_stroke)
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.strike_refused.connect(_on_refused)
+	Events.psychosis_drained.connect(_on_drained)
 	_show()
 
 
@@ -122,6 +134,8 @@ func _exit_tree() -> void:
 		Events.drum_fired.disconnect(_on_drum_fired)
 	if Events.strike_refused.is_connected(_on_refused):
 		Events.strike_refused.disconnect(_on_refused)
+	if Events.psychosis_drained.is_connected(_on_drained):
+		Events.psychosis_drained.disconnect(_on_drained)
 
 
 func _process(delta: float) -> void:
@@ -148,6 +162,20 @@ func _show() -> void:
 	_stroke.visible = next["crossed"]
 	_stroke_material.albedo_color = Color(GREY, 0.9)
 	shown = {"visible": true, "text": _label.text, "color": color, "bright": bright, "crossed": next["crossed"]}
+
+
+## A press of the ampoule that pricked nothing: why, beside him (§8яд, section 4).
+func _on_ampoule_refused(reason: StringName) -> void:
+	var hero := get_parent() as Node3D
+	if hero != null:
+		HeroCaption.say(hero, Strings.of(NO_AMPOULES_TEXT if reason == DrumController.AMPOULE_NONE else AT_FLOOR_TEXT))
+
+
+## A rest's drain (§8яд, section 6): «Отдых: психоз до дна» beside him.
+func _on_drained(_from: float, _to: float) -> void:
+	var hero := get_parent() as Node3D
+	if hero != null:
+		HeroCaption.say(hero, Strings.of(REST_TEXT), REST_SEC)
 
 
 ## A press refused in the strike's pause: the mark blinks grey (§8яд).

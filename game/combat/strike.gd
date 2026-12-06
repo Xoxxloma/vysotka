@@ -335,6 +335,8 @@ func _blow() -> void:
 	var loop := Guards.loop_on()
 	var shot := _ask_drum() if loop else WHOLE
 	var charged := bool(shot.get("charged", false))
+	# §8яд.4 (task 25): the record counts the blows that came out.
+	Events.strike_struck.emit(charged)
 	if bool(shot.get("carries", false)):
 		struck.emit(0, 0, charged, true)
 		return
