@@ -1159,8 +1159,15 @@ func tier_number() -> int:
 ## later run/roof move it): the tier whose boss ends the run - run/tiers, no
 ## further than the tiers the player has opened (the first win over the Trio
 ## opens tier 2, §8л.3: that run still ends with her).
+## Rules §8ф.8 (task 21, idea 6): the roof is a level after the tiers (run/roof),
+## opened as tier 2 is: the first win over the last tier's boss opens it.
 func last_tier() -> int:
-	return mini(Tiers.count(), MetaStore.tier_reached())
+	return mini(Tiers.levels(), MetaStore.tier_reached())
+
+
+## Rules §8ф (task 21, idea 6): the run is on the roof's level (its stairs or the roof).
+func on_roof() -> bool:
+	return run != null and run.tier != null and Tiers.is_roof(run.level)
 
 
 ## Rules §8с.1, §8с.7 (R-51 at the run's last boss only): the boss of the room
@@ -1730,6 +1737,9 @@ func board_set() -> StringName:
 		return LedBoard.T1
 	if run.room == 0 and run.level >= 2:
 		return LedBoard.STAIRS
+	# Rules §8ф.3: the spire's board on the roof - the set ROOF.
+	if on_roof():
+		return LedBoard.ROOF
 	if run.tier.type_of(run.room) == TierPlan.BOSS:
 		return LedBoard.BOSS2 if run.level >= 2 else LedBoard.BOSS1
 	return LedBoard.T2 if run.level >= 2 else LedBoard.T1
@@ -1757,6 +1767,9 @@ func _start_tier_room() -> void:
 		if String(pick["template"]) == "":
 			pick = {"template": LevelTable.REST_TEMPLATE, "mirrored": false, "path": run.path}
 		run.tier_used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
+	elif type == TierPlan.BOSS and on_roof():
+		# Rules §8ф.2 (task 21, idea 6): the roof.
+		pick["template"] = RoomTemplates.ROOF
 	elif type == TierPlan.BOSS and run.level >= 2:
 		# Rules §8с.1: tier 2's boss's stand-in - a horde with the brigadier; §8у.9
 		# the Brigade's assembly hall with it.
@@ -1803,9 +1816,14 @@ func _start_tier_room() -> void:
 		_player.global_position = _arena.get_player_spawn()
 	var second: bool = slot["second_half"]
 	var rules: Array = []
-	var stand_in := type == TierPlan.BOSS and run.level >= 2
+	var roof := type == TierPlan.BOSS and on_roof()
+	var stand_in := type == TierPlan.BOSS and run.level >= 2 and not roof
 	var brigade := stand_in and _tuned(&"t2boss/brigade") >= 0.5
-	if brigade:
+	if roof:
+		# Rules §8ф.3 (slice B): the core's own waves; till then a horde of tier 2.
+		_room_waves = _roof_waves(rng)
+		rules = TierPlan.wave_rules(TierPlan.HORDE, _room_waves.size())
+	elif brigade:
 		_room_waves = _brigade_wave()
 	elif stand_in:
 		_room_waves = _brigade_waves(rng)
@@ -1828,11 +1846,11 @@ func _start_tier_room() -> void:
 	var waves := _make_waves(_room_waves, rules, false)
 	for wave in waves:
 		# Rules §8в.15: the next wave no later than `tier/wave_timeout` after this one came.
-		if TierPlan.FIGHTING.has(type) or stand_in:
+		if TierPlan.FIGHTING.has(type) or stand_in or roof:
 			wave.timeout = TierPlan.tuned(&"tier/wave_timeout")
 		# The boss stands at her arena's spawn point (game-developer2); the rest
 		# come in by the ways in of the room (tier 2's stand-in's horde too).
-		wave.from_world = type != TierPlan.BOSS or (stand_in and not brigade)
+		wave.from_world = type != TierPlan.BOSS or (stand_in and not brigade) or roof
 		# Rules §8а.6: in the vents the creeps come out of ambush, nearer the hero.
 		wave.ambush = run.path == TierPlan.VENT
 	var is_fight := not _room_waves.is_empty()
@@ -1869,7 +1887,7 @@ func _start_tier_room() -> void:
 		_waves.start(waves, _arena, _player, run.rng(STREAM_SPAWNS))
 		# §8т.2: the fused there from the first wave, at their spots.
 		_place_fused(layout)
-		if type == TierPlan.BOSS and not stand_in:
+		if type == TierPlan.BOSS and not stand_in and not roof:
 			_seed_boss()
 			# Rules §8о.4 (task 20): her entrance before the fight - the full one at the
 			# first meeting (or with boss/intro_full), the cook's one line after.
@@ -2000,6 +2018,14 @@ func _brigade_call_in(count: int) -> void:
 	for i in count:
 		scenes.append(scene)
 	_waves.call(&"send_in", scenes)
+
+
+## Rules §8ф (task 21, idea 6, slice A): the roof's fight till the core's (slice
+## B) - the horde's waves of tier 2 (its second half, the path's creeps, the
+## workshops' shock-workers and a fixer, as §8ф.3 has the core call them).
+func _roof_waves(rng: RandomNumberGenerator) -> Array:
+	var rows := TierPlan.waves_of(TierPlan.HORDE, true, true, run.path, TierPlan.elite_role(true, rng, 2), [], 2)
+	return _with_workshop_roles(rows, {"shock": true, "fixers": 1, "fused": 0})
 
 
 ## Rules §8с.1, §8с.12: tier 2's boss's stand-in till the Brigade (§8у) - the
@@ -2243,8 +2269,9 @@ func _win_tier() -> void:
 	# loop's accumulated psychosis is 0 - when the run goes on, it goes on with it.
 	if _drum != null and room_type() == TierPlan.BOSS and last:
 		_drum.clear_psychosis()
-	# Rules §8л.3: the first win over the boss of tier 1 opens «ярус 2».
-	if room_type() == TierPlan.BOSS:
+	# Rules §8л.3: the first win over the boss of tier 1 opens «ярус 2»; §8ф.8: the
+	# last tier's opens the roof (none past the roof).
+	if room_type() == TierPlan.BOSS and not on_roof():
 		MetaPerks.open_tier(run.level + 1)
 	_waves.stop()
 	_drop_strays()

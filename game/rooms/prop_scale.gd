@@ -60,6 +60,10 @@ const KITS: Dictionary[String, StringName] = {
 	# Rules §8с.2 (task 21): the stairs' flight between the tiers - the house's
 	# frame, not a prop: it keeps its size.
 	"stair_flight": NONE,
+	# Rules §8ф.2 (task 21): the roof's kits - its frame and its places, laid to
+	# the metre (the gaps, the bot's ways): they keep their size.
+	"roof_core": NONE, "roof_antenna": NONE, "roof_booth": NONE, "roof_vent": NONE,
+	"roof_tank": NONE, "roof_hatch": NONE,
 	# Rules §8с.4: the workshops' assemblies, grown whole.
 	"shop_bench": APPLIANCE, "shop_machine_row": APPLIANCE, "shop_line": APPLIANCE,
 	"charge_post": APPLIANCE, "charge_bay": APPLIANCE,

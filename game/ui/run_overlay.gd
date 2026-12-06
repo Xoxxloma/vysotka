@@ -469,6 +469,11 @@ func _on_room_started(info: Dictionary) -> void:
 	# run/structure 0 has a level 2 of its own); the stairs between the tiers
 	# their name alone - «Ярус 2 · Цеха · лестница».
 	var tier_name := Tiers.name_of(info.get("level", 1)) if info.has("type") else ""
+	# Rules §8ф (task 21): the roof and its stairs by their names alone.
+	if info.has("type") and Tiers.is_roof(info.get("level", 0)):
+		hud.set_place(tr(ROOF_STAIRS_KEY) if info["type"] == Tiers.STAIRWAY else tier_name)
+		_refresh_carried()
+		return
 	if info.get("type", &"") == Tiers.STAIRWAY:
 		hud.set_place(tr(STAIRS_KEY) % [info.get("level", 2), tier_name])
 		_refresh_carried()
@@ -778,6 +783,7 @@ func _on_teacher_task_done(_id: StringName, text: String) -> void:
 const HALL_KEY := &"HUD_HALL"
 ## Rules §8с.2: the stairs' (HUD_STAIRS: «Ярус 2 · Цеха · лестница»).
 const STAIRS_KEY := &"HUD_STAIRS"
+const ROOF_STAIRS_KEY := &"HUD_ROOF_STAIRS"
 
 
 func _on_director_state_changed(state: RunDirector.State) -> void:

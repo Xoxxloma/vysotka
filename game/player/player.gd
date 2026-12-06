@@ -190,7 +190,8 @@ func _ready() -> void:
 		_tuned(key)
 	PlayerDamage.scale()
 	_body_layer = collision_layer
-	_body_mask = collision_mask
+	# Rules §8ф.2: the roof's edge holds him always (_step_mask never takes it off).
+	_body_mask = collision_mask | Layers.EDGE
 	_flash_material = StandardMaterial3D.new()
 	_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash_material.albedo_color = Color.WHITE
@@ -520,7 +521,7 @@ func launch(direction: Vector3, distance: float, duration: float) -> void:
 	_launch_invulnerable = true
 	_launch_invuln_ending = false
 	collision_layer = 0
-	collision_mask = Layers.WORLD | Layers.RAIL
+	collision_mask = Layers.WORLD | Layers.RAIL | Layers.EDGE
 	_refresh_invulnerability()
 
 

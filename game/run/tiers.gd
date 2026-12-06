@@ -28,6 +28,8 @@ const SHOCK := &"shock"
 const NEW_ROLES: Array[StringName] = [SHOCK, FUSED, FIXER]
 ## §8с.8: the tiers' names (keys of the strings table); tier 1 has none yet.
 const NAMES: Dictionary[int, StringName] = {2: &"TIER_NAME_2"}
+## Rules §8ф (task 21, idea 6): the roof's name, the level after the last tier.
+const ROOF_NAME := &"TIER_NAME_ROOF"
 ## §8с.3, §8с.9: the paths of tier 2 are the tier's three by their rules (the
 ## stairs, the vents, the flats), named as the record writes them.
 const RECORD_PATHS: Dictionary[StringName, String] = {
@@ -36,8 +38,14 @@ const RECORD_PATHS: Dictionary[StringName, String] = {
 const TUNING: Dictionary[StringName, float] = {
 	## §8с.1: the tiers a run goes through (1: as before §8с, the Trio ends it).
 	&"run/tiers": 2.0,
-	## 2: a run begins on the stairs before tier 2's room 1 (the author's, the tests').
+	## 2: a run begins on the stairs before tier 2's room 1 (the author's, the tests');
+	## 3 (§8ф, run/roof 1): on the roof's stairs.
 	&"run/start_tier": 1.0,
+	## Rules §8ф.1 (task 21, idea 6): 1, after the last tier's boss the stairs to
+	## the roof and the roof (the Housekeeper's core) - once the player has opened
+	## it (§8ф.8: as tier 2, the first win over the Brigade opens it and ends that
+	## run); 0, the run ends with the last tier's boss (§8у.10). TestCase 0.
+	&"run/roof": 1.0,
 	## §8с.6 with §8с.12 (the critic): tier 2's numbers - the creep's health its
 	## own (a series of fists, 35, still kills it), the other roles' t2/enemy_hp.
 	&"t2/enemy_hp": 1.3,
@@ -88,13 +96,37 @@ static func count() -> int:
 	return clampi(roundi(tuned(&"run/tiers")), 1, 2)
 
 
-## The tier a run begins on (run/start_tier, no higher than count()).
+## Rules §8ф.1: the roof is on (run/roof).
+static func roof_on() -> bool:
+	return tuned(&"run/roof") >= 0.5
+
+
+## Rules §8ф.8: the roof's level - the one after the last tier (count() + 1; the
+## tiers 3-5 to come stand before it); 0 with the roof off.
+static func roof_level() -> int:
+	return count() + 1 if roof_on() else 0
+
+
+## Rules §8ф.8: the levels a run may go through - the tiers and the roof.
+static func levels() -> int:
+	return count() + (1 if roof_on() else 0)
+
+
+## True for the roof's level `level`.
+static func is_roof(level: int) -> bool:
+	return level > 0 and level == roof_level()
+
+
+## The tier a run begins on (run/start_tier, no higher than levels(): with the
+## roof on, 3 begins on the roof's stairs).
 static func start_tier() -> int:
-	return clampi(roundi(tuned(&"run/start_tier")), 1, count())
+	return clampi(roundi(tuned(&"run/start_tier")), 1, levels())
 
 
 ## The name of `tier` («Цеха»); "" for one with none.
 static func name_of(tier: int) -> String:
+	if is_roof(tier):
+		return Strings.of(ROOF_NAME)
 	return Strings.of(NAMES[tier]) if NAMES.has(tier) else ""
 
 

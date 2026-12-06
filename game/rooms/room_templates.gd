@@ -55,6 +55,8 @@ const BASEMENT := Basement.ID
 const LOBBY := Lobby.ID
 ## Rules §8с.2 (task 21): the stairs between tier 1 and tier 2 (Stairway).
 const STAIRWAY := Stairway.ID
+## Rules §8ф.2 (task 21): the roof, the run's last room.
+const ROOF := RoofRoom.ID
 ## Rules §8с.1: tier 2's boss's stand-in - a horde in the old hall of pillars
 ## (30 x 20 m, for 10-15 enemies at once) set as the workshops, till the Brigade (§8у).
 const TIER2_BOSS := &"t2_pillar_hall"
@@ -153,6 +155,9 @@ static func make(id: StringName, mirrored: bool = false, picks: AssemblyPicks = 
 	# Rules §8с.2: the stairs between the tiers, nor them.
 	if id == Stairway.ID:
 		return Stairway.make()
+	# Rules §8ф.2 (task 21): the roof, nor it.
+	if id == RoofRoom.ID:
+		return RoofRoom.make()
 	# Rules §8у.9 (task 21): the Brigade's assembly hall (game-developer2's).
 	if id == AssemblyHall.ID:
 		return AssemblyHall.make()

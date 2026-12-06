@@ -183,6 +183,11 @@ static func register() -> void:
 static func build(rng_seed: int, tier: int = 1) -> TierPlan:
 	var plan := TierPlan.new()
 	plan.number = tier
+	# Rules §8ф.1 (task 21, idea 6): the roof - its stairs (room 0) and the roof
+	# itself, the run's last boss's room.
+	if Tiers.is_roof(tier):
+		plan.rooms.append({"type": BOSS, "second_half": true, "fork_after": false, "ordinal": 0})
+		return plan
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([rng_seed, &"tier"]) if tier < 2 else hash([rng_seed, &"tier", tier])
 	var knob := func(key: String) -> int:

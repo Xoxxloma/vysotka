@@ -48,6 +48,10 @@ const BREAK_BEARING := &"bearing"
 ## too, rules §2.17), the hero on a dash or a push (§2.13). Hazards of the room
 ## (EnvTargets counts them).
 @export var drops: Array[Rect2] = []
+## Rules §8ф.2 (task 21, idea 6): walls for the hero alone (Layers.EDGE) - over
+## the roof's gaps in the parapet (its drops): he never goes over the edge, a
+## flung or thrown enemy does (§2.14).
+@export var hero_walls: Array[Rect2] = []
 ## Task 4, the rooms made as places (PlaceRooms): the yaw (degrees) each
 ## obstacle's things are turned by (0 past the end of the list); patches of
 ## other floor coverings, {rect, surface: "parquet" | "linoleum" | "concrete"};

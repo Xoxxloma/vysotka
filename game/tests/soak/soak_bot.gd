@@ -244,9 +244,10 @@ func run(
 	for key in tuned:
 		Tuning.set_value(key, tuned[key])
 	# Rules §8с.10 (task 21): the bot goes through both tiers - tier 2 open from
-	# the first run (the first win over the Trio would open it and end that run).
-	if Tiers.count() >= 2:
-		MetaPerks.open_tier(2)
+	# the first run (the first win over the Trio would open it and end that run);
+	# §8ф.8: and up to the roof (run/roof), opened as tier 2.
+	if Tiers.levels() >= 2:
+		MetaPerks.open_tier(Tiers.levels())
 	if not tuned.is_empty():
 		print("soak knobs: %s" % tuned)
 	Events.player_hit.connect(_on_player_hit)

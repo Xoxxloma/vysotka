@@ -97,6 +97,8 @@ func build(new_layout: RoomLayout) -> void:
 
 	if layout.has_shaft():
 		_add_shaft(layout.shaft)
+	for i in layout.hero_walls.size():
+		_add_hero_wall("HeroWall%d" % i, layout.hero_walls[i])
 	_doors.clear()
 	for point in layout.doors:
 		_add_door(point)
@@ -107,6 +109,9 @@ func build(new_layout: RoomLayout) -> void:
 	EnvTargets.build(self, _geometry)
 	# The ways in from the world (rules §8, A4).
 	EntryPoints.build(self, _geometry)
+	# Rules §8ф (task 21): the roof's own nodes.
+	if layout.id == RoofRoom.ID:
+		RoofRoom.build(_geometry)
 	# The look of the art bible over what was just built (D-037); grey without the art.
 	RoomLook.dress(self)
 	# The things that break (task 5 §3, game-developer): over their looks.
@@ -274,6 +279,22 @@ func _add_door(point: Vector2) -> void:
 
 
 ## The pit, its striped edge and the body that keeps walkers out.
+## Rules §8ф.2: a wall the hero alone bumps into (Layers.EDGE), unseen.
+func _add_hero_wall(wall_name: String, rect: Rect2) -> void:
+	var body := StaticBody3D.new()
+	body.name = wall_name
+	body.collision_layer = Layers.EDGE
+	body.collision_mask = 0
+	var centre := rect.get_center()
+	body.position = Vector3(centre.x, WALL_HEIGHT * 0.5, centre.y)
+	_geometry.add_child(body)
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(rect.size.x, WALL_HEIGHT, rect.size.y)
+	var collision := CollisionShape3D.new()
+	collision.shape = shape
+	body.add_child(collision)
+
+
 func _add_shaft(rect: Rect2) -> void:
 	var centre := rect.get_center()
 	var body := StaticBody3D.new()

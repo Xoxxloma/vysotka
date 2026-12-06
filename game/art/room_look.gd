@@ -240,6 +240,24 @@ static func dress(arena: Arena) -> void:
 	var layout := arena.layout
 	_paint(geometry, &"Floor", floor_material(layout))
 	_haze(arena, layout)
+	# Rules §8ф.2 (task 21): the roof - no walls, tubes, lamps or the house's mass
+	# round it: its parapet, the city and the night (RoofLook); its things.
+	if layout.id == RoofRoom.ID:
+		for accent: StringName in [&"AccentWest", &"AccentEast"]:
+			var plain := geometry.get_node_or_null(NodePath(String(accent)))
+			if plain != null:
+				plain.queue_free()
+		if arena.is_inside_tree():
+			for light in arena.get_tree().get_nodes_in_group(FIGURE_MOON_GROUP):
+				if light is TunedLight:
+					(light as TunedLight).set_share(1.0)
+			for light in arena.get_tree().get_nodes_in_group(FLOOR_FILL_GROUP):
+				if light is TunedLight:
+					(light as TunedLight).set_share(1.0)
+		RoofLook.dress(arena, geometry, look)
+		ObstacleLook.dress(layout, geometry, look)
+		PlaceLook.dress(layout, look)
+		return
 	for wall: StringName in [&"WallNorth", &"WallWest", &"WallEast"]:
 		_paint(geometry, wall, wall_material_of(layout))
 		_cut(look, geometry.get_node_or_null(NodePath(String(wall))) as Node3D)

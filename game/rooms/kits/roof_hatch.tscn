@@ -1,0 +1,65 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="RoofHatch" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.6, 1.6)
+break_class = &"bearing"
+
+[node name="Hole" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, 0)
+prop = ""
+size = Vector3(1.3, 0.02, 1.3)
+part = true
+color = Color(0.07, 0.07, 0.075, 1)
+
+[node name="FrameN" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, -0.72)
+prop = ""
+size = Vector3(1.6, 0.35, 0.16)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="FrameS" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, 0.72)
+prop = ""
+size = Vector3(1.6, 0.35, 0.16)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="FrameW" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.72, 0, 0)
+prop = ""
+size = Vector3(0.16, 0.35, 1.28)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="FrameE" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.72, 0, 0)
+prop = ""
+size = Vector3(0.16, 0.35, 1.28)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="Lid" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0.35, 0)
+prop = ""
+size = Vector3(1.36, 0.07, 1.36)
+part = true
+color = Color(0.22, 0.225, 0.24, 1)
+
+[node name="Handle" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0.42, 0.45)
+prop = ""
+size = Vector3(0.3, 0.05, 0.06)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
