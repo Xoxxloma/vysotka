@@ -1,0 +1,138 @@
+## Rules §8у.1 (task 21, idea 5): one of the Brigade's five - the brute's model
+## at 0.8 of its size in steel grey (the foreman, the middle one of the chain, at
+## the brute's own), an amber visor (technics, not the signal red). No mind of its
+## own: the Brigade walks it to its place in the formation (`goal` at `speed`).
+## Its own health a sink - every hit on it goes to the Brigade's one bar (Brigade).
+## Not grabbed (on the chain), a thrown one stops on it (§8у.13: and stuns it).
+class_name BrigadeWorker
+extends Enemy
+
+const SCENE := "res://enemies/brigade_worker.tscn"
+const ROLE := &"brigade_worker"
+## The worker's size of a brute's; the foreman's.
+const WORKER_SCALE := 0.8
+const FOREMAN_SCALE := 1.0
+## Steel grey: the toon's tint and grey (no hue of the model's own kept).
+const STEEL := Color(0.62, 0.66, 0.7)
+## Its body's health: a sink only, never down (the Brigade's bar takes the hits).
+const SINK_HP := 1000000.0
+## A strong blow pushes it this much of an enemy's push (its chain holds it).
+const PUSH_SHARE := 0.35
+## The visor: a strip over its eyes on its head's bone (metres; its head's frame).
+const VISOR_SIZE := Vector3(0.26, 0.06, 0.08)
+const VISOR_AT := Vector3(0.0, 0.07, 0.13)
+
+## The middle one of the chain, bigger.
+var foreman: bool = false
+## Where its formation wants it and how fast it may walk there (m/s).
+var goal: Vector3 = Vector3.ZERO
+var speed: float = 0.0
+## Where its formation has it look (flat; Enemy.face); its walk's way while none.
+var look_at_way: Vector3 = Vector3.ZERO
+var visor: MeshInstance3D
+var _steel: Array[ShaderMaterial] = []
+
+
+func _init() -> void:
+	role = ROLE
+	separation_enabled = false
+
+
+func _ready() -> void:
+	super._ready()
+	# On one chain they pass through each other (their places cross as the
+	# formation turns); the hero and the walls still stop them.
+	collision_mask &= ~Layers.ENEMY_BODY
+	goal = global_position
+	_paint()
+
+
+func _max_hp() -> float:
+	return SINK_HP
+
+
+func _grown_scale() -> float:
+	return Tuning.f(&"brute/scale", 1.2) * (FOREMAN_SCALE if foreman else WORKER_SCALE)
+
+
+func _knockback_scale() -> float:
+	return PUSH_SHARE
+
+
+func can_be_grabbed() -> bool:
+	return false
+
+
+func stops_thrown() -> bool:
+	return true
+
+
+## Its body's health topped up again (after a hit the Brigade took).
+func refill() -> void:
+	if health != null:
+		health.hp = health.max_hp
+
+
+func _tick(delta: float) -> void:
+	var to := goal - global_position
+	to.y = 0.0
+	var reach := speed * delta
+	if to.length() <= maxf(reach, 0.001) or delta <= 0.0:
+		move_velocity = to / maxf(delta, 0.001) if to.length() > 0.001 else Vector3.ZERO
+	else:
+		move_velocity = to.normalized() * speed
+	var look := look_at_way if look_at_way.length_squared() > 0.0001 else Vector3(move_velocity.x, 0.0, move_velocity.z)
+	if look.length_squared() > 0.0001:
+		face(look)
+
+
+## Steel grey over the brute's colours (its toon materials duplicated: they are
+## shared by every brute), the amber visor on its head.
+func _paint() -> void:
+	var look := visual.get_node_or_null(^"Look") as CharacterVisual if visual != null else null
+	if look == null or not look.has_model():
+		return
+	for mesh in look.body_meshes():
+		if mesh.material_override is ShaderMaterial:
+			mesh.material_override = _steel_of(mesh.material_override as ShaderMaterial)
+			continue
+		for surface in mesh.get_surface_override_material_count():
+			var material := mesh.get_active_material(surface) as ShaderMaterial
+			if material != null:
+				mesh.set_surface_override_material(surface, _steel_of(material))
+	if look.skeleton == null:
+		return
+	var head := look.skeleton.find_bone(MixamoClip.BONE_PREFIX + "Head")
+	if head < 0:
+		return
+	var holder := BoneAttachment3D.new()
+	holder.name = "VisorBone"
+	holder.bone_idx = head
+	look.skeleton.add_child(holder)
+	visor = MeshInstance3D.new()
+	visor.name = "AmberVisor"
+	var box := BoxMesh.new()
+	box.size = VISOR_SIZE / maxf(look.model_scale, 0.001)
+	visor.mesh = box
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = NeonLook.AMBER
+	visor.material_override = glow
+	visor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	visor.position = VISOR_AT / maxf(look.model_scale, 0.001)
+	holder.add_child(visor)
+
+
+## A steel copy of a toon `material` (following the toon's knobs, ArtToon.adopt).
+func _steel_of(material: ShaderMaterial) -> ShaderMaterial:
+	var copy := material.duplicate() as ShaderMaterial
+	# Its own steel, not the brute's dark skin under it (a robot of one metal).
+	copy.set_shader_parameter(&"use_texture", false)
+	copy.set_shader_parameter(&"albedo_color", STEEL)
+	copy.set_shader_parameter(&"keep_hue", 0.0)
+	copy.set_shader_parameter(&"grey_tint", Vector3(STEEL.r, STEEL.g, STEEL.b))
+	# The brute's red no longer its signal: the amber visor is.
+	copy.set_shader_parameter(&"signal_glow", 0.0)
+	ArtToon.adopt(copy)
+	_steel.append(copy)
+	return copy

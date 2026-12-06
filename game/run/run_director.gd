@@ -228,6 +228,10 @@ const TUNING: Dictionary[StringName, float] = {
 	## it coming, the next room built in it, held over its first frames, half
 	## going; 0, none: the room at once, as before (the tests).
 	&"room/fade": 0.35,
+	## Rules §8у (task 21, game-developer2's): 1, tier 2's boss the Brigade;
+	## 0, game-developer's stand-in (the horde with the brigadier, §8с.1) - till the
+	## Brigade is whole (its slices; the tests of the stand-in pin 0).
+	&"t2boss/brigade": 0.0,
 }
 ## Keys other scripts own the defaults of.
 const ELITES_KEY := &"level/elites"
@@ -1349,7 +1353,8 @@ func _warm_enemies() -> void:
 		return
 	var scenes: Array[PackedScene] = []
 	for role: StringName in _enemy_scenes:
-		if role != BOSS:
+		# The bosses have their rooms' builds (the Brigade's workers are brutes, warmed).
+		if role != BOSS and role != Brigade.ROLE:
 			scenes.append(_enemy_scenes[role])
 	scenes.append(Phantom.scene(false))
 	scenes.append(Phantom.scene(true))
@@ -1730,7 +1735,10 @@ func _start_tier_room() -> void:
 	var second: bool = slot["second_half"]
 	var rules: Array = []
 	var stand_in := type == TierPlan.BOSS and run.level >= 2
-	if stand_in:
+	var brigade := stand_in and _tuned(&"t2boss/brigade") >= 0.5
+	if brigade:
+		_room_waves = _brigade_wave()
+	elif stand_in:
 		_room_waves = _brigade_waves(rng)
 		rules = TierPlan.wave_rules(TierPlan.HORDE, _room_waves.size())
 	elif type == TierPlan.BOSS:
@@ -1753,7 +1761,7 @@ func _start_tier_room() -> void:
 			wave.timeout = TierPlan.tuned(&"tier/wave_timeout")
 		# The boss stands at her arena's spawn point (game-developer2); the rest
 		# come in by the ways in of the room (tier 2's stand-in's horde too).
-		wave.from_world = type != TierPlan.BOSS or stand_in
+		wave.from_world = type != TierPlan.BOSS or (stand_in and not brigade)
 		# Rules §8а.6: in the vents the creeps come out of ambush, nearer the hero.
 		wave.ambush = run.path == TierPlan.VENT
 	var is_fight := not _room_waves.is_empty()
@@ -1822,6 +1830,14 @@ func _boss_waves() -> Array:
 	for i in 4:
 		wave.append({"role": CREEP, "elite": false})
 	return [wave]
+
+
+## Rules §8у (task 21): the Brigade (Brigade) in one wave of one, at the arena's
+## spawn point.
+func _brigade_wave() -> Array:
+	if not _enemy_scenes.has(Brigade.ROLE):
+		_enemy_scenes[Brigade.ROLE] = load(Brigade.SCENE) as PackedScene
+	return [[{"role": Brigade.ROLE, "elite": false}]]
 
 
 ## Rules §8с.1, §8с.12: tier 2's boss's stand-in till the Brigade (§8у) - the

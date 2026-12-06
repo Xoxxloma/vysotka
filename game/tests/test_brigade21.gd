@@ -1,0 +1,244 @@
+## Rules §8у (task 21, idea 5), slice A: the Brigade - five workers (the brute
+## at 0.8 in steel, the foreman in the middle at 1.0, amber visors), one bar
+## «Бригада» t2boss/hp 2600 for all; §8у.13: one action of the hero's takes from
+## it once, the most of those it touched (one kind and tag in one physics frame;
+## a throw's or a ram's within 0.25 s; a body twice opens a new action); the
+## workers never down; the chain between them strikes only taut and moving, the
+## dash goes through; the HUD's bar; tier 2's boss room with t2boss/brigade 1.
+extends TestCase
+
+const SOURCE := &"test_brigade21"
+const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+
+var _director: RunDirector
+var _arena: Arena
+var _waves: WaveDirector
+var _ended: Array[Dictionary] = []
+
+
+class PlayerStub:
+	extends CharacterBody3D
+
+	var control_enabled: bool = true
+	var health: Health
+
+	func _init() -> void:
+		health = Health.new()
+		health.name = "Health"
+		health.max_hp = 100.0
+		add_child(health)
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(SOURCE)
+	Tiers.clear_numbers()
+	if tree != null:
+		tree.paused = false
+	super()
+
+
+func _knob(key: StringName, value: float) -> void:
+	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
+
+
+func _brigade() -> Brigade:
+	var brigade := (load(Brigade.SCENE) as PackedScene).instantiate() as Brigade
+	add_node(brigade)
+	return brigade
+
+
+static func _melee(amount: float, tag: StringName = &"") -> HitInfo:
+	return HitInfo.make(amount, HitInfo.KIND_MELEE, null, Vector3.ZERO, 0.0, tag)
+
+
+## A hurtbox of the hero's layer at `at` (its own Health of 100).
+func _hero_box(at: Vector3) -> Hurtbox:
+	var health := Health.new()
+	health.max_hp = 100.0
+	add_node(health)
+	var box := Hurtbox.new()
+	box.collision_layer = Layers.PLAYER_HURTBOX
+	box.collision_mask = 0
+	box.monitoring = false
+	box.health = health
+	var shape := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = 0.4
+	shape.shape = sphere
+	box.add_child(shape)
+	box.position = at
+	add_node(box)
+	return box
+
+
+func test_five_on_one_bar_the_foreman_in_the_middle() -> bool:
+	var brigade := _brigade()
+	await physics_frames(2)
+	check_eq(brigade.workers.size(), 5, "§8у.1 five")
+	check_eq(brigade.health.max_hp, 2600.0, "§8у.13 t2boss/hp 2600")
+	check_eq(brigade.share(), 1.0, "the bar full")
+	var foreman := brigade.foreman()
+	check(foreman != null and foreman.foreman and brigade.workers.find(foreman) == Brigade.FOREMAN_AT, "§8у.1 the foreman the middle one of the chain")
+	if foreman != null:
+		var worker := brigade.workers[0]
+		check(foreman.call(&"_grown_scale") > worker.call(&"_grown_scale"), "the foreman bigger")
+		check_near(worker.call(&"_grown_scale") / foreman.call(&"_grown_scale"), 0.8, "§8у.1 the workers at 0.8 of the brute, the foreman at 1.0")
+	check_eq(brigade.chains.size(), 4, "§8у.2 a chain between neighbours")
+	for worker in brigade.workers:
+		check(not worker.can_be_grabbed(), "on the chain: not grabbed")
+		check(worker.is_in_group(Enemy.GROUP), "an enemy for the fists and the drum")
+		var look := worker.visual.get_node_or_null(^"Look") as CharacterVisual
+		if look != null and look.has_model():
+			check(worker.visor != null and (worker.visor.material_override as StandardMaterial3D).albedo_color == NeonLook.AMBER, "§8у.1 the amber visor")
+	return true
+
+
+func test_one_action_takes_from_the_bar_once_its_most() -> bool:
+	var brigade := _brigade()
+	await physics_frames(2)
+	var start := brigade.health.hp
+	var w := brigade.workers
+	# One swing over three of them in one physics frame: 30, 50, 40.
+	w[0].health.apply_hit(_melee(30.0, &"swing"))
+	w[1].health.apply_hit(_melee(50.0, &"swing"))
+	w[2].health.apply_hit(_melee(40.0, &"swing"))
+	check_near(start - brigade.health.hp, 50.0, "§8у.13 one swing: the most of those it touched, once")
+	await physics_frames(1)
+	w[0].health.apply_hit(_melee(30.0, &"swing"))
+	check_near(start - brigade.health.hp, 80.0, "the next swing (another frame): its own")
+	# A body twice in one frame (a burn's tick, another blow): a new action.
+	var before := brigade.health.hp
+	w[3].health.apply_hit(_melee(20.0, &"burn"))
+	w[3].health.apply_hit(_melee(20.0, &"burn"))
+	check_near(before - brigade.health.hp, 40.0, "a body twice: two actions")
+	# A throw along the chain: two bodies 2 frames apart - one action.
+	before = brigade.health.hp
+	w[0].health.apply_hit(HitInfo.make(25.0, HitInfo.KIND_THROW))
+	await physics_frames(2)
+	w[1].health.apply_hit(HitInfo.make(25.0, HitInfo.KIND_THROW))
+	check_near(before - brigade.health.hp, 25.0, "§8у.13 a throw over two of them: once")
+	await seconds(0.4)
+	w[2].health.apply_hit(HitInfo.make(25.0, HitInfo.KIND_THROW))
+	check_near(before - brigade.health.hp, 50.0, "a later throw: its own")
+	for worker in w:
+		check_eq(worker.health.hp, worker.health.max_hp, "a worker's own health a sink, topped up")
+	return true
+
+
+func test_the_workers_never_down_the_bar_is() -> bool:
+	var brigade := _brigade()
+	await physics_frames(2)
+	brigade.workers[4].health.apply_hit(_melee(5000.0))
+	await physics_frames(2)
+	check(brigade.health.is_dead() and not brigade.is_active(), "the bar out")
+	for worker in brigade.workers:
+		check(is_instance_valid(worker) and not worker.health.is_dead(), "§8у.8 a worker never down by a hit")
+	return true
+
+
+func test_the_chain_strikes_only_taut_and_moving_the_dash_goes_through() -> bool:
+	var a := Node3D.new()
+	var b := Node3D.new()
+	add_node(a)
+	add_node(b)
+	a.position = Vector3(-1.5, 0.0, 0.0)
+	b.position = Vector3(1.5, 0.0, 0.0)
+	var chain := BrigadeChain.new()
+	chain.a = a
+	chain.b = b
+	chain.length = 3.0
+	chain.damage = 20.0
+	add_node(chain)
+	var box := _hero_box(Vector3(0.3, 1.0, 0.2))
+	await physics_frames(3)
+	check(chain.is_taut() and not chain.is_biting(), "control: taut, standing")
+	check_eq(box.health.hp, 100.0, "§8у.2 a standing chain: no blow")
+	check(chain.links.material_override != null and not (chain.links.material_override as StandardMaterial3D).emission_enabled, "dark grey")
+	chain.moving = true
+	await physics_frames(3)
+	check_near(box.health.hp, 80.0, "§8у.2 taut and moving: t2boss/chain_damage 20")
+	check((chain.links.material_override as StandardMaterial3D).emission_enabled and (chain.links.material_override as StandardMaterial3D).emission == Palette.DANGER, "§8у.13 its links red: danger")
+	# The dash: the hero's i-frames - through, no blow.
+	box.health.hp = 100.0
+	box.health.invulnerable = true
+	var dodged: Array[HitInfo] = []
+	box.health.dodged.connect(func(hit: HitInfo) -> void: dodged.append(hit))
+	await seconds(0.6)
+	check_eq(box.health.hp, 100.0, "§8у.2 the dash goes through the chain")
+	check(not dodged.is_empty(), "told as dodged («Встречный»)")
+	box.health.invulnerable = false
+	# Slack (the two nearer than 90 % of its length), moving: harmless.
+	b.position = Vector3(0.8, 0.0, 0.0)
+	await seconds(0.6)
+	check(not chain.is_taut() and not chain.is_biting(), "control: slack")
+	check_eq(box.health.hp, 100.0, "§8у.2 a slack chain: no blow")
+	check(chain.links.multimesh.visible_instance_count >= 2, "its links laid")
+	return true
+
+
+func test_the_hud_s_bar_brigade() -> bool:
+	var hud := GameHud.new()
+	add_node(hud)
+	var brigade := _brigade()
+	await physics_frames(2)
+	check(hud.is_boss_bar_shown(), "§8у.13 the bar «Бригада» in the HUD")
+	check_near(hud.get_boss_bar().value, 100.0, "full")
+	brigade.workers[0].health.apply_hit(_melee(1300.0))
+	check_near(hud.get_boss_bar().value, 50.0, "a half")
+	# Another action (its own tag): the rest of the bar.
+	brigade.workers[1].health.apply_hit(_melee(2000.0, &"another"))
+	await physics_frames(1)
+	check(not hud.is_boss_bar_shown(), "down: the bar gone")
+	return true
+
+
+## A director with stub enemies at tier 2's boss (run/tiers 2, tier 2 open).
+func _to_tier_two_boss() -> void:
+	_knob(&"run/structure", 1.0)
+	_knob(&"run/tiers", 2.0)
+	_knob(&"meta/shop", 0.0)
+	_knob(&"wave/spawn_telegraph", 0.0)
+	_knob(&"wave/clear_beat", 0.0)
+	MetaPerks.open_tier(2)
+	_arena = Arena.new()
+	add_node(_arena)
+	var player := PlayerStub.new()
+	add_node(player)
+	_waves = WaveDirector.new()
+	add_node(_waves)
+	_director = RunDirector.new()
+	add_node(_director)
+	var scenes: Dictionary[StringName, PackedScene] = {}
+	for role: StringName in [&"creep", &"brute", &"support", &"shooter", LevelTable.JUMPER, LevelTable.KAMIKAZE, RunDirector.BOSS]:
+		scenes[role] = StubEnemy.make_scene(role, String(role))
+	_director.setup(_arena, player, _waves, scenes)
+	_ended = []
+	_director.run_ended.connect(func(summary: Dictionary) -> void: _ended.append(summary))
+	_director.begin(8181)
+	await physics_frames(3)
+	_director.call(&"_enter_tier", 2, true)
+	await physics_frames(5)
+
+
+func test_tier_two_s_boss_the_brigade_with_its_knob() -> bool:
+	check_eq(RunDirector.TUNING[&"t2boss/brigade"], 0.0, "§8у till whole: the stand-in by default")
+	_knob(&"t2boss/brigade", 1.0)
+	await _to_tier_two_boss()
+	check_eq(_director.room_type(), TierPlan.BOSS, "control: tier 2's boss room")
+	var found: Brigade = null
+	for enemy in _waves.get_enemies():
+		if enemy is Brigade:
+			found = enemy
+	check(found != null, "§8у the Brigade there, one enemy of the wave")
+	check_eq(_waves.get_enemies().size(), 1, "and nobody else")
+	if found == null:
+		return true
+	for step in 10:
+		if not found.is_active():
+			break
+		found.workers[step % 5].health.apply_hit(_melee(400.0, StringName("blow%d" % step)))
+		await physics_frames(2)
+	await physics_frames(10)
+	check(not found.is_active(), "control: its bar out")
+	check(_director.state == RunDirector.State.VICTORY or not _ended.is_empty(), "§8у.10 its bar out: tier 2 won, the run's end")
+	return true

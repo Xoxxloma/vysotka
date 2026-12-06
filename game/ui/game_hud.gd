@@ -107,10 +107,21 @@ var _shelter: bool = false
 var _shelter_drum: bool = false
 ## The controls hint as RunOverlay wants it (shown in the first rooms).
 var _hint_wanted: bool = false
+## Rules §8у.13 (task 21): a boss's bar under the room line (the Brigade's).
+var _boss_box: VBoxContainer
+var _boss_title: Label
+var _boss_bar: ProgressBar
+
+
+## Rules §8у.13: the HUD a boss tells its bar (Brigade).
+const GROUP := &"game_hud"
+const BOSS_BAR_SIZE := Vector2(520.0, 18.0)
+const BOSS_BAR_TOP := 56.0
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_to_group(GROUP)
 
 
 func _ready() -> void:
@@ -615,6 +626,51 @@ func _build_carried() -> void:
 	_carried_list.name = "List"
 	_carried_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_carried_list)
+
+
+## Rules §8у.13 (task 21): a boss's bar - `title` over it, `share` of it filled
+## (red: an enemy's); hidden with a share below 0.
+func set_boss_bar(title: String, share: float) -> void:
+	if _boss_box == null:
+		_build_boss_bar()
+	_boss_box.visible = share >= 0.0
+	_boss_title.text = title
+	_boss_bar.value = clampf(share, 0.0, 1.0) * 100.0
+
+
+## The boss's bar (null before a boss told one).
+func get_boss_bar() -> ProgressBar:
+	return _boss_bar
+
+
+func is_boss_bar_shown() -> bool:
+	return _boss_box != null and _boss_box.visible
+
+
+func _build_boss_bar() -> void:
+	_boss_box = VBoxContainer.new()
+	_boss_box.name = "BossBar"
+	_boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_boss_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_boss_box.offset_top = BOSS_BAR_TOP
+	_boss_box.add_theme_constant_override(&"separation", 2)
+	_boss_title = UiStyle.label("", UiStyle.FONT_BODY)
+	_boss_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_box.add_child(_boss_title)
+	_boss_bar = ProgressBar.new()
+	_boss_bar.name = "Bar"
+	_boss_bar.custom_minimum_size = BOSS_BAR_SIZE
+	_boss_bar.show_percentage = false
+	_boss_bar.max_value = 100.0
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Palette.DANGER
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.05, 0.05, 0.06, 0.85)
+	_boss_bar.add_theme_stylebox_override(&"fill", fill)
+	_boss_bar.add_theme_stylebox_override(&"background", back)
+	_boss_box.add_child(_boss_bar)
+	add_child(_boss_box)
 
 
 func _build_room_line() -> void:
