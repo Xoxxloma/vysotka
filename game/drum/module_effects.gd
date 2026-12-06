@@ -619,7 +619,8 @@ func _lunge() -> void:
 	_lunge_flying = true
 	if is_instance_valid(_lunge_trace):
 		_lunge_trace.queue_free()
-	_lunge_trace = _strip(from, from, PLAYER_RADIUS * 2.0, Palette.HERO, 0.0)
+	# §8яд.5в (task 25, the lead): «Стриж»'s trail and landing white, no teal.
+	_lunge_trace = _strip(from, from, PLAYER_RADIUS * 2.0, ChamberFx.FLASH_WHITE, 0.0)
 	if distance > 0.01 and _player.has_method(&"launch"):
 		_player.call(&"launch", direction, distance, _lunge_left)
 	if _lunge_left <= 0.0:
@@ -712,7 +713,7 @@ func _advance_lunge(delta: float) -> void:
 func _arrive() -> void:
 	_lunge_flying = false
 	if is_instance_valid(_lunge_trace):
-		_lunge_trace.begin(_lunge_trace.mesh, Color(Palette.HERO, TRACE_ALPHA), TRACE_SEC)
+		_lunge_trace.begin(_lunge_trace.mesh, Color(ChamberFx.FLASH_WHITE, TRACE_ALPHA), TRACE_SEC)
 		_traces.append(_lunge_trace)
 	_lunge_trace = null
 	if not _player_alive():
@@ -738,7 +739,7 @@ func _arrive() -> void:
 			continue
 		var away := _aim() if offset.length() < POINT_BLANK else offset.normalized()
 		_strike(enemy, _preset_tune(&"module/lunge/splash_damage"), away, _preset_tune(&"module/lunge/splash_knockback"), &"lunge")
-	_ring(here, radius, Palette.HERO, TRACE_SEC, 0.4)
+	_ring(here, radius, ChamberFx.FLASH_WHITE, TRACE_SEC, 0.4)
 	_cast_scale = 1.0
 
 
