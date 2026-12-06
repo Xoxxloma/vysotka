@@ -2247,6 +2247,7 @@ func _win_tier() -> void:
 	if room_type() == TierPlan.BOSS:
 		MetaPerks.open_tier(run.level + 1)
 	_waves.stop()
+	_drop_strays()
 	if not last and room_type() == TierPlan.BOSS:
 		_set_state(State.CLEARED)
 		Events.caption_requested.emit(Strings.of(CAPTION_TIER_DONE), CAPTION_KIND)
@@ -2255,6 +2256,17 @@ func _win_tier() -> void:
 	_close_run(true)
 	_set_state(State.VICTORY)
 	run_ended.emit(summary())
+
+
+## The enemies of the room no wave brought (the Trio's own: her whistle's and
+## her check's creeps, the phantoms with them - Boss._call_creeps): they go with
+## the boss. Since §8с the run goes on after her fall; left there, they pinned
+## the hero by the door to the stairs (QA's soak of 55bd096, step 3).
+func _drop_strays() -> void:
+	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+		if node is Boss or not is_instance_valid(node) or node.is_queued_for_deletion():
+			continue
+		node.queue_free()
 
 
 # --- the rewards of the tier (rules §8а.9) -----------------------------------------

@@ -3,7 +3,8 @@
 ## 0-2 by a wall or a machine (Workshops.fused_spots), there from the first wave
 ## (RunDirector, WaveDirector.adopt). His manipulator strikes an arc of
 ## `fused/arc_deg` 120° and `fused/reach` 3 m every `fused/period` 3 s while the
-## hero is near: its telegraph `fused/warn` 0.9 s (a red sector on the floor),
+## hero is near (blow to blow, as the press: the telegraph inside the period - the
+## lead, QA's question): its telegraph `fused/warn` 0.9 s (a red sector on the floor),
 ## then `fused/damage` 25 and a push. Health `fused/hp` 140. Neither pushed nor
 ## grabbed; the drum's shot hits him as anyone, and an enemy thrown into him
 ## `fused/throw_scale` x2 (the answer is a throw). He holds the room while it
@@ -120,7 +121,8 @@ func _tick(delta: float) -> void:
 	if distance_to_target() > tune(&"fused/reach") + tune(&"fused/wake"):
 		_period_left = 0.2
 		return
-	_period_left = tune(&"fused/period")
+	# Blow to blow `fused/period`: the telegraph's seconds are in it.
+	_period_left = maxf(tune(&"fused/period") - tune(&"fused/warn"), 0.0)
 	_aim = direction_to_target()
 	face(_aim)
 	var outline := Telegraph.sweep_outline(global_position, _aim, tune(&"fused/reach"), deg_to_rad(tune(&"fused/arc_deg")) * 0.5, 0.0)

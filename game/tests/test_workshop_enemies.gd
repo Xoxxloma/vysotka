@@ -119,6 +119,12 @@ func test_the_fused_is_never_moved_and_strikes_after_its_telegraph() -> bool:
 	await seconds(0.6)
 	check_eq(fused.strikes, 1, "the blow")
 	check_near(hp - player.health.hp, 25.0, "§8т.2 25", 0.5)
+	# Blow to blow 3 s, the telegraph inside it (the lead, QA's question).
+	# The first telegraph began 1.1 s ago: the next blow at 3.9 s from it.
+	await seconds(2.6)
+	check_eq(fused.strikes, 1, "no second blow before 3 s")
+	await seconds(0.5)
+	check_eq(fused.strikes, 2, "§8т.2 the next blow 3 s after the first")
 	return true
 
 

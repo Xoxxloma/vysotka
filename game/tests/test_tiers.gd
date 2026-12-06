@@ -250,6 +250,26 @@ func test_a_later_win_goes_up_the_stairs_to_tier_two() -> bool:
 	return true
 
 
+## QA's soak of 55bd096 (step 3): her whistle's creeps are no wave's - left
+## alive after her fall they pinned the hero by the door to the stairs.
+func test_her_own_creeps_go_with_her_when_the_run_goes_on() -> bool:
+	_build(2, true)
+	_knob(&"run/start_at_boss", 1.0)
+	_director.begin(2109)
+	await physics_frames(3)
+	var creep := (load("res://enemies/creep.tscn") as PackedScene).instantiate() as Enemy
+	creep.setup(_player, _arena.nav)
+	creep.position = Vector3(2.0, 0.0, 2.0)
+	_waves.add_child(creep)
+	await physics_frames(2)
+	check(not _waves.get_enemies().has(creep), "control: hers, no wave's")
+	Events.boss_fell.emit(null)
+	await physics_frames(2)
+	check_eq(_director.state, RunDirector.State.CLEARED, "control: the run goes on")
+	check(not is_instance_valid(creep), "her creep gone with her")
+	return true
+
+
 func test_tier_two_boss_stand_in_is_a_horde_with_the_brigadier_in_wave_three() -> bool:
 	_build(2, true)
 	_knob(&"run/start_tier", 2.0)
