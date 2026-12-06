@@ -182,3 +182,32 @@ func test_the_guard_on_a_share_of_the_creeps_with_its_mark_and_ring() -> bool:
 		check_eq(HouseGuard.of(enemy), &"", "guard_share 0: none")
 	waves.stop()
 	return true
+
+
+class GuardDirector:
+	extends Node
+
+	var guard: StringName = &""
+
+	func house_guard() -> StringName:
+		return guard
+
+
+func test_the_guarded_module_s_card_a_grey_line() -> bool:
+	var director := GuardDirector.new()
+	add_node(director)
+	director.guard = &"chain"
+	var screen := InstallScreen.new()
+	add_node(screen)
+	screen.bind(director)
+	screen.open(&"chain")
+	var line := Strings.of(&"HOUSE_GUARD_CARD_CHAIN") % roundi(HouseMemory.tuned(&"house/guard_share") * 100.0)
+	check(screen.get_text().contains(line), "§8ц.8 on the guarded module's card: «%s»" % line)
+	check(line.contains("30"), "control: its share, 30 %%: %s" % line)
+	screen.open(&"stun")
+	check(not screen.get_text().contains(Strings.of(&"HOUSE_GUARD_CARD_CHAIN").get_slice("%", 0)), "not on another module's")
+	director.guard = &""
+	screen.open(&"chain")
+	check(not screen.get_text().contains(line), "none with no guard")
+	return true
+

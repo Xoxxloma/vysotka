@@ -19,10 +19,13 @@ const PATH := &"path"
 const GUARD := &"guard"
 const TRIO := &"trio"
 const BRIGADE := &"brigade"
+## §8ц.8 (the critic): one boss's answer a run - the boss the last run reached
+## (TRIO or BRIGADE, its record's "boss"), last in the order.
+const BOSS := &"boss"
 ## The order answers are taken in past house/max_answers.
-const ORDER: Array[StringName] = [PATH, GUARD, TRIO, PATH, BRIGADE]
+const ORDER: Array[StringName] = [PATH, GUARD, PATH, BOSS]
 ## The answers carried out so far (the slices of idea 8: A paths, B guards, C bosses).
-const READY: Array[StringName] = [PATH, GUARD, TRIO, BRIGADE]
+const READY: Array[StringName] = [PATH, GUARD, BOSS]
 ## The starting module (never counted, task 9).
 const IMPULSE := &"wave"
 ## §8ц.3: the modules a guard answers.
@@ -174,14 +177,16 @@ static func answers(tiers: int, brigade: bool) -> Array[Dictionary]:
 				var module := module_answer()
 				if module != &"":
 					out.append({"kind": GUARD, "module": module, "line": StringName("HOUSE_GUARD_" + String(module).to_upper())})
-			TRIO:
-				var head := trio_head()
-				if head != "":
-					out.append({"kind": TRIO, "head": StringName(head), "line": &"HOUSE_BOSS1"})
-			BRIGADE:
-				var form := brigade_form()
-				if brigade and form != "":
-					out.append({"kind": BRIGADE, "form": StringName(form), "line": &"HOUSE_BOSS2"})
+			BOSS:
+				# §8ц.8: the boss the last run reached - its answer, none without its flag.
+				if last_boss() == BRIGADE:
+					var form := brigade_form()
+					if brigade and form != "":
+						out.append({"kind": BRIGADE, "form": StringName(form), "line": &"HOUSE_BOSS2"})
+				else:
+					var head := trio_head()
+					if head != "":
+						out.append({"kind": TRIO, "head": StringName(head), "line": &"HOUSE_BOSS1"})
 	return out
 
 
@@ -192,16 +197,27 @@ static func path_line(path: StringName, tier: int) -> StringName:
 	return StringName("HOUSE_PATH_" + String(path).to_upper())
 
 
-## The door's sign of a path closed (its summary line before « · »).
+## §8ц.8: the door's sign of a path closed, short («ЛЕСТНИЦА: НА ПРОФИЛАКТИКЕ», HOUSE_DOOR_*).
 static func closed_sign(path: StringName, tier: int) -> String:
-	return Strings.of(path_line(path, tier)).split(" · ")[0]
+	if tier >= 2:
+		return Strings.of(StringName("HOUSE_DOOR_T2_" + Tiers.record_path(path, 2).to_upper()))
+	return Strings.of(StringName("HOUSE_DOOR_" + String(path).to_upper()))
+
+
+## §8ц.8: the boss the last run in the window reached (BRIGADE its hall, else
+## TRIO: tier 1 or her fight); TRIO with no run kept.
+static func last_boss() -> StringName:
+	var all := runs()
+	if all.is_empty():
+		return TRIO
+	return StringName((all[all.size() - 1] as Dictionary).get("boss", String(TRIO)))
 
 
 # --- the run's count ---------------------------------------------------------------------
 
 ## The run begins: its counters from nothing.
 func begin_run() -> void:
-	counting = {"paths": {}, "shots": {}}
+	counting = {"paths": {}, "shots": {}, "boss": String(TRIO)}
 	_counting_on = true
 	if not Events.path_chosen.is_connected(_on_path_chosen):
 		Events.path_chosen.connect(_on_path_chosen)
@@ -216,6 +232,12 @@ func end_run() -> void:
 	_counting_on = false
 	if enabled():
 		keep_run(counting)
+
+
+## §8ц.8: the run reached `boss`'s fight (the director, at the Brigade's hall).
+func reach(boss: StringName) -> void:
+	if _counting_on:
+		counting["boss"] = String(boss)
 
 
 ## The tier the path was chosen on (the director's).

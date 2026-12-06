@@ -216,6 +216,11 @@ func _physics_process(_delta: float) -> void:
 		_begin(near, player)
 
 
+## §8к.5: «E — выйти» lit by the way out (§8ц.8: the house's plate shows then).
+func is_exit_hinted() -> bool:
+	return _exit_hinted
+
+
 ## Esc or B ends a talk before the pause takes the key.
 func _input(event: InputEvent) -> void:
 	if talking_ally() == null:

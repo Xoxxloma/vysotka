@@ -122,9 +122,46 @@ func test_the_formation_that_hurt_most_kept() -> bool:
 	director.call(&"_keep_brigade", brigade)
 	director.free()
 	check_eq(HouseMemory.brigade_form(), "ring", "§8ц.1 kept in the house's memory")
+	# §8ц.8: the last run reached the Brigade's hall - its answer.
+	HouseMemory.keep_run({"paths": {}, "shots": {}, "boss": "brigade"})
 	var answers := HouseMemory.answers(2, true).filter(func(a: Dictionary) -> bool: return a["kind"] == HouseMemory.BRIGADE)
 	check_eq(answers.size(), 1, "§8ц.2 the Brigade's answer")
 	if not answers.is_empty():
 		check_eq(Brigade.form_of(String(answers[0]["form"])), Brigade.Form.RING, "its formation")
 	check(HouseMemory.answers(2, false).filter(func(a: Dictionary) -> bool: return a["kind"] == HouseMemory.BRIGADE).is_empty(), "no Brigade in the run: none")
 	return true
+
+
+func test_one_boss_answer_the_one_the_last_run_reached_last_in_order() -> bool:
+	_knob(&"house/enabled", 1.0)
+	HouseMemory.wipe()
+	HouseMemory.keep_trio("cook")
+	HouseMemory.keep_brigade("star")
+	HouseMemory.keep_run({"paths": {}, "shots": {}, "boss": "trio"})
+	var kinds: Array = HouseMemory.answers(2, true).map(func(a: Dictionary) -> StringName: return a["kind"])
+	check_eq(kinds, [HouseMemory.TRIO], "§8ц.8 the last run fell in tier 1: the Trio's alone")
+	HouseMemory.keep_run({"paths": {}, "shots": {}, "boss": "brigade"})
+	kinds = HouseMemory.answers(2, true).map(func(a: Dictionary) -> StringName: return a["kind"])
+	check_eq(kinds, [HouseMemory.BRIGADE], "§8ц.8 it reached the Brigade's hall: the Brigade's alone")
+	HouseMemory.keep_run({"paths": {"1": {"vent": 3}, "2": {"stairs": 3}}, "shots": {"chain": 20}, "boss": "trio"})
+	kinds = HouseMemory.answers(2, true).map(func(a: Dictionary) -> StringName: return a["kind"])
+	check_eq(kinds, [HouseMemory.PATH, HouseMemory.GUARD, HouseMemory.PATH], "§8ц.8 the boss last: past the cap of 3")
+	_knob(&"house/max_answers", 4.0)
+	kinds = HouseMemory.answers(2, true).map(func(a: Dictionary) -> StringName: return a["kind"])
+	check_eq(kinds.back(), HouseMemory.TRIO, "the boss's answer last in the order")
+	return true
+
+
+func test_the_foreman_says_the_remembered_formation_s_line() -> bool:
+	var brigade := _brigade()
+	brigade.remembered = Brigade.Form.LINE
+	brigade.set(&"_left", 0.0)
+	check(await _until(func() -> bool: return brigade.form != Brigade.Form.BREAK), "control: a formation")
+	var said := brigade.line_text()
+	var remember: Array[String] = []
+	for key in LedBoard.numbered("BOSS2_REMEMBER_LINE_%d"):
+		remember.append(Strings.of(key))
+	check(not remember.is_empty(), "control: the foreman's lines in the table")
+	check(remember.has(said), "§8ц.8 his own line on the remembered formation: «%s»" % said)
+	return true
+

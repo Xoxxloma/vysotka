@@ -99,6 +99,9 @@ var _carried_box: MarginContainer
 var _carried_list: VBoxContainer
 var _dash_maximum: int = 0
 var _room_label: Label
+## Rules §8ц.8 (task 21): the house's summary - its plate and its lines.
+var _house_plate: PanelContainer
+var _house_label: Label
 var _controls_label: Label
 var _controller: DrumController
 var _gamepad: bool = false
@@ -137,6 +140,7 @@ func _ready() -> void:
 	_build_resources()
 	_build_drum()
 	_build_room_line()
+	_build_house_plate()
 	_build_carried()
 	_build_controls_hint()
 	_build_glitch_layers()
@@ -733,6 +737,57 @@ func _build_room_line() -> void:
 	_room_label.offset_top = 14.0
 	_room_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_room_label)
+
+
+## Rules §8ц.8: the house's summary - an amber plate at the top under the room's
+## line, ~30 px, a dark band, its lines wrapped; no caption puts it out (its own
+## node, the director's house_plate signal shows and hides it).
+const HOUSE_FONT := 30
+const HOUSE_COLOR := Color(1.0, 0.74, 0.5)
+const HOUSE_WIDTH := 1000.0
+const HOUSE_TOP := 58.0
+
+
+func _build_house_plate() -> void:
+	_house_plate = PanelContainer.new()
+	_house_plate.name = "HousePlate"
+	_house_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var band := StyleBoxFlat.new()
+	band.bg_color = UiStyle.COLOR_DIM
+	band.content_margin_left = 24.0
+	band.content_margin_right = 24.0
+	band.content_margin_top = 10.0
+	band.content_margin_bottom = 10.0
+	_house_plate.add_theme_stylebox_override(&"panel", band)
+	_house_label = UiStyle.label("", HOUSE_FONT, HOUSE_COLOR)
+	_house_label.name = "Lines"
+	_house_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_house_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_house_label.custom_minimum_size.x = HOUSE_WIDTH
+	_house_plate.add_child(_house_label)
+	_house_plate.visible = false
+	add_child(_house_plate)
+
+
+## §8ц.8: the plate with `lines` (one a row, wrapped); none, hidden.
+func show_house(lines: Array[String]) -> void:
+	_house_label.text = "
+".join(lines)
+	_house_plate.visible = not lines.is_empty()
+	# A label never shrinks below its old text: sized and placed again.
+	_house_plate.reset_size()
+	_house_plate.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE)
+	_house_plate.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_house_plate.offset_top += HOUSE_TOP
+
+
+## The house's lines on the plate now ("" hidden).
+func house_text() -> String:
+	return _house_label.text if _house_plate != null and _house_plate.visible else ""
+
+
+func house_plate() -> PanelContainer:
+	return _house_plate
 
 
 func _build_controls_hint() -> void:

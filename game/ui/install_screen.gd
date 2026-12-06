@@ -43,6 +43,8 @@ var _name: Label
 var _category: Label
 var _effect: Label
 var _traits: Label
+## Rules §8ц.8: the house's guard's grey line.
+var _guard: Label
 var _limit: Label
 var _elites: Label
 var _chambers: Array[Button] = []
@@ -120,6 +122,10 @@ func open(module_id: StringName) -> void:
 	_category.text = ModuleDb.category_title(def.category)
 	_effect.text = def.text
 	_traits.text = traits_text(def)
+	# Rules §8ц.8 (task 21): the house's guard against this module - a grey line.
+	var guard := guard_line(module_id)
+	_guard.visible = not guard.is_empty()
+	_guard.text = guard
 	_limit.text = Strings.of(LIMIT_TEXT) % (1 if _install_used() else 0)
 	var ahead := elites_ahead()
 	_elites.visible = ahead >= 0
@@ -234,6 +240,16 @@ func get_leave_button() -> Button:
 	return _leave
 
 
+## §8ц.8: the grey line of the house's guard when this run guards against
+## `module_id` (HOUSE_GUARD_CARD_<MODULE>, its share); "" none.
+func guard_line(module_id: StringName) -> String:
+	if _director == null or not _director.has_method(&"house_guard"):
+		return ""
+	if StringName(_director.call(&"house_guard")) != module_id:
+		return ""
+	return Strings.of(StringName("HOUSE_GUARD_CARD_" + String(module_id).to_upper())) % roundi(HouseMemory.tuned(&"house/guard_share") * 100.0)
+
+
 ## All the text on the screen, for tests; a hidden line is not on the screen.
 func get_text() -> String:
 	var parts := PackedStringArray()
@@ -337,6 +353,11 @@ func _build_ui() -> void:
 	_traits.name = "Traits"
 	_traits.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_traits)
+	_guard = UiStyle.label("", UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM)
+	_guard.name = "HouseGuard"
+	_guard.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_guard.visible = false
+	column.add_child(_guard)
 
 	var grid := GridContainer.new()
 	grid.name = "Chambers"

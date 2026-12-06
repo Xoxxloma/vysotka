@@ -104,6 +104,8 @@ const FORM_LINES: Dictionary = {Form.LINE: "BOSS2_FORM_LINE_%d", Form.RING: "BOS
 ## board's line as the remembered one comes first, shown this long.
 const FORM_NAMES: Dictionary = {Form.LINE: "line", Form.RING: "ring", Form.STAR: "star"}
 const EXPERIENCE_TEXT := &"LED_EXPERIENCE"
+## §8ц.8: the foreman's own line on the remembered formation, in place of its shout.
+const REMEMBER_LINES: Dictionary = {Form.LINE: "BOSS2_REMEMBER_LINE_%d", Form.RING: "BOSS2_REMEMBER_RING_%d", Form.STAR: "BOSS2_REMEMBER_STAR_%d"}
 const EXPERIENCE_SHOWN := 3.0
 const PLAN_DONE_LINES := "BOSS2_PLAN_DONE_%d"
 const BREAK_LINES := "BOSS2_BREAK_%d"
@@ -177,6 +179,8 @@ var next_override: Form = Form.BREAK
 ## first one (RunDirector sets it; BREAK none). The hero's damage by formation.
 var remembered: Form = Form.BREAK
 var hurt_by: Dictionary = {}
+## §8ц.8: the formation begun now is the remembered one (its line the foreman's own).
+var _remembered_now: bool = false
 ## §8у.4: the plan (%), its top this fight, how many times done ahead of time.
 var plan: float = 0.0
 var plan_peak: float = 0.0
@@ -279,7 +283,7 @@ func _ready() -> void:
 	_line.visible = false
 	_line.top_level = true
 	add_child(_line)
-	formation_started.connect(func(which: Form) -> void: say_one(FORM_LINES.get(which, "")))
+	formation_started.connect(func(which: Form) -> void: say_one((REMEMBER_LINES if _remembered_now else FORM_LINES).get(which, "")))
 	plan_done.connect(func() -> void: say_one(PLAN_DONE_LINES))
 	# Moved by its spawner (out and in again): its bar told again.
 	tree_entered.connect(_tell_bar)
@@ -446,7 +450,8 @@ func _begin(next: Form) -> void:
 			_turn = _rng.randf() * TAU
 			_show_telegraph(true)
 	# §8ц.2: the remembered one - «ОПЫТ УЧТЁН» on the wall's board a moment.
-	if remembered != Form.BREAK and next == remembered:
+	_remembered_now = remembered != Form.BREAK and next == remembered
+	if _remembered_now:
 		remembered = Form.BREAK
 		_board_hold = EXPERIENCE_SHOWN
 		var board := _board()

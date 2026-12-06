@@ -23,6 +23,9 @@ signal state_changed(state: State)
 signal room_started(info: Dictionary)
 ## The room is done and its doors are open: Door.KIND_* of each, in the order of the doors.
 signal doors_opened(kinds: Array[StringName])
+## Rules §8ц.8 (task 21): the house's summary on its plate (the HUD's) - its
+## lines; none, the plate hidden.
+signal house_plate(lines: Array[String])
 ## The player picked a module up and the game stands still: answer with
 ## install(chamber), scrap() or leave().
 signal install_offered(module_id: StringName)
@@ -210,7 +213,8 @@ const IMPULSE := &"wave"
 const CAPTION_TIER_DONE := &"END_VICTORY"
 ## Rules §8с.12: a thing lies this far off a belt or a press's plate at least.
 const MACHINE_CLEAR := 0.5
-## Rules §8ц.4: the house's summary stands this long.
+## Rules §8ц.4: the house's summary stands this long (§8ц.8: a run with no
+## shelter, over its room 1; at the shelter's door, while he stands there).
 const HOUSE_SUMMARY_SEC := 6.0
 ## §8ш.2: the resident stands on free floor this wide round him.
 const RESIDENT_CLEAR := 1.0
@@ -346,6 +350,10 @@ func _on_wave_enemy_spawned(enemy: Node3D) -> void:
 ## Rules §8ц (task 21, idea 8): the house's memory (its count of the run).
 var _house: HouseMemory
 var _house_told: bool = false
+## §8ц.8: the plate on now, its time left over room 1, shown at the shelter's door this run.
+var _house_plate_on: bool = false
+var _house_plate_left: float = 0.0
+var _house_plate_seen: bool = false
 
 
 ## Rules §8ц.4: the house's answers told - the amber summary over the room for
@@ -355,8 +363,9 @@ func _tell_house() -> void:
 	var lines := house_lines()
 	if lines.is_empty():
 		return
-	Events.caption_requested_for.emit("
-".join(lines), &"house", HOUSE_SUMMARY_SEC)
+	# §8ц.8: on its plate - at the shelter's door; with no shelter, over room 1.
+	if not _house_plate_seen:
+		_house_plate_left = HOUSE_SUMMARY_SEC
 	for board in get_tree().get_nodes_in_group(LedBoard.GROUP):
 		if _arena.is_ancestor_of(board) and board is LedBoard:
 			var queue: Array[String] = (board as LedBoard).queue
@@ -425,21 +434,56 @@ func house_answers() -> Array[String]:
 	return out
 
 
-## §8ц.7: the path the house answered on this tier shut at the first fork it is
-## offered at (its door's sign «… НА ПРОФИЛАКТИКУ»), once a tier.
-func _close_favourite(doors: Array[Door], kinds: Array[StringName]) -> void:
-	if run.house_closed.has(run.level):
-		return
+## §8ц.8: the plate shown while the hero stands at the shelter's door (its
+## «E — выйти» lit), or over room 1 for HOUSE_SUMMARY_SEC with no shelter.
+func _tick_house_plate(delta: float) -> void:
+	var want := false
+	if state == State.BASEMENT:
+		var talk := basement_talk()
+		want = talk != null and talk.is_exit_hinted()
+		if want:
+			_house_plate_seen = true
+	elif _house_plate_left > 0.0:
+		_house_plate_left = maxf(_house_plate_left - delta, 0.0)
+		want = _house_plate_left > 0.0
+	var lines: Array[String] = house_lines() if want else ([] as Array[String])
+	var on := not lines.is_empty()
+	if on != _house_plate_on:
+		_house_plate_on = on
+		house_plate.emit(lines)
+
+
+func house_plate_on() -> bool:
+	return _house_plate_on
+
+
+## §8ц.7-8: the path the house answered on this tier (&"" none, or shut already).
+func _house_path_due() -> StringName:
+	if run == null or run.tier == null or run.house_closed.has(run.level):
+		return &""
 	for answer in run.house_answers:
-		if answer["kind"] != HouseMemory.PATH or int(answer["tier"]) != run.level:
-			continue
-		var path: StringName = answer["path"]
-		var index := kinds.find(path)
-		if index < 0 or index >= doors.size():
-			return
-		doors[index].lock(path, HouseMemory.closed_sign(path, run.level))
-		run.house_closed[run.level] = true
+		if answer["kind"] == HouseMemory.PATH and int(answer["tier"]) == run.level:
+			return StringName(answer["path"])
+	return &""
+
+
+## §8ц.7-8: the tier's first fork answers the favourite path, once a tier: with
+## three doors its door is locked («ЛЕСТНИЦА: НА ПРОФИЛАКТИКЕ»); with two both
+## went to the other paths (fork_paths); not offered at all, the same - and the
+## room's boards say «… ЗАКРЫТА НА ПРОФИЛАКТИКУ» each time: the choice stays, the
+## answer seen.
+func _close_favourite(doors: Array[Door], kinds: Array[StringName]) -> void:
+	var path := _house_path_due()
+	if path == &"":
 		return
+	run.house_closed[run.level] = true
+	var index := kinds.find(path)
+	if index >= 0 and index < doors.size():
+		doors[index].lock(path, HouseMemory.closed_sign(path, run.level))
+	var line := Strings.of(HouseMemory.path_line(path, run.level))
+	for board in get_tree().get_nodes_in_group(LedBoard.GROUP):
+		if _arena.is_ancestor_of(board) and board is LedBoard:
+			(board as LedBoard).queue.push_front(line)
 
 
 ## §8ш: the event the next event room has (the tests, the author's F1); drawn when "".
@@ -567,6 +611,7 @@ func _physics_process(delta: float) -> void:
 	if state == State.FIGHT:
 		elapsed += delta
 	_update_drum()
+	_tick_house_plate(delta)
 	_tick_nanorem(delta)
 
 
@@ -629,6 +674,8 @@ func begin(run_seed: int, start_level: int = 0) -> void:
 	# Rules §8ц.2: the house's answers to this run, chosen as it begins.
 	run.house_answers = HouseMemory.answers(Tiers.count(), Tiers.count() >= 2 and MetaStore.tier_reached() >= 2)
 	_house_told = false
+	_house_plate_left = 0.0
+	_house_plate_seen = false
 	if _house != null:
 		_house.begin_run()
 		_house.tier_now = Tiers.start_tier()
@@ -1701,7 +1748,7 @@ func _open_doors() -> void:
 			# §8с.1: tier 2's, its stand-in's.
 			labels = [TierPlan.boss_text(Strings.of(TierPlan.BOSS_SIGN)) if run.level < 2 else Strings.of(TIER2_BOSS_SIGN)]
 		elif run.tier.rooms[run.room - 1]["fork_after"] and doors.size() >= 2:
-			kinds = fork_paths(doors.size())
+			kinds = fork_paths(doors.size(), _house_path_due())
 			labels = []
 			_fork_edits = {}
 			if rewards_on():
@@ -1906,10 +1953,14 @@ func _add_scrap(amount: int) -> void:
 ## The ways out of a fork with `places` door places: all three paths when there
 ## are three places, else two of them - drawn by the room's seed. R-57 (rules
 ## §8г.20): the vents only while their own places last the stretch after it.
-func fork_paths(places: int) -> Array[StringName]:
+func fork_paths(places: int, avoid: StringName = &"") -> Array[StringName]:
 	var paths: Array[StringName] = TierPlan.PATHS.duplicate()
 	if run != null and run.tier != null and not run.tier.vent_fits(run.room, run.tier_used, rewards_on()):
 		paths.erase(TierPlan.VENT)
+	# §8ц.8: the house's favourite left out while two others still fill the places
+	# (a fork of two: both doors the other paths); with three it is shut at its door.
+	if avoid != &"" and paths.has(avoid) and paths.size() - 1 >= mini(maxi(places, 2), paths.size()):
+		paths.erase(avoid)
 	if places >= paths.size():
 		return paths
 	var rng := run.rng(STREAM_TIER + 1)
@@ -2019,6 +2070,9 @@ func _start_tier_room() -> void:
 	# §8ц.4: the house's summary as the run's first room begins.
 	if run.room == 1 and not _house_told:
 		_tell_house()
+	# §8ц.8: the run reached the Brigade's hall - the boss the house will answer next.
+	if _house != null and run.level >= 2 and run.tier != null and run.tier.type_of(run.room) == TierPlan.BOSS:
+		_house.reach(HouseMemory.BRIGADE)
 	if _player.has_method(&"teleport"):
 		_player.call(&"teleport", _arena.get_player_spawn())
 	else:

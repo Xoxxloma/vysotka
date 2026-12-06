@@ -247,6 +247,9 @@ func bind(director: RunDirector) -> void:
 	director.talk_changed.connect(_on_talk_changed)
 	director.ally_screen_asked.connect(open_ally_screen)
 	director.doors_opened.connect(_on_doors_opened)
+	# Rules §8ц.8: the house's summary on its own plate.
+	if director.has_signal(&"house_plate"):
+		director.connect(&"house_plate", hud.show_house)
 	var player := get_tree().get_first_node_in_group(&"player")
 	if player != null:
 		bind_player(player)

@@ -78,7 +78,8 @@ func test_a_path_answered_at_60_percent_of_its_tier_s_choices() -> bool:
 	HouseMemory.keep_run(_run({"2": {"flats": 2}}, {}))
 	check_eq(HouseMemory.path_answer(2), &"flats", "tier 2's own")
 	check_eq(HouseMemory.path_line(&"flats", 2), &"HOUSE_PATH_T2_STORE", "its line by tier 2's name")
-	check_eq(HouseMemory.closed_sign(&"vent", 1), Strings.of(&"HOUSE_PATH_VENT").split(" · ")[0], "the door's sign")
+	check_eq(HouseMemory.closed_sign(&"vent", 1), Strings.of(&"HOUSE_DOOR_VENT"), "§8ц.8 the door's sign, short")
+	check_eq(HouseMemory.closed_sign(&"flats", 2), Strings.of(&"HOUSE_DOOR_T2_STORE"), "tier 2's by its name")
 	return true
 
 
@@ -192,14 +193,52 @@ func test_the_favourite_path_shut_at_the_first_fork_it_is_offered_at() -> bool:
 			(enemy.get_node(^"Health") as Health).apply_hit(HitInfo.make(9999.0, HitInfo.KIND_MELEE))
 		await physics_frames(2)
 	var shut := 0
+	var open_paths: Array[StringName] = []
 	for door in arena.get_doors():
 		if door.kind == favourite and door.is_locked():
 			shut += 1
 			check(not door.is_open(), "§8ц.7 its door shut")
-			check_eq(door.get_label(), HouseMemory.closed_sign(favourite, 1), "«… НА ПРОФИЛАКТИКУ»")
-		elif door.is_path():
-			check(door.is_open(), "the other ways open")
-	check_eq(shut, 1, "§8ц.7 the favourite shut at the first fork")
+			check_eq(door.get_label(), Strings.of(&"HOUSE_DOOR_" + String(favourite).to_upper()), "§8ц.8 «ЛЕСТНИЦА: НА ПРОФИЛАКТИКЕ», short")
+		elif door.is_path() and door.is_open():
+			open_paths.append(door.kind)
+	check(not open_paths.has(favourite), "§8ц.7 the favourite not open: %s" % [open_paths])
+	check(open_paths.size() >= 2, "§8ц.8 the choice stays - two ways open: %s" % [open_paths])
+	if offered.size() == 2:
+		check_eq(shut, 0, "§8ц.8 a fork of two: no door shut, both the other paths")
+	else:
+		check_eq(shut, 1, "§8ц.7 a fork of three: the favourite's door shut")
+	var line := Strings.of(HouseMemory.path_line(favourite, 1))
+	var boards := arena.find_children("*", "LedBoard", true, false)
+	for board in boards:
+		check((board as LedBoard).queue.has(line) or (board as LedBoard).shown == line, "§8ц.8 «… ЗАКРЫТА НА ПРОФИЛАКТИКУ» on the room's board")
+	check(director.run.house_closed.has(1), "once a tier")
+	return true
+
+
+func test_a_fork_of_two_gives_both_doors_to_the_other_paths() -> bool:
+	_knob(&"house/enabled", 1.0)
+	_knob(&"run/structure", 1.0)
+	_knob(&"run/tiers", 1.0)
+	_knob(&"meta/shop", 0.0)
+	var arena := Arena.new()
+	add_node(arena)
+	var player := PlayerStub.new()
+	add_node(player)
+	var waves := WaveDirector.new()
+	add_node(waves)
+	var director := RunDirector.new()
+	add_node(director)
+	var scenes: Dictionary[StringName, PackedScene] = {}
+	for role: StringName in [&"creep", &"brute", &"support", &"shooter", LevelTable.JUMPER, LevelTable.KAMIKAZE]:
+		scenes[role] = StubEnemy.make_scene(role, String(role))
+	director.setup(arena, player, waves, scenes)
+	director.begin(2803)
+	await physics_frames(2)
+	for favourite: StringName in TierPlan.PATHS:
+		var paths := director.fork_paths(2, favourite)
+		if director.fork_paths(3).size() == 3:
+			check(not paths.has(favourite) and paths.size() == 2, "§8ц.8 a fork of two without %s: %s" % [favourite, paths])
+		check(director.fork_paths(3, favourite).has(favourite) or director.fork_paths(3).size() < 3, "a fork of three keeps it (its door shut)")
 	return true
 
 
@@ -214,9 +253,16 @@ func test_the_summary_over_room_1_and_first_on_its_boards() -> bool:
 	await physics_frames(4)
 	var overlay: RunOverlay = _scene.get(&"overlay")
 	var line := Strings.of(&"HOUSE_PATH_VENT")
-	check_eq(overlay.hud.shot_caption.shown_text(), line, "§8ц.4 the amber summary over room 1")
-	check_eq(overlay.hud.shot_caption.shown_kind(), &"house", "the house's kind (amber)")
-	check_near(overlay.hud.shot_caption.time_left(), 6.0, "6 s", 0.3)
+	# §8ц.8: its own plate (no shelter here: over room 1 for 6 s), no caption.
+	check_eq(overlay.hud.house_text(), line, "§8ц.8 the summary on its plate over room 1")
+	check(overlay.hud.shot_caption.shown_kind() != &"house", "no shot caption of it")
+	var plate := overlay.hud.house_plate()
+	check(plate.position.y >= 40.0 and plate.position.y < 140.0, "§8ц.8 at the top under the room's line: %.0f" % plate.position.y)
+	Events.caption_requested_for.emit("ИМПУЛЬС", &"module", 1.0)
+	await physics_frames(2)
+	check_eq(overlay.hud.house_text(), line, "§8ц.8 a shot's caption never puts it out")
+	await seconds(6.5)
+	check_eq(overlay.hud.house_text(), "", "§8ц.4 gone after 6 s")
 	var boards := (_scene.get(&"arena") as Arena).find_children("*", "LedBoard", true, false)
 	for board in boards:
 		var queue := (board as LedBoard).queue
@@ -224,3 +270,35 @@ func test_the_summary_over_room_1_and_first_on_its_boards() -> bool:
 	var log: RunLog = _scene.get(&"run_log")
 	check_eq((log.snapshot().get("header", {}) as Dictionary).get("house", []), ["path:vent"], "§8ц.5 the record: the answers")
 	return true
+
+
+func test_the_summary_at_the_shelter_s_door() -> bool:
+	_knob(&"house/enabled", 1.0)
+	_knob(&"run/tiers", 1.0)
+	_knob(&"run/basement", 1.0)
+	HouseMemory.wipe()
+	HouseMemory.keep_run(_run({"1": {"vent": 3}}, {}))
+	(load("res://main.gd") as GDScript).set(&"pending_seed", 2804)
+	_scene = MAIN_SCENE.instantiate()
+	add_node(_scene)
+	await physics_frames(4)
+	var director: RunDirector = _scene.get(&"director")
+	var overlay: RunOverlay = _scene.get(&"overlay")
+	check_eq(director.state, RunDirector.State.BASEMENT, "control: the shelter")
+	check_eq(overlay.hud.house_text(), "", "away from the door: no plate")
+	var way := director.basement_talk().exit() if director.basement_talk() != null else null
+	if way == null:
+		check(false, "control: the shelter's way out")
+		return true
+	var player: Node3D = _scene.get(&"player")
+	var start := player.global_position
+	player.call(&"teleport", way.exit_from())
+	await physics_frames(4)
+	check(director.basement_talk().is_exit_hinted(), "control: «E — выйти» lit")
+	check_eq(overlay.hud.house_text(), Strings.of(&"HOUSE_PATH_VENT"), "§8ц.8 the summary at the shelter's door")
+	player.call(&"teleport", start)
+	await physics_frames(4)
+	check(not director.basement_talk().is_exit_hinted(), "control: away from the door")
+	check_eq(overlay.hud.house_text(), "", "away again: hidden")
+	return true
+
