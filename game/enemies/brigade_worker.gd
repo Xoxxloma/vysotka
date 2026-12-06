@@ -86,6 +86,10 @@ func stops_thrown() -> bool:
 	return true
 
 
+## §8яа.8: a knocked body this near beyond the two bodies stuns it.
+const KNOCK_REACH := 0.3
+
+
 ## §8у.13: only a drum's shot stuns it this way (Enemy.stun after its strike);
 ## a strong blow only pushes it; a thrown one stuns it through the Brigade.
 func stun(_seconds: float) -> void:
@@ -107,6 +111,9 @@ func take_stun() -> bool:
 
 func _physics_process(delta: float) -> void:
 	_immune_left = maxf(_immune_left - delta, 0.0)
+	# Rules §8яа.8 (task 22): an enemy knocked into it by the strong strike stuns it.
+	if Enemy.knocked_into(self, body_radius, KNOCK_REACH) != null:
+		take_stun()
 	super._physics_process(delta)
 
 

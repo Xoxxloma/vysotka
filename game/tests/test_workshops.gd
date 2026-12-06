@@ -144,8 +144,8 @@ func test_an_enemy_thrown_in_under_the_outline_lies_till_the_blow() -> bool:
 	creep.global_position = Vector3(3.5, 0.0, 0.0)
 	await physics_frames(2)
 	press.clock = MachinePress.period() - MachinePress.warn_sec() + 0.05
-	# Knocked into the zone under the outline.
-	creep.apply_knockback(Vector3(-14.0, 0.0, 0.0))
+	# Knocked into the zone under the outline - by the strong strike (§8яа.8а).
+	creep.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, null, Vector3.LEFT, 14.0, Strike.TAG))
 	for frame in 30:
 		await physics_frames(1)
 		if press.covers(creep.global_position) and creep.is_stunned():
@@ -244,7 +244,7 @@ func test_a_shove_into_the_press_stays_on_the_plate() -> bool:
 	creep.global_position = Vector3(-2.0 - creep.body_radius, 0.0, 0.0)
 	await physics_frames(2)
 	press.clock = MachinePress.period() - MachinePress.warn_sec() + 0.05
-	creep.apply_knockback(Vector3(16.0, 0.0, 0.0))
+	creep.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, null, Vector3.RIGHT, 16.0, Strike.TAG))
 	for frame in 120:
 		await physics_frames(1)
 		if press.strikes > 0:

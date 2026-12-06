@@ -206,6 +206,8 @@ var _fallen: bool = false
 ## The flight being flown broke a cover: it ends on it with the bonus (rules §2а.3).
 var _through_cover: bool = false
 ## The push being taken has already slammed the enemy into a wall: one slam a push.
+## Rules §8яа.8а: the last push the hero's strong strike's (is_knocked).
+var _strike_push: bool = false
 var _slam_spent: bool = false
 ## The kind and the source of the hit that pushed the enemy last: its wall slam is theirs.
 var _push_kind: StringName = HitInfo.KIND_AREA
@@ -645,6 +647,8 @@ func refuse_grab() -> void:
 ## A new push may slam the enemy into a wall again (rules §2.15).
 func apply_knockback(impulse: Vector3) -> void:
 	_push(impulse, _knockback_scale())
+	# §8яа.8а: a push of no strike is no «отброшен».
+	_strike_push = false
 
 
 ## A push in m/s scaled by `scale` (apply_knockback; the strong strike's own, §8в.1).
@@ -660,6 +664,30 @@ func _push(impulse: Vector3, scale: float) -> void:
 
 func knockback_velocity() -> Vector3:
 	return _knockback
+
+
+## Rules §8яа.8 with the critic's §8яа.8а (task 22): «отброшен» - flying from
+## the hero's strong strike (its hit Strike.TAG) faster than a wall's blow takes
+## (`enemy/wall_slam_speed` 6 m/s times its push scale, §2.15); a series' blow,
+## a shove, a blast - no. The fused's x2, the press's hold, the Brigade's stun.
+func is_knocked() -> bool:
+	return _strike_push and not _thrown and _knockback.length() >= tune(&"enemy/wall_slam_speed") * _knockback_scale()
+
+
+## §8яа.8: the enemy knocked (is_knocked) into `target` - within its body's and
+## `reach` of it and flying at it; null none.
+static func knocked_into(target: Node3D, target_radius: float, reach: float) -> Enemy:
+	if not is_instance_valid(target) or not target.is_inside_tree():
+		return null
+	var here := flat(target.global_position)
+	for node in target.get_tree().get_nodes_in_group(GROUP):
+		var other := node as Enemy
+		if other == null or other == target or not other.is_knocked():
+			continue
+		var to_it := here - flat(other.global_position)
+		if to_it.length() <= target_radius + other.body_radius + reach and other.knockback_velocity().dot(to_it) > 0.0:
+			return other
+	return null
 
 
 ## Who sent the enemy flying with the last push that had a knockback (task 8,
@@ -1415,6 +1443,8 @@ func _on_damaged(hit: HitInfo) -> void:
 	if hit.knockback > 0.0 and not hit.direction.is_zero_approx():
 		_push_kind = hit.kind
 		_push_source = hit.source
+		# §8яа.8а: «отброшен» by the strong strike only.
+		_strike_push = hit.tag == Strike.TAG
 	# The strong strike pushes with its own scale (rules §8в.1: the brute ×0.5).
 	_push(hit.direction * hit.knockback, _strike_knockback_scale() if hit.tag == Strike.TAG else _knockback_scale())
 	if flash_mesh != null:

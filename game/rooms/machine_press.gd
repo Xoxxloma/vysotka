@@ -30,8 +30,6 @@ const RAM_TOP := 1.2
 ## on - over a belt's rails (a press at a belt's end stands on it).
 const OUTLINE := 0.1
 const OUTLINE_LIFT := 0.2
-## An enemy moving at least this fast as it comes in has been knocked in.
-const KNOCKED_SPEED := 1.5
 const MAX_VICTIMS := 32
 ## The lead's look pass (slice C): the frame's posts at the plate's corners
 ## (no bodies: the plate is walked over) up past the head, and an amber lamp
@@ -176,7 +174,8 @@ func _hold_the_thrown() -> void:
 		_flying.erase(id)
 		if _held.has(id):
 			continue
-		if landed or enemy.knockback_velocity().length() >= KNOCKED_SPEED:
+		# Rules §8яа.8а (task 22): knocked in by the strong strike (a series' blow, a shove - no).
+		if landed or enemy.is_knocked():
 			_held[id] = true
 			# §8с.13: its slide stops here - a shove of 16 m/s would carry it across
 			# the 2 m plate (a free stun instead of the kill).

@@ -31,12 +31,16 @@ const TUNING: Dictionary[StringName, float] = {
 }
 ## The second share of a thrown enemy's blow (its tag: no third).
 const THROW_TAG := &"fused_throw"
+## §8яа.8: a knocked body this near beyond the two bodies hits him.
+const KNOCK_REACH := 0.3
 const CABINET := "server_cabinet"
 const ARM := "manipulator_arm"
 const LIMP_TILT := 0.45
 
 ## Blows struck (tests); switched off after the last wave.
 var strikes: int = 0
+## §8яа.8: the knocked bodies that hit him this flight (instance ids).
+var _knocked_in: Dictionary[int, bool] = {}
 var powered: bool = true
 var _period_left: float = 0.0
 var _warn_left: float = -1.0
@@ -108,6 +112,7 @@ func _tick(delta: float) -> void:
 	move_velocity = Vector3.ZERO
 	if not powered:
 		return
+	_take_knocked()
 	if _warn_left >= 0.0:
 		_warn_left -= delta
 		if _warn_left < 0.0:
@@ -149,6 +154,25 @@ func _interrupt() -> void:
 	_warn_left = -1.0
 	if telegraph != null:
 		telegraph.clear()
+
+
+## Rules §8яа.8 (task 22): an enemy knocked into him by the strong strike slams
+## into him as into a wall - its own wall's blow - and he takes the wall's blow
+## `fused/throw_scale` times (enemy/wall_slam_damage x2), once a flight.
+func _take_knocked() -> void:
+	var body := Enemy.knocked_into(self, body_radius, KNOCK_REACH)
+	for id: int in _knocked_in.keys():
+		var other := instance_from_id(id) as Enemy
+		if other == null or not other.is_knocked():
+			_knocked_in.erase(id)
+	if body == null or _knocked_in.has(body.get_instance_id()) or health == null or health.is_dead():
+		return
+	_knocked_in[body.get_instance_id()] = true
+	var amount := body.tune(&"enemy/wall_slam_damage") * maxf(tune(&"fused/throw_scale"), 0.0)
+	var source := body.pushed_by()
+	var hit := PlayerDamage.hit(amount, HitInfo.KIND_THROW, source, flat(global_position - body.global_position).normalized(), 0.0, THROW_TAG) if source != null else HitInfo.make(amount, HitInfo.KIND_THROW, null, Vector3.ZERO, 0.0, THROW_TAG)
+	hurtbox.take_hit(hit)
+	body.call(&"_slam_into_wall", flat(body.global_position - global_position).normalized())
 
 
 ## §8т.7: an enemy thrown into him hits him `fused/throw_scale` times - the
