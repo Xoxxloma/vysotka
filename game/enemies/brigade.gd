@@ -213,6 +213,8 @@ var _gather_left: float = 0.0
 var _order_at: int = 0
 var _last: Form = Form.BREAK
 var _rng := RandomNumberGenerator.new()
+## Its seed while the run has given it none (seed_rng).
+const DEFAULT_SEED := 2191
 ## LINE: the way it walks (unit, flat), the line's middle, the passes done.
 var _line_way: Vector3 = Vector3.RIGHT
 ## §8у.14: the line's across, set once in _place_line (its turn keeps it).
@@ -248,7 +250,9 @@ static func chord(radius: float, count: int) -> float:
 
 func _ready() -> void:
 	add_to_group(GROUP)
-	_rng.randomize()
+	# Never the clock (QA: seed 21804 a ring of another turn each run): a run
+	# and a test replay; the director gives it the run's (seed_rng).
+	_rng.seed = DEFAULT_SEED
 	health = get_node(^"Health") as Health
 	health.max_hp = tuned(&"t2boss/hp")
 	health.hp = health.max_hp
@@ -303,6 +307,12 @@ func _tell_bar() -> void:
 	if is_instance_valid(_hud):
 		_hud.call(&"set_boss_bar", Strings.of(BAR_TITLE), share() if is_active() else -1.0)
 		_hud.call(&"set_boss_plan", plan if is_active() else -1.0)
+
+
+## Its draws (the ring's and the star's turns, phase 3's formations, its
+## lines) from `value` - the run's (RunDirector), the same seed the same fight.
+func seed_rng(value: int) -> void:
+	_rng.seed = value
 
 
 ## The spawner's (WaveDirector): the hero it is after and the room's way-finding.
@@ -826,7 +836,8 @@ func _center() -> Vector3:
 	return Vector3(middle.x, 0.0, middle.y)
 
 
-## `point` moved in so a circle of `reach` round it stays in the arena.
+## `point` moved in from the walls by half of `reach` (not all of it: the hero
+## by a wall stays near the ring's middle, the ring flattening on the wall).
 func _clamped(point: Vector3, reach: float) -> Vector3:
 	var room := arena().grow(-reach * 0.5)
 	if room.size.x <= 0.0 or room.size.y <= 0.0:

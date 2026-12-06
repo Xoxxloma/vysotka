@@ -46,6 +46,10 @@ const ROUND_BODY_MIN := 0.3
 var _round_path := PackedVector3Array()
 var _round_goal := Vector3.INF
 var _round_left: float = 0.0
+## §8у.14 (QA, seed 21804): the hero standing between it and its place - it
+## walks round him (his body, its own and this room between), not into him.
+const HERO_BODY := 0.4
+const HERO_ROOM := 0.2
 
 
 func _init() -> void:
@@ -135,7 +139,7 @@ func _aim(delta: float) -> Vector3:
 	var thin := nav.with_radius(maxf(body_radius * 0.5, ROUND_BODY_MIN))
 	if thin.is_walkable_line(global_position, goal):
 		_round_path.clear()
-		return goal
+		return _round_hero(goal, thin)
 	var own := nav.with_radius(maxf(body_radius - ROUND_SLACK, ROUND_BODY_MIN))
 	_round_left -= delta
 	if _round_path.is_empty() or _round_left <= 0.0 or _round_goal.distance_to(goal) > ROUND_REPATH_MOVED:
@@ -144,7 +148,38 @@ func _aim(delta: float) -> Vector3:
 		_round_left = ROUND_REPATH_SEC
 	while not _round_path.is_empty() and Vector2(_round_path[0].x - global_position.x, _round_path[0].z - global_position.z).length() < ROUND_WAYPOINT_NEAR:
 		_round_path.remove_at(0)
-	return _round_path[0] if not _round_path.is_empty() else goal
+	return _round_hero(_round_path[0] if not _round_path.is_empty() else goal, thin)
+
+
+## `aim`, or - the hero standing on the straight way to it (and not on it) - a
+## point beside him, on the side it is on (the other one when a thing is there):
+## from there its way to `aim` passes him.
+func _round_hero(aim: Vector3, open: RoomNav) -> Vector3:
+	if not is_instance_valid(target):
+		return aim
+	var from := Vector2(global_position.x, global_position.z)
+	var to := Vector2(aim.x, aim.z)
+	var hero := Vector2(target.global_position.x, target.global_position.z)
+	var clear := HERO_BODY + body_radius + HERO_ROOM
+	var line := to - from
+	if line.length_squared() < 0.0001 or to.distance_to(hero) <= clear:
+		return aim
+	var t := (hero - from).dot(line) / line.length_squared()
+	if t <= 0.0 or t >= 1.0:
+		return aim
+	var nearest := from + line * t
+	if nearest.distance_to(hero) >= clear:
+		return aim
+	var side := nearest - hero
+	if side.length() < 0.05:
+		side = Vector2(-line.y, line.x)
+	side = side.normalized()
+	for turn: float in [1.0, -1.0]:
+		var beside := hero + side * turn * (clear + 0.05)
+		var point := Vector3(beside.x, global_position.y, beside.y)
+		if open.is_walkable_line(global_position, point):
+			return point
+	return aim
 
 
 func _tick(delta: float) -> void:

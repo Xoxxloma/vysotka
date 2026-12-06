@@ -2237,6 +2237,8 @@ func _brigade_wave() -> Array:
 func _on_brigade_spawned(enemy: Node3D) -> void:
 	if enemy is Brigade:
 		(enemy as Brigade).call_in = _brigade_call_in
+		# Its draws the run's: the same seed, the same fight (QA, seed 21804).
+		(enemy as Brigade).seed_rng(hash([run.run_seed, &"brigade"]))
 		# Rules §8ц.2: the house remembers the formation that hurt most; §8ц.1
 		# the one that hurts most this time kept as it falls.
 		(enemy as Brigade).remembered = house_brigade()
