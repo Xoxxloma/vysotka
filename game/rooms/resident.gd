@@ -20,6 +20,15 @@ const COLOR_GREY := Color(0.42, 0.43, 0.45)
 const FLINCH_REACH := 2.2
 const FLINCH_STEP := 0.5
 const FLINCH_SEC := 0.25
+## §8ш.7: he goes back to his spot this long after a flinch.
+const BACK_SEC := 2.0
+## §8ш.7: his name and the hint seen from this far (E at TALK_REACH).
+const SEEN_REACH := 4.5
+const NAME_HEIGHT := 2.6
+## §8ш.7: his grey (a toon one, under the figures' key, lighter than the enemies).
+const GREY := 0.65
+## §8ш.7: the stray thing's faint cold light.
+const COLOR_COLD := Color(0.75, 0.85, 1.0)
 const BODY_RADIUS := 0.4
 ## The thing by his side, this far to his right.
 const THING_SIDE := 0.9
@@ -38,9 +47,17 @@ var talked: bool = false
 var flinches: int = 0
 var _look: CharacterVisual
 var _hint: Label3D
+var _name: Label3D
+var _thing: Node3D
 var _step_left: float = 0.0
 var _step: Vector3 = Vector3.ZERO
 var _gamepad: bool = false
+## §8ш.7: his spot, the layout his steps keep to free floor of, the time to go back.
+var _home: Vector3 = Vector3.ZERO
+var _back_left: float = -1.0
+var layout: RoomLayout
+## His name over him (set by the director).
+var title: String = ""
 
 
 func setup(p_id: StringName, p_model: String, p_thing: Array, p_hero: Node3D) -> Resident:
@@ -65,10 +82,19 @@ func _ready() -> void:
 	shape.position = Vector3(0.0, 0.9, 0.0)
 	body.add_child(shape)
 	add_child(body)
-	# §8ш.3: the stray thing - the thing alone, no one by it.
+	_home = position
+	# §8ш.3: the stray thing - the thing alone, no one by it; §8ш.7 a faint cold light.
 	if model.is_empty():
 		_add_thing(Vector3.ZERO)
 		_add_hint()
+		var cold := OmniLight3D.new()
+		cold.name = "ColdLight"
+		cold.light_color = COLOR_COLD
+		cold.light_energy = 0.6
+		cold.omni_range = 2.4
+		cold.shadow_enabled = false
+		cold.position = Vector3(0.0, 1.7, 0.0)
+		add_child(cold)
 		return
 	_look = CharacterVisual.new()
 	_look.name = "Look"
@@ -87,13 +113,28 @@ func _ready() -> void:
 	Events.player_swung.connect(_on_player_swung)
 
 
+## His thing - beside him, not his child (§8ш.7: it stays put as he flinches).
 func _add_thing(at: Vector3) -> void:
-	if thing.size() >= 2:
-		var prop := EnvTarget._model(String(thing[0]), thing[1] as Vector3)
-		if prop != null:
-			prop.name = "Thing"
-			prop.position = at
-			add_child(prop)
+	if thing.size() < 2:
+		return
+	_thing = EnvTarget._model(String(thing[0]), thing[1] as Vector3)
+	if _thing == null:
+		return
+	_thing.name = "Thing"
+	if model.is_empty():
+		add_child(_thing)
+		return
+	_thing.position = position + at
+	add_sibling.call_deferred(_thing)
+
+
+func thing_node() -> Node3D:
+	return _thing if is_instance_valid(_thing) else null
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_thing) and _thing.get_parent() != self:
+		_thing.queue_free()
 
 
 func _add_hint() -> void:
@@ -107,6 +148,16 @@ func _add_hint() -> void:
 	_hint.position = Vector3(0.0, HINT_HEIGHT, 0.0)
 	_hint.visible = false
 	add_child(_hint)
+	_name = Label3D.new()
+	_name.name = "Name"
+	_name.font_size = HINT_FONT
+	_name.outline_size = 12
+	_name.modulate = COLOR_HINT
+	_name.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_name.no_depth_test = true
+	_name.position = Vector3(0.0, NAME_HEIGHT, 0.0)
+	_name.visible = false
+	add_child(_name)
 
 
 ## Looks at `direction` (flat).
@@ -120,6 +171,15 @@ func can_talk() -> bool:
 	return not talked and is_instance_valid(hero) and _flat(hero.global_position - global_position).length() <= TALK_REACH
 
 
+## §8ш.7: the hero near enough to see his name and the hint.
+func seen() -> bool:
+	return not talked and is_instance_valid(hero) and _flat(hero.global_position - global_position).length() <= SEEN_REACH
+
+
+func name_shown() -> bool:
+	return _name != null and _name.visible
+
+
 func hint_shown() -> bool:
 	return _hint != null and _hint.visible
 
@@ -127,13 +187,24 @@ func hint_shown() -> bool:
 func _process(delta: float) -> void:
 	if _step_left > 0.0:
 		var share := minf(delta, _step_left) / FLINCH_SEC
-		global_position += _step * share
+		position += _step * share
 		_step_left = maxf(_step_left - delta, 0.0)
+	elif _back_left >= 0.0:
+		# §8ш.7: back to his spot.
+		_back_left -= delta
+		if _back_left < 0.0:
+			_step = _home - position
+			_step_left = FLINCH_SEC
 	var near := can_talk()
+	var shown := seen()
 	if _hint != null:
-		_hint.visible = near
-		if near:
-			_hint.text = Strings.hint(BasementTalk.TALK_HINT, _gamepad)
+		_hint.visible = shown
+		if shown:
+			# §8ш.7: the stray thing is looked at, a resident talked to.
+			_hint.text = Strings.hint(&"HINT_EXAMINE" if model.is_empty() else BasementTalk.TALK_HINT, _gamepad)
+	if _name != null:
+		_name.visible = shown and not title.is_empty()
+		_name.text = title
 	if near and Input.is_action_just_pressed(&"interact"):
 		talk_asked.emit()
 
@@ -157,24 +228,34 @@ func _on_player_swung() -> void:
 	flinch(offset.normalized() if offset.length() > 0.05 else Vector3.BACK)
 
 
-## He flinches away along `away` and steps back FLINCH_STEP.
+## He flinches away along `away` and steps back FLINCH_STEP - onto free floor
+## only (§8ш.7), back to his spot BACK_SEC later.
 func flinch(away: Vector3) -> void:
 	flinches += 1
 	if _look != null:
 		_look.flinch(away)
+	var to := position + away * FLINCH_STEP
+	if layout != null and not layout.is_free(Vector2(to.x, to.z), BODY_RADIUS):
+		return
 	_step = away * FLINCH_STEP
 	_step_left = FLINCH_SEC
+	_back_left = BACK_SEC
 
 
-## His model grey, its eyes out: every mesh of it one plain grey material.
+## His model grey, its eyes out: every mesh of it one grey toon material
+## (§8ш.7: under the figures' key as the enemies, lighter than they are).
 func _grey() -> void:
 	if _look == null:
 		return
-	var grey := StandardMaterial3D.new()
-	grey.albedo_color = COLOR_GREY
-	grey.roughness = 0.85
+	var plain := StandardMaterial3D.new()
+	plain.albedo_color = Color(GREY, GREY, GREY + 0.02)
+	# The grey as the meshes' own material: ArtToon makes it toon now and keeps
+	# it through the scene's mode switches.
 	for node in _look.find_children("*", "MeshInstance3D", true, false):
-		(node as MeshInstance3D).material_override = grey
+		var mesh := node as MeshInstance3D
+		mesh.material_override = plain
+		mesh.set_meta(ArtToon.META_OVERRIDE, plain)
+	ArtToon.apply(_look, ArtToon.mode)
 
 
 static func _flat(v: Vector3) -> Vector3:

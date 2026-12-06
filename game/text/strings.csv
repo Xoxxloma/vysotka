@@ -777,3 +777,5 @@ EVENT_KEYS,W/S или стрелки — выбор   ·   E — выбрать 
 EVENT_KEYS_PAD,стик — выбор   ·   A — выбрать   ·   B — уйти,
 HUD_WAVE_N, · волна %d,
 ROOF_BAR_SHIELD,%s · защита антенн,
+ROOM_STRAY,находка,
+HINT_EXAMINE,{interact} — осмотреть,

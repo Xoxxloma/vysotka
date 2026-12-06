@@ -108,6 +108,8 @@ func test_the_foreman_s_competition_and_its_prize() -> bool:
 		talk.end()
 	await physics_frames(3)
 	check_eq(_director.state, RunDirector.State.FIGHT, "§8ш.3 a fight in his room")
+	var drum := _scene.get(&"drum") as DrumController
+	check(not drum.input_enabled, "§8ш.7 the duel on fists: the drum off")
 	for door in (_scene.get(&"arena") as Arena).get_doors():
 		check(not door.is_open(), "the room shut")
 	var waves := _scene.get(&"waves") as WaveDirector
@@ -160,6 +162,14 @@ func test_the_stray_thing_after_breakthrough_two() -> bool:
 		return true
 	check(thing.find_children("*", "CharacterVisual", true, false).is_empty(), "§8ш.3 no one by it")
 	check(thing.get_node_or_null(^"Thing") != null, "the thing itself")
+	check(thing.get_node_or_null(^"ColdLight") != null, "§8ш.7 a faint cold light over it")
+	var line := (_scene.get(&"overlay") as RunOverlay).hud.get_room_text()
+	check(line.contains(Strings.of(&"ROOM_STRAY")) and not line.split(" · дальше")[0].contains(Strings.of(&"ROOM_EVENT")), "§8ш.7 the HUD «находка», no resident: %s" % line)
+	var player: Node3D = _scene.get(&"player")
+	player.call(&"teleport", thing.global_position + Vector3(0.0, 0.0, 1.4))
+	await physics_frames(3)
+	var hint := thing.get_node_or_null(^"Hint") as Label3D
+	check(hint != null and hint.visible and hint.text.contains("осмотреть"), "§8ш.7 «E — осмотреть»: %s" % (hint.text if hint != null else "none"))
 	var drum := _scene.get(&"drum") as DrumController
 	var psychosis := drum.psychosis_accumulated()
 	check(String(_row(&"opt_1").get("text", "")).contains("10"), "§8ш.3 psychosis +10 said")
@@ -168,5 +178,5 @@ func test_the_stray_thing_after_breakthrough_two() -> bool:
 	check(_director.run.reality_note_due, "§8ш.3 the next note from reality marked")
 	var boards := (_scene.get(&"arena") as Arena).find_children("*", "LedBoard", true, false)
 	for board in boards:
-		check(not (board as LedBoard).reaction_waiting().is_empty() or (board as LedBoard).leaking, "§8ш.3 the board a leak")
+		check((board as LedBoard).leaking, "§8ш.7 the board's line cut: the leak at once")
 	return true

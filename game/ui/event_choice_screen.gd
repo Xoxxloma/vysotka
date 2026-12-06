@@ -36,12 +36,13 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not visible:
-		return
+	# §8ш.7: the device kept track of shut too - the keys' line right as it opens.
 	var device := GameHud.device_of(event)
 	if device != GameHud.DEVICE_NONE and (device == GameHud.DEVICE_GAMEPAD) != _gamepad:
 		_gamepad = device == GameHud.DEVICE_GAMEPAD
 		_keys.text = Strings.of(KEYS_PAD) if _gamepad else Strings.of(KEYS)
+	if not visible:
+		return
 	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		choose(ResidentEvents.LEAVE)

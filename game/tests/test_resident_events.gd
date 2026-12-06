@@ -83,18 +83,20 @@ func _drum() -> DrumController:
 
 func test_one_event_a_tier_from_room_four_in_place_of_a_skirmish() -> bool:
 	_knob(&"tier/event_rooms", 1.0)
-	for seed in range(1, 31):
+	# §8ш.7 (the critic): 500 plans a tier, exactly one each.
+	var off := 0
+	for seed in range(1, 501):
 		for tier in [1, 2]:
 			var plan := TierPlan.build(seed, tier)
 			var events := 0
-			var skirmishes := 0
 			for index in plan.size():
 				if plan.type_of(index + 1) == TierPlan.EVENT:
 					events += 1
-					check(index + 1 >= 4, "§8ш.1 seed %d tier %d: not before room 4 (%d)" % [seed, tier, index + 1])
-				elif plan.type_of(index + 1) == TierPlan.SKIRMISH:
-					skirmishes += 1
-			check(events <= 1, "§8ш.1 one a tier: seed %d tier %d has %d" % [seed, tier, events])
+					if index + 1 < 4:
+						off += 1
+			if events != 1:
+				off += 1
+	check_eq(off, 0, "§8ш.7 one event a tier from room 4 in every plan (500 seeds, both tiers)")
 	_knob(&"tier/event_rooms", 0.0)
 	for seed in range(1, 11):
 		var plan := TierPlan.build(seed, 1)
@@ -138,9 +140,12 @@ func test_the_event_room_no_fight_its_door_open_the_resident_grey() -> bool:
 		var mesh := node as MeshInstance3D
 		if mesh.get_parent() != null and mesh.get_parent().name == "Thing":
 			continue
-		var grey := mesh.material_override as StandardMaterial3D
-		if grey != null:
-			check(not grey.emission_enabled, "§8ш.2 grey, his eyes out")
+		var toon := mesh.material_override as ShaderMaterial
+		check(toon != null or ArtToon.mode == ArtToon.Mode.OFF, "§8ш.7 a toon material")
+		if toon != null:
+			var colour: Color = toon.get_shader_parameter(&"albedo_color")
+			check(colour.r > 0.6 and colour.r < 0.7 and absf(colour.r - colour.g) < 0.05, "§8ш.7 grey ~0.65: %s" % colour)
+			check(not bool(toon.get_shader_parameter(&"use_texture")), "§8ш.2 his eyes out: no picture")
 	return true
 
 
@@ -153,10 +158,17 @@ func test_a_blow_does_him_no_harm_he_flinches_and_steps_back() -> bool:
 	player.call(&"teleport", who.global_position + Vector3(0.0, 0.0, 1.2))
 	await physics_frames(2)
 	var at := who.global_position
+	var thing := who.thing_node()
+	var thing_at := thing.global_position if thing != null else Vector3.ZERO
+	check(who.name_shown() or Resident._flat(player.global_position - at).length() > Resident.SEEN_REACH, "§8ш.7 his name seen near")
 	Events.player_swung.emit()
 	await seconds(0.4)
 	check_eq(who.flinches, 1, "§8ш.6 he flinches")
 	check(Resident._flat(who.global_position - at).length() > 0.3, "and steps back: %.2f m" % Resident._flat(who.global_position - at).length())
+	if thing != null:
+		check(thing.global_position.distance_to(thing_at) < 0.01, "§8ш.7 his thing stays put")
+	await seconds(2.8)
+	check(Resident._flat(who.global_position - at).length() < 0.05, "§8ш.7 back to his spot")
 	return true
 
 

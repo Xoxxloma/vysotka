@@ -224,10 +224,17 @@ static func build(rng_seed: int, tier: int = 1) -> TierPlan:
 				break
 	# Rules §8ш.1: a resident's event in place of the first skirmish from room
 	# EVENT_FROM on (tier/event_rooms; none when there is no such skirmish).
+	# §8ш.7 (the critic): none there - the first ordinary fight from room EVENT_FROM;
+	# none of those either (tier 2: rest, elite, horde, elite - 36 of 500) the horde.
 	if ResidentEvents.rooms() >= 1:
-		for index in plan.rooms.size():
-			if index + 1 >= EVENT_FROM and plan.rooms[index]["type"] == SKIRMISH:
-				plan.rooms[index]["type"] = EVENT
+		for wanted: StringName in [SKIRMISH, FIGHT, HORDE]:
+			var placed := false
+			for index in plan.rooms.size():
+				if index + 1 >= EVENT_FROM and plan.rooms[index]["type"] == wanted:
+					plan.rooms[index]["type"] = EVENT
+					placed = true
+					break
+			if placed:
 				break
 	plan.rooms.append({"type": REST_BOSS, "second_half": true, "fork_after": false, "ordinal": 0})
 	plan.rooms.append({"type": BOSS, "second_half": true, "fork_after": false, "ordinal": 0})

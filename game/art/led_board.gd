@@ -518,6 +518,22 @@ func _next() -> void:
 	_scroll = 0.0
 
 
+## Rules §8ш.7 (task 21): a leak now - the line running cut, `text` in its
+## place with the leak's glitch (the stray thing touched).
+func leak_now(text: String) -> void:
+	still = false
+	shown = text
+	leaking = true
+	_hero_glitch = HERO_GLITCH_SEC
+	if material == null:
+		return
+	var made := message_image(shown)
+	_message_cols = made[1]
+	material.set_shader_parameter(&"message", ImageTexture.create_from_image(made[0]))
+	material.set_shader_parameter(&"message_cols", float(_message_cols))
+	_scroll = 0.0
+
+
 ## §8р.3: a leak's words in place of the next notice - `led/leak_chance` a
 ## breakthrough, by its own seed; "" with none.
 func _leak() -> String:

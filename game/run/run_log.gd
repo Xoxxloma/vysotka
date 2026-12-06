@@ -663,7 +663,8 @@ func _on_room_started(info: Dictionary) -> void:
 		"room": _room_number,
 		# Rules §8с.9: the room's tier.
 		"tier": _tier_now,
-		"kind": String(info.get("kind", &"fight" if info.get("fight", true) else &"rest")),
+		# §8ш.7: a resident's room its own kind, no rest.
+		"kind": "event" if info.get("type", &"") == TierPlan.EVENT else String(info.get("kind", &"fight" if info.get("fight", true) else &"rest")),
 		"layout": String(info.get("layout", "")),
 		"template": template_of(info),
 		# Task 6: the tier's type, the player's path and where the place came from (R-36).

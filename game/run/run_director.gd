@@ -211,6 +211,8 @@ const MACHINE_CLEAR := 0.5
 const HOUSE_SUMMARY_SEC := 6.0
 ## §8ш.2: the resident stands on free floor this wide round him.
 const RESIDENT_CLEAR := 1.0
+## §8ш.7: the stray thing's line after its leak.
+const STRAY_AFTER_SEC := 0.5
 ## Rules §8а.11: E on a module before the room is cleared.
 const CAPTION_AFTER_FIGHT := &"RUN_CAPTION_AFTER_FIGHT"
 ## Rules §8б.7 (e054673): E by a container while the room still fights.
@@ -2075,6 +2077,9 @@ func _start_tier_room() -> void:
 	else:
 		_waves.stop()
 		_set_state(State.CLEARED)
+		# §8ш.7: the room's event known as it is told (the stray thing's title).
+		if type == TierPlan.EVENT:
+			_pick_event()
 		room_started.emit(_room_info.duplicate())
 		if type == TierPlan.EVENT:
 			_start_event(layout)
@@ -2429,17 +2434,22 @@ func roof_spots() -> Dictionary:
 ## §8ш.1-2: the event of this room (drawn among the tier's not met this run),
 ## its resident by his thing near the middle facing the way in; the door on
 ## open at once. No resident when every one is met.
-func _start_event(layout: RoomLayout) -> void:
+## §8ш.1: the room's event drawn (among the tier's not met this run).
+func _pick_event() -> void:
 	_drop_resident()
 	_event_id = ResidentEvents.pick(run.level, run.events_met, MetaStore.breakthroughs(), run.rng(STREAM_TIER + 11))
 	if next_event != &"":
 		_event_id = next_event
 		next_event = &""
 	_event_stray = ResidentEvents.STRAYS[run.rng(STREAM_TIER + 12).randi_range(0, ResidentEvents.STRAYS.size() - 1)]
+	if _event_id != &"":
+		_room_info["event"] = _event_id
+
+
+func _start_event(layout: RoomLayout) -> void:
 	_open_doors()
 	if _event_id == &"":
 		return
-	_room_info["event"] = _event_id
 	var spot := _resident_spot(layout)
 	var model: String = ResidentEvents.MODELS.get(_event_id, "creep_blades")
 	var thing: Array = ResidentEvents.THINGS.get(_event_id, [])
@@ -2450,6 +2460,9 @@ func _start_event(layout: RoomLayout) -> void:
 	_resident = Resident.new().setup(_event_id, model, thing, _player)
 	_resident.name = "Resident"
 	_resident.position = Vector3(spot.x, 0.0, spot.y)
+	# §8ш.7: his steps on free floor; his name over him from afar.
+	_resident.layout = layout
+	_resident.title = Strings.of(ResidentEvents.key(_event_id, "NAME", _event_stray))
 	_arena.add_child(_resident)
 	_resident.face(Vector3(layout.player_spawn.x - spot.x, 0.0, layout.player_spawn.y - spot.y))
 	_resident.talk_asked.connect(_on_resident_talk)
@@ -2613,7 +2626,15 @@ func choose_event(choice: StringName) -> bool:
 			_resident_talk.end()
 		return true
 	if _resident_talk != null and is_instance_valid(_resident_talk):
-		_resident_talk.after(Strings.of(ResidentEvents.key(_event_id, "AFTER_" + String(choice).trim_prefix("opt_"), _event_stray)))
+		var after := Strings.of(ResidentEvents.key(_event_id, "AFTER_" + String(choice).trim_prefix("opt_"), _event_stray))
+		# §8ш.7: the stray thing's line waits for the leak a moment.
+		if _event_id == ResidentEvents.STRAY_THING:
+			var talk := _resident_talk
+			get_tree().create_timer(STRAY_AFTER_SEC, false).timeout.connect(func() -> void:
+				if is_instance_valid(talk):
+					talk.after(after))
+		else:
+			_resident_talk.after(after)
 	return true
 
 
@@ -2688,9 +2709,10 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 			var leaks := LedBoard.leaks_at(MetaStore.breakthroughs())
 			if not leaks.is_empty():
 				var text := Strings.of(leaks[run.rng(STREAM_TIER + 13).randi_range(0, leaks.size() - 1)])
+				# §8ш.7: the board's line cut, the leak at once with its glitch.
 				for board in get_tree().get_nodes_in_group(LedBoard.GROUP):
 					if _arena.is_ancestor_of(board) and board is LedBoard:
-						(board as LedBoard).react(text)
+						(board as LedBoard).leak_now(text)
 				info["leak"] = text
 		[ResidentEvents.RED_CORNER, &"opt_1"]:
 			_event_psychosis(-ResidentEvents.tuned(&"event/red_corner/psychosis"), info)
@@ -2707,6 +2729,8 @@ func _start_foreman_fight() -> void:
 		door.close()
 	var wave := WaveDef.new()
 	wave.add(_enemy_scenes[Tiers.SHOCK], 1, 1)
+	# §8ш.7: the elite keeps its shield (no snitch's word on it).
+	_waves.bare_elites = 0
 	_set_state(State.FIGHT)
 	_waves.start([wave] as Array[WaveDef], _arena, _player, run.rng(STREAM_SPAWNS + 7))
 	_update_drum()
@@ -3462,6 +3486,9 @@ func _update_drum() -> void:
 	if _drum == null or _waves == null:
 		return
 	var fighting := state == State.FIGHT
+	# §8ш.7: the foreman's duel on fists - the drum off while it lasts.
+	if _foreman_fight:
+		fighting = false
 	_drum.combat_active = fighting and _waves.alive_count() > 0
 	_drum.input_enabled = fighting and _player_acts()
 
