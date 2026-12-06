@@ -76,3 +76,14 @@
 
 В клипах с шагом движение корня по полу снять: героя двигает игра. Рука с барабаном — по клипу; если клип бросает другой рукой — зеркалить (`Mirror` в Mixamo или при ретаргете).
 
+
+## Ход спиной и стрейфы (задание 25, раздел 8)
+
+Скачаны 6 декабря 2026 для слоя ног героя: под ударом он идёт или бежит спиной вперёд или вбок. Настройки: X Bot, In Place, FBX Binary, Without Skin, 30 fps, без прореживания.
+
+| Файл | Клип Mixamo |
+| --- | --- |
+| `walk_back.fbx` | Walking Backwards (Male Walk Backwards) |
+| `run_back.fbx` | Running Backward (Backwards Running) |
+| `strafe_left.fbx` | Left Strafe Walking |
+| `strafe_right.fbx` | Right Strafe Walking |
