@@ -54,6 +54,8 @@ var _xray: Array[MeshInstance3D] = []
 var _calm: bool = false
 var _fight_moves: Array = []
 var _calm_walk_speed: float = 0.0
+## §8яд.6: his fight run's own speed, its planted foot's (_calm_run): 0 till read.
+var _calm_run_speed: float = 0.0
 ## §8к.10 (the author, 5 December 2026): calm he wears no outline. His meshes ->
 ## what they wore in a fight ([material_override, then each surface's]) while
 ## they wear copies of their toon materials without the ink; those copies, made
@@ -155,6 +157,15 @@ const BLOWS: Array[StringName] = [&"jab", &"cross", &"hook", &"strike", &"strike
 ## fast-forward), walk_forward (1.29, hunched, his right fist up before him: a
 ## fight's pose) and jog.
 const WALK_CALM := &"walk_hurried_long_quick"
+## Rules §8яд.6 (the author, 6 December: «добавь ещё скорости передвижения в
+## убежище где-нибудь на 50 %» - hero/shelter_speed 2.6): the brisk walk played
+## no faster than this over its own speed. Past it (x1.72 at 2.6: 3.4 steps a
+## second, quicker than the fight run's own 3.2) his fight run plays in the
+## shelter, slowed to his speed (Running, 4.98 m/s of its own on him: x0.52) -
+## the lead's pick: no sliding beats fussy steps. Mixamo's jog on him goes 1.2 m/s
+## (steps of 0.5 m: x2.1, 4.9 steps a second) - no use.
+const CALM_WALK_MAX_RATE := 1.5
+const SHELTER_SPEED_KEY := &"hero/shelter_speed"
 const IDLE_CALM := &"idle_calm"
 ## Rules §8н.8: seated in the doctor's chair, held at this second of its clip.
 const SEATED := &"seated"
@@ -774,6 +785,11 @@ func _set_calm(on: bool) -> void:
 		if animation_player.has_animation(_clip_name(WALK_CALM)) and _calm_walk_speed > 0.0:
 			walk_animation = _clip_name(WALK_CALM)
 			natural_walk_speed = _calm_walk_speed
+			# §8яд.6: past the brisk walk's pace, his fight run slowed to his speed.
+			var run := _calm_run()
+			if run > 0.0 and Tuning.f(SHELTER_SPEED_KEY, Player.TUNING_DEFAULTS[SHELTER_SPEED_KEY]) > _calm_walk_speed * CALM_WALK_MAX_RATE:
+				walk_animation = run_animation
+				natural_walk_speed = run
 		if animation_player.has_animation(_clip_name(IDLE_CALM)):
 			idle_animation = _clip_name(IDLE_CALM)
 	elif _fight_moves.size() == 3:
@@ -783,6 +799,13 @@ func _set_calm(on: bool) -> void:
 		_fight_moves = []
 	if current_action().is_empty():
 		_apply_movement(true)
+
+
+## Rules §8яд.6: his fight run's own speed (its planted foot's), read once.
+func _calm_run() -> float:
+	if _calm_run_speed <= 0.0 and animation_player.has_animation(run_animation):
+		_calm_run_speed = _stance_speed(animation_player.get_animation(run_animation))
+	return _calm_run_speed
 
 
 ## The clip he walks on now and the one he stands on (§8к.7: calm, his calm ones).

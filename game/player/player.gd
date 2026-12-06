@@ -66,8 +66,10 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	## planted foot, HeroLook._stance_speed), so it plays x1.16 here; another
 	## value plays it faster or slower to it, his feet on the floor either way.
 	## The spares on him: walk_hurried_long 1.37, walk_hurried 1.24, walk_forward
-	## 1.29 (hunched, a fist up), jog 1.29, walk_calm 0.81.
-	&"hero/shelter_speed": 1.75,
+	## 1.29 (hunched, a fist up), jog 1.29, walk_calm 0.81. §8яд.6 (the author, 6
+	## December: «ещё … где-нибудь на 50 %»): 2.6 - past the brisk walk's pace
+	## (HeroLook.CALM_WALK_MAX_RATE) his fight run plays, slowed to it (x0.52).
+	&"hero/shelter_speed": 2.6,
 }
 ## The tag of the fall's hit.
 const FALL_TAG := &"fall"
