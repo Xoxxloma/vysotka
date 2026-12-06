@@ -55,6 +55,11 @@ const GLITCH_WEAK := 1
 const GLITCH_OFF := 2
 ## Weak glitches: rate and strength times this (§8н.15а, R-86).
 const GLITCH_WEAK_SCALE := 0.5
+## Rules §8яд (the author's task 25, section 10): the enemies' health bars -
+## always (the default), after a hit (§8яд.5а: 3 s), off.
+const BARS_ALWAYS := 0
+const BARS_HURT := 1
+const BARS_OFF := 2
 ## The languages offered (the strings table's columns that are filled).
 const LOCALES: Array[String] = ["ru"]
 
@@ -107,6 +112,7 @@ const DEFAULTS: Dictionary[StringName, Variant] = {
 	&"access/flicker": true,
 	&"access/glitches": GLITCH_FULL,
 	&"access/hit_stop": true,
+	&"access/health_bars": BARS_ALWAYS,
 	&"language/locale": "ru",
 	&"boot/flash_seen": false,
 }
@@ -373,6 +379,16 @@ func hit_stop() -> bool:
 func set_hit_stop(on: bool) -> void:
 	_store(&"access/hit_stop", on)
 	_apply_access()
+
+
+## §8яд: the enemies' health bars - BARS_ALWAYS, BARS_HURT, BARS_OFF
+## (EnemyHealthBar reads it every frame).
+func health_bars() -> int:
+	return int(_values[&"access/health_bars"])
+
+
+func set_health_bars(mode: int) -> void:
+	_store(&"access/health_bars", clampi(mode, BARS_ALWAYS, BARS_OFF))
 
 
 ## The modifiers of SOURCE as the accessibility settings stand: none at the defaults.

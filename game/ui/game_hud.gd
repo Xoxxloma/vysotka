@@ -132,12 +132,24 @@ var _boss_bar: ProgressBar
 ## §8у.13: the boss's plan under its bar («ПЛАН N %»).
 var _plan_label: Label
 var _plan_bar: ProgressBar
+## §8яд: the shares its phases' marks stand at.
+var _boss_marks: PackedFloat32Array = PackedFloat32Array()
+## §8яд (task 25, section 10): the enemies' health bars' keeper.
+var enemy_bars: EnemyBars
 
 
 ## Rules §8у.13: the HUD a boss tells its bar (Brigade).
 const GROUP := &"game_hud"
 const BOSS_BAR_SIZE := Vector2(520.0, 18.0)
-const BOSS_BAR_TOP := 56.0
+## Rules §8яд (task 25, section 10; §8яд.5а): a boss's bar at the bottom in the
+## middle, over the controls hint's lines - between the health's corner and the
+## drum's; its name over it, the marks of its phases' thresholds on it.
+const BOSS_BAR_BOTTOM := EDGE_MARGIN + HINT_LINE
+## A phase's mark: this wide, standing this far over and under the bar; light,
+## no signal colour.
+const BOSS_MARK_WIDTH := 3.0
+const BOSS_MARK_OUT := 4.0
+const BOSS_MARK_COLOR := Color(0.92, 0.93, 0.95, 0.95)
 const PLAN_TEXT := &"HUD_PLAN"
 
 
@@ -155,6 +167,7 @@ func _ready() -> void:
 	_build_carried()
 	_build_controls_hint()
 	_build_glitch_layers()
+	_build_enemy_bars()
 	Events.drum_changed.connect(_refresh_controls)
 	# §8м.2: game-developer's Health tells the armour (the room's start, a hit, the maximum).
 	Events.armor_changed.connect(set_armor)
@@ -709,7 +722,9 @@ func _build_carried() -> void:
 ## Rules §8у.13 (task 21): a boss's bar - `title` over it, `share` of it filled
 ## (red: an enemy's); hidden with a share below 0.
 ## Rules §8ф.9 (task 21): `shield` - the bar grey, a shield's (the roof's antennas).
-func set_boss_bar(title: String, share: float, shield: bool = false) -> void:
+## Rules §8яд (task 25, section 10): `marks` - the shares where its phases
+## change, a light mark on the bar at each (none: none).
+func set_boss_bar(title: String, share: float, shield: bool = false, marks: PackedFloat32Array = PackedFloat32Array()) -> void:
 	if _boss_box == null:
 		_build_boss_bar()
 	_boss_box.visible = share >= 0.0
@@ -718,6 +733,37 @@ func set_boss_bar(title: String, share: float, shield: bool = false) -> void:
 	var fill := _boss_bar.get_theme_stylebox(&"fill") as StyleBoxFlat
 	if fill != null:
 		fill.bg_color = COLOR_BOSS_SHIELD if shield else Palette.DANGER
+	if marks != _boss_marks:
+		_set_boss_marks(marks)
+
+
+## The boss bar's marks now: the shares (tests).
+func get_boss_marks() -> PackedFloat32Array:
+	return _boss_marks
+
+
+## The marks on the boss's bar at `marks` (shares of it), the old ones gone.
+func _set_boss_marks(marks: PackedFloat32Array) -> void:
+	_boss_marks = marks.duplicate()
+	for old in _boss_bar.get_children():
+		if old.name.begins_with("Mark"):
+			_boss_bar.remove_child(old)
+			old.queue_free()
+	for i in marks.size():
+		var mark := ColorRect.new()
+		mark.name = "Mark%d" % (i + 1)
+		mark.color = BOSS_MARK_COLOR
+		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var share := clampf(marks[i], 0.0, 1.0)
+		mark.anchor_left = share
+		mark.anchor_right = share
+		mark.anchor_top = 0.0
+		mark.anchor_bottom = 1.0
+		mark.offset_left = -BOSS_MARK_WIDTH * 0.5
+		mark.offset_right = BOSS_MARK_WIDTH * 0.5
+		mark.offset_top = -BOSS_MARK_OUT
+		mark.offset_bottom = BOSS_MARK_OUT
+		_boss_bar.add_child(mark)
 
 
 ## The boss's bar (null before a boss told one).
@@ -752,9 +798,12 @@ func _build_boss_bar() -> void:
 	_boss_box = VBoxContainer.new()
 	_boss_box.name = "BossBar"
 	_boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_boss_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	# §8яд: at the bottom in the middle, over the hint's lines; it grows up.
+	_boss_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_boss_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_boss_box.offset_top = BOSS_BAR_TOP
+	_boss_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_boss_box.offset_bottom = -BOSS_BAR_BOTTOM
+	_boss_box.offset_top = -BOSS_BAR_BOTTOM
 	_boss_box.add_theme_constant_override(&"separation", 2)
 	_boss_title = UiStyle.label("", UiStyle.FONT_BODY)
 	_boss_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -875,3 +924,11 @@ func _build_controls_hint() -> void:
 	_controls_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_controls_label.visible = false
 	add_child(_controls_label)
+
+
+## Rules §8яд (task 25, section 10): the keeper that puts a health bar on every
+## enemy coming into the tree (EnemyBars, EnemyHealthBar).
+func _build_enemy_bars() -> void:
+	enemy_bars = EnemyBars.new()
+	enemy_bars.name = EnemyBars.NODE_NAME
+	add_child(enemy_bars)

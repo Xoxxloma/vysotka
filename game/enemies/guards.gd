@@ -60,6 +60,8 @@ const SHIELD_FIRST := &"WORD_SHIELD_FIRST"
 const WORD_SEC := 0.6
 const WORD_COLOR := Color(0.86, 0.89, 0.93)
 const WORD_HEIGHT := 3.0
+## A word's middle this far over the top of its enemy's health bar (half its line and a gap).
+const WORD_OVER_BAR := 0.3
 ## The flash of the guard itself on such a blow.
 const FLASH_SEC := 0.12
 
@@ -100,11 +102,21 @@ static func make_word(host: Node3D, text: String) -> Label3D:
 	label.outline_modulate = Color.BLACK
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
-	label.position = Vector3(0.0, WORD_HEIGHT, 0.0)
+	label.position = Vector3(0.0, word_height(host), 0.0)
 	label.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	label.visible = false
 	host.add_child(label)
 	return label
+
+
+## How high a word stands over `host`: WORD_HEIGHT, or over the top of its
+## health bar (§8яд, EnemyHealthBar) when that is higher - the brute's bar
+## stood where its «БРОНЯ» did (frames of task 25).
+static func word_height(host: Node3D) -> float:
+	var enemy := host as Enemy
+	if enemy == null or not EnemyHealthBar.wants_bar(enemy):
+		return WORD_HEIGHT
+	return maxf(WORD_HEIGHT, EnemyHealthBar.top_over(enemy) + WORD_OVER_BAR)
 
 
 static func register() -> void:

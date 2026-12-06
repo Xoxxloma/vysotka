@@ -303,9 +303,10 @@ func _notification(what: int) -> void:
 
 
 ## The HUD's bar «Бригада» (GameHud) and its plan under it, hidden once it is down.
+## §8яд (task 25, section 10): the marks of its phases on it (§8у.6).
 func _tell_bar() -> void:
 	if is_instance_valid(_hud):
-		_hud.call(&"set_boss_bar", Strings.of(BAR_TITLE), share() if is_active() else -1.0)
+		_hud.call(&"set_boss_bar", Strings.of(BAR_TITLE), share() if is_active() else -1.0, false, PackedFloat32Array([PHASE_2_FROM, PHASE_3_FROM]))
 		_hud.call(&"set_boss_plan", plan if is_active() else -1.0)
 
 

@@ -173,7 +173,8 @@ func show_section(id: StringName) -> void:
 
 ## The control of row `id`: a bus's slider ("Master", "Music", "SFX", "Ambience",
 ## "UI"), "Mode", "Resolution", "Vsync", "FpsCap", "Shake", "Flicker",
-## "Glitches", "HitStop", "ShowWarning", "Language", "ResetControls", "Back".
+## "Glitches", "HitStop", "HealthBars" (§8яд, task 25), "ShowWarning",
+## "Language", "ResetControls", "Back".
 func control(id: String) -> Control:
 	return _controls.get(id)
 
@@ -314,6 +315,7 @@ func _refresh_all() -> void:
 	(control("Flicker") as Choice).set_options(_on_off(), 0 if Settings.flicker() else 1)
 	(control("Glitches") as Choice).set_options(PackedStringArray([tr(&"SET_GLITCH_FULL"), tr(&"SET_GLITCH_WEAK"), tr(&"SET_GLITCH_OFF")]), Settings.glitches())
 	(control("HitStop") as Choice).set_options(_on_off(), 0 if Settings.hit_stop() else 1)
+	(control("HealthBars") as Choice).set_options(PackedStringArray([tr(&"SET_HEALTH_BARS_ALWAYS"), tr(&"SET_HEALTH_BARS_HURT"), tr(&"SET_HEALTH_BARS_OFF")]), Settings.health_bars())
 	var language := control("Language") as OptionButton
 	language.clear()
 	for code in Settings.LOCALES:
@@ -604,6 +606,10 @@ func _access_page() -> VBoxContainer:
 	var hit_stop := _choice()
 	hit_stop.picked.connect(func(index: int) -> void: Settings.set_hit_stop(index == 0))
 	_row(page, "HitStop", &"SET_HIT_STOP", hit_stop)
+	# §8яд (task 25, section 10): the enemies' bars - always, after a hit, off.
+	var bars := _choice()
+	bars.picked.connect(func(index: int) -> void: Settings.set_health_bars(index))
+	_row(page, "HealthBars", &"SET_HEALTH_BARS", bars)
 	var again := Button.new()
 	again.name = "ShowWarning"
 	again.text = tr(&"SET_SHOW_WARNING")
