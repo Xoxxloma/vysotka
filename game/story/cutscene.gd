@@ -6,7 +6,9 @@
 ## - "fade": the screen to dark "to" (0..1) over "sec";
 ## - "clip": actor "actor" (a name of `actors`) plays "clip" (its AnimationPlayer's);
 ## - "glitch": the violet break-up of DeathNoise for "sec" - a plain fade with the
-##   setting «сбои экрана: выкл» (§8н.15б).
+##   setting «сбои экрана: выкл» (§8н.15б);
+## - "call": the set's "call" (a Callable: a light changed, a figure's action)
+##   at once, then "sec" (§8х.2, task 21). A skip leaves the rest uncalled.
 ## Black bars above and below; no game interface, the fight stands (the tree
 ## paused, the scene's own nodes always on). Skipped by holding E or Esc
 ## HOLD_SEC with the ring by «удерживай E — пропустить»; shorter skips nothing.
@@ -159,6 +161,11 @@ func _play_step(step: Dictionary) -> void:
 				player = actor.find_child("AnimationPlayer", true, false) as AnimationPlayer
 			if player != null and player.has_animation(StringName(step.get("clip", &""))):
 				player.play(StringName(step["clip"]))
+			await _over(sec, Callable())
+		&"call":
+			var call: Callable = step.get("call", Callable())
+			if call.is_valid():
+				call.call()
 			await _over(sec, Callable())
 		&"glitch":
 			noise.rect.visible = true

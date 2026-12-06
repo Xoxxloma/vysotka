@@ -277,6 +277,10 @@ func _drive(delta: float) -> void:
 	# No body moves it: no walk or run of CharacterVisual's.
 	if not has_model():
 		return
+	# Rules §8х.2 (task 21): an action of a scene's (play_action, hold_pose: a
+	# fall, a held lean) - the round of its clips waits.
+	if not current_action().is_empty():
+		return
 	_clip_left -= delta
 	if _clip_left <= 0.0:
 		_next_clip()
