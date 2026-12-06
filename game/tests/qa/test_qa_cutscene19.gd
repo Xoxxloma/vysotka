@@ -5,12 +5,13 @@
 ##     of the game, the fight stopped.
 ## 11: the breakthroughs' counter 0-4 in the save; an assembly's «after breakthrough N»
 ##     (0 by default) in the generator.
-## 12 (e0adc9d, 2a7219b): the first win over the Trio - the scene «Перед делом» 12-15 s at
-##     night by the doctor's van (van_half model_v4, its roof cut), the three and the hero
-##     inside, no lines; none of the house's signals (the boards, the eye, posters,
-##     holograms); then the counter 1 and the shelter with the summary. Only at the counter
-##     0: a second win - the shelter and the summary, the counter as it was (M5). In the
-##     slice's build «Продолжение следует» and the menu - not in --headless.
+## 12 (e0adc9d, 2a7219b) as 8ya-g.1-3 moved it (5fef78b; the author: a breakthrough is a pass of
+##     the whole game): the first pass - the core's fall on the roof - the scene «Перед делом»
+##     12-15 s at night by the doctor's van (van_half model_v4, its roof cut), the three and the
+##     hero inside, no lines; none of the house's signals (the boards, the eye, posters,
+##     holograms); then the counter 1 and the shelter with the summary. A win over the Trio -
+##     no scene, the counter as it was (M). In the slice's build «Продолжение следует» after the
+##     first pass and the menu - not in --headless. (It was: after the first win over the Trio.)
 ##
 ## The code (game-developer, his names of 5 December): the win as the game has it - a run
 ## at the boss (run/start_at_boss 1), Events.boss_fell; StoryDirector (director.story())
@@ -87,6 +88,65 @@ func _win() -> void:
 	await physics_frames(3)
 
 
+## Rules 8ya-g.1: a pass - the run on the roof's stairs, E up, its antennas and core down (as
+## test_qa_ending21). True when the core fell; the story's scenes listened to.
+const ON_THE_ROOF := {
+	&"story/intro": 1.0, &"run/end_screen": 0.0, &"run/structure": 1.0, &"run/basement": 1.0,
+	&"run/tiers": 2.0, &"run/roof": 1.0, &"run/start_tier": 3.0, &"roof/intro": 0.0,
+	&"wave/spawn_telegraph": 0.0, &"player/max_hp": 100000.0, &"creep/damage": 0.0,
+	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"env/count_max": 0.0,
+}
+
+
+func _pass_on_the_roof(run_seed: int) -> bool:
+	_started = []
+	_finished = 0
+	MetaStore.reach_tier(3)
+	await start_main(run_seed, ON_THE_ROOF)
+	no_hit_stop()
+	catch_restarts()
+	var story := _story()
+	if story != null:
+		story.connect(&"scene_started", func(id: Variant) -> void: _started.append(StringName(id)))
+		story.connect(&"scene_finished", func(_a: Variant = null) -> void: _finished += 1)
+	await physics_frames(5)
+	var exit: Node3D = director.call(&"basement_exit")
+	if exit == null:
+		return false
+	var nearest: Door = null
+	for door in arena.get_doors():
+		if nearest == null or door.global_position.distance_to(exit.global_position) < nearest.global_position.distance_to(exit.global_position):
+			nearest = door
+	var stand := nearest.get_entry_point() + nearest.global_basis.z * 0.8 if nearest != null else exit.global_position
+	place_player(Vector3(stand.x, 0.0, stand.z))
+	await physics_frames(3)
+	await tap(&"interact")
+	await game_seconds(1.0)
+	player.health.invulnerable = true
+	var core: Node = director.call(&"house_core")
+	if core == null:
+		return false
+	var fell := [false]
+	var on_fell := func(_info: Dictionary) -> void: fell[0] = true
+	Events.roof_core_fell.connect(on_fell)
+	for antenna: Node in core.call(&"standing"):
+		kill(antenna)
+		await physics_frames(2)
+	await physics_frames(3)
+	if is_instance_valid(core):
+		kill(core)
+	var until := clock.now + 6.0
+	while not fell[0] and clock.now < until:
+		await physics_frames(1)
+	Events.roof_core_fell.disconnect(on_fell)
+	# The scene comes as the pass is counted (it stops the game's clock: frames counted here).
+	var frames_left := 180
+	while _started.is_empty() and frames_left > 0:
+		await physics_frames(1)
+		frames_left -= 1
+	return fell[0]
+
+
 func _cutscene() -> Node:
 	for node in tree.get_nodes_in_group(&"cutscenes"):
 		if bool(node.call(&"is_running")):
@@ -116,6 +176,8 @@ func _back_to_the_shelter() -> bool:
 		return false
 	var knobs := AT_BOSS.duplicate()
 	knobs[&"run/start_at_boss"] = 0.0
+	# After a pass on the roof (ON_THE_ROOF's start_tier 3): the new run from tier 1's shelter.
+	knobs[&"run/start_tier"] = 1.0
 	await reload(restarts[restarts.size() - 1], knobs)
 	catch_restarts()
 	steps = 0
@@ -130,18 +192,17 @@ func _back_to_the_shelter() -> bool:
 	return false
 
 
-## 12, 10: the first win - «Перед делом» 12-15 s, no HUD, no lines, the fight still; then
-## the counter 1, the shelter, the summary. A second win - no scene, the counter 1. M5.
+## 12, 10 with 8ya-g.1-3: the first pass (the core's fall) - «Перед делом» 12-15 s, no HUD, no
+## lines, the fight still; then the counter 1, the shelter, the summary. A win over the Trio - no
+## scene, the counter as it was (M).
 func test_the_first_win_plays_before_the_job_once() -> bool:
 	if not awaits_text(MARK, "rules 8n.12: the first breakthrough"):
 		return true
 	if not awaits_text(SCENE_MARK, "rules 8n.12: the first breakthrough - the scene in the code"):
 		return true
 	_fresh_meta(0)
-	await _at_the_boss(19301)
-	check_eq(int(director.state), int(RunDirector.State.FIGHT), "control: the Trio's fight on")
-	await _win()
-	check_eq(_started, [SCENE_ID] as Array[StringName], "§8н.12 the first win: «Перед делом»")
+	check(await _pass_on_the_roof(19301), "control: the core fell")
+	check_eq(_started, [SCENE_ID] as Array[StringName], "§8яг.3 the first pass: «Перед делом»")
 	var scene := _cutscene()
 	check(scene != null, "§8н.10 a scene running")
 	var steps := 0
@@ -160,19 +221,16 @@ func test_the_first_win_plays_before_the_job_once() -> bool:
 	check(not hud_seen, "§8н.10 no HUD of the game during it")
 	check(lines.is_empty(), "§8н.12 no lines, no subtitles: %s" % [lines])
 	check_eq(_finished, 1, "§8н.12 the scene finished")
-	check_eq(int(_meta().call(&"breakthroughs")), 1, "§8н.12 the counter 1")
+	check_eq(int(_meta().call(&"breakthroughs")), 1, "§8яг.1 the first pass: the counter 1")
 	check(await _back_to_the_shelter(), "§8н.12 then the shelter, the summary over it (8н.8)")
 	await _done()
-	# The second win: no scene, the counter stays.
-	MetaStore.path = qa_meta_path("cutscene19")
-	_meta().call(&"add_story_return")
-	_meta().call(&"set_breakthroughs", 1)
+	# A win over the Trio, the counter 0: no scene, the counter stays (8ya-g.2).
+	_fresh_meta(0)
 	await _at_the_boss(19302)
 	await _win()
-	var back := await _back_to_the_shelter()
-	check(_started.is_empty(), "§8н.12 (M5) a second win: no scene: %s" % [_started])
-	check_eq(int(_meta().call(&"breakthroughs")), 1, "§8н.12 (M5) a second win: the counter as it was")
-	check(back, "§8н.12 a second win: the shelter and the summary")
+	await physics_frames(60)
+	check(_started.is_empty(), "§8яг.2 (M) a win over the Trio: no scene: %s" % [_started])
+	check_eq(int(_meta().call(&"breakthroughs")), 0, "§8яг.2 (M) a win over the Trio: the counter as it was")
 	await _done()
 	return true
 
@@ -184,8 +242,7 @@ func test_holding_e_one_second_skips_the_scene() -> bool:
 	if not awaits_text(SCENE_MARK, "rules 8n.10: skipping a scene - the scene in the code"):
 		return true
 	_fresh_meta(0)
-	await _at_the_boss(19303)
-	await _win()
+	check(await _pass_on_the_roof(19303), "control: the core fell")
 	var scene := _cutscene()
 	check(scene != null, "control: the scene running")
 	if scene == null:
@@ -217,8 +274,7 @@ func test_the_scene_s_van_and_no_house_signals() -> bool:
 	if not awaits_text(SCENE_MARK, "rules 8n.12: the scene's look - the scene in the code"):
 		return true
 	_fresh_meta(0)
-	await _at_the_boss(19304)
-	await _win()
+	check(await _pass_on_the_roof(19304), "control: the core fell")
 	await _steps(2.0)
 	var scene := _cutscene()
 	check(scene != null, "control: the scene running")
@@ -241,9 +297,9 @@ func test_the_scene_s_van_and_no_house_signals() -> bool:
 	return true
 
 
-## 12, 15б: the slice's build (game-developer's StoryDirector.slice_build, what
+## 12, 15б with 8ya-g.5: the slice's build (game-developer's StoryDirector.slice_build, what
 ## OS.has_feature("slice") sets; menu_scene "" - the scene stays for the test): after the
-## first win's scene «Продолжение следует» (story().end_card), then the menu - not the
+## first pass's scene «Продолжение следует» (story().end_card), then the menu - not the
 ## shelter; the counter 1.
 func test_the_slice_ends_on_to_be_continued() -> bool:
 	if not awaits_text(MARK, "rules 8n.12: the slice's end"):
@@ -251,15 +307,14 @@ func test_the_slice_ends_on_to_be_continued() -> bool:
 	if not awaits_text("slice_build", "rules 8n.12: the slice's end - its switch in the code"):
 		return true
 	_fresh_meta(0)
-	await _at_the_boss(19305)
-	var story := _story()
 	# Static vars of StoryDirector (game-developer): set on its script, put back after.
 	var story_script := load("res://story/story_director.gd") as GDScript
 	var was_slice: Variant = story_script.get(&"slice_build")
 	var was_menu: Variant = story_script.get(&"menu_scene")
 	story_script.set(&"slice_build", true)
 	story_script.set(&"menu_scene", "")
-	await _win()
+	check(await _pass_on_the_roof(19305), "control: the core fell")
+	var story := _story()
 	var scene := _cutscene()
 	if scene != null:
 		# Past the scene: skipped by holding E.

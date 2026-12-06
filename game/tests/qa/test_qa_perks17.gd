@@ -570,9 +570,10 @@ func test_steps_bought_in_order_for_their_price() -> bool:
 	check_eq(MetaStore.scrap(), left, "§8л.5 and nothing taken")
 	# Tier 2 and later.
 	MetaStore.add_scrap(5000)
-	check_eq(int(_store().call(&"tier_reached")), 1, "§8л.3 tier 1 reached before the first win")
+	# §8яг.4 (59b961d): «ярус 2» opens at the Trio's fall (tier_reached 2), not with a breakthrough.
+	check_eq(int(_store().call(&"tier_reached")), 1, "§8л.3, §8яг.4 tier 1 reached: tier 2 not yet")
 	for id in TIER_2:
-		check(not _buy(id), "§8л.3 «%s» (ярус 2) not sold before the first win over the boss" % id)
+		check(not _buy(id), "§8л.3, §8яг.4 «%s» (ярус 2) not sold before tier 2 is reached" % id)
 	for id: StringName in LATER:
 		check(not _buy(id), "§8л.14 «%s» (ярус %d) not sold in this pass" % [id, LATER[id][1]])
 	_perks().call(&"open_tier", 2)

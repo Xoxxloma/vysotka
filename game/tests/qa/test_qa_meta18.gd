@@ -361,7 +361,7 @@ func test_the_seven_sold_and_given_back() -> bool:
 	for id: StringName in SEVEN:
 		var def: Array = SEVEN[id]
 		if int(def[4]) == 2:
-			check(not _buy(id), "§8м «%s» not sold before the first win over the boss" % def[0])
+			check(not _buy(id), "§8м, §8яг.4 «%s» not sold before tier 2 is reached" % def[0])
 	_perks().call(&"open_tier", 2)
 	for id: StringName in SEVEN:
 		var def: Array = SEVEN[id]

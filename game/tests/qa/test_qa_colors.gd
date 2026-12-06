@@ -26,8 +26,10 @@ const SIGNALS: Array[StringName] = [RED, TEAL, VIOLET, GOLD]
 ## Rules 7 as task 6 changed them (D-043): no gold; the elite and its caption red.
 const ALLOWED_TASK_6: Dictionary[StringName, Array] = {
 	RED: [&"enemy", &"elite", &"health", &"danger", &"caption:elite"],
-	TEAL: [&"hero", &"hero_effect", &"drum", &"dash", &"grab", &"caption:module"],
-	VIOLET: [&"drum_black", &"psychosis", &"glitch", &"caption:glitch", &"screen"],
+	# Task 25 §2 (8ya-d.1, game-developer's 3f95581): the next chamber's mark over the hero - its
+	# family's colour: the hero's teal, the technics' amber (no signal), the cursed one's violet.
+	TEAL: [&"hero", &"hero_effect", &"drum", &"dash", &"grab", &"caption:module", &"chamber_mark"],
+	VIOLET: [&"drum_black", &"psychosis", &"glitch", &"caption:glitch", &"screen", &"chamber_mark"],
 	# §8и.6 (the lead, 3529ab5): the warm ochre is the sign of our own - the gold band,
 	# the elite's before 1 December, is the three allies' now (all they wear and their
 	# lamps; §8к.6, task 16: no outline any more, the warm of their clothes); nobody
@@ -125,6 +127,38 @@ func test_red_teal_and_violet_are_worn_only_by_their_owners() -> bool:
 ## Without the models (`art/models` = 0) the capsules wear the colours of their roles.
 func test_red_teal_and_violet_are_worn_only_by_their_owners_on_capsules() -> bool:
 	await _owners_scene(0.0)
+	return true
+
+
+## Rules 8ya-d.5v (task 25, the author): the chambers' effects on the presets' drum a realistic
+## monochrome - white light, grey dust and smoke, dark debris; no hero teal, no amber. This round
+## «Импульс» (ChamberFx.impulse) and «Синтез» (its core's blast, 0.5 s in the air + 1.5 s of its
+## draw); the rest after the playtest. The old drum keeps its looks (the wave's teal ring, above).
+func test_the_presets_chambers_effects_are_monochrome() -> bool:
+	if not awaits_text(MONOCHROME_22, "rules 8ya-d.5v: the chambers' monochrome effects"):
+		return true
+	_wrong = PackedStringArray()
+	_unreadable = PackedStringArray()
+	await start_main(2705, {&"drum/preset": 3.0, &"creep/hp": 100000.0, &"creep/damage": 0.0, &"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0})
+	no_hit_stop()
+	await stage()
+	var _bag := spawn(&"creep", player.global_position + Vector3(3.0, 0.0, 0.0))
+	aim(Vector3.RIGHT)
+	await physics_frames(3)
+	for row: Array in [[&"wave", 0.0], [&"heartburst", 2.05]]:
+		var id: StringName = row[0]
+		effects.cast(id)
+		await game_seconds(float(row[1]))
+		await physics_frames(3)
+		var seen := _scan("the presets' %s" % id)
+		var colours := _colours(seen, effects, "")
+		check(not colours.is_empty(), "control: «%s»'s effects seen" % id)
+		check(not colours.any(func(c: Color) -> bool: return signal_of(c) == TEAL), "§8яд.5в «%s»'s effects carry no teal: %s" % [id, colours.filter(func(c: Color) -> bool: return signal_of(c) == TEAL).slice(0, 3)])
+		var amber := colours.filter(func(c: Color) -> bool: return _amber(c))
+		check(amber.is_empty(), "§8яд.5в «%s»'s effects carry no amber: %s" % [id, amber.slice(0, 3)])
+		await game_seconds(1.5)
+	_report()
+	await finish()
 	return true
 
 
@@ -232,6 +266,8 @@ func _owners_scene(models: float) -> void:
 			# Q-5, closed in 28bb30a: the textured blocks too.
 			check(tone > lightest_body, "§10.8 the %s%s (%.2f) is lighter than the lightest character (%.2f)" % ["textured " if textured else "", block, tone, lightest_body])
 	# The hero's effects: every module, and a punch.
+	# The old drum (drum/mode 1) keeps its looks: the wave's ring teal. The presets' chambers'
+	# monochrome (8ya-d.5v) - test_the_presets_chambers_effects_are_monochrome.
 	for id: StringName in [&"wave", &"arson", &"uppercut", &"chain", &"ram", &"heartburst", &"rage", &"casing", &"stim", &"rewind"]:
 		effects.cast(id)
 		await physics_frames(3)
@@ -698,6 +734,13 @@ const FX_SHADERS := "res://drum/fx"
 const GLITCH_FX := &"glitch_fx"
 ## Rules 8ya-v.3a (task 24): the group of the controller's marks («БРАК») - a danger.
 const DEFECT_MARKS := &"defect_marks"
+## Rules 8ya-d.5v (task 25): the marker of the chambers' monochrome effects (ChamberFx's white flash).
+const MONOCHROME_22 := "FLASH_WHITE"
+
+
+## An amber (the technics' orange, §8яб.8 before 8ya-d.5v): a hue of 0.05-0.11, saturated, lit.
+static func _amber(color: Color) -> bool:
+	return color.a >= 0.15 and color.s >= 0.5 and color.v >= 0.3 and color.h >= 0.05 and color.h <= 0.11
 
 
 func _neon_shader_codes() -> PackedStringArray:
@@ -945,6 +988,9 @@ func owner_of(node: Node) -> StringName:
 		# hero (Inspector.Mark, his sibling in the room) is a danger's red.
 		if walker.is_in_group(DEFECT_MARKS):
 			return &"danger"
+		# Task 25 §2 (3f95581): the next chamber's mark over the hero (his child, top_level).
+		if String(walker.name) == "ChamberMark" and walker.get_parent() == player:
+			return &"chamber_mark"
 		# The jet line of a pipe on the floor (rules 10.8, 27f1ee4): a hazard's
 		# telegraph that hurts the hero is danger; the object itself is the world.
 		if walker.name == &"JetMark" and walker.get_parent() is EnvTarget:

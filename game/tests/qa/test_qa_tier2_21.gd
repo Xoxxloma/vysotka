@@ -1,8 +1,8 @@
 ## Acceptance, rules 8s (task 21, idea 3, D-060) with the critic's 8s.12 (bb6294d): tier 2
 ## «Цеха», slice A - the run through two tiers (game-developer's 02016e5).
-## 1: the Trio's first win as before - the run ends, tier 2 opened (8н.12); later wins no end:
-##    the stairs, tier 2, its boss's stand-in the end. run/tiers 1 the old way (TestCase pins
-##    it for every test - the old acceptance unchanged).
+## 1: the Trio's win leads on from the first run (8ya-g.2; it was: the first win ended the run,
+##    8н.12) - the stairs, tier 2 (reached at her fall, 8ya-g.4), its boss's stand-in the end.
+##    run/tiers 1 the old way (TestCase pins it for every test - the old acceptance unchanged).
 ## 2 with 12: the stairs - no fight, a rest as the middle one: t2/stair_heal 50 (not
 ##    tier/rest_heal), what psychosis piled up halved; E at the way up - tier 2's room 1.
 ## 3 with 12: tier 2 8-9 rooms, 1 fork; the record's paths workshop / cable / store.
@@ -193,18 +193,23 @@ func _a_door() -> StringName:
 	return &""
 
 
-## 1: the first win over the Trio as before 8s - the run ends with her, tier 2 opened.
+## 1 as 8ya-g.2 changed it (the author: a breakthrough is a pass of the whole game): the first win
+## over the Trio leads on - no end, her room's door to the stairs; the shelter's tier-2 lock
+## opens at her fall (tier_reached 2, 8ya-g.4 as 59b961d set it). (It was: the first win ended
+## the run and opened tier 2.)
 func test_the_trio_s_first_win_still_ends_the_run() -> bool:
 	if not awaits_text(MARK, "rules 8s.1: the run through two tiers"):
 		return true
 	_fresh_meta(1)
 	await _start(21101, {&"run/start_at_boss": 1.0, &"player/max_hp": 100000.0})
-	check_eq(MetaStore.tier_reached(), 1, "control: tier 2 not open yet")
+	check_eq(MetaStore.tier_reached(), 1, "control: a fresh save - tier 2 not reached yet")
 	check(await _her_fall(), "control: she fell")
 	await physics_frames(10)
-	check_eq(int(director.state), int(RunDirector.State.VICTORY), "§8с.1 the first win over the Trio ends the run (8н.12)")
-	check_eq(_ended.size(), 1, "§8с.1 the first win: the run ended once")
-	check_eq(MetaStore.tier_reached(), 2, "§8с.1, §8л.3 the first win opens tier 2")
+	check(int(director.state) != int(RunDirector.State.VICTORY), "§8яг.2 the first win over the Trio leads on, not the end")
+	check(_ended.is_empty(), "§8яг.2 no end of the run at her fall")
+	check_eq(MetaStore.tier_reached(), 2, "§8яг.4 (59b961d) the shelter's tier-2 lock open at her fall (tier_reached 2)")
+	check(await _out_of_her_room(), "§8яг.2 her room's door open after the first win: %s" % [_open_doors()])
+	check(await _up_the_stairs(), "§8яг.2 the stairs and E - tier 2 from the first run")
 	await _done()
 	return true
 

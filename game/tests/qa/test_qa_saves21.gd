@@ -87,7 +87,7 @@ func test_no_main_is_a_new_game_even_with_a_copy() -> bool:
 	return true
 
 
-## 3: a file of version 1 (no [save] version) - every key read; version 2 after the next write.
+## 3: a file of version 1 (no [save] version) - every key read; the game's version after the next write.
 func test_version_1_read_with_every_key() -> bool:
 	if not awaits_text(MARK, "rules 8y.3: version 1"):
 		return true
@@ -104,7 +104,9 @@ func test_version_1_read_with_every_key() -> bool:
 	(SaveFile as Script).call(&"write", read, _path())
 	var after := ConfigFile.new()
 	after.load(_path())
-	check_eq(int(after.get_value("save", "version", 1)), 2, "§8ы.3 version 2 on the next write")
+	# The game's version (2 in §8ы.3; 3 since 8ya-g.4's recount of the breakthroughs, 5fef78b).
+	check_eq(int(after.get_value("save", "version", 1)), SaveFile.VERSION, "§8ы.3, §8яг.4 the game's version (%d) on the next write" % SaveFile.VERSION)
+	check(SaveFile.VERSION >= 2, "control: the version 2 or later: %d" % SaveFile.VERSION)
 	check_eq(int(after.get_value("story", "returns", -1)), 3, "§8ы.3 the keys kept through it")
 	_clean()
 	return true
