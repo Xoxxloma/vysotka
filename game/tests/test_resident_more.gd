@@ -175,7 +175,9 @@ func test_the_stray_thing_after_breakthrough_two() -> bool:
 	check(String(_row(&"opt_1").get("text", "")).contains("10"), "§8ш.3 psychosis +10 said")
 	check(_director.choose_event(&"opt_1"), "touched")
 	check_near(drum.psychosis_accumulated() - psychosis, 10.0, "§8ш.3 psychosis +10", 0.01)
-	check(_director.run.reality_note_due, "§8ш.3 the next note from reality marked")
+	# §8ч.6 (game-developer2): the note from reality at once, by the thing.
+	var real := tree.get_nodes_in_group(NotePickup.GROUP).filter(func(node: Node) -> bool: return Archive.is_real((node as NotePickup).note))
+	check(real.size() == 1 and Enemy.flat((real[0] as Node3D).global_position).distance_to(Enemy.flat(thing.global_position)) < 2.0, "§8ш.3 with §8ч.6 a note from reality at once, by the thing")
 	var boards := (_scene.get(&"arena") as Arena).find_children("*", "LedBoard", true, false)
 	for board in boards:
 		check((board as LedBoard).leaking, "§8ш.7 the board's line cut: the leak at once")

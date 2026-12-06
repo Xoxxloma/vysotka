@@ -5,10 +5,10 @@
 ## developer's И12 keeps it crash-safe); «Новая игра» wipes it.
 ## - Notes: 10 of tier 1 (1-10), 10 of tier 2 (11-20), 4 «things from the
 ##   reality» (21-24: the teacher's plan, a petrol receipt, an ambulance's call
-##   card, a list of tools) - those only after breakthrough 2, twice as likely
-##   at psychosis REAL_PSYCHOSIS and more; the stray thing's touch (§8ш:
-##   run.reality_note_due) makes the next one real. No repeat till all of the
-##   tier's are found.
+##   card, a list of tools) - those only after breakthrough 2, by psychosis
+##   (§8ч.6: none under REAL_FROM_PSYCHOSIS, ×1 to REAL_PSYCHOSIS, ×2 from it);
+##   the stray thing's touch (§8ш) lays one at the thing at once (real_note).
+##   No repeat till all of the tier's are found.
 ## - Cards: a role's at its first switching off; the stranger's (the hero
 ##   himself) open from the first.
 class_name Archive
@@ -23,8 +23,11 @@ const NOTE_TEXT := "NOTE_%d_TEXT"
 const NOTE_PICKED := &"NOTE_PICKED"
 ## §8ч.3: the unread on the teacher's talk line: «новое %d».
 const NEW_TEXT := &"ARCHIVE_NEW"
-## The real ones: after this breakthrough; ×REAL_WEIGHT at this psychosis.
+## The real ones: after this breakthrough; by psychosis (§8ч.6, story.md «чем
+## выше психоз, тем чаще»): weight 0 under REAL_FROM_PSYCHOSIS, 1 from it,
+## REAL_WEIGHT from REAL_PSYCHOSIS.
 const REAL_FROM := 2
+const REAL_FROM_PSYCHOSIS := 40.0
 const REAL_PSYCHOSIS := 70.0
 const REAL_WEIGHT := 2.0
 ## The cards in the archive's order: the stranger first, tier 1's six, the
@@ -73,8 +76,7 @@ static func notes_found() -> Array[int]:
 ## The next note of a cleared room of tier `tier` (0: none left to give - never
 ## happens: a tier's all found, they come again): the tier's not found yet (all
 ## of them once they are all found); the real ones after breakthrough REAL_FROM,
-## each weighing ×REAL_WEIGHT at `psychosis` REAL_PSYCHOSIS and more;
-## `real_due` (the stray thing touched) - a real one.
+## each weighing real_weight(`psychosis`); `real_due` - a real one.
 static func next_note(tier: int, rng: RandomNumberGenerator, real_due: bool = false, psychosis: float = 0.0) -> int:
 	var found := notes_found()
 	var own: Array[int] = []
@@ -92,12 +94,32 @@ static func next_note(tier: int, rng: RandomNumberGenerator, real_due: bool = fa
 			real = NOTES_REAL.duplicate()
 	if real_due and not real.is_empty():
 		return real[rng.randi_range(0, real.size() - 1)]
-	var weight := REAL_WEIGHT if psychosis >= REAL_PSYCHOSIS else 1.0
+	var weight := real_weight(psychosis)
 	var total := float(own.size()) + float(real.size()) * weight
 	var pick := rng.randf() * total
-	if pick < float(own.size()) or real.is_empty():
+	if pick < float(own.size()) or real.is_empty() or weight <= 0.0:
 		return own[mini(int(pick), own.size() - 1)]
 	return real[mini(int((pick - float(own.size())) / weight), real.size() - 1)]
+
+
+## §8ч.6: a real note's weight at `psychosis` - 0 under 40, 1 to 70, 2 from 70.
+static func real_weight(psychosis: float) -> float:
+	if psychosis >= REAL_PSYCHOSIS:
+		return REAL_WEIGHT
+	return 1.0 if psychosis >= REAL_FROM_PSYCHOSIS else 0.0
+
+
+## §8ч.6: the stray thing's note - a real one not found yet (any real one once
+## all are found), whatever the breakthroughs and the psychosis.
+static func real_note(rng: RandomNumberGenerator) -> int:
+	var found := notes_found()
+	var real: Array[int] = []
+	for note in NOTES_REAL:
+		if not found.has(note):
+			real.append(note)
+	if real.is_empty():
+		real = NOTES_REAL.duplicate()
+	return real[rng.randi_range(0, real.size() - 1)]
 
 
 ## Note `note` found (once): unread till read in the notebook.

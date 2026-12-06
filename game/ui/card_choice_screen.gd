@@ -35,6 +35,10 @@ const CARD_MARGIN := 16.0
 const CARD_MARGIN_BOTTOM := 28.0
 const EMBLEM_SIZE := 200.0
 const NAME_WIDTH := 172.0
+## A trophy's gear (§8щ.4): its name inside the inner ring (0.7 of the frame's
+## half), no word wider; a long one's letters smaller, down to NAME_FONT_MIN.
+const NAME_WIDTH_GEAR := 124.0
+const NAME_FONT_MIN := 13
 ## The no-break space of the typesetting of a card's lines (typeset).
 const NBSP := "\u00a0"
 ## A word this short at the end of a line keeps to the word before it («лечение на 10»).
@@ -185,6 +189,19 @@ static func note_of(card: Dictionary) -> String:
 	return ""
 
 
+## The lead (И11's cards): no word of `label` wider than `width` - its letters
+## smaller till each fits (NAME_FONT_MIN at least); the words wrap between them.
+static func fit_words(label: Label, width: float) -> void:
+	var font := label.get_theme_font(&"font")
+	if font == null:
+		font = ThemeDB.fallback_font
+	var size := label.get_theme_font_size(&"font_size")
+	for word in label.text.split(" ", false):
+		while size > NAME_FONT_MIN and font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
+			size -= 1
+	label.add_theme_font_size_override(&"font_size", size)
+
+
 ## A card's line as it is printed: a dash keeps to the word before it, a number
 ## to its unit («0,3 с», «2,8 м»), a short last word to the one before it - no
 ## «—», «с» or «10» alone on a line. The words stay the catalog's.
@@ -241,8 +258,10 @@ func _card(index: int, card: Dictionary) -> Button:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.custom_minimum_size.x = NAME_WIDTH
-	title.size = Vector2(NAME_WIDTH, EMBLEM_SIZE * 0.6)
+	var name_width := NAME_WIDTH_GEAR if kind == CardFrame.ELITE else NAME_WIDTH
+	fit_words(title, name_width)
+	title.custom_minimum_size.x = name_width
+	title.size = Vector2(name_width, EMBLEM_SIZE * 0.6)
 	title.position = (Vector2(EMBLEM_SIZE, EMBLEM_SIZE) - title.size) * 0.5
 	frame.add_child(title)
 	var line := UiStyle.label(typeset(str(card.get("line", ""))), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)

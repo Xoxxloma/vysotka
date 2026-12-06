@@ -3,8 +3,9 @@
 ## offer; a gear in cold white on the cards and the circle); a boss down and the
 ## run going on - its container «ТРОФЕЙ» where it fell, the door saying «Трофей не
 ## взят» once, E - its three, then its chamber; none at the run's last boss.
-## «Перекур» (2 s quiet in a fight - 3 a second, 30 a room) and «Встречный план»
-## (4 a switching off; full - a shot with no cooldown, twice as strong).
+## «Перекур» (2 s with no damage taken in a fight, hitting allowed - 3 a second,
+## 30 a room) and «Встречный план» (7 a switching off; full - a shot with no
+## cooldown, twice as strong) - §8щ.6.
 extends TestCase
 
 const SOURCE := &"test_trophies21"
@@ -337,25 +338,24 @@ func test_smoke_break_two_quiet_seconds_three_a_second_thirty_a_room() -> bool:
 	return true
 
 
-func test_smoke_break_a_swing_breaks_the_quiet() -> bool:
+func test_smoke_break_hitting_allowed() -> bool:
 	_stage([&"smoke_break"])
 	var health := _player.get_node(^"Health") as Health
 	health.hp = 20.0
 	_trophies.advance(1.8)
 	var fists := _player.get_node(^"WeaponMount/Fists") as Fists
-	fists.swing_resolved.emit(0, 0)
-	_trophies.advance(1.0)
-	check_near(health.hp, 20.0, "§8щ.3 a swing: no break yet")
+	fists.swing_resolved.emit(1, 0)
+	_trophies.advance(1.2)
+	check_near(health.hp, 23.0, "§8щ.6 hitting allowed: 2 s with no damage heal on", 0.01)
 	return true
 
 
-func test_counter_plan_four_a_switching_off_full_a_free_double_shot() -> bool:
+func test_counter_plan_seven_a_switching_off_full_a_free_double_shot() -> bool:
 	_stage([&"counter_plan"])
 	check_near(_trophies.plan(), 0.0, "control: the plan at 0")
-	for i in 24:
+	for i in 14:
 		Events.enemy_died.emit(null, null)
-	check_near(_trophies.plan(), 96.0, "§8щ.3 4 a switching off")
-	Events.enemy_died.emit(null, null)
+	check_near(_trophies.plan(), 98.0, "§8щ.6 7 a switching off")
 	Events.enemy_died.emit(null, null)
 	check_near(_trophies.plan(), 100.0, "to 100")
 	var near := _creep(Vector3(1.5, 0.0, 0.0))
@@ -390,7 +390,7 @@ func test_counter_plan_on_the_drum_s_circle() -> bool:
 	for i in 10:
 		Events.enemy_died.emit(null, null)
 	await frames(1)
-	check_eq(widget.plan_text(), "ПЛАН 40 %", "its share")
+	check_eq(widget.plan_text(), "ПЛАН 70 %", "its share")
 	return true
 
 
@@ -548,4 +548,20 @@ func test_watch_code_two_residents_fight_for_the_hero() -> bool:
 	Events.door_taken.emit(Door.KIND_NEXT)
 	await physics_frames(1)
 	check(_trophies.residents().is_empty(), "a door: they stay behind")
+	return true
+
+
+## The lead (И11's frames): a trophy's name inside its gear's inner ring - a
+## long word's letters smaller, no word wider than the ring.
+func test_a_trophy_s_name_fits_its_gear() -> bool:
+	for title: String in ["«Термоконтур»", "«Таран-привод»", "«Встречный план»"]:
+		var label := UiStyle.label(title, UiStyle.FONT_BODY)
+		add_node(label)
+		CardChoiceScreen.fit_words(label, CardChoiceScreen.NAME_WIDTH_GEAR)
+		var size := label.get_theme_font_size(&"font_size")
+		var font := label.get_theme_font(&"font")
+		for word in title.split(" ", false):
+			var width := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+			check(width <= CardChoiceScreen.NAME_WIDTH_GEAR, "%s: «%s» %.0f px in %.0f at %d" % [title, word, width, CardChoiceScreen.NAME_WIDTH_GEAR, size])
+		check(size >= CardChoiceScreen.NAME_FONT_MIN, "%s: no smaller than %d" % [title, CardChoiceScreen.NAME_FONT_MIN])
 	return true

@@ -154,9 +154,9 @@ const TROPHY_ROWS: Array[Dictionary] = [
 	{"id": &"coupling", "title": "Сцепка", "short": "Сцепка", "boss": &"brigade", "passive": false,
 		"text": "Выстрел бросает цепь на трёх врагов в линию перед героем и стягивает их в точку: сталкиваются, оглушение 1 с."},
 	{"id": &"counter_plan", "title": "Встречный план", "short": "План", "boss": &"brigade", "passive": true,
-		"text": "Каждое отключение — 4 % плана; на 100 % следующий выстрел без перезарядки и с двойным уроном."},
+		"text": "Каждое отключение — 7 % плана; на 100 % следующий выстрел без перезарядки и с двойным уроном."},
 	{"id": &"smoke_break", "title": "Перекур", "short": "Перекур", "boss": &"brigade", "passive": true,
-		"text": "2 с без ударов и без урона — 3 здоровья в секунду, до 30 за комнату."},
+		"text": "2 с без урона — 3 здоровья в секунду, до 30 за комнату."},
 ]
 ## The boss of a tier whose trophies its fall gives (§8щ.1).
 const TROPHY_BOSSES: Dictionary[int, StringName] = {1: &"trio", 2: &"brigade"}

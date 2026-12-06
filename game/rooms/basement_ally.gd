@@ -151,11 +151,16 @@ func is_talking() -> bool:
 
 # --- what the hero sees ------------------------------------------------------------
 
-## «E — поговорить» over it (`text`: the key of the device) or nothing.
+## «E — поговорить» over it (`text`: the key of the device) or nothing. Rules
+## §8ч.6: the teacher's with his notebook's new ones, seen from afar -
+## «E — поговорить · новое N».
 func show_hint(on: bool, text: String = "") -> void:
 	_hint.visible = on and not _talking
 	if on:
-		_hint.text = text if not text.is_empty() else Strings.hint(BasementTalk.TALK_HINT, false)
+		var line := text if not text.is_empty() else Strings.hint(BasementTalk.TALK_HINT, false)
+		if who == TEACHER and not Archive.new_line().is_empty():
+			line += " · " + Archive.new_line()
+		_hint.text = line
 
 
 func is_hint_visible() -> bool:

@@ -20,9 +20,9 @@
 ##   by the hero for `sec` s - with that many there already their time begins
 ##   again; a blow of `damage` each `hit_every` s at the nearest enemy, never
 ##   the hero; gone at a door;
-## - «Перекур» (the Brigade's): in a fight, SMOKE quiet seconds - no swing of the
-##   fists, no damage taken - and the hero heals `heal` a second, `room_most` a
-##   room at most;
+## - «Перекур» (the Brigade's): in a fight, `quiet` seconds with no damage taken
+##   (§8щ.6: hitting allowed - a quiet from blows healed nobody in a fight) and
+##   the hero heals `heal` a second, `room_most` a room at most;
 ## - «Встречный план» (the Brigade's): every enemy switched off adds `per_kill`
 ##   to the plan (to 100); full, the next module's shot costs no cooldown and
 ##   hurts `scale` times (ModuleEffects.next_scale), the plan back to 0.
@@ -52,7 +52,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"trophy/smoke_break/quiet": 2.0,
 	&"trophy/smoke_break/heal": 3.0,
 	&"trophy/smoke_break/room_most": 30.0,
-	&"trophy/counter_plan/per_kill": 4.0,
+	&"trophy/counter_plan/per_kill": 7.0,
 	&"trophy/counter_plan/scale": 2.0,
 }
 
@@ -78,7 +78,7 @@ var _effects: ModuleEffects
 var _player: Node3D
 var _health: Health
 var _fists: Fists
-## «Перекур»: seconds since the last swing or the last damage; healed this room;
+## «Перекур»: seconds since the last damage taken; healed this room;
 ## the heal's part not given yet (whole points only).
 var _quiet: float = 0.0
 var _smoked: float = 0.0
@@ -146,7 +146,7 @@ func smoked() -> float:
 	return _smoked
 
 
-## Seconds of quiet now (no swing, no damage).
+## Seconds of quiet now (no damage taken).
 func quiet() -> float:
 	return _quiet
 
@@ -179,7 +179,6 @@ func _smoke(delta: float) -> void:
 
 
 func _on_swing_resolved(hits: int, _kills: int) -> void:
-	_quiet = 0.0
 	if hits > 0 and has(THERMO_LOOP):
 		_hits += 1
 		if _hits % maxi(roundi(tune(&"trophy/thermo_loop/every")), 1) == 0:

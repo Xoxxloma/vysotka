@@ -237,6 +237,10 @@ const CAPTION_TROPHY_LEFT := &"RUN_CAPTION_TROPHY_LEFT"
 const NOTES_MAX := 2
 const NOTE_FROM_WALL := 0.9
 const NOTE_CLEAR := 0.5
+## Rules §8ч.6: a note this far in from the door out (2-3 m); the stray thing's
+## this far from the thing.
+const NOTE_FROM_DOOR := 2.5
+const NOTE_BY_THING := 0.8
 const TUNING: Dictionary[StringName, float] = {
 	## Health given back when a fight room is cleared, on entering the second level, in a rest room.
 	&"room/heal": 0.0,
@@ -2853,8 +2857,9 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 				_start_foreman_fight.call_deferred()
 		[ResidentEvents.STRAY_THING, &"opt_1"]:
 			_event_psychosis(ResidentEvents.tuned(&"event/stray_thing/psychosis"), info)
-			# §8ш.3: the next note from reality (game-developer2's §8ч), the board a leak.
-			run.reality_note_due = true
+			# §8ш.3: a note from reality (game-developer2's §8ч; §8ч.6: at the thing,
+			# at once), the board a leak.
+			_drop_reality_note()
 			info["reality_note"] = true
 			var leaks := LedBoard.leaks_at(MetaStore.breakthroughs())
 			if not leaks.is_empty():
@@ -3182,10 +3187,9 @@ func _tier_rest() -> void:
 
 
 ## Rules §8ч.1 (task 21, idea 9): a cleared fight room of a tier leaves a note
-## by its wall with notes/chance, NOTES_MAX a run (the boss's and the event's
-## rooms never come here); which: Archive.next_note - the tier's, the real ones
-## after breakthrough 2, the stray thing's touch (run.reality_note_due) making
-## the next a real one (taken off here).
+## with notes/chance, NOTES_MAX a run (the boss's and the event's rooms never
+## come here); which: Archive.next_note - the tier's, the real ones after
+## breakthrough 2 by psychosis (§8ч.6). Where: on the way out (_note_spot).
 func _maybe_drop_note() -> void:
 	if _arena == null or _arena.layout == null or run == null or _notes_dropped >= NOTES_MAX:
 		return
@@ -3194,25 +3198,59 @@ func _maybe_drop_note() -> void:
 	if rng.randf() >= _tuned(&"notes/chance"):
 		return
 	var psychosis := _drum.psychosis.total(_drum.drum.module_ids()) if _drum != null else 0.0
-	var note := Archive.next_note(run.level, rng, run.reality_note_due, psychosis)
+	var note := Archive.next_note(run.level, rng, false, psychosis)
 	if note <= 0:
 		return
-	if Archive.is_real(note):
-		run.reality_note_due = false
+	_lay_note(note, _arena.to_global(_note_spot(rng)))
+	_notes_dropped += 1
+
+
+## Rules §8ш.3 with §8ч.6: the stray thing touched - a note from reality at
+## once, on the floor by the thing (toward the hero), whatever the run's notes.
+func _drop_reality_note() -> void:
+	if _arena == null or run == null:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run.run_seed, &"reality_note", run.level, run.room])
+	var at := _player.global_position if is_instance_valid(_player) else _arena.global_position
+	if _resident != null and is_instance_valid(_resident):
+		var thing := _resident.global_position
+		var toward := Enemy.flat(at - thing)
+		at = thing + (toward.normalized() * NOTE_BY_THING if toward.length() > 0.1 else Vector3(0.0, 0.0, NOTE_BY_THING))
+	if _arena.nav != null:
+		var open := _arena.nav.nearest_open(Vector2(at.x, at.z))
+		at = Vector3(open.x, 0.0, open.y)
+	_lay_note(Archive.real_note(rng), Vector3(at.x, 0.0, at.z))
+
+
+## Note `note` on the floor at `at` (global): picked up with E (_on_note_taken).
+func _lay_note(note: int, at: Vector3) -> void:
 	var pickup := NotePickup.new()
 	pickup.name = "Note"
 	pickup.note = note
 	_arena.add_child(pickup)
-	pickup.global_position = _arena.to_global(_note_spot(rng))
+	pickup.global_position = at
 	pickup.taken.connect(_on_note_taken)
-	_notes_dropped += 1
 	note_dropped.emit(note)
 
 
-## A spot on the floor by one of the room's walls (NOTE_FROM_WALL in), free of
-## its things; the room's middle failing that.
+## Rules §8ч.6 (the critic's play review): on the way out - NOTE_FROM_DOOR in
+## from the door the hero leaves by (one of a fork's), on free floor; failing
+## that, by a wall (NOTE_FROM_WALL in), the room's middle at the last.
 func _note_spot(rng: RandomNumberGenerator) -> Vector3:
 	var layout := _arena.layout
+	var doors := _exit_doors()
+	if not doors.is_empty():
+		var door := doors[rng.randi_range(0, doors.size() - 1)]
+		var mouth := _arena.to_local(door.get_entry_point())
+		var inward := Vector2(-mouth.x, -mouth.z)
+		inward = inward.normalized() if inward.length() > 0.1 else Vector2.DOWN
+		var across := Vector2(-inward.y, inward.x)
+		for reach: float in [NOTE_FROM_DOOR, NOTE_FROM_DOOR - 0.5, NOTE_FROM_DOOR + 0.5]:
+			for aside: float in [0.0, 0.7, -0.7, 1.4, -1.4]:
+				var at := Vector2(mouth.x, mouth.z) + inward * reach + across * aside
+				if layout.is_free(at, NOTE_CLEAR) and not layout.on_machine(at, MACHINE_CLEAR):
+					return Vector3(at.x, 0.0, at.y)
 	var bounds := layout.bounds().grow(-NOTE_FROM_WALL)
 	for attempt in 24:
 		var along := rng.randf()
@@ -3229,6 +3267,19 @@ func _note_spot(rng: RandomNumberGenerator) -> Vector3:
 		if layout.is_free(at, NOTE_CLEAR):
 			return Vector3(at.x, 0.0, at.y)
 	return Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y)
+
+
+## The doors the hero leaves the room by (its «дальше», a fork's), as _open_doors
+## opens them.
+func _exit_doors() -> Array[Door]:
+	var doors := _arena.get_doors()
+	var out: Array[Door] = []
+	if doors.is_empty():
+		return out
+	var fork := run.tier != null and run.room >= 1 and run.room <= run.tier.rooms.size() and bool(run.tier.rooms[run.room - 1].get("fork_after", false))
+	for index in (mini(doors.size(), 3) if fork and doors.size() >= 2 else 1):
+		out.append(doors[index])
+	return out
 
 
 ## A note picked up: in the archive (unread), «Записка: <title>» for 2 s.
