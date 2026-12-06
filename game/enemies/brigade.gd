@@ -132,7 +132,10 @@ const LINE_SHIFT_MIN := 2.0
 const SLIDE_STEP := 0.1
 ## A worker behind its place more than this (m) hurries, up to ×(1 + CATCH_MOST).
 const CATCH_FROM := 0.5
-const CATCH_MOST := 1.0
+const CATCH_MOST := 2.0
+## A worker's goal follows its place no faster than this (m/s): over the
+## star's run in a rush (7.8 m/s), a ring's leap past a corner smoothed.
+const PLACE_SLEW := 10.0
 ## RING: from / to (m) in RING_SEC; held at its smallest a moment.
 const RING_FROM := 6.0
 const RING_TO := 2.0
@@ -200,6 +203,8 @@ var _line_way: Vector3 = Vector3.RIGHT
 var _line_across: Vector3 = Vector3.FORWARD
 ## §8у.14: this ring's squeeze done.
 var _squeezed: bool = false
+## §8у.14: the workers' goals now (each following its place, _drive).
+var _goals: Array[Vector3] = []
 var _line_at: Vector3 = Vector3.ZERO
 var _passes: int = 0
 ## RING / STAR: the middle, the radius now, the turn now.
@@ -450,6 +455,7 @@ func _begin_break(seconds: float) -> void:
 func _gather(delta: float) -> void:
 	_gather_left -= delta
 	var places := _places()
+	_goals = places.duplicate()
 	var near := true
 	for index in workers.size():
 		var worker := workers[index]
@@ -546,10 +552,16 @@ func _squeeze() -> void:
 ## hurries, up to ×(1 + CATCH_MOST): the formation holds by a wall.
 func _drive(speed: float) -> void:
 	var places := _places()
+	# §8у.14: a place never leaps (a ray of the ring past a thing's corner):
+	# its worker's goal goes to it no faster than PLACE_SLEW.
+	if _goals.size() != places.size():
+		_goals = places.duplicate()
+	var step := PLACE_SLEW * get_physics_process_delta_time()
 	for index in workers.size():
 		var worker := workers[index]
-		worker.goal = places[index]
-		var behind := _flat(worker.global_position).distance_to(_flat(places[index]))
+		_goals[index] = _goals[index].move_toward(places[index], step)
+		worker.goal = _goals[index]
+		var behind := _flat(worker.global_position).distance_to(_flat(_goals[index]))
 		worker.speed = maxf(speed, 0.1) * 1.5 * (1.0 + clampf(behind - CATCH_FROM, 0.0, CATCH_MOST))
 		worker.look_at_way = _toward_hero(worker.global_position)
 
