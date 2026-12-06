@@ -126,6 +126,8 @@ const REWARDS_KEY := &"run/rewards"
 
 ## Captions of a shot (rules, section 10.5): a misfire says why, a glitch what it does.
 const CAPTION_MISFIRE := &"SHOT_MISFIRE"
+## Rules §8т.8: the misfire's reason in a fixer's field («помехи»).
+const CAPTION_JAMMED := &"SHOT_JAMMED"
 const CAPTION_EMPTY := &"SHOT_EMPTY"
 const CAPTION_GLITCH := &"SHOT_GLITCH"
 ## What a glitch does, by tier (rules, section 6).
@@ -278,6 +280,12 @@ func strike_shot() -> Dictionary:
 	out["outcome"] = STRIKE_EMPTY
 	if not can_act():
 		return out
+	# §8т.8: in a fixer's field the strike is uncharged, the charge spent.
+	if is_jammed():
+		var jam := _jam_misfire()
+		out["outcome"] = STRIKE_MISFIRE
+		out["module"] = jam["module"]
+		return out
 	var result := drum.fire_chamber(false, _rng, 0.0, true)
 	_start_cooldown(_tune(&"drum/cooldown"))
 	var outcome: StringName = result["outcome"]
@@ -396,8 +404,19 @@ func scrap_scale() -> float:
 
 ## Moves the cooldown and the black chamber recharge by `delta` seconds. Does
 ## nothing without live enemies, with the drum switched off or before setup().
+## Rules §8т.8 (task 21, the author): the hero in a fixer's field (FixerZone,
+## after its warning) - the drum jammed: no recharge, neither by the time nor by
+## the fists; a shot a misfire, its charge spent; Q as ever. Out of the field the
+## recharge goes on where it stood. Nothing else touches the drum so.
+func is_jammed() -> bool:
+	return FixerZone.holds_hero()
+
+
 func advance(delta: float) -> void:
 	if delta <= 0.0 or not _started or not combat_active or not is_enabled():
+		return
+	# §8т.8: jammed - the cooldown and the cursed chamber's recharge stand.
+	if is_jammed():
 		return
 	if _cooldown_left > 0.0:
 		_cooldown_gone += delta
@@ -418,6 +437,10 @@ func fire() -> bool:
 		return false
 	if not can_act():
 		return _deny()
+	# §8т.8: in a fixer's field a misfire.
+	if is_jammed():
+		_jam_misfire()
+		return true
 	var result: Dictionary
 	if is_legacy():
 		result = drum.fire(mode(), _rng, _drum_tune(&"drum/misfire_per_strong"))
@@ -569,7 +592,8 @@ func add_psychosis(amount: float, scaled: bool = true) -> float:
 ## 4 s hold only for the base cooldown; nothing while the drum charges by itself
 ## after a Q (§8в.9).
 func cut_cooldown(seconds: float, earliest: float) -> float:
-	if _cooldown_left <= 0.0 or seconds <= 0.0:
+	# §8т.8: jammed - nothing charges it (the fists, the teacher's «Отличник»).
+	if _cooldown_left <= 0.0 or seconds <= 0.0 or is_jammed():
 		return 0.0
 	if is_loop():
 		if _self_charging:
@@ -741,6 +765,20 @@ func _psychosis_on() -> bool:
 ## module's name for the tax of the strong ones, «the name» of a passive
 ## augment, §8б.1); a glitch with what it does.
 ## `result` is what Drum.fire() returned, with `tier` for a glitch.
+## §8т.8: a shot in a fixer's field - a misfire as a passive one's: the drum
+## turns one chamber past (the cursed one too: no glitch, no psychosis; its
+## glitch stays loaded), the cooldown begins, «ОСЕЧКА · помехи». The result.
+func _jam_misfire() -> Dictionary:
+	var result := drum.step(skip_empty())
+	result["outcome"] = Drum.OUT_MISFIRE
+	result["misfire_reason"] = Drum.REASON_JAMMED
+	_start_cooldown(_tune(&"drum/cooldown"))
+	Events.drum_fired.emit(result)
+	Events.caption_requested.emit(shot_caption(result), Drum.OUT_MISFIRE)
+	Events.drum_changed.emit()
+	return result
+
+
 static func shot_caption(result: Dictionary) -> String:
 	var module: StringName = result.get("module", ModuleDb.NONE)
 	var def: ModuleDef = ModuleDb.get_def(module) if module != ModuleDb.NONE else null
@@ -750,6 +788,8 @@ static func shot_caption(result: Dictionary) -> String:
 		Drum.OUT_GLITCH:
 			var tier := clampi(result.get("tier", 0), 0, GLITCH_NAMES.size() - 1)
 			return Strings.of(CAPTION_GLITCH) % Strings.of(GLITCH_NAMES[tier])
+	if result.get("misfire_reason", "") == Drum.REASON_JAMMED:
+		return Strings.of(CAPTION_MISFIRE) % Strings.of(CAPTION_JAMMED)
 	if result.get("misfire_reason", "") == Drum.REASON_PASSIVE and def != null:
 		return Strings.of(CAPTION_PASSIVE) % def.title
 	return Strings.of(CAPTION_MISFIRE) % (def.title if def != null else Strings.of(CAPTION_EMPTY))

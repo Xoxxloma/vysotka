@@ -29,6 +29,12 @@ static var _holding: Dictionary[int, bool] = {}
 static var _applied: bool = false
 
 
+## Rules §8т.8 (task 21, the author): the hero in a field now - the drum jammed
+## (DrumController.is_jammed: no recharge, a shot a misfire). The fixer's alone.
+static func holds_hero() -> bool:
+	return not _holding.is_empty()
+
+
 static func tuned(key: StringName) -> float:
 	return Tuning.f(key, Fixer.TUNING[key])
 

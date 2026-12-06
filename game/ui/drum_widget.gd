@@ -69,6 +69,11 @@ const SHORT_LETTERS := 3
 const LETTERS_SHARE := 0.4
 ## The lock of the sealed chamber.
 const COLOR_LOCK := Palette.GLITCH_PALE
+## Rules §8т.8 (task 21): the drum jammed in a fixer's field - its circle grey
+## (not violet: no glitch, no psychosis), «ПОМЕХИ» in its middle.
+const COLOR_JAMMED := Color(0.42, 0.43, 0.46)
+const COLOR_JAMMED_RIM := Color(0.6, 0.61, 0.64)
+const JAMMED_TEXT := &"DRUM_JAMMED_TEXT"
 ## The smallest size the middle line of the rewards' drum shrinks to, to fit.
 const NEXT_FONT_MIN := 8
 ## The room the middle keeps to the edge of any chamber (the lead).
@@ -127,6 +132,8 @@ var _last_fired: int = -1
 var _laid_count: int = Drum.CHAMBERS
 ## The geometry was laid for the rewards' drum.
 var _laid_framed: bool = false
+## §8т.8: jammed as last drawn.
+var _was_jammed: bool = false
 ## The side of the middle's square as _layout() lays it.
 var _misfire_side: float = 0.0
 
@@ -208,8 +215,16 @@ func advance(delta: float) -> void:
 		_boxes[black].bg_color = black_color()
 	if _turner.advance(delta):
 		_place_chambers()
+	if is_jammed() != _was_jammed:
+		_was_jammed = is_jammed()
+		refresh()
 	_show_plan()
 	queue_redraw()
+
+
+## §8т.8: the drum jammed in a fixer's field.
+func is_jammed() -> bool:
+	return is_instance_valid(_controller) and _controller.is_jammed()
 
 
 ## §8щ.3: «ПЛАН N %» while the drum holds «Встречный план» (Trophies.plan());
@@ -360,6 +375,8 @@ func middle_font_size() -> int:
 ## when empty, the black one deep violet, moving towards hot violet and back
 ## while a glitch is loaded.
 func chamber_color(chamber: int) -> Color:
+	if is_jammed():
+		return COLOR_JAMMED
 	if chamber == _black():
 		return black_color()
 	return COLOR_LOADED if _category_of(chamber) != &"" else COLOR_EMPTY
@@ -368,6 +385,8 @@ func chamber_color(chamber: int) -> Color:
 ## The colour of the category of the module in a chamber (its letters and rim);
 ## white for an empty chamber and the black one.
 func category_color(chamber: int) -> Color:
+	if is_jammed():
+		return COLOR_JAMMED_RIM
 	var category := _category_of(chamber) if chamber != _black() else &""
 	return CATEGORY_COLORS.get(category, UiStyle.COLOR_TEXT)
 
@@ -383,6 +402,8 @@ func chamber_count() -> int:
 
 
 func black_color() -> Color:
+	if is_jammed():
+		return COLOR_JAMMED
 	if not is_black_pulsing():
 		return COLOR_BLACK
 	return COLOR_BLACK.lerp(COLOR_GLITCH, 0.5 - 0.5 * cos(_pulse * TAU * PULSE_HZ))
@@ -472,6 +493,8 @@ func is_flashing() -> bool:
 func misfire_text() -> String:
 	if not is_instance_valid(_controller):
 		return ""
+	if is_jammed():
+		return Strings.of(JAMMED_TEXT)
 	if is_framed():
 		return next_text()
 	var forecast := _controller.forecast()
@@ -552,13 +575,13 @@ func _draw() -> void:
 	if recharge < 1.0 and black >= 0 and black < _chamber_centers.size():
 		var at := _chamber_centers[black]
 		draw_arc(at, _dot * RECHARGE_ARC_SHARE, -PI / 2.0, -PI / 2.0 + TAU * recharge, 32,
-			COLOR_RECHARGE, RECHARGE_ARC_WIDTH, true)
+			COLOR_JAMMED_RIM if is_jammed() else COLOR_RECHARGE, RECHARGE_ARC_WIDTH, true)
 	var ring_radius := _radius * RING_SHARE
 	var width := maxf(_radius * RING_WIDTH_SHARE, 2.0)
 	draw_arc(_center, ring_radius, 0.0, TAU, 64, COLOR_RING_BACK, width, true)
 	var fill := ring_fill()
 	if fill > 0.0:
-		var color := COLOR_RING_FLASH if is_flashing() else COLOR_RING
+		var color := COLOR_JAMMED_RIM if is_jammed() else (COLOR_RING_FLASH if is_flashing() else COLOR_RING)
 		var line := width * (1.6 if is_flashing() else 1.0)
 		# From twelve o'clock, clockwise.
 		draw_arc(_center, ring_radius, -PI / 2.0, -PI / 2.0 + TAU * fill, 64, color, line, true)
@@ -667,6 +690,8 @@ func _black() -> int:
 
 
 func _rim_color(chamber: int) -> Color:
+	if is_jammed():
+		return COLOR_JAMMED_RIM
 	if chamber == _black():
 		return COLOR_BLACK_RIM
 	return category_color(chamber) if _category_of(chamber) != &"" else COLOR_RIM

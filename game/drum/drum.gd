@@ -41,6 +41,8 @@ const REASON_BLACK_EMPTY := "black_empty"
 const REASON_TAX := "tax"
 ## A passive augment's chamber (rules §8б.1).
 const REASON_PASSIVE := "passive"
+## Rules §8т.8: a shot in a fixer's field - a misfire («ОСЕЧКА · помехи»).
+const REASON_JAMMED := "jammed"
 
 ## What a chamber holds (`content` of chamber_info()).
 const HOLDS_MODULE := &"module"
