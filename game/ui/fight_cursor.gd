@@ -15,6 +15,15 @@
 ## - Menus, the shelter, a pause, the mouse over a panel - an arrow in the same
 ##   style, brighter over a button.
 ## - On the gamepad none: the direction is the arrow at his ring (§8яд.5г).
+## §8яд.7 (the critic's check of 21f93d2):
+## - the ring bright with its glow only as the fist glows: a misfire ahead (a
+##   passive or empty chamber, a fixer's field - ChamberMark.next_of crossed)
+##   keeps it dim, the charge spent for nothing;
+## - a talk's window open in a fight room (GameHud.is_talk_open): the arrow;
+## - an open drop-down list or any embedded window over the game (it draws over
+##   every canvas layer): none, the system's shown;
+## - the story's films (StoryDirector.in_film: a comic, a scene, the decay, the
+##   credits): none, the system's hidden too.
 ## Its size Settings.cursor_size(): small, medium (the default), large. A thin
 ## dark edge under every line, so it reads on the light floors. Never red.
 class_name FightCursor
@@ -55,7 +64,8 @@ const ARROW_POINTS: Array[Vector2] = [
 ]
 const STRIKE_PATH := ^"WeaponMount/Strike"
 
-## What it draws now (tests): {kind, at, scale, ring, dot, hollow, glow, hot}.
+## What it draws now (tests): {kind, at, scale, ring, dot, hollow, glow, hot,
+## system (the system's cursor shown)}.
 var shown: Dictionary = {}
 var _canvas: Control
 
@@ -88,7 +98,7 @@ func _exit_tree() -> void:
 
 func _process(_delta: float) -> void:
 	shown = state_now()
-	var hide_system: bool = shown["kind"] != Kind.NONE
+	var hide_system: bool = shown["kind"] != Kind.NONE or not shown["system"]
 	if hide_system and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	elif not hide_system and Input.mouse_mode == Input.MOUSE_MODE_HIDDEN and Settings.last_device != &"gamepad":
@@ -100,18 +110,29 @@ func _process(_delta: float) -> void:
 func state_now() -> Dictionary:
 	var scale: float = SCALES[clampi(Settings.cursor_size(), 0, SCALES.size() - 1)]
 	var at := get_viewport().get_mouse_position()
-	var state := {"kind": Kind.NONE, "at": at, "scale": scale, "ring": TEAL_REST, "dot": null, "hollow": false, "glow": false, "hot": false}
+	var state := {"kind": Kind.NONE, "at": at, "scale": scale, "ring": TEAL_REST, "dot": null, "hollow": false, "glow": false, "hot": false, "system": false}
 	if Settings.last_device == &"gamepad":
+		return state
+	# §8яд.7: the story's films - nothing over them, not the system's either.
+	var story := get_tree().get_first_node_in_group(StoryDirector.GROUP) as StoryDirector
+	if story != null and story.in_film():
+		return state
+	# §8яд.7: a drop-down list (an embedded window) draws over every layer: the system's.
+	if not get_tree().root.get_embedded_subwindows().is_empty():
+		state["system"] = true
 		return state
 	var hero := get_tree().get_first_node_in_group(&"player") as Player
 	var hovered := _hovered()
-	if hero == null or not hero.is_inside_tree() or get_tree().paused or hero.calm or hovered != null:
+	var hud := get_tree().get_first_node_in_group(GameHud.GROUP) as GameHud
+	var talking := hud != null and hud.is_talk_open()
+	if hero == null or not hero.is_inside_tree() or get_tree().paused or hero.calm or hovered != null or talking:
 		state["kind"] = Kind.ARROW
 		state["hot"] = hovered is BaseButton and not (hovered as BaseButton).disabled
 		return state
 	var drum := get_tree().get_first_node_in_group(DrumController.GROUP) as DrumController
 	var next := ChamberMark.next_of(drum)
-	var charged := drum != null and not next.is_empty() and drum.can_act()
+	# §8яд.7: bright as the fist glows - a misfire ahead (crossed) never.
+	var charged: bool = drum != null and not next.is_empty() and not next["crossed"] and drum.can_act()
 	state["glow"] = charged
 	if not next.is_empty():
 		if next["cursed"]:

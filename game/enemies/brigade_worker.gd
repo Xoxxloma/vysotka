@@ -24,6 +24,10 @@ const PUSH_SHARE := 0.35
 ## The visor: a strip over its eyes on its head's bone (metres; its head's frame).
 const VISOR_SIZE := Vector3(0.26, 0.06, 0.08)
 const VISOR_AT := Vector3(0.0, 0.07, 0.13)
+## Rules §8яд.7 (the critic's check of the Brigade): while it can't be stunned
+## (stunned, then t2boss/stun_immune), its amber visor dark grey; lit again as it
+## may be. A drum's shot on it then - a dull clang (AudioDirector, `clanged`).
+const VISOR_DARK := Color(0.2, 0.21, 0.22)
 
 ## The middle one of the chain, bigger.
 var foreman: bool = false
@@ -33,6 +37,8 @@ var speed: float = 0.0
 ## Where its formation has it look (flat; Enemy.face); its walk's way while none.
 var look_at_way: Vector3 = Vector3.ZERO
 var visor: MeshInstance3D
+## §8яд.7: the last drum's shot on it came while it couldn't be stunned (the clang).
+var clanged: bool = false
 var _steel: Array[ShaderMaterial] = []
 var _immune_left: float = 0.0
 ## §8у.14: its way round a thing to its place (_aim).
@@ -109,12 +115,35 @@ func take_stun() -> bool:
 	return true
 
 
+## §8яд.7: a stun would take now (not stunned, not in its immunity, alive).
+func can_be_stunned() -> bool:
+	return _immune_left <= 0.0 and not is_stunned() and health != null and not health.is_dead()
+
+
+## §8яд.7: a drum's shot on it marks whether it could be stunned as it landed -
+## before the shot's own stun (Enemy.stun comes after its strike).
+func _on_hit_taken(hit: HitInfo) -> void:
+	super._on_hit_taken(hit)
+	clanged = hit != null and hit.kind == HitInfo.KIND_DRUM and not can_be_stunned()
+
+
 func _physics_process(delta: float) -> void:
 	_immune_left = maxf(_immune_left - delta, 0.0)
 	# Rules §8яа.8 (task 22): an enemy knocked into it by the strong strike stuns it.
 	if Enemy.knocked_into(self, body_radius, KNOCK_REACH) != null:
 		take_stun()
+	_light_visor()
 	super._physics_process(delta)
+
+
+## §8яд.7: amber while it may be stunned, dark grey while not.
+func _light_visor() -> void:
+	if visor == null:
+		return
+	var glow := visor.material_override as StandardMaterial3D
+	var colour := NeonLook.AMBER if can_be_stunned() else VISOR_DARK
+	if glow != null and glow.albedo_color != colour:
+		glow.albedo_color = colour
 
 
 ## §8у.8: down - its death's pose, standing still (not dead: the Brigade waits

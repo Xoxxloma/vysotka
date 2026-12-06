@@ -91,6 +91,12 @@ func test_the_open_ring_by_the_drum() -> bool:
 	check_eq(shown.get("ring"), FightCursor.TEAL_REST, "§8яд recharging: the ring dim")
 	check(not shown.get("glow", true), "no glow")
 	check(shown.get("hollow", false) and shown.get("dot") == FightCursor.GREY, "§8яд.5б a passive next: the dot grey, hollow (a misfire ahead)")
+	# §8яд.7 (the critic): charged with the misfire still ahead - dim, as the fist is dark.
+	_controller.advance(_controller.cooldown_left() + 0.01)
+	await physics_frames(1)
+	check(_controller.can_act() and _cursor.shown.get("hollow", false), "control: charged, the misfire ahead")
+	check(_cursor.shown.get("ring") == FightCursor.TEAL_REST and not _cursor.shown.get("glow", true), "§8яд.7 a misfire ahead: the ring dim, no glow")
+	check_eq(DrumLoop.glow_of(_controller), DrumLoop.Glow.NONE, "control: the fist dark")
 	for chamber in _controller.drum.chamber_count():
 		if _controller.drum.module_at(chamber) == &"chain":
 			_controller.drum.hammer = chamber
@@ -136,4 +142,45 @@ func test_the_aim_s_small_ring() -> bool:
 	Input.action_release(&"punch")
 	await physics_frames(1)
 	check_eq(_cursor.shown.get("kind"), FightCursor.Kind.RETICLE, "closed: the open ring again")
+	return true
+
+
+## §8яд.7 (the critic's check of 21f93d2): a talk's window open in a fight room -
+## the arrow; the story's film (a comic, a scene, the decay, the credits) - none,
+## the system's hidden too; a drop-down list open (an embedded window draws over
+## every canvas layer) - none of ours, the system's shown.
+func test_the_talks_the_films_and_the_lists() -> bool:
+	_cursor_up()
+	_stage([&"kinetic"])
+	await physics_frames(3)
+	check_eq(_cursor.shown.get("kind"), FightCursor.Kind.RETICLE, "control: a fight, the ring")
+	var hud := GameHud.new()
+	add_node(hud)
+	hud.set_talk_open(true)
+	await frames(2)
+	check_eq(_cursor.shown.get("kind"), FightCursor.Kind.ARROW, "§8яд.7 a talk's window open: the arrow")
+	hud.set_talk_open(false)
+	await frames(2)
+	check_eq(_cursor.shown.get("kind"), FightCursor.Kind.RETICLE, "the talk shut: the ring again")
+	var story := StoryDirector.new()
+	add_node(story)
+	story.scene_started.emit(&"test_film")
+	await frames(2)
+	check(story.in_film(), "control: a film on")
+	check(_cursor.shown.get("kind") == FightCursor.Kind.NONE and not _cursor.shown.get("system", true), "§8яд.7 a film: none of ours, nor the system's")
+	story.scene_finished.emit(&"test_film")
+	await frames(2)
+	check_eq(_cursor.shown.get("kind"), FightCursor.Kind.RETICLE, "the film over: the ring")
+	var list := OptionButton.new()
+	list.add_item("a")
+	list.add_item("b")
+	add_node(list)
+	list.show_popup()
+	await frames(2)
+	var popped := not tree.root.get_embedded_subwindows().is_empty()
+	check(popped, "control: the list open, embedded")
+	check(_cursor.shown.get("kind") == FightCursor.Kind.NONE and _cursor.shown.get("system", false), "§8яд.7 a list open: the system's cursor, not ours under it")
+	list.get_popup().hide()
+	await frames(2)
+	check_eq(_cursor.shown.get("kind"), FightCursor.Kind.RETICLE, "the list shut: the ring")
 	return true

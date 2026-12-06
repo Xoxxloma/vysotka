@@ -109,6 +109,16 @@ const ARROW_LENGTH := 0.26
 const ARROW_WIDTH := 0.2
 const ARROW_EDGE := 0.035
 const RING_NAME := "HeroRing"
+## §8яд.7 (the lead, after 21f93d2): the ring and its arrow over the enemies' red
+## telegraphs - in a zone of a blow he must see where he stands, and the red
+## fill laid over the ring turned it red-brown (red is the enemies' and the
+## danger's only). Drawn in the transparent pass after the floor's telegraphs
+## (Telegraph: priority 0) and under the punches' flashes (PunchMarks, 20), the
+## depth test kept (bodies still hide it); its teal over its edge. On the
+## characters' layer: the floor's decals (the enemies' spots, cull mask 1) tint
+## nothing of it.
+const RING_PRIORITY := 10
+const RING_LAYERS := 1 << (CHARACTER_LAYER - 1)
 ## His spot is larger and brighter than an enemy's: he is found in the crowd by it.
 const HERO_SPOT_RADIUS := 1.0
 const HERO_SPOT_STRENGTH := 0.85
@@ -1216,10 +1226,11 @@ func _build_ring() -> void:
 	_ring = MeshInstance3D.new()
 	_ring.name = RING_NAME
 	var mesh := ArrayMesh.new()
-	_add_band(mesh, RING_EDGE, 0.0, _flat_material(RING_EDGE_COLOR))
-	_add_band(mesh, RING_WIDTH, 0.004, _flat_material(Palette.HERO))
+	_add_band(mesh, RING_EDGE, 0.0, _flat_material(RING_EDGE_COLOR, RING_PRIORITY))
+	_add_band(mesh, RING_WIDTH, 0.004, _flat_material(Palette.HERO, RING_PRIORITY + 1))
 	_ring.mesh = mesh
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ring.layers = RING_LAYERS
 	_ring.position = Vector3(0.0, RING_HEIGHT, 0.0)
 	host.add_child.call_deferred(_ring)
 	if spot != null:
@@ -1227,10 +1238,11 @@ func _build_ring() -> void:
 	var arrow := host.get_node_or_null(DashVanish.ARROW) as MeshInstance3D
 	if arrow != null:
 		var tip := ArrayMesh.new()
-		_add_arrow(tip, ARROW_EDGE, 0.0, _flat_material(RING_EDGE_COLOR))
-		_add_arrow(tip, 0.0, 0.006, _flat_material(Palette.HERO))
+		_add_arrow(tip, ARROW_EDGE, 0.0, _flat_material(RING_EDGE_COLOR, RING_PRIORITY))
+		_add_arrow(tip, 0.0, 0.006, _flat_material(Palette.HERO, RING_PRIORITY + 1))
 		arrow.mesh = tip
 		arrow.material_override = null
+		arrow.layers = RING_LAYERS
 		arrow.transform = Transform3D(Basis.IDENTITY, Vector3(0.0, RING_HEIGHT + 0.005, 0.0))
 
 
@@ -1239,10 +1251,14 @@ func ring() -> MeshInstance3D:
 	return _ring
 
 
-static func _flat_material(colour: Color) -> StandardMaterial3D:
+## A flat unshaded colour in the transparent pass at `priority` (RING_PRIORITY:
+## over the telegraphs), solid (alpha 1), the depth test kept.
+static func _flat_material(colour: Color, priority: int) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = colour
+	material.albedo_color = Color(colour, 1.0)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.render_priority = priority
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return material
 

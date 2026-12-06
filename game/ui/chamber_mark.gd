@@ -75,12 +75,19 @@ static func family_color(id: StringName) -> Color:
 
 
 ## What the next shot is: {color, crossed (a misfire ahead), letters, cursed};
-## empty out of a fight of the loop.
+## empty out of a fight of the loop. §8яд.7 (the critic's check of tier 2): in a
+## fixer's field (controller.is_jammed()) the shot is a misfire whatever is under
+## the hammer (§8т.8) - so said ahead: grey, crossed, never the cursed one's
+## violet (no glitch there either); the fist dark (DrumLoop.glow_of), the
+## cursor as the fist (FightCursor).
 static func next_of(controller: DrumController) -> Dictionary:
 	if not is_instance_valid(controller) or not controller.is_loop() or not controller.combat_active:
 		return {}
 	var drum := controller.drum
 	var chamber := drum.shot_chamber(true)
+	if controller.is_jammed():
+		var letters := CURSED_TEXT if chamber == drum.black_chamber() else _letters(drum.module_at(chamber))
+		return {"color": GREY, "crossed": true, "letters": letters, "cursed": false, "jammed": true}
 	if chamber == drum.black_chamber():
 		return {"color": VIOLET, "crossed": false, "letters": "", "cursed": true}
 	var id := drum.module_at(chamber)

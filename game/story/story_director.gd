@@ -29,6 +29,8 @@ const END_SCREEN_KEY := &"run/end_screen"
 const COMICS_KEY := &"story/comics"
 ## Plan 26, А2: «остаться» as a comic too (if its file is there).
 const STAY_ID := &"stay"
+## §8яд.7: the story's director in the scene (FightCursor finds it here).
+const GROUP := &"story_director"
 
 ## The summary of the run that ended, for the shelter the reload builds.
 static var pending_summary: Dictionary = {}
@@ -50,7 +52,17 @@ var scene_set: BeforeTheJob
 ## Plan 26, А2: the comic playing now (null outside it).
 var comic: ComicPlayer
 var end_card: EndCard
+## §8яд.7 (the critic): the scene or comic playing now (scene_started, till its
+## scene_finished); &"" outside one. FightCursor draws nothing over a film.
+var playing: StringName = &""
 var _director: RunDirector
+
+
+func _init() -> void:
+	# §8яд.7: found by FightCursor; what plays kept as it starts and ends.
+	add_to_group(GROUP)
+	scene_started.connect(func(id: StringName) -> void: playing = id)
+	scene_finished.connect(func(_id: StringName) -> void: playing = &"")
 
 
 func setup(director: RunDirector) -> void:
@@ -70,6 +82,16 @@ func setup(director: RunDirector) -> void:
 	add_child(roof_choice)
 	choice_due.connect(_open_choice)
 	roof_choice.decided.connect(_on_choice_decided)
+
+
+## §8яд.7: a film of the story on the screen now - a comic or a scene (playing),
+## a death's decay (DeathNoise), the credits.
+func in_film() -> bool:
+	if playing != &"":
+		return true
+	if noise != null and noise.is_playing():
+		return true
+	return credits != null and is_instance_valid(credits) and credits.is_running()
 
 
 ## Rules §8х.1 with §8яг.1 (225a740, the author: «прорыв это ПРОХОД ВСЕЙ

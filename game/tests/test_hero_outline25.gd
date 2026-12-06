@@ -108,4 +108,21 @@ func test_a_ring_under_his_feet_and_the_arrow_at_it() -> bool:
 	var tip_box := tip.get_aabb()
 	check(tip_box.position.z > -(HeroLook.ARROW_FROM + HeroLook.ARROW_LENGTH + 0.1) and tip_box.end.z < -HeroLook.RING_RADIUS, "at the ring, ahead along the aim: %s" % tip_box)
 	check(arrow.visible, "shown in a fight")
+	# §8яд.7 (the lead after 21f93d2: an enemy's telegraph over him laid its red
+	# over the ring): drawn after the telegraphs, the teal over its edge, on the
+	# characters' layer (the decals, mask 1, paint nothing of it). The frame's
+	# pixels: look25/look_shots.gd diag=1 (a telegraph put under him).
+	var telegraph := Telegraph.new()
+	var red := telegraph.material_override as BaseMaterial3D
+	for drawn: ArrayMesh in [mesh, tip]:
+		for surface in 2:
+			var material := drawn.surface_get_material(surface) as BaseMaterial3D
+			check(material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED and material.render_priority > red.render_priority,
+				"§8яд.7 after the telegraphs (%d over %d)" % [material.render_priority, red.render_priority])
+			check(material.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED and is_equal_approx(material.albedo_color.a, 1.0), "solid, unlit")
+			check(not material.no_depth_test, "bodies still hide it")
+		check((drawn.surface_get_material(1) as BaseMaterial3D).render_priority > (drawn.surface_get_material(0) as BaseMaterial3D).render_priority, "its teal over its edge")
+	telegraph.free()
+	for node: VisualInstance3D in [ring, arrow]:
+		check(node.layers & 1 == 0 and node.layers == 1 << (CharacterVisual.CHARACTER_LAYER - 1), "§8яд.7 %s on the characters' layer: no decal paints it" % node.name)
 	return true

@@ -144,3 +144,47 @@ func test_the_drum_grey_with_its_word_in_the_field() -> bool:
 	await frames(3)
 	check(widget.misfire_text() != Strings.of(DrumWidget.JAMMED_TEXT), "out of it: its own text again")
 	return true
+
+
+## Rules §8яд.7 (the critic's check of tier 2): in the field the shot ahead is
+## said a misfire - the mark over him grey and crossed, the fist dark, the
+## cursor dim with a grey hollow dot (the charge would go for nothing); the
+## cursed one under the hammer grey too (no glitch there). Out of it as before.
+func test_the_misfire_ahead_shown_in_the_field() -> bool:
+	_stage()
+	var device := Settings.last_device
+	Settings.last_device = &"keyboard"
+	var cursor := FightCursor.new()
+	add_node(cursor)
+	await physics_frames(3)
+	await frames(2)
+	check(_controller.can_act(), "control: charged")
+	var next := ChamberMark.next_of(_controller)
+	check(not next.is_empty() and not next["crossed"], "control: out of a field a shot ahead: %s" % [next])
+	check_eq(DrumLoop.glow_of(_controller), DrumLoop.Glow.CHARGED, "control: the fist lit")
+	check(cursor.shown.get("glow", false), "control: the cursor bright")
+	var zone := _zone()
+	await seconds(FixerZone.tuned(&"fixer/zone_warn") + 0.2)
+	await frames(2)
+	check(_controller.is_jammed() and _controller.can_act(), "control: jammed, the charge still there")
+	next = ChamberMark.next_of(_controller)
+	check(next.get("crossed", false) and next.get("color") == ChamberMark.GREY and not next.get("cursed", true), "§8яд.7 the mark ahead: grey, crossed: %s" % [next])
+	var mark := _player.get_node_or_null(ChamberMark.NODE_NAME) as ChamberMark
+	check(mark != null and mark.shown.get("crossed", false) and mark.shown.get("color") == ChamberMark.GREY, "§8яд.7 the mark over him crossed: %s" % [mark.shown if mark != null else {}])
+	check_eq(DrumLoop.glow_of(_controller), DrumLoop.Glow.NONE, "§8яд.7 the fist dark")
+	check(not cursor.shown.get("glow", true) and cursor.shown.get("ring") == FightCursor.TEAL_REST, "§8яд.7 the cursor dim, no glow")
+	check(cursor.shown.get("hollow", false) and cursor.shown.get("dot") == FightCursor.GREY, "§8яд.7 its dot grey, hollow")
+	var drum := _controller.drum
+	drum.sealed = false
+	drum.glitch_loaded = true
+	drum.hammer = drum.black_chamber()
+	next = ChamberMark.next_of(_controller)
+	check(next.get("crossed", false) and next.get("color") == ChamberMark.GREY and not next.get("cursed", true), "§8яд.7 the cursed one ahead in the field: grey, crossed, no violet: %s" % [next])
+	zone.cancel()
+	await physics_frames(2)
+	await frames(2)
+	check(not _controller.is_jammed(), "control: out of it")
+	next = ChamberMark.next_of(_controller)
+	check(not next.get("crossed", true) and next.get("cursed", false), "out of it the cursed one's violet again: %s" % [next])
+	Settings.last_device = device
+	return true
