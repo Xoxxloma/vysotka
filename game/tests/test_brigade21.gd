@@ -225,7 +225,7 @@ func _to_tier_two_boss() -> void:
 
 
 func test_tier_two_s_boss_the_brigade_with_its_knob() -> bool:
-	check_eq(RunDirector.TUNING[&"t2boss/brigade"], 0.0, "§8у till whole: the stand-in by default")
+	check_eq(RunDirector.TUNING[&"t2boss/brigade"], 1.0, "§8у whole: the Brigade by default (TestCase pins the stand-in)")
 	_knob(&"t2boss/brigade", 1.0)
 	await _to_tier_two_boss()
 	check_eq(_director.room_type(), TierPlan.BOSS, "control: tier 2's boss room")

@@ -1401,6 +1401,17 @@ func _nearest_enemy(player: Node3D, waves: WaveDirector, grabber: bool) -> Node3
 		# §8ф.3: the core no target while an antenna shields it.
 		if enemy is HouseCore and (enemy as HouseCore).shielded():
 			continue
+		# Rules §8у (task 21): the Brigade is one enemy of the wave, its root the
+		# formation's middle with no body - its workers are the targets, the
+		# nearest standing one as anybody active.
+		if enemy is Brigade:
+			for worker in (enemy as Brigade).workers:
+				if is_instance_valid(worker) and worker.is_active():
+					var near := worker.global_position.distance_squared_to(player.global_position)
+					if near < best_distance[3]:
+						best_distance[3] = near
+						best[3] = worker
+			continue
 		var distance := enemy.global_position.distance_squared_to(player.global_position)
 		var rank := 3
 		if enemy.has_method(&"is_active") and not enemy.call(&"is_active"):

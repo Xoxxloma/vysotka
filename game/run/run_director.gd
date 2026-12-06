@@ -241,9 +241,9 @@ const TUNING: Dictionary[StringName, float] = {
 	## going; 0, none: the room at once, as before (the tests).
 	&"room/fade": 0.35,
 	## Rules §8у (task 21, game-developer2's): 1, tier 2's boss the Brigade;
-	## 0, game-developer's stand-in (the horde with the brigadier, §8с.1) - till the
-	## Brigade is whole (its slices; the tests of the stand-in pin 0).
-	&"t2boss/brigade": 0.0,
+	## 0, game-developer's stand-in (the horde with the brigadier, §8с.1) - the
+	## tests of the stand-in (TestCase pins 0).
+	&"t2boss/brigade": 1.0,
 	## Rules §8у.7: 1, the Brigade's entrance (BrigadeIntro); 0, the fight at once
 	## (the tests).
 	&"boss2/intro": 1.0,
