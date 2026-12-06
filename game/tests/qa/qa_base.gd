@@ -452,6 +452,10 @@ static func _code_default(key: StringName) -> float:
 		return Grab.TUNING[key]
 	if Psychosis.DEFAULTS.has(key):
 		return Psychosis.DEFAULTS[key]
+	# Rules 8ya-a (task 22): the floor's knobs (psychosis/floor_mode 1) - without this a key
+	# nobody had read came back as 0 and stayed so for the tests after (game-developer's find).
+	if PsychosisLoop.TUNING.has(key):
+		return PsychosisLoop.TUNING[key]
 	if DrumController.TUNING.has(key):
 		return DrumController.TUNING[key]
 	# The enemies' tables (the brute's scale, the elites'): read by name.
