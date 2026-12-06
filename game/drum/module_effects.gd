@@ -786,7 +786,8 @@ func _chain_with(targets: int, damage: float, first_range: float, jump_range: fl
 	var from := _flat(_player.global_position)
 	var reach := first_range
 	var left := maxi(targets, 0)
-	var candidates := _targets()
+	# Rules §8ц.3: grounded ones - the discharge never jumps to them.
+	var candidates := _targets().filter(func(enemy: Node3D) -> bool: return not HouseGuard.against(enemy, &"chain"))
 	var color := Palette.HERO
 	while left > 0:
 		var next: Node3D = null
@@ -884,7 +885,7 @@ func _burn_due(zone: FireZone) -> void:
 		for enemy in _targets():
 			if zone.covers(enemy.global_position):
 				_strike(enemy, zone.tick_damage, Vector3.ZERO, 0.0, &"arson")
-				if zone.afterburn_sec > 0.0:
+				if zone.afterburn_sec > 0.0 and not HouseGuard.against(enemy, &"arson"):
 					_afterburn[enemy.get_instance_id()] = {
 						"enemy": enemy, "left": zone.afterburn_sec, "dps": zone.afterburn_dps, "tick": zone.tick_sec,
 					}
@@ -1011,12 +1012,25 @@ func _strike(enemy: Node3D, amount: float, direction: Vector3, knockback: float,
 	var hurtbox := enemy.get_node_or_null(^"Hurtbox") as Hurtbox
 	if hurtbox == null:
 		return false
+	# Rules §8ц.3 (task 21): the house's guard against this module.
+	if HouseGuard.against(enemy, tag):
+		match tag:
+			&"chain", &"arson":
+				return false
+			&"lunge":
+				amount *= HouseGuard.HALF
+				knockback = 0.0
+			&"heartburst":
+				amount *= HouseGuard.HALF
 	return hurtbox.take_hit(PlayerDamage.hit(amount, HitInfo.KIND_DRUM, _player, direction, knockback, tag))
 
 
 func _stun(enemy: Node3D, seconds: float) -> void:
 	var health := enemy.get_node_or_null(^"Health") as Health
 	if health == null or health.is_dead() or not enemy.has_method(&"stun"):
+		return
+	# Rules §8ц.3: screened implants - the stun's never; grounded - the chain's never.
+	if HouseGuard.against(enemy, &"stun") or HouseGuard.against(enemy, &"chain"):
 		return
 	enemy.call(&"stun", seconds)
 

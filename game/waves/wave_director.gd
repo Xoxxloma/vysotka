@@ -116,6 +116,8 @@ func start(
 	_arena = arena
 	_target = target
 	_rng = rng
+	# §8ц.3: the guard's own draws by the room's seed (its other draws as they were).
+	_guard_rng.seed = hash([rng.seed, &"house_guard"])
 	wave_count = _waves.size()
 	_target_health = target.get_node_or_null(^"Health") as Health
 	if _target_health != null:
@@ -187,6 +189,10 @@ func advance(delta: float) -> void:
 ## Rules §8ш.3 (task 21): the elites still to come with no shield (the snitch's;
 ## RunDirector sets it at a room's start).
 var bare_elites: int = 0
+## Rules §8ц.3 (task 21): the house's guard (a module, &"" none) on
+## house/guard_share of the creeps, shooters and shock-workers that come.
+var house_guard: StringName = &""
+var _guard_rng := RandomNumberGenerator.new()
 
 
 ## Rules §8т.2 (task 21): an enemy made by someone else (the fused the room's
@@ -677,6 +683,10 @@ func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool, way: Dictionary 
 			shielded = false
 		if shielded:
 			enemy.call(&"give_shield")
+	# §8ц.3: the house's guard, drawn on its own (the room's draws as they were).
+	var role: Variant = enemy.get(&"role")
+	if house_guard != &"" and role is StringName and HouseGuard.ROLES.has(role) and _guard_rng.randf() < HouseMemory.tuned(&"house/guard_share"):
+		HouseGuard.put(enemy as Node3D, house_guard)
 	var parent: Node = spawn_parent if spawn_parent != null else self
 	var parent_3d := parent as Node3D
 	# Placed before add_child, so physics interpolation starts at the spawn point.

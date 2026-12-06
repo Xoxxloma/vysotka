@@ -349,6 +349,16 @@ func _tell_house() -> void:
 				queue.push_front(lines[index])
 
 
+## §8ц.3: the module the house guards against this run (&"" none).
+func house_guard() -> StringName:
+	if run == null:
+		return &""
+	for answer in run.house_answers:
+		if answer["kind"] == HouseMemory.GUARD:
+			return StringName(answer["module"])
+	return &""
+
+
 ## §8ц.4: the summary's lines of the run's answers.
 func house_lines() -> Array[String]:
 	var out: Array[String] = []
@@ -2048,6 +2058,8 @@ func _start_tier_room() -> void:
 		else:
 			# §8ш.3: the snitch's word - the elites to come with no shield.
 			_waves.bare_elites = run.bare_elites
+			# §8ц.3: the house's guard of the run.
+			_waves.house_guard = house_guard()
 			_waves.start(waves, _arena, _player, run.rng(STREAM_SPAWNS))
 			# §8т.2: the fused there from the first wave, at their spots.
 			_place_fused(layout)
