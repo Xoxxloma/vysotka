@@ -6,15 +6,25 @@
 ## psychosis's alone) - the hero in it walks `fixer/slow` 40 % slower (a Tuning
 ## modifier on player/speed while he is in any field; his dash is the dash's
 ## own speed, as ever). cancel() takes it away (a blow on its fixer in the warning).
+## §8т.8 (the critic's play review, game-developer2's): the field reads unlike a
+## blow's outline - a dense grey haze (light enough on tier 2's dark floor) with
+## the ripple of interference over it: RIPPLES thin grey rings running from the
+## middle out, out of step, flickering (plain materials: no shader of its own).
 class_name FixerZone
 extends Node3D
 
 const GROUP := &"fixer_zones"
 ## The modifier of the hero's walk while he is in a field (one for all of them).
 const SOURCE := &"fixer_zone"
-const HAZE_COLOR := Color(0.14, 0.14, 0.15, 0.55)
+const HAZE_COLOR := Color(0.46, 0.47, 0.5, 0.62)
 const HAZE_HEIGHT := 0.35
 const RING_ALPHA := 0.85
+## The ripple: rings, each across the circle in RIPPLE_SEC, this wide, this grey.
+const RIPPLES := 3
+const RIPPLE_SEC := 1.1
+const RIPPLE_WIDTH := 0.07
+const RIPPLE_COLOR := Color(0.86, 0.87, 0.9, 0.8)
+const FLICKER_HZ := 11.0
 
 enum Phase { WARN, FIELD, DONE }
 
@@ -23,6 +33,8 @@ var phase: Phase = Phase.WARN
 var left: float = 0.0
 var _mark: Telegraph
 var _haze: MeshInstance3D
+var _ripples: Array[MeshInstance3D] = []
+var _time: float = 0.0
 
 ## The zones the hero stands in now (instance ids): the slow is on while any.
 static var _holding: Dictionary[int, bool] = {}
@@ -71,6 +83,25 @@ func _ready() -> void:
 	_haze.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_haze.visible = false
 	add_child(_haze)
+	for index in RIPPLES:
+		var ring := TorusMesh.new()
+		ring.inner_radius = maxf(radius - RIPPLE_WIDTH, 0.01)
+		ring.outer_radius = radius
+		ring.rings = 48
+		ring.ring_segments = 4
+		var light := StandardMaterial3D.new()
+		light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		light.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		light.albedo_color = RIPPLE_COLOR
+		var ripple := MeshInstance3D.new()
+		ripple.name = "Ripple%d" % index
+		ripple.mesh = ring
+		ripple.material_override = light
+		ripple.position.y = HAZE_HEIGHT + 0.01
+		ripple.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ripple.visible = false
+		add_child(ripple)
+		_ripples.append(ripple)
 	_show()
 
 
@@ -100,6 +131,25 @@ func cancel() -> void:
 	queue_free()
 
 
+## §8т.8: the ripple runs out from the middle, the rings out of step, a flicker.
+func _process(delta: float) -> void:
+	if phase != Phase.FIELD:
+		return
+	_time += delta
+	for index in _ripples.size():
+		var share := fposmod(_time / RIPPLE_SEC + float(index) / float(_ripples.size()), 1.0)
+		var grown := lerpf(0.12, 1.0, share)
+		var ripple := _ripples[index]
+		ripple.scale = Vector3(grown, 1.0, grown)
+		var flicker := 0.75 + 0.25 * sin(_time * TAU * FLICKER_HZ + float(index) * 2.1)
+		(ripple.material_override as StandardMaterial3D).albedo_color = Color(RIPPLE_COLOR, RIPPLE_COLOR.a * (1.0 - share * 0.7) * flicker)
+
+
+## The rings of the ripple (tests).
+func ripples() -> Array[MeshInstance3D]:
+	return _ripples
+
+
 func _physics_process(delta: float) -> void:
 	if phase == Phase.DONE:
 		return
@@ -126,9 +176,11 @@ func _show() -> void:
 		_mark.show_circle(centre, radius, Telegraph.fill_alpha())
 		_haze.visible = false
 	else:
-		# The field: its outline, the haze inside.
+		# The field: its outline, the haze inside, the ripple over it.
 		_mark.show_circle(centre, radius, 0.0)
 		_haze.visible = true
+	for ripple in _ripples:
+		ripple.visible = phase == Phase.FIELD
 
 
 ## The hero's walk slowed while any field holds him: the modifier set or taken
