@@ -593,11 +593,24 @@ func test_the_cursed_flash_obeys_the_screen_glitches() -> bool:
 func test_coupling_s_chain_is_the_hero_s_teal() -> bool:
 	_stage([&"coupling"])
 	_enemy(CREEP_SCENE, Vector3(0.0, 0.0, -3.0))
+	_enemy(CREEP_SCENE, Vector3(0.0, 0.0, -7.0))
 	await physics_frames(3)
 	_fire(1)
+	await physics_frames(1)
 	var links := _effects.find_children("Coupling*", "MeshInstance3D", false, false)
-	check(not links.is_empty(), "§8яб.8 «Сцепка»'s chain under the hero's effects")
+	check_eq(links.size(), 2, "§8яб.8 «Сцепка»'s chain under the hero's effects: hero - near - far")
 	for link in links:
 		var colours := _colours(link)
 		check(not colours.is_empty() and colours.all(_teal), "teal: %s" % [colours])
+		# The lead (task 23's summary): it read near invisible from the camera.
+		var box := (link as MeshInstance3D).mesh as BoxMesh
+		check(box != null and box.size.x >= 0.15, "thick, as the Brigade's: %.2f m" % (box.size.x if box != null else 0.0))
+		check(link.get_node_or_null(^"Glow") != null, "a teal glow round it")
+	if links.is_empty():
+		return true
+	# The near one pulled on to the middle: the hero's link follows it, longer.
+	var first := links[0] as Node3D
+	var was := first.global_transform.basis.z.length()
+	await seconds(0.2)
+	check(is_instance_valid(first) and first.global_transform.basis.z.length() > was + 0.3, "the links follow the ones held: %.2f -> %.2f m" % [was, first.global_transform.basis.z.length() if is_instance_valid(first) else 0.0])
 	return true

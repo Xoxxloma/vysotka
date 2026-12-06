@@ -75,7 +75,13 @@ const THERMO_TICK := 0.5
 ## «Сцепка»: the pull no faster than this; its chain seen this long, this thick.
 const COUPLING_PULL_MOST := 20.0
 const CHAIN_SEC := 0.4
-const CHAIN_THICK := 0.08
+## The lead's look of «Сцепка»'s chain (task 23): thick enough to read from the
+## camera (the Brigade's links are 0.22 across), a teal glow round it pulsing
+## while it pulls (GLOW_HZ), the links following the ones it holds.
+const CHAIN_THICK := 0.16
+const CHAIN_GLOW := 0.36
+const GLOW_ALPHA := 0.3
+const GLOW_HZ := 9.0
 ## «Код вахты»: the residents come this far to the hero's sides.
 const RESIDENT_SIDE := 1.2
 
@@ -306,14 +312,18 @@ func _couple() -> void:
 	for entry: Array in lane.slice(0, maxi(roundi(tune(&"trophy/coupling/targets")), 1)):
 		targets.append(entry[1] as Node3D)
 	var points: Array[Vector3] = [here]
+	# What each point is on: the hero, the ones it holds (the links follow them).
+	var ends: Array = [_player]
 	if targets.is_empty():
 		points.append(here + aim * tune(&"trophy/coupling/length"))
-		_chain(points)
+		ends.append(null)
+		_chain(points, ends)
 		return
 	var middle := Vector3.ZERO
 	for enemy in targets:
 		middle += Enemy.flat(enemy.global_position)
 		points.append(Enemy.flat(enemy.global_position))
+		ends.append(enemy)
 	middle /= float(targets.size())
 	for enemy in targets:
 		var to := middle - Enemy.flat(enemy.global_position)
@@ -324,7 +334,7 @@ func _couple() -> void:
 		var speed := minf(sqrt(2.0 * maxf(friction, 1.0) * to.length()), COUPLING_PULL_MOST)
 		enemy.call(&"apply_knockback", to.normalized() * speed)
 	_pulls.append({"targets": targets, "left": tune(&"trophy/coupling/hit_sec"), "scale": _effects.shot_scale(), "middle": middle})
-	_chain(points)
+	_chain(points, ends, maxf(CHAIN_SEC, tune(&"trophy/coupling/hit_sec")))
 
 
 ## The pulls come together: each hit and stunned.
@@ -354,27 +364,49 @@ func _advance_pulls(delta: float) -> void:
 	for index in range(_links.size() - 1, -1, -1):
 		var link := _links[index]
 		link["left"] = float(link["left"]) - delta
+		link["age"] = float(link["age"]) + delta
+		var node: Variant = link["node"]
 		if float(link["left"]) <= 0.0:
-			var node: Variant = link["node"]
 			if is_instance_valid(node):
 				(node as Node).queue_free()
 			_links.remove_at(index)
+			continue
+		if is_instance_valid(node):
+			_place_link(link)
 
 
-## The chain seen a moment: links from point to point at the hands' height - in
-## the hero's teal (rules §8яб.8: «Сцепка» is his), so under his effects, not the room.
-func _chain(points: Array[Vector3]) -> void:
+## A link between its two ends now (an end gone: where it was), its glow pulsing.
+func _place_link(link: Dictionary) -> void:
+	var node := link["node"] as MeshInstance3D
+	for side: String in ["from", "to"]:
+		var end: Variant = link[side + "_node"]
+		if is_instance_valid(end) and end is Node3D:
+			link[side] = Enemy.flat((end as Node3D).global_position) + Vector3.UP * BrigadeChain.HAND_HEIGHT
+	var from: Vector3 = link["from"]
+	var to: Vector3 = link["to"]
+	var length := maxf(from.distance_to(to), 0.05)
+	var up := Vector3.UP if absf((to - from).normalized().dot(Vector3.UP)) < 0.99 else Vector3.RIGHT
+	node.global_transform = Transform3D(Basis.looking_at(to - from if length > 0.05 else Vector3.FORWARD, up).scaled_local(Vector3(1.0, 1.0, length)), (from + to) * 0.5)
+	var glow := link["glow"] as StandardMaterial3D
+	glow.albedo_color.a = GLOW_ALPHA * (0.65 + 0.35 * sin(float(link["age"]) * TAU * GLOW_HZ))
+
+
+## The chain: links from point to point at the hands' height, `seconds` (the
+## pull's) - in the hero's teal (rules §8яб.8: «Сцепка» is his), so under his
+## effects, not the room; thick, a glow round each (its own material: it pulses),
+## following the hero and the ones held (`ends`: a node or null per point).
+func _chain(points: Array[Vector3], ends: Array = [], seconds: float = CHAIN_SEC) -> void:
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = Palette.HERO
+	material.albedo_color = Palette.HERO.lightened(0.2)
 	for index in range(1, points.size()):
 		var from := points[index - 1] + Vector3.UP * BrigadeChain.HAND_HEIGHT
 		var to := points[index] + Vector3.UP * BrigadeChain.HAND_HEIGHT
-		var length := from.distance_to(to)
-		if length < 0.05:
+		if from.distance_to(to) < 0.05:
 			continue
+		# A unit long, stretched to its length (it follows the ones held).
 		var box := BoxMesh.new()
-		box.size = Vector3(CHAIN_THICK, CHAIN_THICK, length)
+		box.size = Vector3(CHAIN_THICK, CHAIN_THICK, 1.0)
 		box.material = material
 		var link := MeshInstance3D.new()
 		link.name = "Coupling%d" % index
@@ -382,10 +414,36 @@ func _chain(points: Array[Vector3]) -> void:
 		link.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		link.top_level = true
 		link.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		var glow := StandardMaterial3D.new()
+		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		glow.albedo_color = Color(Palette.HERO, GLOW_ALPHA)
+		var halo := BoxMesh.new()
+		halo.size = Vector3(CHAIN_GLOW, CHAIN_GLOW, 1.0)
+		halo.material = glow
+		var around := MeshInstance3D.new()
+		around.name = "Glow"
+		around.mesh = halo
+		around.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		link.add_child(around)
 		var holder: Node = _effects if is_instance_valid(_effects) else _room()
 		holder.add_child(link)
-		link.global_transform = Transform3D(Basis.looking_at(to - from, Vector3.UP), (from + to) * 0.5)
-		_links.append({"node": link, "left": CHAIN_SEC})
+		var entry := {
+			"node": link, "left": seconds, "age": 0.0, "glow": glow, "from": from, "to": to,
+			"from_node": ends[index - 1] if index - 1 < ends.size() else null,
+			"to_node": ends[index] if index < ends.size() else null,
+		}
+		_place_link(entry)
+		_links.append(entry)
+
+
+## The links of the chain now (tests): their nodes.
+func chain_links() -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for link in _links:
+		if is_instance_valid(link["node"]):
+			out.append(link["node"] as MeshInstance3D)
+	return out
 
 
 ## The chains pulling now (tests).
