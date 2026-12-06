@@ -100,6 +100,11 @@ const LINE_FADE := 0.3
 const LINE_HEIGHT := 3.9
 const COLOR_LINE := Color(0.92, 0.93, 0.95)
 const FORM_LINES: Dictionary = {Form.LINE: "BOSS2_FORM_LINE_%d", Form.RING: "BOSS2_FORM_RING_%d", Form.STAR: "BOSS2_FORM_STAR_%d"}
+## Rules §8ц.2 (task 21): the formations' names in the house's memory; the
+## board's line as the remembered one comes first, shown this long.
+const FORM_NAMES: Dictionary = {Form.LINE: "line", Form.RING: "ring", Form.STAR: "star"}
+const EXPERIENCE_TEXT := &"LED_EXPERIENCE"
+const EXPERIENCE_SHOWN := 3.0
 const PLAN_DONE_LINES := "BOSS2_PLAN_DONE_%d"
 const BREAK_LINES := "BOSS2_BREAK_%d"
 const FALL_LINE := &"BOSS2_FALL"
@@ -168,6 +173,10 @@ var hurry: float = 1.0
 var call_in: Callable = Callable()
 ## Tests: the next formation forced (Form.BREAK: none).
 var next_override: Form = Form.BREAK
+## Rules §8ц.2 (task 21): the formation that hurt the hero most last time - the
+## first one (RunDirector sets it; BREAK none). The hero's damage by formation.
+var remembered: Form = Form.BREAK
+var hurt_by: Dictionary = {}
 ## §8у.4: the plan (%), its top this fight, how many times done ahead of time.
 var plan: float = 0.0
 var plan_peak: float = 0.0
@@ -397,6 +406,13 @@ func _physics_process(delta: float) -> void:
 func _next_form() -> Form:
 	if next_override != Form.BREAK:
 		return next_override
+	# §8ц.2: the house remembers - the formation that hurt most first, the
+	# order going on after it.
+	if remembered != Form.BREAK:
+		var at := [Form.LINE, Form.RING].find(remembered)
+		if at >= 0:
+			_order_at = at + 1
+		return remembered
 	var order: Array[Form] = [Form.LINE, Form.RING]
 	if phase >= 2:
 		order.append(Form.STAR)
@@ -429,6 +445,14 @@ func _begin(next: Form) -> void:
 			_radius = STAR_RADIUS
 			_turn = _rng.randf() * TAU
 			_show_telegraph(true)
+	# §8ц.2: the remembered one - «ОПЫТ УЧТЁН» on the wall's board a moment.
+	if remembered != Form.BREAK and next == remembered:
+		remembered = Form.BREAK
+		_board_hold = EXPERIENCE_SHOWN
+		var board := _board()
+		if board != null:
+			board.show_still(Strings.of(EXPERIENCE_TEXT))
+			_board_text = ""
 	formation_started.emit(next)
 
 
@@ -935,9 +959,32 @@ func _board() -> LedBoard:
 	return plan_board
 
 
-func _on_player_hit(_hit: HitInfo) -> void:
+func _on_player_hit(hit: HitInfo) -> void:
 	if is_active() and is_inside_tree():
 		add_plan(tuned(&"t2boss/plan_hit"))
+		# §8ц.1: the hero's damage by formation, for the house's memory.
+		if form != Form.BREAK and hit != null:
+			hurt_by[form] = float(hurt_by.get(form, 0.0)) + hit.amount
+
+
+## §8ц.1: the formation that hurt the hero most this fight ("line", "ring",
+## "star"; "" none).
+func worst_form() -> String:
+	var worst := ""
+	var most := 0.0
+	for which: Form in hurt_by:
+		if float(hurt_by[which]) > most:
+			most = float(hurt_by[which])
+			worst = String(FORM_NAMES.get(which, ""))
+	return worst
+
+
+## §8ц.2: the formation of `name` (FORM_NAMES; BREAK none).
+static func form_of(form_name: String) -> Form:
+	for which: Form in FORM_NAMES:
+		if FORM_NAMES[which] == form_name:
+			return which
+	return Form.BREAK
 
 
 func _sound(sound: StringName) -> void:

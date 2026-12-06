@@ -12,6 +12,9 @@
 ## random and a line of its five at random, never the same line twice running;
 ## the fight begins with that head (phase 1 round from it); the window goes by
 ## itself in SHORT_SEC, sooner by E or a punch.
+## - the house remembers (rules §8ц.2 with the critic's §8ц.7, task 21): the
+## short one with the head she fell under last (RunDirector.house_trio) and a
+## line of its «помню» (BOSS_REMEMBER_<HEAD>_<N>) in place of the random one.
 ## While it lasts she stands and nothing hurts her (Boss.held), the hero has no
 ## control, the others the wave brought stand. A short E - the rest of the line,
 ## then the next; a short Esc or Start - the pause, it waits; E or Esc held
@@ -40,6 +43,8 @@ const NEXT_KEY := &"DLG_NEXT"
 ## never twice running.
 const LAST_KEY := "short_last"
 const SAVE_WHO := &"boss"
+## §8ц.2: the «помню» lines a head has.
+const REMEMBER_LINES := 2
 
 var full: bool = true
 var skipped: bool = false
@@ -192,7 +197,11 @@ func _begin() -> void:
 		_hide_hud(true)
 		_say(Dialogues.boss_line(&"cook"))
 	else:
-		var said := _short_line()
+		# §8ц.2: the house remembers the head she fell under - it speaks first.
+		var remembered: StringName = &""
+		if _director != null and _director.has_method(&"house_trio"):
+			remembered = _director.call(&"house_trio")
+		var said := _remember_line(remembered) if HouseMemory.HEADS.has(remembered) else _short_line()
 		# Her head on the one that speaks: the fight begins with it.
 		boss.call(&"intro_turn", _persona, 0.0)
 		_say(said)
@@ -218,6 +227,13 @@ func _short_line() -> StringName:
 	_persona = ORDER[code / 10]
 	head = Boss.intro_head(_persona)
 	return Dialogues.boss_lines(head)[code % 10]
+
+
+## §8ц.2: the head `persona` and a line of its «помню» at random.
+func _remember_line(persona: StringName) -> StringName:
+	_persona = persona
+	head = Boss.intro_head(persona)
+	return StringName("BOSS_REMEMBER_%s_%d" % [HouseMemory.HEADS[persona], randi_range(1, REMEMBER_LINES)])
 
 
 func _say(key: StringName) -> void:

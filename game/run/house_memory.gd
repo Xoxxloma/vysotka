@@ -22,7 +22,7 @@ const BRIGADE := &"brigade"
 ## The order answers are taken in past house/max_answers.
 const ORDER: Array[StringName] = [PATH, GUARD, TRIO, PATH, BRIGADE]
 ## The answers carried out so far (the slices of idea 8: A paths, B guards, C bosses).
-const READY: Array[StringName] = [PATH, GUARD]
+const READY: Array[StringName] = [PATH, GUARD, TRIO, BRIGADE]
 ## The starting module (never counted, task 9).
 const IMPULSE := &"wave"
 ## §8ц.3: the modules a guard answers.

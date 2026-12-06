@@ -351,6 +351,36 @@ func _tell_house() -> void:
 				queue.push_front(lines[index])
 
 
+## §8ц.2: the Trio's head the house remembers this run (her persona; &"" none).
+func house_trio() -> StringName:
+	if run == null:
+		return &""
+	for answer in run.house_answers:
+		if answer["kind"] == HouseMemory.TRIO:
+			return StringName(answer["head"])
+	return &""
+
+
+## §8ц.2: the Brigade's formation the house remembers this run (BREAK none).
+func house_brigade() -> Brigade.Form:
+	if run == null:
+		return Brigade.Form.BREAK
+	for answer in run.house_answers:
+		if answer["kind"] == HouseMemory.BRIGADE:
+			return Brigade.form_of(String(answer["form"]))
+	return Brigade.Form.BREAK
+
+
+## §8ц.1: the formation that hurt the hero most in the Brigade's fight, the
+## house's flag (as it falls, or as the run ends in its fight).
+func _keep_brigade(brigade: Node) -> void:
+	if not HouseMemory.enabled() or not is_instance_valid(brigade) or brigade is not Brigade:
+		return
+	var worst := (brigade as Brigade).worst_form()
+	if worst != "":
+		HouseMemory.keep_brigade(worst)
+
+
 ## §8ц.3: the module the house guards against this run (&"" none).
 func house_guard() -> StringName:
 	if run == null:
@@ -2126,6 +2156,10 @@ func _brigade_wave() -> Array:
 func _on_brigade_spawned(enemy: Node3D) -> void:
 	if enemy is Brigade:
 		(enemy as Brigade).call_in = _brigade_call_in
+		# Rules §8ц.2: the house remembers the formation that hurt most; §8ц.1
+		# the one that hurts most this time kept as it falls.
+		(enemy as Brigade).remembered = house_brigade()
+		(enemy as Brigade).fell.connect(_keep_brigade.bind(enemy))
 		# Rules §8у.7: its entrance as it comes in.
 		if _tuned(&"boss2/intro") >= 0.5:
 			if _brigade_intro != null and is_instance_valid(_brigade_intro):
@@ -3843,9 +3877,13 @@ func quit_run() -> bool:
 ## The run ends (a death, a victory, the menu): the rooms done (R-85: a death in
 ## room 3 - 2), the psychosis now, and a return to the shelter counted (§8н.9).
 func _close_run(victory: bool) -> void:
-	# Rules §8ц.1: the run's counters kept in the house's window.
+	# Rules §8ц.1: the run's counters kept in the house's window; the Brigade's
+	# formation if the run ends in its fight.
 	if _house != null:
 		_house.end_run()
+	for brigade in get_tree().get_nodes_in_group(Brigade.GROUP):
+		if is_instance_valid(brigade) and (brigade as Brigade).is_active():
+			_keep_brigade(brigade)
 	_rooms_done = _rooms_before_tier + maxi(run.room - (0 if victory or state != State.FIGHT else 1), 0)
 	_psychosis_at_end = _drum.psychosis_total() if _drum != null else 0.0
 	MetaStore.add_story_return()
