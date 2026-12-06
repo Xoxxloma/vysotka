@@ -25,6 +25,7 @@ var _captions: Array[String] = []
 var _player: Player
 var _controller: DrumController
 var _trophies: Trophies
+var _effects: ModuleEffects
 
 
 func cleanup() -> void:
@@ -287,6 +288,7 @@ func _stage(ids: Array[StringName]) -> void:
 	var rig := Stage.add_drum(holder, _player)
 	_controller = rig.drum
 	_trophies = rig.trophies
+	_effects = rig.effects
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	_controller.setup(rng)
@@ -389,4 +391,108 @@ func test_counter_plan_on_the_drum_s_circle() -> bool:
 		Events.enemy_died.emit(null, null)
 	await frames(1)
 	check_eq(widget.plan_text(), "ПЛАН 40 %", "its share")
+	return true
+
+
+# --- slice B: «Термоконтур», «Таран-привод», «Сцепка» -----------------------------
+
+## Fires the drum's chamber `chamber` now (the hammer turned to it, the cooldown past).
+func _fire(chamber: int) -> void:
+	_controller.drum.hammer = chamber
+	_controller.advance(_controller.cooldown_left() + 0.01)
+	check(_controller.fire(), "control: chamber %d fired" % (chamber + 1))
+
+
+func test_thermo_loop_every_fourth_hit_boils_the_enemies_not_the_hero() -> bool:
+	_stage([&"thermo_loop"])
+	var creep := _creep(Vector3(1.0, 0.0, 0.0))
+	await physics_frames(2)
+	var fists := _player.get_node(^"WeaponMount/Fists") as Fists
+	var health := _player.get_node(^"Health") as Health
+	var hero_hp := health.hp
+	for i in 3:
+		fists.swing_resolved.emit(1, 0)
+	fists.swing_resolved.emit(0, 0)
+	check(tree.get_nodes_in_group(WaterPuddle.GROUP).is_empty(), "§8щ.2 three hits and a miss: no water yet")
+	fists.swing_resolved.emit(1, 0)
+	var puddles := tree.get_nodes_in_group(WaterPuddle.GROUP)
+	check_eq(puddles.size(), 1, "§8щ.2 the fourth hit: boiling water round the hero")
+	if puddles.is_empty():
+		return true
+	var puddle := puddles[0] as WaterPuddle
+	check(puddle.burns_enemies_only(), "it burns the enemies, not the hero")
+	check_near(puddle.radius, 2.0, "§8щ.2 2 m round him")
+	check(puddle.find_child("Steam", true, false) != null, "with steam (not red)")
+	await seconds(1.05)
+	var burnt := 1000.0 - creep.health.hp
+	check(burnt >= 8.0 - 0.01 and burnt <= 12.0 + 0.01, "§8щ.2 8 a second to the enemy in it: %.1f in 1 s" % burnt)
+	check_near(health.hp, hero_hp, "never the hero standing in it")
+	await seconds(2.2)
+	check(tree.get_nodes_in_group(WaterPuddle.GROUP).is_empty(), "§8щ.2 gone after 3 s")
+	return true
+
+
+func test_ram_drive_drags_and_a_wall_stuns_for_two_seconds() -> bool:
+	_stage([&"ram_drive"])
+	var wall := StaticBody3D.new()
+	wall.collision_layer = Layers.WORLD
+	wall.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(12.0, 3.0, 0.6)
+	shape.shape = box
+	wall.add_child(shape)
+	wall.position = Vector3(0.0, 1.5, -6.5)
+	add_node(wall)
+	var creep := _creep(Vector3(0.0, 0.0, -2.0))
+	var slams: Array = []
+	var on_slam := func(enemy: Node3D, _hit: HitInfo) -> void:
+		if enemy == creep:
+			slams.append(Time.get_ticks_msec())
+	Events.wall_slammed.connect(on_slam)
+	await physics_frames(3)
+	_fire(1)
+	var stunned_at := -1.0
+	for frame in 90:
+		await physics_frames(1)
+		if not slams.is_empty() and stunned_at < 0.0:
+			stunned_at = 0.0
+			check(_effects.was_dragged(creep), "§8щ.2 dragged by it")
+			break
+	Events.wall_slammed.disconnect(on_slam)
+	check(1000.0 - creep.health.hp >= 30.0 - 0.01, "§8щ.2 struck by the ram: %.1f" % (1000.0 - creep.health.hp))
+	check(not slams.is_empty(), "§8щ.2 dragged into the wall 4.5 m on: slammed")
+	if slams.is_empty():
+		return true
+	await seconds(1.6)
+	check(creep.is_stunned(), "§8щ.2 still stunned 1.6 s after (a wall's own stun is 0.6 s)")
+	await seconds(0.6)
+	check(not creep.is_stunned(), "2 s, then free")
+	return true
+
+
+func test_coupling_pulls_three_in_the_lane_together() -> bool:
+	_stage([&"coupling"])
+	var near := _creep(Vector3(0.0, 0.0, -3.0))
+	var mid := _creep(Vector3(1.0, 0.0, -5.0))
+	var far := _creep(Vector3(-1.0, 0.0, -7.0))
+	var fourth := _creep(Vector3(0.0, 0.0, -8.5))
+	var aside := _creep(Vector3(4.0, 0.0, -4.0))
+	var beyond := _creep(Vector3(0.0, 0.0, -12.0))
+	await physics_frames(3)
+	var spread := near.global_position.distance_to(far.global_position)
+	_fire(1)
+	check_eq(_trophies.pulls(), 1, "§8щ.3 the chain thrown")
+	var links := tree.root.find_children("Coupling*", "MeshInstance3D", true, false)
+	check_eq(links.size(), 3, "its chain from the hero through the three")
+	await seconds(0.45)
+	for creep: Enemy in [near, mid, far]:
+		check_near(1000.0 - creep.health.hp, 20.0, "§8щ.3 the three in the lane: collided, 20", 0.01)
+		check(creep.is_stunned(), "§8щ.3 and stunned")
+	check(near.global_position.distance_to(far.global_position) < spread - 1.0, "§8щ.3 pulled together: %.1f -> %.1f m" % [spread, near.global_position.distance_to(far.global_position)])
+	for creep: Enemy in [fourth, aside, beyond]:
+		check_near(creep.health.hp, 1000.0, "the fourth in the lane, one aside, one beyond: untouched")
+	await seconds(1.0)
+	check(not near.is_stunned(), "§8щ.3 1 s stunned")
+	check(tree.root.find_children("Coupling*", "MeshInstance3D", true, false).is_empty(), "the chain gone")
 	return true

@@ -2,6 +2,8 @@
 ## boiling water (task 7). One that burns (burns()) hurts the hero standing in
 ## it every so often and steams (§7а.2: steam and bubbling, not red; red is for
 ## what is about to strike). The colour of dull water: no signal colour (§10.8).
+## Rules §8щ.2 (task 21, «Термоконтур»): the hero's boiling water - one that
+## burns the enemies in it, never him (burns_enemies).
 class_name WaterPuddle
 extends Node3D
 
@@ -27,6 +29,8 @@ var _left: float = 0.0
 var _damage: float = 0.0
 var _every: float = 0.5
 var _tag: StringName = &""
+## Whose hurtboxes it burns: the hero's (hers), the enemies' (his trophy's).
+var _mask: int = Layers.PLAYER_HURTBOX
 var _next: float = 0.0
 ## A wet zone slows whoever walks in it to this share (1: no slow).
 var _slow: float = 1.0
@@ -50,6 +54,20 @@ func burns(damage: float, every: float, tag: StringName) -> WaterPuddle:
 	_every = maxf(every, 0.05)
 	_tag = tag
 	return self
+
+
+## Call before add_child(): it burns the enemies standing in it (never the
+## hero), `damage` every `every` seconds, as the hero's blow (PlayerDamage) of
+## `source`, tagged `tag` (§8щ.2).
+func burns_enemies(damage: float, every: float, tag: StringName) -> WaterPuddle:
+	burns(damage, every, tag)
+	_mask = Layers.ENEMY_HURTBOX
+	return self
+
+
+## True for one that burns the enemies (the hero's).
+func burns_enemies_only() -> bool:
+	return _mask == Layers.ENEMY_HURTBOX
 
 
 ## Call before add_child(): a wet zone of the cleaner's, slowing to `slow`.
@@ -146,13 +164,17 @@ func _physics_process(delta: float) -> void:
 	var burnt := false
 	for hurtbox in _hurtboxes_in():
 		var to := Vector3(hurtbox.global_position.x - centre.x, 0.0, hurtbox.global_position.z - centre.z)
-		hurtbox.take_hit(HitInfo.make(_damage, HitInfo.KIND_AREA, source if is_instance_valid(source) else self, to.normalized() if to.length() > 0.01 else Vector3.FORWARD, 0.0, _tag))
+		var away := to.normalized() if to.length() > 0.01 else Vector3.FORWARD
+		if burns_enemies_only():
+			hurtbox.take_hit(PlayerDamage.hit(_damage, HitInfo.KIND_AREA, source, away, 0.0, _tag))
+		else:
+			hurtbox.take_hit(HitInfo.make(_damage, HitInfo.KIND_AREA, source if is_instance_valid(source) else self, away, 0.0, _tag))
 		burnt = true
 	if burnt:
 		_next = _every
 
 
-## The hero's hurtboxes standing in it.
+## The hurtboxes it burns (the hero's; the enemies' for his) standing in it.
 func _hurtboxes_in() -> Array[Hurtbox]:
 	var out: Array[Hurtbox] = []
 	var shape := CylinderShape3D.new()
@@ -161,10 +183,10 @@ func _hurtboxes_in() -> Array[Hurtbox]:
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = shape
 	query.transform = Transform3D(Basis.IDENTITY, Vector3(centre.x, 1.0, centre.z))
-	query.collision_mask = Layers.PLAYER_HURTBOX
+	query.collision_mask = _mask
 	query.collide_with_areas = true
 	query.collide_with_bodies = false
-	for result: Dictionary in get_world_3d().direct_space_state.intersect_shape(query, 4):
+	for result: Dictionary in get_world_3d().direct_space_state.intersect_shape(query, 16):
 		var collider: Variant = result.get("collider")
 		if collider is Hurtbox:
 			out.append(collider as Hurtbox)

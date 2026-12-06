@@ -5,6 +5,16 @@
 ## time moves through advance(), which _physics_process calls, so it stands while
 ## the tree is paused. In the group GROUP: the drum's widget reads the plan.
 ##
+## - «Термоконтур» (the Trio's cook's): every `every`-th swing of the fists that
+##   hits splashes boiling water round the hero - a puddle of `radius` for `sec`
+##   (WaterPuddle.burns_enemies, steam, no red) burning the enemies in it `dps`
+##   a second, never the hero;
+## - «Таран-привод» (her cleaner's, active): the ram's flight dragging whom it
+##   strikes along (ModuleEffects.ram_drive); one of them slammed into a wall
+##   while dragged is stunned `stun` s;
+## - «Сцепка» (the Brigade's, active): a chain on up to `targets` enemies in the
+##   lane `length` x `width` ahead (the nearest first), pulled to their middle -
+##   after `hit_sec` each takes `damage` and is stunned `stun` s;
 ## - «Перекур» (the Brigade's): in a fight, SMOKE quiet seconds - no swing of the
 ##   fists, no damage taken - and the hero heals `heal` a second, `room_most` a
 ##   room at most;
@@ -19,6 +29,17 @@ signal plan_changed(plan: float)
 
 const GROUP := &"trophies"
 const TUNING: Dictionary[StringName, float] = {
+	&"trophy/thermo_loop/every": 4.0,
+	&"trophy/thermo_loop/radius": 2.0,
+	&"trophy/thermo_loop/sec": 3.0,
+	&"trophy/thermo_loop/dps": 8.0,
+	&"trophy/ram_drive/stun": 2.0,
+	&"trophy/coupling/targets": 3.0,
+	&"trophy/coupling/length": 9.0,
+	&"trophy/coupling/width": 3.0,
+	&"trophy/coupling/hit_sec": 0.3,
+	&"trophy/coupling/damage": 20.0,
+	&"trophy/coupling/stun": 1.0,
 	&"trophy/smoke_break/quiet": 2.0,
 	&"trophy/smoke_break/heal": 3.0,
 	&"trophy/smoke_break/room_most": 30.0,
@@ -34,6 +55,12 @@ const COUNTER_PLAN := &"counter_plan"
 const SMOKE_BREAK := &"smoke_break"
 ## The plan's full.
 const PLAN_FULL := 100.0
+## «Термоконтур»'s puddle burns this often (its dps in steps).
+const THERMO_TICK := 0.5
+## «Сцепка»: the pull no faster than this; its chain seen this long, this thick.
+const COUPLING_PULL_MOST := 20.0
+const CHAIN_SEC := 0.4
+const CHAIN_THICK := 0.08
 
 var _controller: DrumController
 var _effects: ModuleEffects
@@ -47,6 +74,11 @@ var _smoked: float = 0.0
 var _smoke_part: float = 0.0
 ## «Встречный план»: 0..100.
 var _plan: float = 0.0
+## «Термоконтур»: the swings that hit, counted.
+var _hits: int = 0
+## «Сцепка»: the chains pulling now [{"targets", "left", "scale"}]; the links seen [{"node", "left"}].
+var _pulls: Array[Dictionary] = []
+var _links: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -68,6 +100,7 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -
 	_health = player.get_node_or_null(^"Health") as Health if player != null else null
 	if controller != null:
 		controller.started.connect(_on_run_started)
+		controller.module_cast.connect(_on_module_cast)
 	if _fists != null:
 		_fists.swing_resolved.connect(_on_swing_resolved)
 	if _health != null:
@@ -75,6 +108,7 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -
 	Events.door_taken.connect(_on_door)
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.drum_fired.connect(_on_drum_fired)
+	Events.wall_slammed.connect(_on_wall_slammed)
 
 
 ## True while the rewards' drum holds the trophy `id`.
@@ -86,11 +120,12 @@ func tune(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
 
-## One step of game time: «Перекур»'s quiet and its heal.
+## One step of game time: «Перекур»'s quiet and its heal, «Сцепка»'s pull.
 func advance(delta: float) -> void:
 	if delta <= 0.0:
 		return
 	_smoke(delta)
+	_advance_pulls(delta)
 
 
 # --- «Перекур» -------------------------------------------------------------------
@@ -132,8 +167,12 @@ func _smoke(delta: float) -> void:
 	_smoked += _health.hp - hp_before
 
 
-func _on_swing_resolved(_hits: int, _kills: int) -> void:
+func _on_swing_resolved(hits: int, _kills: int) -> void:
 	_quiet = 0.0
+	if hits > 0 and has(THERMO_LOOP):
+		_hits += 1
+		if _hits % maxi(roundi(tune(&"trophy/thermo_loop/every")), 1) == 0:
+			_splash()
 
 
 func _on_damaged(_hit: HitInfo) -> void:
@@ -176,8 +215,157 @@ func _on_drum_fired(result: Dictionary) -> void:
 
 
 func _on_run_started() -> void:
+	_hits = 0
+	_pulls.clear()
 	_quiet = 0.0
 	_smoked = 0.0
 	_smoke_part = 0.0
 	_plan = 0.0
 	plan_changed.emit(plan())
+
+
+# --- «Термоконтур» ---------------------------------------------------------------
+
+## The swings that hit, counted by «Термоконтур».
+func thermo_hits() -> int:
+	return _hits
+
+
+## Boiling water round the hero: a puddle burning the enemies in it.
+func _splash() -> void:
+	if not is_instance_valid(_player):
+		return
+	var at := Vector3(_player.global_position.x, 0.0, _player.global_position.z)
+	var puddle := WaterPuddle.new().setup(_player, at, tune(&"trophy/thermo_loop/radius"), tune(&"trophy/thermo_loop/sec"))
+	puddle.burns_enemies(tune(&"trophy/thermo_loop/dps") * THERMO_TICK, THERMO_TICK, THERMO_LOOP)
+	_room().add_child(puddle)
+
+
+## Where the trophies' things go: the room (its arena), else the hero's parent.
+func _room() -> Node:
+	var arena := get_tree().get_first_node_in_group(Enemy.ARENA_GROUP)
+	if arena != null:
+		return arena
+	return _player.get_parent() if is_instance_valid(_player) and _player.get_parent() != null else self
+
+
+# --- the active ones ----------------------------------------------------------------
+
+func _on_module_cast(id: StringName) -> void:
+	match id:
+		RAM_DRIVE:
+			if is_instance_valid(_effects):
+				_effects.ram_drive(_effects.shot_scale())
+		COUPLING:
+			_couple()
+
+
+## «Таран-привод»: one it dragged, slammed into a wall - stunned longer.
+func _on_wall_slammed(enemy: Node3D, _hit: HitInfo) -> void:
+	if not has(RAM_DRIVE) or not is_instance_valid(_effects) or not _effects.was_dragged(enemy):
+		return
+	if is_instance_valid(enemy) and enemy.has_method(&"stun"):
+		enemy.call(&"stun", tune(&"trophy/ram_drive/stun"))
+
+
+## «Сцепка»: the enemies in the lane ahead (the nearest first, `targets` at
+## most) pulled to their middle; its chain from the hero through them.
+func _couple() -> void:
+	if not is_instance_valid(_player) or not is_instance_valid(_effects):
+		return
+	var here := Enemy.flat(_player.global_position)
+	var aim := Vector3.FORWARD
+	if _player.has_method(&"get_aim_direction"):
+		var way: Vector3 = _player.call(&"get_aim_direction")
+		way.y = 0.0
+		if way.length() > 0.01:
+			aim = way.normalized()
+	var lane: Array = []
+	for enemy in _effects.targets():
+		var offset := Enemy.flat(enemy.global_position) - here
+		var along := offset.dot(aim)
+		var aside := (offset - aim * along).length()
+		if along > 0.0 and along <= tune(&"trophy/coupling/length") and aside <= tune(&"trophy/coupling/width") * 0.5:
+			lane.append([along, enemy])
+	lane.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	var targets: Array[Node3D] = []
+	for entry: Array in lane.slice(0, maxi(roundi(tune(&"trophy/coupling/targets")), 1)):
+		targets.append(entry[1] as Node3D)
+	var points: Array[Vector3] = [here]
+	if targets.is_empty():
+		points.append(here + aim * tune(&"trophy/coupling/length"))
+		_chain(points)
+		return
+	var middle := Vector3.ZERO
+	for enemy in targets:
+		middle += Enemy.flat(enemy.global_position)
+		points.append(Enemy.flat(enemy.global_position))
+	middle /= float(targets.size())
+	for enemy in targets:
+		var to := middle - Enemy.flat(enemy.global_position)
+		if to.length() < 0.05 or not enemy.has_method(&"apply_knockback"):
+			continue
+		# Fast enough to reach the middle as the push wears off: v² = 2·f·d.
+		var friction := (enemy as Enemy).tune(&"enemy/knockback_friction") if enemy is Enemy else 20.0
+		var speed := minf(sqrt(2.0 * maxf(friction, 1.0) * to.length()), COUPLING_PULL_MOST)
+		enemy.call(&"apply_knockback", to.normalized() * speed)
+	_pulls.append({"targets": targets, "left": tune(&"trophy/coupling/hit_sec"), "scale": _effects.shot_scale(), "middle": middle})
+	_chain(points)
+
+
+## The pulls come together: each hit and stunned.
+func _advance_pulls(delta: float) -> void:
+	for index in range(_pulls.size() - 1, -1, -1):
+		var pull := _pulls[index]
+		pull["left"] = float(pull["left"]) - delta
+		if float(pull["left"]) > 0.0:
+			continue
+		_pulls.remove_at(index)
+		if not is_instance_valid(_effects):
+			continue
+		var alive := _effects.targets()
+		for enemy: Node3D in pull["targets"]:
+			if not is_instance_valid(enemy) or not alive.has(enemy):
+				continue
+			var middle: Vector3 = pull["middle"]
+			var way := middle - Enemy.flat(enemy.global_position)
+			_effects.strike(enemy, tune(&"trophy/coupling/damage") * float(pull["scale"]), way.normalized() if way.length() > 0.05 else Vector3.FORWARD, 0.0, COUPLING)
+			if enemy.has_method(&"stun"):
+				enemy.call(&"stun", tune(&"trophy/coupling/stun"))
+	for index in range(_links.size() - 1, -1, -1):
+		var link := _links[index]
+		link["left"] = float(link["left"]) - delta
+		if float(link["left"]) <= 0.0:
+			var node: Variant = link["node"]
+			if is_instance_valid(node):
+				(node as Node).queue_free()
+			_links.remove_at(index)
+
+
+## The chain seen a moment: links of cold white from point to point at the hands' height.
+func _chain(points: Array[Vector3]) -> void:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = ModuleDb.TROPHY_COLOR
+	for index in range(1, points.size()):
+		var from := points[index - 1] + Vector3.UP * BrigadeChain.HAND_HEIGHT
+		var to := points[index] + Vector3.UP * BrigadeChain.HAND_HEIGHT
+		var length := from.distance_to(to)
+		if length < 0.05:
+			continue
+		var box := BoxMesh.new()
+		box.size = Vector3(CHAIN_THICK, CHAIN_THICK, length)
+		box.material = material
+		var link := MeshInstance3D.new()
+		link.name = "Coupling%d" % index
+		link.mesh = box
+		link.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		link.top_level = true
+		_room().add_child(link)
+		link.global_transform = Transform3D(Basis.looking_at(to - from, Vector3.UP), (from + to) * 0.5)
+		_links.append({"node": link, "left": CHAIN_SEC})
+
+
+## The chains pulling now (tests).
+func pulls() -> int:
+	return _pulls.size()

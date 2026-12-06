@@ -128,6 +128,10 @@ const POINT_BLANK := 0.05
 const CURSED_TAG := &"cursed"
 ## The ram keeps sweeping this long after its time is up: the flight ends on a tick.
 const RAM_GRACE_SEC := 0.05
+## Rules §8щ.2 («Таран-привод», Trophies.ram_drive): one it dragged counts as
+## dragged this long after its last sweep (its wall's blow stuns longer).
+const RAM_DRAG_AFTER := 1.0
+const RAM_DRIVE_TAG := &"ram_drive"
 
 ## Floor traces: seconds on screen, height above the floor, thickness.
 const TRACE_SEC := 0.35
@@ -223,6 +227,8 @@ var _clock: float = 0.0
 ## times as strong; read as it is cast (cast_scale() for its hits), then 1 again.
 var next_scale: float = 1.0
 var _cast_scale: float = 1.0
+## The scale of the shot last cast, kept (Trophies' own shots read it after the cast).
+var _shot_scale: float = 1.0
 ## Where the player was and with how much health, one entry per advance(); the
 ## first entry is the one a rewind returns to.
 var _history_time: PackedFloat64Array = PackedFloat64Array()
@@ -238,6 +244,10 @@ var _ram_from: Vector3 = Vector3.ZERO
 var _ram_direction: Vector3 = Vector3.FORWARD
 ## Instance ids of the enemies this flight has already hit.
 var _ram_struck: Array[int] = []
+## §8щ.2: the flight drags (the trophy's ram), whom it drags, till when each counts.
+var _ram_drag: bool = false
+var _ram_dragged: Array[Node3D] = []
+var _drag_until: Dictionary[int, float] = {}
 var _ram_trace: Trace
 
 var _zones: Array[FireZone] = []
@@ -294,6 +304,7 @@ func setup(controller: DrumController, player: Node3D) -> void:
 ## Performs module `id` now. A module without a target still goes off.
 func cast(id: StringName) -> void:
 	_cast_scale = next_scale
+	_shot_scale = next_scale
 	next_scale = 1.0
 	# Rules §8щ: a boss's active trophy is Trophies' own.
 	if _player_alive() and not ModuleDb.is_trophy(id):
@@ -705,7 +716,24 @@ func _blast(id: StringName, radius: float, damage: float, knockback: float) -> v
 
 ## A flight along the aim: everyone the player passes within half the lane's
 ## width is hurt once and thrown forward and aside.
-func _ram() -> void:
+## Rules §8щ.2 («Таран-привод»): the ram's flight that drags whom it strikes
+## along ahead (and a wall's blow after it stuns them longer: Trophies), `scale`
+## times as strong (the shot's: «Встречный план»).
+func ram_drive(scale: float = 1.0) -> void:
+	if not _player_alive():
+		return
+	_cast_scale = scale
+	_ram(true)
+
+
+## True while `enemy` counts as dragged by the trophy's ram (RAM_DRAG_AFTER).
+func was_dragged(enemy: Node) -> bool:
+	return enemy != null and float(_drag_until.get(enemy.get_instance_id(), -1.0)) >= _clock
+
+
+func _ram(drag: bool = false) -> void:
+	_ram_drag = drag
+	_ram_dragged.clear()
 	_drop_grab()
 	_ram_direction = _aim()
 	_ram_start = _flat(_player.global_position)
@@ -758,13 +786,39 @@ func _sweep_ram() -> void:
 		if aside.length() > half_width:
 			continue
 		_ram_struck.append(id)
+		if _ram_drag:
+			# §8щ.2: struck straight ahead and dragged along, not thrown aside.
+			_strike(enemy, _tune(&"mod/ram_damage"), _ram_direction, 0.0, RAM_DRIVE_TAG)
+			_ram_dragged.append(enemy)
+			continue
 		var push := _ram_direction
 		if aside.length() >= POINT_BLANK:
 			push = (aside.normalized() + _ram_direction).normalized()
 		_strike(enemy, _tune(&"mod/ram_damage"), push, _tune(&"mod/ram_knockback"), &"ram")
+	if _ram_drag:
+		_drag()
 	_ram_from = here
 	if is_instance_valid(_ram_trace):
 		_place_strip(_ram_trace, _ram_start, here, _tune(&"mod/ram_width"))
+
+
+## §8щ.2: the dragged ones carried ahead at the flight's speed (pushed on as
+## they fall behind it); what carries them on after it slams them into a wall.
+func _drag() -> void:
+	var speed := _tune(&"mod/ram_distance") / maxf(_tune(&"mod/ram_duration"), 0.05)
+	var alive := _targets()
+	for index in range(_ram_dragged.size() - 1, -1, -1):
+		var enemy := _ram_dragged[index]
+		if not is_instance_valid(enemy) or not alive.has(enemy):
+			_ram_dragged.remove_at(index)
+			continue
+		_drag_until[enemy.get_instance_id()] = _clock + RAM_DRAG_AFTER
+		if not enemy.has_method(&"apply_knockback") or not enemy.has_method(&"knockback_velocity"):
+			continue
+		var now: Vector3 = enemy.call(&"knockback_velocity")
+		var along := now.dot(_ram_direction)
+		if along < speed:
+			enemy.call(&"apply_knockback", _ram_direction * (speed - along))
 
 
 ## Everyone in the arc before the aim is hurt and left helpless.
@@ -1027,6 +1081,21 @@ func _targets() -> Array[Node3D]:
 ## The strength of the shot last cast (§8щ.3: 2 for «Встречный план»'s full plan).
 func cast_scale() -> float:
 	return _cast_scale
+
+
+## The scale of the last shot, kept past its cast (Trophies: «Сцепка»'s blow, the ram's).
+func shot_scale() -> float:
+	return _shot_scale
+
+
+## The enemies a module may strike now (alive, past their spawn).
+func targets() -> Array[Node3D]:
+	return _targets()
+
+
+## A blow of a trophy's (Trophies) as a module's: the house's guard, the hero's damage.
+func strike(enemy: Node3D, amount: float, direction: Vector3, knockback: float, tag: StringName) -> bool:
+	return _strike(enemy, amount, direction, knockback, tag)
 
 
 ## One hit of the module `tag`. True when damage went through.
