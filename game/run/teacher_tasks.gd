@@ -74,8 +74,15 @@ const TUNING: Dictionary[StringName, float] = {
 ## «Дежурный»'s modifier.
 const DEZHURNY_SOURCE := &"perk_dezhurny"
 ## The lore page of each task (a stub, as the lines are, §8и.4).
+## A page of lore whose words are not in the strings table yet (the fallback).
 const LORE_TITLE := "Страница: %s"
 const LORE_STUB := "…текст страницы о мире до катастрофы — скоро…"
+## Plan 26, step 2 (scriptwriter's, c5fd196): the strings of a task `<ID>` (its id
+## in capitals) - the teacher's note on it (§8н.3: his observation of the house,
+## shown over the task) and its page of lore.
+const NOTE_KEY := "TASK_NOTE_%s"
+const LORE_TITLE_KEY := "LORE_%s_TITLE"
+const LORE_TEXT_KEY := "LORE_%s_TEXT"
 
 var _director: RunDirector
 var _player: Node3D
@@ -120,9 +127,10 @@ static func task(id: StringName) -> Dictionary:
 	return {}
 
 
-## The tasks of the pages bought, in order: {id, page, kind, text, perk,
-## perk_id, state}; `perk` its title ("" for none), `state` &"active", &"done"
-## or &"queued" (§8л.12: up to `notebook/active` undone ones active, in order).
+## The tasks of the pages bought, in order: {id, page, kind, text, note, perk,
+## perk_id, state}; `note` the teacher's observation over it (note_of), `perk`
+## its title ("" for none), `state` &"active", &"done" or &"queued" (§8л.12: up to
+## `notebook/active` undone ones active, in order).
 static func tasks() -> Array[Dictionary]:
 	var bought := int(pages()["bought"])
 	var done := MetaStore.tasks_done()
@@ -134,7 +142,7 @@ static func tasks() -> Array[Dictionary]:
 		var id: StringName = row["id"]
 		var perk: StringName = row["perk"]
 		out.append({
-			"id": id, "page": row["page"], "kind": row["kind"], "text": row["text"],
+			"id": id, "page": row["page"], "kind": row["kind"], "text": row["text"], "note": note_of(id),
 			"perk": perk_title(perk), "perk_id": perk,
 			"state": &"done" if done.has(id) else (&"active" if active.has(id) else &"queued"),
 		})
@@ -167,13 +175,31 @@ static func active() -> Array[Dictionary]:
 
 
 ## The lore pages, one a task of pages 1-2: {id, open, title, text}; open once
-## the task is done.
+## the task is done. Their words the strings table's (LORE_<ID>_TITLE, _TEXT);
+## without them LORE_TITLE and LORE_STUB.
 static func lore() -> Array[Dictionary]:
 	var done := MetaStore.tasks_done()
 	var out: Array[Dictionary] = []
 	for row in TASKS:
-		out.append({"id": row["id"], "open": done.has(row["id"]), "title": LORE_TITLE % row["text"], "text": LORE_STUB})
+		var id: StringName = row["id"]
+		var upper := String(id).to_upper()
+		out.append({
+			"id": id, "open": done.has(id),
+			"title": _string_or(LORE_TITLE_KEY % upper, LORE_TITLE % row["text"]),
+			"text": _string_or(LORE_TEXT_KEY % upper, LORE_STUB),
+		})
 	return out
+
+
+## Plan 26, step 2: the teacher's note on task `id` (TASK_NOTE_<ID>); "" for none.
+static func note_of(id: StringName) -> String:
+	return _string_or(NOTE_KEY % String(id).to_upper(), "")
+
+
+## The words of `key` in the strings table, `fallback` when it has none.
+static func _string_or(key: String, fallback: String) -> String:
+	var words := Strings.of(StringName(key))
+	return fallback if words.is_empty() or words == key else words
 
 
 ## The teacher's perks open now (their tasks done), in the order of the

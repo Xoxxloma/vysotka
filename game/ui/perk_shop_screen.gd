@@ -265,8 +265,9 @@ func _input(event: InputEvent) -> void:
 ##     next step's), "state" (STATE_*), "tier" (the tier a locked row waits for:
 ##     2, 3, 4), "note" (optional: the state's words instead of the usual)}],
 ##   "reset": the scrap the reset returns (the engineer's; absent or -1: no reset),
-##   "tasks": TeacherTasks.tasks() - [{"id", "kind" («урок»), "text", "perk" (its
-##     name, "" for none), "state" (TASK_*)}],
+##   "tasks": TeacherTasks.tasks() - [{"id", "kind" («урок»), "text", "note" (the
+##     teacher's observation over it, "" for none), "perk" (its name, "" for
+##     none), "state" (TASK_*)}],
 ##   "pages": the pages of lore open - [{"id", "title", "text"}] (the teacher's).
 ## The tree is paused while it is open.
 func open(page: Dictionary) -> void:
@@ -841,9 +842,23 @@ func _task(task: Dictionary) -> Control:
 	mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	line.add_child(mark)
 	var queued := state == TASK_QUEUED
-	var words := _cell(task_line(task), UiStyle.FONT_BODY, COLOR_LOCKED if queued else UiStyle.COLOR_TEXT, TASKS_WIDTH - TASK_NOTE_WIDTH - 42.0)
+	var wide := TASKS_WIDTH - TASK_NOTE_WIDTH - 42.0
+	var words := _cell(task_line(task), UiStyle.FONT_BODY, COLOR_LOCKED if queued else UiStyle.COLOR_TEXT, wide)
 	words.name = "Text"
-	line.add_child(words)
+	# Plan 26, step 2: the teacher's observation (§8н.3) over the task's words.
+	var observation := str(task.get("note", ""))
+	if observation.is_empty():
+		line.add_child(words)
+	else:
+		var column := VBoxContainer.new()
+		column.name = "Column"
+		column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		column.add_theme_constant_override(&"separation", 2)
+		var seen := _wrapped(observation, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM, wide)
+		seen.name = "Observation"
+		column.add_child(seen)
+		column.add_child(words)
+		line.add_child(column)
 	var perk := str(task.get("perk", ""))
 	var gives := Strings.of(TASK_PERK) % perk if not perk.is_empty() else Strings.of(TASK_LORE)
 	var note := gives

@@ -174,13 +174,18 @@ func test_the_fight_meets_all_six() -> bool:
 	return true
 
 
-func test_none_over_a_screen_of_choice() -> bool:
+func test_none_over_a_screen_of_choice_or_the_house_s_plate() -> bool:
 	var hints := _fight()
 	await frames(2)
 	_director.set(&"state", RunDirector.State.CHOOSE)
 	hints.notice(FirstHints.MISFIRE)
 	await seconds(0.4)
 	check(not hints.card.visible and not MetaStore.hint_seen(FirstHints.MISFIRE), "a screen of choice: it waits")
+	# The house's plate at the top (§8ц.8): it waits too.
+	_director.house_plate.emit(["дом помнит"] as Array[String], false)
 	_director.set(&"state", RunDirector.State.CLEARED)
-	check(await _seen_within(FirstHints.MISFIRE, 1.0), "the screen gone: shown")
+	await seconds(0.4)
+	check(not MetaStore.hint_seen(FirstHints.MISFIRE), "the house's plate up: it waits")
+	_director.house_plate.emit([] as Array[String], false)
+	check(await _seen_within(FirstHints.MISFIRE, 1.0), "the screen and the plate gone: shown")
 	return true

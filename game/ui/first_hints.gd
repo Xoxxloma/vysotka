@@ -7,9 +7,10 @@
 ## a room broke every test of main.tscn once): a card at the top of the screen,
 ## SHOW_SEC, faded; met at once they queue, one after another. They show in a
 ## fight or a room done (SHOW_STATES) - never over a screen of choice; while a
-## scene or a comic of the story plays they wait; paused, the card hides and its
-## time stands. Their words are keys of the strings table (TEXT_KEYS, drafts: the
-## scriptwriter's), the keys of the game in them by Settings.hint.
+## scene or a comic of the story plays, or the house's plate is up, they wait;
+## paused, the card hides and its time stands. Their words are keys of the
+## strings table (TEXT_KEYS, the scriptwriter's), the keys of the game in them
+## by Settings.hint.
 class_name FirstHints
 extends CanvasLayer
 
@@ -57,11 +58,15 @@ var queue: Array[StringName] = []
 var _gap: float = 0.0
 var _poll: float = 0.0
 var _gamepad: bool = false
+## The house's plate up at the top (RunDirector.house_plate).
+var _plate_up: bool = false
 
 
 func setup(p_director: RunDirector, p_drum: DrumController) -> FirstHints:
 	director = p_director
 	drum = p_drum
+	if director != null:
+		director.house_plate.connect(_on_house_plate)
 	return self
 
 
@@ -163,9 +168,11 @@ func _notification(what: int) -> void:
 		card.visible = current != &""
 
 
-## A card may come now: a fight or a room done, no scene of the story playing.
+## A card may come now: a fight or a room done, no scene of the story playing,
+## no plate of the house's memory at the top (§8ц.8: over room 1 a while - the
+## critic on fca18c5: they lay on each other).
 func _may_show() -> bool:
-	if director != null and not SHOW_STATES.has(int(director.state)):
+	if _plate_up or (director != null and not SHOW_STATES.has(int(director.state))):
 		return false
 	return not _story_playing()
 
@@ -237,6 +244,10 @@ func _look() -> void:
 			if armor is BruteArmor and (armor as BruteArmor).is_intact():
 				notice(ARMORED_BRUTE)
 				break
+
+
+func _on_house_plate(lines: Array[String], low: bool) -> void:
+	_plate_up = not lines.is_empty() and not low
 
 
 func _on_drum_fired(result: Dictionary) -> void:
