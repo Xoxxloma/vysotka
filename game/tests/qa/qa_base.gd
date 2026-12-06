@@ -331,6 +331,7 @@ var legacy_perks := false
 ## Starts res://main.tscn with `run_seed`; `knobs` are set before it is built.
 func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 	release_all()
+	keyboard_device()
 	var first_scene := not _snapshot_taken
 	if first_scene:
 		_snapshot_taken = true
@@ -466,9 +467,19 @@ static func _code_default(key: StringName) -> float:
 	return 0.0
 
 
+## Rules 8n.15b, 8e.3: the hints follow the last input's device (Settings.last_device). A test
+## that sends a gamepad's events leaves it «gamepad» for every test after it (game-developer's
+## find: test_resident_events -> test_ui_overlay); each scene starts and ends on the keyboard.
+func keyboard_device() -> void:
+	var settings := tree.root.get_node_or_null(^"Settings")
+	if settings != null and &"last_device" in settings:
+		settings.set(&"last_device", &"keyboard")
+
+
 ## Ends a test: input released, the scene freed, knobs and the pause and time put back.
 func finish() -> void:
 	release_all()
+	keyboard_device()
 	_unlisten()
 	tree.paused = false
 	if is_instance_valid(main):
