@@ -237,7 +237,13 @@ func _owners_scene(models: float) -> void:
 		var wanted := TEAL if character == player else RED
 		var foreign := RED if character == player else TEAL
 		var reads := toon_reads(character)
-		if has_model(character):
+		if has_model(character) and character == player:
+			# §8яд.5г (task 25, the hero's look A): his mark underfoot a thin teal ring with a
+			# dark edge, not the soft spot; his silhouette's line teal.
+			check(_signals(fight, character, "", "spot").is_empty(), "§8яд.5г with a model, the hero has no soft spot underfoot")
+			check_eq(_signals(fight, character, HeroLook.RING_NAME), [TEAL] as Array[StringName], "§8яд.5г the hero's ring underfoot teal")
+			check_eq(_signals(fight, character, "", "line"), [TEAL] as Array[StringName], "§8яд.5г the hero's line along his silhouette teal")
+		elif has_model(character):
 			check_eq(_signals(fight, character, "", "spot"), [wanted] as Array[StringName], "§10.8 with a model, %s wears its role as the spot underfoot" % role)
 			check(not reads.is_empty(), "control: the toon pictures of %s were read" % role)
 			check(not _signals(fight, character, "", "toon signal").has(foreign), "§10.8 the model of %s shows no %s" % [role, foreign])
@@ -869,8 +875,24 @@ func _toon_colours(geometry: GeometryInstance3D, material: Material, found: Arra
 	if ink != null:
 		if ink.shader == ArtToon.INK_SHADER:
 			found.append(["ink", shader_value(ink, &"ink_color")])
-		else:
+		elif not _silhouette_line(geometry, ink, found):
 			_unreadable.append("%s (%s after the toon)" % [main.get_path_to(geometry), ink.get_class()])
+	return true
+
+
+## §8яд.5г (task 25, the hero's look A): his toon followed by his mask (HeroLook's
+## MASK_SHADER - the stencil only, nothing drawn: ALPHA 0) and then his silhouette line
+## (OUTLINE_SHADER): the line's colour, as "line". False for any other pass.
+func _silhouette_line(geometry: GeometryInstance3D, mask: ShaderMaterial, found: Array[Array]) -> bool:
+	if mask.shader == null or mask.shader.code != HeroLook.MASK_SHADER:
+		return false
+	var line := mask.next_pass as ShaderMaterial
+	if line == null:
+		return true
+	if line.shader == null or line.shader.code != HeroLook.OUTLINE_SHADER:
+		_unreadable.append("%s (%s after his mask)" % [main.get_path_to(geometry), line.get_class()])
+		return true
+	found.append(["line", shader_value(line, &"line_color")])
 	return true
 
 

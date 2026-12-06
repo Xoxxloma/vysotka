@@ -30,6 +30,8 @@ const GOAL := "ВЫХОДЫ ИЗ ЗДАНИЯ ЗАКРЫТЫ · ЭВАКУАЦИ
 ## A new game's first start: the story on, the run opening in the shelter.
 const NEW_GAME := {&"story/intro": 1.0, &"run/end_screen": 0.0, &"run/basement": 1.0, &"run/structure": 1.0}
 const SUMMARY := "^Ярус 1 · комнат (\\d+) · лом \\+(\\d+) · психоз (\\d+)$"
+## Rules 8ya-zh (A6): game-developer-3's results on the shelter's plate (his announced name).
+const RESULTS_26 := "func stats_text"
 
 
 func _meta() -> GDScript:
@@ -370,7 +372,11 @@ func test_the_death_noise_the_shelter_and_the_summary() -> bool:
 	return true
 
 
-## 8: the summary goes by itself in about 6 s.
+## 8: the summary goes by itself in about 6 s. Rules 8ya-zh.4 (the author's plan 26, A6; changes
+## 8n.8): with the run's results under it the plate no longer goes by itself - still open after
+## 6 s, «{interact} — дальше» at its bottom, E shuts it (its first second's guard and «moving never
+## shuts it» stay: test_the_hero_comes_to_after_a_death). From game-developer-3's results
+## (RESULTS_26 in the code) on.
 func test_the_summary_goes_by_itself() -> bool:
 	if not awaits_text(MARK, "rules 8n.8: the summary's time"):
 		return true
@@ -385,6 +391,17 @@ func test_the_summary_goes_by_itself() -> bool:
 	var got := await _back_to_the_shelter(knobs, clock.now)
 	check(bool(got["back"]), "control: the shelter and its summary")
 	var opened := clock.now
+	if code_holds(RESULTS_26):
+		await game_seconds(7.0)
+		var plate := _plate()
+		check(plate != null and bool(plate.call(&"is_open")), "§8яж.4 the summary with the results not gone by itself after 6 s")
+		var shown := " ".join(visible_texts(main))
+		check(shown.contains("— дальше"), "§8яж.4 «{interact} — дальше» at its bottom: «%s»" % shown.right(200))
+		await tap(&"interact")
+		await physics_frames(3)
+		check(plate != null and not bool(plate.call(&"is_open")), "§8яж.4 E shuts it")
+		await _done()
+		return true
 	while _plate() != null and bool(_plate().call(&"is_open")) and clock.now - opened < 10.0:
 		await physics_frames(1)
 	check_near(clock.now - opened, 6.0, "§8н.8 the summary about 6 s", 0.6)

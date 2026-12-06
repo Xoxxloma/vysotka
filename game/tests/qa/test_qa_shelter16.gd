@@ -802,12 +802,19 @@ func _look() -> HeroLook:
 	return null
 
 
-## The visible spots under the hero (Decals) and teal lights on him.
+## The visible spots under the hero (Decals), teal lights on him and his teal marks on the
+## floor (§8яд.5г: his ring and the aim's arrow - meshes of his, no skin, under 0.2 m).
 func _hero_marks() -> PackedStringArray:
 	var out := PackedStringArray()
 	for node in player.find_children("*", "Decal", true, false):
 		if (node as Decal).is_visible_in_tree():
 			out.append("decal %s" % node.name)
+	for node in player.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null or mesh.skin != null or not mesh.is_visible_in_tree() or mesh.global_position.y - player.global_position.y > 0.2:
+			continue
+		if not _teal_on(mesh).is_empty():
+			out.append("floor mark %s" % mesh.name)
 	for node in player.find_children("*", "Light3D", true, false):
 		var light := node as Light3D
 		if light.is_visible_in_tree() and light.light_energy > 0.0 and COLORS.signal_of(light.light_color) == COLORS.TEAL:
@@ -956,7 +963,8 @@ static func _one_of(clip: String, names: Array[String]) -> bool:
 ## 7: in the shelter the hero walks at hero/shelter_speed (within 5 %) on a calm walk and
 ## stands in a calm stance (the lead's picks), the planted foot not sliding (under
 ## SLIDE_MOST of the body's way), no spot or teal light on him; in room 1 the fight's
-## speed (player/speed), other clips, his spot again. §8к.10 (the author: at least twice as
+## speed (player/speed), other clips, his mark underfoot again (§8яд.5г: his ring and the
+## aim's arrow, no soft spot; no teal mark on the floor in the shelter). §8к.10 (the author: at least twice as
 ## fast): hero/shelter_speed 1.75 or more, on a brisk Mixamo walk (BRISK_WALKS) played near
 ## its own pace (CLIP_PACE: no calm walk played twice as fast); its feet as above.
 func test_the_hero_calm_in_the_shelter() -> bool:
@@ -1008,7 +1016,11 @@ func test_the_hero_calm_in_the_shelter() -> bool:
 		var same_run := run_clip != "" and String(shelter[1]).contains(run_clip)
 		check((fight[1] != shelter[1] or (same_run and float(fight[4]) > float(shelter[4]) + 0.1)) and not _one_of(fight[1], CALM_WALKS) and not _one_of(fight[1], BRISK_WALKS), "§8к.7 in room 1 the fight's moving clip: %s x%.2f (the shelter's %s x%.2f)" % [fight[1], float(fight[4]), shelter[1], float(shelter[4])])
 		check(fight[2] != shelter[2] and not _one_of(fight[2], CALM_STANDS), "§8к.7 in room 1 the fight's stance: %s (the shelter's %s)" % [fight[2], shelter[2]])
-	check(not _hero_marks().is_empty(), "§8к.7 in room 1 his spot again")
+	# §8яд.5г (task 25, the hero's look A; it was his soft spot): his ring with its arrow.
+	var marks := _hero_marks()
+	check(marks.has("floor mark " + HeroLook.RING_NAME), "§8яд.5г in room 1 his ring underfoot again: %s" % [marks])
+	check(marks.has("floor mark FloorArrow"), "§8яд.5г in room 1 his aim's arrow at the ring: %s" % [marks])
+	check(not Array(marks).any(func(mark: String) -> bool: return mark.begins_with("decal")), "§8яд.5г in room 1 no soft spot under him: %s" % [marks])
 	await finish()
 	return true
 
@@ -1265,7 +1277,8 @@ static func _keys(toons: Array[ShaderMaterial]) -> Array[float]:
 ## on its edges (the lead: «как у союзников»; game-developer: his silhouette through the
 ## crowd and his toon's ink off while calm) - standing, walking, by each of the three and
 ## talking, by the door; his figure's key not darker than theirs (the same light/figure_key,
-## live from F1); in room 1 his outline as before - his teal silhouette and his ink.
+## live from F1); in room 1 his outline - his teal silhouette, and (§8яд.5г, it was his
+## ink) a thin teal line along his silhouette only, no ink.
 func test_the_hero_without_his_outline_in_the_shelter() -> bool:
 	if not awaits_in("res://art/hero_look.gd", OUTLINE_OFF, "rules 8k.10: the hero without his outline in the shelter (game-developer's HeroLook)"):
 		return true
@@ -1322,7 +1335,10 @@ func test_the_hero_without_his_outline_in_the_shelter() -> bool:
 	await physics_frames(10)
 	var back := _hero_outline()
 	check(_drawn_as(back, "teal"), "§8к.10 room 1: his teal silhouette as before: %s" % [back])
-	check(_drawn_as(back, "next_pass") and _drawn_as(back, "ink_rim"), "§8к.10 room 1: his ink as before: %s" % [back])
+	# §8яд.5г (task 25, the hero's look A; it was his ink): a thin teal line along his
+	# silhouette only - no ink line round him, no ink on his inner edges.
+	check(_drawn_as(back, "teal line_color"), "§8яд.5г room 1: his teal line along the silhouette: %s" % [back])
+	check(not _drawn_as(back, "next_pass") and not _drawn_as(back, "ink_rim"), "§8яд.5г room 1: no ink on him: %s" % [back])
 	await finish()
 	return true
 
