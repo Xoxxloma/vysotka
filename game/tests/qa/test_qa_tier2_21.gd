@@ -397,7 +397,8 @@ func test_a_room_s_scrap_on_tier_2() -> bool:
 	return true
 
 
-## 12, 8, 9: the boss's stand-in - a horde, the brigadier (an elite brute) in wave 3, no other
+## 12, 8, 9: the boss's stand-in - a horde, the brigadier (an elite loader since 8ya-v.2, a brute
+## before) in wave 3, no other
 ## elite; his fall alone does not end it; all down - the end: «Ярус 2 · Цеха» on the end
 ## screen, the summary's tier 2 and «Цеха», the record's tier 2 and its time.
 func test_the_stand_in_ends_when_all_are_down() -> bool:
@@ -443,7 +444,10 @@ func test_the_stand_in_ends_when_all_are_down() -> bool:
 	check_eq(elites.size(), 1, "§8с.12 one elite in the stand-in: %s" % [elites])
 	if not elites.is_empty():
 		check_eq(int(elites[0][0]), 3, "§8с.12 the brigadier in wave 3: %s" % [elites])
-		check(String(elites[0][1]).begins_with("brute"), "§8с.1 the brigadier an elite brute: %s" % [elites])
+		# Rules 8ya-v.2 (task 24): no tier 1 enemy on tier 2 - the brute's slot is the loader's,
+		# the stand-in's brigadier an elite loader (it was an elite brute, §8с.1).
+		var brigadier_role := "loader" if code_holds("class_name Loader") else "brute"
+		check(String(elites[0][1]).begins_with(brigadier_role), "§8с.1, §8яв.2 the brigadier an elite %s: %s" % [brigadier_role, elites])
 	check(held_from >= 0.0 and others > 0, "control: the brigadier down with others alive: %d" % others)
 	check(not ended_early, "§8с.12 his fall alone is not the end")
 	check_eq(int(director.state), int(RunDirector.State.VICTORY), "§8с.12 all down - the end of the run")

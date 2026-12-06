@@ -299,16 +299,24 @@ func _run_speed(shock: Node3D, here: Vector3) -> float:
 	return flat_distance(shock.global_position, from) / 0.5 if is_instance_valid(shock) else 0.0
 
 
-## 4 with 7: tier 2's waves on a walk of two seeds - fixers from room 3 only, in fights and hordes,
-## 1-2; the fused at most 2; at most 3 red sources a room (the fused, the presses, the fixers);
-## each new role first met in a room where no other role is new.
+## Rules 8ya-v (task 24, D-075; game-developer's slice G) over 8t.4: tier 2's six roles.
+const T2_ROLES: Array[StringName] = [&"shock", &"welder", &"loader", &"inspector", &"fixer", &"fused"]
+## The roles new to the player on tier 2 (the stakhanovite is the mass, met from room 1).
+const T2_NEW: Array[StringName] = [&"welder", &"loader", &"inspector", &"fixer", &"fused"]
+const T1_ROLES: Array[StringName] = [&"creep", &"shooter", &"support", &"brute", &"jumper", &"kamikaze"]
+
+
+## 4 as 8ya-v.2-2v, 3a changed it, on a walk of two seeds (the vents' way left alone): every one of
+## the six met before the Brigade; the welder first (room 1); the inspector not before room 3; the
+## fixer from room 2; a fixer after its first meeting (a random one) only in fights and hordes,
+## 1-2; at most 3 red sources a room (the fused, the presses, the fixers) but where an appointed
+## red role first came; at most one inspector; no tier 1 enemy off the vents.
 func test_tier_2_s_waves_and_their_roles() -> bool:
 	if not awaits_text(MARK, "rules 8t.4: tier 2's waves"):
 		return true
 	MetaStore.reach_tier(2)
 	var problems: Array[String] = []
 	var met_first: Dictionary = {}
-	var seen_roles: Dictionary = {}
 	for run_seed: int in [21711, 21712]:
 		var knobs := PLAIN.duplicate()
 		knobs.merge({&"run/structure": 1.0, &"run/tiers": 2.0, &"run/start_tier": 2.0}, true)
@@ -317,24 +325,37 @@ func test_tier_2_s_waves_and_their_roles() -> bool:
 		await physics_frames(5)
 		check(await _up_the_stairs(), "control: tier 2's room 1 (seed %d)" % run_seed)
 		var met: Dictionary = {}
-		for room in 9:
+		var rooms: Array[Dictionary] = []
+		for room in 12:
 			await physics_frames(3)
 			var number := int(director.run.room)
-			var type := StringName(director.room_info().get("type", &""))
+			var info: Dictionary = director.room_info()
+			var type := StringName(info.get("type", &""))
+			if type in [&"boss", &"rest_boss"]:
+				break
+			var vents := StringName(info.get("path", &"")) == &"vent"
 			var roles: Dictionary = {}
 			var fixers: Dictionary = {}
+			var plain_fixers: Dictionary = {}
 			var fused: Dictionary = {}
+			var inspectors: Dictionary = {}
 			var until := clock.now + 150.0
 			while director.state == RunDirector.State.FIGHT and clock.now < until:
 				for enemy in waves.get_enemies():
-					if not is_instance_valid(enemy) or not (enemy is Enemy):
+					if not is_instance_valid(enemy) or not (enemy is Enemy) or Phantom.is_phantom(enemy):
 						continue
 					var role := StringName(enemy.get(&"role"))
 					roles[role] = true
-					if role == &"fixer":
-						fixers[enemy.get_instance_id()] = true
-					if role == &"fused":
-						fused[enemy.get_instance_id()] = true
+					match role:
+						&"fixer":
+							fixers[enemy.get_instance_id()] = true
+							# §8яв.2: an elite may be a fixer (a met role) - the room's elite, not a wave's.
+							if not (enemy as Enemy).is_elite:
+								plain_fixers[enemy.get_instance_id()] = true
+						&"fused":
+							fused[enemy.get_instance_id()] = true
+						&"inspector":
+							inspectors[enemy.get_instance_id()] = true
 					if (enemy as Enemy).is_active():
 						kill(enemy)
 				await physics_frames(1)
@@ -342,35 +363,54 @@ func test_tier_2_s_waves_and_their_roles() -> bool:
 			for node in tree.get_nodes_in_group(&"machine_presses"):
 				if main.is_ancestor_of(node):
 					presses += 1
-			if not fixers.is_empty() and (number < 3 or not type in [&"fight", &"horde"] or fixers.size() > 2):
-				problems.append("seed %d room %d (%s): %d fixers" % [run_seed, number, type, fixers.size()])
-			if fused.size() > 2:
-				problems.append("seed %d room %d: %d fused" % [run_seed, number, fused.size()])
-			if fused.size() + presses + fixers.size() > 3:
-				problems.append("seed %d room %d: red sources %d fused + %d presses + %d fixers" % [run_seed, number, fused.size(), presses, fixers.size()])
-			var new_here: Array[StringName] = []
-			for role: StringName in roles:
-				seen_roles[role] = true
-				if role in [&"fixer", &"fused", &"shock"] and not met.has(role):
-					met[role] = number
-					new_here.append(role)
-			if new_here.size() > 1:
-				problems.append("seed %d room %d: met first together %s" % [run_seed, number, new_here])
+			var tag := "seed %d room %d (%s%s)" % [run_seed, number, type, ", vents" if vents else ""]
+			if vents:
+				# §8яв.2г: the vents hold tier 1's enemies; they introduce none of tier 2's.
+				rooms.append({"number": number, "type": type, "new": [], "vents": true, "fought": false})
+			else:
+				for role: StringName in roles:
+					if T1_ROLES.has(role):
+						problems.append("%s: a tier 1 enemy %s" % [tag, role])
+				var new_here: Array[StringName] = []
+				for role: StringName in T2_NEW:
+					if roles.has(role) and not met.has(role):
+						met[role] = number
+						new_here.append(role)
+				# An appointed role comes into any room; a random fixer only into fights and hordes, 1-2.
+				if not fixers.is_empty():
+					if number < 2:
+						problems.append("%s: a fixer before room 2" % tag)
+				if not plain_fixers.is_empty() and not new_here.has(&"fixer") and (not type in [&"fight", &"horde"] or plain_fixers.size() > 2):
+					problems.append("%s: %d random fixers" % [tag, plain_fixers.size()])
+				var appointed_red := new_here.has(&"fixer") or new_here.has(&"fused")
+				if fused.size() + presses + fixers.size() > 3 and not appointed_red:
+					problems.append("%s: red sources %d fused + %d presses + %d fixers" % [tag, fused.size(), presses, fixers.size()])
+				if inspectors.size() > 1:
+					problems.append("%s: %d inspectors" % [tag, inspectors.size()])
+				if new_here.has(&"inspector") and number < 3:
+					problems.append("%s: the inspector before room 3" % tag)
+				rooms.append({"number": number, "type": type, "new": new_here, "vents": false, "fought": not roles.is_empty()})
 			await physics_frames(5)
 			if int(director.state) == int(RunDirector.State.VICTORY):
 				break
 			var kind := &""
-			for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_VENT, Door.KIND_REST]:
+			for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_REST, Door.KIND_VENT]:
 				if door_of(k) != null:
 					kind = k
 					break
 			if kind == &"" or not await walk_through(kind):
 				break
+		# How many new roles a room brings is ceil(unmet / fight rooms left) (8ya-v.2v, fa1e3ef) - its
+		# spread on 500 seeds is game-developer's test_workforce24; here every role met, in order.
+		for role: StringName in T2_NEW:
+			if not met.has(role):
+				problems.append("seed %d: %s never met before the Brigade" % [run_seed, role])
+		if met.has(&"welder") and int(met[&"welder"]) != 1:
+			problems.append("seed %d: the welder first met in room %d, not 1" % [run_seed, int(met[&"welder"])])
 		met_first[run_seed] = met
 		await finish()
-	check(seen_roles.has(&"shock") and seen_roles.has(&"fixer"), "control: tier 2's roles met: %s" % [seen_roles.keys()])
-	check(problems.is_empty(), "§8т.4, §8т.7 tier 2's waves: %s" % [problems])
-	print("NOTE §8т.4 first met (room by role): %s" % [met_first])
+	check(problems.is_empty(), "§8яв.2-2в, §8яв.3а tier 2's waves: %s" % [problems])
+	print("NOTE §8яв first met (room by role): %s" % [met_first])
 	return true
 
 

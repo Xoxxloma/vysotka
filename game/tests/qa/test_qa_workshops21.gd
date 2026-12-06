@@ -358,7 +358,8 @@ func test_nothing_lies_on_a_machine() -> bool:
 
 
 ## 12: the rooms of tier 2 - a belt or a press in every second fighting room; a press with a
-## belt over the belt's last 2 m; no enemy comes in on a machine.
+## belt over the belt's last 2 m (the sure pair from the second room with machines on, where it
+## fits, before the Brigade - 8s.13 as amended); no enemy comes in on a machine.
 func test_the_machines_in_every_second_fighting_room() -> bool:
 	if not awaits_text(MARK, "rules 8s.12: every second fighting room"):
 		return true
@@ -419,7 +420,9 @@ func test_the_machines_in_every_second_fighting_room() -> bool:
 		for i in range(1, pattern.size()):
 			alternate = alternate and pattern[i] != pattern[i - 1]
 		check(pattern.size() >= 4 and alternate, "§8с.12, §8с.13 seed %d: machines in the odd fighting rooms (1, 3, 5): %s" % [run_seed, pattern])
-		check(machine_rooms.size() >= 2 and machine_rooms[1], "§8с.13 seed %d: the second room with machines has the sure pair: %s" % [run_seed, machine_rooms])
+		# §8с.13 as the lead amended it (6 Dec, task 24's first stretch): the sure pair in the first
+		# room with machines from the second on where it fits - and there before the Brigade.
+		check(machine_rooms.size() >= 2 and machine_rooms.slice(1).has(true), "§8с.13 seed %d: the sure pair in a room with machines from the second on, before the Brigade: %s" % [run_seed, machine_rooms])
 		with_machines.append_array(pattern)
 	check(on_machine.is_empty(), "§8с.12 no enemy comes in on a machine: %s" % [on_machine])
 	print("NOTE §8с.12 belt-and-press pairs seen: %d" % pairs)
