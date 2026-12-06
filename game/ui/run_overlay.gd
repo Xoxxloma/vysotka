@@ -188,6 +188,8 @@ func _ready() -> void:
 	talk_panel = TalkPanel.new()
 	talk_panel.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(talk_panel)
+	# The lead (the integration look): the bottom HUD hidden while the window is open in a room.
+	talk_panel.visibility_changed.connect(func() -> void: hud.set_talk_open(talk_panel.visible))
 	# Rules §8л.5 (task 17): over the talk's panel.
 	perk_shop = PerkShopScreen.new()
 	perk_shop.name = "PerkShopScreen"

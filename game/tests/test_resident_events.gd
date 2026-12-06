@@ -25,6 +25,9 @@ func cleanup() -> void:
 		Input.action_release(action)
 	if tree != null:
 		tree.paused = false
+	# The gamepad's test sends a pad's buttons: the next test's hints the keyboard's
+	# (test_ui_overlay's end screen lost «Enter» and «R» after it in a short -Filter).
+	Settings.last_device = &"keyboard"
 	super()
 
 

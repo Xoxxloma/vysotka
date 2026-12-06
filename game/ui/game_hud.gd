@@ -112,6 +112,8 @@ var _resources_corner: Control
 var _drum_corner: Control
 var _shelter: bool = false
 var _shelter_drum: bool = false
+## A talk's window open (set_talk_open).
+var _talk_open: bool = false
 ## The controls hint as RunOverlay wants it (shown in the first rooms).
 var _hint_wanted: bool = false
 ## Rules §8у.13 (task 21): a boss's bar under the room line (the Brigade's).
@@ -332,13 +334,28 @@ func set_shelter_drum(on: bool) -> void:
 	_apply_shelter()
 
 
+## The lead (the integration look, after task 22): a talk's window open in a
+## room (a resident, the Brigadier's, the Housekeeper's, the Trio's entrance) -
+## no health, dash, drum, psychosis or controls hint under it (their ends peeked
+## out from under the window and read as broken); all back as it shuts. The
+## shelter keeps §8к.8 (the drum by the engineer's and the doctor's talks).
+func set_talk_open(on: bool) -> void:
+	_talk_open = on
+	_apply_shelter()
+
+
+func is_talk_open() -> bool:
+	return _talk_open
+
+
 func _apply_shelter() -> void:
+	var talk := _talk_open and not _shelter
 	if _resources_corner != null:
-		_resources_corner.visible = not _shelter
+		_resources_corner.visible = not _shelter and not talk
 	if _drum_corner != null:
-		_drum_corner.visible = not _shelter or _shelter_drum
+		_drum_corner.visible = (not _shelter or _shelter_drum) and not talk
 	if _controls_label != null:
-		_controls_label.visible = _hint_wanted and not _shelter
+		_controls_label.visible = _hint_wanted and not _shelter and not talk
 
 
 ## A room of the tier (rules §8а.16): its type after its number, the next

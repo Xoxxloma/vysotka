@@ -31,6 +31,11 @@ const AMPOULE_HINT := &"HINT_AMPOULE"
 const COLOR_AMPOULE := Palette.GLITCH_PALE
 const COLOR_AMPOULE_OFF := Color(0.55, 0.57, 0.6)
 const RING_SIZE := 22.0
+## The lead (the integration look, after task 22): a dark backing under the whole
+## block - the caption, the thresholds, the bar, the floor, the ampoules' row - so
+## it reads on a lit floor and over props; no colour of its own (no signal).
+const COLOR_BACKING := Color(0.0, 0.0, 0.0, 0.5)
+const BACKING_PAD := 8.0
 
 
 ## The hold's ring: the share of the hold, drawn as an arc.
@@ -66,6 +71,7 @@ const MARK_WIDTH := 3.0
 const CAPTION_SHARE := 0.38
 
 var _controller: DrumController
+var _backing: ColorRect
 var _back: ColorRect
 var _fill: ColorRect
 var _mid_mark: ColorRect
@@ -95,6 +101,8 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	# First, so everything of the block draws over it.
+	_backing = _rect("Backing", COLOR_BACKING)
 	_back = _rect("Back", COLOR_BACK)
 	_fill = _rect("Fill", COLOR_LOW)
 	_floor_fill = _rect("FloorFill", COLOR_FLOOR_FILL)
@@ -309,6 +317,17 @@ func _layout() -> void:
 	_ampoule.size = row
 	_ampoule.position = Vector2(size.x - row.x, -row.y - 2.0)
 	_ring.position = Vector2(_ampoule.position.x - RING_SIZE - 6.0, _ampoule.position.y + (row.y - RING_SIZE) * 0.5)
+	# The backing: from the ampoules' row (or the caption) down to the floor's sign,
+	# from the ring (or the bar's left end) to its right end, a pad round it.
+	var top := _ampoule.position.y if _ampoule.visible else 0.0
+	var left := minf(0.0, _ring.position.x) if _ring.visible else 0.0
+	_backing.position = Vector2(left - BACKING_PAD, top - BACKING_PAD)
+	_backing.size = Vector2(size.x - left + BACKING_PAD * 2.0, size.y - top + BACKING_PAD * 2.0)
+
+
+## The dark backing under the block.
+func get_backing() -> ColorRect:
+	return _backing
 
 
 ## Centres a mark on `value` of the 0..100 scale.
