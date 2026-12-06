@@ -9,7 +9,11 @@
 # Logs of every step land in .logs\check-<pid>\ (git-ignored); the path is printed at the end.
 param(
     [string]$Filter = "",
-    [int]$SmokeFrames = 300
+    [int]$SmokeFrames = 300,
+    # The tests' step in this many Godot processes (with no -Filter): one process held every
+    # test's memory, and on 6 December 2026 Claude Code's low-memory guard took it twice at the
+    # arena of test_art_test (QA; the lead's rule in .claude\roles\_common.md). 1 - one process.
+    [int]$Chunks = 3
 )
 
 $ErrorActionPreference = "Stop"
@@ -82,7 +86,7 @@ function Invoke-Step {
             $reasons += "the output has no line matching '$pattern' (the step ended early)"
         }
     }
-    if ($Name -eq "4-tests") {
+    if ($Name -like "4-tests*") {
         # Every planned test must be accounted for: a test that calls quit() ends the run early.
         $planned = $stdout | Where-Object { $_ -match '^Planned: (\d+)' } | Select-Object -Last 1
         $results = $stdout | Where-Object { $_ -match '^Results: (\d+) passed, (\d+) failed' } | Select-Object -Last 1
@@ -119,13 +123,34 @@ Invoke-Step -Name "2-references" -Exe "python" -ScanLog $false `
 Invoke-Step -Name "3-compile" -Exe $godot `
     -Arguments @("--headless", "--path", $game, "--script", $compileCheck)
 
-$testArgs = @("--headless", "--path", $game, "--fixed-fps", "60", "--script", "res://tests/test_runner.gd")
-if ($Filter) { $testArgs += @("--", $Filter) }
+$testBase = @("--headless", "--path", $game, "--fixed-fps", "60", "--script", "res://tests/test_runner.gd")
+$testLogs = @()
 # 1500 s, not 900: on 4 December 2026 the set itself took 604 s on a free
 # machine (about 11 minutes with start and import), and a build timed out at
 # 900 with the author's game open beside it.
-Invoke-Step -Name "4-tests" -Exe $godot -Arguments $testArgs -TimeoutSec 1500 `
-    -MustMatch @('^Planned: \d+', '^Results: \d+ passed, \d+ failed')
+if ($Filter -or $Chunks -le 1) {
+    $testArgs = $testBase
+    if ($Filter) { $testArgs += @("--", $Filter) }
+    Invoke-Step -Name "4-tests" -Exe $godot -Arguments $testArgs -TimeoutSec 1500 `
+        -MustMatch @('^Planned: \d+', '^Results: \d+ passed, \d+ failed')
+    $testLogs += Join-Path $logs "4-tests.out.log"
+} else {
+    # Every test file the runner would run (res://tests/**/test_*.gd but its own two), split in
+    # $Chunks parts by their place in the order; each part its own process, by exact paths.
+    $files = [string[]]@(Get-ChildItem (Join-Path $game "tests") -Recurse -File -Filter "test_*.gd" |
+        Where-Object { $_.Name -ne "test_runner.gd" -and $_.Name -ne "test_case.gd" } |
+        ForEach-Object { $_.FullName.Substring($game.Length + 1) -replace '\\', '/' })
+    [Array]::Sort($files, [StringComparer]::Ordinal)
+    $size = [Math]::Ceiling($files.Count / [double]$Chunks)
+    for ($part = 0; $part -lt $Chunks; $part++) {
+        $mine = @($files | Select-Object -Skip ($part * $size) -First $size)
+        if ($mine.Count -eq 0) { continue }
+        $name = "4-tests-{0}" -f ($part + 1)
+        Invoke-Step -Name $name -Exe $godot -Arguments ($testBase + @("--", ($mine -join ","))) -TimeoutSec 1500 `
+            -MustMatch @('^Planned: \d+', '^Results: \d+ passed, \d+ failed')
+        $testLogs += Join-Path $logs "$name.out.log"
+    }
+}
 
 Invoke-Step -Name "5-smoke" -Exe $godot -MustMatch @('^SMOKE DONE') `
     -Arguments @("--headless", "--path", $game, "--fixed-fps", "60", "--script", $smoke, "--", "$SmokeFrames")
@@ -162,7 +187,16 @@ if ($script:failed.Count -gt 0) {
     Write-Host "logs: $logs"
     exit 1
 }
-$summary = Get-Content (Join-Path $logs "4-tests.out.log") | Where-Object { $_ -match '^Results:' } | Select-Object -Last 1
+$passedAll = 0
+$failedAll = 0
+foreach ($log in $testLogs) {
+    $line = Get-Content $log -ErrorAction SilentlyContinue | Where-Object { $_ -match '^Results: (\d+) passed, (\d+) failed' } | Select-Object -Last 1
+    if ($line -and $line -match '^Results: (\d+) passed, (\d+) failed') {
+        $passedAll += [int]$Matches[1]
+        $failedAll += [int]$Matches[2]
+    }
+}
+$summary = "Results: $passedAll passed, $failedAll failed" + $(if ($testLogs.Count -gt 1) { " ($($testLogs.Count) processes)" } else { "" })
 Write-Host ""
 if ($Filter) {
     Write-Host "CHECK OK (PARTIAL: only tests matching '$Filter'). $summary"
