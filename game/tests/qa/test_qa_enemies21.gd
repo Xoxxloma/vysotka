@@ -1,0 +1,396 @@
+## Acceptance, rules 8t with the critic's 8t.7 (task 21, idea 4, D-061; game-developer's
+## f04f035): the workshops' enemies.
+## 1 with 7: the fixer - a zone where the hero stands, 3 m round, lit 0.5 s (red, a danger), then
+##    a field 5 s: the hero 40 % slower in it and only in it; the dash not slowed; a punch on
+##    the fixer while it sets the zone breaks it; one zone a fixer.
+## 2 with 7: the fused - never moved by a knock-back (nor grabbed), 140 health; strikes its
+##    sector after a 0.9 s windup, 25 a blow, every 3 s.
+## 3 with 7: the shock-worker - its damage +10 % every 4 s of its life up to +60 %, its speed up to
+##    +5 % only, its size up to x1.1.
+## 4 with 7: tier 2's waves - fixers from the 3rd room, 1-2 in fights and hordes; the fused 0-2;
+##    at most 3 red sources a room (the fused, the presses, the fixers); a new role first met in
+##    a room where it is the only new one.
+## Mutations (the lead): the fixer's zone slowing outside its 3 m; the fused moved by a
+## knock-back; the shock-worker's speed past +5 %.
+## The code by name: Fixer (zone, is_setting()), FixerZone (group fixer_zones: is_warning(),
+## is_field(), covers()), Fused, Shock (lived), roles &"fixer", &"fused", &"shock".
+extends "res://tests/qa/qa_base.gd"
+
+const MARK := "class_name FixerZone"
+const FIXER := "res://enemies/fixer.tscn"
+const FUSED := "res://enemies/fused.tscn"
+const SHOCK := "res://enemies/shock.tscn"
+const ZONE_RADIUS := 3.0
+const ZONE_WARN := 0.5
+const ZONE_SEC := 5.0
+const SLOW := 0.4
+const FUSED_HP := 140.0
+const FUSED_REACH := 3.0
+const FUSED_WARN := 0.9
+const FUSED_PERIOD := 3.0
+const FUSED_DAMAGE := 25.0
+const SHOCK_DAMAGE := 15.0
+const SHOCK_STEP_SEC := 4.0
+const SHOCK_STEP := 0.1
+const SHOCK_CAP := 0.6
+const SHOCK_SPEED_CAP := 0.05
+const SHOCK_SIZE_CAP := 1.1
+const DASH := 3.5
+const PLAIN := {
+	&"wave/spawn_telegraph": 0.0, &"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0,
+	&"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0,
+}
+
+
+## An enemy of the scene `path` at `at`; `chase`: it hunts the hero.
+func _spawn_path(path: String, at: Vector3, chase: bool) -> Enemy:
+	var enemy := (load(path) as PackedScene).instantiate() as Enemy
+	enemy.setup(player if chase else null, arena.nav)
+	enemy.position = Vector3(at.x, 0.0, at.z)
+	waves.add_child(enemy)
+	if waves.has_method(&"_track"):
+		waves.call(&"_track", enemy)
+	return enemy
+
+
+func _zones() -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for node in tree.get_nodes_in_group(&"fixer_zones"):
+		if node is Node3D and not node.is_queued_for_deletion():
+			out.append(node)
+	return out
+
+
+## The hero's walking speed at `at` (the move key `toward` held 12 frames from a stand).
+func _walk_speed(at: Vector3, toward: Vector3) -> float:
+	place_player(at)
+	await physics_frames(4)
+	var action := move_action(toward)
+	hold(action)
+	await physics_frames(4)
+	var from := player.global_position
+	await physics_frames(12)
+	var went := flat_distance(player.global_position, from)
+	release(action)
+	await physics_frames(3)
+	return went / (12.0 * TICK)
+
+
+## 1: the fixer's zone - lit 0.5 s, a field 5 s, 3 m round; the hero 40 % slower inside, not at
+## 3.3 m from its middle; the dash in it not slowed (M1).
+func test_the_fixer_s_zone_slows_inside_its_3_m_only() -> bool:
+	if not awaits_text(MARK, "rules 8t.1: the fixer"):
+		return true
+	await start_main(21701, PLAIN)
+	no_hit_stop()
+	await stage()
+	var here := player.global_position
+	var fixer := _spawn_path(FIXER, here + Vector3(7.0, 0.0, 0.0), true)
+	await physics_frames(3)
+	var free_speed := await _walk_speed(here + Vector3(-4.0, 0.0, 4.0), Vector3.RIGHT)
+	place_player(here)
+	var zone: Node3D = null
+	var until := clock.now + 6.0
+	while zone == null and clock.now < until:
+		await physics_frames(1)
+		var zones := _zones()
+		if not zones.is_empty():
+			zone = zones[0]
+	check(zone != null, "control: the fixer set a zone")
+	if zone == null:
+		await finish()
+		return true
+	var lit_at := clock.now
+	while bool(zone.call(&"is_warning")) and clock.now < lit_at + 2.0:
+		await physics_frames(1)
+	check_near(clock.now - lit_at, ZONE_WARN, "§8т.7 the zone lit 0.5 s before its field", 2.0 * TICK)
+	check(bool(zone.call(&"is_field")), "control: the zone's field on")
+	var field_at := clock.now
+	var middle := Vector3(zone.global_position.x, 0.0, zone.global_position.z)
+	var inside := await _walk_speed(middle + Vector3(-1.5, 0.0, 0.0), Vector3.BACK)
+	var at_edge := await _walk_speed(middle + Vector3(-(ZONE_RADIUS - 0.4), 0.0, 0.0), Vector3.BACK)
+	var past := await _walk_speed(middle + Vector3(-(ZONE_RADIUS + 0.4), 0.0, 0.0), Vector3.BACK)
+	check(free_speed > 3.0, "control: the hero walks: %.2f m/s" % free_speed)
+	check_near(inside / free_speed, 1.0 - SLOW, "§8т.1 in the field 40 %% slower: %.2f of %.2f m/s" % [inside, free_speed], 0.05)
+	check_near(at_edge / free_speed, 1.0 - SLOW, "§8т.7 2.6 m from its middle (inside its 3 m) slower: %.2f m/s" % at_edge, 0.05)
+	check_near(past / free_speed, 1.0, "§8т.1, §8т.7 (M1) 3.4 m from its middle (outside its 3 m) not slowed: %.2f m/s" % past, 0.05)
+	# The dash in the field as anywhere - toward the room's middle (the hero came in at a wall).
+	place_player(middle)
+	await physics_frames(3)
+	var from := player.global_position
+	var inward := move_action(arena.global_position - middle)
+	hold(inward)
+	Input.action_press(&"dash")
+	var steps := 0
+	while not player.is_dashing() and steps < 20:
+		await physics_frames(1)
+		steps += 1
+	Input.action_release(&"dash")
+	while player.is_dashing() and steps < 80:
+		await physics_frames(1)
+		steps += 1
+	release(inward)
+	check_near(flat_distance(player.global_position, from), DASH, "§8т.1 the dash in the field not slowed", 0.5)
+	# The field ends after 5 s.
+	until = field_at + ZONE_SEC + 0.5
+	while is_instance_valid(zone) and bool(zone.call(&"is_field")) and clock.now < until:
+		await physics_frames(1)
+	check(not is_instance_valid(zone) or not bool(zone.call(&"is_field")), "§8т.1 the field over after 5 s")
+	check_near(clock.now - field_at, ZONE_SEC, "§8т.1 the field 5 s", 0.1)
+	check(_zones().size() <= 1, "§8т.1 one zone a fixer: %d" % _zones().size())
+	await finish()
+	return true
+
+
+## 1: a punch on the fixer while it sets its zone (lit) breaks the zone - no field.
+func test_a_punch_breaks_the_fixer_s_zone() -> bool:
+	if not awaits_text(MARK, "rules 8t.1: the fixer's zone broken"):
+		return true
+	await start_main(21702, PLAIN)
+	no_hit_stop()
+	await stage()
+	var here := player.global_position
+	var fixer := _spawn_path(FIXER, here + Vector3(7.0, 0.0, 0.0), true)
+	var zone: Node3D = null
+	var until := clock.now + 6.0
+	while zone == null and clock.now < until:
+		await physics_frames(1)
+		var zones := _zones()
+		if not zones.is_empty():
+			zone = zones[0]
+	check(zone != null and bool(zone.call(&"is_warning")), "control: the zone lit")
+	if zone == null or not is_instance_valid(fixer):
+		await finish()
+		return true
+	place_player(fixer.global_position + Vector3(-1.2, 0.0, 0.0))
+	aim_at(fixer.global_position)
+	await tap(&"punch")
+	await game_seconds(ZONE_WARN + 0.2)
+	check(not is_instance_valid(zone) or not bool(zone.call(&"is_field")), "§8т.1 a punch while it sets the zone breaks it: no field")
+	await finish()
+	return true
+
+
+## 2: the fused - not moved by the fists' knock-back (a creep is: the control), 140 health; its
+## sector after a 0.9 s windup, 25 to the hero 2 m in front, every 3 s (M2).
+func test_the_fused_stands_and_strikes_its_sector() -> bool:
+	if not awaits_text(MARK, "rules 8t.2: the fused"):
+		return true
+	await start_main(21703, PLAIN)
+	no_hit_stop()
+	await stage()
+	var here := player.global_position
+	var fused := _spawn_path(FUSED, here + Vector3(0.0, 0.0, -2.0), true)
+	await physics_frames(3)
+	check_near((fused.get_node(^"Health") as Health).max_hp, FUSED_HP, "§8т.7 the fused's health 140", 0.5)
+	# Its blows on the hero in its reach.
+	player.set_casing(0)
+	var from_hits := player_hits.size()
+	var windups: Array[float] = []
+	var blows: Array[float] = []
+	var winding := false
+	var wound_at := 0.0
+	var until := clock.now + FUSED_PERIOD * 2.0 + 1.0
+	while clock.now < until:
+		await physics_frames(1)
+		place_player(here)
+		var now := bool(fused.call(&"is_winding_up"))
+		if now and not winding:
+			wound_at = clock.now
+		if winding and not now:
+			windups.append(clock.now - wound_at)
+			blows.append(clock.now)
+		winding = now
+	check(windups.size() >= 2, "control: two blows of the fused: %s" % [windups])
+	for w in windups:
+		check_near(w, FUSED_WARN, "§8т.2 its sector lit 0.9 s before the blow", 2.0 * TICK)
+	if blows.size() >= 2:
+		check_near(blows[1] - blows[0], FUSED_PERIOD, "§8т.2 a blow every 3 s", 2.0 * TICK)
+	var amounts: Array[float] = []
+	for i in range(from_hits, player_hits.size()):
+		amounts.append(player_hits[i].amount)
+	check(not amounts.is_empty() and amounts.all(func(a: float) -> bool: return is_equal_approx(a, FUSED_DAMAGE)), "§8т.2 25 a blow on the hero in its reach (tier 1): %s" % [amounts])
+	# The fists' knock-back: a creep flies, the fused stands.
+	player.health.invulnerable = true
+	# Tough before it is made: the fists knock it, not kill it.
+	knob(&"creep/hp", 5000.0)
+	var creep := spawn(&"creep", here + Vector3(4.0, 0.0, 2.0))
+	var moved_creep := await _punched_three_times(creep)
+	var moved_fused := await _punched_three_times(fused)
+	check(moved_creep > 0.5, "control: the fists' series knocks a creep back: %.2f m" % moved_creep)
+	check(moved_fused <= 0.05, "§8т.2 (M2) the fused not moved by a knock-back: %.2f m" % moved_fused)
+	check(not bool(fused.call(&"can_be_grabbed")), "§8т.2 the fused not grabbed")
+	await finish()
+	return true
+
+
+## The fists' series of three on `enemy` from 1.2 m: how far it was moved.
+func _punched_three_times(enemy: Node3D) -> float:
+	if not is_instance_valid(enemy):
+		return 0.0
+	var at := enemy.global_position
+	var side := Vector3(-1.2, 0.0, 0.0)
+	place_player(at + side)
+	aim_at(at)
+	await physics_frames(3)
+	for i in 3:
+		await tap(&"punch")
+		await game_seconds(0.3)
+	await game_seconds(0.5)
+	return flat_distance(enemy.global_position, at) if is_instance_valid(enemy) else 0.0
+
+
+## 3 with 7: the shock-worker - its blows 15, +10 % every 4 s of its life up to +60 % (24) and no
+## more; its speed at most +5 % (M3); its size at most x1.1.
+func test_the_shock_worker_grows_to_its_caps() -> bool:
+	if not awaits_text(MARK, "rules 8t.3: the shock-worker"):
+		return true
+	await start_main(21704, PLAIN)
+	no_hit_stop()
+	await stage()
+	var here := player.global_position
+	player.set_casing(0)
+	var shock := _spawn_path(SHOCK, here + Vector3(6.0, 0.0, 0.0), true)
+	var born := clock.now
+	await physics_frames(2)
+	var early_speed := await _run_speed(shock, here)
+	var hits: Array = []
+	var from_hits := player_hits.size()
+	var biggest := 0.0
+	var until := born + SHOCK_STEP_SEC * 8.0
+	while clock.now < until and is_instance_valid(shock):
+		await physics_frames(1)
+		for i in range(from_hits, player_hits.size()):
+			hits.append([clock.now - born, player_hits[i].amount])
+		from_hits = player_hits.size()
+		biggest = maxf(biggest, shock.scale.x)
+	var late_speed := await _run_speed(shock, here)
+	check(hits.size() >= 4, "control: the shock-worker's blows: %d" % hits.size())
+	var wrong: Array[String] = []
+	for row: Array in hits:
+		var age: float = row[0]
+		var wanted := SHOCK_DAMAGE * (1.0 + minf(SHOCK_STEP * floorf((age + 0.05) / SHOCK_STEP_SEC), SHOCK_CAP))
+		var also := SHOCK_DAMAGE * (1.0 + minf(SHOCK_STEP * floorf((age - 0.05) / SHOCK_STEP_SEC), SHOCK_CAP))
+		var got: float = row[1]
+		if absf(got - wanted) > 0.01 and absf(got - also) > 0.01:
+			wrong.append("%.1f s: %.2f (%.2f)" % [age, got, wanted])
+	check(wrong.is_empty(), "§8т.3, §8т.7 its blows 15 +10 %% every 4 s up to +60 %%: %s" % [wrong.slice(0, 6)])
+	var top := 0.0
+	for row: Array in hits:
+		top = maxf(top, float(row[1]))
+	check(top <= SHOCK_DAMAGE * (1.0 + SHOCK_CAP) + 0.01, "§8т.3 never past +60 %%: %.2f" % top)
+	check(early_speed > 1.0, "control: the shock-worker runs: %.2f m/s" % early_speed)
+	if early_speed > 1.0:
+		check(late_speed / early_speed <= 1.0 + SHOCK_SPEED_CAP + 0.02, "§8т.7 (M3) its speed at most +5 %%: %.2f -> %.2f m/s" % [early_speed, late_speed])
+	check(biggest <= SHOCK_SIZE_CAP + 0.01, "§8т.7 its size at most x1.1: %.3f" % biggest)
+	await finish()
+	return true
+
+
+## The shock-worker's run toward the hero from 8 m (0.5 s): its speed.
+func _run_speed(shock: Node3D, here: Vector3) -> float:
+	if not is_instance_valid(shock):
+		return 0.0
+	shock.global_position = here + Vector3(8.0, 0.0, 0.0)
+	place_player(here)
+	await physics_frames(10)
+	var from := shock.global_position
+	await game_seconds(0.5)
+	return flat_distance(shock.global_position, from) / 0.5 if is_instance_valid(shock) else 0.0
+
+
+## 4 with 7: tier 2's waves on a walk of two seeds - fixers from room 3 only, in fights and hordes,
+## 1-2; the fused at most 2; at most 3 red sources a room (the fused, the presses, the fixers);
+## each new role first met in a room where no other role is new.
+func test_tier_2_s_waves_and_their_roles() -> bool:
+	if not awaits_text(MARK, "rules 8t.4: tier 2's waves"):
+		return true
+	MetaStore.reach_tier(2)
+	var problems: Array[String] = []
+	var met_first: Dictionary = {}
+	var seen_roles: Dictionary = {}
+	for run_seed: int in [21711, 21712]:
+		var knobs := PLAIN.duplicate()
+		knobs.merge({&"run/structure": 1.0, &"run/tiers": 2.0, &"run/start_tier": 2.0}, true)
+		await start_main(run_seed, knobs)
+		no_hit_stop()
+		await physics_frames(5)
+		check(await _up_the_stairs(), "control: tier 2's room 1 (seed %d)" % run_seed)
+		var met: Dictionary = {}
+		for room in 9:
+			await physics_frames(3)
+			var number := int(director.run.room)
+			var type := StringName(director.room_info().get("type", &""))
+			var roles: Dictionary = {}
+			var fixers: Dictionary = {}
+			var fused: Dictionary = {}
+			var until := clock.now + 150.0
+			while director.state == RunDirector.State.FIGHT and clock.now < until:
+				for enemy in waves.get_enemies():
+					if not is_instance_valid(enemy) or not (enemy is Enemy):
+						continue
+					var role := StringName(enemy.get(&"role"))
+					roles[role] = true
+					if role == &"fixer":
+						fixers[enemy.get_instance_id()] = true
+					if role == &"fused":
+						fused[enemy.get_instance_id()] = true
+					if (enemy as Enemy).is_active():
+						kill(enemy)
+				await physics_frames(1)
+			var presses := 0
+			for node in tree.get_nodes_in_group(&"machine_presses"):
+				if main.is_ancestor_of(node):
+					presses += 1
+			if not fixers.is_empty() and (number < 3 or not type in [&"fight", &"horde"] or fixers.size() > 2):
+				problems.append("seed %d room %d (%s): %d fixers" % [run_seed, number, type, fixers.size()])
+			if fused.size() > 2:
+				problems.append("seed %d room %d: %d fused" % [run_seed, number, fused.size()])
+			if fused.size() + presses + fixers.size() > 3:
+				problems.append("seed %d room %d: red sources %d fused + %d presses + %d fixers" % [run_seed, number, fused.size(), presses, fixers.size()])
+			var new_here: Array[StringName] = []
+			for role: StringName in roles:
+				seen_roles[role] = true
+				if role in [&"fixer", &"fused", &"shock"] and not met.has(role):
+					met[role] = number
+					new_here.append(role)
+			if new_here.size() > 1:
+				problems.append("seed %d room %d: met first together %s" % [run_seed, number, new_here])
+			await physics_frames(5)
+			if int(director.state) == int(RunDirector.State.VICTORY):
+				break
+			var kind := &""
+			for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_VENT, Door.KIND_REST]:
+				if door_of(k) != null:
+					kind = k
+					break
+			if kind == &"" or not await walk_through(kind):
+				break
+		met_first[run_seed] = met
+		await finish()
+	check(seen_roles.has(&"shock") and seen_roles.has(&"fixer"), "control: tier 2's roles met: %s" % [seen_roles.keys()])
+	check(problems.is_empty(), "§8т.4, §8т.7 tier 2's waves: %s" % [problems])
+	print("NOTE §8т.4 first met (room by role): %s" % [met_first])
+	return true
+
+
+## E at the stairs' way up: true in tier 2's room 1.
+func _up_the_stairs() -> bool:
+	var exit: Node3D = director.call(&"basement_exit")
+	if exit == null:
+		return false
+	var nearest: Door = null
+	for door in arena.get_doors():
+		if nearest == null or door.global_position.distance_to(exit.global_position) < nearest.global_position.distance_to(exit.global_position):
+			nearest = door
+	var stand := exit.global_position
+	if nearest != null:
+		stand = nearest.get_entry_point() + nearest.global_basis.z * 0.8
+	place_player(Vector3(stand.x, 0.0, stand.z))
+	await physics_frames(3)
+	await tap(&"interact")
+	var until := clock.now + 3.0
+	while int(director.run.room) == 0 and clock.now < until:
+		await physics_frames(1)
+	await physics_frames(3)
+	return int(director.run.room) == 1
