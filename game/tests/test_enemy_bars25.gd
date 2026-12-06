@@ -17,6 +17,13 @@ const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const SOURCE := &"test_enemy_bars25"
 
+
+class HeroStub:
+	extends Node3D
+
+	var control_enabled: bool = true
+
+
 var _hud: GameHud
 
 
@@ -295,6 +302,69 @@ func test_the_boss_s_bar_at_the_bottom_with_her_name_and_marks() -> bool:
 	boss.queue_free()
 	await frames(2)
 	check(not _hud.is_boss_bar_shown(), "gone with her")
+	return true
+
+
+## Rules §8яд.7 (the critic's check of task 25): the Brigade's entrance - its bar
+## hidden with the bottom HUD while its talk's window is open, shown as it shuts.
+func test_the_brigade_s_bar_hidden_while_its_entrance_talks() -> bool:
+	var overlay := RunOverlay.new()
+	add_node(overlay)
+	var hero := HeroStub.new()
+	add_node(hero)
+	hero.position = Vector3(5.0, 0.0, 2.0)
+	var brigade := (load(Brigade.SCENE) as PackedScene).instantiate() as Brigade
+	brigade.target = hero
+	add_node(brigade)
+	await physics_frames(2)
+	check(overlay.hud.is_boss_bar_shown(), "control: its bar before the talk")
+	# Met before: its one short line.
+	MetaStore.set_talk_value(BrigadeIntro.WHO, BrigadeIntro.MET_KEY, 1)
+	var intro := BrigadeIntro.new()
+	add_node(intro)
+	intro.start(brigade, hero)
+	await frames(2)
+	check(overlay.talk_panel.visible, "control: its talk's window")
+	check(not overlay.hud.is_boss_bar_shown(), "§8яд.7 its bar hidden while it talks")
+	await seconds(intro.seconds() + 0.5)
+	check(not intro.is_running() and not overlay.talk_panel.visible, "control: the talk over, the window shut")
+	check(overlay.hud.is_boss_bar_shown(), "§8яд.7 its bar back after the talk")
+	return true
+
+
+## §8яд.7: the Trio's short entrance in the game (main.tscn, met before) - her
+## bar hidden while she talks, shown as the window shuts.
+func test_the_trio_s_bar_hidden_while_her_entrance_talks() -> bool:
+	Tuning.remove_modifiers(SOURCE)
+	for row: Array in [[&"run/basement", 0.0], [&"run/start_at_boss", 1.0], [&"boss/intro", 1.0], [&"story/intro", 0.0]]:
+		Tuning.add_modifier(SOURCE, row[0], Tuning.Op.SET, row[1])
+	MetaStore.set_boss_met()
+	(load("res://main.gd") as GDScript).set(&"pending_seed", 2001)
+	var scene: Node = (load("res://main.tscn") as PackedScene).instantiate()
+	add_node(scene)
+	await physics_frames(3)
+	var director: RunDirector = scene.get(&"director")
+	var overlay := scene.get(&"overlay") as RunOverlay
+	var intro: BossIntro = null
+	for i in 300:
+		intro = director.boss_intro()
+		if intro != null and intro.boss != null:
+			break
+		await physics_frames(1)
+	check(intro != null and intro.boss != null and not intro.full, "control: her short entrance")
+	if intro == null or intro.boss == null:
+		return true
+	await physics_frames(2)
+	check(overlay.talk_panel.visible and intro.is_running(), "control: her talk's window")
+	check(overlay.hud.get_boss_bar() != null, "control: she told her bar")
+	check(not overlay.hud.is_boss_bar_shown(), "§8яд.7 her bar hidden while she talks")
+	var waited := 0
+	while intro.is_running() and waited < 400:
+		await physics_frames(1)
+		waited += 1
+	await physics_frames(2)
+	check(not intro.is_running() and not overlay.talk_panel.visible, "control: the talk over, the window shut")
+	check(overlay.hud.is_boss_bar_shown(), "§8яд.7 her bar back after the talk")
 	return true
 
 

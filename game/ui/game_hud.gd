@@ -134,6 +134,8 @@ var _plan_label: Label
 var _plan_bar: ProgressBar
 ## §8яд: the shares its phases' marks stand at.
 var _boss_marks: PackedFloat32Array = PackedFloat32Array()
+## §8яд.7: a boss told its bar (a share of 0 or more); shown unless a talk is open.
+var _boss_wanted: bool = false
 ## §8яд (task 25, section 10): the enemies' health bars' keeper.
 var enemy_bars: EnemyBars
 
@@ -408,6 +410,15 @@ func _apply_shelter() -> void:
 		_drum_corner.visible = (not _shelter or _shelter_drum) and not talk
 	if _controls_label != null:
 		_controls_label.visible = _hint_wanted and not _shelter and not talk
+	_show_boss_bar()
+
+
+## Rules §8яд.7 (the critic's check of task 25): a boss's bar - the one it told
+## (set_boss_bar) - hides with the bottom HUD while a talk's window is open (the
+## Brigade's entrance, the Trio's short one: its red showed under the window).
+func _show_boss_bar() -> void:
+	if _boss_box != null:
+		_boss_box.visible = _boss_wanted and not _talk_open
 
 
 ## A room of the tier (rules §8а.16): its type after its number, the next
@@ -727,7 +738,8 @@ func _build_carried() -> void:
 func set_boss_bar(title: String, share: float, shield: bool = false, marks: PackedFloat32Array = PackedFloat32Array()) -> void:
 	if _boss_box == null:
 		_build_boss_bar()
-	_boss_box.visible = share >= 0.0
+	_boss_wanted = share >= 0.0
+	_show_boss_bar()
 	_boss_title.text = title
 	_boss_bar.value = clampf(share, 0.0, 1.0) * 100.0
 	var fill := _boss_bar.get_theme_stylebox(&"fill") as StyleBoxFlat
