@@ -25,8 +25,9 @@
 ## press with the drum charged opens the aim (aim_opened: ModuleEffects draws
 ## its circle under the cursor, white - grey with «ПОМЕХИ» in a fixer's field),
 ## no blow, the hero walks; the second press throws there - the throw alone, no
-## fist (the drum fires the chamber; the hero's clip the throw's); LMB, his dash
-## or Q (the drum turned) closes it, the charge kept; the charge gone or the
+## fist (the drum fires the chamber; the hero's clip the throw's); LMB or his
+## dash closes it, the charge kept; Q too (the drum turned, at Q's own cost:
+## the lead); the charge gone or the
 ## chamber no more a throw closes it too. Not charged, a press is the plain
 ## uncharged strike. The pad: its trigger the same button, the right stick the
 ## aim. Then the blow: every enemy within `strike/range` of the arc
@@ -141,9 +142,8 @@ var blows: int = 0
 var broken_by: Dictionary[StringName, int] = {}
 var refusals: int = 0
 var dash_cancels: int = 0
-## §8яд: the aim of a throw chamber open; the drum turned by Q since it opened.
+## §8яд: the aim of a throw chamber open.
 var _aiming: bool = false
-var _turned: bool = false
 ## Aims opened, and how they closed (how -> n).
 var aims: int = 0
 var aims_closed: Dictionary[StringName, int] = {}
@@ -285,7 +285,6 @@ func _aim_due() -> bool:
 
 func _open_aim() -> void:
 	_aiming = true
-	_turned = false
 	aims += 1
 	aim_opened.emit()
 	Events.throw_aim.emit(&"opened")
@@ -315,11 +314,13 @@ func _throw() -> void:
 	struck.emit(0, 0, bool(shot.get("charged", false)), false)
 
 
-## Q turned the drum (a skip or a step) while the aim was open.
+## Q turned the drum (a skip or a step) while the aim was open: it closes
+## the aim at once, counted as Q's (§8яд.5б; Q costs what it always does - the
+## lead, task 25) - not lost when Q's lock or its recharge follows.
 func _on_drum_turned(result: Dictionary) -> void:
 	var outcome := StringName(result.get("outcome", &""))
 	if outcome == Drum.OUT_SKIP or outcome == Drum.OUT_STEP:
-		_turned = true
+		_close_aim(AIM_Q)
 
 
 ## The aim open: LMB, his dash or Q closes it; so does the charge gone.
@@ -332,8 +333,6 @@ func _advance_aim() -> void:
 		_close_aim(AIM_DASH)
 	elif Input.is_action_just_pressed(&"punch"):
 		_close_aim(AIM_LMB)
-	elif _turned:
-		_close_aim(AIM_Q)
 	elif not _aim_due():
 		_close_aim(AIM_LOST)
 

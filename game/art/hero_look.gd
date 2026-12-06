@@ -73,6 +73,8 @@ const DASH_STRIKE := Vector2(1.02, 1.45)
 const DASH_STRIKE_SEC := 0.3
 ## The strong strike plays the same double blow over its windup and this after it.
 const STRIKE_BLOW_SEC := 0.15
+## §8яд.5а: the throw of an aim chamber - its clip's release this soon after the press.
+const THROW_RELEASE_SEC := 0.1
 ## The left arm stretched out (held while the hands are full), and the shove of the throw.
 const ARM_OUT_AT := 0.62
 const THROW := Vector2(1.25, 1.45)
@@ -285,6 +287,7 @@ func _ready() -> void:
 	_strike = host.get_node_or_null(^"WeaponMount/Strike") as Strike
 	if _strike != null:
 		_strike.windup_started.connect(_on_strike_windup)
+		_strike.aim_closed.connect(_on_aim_closed)
 	var health := host.get_node_or_null(^"Health") as Health
 	if health != null:
 		health.changed.connect(_on_health_changed)
@@ -965,6 +968,22 @@ func _on_strike_windup() -> void:
 	# Rules §8яб.7 (task 23): a strike that fires a chamber plays its clip.
 	var cast := cast_move()
 	_play_move(cast if cast != &"" else STRIKE, _strike.windup() + STRIKE_BLOW_SEC, _strike.windup())
+
+
+## Rules §8яд.5а (task 25): the aim chamber's throw on the second press plays
+## its chamber's clip (synth_throw, canister_throw), with no windup of the
+## strike's - the release at once (THROW_RELEASE_SEC), then the clip's follow
+## through. The aim closes as thrown before the drum fires: the chamber is still
+## under the hammer here.
+func _on_aim_closed(how: StringName) -> void:
+	if how != Strike.AIM_THROWN or not has_model():
+		return
+	var cast := cast_move()
+	if cast == &"":
+		return
+	_drop_dash_pose()
+	face(_strike.aim_direction())
+	_play_move(cast, THROW_RELEASE_SEC + STRIKE_BLOW_SEC, THROW_RELEASE_SEC)
 
 
 ## The silhouette through the crowd: a copy of every mesh of the model, on the

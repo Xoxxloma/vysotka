@@ -49,6 +49,7 @@ func _stage() -> void:
 	_controller.setup(rng)
 	_controller.combat_active = true
 	_controller.install(1, &"heartburst")
+	_controller.install(2, &"stun")
 	_controller.drum.hammer = 1
 	_strike = _player.find_child("Strike", true, false) as Strike
 	_fired.clear()
@@ -71,7 +72,13 @@ func test_the_first_press_aims_the_second_throws() -> bool:
 	check(not _effects.is_marker_jammed(), "§8яд.5в white, no «ПОМЕХИ»")
 	check(not _strike.is_winding_up() and _strike.blows == 0, "§8яд no blow")
 	check(_fired.is_empty() and _controller.can_act(), "§8яд.2 the charge kept")
+	var look := _hero_look()
 	_strike.press()
+	if look != null and look.has_model():
+		# §8яд.5а: the throw plays its chamber's clip at once (no windup of the strike's).
+		check_eq(look.current_action(), "%s/%s" % [HeroLook.MIXAMO_LIBRARY, HeroLook.CAST_MOVES[&"heartburst"]], "§8яд.5а the throw: «Синтез»'s clip synth_throw")
+	elif ResourceLoader.exists(HeroLook.MIXAMO_DIR.path_join("synth_throw.fbx")):
+		check(false, "control: the hero's model with its clips there")
 	await physics_frames(2)
 	check(not _strike.is_aiming(), "the second press: closed")
 	check(_fired.size() == 1 and StringName(_fired[0].get("module", &"")) == &"heartburst", "§8яд the throw: «Синтез» fired: %s" % [_fired])
@@ -120,10 +127,12 @@ func test_lmb_dash_and_q_close_it_the_charge_kept() -> bool:
 	_strike.press()
 	await physics_frames(1)
 	check(_strike.is_aiming(), "control: aiming again")
-	Events.drum_fired.emit({"outcome": Drum.OUT_SKIP, "module": ModuleDb.NONE})
+	# The real Q of the loop (a skip: its lock and its recharge follow, the lead).
+	check(_controller.loop_skip(), "control: Q turned the drum")
 	await physics_frames(2)
-	check(not _strike.is_aiming(), "§8яд.5б Q (the drum turned) closes it")
-	check_eq(int(_strike.aims_closed.get(Strike.AIM_Q, 0)), 1, "by Q")
+	check(not _strike.is_aiming(), "§8яд.5б Q closes it")
+	check_eq(int(_strike.aims_closed.get(Strike.AIM_Q, 0)), 1, "by Q, not lost (its lock, its recharge)")
+	check_eq(int(_strike.aims_closed.get(Strike.AIM_LOST, 0)), 0, "none lost")
 	return true
 
 
@@ -159,3 +168,10 @@ func test_in_a_fixer_s_field_grey_with_its_word() -> bool:
 	check(_strike.is_aiming() and _effects.is_marker_jammed(), "§8яд.5б grey, «ПОМЕХИ»")
 	zone.cancel()
 	return true
+
+
+func _hero_look() -> HeroLook:
+	for node in _player.find_children("*", "", true, false):
+		if node is HeroLook:
+			return node
+	return null
