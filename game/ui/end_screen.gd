@@ -25,6 +25,8 @@ const KILLER_NAMES: Dictionary[String, StringName] = {
 var _panel: PanelContainer
 var _title: Label
 var _stats: GridContainer
+## Rules §8яж (A6): the run's results (RunStatsView, FULL).
+var _details: RunStatsView
 
 
 ## Rules §8э.3: the keys' row.
@@ -68,11 +70,15 @@ func show_summary(summary: Dictionary) -> void:
 	else:
 		_add_stat(tr(&"END_WHERE"), tr(PLACE_TEXT) % [summary.get("level", 1), summary.get("room", 1), summary.get("rooms", 1)])
 	if not victory:
-		_add_stat(tr(&"END_KILLED_BY"), killer_text(summary.get("killer", "")))
+		# Rules §8яж.6: with the run's results, the blow that finished him - who and how.
+		var last: Dictionary = (summary.get("stats", {}) as Dictionary).get("last_blow", {})
+		_add_stat(tr(&"END_KILLED_BY"), RunStatsView.blow_text(last) if not last.is_empty() else killer_text(summary.get("killer", "")))
 	_add_stat(tr(&"END_TIME"), UiStyle.clock_text(summary.get("time_sec", 0.0)))
 	_add_stat(tr(&"END_KILLS"), str(summary.get("kills", 0)))
 	_add_stat(tr(&"END_SCRAP"), str(summary.get("scrap", 0)))
 	_add_stat(tr(&"END_SEED"), str(summary.get("seed", 0)))
+	# Rules §8яж (A6): the run's results in full under them.
+	_details.show_stats(summary, RunStatsView.Mode.FULL, false, false)
 	visible = true
 
 
@@ -142,6 +148,10 @@ func _build_ui() -> void:
 	_stats.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_stats)
+
+	_details = RunStatsView.new()
+	_details.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(_details)
 
 	_hints = HBoxContainer.new()
 	_hints.name = "Hints"

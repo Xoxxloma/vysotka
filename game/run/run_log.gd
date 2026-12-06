@@ -231,6 +231,16 @@ var _window_used: bool = false
 var _window_attack: String = ""
 ## The wall clock at the hero's death: a restart after it says how long it took.
 var _died_wall: float = 0.0
+## Rules §8яж (A6, the author's plan 26): the name each role's enemies show
+## (display_name), from those that came and those that hit him - the summary's
+## «who hit» names them (a rivet's shooter may be gone by then).
+var _role_names: Dictionary[String, String] = {}
+## §8яж.6 (the critic's): the last blow that took his health (an attack of the
+## log, WHO_GLITCH for the shock of a glitch) and the hits of the last RECENT_SEC
+## of game time [{t, attack, amount}] - «Добил» and the last seconds' damage.
+var _last_blow: String = ""
+var _recent: Array[Dictionary] = []
+const RECENT_SEC := 10.0
 
 
 func _notification(what: int) -> void:
@@ -552,6 +562,9 @@ func _begin_run() -> void:
 	_seed = 0
 	_entered_by = &""
 	_last_attack = ""
+	_role_names = {}
+	_last_blow = ""
+	_recent = []
 	var run: Variant = _director.get(&"run") if _director != null else null
 	if run is RunState:
 		_seed = (run as RunState).run_seed
@@ -967,6 +980,8 @@ func _end(outcome: String, summary: Dictionary) -> void:
 		_result["restarted"] = false
 		_died_wall = _wall_now()
 	_result.merge(_metrics.run_record())
+	# Rules §8яж (A6): the results the end screens show, the same sum.
+	_result["stats"] = end_stats()
 	_finished = true
 	_write()
 
@@ -1051,8 +1066,177 @@ static func _role_of(enemy: Node3D) -> String:
 	return "elite_" + name if elite is bool and elite else name
 
 
+## §8яж: the name `enemy`'s role shows (its display_name), kept the first time.
+func _name_role(enemy: Node) -> void:
+	# §8яж.6: a phantom of psychosis goes by the name of the enemy it copies (its role's).
+	if not is_instance_valid(enemy) or Phantom.is_phantom(enemy):
+		return
+	var role: Variant = enemy.get(&"role")
+	var shown: Variant = enemy.get(&"display_name")
+	if not (role is StringName or role is String) or not (shown is String) or String(role).is_empty() or String(shown).is_empty():
+		return
+	if not _role_names.has(String(role)):
+		_role_names[String(role)] = String(shown)
+
+
+## Rules §8яж (A6, the author's plan 26): the run's results - one sum of the
+## rooms' records (the finished ones and the one in progress), no count of its own:
+##   damage_total (the health's and the shock of a glitch), hits_total;
+##   who [{who, name, damage, hits, attacks [{how, damage, hits}]}] - worst first,
+##     each one's attacks worst first; `who` a role ("brute"), the Brigade
+##     ("brigade", its chain "brigade_chain"), or a thing that is no enemy: one of
+##     the room's hazards or the fall ("pipe_jet", "press_blow", "fall" ...), the
+##     shock of a glitch ("glitch"), nobody to blame ("other"); `name` the role's
+##     display_name ("" for the others); `how` its attack's part of the log's
+##     "<role>_<attack>";
+##   shots {module: n} (the chambers' shots that went off; "" the cursed one's),
+##     shots_total; misfires {reason: n}, misfires_total; broken {reason: n} (the
+##     strong strike's windup broken off), broken_total; psychosis_peak (the run's
+##     highest), psychosis_floor (its floor as it ended);
+##   §8яж.6 (the critic's): last_blow {who, name, how} (the last blow that took his
+##     health: «Добил» of a death; {} none), recent [{who, name, damage, hits}] and
+##     recent_total - the blows of the last recent_sec (10) of game time, worst first.
+func end_stats() -> Dictionary:
+	var rooms: Array[Dictionary] = []
+	rooms.append_array(_rooms)
+	if not _room.is_empty():
+		rooms.append(_room_record(false))
+	var by_who: Dictionary = {}
+	var total := 0.0
+	var hits_total := 0
+	var shots: Dictionary = {}
+	var misfires: Dictionary = {}
+	var broken: Dictionary = {}
+	var peak := 0.0
+	var floor_now := 0.0
+	for room: Dictionary in rooms:
+		var damage: Dictionary = room.get("damage_taken_by", {})
+		var hits: Dictionary = room.get("hits_taken_by", {})
+		for attack: String in damage:
+			var parts := attack_parts(attack)
+			_add_who(by_who, parts[0], parts[1], float(damage[attack]), int(hits.get(attack, 0)))
+			total += float(damage[attack])
+			hits_total += int(hits.get(attack, 0))
+		var self_damage := float(room.get("self_damage", 0.0))
+		if self_damage > 0.0:
+			_add_who(by_who, WHO_GLITCH, "", self_damage, 0)
+			total += self_damage
+		for shot: Dictionary in room.get("shots", []):
+			var outcome := String(shot.get("outcome", ""))
+			if outcome == String(Drum.OUT_MODULE):
+				var module := String(shot.get("module", ""))
+				shots[module] = int(shots.get(module, 0)) + 1
+			elif outcome == String(Drum.OUT_GLITCH):
+				shots[""] = int(shots.get("", 0)) + 1
+			elif outcome == String(Drum.OUT_MISFIRE):
+				var reason := String(shot.get("misfire_reason", ""))
+				misfires[reason] = int(misfires.get(reason, 0)) + 1
+		var strike: Dictionary = room.get("strike", {})
+		var torn: Dictionary = strike.get("broken", {})
+		for reason: String in torn:
+			broken[reason] = int(broken.get(reason, 0)) + int(torn[reason])
+		peak = maxf(peak, float(room.get("psychosis_peak", 0.0)))
+		floor_now = maxf(floor_now, float(room.get("psychosis_floor", 0.0)))
+	var who: Array[Dictionary] = []
+	for key: String in by_who:
+		var entry: Dictionary = by_who[key]
+		var attacks: Array[Dictionary] = []
+		for how: String in entry["attacks"]:
+			var one: Dictionary = entry["attacks"][how]
+			attacks.append({"how": how, "damage": _round(one["damage"]), "hits": one["hits"]})
+		attacks.sort_custom(_worse)
+		who.append({"who": key, "name": _role_names.get(key, ""), "damage": _round(entry["damage"]), "hits": entry["hits"], "attacks": attacks})
+	who.sort_custom(_worse)
+	# §8яж.6: the last blow and the last RECENT_SEC's damage by who.
+	var last_blow := {}
+	if not _last_blow.is_empty():
+		var last := attack_parts(_last_blow)
+		last_blow = {"who": last[0], "name": _role_names.get(last[0], ""), "how": last[1]}
+	var by_recent: Dictionary = {}
+	var recent_total := 0.0
+	for blow: Dictionary in _recent:
+		if float(blow["t"]) < _clock - RECENT_SEC:
+			continue
+		var parts := attack_parts(String(blow["attack"]))
+		_add_who(by_recent, parts[0], "", float(blow["amount"]), 1)
+		recent_total += float(blow["amount"])
+	var recent: Array[Dictionary] = []
+	for key: String in by_recent:
+		recent.append({"who": key, "name": _role_names.get(key, ""), "damage": _round(by_recent[key]["damage"]), "hits": by_recent[key]["hits"]})
+	recent.sort_custom(_worse)
+	return {
+		"last_blow": last_blow, "recent": recent, "recent_total": _round(recent_total), "recent_sec": RECENT_SEC,
+		"damage_total": _round(total), "hits_total": hits_total, "who": who,
+		"shots": shots, "shots_total": _sum(shots),
+		"misfires": misfires, "misfires_total": _sum(misfires),
+		"broken": broken, "broken_total": _sum(broken),
+		"psychosis_peak": _round(peak), "psychosis_floor": _round(floor_now),
+	}
+
+
+## §8яж: who and how of a "<role>_<attack>" of the log (ATTACKS): [who, how] - a
+## role and its attack; for the room's hazards, the fall, the Brigade's chain
+## [the thing, ""]; for nobody to blame ["other", ""].
+static func attack_parts(attack: String) -> Array[String]:
+	if attack == ATTACK_OTHER or attack.is_empty():
+		return [ATTACK_OTHER, ""]
+	# §8яж.6: the Brigade's chain - the Brigade («Бригада — цепь»).
+	if attack == "brigade_chain":
+		return [WHO_BRIGADE, attack]
+	if ATTACK_BY_HAZARD.values().has(attack) or attack == "fall":
+		return [attack, ""]
+	# The longest role the attack begins with (house_core, brigade_worker, roof_antenna).
+	var cut := -1
+	for role: String in WHO_ROLES:
+		if attack.begins_with(role + "_") and role.length() > cut:
+			cut = role.length()
+	if cut < 0:
+		cut = attack.find("_")
+	if cut <= 0:
+		return [attack, ""]
+	return [attack.substr(0, cut), attack.substr(cut + 1)]
+
+
+## Rules §8яж: the summary's who for the shock of a glitch (self_damage), for the Brigade (its chain).
+const WHO_GLITCH := "glitch"
+const WHO_BRIGADE := "brigade"
+## The roles whose names hold "_" (attack_parts cuts the longest one off).
+const WHO_ROLES: Array[String] = ["house_core", "brigade_worker", "roof_antenna"]
+
+
+func _add_who(by_who: Dictionary, who: String, how: String, damage: float, hits: int) -> void:
+	# A room's record lists every attack from 0: nothing taken, no row.
+	if damage <= 0.0 and hits <= 0:
+		return
+	var entry: Dictionary = by_who.get_or_add(who, {"damage": 0.0, "hits": 0, "attacks": {}})
+	entry["damage"] = float(entry["damage"]) + damage
+	entry["hits"] = int(entry["hits"]) + hits
+	if how.is_empty():
+		return
+	var one: Dictionary = (entry["attacks"] as Dictionary).get_or_add(how, {"damage": 0.0, "hits": 0})
+	one["damage"] = float(one["damage"]) + damage
+	one["hits"] = int(one["hits"]) + hits
+
+
+## Worst first: the bigger damage, then the more hits, then by name (a fixed order).
+static func _worse(a: Dictionary, b: Dictionary) -> bool:
+	if not is_equal_approx(float(a["damage"]), float(b["damage"])):
+		return float(a["damage"]) > float(b["damage"])
+	if int(a["hits"]) != int(b["hits"]):
+		return int(a["hits"]) > int(b["hits"])
+	return String(a.get("who", a.get("how", ""))) < String(b.get("who", b.get("how", "")))
+
+
+static func _sum(counts: Dictionary) -> int:
+	var out := 0
+	for key: Variant in counts:
+		out += int(counts[key])
+	return out
+
+
 ## Rules §8ж.6 (task 14): the first brute of the tier - the room it came into, when.
 func _on_enemy_spawned(enemy: Node3D) -> void:
+	_name_role(enemy)
 	if _tier.is_empty() or _room.is_empty() or _finished or not is_instance_valid(enemy):
 		return
 	if int(_tier.get("first_brute_room", 0)) > 0 or Phantom.is_phantom(enemy) or enemy.get(&"role") != &"brute":
@@ -1112,7 +1296,9 @@ func _on_player_hit(hit: HitInfo) -> void:
 	if hit.kind == HitInfo.KIND_GLITCH:
 		# The shock of a glitch: the player did it to himself.
 		_room["self_damage"] += amount
+		_remember_blow(WHO_GLITCH, amount)
 		return
+	_remember_blow(attack_of(hit), amount)
 	_room["damage_taken"] += amount
 	_room["hits_taken"] += 1
 	# §8у.11: the hero's damage in the Brigade's fight - its chain's, the rest's.
@@ -1135,10 +1321,22 @@ func _on_player_hit(hit: HitInfo) -> void:
 		# Rules §7а.11: and by her attack (the hit's tag: boil, knife, mop, keys...).
 		var attack := String(hit.tag) if hit.tag != &"" else "other"
 		boss["damage_by_attack"][attack] = _round(float(boss["damage_by_attack"].get(attack, 0.0)) + amount)
+	if is_instance_valid(hit.source):
+		_name_role(hit.source)
 	var by_damage: Dictionary = _room["damage_taken_by"]
 	var by_hits: Dictionary = _room["hits_taken_by"]
 	by_damage[_last_attack] = float(by_damage.get(_last_attack, 0.0)) + amount
 	by_hits[_last_attack] = int(by_hits.get(_last_attack, 0)) + 1
+
+
+## §8яж.6: a blow that took `amount` of his health - the last one and the recent ones.
+func _remember_blow(attack: String, amount: float) -> void:
+	if amount <= 0.0:
+		return
+	_last_blow = attack
+	_recent.append({"t": _clock, "attack": attack, "amount": amount})
+	while not _recent.is_empty() and float(_recent[0]["t"]) < _clock - RECENT_SEC:
+		_recent.pop_front()
 
 
 ## Who hit the hero and with what: "<role>_<attack>" (ATTACKS), "other" when

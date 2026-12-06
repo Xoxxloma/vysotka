@@ -100,6 +100,8 @@ func _ready() -> void:
 	run_log.name = "RunLog"
 	add_child(run_log)
 	run_log.setup(director, drum, player, waves, effects)
+	# Rules §8яж (A6): the end screens' results are the log's sum.
+	director.stats_source = run_log.end_stats
 	# A session switch ends the run as "session", before the knobs change.
 	overlay.session_switching.connect(run_log.end_for_session)
 

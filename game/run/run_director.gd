@@ -1458,8 +1458,20 @@ func request_restart(fresh_seed: bool) -> void:
 	restart_requested.emit(0 if fresh_seed or run == null else run.run_seed)
 
 
-## What the end screens show.
+## Rules §8яж (A6): where the run's results come from - RunLog.end_stats (main
+## gives it); none, no "stats" in the summary.
+var stats_source: Callable = Callable()
+
+
+## What the end screens show; §8яж: "stats", the run's results (RunLog.end_stats).
 func summary() -> Dictionary:
+	var out := _summary()
+	if stats_source.is_valid():
+		out["stats"] = stats_source.call()
+	return out
+
+
+func _summary() -> Dictionary:
 	return {
 		"victory": state == State.VICTORY,
 		# Rules §8яг: a victory on the roof is a pass of the whole game (END_PASS).

@@ -3,6 +3,10 @@
 ## the rooms done, R-85; the psychosis as the run ended), no word «смерть». It
 ## stays SHOW_SEC or till E, a punch or Esc after its first LOCK_SEC; moving never
 ## closes it.
+## Rules §8яж (A6) with §8яж.6: the run's results under the line (RunStatsView,
+## SHORT: «Добил», the three that hurt most, the shots with the misfires, the
+## psychosis) and «{interact} — дальше» under them; with them it never closes by
+## itself - only E, a punch or Esc after LOCK_SEC.
 class_name SummaryPlate
 extends CanvasLayer
 
@@ -17,11 +21,18 @@ const LINE := "Ярус %d · комнат %d · лом +%d · психоз %d"
 const NAMED_KEY := "SUMMARY_LINE_NAMED"
 const NAMED := "Ярус %d · %s · комнат %d · лом +%d · психоз %d"
 const CLOSE_ACTIONS: Array[StringName] = [&"interact", &"punch", &"pause"]
+## §8яж: its last line, how to shut it (the key by the device).
+const CLOSE_KEY := &"STATS_CLOSE"
 
 var panel: PanelContainer
 var label: Label
+## §8яж: the results and the line how to shut it (hidden with no results).
+var stats: RunStatsView
+var close_hint: Label
 var _open: bool = false
 var _age: float = 0.0
+## §8яж: results shown - it waits for the player, no SHOW_SEC.
+var _held: bool = false
 
 
 func _ready() -> void:
@@ -38,11 +49,24 @@ func _ready() -> void:
 	style.set_content_margin_all(18.0)
 	style.set_corner_radius_all(4)
 	panel.add_theme_stylebox_override(&"panel", style)
+	var column := VBoxContainer.new()
+	column.name = "Column"
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override(&"separation", 10)
+	panel.add_child(column)
 	label = Label.new()
 	label.name = "Line"
 	label.add_theme_font_size_override(&"font_size", 30)
 	label.add_theme_color_override(&"font_color", Color(0.86, 0.88, 0.9))
-	panel.add_child(label)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(label)
+	stats = RunStatsView.new()
+	stats.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(stats)
+	close_hint = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	close_hint.name = "Close"
+	close_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(close_hint)
 	add_child(panel)
 	panel.visible = false
 
@@ -64,6 +88,11 @@ static func line_of(summary: Dictionary) -> String:
 
 func show_summary(summary: Dictionary) -> void:
 	label.text = line_of(summary)
+	# §8яж: the results under it, short; with them it waits for the player.
+	stats.show_stats(summary, RunStatsView.Mode.SHORT)
+	_held = stats.visible
+	close_hint.visible = _held
+	close_hint.text = Strings.hint(CLOSE_KEY, Settings.is_gamepad())
 	panel.visible = true
 	# A Label never shrinks below its text: centred again on it.
 	panel.reset_size()
@@ -76,8 +105,19 @@ func is_open() -> bool:
 	return _open
 
 
+## The summary's line (§8н.8), as before the results.
 func text() -> String:
 	return label.text if label != null else ""
+
+
+## §8яж: the results under it, row by row; "" with none.
+func stats_text() -> String:
+	return stats.get_text() if stats != null and stats.visible else ""
+
+
+## §8яж: it waits for E, a punch or Esc (results shown).
+func is_held() -> bool:
+	return _held
 
 
 func close() -> void:
@@ -92,7 +132,7 @@ func _process(delta: float) -> void:
 	if not _open:
 		return
 	_age += delta
-	if _age >= SHOW_SEC:
+	if _age >= SHOW_SEC and not _held:
 		close()
 		return
 	if _age < LOCK_SEC:
