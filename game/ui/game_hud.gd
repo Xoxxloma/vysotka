@@ -28,6 +28,9 @@ const CASING_PIP_SIZE := Vector2(12.0, 26.0)
 const COLOR_CASING := Color(0.8, 0.9, 1.0)
 ## «Заслон» (task 8, rules §8б.11): its mark by the health while it is armed.
 const SCREEN_TEXT := &"HUD_SCREEN"
+## §8яв.3а: the inspector's mark at the health bar - its share, the frame's width.
+const DEFECT_TEXT := "+%d %%"
+const DEFECT_BORDER := 3
 ## Room left under the drum block for the two lines of the controls hint.
 const HINT_LINE := 72
 ## The controls hint (rules, section 9): the fight on the first line, the drum on
@@ -114,6 +117,11 @@ var _shelter: bool = false
 var _shelter_drum: bool = false
 ## A talk's window open (set_talk_open).
 var _talk_open: bool = false
+## Rules §8яв.1 with §8яв.3а: the inspector's mark «БРАК» on the hero - a red
+## frame round the health bar and «+25 %» by it while it lasts.
+var _health_back: StyleBoxFlat
+var _defect_chip: Label
+var _defect_on: bool = false
 ## The controls hint as RunOverlay wants it (shown in the first rooms).
 var _hint_wanted: bool = false
 ## Rules §8у.13 (task 21): a boss's bar under the room line (the Brigade's).
@@ -151,6 +159,36 @@ func _ready() -> void:
 	Events.armor_changed.connect(set_armor)
 	# Rules §8н.4: a key bound anew is named at once.
 	Settings.controls_changed.connect(_refresh_controls)
+
+
+## §8яв.3а: the mark «БРАК» seen at the health bar while the hero wears it.
+func _process(_delta: float) -> void:
+	var on := false
+	for node in get_tree().get_nodes_in_group(Inspector.Mark.GROUP):
+		var mark := node as Inspector.Mark
+		if mark != null and mark.left > 0.0 and not mark.is_queued_for_deletion():
+			on = true
+	if on != _defect_on:
+		_show_defect(on)
+
+
+func _show_defect(on: bool) -> void:
+	_defect_on = on
+	if _defect_chip != null:
+		_defect_chip.text = DEFECT_TEXT % roundi(Inspector.boost_share() * 100.0)
+		_defect_chip.visible = on
+	if _health_back != null:
+		_health_back.border_color = Palette.DANGER if on else UiStyle.COLOR_PIP_EMPTY
+		_health_back.set_border_width_all(DEFECT_BORDER if on else 2)
+
+
+## True while the mark's frame and share show at the health bar.
+func is_defect_shown() -> bool:
+	return _defect_on
+
+
+func defect_text() -> String:
+	return _defect_chip.text if _defect_chip != null and _defect_chip.visible else ""
 
 
 func set_health(hp: float, max_hp: float) -> void:
@@ -564,6 +602,7 @@ func _build_resources() -> void:
 	back.set_corner_radius_all(3)
 	_health_bar.add_theme_stylebox_override(&"fill", _health_fill)
 	_health_bar.add_theme_stylebox_override(&"background", back)
+	_health_back = back
 	_health_label = UiStyle.label("", UiStyle.FONT_BODY)
 	_health_label.name = "Number"
 	_health_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -586,6 +625,12 @@ func _build_resources() -> void:
 	_screen_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	health_line.add_child(_screen_mark)
 	Events.screen_changed.connect(set_screen)
+	# §8яв.3а: the inspector's mark - its share by the bar, red (a danger).
+	_defect_chip = UiStyle.chip(DEFECT_TEXT % roundi(Inspector.boost_share() * 100.0), Palette.DANGER)
+	_defect_chip.name = "Defect"
+	_defect_chip.visible = false
+	_defect_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	health_line.add_child(_defect_chip)
 	_add_row(stack, tr(&"HUD_HEALTH"), health_line)
 
 
