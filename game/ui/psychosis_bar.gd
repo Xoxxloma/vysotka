@@ -21,6 +21,9 @@ const LOOP_MID_TEXT := &"PSY_LOOP_MID"
 const LOOP_HIGH_TEXT := &"PSY_LOOP_HIGH"
 const LOOP_TOP_TEXT := &"PSY_LOOP_TOP"
 const BASE_TEXT := &"PSY_BASE"
+## Rules §8яа.1 (task 22): the floor - a dark fill under it, «дно» below.
+const FLOOR_TEXT := &"PSY_FLOOR"
+const COLOR_FLOOR_FILL := Color(0.0, 0.0, 0.02, 0.45)
 const TICK_FONT := 14
 
 const COLOR_BACK := Color(0.55, 0.62, 0.72, 0.25)
@@ -52,6 +55,8 @@ var _caption: Label
 var _bonus: Label
 var _mid_label: Label
 var _high_label: Label
+var _floor_fill: ColorRect
+var _floor: bool = false
 var _base_label: Label
 var _top_label: Label
 var _loop: bool = false
@@ -69,6 +74,7 @@ func _init() -> void:
 func _ready() -> void:
 	_back = _rect("Back", COLOR_BACK)
 	_fill = _rect("Fill", COLOR_LOW)
+	_floor_fill = _rect("FloorFill", COLOR_FLOOR_FILL)
 	_mid_mark = _rect("MidMark", COLOR_THRESHOLD)
 	_high_mark = _rect("HighMark", COLOR_THRESHOLD)
 	_base_mark = _rect("BaseMark", COLOR_BASE)
@@ -107,8 +113,12 @@ func refresh() -> void:
 		# Rules §3а.9: no scale in the presets without a cursed chamber.
 		visible = _controller.is_enabled() and _controller.psychosis_shown()
 		_total = _controller.psychosis_total()
-		_base = _controller.psychosis_base()
+		# §8яа.1: with the floor its mark and sign are the floor's.
+		_floor = _controller.floor_on()
+		_base = _controller.psychosis_floor() if _floor else _controller.psychosis_base()
 		_loop = _controller.is_loop()
+	_base_label.text = tr(FLOOR_TEXT if _floor else BASE_TEXT)
+	_floor_fill.visible = _floor and _base > 0.0
 	_caption.text = "%s %s" % [tr(CAPTION), VALUE_TEXT % roundi(_total)]
 	_bonus.text = "" if _loop else bonus_label_text()
 	_bonus.visible = not _loop
@@ -212,6 +222,8 @@ func _layout() -> void:
 	_back.size = Vector2(size.x, bar_height)
 	_fill.position = _back.position
 	_fill.size = Vector2(size.x * clampf(_total / SCALE_MAX, 0.0, 1.0), bar_height)
+	_floor_fill.position = _back.position
+	_floor_fill.size = Vector2(size.x * clampf(_base / SCALE_MAX, 0.0, 1.0), bar_height)
 	var mid := _threshold(&"psychosis/glitch_mid")
 	var high := _threshold(&"psychosis/glitch_high")
 	_place_mark(_mid_mark, mid, bar_top, bar_height)

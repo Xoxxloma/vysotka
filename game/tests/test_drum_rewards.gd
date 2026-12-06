@@ -39,6 +39,11 @@ class Recorder extends RefCounted:
 		controller.glitch_cast.connect(func(_tier: int) -> void: glitches += 1)
 
 
+
+## Rules §8яа (task 22): about the old model of psychosis (the base on the screen).
+func pinned() -> Dictionary:
+	return OLD_PSYCHOSIS
+
 func _drum(preset: float, rewards: float = 1.0, seed_value: int = 1) -> DrumController:
 	for key: StringName in KNOBS:
 		Tuning.set_value(key, KNOBS[key])

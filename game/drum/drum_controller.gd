@@ -310,6 +310,9 @@ func strike_shot() -> Dictionary:
 		out["charged"] = true
 		out["outcome"] = STRIKE_SHOT
 		out["carries"] = CARRIERS.has(module)
+		# Rules §8яа.2 with §8яа.8а (task 22): a shot +3, a handmade one's +5.
+		if floor_on():
+			psychosis.add(shot_psychosis(module), drum.module_ids())
 	else:
 		out["outcome"] = STRIKE_MISFIRE
 	Events.drum_fired.emit(result)
@@ -393,7 +396,8 @@ func set_psychosis_total(total: float) -> float:
 func clear_psychosis() -> float:
 	if not is_loop() or not _psychosis_on():
 		return 0.0
-	var taken := psychosis.relieve(psychosis.accumulated)
+	# §8яа.5: a boss down - to the floor (the old rules: nought).
+	var taken := psychosis.to_floor() if floor_on() else psychosis.relieve(psychosis.accumulated)
 	_refresh_psychosis()
 	return taken
 
@@ -642,7 +646,11 @@ func relieve_rest(before_boss: bool = false) -> float:
 	if not _psychosis_on():
 		return 0.0
 	var taken := 0.0
-	if not is_loop():
+	if floor_on():
+		# Rules §8яа.3, §8яа.5 (the lead): any rest (the one before the boss too) and
+		# the stairs - psychosis to the floor, free.
+		taken = psychosis.to_floor()
+	elif not is_loop():
 		taken = psychosis.relieve_rest()
 	elif not before_boss:
 		taken = psychosis.relieve(psychosis.accumulated * clampf(PsychosisLoop.tuned(&"psychosis/rest_share"), 0.0, 1.0))
@@ -767,6 +775,48 @@ func psychosis_accumulated() -> float:
 ## The bonus as a fraction (0.5 is +50 %); none in the loop (rules §8в.12).
 func psychosis_bonus() -> float:
 	return psychosis.bonus(drum.module_ids()) if _psychosis_on() and not is_loop() else 0.0
+
+
+## Rules §8яа (task 22): psychosis with a floor - the loop's, `psychosis/floor_mode` 1.
+func floor_on() -> bool:
+	return is_loop() and _psychosis_on() and PsychosisLoop.tuned(&"psychosis/floor_mode") >= 0.5
+
+
+## §8яа.1: the floor now (0 out of floor_on()).
+func psychosis_floor() -> float:
+	return psychosis.floor_level if floor_on() else 0.0
+
+
+## §8яа.2: what a shot of `module` adds - a handmade one's `psychosis/shot_handmade`,
+## any other's (a trophy's too) `psychosis/shot`.
+static func shot_psychosis(module: StringName) -> float:
+	var def := ModuleDb.get_def(module)
+	return PsychosisLoop.tuned(&"psychosis/shot_handmade" if def != null and def.handmade else &"psychosis/shot")
+
+
+## §8яа.3: psychosis down by `amount`, not under the floor (a phantom killed).
+func relieve_psychosis(amount: float) -> float:
+	if not _psychosis_on():
+		return 0.0
+	var taken := psychosis.relieve(amount)
+	_refresh_psychosis()
+	return taken
+
+
+## §8яа: the floor raised to `value` (never down), psychosis lifted with it.
+func raise_floor_to(value: float) -> float:
+	if not floor_on():
+		return 0.0
+	var now := psychosis.raise_floor_to(value)
+	_refresh_psychosis()
+	return now
+
+
+## §8яа.4: the breakdown over - psychosis to the floor, then the floor +breakdown_floor.
+func after_breakdown() -> void:
+	psychosis.to_floor()
+	psychosis.raise_floor_to(psychosis.floor_level + PsychosisLoop.tuned(&"psychosis/breakdown_floor"))
+	_refresh_psychosis()
 
 
 func _psychosis_on() -> bool:

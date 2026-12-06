@@ -51,9 +51,6 @@ var events_met: Dictionary = {}
 var bare_elites: int = 0
 var extra_waves: int = 0
 var punch_tier: float = 0.0
-## §8ш.3: the stray thing touched - the next note (game-developer2's §8ч) from
-## reality; spent by whoever shows it.
-var reality_note_due: bool = false
 ## Rules §8ц (task 21, idea 8): the house's answers to this run (HouseMemory.answers)
 ## and the tiers whose path it has closed already (once a tier).
 var house_answers: Array[Dictionary] = []

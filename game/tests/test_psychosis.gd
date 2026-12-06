@@ -10,7 +10,8 @@ const START_KEY := &"psychosis/start_accumulated"
 ## Rules §8д.21 (task 13): the bonus of psychosis is 0 by default with the loop;
 ## these tests are about the bonus (0.5, the old presets) - pinned.
 func pinned() -> Dictionary:
-	return {&"psychosis/bonus_max": 0.5}
+	# §8яа (task 22): about the old model of psychosis - its base, its rest.
+	return {&"psychosis/bonus_max": 0.5}.merged(OLD_PSYCHOSIS)
 
 
 func _drum(start_modules: int = 3) -> Drum:
@@ -29,8 +30,9 @@ func _at(value: float) -> Psychosis:
 
 func test_knob_defaults_are_the_rules_numbers() -> bool:
 	var rules: Dictionary[StringName, float] = {
-		&"psychosis/base_normal": 3.0,
-		&"psychosis/base_handmade": 8.0,
+		# §8яа.1 (task 22): no base of the modules - psychosis is the shots'.
+		&"psychosis/base_normal": 0.0,
+		&"psychosis/base_handmade": 0.0,
 		&"psychosis/per_glitch": 12.0,
 		&"psychosis/black_recharge_low": 30.0,
 		&"psychosis/black_recharge_high": 8.0,

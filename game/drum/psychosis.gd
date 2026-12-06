@@ -1,4 +1,7 @@
 ## Psychosis: the base given by installed modules plus what the run has piled up.
+## Rules §8яа (task 22): the base 0 by default (psychosis grows by the shots), and
+## a floor - psychosis never below it (`floor_level`: the accumulated part kept at
+## it or over; raise_floor(), to_floor()).
 ## A model without nodes or time. It holds no reference to the drum: every
 ## question takes the installed module ids (Drum.module_ids()).
 ## Rules: docs/features/drum-brawl/design.md, sections 5 and 6.
@@ -9,8 +12,9 @@ extends RefCounted
 const MAX := 100.0
 
 const DEFAULTS: Dictionary[StringName, float] = {
-	&"psychosis/base_normal": 3.0,
-	&"psychosis/base_handmade": 8.0,
+	## Rules §8яа.1 (task 22): no base of the modules - psychosis is the shots'.
+	&"psychosis/base_normal": 0.0,
+	&"psychosis/base_handmade": 0.0,
 	&"psychosis/per_glitch": 12.0,
 	&"psychosis/black_recharge_low": 30.0,
 	&"psychosis/black_recharge_high": 8.0,
@@ -29,6 +33,8 @@ const DEFAULTS: Dictionary[StringName, float] = {
 ## away. Never below 0 and never above MAX minus the base. Change it through
 ## setup(), add(), relieve() and fit().
 var accumulated: float = 0.0
+## Rules §8яа.1: the floor - the accumulated part never below it; only up in a run.
+var floor_level: float = 0.0
 
 
 ## Reads every key once so that the debug HUD lists them before they are used.
@@ -56,12 +62,14 @@ static func accumulated_cap(module_ids: Array[StringName]) -> float:
 
 ## A new run: accumulated psychosis starts from `psychosis/start_accumulated`.
 func setup(module_ids: Array[StringName]) -> void:
+	# §8яа.1: a new run (a death's too) - the floor 0.
+	floor_level = 0.0
 	accumulated = clampf(_t(&"psychosis/start_accumulated"), 0.0, accumulated_cap(module_ids))
 
 
 ## Call after the installed modules change: a larger base lowers the cap.
 func fit(module_ids: Array[StringName]) -> void:
-	accumulated = clampf(accumulated, 0.0, accumulated_cap(module_ids))
+	accumulated = clampf(accumulated, minf(floor_level, accumulated_cap(module_ids)), accumulated_cap(module_ids))
 
 
 ## Psychosis on the 0..MAX scale: base plus accumulated.
@@ -88,8 +96,21 @@ func add_glitch(module_ids: Array[StringName]) -> float:
 ## Takes accumulated psychosis away, not below zero. Returns how much was taken.
 func relieve(amount: float) -> float:
 	var before := accumulated
-	accumulated = maxf(accumulated - maxf(amount, 0.0), 0.0)
+	accumulated = maxf(accumulated - maxf(amount, 0.0), minf(floor_level, before))
 	return before - accumulated
+
+
+## §8яа.3: the accumulated part down to the floor. Returns how much was taken.
+func to_floor() -> float:
+	return relieve(accumulated)
+
+
+## §8яа: the floor raised to `value` (never down; at most MAX), psychosis lifted
+## to it if under it. Returns the floor now.
+func raise_floor_to(value: float) -> float:
+	floor_level = clampf(maxf(floor_level, value), 0.0, MAX)
+	accumulated = maxf(accumulated, floor_level)
+	return floor_level
 
 
 ## What entering a rest room takes away (`rest/psychosis_relief`).

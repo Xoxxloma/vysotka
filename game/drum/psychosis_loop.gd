@@ -30,7 +30,25 @@ const TUNING: Dictionary[StringName, float] = {
 	## At 70 and over one phantom of a wave is a shooter with this chance.
 	&"psychosis/phantom_shooter": 0.5,
 	&"psychosis/breakdown_sec": 5.0,
+	## The old rules (psychosis/floor_mode 0): psychosis after the breakdown.
 	&"psychosis/breakdown_after": 70.0,
+	## Rules §8яа (task 22): psychosis with a floor (1); 0 the old rules - the
+	## rest's share, 70 after the breakdown, nought after the last boss, no floor.
+	&"psychosis/floor_mode": 1.0,
+	## §8яа.2 with §8яа.8а: a shot of an active module or a trophy, of a handmade one.
+	&"psychosis/shot": 3.0,
+	&"psychosis/shot_handmade": 5.0,
+	## §8яа.3: a phantom killed takes this off (not under the floor).
+	&"psychosis/phantom_kill": 3.0,
+	## §8яа.4: the breakdown over - psychosis to the floor, the floor up this.
+	&"psychosis/breakdown_floor": 10.0,
+	## §8яа.5: the tiers' floors (raised to as a tier begins) and the roof's.
+	&"psychosis/floor_t1": 0.0,
+	&"psychosis/floor_t2": 10.0,
+	&"psychosis/floor_t3": 20.0,
+	&"psychosis/floor_t4": 30.0,
+	&"psychosis/floor_t5": 40.0,
+	&"psychosis/floor_roof": 20.0,
 	## The rest in the middle of the tier takes this share of the accumulated.
 	&"psychosis/rest_share": 0.5,
 	## The screen's glitches: 1 as the rules say, 0 none, more stronger.
@@ -85,6 +103,8 @@ var _hud_rest: Vector2 = Vector2.ZERO
 func _ready() -> void:
 	name = "PsychosisLoop"
 	add_to_group(GROUP)
+	# Rules §8яа.3: a phantom killed takes psychosis off.
+	Events.enemy_died.connect(_on_enemy_died)
 	for key: StringName in TUNING:
 		tune(key)
 	_layer = CanvasLayer.new()
@@ -221,7 +241,11 @@ func advance(delta: float) -> void:
 	if _breakdown_left <= 0.0:
 		_show_breakdown(false)
 		if is_instance_valid(_controller):
-			_controller.set_psychosis_total(tune(&"psychosis/breakdown_after"))
+			# §8яа.4: to the floor, the floor +10; the old rules: breakdown_after.
+			if _controller.floor_on():
+				_controller.after_breakdown()
+			else:
+				_controller.set_psychosis_total(tune(&"psychosis/breakdown_after"))
 		breakdown_ended.emit()
 
 
@@ -279,6 +303,15 @@ func stripes_shown() -> int:
 ## Starts a burst of level `level` now (the tests; the screen does it by itself).
 func burst(level: int) -> void:
 	_start_burst(clampi(level, 0, 2))
+
+
+## §8яа.3: a phantom killed - `psychosis/phantom_kill` off, not under the floor;
+## §8яб.7а (the critic): one the cursed chamber killed takes nothing.
+func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
+	if hit != null and hit.tag == ModuleEffects.CURSED_TAG:
+		return
+	if Phantom.is_phantom(enemy) and is_instance_valid(_controller) and _controller.floor_on():
+		_controller.relieve_psychosis(tune(&"psychosis/phantom_kill"))
 
 
 func _on_started() -> void:

@@ -113,7 +113,8 @@ class EffectsStub:
 
 ## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
 func pinned() -> Dictionary:
-	return OLD_PRESETS
+	# §8яа (task 22): psychosis's old model too.
+	return OLD_PRESETS.merged(OLD_PSYCHOSIS)
 
 
 func _wall_clock() -> float:

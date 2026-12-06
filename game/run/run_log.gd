@@ -138,6 +138,8 @@ var _seed: int = 0
 var _header: Dictionary = {}
 var _rooms: Array[Dictionary] = []
 ## The room in progress; empty between runs.
+## Rules §8яа.8а: psychosis's peak since the last rest room.
+var _peak_since_rest: float = 0.0
 var _room: Dictionary = {}
 var _events: Array[Dictionary] = []
 var _result: Dictionary = {}
@@ -745,6 +747,8 @@ func _close_room() -> void:
 	if _room.is_empty():
 		return
 	_rooms.append(_room_record(true))
+	# §8яа.8а: the peak since the last rest - a rest room starts it again.
+	_peak_since_rest = 0.0 if String(_room.get("kind", "")) == "rest" else maxf(_peak_since_rest, _room["psychosis_peak"])
 	_room = {}
 
 
@@ -798,6 +802,9 @@ func _room_record(finished: bool) -> Dictionary:
 		"self_damage": _round(_room["self_damage"]),
 		"psychosis_avg": _round(average),
 		"psychosis_peak": _round(_room["psychosis_peak"]),
+		# Rules §8яа.8а (task 22): the floor, the peak since the last rest.
+		"psychosis_floor": _round(_drum.psychosis_floor() if is_instance_valid(_drum) else 0.0),
+		"psychosis_peak_since_rest": _round(maxf(_peak_since_rest, _room["psychosis_peak"])),
 		"shots": shots,
 		"misfires": _room["misfires"],
 		"glitches": glitches,

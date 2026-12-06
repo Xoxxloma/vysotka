@@ -61,6 +61,10 @@ func seconds(duration: float) -> void:
 ## still wins), their bases put back after it. OLD_PRESETS: the code's defaults
 ## before task 13.
 const OLD_PRESETS := {&"grab/enabled": 1.0, &"drum/preset": 1.0, &"psychosis/bonus_max": 0.5}
+## Rules §8яа (task 22): psychosis with a floor and no base is the code's default
+## now; a file whose tests are about the old model (the base 3 / 8, the rest's
+## share, 70 after the breakdown) pins these.
+const OLD_PSYCHOSIS := {&"psychosis/floor_mode": 0.0, &"psychosis/base_normal": 3.0, &"psychosis/base_handmade": 8.0}
 
 ## key -> its base before the pin (null: nobody had read the knob yet).
 var _pinned_was: Dictionary = {}

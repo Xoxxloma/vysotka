@@ -2391,6 +2391,9 @@ func _roof_waves(rng: RandomNumberGenerator) -> Array:
 ## and its three antennas - all in the room's count (the drum works between the
 ## waves); it calls the waves and raises the antennas again through the director.
 func _start_roof_fight(live: bool) -> void:
+	# Rules §8яа.5: the roof's floor (the stage past the last tier).
+	if _drum != null:
+		_drum.raise_floor_to(PsychosisLoop.tuned(&"psychosis/floor_roof"))
 	_roof_held = false
 	_roof_end = &""
 	_roof_live = live
@@ -2985,6 +2988,9 @@ func _enter_tier(tier: int, at_boss: bool = false) -> void:
 	run.path = TierPlan.PATHS[first.randi_range(0, TierPlan.PATHS.size() - 1)]
 	_fork_edits = {}
 	Tiers.apply_numbers(tier)
+	# Rules §8яа.5 (task 22): the tier's floor - raised to as it begins.
+	if _drum != null:
+		_drum.raise_floor_to(PsychosisLoop.tuned(StringName("psychosis/floor_t%d" % clampi(tier, 1, 5))))
 	if at_boss:
 		run.room = _boss_room()
 		_start_room(true)
@@ -3321,7 +3327,8 @@ func _win_tier() -> void:
 	var last := is_last_boss()
 	# Rules §8в.12 (R-51; §8с.7: at the run's last boss only): the boss dead, the
 	# loop's accumulated psychosis is 0 - when the run goes on, it goes on with it.
-	if _drum != null and room_type() == TierPlan.BOSS and last:
+	# §8яа.5 (the lead): with the floor every boss down - psychosis to the floor.
+	if _drum != null and room_type() == TierPlan.BOSS and (last or _drum.floor_on()):
 		_drum.clear_psychosis()
 	# Rules §8л.3: the first win over the boss of tier 1 opens «ярус 2»; §8ф.8: the
 	# last tier's opens the roof (none past the roof).

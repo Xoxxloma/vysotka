@@ -15,6 +15,13 @@ var _controller: DrumController
 var _psychosis: PsychosisLoop
 
 
+
+## Rules §8яа (task 22): these are the loop's old rules (§8в.12: the rest's half,
+## 70 after the breakdown, the boss's nought) - the old model pinned; the floor's
+## are test_psychosis_floor's.
+func pinned() -> Dictionary:
+	return OLD_PSYCHOSIS
+
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)

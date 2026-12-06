@@ -22,7 +22,8 @@ const KNOBS: Dictionary[StringName, float] = {
 ## Rules §8д.21 (task 13): the bonus of psychosis is 0 by default with the loop;
 ## these tests are about the bonus (0.5, the old presets) - pinned.
 func pinned() -> Dictionary:
-	return {&"psychosis/bonus_max": 0.5}
+	# §8яа (task 22): about the old model of psychosis - its base, its rest.
+	return {&"psychosis/bonus_max": 0.5}.merged(OLD_PSYCHOSIS)
 
 
 func _reset_knobs() -> void:

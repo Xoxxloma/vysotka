@@ -393,6 +393,9 @@ func test_the_real_scene_goes_up_the_stairs_by_e() -> bool:
 func test_the_trio_fall_keeps_the_psychosis_when_the_run_goes_on() -> bool:
 	# The loop's psychosis whatever preset a test before left (game-developer2's catch).
 	_knob(&"drum/preset", float(DrumPresets.LOOP))
+	# Rules §8яа (task 22): the old rules of §8с.7 here; with the floor every boss
+	# takes psychosis to the floor (test_psychosis_floor).
+	_knob(&"psychosis/floor_mode", 0.0)
 	_knob(&"run/tiers", 2.0)
 	_knob(&"run/start_at_boss", 1.0)
 	MetaPerks.open_tier(2)
