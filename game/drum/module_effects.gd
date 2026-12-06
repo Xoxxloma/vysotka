@@ -581,10 +581,10 @@ func _preset_wave() -> void:
 			var scale: float = enemy.call(&"_knockback_scale") if enemy.has_method(&"_knockback_scale") else 1.0
 			knockback = _preset_tune(&"module/wave/brute_knockback") / maxf(scale, 0.01)
 		_strike(enemy, _preset_tune(&"module/wave/damage"), away, knockback, &"wave")
-	_ring(centre, radius, Palette.HERO, TRACE_SEC, 0.2)
-	# Rules §8яб.8: the shock wave bends the air, dust rings out from the fists' blow.
-	ChamberFx.shock(self, centre, radius)
-	ChamberFx.dust(self, centre)
+	# Rules §8яд.5в (task 25, the author): no hero's teal in it - a white ring of
+	# its reach, the fist's white flash, the air bent, the floor's dust, chips, cracks.
+	_ring(centre, radius, ChamberFx.FLASH_WHITE, TRACE_SEC, 0.2)
+	ChamberFx.impulse(self, centre, radius)
 
 
 ## The lunge: a flight to the nearest shooter or healer with a clear line (no
@@ -928,6 +928,10 @@ func _throw(kind: StringName, flight: float) -> void:
 	material.emission_enabled = true
 	material.emission = THROW_COLOR
 	material.emission_energy_multiplier = 1.5 if kind == THROW_CORE else 0.4
+	if kind == THROW_CORE:
+		# §8яд.5в (the author: no orange): the core white-hot, its steel dark.
+		material.albedo_color = Color(0.3, 0.3, 0.32)
+		material.emission = ChamberFx.HEAT
 	body.material_override = material
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.top_level = true
@@ -963,8 +967,8 @@ func _land(throw: Dictionary) -> void:
 		if is_instance_valid(node):
 			(node as Node3D).global_position = at + Vector3(0.0, 0.22, 0.0)
 		_cores.append({"at": at, "left": _tune(&"mod/synth_pull_sec"), "scale": throw["scale"], "node": node})
-		_ring(at, _tune(&"mod/synth_pull_radius"), THROW_COLOR, TRACE_SEC, 1.0)
-		# Rules §8яб.8: amber sparks drawn into the core while it pulls.
+		_ring(at, _tune(&"mod/synth_pull_radius"), ChamberFx.FLASH_WHITE, TRACE_SEC, 1.0)
+		# Rules §8яб.8, §8яд.5в: white streaks drawn into the core while it pulls.
 		ChamberFx.funnel(self, at, _tune(&"mod/synth_pull_radius"), _tune(&"mod/synth_pull_sec"))
 		return
 	if is_instance_valid(node):
@@ -1025,6 +1029,7 @@ func _advance_cores(delta: float) -> void:
 		var at: Vector3 = core["at"]
 		if float(core["left"]) > 0.0:
 			_draw_to(at)
+			_pulse(core)
 			continue
 		_cores.remove_at(index)
 		var node: Variant = core["node"]
@@ -1034,9 +1039,8 @@ func _advance_cores(delta: float) -> void:
 		_cast_scale = float(core["scale"])
 		_blast_at(at, &"heartburst", _tune(&"mod/synth_radius"), _tune(&"mod/synth_damage"), _tune(&"mod/synth_knockback"))
 		_cast_scale = before
-		# Rules §8яб.8: its squeeze - a flash and a wave.
-		ChamberFx.flash(self, at)
-		ChamberFx.shock(self, at, _tune(&"mod/synth_radius"))
+		# Rules §8яд.5в (task 25): its blast - a mini atomic one, white and grey.
+		ChamberFx.synth_blast(self, at, _tune(&"mod/synth_radius"))
 		core_blasted.emit(at)
 
 
@@ -1052,6 +1056,21 @@ func _draw_to(at: Vector3) -> void:
 		if enemy is Brute:
 			speed *= 0.5
 		enemy.call(&"pull", to.normalized() * speed)
+
+
+## §8яд.5в: the core pulses as it draws - faster and brighter as its blast nears.
+func _pulse(core: Dictionary) -> void:
+	var node: Variant = core["node"]
+	if not is_instance_valid(node):
+		return
+	var mesh := node as MeshInstance3D
+	var left := float(core["left"])
+	var due := clampf(1.0 - left / maxf(_tune(&"mod/synth_pull_sec"), 0.01), 0.0, 1.0)
+	var beat := 0.5 + 0.5 * sin(_clock * TAU * lerpf(4.0, 12.0, due))
+	mesh.scale = Vector3.ONE * (1.0 + 0.25 * beat * (0.5 + due))
+	var material := mesh.material_override as StandardMaterial3D
+	if material != null:
+		material.emission_energy_multiplier = lerpf(1.5, 5.0, due) * (0.6 + 0.4 * beat)
 
 
 ## §8яб.2: whether a core draws `enemy`.
@@ -1073,7 +1092,7 @@ func _blast_at(centre: Vector3, id: StringName, radius: float, damage: float, kn
 			continue
 		var away := _aim() if offset.length() < POINT_BLANK else offset.normalized()
 		_strike(enemy, damage, away, knockback, id)
-	_ring(middle, radius, THROW_COLOR, TRACE_SEC, 0.2)
+	_ring(middle, radius, ChamberFx.FLASH_WHITE, TRACE_SEC, 0.2)
 
 
 ## §8яб.6: the landing's outline - while the drum is charged with a throw under

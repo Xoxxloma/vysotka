@@ -349,6 +349,12 @@ func test_each_chamber_s_own_look_in_its_colour() -> bool:
 		var air := (shock[0].get_child(0) as MeshInstance3D).material_override as ShaderMaterial
 		check(air != null and air.shader == ChamberFx.AIR_SHOCK, "the air bent (air_shock.gdshader)")
 	check_eq(_fx("FxDust*").size(), 1, "dust ringing out")
+	# §8яд.5в (task 25): its debris flying, its cracks; no teal in it.
+	check_eq(_fx("FxChips*").size(), 1, "§8яд.5в chips of the floor")
+	check_eq(_fx("FxCracks*").size(), 1, "the floor cracked")
+	for flash_node in _fx("FxFlash*"):
+		var lamp := flash_node.get_child(0) as OmniLight3D
+		check(lamp != null and lamp.light_color.s < 0.35, "§8яд.5в the fist's flash white: %s" % (lamp.light_color if lamp != null else Color()))
 	# «Панцирь»: the plates, one gone with each blow.
 	_effects.cast(&"casing")
 	await frames(2)
@@ -393,7 +399,10 @@ func test_synth_s_and_the_canister_s_looks() -> bool:
 	var flash := _fx("FxFlash*")
 	if not flash.is_empty():
 		var light := flash[0].get_child(0) as OmniLight3D
-		check(light != null and _amber(light.light_color), "amber")
+		# §8яд.5в (task 25, the author): white, no orange.
+		check(light != null and light.light_color.s < 0.35, "white, no orange: %s" % (light.light_color if light != null else Color()))
+	check_eq(_fx("FxFireball*").size(), 1, "§8яд.5в its fireball")
+	check(_fx("FxSmoke*").size() == 1 and _fx("FxChips*").size() >= 1, "its smoke column, its debris")
 	check(_fx("FxShock*").size() >= 1, "and a wave")
 	_effects.cast(&"arson")
 	await seconds(0.55)
