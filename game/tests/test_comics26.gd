@@ -397,3 +397,44 @@ func test_the_game_s_comics_read_clean() -> bool:
 			check(not book.glitch and book.fade_color == Color.WHITE, "wake: out of white, no violet")
 	print("    comics read: %d" % read)
 	return true
+
+
+## The lead and the critic on 22dd5d0: no move of the camera cuts a stand-in's
+## words - in every panel of the game's comics (a stand-in's) they lie in what the
+## camera sees at its nearest on it and fit their box at their size.
+func test_the_stand_in_s_words_fit_what_the_camera_sees() -> bool:
+	var checked := 0
+	# Every panel a stand-in (their pictures of the engine left out).
+	var art_was := ComicBook.art_dir
+	ComicBook.art_dir = "res://no_comic_art"
+	for id: StringName in [&"before_the_job", &"the_job", &"the_van", &"the_time", &"wake"]:
+		var book := ComicBook.load_id(id)
+		if book == null:
+			continue
+		var player := add_node(ComicPlayer.new()) as ComicPlayer
+		await frames(1)
+		player.book = book
+		for page in book.pages.size():
+			player.call(&"_build_page", page)
+			var panels: Array = book.pages[page]["panels"]
+			for index in panels.size():
+				var node := player.page_panels()[index]
+				var words := node.find_child("StubText", true, false) as Label
+				if words == null:
+					continue
+				checked += 1
+				var inner := words.get_parent() as Control
+				var seen: Rect2 = player.call(&"_nearest_view", node, panels[index])
+				var on_sheet := Rect2(node.position + inner.position + words.position, words.size)
+				check(seen.grow(1.0).encloses(on_sheet), "%s %d.%d: the words in what is seen: %s in %s" % [id, page + 1, index + 1, on_sheet, seen])
+				var size := words.get_theme_font_size(&"font_size")
+				var tall := words.get_theme_font(&"font").get_multiline_string_size(words.text, HORIZONTAL_ALIGNMENT_CENTER, words.size.x, size).y
+				check(tall <= words.size.y + 1.0, "%s %d.%d: they fit at %d: %.0f of %.0f" % [id, page + 1, index + 1, size, tall, words.size.y])
+				var on_screen := size * ComicPlayer.PAGE.x / seen.size.x
+				check(on_screen >= ComicPlayer.STUB_FONT.x - 1.5, "%s %d.%d: readable, %.0f px" % [id, page + 1, index + 1, on_screen])
+		player.queue_free()
+		await frames(1)
+	ComicBook.art_dir = art_was
+	check(checked >= 15, "control: the game's comics' panels as stand-ins: %d" % checked)
+	print("    stand-ins checked: %d" % checked)
+	return true

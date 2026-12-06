@@ -41,14 +41,13 @@ const PAPER := Color(0.05, 0.052, 0.06)
 const FRAME := Color(0.82, 0.83, 0.85)
 const STUB := Color(0.3, 0.31, 0.33)
 const STUB_TEXT := Color(0.88, 0.89, 0.91)
-## In PAGE's units, by the panel's height (a panel of a two-by-two page is seen
-## some twice its size, a whole page's about as it is).
-const STUB_FONT_SHARE := 0.055
-const STUB_FONT := Vector2i(26, 44)
-## The stand-in's words this share of the panel wide (a push of 1.6 sees 0.6 of it).
-const STUB_WIDTH := 0.5
-## The words this far (of the panel's height) from a caption's middle.
-const STUB_APART := 0.3
+## The stand-in's words on the screen (px of a 1920 x 1080 one) at the camera's
+## nearest on their panel: the largest of these that fits what it sees there.
+const STUB_FONT := Vector2i(22, 46)
+## Their box that much (of its smaller side) inside what the camera sees; off a
+## caption's middle by that (PAGE's units).
+const STUB_PAD := 0.08
+const CAPTION_CLEAR := 60.0
 const CAPTION_BACK := Color(0.04, 0.04, 0.05, 0.88)
 const CAPTION_FONT := 28
 const SUBTITLE_FONT := 30
@@ -394,6 +393,7 @@ func _build_page(number: int) -> void:
 		rect = rect.intersection(Rect2(Vector2.ZERO, PAGE).grow(-GUTTER * 0.5))
 		var node := _panel_node(data, rect, index)
 		sheet.add_child(node)
+		_fit_stub(node, data)
 		_panels.append(node)
 	view = Rect2(Vector2.ZERO, PAGE)
 	_glide_from = view
@@ -440,20 +440,16 @@ func _panel_node(data: Dictionary, rect: Rect2, index: int) -> Control:
 		stub.size = inner.size
 		stub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		inner.add_child(stub)
-		# Its words where the camera ends up (a push's point), so no push cuts them.
+		# Its words: placed and sized by _fit_stub once on the sheet.
 		var words := Label.new()
 		words.name = "StubText"
 		words.text = str(data["stub"])
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		words.add_theme_font_size_override(&"font_size", clampi(roundi(inner.size.y * STUB_FONT_SHARE), STUB_FONT.x, STUB_FONT.y))
 		words.add_theme_color_override(&"font_color", STUB_TEXT)
 		words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var box := Vector2(inner.size.x * STUB_WIDTH, inner.size.y * 0.5)
-		words.size = box
-		var centre := _stub_focus(data["camera"], data["lines"]) * inner.size
-		words.position = (centre - box * 0.5).clamp(Vector2.ZERO, (inner.size - box).max(Vector2.ZERO))
+		words.size = inner.size
 		inner.add_child(words)
 	var captions: Array = []
 	for line: Dictionary in data["lines"]:
@@ -462,26 +458,65 @@ func _panel_node(data: Dictionary, rect: Rect2, index: int) -> Control:
 	return node
 
 
-## Where the stand-in's words go: where the camera ends on the panel - a push's,
-## a snap's point; a pan's way's middle (it passes over them); the middle for a
-## pull (it ends on the whole), a still's point (the whole: its middle) - off the
-## height of its captions.
-static func _stub_focus(camera: Dictionary, lines: Array) -> Vector2:
-	var focus := ComicBook.CENTRE
+## The stand-in's words of `node` (on the sheet) in what the camera sees of its
+## panel at its nearest - a push's and a snap's end, a pull's start, a pan's
+## middle (it passes over them), a still's whole - above or below its caption,
+## as large as fits there (STUB_FONT on the screen at that nearness): no move of
+## the camera cuts them.
+func _fit_stub(node: Control, data: Dictionary) -> void:
+	var words := node.find_child("StubText", true, false) as Label
+	if words == null:
+		return
+	var inner := words.get_parent() as Control
+	var box := stub_box(node, data, inner)
+	var zoom := PAGE.x / maxf(_nearest_view(node, data).size.x, 1.0)
+	var font := words.get_theme_font(&"font")
+	var size := maxi(roundi(STUB_FONT.x / zoom), 8)
+	var px := STUB_FONT.y
+	while px >= STUB_FONT.x:
+		size = maxi(roundi(px / zoom), 8)
+		if font == null or font.get_multiline_string_size(words.text, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, size).y <= box.size.y:
+			break
+		px -= 2
+	words.add_theme_font_size_override(&"font_size", size)
+	words.position = box.position
+	words.size = box.size
+
+
+## What the camera sees of `node`'s panel at its nearest (the sheet's units).
+func _nearest_view(node: Control, data: Dictionary) -> Rect2:
+	var camera: Dictionary = data["camera"]
+	var sec := float(data["sec"])
+	var at := 0.0
 	match StringName(camera["move"]):
-		ComicBook.MOVE_PUSH, ComicBook.MOVE_SNAP:
-			focus = camera["to"]
+		ComicBook.MOVE_PUSH:
+			at = sec
+		ComicBook.MOVE_SNAP:
+			# Its push's end, before the shake.
+			at = ComicBook.SNAP_SEC - 0.001
 		ComicBook.MOVE_PAN:
-			focus = (camera["from"] as Vector2).lerp(camera["to"], 0.5)
-		ComicBook.MOVE_STILL:
-			focus = camera["to"] if float(camera["zoom"]) > 1.0 else ComicBook.CENTRE
-	for line: Dictionary in lines:
+			at = sec * 0.5
+	return ComicBook.view_of(camera, at, sec, node.get_rect(), PAGE.x / PAGE.y)
+
+
+## The box for the stand-in's words in `inner`'s units: what is seen at the
+## nearest (_nearest_view) within the panel, STUB_PAD inside, the side of it
+## away from a caption.
+func stub_box(node: Control, data: Dictionary, inner: Control) -> Rect2:
+	var seen := _nearest_view(node, data)
+	var box := Rect2(seen.position - node.position - inner.position, seen.size).intersection(Rect2(Vector2.ZERO, inner.size))
+	box = box.grow(-minf(box.size.x, box.size.y) * STUB_PAD)
+	for line: Dictionary in data["lines"]:
 		if StringName(line["as"]) != ComicBook.AS_CAPTION:
 			continue
-		var where: Vector2 = line["where"]
-		if absf(focus.y - where.y) < STUB_APART:
-			focus.y = where.y + STUB_APART if where.y < 0.5 else where.y - STUB_APART
-	return focus
+		var y := (line["where"] as Vector2).y * inner.size.y
+		var below := Rect2(box.position.x, maxf(box.position.y, y + CAPTION_CLEAR), box.size.x, 0.0)
+		below.size.y = box.end.y - below.position.y
+		var above := Rect2(box.position.x, box.position.y, box.size.x, minf(box.end.y, y - CAPTION_CLEAR) - box.position.y)
+		var side := below if below.size.y >= above.size.y else above
+		if side.size.y >= box.size.y * 0.3:
+			box = side
+	return box
 
 
 ## A caption's box on the panel at its point (its middle there, kept inside).

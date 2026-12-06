@@ -10,8 +10,10 @@
 ##   sound's file, "" none), pages;
 ## - a page: panels, hold (seconds at its end: the camera back on the whole page);
 ## - a panel: stub (what is on it: the grey stand-in's words, the art's brief),
-##   image (res://...png; "" - the grey stand-in), camera {move: still | push |
-##   pull | pan | snap, from, to (a point [x, y] of the panel, 0..1), zoom}, sec
+##   image (res://...png; "" - its picture by its number if there is one,
+##   art_dir/<id>/<n>.jpg - the engine's frames; none: the grey stand-in),
+##   camera {move: still | push | pull | pan | snap, from, to (a point [x, y]
+##   of the panel, 0..1), zoom}, sec
 ##   (0: its own - PANEL_MIN_SEC or its last line's end and LINE_AFTER), sound
 ##   (a file played as it shows; "" none, a missing file silence), lines, slot
 ##   ([x, y, w, h] of the page; none: laid by the page's count, slots_for());
@@ -23,6 +25,9 @@ extends RefCounted
 
 ## Where the comics lie (a test points it at its own).
 static var dir: String = "res://story/comics"
+## Plan 26, А2: the panels' pictures by their number in the comic (from 1) -
+## <id>/<n>.jpg here (game/art: in LFS), where a panel names none.
+static var art_dir: String = "res://art/comics"
 
 const MOVE_STILL := &"still"
 const MOVE_PUSH := &"push"
@@ -117,7 +122,10 @@ static func from_data(data: Variant) -> ComicBook:
 		var slots := slots_for(raw_panels.size())
 		var panels: Array[Dictionary] = []
 		for panel_index in raw_panels.size():
-			panels.append(book._panel(raw_panels[panel_index], slots[panel_index], "%s panel %d" % [where, panel_index + 1]))
+			var panel := book._panel(raw_panels[panel_index], slots[panel_index], "%s panel %d" % [where, panel_index + 1])
+			if str(panel["image"]).is_empty():
+				panel["image"] = art_of(book.id, book.panels().size() + panels.size() + 1)
+			panels.append(panel)
 		book.pages.append({"hold": maxf(float((raw as Dictionary).get("hold", 0.0)), 0.0), "panels": panels})
 	return book
 
@@ -185,6 +193,13 @@ func _line(raw: Variant, where: String) -> Dictionary:
 		"key": key, "as": shown, "who": who, "where": _point(source.get("where", null), CAPTION_AT),
 		"at": maxf(float(source.get("at", LINE_AT)), 0.0), "sec": sec,
 	}
+
+
+## The picture of panel `number` (from 1) of comic `comic_id` by its number
+## (art_dir/<id>/<n>.jpg); "" when there is none.
+static func art_of(comic_id: StringName, number: int) -> String:
+	var path := "%s/%s/%d.jpg" % [art_dir, comic_id, number]
+	return path if ResourceLoader.exists(path) else ""
 
 
 ## A line's words: its key's in the strings table ("" for none).
