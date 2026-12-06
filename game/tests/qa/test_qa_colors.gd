@@ -696,6 +696,8 @@ const LED_BOARDS := &"led_boards"
 ## that are the glitch's (the cursed chamber's violet discharges, wherever they hang).
 const FX_SHADERS := "res://drum/fx"
 const GLITCH_FX := &"glitch_fx"
+## Rules 8ya-v.3a (task 24): the group of the controller's marks («БРАК») - a danger.
+const DEFECT_MARKS := &"defect_marks"
 
 
 func _neon_shader_codes() -> PackedStringArray:
@@ -939,6 +941,10 @@ func owner_of(node: Node) -> StringName:
 		# even under the hero's effects.
 		if walker.is_in_group(GLITCH_FX):
 			return &"glitch"
+		# Rules 8ya-v.3a (task 24, game-developer's 138238b): the controller's «БРАК» over the
+		# hero (Inspector.Mark, his sibling in the room) is a danger's red.
+		if walker.is_in_group(DEFECT_MARKS):
+			return &"danger"
 		# The jet line of a pipe on the floor (rules 10.8, 27f1ee4): a hazard's
 		# telegraph that hurts the hero is danger; the object itself is the world.
 		if walker.name == &"JetMark" and walker.get_parent() is EnvTarget:
