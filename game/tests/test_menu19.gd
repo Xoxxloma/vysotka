@@ -319,7 +319,7 @@ func test_boot_the_warning_once_then_the_menu() -> bool:
 	check(boot.is_warning_shown(), "§8н.5 the first start: the warning")
 	check(not boot.menu.is_shown(), "§8н.1 the menu after it")
 	check(boot.warning.get_text().contains("мигающий свет"), "its text")
-	check(boot.board != null and boot.board.notices[0].begins_with("[TODO]"), "§8н.2 the board's lines from the table (stubs)")
+	check(boot.board != null and boot.board.notices[0] == Strings.of(&"LED_MENU_1") and not boot.board.notices[0].contains("[TODO]"), "§8н.2, §8р.1 the board's lines from the table (the menu set, no stubs)")
 	boot.warning.proceed()
 	check(Settings.flash_seen(), "§8н.5 marked")
 	check(boot.menu.is_shown() and not boot.is_warning_shown(), "§8н.1 the menu first after the warning")
