@@ -898,6 +898,14 @@ func _danger(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> 
 		if seen_for >= REACTION_SEC and offset.length() < creep.tune(&"creep/attack_range") + CREEP_DANGER_MARGIN:
 			winding.append(creep)
 	_see_fire(player)
+	# Rules §8с.12: the press's lit outline is a circle over its plate (its half
+	# diagonal and the margin) to be out of by its blow.
+	for node in _tree.get_nodes_in_group(MachinePress.GROUP):
+		var press := node as MachinePress
+		if press != null and press.is_inside_tree() and press.is_warning():
+			var at := press.global_position
+			_circles.append(Vector3(at.x, at.z, press.rect.size.length() * 0.5 + SLAM_MARGIN))
+			_circles_left.append(press.time_to_blow())
 	for known: int in _telegraphs.keys():
 		if not is_instance_id_valid(known):
 			_telegraphs.erase(known)

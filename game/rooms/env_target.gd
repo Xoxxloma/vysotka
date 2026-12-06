@@ -32,6 +32,8 @@ const KIND_HATCH := &"hatch"
 const KIND_BARREL := &"barrel"
 ## The gallery's edge and its pits (RoomLayout.drops): a fall, the brute's too.
 const KIND_EDGE := &"edge"
+## Rules §8с.5 (task 21): the workshops' press (MachinePress, its own node).
+const KIND_PRESS := &"press"
 ## The tag of a hit a hazard deals, by the hazard.
 const TAGS: Dictionary[StringName, StringName] = {
 	KIND_PANEL: &"env_panel",
@@ -39,6 +41,7 @@ const TAGS: Dictionary[StringName, StringName] = {
 	KIND_HATCH: &"env_hatch",
 	KIND_BARREL: &"env_barrel",
 	KIND_EDGE: &"env_edge",
+	KIND_PRESS: &"env_press",
 }
 ## A body this near its place (beyond its radius) touches it.
 const REACH := 0.7

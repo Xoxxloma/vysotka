@@ -184,6 +184,8 @@ const TIER2_BOSS_SIGN := &"ROUTE_T2_BOSS"
 const BRIGADIER_WAVE := 2
 ## Rules §8с.1: «ЯРУС ПРОЙДЕН» as the run goes on past a tier's boss.
 const CAPTION_TIER_DONE := &"END_VICTORY"
+## Rules §8с.12: a thing lies this far off a belt or a press's plate at least.
+const MACHINE_CLEAR := 0.5
 ## Rules §8а.11: E on a module before the room is cleared.
 const CAPTION_AFTER_FIGHT := &"RUN_CAPTION_AFTER_FIGHT"
 ## Rules §8б.7 (e054673): E by a container while the room still fights.
@@ -1679,6 +1681,10 @@ func _start_tier_room() -> void:
 	# Task 13 (§8д.12): its neon by the run's path and the run's seed.
 	layout.path = run.path
 	layout.dress_seed = hash([run.run_seed, run.level, run.room, &"neon"])
+	# Rules §8с.5, §8с.12: tier 2's machines - a belt or a press in every second
+	# fighting room of the tier, in place of old hazards.
+	if run.level >= 2 and TierPlan.FIGHTING.has(type):
+		Workshops.lay(layout, _fighting_ordinal(), hash([run.run_seed, run.level, run.room, &"machines"]))
 	_arena.build(layout)
 	_announce_intruder()
 	if _player.has_method(&"teleport"):
@@ -1876,6 +1882,38 @@ func _start_stairs() -> void:
 	_update_drum()
 
 
+## The number of the room in progress among the fighting rooms of its tier
+## (from 1; 0 for a rest or a boss): §8с.12's every second.
+func _fighting_ordinal() -> int:
+	if run == null or run.tier == null or not TierPlan.FIGHTING.has(room_type()):
+		return 0
+	var count := 0
+	for index in mini(run.room, run.tier.size()):
+		if TierPlan.FIGHTING.has(run.tier.rooms[index]["type"]):
+			count += 1
+	return count
+
+
+## Rules §8с.12: a point of the floor for a thing to lie at - off the belts and
+## the presses' plates (no free point): `at` itself when it is off them, else
+## the nearest point round it that is free floor and off them.
+func off_machines(at: Vector3) -> Vector3:
+	var layout := _arena.layout if _arena != null else null
+	if layout == null or (layout.belts.is_empty() and layout.presses.is_empty()):
+		return at
+	var local := _arena.to_local(at)
+	var flat := Vector2(local.x, local.z)
+	if not layout.on_machine(flat, MACHINE_CLEAR):
+		return at
+	for ring in range(1, 16):
+		for step in 16:
+			var angle := TAU * float(step) / 16.0
+			var tried := flat + Vector2(cos(angle), sin(angle)) * 0.5 * float(ring)
+			if layout.is_free(tried, MACHINE_CLEAR) and not layout.on_machine(tried, MACHINE_CLEAR):
+				return _arena.to_global(Vector3(tried.x, at.y, tried.y))
+	return at
+
+
 ## The boss chooses her personalities by the run's seed (game-developer2's
 ## Boss.seed_with): the same seed, the same fight.
 func _seed_boss() -> void:
@@ -1996,7 +2034,8 @@ func _reward_spots(count: int) -> Array[Vector3]:
 		var spot := here
 		for reach: float in [REWARD_AHEAD, REWARD_AHEAD * 0.5, 0.0]:
 			var tried := here + ahead * reach + side
-			if _arena.layout == null or _arena.layout.is_free(Vector2(tried.x, tried.z), 0.6):
+			# §8с.12: no thing of a choice on a belt or a press's plate.
+			if _arena.layout == null or _arena.layout.is_free(Vector2(tried.x, tried.z), 0.6) and not _arena.layout.on_machine(Vector2(tried.x, tried.z), MACHINE_CLEAR):
 				spot = tried
 				break
 		out.append(spot)
@@ -2216,7 +2255,8 @@ func upgrade_spot(aim: Vector2) -> Vector2:
 	for row in range(-steps, steps + 1):
 		for column in range(-steps, steps + 1):
 			var point := aim + Vector2(column, row) * UPGRADE_STEP
-			if not layout.is_free(point, UPGRADE_CLEAR) or not _seen(layout, point):
+			# §8с.12: no upgrade on a belt or a press's plate.
+			if not layout.is_free(point, UPGRADE_CLEAR) or not _seen(layout, point) or layout.on_machine(point, MACHINE_CLEAR):
 				continue
 			var nearer := point.distance_squared_to(aim) < best.distance_squared_to(aim) - 0.0001
 			var as_near := absf(point.distance_squared_to(aim) - best.distance_squared_to(aim)) <= 0.0001 and point.y > best.y
@@ -2584,8 +2624,9 @@ func _drop_point(at: Vector3, hit: HitInfo) -> Vector3:
 	var over_hole := _arena.drop_at(here) or EnvTargets.hatch_at(_arena, here)
 	if over_hole or not _arena.nav.is_walkable_line(here, here):
 		var open := _arena.nav.nearest_open(Vector2(at.x, at.z))
-		return Vector3(open.x, 0.0, open.y)
-	return here
+		return off_machines(Vector3(open.x, 0.0, open.y))
+	# Rules §8с.12: an elite's container, a module, never on a belt or a press.
+	return off_machines(here)
 
 
 func _on_picked(pickup: ModulePickup) -> void:

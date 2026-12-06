@@ -135,6 +135,11 @@ const EXIT_BLAST := &"blast"
 @export var entry_kinds: Array[StringName] = []
 ## No more ways in than this are used at once by a wave (the corridor: 2); 0: any.
 @export var ways_at_once: int = 0
+## Rules §8с.5 (task 21): the machines of a tier 2 room (Workshops) - its belts,
+## {rect, along (a unit along x or z)}, and its presses' plates. Floor that is
+## walked (the routes cross them), but no free point (on_machine).
+@export var belts: Array[Dictionary] = []
+@export var presses: Array[Rect2] = []
 
 ## A point this close to an edge of the room counts as lying on that wall.
 const EDGE_EPS := 0.01
@@ -142,6 +147,19 @@ const EDGE_EPS := 0.01
 
 func bounds() -> Rect2:
 	return Rect2(-size * 0.5, size)
+
+
+## Rules §8с.12: `point` (`radius` round it) is on a belt or a press's plate -
+## no free point for what lies in a room (upgrades, an elite's container, a
+## choice's things) nor for an enemy to come in at.
+func on_machine(point: Vector2, radius: float = 0.0) -> bool:
+	for belt: Dictionary in belts:
+		if (belt["rect"] as Rect2).grow(radius).has_point(point):
+			return true
+	for press in presses:
+		if press.grow(radius).has_point(point):
+			return true
+	return false
 
 
 ## Unit vector from the wall under `point` into the room; zero when `point` is

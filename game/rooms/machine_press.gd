@@ -1,0 +1,274 @@
+## Rules §8с.5 with §8с.12 (task 21, idea 3): the hydraulic press of the
+## workshops over a plate of the floor `rect` (2 x 2 m, the room's XZ). On its
+## own timer only: every t2/press_period (4 s) it strikes - t2/press_damage (40,
+## not scaled by t2/enemy_dmg) to everyone in its zone, the hero and the
+## enemies alike, as a barrel does; a brute's armour breaks under it (Guards,
+## as other hazards). t2/press_warn (0.8 s) before the blow its telegraph: the
+## plate's red outline (danger is red, §10.8) and a hiss. An enemy thrown or
+## knocked into the zone while the outline is lit lies there till the blow - a
+## window for a throw (§8с.12). Paired with a belt it stands over the belt's
+## last 2 m (Workshops). Of primitives and valve_manifold: the plate, the head
+## on its ram, the hydraulic block on the head.
+class_name MachinePress
+extends Node3D
+
+const GROUP := &"machine_presses"
+## The tag of its blows (EnvTarget.TAGS[KIND_PRESS]: a hazard's kill).
+const TAG := &"env_press"
+## The head over the plate at rest, its fall, how long it stays down, its rise.
+## (3 m: the camera's 55° sees the plate's far edge under its front, not hidden by it.)
+const HEAD_REST := 3.0
+const HEAD_DOWN := 0.12
+const FALL_SEC := 0.08
+const DOWN_SEC := 0.2
+const RISE_SEC := 0.7
+const HEAD_THICK := 0.45
+const RAM_RADIUS := 0.16
+const RAM_TOP := 1.2
+## The plate's zone (Telegraph.show_polygon: its red outline and see-through
+## fill, as every telegraph's) lifted this far over the floor Telegraph draws
+## on - over a belt's rails (a press at a belt's end stands on it).
+const OUTLINE := 0.1
+const OUTLINE_LIFT := 0.2
+## An enemy moving at least this fast as it comes in has been knocked in.
+const KNOCKED_SPEED := 1.5
+const MAX_VICTIMS := 32
+const COLOR_PLATE := Color(0.27, 0.28, 0.3)
+const COLOR_HEAD := Color(0.36, 0.37, 0.4)
+const COLOR_RAM := Color(0.5, 0.52, 0.55)
+
+## The zone in the room's XZ.
+var rect: Rect2 = Rect2()
+## Seconds into its period: the blow at the period's end.
+var clock: float = 0.0
+## Blows struck so far (the tests, the record).
+var strikes: int = 0
+
+var _head: Node3D
+var _mark: Telegraph
+var _audio: Node
+## Instance id -> true: an enemy held for the blow; a thrown one seen over the zone.
+var _held: Dictionary[int, bool] = {}
+var _flying: Dictionary[int, bool] = {}
+## Seconds since the last blow (the head's fall and rise).
+var _since_blow: float = 99.0
+var _hissed: bool = false
+
+
+func setup(p_rect: Rect2, phase: float = 0.0) -> MachinePress:
+	rect = p_rect
+	clock = phase
+	return self
+
+
+static func period() -> float:
+	return maxf(Tiers.tuned(&"t2/press_period"), 0.2)
+
+
+static func warn_sec() -> float:
+	return clampf(Tiers.tuned(&"t2/press_warn"), 0.0, period())
+
+
+static func damage() -> float:
+	return Tiers.tuned(&"t2/press_damage")
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
+	name = "Press%d" % get_index()
+	position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
+	_build()
+
+
+## True while its outline is lit: the blow comes next.
+func is_warning() -> bool:
+	return clock >= period() - warn_sec()
+
+
+## Seconds to its next blow.
+func time_to_blow() -> float:
+	return maxf(period() - clock, 0.0)
+
+
+## True when `world_point` is in its zone.
+func covers(world_point: Vector3) -> bool:
+	var parent := get_parent() as Node3D
+	var local := parent.to_local(world_point) if parent != null else world_point
+	return rect.has_point(Vector2(local.x, local.z))
+
+
+## The zone's corners in the world (Telegraph.show_polygon).
+func zone() -> PackedVector3Array:
+	var parent := get_parent() as Node3D
+	var out := PackedVector3Array()
+	for corner: Vector2 in [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]:
+		var local := Vector3(corner.x, Telegraph.FLOOR_Y, corner.y)
+		out.append(parent.to_global(local) if parent != null else local)
+	return out
+
+
+## The outline of the zone in the world, as strips for Telegraph.show_lines
+## ([starts, ends]): its four sides, their outer edges on the zone's border.
+func outline() -> Array[PackedVector3Array]:
+	var parent := get_parent() as Node3D
+	var corners: Array[Vector3] = []
+	var inset := OUTLINE * 0.5
+	for corner: Vector2 in [rect.position + Vector2(inset, inset), Vector2(rect.end.x - inset, rect.position.y + inset), rect.end - Vector2(inset, inset), Vector2(rect.position.x + inset, rect.end.y - inset)]:
+		var local := Vector3(corner.x, Telegraph.FLOOR_Y, corner.y)
+		corners.append(parent.to_global(local) if parent != null else local)
+	var starts := PackedVector3Array()
+	var ends := PackedVector3Array()
+	for index in 4:
+		var from := corners[index]
+		var to := corners[(index + 1) % 4]
+		var way := (to - from).normalized() * inset
+		starts.append(from - way)
+		ends.append(to + way)
+	return [starts, ends]
+
+
+func _physics_process(delta: float) -> void:
+	clock += delta
+	_since_blow += delta
+	if is_warning():
+		if not _hissed:
+			_hissed = true
+			_sound(&"hiss")
+		_hold_the_thrown()
+		_mark.show_polygon(zone(), Telegraph.ALPHA_ZONE)
+	if clock >= period():
+		clock -= period()
+		_blow()
+	if not is_warning():
+		_mark.clear()
+	_move_head()
+
+
+## §8с.12: an enemy thrown or knocked into the zone while the outline is lit
+## lies there till the blow (stunned to it).
+func _hold_the_thrown() -> void:
+	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+		var enemy := node as Enemy
+		if enemy == null or enemy.health == null or enemy.health.is_dead():
+			continue
+		var id := enemy.get_instance_id()
+		var inside := covers(enemy.global_position)
+		if not inside:
+			_flying.erase(id)
+			continue
+		if enemy.is_thrown():
+			_flying[id] = true
+			continue
+		var landed := _flying.has(id)
+		_flying.erase(id)
+		if _held.has(id):
+			continue
+		if landed or enemy.knockback_velocity().length() >= KNOCKED_SPEED:
+			_held[id] = true
+			enemy.stun(time_to_blow() + DOWN_SEC)
+
+
+## The blow: everyone in the zone t2/press_damage; a brute's armour broken.
+func _blow() -> void:
+	strikes += 1
+	_since_blow = 0.0
+	_hissed = false
+	_held.clear()
+	_flying.clear()
+	_sound(&"throw_hit")
+	for box in _hurtboxes():
+		var owner := box.get_parent() as Node3D
+		var enemy := owner as Enemy
+		if enemy != null:
+			var armor: Variant = enemy.call(&"armor") if enemy.has_method(&"armor") else null
+			if armor is BruteArmor and (armor as BruteArmor).is_intact():
+				(armor as BruteArmor).break_now(Guards.CAUSE_HAZARD)
+		box.take_hit(HitInfo.make(damage(), HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, TAG))
+
+
+## The hurtboxes whose owners stand in the zone.
+func _hurtboxes() -> Array[Hurtbox]:
+	var out: Array[Hurtbox] = []
+	if not is_inside_tree():
+		return out
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(absf(rect.size.x) + 2.0, 4.0, absf(rect.size.y) + 2.0)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.transform = Transform3D(global_basis, global_position + Vector3(0.0, 1.0, 0.0))
+	query.collision_mask = Layers.PLAYER_HURTBOX | Layers.ENEMY_HURTBOX
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	for result: Dictionary in get_world_3d().direct_space_state.intersect_shape(query, MAX_VICTIMS):
+		var box := result.get("collider") as Hurtbox
+		if box == null or out.has(box):
+			continue
+		var owner := box.get_parent() as Node3D
+		if owner == null:
+			continue
+		var enemy := owner as Enemy
+		if enemy != null and not enemy.is_active():
+			continue
+		if covers(owner.global_position):
+			out.append(box)
+	return out
+
+
+func _move_head() -> void:
+	if _head == null:
+		return
+	var height := HEAD_REST
+	if _since_blow < FALL_SEC:
+		height = lerpf(HEAD_REST, HEAD_DOWN, _since_blow / FALL_SEC)
+	elif _since_blow < FALL_SEC + DOWN_SEC:
+		height = HEAD_DOWN
+	elif _since_blow < FALL_SEC + DOWN_SEC + RISE_SEC:
+		height = lerpf(HEAD_DOWN, HEAD_REST, (_since_blow - FALL_SEC - DOWN_SEC) / RISE_SEC)
+	_head.position.y = height
+
+
+func _sound(sound: StringName) -> void:
+	if _audio == null or not is_instance_valid(_audio):
+		_audio = null
+		for node in get_tree().root.find_children("*", "Node", true, false):
+			if node is AudioDirector:
+				_audio = node
+				break
+	if _audio != null:
+		(_audio as AudioDirector).play(sound)
+
+
+func _build() -> void:
+	var size := Vector2(absf(rect.size.x), absf(rect.size.y))
+	add_child(_box("Plate", Vector3(size.x, 0.03, size.y), Vector3(0.0, 0.015, 0.0), COLOR_PLATE))
+	_head = Node3D.new()
+	_head.name = "Head"
+	_head.position.y = HEAD_REST
+	add_child(_head)
+	_head.add_child(_box("Die", Vector3(size.x - 0.1, HEAD_THICK, size.y - 0.1), Vector3(0.0, HEAD_THICK * 0.5, 0.0), COLOR_HEAD))
+	var ram := MeshInstance3D.new()
+	ram.name = "Ram"
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = RAM_RADIUS
+	cylinder.bottom_radius = RAM_RADIUS
+	cylinder.height = RAM_TOP
+	cylinder.material = Conveyor._material(COLOR_RAM)
+	ram.mesh = cylinder
+	ram.position.y = HEAD_THICK + RAM_TOP * 0.5
+	ram.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_head.add_child(ram)
+	var block := EnvTarget._model("valve_manifold", Vector3(0.9, 0.6, 0.5))
+	if block != null:
+		block.name = "Hydraulics"
+		block.position = Vector3(size.x * 0.25, HEAD_THICK, 0.0)
+		_head.add_child(block)
+	_mark = Telegraph.new()
+	_mark.name = "Outline"
+	add_child(_mark)
+	# Telegraph draws on the floor (its own FLOOR_Y): it is top_level, so its own
+	# height lifts it over the belt.
+	_mark.position = Vector3(0.0, OUTLINE_LIFT, 0.0)
+
+
+static func _box(box_name: String, size: Vector3, at: Vector3, color: Color) -> MeshInstance3D:
+	return Conveyor._box(box_name, size, at, color)

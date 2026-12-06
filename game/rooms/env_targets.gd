@@ -160,6 +160,14 @@ static func build(arena: Arena, geometry: Node3D) -> void:
 		geometry.add_child(barrel)
 	for index in layout.hatches.size():
 		geometry.add_child(_hatch(layout.hatches[index], index, _wall_side(layout, layout.hatches[index])))
+	# Rules §8с.5 (task 21): the workshops' machines (Workshops) - the belts, the
+	# presses on their own timers, each from its own moment of the period.
+	for belt: Dictionary in layout.belts:
+		geometry.add_child(Conveyor.new().setup(belt["rect"], belt["along"]))
+	for press in layout.presses:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([press, &"press"])
+		geometry.add_child(MachinePress.new().setup(press, rng.randf_range(0.0, MachinePress.period() - MachinePress.warn_sec())))
 
 
 ## True when `world_point` is over a chute hatch of `arena`.

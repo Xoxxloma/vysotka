@@ -590,7 +590,8 @@ func _spread(point: Vector3, already_here: int, placed: Array[Vector3]) -> Vecto
 
 func _is_free(world_point: Vector3) -> bool:
 	var local := _arena.to_local(world_point)
-	return _arena.layout.is_free(Vector2(local.x, local.z), ENEMY_RADIUS)
+	# Rules §8с.12: nobody comes in on a belt or a press's plate.
+	return _arena.layout.is_free(Vector2(local.x, local.z), ENEMY_RADIUS) and not _arena.layout.on_machine(Vector2(local.x, local.z), ENEMY_RADIUS)
 
 
 func _is_apart(point: Vector3, others: Array[Vector3], min_distance: float) -> bool:
