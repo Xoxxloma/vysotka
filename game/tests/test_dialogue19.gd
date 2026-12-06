@@ -69,6 +69,9 @@ func test_a_group_by_the_story_s_counters() -> bool:
 	MetaStore.path = META
 	DirAccess.remove_absolute(META)
 	var config := ConfigFile.new()
+	# A save of the game's version (an older one counts its breakthroughs again
+	# from its passes, §8яг.4: none here - 0).
+	config.set_value(SaveFile.SECTION, SaveFile.VERSION_KEY, SaveFile.VERSION)
 	config.set_value(MetaStore.STORY_SECTION, "returns", 2)
 	config.set_value(MetaStore.STORY_SECTION, "breakthroughs", 1)
 	config.save(META)
