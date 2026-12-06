@@ -1,29 +1,38 @@
 ## Rules §8с.2 (task 21, idea 3): the stairs between the tiers - room 0 of tier
 ## 2 after the Trio's fall. No fight: no enemies, hazards, ways in or waves; a
-## rest as the one in the middle of a tier (RunDirector). About 12 x 10 m of the
-## house's own kits: the landing's scaffolding and slab in the north-west corner,
-## the far flight up along the east wall, the way up - a door as the shelter's,
-## shut, E at it (BasementExit) - in the middle of the north wall, the
-## Housekeeper's eye beside it; crates by the west wall, wrecks in the
-## south-east corner, the hero in at the south. Between things and walls flush
-## (under 0.5 m) or a way (1.6 m and more): the soak bot's.
+## rest as the one in the middle of a tier (RunDirector); the way up - a door as
+## the shelter's, shut, E at it (BasementExit) - in the middle of the north wall,
+## the hero in at the south. Since task 24 the checkpoint (below). Between things
+## and walls flush (under 0.5 m) or a way (1.6 m and more): the soak bot's.
 class_name Stairway
 extends RefCounted
 
 const ID := &"stairway"
-const SIZE := Vector2(12.0, 10.0)
+## Rules §8яв.4, §8яв.6а (task 24): tier 2's way in - the checkpoint and the
+## locker room (it was the stairs' landing): the turnstiles across it (their
+## readers' amber eyes), a cargo gate open among them (4.7 m, the critic's
+## 98c19c0: the way to E), the lockers, the locker row with its bench, the soda
+## machine (aug_vending), the honour board with empty frames (art bible: no
+## faces, no text), cold lamps; the workshops' concrete, walls in two tones.
+const SIZE := Vector2(14.0, 10.0)
 const SPAWN := Vector2(-1.5, 3.6)
 ## The way up to tier 2's room 1, the north wall's middle.
 const DOOR := Vector2(0.0, -5.0)
+## The cargo gate in the turnstiles' row: open, this wide (two turnstiles flush
+## with the west wall, one with the east; R-55: flush or 2.5 m).
+const GATE := Rect2(-0.8, -1.55, 4.7, 0.5)
 ## Its kits (game/rooms/kits): [name, centre, yaw (degrees, the kit's front from +Z)].
 const KITS: Array = [
-	["hall_landing", Vector2(-3.85, -3.475), 0.0],
-	["stair_flight", Vector2(4.7, -3.2), 0.0],
-	["junk_crates", Vector2(-5.25, 1.6), 90.0],
-	["junk_wrecks", Vector2(4.7, 3.6), 180.0],
+	["turnstiles", Vector2(-5.45, -1.3), 0.0],
+	["turnstiles", Vector2(-2.35, -1.3), 0.0],
+	["turnstiles", Vector2(5.45, -1.3), 0.0],
+	["lockers", Vector2(-5.5, -4.7), 0.0],
+	["locker_row", Vector2(-6.25, 3.3), -90.0],
+	["soda_machine", Vector2(6.5, 4.4), 90.0],
 ]
-## The Housekeeper's eye on the north wall east of the door.
-const EYE := Vector2(2.1, -4.98)
+## The Housekeeper's eye and the honour board on the north wall east of the door.
+const EYE := Vector2(5.8, -4.98)
+const HONOR := Vector2(3.4, -4.98)
 
 
 static func make() -> RoomLayout:
@@ -38,12 +47,19 @@ static func make() -> RoomLayout:
 	layout.doors = PackedVector2Array([DOOR])
 	PlaceRooms._dress(layout, [
 		[&"upravdom_eye", EYE, 0.0],
-		[&"wall_pipes", Vector2(-5.98, -0.6), 90.0],
+		[&"honor_empty", HONOR, 0.0],
+		[&"wall_pipes", Vector2(6.98, -2.6), 90.0],
 	])
 	layout.decor.append_array([
-		{"kind": "lamp", "name": "Lamp_Stairs", "at": Vector2(0.0, -1.0), "height": 2.7, "energy": 3.5, "angle": 80.0, "soft": 1.6, "color": "cold", "bulb": true},
-		{"kind": "lamp", "name": "Lamp_Flight", "at": Vector2(4.7, -3.0), "height": 2.9, "energy": 2.0, "angle": 60.0, "soft": 1.4, "color": "cold", "bulb": true},
+		{"kind": "lamp", "name": "Lamp_Stairs", "at": Vector2(0.0, -2.6), "height": 2.7, "energy": 3.5, "angle": 80.0, "soft": 1.6, "color": "cold", "bulb": true},
+		{"kind": "lamp", "name": "Lamp_Flight", "at": Vector2(-1.0, 2.2), "height": 2.9, "energy": 2.5, "angle": 70.0, "soft": 1.4, "color": "cold", "bulb": true},
+		# The cargo gate's lane, marked (§8яв.6: the walkways yellow).
+		{"kind": "aisle_line", "from": Vector2(GATE.position.x + 0.3, -4.4), "to": Vector2(GATE.position.x + 0.3, 2.6), "yellow": true},
+		{"kind": "aisle_line", "from": Vector2(GATE.end.x - 0.3, -4.4), "to": Vector2(GATE.end.x - 0.3, 2.6), "yellow": true},
+		{"kind": "wainscot"},
 	] as Array[Dictionary])
+	layout.surface = RoomLayout.SURFACE_CONCRETE
+	layout.floor_tint = Workshops.FLOOR_TINT
 	layout.floor_patches = [] as Array[Dictionary]
 	layout.decals = [
 		{"at": Vector2(1.6, 0.4), "size": 1.6, "kind": "debris", "yaw": 30.0},

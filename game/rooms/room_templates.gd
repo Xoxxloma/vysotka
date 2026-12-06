@@ -95,10 +95,15 @@ const T2_PREFIX := "t2_"
 ## rules) its halls, the cable tunnel (the vents') its tunnel and chambers, the
 ## store (the flats') its corridors and its gallery.
 const TIER2_POOL: Dictionary[StringName, Array] = {
-	PATH_STAIRS: [&"t2_shop_hall", &"t2_pillar_hall_v2", &"t2_kitchen_v2"],
+	# Rules §8яв.4 (task 24): «Цех» - the lathe-assembly halls and the foundries.
+	PATH_STAIRS: [&"t2_lathe_hall", &"t2_foundry", &"t2_shaft_room"],
+	# §8яв.2г, §8яв.4 (13d95b1): «Вентиляция» again - the vents' ducts.
 	PATH_VENT: [&"t2_cable_tunnel", &"t2_vent_box", &"t2_tech_floor"],
-	PATH_FLATS: [&"t2_corridor_t", &"t2_corridor_l", &"t2_gallery_v2"],
+	# «Склад»: its corridors, the dormitory, the sewing hall.
+	PATH_FLATS: [&"t2_corridor_t", &"t2_corridor_l", &"t2_gallery_v2", &"t2_dormitory", &"t2_sewing_hall"],
 }
+## Rules §8яв.4, §8яв.6а: rooms a tier gives once (either version).
+const ONCE_A_TIER: Array[StringName] = [&"t2_shaft_room", &"t2_sewing_hall"]
 ## §8с.12: the cable tunnel gives its tunnel first, as the vents their ducts.
 const TIER2_FIRST: Dictionary[StringName, StringName] = {PATH_VENT: &"t2_cable_tunnel"}
 ## The obstacle kinds of a room (RoomLayout.obstacle_kinds).

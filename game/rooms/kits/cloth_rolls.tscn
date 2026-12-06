@@ -1,0 +1,47 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="ClothRolls" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.8, 0.9)
+break_class = &"small"
+cover = false
+theme = &"store"
+size_class = &"small"
+
+[node name="Pallet" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.0)
+prop = ""
+size = Vector3(1.8, 0.14, 0.9)
+color = Color(0.33, 0.29, 0.24, 1)
+
+[node name="RollA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.14, -0.22)
+prop = ""
+size = Vector3(1.6, 0.4, 0.4)
+part = true
+roll = true
+color = Color(0.26, 0.27, 0.29, 1)
+
+[node name="RollB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.14, 0.22)
+prop = ""
+size = Vector3(1.6, 0.4, 0.4)
+part = true
+roll = true
+color = Color(0.3, 0.3, 0.33, 1)
+
+[node name="RollC" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.5, 0.0)
+prop = ""
+size = Vector3(1.6, 0.38, 0.38)
+part = true
+roll = true
+color = Color(0.28, 0.29, 0.27, 1)
+chance = 0.7

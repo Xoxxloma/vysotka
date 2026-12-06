@@ -7,6 +7,10 @@
 ## door in the middle of the north wall (out after the victory); the hero in at
 ## the south. Things and walls flush (under 0.5 m) or a way (1.6 m and more): the
 ## soak bot's.
+## Rules §8яв.6а (task 24): the look of the lathe-assembly hall - its CNC lathes
+## for the machine rows, cold white lamps, the yellow walkways, the walls in two
+## tones, the trusses and the crane over the far wall, the loudspeaker on a
+## pilaster; its middle open (the line there would break the Brigade's chain).
 ## §8у.14 (the critic's play review): its columns pilasters in the short walls,
 ## 0.5 m deep (they broke the line on its way); its ways in - a door in the
 ## north wall and one in each short wall - for the Stakhanovites of the breaks
@@ -37,15 +41,17 @@ const WAYS: Array = [
 ]
 ## Its kits: [name, centre, yaw (degrees, the kit's front from +Z)].
 const KITS: Array = [
-	["shop_machine_row", Vector2(-6.5, -7.3), 0.0],
-	["shop_machine_row", Vector2(6.5, -7.3), 0.0],
-	["shop_machine_row", Vector2(-6.5, 7.3), 180.0],
-	["shop_machine_row", Vector2(6.5, 7.3), 180.0],
+	["cnc_lathe", Vector2(-6.5, -7.3), 0.0],
+	["cnc_lathe", Vector2(6.5, -7.3), 0.0],
+	["cnc_lathe", Vector2(-6.5, 7.3), 180.0],
+	["cnc_lathe", Vector2(6.5, 7.3), 180.0],
 	["shop_bench", Vector2(-10.5, -2.5), 90.0],
 	["shop_bench", Vector2(-10.5, 2.5), 90.0],
 	["tech_cabinets", Vector2(10.0, 0.0), -90.0],
 ]
 const LAMPS: Array[Vector2] = [Vector2(-5.5, -2.0), Vector2(5.5, -2.0), Vector2(-5.5, 2.5), Vector2(5.5, 2.5)]
+## §8яв.6а: the loudspeaker on the west wall's north pilaster's face.
+const LOUDSPEAKER := Vector2(-10.48, -5.5)
 
 
 static func make() -> RoomLayout:
@@ -66,9 +72,12 @@ static func make() -> RoomLayout:
 	layout.floor_patches = [] as Array[Dictionary]
 	var decor: Array[Dictionary] = []
 	for at in LAMPS:
-		decor.append({"kind": "lamp", "at": at, "height": 3.0, "energy": 5.0, "angle": 65.0, "color": "amber"})
+		decor.append({"kind": "lamp", "at": at, "height": 3.0, "energy": 5.0, "angle": 65.0, "color": Workshops.LAMP_COLOR})
 	layout.decor = decor
 	for line: Array in Workshops.aisle_lines(layout):
-		layout.decor.append({"kind": "aisle_line", "from": line[0], "to": line[1]})
+		layout.decor.append({"kind": "aisle_line", "from": line[0], "to": line[1], "yellow": true})
+	layout.decor.append({"kind": "wainscot"})
+	PlaceRooms._dress(layout, [[&"loudspeaker", LOUDSPEAKER, -90.0]])
+	Workshops.overhead(layout)
 	layout.mounts = RoomMounts.of(layout)
 	return layout

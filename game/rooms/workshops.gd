@@ -41,21 +41,39 @@ const PAIR_ONE_IN := 3
 const HALL_THEMES: Array[StringName] = [Assemblies.MACHINES, Assemblies.CHARGING, Assemblies.SCRAPYARD, Assemblies.HONOR]
 const TUNNEL_THEMES: Array[StringName] = [Assemblies.BOILER, Assemblies.CHARGING, Assemblies.SCRAPYARD]
 const STORE_THEMES: Array[StringName] = [Assemblies.STORE, Assemblies.SCRAPYARD, Assemblies.HONOR]
+const REST_THEMES: Array[StringName] = [Assemblies.LOCKERS, Assemblies.HONOR]
 ## The forms of each (a form not here is a hall's).
 const TUNNEL_FORMS: Array[StringName] = [&"cable_tunnel", &"vent_box", &"tech_floor", &"vent_ducts"]
-const STORE_FORMS: Array[StringName] = [&"corridor_t", &"corridor_l", &"corridor_kitchen", &"gallery_v2"]
+const STORE_FORMS: Array[StringName] = [&"corridor_t", &"corridor_l", &"corridor_kitchen", &"gallery_v2", &"dormitory", &"sewing_hall"]
 ## The halls are hazy (§8с.12): the halls of the workshop's path.
-const HAZY_FORMS: Array[StringName] = [&"shop_hall", &"pillar_hall_v2", &"kitchen_v2", &"pillar_hall"]
+const HAZY_FORMS: Array[StringName] = [&"shop_hall", &"pillar_hall_v2", &"kitchen_v2", &"pillar_hall", &"lathe_hall", &"foundry", &"shaft_room"]
+## Rules §8яв.6 (task 24, the author's art bible «Ярус 2 — Цеха»): the halls'
+## trusses under the ceiling and the crane's bridge - over the far wall, where
+## the camera at 55° draws them above its top (a beam over the floor would lie
+## across the fight): the trusses TRUSS_IN inside the far wall TRUSS_LIFT up,
+## the bridge CRANE_IN inside it CRANE_LIFT up (in a hall CRANE_MIN wide or more).
+const TRUSS_IN := 0.5
+const TRUSS_LIFT := 5.0
+const TRUSS_RUN := 6.0
+const CRANE_IN := 0.8
+const CRANE_LIFT := 4.2
+const CRANE_MIN := 22.0
+## Rules §8яв.2г, §8яв.4 (13d95b1, the author): tier 2's vents are «Вентиляция»
+## again - their ducts keep the vents' look of tier 1, the workshops' dressing
+## light: no two-tone walls, no walkways' lines laid on them.
+const VENT_FORMS: Array[StringName] = [&"vent_box", &"tech_floor", &"vent_ducts"]
 ## The things of tier 1's flats on the walls, the workshops' in their place.
 const WALL_SWAPS: Dictionary[String, String] = {
 	"wall_kitchen": "wall_cables", "hangers": "wall_cables", "wall_stand": "electrical",
 }
 ## §8с.4: the workshops' concrete - the floors there are, of another shade.
 const FLOOR_TINT := Color(0.96, 0.92, 0.84)
-## §8с.4: amber lamps under the ceiling, colder and fewer than tier 1's: every
-## third left out, the rest this much of their light.
+## §8с.4: lamps under the ceiling, fewer than tier 1's: every third left out,
+## the rest this much of their light; §8яв.6 (task 24, the author's art bible):
+## cold white, hard, in pools (they were amber: the amber is the machines' screens').
 const LAMP_EVERY := 3
 const LAMP_SHARE := 0.8
+const LAMP_COLOR := "cold"
 ## §8с.12: the white lines of the aisles - this far inside the walls, off
 ## what stands on the floor by this much, no shorter than this.
 const LINE_IN := 1.1
@@ -86,6 +104,9 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 		themes = TUNNEL_THEMES
 	elif STORE_FORMS.has(form):
 		themes = STORE_THEMES
+	elif form == RoomTemplates.TIER_REST:
+		# §8яв.6а (task 24): the rests in the middle of tier 2 - the locker room.
+		themes = REST_THEMES
 	layout.themes.assign(themes)
 	var decor: Array[Dictionary] = []
 	var lamp := 0
@@ -101,10 +122,13 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 			if lamp % LAMP_EVERY == 0 and not WorkshopRooms.IDS.has(form):
 				continue
 			item = item.duplicate()
-			item["color"] = "amber"
+			item["color"] = LAMP_COLOR
 			item["energy"] = float(item.get("energy", 7.0)) * LAMP_SHARE
 		elif kind == "aisle_line":
 			lined = true
+			# §8яв.6: the walkways' yellow (muted, not glowing).
+			item = item.duplicate()
+			item["yellow"] = true
 		decor.append(item)
 	layout.decor = decor
 	if layout.surface == RoomLayout.SURFACE_TILES:
@@ -120,10 +144,28 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 		# A form lit by its neon alone (the old rooms of task 3): two amber lamps
 		# under the ceiling over its halves.
 		for x: float in [-layout.size.x * 0.25, layout.size.x * 0.25]:
-			layout.decor.append({"kind": "lamp", "at": Vector2(x, 0.0), "height": 2.8, "energy": 5.0, "angle": 60.0, "color": "amber"})
+			layout.decor.append({"kind": "lamp", "at": Vector2(x, 0.0), "height": 2.8, "energy": 5.0, "angle": 60.0, "color": LAMP_COLOR})
+	if VENT_FORMS.has(form):
+		return
 	if not lined:
 		for line: Array in aisle_lines(layout):
-			layout.decor.append({"kind": "aisle_line", "from": line[0], "to": line[1]})
+			layout.decor.append({"kind": "aisle_line", "from": line[0], "to": line[1], "yellow": true})
+	# §8яв.6: the walls in two tones - their lower band the factory's oil paint.
+	layout.decor.append({"kind": "wainscot"})
+	if HAZY_FORMS.has(form):
+		overhead(layout)
+
+
+## Rules §8яв.6: the trusses along the far wall of a hall and, in a wide one,
+## the crane's bridge before them (decor kits, no body).
+static func overhead(layout: RoomLayout) -> void:
+	var half := layout.size * 0.5
+	var runs := floori((layout.size.x - 2.0) / TRUSS_RUN)
+	for i in runs:
+		var x := -TRUSS_RUN * float(runs - 1) * 0.5 + TRUSS_RUN * float(i)
+		layout.decor.append({"kind": "kit", "kit": "truss_run", "at": Vector2(x, -half.y + TRUSS_IN), "yaw": 0.0, "lift": TRUSS_LIFT})
+	if layout.size.x >= CRANE_MIN:
+		layout.decor.append({"kind": "kit", "kit": "crane_bridge", "at": Vector2(0.0, -half.y + CRANE_IN), "yaw": 0.0, "lift": CRANE_LIFT})
 
 
 ## §8с.12: the white lines of the aisles along a form's walls, LINE_IN inside
@@ -257,6 +299,9 @@ static func _shuffle(items: Array, rng: RandomNumberGenerator) -> void:
 static func lay(layout: RoomLayout, ordinal: int, seed: int, pair_due: bool = false) -> Dictionary:
 	var laid := {"belt": false, "press": false, "pair": false}
 	if not machine_room(ordinal):
+		return laid
+	# Rules §8яв.4: the sewing hall has no hazards of its own.
+	if String(layout.id).contains(String(WorkshopRooms.SEWING_HALL)):
 		return laid
 	@warning_ignore("integer_division")
 	var nth := (ordinal + 1) / 2

@@ -25,6 +25,12 @@ const BREAK_BEARING := &"bearing"
 ## The open lift shaft. No area: the room has none. Nobody walks into it: for
 ## routes and spawn points it is an obstacle.
 @export var shaft: Rect2 = Rect2()
+## Rules §8яв.5 (task 24): what the shaft looks like - PIT_LIFT the lift's
+## (ShaftLook), PIT_FURNACE the foundry's furnace pit: a yellow-black edge, the
+## molten metal's amber below. The same body and fall either way (§8яв.6а).
+const PIT_LIFT := &""
+const PIT_FURNACE := &"furnace"
+@export var pit_look: StringName = PIT_LIFT
 ## Places of the doors: points on the inner face of the far wall. A single door
 ## stands on the first one; two doors take the first two.
 @export var doors: PackedVector2Array = PackedVector2Array()

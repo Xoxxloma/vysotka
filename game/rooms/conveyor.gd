@@ -5,7 +5,9 @@
 ## as on the floor (not carried); a body in the air (thrown) or held is not
 ## carried; the things lying in a room never lie on it (RoomLayout.on_machine).
 ## Of primitives: a flat box, rollers at its ends and slats that run along it,
-## rails along its sides - the house's grey, no signal colour.
+## rails along its sides - the house's grey, no signal colour; §8яв.6а (task 24,
+## the author's art bible): its rails yellow and black in stripes, muted, never
+## glowing (the workshops' markings, ShaftLook.MARKINGS_GROUP).
 class_name Conveyor
 extends Node3D
 
@@ -20,6 +22,7 @@ const ROLLER := 0.22
 const COLOR_BELT := Color(0.16, 0.16, 0.17)
 const COLOR_SLAT := Color(0.42, 0.42, 0.44)
 const COLOR_RAIL := Color(0.34, 0.35, 0.37)
+const RAIL_STRIPE := 0.5
 
 ## The strip in the room's XZ and the way it runs (a unit along x or z).
 var rect: Rect2 = Rect2()
@@ -105,10 +108,16 @@ func _build() -> void:
 	var way := Vector3(along.x, 0.0, along.y)
 	var half_length := length() * 0.5
 	var half_width := width() * 0.5
-	# The rails along both sides.
+	# The rails along both sides: yellow and black stripes (§8яв.6а).
+	var stripes := maxi(roundi(length() / RAIL_STRIPE), 2)
+	var piece := length() / stripes
 	for side: float in [-1.0, 1.0]:
-		var rail_size := way.abs() * length() + across.abs() * RAIL + Vector3(0.0, TOP + 0.06, 0.0)
-		add_child(_box("Rail", rail_size, across * side * (half_width - RAIL * 0.5) + Vector3(0.0, (TOP + 0.06) * 0.5, 0.0), COLOR_RAIL))
+		for index in stripes:
+			var rail_size := way.abs() * piece + across.abs() * RAIL + Vector3(0.0, TOP + 0.06, 0.0)
+			var at := way * (-half_length + (float(index) + 0.5) * piece) + across * side * (half_width - RAIL * 0.5) + Vector3(0.0, (TOP + 0.06) * 0.5, 0.0)
+			var rail := _box("Rail", rail_size, at, ShaftLook.MARK_YELLOW if index % 2 == 0 else ShaftLook.MARK_BLACK)
+			rail.add_to_group(ShaftLook.MARKINGS_GROUP)
+			add_child(rail)
 	# The rollers at its two ends, across it.
 	for end: float in [-1.0, 1.0]:
 		var roller := MeshInstance3D.new()

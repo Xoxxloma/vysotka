@@ -84,13 +84,122 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> bool:
 	var pit := shaft_body.get_node_or_null(^"Pit") as MeshInstance3D
 	if pit != null:
 		pit.visible = false
-	look.add_child(_well(hole, top))
+	var furnace := layout.pit_look == RoomLayout.PIT_FURNACE
+	look.add_child(_well(hole, top, FURNACE_DEPTH if furnace else PIT_DEPTH, FURNACE_LOW if furnace else COLOR_DEEP))
 	# Task 4: the striped edge gives way to the steel one, the fence, the cable, the light.
 	var stripes := shaft_body.get_node_or_null(^"Rail") as Node3D
 	if stripes != null:
 		stripes.visible = false
-	look.add_child(_steel(layout, hole, top))
+	look.add_child(_furnace(hole, top) if furnace else _steel(layout, hole, top))
 	return true
+
+
+## Rules §8яв.5 (task 24): the foundry's furnace pit - its edge read from above
+## (yellow-black, muted: the workshops' markings, never the elite's glowing
+## gold), the molten metal at its bottom amber, not red, its glow on the floor
+## round it; a low steel railing on three sides, the near one open (the glow
+## seen). Only the look: the body and the fall are the shaft's.
+const FURNACE_NAME := "FurnaceEdge"
+const FURNACE_DEPTH := 1.6
+const FURNACE_LOW := Color(0.55, 0.27, 0.06)
+const FURNACE_MOLTEN := Color(0.85, 0.45, 0.12)
+const FURNACE_GLOW := Color(1.0, 0.6, 0.25)
+const FURNACE_GLOW_ENERGY := 3.0
+const FURNACE_GLOW_REACH := 6.5
+## The edge: its stripes, how wide and high round the hole.
+const MARK_YELLOW := Color(0.55, 0.47, 0.16)
+const MARK_BLACK := Color(0.08, 0.08, 0.09)
+const MARK_STRIPE := 0.5
+const MARK_WIDTH := 0.28
+const MARK_HEIGHT := 0.1
+const RAIL_HEIGHT := 0.95
+## QA's colours (§8яв.6): the workshops' yellow of their markings, in this group.
+const MARKINGS_GROUP := &"t2_markings"
+
+
+static func _furnace(hole: Rect2, top: float) -> Node3D:
+	var edge := Node3D.new()
+	edge.name = FURNACE_NAME
+	var yellow := StandardMaterial3D.new()
+	yellow.albedo_color = MARK_YELLOW
+	yellow.roughness = 0.9
+	var black := StandardMaterial3D.new()
+	black.albedo_color = MARK_BLACK
+	black.roughness = 0.9
+	var half := hole.size * 0.5
+	var centre := hole.get_center()
+	# The curb of stripes round the hole, outside it.
+	for side: Vector2 in [Vector2(0.0, -1.0), Vector2(0.0, 1.0), Vector2(-1.0, 0.0), Vector2(1.0, 0.0)]:
+		var along_x := side.y != 0.0
+		var length := (hole.size.x if along_x else hole.size.y) + MARK_WIDTH * 2.0
+		var count := maxi(roundi(length / MARK_STRIPE), 2)
+		for i in count:
+			var stripe := BoxMesh.new()
+			var piece_length := length / count
+			stripe.size = Vector3(piece_length, MARK_HEIGHT, MARK_WIDTH) if along_x else Vector3(MARK_WIDTH, MARK_HEIGHT, piece_length)
+			stripe.material = yellow if i % 2 == 0 else black
+			var piece := MeshInstance3D.new()
+			piece.name = "Mark"
+			piece.mesh = stripe
+			piece.add_to_group(MARKINGS_GROUP)
+			var t := -length * 0.5 + (float(i) + 0.5) * piece_length
+			var at := centre + side * (half + Vector2(MARK_WIDTH, MARK_WIDTH) * 0.5) + (Vector2(t, 0.0) if along_x else Vector2(0.0, t))
+			piece.position = Vector3(at.x, top + MARK_HEIGHT * 0.5, at.y)
+			edge.add_child(piece)
+	# The railing on the far and the side ones: posts and a top rail of dark steel.
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = COLOR_STEEL
+	steel.metallic = 0.6
+	steel.roughness = 0.45
+	for side: Vector2 in [Vector2(0.0, -1.0), Vector2(-1.0, 0.0), Vector2(1.0, 0.0)]:
+		var along_x := side.y != 0.0
+		var length := (hole.size.x if along_x else hole.size.y) + MARK_WIDTH * 2.0
+		var at := centre + side * (half + Vector2(MARK_WIDTH, MARK_WIDTH))
+		var rail := BoxMesh.new()
+		rail.size = Vector3(length, 0.05, 0.05) if along_x else Vector3(0.05, 0.05, length)
+		rail.material = steel
+		var top_rail := MeshInstance3D.new()
+		top_rail.name = "Rail"
+		top_rail.mesh = rail
+		top_rail.position = Vector3(at.x, top + RAIL_HEIGHT, at.y)
+		edge.add_child(top_rail)
+		for i in 3:
+			var post := BoxMesh.new()
+			post.size = Vector3(0.05, RAIL_HEIGHT, 0.05)
+			post.material = steel
+			var mesh := MeshInstance3D.new()
+			mesh.name = "Post"
+			mesh.mesh = post
+			var t := (float(i) - 1.0) * length * 0.48
+			var spot := at + (Vector2(t, 0.0) if along_x else Vector2(0.0, t))
+			mesh.position = Vector3(spot.x, top + RAIL_HEIGHT * 0.5, spot.y)
+			edge.add_child(mesh)
+	# The molten metal: a glowing sheet at the bottom, the flame on noise over it.
+	var molten := PlaneMesh.new()
+	molten.size = hole.size * 0.96
+	var hot := StandardMaterial3D.new()
+	hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hot.albedo_color = FURNACE_MOLTEN
+	molten.material = hot
+	var sheet := MeshInstance3D.new()
+	sheet.name = "Molten"
+	sheet.mesh = molten
+	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sheet.position = Vector3(centre.x, top - FURNACE_DEPTH + 0.02, centre.y)
+	edge.add_child(sheet)
+	var flame := ChamberFx.flame_disc(minf(hole.size.x, hole.size.y) * 0.5)
+	flame.name = "MoltenFlame"
+	flame.position = Vector3(centre.x, top - FURNACE_DEPTH + 0.06, centre.y)
+	edge.add_child(flame)
+	var glow := OmniLight3D.new()
+	glow.name = "Glow"
+	glow.position = Vector3(centre.x, top + 0.4, centre.y)
+	glow.light_color = FURNACE_GLOW
+	glow.light_energy = FURNACE_GLOW_ENERGY
+	glow.omni_range = FURNACE_GLOW_REACH
+	glow.shadow_enabled = false
+	edge.add_child(glow)
+	return edge
 
 
 ## The shaft as a thing: the angle iron round the hole, what is left of a fence
@@ -228,16 +337,16 @@ static func _around(outer: Rect2, hole: Rect2) -> Array[Rect2]:
 	]
 
 
-## Four walls down from the edge of `hole` at height `top`, facing in, and a
-## black bottom: dark grey at the top, black below.
-static func _well(hole: Rect2, top: float) -> MeshInstance3D:
+## Four walls down from the edge of `hole` at height `top`, `depth` deep, facing
+## in, and a bottom: dark grey at the top, `low` below (black for the lift's).
+static func _well(hole: Rect2, top: float, depth: float = PIT_DEPTH, low: Color = COLOR_DEEP) -> MeshInstance3D:
 	var shape := ImmediateMesh.new()
 	shape.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	var corners := [
 		Vector2(hole.position.x, hole.position.y), Vector2(hole.end.x, hole.position.y),
 		Vector2(hole.end.x, hole.end.y), Vector2(hole.position.x, hole.end.y),
 	]
-	var bottom := top - PIT_DEPTH
+	var bottom := top - depth
 	for i in 4:
 		var a: Vector2 = corners[i]
 		var b: Vector2 = corners[(i + 1) % 4]
@@ -245,11 +354,11 @@ static func _well(hole: Rect2, top: float) -> MeshInstance3D:
 		var b_top := Vector3(b.x, top, b.y)
 		var a_low := Vector3(a.x, bottom, a.y)
 		var b_low := Vector3(b.x, bottom, b.y)
-		for vertex: Array in [[a_top, COLOR_TOP], [b_top, COLOR_TOP], [b_low, COLOR_DEEP], [a_top, COLOR_TOP], [b_low, COLOR_DEEP], [a_low, COLOR_DEEP]]:
+		for vertex: Array in [[a_top, COLOR_TOP], [b_top, COLOR_TOP], [b_low, low], [a_top, COLOR_TOP], [b_low, low], [a_low, low]]:
 			shape.surface_set_color(vertex[1])
 			shape.surface_add_vertex(vertex[0])
 	for vertex: Vector2 in [corners[0], corners[1], corners[2], corners[0], corners[2], corners[3]]:
-		shape.surface_set_color(COLOR_DEEP)
+		shape.surface_set_color(low)
 		shape.surface_add_vertex(Vector3(vertex.x, bottom, vertex.y))
 	shape.surface_end()
 	var material := StandardMaterial3D.new()

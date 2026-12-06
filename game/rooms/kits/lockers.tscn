@@ -1,0 +1,68 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="Lockers" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(3.0, 0.6)
+break_class = &"bearing"
+cover = true
+at_wall = true
+theme = &"store"
+size_class = &"small"
+
+[node name="Body" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.0)
+prop = ""
+size = Vector3(3.0, 1.9, 0.55)
+color = Color(0.3, 0.33, 0.32, 1)
+
+[node name="Door0" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.25, 0.1, 0.28)
+prop = ""
+size = Vector3(0.44, 1.7, 0.02)
+part = true
+color = Color(0.34, 0.37, 0.36, 1)
+
+[node name="Door1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.75, 0.1, 0.28)
+prop = ""
+size = Vector3(0.44, 1.7, 0.02)
+part = true
+color = Color(0.34, 0.37, 0.36, 1)
+
+[node name="Door2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.25, 0.1, 0.28)
+prop = ""
+size = Vector3(0.44, 1.7, 0.02)
+part = true
+color = Color(0.34, 0.37, 0.36, 1)
+
+[node name="Door3" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.25, 0.1, 0.28)
+prop = ""
+size = Vector3(0.44, 1.7, 0.02)
+part = true
+color = Color(0.34, 0.37, 0.36, 1)
+
+[node name="Door4" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.75, 0.1, 0.28)
+prop = ""
+size = Vector3(0.44, 1.7, 0.02)
+part = true
+color = Color(0.34, 0.37, 0.36, 1)
+
+[node name="Door5" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.25, 0.1, 0.28)
+prop = ""
+size = Vector3(0.44, 1.7, 0.02)
+part = true
+color = Color(0.34, 0.37, 0.36, 1)

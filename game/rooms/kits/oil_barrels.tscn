@@ -1,0 +1,42 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="OilBarrels" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.4, 1.4)
+break_class = &"small"
+cover = false
+theme = &"scrapyard"
+size_class = &"small"
+
+[node name="DrumA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.35, 0.0, -0.35)
+prop = "barrel"
+size = Vector3(0.6, 0.9, 0.6)
+tint = Color(0.45, 0.5, 0.48, 1)
+
+[node name="DrumB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.35, 0.0, -0.35)
+prop = "barrel"
+size = Vector3(0.6, 0.9, 0.6)
+tint = Color(0.45, 0.5, 0.48, 1)
+
+[node name="DrumC" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.35, 0.0, 0.35)
+prop = "barrel"
+size = Vector3(0.6, 0.9, 0.6)
+tint = Color(0.45, 0.5, 0.48, 1)
+chance = 0.8
+
+[node name="DrumD" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.35, 0.0, 0.35)
+prop = "barrel"
+size = Vector3(0.6, 0.9, 0.6)
+tint = Color(0.45, 0.5, 0.48, 1)
+chance = 0.6

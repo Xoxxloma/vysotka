@@ -1,0 +1,79 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="HonorEmpty" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0, 0)
+
+[node name="Board" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 1.1, 0.0)
+prop = ""
+size = Vector3(2.6, 1.3, 0.05)
+color = Color(0.3, 0.22, 0.18, 1)
+
+[node name="Frame00" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.9, 1.25, 0.04)
+prop = ""
+size = Vector3(0.42, 0.42, 0.02)
+part = true
+color = Color(0.2, 0.2, 0.21, 1)
+
+[node name="Frame01" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.9, 1.8, 0.04)
+prop = ""
+size = Vector3(0.42, 0.42, 0.02)
+part = true
+color = Color(0.2, 0.2, 0.21, 1)
+
+[node name="Frame10" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.3, 1.25, 0.04)
+prop = ""
+size = Vector3(0.42, 0.42, 0.02)
+part = true
+color = Color(0.2, 0.2, 0.21, 1)
+
+[node name="Frame11" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.3, 1.8, 0.04)
+prop = ""
+size = Vector3(0.42, 0.42, 0.02)
+part = true
+color = Color(0.2, 0.2, 0.21, 1)
+
+[node name="Frame20" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.3, 1.25, 0.04)
+prop = ""
+size = Vector3(0.42, 0.42, 0.02)
+part = true
+color = Color(0.2, 0.2, 0.21, 1)
+
+[node name="Frame21" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.3, 1.8, 0.04)
+prop = ""
+size = Vector3(0.42, 0.42, 0.02)
+part = true
+color = Color(0.2, 0.2, 0.21, 1)
+
+[node name="Frame30" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.9, 1.25, 0.04)
+prop = ""
+size = Vector3(0.42, 0.42, 0.02)
+part = true
+color = Color(0.2, 0.2, 0.21, 1)
+
+[node name="Frame31" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.9, 1.8, 0.04)
+prop = ""
+size = Vector3(0.42, 0.42, 0.02)
+part = true
+color = Color(0.2, 0.2, 0.21, 1)

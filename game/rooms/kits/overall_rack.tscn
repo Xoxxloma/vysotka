@@ -1,0 +1,89 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="OverallRack" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(2.4, 0.6)
+break_class = &"small"
+cover = false
+theme = &"store"
+size_class = &"small"
+
+[node name="Rail" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 1.6, 0.0)
+prop = ""
+size = Vector3(2.4, 0.06, 0.06)
+color = Color(0.17, 0.17, 0.18, 1)
+
+[node name="PostW" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.15, 0.0, 0.0)
+prop = ""
+size = Vector3(0.06, 1.6, 0.5)
+part = true
+color = Color(0.17, 0.17, 0.18, 1)
+
+[node name="PostE" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.15, 0.0, 0.0)
+prop = ""
+size = Vector3(0.06, 1.6, 0.5)
+part = true
+color = Color(0.17, 0.17, 0.18, 1)
+
+[node name="Overall0" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.95, 0.35, 0.0)
+prop = ""
+size = Vector3(0.3, 1.2, 0.12)
+part = true
+color = Color(0.3, 0.32, 0.31, 1)
+chance = 0.85
+
+[node name="Overall1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.57, 0.35, 0.0)
+prop = ""
+size = Vector3(0.3, 1.2, 0.12)
+part = true
+color = Color(0.3, 0.32, 0.31, 1)
+chance = 0.85
+
+[node name="Overall2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.19, 0.35, 0.0)
+prop = ""
+size = Vector3(0.3, 1.2, 0.12)
+part = true
+color = Color(0.3, 0.32, 0.31, 1)
+chance = 0.85
+
+[node name="Overall3" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.19, 0.35, 0.0)
+prop = ""
+size = Vector3(0.3, 1.2, 0.12)
+part = true
+color = Color(0.3, 0.32, 0.31, 1)
+chance = 0.85
+
+[node name="Overall4" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.57, 0.35, 0.0)
+prop = ""
+size = Vector3(0.3, 1.2, 0.12)
+part = true
+color = Color(0.3, 0.32, 0.31, 1)
+chance = 0.85
+
+[node name="Overall5" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.95, 0.35, 0.0)
+prop = ""
+size = Vector3(0.3, 1.2, 0.12)
+part = true
+color = Color(0.3, 0.32, 0.31, 1)
+chance = 0.85

@@ -545,6 +545,9 @@ static func pick_room(path: StringName, used: Dictionary, rng: RandomNumberGener
 	for from: StringName in paths:
 		var free: Array[Dictionary] = []
 		for template in pool(from, tier):
+			# Rules §8яв.4: the sewing hall and the shaft room once a tier.
+			if RoomTemplates.ONCE_A_TIER.has(template) and (used.has(room_key(template, false)) or used.has(room_key(template, true))):
+				continue
 			for mirrored: bool in [false, true]:
 				if not used.has(room_key(template, mirrored)):
 					free.append({"template": template, "mirrored": mirrored, "path": from})

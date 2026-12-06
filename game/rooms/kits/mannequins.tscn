@@ -1,0 +1,44 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="Mannequins" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.4, 0.6)
+break_class = &"small"
+cover = false
+theme = &"store"
+size_class = &"small"
+
+[node name="StandA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.35, 0.0, 0.0)
+prop = ""
+size = Vector3(0.06, 0.9, 0.06)
+color = Color(0.17, 0.17, 0.18, 1)
+
+[node name="BodyA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.35, 0.9, 0.0)
+prop = ""
+size = Vector3(0.38, 0.6, 0.26)
+part = true
+color = Color(0.72, 0.7, 0.66, 1)
+
+[node name="StandB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.35, 0.0, 0.0)
+prop = ""
+size = Vector3(0.06, 0.9, 0.06)
+part = true
+color = Color(0.17, 0.17, 0.18, 1)
+
+[node name="BodyB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.35, 0.9, 0.0)
+prop = ""
+size = Vector3(0.38, 0.6, 0.26)
+part = true
+color = Color(0.72, 0.7, 0.66, 1)
+chance = 0.85

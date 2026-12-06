@@ -173,6 +173,8 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 				placed += _floor_cable(look, item, index)
 			"aisle_line":
 				placed += _aisle_line(look, item, index)
+			"wainscot":
+				placed += _wainscot(look, layout)
 			"wet":
 				placed += _wet(look, item, index)
 			"plan_screen":
@@ -660,6 +662,73 @@ static func _railing(look: Node3D, item: Dictionary, index: int) -> int:
 ## worn grey-white, just over the floor.
 const AISLE_WIDTH := 0.09
 const AISLE_COLOR := Color(0.72, 0.72, 0.69)
+## Rules §8яв.6 (task 24, the author's art bible): tier 2's walkways yellow -
+## muted, worn, never glowing (the workshops' markings, ShaftLook.MARKINGS_GROUP).
+const AISLE_YELLOW := Color(0.5, 0.43, 0.17)
+const AISLE_YELLOW_WIDTH := 0.12
+## Rules §8яв.6: the walls in two tones - their lower band the factory's oil
+## paint (green-grey), this high, just off the wall; not the near (south) wall
+## the camera looks over, not the doorways.
+const WAINSCOT_COLOR := Color(0.2, 0.25, 0.23)
+const WAINSCOT_HEIGHT := 1.2
+const WAINSCOT_OFF := 0.02
+const WAINSCOT_THICK := 0.02
+
+
+static func _wainscot(look: Node3D, layout: RoomLayout) -> int:
+	var half := layout.size * 0.5
+	var material := StandardMaterial3D.new()
+	material.albedo_color = WAINSCOT_COLOR
+	material.roughness = 0.6
+	var holder := Node3D.new()
+	holder.name = "Wainscot"
+	look.add_child(holder)
+	var openings := doorways(layout)
+	var placed := 0
+	# The far wall along x, the side ones along z.
+	var walls: Array = [
+		[Vector2(-half.x, -half.y + WAINSCOT_OFF), Vector2(half.x, -half.y + WAINSCOT_OFF)],
+		[Vector2(-half.x + WAINSCOT_OFF, -half.y), Vector2(-half.x + WAINSCOT_OFF, half.y)],
+		[Vector2(half.x - WAINSCOT_OFF, -half.y), Vector2(half.x - WAINSCOT_OFF, half.y)],
+	]
+	for wall: Array in walls:
+		var from: Vector2 = wall[0]
+		var to: Vector2 = wall[1]
+		var length := from.distance_to(to)
+		var steps := maxi(ceili(length / 0.25), 1)
+		var run_from := -1.0
+		for step in steps + 1:
+			var t := float(step) / float(steps)
+			var at := from.lerp(to, t)
+			var open := step < steps
+			if open:
+				for box: AABB in openings:
+					if box.grow(0.05).has_point(Vector3(at.x, 0.5, at.y)):
+						open = false
+			if open and run_from < 0.0:
+				run_from = t
+			elif not open and run_from >= 0.0:
+				placed += _wainscot_piece(holder, from.lerp(to, run_from), at, material)
+				run_from = -1.0
+	return placed
+
+
+static func _wainscot_piece(holder: Node3D, from: Vector2, to: Vector2, material: Material) -> int:
+	var length := from.distance_to(to)
+	if length < 0.2:
+		return 0
+	var along_x := absf(to.x - from.x) > absf(to.y - from.y)
+	var box := BoxMesh.new()
+	box.size = Vector3(length, WAINSCOT_HEIGHT, WAINSCOT_THICK) if along_x else Vector3(WAINSCOT_THICK, WAINSCOT_HEIGHT, length)
+	box.material = material
+	var piece := MeshInstance3D.new()
+	piece.name = "Band"
+	piece.mesh = box
+	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var middle := (from + to) * 0.5
+	piece.position = Vector3(middle.x, WAINSCOT_HEIGHT * 0.5, middle.y)
+	holder.add_child(piece)
+	return 1
 
 
 static func _aisle_line(look: Node3D, item: Dictionary, index: int) -> int:
@@ -669,15 +738,18 @@ static func _aisle_line(look: Node3D, item: Dictionary, index: int) -> int:
 	if length < 0.1:
 		return 0
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(length, 0.004, float(item.get("width", AISLE_WIDTH)))
+	var yellow := bool(item.get("yellow", false))
+	mesh.size = Vector3(length, 0.004, float(item.get("width", AISLE_YELLOW_WIDTH if yellow else AISLE_WIDTH)))
 	var material := StandardMaterial3D.new()
-	material.albedo_color = AISLE_COLOR
+	material.albedo_color = AISLE_YELLOW if yellow else AISLE_COLOR
 	material.roughness = 0.95
 	mesh.material = material
 	var line := MeshInstance3D.new()
 	line.name = "AisleLine%d" % index
 	line.mesh = mesh
 	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if yellow:
+		line.add_to_group(ShaftLook.MARKINGS_GROUP)
 	var middle := (from + to) * 0.5
 	line.position = Vector3(middle.x, 0.012, middle.y)
 	line.rotation.y = -atan2(to.y - from.y, to.x - from.x)

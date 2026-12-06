@@ -59,11 +59,14 @@ const SCRAPYARD := &"scrapyard"
 const HONOR := &"honor"
 const BOILER := &"boiler"
 const STORE := &"store"
-const T2_THEMES: Array[StringName] = [MACHINES, CHARGING, SCRAPYARD, HONOR, BOILER, STORE]
+## Rules §8яв.6а (task 24): tier 2's rests in the middle of it - the locker room.
+const LOCKERS := &"lockers"
+const T2_THEMES: Array[StringName] = [MACHINES, CHARGING, SCRAPYARD, HONOR, BOILER, STORE, LOCKERS]
 const T2_NAMES: Array[String] = [
 	"shop_bench", "shop_machine_row", "shop_line", "charge_post", "charge_bay",
 	"scrap_pile", "scrap_bay", "scrap_yard", "honor_small", "honor_board",
 	"boiler_valves", "boiler_unit", "boiler_room", "store_crates", "store_rack", "store_aisle",
+	"locker_row", "soda_corner",
 ]
 ## Their group of the future (§8д.6): the tech of the AGI's era.
 const T2_FUTURE: Array[String] = [

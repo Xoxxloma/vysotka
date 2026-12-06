@@ -1469,6 +1469,10 @@ static func _mirror(layout: RoomLayout) -> void:
 		if item.get("kind") == "railing" or item.get("kind") == "outside_light":
 			copy["from"] = -float(item["to"])
 			copy["to"] = -float(item["from"])
+		elif item.get("kind") == "aisle_line":
+			# Task 24: a walkway's ends are points (the old ones lay symmetric).
+			copy["from"] = Vector2(-(item["from"] as Vector2).x, (item["from"] as Vector2).y)
+			copy["to"] = Vector2(-(item["to"] as Vector2).x, (item["to"] as Vector2).y)
 		elif item.get("kind") == "windows":
 			copy["wall"] = "west" if item["wall"] == "east" else ("east" if item["wall"] == "west" else item["wall"])
 		if copy.has("yaw"):

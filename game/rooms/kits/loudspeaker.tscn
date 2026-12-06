@@ -1,0 +1,33 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="Loudspeaker" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0, 0)
+break_class = &"bearing"
+
+[node name="Bracket" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 2.9, 0.05)
+prop = ""
+size = Vector3(0.08, 0.5, 0.1)
+part = true
+color = Color(0.17, 0.17, 0.18, 1)
+
+[node name="Box" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 3.05, 0.2)
+prop = ""
+size = Vector3(0.3, 0.3, 0.3)
+color = Color(0.22, 0.22, 0.24, 1)
+
+[node name="Horn" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 3.1, 0.55)
+prop = ""
+size = Vector3(0.55, 0.4, 0.4)
+part = true
+roll = true
+color = Color(0.3, 0.3, 0.32, 1)

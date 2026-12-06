@@ -2,7 +2,8 @@
 ## forms of tier 1's and the workshops' own two (the shop hall, the cable
 ## tunnel) set as the workshops: their path's themes and only the workshops'
 ## assemblies, the flats' wall things swapped, bare concrete in the workshops'
-## shade, amber lamps, the aisles' white lines, the halls hazy; each a fight
+## shade, the lamps (cold white since task 24, §8яв.6), the aisles' lines (the
+## vents' ducts none since §8яв.2г), the halls hazy; each a fight
 ## room as the rules ask (its shaft, its doors, its ways in, its spawns free and
 ## reaching the hero, the same every time); the new forms keep their ways
 ## (flush or 2.5 m, R-55); the workshops' sixteen assemblies of ready props.
@@ -38,17 +39,18 @@ func test_every_place_of_tier_two_is_a_workshop() -> bool:
 			check(not layout.floor_tint.is_equal_approx(Color.WHITE), "%s: §8с.4 the floors in another shade" % label)
 			var lamps := 0
 			var lines := 0
+			var duct := Workshops.VENT_FORMS.has(RoomTemplates.form_of(id))
 			for item: Dictionary in layout.decor:
 				match String(item.get("kind", "")):
 					"lamp":
 						lamps += 1
-						check_eq(String(item.get("color", "")), "amber", "%s: §8с.4 amber lamps" % label)
+						check_eq(String(item.get("color", "")), Workshops.LAMP_COLOR, "%s: §8яв.6 the workshops' lamps cold white" % label)
 					"aisle_line":
 						lines += 1
 					"kit":
 						check(not Workshops.WALL_SWAPS.has(String(item.get("kit", ""))), "%s: no flat's thing on its walls: %s" % [label, item.get("kit")])
 			check(lamps >= 1, "%s: lit" % label)
-			check(lines >= 2, "%s: §8с.12 the aisles' white lines: %d" % [label, lines])
+			check(lines >= 2 or duct, "%s: §8с.12 the aisles' lines: %d" % [label, lines])
 			check(layout.has_shaft() or rest, "%s: the lift shaft" % label)
 			check(layout.doors.size() >= 2, "%s: its doors: %d" % [label, layout.doors.size()])
 			check(layout.entry_points.size() >= 3, "%s: 3 ways in or more: %d" % [label, layout.entry_points.size()])

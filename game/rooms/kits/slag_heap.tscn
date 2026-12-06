@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="SlagHeap" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.6, 1.6)
+break_class = &"small"
+cover = false
+theme = &"scrapyard"
+size_class = &"small"
+
+[node name="Slag" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.0)
+prop = "rubble_pile"
+size = Vector3(1.5, 0.7, 1.5)
+tint = Color(0.4, 0.38, 0.37, 1)

@@ -16,18 +16,59 @@ extends RefCounted
 
 const SHOP_HALL := &"shop_hall"
 const CABLE_TUNNEL := &"cable_tunnel"
-const IDS: Array[StringName] = [SHOP_HALL, CABLE_TUNNEL]
+## Rules §8яв.4 (task 24, the author's references assets/props/tier2/_rooms):
+## the lathe-assembly hall (the workshop's path; lathe_hall_1.png) and the
+## foundry (foundry_1.png).
+const LATHE_HALL := &"lathe_hall"
+const FOUNDRY := &"foundry"
+## Rules §8яв.4 (13d95b1): the shaft room («Цех», once a tier), the sewing
+## hall (sewing_hall.png; «Склад», once a tier), the workers' dormitory («Склад»).
+const SHAFT_ROOM := &"shaft_room"
+const SEWING_HALL := &"sewing_hall"
+const DORMITORY := &"dormitory"
+const IDS: Array[StringName] = [SHOP_HALL, CABLE_TUNNEL, LATHE_HALL, FOUNDRY, SHAFT_ROOM, SEWING_HALL, DORMITORY]
+## The shafts not at the far wall: the shaft room's in its middle, the sewing
+## hall's flush with its east wall and its rows, the dormitory's by its beds.
+const SHAFTS: Dictionary[StringName, Rect2] = {
+	SHAFT_ROOM: Rect2(-1.75, -2.75, 3.5, 3.5),
+	SEWING_HALL: Rect2(9.0, -3.9, 3.0, 3.0),
+	DORMITORY: Rect2(3.8, -8.0, 3.0, 3.0),
+}
 ## The west edge of each one's shaft (it touches the far wall; the hall's its
 ## east wall too - no gap of a trap beside it).
-const SHAFT_X: Dictionary[StringName, float] = {SHOP_HALL: 6.5, CABLE_TUNNEL: 8.0}
+const SHAFT_X: Dictionary[StringName, float] = {SHOP_HALL: 6.5, CABLE_TUNNEL: 8.0, LATHE_HALL: 4.0}
+## Rules §8яв.5: the foundry's furnace pit in the middle of it (its shaft: the
+## same body and fall, its own look), 3.6 m square.
+const FURNACE_PIT := Rect2(-1.8, -3.3, 3.6, 3.6)
 
 
 ## A fresh layout of `id` (one of IDS); `mirrored` flips it left-right.
 static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
-	var layout: RoomLayout = _cable_tunnel() if id == CABLE_TUNNEL else _shop_hall()
+	var layout: RoomLayout
+	match id:
+		CABLE_TUNNEL:
+			layout = _cable_tunnel()
+		LATHE_HALL:
+			layout = _lathe_hall()
+		FOUNDRY:
+			layout = _foundry()
+		SHAFT_ROOM:
+			layout = _shaft_room()
+		SEWING_HALL:
+			layout = _sewing_hall()
+		DORMITORY:
+			layout = _dormitory()
+		_:
+			layout = _shop_hall()
 	layout.id = id
 	layout.calm_floor = true
-	layout.shaft = Rect2(Vector2(SHAFT_X[id], -layout.size.y * 0.5), PlaceRooms.SHAFT_SIZE)
+	if id == FOUNDRY:
+		layout.shaft = FURNACE_PIT
+		layout.pit_look = RoomLayout.PIT_FURNACE
+	elif SHAFTS.has(id):
+		layout.shaft = SHAFTS[id]
+	else:
+		layout.shaft = Rect2(Vector2(SHAFT_X[id], -layout.size.y * 0.5), PlaceRooms.SHAFT_SIZE)
 	layout.doors = RoomTemplates._door_places(layout)
 	layout.doors = PlaceRooms._three_doors(layout)
 	if mirrored:
@@ -150,6 +191,275 @@ static func _cable_tunnel() -> RoomLayout:
 	layout.railings = false
 	layout.neon = false
 	return layout
+
+
+## Rules §8яв.4 (task 24; lathe_hall_1.png): the lathe-assembly hall, 24 x 18 m
+## - the assembly line down its middle (two sections, a way across between them
+## and round its ends: the fight goes round it), the CNC lathes along both side
+## walls flush with them (2.5 m between them: ways), the shaft at the far wall,
+## the loudspeaker on the east wall; the trusses and the crane over the far wall
+## are the workshops' halls' (Workshops.redress). The Brigade's arena wears this
+## look (AssemblyHall).
+static func _lathe_hall() -> RoomLayout:
+	var layout := PlaceRooms._base(Vector2(24.0, 18.0), Vector2(-3.0, 7.6), [
+		Vector2(-6.0, -7.6), Vector2(8.8, -7.0), Vector2(-6.5, 1.2),
+		Vector2(6.5, 1.2), Vector2(-8.0, 6.8), Vector2(8.0, 6.8),
+	] as Array[Vector2])
+	PlaceRooms._things(layout, [])
+	var kits: Array = [
+		[&"assembly_line", Vector2(0.0, -4.2), 90.0],
+		[&"assembly_line", Vector2(0.0, 3.0), 90.0],
+	]
+	for z: float in [-7.4, -1.7, 4.0]:
+		kits.append([&"cnc_lathe", Vector2(-11.3, z), -90.0])
+		kits.append([&"cnc_lathe", Vector2(11.3, z), 90.0])
+	PlaceRooms._kits(layout, kits)
+	PlaceRooms._dress(layout, [
+		[&"upravdom_eye", Vector2(-2.5, -8.98), 0.0],
+		[&"electrical", Vector2(-6.5, -8.98), 0.0],
+		[&"wall_cables", Vector2(1.5, -8.98), 0.0],
+		[&"loudspeaker", Vector2(11.98, 1.15), 90.0],
+	])
+	_hazards(layout, [
+		[EnvTarget.KIND_PANEL, Vector2(12.0, -4.55)],
+		[EnvTarget.KIND_PIPE, Vector2(-12.0, 1.15)],
+	])
+	PlaceRooms._ways(layout, [
+		[Vector2(-12.0, -4.55), EntryPoint.KIND_BREACH],
+		[Vector2(-9.0, -9.0), EntryPoint.KIND_VENT],
+		[Vector2(12.0, 7.4), EntryPoint.KIND_DOOR],
+		[Vector2(-12.0, 7.4), EntryPoint.KIND_BREACH],
+	])
+	layout.floor_patches = [] as Array[Dictionary]
+	layout.decals = [
+		{"at": Vector2(-4.0, -1.0), "size": 1.8, "kind": "puddle", "yaw": 20.0},
+		{"at": Vector2(5.5, 5.0), "size": 2.0, "kind": "debris", "yaw": 110.0},
+		{"at": Vector2(-7.5, -6.5), "size": 1.6, "kind": "debris", "yaw": 60.0},
+		{"at": Vector2(3.5, -6.0), "size": 1.4, "kind": "puddle", "yaw": 150.0},
+	] as Array[Dictionary]
+	_cold_lamps(layout, [Vector2(-5.5, -4.0), Vector2(5.5, -3.0), Vector2(-5.5, 4.0), Vector2(5.5, 4.0)])
+	# The walkways (§8яв.6): along the line both sides, before the lathes.
+	for x: float in [-1.9, 1.9]:
+		layout.decor.append({"kind": "aisle_line", "from": Vector2(x, -8.0), "to": Vector2(x, 6.4)})
+	for x: float in [-9.6, 9.6]:
+		layout.decor.append({"kind": "aisle_line", "from": Vector2(x, -8.4), "to": Vector2(x, 8.4)})
+	layout.surface = RoomLayout.SURFACE_CONCRETE
+	layout.neon = false
+	return layout
+
+
+## Rules §8яв.4-5 (task 24; foundry_1.png): the foundry, 24 x 18 m - the furnace
+## pit in its middle (the room's shaft, WorkshopRooms.FURNACE_PIT) under the
+## ladle on its hoist, the cupola against the far wall, the moulds along the
+## west wall, the oil barrels, the slag; the press is laid as the workshops'
+## machines are (Workshops.lay).
+static func _foundry() -> RoomLayout:
+	var layout := PlaceRooms._base(Vector2(24.0, 18.0), Vector2(0.0, 7.6), [
+		Vector2(-8.0, -7.6), Vector2(5.6, -7.0), Vector2(-8.6, 0.5),
+		Vector2(8.5, 0.0), Vector2(-6.5, 6.0), Vector2(6.0, 6.5),
+	] as Array[Vector2])
+	PlaceRooms._things(layout, [])
+	PlaceRooms._kits(layout, [
+		[&"cupola", Vector2(10.8, -7.8), 0.0],
+		[&"mould_row", Vector2(-11.45, -4.0), -90.0],
+		[&"mould_row", Vector2(-11.45, 1.7), -90.0],
+		[&"slag_heap", Vector2(4.0, -8.2), 0.0],
+		[&"slag_heap", Vector2(-8.2, 8.2), 0.0],
+		[&"oil_barrels", Vector2(11.3, 3.5), 0.0],
+	])
+	PlaceRooms._dress(layout, [
+		[&"upravdom_eye", Vector2(-3.5, -8.98), 0.0],
+		[&"electrical", Vector2(-8.5, -8.98), 0.0],
+		[&"wall_pipes", Vector2(11.95, -2.0), 90.0],
+		[&"loudspeaker", Vector2(-11.98, -0.85), -90.0],
+		# The ladle over the pit on its hoist (decor: it hangs, no body).
+		[&"ladle_hoist", FURNACE_PIT.get_center(), 0.0, 1.0],
+	])
+	_hazards(layout, [
+		[EnvTarget.KIND_PANEL, Vector2(12.0, -3.5)],
+		[EnvTarget.KIND_PIPE, Vector2(-12.0, 6.0)],
+	])
+	PlaceRooms._ways(layout, [
+		[Vector2(-5.5, -9.0), EntryPoint.KIND_VENT],
+		[Vector2(7.2, -9.0), EntryPoint.KIND_VENT],
+		[Vector2(12.0, 7.0), EntryPoint.KIND_DOOR],
+		[Vector2(-12.0, 4.8), EntryPoint.KIND_BREACH],
+	])
+	layout.floor_patches = [] as Array[Dictionary]
+	layout.decals = [
+		{"at": Vector2(-4.5, 3.5), "size": 2.0, "kind": "debris", "yaw": 30.0},
+		{"at": Vector2(5.5, -4.0), "size": 1.8, "kind": "puddle", "yaw": 80.0},
+		{"at": Vector2(3.0, 5.5), "size": 1.6, "kind": "puddle", "yaw": 140.0},
+	] as Array[Dictionary]
+	_cold_lamps(layout, [Vector2(-6.0, -5.0), Vector2(6.0, -3.0), Vector2(-6.0, 4.0), Vector2(6.0, 4.0)])
+	# The walkways round the pit, 1.6 m out (§8яв.6), and along the side walls.
+	var ring := FURNACE_PIT.grow(1.6)
+	var corners: Array[Vector2] = [ring.position, Vector2(ring.end.x, ring.position.y), ring.end, Vector2(ring.position.x, ring.end.y)]
+	for i in 4:
+		layout.decor.append({"kind": "aisle_line", "from": corners[i], "to": corners[(i + 1) % 4]})
+	for x: float in [-9.6, 9.6]:
+		layout.decor.append({"kind": "aisle_line", "from": Vector2(x, -5.8), "to": Vector2(x, 8.4)})
+	layout.surface = RoomLayout.SURFACE_CONCRETE
+	layout.neon = false
+	return layout
+
+
+## Rules §8яв.4 (13d95b1, «Цех», once a tier): the shaft room, 20 x 16 m - the
+## lift's shaft in its middle (its edge as the lift shaft's, ShaftLook), the
+## cage hanging in it, the winches at the far wall, the cable trunks on the side
+## walls; the fight round the shaft.
+static func _shaft_room() -> RoomLayout:
+	var layout := PlaceRooms._base(Vector2(20.0, 16.0), Vector2(0.0, 6.6), [
+		Vector2(-6.0, -4.5), Vector2(6.0, -4.5), Vector2(-7.0, 1.5),
+		Vector2(7.0, 1.5), Vector2(-5.0, 5.5), Vector2(5.0, 5.5),
+	] as Array[Vector2])
+	PlaceRooms._things(layout, [])
+	PlaceRooms._kits(layout, [
+		[&"winch", Vector2(-6.0, -7.4), 0.0],
+		[&"winch", Vector2(6.0, -7.4), 0.0],
+		[&"cable_trunks", Vector2(-9.65, 2.0), -90.0],
+		[&"cable_trunks", Vector2(9.65, -2.0), 90.0],
+	])
+	PlaceRooms._dress(layout, [
+		[&"upravdom_eye", Vector2(-2.5, -7.98), 0.0],
+		[&"electrical", Vector2(9.98, 4.5), 90.0],
+		[&"wall_cables", Vector2(-9.98, -4.5), -90.0],
+		[&"loudspeaker", Vector2(-9.98, 5.0), -90.0],
+		# The cage in the shaft, its floor under the edge.
+		[&"lift_cage", SHAFTS[SHAFT_ROOM].get_center(), 0.0, -1.4],
+	])
+	_hazards(layout, [
+		[EnvTarget.KIND_PANEL, Vector2(10.0, -4.5)],
+		[EnvTarget.KIND_PIPE, Vector2(-10.0, -1.2)],
+	])
+	PlaceRooms._ways(layout, [
+		[Vector2(-10.0, 0.4), EntryPoint.KIND_BREACH],
+		[Vector2(3.0, -8.0), EntryPoint.KIND_VENT],
+		[Vector2(10.0, 4.5), EntryPoint.KIND_DOOR],
+		[Vector2(-10.0, 5.6), EntryPoint.KIND_BREACH],
+	])
+	layout.floor_patches = [] as Array[Dictionary]
+	layout.decals = [
+		{"at": Vector2(-4.0, 2.5), "size": 1.8, "kind": "debris", "yaw": 40.0},
+		{"at": Vector2(4.5, -2.0), "size": 1.6, "kind": "puddle", "yaw": 100.0},
+	] as Array[Dictionary]
+	_cold_lamps(layout, [Vector2(-5.0, -3.0), Vector2(5.0, -3.0), Vector2(-5.0, 3.5), Vector2(5.0, 3.5)])
+	var ring := SHAFTS[SHAFT_ROOM].grow(1.4)
+	var corners: Array[Vector2] = [ring.position, Vector2(ring.end.x, ring.position.y), ring.end, Vector2(ring.position.x, ring.end.y)]
+	for i in 4:
+		layout.decor.append({"kind": "aisle_line", "from": corners[i], "to": corners[(i + 1) % 4]})
+	layout.surface = RoomLayout.SURFACE_CONCRETE
+	layout.neon = false
+	return layout
+
+
+## Rules §8яв.4 (sewing_hall.png; «Склад», once a tier), the critic's 98c19c0:
+## the sewing hall, 24 x 18 m - three rows of the CNC sewing machines across it,
+## each in three tables of 4 m: the lanes 2.6 m between the rows, the ways
+## across them 2.75 m between the tables (every 4 m: no corridor a welder at its
+## end holds); the overalls' racks and the mannequins at the far wall, the
+## cutting table and the cloth rolls at the near one; the shaft flush with the
+## east wall and the rows. No hazards of its own (Workshops.lay leaves it).
+static func _sewing_hall() -> RoomLayout:
+	var layout := PlaceRooms._base(Vector2(24.0, 18.0), Vector2(0.0, 7.6), [
+		Vector2(-6.75, -2.3), Vector2(0.0, -2.3), Vector2(-6.75, 1.5),
+		Vector2(6.75, 1.5), Vector2(-1.5, -6.5), Vector2(6.5, -6.5),
+	] as Array[Vector2])
+	PlaceRooms._things(layout, [])
+	var kits: Array = []
+	for z: float in [-4.2, -0.4, 3.4]:
+		for x: float in [-6.75, 0.0, 6.75]:
+			kits.append([&"sewing_row", Vector2(x, z), 0.0])
+	kits.append_array([
+		[&"overall_rack", Vector2(-10.8, -8.7), 0.0],
+		[&"overall_rack", Vector2(10.8, -8.7), 0.0],
+		[&"mannequins", Vector2(4.6, -8.7), 0.0],
+		[&"cutting_table", Vector2(-10.5, 8.3), 180.0],
+		[&"cloth_rolls", Vector2(11.1, 8.55), 180.0],
+	])
+	PlaceRooms._kits(layout, kits)
+	PlaceRooms._dress(layout, [
+		[&"upravdom_eye", Vector2(-6.0, -8.98), 0.0],
+		[&"wall_cables", Vector2(1.5, -8.98), 0.0],
+		[&"electrical", Vector2(-11.98, -6.5), -90.0],
+	])
+	_hazards(layout, [
+		[EnvTarget.KIND_PANEL, Vector2(-12.0, 5.5)],
+		[EnvTarget.KIND_PIPE, Vector2(12.0, 5.5)],
+	])
+	PlaceRooms._ways(layout, [
+		[Vector2(-12.0, -2.3), EntryPoint.KIND_BREACH],
+		[Vector2(-12.0, 1.5), EntryPoint.KIND_VENT],
+		[Vector2(12.0, 1.5), EntryPoint.KIND_DOOR],
+		[Vector2(6.8, -9.0), EntryPoint.KIND_VENT],
+	])
+	layout.floor_patches = [] as Array[Dictionary]
+	layout.decals = [
+		{"at": Vector2(-3.4, -2.3), "size": 1.6, "kind": "debris", "yaw": 15.0},
+		{"at": Vector2(3.4, 1.5), "size": 1.4, "kind": "debris", "yaw": 95.0},
+	] as Array[Dictionary]
+	_cold_lamps(layout, [Vector2(-6.75, -2.3), Vector2(6.75, -2.3), Vector2(-3.4, 1.5), Vector2(3.4, 1.5), Vector2(0.0, -6.5)])
+	for z: float in [-2.3, 1.5]:
+		layout.decor.append({"kind": "aisle_line", "from": Vector2(-11.0, z), "to": Vector2(8.5, z)})
+	layout.surface = RoomLayout.SURFACE_CONCRETE
+	layout.neon = false
+	return layout
+
+
+## Rules §8яв.4 («Склад»): the workers' dormitory, 22 x 16 m - tier 1's beds
+## along both side walls (2.5 m between them), the overalls' rack and the shaft
+## at the far wall, the lockers, the helmets' shelf and the batteries' rack at
+## the near one; its middle open.
+static func _dormitory() -> RoomLayout:
+	var layout := PlaceRooms._base(Vector2(22.0, 16.0), Vector2(0.0, 6.6), [
+		Vector2(-5.0, -4.0), Vector2(5.0, -3.0), Vector2(-6.0, 2.0),
+		Vector2(6.0, 2.0), Vector2(-3.0, 5.0), Vector2(4.0, 5.0),
+	] as Array[Vector2])
+	PlaceRooms._things(layout, [])
+	var kits: Array = []
+	for z: float in [-6.7, -1.6, 3.5]:
+		kits.append([&"basement_bed", Vector2(-10.15, z), -90.0])
+		kits.append([&"basement_bed", Vector2(10.15, z), 90.0])
+	kits.append_array([
+		[&"overall_rack", Vector2(-8.1, -7.7), 0.0],
+		[&"lockers", Vector2(-5.4, 7.7), 180.0],
+		[&"lockers", Vector2(5.4, 7.7), 180.0],
+		[&"helmet_shelf", Vector2(-10.2, 7.75), 180.0],
+		[&"battery_rack", Vector2(10.2, 7.7), 180.0],
+	])
+	PlaceRooms._kits(layout, kits)
+	PlaceRooms._dress(layout, [
+		[&"upravdom_eye", Vector2(-1.8, -7.98), 0.0],
+		[&"wall_cables", Vector2(1.5, -7.98), 0.0],
+	])
+	_hazards(layout, [
+		[EnvTarget.KIND_PANEL, Vector2(11.0, 6.1)],
+		[EnvTarget.KIND_PIPE, Vector2(-11.0, 6.1)],
+	])
+	PlaceRooms._ways(layout, [
+		[Vector2(-11.0, -4.15), EntryPoint.KIND_BREACH],
+		[Vector2(-11.0, 0.95), EntryPoint.KIND_VENT],
+		[Vector2(11.0, 0.95), EntryPoint.KIND_DOOR],
+		[Vector2(11.0, -4.15), EntryPoint.KIND_BREACH],
+	])
+	layout.floor_patches = [] as Array[Dictionary]
+	layout.decals = [
+		{"at": Vector2(-2.5, -1.0), "size": 1.6, "kind": "debris", "yaw": 60.0},
+		{"at": Vector2(3.0, 3.0), "size": 1.4, "kind": "puddle", "yaw": 20.0},
+	] as Array[Dictionary]
+	_cold_lamps(layout, [Vector2(-5.0, -3.0), Vector2(5.0, -2.0), Vector2(-5.0, 3.0), Vector2(5.0, 3.0)])
+	for x: float in [-7.6, 7.6]:
+		layout.decor.append({"kind": "aisle_line", "from": Vector2(x, -4.6), "to": Vector2(x, 6.0)})
+	layout.surface = RoomLayout.SURFACE_CONCRETE
+	layout.neon = false
+	return layout
+
+
+## Rules §8яв.6 (task 24): the workshops' lamps under the trusses - cold white,
+## hard, in pools on the floor.
+static func _cold_lamps(layout: RoomLayout, spots: Array[Vector2]) -> void:
+	for at in spots:
+		layout.decor.append({"kind": "lamp", "at": at, "height": 3.0, "energy": 5.5, "angle": 58.0, "color": "cold"})
 
 
 ## The hazards as PlaceRooms._hazards lays them (env/count_max of them).

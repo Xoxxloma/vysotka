@@ -1,0 +1,35 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="CuttingTable" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(3.0, 1.4)
+break_class = &"bearing"
+cover = false
+theme = &"store"
+size_class = &"small"
+
+[node name="Top" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.0)
+prop = ""
+size = Vector3(3.0, 0.85, 1.4)
+color = Color(0.32, 0.28, 0.24, 1)
+
+[node name="Cloth" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.2, 0.85, 0.0)
+prop = ""
+size = Vector3(2.2, 0.02, 1.0)
+part = true
+color = Color(0.26, 0.27, 0.29, 1)
+
+[node name="Lamp" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.0, 0.85, -0.4)
+prop = ""
+size = Vector3(0.2, 0.3, 0.2)
+part = true
+color = Color(0.36, 0.37, 0.39, 1)
