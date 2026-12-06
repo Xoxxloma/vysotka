@@ -18,7 +18,11 @@ const ELITE := &"elite"
 const REST := &"rest"
 const REST_BOSS := &"rest_boss"
 const BOSS := &"boss"
+## Rules §8ш.1 (task 21, idea 10): a resident's event room - no fight.
+const EVENT := &"event"
 const FIGHTING: Array[StringName] = [SKIRMISH, FIGHT, HORDE, ELITE]
+## §8ш.1: no event room before this one.
+const EVENT_FROM := 4
 
 const STAIRS := &"stairs"
 const VENT := &"vent"
@@ -70,6 +74,7 @@ const STAIRS_FIGHTING := 3
 const TITLES: Dictionary[StringName, StringName] = {
 	SKIRMISH: &"ROOM_SKIRMISH", FIGHT: &"ROOM_FIGHT", HORDE: &"ROOM_HORDE", ELITE: &"ROOM_ELITE",
 	REST: &"ROOM_REST", REST_BOSS: &"ROOM_REST_BOSS", BOSS: &"ROOM_BOSS",
+	EVENT: &"ROOM_EVENT",
 }
 ## Rules §8а.12: the boss's three personalities (after task 7), and the sign over
 ## the door to her room.
@@ -216,6 +221,13 @@ static func build(rng_seed: int, tier: int = 1) -> TierPlan:
 		for position in plan.rooms.size():
 			if plan.rooms[position]["ordinal"] == after + 1:
 				plan.rooms[position - 1]["fork_after"] = true
+				break
+	# Rules §8ш.1: a resident's event in place of the first skirmish from room
+	# EVENT_FROM on (tier/event_rooms; none when there is no such skirmish).
+	if ResidentEvents.rooms() >= 1:
+		for index in plan.rooms.size():
+			if index + 1 >= EVENT_FROM and plan.rooms[index]["type"] == SKIRMISH:
+				plan.rooms[index]["type"] = EVENT
 				break
 	plan.rooms.append({"type": REST_BOSS, "second_half": true, "fork_after": false, "ordinal": 0})
 	plan.rooms.append({"type": BOSS, "second_half": true, "fork_after": false, "ordinal": 0})

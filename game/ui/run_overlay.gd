@@ -122,6 +122,7 @@ var swap_screen: UpgradeSwapScreen
 var reorder: ChamberReorderScreen
 ## §8м.3: with «Перемена» and «Перестановка» both open, which of the two.
 var rest_choice: RestChoiceScreen
+var event_choice: EventChoiceScreen
 ## The rest room's hint while «Перемена» or «Перестановка» is open
 ## (director.swap_open(), director.reorder_open()).
 var _rest_hint: Label
@@ -212,6 +213,9 @@ func _ready() -> void:
 	rest_choice = RestChoiceScreen.new()
 	add_child(rest_choice)
 	rest_choice.chosen.connect(_on_rest_chosen)
+	# Rules §8ш.2 (task 21): a resident's deals.
+	event_choice = EventChoiceScreen.new()
+	add_child(event_choice)
 
 	Events.wave_started.connect(_on_wave_started)
 	Events.casing_changed.connect(_on_casing_changed)
@@ -232,6 +236,10 @@ func bind(director: RunDirector) -> void:
 	module_choice.bind(director)
 	before_climb.bind(director)
 	director.upgrade_offered.connect(_on_upgrade_offered)
+	director.event_offered.connect(_on_event_offered)
+	event_choice.chosen.connect(func(id: StringName) -> void:
+		if is_instance_valid(_director):
+			_director.choose_event(id))
 	director.augment_offered.connect(_on_augment_offered)
 	director.chamber_offered.connect(_on_chamber_offered)
 	director.state_changed.connect(_on_director_state_changed)
@@ -483,7 +491,9 @@ func _on_room_started(info: Dictionary) -> void:
 		hud.set_place(tr(STAIRS_KEY) % [info.get("level", 2), tier_name])
 		_refresh_carried()
 		return
-	hud.set_room(info.get("level", 1), info.get("room", 1), info.get("rooms", 1), not info.get("fight", true), tier_name)
+	# §8ш (task 21): a resident's room is no rest - its type says what it is.
+	var rest: bool = not info.get("fight", true) and info.get("type", &"") != TierPlan.EVENT
+	hud.set_room(info.get("level", 1), info.get("room", 1), info.get("rooms", 1), rest, tier_name)
 	if info.has("type"):
 		# Task 6 (rules §8а.16): the type of this room and of the next.
 		var next: StringName = info.get("next_type", &"")
@@ -504,7 +514,8 @@ func _refresh_carried() -> void:
 
 
 func _on_wave_started(index: int, total: int) -> void:
-	hud.set_wave(index, total)
+	# Rules §8ф.9 (task 21): on the roof the core's waves counted, no «из».
+	hud.set_wave(index, -1 if _director != null and _director.on_roof() else total)
 
 
 ## Rules §8б.13: the choice of an upgrade - its cards; §8л («Переброс», task 17):
@@ -688,7 +699,7 @@ func _refresh_rest_hint() -> void:
 ## not seen: their alpha 0, their state as it is (a talk still on, a caption
 ## still timed - the game stands still under the screen anyway).
 func _refresh_cover() -> void:
-	var covered := perk_shop.is_open() or swap_screen.is_open() or rest_choice.is_open() or reorder.is_open()
+	var covered := perk_shop.is_open() or swap_screen.is_open() or rest_choice.is_open() or reorder.is_open() or event_choice.is_open()
 	if covered == _covered:
 		return
 	_covered = covered
@@ -721,6 +732,11 @@ func open_rest() -> bool:
 	if shuffle:
 		return open_reorder()
 	return false
+
+
+## Rules §8ш.2: a resident's deals - the choice over the paused room.
+func _on_event_offered(title: String, rows: Array[Dictionary]) -> void:
+	event_choice.open(title, rows)
 
 
 ## Rules §8м.3: the drum's circle, two chambers swapped by the director.

@@ -42,6 +42,9 @@ var augments_taken: int = 0
 ## Rules §8т.4 (task 21): the workshops' roles the run has met (Tiers.NEW_ROLES:
 ## a room meets one new at most).
 var met_roles: Dictionary[StringName, bool] = {}
+## Rules §8ш (task 21, idea 10): the residents' events met this run (id -> its
+## choice) - each once a run.
+var events_met: Dictionary = {}
 ## Rules §8с.13 (task 21): tier 2's sure pair of a belt and a press laid.
 var pair_laid: bool = false
 

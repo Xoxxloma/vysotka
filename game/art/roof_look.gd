@@ -49,6 +49,8 @@ const WIND_AMOUNT := 36
 ## back's top (the set ROOF, the entrance's line, «ПОРЯДОК…» at the fall) - low
 ## enough for the camera (on the spire it stood out of the frame).
 const BOARD_NAME := "RoofBoard"
+## The core's kit (its lamps and screens go out first at the fall).
+const CORE_KIT := "Kit_roof_core"
 const BOARD_HEIGHT := 3.2
 const BOARD_OUT := 0.55
 const BOARD_LENGTH := 4.0
@@ -59,6 +61,8 @@ const DARK_FADE := 0.35
 const ORDER_KEY := &"LED_ROOF_3"
 const ORDER_SIGNS := 12.0
 const ORDER_CUT := 3
+## §8ф.9: the caption of the broken line stays this long past the fall's seconds.
+const CAPTION_TAIL := 0.5
 
 static var _windows: Dictionary = {}
 
@@ -339,6 +343,19 @@ static func go_dark(arena: Node, seconds: float) -> Node:
 	dark.line = text.substr(0, (first if first > 0 else text.length()) + ORDER_CUT)
 	for slit in root.find_children("SpireSlit*", "MeshInstance3D", false, false):
 		(slit as MeshInstance3D).visible = false
+	# The source dies first (the lead): the core's own amber lamps and screens out.
+	var core := arena.find_child(CORE_KIT, true, false)
+	if core != null:
+		for light in core.find_children("*", "Light3D", true, false):
+			(light as Light3D).visible = false
+		for node in core.find_children("*", "MeshInstance3D", true, false):
+			var mesh := node as MeshInstance3D
+			for surface in mesh.get_surface_override_material_count():
+				var material := mesh.get_active_material(surface) as BaseMaterial3D
+				if material != null and material.emission_enabled:
+					var off := material.duplicate() as BaseMaterial3D
+					off.emission_enabled = false
+					mesh.set_surface_override_material(surface, off)
 	root.add_child(dark)
 	return dark
 
@@ -441,6 +458,10 @@ class Darken extends Node:
 		if signs != _typed and _age < seconds:
 			_typed = signs
 			board.show_still(line.substr(0, signs) if signs > 0 else " ")
+			# §8ф.9 (the critic): its letters are small on the board - the same
+			# broken line a caption over the room for the fall's seconds.
+			if signs > 0:
+				Events.caption_requested.emit(line.substr(0, signs), RunDirector.CAPTION_KIND, maxf(seconds - _age, 0.0) + CAPTION_TAIL)
 		elif _age >= seconds and board.visible:
 			board.visible = false
 

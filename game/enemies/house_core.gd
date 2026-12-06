@@ -44,6 +44,8 @@ const NO_DAMAGE_WORD := &"WORD_NO_DAMAGE"
 ## The scriptwriter's: the first time it says why («НЕТ УРОНА: ломай антенны»).
 const NO_DAMAGE_FIRST := &"WORD_NO_DAMAGE_FIRST"
 const BAR_TITLE := &"NAME_HOUSEKEEPER"
+## §8ф.9: the shield's bar «Управдом · щит».
+const BAR_SHIELD := &"ROOF_BAR_SHIELD"
 ## A wave refused (the roof full): asked again this soon.
 const WAVE_RETRY := 0.5
 ## Its eye on the kit's housing (from this node, at the core's front).
@@ -152,6 +154,7 @@ func add_antenna(antenna: RoofAntenna) -> void:
 	antennas.append(antenna)
 	antenna.tree_exiting.connect(func() -> void: _check_antennas.call_deferred())
 	antenna.health.died.connect(func(_hit: HitInfo) -> void: _check_antennas())
+	antenna.health.changed.connect(func(_hp: float, _max: float) -> void: _tell_bar())
 	_check_antennas()
 
 
@@ -304,10 +307,25 @@ func is_fallen() -> bool:
 	return _down
 
 
-## The HUD's bar «Управдом» - its health; hidden once it is down.
+## The HUD's bar: while an antenna stands, grey «Управдом · щит» - the standing
+## antennas' health over their full (§8ф.9, the critic: half the fight it sat
+## full); open, red, its own health; hidden once it is down.
 func _tell_bar() -> void:
-	if is_instance_valid(_hud) and health != null:
-		_hud.call(&"set_boss_bar", Strings.of(BAR_TITLE), health.hp / maxf(health.max_hp, 1.0) if not _down else -1.0)
+	if not is_instance_valid(_hud) or health == null:
+		return
+	if _down:
+		_hud.call(&"set_boss_bar", "", -1.0)
+		return
+	var up := standing()
+	if up.is_empty():
+		_hud.call(&"set_boss_bar", Strings.of(BAR_TITLE), health.hp / maxf(health.max_hp, 1.0), false)
+		return
+	var hp := 0.0
+	var full := 0.0
+	for antenna in up:
+		hp += antenna.health.hp
+		full += antenna.health.max_hp
+	_hud.call(&"set_boss_bar", Strings.of(BAR_SHIELD) % Strings.of(BAR_TITLE), hp / maxf(full, 1.0), true)
 
 
 ## Its look: the red eye on the kit's housing, the grey shell of its flash, the

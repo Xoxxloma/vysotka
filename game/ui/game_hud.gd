@@ -56,6 +56,10 @@ const STICK_TOUCH := 0.5
 const ROOM_TEXT := &"HUD_ROOM"
 ## Rules §8с.8 (task 21): a tier with a name - «Ярус 2 · Цеха · комната 3/9».
 const ROOM_NAMED_TEXT := &"HUD_ROOM_NAMED"
+## Rules §8ф.9 (task 21): «волна N», no total.
+const WAVE_N_TEXT := &"HUD_WAVE_N"
+## Rules §8ф.9: a shield's bar - grey.
+const COLOR_BOSS_SHIELD := Color(0.55, 0.57, 0.6)
 ## Rules §8к.8 (task 16): the shelter's name on the room line (was «Подвал», §8з).
 const SHELTER_TEXT := &"HUD_SHELTER"
 const WAVE_TEXT := &"HUD_WAVE"
@@ -369,6 +373,9 @@ func get_carried() -> PackedStringArray:
 ## `index` starts at 0. `total` 0 shows no wave (a room of rest).
 func set_wave(index: int, total: int) -> void:
 	_wave_text = tr(WAVE_TEXT) % [index + 1, total] if total > 0 else ""
+	# Rules §8ф.9 (task 21): a total below 0 - the waves counted, no «из» (the roof's core calls them).
+	if total < 0:
+		_wave_text = tr(WAVE_N_TEXT) % [index + 1]
 	_refresh_room_line()
 
 
@@ -634,12 +641,16 @@ func _build_carried() -> void:
 
 ## Rules §8у.13 (task 21): a boss's bar - `title` over it, `share` of it filled
 ## (red: an enemy's); hidden with a share below 0.
-func set_boss_bar(title: String, share: float) -> void:
+## Rules §8ф.9 (task 21): `shield` - the bar grey, a shield's (the roof's antennas).
+func set_boss_bar(title: String, share: float, shield: bool = false) -> void:
 	if _boss_box == null:
 		_build_boss_bar()
 	_boss_box.visible = share >= 0.0
 	_boss_title.text = title
 	_boss_bar.value = clampf(share, 0.0, 1.0) * 100.0
+	var fill := _boss_bar.get_theme_stylebox(&"fill") as StyleBoxFlat
+	if fill != null:
+		fill.bg_color = COLOR_BOSS_SHIELD if shield else Palette.DANGER
 
 
 ## The boss's bar (null before a boss told one).

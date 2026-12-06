@@ -1,0 +1,270 @@
+## Rules §8ш with the critic's §8ш.6 (task 21, idea 10, slice A): the residents'
+## event rooms. One a tier (tier/event_rooms), in place of a skirmish from room
+## 4 on; no fight, the door on open at once; the resident grey, a blow does him
+## no harm (he flinches, steps back); E: his lines, his deals on a screen chosen
+## with the keys or a gamepad, «Уйти» the last; each deal gives exactly its own
+## and a price in health never kills; the record has the event and the choice.
+extends TestCase
+
+const SOURCE := &"test_resident_events"
+const MAIN_SCENE := preload("res://main.tscn")
+
+var _scene: Node
+var _director: RunDirector
+
+
+func cleanup() -> void:
+	if _scene != null and is_instance_valid(_scene):
+		if _scene.get_parent() != null:
+			_scene.get_parent().remove_child(_scene)
+		_scene.free()
+	_scene = null
+	Tuning.remove_modifiers(SOURCE)
+	Tiers.clear_numbers()
+	for action: StringName in [&"interact", &"ui_cancel"]:
+		Input.action_release(action)
+	if tree != null:
+		tree.paused = false
+	super()
+
+
+func _knob(key: StringName, value: float) -> void:
+	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
+
+
+## The real scene in the event room of tier 1 with `event` (its door open).
+func _in_the_event(event: StringName, seed: int) -> Resident:
+	_knob(&"tier/event_rooms", 1.0)
+	_knob(&"run/tiers", 1.0)
+	(load("res://main.gd") as GDScript).set(&"pending_seed", seed)
+	_scene = MAIN_SCENE.instantiate()
+	add_node(_scene)
+	await physics_frames(4)
+	_director = _scene.get(&"director")
+	var room := 0
+	for index in _director.run.tier.size():
+		if _director.run.tier.type_of(index + 1) == TierPlan.EVENT:
+			room = index + 1
+	check(room >= 4, "control: the plan's event room: %d" % room)
+	_director.run.room = room
+	_director.next_event = event
+	_director.call(&"_start_tier_room")
+	await physics_frames(3)
+	return _director.resident()
+
+
+## Talk to him through his lines (the deals offered).
+func _talk(who: Resident) -> void:
+	var player: Node3D = _scene.get(&"player")
+	player.call(&"teleport", who.global_position + Vector3(0.0, 0.0, 1.4))
+	await physics_frames(3)
+	who.talk_asked.emit()
+	for line in 4:
+		await physics_frames(10)
+		var talk := _director.resident_talk()
+		if talk == null or talk.is_waiting():
+			break
+		Input.action_press(&"interact")
+		await physics_frames(1)
+		Input.action_release(&"interact")
+		await physics_frames(1)
+		Input.action_press(&"interact")
+		await physics_frames(1)
+		Input.action_release(&"interact")
+
+
+func _drum() -> DrumController:
+	return _scene.get(&"drum")
+
+
+# --- the plan ------------------------------------------------------------------------
+
+func test_one_event_a_tier_from_room_four_in_place_of_a_skirmish() -> bool:
+	_knob(&"tier/event_rooms", 1.0)
+	for seed in range(1, 31):
+		for tier in [1, 2]:
+			var plan := TierPlan.build(seed, tier)
+			var events := 0
+			var skirmishes := 0
+			for index in plan.size():
+				if plan.type_of(index + 1) == TierPlan.EVENT:
+					events += 1
+					check(index + 1 >= 4, "§8ш.1 seed %d tier %d: not before room 4 (%d)" % [seed, tier, index + 1])
+				elif plan.type_of(index + 1) == TierPlan.SKIRMISH:
+					skirmishes += 1
+			check(events <= 1, "§8ш.1 one a tier: seed %d tier %d has %d" % [seed, tier, events])
+	_knob(&"tier/event_rooms", 0.0)
+	for seed in range(1, 11):
+		var plan := TierPlan.build(seed, 1)
+		for index in plan.size():
+			check(plan.type_of(index + 1) != TierPlan.EVENT, "tier/event_rooms 0: none")
+	return true
+
+
+func test_the_pool_is_the_tier_s_ready_events_not_met() -> bool:
+	var one := ResidentEvents.pool(1, {}, 0)
+	check(one.has(ResidentEvents.MOONSHINE) and one.has(ResidentEvents.RADIO), "tier 1's: %s" % [one])
+	check(not one.has(ResidentEvents.RED_CORNER), "not tier 2's")
+	check(ResidentEvents.pool(2, {}, 0).has(ResidentEvents.RED_CORNER), "tier 2's red corner")
+	check(not ResidentEvents.pool(1, {ResidentEvents.MOONSHINE: "leave"}, 0).has(ResidentEvents.MOONSHINE), "§8ш.3 once a run")
+	check(not ResidentEvents.pool(1, {}, 1).has(ResidentEvents.STRAY_THING), "§8ш.5 the stray thing not before breakthrough 2")
+	for key: StringName in [&"ROOM_EVENT", &"EVENT_KEYS", &"EVENT_KEYS_PAD", ResidentEvents.LEAVE_KEY]:
+		check(Strings.of(key) != String(key), "the strings table has %s" % key)
+	return true
+
+
+# --- the room ------------------------------------------------------------------------
+
+func test_the_event_room_no_fight_its_door_open_the_resident_grey() -> bool:
+	var who := await _in_the_event(ResidentEvents.MOONSHINE, 2501)
+	check(who != null, "§8ш.2 the resident")
+	check_eq(_director.state, RunDirector.State.CLEARED, "§8ш.1 no fight")
+	check_eq(_director.room_type(), TierPlan.EVENT, "the event room")
+	var open := false
+	for door in (_scene.get(&"arena") as Arena).get_doors():
+		open = open or door.is_open()
+	check(open, "§8ш.1 the door on open at once")
+	var line := (_scene.get(&"overlay") as RunOverlay).hud.get_room_text()
+	var this_room := line.split(" · дальше")[0]
+	check(this_room.contains(Strings.of(&"ROOM_EVENT")) and not this_room.contains(Strings.of(&"ROOM_REST")), "the HUD: a resident's room, no rest: %s" % line)
+	if who == null:
+		return true
+	check(not who.is_in_group(Enemy.GROUP), "no enemy: not in the count")
+	var meshes := who.find_children("*", "MeshInstance3D", true, false)
+	check(not meshes.is_empty(), "control: his model")
+	for node in meshes:
+		var mesh := node as MeshInstance3D
+		if mesh.get_parent() != null and mesh.get_parent().name == "Thing":
+			continue
+		var grey := mesh.material_override as StandardMaterial3D
+		if grey != null:
+			check(not grey.emission_enabled, "§8ш.2 grey, his eyes out")
+	return true
+
+
+func test_a_blow_does_him_no_harm_he_flinches_and_steps_back() -> bool:
+	var who := await _in_the_event(ResidentEvents.MOONSHINE, 2502)
+	if who == null:
+		failures.append("no resident")
+		return true
+	var player: Node3D = _scene.get(&"player")
+	player.call(&"teleport", who.global_position + Vector3(0.0, 0.0, 1.2))
+	await physics_frames(2)
+	var at := who.global_position
+	Events.player_swung.emit()
+	await seconds(0.4)
+	check_eq(who.flinches, 1, "§8ш.6 he flinches")
+	check(Resident._flat(who.global_position - at).length() > 0.3, "and steps back: %.2f m" % Resident._flat(who.global_position - at).length())
+	return true
+
+
+# --- the deals -----------------------------------------------------------------------
+
+func test_moonshine_heals_40_and_adds_15_psychosis() -> bool:
+	var who := await _in_the_event(ResidentEvents.MOONSHINE, 2503)
+	var health: Health = (_scene.get(&"player") as Node).get(&"health")
+	health.apply_hit(HitInfo.make(60.0, HitInfo.KIND_AREA))
+	var hp := health.hp
+	var psychosis := _drum().psychosis_accumulated()
+	await _talk(who)
+	var talk := _director.resident_talk()
+	check(talk != null and talk.is_waiting(), "§8ш.2 his lines over: the deals")
+	var screen := (_scene.get(&"overlay") as RunOverlay).event_choice
+	check(screen.is_open(), "the deals' screen")
+	check_eq(screen.row_ids(), [&"opt_1", ResidentEvents.LEAVE] as Array[StringName], "§8ш.2 «Уйти» the last")
+	check(screen.choose(&"opt_1"), "drink")
+	await physics_frames(2)
+	check_near(health.hp - hp, 40.0, "§8ш.3 +40 health", 0.01)
+	check_near(_drum().psychosis_accumulated() - psychosis, 15.0, "+15 psychosis", 0.01)
+	check(who.talked, "once")
+	check_eq(String(_director.run.events_met.get(ResidentEvents.MOONSHINE, "")), "opt_1", "met this run")
+	return true
+
+
+func test_radio_tunes_minus_20_psychosis_for_10_health_never_killing() -> bool:
+	var who := await _in_the_event(ResidentEvents.RADIO, 2504)
+	_drum().add_psychosis(30.0, false)
+	var health: Health = (_scene.get(&"player") as Node).get(&"health")
+	health.apply_hit(HitInfo.make(health.hp - 5.0, HitInfo.KIND_AREA))
+	var psychosis := _drum().psychosis_accumulated()
+	await _talk(who)
+	check((_scene.get(&"overlay") as RunOverlay).event_choice.choose(&"opt_1"), "tune")
+	await physics_frames(2)
+	check_near(psychosis - _drum().psychosis_accumulated(), 20.0, "§8ш.6 psychosis −20", 0.01)
+	check(health.hp >= 1.0 and not health.is_dead(), "§8ш.3 the price never kills: %.1f" % health.hp)
+	check_near(health.hp, 1.0, "5 - 10: down to 1", 0.01)
+	return true
+
+
+func test_red_corner_minus_30_psychosis_and_a_fifth_of_the_run_s_scrap() -> bool:
+	var who := await _in_the_event(ResidentEvents.RED_CORNER, 2505)
+	_director.run.scrap = 50
+	_drum().add_psychosis(40.0, false)
+	var psychosis := _drum().psychosis_accumulated()
+	await _talk(who)
+	check((_scene.get(&"overlay") as RunOverlay).event_choice.choose(&"opt_1"), "read the rules")
+	await physics_frames(2)
+	check_near(psychosis - _drum().psychosis_accumulated(), 30.0, "§8ш.3 psychosis −30", 0.01)
+	check_eq(_director.run.scrap, 40, "§8ш.3 the run's scrap −20 %%: 50 - 10")
+	return true
+
+
+func test_leave_takes_nothing_and_the_record_has_it() -> bool:
+	var who := await _in_the_event(ResidentEvents.MOONSHINE, 2506)
+	var health: Health = (_scene.get(&"player") as Node).get(&"health")
+	var hp := health.hp
+	await _talk(who)
+	var screen := (_scene.get(&"overlay") as RunOverlay).event_choice
+	# Esc / B: «Уйти».
+	var cancel := InputEventAction.new()
+	cancel.action = &"ui_cancel"
+	cancel.pressed = true
+	screen.get_viewport().push_input(cancel)
+	await physics_frames(3)
+	check(not screen.is_open(), "§8ш.2 Esc: left")
+	check(who.talked, "the talk over")
+	check_near(health.hp, hp, "nothing taken", 0.01)
+	var log: RunLog = _scene.get(&"run_log")
+	var events := (log.snapshot().get("events", []) as Array).filter(func(event: Dictionary) -> bool: return event.get("type", "") == "resident")
+	check_eq(events.size(), 1, "§8ш.4 the record: the event")
+	if not events.is_empty():
+		check_eq(String(events[0].get("event", "")), "moonshine", "its id")
+		check_eq(String(events[0].get("choice", "")), "leave", "the choice")
+	return true
+
+
+func test_the_choice_by_a_gamepad_grey_rows_skipped() -> bool:
+	var screen := EventChoiceScreen.new()
+	add_node(screen)
+	await physics_frames(1)
+	screen.open("Тест", [
+		{"id": &"opt_1", "text": "первый", "on": true},
+		{"id": &"opt_2", "text": "серый", "on": false},
+	] as Array[Dictionary])
+	var chosen: Array[StringName] = []
+	screen.chosen.connect(func(id: StringName) -> void: chosen.append(id))
+	check(not screen.choose(&"opt_2"), "§8ш.6 a grey row not chosen")
+	check(screen.row(&"opt_1").has_focus(), "the first row focused")
+	await physics_frames(2)
+	var down := InputEventJoypadButton.new()
+	down.button_index = JOY_BUTTON_DPAD_DOWN
+	down.pressed = true
+	Input.parse_input_event(down)
+	await physics_frames(2)
+	var up := down.duplicate() as InputEventJoypadButton
+	up.pressed = false
+	Input.parse_input_event(up)
+	await physics_frames(1)
+	check(screen.row(ResidentEvents.LEAVE).has_focus(), "§8ш.5 the cross down: past the grey row to «Уйти»")
+	var accept := InputEventJoypadButton.new()
+	accept.button_index = JOY_BUTTON_A
+	accept.pressed = true
+	Input.parse_input_event(accept)
+	await physics_frames(2)
+	var release := accept.duplicate() as InputEventJoypadButton
+	release.pressed = false
+	Input.parse_input_event(release)
+	await physics_frames(1)
+	check_eq(chosen, [ResidentEvents.LEAVE] as Array[StringName], "§8ш.5 A chooses")
+	tree.paused = false
+	return true

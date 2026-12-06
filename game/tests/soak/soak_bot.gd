@@ -716,6 +716,27 @@ func _leave(frame: int, player: Node3D, arena: Arena, director: RunDirector, run
 	# One that the bot could not get near is left (a container over a pit).
 	pickups = pickups.filter(func(pickup: Node3D) -> bool: return not _out_of_reach.has(pickup.get_instance_id()))
 	var step := TICK * Engine.time_scale
+	# Rules §8ш.5 (task 21): a resident's event - up to him, E through his lines,
+	# «Уйти» on his deals (the bot takes no deal); then the room as any.
+	var who := director.resident()
+	if who != null and not who.talked and _detour_left <= 0.0:
+		var screen := _tree.get_first_node_in_group(EventChoiceScreen.GROUP) as EventChoiceScreen
+		if screen != null and screen.is_open():
+			_set_move(Vector3.ZERO)
+			screen.choose(ResidentEvents.LEAVE)
+			return
+		var to_him := _flat(who.global_position - player.global_position)
+		if director.resident_talk() == null and to_him.length() > Resident.TALK_REACH - 0.4:
+			if _stuck_on(who.get_instance_id(), to_him.length(), step):
+				who.talked = true
+				_stuck_notes.append("%d.%d: the resident out of reach, left" % [director.run.level, director.run.room])
+				return
+			_walk_to(player, arena, who.global_position)
+			_set_action(&"interact", false)
+		else:
+			_set_move(Vector3.ZERO)
+			_set_action(&"interact", frame % 12 < 3)
+		return
 	if _detour_left > 0.0:
 		# Out of a corner it stood in: to a free point near, then the goal again.
 		_detour_left -= step

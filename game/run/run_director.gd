@@ -77,6 +77,12 @@ signal meta_laid(info: Dictionary)
 ## hatch} (roof_spots()). The run is won roof/fall_sec later unless hold_roof()
 ## was called (game-developer2's choice, §8х); Events.roof_core_fell the same.
 signal core_fell(info: Dictionary)
+## Rules §8ш.2 (task 21, idea 10): a resident's deals to choose (the overlay's
+## EventChoiceScreen; choose_event): his name, [{id, text, on}] («Уйти» added).
+signal event_offered(title: String, rows: Array[Dictionary])
+## Rules §8ш.4: an event's choice made (the record): its id, the choice, what it
+## cost and gave.
+signal event_done(info: Dictionary)
 ## «Фора» (§8л): the upgrades the run began with.
 signal head_start_given(ids: Array[StringName])
 ## «Переброс» (§8л): the cards of the choice before, the new ones, rerolls left.
@@ -198,6 +204,8 @@ const IMPULSE := &"wave"
 const CAPTION_TIER_DONE := &"END_VICTORY"
 ## Rules §8с.12: a thing lies this far off a belt or a press's plate at least.
 const MACHINE_CLEAR := 0.5
+## §8ш.2: the resident stands on free floor this wide round him.
+const RESIDENT_CLEAR := 1.0
 ## Rules §8а.11: E on a module before the room is cleared.
 const CAPTION_AFTER_FIGHT := &"RUN_CAPTION_AFTER_FIGHT"
 ## Rules §8б.7 (e054673): E by a container while the room still fights.
@@ -303,6 +311,14 @@ var _roof_wave: int = 0
 var _roof_held: bool = false
 var _roof_end: StringName = &""
 var _roof_ticket: int = 0
+## Rules §8ш (task 21): the room's resident, his talk, his event, the stray
+## thing's (its text) of the room.
+var _resident: Resident
+var _resident_talk: ResidentTalk
+var _event_id: StringName = &""
+var _event_stray: StringName = &""
+## §8ш: the event the next event room has (the tests, the author's F1); drawn when "".
+var next_event: StringName = &""
 ## §8ф.5: the roof's entrance, its waves waiting for its end, the fight begun
 ## (the core and the antennas in the room's count).
 var _roof_intro: RoofIntro
@@ -382,6 +398,7 @@ func _ready() -> void:
 		_tuned(key)
 	TierPlan.register()
 	Tiers.register()
+	ResidentEvents.register()
 	TierRewards.register()
 	Upgrades.register()
 	MetaPerks.register()
@@ -466,6 +483,7 @@ func bind_drum(controller: DrumController) -> void:
 
 ## Starts a new run in the first room of `start_level` (0: the level of `run/start_level`).
 func begin(run_seed: int, start_level: int = 0) -> void:
+	_drop_resident()
 	run = RunState.start(run_seed)
 	# Rules §8н.6 (task 19): the props' models and pictures asked of the
 	# loader's threads once a run of the game (none headless): the rooms' builds
@@ -1777,6 +1795,7 @@ func house_voice() -> HouseVoice:
 func _start_tier_room() -> void:
 	# What the room before left lying is gone with it.
 	_drop_rewards()
+	_drop_resident()
 	_drop_upgrades()
 	_drop_augments()
 	_upgrades_drawn = 0
@@ -1786,7 +1805,8 @@ func _start_tier_room() -> void:
 	var rng := run.rng(STREAM_TIER)
 	var pick := {"template": LevelTable.REST_TEMPLATE, "mirrored": false, "path": run.path}
 	var met_before := true
-	if TierPlan.FIGHTING.has(type):
+	# §8ш.3: an event room takes the place the skirmish would have had.
+	if TierPlan.FIGHTING.has(type) or type == TierPlan.EVENT:
 		pick = TierPlan.pick_room(run.path, run.tier_used, rng, run.tier.number)
 		if String(pick["template"]) == "":
 			pick = {"template": LevelTable.REST_TEMPLATE, "mirrored": false, "path": run.path}
@@ -1934,7 +1954,10 @@ func _start_tier_room() -> void:
 		_waves.stop()
 		_set_state(State.CLEARED)
 		room_started.emit(_room_info.duplicate())
-		_tier_rest()
+		if type == TierPlan.EVENT:
+			_start_event(layout)
+		else:
+			_tier_rest()
 	_update_drum()
 
 
@@ -2177,6 +2200,8 @@ func _roof_call_wave() -> int:
 		return 0
 	_waves.send_in(scenes)
 	_roof_wave += 1
+	# §8ф.9: «Крыша · волна N» - the first wave 1, each call one more.
+	Events.wave_started.emit(house_core().waves_called + 1 if house_core() != null else _roof_wave, -1)
 	return scenes.size()
 
 
@@ -2265,6 +2290,182 @@ func roof_spots() -> Dictionary:
 	return RoofRoom.spots(_arena)
 
 
+# --- the residents' events (rules §8ш, task 21, idea 10) ---------------------
+
+## §8ш.1-2: the event of this room (drawn among the tier's not met this run),
+## its resident by his thing near the middle facing the way in; the door on
+## open at once. No resident when every one is met.
+func _start_event(layout: RoomLayout) -> void:
+	_drop_resident()
+	_event_id = ResidentEvents.pick(run.level, run.events_met, MetaStore.breakthroughs(), run.rng(STREAM_TIER + 11))
+	if next_event != &"":
+		_event_id = next_event
+		next_event = &""
+	_event_stray = ResidentEvents.STRAYS[run.rng(STREAM_TIER + 12).randi_range(0, ResidentEvents.STRAYS.size() - 1)]
+	_open_doors()
+	if _event_id == &"":
+		return
+	_room_info["event"] = _event_id
+	var spot := _resident_spot(layout)
+	_resident = Resident.new().setup(_event_id, ResidentEvents.MODELS.get(_event_id, "creep_blades"), ResidentEvents.THINGS.get(_event_id, []), _player)
+	_resident.name = "Resident"
+	_resident.position = Vector3(spot.x, 0.0, spot.y)
+	_arena.add_child(_resident)
+	_resident.face(Vector3(layout.player_spawn.x - spot.x, 0.0, layout.player_spawn.y - spot.y))
+	_resident.talk_asked.connect(_on_resident_talk)
+
+
+## A point of free floor near the room's middle, a body and his thing wide.
+func _resident_spot(layout: RoomLayout) -> Vector2:
+	var aim := layout.player_spawn * 0.3
+	for ring in range(0, 16):
+		for step in 12:
+			var angle := TAU * float(step) / 12.0
+			var at := aim + Vector2(cos(angle), sin(angle)) * 0.5 * float(ring)
+			if layout.is_free(at, RESIDENT_CLEAR) and layout.is_free(at + Vector2(Resident.THING_SIDE, 0.0), 0.6) and not layout.on_machine(at, RESIDENT_CLEAR):
+				return at
+	return aim
+
+
+## The room's resident (null with none).
+func resident() -> Resident:
+	return _resident if _resident != null and is_instance_valid(_resident) else null
+
+
+## The event of the room in progress (&"" with none).
+func event_id() -> StringName:
+	return _event_id if resident() != null else &""
+
+
+## The resident's talk going on (null outside it).
+func resident_talk() -> ResidentTalk:
+	return _resident_talk if _resident_talk != null and is_instance_valid(_resident_talk) and _resident_talk.is_running() else null
+
+
+func _drop_resident() -> void:
+	if _resident != null and is_instance_valid(_resident):
+		_resident.queue_free()
+	_resident = null
+	if _resident_talk != null and is_instance_valid(_resident_talk):
+		_resident_talk.end()
+		_resident_talk.queue_free()
+	_resident_talk = null
+	_event_id = &""
+
+
+## E by him: his lines, then the deals.
+func _on_resident_talk() -> void:
+	if resident() == null or resident().talked or resident_talk() != null:
+		return
+	if _resident_talk == null or not is_instance_valid(_resident_talk):
+		_resident_talk = ResidentTalk.new()
+		_resident_talk.name = "ResidentTalk"
+		add_child(_resident_talk)
+		_resident_talk.lines_done.connect(_offer_event)
+	_resident_talk.start(Strings.of(ResidentEvents.key(_event_id, "NAME", _event_stray)), ResidentEvents.lines(_event_id, _event_stray), _player)
+
+
+## The deals of the event: event_offered (the overlay opens the choice).
+func _offer_event() -> void:
+	event_offered.emit(Strings.of(ResidentEvents.key(_event_id, "NAME", _event_stray)), event_rows())
+
+
+## §8ш.3 with §8ш.6: the rows of the event of the room - [{id, text, on}] (its
+## options' texts with their numbers; «Уйти» the screen's own).
+func event_rows() -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	match _event_id:
+		ResidentEvents.MOONSHINE:
+			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/moonshine/heal")), roundi(ResidentEvents.tuned(&"event/moonshine/psychosis"))]))
+		ResidentEvents.RADIO:
+			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/radio/tune_hp")), roundi(ResidentEvents.tuned(&"event/radio/tune_psychosis"))]))
+		ResidentEvents.RED_CORNER:
+			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/red_corner/psychosis")), roundi(ResidentEvents.tuned(&"event/red_corner/scrap_share"))]))
+	return rows
+
+
+func _event_row(choice: StringName, numbers: Array, on: bool = true, text_key: StringName = &"") -> Dictionary:
+	var k := text_key if text_key != &"" else ResidentEvents.key(_event_id, String(choice).to_upper(), _event_stray)
+	var text := Strings.of(k)
+	if text.count("%d") == numbers.size() and not numbers.is_empty():
+		text = text % numbers
+	return {"id": choice, "text": text, "on": on}
+
+
+## §8ш.3: the choice `choice` of the event of the room (the screen's, the bot's,
+## a test's) - its deal done, its line after it, the record; «Уйти» leaves it.
+## False when there is no such open choice.
+func choose_event(choice: StringName) -> bool:
+	var who := resident()
+	if who == null or who.talked:
+		return false
+	var row := {}
+	for each in event_rows():
+		if StringName(each["id"]) == choice:
+			row = each
+	if choice != ResidentEvents.LEAVE and (row.is_empty() or not bool(row["on"])):
+		return false
+	who.talked = true
+	run.events_met[_event_id] = String(choice)
+	var info := {"event": String(_event_id), "choice": String(choice), "hp_paid": 0.0, "psychosis": 0.0, "scrap": 0}
+	if choice != ResidentEvents.LEAVE:
+		_do_event(choice, info)
+	event_done.emit(info)
+	if choice == ResidentEvents.LEAVE:
+		if _resident_talk != null and is_instance_valid(_resident_talk):
+			_resident_talk.end()
+		return true
+	if _resident_talk != null and is_instance_valid(_resident_talk):
+		_resident_talk.after(Strings.of(ResidentEvents.key(_event_id, "AFTER_" + String(choice).trim_prefix("opt_"), _event_stray)))
+	return true
+
+
+## The deal `choice` of the room's event, written into `info` as it goes.
+func _do_event(choice: StringName, info: Dictionary) -> void:
+	match [_event_id, choice]:
+		[ResidentEvents.MOONSHINE, &"opt_1"]:
+			info["hp_gained"] = _heal_told(ResidentEvents.tuned(&"event/moonshine/heal"))
+			_event_psychosis(ResidentEvents.tuned(&"event/moonshine/psychosis"), info)
+		[ResidentEvents.RADIO, &"opt_1"]:
+			_event_pay_hp(ResidentEvents.tuned(&"event/radio/tune_hp"), info)
+			_event_psychosis(-ResidentEvents.tuned(&"event/radio/tune_psychosis"), info)
+		[ResidentEvents.RED_CORNER, &"opt_1"]:
+			_event_psychosis(-ResidentEvents.tuned(&"event/red_corner/psychosis"), info)
+			_event_pay_scrap(roundi(float(run.scrap) * ResidentEvents.tuned(&"event/red_corner/scrap_share") / 100.0), info)
+
+
+## A price in the run's scrap (it is banked as it comes: the save's goes too).
+func _event_pay_scrap(amount: int, info: Dictionary) -> void:
+	var cut := clampi(amount, 0, run.scrap)
+	run.scrap -= cut
+	MetaStore.add_scrap(-cut)
+	info["scrap"] = int(info["scrap"]) - cut
+
+
+## §8ш.3: a price in health that never kills (no lower than 1).
+func _event_pay_hp(amount: float, info: Dictionary) -> void:
+	var health := _player_health()
+	if health == null or amount <= 0.0:
+		return
+	var before := health.hp
+	var hit := HitInfo.make(amount, HitInfo.KIND_AREA, null)
+	hit.true_damage = true
+	hit.non_lethal = true
+	health.apply_hit(hit)
+	info["hp_paid"] = before - health.hp
+
+
+## The loop's psychosis `amount` (up, or down with a minus), written into `info`.
+func _event_psychosis(amount: float, info: Dictionary) -> void:
+	if _drum == null:
+		return
+	if amount >= 0.0:
+		_add_psychosis_flat(amount)
+		info["psychosis"] = float(info["psychosis"]) + amount
+	else:
+		info["psychosis"] = float(info["psychosis"]) - _drum.relieve(-amount)
+
+
 ## Rules §8с.1, §8с.12: tier 2's boss's stand-in till the Brigade (§8у) - the
 ## horde's waves of the tier (its second half, the path's creeps, t2/density),
 ## the brigadier (an elite brute) in the third; won when all are down.
@@ -2304,6 +2505,7 @@ func _enter_tier(tier: int, at_boss: bool = false) -> void:
 ## «Перемена»; psychosis -½) healing t2/stair_heal (§8с.12); the way up shut,
 ## E at it (BasementExit, as the shelter's) - to tier 2's room 1.
 func _start_stairs() -> void:
+	_drop_resident()
 	if _waves != null:
 		_waves.stop()
 	get_tree().paused = false

@@ -312,6 +312,7 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	_connect_director(&"augment_offered", _on_augment_offered)
 	_connect_director(&"augment_taken", _on_augment_taken)
 	_connect_director(&"path_edited", _on_path_edited)
+	_connect_director(&"event_done", _on_event_done)
 	# Rules §8л.9: the lasting purchases.
 	_connect_director(&"meta_laid", _on_meta_laid)
 	_connect_director(&"head_start_given", _on_head_start_given)
@@ -1551,6 +1552,14 @@ func _new_tier() -> Dictionary:
 			"blocked": 0, "won": false, "passes": 0, "end": "",
 		},
 	}
+
+
+## Rules §8ш.4 (task 21, idea 10): a resident's event and the choice made in it
+## (its price and what it gave): an event "resident".
+func _on_event_done(info: Dictionary) -> void:
+	if not _started or _finished:
+		return
+	_add_event("resident", info.duplicate())
 
 
 ## Rules §8ф: the roof's core (the director's), its fall into the tier's "roof".

@@ -1,0 +1,130 @@
+## Rules §8ш with the critic's §8ш.6 (task 21, idea 10, D-067): the residents'
+## event rooms. A resident whose Housekeeper's light went out does not fight: he
+## offers a deal, a price for a gain (psychosis tempts, out of the fight). One
+## event room a tier (tier/event_rooms; TierPlan puts it in place of the first
+## skirmish from room 4 on), its event drawn among the tier's not met this run;
+## each event once a run. The texts EVENT_<ID>_* (the scriptwriter's); the
+## numbers event/<id>/* below; RunDirector carries the deals out.
+class_name ResidentEvents
+extends RefCounted
+
+const MOONSHINE := &"moonshine"
+const QUEUE := &"queue"
+const SNITCH := &"snitch"
+const RADIO := &"radio"
+const GRANNY := &"granny"
+const FOREMAN := &"foreman"
+const STOREKEEPER := &"storekeeper"
+const RED_CORNER := &"red_corner"
+const OFF_SHIFT := &"off_shift"
+const STRAY_THING := &"stray_thing"
+## The choice «уйти», always the last row.
+const LEAVE := &"leave"
+const LEAVE_KEY := &"EVENT_LEAVE"
+## Each event's tier (0: any; the stray thing after breakthrough 2).
+const TIERS: Dictionary[StringName, int] = {
+	MOONSHINE: 1, QUEUE: 1, SNITCH: 1, RADIO: 1, GRANNY: 1,
+	FOREMAN: 2, STOREKEEPER: 2, RED_CORNER: 2, OFF_SHIFT: 2, STRAY_THING: 0,
+}
+## The events the game carries out so far (the slices of idea 10: A, B, C).
+const READY: Array[StringName] = [MOONSHINE, RADIO, RED_CORNER]
+## Each resident's model (art/characters/<model>/fixed.glb) - an enemy's, grey.
+const MODELS: Dictionary[StringName, String] = {
+	MOONSHINE: "creep_blades", QUEUE: "creep_blades", GRANNY: "creep_blades", RED_CORNER: "creep_blades",
+	SNITCH: "shooter", RADIO: "shooter", FOREMAN: "brute", STOREKEEPER: "brute", OFF_SHIFT: "shooter",
+}
+## The thing each stands by (a prop of the house): [prop, size].
+const THINGS: Dictionary[StringName, Array] = {
+	MOONSHINE: ["barrel", Vector3(0.51, 0.85, 0.54)],
+	QUEUE: ["cardboard_stack", Vector3(0.7, 0.8, 0.55)],
+	SNITCH: ["wall_shelf", Vector3(0.8, 0.9, 0.25)],
+	RADIO: ["radio_dish", Vector3(0.9, 0.7, 0.65)],
+	GRANNY: ["chair", Vector3(0.45, 0.9, 0.5)],
+	FOREMAN: ["tribune", Vector3(0.6, 1.3, 0.45)],
+	STOREKEEPER: ["crate_scrap", Vector3(0.7, 0.5, 0.5)],
+	RED_CORNER: ["tribune", Vector3(0.6, 1.3, 0.45)],
+	OFF_SHIFT: ["electrical_panel", Vector3(0.4, 0.6, 0.34)],
+}
+## The stray thing's three (one by the run's seed): its text key.
+const STRAYS: Array[StringName] = [&"DRIP", &"JACKET", &"NOTEBOOK"]
+const STRAY_AFTER_BREAKTHROUGH := 2
+const TUNING: Dictionary[StringName, float] = {
+	## Rules §8ш.1: event rooms a tier (0: none; TestCase 0).
+	&"tier/event_rooms": 1.0,
+	&"event/moonshine/heal": 40.0,
+	&"event/moonshine/psychosis": 15.0,
+	&"event/queue/price": 40.0,
+	&"event/snitch/price": 20.0,
+	&"event/snitch/reward": 30.0,
+	&"event/radio/tune_hp": 10.0,
+	&"event/radio/tune_psychosis": 20.0,
+	&"event/radio/wave_hp": 20.0,
+	&"event/radio/wave_choice": 2.0,
+	&"event/granny/hp": 25.0,
+	&"event/granny/choice": 3.0,
+	&"event/foreman/scrap": 40.0,
+	&"event/storekeeper/choice": 3.0,
+	&"event/red_corner/psychosis": 30.0,
+	&"event/red_corner/scrap_share": 20.0,
+	&"event/off_shift/hp": 20.0,
+	&"event/off_shift/fists": 10.0,
+	&"event/stray_thing/psychosis": 10.0,
+}
+
+
+static func tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
+static func register() -> void:
+	for key: StringName in TUNING:
+		tuned(key)
+
+
+## Rules §8ш.1: event rooms a tier.
+static func rooms() -> int:
+	return maxi(roundi(tuned(&"tier/event_rooms")), 0)
+
+
+## The events that may come on `tier`: its own and the any-tier ones, not met
+## this run (`met`), the stray thing after `breakthroughs` 2, the ready ones.
+static func pool(tier: int, met: Dictionary, breakthroughs: int) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id: StringName in TIERS:
+		if not READY.has(id) or met.has(id):
+			continue
+		var on := TIERS[id]
+		if id == STRAY_THING:
+			if breakthroughs < STRAY_AFTER_BREAKTHROUGH:
+				continue
+		elif on != mini(tier, 2):
+			continue
+		out.append(id)
+	return out
+
+
+## One of pool() by `rng`; &"" with none.
+static func pick(tier: int, met: Dictionary, breakthroughs: int, rng: RandomNumberGenerator) -> StringName:
+	var ids := pool(tier, met, breakthroughs)
+	return ids[rng.randi_range(0, ids.size() - 1)] if not ids.is_empty() else &""
+
+
+## The key of the event's text `part` (NAME, LINE_1, OPT_1, AFTER_1...); the
+## stray thing's by its thing (`stray`), its OPT_1 the shared one.
+static func key(id: StringName, part: String, stray: StringName = &"") -> StringName:
+	if id == STRAY_THING:
+		if part.begins_with("OPT"):
+			return StringName("EVENT_STRAY_THING_" + part)
+		return StringName("EVENT_STRAY_%s_%s" % [stray, part])
+	return StringName("EVENT_%s_%s" % [String(id).to_upper(), part])
+
+
+## The event's lines before its choice (LINE_1, LINE_2 where there is one).
+static func lines(id: StringName, stray: StringName = &"") -> Array[String]:
+	var out: Array[String] = []
+	for index in [1, 2]:
+		var k := key(id, "LINE_%d" % index, stray)
+		var text := Strings.of(k)
+		if text != String(k):
+			out.append(text)
+	return out
