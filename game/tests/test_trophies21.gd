@@ -496,3 +496,56 @@ func test_coupling_pulls_three_in_the_lane_together() -> bool:
 	check(not near.is_stunned(), "§8щ.3 1 s stunned")
 	check(tree.root.find_children("Coupling*", "MeshInstance3D", true, false).is_empty(), "the chain gone")
 	return true
+
+
+# --- slice C: «Код вахты» ----------------------------------------------------------
+
+func test_watch_code_two_residents_fight_for_the_hero() -> bool:
+	_stage([&"watch_code"])
+	var creep := _creep(Vector3(6.0, 0.0, -6.0))
+	var health := _player.get_node(^"Health") as Health
+	await physics_frames(3)
+	var hero_hp := health.hp
+	_fire(1)
+	await physics_frames(1)
+	check(_trophies.residents().is_empty(), "§8щ.2 its own chamber misfires: nobody called")
+	_fire(0)
+	await physics_frames(1)
+	var residents := _trophies.residents()
+	check_eq(residents.size(), 2, "§8щ.2 a shot of the drum: two residents")
+	for resident in residents:
+		check(resident.find_children("*", "Hurtbox", true, false).is_empty(), "no hurtbox: no enemy strikes it")
+		check(resident.look != null and resident.look.model_name == WatchResident.MODEL, "the creep's model")
+		if resident.look != null and resident.look.has_model():
+			var rimmed := 0
+			for node in resident.look.find_children("*", "MeshInstance3D", true, false):
+				var mesh := node as MeshInstance3D
+				for surface in (mesh.mesh.get_surface_count() if mesh.mesh != null else 0):
+					var toon := mesh.get_surface_override_material(surface) as ShaderMaterial
+					if toon != null and toon.next_pass is ShaderMaterial:
+						var rim := toon.next_pass as ShaderMaterial
+						check_eq(rim.get_shader_parameter(&"ink_color"), Palette.ALLY, "§8щ.2 our ochre rim, not the enemies' red")
+						rimmed += 1
+			check(rimmed > 0, "its rim on its materials")
+	await seconds(4.0)
+	check(1000.0 - creep.health.hp >= 20.0, "§8щ.2 they fight the nearest enemy: %.0f" % (1000.0 - creep.health.hp))
+	check_near(health.hp, hero_hp, "§8щ.2 never the hero")
+	var blows := 0
+	for resident in _trophies.residents():
+		blows += resident.blows()
+	check(blows >= 2, "blows of 10: %d" % blows)
+	_fire(0)
+	await physics_frames(1)
+	residents = _trophies.residents()
+	check_eq(residents.size(), 2, "§8щ.2 no more than two at once")
+	for resident in residents:
+		check(resident.life > 7.9, "a new shot: their time again")
+	await seconds(8.2)
+	check(_trophies.residents().is_empty(), "§8щ.2 8 s, then gone")
+	_fire(0)
+	await physics_frames(1)
+	check_eq(_trophies.residents().size(), 2, "called again")
+	Events.door_taken.emit(Door.KIND_NEXT)
+	await physics_frames(1)
+	check(_trophies.residents().is_empty(), "a door: they stay behind")
+	return true

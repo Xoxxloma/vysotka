@@ -15,6 +15,11 @@
 ## - «Сцепка» (the Brigade's, active): a chain on up to `targets` enemies in the
 ##   lane `length` x `width` ahead (the nearest first), pulled to their middle -
 ##   after `hit_sec` each takes `damage` and is stunned `stun` s;
+## - «Код вахты» (her watchwoman's, passive): every shot of the drum (a module's
+##   or the cursed one's; not a misfire) calls `count` residents (WatchResident)
+##   by the hero for `sec` s - with that many there already their time begins
+##   again; a blow of `damage` each `hit_every` s at the nearest enemy, never
+##   the hero; gone at a door;
 ## - «Перекур» (the Brigade's): in a fight, SMOKE quiet seconds - no swing of the
 ##   fists, no damage taken - and the hero heals `heal` a second, `room_most` a
 ##   room at most;
@@ -34,6 +39,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"trophy/thermo_loop/sec": 3.0,
 	&"trophy/thermo_loop/dps": 8.0,
 	&"trophy/ram_drive/stun": 2.0,
+	&"trophy/watch_code/count": 2.0,
+	&"trophy/watch_code/sec": 8.0,
+	&"trophy/watch_code/damage": 10.0,
+	&"trophy/watch_code/hit_every": 1.0,
 	&"trophy/coupling/targets": 3.0,
 	&"trophy/coupling/length": 9.0,
 	&"trophy/coupling/width": 3.0,
@@ -61,6 +70,8 @@ const THERMO_TICK := 0.5
 const COUPLING_PULL_MOST := 20.0
 const CHAIN_SEC := 0.4
 const CHAIN_THICK := 0.08
+## «Код вахты»: the residents come this far to the hero's sides.
+const RESIDENT_SIDE := 1.2
 
 var _controller: DrumController
 var _effects: ModuleEffects
@@ -180,6 +191,7 @@ func _on_damaged(_hit: HitInfo) -> void:
 
 
 func _on_door(_kind: StringName) -> void:
+	_dismiss()
 	_smoked = 0.0
 	_smoke_part = 0.0
 	_quiet = 0.0
@@ -202,9 +214,13 @@ func _on_enemy_died(_enemy: Node3D, _hit: HitInfo) -> void:
 ## The shot (before its module goes off): the plan full - no cooldown, the
 ## module `scale` times as strong; the plan back to 0.
 func _on_drum_fired(result: Dictionary) -> void:
+	# «Код вахты»: a shot (a module's, the cursed one's) calls the residents.
+	var outcome: Variant = result.get("outcome", &"")
+	if has(WATCH_CODE) and (outcome == Drum.OUT_MODULE or outcome == Drum.OUT_GLITCH):
+		_call_residents()
 	if not has(COUNTER_PLAN) or _plan < PLAN_FULL - 0.001:
 		return
-	if result.get("outcome", &"") != Drum.OUT_MODULE:
+	if outcome != Drum.OUT_MODULE:
 		return
 	if is_instance_valid(_effects):
 		_effects.next_scale = maxf(tune(&"trophy/counter_plan/scale"), 0.0)
@@ -215,6 +231,7 @@ func _on_drum_fired(result: Dictionary) -> void:
 
 
 func _on_run_started() -> void:
+	_dismiss()
 	_hits = 0
 	_pulls.clear()
 	_quiet = 0.0
@@ -369,3 +386,52 @@ func _chain(points: Array[Vector3]) -> void:
 ## The chains pulling now (tests).
 func pulls() -> int:
 	return _pulls.size()
+
+
+# --- «Код вахты» ----------------------------------------------------------------
+
+## The residents fighting for the hero now.
+func residents() -> Array[WatchResident]:
+	var out: Array[WatchResident] = []
+	for node in get_tree().get_nodes_in_group(WatchResident.GROUP):
+		var resident := node as WatchResident
+		if resident != null and not resident.is_queued_for_deletion():
+			out.append(resident)
+	return out
+
+
+## `count` by the hero: the ones there get their time again, the rest come.
+func _call_residents() -> void:
+	if not is_instance_valid(_player):
+		return
+	var here := residents()
+	var sec := tune(&"trophy/watch_code/sec")
+	for resident in here:
+		resident.life = sec
+	var aim := Vector3.FORWARD
+	if _player.has_method(&"get_aim_direction"):
+		var way: Vector3 = _player.call(&"get_aim_direction")
+		way.y = 0.0
+		if way.length() > 0.01:
+			aim = way.normalized()
+	var side := aim.cross(Vector3.UP).normalized()
+	var wanted := maxi(roundi(tune(&"trophy/watch_code/count")), 0)
+	for index in range(here.size(), wanted):
+		var resident := WatchResident.new()
+		resident.name = "Resident%d" % index
+		resident.life = sec
+		resident.damage = tune(&"trophy/watch_code/damage")
+		resident.hit_every = tune(&"trophy/watch_code/hit_every")
+		resident.hero = _player
+		resident.effects = _effects
+		var at := Enemy.flat(_player.global_position) + side * RESIDENT_SIDE * (1.0 if index % 2 == 0 else -1.0)
+		_room().add_child(resident)
+		resident.global_position = at
+
+
+## A door: the residents stay behind.
+func _dismiss() -> void:
+	if not is_inside_tree():
+		return
+	for resident in residents():
+		resident.queue_free()
