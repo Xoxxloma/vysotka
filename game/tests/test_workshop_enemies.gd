@@ -181,11 +181,13 @@ func test_the_shock_worker_grows_by_steps_to_its_cap() -> bool:
 	check_near(shock.growth(), 0.0, "no growth at first")
 	check_near(shock.tune(&"creep/damage"), 15.0, "§8т.3 a blow 15")
 	var windup := shock.tune(&"creep/windup")
+	var recovery := shock.tune(&"creep/recovery")
 	var speed := shock.tune(&"creep/speed")
 	shock.lived = 8.5
 	check_near(shock.growth(), 0.2, "two steps of 4 s: +20 %")
 	check_near(shock.tune(&"creep/damage"), 18.0, "the damage with it")
-	check_near(shock.tune(&"creep/windup"), windup / 1.2, "the attack's tempo with it")
+	check_near(shock.tune(&"creep/recovery"), recovery / 1.2, "the attack's tempo with it: its recovery")
+	check_near(shock.tune(&"creep/windup"), windup, "§8яв.3а never its windup (§7's floor)")
 	check_near(shock.tune(&"creep/speed"), speed * 1.05, "§8т.7 the speed to +5 % only")
 	shock.lived = 100.0
 	check_near(shock.growth(), 0.6, "§8т.3 its cap +60 %")
@@ -203,36 +205,52 @@ func test_tier_two_waves_have_the_workshops_roles() -> bool:
 	add_node(director)
 	director.run = RunState.start(2201)
 	director.run.level = 2
-	var rows := TierPlan.waves_of(TierPlan.FIGHT, false, true, TierPlan.STAIRS, LevelTable.CREEP, [], 2)
+	var rows := TierPlan.waves_of(TierPlan.FIGHT, false, true, TierPlan.STAIRS, Tiers.SHOCK, [], 2)
 	var creeps := 0
 	for wave: Array in rows:
 		for enemy: Dictionary in wave:
 			if enemy["role"] == LevelTable.CREEP:
 				creeps += 1
-	var mixed: Array = director.call(&"_with_workshop_roles", rows.duplicate(true), {"shock": true, "fixers": 2, "fused": 0})
+	# §8яв.2 (task 24): all met, the table's roles swapped - every creep's slot 0.75 shock-worker.
+	director.run.met_roles = {Tiers.SHOCK: true, Tiers.WELDER: true, Tiers.LOADER: true, Tiers.FIXER: true, Tiers.FUSED: true, Tiers.INSPECTOR: true}
+	var mixed: Array = director.call(&"_with_workshop_roles", rows.duplicate(true), {"type": TierPlan.FIGHT, "ordinal": 4, "assigned": [] as Array[StringName], "fixers": 2, "fused": 0})
 	var shocks := 0
 	var fixers := 0
+	var left := 0
 	for wave: Array in mixed:
 		for enemy: Dictionary in wave:
-			if enemy["role"] == Tiers.SHOCK:
+			if enemy["role"] == Tiers.SHOCK and not enemy.get("elite", false):
 				shocks += 1
 			elif enemy["role"] == Tiers.FIXER:
 				fixers += 1
-	check(shocks > 0 and absf(float(shocks) / float(creeps) - 0.3) < 0.12, "§8т.4 the shock-workers in place of 30 %% of the creeps: %d of %d" % [shocks, creeps])
+			elif enemy["role"] == LevelTable.CREEP:
+				left += 1
+	check(shocks > 0 and absf(float(shocks) / float(creeps) - 0.75) < 0.12, "§8яв.3а a creep's slot 0.75 shock-worker: %d of %d" % [shocks, creeps])
+	check_eq(left, 0, "§8яв.2 no creep on tier 2")
 	check_eq(fixers, 2, "§8т.4 the fixers")
-	# One new role a room.
-	var layout := RoomTemplates.make(&"t2_shop_hall")
+	# One new role a room while the rooms are enough, the welder first (test_workforce24: the guarantee).
+	director.run.tier = TierPlan.build(2201, 2)
+	director.run.path = TierPlan.STAIRS
+	director.run.vent_offer = false
 	director.run.met_roles = {}
-	for room in 6:
-		var before: int = director.run.met_roles.size()
-		director.call(&"_workshop_roles", TierPlan.FIGHT, layout, director.run.rng(room))
-		check(director.run.met_roles.size() - before <= 1, "§8т.4 one new role a room (room %d)" % room)
-	check(director.run.met_roles.has(Tiers.SHOCK), "the shock-worker met first")
+	var layout := RoomTemplates.make(&"t2_shop_hall")
+	var firsts: Array[StringName] = []
+	for room in range(1, director.run.tier.size() + 1):
+		if not TierPlan.FIGHTING.has(director.run.tier.type_of(room)):
+			continue
+		director.run.room = room
+		var roles: Dictionary = director.call(&"_workshop_roles", director.run.tier.type_of(room), layout, director.run.rng(room))
+		var assigned: Array[StringName] = roles["assigned"]
+		check(assigned.size() <= 1, "§8яв.2б one new role a room (room %d): %s" % [room, assigned])
+		firsts.append_array(assigned)
+		director.call(&"_with_workshop_roles", TierPlan.waves_of(director.run.tier.type_of(room), false, true, TierPlan.STAIRS, Tiers.SHOCK, [], 2), roles)
+	check(not firsts.is_empty() and firsts[0] == Tiers.WELDER, "§8яв.2б the welder first: %s" % [firsts])
+	check(director.run.met_roles.has(Tiers.SHOCK), "the shock-worker met (room 1's mass)")
 	var seen := {}
-	for seed in 40:
+	for seed in 60:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed
-		seen[TierPlan.elite_role(true, rng, 2)] = true
+		seen[Workforce.elite_role(true, director.run.met_roles, rng)] = true
 	check(seen.has(Tiers.FIXER) and seen.has(Tiers.SHOCK), "§8т.5 an elite fixer or shock-worker")
-	check(not seen.has(Tiers.FUSED), "§8т.5 never an elite fused")
+	check(not seen.has(Tiers.FUSED) and not seen.has(Tiers.INSPECTOR), "§8т.5 never an elite fused, §8яв.2 nor an inspector")
 	return true

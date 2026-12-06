@@ -1502,6 +1502,11 @@ func _nearest_enemy(player: Node3D, waves: WaveDirector, grabber: bool) -> Node3
 			rank = 4
 		elif enemy is Shooter or enemy is Fixer:
 			rank = 0
+		# Rules §8яв.1 (task 24): marked «БРАК», the inspector first - a blow takes the
+		# mark off (the loader's ram and the welder's beam it meets as the brute's
+		# charge and the shooter's line: theirs are those classes').
+		elif enemy is Inspector and Inspector.is_marked(player):
+			rank = 0
 		elif grabber and enemy is Creep:
 			rank = 1
 		if distance < best_distance[rank]:

@@ -331,7 +331,8 @@ func test_the_notebook_s_tabs() -> bool:
 	return true
 
 
-## §8ч.3 with §8м.1: all 24 notes and all 15 cards (the scriptwriter's texts),
+## §8ч.3 with §8м.1: all 24 notes and all the cards (the scriptwriter's texts;
+## 18 with task 24's loader, welder and inspector),
 ## each shown in turn - the panel on 1600 x 900, every word inside it, nothing
 ## scrolls.
 func test_the_archive_fits_the_screen() -> bool:
@@ -344,7 +345,8 @@ func test_the_archive_fits_the_screen() -> bool:
 	screen.open(RunOverlay.ally_page(PerkShopScreen.TEACHER))
 	await frames(2)
 	var panel := screen.find_child("Panel", true, false) as Control
-	var counts := {PerkShopScreen.TAB_NOTES: 24, PerkShopScreen.TAB_CARDS: 15}
+	var counts := {PerkShopScreen.TAB_NOTES: 24, PerkShopScreen.TAB_CARDS: Archive.CARDS.size()}
+	check_eq(Archive.CARDS.size(), 18, "§8яв.3 the cards with the loader's, the welder's and the inspector's")
 	for tab_id: StringName in counts:
 		check(screen.show_tab(tab_id), "the tab %s" % tab_id)
 		await frames(2)

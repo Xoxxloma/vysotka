@@ -35,12 +35,13 @@ const REAL_WEIGHT := 2.0
 ## strings' name (CARD_<NAME>_TITLE).
 const CARDS: Array[StringName] = [
 	&"hero", &"creep", &"shooter", &"support", &"brute", &"jumper", &"kamikaze",
-	&"fixer", &"fused", &"shock", &"elite", &"phantom", &"boss", &"brigade", &"house_core",
+	&"fixer", &"fused", &"shock", &"loader", &"welder", &"inspector", &"elite", &"phantom", &"boss", &"brigade", &"house_core",
 ]
 const CARD_NAMES: Dictionary[StringName, String] = {
 	&"hero": "HERO", &"creep": "CREEP", &"shooter": "SHOOTER", &"support": "HEALER",
 	&"brute": "BRUTE", &"jumper": "JUMPER", &"kamikaze": "KAMIKAZE", &"fixer": "FIXER",
-	&"fused": "FUSED", &"shock": "SHOCK", &"elite": "ELITE", &"phantom": "PHANTOM",
+	&"fused": "FUSED", &"shock": "SHOCK", &"loader": "LOADER", &"welder": "WELDER", &"inspector": "INSPECTOR",
+	&"elite": "ELITE", &"phantom": "PHANTOM",
 	&"boss": "TRIO", &"brigade": "BRIGADE", &"house_core": "CORE",
 }
 ## Open from the first (§8ч.2): the stranger - Рыжий himself.

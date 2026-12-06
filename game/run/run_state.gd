@@ -42,6 +42,9 @@ var augments_taken: int = 0
 ## Rules §8т.4 (task 21): the workshops' roles the run has met (Tiers.NEW_ROLES:
 ## a room meets one new at most).
 var met_roles: Dictionary[StringName, bool] = {}
+## Rules §8яв.2г (task 24): the vents will be at the door of this tier's fork
+## (t2/vent_offer, drawn as tier 2 begins with R-57's places).
+var vent_offer: bool = false
 ## Rules §8ш (task 21, idea 10): the residents' events met this run (id -> its
 ## choice) - each once a run.
 var events_met: Dictionary = {}

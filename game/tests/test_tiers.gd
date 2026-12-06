@@ -89,6 +89,10 @@ func _build(tiers: int = 2, open: bool = true, structure: int = 1) -> void:
 		T: StubEnemy.make_scene(T, "Стрелок"),
 		LevelTable.JUMPER: StubEnemy.make_scene(LevelTable.JUMPER, "Прыгун"),
 		LevelTable.KAMIKAZE: StubEnemy.make_scene(LevelTable.KAMIKAZE, "Камикадзе"),
+		# §8яв.2 (task 24): tier 2's workers in its waves - stubs too.
+		Tiers.LOADER: StubEnemy.make_scene(Tiers.LOADER, "Погрузчик"),
+		Tiers.WELDER: StubEnemy.make_scene(Tiers.WELDER, "Сварщик"),
+		Tiers.INSPECTOR: StubEnemy.make_scene(Tiers.INSPECTOR, "Контролёр ОТК"),
 		RunDirector.BOSS: StubEnemy.make_scene(RunDirector.BOSS, "Трёхликая"),
 	}
 	_director.setup(_arena, _player, _waves, scenes)
@@ -286,7 +290,8 @@ func test_tier_two_boss_stand_in_is_a_horde_with_the_brigadier_in_wave_three() -
 		if index == RunDirector.BRIGADIER_WAVE:
 			check_eq(elites.size(), 1, "§8с.12 the brigadier in wave 3")
 			if not elites.is_empty():
-				check_eq(elites[0]["role"], RunDirector.BRUTE, "an elite brute")
+				# §8яв.2 (task 24): no tier 1's enemy on tier 2 - the brute's place the loader's.
+				check_eq(elites[0]["role"], Tiers.LOADER, "an elite loader (the brute's place on tier 2)")
 		else:
 			check(elites.is_empty(), "wave %d: no elite" % (index + 1))
 	await _clear_room()

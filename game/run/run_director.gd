@@ -133,6 +133,10 @@ const DEFAULT_SCENES: Dictionary[StringName, PackedScene] = {
 	Tiers.FIXER: preload("res://enemies/fixer.tscn"),
 	Tiers.FUSED: preload("res://enemies/fused.tscn"),
 	Tiers.SHOCK: preload("res://enemies/shock.tscn"),
+	# Rules §8яв.1 (task 24): tier 2's own three.
+	Tiers.LOADER: preload("res://enemies/loader.tscn"),
+	Tiers.WELDER: preload("res://enemies/welder.tscn"),
+	Tiers.INSPECTOR: preload("res://enemies/inspector.tscn"),
 }
 const PICKUP_SCENE := preload("res://pickups/module_pickup.tscn")
 ## The two things before the climb (rules §8а.14а), by the knob of their price.
@@ -2000,6 +2004,9 @@ func fork_paths(places: int, avoid: StringName = &"") -> Array[StringName]:
 	var paths: Array[StringName] = TierPlan.PATHS.duplicate()
 	if run != null and run.tier != null and not run.tier.vent_fits(run.room, run.tier_used, rewards_on()):
 		paths.erase(TierPlan.VENT)
+	# Rules §8яв.2г: on tier 2 the vents only when drawn as the tier began (t2/vent_offer).
+	if run != null and run.level >= 2 and not run.vent_offer:
+		paths.erase(TierPlan.VENT)
 	# §8ц.8: the house's favourite left out while two others still fill the places
 	# (a fork of two: both doors the other paths); with three it is shut at its door.
 	if avoid != &"" and paths.has(avoid) and paths.size() - 1 >= mini(maxi(places, 2), paths.size()):
@@ -2103,8 +2110,10 @@ func _start_tier_room() -> void:
 		var laid := Workshops.lay(layout, ordinal, hash([run.run_seed, run.level, run.room, &"machines"]), ordinal >= 3 and not run.pair_laid)
 		if laid.get("pair", false):
 			run.pair_laid = true
-		roles = _workshop_roles(type, layout, run.rng(STREAM_TIER + 9))
-		layout.fused_spots = Workshops.fused_spots(layout, int(roles.get("fused", 0)), run.rng(STREAM_TIER + 10))
+		# Rules §8яв.2г: the vents' rooms tier 1's tables - no worker, no role met there.
+		if run.path != TierPlan.VENT:
+			roles = _workshop_roles(type, layout, run.rng(STREAM_TIER + 9))
+			layout.fused_spots = roles["fused_spots"]
 	# Every zone of the room before goes with it.
 	for zone in get_tree().get_nodes_in_group(FixerZone.GROUP):
 		(zone as FixerZone).cancel()
@@ -2140,17 +2149,14 @@ func _start_tier_room() -> void:
 	elif type == TierPlan.BOSS:
 		_room_waves = _boss_waves()
 	elif TierPlan.FIGHTING.has(type):
-		var elite_role := TierPlan.elite_role(second, rng, run.level)
-		# Rules §8в.15 (R-52): 1-2 kamikazes or jumpers in the last wave, drawn only with the knob on.
-		var specials := TierPlan.late_specials(type, second, rng)
-		# Rules §8ж.3 (task 14): the brute from the first fight on.
-		_room_waves = TierPlan.waves_of(type, second, true, run.path, elite_role, specials, run.level)
-		if not roles.is_empty():
-			_room_waves = _with_workshop_roles(_room_waves, roles)
+		_room_waves = _tier_waves(type, second, rng, roles)
 		# §8ш.3: the snitch's report - a wave more here, the last one again.
 		if run.extra_waves > 0 and not _room_waves.is_empty():
 			_room_waves.append((_room_waves[-1] as Array).duplicate(true))
 			run.extra_waves -= 1
+			# §8яв.1 (the critic): its copy keeps one inspector a room.
+			if run.level >= 2:
+				Workforce.one_inspector(_room_waves)
 		# Rules §8а.2: the next wave of the horde comes at half of the one before;
 		# §8в.15: the others at `tier/wave_next_share` of it killed.
 		rules = TierPlan.wave_rules(type, _room_waves.size())
@@ -2377,8 +2383,11 @@ func brigade_extras() -> int:
 ## B) - the horde's waves of tier 2 (its second half, the path's creeps, the
 ## workshops' shock-workers and a fixer, as §8ф.3 has the core call them).
 func _roof_waves(rng: RandomNumberGenerator) -> Array:
-	var rows := TierPlan.waves_of(TierPlan.HORDE, true, true, run.path, TierPlan.elite_role(true, rng, 2), [], 2)
-	rows = _with_workshop_roles(rows, {"shock": true, "fixers": 1, "fused": 0})
+	var rows := TierPlan.waves_of(TierPlan.HORDE, true, true, run.path, Workforce.elite_role(true, {Tiers.WELDER: true, Tiers.LOADER: true, Tiers.FIXER: true}, rng), [], 2)
+	# §8яв.2: tier 2's workers, a fixer in the second wave.
+	rows = Workforce.swap(rows)
+	if rows.size() >= 2:
+		(rows[1] as Array).append({"role": Tiers.FIXER, "elite": false})
 	# §8ф.7: a wave no bigger than the roof holds (roof/alive_max).
 	var most := roundi(Tuning.f(&"roof/alive_max", HouseCore.TUNING[&"roof/alive_max"]))
 	for wave: Array in rows:
@@ -2962,7 +2971,8 @@ func _brigade_waves(rng: RandomNumberGenerator) -> Array:
 	var rows := TierPlan.waves_of(TierPlan.HORDE, true, true, run.path, TierPlan.elite_role(true, rng), [], run.level)
 	if rows.size() > BRIGADIER_WAVE:
 		(rows[BRIGADIER_WAVE] as Array).push_front({"role": BRUTE, "elite": true})
-	return rows
+	# §8яв.2: no tier 1's enemy on tier 2 - its workers (the brigadier a loader).
+	return Workforce.swap(rows) if run.level >= 2 else rows
 
 
 ## Rules §8с.1-2: on to tier `tier` - its plan (TierPlan.build: tier 2's 8-9
@@ -2983,9 +2993,7 @@ func _enter_tier(tier: int, at_boss: bool = false) -> void:
 	if run.punch_tier > 0.0:
 		run.punch_tier = 0.0
 		_apply_reward_modifiers()
-	var first := RandomNumberGenerator.new()
-	first.seed = hash([run.run_seed, &"path", tier])
-	run.path = TierPlan.PATHS[first.randi_range(0, TierPlan.PATHS.size() - 1)]
+	_draw_tier_paths(tier)
 	_fork_edits = {}
 	Tiers.apply_numbers(tier)
 	# Rules §8яа.5 (task 22): the tier's floor - raised to as it begins.
@@ -2996,6 +3004,28 @@ func _enter_tier(tier: int, at_boss: bool = false) -> void:
 		_start_room(true)
 		return
 	_start_stairs()
+
+
+## The tier's first path drawn by the seed. Rules §8яв.2г: tier 2's first
+## stretch the workshop or the store, never the vents; the vents at its fork's
+## door with t2/vent_offer, drawn now (with R-57's places) - the guarantee of
+## §8яв.2в counts by it (run.vent_offer).
+func _draw_tier_paths(tier: int) -> void:
+	var first := RandomNumberGenerator.new()
+	first.seed = hash([run.run_seed, &"path", tier])
+	run.path = TierPlan.PATHS[first.randi_range(0, TierPlan.PATHS.size() - 1)]
+	run.vent_offer = false
+	if tier < 2:
+		return
+	# Tier 2 and the roof (the lead, the critic's note: the roof is its own fight,
+	# never the vents' 0.7 creeps) - the workshop or the store.
+	var stretch: Array[StringName] = [TierPlan.STAIRS, TierPlan.FLATS]
+	run.path = stretch[first.randi_range(0, stretch.size() - 1)]
+	var offer := RandomNumberGenerator.new()
+	offer.seed = hash([run.run_seed, &"vent_offer", tier])
+	var forks := run.tier.forks()
+	var drawn := offer.randf() < Tiers.tuned(&"t2/vent_offer")
+	run.vent_offer = drawn and not forks.is_empty() and run.tier.vent_fits(forks[0], {}, rewards_on())
 
 
 ## Rules §8с.2: the stairs between the tiers (Stairway) - room 0 of tier 2, no
@@ -3089,54 +3119,87 @@ func off_machines(at: Vector3) -> Vector3:
 	return at
 
 
-## Rules §8т.4 (task 21, idea 4): tier 2's roles of a fighting room of `type` -
-## {shock, fixers, fused}: the shock-workers in every one (t2/shock_share of
-## the creeps), 1-2 fixers in a fight and a horde from the fighting room
-## t2/fixers_from on, 0-2 fused where the room has the workshops' machines;
-## the fused and the fixers with the presses no more than t2/red_max (§8т.7). A
-## role the run has not met yet comes alone: a room meets one new one at most
-## (Tiers.NEW_ROLES' order), the others not in it (run.met_roles).
+## Rules §8т.4 (task 21, idea 4) with §8яв.2-2в (task 24): tier 2's roles of a
+## fighting room of `type` (not the vents'), as it begins - {type, ordinal,
+## assigned, fixers, fused, fused_spots}. The guarantee's roles first
+## (Workforce.assign: the run's unmet ones this room must bring, by the
+## fighting rooms of tier 2 left before the Brigade on the worst path still
+## possible); then the random ones: 1-2 fixers in a fight and a horde from the
+## fighting room t2/fixers_from on, 0-2 fused where the room has the
+## workshops' machines - a role the run has not met and this room was not
+## assigned none of them (one new a room). §8т.7: the presses and the random
+## fixers and fused no more than t2/red_max red sources - an assigned one never
+## cut. An assigned fused with no machine's spot stands at a wall (§8т.2).
 func _workshop_roles(type: StringName, layout: RoomLayout, rng: RandomNumberGenerator) -> Dictionary:
-	var plan := {Tiers.SHOCK: 1, Tiers.FIXER: 0, Tiers.FUSED: 0}
-	if (type == TierPlan.FIGHT or type == TierPlan.HORDE) and _fighting_ordinal() >= roundi(Tiers.tuned(&"t2/fixers_from")):
-		plan[Tiers.FIXER] = rng.randi_range(1, maxi(roundi(Tiers.tuned(&"t2/fixers_max")), 1))
+	var ordinal := _fighting_ordinal()
+	var left := Workforce.rooms_left(run.tier, run.room, run.path, run.vent_offer)
+	var machine_spots := Workshops.fused_spots(layout, 1, run.rng(STREAM_TIER + 11))
+	var assigned := Workforce.assign(run.met_roles, ordinal, left, not machine_spots.is_empty())
+	var fixers := 0
+	var fused := 0
+	if (type == TierPlan.FIGHT or type == TierPlan.HORDE) and ordinal >= roundi(Tiers.tuned(&"t2/fixers_from")):
+		fixers = rng.randi_range(1, maxi(roundi(Tiers.tuned(&"t2/fixers_max")), 1))
 	if not Workshops.fused_machines(layout).is_empty():
-		plan[Tiers.FUSED] = rng.randi_range(0, maxi(roundi(Tiers.tuned(&"t2/fused_max")), 0))
-	# §8т.7: three red sources on the floor at most - the presses first, then the fixers.
-	var red := maxi(roundi(Tiers.tuned(&"t2/red_max")) - layout.presses.size(), 0)
-	plan[Tiers.FIXER] = mini(plan[Tiers.FIXER], red)
-	plan[Tiers.FUSED] = mini(plan[Tiers.FUSED], red - plan[Tiers.FIXER])
-	# §8т.4: one new role a room.
-	var new_one := &""
-	for role in Tiers.NEW_ROLES:
-		if int(plan[role]) <= 0 or run.met_roles.has(role):
-			continue
-		if new_one == &"":
-			new_one = role
-		else:
-			plan[role] = 0
-	for role in Tiers.NEW_ROLES:
-		if int(plan[role]) > 0:
-			run.met_roles[role] = true
-	return {"shock": int(plan[Tiers.SHOCK]) > 0, "fixers": int(plan[Tiers.FIXER]), "fused": int(plan[Tiers.FUSED])}
+		fused = rng.randi_range(0, maxi(roundi(Tiers.tuned(&"t2/fused_max")), 0))
+	if not run.met_roles.has(Tiers.FIXER) and not assigned.has(Tiers.FIXER):
+		fixers = 0
+	if not run.met_roles.has(Tiers.FUSED) and not assigned.has(Tiers.FUSED):
+		fused = 0
+	# §8т.7: the red sources - the assigned ones first and never cut, the presses,
+	# then the random fixers, then the random fused.
+	var sure_fixers := 1 if assigned.has(Tiers.FIXER) else 0
+	var sure_fused := 1 if assigned.has(Tiers.FUSED) else 0
+	var red := maxi(roundi(Tiers.tuned(&"t2/red_max")) - layout.presses.size() - sure_fixers - sure_fused, 0)
+	var more_fixers := mini(maxi(fixers - sure_fixers, 0), red)
+	red -= more_fixers
+	var more_fused := mini(maxi(fused - sure_fused, 0), red)
+	fixers = sure_fixers + more_fixers
+	fused = sure_fused + more_fused
+	var spots := Workshops.fused_spots(layout, fused, run.rng(STREAM_TIER + 10))
+	if spots.size() < sure_fused:
+		spots.append_array(Workforce.wall_spots(layout, sure_fused - spots.size(), run.rng(STREAM_TIER + 12)))
+	# The lead: no machine's spot, no wall's - he stays unmet and the next fighting
+	# room is assigned him again; the last one before the Brigade any free floor.
+	if spots.size() < sure_fused and left <= 1:
+		spots.append_array(Workforce.floor_spots(layout, sure_fused - spots.size(), run.rng(STREAM_TIER + 13)))
+	return {"type": type, "ordinal": ordinal, "assigned": assigned, "fixers": fixers, "fused": spots.size(), "fused_spots": spots}
 
 
-## §8т.4: the waves of `rows` with the workshops' roles of `roles`: the
-## shock-workers in place of t2/shock_share of each wave's creeps (rounded, the
-## last ones), the fixers in the second wave (the first of one).
+## The waves of a fighting room of `type` of the tier: its elite (§8яв.2в: on
+## tier 2 of a met role only; the vents' of tier 1's), the late specials, the
+## table (TierPlan.waves_of); on tier 2 but the vents with its workers and the
+## roles of `roles` (_workshop_roles) - the director's and the tests' (the
+## guarantee's 500 seeds) one way.
+func _tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, roles: Dictionary) -> Array:
+	var workers := not roles.is_empty()
+	var elite_role := Workforce.elite_role(second, run.met_roles, rng) if workers else TierPlan.elite_role(second, rng, mini(run.level, 1))
+	# Rules §8в.15 (R-52): 1-2 kamikazes or jumpers in the last wave, drawn only with the knob on.
+	var specials := TierPlan.late_specials(type, second, rng)
+	# Rules §8ж.3 (task 14): the brute from the first fight on.
+	var rows := TierPlan.waves_of(type, second, true, run.path, elite_role, specials, run.level)
+	if workers:
+		rows = _with_workshop_roles(rows, roles)
+	return rows
+
+
+## §8т.4 with §8яв.2-2в: the waves of `rows` with the workshops' roles of
+## `roles` (_workshop_roles): tier 2's workers (Workforce.compose - the swap,
+## the inspector's slot, the new roles not assigned shock-workers, the assigned
+## put in), the fixers in the second wave (the first of one); the run has met
+## them all now (the fused too).
 func _with_workshop_roles(rows: Array, roles: Dictionary) -> Array:
-	if bool(roles.get("shock", false)):
-		var share := clampf(Tiers.tuned(&"t2/shock_share"), 0.0, 1.0)
-		for wave: Array in rows:
-			var creeps: Array = wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == LevelTable.CREEP and not enemy.get("elite", false))
-			var count := floori(float(creeps.size()) * share + 0.5)
-			for index in count:
-				(creeps[creeps.size() - 1 - index] as Dictionary)["role"] = Tiers.SHOCK
+	var assigned: Array[StringName] = roles.get("assigned", [] as Array[StringName])
+	rows = Workforce.compose(rows, roles.get("type", TierPlan.FIGHT), int(roles.get("ordinal", 1)), run.met_roles, assigned)
 	var fixers := int(roles.get("fixers", 0))
 	if fixers > 0 and not rows.is_empty():
 		var wave: Array = rows[mini(1, rows.size() - 1)]
 		for index in fixers:
 			wave.append({"role": Tiers.FIXER, "elite": false})
+	for role: StringName in Workforce.roles_of(rows):
+		if Tiers.NEW_ROLES.has(role):
+			run.met_roles[role] = true
+	if int(roles.get("fused", 0)) > 0:
+		run.met_roles[Tiers.FUSED] = true
 	return rows
 
 

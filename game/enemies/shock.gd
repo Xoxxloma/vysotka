@@ -2,7 +2,7 @@
 ## (стахановец) - haste. A creep of the melee (its windup, its lunge, a punch
 ## cuts it): its blow `shock/damage` 15, health `shock/hp` 70. Every
 ## `shock/step_sec` 4 s of its life its damage and the tempo of its attack (the
-## windup and the recovery shorter) grow by `shock/step` 10 %, up to
+## recovery shorter; §8яв.3а: never the windup) grow by `shock/step` 10 %, up to
 ## `shock/cap` +60 %; its speed only up to `shock/speed_cap` +5 % (about 6.9 m/s,
 ## slower than the hero's 7). The growth is seen: redder (a red overlay on its
 ## model, red is the enemy's) and bigger (up to `shock/size_cap` x1.1); the line
@@ -77,7 +77,7 @@ func _tuning() -> Dictionary[StringName, float]:
 
 ## The creep's keys it has its own of are its own (creep/hp -> shock/hp,
 ## creep/damage -> shock/damage), then the growth: the damage times it, the
-## windup and the recovery shorter by it, the speed by it up to speed_cap.
+## recovery shorter by it (§8яв.3а: never the windup), the speed by it up to speed_cap.
 func tune(key: StringName) -> float:
 	var text := String(key)
 	if text.begins_with("creep/"):
@@ -89,7 +89,9 @@ func tune(key: StringName) -> float:
 	match key:
 		&"shock/damage":
 			value *= 1.0 + grown
-		&"creep/windup", &"creep/recovery":
+		&"creep/recovery":
+			# §8яв.3а (the critic): the tempo is the recovery's - the windup never
+			# shorter than creep/windup (§7's floor).
 			value /= 1.0 + grown
 		&"creep/speed":
 			value *= 1.0 + minf(grown, Tuning.f(&"shock/speed_cap", TUNING_OWN[&"shock/speed_cap"]))
