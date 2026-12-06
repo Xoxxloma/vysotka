@@ -2,12 +2,16 @@
 ## written and read so that a crash or a broken file never loses the progress.
 ## - Write: the config into `<name>.tmp`; the main file, when it reads whole, copied
 ##   to `<name>.bak` (one copy: the main's state before this write); the .tmp then
-##   takes the main's place. A broken main never becomes the copy (the good copy
-##   stays); with no main the old copy goes (it was another save's).
+##   takes the main's place (RENAME_TRIES tries RENAME_WAIT_MS apart: an antivirus
+##   or an indexer may hold the fresh .tmp). A broken main never becomes the copy,
+##   and the copy is never taken away by a write (§8ы.5а, the critic: two renames
+##   failed in a row once left neither main nor copy).
 ## - Read: the main; it there but unreadable, or empty with no version - its .bak
-##   (a warning once, `restored` for the menu's line); no main - none (a new game:
-##   it was removed on purpose - «Новая игра», a test), unless a .tmp lies there (a
-##   write cut short: then the .bak). A .tmp is never read.
+##   (a warning once, `restored` for the menu's line), written back as the main at
+##   once (§8ы.5а: the line once, not every launch); no main - none (a new game: it
+##   was removed on purpose - «Новая игра», a test), unless a .tmp lies there (a
+##   write cut short: then the .bak). The .tmp read only when neither the main nor
+##   the .bak reads and it is whole.
 ## - Version: [save] version, VERSION now. A file with none is version 1 (the
 ##   format up to task 21) and migrate() brings it up in memory, every key as it
 ##   was; the version is written with the next write. A file of a newer version
@@ -24,6 +28,9 @@ const SECTION := "save"
 const VERSION_KEY := "version"
 const TMP := ".tmp"
 const BAK := ".bak"
+## §8ы.5а: the .tmp's rename into the main tried this often, this far apart.
+const RENAME_TRIES := 3
+const RENAME_WAIT_MS := 50
 
 ## Set when a file was read from its copy; the menu shows its line once (take_restored()).
 static var restored: bool = false
@@ -31,6 +38,8 @@ static var restored: bool = false
 static var _warned: Dictionary = {}
 ## The last read's status by path.
 static var _status: Dictionary = {}
+## The tests' stand-in for the rename (a held file): (from, to) -> Error; none, the real one.
+static var _rename: Callable = Callable()
 
 
 ## The version of `config`: 1 with none (the format before §8ы).
@@ -44,14 +53,24 @@ static func read(path: String) -> ConfigFile:
 	var status := Status.OK
 	if config == null:
 		var cut_short := FileAccess.file_exists(path + TMP)
+		var from := path + BAK
 		if FileAccess.file_exists(path) or cut_short:
-			config = _sound(path + BAK)
+			config = _sound(from)
+			if config == null:
+				# §8ы.5а: neither the main nor the copy - the .tmp, whole.
+				from = path + TMP
+				config = _sound(from)
 		if config == null:
 			_status[path] = Status.NONE
 			return ConfigFile.new()
 		status = Status.RESTORED
-		if _warn(path, "restored", "SaveFile: %s %s - read from its copy %s" % [path, "cut short" if cut_short and not FileAccess.file_exists(path) else "unreadable", path + BAK]):
+		if _warn(path, "restored", "SaveFile: %s %s - read from %s" % [path, "cut short" if cut_short and not FileAccess.file_exists(path) else "unreadable", from]):
 			restored = true
+		# §8ы.5а: written back as the main at once (the menu's line once).
+		if version_of(config) <= VERSION:
+			var copy := ConfigFile.new()
+			copy.parse(config.encode_to_text())
+			write(copy, path)
 	var version := version_of(config)
 	if version > VERSION:
 		status = Status.NEWER
@@ -91,14 +110,26 @@ static func write(config: ConfigFile, path: String) -> Error:
 		error = DirAccess.copy_absolute(_global(path), _global(bak))
 		if error != OK:
 			return error
-	elif not FileAccess.file_exists(path) and FileAccess.file_exists(bak):
-		# No main: the copy was another save's.
-		DirAccess.remove_absolute(_global(bak))
+	# §8ы.5а: the copy never taken away here - with no main it may be all there is.
 	if FileAccess.file_exists(path):
 		error = DirAccess.remove_absolute(_global(path))
 		if error != OK:
 			return error
-	return DirAccess.rename_absolute(_global(tmp), _global(path))
+	for attempt in RENAME_TRIES:
+		error = _move(tmp, path)
+		if error == OK:
+			return OK
+		if attempt + 1 < RENAME_TRIES:
+			OS.delay_msec(RENAME_WAIT_MS)
+	push_warning("SaveFile: %s not renamed into %s (%s) - its copy and the .tmp kept" % [tmp, path, error_string(error)])
+	# Warned here: the callers say nothing more of it.
+	return ERR_BUSY
+
+
+static func _move(from: String, to: String) -> Error:
+	if _rename.is_valid():
+		return _rename.call(from, to)
+	return DirAccess.rename_absolute(_global(from), _global(to))
 
 
 ## True when the file at `path` is of a newer version than the game.
@@ -145,6 +176,7 @@ static func reset() -> void:
 	restored = false
 	_warned.clear()
 	_status.clear()
+	_rename = Callable()
 
 
 ## True once after a file was read from its copy (the menu's line), then false.

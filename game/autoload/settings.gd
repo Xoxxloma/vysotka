@@ -753,7 +753,7 @@ func _save() -> void:
 		config.set_value(CONTROLS_SECTION, String(action), entries)
 	# §8ы: a .tmp, one .bak, the version; a newer file never written over (its warning SaveFile's).
 	var error := SaveFile.write(config, target)
-	if error != OK and error != ERR_UNAUTHORIZED:
+	if error != OK and error != ERR_UNAUTHORIZED and error != ERR_BUSY:
 		push_warning("Settings: cannot write %s (%s)" % [target, error_string(error)])
 
 

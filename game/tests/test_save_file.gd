@@ -75,6 +75,7 @@ func test_a_broken_main_read_from_its_copy_the_menu_s_line_once() -> bool:
 	_put(path, "[meta\nscrap=12 ]]] not a config")
 	check_eq(MetaStore.scrap(), 5, "§8ы.2 a broken main: the .bak's")
 	check_eq(SaveFile.status_of(path), SaveFile.Status.RESTORED, "its status")
+	check_eq(int(_raw(path).get_value(MetaStore.SECTION, MetaStore.SCRAP_KEY, -1)), 5, "§8ы.5а written back as the main at once")
 	var menu := _menu()
 	check_eq(menu.save_note(), tr(&"SAVE_RESTORED"), "§8ы.2 the menu's line")
 	check(not tr(&"SAVE_RESTORED").is_empty() and tr(&"SAVE_RESTORED") != "SAVE_RESTORED", "its words in the table")
@@ -97,11 +98,39 @@ func test_a_leftover_tmp_never_read_no_main_a_new_game() -> bool:
 	check_eq(MetaStore.scrap(), 12, "§8ы.6 a leftover .tmp ignored")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	check_eq(MetaStore.scrap(), 5, "no main with a .tmp there - a write cut short: the .bak's")
+	check(FileAccess.file_exists(path), "§8ы.5а the copy written back as the main")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path + SaveFile.TMP))
 	check_eq(MetaStore.scrap(), 0, "no main, no .tmp (removed on purpose): a new game, the copy not read")
 	check_eq(SaveFile.status_of(path), SaveFile.Status.NONE, "its status")
 	MetaStore.add_scrap(3)
-	check(not FileAccess.file_exists(path + SaveFile.BAK), "the old copy gone with the new save")
+	check(FileAccess.file_exists(path + SaveFile.BAK), "§8ы.5а a write never takes the copy away")
+	return true
+
+
+func test_two_failed_renames_keep_the_copy_then_the_tmp_is_read() -> bool:
+	var path := _own_meta()
+	MetaStore.add_scrap(5)
+	MetaStore.add_scrap(7)
+	var tries := [0]
+	SaveFile._rename = func(_from: String, _to: String) -> Error:
+		tries[0] += 1
+		return ERR_BUSY
+	# The .tmp held (an antivirus): the write's rename fails - the main gone, the copy and the .tmp kept.
+	MetaStore.add_scrap(1)
+	check_eq(int(tries[0]), SaveFile.RENAME_TRIES, "§8ы.5а the rename tried %d times" % SaveFile.RENAME_TRIES)
+	check(not FileAccess.file_exists(path) and FileAccess.file_exists(path + SaveFile.TMP), "control: no main, the .tmp there")
+	check(FileAccess.file_exists(path + SaveFile.BAK), "the copy kept")
+	# A second write, its rename failing again: the copy still there.
+	MetaStore.add_scrap(1)
+	check(FileAccess.file_exists(path + SaveFile.BAK), "§8ы.5а two failed renames in a row: the copy still there")
+	check_eq(int(_raw(path + SaveFile.BAK).get_value(MetaStore.SECTION, MetaStore.SCRAP_KEY, -1)), 12, "its state the one before the failed writes")
+	# The copy unreadable too: the whole .tmp is read.
+	_put(path + SaveFile.BAK, "]]] broken")
+	SaveFile._rename = Callable()
+	SaveFile.reset()
+	check(MetaStore.scrap() >= 6, "§8ы.5а neither main nor copy: the .tmp read: %d" % MetaStore.scrap())
+	check(FileAccess.file_exists(path), "and written back as the main")
 	return true
 
 

@@ -48,8 +48,8 @@ static func _read() -> ConfigFile:
 
 static func _write(config: ConfigFile) -> void:
 	var error := SaveFile.write(config, file())
-	# A newer file's refusal is SaveFile's warning, once.
-	if error != OK and error != ERR_UNAUTHORIZED:
+	# A newer file's refusal and a held .tmp (ERR_BUSY) are SaveFile's warnings.
+	if error != OK and error != ERR_UNAUTHORIZED and error != ERR_BUSY:
 		push_error("MetaStore: cannot write %s (%s)" % [file(), error_string(error)])
 
 
