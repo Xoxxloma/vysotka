@@ -40,10 +40,11 @@ func test_the_files_in_the_game_are_the_assets() -> bool:
 			var asset := _root().path_join(path.replace(SfxPlayer.DIR, "assets/audio"))
 			check(FileAccess.file_exists(asset), "and in assets: %s" % asset)
 			check_eq(FileAccess.get_sha256(ProjectSettings.globalize_path(path)), FileAccess.get_sha256(asset), "the lead: %s is the asset's copy" % path)
-	# §8г.14 (task 12): the click of the dash's end came to the 17.
-	check_eq(SfxPlayer.SOUNDS.size(), 18, "§13.8 the 18 sounds of priority 1")
-	check_eq(files, 42, "in 42 files")
-	# Every file of priority 1 in SOURCES.csv has its copy, and only those.
+	# §8г.14 (task 12): the click of the dash's end came to the 17; §8яб.8 (task 23)
+	# the chambers' own shots, 9 more of one file each.
+	check_eq(SfxPlayer.SOUNDS.size(), 18 + 9, "§13.8 the 18 sounds of priority 1 and task 23's 9")
+	check_eq(files, 42 + 9, "in 51 files")
+	# Every file of priority 1 and of task 23 in SOURCES.csv has its copy, and only those.
 	var csv := FileAccess.open(_root().path_join(SOURCES_CSV), FileAccess.READ)
 	check(csv != null, "SOURCES.csv is there")
 	if csv == null:
@@ -54,7 +55,7 @@ func test_the_files_in_the_game_are_the_assets() -> bool:
 		var row := csv.get_csv_line()
 		if row.size() < 3 or row[0].is_empty():
 			continue
-		if row[2] != "1":
+		if row[2] != "1" and row[2] != "23":
 			continue
 		listed += 1
 		var copy := String(row[0]).replace("assets/audio", SfxPlayer.DIR)
@@ -193,7 +194,12 @@ func test_the_events_of_13_8() -> bool:
 	await fire.call(&"dash_appear", func() -> void: Events.player_dash_ended.emit())
 	await fire.call(&"hurt", func() -> void: Events.player_hit.emit(HitInfo.make(5.0, HitInfo.KIND_MELEE)))
 	await fire.call(&"drum_ready", func() -> void: Events.drum_ready.emit())
-	await fire.call(&"shot_wave", func() -> void: Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"chain"}))
+	# Rules §8яб.8 (task 23): each chamber's own shot in the loop, «Импульс» the wave's.
+	await fire.call(&"bolt_shot", func() -> void: Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"chain"}))
+	await fire.call(&"shot_wave", func() -> void: Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"wave"}))
+	for pair: Array in [[&"lunge", &"lunge_shot"], [&"stun", &"jam_shot"], [&"casing", &"casing_shot"], [&"heartburst", &"synth_shot"], [&"arson", &"canister_shot"], [&"ram_drive", &"ram_shot"], [&"coupling", &"coupling_shot"]]:
+		await fire.call(pair[1], func() -> void: Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": pair[0]}))
+	check_eq(audio.shot_sound(&"kinetic"), &"shot_wave", "a passive's (never fired) the wave's")
 	await fire.call(&"misfire", func() -> void: Events.drum_fired.emit({"outcome": Drum.OUT_MISFIRE, "module": &"kinetic", "misfire_reason": Drum.REASON_PASSIVE}))
 	await fire.call(&"cursed_shot", func() -> void: Events.drum_fired.emit({"outcome": Drum.OUT_GLITCH, "module": ModuleDb.NONE}))
 	await fire.call(&"q_spin", func() -> void: Events.drum_fired.emit({"outcome": Drum.OUT_STEP, "module": ModuleDb.NONE}))

@@ -8,6 +8,10 @@
 ## mouse's point (10 m at most), the stick's nearest group in its cone or 7 m;
 ## the landing's outline while the throw is under the hammer; a setup's recharge
 ## half. The old drum (preset -1) as it was.
+## Slice B (§8яб.8): each chamber's own look in its colour (teal «Импульс»,
+## «Помеха», «Сцепка»; amber the technics', never the elite's gold; violet only
+## the cursed one's, in the glitch's group), the cursed one's tear of the screen
+## (a frame with the glitches off), each chamber's own shot's sound.
 extends TestCase
 
 const SOURCE := &"test_chambers23"
@@ -20,6 +24,7 @@ var _player: Player
 var _controller: DrumController
 var _effects: ModuleEffects
 var _trophies: Trophies
+var _psychosis: PsychosisLoop
 
 
 func cleanup() -> void:
@@ -51,6 +56,7 @@ func _stage(ids: Array[StringName]) -> void:
 	_controller = rig.drum
 	_effects = rig.effects
 	_trophies = rig.trophies
+	_psychosis = rig.psychosis
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	_controller.setup(rng)
@@ -111,10 +117,13 @@ func test_synth_s_core_draws_then_blasts_at_the_aim() -> bool:
 	for enemy: Enemy in [creep, near]:
 		check_near(1000.0 - enemy.health.hp, 60.0, "§8яб.2 the blast: 60 within 5 m of the core", 0.01)
 	check_near(far.health.hp, 1000.0, "none 9 m off")
-	# §8яб.2: they no core draws.
-	check(not ModuleEffects.drawn(Boss.new()), "not the boss")
-	check(not ModuleEffects.drawn(BrigadeWorker.new()), "not the Brigade's workers")
-	check(ModuleEffects.drawn(Creep.new()), "a creep")
+	# §8яб.2: they no core draws (bodies out of the tree: freed here, or they leak).
+	var bodies: Array[Node] = [Boss.new(), BrigadeWorker.new(), Creep.new()]
+	check(not ModuleEffects.drawn(bodies[0]), "not the boss")
+	check(not ModuleEffects.drawn(bodies[1]), "not the Brigade's workers")
+	check(ModuleEffects.drawn(bodies[2]), "a creep")
+	for body in bodies:
+		body.free()
 	return true
 
 
@@ -267,4 +276,185 @@ func test_the_old_drum_keeps_the_old_ones() -> bool:
 	_effects.cast(&"heartburst")
 	check(1000.0 - near.health.hp >= 59.9, "the old drum's «Синтез»: the blast round the hero at once")
 	check_eq(_effects.cores(), 0, "no core thrown")
+	var audio := AudioDirector.new()
+	add_node(audio)
+	await frames(2)
+	check_eq(audio.shot_sound(&"chain"), &"shot_wave", "§8яб.8 the old drum: every shot the wave's sound")
+	return true
+
+
+# --- slice B: the looks (§8яб.8) ---------------------------------------------------
+
+## The nodes under the hero's effects named `pattern` (they are renamed as they repeat).
+func _fx(pattern: String) -> Array[Node]:
+	return _effects.find_children(pattern, "", true, false)
+
+
+## The colours of the plain materials under `node` (its own and its meshes').
+func _colours(node: Node) -> Array[Color]:
+	var out: Array[Color] = []
+	var nodes: Array[Node] = [node]
+	nodes.append_array(node.find_children("*", "GeometryInstance3D", true, false))
+	for item in nodes:
+		var geometry := item as GeometryInstance3D
+		if geometry == null:
+			continue
+		var material := geometry.material_override as StandardMaterial3D
+		if material == null and geometry is MeshInstance3D and (geometry as MeshInstance3D).mesh != null:
+			material = (geometry as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
+		if material != null and not material.vertex_color_use_as_albedo:
+			out.append(material.albedo_color)
+	return out
+
+
+## Amber of the technics: hue at most 0.09 (QA's gold of the elite is 0.1-0.16), warm.
+static func _amber(colour: Color) -> bool:
+	return colour.h <= 0.09 and colour.s >= 0.5 and colour.r > colour.b
+
+
+static func _teal(colour: Color) -> bool:
+	return absf(colour.h - Palette.HERO.h) < 0.03 and colour.s > 0.3
+
+
+static func _violet(colour: Color) -> bool:
+	return colour.h > 0.7 and colour.h < 0.85 and colour.s > 0.3
+
+
+func test_each_chamber_s_own_look_in_its_colour() -> bool:
+	_stage([&"ram_drive"])
+	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -3.0))
+	await physics_frames(3)
+	# «Разрядник»: amber broken lightning with a branch.
+	_effects.cast(&"chain")
+	var bolts := _fx("FxBolt*")
+	check_eq(bolts.size(), 1, "§8яб.8 «Разрядник»: its lightning to the creep")
+	if not bolts.is_empty():
+		check(bolts[0].get_child_count() > ChamberFx.BOLT_PIECES, "broken in pieces, branching: %d" % bolts[0].get_child_count())
+		var colours := _colours(bolts[0])
+		check(not colours.is_empty() and colours.all(_amber), "amber, not the elite's gold: %s" % [colours])
+		check(not bolts[0].is_in_group(ChamberFx.GLITCH_GROUP), "no glitch's")
+	# «Помеха»: teal arcs along the cone.
+	_effects.cast(&"stun")
+	var radio := _fx("FxRadio*")
+	check_eq(radio.size(), 1, "§8яб.8 «Помеха»: its arcs")
+	if not radio.is_empty():
+		check_eq(radio[0].get_child_count(), 4, "four, running out")
+		var colours := _colours(radio[0])
+		check(not colours.is_empty() and colours.all(_teal), "teal")
+	# «Импульс»: the air bent along a ring (the shader of no colour) and dust.
+	_effects.cast(&"wave")
+	var shock := _fx("FxShock*")
+	check_eq(shock.size(), 1, "§8яб.8 «Импульс»: its shock wave")
+	if not shock.is_empty():
+		var air := (shock[0].get_child(0) as MeshInstance3D).material_override as ShaderMaterial
+		check(air != null and air.shader == ChamberFx.AIR_SHOCK, "the air bent (air_shock.gdshader)")
+	check_eq(_fx("FxDust*").size(), 1, "dust ringing out")
+	# «Панцирь»: the plates, one gone with each blow.
+	_effects.cast(&"casing")
+	await frames(2)
+	var plates := _fx("FxPlates*")
+	check_eq(plates.size(), 1, "§8яб.8 «Панцирь»: its plates")
+	if not plates.is_empty():
+		var set_of := plates[0] as ChamberFx.Plates
+		check_eq(set_of.shown(), _player.get_casing(), "as many as the blows it takes: %d" % _player.get_casing())
+		check(_colours(set_of).all(_amber), "amber")
+		_player.set_casing(maxi(_player.get_casing() - 1, 0))
+		await frames(2)
+		check_eq(set_of.shown(), _player.get_casing(), "one gone with a blow")
+		_player.set_casing(0)
+		await frames(2)
+		check(not is_instance_valid(set_of) or set_of.is_queued_for_deletion(), "gone with the last")
+	# «Таран»: the amber swing and its splashes.
+	_fire(1)
+	await frames(1)
+	var swing := _fx("FxSwing*")
+	check_eq(swing.size(), 1, "§8яб.8 «Таран»: its swing")
+	if not swing.is_empty():
+		check(_colours(swing[0]).all(_amber), "amber")
+	check_eq(_fx("FxSplash*").size(), 1, "its splashes")
+	check(is_instance_valid(creep), "control")
+	return true
+
+
+func test_synth_s_and_the_canister_s_looks() -> bool:
+	_stage([&"heartburst", &"arson"])
+	await physics_frames(3)
+	_effects.cast(&"heartburst")
+	await seconds(0.55)
+	check_eq(_fx("FxFunnel*").size(), 1, "§8яб.8 «Синтез»: sparks drawn to the core")
+	var blasts := [0]
+	_effects.core_blasted.connect(func(_at: Vector3) -> void: blasts[0] += 1)
+	for i in 150:
+		if blasts[0] > 0:
+			break
+		await physics_frames(1)
+	check_eq(blasts[0], 1, "its blast")
+	check_eq(_fx("FxFlash*").size(), 1, "§8яб.8 its squeeze: a flash")
+	var flash := _fx("FxFlash*")
+	if not flash.is_empty():
+		var light := flash[0].get_child(0) as OmniLight3D
+		check(light != null and _amber(light.light_color), "amber")
+	check(_fx("FxShock*").size() >= 1, "and a wave")
+	_effects.cast(&"arson")
+	await seconds(0.55)
+	var pools := _effects.find_children("FirePool*", "", false, false)
+	check_eq(pools.size(), 1, "control: its pool")
+	if pools.is_empty():
+		return true
+	var flame := pools[0].get_node_or_null(^"Flame") as MeshInstance3D
+	check(flame != null, "§8яб.8 «Керогаз»: flame on noise over the pool")
+	if flame != null:
+		var material := flame.material_override as ShaderMaterial
+		check(material != null and material.shader == ChamberFx.FLAME_POOL, "flame_pool.gdshader")
+		if material != null:
+			for uniform: StringName in [&"flame_color", &"core_color"]:
+				var colour: Color = material.get_shader_parameter(uniform)
+				check(_amber(colour), "its %s amber, not the elite's gold: %s" % [uniform, colour])
+	check_eq(pools[0].find_children("FxFlames*", "", false, false).size(), 1, "flames and smoke")
+	return true
+
+
+func test_the_cursed_one_s_violet_discharges_and_the_tear() -> bool:
+	_stage([])
+	var creep := _enemy(CREEP_SCENE, Vector3(3.0, 0.0, -2.0))
+	await physics_frames(3)
+	check(_psychosis != null, "control: the loop's psychosis")
+	_controller.cursed_cast.emit(1.0)
+	await frames(1)
+	var bolts := _fx("FxBolt*")
+	check_eq(bolts.size(), 1, "§8яб.8 a violet discharge to the creep")
+	if not bolts.is_empty():
+		check(bolts[0].is_in_group(ChamberFx.GLITCH_GROUP), "the glitch's (QA: glitch_fx)")
+		var colours := _colours(bolts[0])
+		check(not colours.is_empty() and colours.all(_violet), "violet: %s" % [colours])
+		for piece in bolts[0].get_children():
+			check(piece.is_in_group(ChamberFx.GLITCH_GROUP), "its pieces too")
+	if _psychosis == null:
+		return true
+	check(_psychosis.is_bursting() and _psychosis.burst_level() == 2, "§8яб.3 the screen torn: the strong burst")
+	check(_psychosis.stripes_shown() > 0, "its stripes")
+	await seconds(0.6)
+	check(not _psychosis.is_bursting(), "a moment")
+	# The screen's glitches off (§8н.4): a still violet frame, no stripes.
+	_knob(&"psychosis/screen_glitch", 0.0)
+	_controller.cursed_cast.emit(1.0)
+	await frames(1)
+	check(_psychosis.is_tear_framed(), "§8яб.3 glitches off: the violet frame")
+	check_eq(_psychosis.stripes_shown(), 0, "no stripes")
+	await seconds(0.5)
+	check(not _psychosis.get_frame().visible, "for a moment")
+	check(is_instance_valid(creep), "control")
+	return true
+
+
+func test_coupling_s_chain_is_the_hero_s_teal() -> bool:
+	_stage([&"coupling"])
+	_enemy(CREEP_SCENE, Vector3(0.0, 0.0, -3.0))
+	await physics_frames(3)
+	_fire(1)
+	var links := _effects.find_children("Coupling*", "MeshInstance3D", false, false)
+	check(not links.is_empty(), "§8яб.8 «Сцепка»'s chain under the hero's effects")
+	for link in links:
+		var colours := _colours(link)
+		check(not colours.is_empty() and colours.all(_teal), "teal: %s" % [colours])
 	return true

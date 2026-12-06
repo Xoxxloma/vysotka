@@ -83,6 +83,10 @@ const STRIPES_MAX := 8
 ## more; weak (0.5) - the fill half as strong.
 const FRAME_WIDTH := 10
 const FRAME_ALPHA := 0.85
+## Rules §8яб.3, §8яб.8 (task 23, game-developer2's): the cursed shot tears the
+## screen this long - a burst of the strong glitch's torn stripes; with the
+## screen's glitches off, the still violet frame as long instead (no flicker).
+const TEAR_SEC := 0.35
 
 var _controller: DrumController
 var _rng := RandomNumberGenerator.new()
@@ -98,6 +102,7 @@ var _burst_left: float = 0.0
 var _burst_level: int = 0
 var _hud: Control
 var _hud_rest: Vector2 = Vector2.ZERO
+var _tear_left: float = 0.0
 
 
 func _ready() -> void:
@@ -141,9 +146,13 @@ func _ready() -> void:
 
 ## Whose psychosis this is.
 func setup(controller: DrumController) -> void:
+	if is_instance_valid(_controller) and _controller.cursed_cast.is_connected(_on_cursed_cast):
+		_controller.cursed_cast.disconnect(_on_cursed_cast)
 	_controller = controller
 	if controller != null and not controller.started.is_connected(_on_started):
 		controller.started.connect(_on_started)
+	if controller != null:
+		controller.cursed_cast.connect(_on_cursed_cast)
 	if not Events.psychosis_changed.is_connected(_on_psychosis_changed):
 		Events.psychosis_changed.connect(_on_psychosis_changed)
 
@@ -314,6 +323,27 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 		_controller.relieve_psychosis(tune(&"psychosis/phantom_kill"))
 
 
+## Rules §8яб.3: the cursed shot's tear of the screen, `seconds` long - the
+## strong burst's torn stripes at the glitches' strength; with them off
+## (`psychosis/screen_glitch` 0), the still violet frame round the edge.
+func tear(seconds: float = TEAR_SEC) -> void:
+	if strength() > 0.0:
+		_start_burst(2)
+		_burst_left = maxf(_burst_left, seconds)
+		return
+	_tear_left = maxf(_tear_left, seconds)
+	_frame.visible = true
+
+
+## The frame of a tear with the glitches off is shown (tests).
+func is_tear_framed() -> bool:
+	return _tear_left > 0.0 and _frame.visible
+
+
+func _on_cursed_cast(_power: float) -> void:
+	tear()
+
+
 func _on_started() -> void:
 	# The phantoms of a run come by its seed (the drum's generator, in the loop only).
 	if is_instance_valid(_controller) and _controller.is_loop():
@@ -354,6 +384,10 @@ func _glitch_screen(delta: float) -> void:
 	if _breakdown_left > 0.0:
 		# The settings may change under a breakdown (the pause's settings).
 		_show_breakdown(true)
+	if _tear_left > 0.0:
+		_tear_left -= delta
+		# The breakdown's own frame stays while it lasts.
+		_frame.visible = _tear_left > 0.0 or (_breakdown_left > 0.0 and maxf(tune(&"psychosis/screen_glitch"), 0.0) <= 0.0)
 	var level := glitch_level()
 	var power := strength()
 	if _burst_left > 0.0:

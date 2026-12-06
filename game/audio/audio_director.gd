@@ -83,6 +83,14 @@ var _booked: Array[bool] = []
 var files: SfxPlayer
 var _strike: Strike
 var _drum: DrumController
+var _effects: ModuleEffects
+
+## Rules §8яб.8 (task 23): the chambers' own shots (module -> sound of SfxPlayer).
+const SHOT_SOUNDS: Dictionary[StringName, StringName] = {
+	&"lunge": &"lunge_shot", &"stun": &"jam_shot", &"chain": &"bolt_shot", &"casing": &"casing_shot",
+	&"heartburst": &"synth_shot", &"arson": &"canister_shot", &"ram_drive": &"ram_shot",
+	&"coupling": &"coupling_shot",
+}
 
 
 func _ready() -> void:
@@ -337,6 +345,24 @@ func _bind_hero_and_drum() -> void:
 		_drum = get_tree().get_first_node_in_group(DrumController.GROUP) as DrumController
 		if _drum != null and not _drum.charged.is_connected(_on_charged):
 			_drum.charged.connect(_on_charged)
+	if not is_instance_valid(_effects):
+		_effects = get_tree().get_first_node_in_group(ModuleEffects.GROUP) as ModuleEffects
+		if _effects != null and not _effects.core_blasted.is_connected(_on_core_blasted):
+			_effects.core_blasted.connect(_on_core_blasted)
+
+
+## Rules §8яб.8 (task 23): the sound of module `module`'s shot - its own in the
+## presets' drum and the loop («Импульс» and the passives the wave's), the
+## wave's for every one in the old drum (§4).
+func shot_sound(module: StringName) -> StringName:
+	if is_instance_valid(_drum) and _drum.is_legacy():
+		return &"shot_wave"
+	return SHOT_SOUNDS.get(module, &"shot_wave")
+
+
+## Rules §8яб.8: «Синтез»'s core blasts, 1.5 s after it landed.
+func _on_core_blasted(_at: Vector3) -> void:
+	files.play(&"synth_blast")
 
 
 ## Rules §13.8: the cursed chamber is under the hammer, open, in a fight.
@@ -371,8 +397,7 @@ func _on_drum_fired(result: Dictionary) -> void:
 	match result.get("outcome", &""):
 		&"module":
 			play(&"drum_module")
-			# Task 11 (§13.8): every module's shot is the wave's till priority 2.
-			files.play(&"shot_wave")
+			files.play(shot_sound(result.get("module", ModuleDb.NONE)))
 		&"misfire":
 			play(&"drum_misfire")
 			files.play(&"misfire")

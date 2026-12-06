@@ -1,0 +1,54 @@
+{
+ "_about": "Task 23 (rules 8ya-b.8): a shot's sound of each active chamber of the presets' drum and the loop («Импульс» keeps shot_wave, the cursed one cursed_shot). Built by: .venv/Scripts/python.exe -I tools/sfx/fsound.py build tools/sfx/p23_recipe.json. From the library of task 11 (CC0 Freesound previews in .sfx_work), picked by tags and spectra, not by ear: the author's listen decides. The throws' sounds carry their landing at the flight's 0.5 s (mod/synth_flight, mod/canister_flight).",
+
+ "lunge_shot": {"group": "drum", "what": "выстрел «Стрижа»: рывок к цели", "priority": 23, "variants": [
+  {"len": 0.55, "fade_out": 0.15, "layers": [
+   {"c": "swing", "id": 60019, "len": 0.45, "gain": 1.0, "pitch": 1.15},
+   {"c": "pneumatic", "id": 521494, "len": 0.35, "gain": 0.6, "lowpass": 6000}]}]},
+
+ "jam_shot": {"group": "drum", "what": "выстрел «Помехи»: шипение радиопомех", "priority": 23, "variants": [
+  {"len": 0.8, "fade_out": 0.3, "layers": [
+   {"c": "electric_zap", "id": 456827, "len": 0.2, "gain": 0.8},
+   {"c": "pneumatic", "id": 131302, "len": 0.8, "gain": 0.9, "pitch": 1.3},
+   {"c": "servo", "id": 875419, "len": 0.5, "gain": 0.35, "offset": 0.05}]}]},
+
+ "bolt_shot": {"group": "drum", "what": "выстрел «Разрядника»: ломаная молния", "priority": 23, "variants": [
+  {"len": 0.7, "fade_out": 0.25, "layers": [
+   {"c": "electric_zap", "id": 136542, "len": 0.6, "gain": 1.0},
+   {"c": "electric_zap", "id": 853286, "at": "peak:0", "len": 0.5, "gain": 0.6, "offset": 0.04}]}]},
+
+ "casing_shot": {"group": "drum", "what": "выстрел «Панциря»: пластины встают на место", "priority": 23, "variants": [
+  {"len": 0.7, "fade_out": 0.2, "layers": [
+   {"c": "ratchet", "id": 551497, "len": 0.45, "gain": 0.8},
+   {"c": "armor_dull", "id": 140714, "len": 0.35, "gain": 1.0, "offset": 0.12},
+   {"c": "servo", "id": 740246, "len": 0.4, "gain": 0.3}]}]},
+
+ "synth_shot": {"group": "drum", "what": "выстрел «Синтеза»: бросок ядра, ядро гудит на полу", "priority": 23, "variants": [
+  {"len": 2.0, "fade_out": 0.3, "layers": [
+   {"c": "swing", "id": 60030, "len": 0.4, "gain": 0.9},
+   {"c": "metal_dull", "id": 640204, "len": 0.3, "gain": 0.6, "offset": 0.5},
+   {"c": "charge_hum", "id": 881265, "len": 1.2, "gain": 0.8, "offset": 0.52, "fade_in": 0.2}]}]},
+
+ "synth_blast": {"group": "drum", "what": "сжатие ядра «Синтеза»: взрыв", "priority": 23, "variants": [
+  {"len": 1.2, "fade_out": 0.45, "layers": [
+   {"c": "distorted_blast", "id": 528816, "len": 1.1, "gain": 1.0},
+   {"c": "low_boom", "id": 366091, "len": 1.2, "gain": 0.7, "offset": 0.02}]}]},
+
+ "canister_shot": {"group": "drum", "what": "выстрел «Керогаза»: бросок канистры, удар, огонь занимается", "priority": 23, "variants": [
+  {"len": 1.5, "fade_out": 0.5, "layers": [
+   {"c": "swing", "id": 60026, "len": 0.45, "gain": 0.9, "pitch": 0.9},
+   {"c": "metal_dull", "id": 638613, "len": 0.35, "gain": 0.8, "offset": 0.5},
+   {"c": "pneumatic", "id": 521495, "len": 0.95, "gain": 0.9, "offset": 0.52, "pitch": 0.7, "lowpass": 3500}]}]},
+
+ "ram_shot": {"group": "drum", "what": "мах «Таран-привода»", "priority": 23, "variants": [
+  {"len": 0.8, "fade_out": 0.25, "layers": [
+   {"c": "swing", "id": 60028, "len": 0.7, "gain": 1.0, "pitch": 0.8},
+   {"c": "rivet_gun", "id": 131304, "len": 0.35, "gain": 0.6},
+   {"c": "metal_dull", "id": 263620, "at": "peak:0", "len": 0.5, "gain": 0.5, "offset": 0.1}]}]},
+
+ "coupling_shot": {"group": "drum", "what": "выстрел «Сцепки»: брошенная цепь", "priority": 23, "variants": [
+  {"len": 0.8, "fade_out": 0.25, "layers": [
+   {"c": "ratchet", "id": 94119, "len": 0.2, "gain": 0.8},
+   {"c": "metal_debris", "id": 70887, "at": "peak:0", "len": 0.6, "gain": 1.0, "offset": 0.08},
+   {"c": "swing", "id": 9509, "len": 0.2, "gain": 0.6}]}]}
+}

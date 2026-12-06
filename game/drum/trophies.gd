@@ -338,8 +338,13 @@ func _advance_pulls(delta: float) -> void:
 		if not is_instance_valid(_effects):
 			continue
 		var alive := _effects.targets()
-		for enemy: Node3D in pull["targets"]:
-			if not is_instance_valid(enemy) or not alive.has(enemy):
+		# Untyped: one killed since the throw is a freed instance, and a typed
+		# loop variable refuses it before is_instance_valid could ask.
+		for target: Variant in pull["targets"]:
+			if not is_instance_valid(target):
+				continue
+			var enemy := target as Node3D
+			if enemy == null or not alive.has(enemy):
 				continue
 			var middle: Vector3 = pull["middle"]
 			var way := middle - Enemy.flat(enemy.global_position)
@@ -356,11 +361,12 @@ func _advance_pulls(delta: float) -> void:
 			_links.remove_at(index)
 
 
-## The chain seen a moment: links of cold white from point to point at the hands' height.
+## The chain seen a moment: links from point to point at the hands' height - in
+## the hero's teal (rules §8яб.8: «Сцепка» is his), so under his effects, not the room.
 func _chain(points: Array[Vector3]) -> void:
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = ModuleDb.TROPHY_COLOR
+	material.albedo_color = Palette.HERO
 	for index in range(1, points.size()):
 		var from := points[index - 1] + Vector3.UP * BrigadeChain.HAND_HEIGHT
 		var to := points[index] + Vector3.UP * BrigadeChain.HAND_HEIGHT
@@ -375,7 +381,9 @@ func _chain(points: Array[Vector3]) -> void:
 		link.mesh = box
 		link.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		link.top_level = true
-		_room().add_child(link)
+		link.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		var holder: Node = _effects if is_instance_valid(_effects) else _room()
+		holder.add_child(link)
 		link.global_transform = Transform3D(Basis.looking_at(to - from, Vector3.UP), (from + to) * 0.5)
 		_links.append({"node": link, "left": CHAIN_SEC})
 

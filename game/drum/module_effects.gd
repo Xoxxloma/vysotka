@@ -22,6 +22,8 @@ extends Node
 signal cursed_discharged
 ## Rules §8яб.2, §8яб.4: a thrown thing landed (THROW_*) at `at`.
 signal throw_landed(kind: StringName, at: Vector3)
+## Rules §8яб.8: «Синтез»'s core blasts at `at` (its sound, AudioDirector).
+signal core_blasted(at: Vector3)
 
 ## The one place where the defaults of the module keys live.
 const TUNING: Dictionary[StringName, float] = {
@@ -159,6 +161,8 @@ const THROWN_MODULES: Array[StringName] = [&"heartburst", &"arson"]
 const ON_SCREEN_HEIGHT := 1.0
 const WALL_SHORT := 0.4
 const GROUP_REACH := 2.5
+## The hero's effects (AudioDirector: «Синтез»'s blast).
+const GROUP := &"module_effects"
 const ARC_PEAK := 1.6
 ## The colour of the presets' throws and their marker: the amber of the
 ## technics (§8яб.8: not the hero's teal, not the elite's gold).
@@ -168,6 +172,8 @@ const MARKER_WIDTH := 0.06
 const RAM_GRACE_SEC := 0.05
 ## Rules §8яб.5 (task 23): «Таран-привод»'s swing (Trophies.ram_swing).
 const RAM_DRIVE_TAG := &"ram_drive"
+## Rules §8яб.8: the cursed one's discharges stay this long.
+const CURSED_BOLT_SEC := 0.3
 
 ## Floor traces: seconds on screen, height above the floor, thickness.
 const TRACE_SEC := 0.35
@@ -240,6 +246,8 @@ class FireZone:
 	var next_tick_at: float = 0.0
 	var ticks: int = 0
 	var material: StandardMaterial3D
+	## §8яб.8: «Керогаз»'s flame over its pool (ChamberFx.FLAME_POOL), faded with it.
+	var flame: ShaderMaterial
 	var tick_damage: float = 0.0
 	## Rules §3а: one burnt by the zone who leaves it burns on (0: no afterburn).
 	var afterburn_dps: float = 0.0
@@ -306,6 +314,7 @@ var _lunge_trace: Trace
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	# Registers every key at start, so the debug HUD lists them before the first use.
 	for key: StringName in TUNING:
 		_tune(key)
@@ -389,7 +398,8 @@ func _cast_module(id: StringName) -> void:
 			&"casing":
 				if _player.has_method(&"set_casing"):
 					_player.call(&"set_casing", roundi(_preset_tune(&"module/casing/hits")))
-				_self_ring(id)
+				# Rules §8яб.8: amber plates round him, one gone with each blow taken.
+				ChamberFx.plates(self, _player)
 				return
 	match id:
 		&"wave":
@@ -438,7 +448,8 @@ func cast_cursed(power: float) -> void:
 	var from := _flat(_player.global_position)
 	for enemy in on_screen():
 		_strike(enemy, _tune(&"mod/cursed_damage") * power, Vector3.ZERO, 0.0, CURSED_TAG)
-		_bolt(from, _flat(enemy.global_position), Palette.GLITCH)
+		# Rules §8яб.8: a violet discharge from the hero to each - a glitch's (QA: glitch_fx).
+		ChamberFx.jagged(self, from, _flat(enemy.global_position), Palette.GLITCH, CURSED_BOLT_SEC, 2, BOLT_HEIGHT, 0, ChamberFx.GLITCH_GROUP)
 	cursed_discharged.emit()
 
 
@@ -567,6 +578,9 @@ func _preset_wave() -> void:
 			knockback = _preset_tune(&"module/wave/brute_knockback") / maxf(scale, 0.01)
 		_strike(enemy, _preset_tune(&"module/wave/damage"), away, knockback, &"wave")
 	_ring(centre, radius, Palette.HERO, TRACE_SEC, 0.2)
+	# Rules §8яб.8: the shock wave bends the air, dust rings out from the fists' blow.
+	ChamberFx.shock(self, centre, radius)
+	ChamberFx.dust(self, centre)
 
 
 ## The lunge: a flight to the nearest shooter or healer with a clear line (no
@@ -735,7 +749,8 @@ func _stun_cone() -> void:
 				continue
 		_strike(enemy, _preset_tune(&"module/stun/damage"), towards, 0.0, &"stun")
 		_stun(enemy, _preset_tune(&"module/stun/seconds"))
-	_sector(centre, aim, reach, half, Palette.HERO)
+	# Rules §8яб.8: teal arcs of interference running out along the cone.
+	ChamberFx.radio_arcs(self, centre, aim, reach, half)
 
 
 ## Q of steps 2 and 3: the hero is busy with the drum (rules §3а.3).
@@ -945,6 +960,8 @@ func _land(throw: Dictionary) -> void:
 			(node as Node3D).global_position = at + Vector3(0.0, 0.22, 0.0)
 		_cores.append({"at": at, "left": _tune(&"mod/synth_pull_sec"), "scale": throw["scale"], "node": node})
 		_ring(at, _tune(&"mod/synth_pull_radius"), THROW_COLOR, TRACE_SEC, 1.0)
+		# Rules §8яб.8: amber sparks drawn into the core while it pulls.
+		ChamberFx.funnel(self, at, _tune(&"mod/synth_pull_radius"), _tune(&"mod/synth_pull_sec"))
 		return
 	if is_instance_valid(node):
 		(node as Node).queue_free()
@@ -975,7 +992,8 @@ func _pool(at: Vector3) -> void:
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = Color(THROW_COLOR, ZONE_ALPHA)
+	# Rules §8яб.8: the oil's dark amber under amber flame on noise, smoke over it.
+	material.albedo_color = Color(ChamberFx.OIL, ZONE_ALPHA)
 	zone.material = material
 	var floor_mark := MeshInstance3D.new()
 	floor_mark.name = "Floor"
@@ -983,8 +1001,12 @@ func _pool(at: Vector3) -> void:
 	floor_mark.material_override = material
 	floor_mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	zone.add_child(floor_mark)
+	var flame := ChamberFx.flame_disc(zone.radius)
+	zone.flame = flame.material_override as ShaderMaterial
+	zone.add_child(flame)
 	add_child(zone)
 	zone.global_transform = Transform3D(Basis.IDENTITY, zone.origin + Vector3(0.0, TRACE_HEIGHT, 0.0))
+	ChamberFx.flames(zone, zone.origin, zone.radius, zone.life)
 	_zones.append(zone)
 	_burn_due(zone)
 
@@ -1008,6 +1030,10 @@ func _advance_cores(delta: float) -> void:
 		_cast_scale = float(core["scale"])
 		_blast_at(at, &"heartburst", _tune(&"mod/synth_radius"), _tune(&"mod/synth_damage"), _tune(&"mod/synth_knockback"))
 		_cast_scale = before
+		# Rules §8яб.8: its squeeze - a flash and a wave.
+		ChamberFx.flash(self, at)
+		ChamberFx.shock(self, at, _tune(&"mod/synth_radius"))
+		core_blasted.emit(at)
 
 
 func _draw_to(at: Vector3) -> void:
@@ -1114,7 +1140,9 @@ func ram_swing(arc_deg: float, reach: float, damage: float, knockback: float, we
 			continue
 		var away := offset.normalized() if offset.length() > POINT_BLANK else aim
 		_strike(enemy, damage * scale, away, knockback, RAM_DRIVE_TAG)
-	_sector(centre, aim, reach, half, THROW_COLOR)
+	# Rules §8яб.8: a wide amber swing, splashes off the wet floor.
+	ChamberFx.swing(self, centre, aim, reach, half)
+	ChamberFx.splash(self, centre, aim, reach)
 
 
 ## Everyone in the arc before the aim is hurt and left helpless.
@@ -1168,7 +1196,11 @@ func _chain_with(targets: int, damage: float, first_range: float, jump_range: fl
 		candidates.erase(next)
 		var to := _flat(next.global_position)
 		var along := (to - from).normalized() if best >= POINT_BLANK else _aim()
-		_bolt(from, to, color)
+		if _preset_numbers():
+			# Rules §8яб.8: broken amber lightning, branching.
+			ChamberFx.jagged(self, from, to, ChamberFx.AMBER, CHAIN_TRACE_SEC + 0.1, 1, BOLT_HEIGHT)
+		else:
+			_bolt(from, to, color)
 		_strike(next, damage, along, 0.0, &"chain")
 		_stun(next, stun)
 		from = to
@@ -1176,7 +1208,10 @@ func _chain_with(targets: int, damage: float, first_range: float, jump_range: fl
 		left -= 1
 	if left == maxi(targets, 0):
 		# Nobody in reach: the discharge is still seen.
-		_self_ring(&"chain")
+		if _preset_numbers():
+			_ring(_flat(_player.global_position), SELF_RING_RADIUS, ChamberFx.AMBER, TRACE_SEC, 0.2)
+		else:
+			_self_ring(&"chain")
 
 
 ## A strip of fire before the player that burns enemies standing on it.
@@ -1241,6 +1276,8 @@ func _advance_zones(delta: float) -> void:
 			zone.queue_free()
 		elif left < ZONE_FADE_SEC:
 			zone.material.albedo_color.a = ZONE_ALPHA * left / ZONE_FADE_SEC
+			if zone.flame != null:
+				zone.flame.set_shader_parameter(&"fade", left / ZONE_FADE_SEC)
 
 
 ## Every tick that has come due by the zone's age: at 0, then every `tick_sec`

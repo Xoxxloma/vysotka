@@ -33,6 +33,16 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"q_spin": ["drum", 1, AudioBuses.HERO, false, 0.7],
 	&"cursed_next": ["drum", 1, AudioBuses.HERO, false, 0.18],
 	&"cursed_shot": ["drum", 2, AudioBuses.HERO, false, 1.0],
+	# Rules §8яб.8 (task 23): each active chamber's own shot (tools/sfx/p23_recipe.json).
+	&"lunge_shot": ["drum", 1, AudioBuses.HERO, false, 0.9],
+	&"jam_shot": ["drum", 1, AudioBuses.HERO, false, 0.8],
+	&"bolt_shot": ["drum", 1, AudioBuses.HERO, false, 0.9],
+	&"casing_shot": ["drum", 1, AudioBuses.HERO, false, 0.9],
+	&"synth_shot": ["drum", 1, AudioBuses.HERO, false, 0.9],
+	&"synth_blast": ["drum", 1, AudioBuses.HERO, false, 1.0],
+	&"canister_shot": ["drum", 1, AudioBuses.HERO, false, 0.9],
+	&"ram_shot": ["drum", 1, AudioBuses.HERO, false, 1.0],
+	&"coupling_shot": ["drum", 1, AudioBuses.HERO, false, 0.9],
 	&"spawn_mark": ["enemies", 1, AudioBuses.WORLD, true, 0.55],
 	&"creep_death": ["enemies", 4, AudioBuses.ENEMIES, true, 0.8],
 	&"shooter_burst": ["enemies", 2, AudioBuses.ENEMIES, true, 0.7],
@@ -42,7 +52,10 @@ const SOUNDS: Dictionary[StringName, Array] = {
 ## Rules §13.4: at once no more than this many of a sound.
 const LIMITS: Dictionary[StringName, int] = {&"creep_death": 4, &"fist_hit": 3, &"shooter_burst": 2}
 ## The drum's shots: the others dip under them (§13.5).
-const SHOTS: Array[StringName] = [&"shot_wave", &"cursed_shot"]
+const SHOTS: Array[StringName] = [
+	&"shot_wave", &"cursed_shot", &"lunge_shot", &"jam_shot", &"bolt_shot", &"casing_shot",
+	&"synth_shot", &"synth_blast", &"canister_shot", &"ram_shot", &"coupling_shot",
+]
 const LOOP := &"cursed_next"
 const FLAT_VOICES := 12
 const SPACE_VOICES := 12
