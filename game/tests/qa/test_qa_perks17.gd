@@ -8,7 +8,8 @@
 ##    (6 - «Взвод») x 2/3 at least.
 ## 1а: the steps of one purchase add up, one modifier: «Защита» x0.84 at three, «Привод»
 ##    x1.12, «Длинный рывок» x1.30 at two, «Храповик» x0.7 at two, «Стабилизатор» x0.64
-##    at three; the fists add to «Карепин», the rest multiply with the run's upgrades.
+##    at three (x0.76 at two since 8ya-a.7, task 22); the fists add to «Карепин», the rest
+##    multiply with the run's upgrades.
 ## 3: «ярус 2» opens with the first win over the boss; tiers 3-4 seen locked.
 ## 4: no one-run purchases (meta/perks 0 brings back all as before 8л).
 ## 5-6: the screens of the three («E — улучшения · лом N»), a step at a time for its
@@ -68,6 +69,9 @@ const PRICES := {
 	&"reroll": [270, 680],
 	&"head_start": [480, 1140],
 }
+## Rules 8ya-a.7 (task 22, 8f31dc2): «Стабилизатор» 2 steps (70, 100) once the ampoule is in the
+## code (game-developer's slice C); 3 before it.
+const AMPOULE_22 := "&\"psychosis/ampoule_floor\":"
 const DOCTOR: Array[StringName] = [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit"]
 const ENGINEER: Array[StringName] = [&"fists", &"drive", &"cock", &"mod_arson", &"long_dash", &"mod_casing", &"ratchet", &"mod_chain", &"dash_charge"]
 const TEACHER: Array[StringName] = [&"notebook", &"scouting", &"reroll", &"head_start"]
@@ -184,6 +188,14 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	no_hit_stop()
 	await stage()
 	await physics_frames(2)
+
+
+## The prices of `id`'s steps as the rules now have them (8ya-a.7: «Стабилизатор» 2 with the ampoule).
+func _prices(id: StringName) -> Array:
+	var prices: Array = PRICES[id]
+	if id == &"stabilizer" and code_holds(AMPOULE_22):
+		return prices.slice(0, 2)
+	return prices
 
 
 ## The sum of the prices of the first `count` steps of `id`.
@@ -536,9 +548,10 @@ func test_steps_bought_in_order_for_their_price() -> bool:
 	if not awaits_in(PERKS_PATH, DATA, "rules 8l.5: buying (game-developer's MetaPerks)"):
 		return true
 	for id: StringName in PRICES:
-		for i in (PRICES[id] as Array).size():
+		var prices := _prices(id)
+		for i in prices.size():
 			var key := StringName("meta/%s/price_%d" % [id, i + 1])
-			check_near(Tuning.default_of(key), float(PRICES[id][i]), "§8л the price of «%s» step %d: %d" % [id, i + 1, PRICES[id][i]])
+			check_near(Tuning.default_of(key), float(prices[i]), "§8л the price of «%s» step %d: %d" % [id, i + 1, prices[i]])
 	_fresh(1000)
 	await _setup(17040)
 	var scrap := MetaStore.scrap()
@@ -668,12 +681,14 @@ func test_the_doctor_s_steps() -> bool:
 		var want: Vector2 = PROFIT[i]
 		check_near(Tuning.f(&"scrap/psychosis_40", 0.0), want.x, "§8л «Навар» %d: the scrap x%.2f at the first level" % [i, want.x])
 		check_near(Tuning.f(&"scrap/psychosis_70", 0.0), want.y, "§8л «Навар» %d: x%.2f at the second" % [i, want.y])
-	# «Стабилизатор»: the cursed shot's psychosis x0.88 a step.
+	# «Стабилизатор»: the cursed shot's psychosis x0.88 a step - the old model's (psychosis/floor_mode
+	# 0, LEGACY_22); 8ya-a.7 cut it to 2 steps (its new effect, the ampoule's floor +4/+3, is
+	# task 22's acceptance's).
 	drum.install(1, &"lunge")
 	drum.install(2, &"stun")
 	var glitch := await _glitch_psychosis()
 	check(glitch > 0.0, "control: a cursed shot brings psychosis: %.1f" % glitch)
-	for i in 3:
+	for i in _prices(&"stabilizer").size():
 		await _bought(&"stabilizer")
 		var share := 1.0 - STABILIZER * (i + 1)
 		check_near(await _glitch_psychosis(), glitch * share, "§8л.1а «Стабилизатор» %d: the cursed shot's psychosis x%.2f" % [i + 1, share], 0.01)
@@ -851,7 +866,7 @@ func test_the_three_sell_on_their_screens() -> bool:
 		for id: StringName in rows[who]:
 			var info := _row(id)
 			check(String(info.get("title", "")) != "" and String(info.get("line", "")) != "", "§8л.5 «%s»: a title and the next step's line: %s" % [id, info])
-			check_eq(int(info.get("steps", -1)), 5 if id == &"notebook" else (PRICES[id] as Array).size(), "§8л.5 «%s» its steps" % id)
+			check_eq(int(info.get("steps", -1)), 5 if id == &"notebook" else _prices(id).size(), "§8л.5 «%s» its steps" % id)
 			check_eq(int(info.get("price", -1)), int(PRICES[id][0]), "§8л.5 «%s» the first step's price" % id)
 			if TIER_2.has(id):
 				check_eq(String(info.get("state_text", "")), "откроется после победы над Трёхликой", "§8л.3 «%s» locked till the first win" % id)
