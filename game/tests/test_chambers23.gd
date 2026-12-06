@@ -8,10 +8,14 @@
 ## mouse's point (10 m at most), the stick's nearest group in its cone or 7 m;
 ## the landing's outline while the throw is under the hammer; a setup's recharge
 ## half. The old drum (preset -1) as it was.
-## Slice B (§8яб.8): each chamber's own look in its colour (teal «Импульс»,
-## «Помеха», «Сцепка»; amber the technics', never the elite's gold; violet only
-## the cursed one's, in the glitch's group), the cursed one's tear of the screen
-## (a frame with the glitches off), each chamber's own shot's sound.
+## Slice B (§8яб.8): each chamber's own look (violet only the cursed one's, in
+## the glitch's group), the cursed one's tear of the screen (a frame with the
+## glitches off), each chamber's own shot's sound. §8яд.5в (task 25, the author:
+## no hero's teal, no orange in the chambers' effects): every look in white,
+## grey, steel or a white-yellow heat - «Разрядник» a white bolt with sparks,
+## «Помеха» broken white arcs and static, «Панцирь» steel plates shattering,
+## «Таран» a wet sheen with mist, «Керогаз» a heat flame and its canister's
+## shards, «Сцепка» a steel chain.
 extends TestCase
 
 const SOURCE := &"test_chambers23"
@@ -320,27 +324,37 @@ static func _violet(colour: Color) -> bool:
 	return colour.h > 0.7 and colour.h < 0.85 and colour.s > 0.3
 
 
+## §8яд.5в: the art bible's monochrome - white, grey, steel, a white-yellow heat at
+## most (low saturation) or dark: no teal, no amber, no red, no violet.
+static func _mono(colour: Color) -> bool:
+	return colour.s < 0.35 or colour.v < 0.3
+
+
 func test_each_chamber_s_own_look_in_its_colour() -> bool:
 	_stage([&"ram_drive"])
 	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -3.0))
 	await physics_frames(3)
-	# «Разрядник»: amber broken lightning with a branch.
+	# «Разрядник»: broken lightning with branches - §8яд.5в white, a pale glow
+	# along it, sparks where it strikes.
 	_effects.cast(&"chain")
 	var bolts := _fx("FxBolt*")
 	check_eq(bolts.size(), 1, "§8яб.8 «Разрядник»: its lightning to the creep")
 	if not bolts.is_empty():
 		check(bolts[0].get_child_count() > ChamberFx.BOLT_PIECES, "broken in pieces, branching: %d" % bolts[0].get_child_count())
 		var colours := _colours(bolts[0])
-		check(not colours.is_empty() and colours.all(_amber), "amber, not the elite's gold: %s" % [colours])
+		check(not colours.is_empty() and colours.all(_mono), "§8яд.5в white, no amber: %s" % [colours])
 		check(not bolts[0].is_in_group(ChamberFx.GLITCH_GROUP), "no glitch's")
-	# «Помеха»: teal arcs along the cone.
+	check_eq(_fx("FxDischargeGlow*").size(), 1, "§8яд.5в its glow")
+	check(_fx("FxSparkBurst*").size() >= 1, "§8яд.5в sparks where it strikes")
+	# «Помеха»: arcs along the cone - §8яд.5в broken white ones, static over it.
 	_effects.cast(&"stun")
 	var radio := _fx("FxRadio*")
 	check_eq(radio.size(), 1, "§8яб.8 «Помеха»: its arcs")
 	if not radio.is_empty():
-		check_eq(radio[0].get_child_count(), 4, "four, running out")
+		check_eq(radio[0].find_children("Arc*", "", false, false).size(), 4, "four, running out")
 		var colours := _colours(radio[0])
-		check(not colours.is_empty() and colours.all(_teal), "teal")
+		check(not colours.is_empty() and colours.all(_mono) and not colours.any(_teal), "§8яд.5в white, no teal: %s" % [colours])
+		check(radio[0].get_node_or_null(^"Static") is CPUParticles3D, "§8яд.5в static over the cone")
 	# «Импульс»: the air bent along a ring (the shader of no colour) and dust.
 	_effects.cast(&"wave")
 	var shock := _fx("FxShock*")
@@ -355,7 +369,7 @@ func test_each_chamber_s_own_look_in_its_colour() -> bool:
 	for flash_node in _fx("FxFlash*"):
 		var lamp := flash_node.get_child(0) as OmniLight3D
 		check(lamp != null and lamp.light_color.s < 0.35, "§8яд.5в the fist's flash white: %s" % (lamp.light_color if lamp != null else Color()))
-	# «Панцирь»: the plates, one gone with each blow.
+	# «Панцирь»: the plates, one gone with each blow - §8яд.5в steel, shattering.
 	_effects.cast(&"casing")
 	await frames(2)
 	var plates := _fx("FxPlates*")
@@ -363,21 +377,28 @@ func test_each_chamber_s_own_look_in_its_colour() -> bool:
 	if not plates.is_empty():
 		var set_of := plates[0] as ChamberFx.Plates
 		check_eq(set_of.shown(), _player.get_casing(), "as many as the blows it takes: %d" % _player.get_casing())
-		check(_colours(set_of).all(_amber), "amber")
+		var colours := _colours(set_of)
+		check(not colours.is_empty() and colours.all(_mono), "§8яд.5в steel, no amber: %s" % [colours])
 		_player.set_casing(maxi(_player.get_casing() - 1, 0))
 		await frames(2)
 		check_eq(set_of.shown(), _player.get_casing(), "one gone with a blow")
+		check_eq(set_of.shattered, 1, "§8яд.5в it shattered")
+		check(_fx("FxShatter*").size() >= 1, "its fragments flying")
 		_player.set_casing(0)
 		await frames(2)
 		check(not is_instance_valid(set_of) or set_of.is_queued_for_deletion(), "gone with the last")
-	# «Таран»: the amber swing and its splashes.
+	# «Таран»: the swing and its splashes - §8яд.5в a wet sheen, mist.
 	_fire(1)
 	await frames(1)
 	var swing := _fx("FxSwing*")
 	check_eq(swing.size(), 1, "§8яб.8 «Таран»: its swing")
 	if not swing.is_empty():
-		check(_colours(swing[0]).all(_amber), "amber")
-	check_eq(_fx("FxSplash*").size(), 1, "its splashes")
+		var colours := _colours(swing[0])
+		check(not colours.is_empty() and colours.all(_mono), "§8яд.5в grey-white, no amber: %s" % [colours])
+	var splash := _fx("FxSplash*")
+	check_eq(splash.size(), 1, "its splashes")
+	if not splash.is_empty():
+		check(splash[0].get_node_or_null(^"Mist") is CPUParticles3D, "§8яд.5в and their mist")
 	check(is_instance_valid(creep), "control")
 	return true
 
@@ -410,6 +431,10 @@ func test_synth_s_and_the_canister_s_looks() -> bool:
 	check_eq(pools.size(), 1, "control: its pool")
 	if pools.is_empty():
 		return true
+	check_eq(_fx("FxCanister*").size(), 1, "§8яд.5в its canister burst: shards, heat, sparks")
+	var floor_mark := pools[0].get_node_or_null(^"Floor") as MeshInstance3D
+	var oil := floor_mark.material_override as StandardMaterial3D if floor_mark != null else null
+	check(oil != null and _mono(oil.albedo_color), "§8яд.5в its oil dark, no amber brown: %s" % (oil.albedo_color if oil != null else Color()))
 	var flame := pools[0].get_node_or_null(^"Flame") as MeshInstance3D
 	check(flame != null, "§8яб.8 «Керогаз»: flame on noise over the pool")
 	if flame != null:
@@ -418,7 +443,7 @@ func test_synth_s_and_the_canister_s_looks() -> bool:
 		if material != null:
 			for uniform: StringName in [&"flame_color", &"core_color"]:
 				var colour: Color = material.get_shader_parameter(uniform)
-				check(_amber(colour), "its %s amber, not the elite's gold: %s" % [uniform, colour])
+				check(_mono(colour) and not _amber(colour), "§8яд.5в its %s a white-yellow heat, no orange: %s" % [uniform, colour])
 	check_eq(pools[0].find_children("FxFlames*", "", false, false).size(), 1, "flames and smoke")
 	return true
 
@@ -599,7 +624,7 @@ func test_the_cursed_flash_obeys_the_screen_glitches() -> bool:
 	return true
 
 
-func test_coupling_s_chain_is_the_hero_s_teal() -> bool:
+func test_coupling_s_chain_is_steel() -> bool:
 	_stage([&"coupling"])
 	_enemy(CREEP_SCENE, Vector3(0.0, 0.0, -3.0))
 	_enemy(CREEP_SCENE, Vector3(0.0, 0.0, -7.0))
@@ -610,11 +635,11 @@ func test_coupling_s_chain_is_the_hero_s_teal() -> bool:
 	check_eq(links.size(), 2, "§8яб.8 «Сцепка»'s chain under the hero's effects: hero - near - far")
 	for link in links:
 		var colours := _colours(link)
-		check(not colours.is_empty() and colours.all(_teal), "teal: %s" % [colours])
+		check(not colours.is_empty() and colours.all(_mono) and not colours.any(_teal), "§8яд.5в steel, no teal: %s" % [colours])
 		# The lead (task 23's summary): it read near invisible from the camera.
 		var box := (link as MeshInstance3D).mesh as BoxMesh
 		check(box != null and box.size.x >= 0.15, "thick, as the Brigade's: %.2f m" % (box.size.x if box != null else 0.0))
-		check(link.get_node_or_null(^"Glow") != null, "a teal glow round it")
+		check(link.get_node_or_null(^"Glow") != null, "a cold white glow round it")
 	if links.is_empty():
 		return true
 	# The near one pulled on to the middle: the hero's link follows it, longer.

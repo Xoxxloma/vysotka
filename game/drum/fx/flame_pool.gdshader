@@ -1,12 +1,13 @@
-// Rules §8яб.8 (task 23): «Керогаз»'s pool - amber flame on moving noise over a
-// disc (its UV the disc's top), the rim ragged. Colours only of the technics'
-// amber (flame_color, core_color: hue at most 0.09, never the elite's gold).
+// Rules §8яб.8 (task 23): «Керогаз»'s pool - flame on moving noise over a disc
+// (its UV the disc's top), the rim ragged. §8яд.5в (task 25, the author: no
+// orange in the chambers' effects): a white-yellow heat (flame_color) with a
+// white core (core_color), set by ChamberFx.flame_disc; the defaults the same.
 // `fade` 1 burning, 0 out (ModuleEffects fades the zone).
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
 
-uniform vec4 flame_color : source_color = vec4(0.9, 0.42, 0.1, 1.0);
-uniform vec4 core_color : source_color = vec4(1.0, 0.7, 0.4, 1.0);
+uniform vec4 flame_color : source_color = vec4(0.78, 0.72, 0.6, 1.0);
+uniform vec4 core_color : source_color = vec4(1.0, 0.97, 0.9, 1.0);
 uniform float fade = 1.0;
 uniform float speed = 1.4;
 uniform float scale = 5.0;

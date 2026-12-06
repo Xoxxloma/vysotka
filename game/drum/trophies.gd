@@ -76,11 +76,13 @@ const THERMO_TICK := 0.5
 const COUPLING_PULL_MOST := 20.0
 const CHAIN_SEC := 0.4
 ## The lead's look of «Сцепка»'s chain (task 23): thick enough to read from the
-## camera (the Brigade's links are 0.22 across), a teal glow round it pulsing
-## while it pulls (GLOW_HZ), the links following the ones it holds.
+## camera (the Brigade's links are 0.22 across), a glow round it pulsing while it
+## pulls (GLOW_HZ; §8яд.5в: steel and a cold white sheen, no teal), the links
+## following the ones it holds.
 const CHAIN_THICK := 0.16
 const CHAIN_GLOW := 0.36
-const GLOW_ALPHA := 0.3
+## §8яд.5в: the cold white sheen stronger than the teal's was (0.3) - the steel reads by it.
+const GLOW_ALPHA := 0.5
 const GLOW_HZ := 9.0
 ## «Код вахты»: the residents come this far to the hero's sides.
 const RESIDENT_SIDE := 1.2
@@ -392,13 +394,12 @@ func _place_link(link: Dictionary) -> void:
 
 
 ## The chain: links from point to point at the hands' height, `seconds` (the
-## pull's) - in the hero's teal (rules §8яб.8: «Сцепка» is his), so under his
-## effects, not the room; thick, a glow round each (its own material: it pulses),
-## following the hero and the ones held (`ends`: a node or null per point).
+## pull's) - under the hero's effects, not the room; thick, a glow round each
+## (its own material: it pulses), following the hero and the ones held (`ends`:
+## a node or null per point). §8яд.5в (task 25, the author: no hero's teal in
+## the chambers' effects): steel (ChamberFx's), its glow a cold white sheen.
 func _chain(points: Array[Vector3], ends: Array = [], seconds: float = CHAIN_SEC) -> void:
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = Palette.HERO.lightened(0.2)
+	var material := ChamberFx._steel_material()
 	for index in range(1, points.size()):
 		var from := points[index - 1] + Vector3.UP * BrigadeChain.HAND_HEIGHT
 		var to := points[index] + Vector3.UP * BrigadeChain.HAND_HEIGHT
@@ -417,7 +418,7 @@ func _chain(points: Array[Vector3], ends: Array = [], seconds: float = CHAIN_SEC
 		var glow := StandardMaterial3D.new()
 		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		glow.albedo_color = Color(Palette.HERO, GLOW_ALPHA)
+		glow.albedo_color = Color(ChamberFx.STATIC, GLOW_ALPHA)
 		var halo := BoxMesh.new()
 		halo.size = Vector3(CHAIN_GLOW, CHAIN_GLOW, 1.0)
 		halo.material = glow

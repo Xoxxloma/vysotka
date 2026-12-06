@@ -409,7 +409,8 @@ func _cast_module(id: StringName) -> void:
 			&"casing":
 				if _player.has_method(&"set_casing"):
 					_player.call(&"set_casing", roundi(_preset_tune(&"module/casing/hits")))
-				# Rules §8яб.8: amber plates round him, one gone with each blow taken.
+				# Rules §8яб.8 with §8яд.5в: steel plates round him, one shattering
+				# with each blow taken.
 				ChamberFx.plates(self, _player)
 				return
 	match id:
@@ -760,7 +761,8 @@ func _stun_cone() -> void:
 				continue
 		_strike(enemy, _preset_tune(&"module/stun/damage"), towards, 0.0, &"stun")
 		_stun(enemy, _preset_tune(&"module/stun/seconds"))
-	# Rules §8яб.8: teal arcs of interference running out along the cone.
+	# Rules §8яб.8 with §8яд.5в: broken white arcs of interference running out
+	# along the cone, static over it (no teal).
 	ChamberFx.radio_arcs(self, centre, aim, reach, half)
 
 
@@ -939,6 +941,12 @@ func _throw(kind: StringName, flight: float) -> void:
 		# §8яд.5в (the author: no orange): the core white-hot, its steel dark.
 		material.albedo_color = Color(0.3, 0.3, 0.32)
 		material.emission = ChamberFx.HEAT
+	else:
+		# §8яд.5в: the canister dark tin, no glow of its own.
+		material.albedo_color = Color(0.3, 0.31, 0.33)
+		material.metallic = 0.6
+		material.roughness = 0.4
+		material.emission_enabled = false
 	body.material_override = material
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.top_level = true
@@ -987,6 +995,8 @@ func _land(throw: Dictionary) -> void:
 		return
 	if is_instance_valid(node):
 		(node as Node).queue_free()
+	# §8яд.5в: the canister bursts - its shards, a gulp of heat, sparks.
+	ChamberFx.canister_burst(self, at)
 	var before := _cast_scale
 	_cast_scale = float(throw["scale"])
 	_pool(at)
@@ -1014,7 +1024,8 @@ func _pool(at: Vector3) -> void:
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	# Rules §8яб.8: the oil's dark amber under amber flame on noise, smoke over it.
+	# Rules §8яб.8 with §8яд.5в: the dark oil under a white-yellow flame on
+	# noise, grey smoke over it.
 	material.albedo_color = Color(ChamberFx.OIL, ZONE_ALPHA)
 	zone.material = material
 	var floor_mark := MeshInstance3D.new()
@@ -1211,7 +1222,8 @@ func ram_swing(arc_deg: float, reach: float, damage: float, knockback: float, we
 			continue
 		var away := offset.normalized() if offset.length() > POINT_BLANK else aim
 		_strike(enemy, damage * scale, away, knockback, RAM_DRIVE_TAG)
-	# Rules §8яб.8: a wide amber swing, splashes off the wet floor.
+	# Rules §8яб.8 with §8яд.5в: a wide grey-white wet sheen, splashes and mist
+	# off the wet floor.
 	ChamberFx.swing(self, centre, aim, reach, half)
 	ChamberFx.splash(self, centre, aim, reach)
 
@@ -1268,8 +1280,8 @@ func _chain_with(targets: int, damage: float, first_range: float, jump_range: fl
 		var to := _flat(next.global_position)
 		var along := (to - from).normalized() if best >= POINT_BLANK else _aim()
 		if _preset_numbers():
-			# Rules §8яб.8: broken amber lightning, branching.
-			ChamberFx.jagged(self, from, to, ChamberFx.AMBER, CHAIN_TRACE_SEC + 0.1, 1, BOLT_HEIGHT)
+			# Rules §8яб.8 with §8яд.5в: white branching lightning, sparks where it strikes.
+			ChamberFx.discharge(self, from, to, CHAIN_TRACE_SEC + 0.1, BOLT_HEIGHT)
 		else:
 			_bolt(from, to, color)
 		_strike(next, damage, along, 0.0, &"chain")
@@ -1280,7 +1292,7 @@ func _chain_with(targets: int, damage: float, first_range: float, jump_range: fl
 	if left == maxi(targets, 0):
 		# Nobody in reach: the discharge is still seen.
 		if _preset_numbers():
-			_ring(_flat(_player.global_position), SELF_RING_RADIUS, ChamberFx.AMBER, TRACE_SEC, 0.2)
+			_ring(_flat(_player.global_position), SELF_RING_RADIUS, ChamberFx.FLASH_WHITE, TRACE_SEC, 0.2)
 		else:
 			_self_ring(&"chain")
 
