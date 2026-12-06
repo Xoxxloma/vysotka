@@ -54,6 +54,8 @@ signal change_hastened(seconds: float)
 signal fell
 ## Her charge ended in a crash: she is stunned (the window, §7а.4).
 signal crashed
+## Task 25, section 7: her run's reach ended short of a wall - open, not stunned.
+signal slipped
 ## The fight has gone into phase `phase` (2 or 3).
 signal phase_changed(phase: int)
 ## A turn of `who` is over: what she took in it (the playtest's record, §7а.11).
@@ -142,7 +144,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/cook/speed": 1.0,
 	&"boss/cook/ladle_hits_min": 3.0,
 	&"boss/cook/ladle_hits_max": 4.0,
+	## Task 25, section 7: the series' first blow after 0.3 s, the rest 0.2 s
+	## apart, each with a step of 0.7 m on to the hero (she turns to him between).
 	&"boss/cook/ladle_windup": 0.3,
+	&"boss/cook/ladle_between": 0.2,
+	&"boss/cook/ladle_step": 0.7,
 	&"boss/cook/ladle_damage": 6.0,
 	&"boss/cook/ladle_arc": 90.0,
 	&"boss/cook/ladle_range": 1.6,
@@ -213,6 +219,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/cleaner/charge_push": 10.0,
 	&"boss/cleaner/charge_stun": 2.0,
 	&"boss/cleaner/charge_max_sec": 4.0,
+	## Task 25, section 7: her run no longer than 8 m - short of a wall she slips
+	## to a stop at its end (its last SLIP_SLIDE_SEC slowing) and is open 1 s.
+	&"boss/cleaner/charge_reach": 8.0,
+	&"boss/cleaner/slip_open": 1.0,
 	## Task 7 (§7а.3-4), the concierge - the most dangerous, fights with creeps:
 	## her walk 0.8 of the hero's, keeping 6-8 m off him; the keys thrown like a
 	## boomerang (not oftener than every 10 s while 4 of her creeps or more are
@@ -330,6 +340,14 @@ const KNIFE_FRONT := 0.2
 ## for its end; its clip, played again and again while she runs; the shakes.
 const WET_FOREVER := 100000.0
 const CHARGE_REACH := 40.0
+## Task 25, section 7: the slip at a run's end - how long her slowing to a stop
+## would take at the run's speed (its distance inside `boss/cleaner/charge_reach`).
+const SLIP_SLIDE_SEC := 0.25
+## The slip ends below this speed (m/s) or this short of the run's end (m).
+const SLIP_STOP_SPEED := 0.6
+const SLIP_STOP_LEFT := 0.05
+## Not closer to the hero than this past their bodies (m): the ladle's step.
+const LADLE_STEP_GAP := 0.35
 const CHARGE_CLIP_SEC := 0.6
 ## A charge's first moment counts no crash (what the step before it touched).
 const CHARGE_SETTLE := 0.05
@@ -400,6 +418,11 @@ var _charges_left: int = 0
 var _charge_hit: Dictionary[int, bool] = {}
 var _charge_clip_left: float = 0.0
 var _charge_time: float = 0.0
+## Where this run of hers began (the reach counted from it).
+var _charge_from: Vector3 = Vector3.ZERO
+## What is left of the ladle's step in this windup (m) and its speed.
+var _step_left: float = 0.0
+var _step_speed: float = 0.0
 var _slowing: bool = false
 var _fall_to: Vector3 = Vector3.INF
 var _sinking: float = 0.0
@@ -770,7 +793,10 @@ func _tick(delta: float) -> void:
 				if move_velocity.length_squared() > 0.0001:
 					face(move_velocity)
 		State.WINDUP:
-			stop()
+			if attack == LADLE and _step_left > 0.0:
+				_tick_step(delta)
+			else:
+				stop()
 			_draw_windup()
 			if _state_left <= 0.0:
 				_strike(attack)
@@ -929,9 +955,12 @@ func _windup(blow: StringName) -> void:
 	var seconds := 1.0
 	match blow:
 		LADLE:
+			# Task 25, section 7: the full windup before the series' first only.
+			seconds = tune(&"boss/cook/ladle_between")
 			if _combo_left <= 0:
 				_combo_left = _rng.randi_range(roundi(tune(&"boss/cook/ladle_hits_min")), roundi(tune(&"boss/cook/ladle_hits_max")))
-			seconds = tune(&"boss/cook/ladle_windup")
+				seconds = tune(&"boss/cook/ladle_windup")
+			_ladle_step(seconds)
 		SLAM:
 			seconds = tune(&"boss/cook/slam_windup")
 		BOIL:
@@ -1069,6 +1098,23 @@ func _windup_knob(base: StringName) -> float:
 ## How far the windup is, 0..1 (the growing fill of her telegraph).
 func _windup_share() -> float:
 	return clampf(1.0 - _state_left / maxf(_windup_len, 0.01), 0.0, 1.0)
+
+
+## Task 25, section 7: each blow of the series a step of `boss/cook/ladle_step`
+## on to the hero over its windup - never into him (LADLE_STEP_GAP past bodies).
+func _ladle_step(seconds: float) -> void:
+	if not has_live_target():
+		_step_left = 0.0
+		return
+	var room_left := distance_to_target() - body_radius - Player.BODY_RADIUS - LADLE_STEP_GAP
+	_step_left = clampf(minf(tune(&"boss/cook/ladle_step"), room_left), 0.0, 10.0)
+	_step_speed = _step_left / maxf(seconds, 0.05)
+
+
+func _tick_step(delta: float) -> void:
+	var move := minf(_step_speed * delta, _step_left)
+	_step_left -= move
+	move_velocity = _aim * (move / maxf(delta, 0.0001))
 
 
 ## The arc of a blow of the ladle before her.
@@ -1213,6 +1259,22 @@ func _spots_round(count: int, near: float, far: float, size: float) -> Array[Vec
 			apart = apart and other.distance_to(spot) >= size * 1.6
 		if apart:
 			out.append(spot)
+	# Task 25 (the cleaner's run now ends anywhere, often by a wall): short of
+	# `count` on a cramped floor - a second, wider ring before giving up.
+	for tries in 24:
+		if out.size() >= count:
+			break
+		var angle := _rng.randf() * TAU
+		var spot := here + Vector3(cos(angle), 0.0, sin(angle)) * _rng.randf_range(near, far * 1.6)
+		if arena != null and arena.layout != null:
+			var local := arena.to_local(spot)
+			if not arena.layout.is_free(Vector2(local.x, local.z), size * 0.5):
+				continue
+		var apart := true
+		for other in out:
+			apart = apart and other.distance_to(spot) >= size * 1.6
+		if apart:
+			out.append(spot)
 	return out
 
 
@@ -1346,14 +1408,16 @@ func _tick_falls(delta: float) -> void:
 		(room if room != null else get_parent()).add_child(chunk)
 
 
-## Where her charge would end: the first wall, column or chunk along her aim.
+## Where her charge would end: the first wall, column or chunk along her aim -
+## no further than `boss/cleaner/charge_reach` (task 25, section 7).
 func _charge_end() -> Vector3:
+	var reach := minf(CHARGE_REACH, tune(&"boss/cleaner/charge_reach"))
 	var from := flat(global_position) + Vector3(0.0, 0.5, 0.0)
-	var query := PhysicsRayQueryParameters3D.create(from, from + _aim * CHARGE_REACH, Layers.WORLD | Layers.RAIL)
+	var query := PhysicsRayQueryParameters3D.create(from, from + _aim * (reach + body_radius), Layers.WORLD | Layers.RAIL)
 	query.exclude = [get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
-		return flat(from + _aim * CHARGE_REACH)
+		return flat(from + _aim * reach)
 	return flat(hit["position"] as Vector3) - _aim * body_radius
 
 
@@ -1363,12 +1427,23 @@ func _start_charge() -> void:
 	_charge_hit.clear()
 	_charge_time = 0.0
 	_charge_clip_left = 0.0
+	_charge_from = flat(global_position)
 	collision_mask &= ~(Layers.ENEMY_BODY | Layers.PLAYER_BODY)
 	_enter(State.CHARGE, tune(&"boss/cleaner/charge_max_sec"))
 
 
 func _tick_charge(delta: float) -> void:
-	move_velocity = _aim * tune(&"boss/cleaner/charge_speed")
+	# Task 25, section 7: no further than the reach - its last stretch a slip, her
+	# speed falling evenly to a stop at its end (v = v0 * sqrt(left / slide)).
+	var speed := tune(&"boss/cleaner/charge_speed")
+	var left := tune(&"boss/cleaner/charge_reach") - flat(global_position).distance_to(_charge_from)
+	var slide := speed * SLIP_SLIDE_SEC * 0.5
+	if left < slide:
+		speed *= sqrt(maxf(left, 0.0) / maxf(slide, 0.01))
+		if speed < SLIP_STOP_SPEED or left <= SLIP_STOP_LEFT:
+			_slip()
+			return
+	move_velocity = _aim * speed
 	face(_aim)
 	_charge_clip_left -= delta
 	if _charge_clip_left <= 0.0:
@@ -1410,6 +1485,25 @@ func _off_path(point: Vector3) -> Vector3:
 	var to := flat(point) - flat(global_position)
 	var side := to - _aim * to.dot(_aim)
 	return (side.normalized() + _aim * 0.5).normalized() if side.length() > 0.05 else _aim
+
+
+## Task 25, section 7: her run's reach ended short of a wall - she slipped to a
+## stop: in phases 2-3 she turns and charges once more (as after a crash), then
+## she stands open `boss/cleaner/slip_open` (not stunned: no shock, no daze).
+func _slip() -> void:
+	stop()
+	collision_mask |= Layers.ENEMY_BODY | Layers.PLAYER_BODY
+	_charges_left -= 1
+	if _charges_left > 0:
+		attack = CHARGE
+		_aim = direction_to_target()
+		_windup(CHARGE)
+		return
+	_charges_left = 0
+	attack = &""
+	slipped.emit()
+	_enter(State.RECOVERY, tune(&"boss/cleaner/slip_open"))
+	window_opened.emit(CHARGE, tune(&"boss/cleaner/slip_open"))
 
 
 ## She hits a wall, a column or a chunk: in phases 2-3 she turns and charges

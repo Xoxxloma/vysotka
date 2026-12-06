@@ -171,9 +171,13 @@ func test_the_cook_s_ladle_boiling_water_and_knives() -> bool:
 	boss.window_opened.connect(func(blow: StringName, seconds: float) -> void: windows.append([blow, seconds]))
 	check(boss.telegraph.ring_width > Telegraph.RING_WIDTH, "§7а.2 her outline thicker than the enemies'")
 	boss.perform(Boss.LADLE)
-	var series := boss.tune(&"boss/cook/ladle_windup") * boss.tune(&"boss/cook/ladle_hits_max") + boss.tune(&"boss/cook/slam_windup")
+	# Task 25, section 7: 0.3 s before the first blow, then 0.2 s between the rest.
+	var series := boss.tune(&"boss/cook/ladle_windup") + boss.tune(&"boss/cook/ladle_between") * (boss.tune(&"boss/cook/ladle_hits_max") - 1.0) + boss.tune(&"boss/cook/slam_windup")
 	await _run(series + 0.1, false)
 	_player.global_position = hero
+	# Task 25, section 7: each ladle blow steps her on to the hero - back to her
+	# spot, so the boiling water and the knives below start as before.
+	boss.global_position = AT
 	var blows := roundi(float(_taken.get(Boss.LADLE_TAG, 0.0)) / boss.tune(&"boss/cook/ladle_damage"))
 	check(blows >= 3 and blows <= 4, "§7а.4 the ladle: 3-4 quick blows: %d" % blows)
 	check_near(float(_taken.get(Boss.SLAM_TAG, 0.0)), boss.tune(&"boss/cook/slam_damage"), "§7а.4 and one from above: 12", 0.01)
@@ -199,6 +203,8 @@ func test_the_cook_s_ladle_boiling_water_and_knives() -> bool:
 		check(float(_taken.get(Boss.BOIL_PUDDLE_TAG, 0.0)) - before >= boss.tune(&"boss/cook/boil_puddle_damage"), "§7а.4 a step into one burns")
 	await _run(boss.tune(&"boss/cook/boil_puddle_sec") + 0.2)
 	check(WaterPuddle.all(boss).is_empty(), "§7а.4 the puddles go after 3 s")
+	# Task 25, section 7: her ladle's steps over those 3 s took her on to the hero.
+	boss.global_position = AT
 	boss.perform(Boss.KNIVES)
 	# QA Q-26: each knife starts in front of her, beyond her body, on its line.
 	var centre := Enemy.flat(boss.global_position)
