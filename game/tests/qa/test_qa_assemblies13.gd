@@ -508,9 +508,11 @@ func test_the_rooms_themes_are_in_their_passports() -> bool:
 	# parse error, not a miss.
 	var passports: Dictionary = PlaceRooms.PASSPORTS
 	if passports.has(RoomTemplates.TIER_REST):
-		var rest: Array = ((passports.get(RoomTemplates.TIER_REST, {}) as Dictionary).get("themes", []) as Array).map(func(s: Variant) -> StringName: return StringName(s))
+		# As Strings: a StringName array sorts by the names' interning order, not the alphabet
+		# (58131e7 made &"flats" earlier and turned it over).
+		var rest: Array = ((passports.get(RoomTemplates.TIER_REST, {}) as Dictionary).get("themes", []) as Array).map(func(s: Variant) -> String: return String(s))
 		rest.sort()
-		check_eq(rest, [&"common", &"flats"], "§8d.5 (R-73) the rest room: the flats' and the common's themes")
+		check_eq(rest, ["common", "flats"], "§8d.5 (R-73) the rest room: the flats' and the common's themes")
 	else:
 		print("PENDING rules 8d.5 (R-73): the rest room's themes - no passport of %s yet" % RoomTemplates.TIER_REST)
 	await finish()

@@ -532,7 +532,7 @@ func test_the_three_in_the_basement_at_their_places() -> bool:
 
 ## 2: 4-5 work clips each (Mixamo; their list in assets/characters/<who>/anims/mixamo/
 ## README.md), a clip 1-2 rounds, the next another one - never the same twice running;
-## over 90 s of game time each shows at least 3 of his clips; the blend ~0.3 s. The
+## the next at random among the allowed (300 picks: all come up); the blend ~0.3 s. The
 ## teacher between his hands on the desk and under its edge only by writing <-> look_side
 ## (§8и.2, the lead, acad83f).
 func test_each_at_work_on_four_or_five_clips_never_twice_running() -> bool:
@@ -600,7 +600,6 @@ func test_each_at_work_on_four_or_five_clips_never_twice_running() -> bool:
 					rounds_off.append("%s %.1f s of %.1f" % [changes[i - 1][1], played, length])
 		check(changes.size() >= 4, "§8и.2 the %s's work goes on, clip after clip: %d clips in 90 s" % [who, changes.size()])
 		check_eq(twice, 0, "§8и.2 the %s never plays the same clip twice running" % who)
-		check(seen.size() >= 3, "§8и.2 the %s shows at least 3 of his clips in 90 s: %s" % [who, seen.keys()])
 		check(rounds_off.is_empty(), "§8и.2 the %s's clips 1-2 rounds each: %s" % [who, rounds_off])
 		# The teacher's hands on the desk and under its edge (the lead, acad83f): from one
 		# group to the other only writing <-> look_side - a straight blend between them
@@ -617,8 +616,59 @@ func test_each_at_work_on_four_or_five_clips_never_twice_running() -> bool:
 					wrong.append("%s -> %s" % pair)
 			check(changes.size() >= 6, "control: the teacher's changes watched: %d" % changes.size())
 			check(wrong.is_empty(), "§8и.2 (acad83f) the teacher goes from his desk's top to under its edge and back only by writing <-> look_side: %s" % [wrong])
+	# «The next at random» over many picks, not 90 s: in 90 s the teacher may well keep to
+	# typing <-> writing (from typing writing is his one way), and that breaks no rule.
+	for who in WHO:
+		if places.get(who) == null:
+			continue
+		_picks_at_random(who, places[who])
 	await finish()
 	return true
+
+
+## §8и.2: 300 next clips drawn (the figure's own _next_clip, the work's): every work clip
+## comes up, and each clip is followed by every one it may go to (the teacher's graph,
+## next_clips; the others any other) - the next at random among the allowed.
+func _picks_at_random(who: StringName, place: Node) -> void:
+	# The look that draws them (AllyLook: _next_clip, next_clips), under its place.
+	var look: Node = place if place.has_method(&"_next_clip") else null
+	if look == null:
+		for node in place.find_children("*", "", true, false):
+			if node.has_method(&"_next_clip"):
+				look = node
+				break
+	if look == null or not look.has_method(&"current_clip"):
+		check(false, "control: the %s's look with _next_clip" % who)
+		return
+	var clips: PackedStringArray = look.call(&"work_clips")
+	var graph: Dictionary = look.get(&"next_clips") if look.get(&"next_clips") is Dictionary else {}
+	var followed := {}
+	var came := {}
+	var before := String(look.call(&"current_clip"))
+	for i in 300:
+		look.call(&"_next_clip")
+		var now := String(look.call(&"current_clip"))
+		came[now] = true
+		if not followed.has(before):
+			followed[before] = {}
+		(followed[before] as Dictionary)[now] = true
+		before = now
+	var never: Array[String] = []
+	for clip in clips:
+		if not came.has(clip):
+			never.append(clip)
+	check(never.is_empty(), "§8и.2 the %s's next clip at random: every work clip comes up in 300 picks: never %s" % [who, never])
+	var missed: Array[String] = []
+	for clip in clips:
+		if not followed.has(clip):
+			continue
+		var allowed: Variant = graph.get(clip.get_file())
+		for other in clips:
+			if other == clip or (allowed != null and not (allowed as Array).has(other.get_file())):
+				continue
+			if not (followed[clip] as Dictionary).has(other):
+				missed.append("%s -> %s" % [clip, other])
+	check(missed.is_empty(), "§8и.2 the %s's next among all the allowed, not one fixed: never %s" % [who, missed])
 
 
 ## The teacher's clip's group (the lead, acad83f): 0 his hands on the desk (writing,
