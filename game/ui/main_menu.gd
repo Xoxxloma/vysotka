@@ -22,12 +22,19 @@ const TITLE_SIZE := 120
 const TITLE_TOP := 96.0
 const BUTTONS_TOP := 470.0
 const BUTTON_SIZE := Vector2(420.0, 56.0)
+## Rules §8ы.2-3: the save's lines and how high over the bottom they stand.
+const SAVE_RESTORED := &"SAVE_RESTORED"
+const SAVE_NEWER := &"SAVE_NEWER"
+const NOTE_MARGIN := 64.0
 
 var _root: Control
 var _list: VBoxContainer
 var _question: VBoxContainer
 var _keys: Label
 var _gamepad: bool = false
+## Rules §8ы.2-3 (task 21): the save's line under the buttons and its key.
+var _note: Label
+var _note_key: StringName = &""
 
 
 func _ready() -> void:
@@ -74,9 +81,35 @@ func show_menu() -> void:
 	var done := _root.get_node_or_null(^"Done") as Label
 	if done != null:
 		done.visible = MetaStore.ending() == MetaStore.ENDING_WAKE
+	_show_save_note()
 	var first := buttons()
 	if not first.is_empty():
 		first[0].grab_focus()
+
+
+## Rules §8ы.2-3: the save of a newer version (each time while so), else the
+## save restored from its copy (once); none, nothing.
+func _show_save_note() -> void:
+	if SaveFile.is_newer(MetaStore.file()) or SaveFile.is_newer(Settings.file()):
+		_note_key = SAVE_NEWER
+	elif SaveFile.take_restored():
+		_note_key = SAVE_RESTORED
+	else:
+		_note_key = &""
+	_place_note()
+
+
+func _place_note() -> void:
+	_note.text = tr(_note_key) if _note_key != &"" else ""
+	_note.visible = _note_key != &""
+	# A label never shrinks below its old text: sized and centred again.
+	_note.reset_size()
+	_note.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, NOTE_MARGIN)
+
+
+## The save's line shown now ("" none).
+func save_note() -> String:
+	return _note.text if _note != null and _note.visible else ""
 
 
 func hide_menu() -> void:
@@ -171,6 +204,8 @@ func _retext() -> void:
 	(_question.get_node(^"Answers/Yes") as Button).text = tr(&"MENU_NEW_GAME_YES")
 	(_question.get_node(^"Answers/No") as Button).text = tr(&"MENU_NEW_GAME_NO")
 	_keys.text = tr(&"MENU_KEYS_PAD" if _gamepad else &"MENU_KEYS")
+	if _note != null and _note_key != &"":
+		_place_note()
 
 
 func _build_ui() -> void:
@@ -236,6 +271,13 @@ func _build_ui() -> void:
 	_keys.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_keys.offset_bottom = -24.0
 	_root.add_child(_keys)
+	_note = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	_note.name = "SaveNote"
+	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_note.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_note.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_note.visible = false
+	_root.add_child(_note)
 	_retext()
 
 

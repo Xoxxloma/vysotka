@@ -171,9 +171,10 @@ func reload() -> void:
 		_values[key] = DEFAULTS[key]
 	_load_keys()
 	_touched = false
-	var config := ConfigFile.new()
+	# Rules §8ы (task 21): read through SaveFile - its copy when broken, the version.
 	var source := file()
-	if source != "" and FileAccess.file_exists(source) and config.load(source) == OK:
+	var config := SaveFile.read(source) if source != "" else ConfigFile.new()
+	if source != "" and SaveFile.status_of(source) != SaveFile.Status.NONE:
 		_touched = true
 		for key: StringName in _values.keys():
 			var parts := String(key).split("/")
@@ -725,8 +726,9 @@ func _save() -> void:
 			if event != null:
 				entries.append(event_to(event))
 		config.set_value(CONTROLS_SECTION, String(action), entries)
-	var error := config.save(target)
-	if error != OK:
+	# §8ы: a .tmp, one .bak, the version; a newer file never written over (its warning SaveFile's).
+	var error := SaveFile.write(config, target)
+	if error != OK and error != ERR_UNAUTHORIZED:
 		push_warning("Settings: cannot write %s (%s)" % [target, error_string(error)])
 
 

@@ -40,15 +40,16 @@ static func file() -> String:
 	return HEADLESS_PATH if DisplayServer.get_name() == "headless" else DEFAULT_PATH
 
 
+## Rules §8ы (task 21): read and written through SaveFile - a .tmp, one .bak,
+## the version; a newer file never written over.
 static func _read() -> ConfigFile:
-	var config := ConfigFile.new()
-	config.load(file())
-	return config
+	return SaveFile.read(file())
 
 
 static func _write(config: ConfigFile) -> void:
-	var error := config.save(file())
-	if error != OK:
+	var error := SaveFile.write(config, file())
+	# A newer file's refusal is SaveFile's warning, once.
+	if error != OK and error != ERR_UNAUTHORIZED:
 		push_error("MetaStore: cannot write %s (%s)" % [file(), error_string(error)])
 
 
@@ -256,13 +257,10 @@ static func has_progress() -> bool:
 
 ## Rules §8н.2, §8н.15б: «Новая игра» - the whole file gone (the scrap, the
 ## purchases, the tasks, the tier, the boss's keys, the story's counters and any
-## key to come); the settings live elsewhere and stay.
+## key to come); the settings live elsewhere and stay. §8ы: its copy and a .tmp
+## too (no «restored» of the old game); a newer file set aside, never lost.
 static func new_game() -> void:
-	var target := file()
-	if FileAccess.file_exists(target):
-		var error := DirAccess.remove_absolute(ProjectSettings.globalize_path(target))
-		if error != OK:
-			push_error("MetaStore: cannot remove %s (%s)" % [target, error_string(error)])
+	SaveFile.wipe(file())
 
 
 # --- the story (task 19, rules §8н.9, 11) -----------------------------------------
