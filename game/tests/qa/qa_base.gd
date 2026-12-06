@@ -38,6 +38,15 @@ const NO_PISTON := {&"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0}
 ## Rules 8d.21 (task 13, R-68): the code's defaults of the drum's loop the acceptance
 ## written before runs without - the grab on, the bonus of psychosis 0.5.
 const LEGACY_8D: Dictionary[StringName, float] = {&"grab/enabled": 1.0, &"psychosis/bonus_max": 0.5}
+## Rules 8ya-a.1-5 (task 22, D-073): the psychosis with its floor by default - no base from the
+## modules, +3 a shot, rests and bosses down to the floor. The acceptance written before runs on
+## the old model whole (game-developer: psychosis/floor_mode 0 - rest_share, breakdown_after, the
+## last boss's nought) and the old base 3 / 8 (its own knobs, 0 at any floor_mode); the tests of
+## 8ya-a name them. Pinned once the code has the floor's knob.
+const LEGACY_22: Dictionary[StringName, float] = {
+	&"psychosis/floor_mode": 0.0, &"psychosis/base_normal": 3.0, &"psychosis/base_handmade": 8.0,
+}
+const PSY_22 := "&\"psychosis/floor_mode\":"
 ## Rules 8zh.4 (task 14): the brute's size as the acceptance before it measured him.
 const LEGACY_14: Dictionary[StringName, float] = {&"brute/scale": 1.0, &"elite/brute_scale": 1.2}
 const BRUTE_14 := "&\"elite/brute_scale\":"
@@ -67,6 +76,7 @@ const MOVES: Dictionary[StringName, Vector3] = {
 const RULES: Dictionary[StringName, float] = {
 	&"drum/cooldown": 10.0,
 	&"drum/misfire_per_strong": 0.1,
+	## 3 and 8 before 8ya-a.1 (task 22): 0 with the floor (test_qa_numbers reads RULES_22).
 	&"psychosis/base_normal": 3.0,
 	&"psychosis/base_handmade": 8.0,
 	&"psychosis/per_glitch": 12.0,
@@ -390,6 +400,12 @@ func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 		for key: StringName in LEGACY_14:
 			if not knobs.has(key):
 				_legacy_base(key, LEGACY_14[key])
+	# Rules 8ya-a (task 22, D-073): the psychosis's floor the code's default; the acceptance
+	# written before keeps the old model and base (LEGACY_22). Base values, as LEGACY_8D.
+	if not code_defaults and code_holds(PSY_22):
+		for key: StringName in LEGACY_22:
+			if not knobs.has(key):
+				_legacy_base(key, LEGACY_22[key])
 	for key: StringName in knobs:
 		knob(key, knobs[key])
 	var main_script: GDScript = load("res://main.gd")
