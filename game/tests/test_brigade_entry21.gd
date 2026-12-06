@@ -48,6 +48,13 @@ func test_the_first_meeting_its_first_line_about_6_s_held() -> bool:
 	check(brigade.held and not _hero.control_enabled, "§8у.7 it stands, the hero held")
 	check_eq(board.shown, Strings.of(BrigadeIntro.ENTRY), "§8у.7 the board: «БРИГАДА КОММУНИСТИЧЕСКОГО ТРУДА · ПЛАН НА СМЕНУ: ПОСТОРОННИЙ»")
 	check(panel.visible, "the dialogue window")
+	# §8у.7: «плашка без картинки» - no portrait made, no frame: the name and
+	# the line from the window's left edge.
+	await frames(1)
+	var frame := panel.find_child("AllyFrame", true, false) as Control
+	var column := panel.find_child("Text", true, false) as Control
+	check(not frame.visible, "§8у.7 no picture, no frame")
+	check(column.get_global_rect().position.x - panel.box_rect().position.x < 40.0, "§8у.7 the name and the line from the left edge: %s in %s" % [column.get_global_rect(), panel.box_rect()])
 	var plan := brigade.plan
 	await seconds(5.0)
 	check(intro.is_running(), "§8у.7 about 6 s")

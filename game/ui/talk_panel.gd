@@ -98,15 +98,16 @@ func open(title: String, line: String, offer: String, offer_open: bool) -> void:
 
 
 ## Rules §8о.4 (task 20): a speaker of no talk (the Trio's entrance) - `who`'s
-## portrait on the left (Dialogues.portrait: talk while typing, calm after; none
-## yet: an empty frame), bright, `title` on its plate in `title_color`; the
-## hero's calm on the right, dimmed; `text` typed to `shown` signs (-1 all; ""
-## with no line: the portrait alone); `keys` under it.
+## portrait on the left (Dialogues.portrait: talk while typing, calm after),
+## bright, `title` on its plate in `title_color`; the hero's calm on the right,
+## dimmed; `text` typed to `shown` signs (-1 all; "" with no line: the portrait
+## alone); `keys` under it. §8у.7 (task 21): a speaker with no picture (the
+## foreman, the Housekeeper) - a plate with no frame, the name and the line
+## from the left edge.
 func show_speaker(who: StringName, title: String, text: String, shown: int, keys: String, title_color: Color = NAME_COLOR) -> void:
 	_talk = null
 	_ally = null
 	visible = true
-	_ally_frame.visible = true
 	_hero_frame.visible = true
 	_name.text = title
 	_name.add_theme_color_override(&"font_color", title_color)
@@ -114,6 +115,7 @@ func show_speaker(who: StringName, title: String, text: String, shown: int, keys
 	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var typing := shown >= 0 and shown < text.length()
 	_ally_picture.texture = Dialogues.portrait(who, Dialogues.TALK if typing else Dialogues.CALM)
+	_ally_frame.visible = _ally_picture.texture != null
 	_hero_picture.texture = Dialogues.portrait(Dialogues.HERO, Dialogues.CALM)
 	_ally_frame.modulate = Color.WHITE
 	_hero_frame.modulate = DIMMED
