@@ -254,7 +254,8 @@ func test_launch_flies_the_distance_and_stops() -> bool:
 	await physics_frames(1)
 	check(not player.health.invulnerable, "the i-frames end with the flight")
 	check_eq(player.collision_layer, Layers.PLAYER_BODY, "the body is back on its layer")
-	check_eq(player.collision_mask, Layers.WORLD | Layers.ENEMY_BODY | Layers.RAIL, "and its mask")
+	# Rules §8ф.2 (task 21): the roof's edge holds him always - on his body's mask.
+	check_eq(player.collision_mask, Layers.WORLD | Layers.ENEMY_BODY | Layers.RAIL | Layers.EDGE, "and its mask")
 	_done()
 	return true
 

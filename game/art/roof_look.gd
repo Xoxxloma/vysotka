@@ -461,7 +461,7 @@ class Darken extends Node:
 			# §8ф.9 (the critic): its letters are small on the board - the same
 			# broken line a caption over the room for the fall's seconds.
 			if signs > 0:
-				Events.caption_requested.emit(line.substr(0, signs), RunDirector.CAPTION_KIND, maxf(seconds - _age, 0.0) + CAPTION_TAIL)
+				Events.caption_requested_for.emit(line.substr(0, signs), RunDirector.CAPTION_KIND, maxf(seconds - _age, 0.0) + CAPTION_TAIL)
 		elif _age >= seconds and board.visible:
 			board.visible = false
 
