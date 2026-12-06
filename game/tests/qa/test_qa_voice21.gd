@@ -29,7 +29,8 @@ const LEAK_SHARE := 0.06
 const COOLDOWN := 8.0
 const MAX_SIGNS := 60
 const FAST := 400.0
-## The author's four notices (LED_NOTICE_1..4) as the table has them.
+## The author's four notices (LED_NOTICE_1..4) as the table has them; the first the one line
+## over 60 signs (§8р.5, ad99c47).
 var AUTHORS: Array[String] = []
 const TIER := {
 	&"run/structure": 1.0, &"wave/spawn_telegraph": 0.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0,
@@ -103,12 +104,9 @@ func test_the_table_of_the_board_s_lines() -> bool:
 		for text: String in lines[what]:
 			if text.contains("[TODO]") or text.is_empty():
 				todo.append("%s «%s»" % [what, text])
-			if text.length() > MAX_SIGNS:
-				# §8р.1: the author's four «без изменений» - one of them is 61 (NOTE, told the lead).
-				if what == "set T1" and AUTHORS.has(text):
-					print("NOTE §8р.5 the author's notice «%s» is %d signs, over 60 - kept as it is (§8р.1)" % [text, text.length()])
-				else:
-					long.append("%s «%s» %d" % [what, text, text.length()])
+			# §8р.5 (ad99c47): the one exception - the author's LED_NOTICE_1, his words kept.
+			if text.length() > MAX_SIGNS and not (what == "set T1" and text == AUTHORS[0]):
+				long.append("%s «%s» %d" % [what, text, text.length()])
 			if text.to_upper().contains("ПСИХОЗ"):
 				psychosis.append("%s «%s»" % [what, text])
 			for i in text.length():
@@ -117,7 +115,7 @@ func test_the_table_of_the_board_s_lines() -> bool:
 					bad_signs.append("%s «%s»: «%s»" % [what, text, sign])
 	check(todo.is_empty(), "§8р.6 no [TODO] or empty line: %s" % [todo])
 	check(bad_signs.is_empty(), "§8р.4 the signs only of LedBoard.DOTS: %s" % [bad_signs])
-	check(long.is_empty(), "§8р.5 at most 60 signs: %s" % [long])
+	check(long.is_empty(), "§8р.5 at most 60 signs (LED_NOTICE_1 the one exception): %s" % [long])
 	check(psychosis.is_empty(), "§8р.2 the word «психоз» never on a board: %s" % [psychosis])
 	return true
 
