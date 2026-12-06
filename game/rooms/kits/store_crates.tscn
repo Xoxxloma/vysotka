@@ -1,0 +1,47 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="StoreCrates" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.5, 1.3)
+break_class = &"cover"
+spill = "debris"
+spill_size = 1.5
+theme = &"store"
+size_class = &"small"
+cover = true
+
+[node name="CrateA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.38, 0, -0.3)
+prop = "crate_scrap"
+size = Vector3(0.7, 0.5, 0.5)
+
+[node name="CrateB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.38, 0, -0.3)
+prop = "crate_scrap"
+size = Vector3(0.7, 0.5, 0.5)
+
+[node name="CrateC" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0.5, -0.3)
+prop = "crate_scrap"
+size = Vector3(0.7, 0.5, 0.5)
+
+[node name="Boxes" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.35, 0, 0.32)
+prop = "cardboard_stack"
+size = Vector3(0.7, 0.75, 0.55)
+chance = 0.8
+
+[node name="CrateD" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.4, 0, 0.32)
+rotation_degrees = Vector3(0.0, 8, 0.0)
+prop = "crate_scrap"
+size = Vector3(0.7, 0.5, 0.5)
+chance = 0.7

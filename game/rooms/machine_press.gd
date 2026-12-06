@@ -33,6 +33,15 @@ const OUTLINE_LIFT := 0.2
 ## An enemy moving at least this fast as it comes in has been knocked in.
 const KNOCKED_SPEED := 1.5
 const MAX_VICTIMS := 32
+## The lead's look pass (slice C): the frame's posts at the plate's corners
+## (no bodies: the plate is walked over) up past the head, and an amber lamp
+## on the head blinking while the outline is lit (amber is the tech's).
+const POST := 0.1
+const POST_TOP := HEAD_REST + HEAD_THICK + 0.5
+const LAMP_RADIUS := 0.09
+const BLINK_HZ := 6.0
+const COLOR_LAMP_OFF := Color(0.22, 0.2, 0.18)
+const COLOR_LAMP_ON := Color(1.0, 0.62, 0.3)
 const COLOR_PLATE := Color(0.27, 0.28, 0.3)
 const COLOR_HEAD := Color(0.36, 0.37, 0.4)
 const COLOR_RAM := Color(0.5, 0.52, 0.55)
@@ -53,6 +62,9 @@ var _flying: Dictionary[int, bool] = {}
 ## Seconds since the last blow (the head's fall and rise).
 var _since_blow: float = 99.0
 var _hissed: bool = false
+var _lamp: MeshInstance3D
+var _lamp_material: StandardMaterial3D
+var _lamp_light: OmniLight3D
 
 
 func setup(p_rect: Rect2, phase: float = 0.0) -> MachinePress:
@@ -142,6 +154,7 @@ func _physics_process(delta: float) -> void:
 	if not is_warning():
 		_mark.clear()
 	_move_head()
+	_blink()
 
 
 ## §8с.12: an enemy thrown or knocked into the zone while the outline is lit
@@ -227,6 +240,17 @@ func _move_head() -> void:
 	_head.position.y = height
 
 
+## The head's amber lamp: blinking while the outline is lit, dark otherwise.
+func _blink() -> void:
+	if _lamp_material == null:
+		return
+	var on := is_warning() and fposmod(clock * BLINK_HZ, 1.0) < 0.5
+	_lamp_material.emission_enabled = on
+	_lamp_material.albedo_color = COLOR_LAMP_ON if on else COLOR_LAMP_OFF
+	if _lamp_light != null:
+		_lamp_light.visible = on
+
+
 func _sound(sound: StringName) -> void:
 	if _audio == null or not is_instance_valid(_audio):
 		_audio = null
@@ -262,6 +286,32 @@ func _build() -> void:
 		block.name = "Hydraulics"
 		block.position = Vector3(size.x * 0.25, HEAD_THICK, 0.0)
 		_head.add_child(block)
+	# The frame: a post at each corner of the plate, up past the head.
+	for corner: Vector2 in [Vector2(-1.0, -1.0), Vector2(1.0, -1.0), Vector2(1.0, 1.0), Vector2(-1.0, 1.0)]:
+		var at := Vector2(corner.x * (size.x * 0.5 - POST * 0.5), corner.y * (size.y * 0.5 - POST * 0.5))
+		add_child(_box("Post", Vector3(POST, POST_TOP, POST), Vector3(at.x, POST_TOP * 0.5, at.y), COLOR_RAM))
+	# The amber lamp on the head's front.
+	_lamp_material = StandardMaterial3D.new()
+	_lamp_material.albedo_color = COLOR_LAMP_OFF
+	_lamp_material.emission = COLOR_LAMP_ON
+	_lamp_material.emission_energy_multiplier = 3.0
+	var bulb := SphereMesh.new()
+	bulb.radius = LAMP_RADIUS
+	bulb.height = LAMP_RADIUS * 2.0
+	bulb.material = _lamp_material
+	_lamp = MeshInstance3D.new()
+	_lamp.name = "Lamp"
+	_lamp.mesh = bulb
+	_lamp.position = Vector3(-size.x * 0.25, HEAD_THICK + LAMP_RADIUS, size.y * 0.3)
+	_lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_head.add_child(_lamp)
+	_lamp_light = OmniLight3D.new()
+	_lamp_light.name = "LampLight"
+	_lamp_light.light_color = COLOR_LAMP_ON
+	_lamp_light.light_energy = 1.2
+	_lamp_light.omni_range = 2.5
+	_lamp_light.visible = false
+	_lamp.add_child(_lamp_light)
 	_mark = Telegraph.new()
 	_mark.name = "Outline"
 	add_child(_mark)

@@ -42,6 +42,14 @@ class PlayerStub:
 
 
 func cleanup() -> void:
+	# The real scene first, at once (game-developer2's catch): alive, its overlay
+	# takes the preset's change back (drum/preset) for a session switch and asks
+	# the gone scene for a restart.
+	if _scene != null and is_instance_valid(_scene):
+		if _scene.get_parent() != null:
+			_scene.get_parent().remove_child(_scene)
+		_scene.free()
+	_scene = null
 	Tuning.remove_modifiers(SOURCE)
 	Tiers.clear_numbers()
 	for connection: Dictionary in Events.player_healed.get_connections():

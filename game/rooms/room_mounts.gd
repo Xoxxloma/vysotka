@@ -206,7 +206,7 @@ static func _cuts(layout: RoomLayout, line: Dictionary, spare: int = -1) -> Arra
 		# (An assembly's height is the eyes' to judge (R-64): over the pump room
 		# the wall is seen, behind a barricade's wardrobe it is not; the mount
 		# says how high it stands, "above".)
-		var assembly := String(layout.obstacle_kind(index)).begins_with(Assemblies.PREFIX) and Assemblies.NAMES.has(String(layout.obstacle_kind(index)).trim_prefix(Assemblies.PREFIX))
+		var assembly := String(layout.obstacle_kind(index)).begins_with(Assemblies.PREFIX) and Assemblies.catalog().has(String(layout.obstacle_kind(index)).trim_prefix(Assemblies.PREFIX))
 		if WALLS_OF.has(layout.obstacle_kind(index)) or (height_of(layout, index) >= HIDES and not assembly):
 			rects.append(layout.obstacles[index])
 	for rect in rects:

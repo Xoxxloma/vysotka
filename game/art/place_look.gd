@@ -171,6 +171,8 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 				placed += _lamp(look, item)
 			"floor_cable":
 				placed += _floor_cable(look, item, index)
+			"aisle_line":
+				placed += _aisle_line(look, item, index)
 			"wet":
 				placed += _wet(look, item, index)
 			"plan_screen":
@@ -653,6 +655,36 @@ static func _railing(look: Node3D, item: Dictionary, index: int) -> int:
 	return placed
 
 
+## Rules §8с.12 (task 21): a white line of an aisle painted on the workshops'
+## floor ({from, to} in the room's XZ) - their finish, no hazard: this wide,
+## worn grey-white, just over the floor.
+const AISLE_WIDTH := 0.09
+const AISLE_COLOR := Color(0.72, 0.72, 0.69)
+
+
+static func _aisle_line(look: Node3D, item: Dictionary, index: int) -> int:
+	var from: Vector2 = item["from"]
+	var to: Vector2 = item["to"]
+	var length := from.distance_to(to)
+	if length < 0.1:
+		return 0
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(length, 0.004, float(item.get("width", AISLE_WIDTH)))
+	var material := StandardMaterial3D.new()
+	material.albedo_color = AISLE_COLOR
+	material.roughness = 0.95
+	mesh.material = material
+	var line := MeshInstance3D.new()
+	line.name = "AisleLine%d" % index
+	line.mesh = mesh
+	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var middle := (from + to) * 0.5
+	line.position = Vector3(middle.x, 0.012, middle.y)
+	line.rotation.y = -atan2(to.y - from.y, to.x - from.x)
+	look.add_child(line)
+	return 1
+
+
 ## A cable on the floor (_floor_cable): its thickness, its sides, its steps a span.
 const CABLE_RADIUS := 0.028
 const CABLE_SIDES := 6
@@ -666,6 +698,9 @@ const WET_GLOW := 0.05
 const LAMP_COLORS: Dictionary[String, Color] = {
 	"cold": RoomLook.COLOR_COLD,
 	"warm": Color(1.0, 0.7, 0.42),
+	# Rules §8с.4 (task 21): the workshops' amber - colder than the flats' warm
+	# (its hue under the allies' ochre of test_qa_colors: 0.08).
+	"amber": Color(1.0, 0.74, 0.5),
 	"green": Color(0.56, 0.92, 0.6),
 }
 

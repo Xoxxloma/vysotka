@@ -56,8 +56,8 @@ const LOBBY := Lobby.ID
 ## Rules §8с.2 (task 21): the stairs between tier 1 and tier 2 (Stairway).
 const STAIRWAY := Stairway.ID
 ## Rules §8с.1: tier 2's boss's stand-in - a horde in the old hall of pillars
-## (30 x 20 m, for 10-15 enemies at once), till the Brigade (§8у).
-const TIER2_BOSS := &"pillar_hall"
+## (30 x 20 m, for 10-15 enemies at once) set as the workshops, till the Brigade (§8у).
+const TIER2_BOSS := &"t2_pillar_hall"
 const TIER_REST := &"hall"
 ## R-73 (§8д.5): the rest room's assemblies are the flats' and the common ones,
 ## in its places (PlaceRooms._places' rows): a medium one by the far wall, one
@@ -85,23 +85,43 @@ const TIER_POOL: Dictionary[StringName, Array] = {
 ## The place a path gives first while it is free (the lead, task 10: the vents'
 ## net of ducts is the ventilation the hint promises), plain or mirrored.
 const TIER_FIRST: Dictionary[StringName, StringName] = {PATH_VENT: &"vent_ducts"}
-## Rules §8с.3-4 (task 21): the pool of tier 2 by path - the forms of tier 1's
-## places: the workshop (the stairs' rules) its open halls, the cable tunnel
-## (the vents') its tight ducts, the store (the flats') its corridors; the
-## workshops' own assemblies and forms come later (§8с.4, §8с.12).
+## Rules §8с.4 (task 21): tier 2's places are «t2_<form>» - a form of tier 1's
+## (or one of the workshops' own, WorkshopRooms) set as the workshops
+## (Workshops.make): their assemblies, floor, light, lines and haze.
+const T2_PREFIX := "t2_"
+## Rules §8с.3-4, §8с.12: the pool of tier 2 by path - the workshop (the stairs'
+## rules) its halls, the cable tunnel (the vents') its tunnel and chambers, the
+## store (the flats') its corridors and its gallery.
 const TIER2_POOL: Dictionary[StringName, Array] = {
-	PATH_STAIRS: [&"pillar_hall_v2", &"kitchen_v2", &"gallery_v2"],
-	PATH_VENT: [&"vent_ducts", &"vent_box", &"tech_floor"],
-	PATH_FLATS: [&"corridor_t", &"corridor_l", &"corridor_kitchen"],
+	PATH_STAIRS: [&"t2_shop_hall", &"t2_pillar_hall_v2", &"t2_kitchen_v2"],
+	PATH_VENT: [&"t2_cable_tunnel", &"t2_vent_box", &"t2_tech_floor"],
+	PATH_FLATS: [&"t2_corridor_t", &"t2_corridor_l", &"t2_gallery_v2"],
 }
+## §8с.12: the cable tunnel gives its tunnel first, as the vents their ducts.
+const TIER2_FIRST: Dictionary[StringName, StringName] = {PATH_VENT: &"t2_cable_tunnel"}
 ## The obstacle kinds of a room (RoomLayout.obstacle_kinds).
 const PILLAR := &"pillar"
 const TABLE := &"table"
 
 
-## The place `path` gives first while it is free (TIER_FIRST); &"" for none.
-static func tier_first(path: StringName, _tier: int = 1) -> StringName:
-	return TIER_FIRST.get(path, &"")
+## The place `path` gives first while it is free (TIER_FIRST; tier 2's
+## TIER2_FIRST); &"" for none.
+static func tier_first(path: StringName, tier: int = 1) -> StringName:
+	return (TIER2_FIRST if tier >= 2 else TIER_FIRST).get(path, &"")
+
+
+## Rules §8с.4: the form a place of tier 2 is made of (its id without
+## T2_PREFIX); `id` itself for any other.
+static func form_of(id: StringName) -> StringName:
+	var text := String(id)
+	return StringName(text.trim_prefix(T2_PREFIX)) if text.begins_with(T2_PREFIX) else id
+
+
+## A room fights are held in (FIGHT_IDS; a place of tier 2 by its form, the
+## workshops' own forms too).
+static func is_fight_id(id: StringName) -> bool:
+	var form := form_of(id)
+	return FIGHT_IDS.has(form) or WorkshopRooms.IDS.has(form)
 
 
 ## The rooms of the tier's pool on `path` (§8а.7): ids of templates; on tier 2
@@ -133,6 +153,9 @@ static func make(id: StringName, mirrored: bool = false, picks: AssemblyPicks = 
 	# Rules §8с.2: the stairs between the tiers, nor them.
 	if id == Stairway.ID:
 		return Stairway.make()
+	# Rules §8с.4: a place of tier 2 - a form set as the workshops.
+	if String(id).begins_with(T2_PREFIX):
+		return Workshops.make(id, mirrored, picks, seed)
 	var layout := _made(id, mirrored)
 	var passport := PlaceRooms.passport(id)
 	layout.themes.assign(passport.get("themes", []))

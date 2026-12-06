@@ -1,0 +1,73 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="BoilerRoom" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(4.3, 2.4)
+break_class = &"bearing"
+spill = "puddle"
+spill_size = 3
+theme = &"boiler"
+size_class = &"large"
+at_wall = true
+cover = true
+lamps = PackedVector3Array(0, 2.7, 0)
+
+[node name="GeneratorA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.35, 0, -0.6)
+prop = "engine_generator"
+size = Vector3(1.36, 0.95, 0.92)
+
+[node name="GeneratorB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.35, 0, -0.6)
+prop = "engine_generator"
+size = Vector3(1.36, 0.95, 0.92)
+
+[node name="Manifold" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.6, 0, -0.6)
+prop = "valve_manifold"
+size = Vector3(0.95, 1.05, 0.8)
+
+[node name="PipesA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.95, 0, 0.7)
+prop = "pipe_cluster"
+size = Vector3(0.3, 1.4, 0.3)
+
+[node name="PipesB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.95, 0, 0.6)
+prop = "pipe_cluster"
+size = Vector3(0.3, 1.4, 0.3)
+
+[node name="Trunk" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.6, 0, 0.6)
+prop = "cable_trunk"
+size = Vector3(0.98, 1, 1.09)
+
+[node name="CylinderA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.6, 0, 0.7)
+prop = "gas_cylinder"
+size = Vector3(0.38, 1.25, 0.38)
+
+[node name="CylinderB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.05, 0, 0.75)
+prop = "gas_cylinder"
+size = Vector3(0.38, 1.25, 0.38)
+chance = 0.8
+
+[node name="PipeHigh" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 2.1, -1.1)
+prop = ""
+size = Vector3(4.1, 0.14, 0.14)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)

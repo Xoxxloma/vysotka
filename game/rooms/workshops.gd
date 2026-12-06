@@ -29,6 +29,145 @@ const FROM_HAZARD := 1.5
 const PAIR_ONE_IN := 3
 
 
+## Rules §8с.4 (task 21): the themes of tier 2's places by their path - the
+## workshop's halls the machines' rows, the charging, the take-apart and the
+## board of honour; the cable tunnel the boiler room, the charging, the
+## take-apart; the store its racks, the take-apart, the board of honour. The
+## first is the place's own (Assemblies.dress: one of it at least).
+const HALL_THEMES: Array[StringName] = [Assemblies.MACHINES, Assemblies.CHARGING, Assemblies.SCRAPYARD, Assemblies.HONOR]
+const TUNNEL_THEMES: Array[StringName] = [Assemblies.BOILER, Assemblies.CHARGING, Assemblies.SCRAPYARD]
+const STORE_THEMES: Array[StringName] = [Assemblies.STORE, Assemblies.SCRAPYARD, Assemblies.HONOR]
+## The forms of each (a form not here is a hall's).
+const TUNNEL_FORMS: Array[StringName] = [&"cable_tunnel", &"vent_box", &"tech_floor", &"vent_ducts"]
+const STORE_FORMS: Array[StringName] = [&"corridor_t", &"corridor_l", &"corridor_kitchen", &"gallery_v2"]
+## The halls are hazy (§8с.12): the halls of the workshop's path.
+const HAZY_FORMS: Array[StringName] = [&"shop_hall", &"pillar_hall_v2", &"kitchen_v2", &"pillar_hall"]
+## The things of tier 1's flats on the walls, the workshops' in their place.
+const WALL_SWAPS: Dictionary[String, String] = {
+	"wall_kitchen": "wall_cables", "hangers": "wall_cables", "wall_stand": "electrical",
+}
+## §8с.4: the workshops' concrete - the floors there are, of another shade.
+const FLOOR_TINT := Color(0.96, 0.92, 0.84)
+## §8с.4: amber lamps under the ceiling, colder and fewer than tier 1's: every
+## third left out, the rest this much of their light.
+const LAMP_EVERY := 3
+const LAMP_SHARE := 0.8
+## §8с.12: the white lines of the aisles - this far inside the walls, off
+## what stands on the floor by this much, no shorter than this.
+const LINE_IN := 1.1
+const LINE_CLEAR := 0.35
+const LINE_STEP := 0.25
+const LINE_MIN := 1.5
+
+
+## Rules §8с.4: tier 2's place `id` (RoomTemplates.T2_PREFIX + a form): the
+## form (WorkshopRooms' own or tier 1's) set as the workshops (redress), its
+## places set with their assemblies by the run's `picks` and `seed`, its mounts.
+static func make(id: StringName, mirrored: bool, picks: AssemblyPicks, seed: int) -> RoomLayout:
+	var form := RoomTemplates.form_of(id)
+	var layout: RoomLayout = WorkshopRooms.make(form, mirrored) if WorkshopRooms.IDS.has(form) else RoomTemplates._made(form, mirrored)
+	layout.id = StringName(RoomTemplates.T2_PREFIX + String(layout.id))
+	redress(layout, form)
+	Assemblies.dress(layout, layout.id, picks, seed)
+	layout.mounts = RoomMounts.of(layout)
+	return layout
+
+
+## Sets a form's `layout` as the workshops (§8с.4, §8с.12): its themes, the
+## flats' things of its walls swapped, bare concrete of the workshops' shade,
+## amber lamps fewer, the aisles' white lines, the halls' haze.
+static func redress(layout: RoomLayout, form: StringName) -> void:
+	var themes := HALL_THEMES
+	if TUNNEL_FORMS.has(form):
+		themes = TUNNEL_THEMES
+	elif STORE_FORMS.has(form):
+		themes = STORE_THEMES
+	layout.themes.assign(themes)
+	var decor: Array[Dictionary] = []
+	var lamp := 0
+	var lined := false
+	for item: Dictionary in layout.decor:
+		var kind := String(item.get("kind", ""))
+		if kind == "kit" and WALL_SWAPS.has(String(item.get("kit", ""))):
+			item = item.duplicate()
+			item["kit"] = WALL_SWAPS[String(item["kit"])]
+		elif kind == "lamp":
+			lamp += 1
+			# (The workshops' own forms are lit as they are laid.)
+			if lamp % LAMP_EVERY == 0 and not WorkshopRooms.IDS.has(form):
+				continue
+			item = item.duplicate()
+			item["color"] = "amber"
+			item["energy"] = float(item.get("energy", 7.0)) * LAMP_SHARE
+		elif kind == "aisle_line":
+			lined = true
+		decor.append(item)
+	layout.decor = decor
+	if layout.surface == RoomLayout.SURFACE_TILES:
+		layout.surface = RoomLayout.SURFACE_CONCRETE
+	var patches: Array[Dictionary] = []
+	for patch: Dictionary in layout.floor_patches:
+		if String(patch.get("surface", "")) == "concrete":
+			patches.append(patch)
+	layout.floor_patches = patches
+	layout.floor_tint = FLOOR_TINT
+	layout.haze = 1.0 if HAZY_FORMS.has(form) else 0.0
+	if lamp == 0:
+		# A form lit by its neon alone (the old rooms of task 3): two amber lamps
+		# under the ceiling over its halves.
+		for x: float in [-layout.size.x * 0.25, layout.size.x * 0.25]:
+			layout.decor.append({"kind": "lamp", "at": Vector2(x, 0.0), "height": 2.8, "energy": 5.0, "angle": 60.0, "color": "amber"})
+	if not lined:
+		for line: Array in aisle_lines(layout):
+			layout.decor.append({"kind": "aisle_line", "from": line[0], "to": line[1]})
+
+
+## §8с.12: the white lines of the aisles along a form's walls, LINE_IN inside
+## them, broken where a thing, a place, a hole, the shaft or a door's front
+## stands on them: [from, to] each, LINE_MIN long at least.
+static func aisle_lines(layout: RoomLayout) -> Array:
+	var room := layout.bounds().grow(-LINE_IN)
+	var sides: Array = [
+		[room.position, Vector2(room.end.x, room.position.y)],
+		[Vector2(room.position.x, room.end.y), room.end],
+		[room.position, Vector2(room.position.x, room.end.y)],
+		[Vector2(room.end.x, room.position.y), room.end],
+	]
+	var out: Array = []
+	for side: Array in sides:
+		var from: Vector2 = side[0]
+		var to: Vector2 = side[1]
+		var length := from.distance_to(to)
+		var run_from := Vector2.INF
+		var last := Vector2.INF
+		var steps := floori(length / LINE_STEP)
+		for step in steps + 1:
+			var at := from.lerp(to, float(step) / float(maxi(steps, 1)))
+			if _line_free(layout, at):
+				if run_from == Vector2.INF:
+					run_from = at
+				last = at
+			else:
+				if run_from != Vector2.INF and run_from.distance_to(last) >= LINE_MIN:
+					out.append([run_from, last])
+				run_from = Vector2.INF
+		if run_from != Vector2.INF and run_from.distance_to(last) >= LINE_MIN:
+			out.append([run_from, last])
+	return out
+
+
+static func _line_free(layout: RoomLayout, at: Vector2) -> bool:
+	if not layout.is_free(at, LINE_CLEAR):
+		return false
+	for place: Dictionary in layout.places:
+		if (place["rect"] as Rect2).grow(LINE_CLEAR).has_point(at):
+			return false
+	for door in layout.doors:
+		if door.distance_to(at) < PlaceRooms.DOOR_FRONT + 0.5:
+			return false
+	return true
+
+
 ## The machines of a fighting room of tier 2 whose number among them is
 ## `ordinal` (from 1): none in the odd ones (§8с.12: every second), in the even
 ## ones a belt or a press, sometimes both (a pair) - by `seed`. Puts them on

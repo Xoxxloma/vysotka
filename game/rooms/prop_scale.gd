@@ -57,6 +57,16 @@ const KITS: Dictionary[String, StringName] = {
 	# by the door, the crew's table, the water.
 	"basement_archive": NONE, "basement_crates": NONE, "basement_files": NONE,
 	"basement_pile": NONE, "basement_table": NONE, "basement_water": NONE,
+	# Rules §8с.2 (task 21): the stairs' flight between the tiers - the house's
+	# frame, not a prop: it keeps its size.
+	"stair_flight": NONE,
+	# Rules §8с.4: the workshops' assemblies, grown whole.
+	"shop_bench": APPLIANCE, "shop_machine_row": APPLIANCE, "shop_line": APPLIANCE,
+	"charge_post": APPLIANCE, "charge_bay": APPLIANCE,
+	"scrap_pile": JUNK, "scrap_bay": JUNK, "scrap_yard": JUNK,
+	"honor_small": FURNITURE, "honor_board": FURNITURE,
+	"boiler_valves": APPLIANCE, "boiler_unit": APPLIANCE, "boiler_room": APPLIANCE,
+	"store_crates": JUNK, "store_rack": JUNK, "store_aisle": JUNK,
 }
 ## The kits that hang on a wall: their things grow where they hang, not up it.
 const ON_WALLS: Array[String] = [

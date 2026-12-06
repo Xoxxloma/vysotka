@@ -75,6 +75,10 @@ const COLOR_AMBIENT := Color(0.17, 0.2, 0.26)
 const AMBIENT_ENERGY := 0.4
 const COLOR_FOG := Color(0.12, 0.14, 0.19)
 const FOG_DENSITY := 0.02
+## Rules §8с.12 (task 21): a hazy hall of the workshops (RoomLayout.haze 1) -
+## the fog this much denser, a little warmer.
+const HAZE_DENSITY := 0.035
+const COLOR_HAZE := Color(0.17, 0.16, 0.15)
 const COLOR_MOON := Color(0.6, 0.7, 0.95)
 const MOON_ENERGY := 0.25
 ## Rules §8е.5 (task 13б): the room's blue light (its ambient, the moon, the
@@ -143,6 +147,8 @@ static var enabled: bool = true
 static var _wall_texture: Texture2D = null
 static var _checked: bool = false
 static var _floor_material: StandardMaterial3D = null
+## Rules §8с.4: the floors in another shade (_tinted), by material and tint.
+static var _tints: Dictionary = {}
 static var _calm_floor_material: StandardMaterial3D
 static var _wall_material: StandardMaterial3D = null
 
@@ -233,6 +239,7 @@ static func dress(arena: Arena) -> void:
 	geometry.add_child(look)
 	var layout := arena.layout
 	_paint(geometry, &"Floor", floor_material(layout))
+	_haze(arena, layout)
 	for wall: StringName in [&"WallNorth", &"WallWest", &"WallEast"]:
 		_paint(geometry, wall, wall_material_of(layout))
 		_cut(look, geometry.get_node_or_null(NodePath(String(wall))) as Node3D)
@@ -722,14 +729,43 @@ static func wall_material_of(layout: RoomLayout) -> StandardMaterial3D:
 
 
 ## The floor's material of `layout` (RoomLayout.surface): the tiles, bare
-## concrete or a duct's steel.
+## concrete or a duct's steel; rules §8с.4: in the shade of its floor_tint.
 static func floor_material(layout: RoomLayout) -> StandardMaterial3D:
+	var material: StandardMaterial3D
 	match layout.surface:
 		RoomLayout.SURFACE_DUCT:
-			return DuctSurfaces.duct_floor()
+			material = DuctSurfaces.duct_floor()
 		RoomLayout.SURFACE_CONCRETE:
-			return DuctSurfaces.concrete()
-	return _floor(layout.calm_floor)
+			material = DuctSurfaces.concrete()
+		_:
+			material = _floor(layout.calm_floor)
+	return _tinted(material, layout.floor_tint)
+
+
+## `material` in the shade `tint` (its albedo colour times it): made once a
+## material and a tint; `material` itself for white.
+static func _tinted(material: StandardMaterial3D, tint: Color) -> StandardMaterial3D:
+	if material == null or tint.is_equal_approx(Color.WHITE):
+		return material
+	var key := [material.get_instance_id(), tint]
+	if not _tints.has(key):
+		var copy := material.duplicate() as StandardMaterial3D
+		copy.albedo_color = material.albedo_color * tint
+		_tints[key] = copy
+	return _tints[key]
+
+
+## Rules §8с.12: the fog of the game's environment as the room has it - the
+## workshops' hazy halls denser and warmer, every other room as ever.
+static func _haze(arena: Arena, layout: RoomLayout) -> void:
+	if not arena.is_inside_tree():
+		return
+	var world := arena.get_tree().root.find_child("WorldEnvironment", true, false) as WorldEnvironment
+	if world == null or world.environment == null:
+		return
+	var haze := clampf(layout.haze, 0.0, 1.0)
+	world.environment.fog_density = lerpf(FOG_DENSITY, HAZE_DENSITY, haze)
+	world.environment.fog_light_color = COLOR_FOG.lerp(COLOR_HAZE, haze)
 
 
 ## The two tones of the wall from its picture, mapped by the world. Made once.

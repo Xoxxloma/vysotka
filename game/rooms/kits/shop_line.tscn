@@ -1,0 +1,99 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="ShopLine" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(4.3, 3)
+break_class = &"bearing"
+spill = "debris"
+spill_size = 3.2
+theme = &"machines"
+size_class = &"large"
+cover = true
+lamps = PackedVector3Array(0, 2.7, 0)
+
+[node name="CabinetA1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.5, 0, -0.75)
+prop = "server_cabinet"
+size = Vector3(1.105, 1.7, 1.19)
+
+[node name="CabinetA2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.5, 0, -0.75)
+prop = "server_cabinet"
+size = Vector3(1.105, 1.7, 1.19)
+
+[node name="BenchA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, -0.75)
+prop = ""
+size = Vector3(1.6, 0.8, 1.1)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="ArmA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.4, 0.8, -0.8)
+prop = "manipulator_arm"
+size = Vector3(0.354, 0.6, 0.649)
+
+[node name="ArmA2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.4, 0.8, -0.7)
+rotation_degrees = Vector3(0.0, 180, 0.0)
+prop = "manipulator_arm"
+size = Vector3(0.354, 0.6, 0.649)
+chance = 0.8
+
+[node name="CabinetB1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.5, 0, 0.8)
+prop = "server_cabinet"
+size = Vector3(1.105, 1.7, 1.19)
+
+[node name="CabinetB2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.5, 0, 0.8)
+prop = "server_cabinet"
+size = Vector3(1.105, 1.7, 1.19)
+swap = "cable_trunk"
+swap_size = Vector3(1.078, 1.1, 1.199)
+
+[node name="BenchB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, 0.8)
+prop = ""
+size = Vector3(1.6, 0.8, 1.1)
+part = true
+color = Color(0.34, 0.35, 0.37, 1)
+
+[node name="ScopeB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.35, 0.8, 0.8)
+prop = "oscilloscope"
+size = Vector3(0.45, 0.32, 0.6)
+
+[node name="PanelB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.45, 0.8, 0.8)
+prop = "electrical_panel"
+size = Vector3(0.4, 0.6, 0.34)
+
+[node name="Tray" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 2.1, 0)
+prop = ""
+size = Vector3(4, 0.05, 0.14)
+part = true
+color = Color(0.07, 0.07, 0.075, 1)
+
+[node name="CableFloor" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, 0)
+prop = ""
+size = Vector3(4, 0.04, 0.08)
+part = true
+color = Color(0.07, 0.07, 0.075, 1)

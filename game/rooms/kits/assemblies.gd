@@ -49,6 +49,27 @@ const FUTURE: Array[String] = [
 	"vent_damper", "vent_lair", "vent_guides_camp", "tech_valves", "tech_cabinets", "tech_pump_room",
 	"junk_crates", "junk_wrecks",
 ]
+## Rules §8с.4 (task 21): the workshops' assemblies - tier 2's places alone
+## take them (their themes are no tier 1 place's): the machines' row, the
+## charging, the take-apart, the board of honour, the boiler room, the store.
+## Out of NAMES (the 27 of §8д.6's table); catalog() is both.
+const MACHINES := &"machines"
+const CHARGING := &"charging"
+const SCRAPYARD := &"scrapyard"
+const HONOR := &"honor"
+const BOILER := &"boiler"
+const STORE := &"store"
+const T2_THEMES: Array[StringName] = [MACHINES, CHARGING, SCRAPYARD, HONOR, BOILER, STORE]
+const T2_NAMES: Array[String] = [
+	"shop_bench", "shop_machine_row", "shop_line", "charge_post", "charge_bay",
+	"scrap_pile", "scrap_bay", "scrap_yard", "honor_small", "honor_board",
+	"boiler_valves", "boiler_unit", "boiler_room", "store_crates", "store_rack", "store_aisle",
+]
+## Their group of the future (§8д.6): the tech of the AGI's era.
+const T2_FUTURE: Array[String] = [
+	"shop_bench", "shop_machine_row", "shop_line", "charge_post", "charge_bay",
+	"scrap_pile", "scrap_bay", "scrap_yard",
+]
 ## The inward normal of a place by the north wall (R-68: «стена в кадре»).
 const NORTH := Vector2(0.0, 1.0)
 ## The obstacles' kind of an assembly (as a kit's: ObstacleLook draws it).
@@ -94,10 +115,22 @@ static func footprint(name: String) -> Rect2:
 	return Rect2(-block * 0.5, block)
 
 
+## Every assembly: the 27 of §8д.6 and the workshops' (§8с.4).
+static func catalog() -> Array[String]:
+	var out: Array[String] = NAMES.duplicate()
+	out.append_array(T2_NAMES)
+	return out
+
+
+## An assembly of the art bible's future (FUTURE, T2_FUTURE).
+static func is_future(name: String) -> bool:
+	return FUTURE.has(name) or T2_FUTURE.has(name)
+
+
 ## The assemblies of `theme`, of `size` (Kit.SIZE_*; &"" any), in the catalog's order.
 static func of_theme(theme: StringName, size: StringName = &"") -> Array[String]:
 	var out: Array[String] = []
-	for name in NAMES:
+	for name in catalog():
 		var record := info(name)
 		if record.get("theme") == theme and (size == &"" or record.get("size") == size):
 			out.append(name)
@@ -136,19 +169,20 @@ static func dress(layout: RoomLayout, id: StringName, picks: AssemblyPicks, seed
 		var name := _choose(layout, base, index, picks, chosen, taken, Callable(), rng)
 		chosen.append(name)
 		spots.append(_spot(name, layout.places[index], layout, taken, rng) if name != "" else [])
-	var fight := RoomTemplates.FIGHT_IDS.has(base)
+	# (Rules §8с.4: a place of tier 2 by its form.)
+	var fight := RoomTemplates.is_fight_id(base)
 	var is_cover := func(name: String) -> bool: return bool(info(name)["cover"])
 	var own: StringName = layout.themes[0] if not layout.themes.is_empty() else &""
 	var is_own := func(name: String) -> bool: return info(name)["theme"] == own
 	var breaks := func(name: String) -> bool: return Kit.break_class_of(name) == RoomLayout.BREAK_COVER
-	var is_future := func(name: String) -> bool: return FUTURE.has(name)
+	var is_future := func(name: String) -> bool: return Assemblies.is_future(name)
 	# What the room must hold, in turn: a cover in every fighting room but the
 	# net of ducts (its masses are its cover, R-67, §8д.4); one of its own theme
 	# (its first: the kitchen's stoves, R-75); a group of the future (the art
 	# bible's three layers of time - the islands' holo TV and immersion chair
 	# went with them); two covers that break whole in a fighting room (R-75).
 	var musts: Array = []
-	if fight and base != PlaceRooms.VENT_DUCTS:
+	if fight and RoomTemplates.form_of(base) != PlaceRooms.VENT_DUCTS:
 		# (Only in a place it can hide the hero in: not one shut in a corner.)
 		var hiding: Array[bool] = []
 		for place: Dictionary in layout.places:
@@ -343,7 +377,7 @@ static func candidates(layout: RoomLayout, base: StringName, index: int, solids:
 	var wall: Vector2 = place.get("wall", Vector2.ZERO)
 	var keep_off := solids if not solids.is_empty() else solids_of(layout)
 	var out: Array[String] = []
-	for name in NAMES:
+	for name in catalog():
 		var record := info(name)
 		if record["size"] != place["size"]:
 			continue

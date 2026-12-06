@@ -140,6 +140,11 @@ const EXIT_BLAST := &"blast"
 ## walked (the routes cross them), but no free point (on_machine).
 @export var belts: Array[Dictionary] = []
 @export var presses: Array[Rect2] = []
+## Rules §8с.4, §8с.12: tier 2's look - the floor's colour times this (the
+## workshops' concrete, another shade of the floors there are) and the haze of
+## its halls (0: none; 1: RoomLook.HAZE_DENSITY over the fog).
+@export var floor_tint: Color = Color.WHITE
+@export var haze: float = 0.0
 
 ## A point this close to an edge of the room counts as lying on that wall.
 const EDGE_EPS := 0.01

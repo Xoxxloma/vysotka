@@ -1,0 +1,87 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="HonorBoard" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(3, 1.2)
+break_class = &"bearing"
+theme = &"honor"
+size_class = &"medium"
+at_wall = true
+wall_in_frame = true
+story = true
+
+[node name="PortraitA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.05, 1.3, -0.58)
+prop = "wall_portrait"
+size = Vector3(0.5, 0.65, 0.03)
+flat = true
+
+[node name="PortraitB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.35, 1.3, -0.58)
+prop = "wall_portrait"
+size = Vector3(0.5, 0.65, 0.03)
+flat = true
+
+[node name="PortraitC" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.35, 1.3, -0.58)
+prop = "wall_portrait"
+size = Vector3(0.5, 0.65, 0.03)
+flat = true
+
+[node name="PortraitD" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.05, 1.3, -0.58)
+prop = "wall_portrait"
+size = Vector3(0.5, 0.65, 0.03)
+flat = true
+chance = 0.8
+
+[node name="PortraitE" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.7, 2.05, -0.58)
+prop = "wall_portrait"
+size = Vector3(0.5, 0.65, 0.03)
+flat = true
+
+[node name="PortraitF" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.7, 2.05, -0.58)
+prop = "wall_portrait"
+size = Vector3(0.5, 0.65, 0.03)
+flat = true
+chance = 0.8
+
+[node name="Board" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 1, -0.59)
+prop = ""
+size = Vector3(2.7, 1.5, 0.02)
+part = true
+color = Color(0.4, 0.31, 0.24, 1)
+
+[node name="Tribune" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, 0.1)
+prop = "tribune"
+size = Vector3(0.6, 1.3, 0.45)
+
+[node name="ChairA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.1, 0, 0.3)
+rotation_degrees = Vector3(0.0, 200, 0.0)
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+
+[node name="ChairB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.1, 0, 0.25)
+rotation_degrees = Vector3(0.0, 160, 0.0)
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+chance = 0.7

@@ -1,0 +1,79 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="ScrapBay" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(2.6, 2.2)
+break_class = &"cover"
+spill = "debris"
+spill_size = 2.6
+theme = &"scrapyard"
+size_class = &"medium"
+cover = true
+
+[node name="CrateA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.9, 0, -0.8)
+prop = "crate_scrap"
+size = Vector3(0.7, 0.5, 0.5)
+
+[node name="CrateB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.9, 0.5, -0.8)
+prop = "crate_scrap"
+size = Vector3(0.7, 0.5, 0.5)
+
+[node name="CrateC" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.2, 0, -0.8)
+prop = "crate_scrap"
+size = Vector3(0.7, 0.5, 0.5)
+
+[node name="CrateD" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.2, 0.5, -0.8)
+prop = "crate_scrap"
+size = Vector3(0.7, 0.5, 0.5)
+chance = 0.8
+
+[node name="CrateE" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.9, 0, -0.25)
+rotation_degrees = Vector3(0.0, 90, 0.0)
+prop = "crate_scrap"
+size = Vector3(0.7, 0.5, 0.5)
+
+[node name="RobotA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.6, 0, -0.6)
+prop = "robot_wreck"
+size = Vector3(0.7, 0.45, 0.76)
+
+[node name="RobotB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.7, 0, 0.45)
+rotation_degrees = Vector3(0.0, 140, 0.0)
+prop = "robot_wreck"
+size = Vector3(0.7, 0.45, 0.76)
+
+[node name="DroneA" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.2, 0, 0.5)
+prop = "drone_wreck"
+size = Vector3(0.5, 0.2, 0.55)
+
+[node name="DroneB" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.8, 0, 0.7)
+prop = "drone_wreck"
+size = Vector3(0.5, 0.2, 0.55)
+chance = 0.7
+
+[node name="Arm" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.2, 0.5, -0.8)
+rotation_degrees = Vector3(0.0, 90, 0.0)
+prop = "manipulator_arm"
+size = Vector3(0.354, 0.6, 0.649)
