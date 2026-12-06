@@ -413,7 +413,9 @@ func test_a_strike_broken_off_or_with_nobody_alive_spends_nothing() -> bool:
 	var shots := fired.size()
 	await tap(&"grab")
 	await game_seconds(0.08)
-	player.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, bag))
+	# Task 25 §1, 8ya-d.5b: a blow that pushes the hero 6 m/s or more breaks the windup (a light
+	# one no longer does).
+	player.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_AREA, bag, Vector3.LEFT, 8.0))
 	await game_seconds(WINDUP + 0.2)
 	check(_strike_hits(bag).is_empty(), "control: the strike was broken off")
 	check_eq(fired.size(), shots, "§8c.8 broken off: nothing fired")

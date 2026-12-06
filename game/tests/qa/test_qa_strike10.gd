@@ -149,7 +149,9 @@ func test_the_windup_is_0_25_s_the_hero_stands_and_a_blow_breaks_it() -> bool:
 	if began >= 0.0 and not hits.is_empty():
 		check_near(float(hits[0]["t"]) - began, WINDUP, "§8c.1 the windup is 0.25 s (strike/windup)", 2.0 * TICK)
 	check(moved < 0.05, "§8c.1 the hero stands through the windup though a move is held (moved %.2f m)" % moved)
-	# A blow on the hero in the windup: no strike.
+	# Task 25 §1 with 8ya-d.5b (the critic): a creep's light blow (no push) in the windup - he is
+	# hurt, the strike still lands; a blow that pushes him 6 m/s or more breaks it - nothing lands,
+	# «СОРВАН» by the hero (it was: any blow broke it, §8c.1).
 	await game_seconds(COOLDOWN + 0.2)
 	bag.global_position = _ahead(1.5, 0.0)
 	bag.clear_knockback()
@@ -160,8 +162,30 @@ func test_the_windup_is_0_25_s_the_hero_stands_and_a_blow_breaks_it() -> bool:
 	await game_seconds(0.08)
 	player.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, bag))
 	await game_seconds(WINDUP + 0.2)
-	check(_strike_hits(bag, from).is_empty(), "§8c.1 a blow on the hero in the windup breaks the strike off: nothing lands")
+	check_eq(_strike_hits(bag, from).size(), 1, "§8яд.1 a light blow (a creep's, no push) in the windup: the strike still lands")
+	await game_seconds(COOLDOWN + 0.2)
+	bag.global_position = _ahead(1.5, 0.0)
+	bag.clear_knockback()
+	await physics_frames(2)
+	from = enemy_hits.size()
+	var heard := captions.size()
+	var broken := [0]
+	if Events.has_signal(&"strike_broken"):
+		Events.connect(&"strike_broken", func(_reason: Variant = null) -> void: broken[0] += 1, CONNECT_ONE_SHOT)
+	await tap(&"grab")
+	check(bool(strike.call(&"is_winding_up")), "control: the third windup began")
+	await game_seconds(0.08)
+	player.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_AREA, bag, Vector3.LEFT, 8.0))
+	await game_seconds(WINDUP + 0.2)
+	check(_strike_hits(bag, from).is_empty(), "§8яд.5б a blow that pushes the hero 8 m/s (6 and more) breaks the strike off: nothing lands")
 	check(not bool(strike.call(&"is_winding_up")), "§8c.1 the windup is over")
+	check_eq(broken[0], 1, "§8яд.1 its break told (Events.strike_broken)")
+	var said := false
+	for label in player.find_children("HeroCaption", "", true, false):
+		said = said or (label is Label3D and (label as Label3D).text.contains("СОРВАН"))
+	for i in range(heard, captions.size()):
+		said = said or captions[i].contains("СОРВАН")
+	check(said, "§8яд.1 «СОРВАН» by the hero")
 	await finish()
 	return true
 
