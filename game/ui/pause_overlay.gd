@@ -386,7 +386,8 @@ func _button(node_name: String, key: StringName, action: Callable) -> Button:
 	button.custom_minimum_size = BUTTON_SIZE
 	SettingsScreen.style_button(button, UiStyle.FONT_HEADING)
 	button.pressed.connect(action)
-	button.mouse_entered.connect(button.grab_focus)
+	# Rules §8э.2: the mouse never steals the focus from the stick.
+	UiFocus.hover(button)
 	return button
 
 

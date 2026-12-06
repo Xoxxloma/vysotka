@@ -25,10 +25,27 @@ var _title: Label
 var _stats: GridContainer
 
 
+## Rules §8э.3: the keys' row.
+var _hints: HBoxContainer
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	visible = false
 	_build_ui()
+	# Rules §8э.3 (task 21): its keys by the device of the last input.
+	Settings.device_changed.connect(func(_gamepad: bool) -> void: _fill_hints())
+
+
+## Rules §8э.3: «Enter / A — новый забег», «R / X — тот же» - the keys the actions have.
+func _fill_hints() -> void:
+	if _hints == null:
+		return
+	for child in _hints.get_children():
+		child.queue_free()
+	var pad := Settings.is_gamepad()
+	_hints.add_child(_make_hint(Settings.key_name(&"confirm", pad), tr(&"END_NEW_RUN")))
+	_hints.add_child(_make_hint(Settings.key_name(&"drum_spin", pad), tr(&"END_SAME_SEED")))
 
 
 ## Keys of `summary`: victory, level, room, rooms, seed, killer, time_sec, kills, scrap.
@@ -124,13 +141,13 @@ func _build_ui() -> void:
 	_stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_stats)
 
-	var hints := HBoxContainer.new()
-	hints.alignment = BoxContainer.ALIGNMENT_CENTER
-	hints.add_theme_constant_override(&"separation", 40)
-	hints.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(hints)
-	hints.add_child(_make_hint("Enter", tr(&"END_NEW_RUN")))
-	hints.add_child(_make_hint("R", tr(&"END_SAME_SEED")))
+	_hints = HBoxContainer.new()
+	_hints.name = "Hints"
+	_hints.alignment = BoxContainer.ALIGNMENT_CENTER
+	_hints.add_theme_constant_override(&"separation", 40)
+	_hints.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(_hints)
+	_fill_hints()
 
 
 func _make_hint(key: String, text: String) -> HBoxContainer:

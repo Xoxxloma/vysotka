@@ -107,11 +107,12 @@ func _input(event: InputEvent) -> void:
 	var language := _controls.get("Language") as OptionButton
 	if language != null and language.get_popup().visible:
 		return
-	var button := event as InputEventJoypadButton
-	if button != null and button.pressed and (button.button_index == PREV_TAB_BUTTON or button.button_index == NEXT_TAB_BUTTON):
+	# Rules §8э.2 (task 21): the tabs by LB/RB or Tab/Shift+Tab (the actions;
+	# Shift+Tab first - a Tab with Shift is a Tab too).
+	var back := event.is_action_pressed(&"ui_tab_left")
+	if back or event.is_action_pressed(&"ui_tab_right"):
 		get_viewport().set_input_as_handled()
-		var step := -1 if button.button_index == PREV_TAB_BUTTON else 1
-		show_section(SECTIONS[posmod(SECTIONS.find(_section) + step, SECTIONS.size())])
+		show_section(SECTIONS[posmod(SECTIONS.find(_section) + (-1 if back else 1), SECTIONS.size())])
 		return
 	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
@@ -340,9 +341,9 @@ func _refresh_binds() -> void:
 
 
 func _refresh_keys() -> void:
-	_keys.text = tr(&"SET_KEYS_PAD" if _gamepad else &"SET_KEYS")
+	_keys.text = UiFocus.keys_for(&"SET_KEYS", _gamepad)
 	if _section == CONTROLS and not _gamepad:
-		_keys.text += "   ·   " + tr(&"SET_CONTROLS_KEYS")
+		_keys.text += "   ·   " + UiFocus.keys_for(&"SET_CONTROLS_KEYS", _gamepad)
 
 
 func _retext() -> void:
@@ -476,7 +477,7 @@ func _row(page: Control, id: String, title_key: StringName, widget: Control, aft
 	widget.custom_minimum_size = Vector2(CONTROL_WIDTH - (90.0 if after != null else 0.0), ROW_HEIGHT)
 	widget.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if widget is Control and widget.focus_mode != Control.FOCUS_NONE:
-		widget.mouse_entered.connect(widget.grab_focus)
+		UiFocus.hover(widget)
 	row.add_child(widget)
 	if after != null:
 		after.custom_minimum_size = Vector2(74.0, ROW_HEIGHT)
@@ -568,7 +569,7 @@ func _controls_page() -> VBoxContainer:
 				cell.focus_mode = Control.FOCUS_NONE
 			else:
 				cell.pressed.connect(listen.bind(action, gamepad))
-				cell.mouse_entered.connect(cell.grab_focus)
+				UiFocus.hover(cell)
 			row.add_child(cell)
 		page.add_child(row)
 		_bind_rows[action] = row
@@ -581,7 +582,7 @@ func _controls_page() -> VBoxContainer:
 	reset.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	style_button(reset, UiStyle.FONT_BODY)
 	reset.pressed.connect(_on_reset_controls)
-	reset.mouse_entered.connect(reset.grab_focus)
+	UiFocus.hover(reset)
 	page.add_child(reset)
 	_controls["ResetControls"] = reset
 	return page
@@ -610,7 +611,7 @@ func _access_page() -> VBoxContainer:
 	again.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	style_button(again, UiStyle.FONT_BODY)
 	again.pressed.connect(show_warning)
-	again.mouse_entered.connect(again.grab_focus)
+	UiFocus.hover(again)
 	page.add_child(again)
 	_controls["ShowWarning"] = again
 	return page

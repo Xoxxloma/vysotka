@@ -57,7 +57,7 @@ func _input(event: InputEvent) -> void:
 	var device := GameHud.device_of(event)
 	if device != GameHud.DEVICE_NONE and (device == GameHud.DEVICE_GAMEPAD) != _gamepad:
 		_gamepad = device == GameHud.DEVICE_GAMEPAD
-		_keys.text = tr(&"MENU_KEYS_PAD" if _gamepad else &"MENU_KEYS")
+		_keys.text = UiFocus.keys_for(&"MENU_KEYS", _gamepad)
 	if is_confirming() and (event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"pause")):
 		get_viewport().set_input_as_handled()
 		cancel_new_game()
@@ -203,7 +203,7 @@ func _retext() -> void:
 	(_question.get_node(^"Ask") as Label).text = tr(&"MENU_NEW_GAME_ASK")
 	(_question.get_node(^"Answers/Yes") as Button).text = tr(&"MENU_NEW_GAME_YES")
 	(_question.get_node(^"Answers/No") as Button).text = tr(&"MENU_NEW_GAME_NO")
-	_keys.text = tr(&"MENU_KEYS_PAD" if _gamepad else &"MENU_KEYS")
+	_keys.text = UiFocus.keys_for(&"MENU_KEYS", _gamepad)
 	if _note != null and _note_key != &"":
 		_place_note()
 
@@ -287,5 +287,6 @@ func _button(node_name: String, action: Callable) -> Button:
 	button.custom_minimum_size = BUTTON_SIZE
 	SettingsScreen.style_button(button, UiStyle.FONT_HEADING)
 	button.pressed.connect(action)
-	button.mouse_entered.connect(button.grab_focus)
+	# Rules §8э.2: the mouse never steals the focus from the stick.
+	UiFocus.hover(button)
 	return button

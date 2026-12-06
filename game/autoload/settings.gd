@@ -123,6 +123,14 @@ var _touched: bool = false
 ## The device the player touched last: &"keyboard" (keys and the mouse) or
 ## &"gamepad" (the playtest log's header, §8н.15б).
 var last_device: StringName = &"keyboard"
+## Rules §8э.3 (task 21): the device of the last input changed - the screens
+## redraw their keys' lines (UiFocus.keys).
+signal device_changed(gamepad: bool)
+## §8э.3: the screens' own substitutions - {accept} {back} {tab_left} {tab_right}
+## {scrap} the actions' keys, {choose} the words of choosing by the device.
+const SCREEN_ACTIONS: Dictionary[String, StringName] = {
+	"accept": &"ui_accept", "back": &"ui_cancel", "tab_left": &"ui_tab_left", "tab_right": &"ui_tab_right", "scrap": &"ui_scrap",
+}
 
 
 func _ready() -> void:
@@ -131,10 +139,18 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	var was := last_device
 	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) >= 0.5):
 		last_device = &"gamepad"
 	elif event is InputEventKey or event is InputEventMouseButton:
 		last_device = &"keyboard"
+	if last_device != was:
+		device_changed.emit(is_gamepad())
+
+
+## §8э.3: the last input was the gamepad's.
+func is_gamepad() -> bool:
+	return last_device == &"gamepad"
 
 
 ## F11 anywhere: the window full screen and back (kept in the file).
@@ -425,6 +441,10 @@ func hint(text: String, gamepad: bool) -> String:
 	var names := {"move": move_name(gamepad), "aim": aim_name(gamepad)}
 	for action in HINT_ACTIONS:
 		names[String(action)] = key_name(action, gamepad)
+	# §8э.3: the screens' keys.
+	for name: String in SCREEN_ACTIONS:
+		names[name] = key_name(SCREEN_ACTIONS[name], gamepad)
+	names["choose"] = _t(&"KEY_CHOOSE_PAD" if gamepad else &"KEY_CHOOSE")
 	return text.format(names)
 
 
@@ -594,6 +614,11 @@ static func _key_code(key: InputEventKey) -> Key:
 static func event_name(event: InputEvent) -> String:
 	if event is InputEventKey:
 		var code := _key_code(event as InputEventKey)
+		# §8э: a key with Shift (Shift+Tab, the tabs back).
+		if (event as InputEventKey).shift_pressed and code != KEY_SHIFT:
+			var plain := (event as InputEventKey).duplicate() as InputEventKey
+			plain.shift_pressed = false
+			return "Shift+" + event_name(plain)
 		match code:
 			KEY_SPACE:
 				return _t(&"KEY_SPACE")

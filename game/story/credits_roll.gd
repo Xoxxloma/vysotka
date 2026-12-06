@@ -52,9 +52,10 @@ func _ready() -> void:
 	_skip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_skip.add_theme_font_size_override(&"font_size", 20)
 	_skip.add_theme_color_override(&"font_color", Color(0.6, 0.62, 0.66))
-	var text := String(TranslationServer.translate(Cutscene.SKIP_KEY))
-	_skip.text = Settings.hint(text if text != Cutscene.SKIP_KEY else Cutscene.SKIP_TEXT, false)
+	_skip_text()
 	add_child(_skip)
+	# Rules §8э.3 (task 21): its key by the device of the last input.
+	Settings.device_changed.connect(func(_gamepad: bool) -> void: _skip_text())
 	_ring = Control.new()
 	_ring.name = "Ring"
 	_ring.anchor_left = 0.985
@@ -71,6 +72,11 @@ static func lines() -> Array[StringName]:
 	for index in COUNT:
 		out.append(StringName(KEY % (index + 1)))
 	return out
+
+
+func _skip_text() -> void:
+	var text := String(TranslationServer.translate(Cutscene.SKIP_KEY))
+	_skip.text = Settings.hint(text if text != Cutscene.SKIP_KEY else Cutscene.SKIP_TEXT, Settings.is_gamepad())
 
 
 ## Plays the lines; returns when done or skipped (finished too).
