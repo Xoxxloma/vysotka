@@ -145,3 +145,6 @@ signal strike_refused(reason: StringName)
 signal psychosis_drained(from: float, to: float)
 ## §8яд.4 (task 25): the strong strike's blow came out (`charged`: the drum fired with it).
 signal strike_struck(charged: bool)
+## §8яд.5б (task 25): an aim chamber's aim - &"opened", then how it closed
+## (Strike.AIM_THROWN, AIM_LMB, AIM_DASH, AIM_Q, AIM_LOST).
+signal throw_aim(how: StringName)

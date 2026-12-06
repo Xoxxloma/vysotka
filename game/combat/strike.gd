@@ -17,7 +17,19 @@
 ## of the fists' series, a dash or the pause comes out as soon as it may; a
 ## press earlier in the uncharged strike's pause is refused - a dry click
 ## (Events.strike_refused; the chamber's mark over him blinks grey) - never
-## silence. Then the blow: every enemy within `strike/range` of the arc
+## silence.
+##
+## The aim chambers (§8яд section 2 with §8яд.2 and the critic's §8яд.5б: the
+## throws, ModuleEffects.THROWN_MODULES - «Синтез», «Керогаз» and those to come):
+## under the hammer they show nothing but the mark over the hero; the first
+## press with the drum charged opens the aim (aim_opened: ModuleEffects draws
+## its circle under the cursor, white - grey with «ПОМЕХИ» in a fixer's field),
+## no blow, the hero walks; the second press throws there - the throw alone, no
+## fist (the drum fires the chamber; the hero's clip the throw's); LMB, his dash
+## or Q (the drum turned) closes it, the charge kept; the charge gone or the
+## chamber no more a throw closes it too. Not charged, a press is the plain
+## uncharged strike. The pad: its trigger the same button, the right stick the
+## aim. Then the blow: every enemy within `strike/range` of the arc
 ## `strike/arc_deg` in front of the aim, measured to its body as the fists'
 ## punch is, takes `strike/damage` and a push of `strike/knockback` (a brute
 ## `strike/brute_knockback_scale` of it, Enemy._strike_knockback_scale). The
@@ -48,6 +60,10 @@ signal broken_off
 signal broken(reason: StringName)
 ## §8яд: a press refused by `reason` (REFUSE_PAUSE: the uncharged strike's pause).
 signal refused(reason: StringName)
+## §8яд section 2: the aim of a throw chamber opened / closed (`how`: AIM_THROWN,
+## AIM_LMB, AIM_DASH, AIM_Q, AIM_LOST).
+signal aim_opened
+signal aim_closed(how: StringName)
 ## The blow landed (`carried`: a carrying module struck instead, `hits` 0).
 signal struck(hits: int, kills: int, charged: bool, carried: bool)
 
@@ -83,6 +99,12 @@ const BREAK_HIT := &"hit"
 const BREAK_STUN := &"stun"
 const BREAK_DEATH := &"death"
 const REFUSE_PAUSE := &"pause"
+## How an aim closed (the record: opened aims, throws, cancels by LMB, dash, Q).
+const AIM_THROWN := &"thrown"
+const AIM_LMB := &"lmb"
+const AIM_DASH := &"dash"
+const AIM_Q := &"q"
+const AIM_LOST := &"lost"
 ## «СОРВАН» beside him (the scriptwriter's).
 const BROKEN_TEXT := &"STRIKE_BROKEN"
 ## Outside the loop the drum is not asked: the strike is whole (R-46).
@@ -119,6 +141,12 @@ var blows: int = 0
 var broken_by: Dictionary[StringName, int] = {}
 var refusals: int = 0
 var dash_cancels: int = 0
+## §8яд: the aim of a throw chamber open; the drum turned by Q since it opened.
+var _aiming: bool = false
+var _turned: bool = false
+## Aims opened, and how they closed (how -> n).
+var aims: int = 0
+var aims_closed: Dictionary[StringName, int] = {}
 
 
 ## The grab's button is the strike's: `grab/enabled` 0, or the drum's loop
@@ -207,6 +235,14 @@ func press() -> void:
 	if not enabled:
 		return
 	presses += 1
+	# §8яд: the second press with the aim open throws; the first, charged with a
+	# throw under the hammer, opens it - no blow either time.
+	if _aiming:
+		_throw()
+		return
+	if is_on() and not _winding and not owner_is_dashing() and _aim_due():
+		_open_aim()
+		return
 	if is_on() and _cooldown_left > _buffer_sec():
 		refusals += 1
 		refused.emit(REFUSE_PAUSE)
@@ -223,6 +259,83 @@ static func breaks(hit: HitInfo) -> bool:
 	if hit.knockback >= Tuning.f(&"strike/break_push", TUNING[&"strike/break_push"]) - 0.0001:
 		return true
 	return BREAK_TAGS.has(hit.tag) or hit.tag == EnvTarget.TAGS[EnvTarget.KIND_BARREL]
+
+
+## True while the aim of a throw chamber is open.
+func is_aiming() -> bool:
+	return _aiming
+
+
+## The drum's controller in the scene (DRUM_GROUP); null with none.
+func _drum() -> Node:
+	return get_tree().get_first_node_in_group(DRUM_GROUP) if is_inside_tree() else null
+
+
+## §8яд: a press now would open the aim - the loop's drum charged (with live
+## enemies) and a throw under its hammer.
+func _aim_due() -> bool:
+	if not Guards.loop_on():
+		return false
+	var drum := _drum() as DrumController
+	if drum == null or not drum.can_act():
+		return false
+	var chamber := drum.drum.shot_chamber(drum.skip_empty())
+	return ModuleEffects.THROWN_MODULES.has(drum.drum.module_at(chamber))
+
+
+func _open_aim() -> void:
+	_aiming = true
+	_turned = false
+	aims += 1
+	aim_opened.emit()
+	Events.throw_aim.emit(&"opened")
+	if not Events.drum_fired.is_connected(_on_drum_turned):
+		Events.drum_fired.connect(_on_drum_turned)
+
+
+func _close_aim(how: StringName) -> void:
+	if not _aiming:
+		return
+	_aiming = false
+	aims_closed[how] = int(aims_closed.get(how, 0)) + 1
+	aim_closed.emit(how)
+	Events.throw_aim.emit(how)
+	if Events.drum_fired.is_connected(_on_drum_turned):
+		Events.drum_fired.disconnect(_on_drum_turned)
+
+
+## The second press: the throw alone - the drum fires the chamber (its module
+## thrown at the cursor), no fist's arc, no pause of its own.
+func _throw() -> void:
+	if not _aim_due():
+		_close_aim(AIM_LOST)
+		return
+	_close_aim(AIM_THROWN)
+	var shot := _ask_drum()
+	struck.emit(0, 0, bool(shot.get("charged", false)), false)
+
+
+## Q turned the drum (a skip or a step) while the aim was open.
+func _on_drum_turned(result: Dictionary) -> void:
+	var outcome := StringName(result.get("outcome", &""))
+	if outcome == Drum.OUT_SKIP or outcome == Drum.OUT_STEP:
+		_turned = true
+
+
+## The aim open: LMB, his dash or Q closes it; so does the charge gone.
+func _advance_aim() -> void:
+	if not _aiming:
+		return
+	if owner_is_dead() or not owner_in_control():
+		_close_aim(AIM_LOST)
+	elif owner_is_dashing():
+		_close_aim(AIM_DASH)
+	elif Input.is_action_just_pressed(&"punch"):
+		_close_aim(AIM_LMB)
+	elif _turned:
+		_close_aim(AIM_Q)
+	elif not _aim_due():
+		_close_aim(AIM_LOST)
 
 
 func _tuning() -> Dictionary[StringName, float]:
@@ -244,8 +357,9 @@ func _use() -> bool:
 	return try_strike()
 
 
-## Disabled (a screen, death): the windup is dropped quietly, no blow.
+## Disabled (a screen, death): the windup is dropped quietly, no blow; an aim closed.
 func _cancel() -> void:
+	_close_aim(AIM_LOST)
 	if not _winding:
 		return
 	_winding = false
@@ -255,6 +369,7 @@ func _cancel() -> void:
 
 func _advance(delta: float) -> void:
 	_cooldown_left = maxf(_cooldown_left - delta, 0.0)
+	_advance_aim()
 	if _arc.visible:
 		_arc_age += unscaled(delta)
 		var left := arc_left(_arc_age, ARC_FLASH_SEC)

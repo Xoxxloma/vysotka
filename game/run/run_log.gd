@@ -352,6 +352,7 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	Events.strike_struck.connect(_on_strike_struck)
 	Events.strike_broken.connect(_on_strike_broken)
 	Events.strike_refused.connect(_on_strike_refused)
+	Events.throw_aim.connect(_on_throw_aim)
 	Tuning.base_changed.connect(_on_base_changed)
 	Tuning.registered.connect(_on_key_registered)
 	_sample_grab()
@@ -724,6 +725,8 @@ func _on_room_started(info: Dictionary) -> void:
 		# §8яд.4 (task 25): the strong strike - blows that came out (charged among
 		# them), windups broken off by reason, presses refused in its pause.
 		"strike": {"blows": 0, "charged": 0, "broken": {}, "refused": 0},
+		# §8яд.5б: the aim chambers' aims - opened, then thrown or cancelled by lmb, dash, q (or lost).
+		"aims": {"opened": 0, "thrown": 0, "lmb": 0, "dash": 0, "q": 0, "lost": 0},
 		# Task 10 (rules §8в.17): every guard broken - {t, guard, cause, role, elite}:
 		# the brute's armour by a shot or a hazard, an elite's shield.
 		"guards_broken": [],
@@ -838,6 +841,7 @@ func _room_record(finished: bool) -> Dictionary:
 		# §8яд.4 (task 25): for the author's report - the strong strike's fates, the
 		# misfires by their reason, the shots by their chamber's module.
 		"strike": (_room.get("strike", {}) as Dictionary).duplicate(true),
+		"aims": (_room.get("aims", {}) as Dictionary).duplicate(),
 		"misfires_by_reason": _misfires_by_reason(),
 		"shots_by_module": _shots_by_module(),
 		"loop_shots": int(_room.get("loop_shots", 0)),
@@ -1191,6 +1195,14 @@ func _on_strike_broken(reason: StringName) -> void:
 		return
 	var broken: Dictionary = (_room.get("strike", {}) as Dictionary).get("broken", {})
 	broken[String(reason)] = int(broken.get(String(reason), 0)) + 1
+
+
+## §8яд.5б: an aim chamber's aim opened or closed (`how`).
+func _on_throw_aim(how: StringName) -> void:
+	if _room.is_empty():
+		return
+	var aims: Dictionary = _room.get("aims", {})
+	aims[String(how)] = int(aims.get(String(how), 0)) + 1
 
 
 ## §8яд.4: a press refused in its pause (the dry click).

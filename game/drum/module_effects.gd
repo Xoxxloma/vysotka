@@ -167,7 +167,13 @@ const ARC_PEAK := 1.6
 ## The colour of the presets' throws and their marker: the amber of the
 ## technics (§8яб.8: not the hero's teal, not the elite's gold).
 const THROW_COLOR := Palette.ORANGE
-const MARKER_WIDTH := 0.06
+const MARKER_WIDTH := 0.04
+## §8яд.5б-5в (task 25): the aim's outline white, grey with «ПОМЕХИ» in a fixer's field.
+const MARKER_ALPHA := 0.85
+const MARKER_JAMMED := Palette.GREY
+const JAMMED_TEXT := &"DRUM_JAMMED_TEXT"
+## Where the hero's strong strike is (its aim, §8яд).
+const STRIKE_PATH := ^"WeaponMount/Strike"
 ## The ram keeps sweeping this long after its time is up: the flight ends on a tick.
 const RAM_GRACE_SEC := 0.05
 ## Rules §8яб.5 (task 23): «Таран-привод»'s swing (Trophies.ram_swing).
@@ -299,6 +305,7 @@ var _zones: Array[FireZone] = []
 ## drawing [{at, left, scale, node}], the landing's marker.
 var _throws: Array[Dictionary] = []
 var _cores: Array[Dictionary] = []
+var _jam_word: Label3D
 var _marker: MeshInstance3D
 var _traces: Array[Trace] = []
 
@@ -937,7 +944,14 @@ func _throw(kind: StringName, flight: float) -> void:
 	body.top_level = true
 	add_child(body)
 	body.global_position = from + Vector3(0.0, LINE_HEIGHT, 0.0)
-	_throws.append({"kind": kind, "from": from, "to": to, "age": 0.0, "flight": maxf(flight, 0.05), "node": body, "scale": _cast_scale})
+	var record := {"kind": kind, "from": from, "to": to, "age": 0.0, "flight": maxf(flight, 0.05), "node": body, "scale": _cast_scale}
+	# §8яд section 2 (task 25): a delayed effect shows its point and time from the
+	# throw - the core's blast circle and its timer, white (§8яд.5в).
+	if kind == THROW_CORE:
+		var timer := SynthTimer.make(to, _tune(&"mod/synth_radius"), maxf(flight, 0.05) + _tune(&"mod/synth_pull_sec"))
+		add_child(timer)
+		record["timer"] = timer
+	_throws.append(record)
 
 
 func _advance_throws(delta: float) -> void:
@@ -966,7 +980,7 @@ func _land(throw: Dictionary) -> void:
 	if throw["kind"] == THROW_CORE:
 		if is_instance_valid(node):
 			(node as Node3D).global_position = at + Vector3(0.0, 0.22, 0.0)
-		_cores.append({"at": at, "left": _tune(&"mod/synth_pull_sec"), "scale": throw["scale"], "node": node})
+		_cores.append({"at": at, "left": _tune(&"mod/synth_pull_sec"), "scale": throw["scale"], "node": node, "timer": throw.get("timer")})
 		_ring(at, _tune(&"mod/synth_pull_radius"), ChamberFx.FLASH_WHITE, TRACE_SEC, 1.0)
 		# Rules §8яб.8, §8яд.5в: white streaks drawn into the core while it pulls.
 		ChamberFx.funnel(self, at, _tune(&"mod/synth_pull_radius"), _tune(&"mod/synth_pull_sec"))
@@ -1035,6 +1049,10 @@ func _advance_cores(delta: float) -> void:
 		var node: Variant = core["node"]
 		if is_instance_valid(node):
 			(node as Node).queue_free()
+		# §8яд: its timer goes with it.
+		var timer: Variant = core.get("timer")
+		if is_instance_valid(timer):
+			(timer as Node).queue_free()
 		var before := _cast_scale
 		_cast_scale = float(core["scale"])
 		_blast_at(at, &"heartburst", _tune(&"mod/synth_radius"), _tune(&"mod/synth_damage"), _tune(&"mod/synth_knockback"))
@@ -1095,14 +1113,21 @@ func _blast_at(centre: Vector3, id: StringName, radius: float, damage: float, kn
 	_ring(middle, radius, ChamberFx.FLASH_WHITE, TRACE_SEC, 0.2)
 
 
-## §8яб.6: the landing's outline - while the drum is charged with a throw under
-## the hammer and there are enemies to fight - at throw_point(), the throw's
-## colour; none otherwise.
+## §8яб.6 with §8яд section 2 and §8яд.5б-5в (task 25): the landing's outline at
+## throw_point() under the cursor, thin white - grey with «ПОМЕХИ» in a fixer's
+## field (the throw a misfire there). In the drum's loop only while the hero's
+## aim of a throw chamber is open (Strike.is_aiming: the first press opened it;
+## under the hammer alone nothing); in the presets that fire by F while the
+## drum is charged with a throw under the hammer (as §8яб.6 had it).
 func _show_marker() -> void:
 	var due := false
-	if is_instance_valid(_controller) and _preset_numbers() and _controller.combat_active and _controller.is_ready() and _player_alive():
-		var drum := _controller.drum
-		due = THROWN_MODULES.has(drum.module_at(drum.shot_chamber(_controller.skip_empty())))
+	if is_instance_valid(_controller) and _preset_numbers() and _controller.combat_active and _player_alive():
+		if _controller.is_loop():
+			var strike := _player.get_node_or_null(STRIKE_PATH) as Strike
+			due = strike != null and strike.is_aiming()
+		elif _controller.is_ready():
+			var drum := _controller.drum
+			due = THROWN_MODULES.has(drum.module_at(drum.shot_chamber(_controller.skip_empty())))
 	if not due:
 		if _marker != null:
 			_marker.visible = false
@@ -1119,16 +1144,39 @@ func _show_marker() -> void:
 		var material := StandardMaterial3D.new()
 		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		material.albedo_color = Color(THROW_COLOR, 0.85)
+		material.albedo_color = Color(ChamberFx.FLASH_WHITE, MARKER_ALPHA)
 		_marker.material_override = material
 		_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_marker.top_level = true
 		add_child(_marker)
+		_jam_word = Label3D.new()
+		_jam_word.name = "Jammed"
+		_jam_word.text = Strings.of(JAMMED_TEXT)
+		_jam_word.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_jam_word.no_depth_test = true
+		_jam_word.pixel_size = 0.008
+		_jam_word.font_size = 40
+		_jam_word.outline_size = 10
+		_jam_word.modulate = MARKER_JAMMED
+		_jam_word.outline_modulate = Color(0.0, 0.0, 0.0, 0.9)
+		_jam_word.top_level = true
+		_jam_word.visible = false
+		add_child(_jam_word)
 	var drum := _controller.drum
 	var under := drum.module_at(drum.shot_chamber(_controller.skip_empty()))
 	var radius := _tune(&"mod/synth_radius") if under == &"heartburst" else _tune(&"mod/canister_radius")
-	_marker.global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3(radius, 0.1, radius)), throw_point() + Vector3(0.0, TRACE_HEIGHT, 0.0))
+	var point := throw_point()
+	_marker.global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3(radius, 0.1, radius)), point + Vector3(0.0, TRACE_HEIGHT, 0.0))
 	_marker.visible = true
+	var jammed := _controller.is_jammed()
+	(_marker.material_override as StandardMaterial3D).albedo_color = Color(MARKER_JAMMED, MARKER_ALPHA) if jammed else Color(ChamberFx.FLASH_WHITE, MARKER_ALPHA)
+	_jam_word.visible = jammed
+	_jam_word.global_position = point + Vector3(0.0, 0.6, 0.0)
+
+
+## True while the outline says «ПОМЕХИ» (a fixer's field; tests).
+func is_marker_jammed() -> bool:
+	return is_marker_shown() and _jam_word != null and _jam_word.visible
 
 
 ## True while the landing's outline shows (tests).
@@ -1596,3 +1644,86 @@ func _sector(centre: Vector3, aim: Vector3, reach: float, half_arc: float, color
 
 func _on_player_died(_hit: HitInfo) -> void:
 	_end_rage()
+
+
+## Rules §8яд section 2 with §8яд.5в (task 25): «Синтез»'s point and time from
+## its throw - a thin white circle of its blast's radius on the floor at the
+## landing, and over the core's spot a thin white ring emptying till the blast
+## (the flight and the pull, `total`). Its own clock; gone at the blast (or
+## freed with the core by ModuleEffects).
+class SynthTimer:
+	extends Node3D
+
+	const RING_RADIUS := 0.7
+	const WIDTH := 0.04
+	const HEIGHT := 0.06
+	const SEGMENTS := 48
+
+	var total: float = 1.0
+	var left: float = 1.0
+	var _circle: MeshInstance3D
+	var _arc: MeshInstance3D
+	var _arc_mesh: ImmediateMesh
+
+	static func make(at: Vector3, radius: float, seconds: float) -> SynthTimer:
+		var timer := SynthTimer.new()
+		timer.name = "SynthTimer"
+		timer.top_level = true
+		timer.total = maxf(seconds, 0.05)
+		timer.left = timer.total
+		timer.position = Vector3(at.x, HEIGHT, at.z)
+		timer._build(radius)
+		return timer
+
+	## The share of its time left (tests): 1 at the throw, 0 at the blast.
+	func share() -> float:
+		return clampf(left / total, 0.0, 1.0)
+
+	func circle_radius() -> float:
+		return _circle.scale.x if _circle != null else 0.0
+
+	func _build(radius: float) -> void:
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.albedo_color = Color(ChamberFx.FLASH_WHITE, 0.7)
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_circle = MeshInstance3D.new()
+		_circle.name = "BlastCircle"
+		var torus := TorusMesh.new()
+		torus.inner_radius = 1.0 - WIDTH / maxf(radius, 0.1)
+		torus.outer_radius = 1.0
+		torus.rings = 64
+		torus.ring_segments = 4
+		_circle.mesh = torus
+		_circle.material_override = material
+		_circle.scale = Vector3(radius, 0.05, radius)
+		_circle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_circle)
+		_arc_mesh = ImmediateMesh.new()
+		_arc = MeshInstance3D.new()
+		_arc.name = "TimerArc"
+		_arc.mesh = _arc_mesh
+		_arc.material_override = material
+		_arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_arc)
+		_draw_arc()
+
+	func _process(delta: float) -> void:
+		left -= delta
+		if left <= 0.0:
+			queue_free()
+			return
+		_draw_arc()
+
+	## The ring left: a flat strip round the core's spot, from 12 o'clock on.
+	func _draw_arc() -> void:
+		_arc_mesh.clear_surfaces()
+		var count := maxi(roundi(SEGMENTS * share()), 1)
+		_arc_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		for step in count + 1:
+			var angle := -PI * 0.5 + TAU * share() * float(step) / float(count)
+			var along := Vector3(cos(angle), 0.0, sin(angle))
+			_arc_mesh.surface_add_vertex(along * (RING_RADIUS - WIDTH * 2.0))
+			_arc_mesh.surface_add_vertex(along * (RING_RADIUS + WIDTH * 2.0))
+		_arc_mesh.surface_end()
