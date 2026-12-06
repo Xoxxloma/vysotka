@@ -156,32 +156,68 @@ func _to_chamber(chamber: int) -> bool:
 	return false
 
 
-## 11: the cursed blast - 80 at 7.8 m from the hero, nothing at 8.3 m, a push of 18
-## m/s, the brute 80 and 4.5 m/s; the hero unhurt; +12; the blindness 1 s and no
-## shock and no rage at psychosis 10, 50 and 80; «СБОЙ · слепота»; power 2 - 160
-## and 36 m/s, not farther.
+## Whether the camera's frame shows a body standing at `at` (its middle, ~1 m up).
+func _in_frame(at: Vector3) -> bool:
+	var camera := tree.root.get_viewport().get_camera_3d()
+	return camera != null and camera.is_position_in_frustum(at + Vector3(0.0, 1.0, 0.0))
+
+
+## A floor point of the room the camera's frame does not show (the farthest such), else INF.
+func _out_of_frame() -> Vector3:
+	var bounds := arena.get_bounds()
+	var best := Vector3.INF
+	var best_length := 0.0
+	var z := bounds.position.y + 1.0
+	while z < bounds.end.y - 1.0:
+		var x := bounds.position.x + 1.0
+		while x < bounds.end.x - 1.0:
+			var at := Vector3(x, 0.0, z)
+			if not _in_frame(at) and flat_distance(at, _centre) > best_length:
+				best = at
+				best_length = flat_distance(at, _centre)
+			x += 1.0
+		z += 1.0
+	return best
+
+
+## 11 as rules 8ya-b.3 changed it (task 23, game-developer2's 4e28155): the cursed chamber -
+## every enemy in the camera's frame struck by a discharge, 80 (x power), no push (a discharge,
+## not a blast); one out of the frame untouched; the brute 80 too; the hero unhurt; +12; the
+## blindness 1 s and no shock and no rage at psychosis 10, 50 and 80; «СБОЙ · слепота»; power 2 -
+## 160. (8c.11's blast - 80 within 8 m, a push of 18 - is gone from the loop.)
 func test_the_cursed_blast_80_within_8_m_then_12_and_the_blindness() -> bool:
 	if not awaits("psychosis/phantoms_40_min", "rules 8c.11: the cursed blast"):
+		return true
+	if not awaits_text("func on_screen", "rules 8ya-b.3: the cursed chamber's discharge"):
 		return true
 	for row: Array in [[10.0, 1.0], [50.0, 1.0], [80.0, 2.0]]:
 		await _setup(10501, {&"drum/cursed_power": row[1]})
 		var near := await _enemy(&"creep", _centre + Vector3.BACK * 7.8)
 		var far := await _enemy(&"creep", _centre + Vector3.FORWARD * 8.3)
 		var brute := await _enemy(&"brute", _centre + Vector3.LEFT * 5.0)
+		var hidden_at := _out_of_frame()
+		var hidden: Enemy = null
+		if hidden_at.is_finite():
+			hidden = await _enemy(&"creep", hidden_at)
 		drum.install(1, &"kinetic")
 		await physics_frames(2)
 		# The wave and «Кинетик» are 2: the cursed chamber unsealed (R-53).
 		check(await _to_chamber(6), "control: the cursed chamber (7) under the hammer")
-		for enemy: Enemy in [near, far, brute]:
+		var places := {near: _centre + Vector3.BACK * 7.8, far: _centre + Vector3.FORWARD * 8.3, brute: _centre + Vector3.LEFT * 5.0}
+		if hidden != null:
+			places[hidden] = hidden_at
+		for enemy: Enemy in places:
 			enemy.clear_knockback()
-		near.global_position = _centre + Vector3.BACK * 7.8
-		far.global_position = _centre + Vector3.FORWARD * 8.3
-		brute.global_position = _centre + Vector3.LEFT * 5.0
+			enemy.global_position = places[enemy]
 		drum.call(&"set_psychosis_total", float(row[0]))
 		await _ready_drum()
 		place_player(_centre)
 		aim(Vector3.RIGHT)
 		await physics_frames(2)
+		for enemy: Enemy in [near, far, brute]:
+			check(_in_frame(enemy.global_position), "control: %s in the frame" % enemy.name)
+		if hidden != null:
+			check(not _in_frame(hidden.global_position), "control: a creep out of the frame at %s" % hidden.global_position)
 		var before := float(drum.call(&"psychosis_total"))
 		var hp := player.health.hp
 		var heard := captions.size()
@@ -190,14 +226,16 @@ func test_the_cursed_blast_80_within_8_m_then_12_and_the_blindness() -> bool:
 		await tap(&"grab")
 		await game_seconds(0.4)
 		var power: float = row[1]
-		var blast := hits_on(near).filter(func(h: Dictionary) -> bool: return h["kind"] == HitInfo.KIND_DRUM)
-		check(not blast.is_empty() and is_equal_approx(float(blast[0]["amount"]), 80.0 * power), "§8c.11 a creep 7.8 m off takes %.0f: %s" % [80.0 * power, blast.map(func(h: Dictionary) -> float: return h["amount"])])
-		if not blast.is_empty():
-			check_near(float(blast[0]["knockback"]), 18.0 * power, "§8c.11 pushed %.0f m/s" % (18.0 * power), 0.001)
-		check(hits_on(far).is_empty(), "§8c.11 a creep 8.3 m off is untouched (the radius 8 m%s)" % (", power 2 too" if power > 1.0 else ""))
-		var on_brute := hits_on(brute).filter(func(h: Dictionary) -> bool: return h["kind"] == HitInfo.KIND_DRUM)
-		check(not on_brute.is_empty() and is_equal_approx(float(on_brute[0]["amount"]), 80.0 * power), "§8c.11 the brute takes %.0f too" % (80.0 * power))
-		check(flat_distance(near.global_position, near_from) > 1.0, "control: the creep flew off")
+		for enemy: Enemy in [near, far, brute]:
+			var struck := hits_on(enemy).filter(func(h: Dictionary) -> bool: return h["kind"] == HitInfo.KIND_DRUM)
+			check(not struck.is_empty() and is_equal_approx(float(struck[0]["amount"]), 80.0 * power), "§8яб.3 %s on the screen takes %.0f: %s" % [enemy.name, 80.0 * power, struck.map(func(h: Dictionary) -> float: return h["amount"])])
+			if not struck.is_empty():
+				check_near(float(struck[0]["knockback"]), 0.0, "§8яб.3 a discharge, no push", 0.001)
+		if hidden != null:
+			check(hits_on(hidden).filter(func(h: Dictionary) -> bool: return h["kind"] == HitInfo.KIND_DRUM).is_empty(), "§8яб.3 a creep out of the frame untouched")
+		else:
+			print("NOTE §8яб.3 the whole room in the frame: none out of it to check")
+		check(flat_distance(near.global_position, near_from) < 0.3, "§8яб.3 the creep not flung: %.2f m" % flat_distance(near.global_position, near_from))
 		check_near(player.health.hp, hp, "§8c.11 the hero is not hurt by his blast, nor shocked (psychosis %.0f)" % row[0], 0.001)
 		check_near(float(drum.call(&"psychosis_total")) - before, 12.0, "§8c.11 +12 psychosis (psychosis/per_glitch)", 0.001)
 		check_eq(blinds.size() - blind_from, 1, "§8c.11 the blindness at psychosis %.0f" % row[0])
