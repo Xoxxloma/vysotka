@@ -58,3 +58,21 @@
 | `walk_hurried_long_quick.fbx` | то же, Stride 100, Speed 75 | шаг длиннее и чаще |
 
 Бег крипов — `assets/characters/creep_blades/anims/mixamo/README.md`, походки Трёхликой — `assets/characters/boss_triple/anims/mixamo/README.md`.
+
+## Каморы барабана (задание 23, §8яб.7)
+
+Скачаны 6 декабря 2026 из аккаунта автора на mixamo.com, ведущим по его просьбе: X Bot, FBX Binary, Without Skin, 30 кадров/с, без сокращения ключей. Автор: «не копировать дословно, а поискать, есть ли что-то интересное, чтобы было разнообразнее».
+
+| Файл | В Mixamo | Камора |
+| --- | --- | --- |
+| `pulse_ground.fbx` | Standing 2H Magic Area Attack 01 — двумя руками в пол | «Импульс Гарина» |
+| `cursed_cast.fbx` | Standing 2H Magic Area Attack 02 | проклятая |
+| `jam_cast.fbx` | Standing 1H Magic Attack 01 — рука вперёд | «Помеха» |
+| `bolt_cast.fbx` | Standing 1H Magic Attack 03 — выброс руки | «Разрядник» |
+| `casing_brace.fbx` | Magic Heal — руки к груди | «Панцирь» |
+| `synth_throw.fbx` | Throwing | «Синтез Корчатова» |
+| `canister_throw.fbx` | Throw | «Керогаз» |
+| `ram_swing.fbx` | Standing Melee Attack Horizontal — широкий мах | «Таран-привод» |
+
+В клипах с шагом движение корня по полу снять: героя двигает игра. Рука с барабаном — по клипу; если клип бросает другой рукой — зеркалить (`Mirror` в Mixamo или при ретаргете).
+
