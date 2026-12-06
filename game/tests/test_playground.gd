@@ -6,6 +6,12 @@ extends TestCase
 const PLAYGROUND := preload("res://playground.tscn")
 const HUNT_KEY := &"playground/enemies_hunt"
 const KEYS: Array[StringName] = [&"drum_fire", &"drum_click", &"drum_spin", &"punch", &"grab", &"dash"]
+const SOURCE := &"test_playground"
+## The drum test's preset, set by the test itself: the drum as it was before the
+## presets (DrumPresets.LEGACY), where F fires it. The code's default is the loop
+## (§8в: F does nothing there, the strong strike fires); the test passed only
+## after another one had left a preset of its own on the knob (task 25, the lead).
+const DRUM_PRESET := DrumPresets.LEGACY
 
 var _fired: Array[Dictionary] = []
 
@@ -23,7 +29,13 @@ func _open() -> Node3D:
 func _close() -> void:
 	Tuning.set_value(HUNT_KEY, Tuning.default_of(HUNT_KEY))
 	Tuning.set_value(&"drum/cooldown", Tuning.default_of(&"drum/cooldown"))
+	Tuning.remove_modifiers(SOURCE)
 	_release_keys()
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(SOURCE)
+	super()
 
 
 func _release_keys() -> void:
@@ -43,6 +55,8 @@ func _roles(scene: Node) -> PackedStringArray:
 
 
 func test_the_drum_works_there_with_its_widget_and_its_knobs() -> bool:
+	# Before the room: its drum is built by the preset as the room comes.
+	Tuning.add_modifier(SOURCE, &"drum/preset", Tuning.Op.SET, float(DRUM_PRESET))
 	var scene := _open()
 	await physics_frames(3)
 	var drum := scene.get(&"drum") as DrumController
