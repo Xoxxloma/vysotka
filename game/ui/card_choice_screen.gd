@@ -50,7 +50,17 @@ var _extra: Button
 var _keys: Label
 
 
+## Rules §8э.3 (task 21): the keys' line by the device of the last input.
+var _extra_text: String = ""
+
+
+func _redraw_keys() -> void:
+	if _keys != null:
+		_keys.text = UiFocus.with_count(UiFocus.keys(KEYS_TEXT), _cards.size()) + (KEYS_EXTRA_TEXT % _extra_text if _extra != null and _extra.visible else "")
+
+
 func _ready() -> void:
+	Settings.device_changed.connect(func(_gamepad: bool) -> void: _redraw_keys())
 	if name.is_empty() or name.begins_with("@"):
 		name = "CardChoiceScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -65,6 +75,11 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"pause"):
 		# Esc: the choice is to be made, the screen stays.
 		get_viewport().set_input_as_handled()
+		return
+	# Rules §8э.1 (task 21): the extra answer (В ЛОМ, a reroll) by the pad's X too.
+	if event.is_action_pressed(&"ui_scrap") and _extra.visible:
+		get_viewport().set_input_as_handled()
+		choose_extra()
 		return
 	var key := event as InputEventKey
 	if key == null:
@@ -102,7 +117,8 @@ func open(title: String, cards: Array[Dictionary], extra_text: String = "") -> v
 		_row.add_child(_card(index, _cards[index]))
 	_extra.text = extra_text
 	_extra.visible = not extra_text.is_empty()
-	_keys.text = Strings.of(KEYS_TEXT) % _cards.size() + (KEYS_EXTRA_TEXT % extra_text if _extra.visible else "")
+	_extra_text = extra_text
+	_redraw_keys()
 	visible = true
 	if not _cards.is_empty():
 		card_button(0).grab_focus()

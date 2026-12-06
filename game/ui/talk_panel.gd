@@ -193,7 +193,7 @@ func _show_talk() -> void:
 		_set_speaker(who, false, Dialogues.CALM)
 		_line.text = ""
 		_set_offer(_offer_text, _offer_open)
-		_keys.text = tr(&"DLG_LEAVE_PAD" if _gamepad else &"DLG_LEAVE")
+		_keys.text = UiFocus.keys_for(&"DLG_LEAVE", _gamepad)
 		return
 	var speaker_who := StringName(line.get("who", who))
 	var hero_speaks := speaker_who == Dialogues.HERO
@@ -203,7 +203,7 @@ func _show_talk() -> void:
 		_line.text = text
 	_line.visible_characters = _talk.typed() if _talk.is_typing() else -1
 	_offer.visible = false
-	_keys.text = Settings.hint(tr(&"DLG_NEXT"), _gamepad) + "   ·   " + tr(&"DLG_LEAVE_PAD" if _gamepad else &"DLG_LEAVE")
+	_keys.text = Settings.hint(tr(&"DLG_NEXT"), _gamepad) + "   ·   " + UiFocus.keys_for(&"DLG_LEAVE", _gamepad)
 
 
 ## The plate and the pictures: `speaker_who` bright with `expression`, the other

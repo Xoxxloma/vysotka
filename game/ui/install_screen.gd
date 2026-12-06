@@ -52,7 +52,12 @@ var _scrap: Button
 var _leave: Button
 
 
+## Rules §8э.3: the keys' line.
+var _keys_label: Label
+
+
 func _ready() -> void:
+	Settings.device_changed.connect(func(_gamepad: bool) -> void: _redraw_keys())
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
@@ -62,9 +67,14 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event.is_action_pressed(LEAVE_ACTION):
+	# Rules §8э.1-2 (task 21): B leaves it too, the pad's X scraps it.
+	if event.is_action_pressed(LEAVE_ACTION) or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		leave()
+		return
+	if event.is_action_pressed(&"ui_scrap"):
+		get_viewport().set_input_as_handled()
+		scrap()
 		return
 	var key := event as InputEventKey
 	if key == null:
@@ -122,6 +132,7 @@ func open(module_id: StringName) -> void:
 	_category.text = ModuleDb.category_title(def.category)
 	_effect.text = def.text
 	_traits.text = traits_text(def)
+	_redraw_keys()
 	# Rules §8ц.8 (task 21): the house's guard against this module - a grey line.
 	var guard := guard_line(module_id)
 	_guard.visible = not guard.is_empty()
@@ -248,6 +259,16 @@ func guard_line(module_id: StringName) -> String:
 	if StringName(_director.call(&"house_guard")) != module_id:
 		return ""
 	return Strings.of(StringName("HOUSE_GUARD_CARD_" + String(module_id).to_upper())) % roundi(HouseMemory.tuned(&"house/guard_share") * 100.0)
+
+
+## Rules §8э.3 (task 21): the keys' line by the device of the last input.
+func keys_line() -> String:
+	return UiFocus.keys(KEYS_TEXT)
+
+
+func _redraw_keys() -> void:
+	if _keys_label != null:
+		_keys_label.text = keys_line()
 
 
 ## All the text on the screen, for tests; a hidden line is not on the screen.
@@ -397,9 +418,11 @@ func _build_ui() -> void:
 	_leave.pressed.connect(leave)
 	actions.add_child(_leave)
 
-	var keys := UiStyle.label(Strings.of(KEYS_TEXT), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	var keys := UiStyle.label(keys_line(), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	keys.name = "Keys"
 	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(keys)
+	_keys_label = keys
 
 
 func _button(text: String, minimum: Vector2) -> Button:

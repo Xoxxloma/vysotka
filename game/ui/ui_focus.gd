@@ -46,6 +46,11 @@ static func keys(key: StringName) -> String:
 	return keys_for(key, Settings.is_gamepad())
 
 
+## `text` with its count when it has a «%d» (a pad's line of the old pair may not).
+static func with_count(text: String, count: int) -> String:
+	return text % count if text.contains("%d") else text
+
+
 static func keys_for(key: StringName, gamepad: bool) -> String:
 	var text := Strings.of(key)
 	if gamepad and not text.contains("{"):

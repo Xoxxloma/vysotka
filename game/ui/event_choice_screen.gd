@@ -40,7 +40,7 @@ func _input(event: InputEvent) -> void:
 	var device := GameHud.device_of(event)
 	if device != GameHud.DEVICE_NONE and (device == GameHud.DEVICE_GAMEPAD) != _gamepad:
 		_gamepad = device == GameHud.DEVICE_GAMEPAD
-		_keys.text = Strings.of(KEYS_PAD) if _gamepad else Strings.of(KEYS)
+		_keys.text = UiFocus.keys_for(KEYS, _gamepad)
 	if not visible:
 		return
 	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
@@ -81,7 +81,7 @@ func open(title: String, rows: Array[Dictionary]) -> void:
 	for each: Dictionary in rows:
 		_list.add_child(_row(StringName(each["id"]), String(each["text"]), bool(each.get("on", true))))
 	_list.add_child(_row(ResidentEvents.LEAVE, Strings.of(ResidentEvents.LEAVE_KEY), true))
-	_keys.text = Strings.of(KEYS_PAD) if _gamepad else Strings.of(KEYS)
+	_keys.text = UiFocus.keys_for(KEYS, _gamepad)
 	visible = true
 	get_tree().paused = true
 	_focus_first()
@@ -149,9 +149,9 @@ func _row(id: StringName, text: String, on: bool) -> Button:
 	if not on:
 		button.add_theme_color_override(&"font_disabled_color", COLOR_OFF)
 	button.pressed.connect(func() -> void: choose(id))
-	button.mouse_entered.connect(func() -> void:
-		if not button.disabled:
-			button.grab_focus())
+	# Rules §8э.2: the mouse never steals the focus from the stick (a choice not open: never).
+	if not button.disabled:
+		UiFocus.hover(button)
 	return button
 
 

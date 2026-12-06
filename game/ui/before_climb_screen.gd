@@ -29,7 +29,17 @@ var _nothing: Button
 var _keys: Label
 
 
+## Rules §8э.3 (task 21): the keys' line by the device of the last input.
+var _purchases: int = 1
+
+
+func _redraw_keys() -> void:
+	if _keys != null:
+		_keys.text = UiFocus.keys(KEYS_TEXT) if _purchases <= 1 else UiFocus.with_count(UiFocus.keys(KEYS_MANY_TEXT), _purchases)
+
+
 func _ready() -> void:
+	Settings.device_changed.connect(func(_gamepad: bool) -> void: _redraw_keys())
 	name = "BeforeClimbScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -81,7 +91,8 @@ func open(scrap: int, module_price: int, hp_price: int) -> void:
 	_hp.disabled = scrap < hp_price or bought.has(&"hp")
 	_nothing.text = Strings.of(START_TEXT) if not bought.is_empty() else Strings.of(NOTHING_TEXT)
 	var purchases := maxi(roundi(TierRewards.tuned(&"meta/purchases")), 1)
-	_keys.text = Strings.of(KEYS_TEXT) if purchases <= 1 else Strings.of(KEYS_MANY_TEXT) % purchases
+	_purchases = purchases
+	_redraw_keys()
 	visible = true
 	(_nothing if _module.disabled and _hp.disabled else (_module if not _module.disabled else _hp)).grab_focus()
 

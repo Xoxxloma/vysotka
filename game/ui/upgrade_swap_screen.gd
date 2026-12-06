@@ -51,7 +51,7 @@ func _input(event: InputEvent) -> void:
 	var device := GameHud.device_of(event)
 	if device != GameHud.DEVICE_NONE and (device == GameHud.DEVICE_GAMEPAD) != _gamepad:
 		_gamepad = device == GameHud.DEVICE_GAMEPAD
-		_keys.text = Strings.of(KEYS_PAD) if _gamepad else Strings.of(KEYS)
+		_keys.text = UiFocus.keys_for(KEYS, _gamepad)
 	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close()
@@ -88,7 +88,7 @@ func open(cards: Array[Dictionary]) -> void:
 		var button := _row(id, card)
 		_list.add_child(button)
 		_rows.append(button)
-	_keys.text = Strings.of(KEYS_PAD) if _gamepad else Strings.of(KEYS)
+	_keys.text = UiFocus.keys_for(KEYS, _gamepad)
 	visible = true
 	get_tree().paused = true
 	if not _rows.is_empty():
@@ -137,7 +137,8 @@ func _row(id: StringName, card: Dictionary) -> Button:
 	button.custom_minimum_size = Vector2(0.0, ROW_HEIGHT)
 	PerkShopScreen._style_row(button)
 	button.pressed.connect(choose.bind(id))
-	button.mouse_entered.connect(button.grab_focus)
+	# Rules §8э.2: the mouse never steals the focus from the stick.
+	UiFocus.hover(button)
 	var line := HBoxContainer.new()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

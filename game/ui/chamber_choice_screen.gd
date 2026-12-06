@@ -66,7 +66,17 @@ class Circle:
 				screen.choose(chamber)
 
 
+## Rules §8э.3 (task 21): the keys' line by the device of the last input.
+var _keys_count: int = 0
+
+
+func _redraw_keys() -> void:
+	if _keys != null:
+		_keys.text = UiFocus.with_count(UiFocus.keys(KEYS_TEXT), _keys_count) + (UiFocus.keys(KEYS_BACK_TEXT) if _can_back else "")
+
+
 func _ready() -> void:
+	Settings.device_changed.connect(func(_gamepad: bool) -> void: _redraw_keys())
 	if name.is_empty() or name.begins_with("@"):
 		name = "ChamberChoiceScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -78,7 +88,8 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event.is_action_pressed(&"pause"):
+	# Rules §8э.2 (task 21): B back too.
+	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		if _can_back:
 			go_back()
@@ -119,7 +130,8 @@ func open(id: StringName, drum: Drum, allowed: Array[int], can_back: bool, scrap
 	var def := ModuleDb.get_def(id)
 	_title.text = Strings.of(TITLE_FORMAT) % (def.title if def != null else String(id))
 	_note.text = Strings.of(NOTE_EMPTY) if drum.has_empty() else Strings.of(NOTE_REPLACE) % scrap
-	_keys.text = Strings.of(KEYS_TEXT) % drum.chamber_count() + (Strings.of(KEYS_BACK_TEXT) if can_back else "")
+	_keys_count = drum.chamber_count()
+	_redraw_keys()
 	for chamber in _names.size():
 		_names[chamber].visible = chamber < drum.chamber_count()
 		if chamber < drum.chamber_count():

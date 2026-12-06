@@ -325,9 +325,9 @@ func _step_cursor(step: int) -> void:
 func _refresh_keys() -> void:
 	var count := _drum.chamber_count() if _drum != null else Drum.CHAMBERS
 	if _gamepad:
-		_keys.text = Strings.of(KEYS_PICKED_PAD) if _picked >= 0 else Strings.of(KEYS_PAD)
+		_keys.text = UiFocus.with_count(UiFocus.keys_for(KEYS_PICKED if _picked >= 0 else KEYS, true), count)
 	else:
-		_keys.text = (Strings.of(KEYS_PICKED) if _picked >= 0 else Strings.of(KEYS)) % count
+		_keys.text = UiFocus.with_count(UiFocus.keys_for(KEYS_PICKED if _picked >= 0 else KEYS, false), count)
 
 
 func _layout_names() -> void:

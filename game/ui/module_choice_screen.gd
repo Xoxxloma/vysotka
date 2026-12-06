@@ -36,8 +36,19 @@ func _ready() -> void:
 	_dress()
 
 
+## Rules §8э.3 (task 21): its keys' line by the device (InstallScreen's redraw).
+func keys_line() -> String:
+	return UiFocus.with_count(UiFocus.keys(CHOICE_KEYS_TEXT), chamber_count())
+
+
 func _input(event: InputEvent) -> void:
 	if not visible:
+		return
+	# Rules §8э.2: the carried modules as tabs - LB/RB, Tab/Shift+Tab.
+	var back := event.is_action_pressed(&"ui_tab_left")
+	if back or event.is_action_pressed(&"ui_tab_right"):
+		get_viewport().set_input_as_handled()
+		select(posmod(_selected + (-1 if back else 1), maxi(_carried.size(), 1)))
 		return
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo:
@@ -100,7 +111,7 @@ func select(index: int) -> void:
 	open(_carried[_selected])
 	# Rules §8а.12: her lines once the player has met her.
 	_boss.visible = MetaStore.boss_met()
-	_keys.text = Strings.of(CHOICE_KEYS_TEXT) % chamber_count()
+	_redraw_keys()
 	_limit.text = Strings.of(CHOICE_LIMIT_TEXT) % roundi(TierRewards.tuned(&"reward/module_scrap"))
 	_elites.visible = false
 	for child_index in _modules.get_child_count():
@@ -196,4 +207,4 @@ func _dress() -> void:
 	_scrap.custom_minimum_size.x = 340.0
 	_leave.visible = false
 	_keys = column.get_child(column.get_child_count() - 1) as Label
-	_keys.text = Strings.of(CHOICE_KEYS_TEXT) % Drum.MODULE_CHAMBERS
+	_keys.text = UiFocus.with_count(UiFocus.keys(CHOICE_KEYS_TEXT), Drum.MODULE_CHAMBERS)

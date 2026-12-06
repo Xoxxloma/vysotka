@@ -48,7 +48,7 @@ func _input(event: InputEvent) -> void:
 	var device := GameHud.device_of(event)
 	if device != GameHud.DEVICE_NONE and (device == GameHud.DEVICE_GAMEPAD) != _gamepad:
 		_gamepad = device == GameHud.DEVICE_GAMEPAD
-		_keys.text = Strings.of(KEYS_PAD) if _gamepad else Strings.of(KEYS)
+		_keys.text = UiFocus.keys_for(KEYS, _gamepad)
 	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close()
@@ -70,7 +70,7 @@ func _input(event: InputEvent) -> void:
 func open() -> void:
 	if not visible:
 		_frozen_before = get_tree().paused
-	_keys.text = Strings.of(KEYS_PAD) if _gamepad else Strings.of(KEYS)
+	_keys.text = UiFocus.keys_for(KEYS, _gamepad)
 	visible = true
 	get_tree().paused = true
 	(_list.get_child(0) as Control).grab_focus()
@@ -118,7 +118,8 @@ func _row(id: StringName, title: String, line: String) -> Button:
 	button.custom_minimum_size = Vector2(0.0, ROW_HEIGHT)
 	PerkShopScreen._style_row(button)
 	button.pressed.connect(choose.bind(id))
-	button.mouse_entered.connect(button.grab_focus)
+	# Rules §8э.2: the mouse never steals the focus from the stick.
+	UiFocus.hover(button)
 	var line_label := UiStyle.label(line, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	line_label.name = "Line"
 	line_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
