@@ -162,7 +162,7 @@ func test_the_presets_chambers_effects_are_monochrome() -> bool:
 	return true
 
 
-## Rules 8ya-d.5v, the rest of the chambers (game-developer-3): «Помеха», «Разрядник», «Панцирь»,
+## Rules 8ya-d.5v, the rest of the chambers (game-developer-3): «Стриж» (8f5e018), «Помеха», «Разрядник», «Панцирь»,
 ## «Керогаз» (its canister's landing and its fire), «Таран-привод», «Сцепка» - no teal, no amber, no
 ## red (violet stays the cursed one's alone). The presets' drum, two creeps to chain.
 func test_the_rest_of_the_chambers_effects_are_monochrome() -> bool:
@@ -177,7 +177,11 @@ func test_the_rest_of_the_chambers_effects_are_monochrome() -> bool:
 	var _two := spawn(&"creep", player.global_position + Vector3(3.5, 0.0, 1.0))
 	aim(Vector3.RIGHT)
 	await game_seconds(0.5)
-	for row: Array in [[&"stun", 0.25], [&"chain", 0.15], [&"casing", 0.3], [&"arson", 1.2], [&"ram_drive", 0.2], [&"coupling", 0.3]]:
+	var rows: Array = [[&"stun", 0.25], [&"chain", 0.15], [&"casing", 0.3], [&"arson", 1.2], [&"ram_drive", 0.2], [&"coupling", 0.3]]
+	# «Стриж»'s trail and landing ring white too (game-developer-3's 8f5e018).
+	if code_holds(LUNGE_WHITE):
+		rows.push_front([&"lunge", 0.15])
+	for row: Array in rows:
 		var id: StringName = row[0]
 		effects.cast(id)
 		await game_seconds(float(row[1]))
@@ -772,6 +776,8 @@ const DEFECT_MARKS := &"defect_marks"
 const MONOCHROME_22 := "FLASH_WHITE"
 ## game-developer-3's monochrome of the rest of the chambers: «Разрядник»'s glow (his announced name).
 const MONOCHROME_25 := "FxDischargeGlow"
+## «Стриж» white (8f5e018): its trail's line.
+const LUNGE_WHITE := "_lunge_trace = _strip(from, from, PLAYER_RADIUS * 2.0, ChamberFx.FLASH_WHITE"
 
 
 ## An amber (the technics' orange, §8яб.8 before 8ya-d.5v): a hue of 0.05-0.11, saturated, lit.
