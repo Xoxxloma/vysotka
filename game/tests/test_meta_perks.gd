@@ -181,7 +181,9 @@ func test_the_effects_laid_as_one_a_purchase() -> bool:
 	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), 0.84, "«Защита» 3: ×0.84")
 	check_near(Tuning.f(&"player/speed", 7.0), 7.0 * 1.12, "«Привод» 3: ×1.12")
 	check_near(Tuning.f(&"player/dash_speed", 17.5), 17.5 * 1.30, "«Длинный рывок» 2: ×1.30")
-	check_near(Tuning.f(&"psychosis/per_glitch", 12.0), 12.0 * 0.64, "«Стабилизатор» 3: ×0.64")
+	# Rules §8яа.7 (task 22): two steps now; with the floor the ampoule's rise -1 a step.
+	check_near(Tuning.f(&"psychosis/per_glitch", 12.0), 12.0, "«Стабилизатор»: the cursed shot as it is")
+	check_near(PsychosisLoop.tuned(&"psychosis/ampoule_floor"), 3.0, "«Стабилизатор» (3 bought, 2 count): the ampoule +3")
 	check_near(Tuning.f(&"drum/q_step_scale", 1.0), 0.7, "«Храповик» 2: ×0.7")
 	check_near(Tuning.f(&"psychosis/glitch_mid", 40.0), 50.0, "«Порог» 2: 50")
 	check_near(Tuning.f(&"psychosis/glitch_high", 70.0), 80.0, "and 80")

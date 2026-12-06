@@ -17,6 +17,8 @@ const TITLE := &"INSTALL_TITLE"
 const STRONG_TEXT := &"INSTALL_STRONG"
 const HANDMADE_TEXT := &"INSTALL_HANDMADE"
 const GAIN_TEXT := &"INSTALL_GAIN"
+## Rules §8яа.8а (task 22): «психоз за выстрел: +%d».
+const SHOT_PSY_TEXT := &"INSTALL_SHOT_PSY"
 const EMPTY_TEXT := &"INSTALL_EMPTY"
 const REPLACE_TEXT := &"INSTALL_REPLACE"
 const BASE_AFTER_TEXT := &"INSTALL_BASE_AFTER"
@@ -206,6 +208,9 @@ func chamber_text(chamber: int) -> String:
 	var held_def := ModuleDb.get_def(current)
 	if held_def != null:
 		head = Strings.of(REPLACE_TEXT) % [chamber + 1, held_def.title]
+	# §8яа.8а: no base with the floor - no line of it.
+	if PsychosisLoop.tuned(&"psychosis/floor_mode") >= 0.5:
+		return head
 	return "%s\n%s" % [head, Strings.of(BASE_AFTER_TEXT) % roundi(base_after(chamber))]
 
 
@@ -229,6 +234,12 @@ static func traits_text(def: ModuleDef) -> String:
 		parts.append(Strings.of(STRONG_TEXT) % roundi(tax * 100.0))
 	if def.handmade:
 		parts.append(Strings.of(HANDMADE_TEXT))
+	# Rules §8яа.8а (task 22): with the floor no base - an active one's psychosis a
+	# shot (+3, a handmade one's +5); a passive one's misfire adds none: no line.
+	if PsychosisLoop.tuned(&"psychosis/floor_mode") >= 0.5:
+		if not def.passive:
+			parts.append(Strings.of(SHOT_PSY_TEXT) % roundi(DrumController.shot_psychosis(def.id)))
+		return "  ·  ".join(parts)
 	var ids: Array[StringName] = [def.id]
 	parts.append(Strings.of(GAIN_TEXT) % roundi(Psychosis.base(ids)))
 	return "  ·  ".join(parts)

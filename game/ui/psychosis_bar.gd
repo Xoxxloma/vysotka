@@ -24,6 +24,27 @@ const BASE_TEXT := &"PSY_BASE"
 ## Rules §8яа.1 (task 22): the floor - a dark fill under it, «дно» below.
 const FLOOR_TEXT := &"PSY_FLOOR"
 const COLOR_FLOOR_FILL := Color(0.0, 0.0, 0.02, 0.45)
+## Rules §8яа.3 (task 22): «АМПУЛА ×N» under the bar with its key by the device,
+## grey when it may not be pricked; the hold's ring by it.
+const AMPOULE_TEXT := &"PSY_AMPOULE"
+const AMPOULE_HINT := &"HINT_AMPOULE"
+const COLOR_AMPOULE := Palette.GLITCH_PALE
+const COLOR_AMPOULE_OFF := Color(0.55, 0.57, 0.6)
+const RING_SIZE := 22.0
+
+
+## The hold's ring: the share of the hold, drawn as an arc.
+class HoldRing:
+	extends Control
+
+	var share: float = 0.0
+
+	func _draw() -> void:
+		var centre := size * 0.5
+		var radius := minf(size.x, size.y) * 0.5 - 2.0
+		draw_arc(centre, radius, 0.0, TAU, 32, Color(1.0, 1.0, 1.0, 0.2), 3.0, true)
+		if share > 0.0:
+			draw_arc(centre, radius, -PI / 2.0, -PI / 2.0 + TAU * share, 32, Palette.GLITCH_PALE, 3.0, true)
 const TICK_FONT := 14
 
 const COLOR_BACK := Color(0.55, 0.62, 0.72, 0.25)
@@ -55,6 +76,8 @@ var _caption: Label
 var _bonus: Label
 var _mid_label: Label
 var _high_label: Label
+var _ampoule: Label
+var _ring: HoldRing
 var _floor_fill: ColorRect
 var _floor: bool = false
 var _base_label: Label
@@ -75,6 +98,17 @@ func _ready() -> void:
 	_back = _rect("Back", COLOR_BACK)
 	_fill = _rect("Fill", COLOR_LOW)
 	_floor_fill = _rect("FloorFill", COLOR_FLOOR_FILL)
+	_ampoule = UiStyle.label("", UiStyle.FONT_SMALL, COLOR_AMPOULE)
+	_ampoule.name = "Ampoule"
+	_ampoule.visible = false
+	add_child(_ampoule)
+	_ring = HoldRing.new()
+	_ring.name = "AmpouleRing"
+	_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ring.size = Vector2(RING_SIZE, RING_SIZE)
+	_ring.visible = false
+	add_child(_ring)
+	Settings.device_changed.connect(func(_gamepad: bool) -> void: refresh())
 	_mid_mark = _rect("MidMark", COLOR_THRESHOLD)
 	_high_mark = _rect("HighMark", COLOR_THRESHOLD)
 	_base_mark = _rect("BaseMark", COLOR_BASE)
@@ -119,6 +153,7 @@ func refresh() -> void:
 		_loop = _controller.is_loop()
 	_base_label.text = tr(FLOOR_TEXT if _floor else BASE_TEXT)
 	_floor_fill.visible = _floor and _base > 0.0
+	_show_ampoule()
 	_caption.text = "%s %s" % [tr(CAPTION), VALUE_TEXT % roundi(_total)]
 	_bonus.text = "" if _loop else bonus_label_text()
 	_bonus.visible = not _loop
@@ -128,6 +163,31 @@ func refresh() -> void:
 	_top_label.visible = _loop
 	_fill.color = fill_color()
 	_layout()
+
+
+## §8яа.3: «АМПУЛА ×N · C — ампула: психоз до дна», grey when it may not be pricked.
+func _show_ampoule() -> void:
+	var on := _floor and is_instance_valid(_controller)
+	_ampoule.visible = on
+	_ring.visible = on
+	if not on:
+		return
+	_ampoule.text = "%s   %s" % [tr(AMPOULE_TEXT) % _controller.ampoules_left(), Settings.hint(tr(AMPOULE_HINT), Settings.is_gamepad())]
+	_ampoule.add_theme_color_override(&"font_color", COLOR_AMPOULE if _controller.can_use_ampoule() else COLOR_AMPOULE_OFF)
+
+
+func _process(_delta: float) -> void:
+	if _ring == null or not _ring.visible or not is_instance_valid(_controller):
+		return
+	var share := _controller.ampoule_hold_share()
+	if not is_equal_approx(share, _ring.share):
+		_ring.share = share
+		_ring.queue_redraw()
+
+
+## The ampoules' line now ("" none shown).
+func ampoule_text() -> String:
+	return _ampoule.text if _ampoule != null and _ampoule.visible else ""
 
 
 ## Psychosis shown, 0..100.
@@ -242,6 +302,10 @@ func _layout() -> void:
 	_caption.size = Vector2(size.x * CAPTION_SHARE, text_height)
 	_bonus.position = Vector2(size.x * CAPTION_SHARE, 0.0)
 	_bonus.size = Vector2(size.x * (1.0 - CAPTION_SHARE), text_height)
+	# §8яа.3: the ampoules' row under the bar, its ring before it.
+	_ring.position = Vector2(0.0, size.y + 2.0)
+	_ampoule.position = Vector2(RING_SIZE + 6.0, size.y)
+	_ampoule.size = Vector2(size.x - RING_SIZE - 6.0, RING_SIZE + 4.0)
 
 
 ## Centres a mark on `value` of the 0..100 scale.

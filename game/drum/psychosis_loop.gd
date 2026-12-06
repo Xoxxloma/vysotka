@@ -49,6 +49,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"psychosis/floor_t4": 30.0,
 	&"psychosis/floor_t5": 40.0,
 	&"psychosis/floor_roof": 20.0,
+	## §8яа.3: the ampoules a run (the doctor's «Сброс» +1), the floor's rise by one
+	## (his «Стабилизатор» -1 a step), the hero's prick.
+	&"psychosis/ampoules": 1.0,
+	&"psychosis/ampoule_floor": 5.0,
+	&"psychosis/ampoule_sec": 0.5,
 	## The rest in the middle of the tier takes this share of the accumulated.
 	&"psychosis/rest_share": 0.5,
 	## The screen's glitches: 1 as the rules say, 0 none, more stronger.
@@ -252,7 +257,8 @@ func advance(delta: float) -> void:
 		if is_instance_valid(_controller):
 			# §8яа.4: to the floor, the floor +10; the old rules: breakdown_after.
 			if _controller.floor_on():
-				_controller.after_breakdown()
+				var raised := _controller.after_breakdown()
+				Events.caption_requested.emit(Strings.of(&"PSY_BREAKDOWN_FLOOR") % roundi(raised), Drum.OUT_GLITCH)
 			else:
 				_controller.set_psychosis_total(tune(&"psychosis/breakdown_after"))
 		breakdown_ended.emit()

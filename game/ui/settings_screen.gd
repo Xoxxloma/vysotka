@@ -36,13 +36,13 @@ const ACTION_TITLES: Dictionary[StringName, StringName] = {
 	&"move_up": &"ACT_MOVE_UP", &"move_down": &"ACT_MOVE_DOWN", &"move_left": &"ACT_MOVE_LEFT",
 	&"move_right": &"ACT_MOVE_RIGHT", &"aim": &"ACT_AIM", &"punch": &"ACT_PUNCH",
 	&"grab": &"ACT_GRAB", &"dash": &"ACT_DASH", &"drum_click": &"ACT_DRUM_CLICK",
-	&"interact": &"ACT_INTERACT", &"pause": &"ACT_PAUSE",
+	&"interact": &"ACT_INTERACT", &"pause": &"ACT_PAUSE", &"ampoule": &"ACT_AMPOULE",
 }
 ## The rows of «Управление» (§8н.15б): every action of the player's, those that
 ## keep their keys (the stick's moving, the aim, the pause) shown, not pressable.
 const BIND_ROWS: Array[StringName] = [
 	&"move_up", &"move_down", &"move_left", &"move_right", &"aim",
-	&"punch", &"grab", &"dash", &"drum_click", &"interact", &"pause",
+	&"punch", &"grab", &"dash", &"drum_click", &"interact", &"ampoule", &"pause",
 ]
 const LAYER := 95
 const WIDTH := 1180.0

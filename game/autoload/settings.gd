@@ -70,6 +70,8 @@ const HIT_STOP_KEY := &"feel/hit_stop_scale"
 const REBINDABLE: Array[StringName] = [
 	&"move_up", &"move_down", &"move_left", &"move_right",
 	&"punch", &"grab", &"dash", &"drum_click", &"interact",
+	# Rules §8яа.3 (task 22): the ampoule - C, the pad's B; rebound as the others.
+	&"ampoule",
 ]
 ## Moving's keys in the order of "WASD".
 const MOVE_ORDER: Array[StringName] = [&"move_up", &"move_left", &"move_down", &"move_right"]
@@ -92,7 +94,7 @@ const SLICE_STRIPPED: Array[StringName] = [
 ## The names hint() puts into "{name}": each the action of the same name, but
 ## "move" and "aim" (the four keys or the stick as one).
 const HINT_ACTIONS: Array[StringName] = [
-	&"punch", &"grab", &"dash", &"drum_fire", &"drum_click", &"drum_spin", &"interact", &"pause",
+	&"punch", &"grab", &"dash", &"drum_fire", &"drum_click", &"drum_spin", &"interact", &"pause", &"ampoule",
 ]
 
 const DEFAULTS: Dictionary[StringName, Variant] = {

@@ -340,6 +340,8 @@ func setup(controller: DrumController, player: Node3D) -> void:
 		_controller.module_cast.disconnect(cast)
 	if is_instance_valid(_controller) and _controller.skip_locked.is_connected(_on_skip_locked):
 		_controller.skip_locked.disconnect(_on_skip_locked)
+	if is_instance_valid(_controller) and _controller.injected.is_connected(_on_skip_locked):
+		_controller.injected.disconnect(_on_skip_locked)
 	if is_instance_valid(_controller) and _controller.cursed_cast.is_connected(cast_cursed):
 		_controller.cursed_cast.disconnect(cast_cursed)
 	_controller = controller
@@ -348,6 +350,8 @@ func setup(controller: DrumController, player: Node3D) -> void:
 	if controller != null:
 		controller.module_cast.connect(cast)
 		controller.skip_locked.connect(_on_skip_locked)
+		# Rules §8яа.3 (task 22): the ampoule's prick holds the hero as Q does.
+		controller.injected.connect(_on_skip_locked)
 		controller.cursed_cast.connect(cast_cursed)
 	reset_history()
 

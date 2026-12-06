@@ -41,6 +41,9 @@ class_name DrumController
 extends Node
 
 ## A module fired. ModuleEffects performs it.
+## Rules §8яа.3: the ampoule pricked - the hero still for `seconds`.
+signal injected(seconds: float)
+signal ampoule_used
 signal module_cast(id: StringName)
 ## A glitch fired. `tier` (0, 1, 2) was taken before the glitch added psychosis.
 signal glitch_cast(tier: int)
@@ -166,6 +169,14 @@ var _started: bool = false
 var _run_preset: int = DrumPresets.STEP_1
 ## The drum of the rewards in this run (rules §8б), fixed at setup().
 var _rewards: bool = false
+## Rules §8яа.3 (task 22): the ampoules used this run, the hold of the action,
+## its deaf time after a screen, a press let go since.
+const AMPOULE_HOLD := 0.3
+const AMPOULE_DEAF := 0.2
+var _ampoules_used: int = 0
+var _ampoule_hold: float = 0.0
+var _ampoule_deaf: float = 0.0
+var _ampoule_fresh: bool = true
 var _cooldown_left: float = 0.0
 var _cooldown_total: float = 0.0
 ## Fight time since the running cooldown began (cut_cooldown's floor).
@@ -208,6 +219,7 @@ func _exit_tree() -> void:
 
 func _physics_process(delta: float) -> void:
 	advance(delta)
+	_tick_ampoule(delta)
 	if not input_enabled:
 		return
 	if Input.is_action_just_pressed(&"drum_fire"):
@@ -234,6 +246,7 @@ func setup(rng: RandomNumberGenerator) -> void:
 	else:
 		drum.setup_chambers(DrumPresets.chambers(_run_preset))
 	psychosis.setup(drum.module_ids())
+	_ampoules_used = 0
 	_cooldown_left = 0.0
 	_cooldown_total = 0.0
 	_self_charging = false
@@ -813,10 +826,85 @@ func raise_floor_to(value: float) -> float:
 
 
 ## §8яа.4: the breakdown over - psychosis to the floor, then the floor +breakdown_floor.
-func after_breakdown() -> void:
+func after_breakdown() -> float:
 	psychosis.to_floor()
-	psychosis.raise_floor_to(psychosis.floor_level + PsychosisLoop.tuned(&"psychosis/breakdown_floor"))
+	var raised := maxf(PsychosisLoop.tuned(&"psychosis/breakdown_floor"), 0.0)
+	psychosis.raise_floor_to(psychosis.floor_level + raised)
 	_refresh_psychosis()
+	return raised
+
+
+# --- the ampoule (rules §8яа.3 with §8яа.8а, task 22) ------------------------------------
+
+## The ampoules this run has (`psychosis/ampoules`, read as they are needed: the
+## doctor's «Сброс» lands at the shelter's door) less those used.
+func ampoules_left() -> int:
+	return maxi(roundi(PsychosisLoop.tuned(&"psychosis/ampoules")) - _ampoules_used, 0)
+
+
+## §8яа.3: an ampoule may be pricked now - one left, psychosis over the floor
+## (at the floor it is not spent: the counter grey).
+func can_use_ampoule() -> bool:
+	return floor_on() and ampoules_left() > 0 and psychosis_total() > psychosis_floor() + 0.001
+
+
+## §8яа.8а: the hold's share for its ring (0..1).
+func ampoule_hold_share() -> float:
+	return clampf(_ampoule_hold / AMPOULE_HOLD, 0.0, 1.0)
+
+
+## §8яа.3: the prick - psychosis to the floor, the floor +`psychosis/ampoule_floor`
+## (the «Стабилизатор»'s -1 a step on the knob), the hero still
+## `psychosis/ampoule_sec` (injected: no strikes, no dash, no drum; hits land),
+## «УКОЛ · дно +N». False when it may not be.
+func use_ampoule() -> bool:
+	if not can_use_ampoule():
+		return false
+	_ampoules_used += 1
+	psychosis.to_floor()
+	var raised := maxf(PsychosisLoop.tuned(&"psychosis/ampoule_floor"), 0.0)
+	psychosis.raise_floor_to(psychosis.floor_level + raised)
+	_refresh_psychosis()
+	injected.emit(maxf(PsychosisLoop.tuned(&"psychosis/ampoule_sec"), 0.0))
+	Events.caption_requested.emit(Strings.of(&"PSY_AMPOULE_USED") % roundi(raised), Drum.OUT_GLITCH)
+	ampoule_used.emit()
+	return true
+
+
+## §8яа.8а: the action held AMPOULE_HOLD s pricks; the first AMPOULE_DEAF s
+## after a screen (the drum's input off, the tree paused) it is not read - B
+## closing the pause or the cards never pricks - and a press held from then
+## counts only once let go.
+func _tick_ampoule(delta: float) -> void:
+	if not input_enabled or not floor_on():
+		_ampoule_hold = 0.0
+		_ampoule_deaf = AMPOULE_DEAF
+		return
+	var held := Input.is_action_pressed(&"ampoule")
+	if _ampoule_deaf > 0.0:
+		_ampoule_deaf = maxf(_ampoule_deaf - delta, 0.0)
+		_ampoule_hold = 0.0
+		if held:
+			_ampoule_fresh = false
+		return
+	if not held:
+		_ampoule_fresh = true
+		_ampoule_hold = 0.0
+		return
+	if not _ampoule_fresh or not can_use_ampoule():
+		_ampoule_hold = 0.0
+		return
+	_ampoule_hold += delta
+	if _ampoule_hold >= AMPOULE_HOLD:
+		_ampoule_hold = 0.0
+		_ampoule_fresh = false
+		use_ampoule()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_UNPAUSED:
+		_ampoule_deaf = AMPOULE_DEAF
+		_ampoule_hold = 0.0
 
 
 func _psychosis_on() -> bool:

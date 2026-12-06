@@ -56,7 +56,8 @@ const DEFS: Dictionary[StringName, Array] = {
 	&"health": ["Здоровье", POWER, 1, 5, 5, true],
 	&"rest": ["Отдых", POWER, 1, 3, 3, true],
 	&"guard": ["Защита", POWER, 1, 3, 3, true],
-	&"stabilizer": ["Стабилизатор", POWER, 1, 3, 3, true],
+	# Rules §8яа.7 (task 22): two steps - the ampoule's floor +5 -> +4 -> +3.
+	&"stabilizer": ["Стабилизатор", POWER, 1, 2, 2, true],
 	&"purge": ["Сброс", POWER, 2, 1, 1, true],
 	&"threshold": ["Порог", POWER, 2, 2, 2, true],
 	&"profit": ["Навар", OPTION, 2, 2, 2, true],
@@ -93,7 +94,7 @@ const PRICES: Dictionary[StringName, Array] = {
 	&"health": [40, 55, 110, 220, 440],
 	&"rest": [60, 90, 200],
 	&"guard": [80, 120, 260],
-	&"stabilizer": [70, 100, 230],
+	&"stabilizer": [70, 100],
 	&"purge": [270],
 	&"threshold": [170, 410],
 	&"profit": [200, 510],
@@ -192,6 +193,9 @@ const REST_HEAL := &"tier/rest_heal"
 const TAKEN := &"player/damage_taken_scale"
 const PER_GLITCH := &"psychosis/per_glitch"
 const REST_SHARE := &"psychosis/rest_share"
+## Rules §8яа.7 (task 22): the doctor's «Стабилизатор» and «Сброс» with the floor.
+const AMPOULE_FLOOR := &"psychosis/ampoule_floor"
+const AMPOULES := &"psychosis/ampoules"
 const GLITCH_MID := &"psychosis/glitch_mid"
 const GLITCH_HIGH := &"psychosis/glitch_high"
 const SCRAP_40 := &"scrap/psychosis_40"
@@ -378,8 +382,13 @@ static func line(id: StringName, step: int) -> String:
 		&"guard":
 			return "входящий урон −%d %%" % roundi(tuned(StringName("meta/guard/cut_%d" % at)) * 100.0)
 		&"stabilizer":
+			if PsychosisLoop.tuned(&"psychosis/floor_mode") >= 0.5:
+				var full := roundi(PsychosisLoop.TUNING[&"psychosis/ampoule_floor"])
+				return "ампула поднимает дно на %d, а не на %d" % [full - at, full]
 			return "психоз проклятого выстрела −%d %%" % roundi(tuned(&"meta/stabilizer/cut") * 100.0)
 		&"purge":
+			if PsychosisLoop.tuned(&"psychosis/floor_mode") >= 0.5:
+				return "+%d ампула на забег" % 1
 			return "отдых снимает %s психоза, а не половину" % ("две трети" if is_equal_approx(tuned(&"meta/purge/share"), 2.0 / 3.0) else "%d %%" % roundi(tuned(&"meta/purge/share") * 100.0))
 		&"threshold":
 			var shift := tuned(&"meta/threshold/shift") * at
@@ -456,12 +465,21 @@ static func apply() -> void:
 	var guard := _summed(&"guard", &"meta/guard/cut_%d")
 	if guard > 0.0:
 		add.call(TAKEN, Tuning.Op.MUL, maxf(1.0 - guard, 0.0))
-	var stabilizer := MetaStore.steps(&"stabilizer")
+	var stabilizer := mini(MetaStore.steps(&"stabilizer"), 2)
+	var floored := PsychosisLoop.tuned(&"psychosis/floor_mode") >= 0.5
 	if stabilizer > 0:
-		# 9730ca5: a share of the cursed shot's psychosis, whatever the config's.
-		add.call(PER_GLITCH, Tuning.Op.MUL, maxf(1.0 - tuned(&"meta/stabilizer/cut") * stabilizer, 0.0))
+		if floored:
+			# Rules §8яа.7 (task 22): the ampoule lifts the floor one less a step.
+			add.call(AMPOULE_FLOOR, Tuning.Op.ADD, -float(stabilizer))
+		else:
+			# 9730ca5: a share of the cursed shot's psychosis, whatever the config's.
+			add.call(PER_GLITCH, Tuning.Op.MUL, maxf(1.0 - tuned(&"meta/stabilizer/cut") * stabilizer, 0.0))
 	if MetaStore.steps(&"purge") > 0:
-		add.call(REST_SHARE, Tuning.Op.SET, clampf(tuned(&"meta/purge/share"), 0.0, 1.0))
+		if floored:
+			# §8яа.7: one more ampoule a run.
+			add.call(AMPOULES, Tuning.Op.ADD, 1.0)
+		else:
+			add.call(REST_SHARE, Tuning.Op.SET, clampf(tuned(&"meta/purge/share"), 0.0, 1.0))
 	var shift := threshold_shift()
 	if shift != 0.0:
 		# One level of psychosis for the player (ac608fd, 9730ca5): the phantoms,

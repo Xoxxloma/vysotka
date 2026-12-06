@@ -15,7 +15,9 @@ const META := "user://test_loop_run_meta.cfg"
 
 ## Rules §8л.4: the screen before the climb and its purchases are `meta/perks` 0's.
 func pinned() -> Dictionary:
-	return {&"meta/perks": 0.0}
+	# §8яа (task 22): the loop's old rules here (§8в.12: the rest's half, the
+	# boss's nought, the scrap by the old psychosis); the floor's are test_psychosis_floor's.
+	return {&"meta/perks": 0.0}.merged(OLD_PSYCHOSIS)
 
 var _director: RunDirector
 var _waves: WaveDirector
