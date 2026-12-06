@@ -5,6 +5,8 @@
 ## hint near it; `interact` within REACH emits `taken`. The RunDirector answers:
 ## in a fight «Аугментация — после боя», in a cleared room the choice of three.
 ## Gone when the player leaves the room.
+## Rules §8щ.1 (task 21, idea 11): `trophy` - a boss's trophy where it fell (the
+## run going on): cold white (§8щ.4), «ТРОФЕЙ»; the RunDirector offers its three.
 class_name AugmentPickup
 extends Node3D
 
@@ -20,6 +22,10 @@ const BOX_SIZE := Vector3(0.55, 0.38, 0.4)
 const SPIN := 0.8
 const BOB := 0.06
 const COLOR := Palette.HERO
+const TROPHY_TITLE := &"PICKUP_TROPHY"
+
+## A boss's trophy (set before add_child).
+var trophy: bool = false
 
 var _box: MeshInstance3D
 var _title: Label3D
@@ -34,7 +40,7 @@ func _ready() -> void:
 	material.metallic = 0.5
 	material.roughness = 0.4
 	material.emission_enabled = true
-	material.emission = COLOR
+	material.emission = _color()
 	material.emission_energy_multiplier = 1.2
 	var mesh := BoxMesh.new()
 	mesh.size = BOX_SIZE
@@ -47,14 +53,14 @@ func _ready() -> void:
 	add_child(_box)
 	var glow := OmniLight3D.new()
 	glow.name = "Glow"
-	glow.light_color = COLOR
+	glow.light_color = _color()
 	glow.light_energy = 0.8
 	glow.omni_range = 2.2
 	glow.shadow_enabled = false
 	glow.position = Vector3(0.0, 0.7, 0.0)
 	add_child(glow)
-	_title = _label("Title", Strings.of(TITLE), 32, 1.45, Color.WHITE)
-	_hint = _label("Hint", HINT_TEXT, 64, 2.05, COLOR)
+	_title = _label("Title", Strings.of(TROPHY_TITLE if trophy else TITLE), 32, 1.45, Color.WHITE)
+	_hint = _label("Hint", HINT_TEXT, 64, 2.05, _color())
 	_hint.visible = false
 
 
@@ -68,6 +74,11 @@ func _physics_process(delta: float) -> void:
 		_hint.text = _hint_text()
 	if near and Input.is_action_just_pressed(&"interact"):
 		taken.emit(self)
+
+
+## The hero's teal; a trophy's cold white (§8щ.4).
+func _color() -> Color:
+	return ModuleDb.TROPHY_COLOR if trophy else COLOR
 
 
 func is_hint_visible() -> bool:

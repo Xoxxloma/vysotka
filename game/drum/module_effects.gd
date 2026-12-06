@@ -219,6 +219,10 @@ var _health: Health
 
 ## Game seconds, moved by advance().
 var _clock: float = 0.0
+## Rules §8щ.3 («Встречный план», Trophies): the next module's shot this many
+## times as strong; read as it is cast (cast_scale() for its hits), then 1 again.
+var next_scale: float = 1.0
+var _cast_scale: float = 1.0
 ## Where the player was and with how much health, one entry per advance(); the
 ## first entry is the one a rewind returns to.
 var _history_time: PackedFloat64Array = PackedFloat64Array()
@@ -289,8 +293,17 @@ func setup(controller: DrumController, player: Node3D) -> void:
 
 ## Performs module `id` now. A module without a target still goes off.
 func cast(id: StringName) -> void:
-	if not _player_alive():
-		return
+	_cast_scale = next_scale
+	next_scale = 1.0
+	# Rules §8щ: a boss's active trophy is Trophies' own.
+	if _player_alive() and not ModuleDb.is_trophy(id):
+		_cast_module(id)
+	# The scale is the shot's own: its flight's while it flies, its zone's (set as it is laid).
+	if not _ram_flying and not _lunge_flying:
+		_cast_scale = 1.0
+
+
+func _cast_module(id: StringName) -> void:
 	# Task 5 (rules §2а): a module breaks the small things by the hero.
 	Breakables.module_blast(self, _player.global_position, Breakables.MODULE_REACH)
 	if _preset_numbers():
@@ -362,6 +375,7 @@ func cast(id: StringName) -> void:
 ## everyone within `mod/cursed_radius` hurt and thrown away, damage and push
 ## times `power`; its ring violet (the glitch's colour).
 func cast_cursed(power: float) -> void:
+	_cast_scale = 1.0
 	if not _player_alive():
 		return
 	Breakables.module_blast(self, _player.global_position, Breakables.MODULE_REACH)
@@ -634,6 +648,7 @@ func _arrive() -> void:
 		var away := _aim() if offset.length() < POINT_BLANK else offset.normalized()
 		_strike(enemy, _preset_tune(&"module/lunge/splash_damage"), away, _preset_tune(&"module/lunge/splash_knockback"), &"lunge")
 	_ring(here, radius, Palette.HERO, TRACE_SEC, 0.4)
+	_cast_scale = 1.0
 
 
 ## The stun: everyone in the cone along the aim is stunned and their attack begun
@@ -718,6 +733,7 @@ func _advance_ram(delta: float) -> void:
 	if flying:
 		return
 	_ram_flying = false
+	_cast_scale = 1.0
 	if is_instance_valid(_ram_trace):
 		# The lane stays for a moment after the flight, then fades like any trace.
 		_ram_trace.begin(_ram_trace.mesh, Color(Palette.HERO, TRACE_ALPHA), TRACE_SEC)
@@ -833,8 +849,9 @@ func _arson_zone(length: float, width: float, life: float, tick_damage: float, t
 	zone.width = width
 	zone.life = life
 	zone.tick_sec = maxf(tick_sec, 0.01)
-	zone.tick_damage = tick_damage
-	zone.afterburn_dps = afterburn_dps
+	# §8щ.3: a stronger shot's fire burns stronger (its ticks come after the cast).
+	zone.tick_damage = tick_damage * _cast_scale
+	zone.afterburn_dps = afterburn_dps * _cast_scale
 	zone.afterburn_sec = afterburn_sec
 	zone.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var box := BoxMesh.new()
@@ -1007,11 +1024,17 @@ func _targets() -> Array[Node3D]:
 	return out
 
 
+## The strength of the shot last cast (§8щ.3: 2 for «Встречный план»'s full plan).
+func cast_scale() -> float:
+	return _cast_scale
+
+
 ## One hit of the module `tag`. True when damage went through.
 func _strike(enemy: Node3D, amount: float, direction: Vector3, knockback: float, tag: StringName) -> bool:
 	var hurtbox := enemy.get_node_or_null(^"Hurtbox") as Hurtbox
 	if hurtbox == null:
 		return false
+	amount *= _cast_scale
 	# Rules §8ц.3 (task 21): the house's guard against this module.
 	if HouseGuard.against(enemy, tag):
 		match tag:

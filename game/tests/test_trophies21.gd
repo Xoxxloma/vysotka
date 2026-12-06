@@ -1,0 +1,392 @@
+## Rules §8щ (task 21, idea 11): the bosses' trophies. Slice A: the six by the
+## catalog (a boss's three by the tier; a passive one misfires; never an elite's
+## offer; a gear in cold white on the cards and the circle); a boss down and the
+## run going on - its container «ТРОФЕЙ» where it fell, the door saying «Трофей не
+## взят» once, E - its three, then its chamber; none at the run's last boss.
+## «Перекур» (2 s quiet in a fight - 3 a second, 30 a room) and «Встречный план»
+## (4 a switching off; full - a shot with no cooldown, twice as strong).
+extends TestCase
+
+const SOURCE := &"test_trophies21"
+const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const PLAYER_SCENE := preload("res://player/player.tscn")
+const CREEP_SCENE := preload("res://enemies/creep.tscn")
+const AHEAD := Vector3(0.0, 0.0, -1.0)
+const KEEP_OUT_TEAL := Vector2(0.42, 0.56)
+const KEEP_OUT_VIOLET := Vector2(0.7, 0.86)
+
+var _director: RunDirector
+var _waves: WaveDirector
+var _arena: Arena
+var _hero: CharacterBody3D
+var _drum: DrumController
+var _offers: Array = []
+var _captions: Array[String] = []
+var _player: Player
+var _controller: DrumController
+var _trophies: Trophies
+
+
+func cleanup() -> void:
+	super.cleanup()
+	tree.paused = false
+	Tuning.remove_modifiers(SOURCE)
+	for key: StringName in TierPlan.TUNING:
+		Tuning.set_value(key, TierPlan.TUNING[key])
+	Tuning.set_value(&"drum/preset", 1.0)
+	if Events.caption_requested.is_connected(_on_caption):
+		Events.caption_requested.disconnect(_on_caption)
+
+
+func _on_caption(text: String, _kind: StringName) -> void:
+	_captions.append(text)
+
+
+func _knob(key: StringName, value: float) -> void:
+	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
+
+
+# --- the six -----------------------------------------------------------------------
+
+func test_the_six_by_the_catalog() -> bool:
+	check_eq(ModuleDb.trophy_ids(&"trio"), [&"thermo_loop", &"ram_drive", &"watch_code"] as Array[StringName], "§8щ.2 the Trio's three")
+	check_eq(ModuleDb.trophy_ids(&"brigade"), [&"coupling", &"counter_plan", &"smoke_break"] as Array[StringName], "§8щ.3 the Brigade's three")
+	check_eq(ModuleDb.trophies_of_tier(1), ModuleDb.trophy_ids(&"trio"), "tier 1's boss: the Trio's")
+	check_eq(ModuleDb.trophies_of_tier(2), ModuleDb.trophy_ids(&"brigade"), "tier 2's: the Brigade's")
+	check(ModuleDb.trophies_of_tier(3).is_empty(), "the roof's: none")
+	var titles := {&"thermo_loop": "Термоконтур", &"ram_drive": "Таран-привод", &"watch_code": "Код вахты",
+		&"coupling": "Сцепка", &"counter_plan": "Встречный план", &"smoke_break": "Перекур"}
+	var passive := {&"thermo_loop": true, &"ram_drive": false, &"watch_code": true,
+		&"coupling": false, &"counter_plan": true, &"smoke_break": true}
+	for id: StringName in titles:
+		var def := ModuleDb.get_def(id)
+		check(def != null and ModuleDb.has(id) and ModuleDb.is_trophy(id), "%s known" % id)
+		if def == null:
+			continue
+		check_eq(def.title, titles[id], "§8щ the catalog's name")
+		check_eq(def.category, ModuleDb.TROPHY, "a trophy's category")
+		check_eq(ModuleDb.is_passive(id), bool(passive[id]), "§8щ.1 %s: %s" % [id, "passive - a misfire" if passive[id] else "active - it fires"])
+		check(not ModuleDb.passive_ids().has(id) and not ModuleDb.augment_actives().has(id) and not ModuleDb.ids().has(id), "not an elite's augment, not loot: %s" % id)
+		check(not def.text.is_empty(), "its line")
+		var line := def.text.trim_suffix(".")
+		line = line.substr(0, 1).to_lower() + line.substr(1)
+		check_eq(_catalog_line(def.title), line, "§8щ.5 its card's line the catalog's: «%s»" % def.title)
+	# Never in an elite's offer.
+	_stage([])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	for i in 200:
+		for id in Augments.draw_offer(_controller.drum, 4, rng):
+			check(not ModuleDb.is_trophy(id), "§8щ.1 an elite's offer has no trophy: %s" % id)
+	# A gear in cold white: no signal's colour.
+	var white := CardFrame.color_of(CardFrame.ELITE)
+	check(white == ModuleDb.TROPHY_COLOR, "§8щ.4 the trophy's frame cold white")
+	var teal := white.h >= KEEP_OUT_TEAL.x and white.h <= KEEP_OUT_TEAL.y and white.s >= 0.35
+	var violet := white.h >= KEEP_OUT_VIOLET.x and white.h <= KEEP_OUT_VIOLET.y and white.s >= 0.3
+	var red := (white.h < 0.03 or white.h > 0.95) and white.s > 0.5
+	check(not teal and not violet and not red and white.v > 0.9, "a white, no signal's: %s" % white)
+	return true
+
+
+## The effect of «`title`» in docs/catalog.md's trophies' tables ("" none).
+static func _catalog_line(title: String) -> String:
+	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../docs/catalog.md").simplify_path())
+	var inside := false
+	for row in text.split("\n"):
+		if row.begins_with("## "):
+			inside = row.strip_edges() == "## Элитные аугментации — трофеи боссов"
+			continue
+		if inside and row.begins_with("| «%s» |" % title):
+			return row.split("|")[4].strip_edges()
+	return ""
+
+
+func test_a_trophy_s_chamber_its_frame_and_its_misfire() -> bool:
+	_stage([&"counter_plan", &"ram_drive"])
+	var drum := _controller.drum
+	check_eq(ChamberChoiceScreen.frame_kind(drum, 1), CardFrame.ELITE, "§8щ.4 the passive trophy's chamber: the gear")
+	check_eq(ChamberChoiceScreen.frame_kind(drum, 2), CardFrame.ELITE, "the active one's too")
+	check(drum.is_passive_chamber(1) and not drum.is_passive_chamber(2), "§8щ.1 the passive one's chamber misfires, the active one's fires")
+	check_eq(Psychosis.base([&"counter_plan"] as Array[StringName]), Psychosis.base([&"kinetic"] as Array[StringName]), "the psychosis base: as an augment")
+	return true
+
+
+# --- the boss down --------------------------------------------------------------
+
+## The director with stand-in enemies and the rewards' drum (test_tier_augments');
+## `tiers` and the roof as asked.
+func _build(tiers: int = 2, roof: bool = false) -> void:
+	tree.paused = false
+	for key: StringName in TierPlan.TUNING:
+		Tuning.set_value(key, TierPlan.TUNING[key])
+	Tuning.set_value(&"drum/preset", float(DrumPresets.STEP_3))
+	_knob(&"run/rewards", 1.0)
+	_knob(&"meta/shop", 0.0)
+	_knob(&"wave/spawn_telegraph", 0.0)
+	_knob(&"wave/clear_beat", 0.0)
+	_knob(&"run/tiers", float(tiers))
+	_knob(&"run/roof", 1.0 if roof else 0.0)
+	_knob(&"trophy/drop", 1.0)
+	MetaStore.reach_tier(3)
+	_arena = Arena.new()
+	add_node(_arena)
+	_hero = CharacterBody3D.new()
+	var health := Health.new()
+	health.name = "Health"
+	health.max_hp = 100.0
+	health.hp = 100.0
+	_hero.add_child(health)
+	add_node(_hero)
+	_waves = WaveDirector.new()
+	add_node(_waves)
+	_director = RunDirector.new()
+	add_node(_director)
+	var scenes: Dictionary[StringName, PackedScene] = {}
+	for role: StringName in [&"creep", &"brute", &"support", &"shooter", LevelTable.JUMPER, LevelTable.KAMIKAZE, RunDirector.BOSS]:
+		scenes[role] = StubEnemy.make_scene(role, String(role))
+	_director.setup(_arena, _hero, _waves, scenes)
+	_drum = DrumController.new()
+	add_node(_drum)
+	_director.bind_drum(_drum)
+	_offers = []
+	_captions = []
+	_director.augment_offered.connect(func(ids: Array[StringName]) -> void: _offers.append(ids))
+	if not Events.caption_requested.is_connected(_on_caption):
+		Events.caption_requested.connect(_on_caption)
+	_director.begin(8011)
+	await physics_frames(3)
+
+
+## Tier `tier`'s boss room; the boss down (the Trio's fall; a cleared room for
+## tier 2's).
+func _boss_down(tier: int) -> void:
+	_director.call(&"_enter_tier", tier, true)
+	await physics_frames(4)
+	check_eq(_director.room_type(), TierPlan.BOSS, "control: tier %d's boss room" % tier)
+	if tier == 1:
+		Events.boss_fell.emit(null)
+	else:
+		for step in 600:
+			if _director.state != RunDirector.State.FIGHT:
+				break
+			for enemy in _waves.get_enemies():
+				(enemy.get_node(^"Health") as Health).apply_hit(HitInfo.make(99999.0, HitInfo.KIND_MELEE))
+			await physics_frames(2)
+	await physics_frames(2)
+
+
+func _open_door() -> Door:
+	for door in _arena.get_doors():
+		if door.is_open():
+			return door
+	return null
+
+
+func test_the_trio_down_her_trophy_and_the_door_says_so_once() -> bool:
+	await _build()
+	var dropped: Array = []
+	_director.trophy_dropped.connect(func(pickup: AugmentPickup) -> void: dropped.append(pickup))
+	await _boss_down(1)
+	check_eq(_director.state, RunDirector.State.CLEARED, "control: the run goes on")
+	var trophy := _director.trophy_pickup()
+	check(trophy != null and dropped.size() == 1 and dropped[0] == trophy, "§8щ.1 her trophy lies")
+	if trophy == null:
+		return true
+	var title := trophy.find_child("Title", true, false) as Label3D
+	check(title != null and title.text == "ТРОФЕЙ", "«ТРОФЕЙ» over it")
+	var glow := trophy.find_child("Glow", true, false) as OmniLight3D
+	check(glow != null and glow.light_color == ModuleDb.TROPHY_COLOR, "§8щ.4 cold white")
+	var door := _open_door()
+	check(door != null, "control: the door to the stairs open")
+	if door == null:
+		return true
+	door.entered.emit(door.kind)
+	await physics_frames(2)
+	check(_captions.has(Strings.of(RunDirector.CAPTION_TROPHY_LEFT)), "§8щ.1 (the lead) «Трофей не взят»")
+	check(_director.run.level == 1 and _director.state == RunDirector.State.CLEARED, "the hero still in her room")
+	check(door.is_open(), "the door open again")
+	door.entered.emit(door.kind)
+	await physics_frames(4)
+	check_eq(_director.run.level, 2, "once: pushed into again, the door lets him go - the trophy left behind")
+	return true
+
+
+func test_her_three_then_the_chamber() -> bool:
+	await _build()
+	await _boss_down(1)
+	var trophy := _director.trophy_pickup()
+	check(trophy != null, "control: her trophy")
+	if trophy == null:
+		return true
+	trophy.taken.emit(trophy)
+	await physics_frames(1)
+	check_eq(_director.state, RunDirector.State.CHOOSE, "§8щ.1 E: the choice")
+	check(tree.paused, "the game still")
+	check_eq(_offers.size(), 1, "one offer")
+	if _offers.is_empty():
+		return true
+	check_eq(_offers[0], ModuleDb.trophy_ids(&"trio"), "§8щ.2 her three")
+	var chambers := _director.augment_chambers(&"watch_code")
+	check(not chambers.is_empty(), "a chamber for it")
+	check(_director.take_augment(&"watch_code", chambers[0]), "§8щ.1 then its chamber")
+	check(_drum.drum.module_ids().has(&"watch_code"), "in the drum")
+	check(_captions.has("ТРОФЕЙ: «Код вахты»"), "«ТРОФЕЙ: «Код вахты»»: %s" % [_captions])
+	check(_director.trophy_pickup() == null and not tree.paused, "taken: gone, the game on")
+	var door := _open_door()
+	if door != null:
+		door.entered.emit(door.kind)
+		await physics_frames(4)
+		check_eq(_director.run.level, 2, "nothing left behind: the door lets him go at once")
+	return true
+
+
+func test_the_brigade_s_three_on_tier_2() -> bool:
+	await _build(2, true)
+	await _boss_down(2)
+	check_eq(_director.state, RunDirector.State.CLEARED, "control: the run goes on to the roof")
+	var trophy := _director.trophy_pickup()
+	check(trophy != null, "§8щ.1 tier 2's boss down: its trophy")
+	if trophy == null:
+		return true
+	trophy.taken.emit(trophy)
+	await physics_frames(1)
+	check(not _offers.is_empty() and _offers[0] == ModuleDb.trophy_ids(&"brigade"), "§8щ.3 the Brigade's three: %s" % [_offers])
+	check(_director.scrap_augments(), "«В ЛОМ» as for an augmentation")
+	return true
+
+
+func test_none_at_the_run_s_last_boss_nor_with_the_knob_off() -> bool:
+	await _build(1)
+	await _boss_down(1)
+	check_eq(_director.state, RunDirector.State.VICTORY, "control: her fall ends the run")
+	check(_director.trophy_pickup() == null, "§8щ.1 the run ends there: no trophy")
+	await _build(2)
+	_knob(&"trophy/drop", 0.0)
+	await _boss_down(1)
+	check(_director.trophy_pickup() == null, "trophy/drop 0: none")
+	return true
+
+
+# --- «Перекур», «Встречный план» -------------------------------------------------
+
+## The hero at the origin aiming at -Z; the rewards' drum (as Stage.add_drum lays
+## it) with `ids` put into chambers 2, 3 ...; in a fight.
+func _stage(ids: Array[StringName]) -> void:
+	Tuning.set_value(&"drum/enabled", 1.0)
+	Tuning.set_value(&"drum/preset", 3.0)
+	DrumController.numbers_of = -99
+	_knob(&"run/rewards", 1.0)
+	_knob(&"run/structure", 1.0)
+	_knob(&"psychosis/bonus_max", 0.0)
+	_knob(&"drum/cooldown", 6.0)
+	_player = PLAYER_SCENE.instantiate() as Player
+	add_node(_player)
+	_player.set_aim_override(AHEAD)
+	var holder := Node.new()
+	add_node(holder)
+	var rig := Stage.add_drum(holder, _player)
+	_controller = rig.drum
+	_trophies = rig.trophies
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	_controller.setup(rng)
+	_controller.combat_active = true
+	for i in ids.size():
+		_controller.install(i + 1, ids[i])
+
+
+func _creep(at: Vector3, hp: float = 1000.0) -> Enemy:
+	var enemy := CREEP_SCENE.instantiate() as Enemy
+	enemy.setup(null, null)
+	enemy.position = at
+	add_node(enemy)
+	enemy.health.max_hp = hp
+	enemy.health.reset()
+	return enemy
+
+
+func test_smoke_break_two_quiet_seconds_three_a_second_thirty_a_room() -> bool:
+	_stage([&"smoke_break"])
+	var health := _player.get_node(^"Health") as Health
+	health.hp = 20.0
+	_trophies.advance(1.5)
+	check_near(health.hp, 20.0, "§8щ.3 under 2 s quiet: nothing")
+	_trophies.advance(0.5)
+	_trophies.advance(1.0)
+	check_near(health.hp, 23.0, "§8щ.3 2 s quiet: 3 a second", 0.01)
+	health.apply_hit(HitInfo.make(5.0, HitInfo.KIND_MELEE))
+	var hurt := health.hp
+	_trophies.advance(1.9)
+	check_near(health.hp, hurt, "damage taken: the quiet begins again")
+	_trophies.advance(0.1)
+	for i in 30:
+		_trophies.advance(1.0)
+	check_near(_trophies.smoked(), 30.0, "§8щ.3 30 a room at most", 0.01)
+	var capped := health.hp
+	_trophies.advance(5.0)
+	check_near(health.hp, capped, "no more this room")
+	Events.door_taken.emit(Door.KIND_NEXT)
+	_trophies.advance(3.0)
+	check(health.hp > capped, "a new room: again")
+	_controller.combat_active = false
+	var calm := health.hp
+	_trophies.advance(5.0)
+	check_near(health.hp, calm, "no fight: no break to take")
+	return true
+
+
+func test_smoke_break_a_swing_breaks_the_quiet() -> bool:
+	_stage([&"smoke_break"])
+	var health := _player.get_node(^"Health") as Health
+	health.hp = 20.0
+	_trophies.advance(1.8)
+	var fists := _player.get_node(^"WeaponMount/Fists") as Fists
+	fists.swing_resolved.emit(0, 0)
+	_trophies.advance(1.0)
+	check_near(health.hp, 20.0, "§8щ.3 a swing: no break yet")
+	return true
+
+
+func test_counter_plan_four_a_switching_off_full_a_free_double_shot() -> bool:
+	_stage([&"counter_plan"])
+	check_near(_trophies.plan(), 0.0, "control: the plan at 0")
+	for i in 24:
+		Events.enemy_died.emit(null, null)
+	check_near(_trophies.plan(), 96.0, "§8щ.3 4 a switching off")
+	Events.enemy_died.emit(null, null)
+	Events.enemy_died.emit(null, null)
+	check_near(_trophies.plan(), 100.0, "to 100")
+	var near := _creep(Vector3(1.5, 0.0, 0.0))
+	await physics_frames(2)
+	# The wave sits in chamber 1: the drum turned back to it and fired.
+	_controller.drum.hammer = 0
+	_controller.advance(_controller.cooldown_left() + 0.01)
+	check(_controller.fire(), "control: the wave fired")
+	var plan_hit := 1000.0 - near.health.hp
+	check_near(_controller.cooldown_left(), 0.0, "§8щ.3 full: no cooldown")
+	check_near(_trophies.plan(), 0.0, "the plan back to 0")
+	near.health.reset()
+	_controller.drum.hammer = 0
+	check(_controller.fire(), "control: fired again at once")
+	var plain_hit := 1000.0 - near.health.hp
+	check(plain_hit > 0.0, "control: the wave hit")
+	check_near(plan_hit, plain_hit * 2.0, "§8щ.3 the plan's shot twice as strong", 0.01)
+	check(_controller.cooldown_left() > 5.0, "the next one costs its cooldown")
+	return true
+
+
+func test_counter_plan_on_the_drum_s_circle() -> bool:
+	_stage([&"kinetic"])
+	var widget := DrumWidget.new()
+	add_node(widget)
+	widget.bind(_controller)
+	await frames(2)
+	check_eq(widget.plan_text(), "", "no «Встречный план» in the drum: no plan")
+	_controller.install(2, &"counter_plan")
+	await frames(1)
+	check_eq(widget.plan_text(), "ПЛАН 0 %", "§8щ.3 the plan by the drum")
+	for i in 10:
+		Events.enemy_died.emit(null, null)
+	await frames(1)
+	check_eq(widget.plan_text(), "ПЛАН 40 %", "its share")
+	return true

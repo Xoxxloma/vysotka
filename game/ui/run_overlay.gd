@@ -71,6 +71,10 @@ const HINT_ROOMS := 2
 ## Rules §8б.7, §8б.9: the heading of the augmentations' cards and their «В ЛОМ».
 const AUGMENT_TITLE := &"OVERLAY_AUGMENT_TITLE"
 const AUGMENT_SCRAP_TEXT := &"OVERLAY_AUGMENT_SCRAP"
+## Rules §8щ (task 21, idea 11): a boss's trophies - their title, their cards' notes.
+const TROPHY_TITLE := &"OVERLAY_TROPHY_TITLE"
+const TROPHY_NOTE_ACTIVE := &"CARD_TROPHY_ACTIVE"
+const TROPHY_NOTE_PASSIVE := &"CARD_TROPHY_PASSIVE"
 ## Rules §8б.13: the heading of the upgrades' cards.
 const UPGRADE_TITLE := &"OVERLAY_UPGRADE_TITLE"
 ## Rules §8л («Переброс»): the reroll under the upgrades' cards, the run's left in it.
@@ -550,15 +554,24 @@ func _on_card_chosen(_index: int, id: StringName) -> void:
 ## Rules §8б.7-8: the container opened - the cards of three augmentations, «В ЛОМ» under them.
 func _on_augment_offered(ids: Array[StringName]) -> void:
 	var shown: Array[Dictionary] = []
+	var trophies := false
 	for id in ids:
 		var def := ModuleDb.get_def(id)
-		shown.append({
-			"id": id, "kind": CardFrame.PASSIVE if def != null and def.passive else CardFrame.ACTIVE,
+		var passive := def != null and def.passive
+		var card := {
+			"id": id, "kind": CardFrame.PASSIVE if passive else CardFrame.ACTIVE,
 			"title": def.title if def != null else String(id), "line": ModuleDb.augment_line(id),
 			# Rules §8ц.8: the house's guard against this module - a grey line.
 			"guard": install_screen.guard_line(id) if install_screen != null else "",
-		})
-	cards.open(Strings.of(AUGMENT_TITLE), shown, Strings.of(AUGMENT_SCRAP_TEXT) % roundi(TierRewards.tuned(&"reward/module_scrap")))
+		}
+		# Rules §8щ.4: a boss's trophy - its gear in cold white, «трофей · …».
+		if ModuleDb.is_trophy(id):
+			trophies = true
+			card["kind"] = CardFrame.ELITE
+			card["note"] = Strings.of(TROPHY_NOTE_PASSIVE if passive else TROPHY_NOTE_ACTIVE)
+		shown.append(card)
+	var title := Strings.of(TROPHY_TITLE if trophies else AUGMENT_TITLE)
+	cards.open(title, shown, Strings.of(AUGMENT_SCRAP_TEXT) % roundi(TierRewards.tuned(&"reward/module_scrap")))
 
 
 ## «В ЛОМ» under the augmentations' cards; «Перебросить (N)» under the upgrades'.

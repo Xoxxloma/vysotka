@@ -20,6 +20,7 @@ class DrumRig:
 	var effects: ModuleEffects
 	var glitches: Glitches
 	var augments: Augments
+	var trophies: Trophies
 	var loop: DrumLoop
 	var psychosis: PsychosisLoop
 
@@ -64,6 +65,11 @@ static func add_drum(parent: Node, player: Node3D) -> DrumRig:
 	rig.augments.name = "Augments"
 	parent.add_child(rig.augments)
 	rig.augments.setup(rig.drum, rig.effects, player)
+	# Rules §8щ (task 21, idea 11): the bosses' trophies of the rewards' drum.
+	rig.trophies = Trophies.new()
+	rig.trophies.name = "Trophies"
+	parent.add_child(rig.trophies)
+	rig.trophies.setup(rig.drum, rig.effects, player)
 	# Task 10 (rules §8в.5, §8в.10): the fists charge the loop's drum and glow.
 	rig.loop = DrumLoop.new()
 	rig.loop.setup(rig.drum, player)

@@ -83,6 +83,8 @@ signal core_fell(info: Dictionary)
 ## Rules §8ч.1 (task 21, idea 9): a note left in a cleared room / picked up.
 signal note_dropped(note: int)
 signal note_picked(note: int)
+## Rules §8щ.1 (task 21, idea 11): the boss down and the run going on - its trophy lies.
+signal trophy_dropped(pickup: AugmentPickup)
 ## Rules §8ш.2 (task 21, idea 10): a resident's deals to choose (the overlay's
 ## EventChoiceScreen; choose_event): his name, [{id, text, on}] («Уйти» added).
 signal event_offered(title: String, rows: Array[Dictionary])
@@ -226,6 +228,9 @@ const CAPTION_AFTER_FIGHT := &"RUN_CAPTION_AFTER_FIGHT"
 const CAPTION_AUGMENT_AFTER_FIGHT := &"RUN_CAPTION_AUGMENT_AFTER_FIGHT"
 const CAPTION_AUGMENT := &"RUN_CAPTION_AUGMENT"
 const CAPTION_AUGMENT_SCRAP := &"RUN_CAPTION_AUGMENT_SCRAP"
+## Rules §8щ: a trophy put in; the door out with the trophy still lying (once).
+const CAPTION_TROPHY := &"RUN_CAPTION_TROPHY"
+const CAPTION_TROPHY_LEFT := &"RUN_CAPTION_TROPHY_LEFT"
 ## The one place where the defaults of these Tuning keys live.
 ## Rules §8ч.1 (task 21): the notes a run leaves at most; a note this far in from
 ## its wall, its floor free this wide round it.
@@ -270,6 +275,9 @@ const TUNING: Dictionary[StringName, float] = {
 	## Rules §8ч.1 (task 21, idea 9): a cleared fight room of a tier leaves one
 	## of the teacher's notes this often (NOTES_MAX a run; 0 none - the tests).
 	&"notes/chance": 0.15,
+	## Rules §8щ.1 (task 21, idea 11): 1, a boss down and the run going on leaves
+	## its trophy; 0, none (the tests; TestCase pins 0).
+	&"trophy/drop": 1.0,
 	## Rules §8у (task 21, game-developer2's): 1, tier 2's boss the Brigade;
 	## 0, game-developer's stand-in (the horde with the brigadier, §8с.1) - the
 	## tests of the stand-in (TestCase pins 0).
@@ -332,6 +340,9 @@ var _roof_rows: Array = []
 var _roof_wave: int = 0
 ## Rules §8ч.1: the notes left this run (NOTES_MAX at most).
 var _notes_dropped: int = 0
+## Rules §8щ.1: where the Trio fell (her trophy there); the door told of it once.
+var _boss_fell_at: Vector3 = Vector3.INF
+var _trophy_told: bool = false
 var _roof_held: bool = false
 var _roof_end: StringName = &""
 var _roof_ticket: int = 0
@@ -1788,11 +1799,26 @@ func _open_doors() -> void:
 	doors_opened.emit(kinds)
 
 
+## The door of `kind` that let nobody through open again, its words kept.
+func _reopen_door(kind: StringName) -> void:
+	for door in _arena.get_doors():
+		if door.kind == kind and not door.is_open() and not door.is_locked():
+			door.open(kind, door.get_label())
+			return
+
+
 func _on_door_entered(kind: StringName) -> void:
 	if state != State.CLEARED and state != State.BASEMENT and state != State.HALL:
 		return
 	# §8ю.4: while the dark comes, the room is left - another of its doors leads nowhere.
 	if _fade != null and _fade.coming:
+		return
+	# Rules §8щ.1 (the lead): the boss's trophy still lying - the door says so,
+	# once; pushed into again, it lets the hero go.
+	if state == State.CLEARED and trophy_pickup() != null and not _trophy_told:
+		_trophy_told = true
+		Events.caption_requested.emit(Strings.of(CAPTION_TROPHY_LEFT), CAPTION_KIND)
+		_reopen_door(kind)
 		return
 	# Rules §8у.13: «Стартовый выбор» bought - the starting chamber chosen first.
 	if state == State.BASEMENT and start_pick_due():
@@ -3226,6 +3252,8 @@ func _open_fused_cards() -> void:
 
 
 func _on_boss_fell(_boss: Node3D) -> void:
+	# Rules §8щ.1: her trophy where she fell.
+	_boss_fell_at = _boss.global_position if is_instance_valid(_boss) else Vector3.INF
 	# Rules §8ч.2 (task 21): the Trio's card.
 	Archive.open_card(&"boss")
 	# Rules §8ц.1: the head the Trio fell under, the house's flag.
@@ -3253,6 +3281,8 @@ func _win_tier() -> void:
 	if not last and room_type() == TierPlan.BOSS:
 		_set_state(State.CLEARED)
 		Events.caption_requested.emit(Strings.of(CAPTION_TIER_DONE), CAPTION_KIND)
+		# Rules §8щ.1: the run goes on - the boss's trophy.
+		_drop_trophy()
 		_open_doors()
 		return
 	_close_run(true)
@@ -3775,6 +3805,54 @@ func _elite_drop(enemy: Node3D, hit: HitInfo) -> void:
 	_augment_pickups.append(pickup)
 
 
+## Rules §8щ.1 (task 21, idea 11): the boss down and the run going on - its
+## trophy (AugmentPickup.trophy, cold white, «ТРОФЕЙ») where it fell: the Trio's
+## where she went down (by the shaft), the Brigade's by its foreman; on a spot
+## of free floor the camera sees, off the machines (upgrade_spot). E - one of
+## its three (ModuleDb.trophies_of_tier), then its chamber, as an augmentation.
+func _drop_trophy() -> void:
+	_trophy_told = false
+	var fell := _boss_fell_at
+	_boss_fell_at = Vector3.INF
+	if _tuned(&"trophy/drop") < 0.5 or not has_drum() or not rewards_on():
+		return
+	if ModuleDb.trophies_of_tier(run.level).is_empty():
+		return
+	if fell == Vector3.INF:
+		fell = _brigade_fell_at()
+	var local := _arena.to_local(fell)
+	var spot := upgrade_spot(Vector2(local.x, local.z))
+	var pickup := AugmentPickup.new()
+	pickup.trophy = true
+	pickup.name = "Trophy"
+	pickup.position = Vector3(spot.x, 0.0, spot.y)
+	_arena.add_child(pickup)
+	pickup.taken.connect(_on_augment_pickup_taken)
+	_augment_pickups.append(pickup)
+	trophy_dropped.emit(pickup)
+
+
+## Where the Brigade fell: its foreman (the room's middle without it).
+func _brigade_fell_at() -> Vector3:
+	for node in get_tree().get_nodes_in_group(Brigade.GROUP):
+		var brigade := node as Brigade
+		if brigade == null or not _arena.is_ancestor_of(brigade):
+			continue
+		for worker in brigade.workers:
+			if is_instance_valid(worker) and worker.foreman:
+				return worker.global_position
+		return brigade.global_position
+	return _arena.global_position
+
+
+## The boss's trophy lying in the room, not opened yet; null none.
+func trophy_pickup() -> AugmentPickup:
+	for pickup in get_augment_pickups():
+		if pickup.trophy:
+			return pickup
+	return null
+
+
 ## The containers of augmentations lying in the room now.
 func get_augment_pickups() -> Array[AugmentPickup]:
 	var out: Array[AugmentPickup] = []
@@ -3817,7 +3895,8 @@ func take_augment(id: StringName, chamber: int) -> bool:
 	if replaced != ModuleDb.NONE and not _augment_swap:
 		_add_scrap(roundi(TierRewards.tuned(&"reward/module_scrap")))
 	var def := ModuleDb.get_def(id)
-	Events.caption_requested.emit(Strings.of(CAPTION_AUGMENT) % (def.title if def != null else String(id)), CAPTION_KIND)
+	var caption := CAPTION_TROPHY if ModuleDb.is_trophy(id) else CAPTION_AUGMENT
+	Events.caption_requested.emit(Strings.of(caption) % (def.title if def != null else String(id)), CAPTION_KIND)
 	_end_augment_choice()
 	augment_taken.emit(id, offered, chamber, replaced)
 	return true
@@ -3846,6 +3925,24 @@ func _on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 		Events.caption_requested.emit(Strings.of(CAPTION_AUGMENT_AFTER_FIGHT), CAPTION_KIND)
 		return
 	if state != State.CLEARED or _drum == null:
+		return
+	# Rules §8щ.1: a boss's trophy - its three (none the drum holds), no tier's
+	# augmentation spent.
+	if pickup.trophy:
+		var held := _drum.drum.module_ids()
+		var trophies: Array[StringName] = []
+		for id in ModuleDb.trophies_of_tier(run.level):
+			if not held.has(id):
+				trophies.append(id)
+		if trophies.is_empty():
+			_augment_pickups.erase(pickup)
+			pickup.queue_free()
+			return
+		_augment_choosing = pickup
+		_augment_offer = trophies
+		_set_state(State.CHOOSE)
+		get_tree().paused = true
+		augment_offered.emit(trophies.duplicate())
 		return
 	# Rules §8л.10: the active ones of the run's pool (fixed at the shelter's door).
 	var ids := Augments.draw_offer(_drum.drum, _drum.unseal_at(),

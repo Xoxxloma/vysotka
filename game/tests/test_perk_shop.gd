@@ -308,7 +308,7 @@ func test_the_notebook_s_tabs() -> bool:
 	check_eq(screen.tab(), PerkShopScreen.TAB_CARDS, "§8ч.3 LB from «Задания»: round to «Картотека»")
 	check_eq(screen.archive_ids(), PackedStringArray(["role0", "role1"]), "the cards open")
 	check(screen.get_text().contains("LB / RB — вкладки"), "a gamepad's keys: %s" % screen.get_text())
-	check(screen.get_text().contains("открыто 2 из 15"), "the cards' count")
+	check(screen.get_text().contains(Strings.of(&"ARCHIVE_CARDS_COUNT") % [2, 15]), "the cards' count (the scriptwriter's words): %s" % screen.get_text())
 	await _pad(JOY_BUTTON_RIGHT_SHOULDER)
 	check_eq(screen.tab(), PerkShopScreen.TAB_TASKS, "§8ч.3 RB from «Картотека»: round to «Задания»")
 	await _pad(JOY_BUTTON_RIGHT_SHOULDER)

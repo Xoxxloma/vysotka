@@ -3,7 +3,8 @@
 ## - an upgrade: a circle, a thin steel rim, cold white on dark steel;
 ## - an active augmentation: a circle, a thick teal rim with rivets;
 ## - a passive one: a hexagon like a nut, muted teal;
-## - an elite one: a gear of eight teeth, bright teal, a double rim;
+## - an elite one (a boss's trophy, §8щ.4): a gear of eight teeth, cold white
+##   (old power, torn out of the house), a double rim;
 ## - the cursed chamber: a violet circle with a crack.
 ## No symbol inside yet (the icons come after the playtest): the owner writes the
 ## name there. Teal is the hero's (his drum's chambers), violet the glitch's;
@@ -22,9 +23,9 @@ const KINDS: Array[StringName] = [UPGRADE, ACTIVE, PASSIVE, ELITE, CURSED]
 ## Cold white on dark steel: the upgrade's rim and the fill of every frame.
 const STEEL := Color(0.8, 0.85, 0.92)
 const STEEL_DARK := Color(0.12, 0.14, 0.18)
-## The passive one's teal, muted; the elite one's, bright.
+## The passive one's teal, muted; the elite one's (a trophy's, §8щ.4) cold white.
 const PASSIVE_COLOR := Color(0.24, 0.52, 0.52)
-const ELITE_COLOR := Color(0.5, 0.96, 0.92)
+const ELITE_COLOR := ModuleDb.TROPHY_COLOR
 const RIVETS := 8
 const GEAR_TEETH := 8
 const ARC_POINTS := 64

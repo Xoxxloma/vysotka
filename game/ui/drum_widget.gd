@@ -58,6 +58,7 @@ const GLITCH_SHARE_TEXT := &"DRUM_GLITCH_SHARE_TEXT"
 const FORECAST_SEPARATOR := " · "
 const GLITCH_TEXT := &"DRUM_GLITCH_TEXT"
 const INSTALL_USED_TEXT := &"DRUM_INSTALL_USED_TEXT"
+const PLAN_TEXT := &"DRUM_TROPHY_PLAN"
 ## Rules §8б.20: the middle of the rewards' drum.
 const NEXT_TEXT := &"DRUM_NEXT_TEXT"
 const NEXT_MISFIRE_TEXT := &"DRUM_NEXT_MISFIRE_TEXT"
@@ -103,6 +104,9 @@ var _boxes: Array[StyleBoxFlat] = []
 var _letters: Array[Label] = []
 var _misfire: Label
 var _mark: Label
+## Rules §8щ.3 («Встречный план»): the plan under the circle, the trophies' white.
+var _plan: Label
+var _trophies: Trophies
 var _install_used: bool = false
 var _flash_left: float = 0.0
 var _pulse: float = 0.0
@@ -167,6 +171,12 @@ func _ready() -> void:
 	_mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_mark.visible = _install_used
 	add_child(_mark)
+	_plan = UiStyle.label("", UiStyle.FONT_SMALL, ModuleDb.TROPHY_COLOR)
+	_plan.name = "Plan"
+	_plan.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_plan.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_plan.visible = false
+	add_child(_plan)
 	resized.connect(_layout)
 	Events.drum_changed.connect(refresh)
 	Events.drum_ready.connect(_on_drum_ready)
@@ -198,7 +208,28 @@ func advance(delta: float) -> void:
 		_boxes[black].bg_color = black_color()
 	if _turner.advance(delta):
 		_place_chambers()
+	_show_plan()
 	queue_redraw()
+
+
+## §8щ.3: «ПЛАН N %» while the drum holds «Встречный план» (Trophies.plan());
+## brighter when full - the next shot is the plan's.
+func _show_plan() -> void:
+	if _plan == null:
+		return
+	if not is_instance_valid(_trophies):
+		_trophies = get_tree().get_first_node_in_group(Trophies.GROUP) as Trophies if is_inside_tree() else null
+	var plan := _trophies.plan() if is_instance_valid(_trophies) else -1.0
+	_plan.visible = plan >= 0.0 and not _install_used
+	if not _plan.visible:
+		return
+	_plan.text = Strings.of(PLAN_TEXT) % roundi(plan)
+	_plan.modulate.a = 1.0 if plan >= Trophies.PLAN_FULL - 0.001 else 0.75
+
+
+## The plan's words now; "" while none is shown.
+func plan_text() -> String:
+	return _plan.text if _plan != null and _plan.visible else ""
 
 
 ## The run director tells whether the install of this level is spent.
@@ -395,13 +426,15 @@ func is_framed() -> bool:
 
 
 ## The frame of a chamber of the rewards' drum: CardFrame.ACTIVE, PASSIVE,
-## CURSED, or &"empty" / &"sealed" (the cursed one with a lock).
+## ELITE (a boss's trophy, §8щ.4: a gear in cold white), CURSED, or &"empty" / &"sealed" (the cursed one with a lock).
 func frame_of(chamber: int) -> StringName:
 	if not is_instance_valid(_controller):
 		return &"empty"
 	var drum := _controller.drum
 	if chamber == drum.black_chamber():
 		return &"sealed" if drum.sealed else CardFrame.CURSED
+	if ModuleDb.is_trophy(drum.module_at(chamber)):
+		return CardFrame.ELITE
 	if drum.is_passive_chamber(chamber):
 		return CardFrame.PASSIVE
 	return CardFrame.ACTIVE if drum.module_at(chamber) != ModuleDb.NONE else &"empty"
@@ -573,6 +606,8 @@ func _layout() -> void:
 	_misfire.size = Vector2(inner, inner)
 	_mark.position = Vector2(0.0, circle_height)
 	_mark.size = Vector2(size.x, mark_height)
+	_plan.position = _mark.position
+	_plan.size = _mark.size
 	# Rim widths follow the radius.
 	refresh()
 	queue_redraw()

@@ -202,10 +202,12 @@ func name_of(chamber: int) -> String:
 
 
 ## The frame of a chamber of the rewards' drum (as the widget draws it):
-## CardFrame.ACTIVE, PASSIVE, CURSED, or &"empty" / &"sealed".
+## CardFrame.ACTIVE, PASSIVE, ELITE (a trophy, §8щ.4), CURSED, or &"empty" / &"sealed".
 static func frame_kind(drum: Drum, chamber: int) -> StringName:
 	if chamber == drum.black_chamber():
 		return &"sealed" if drum.sealed else CardFrame.CURSED
+	if ModuleDb.is_trophy(drum.module_at(chamber)):
+		return CardFrame.ELITE
 	if drum.is_passive_chamber(chamber):
 		return CardFrame.PASSIVE
 	return CardFrame.ACTIVE if drum.module_at(chamber) != ModuleDb.NONE else &"empty"

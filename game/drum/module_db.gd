@@ -16,6 +16,11 @@ const RARE := &"rare"
 ## The category of the passive augments (rules §8б.11): not one of the
 ## module categories of the loot (CATEGORIES).
 const PASSIVE := &"passive"
+## Rules §8щ (task 21, idea 11): the bosses' trophies - a category of their own
+## (their frame a gear in cold white, §8щ.4: old power, torn out of the house).
+const TROPHY := &"trophy"
+## Cold white, a little blue: the trophies' rim on the circle and their gear.
+const TROPHY_COLOR := Color(0.82, 0.9, 1.0)
 
 const CATEGORIES: Array[StringName] = [IMPACT, ELEMENTAL, BODY, MAD, RARE]
 const CATEGORY_TITLES: Dictionary[StringName, String] = {
@@ -25,6 +30,7 @@ const CATEGORY_TITLES: Dictionary[StringName, String] = {
 	MAD: "безумный",
 	RARE: "редкий",
 	PASSIVE: "пассивная",
+	TROPHY: "трофей",
 }
 
 ## The colour of a category: the rim and the letters of its chamber on the
@@ -38,6 +44,7 @@ const CATEGORY_COLORS: Dictionary[StringName, Color] = {
 	MAD: Palette.WHITE,
 	RARE: Palette.GREY,
 	PASSIVE: Palette.GREY,
+	TROPHY: TROPHY_COLOR,
 }
 
 ## Names: the catalog (docs/catalog.md, rules §8б.23) for the seven modules it
@@ -132,6 +139,28 @@ const PASSIVE_ROWS: Array[Dictionary] = [
 		"text": "Каждый выстрел активного модуля — +10 % урона кулаками на 4 с, до 3 раз."},
 ]
 
+## Rules §8щ (task 21, idea 11): the bosses' trophies (docs/catalog.md) - each
+## takes a chamber like an augment: an active one fires (its effect: Trophies),
+## a passive one works while it is there and misfires (is_passive). Never in an
+## elite's offer or the loot; a boss's three after its fall (trophies_of_tier).
+## "boss": whose - TROPHY_BOSSES by the tier.
+const TROPHY_ROWS: Array[Dictionary] = [
+	{"id": &"thermo_loop", "title": "Термоконтур", "short": "Термоконтур", "boss": &"trio", "passive": true,
+		"text": "Каждый четвёртый удар кулаком плещет кипятком вокруг: лужи на 3 с жгут врагов."},
+	{"id": &"ram_drive", "title": "Таран-привод", "short": "Таран", "boss": &"trio", "passive": false,
+		"text": "Рывок по прицелу тащит врагов с собой; удар о стену оглушает их на 2 с."},
+	{"id": &"watch_code", "title": "Код вахты", "short": "Вахта", "boss": &"trio", "passive": true,
+		"text": "Каждый выстрел барабана зовёт двух жильцов: 8 с они дерутся за героя."},
+	{"id": &"coupling", "title": "Сцепка", "short": "Сцепка", "boss": &"brigade", "passive": false,
+		"text": "Выстрел бросает цепь на трёх врагов в линию перед героем и стягивает их в точку: сталкиваются, оглушение 1 с."},
+	{"id": &"counter_plan", "title": "Встречный план", "short": "План", "boss": &"brigade", "passive": true,
+		"text": "Каждое отключение — 4 % плана; на 100 % следующий выстрел без перезарядки и с двойным уроном."},
+	{"id": &"smoke_break", "title": "Перекур", "short": "Перекур", "boss": &"brigade", "passive": true,
+		"text": "2 с без ударов и без урона — 3 здоровья в секунду, до 30 за комнату."},
+]
+## The boss of a tier whose trophies its fall gives (§8щ.1).
+const TROPHY_BOSSES: Dictionary[int, StringName] = {1: &"trio", 2: &"brigade"}
+
 ## The active augments (rules §8б.8): the modules a choice of an augment offers.
 const AUGMENT_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst"]
 
@@ -167,7 +196,7 @@ static func ids() -> Array[StringName]:
 
 
 static func has(id: StringName) -> bool:
-	for row in ROWS + PRESET_ROWS + PASSIVE_ROWS:
+	for row in ROWS + PRESET_ROWS + PASSIVE_ROWS + TROPHY_ROWS:
 		if row["id"] == id:
 			return true
 	return false
@@ -181,6 +210,9 @@ static func get_def(id: StringName) -> ModuleDef:
 	for row in PASSIVE_ROWS:
 		if row["id"] == id:
 			return _from_passive_row(row)
+	for row in TROPHY_ROWS:
+		if row["id"] == id:
+			return _from_trophy_row(row)
 	return null
 
 
@@ -192,9 +224,37 @@ static func passive_ids() -> Array[StringName]:
 	return out
 
 
-## True for a passive augment's id.
+## True for a passive augment's id - and a passive trophy's (§8щ.1: it
+## misfires too).
 static func is_passive(id: StringName) -> bool:
-	return passive_ids().has(id)
+	if passive_ids().has(id):
+		return true
+	for row in TROPHY_ROWS:
+		if row["id"] == id:
+			return bool(row["passive"])
+	return false
+
+
+## Rules §8щ: true for a boss's trophy.
+static func is_trophy(id: StringName) -> bool:
+	for row in TROPHY_ROWS:
+		if row["id"] == id:
+			return true
+	return false
+
+
+## The trophies of `boss` (&"trio", &"brigade"), in the catalog's order.
+static func trophy_ids(boss: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for row in TROPHY_ROWS:
+		if row["boss"] == boss:
+			out.append(row["id"])
+	return out
+
+
+## The trophies the boss of tier `level` gives (none for a tier without them).
+static func trophies_of_tier(level: int) -> Array[StringName]:
+	return trophy_ids(TROPHY_BOSSES.get(level, &""))
 
 
 ## The active augments' ids (rules §8б.8).
@@ -260,6 +320,19 @@ static func _from_row(row: Dictionary) -> ModuleDef:
 	def.handmade = row["handmade"]
 	def.text = row["text"]
 	def.passive = false
+	def.short = row.get("short", row["title"])
+	return def
+
+
+static func _from_trophy_row(row: Dictionary) -> ModuleDef:
+	var def := ModuleDef.new()
+	def.id = row["id"]
+	def.title = row["title"]
+	def.category = TROPHY
+	def.strong = false
+	def.handmade = false
+	def.text = row["text"]
+	def.passive = bool(row["passive"])
 	def.short = row.get("short", row["title"])
 	return def
 
