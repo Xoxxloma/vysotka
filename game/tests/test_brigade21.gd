@@ -41,9 +41,13 @@ func _knob(key: StringName, value: float) -> void:
 	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
 
 
+## The Brigade out of its break (slice B: a break takes ×1.25) - gathering a
+## line: a hit on it worth its own.
 func _brigade() -> Brigade:
 	var brigade := (load(Brigade.SCENE) as PackedScene).instantiate() as Brigade
+	brigade.next_override = Brigade.Form.LINE
 	add_node(brigade)
+	brigade.call(&"_begin", Brigade.Form.LINE)
 	return brigade
 
 
@@ -233,6 +237,7 @@ func test_tier_two_s_boss_the_brigade_with_its_knob() -> bool:
 	check_eq(_waves.get_enemies().size(), 1, "and nobody else")
 	if found == null:
 		return true
+	check(found.call_in.is_valid(), "§8у.13 its breaks let in through the director")
 	for step in 10:
 		if not found.is_active():
 			break

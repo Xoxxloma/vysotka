@@ -232,6 +232,9 @@ const TUNING: Dictionary[StringName, float] = {
 	## 0, game-developer's stand-in (the horde with the brigadier, §8с.1) - till the
 	## Brigade is whole (its slices; the tests of the stand-in pin 0).
 	&"t2boss/brigade": 0.0,
+	## Rules §8у.7: 1, the Brigade's entrance (BrigadeIntro); 0, the fight at once
+	## (the tests).
+	&"boss2/intro": 1.0,
 }
 ## Keys other scripts own the defaults of.
 const ELITES_KEY := &"level/elites"
@@ -272,6 +275,8 @@ var _room_info: Dictionary = {}
 var _fade: RoomFade
 ## Rules §8р.2: the house's reactions on the room's boards.
 var _voice: HouseVoice
+## Rules §8у.7: the Brigade's entrance.
+var _brigade_intro: BrigadeIntro
 ## The waves of the room in progress as LevelTable.room() made them: each a list
 ## of {role, elite}. Empty in a rest room.
 var _room_waves: Array = []
@@ -1867,7 +1872,39 @@ func _boss_waves() -> Array:
 func _brigade_wave() -> Array:
 	if not _enemy_scenes.has(Brigade.ROLE):
 		_enemy_scenes[Brigade.ROLE] = load(Brigade.SCENE) as PackedScene
+	if not _waves.enemy_spawned.is_connected(_on_brigade_spawned):
+		_waves.enemy_spawned.connect(_on_brigade_spawned)
 	return [[{"role": Brigade.ROLE, "elite": false}]]
+
+
+## §8у.13: the Brigade's breaks in phases 2-3 let in its Stakhanovites (the
+## role «shock», game-developer's; creeps while there is none) by the wave
+## director's send_in (none without it).
+func _on_brigade_spawned(enemy: Node3D) -> void:
+	if enemy is Brigade:
+		(enemy as Brigade).call_in = _brigade_call_in
+		# Rules §8у.7: its entrance as it comes in.
+		if _tuned(&"boss2/intro") >= 0.5:
+			if _brigade_intro != null and is_instance_valid(_brigade_intro):
+				_brigade_intro.queue_free()
+			_brigade_intro = BrigadeIntro.new()
+			add_child(_brigade_intro)
+			_brigade_intro.start(enemy as Brigade, _player)
+
+
+## Rules §8у.7: the Brigade's entrance playing now; null outside it.
+func brigade_intro() -> BrigadeIntro:
+	return _brigade_intro if _brigade_intro != null and is_instance_valid(_brigade_intro) and _brigade_intro.is_running() else null
+
+
+func _brigade_call_in(count: int) -> void:
+	var scene: PackedScene = _enemy_scenes.get(&"shock", _enemy_scenes.get(CREEP))
+	if scene == null or not _waves.has_method(&"send_in"):
+		return
+	var scenes: Array[PackedScene] = []
+	for i in count:
+		scenes.append(scene)
+	_waves.call(&"send_in", scenes)
 
 
 ## Rules §8с.1, §8с.12: tier 2's boss's stand-in till the Brigade (§8у) - the

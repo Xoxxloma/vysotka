@@ -297,6 +297,10 @@ var leaking: bool = false
 ## §8р.2: the reaction waiting and the seconds before a reaction may run again.
 var _reaction: String = ""
 var _react_left: float = 0.0
+## §8у.13 (task 21): a still board - its line stands in its middle, no queue (the
+## Brigade's plan); a flash of its light.
+var still: bool = false
+var _flash_left: float = 0.0
 
 
 func _ready() -> void:
@@ -370,6 +374,30 @@ func intruder(floor: int, room: int, attempt: int = 0) -> void:
 		queue.push_front(Strings.of(INTRUDER_RUN) % attempt)
 	else:
 		queue.push_front(Strings.of(INTRUDER) % [floor, room])
+
+
+## §8у.13: the board still, `text` standing in its middle (no notices, no
+## queue) until shown again or let run (still false).
+func show_still(text: String) -> void:
+	still = true
+	shown = text
+	if material == null:
+		return
+	var made := message_image(text)
+	_message_cols = made[1]
+	material.set_shader_parameter(&"message", ImageTexture.create_from_image(made[0]))
+	material.set_shader_parameter(&"message_cols", float(_message_cols))
+	_scroll = (float(columns) + float(_message_cols)) * 0.5
+	material.set_shader_parameter(&"scroll", _scroll)
+
+
+## §8у.13: its light flashes `seconds` (the plan done ahead of time).
+func flash(seconds: float) -> void:
+	_flash_left = seconds
+
+
+func is_flashing() -> bool:
+	return _flash_left > 0.0
 
 
 ## §8р.2: a reaction to the intruder - first in its queue once a reaction may run
@@ -503,6 +531,14 @@ func _leak() -> String:
 
 func _process(delta: float) -> void:
 	_react_left = maxf(_react_left - delta, 0.0)
+	_flash_left = maxf(_flash_left - delta, 0.0)
+	if pool != null:
+		pool.light_energy = POOL_ENERGY * (3.0 if _flash_left > 0.0 else 1.0)
+	if still:
+		_hero_glitch = maxf(_hero_glitch - delta, 0.0)
+		material.set_shader_parameter(&"glitch", 1.0 if _level() >= 1 or _hero_glitch > 0.0 else 0.0)
+		material.set_shader_parameter(&"flicker", 1.0 if flickers() else 0.0)
+		return
 	_scroll += delta * chars_per_sec * float(GLYPH_COLS + GLYPH_GAP)
 	# Its first message after a short empty while; each passed out at the left,
 	# then an empty run.

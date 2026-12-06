@@ -111,12 +111,16 @@ var _hint_wanted: bool = false
 var _boss_box: VBoxContainer
 var _boss_title: Label
 var _boss_bar: ProgressBar
+## §8у.13: the boss's plan under its bar («ПЛАН N %»).
+var _plan_label: Label
+var _plan_bar: ProgressBar
 
 
 ## Rules §8у.13: the HUD a boss tells its bar (Brigade).
 const GROUP := &"game_hud"
 const BOSS_BAR_SIZE := Vector2(520.0, 18.0)
 const BOSS_BAR_TOP := 56.0
+const PLAN_TEXT := &"HUD_PLAN"
 
 
 func _init() -> void:
@@ -643,6 +647,25 @@ func get_boss_bar() -> ProgressBar:
 	return _boss_bar
 
 
+## §8у.13: the Brigade's plan under its bar - «ПЛАН N %» and its strip (amber,
+## the house's), `percent` 0..100; hidden below 0.
+func set_boss_plan(percent: float) -> void:
+	if _boss_box == null:
+		_build_boss_bar()
+	_plan_label.visible = percent >= 0.0
+	_plan_bar.visible = percent >= 0.0
+	_plan_label.text = Strings.of(PLAN_TEXT) % roundi(clampf(percent, 0.0, 100.0))
+	_plan_bar.value = clampf(percent, 0.0, 100.0)
+
+
+func get_plan_bar() -> ProgressBar:
+	return _plan_bar
+
+
+func get_plan_text() -> String:
+	return _plan_label.text if _plan_label != null and _plan_label.visible else ""
+
+
 func is_boss_bar_shown() -> bool:
 	return _boss_box != null and _boss_box.visible
 
@@ -670,6 +693,24 @@ func _build_boss_bar() -> void:
 	_boss_bar.add_theme_stylebox_override(&"fill", fill)
 	_boss_bar.add_theme_stylebox_override(&"background", back)
 	_boss_box.add_child(_boss_bar)
+	_plan_label = UiStyle.label("", UiStyle.FONT_BODY)
+	_plan_label.name = "Plan"
+	_plan_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_plan_label.visible = false
+	_boss_box.add_child(_plan_label)
+	_plan_bar = ProgressBar.new()
+	_plan_bar.name = "PlanBar"
+	_plan_bar.custom_minimum_size = Vector2(BOSS_BAR_SIZE.x, BOSS_BAR_SIZE.y * 0.5)
+	_plan_bar.show_percentage = false
+	_plan_bar.max_value = 100.0
+	_plan_bar.visible = false
+	var plan_fill := StyleBoxFlat.new()
+	plan_fill.bg_color = NeonLook.AMBER
+	var plan_back := StyleBoxFlat.new()
+	plan_back.bg_color = Color(0.05, 0.05, 0.06, 0.85)
+	_plan_bar.add_theme_stylebox_override(&"fill", plan_fill)
+	_plan_bar.add_theme_stylebox_override(&"background", plan_back)
+	_boss_box.add_child(_plan_bar)
 	add_child(_boss_box)
 
 

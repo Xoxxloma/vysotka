@@ -16,6 +16,9 @@ const FOREMAN_SCALE := 1.0
 const STEEL := Color(0.62, 0.66, 0.7)
 ## Its body's health: a sink only, never down (the Brigade's bar takes the hits).
 const SINK_HP := 1000000.0
+
+## §8у.5, §8у.13: stunned (by a drum's shot or a thrown one).
+signal stunned
 ## A strong blow pushes it this much of an enemy's push (its chain holds it).
 const PUSH_SHARE := 0.35
 ## The visor: a strip over its eyes on its head's bone (metres; its head's frame).
@@ -31,6 +34,7 @@ var speed: float = 0.0
 var look_at_way: Vector3 = Vector3.ZERO
 var visor: MeshInstance3D
 var _steel: Array[ShaderMaterial] = []
+var _immune_left: float = 0.0
 
 
 func _init() -> void:
@@ -65,6 +69,41 @@ func can_be_grabbed() -> bool:
 
 func stops_thrown() -> bool:
 	return true
+
+
+## §8у.13: only a drum's shot stuns it this way (Enemy.stun after its strike);
+## a strong blow only pushes it; a thrown one stuns it through the Brigade.
+func stun(_seconds: float) -> void:
+	if _last_kind == HitInfo.KIND_DRUM:
+		take_stun()
+
+
+## Stunned t2boss/stun_sec, then t2boss/stun_immune not; false when it may not be.
+func take_stun() -> bool:
+	if _immune_left > 0.0 or is_stunned() or health == null or health.is_dead():
+		return false
+	super.stun(Brigade.tuned(&"t2boss/stun_sec"))
+	if not is_stunned():
+		return false
+	_immune_left = Brigade.tuned(&"t2boss/stun_sec") + Brigade.tuned(&"t2boss/stun_immune")
+	stunned.emit()
+	return true
+
+
+func _physics_process(delta: float) -> void:
+	_immune_left = maxf(_immune_left - delta, 0.0)
+	super._physics_process(delta)
+
+
+## §8у.8: down - its death's pose, standing still (not dead: the Brigade waits
+## for the next run).
+func fall_down() -> void:
+	speed = 0.0
+	goal = global_position
+	set_physics_process(false)
+	var look := visual.get_node_or_null(^"Look") as CharacterVisual if visual != null else null
+	if look != null and look.has_model() and not look.death_animation.is_empty():
+		look.call(&"play_action", look.death_animation)
 
 
 ## Its body's health topped up again (after a hit the Brigade took).
