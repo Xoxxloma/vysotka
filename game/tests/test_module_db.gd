@@ -182,12 +182,13 @@ func test_the_augments_by_the_catalog() -> bool:
 			check(not def.handmade and not def.strong, "§8б.6 `%s` an ordinary module in the base" % id)
 	for id: StringName in [&"ram", &"uppercut", &"stim", &"rage", &"rewind"]:
 		check_eq(ModuleDb.get_def(id).short, ModuleDb.get_def(id).title, "`%s` has no short name of its own" % id)
-	# QA's Q-22: a card's line is the catalog's effect, typed from it.
+	# QA's Q-22: a card's line is the catalog's effect, typed from it (task 23
+	# §8яб: «Синтез» and «Керогаз» are throws now).
 	var lines: Dictionary[StringName, String] = {
 		&"wave": "волна вокруг героя, отбрасывает толпу", &"lunge": "бросок к цели с ударом — против стрелков и хилеров",
 		&"stun": "оглушение конусом: глушит импланты врагов, сбивает замах громилы",
-		&"heartburst": "огромный взрыв вокруг героя, +10 психоза", &"chain": "молния по цепочке до 5 врагов, оглушает",
-		&"arson": "полоса огня перед героем, враги догорают", &"casing": "поглощает следующие удары по герою",
+		&"heartburst": "ядро в точку прицела: 1.5 с стягивает врагов, потом взрыв; +10 психоза", &"chain": "молния по цепочке до 5 врагов, оглушает",
+		&"arson": "канистра в точку прицела: лужа огня на 4 с, враги догорают", &"casing": "поглощает следующие удары по герою",
 	}
 	for id: StringName in lines:
 		var line := ModuleDb.augment_line(id)
