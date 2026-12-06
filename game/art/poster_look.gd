@@ -321,7 +321,9 @@ static func _source_image(file: String) -> Image:
 	var source := load(LightPoster.POSTERS_DIR.path_join(file)) as Texture2D
 	if source == null:
 		return null
-	var image := source.get_image()
+	# A copy: without a window the texture gives the image it keeps, and two
+	# fades of one file in two workers would change that one together.
+	var image := source.get_image().duplicate() as Image
 	if image.is_compressed():
 		image.decompress()
 	image.convert(Image.FORMAT_RGB8)

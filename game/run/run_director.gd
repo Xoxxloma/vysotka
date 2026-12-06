@@ -222,6 +222,10 @@ const TUNING: Dictionary[StringName, float] = {
 	## Rules §8о.4: 1, the full entrance every time (the author's F1); 0, the full one
 	## at the first meeting only (boss_met), the short one after.
 	&"boss/intro_full": 0.0,
+	## Rules §8ю.4 (task 21): the seconds of a door's dark (RoomFade) - half of
+	## it coming, the next room built in it, held over its first frames, half
+	## going; 0, none: the room at once, as before (the tests).
+	&"room/fade": 0.35,
 }
 ## Keys other scripts own the defaults of.
 const ELITES_KEY := &"level/elites"
@@ -254,6 +258,8 @@ var _enemy_scenes: Dictionary[StringName, PackedScene] = {}
 var _drum: DrumController
 var _killer: String = ""
 var _room_info: Dictionary = {}
+## Rules §8ю.4: the door's dark (made at the first with `room/fade` over 0).
+var _fade: RoomFade
 ## The waves of the room in progress as LevelTable.room() made them: each a list
 ## of {role, elite}. Empty in a rest room.
 var _room_waves: Array = []
@@ -1449,11 +1455,14 @@ func _open_doors() -> void:
 func _on_door_entered(kind: StringName) -> void:
 	if state != State.CLEARED and state != State.BASEMENT and state != State.HALL:
 		return
+	# §8ю.4: while the dark comes, the room is left - another of its doors leads nowhere.
+	if _fade != null and _fade.coming:
+		return
 	if state == State.BASEMENT and hall_due():
 		# Rules §8н.7: out of the shelter into the hall first; room 1 after it.
 		_drop_allies()
 		lay_meta()
-		_start_hall.call_deferred()
+		_through_dark(_start_hall)
 		return
 	if state == State.BASEMENT:
 		# Out of the basement (§8з.3; by E, §8к.5): what was bought before the
@@ -1472,7 +1481,7 @@ func _on_door_entered(kind: StringName) -> void:
 			# Rules §8с.1: out of the boss's room of a tier the run goes on from -
 			# up the stairs to the next tier; its rooms counted for the summary (§8с.8).
 			_rooms_before_tier += run.room
-			_enter_tier.call_deferred(run.level + 1)
+			_through_dark(_enter_tier.bind(run.level + 1))
 			return
 		if TierPlan.PATHS.has(kind):
 			run.path = kind
@@ -1484,7 +1493,7 @@ func _on_door_entered(kind: StringName) -> void:
 				path_edited.emit(kind, TierPlan.edit_text(_fork_edits[kind], before))
 		_fork_edits = {}
 		run.room += 1
-		_start_room.call_deferred(true)
+		_through_dark(_start_room.bind(true))
 		return
 	run.room += 1
 	if run.room > LevelTable.room_count():
@@ -1495,7 +1504,26 @@ func _on_door_entered(kind: StringName) -> void:
 		# The install mark of the drum widget.
 		Events.drum_changed.emit()
 	# Not from inside the door's own physics callback: the room is rebuilt, the door with it.
-	_start_room.call_deferred(kind != Door.KIND_REST)
+	_through_dark(_start_room.bind(kind != Door.KIND_REST))
+
+
+## Rules §8ю.4: the next room built in a door's dark (RoomFade, `room/fade`); at
+## the end of this frame with 0, as before.
+func _through_dark(then: Callable) -> void:
+	var dark := _tuned(&"room/fade")
+	if dark <= 0.0 and _fade == null:
+		then.call_deferred()
+		return
+	if _fade == null:
+		_fade = RoomFade.new()
+		_fade.name = "RoomFade"
+		add_child(_fade)
+	_fade.through(then, dark)
+
+
+## The door's dark of §8ю.4 (null until the first with `room/fade` over 0).
+func room_fade() -> RoomFade:
+	return _fade
 
 
 # --- the modules of the tier (rules §8а.10-12) --------------------------------------

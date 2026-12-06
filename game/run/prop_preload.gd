@@ -13,6 +13,12 @@ extends RefCounted
 const PROPS_DIR := "res://art/props"
 const FLOOR_DIR := "res://art/textures/floor"
 const HOLOGRAM := "res://art/characters/holo_ad/exo_red.fbx"
+## Rules §8ю.4 (task 21): every character's models and clips - the Trio's (her
+## room's build ~330 ms of them), tier 2's, the Brigade's, the roof's as they come.
+const CHARACTERS_DIR := "res://art/characters"
+const MODELS: PackedStringArray = ["glb", "fbx"]
+## Folders deep under a character's (anims/mixamo, brute/armor).
+const CHARACTER_DEPTH := 3
 const PICTURES: PackedStringArray = ["png", "jpg", "webp"]
 
 ## The paths asked for, and the resources held once loaded.
@@ -85,5 +91,18 @@ static func paths() -> PackedStringArray:
 	for file in ResourceLoader.list_directory(FLOOR_DIR):
 		if PICTURES.has(file.get_extension().to_lower()):
 			out.append(FLOOR_DIR.path_join(file))
-	out.append(HOLOGRAM)
+	_models_under(CHARACTERS_DIR, out, CHARACTER_DEPTH + 1)
+	if not out.has(HOLOGRAM):
+		out.append(HOLOGRAM)
+	# The Trio's scene: RunDirector loads it at her room.
+	out.append(RunDirector.BOSS_SCENE_PATH)
 	return out
+
+
+static func _models_under(dir: String, out: PackedStringArray, depth: int) -> void:
+	for entry in ResourceLoader.list_directory(dir):
+		if entry.ends_with("/"):
+			if depth > 0:
+				_models_under(dir.path_join(entry.trim_suffix("/")), out, depth - 1)
+		elif MODELS.has(entry.get_extension().to_lower()):
+			out.append(dir.path_join(entry))

@@ -78,3 +78,17 @@ func test_the_holograms_share_their_slogans_meshes() -> bool:
 	check(layer_a.mesh == layer_b.mesh, "one mesh, not two")
 	check(layer_a.mesh == Hologram.slogan_mesh(first.slogan_text()), "the shared one")
 	return true
+
+
+## §8ю.4: every character's models and clips asked too - the Trio's (her room's
+## build), and any new one by its folder.
+func test_the_characters_models_and_the_trio_are_asked() -> bool:
+	var paths := PropPreload.paths()
+	for path in ["res://art/characters/boss_triple/fixed.glb", "res://art/characters/boss_triple/fixed_extra.glb",
+			"res://art/characters/boss_triple/anims/mixamo/walk_cook.fbx", "res://art/characters/brute/fixed.glb",
+			RunDirector.BOSS_SCENE_PATH]:
+		check(paths.has(path), "§8ю.4 asked: %s" % path)
+	check_eq(paths.count(PropPreload.HOLOGRAM), 1, "the hologram's figure once")
+	for path in paths:
+		check(ResourceLoader.exists(path), "%s loads" % path)
+	return true
