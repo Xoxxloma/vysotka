@@ -302,10 +302,13 @@ func _layout() -> void:
 	_caption.size = Vector2(size.x * CAPTION_SHARE, text_height)
 	_bonus.position = Vector2(size.x * CAPTION_SHARE, 0.0)
 	_bonus.size = Vector2(size.x * (1.0 - CAPTION_SHARE), text_height)
-	# §8яа.3: the ampoules' row under the bar, its ring before it.
-	_ring.position = Vector2(0.0, size.y + 2.0)
-	_ampoule.position = Vector2(RING_SIZE + 6.0, size.y)
-	_ampoule.size = Vector2(size.x - RING_SIZE - 6.0, RING_SIZE + 4.0)
+	# §8яа.3: the ampoules' row over the bar, by its right edge, its ring before it
+	# (under the bar it lay on the controls' hint and ran off the screen's edge).
+	_ampoule.reset_size()
+	var row := _ampoule.get_minimum_size()
+	_ampoule.size = row
+	_ampoule.position = Vector2(size.x - row.x, -row.y - 2.0)
+	_ring.position = Vector2(_ampoule.position.x - RING_SIZE - 6.0, _ampoule.position.y + (row.y - RING_SIZE) * 0.5)
 
 
 ## Centres a mark on `value` of the 0..100 scale.
