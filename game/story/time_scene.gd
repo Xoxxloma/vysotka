@@ -42,6 +42,8 @@ func _build() -> void:
 	sun.light_energy = SUN_ENERGY
 	sun.shadow_enabled = true
 	sun.rotation = Vector3(deg_to_rad(-52.0), deg_to_rad(28.0), 0.0)
+	# The yard's day; the figures keep their warm glows (the sun bleached them).
+	sun.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
 	sun.visible = false
 	add_child(sun)
 

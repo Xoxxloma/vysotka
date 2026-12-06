@@ -113,11 +113,12 @@ func press_continue() -> void:
 		play_requested.emit()
 
 
-## «Новая игра»: with a save the question first, without one straight in.
+## «Новая игра»: with a save the question first (§8х.10: after «очнуться» too -
+## the game done, its save still there), without one straight in.
 func press_new_game() -> void:
 	if not is_shown():
 		return
-	if can_continue():
+	if MetaStore.has_progress():
 		_show_question(true)
 		return
 	MetaStore.new_game()

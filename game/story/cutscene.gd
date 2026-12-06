@@ -3,7 +3,8 @@
 ## - "camera": the camera to "at", looking at "look", over "sec";
 ## - "wait": "sec";
 ## - "subtitle": the strings' "key" for "sec" (one line; empty key: none);
-## - "fade": the screen to dark "to" (0..1) over "sec";
+## - "fade": the screen to dark "to" (0..1) over "sec" - "color" its colour
+##   (§8х.5: the wake comes out of white; black without it);
 ## - "clip": actor "actor" (a name of `actors`) plays "clip" (its AnimationPlayer's);
 ## - "glitch": the violet break-up of DeathNoise for "sec" - a plain fade with the
 ##   setting «сбои экрана: выкл» (§8н.15б);
@@ -151,6 +152,9 @@ func _play_step(step: Dictionary) -> void:
 			await _over(sec, Callable())
 			subtitle.text = ""
 		&"fade":
+			if step.has("color"):
+				var tint: Color = step["color"]
+				dark.color = Color(tint.r, tint.g, tint.b, dark.color.a)
 			var start := dark.color.a
 			var end := float(step.get("to", 1.0))
 			await _over(sec, func(t: float) -> void: dark.color.a = lerpf(start, end, t))

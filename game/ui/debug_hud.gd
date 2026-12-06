@@ -175,6 +175,7 @@ const META_WIPE_TEXT := "сбросить мету"
 ## Rules §8х.7 (task 21, idea 7): the passes without a run.
 const META_PASS_TEXT := "засчитать прохождение"
 const META_STAY_TEXT := "выбор: остаться"
+const META_WAKE_TEXT := "выбор: очнуться"
 const META_BREAKS_TEXT := "прорывы +1 (0–4)"
 const META_ENDING_TEXT := "сбросить концовку"
 ## Rules §8ц.5 (task 21): the house's memory wiped.
@@ -683,6 +684,7 @@ func _build_ui() -> void:
 		[META_WIPE_TEXT, func() -> void: MetaPerks.wipe()],
 		[META_PASS_TEXT, func() -> void: _story_call(&"count_pass_now")],
 		[META_STAY_TEXT, func() -> void: _story_call(&"choose_stay_now")],
+		[META_WAKE_TEXT, func() -> void: _story_call(&"choose_wake_now")],
 		[META_BREAKS_TEXT, func() -> void: MetaStore.set_breakthroughs((MetaStore.breakthroughs() + 1) % (MetaStore.BREAKTHROUGHS_MAX + 1))],
 		[META_ENDING_TEXT, func() -> void: MetaStore.set_ending("")],
 		[META_HOUSE_TEXT, func() -> void: HouseMemory.wipe()],

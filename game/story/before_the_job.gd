@@ -50,13 +50,19 @@ const NIGHT := Color(0.02, 0.025, 0.04)
 const WARM := Color(1.0, 0.72, 0.42)
 const COLD := Color(0.62, 0.74, 1.0)
 const TEAL := Color(0.2, 0.95, 0.9)
-## The cabin's lamp (warm, dim: their shadows, forms and faces read) and the
-## figures' own toon key here (toon.gdshader key_energy, lit_gain - the shelter's
-## figures are lit no brighter); the cabin's walls darker than their picture.
+## The cabin's lamp (warm, dim: their shadows, forms and faces read); the
+## cabin's walls darker than their picture.
 const CABIN_LAMP := 0.35
-const FIGURE_KEY := 0.45
-const FIGURE_GAIN := 0.95
 const WALLS := 0.55
+## §8х (the lead: in the sets the three read bleached, not their shelter's
+## look): each of the three lit as in the shelter - their key the figures' own
+## (light/figure_key) and their lamp's glow on the figures alone (AllyLamp's
+## "Glow": incandescent, RoomLook.FIGURES_ONLY), over them and a little ahead.
+const FIGURE_GLOW := 1.8
+const FIGURE_GLOW_REACH := 2.6
+const INCANDESCENT := Color(1.0, 0.68, 0.35)
+const GLOW_UP := 1.7
+const GLOW_AHEAD := 0.5
 ## The figures in the car (the car's space, x to its nose): [who, at, yaw (deg,
 ## their +Z), work clip files].
 const CREW: Array = [
@@ -97,6 +103,8 @@ static var _band_glow: StandardMaterial3D
 const BAND_AT := Vector3(0.0, 0.18, 0.0)
 ## The bands and the bones they follow: [band, skeleton, bone].
 var _bands: Array = []
+## The fallen heads (_slump): who -> its Slump.
+var _slumps: Dictionary = {}
 
 var camera: Camera3D
 var van: Node3D
@@ -112,13 +120,17 @@ func _ready() -> void:
 	position = AT
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
-	_dim_figures.call_deferred()
 	camera = Camera3D.new()
 	camera.name = "SceneCamera"
 	camera.fov = 38.0
 	camera.environment = _environment()
 	add_child(camera)
-	camera.global_transform = _camera_at(CAMERA_FROM)
+	camera.global_transform = _camera_at(camera_start())
+
+
+## How far the camera starts from the focus (m).
+func camera_start() -> float:
+	return CAMERA_FROM
 
 
 ## The node's name (its class's).
@@ -234,6 +246,8 @@ func _build_yard() -> void:
 	street.spot_range = 12.0
 	street.spot_angle = 50.0
 	street.shadow_enabled = true
+	# As every plain lamp of the rooms: no figure (the three warm by their glows).
+	street.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
 	street.position = Vector3(-4.3, 4.9, -3.0)
 	street.rotation.x = -PI * 0.5
 	add_child(street)
@@ -325,6 +339,7 @@ func _build_crew() -> void:
 		figure.work_prop = ""
 		add_child(figure)
 		actors[StringName(row[0])] = figure
+		_glow(figure)
 	var hero := AllyFigure.new()
 	hero.name = "Hero"
 	hero.who = &"hero"
@@ -338,31 +353,19 @@ func _build_crew() -> void:
 	_add_bracelet(hero, true)
 
 
-## The figures' own toon key down (FIGURE_KEY): in the dim cabin they read by
-## their shadows, not as white shapes. Their materials their own copies.
-func _dim_figures() -> void:
-	await get_tree().process_frame
-	for actor: Node in actors.values():
-		for mesh: MeshInstance3D in actor.find_children("*", "MeshInstance3D", true, false):
-			if mesh.mesh == null:
-				continue
-			var whole := mesh.material_override as ShaderMaterial
-			if whole != null and whole.shader == ArtToon.TOON_SHADER:
-				mesh.material_override = _dimmed(whole)
-				continue
-			for surface in mesh.mesh.get_surface_count():
-				var toon := mesh.get_active_material(surface) as ShaderMaterial
-				if toon == null or toon.shader != ArtToon.TOON_SHADER:
-					continue
-				mesh.set_surface_override_material(surface, _dimmed(toon))
-
-
-static func _dimmed(toon: ShaderMaterial) -> ShaderMaterial:
-	var own := toon.duplicate() as ShaderMaterial
-	own.set_shader_parameter(&"key_energy", FIGURE_KEY)
-	own.set_shader_parameter(&"lit_gain", FIGURE_GAIN)
-	# Its outline's pass (next_pass) as it was.
-	return own
+## One of the three's lamp's glow, as in the shelter (AllyLamp's "Glow"): on the
+## figures alone, over `figure` and a little ahead of it (its child: it goes
+## where the figure goes - «Дело»'s lean).
+func _glow(figure: Node3D) -> void:
+	var glow := OmniLight3D.new()
+	glow.name = "FigureGlow"
+	glow.light_color = INCANDESCENT
+	glow.light_energy = FIGURE_GLOW
+	glow.omni_range = FIGURE_GLOW_REACH
+	glow.light_specular = 0.0
+	glow.light_cull_mask = RoomLook.FIGURES_ONLY
+	glow.position = Vector3(0.0, GLOW_UP, GLOW_AHEAD)
+	figure.add_child(glow)
 
 
 ## His drum on the arm, a bracelet glowing turquoise (his colour); `arm_out`:
@@ -463,6 +466,8 @@ func _figure(who: StringName, at: Vector3, yaw: float, clips: PackedStringArray,
 	figure.talk_files = actions
 	add_child(figure)
 	actors[who] = figure
+	if who != &"hero":
+		_glow(figure)
 	return figure
 
 
@@ -503,6 +508,14 @@ func _slump(who: StringName, angle: float) -> void:
 	slump.figure = figure
 	slump.angle = angle
 	skeleton.add_child(slump)
+	_slumps[who] = slump
+
+
+## `who`'s fallen head up again over `sec` (he comes to).
+func lift(who: StringName, sec: float = 1.5) -> void:
+	var slump := _slumps.get(who) as Slump
+	if slump != null and is_instance_valid(slump):
+		create_tween().tween_property(slump, ^"angle", 0.0, sec)
 
 
 ## A thing of the props (KitItem) at `at`, turned `yaw` degrees, of `size`.

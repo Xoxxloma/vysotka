@@ -1,4 +1,4 @@
-## Rules §8х (task 21, idea 7), slice A: the passes - each shows the next
+## Rules §8х (task 21, idea 7), slices A and C: the passes - each shows the next
 ## breakthrough (2 «Дело», 3 «Кузов», 4 «Время»; +1), after the fourth the
 ## choice, nothing once an ending is chosen; «остаться» - the three's `stay` once,
 ## no leaks; «очнуться» - the menu's «Пройдено», no «Продолжить»; F1's passes.
@@ -89,7 +89,7 @@ func test_the_core_fell_holds_the_roof_for_its_scene() -> bool:
 	return true
 
 
-func test_no_hold_before_one_nor_without_a_choice() -> bool:
+func test_no_hold_before_one_the_choice_after_four() -> bool:
 	var made := _story_director()
 	var director: RunDirector = made[0]
 	var story: StoryDirector = made[1]
@@ -99,13 +99,11 @@ func test_no_hold_before_one_nor_without_a_choice() -> bool:
 	await physics_frames(1)
 	check(not bool(director.get(&"_roof_held")), "§8н.12 before breakthrough 1: not held (the run's win plays «Перед делом»)")
 	MetaStore.set_breakthroughs(4)
-	director.core_fell.emit({})
-	await physics_frames(1)
-	check(not bool(director.get(&"_roof_held")), "with 4 and no choice to make: not held")
 	var due := [0]
 	story.choice_due.connect(func() -> void: due[0] += 1)
 	director.core_fell.emit({})
-	check(bool(director.get(&"_roof_held")) and due[0] == 1, "§8х.4 with 4 and a choice: held, choice_due")
+	check(bool(director.get(&"_roof_held")) and due[0] == 1, "§8х.4 with 4: held, choice_due")
+	check(story.roof_choice.is_open(), "§8х.4 the roof's two ways open (slice C)")
 	check_eq(MetaStore.breakthroughs(), 4, "no scene, no count")
 	return true
 
@@ -136,6 +134,9 @@ func test_the_menu_after_wake_done_no_continue() -> bool:
 	menu.show_menu()
 	check(not menu.can_continue(), "§8х.10 after «очнуться»: no «Продолжить»")
 	check(menu.is_done_shown(), "§8х.5 «Пройдено» under the title")
+	menu.press_new_game()
+	check(menu.is_confirming(), "§8х.10 «Новая игра» asks first there too (the save is there)")
+	menu.cancel_new_game()
 	MetaStore.set_ending(MetaStore.ENDING_STAY)
 	menu.show_menu()
 	check(menu.can_continue(), "§8х.10 «остаться» the one way on")

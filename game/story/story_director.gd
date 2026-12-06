@@ -34,6 +34,9 @@ static var menu_scene: String = Boot.SCENE
 
 var noise: DeathNoise
 var plate: SummaryPlate
+## §8х.4-6 (slice C): the roof's choice; the credits after «очнуться».
+var roof_choice: RoofChoice
+var credits: CreditsRoll
 ## The scene playing now and its set (null outside it); the slice's end card.
 var cutscene: Cutscene
 var scene_set: BeforeTheJob
@@ -52,6 +55,12 @@ func setup(director: RunDirector) -> void:
 	director.state_changed.connect(_on_state_changed)
 	# Rules §8х (task 21): the roof's core down (game-developer's, §8ф.4) - a pass.
 	director.core_fell.connect(_on_core_fell)
+	# §8х.4 (slice C): the choice on the roof, its ways opened as it is due.
+	roof_choice = RoofChoice.new()
+	roof_choice.name = "RoofChoice"
+	add_child(roof_choice)
+	choice_due.connect(_open_choice)
+	roof_choice.decided.connect(_on_choice_decided)
 
 
 ## Rules §8х.1: what the next pass brings - a breakthrough's scene (2-4: one
@@ -90,6 +99,17 @@ func _on_core_fell(_info: Dictionary) -> void:
 			choice_due.emit()
 
 
+## §8х.4: the choice due - its two ways open on the roof.
+func _open_choice() -> void:
+	roof_choice.begin(_director.get(&"_player") as Node3D, _director.get(&"_arena") as Node3D, _director.roof_spots())
+
+
+## §8х.5-6: a way taken (the ending saved) - the run won with it (finish_roof):
+## _on_run_ended plays what follows.
+func _on_choice_decided(end: StringName) -> void:
+	_director.finish_roof(end)
+
+
 ## §8х.1-2, §8х.7 (F1 «засчитать прохождение»): the next breakthrough's scene
 ## played and counted (+1). Nothing past the fourth (the choice's own).
 func count_pass() -> void:
@@ -116,6 +136,51 @@ func choose_stay_now() -> void:
 	MetaStore.set_ending(MetaStore.ENDING_STAY)
 	if is_inside_tree():
 		_director.request_restart(true)
+
+
+## §8х.7 F1 «выбор: очнуться» without a run: the ending, the wake, the credits,
+## the menu.
+func choose_wake_now() -> void:
+	MetaStore.set_ending(MetaStore.ENDING_WAKE)
+	await _wake_to_the_menu()
+
+
+## §8х.5: «очнуться» played - the wake (out of white), the credits, the menu
+## (menu_scene; "" stays: a test).
+func _wake_to_the_menu() -> void:
+	await play_wake()
+	if not is_inside_tree():
+		return
+	await play_credits()
+	if is_inside_tree() and not menu_scene.is_empty():
+		get_tree().change_scene_to_file(menu_scene)
+
+
+## §8х.5: the wake (WakeScene) played by a Cutscene out of white.
+func play_wake() -> void:
+	scene_started.emit(WakeScene.WAKE_ID)
+	plate.close()
+	_hide_interface()
+	scene_set = WakeScene.new()
+	add_child(scene_set)
+	cutscene = Cutscene.new()
+	cutscene.name = "Cutscene"
+	add_child(cutscene)
+	# Out of the roof's white flood: the scene's own white over it first.
+	cutscene.dark.color = Color(1.0, 1.0, 1.0, 1.0)
+	roof_choice.end_flood()
+	noise.rect.visible = false
+	cutscene.camera_on.connect(_hide_world, CONNECT_ONE_SHOT)
+	await cutscene.play(scene_set.steps(), scene_set.camera, scene_set.actors)
+	scene_finished.emit(WakeScene.WAKE_ID)
+
+
+## §8х.5: the credits (CreditsRoll), then they are gone.
+func play_credits() -> void:
+	credits = CreditsRoll.new()
+	credits.name = "Credits"
+	add_child(credits)
+	await credits.play()
 
 
 ## §8х.2: breakthrough `n`'s scene (BreakthroughScenes) played by a Cutscene.
@@ -155,6 +220,20 @@ func _on_run_ended(summary: Dictionary) -> void:
 	if not story_ending():
 		return
 	var ending := summary.duplicate()
+	# §8х.5-6 (slice C): the roof's choice ended the run.
+	match _director.roof_end():
+		RoofChoice.WAKE:
+			await _wake_to_the_menu()
+			return
+		RoofChoice.STAY:
+			# Down the hatch: the dark, no violet noise (no death), the shelter
+			# - the three's `stay` first (Dialogues), the summary over it.
+			noise.rect.visible = true
+			noise.material.set_shader_parameter(&"dark", 1.0)
+			noise.material.set_shader_parameter(&"amount", 0.0)
+			pending_summary = ending
+			_director.request_restart(true)
+			return
 	# Rules §8н.12: the first victory over the boss (no breakthrough yet) - the
 	# scene «Перед делом», the counter to 1; a later one as a death's return.
 	var breakthrough := bool(ending.get("victory", false)) and MetaStore.breakthroughs() == 0

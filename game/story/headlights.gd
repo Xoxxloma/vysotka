@@ -76,6 +76,8 @@ static func beam(from: Vector3, direction: Vector3, length: float, near: float =
 		spot.spot_range = length * 1.6
 		spot.spot_angle = LIGHT_ANGLE
 		spot.shadow_enabled = true
+		# The yard's, not the figures' (they stood white in it): as the rooms' lamps.
+		spot.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
 		# A spot shines along its -z.
 		spot.transform = Transform3D(_basis_with_z(-way), from)
 		root.add_child(spot)
