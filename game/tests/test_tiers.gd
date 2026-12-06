@@ -189,13 +189,17 @@ func test_tier_two_paths_have_their_places_and_hints() -> bool:
 
 # --- the run's end and the stairs --------------------------------------------
 
-func test_the_first_win_over_the_trio_ends_the_run_and_opens_tier_two() -> bool:
+## Rules §8яг.2 (225a740, f56600d): every tier open from the first run - the
+## Trio's first win leads on to the stairs; the shelter's «доступно: ярус 2» by
+## the first arrival.
+func test_the_first_win_over_the_trio_leads_on_to_tier_two() -> bool:
 	_build(2, false)
 	check_eq(MetaStore.tier_reached(), 1, "control: a new game")
+	check_eq(_director.last_tier(), Tiers.levels(), "§8яг.2 every level open from the first run")
 	await _win_the_trio(2101)
-	check_eq(_director.state, RunDirector.State.VICTORY, "§8с.1 the first win: the run ends with her, as before")
-	check_eq(_ended.size(), 1, "run_ended")
-	check_eq(MetaStore.tier_reached(), 2, "§8л.3 tier 2 open")
+	check(_director.state != RunDirector.State.VICTORY, "§8яг.2 the first win: the run goes on")
+	check_eq(_ended.size(), 0, "no run_ended")
+	check_eq(MetaStore.tier_reached(), 2, "§8яг.2 tier 2 open in the shelter")
 	return true
 
 

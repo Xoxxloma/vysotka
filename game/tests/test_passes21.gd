@@ -39,7 +39,8 @@ func _skip_while(running: Callable) -> void:
 
 func test_what_the_next_pass_brings() -> bool:
 	MetaStore.set_breakthroughs(0)
-	check_eq(StoryDirector.next_pass(), StoryDirector.PASS_NONE, "§8х.1 before breakthrough 1 (the Trio's): none")
+	# §8яг.1 (225a740): the first pass is breakthrough 1 («Перед делом»).
+	check_eq(StoryDirector.next_pass(), StoryDirector.PASS_SCENE, "§8яг.1 the first pass: a breakthrough's scene")
 	for n in [1, 2, 3]:
 		MetaStore.set_breakthroughs(n)
 		check_eq(StoryDirector.next_pass(), StoryDirector.PASS_SCENE, "§8х.1 with %d: a breakthrough's scene" % n)
@@ -89,15 +90,21 @@ func test_the_core_fell_holds_the_roof_for_its_scene() -> bool:
 	return true
 
 
-func test_no_hold_before_one_the_choice_after_four() -> bool:
+## §8яг.1, §8яг.3 (225a740): the first pass - held, «Перед делом», breakthrough 1.
+func test_the_first_pass_plays_before_the_job_the_choice_after_four() -> bool:
 	var made := _story_director()
 	var director: RunDirector = made[0]
 	var story: StoryDirector = made[1]
 	await physics_frames(1)
 	MetaStore.set_breakthroughs(0)
+	var started: Array[StringName] = []
+	story.scene_started.connect(func(id: StringName) -> void: started.append(id))
 	director.core_fell.emit({})
 	await physics_frames(1)
-	check(not bool(director.get(&"_roof_held")), "§8н.12 before breakthrough 1: not held (the run's win plays «Перед делом»)")
+	check(bool(director.get(&"_roof_held")), "§8яг.1 the first pass: held for its scene")
+	await _skip_while(func() -> bool: return MetaStore.breakthroughs() < 1)
+	check_eq(started, [BeforeTheJob.ID] as Array[StringName], "§8яг.3 «Перед делом» after the first pass")
+	check_eq(MetaStore.breakthroughs(), 1, "§8яг.1 breakthrough 1")
 	MetaStore.set_breakthroughs(4)
 	var due := [0]
 	story.choice_due.connect(func() -> void: due[0] += 1)

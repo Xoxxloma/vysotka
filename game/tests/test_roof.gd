@@ -160,11 +160,13 @@ func test_the_roof_is_a_level_after_the_tiers() -> bool:
 	return true
 
 
-func test_the_first_win_over_the_brigade_ends_the_run_and_opens_the_roof() -> bool:
+## Rules §8яг.2 (f56600d, the author): the roof open from the first run - the
+## Brigade's first win leads on to it (a whole pass in one run).
+func test_the_first_win_over_the_brigade_leads_on_to_the_roof() -> bool:
 	_build(true, 2)
 	await _win_the_brigade(2202)
-	check_eq(_director.state, RunDirector.State.VICTORY, "§8ф.8 the first win: the run ends with it, as tier 2's first")
-	check_eq(_ended.size(), 1, "run_ended")
+	check(_director.state != RunDirector.State.VICTORY, "§8яг.2 the first win: the run goes on to the roof")
+	check_eq(_ended.size(), 0, "no run_ended")
 	check_eq(MetaStore.tier_reached(), 3, "§8у.13 «дошёл до яруса 3»: the roof open")
 	return true
 

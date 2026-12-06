@@ -6,7 +6,8 @@
 ## «Новая игра» sets it aside), settings.cfg the same.
 extends TestCase
 
-const NEWER := 3
+## A version newer than the game's (§8яг.4 made the game's 3).
+const NEWER := SaveFile.VERSION + 1
 
 var _meta := ""
 var _settings := ""
@@ -159,10 +160,13 @@ func _sample_v1(path: String) -> ConfigFile:
 	return sample
 
 
-func _every_key_as_it_was(sample: ConfigFile, config: ConfigFile, what: String) -> void:
+## `but`: "section/key" changed on purpose by a migration (§8яг.4: the breakthroughs).
+func _every_key_as_it_was(sample: ConfigFile, config: ConfigFile, what: String, but: Array[String] = []) -> void:
 	var lost: Array[String] = []
 	for section in sample.get_sections():
 		for key in sample.get_section_keys(section):
+			if but.has("%s/%s" % [section, key]):
+				continue
 			if not config.has_section_key(section, key) or config.get_value(section, key) != sample.get_value(section, key):
 				lost.append("%s/%s" % [section, key])
 	check(lost.is_empty(), "§8ы.3 %s: every key as it was - lost or changed %s" % [what, lost])
@@ -175,12 +179,16 @@ func test_version_1_brought_to_2_every_key_as_it_was() -> bool:
 	var bytes := FileAccess.get_file_as_string(path)
 	check_eq(MetaStore.scrap(), 140, "§8ы.3 read as version 1: the scrap")
 	check_eq(MetaStore.tier_reached(), 2, "the tier")
-	_every_key_as_it_was(sample, SaveFile.read(path), "read")
+	# §8яг.4 (version 3): the breakthroughs recounted from the passes - 2 then, 1 pass: 1.
+	var recounted: Array[String] = ["%s/%s" % [MetaStore.STORY_SECTION, MetaStore.BREAKTHROUGHS_KEY]]
+	check_eq(MetaStore.breakthroughs(), 1, "§8яг.4 the breakthroughs recounted: min(passes 1, 4)")
+	_every_key_as_it_was(sample, SaveFile.read(path), "read", recounted)
 	check_eq(FileAccess.get_file_as_string(path), bytes, "a read writes nothing (the version with the next write)")
 	MetaStore.set_house_value("probe", 1)
 	var written := _raw(path)
-	check_eq(SaveFile.version_of(written), SaveFile.VERSION, "§8ы.3 written as version 2")
-	_every_key_as_it_was(sample, written, "written")
+	check_eq(SaveFile.version_of(written), SaveFile.VERSION, "§8ы.3 written as the version now")
+	check_eq(int(written.get_value(MetaStore.STORY_SECTION, MetaStore.BREAKTHROUGHS_KEY, -1)), 1, "§8яг.4 written recounted")
+	_every_key_as_it_was(sample, written, "written", recounted)
 	check_eq(int(written.get_value(MetaStore.HOUSE_SECTION, "probe", 0)), 1, "control: the write's own key")
 	return true
 
@@ -238,4 +246,21 @@ func test_settings_the_same() -> bool:
 	Settings.reload()
 	check_eq(int(Settings.value(&"screen/fps_cap")), 30, "§8ы.2 a broken settings.cfg: its copy's")
 	check_eq(SaveFile.status_of(_settings), SaveFile.Status.RESTORED, "its status")
+	return true
+
+
+
+## Rules §8яг.4 (225a740): a version 2 file (breakthrough 1 for the Trio's first
+## fall, no pass yet) - read with its breakthroughs recounted from its passes:
+## 0; one with 3 passes and 3 breakthroughs (the Trio's and two) - 3.
+func test_version_2_recounts_the_breakthroughs_by_the_passes() -> bool:
+	for row: Array in [[1, 0, 0], [3, 3, 3], [4, 6, 4]]:
+		var path := _own_meta()
+		var old := ConfigFile.new()
+		old.set_value(SaveFile.SECTION, SaveFile.VERSION_KEY, 2)
+		old.set_value(MetaStore.STORY_SECTION, MetaStore.BREAKTHROUGHS_KEY, row[0])
+		old.set_value(MetaStore.STORY_SECTION, MetaStore.PASSES_KEY, row[1])
+		old.save(path)
+		check_eq(MetaStore.breakthroughs(), row[2], "§8яг.4 %d breakthroughs, %d passes: %d" % row)
+		check_eq(MetaStore.passes(), row[1], "the passes as they were")
 	return true

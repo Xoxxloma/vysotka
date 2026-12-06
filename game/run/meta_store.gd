@@ -331,7 +331,8 @@ static func add_pass() -> int:
 	return now
 
 
-## Rules §8н.11: the breakthroughs so far (0-4).
+## Rules §8н.11: the breakthroughs so far (0-4) - §8яг.1: the passes of the
+## whole game (a save of before recounted by SaveFile.migrate, version 3).
 static func breakthroughs() -> int:
 	return clampi(int(_read().get_value(STORY_SECTION, BREAKTHROUGHS_KEY, 0)), 0, BREAKTHROUGHS_MAX)
 

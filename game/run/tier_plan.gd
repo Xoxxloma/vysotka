@@ -535,7 +535,9 @@ static func room_key(template: StringName, mirrored: bool) -> String:
 ## had: from the path's pool, its plain and mirrored versions; an exhausted path
 ## borrows from its neighbours (§8а.8), the vents never (R-57, VENT_RESCUE
 ## aside). {template, mirrored, path}; an empty template when every pool is used up.
-static func pick_room(path: StringName, used: Dictionary, rng: RandomNumberGenerator, tier: int = 1) -> Dictionary:
+## `machines`: the place lays tier 2's machines (§8с.13: an odd fighting place) -
+## no room without them (RoomTemplates.NO_MACHINES) is picked for it.
+static func pick_room(path: StringName, used: Dictionary, rng: RandomNumberGenerator, tier: int = 1, machines: bool = false) -> Dictionary:
 	var paths: Array[StringName] = [path]
 	for other: StringName in NEIGHBOURS.get(path, []):
 		paths.append(other)
@@ -547,6 +549,8 @@ static func pick_room(path: StringName, used: Dictionary, rng: RandomNumberGener
 		for template in pool(from, tier):
 			# Rules §8яв.4: the sewing hall and the shaft room once a tier.
 			if RoomTemplates.ONCE_A_TIER.has(template) and (used.has(room_key(template, false)) or used.has(room_key(template, true))):
+				continue
+			if machines and RoomTemplates.NO_MACHINES.has(template):
 				continue
 			for mirrored: bool in [false, true]:
 				if not used.has(room_key(template, mirrored)):

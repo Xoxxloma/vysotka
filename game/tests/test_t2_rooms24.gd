@@ -273,3 +273,39 @@ func test_the_rests_in_the_middle_are_the_locker_room() -> bool:
 		check_eq(_kinds(layout, "turnstiles"), 0, "no turnstiles in it")
 	check(seen.has("locker_row"), "its lockers and benches: %s" % [seen.keys()])
 	return true
+
+
+# --- §8с.13 (the lead after f3c37c7): the machines in every odd room --------------------
+
+func test_no_room_without_machines_on_an_odd_place() -> bool:
+	var rng := RandomNumberGenerator.new()
+	for i in 200:
+		rng.seed = i
+		var picked := TierPlan.pick_room(RoomTemplates.PATH_FLATS, {}, rng, 2, true)
+		if RoomTemplates.NO_MACHINES.has(picked["template"]):
+			failures.append("§8с.13 %s picked for a machines' place (seed %d)" % [picked["template"], i])
+			break
+	var even := 0
+	for i in 200:
+		rng.seed = i
+		if RoomTemplates.NO_MACHINES.has(TierPlan.pick_room(RoomTemplates.PATH_FLATS, {}, rng, 2, false)["template"]):
+			even += 1
+	check(even > 0, "control: the sewing hall still comes on an even place (%d of 200)" % even)
+	return true
+
+
+## §8с.13: room 1's belt in every fighting form of tier 2, plain and mirrored, on many seeds.
+func test_room_one_s_belt_fits_every_form() -> bool:
+	for path: StringName in RoomTemplates.TIER2_POOL:
+		for id: StringName in RoomTemplates.TIER2_POOL[path]:
+			if RoomTemplates.NO_MACHINES.has(id):
+				continue
+			for mirrored: bool in [false, true]:
+				var misses := 0
+				for seed in 12:
+					var layout := RoomTemplates.make(id, mirrored, AssemblyPicks.new(), seed)
+					var laid := Workshops.lay(layout, 1, hash([seed, id]))
+					if not bool(laid["belt"]):
+						misses += 1
+				check_eq(misses, 0, "§8с.13 %s%s: room 1's belt fits (misses of 12)" % [id, " mirrored" if mirrored else ""])
+	return true

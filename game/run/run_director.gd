@@ -1424,13 +1424,14 @@ func tier_number() -> int:
 
 
 ## Rules §8с.1 (the lead: one function for the run's last tier, as run/tiers and
-## later run/roof move it): the tier whose boss ends the run - run/tiers, no
-## further than the tiers the player has opened (the first win over the Trio
-## opens tier 2, §8л.3: that run still ends with her).
-## Rules §8ф.8 (task 21, idea 6): the roof is a level after the tiers (run/roof),
-## opened as tier 2 is: the first win over the last tier's boss opens it.
+## later run/roof move it): the level whose boss ends the run - the last of all.
+## §8яг.2 (225a740, f56600d; the author: «прорыв это ПРОХОД ВСЕЙ ИГРЫ»): every
+## tier and the roof open from the first run - the Trio's win always leads on
+## to tier 2, the Brigade's to the roof, a whole pass in one run (§8ф.8 as was:
+## a level opened by its boss gone); a tier's «доступно: ярус N» in the shelter
+## by the first arrival there (tier_reached, _start_stairs).
 func last_tier() -> int:
-	return mini(Tiers.levels(), MetaStore.tier_reached())
+	return Tiers.levels()
 
 
 ## Rules §8ф (task 21, idea 6): the run is on the roof's level (its stairs or the roof).
@@ -1458,6 +1459,8 @@ func request_restart(fresh_seed: bool) -> void:
 func summary() -> Dictionary:
 	return {
 		"victory": state == State.VICTORY,
+		# Rules §8яг: a victory on the roof is a pass of the whole game (END_PASS).
+		"pass": state == State.VICTORY and on_roof(),
 		"level": run.level,
 		"room": run.room,
 		"rooms": run.tier.size() if run.tier != null else LevelTable.room_count(),
@@ -2070,7 +2073,10 @@ func _start_tier_room() -> void:
 	var met_before := true
 	# §8ш.3: an event room takes the place the skirmish would have had.
 	if TierPlan.FIGHTING.has(type) or type == TierPlan.EVENT:
-		pick = TierPlan.pick_room(run.path, run.tier_used, rng, run.tier.number)
+		# Rules §8с.13 (the lead after f3c37c7): a room with no machines (the sewing
+		# hall) only on an even fighting place - the odd ones keep their machines.
+		var machines := run.level >= 2 and TierPlan.FIGHTING.has(type) and Workshops.machine_room(_fighting_ordinal())
+		pick = TierPlan.pick_room(run.path, run.tier_used, rng, run.tier.number, machines)
 		if String(pick["template"]) == "":
 			pick = {"template": LevelTable.REST_TEMPLATE, "mirrored": false, "path": run.path}
 		run.tier_used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
@@ -3044,6 +3050,8 @@ func _start_stairs() -> void:
 	run.room = 0
 	_refill_armor()
 	PropPreload.collect()
+	# §8яг.2: the first arrival on the tier opens it in the shelter («доступно: ярус N»).
+	MetaPerks.open_tier(run.level)
 	var layout := RoomTemplates.make(RoomTemplates.STAIRWAY)
 	layout.path = run.path
 	layout.dress_seed = hash([run.run_seed, run.level, run.room, &"neon"])

@@ -104,6 +104,9 @@ const TIER2_POOL: Dictionary[StringName, Array] = {
 }
 ## Rules §8яв.4, §8яв.6а: rooms a tier gives once (either version).
 const ONCE_A_TIER: Array[StringName] = [&"t2_shaft_room", &"t2_sewing_hall"]
+## Rules §8с.13 (the lead after f3c37c7): rooms that lay no machines (Workshops.lay)
+## - only on an even fighting place of tier 2.
+const NO_MACHINES: Array[StringName] = [&"t2_sewing_hall"]
 ## §8с.12: the cable tunnel gives its tunnel first, as the vents their ducts.
 const TIER2_FIRST: Dictionary[StringName, StringName] = {PATH_VENT: &"t2_cable_tunnel"}
 ## The obstacle kinds of a room (RoomLayout.obstacle_kinds).

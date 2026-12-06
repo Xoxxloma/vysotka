@@ -7,6 +7,8 @@ const PANEL_WIDTH := 780.0
 ## Rules §8н.13 (task 19): the texts are keys of the strings table.
 const TITLE_DEATH := &"END_DEATH"
 const TITLE_VICTORY := &"END_VICTORY"
+## Rules §8яг (the scriptwriter's 56e8391): a pass - the roof core's fall - «ДОМ ПРОЙДЕН».
+const TITLE_PASS := &"END_PASS"
 const PLACE_TEXT := &"END_PLACE"
 const PLACE_NAMED_TEXT := &"END_PLACE_NAMED"
 ## What a hit is called when nobody is to blame for it, by HitInfo kind (keys).
@@ -52,7 +54,7 @@ func _fill_hints() -> void:
 func show_summary(summary: Dictionary) -> void:
 	var victory: bool = summary.get("victory", false)
 	var color := UiStyle.COLOR_VICTORY if victory else UiStyle.COLOR_DEATH
-	_title.text = tr(TITLE_VICTORY if victory else TITLE_DEATH)
+	_title.text = tr((TITLE_PASS if bool(summary.get("pass", false)) else TITLE_VICTORY) if victory else TITLE_DEATH)
 	_title.add_theme_color_override(&"font_color", color)
 	_panel.add_theme_stylebox_override(&"panel", UiStyle.panel_box(color))
 

@@ -63,16 +63,15 @@ func setup(director: RunDirector) -> void:
 	roof_choice.decided.connect(_on_choice_decided)
 
 
-## Rules §8х.1: what the next pass brings - a breakthrough's scene (2-4: one
-## shown already, §8н.12's first by the Trio's first fall), the choice after
-## the fourth, nothing once an ending is chosen (or before breakthrough 1).
+## Rules §8х.1 with §8яг.1 (225a740, the author: «прорыв это ПРОХОД ВСЕЙ
+## ИГРЫ»): what the next pass brings - a breakthrough's scene (1: «Перед делом»,
+## 2-4 their own), the choice on the fifth, nothing once an ending is chosen.
 static func next_pass() -> StringName:
 	if not MetaStore.ending().is_empty():
 		return PASS_NONE
-	var shown := MetaStore.breakthroughs()
-	if shown >= MetaStore.BREAKTHROUGHS_MAX:
+	if MetaStore.breakthroughs() >= MetaStore.BREAKTHROUGHS_MAX:
 		return PASS_CHOICE
-	return PASS_SCENE if shown >= 1 else PASS_NONE
+	return PASS_SCENE
 
 
 ## The roof's core down: a breakthrough's scene (the run held - hold_roof right
@@ -87,9 +86,19 @@ func _on_core_fell(_info: Dictionary) -> void:
 	match next_pass():
 		PASS_SCENE:
 			_director.hold_roof()
+			var first := MetaStore.breakthroughs() == 0
 			await count_pass()
-			if is_inside_tree():
-				_director.finish_roof(PASS_SCENE)
+			if not is_inside_tree():
+				return
+			# §8н.15б with §8яг.5: the slice's «to be continued» after the first pass.
+			if first and slice_build:
+				end_card = EndCard.new()
+				add_child(end_card)
+				await end_card.closed
+				if not menu_scene.is_empty():
+					get_tree().change_scene_to_file(menu_scene)
+				return
+			_director.finish_roof(PASS_SCENE)
 		PASS_CHOICE:
 			# Held only for a choice to make (RoofChoice, slice C): without one
 			# the run is won by the roof's time.
@@ -111,12 +120,16 @@ func _on_choice_decided(end: StringName) -> void:
 
 
 ## §8х.1-2, §8х.7 (F1 «засчитать прохождение»): the next breakthrough's scene
-## played and counted (+1). Nothing past the fourth (the choice's own).
+## played and counted (+1) - §8яг.3: the first «Перед делом», then back to the
+## basement; nothing past the fourth (the choice's own).
 func count_pass() -> void:
 	var shown := MetaStore.breakthroughs() + 1
-	if shown < 2 or shown > MetaStore.BREAKTHROUGHS_MAX:
+	if shown < 1 or shown > MetaStore.BREAKTHROUGHS_MAX:
 		return
-	await play_breakthrough(shown)
+	if shown == 1:
+		await play_before_the_job()
+	else:
+		await play_breakthrough(shown)
 	MetaStore.set_breakthroughs(shown)
 	pass_counted.emit(shown)
 
@@ -234,26 +247,12 @@ func _on_run_ended(summary: Dictionary) -> void:
 			pending_summary = ending
 			_director.request_restart(true)
 			return
-	# Rules §8н.12: the first victory over the boss (no breakthrough yet) - the
-	# scene «Перед делом», the counter to 1; a later one as a death's return.
-	var breakthrough := bool(ending.get("victory", false)) and MetaStore.breakthroughs() == 0
-	# The scene breaks the screen up itself (its first step).
-	if not breakthrough:
-		await noise.play()
+	# Rules §8яг.2 (225a740): no breakthrough for a victory over a boss - the
+	# Trio's always leads on; a breakthrough is the roof core's fall (the pass,
+	# _on_core_fell: «Перед делом» the first). An end as a death's return.
+	await noise.play()
 	if not is_inside_tree():
 		return
-	if breakthrough:
-		await play_before_the_job()
-		MetaStore.set_breakthroughs(1)
-		if not is_inside_tree():
-			return
-		if slice_build:
-			end_card = EndCard.new()
-			add_child(end_card)
-			await end_card.closed
-			if not menu_scene.is_empty():
-				get_tree().change_scene_to_file(menu_scene)
-			return
 	pending_summary = ending
 	_director.request_restart(true)
 

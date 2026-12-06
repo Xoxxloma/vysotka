@@ -23,7 +23,8 @@ extends RefCounted
 
 enum Status { NONE, OK, RESTORED, NEWER }
 
-const VERSION := 2
+## 3: §8яг.4 (225a740) - the breakthroughs the passes of the whole game.
+const VERSION := 3
 const SECTION := "save"
 const VERSION_KEY := "version"
 const TMP := ".tmp"
@@ -88,9 +89,13 @@ static func status_of(path: String) -> Status:
 
 ## Rules §8ы.3: `config` of version `from` brought to VERSION, every key as it
 ## was. 1 -> 2: the keys stay as they are (version 1 is the format up to now).
+## 2 -> 3 (§8яг.4, the author: «прорыв это ПРОХОД ВСЕЙ ИГРЫ»): a meta file's
+## breakthroughs recounted from its passes, min(passes, MetaStore.BREAKTHROUGHS_MAX)
+## - the Trio's taken back; the rest as it was.
 static func migrate(config: ConfigFile, from: int) -> void:
-	if from <= 1:
-		pass
+	if from <= 2 and config.has_section_key(MetaStore.STORY_SECTION, MetaStore.BREAKTHROUGHS_KEY):
+		var passes := maxi(int(config.get_value(MetaStore.STORY_SECTION, MetaStore.PASSES_KEY, 0)), 0)
+		config.set_value(MetaStore.STORY_SECTION, MetaStore.BREAKTHROUGHS_KEY, mini(passes, MetaStore.BREAKTHROUGHS_MAX))
 	config.set_value(SECTION, VERSION_KEY, VERSION)
 
 
