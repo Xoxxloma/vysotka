@@ -123,10 +123,13 @@ const PACE: Array[float] = [1.0, 1.0, 1.15]
 ## A break takes ×1.25; the foreman in the star ×1.5.
 const BREAK_TAKES := 1.25
 const STAR_FOREMAN_TAKES := 1.5
-## Gathering: their walk (m/s), how near their places, the most it lasts.
+## Gathering: their walk (m/s), how near their places, the most it lasts -
+## §8у.14: a formation runs once all are at their places (from a corner to the
+## far one across the hall, round its things, 3 s left one behind as it began);
+## GATHER_MOST only a stop for one held fast.
 const GATHER_SPEED := 6.0
 const GATHER_NEAR := 0.6
-const GATHER_MOST := 3.0
+const GATHER_MOST := 6.0
 ## LINE: its passes, how far from the walls it turns.
 const LINE_PASSES := 2
 const WALL_MARGIN := 1.5
