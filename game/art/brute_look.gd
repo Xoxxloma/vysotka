@@ -211,8 +211,11 @@ func _add_steam() -> void:
 	_steam = CPUParticles3D.new()
 	_steam.name = "Steam"
 	_steam.emitting = false
-	_steam.amount = 18
-	_steam.lifetime = 0.7
+	# Its puffs ride with him (he stands through a windup): none left hanging
+	# behind his back as his pose leans and trembles.
+	_steam.local_coords = true
+	_steam.amount = 14
+	_steam.lifetime = 0.5
 	_steam.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	_steam.emission_sphere_radius = 0.08
 	_steam.direction = Vector3.UP

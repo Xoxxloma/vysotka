@@ -214,3 +214,13 @@ func test_the_three_s_wrists_stay_by_their_forearms() -> bool:
 		check(worst > 0.0 and worst <= WRIST_MOST, "§8яд.8 the %s's hands by their forearms: at most %.0f° (%s)" % [who, worst, worst_at])
 		figure.queue_free()
 	return true
+
+
+## game-developer-3's find (task 25): soft dust, smoke and steam sprites keep the
+## particle's scale - without it the slots not yet emitted drew as full-size black
+## squares at the emitter, and the scale curves did nothing.
+func test_soft_puffs_keep_their_scale() -> bool:
+	var material := ChamberFx._soft_particles()
+	check_eq(material.billboard_mode, BaseMaterial3D.BILLBOARD_PARTICLES, "turned to the camera")
+	check(material.billboard_keep_scale, "§8яд.5в their scale kept: no black squares, the curves work")
+	return true

@@ -620,7 +620,7 @@ static func dust_ring(parent: Node, at: Vector3, reach: float) -> Node3D:
 		grow.add_point(Vector2(0.0, 0.5))
 		grow.add_point(Vector2(1.0, 1.6))
 		puffs.scale_amount_curve = grow
-		puffs.mesh = _soft_puff(float(layer[1]) * 3.2)
+		puffs.mesh = _soft_puff(float(layer[1]) * 2.8)
 		puffs.material_override = _soft_particles()
 		puffs.color = DUST_GREY
 		puffs.color_ramp = _fading(DUST_GREY)
@@ -648,7 +648,7 @@ static func dust_ring(parent: Node, at: Vector3, reach: float) -> Node3D:
 	spread.add_point(Vector2(0.0, 0.8))
 	spread.add_point(Vector2(1.0, 2.2))
 	haze.scale_amount_curve = spread
-	haze.mesh = _soft_puff(2.2)
+	haze.mesh = _soft_puff(1.4)
 	haze.material_override = _soft_particles()
 	haze.color = DUST_HAZE
 	haze.color_ramp = _fading(DUST_HAZE)
@@ -794,7 +794,7 @@ static func smoke_column(parent: Node, at: Vector3) -> Node3D:
 	grow.add_point(Vector2(0.0, 0.5))
 	grow.add_point(Vector2(1.0, 2.4))
 	column.scale_amount_curve = grow
-	column.mesh = _soft_puff(1.3)
+	column.mesh = _soft_puff(1.0)
 	column.material_override = _soft_particles()
 	column.color = SMOKE_DARK
 	column.color_ramp = _fading(SMOKE_DARK)
@@ -824,7 +824,7 @@ static func smoke_column(parent: Node, at: Vector3) -> Node3D:
 	spread.add_point(Vector2(0.0, 1.0))
 	spread.add_point(Vector2(1.0, 3.0))
 	cap.scale_amount_curve = spread
-	cap.mesh = _soft_puff(1.6)
+	cap.mesh = _soft_puff(1.1)
 	cap.material_override = _soft_particles()
 	cap.color = SMOKE_DARK
 	cap.color_ramp = _fading(SMOKE_DARK)
@@ -964,6 +964,10 @@ static func _soft_puff(size: float) -> QuadMesh:
 static func _soft_particles() -> StandardMaterial3D:
 	var material := _lit_particles()
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	# The particle's scale kept (game-developer-3's find): without it the slots
+	# not yet emitted (scale 0, colour 0) drew as full-size black squares at the
+	# emitter, and the scale curves did nothing.
+	material.billboard_keep_scale = true
 	material.albedo_texture = _soft()
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	# No one's shadow on a puff (the hero's made a dark square of the dust behind
