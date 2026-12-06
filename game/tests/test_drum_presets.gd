@@ -526,23 +526,29 @@ func test_the_chain_of_step_3() -> bool:
 	return true
 
 
-func test_the_arson_of_step_3_and_its_afterburn() -> bool:
+## Rules §8яб.4 (task 23): the presets' arson is a canister thrown to the aim
+## (5 m ahead: the override's), its pool 4 m across there; the fire's numbers
+## of §3а - 4 every 0.25 s for 4 s, 8 a second for 3 s off it.
+func test_the_arson_of_step_3_a_canister_s_pool_and_its_afterburn() -> bool:
 	_stage(DrumPresets.STEP_3)
 	var near := _enemy(CREEP_SCENE, Vector3(1.2, 0.0, -5.5))
-	var past := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -6.6))
-	var walker := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -3.0))
+	var past := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -7.6))
+	var walker := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -4.0))
 	await physics_frames(2)
 	_effects.cast(&"arson")
-	check_near(near.health.max_hp - near.health.hp, 4.0, "6 m by 3 m: 1.2 m aside and 5.5 m on, burnt 4")
-	check_near(past.health.hp, past.health.max_hp, "6.6 m on: not on the strip")
-	# The walker steps off the strip at once: it burns on, 8 a second for 3 s.
-	walker.global_position = Vector3(6.0, 0.0, -3.0)
+	check_near(near.health.hp, near.health.max_hp, "§8яб.4 the canister in the air: nothing yet")
+	await seconds(0.55)
+	check_near(near.health.max_hp - near.health.hp, 4.0, "§8яб.4 its pool at the aim, 4 m across: 1.3 m off its middle, burnt 4")
+	check_near(past.health.hp, past.health.max_hp, "2.6 m off its middle: out of it")
+	# The walker steps out of the pool: it burns on, 8 a second for 3 s.
+	walker.global_position = Vector3(6.0, 0.0, -4.0)
 	await seconds(1.0)
 	check_near(walker.health.max_hp - walker.health.hp, 4.0 + 8.0, "off the fire: 8 a second", 2.1)
 	await seconds(2.5)
 	check_near(walker.health.max_hp - walker.health.hp, 4.0 + 24.0, "for 3 s: 24 in all after the 4", 2.1)
 	check(not _effects.is_afterburning(walker), "and it is over")
 	check(_effects.is_afterburning(near), "control: the one still in the fire keeps its afterburn ready")
+	await seconds(0.5)
 	check_near(near.health.max_hp - near.health.hp, 4.0 * 16.0, "the one that stayed: 4 every 0.25 s for 4 s", 4.1)
 	return true
 
@@ -634,14 +640,18 @@ func test_empty_mode_1_skips_the_empty_chambers() -> bool:
 	return true
 
 
+## Rules §8яб.2 (task 23): the presets' heartburst is «Синтез»'s core - thrown
+## to the aim, 1.5 s of its pull, then 60 within 5 m of it; its +10 at the shot.
 func test_the_heartburst_of_the_concept() -> bool:
 	_stage(DrumPresets.CONCEPT)
 	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -6.0))
 	await physics_frames(2)
 	var before := _controller.psychosis_accumulated()
 	_effects.cast(&"heartburst")
-	check_near(creep.health.max_hp - creep.health.hp, 60.0, "the heartburst of §4: 60 in 7 m")
 	check_near(_controller.psychosis_accumulated() - before, 10.0, "and +10 psychosis")
+	check_near(creep.health.hp, creep.health.max_hp, "§8яб.2 the core first")
+	await seconds(2.1)
+	check_near(creep.health.max_hp - creep.health.hp, 60.0, "§8яб.2 its blast: 60 within 5 m of where it fell")
 	return true
 
 
@@ -650,12 +660,14 @@ func test_the_heartburst_of_the_concept() -> bool:
 ## the function each frame). Now its entry goes, the others burn on.
 func test_one_freed_while_burning_on_stops_no_other_afterburn() -> bool:
 	_stage(DrumPresets.STEP_3)
-	var first := _enemy(CREEP_SCENE, Vector3(-0.5, 0.0, -3.0))
-	var second := _enemy(CREEP_SCENE, Vector3(0.5, 0.0, -3.0))
+	var first := _enemy(CREEP_SCENE, Vector3(-0.5, 0.0, -5.0))
+	var second := _enemy(CREEP_SCENE, Vector3(0.5, 0.0, -5.0))
 	await physics_frames(2)
 	_effects.cast(&"arson")
-	first.global_position = Vector3(-6.0, 0.0, -3.0)
-	second.global_position = Vector3(6.0, 0.0, -3.0)
+	# §8яб.4: its pool at the aim, 5 m ahead, as the canister lands.
+	await seconds(0.55)
+	first.global_position = Vector3(-6.0, 0.0, -5.0)
+	second.global_position = Vector3(6.0, 0.0, -5.0)
 	await seconds(0.5)
 	check(_effects.is_afterburning(first) and _effects.is_afterburning(second), "control: both burn on")
 	first.free()

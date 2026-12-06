@@ -19,7 +19,7 @@
 # autoloads exist): the game's scripts are loaded at run time.
 extends SceneTree
 
-const SITUATIONS := ["fight", "horde", "horde_psy75", "boss", "shelter"]
+const SITUATIONS := ["fight", "horde", "horde_psy75", "boss", "shelter", "workshop", "brigade", "roof", "flats"]
 ## The first wall seconds after the fight begins are not counted (the room's
 ## first frames build things once).
 const WARMUP_SEC := 2.0
@@ -125,6 +125,17 @@ func _knobs() -> Dictionary:
 			knobs.merge({&"run/basement": 0.0, &"run/start_at_boss": 1.0})
 		"shelter":
 			knobs.merge({&"run/basement": 1.0})
+		# game-developer2's perf pass of task 21's content (the lead): tier 2's
+		# fight (the workshops' haze), the Brigade's, the roof's (its city), a
+		# fight of tier 1 (its corridors' background flats: by the seed).
+		"workshop":
+			knobs.merge({&"run/basement": 0.0, &"run/start_tier": 2.0, &"run/roof": 0.0, &"tier/skirmishes": 0.0, &"tier/fights": 1.0, &"tier/hordes": 0.0, &"tier/elites": 0.0, &"tier/event_rooms": 0.0})
+		"brigade":
+			knobs.merge({&"run/basement": 0.0, &"run/start_tier": 2.0, &"run/start_at_boss": 1.0, &"t2boss/brigade": 1.0, &"boss2/intro": 0.0, &"run/roof": 0.0})
+		"roof":
+			knobs.merge({&"run/basement": 0.0, &"run/start_tier": 3.0, &"run/roof": 1.0, &"roof/intro": 0.0})
+		"flats":
+			knobs.merge({&"run/basement": 0.0, &"tier/skirmishes": 1.0, &"tier/fights": 0.0, &"tier/hordes": 0.0, &"tier/elites": 0.0})
 	return knobs
 
 
@@ -156,6 +167,9 @@ func _play(scene: Node) -> void:
 		elif fighting and state == "INSTALL":
 			bot.call(&"_release_all")
 			bot.call(&"_answer_install", director, drum)
+		elif fighting and (state == "CLEARED" or state == "HALL") and started < 0:
+			# The new situations begin on a tier's stairs: out by the bot's way to a door.
+			bot.call(&"_leave", frame, player, arena, director, _seed)
 		elif fighting and state == "CHOOSE":
 			bot.call(&"_release_all")
 			var offered: Array = director.call(&"offered_upgrades")

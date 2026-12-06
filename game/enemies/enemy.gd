@@ -322,7 +322,10 @@ func _physics_process(delta: float) -> void:
 		return
 	if not _slam_spent:
 		_check_wall_slam(pushed)
-	_knockback = _knockback.move_toward(Vector3.ZERO, tune(&"enemy/knockback_friction") * delta)
+	# Rules §8яб.5 (task 23, game-developer2's): on «Таран-привод»'s wet floor a
+	# push slides half as far again (its friction × WetFloor.FRICTION).
+	var friction := tune(&"enemy/knockback_friction") * (WetFloor.friction_scale(get_tree(), global_position) if _knockback != Vector3.ZERO else 1.0)
+	_knockback = _knockback.move_toward(Vector3.ZERO, friction * delta)
 	if flung and _over_shaft():
 		_fall()
 	elif flung and _over_hatch():
@@ -694,6 +697,19 @@ static func knocked_into(target: Node3D, target_radius: float, reach: float) -> 
 ## «Чапаев»: the hero's pushes only); null when nobody did.
 func pushed_by() -> Node:
 	return _push_source if is_instance_valid(_push_source) else null
+
+
+## Rules §8яб.2 (task 23, game-developer2's «Синтез»): drawn at `velocity`
+## (m/s, flat) this tick - its push set to it, not added and not scaled (the
+## drawing's own strength is the caller's); no wall's blow of a pull. A held or
+## thrown enemy is not drawn.
+func pull(velocity: Vector3) -> void:
+	if _holder != null or _thrown:
+		return
+	_knockback = Vector3(velocity.x, 0.0, velocity.z)
+	_slam_spent = true
+	# A pull is no strike's push (game-developer's is_knocked: none of its blows).
+	_strike_push = false
 
 
 func clear_knockback() -> void:

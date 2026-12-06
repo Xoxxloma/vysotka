@@ -9,9 +9,10 @@
 ##   hits splashes boiling water round the hero - a puddle of `radius` for `sec`
 ##   (WaterPuddle.burns_enemies, steam, no red) burning the enemies in it `dps`
 ##   a second, never the hero;
-## - «Таран-привод» (her cleaner's, active): the ram's flight dragging whom it
-##   strikes along (ModuleEffects.ram_drive); one of them slammed into a wall
-##   while dragged is stunned `stun` s;
+## - «Таран-привод» (her cleaner's, active; rules §8яб.5, task 23): a wide
+##   swing before the hero - `arc_deg` and `reach`, `damage` and a push of
+##   `knockback` (ModuleEffects.ram_swing) - its floor wet `wet_sec` (WetFloor:
+##   a push over it slides half as far again, `wet_friction`);
 ## - «Сцепка» (the Brigade's, active): a chain on up to `targets` enemies in the
 ##   lane `length` x `width` ahead (the nearest first), pulled to their middle -
 ##   after `hit_sec` each takes `damage` and is stunned `stun` s;
@@ -38,7 +39,12 @@ const TUNING: Dictionary[StringName, float] = {
 	&"trophy/thermo_loop/radius": 2.0,
 	&"trophy/thermo_loop/sec": 3.0,
 	&"trophy/thermo_loop/dps": 8.0,
-	&"trophy/ram_drive/stun": 2.0,
+	&"trophy/ram/arc_deg": 140.0,
+	&"trophy/ram/reach": 4.0,
+	&"trophy/ram/damage": 30.0,
+	&"trophy/ram/knockback": 12.0,
+	&"trophy/ram/wet_sec": 5.0,
+	&"trophy/ram/wet_friction": 0.67,
 	&"trophy/watch_code/count": 2.0,
 	&"trophy/watch_code/sec": 8.0,
 	&"trophy/watch_code/damage": 10.0,
@@ -119,7 +125,6 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -
 	Events.door_taken.connect(_on_door)
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.drum_fired.connect(_on_drum_fired)
-	Events.wall_slammed.connect(_on_wall_slammed)
 
 
 ## True while the rewards' drum holds the trophy `id`.
@@ -271,17 +276,10 @@ func _on_module_cast(id: StringName) -> void:
 	match id:
 		RAM_DRIVE:
 			if is_instance_valid(_effects):
-				_effects.ram_drive(_effects.shot_scale())
+				_effects.ram_swing(tune(&"trophy/ram/arc_deg"), tune(&"trophy/ram/reach"), tune(&"trophy/ram/damage"),
+					tune(&"trophy/ram/knockback"), tune(&"trophy/ram/wet_sec"), _effects.shot_scale(), tune(&"trophy/ram/wet_friction"))
 		COUPLING:
 			_couple()
-
-
-## «Таран-привод»: one it dragged, slammed into a wall - stunned longer.
-func _on_wall_slammed(enemy: Node3D, _hit: HitInfo) -> void:
-	if not has(RAM_DRIVE) or not is_instance_valid(_effects) or not _effects.was_dragged(enemy):
-		return
-	if is_instance_valid(enemy) and enemy.has_method(&"stun"):
-		enemy.call(&"stun", tune(&"trophy/ram_drive/stun"))
 
 
 ## «Сцепка»: the enemies in the lane ahead (the nearest first, `targets` at

@@ -93,6 +93,9 @@ const TUNING: Dictionary[StringName, float] = {
 	## Rules §8б.4: in step 3 a step with a passive augment under the hammer
 	## costs this share of `drum/cooldown`.
 	&"drum/passive_skip_cost": 0.5,
+	## Rules §8яб.7а (task 23, the critic's): after a setup chamber (SETUP_MODULES)
+	## the recharge its shot starts is this share of the cooldown.
+	&"drum/setup_cooldown": 0.5,
 	## Rules §8в.5: the loop - a swing of the fists that hit someone cuts the
 	## cooldown by this much (a swing, not an enemy).
 	&"drum/charge_per_hit": 0.4,
@@ -120,6 +123,8 @@ const STRIKE_EMPTY := &"empty"
 ## The modules that carry the hero (rules §8в.6): their own blow on arrival
 ## stands for the strike's.
 const CARRIERS: Array[StringName] = [&"lunge", &"ram"]
+## Rules §8яб.7а: the setups - they lay a thing for the next shot to use.
+const SETUP_MODULES: Array[StringName] = [&"coupling", &"stun", &"ram_drive", &"arson"]
 
 ## The knob of task 8 (game-developer's TierRewards registers it; rules §8б).
 const REWARDS_KEY := &"run/rewards"
@@ -287,7 +292,7 @@ func strike_shot() -> Dictionary:
 		out["module"] = jam["module"]
 		return out
 	var result := drum.fire_chamber(false, _rng, 0.0, true)
-	_start_cooldown(_tune(&"drum/cooldown"))
+	_start_cooldown(_tune(&"drum/cooldown") * setup_share(result))
 	var outcome: StringName = result["outcome"]
 	var module: StringName = result["module"]
 	out["module"] = module
@@ -429,6 +434,14 @@ func advance(delta: float) -> void:
 			_load_glitch()
 
 
+## Rules §8яб.7а: the share of the cooldown a shot's `result` starts - a setup
+## module's `drum/setup_cooldown`, any other 1.
+func setup_share(result: Dictionary) -> float:
+	if result.get("outcome", &"") == Drum.OUT_MODULE and SETUP_MODULES.has(result.get("module", ModuleDb.NONE)):
+		return clampf(_tune(&"drum/setup_cooldown"), 0.0, 1.0)
+	return 1.0
+
+
 ## The shot. True when the drum acted (a misfire is an act too); false, with
 ## Events.drum_denied, when it could not.
 func fire() -> bool:
@@ -448,7 +461,7 @@ func fire() -> bool:
 		# §8б.2: no tax in the rewards' drum.
 		var tax := _drum_tune(&"drum/misfire_per_strong") if DrumPresets.misfires(_run_preset) and not _rewards else 0.0
 		result = drum.fire_chamber(DrumPresets.is_random(_run_preset), _rng, tax, skip_empty())
-	_start_cooldown(_tune(&"drum/cooldown"))
+	_start_cooldown(_tune(&"drum/cooldown") * setup_share(result))
 	var outcome: StringName = result["outcome"]
 	var module: StringName = result["module"]
 	var tier := 0

@@ -432,45 +432,6 @@ func test_thermo_loop_every_fourth_hit_boils_the_enemies_not_the_hero() -> bool:
 	return true
 
 
-func test_ram_drive_drags_and_a_wall_stuns_for_two_seconds() -> bool:
-	_stage([&"ram_drive"])
-	var wall := StaticBody3D.new()
-	wall.collision_layer = Layers.WORLD
-	wall.collision_mask = 0
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(12.0, 3.0, 0.6)
-	shape.shape = box
-	wall.add_child(shape)
-	wall.position = Vector3(0.0, 1.5, -6.5)
-	add_node(wall)
-	var creep := _creep(Vector3(0.0, 0.0, -2.0))
-	var slams: Array = []
-	var on_slam := func(enemy: Node3D, _hit: HitInfo) -> void:
-		if enemy == creep:
-			slams.append(Time.get_ticks_msec())
-	Events.wall_slammed.connect(on_slam)
-	await physics_frames(3)
-	_fire(1)
-	var stunned_at := -1.0
-	for frame in 90:
-		await physics_frames(1)
-		if not slams.is_empty() and stunned_at < 0.0:
-			stunned_at = 0.0
-			check(_effects.was_dragged(creep), "§8щ.2 dragged by it")
-			break
-	Events.wall_slammed.disconnect(on_slam)
-	check(1000.0 - creep.health.hp >= 30.0 - 0.01, "§8щ.2 struck by the ram: %.1f" % (1000.0 - creep.health.hp))
-	check(not slams.is_empty(), "§8щ.2 dragged into the wall 4.5 m on: slammed")
-	if slams.is_empty():
-		return true
-	await seconds(1.6)
-	check(creep.is_stunned(), "§8щ.2 still stunned 1.6 s after (a wall's own stun is 0.6 s)")
-	await seconds(0.6)
-	check(not creep.is_stunned(), "2 s, then free")
-	return true
-
-
 func test_coupling_pulls_three_in_the_lane_together() -> bool:
 	_stage([&"coupling"])
 	var near := _creep(Vector3(0.0, 0.0, -3.0))

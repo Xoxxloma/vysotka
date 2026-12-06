@@ -236,10 +236,11 @@ func test_the_cursed_chamber_opens_at_2_and_blasts() -> bool:
 	check_eq(shot, {"charged": true, "carries": false, "outcome": DrumController.STRIKE_CURSED, "module": ModuleDb.NONE}, "§8в.11 the cursed shot")
 	check_near(_controller.psychosis_total() - before, 12.0, "§8в.11 +12 psychosis", 0.001)
 	check_eq(_glitches, [Glitches.TIER_BLIND] as Array[int], "§8в.11 the blindness")
-	check_eq(_cursed, [1.0] as Array[float], "the blast at power 1")
-	check_near(near.health.max_hp - near.health.hp, 80.0, "§8в.11 80 within 8 m", 0.01)
-	check_near(far.health.max_hp - far.health.hp, 0.0, "nothing past 8 m", 0.01)
-	check(near.knockback_velocity().length() > 10.0, "§8в.11 thrown: %.1f m/s" % near.knockback_velocity().length())
+	check_eq(_cursed, [1.0] as Array[float], "the discharge at power 1")
+	# Rules §8яб.3 (task 23): every enemy in the frame (here no camera: all), 80, no push.
+	check_near(near.health.max_hp - near.health.hp, 80.0, "§8яб.3 80 at every enemy", 0.01)
+	check_near(far.health.max_hp - far.health.hp, 80.0, "§8яб.3 9 m off too: no radius", 0.01)
+	check(near.knockback_velocity().length() < 0.01, "§8яб.3 no push: a discharge, not a blast")
 	# Whatever psychosis is, the glitch is the blindness (§6 off in the loop).
 	_controller.add_psychosis(70.0, false)
 	_charge()
