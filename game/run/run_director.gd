@@ -270,6 +270,10 @@ const TUNING: Dictionary[StringName, float] = {
 	## Rules §8н.8: 0, a death's violet noise into the shelter and the summary over
 	## it; 1, the end screen of before (§8з.3) - for the old tests.
 	&"run/end_screen": 0.0,
+	## The author's plan 26, А2: 1, the breakthroughs, the wake and the stay as
+	## comics (StoryDirector.play_comic, where their file is); 0, the scenes on the
+	## engine of task 19 (the old tests).
+	&"story/comics": 1.0,
 	## Rules §8о.4 (task 20): 1, the Trio's entrance as the fight in her arena
 	## begins (BossIntro); 0, the fight at once (the old tests).
 	&"boss/intro": 1.0,

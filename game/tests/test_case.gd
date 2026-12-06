@@ -128,7 +128,9 @@ func pin() -> void:
 	# in a boss's room, no door saying «Трофей не взят»; a test of them names it.
 	# Rules §8ч.1 (task 21): no teacher's note in a cleared room (notes/chance 0)
 	# - no pickup more by a door; a test of them names it.
-	var knobs := {&"run/basement": 0.0, &"story/intro": 0.0, &"run/end_screen": 1.0, &"boss/intro": 0.0, &"run/tiers": 1.0, &"room/fade": 0.0, &"led/reactions": 0.0, &"t2boss/brigade": 0.0, &"boss2/intro": 0.0, &"run/roof": 0.0, &"roof/intro": 0.0, &"tier/event_rooms": 0.0, &"house/enabled": 0.0, &"notes/chance": 0.0, &"trophy/drop": 0.0}
+	# The author's plan 26, А2: the breakthroughs the scenes of task 19, not the
+	# comics (story/comics 0); a test of the comics names it.
+	var knobs := {&"run/basement": 0.0, &"story/intro": 0.0, &"run/end_screen": 1.0, &"boss/intro": 0.0, &"run/tiers": 1.0, &"room/fade": 0.0, &"led/reactions": 0.0, &"t2boss/brigade": 0.0, &"boss2/intro": 0.0, &"run/roof": 0.0, &"roof/intro": 0.0, &"tier/event_rooms": 0.0, &"house/enabled": 0.0, &"notes/chance": 0.0, &"trophy/drop": 0.0, &"story/comics": 0.0}
 	knobs.merge(pinned(), true)
 	var tuning := tree.root.get_node_or_null(^"Tuning")
 	if knobs.is_empty() or tuning == null:

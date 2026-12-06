@@ -5,6 +5,9 @@
 ## «Перед делом» (breakthroughs 1; in the slice build its end card and the menu
 ## instead of the shelter). The summary crosses the scene's reload in
 ## `pending_summary`. With run/end_screen 1 nothing here: the end screen of before.
+## The author's plan 26, А2: the breakthroughs, the wake and the stay as comics
+## (ComicPlayer, their ComicBook's file) with story/comics 1; 0, or no file, the
+## scenes of task 19 (Cutscene) - the old tests.
 class_name StoryDirector
 extends Node
 
@@ -22,6 +25,10 @@ const PASS_CHOICE := &"choice"
 const PASS_NONE := &"none"
 
 const END_SCREEN_KEY := &"run/end_screen"
+## Plan 26, А2: 1 the comics; 0 the scenes on the engine of task 19.
+const COMICS_KEY := &"story/comics"
+## Plan 26, А2: «остаться» as a comic too (if its file is there).
+const STAY_ID := &"stay"
 
 ## The summary of the run that ended, for the shelter the reload builds.
 static var pending_summary: Dictionary = {}
@@ -40,6 +47,8 @@ var credits: CreditsRoll
 ## The scene playing now and its set (null outside it); the slice's end card.
 var cutscene: Cutscene
 var scene_set: BeforeTheJob
+## Plan 26, А2: the comic playing now (null outside it).
+var comic: ComicPlayer
 var end_card: EndCard
 var _director: RunDirector
 
@@ -169,8 +178,11 @@ func _wake_to_the_menu() -> void:
 		get_tree().change_scene_to_file(menu_scene)
 
 
-## §8х.5: the wake (WakeScene) played by a Cutscene out of white.
+## §8х.5: the wake (WakeScene) played by a Cutscene out of white - its comic
+## (plan 26, А2) where there is one.
 func play_wake() -> void:
+	if await play_comic(WakeScene.WAKE_ID, roof_choice.end_flood):
+		return
 	scene_started.emit(WakeScene.WAKE_ID)
 	plate.close()
 	_hide_interface()
@@ -196,8 +208,11 @@ func play_credits() -> void:
 	await credits.play()
 
 
-## §8х.2: breakthrough `n`'s scene (BreakthroughScenes) played by a Cutscene.
+## §8х.2: breakthrough `n`'s scene (BreakthroughScenes) played by a Cutscene -
+## its comic (plan 26, А2) where there is one.
 func play_breakthrough(n: int) -> void:
+	if await play_comic(BreakthroughScenes.id_of(n)):
+		return
 	var made := BreakthroughScenes.make(n)
 	if made == null:
 		return
@@ -214,6 +229,39 @@ func play_breakthrough(n: int) -> void:
 	cutscene.camera_on.connect(_hide_world, CONNECT_ONE_SHOT)
 	await cutscene.play(BreakthroughScenes.steps_of(made), made.get(&"camera"), made.get(&"actors"))
 	scene_finished.emit(id)
+
+
+## Plan 26, А2: true when the comics are on (story/comics 1).
+static func comics_on() -> bool:
+	return Tuning.f(COMICS_KEY, 1.0) >= 0.5
+
+
+## Plan 26, А2: the comic `id` played (ComicPlayer) - the interface gone, the
+## world hidden once its page is on, `covered` called once the screen is
+## covered in its colour (the wake's white over the roof's flood); true when it
+## played, false (nothing done) with the comics off or no file of it.
+func play_comic(id: StringName, covered: Callable = Callable()) -> bool:
+	if id == &"" or not comics_on() or not ComicBook.exists(id):
+		return false
+	var book := ComicBook.load_id(id)
+	if book == null or book.pages.is_empty():
+		return false
+	scene_started.emit(id)
+	plate.close()
+	_hide_interface()
+	scene_set = null
+	comic = ComicPlayer.new()
+	comic.name = "Comic"
+	add_child(comic)
+	if not book.glitch:
+		comic.cover(book.fade_color)
+	if covered.is_valid():
+		covered.call()
+	noise.rect.visible = false
+	comic.camera_on.connect(_hide_world, CONNECT_ONE_SHOT)
+	await comic.play(book)
+	scene_finished.emit(id)
+	return true
 
 
 func _hide_interface() -> void:
@@ -239,6 +287,10 @@ func _on_run_ended(summary: Dictionary) -> void:
 			await _wake_to_the_menu()
 			return
 		RoofChoice.STAY:
+			# Plan 26, А2: its comic first, where there is one.
+			await play_comic(STAY_ID)
+			if not is_inside_tree():
+				return
 			# Down the hatch: the dark, no violet noise (no death), the shelter
 			# - the three's `stay` first (Dialogues), the summary over it.
 			noise.rect.visible = true
@@ -261,6 +313,9 @@ func _on_run_ended(summary: Dictionary) -> void:
 ## the rooms, the hero and the day's lights out of it; returns when it is done
 ## or skipped (dark then).
 func play_before_the_job() -> void:
+	# Plan 26, А2: its comic where there is one.
+	if await play_comic(BeforeTheJob.ID):
+		return
 	scene_started.emit(BeforeTheJob.ID)
 	plate.close()
 	# §8н.10: no interface of the game under it.

@@ -1,0 +1,594 @@
+## The author's plan 26, А2 (7 December): a breakthrough as a comic - a
+## ComicBook played over the game (StoryDirector, instead of task 19's scene
+## when story/comics is 1). Its glitch first (DeathNoise: the victory's frame
+## breaking up), then out of its fade colour: the page's panels one by one, the
+## camera showing the panel coming big and moving over it (ComicBook.view_of),
+## gliding GLIDE_SEC from the panel before; the ones before stay on the page,
+## dimmed to DIM (the eye on the panel coming: a panel of two columns is seen
+## with its neighbour - the page is wider than it); at a page's end with a hold,
+## back on the whole page, all of it bright again; a page after it out of a
+## short dark. Its lines a subtitle at the bottom or a caption on the panel; a
+## panel's sound as it shows, the comic's ambience under it all (a missing file:
+## silence, its name in missing_sounds). A panel without its picture is a grey
+## stand-in with its words. Black bars above and below as the scenes'; the game
+## stands (the tree paused, the comic's nodes always on), its world hidden
+## (camera_on). Skipped by holding E, Esc or the gamepad's Y, Start or B
+## Cutscene.HOLD_SEC, the ring by «удерживай E — пропустить»; it always ends
+## dark (black).
+class_name ComicPlayer
+extends CanvasLayer
+
+signal finished(skipped: bool)
+## The comic's page is on the screen (past its glitch): the game's world may go.
+signal camera_on
+
+const GROUP := &"comics"
+## The page laid out in these units (a 1920 x 1080 screen less the bars),
+## scaled to the screen as it is.
+const PAGE := Vector2(1920.0, 1080.0 * (1.0 - 2.0 * Cutscene.BAR))
+## The room between panels and round the page (PAGE's units), a panel's frame.
+const GUTTER := 14.0
+const BORDER := 4.0
+const APPEAR_SEC := 0.35
+## The page's other panels while one is coming (their brightness).
+const DIM := 0.4
+const GLIDE_SEC := 0.5
+const PAGE_FADE := 0.3
+## Skipped by these held (the gamepad's Y - interact, Start - pause, B - ui_cancel).
+const SKIP_ACTIONS: Array[StringName] = [&"interact", &"pause", &"ui_cancel"]
+## No signal colour: the page dark, the frames white-grey, the stand-ins grey.
+const PAPER := Color(0.05, 0.052, 0.06)
+const FRAME := Color(0.82, 0.83, 0.85)
+const STUB := Color(0.3, 0.31, 0.33)
+const STUB_TEXT := Color(0.88, 0.89, 0.91)
+## In PAGE's units, by the panel's height (a panel of a two-by-two page is seen
+## some twice its size, a whole page's about as it is).
+const STUB_FONT_SHARE := 0.055
+const STUB_FONT := Vector2i(26, 44)
+## The stand-in's words this share of the panel wide (a push of 1.6 sees 0.6 of it).
+const STUB_WIDTH := 0.5
+## The words this far (of the panel's height) from a caption's middle.
+const STUB_APART := 0.3
+const CAPTION_BACK := Color(0.04, 0.04, 0.05, 0.88)
+const CAPTION_FONT := 28
+const SUBTITLE_FONT := 30
+
+var book: ComicBook
+var skipped: bool = false
+## The page and its panel showing now (-1: none yet).
+var page_index: int = -1
+var panel_index: int = -1
+## What the camera sees now (PAGE's units).
+var view: Rect2 = Rect2(Vector2.ZERO, PAGE)
+var subtitle: Label
+var skip_label: Label
+var ring: Control
+var dark: ColorRect
+var backdrop: ColorRect
+var noise: DeathNoise
+## The page's area between the bars, and the page in it the camera moves.
+var page_area: Control
+var sheet: Control
+## The sounds named by the comic but missing (silence instead).
+var missing_sounds: PackedStringArray = PackedStringArray()
+var _running: bool = false
+var _held: float = 0.0
+var _gamepad: bool = false
+var _was_paused: bool = false
+var _segments: Array[Dictionary] = []
+var _segment: int = 0
+var _t: float = 0.0
+var _panels: Array[Control] = []
+var _captions: Array[Array] = []
+var _glide_from: Rect2 = Rect2(Vector2.ZERO, PAGE)
+var _page_built: bool = false
+var _dark_from: float = 1.0
+var _dark_to: float = 1.0
+var _dark_sec: float = 0.0
+var _dark_t: float = 0.0
+var _sound: AudioStreamPlayer
+var _ambience: AudioStreamPlayer
+
+
+func _ready() -> void:
+	layer = Cutscene.LAYER
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group(GROUP)
+	# As a scene of the story (QA's: is_running() of the group cutscenes).
+	add_to_group(Cutscene.GROUP)
+	backdrop = ColorRect.new()
+	backdrop.name = "Paper"
+	backdrop.color = PAPER
+	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	backdrop.visible = false
+	add_child(backdrop)
+	page_area = Control.new()
+	page_area.name = "Page"
+	page_area.anchor_right = 1.0
+	page_area.anchor_top = Cutscene.BAR
+	page_area.anchor_bottom = 1.0 - Cutscene.BAR
+	page_area.clip_contents = true
+	page_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(page_area)
+	sheet = Control.new()
+	sheet.name = "Sheet"
+	sheet.size = PAGE
+	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page_area.add_child(sheet)
+	for top: bool in [true, false]:
+		var bar := ColorRect.new()
+		bar.name = "BarTop" if top else "BarBottom"
+		bar.color = Color.BLACK
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar.anchor_right = 1.0
+		bar.anchor_top = 0.0 if top else 1.0 - Cutscene.BAR
+		bar.anchor_bottom = Cutscene.BAR if top else 1.0
+		add_child(bar)
+	dark = ColorRect.new()
+	dark.name = "Dark"
+	dark.color = Color(0.0, 0.0, 0.0, 0.0)
+	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(dark)
+	subtitle = Label.new()
+	subtitle.name = "Subtitle"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	subtitle.anchor_left = 0.1
+	subtitle.anchor_right = 0.9
+	subtitle.anchor_top = 1.0 - Cutscene.BAR - 0.08
+	subtitle.anchor_bottom = 1.0 - Cutscene.BAR - 0.01
+	subtitle.add_theme_font_size_override(&"font_size", SUBTITLE_FONT)
+	subtitle.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	subtitle.add_theme_constant_override(&"outline_size", 8)
+	add_child(subtitle)
+	skip_label = Label.new()
+	skip_label.name = "Skip"
+	skip_label.anchor_left = 0.6
+	skip_label.anchor_right = 0.96
+	skip_label.anchor_top = 1.0 - Cutscene.BAR * 0.75
+	skip_label.anchor_bottom = 1.0 - Cutscene.BAR * 0.2
+	skip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	skip_label.add_theme_font_size_override(&"font_size", 20)
+	skip_label.add_theme_color_override(&"font_color", Color(0.75, 0.77, 0.8))
+	add_child(skip_label)
+	ring = Control.new()
+	ring.name = "Ring"
+	ring.custom_minimum_size = Vector2(28, 28)
+	ring.anchor_left = 0.975
+	ring.anchor_right = 0.975
+	ring.anchor_top = 1.0 - Cutscene.BAR * 0.62
+	ring.anchor_bottom = 1.0 - Cutscene.BAR * 0.62
+	ring.draw.connect(_draw_ring)
+	add_child(ring)
+	noise = DeathNoise.new()
+	add_child(noise)
+	_sound = AudioStreamPlayer.new()
+	_sound.name = "Sound"
+	_sound.bus = _bus(AudioBuses.SFX)
+	add_child(_sound)
+	_ambience = AudioStreamPlayer.new()
+	_ambience.name = "Ambience"
+	_ambience.bus = _bus(AudioBuses.AMBIENCE)
+	_ambience.finished.connect(func() -> void:
+		if _running and _ambience.stream != null:
+			_ambience.play())
+	add_child(_ambience)
+	_refresh_skip()
+	page_area.resized.connect(_place_sheet)
+
+
+func is_running() -> bool:
+	return _running
+
+
+## How far the hold to skip has come (0..1).
+func hold_share() -> float:
+	return clampf(_held / Cutscene.HOLD_SEC, 0.0, 1.0)
+
+
+## The screen covered in `colour` at once (before play(): the roof's white
+## flood ends under it).
+func cover(colour: Color) -> void:
+	dark.color = Color(colour.r, colour.g, colour.b, 1.0)
+
+
+## The panels of the page showing now (their nodes, in order).
+func page_panels() -> Array[Control]:
+	return _panels
+
+
+## How many of the page's panels are out (showing or shown).
+func panels_out() -> int:
+	var count := 0
+	for panel in _panels:
+		if panel.visible:
+			count += 1
+	return count
+
+
+## Plays `comic`; returns when it is done or skipped (finished too), dark.
+func play(comic: ComicBook) -> void:
+	book = comic
+	skipped = false
+	_running = true
+	_was_paused = get_tree().paused
+	get_tree().paused = true
+	_segments = _timeline(comic)
+	_segment = 0
+	_t = 0.0
+	if comic.glitch:
+		# The game's own frame breaks up (the noise over it), then dark.
+		noise.rect.visible = true
+		await noise.play()
+		dark.color = Color(0.0, 0.0, 0.0, 1.0)
+		noise.rect.visible = false
+	else:
+		cover(comic.fade_color)
+	if not skipped and is_inside_tree():
+		_build_page(0)
+		backdrop.visible = true
+		camera_on.emit()
+		_fade(0.0, comic.fade_in)
+		_play_file(_ambience, comic.ambience)
+		if not _segments.is_empty():
+			_enter(_segments[0])
+		while _running and not skipped and is_inside_tree():
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
+			advance(get_process_delta_time())
+	_end()
+
+
+## The comic's time on by `delta` (its _process's; a test may call it).
+func advance(delta: float) -> void:
+	if not _running or skipped:
+		return
+	_fade_step(delta)
+	_t += delta
+	while _segment < _segments.size():
+		var segment := _segments[_segment]
+		var sec := float(segment["sec"])
+		_apply(segment, minf(_t, sec))
+		if _t < sec:
+			return
+		_t -= sec
+		_segment += 1
+		if _segment < _segments.size():
+			_enter(_segments[_segment])
+	_running = false
+
+
+## The comic's steps: each panel (its page, its seconds), a page's hold, the dark
+## between pages, the fade out at the end.
+static func _timeline(comic: ComicBook) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for page_number in comic.pages.size():
+		var page: Dictionary = comic.pages[page_number]
+		if page_number > 0:
+			out.append({"kind": &"page", "page": page_number, "sec": PAGE_FADE * 2.0})
+		var panels: Array = page["panels"]
+		for panel_number in panels.size():
+			out.append({"kind": &"panel", "page": page_number, "panel": panel_number, "sec": float(panels[panel_number]["sec"])})
+		if float(page["hold"]) > 0.0:
+			out.append({"kind": &"hold", "page": page_number, "sec": float(page["hold"])})
+	out.append({"kind": &"out", "sec": comic.fade_out})
+	return out
+
+
+func _enter(segment: Dictionary) -> void:
+	_glide_from = view
+	match StringName(segment["kind"]):
+		&"panel":
+			panel_index = int(segment["panel"])
+			var panel := _panel_data()
+			_play_file(_sound, str(panel["sound"]))
+		&"page":
+			_page_built = false
+			subtitle.text = ""
+		&"out":
+			subtitle.text = ""
+			dark.color = Color(0.0, 0.0, 0.0, dark.color.a)
+			_fade(1.0, float(segment["sec"]))
+
+
+func _apply(segment: Dictionary, t: float) -> void:
+	match StringName(segment["kind"]):
+		&"panel":
+			var panel := _panel_data()
+			var node := _panels[panel_index]
+			node.visible = true
+			var appear := clampf(t / APPEAR_SEC, 0.0, 1.0)
+			node.modulate = Color(1.0, 1.0, 1.0, appear)
+			_light_others(lerpf(1.0, DIM, appear), false)
+			var target := ComicBook.view_of(panel["camera"], t, float(segment["sec"]), node.get_rect(), PAGE.x / PAGE.y)
+			_set_view(_glide(target, t, GLIDE_SEC))
+			_show_lines(panel, t)
+		&"hold":
+			_set_view(_glide(Rect2(Vector2.ZERO, PAGE), t, GLIDE_SEC + 0.2))
+			_light_others(lerpf(DIM, 1.0, clampf(t / (GLIDE_SEC + 0.2), 0.0, 1.0)), true)
+			subtitle.text = ""
+		&"page":
+			# Into the dark, the next page laid in it, out of it.
+			if t < PAGE_FADE:
+				dark.color.a = t / PAGE_FADE
+			else:
+				if not _page_built:
+					_build_page(int(segment["page"]))
+					_glide_from = view
+				dark.color.a = 1.0 - clampf((t - PAGE_FADE) / PAGE_FADE, 0.0, 1.0)
+
+
+## The page's panels but the coming one at `level` of their brightness - never
+## brighter than they are (`up` false: dimming) or never darker (`up`: the hold).
+func _light_others(level: float, up: bool) -> void:
+	for index in _panels.size():
+		if index == panel_index and not up:
+			continue
+		var node := _panels[index]
+		var now := node.modulate.r
+		var v := maxf(now, level) if up else minf(now, level)
+		node.modulate = Color(v, v, v, node.modulate.a)
+
+
+func _glide(target: Rect2, t: float, sec: float) -> Rect2:
+	var w := smoothstep(0.0, 1.0, clampf(t / sec, 0.0, 1.0))
+	return Rect2(_glide_from.position.lerp(target.position, w), _glide_from.size.lerp(target.size, w))
+
+
+func _panel_data() -> Dictionary:
+	return (book.pages[page_index]["panels"] as Array)[panel_index]
+
+
+## The panel's lines at `t` into it: the subtitle the last one begun and not
+## over; the captions on it from their moment on.
+func _show_lines(panel: Dictionary, t: float) -> void:
+	var text := ""
+	var lines: Array = panel["lines"]
+	for index in lines.size():
+		var line: Dictionary = lines[index]
+		var at := float(line["at"])
+		if StringName(line["as"]) == ComicBook.AS_CAPTION:
+			var caption: Control = _captions[panel_index][index]
+			if caption != null:
+				caption.visible = t >= at
+		elif t >= at and t < at + float(line["sec"]):
+			text = ComicBook.text_of(str(line["key"]))
+	subtitle.text = text
+
+
+## The camera on `rect` of the page: the page scaled so it fills the area.
+func _set_view(rect: Rect2) -> void:
+	view = rect
+	_place_sheet()
+
+
+func _place_sheet() -> void:
+	if sheet == null:
+		return
+	var area := page_area.size if page_area.size.x > 0.0 else get_viewport().get_visible_rect().size * Vector2(1.0, 1.0 - 2.0 * Cutscene.BAR)
+	var fit := minf(area.x / PAGE.x, area.y / PAGE.y)
+	var offset := (area - PAGE * fit) * 0.5
+	var zoom := PAGE.x / maxf(view.size.x, 1.0)
+	sheet.scale = Vector2.ONE * zoom * fit
+	sheet.position = offset - view.position * zoom * fit
+
+
+## Lays page `number`'s panels on the sheet, hidden till their turn.
+func _build_page(number: int) -> void:
+	for panel in _panels:
+		panel.queue_free()
+	_panels.clear()
+	_captions.clear()
+	page_index = number
+	panel_index = -1
+	_page_built = true
+	var panels: Array = book.pages[number]["panels"]
+	for index in panels.size():
+		var data: Dictionary = panels[index]
+		var slot: Rect2 = data["slot"]
+		var rect := Rect2(slot.position * PAGE, slot.size * PAGE).grow(-GUTTER * 0.5)
+		rect = rect.intersection(Rect2(Vector2.ZERO, PAGE).grow(-GUTTER * 0.5))
+		var node := _panel_node(data, rect, index)
+		sheet.add_child(node)
+		_panels.append(node)
+	view = Rect2(Vector2.ZERO, PAGE)
+	_glide_from = view
+	_set_view(view)
+
+
+func _panel_node(data: Dictionary, rect: Rect2, index: int) -> Control:
+	var node := Control.new()
+	node.name = "Panel%d" % (index + 1)
+	node.position = rect.position
+	node.size = rect.size
+	node.visible = false
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var frame := ColorRect.new()
+	frame.name = "Frame"
+	frame.color = FRAME
+	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	node.add_child(frame)
+	var inner := Control.new()
+	inner.name = "Inner"
+	inner.position = Vector2.ONE * BORDER
+	inner.size = rect.size - Vector2.ONE * BORDER * 2.0
+	inner.clip_contents = true
+	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	node.add_child(inner)
+	var image := str(data["image"])
+	var texture: Texture2D = null
+	if not image.is_empty() and ResourceLoader.exists(image):
+		texture = load(image) as Texture2D
+	if texture != null:
+		var picture := TextureRect.new()
+		picture.name = "Picture"
+		picture.texture = texture
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		picture.size = inner.size
+		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		inner.add_child(picture)
+	else:
+		var stub := ColorRect.new()
+		stub.name = "Stub"
+		stub.color = STUB
+		stub.size = inner.size
+		stub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		inner.add_child(stub)
+		# Its words where the camera ends up (a push's point), so no push cuts them.
+		var words := Label.new()
+		words.name = "StubText"
+		words.text = str(data["stub"])
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		words.add_theme_font_size_override(&"font_size", clampi(roundi(inner.size.y * STUB_FONT_SHARE), STUB_FONT.x, STUB_FONT.y))
+		words.add_theme_color_override(&"font_color", STUB_TEXT)
+		words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var box := Vector2(inner.size.x * STUB_WIDTH, inner.size.y * 0.5)
+		words.size = box
+		var centre := _stub_focus(data["camera"], data["lines"]) * inner.size
+		words.position = (centre - box * 0.5).clamp(Vector2.ZERO, (inner.size - box).max(Vector2.ZERO))
+		inner.add_child(words)
+	var captions: Array = []
+	for line: Dictionary in data["lines"]:
+		captions.append(_caption(line, inner) if StringName(line["as"]) == ComicBook.AS_CAPTION else null)
+	_captions.append(captions)
+	return node
+
+
+## Where the stand-in's words go: where the camera ends on the panel - a push's,
+## a snap's point; a pan's way's middle (it passes over them); the middle for a
+## pull (it ends on the whole), a still's point (the whole: its middle) - off the
+## height of its captions.
+static func _stub_focus(camera: Dictionary, lines: Array) -> Vector2:
+	var focus := ComicBook.CENTRE
+	match StringName(camera["move"]):
+		ComicBook.MOVE_PUSH, ComicBook.MOVE_SNAP:
+			focus = camera["to"]
+		ComicBook.MOVE_PAN:
+			focus = (camera["from"] as Vector2).lerp(camera["to"], 0.5)
+		ComicBook.MOVE_STILL:
+			focus = camera["to"] if float(camera["zoom"]) > 1.0 else ComicBook.CENTRE
+	for line: Dictionary in lines:
+		if StringName(line["as"]) != ComicBook.AS_CAPTION:
+			continue
+		var where: Vector2 = line["where"]
+		if absf(focus.y - where.y) < STUB_APART:
+			focus.y = where.y + STUB_APART if where.y < 0.5 else where.y - STUB_APART
+	return focus
+
+
+## A caption's box on the panel at its point (its middle there, kept inside).
+func _caption(line: Dictionary, inner: Control) -> Control:
+	var box := PanelContainer.new()
+	box.name = "Caption"
+	var style := StyleBoxFlat.new()
+	style.bg_color = CAPTION_BACK
+	style.set_content_margin_all(14.0)
+	box.add_theme_stylebox_override(&"panel", style)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var words := Label.new()
+	words.text = ComicBook.text_of(str(line["key"]))
+	words.add_theme_font_size_override(&"font_size", CAPTION_FONT)
+	words.add_theme_color_override(&"font_color", STUB_TEXT)
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(words)
+	box.visible = false
+	inner.add_child(box)
+	# Its size is its text's (a Label never shrinks below it): placed by it.
+	box.reset_size()
+	var size := box.get_combined_minimum_size()
+	var at: Vector2 = line["where"]
+	var centre := at * inner.size
+	box.position = (centre - size * 0.5).clamp(Vector2.ZERO, (inner.size - size).max(Vector2.ZERO))
+	return box
+
+
+func _fade(to: float, sec: float) -> void:
+	_dark_from = dark.color.a
+	_dark_to = to
+	_dark_sec = sec
+	_dark_t = 0.0
+	if sec <= 0.0:
+		dark.color.a = to
+
+
+func _fade_step(delta: float) -> void:
+	if _dark_sec <= 0.0 or _dark_t >= _dark_sec:
+		return
+	_dark_t = minf(_dark_t + delta, _dark_sec)
+	dark.color.a = lerpf(_dark_from, _dark_to, _dark_t / _dark_sec)
+
+
+func _end() -> void:
+	_running = false
+	dark.color = Color(0.0, 0.0, 0.0, 1.0)
+	subtitle.text = ""
+	_sound.stop()
+	_ambience.stop()
+	if is_inside_tree():
+		get_tree().paused = _was_paused
+	finished.emit(skipped)
+
+
+func _play_file(player: AudioStreamPlayer, path: String) -> void:
+	if path.is_empty():
+		return
+	var stream: AudioStream = load(path) as AudioStream if ResourceLoader.exists(path) else null
+	if stream == null:
+		if not missing_sounds.has(path):
+			missing_sounds.append(path)
+		return
+	player.stream = stream
+	player.play()
+
+
+static func _bus(bus: StringName) -> StringName:
+	return bus if AudioServer.get_bus_index(bus) >= 0 else &"Master"
+
+
+func _process(delta: float) -> void:
+	if not _running:
+		_held = 0.0
+		return
+	var holding := false
+	for action in SKIP_ACTIONS:
+		holding = holding or Input.is_action_pressed(action)
+	_held = _held + delta if holding else 0.0
+	if _held >= Cutscene.HOLD_SEC:
+		skipped = true
+	ring.queue_redraw()
+
+
+func _input(event: InputEvent) -> void:
+	var pad := event is InputEventJoypadButton or event is InputEventJoypadMotion
+	if pad != _gamepad and (pad or event is InputEventKey or event is InputEventMouseButton):
+		_gamepad = pad
+		_refresh_skip()
+	if not _running:
+		return
+	for action in SKIP_ACTIONS:
+		if event.is_action(action):
+			# The hold is the comic's: no pause, no talk, no menu under it.
+			get_viewport().set_input_as_handled()
+			return
+
+
+func _refresh_skip() -> void:
+	var text := String(TranslationServer.translate(Cutscene.SKIP_KEY))
+	if text == Cutscene.SKIP_KEY or text.is_empty():
+		text = Cutscene.SKIP_TEXT
+	skip_label.text = Settings.hint(text, _gamepad)
+
+
+func _draw_ring() -> void:
+	var centre := ring.size * 0.5
+	ring.draw_arc(centre, 11.0, 0.0, TAU, 32, Color(1, 1, 1, 0.25), 2.0)
+	if _held > 0.0:
+		ring.draw_arc(centre, 11.0, -PI * 0.5, -PI * 0.5 + TAU * hold_share(), 32, Color(0.9, 0.92, 0.95), 3.0)
