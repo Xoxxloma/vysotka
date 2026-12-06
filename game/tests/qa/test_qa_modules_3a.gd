@@ -8,8 +8,9 @@
 ## push of 10 m/s to everybody within 2 m of where it lands. stun: a cone of 90°,
 ## 7 m, stuns 2 s, cuts attacks begun (the brute's charge and grab too), 10.
 ## chain: up to 5 targets, 25 each, the first within 8 m, jumps up to 6 m, stuns
-## 1.0 s. arson: a zone 6 x 3 m in front for 4 s, 4 every 0.25 s; who leaves the
-## fire burns 8 a second 3 s more. casing: absorbs 3 blows.
+## 1.0 s. arson (8ya-b.4, task 23): a canister to the aim point, a pool 4 m across
+## for 4 s, 4 every 0.25 s; who leaves the fire burns 8 a second 3 s more. casing:
+## absorbs 3 blows.
 ## Until the code holds the module's knobs, each test says PENDING.
 extends "res://tests/qa/qa_base.gd"
 
@@ -218,37 +219,75 @@ func test_chain_5_targets_25_each_first_8_m_jumps_6_m_stuns_1_s() -> bool:
 	return true
 
 
-## Ticks at the cast and every 0.25 s: 16 in the zone's 4 s (64). R-33, answered:
-## a creep that stood in the fire till the zone went burns on 24 more too.
-func test_arson_6_by_3_m_4_every_quarter_and_8_a_second_3_s_after_leaving() -> bool:
+## The creeps held where they stand for `seconds` (they walk at the hero; the pool stays put).
+func _hold(enemies: Array, places: Array, seconds: float) -> void:
+	var until := clock.now + seconds - 0.0001
+	while clock.now < until:
+		for i in enemies.size():
+			var enemy := enemies[i] as Enemy
+			if is_instance_valid(enemy):
+				enemy.global_position = places[i]
+				enemy.clear_knockback()
+		await physics_frames(1)
+
+
+## Rules 8ya-b.4 (task 23, game-developer2's 4e28155) over 3a's arson: a canister on an arc to the
+## aim point (the test's aim: 5 m ahead), ~0.5 s in the air, the fire catching as it lands - a pool
+## 4 m across for 4 s; its fire as 3a's: 4 every 0.25 s (16 ticks, 64), R-33: who stood in it till
+## it went burns 8 a second 3 s more. The old strip ahead of the hero burns nothing.
+func test_arson_a_canister_s_pool_4_m_across_4_every_quarter_and_8_a_second_3_s_after() -> bool:
 	if not awaits_text("&\"module/arson/", "rules 3a: arson"):
 		return true
+	if not awaits_text("func throw_point", "rules 8ya-b.4: the canister"):
+		return true
 	await _setup(4708)
-	var staying := spawn(&"creep", HERO + Vector3(3.0, 0.0, 0.0))
-	var aside := spawn(&"creep", HERO + Vector3(3.0, 0.0, 2.4))
-	var beyond := spawn(&"creep", HERO + Vector3(7.0, 0.0, 0.0))
+	var aim_at := HERO + Vector3(5.0, 0.0, 0.0)
+	var places: Array = [aim_at, aim_at + Vector3(0.0, 0.0, 1.6), aim_at + Vector3(0.0, 0.0, 2.6), HERO + Vector3(2.0, 0.0, 0.0)]
+	var creeps: Array = []
+	for at: Vector3 in places:
+		creeps.append(spawn(&"creep", at))
 	await physics_frames(2)
+	var landed := [Vector3.INF, -1.0]
+	effects.throw_landed.connect(func(_kind: StringName, at: Vector3) -> void:
+		landed[0] = at
+		landed[1] = clock.now, CONNECT_ONE_SHOT)
+	var cast_at := clock.now
 	effects.cast(&"arson")
-	await game_seconds(3.95)
-	check_near(damage_on(staying), 64.0, "§3a arson: a creep in the fire all its 4 s takes 4 every 0.25 s - 64", 0.001)
-	check(hits_on(aside).is_empty(), "§3a a creep 2.4 m to the side is out of the 3 m width")
-	check(hits_on(beyond).is_empty(), "§3a a creep 7 m in front is out of the 6 m length")
-	await game_seconds(3.6)
-	check_near(damage_on(staying), 64.0 + 24.0, "§3a R-33: who stood in the fire till it went burns 8 a second 3 s more (88)", 0.001)
+	while landed[1] < 0.0 and clock.now - cast_at < 2.0:
+		await _hold(creeps, places, TICK)
+	check(landed[1] > 0.0, "control: the canister landed")
+	check_near(float(landed[1]) - cast_at, 0.5, "§8яб.4 the canister ~0.5 s in the air", 0.15)
+	check(flat_distance(landed[0], aim_at) <= 0.3, "§8яб.4 it lands at the aim point: %s (aimed %s)" % [landed[0], aim_at])
+	var first := hits_on(creeps[0])
+	if not first.is_empty():
+		check(float(first[0]["t"]) >= float(landed[1]) - TICK - 0.001, "§8яб.4 no fire before it lands: the first tick at %.3f, landed at %.3f" % [float(first[0]["t"]), float(landed[1])])
+	await _hold(creeps, places, 3.95)
+	check_near(damage_on(creeps[0]), 64.0, "§3a/§8яб.4 a creep in the pool all its 4 s takes 4 every 0.25 s - 64", 0.001)
+	check(not hits_on(creeps[1]).is_empty(), "§8яб.4 1.6 m from its middle is in the pool (4 m across)")
+	check(hits_on(creeps[2]).is_empty(), "§8яб.4 2.6 m from its middle is out of it")
+	check(hits_on(creeps[3]).is_empty(), "§8яб.4 2 m ahead of the hero (3a's old strip) burns nothing")
+	await _hold(creeps, places, 3.6)
+	check_near(damage_on(creeps[0]), 64.0 + 24.0, "§3a R-33: who stood in the fire till it went burns 8 a second 3 s more (88)", 0.001)
 	await finish()
 	await _setup(4709)
-	var leaving := spawn(&"creep", HERO + Vector3(4.5, 0.0, 0.6))
+	var leaving := spawn(&"creep", aim_at)
 	await physics_frames(2)
+	landed[1] = -1.0
+	effects.throw_landed.connect(func(_kind: StringName, _at: Vector3) -> void: landed[1] = clock.now, CONNECT_ONE_SHOT)
 	effects.cast(&"arson")
-	await game_seconds(1.0)
+	cast_at = clock.now
+	while landed[1] < 0.0 and clock.now - cast_at < 2.0:
+		await _hold([leaving], [aim_at], TICK)
+	await _hold([leaving], [aim_at], 1.0)
 	# Out of the fire, far from it.
-	leaving.global_position = HERO + Vector3(4.5, 0.0, 6.0)
+	var away := aim_at + Vector3(0.0, 0.0, 6.0)
+	leaving.global_position = away
 	var burnt := damage_on(leaving)
-	check(burnt >= 16.0 and burnt <= 20.0, "§3a arson: 4 every 0.25 s from the cast, 1 s in the fire: %.1f" % burnt)
-	await game_seconds(3.3)
+	check(burnt >= 16.0 and burnt <= 20.0, "§3a arson: 4 every 0.25 s from its landing, 1 s in the fire: %.1f" % burnt)
+	await _hold([leaving], [away], 3.3)
 	check_near(damage_on(leaving) - burnt, 24.0, "§3a who leaves the fire burns 8 a second 3 s more (24)", 0.001)
 	var after := damage_on(leaving)
-	await game_seconds(1.0)
+	await _hold([leaving], [away], 1.0)
 	check_near(damage_on(leaving), after, "§3a and no more after the 3 s", 0.001)
 	await finish()
 	return true
