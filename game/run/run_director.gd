@@ -186,6 +186,9 @@ const TIER2_BOSS_SIGN := &"ROUTE_T2_BOSS"
 ## Rules §8с.1, §8с.12: the stand-in's brigadier, an elite brute, comes with
 ## the horde's third wave (index 2); the room is won when all are down.
 const BRIGADIER_WAVE := 2
+## Rules §8у.13: the engineer's «Стартовый выбор» and the module it stands for.
+const START_PICK := &"start_pick"
+const IMPULSE := &"wave"
 ## Rules §8с.1: «ЯРУС ПРОЙДЕН» as the run goes on past a tier's boss.
 const CAPTION_TIER_DONE := &"END_VICTORY"
 ## Rules §8с.12: a thing lies this far off a belt or a press's plate at least.
@@ -281,6 +284,11 @@ var _fade: RoomFade
 var _voice: HouseVoice
 ## Rules §8у.7: the Brigade's entrance.
 var _brigade_intro: BrigadeIntro
+## Rules §8у.13: «Стартовый выбор» - its choice open at the shelter's door, made
+## this run, the door it waits at.
+var _start_pick_open: bool = false
+var _start_picked: bool = false
+var _start_pick_door: StringName = &"" 
 ## The waves of the room in progress as LevelTable.room() made them: each a list
 ## of {role, elite}. Empty in a rest room.
 var _room_waves: Array = []
@@ -441,6 +449,8 @@ func begin(run_seed: int, start_level: int = 0) -> void:
 	PropPreload.start()
 	if _voice != null:
 		_voice.new_run()
+	_start_pick_open = false
+	_start_picked = false
 	# A new run: the lasting rewards of the one before are gone (rules §8а.9),
 	# and its upgrades (§8б.14).
 	_clear_reward_modifiers()
@@ -1513,6 +1523,10 @@ func _on_door_entered(kind: StringName) -> void:
 	# §8ю.4: while the dark comes, the room is left - another of its doors leads nowhere.
 	if _fade != null and _fade.coming:
 		return
+	# Rules §8у.13: «Стартовый выбор» bought - the starting chamber chosen first.
+	if state == State.BASEMENT and start_pick_due():
+		_offer_start_pick(kind)
+		return
 	if state == State.BASEMENT and hall_due():
 		# Rules §8н.7: out of the shelter into the hall first; room 1 after it.
 		_drop_allies()
@@ -1612,6 +1626,8 @@ func tier_module(rng: RandomNumberGenerator, exclude: Array[StringName] = []) ->
 ## one, in place of what is there). False (nothing changes) outside the screen,
 ## for another module and a chamber the drum does not take it in.
 func install_carried(module_id: StringName, chamber: int) -> bool:
+	if _start_pick_open:
+		return _take_start_pick(module_id)
 	if state != State.INSTALL or _drum == null or not run.carried.has(module_id):
 		return false
 	if not _drum.can_install(chamber, module_id):
@@ -1626,6 +1642,8 @@ func install_carried(module_id: StringName, chamber: int) -> bool:
 
 ## Puts the module on offer in nowhere: scrap, +reward/module_scrap.
 func scrap_carried() -> bool:
+	if _start_pick_open:
+		return _take_start_pick(&"")
 	if state != State.INSTALL or run.carried.is_empty():
 		return false
 	_scrap_carried_rest()
@@ -1740,8 +1758,9 @@ func _start_tier_room() -> void:
 			pick = {"template": LevelTable.REST_TEMPLATE, "mirrored": false, "path": run.path}
 		run.tier_used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
 	elif type == TierPlan.BOSS and run.level >= 2:
-		# Rules §8с.1: tier 2's boss's stand-in - a horde with the brigadier.
-		pick["template"] = RoomTemplates.TIER2_BOSS
+		# Rules §8с.1: tier 2's boss's stand-in - a horde with the brigadier; §8у.9
+		# the Brigade's assembly hall with it.
+		pick["template"] = AssemblyHall.ID if _tuned(&"t2boss/brigade") >= 0.5 else RoomTemplates.TIER2_BOSS
 	elif type == TierPlan.BOSS:
 		pick["template"] = _template_const(&"TIER_BOSS", LevelTable.REST_TEMPLATE)
 		# Rules §8о.4: the first meeting read before this room marks her met.
@@ -1909,6 +1928,63 @@ func _on_brigade_spawned(enemy: Node3D) -> void:
 			_brigade_intro = BrigadeIntro.new()
 			add_child(_brigade_intro)
 			_brigade_intro.start(enemy as Brigade, _player)
+
+
+## Rules §8у.13 (task 21): «Стартовый выбор» (the engineer's, tier 3) acts and
+## the run's starting chamber is not chosen yet.
+func start_pick_due() -> bool:
+	return _drum != null and not _start_picked and MetaPerks.steps_acting(START_PICK) > 0
+
+
+## Its choice: the run's pool of actives as the meta gives it (never the cursed
+## one), «Импульс Гарина» first; none the drum holds already.
+func start_pick_pool() -> Array[StringName]:
+	var out: Array[StringName] = [IMPULSE]
+	var held: Array[StringName] = _drum.drum.module_ids() if _drum != null else ([] as Array[StringName])
+	for id in MetaPerks.augment_pool():
+		if not out.has(id) and not held.has(id):
+			out.append(id)
+	return out
+
+
+## True while the starting chamber's choice is open (ModuleChoiceScreen).
+func is_start_pick() -> bool:
+	return _start_pick_open
+
+
+func _offer_start_pick(door: StringName) -> void:
+	_start_picked = true
+	_start_pick_open = true
+	_start_pick_door = door
+	_set_state(State.INSTALL)
+	module_choice_offered.emit(start_pick_pool())
+
+
+## The chosen module in place of «Импульс Гарина» (its chamber; the first module
+## chamber without it) - «Импульс» itself or none (Esc, scrap): as it was; then
+## out of the shelter by the door it waited at.
+func _take_start_pick(module_id: StringName) -> bool:
+	if not _start_pick_open:
+		return false
+	_start_pick_open = false
+	if module_id != &"" and module_id != IMPULSE and start_pick_pool().has(module_id):
+		var chamber := _impulse_chamber()
+		if chamber >= 0 and _drum.drum.replace_start(chamber, module_id):
+			_drum.psychosis.fit(_drum.drum.module_ids())
+			Events.drum_changed.emit()
+	_set_state(State.BASEMENT)
+	_on_door_entered(_start_pick_door)
+	return true
+
+
+func _impulse_chamber() -> int:
+	var first := -1
+	for chamber in _drum.drum.chamber_count():
+		if _drum.drum.module_at(chamber) == IMPULSE:
+			return chamber
+		if first < 0 and chamber != _drum.drum.black_chamber():
+			first = chamber
+	return first
 
 
 ## Rules §8у.7: the Brigade's entrance playing now; null outside it.

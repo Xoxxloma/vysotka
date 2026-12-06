@@ -193,7 +193,13 @@ static func candidates(taken: Dictionary, teacher_perks: Array[StringName] = [])
 	return out
 
 
-## CHOICE different upgrades of candidates(taken, teacher_perks), drawn by
+## Rules §8у.13 (task 21): the cards of a choice now - CHOICE, one more with
+## the teacher's «Выбор из четырёх» (tier 3) bought.
+static func choice_size() -> int:
+	return CHOICE + (1 if MetaPerks.steps_acting(&"choice_four") > 0 else 0)
+
+
+## choice_size() different upgrades of candidates(taken, teacher_perks), drawn by
 ## `rng`; fewer when fewer are left. Those in `exclude` not drawn (the reroll's
 ## cards before, §8л).
 static func draw(taken: Dictionary, rng: RandomNumberGenerator, teacher_perks: Array[StringName] = [], exclude: Array[StringName] = []) -> Array[StringName]:
@@ -201,7 +207,7 @@ static func draw(taken: Dictionary, rng: RandomNumberGenerator, teacher_perks: A
 	for id in exclude:
 		bag.erase(id)
 	var out: Array[StringName] = []
-	while out.size() < CHOICE and not bag.is_empty():
+	while out.size() < choice_size() and not bag.is_empty():
 		out.append(bag.pop_at(rng.randi_range(0, bag.size() - 1)))
 	return out
 

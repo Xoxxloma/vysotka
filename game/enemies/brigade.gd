@@ -44,6 +44,8 @@ enum Form { BREAK, LINE, RING, STAR }
 
 const SCENE := "res://enemies/brigade.tscn"
 const ROLE := &"brigade"
+## The run's log finds it by this group (§8у.11).
+const GROUP := &"brigades"
 const COUNT := 5
 ## The foreman: the middle one of the chain.
 const FOREMAN_AT := 2
@@ -199,6 +201,7 @@ static func chord(radius: float, count: int) -> float:
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	_rng.randomize()
 	health = get_node(^"Health") as Health
 	health.max_hp = tuned(&"t2boss/hp")

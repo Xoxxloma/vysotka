@@ -199,6 +199,12 @@ var _climb_pending: bool = false
 var _early_events: Array[Dictionary] = []
 var _boss: Node
 var _boss_since: float = -1.0
+## Rules §8у.11 (task 21): the Brigade's fight - it, since when, its phase and
+## since when.
+var _brigade: Brigade
+var _brigade_since: float = -1.0
+var _brigade_phase: int = 1
+var _brigade_phase_since: float = 0.0
 ## Rules §7а.11: the phase she is in and since when (the run's clock).
 var _phase: int = 1
 var _phase_since: float = -1.0
@@ -249,6 +255,8 @@ func advance(delta: float) -> void:
 	_room_clock += delta
 	if not _tier.is_empty() and _room.get("tier_type", "") == String(TierPlan.BOSS) and not is_instance_valid(_boss):
 		_find_boss()
+	if _brigade_since >= 0.0 and not is_instance_valid(_brigade):
+		_find_brigade()
 	var psychosis := _psychosis()
 	_sample_psychosis(psychosis)
 	_psychosis_sum += psychosis * delta
@@ -613,6 +621,9 @@ func _on_room_started(info: Dictionary) -> void:
 		presses[String(action)] = 0
 	if info.has("type") and _tier.is_empty():
 		_tier = _new_tier()
+	# §8у.11: the Brigade's fight (tier 2's boss with t2boss/brigade 1).
+	_brigade = null
+	_brigade_since = _clock if String(info.get("type", "")) == String(TierPlan.BOSS) and _tier_now >= 2 else -1.0
 	# The Trio's fight (tier 1's boss; tier 2's stand-in is a horde, §8с.1).
 	if String(info.get("type", "")) == String(TierPlan.BOSS) and _tier_now < 2:
 		_boss_since = _clock
@@ -1059,6 +1070,11 @@ func _on_player_hit(hit: HitInfo) -> void:
 		return
 	_room["damage_taken"] += amount
 	_room["hits_taken"] += 1
+	# §8у.11: the hero's damage in the Brigade's fight - its chain's, the rest's.
+	if is_instance_valid(_brigade) and _brigade.is_active() and not _tier.is_empty():
+		var by: Dictionary = _tier["boss2"]["hero_damage"]
+		var from := "chain" if hit.tag == BrigadeChain.TAG else "other"
+		by[from] = float(by.get(from, 0.0)) + amount
 	_last_attack = attack_of(hit)
 	if not _tier.is_empty() and is_instance_valid(hit.source) and &"persona" in hit.source:
 		# Task 6: the boss's blows by her personality at the moment.
@@ -1497,7 +1513,52 @@ func _new_tier() -> Dictionary:
 			"shield": {"raised": 0, "broken": {}}, "windows": {"opened": 0, "used": 0, "hits": 0, "damage": 0.0, "by_attack": {}},
 			"hastened": 0, "attempt": 0, "won_on_attempt": 0,
 		},
+		# Rules §8у.11 (task 21): the Brigade's fight - its seconds and its phases',
+		# the plan's top, «досрочно» times, the hero's damage by its chain and the
+		# rest, the formations torn by two stunned.
+		"boss2": {
+			"fight_sec": -1.0, "phase_sec": {}, "phase_reached": 1, "plan_peak": 0.0,
+			"rushes": 0, "hero_damage": {"chain": 0.0, "other": 0.0}, "torn": 0, "won": false,
+		},
 	}
+
+
+## Rules §8у.11: the Brigade of the room, its signals into the tier's "boss2".
+func _find_brigade() -> void:
+	if _tier.is_empty() or not is_inside_tree():
+		return
+	for node in get_tree().get_nodes_in_group(Brigade.GROUP):
+		if node is Brigade and (node as Brigade).is_active():
+			_brigade = node
+			_brigade_phase = _brigade.phase
+			_brigade_phase_since = _clock
+			_brigade.phase_changed.connect(_on_brigade_phase)
+			_brigade.plan_changed.connect(func(_percent: float) -> void: _tier["boss2"]["plan_peak"] = snappedf(_brigade.plan_peak, 0.1))
+			_brigade.plan_done.connect(func() -> void: _tier["boss2"]["rushes"] = int(_tier["boss2"]["rushes"]) + 1)
+			_brigade.formation_torn.connect(func() -> void: _tier["boss2"]["torn"] = int(_tier["boss2"]["torn"]) + 1)
+			_brigade.health.died.connect(_on_brigade_down)
+			return
+
+
+func _on_brigade_phase(phase: int) -> void:
+	_close_brigade_phase()
+	_brigade_phase = phase
+	_tier["boss2"]["phase_reached"] = maxi(int(_tier["boss2"]["phase_reached"]), phase)
+
+
+func _close_brigade_phase() -> void:
+	var seconds: Dictionary = _tier["boss2"]["phase_sec"]
+	var key := str(_brigade_phase)
+	seconds[key] = snappedf(float(seconds.get(key, 0.0)) + _clock - _brigade_phase_since, 0.1)
+	_brigade_phase_since = _clock
+
+
+func _on_brigade_down(_hit: HitInfo) -> void:
+	if _tier.is_empty() or _brigade_since < 0.0:
+		return
+	_close_brigade_phase()
+	_tier["boss2"]["fight_sec"] = snappedf(_clock - _brigade_since, 0.1)
+	_tier["boss2"]["won"] = true
 
 
 ## A module of the tier's record: where it came from, what became of it.

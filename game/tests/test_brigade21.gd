@@ -238,11 +238,21 @@ func test_tier_two_s_boss_the_brigade_with_its_knob() -> bool:
 	if found == null:
 		return true
 	check(found.call_in.is_valid(), "§8у.13 its breaks let in through the director")
+	# §8у.13: a break of phase 2 lets in two (the role «shock»'s, the stubs' creep here).
+	var before := _waves.alive_count()
+	found.phase = 2
+	found.call(&"_begin_break", 1.0)
+	await physics_frames(10)
+	check_eq(_waves.alive_count(), before + Brigade.BREAK_EXTRAS, "§8у.13 a break of phase 2: two let in (WaveDirector.send_in)")
 	for step in 10:
 		if not found.is_active():
 			break
 		found.workers[step % 5].health.apply_hit(_melee(400.0, StringName("blow%d" % step)))
 		await physics_frames(2)
+	# The two let in at the break down too: the room cleared.
+	for enemy in _waves.get_enemies():
+		if enemy != found and enemy.get_node_or_null(^"Health") is Health:
+			(enemy.get_node(^"Health") as Health).apply_hit(_melee(999.0, &"last"))
 	await physics_frames(10)
 	check(not found.is_active(), "control: its bar out")
 	check(_director.state == RunDirector.State.VICTORY or not _ended.is_empty(), "§8у.10 its bar out: tier 2 won, the run's end")

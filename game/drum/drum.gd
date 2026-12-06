@@ -309,6 +309,24 @@ func install(chamber: int, id: StringName) -> StringName:
 	return replaced
 
 
+## Rules §8у.13 (task 21, «Стартовый выбор»): the run's starting module `id` in
+## `chamber` in place of what it holds - before the run, so not an install
+## (§8б.9's empty chambers first do not bind it); never the cursed chamber, never
+## a module the drum has. True when done.
+func replace_start(chamber: int, id: StringName) -> bool:
+	if not ModuleDb.has(id) or chamber < 0 or chamber >= chamber_count() or chamber == black_chamber():
+		return false
+	if is_preset_drum():
+		if _layout[chamber] == DrumPresets.CURSED or _layout.has(id):
+			return false
+		_layout[chamber] = id
+		return true
+	if _modules.has(id):
+		return false
+	_modules[chamber] = id
+	return true
+
+
 ## True when «Перестановка» (rules §8м.3) may move `chamber`: a chamber of the
 ## drum but the cursed one, which stays where it is.
 func can_reorder(chamber: int) -> bool:

@@ -71,7 +71,8 @@ const DEFS: Dictionary[StringName, Array] = {
 	&"ratchet": ["Храповик", POWER, 2, 2, 2, true],
 	&"mod_chain": ["Модуль «Разрядник»", OPTION, 2, 1, 1, true],
 	&"dash_charge": ["Второй заряд рывка", POWER, 2, 1, 1, true],
-	&"start_pick": ["Стартовый выбор", OPTION, 3, 1, 1, false],
+	# Rules §8у.13 (task 21): made with the Brigade's victory's tier 3.
+	&"start_pick": ["Стартовый выбор", OPTION, 3, 1, 1, true],
 	&"second_module": ["Второй модуль на старте", POWER, 4, 1, 1, false],
 	&"armor": ["Броня", POWER, 1, 4, 4, true],
 	&"servo": ["Сервопривод", POWER, 1, 3, 3, true],
@@ -84,7 +85,8 @@ const DEFS: Dictionary[StringName, Array] = {
 	&"reroll": ["Переброс", POWER, 2, 2, 2, true],
 	&"head_start": ["Фора", POWER, 2, 2, 2, true],
 	&"tier_map": ["Карта яруса", OPTION, 3, 1, 1, false],
-	&"choice_four": ["Выбор из четырёх", POWER, 3, 1, 1, false],
+	# Rules §8у.13 (task 21): made with the Brigade's victory's tier 3.
+	&"choice_four": ["Выбор из четырёх", POWER, 3, 1, 1, true],
 }
 ## The prices of the steps (the task's; each a knob meta/<id>/price_<n>).
 const PRICES: Dictionary[StringName, Array] = {

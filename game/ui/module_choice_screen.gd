@@ -135,9 +135,11 @@ func scrap() -> void:
 	_close_choice()
 
 
-## Esc: the choice is to be made, the screen stays.
+## Esc: the choice is to be made, the screen stays; §8у.13 the starting chamber's
+## choice («Стартовый выбор»): Esc keeps «Импульс Гарина».
 func leave() -> void:
-	pass
+	if is_instance_valid(_director) and _director.has_method(&"is_start_pick") and bool(_director.call(&"is_start_pick")):
+		scrap()
 
 
 ## As many chamber buttons as the drum has (a preset's: 3 or 7), the rest hidden.

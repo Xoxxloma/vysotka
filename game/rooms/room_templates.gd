@@ -153,6 +153,9 @@ static func make(id: StringName, mirrored: bool = false, picks: AssemblyPicks = 
 	# Rules §8с.2: the stairs between the tiers, nor them.
 	if id == Stairway.ID:
 		return Stairway.make()
+	# Rules §8у.9 (task 21): the Brigade's assembly hall (game-developer2's).
+	if id == AssemblyHall.ID:
+		return AssemblyHall.make()
 	# Rules §8с.4: a place of tier 2 - a form set as the workshops.
 	if String(id).begins_with(T2_PREFIX):
 		return Workshops.make(id, mirrored, picks, seed)
