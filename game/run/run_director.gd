@@ -207,6 +207,8 @@ const IMPULSE := &"wave"
 const CAPTION_TIER_DONE := &"END_VICTORY"
 ## Rules §8с.12: a thing lies this far off a belt or a press's plate at least.
 const MACHINE_CLEAR := 0.5
+## Rules §8ц.4: the house's summary stands this long.
+const HOUSE_SUMMARY_SEC := 6.0
 ## §8ш.2: the resident stands on free floor this wide round him.
 const RESIDENT_CLEAR := 1.0
 ## Rules §8а.11: E on a module before the room is cleared.
@@ -326,6 +328,65 @@ func _on_wave_enemy_spawned(enemy: Node3D) -> void:
 		run.bare_elites -= 1
 
 
+## Rules §8ц (task 21, idea 8): the house's memory (its count of the run).
+var _house: HouseMemory
+var _house_told: bool = false
+
+
+## Rules §8ц.4: the house's answers told - the amber summary over the room for
+## HOUSE_SUMMARY_SEC, the same lines first on the room's boards. None, nothing.
+func _tell_house() -> void:
+	_house_told = true
+	var lines := house_lines()
+	if lines.is_empty():
+		return
+	Events.caption_requested_for.emit("
+".join(lines), &"house", HOUSE_SUMMARY_SEC)
+	for board in get_tree().get_nodes_in_group(LedBoard.GROUP):
+		if _arena.is_ancestor_of(board) and board is LedBoard:
+			var queue: Array[String] = (board as LedBoard).queue
+			for index in range(lines.size() - 1, -1, -1):
+				queue.push_front(lines[index])
+
+
+## §8ц.4: the summary's lines of the run's answers.
+func house_lines() -> Array[String]:
+	var out: Array[String] = []
+	if run == null:
+		return out
+	for answer in run.house_answers:
+		out.append(Strings.of(StringName(answer["line"])))
+	return out
+
+
+## §8ц.5: the run's answers for the record: [kind:what].
+func house_answers() -> Array[String]:
+	var out: Array[String] = []
+	if run == null:
+		return out
+	for answer in run.house_answers:
+		var what: Variant = answer.get("path", answer.get("module", answer.get("head", answer.get("form", ""))))
+		out.append("%s:%s" % [answer["kind"], what])
+	return out
+
+
+## §8ц.7: the path the house answered on this tier shut at the first fork it is
+## offered at (its door's sign «… НА ПРОФИЛАКТИКУ»), once a tier.
+func _close_favourite(doors: Array[Door], kinds: Array[StringName]) -> void:
+	if run.house_closed.has(run.level):
+		return
+	for answer in run.house_answers:
+		if answer["kind"] != HouseMemory.PATH or int(answer["tier"]) != run.level:
+			continue
+		var path: StringName = answer["path"]
+		var index := kinds.find(path)
+		if index < 0 or index >= doors.size():
+			return
+		doors[index].lock(path, HouseMemory.closed_sign(path, run.level))
+		run.house_closed[run.level] = true
+		return
+
+
 ## §8ш: the event the next event room has (the tests, the author's F1); drawn when "".
 var next_event: StringName = &""
 ## §8ш.3: the off-shift's reorder open in his room (free, till its screen shuts);
@@ -414,6 +475,12 @@ func _ready() -> void:
 	TierPlan.register()
 	Tiers.register()
 	ResidentEvents.register()
+	# Rules §8ц (task 21, idea 8): the house's memory counts the runs.
+	HouseMemory.register()
+	if _house == null:
+		_house = HouseMemory.new()
+		_house.name = "HouseMemory"
+		add_child(_house)
 	TierRewards.register()
 	Upgrades.register()
 	MetaPerks.register()
@@ -501,6 +568,12 @@ func bind_drum(controller: DrumController) -> void:
 func begin(run_seed: int, start_level: int = 0) -> void:
 	_drop_resident()
 	run = RunState.start(run_seed)
+	# Rules §8ц.2: the house's answers to this run, chosen as it begins.
+	run.house_answers = HouseMemory.answers(Tiers.count(), Tiers.count() >= 2 and MetaStore.tier_reached() >= 2)
+	_house_told = false
+	if _house != null:
+		_house.begin_run()
+		_house.tier_now = Tiers.start_tier()
 	# Rules §8н.6 (task 19): the props' models and pictures asked of the
 	# loader's threads once a run of the game (none headless): the rooms' builds
 	# find them in memory (PropPreload).
@@ -1588,6 +1661,9 @@ func _open_doors() -> void:
 		if not door.entered.is_connected(_on_door_entered):
 			door.entered.connect(_on_door_entered)
 		door.open(kinds[index], labels[index])
+	# §8ц.7: the tier's favourite path shut at the first fork it is offered at.
+	if run.tier != null and kinds.size() >= 2:
+		_close_favourite(doors, kinds)
 	doors_opened.emit(kinds)
 
 
@@ -1879,6 +1955,9 @@ func _start_tier_room() -> void:
 		(zone as FixerZone).cancel()
 	_arena.build(layout)
 	_announce_intruder()
+	# §8ц.4: the house's summary as the run's first room begins.
+	if run.room == 1 and not _house_told:
+		_tell_house()
 	if _player.has_method(&"teleport"):
 		_player.call(&"teleport", _arena.get_player_spawn())
 	else:
@@ -2701,6 +2780,8 @@ func _enter_tier(tier: int, at_boss: bool = false) -> void:
 	if run == null:
 		return
 	run.level = tier
+	if _house != null:
+		_house.tier_now = tier
 	run.tier = TierPlan.build(run.run_seed, tier)
 	run.tier_used = {}
 	run.augments_taken = 0
@@ -2915,6 +2996,9 @@ func _tier_rest() -> void:
 
 
 func _on_boss_fell(_boss: Node3D) -> void:
+	# Rules §8ц.1: the head the Trio fell under, the house's flag.
+	if HouseMemory.enabled() and is_instance_valid(_boss) and &"persona" in _boss:
+		HouseMemory.keep_trio(String(_boss.get(&"persona")))
 	if run != null and run.tier != null and room_type() == TierPlan.BOSS and state == State.FIGHT:
 		_win_tier()
 
@@ -3720,6 +3804,9 @@ func quit_run() -> bool:
 ## The run ends (a death, a victory, the menu): the rooms done (R-85: a death in
 ## room 3 - 2), the psychosis now, and a return to the shelter counted (§8н.9).
 func _close_run(victory: bool) -> void:
+	# Rules §8ц.1: the run's counters kept in the house's window.
+	if _house != null:
+		_house.end_run()
 	_rooms_done = _rooms_before_tier + maxi(run.room - (0 if victory or state != State.FIGHT else 1), 0)
 	_psychosis_at_end = _drum.psychosis_total() if _drum != null else 0.0
 	MetaStore.add_story_return()

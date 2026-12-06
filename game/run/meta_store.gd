@@ -277,6 +277,28 @@ const BREAKTHROUGHS_MAX := 4
 
 
 ## Rules §8н.9: how many times the hero has come back to the shelter from a run.
+## Rules §8ц (task 21, idea 8): the house's memory - its section of the save.
+const HOUSE_SECTION := "house"
+
+
+static func house_value(key: String, fallback: Variant) -> Variant:
+	return _read().get_value(HOUSE_SECTION, key, fallback)
+
+
+static func set_house_value(key: String, value: Variant) -> void:
+	var config := _read()
+	config.set_value(HOUSE_SECTION, key, value)
+	_write(config)
+
+
+## F1 «сбросить память дома»: the section gone.
+static func house_wipe() -> void:
+	var config := _read()
+	if config.has_section(HOUSE_SECTION):
+		config.erase_section(HOUSE_SECTION)
+		_write(config)
+
+
 static func story_returns() -> int:
 	return maxi(int(_read().get_value(STORY_SECTION, RETURNS_KEY, 0)), 0)
 

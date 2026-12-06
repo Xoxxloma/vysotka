@@ -49,6 +49,8 @@ const PUSH_EDGE := 0.000001
 ## A stick tilted less than this is not pushing anywhere.
 const PUSH_MIN_INPUT := 0.2
 const COLOR_CLOSED := Color(0.05, 0.05, 0.07)
+## §8ц.7: the sign of a way closed for maintenance - grey.
+const COLOR_LOCKED := Color(0.6, 0.62, 0.66)
 ## The sign: its middle this far in front of the doorway and this high, wrapped
 ## to this width.
 const SIGN_OUT := 1.6
@@ -92,6 +94,8 @@ const COLORS: Dictionary[StringName, Color] = {
 var kind: StringName = &""
 
 var _open: bool = false
+## Rules §8ц.7 (task 21): shut with its sign shown («НА ПРОФИЛАКТИКЕ»).
+var _locked: bool = false
 var _pushed: float = 0.0
 var _panel: MeshInstance3D
 var _panel_material: StandardMaterial3D
@@ -117,6 +121,7 @@ func _ready() -> void:
 func open(p_kind: StringName, label: String) -> void:
 	kind = p_kind
 	_open = true
+	_locked = false
 	_pushed = 0.0
 	_text = label
 	# A dash keeps to the word before it (the long hints of §8б.18 wrap on a narrow sign).
@@ -133,8 +138,24 @@ func open(p_kind: StringName, label: String) -> void:
 
 func close() -> void:
 	_open = false
+	_locked = false
 	_scout_text = ""
 	_show()
+
+
+## Rules §8ц.7 (task 21, the house remembers): shut, its sign `label` shown
+## grey - the way of `p_kind` closed for maintenance.
+func lock(p_kind: StringName, label: String) -> void:
+	open(p_kind, label)
+	_open = false
+	_locked = true
+	_label.modulate = COLOR_LOCKED
+	_show()
+	_label.modulate = COLOR_LOCKED
+
+
+func is_locked() -> bool:
+	return _locked
 
 
 ## §8л («Разведка путей»): the rooms of this way under its hint, in order -
@@ -162,7 +183,7 @@ func is_path() -> bool:
 
 
 func get_label() -> String:
-	return _text if _open else ""
+	return _text if _open or _locked else ""
 
 
 ## The point on the floor in front of the door: where to walk to go through it.
@@ -174,7 +195,7 @@ func _show() -> void:
 	var color: Color = COLORS.get(kind, COLORS[KIND_NEXT]) if _open else COLOR_CLOSED
 	# A way of the building opens dark: the stairs, the vent, the flat beyond it.
 	_panel_material.albedo_color = COLOR_WAY if _open and PATHS.has(kind) else color
-	_label.visible = _open
+	_label.visible = _open or _locked
 	_label.modulate = color
 	_label.outline_modulate = Color.BLACK
 	_scout.text = _scout_text

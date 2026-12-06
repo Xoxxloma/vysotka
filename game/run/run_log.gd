@@ -569,6 +569,8 @@ func _begin_run() -> void:
 		# The drum preset of the rules 3a and the waves set: the playtest record sorts runs by them.
 		"drum_preset": roundi(_tuned(&"drum/preset", -1.0)),
 		"waves_set": roundi(_tuned(&"level/waves_set", -1.0)),
+		# Rules §8ц.5 (task 21): the house's answers to the run (kind:what).
+		"house": _director.call(&"house_answers") if _director != null and _director.has_method(&"house_answers") else [],
 		"tuning_changed": changed,
 		# Rules §8н.15б (task 19): the player's accessibility settings (their
 		# modifiers are not in tuning_changed) and the device last touched.

@@ -31,6 +31,8 @@ const COLOR_BY_KIND: Dictionary[StringName, Color] = {
 	&"info": Palette.WHITE,
 	# Rules §7 (D-043): no gold any more - more red is more danger.
 	&"elite": Palette.DANGER,
+	# Rules §8ц.4 (task 21): the house's summary - the Housekeeper's amber.
+	&"house": Color(1.0, 0.74, 0.5),
 }
 
 var _label: Label
