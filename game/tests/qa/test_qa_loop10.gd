@@ -13,8 +13,9 @@
 ##    or 5 s by itself (1); a passive - half the recharge the fists charge; one
 ##    chamber - nothing, no pause; else the pause 0.35 s; «Циатим» shortens the
 ##    recharge and its half, not the 5 s.
-## 10: the fists glow - teal charged, violet with the cursed under the hammer, grey
-##    steel with a passive, nothing while it charges.
+## 10: the fists glow - teal charged, violet with the cursed under the hammer; with
+##    rules 8ya-d.1 (task 25) the next chamber's family's colour (amber the technics'),
+##    a passive next never lit (it was grey steel), dim while it charges (it was nothing).
 ##
 ## The code (game-developer2's slice 10.2): DrumController strike_shot(),
 ## charge_by_fists(), cooldown_left(), install(); Drum shot_chamber(); DrumLoop
@@ -564,6 +565,7 @@ func _glow() -> Dictionary:
 	var nodes: Array = loop.call(&"glows")
 	var shown := false
 	var color := Color(0, 0, 0, 0)
+	var energy := 0.0
 	for glow: Node3D in nodes:
 		if glow.is_visible_in_tree():
 			shown = true
@@ -571,16 +573,19 @@ func _glow() -> Dictionary:
 				var material := (child as MeshInstance3D).get_active_material(0) as StandardMaterial3D
 				if material != null:
 					color = material.emission if material.emission_enabled else material.albedo_color
+					energy = material.emission_energy_multiplier if material.emission_enabled else material.albedo_color.a
 					break
-	return {"found": true, "count": nodes.size(), "shown": shown, "color": color}
+	return {"found": true, "count": nodes.size(), "shown": shown, "color": color, "energy": energy}
 
 
 static func _close(a: Color, b: Color) -> bool:
 	return absf(a.r - b.r) < 0.06 and absf(a.g - b.g) < 0.06 and absf(a.b - b.b) < 0.06
 
 
-## 10 (3ab9ddb): teal with an active under the hammer and the drum charged, violet
-## with the cursed one, grey steel with a passive, dark while it recharges.
+## 10 (3ab9ddb) as rules 8ya-d.1 changed it (task 25 §2-3, game-developer's 3f95581): teal with
+## an active of the teal family next and the drum charged, violet with the cursed one; a passive
+## next never lights them (a misfire ahead - it was grey steel); recharging dim in the next
+## chamber's colour (it was dark).
 func test_the_fists_glow_by_the_charge_and_the_chamber() -> bool:
 	if not awaits("drum/charge_per_hit", "rules 8c.10: the fists glow"):
 		return true
@@ -594,23 +599,29 @@ func test_the_fists_glow_by_the_charge_and_the_chamber() -> bool:
 	var glow := _glow()
 	check(bool(glow.get("found", false)) and int(glow.get("count", 0)) >= 1, "§8c.10 the fists have a glow")
 	check(bool(glow.get("shown", false)) and _close(glow.get("color", Color()), Palette.HERO), "§8c.10 charged, an active under the hammer: the hero's teal %s" % [glow.get("color")])
+	var bright := float(glow.get("energy", 0.0))
 	await tap(&"drum_click")
 	await game_seconds(0.5)
 	glow = _glow()
 	check(not drum.is_ready(), "control: the drum recharges after Q")
-	check(not bool(glow.get("shown", true)), "§8c.10 recharging: no glow")
+	check_eq(_hammer(), 1, "control: the passive (2) under the hammer")
+	check(not bool(glow.get("shown", true)), "§8яд.1 a passive next, recharging: not lit")
 	await _ready_drum()
 	await physics_frames(3)
-	check_eq(_hammer(), 1, "control: the passive (2) under the hammer")
 	glow = _glow()
-	var steel: Color = glow.get("color", Color())
-	check(bool(glow.get("shown", false)) and steel.s < 0.15 and steel.v > 0.25, "§8c.10 (3ab9ddb) charged, a passive under the hammer: grey steel %s" % [steel])
-	check(not _close(steel, Palette.HERO) and not _close(steel, Palette.GLITCH), "§8c.10 the steel is neither teal nor violet")
-	# The chain, then the cursed one (unsealed by the two augments, drum/cursed_unseal 2).
+	check(not bool(glow.get("shown", true)), "§8яд.1 (it was grey steel) charged, a passive under the hammer: never lit - %s" % [glow.get("color")])
+	# «Разрядник» (the chain, the amber family) next, recharging: dim in its colour (§8яд.1; it
+	# was dark).
 	await tap(&"drum_click")
 	await game_seconds(0.5)
-	await _ready_drum()
+	check(not drum.is_ready(), "control: the drum recharges after Q")
 	check_eq(_hammer(), 2, "control: the chain (3) under the hammer")
+	glow = _glow()
+	var amber: Color = glow.get("color", Color())
+	check(bool(glow.get("shown", false)) and amber.h >= 0.05 and amber.h <= 0.11 and amber.s >= 0.5, "§8яд.1 recharging, «Разрядник» next: the technics' amber %s" % [amber])
+	check(float(glow.get("energy", 0.0)) < bright * 0.7, "§8яд.1 recharging: dim (%.2f against charged %.2f)" % [float(glow.get("energy", 0.0)), bright])
+	# Then the cursed one (unsealed by the two augments, drum/cursed_unseal 2).
+	await _ready_drum()
 	await tap(&"drum_click")
 	await game_seconds(0.5)
 	await _ready_drum()
