@@ -271,8 +271,11 @@ func test_the_drum_is_asked_at_the_blow() -> bool:
 	return true
 
 
-## §8в.1: a blow on the hero in the windup breaks it off, as do a stun and a dash; nothing lands.
-func test_a_blow_on_the_hero_breaks_the_windup_off() -> bool:
+## §8в.1 with §8яд.5б (task 25): a light blow on the hero (a creep's, no push)
+## hurts him and the windup goes on - the blow lands; a knocking one (a push
+## of strike/break_push) and a stun break it off - «СОРВАН» beside him; his
+## dash cancels it and keeps the press - the blow right after the dash.
+func test_only_a_knocking_blow_breaks_the_windup_off() -> bool:
 	_begin()
 	var drum := FakeDrum.new()
 	add_node(drum)
@@ -284,26 +287,82 @@ func test_a_blow_on_the_hero_breaks_the_windup_off() -> bool:
 	await seconds(0.1)
 	_player.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_CONTACT, creep, Vector3.BACK, 0.0))
 	await seconds(0.3)
-	check_eq(broken[0], 1, "§8в.1 broken off by the blow")
+	check_eq(broken[0], 0, "§8яд.5б a creep's light blow: the windup goes on")
+	check(creep.health.hp < creep.health.max_hp, "§8яд the blow came out")
+	check_eq(drum.asked, 1, "the drum asked at it")
+	await seconds(1.4)
+	creep.health.reset()
+	check(_strike.try_strike(), "a knocking blow next")
+	await seconds(0.1)
+	_player.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_AREA, creep, Vector3.BACK, 8.0))
+	await seconds(0.3)
+	check_eq(broken[0], 1, "§8яд.5б a push of 8 m/s breaks it off")
 	check_eq(creep.health.hp, creep.health.max_hp, "no blow")
-	check_eq(drum.asked, 0, "the drum not asked")
 	check_near(_strike.cooldown_left(), 0.0, "no pause for a broken one")
+	var caption := HeroCaption.of(_player)
+	check(caption != null and caption.said.has(Strings.of(Strike.BROKEN_TEXT)), "§8яд «СОРВАН» beside him")
 	await seconds(0.5)
 	check(_strike.try_strike(), "a stun next")
 	await physics_frames(2)
 	_player.stun(0.2)
 	await seconds(0.4)
 	check_eq(broken[0], 2, "broken off by a stun")
+	check_eq(int(_strike.broken_by.get(Strike.BREAK_HIT, 0)), 1, "the record: by a blow")
+	check_eq(int(_strike.broken_by.get(Strike.BREAK_STUN, 0)), 1, "the record: by a stun")
 	check(_strike.try_strike(), "a dash next")
+	var blows := _strike.blows
 	await physics_frames(2)
 	Input.action_press(&"dash")
 	await physics_frames(2)
 	Input.action_release(&"dash")
-	await seconds(0.4)
-	check_eq(broken[0], 3, "broken off by his dash")
-	check_eq(creep.health.hp, creep.health.max_hp, "nothing ever landed")
-	check_eq(drum.asked, 0, "the drum never asked")
+	await seconds(0.6)
+	check_eq(broken[0], 2, "§8яд his dash no break")
+	check_eq(_strike.dash_cancels, 1, "it cancelled the windup")
+	check_eq(_strike.blows, blows + 1, "§8яд the press kept: the blow right after the dash")
 	_end()
+	return true
+
+
+## §8яд (task 25): the uncharged strike's pause 1.2 s - a press earlier than the
+## buffer (0.2 s) is refused with a dry click (Events.strike_refused), never
+## silence; a press within the buffer comes out as soon as the pause is over.
+func test_the_pause_a_dry_click_then_the_buffer() -> bool:
+	_begin()
+	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -1.5))
+	await physics_frames(3)
+	var refused: Array[StringName] = []
+	var heard := func(reason: StringName) -> void: refused.append(reason)
+	Events.strike_refused.connect(heard)
+	check(_strike.try_strike(), "control: an uncharged strike")
+	await seconds(0.4)
+	check(_strike.cooldown_left() > 0.5, "control: its pause: %.2f" % _strike.cooldown_left())
+	_strike.press()
+	await physics_frames(2)
+	check_eq(refused.size(), 1, "§8яд a press early in the pause: the dry click")
+	check_eq(_strike.refusals, 1, "the record counts it")
+	check(not _strike.is_winding_up(), "nothing comes out of it")
+	while _strike.cooldown_left() > 0.15:
+		await physics_frames(1)
+	var blows := _strike.blows
+	_strike.press()
+	await seconds(0.6)
+	check_eq(refused.size(), 1, "§8яд within the buffer: no click")
+	check_eq(_strike.blows, blows + 1, "§8яд the buffered press comes out as the pause ends")
+	check_near(Strike.TUNING[&"strike/buffer"], 0.2, "§8яд the buffer 0.2 s", 0.0001)
+	check(creep != null, "control")
+	Events.strike_refused.disconnect(heard)
+	_end()
+	return true
+
+
+## §8яд.5б: heavy blows with no push of theirs break it (the press); a shooter's rivet does not.
+func test_the_heavy_tags_break_it_a_rivet_does_not() -> bool:
+	check(Strike.breaks(HitInfo.make(40.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, MachinePress.TAG)), "§8яд.5б the press")
+	check(Strike.breaks(HitInfo.make(10.0, HitInfo.KIND_MELEE, null, Vector3.ZERO, 0.0, (load("res://enemies/boss_keys.gd") as GDScript).get_script_constant_map()["TAG"])), "the warden's keys")
+	check(Strike.breaks(HitInfo.make(10.0, HitInfo.KIND_AREA, null, Vector3.BACK, 6.0)), "a push of 6 m/s (the fused's sector)")
+	check(not Strike.breaks(HitInfo.make(5.0, HitInfo.KIND_CONTACT, null, Vector3.BACK, 0.0, Rivet.TAG)), "§8яд.5б not a rivet")
+	check(not Strike.breaks(HitInfo.make(8.0, HitInfo.KIND_MELEE, null, Vector3.BACK, 4.0)), "not a creep's (4 m/s)")
+	check(not Strike.breaks(HitInfo.make(2.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, Welder.BEAM_TAG)), "not the welder's beam")
 	return true
 
 

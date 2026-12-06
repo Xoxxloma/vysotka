@@ -3,9 +3,21 @@
 ## Stands under Player/WeaponMount beside the Fists and the Grab; with the grab
 ## on it does nothing.
 ##
-## A press roots the hero for `strike/windup` (the Fists do not punch); a blow
-## that lands on him meanwhile, a stun, a flight or his dash breaks it off, and
-## nothing comes out. Then the blow: every enemy within `strike/range` of the arc
+## A press roots the hero for `strike/windup` (the Fists do not punch). Rules
+## §8яд (task 25, section 1) with the critic's §8яд.5б: the strong strike always
+## comes out or says why. Only a blow that knocks him down breaks the windup
+## off - a push of `strike/break_push` 6 m/s and more (the brute's circle,
+## piston and charge, the kamikaze, the barrel, the fused's sector, the
+## loader's ram) or BREAK_TAGS' (the press, the Trio's mop, charge, falling
+## chunks and keys) - and a stun, a grab, a flight or his death; a creep's, a
+## shooter's, a shock-worker's or the welder's blow hurts him and the windup
+## goes on. Broken off: the sound and «СОРВАН» beside him (HeroCaption). His
+## dash cancels it and keeps the press: the blow right after the dash (the
+## weapons' buffer waits for a dash). `strike/buffer` 0.2 s: a press at the end
+## of the fists' series, a dash or the pause comes out as soon as it may; a
+## press earlier in the uncharged strike's pause is refused - a dry click
+## (Events.strike_refused; the chamber's mark over him blinks grey) - never
+## silence. Then the blow: every enemy within `strike/range` of the arc
 ## `strike/arc_deg` in front of the aim, measured to its body as the fists'
 ## punch is, takes `strike/damage` and a push of `strike/knockback` (a brute
 ## `strike/brute_knockback_scale` of it, Enemy._strike_knockback_scale). The
@@ -32,6 +44,10 @@ extends WeaponBase
 signal windup_started
 ## The windup was broken off: no blow.
 signal broken_off
+## §8яд (task 25): broken off by `reason` (BREAK_HIT, BREAK_STUN, BREAK_DEATH).
+signal broken(reason: StringName)
+## §8яд: a press refused by `reason` (REFUSE_PAUSE: the uncharged strike's pause).
+signal refused(reason: StringName)
 ## The blow landed (`carried`: a carrying module struck instead, `hits` 0).
 signal struck(hits: int, kills: int, charged: bool, carried: bool)
 
@@ -51,10 +67,24 @@ const TUNING: Dictionary[StringName, float] = {
 	## (rules §8м: «Пневмоудар» bought adds +0.15 a step).
 	&"strike/uncharged_damage_scale": 1.0,
 	&"strike/uncharged_cooldown": 1.2,
-	&"strike/buffer": 0.1,
+	## §8яд (task 25): a press this long before it may strike comes out then (was 0.1).
+	&"strike/buffer": 0.2,
+	## §8яд.5б (the critic): a blow on the hero breaks the windup off from this push on (m/s).
+	&"strike/break_push": 6.0,
 }
 ## The tag of its hits (HitInfo.tag).
 const TAG := &"strike"
+## §8яд.5б: what else breaks a windup off - heavy blows with no push of theirs
+## (the press, the Trio's mop and charge, her falling chunks and keys -
+## boss_chunk.gd's and boss_keys.gd's TAG, scripts with no class name).
+const BREAK_TAGS: Array[StringName] = [MachinePress.TAG, Boss.MOP_TAG, Boss.CHARGE_TAG, &"chunk", &"keys"]
+## Why a windup was broken off, why a press was refused (the record, §8яд.4).
+const BREAK_HIT := &"hit"
+const BREAK_STUN := &"stun"
+const BREAK_DEATH := &"death"
+const REFUSE_PAUSE := &"pause"
+## «СОРВАН» beside him (the scriptwriter's).
+const BROKEN_TEXT := &"STRIKE_BROKEN"
 ## Outside the loop the drum is not asked: the strike is whole (R-46).
 const WHOLE := {"charged": true, "carries": false, "outcome": &"", "module": &""}
 ## The knob of the grab (Grab.TUNING): 0 gives its button to the strike.
@@ -82,6 +112,13 @@ var _arc_mesh: ImmediateMesh
 ## Unscaled seconds since the arc was shown: a hit-stop does not hold it.
 var _arc_age: float = 0.0
 var _owner_health: Health
+## The record's counts (§8яд.4): presses of its button, blows that came out,
+## windups broken off (reason -> n), presses refused in the pause, windups a dash cancelled.
+var presses: int = 0
+var blows: int = 0
+var broken_by: Dictionary[StringName, int] = {}
+var refusals: int = 0
+var dash_cancels: int = 0
 
 
 ## The grab's button is the strike's: `grab/enabled` 0, or the drum's loop
@@ -163,6 +200,31 @@ func try_strike() -> bool:
 	return true
 
 
+## Its button pressed: remembered for the buffer as any weapon's - but earlier
+## in the uncharged strike's pause than the buffer it is refused (a dry click,
+## never silence).
+func press() -> void:
+	if not enabled:
+		return
+	presses += 1
+	if is_on() and _cooldown_left > _buffer_sec():
+		refusals += 1
+		refused.emit(REFUSE_PAUSE)
+		Events.strike_refused.emit(REFUSE_PAUSE)
+		return
+	super.press()
+
+
+## True when `hit` on the hero breaks a windup off (§8яд.5б): a push of
+## strike/break_push or more, or one of BREAK_TAGS' (a barrel's too).
+static func breaks(hit: HitInfo) -> bool:
+	if hit == null:
+		return false
+	if hit.knockback >= Tuning.f(&"strike/break_push", TUNING[&"strike/break_push"]) - 0.0001:
+		return true
+	return BREAK_TAGS.has(hit.tag) or hit.tag == EnvTarget.TAGS[EnvTarget.KIND_BARREL]
+
+
 func _tuning() -> Dictionary[StringName, float]:
 	return TUNING
 
@@ -182,9 +244,13 @@ func _use() -> bool:
 	return try_strike()
 
 
-## Disabled (a screen, death): the windup is dropped, no blow.
+## Disabled (a screen, death): the windup is dropped quietly, no blow.
 func _cancel() -> void:
-	_break_off()
+	if not _winding:
+		return
+	_winding = false
+	_windup_left = 0.0
+	broken_off.emit()
 
 
 func _advance(delta: float) -> void:
@@ -197,25 +263,44 @@ func _advance(delta: float) -> void:
 		_arc.visible = left > 0.0
 	if not _winding:
 		return
-	if owner_is_dead() or owner_is_dashing() or not owner_in_control():
-		_break_off()
+	if owner_is_dead():
+		_break_off(BREAK_DEATH)
+		return
+	if owner_is_dashing():
+		# §8яд: his dash cancels it and keeps the press - the buffer waits for the
+		# dash to end, then the blow comes out.
+		_winding = false
+		_windup_left = 0.0
+		dash_cancels += 1
+		_buffer_left = maxf(_buffer_sec(), MIN_BUFFER_SEC)
+		return
+	if not owner_in_control():
+		_break_off(BREAK_STUN)
 		return
 	_windup_left -= delta
 	if _windup_left <= 0.0:
 		_blow()
 
 
-func _break_off() -> void:
+## Broken off by `reason`: no blow, the sound and «СОРВАН» beside him (§8яд).
+func _break_off(reason: StringName) -> void:
 	if not _winding:
 		return
 	_winding = false
 	_windup_left = 0.0
+	broken_by[reason] = int(broken_by.get(reason, 0)) + 1
 	broken_off.emit()
+	broken.emit(reason)
+	Events.strike_broken.emit(reason)
+	if is_instance_valid(aimer) and aimer is Node3D:
+		HeroCaption.say(aimer as Node3D, Strings.of(BROKEN_TEXT))
 
 
-## A blow that landed on the hero breaks the windup off (rules §8в.1).
-func _on_owner_damaged(_hit: HitInfo) -> void:
-	_break_off()
+## A blow that knocks the hero down breaks the windup off (rules §8в.1 with
+## §8яд.5б); a lighter one hurts him and the windup goes on.
+func _on_owner_damaged(hit: HitInfo) -> void:
+	if breaks(hit):
+		_break_off(BREAK_HIT)
 
 
 ## Open after an enemy broke free of the hands (Player.open_for): no strike.
@@ -246,6 +331,7 @@ func _blow() -> void:
 	_windup_left = 0.0
 	if owner_is_dead():
 		return
+	blows += 1
 	var loop := Guards.loop_on()
 	var shot := _ask_drum() if loop else WHOLE
 	var charged := bool(shot.get("charged", false))

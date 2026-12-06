@@ -148,6 +148,10 @@ func _ready() -> void:
 	Events.enemy_spawning.connect(_on_enemy_spawning)
 	Events.shooter_burst.connect(_on_shooter_burst)
 	Events.guard_broken.connect(_on_guard_broken)
+	# Rules §8яд (task 25): a press refused in the pause - the dry click (the
+	# misfire's); a windup broken off - its own sound (silent till its file, §13.9).
+	Events.strike_refused.connect(_play_file.bind(&"misfire").unbind(1))
+	Events.strike_broken.connect(_play_file.bind(&"strike_broken").unbind(1))
 
 
 ## The clock of the books; the cursed loop and psychosis on the buses (task 11).

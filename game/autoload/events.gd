@@ -134,3 +134,8 @@ signal teacher_task_done(id: StringName, text: String)
 ## leaves the shelter, as a room starts, at every hit into it, when its maximum
 ## changes; `max_armor` 0: no bar (game-developer2's GameHud).
 signal armor_changed(armor: float, max_armor: float)
+
+## Rules §8яд (task 25, section 1): the strong strike's windup broken off by
+## `reason` (Strike.BREAK_*), a press of it refused (Strike.REFUSE_PAUSE).
+signal strike_broken(reason: StringName)
+signal strike_refused(reason: StringName)
