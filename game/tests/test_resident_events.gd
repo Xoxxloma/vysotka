@@ -36,6 +36,8 @@ func _knob(key: StringName, value: float) -> void:
 func _in_the_event(event: StringName, seed: int) -> Resident:
 	_knob(&"tier/event_rooms", 1.0)
 	_knob(&"run/tiers", 1.0)
+	# The loop's psychosis whatever preset a test before left.
+	_knob(&"drum/preset", float(DrumPresets.LOOP))
 	(load("res://main.gd") as GDScript).set(&"pending_seed", seed)
 	_scene = MAIN_SCENE.instantiate()
 	add_node(_scene)

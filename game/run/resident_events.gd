@@ -27,7 +27,7 @@ const TIERS: Dictionary[StringName, int] = {
 	FOREMAN: 2, STOREKEEPER: 2, RED_CORNER: 2, OFF_SHIFT: 2, STRAY_THING: 0,
 }
 ## The events the game carries out so far (the slices of idea 10: A, B, C).
-const READY: Array[StringName] = [MOONSHINE, RADIO, RED_CORNER]
+const READY: Array[StringName] = [MOONSHINE, RADIO, RED_CORNER, QUEUE, SNITCH, GRANNY, STOREKEEPER, OFF_SHIFT]
 ## Each resident's model (art/characters/<model>/fixed.glb) - an enemy's, grey.
 const MODELS: Dictionary[StringName, String] = {
 	MOONSHINE: "creep_blades", QUEUE: "creep_blades", GRANNY: "creep_blades", RED_CORNER: "creep_blades",

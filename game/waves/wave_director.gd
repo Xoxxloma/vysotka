@@ -184,6 +184,11 @@ func advance(delta: float) -> void:
 				Events.room_cleared.emit()
 
 
+## Rules §8ш.3 (task 21): the elites still to come with no shield (the snitch's;
+## RunDirector sets it at a room's start).
+var bare_elites: int = 0
+
+
 ## Rules §8т.2 (task 21): an enemy made by someone else (the fused the room's
 ## generator put) taken into the count - the room waits for it as for its own.
 func adopt(enemy: Node3D) -> void:
@@ -665,7 +670,12 @@ func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool, way: Dictionary 
 		enemy.call(&"make_elite")
 		# Rules §8в.14: in the drum's loop a share of the elites come shielded (drawn
 		# only there: the room's draws are as they were elsewhere).
-		if enemy.has_method(&"give_shield") and Guards.shield_drawn(_rng):
+		var shielded := enemy.has_method(&"give_shield") and Guards.shield_drawn(_rng)
+		# Rules §8ш.3 (task 21): the snitch's word - the next elite with none.
+		if bare_elites > 0:
+			bare_elites -= 1
+			shielded = false
+		if shielded:
 			enemy.call(&"give_shield")
 	var parent: Node = spawn_parent if spawn_parent != null else self
 	var parent_3d := parent as Node3D

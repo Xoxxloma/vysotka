@@ -45,6 +45,12 @@ var met_roles: Dictionary[StringName, bool] = {}
 ## Rules §8ш (task 21, idea 10): the residents' events met this run (id -> its
 ## choice) - each once a run.
 var events_met: Dictionary = {}
+## §8ш.3: the snitch's deals - the elites still to come with no shield, the
+## waves more in the next fighting rooms; the off-shift's fists of this tier
+## (a share, within reward/punch_max with `punch`; gone with the tier).
+var bare_elites: int = 0
+var extra_waves: int = 0
+var punch_tier: float = 0.0
 ## Rules §8с.13 (task 21): tier 2's sure pair of a belt and a press laid.
 var pair_laid: bool = false
 

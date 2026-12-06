@@ -83,6 +83,9 @@ signal event_offered(title: String, rows: Array[Dictionary])
 ## Rules §8ш.4: an event's choice made (the record): its id, the choice, what it
 ## cost and gave.
 signal event_done(info: Dictionary)
+## Rules §8ш.3 (the off-shift's deal): the drum's circle to reorder, free (the
+## overlay opens it).
+signal reorder_offered
 ## «Фора» (§8л): the upgrades the run began with.
 signal head_start_given(ids: Array[StringName])
 ## «Переброс» (§8л): the cards of the choice before, the new ones, rerolls left.
@@ -317,8 +320,18 @@ var _resident: Resident
 var _resident_talk: ResidentTalk
 var _event_id: StringName = &""
 var _event_stray: StringName = &""
+## §8ш.3: an elite in - the snitch's word spent on it (WaveDirector.bare_elites).
+func _on_wave_enemy_spawned(enemy: Node3D) -> void:
+	if run != null and run.bare_elites > 0 and is_instance_valid(enemy) and enemy.get(&"is_elite") == true:
+		run.bare_elites -= 1
+
+
 ## §8ш: the event the next event room has (the tests, the author's F1); drawn when "".
 var next_event: StringName = &""
+## §8ш.3: the off-shift's reorder open in his room (free, till its screen shuts);
+## the storekeeper's exchange (the augmentation goes into a chamber holding one).
+var _reorder_free: bool = false
+var _augment_swap: bool = false
 ## §8ф.5: the roof's entrance, its waves waiting for its end, the fight begun
 ## (the core and the antennas in the room's count).
 var _roof_intro: RoofIntro
@@ -442,6 +455,7 @@ func setup(
 	_enemy_scenes = DEFAULT_SCENES.duplicate()
 	_enemy_scenes.merge(enemy_scenes, true)
 	_waves.cleared.connect(_on_room_cleared)
+	_waves.enemy_spawned.connect(_on_wave_enemy_spawned)
 	# Rules §8в.12: the loop's psychosis brings phantoms with each wave (by it as the wave comes).
 	_waves.extras = func(_index: int) -> Array[PackedScene]: return PsychosisLoop.phantoms_now(get_tree()) if is_inside_tree() else ([] as Array[PackedScene])
 	# «Рекуператор» (§8б.16): a swing of the fists that touched anyone.
@@ -1005,9 +1019,10 @@ func swap_upgrade(id: StringName) -> bool:
 func reorder_open() -> bool:
 	if run == null or run.tier == null or state != State.CLEARED or _drum == null:
 		return false
-	if not is_rest_room():
+	# §8ш.3: the off-shift's, free in his room, the perk or not.
+	if not _reorder_free and (not is_rest_room() or MetaPerks.steps_acting(&"reorder") <= 0):
 		return false
-	if MetaPerks.steps_acting(&"reorder") <= 0 or not _drum.is_enabled():
+	if not _drum.is_enabled():
 		return false
 	var movable := 0
 	for chamber in _drum.drum.chamber_count():
@@ -1033,6 +1048,7 @@ func reorder_chambers(a: int, b: int) -> bool:
 ## next loaded one, free (DrumController.settle_hammer). The chamber it left,
 ## -1 when it stayed.
 func reorder_done() -> int:
+	_reorder_free = false
 	if _drum == null:
 		return -1
 	var left := _drum.settle_hammer()
@@ -1885,6 +1901,10 @@ func _start_tier_room() -> void:
 		_room_waves = TierPlan.waves_of(type, second, true, run.path, elite_role, specials, run.level)
 		if not roles.is_empty():
 			_room_waves = _with_workshop_roles(_room_waves, roles)
+		# §8ш.3: the snitch's report - a wave more here, the last one again.
+		if run.extra_waves > 0 and not _room_waves.is_empty():
+			_room_waves.append((_room_waves[-1] as Array).duplicate(true))
+			run.extra_waves -= 1
 		# Rules §8а.2: the next wave of the horde comes at half of the one before;
 		# §8в.15: the others at `tier/wave_next_share` of it killed.
 		rules = TierPlan.wave_rules(type, _room_waves.size())
@@ -1938,6 +1958,8 @@ func _start_tier_room() -> void:
 			_start_roof_fight(false)
 			_start_roof_intro()
 		else:
+			# §8ш.3: the snitch's word - the elites to come with no shield.
+			_waves.bare_elites = run.bare_elites
 			_waves.start(waves, _arena, _player, run.rng(STREAM_SPAWNS))
 			# §8т.2: the fused there from the first wave, at their spots.
 			_place_fused(layout)
@@ -2343,6 +2365,7 @@ func resident_talk() -> ResidentTalk:
 
 
 func _drop_resident() -> void:
+	_reorder_free = false
 	if _resident != null and is_instance_valid(_resident):
 		_resident.queue_free()
 	_resident = null
@@ -2381,7 +2404,57 @@ func event_rows() -> Array[Dictionary]:
 			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/radio/tune_hp")), roundi(ResidentEvents.tuned(&"event/radio/tune_psychosis"))]))
 		ResidentEvents.RED_CORNER:
 			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/red_corner/psychosis")), roundi(ResidentEvents.tuned(&"event/red_corner/scrap_share"))]))
+		ResidentEvents.QUEUE:
+			var price := roundi(ResidentEvents.tuned(&"event/queue/price"))
+			rows.append(_event_row(&"opt_1", [price], run.scrap >= price))
+		ResidentEvents.SNITCH:
+			var price := roundi(ResidentEvents.tuned(&"event/snitch/price"))
+			rows.append(_event_row(&"opt_1", [price], run.scrap >= price))
+			rows.append(_event_row(&"opt_2", [roundi(ResidentEvents.tuned(&"event/snitch/reward"))]))
+		ResidentEvents.GRANNY:
+			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/granny/hp"))]))
+		ResidentEvents.STOREKEEPER:
+			rows.append(_event_row(&"opt_1", [], not _augment_chambers_held().is_empty()))
+		ResidentEvents.OFF_SHIFT:
+			rows.append(_event_row(&"opt_1", [], _drum != null and _drum.is_enabled()))
+			var room := _fists_room()
+			if room <= 0.0001:
+				rows.append(_event_row(&"opt_2", [], false, ResidentEvents.key(_event_id, "OPT_2_CAP")))
+			else:
+				rows.append(_event_row(&"opt_2", [roundi(ResidentEvents.tuned(&"event/off_shift/hp")), roundi(minf(room, ResidentEvents.tuned(&"event/off_shift/fists") / 100.0) * 100.0)]))
+	if _event_id == ResidentEvents.RADIO:
+		rows.append(_event_row(&"opt_2", [roundi(ResidentEvents.tuned(&"event/radio/wave_hp"))], not _passives_free().is_empty()))
 	return rows
+
+
+## §8ш.6: what the fists may still gain (a share) under reward/punch_max with the
+## run's and this tier's.
+func _fists_room() -> float:
+	return maxf(TierRewards.tuned(&"reward/punch_max") - run.punch - run.punch_tier, 0.0)
+
+
+## The drum's chambers holding an augmentation (the storekeeper takes one).
+func _augment_chambers_held() -> Array[int]:
+	var out: Array[int] = []
+	if _drum == null:
+		return out
+	for chamber in _drum.drum.chamber_count():
+		var id := _drum.drum.module_at(chamber)
+		if id != ModuleDb.NONE and (ModuleDb.augment_actives().has(id) or ModuleDb.passive_ids().has(id)):
+			out.append(chamber)
+	return out
+
+
+## The passive augmentations the drum has not got (the radio's wave).
+func _passives_free() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if _drum == null:
+		return out
+	var held := _drum.drum.module_ids()
+	for id in ModuleDb.passive_ids():
+		if not held.has(id) and id != Augments.NEVEROV_BREAK:
+			out.append(id)
+	return out
 
 
 func _event_row(choice: StringName, numbers: Array, on: bool = true, text_key: StringName = &"") -> Dictionary:
@@ -2429,9 +2502,68 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 		[ResidentEvents.RADIO, &"opt_1"]:
 			_event_pay_hp(ResidentEvents.tuned(&"event/radio/tune_hp"), info)
 			_event_psychosis(-ResidentEvents.tuned(&"event/radio/tune_psychosis"), info)
+		[ResidentEvents.QUEUE, &"opt_1"]:
+			_event_pay_scrap(roundi(ResidentEvents.tuned(&"event/queue/price")), info)
+			var ids := Upgrades.draw(run.upgrades, run.rng(STREAM_UPGRADE + 50 + _upgrades_drawn), _run_perks)
+			_upgrades_drawn += 1
+			if not ids.is_empty():
+				grant_upgrade(ids[0])
+				info["upgrade"] = String(ids[0])
+				Events.caption_requested.emit(Strings.of(CAPTION_UPGRADE) % Upgrades.title_of(ids[0]), CAPTION_KIND)
+		[ResidentEvents.SNITCH, &"opt_1"]:
+			_event_pay_scrap(roundi(ResidentEvents.tuned(&"event/snitch/price")), info)
+			run.bare_elites += 1
+		[ResidentEvents.SNITCH, &"opt_2"]:
+			var reward := roundi(ResidentEvents.tuned(&"event/snitch/reward"))
+			_add_scrap(reward)
+			info["scrap"] = int(info["scrap"]) + reward
+			run.extra_waves += 1
+		[ResidentEvents.RADIO, &"opt_2"]:
+			_event_pay_hp(ResidentEvents.tuned(&"event/radio/wave_hp"), info)
+			var passives := _passives_free()
+			var rng := run.rng(STREAM_AUGMENT + 50 + _augments_drawn)
+			_augments_drawn += 1
+			var ids: Array[StringName] = []
+			while ids.size() < roundi(ResidentEvents.tuned(&"event/radio/wave_choice")) and not passives.is_empty():
+				ids.append(passives.pop_at(rng.randi_range(0, passives.size() - 1)))
+			_offer_event_augments(ids, false)
+		[ResidentEvents.GRANNY, &"opt_1"]:
+			_event_pay_hp(ResidentEvents.tuned(&"event/granny/hp"), info)
+			var ids := Upgrades.draw(run.upgrades, run.rng(STREAM_UPGRADE + 50 + _upgrades_drawn), _run_perks)
+			_upgrades_drawn += 1
+			if not ids.is_empty():
+				_upgrade_offer = ids
+				_set_state(State.CHOOSE)
+				get_tree().paused = true
+				upgrade_offered.emit(ids.duplicate())
+		[ResidentEvents.STOREKEEPER, &"opt_1"]:
+			var ids := Augments.draw_offer(_drum.drum, _drum.unseal_at(), run.rng(STREAM_AUGMENT + 50 + _augments_drawn), roundi(ResidentEvents.tuned(&"event/storekeeper/choice")), _run_pool)
+			_augments_drawn += 1
+			_offer_event_augments(ids, true)
+		[ResidentEvents.OFF_SHIFT, &"opt_1"]:
+			_reorder_free = true
+			reorder_offered.emit()
+		[ResidentEvents.OFF_SHIFT, &"opt_2"]:
+			_event_pay_hp(ResidentEvents.tuned(&"event/off_shift/hp"), info)
+			var gain := minf(_fists_room(), ResidentEvents.tuned(&"event/off_shift/fists") / 100.0)
+			run.punch_tier += gain
+			info["fists"] = gain
+			_apply_reward_modifiers()
 		[ResidentEvents.RED_CORNER, &"opt_1"]:
 			_event_psychosis(-ResidentEvents.tuned(&"event/red_corner/psychosis"), info)
 			_event_pay_scrap(roundi(float(run.scrap) * ResidentEvents.tuned(&"event/red_corner/scrap_share") / 100.0), info)
+
+
+## §8ш.3: a choice of augmentations `ids` from a deal (the radio's, the
+## storekeeper's - `swap`: into a chamber holding one, nothing for the old one).
+func _offer_event_augments(ids: Array[StringName], swap: bool) -> void:
+	if ids.is_empty() or _drum == null:
+		return
+	_augment_swap = swap
+	_augment_offer = ids
+	_set_state(State.CHOOSE)
+	get_tree().paused = true
+	augment_offered.emit(ids.duplicate())
 
 
 ## A price in the run's scrap (it is banked as it comes: the save's goes too).
@@ -2488,6 +2620,10 @@ func _enter_tier(tier: int, at_boss: bool = false) -> void:
 	run.tier = TierPlan.build(run.run_seed, tier)
 	run.tier_used = {}
 	run.augments_taken = 0
+	# §8ш.3: the off-shift's fists last to the tier's end.
+	if run.punch_tier > 0.0:
+		run.punch_tier = 0.0
+		_apply_reward_modifiers()
 	var first := RandomNumberGenerator.new()
 	first.seed = hash([run.run_seed, &"path", tier])
 	run.path = TierPlan.PATHS[first.randi_range(0, TierPlan.PATHS.size() - 1)]
@@ -2826,6 +2962,8 @@ func _give(kind: StringName, value: float) -> void:
 			var before := run.punch
 			run.punch = TierRewards.punch_after(run.punch, value)
 			given = run.punch - before
+			# §8ш.6: the tier's fists give way: the cap is one for both.
+			run.punch_tier = minf(run.punch_tier, maxf(TierRewards.tuned(&"reward/punch_max") - run.punch, 0.0))
 		TierRewards.PSYCHOSIS:
 			given = _drum.relieve(value) if _drum != null else 0.0
 		TierRewards.DRUM:
@@ -2842,8 +2980,9 @@ func _give(kind: StringName, value: float) -> void:
 ## and the drum's recharge (drum/cooldown), as modifiers of TierRewards.SOURCE.
 func _apply_reward_modifiers() -> void:
 	_clear_reward_modifiers()
-	if run.punch > 0.0:
-		Tuning.add_modifier(TierRewards.SOURCE, &"fists/damage_scale", Tuning.Op.MUL, 1.0 + run.punch)
+	# §8ш.6: the off-shift's fists of this tier on top, within the same cap.
+	if run.punch + run.punch_tier > 0.0:
+		Tuning.add_modifier(TierRewards.SOURCE, &"fists/damage_scale", Tuning.Op.MUL, 1.0 + run.punch + run.punch_tier)
 	if run.drum_cut > 0.0:
 		Tuning.add_modifier(TierRewards.SOURCE, &"drum/cooldown", Tuning.Op.MUL, 1.0 - run.drum_cut)
 	if run.max_hp > 0.0:
@@ -3254,8 +3393,9 @@ func augment_chambers(id: StringName) -> Array[int]:
 	var out: Array[int] = []
 	if _drum == null:
 		return out
+	var held: Array[int] = _augment_chambers_held() if _augment_swap else ([] as Array[int])
 	for chamber in _drum.drum.chamber_count():
-		if _drum.can_install(chamber, id):
+		if _drum.can_install(chamber, id) and (not _augment_swap or held.has(chamber)):
 			out.append(chamber)
 	return out
 
@@ -3268,7 +3408,8 @@ func take_augment(id: StringName, chamber: int) -> bool:
 		return false
 	var offered := _augment_offer.duplicate()
 	var replaced := _drum.install(chamber, id)
-	if replaced != ModuleDb.NONE:
+	# §8ш.3: the storekeeper's exchange - the old one his, no scrap for it.
+	if replaced != ModuleDb.NONE and not _augment_swap:
 		_add_scrap(roundi(TierRewards.tuned(&"reward/module_scrap")))
 	var def := ModuleDb.get_def(id)
 	Events.caption_requested.emit(Strings.of(CAPTION_AUGMENT) % (def.title if def != null else String(id)), CAPTION_KIND)
@@ -3319,6 +3460,7 @@ func _on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 
 func _end_augment_choice() -> void:
 	_augment_offer.clear()
+	_augment_swap = false
 	if is_instance_valid(_augment_choosing):
 		_augment_pickups.erase(_augment_choosing)
 		_augment_choosing.queue_free()

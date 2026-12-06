@@ -237,6 +237,7 @@ func bind(director: RunDirector) -> void:
 	before_climb.bind(director)
 	director.upgrade_offered.connect(_on_upgrade_offered)
 	director.event_offered.connect(_on_event_offered)
+	director.reorder_offered.connect(func() -> void: open_reorder())
 	event_choice.chosen.connect(func(id: StringName) -> void:
 		if is_instance_valid(_director):
 			_director.choose_event(id))
