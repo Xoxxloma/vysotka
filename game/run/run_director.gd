@@ -250,6 +250,9 @@ const TUNING: Dictionary[StringName, float] = {
 	## Rules §8ф.4 (task 21): the seconds from the core's fall to the run's win
 	## (the city going dark) - unless the choice of §8х holds it (hold_roof).
 	&"roof/fall_sec": 3.0,
+	## Rules §8ф.5: 1, the roof's entrance (RoofIntro: the spire's board, the
+	## Housekeeper's line) before its fight; 0, the fight at once (the tests).
+	&"roof/intro": 1.0,
 }
 ## Keys other scripts own the defaults of.
 const ELITES_KEY := &"level/elites"
@@ -300,6 +303,11 @@ var _roof_wave: int = 0
 var _roof_held: bool = false
 var _roof_end: StringName = &""
 var _roof_ticket: int = 0
+## §8ф.5: the roof's entrance, its waves waiting for its end, the fight begun
+## (the core and the antennas in the room's count).
+var _roof_intro: RoofIntro
+var _roof_waves_due: Array[WaveDef] = []
+var _roof_live: bool = false
 ## Rules §8у.13: «Стартовый выбор» - its choice open at the shelter's door, made
 ## this run, the door it waits at.
 var _start_pick_open: bool = false
@@ -1903,12 +1911,19 @@ func _start_tier_room() -> void:
 	if is_fight:
 		_set_state(State.FIGHT)
 		room_started.emit(_room_info.duplicate())
-		_waves.start(waves, _arena, _player, run.rng(STREAM_SPAWNS))
-		# §8т.2: the fused there from the first wave, at their spots.
-		_place_fused(layout)
-		# §8ф.3: the roof's core and its antennas, in the room's count.
-		if roof:
-			_start_roof_fight()
+		if roof and _tuned(&"roof/intro") >= 0.5:
+			# §8ф.5: the entrance first - the core held, the hero still, no wave;
+			# the fight (its first wave, the room's count) as it ends.
+			_roof_waves_due = waves
+			_start_roof_fight(false)
+			_start_roof_intro()
+		else:
+			_waves.start(waves, _arena, _player, run.rng(STREAM_SPAWNS))
+			# §8т.2: the fused there from the first wave, at their spots.
+			_place_fused(layout)
+			# §8ф.3: the roof's core and its antennas, in the room's count.
+			if roof:
+				_start_roof_fight(true)
 		if type == TierPlan.BOSS and not stand_in and not roof:
 			_seed_boss()
 			# Rules §8о.4 (task 20): her entrance before the fight - the full one at the
@@ -2059,9 +2074,11 @@ func _roof_waves(rng: RandomNumberGenerator) -> Array:
 ## Rules §8ф.3 (task 21, idea 6): the core at its kit's front, facing the roof,
 ## and its three antennas - all in the room's count (the drum works between the
 ## waves); it calls the waves and raises the antennas again through the director.
-func _start_roof_fight() -> void:
+func _start_roof_fight(live: bool) -> void:
 	_roof_held = false
 	_roof_end = &""
+	_roof_live = live
+	_roof_ticket += 1
 	var parent: Node = _waves.spawn_parent if _waves.spawn_parent != null else _waves
 	var scene := load(HouseCore.SCENE) as PackedScene
 	_core = scene.instantiate() as HouseCore if scene != null else null
@@ -2075,7 +2092,9 @@ func _start_roof_fight() -> void:
 	_core.call_wave = _roof_call_wave
 	_core.raise_antenna = _raise_antenna
 	_core.fell.connect(_on_core_fell)
-	_waves.adopt(_core)
+	_core.held = not live
+	if live:
+		_waves.adopt(_core)
 	for spot in RoofRoom.ANTENNAS:
 		var spot_at := _arena.to_global(Vector3(spot.x, 0.0, spot.y))
 		_core.antenna_spots.append(spot_at)
@@ -2094,8 +2113,52 @@ func _raise_antenna(at: Vector3, share: float) -> RoofAntenna:
 	antenna.position = (parent as Node3D).to_local(at) if parent is Node3D else at
 	antenna.setup(_player, _arena.nav)
 	parent.add_child(antenna)
-	_waves.adopt(antenna)
+	if _roof_live:
+		_waves.adopt(antenna)
 	return antenna
+
+
+## Rules §8ф.5 (task 21): the roof's entrance (RoofIntro) over the core held -
+## the spire's board, the Housekeeper's line; the fight from its end.
+func _start_roof_intro() -> void:
+	if _roof_intro != null and is_instance_valid(_roof_intro):
+		_roof_intro.queue_free()
+	_roof_intro = RoofIntro.new()
+	add_child(_roof_intro)
+	var ticket := _roof_ticket
+	_roof_intro.finished.connect(func(_skipped: bool) -> void: _begin_roof_fight(ticket))
+	_roof_intro.start(_core, roof_board(), _player)
+
+
+## §8ф.5: the entrance over - the roof's first wave, the core and its antennas
+## into the room's count, the core let go, the board back to its notices.
+func _begin_roof_fight(ticket: int) -> void:
+	if ticket != _roof_ticket or state != State.FIGHT or not on_roof() or _roof_live:
+		return
+	_roof_live = true
+	_waves.start(_roof_waves_due, _arena, _player, run.rng(STREAM_SPAWNS))
+	_roof_waves_due = []
+	if house_core() != null:
+		_waves.adopt(_core)
+		_core.held = false
+		for antenna in _core.standing():
+			_waves.adopt(antenna)
+	var board := roof_board()
+	if board != null:
+		board.still = false
+	_update_drum()
+
+
+## §8ф.5: the roof's entrance playing now; null outside it.
+func roof_intro() -> RoofIntro:
+	return _roof_intro if _roof_intro != null and is_instance_valid(_roof_intro) and _roof_intro.is_running() else null
+
+
+## §8ф.3 (game-developer2's): the spire's board on the roof; null elsewhere.
+func roof_board() -> LedBoard:
+	if _arena == null or _arena.layout == null or _arena.layout.id != RoofRoom.ID:
+		return null
+	return RoofLook.board_of(_arena)
 
 
 ## §8ф.7: the core's call - the next wave of the roof's horde, whole, through
@@ -2154,6 +2217,8 @@ func _on_core_fell(core: HouseCore) -> void:
 		(zone as FixerZone).cancel()
 	_waves.stop()
 	_update_drum()
+	# §8ф.4: the city goes dark from the spire, the board types «ПОРЯДОК…» and goes out.
+	RoofLook.go_dark(_arena, _tuned(&"roof/fall_sec"))
 	var passes := MetaStore.add_pass()
 	var spots := roof_spots()
 	var info := {

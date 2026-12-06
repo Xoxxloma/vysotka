@@ -42,10 +42,12 @@ const ATTACKS: Array[String] = [
 	"creep_lunge", "brute_circle", "brute_piston", "brute_charge", "shooter_rivet", "shooter_bottle", "shooter_fire",
 	"pipe_jet", "barrel_blast", "panel_shock", "press_blow", "fall",
 	# Rules §8т (task 21): the workshops' roles - the shock-worker's lunge, the fused's arm.
-	"shock_lunge", "fused_arm", "other",
+	"shock_lunge", "fused_arm",
+	# Rules §8ф.3 (task 21): the Housekeeper's core's beam.
+	"house_core_beam", "other",
 ]
 const ATTACK_BY_TAG: Dictionary[StringName, String] = {Brute.PISTON_TAG: "piston", Brute.CHARGE_TAG: "charge", Rivet.TAG: "rivet"}
-const ATTACK_BY_ROLE: Dictionary[StringName, String] = {&"creep": "lunge", &"brute": "circle", &"shock": "lunge", &"fused": "arm"}
+const ATTACK_BY_ROLE: Dictionary[StringName, String] = {&"creep": "lunge", &"brute": "circle", &"shock": "lunge", &"fused": "arm", &"house_core": "beam"}
 ## A rivet flies on after its shooter may have died: it is the shooter's all the
 ## same; so are its bottle and the fire of it (D-040).
 const ATTACK_RIVET := "shooter_rivet"
@@ -205,6 +207,9 @@ var _brigade: Brigade
 var _brigade_since: float = -1.0
 var _brigade_phase: int = 1
 var _brigade_phase_since: float = 0.0
+## Rules §8ф (task 21): the roof's core and when its room began (-1 off the roof).
+var _core: HouseCore
+var _roof_since: float = -1.0
 ## Rules §7а.11: the phase she is in and since when (the run's clock).
 var _phase: int = 1
 var _phase_since: float = -1.0
@@ -257,6 +262,8 @@ func advance(delta: float) -> void:
 		_find_boss()
 	if _brigade_since >= 0.0 and not is_instance_valid(_brigade):
 		_find_brigade()
+	if _roof_since >= 0.0 and not is_instance_valid(_core):
+		_find_core()
 	var psychosis := _psychosis()
 	_sample_psychosis(psychosis)
 	_psychosis_sum += psychosis * delta
@@ -624,6 +631,9 @@ func _on_room_started(info: Dictionary) -> void:
 	# §8у.11: the Brigade's fight (tier 2's boss with t2boss/brigade 1).
 	_brigade = null
 	_brigade_since = _clock if String(info.get("type", "")) == String(TierPlan.BOSS) and _tier_now >= 2 else -1.0
+	# §8ф: the roof's fight.
+	_core = null
+	_roof_since = _clock if String(info.get("template", "")) == String(RoofRoom.ID) else -1.0
 	# The Trio's fight (tier 1's boss; tier 2's stand-in is a horde, §8с.1).
 	if String(info.get("type", "")) == String(TierPlan.BOSS) and _tier_now < 2:
 		_boss_since = _clock
@@ -850,6 +860,9 @@ func _on_run_ended(summary: Dictionary) -> void:
 	if not _started or _finished:
 		return
 	var victory: bool = summary.get("victory", false)
+	# §8ф, §8х: how the roof ended (game-developer2's finish_roof; "" by the time).
+	if not _tier.is_empty() and _roof_since >= 0.0 and _director != null and _director.has_method(&"roof_end"):
+		_tier["roof"]["end"] = String(_director.call(&"roof_end"))
 	if victory and not _tier.is_empty() and _health != null:
 		# Rules §8в.17: the hero's health as he leaves the tier.
 		_tier["hp_exit"] = _round(_health.hp)
@@ -967,6 +980,9 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 		return
 	var source := _source(hit)
 	_room["kills"][source] += 1
+	# §8ф: an antenna of the roof broken.
+	if enemy is RoofAntenna and not _tier.is_empty():
+		_tier["roof"]["antennas_broken"] = int(_tier["roof"]["antennas_broken"]) + 1
 	# Rules §8ж.6 (task 14): the kills by role, the room's and the tier's.
 	var role := _role_of(enemy)
 	var by_role: Dictionary = _room.get_or_add("kills_by_role", {})
@@ -1075,6 +1091,11 @@ func _on_player_hit(hit: HitInfo) -> void:
 		var by: Dictionary = _tier["boss2"]["hero_damage"]
 		var from := "chain" if hit.tag == BrigadeChain.TAG else "other"
 		by[from] = float(by.get(from, 0.0)) + amount
+	# §8ф: what the core's beam took of the hero.
+	if hit.tag == RoofBeam.TAG and not _tier.is_empty():
+		var roof: Dictionary = _tier["roof"]
+		roof["beam_hits"] = int(roof["beam_hits"]) + 1
+		roof["beam_damage"] = _round(float(roof["beam_damage"]) + amount)
 	_last_attack = attack_of(hit)
 	if not _tier.is_empty() and is_instance_valid(hit.source) and &"persona" in hit.source:
 		# Task 6: the boss's blows by her personality at the moment.
@@ -1520,7 +1541,40 @@ func _new_tier() -> Dictionary:
 			"fight_sec": -1.0, "phase_sec": {}, "phase_reached": 1, "plan_peak": 0.0,
 			"rushes": 0, "hero_damage": {"chain": 0.0, "other": 0.0}, "torn": 0, "won": false,
 		},
+		# Rules §8ф (task 21, idea 6): the roof's fight - its seconds (the entrance
+		# in them), when the core first stood open, the antennas broken and risen
+		# again, the waves the core called, its beams and what they took of the
+		# hero, the blows that met its shield, the pass, how the roof ended.
+		"roof": {
+			"fight_sec": -1.0, "open_sec": -1.0, "antennas_broken": 0, "rebuilds": 0,
+			"waves_called": 0, "beams": 0, "beam_hits": 0, "beam_damage": 0.0,
+			"blocked": 0, "won": false, "passes": 0, "end": "",
+		},
 	}
+
+
+## Rules §8ф: the roof's core (the director's), its fall into the tier's "roof".
+func _find_core() -> void:
+	if _tier.is_empty() or _director == null or not _director.has_method(&"house_core"):
+		return
+	var core: Variant = _director.call(&"house_core")
+	if core is HouseCore:
+		_core = core
+		_core.fell.connect(_on_core_down)
+
+
+func _on_core_down(core: HouseCore) -> void:
+	if _tier.is_empty() or _roof_since < 0.0:
+		return
+	var roof: Dictionary = _tier["roof"]
+	roof["fight_sec"] = snappedf(_clock - _roof_since, 0.1)
+	roof["open_sec"] = snappedf(core.opened_at, 0.1)
+	roof["rebuilds"] = core.rebuilds
+	roof["waves_called"] = core.waves_called
+	roof["beams"] = core.beams
+	roof["blocked"] = core.blocked
+	roof["won"] = true
+	roof["passes"] = MetaStore.passes()
 
 
 ## Rules §8у.11: the Brigade of the room, its signals into the tier's "boss2".

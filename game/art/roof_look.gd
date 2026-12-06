@@ -45,6 +45,20 @@ const SEARCHLIGHT := Color(0.8, 0.86, 0.95)
 const BANDS_META := &"roof_bands"
 ## Wind: scraps across the roof, west to east.
 const WIND_AMOUNT := 36
+## Rules §8ф.3, §8ф.5: the spire's board over the core's terminals, on its
+## back's top (the set ROOF, the entrance's line, «ПОРЯДОК…» at the fall) - low
+## enough for the camera (on the spire it stood out of the frame).
+const BOARD_NAME := "RoofBoard"
+const BOARD_HEIGHT := 3.2
+const BOARD_OUT := 0.55
+const BOARD_LENGTH := 4.0
+## Rules §8ф.4: the fall's dark - a band of the city every DARK_STEP share of the
+## seconds, each going out in DARK_FADE of them; the board's last line, its
+## signs a second, cut DARK_CUT signs past its first word.
+const DARK_FADE := 0.35
+const ORDER_KEY := &"LED_ROOF_3"
+const ORDER_SIGNS := 12.0
+const ORDER_CUT := 3
 
 static var _windows: Dictionary = {}
 
@@ -62,6 +76,7 @@ static func dress(arena: Arena, geometry: Node3D, look: Node3D) -> void:
 	_city(root, layout, rng)
 	_searchlights(root, rng)
 	_wind(root, layout)
+	_board(root, layout)
 
 
 ## The room's walls turned into the parapet: their own meshes hidden, low
@@ -185,6 +200,8 @@ static func _city(root: Node3D, layout: RoomLayout, rng: RandomNumberGenerator) 
 	var bands: Array = []
 	for band in BANDS:
 		bands.append([])
+	# The house's own facade, nearest the spire: the first to go out.
+	(bands[0] as Array).append(_windows_of(0, 2))
 	var clear := maxf(layout.size.x, layout.size.y) * 0.5 + 6.0
 	for index in TOWERS:
 		var angle := rng.randf() * TAU
@@ -289,6 +306,43 @@ static func _wind(root: Node3D, layout: RoomLayout) -> void:
 	root.add_child(wind)
 
 
+## The spire's board, on its base's front over the core (LedBoard: the
+## director gives it the set ROOF).
+static func _board(root: Node3D, layout: RoomLayout) -> void:
+	var board := LedBoard.new()
+	board.name = BOARD_NAME
+	board.length = BOARD_LENGTH
+	board.seed = layout.dress_seed
+	board.position = Vector3(RoofRoom.CORE.x, BOARD_HEIGHT, RoofRoom.CORE.y - BOARD_OUT)
+	root.add_child(board)
+
+
+## The spire's board of `arena`'s roof; null with none.
+static func board_of(arena: Node) -> LedBoard:
+	return arena.find_child(BOARD_NAME, true, false) as LedBoard if arena != null else null
+
+
+## Rules §8ф.4: the core fell - the city's lights go out in a wave from the spire
+## over `seconds` (its bands near to far), the spire's slits at once; its board
+## types «ПОРЯДОК В ДО» (LED_ROOF_3 cut short) and goes dark.
+static func go_dark(arena: Node, seconds: float) -> Node:
+	var root := arena.find_child(ROOT_NAME, true, false) if arena != null else null
+	if root == null:
+		return null
+	var dark := Darken.new()
+	dark.name = "Darken"
+	dark.bands = root.get_meta(BANDS_META, [])
+	dark.seconds = maxf(seconds, 0.1)
+	dark.board = board_of(arena)
+	var text := Strings.of(ORDER_KEY)
+	var first := text.find(" ")
+	dark.line = text.substr(0, (first if first > 0 else text.length()) + ORDER_CUT)
+	for slit in root.find_children("SpireSlit*", "MeshInstance3D", false, false):
+		(slit as MeshInstance3D).visible = false
+	root.add_child(dark)
+	return dark
+
+
 ## Rules §8ф.4 (slice C): the window materials of the roof's look `look` by
 ## band (near to far); empty without them.
 static func bands_of(look: Node) -> Array:
@@ -300,6 +354,8 @@ static func bands_of(look: Node) -> Array:
 static func _windows_of(band: int, style: int) -> StandardMaterial3D:
 	var key := Vector2i(band, style)
 	if _windows.has(key) and is_instance_valid(_windows[key]):
+		# Lit again: a roof before went dark (go_dark).
+		(_windows[key] as StandardMaterial3D).emission_energy_multiplier = 1.0
 		return _windows[key]
 	var lit: Color = [WINDOW_WARM, WINDOW_COLD, WINDOW_DIM][style]
 	var share: float = [0.4, 0.35, 0.2][style]
@@ -356,6 +412,37 @@ static func _box(size: Vector3, material: Material) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	return node
+
+
+## §8ф.4: the fall's dark - the bands' windows out one after another, the
+## board's last line typed and cut, then dark.
+class Darken extends Node:
+	var bands: Array = []
+	var seconds: float = 3.0
+	var board: LedBoard
+	var line: String = ""
+	var _age: float = 0.0
+	var _typed: int = -1
+
+	## True once every band is out and the board dark.
+	func is_done() -> bool:
+		return _age >= seconds + DARK_FADE
+
+	func _process(delta: float) -> void:
+		_age += delta
+		var step := seconds / float(maxi(bands.size(), 1))
+		for index in bands.size():
+			var share := clampf((_age - step * float(index)) / DARK_FADE, 0.0, 1.0)
+			for material: StandardMaterial3D in bands[index]:
+				material.emission_energy_multiplier = 1.0 - share
+		if board == null or not is_instance_valid(board):
+			return
+		var signs := mini(int(_age * ORDER_SIGNS), line.length())
+		if signs != _typed and _age < seconds:
+			_typed = signs
+			board.show_still(line.substr(0, signs) if signs > 0 else " ")
+		elif _age >= seconds and board.visible:
+			board.visible = false
 
 
 ## A node swaying about its yaw and tilting: a searchlight.
