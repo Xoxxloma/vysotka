@@ -103,7 +103,30 @@ const MIXAMO_FILES: Dictionary[StringName, String] = {
 	# Rules §8н.8 (the author, 82c55c8): he comes to seated in the doctor's chair -
 	# a seated clip of the doctor's (Mixamo, the three's: a path of its own).
 	&"seated": "res://art/characters/doctor/anims/mixamo/hands_thighs.fbx",
+	# Rules §8яб.7 (task 23): the chambers' own clips (CAST_MOVES).
+	&"cast_wave": "pulse_ground.fbx", &"cast_cursed": "cursed_cast.fbx", &"cast_stun": "jam_cast.fbx",
+	&"cast_chain": "bolt_cast.fbx", &"cast_casing": "casing_brace.fbx", &"cast_heartburst": "synth_throw.fbx",
+	&"cast_arson": "canister_throw.fbx", &"cast_ram_drive": "ram_swing.fbx",
 }
+## Rules §8яб.7 (task 23): the strong strike that fires a chamber plays its
+## clip (the lead's table) - module (DrumController.shot_under_hammer) -> move;
+## «Стриж» and «Сцепка» keep the strike's, as before. Played as the strike's:
+## its blow on the strike's, its tail no longer.
+const CAST_MOVES: Dictionary[StringName, StringName] = {
+	&"wave": &"cast_wave", &"cursed": &"cast_cursed", &"stun": &"cast_stun", &"chain": &"cast_chain",
+	&"casing": &"cast_casing", &"heartburst": &"cast_heartburst", &"arson": &"cast_arson",
+	&"ram_drive": &"cast_ram_drive",
+}
+## The README of the clips: «the arm with the drum by the clip; a clip that
+## casts with the other hand - mirror it». The drum is on his left forearm
+## (DrumArm); these cast or throw with the right (measured on him: the right
+## hand out 0.45-0.62 m at the blow), so they are mirrored (MixamoClip.mirrored).
+const CAST_MIRRORED: Array[StringName] = [&"cast_stun", &"cast_chain", &"cast_casing", &"cast_heartburst", &"cast_arson", &"cast_ram_drive"]
+## A cast's blow: the left hand furthest out ahead (the mirrored ones, the drum's
+## arm); both hands out ahead together (the cursed one's area cast); both hands
+## lowest (the fists into the floor of «Импульс»).
+const CAST_BOTH_AHEAD: Array[StringName] = [&"cast_cursed"]
+const CAST_LOW: Array[StringName] = [&"cast_wave"]
 ## Rules §8г.22 (task 12): the moves that are no blows - the stance standing
 ## (round), a light hurt as a layer over the body (the legs run on), a heavy one
 ## (a brute, the boss, a blast) with the whole body, the deaths (on a knee; from
@@ -518,6 +541,10 @@ func _load_mixamo() -> void:
 			if BLOWS.has(move):
 				var reach := UPPERCUT_REACH.normalized() if move == STRIKE_UPPERCUT else Vector3.BACK
 				hit = MixamoClip.impact_of(clip, skeleton, move == DASH_STRIKE_MOVE, reach)
+			elif CAST_MOVES.values().has(move):
+				if CAST_MIRRORED.has(move):
+					clip = MixamoClip.mirrored(clip, skeleton)
+				hit = _cast_impact(move, clip)
 			_retargeted[move] = [clip, hit]
 		var made: Array = _retargeted[move]
 		add_move_clip(move, made[0], made[1])
@@ -538,6 +565,30 @@ func _load_mixamo() -> void:
 
 func _clip_name(move: StringName) -> String:
 	return "%s/%s" % [MIXAMO_LIBRARY, move]
+
+
+## Rules §8яб.7: the second a chamber's clip lands (CAST_LOW, CAST_BOTH_AHEAD,
+## else the left hand - the drum's - out ahead).
+func _cast_impact(move: StringName, clip: Animation) -> float:
+	if CAST_LOW.has(move):
+		return MixamoClip.impact_low(clip, skeleton)
+	# Not by a ternary: a typed array loses its type through one.
+	var hands: Array[String] = ["LeftHand"]
+	if CAST_BOTH_AHEAD.has(move):
+		hands.append("RightHand")
+	return MixamoClip.impact_of_hands(clip, skeleton, hands)
+
+
+## Rules §8яб.7: the clip of the chamber the strong strike will fire, if it
+## has one and it is loaded; empty otherwise (the strike's own).
+func cast_move() -> StringName:
+	if not is_inside_tree():
+		return &""
+	var controller := get_tree().get_first_node_in_group(DrumController.GROUP) as DrumController
+	if controller == null:
+		return &""
+	var move: StringName = CAST_MOVES.get(controller.shot_under_hammer(), &"")
+	return move if move != &"" and _impacts.has(move) else &""
 
 
 ## Rules §8г.22: a hit of a brute or the boss, a blast, or one that throws him
@@ -888,7 +939,9 @@ func _on_strike_windup() -> void:
 		return
 	_drop_dash_pose()
 	face(_strike.aim_direction())
-	_play_move(STRIKE, _strike.windup() + STRIKE_BLOW_SEC, _strike.windup())
+	# Rules §8яб.7 (task 23): a strike that fires a chamber plays its clip.
+	var cast := cast_move()
+	_play_move(cast if cast != &"" else STRIKE, _strike.windup() + STRIKE_BLOW_SEC, _strike.windup())
 
 
 ## The silhouette through the crowd: a copy of every mesh of the model, on the

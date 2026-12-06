@@ -100,6 +100,125 @@ static func impact_of(clip: Animation, skeleton: Skeleton3D, elbow: bool = false
 	return at
 
 
+## Rules §8яб.7 (task 23): the second a cast of `clip` lands - `hands` (the
+## names of HANDS: one for a one-hand cast, both for two) furthest out along
+## `reach` (the skeleton's frame) from the chest, two hands by the nearer of
+## them (both out together).
+static func impact_of_hands(clip: Animation, skeleton: Skeleton3D, hands: Array[String], reach: Vector3 = Vector3.BACK) -> float:
+	var front := frame_of(skeleton) * reach.normalized()
+	var chest := skeleton.find_bone(BONE_PREFIX + CHEST)
+	var ends: Array[int] = []
+	for hand in hands:
+		var bone := skeleton.find_bone(BONE_PREFIX + hand)
+		if bone >= 0:
+			ends.append(bone)
+	if chest < 0 or ends.is_empty():
+		return 0.0
+	var best := -INF
+	var at := 0.0
+	var steps := maxi(int(clip.length * SAMPLE_FPS), 1)
+	for step in steps + 1:
+		var time := clip.length * step / steps
+		var poses := pose_at(clip, skeleton, time)
+		var middle: Vector3 = poses[chest].origin
+		var least := INF
+		for bone in ends:
+			least = minf(least, ((poses[bone] as Transform3D).origin - middle).dot(front))
+		if least > best:
+			best = least
+			at = time
+	return at
+
+
+## Rules §8яб.7: the second both hands of `clip` are lowest over the floor
+## (the higher of the two at its lowest): a blow of the fists into the floor.
+static func impact_low(clip: Animation, skeleton: Skeleton3D) -> float:
+	var up := frame_of(skeleton).y
+	var ends: Array[int] = []
+	for hand in HANDS:
+		var bone := skeleton.find_bone(BONE_PREFIX + hand)
+		if bone >= 0:
+			ends.append(bone)
+	if ends.is_empty():
+		return 0.0
+	var best := INF
+	var at := 0.0
+	var steps := maxi(int(clip.length * SAMPLE_FPS), 1)
+	for step in steps + 1:
+		var time := clip.length * step / steps
+		var poses := pose_at(clip, skeleton, time)
+		var highest := -INF
+		for bone in ends:
+			highest = maxf(highest, (poses[bone] as Transform3D).origin.dot(up))
+		if highest < best:
+			best = highest
+			at = time
+	return at
+
+
+## Rules §8яб.7 (task 23; the lead's README of the clips: «a clip that throws
+## with the other hand - mirror it»): `clip` (retarget()'s, on `skeleton`) left
+## for right - each bone takes its mirror bone's turn away from that one's rest,
+## reflected over the skeleton's middle (frame_of: its left axis), laid on its
+## own rest; so no bone's axes need to be mirror images. Rotations only (the
+## hips stay over the spot); a bone of neither side mirrors its own turn.
+static func mirrored(clip: Animation, skeleton: Skeleton3D) -> Animation:
+	if clip == null or skeleton == null:
+		return clip
+	var left := frame_of(skeleton).x
+	if left == Vector3.ZERO:
+		left = Vector3.RIGHT
+	var flip := Basis(Vector3.RIGHT - left * 2.0 * left.x, Vector3.UP - left * 2.0 * left.y, Vector3.BACK - left * 2.0 * left.z)
+	var tracks := {}
+	var prefix := ""
+	for track in clip.get_track_count():
+		if clip.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+			continue
+		var path := clip.track_get_path(track)
+		var bone := skeleton.find_bone(String(path.get_concatenated_subnames()))
+		if bone >= 0:
+			tracks[bone] = track
+			prefix = String(path.get_concatenated_names())
+	var count := skeleton.get_bone_count()
+	var other: Array[int] = []
+	var rests: Array[Quaternion] = []
+	for bone in count:
+		var bone_name := skeleton.get_bone_name(bone)
+		var swapped := bone_name.replace("Left", "\u0001").replace("Right", "Left").replace("\u0001", "Right")
+		var found := skeleton.find_bone(swapped)
+		other.append(found if found >= 0 else bone)
+		rests.append(skeleton.get_bone_global_rest(bone).basis.get_rotation_quaternion())
+	var out := Animation.new()
+	out.length = clip.length
+	var outs := {}
+	for bone in count:
+		if tracks.has(bone) or tracks.has(other[bone]):
+			var track := out.add_track(Animation.TYPE_ROTATION_3D)
+			out.track_set_path(track, NodePath("%s:%s" % [prefix, skeleton.get_bone_name(bone)]))
+			outs[bone] = track
+	var steps := maxi(roundi(clip.length * SAMPLE_FPS), 1)
+	for step in steps + 1:
+		var time := clip.length * step / steps
+		var now: Array[Quaternion] = []
+		var made: Array[Quaternion] = []
+		now.resize(count)
+		made.resize(count)
+		for bone in count:
+			var parent := skeleton.get_bone_parent(bone)
+			var local: Quaternion = clip.rotation_track_interpolate(tracks[bone], time) if tracks.has(bone) else skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()
+			now[bone] = (now[parent] * local if parent >= 0 else local).normalized()
+		for bone in count:
+			var source := other[bone]
+			var away := Basis(now[source] * rests[source].inverse())
+			var reflected := (flip * away * flip).get_rotation_quaternion()
+			made[bone] = (reflected * rests[bone]).normalized()
+			if outs.has(bone):
+				var parent := skeleton.get_bone_parent(bone)
+				var above := made[parent] if parent >= 0 else Quaternion.IDENTITY
+				out.rotation_track_insert_key(outs[bone], time, (above.inverse() * made[bone]).normalized())
+	return out
+
+
 ## The axes `skeleton` stands along, in the space `to_model` takes its rests to:
 ## columns left (right thigh to left), up (hips to head), forward (left x up),
 ## each the space's axis nearest to it (a skeleton made turned by quarter turns;

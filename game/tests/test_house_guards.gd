@@ -90,8 +90,9 @@ func test_chain_grounded_never_jumped_to_nor_hurt() -> bool:
 
 func test_arson_fireproof_never_burn() -> bool:
 	_stage()
-	var plain := _dummy(Vector3(-0.4, 0.0, -3.0))
-	var fireproof := _dummy(Vector3(0.4, 0.0, -3.0), &"arson")
+	# Rules §8яб.4 (task 23): the canister's pool at the aim, 5 m ahead, 4 m across.
+	var plain := _dummy(Vector3(-0.4, 0.0, -5.0))
+	var fireproof := _dummy(Vector3(0.4, 0.0, -5.0), &"arson")
 	_effects.cast(&"arson")
 	await seconds(2.0)
 	check(_lost(plain) > 0.0, "control: the plain one burns")
@@ -121,10 +122,12 @@ func test_lunge_steady_half_and_never_knocked() -> bool:
 
 func test_heartburst_helmets_half_the_blast() -> bool:
 	_stage()
-	var plain := _dummy(Vector3(-1.0, 0.0, -1.5))
-	var helmet := _dummy(Vector3(1.0, 0.0, -1.5), &"heartburst")
+	# Rules §8яб.2 (task 23): the core at the aim, 5 m ahead; its blast 1.5 s after
+	# it lands, within 5 m of it.
+	var plain := _dummy(Vector3(-1.0, 0.0, -5.0))
+	var helmet := _dummy(Vector3(1.0, 0.0, -5.0), &"heartburst")
 	_effects.cast(&"heartburst")
-	await physics_frames(3)
+	await seconds(2.2)
 	check(_lost(plain) > 0.0, "control: the blast")
 	check_near(_lost(helmet), _lost(plain) * 0.5, "§8ц.3 helmets: x0.5", 0.5)
 	return true

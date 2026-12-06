@@ -447,6 +447,122 @@ func test_the_cursed_one_s_violet_discharges_and_the_tear() -> bool:
 	return true
 
 
+# --- slice C: the hero's clips (§8яб.7) ----------------------------------------------
+
+func _hero_look() -> HeroLook:
+	for node in _player.find_children("*", "", true, false):
+		if node is HeroLook:
+			return node
+	return null
+
+
+## The art there (the hero's model, the clips): the look must have them.
+func _art_there() -> bool:
+	return ResourceLoader.exists(HeroLook.MIXAMO_DIR.path_join("jam_cast.fbx"))
+
+
+func test_a_clip_mirrored_casts_with_the_drum_s_arm() -> bool:
+	_stage([])
+	await physics_frames(3)
+	var look := _hero_look()
+	if not _art_there():
+		return true
+	check(look != null and look.has_model(), "control: the hero's model with the clips there")
+	if look == null or not look.has_model():
+		return true
+	var skeleton := look.skeleton
+	var anim := look.animation_player
+	var to_skeleton := anim.get_node(anim.root_node).get_path_to(skeleton)
+	var raw := MixamoClip.retarget(load(HeroLook.MIXAMO_DIR.path_join("jam_cast.fbx")) as PackedScene, skeleton, ArtModel.to_root(skeleton, look.model), to_skeleton)
+	var mirrored := MixamoClip.mirrored(raw, skeleton)
+	var right: Array[String] = ["RightHand"]
+	var left: Array[String] = ["LeftHand"]
+	var raw_hit := MixamoClip.impact_of_hands(raw, skeleton, right)
+	var hit := MixamoClip.impact_of_hands(mirrored, skeleton, left)
+	check_near(hit, raw_hit, "§8яб.7 mirrored: the blow at the same second", 0.04)
+	var chest := skeleton.find_bone("mixamorig_Spine2")
+	var raw_pose := MixamoClip.pose_at(raw, skeleton, raw_hit)
+	var pose := MixamoClip.pose_at(mirrored, skeleton, hit)
+	var raw_hand: Vector3 = (raw_pose[skeleton.find_bone("mixamorig_RightHand")] as Transform3D).origin - (raw_pose[chest] as Transform3D).origin
+	var hand: Vector3 = (pose[skeleton.find_bone("mixamorig_LeftHand")] as Transform3D).origin - (pose[chest] as Transform3D).origin
+	check(raw_hand.z > 0.4, "control: «Помеха»'s clip casts with the right, %.2f m out" % raw_hand.z)
+	check_near(hand.z, raw_hand.z, "§8яб.7 mirrored: the left - the drum's - out as far", 0.05)
+	check_near(hand.x, -raw_hand.x, "on his other side", 0.08)
+	check_near(hand.y, raw_hand.y, "as high", 0.05)
+	var other: Vector3 = (pose[skeleton.find_bone("mixamorig_RightHand")] as Transform3D).origin - (pose[chest] as Transform3D).origin
+	check(other.z < hand.z - 0.3, "the right hand back: %.2f" % other.z)
+	return true
+
+
+func test_the_chambers_clips_are_on_the_hero() -> bool:
+	_stage([])
+	await physics_frames(3)
+	var look := _hero_look()
+	if not _art_there():
+		return true
+	check(look != null and look.has_model(), "control: the hero's model with the clips there")
+	if look == null or not look.has_model():
+		return true
+	for module: StringName in HeroLook.CAST_MOVES:
+		var move: StringName = HeroLook.CAST_MOVES[module]
+		var clip := "%s/%s" % [HeroLook.MIXAMO_LIBRARY, move]
+		check(look.animation_player.has_animation(clip), "§8яб.7 «%s»: its clip %s" % [module, clip])
+		if not look.animation_player.has_animation(clip):
+			continue
+		var length := look.animation_player.get_animation(clip).length
+		var hit := look.move_impact(move)
+		check(hit > 0.2 and hit < length - 0.2, "%s: its blow inside the clip, %.2f of %.2f s" % [move, hit, length])
+	# The blows where they are on the clips (measured on him): the fists into the
+	# floor at 1.37 s; the cursed one's both hands out ahead at 1.0-1.6 s.
+	check_near(look.move_impact(&"cast_wave"), 1.37, "«Импульс»: both fists lowest", 0.15)
+	var cursed := look.move_impact(&"cast_cursed")
+	check(cursed > 0.9 and cursed < 1.7, "the cursed one: both hands out together, %.2f s" % cursed)
+	return true
+
+
+func test_the_strong_strike_that_fires_a_chamber_plays_its_clip() -> bool:
+	Tuning.set_value(&"drum/enabled", 1.0)
+	Tuning.set_value(&"drum/preset", 7.0)
+	DrumController.numbers_of = -99
+	_knob(&"run/rewards", 1.0)
+	_knob(&"run/structure", 1.0)
+	_knob(&"psychosis/bonus_max", 0.0)
+	_knob(&"grab/enabled", 0.0)
+	_player = PLAYER_SCENE.instantiate() as Player
+	add_node(_player)
+	_player.set_aim_override(AHEAD)
+	var holder := Node.new()
+	add_node(holder)
+	var rig := Stage.add_drum(holder, _player)
+	_controller = rig.drum
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	_controller.setup(rng)
+	_controller.combat_active = true
+	_controller.install(1, &"stun")
+	_controller.install(2, &"lunge")
+	await physics_frames(3)
+	var look := _hero_look()
+	if not _art_there():
+		return true
+	check(look != null and look.has_model(), "control: the hero's model with the clips there")
+	if look == null or not look.has_model():
+		return true
+	_controller.drum.hammer = 1
+	check_eq(_controller.shot_under_hammer(), &"stun", "control: «Помеха» under the hammer, ready")
+	look.call(&"_on_strike_windup")
+	check_eq(look.current_action(), "%s/cast_stun" % HeroLook.MIXAMO_LIBRARY, "§8яб.7 the strike that fires «Помеху» plays its clip")
+	_controller.drum.hammer = 2
+	look.call(&"_on_strike_windup")
+	check_eq(look.current_action(), "%s/strike" % HeroLook.MIXAMO_LIBRARY, "«Стриж»: the strike's, as before")
+	_controller.drum.hammer = 1
+	_controller.combat_active = false
+	check_eq(_controller.shot_under_hammer(), ModuleDb.NONE, "no fight: nothing fires")
+	look.call(&"_on_strike_windup")
+	check_eq(look.current_action(), "%s/strike" % HeroLook.MIXAMO_LIBRARY, "an uncharged strike: the strike's")
+	return true
+
+
 ## Rules §8яб.3 (the lead's reading): the cursed shot's flash (CursedFlash, §3а)
 ## obeys the screen's glitches - full as it was, weak half, off none.
 func test_the_cursed_flash_obeys_the_screen_glitches() -> bool:

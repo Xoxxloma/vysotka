@@ -340,6 +340,22 @@ func strike_shot() -> Dictionary:
 	return out
 
 
+## Rules §8яб.7 (task 23, game-developer2's): what the strong strike's blow would
+## fire now (strike_shot()) - the module's id, STRIKE_CURSED for the cursed
+## chamber, ModuleDb.NONE for nothing (out of the loop, not ready, no live
+## enemies, a fixer's field, an empty or a passive chamber): the hero's clip of
+## the chamber is chosen as his windup begins (HeroLook).
+func shot_under_hammer() -> StringName:
+	if not _started or not is_loop() or not can_act() or is_jammed():
+		return ModuleDb.NONE
+	var chamber := drum.shot_chamber(skip_empty())
+	if chamber == drum.black_chamber():
+		return STRIKE_CURSED if drum.glitch_loaded and not drum.sealed else ModuleDb.NONE
+	if drum.is_empty_chamber(chamber) or drum.is_passive_chamber(chamber):
+		return ModuleDb.NONE
+	return drum.module_at(chamber)
+
+
 ## Rules §8в.5: a swing of the fists (a strike out of a dash too) that hit
 ## someone charges the loop's drum - `drum/charge_per_hit` off the cooldown.
 ## Not out of the loop, not a swing that missed. Returns how much was cut.
