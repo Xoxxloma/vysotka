@@ -221,6 +221,12 @@ func _power_off_the_rest() -> void:
 		_alive.erase(enemy)
 
 
+## Rules §8ф.7 (task 21): the enemies on their way in, not out of their way yet
+## (the roof's count of the alive).
+func pending_count() -> int:
+	return _pending.size()
+
+
 ## Enemies spawned by this director that are still alive, the ones under their spawn mark included.
 func alive_count() -> int:
 	return _alive.size()

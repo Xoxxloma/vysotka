@@ -64,6 +64,9 @@ signal reward_taken(reward: StringName, amount: float)
 signal module_picked(module_id: StringName)
 ## The boss fell down the chute (rules §7а.5, game-developer2): the tier is won.
 signal boss_fell(boss: Node3D)
+## Rules §8ф.4 (task 21, idea 6): the Housekeeper's core fell on the roof - as
+## RunDirector.core_fell: {passes, breakthroughs, light, hatch}.
+signal roof_core_fell(info: Dictionary)
 ## An enemy is about to come in by the way in at `at` (rules §8): `kind` is
 ## &"door", &"vent", &"chute" or &"front" (EntryPoint.KIND_*).
 signal entry_announced(at: Vector3, kind: StringName)

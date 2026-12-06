@@ -132,6 +132,13 @@ func show_caption(text: String, kind: StringName, seconds: float = SHOW_SEC) -> 
 	_keep_off_the_boss()
 
 
+## The line shown now gone at once.
+func clear() -> void:
+	_left = 0.0
+	if _label != null:
+		_label.visible = false
+
+
 ## Moves the timer by `delta` seconds.
 func advance(delta: float) -> void:
 	if _left <= 0.0:

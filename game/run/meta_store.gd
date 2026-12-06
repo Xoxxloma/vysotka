@@ -271,6 +271,8 @@ static func new_game() -> void:
 ## menu mid-run); §8н.11: the breakthroughs, 0-4.
 const RETURNS_KEY := "returns"
 const BREAKTHROUGHS_KEY := "breakthroughs"
+## Rules §8ф.4 (task 21, idea 6): the passes - runs won on the roof (story/passes).
+const PASSES_KEY := "passes"
 const BREAKTHROUGHS_MAX := 4
 
 
@@ -293,6 +295,20 @@ static func add_story_return() -> int:
 ## file (a new game) has not.
 static func has_returned() -> bool:
 	return story_returns() > 0 or scrap() > 0 or not all_steps().is_empty()
+
+
+## Rules §8ф.4: the passes so far - the core's falls.
+static func passes() -> int:
+	return maxi(int(_read().get_value(STORY_SECTION, PASSES_KEY, 0)), 0)
+
+
+## One more pass (the core fell); the count now.
+static func add_pass() -> int:
+	var config := _read()
+	var now := maxi(int(config.get_value(STORY_SECTION, PASSES_KEY, 0)), 0) + 1
+	config.set_value(STORY_SECTION, PASSES_KEY, now)
+	_write(config)
+	return now
 
 
 ## Rules §8н.11: the breakthroughs so far (0-4).

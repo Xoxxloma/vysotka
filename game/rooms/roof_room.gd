@@ -5,7 +5,8 @@
 ## edge for a flung or thrown enemy (a drop, §2.14) and a wall for the hero
 ## (hero_walls, Layers.EDGE: he never falls off the house); in the north the
 ## spire's plinth and the Housekeeper's core (roof_core: three house terminals,
-## the eye's housing); three antennas round it (roof_antenna); two stair
+## the eye's housing); three antennas round it (RoofAntenna: enemies, the
+## core's, not the room's things - their spots ANTENNAS kept clear); two stair
 ## housings by the side walls whose doors the waves come out of, two
 ## ventilation hatches; a vent head, a second one and a water tank for cover;
 ## in the south the hatch the hero came up by (roof_hatch, game-developer2's
@@ -30,9 +31,6 @@ const LIGHT_GAP := Rect2(6.5, -9.0, 3.0, 1.0)
 ## Its kits (game/rooms/kits): [name, centre, yaw (degrees, the kit's front from +Z)].
 const KITS: Array = [
 	["roof_core", CORE, 0.0],
-	["roof_antenna", ANTENNAS[0], 0.0],
-	["roof_antenna", ANTENNAS[1], 0.0],
-	["roof_antenna", ANTENNAS[2], 0.0],
 	["roof_booth", Vector2(-10.9, -5.0), 0.0],
 	["roof_booth", Vector2(10.9, -5.0), 0.0],
 	["roof_vent", Vector2(-5.0, 4.5), 0.0],

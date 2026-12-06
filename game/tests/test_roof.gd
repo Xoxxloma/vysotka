@@ -69,6 +69,8 @@ func _build(roof: bool, reached: int) -> void:
 	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
 	_knob(&"wave/clear_beat", 0.0)
+	# §8ф.4: the run won as the core falls, not 3 s later.
+	_knob(&"roof/fall_sec", 0.0)
 	MetaPerks.open_tier(reached)
 	_arena = Arena.new()
 	add_node(_arena)

@@ -72,6 +72,11 @@ signal ally_screen_asked(who: StringName)
 ## Rules §8л.1, 9: the purchases laid at the shelter's door (lay_meta), for the
 ## record: {steps, tasks_done, tasks_counted, augment_pool, teacher_perks}.
 signal meta_laid(info: Dictionary)
+## Rules §8ф.4 (task 21, idea 6): the Housekeeper's core fell - the pass counted
+## (MetaStore.passes), the roof's enemies down; {passes, breakthroughs, light,
+## hatch} (roof_spots()). The run is won roof/fall_sec later unless hold_roof()
+## was called (game-developer2's choice, §8х); Events.roof_core_fell the same.
+signal core_fell(info: Dictionary)
 ## «Фора» (§8л): the upgrades the run began with.
 signal head_start_given(ids: Array[StringName])
 ## «Переброс» (§8л): the cards of the choice before, the new ones, rerolls left.
@@ -242,6 +247,9 @@ const TUNING: Dictionary[StringName, float] = {
 	## Rules §8у.7: 1, the Brigade's entrance (BrigadeIntro); 0, the fight at once
 	## (the tests).
 	&"boss2/intro": 1.0,
+	## Rules §8ф.4 (task 21): the seconds from the core's fall to the run's win
+	## (the city going dark) - unless the choice of §8х holds it (hold_roof).
+	&"roof/fall_sec": 3.0,
 }
 ## Keys other scripts own the defaults of.
 const ELITES_KEY := &"level/elites"
@@ -284,6 +292,14 @@ var _fade: RoomFade
 var _voice: HouseVoice
 ## Rules §8у.7: the Brigade's entrance.
 var _brigade_intro: BrigadeIntro
+## Rules §8ф (task 21): the roof's core, the horde's waves it calls in turn and
+## the next of them; the run's end held (hold_roof) and how it ended (finish_roof).
+var _core: HouseCore
+var _roof_rows: Array = []
+var _roof_wave: int = 0
+var _roof_held: bool = false
+var _roof_end: StringName = &""
+var _roof_ticket: int = 0
 ## Rules §8у.13: «Стартовый выбор» - its choice open at the shelter's door, made
 ## this run, the door it waits at.
 var _start_pick_open: bool = false
@@ -1820,8 +1836,11 @@ func _start_tier_room() -> void:
 	var stand_in := type == TierPlan.BOSS and run.level >= 2 and not roof
 	var brigade := stand_in and _tuned(&"t2boss/brigade") >= 0.5
 	if roof:
-		# Rules §8ф.3 (slice B): the core's own waves; till then a horde of tier 2.
-		_room_waves = _roof_waves(rng)
+		# Rules §8ф.3 with §8ф.7: the horde's first wave as the roof begins; the
+		# core calls the others one at a time (_roof_call_wave).
+		_roof_rows = _roof_waves(rng)
+		_roof_wave = 1
+		_room_waves = [_roof_rows[0]] if not _roof_rows.is_empty() else []
 		rules = TierPlan.wave_rules(TierPlan.HORDE, _room_waves.size())
 	elif brigade:
 		_room_waves = _brigade_wave()
@@ -1887,6 +1906,9 @@ func _start_tier_room() -> void:
 		_waves.start(waves, _arena, _player, run.rng(STREAM_SPAWNS))
 		# §8т.2: the fused there from the first wave, at their spots.
 		_place_fused(layout)
+		# §8ф.3: the roof's core and its antennas, in the room's count.
+		if roof:
+			_start_roof_fight()
 		if type == TierPlan.BOSS and not stand_in and not roof:
 			_seed_boss()
 			# Rules §8о.4 (task 20): her entrance before the fight - the full one at the
@@ -2025,7 +2047,157 @@ func _brigade_call_in(count: int) -> void:
 ## workshops' shock-workers and a fixer, as §8ф.3 has the core call them).
 func _roof_waves(rng: RandomNumberGenerator) -> Array:
 	var rows := TierPlan.waves_of(TierPlan.HORDE, true, true, run.path, TierPlan.elite_role(true, rng, 2), [], 2)
-	return _with_workshop_roles(rows, {"shock": true, "fixers": 1, "fused": 0})
+	rows = _with_workshop_roles(rows, {"shock": true, "fixers": 1, "fused": 0})
+	# §8ф.7: a wave no bigger than the roof holds (roof/alive_max).
+	var most := roundi(Tuning.f(&"roof/alive_max", HouseCore.TUNING[&"roof/alive_max"]))
+	for wave: Array in rows:
+		if wave.size() > most:
+			wave.resize(most)
+	return rows
+
+
+## Rules §8ф.3 (task 21, idea 6): the core at its kit's front, facing the roof,
+## and its three antennas - all in the room's count (the drum works between the
+## waves); it calls the waves and raises the antennas again through the director.
+func _start_roof_fight() -> void:
+	_roof_held = false
+	_roof_end = &""
+	var parent: Node = _waves.spawn_parent if _waves.spawn_parent != null else _waves
+	var scene := load(HouseCore.SCENE) as PackedScene
+	_core = scene.instantiate() as HouseCore if scene != null else null
+	if _core == null:
+		return
+	var at := _arena.to_global(Vector3(RoofRoom.CORE_FRONT.x, 0.0, RoofRoom.CORE_FRONT.y))
+	_core.position = (parent as Node3D).to_local(at) if parent is Node3D else at
+	_core.setup(_player, _arena.nav)
+	parent.add_child(_core)
+	_core.face(Vector3.BACK)
+	_core.call_wave = _roof_call_wave
+	_core.raise_antenna = _raise_antenna
+	_core.fell.connect(_on_core_fell)
+	_waves.adopt(_core)
+	for spot in RoofRoom.ANTENNAS:
+		var spot_at := _arena.to_global(Vector3(spot.x, 0.0, spot.y))
+		_core.antenna_spots.append(spot_at)
+		_core.add_antenna(_raise_antenna(spot_at, 1.0))
+
+
+## §8ф.3: an antenna at `at` (world, on the floor) with `share` of its health,
+## in the room's count.
+func _raise_antenna(at: Vector3, share: float) -> RoofAntenna:
+	var scene := load(RoofAntenna.SCENE) as PackedScene
+	var antenna := scene.instantiate() as RoofAntenna if scene != null else null
+	if antenna == null:
+		return null
+	var parent: Node = _waves.spawn_parent if _waves.spawn_parent != null else _waves
+	antenna.hp_share = share
+	antenna.position = (parent as Node3D).to_local(at) if parent is Node3D else at
+	antenna.setup(_player, _arena.nav)
+	parent.add_child(antenna)
+	_waves.adopt(antenna)
+	return antenna
+
+
+## §8ф.7: the core's call - the next wave of the roof's horde, whole, through
+## the ways in; none (0) while it would bring the roof's enemies past
+## roof/alive_max (the core asks again soon). The enemies sent.
+func _roof_call_wave() -> int:
+	if _roof_rows.is_empty() or state != State.FIGHT:
+		return 0
+	var rows: Array = _roof_rows[_roof_wave % _roof_rows.size()]
+	var scenes: Array[PackedScene] = []
+	for enemy: Dictionary in rows:
+		var scene: PackedScene = _enemy_scenes.get(enemy["role"])
+		if scene != null:
+			scenes.append(scene)
+	if scenes.is_empty() or roof_alive() + scenes.size() > roundi(Tuning.f(&"roof/alive_max", HouseCore.TUNING[&"roof/alive_max"])):
+		return 0
+	_waves.send_in(scenes)
+	_roof_wave += 1
+	return scenes.size()
+
+
+## §8ф.7: the roof's enemies alive (its waves', those on their way in too), the
+## core and its antennas not counted.
+func roof_alive() -> int:
+	var count := _waves.pending_count()
+	for enemy in _waves.get_enemies():
+		if is_instance_valid(enemy) and not (enemy is HouseCore or enemy is RoofAntenna):
+			count += 1
+	return count
+
+
+## The roof's core (null off the roof or before its fight).
+func house_core() -> HouseCore:
+	return _core if _core != null and is_instance_valid(_core) else null
+
+
+## Rules §8ф.4 with §8х.10: the core fell - every enemy of the roof drops (no
+## kill of the hero's, no scrap), the beams and the zones gone, the waves
+## stopped; the pass counted; core_fell (and Events.roof_core_fell); the run
+## won roof/fall_sec later unless held (hold_roof).
+func _on_core_fell(core: HouseCore) -> void:
+	if state != State.FIGHT or not on_roof():
+		return
+	_set_state(State.CLEARED)
+	for enemy in _waves.get_enemies():
+		if enemy == core or not is_instance_valid(enemy):
+			continue
+		var health := enemy.get_node_or_null(^"Health") as Health
+		if health != null and not health.is_dead():
+			var drop := HitInfo.make(health.hp + 1.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, HouseCore.FALL_TAG)
+			drop.true_damage = true
+			health.apply_hit(drop)
+	for beam in get_tree().get_nodes_in_group(RoofBeam.GROUP):
+		(beam as RoofBeam).cancel()
+	for zone in get_tree().get_nodes_in_group(FixerZone.GROUP):
+		(zone as FixerZone).cancel()
+	_waves.stop()
+	_update_drum()
+	var passes := MetaStore.add_pass()
+	var spots := roof_spots()
+	var info := {
+		"passes": passes, "breakthroughs": MetaStore.breakthroughs(),
+		"light": spots.get("light", Vector3.ZERO), "hatch": spots.get("hatch", Vector3.ZERO),
+	}
+	_roof_held = false
+	_roof_ticket += 1
+	var ticket := _roof_ticket
+	core_fell.emit(info.duplicate())
+	Events.roof_core_fell.emit(info.duplicate())
+	if _roof_held:
+		return
+	get_tree().create_timer(maxf(_tuned(&"roof/fall_sec"), 0.0), false).timeout.connect(func() -> void:
+		if ticket == _roof_ticket and not _roof_held and state == State.CLEARED and on_roof():
+			_win_tier())
+
+
+## §8х (game-developer2's): the core's fall does not end the run by itself - the
+## choice or the scene on the roof does, with finish_roof.
+func hold_roof() -> void:
+	_roof_held = true
+
+
+## §8х: the roof's end - `end` (&"scene", &"wake", &"stay": game-developer2's);
+## the run won now.
+func finish_roof(end: StringName) -> void:
+	if not on_roof() or state != State.CLEARED:
+		return
+	_roof_end = end
+	_roof_ticket += 1
+	_win_tier()
+
+
+## How the roof ended (finish_roof's; "" when the run was won by the time).
+func roof_end() -> StringName:
+	return _roof_end
+
+
+## §8х.10: the roof's two places (RoofRoom.spots): {light, hatch}; {} off the roof.
+func roof_spots() -> Dictionary:
+	if _arena == null or _arena.layout == null or _arena.layout.id != RoofRoom.ID:
+		return {}
+	return RoofRoom.spots(_arena)
 
 
 ## Rules §8с.1, §8с.12: tier 2's boss's stand-in till the Brigade (§8у) - the
@@ -2727,6 +2899,9 @@ func _player_health() -> Health:
 
 
 func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
+	# §8ф.4: the ones the core's fall drops are no kills of the hero's.
+	if hit != null and hit.tag == HouseCore.FALL_TAG:
+		return
 	_feed(enemy)
 	if state != State.FIGHT or run == null:
 		return

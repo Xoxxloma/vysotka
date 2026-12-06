@@ -67,6 +67,8 @@
 extends RefCounted
 
 const MOVE_ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
+## Rules §8ф.3: the seconds of the core's beam's sweep ahead it keeps out of.
+const BEAM_AHEAD := 1.0
 const PULSE_ACTIONS: Array[StringName] = [&"punch", &"dash", &"drum_fire", &"interact", &"grab"]
 ## The bot stops walking this close to its target: inside the reach of a punch.
 const PUNCH_DISTANCE := 1.9
@@ -914,6 +916,14 @@ func _danger(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> 
 		if zone != null and zone.is_inside_tree() and zone.is_warning():
 			_circles.append(Vector3(zone.global_position.x, zone.global_position.z, zone.radius + SLAM_MARGIN))
 			_circles_left.append(maxf(zone.left, 0.0))
+	# Rules §8ф.3 (task 21): the core's beam - the wedge it crosses in the next
+	# second, a strip to be out of (or dashed through).
+	for node in _tree.get_nodes_in_group(RoofBeam.GROUP):
+		var beam := node as RoofBeam
+		if beam != null and beam.is_inside_tree() and not beam.is_queued_for_deletion():
+			_strips.append(beam.ahead(BEAM_AHEAD))
+			_strips_left.append(beam.strike_left())
+			_strips_along.append(RoofBeam._dir(beam.angle()))
 	for enemy in waves.get_enemies():
 		var fused := enemy as Fused
 		if fused != null and is_instance_valid(fused) and fused.is_winding_up():
@@ -1377,8 +1387,10 @@ func _aim(player: Node3D, direction: Vector3) -> void:
 func _nearest_enemy(player: Node3D, waves: WaveDirector, grabber: bool) -> Node3D:
 	# Ranks: 0 a shooter (D-039), 1 a creep for the grab, 2 anybody active, 3 under the
 	# spawn mark or a hard creep (rules 2.4).
-	var best: Array[Node3D] = [null, null, null, null]
-	var best_distance: Array[float] = [INF, INF, INF, INF]
+	# Rules §8ф.3 (task 21): a rank more - the roof's antennas and its open core
+	# before anybody else active (the fight ends with them).
+	var best: Array[Node3D] = [null, null, null, null, null]
+	var best_distance: Array[float] = [INF, INF, INF, INF, INF]
 	for enemy in waves.get_enemies():
 		if not is_instance_valid(enemy):
 			continue
@@ -1386,12 +1398,17 @@ func _nearest_enemy(player: Node3D, waves: WaveDirector, grabber: bool) -> Node3
 		# room's last wave is down.
 		if enemy is Fused:
 			continue
+		# §8ф.3: the core no target while an antenna shields it.
+		if enemy is HouseCore and (enemy as HouseCore).shielded():
+			continue
 		var distance := enemy.global_position.distance_squared_to(player.global_position)
-		var rank := 2
+		var rank := 3
 		if enemy.has_method(&"is_active") and not enemy.call(&"is_active"):
-			rank = 3
+			rank = 4
+		elif enemy is RoofAntenna or enemy is HouseCore:
+			rank = 2
 		elif enemy is Creep and (enemy as Creep).is_poised():
-			rank = 3
+			rank = 4
 		elif enemy is Shooter or enemy is Fixer:
 			rank = 0
 		elif grabber and enemy is Creep:

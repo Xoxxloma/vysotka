@@ -468,6 +468,11 @@ func _on_room_started(info: Dictionary) -> void:
 	# Rules §8с.8 (task 21): a tier's name where it has one (a tier's rooms only:
 	# run/structure 0 has a level 2 of its own); the stairs between the tiers
 	# their name alone - «Ярус 2 · Цеха · лестница».
+	# A rest's caption ends with its room (the lead, the roof's frames): the
+	# stairs' «ОТДЫХ: ...» is not carried over the door.
+	if _left_rest and hud.shot_caption.shown_kind() == RunDirector.CAPTION_KIND:
+		hud.shot_caption.clear()
+	_left_rest = not info.get("fight", true)
 	var tier_name := Tiers.name_of(info.get("level", 1)) if info.has("type") else ""
 	# Rules §8ф (task 21): the roof and its stairs by their names alone.
 	if info.has("type") and Tiers.is_roof(info.get("level", 0)):
@@ -783,6 +788,8 @@ func _on_teacher_task_done(_id: StringName, text: String) -> void:
 const HALL_KEY := &"HUD_HALL"
 ## Rules §8с.2: the stairs' (HUD_STAIRS: «Ярус 2 · Цеха · лестница»).
 const STAIRS_KEY := &"HUD_STAIRS"
+## The room before was a rest (its caption ends with it).
+var _left_rest: bool = false
 const ROOF_STAIRS_KEY := &"HUD_ROOF_STAIRS"
 
 
