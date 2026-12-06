@@ -332,6 +332,8 @@ var next_event: StringName = &""
 ## the storekeeper's exchange (the augmentation goes into a chamber holding one).
 var _reorder_free: bool = false
 var _augment_swap: bool = false
+## §8ш.3: the foreman's competition on in his room.
+var _foreman_fight: bool = false
 ## §8ф.5: the roof's entrance, its waves waiting for its end, the fight begun
 ## (the core and the antennas in the room's count).
 var _roof_intro: RoofIntro
@@ -1521,6 +1523,13 @@ func _on_room_cleared() -> void:
 		if room_type() == TierPlan.BOSS:
 			_win_tier()
 			return
+		# §8ш.3: the foreman's competition won.
+		if room_type() == TierPlan.EVENT:
+			if _foreman_fight:
+				_foreman_prize()
+			else:
+				_open_doors()
+			return
 		if rewards_on():
 			_tier_room_rewards()
 		else:
@@ -2341,7 +2350,13 @@ func _start_event(layout: RoomLayout) -> void:
 		return
 	_room_info["event"] = _event_id
 	var spot := _resident_spot(layout)
-	_resident = Resident.new().setup(_event_id, ResidentEvents.MODELS.get(_event_id, "creep_blades"), ResidentEvents.THINGS.get(_event_id, []), _player)
+	var model: String = ResidentEvents.MODELS.get(_event_id, "creep_blades")
+	var thing: Array = ResidentEvents.THINGS.get(_event_id, [])
+	# §8ш.3: the stray thing alone - its prop, no one by it.
+	if _event_id == ResidentEvents.STRAY_THING:
+		model = ""
+		thing = ResidentEvents.STRAY_PROPS.get(_event_stray, [])
+	_resident = Resident.new().setup(_event_id, model, thing, _player)
 	_resident.name = "Resident"
 	_resident.position = Vector3(spot.x, 0.0, spot.y)
 	_arena.add_child(_resident)
@@ -2378,6 +2393,7 @@ func resident_talk() -> ResidentTalk:
 
 func _drop_resident() -> void:
 	_reorder_free = false
+	_foreman_fight = false
 	if _resident != null and is_instance_valid(_resident):
 		_resident.queue_free()
 	_resident = null
@@ -2424,9 +2440,14 @@ func event_rows() -> Array[Dictionary]:
 			rows.append(_event_row(&"opt_1", [price], run.scrap >= price))
 			rows.append(_event_row(&"opt_2", [roundi(ResidentEvents.tuned(&"event/snitch/reward"))]))
 		ResidentEvents.GRANNY:
-			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/granny/hp"))]))
+			# The choice as many as it really is («Выбор из четырёх», §8у.13).
+			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/granny/hp")), Upgrades.choice_size()]))
 		ResidentEvents.STOREKEEPER:
-			rows.append(_event_row(&"opt_1", [], not _augment_chambers_held().is_empty()))
+			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/storekeeper/choice"))], not _augment_chambers_held().is_empty()))
+		ResidentEvents.FOREMAN:
+			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/foreman/scrap"))]))
+		ResidentEvents.STRAY_THING:
+			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/stray_thing/psychosis"))]))
 		ResidentEvents.OFF_SHIFT:
 			rows.append(_event_row(&"opt_1", [], _drum != null and _drum.is_enabled()))
 			var room := _fists_room()
@@ -2435,7 +2456,7 @@ func event_rows() -> Array[Dictionary]:
 			else:
 				rows.append(_event_row(&"opt_2", [roundi(ResidentEvents.tuned(&"event/off_shift/hp")), roundi(minf(room, ResidentEvents.tuned(&"event/off_shift/fists") / 100.0) * 100.0)]))
 	if _event_id == ResidentEvents.RADIO:
-		rows.append(_event_row(&"opt_2", [roundi(ResidentEvents.tuned(&"event/radio/wave_hp"))], not _passives_free().is_empty()))
+		rows.append(_event_row(&"opt_2", [roundi(ResidentEvents.tuned(&"event/radio/wave_hp")), roundi(ResidentEvents.tuned(&"event/radio/wave_choice"))], not _passives_free().is_empty()))
 	return rows
 
 
@@ -2561,9 +2582,60 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 			run.punch_tier += gain
 			info["fists"] = gain
 			_apply_reward_modifiers()
+		[ResidentEvents.FOREMAN, &"opt_1"]:
+			# §8ш.3: the competition - after his line, one on one with an elite shock-worker.
+			info["fight"] = true
+			if _resident_talk != null and is_instance_valid(_resident_talk):
+				_resident_talk.finished.connect(_start_foreman_fight, CONNECT_ONE_SHOT)
+			else:
+				_start_foreman_fight.call_deferred()
+		[ResidentEvents.STRAY_THING, &"opt_1"]:
+			_event_psychosis(ResidentEvents.tuned(&"event/stray_thing/psychosis"), info)
+			# §8ш.3: the next note from reality (game-developer2's §8ч), the board a leak.
+			run.reality_note_due = true
+			info["reality_note"] = true
+			var leaks := LedBoard.leaks_at(MetaStore.breakthroughs())
+			if not leaks.is_empty():
+				var text := Strings.of(leaks[run.rng(STREAM_TIER + 13).randi_range(0, leaks.size() - 1)])
+				for board in get_tree().get_nodes_in_group(LedBoard.GROUP):
+					if _arena.is_ancestor_of(board) and board is LedBoard:
+						(board as LedBoard).react(text)
+				info["leak"] = text
 		[ResidentEvents.RED_CORNER, &"opt_1"]:
 			_event_psychosis(-ResidentEvents.tuned(&"event/red_corner/psychosis"), info)
 			_event_pay_scrap(roundi(float(run.scrap) * ResidentEvents.tuned(&"event/red_corner/scrap_share") / 100.0), info)
+
+
+## §8ш.3: the foreman's competition - the room shut, an elite shock-worker
+## through its way in; its fall (_on_room_cleared) the prize.
+func _start_foreman_fight() -> void:
+	if room_type() != TierPlan.EVENT or state != State.CLEARED or not _enemy_scenes.has(Tiers.SHOCK):
+		return
+	_foreman_fight = true
+	for door in _arena.get_doors():
+		door.close()
+	var wave := WaveDef.new()
+	wave.add(_enemy_scenes[Tiers.SHOCK], 1, 1)
+	_set_state(State.FIGHT)
+	_waves.start([wave] as Array[WaveDef], _arena, _player, run.rng(STREAM_SPAWNS + 7))
+	_update_drum()
+
+
+## §8ш.3: the foreman's competition won - +event/foreman/scrap and a choice of
+## upgrades; the doors open.
+func _foreman_prize() -> void:
+	_foreman_fight = false
+	var scrap := roundi(ResidentEvents.tuned(&"event/foreman/scrap"))
+	_add_scrap(scrap)
+	_open_doors()
+	event_done.emit({"event": String(ResidentEvents.FOREMAN), "choice": "won", "hp_paid": 0.0, "psychosis": 0.0, "scrap": scrap})
+	var ids := Upgrades.draw(run.upgrades, run.rng(STREAM_UPGRADE + 50 + _upgrades_drawn), _run_perks)
+	_upgrades_drawn += 1
+	if not ids.is_empty():
+		_upgrade_offer = ids
+		_set_state(State.CHOOSE)
+		get_tree().paused = true
+		upgrade_offered.emit(ids.duplicate())
 
 
 ## §8ш.3: a choice of augmentations `ids` from a deal (the radio's, the

@@ -51,6 +51,9 @@ var events_met: Dictionary = {}
 var bare_elites: int = 0
 var extra_waves: int = 0
 var punch_tier: float = 0.0
+## §8ш.3: the stray thing touched - the next note (game-developer2's §8ч) from
+## reality; spent by whoever shows it.
+var reality_note_due: bool = false
 ## Rules §8с.13 (task 21): tier 2's sure pair of a belt and a press laid.
 var pair_laid: bool = false
 

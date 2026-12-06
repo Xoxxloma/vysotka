@@ -27,7 +27,7 @@ const TIERS: Dictionary[StringName, int] = {
 	FOREMAN: 2, STOREKEEPER: 2, RED_CORNER: 2, OFF_SHIFT: 2, STRAY_THING: 0,
 }
 ## The events the game carries out so far (the slices of idea 10: A, B, C).
-const READY: Array[StringName] = [MOONSHINE, RADIO, RED_CORNER, QUEUE, SNITCH, GRANNY, STOREKEEPER, OFF_SHIFT]
+const READY: Array[StringName] = [MOONSHINE, RADIO, RED_CORNER, QUEUE, SNITCH, GRANNY, STOREKEEPER, OFF_SHIFT, FOREMAN, STRAY_THING]
 ## Each resident's model (art/characters/<model>/fixed.glb) - an enemy's, grey.
 const MODELS: Dictionary[StringName, String] = {
 	MOONSHINE: "creep_blades", QUEUE: "creep_blades", GRANNY: "creep_blades", RED_CORNER: "creep_blades",
@@ -45,8 +45,14 @@ const THINGS: Dictionary[StringName, Array] = {
 	RED_CORNER: ["tribune", Vector3(0.6, 1.3, 0.45)],
 	OFF_SHIFT: ["electrical_panel", Vector3(0.4, 0.6, 0.34)],
 }
-## The stray thing's three (one by the run's seed): its text key.
+## The stray thing's three (one by the run's seed): its text key, and the prop
+## it is (the notebook lies on a stool) - alone in the room, no one by it.
 const STRAYS: Array[StringName] = [&"DRIP", &"JACKET", &"NOTEBOOK"]
+const STRAY_PROPS: Dictionary[StringName, Array] = {
+	&"DRIP": ["drip_stand", Vector3(0.5, 1.8, 0.5)],
+	&"JACKET": ["coat_rack", Vector3(0.6, 1.8, 0.6)],
+	&"NOTEBOOK": ["stool", Vector3(0.45, 0.5, 0.45)],
+}
 const STRAY_AFTER_BREAKTHROUGH := 2
 const TUNING: Dictionary[StringName, float] = {
 	## Rules §8ш.1: event rooms a tier (0: none; TestCase 0).

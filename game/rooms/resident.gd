@@ -65,6 +65,11 @@ func _ready() -> void:
 	shape.position = Vector3(0.0, 0.9, 0.0)
 	body.add_child(shape)
 	add_child(body)
+	# §8ш.3: the stray thing - the thing alone, no one by it.
+	if model.is_empty():
+		_add_thing(Vector3.ZERO)
+		_add_hint()
+		return
 	_look = CharacterVisual.new()
 	_look.name = "Look"
 	_look.model_name = StringName(model)
@@ -77,12 +82,21 @@ func _ready() -> void:
 		_look.run_animation = CLIPS[model][1]
 	add_child(_look)
 	_grey.call_deferred()
+	_add_thing(Vector3(THING_SIDE, 0.0, 0.0))
+	_add_hint()
+	Events.player_swung.connect(_on_player_swung)
+
+
+func _add_thing(at: Vector3) -> void:
 	if thing.size() >= 2:
 		var prop := EnvTarget._model(String(thing[0]), thing[1] as Vector3)
 		if prop != null:
 			prop.name = "Thing"
-			prop.position = Vector3(THING_SIDE, 0.0, 0.0)
+			prop.position = at
 			add_child(prop)
+
+
+func _add_hint() -> void:
 	_hint = Label3D.new()
 	_hint.name = "Hint"
 	_hint.font_size = HINT_FONT
@@ -93,7 +107,6 @@ func _ready() -> void:
 	_hint.position = Vector3(0.0, HINT_HEIGHT, 0.0)
 	_hint.visible = false
 	add_child(_hint)
-	Events.player_swung.connect(_on_player_swung)
 
 
 ## Looks at `direction` (flat).
