@@ -692,6 +692,10 @@ func _decal_colours(decal: Decal, found: Array[Array]) -> void:
 var _neon_codes: PackedStringArray = []
 ## game-developer's group of the LED boards in a room (§8е.3).
 const LED_BOARDS := &"led_boards"
+## Rules 8ya-b.8 (task 23): the folder of the chambers' shaders, and the group of the effects
+## that are the glitch's (the cursed chamber's violet discharges, wherever they hang).
+const FX_SHADERS := "res://drum/fx"
+const GLITCH_FX := &"glitch_fx"
 
 
 func _neon_shader_codes() -> PackedStringArray:
@@ -703,6 +707,15 @@ func _neon_shader_codes() -> PackedStringArray:
 			for key: String in constants:
 				if key.ends_with("_CODE") and constants[key] is String:
 					_neon_codes.append(constants[key])
+		# Rules 8ya-b.8 (task 23, game-developer2): the chambers' own shaders - every
+		# .gdshader in FX_SHADERS (the air's warp of the wave, the canister's fire); their
+		# colour parameters read as the neon's.
+		if DirAccess.dir_exists_absolute(FX_SHADERS):
+			for file in DirAccess.get_files_at(FX_SHADERS):
+				if file.ends_with(".gdshader"):
+					var shader := load(FX_SHADERS.path_join(file)) as Shader
+					if shader != null:
+						_neon_codes.append(shader.code)
 		if _neon_codes.is_empty():
 			_neon_codes.append("")
 	return _neon_codes
@@ -922,6 +935,10 @@ func owner_of(node: Node) -> StringName:
 	while walker != null and walker != main:
 		if walker is Rivet or walker is FireBottle or walker is FirePuddle:
 			return &"danger"
+		# Rules 8ya-b.3, 8 (task 23): the cursed chamber's discharges are the glitch's violet,
+		# even under the hero's effects.
+		if walker.is_in_group(GLITCH_FX):
+			return &"glitch"
 		# The jet line of a pipe on the floor (rules 10.8, 27f1ee4): a hazard's
 		# telegraph that hurts the hero is danger; the object itself is the world.
 		if walker.name == &"JetMark" and walker.get_parent() is EnvTarget:
