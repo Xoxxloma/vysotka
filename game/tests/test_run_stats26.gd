@@ -187,16 +187,16 @@ func test_the_shelter_plate_short_and_held_till_e() -> bool:
 static func long_summary() -> Dictionary:
 	return {
 		"victory": false, "level": 2, "tier": 2, "tier_name": "Цеха", "room": 5, "rooms": 7, "rooms_done": 11, "scrap": 140,
-		"psychosis": 72.0, "time_sec": 1234.0, "kills": 87, "seed": 123456, "killer": "Контролёр ОТК",
+		"psychosis": 72.0, "time_sec": 1234.0, "kills": 87, "seed": 123456, "killer": "Громила",
 		"stats": {
-			"last_blow": {"who": "inspector", "name": "Контролёр ОТК", "how": "area"},
-			"recent": [{"who": "inspector", "name": "Контролёр ОТК", "damage": 64.0, "hits": 3}, {"who": "press_blow", "name": "", "damage": 40.0, "hits": 1},
-				{"who": "brigade_worker", "name": "Рабочий", "damage": 18.0, "hits": 2}],
+			"last_blow": {"who": "brute", "name": "Громила", "how": "piston"},
+			"recent": [{"who": "brute", "name": "Громила", "damage": 64.0, "hits": 3}, {"who": "press_blow", "name": "", "damage": 40.0, "hits": 1},
+				{"who": "shock", "name": "Стахановец", "damage": 18.0, "hits": 2}],
 			"recent_total": 122.0, "recent_sec": 10.0, "damage_total": 1268.0, "hits_total": 74,
 			"who": [
 				{"who": "brute", "name": "Громила", "damage": 420.0, "hits": 14, "attacks": [{"how": "circle", "damage": 200.0, "hits": 8}, {"how": "piston", "damage": 160.0, "hits": 4}, {"how": "charge", "damage": 60.0, "hits": 2}]},
 				{"who": "boss", "name": "Трёхликая", "damage": 310.0, "hits": 12, "attacks": [{"how": "boil_puddle", "damage": 120.0, "hits": 5}, {"how": "keys", "damage": 100.0, "hits": 4}, {"how": "slam", "damage": 90.0, "hits": 3}]},
-				{"who": "inspector", "name": "Контролёр ОТК", "damage": 220.0, "hits": 9, "attacks": [{"how": "area", "damage": 220.0, "hits": 9}]},
+				{"who": "shock", "name": "Стахановец", "damage": 220.0, "hits": 22, "attacks": [{"how": "lunge", "damage": 220.0, "hits": 22}]},
 				{"who": "press_blow", "name": "", "damage": 120.0, "hits": 3, "attacks": []},
 				{"who": "brigade", "name": "", "damage": 98.0, "hits": 7, "attacks": [{"how": "brigade_chain", "damage": 98.0, "hits": 7}]},
 				{"who": "shooter", "name": "Стрелок", "damage": 60.0, "hits": 12, "attacks": [{"how": "rivet", "damage": 40.0, "hits": 10}, {"how": "fire", "damage": 20.0, "hits": 2}]},
