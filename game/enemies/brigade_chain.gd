@@ -5,6 +5,7 @@
 ## links glow red (danger) and it strikes the hero it touches - t2boss/chain_damage
 ## and a push away from it; slack: dark grey, harmless. The dash goes through it
 ## (the hero's i-frames: Health.invulnerable; «Встречный» told by note_dodged).
+## §8у.14: stretched past 1.25 of its length it counts torn - grey, harmless.
 class_name BrigadeChain
 extends Node3D
 
@@ -18,6 +19,9 @@ const HAND_HEIGHT := 1.15
 const FLOOR_CLEAR := 0.12
 ## Taut from this share of its length on.
 const TAUT_SHARE := 0.9
+## §8у.14 (the critic's: it struck stretched to 18 m): longer than this share of
+## its length it counts torn - grey, harmless.
+const TORN_SHARE := 1.25
 ## The hero touched within this (flat) of the chain's line: his body's radius
 ## and the links'.
 const REACH := 0.45 + LINK_RADIUS
@@ -98,9 +102,14 @@ func is_taut() -> bool:
 	return span() >= length * TAUT_SHARE
 
 
-## True while it strikes what it touches: taut and moving.
+## §8у.14: stretched past TORN_SHARE of its length - torn, it bites no more.
+func is_torn() -> bool:
+	return span() > length * TORN_SHARE
+
+
+## True while it strikes what it touches: taut and moving, not torn.
 func is_biting() -> bool:
-	return moving and is_taut()
+	return moving and is_taut() and not is_torn()
 
 
 func _physics_process(delta: float) -> void:

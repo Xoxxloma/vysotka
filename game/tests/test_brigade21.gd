@@ -1,6 +1,6 @@
 ## Rules §8у (task 21, idea 5), slice A: the Brigade - five workers (the brute
 ## at 0.8 in steel, the foreman in the middle at 1.0, amber visors), one bar
-## «Бригада» t2boss/hp 2600 for all; §8у.13: one action of the hero's takes from
+## «Бригада» t2boss/hp 3600 for all (§8у.14); §8у.13: one action of the hero's takes from
 ## it once, the most of those it touched (one kind and tag in one physics frame;
 ## a throw's or a ram's within 0.25 s; a body twice opens a new action); the
 ## workers never down; the chain between them strikes only taut and moving, the
@@ -79,7 +79,7 @@ func test_five_on_one_bar_the_foreman_in_the_middle() -> bool:
 	var brigade := _brigade()
 	await physics_frames(2)
 	check_eq(brigade.workers.size(), 5, "§8у.1 five")
-	check_eq(brigade.health.max_hp, 2600.0, "§8у.13 t2boss/hp 2600")
+	check_eq(brigade.health.max_hp, 3600.0, "§8у.14 t2boss/hp 3600")
 	check_eq(brigade.share(), 1.0, "the bar full")
 	var foreman := brigade.foreman()
 	check(foreman != null and foreman.foreman and brigade.workers.find(foreman) == Brigade.FOREMAN_AT, "§8у.1 the foreman the middle one of the chain")
@@ -187,12 +187,47 @@ func test_the_hud_s_bar_brigade() -> bool:
 	await physics_frames(2)
 	check(hud.is_boss_bar_shown(), "§8у.13 the bar «Бригада» in the HUD")
 	check_near(hud.get_boss_bar().value, 100.0, "full")
-	brigade.workers[0].health.apply_hit(_melee(1300.0))
+	brigade.workers[0].health.apply_hit(_melee(brigade.health.max_hp * 0.5))
 	check_near(hud.get_boss_bar().value, 50.0, "a half")
 	# Another action (its own tag): the rest of the bar.
-	brigade.workers[1].health.apply_hit(_melee(2000.0, &"another"))
+	brigade.workers[1].health.apply_hit(_melee(brigade.health.max_hp * 0.8, &"another"))
 	await physics_frames(1)
 	check(not hud.is_boss_bar_shown(), "down: the bar gone")
+	return true
+
+
+## Waits till the waves hold `count` alive, `most` seconds at most.
+func _until_alive(count: int, most: float) -> bool:
+	var left := most
+	while left > 0.0 and _waves.alive_count() < count:
+		await physics_frames(1)
+		left -= 1.0 / 60.0
+	return _waves.alive_count() >= count
+
+
+func test_a_chain_torn_past_1_25_bites_not_its_attack_in_the_log() -> bool:
+	var a := Node3D.new()
+	var b := Node3D.new()
+	add_node(a)
+	add_node(b)
+	var chain := BrigadeChain.new()
+	chain.a = a
+	chain.b = b
+	chain.length = 3.0
+	chain.moving = true
+	add_node(chain)
+	b.global_position = Vector3(3.3, 0.0, 0.0)
+	await physics_frames(1)
+	check(chain.is_biting(), "control: at 1.1 of its length, moving - it bites")
+	b.global_position = Vector3(3.9, 0.0, 0.0)
+	await physics_frames(1)
+	check(chain.is_torn() and not chain.is_biting(), "§8у.14 past 1.25 of its length: torn, no bite")
+	check_eq((chain.links.material_override as StandardMaterial3D).albedo_color, BrigadeChain.SLACK_COLOR, "§8у.14 grey")
+	var brigade := _brigade()
+	await physics_frames(1)
+	var hit := HitInfo.make(20.0, HitInfo.KIND_CONTACT, brigade, Vector3.BACK, 9.0, BrigadeChain.TAG)
+	check_eq(RunLog.attack_of(hit), "brigade_chain", "§8у.14 its own attack in the run's record")
+	check(RunLog.ATTACKS.has("brigade_chain"), "counted in every room")
 	return true
 
 
@@ -238,12 +273,32 @@ func test_tier_two_s_boss_the_brigade_with_its_knob() -> bool:
 	if found == null:
 		return true
 	check(found.call_in.is_valid(), "§8у.13 its breaks let in through the director")
-	# §8у.13: a break of phase 2 lets in two (the role «shock»'s, the stubs' creep here).
+	# §8у.13: a break of phase 2 lets in two (the role «shock»'s, the stubs' creep
+	# here); §8у.14 by the hall's ways in, not nearer the hero than
+	# wave/entry_min_distance.
 	var before := _waves.alive_count()
 	found.phase = 2
 	found.call(&"_begin_break", 1.0)
-	await physics_frames(10)
-	check_eq(_waves.alive_count(), before + Brigade.BREAK_EXTRAS, "§8у.13 a break of phase 2: two let in (WaveDirector.send_in)")
+	check(await _until_alive(before + Brigade.BREAK_EXTRAS, 6.0), "§8у.13 a break of phase 2: two let in (WaveDirector.send_in): %d" % _waves.alive_count())
+	var ways := _arena.entry_points()
+	check_eq(ways.size(), AssemblyHall.WAYS.size(), "§8у.14 the hall's ways in")
+	var hero := _director.get(&"_player") as Node3D
+	for enemy in _waves.get_enemies():
+		if enemy is Brigade:
+			continue
+		var nearest := INF
+		for way in ways:
+			var at: Vector3 = way["at"]
+			nearest = minf(nearest, Vector2(at.x - enemy.global_position.x, at.z - enemy.global_position.z).length())
+		check(nearest < 2.5, "§8у.14 come in by a way in (%.1f m from the nearest)" % nearest)
+		check(Vector2(enemy.global_position.x - hero.global_position.x, enemy.global_position.z - hero.global_position.z).length() >= Tuning.f(&"wave/entry_min_distance", WaveDirector.TUNING_DEFAULTS[&"wave/entry_min_distance"]) - 0.5, "§8у.14 not next to the hero")
+	# §8у.14: t2boss/extras_max 3 - with two standing a break lets in one, with three none.
+	found.call(&"_begin_break", 1.0)
+	check(await _until_alive(before + 3, 6.0), "§8у.14 one more: three")
+	found.call(&"_begin_break", 1.0)
+	await seconds(4.0)
+	check_eq(_waves.alive_count(), before + 3, "§8у.14 three standing: a break lets nobody in")
+	check_eq(_director.brigade_extras(), 3, "the director's count of them")
 	for step in 10:
 		if not found.is_active():
 			break

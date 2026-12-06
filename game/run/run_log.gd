@@ -44,7 +44,9 @@ const ATTACKS: Array[String] = [
 	# Rules §8т (task 21): the workshops' roles - the shock-worker's lunge, the fused's arm.
 	"shock_lunge", "fused_arm",
 	# Rules §8ф.3 (task 21): the Housekeeper's core's beam.
-	"house_core_beam", "other",
+	"house_core_beam",
+	# Rules §8у.14 (task 21): the Brigade's chain.
+	"brigade_chain", "other",
 ]
 const ATTACK_BY_TAG: Dictionary[StringName, String] = {Brute.PISTON_TAG: "piston", Brute.CHARGE_TAG: "charge", Rivet.TAG: "rivet"}
 const ATTACK_BY_ROLE: Dictionary[StringName, String] = {&"creep": "lunge", &"brute": "circle", &"shock": "lunge", &"fused": "arm", &"house_core": "beam"}
@@ -1120,6 +1122,9 @@ static func attack_of(hit: HitInfo) -> String:
 		return ATTACK_BY_SHOOTER_TAG[hit.tag]
 	if hit.tag == Player.FALL_TAG:
 		return "fall"
+	# §8у.14: the Brigade's chain (its source the Brigade, no Enemy of a role).
+	if hit.tag == BrigadeChain.TAG:
+		return "brigade_chain"
 	var hazard: Variant = EnvTarget.TAGS.find_key(hit.tag)
 	if hazard != null:
 		return ATTACK_BY_HAZARD.get(hazard, ATTACK_OTHER)

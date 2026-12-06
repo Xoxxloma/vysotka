@@ -1,20 +1,35 @@
 ## Rules §8у.9-11 (task 21, idea 5), slice E2: the Brigade's assembly hall (22 x
-## 16 m, its middle open, four columns, the north door, no hazards, the Brigade's
-## place reaching the hero's), tier 2's boss room with t2boss/brigade 1, the run's
-## record of its fight («boss2»).
+## 16 m, its middle open, four pilasters - §8у.14 - the north door, three ways in,
+## no hazards, the Brigade's place reaching the hero's), tier 2's boss room with
+## t2boss/brigade 1, the run's record of its fight («boss2»).
 extends TestCase
 
 const SOURCE := &"test_brigade_hall21"
 
 
-func test_the_hall_22_by_16_its_middle_open_four_columns() -> bool:
+func test_the_hall_22_by_16_its_middle_open_four_pilasters() -> bool:
 	var layout := RoomTemplates.make(AssemblyHall.ID)
 	check_eq(layout.id, AssemblyHall.ID, "§8у.9 made by its id")
 	check_eq(layout.size, Vector2(22.0, 16.0), "§8у.9 about 22 x 16")
 	var columns := 0
-	for kind in layout.obstacle_kinds:
-		columns += 1 if kind == RoomTemplates.PILLAR else 0
-	check_eq(columns, 4, "§8у.9 four columns")
+	var bounds := layout.bounds()
+	for index in layout.obstacles.size():
+		if layout.obstacle_kinds[index] != RoomTemplates.PILLAR:
+			continue
+		columns += 1
+		var rect := layout.obstacles[index]
+		var in_wall := is_equal_approx(rect.position.x, bounds.position.x) or is_equal_approx(rect.end.x, bounds.end.x) or is_equal_approx(rect.position.y, bounds.position.y) or is_equal_approx(rect.end.y, bounds.end.y)
+		check(in_wall and minf(rect.size.x, rect.size.y) <= 0.5 + 0.001, "§8у.14 a pilaster in a wall, 0.5 m deep at most: %s" % rect)
+	check_eq(columns, 4, "§8у.9 four of them")
+	# §8у.14: the ways in - the north wall's door and one in each short wall.
+	check_eq(layout.entry_points.size(), 3, "§8у.14 three ways in")
+	var walls := {}
+	for at in layout.entry_points:
+		var wall := "north" if is_equal_approx(at.y, bounds.position.y) else ("west" if is_equal_approx(at.x, bounds.position.x) else ("east" if is_equal_approx(at.x, bounds.end.x) else "?"))
+		walls[wall] = true
+		check(layout.doors[0].distance_to(at) >= 3.0, "off the way out: %s" % at)
+	check_eq(walls.keys().size(), 3, "§8у.14 north, west, east: %s" % [walls.keys()])
+	check(not walls.has("?"), "each on its wall")
 	var middle := Rect2(-5.0, -3.5, 10.0, 7.0)
 	for rect in layout.obstacles:
 		check(not rect.intersects(middle), "§8у.9 its middle open (the formations'): %s" % rect)

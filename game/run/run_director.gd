@@ -2096,10 +2096,22 @@ func _brigade_call_in(count: int) -> void:
 	var scene: PackedScene = _enemy_scenes.get(&"shock", _enemy_scenes.get(CREEP))
 	if scene == null or not _waves.has_method(&"send_in"):
 		return
+	# §8у.14: no more than t2boss/extras_max of them alive or on their way in.
+	var room := roundi(Brigade.tuned(&"t2boss/extras_max")) - brigade_extras()
 	var scenes: Array[PackedScene] = []
-	for i in count:
+	for i in mini(count, maxi(room, 0)):
 		scenes.append(scene)
 	_waves.call(&"send_in", scenes)
+
+
+## §8у.14: the Brigade's Stakhanovites in the room - alive (under their mark too)
+## or still to come in (everyone of the waves but the Brigade itself).
+func brigade_extras() -> int:
+	var count := _waves.pending_count()
+	for enemy in _waves.get_enemies():
+		if is_instance_valid(enemy) and not enemy is Brigade:
+			count += 1
+	return count
 
 
 ## Rules §8ф (task 21, idea 6, slice A): the roof's fight till the core's (slice

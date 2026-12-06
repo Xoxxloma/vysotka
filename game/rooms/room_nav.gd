@@ -38,6 +38,11 @@ func bounds() -> Rect2:
 	return _layout.bounds()
 
 
+## The room's layout this nav is laid over.
+func layout() -> RoomLayout:
+	return _layout
+
+
 ## Pathfinding over the same room for a wider (or narrower) agent. Bigger enemies
 ## must use this, or their routes cut corners their body cannot pass.
 ## Returns this nav when the radius already matches; results are cached.

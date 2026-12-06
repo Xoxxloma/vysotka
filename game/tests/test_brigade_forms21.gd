@@ -39,13 +39,13 @@ func test_the_phases_by_the_bar_and_their_order() -> bool:
 	for i in 4:
 		got.append(int(brigade.call(&"_next_form")))
 	check_eq(got, [Brigade.Form.LINE, Brigade.Form.RING, Brigade.Form.LINE, Brigade.Form.RING], "§8у.6 phase 1: line, ring")
-	brigade.health.apply_hit(HitInfo.make(1000.0, HitInfo.KIND_MELEE))
+	brigade.health.apply_hit(HitInfo.make(brigade.health.max_hp * 0.38, HitInfo.KIND_MELEE))
 	check_eq(brigade.phase, 2, "control: phase 2")
 	got.clear()
 	for i in 3:
 		got.append(int(brigade.call(&"_next_form")))
 	check_eq(got, [Brigade.Form.LINE, Brigade.Form.RING, Brigade.Form.STAR], "§8у.6 phase 2: the star too")
-	brigade.health.apply_hit(HitInfo.make(1000.0, HitInfo.KIND_MELEE, null, Vector3.ZERO, 0.0, &"other"))
+	brigade.health.apply_hit(HitInfo.make(brigade.health.max_hp * 0.38, HitInfo.KIND_MELEE, null, Vector3.ZERO, 0.0, &"other"))
 	check_eq(brigade.phase, 3, "control: phase 3")
 	var last := -1
 	for i in 30:

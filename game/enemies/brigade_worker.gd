@@ -35,6 +35,17 @@ var look_at_way: Vector3 = Vector3.ZERO
 var visor: MeshInstance3D
 var _steel: Array[ShaderMaterial] = []
 var _immune_left: float = 0.0
+## §8у.14: its way round a thing to its place (_aim).
+const ROUND_REPATH_SEC := 0.25
+const ROUND_REPATH_MOVED := 0.5
+const ROUND_WAYPOINT_NEAR := 0.3
+## Its body for the paths: a little under its own (pressed to a thing it still
+## stands free), no less than this.
+const ROUND_SLACK := 0.1
+const ROUND_BODY_MIN := 0.3
+var _round_path := PackedVector3Array()
+var _round_goal := Vector3.INF
+var _round_left: float = 0.0
 
 
 func _init() -> void:
@@ -112,8 +123,33 @@ func refill() -> void:
 		health.hp = health.max_hp
 
 
+## §8у.14: where it walks now - its place, or, the straight way there blocked by
+## a thing of the room (from the formation before), the next point of the way
+## round it (the room's paths for its body, found again every ROUND_REPATH_SEC or as
+## its place moves on).
+func _aim(delta: float) -> Vector3:
+	if nav == null:
+		return goal
+	# Blocked: by a thin body's measure (pressed to a thing it is not); the way
+	# round for its own body.
+	var thin := nav.with_radius(maxf(body_radius * 0.5, ROUND_BODY_MIN))
+	if thin.is_walkable_line(global_position, goal):
+		_round_path.clear()
+		return goal
+	var own := nav.with_radius(maxf(body_radius - ROUND_SLACK, ROUND_BODY_MIN))
+	_round_left -= delta
+	if _round_path.is_empty() or _round_left <= 0.0 or _round_goal.distance_to(goal) > ROUND_REPATH_MOVED:
+		_round_path = own.find_path(global_position, goal)
+		_round_goal = goal
+		_round_left = ROUND_REPATH_SEC
+	while not _round_path.is_empty() and Vector2(_round_path[0].x - global_position.x, _round_path[0].z - global_position.z).length() < ROUND_WAYPOINT_NEAR:
+		_round_path.remove_at(0)
+	return _round_path[0] if not _round_path.is_empty() else goal
+
+
 func _tick(delta: float) -> void:
-	var to := goal - global_position
+	var aim := _aim(delta)
+	var to := aim - global_position
 	to.y = 0.0
 	var reach := speed * delta
 	if to.length() <= maxf(reach, 0.001) or delta <= 0.0:

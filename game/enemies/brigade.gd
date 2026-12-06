@@ -18,7 +18,14 @@
 ## ×1.25 taken. The phases by the bar: 100-66 % line and ring, 66-33 % the star
 ## too (break 2 s), 33-0 % one after another at random never the same twice
 ## (break 1.5 s, ×1.15 faster). In phases 2-3 each break lets in 2 Stakhanovites
-## (`call_in`: the director's; creeps while there is no role «shock»).
+## (`call_in`: the director's; creeps while there is no role «shock»; none while
+## t2boss/extras_max stand, §8у.14).
+##
+## §8у.14 (the critic's play review): the line's way across is set once as it is
+## laid (its turn only walks it back, its places never mirror); every place of
+## every formation is kept on the open floor with its worker's body round it
+## (_open: inside the walls, out of the room's things by their nearest side) -
+## the line goes along a wall, the ring flattens on it.
 class_name Brigade
 extends Node3D
 
@@ -54,9 +61,11 @@ const FOREMAN_AT := 2
 const ACTION_SEC := 0.25
 ## The bar's title in the HUD (the strings table).
 const BAR_TITLE := &"HUD_BRIGADE"
-## Its knobs' defaults (§8у.13: 2600 health; §8у.2-3).
+## Its knobs' defaults (§8у.14: 3600 health; §8у.2-3).
 const TUNING: Dictionary[StringName, float] = {
-	&"t2boss/hp": 2600.0,
+	&"t2boss/hp": 3600.0,
+	# §8у.14: a break lets in no Stakhanovite while this many stand (or come).
+	&"t2boss/extras_max": 3.0,
 	&"t2boss/chain_damage": 20.0,
 	&"t2boss/chain_knockback": 9.0,
 	&"t2boss/line_gap": 3.0,
@@ -112,6 +121,16 @@ const GATHER_MOST := 3.0
 ## LINE: its passes, how far from the walls it turns.
 const LINE_PASSES := 2
 const WALL_MARGIN := 1.5
+## §8у.14: a place's room round a worker's body (a worker's body without one).
+const PLACE_BODY := 0.6
+const PLACE_ROOM := 0.1
+## §8у.14: the line follows the hero across only with this much room each side.
+const LINE_SHIFT_MIN := 2.0
+## A place out of a thing slides toward the middle by this step (m).
+const SLIDE_STEP := 0.1
+## A worker behind its place more than this (m) hurries, up to ×(1 + CATCH_MOST).
+const CATCH_FROM := 0.5
+const CATCH_MOST := 1.0
 ## RING: from / to (m) in RING_SEC; held at its smallest a moment.
 const RING_FROM := 6.0
 const RING_TO := 2.0
@@ -175,6 +194,8 @@ var _last: Form = Form.BREAK
 var _rng := RandomNumberGenerator.new()
 ## LINE: the way it walks (unit, flat), the line's middle, the passes done.
 var _line_way: Vector3 = Vector3.RIGHT
+## §8у.14: the line's across, set once in _place_line (its turn keeps it).
+var _line_across: Vector3 = Vector3.FORWARD
 var _line_at: Vector3 = Vector3.ZERO
 var _passes: int = 0
 ## RING / STAR: the middle, the radius now, the turn now.
@@ -390,7 +411,7 @@ func _begin(next: Form) -> void:
 		Form.LINE:
 			_place_line()
 		Form.RING:
-			_middle = _clamped(_hero_flat(), RING_FROM)
+			_middle = _open_point(_clamped(_hero_flat(), RING_FROM))
 			_radius = RING_FROM
 			_turn = _rng.randf() * TAU
 		Form.STAR:
@@ -473,25 +494,26 @@ func _run(delta: float) -> void:
 			chain.length = chord(_radius, COUNT)
 
 
-## Each to its place at `speed`.
+## Each to its place at `speed` - §8у.14: one behind it more than CATCH_FROM
+## hurries, up to ×(1 + CATCH_MOST): the formation holds by a wall.
 func _drive(speed: float) -> void:
 	var places := _places()
 	for index in workers.size():
 		var worker := workers[index]
 		worker.goal = places[index]
-		worker.speed = maxf(speed, 0.1) * 1.5
+		var behind := _flat(worker.global_position).distance_to(_flat(places[index]))
+		worker.speed = maxf(speed, 0.1) * 1.5 * (1.0 + clampf(behind - CATCH_FROM, 0.0, CATCH_MOST))
 		worker.look_at_way = _toward_hero(worker.global_position)
 
 
-## Each one's place in the formation now.
+## Each one's place in the formation now, on the open floor (§8у.14).
 func _places() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	match form:
 		Form.LINE:
-			var across := _line_way.cross(Vector3.UP).normalized()
 			var gap := tuned(&"t2boss/line_gap")
 			for index in COUNT:
-				out.append(_line_at + across * (float(index) - float(COUNT - 1) * 0.5) * gap)
+				out.append(_line_at + _line_across * (float(index) - float(COUNT - 1) * 0.5) * gap)
 		Form.RING:
 			for index in COUNT:
 				var angle := _turn + TAU * float(index) / float(COUNT)
@@ -508,25 +530,120 @@ func _places() -> Array[Vector3]:
 		_:
 			for worker in workers:
 				out.append(worker.global_position)
+			return out
+	# Out of a thing: the ring's and the star's toward their middle (drawn in,
+	# never stretched); the line's by the thing's nearest side (toward its middle
+	# would slide a place along the line, off its neighbour).
+	var slide := form != Form.LINE
+	for index in out.size():
+		out[index] = _open(out[index], _flat(_middle), _body_of(index), slide)
 	return out
 
 
+## The body's radius of worker `index` (and a little room).
+func _body_of(index: int) -> float:
+	var worker: BrigadeWorker = workers[index] if index < workers.size() else null
+	return (worker.body_radius if worker != null else PLACE_BODY) + PLACE_ROOM
+
+
+## §8у.14: `place` kept on the open floor with a body of `body` round it.
+## `slide` (the ring, the star): seen from `toward`, the formation's middle -
+## the last open point on the way from the middle out to it (a wall or a thing
+## stops it: the ring flattens on them, drawn in, never stretched, never behind
+## a thing from its middle). Else (the line): inside the room's walls (clamped:
+## along a wall), out of its things by their nearest side.
+func _open(place: Vector3, toward: Vector3, body: float, slide: bool = false) -> Vector3:
+	var room := arena().grow(-body)
+	if room.size.x <= 0.0 or room.size.y <= 0.0:
+		return _flat(place)
+	var blocks: Array[Rect2] = []
+	if nav != null:
+		var layout := nav.layout()
+		for index in layout.obstacles.size():
+			if not layout.is_broken(index):
+				blocks.append(layout.obstacles[index].grow(body))
+	if slide:
+		var from := Vector2(toward.x, toward.z)
+		var to := Vector2(place.x, place.z)
+		var seen := from
+		var steps := ceili(from.distance_to(to) / SLIDE_STEP)
+		for step in range(1, steps + 1):
+			var point := from.lerp(to, float(step) / float(steps))
+			if not room.has_point(point) or _in_any(blocks, point):
+				break
+			seen = point
+		return Vector3(seen.x, 0.0, seen.y)
+	var at := Vector2(clampf(place.x, room.position.x, room.end.x), clampf(place.z, room.position.y, room.end.y))
+	for block in blocks:
+		if block.has_point(at):
+			at = _out_of(block, at, room)
+	return Vector3(at.x, 0.0, at.y)
+
+
+## The point of `block`'s sides nearest `at` that is still in `room`.
+static func _out_of(block: Rect2, at: Vector2, room: Rect2) -> Vector2:
+	var best := at
+	var best_distance := INF
+	for side: Vector2 in [
+		Vector2(block.position.x, at.y), Vector2(block.end.x, at.y),
+		Vector2(at.x, block.position.y), Vector2(at.x, block.end.y),
+	]:
+		if not room.grow(0.001).has_point(side):
+			continue
+		var distance := side.distance_to(at)
+		if distance < best_distance:
+			best_distance = distance
+			best = side
+	return best
+
+
+## `point` on the open floor (a worker's body round it): itself, or the nearest
+## open spot (a middle by the things: the ring's at the hero by the cabinets).
+func _open_point(point: Vector3) -> Vector3:
+	if nav == null:
+		return point
+	var widest := PLACE_BODY
+	for index in workers.size():
+		widest = maxf(widest, _body_of(index))
+	var body := nav.with_radius(widest)
+	if body.is_walkable_line(point, point):
+		return point
+	var open := body.nearest_open(Vector2(point.x, point.z))
+	return Vector3(open.x, 0.0, open.y)
+
+
+static func _in_any(blocks: Array[Rect2], at: Vector2) -> bool:
+	for block in blocks:
+		if block.has_point(at):
+			return true
+	return false
+
+
 ## LINE: across the arena's long way, at the end of it farther from the hero,
-## walking at him; its middle across at the hero's.
+## walking at him; its middle across at the hero's (its ends and their bodies
+## inside the walls). Its across set here, once (§8у.14).
 func _place_line() -> void:
+	_lay_line()
+	_line_across = _line_way.cross(Vector3.UP).normalized()
+
+
+func _lay_line() -> void:
 	var room := arena()
 	var long_x := room.size.x >= room.size.y
 	var hero := _hero_flat()
-	var half := float(COUNT - 1) * 0.5 * tuned(&"t2boss/line_gap")
+	var half := float(COUNT - 1) * 0.5 * tuned(&"t2boss/line_gap") + PLACE_BODY + PLACE_ROOM
+	# §8у.14: in a room with less than LINE_SHIFT_MIN each side of it (the
+	# hall: 1.3 m) the line goes down the middle - following the hero there only
+	# pushed an end into the long walls' machine rows.
 	if long_x:
 		var from_left := hero.x > room.get_center().x
 		_line_way = Vector3.RIGHT if from_left else Vector3.LEFT
-		var z := clampf(hero.z, room.position.y + half, room.end.y - half) if room.size.y > half * 2.0 else room.get_center().y
+		var z := clampf(hero.z, room.position.y + half, room.end.y - half) if room.size.y - half * 2.0 >= LINE_SHIFT_MIN * 2.0 else room.get_center().y
 		_line_at = Vector3((room.position.x + WALL_MARGIN) if from_left else (room.end.x - WALL_MARGIN), 0.0, z)
 	else:
 		var from_top := hero.z > room.get_center().y
 		_line_way = Vector3.BACK if from_top else Vector3.FORWARD
-		var x := clampf(hero.x, room.position.x + half, room.end.x - half) if room.size.x > half * 2.0 else room.get_center().x
+		var x := clampf(hero.x, room.position.x + half, room.end.x - half) if room.size.x - half * 2.0 >= LINE_SHIFT_MIN * 2.0 else room.get_center().x
 		_line_at = Vector3(x, 0.0, (room.position.y + WALL_MARGIN) if from_top else (room.end.y - WALL_MARGIN))
 
 
