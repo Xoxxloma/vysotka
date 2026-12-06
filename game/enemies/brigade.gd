@@ -544,6 +544,10 @@ func _run(delta: float) -> void:
 ## dash he goes through (note_dodged, «Встречный»). Out of it - dashed through
 ## the chain or by a stunned one's hole - nothing.
 func _squeeze() -> void:
+	# The squeeze is the ring's one strike at its hold (QA: its push threw the
+	# hero on the taut chain, a second bite 4 frames on): the chain rests the hold.
+	for chain in chains:
+		chain.rest(RING_HOLD)
 	var pentagon := PackedVector2Array()
 	for worker in workers:
 		pentagon.append(Vector2(worker.global_position.x, worker.global_position.z))

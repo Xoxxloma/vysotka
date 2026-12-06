@@ -107,6 +107,12 @@ func is_torn() -> bool:
 	return span() > length * TORN_SHARE
 
 
+## No strike of it for `sec` (the ring's squeeze struck already - §8у.14: its
+## push must not throw the hero on the taut chain for a second bite).
+func rest(sec: float) -> void:
+	_strike_left = maxf(_strike_left, sec)
+
+
 ## True while it strikes what it touches: taut and moving, not torn.
 func is_biting() -> bool:
 	return moving and is_taut() and not is_torn()
