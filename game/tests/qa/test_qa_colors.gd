@@ -162,6 +162,40 @@ func test_the_presets_chambers_effects_are_monochrome() -> bool:
 	return true
 
 
+## Rules 8ya-d.5v, the rest of the chambers (game-developer-3): «Помеха», «Разрядник», «Панцирь»,
+## «Керогаз» (its canister's landing and its fire), «Таран-привод», «Сцепка» - no teal, no amber, no
+## red (violet stays the cursed one's alone). The presets' drum, two creeps to chain.
+func test_the_rest_of_the_chambers_effects_are_monochrome() -> bool:
+	if not awaits_text(MONOCHROME_25, "rules 8ya-d.5v: the rest of the chambers' monochrome effects"):
+		return true
+	_wrong = PackedStringArray()
+	_unreadable = PackedStringArray()
+	await start_main(2706, {&"drum/preset": 3.0, &"creep/hp": 100000.0, &"creep/damage": 0.0, &"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0})
+	no_hit_stop()
+	await stage()
+	var _one := spawn(&"creep", player.global_position + Vector3(2.5, 0.0, 0.0))
+	var _two := spawn(&"creep", player.global_position + Vector3(3.5, 0.0, 1.0))
+	aim(Vector3.RIGHT)
+	await game_seconds(0.5)
+	for row: Array in [[&"stun", 0.25], [&"chain", 0.15], [&"casing", 0.3], [&"arson", 1.2], [&"ram_drive", 0.2], [&"coupling", 0.3]]:
+		var id: StringName = row[0]
+		effects.cast(id)
+		await game_seconds(float(row[1]))
+		await physics_frames(3)
+		var seen := _scan("the presets' %s" % id)
+		var colours := _colours(seen, effects, "")
+		check(not colours.is_empty(), "control: «%s»'s effects seen" % id)
+		for wrong: StringName in [TEAL, RED, VIOLET]:
+			var found := colours.filter(func(c: Color) -> bool: return signal_of(c) == wrong)
+			check(found.is_empty(), "§8яд.5в «%s»'s effects carry no %s: %s" % [id, wrong, found.slice(0, 3)])
+		var amber := colours.filter(func(c: Color) -> bool: return _amber(c))
+		check(amber.is_empty(), "§8яд.5в «%s»'s effects carry no amber: %s" % [id, amber.slice(0, 3)])
+		await game_seconds(1.5)
+	_report()
+	await finish()
+	return true
+
+
 func _owners_scene(models: float) -> void:
 	_wrong = PackedStringArray()
 	_unreadable = PackedStringArray()
@@ -736,6 +770,8 @@ const GLITCH_FX := &"glitch_fx"
 const DEFECT_MARKS := &"defect_marks"
 ## Rules 8ya-d.5v (task 25): the marker of the chambers' monochrome effects (ChamberFx's white flash).
 const MONOCHROME_22 := "FLASH_WHITE"
+## game-developer-3's monochrome of the rest of the chambers: «Разрядник»'s glow (his announced name).
+const MONOCHROME_25 := "FxDischargeGlow"
 
 
 ## An amber (the technics' orange, §8яб.8 before 8ya-d.5v): a hue of 0.05-0.11, saturated, lit.
