@@ -190,6 +190,7 @@ func _ready() -> void:
 	add_child(perk_shop)
 	perk_shop.buy_asked.connect(_on_perk_buy_asked)
 	perk_shop.reset_confirmed.connect(_on_perk_reset)
+	perk_shop.archive_read.connect(_on_archive_read)
 	Events.meta_changed.connect(_on_meta_changed)
 	task_banner = TaskBanner.new()
 	add_child(task_banner)
@@ -665,6 +666,11 @@ static func ally_page(who: StringName) -> Dictionary:
 			if lore.get("open", false):
 				pages.append(lore)
 		page["pages"] = pages
+		# Rules §8ч.3: the notebook's «Записки» and «Картотека» (Archive's).
+		page["notes"] = Archive.notes_page()
+		page["notes_total"] = Archive.notes_total()
+		page["cards"] = Archive.cards_page()
+		page["cards_total"] = Archive.CARDS.size()
 	return page
 
 
@@ -676,6 +682,15 @@ func _on_perk_buy_asked(id: StringName) -> void:
 func _on_perk_reset() -> void:
 	MetaPerks.reset()
 	_on_meta_changed()
+
+
+## Rules §8ч.3: a note or a card shown in the notebook - read (Archive: its dot
+## and one of the teacher's «новое N» gone, Events.meta_changed).
+func _on_archive_read(kind: StringName, id: String) -> void:
+	if kind == PerkShopScreen.TAB_NOTES:
+		Archive.read_note(int(id))
+	elif kind == PerkShopScreen.TAB_CARDS:
+		Archive.read_card(StringName(id))
 
 
 ## A purchase, the reset or F1's actions: the screen shows them at once.

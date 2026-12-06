@@ -21,6 +21,8 @@ const NOTE_TITLE := "NOTE_%d_TITLE"
 const NOTE_TEXT := "NOTE_%d_TEXT"
 ## The plaque as one is picked up: «Записка: %s».
 const NOTE_PICKED := &"NOTE_PICKED"
+## §8ч.3: the unread on the teacher's talk line: «новое %d».
+const NEW_TEXT := &"ARCHIVE_NEW"
 ## The real ones: after this breakthrough; ×REAL_WEIGHT at this psychosis.
 const REAL_FROM := 2
 const REAL_PSYCHOSIS := 70.0
@@ -103,8 +105,11 @@ static func find_note(note: int) -> bool:
 	return MetaStore.archive_add("notes", str(note))
 
 
+## Note `note` read in the notebook (§8ч.3: its dot gone; the teacher's «новое N»
+## one less - Events.meta_changed, once).
 static func read_note(note: int) -> void:
-	MetaStore.archive_add("notes_read", str(note))
+	if MetaStore.archive_add("notes_read", str(note)):
+		Events.meta_changed.emit()
 
 
 static func is_note_read(note: int) -> bool:
@@ -129,7 +134,10 @@ static func open_card(role: StringName) -> bool:
 
 
 static func read_card(role: StringName) -> void:
-	MetaStore.archive_add("cards_read", String(role))
+	if OPEN_AT_ONCE.has(role):
+		return
+	if MetaStore.archive_add("cards_read", String(role)):
+		Events.meta_changed.emit()
 
 
 static func is_card_read(role: StringName) -> bool:
@@ -181,3 +189,39 @@ static func unread() -> int:
 		if not OPEN_AT_ONCE.has(role) and not is_card_read(role):
 			count += 1
 	return count
+
+
+## §8ч.3: on the teacher's talk line, «E — тетрадь · лом N · новое K» - the
+## «новое K» ("" while all is read).
+static func new_line() -> String:
+	var count := unread()
+	return Strings.of(NEW_TEXT) % count if count > 0 else ""
+
+
+## All the notes there are (24).
+static func notes_total() -> int:
+	return NOTES_TIER_1.size() + NOTES_TIER_2.size() + NOTES_REAL.size()
+
+
+## §8ч.3: the notebook's «Записки» (PerkShopScreen's page "notes") - the notes
+## found in their numbers' order: [{"id" (its number as a string), "title",
+## "text", "read"}].
+static func notes_page() -> Array[Dictionary]:
+	var found := notes_found()
+	found.sort()
+	var read := MetaStore.archive_list("notes_read")
+	var out: Array[Dictionary] = []
+	for note in found:
+		out.append({"id": str(note), "title": note_title(note), "text": note_text(note), "read": read.has(str(note))})
+	return out
+
+
+## §8ч.3: its «Картотека» ("cards") - the cards open in the archive's order:
+## [{"id" (the role), "title", "text", "read"}]; the stranger's read from the first.
+static func cards_page() -> Array[Dictionary]:
+	var read := MetaStore.archive_list("cards_read")
+	var out: Array[Dictionary] = []
+	for role in cards_open():
+		out.append({"id": String(role), "title": card_title(role), "text": card_text(role),
+			"read": OPEN_AT_ONCE.has(role) or read.has(String(role))})
+	return out

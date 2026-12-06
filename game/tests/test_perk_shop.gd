@@ -15,6 +15,8 @@ const KEEP_OUT_VIOLET := Vector2(0.7, 0.86)
 func cleanup() -> void:
 	super.cleanup()
 	tree.paused = false
+	# §8э: the pad's buttons sent here leave no gamepad for the next tests.
+	Settings.last_device = &"keyboard"
 
 
 func _row(id: String, bought: int, steps: int, price: int, state: StringName, tier: int = 0) -> Dictionary:
@@ -234,6 +236,136 @@ func test_the_cross_walks_all_seventeen() -> bool:
 	check(screen.row(ids[0]).has_focus(), "§8м.1 and back up to the first")
 	await _pad(JOY_BUTTON_A)
 	check_eq(asked, [ids[0]] as Array[StringName], "§8м.1 A buys it")
+	screen.close()
+	return true
+
+
+func _teacher_page(notes: int, cards: int) -> Dictionary:
+	var found: Array[Dictionary] = []
+	for i in notes:
+		found.append({"id": str(i + 1), "title": "Записка %d" % (i + 1), "text": "Текст записки %d." % (i + 1), "read": i != 1})
+	var open: Array[Dictionary] = []
+	for i in cards:
+		open.append({"id": "role%d" % i, "title": "Карточка %d" % i, "text": "Текст карточки %d." % i, "read": true})
+	return {"who": PerkShopScreen.TEACHER, "title": "Учитель", "scrap": 0,
+		"rows": [_row("notebook", 2, 5, 0, PerkShopScreen.STATE_SOON)], "tasks": [], "pages": [],
+		"notes": found, "notes_total": 24, "cards": open, "cards_total": 15}
+
+
+func _shift_tab() -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = KEY_TAB
+		event.keycode = KEY_TAB
+		event.shift_pressed = true
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await frames(1)
+
+
+## §8ч.3 (task 21, idea 9): the teacher's notebook in tabs «Задания · Записки ·
+## Картотека» - Tab / Shift+Tab, a gamepad's LB / RB, round; an archive's list and
+## the text of the one in focus on the right; the focus on the first unread, its
+## dot and its tab's gone as it is shown (the owner told once); W/S along the
+## list; Esc shuts it from any tab; the doctor's screen no tabs.
+func test_the_notebook_s_tabs() -> bool:
+	var screen := _screen()
+	await frames(1)
+	var read: Array = []
+	screen.archive_read.connect(func(kind: StringName, id: String) -> void: read.append([kind, id]))
+	screen.open(_teacher_page(3, 2))
+	await frames(2)
+	check_eq(screen.tab(), PerkShopScreen.TAB_TASKS, "§8ч.3 it opens on «Задания»")
+	var strip := screen.find_child("Tabs", true, false) as Control
+	check(strip != null and strip.is_visible_in_tree(), "§8ч.3 the tabs' strip")
+	for title: String in ["Задания", "Записки", "Картотека"]:
+		check(screen.get_text().contains(title), "§8ч.3 the tab «%s»" % title)
+	check(screen.tab_has_new(PerkShopScreen.TAB_NOTES), "§8ч.3 a dot on «Записки»: one unread")
+	check(not screen.tab_has_new(PerkShopScreen.TAB_CARDS), "none on «Картотека»: all read")
+	check(screen.row(&"notebook").is_visible_in_tree(), "«Задания»: his purchases")
+	check(screen.get_text().contains("Shift+Tab / Tab — вкладки"), "§8э.3 the keys: the tabs' (ui_tab_left / _right): %s" % screen.get_text())
+	await _key(KEY_TAB)
+	check_eq(screen.tab(), PerkShopScreen.TAB_NOTES, "§8ч.3 Tab: «Записки»")
+	check(not screen.row(&"notebook").is_visible_in_tree(), "the purchases hidden")
+	check_eq(screen.archive_ids(), PackedStringArray(["1", "2", "3"]), "the notes found")
+	check(screen.get_text().contains("найдено 3 из 24"), "the count over the list: %s" % screen.get_text())
+	check(screen.archive_button("2") != null and screen.archive_button("2").has_focus(), "§8ч.3 the focus on the unread one")
+	check_eq(screen.archive_text(), "Записка 2\nТекст записки 2.", "§8ч.3 its text on the right")
+	await frames(1)
+	check(not screen.is_unread("2"), "§8ч.3 shown - read: its dot gone")
+	check(not screen.tab_has_new(PerkShopScreen.TAB_NOTES), "and its tab's")
+	check_eq(read, [[PerkShopScreen.TAB_NOTES, "2"]], "the owner told, once")
+	check(screen.get_text().contains("Shift+Tab / Tab — вкладки") and not screen.get_text().contains("купить"), "an archive's keys: %s" % screen.get_text())
+	await _key(KEY_S)
+	check(screen.archive_button("3").has_focus() and screen.archive_text().begins_with("Записка 3"), "S: the next, its text")
+	check_eq(read.size(), 1, "a read one tells nothing")
+	await _key(KEY_W)
+	await _key(KEY_W)
+	check(screen.archive_button("1").has_focus(), "W: up to the first")
+	await _shift_tab()
+	check_eq(screen.tab(), PerkShopScreen.TAB_TASKS, "§8ч.3 Shift+Tab: back to «Задания»")
+	await _pad(JOY_BUTTON_LEFT_SHOULDER)
+	check_eq(screen.tab(), PerkShopScreen.TAB_CARDS, "§8ч.3 LB from «Задания»: round to «Картотека»")
+	check_eq(screen.archive_ids(), PackedStringArray(["role0", "role1"]), "the cards open")
+	check(screen.get_text().contains("LB / RB — вкладки"), "a gamepad's keys: %s" % screen.get_text())
+	check(screen.get_text().contains("открыто 2 из 15"), "the cards' count")
+	await _pad(JOY_BUTTON_RIGHT_SHOULDER)
+	check_eq(screen.tab(), PerkShopScreen.TAB_TASKS, "§8ч.3 RB from «Картотека»: round to «Задания»")
+	await _pad(JOY_BUTTON_RIGHT_SHOULDER)
+	check_eq(screen.tab(), PerkShopScreen.TAB_NOTES, "RB: «Записки»")
+	await _key(KEY_ESCAPE)
+	check(not screen.is_open() and not tree.paused, "§8ч.3 Esc shuts it from a tab")
+	await physics_frames(3)
+	screen.open(_doctor())
+	await frames(1)
+	check(not strip.is_visible_in_tree(), "the doctor's screen: no tabs")
+	await _key(KEY_TAB)
+	check_eq(screen.tab(), PerkShopScreen.TAB_TASKS, "Tab: no tab of his")
+	screen.close()
+	screen.open(_teacher_page(0, 1))
+	await frames(1)
+	check_eq(screen.tab(), PerkShopScreen.TAB_TASKS, "the teacher's again: «Задания» first")
+	check(screen.show_tab(PerkShopScreen.TAB_NOTES), "«Записки»")
+	check(screen.get_text().contains("Записок пока нет"), "none found: its words: %s" % screen.get_text())
+	screen.close()
+	return true
+
+
+## §8ч.3 with §8м.1: all 24 notes and all 15 cards (the scriptwriter's texts),
+## each shown in turn - the panel on 1600 x 900, every word inside it, nothing
+## scrolls.
+func test_the_archive_fits_the_screen() -> bool:
+	for note in Archive.NOTES_TIER_1 + Archive.NOTES_TIER_2 + Archive.NOTES_REAL:
+		Archive.find_note(note)
+	for role in Archive.CARDS:
+		Archive.open_card(role)
+	var screen := _screen()
+	await frames(1)
+	screen.open(RunOverlay.ally_page(PerkShopScreen.TEACHER))
+	await frames(2)
+	var panel := screen.find_child("Panel", true, false) as Control
+	var counts := {PerkShopScreen.TAB_NOTES: 24, PerkShopScreen.TAB_CARDS: 15}
+	for tab_id: StringName in counts:
+		check(screen.show_tab(tab_id), "the tab %s" % tab_id)
+		await frames(2)
+		var ids := screen.archive_ids()
+		check_eq(ids.size(), int(counts[tab_id]), "§8ч.3 all of %s" % tab_id)
+		var tallest := 0.0
+		for id in ids:
+			screen.archive_button(id).grab_focus()
+			await frames(1)
+			var size := panel.get_global_rect().size
+			tallest = maxf(tallest, size.y)
+			check(size.x <= 1600.0 and size.y <= 900.0, "§8м.1 %s «%s»: the panel fits 1600 x 900: %s" % [tab_id, id, size])
+			var text := screen.find_child("ItemText", true, false) as Label
+			check(panel.get_global_rect().grow(1.0).encloses(text.get_global_rect()), "§8ч.3 %s «%s»'s text inside the panel" % [tab_id, id])
+			check(not screen.archive_text().contains("[TODO]"), "§8ч.5 %s «%s»: no [TODO]" % [tab_id, id])
+		for node in panel.find_children("*", "Button", true, false):
+			var button := node as Button
+			if button.is_visible_in_tree():
+				check(panel.get_global_rect().grow(1.0).encloses(button.get_global_rect()), "«%s» inside the panel" % button.text)
+		print("  %s: the tallest panel %.0f px" % [tab_id, tallest])
+	check(screen.find_children("*", "ScrollContainer", true, false).is_empty(), "§8м.1 nothing scrolls")
 	screen.close()
 	return true
 

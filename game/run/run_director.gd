@@ -931,11 +931,16 @@ func _place_allies() -> void:
 ## Rules §8и.5: what the engineer and the doctor sell - the price, spent, short,
 ## no more; the engineer the module only with a drum; the teacher nothing.
 ## Rules §8л.5 (`meta/perks` 1): «E — улучшения · лом N» at each of the three
-## (the teacher's «E — тетрадь · лом N»), E opens the screen.
+## (the teacher's «E — тетрадь · лом N», §8ч.3 «· новое K» with the archive's
+## unread), E opens the screen.
 func _refresh_offers() -> void:
 	if MetaPerks.is_on():
 		for ally in get_allies():
-			ally.set_offer(Strings.of(OFFER_META) % [MetaPerks.TALK_LINE.get(ally.who, ""), MetaStore.scrap()], true, true)
+			var line := Strings.of(OFFER_META) % [MetaPerks.TALK_LINE.get(ally.who, ""), MetaStore.scrap()]
+			# Rules §8ч.3: the teacher's - «E — тетрадь · лом N · новое K».
+			if ally.who == BasementAlly.TEACHER and not Archive.new_line().is_empty():
+				line += " · " + Archive.new_line()
+			ally.set_offer(line, true, true)
 		var screen_talk := basement_talk()
 		if screen_talk != null:
 			screen_talk.refresh()
