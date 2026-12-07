@@ -22,7 +22,10 @@
 # over a belt or a press, a spawn, a way in, a fused's spot or a choice's thing inside a
 # body); "HEROCHECK" / "ENEMYCHECK" - the hero or an enemy inside a body (checked twice a
 # second, an enemy twice running); "FRAMES … max_ms p99_ms over16" - a room's frame times
-# past its first second (the CPU's when headless), its first second's worst apart.
+# past its first second (the CPU's when headless), its first second's worst apart; "SPIKE …
+# frame=N t_room=… ms=… recent=[…]" - a frame over 100 ms, with the fight's events and the first of
+# each kind of thing in the run (scene, script, Fx effect) in the second before it (A7);
+# "UNSTUCK …" - an enemy put back out of a wall (0890207's Events.enemy_unstuck).
 # Exit: 0 - the bot's SOAK DONE; 1 - SOAK FAILED; 3 - stuck.
 #
 # This file must not name project classes: a --script main loop is compiled before the
@@ -34,6 +37,8 @@ const EXIT_STUCK := 3
 const AUDIT := "res://tests/qa/qa_room_audit.gd"
 ## The rooms with a fight (TierPlan's and the boss's): their enemies' spawns and ways in checked.
 const FOUGHT: Array[String] = ["skirmish", "fight", "horde", "elite", "boss"]
+## A7 (the plan 26): a frame longer than this (wall ms) gets a SPIKE line.
+const SPIKE_MS := 100.0
 
 
 ## Watches the run of the current scene: a line per room, its end, being stuck.
@@ -52,6 +57,13 @@ class Watcher:
 	var no_fight: bool = false
 	## A folder for a frame of each place a problem was found at (a windowed run only).
 	var shots: String = ""
+	## trace=<role>@<place>: every 2nd physics frame in that room, each enemy of that role's
+	## body, motion, knockback, state, path and slides, and the bot's target and route (a
+	## developer's look at how a body got where it did).
+	var trace_role: String = ""
+	var trace_place: String = ""
+	var bot: Object = null
+	var _trace_frame: int = 0
 	var _run: int = 1
 	## The arena's layout last audited; the frames left till the new one is (its props in).
 	var _audited: Object = null
@@ -59,12 +71,19 @@ class Watcher:
 	## The runtime checks' pace (frames), the enemies seen inside a body once (twice - said).
 	var _check_in: int = 0
 	var _inside_once: Dictionary = {}
+	var _hero_inside_once: bool = false
 	var _said: Dictionary = {}
 	## The room's frame times (ms, the CPU's: headless draws nothing) and its first frames'.
 	var _frames: PackedFloat32Array = PackedFloat32Array()
 	var _frame_place: String = ""
 	var _last_usec: int = 0
 	var _shot_places: Dictionary = {}
+	## The plan 26's A7 (game-developer2): a frame over SPIKE_MS said with what came just before it -
+	## the fight's events and the first of each kind of thing in the run (a scene, a script, an
+	## effect: a first load or compile shows there). [time, what], the last few.
+	var _recent: Array = []
+	var _room_t0: float = 0.0
+	var _seen_kinds: Dictionary = {}
 	## The scene of a run that has ended: the next run's is waited for.
 	var _old_scene: Node = null
 	var _scene: Node = null
@@ -85,6 +104,61 @@ class Watcher:
 			return
 		for name: StringName in [&"enemy_died", &"enemy_hit", &"wave_started", &"door_taken", &"module_resolved", &"boss_fell"]:
 			_listen(events, name)
+		# 0890207 (game-developer2): an enemy put back out of a wall or a pit's edge - a line each.
+		if events.has_signal(&"enemy_unstuck"):
+			events.connect(&"enemy_unstuck", _on_unstuck)
+		# A7: more of the fight remembered for a spike's line (not progress: a drum shot of a bot
+		# stuck is no way on).
+		for name: StringName in [&"enemy_spawning", &"elite_spawned", &"drum_fired", &"hit_stop_requested"]:
+			_note_only(events, name)
+		get_tree().node_added.connect(_on_node_added)
+
+	func _record(what: String) -> void:
+		_recent.append([_time, what])
+		if _recent.size() > 16:
+			_recent.pop_front()
+
+	## Connects `node`'s signal `name` to the record only.
+	func _note_only(node: Object, name: StringName) -> void:
+		if not node.has_signal(name):
+			return
+		var count := 0
+		for info: Dictionary in node.get_signal_list():
+			if info["name"] == name:
+				count = (info["args"] as Array).size()
+		var note := _record.bind(String(name))
+		node.connect(name, note.unbind(count) if count > 0 else note)
+
+	## The first of each kind in the run: its scene's file, an effect's name (ChamberFx's Fx*),
+	## else its script's file.
+	func _on_node_added(node: Node) -> void:
+		var key := ""
+		if not node.scene_file_path.is_empty():
+			key = node.scene_file_path.get_file()
+		elif String(node.name).begins_with("Fx"):
+			key = "fx " + String(node.name).rstrip("0123456789")
+		elif node.get_script() != null:
+			key = (node.get_script() as Script).resource_path.get_file()
+		if key.is_empty() or _seen_kinds.has(key):
+			return
+		_seen_kinds[key] = true
+		_record("first " + key)
+
+	## A frame over SPIKE_MS: its place, its number and time from the room's start, what came in
+	## the second before it.
+	func _spike(place: String, ms: float) -> void:
+		var new_room := place != _place
+		var near := PackedStringArray()
+		for entry: Array in _recent:
+			if _time - float(entry[0]) <= 1.0:
+				near.append("%s@%.2f" % [entry[1], float(entry[0]) - _room_t0])
+		print("SPIKE seed=%d run=%d place=%s frame=%d t_room=%.2f ms=%.1f recent=[%s]" % [
+			seed_value, _run, place, 0 if new_room else _frames.size(), 0.0 if new_room else _time - _room_t0, ms, "; ".join(near),
+		])
+
+	func _on_unstuck(enemy: Variant, info: Variant) -> void:
+		var role := str((enemy as Node).get(&"role")) if enemy is Node and is_instance_valid(enemy) else "?"
+		print("UNSTUCK seed=%d run=%d place=%s role=%s t=%.1f info=%s" % [seed_value, _run, _place, role, _time, str(info)])
 
 	## Connects `node`'s signal `name` (any number of arguments) to the progress.
 	func _listen(node: Object, name: StringName) -> void:
@@ -100,6 +174,7 @@ class Watcher:
 	func _progress(why: String) -> void:
 		_since = 0.0
 		_last_why = why
+		_record(why)
 
 	func _state_name() -> String:
 		var states: Variant = _director.get_script().get_script_constant_map().get("State", {})
@@ -156,6 +231,8 @@ class Watcher:
 				for problem: Dictionary in audit.call(&"room", arena, FOUGHT.has(type)):
 					_say("ROOMCHECK", place, problem["what"], problem["at"], problem["by"])
 		var waves: Variant = _scene.get(&"waves")
+		if not trace_role.is_empty() and place == trace_place:
+			_trace(arena, waves)
 		if no_fight and waves is Object and (waves as Object).has_method(&"get_enemies"):
 			for enemy: Node in (waves as Object).call(&"get_enemies"):
 				if is_instance_valid(enemy) and enemy.has_method(&"is_active") and enemy.call(&"is_active"):
@@ -167,11 +244,19 @@ class Watcher:
 		var player: Variant = _scene.get(&"player")
 		if player is Node3D and is_instance_valid(player):
 			var by: String = audit.call(&"body_at", arena, (player as Node3D).global_position, 0.2, 1 << 0)
-			if not by.is_empty():
+			# Twice running (half a second), as an enemy: a chunk landing on him is pushed off.
+			if by.is_empty():
+				_hero_inside_once = false
+			elif _hero_inside_once:
 				_say("HEROCHECK", place, "hero_inside", (player as Node3D).global_position, by)
+			else:
+				_hero_inside_once = true
 		if waves is Object and (waves as Object).has_method(&"get_enemies"):
 			for enemy: Node in (waves as Object).call(&"get_enemies"):
-				if not (enemy is Node3D) or not is_instance_valid(enemy):
+				if not is_instance_valid(enemy) or not (enemy is Node3D):
+					continue
+				# A body on no layer takes no room (the Host on his stage, 72a242b): never "inside".
+				if enemy is CollisionObject3D and (enemy as CollisionObject3D).collision_layer == 0:
 					continue
 				var at := (enemy as Node3D).global_position
 				var by: String = audit.call(&"body_at", arena, at, 0.2, 1 << 0)
@@ -191,6 +276,35 @@ class Watcher:
 			return
 		for problem: Dictionary in audit.call(&"points", arena, audit.call(&"rewards_of", _director), "reward_blocked"):
 			_say("ROOMCHECK", _place, problem["what"], problem["at"], problem["by"])
+
+	func _trace(arena: Variant, waves: Variant) -> void:
+		_trace_frame += 1
+		if _trace_frame % 2 != 0 or not (waves is Object and (waves as Object).has_method(&"get_enemies")):
+			return
+		for enemy: Variant in (waves as Object).call(&"get_enemies"):
+			if not is_instance_valid(enemy) or not (enemy is CharacterBody3D) or str((enemy as Node).get(&"role")) != trace_role:
+				continue
+			var body := enemy as CharacterBody3D
+			var path: Variant = body.get(&"_path")
+			var index := int(body.get(&"_path_index")) if body.get(&"_path_index") != null else -1
+			var count := (path as PackedVector3Array).size() if path is PackedVector3Array else -1
+			var next := (path as PackedVector3Array)[index] if count > 0 and index >= 0 and index < count else Vector3.INF
+			var normals := PackedStringArray()
+			for i in body.get_slide_collision_count():
+				var hit := body.get_slide_collision(i)
+				normals.append("(%.2f,%.2f) %s" % [hit.get_normal().x, hit.get_normal().z, (hit.get_collider() as Node).name if hit.get_collider() is Node else "?"])
+			print("TRACE f=%d t=%.2f id=%d pos=(%.2f,%.2f) vel=(%.2f,%.2f) move=%s kb=%s state=%s stun=%s thrown=%s held=%s active=%s path=%d@%d next=%s slides=[%s]" % [
+				_trace_frame, _time, body.get_instance_id(), body.global_position.x, body.global_position.z, body.velocity.x, body.velocity.z,
+				str(body.get(&"move_velocity")), str(body.get(&"_knockback")), str(body.get(&"state")), str(body.get(&"_stun_left")),
+				str(body.get(&"_thrown")), str(body.get(&"_holder") != null), str(body.call(&"is_active")), count, index, str(next), "; ".join(normals),
+			])
+		var player: Variant = _scene.get(&"player")
+		if bot != null and player is Node3D and bot.has_method(&"_nearest_enemy"):
+			var aim: Variant = bot.call(&"_nearest_enemy", player, waves, false)
+			var route := -1
+			if aim is Node3D and bot.has_method(&"_route"):
+				route = (bot.call(&"_route", arena, (player as Node3D).global_position, (aim as Node3D).global_position) as PackedVector3Array).size()
+			print("TRACEBOT f=%d hero=(%.2f,%.2f) target=%s route=%d" % [_trace_frame, (player as Node3D).global_position.x, (player as Node3D).global_position.z, ("%s@(%.2f,%.2f)" % [str((aim as Node).get(&"role")), (aim as Node3D).global_position.x, (aim as Node3D).global_position.z]) if aim is Node3D else "none", route])
 
 	## The room's frame times said as it ends: the worst, the 99th percentile, the frames
 	## over 16.7 ms - past its first second (the loads of the room are its own line).
@@ -253,11 +367,15 @@ class Watcher:
 		# back - each the whole step of the game; windowed with its drawing).
 		var usec := Time.get_ticks_usec()
 		if _last_usec > 0:
-			_frames.append(float(usec - _last_usec) / 1000.0)
+			var ms := float(usec - _last_usec) / 1000.0
+			_frames.append(ms)
+			if ms > SPIKE_MS:
+				_spike(place, ms)
 		_last_usec = usec
 		_room_checks(place)
 		if place != _place:
 			_frame_line(place)
+			_room_t0 = _time
 			_place = place
 			_rooms += 1
 			_since = 0.0
@@ -297,10 +415,18 @@ class Watcher:
 			var at := (player as Node3D).global_position.snappedf(0.1) if player is Node3D else Vector3.ZERO
 			var waves: Variant = _scene.get(&"waves")
 			var alive := 0
+			var who := PackedStringArray()
 			if waves is Object and (waves as Object).has_method(&"get_enemies"):
-				alive = ((waves as Object).call(&"get_enemies") as Array).size()
-			print("STUCK seed=%d run=%d place=%s state=%s t=%.1f no progress %.0f s (last: %s) player=%s alive=%d" % [
-				seed_value, _run, place, state, _time, _since, _last_why, at, alive,
+				var enemies: Array = (waves as Object).call(&"get_enemies")
+				alive = enemies.size()
+				# Task 26: who is left - their role, place, whether in the room yet, state.
+				for enemy: Variant in enemies.slice(0, 6):
+					if enemy is Node3D and is_instance_valid(enemy):
+						var node := enemy as Node3D
+						var state_of: Variant = node.get(&"state")
+						who.append("%s@(%.1f,%.1f) active=%s state=%s" % [str(node.get(&"role")), node.global_position.x, node.global_position.z, str(node.call(&"is_active")) if node.has_method(&"is_active") else "?", str(state_of)])
+			print("STUCK seed=%d run=%d place=%s state=%s t=%.1f no progress %.0f s (last: %s) player=%s alive=%d left=[%s]" % [
+				seed_value, _run, place, state, _time, _since, _last_why, at, alive, "; ".join(who),
 			])
 			stuck.emit()
 
@@ -312,10 +438,13 @@ func _initialize() -> void:
 	var runs := 2
 	var no_fight := false
 	var shots := ""
+	var trace := ""
 	var tuned: Dictionary[StringName, float] = {}
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("seed="):
 			run_seed = int(argument.trim_prefix("seed="))
+		elif argument.begins_with("trace=") and argument.contains("@"):
+			trace = argument.trim_prefix("trace=")
 		elif argument == "nofight":
 			no_fight = true
 		elif argument.begins_with("shots="):
@@ -350,6 +479,9 @@ func _initialize() -> void:
 	watcher.runs = runs
 	watcher.no_fight = no_fight
 	watcher.shots = shots
+	if not trace.is_empty():
+		watcher.trace_role = trace.get_slice("@", 0)
+		watcher.trace_place = trace.get_slice("@", 1)
 	# Task 26 (A3-A4): QA's room audit, when the tree has it (an older export has not).
 	if ResourceLoader.exists(AUDIT):
 		watcher.audit = load(AUDIT) as Script
@@ -360,6 +492,7 @@ func _initialize() -> void:
 	root.add_child(watcher)
 	watcher.stuck.connect(func() -> void: quit(EXIT_STUCK))
 	var bot: Object = bot_script.new()
+	watcher.bot = bot
 	# The seed `runs` times in a row: the first run loads what the rooms need, the next
 	# ones show what memory and nodes do once it is loaded (a leak, not a warm-up).
 	var healed: Array[int] = []

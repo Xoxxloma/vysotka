@@ -33,6 +33,10 @@ const PATH_STEP := 0.3
 const REACH_SLACK := 0.75
 ## The floor before a door, this far in.
 const DOOR_FRONT := 1.0
+## §8с.13: a crossing of a belt is its width and this much more (a slant); longer on it - along it.
+const BELT_CROSS := 1.0
+## A belt's cell this many times dearer for the way that keeps off belts as it can.
+const BELT_DEAR := 25.0
 const WORLD := 1 << 0
 const EDGE := 1 << 7
 
@@ -77,10 +81,19 @@ static func room(arena: Node3D, fought: bool = true) -> Array[Dictionary]:
 				blocker = {}
 				break
 			blocker = _route_body(space, arena, hero, again)
+		# §8с.13 (4a06ee1): a way over the floor past the presses' plates; a belt crossed is fine,
+		# a belt walked along as the whole way (a narrow bend) is not.
 		if guarded != null:
 			var around: PackedVector3Array = guarded.call(&"find_path", hero, front)
 			if around.is_empty() or _flat(around[around.size() - 1]).distance_to(_flat(front)) > REACH_SLACK:
-				_note(out, tag + "_only_over_machines", front, "belt/press")
+				_note(out, tag + "_only_over_press", front, "press")
+				continue
+		# A way off every belt: nothing to say. Else the way that keeps off them as it can (their
+		# cells dear: it crosses where it must) - along one more than a crossing takes, said.
+		if not (layout.get(&"belts") as Array).is_empty() and not _reaches(_nav_off_machines(layout, true), hero, front):
+			var along := _along_belt(arena, layout, hero, front)
+			if along.has_area():
+				_note(out, tag + "_along_belt", arena.to_global(Vector3(along.get_center().x, 0.0, along.get_center().y)), "belt %s" % along)
 	if not fought:
 		return out
 	for spawn: Vector3 in arena.call(&"get_enemy_spawns"):
@@ -118,8 +131,16 @@ static func fell(enemy: Node, by: Node) -> bool:
 	var health := enemy.get_node_or_null(^"Health") as Health
 	if health == null or health.hp <= 0.0:
 		return false
+	# A boss held by her entrance (BossIntro): not while it plays - a player cannot either.
+	# (A property here; some enemies have a method of that name - get() gives a Callable then.)
+	var held: Variant = enemy.get(&"held")
+	if held is bool and held:
+		return false
 	health.invulnerable = false
-	health.apply_hit(HitInfo.make(health.hp + 10000.0, HitInfo.KIND_MELEE, by))
+	# Past every guard (an elite's shield, the brute's armour take a plain hit): true damage.
+	var hit := HitInfo.make(health.hp + 10000.0, HitInfo.KIND_MELEE, by)
+	hit.true_damage = true
+	health.apply_hit(hit)
 	return true
 
 
@@ -216,19 +237,70 @@ static func _probe(at: Vector3, radius: float, mask: int) -> PhysicsShapeQueryPa
 	return query
 
 
-## The hero's nav over a copy of `layout` with its belts and presses as blocks; null when
-## the room has no machine.
+## The hero's nav over a copy of `layout` with its presses' plates as blocks (§8с.13: the way
+## past them over the floor; a belt may be crossed); null when the room has no press.
 static func _without_machines(layout: Object) -> Object:
-	var belts: Array = layout.get(&"belts")
 	var presses: Array = layout.get(&"presses")
-	if belts.is_empty() and presses.is_empty():
+	if presses.is_empty():
 		return null
-	var machines: Array[Rect2] = []
-	for belt: Dictionary in belts:
-		machines.append(belt["rect"])
+	var plates: Array[Rect2] = []
 	for press: Rect2 in presses:
-		machines.append(press)
-	return _nav_with(layout, machines)
+		plates.append(press)
+	return _nav_with(layout, plates)
+
+
+## The hero's nav off the presses' plates - and off the belts too with `belts`.
+static func _nav_off_machines(layout: Object, belts: bool) -> Object:
+	var blocks: Array[Rect2] = []
+	for press: Rect2 in layout.get(&"presses"):
+		blocks.append(press)
+	if belts:
+		for belt: Dictionary in layout.get(&"belts"):
+			blocks.append(belt["rect"])
+	return _nav_with(layout, blocks)
+
+
+static func _reaches(nav: Object, from: Vector3, to: Vector3) -> bool:
+	var route: PackedVector3Array = nav.call(&"find_path", from, to)
+	return not route.is_empty() and _flat(route[route.size() - 1]).distance_to(_flat(to)) <= REACH_SLACK
+
+
+## §8с.13: the belt (its rect, the layout's) the way from `from` to `to` must go along - off the
+## presses' plates, the belts' cells BELT_DEAR times dearer (it crosses one where it must, by the
+## shortest), more of it on one belt than a crossing takes (its width and BELT_CROSS); Rect2() for none.
+static func _along_belt(arena: Node3D, layout: Object, from: Vector3, to: Vector3) -> Rect2:
+	var belts: Array = layout.get(&"belts")
+	var nav: Object = _nav_off_machines(layout, false)
+	var grid: AStarGrid2D = nav.get(&"_grid")
+	if belts.is_empty() or grid == null:
+		return Rect2()
+	var region := grid.region
+	for y in region.size.y:
+		for x in region.size.x:
+			var cell := Vector2i(x, y)
+			var centre: Vector2 = grid.get_point_position(cell)
+			for belt: Dictionary in belts:
+				if (belt["rect"] as Rect2).has_point(centre):
+					grid.set_point_weight_scale(cell, BELT_DEAR)
+	var start: Vector2i = nav.call(&"_nearest_open_cell", nav.call(&"_to_cell", _flat(arena.to_local(from))))
+	var goal: Vector2i = nav.call(&"_nearest_open_cell", nav.call(&"_to_cell", _flat(arena.to_local(to))))
+	if start.x < 0 or goal.x < 0:
+		return Rect2()
+	var cells := grid.get_point_path(start, goal)
+	var on := PackedFloat32Array()
+	on.resize(belts.size())
+	for i in range(1, cells.size()):
+		var a: Vector2 = cells[i - 1]
+		var b: Vector2 = cells[i]
+		var middle := a.lerp(b, 0.5)
+		for k in belts.size():
+			if ((belts[k] as Dictionary)["rect"] as Rect2).has_point(middle):
+				on[k] += a.distance_to(b)
+	for k in belts.size():
+		var rect: Rect2 = (belts[k] as Dictionary)["rect"]
+		if on[k] > minf(rect.size.x, rect.size.y) + BELT_CROSS:
+			return rect
+	return Rect2()
 
 
 static func _is_door(node: Node) -> bool:

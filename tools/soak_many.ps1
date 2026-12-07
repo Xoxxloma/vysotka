@@ -24,6 +24,9 @@
 #             (-Seeds and -Runs as that run had them).
 # -NoFight    task 26's A4: every enemy falls as it comes in, the bot only walks the rooms -
 #             the room audit on many seeds, fast.
+# -Trace      <role>@<place> (e.g. shock@2.8): every 2nd physics frame in that room each enemy
+#             of that role's body, motion, knockback, state, path and slides, the bot's target
+#             and route (TRACE / TRACEBOT lines of the seed's log).
 # -Shots      windowed, not headless: a frame of each place a problem was found at, in
 #             <Out>\shots (for the seeds a headless run found bad).
 #
@@ -46,7 +49,8 @@ param(
     [switch]$NoImport,
     [string]$Summarize = "",
     [switch]$NoFight,
-    [switch]$Shots
+    [switch]$Shots,
+    [string]$Trace = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -141,6 +145,7 @@ $inv = [Globalization.CultureInfo]::InvariantCulture
 
 $rows = New-Object System.Collections.Generic.List[object]
 $allChecks = New-Object System.Collections.Generic.List[string]
+$allUnstuck = New-Object System.Collections.Generic.List[string]
 $bad = 0
 foreach ($seed in $list) {
     $stdout = Join-Path $Out ("seed_{0}.log" -f $seed)
@@ -154,6 +159,7 @@ foreach ($seed in $list) {
     if ($Raw) { $arguments += "raw" }
     if ($Tune) { $arguments += "tune=$Tune" }
     if ($NoFight) { $arguments += "nofight" }
+    if ($Trace) { $arguments += "trace=$Trace" }
     Write-Host ("seed {0} ..." -f $seed) -NoNewline
     if ($Summarize) {
         $r = @{ code = 0; timeout = $false; sec = 0 }
@@ -180,6 +186,8 @@ foreach ($seed in $list) {
     $fails = @($all | Where-Object { $_ -like "FAIL soak*" })
     # Task 26: the rooms' checks and frame times (none with an older tree: no audit there).
     $checks = @($outLines | Where-Object { $_ -match '^(ROOMCHECK|HEROCHECK|ENEMYCHECK) ' })
+    # 0890207: the enemies put back out of a wall (Events.enemy_unstuck) - counted, listed apart.
+    $unstuck = @($outLines | Where-Object { $_ -like 'UNSTUCK *' })
     $frameMax = 0.0; $frameAt = ""; $over16 = 0
     foreach ($line in $outLines) {
         if ($line -match '^FRAMES .*place=(\S+) frames=\d+ first_s_max_ms=[\d.]+ max_ms=([\d.]+) p99_ms=[\d.]+ over16=(\d+)') {
@@ -235,22 +243,23 @@ foreach ($seed in $list) {
     $clean = $won -and -not $stuck -and -not $r.timeout -and $errors.Count -eq 0 -and -not $leak -and $checks.Count -eq 0
     if (-not $clean) { $bad++ }
     foreach ($line in $checks) { $allChecks.Add($line) }
+    foreach ($line in $unstuck) { $allUnstuck.Add($line) }
     $row = [pscustomobject]@{
         seed = $seed; result = $outcome; rooms = $rooms; tiers = $tiers; game_s = [Math]::Round($gameSec)
         wall_s = [Math]::Round($r.sec); exit = $(if ($r.timeout) { "-" } else { $r.code })
         mem_20 = [Math]::Round($memTrend, 1); carry_mb = [Math]::Round($carry, 1); leak = $(if ($leak) { "LEAK" } else { "" })
         nodes_20 = [int][Math]::Round($nodeTrend); errors = $errors.Count
-        checks = $checks.Count; first_check = $(if ($firstCheck.Length -gt 140) { $firstCheck.Substring(0, 140) } else { $firstCheck })
+        unstuck = $unstuck.Count; checks = $checks.Count; first_check = $(if ($firstCheck.Length -gt 140) { $firstCheck.Substring(0, 140) } else { $firstCheck })
         frame_max_ms = [Math]::Round($frameMax, 1); frame_at = $frameAt; over16 = $over16
         first_error = $(if ($errors.Count -gt 0) { ($errors[0] -replace '\s+', ' ').Substring(0, [Math]::Min(120, ($errors[0] -replace '\s+', ' ').Length)) } elseif ($fails.Count -gt 0) { ($fails[0]).Substring(0, [Math]::Min(120, $fails[0].Length)) } else { "" })
         log = $stdout
     }
     $rows.Add($row)
-    Write-Host (" {0}, rooms {1}, tiers {2}, memory {3:+0.0;-0.0} MB/20 rooms (warm), carried {4:+0.0;-0.0} MB, nodes {5:+0;-0}/20 rooms, errors {6}, checks {7}, frame max {8} ms ({9}), {10} s" -f $outcome, $rooms, $tiers, $row.mem_20, $row.carry_mb, $row.nodes_20, $errors.Count, $checks.Count, $row.frame_max_ms, $frameAt, $row.wall_s)
+    Write-Host (" {0}, rooms {1}, tiers {2}, memory {3:+0.0;-0.0} MB/20 rooms (warm), carried {4:+0.0;-0.0} MB, nodes {5:+0;-0}/20 rooms, errors {6}, checks {7}, unstuck {11}, frame max {8} ms ({9}), {10} s" -f $outcome, $rooms, $tiers, $row.mem_20, $row.carry_mb, $row.nodes_20, $errors.Count, $checks.Count, $row.frame_max_ms, $frameAt, $row.wall_s, $unstuck.Count)
 }
 
 # The table.
-$table = $rows | Select-Object seed, result, rooms, tiers, game_s, wall_s, exit, mem_20, carry_mb, leak, nodes_20, errors, checks, frame_max_ms, over16, first_error, first_check
+$table = $rows | Select-Object seed, result, rooms, tiers, game_s, wall_s, exit, mem_20, carry_mb, leak, nodes_20, errors, checks, unstuck, frame_max_ms, over16, first_error, first_check
 $table | Format-Table -AutoSize | Out-String -Width 300 | Write-Host
 $rows | Export-Csv -Path (Join-Path $Out "summary.csv") -NoTypeInformation -Encoding UTF8
 $md = New-Object System.Collections.Generic.List[string]
@@ -270,5 +279,6 @@ $md.Add("$($list.Count - $bad) of $($list.Count) seeds clean.")
 Set-Content -Path (Join-Path $Out "summary.md") -Value $md -Encoding UTF8
 # Every check of every seed in one file (task 26's report: what, where, the seed).
 Set-Content -Path (Join-Path $Out "checks.txt") -Value $allChecks -Encoding UTF8
+Set-Content -Path (Join-Path $Out "unstuck.txt") -Value $allUnstuck -Encoding UTF8
 Write-Host ("{0} of {1} seeds clean. Logs and summary: {2}" -f ($list.Count - $bad), $list.Count, $Out)
 exit $(if ($bad -eq 0) { 0 } else { 1 })
