@@ -1,0 +1,16 @@
+{
+  "id": "01a2515d-0341-7727-9001-c18f821d1e05",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character, pose and design unchanged. Keep only the one central character: remove any other characters, cut-off figures and objects at the edges of the image. Only change the background to plain flat light grey, remove the floor, shadows and reflections, remove the outline and the red rim light around the character, and make the lighting even and soft with no dramatic shadows. Remove the chain links that lead out of the frame; keep the short chain stub on the character.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796661381296,
+  "started_at": 1796661381315,
+  "finished_at": 1796661397503,
+  "expires_at": 1796920597503,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2515d-0341-7727-9001-c18f821d1e05_0.png?Expires=1796920597&Signature=TRSk~df~0UZFopJHmvqZfi2AnDjPeu~CBtU9FFei2eUvDYyZV0bnZukrCkK9cAC6whMaQ7FsbKxIGIua7oynnbCI8lXP5ODFjaTpdbHHRLIspGPjY0vsUdq60BS5hOwQ4RolytAwwtBq~A2afaBV~8mOK3bwTA0bW~somdiQDlY9mV89BBRlPnFSKTfDuyyO34UlAlOZpwflWwxc82mEHo0uyl3UsmFm9hhxjlZ6nPKNb3KZhEb3RKGijiJEhOk8k9f6bndO95~Mu2GfpOOiZy8R0xjo1TMafQRezAvpt-1iPOpULZoCDSCpWUFvmL5UuQumEfPoC-HDZ0PfZ1BqYQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

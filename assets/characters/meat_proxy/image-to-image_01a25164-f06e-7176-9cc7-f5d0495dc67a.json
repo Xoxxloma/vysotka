@@ -1,0 +1,16 @@
+{
+  "id": "01a25164-f06e-7176-9cc7-f5d0495dc67a",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact man, face, overalls and stains from the first image unchanged. Arms hanging relaxed but clearly away from the body, not touching the torso, hands open. The thick black segmented cable comes out of the socket at the back of his head, like in the second image, and falls down behind his back to the floor and trails out to one side on the floor, clearly visible beside him, never between or behind the legs. No red color. Full body, straight front view at eye level, the camera horizontal, standing straight, legs slightly apart. Plain flat light grey background, even soft lighting, the whole character in the frame with a margin.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796661901498,
+  "started_at": 1796661901541,
+  "finished_at": 1796661919787,
+  "expires_at": 1796921119787,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25164-f06e-7176-9cc7-f5d0495dc67a_0.png?Expires=1796921119&Signature=g73tJ6kt5nM4t99ZGKF-GLv1WyWRBuBDNqfBdYsaLiEGigOUmESXMd0mOCFdkLrOxTyF-s6Wq06qNqAmZXhO0dETUg6eoWIeYBMOi5grnKmeOSivI9oox7BemwQT7a9KKSFoSkuz7o8o~tLAUjaa3eCH0pYkeM~mQgbtAUUG74p-MfRmVdis2WHcM6x2Swc3TZNG2EZ99vHaJCEQ69vwnu~iSNJfYVKL7rrq~5G6tusAk0YlX5F35mERLVi-j0TzMuZHpbKnfpbYqRtWsQpn5q0gzKsXm~gJgtn6zuCz81r4RZME-qgtaXy7-QuDGJCfWjQDZDwrOu-8g8tYbw0DZQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

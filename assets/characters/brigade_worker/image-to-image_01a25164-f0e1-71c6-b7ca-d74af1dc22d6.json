@@ -1,0 +1,16 @@
+{
+  "id": "01a25164-f0e1-71c6-b7ca-d74af1dc22d6",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact armored worker from the first image unchanged in shape, armor plates, yellow-black stripes and chain stub. Change only the helmet's visor: give it a thin glowing red visor slit exactly like the one on the helmet of the character in the second image, so the eyes read as glowing red. Do not add the scoreboard or the flag. Full body, straight front view at eye level, the camera horizontal, standing straight, legs slightly apart. Plain flat light grey background, even soft lighting, the whole character in the frame with a margin.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796661902780,
+  "started_at": 1796661902850,
+  "finished_at": 1796661919799,
+  "expires_at": 1796921119799,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a25164-f0e1-71c6-b7ca-d74af1dc22d6_0.png?Expires=1796921119&Signature=IUksnHHtH38JsqOXm7AvHldw0FQ9ddXocls~uEOVzETnhjjQvtwcsoIU-HdPgaE3rIP8glNsw1UpxM9RGgtR-IBhlk5rktgrCd0m4MoQ7zX7DWnHskrOdsP1PNBpa0SlFmsLnE1woU6oRsFecpGlGz9ngxZN9LeGHj~6YyuNFCIvxyphzZwnHRor-u5WFE6CPCs~FKlXkUdqt2YRZgGtmSQuJ6YyAOfRfpjKfc6HbIffMmfVOp5E99poqyAVFLX2EqFOhyg3pX-LuGTbDOLSabveFiW8PavgDEdN4UH-d0oFchv0KRx1x0CdqJo2rRo7ISwNajVi8PJJ301uO3mW-A__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

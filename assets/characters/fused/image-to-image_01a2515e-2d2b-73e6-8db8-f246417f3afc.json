@@ -1,0 +1,16 @@
+{
+  "id": "01a2515e-2d2b-73e6-8db8-f246417f3afc",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged. Change only the pose and camera: full body, straight front view at eye level, standing straight, arms held slightly away from the body, legs slightly apart, both fists clenched. Plain flat light grey background, even soft lighting. This is a worker grown into a machine cabinet on a small wheeled cart: keep it as one object, front view at eye level, the manipulator claw arm held slightly away from the body. No legs.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796661457655,
+  "started_at": 1796661457699,
+  "finished_at": 1796661475279,
+  "expires_at": 1796920675279,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2515e-2d2b-73e6-8db8-f246417f3afc_0.png?Expires=1796920675&Signature=Lu1JBX5QErW5vkKgE1Y6vdy7ia~Eog2s0FlvyG4xlC2Vr19Jw7bvP-6zY8IcVELTE4tCq7ob20Pad66OHQ6ByUkOSHrKY14ZlAPSlkCPL0N2gMF3UGDOFhDkFklWg5OxANE9TUKWwoFHEmUrFH72Th4~vJGo~zJeBXae6kNaKC9pOfW970dGeDzz2kQ5eugX7vatEXvDHj0G3fHiVlnCR-2~OZzIQYFTcJQolI6UwaalimwNnBufHOo9TRn5Ap4aJY06aHE7-Sh-yHq30wMK12AGKOMPkdWr8ag78qdzFTjo8ZHZ4QF8Ep4Jcvr6mojcTHoIkZvDlxNmGR28hsZ1Hg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

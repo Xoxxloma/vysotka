@@ -1,0 +1,16 @@
+{
+  "id": "01a2515d-df39-75a0-a96f-c50daf706eba",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged. Change only the pose and camera: full body, straight front view at eye level, standing straight, arms held slightly away from the body, legs slightly apart, both fists clenched. Plain flat light grey background, even soft lighting. Keep the welding torch in the right hand pointing down and away from the legs; no sparks, no flame.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796661437592,
+  "started_at": 1796661437605,
+  "finished_at": 1796661452371,
+  "expires_at": 1796920652371,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2515d-df39-75a0-a96f-c50daf706eba_0.png?Expires=1796920652&Signature=Ur3SLRDduuArqsJWvCYEoMTIGI13pBifeFs5XxVrm2mGmdSz-F35cT1EJ1YiXpSdZB7LWjO40R2Eu-qvvp1sImT0PePbPCFuA00rxfZ1dUv~C57eWBec-NlbGjtmbDl60dp~zZUF0C1-4C7cIagVN1BQNi~4gCSXYs6ZS6ljFRAQThrnb5VX-TnFM1uhifNzvtrZR--FKZR1SQqh0rzVcjL5ASGURtMUBSL4silPzyZHxuY7H6njttPpxiQ0B~Obs-7UJy1izfeQHtmlWpUd79K9M4CCw9nIv7gAC7ZpiKI7RzyfTJYozpJWvp0Fafqk04QGpwllSWhZxO9MIx697w__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

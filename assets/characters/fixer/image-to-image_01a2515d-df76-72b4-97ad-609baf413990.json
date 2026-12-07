@@ -1,0 +1,16 @@
+{
+  "id": "01a2515d-df76-72b4-97ad-609baf413990",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged. Change only the pose and camera: full body, straight front view at eye level, standing straight, arms held slightly away from the body, legs slightly apart, both fists clenched. Plain flat light grey background, even soft lighting. Keep the backpack with antennas and the small dish exactly as it is; the box device held in front at waist height.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796661438416,
+  "started_at": 1796661438429,
+  "finished_at": 1796661452647,
+  "expires_at": 1796920652647,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2515d-df76-72b4-97ad-609baf413990_0.png?Expires=1796920652&Signature=Woqjlg-7HoVUuBbHtpeIBPbhygoH9OZGotEvhymqUj1Ob5RaY998go1iWGbM3xu-q-Dar0u2ELkq2q6EQidxgYFV7u9cAnf8OxWCxJrKC9cxauBNga3tyUHOFEYcQcum2QmKY2-t~EYb~48idPw8pEib4D4JiMJYLVf6OUHZTl7BYnUXzofRvEWiSdWGhI-df2Sgj4MCT7HQozEKBwFXE0bDGpYU2wX0vhIYgXPbL3EI8bLmfDlRx0NhzQpi-13dgyBYsyR86sw1tZP1iZkT~mfEb6irLXWG6mib~riemRcIitNKFXjxj93yeSdvwv9az5m~Jm1oFo~3U~jffoCAcg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

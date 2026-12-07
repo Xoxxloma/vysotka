@@ -1,0 +1,16 @@
+{
+  "id": "01a2515d-00e4-71a6-89e2-82205a51b40c",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character, pose and design unchanged. Keep only the one central character: remove any other characters, cut-off figures and objects at the edges of the image. Only change the background to plain flat light grey, remove the floor, shadows and reflections, remove the outline and the red rim light around the character, and make the lighting even and soft with no dramatic shadows. Remove the chain links that lead out of the frame; keep the scoreboard and the flag on the back.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796661380564,
+  "started_at": 1796661380600,
+  "finished_at": 1796661397046,
+  "expires_at": 1796920597046,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2515d-00e4-71a6-89e2-82205a51b40c_0.png?Expires=1796920597&Signature=h0LA~DO9~UCGCdSr~1gIwXJawz0rMXGDVb~gATvLgmIROZ~a4oECpOBPafxwzcmOuKy~AoXuC-7VL8q~z3kZGjxccGl6cYflFfVzam3waR3BL6CpWpQy57KApSGBw77TA9j-FnqdnmvE2UvTG6iHmegUbuQ4887LTQrbMqLBnCKJFce4vROdilD~lFzlZli35JAOdnyYLGfC5gdHueUnvX-ei2XtAUkTlMjBA-BQiIn6K9Lgks~O7apNZQhE0Kix-sH6dj6vlwVDI2pjagIIov~b56Dk~gFLGCJx5T9wEtzYlZUhn1xWgPG3jPmgsat7Ywbfs6~P1XuyDZVLK0qGiQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a2515d-df72-773a-93a7-f133c296f853",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged. Change only the pose and camera: full body, straight front view at eye level, standing straight, arms held slightly away from the body, legs slightly apart, both fists clenched. Plain flat light grey background, even soft lighting. Keep the heavy mechanical arm with the claw and the drill arm exactly as they are, held slightly away from the body.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796661438143,
+  "started_at": 1796661438157,
+  "finished_at": 1796661455904,
+  "expires_at": 1796920655904,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a2515d-df72-773a-93a7-f133c296f853_0.png?Expires=1796920655&Signature=ETorkR1Aj-0yuqclBRw8GpIkU~RNKkTfo1loMZtSfiY67lGlmcomOb685fBQmEn-gk~wDbVihtNswSeZgD32yty0i2Iaw5o0VSoWmg2cI~MN4oACeHRheuRePAsdRDmwICgQLiUoAonxG6X7aw3q6TongFsm-mH9voIisAnE9EwpM2TSgK2zMC5BLPH8hmyhUtuwvx9dE6EUQ53kzrbEvesmVBrcpfj3pNiYUwfIL2XmTNlGHUkER~-yBKm-d-jpQJgAg2i22d8Zqo3r-bIOXqpI1xmHml4w1CffW4Hsb31~t6J8D2a2sh0ZmnELoPAUrrGS5oXT9nQVgKbDIx9D5A__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
