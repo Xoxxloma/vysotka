@@ -17,6 +17,12 @@ extends "res://tests/qa/qa_base.gd"
 
 const MARK := "class_name BossIntro"
 const HEADS: Array[StringName] = [&"cook", &"cleaner", &"warden"]
+## Rules 8як.7а (the author, 7 Dec): each head a random line of its five, never the last again in a
+## row - game-developer's mark (Dialogues.boss_line keeps [talks] boss/<head>_last).
+const RANDOM_7A := "\"%s_last\" % head"
+const DIALOGUES := "res://text/dialogues.gd"
+## Calls of a head's line: enough for all five to sound (the scriptwriter's five each).
+const CALLS := 60
 const AT_BOSS := {
 	&"boss/intro": 1.0, &"run/structure": 1.0, &"run/start_at_boss": 1.0, &"run/end_screen": 0.0,
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"env/count_max": 0.0,
@@ -123,7 +129,13 @@ func test_the_first_meeting_turns_the_three_heads() -> bool:
 		steps += 1
 	release(&"move_right")
 	check_eq(heads, [&"cook", &"cleaner", &"warden", &"cook"] as Array[StringName], "§8о.4 (e8a5d30) cook, cleaner, warden and a fourth click back to the cook")
-	check_eq(lines, ["BOSS_INTRO_COOK_1", "BOSS_INTRO_CLEANER_1", "BOSS_INTRO_WARDEN_1"] as Array[String], "§8о.4 a line each head, number 1 by default")
+	if code_holds(RANDOM_7A):
+		# §8як.7а (the author, 7 Dec): each head a random line of its five, not number 1 always.
+		check(lines.size() == 3, "§8о.4, §8як.7а a line each head: %s" % [lines])
+		for i in mini(lines.size(), HEADS.size()):
+			check(RegEx.create_from_string("^BOSS_INTRO_%s_[1-5]$" % String(HEADS[i]).to_upper()).search(lines[i]) != null, "§8як.7а the %s's line one of its five: %s" % [HEADS[i], lines[i]])
+	else:
+		check_eq(lines, ["BOSS_INTRO_COOK_1", "BOSS_INTRO_CLEANER_1", "BOSS_INTRO_WARDEN_1"] as Array[String], "§8о.4 a line each head, number 1 by default")
 	check(flat_distance(player.global_position, hero_at) <= 0.05, "§8о.4 the hero not his own during the entry: moved %.2f m" % flat_distance(player.global_position, hero_at))
 	if boss != null and hp >= 0.0:
 		check_near(float(boss.get(&"health").get(&"hp")), hp, "§8о.4 she cannot be hurt during the entry", 0.01)
@@ -139,6 +151,31 @@ func test_the_first_meeting_turns_the_three_heads() -> bool:
 
 ## 4 (e8a5d30): E held 1 s skips the entry to the fight; a short Esc pauses it, the entry
 ## waits while paused.
+## §8як.7а: each head's line on her entry - one of its five (BOSS_INTRO_<HEAD>_1..5), never the one
+## before again, all five heard over many entries.
+func test_each_head_a_random_line_of_its_five_never_twice_running() -> bool:
+	if not awaits_text(RANDOM_7A, "rules 8як.7а: the heads' random lines (game-developer's Dialogues.boss_line)"):
+		return true
+	MetaStore.path = qa_meta_path("boss_intro20_7a")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
+	var lines := load(DIALOGUES) as GDScript
+	for head in HEADS:
+		var heard := {}
+		var last := ""
+		var pattern := RegEx.create_from_string("^BOSS_INTRO_%s_[1-5]$" % String(head).to_upper())
+		for i in CALLS:
+			var said: Variant = lines.call(&"boss_line", head)
+			var key := String((said as Dictionary).get("text", "")) if said is Dictionary else String(said)
+			check(pattern.search(key) != null, "§8як.7а the %s says one of its five: %s" % [head, key])
+			check(key != last, "§8як.7а the %s never the same line twice running: %s" % [head, key])
+			last = key
+			heard[key] = true
+		check(heard.size() == 5, "§8як.7а the %s's five all heard over %d entries: %s" % [head, CALLS, heard.keys()])
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
+	MetaStore.path = ""
+	return true
+
+
 func test_holding_e_skips_and_esc_pauses() -> bool:
 	if not awaits_text(MARK, "rules 8o.4: the entry's input"):
 		return true

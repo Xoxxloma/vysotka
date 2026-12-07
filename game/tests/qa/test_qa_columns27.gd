@@ -17,6 +17,10 @@ extends "res://tests/qa/qa_base.gd"
 const MARK := "class_name Columns"
 ## The look came first (game-developer2's 3f56e7c), the layout's rule after.
 const LOOK := "static func _column("
+## §8як.5 (6e5ef7d): the south columns cut at ~1.2 m - game-developer2's mark; the cut's colour not held.
+const CUT := "const COLUMN_CUT"
+const CUT_HEIGHT := 1.2
+const CUT_SLACK := 0.1
 ## Task 27 §5's numbers.
 const TRUNK_MIN := 1.2
 ## Two sizes are one, a column stands on its mirror's place, within this (the layout's grid).
@@ -177,14 +181,18 @@ func test_a_column_looks_like_the_walls_and_reaches_the_ceiling() -> bool:
 			arena.build(layout)
 			await physics_frames(2)
 			var label := "%s%s" % [id, " mirrored" if mirrored else ""]
-			var tops: Array[float] = []
+			# §8як.5 (6e5ef7d, the author on the critic's note): the columns south of the room's middle
+			# cut at ~1.2 m as the south wall, the north ones to the ceiling - one height a side.
+			var cut_rule := code_holds(CUT)
+			var tops := {"north": [] as Array[float], "south": [] as Array[float]}
 			for o in layout.obstacles.size():
 				if layout.obstacle_kind(o) != RoomTemplates.PILLAR:
 					continue
 				var holder := arena.get_node_or_null("Geometry/Look/Obstacle%d" % o)
 				var rect := layout.obstacles[o]
+				var south := cut_rule and rect.get_center().y > layout.bounds().get_center().y
 				var parts := {}
-				for part: String in ["Base", "Shaft", "Cornice"]:
+				for part: String in (["Base", "Shaft"] if south else ["Base", "Shaft", "Cornice"]):
 					var node: Node3D = holder.find_child(part, true, false) as Node3D if holder != null else null
 					check(node != null, "§5 %s: the column at %s has its %s" % [label, rect.get_center(), part])
 					if node != null:
@@ -200,15 +208,26 @@ func test_a_column_looks_like_the_walls_and_reaches_the_ceiling() -> bool:
 				if parts.has("Base"):
 					var plinth: AABB = parts["Base"]
 					check(plinth.size.x > shaft.size.x + 0.01 and plinth.size.z > shaft.size.z + 0.01, "§5 %s: the base wider than the trunk: %.2f x %.2f against %.2f x %.2f" % [label, plinth.size.x, plinth.size.z, shaft.size.x, shaft.size.z])
-				var top := shaft.end.y
-				for part: String in parts:
-					top = maxf(top, (parts[part] as AABB).end.y)
-				tops.append(top)
-				check(top >= Arena.WALL_HEIGHT - LOOK_SLACK, "§5 %s: the column at %s up to the ceiling (%.1f m): its top %.2f m" % [label, rect.get_center(), Arena.WALL_HEIGHT, top])
-			if not tops.is_empty():
-				var low: float = tops.min()
-				var high: float = tops.max()
-				check(high - low <= LOOK_SLACK, "§5 %s: one height in the room: %.2f-%.2f m" % [label, low, high])
+				var top := 0.0
+				for mesh: Node in (holder.find_children("*", "MeshInstance3D", true, false) if holder != null else []):
+					var instance := mesh as MeshInstance3D
+					if instance.visible and instance.mesh != null:
+						top = maxf(top, (instance.global_transform * instance.get_aabb()).end.y)
+				if south:
+					(tops["south"] as Array[float]).append(top)
+					check(absf(top - CUT_HEIGHT) <= CUT_SLACK, "§8як.5 %s: the column at %s south of the middle cut at ~%.1f m: its top %.2f m" % [label, rect.get_center(), CUT_HEIGHT, top])
+					var cornice: Node = holder.find_child("Cornice", true, false) if holder != null else null
+					check(cornice == null or not (cornice as Node3D).is_visible_in_tree(), "§8як.5 %s: the cut column at %s has no cornice" % [label, rect.get_center()])
+				else:
+					(tops["north"] as Array[float]).append(top)
+					check(top >= Arena.WALL_HEIGHT - LOOK_SLACK, "§5, §8як.5 %s: the column at %s up to the ceiling (%.1f m): its top %.2f m" % [label, rect.get_center(), Arena.WALL_HEIGHT, top])
+			for side: String in tops:
+				var heights: Array[float] = tops[side]
+				if heights.size() < 2:
+					continue
+				var low: float = heights.min()
+				var high: float = heights.max()
+				check(high - low <= LOOK_SLACK, "§5, §8як.5 %s: one height on the %s side: %.2f-%.2f m" % [label, side, low, high])
 	check(seen >= 4, "control: columns looked at: %d" % seen)
 	await finish()
 	return true

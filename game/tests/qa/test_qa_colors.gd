@@ -130,6 +130,25 @@ static func signal_of(color: Color) -> StringName:
 	return &""
 
 
+## Rules 8як.8 (the author's hud_B4): the panel's own colours, drawn on its arcs (no node to read -
+## by game-developer-3's constants in ui/hud_dial.gd): health the hero's teal, the dashes a cold blue
+## #7FA9FF (not the health's), the drum's recharge ring a light #D3F4EF, the armour steel (no signal),
+## the psychosis violet; no red in the circle, its edge or the arcs' backs.
+func test_the_panel_s_colours_by_8yak8() -> bool:
+	if not awaits_text(PANEL, "rules 8як.8: the panel's colours (game-developer-3's HudDial)"):
+		return true
+	var dial: Dictionary = (load("res://ui/hud_dial.gd") as Script).get_script_constant_map()
+	check(dial.has("COLOR_DASH") and (dial["COLOR_DASH"] as Color).is_equal_approx(Color("#7fa9ff")), "§8як.8 the dashes #7FA9FF: %s" % [dial.get("COLOR_DASH")])
+	check(dial.has("COLOR_RING") and (dial["COLOR_RING"] as Color).is_equal_approx(Color("#d3f4ef")), "§8як.8 the recharge ring #D3F4EF: %s" % [dial.get("COLOR_RING")])
+	check(dial.has("COLOR_HEALTH") and signal_of(dial["COLOR_HEALTH"]) == TEAL, "§8як.8 the health the hero's teal: %s" % [dial.get("COLOR_HEALTH")])
+	check(dial.has("COLOR_DASH") and signal_of(dial["COLOR_DASH"]) != TEAL, "§8як.8 the dashes not as the health (no teal): %s" % [dial.get("COLOR_DASH")])
+	check(dial.has("COLOR_ARMOR") and signal_of(dial["COLOR_ARMOR"]) == &"", "§8як.8 the armour steel, no signal: %s" % [dial.get("COLOR_ARMOR")])
+	for key: String in ["COLOR_DISC", "COLOR_EDGE", "COLOR_HEALTH_BACK", "COLOR_DASH_BACK", "COLOR_PSY_BACK", "COLOR_ARMOR_BACK", "COLOR_RING"]:
+		if dial.has(key):
+			check(signal_of(dial[key]) != RED, "§8як.8 no red in the panel: %s %s" % [key, dial[key]])
+	return true
+
+
 func test_red_teal_and_violet_are_worn_only_by_their_owners() -> bool:
 	await _owners_scene(1.0)
 	return true
@@ -1091,6 +1110,10 @@ func owner_of(node: Node) -> StringName:
 		# teal rim his colour. The allies' frames are warm, no colour: teal there is wrong.
 		if String(walker.name) == "HeroFrame" and _in_talk_panel(walker):
 			return &"hero"
+		# Task 27 §3 (game-developer's 9d81468): the menu by one of the three (AllyMenu: «Поговорить»
+		# and his deed) speaks for him as the talk's panel does - his name in their ochre (§8и.6).
+		if String(walker.name) == "AllyMenu" and overlay != null and overlay.is_ancestor_of(walker):
+			return &"ally"
 		if walker == effects:
 			return &"hero_effect"
 		if overlay != null:
