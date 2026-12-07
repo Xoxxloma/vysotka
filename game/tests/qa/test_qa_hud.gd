@@ -276,10 +276,21 @@ func test_the_drum_widget_shows_categories_pulses_and_fills_its_ring() -> bool:
 		check(widget.chamber_text(chamber) != "", "§10.1 chamber %d with a module shows its letters" % (chamber + 1))
 		var box := widget.chamber_node(chamber).get_theme_stylebox(&"panel") as StyleBoxFlat
 		rims.append(box.border_color)
-	check(rims[0] != rims[1] and rims[1] != rims[2] and rims[0] != rims[2], "§10.1 three categories, three colours of the rim: %s" % [rims])
+	# §8як.8 (ea2850f): in the panel's circle the drum by the mock-up - no category, every active chamber
+	# one teal rim; an empty one dark with a lighter rim (replaces §10.1 there; the rewards' drum as before).
+	var dial_look: Variant = widget.get(&"dial_look")
+	var dial: bool = dial_look is bool and dial_look
+	if dial:
+		check(rims[0].is_equal_approx(rims[1]) and rims[1].is_equal_approx(rims[2]), "§8як.8 in the circle no category: one rim for every active chamber: %s" % [rims])
+	else:
+		check(rims[0] != rims[1] and rims[1] != rims[2] and rims[0] != rims[2], "§10.1 three categories, three colours of the rim: %s" % [rims])
 	check_eq(widget.chamber_text(1), "", "§10.1 an empty chamber shows no letters")
-	var empty := (widget.chamber_node(1).get_theme_stylebox(&"panel") as StyleBoxFlat).bg_color
-	check(empty.s < 0.2, "§10.1 an empty chamber is grey: %s" % empty)
+	var empty_box := widget.chamber_node(1).get_theme_stylebox(&"panel") as StyleBoxFlat
+	var empty := empty_box.bg_color
+	if dial:
+		check(empty.v <= 0.25 and empty_box.border_color.v > empty.v, "§8як.8 an empty chamber dark, its rim lighter: %s / %s" % [empty, empty_box.border_color])
+	else:
+		check(empty.s < 0.2, "§10.1 an empty chamber is grey: %s" % empty)
 	# The black chamber pulses only with a glitch in it.
 	var calm := widget.black_color()
 	await frames(9)

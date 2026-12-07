@@ -303,8 +303,16 @@ func _owners_scene(models: float) -> void:
 	var loaded := _signals(fight, widget, "Chamber0", "panel bg")
 	check_eq(loaded, [TEAL] as Array[StringName], "§10.8 a chamber with a module (1, the wave) is teal")
 	check_eq(_signals(fight, widget, "Chamber1", "panel bg"), [] as Array[StringName], "§10.8 an empty chamber wears no signal")
-	check_eq(_signals(fight, widget, "Chamber0", "panel border") + _signals(fight, widget, "Chamber0/", "font"), [] as Array[StringName],
-		"§10.8 the category of a module is a letter and a rim of a neutral colour")
+	# (dial_look: game-developer-3's b3dfa23 - absent before, then not a bool: a plain drum.)
+	var dial_look: Variant = widget.get(&"dial_look")
+	if dial_look is bool and dial_look:
+		# §8як.8 (ea2850f): the drum in the panel's circle by the mock-up - no category there: an active
+		# chamber the hero's teal, its rim teal, its letters white (replaces §10.1 and §10.8's category).
+		check_eq(_signals(fight, widget, "Chamber0/", "font"), [] as Array[StringName], "§8як.8 an active chamber's letters white (no signal)")
+		check_eq(_signals(fight, widget, "Chamber0", "panel border"), [TEAL] as Array[StringName], "§8як.8 an active chamber's rim teal")
+	else:
+		check_eq(_signals(fight, widget, "Chamber0", "panel border") + _signals(fight, widget, "Chamber0/", "font"), [] as Array[StringName],
+			"§10.8 the category of a module is a letter and a rim of a neutral colour")
 	check_eq(_signals(fight, widget, "Chamber6", "panel bg"), [VIOLET] as Array[StringName], "§10.8 the black chamber is violet")
 	check(_corners(widget, 6) != _corners(widget, 0), "§10.8 the black chamber differs from the others in shape too: corners %s against %s" % [_corners(widget, 6), _corners(widget, 0)])
 	check_eq(signal_of(widget.black_color()), VIOLET, "§10.8 the black chamber as the widget draws it is violet")
