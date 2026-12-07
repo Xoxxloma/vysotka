@@ -211,7 +211,11 @@ func test_the_armour_s_bar() -> bool:
 		return true
 	check_eq(String(hud.call(&"get_armor_text")), "15", "§8м.2 its number «15»")
 	var fill := bar.get_theme_stylebox(&"fill") as StyleBoxFlat
-	check(fill != null and fill.bg_color.is_equal_approx(Palette.GREY), "§8м.2 grey, Palette.GREY: %s" % (str(fill.bg_color) if fill != null else "no fill"))
+	if code_holds(PANEL):
+		# §8як.8 (hud_B4): the armour steel - a light cold grey, no signal colour (the mock-up's #c9d2de).
+		check(fill != null and fill.bg_color.s <= 0.2 and fill.bg_color.v >= 0.6, "§8як.8 the armour steel, a light grey, no colour: %s" % (str(fill.bg_color) if fill != null else "no fill"))
+	else:
+		check(fill != null and fill.bg_color.is_equal_approx(Palette.GREY), "§8м.2 grey, Palette.GREY: %s" % (str(fill.bg_color) if fill != null else "no fill"))
 	var max_hp := player.health.max_hp
 	var a := bar.get_global_rect()
 	var h := health.get_global_rect()

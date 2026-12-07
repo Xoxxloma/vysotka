@@ -1135,8 +1135,11 @@ func owner_of(node: Node) -> StringName:
 				return StringName("caption:%s" % hud.shot_caption.shown_kind())
 			if walker == hud.get_health_bar():
 				return &"health"
-			# §8як.8: the plate's number of health (Plate/Cells/HealthCell) - the health's.
+			# §8як.8: the plate's number of health - the health's: under HealthCell, or (hud_B4's exact
+			# plate, game-developer-3) the labels Number and Max on the plate.
 			if String(walker.name) == "HealthCell" and hud.is_ancestor_of(walker):
+				return &"health"
+			if String(walker.name) in ["Number", "Max"] and walker.get_parent() != null and String(walker.get_parent().name) == "Plate" and hud.is_ancestor_of(walker):
 				return &"health"
 			if walker.name == &"Dash" and hud.is_ancestor_of(walker):
 				return &"dash"
