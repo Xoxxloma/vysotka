@@ -21,8 +21,10 @@ const POUR := 4.0
 ## wet, not its tone: R-76 with a margin - lighter than the hero's torso by a
 ## tenth at least (QA's floor13: 0.320 against 0.317 at 0.40). The critic: no
 ## camouflage - the oil is no stain of the texture, only a machine's (Workshops.oil).)
-const COLOR_CONCRETE := Color(0.46, 0.46, 0.46)
-const COLOR_WORN := Color(0.52, 0.52, 0.52)
+## (QA's floor13 after e843ebd's lamps ×1.15: the lathe hall's middle 0.338
+## against the torso 0.314, the foundry's 0.454 / 0.431 - +7 %; lifted again.)
+const COLOR_CONCRETE := Color(0.5, 0.5, 0.5)
+const COLOR_WORN := Color(0.56, 0.56, 0.56)
 const COLOR_JOINT := Color(0.36, 0.36, 0.36)
 const FLOOR_ROUGH := 0.45
 ## The wet sheen's play: the roughness this much either side.
