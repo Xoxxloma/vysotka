@@ -133,6 +133,17 @@ func test_a_ring_under_his_feet_and_the_arrow_at_it() -> bool:
 ## height - his feet as high as the walk itself has them (they went 5 cm into
 ## the floor under the stance's crouched hips); his see-through never under his
 ## own floor (a foot dipping in flickered teal through it).
+## A held pose's blend over (CharacterVisual.is_settling), not a count of frames:
+## with no fixed fps two frames were too few under load (0.169 for 0.202 at the
+## stance, the night of 7 December).
+func _settled(look: CharacterVisual) -> void:
+	for i in 60:
+		await frames(1)
+		if not look.is_settling():
+			break
+	await frames(1)
+
+
 func test_walking_back_his_feet_keep_the_walk_s_height() -> bool:
 	var player := PLAYER_SCENE.instantiate() as Player
 	add_node(player)
@@ -154,10 +165,10 @@ func test_walking_back_his_feet_keep_the_walk_s_height() -> bool:
 		return low
 	for at: float in [0.2, 0.5, 0.8]:
 		look.hold_pose(back, at)
-		await frames(2)
+		await _settled(look)
 		var walking: float = lowest.call()
 		look.hold_pose(look.idle_animation, 0.0)
-		await frames(2)
+		await _settled(look)
 		var legs := look.legs()
 		legs.clip = look.animation_player.get_animation(back)
 		legs.time = at
