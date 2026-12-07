@@ -20,10 +20,12 @@ const GRAB_BAR_SIZE := Vector2(58.0, 14.0)
 ## Health at or below this share of the maximum is shown in the alarm colour.
 const HEALTH_LOW_SHARE := 0.25
 ## Rules §8як.8: the plate's fonts, the column right of it, its cells' widths.
-const PLATE_NUMBER_FONT := 30
-const PLATE_SMALL_FONT := 15
-const PLATE_CAPTION_FONT := 11
-const PLATE_VALUE_FONT := 20
+## The author on the panel in the game (7 December): «цифры слишком большие» -
+## one size for every value, the captions over them smaller, the maxima («/100»,
+## «/3») smaller still beside their values.
+const PLATE_SMALL_FONT := 13
+const PLATE_CAPTION_FONT := 10
+const PLATE_VALUE_FONT := 19
 const SIDE_COLUMN := 150.0
 const PSY_SLOT_WIDTH := 56.0
 const AMPOULE_SLOT_WIDTH := 52.0
@@ -623,19 +625,27 @@ func _build_plate(corner: Control) -> void:
 	cells.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_plate.add_child(cells)
 
-	var health_cell := HBoxContainer.new()
+	# The health's value on the others' line: an empty caption's room over it.
+	var health_cell := VBoxContainer.new()
 	health_cell.name = "HealthCell"
 	health_cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	health_cell.add_theme_constant_override(&"separation", 2)
+	health_cell.alignment = BoxContainer.ALIGNMENT_CENTER
+	health_cell.add_theme_constant_override(&"separation", -2)
 	cells.add_child(health_cell)
-	_health_label = UiStyle.label("", PLATE_NUMBER_FONT, HudDial.COLOR_HEALTH)
+	health_cell.add_child(UiStyle.label(" ", PLATE_CAPTION_FONT, UiStyle.COLOR_TEXT_DIM))
+	var health_line := HBoxContainer.new()
+	health_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	health_line.add_theme_constant_override(&"separation", 2)
+	health_cell.add_child(health_line)
+	_health_label = UiStyle.label("", PLATE_VALUE_FONT, HudDial.COLOR_HEALTH)
 	_health_label.name = "Number"
-	_health_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	health_cell.add_child(_health_label)
+	_health_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	health_line.add_child(_health_label)
 	_health_max_label = UiStyle.label("", PLATE_SMALL_FONT, UiStyle.COLOR_TEXT_DIM)
 	_health_max_label.name = "Max"
+	_health_max_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_health_max_label.size_flags_vertical = Control.SIZE_SHRINK_END
-	health_cell.add_child(_health_max_label)
+	health_line.add_child(_health_max_label)
 
 	_armor_seam = _seam(cells)
 	var armor_cell := _plate_cell(cells, "ArmorCell", tr(&"HUD_ARMOR"), UiStyle.COLOR_TEXT_DIM)
@@ -653,7 +663,7 @@ func _build_plate(corner: Control) -> void:
 	_seam(cells)
 	_psy_slot = _slot(cells, "PsychosisSlot", PSY_SLOT_WIDTH)
 	_amp_slot = _slot(cells, "AmpouleSlot", AMPOULE_SLOT_WIDTH)
-	for slot: Control in [_psy_slot, _amp_slot]:
+	for slot: Control in [_psy_slot, _amp_slot, _dash_label]:
 		slot.item_rect_changed.connect(_place_psychosis_cells)
 
 
@@ -753,9 +763,13 @@ func _place_psychosis_cells() -> void:
 	if psychosis_bar is not PsychosisArc or _psy_slot == null or not is_inside_tree():
 		return
 	var origin := (psychosis_bar as Control).global_position
+	# The caption's and the value's lines of the plate (the dashes' cell's).
+	var caption := (_dash_label.get_parent() as Control).get_child(0) as Control
 	(psychosis_bar as PsychosisArc).set_cells(
 		Rect2(_psy_slot.global_position - origin, _psy_slot.size),
-		Rect2(_amp_slot.global_position - origin, _amp_slot.size))
+		Rect2(_amp_slot.global_position - origin, _amp_slot.size),
+		caption.global_position.y - origin.y,
+		Rect2(_dash_label.global_position - origin, _dash_label.size))
 
 
 ## The dial's left edge in the corner: centred over the plate.

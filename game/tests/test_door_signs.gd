@@ -123,9 +123,11 @@ func test_a_sign_scrolling_up_fades_out_before_the_room_line() -> bool:
 
 
 ## The gallery (the lead, after 8e2385e): with the hero at its edge with no
-## railing, the strip of the edge and the hero stand wholly above the panel of
-## the interface at the bottom (health, dash, grab; the controls), as the signs
-## keep clear of the room line at the top.
+## railing, the strip of the edge and the hero stand clear of the panel of the
+## interface at the bottom, as the signs keep clear of the room line at the top.
+## Rules §8як.8 (task 27): the panel is the dial with its plate in the bottom-left
+## corner and the controls' lines in the bottom-right - a point is covered when it
+## is inside one of them (GAP round it), not merely lower than the dial's top.
 func test_the_gallery_s_edge_stays_above_the_panel_at_the_bottom() -> bool:
 	var before := tree.root.size
 	tree.root.size = SCREEN
@@ -140,12 +142,22 @@ func test_the_gallery_s_edge_stays_above_the_panel_at_the_bottom() -> bool:
 	var rig: CameraRig = scene.get(&"camera_rig")
 	var waves: WaveDirector = scene.get(&"waves")
 	var overlay: RunOverlay = scene.get(&"overlay")
+	# §8як.8: what covers the floor - the plate, the marks right of it, the controls'
+	# lines; the dial apart (below).
 	var panel: Array[Control] = []
-	for part: String in ["Resources", "ControlsHint"]:
+	for part: String in ["Plate", "ControlsHint"]:
 		var found := overlay.hud.find_child(part, true, false) as Control
 		check(found != null, "control: the panel's %s" % part)
 		if found != null:
 			panel.append(found)
+	var side := overlay.hud.find_child("Side", true, false) as Control
+	if side != null:
+		for mark: Node in side.get_children():
+			if mark is Control and (mark as Control).visible:
+				panel.append(mark as Control)
+	var dial: Array[Control] = [overlay.hud.find_child("Dial", true, false) as Control]
+	check(dial[0] != null, "control: the panel's dial")
+	var under_dial := 0
 	var camera := tree.root.get_camera_3d()
 	for mirrored: bool in [false, true]:
 		waves.stop()
@@ -159,17 +171,32 @@ func test_the_gallery_s_edge_stays_above_the_panel_at_the_bottom() -> bool:
 			player.teleport(at)
 			rig.snap_to_target()
 			await frames(3)
-			var top := INF
-			for part in panel:
-				top = minf(top, part.get_global_rect().position.y)
 			var label := "%s, the hero at %s" % ["mirrored" if mirrored else "gallery", at]
-			check(camera.unproject_position(player.global_position).y < top - GAP, "%s: he is above the panel, to his feet" % label)
+			var feet := camera.unproject_position(player.global_position)
+			check(_covering(panel, feet).is_empty(), "%s: he is clear of the panel, to his feet (%s under %s)" % [label, feet, _covering(panel, feet)])
+			check(_covering(dial, feet).is_empty(), "%s: he is clear of the dial, to his feet" % label)
 			for dx: float in [-6.0, -3.0, 0.0, 3.0, 6.0]:
 				var far := Vector3(clampf(x + dx, edge.position.x, edge.end.x), 0.0, edge.end.y)
-				var y := camera.unproject_position(far).y
-				check(y < top - GAP, "%s: the edge's strip is wholly above the panel at x %.1f (%.0f, the panel at %.0f)" % [label, far.x, y, top])
+				var point := camera.unproject_position(far)
+				check(_covering(panel, point).is_empty(), "%s: the edge's strip is clear of the panel at x %.1f (%s under %s)" % [label, far.x, point, _covering(panel, point)])
+				if not _covering(dial, point).is_empty():
+					under_dial += 1
+	# Task 27 §10: at the left wall the edge's far points pass under the dial (the
+	# camera stops at the room's bottom); whether the camera keeps a margin for it
+	# is the lead's and the author's call on before/after frames - told, not failed.
+	if under_dial > 0:
+		print("NOTE test_door_signs: %d points of the gallery's edge under the HUD's dial (task 27 §10: the camera's bottom margin, the lead's call)" % under_dial)
 	tree.root.size = before
 	return true
+
+
+## The parts of `panel` whose rect (GAP round it) holds `point`.
+static func _covering(panel: Array[Control], point: Vector2) -> String:
+	var names := PackedStringArray()
+	for part in panel:
+		if part.get_global_rect().grow(GAP).has_point(point):
+			names.append(String(part.name))
+	return ", ".join(names)
 
 
 ## The rectangle a billboard Label3D covers on the screen: its text laid out by

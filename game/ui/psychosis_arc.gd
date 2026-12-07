@@ -10,8 +10,13 @@
 class_name PsychosisArc
 extends PsychosisBar
 
-const NUMBER_FONT := 26
-const SMALL_CAPTION_FONT := 12
+## The plate's sizes (GameHud.PLATE_VALUE_FONT, PLATE_CAPTION_FONT): one size of value.
+const NUMBER_FONT := 19
+const SMALL_CAPTION_FONT := 10
+const AMPOULE_FONT := 15
+## The capsule's sign before the ampoules' count, and the gap after it.
+const ICON_SIZE := Vector2(8.0, 16.0)
+const ICON_GAP := 8.0
 const COLOR_NUMBER := Palette.GLITCH_PALE
 const COLOR_CAPTION := Palette.GLITCH
 const TICK_WIDTH := 2.0
@@ -19,6 +24,10 @@ const TICK_WIDTH := 2.0
 ## The plate's cells in this control's space (set by GameHud).
 var _psy_cell := Rect2()
 var _amp_cell := Rect2()
+## The plate's caption line's top and its value line (GameHud, from the dashes' cell).
+var _caption_y: float = -1.0
+var _value_row := Rect2()
+var _icon := Rect2()
 var _small_caption: Label
 
 
@@ -39,9 +48,11 @@ func _ready() -> void:
 
 
 ## Where the plate's psychosis and ampoule cells are, in this control's space.
-func set_cells(psy_cell: Rect2, amp_cell: Rect2) -> void:
+func set_cells(psy_cell: Rect2, amp_cell: Rect2, caption_y: float = -1.0, value_row: Rect2 = Rect2()) -> void:
 	_psy_cell = psy_cell
 	_amp_cell = amp_cell
+	_caption_y = caption_y
+	_value_row = value_row
 	_layout()
 
 
@@ -52,39 +63,38 @@ func _layout() -> void:
 		part.visible = false
 	var cell := _psy_cell if _psy_cell.has_area() else Rect2(size.x * 0.52, size.y + HudDial.PLATE_GAP, 70.0, HudDial.PLATE_HEIGHT)
 	_caption.text = VALUE_TEXT % roundi(drawn_total())
+	# The caption's and the value's lines the plate's others' (the dashes' cell's).
+	var caption_top := _caption_y if _caption_y >= 0.0 else cell.position.y + 6.0
 	if _small_caption != null:
 		_small_caption.reset_size()
-		_small_caption.position = cell.position + Vector2(0.0, 4.0)
-		_caption.reset_size()
-		_caption.position = Vector2(cell.position.x, _small_caption.position.y + _small_caption.get_minimum_size().y - 4.0)
+		_small_caption.position = Vector2(cell.position.x, caption_top)
+	_caption.reset_size()
+	var row := _value_row if _value_row.has_area() else Rect2(cell.position.x, caption_top + 12.0, 40.0, _caption.get_minimum_size().y)
+	_caption.position = Vector2(cell.position.x, row.end.y - _caption.get_minimum_size().y)
 	# The bonus line (out of the loop) under the number's cell.
 	_bonus.reset_size()
 	_bonus.position = Vector2(cell.position.x, cell.end.y + 2.0)
 	_bonus.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	# The ampoules: the capsule's sign on the value line, «×N» after it with a gap.
 	var amp := _amp_cell if _amp_cell.has_area() else Rect2(cell.end.x + 8.0, cell.position.y, 50.0, cell.size.y)
 	if _ampoule.visible and is_instance_valid(_controller):
 		_ampoule.text = "×%d" % _controller.ampoules_left()
+	_ampoule.add_theme_font_size_override(&"font_size", AMPOULE_FONT)
 	_ampoule.reset_size()
-	var row := _ampoule.get_minimum_size()
-	_ampoule.position = Vector2(amp.position.x + RING_SIZE + 4.0, amp.get_center().y - row.y * 0.5)
-	_ring.position = Vector2(amp.position.x, amp.get_center().y - RING_SIZE * 0.5)
+	var count := _ampoule.get_minimum_size()
+	var middle := row.get_center().y
+	_icon = Rect2(Vector2(amp.position.x + 2.0, middle - ICON_SIZE.y * 0.5), ICON_SIZE)
+	_ampoule.position = Vector2(_icon.end.x + ICON_GAP, middle - count.y * 0.5)
+	_ring.position = _icon.get_center() - Vector2.ONE * RING_SIZE * 0.5
 	queue_redraw()
 
 
-## The ampoule's hold ring only while it is held (the capsule's sign otherwise):
-## PsychosisBar keeps it shown with the floor and reads its share only then.
+## The ampoule's ring (PsychosisBar's: full when one may be pricked) not in the
+## panel: the capsule's sign and «×N» say it by their colour (grey when not).
 func _process(delta: float) -> void:
 	super._process(delta)
-	if _ring == null or not is_instance_valid(_controller):
-		return
-	var share := _controller.ampoule_hold_share() if _ampoule.visible else 0.0
-	if not is_equal_approx(share, _ring.share):
-		_ring.share = share
-		_ring.queue_redraw()
-	var holding := share > 0.001
-	if _ring.visible != holding:
-		_ring.visible = holding
-		queue_redraw()
+	if _ring != null and _ring.visible:
+		_ring.visible = false
 
 
 func _draw() -> void:
@@ -110,6 +120,9 @@ func _draw() -> void:
 	# The ampoule's sign before its count: a small capsule, pale violet (grey when it may not be pricked).
 	if _ampoule.visible:
 		var color := _ampoule.get_theme_color(&"font_color")
-		var box := Rect2(_ampoule.position + Vector2(-RING_SIZE * 0.5 - 6.0, 2.0), Vector2(9.0, maxf(_ampoule.size.y - 4.0, 12.0)))
-		if not _ring.visible:
-			draw_rect(box, color, false, 2.0)
+		var capsule := StyleBoxFlat.new()
+		capsule.draw_center = false
+		capsule.border_color = color
+		capsule.set_border_width_all(2)
+		capsule.set_corner_radius_all(int(ICON_SIZE.x * 0.5))
+		draw_style_box(capsule, _icon)
