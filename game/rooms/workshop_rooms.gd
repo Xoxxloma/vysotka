@@ -427,7 +427,10 @@ static func _sewing_hall() -> RoomLayout:
 	var kits: Array = []
 	for z: float in [-4.2, -0.4, 3.4]:
 		for x: float in [-6.75, 0.0, 6.75]:
-			kits.append([&"sewing_row", Vector2(x, z), 0.0])
+			# Tier-2 props, batch B (tier2.md §6, No. 29): two of the nine rows with
+			# their middle machine tipped over, its cloth on the floor (the same block).
+			var fallen := Vector2(x, z) in [Vector2(-6.75, 3.4), Vector2(6.75, -0.4)]
+			kits.append([&"sewing_row_fallen" if fallen else &"sewing_row", Vector2(x, z), 0.0])
 	kits.append_array([
 		[&"overall_rack", Vector2(-10.8, -8.7), 0.0],
 		[&"overall_rack", Vector2(10.8, -8.7), 0.0],

@@ -213,10 +213,11 @@ func test_the_shaft_room_and_the_dormitory() -> bool:
 func test_the_sewing_hall_s_lanes() -> bool:
 	for mirrored: bool in [false, true]:
 		var hall := RoomTemplates.make(&"t2_sewing_hall", mirrored)
-		check_eq(_kinds(hall, "sewing_row"), 9, "§8яв.4 its rows of sewing machines")
+		# Tier-2 props, batch B (No. 29): two of the rows with a machine tipped over.
+		check_eq(_kinds(hall, "sewing_row") + _kinds(hall, "sewing_row_fallen"), 9, "§8яв.4 its rows of sewing machines")
 		var rows: Array[Rect2] = []
 		for index in hall.obstacles.size():
-			if String(hall.obstacle_kind(index)) == Assemblies.PREFIX + "sewing_row":
+			if [Assemblies.PREFIX + "sewing_row", Assemblies.PREFIX + "sewing_row_fallen"].has(String(hall.obstacle_kind(index))):
 				rows.append(hall.obstacles[index])
 		# The critic (98c19c0): lanes 2.5 m or more, the ways across 2.2 m or more.
 		for a in rows:
