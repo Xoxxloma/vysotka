@@ -318,3 +318,43 @@ func test_the_foundry_pit_glows_sparks_and_its_ladle_hangs_on_chains() -> bool:
 	var links := arena.find_children("Link*", "MeshInstance3D", true, false).size()
 	check(links >= 30, "§4 its chains of links: %d" % links)
 	return true
+
+
+## The critic after a09953c with the lead: the lathe hall's columns in rows against
+## its side walls' mass (each against a lathe), its middle free; the grey
+## stand-ins of the lathes in rows along the yellow walkways either side of the
+## line, a full way off it. The checkpoint: the guard's booth, a bench, lockers
+## on two walls.
+func test_the_lathe_hall_rows_and_the_checkpoint_s_things() -> bool:
+	for mirrored: bool in [false, true]:
+		var hall := RoomTemplates.make(&"t2_lathe_hall", mirrored)
+		var lathes: Array[Rect2] = []
+		var line: Array[Rect2] = []
+		var stubs: Array[Rect2] = []
+		var columns: Array[Rect2] = []
+		for index in hall.obstacles.size():
+			match String(hall.obstacle_kind(index)):
+				"kit:cnc_lathe":
+					lathes.append(hall.obstacles[index])
+				"kit:assembly_line":
+					line.append(hall.obstacles[index])
+				"kit:machine_stub":
+					stubs.append(hall.obstacles[index])
+				"pillar":
+					columns.append(hall.obstacles[index])
+		check_eq(columns.size(), 4, "§4 the lathe hall's columns: 2 x 2")
+		for column in columns:
+			check(lathes.any(func(lathe: Rect2) -> bool: return Assemblies.apart(column, lathe) < 0.01), "§4 against a lathe at a side wall: %s" % column)
+			check(absf(column.get_center().x) > hall.size.x * 0.5 - 3.0, "§4 by a side wall, the middle free: %s" % column)
+		check_eq(stubs.size(), 8, "§4 the stand-ins: two rows")
+		for stub in stubs:
+			for piece in line:
+				var gap := Assemblies.apart(stub, piece)
+				check(gap >= Assemblies.WAY - 0.01, "§4 a full way off the line: %.2f" % gap)
+		check(Columns.check(hall).is_empty(), "§5 by the rule: %s" % Columns.check(hall))
+	var checkpoint := RoomTemplates.make(Stairway.ID)
+	var kinds := checkpoint.obstacle_kinds.map(func(kind: StringName) -> String: return String(kind))
+	check(kinds.has("kit:guard_booth"), "§4 the checkpoint's guard booth")
+	check(kinds.has("kit:locker_bench"), "§4 its bench")
+	check(kinds.count("kit:lockers") >= 2, "§4 lockers on two walls")
+	return true

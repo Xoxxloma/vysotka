@@ -73,7 +73,7 @@ const KITS: Dictionary[String, StringName] = {
 	"store_crates": JUNK, "store_rack": JUNK, "store_aisle": JUNK,
 	# Rules §8яв.7 (task 24): tier 2's stand-ins, laid at their own size (the
 	# halls' ways are measured on them: flush or 2.5 m) - none grows.
-	"cnc_lathe": NONE, "machine_stub": NONE, "assembly_line": NONE, "cupola": NONE, "mould_row": NONE,
+	"cnc_lathe": NONE, "machine_stub": NONE, "guard_booth": NONE, "locker_bench": NONE, "assembly_line": NONE, "cupola": NONE, "mould_row": NONE,
 	"slag_heap": NONE, "oil_barrels": NONE, "ladle_hoist": NONE, "crane_bridge": NONE,
 	"truss_run": NONE, "loudspeaker": NONE, "sewing_row": NONE, "mannequins": NONE,
 	"cloth_rolls": NONE, "overall_rack": NONE, "cutting_table": NONE, "winch": NONE,

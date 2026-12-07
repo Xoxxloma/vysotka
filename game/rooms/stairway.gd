@@ -29,6 +29,13 @@ const KITS: Array = [
 	["lockers", Vector2(-5.5, -4.7), 0.0],
 	["locker_row", Vector2(-6.25, 3.3), -90.0],
 	["soda_machine", Vector2(6.5, 4.4), 90.0],
+	# Task 27, §4 (the critic after a09953c, checkpoint_1.png): the guard's booth
+	# against the west wall by the turnstiles (glass over its lower walls, its
+	# desk's amber screens, a lamp inside); a bench against the north lockers;
+	# lockers along the east wall too - each flush with its neighbours (§8с.2).
+	["guard_booth", Vector2(-6.1, 0.275), -90.0],
+	["locker_bench", Vector2(-6.1, -4.23), 0.0],
+	["lockers", Vector2(6.7, -3.3), 90.0],
 ]
 ## The Housekeeper's eye and the honour board on the north wall east of the door.
 const EYE := Vector2(5.8, -4.98)
@@ -48,7 +55,7 @@ static func make() -> RoomLayout:
 	PlaceRooms._dress(layout, [
 		[&"upravdom_eye", EYE, 0.0],
 		[&"honor_empty", HONOR, 0.0],
-		[&"wall_pipes", Vector2(6.98, -2.6), 90.0],
+		[&"wall_pipes", Vector2(6.98, 2.2), 90.0],
 		# Task 27, §4 (tier2.md: the Housekeeper in every room of the tier): its
 		# loudspeaker on the west wall between the lockers and the turnstiles.
 		[&"loudspeaker", Vector2(-6.98, -3.0), -90.0],

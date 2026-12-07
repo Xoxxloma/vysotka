@@ -89,6 +89,10 @@ var _spun: Node3D
 ## Task 27, §4: a machine's screen - its paint dark, its amber in a map of its
 ## own (T2Materials.screen), not the box's colour glowing.
 @export var screen: bool = false
+## Task 27, §4: a pane of glass (the checkpoint's guard booth): its colour seen
+## through, GLASS_ALPHA of it, glossy.
+@export var glass: bool = false
+const GLASS_ALPHA := 0.3
 ## A small light of its colour at its middle; 0 none.
 @export var light_energy: float = 0.0
 ## How far its light reaches (rules §8г.19, art bible §2.7: a screen's amber
@@ -287,6 +291,11 @@ func _box(box_size: Vector3) -> MeshInstance3D:
 		material.emission_enabled = true
 		material.emission = color
 		material.emission_energy_multiplier = glow
+	if glass:
+		material.albedo_color.a = GLASS_ALPHA
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.roughness = 0.05
+		material.metallic = 0.3
 	mesh.material = T2Materials.screen() if screen else material
 	var box := MeshInstance3D.new()
 	box.name = "StandIn"

@@ -1,0 +1,36 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="LockerBench" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.8, 0.34)
+break_class = &"cover"
+spill = "debris"
+spill_size = 1.0
+size_class = &"small"
+
+[node name="Seat" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.4, 0.0)
+prop = ""
+size = Vector3(1.8, 0.06, 0.32)
+part = true
+color = Color(0.36, 0.27, 0.18, 1)
+
+[node name="LegW" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.75, 0.0, 0.0)
+prop = ""
+size = Vector3(0.06, 0.4, 0.28)
+part = true
+color = Color(0.22, 0.23, 0.25, 1)
+
+[node name="LegE" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.75, 0.0, 0.0)
+prop = ""
+size = Vector3(0.06, 0.4, 0.28)
+part = true
+color = Color(0.22, 0.23, 0.25, 1)

@@ -243,8 +243,10 @@ func test_the_sewing_hall_s_lanes() -> bool:
 func test_the_way_in_is_the_checkpoint() -> bool:
 	var layout := RoomTemplates.make(RoomTemplates.STAIRWAY)
 	check_eq(_kinds(layout, "turnstiles"), 3, "§8яв.4 the checkpoint's turnstiles")
-	for kit in ["lockers", "locker_row", "soda_machine"]:
+	for kit in ["locker_row", "soda_machine"]:
 		check_eq(_kinds(layout, kit), 1, "its %s" % kit)
+	# (Task 27, §4, the critic: lockers along its walls - more than one row.)
+	check(_kinds(layout, "lockers") >= 1, "its lockers")
 	check(not _decor(layout, "kit", "honor_empty").is_empty(), "the honour board with empty frames")
 	# The critic (98c19c0): an open passage of 2.2 m or more in the row, on the way to E.
 	check(Stairway.GATE.size.x >= 2.2, "the cargo gate %.1f m" % Stairway.GATE.size.x)
