@@ -25,14 +25,19 @@
 # -NoFight    task 26's A4: every enemy falls as it comes in, the bot only walks the rooms -
 #             the room audit on many seeds, fast.
 # -Trace      <role>@<place> (e.g. shock@2.8): every 2nd physics frame in that room each enemy
-#             of that role's body, motion, knockback, state, path and slides, the bot's target
-#             and route (TRACE / TRACEBOT lines of the seed's log).
+#             of that role's body, motion, knockback, state, path and slides, the belt under it,
+#             the events since the last line and a brute's or a loader's own timers (own=[...]),
+#             the bot's target and route (TRACE / TRACEBOT lines of the seed's log). hero@<place>:
+#             the hero, the body he is inside and the Trio's chunks near him (TRACEHERO).
 # -Shots      windowed, not headless: a frame of each place a problem was found at, in
 #             <Out>\shots (for the seeds a headless run found bad).
 #
 # Task 26 (A3-A4), with game/tests/qa/qa_room_audit.gd in the project: each room checked as
 # built (ROOMCHECK lines), the hero and the enemies inside a body (HEROCHECK, ENEMYCHECK), the
 # rooms' frame times (FRAMES; the CPU's when headless). A check found makes the seed not clean.
+# A fused one (rules 8t.2: he never moves) more than 0.1 m from his first place in the room: a
+# FUSEDMOVE line once each (room type, how far, who is near). UNSTUCK's "went" is the body's path in
+# the half second before the guard's put-back; the jump itself is from -> to.
 #
 # Everything is written under the project: each seed's user:// (APPDATA) in its own folder of
 # -Out (the author's rule: nothing outside the project). Exit code 0 - every seed clean (won

@@ -39,6 +39,8 @@ const AUDIT := "res://tests/qa/qa_room_audit.gd"
 const FOUGHT: Array[String] = ["skirmish", "fight", "horde", "elite", "boss"]
 ## A7 (the plan 26): a frame longer than this (wall ms) gets a SPIKE line.
 const SPIKE_MS := 100.0
+## §8т.2: the fused never moves - more than this from his first place in the room is said (FUSEDMOVE).
+const FUSED_DRIFT := 0.1
 
 
 ## Watches the run of the current scene: a line per room, its end, being stuck.
@@ -64,6 +66,7 @@ class Watcher:
 	var trace_place: String = ""
 	var bot: Object = null
 	var _trace_frame: int = 0
+	var _trace_last_t: float = 0.0
 	var _run: int = 1
 	## The arena's layout last audited; the frames left till the new one is (its props in).
 	var _audited: Object = null
@@ -82,6 +85,9 @@ class Watcher:
 	## the fight's events and the first of each kind of thing in the run (a scene, a script, an
 	## effect: a first load or compile shows there). [time, what], the last few.
 	var _recent: Array = []
+	## The fused's first place in the room, and those said (FUSEDMOVE).
+	var _fused_at: Dictionary = {}
+	var _fused_said: Dictionary = {}
 	var _room_t0: float = 0.0
 	var _seen_kinds: Dictionary = {}
 	## The scene of a run that has ended: the next run's is waited for.
@@ -252,6 +258,7 @@ class Watcher:
 			else:
 				_hero_inside_once = true
 		if waves is Object and (waves as Object).has_method(&"get_enemies"):
+			_check_fused(place, (waves as Object).call(&"get_enemies"))
 			for enemy: Node in (waves as Object).call(&"get_enemies"):
 				if not is_instance_valid(enemy) or not (enemy is Node3D):
 					continue
@@ -268,6 +275,37 @@ class Watcher:
 				else:
 					_inside_once[id] = true
 
+	## The fused (§8т.2: he never moves) moved more than FUSED_DRIFT from where he first stood
+	## (in the room): a line once each - its room's type, how far, who is near (game-developer2's ask).
+	func _check_fused(place: String, enemies: Array) -> void:
+		for enemy: Variant in enemies:
+			if not is_instance_valid(enemy) or not (enemy is Node3D) or str((enemy as Node).get(&"role")) != "fused":
+				continue
+			var body := enemy as Node3D
+			if body.has_method(&"is_active") and not body.call(&"is_active") and not _fused_at.has(body.get_instance_id()):
+				continue
+			var id := body.get_instance_id()
+			if not _fused_at.has(id):
+				_fused_at[id] = body.global_position
+				continue
+			var from: Vector3 = _fused_at[id]
+			var moved := Vector2(body.global_position.x - from.x, body.global_position.z - from.z).length()
+			if moved <= FUSED_DRIFT or _fused_said.has(id):
+				continue
+			_fused_said[id] = true
+			var near := PackedStringArray()
+			for other: Variant in enemies:
+				if other != enemy and is_instance_valid(other) and other is Node3D:
+					var d := (other as Node3D).global_position.distance_to(body.global_position)
+					if d <= 2.5:
+						near.append("%s@%.1f" % [str((other as Node).get(&"role")), d])
+			var player: Variant = _scene.get(&"player")
+			var hero_d := (player as Node3D).global_position.distance_to(body.global_position) if player is Node3D else -1.0
+			var type := str(_director.call(&"room_type")) if _director != null and _director.has_method(&"room_type") else ""
+			print("FUSEDMOVE seed=%d run=%d place=%s type=%s moved=%.2f from=(%.2f,%.2f) to=(%.2f,%.2f) t=%.1f hero=%.1f near=[%s]" % [
+				seed_value, _run, place, type, moved, from.x, from.z, body.global_position.x, body.global_position.z, _time, hero_d, "; ".join(near),
+			])
+
 	func _check_rewards() -> void:
 		if _scene == null or not is_instance_valid(_scene) or _director == null:
 			return
@@ -281,6 +319,9 @@ class Watcher:
 		_trace_frame += 1
 		if _trace_frame % 2 != 0 or not (waves is Object and (waves as Object).has_method(&"get_enemies")):
 			return
+		if trace_role == "hero":
+			_trace_hero(arena)
+			return
 		for enemy: Variant in (waves as Object).call(&"get_enemies"):
 			if not is_instance_valid(enemy) or not (enemy is CharacterBody3D) or str((enemy as Node).get(&"role")) != trace_role:
 				continue
@@ -293,11 +334,28 @@ class Watcher:
 			for i in body.get_slide_collision_count():
 				var hit := body.get_slide_collision(i)
 				normals.append("(%.2f,%.2f) %s" % [hit.get_normal().x, hit.get_normal().z, (hit.get_collider() as Node).name if hit.get_collider() is Node else "?"])
-			print("TRACE f=%d t=%.2f id=%d pos=(%.2f,%.2f) vel=(%.2f,%.2f) move=%s kb=%s state=%s stun=%s thrown=%s held=%s active=%s path=%d@%d next=%s slides=[%s]" % [
+			# The belts carrying where it stands (Conveyor.carries_at), the events since the last line.
+			var belts := PackedStringArray()
+			for belt: Node in get_tree().get_nodes_in_group(&"conveyors"):
+				if belt.has_method(&"carries_at") and bool(belt.call(&"carries_at", body.global_position)):
+					belts.append(String(belt.name))
+			var events := PackedStringArray()
+			for entry: Array in _recent:
+				if float(entry[0]) > _trace_last_t:
+					events.append("%s@%.2f" % [entry[1], float(entry[0])])
+			# A brute's or a loader's own timers, where it has them (state's seconds, the ram's, its crash stun).
+			var own := PackedStringArray()
+			for key: StringName in [&"_state_left", &"_charge_travelled", &"_charge_reach", &"_crash_left", &"_aimed"]:
+				var value: Variant = body.get(key)
+				if value is float:
+					own.append("%s=%.2f" % [String(key).trim_prefix("_"), value])
+			print("TRACE f=%d t=%.2f id=%d pos=(%.2f,%.2f) vel=(%.2f,%.2f) move=%s kb=%s state=%s stun=%s thrown=%s held=%s active=%s path=%d@%d next=%s slides=[%s] belt=[%s] events=[%s] own=[%s]" % [
 				_trace_frame, _time, body.get_instance_id(), body.global_position.x, body.global_position.z, body.velocity.x, body.velocity.z,
 				str(body.get(&"move_velocity")), str(body.get(&"_knockback")), str(body.get(&"state")), str(body.get(&"_stun_left")),
 				str(body.get(&"_thrown")), str(body.get(&"_holder") != null), str(body.call(&"is_active")), count, index, str(next), "; ".join(normals),
+				", ".join(belts), "; ".join(events), " ".join(own),
 			])
+		_trace_last_t = _time
 		var player: Variant = _scene.get(&"player")
 		if bot != null and player is Node3D and bot.has_method(&"_nearest_enemy"):
 			var aim: Variant = bot.call(&"_nearest_enemy", player, waves, false)
@@ -305,6 +363,28 @@ class Watcher:
 			if aim is Node3D and bot.has_method(&"_route"):
 				route = (bot.call(&"_route", arena, (player as Node3D).global_position, (aim as Node3D).global_position) as PackedVector3Array).size()
 			print("TRACEBOT f=%d hero=(%.2f,%.2f) target=%s route=%d" % [_trace_frame, (player as Node3D).global_position.x, (player as Node3D).global_position.z, ("%s@(%.2f,%.2f)" % [str((aim as Node).get(&"role")), (aim as Node3D).global_position.x, (aim as Node3D).global_position.z]) if aim is Node3D else "none", route])
+
+	## trace=hero@<place>: the hero's body and motion, the WORLD body he is inside (if any), and
+	## the Trio's chunks of plaster near him (their place, phase, side) - every 2nd frame while one is there.
+	func _trace_hero(arena: Variant) -> void:
+		var player: Variant = _scene.get(&"player")
+		if not (player is CharacterBody3D) or not is_instance_valid(player):
+			return
+		var hero := player as CharacterBody3D
+		var chunks := PackedStringArray()
+		for chunk: Node in get_tree().get_nodes_in_group(&"boss_chunks"):
+			if chunk is Node3D and is_instance_valid(chunk):
+				var spot: Variant = chunk.get(&"at")
+				var at3: Vector3 = spot if spot is Vector3 else (chunk as Node3D).global_position
+				if Vector2(at3.x - hero.global_position.x, at3.z - hero.global_position.z).length() <= 3.0:
+					chunks.append("(%.2f,%.2f) lying=%s r=%.2f" % [at3.x, at3.z, str(chunk.call(&"is_lying")) if chunk.has_method(&"is_lying") else "?", float(chunk.get(&"radius"))])
+		if chunks.is_empty():
+			return
+		var inside: String = audit.call(&"body_at", arena, hero.global_position, 0.2, 1 << 0) if audit != null else "?"
+		print("TRACEHERO f=%d t=%.2f pos=(%.2f,%.2f) vel=(%.2f,%.2f) dashing=%s inside=%s chunks=[%s]" % [
+			_trace_frame, _time, hero.global_position.x, hero.global_position.z, hero.velocity.x, hero.velocity.z,
+			str(hero.call(&"is_dashing")) if hero.has_method(&"is_dashing") else "?", inside, "; ".join(chunks),
+		])
 
 	## The room's frame times said as it ends: the worst, the 99th percentile, the frames
 	## over 16.7 ms - past its first second (the loads of the room are its own line).
