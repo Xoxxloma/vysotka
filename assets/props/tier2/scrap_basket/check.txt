@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "C:\Users\Konstantin\projects\cyber\.claude\skills\vysotka-assets\scripts\check_glb.py", line 117, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\Konstantin\projects\cyber\.claude\skills\vysotka-assets\scripts\check_glb.py", line 71, in main
+    j, b = load_any(a.glb)
+           ~~~~~~~~^^^^^^^
+  File "C:\Users\Konstantin\projects\cyber\.claude\skills\vysotka-assets\scripts\check_glb.py", line 28, in load_any
+    b = open(path, 'rb').read()
+        ~~~~^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'assets/props/tier2/scrap_basket/model.glb'

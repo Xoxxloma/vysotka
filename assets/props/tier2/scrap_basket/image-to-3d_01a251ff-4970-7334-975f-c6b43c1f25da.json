@@ -1,0 +1,31 @@
+{
+  "id": "01a251ff-4970-7334-975f-c6b43c1f25da",
+  "type": "image-to-3d",
+  "name": "",
+  "art_style": "",
+  "object_prompt": "",
+  "style_prompt": "",
+  "negative_prompt": "",
+  "texture_prompt": "",
+  "texture_image_url": "",
+  "text_style_prompt": "",
+  "image_style_url": "",
+  "status": "FAILED",
+  "created_at": 1796672015942,
+  "progress": 39,
+  "started_at": 1796672015975,
+  "finished_at": 1796672034192,
+  "expires_at": 1796931234192,
+  "task_error": {
+    "type": "invalid_input",
+    "code": "image_too_complex",
+    "message": "The uploaded image is too complex for 3D generation.",
+    "doc_url": "https://docs.meshy.ai/en/api/errors#image-too-complex"
+  },
+  "model_url": "",
+  "model_urls": {},
+  "thumbnail_url": "",
+  "texture_urls": null,
+  "consumed_credits": 0,
+  "target_polycount": 1500
+}
