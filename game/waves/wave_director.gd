@@ -79,6 +79,11 @@ var last_start_reason: StringName = &""
 var _state: State = State.IDLE
 var _waves: Array[WaveDef] = []
 var _arena: Arena
+## Plan 26, §8яи: the ways' clear reaches of `_reach_layout` (index -> m), and
+## the scenes' body widths (path -> m).
+var _reach_layout: RoomLayout
+var _reaches: Dictionary[int, float] = {}
+var _widths: Dictionary[String, float] = {}
 var _target: Node3D
 var _target_health: Health
 var _rng: RandomNumberGenerator
@@ -446,6 +451,66 @@ func _ways_in() -> Array[Dictionary]:
 	return kept
 
 
+## Plan 26, §8яи (the lead; QA's seeds 5, 9, 102, 137: a brute or a loader stood
+## where its way in's line met a pillar or a tank, the next one in pressing it
+## into it): of `ways`, the ones whose line is clear for the widest body
+## (EntryPoints.clear_reach to its line's end); with none such, the one clear
+## the farthest - the best there is (the net of ducts: none clear 4 m).
+func _wide_ways(ways: Array[Dictionary]) -> Array[Dictionary]:
+	var reaches: Array[float] = []
+	var best := 0.0
+	for way in ways:
+		var reach := _way_reach(way)
+		reaches.append(reach)
+		best = maxf(best, reach)
+	var full := EntryPoints.line_end() - 0.001
+	var out: Array[Dictionary] = []
+	for index in ways.size():
+		if reaches[index] >= full:
+			out.append(ways[index])
+	if out.is_empty():
+		for index in ways.size():
+			if reaches[index] >= best - 0.001:
+				out.append(ways[index])
+	return out
+
+
+## How far the line of the way in `way` (an entry of Arena.entry_points()) is
+## clear for the widest body; kept for the room's layout.
+func _way_reach(way: Dictionary) -> float:
+	if _arena == null or _arena.layout == null:
+		return 0.0
+	if _reach_layout != _arena.layout:
+		_reach_layout = _arena.layout
+		_reaches.clear()
+	var index: int = way.get("index", -1)
+	if _reaches.has(index):
+		return _reaches[index]
+	var floor_at := _arena.to_local(way["at"] as Vector3)
+	var inward3: Vector3 = way["inward"]
+	var inward := Vector2(inward3.x, inward3.z).normalized()
+	var at := Vector2(floor_at.x, floor_at.z) - inward * EntryPoint.DEPTH
+	var reach := EntryPoints.clear_reach(_arena.layout, at, inward)
+	_reaches[index] = reach
+	return reach
+
+
+## True when `scene`'s enemy is as wide as EntryPoints.WIDE_FROM or wider (its
+## root's body_radius, read off the scene, no instance made).
+func _is_wide(scene: PackedScene) -> bool:
+	if scene == null:
+		return false
+	var path := scene.resource_path
+	if not _widths.has(path):
+		var radius := 0.0
+		var state := scene.get_state()
+		for property in state.get_node_property_count(0):
+			if state.get_node_property_name(0, property) == &"body_radius":
+				radius = float(state.get_node_property_value(0, property))
+		_widths[path] = radius
+	return float(_widths[path]) >= EntryPoints.WIDE_FROM
+
+
 ## The ways in that still have enemies to let in (index -> true).
 func _busy_ways() -> Dictionary:
 	var busy := {}
@@ -470,6 +535,9 @@ func _send_through_ways_in(scenes: Array[PackedScene], elites: Array[bool], apar
 	var used: Dictionary[int, int] = {}
 	var next_way := 0
 	var apart_count := 0
+	# §8яи: the wide ones by the ways whose line is clear for them only.
+	var wide_ways := _wide_ways(ways)
+	var next_wide := 0
 	for i in scenes.size():
 		var way: Dictionary
 		if apart[i]:
@@ -478,6 +546,9 @@ func _send_through_ways_in(scenes: Array[PackedScene], elites: Array[bool], apar
 		else:
 			way = ways[next_way % ways.size()]
 			next_way += 1
+		if _is_wide(scenes[i]) and not wide_ways.has(way):
+			way = wide_ways[next_wide % wide_ways.size()]
+			next_wide += 1
 		var index: int = way["index"]
 		var queued: int = used.get(index, 0)
 		used[index] = queued + 1
