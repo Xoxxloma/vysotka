@@ -306,6 +306,8 @@ static func dress(arena: Arena) -> void:
 	# place of comes down, its light with it.
 	_take_down(look, layout.taken_tube)
 	ShaftLook.dress(layout, geometry, look)
+	# Tier 2's overlays (H1-H12) on its kits' props, the room's seed's.
+	Overlays.dress_room(layout, look)
 	_outside(look, layout)
 	var doors := arena.get_doors()
 	for index in doors.size():

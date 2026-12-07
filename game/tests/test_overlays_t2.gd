@@ -1,0 +1,122 @@
+## Tier 2's overlays (docs/levels/tier2.md §5; the lead's plan, slice B): the
+## state's AI on the old iron, only on tier 2 for now. About 60 % of a room's
+## things from the table take 1-3 each and the rest stay old iron, all by the
+## room's seed. Each sits in its place: on the prop's own mesh (a ray), the
+## sensor and the relay on top, a moving thing's on its fixed base, the
+## ladle's servo on its traverse. Each lives under the prop's model node.
+extends TestCase
+
+const SOURCE := &"test_overlays_t2"
+const ROOMS: Array[StringName] = [&"t2_lathe_hall", &"t2_foundry", &"t2_sewing_hall", &"t2_shaft_room"]
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(SOURCE)
+	super()
+
+
+func _arena(id: StringName) -> Arena:
+	var arena := Arena.new()
+	arena.layout = AssemblyHall.make() if id == AssemblyHall.ID else RoomTemplates.make(id)
+	add_node(arena)
+	return arena
+
+
+func _items(arena: Arena) -> Array:
+	return arena.find_children("*", "Node3D", true, false).filter(func(node: Node) -> bool: return node is KitItem and Overlays.TABLE.has((node as KitItem).prop) and node.get_child_count() > 0)
+
+
+func _overlays_of(item: Node) -> Array:
+	return item.find_children(Overlays.NODE_PREFIX + "*", "Node3D", true, false)
+
+
+func test_where_they_go() -> bool:
+	check(Overlays.room_takes(RoomTemplates.make(&"t2_lathe_hall")), "tier 2's workshops")
+	check(Overlays.room_takes(AssemblyHall.make()), "the Brigade's hall")
+	check(Overlays.room_takes(Stairway.make()), "the checkpoint")
+	check(not Overlays.room_takes(RoomTemplates.make(&"kitchen_v2")), "not tier 1's flats (yet)")
+	var flat := _arena(&"kitchen_v2")
+	await physics_frames(1)
+	check(flat.find_children(Overlays.NODE_PREFIX + "*", "Node3D", true, false).is_empty(), "none in a flat")
+	return true
+
+
+func test_about_sixty_percent_each_in_its_place() -> bool:
+	var eligible := 0
+	var dressed := 0
+	for id in ROOMS:
+		var arena := _arena(id)
+		await physics_frames(1)
+		for item: KitItem in _items(arena):
+			eligible += 1
+			var on := _overlays_of(item)
+			if on.is_empty():
+				continue
+			dressed += 1
+			check(on.size() <= int(Overlays.tuned(&"overlays/most")), "%s: 1-3 on its %s: %d" % [id, item.prop, on.size()])
+			var kinds: Array = (Overlays.TABLE[item.prop] as Array).map(func(row: Array) -> String: return String(row[0]))
+			var model := Overlays._model_of(item)
+			var meshes := Overlays._meshes(model, item)
+			var box := Overlays._box(meshes)
+			for holder: Node3D in on:
+				var kind := String(holder.name).trim_prefix(Overlays.NODE_PREFIX)
+				check(kinds.has(kind), "%s: %s a %s's own kind" % [id, kind, item.prop])
+				check(holder.get_parent() == model, "under its prop's model node: it breaks with it")
+				var at := Overlays._relative(holder, item).origin
+				check(box.grow(0.12).has_point(at), "%s: its %s on its %s's surface: %s in %s" % [id, kind, item.prop, at, box])
+				var row: Array = (Overlays.TABLE[item.prop] as Array).filter(func(r: Array) -> bool: return String(r[0]) == kind)[0]
+				if StringName(row[1]) == Overlays.TOP:
+					var up := (Overlays._relative(holder, item).basis * Vector3.UP).normalized()
+					check(up.y > 0.7, "%s: the %s on top, upright: %s" % [id, kind, up])
+				elif item.prop in ["robot_arm", "pouring_robot", "manipulator_arm"]:
+					check(at.y <= box.position.y + box.size.y * 0.35, "%s: on the %s's fixed base: %.2f of %.2f" % [id, item.prop, at.y - box.position.y, box.size.y])
+				elif item.prop == "ladle_hoist":
+					check(at.y >= box.position.y + box.size.y * 0.8, "the ladle's servo on its traverse, not its bowl")
+		arena.queue_free()
+		await physics_frames(1)
+	var share := float(dressed) / maxf(eligible, 1.0)
+	check(eligible >= 10, "control: things to dress: %d" % eligible)
+	check(share > 0.35 and share < 0.85, "about 60 %% dressed, the rest old iron: %d of %d" % [dressed, eligible])
+	return true
+
+
+func test_by_the_room_s_seed() -> bool:
+	var spots: Array = []
+	for pass_number in 2:
+		var arena := _arena(&"t2_lathe_hall")
+		await physics_frames(1)
+		var found: Array[String] = []
+		for holder: Node in arena.find_children(Overlays.NODE_PREFIX + "*", "Node3D", true, false):
+			found.append("%s@%s" % [holder.name, (holder as Node3D).position.snapped(Vector3.ONE * 0.01)])
+		found.sort()
+		spots.append(found)
+		arena.queue_free()
+		await physics_frames(1)
+	check(not (spots[0] as Array).is_empty(), "control: overlays in the lathe hall")
+	check_eq(spots[0], spots[1], "the same room, the same overlays")
+	return true
+
+
+func test_off() -> bool:
+	Tuning.add_modifier(SOURCE, &"overlays/on", Tuning.Op.SET, 0.0)
+	var arena := _arena(&"t2_lathe_hall")
+	await physics_frames(1)
+	check(arena.find_children(Overlays.NODE_PREFIX + "*", "Node3D", true, false).is_empty(), "overlays/on 0: none")
+	return true
+
+
+func test_the_press_on_its_frame_never_its_head() -> bool:
+	var press := MachinePress.new().setup(Rect2(-1.0, -1.0, 2.0, 2.0), 0.0)
+	add_node(press)
+	await physics_frames(2)
+	var model := press.get_node_or_null(^"Model") as Node3D
+	if model == null:
+		check(not ResourceLoader.exists(ObstacleLook.PROPS_DIR.path_join(MachinePress.MODEL).path_join("model.glb")), "the press's model is there: it loads")
+		return true
+	var on := model.find_children(Overlays.NODE_PREFIX + "*", "Node3D", false, false)
+	check(on.size() >= 1 and on.size() <= 2, "the lead: its servo and module on its frame: %d" % on.size())
+	for holder: Node in on:
+		var kind := String(holder.name).trim_prefix(Overlays.NODE_PREFIX)
+		check(kind == "servo" or kind == "ai_module_big", "H4 or H7: %s" % kind)
+	check(press.find_children(Overlays.NODE_PREFIX + "*", "Node3D", true, false).size() == on.size(), "none on its head or its ram")
+	return true
