@@ -59,7 +59,8 @@ const CABLES := 3
 const CABLE_APART := 0.12
 ## The lift's lamp: its housing, how far under the floor, its lens dark till a lift comes.
 const LAMP_NAME := "LiftLamp"
-const LAMP_SIZE := Vector3(0.18, 0.14, 0.1)
+## (The lead after 339a377: a spot from the camera, not a dot.)
+const LAMP_SIZE := Vector3(0.36, 0.26, 0.14)
 const LAMP_DROP := 0.35
 const LAMP_OFF := Color(0.3, 0.17, 0.04)
 

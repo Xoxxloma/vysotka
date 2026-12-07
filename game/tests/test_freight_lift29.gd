@@ -5,7 +5,25 @@
 ## by it. Over `lift/cut_from` it dissolves (lift_cut.gdshader). Not in the
 ## ventilation, not in the furnace, not in the shaft room - its cabin hangs
 ## still in its shaft (the lead). Off in the tests unless pinned (TestCase).
+## §3: its load - 1 to 3 of its tier's ready props on its platform, each a model
+## and cut; empty at times; on tier 2 at times a still meat proxy, its cable up
+## the shaft. The lead after 339a377: the warning reads - the lamp's halo, the
+## light a band on the well's walls. §4: at psychosis 70+ now and then (once a
+## room) a thing of the real world rides in it - the empty car seat, the drip
+## stand, or warm headlights out of an empty cabin; reality's warm palette, no
+## violet, no glow.
 extends TestCase
+
+
+## The drum's psychosis as the lift reads it (DrumController's group).
+class FakeDrum extends Node:
+	var total: float = 0.0
+
+	func psychosis_total() -> float:
+		return total
+
+	func psychosis_shown() -> bool:
+		return true
 
 const SOURCE := &"test_freight_lift29"
 const PERIOD := 0.3
@@ -150,4 +168,139 @@ func test_the_stand_in_without_its_model() -> bool:
 	var stand_in := FreightLift._stand_in(Vector2(2.7, 2.7))
 	add_node(stand_in)
 	check(stand_in.get_child_count() >= 5, "the stand-in: a platform, posts and a frame")
+	return true
+
+
+func _warned(id: StringName, knobs: Dictionary) -> FreightLift:
+	for key: StringName in knobs:
+		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, float(knobs[key]))
+	var arena := _arena(id)
+	await physics_frames(1)
+	var lift := _lift(arena)
+	if lift == null:
+		return null
+	await seconds(PERIOD + WARN * 0.6)
+	return lift
+
+
+func test_its_load_by_tier() -> bool:
+	var flats := FreightLift.CARGO_FLATS.map(func(kind: Array) -> String: return String(kind[0]))
+	var workshops := FreightLift.CARGO_WORKSHOPS.map(func(kind: Array) -> String: return String(kind[0]))
+	for pair: Array in [[&"kitchen_v2", flats], [&"t2_lathe_hall", workshops]]:
+		var lift: FreightLift = await _warned(pair[0], {&"lift/empty_chance": 0.0, &"lift/meat_chance": 0.0})
+		check(lift != null and lift.phase == FreightLift.Phase.WARN, "control: %s's lift warning" % pair[0])
+		if lift == null:
+			continue
+		check(lift.loaded.size() >= 1 and lift.loaded.size() <= 3, "§3 %s: 1-3 things: %s" % [pair[0], lift.loaded])
+		check(lift.loaded.all(func(name: String) -> bool: return (pair[1] as Array).has(name)), "§3 %s: its tier's props: %s" % [pair[0], lift.loaded])
+		var load := lift.cabin.get_node_or_null(NodePath(FreightLift.LOAD_NAME)) as Node3D
+		check(load != null and load.get_child_count() == lift.loaded.size(), "on its platform")
+		if load != null:
+			var inner := lift.hole.size * 0.5
+			for thing: Node in load.get_children():
+				var meshes := thing.find_children("*", "MeshInstance3D", true, false)
+				check(not meshes.is_empty() and meshes.all(func(mesh: Node) -> bool: return not ((mesh as MeshInstance3D).mesh is BoxMesh)), "%s a model" % thing.name)
+				check(meshes.all(func(mesh: Node) -> bool: return ((mesh as MeshInstance3D).material_override as ShaderMaterial) != null and ((mesh as MeshInstance3D).material_override as ShaderMaterial).shader == FreightLift.CUT_SHADER), "%s cut over the cut" % thing.name)
+				var at := (thing as Node3D).position
+				check(absf(at.x) < inner.x and absf(at.z) < inner.y, "%s inside the cabin: %s" % [thing.name, at])
+		Tuning.remove_modifiers(SOURCE)
+		var room: Node = lift
+		while room != null and not room is Arena:
+			room = room.get_parent()
+		if room != null:
+			room.queue_free()
+		await physics_frames(1)
+	return true
+
+
+func test_empty_at_times() -> bool:
+	var lift: FreightLift = await _warned(&"t2_lathe_hall", {&"lift/empty_chance": 1.0})
+	check(lift != null and lift.loaded.is_empty(), "§3 an empty cabin: %s" % [str(lift.loaded if lift != null else [])])
+	return true
+
+
+func test_a_still_meat_proxy_its_cable_up_the_shaft() -> bool:
+	var lift: FreightLift = await _warned(&"t2_lathe_hall", {&"lift/empty_chance": 0.0, &"lift/meat_chance": 1.0})
+	check(lift != null and lift.loaded == ([FreightLift.MEAT] as Array[String]), "§3 tier 2: a meat proxy in it")
+	if lift == null:
+		return true
+	var load := lift.cabin.get_node(NodePath(FreightLift.LOAD_NAME))
+	var figure := load.get_node_or_null(^"Figure") as MeatProxies.Figure
+	check(figure != null, "its figure")
+	var cable := load.get_node_or_null(^"FigureCable") as MeshInstance3D
+	check(cable != null, "its cable up the shaft")
+	if figure != null:
+		check(figure.cable != null and not figure.cable.visible, "not its cable down to the floor")
+	if cable != null:
+		check(cable.get_aabb().end.y > 5.0, "the cable going up: %.1f m" % cable.get_aabb().end.y)
+	var flats: FreightLift = await _warned(&"kitchen_v2", {&"lift/empty_chance": 0.0, &"lift/meat_chance": 1.0})
+	check(flats != null and not flats.loaded.has(FreightLift.MEAT), "tier 1: none")
+	return true
+
+
+func test_the_warning_reads() -> bool:
+	var lift: FreightLift = await _warned(&"t2_lathe_hall", {&"lift/blink": 0.01})
+	check(lift != null, "control: the lift")
+	if lift == null:
+		return true
+	var halo := lift.get_parent().find_child("LampHalo", true, false) as MeshInstance3D
+	check(halo != null and halo.visible, "the lamp's halo: a spot on the well's wall")
+	var band := lift.get_node_or_null(^"WellLight") as Node3D
+	check(band != null and band.visible and band.get_child_count() == 4, "the light a band on the well's four walls")
+	check(ShaftLook.LAMP_SIZE.x >= 0.3, "the lamp large: %.2f m" % ShaftLook.LAMP_SIZE.x)
+	return true
+
+
+func _drum(total: float) -> void:
+	var drum := FakeDrum.new()
+	drum.total = total
+	drum.add_to_group(DrumController.GROUP)
+	add_node(drum)
+
+
+func test_a_thing_of_the_real_world_at_psychosis_70() -> bool:
+	_drum(80.0)
+	var lift: FreightLift = await _warned(&"t2_lathe_hall", {&"lift/reality_chance": 1.0, &"lift/empty_chance": 0.0})
+	check(lift != null, "control: the lift")
+	if lift == null:
+		return true
+	check(lift.reality, "§4 psychosis 80: a thing of the real world")
+	var kinds := FreightLift.REALITY.map(func(kind: Array) -> String: return String(kind[0]))
+	check(lift.loaded.size() == 1 and kinds.has(lift.loaded[0]), "§4 one of the story's things: %s" % [lift.loaded])
+	var glow := lift.get_node_or_null(^"LiftGlow") as OmniLight3D
+	check(glow != null and glow.light_color.h > 0.04 and glow.light_color.h < 0.1 and glow.light_color.s < 0.5, "§4 reality's warm light, pale (no ochre, no violet): %s" % (glow.light_color if glow != null else Color()))
+	var load := lift.cabin.get_node(NodePath(FreightLift.LOAD_NAME))
+	for mesh: Node in load.find_children("*", "MeshInstance3D", true, false):
+		var paint := (mesh as MeshInstance3D).material_override as ShaderMaterial
+		# (Unset - the shader's default 0 - reads null.)
+		var energy: Variant = paint.get_shader_parameter(&"emission_energy") if paint != null else null
+		check(paint != null and (energy == null or float(energy) <= 0.01), "§4 no glow on it: %s" % mesh.name)
+	if lift.loaded == (["headlights"] as Array[String]):
+		var beams := load.find_children("Headlight", "SpotLight3D", true, false)
+		check(beams.size() >= 1 and beams.all(func(beam: Node) -> bool: return (beam as SpotLight3D).light_color.h < 0.1), "§4 two warm beams out of the empty cabin")
+	else:
+		check(load.get_child_count() == 1, "§4 the thing on its platform")
+	# Once a room: its next pass carries the tier's load again.
+	await seconds(WARN * 0.5 + PASS + PERIOD + WARN * 0.3)
+	check_eq(lift.phase, FreightLift.Phase.WARN, "control: the next warning")
+	check(not lift.reality, "§4 once a room at most")
+	return true
+
+
+func test_none_under_psychosis_70() -> bool:
+	_drum(60.0)
+	var lift: FreightLift = await _warned(&"t2_lathe_hall", {&"lift/reality_chance": 1.0})
+	check(lift != null and not lift.reality, "§4 psychosis 60: none")
+	return true
+
+
+func test_the_things_are_the_story_s() -> bool:
+	# docs/story.md «Кузов» (the car seat, the drip), «Крыша» (the headlights).
+	var kinds := FreightLift.REALITY.map(func(kind: Array) -> String: return String(kind[0]))
+	check_eq(kinds, ["car_seat", "drip_stand", "headlights"], "§4 the story's things only")
+	for kind: Array in FreightLift.REALITY:
+		if String(kind[1]) != "":
+			check(ResourceLoader.exists(ObstacleLook.PROPS_DIR.path_join(String(kind[1])).path_join("model.glb")), "its ready prop: %s" % kind[1])
+	var warm := FreightLift.REALITY_WARM
+	check(warm.h < 0.1 and warm.s < 0.5, "reality's palette warm and pale: %s" % warm)
 	return true
