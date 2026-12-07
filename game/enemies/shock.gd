@@ -8,7 +8,7 @@
 ## model, red is the enemy's) and bigger (up to `shock/size_cap` x1.25, task 28:
 ## its look only, its body and radius as they were); the line «ПЛАН N %» over
 ## an elite one only. Killed early is cheaper.
-## Its look: the creep's model.
+## Its look: its own model (ShockLook, task 28), the pack a pure yellow.
 class_name Shock
 extends Creep
 

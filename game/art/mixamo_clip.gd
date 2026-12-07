@@ -53,10 +53,11 @@ const HANDS: Array[String] = ["LeftHand", "RightHand"]
 const ELBOWS: Array[String] = ["LeftForeArm", "RightForeArm"]
 
 
-## The clip of `scene` (its longest) on `target`, its tracks at `to_skeleton`
-## (the path from the target's AnimationPlayer root to its skeleton); null
-## without a clip or a skeleton in it.
-static func retarget(scene: PackedScene, target: Skeleton3D, target_to_model: Transform3D, to_skeleton: NodePath, hips: int = HIPS_NONE) -> Animation:
+## The clip of `scene` (its longest, or the one named `clip_name` - a model's
+## own clip, Meshy's, borrowed by another: task 28) on `target`, its tracks at
+## `to_skeleton` (the path from the target's AnimationPlayer root to its
+## skeleton); null without a clip or a skeleton in it.
+static func retarget(scene: PackedScene, target: Skeleton3D, target_to_model: Transform3D, to_skeleton: NodePath, hips: int = HIPS_NONE, clip_name: String = "") -> Animation:
 	if scene == null or target == null:
 		return null
 	var root := scene.instantiate() as Node3D
@@ -64,10 +65,13 @@ static func retarget(scene: PackedScene, target: Skeleton3D, target_to_model: Tr
 	var player := ArtModel.animation_player_of(root)
 	var clip: Animation = null
 	if player != null:
-		for clip_name in player.get_animation_list():
-			var found := player.get_animation(clip_name)
-			if clip == null or found.length > clip.length:
-				clip = found
+		if not clip_name.is_empty():
+			clip = player.get_animation(clip_name) if player.has_animation(clip_name) else null
+		else:
+			for each in player.get_animation_list():
+				var found := player.get_animation(each)
+				if clip == null or found.length > clip.length:
+					clip = found
 	var out: Animation = null
 	if source != null and clip != null:
 		var source_to_model := _to_root(source, root)

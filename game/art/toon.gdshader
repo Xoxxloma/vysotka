@@ -43,6 +43,15 @@ uniform float flatten : hint_range(0.0, 1.0) = 0.85;
 uniform float patch_lod : hint_range(0.0, 8.0) = 4.0;
 // How much of its own hue a colour keeps; the rest turns to cold grey.
 uniform float keep_hue : hint_range(0.0, 1.0) = 0.25;
+// Rules §8як.14 (the author, task 28): a window of pure yellow a material may
+// keep whole - its hue and saturation, no glow (it is paint, not a signal).
+// Off (0) for every material; the shock worker's pack turns it on
+// (shock/yellow_hold). yellow_hue +- yellow_width*0.6 is kept whole: 0.155-0.175,
+// clear of the allies' ochre (<= 0.145).
+uniform float yellow_hold : hint_range(0.0, 1.0) = 0.0;
+uniform float yellow_hue = 0.165;
+uniform float yellow_width : hint_range(0.0, 0.2) = 0.0167;
+uniform float yellow_saturation : hint_range(0.0, 1.0) = 0.35;
 uniform vec3 grey_tint : source_color = vec3(0.92, 0.95, 1.0);
 
 // Steps of light: below band_low the shadow, up to band_high the half tone
@@ -140,7 +149,9 @@ void fragment() {
 	float stroke = ink_lines * smoothstep(ink_line_from, ink_line_from + ink_line_soft, patch_brightness - detail_brightness);
 	vec3 grey = vec3(flat_brightness) * grey_tint;
 	vec3 hued = colour * (flat_brightness / max(brightness, 0.001));
-	vec3 shaped = mix(grey, hued, keep_hue);
+	float yellow = yellow_hold * hue_window(hsv.x, yellow_hue, yellow_width)
+		* smoothstep(yellow_saturation - 0.1, yellow_saturation + 0.1, hsv.y);
+	vec3 shaped = mix(grey, hued, max(keep_hue, yellow));
 	vec3 final_srgb = mix(shaped, sharp_srgb, signal);
 
 	vec3 normal = normalize(NORMAL);

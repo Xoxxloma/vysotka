@@ -19,3 +19,12 @@
 - Эмиссия красного отдельной картой (`emission.png`, она же в glb как emissiveTexture, emissiveFactor 1): насыщенный яркий красный текстуры (глаза, визоры, лампы), не ржавчина; яркость — ручкой в игре.
 - Красное — глаза. Треугольников 10365, сетка не менялась.
 - `fixed_t28.glb` — рядом с `fixed.glb`, скрипты `tools/models/` (README там). Скелет, его покой, inverse bind и ходьба — байт в байт как в `fixed.glb`: Blender только для геометрии, она вписана в оригинал (импорт-экспорт Blender переориентировал бы кости, а перенос клипов Mixamo в игре на них смотрит). Godot читает: Skeleton3D 28 костей, меши со скином, точки — BoneAttachment3D.
+
+## Задание 28, §4–§5 — в игре (game-developer2, 7 декабря 2026)
+
+- `game/art/characters/shock/fixed.glb` = `fixed_t28.glb`, у которого ранец перекрашен в текстуре по выбору автора (§8як.14): тон 0.165, насыщенность 0.85, яркость своя ×1.15, тёмное (< 0.25: шланги, швы) не тронуто.
+  ```
+  .venv/Scripts/python.exe tools/models/rig/recolor_region.py assets/characters/shock/fixed_t28.glb <out> <preview> --box -0.32 0.32 1.08 1.85 -0.62 -0.20 --joints Spine2,Spine1,Spine,Neck --hue 0.165 --sat 0.85 --gain 1.15 --min-value 0.25
+  ```
+- Тон держит этот жёлтый целиком только на материале стахановца: окно `yellow_hold` в `toon.gdshader`, ручка `shock/yellow_hold` (F1, 1/0).
+- Облик `art/shock_look.gd`. Бег — RunFast стрелка, временно: критик просит свой, сутулый и тяжёлый. Тычок — `lead_jab_long` (бьёт правой, где поршень). Оглушение — `stunned` погрузчика, лежит. Покой, удар и смерть — клипы героя.
