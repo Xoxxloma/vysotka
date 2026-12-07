@@ -92,6 +92,13 @@ const WALL_PRESS := 0.06
 const EDGE_WEDGE := 0.15
 ## The frames of its past kept for a put-back's line (half a second).
 const WALL_HISTORY := 30
+## Plan 26 (the lead): the guard's least way out - its steps, how far, the ways
+## round, the gap past the touch (Enemy._free_near).
+const RESCUE_STEP := 0.02
+const RESCUE_REACH := 0.6
+const RESCUE_WAYS := 16
+const RESCUE_GAP := 0.02
+const RESCUE_LIFT := 0.05
 const UNSTACK_DISTANCE := 0.005
 ## A spread round a way in that enter_from() keeps (across the way, not into the wall).
 const ENTRY_SPREAD_MAX := 1.5
@@ -1565,7 +1572,11 @@ func _out_of_walls() -> bool:
 			Events.enemy_unstuck.emit(self, info)
 		return false
 	_pressed_looks = 0
-	var open := nav.nearest_open(at)
+	# The least way out first (the lead: pressed 7 cm, put 0.5 m off by a nav
+	# cell's step - seen); the nav's nearest open cell when none is near.
+	var open := _free_near(layout, at)
+	if not open.is_finite():
+		open = nav.nearest_open(at)
 	if open.is_equal_approx(at):
 		return false
 	var info := _unstuck_info(layout, at, open)
@@ -1575,6 +1586,56 @@ func _out_of_walls() -> bool:
 	wall_rescues += 1
 	Events.enemy_unstuck.emit(self, info)
 	return true
+
+
+## Plan 26 (the lead, QA's doubled seeds: loaders pressed 7-11 cm into a wall
+## put 0.51-0.62 m off - a nav cell's step, seen): the nearest place, up to
+## RESCUE_REACH off, where its whole body is clear of the walls, things and
+## pits' edges and the layout has room for it - along the contact's normal
+## first, then round it - RESCUE_GAP past the touch; INF when none is.
+func _free_near(layout: RoomLayout, at: Vector2) -> Vector2:
+	var own := _body_shape()
+	if own == null or not is_inside_tree():
+		return Vector2.INF
+	var space := get_world_3d().direct_space_state
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = own.shape
+	query.collision_mask = Layers.WORLD | Layers.RAIL
+	query.exclude = [get_rid()]
+	# Its whole body, lifted off the floor it stands on (the floor is WORLD too).
+	var base := global_transform * own.transform
+	base.origin.y += RESCUE_LIFT
+	query.transform = base
+	var ways: Array[Vector2] = []
+	var rest := space.get_rest_info(query)
+	if not rest.is_empty():
+		var normal: Vector3 = rest["normal"]
+		if Vector2(normal.x, normal.z).length() > 0.1:
+			ways.append(Vector2(normal.x, normal.z).normalized())
+	var around: Array[Vector2] = []
+	for k in RESCUE_WAYS:
+		around.append(Vector2.from_angle(TAU * float(k) / float(RESCUE_WAYS)))
+	# Along the normal all the way out first, then each step round it.
+	for pass_ways: Array[Vector2] in [ways, around]:
+		var step := RESCUE_STEP
+		while step <= RESCUE_REACH + 0.001:
+			for way in pass_ways:
+				var to := at + way * (step + RESCUE_GAP)
+				if not layout.is_free(to, body_radius):
+					continue
+				query.transform = Transform3D(base.basis, base.origin + Vector3(to.x - at.x, 0.0, to.y - at.y))
+				if space.intersect_shape(query, 1).is_empty():
+					return to
+			step += RESCUE_STEP
+	return Vector2.INF
+
+
+## Its body's own collision shape (the first CollisionShape3D child).
+func _body_shape() -> CollisionShape3D:
+	for child in get_children():
+		if child is CollisionShape3D and (child as CollisionShape3D).shape != null:
+			return child
+	return null
 
 
 func _remember_frame() -> void:

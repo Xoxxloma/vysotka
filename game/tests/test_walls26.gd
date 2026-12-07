@@ -297,3 +297,25 @@ func test_a_body_pressed_into_a_fused_moves_not_it() -> bool:
 	check(Enemy.flat_distance(creep.global_position, spot) > fused.body_radius + creep.body_radius - 0.1, "the creep out of it: %.2f m apart" % Enemy.flat_distance(creep.global_position, spot))
 	check(Enemy.flat_distance(loader.global_position, spot) > fused.body_radius + loader.body_radius - 0.1, "the loader out of it: %.2f m apart" % Enemy.flat_distance(loader.global_position, spot))
 	return true
+
+
+## The lead (QA's doubled seeds: loaders pressed 7-11 cm put 0.5-0.6 m off, a
+## nav cell's step): a body pressed 0.1 m in goes out the least way - no more
+## than 0.15 m - and clear of the wall.
+func test_a_body_pressed_in_a_little_goes_out_a_little() -> bool:
+	_room()
+	await _physics(2)
+	var enemy := _enemy(CREEP_SCENE, Vector3(WEST + 2.0, 0.0, 0.0))
+	await _physics(14)
+	var pressed := Vector3(WEST + enemy.body_radius - 0.1, 0.0, 0.0)
+	enemy.global_position = pressed
+	# Its two looks at once, no physics frame between (none of its own push out).
+	var rescued := false
+	for look in 2:
+		enemy._wall_check = Enemy.WALL_CHECK_FRAMES
+		rescued = enemy._out_of_walls() or rescued
+	check(rescued, "put out by the guard")
+	var moved := Enemy.flat_distance(enemy.global_position, pressed)
+	check(moved <= 0.15, "the least way: %.3f m" % moved)
+	check(_in_from_wall(enemy) >= enemy.body_radius - 0.005, "clear of the wall: %.3f m in" % _in_from_wall(enemy))
+	return true
