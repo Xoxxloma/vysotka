@@ -11,8 +11,11 @@
 ## fights: after its last wave his machine stalls and he goes limp, switched
 ## off (power_off, WaveDirector lets the room clear) - the threat is in the
 ## fight, nothing to clear up. Never an elite.
-## His look: the creep's model waist-deep in a server cabinet, a manipulator
-## for his arm.
+## His look (task 28, §5): his own model on its cart (FusedLook: the cart along
+## its rail, his torso turning to the hero, his claw on the left); its body the
+## author's table's (§3: 1.7 m, radius 0.55 - the cart 1.05 m wide, the hero not
+## in it). Without it, the old: a capsule waist-deep in a server cabinet on a
+## cart, a manipulator for his arm.
 class_name Fused
 extends Enemy
 
@@ -275,8 +278,14 @@ func power_off() -> void:
 	stop()
 	if hurtbox != null:
 		hurtbox.set_deferred(&"monitorable", false)
-	if visual != null:
+	# His own model bows its torso on the cart (FusedLook); the capsule tilts whole.
+	if visual != null and not _has_look_model():
 		visual.rotation.x = -LIMP_TILT
+
+
+func _has_look_model() -> bool:
+	var look := visual.get_node_or_null(^"Look") as CharacterVisual if visual != null else null
+	return look != null and look.has_model()
 
 
 func is_active() -> bool:
@@ -285,7 +294,7 @@ func is_active() -> bool:
 
 ## The cabinet he grew into round his waist, the manipulator for his right arm.
 func _dress() -> void:
-	if visual == null:
+	if visual == null or _has_look_model():
 		return
 	# §8як.9: on the cart of his rail.
 	var cart := MeshInstance3D.new()
