@@ -29,6 +29,28 @@ const META := "res://run/meta_store.gd"
 const ASK := "Начать заново? Лом, покупки, задания и история будут сброшены"
 const MENU_ORDER: Array[String] = ["Continue", "NewGame", "Settings", "Quit"]
 const MENU_TEXTS: Array[String] = ["Продолжить", "Новая игра", "Настройки", "Выход"]
+## Task 27 §3 (game-developer's slice 5): the intro seen again from the menu - «Вступление» between
+## «Новая игра» and «Настройки» (with the comics on).
+const INTRO := "func play_intro("
+const INTRO_NAME := "Intro"
+const INTRO_TEXT := "Вступление"
+
+
+## The menu's buttons as the rules have them: «Продолжить» with a game begun; «Вступление» once
+## task 27's intro is in the code and the comics are on (the tests keep them off: story/comics 0).
+func _order(begun: bool) -> Array[String]:
+	var out: Array[String] = []
+	for name in MENU_ORDER:
+		if name == "Continue" and not begun:
+			continue
+		out.append(name)
+		if name == "NewGame" and _intro_shown():
+			out.append(INTRO_NAME)
+	return out
+
+
+func _intro_shown() -> bool:
+	return code_holds(INTRO) and Tuning.f(&"story/comics", 0.0) >= 0.5
 
 var _boot: Node
 var _plays: int = 0
@@ -213,10 +235,10 @@ func test_the_menu_and_continue_by_the_save() -> bool:
 	_clean()
 	_settings().call(&"set_flash_seen", true)
 	await _start_boot()
-	check_eq(_menu_names(), ["NewGame", "Settings", "Quit"], "§8н.2 a clean meta.cfg: no «Продолжить»")
+	check_eq(_menu_names(), _order(false), "§8н.2 a clean meta.cfg: no «Продолжить» (task 27 §3: «Вступление» after «Новая игра»)")
 	check(not bool(_boot.get(&"menu").call(&"can_continue")), "§8н.2 no game begun")
 	var texts := visible_texts(_boot.get(&"menu") as Node)
-	for word: String in MENU_TEXTS.slice(1):
+	for word: String in MENU_TEXTS.slice(1) + ([INTRO_TEXT] if _intro_shown() else []):
 		check(texts.has(word), "§8н.2 the menu says «%s»: %s" % [word, texts])
 	check(" ".join(visible_texts(_boot)).contains("ВЫСОТКА"), "§8н.2 the title «ВЫСОТКА»")
 	var boards := _boot.find_children("*", "", true, false).filter(func(node: Node) -> bool: return node.is_in_group(LedBoard.GROUP))
@@ -233,10 +255,41 @@ func test_the_menu_and_continue_by_the_save() -> bool:
 		else:
 			MetaStore.set_steps(&"health", 1)
 		await _start_boot()
-		check_eq(_menu_names(), MENU_ORDER, "§8н.2 a game begun (%s): Продолжить · Новая игра · Настройки · Выход" % row[0])
+		check_eq(_menu_names(), _order(true), "§8н.2 a game begun (%s): Продолжить · Новая игра · (Вступление ·) Настройки · Выход" % row[0])
 		check(bool(_boot.get(&"menu").call(&"can_continue")), "§8н.2 (R-88) %s: «Продолжить»" % row[0])
 		check(visible_texts(_boot.get(&"menu") as Node).has(MENU_TEXTS[0]), "§8н.2 it says «Продолжить»")
 		await _stop_boot()
+	await _done()
+	return true
+
+
+## Task 27 §3: the intro seen again from the menu - «Вступление» plays the comic over the menu, and
+## after it (held E skips it) the menu is there.
+func test_the_menu_plays_the_intro_again() -> bool:
+	if not awaits_text(INTRO, "task 27 §3: the intro again from the menu (game-developer's slice 5)"):
+		return true
+	_clean()
+	_settings().call(&"set_flash_seen", true)
+	# The comics on for this one (the tests keep them off).
+	knob(&"story/comics", 1.0)
+	await _start_boot()
+	var menu: Node = _boot.get(&"menu")
+	check_eq(_menu_names(), _order(false), "§3, §8як.10 «Вступление» after «Новая игра» with the comics on")
+	menu.call(&"press_intro")
+	# No main here, no game clock: frames (60 a second).
+	await physics_frames(30)
+	var comic: Node = null
+	for node in tree.get_nodes_in_group(&"comics"):
+		if node.has_method(&"is_running") and bool(node.call(&"is_running")):
+			comic = node
+	check(comic != null, "§3 «Вступление»: the intro's comic plays")
+	hold(&"interact")
+	await physics_frames(90)
+	release(&"interact")
+	await physics_frames(40)
+	check(not tree.get_nodes_in_group(&"comics").any(func(n: Node) -> bool: return n.has_method(&"is_running") and bool(n.call(&"is_running"))), "§3 the comic skipped by holding E")
+	check(is_instance_valid(menu) and _shown(menu), "§3 after the intro the menu is there")
+	unknob(&"story/comics")
 	await _done()
 	return true
 

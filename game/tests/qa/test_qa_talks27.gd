@@ -44,6 +44,8 @@ const TABLE := "res://text/dialogues.json"
 const SCENE := "scene"
 ## §8як.1 (aac730d): the lines on a return in sets - game-developer's mark of the sets' choice.
 const SETS := "const IN_SET_LAST"
+## Task 27 §3: F1's talks (game-developer's slice 4).
+const F1 := "func enter_shelter_with("
 ## The scriptwriter's batches in strings.csv (their keys, §8як.4).
 const BATCH_IN := "TALK_TEACHER_IN_"
 const BATCH_CONV := "TALK_TEACHER_CONV_"
@@ -367,6 +369,51 @@ func test_a_set_said_only_when_its_when_holds() -> bool:
 	check(not said.is_empty(), "control: sets said after the victories: %s" % [said.keys()])
 	for id: String in barred:
 		check(not said.has(id), "§8о.2 / §8як.3 after a victory with scrap no set %s: %s" % [barred[id], id])
+	_meta_done()
+	return true
+
+
+## Task 27 §3 (game-developer's slice 4, d8d38bf): F1 sets any condition and enters the shelter with
+## it; «Рыжий отвечает: да / нет» a knob of its «Разговоры»; «сбросить услышанное». The list has every
+## condition of §8як.1-2; the shelter's restart stood in for (DebugHud.shelter_restart).
+func test_f1_sets_any_condition_and_enters_the_shelter() -> bool:
+	if not awaits_text(F1, "task 27 §3: F1's talks (game-developer's DebugHud.enter_shelter_with)"):
+		return true
+	_meta_fresh("talks27_f1")
+	await start_main(27301, {&"run/basement": 1.0, &"run/structure": 1.0, &"run/end_screen": 0.0})
+	var panel: Node = main.get(&"hud")
+	var consts: Dictionary = (panel.get_script() as Script).get_script_constant_map()
+	var listed: Array[String] = []
+	for pair: Variant in consts.get("TALK_CONDITIONS", []):
+		listed.append(String((pair as Array)[0]))
+	for kind: Array in ORDER:
+		for condition: String in kind:
+			check(listed.has(condition), "§3 F1 offers the condition %s: %s" % [condition, listed])
+	check(str(consts.get("MAIN_KEYS", [])).contains("talk/hero_answers"), "§3 F1 «Рыжий отвечает: да / нет» - the knob talk/hero_answers")
+	var restarts: Array[int] = []
+	panel.set(&"shelter_restart", func() -> void: restarts.append(1))
+	for condition: String in ["death_brute", "after3", "psy_break", "reach_t2", "death_brigade"]:
+		panel.call(&"enter_shelter_with", StringName(condition))
+		var top: Array = _talks().call(&"conditions", _talks().call(&"facts"))
+		check(not top.is_empty() and String(top[0]) == condition, "§3 F1 «%s»: the return's first condition: %s" % [condition, top])
+	check(restarts.size() == 5, "§3 F1's «в убежище с условием» goes to the shelter each time: %d" % restarts.size())
+	# «сбросить услышанное»: what was heard empty after it.
+	_talks().call(&"pose", &"general")
+	_talks().call(&"entry")
+	panel.call(&"set_panel_open", true)
+	await frames(2)
+	var reset: Button = null
+	for node: Node in panel.find_children("*", "Button", true, false):
+		if (node as Button).text == String(consts.get("TALK_RESET_TEXT", "")):
+			reset = node as Button
+	check(reset != null, "§3 F1 has «сбросить услышанное»")
+	if reset != null:
+		reset.pressed.emit()
+		var after := ConfigFile.new()
+		after.load(MetaStore.file())
+		check(not after.has_section("talks") or after.get_section_keys("talks").is_empty(), "§3 F1's reset empties what was heard")
+	panel.call(&"set_panel_open", false)
+	await finish()
 	_meta_done()
 	return true
 
