@@ -7,7 +7,7 @@
 ## Read by game-developer's names (before his code): the key &"support/aura_radius" (the marker), the
 ## ring AuraRing under the healer, Enemy.in_aura(), pace() / rest_scale(), Health.heal, the burst AuraBurst
 ## in the room, Enemy.is_stunned(); the crowd's middle the mean of the room's living enemies but healers.
-## PENDING till the marker. §7's beam tests (test_qa_healer) stand down with it.
+## PENDING till the marker. §7's beam tests (test_qa_healer) removed with game-developer's slice 2 (b33e9e3).
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")

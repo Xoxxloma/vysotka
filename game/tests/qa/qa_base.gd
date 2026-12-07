@@ -161,15 +161,11 @@ const RULES: Dictionary[StringName, float] = {
 	&"brute/slam_radius": 3.2,
 	&"brute/recovery": 0.8,
 	&"brute/knockback_scale": 0.25,
-	# The healer of D-039 (rules 7): the beam.
+	# The healer of D-039 (rules 7); its beam replaced by an aura (§8як.18, test_qa_aura28).
 	&"support/hp": 35.0,
 	&"support/speed": 4.9,
 	&"support/keep_min": 6.0,
 	&"support/keep_max": 9.0,
-	&"support/beam_heal": 10.0,
-	&"support/beam_range": 8.0,
-	&"support/beam_cooldown": 1.5,
-	&"support/interrupt_stun": 0.5,
 	&"elite/hp_scale": 2.0,
 	## Rules 7 as task 6 changed it (D-043): x1.2 (was 1.15).
 	&"elite/size_scale": 1.2,

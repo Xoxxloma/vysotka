@@ -228,25 +228,14 @@ func test_brute_is_not_staggered_by_punches_but_modules_stun_it() -> bool:
 	return true
 
 
-## Rules 7 (D-039): the healer keeps 6-9 m from the hero and never attacks; its
-## beam has a suite of its own (test_qa_healer).
-func test_support_keeps_6_to_9_m_and_never_attacks() -> bool:
+## Rules 7 (D-039): the healer's health and no attack of its own; its aura and its place in
+## the crowd's middle (§8як.18, 3544a65 - no longer 6-9 m off the hero): test_qa_aura28.
+func test_support_has_35_health_and_never_attacks() -> bool:
 	await _setup(1806, {&"creep/hp": 200.0})
-	# Company far away, so the support keeps its distance.
 	spawn(&"creep", Vector3(10.0, 0.0, -2.0))
 	var support := spawn(&"support", HERO + Vector3(3.0, 0.0, 0.0), true)
 	check_near(support.health.max_hp, RULES[&"support/hp"], "§7 a healer has 35 health")
-	await game_seconds(2.0)
-	# Rules 8як.18 (3544a65): it keeps to the crowd's middle now, not 6-9 m off the hero
-	# (test_qa_aura28); no attack of its own still.
-	var aura := code_holds("&\"support/aura_radius\"")
-	var distance := flat_distance(support.global_position, player.global_position)
-	if not aura:
-		check(distance >= 5.9 and distance <= 9.1, "§7 the healer backs off to 6-9 m: %.2f m" % distance)
-	await game_seconds(1.5)
-	distance = flat_distance(support.global_position, player.global_position)
-	if not aura:
-		check(distance >= 5.9 and distance <= 9.1, "§7 and stays there: %.2f m" % distance)
+	await game_seconds(3.5)
 	check_near(player.health.hp, 100.0, "§7 the healer never attacks")
 	await finish()
 	return true
