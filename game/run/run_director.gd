@@ -2336,6 +2336,8 @@ func _start_tier_room() -> void:
 		if run.path != TierPlan.VENT:
 			roles = _workshop_roles(type, layout, run.rng(STREAM_TIER + 9))
 			layout.fused_spots = roles["fused_spots"]
+			# §8як.9: the rails they ride.
+			layout.rails = Workshops.rails_for(layout, layout.fused_spots)
 	# Every zone of the room before goes with it.
 	for zone in get_tree().get_nodes_in_group(FixerZone.GROUP):
 		(zone as FixerZone).cancel()

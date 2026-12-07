@@ -288,6 +288,15 @@ const FUSED_FROM_SPAWN := 5.0
 const FUSED_FROM_DOOR := 3.0
 const FUSED_FROM_ENTRY := 2.0
 const FUSED_APART := 4.0
+## Rules §8як.9: the fused ride a rail along a wall - RAIL_OFF off it, on free
+## floor all along for the cart (_fused_fits but the hero's way in), RAIL_MIN
+## long at least: the longest runs along the north, west and east walls (the
+## near one the camera looks over has none), one a wall; a fused on each, the
+## point of it nearest the machines he grew into, FUSED_FROM_SPAWN off the
+## hero's way in.
+const RAIL_OFF := 1.0
+const RAIL_MIN := 6.0
+const RAIL_STEP := 0.25
 
 
 ## The rects of the room's things the fused may grow into (FUSED_THEMES').
@@ -305,26 +314,92 @@ static func fused_machines(layout: RoomLayout) -> Array[Rect2]:
 
 static func fused_spots(layout: RoomLayout, count: int, rng: RandomNumberGenerator) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	if count <= 0:
+	var machines := fused_machines(layout)
+	if count <= 0 or machines.is_empty():
 		return out
-	var candidates: Array[Vector2] = []
-	for rect in fused_machines(layout):
-		var centre := rect.get_center()
-		for side: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-			var reach := absf(side.x) * rect.size.x * 0.5 + absf(side.y) * rect.size.y * 0.5 + FUSED_OFF
-			var at := centre + side * reach
-			if _fused_fits(layout, at):
-				candidates.append(at)
-	_shuffle(candidates, rng)
-	for at in candidates:
+	# §8як.9: one on each rail, where it runs nearest his machines.
+	var runs := rails(layout)
+	var order: Array[int] = []
+	for index in range(0, runs.size(), 2):
+		order.append(index)
+	_shuffle(order, rng)
+	for index in order:
 		if out.size() >= count:
 			break
-		var apart := true
-		for taken in out:
-			apart = apart and taken.distance_to(at) >= FUSED_APART
-		if apart:
-			out.append(at)
+		var best := Vector2.INF
+		var best_near := INF
+		var steps := maxi(int(runs[index].distance_to(runs[index + 1]) / RAIL_STEP), 1)
+		for step in steps + 1:
+			var at := runs[index].lerp(runs[index + 1], float(step) / steps)
+			if at.distance_to(layout.player_spawn) < FUSED_FROM_SPAWN:
+				continue
+			var near := INF
+			for rect in machines:
+				near = minf(near, Assemblies.apart(Rect2(at, Vector2.ZERO), rect))
+			if near < best_near:
+				best_near = near
+				best = at
+		if best != Vector2.INF:
+			out.append(best)
 	return out
+
+
+## Rules §8як.9: the rails of `layout` a fused may ride (pairs of ends): the
+## longest free run along each of its north, west and east walls RAIL_OFF off
+## it, RAIL_MIN long at least.
+static func rails(layout: RoomLayout) -> PackedVector2Array:
+	var half := layout.size * 0.5
+	var out := PackedVector2Array()
+	for wall: Array in [
+		[Vector2(-half.x, -half.y + RAIL_OFF), Vector2(half.x, -half.y + RAIL_OFF)],
+		[Vector2(-half.x + RAIL_OFF, -half.y), Vector2(-half.x + RAIL_OFF, half.y)],
+		[Vector2(half.x - RAIL_OFF, -half.y), Vector2(half.x - RAIL_OFF, half.y)],
+	]:
+		var from: Vector2 = wall[0]
+		var to: Vector2 = wall[1]
+		var steps := int(from.distance_to(to) / RAIL_STEP)
+		var best_from := -1
+		var best_to := -1
+		var start := -1
+		for step in steps + 2:
+			var fits := step <= steps and _rail_fits(layout, from.lerp(to, float(step) / steps))
+			if fits and start < 0:
+				start = step
+			elif not fits and start >= 0:
+				if step - 1 - start > best_to - best_from:
+					best_from = start
+					best_to = step - 1
+				start = -1
+		if best_from >= 0 and float(best_to - best_from) * RAIL_STEP >= RAIL_MIN - 0.001:
+			out.append(from.lerp(to, float(best_from) / steps))
+			out.append(from.lerp(to, float(best_to) / steps))
+	return out
+
+
+## The rails of `layout` (rails) its fused at `spots` ride: those a spot is on.
+static func rails_for(layout: RoomLayout, spots: PackedVector2Array) -> PackedVector2Array:
+	var runs := rails(layout)
+	var out := PackedVector2Array()
+	for index in range(0, runs.size(), 2):
+		for spot in spots:
+			if Geometry2D.get_closest_point_to_segment(spot, runs[index], runs[index + 1]).distance_to(spot) < 0.05:
+				out.append_array([runs[index], runs[index + 1]])
+				break
+	return out
+
+
+## The cart of a fused may stand at `at` on a rail: as a fused may, the hero's
+## way in aside (he rides away from it).
+static func _rail_fits(layout: RoomLayout, at: Vector2) -> bool:
+	if not layout.is_free(at, FUSED_CLEAR) or layout.on_machine(at, FUSED_CLEAR + 0.3):
+		return false
+	for door in layout.doors:
+		if door.distance_to(at) < FUSED_FROM_DOOR:
+			return false
+	for point in layout.entry_points:
+		if point.distance_to(at) < FUSED_FROM_ENTRY:
+			return false
+	return true
 
 
 static func _fused_fits(layout: RoomLayout, at: Vector2) -> bool:

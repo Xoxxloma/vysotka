@@ -28,6 +28,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"fused/throw_scale": 2.0,
 	## He swings only with the hero this much past his reach at most.
 	&"fused/wake": 1.5,
+	## Rules §8як.9: his cart's speed along his rail (m/s).
+	&"fused/rail_speed": 1.5,
 }
 ## The second share of a thrown enemy's blow (its tag: no third).
 const THROW_TAG := &"fused_throw"
@@ -36,6 +38,14 @@ const KNOCK_REACH := 0.3
 const CABINET := "server_cabinet"
 const ARM := "manipulator_arm"
 const LIMP_TILT := 0.45
+## Rules §8як.9 (the author: «рельс, по которому он ездит»): the rail he rides
+## (RoomLayout.rails) is the one this near his place; he rides to the point of
+## it opposite the hero when it is RAIL_SLACK off him, stops RAIL_STOP from it.
+const RAIL_NEAR := 0.3
+const RAIL_SLACK := 0.6
+const RAIL_STOP := 0.05
+## His cart under the cabinet.
+const CART_HIGH := 0.18
 
 ## Blows struck (tests); switched off after the last wave.
 var strikes: int = 0
@@ -47,6 +57,13 @@ var _warn_left: float = -1.0
 var _aim: Vector3 = Vector3.FORWARD
 var _zone: PackedVector2Array = PackedVector2Array()
 var telegraph: Telegraph
+## His rail's ends (world XZ); none: he stands as before (§8т.2).
+var rail_from := Vector3.INF
+var rail_to := Vector3.INF
+## True while his cart rides (he never strikes then).
+var riding: bool = false
+var _rail_looked := false
+var _was_riding := false
 
 
 func _init() -> void:
@@ -121,6 +138,8 @@ func _tick(delta: float) -> void:
 		if _warn_left < 0.0:
 			_strike()
 		return
+	if _ride(delta):
+		return
 	_period_left -= delta
 	if _period_left > 0.0 or not has_live_target():
 		if has_live_target():
@@ -189,6 +208,60 @@ func _on_hit_taken(hit: HitInfo) -> void:
 	health.apply_hit(HitInfo.make(hit.amount * more, HitInfo.KIND_THROW, hit.source, Vector3.ZERO, 0.0, THROW_TAG))
 
 
+## True when he has a rail (RoomLayout.rails).
+func on_rail() -> bool:
+	if not _rail_looked:
+		_rail_looked = true
+		_find_rail()
+	return rail_from != Vector3.INF
+
+
+## His rail: the arena's one his place is on.
+func _find_rail() -> void:
+	var arena: Arena = null
+	if is_inside_tree():
+		arena = get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
+	if arena == null or arena.layout == null:
+		return
+	var local := arena.to_local(global_position)
+	var here := Vector2(local.x, local.z)
+	var rails := arena.layout.rails
+	for index in range(0, rails.size() - 1, 2):
+		if Geometry2D.get_closest_point_to_segment(here, rails[index], rails[index + 1]).distance_to(here) <= RAIL_NEAR:
+			rail_from = arena.to_global(Vector3(rails[index].x, 0.0, rails[index].y))
+			rail_to = arena.to_global(Vector3(rails[index + 1].x, 0.0, rails[index + 1].y))
+			return
+
+
+## The point of his rail opposite the hero (its nearest to him).
+func rail_goal() -> Vector3:
+	var goal := Geometry3D.get_closest_point_to_segment(flat(target.global_position), flat(rail_from), flat(rail_to))
+	return Vector3(goal.x, global_position.y, goal.z)
+
+
+## Rules §8як.9: rides his rail to the point opposite the hero - starts when it
+## is RAIL_SLACK off, stops RAIL_STOP from it, never off the rail; a body in the
+## way stops the cart. True while he rides (no blow then).
+func _ride(delta: float) -> bool:
+	riding = false
+	if not on_rail() or not has_live_target():
+		_was_riding = false
+		return false
+	var goal := rail_goal()
+	var off := flat_distance(goal, global_position)
+	if off <= RAIL_STOP or (off < RAIL_SLACK and not _was_riding):
+		_was_riding = false
+		return false
+	var motion := goal - global_position
+	motion.y = 0.0
+	motion = motion.normalized() * minf(tune(&"fused/rail_speed") * delta, off)
+	var hit := move_and_collide(motion)
+	riding = hit == null or hit.get_travel().length() > 0.001
+	_was_riding = true
+	face(direction_to_target())
+	return true
+
+
 ## §8т.7: the room's last wave is down - his machine stalls, he goes limp:
 ## switched off, in nobody's way of the fight (no hurtbox), not counted.
 func power_off() -> void:
@@ -211,13 +284,26 @@ func is_active() -> bool:
 func _dress() -> void:
 	if visual == null:
 		return
+	# §8як.9: on the cart of his rail.
+	var cart := MeshInstance3D.new()
+	cart.name = "Cart"
+	var deck := BoxMesh.new()
+	deck.size = Vector3(1.05, CART_HIGH, 1.05)
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = EnvTargets.COLOR_FRAME
+	steel.metallic = 0.6
+	steel.roughness = 0.45
+	deck.material = steel
+	cart.mesh = deck
+	cart.position = Vector3(0.0, CART_HIGH * 0.5, 0.05)
+	visual.add_child(cart)
 	var cabinet := EnvTarget._model(CABINET, Vector3(1.0, 1.0, 1.0))
 	if cabinet != null:
 		cabinet.name = "Cabinet"
-		cabinet.position = Vector3(0.0, 0.0, 0.05)
+		cabinet.position = Vector3(0.0, CART_HIGH, 0.05)
 		visual.add_child(cabinet)
 	var arm := EnvTarget._model(ARM, Vector3(0.45, 0.75, 0.8))
 	if arm != null:
 		arm.name = "Arm"
-		arm.position = Vector3(0.45, 1.0, -0.2)
+		arm.position = Vector3(0.45, 1.0 + CART_HIGH, -0.2)
 		visual.add_child(arm)
