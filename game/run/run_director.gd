@@ -4577,14 +4577,17 @@ func _on_player_died(hit: HitInfo) -> void:
 
 
 ## Task 27 §3 (ShelterTalks): what killed the hero - "fall" (a pit), "breakdown"
-## (the drum's glitch), "works" (any enemy of tier 2 and on, the lead: one
-## condition till the author asks for each), "trio" (the boss of tier 1), else
-## the enemy's role (creep, brute, shooter...); "" with nobody to blame.
+## (the drum's glitch), "brigade" (tier 2's boss: its chain or one of its men;
+## the author through the lead), "works" (any other enemy of tier 2 and on, the
+## lead: one condition till the author asks for each), "trio" (the boss of tier
+## 1), else the enemy's role (creep, brute, shooter...); "" with nobody to blame.
 func _kind_of_killer(hit: HitInfo) -> String:
 	if hit.tag == Player.FALL_TAG:
 		return "fall"
 	if hit.kind == HitInfo.KIND_GLITCH:
 		return "breakdown"
+	if is_instance_valid(hit.source) and (hit.source is Brigade or hit.source is BrigadeWorker or hit.source is BrigadeChain):
+		return "brigade"
 	if not is_instance_valid(hit.source) or hit.source is not Enemy:
 		return ""
 	if tier_number() >= 2:

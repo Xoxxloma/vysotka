@@ -160,7 +160,8 @@ func test_the_window_types_e_shows_whole_then_next_then_the_choice() -> bool:
 	# §8о.2 (task 20): his meeting, its lines in order, all his.
 	check_eq(panel.speaker(), &"engineer", "§8о.2 the meeting: his second line")
 	check_eq(panel.line_text(), tr(&"TALK_ENGINEER_MEET_2"), "§8о.1 the author's line")
-	for i in 6:
+	# Task 27 §2: the meeting's talk longer, with the hero's answer (E picks it).
+	for i in 24:
 		if talk.at_choice():
 			break
 		await _tap(&"interact")
@@ -179,9 +180,11 @@ func test_the_window_types_e_shows_whole_then_next_then_the_choice() -> bool:
 	check(not PauseOverlay.is_menu_open(tree), "no pause")
 	await physics_frames(2)
 	check(player.has_control(), "the hero free again")
-	# §8н.15б, §8о.2: his lines once a return - the talk again opens at the choice.
+	# Task 27 §2 (in place of §8н.15б, §8о.2's «once a return»): the talk again -
+	# his next one, not the meeting again.
 	await _tap(&"interact")
-	check(talk.talking_ally() == engineer and talk.at_choice(), "§8о.2 the lines once a return: straight to the choice")
+	check(talk.talking_ally() == engineer and not talk.lines().is_empty(), "task 27 §2: again, his next talk")
+	check(talk.lines()[0].get("text") != &"TALK_ENGINEER_MEET_1" if not talk.lines().is_empty() else true, "not the meeting again")
 	check(talk.heard(&"engineer") and not talk.heard(&"doctor"), "the doctor's not heard yet")
 	await _cancel()
 	return true
@@ -208,7 +211,8 @@ func test_the_teacher_s_notebook_and_the_window_s_place() -> bool:
 	var hero_frame := panel.find_child("HeroFrame", true, false) as Control
 	check(ally_frame.get_global_rect().position.x < hero_frame.get_global_rect().position.x, "§8н.14 the ally left, the hero right")
 	check_near(ally_frame.get_global_rect().size.y, 256.0 + 6.0, "§8н.15 about 256 px high", 1.0)
-	for i in 8:
+	# Task 27 §2: the meeting's talk longer, with the hero's answer (E picks it).
+	for i in 24:
 		if talk.at_choice():
 			break
 		await _tap(&"interact")

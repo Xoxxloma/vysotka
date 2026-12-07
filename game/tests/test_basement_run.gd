@@ -234,7 +234,9 @@ func test_e_ends_at_the_teacher_and_walking_off_ends_it() -> bool:
 	await physics_frames(2)
 	await _tap(&"interact")
 	check(teacher.is_talking(), "control: again")
-	check(_director.basement_talk().at_choice(), "§8н.15б the lines once a return: the choice at once")
+	# Task 27 §2 (in place of §8н.15б's «the lines once a return»): «Поговорить»
+	# again - his next talk.
+	check(_director.basement_talk().talking_ally() == teacher, "task 27 §2: again, his next talk")
 	Input.action_press(&"move_down")
 	await physics_frames(2)
 	Input.action_release(&"move_down")

@@ -115,6 +115,7 @@ var _muted: Array[Node3D] = []
 var end_screen: EndScreen
 ## Rules §8и.3: the panel of a talk in the basement.
 var talk_panel: TalkPanel
+var ally_menu: AllyMenu
 ## Rules §8л.5 (task 17): the screen of permanent purchases of the one of the three
 ## the hero talks to - over the talk's panel, the game paused under it.
 var perk_shop: PerkShopScreen
@@ -185,6 +186,10 @@ func _ready() -> void:
 	end_screen.name = "EndScreen"
 	add_child(end_screen)
 	# Rules §8и.3 (task 15): the panel of a talk in the basement.
+	# Task 27 §2: the menu of the one of the three in reach (over the talk's window's place).
+	ally_menu = AllyMenu.new()
+	ally_menu.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(ally_menu)
 	talk_panel = TalkPanel.new()
 	talk_panel.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(talk_panel)
@@ -768,7 +773,7 @@ func _refresh_cover() -> void:
 	if covered == _covered:
 		return
 	_covered = covered
-	for node: CanvasItem in [hud, talk_panel, task_banner]:
+	for node: CanvasItem in [hud, talk_panel, task_banner, ally_menu]:
 		node.modulate.a = 0.0 if covered else 1.0
 
 

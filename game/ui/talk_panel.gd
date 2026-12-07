@@ -18,7 +18,9 @@ class_name TalkPanel
 extends Control
 
 const GROUP := &"talk_panel"
-const WIDTH := 1360.0
+## Task 27 §2 (the author: «расширить окно»): the teacher's old lore lines, up to
+## ~200 signs, whole in it - its text column 896 px wide (1360: 756).
+const WIDTH := 1500.0
 const BOTTOM := 24.0
 const PADDING := 16
 const PORTRAIT := 256.0
@@ -42,6 +44,10 @@ var _name: Label
 var _line: Label
 var _offer: Label
 var _keys: Label
+## Task 27 §2: the hero's answers (BasementTalk.answers) - a button each, the
+## one E picks marked; a click picks either.
+var _answers: HBoxContainer
+var _answer_buttons: Array[Button] = []
 var _talk: BasementTalk
 var _ally: BasementAlly
 var _offer_text: String = ""
@@ -112,6 +118,7 @@ func open(title: String, line: String, offer: String, offer_open: bool) -> void:
 ## the speaker).
 func show_speaker(who: StringName, title: String, text: String, shown: int, keys: String, title_color: Color = NAME_COLOR) -> void:
 	_bark = false
+	_answers.visible = false
 	_talk = null
 	_ally = null
 	visible = true
@@ -135,6 +142,7 @@ func show_speaker(who: StringName, title: String, text: String, shown: int, keys
 
 func close() -> void:
 	visible = false
+	_answers.visible = false
 	_bark = false
 	_talk = null
 	_ally = null
@@ -218,6 +226,7 @@ func _show_talk() -> void:
 		_line.text = ""
 		_set_offer(_offer_text, _offer_open)
 		_keys.text = UiFocus.keys_for(&"DLG_LEAVE", _gamepad)
+		_answers.visible = false
 		return
 	var speaker_who := StringName(line.get("who", who))
 	var hero_speaks := speaker_who == Dialogues.HERO
@@ -228,6 +237,39 @@ func _show_talk() -> void:
 	_line.visible_characters = _talk.typed() if _talk.is_typing() else -1
 	_offer.visible = false
 	_keys.text = Settings.hint(tr(&"DLG_NEXT"), _gamepad) + "   ·   " + UiFocus.keys_for(&"DLG_LEAVE", _gamepad)
+	_show_answers()
+
+
+## Task 27 §2: the hero's answers while the line waits for one.
+func _show_answers() -> void:
+	var given: Array = _talk.answers() if _talk != null and is_instance_valid(_talk) else []
+	_answers.visible = not given.is_empty()
+	for index in _answer_buttons.size():
+		var button := _answer_buttons[index]
+		button.visible = index < given.size()
+		if not button.visible:
+			continue
+		var focused := index == _talk.answer_focus
+		var words := tr(StringName((given[index] as Dictionary).get("text", &"")))
+		button.text = ("▸ " if focused else "   ") + words
+		button.add_theme_color_override(&"font_color", HERO_COLOR if focused else UiStyle.COLOR_TEXT_DIM)
+	if not given.is_empty():
+		_keys.text = Settings.hint(tr(&"DLG_ANSWER"), _gamepad) + "   ·   " + UiFocus.keys_for(&"DLG_LEAVE", _gamepad)
+
+
+## The answers shown now (their words), the one E picks (the tests).
+func answer_texts() -> Array[String]:
+	var out: Array[String] = []
+	for button in _answer_buttons:
+		if _answers.visible and button.visible:
+			out.append(button.text.trim_prefix("▸ ").strip_edges())
+	return out
+
+
+## A click on the answer `index` (the mouse's way; the tests').
+func click_answer(index: int) -> void:
+	if _talk != null and is_instance_valid(_talk):
+		_talk.answer(index)
 
 
 ## The plate and the pictures: `speaker_who` bright with `expression`, the other
@@ -299,6 +341,20 @@ func _build() -> void:
 	_offer.name = "Offer"
 	_offer.visible = false
 	column.add_child(_offer)
+	_answers = HBoxContainer.new()
+	_answers.name = "Answers"
+	_answers.add_theme_constant_override(&"separation", 24)
+	_answers.visible = false
+	column.add_child(_answers)
+	for index in 2:
+		var button := Button.new()
+		button.name = "Answer%d" % (index + 1)
+		button.flat = true
+		button.focus_mode = Control.FOCUS_NONE
+		button.add_theme_font_size_override(&"font_size", LINE_FONT)
+		button.pressed.connect(click_answer.bind(index))
+		_answers.add_child(button)
+		_answer_buttons.append(button)
 	_keys = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	_keys.name = "Keys"
 	column.add_child(_keys)

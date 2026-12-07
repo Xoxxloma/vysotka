@@ -93,7 +93,8 @@ func test_the_teacher_s_line_and_his_notebook_in_the_shelter() -> bool:
 	await _tap(&"interact")
 	var talk := director.basement_talk()
 	var panel := overlay.talk_panel
-	for i in 8:
+	# Task 27 §2: the meeting's talk longer, with the hero's answer (E picks it).
+	for i in 24:
 		if talk.at_choice():
 			break
 		await _tap(&"interact")

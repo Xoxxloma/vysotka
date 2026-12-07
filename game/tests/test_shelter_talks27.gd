@@ -63,6 +63,7 @@ func test_the_conditions_in_the_lead_s_order() -> bool:
 	check_eq(ShelterTalks.conditions(story), want, "§2 the order: breakthrough > first > record > streak > death > psychosis > reach > general")
 	check_eq(ShelterTalks.conditions({"end": "victory", "killer": "brute"}), [&"general"] as Array[StringName], "a victory names no killer")
 	check_eq(ShelterTalks.conditions({"end": "death", "killer": "works"}), [&"death_works", &"general"] as Array[StringName], "the lead: tier 2's enemies «цеха»")
+	check_eq(ShelterTalks.conditions({"end": "death", "killer": "brigade"}), [&"death_brigade", &"death_works", &"general"] as Array[StringName], "the author: the Brigade its own, then the works'")
 	check_eq(ShelterTalks.conditions({"streak": 2}), [&"general"] as Array[StringName], "two in a row is no streak (from %d)" % ShelterTalks.STREAK_FROM)
 	check_eq(ShelterTalks.psy_of(100.0), "break", "the breakdown at 100")
 	check_eq(ShelterTalks.psy_of(75.0), "high", "high from 70")

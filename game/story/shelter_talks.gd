@@ -36,14 +36,14 @@ const GENERAL := &"general"
 const SCENE := &"scene"
 const AFTERS: Array[StringName] = [&"after1", &"after2", &"after3", &"after4"]
 ## What killed him (the save's killer, RunDirector._kind_of_killer).
-const KILLERS: Array[String] = ["creep", "brute", "shooter", "trio", "works", "breakdown", "fall"]
+const KILLERS: Array[String] = ["creep", "brute", "shooter", "trio", "brigade", "works", "breakdown", "fall"]
 ## The lead's order: each level's conditions rank alike.
 const LEVELS: Array = [
 	[&"after4", &"after3", &"after2", &"after1"],
 	[FIRST],
 	[RECORD],
 	[STREAK],
-	[&"death_creep", &"death_brute", &"death_shooter", &"death_trio", &"death_works", &"death_breakdown", &"death_fall"],
+	[&"death_creep", &"death_brute", &"death_shooter", &"death_trio", &"death_brigade", &"death_works", &"death_breakdown", &"death_fall"],
 	[&"psy_break", &"psy_high", &"psy_low"],
 	[&"reach_t2", &"reach_trio", &"reach_t1"],
 	[GENERAL],
@@ -132,6 +132,9 @@ static func conditions(story: Dictionary) -> Array[StringName]:
 	var killer := str(story.get("killer", ""))
 	if str(story.get("end", "")) == "death" and KILLERS.has(killer):
 		out.append(StringName("death_" + killer))
+		# The Brigade is of tier 2's works: its sets first, then theirs.
+		if killer == "brigade":
+			out.append(&"death_works")
 	var psy := str(story.get("psy", ""))
 	if not psy.is_empty():
 		out.append(StringName("psy_" + psy))
