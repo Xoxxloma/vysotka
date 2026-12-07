@@ -35,6 +35,8 @@ var META_PATH: String = qa_meta_path("meta18ui")
 const VIRTUAL := Vector2(1600.0, 900.0)
 ## The armour's bar right over the health's, at most this gap, px.
 const GAP := 6.0
+## Rules 8як.8: the panel of hud_B4 (game-developer-3) - its psychosis arc the mark.
+const PANEL := "class_name PsychosisArc"
 const HINT_REORDER := "E — переставить каморы"
 const HINT_BOTH := "E — обменять улучшение или переставить каморы"
 
@@ -213,10 +215,16 @@ func test_the_armour_s_bar() -> bool:
 	var max_hp := player.health.max_hp
 	var a := bar.get_global_rect()
 	var h := health.get_global_rect()
-	check_near(a.size.x / 15.0, h.size.x / max_hp, "§8м.2 a point of armour as wide as a point of health", 0.05)
-	check_near(a.position.x, h.position.x, "§8м.2 its left edge the health's", 1.0)
-	var gap := h.position.y - a.end.y
-	check(gap >= -0.5 and gap <= GAP, "§8м.2 right over the health's bar: %.1f px between" % gap)
+	# §8як.8 (task 27 §10, the author's hud_B4): the armour steel plates round the health's arc, on the
+	# circle's square - §8м.2's bar over the health's bar (as wide a point, its left edge, right over
+	# it) replaced; its value, share, grey and number as before.
+	if code_holds(PANEL):
+		pending("§8м.2 the armour's bar over the health's - replaced by §8як.8's plates round the health's arc")
+	else:
+		check_near(a.size.x / 15.0, h.size.x / max_hp, "§8м.2 a point of armour as wide as a point of health", 0.05)
+		check_near(a.position.x, h.position.x, "§8м.2 its left edge the health's", 1.0)
+		var gap := h.position.y - a.end.y
+		check(gap >= -0.5 and gap <= GAP, "§8м.2 right over the health's bar: %.1f px between" % gap)
 	player.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE, null, Vector3.FORWARD))
 	await physics_frames(2)
 	check_eq(String(hud.call(&"get_armor_text")), "5", "§8м.2 10 off: «5»")

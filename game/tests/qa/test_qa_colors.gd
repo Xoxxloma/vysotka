@@ -42,9 +42,20 @@ const ALLOWED_TASK_6: Dictionary[StringName, Array] = {
 const ALLY_GROUPS: Array[StringName] = [&"allies", &"basement_allies", &"ally_figures", &"talk_panel"]
 
 
-## Who may wear each signal: rules 7 of task 6; the gold band the allies' (§8и.6).
+## Rules 8як.8 (task 27 §10, the author's hud_B4; game-developer-3's panel): health the hero's teal
+## (its arc, its dark back, its number on the plate; red at 25 % and under, the lead's choice); the
+## psychosis an arc drawn, not a scale of ColorRects.
+const PANEL := "class_name PsychosisArc"
+
+
+## Who may wear each signal: rules 7 of task 6; the gold band the allies' (§8и.6); with the panel
+## (§8як.8) the health teal too.
 func allowed() -> Dictionary[StringName, Array]:
-	return ALLOWED_TASK_6
+	if not code_holds(PANEL):
+		return ALLOWED_TASK_6
+	var out := ALLOWED_TASK_6.duplicate(true)
+	(out[TEAL] as Array).append(&"health")
+	return out
 
 ## The look of a character (D-037), or null.
 static func look_of(character: Node) -> CharacterVisual:
@@ -280,8 +291,10 @@ func _owners_scene(models: float) -> void:
 	check_eq(signal_of(widget.black_color()), VIOLET, "§10.8 the black chamber as the widget draws it is violet")
 	check_eq(signal_of(DrumWidget.COLOR_RECHARGE), VIOLET, "§10.8 the arc of the black chamber's recharge is violet")
 	check(not [RED, VIOLET].has(signal_of(DrumWidget.COLOR_RING)), "§10.8 the cooldown ring of the drum is no red or violet")
-	check_eq(_signals(fight, overlay.hud.psychosis_bar, "Fill"), [VIOLET] as Array[StringName], "§10.8 the psychosis scale is violet")
-	check_eq(signal_of(overlay.hud.psychosis_bar.fill_color()), VIOLET, "§10.8 and so is the colour it reports")
+	# §8як.8: the psychosis an arc the panel draws (its scale's ColorRects hidden) - the colour it draws in.
+	if not code_holds(PANEL):
+		check_eq(_signals(fight, overlay.hud.psychosis_bar, "Fill"), [VIOLET] as Array[StringName], "§10.8 the psychosis scale is violet")
+	check_eq(signal_of(overlay.hud.psychosis_bar.fill_color()), VIOLET, "§10.8, §8як.8 the psychosis' colour (its arc) violet")
 	check(not _signals(fight, overlay.hud.get_health_bar(), "").has(RED), "§10.8 full health is not red")
 	# The world: cold grey-blue, floor and walls lighter than every character's body
 	# (the body is the tone of a character; the small white visor of a creep is a detail).
@@ -1098,6 +1111,9 @@ func owner_of(node: Node) -> StringName:
 			if walker == hud.shot_caption:
 				return StringName("caption:%s" % hud.shot_caption.shown_kind())
 			if walker == hud.get_health_bar():
+				return &"health"
+			# §8як.8: the plate's number of health (Plate/Cells/HealthCell) - the health's.
+			if String(walker.name) == "HealthCell" and hud.is_ancestor_of(walker):
 				return &"health"
 			if walker.name == &"Dash" and hud.is_ancestor_of(walker):
 				return &"dash"
