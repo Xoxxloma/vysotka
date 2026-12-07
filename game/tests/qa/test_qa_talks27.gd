@@ -29,7 +29,8 @@ const ORDER: Array = [
 	["first"],
 	["record"],
 	["streak"],
-	["death_creep", "death_brute", "death_shooter", "death_trio", "death_breakdown", "death_fall", "death_works"],
+	# §8як.2 (2865514, the author's answer): the Brigade its own condition beside the works'.
+	["death_creep", "death_brute", "death_shooter", "death_trio", "death_breakdown", "death_fall", "death_brigade", "death_works"],
 	["psy_break", "psy_high", "psy_low"],
 	["reach_t1", "reach_trio", "reach_t2"],
 	["general"],

@@ -156,6 +156,19 @@ func _lines_of_a_talk(who: StringName) -> Array[String]:
 	return out
 
 
+## The keys of `who`'s talk «meet» in game/text/dialogues.json (a line a key or {text, answers}).
+static func _meet_of(who: String) -> Array[String]:
+	var out: Array[String] = []
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://text/dialogues.json"))
+	if not (parsed is Dictionary):
+		return out
+	for talk: Variant in ((parsed as Dictionary).get(who, {}) as Dictionary).get("conv", []):
+		if talk is Dictionary and String((talk as Dictionary).get("id", "")) == "meet":
+			for line: Variant in (talk as Dictionary).get("lines", []):
+				out.append(String((line as Dictionary).get("text", "")) if line is Dictionary else String(line))
+	return out
+
+
 static func _group_of(key: String) -> String:
 	var parts := key.split("_")
 	return parts[2] if parts.size() >= 4 else ""
@@ -198,15 +211,24 @@ func test_the_meeting_once_whole_then_the_return_and_the_round() -> bool:
 	if not awaits_text(MARK, "rules 8o.2: the meeting"):
 		return true
 	_meta_with(1)
-	await start_main(20101, SHELTER)
+	var talks27 := code_holds(SLICE3)
+	# Task 27 (slice 3): the hero's answers off here (talk/hero_answers 0) - the meeting's own lines.
+	var knobs := SHELTER.duplicate()
+	if talks27:
+		knobs[&"talk/hero_answers"] = 0.0
+	await start_main(20101, knobs)
 	await physics_frames(5)
 	var first := await _lines_of_a_talk(&"teacher")
 	var meet: Array[String] = []
-	for n in (characters_md()["TEACHER"]["MEET"] as Array).size():
-		meet.append("TALK_TEACHER_MEET_%d" % (n + 1))
-	check_eq(first, meet, "§8о.2 (e8a5d30) the first talk after the first death: the meeting whole, in a row")
+	if talks27:
+		# §8як.3: the meeting is the scriptwriter's talk «meet» (task 20's MEET lines in it, grown).
+		meet = _meet_of("teacher")
+		check(not meet.is_empty(), "control: the teacher's talk «meet» in dialogues.json")
+	else:
+		for n in (characters_md()["TEACHER"]["MEET"] as Array).size():
+			meet.append("TALK_TEACHER_MEET_%d" % (n + 1))
+	check_eq(first, meet, "§8о.2 (e8a5d30), §8як.3 the first talk after the first death: the meeting whole, in a row")
 	var again := await _lines_of_a_talk(&"teacher")
-	var talks27 := code_holds(SLICE3)
 	if talks27:
 		# Task 27 §2, §8як.3 (game-developer's slice 3): «Поговорить» plays the talks in turn - a talk
 		# again in the same return is the next talk, not the meeting again.

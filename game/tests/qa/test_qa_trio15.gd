@@ -1075,6 +1075,16 @@ func test_walking_away_ends_the_talk_and_E_at_the_teacher() -> bool:
 		check(bool(_ask(teacher, &"is_talking")), "control: talking to the teacher")
 		var panel := _panel()
 		check(panel != null and String(panel.call(&"offer_text")).strip_edges().is_empty(), "§8и.5 the teacher sells nothing: %s" % (panel.call(&"offer_text") if panel != null else ""))
+		# §8н.14, task 27 §3: E steps the talk's lines (a line two presses, the hero's answer one) -
+		# the meeting longer now; at its end (the choice) E ends the talk.
+		var steps := 0
+		while steps < 24:
+			var dialogue := tree.get_first_node_in_group(&"basement_talk")
+			if dialogue == null or not dialogue.has_method(&"at_choice") or bool(dialogue.call(&"at_choice")):
+				break
+			await tap(&"interact")
+			await game_seconds(0.15)
+			steps += 1
 		await tap(&"interact")
 		await game_seconds(BLEND + 0.2)
 		check(not bool(_ask(teacher, &"is_talking")) and _talking() == null, "§8и.3 (R-83) E at the teacher ends the talk")
