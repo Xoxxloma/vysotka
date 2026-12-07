@@ -165,7 +165,7 @@ const GROUP_REACH := 2.5
 const GROUP := &"module_effects"
 const ARC_PEAK := 1.6
 ## The colour of the presets' throws and their marker: the amber of the
-## technics (§8яб.8: not the hero's teal, not the elite's gold).
+## technics (§8яб.8: not the hero's teal, not the allies' gold).
 const THROW_COLOR := Palette.ORANGE
 const MARKER_WIDTH := 0.04
 ## §8яд.5б-5в (task 25): the aim's outline white, grey with «ПОМЕХИ» in a fixer's field.

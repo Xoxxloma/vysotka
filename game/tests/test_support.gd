@@ -280,3 +280,27 @@ func test_its_ring_the_rim_and_the_burst() -> bool:
 	await seconds(AuraLook.BURST_SEC + 0.2)
 	check(_world.get_node_or_null(NodePath(AuraLook.BURST_NAME)) == null, "and gone after %.1f s" % AuraLook.BURST_SEC)
 	return true
+
+
+
+## The lead (§8як.18, the elite more red - gold is ours): an elite healer's ring
+## thicker and brighter; the run log's enemy-seconds its aura held.
+func test_an_elite_s_ring_and_the_held_seconds() -> bool:
+	_begin()
+	var plain := _support(Vector3(-8.0, 0.0, 0.0))
+	var elite := SUPPORT_SCENE.instantiate() as Support
+	elite.setup(null, null)
+	elite.make_elite()
+	elite.position = Vector3(8.0, 0.0, 0.0)
+	_world.add_child(elite)
+	_enemy(CREEP_SCENE, Vector3(-6.0, 0.0, 0.0))
+	await physics_frames(3)
+	var plain_ring := (plain.get_node_or_null(NodePath(AuraLook.RING_NAME)) as MeshInstance3D).material_override as ShaderMaterial
+	var elite_ring := (elite.get_node_or_null(NodePath(AuraLook.RING_NAME)) as MeshInstance3D).material_override as ShaderMaterial
+	check(float(elite_ring.get_shader_parameter(&"width_m")) > float(plain_ring.get_shader_parameter(&"width_m")) * 1.5, "an elite's ring thicker")
+	check((elite_ring.get_shader_parameter(&"alpha") as Vector2).x > (plain_ring.get_shader_parameter(&"alpha") as Vector2).x, "and brighter")
+	check((elite_ring.get_shader_parameter(&"ring_color") as Color).is_equal_approx(Palette.DANGER), "red, no gold")
+	var held := plain.held_sec
+	await seconds(1.0)
+	check_near(plain.held_sec - held, 1.0, "its aura held one enemy a second: one enemy-second", 0.1)
+	return true

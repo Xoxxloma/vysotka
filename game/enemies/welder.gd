@@ -14,7 +14,7 @@
 ## breaks the line or the beam: it stands `welder/recover` 1 s. The first beam
 ## `welder/first` 2 s after it comes, then `welder/cooldown` 3 s between them.
 ## Health `welder/hp` - the shooter's 40 (tier 2 scales it). The beam's look:
-## an amber arc (orange, not the elite's gold) with a red core of the harm,
+## an amber arc (orange, not the allies' gold) with a red core of the harm,
 ## amber sparks at its end. Task 28, §5: its look its own model (WelderLook:
 ## the mask, the torch at TorchTip burning white-blue, the tanks light steel with
 ## red caps; its body a capsule of radius 0.35), the beam drawn from the

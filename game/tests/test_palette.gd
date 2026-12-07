@@ -51,7 +51,6 @@ func test_the_three_signal_colours_are_what_they_say() -> bool:
 	check(Palette.HERO.s < 0.75 and Palette.HERO_BODY.s < 0.8, "a muted teal, not a bright cyan")
 	for colour: Color in [Palette.GLITCH, Palette.GLITCH_DEEP, Palette.GLITCH_PALE, Palette.GLITCH_HOT]:
 		check(_is_violet(colour), "the glitch is violet: %s" % colour)
-	check(not _is_signal(Palette.ELITE), "the elite's gold is no signal colour")
 	return true
 
 
@@ -101,7 +100,6 @@ func test_the_bodies_wear_the_palette() -> bool:
 	marker.free()
 	check(Telegraph.DANGER == Palette.DANGER, "the telegraphs of attacks are the red of danger")
 	check(_is_red(Enemy.SPAWN_MARK_COLOR), "the mark of an enemy coming is red")
-	check(Enemy.ELITE_COLOR == Palette.ELITE, "the elite stays gold")
 	check(_is_teal(Fists.ARC_COLOR), "the swing of the fists is the hero's teal")
 	return true
 

@@ -10,7 +10,7 @@
 ## is turned round under this node.
 ##
 ## The spot (art bible, section 2): turquoise under the hero, dark red under an
-## enemy, gold under an elite (Enemy.is_elite is set before the enemy enters the tree). A Decal tints only the floor's own colour: the
+## enemy, a brighter red and larger under an elite (Enemy.is_elite is set before the enemy enters the tree; gold is ours (the allies', art bible §2, from 4 December), the elite more red). A Decal tints only the floor's own colour: the
 ## characters are on visual layer 2 and the decal paints layer 1 only, so it
 ## never lands on a body.
 ##
@@ -60,7 +60,7 @@ enum SpotKind { ENEMY, HERO }
 ## Above this speed of the body the run is played, below it the walk.
 @export var run_from: float = 3.5
 ## The spot under the feet: whose it is (the colour follows: hero, enemy, an
-## elite enemy gold), how wide, how strong.
+## elite enemy a brighter red, larger), how wide, how strong.
 @export var spot_kind: SpotKind = SpotKind.ENEMY
 @export var spot_radius: float = 0.6
 @export var spot_strength: float = 0.45

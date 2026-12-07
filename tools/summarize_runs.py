@@ -290,7 +290,7 @@ def stage_a(groups: dict[tuple[str, str], list[dict]], keys: list[tuple[str, str
         rooms = stage_a_rooms(groups[key])
         if not rooms:
             continue
-        healers = {k: sum(room["healers"].get(k, 0) for room in rooms) for k in ("seen", "lived_sec", "healed")}
+        healers = {k: sum(room["healers"].get(k, 0) for room in rooms) for k in ("seen", "lived_sec", "healed", "held_sec")}
         # §8як.18: the aura's hits; a log before it has its beams broken.
         healers["hits"] = sum(room["healers"].get("hits_in_aura", room["healers"].get("beams_broken", 0)) for room in rooms)
         brutes = {k: sum(room["brutes"][k] for room in rooms) for k in ("seen", "hits_in_windup", "hits_in_jam")}
@@ -300,7 +300,7 @@ def stage_a(groups: dict[tuple[str, str], list[dict]], keys: list[tuple[str, str
         rows.append([
             key[0], key[1],
             f"{healers['seen']} · жил {'—' if healers['seen'] == 0 else num(healers['lived_sec'] / healers['seen'])} с · "
-            f"вылечил {num(healers['healed'], 0)} · ударов по хилеру при ауре {healers['hits']}",
+            f"вылечил {num(healers['healed'], 0)} · аура держала {num(healers['held_sec'], 0)} враго-с · ударов по хилеру при ауре {healers['hits']}",
             f"{brutes['seen']} · ударов в замах {brutes['hits_in_windup']} · в заклинивание {brutes['hits_in_jam']}",
             f"{shooters['seen']} · очередей {shooters['bursts']} · заклёпок в героя {shooters['rivets_hero']} / "
             f"в своих {shooters['rivets_own']} / в щит {shooters['rivets_shield']}",

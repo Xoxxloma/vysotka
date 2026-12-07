@@ -66,7 +66,7 @@ func test_the_frames_wear_the_colours_of_their_kinds() -> bool:
 	check(CardFrame.color_of(CardFrame.PASSIVE) != Palette.HERO and CardFrame.color_of(CardFrame.PASSIVE).v < Palette.HERO.v, "passive: the teal muted")
 	for kind in CardFrame.KINDS:
 		var color := CardFrame.color_of(kind)
-		check(color != Palette.DANGER and color != Palette.ELITE and not (color.r > 0.7 and color.g < 0.4), "no red or amber: %s" % kind)
+		check(color != Palette.DANGER and color != Palette.ALLY and not (color.r > 0.7 and color.g < 0.4), "no red or amber: %s" % kind)
 	var frame := CardFrame.new()
 	frame.custom_minimum_size = Vector2(100.0, 100.0)
 	add_node(frame)

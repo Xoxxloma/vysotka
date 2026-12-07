@@ -18,6 +18,10 @@ const COLOR := Palette.DANGER
 const RING_WIDTH := 0.09
 const RING_LIFT := 0.035
 const RING_ALPHA := Vector2(0.35, 0.95)
+## An elite healer's ring (the lead: the elite is more red - gold is ours): this
+## many times as thick, its alpha this low and high.
+const ELITE_WIDTH := 2.0
+const ELITE_ALPHA := Vector2(0.6, 1.0)
 ## The rim's strength on the enemies in the aura, low and high of the pulse.
 const GLOW := Vector2(0.15, 0.7)
 ## The burst: how long, how far past the aura it flies, its light.
@@ -111,11 +115,16 @@ static func ring_mesh(radius: float, burst: bool = false) -> MeshInstance3D:
 
 
 ## `healer`'s ring (RING_NAME): under it, its aura's reach; seen while it lives.
+## An elite's thicker and brighter (ELITE_WIDTH, ELITE_ALPHA).
 static func ring_of(healer: Support) -> MeshInstance3D:
 	var ring := healer.get_node_or_null(NodePath(RING_NAME)) as MeshInstance3D
 	if ring == null:
 		ring = ring_mesh(healer.aura_radius())
 		ring.name = RING_NAME
+		if healer.is_elite:
+			var material := ring.material_override as ShaderMaterial
+			material.set_shader_parameter(&"width_m", RING_WIDTH * ELITE_WIDTH)
+			material.set_shader_parameter(&"alpha", ELITE_ALPHA)
 		healer.add_child(ring)
 	return ring
 

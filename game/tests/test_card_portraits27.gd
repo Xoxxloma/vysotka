@@ -74,8 +74,8 @@ func test_the_card_tab_shows_a_picture_a_silhouette_when_unmet() -> bool:
 	await frames(1)
 	elite.archive_button("elite").grab_focus()
 	await frames(1)
-	check_eq(elite.picture_rim(), Palette.ELITE, "§9 the elite's plate rimmed gold")
-	check(EnemyPortraits.gold_rim(&"elite") and not EnemyPortraits.gold_rim(&"brute"), "the elite's alone")
+	check_eq(elite.picture_rim(), Palette.DANGER, "§9 the elite's plate rimmed red (gold is ours, art bible §2)")
+	check(EnemyPortraits.red_rim(&"elite") and not EnemyPortraits.red_rim(&"brute"), "the elite's alone")
 	check_eq(EnemyPortraits.SCALE_OF.get(&"elite", &""), &"brute", "§9 the elite drawn at the brute's scale (bigger)")
 	elite.close()
 	screen = add_node(PerkShopScreen.new()) as PerkShopScreen

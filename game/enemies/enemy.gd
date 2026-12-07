@@ -123,13 +123,12 @@ const ARENA_GROUP := &"arena"
 const HOLD_DISTANCE := 1.1
 ## A thrown enemy strikes those whose body comes this close to its own.
 const THROW_HIT_MARGIN := 0.25
-## The colour of an elite: nothing else in the game is gold.
-## The elite's gold before task 6 (rules §7, D-043: no gold any more); kept, unused.
-const ELITE_COLOR := Palette.ELITE
+## An elite has no colour of its own (rules §7, D-043; gold is ours (the allies', art bible §2, from 4 December), the elite more red):
+## its glow brighter, its spot larger - more red, more danger.
 ## Said in red above a brute the grab cannot take: a danger, in the interface's red.
 const REFUSAL_TEXT := &"WORD_REFUSAL"
 const REFUSAL_SEC := 0.8
-## The kind of the caption of an elite: ShotCaption writes it in gold.
+## The kind of the caption of an elite: ShotCaption writes it in the danger's red.
 const CAPTION_ELITE := &"elite"
 ## Keys every enemy uses. The only place their defaults live.
 const BASE_TUNING: Dictionary[StringName, float] = {
@@ -485,7 +484,7 @@ func is_active() -> bool:
 
 
 ## Call before add_child(): this enemy is an elite. Its hit points are multiplied
-## by `elite/hp_scale`, its body is gold, bigger by `elite/size_scale` and carries a
+## by `elite/hp_scale`, its body glows a brighter red, bigger by `elite/size_scale` and carries a
 ## glowing augmentation; entering the tree it announces itself (Events.elite_spawned).
 func make_elite() -> void:
 	is_elite = true

@@ -20,7 +20,7 @@
 ##     (rules 2.16-2.19), thrown or knocked in;
 ##   hits_together {"1", "2", "3+"}: for each hit the hero took, how many came
 ##     within SIMULTANEOUS_SEC up to it (itself too); hits_together_max;
-##   healers {seen, lived_sec, healed, hits_in_aura (the hero's on a healer whose aura held somebody, §8як.18)},
+##   healers {seen, lived_sec, healed, held_sec (enemy-seconds its aura held), hits_in_aura (the hero's on a healer whose aura held somebody, §8як.18)},
 ##   brutes {seen, hits_in_windup, hits_in_jam (the hero's blows)},
 ##   shooters {seen, bursts, rivets_hero, rivets_own, rivets_shield};
 ##   creeps {poised (how many times a creep turned hard, rules 2.4),
@@ -158,7 +158,7 @@ func begin_room(label: String = "") -> void:
 		"shield_rivets": 0,
 		"hits_together": {"1": 0, "2": 0, "3+": 0},
 		"hits_together_max": 0,
-		"healers": {"seen": 0, "lived_sec": 0.0, "healed": 0.0, "hits_in_aura": 0},
+		"healers": {"seen": 0, "lived_sec": 0.0, "healed": 0.0, "held_sec": 0.0, "hits_in_aura": 0},
 		"brutes": {
 			"seen": 0, "hits_in_windup": 0, "hits_in_jam": 0,
 			"friendly_hits": _zeros(BRUTE_ATTACKS), "friendly_kills": _zeros(BRUTE_ATTACKS),
@@ -229,8 +229,10 @@ func room_record() -> Dictionary:
 		if is_instance_valid(healer):
 			healers["lived_sec"] += clock - _seen_at.get(id, clock)
 			healers["healed"] += float(healer.get(&"healed_total"))
+			healers["held_sec"] += float(healer.get(&"held_sec"))
 	healers["lived_sec"] = _round(healers["lived_sec"])
 	healers["healed"] = _round(healers["healed"])
+	healers["held_sec"] = _round(healers["held_sec"])
 	var shooters: Dictionary = out["shooters"]
 	shooters["aimed_sec"] = _round(shooters["aimed_sec"])
 	shooters["covered_sec"] = _round(shooters["covered_sec"])
@@ -342,6 +344,7 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 		var healers: Dictionary = _room["healers"]
 		healers["lived_sec"] += clock - _seen_at.get(id, clock)
 		healers["healed"] += float(enemy.get(&"healed_total"))
+		healers["held_sec"] += float(enemy.get(&"held_sec"))
 		_alive_healers.erase(id)
 
 

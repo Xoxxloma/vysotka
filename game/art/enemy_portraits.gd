@@ -24,8 +24,9 @@ const ENEMIES_DIR := "res://enemies/%s.tscn"
 ## Drawn at another's scale (its camera as far as that one's ended), centred by its
 ## own pixels: the elite at the brute's, bigger by its own size (the lead).
 const SCALE_OF: Dictionary[StringName, StringName] = {&"elite": &"brute"}
-## Their card's plate rimmed gold (Palette.ELITE): the elite's mark in the game.
-const GOLD_RIM: Array[StringName] = [&"elite"]
+## Their card's plate rimmed the danger's red (Palette.DANGER: the elite is more
+## red - gold is ours (the allies', art bible §2, from 4 December), the elite more red).
+const RED_RIM: Array[StringName] = [&"elite"]
 ## Not turned round to the camera: the core faces the room from its wall already.
 const FACING_CAMERA: Array[StringName] = [&"house_core"]
 const ELITE := &"elite"
@@ -64,9 +65,9 @@ static func scene_path(role: StringName) -> String:
 	return path if ResourceLoader.exists(path) else ""
 
 
-## True: `role`'s card plate rimmed gold (GOLD_RIM).
-static func gold_rim(role: StringName) -> bool:
-	return GOLD_RIM.has(role)
+## True: `role`'s card plate rimmed red (RED_RIM).
+static func red_rim(role: StringName) -> bool:
+	return RED_RIM.has(role)
 
 
 ## The picture made for `role` (null: not yet, or none).

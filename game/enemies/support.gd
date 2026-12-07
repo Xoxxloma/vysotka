@@ -48,6 +48,8 @@ var aura_members: Array[Enemy] = []
 ## Health its aura gave, all in all (the run log reads it): each member's share of
 ## a tick (two healers on one enemy both count theirs).
 var healed_total: float = 0.0
+## Enemy-seconds its aura held, all in all (the run log: how much it covered).
+var held_sec: float = 0.0
 ## The beam's of section 7 - no more (§8як.18): kept null for its old readers.
 ## Remove with is_beaming() once QA's test_qa_healer and test_qa_metrics (typed
 ## Support, their beam checks) no longer call them (QA's rewrite of §8як.18).
@@ -231,6 +233,7 @@ func _aura_tick(delta: float) -> void:
 			continue
 		other.touch_aura()
 		aura_members.append(other)
+		held_sec += delta
 		healed_total += minf(other.health.max_hp - other.health.hp, other.health.max_hp * rate * delta)
 
 

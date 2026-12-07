@@ -36,7 +36,7 @@ const CATEGORY_TITLES: Dictionary[StringName, String] = {
 ## The colour of a category: the rim and the letters of its chamber on the
 ## widget (the chamber itself is the hero's teal), the block of a module on the
 ## floor, its name on the install screen. Neutral colours only (art bible,
-## section 2): no red, teal or violet, and no gold, which belongs to elites.
+## section 2): no red, teal or violet, and no gold, which is ours (the allies').
 const CATEGORY_COLORS: Dictionary[StringName, Color] = {
 	IMPACT: Palette.ORANGE,
 	ELEMENTAL: Palette.YELLOW,

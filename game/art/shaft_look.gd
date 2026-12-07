@@ -305,7 +305,7 @@ static func _sparks(hole: Rect2, low: float) -> GPUParticles3D:
 ## Task 29, §1 (the author: the holes «как шахта» become the freight lift's
 ## shafts): a square well with a frame - the angle iron round the hole, a muted
 ## yellow-black band outside it on the sides that face the room (the workshops'
-## markings, MARK_YELLOW: never the elite's gold), a low tube railing past the
+## markings, MARK_YELLOW: never the allies' gold), a low tube railing past the
 ## band on those sides (none against a wall), the guide rails down the well's
 ## side walls, the lift's cables into the dark, its amber lamp on the well's far
 ## wall under the floor (dark till a lift comes: FreightLift), the cold light

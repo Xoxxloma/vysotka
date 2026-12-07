@@ -1,6 +1,6 @@
 ## Builds the placeholder geometry of one room from a RoomLayout: floor, four
 ## walls and obstacle blocks, all StaticBody3D on the `world` layer, and the open
-## lift shaft: a black pit with a white-and-black edge (gold belongs to elites) and a body on the `rail`
+## lift shaft: a black pit with a white-and-black edge (gold is ours: the allies') and a body on the `rail`
 ## layer, which holds the player always and an enemy while it walks by itself.
 class_name Arena
 extends Node3D

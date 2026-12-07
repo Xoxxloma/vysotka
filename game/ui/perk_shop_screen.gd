@@ -799,8 +799,8 @@ func _show_picture(id: String, met: bool) -> void:
 	_archive_picture.visible = _tab == TAB_CARDS
 	_portrait.texture = null
 	_portrait.modulate = Color.WHITE if met else SILHOUETTE
-	# The elite's plate rimmed gold, once met (its mark in the game).
-	_picture_plate.border_color = Palette.ELITE if met and EnemyPortraits.gold_rim(StringName(id)) else PICTURE_EDGE
+	# The elite's plate rimmed red, once met (more red: gold is ours, art bible §2).
+	_picture_plate.border_color = Palette.DANGER if met and EnemyPortraits.red_rim(StringName(id)) else PICTURE_EDGE
 	if _tab != TAB_CARDS:
 		return
 	EnemyPortraits.request(StringName(id), self, func(picture: Texture2D) -> void:
