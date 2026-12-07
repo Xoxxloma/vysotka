@@ -1,0 +1,16 @@
+{
+  "id": "01a251d3-2188-7316-8266-9fe9a71df5c2",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A grey relay unit: a small box with a short antenna mast and a small dish, a cable, on a mounting plate, a bolt-on retrofit part for old Soviet machines and walls inside a megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796669121201,
+  "started_at": 1796669121247,
+  "finished_at": 1796669140982,
+  "expires_at": 1796928340982,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251d3-2188-7316-8266-9fe9a71df5c2_0.png?Expires=1796928340&Signature=bb95pfiA2Y0IDYtc7SaJ0Kx6NumZZOHlBYvjU--13l21wZ0zyk5VUBoAfGdxv67VtH7vjZLDmjzRcEOdfNZAyJDMGQg3SczlH8wd20ixG8RAuWYgwzbeKPAMHlKGnNOYPJfcyG9ratxlMlpQnMxTu-5~07hWdNktzqHBZ1l2a9r~RJ4iQZ1AjLsp3t0Zcj~ftEf4QxGZgj3Mpe-rF0GxfLpp6h~NASSj8lh1crmplkxNXkbaaJSFS912-zUvDKgFSZmDyF9rgIO7lIc6lzVyUMYFq4Fl0LRoBLVGDNtTChE1Jfd7hDe-9w58ImrZxEf5p8eKw~TDrMq0iOhRou5FTQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
