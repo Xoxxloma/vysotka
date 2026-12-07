@@ -226,7 +226,7 @@ Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy
 - Окружение — галерея вдоль фасада, игровой ракурс: `docs/style-refs/corridor.png`. Красная обводка на краях балкона там — ошибка генерации, в игре её быть не должно.
 - Враг — громила: `assets/characters/brute/concept.png`, картинка для 3D — `assets/characters/brute/sheet.png`.
 - Герой: `assets/characters/hero/concept.png`, картинка для 3D — `assets/characters/hero/sheet.png`.
-- Ярус 2 — цеха, игровой ракурс (автор): `assets/props/tier2/_rooms/` — литейный (`foundry_1.png`), токарно-сборочный (`lathe_hall_1.png`), швейный (`sewing_hall.png`).
+- Ярус 2 — цеха, игровой ракурс (автор): `assets/props/tier2/_rooms/` — литейный (`foundry_1.png`), токарно-сборочный (`lathe_hall_1.png`), швейный (`sewing_hall.png`), проходная и раздевалка (`checkpoint_1.png`).
 
 ![Коридор-эталон](style-refs/corridor.png)
 ![Громила](../assets/characters/brute/concept.png)
