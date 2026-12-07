@@ -12,7 +12,8 @@
 ## Where it stands: `support/keep_min`..`support/keep_max` from the hero, behind
 ## its own: the brute between it and the hero if there is one, else a creep.
 ## When nobody but supports is left alive in the room it stops backing away and
-## stands. Enraged by a glitch, it walks at the target instead of keeping away.
+## stands (§8яз: Enemy.is_last_in_room, for every ranged role). Enraged by a
+## glitch, it walks at the target instead of keeping away.
 class_name Support
 extends Enemy
 
@@ -102,16 +103,9 @@ func is_beaming() -> bool:
 
 ## True while an enemy that is not a support is alive in the room (one under its
 ## spawn mark too): supports left to themselves do not run from the player.
+## §8яз: no support is company, the healer's nor the inspector's (was: its own role).
 func has_company() -> bool:
-	for node: Node in get_tree().get_nodes_in_group(GROUP):
-		if node == self or node is not Enemy:
-			continue
-		var other: Enemy = node
-		if other.role == role:
-			continue
-		if other.health != null and not other.health.is_dead() and not other.is_queued_for_deletion():
-			return true
-	return false
+	return not is_last_in_room()
 
 
 ## True when the beam may be on `other`: a live ally past its spawn mark, wounded,

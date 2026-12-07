@@ -227,6 +227,12 @@ func _tick(delta: float) -> void:
 		stop()
 		face(direction_to_target())
 		return
+	# §8яз (the night bot's seed 50): the healer's rule its _tick had lost - the
+	# last enemy of the room keeps no distance; it stands and stamps on.
+	if is_last_in_room():
+		stop()
+		face(direction_to_target())
+		return
 	var spot := cover_point()
 	if flat_distance(spot, global_position) > ARRIVED:
 		walk_to(spot, speed, delta)

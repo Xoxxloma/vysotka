@@ -774,6 +774,25 @@ static func damage_scale_of(source: Node) -> float:
 	return Tuning.f(&"elite/damage_scale", BASE_TUNING[&"elite/damage_scale"])
 
 
+## Rules §8яз (the night bot's seed 50: the inspector kept 8-10 m from the hero
+## 60 s): true when no other live enemy is in the room but supports (the healer,
+## the inspector - no company: they never keep one another running) and
+## phantoms; one under its spawn mark counts (it is coming). The last one keeps
+## no distance: the healer's rule of §7 for every ranged role (the healer, the
+## inspector, the shooter, the welder, the fixer) - it stands facing the hero and
+## attacks as ever.
+func is_last_in_room() -> bool:
+	if not is_inside_tree():
+		return false
+	for node: Node in get_tree().get_nodes_in_group(GROUP):
+		if node == self or node is not Enemy or node is Support or Phantom.is_phantom(node):
+			continue
+		var other: Enemy = node
+		if other.health != null and not other.health.is_dead() and not other.is_queued_for_deletion():
+			return false
+	return true
+
+
 ## True while the target exists and is not dead.
 func has_live_target() -> bool:
 	if not is_instance_valid(target) or not target.is_inside_tree():

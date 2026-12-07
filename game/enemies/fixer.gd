@@ -80,7 +80,8 @@ func _tick(delta: float) -> void:
 	_period_left -= delta
 	if _period_left <= 0.0 and zone == null:
 		_set_zone()
-	var spot := _keep_spot()
+	# §8яз: the last enemy of the room keeps no distance; it stands, its zones on.
+	var spot := flat(global_position) if is_last_in_room() else _keep_spot()
 	if flat_distance(spot, global_position) > ARRIVED:
 		walk_to(spot, tune(&"fixer/speed") * pace(), delta)
 	else:

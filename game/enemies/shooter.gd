@@ -355,6 +355,15 @@ func _turn(delta: float) -> void:
 ## target for the rivets. True when it may attack: in its band, with a clear
 ## line to the target for the rivets.
 func _move(delta: float) -> bool:
+	# §8яз: the last enemy of the room keeps no distance and no cover - it stands
+	# facing the target and shoots as ever: with no line for the rivets it steps
+	# out to see him (its attack's own step, not away); the bottle needs none.
+	if is_last_in_room():
+		_fleeing = false
+		_approaching = false
+		var sees := line_is_clear(muzzle_towards_target(), target.global_position)
+		_walk(flat(global_position) if sees or _bottle_next else _stepping_out(), delta)
+		return sees or _bottle_next
 	var distance := distance_to_target()
 	var keep_min := tune(&"shooter/keep_min")
 	var keep_max := tune(&"shooter/keep_max")
@@ -412,6 +421,9 @@ func _may_shoot() -> bool:
 ## In the reload: behind a cover, else behind the nearest creep, within the
 ## band; back to another cover if the target is too near.
 func _hide(delta: float) -> void:
+	if is_last_in_room():
+		_walk(flat(global_position), delta)
+		return
 	if distance_to_target() < tune(&"shooter/flee_range"):
 		_walk(_fall_back(), delta)
 		return

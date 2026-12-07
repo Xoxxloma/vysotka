@@ -171,6 +171,11 @@ func test_it_runs_through_enemies_hurting_none() -> bool:
 
 func test_it_keeps_4_to_6_5_m_and_backs_off_under_3() -> bool:
 	_begin(Vector3(0.0, 0.0, 0.0))
+	# §8яз: a creep far off is its company - the room's last keeps no distance.
+	var creep := CREEP_SCENE.instantiate() as Enemy
+	creep.setup(null, null)
+	creep.position = Vector3(-10.0, 0.0, 13.0)
+	add_node(creep)
 	var welder := _welder(Vector3(0.0, 0.0, 2.0))
 	await seconds(1.5)
 	var near := Enemy.flat(welder.global_position).distance_to(Enemy.flat(_player.global_position))
