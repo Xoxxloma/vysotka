@@ -120,6 +120,9 @@ static func make(id: StringName, mirrored: bool, picks: AssemblyPicks, seed: int
 	redress(layout, form)
 	Assemblies.dress(layout, layout.id, picks, seed)
 	layout.mounts = RoomMounts.of(layout)
+	# Task 28 §5: the meat proxies - after the hazards, the assemblies and the
+	# mounts (each as it was), by a seed of their own.
+	MeatProxies.place(layout, form, seed)
 	return layout
 
 

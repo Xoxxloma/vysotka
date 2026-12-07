@@ -207,6 +207,12 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 			# duct of a chamber - cut low, the slab of the concrete on top.
 			placed += _duct_wall(holder, body, rect, RoomLook.wall_material_of(layout))
 			continue
+		if kind == MeatProxies.KIND:
+			# Task 28 §5: a meat proxy - its figure, no box.
+			for node in body.find_children("*", "MeshInstance3D", false, false):
+				(node as MeshInstance3D).visible = false
+			placed += MeatProxies.build(holder, layout, index)
+			continue
 		if kind == RoomTemplates.PILLAR:
 			# Task 27, §5: a column of the house - plinth, chamfered shaft, cornice.
 			placed += _column(holder, body, rect, RoomLook.wall_material_of(layout))
