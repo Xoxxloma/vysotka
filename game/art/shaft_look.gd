@@ -118,6 +118,12 @@ const FURNACE_MOLTEN := Color(0.85, 0.45, 0.12)
 const FURNACE_GLOW := Color(1.0, 0.6, 0.25)
 const FURNACE_GLOW_ENERGY := 3.0
 const FURNACE_GLOW_REACH := 6.5
+## Task 27, §4: the molten's crust, its glow's strength; its sparks.
+const FURNACE_CRUST := Color(0.16, 0.08, 0.03)
+const FURNACE_MOLTEN_ENERGY := 2.6
+const FURNACE_SPARK := Color(1.0, 0.62, 0.25)
+const SPARKS := 36
+static var _molten_map: ImageTexture
 ## The edge: its stripes, how wide and high round the hole.
 const MARK_YELLOW := Color(0.55, 0.47, 0.16)
 const MARK_BLACK := Color(0.08, 0.08, 0.09)
@@ -189,9 +195,15 @@ static func _furnace(hole: Rect2, top: float) -> Node3D:
 	# The molten metal: a glowing sheet at the bottom, the flame on noise over it.
 	var molten := PlaneMesh.new()
 	molten.size = hole.size * 0.96
+	# Task 27, §4 (the critic after a09953c): its glow from the middle to the
+	# edge in its emission (a map of its own), its paint a dark crust.
 	var hot := StandardMaterial3D.new()
-	hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	hot.albedo_color = FURNACE_MOLTEN
+	hot.albedo_color = FURNACE_CRUST
+	hot.roughness = 0.6
+	hot.emission_enabled = true
+	hot.emission = FURNACE_MOLTEN
+	hot.emission_texture = _molten_glow()
+	hot.emission_energy_multiplier = FURNACE_MOLTEN_ENERGY
 	molten.material = hot
 	var sheet := MeshInstance3D.new()
 	sheet.name = "Molten"
@@ -203,6 +215,7 @@ static func _furnace(hole: Rect2, top: float) -> Node3D:
 	flame.name = "MoltenFlame"
 	flame.position = Vector3(centre.x, top - FURNACE_DEPTH + 0.06, centre.y)
 	edge.add_child(flame)
+	edge.add_child(_sparks(hole, top - FURNACE_DEPTH + 0.1))
 	var glow := OmniLight3D.new()
 	glow.name = "Glow"
 	glow.position = Vector3(centre.x, top + 0.4, centre.y)
@@ -212,6 +225,58 @@ static func _furnace(hole: Rect2, top: float) -> Node3D:
 	glow.shadow_enabled = false
 	edge.add_child(glow)
 	return edge
+
+
+## The molten's glow: white in the middle to a dim edge, mottled (made once).
+static func _molten_glow() -> ImageTexture:
+	if _molten_map != null:
+		return _molten_map
+	var size := 128
+	var noise := FastNoiseLite.new()
+	noise.seed = 1600
+	noise.frequency = 0.06
+	var mottle := noise.get_seamless_image(size, size)
+	var image := Image.create_empty(size, size, false, Image.FORMAT_RGB8)
+	for x in size:
+		for y in size:
+			var off := Vector2(x - size * 0.5, y - size * 0.5).length() / (size * 0.5)
+			var glow := lerpf(1.0, 0.28, smoothstep(0.0, 1.0, off)) * (0.82 + mottle.get_pixel(x, y).r * 0.3)
+			image.set_pixel(x, y, Color(glow, glow, glow))
+	image.generate_mipmaps()
+	_molten_map = ImageTexture.create_from_image(image)
+	return _molten_map
+
+
+## The melt's sparks: amber specks thrown up from it, falling back.
+static func _sparks(hole: Rect2, low: float) -> GPUParticles3D:
+	var sparks := GPUParticles3D.new()
+	sparks.name = "Sparks"
+	sparks.amount = SPARKS
+	sparks.lifetime = 1.4
+	sparks.position = Vector3(hole.get_center().x, low, hole.get_center().y)
+	sparks.visibility_aabb = AABB(Vector3(-hole.size.x, -0.5, -hole.size.y), Vector3(hole.size.x * 2.0, 4.0, hole.size.y * 2.0))
+	var motion := ParticleProcessMaterial.new()
+	motion.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	motion.emission_box_extents = Vector3(hole.size.x * 0.3, 0.05, hole.size.y * 0.3)
+	motion.direction = Vector3.UP
+	motion.spread = 22.0
+	motion.initial_velocity_min = 2.2
+	motion.initial_velocity_max = 3.8
+	motion.gravity = Vector3(0.0, -4.0, 0.0)
+	motion.scale_min = 0.6
+	motion.scale_max = 1.0
+	sparks.process_material = motion
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.06, 0.06)
+	var hot := StandardMaterial3D.new()
+	hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hot.albedo_color = FURNACE_SPARK
+	hot.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	hot.billboard_keep_scale = true
+	quad.material = hot
+	sparks.draw_pass_1 = quad
+	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return sparks
 
 
 ## The shaft as a thing: the angle iron round the hole, what is left of a fence

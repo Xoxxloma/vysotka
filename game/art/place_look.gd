@@ -833,6 +833,78 @@ static func _shade(tint: Color) -> Node3D:
 	return holder
 
 
+## Task 27, §4 (the critic after a09953c: «ковш на цепях из примитивов»): the
+## ladle on its hoist made of primitives - its stand-in barrel and bar chains
+## hidden: a tapered steel bucket with its rim and spout (its molten kept), two
+## chains of links LINK apart up to the hoist.
+const LINK := 0.14
+static var _ladle_steel: StandardMaterial3D
+
+
+static func _ladle(kit: Node3D) -> void:
+	if _ladle_steel == null:
+		_ladle_steel = StandardMaterial3D.new()
+		_ladle_steel.albedo_color = Color(0.2, 0.2, 0.22)
+		_ladle_steel.metallic = 0.6
+		_ladle_steel.roughness = 0.5
+	var chain_xs: Array[float] = []
+	var from_y := 1.9
+	var to_y := 4.9
+	for name: String in ["Ladle", "ChainW", "ChainE"]:
+		var part := kit.get_node_or_null(NodePath(name)) as Node3D
+		if part == null:
+			continue
+		part.visible = false
+		if name != "Ladle":
+			chain_xs.append(part.position.x)
+	var bucket := CylinderMesh.new()
+	bucket.top_radius = 0.78
+	bucket.bottom_radius = 0.58
+	bucket.height = 1.25
+	bucket.material = _ladle_steel
+	var body := MeshInstance3D.new()
+	body.name = "LadleBody"
+	body.mesh = bucket
+	body.position.y = 0.66
+	kit.add_child(body)
+	var lip := TorusMesh.new()
+	lip.inner_radius = 0.72
+	lip.outer_radius = 0.86
+	lip.material = _ladle_steel
+	var rim := MeshInstance3D.new()
+	rim.name = "LadleRim"
+	rim.mesh = lip
+	rim.position.y = 1.28
+	kit.add_child(rim)
+	var nose := BoxMesh.new()
+	nose.size = Vector3(0.28, 0.1, 0.5)
+	nose.material = _ladle_steel
+	var spout := MeshInstance3D.new()
+	spout.name = "LadleSpout"
+	spout.mesh = nose
+	spout.position = Vector3(0.0, 1.24, 0.92)
+	spout.rotation.x = -0.25
+	kit.add_child(spout)
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.045
+	ring.outer_radius = 0.085
+	ring.rings = 6
+	ring.ring_segments = 8
+	ring.material = _ladle_steel
+	for chain in chain_xs.size():
+		var x := chain_xs[chain]
+		var links := int((to_y - from_y) / LINK)
+		for step in links + 1:
+			var link := MeshInstance3D.new()
+			link.name = "Link%d_%d" % [chain, step]
+			link.mesh = ring
+			link.position = Vector3(x, from_y + step * LINK, 0.0)
+			# Each upright, each turned a quarter from the one before.
+			link.rotation = Vector3(0.0, PI * 0.5 * (step % 2), PI * 0.5)
+			link.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			kit.add_child(link)
+
+
 ## Task 27, §4: a hatched zone of the floor (`rect`), the workshops'
 ## yellow-black (T2Materials.stripe, muted; ShaftLook.MARKINGS_GROUP).
 static func _hatch_zone(look: Node3D, item: Dictionary, index: int) -> int:
@@ -1093,6 +1165,8 @@ static func _kit(look: Node3D, item: Dictionary, index: int) -> int:
 	if kit == null:
 		return 0
 	kit.name = "Kit%d_%s" % [index, item["kit"]]
+	if String(item["kit"]) == "ladle_hoist":
+		_ladle(kit)
 	if bool(item.get("dark", false)):
 		# Task 27, §4: the workshops' amber only of the melt and the screens -
 		# a wall thing's light off, its glow kept.

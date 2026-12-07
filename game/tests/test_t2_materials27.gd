@@ -285,3 +285,36 @@ func test_the_housekeeper_in_every_workshop() -> bool:
 				var at: Vector2 = item["at"]
 				check(columns.any(func(column: Rect2) -> bool: return column.grow(0.05).has_point(at)), "§4 %s: its %s on a column: %s" % [layout.id, kit, at])
 	return true
+
+
+## The critic after a09953c: the foundry's pit - the melt's glow from its middle
+## to its edge in its emission, its sparks, the ladle on chains of primitives.
+func test_the_foundry_pit_glows_sparks_and_its_ladle_hangs_on_chains() -> bool:
+	if not RoomLook.available():
+		check(not RoomLook.available(), "no art in this clone")
+		return true
+	var before := RoomLook.enabled
+	RoomLook.enabled = true
+	var arena := Arena.new()
+	arena.layout = _layout(&"foundry")
+	add_node(arena)
+	RoomLook.enabled = before
+	await physics_frames(1)
+	var molten: MeshInstance3D = null
+	for node in arena.find_children("Molten", "MeshInstance3D", true, false):
+		if (node as MeshInstance3D).mesh is PlaneMesh:
+			molten = node
+	check(molten != null, "control: the melt")
+	if molten != null:
+		var hot := (molten.mesh as PlaneMesh).material as StandardMaterial3D
+		check(hot != null and hot.emission_enabled and hot.emission_texture != null, "§4 the melt's glow in a map of its own")
+		if hot != null and hot.emission_texture != null:
+			var glow := hot.emission_texture.get_image()
+			var middle := glow.get_pixel(glow.get_width() / 2, glow.get_height() / 2).r
+			var edge := glow.get_pixel(1, glow.get_height() / 2).r
+			check(middle > edge + 0.3, "§4 from the middle (%.2f) to the edge (%.2f)" % [middle, edge])
+	check(arena.find_child("Sparks", true, false) is GPUParticles3D, "§4 the melt's sparks")
+	check(arena.find_child("LadleBody", true, false) != null and arena.find_child("LadleRim", true, false) != null, "§4 the ladle of primitives")
+	var links := arena.find_children("Link*", "MeshInstance3D", true, false).size()
+	check(links >= 30, "§4 its chains of links: %d" % links)
+	return true
