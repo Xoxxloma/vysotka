@@ -341,12 +341,18 @@ static var _seated_clip: Animation
 ## Its cable (a tube): its width, the piece fixed to the nape's socket
 ## (CablePort's +Z: the way the cable left it, down) - it follows the head - and
 ## where it meets the floor behind the figure.
-const CABLE_RADIUS := 0.022
+## The lead (the author: the man-machine tie is the proxies' main picture): from
+## above the cables were lost on the dark floor - x1.6 thick, a dark grey rubber
+## (never over a middle grey, no signal's hue) with a slight sheen (cable_material:
+## a plain material - the toon draws no highlight), laid on the floor at its radius.
+const CABLE_RADIUS := 0.036
 const CABLE_TOP := 0.22
 const CABLE_FLOOR_BACK := 0.42
-const CABLE_FLOOR_Y := 0.025
+const CABLE_FLOOR_Y := 0.04
 const CABLE_SIDES := 6
-const CABLE_COLOR := Color(0.09, 0.09, 0.1)
+const CABLE_COLOR := Color(0.06, 0.06, 0.065)
+const CABLE_ROUGHNESS := 0.18
+const CABLE_SPECULAR := 0.5
 ## Its head's twitch: how long, how far (degrees about the neck's axis).
 const JERK_SEC := 0.35
 const JERK_DEG := 18.0
@@ -401,11 +407,12 @@ static func tube(points: PackedVector3Array, radius: float) -> ArrayMesh:
 	return surface.commit()
 
 
-## The cables' rubber.
+## The cables' rubber: dark grey with a slight sheen (no toon: it has no highlight).
 static func cable_material() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = CABLE_COLOR
-	material.roughness = 0.85
+	material.roughness = CABLE_ROUGHNESS
+	material.metallic_specular = CABLE_SPECULAR
 	return material
 
 
@@ -437,14 +444,13 @@ static func floor_run(points: PackedVector3Array, down: Vector3, end: Vector3) -
 		points.append(down + run * t + aside * sin(PI * t))
 
 
-## A still cable through `points` (its node's space), toon-lit, no shadow.
+## A still cable through `points` (its node's space), its rubber's sheen (no toon), no shadow.
 static func cable_mesh(name: String, points: PackedVector3Array, material: Material) -> MeshInstance3D:
 	var cable := MeshInstance3D.new()
 	cable.name = name
 	cable.mesh = tube(points, CABLE_RADIUS)
 	cable.material_override = material
 	cable.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	ArtToon.attach(cable)
 	return cable
 
 
@@ -599,7 +605,6 @@ class Figure extends Node3D:
 		if socket != null and chair != null:
 			var top := MeatProxies.socket_piece(material)
 			socket.add_child(top)
-			ArtToon.attach(top)
 			var start := to_local(socket.global_transform * Vector3(0.0, 0.0, MeatProxies.CABLE_TOP * 0.8))
 			var end := chair_point("Port")
 			var bend := (start + end) * 0.5 - Vector3(0.0, MeatProxies.NAPE_SAG, 0.0)
@@ -652,7 +657,6 @@ class Figure extends Node3D:
 		MeatProxies.floor_run(points, down, end)
 		cable = MeatProxies.cable_mesh("Cable", points, material)
 		add_child(cable)
-		ArtToon.attach(top)
 
 
 ## Its head's rare twitch: every `period` seconds a turn of JERK_DEG about the
