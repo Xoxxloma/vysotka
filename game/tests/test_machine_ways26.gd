@@ -59,15 +59,19 @@ func test_the_night_bots_corridor() -> bool:
 			var why := _door_cut(layout, index)
 			check(why == "" or why == "-", "seed %d door %d: %s (belts %s, presses %s)" % [seed, index, why, layout.belts, layout.presses])
 	check(laid > 20, "control: machines laid: %d" % laid)
-	# The bot's own: run 46, tier 2, room 7 - its assemblies' and machines' seeds
-	# as the director draws them, any machine room's place in the tier.
-	for ordinal: int in [1, 3, 5]:
-		for pair_due: bool in [false, true]:
-			var layout := RoomTemplates.make(&"t2_corridor_l", true, null, hash([46, 2, 7, &"assemblies"]))
-			Workshops.lay(layout, ordinal, hash([46, 2, 7, &"machines"]), pair_due)
-			for index in layout.doors.size():
-				var why := _door_cut(layout, index)
-				check(why == "" or why == "-", "run 46 room 7 #%d pair %s door %d: %s (belts %s, presses %s)" % [ordinal, pair_due, index, why, layout.belts, layout.presses])
+	# The bots' own: [run, room, form, mirrored] - run 46 (A3), run 1125 (QA's A4:
+	# t2_corridor_t, its three doors past a press's plate); their assemblies' and
+	# machines' seeds as the director draws them, any machine room's place in the tier.
+	for found: Array in [[46, 7, &"t2_corridor_l", true], [1125, 7, &"t2_corridor_t", false]]:
+		var run: int = found[0]
+		var room: int = found[1]
+		for ordinal: int in [1, 3, 5]:
+			for pair_due: bool in [false, true]:
+				var layout := RoomTemplates.make(found[2], found[3], null, hash([run, 2, room, &"assemblies"]))
+				Workshops.lay(layout, ordinal, hash([run, 2, room, &"machines"]), pair_due)
+				for index in layout.doors.size():
+					var why := _door_cut(layout, index)
+					check(why == "" or why == "-", "run %d room %d #%d pair %s door %d: %s (belts %s, presses %s)" % [run, room, ordinal, pair_due, index, why, layout.belts, layout.presses])
 	return true
 
 
