@@ -232,3 +232,25 @@ func test_the_housekeeper_s_things_on_their_models() -> bool:
 		check(rod.position.y - PlaceLook.SHADE_ROD * 0.5 > lamp.position.y, "the rod from its top up")
 		check(shade.get_node_or_null(^"Face") != null, "its glowing face as before")
 	return true
+
+
+## No. 9 (for dev1's seated meat proxy): the worker's chair's points - Seat (its
+## seat's top, at about 0.4 of its height), Port (its head unit's socket, near
+## its top), Floor (its back's foot).
+func test_the_worker_chair_s_points() -> bool:
+	var scene := ObstacleLook.scene_of("worker_chair")
+	if scene == null:
+		return true
+	var chair := scene.instantiate() as Node3D
+	add_node(chair)
+	var box := ObstacleLook.bounds_of("worker_chair")
+	for name: String in ["Seat", "Port", "Floor"]:
+		check(chair.find_child(name, true, false) != null, "No. 9 its point %s" % name)
+	var seat := chair.find_child("Seat", true, false) as Node3D
+	var port := chair.find_child("Port", true, false) as Node3D
+	if seat != null and port != null:
+		var seat_at := (seat.position.y - box.position.y) / box.size.y
+		var port_at := (port.position.y - box.position.y) / box.size.y
+		check(seat_at > 0.3 and seat_at < 0.55, "the seat at %.2f of its height" % seat_at)
+		check(port_at > 0.8, "the socket near its top: %.2f" % port_at)
+	return true
