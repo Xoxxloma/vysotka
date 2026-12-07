@@ -632,8 +632,12 @@ static func shielded(rect: Rect2, solid: Rect2, others: Array[Rect2]) -> bool:
 			var in_gap := other.position[gap] < between.end[gap] - 0.01 and other.end[gap] > between.position[gap] + 0.01
 			if covers and in_gap:
 				return true
-		elif other.intersects(between.grow(-0.01)):
-			return true
+		else:
+			# (Two things touching leave no floor between: an empty rect, and Rect2
+			# errors on a negative size - meat_proxies.gd's calls found it.)
+			var inner := between.grow(-0.01)
+			if inner.size.x > 0.0 and inner.size.y > 0.0 and other.intersects(inner):
+				return true
 	return false
 
 

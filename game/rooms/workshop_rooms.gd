@@ -210,8 +210,10 @@ const LATHE_STUBS: Array[float] = [-2.7, 1.5, 3.1, 4.7]
 
 
 static func _lathe_hall() -> RoomLayout:
+	# (The north-east enemies' mark back at x 8.8: 19fa244 moved it 1.2 m in from a
+	# north column since gone - it stood 0.6 m off the shaft's edge, x 4-7.)
 	var layout := PlaceRooms._base(Vector2(24.0, 18.0), Vector2(-3.0, 7.6), [
-		Vector2(-6.0, -7.6), Vector2(7.6, -7.0), Vector2(-6.5, 1.2),
+		Vector2(-6.0, -7.6), Vector2(8.8, -7.0), Vector2(-6.5, 1.2),
 		Vector2(6.5, 1.2), Vector2(-8.0, 6.8), Vector2(8.0, 6.8),
 	] as Array[Vector2])
 	# Task 27, §4 (the critic after a09953c, the lead: «колонны рядами вплотную к
