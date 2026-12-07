@@ -191,3 +191,27 @@ func test_no_port_on_a_bin_of_blanks() -> bool:
 		if node is KitItem and (node as KitItem).prop == "parts_bin":
 			check(node.find_children(Overlays.NODE_PREFIX + Overlays.PORT + "-*", "Node3D", true, false).is_empty(), "§D the lead: ports at machines, not on a bin")
 	return true
+
+
+func test_the_broken_lathe_s_module_and_ports_on_machines_not_their_parts() -> bool:
+	var arena := _arena(&"t2_lathe_hall")
+	await physics_frames(1)
+	var broken := 0
+	for node: Node in arena.find_children("*", "Node3D", true, false):
+		var item := node as KitItem
+		if item == null or item.get_child_count() == 0:
+			continue
+		if item.prop == "lathe_broken":
+			broken += 1
+			check_eq(item.find_children(Overlays.NODE_PREFIX + "ai_module_broken-*", "Node3D", true, false).size(), 1, "§C the broken module H5 on the broken lathe")
+		# (dev3: a kit's small grey part never takes a port where its machine is.)
+		if item.prop == "" and Overlays._model_of(item) != null:
+			var holder := item.get_parent()
+			while holder != null and not String(holder.name).begins_with("Obstacle"):
+				holder = holder.get_parent()
+			var named := holder != null and holder.find_children("*", "Node3D", true, false).any(func(other: Node) -> bool: return other is KitItem and (other as KitItem).prop != "" and Overlays.PORT_HOSTS.has((other as KitItem).prop))
+			if named:
+				check(item.find_children(Overlays.NODE_PREFIX + Overlays.PORT + "-*", "Node3D", true, false).is_empty(), "§D no port on %s's grey part %s" % [holder.name, item.name])
+	if ResourceLoader.exists(ObstacleLook.PROPS_DIR.path_join("lathe_broken").path_join("model.glb")):
+		check(broken >= 1, "control: the broken lathes in the lathe hall: %d" % broken)
+	return true

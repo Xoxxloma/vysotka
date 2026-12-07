@@ -319,20 +319,26 @@ static func ports(layout: RoomLayout, look: Node3D) -> int:
 
 ## Of the kits' things under `holder` (an obstacle's), the one with a model
 ## nearest to `to` (the room's floor).
+## A machine with a model first: a grey box ("", a stand-in without its file)
+## only when there is none - never a kit's small part (a lathe's screen, a cap)
+## nearer the cable's end than its machine (dev3's catch after b7d8599).
 static func _item_near(holder: Node, look: Node3D, to: Vector2) -> KitItem:
 	if holder == null:
 		return null
 	var best: KitItem = null
 	var best_distance := INF
-	for node in holder.find_children("*", "Node3D", true, false):
-		var item := node as KitItem
-		if item == null or _model_of(item) == null or not PORT_HOSTS.has(item.prop):
-			continue
-		var at := _relative(item, look).origin
-		var distance := Vector2(at.x, at.z).distance_to(to)
-		if distance < best_distance:
-			best_distance = distance
-			best = item
+	for boxes: bool in [false, true]:
+		for node in holder.find_children("*", "Node3D", true, false):
+			var item := node as KitItem
+			if item == null or _model_of(item) == null or not PORT_HOSTS.has(item.prop) or (item.prop == "") != boxes:
+				continue
+			var at := _relative(item, look).origin
+			var distance := Vector2(at.x, at.z).distance_to(to)
+			if distance < best_distance:
+				best_distance = distance
+				best = item
+		if best != null:
+			return best
 	return best
 
 
