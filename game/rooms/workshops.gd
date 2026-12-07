@@ -98,6 +98,10 @@ const FLOOR_TINT := Color(0.96, 0.92, 0.84)
 const LAMP_EVERY := 3
 const LAMP_SHARE := 0.8
 const LAMP_COLOR := "cold"
+## Task 27, §4 (the author on 4393a07: the shades higher): the pendant lamps'
+## height and their light for the further fall.
+const SHADE_HEIGHT := 3.6
+const SHADE_LIFT_ENERGY := 1.15
 ## §8с.12: the white lines of the aisles - this far inside the walls, off
 ## what stands on the floor by this much, no shorter than this.
 const LINE_IN := 1.1
@@ -149,8 +153,10 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 			item["color"] = LAMP_COLOR
 			item["energy"] = float(item.get("energy", 7.0)) * LAMP_SHARE
 			if FACTORY_FORMS.has(form):
-				# Task 27, §4: the workshops' pendant lamps.
+				# Task 27, §4: the workshops' pendant lamps (the author: higher).
 				item["shade"] = true
+				item["height"] = maxf(float(item.get("height", 3.0)), SHADE_HEIGHT)
+				item["energy"] = float(item["energy"]) * SHADE_LIFT_ENERGY
 		elif kind == "aisle_line":
 			lined = true
 			# §8яв.6: the walkways' yellow (muted, not glowing).

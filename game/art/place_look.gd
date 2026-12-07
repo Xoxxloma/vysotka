@@ -789,7 +789,8 @@ static var _shade_paint: StandardMaterial3D
 static func _shade(tint: Color) -> Node3D:
 	if _shade_paint == null:
 		_shade_paint = StandardMaterial3D.new()
-		_shade_paint.albedo_color = Color(0.22, 0.23, 0.25)
+		# (The author on 4393a07's frames: lighter, higher - the lamps hung higher too.)
+		_shade_paint.albedo_color = Color(0.46, 0.47, 0.5)
 		_shade_paint.metallic = 0.6
 		_shade_paint.roughness = 0.45
 	var holder := Node3D.new()
