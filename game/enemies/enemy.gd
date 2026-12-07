@@ -80,6 +80,18 @@ const FLOOR_Y := 0.0
 ## Two bodies with one centre are parted by the physics along their axis: straight
 ## up (Q-12). One of them is first moved this far across the floor, by its id.
 const UNSTACK_STEP := 0.02
+## Plan 26 (the night bot's find, A3: seed 6, room 2.8, a shock-worker inside the
+## west wall): a body whose middle stands in a wall or a thing of the room is put
+## back on its nav's nearest open point - looked at every WALL_CHECK_FRAMES
+## physics frames, each enemy on a frame of its own.
+const WALL_CHECK_FRAMES := 6
+## A body pressed into the walls deeper than this (its own shape this much
+## narrower still meets them), two looks running, is put back too.
+const WALL_PRESS := 0.06
+## Its body this far over a pit (its middle short of it) as its push ends: off the edge first.
+const EDGE_WEDGE := 0.15
+## The frames of its past kept for a put-back's line (half a second).
+const WALL_HISTORY := 30
 const UNSTACK_DISTANCE := 0.005
 ## A spread round a way in that enter_from() keeps (across the way, not into the wall).
 const ENTRY_SPREAD_MAX := 1.5
@@ -172,6 +184,14 @@ var health: Health
 var hurtbox: Hurtbox
 
 var _knockback: Vector3 = Vector3.ZERO
+## Plan 26, A3: the frames to the next look at the walls; the times put back (tests, the log).
+var _wall_check: int = -1
+var wall_rescues: int = 0
+var _pressed_looks: int = 0
+var _press_probe: Shape3D
+## Its last WALL_HISTORY frames: [x, z, push, thrown, held, stunned, spawning, neighbours' press].
+var _wall_history: Array[PackedFloat32Array] = []
+var _last_separation: float = 0.0
 var _flash_left: float = 0.0
 var _flash_material: StandardMaterial3D
 var _normal_material: Material
@@ -277,6 +297,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_remember_frame()
 	if _spawn_left > 0.0:
 		_spawn_left -= delta
 		if _entering and _entry_velocity != Vector3.ZERO:
@@ -305,18 +326,23 @@ func _physics_process(delta: float) -> void:
 		_tick(delta)
 	var total := move_velocity + _knockback
 	if separation_enabled:
-		total += _separation()
+		var apart := _separation()
+		_last_separation = apart.length()
+		total += apart
 	# The edge of the shaft holds whoever walks; a body knocked back hard goes over it.
 	var flung := _knockback.length() >= tune(&"shaft/min_speed")
 	if flung:
 		collision_mask &= ~Layers.RAIL
 	else:
+		if collision_mask & Layers.RAIL == 0:
+			_off_the_edge()
 		collision_mask |= Layers.RAIL
 	velocity = Vector3(total.x, 0.0, total.z)
 	var pushed := _knockback
 	_unstack()
 	move_and_slide()
 	_keep_on_floor()
+	_out_of_walls()
 	# Flung into a switchboard or a pipe, it is out before it slams the wall (rules §2.17).
 	if flung and _env_take():
 		return
@@ -1420,7 +1446,171 @@ func _unstack() -> void:
 				stacked = true
 				break
 	if stacked:
-		global_position += unstack_direction() * UNSTACK_STEP
+		# Plan 26, A3: a step at a wall never into it - by its collisions with the
+		# walls and the edges only (the body it stands in is no stop: they part).
+		var mask := collision_mask
+		collision_mask = mask & (Layers.WORLD | Layers.RAIL)
+		move_and_collide(unstack_direction() * UNSTACK_STEP)
+		collision_mask = mask
+
+
+## Plan 26, A3 (QA's trace of the night bot's seed 6): its push spent while its
+## body still lies part way over a pit (its middle short of it) - put back on its
+## nav's open floor before the edge's body comes back into its mask: that body's
+## push out of its box goes any way, by a wall into the wall (the stairwell 0.5 m
+## off the wall pressed a shock-worker in, the run stuck). As the hero is
+## (Player._wedged).
+func _off_the_edge() -> void:
+	if not is_instance_valid(_arena):
+		_arena = get_tree().get_first_node_in_group(ARENA_GROUP)
+	var arena := _arena as Arena
+	if arena == null or nav == null or arena.over_pit(global_position):
+		return
+	if not arena.over_pit(global_position, body_radius - EDGE_WEDGE):
+		return
+	var at := Vector2(global_position.x, global_position.z)
+	var open := nav.nearest_open(at)
+	if open.is_equal_approx(at):
+		return
+	var info := _unstuck_info(nav.layout(), at, open)
+	info["why"] = "edge"
+	global_position = Vector3(open.x, global_position.y, open.y)
+	velocity = Vector3.ZERO
+	wall_rescues += 1
+	Events.enemy_unstuck.emit(self, info)
+
+
+## Plan 26, A3: its middle in a wall or a thing of the room (the layout's
+## geometry, no physics: RoomLayout.is_free at no radius) - put back on its nav's
+## nearest open point, its push gone. Not the bosses, the roof's core and
+## antennas, a dummy, the Brigade's workers (they are moved by their own rules);
+## never over a hole (it falls there). True when it was put back.
+func _out_of_walls() -> bool:
+	if _wall_check < 0:
+		_wall_check = get_instance_id() % WALL_CHECK_FRAMES
+	_wall_check += 1
+	if _wall_check < WALL_CHECK_FRAMES:
+		return false
+	_wall_check = 0
+	if nav == null or self is Boss or self is HouseCore or self is RoofAntenna or self is Dummy or self is BrigadeWorker:
+		return false
+	var layout := nav.layout()
+	var at := Vector2(global_position.x, global_position.z)
+	if layout == null or _over_shaft() or _over_hatch() or _over_drop():
+		return false
+	if layout.is_free(at, 0.0):
+		# Its middle out of the walls: is its body pressed into them, two looks running?
+		_pressed_looks = _pressed_looks + 1 if _pressed_into_walls() else 0
+		if _pressed_looks < 2:
+			return false
+	_pressed_looks = 0
+	var open := nav.nearest_open(at)
+	if open.is_equal_approx(at):
+		return false
+	var info := _unstuck_info(layout, at, open)
+	global_position = Vector3(open.x, global_position.y, open.y)
+	velocity = Vector3.ZERO
+	_knockback = Vector3.ZERO
+	wall_rescues += 1
+	Events.enemy_unstuck.emit(self, info)
+	return true
+
+
+func _remember_frame() -> void:
+	_wall_history.append(PackedFloat32Array([
+		global_position.x, global_position.z, _knockback.length(), 1.0 if _thrown else 0.0,
+		1.0 if _holder != null else 0.0, 1.0 if _stun_left > 0.0 else 0.0,
+		1.0 if _spawn_left > 0.0 else 0.0, _last_separation,
+	]))
+	if _wall_history.size() > WALL_HISTORY:
+		_wall_history.pop_front()
+
+
+## Plan 26, A3: the put-back's line - who, from, to, why (its middle in a wall or
+## its body pressed in), how deep (its radius less the room's clearance there),
+## and its last half second: the strongest push, a throw, a hold, a stun, an
+## entry, the neighbours' strongest press, how far it went.
+func _unstuck_info(layout: RoomLayout, at: Vector2, open: Vector2) -> Dictionary:
+	var push := 0.0
+	var press := 0.0
+	var flags := {"thrown": false, "held": false, "stunned": false, "entering": false}
+	for frame in _wall_history:
+		push = maxf(push, frame[2])
+		press = maxf(press, frame[7])
+		flags["thrown"] = bool(flags["thrown"]) or frame[3] > 0.5
+		flags["held"] = bool(flags["held"]) or frame[4] > 0.5
+		flags["stunned"] = bool(flags["stunned"]) or frame[5] > 0.5
+		flags["entering"] = bool(flags["entering"]) or frame[6] > 0.5
+	var went := 0.0
+	if not _wall_history.is_empty():
+		var first := _wall_history[0]
+		went = Vector2(first[0], first[1]).distance_to(at)
+	var script := get_script() as Script
+	var info := {
+		"who": "%s/%s" % [script.get_global_name() if script != null else get_class(), role],
+		"elite": is_elite,
+		"from": [snappedf(at.x, 0.01), snappedf(at.y, 0.01)],
+		"to": [snappedf(open.x, 0.01), snappedf(open.y, 0.01)],
+		"why": "middle" if not layout.is_free(at, 0.0) else "pressed",
+		"depth": snappedf(body_radius - _clearance(layout, at), 0.01),
+		"push_max": snappedf(push, 0.1), "press_max": snappedf(press, 0.1),
+		"went": snappedf(went, 0.01),
+	}
+	info.merge(flags)
+	return info
+
+
+## How far `at` stands from the room's walls and things (RoomLayout's geometry): 0 inside one.
+static func _clearance(layout: RoomLayout, at: Vector2) -> float:
+	var room := layout.bounds()
+	if not room.has_point(at):
+		return 0.0
+	var least := minf(minf(at.x - room.position.x, room.end.x - at.x), minf(at.y - room.position.y, room.end.y - at.y))
+	for index in layout.obstacles.size():
+		if layout.is_broken(index):
+			continue
+		var rect := layout.obstacles[index]
+		var nearest := at.clamp(rect.position, rect.end)
+		least = minf(least, nearest.distance_to(at))
+	return least
+
+
+## Plan 26, A3: its body's shape WALL_PRESS narrower, where it stands, meets the
+## walls (Layers.WORLD): it is pressed into them deeper than that.
+func _pressed_into_walls() -> bool:
+	if not is_inside_tree():
+		return false
+	if _press_probe == null:
+		var own: CollisionShape3D = null
+		for child in get_children():
+			if child is CollisionShape3D:
+				own = child
+				break
+		if own == null or own.shape == null:
+			return false
+		_press_probe = own.shape.duplicate()
+		if _press_probe is CapsuleShape3D:
+			var capsule := _press_probe as CapsuleShape3D
+			capsule.radius = maxf(capsule.radius - WALL_PRESS, 0.05)
+			capsule.height = maxf(capsule.height - WALL_PRESS * 2.0, capsule.radius * 2.0)
+		elif _press_probe is CylinderShape3D:
+			var cylinder := _press_probe as CylinderShape3D
+			cylinder.radius = maxf(cylinder.radius - WALL_PRESS, 0.05)
+			cylinder.height = maxf(cylinder.height - WALL_PRESS * 2.0, 0.1)
+		elif _press_probe is SphereShape3D:
+			var sphere := _press_probe as SphereShape3D
+			sphere.radius = maxf(sphere.radius - WALL_PRESS, 0.05)
+		else:
+			return false
+		set_meta(&"press_shape_at", own.transform)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = _press_probe
+	query.transform = global_transform * (get_meta(&"press_shape_at") as Transform3D)
+	query.collision_mask = Layers.WORLD
+	query.collide_with_bodies = true
+	query.collide_with_areas = false
+	query.exclude = [get_rid()]
+	return not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 ## The way across the floor this enemy steps off a body at its very centre: fixed by its id.

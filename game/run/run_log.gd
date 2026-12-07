@@ -349,6 +349,8 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	Events.player_dash_struck.connect(_on_dash_struck)
 	Events.grab_refused.connect(_on_grab_refused)
 	Events.enemy_thrown.connect(_on_enemy_thrown)
+	# Plan 26, A3: an enemy put back from a wall - its own line (the night bot counts them).
+	Events.enemy_unstuck.connect(_on_enemy_unstuck)
 	Events.throw_hit.connect(_on_throw_hit)
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.drum_spun.connect(_on_drum_spun)
@@ -1437,6 +1439,11 @@ func _on_grab_refused(_enemy: Node3D) -> void:
 
 func _on_enemy_thrown(_enemy: Node3D) -> void:
 	_count("throws")
+
+
+## Plan 26, A3: Enemy._out_of_walls' line (who, from, to, why, depth, its last half second).
+func _on_enemy_unstuck(_enemy: Node3D, info: Dictionary) -> void:
+	_add_event("enemy_unstuck", info)
 
 
 func _on_throw_hit(_victim: Node3D, _thrown: Node3D) -> void:

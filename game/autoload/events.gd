@@ -43,6 +43,9 @@ signal enemy_thrown(enemy: Node3D)
 signal throw_hit(victim: Node3D, thrown: Node3D)
 ## `enemy` went down the lift shaft at `at`.
 signal enemy_fell(enemy: Node3D, at: Vector3)
+## Plan 26, A3: `enemy` found in a wall and put back (Enemy._out_of_walls):
+## `info` who, from, to, why, depth and what came before (the run's log).
+signal enemy_unstuck(enemy: Node3D, info: Dictionary)
 ## The surroundings took `enemy` out (task 2, A2.2): `what` is &"panel", &"pipe"
 ## or &"hatch" (EnvTarget.KIND_*). Emitted before its death.
 signal env_took(enemy: Node3D, what: StringName)

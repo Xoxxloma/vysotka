@@ -23,7 +23,8 @@ const SHAFT_X: Dictionary[StringName, float] = {
 	&"pillars": 2.0,
 	&"block": 3.5,
 	# Past the end of the lane wall: between that wall and the shaft there would be a slot a metre wide.
-	&"lanes": 9.5,
+	# Against the east wall (plan 26, A3: 0.5 m off it a pocket a body is pressed into).
+	&"lanes": 10.0,
 	&"courtyard": 2.0,
 	&"bunkers": -7.0,
 	&"pillar_hall": 10.5,

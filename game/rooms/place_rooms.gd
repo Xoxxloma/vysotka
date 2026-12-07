@@ -878,7 +878,7 @@ static func _corridor_t() -> RoomLayout:
 		[&"upravdom_eye", Vector2(-1.75, -10.98), 0.0],
 	])
 	# The railing at the stairwell (task 5: the stairs fenced, rubbish on them).
-	layout.decor.append({"kind": "railing", "y": -7.4, "from": 11.0, "to": 14.5})
+	layout.decor.append({"kind": "railing", "y": -7.4, "from": 11.0, "to": 15.0})
 	# A lamp over the crossing (rule 7), one over each group.
 	layout.decor.append_array([
 		{"kind": "lamp", "at": Vector2(0.0, -7.0), "height": 2.7, "energy": 7.0, "angle": 55.0},
@@ -888,8 +888,10 @@ static func _corridor_t() -> RoomLayout:
 		# The critic: a stand on the blocks, mid-frame.
 		{"kind": "kit", "kit": "wall_stand", "at": Vector2(1.98, -1.0), "yaw": 90.0},
 	] as Array[Dictionary])
-	# The well of the stairs: a drop at the east end of the far corridor.
-	layout.drops = [Rect2(11.0, -11.0, 3.5, 3.5)] as Array[Rect2]
+	# The well of the stairs: a drop at the east end of the far corridor - against
+	# the wall (plan 26, A3: 0.5 m off it the pocket between held a shock-worker
+	# pressed into the wall, the run stuck; R-55's gaps).
+	layout.drops = [Rect2(11.0, -11.0, 4.0, 3.5)] as Array[Rect2]
 	_hazards(layout, [
 		[EnvTarget.KIND_PANEL, Vector2(-2.0, 5.0)],
 		[EnvTarget.KIND_BARREL, Vector2(-8.5, -7.0)],
