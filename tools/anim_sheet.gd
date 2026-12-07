@@ -7,6 +7,8 @@
 # on a floor marked in metres.
 #
 #   godot --path game --fixed-fps 60 --resolution 1600x900 --script <abs>/tools/anim_sheet.gd -- out=<abs dir> [who=hero,creep,...] [frames=0] [gifs=0] [clips=<substring>]
+#   [models=<abs json>]: in place of the cast, models with the clips put on them
+#   (task 28 §2; the list's form at _model_list; who= picks among its models).
 #
 # Run it by tools\anim_sheet.ps1 (its own user://, then the sheet by
 # tools\anim_sheet.py). With frames=0 only the numbers (it runs headless too).
@@ -106,6 +108,12 @@ var _who: PackedStringArray = PackedStringArray()
 var _frames := true
 var _gifs := true
 var _clip_filter := ""
+## Task 28 §2: a list of models with their Mixamo clips (models=<json>) in place
+## of the cast: each model on a bare look, its clips put on its skeleton.
+var _models := ""
+## The clips of a list's model that are its steps (its "steps" actions): its
+## feet measured as a walk's, not ended as a blow (a strafe is no "walk" by name).
+var _steps := {}
 var _stage: Node3D
 var _views: Array[SubViewport] = []
 var _cams: Array[Camera3D] = []
@@ -133,6 +141,8 @@ func _initialize() -> void:
 				_gifs = pair[1] != "0"
 			"clips":
 				_clip_filter = pair[1]
+			"models":
+				_models = pair[1]
 	if _out.is_empty():
 		push_error("anim_sheet: out=<dir> is needed")
 		quit(2)
@@ -146,6 +156,9 @@ func _initialize() -> void:
 	_build_stage(not shelter)
 	if shelter:
 		await _shelter()
+	if not _models.is_empty():
+		await _model_list(_models)
+		_who = PackedStringArray(["-"])
 	for entry: Array in CAST:
 		if not _who.is_empty() and not _who.has(entry[0]):
 			continue
@@ -265,6 +278,123 @@ func _character(who: String, path: String, speed_key: StringName) -> void:
 	_stage.add_child(host)
 	host.global_position = Vector3.ZERO
 	await _wait(0.3)
+	await _sheet_host(who, path, speed_key, host)
+
+
+## Task 28 §2: the models of `path` (a JSON: models [{name, height, clips:
+## [[action, folder, file, mirrored?]], holes}], dir "res://art/characters/%s/
+## anims/mixamo/%s.fbx"): each on a bare look (CharacterVisual, its model
+## res://art/characters/<name>/fixed.glb, its height), its clips put on its
+## skeleton (MixamoClip.retarget, HIPS_HEIGHT; mirrored on the other hand) in a
+## library "t28" beside its own, then sheeted as a role is. Its holes reported.
+func _model_list(path: String) -> void:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if data is not Dictionary:
+		push_error("anim_sheet: %s is no list of models" % path)
+		return
+	var mixamo := load("res://art/mixamo_clip.gd") as GDScript
+	var art := load("res://art/art_model.gd") as GDScript
+	var dir := str((data as Dictionary).get("dir", "res://art/characters/%s/anims/mixamo/%s.fbx"))
+	for entry: Variant in (data as Dictionary).get("models", []):
+		var model := entry as Dictionary
+		var who := str(model.get("name", ""))
+		if not _who.is_empty() and not _who.has(who):
+			continue
+		var host := CharacterBody3D.new()
+		host.name = who
+		var look: Node3D = (load("res://art/character_visual.gd") as GDScript).new()
+		look.name = "Look"
+		look.set(&"model_name", StringName(who))
+		look.set(&"height", float(model.get("height", 1.8)))
+		host.add_child(look)
+		_stage.add_child(host)
+		host.global_position = Vector3.ZERO
+		await _wait(0.3)
+		if not look.call(&"has_model"):
+			_report[who] = {"error": "no model res://art/characters/%s/fixed.glb" % who}
+			host.queue_free()
+			continue
+		var skeleton := look.get(&"skeleton") as Skeleton3D
+		var player := look.get(&"animation_player") as AnimationPlayer
+		var to_model: Transform3D = art.call(&"to_root", skeleton, look.get(&"model"))
+		var to_skeleton := player.get_node(player.root_node).get_path_to(skeleton)
+		var library := AnimationLibrary.new()
+		var missing: Array[String] = []
+		# A step or a rest loops; a blow, a fall, a death plays once (no seam).
+		var loops: Array = (data as Dictionary).get("loops", [])
+		var steps: Array = (data as Dictionary).get("steps", [])
+		for spec: Variant in model.get("clips", []):
+			var item := spec as Array
+			# [action, folder, file, mirrored?, clip?]: a file "*.glb" is a model of
+			# the project's (res://art/characters/<folder>/<file>), its clip by name.
+			var named := str(item[4]) if item.size() > 4 else ""
+			var file := ("res://art/characters/%s/%s" % [item[1], item[2]]) if str(item[2]).ends_with(".glb") else dir % [item[1], item[2]]
+			var scene := load(file) as PackedScene if ResourceLoader.exists(file) else null
+			if scene != null and not named.is_empty():
+				scene = _one_clip(scene, named)
+			# A named clip of a model by its model too (the shooter's RunFast, the healer's).
+			var label := "%s_%s" % [item[0], str(item[2])] if named.is_empty() else "%s_%s_%s" % [item[0], item[1], named]
+			var clip: Animation = mixamo.call(&"retarget", scene, skeleton, to_model, to_skeleton, mixamo.get(&"HIPS_HEIGHT")) if scene != null else null
+			if clip == null:
+				missing.append(file)
+				continue
+			if item.size() > 3 and bool(item[3]):
+				clip = mixamo.call(&"mirrored", clip, skeleton)
+			# A model that moves some bones only (the fused: his arms, neck and head;
+			# his hips and spine sit in the cart): the other tracks dropped.
+			var only: Array = model.get("tracks_only", [])
+			if not only.is_empty():
+				for track in range(clip.get_track_count() - 1, -1, -1):
+					var bone := String(clip.track_get_path(track).get_concatenated_subnames())
+					if not only.any(func(part: Variant) -> bool: return bone.contains(str(part))):
+						clip.remove_track(track)
+			clip.loop_mode = Animation.LOOP_LINEAR if loops.has(str(item[0])) else Animation.LOOP_NONE
+			library.add_animation(StringName(label), clip)
+			if steps.has(str(item[0])):
+				_steps["t28/" + label] = true
+			if str(item[0]) == str(model.get("idle", "")):
+				look.set(&"idle_animation", "t28/" + label)
+		player.add_animation_library(&"t28", library)
+		print("ANIM %s: %d clips of the list, missing %s, holes %s" % [who, library.get_animation_list().size(), missing, model.get("holes", [])])
+		var moved := {}
+		if _gifs and not (model.get("moving", []) as Array).is_empty():
+			moved = await _model_runs(who, host, look, model.get("moving", []))
+		await _sheet_host(who, "res://art/characters/%s/fixed.glb" % who, &"", host)
+		if _report.has(who):
+			_report[who]["holes"] = model.get("holes", [])
+			_report[who]["missing"] = missing
+			if not moved.is_empty():
+				_report[who]["walks"] = moved
+
+
+## `scene` with its clip `named` alone (MixamoClip.retarget takes a scene's
+## longest): its instance's player emptied but for it, packed anew. Null when
+## it has no such clip.
+func _one_clip(scene: PackedScene, named: String) -> PackedScene:
+	var root := scene.instantiate()
+	var player := (load("res://art/art_model.gd") as GDScript).call(&"animation_player_of", root) as AnimationPlayer
+	var clip: Animation = null
+	if player != null:
+		for name in player.get_animation_list():
+			if String(name) == named or String(name).get_slice("/", 1) == named:
+				clip = player.get_animation(name)
+		for library in player.get_animation_library_list():
+			player.remove_animation_library(library)
+	var out: PackedScene = null
+	if clip != null:
+		var only := AnimationLibrary.new()
+		only.add_animation(StringName(named), clip)
+		player.add_animation_library(&"", only)
+		out = PackedScene.new()
+		if out.pack(root) != OK:
+			out = null
+	root.free()
+	return out
+
+
+## The sheet of one character on `host` (its look found): what _character did
+## after its scene was in.
+func _sheet_host(who: String, path: String, speed_key: StringName, host: Node3D) -> void:
 	var look := _look_of(host)
 	if look == null or not look.call(&"has_model"):
 		_report[who] = {"error": "no model"}
@@ -313,7 +443,7 @@ func _character(who: String, path: String, speed_key: StringName) -> void:
 	_skin_by_median(info, skins, skeleton)
 	await _action_ends(look, skeleton, bones, host, info)
 	_report[who] = info
-	if _gifs and _walker(who):
+	if _gifs and _walker(who) and _models.is_empty():
 		await _walks(who, host, look, info)
 	host.queue_free()
 	await _wait(0.1)
@@ -543,7 +673,7 @@ func _clip(who: String, look: Node3D, player: AnimationPlayer, skeleton: Skeleto
 
 func _locomotion(clip: String, info: Dictionary) -> bool:
 	var name := clip.to_lower()
-	return clip == info["walk"] or clip == info["run"] or name.contains("walk") or name.contains("run") or name.contains("jog")
+	return _steps.has(clip) or clip == info["walk"] or clip == info["run"] or name.contains("walk") or name.contains("run") or name.contains("jog")
 
 
 ## The wrist against the rest pose: x the bend (the hand's long axis off the
@@ -663,6 +793,20 @@ func _feet(track: Dictionary, front: Vector3, clip: String, info: Dictionary) ->
 	for part in ["LeftFoot", "RightFoot"]:
 		for p: Vector3 in track[part]:
 			lowest = minf(lowest, p.y)
+	# A sideways step (a strafe) walks across its front: its low feet go to the
+	# side against the hips. Measured along its own way then (else its stance's
+	# whole travel read as a slide across, 49-65 cm on task 28's strafes).
+	var side := Vector3.UP.cross(front).normalized()
+	var feet_way := Vector3.ZERO
+	for part in ["LeftFoot", "RightFoot"]:
+		var feet_list: Array = track[part]
+		var hips_track: Array = track["Hips"]
+		for i in range(1, feet_list.size()):
+			if (feet_list[i] as Vector3).y <= lowest + PLANTED_M:
+				var step := -(((feet_list[i] as Vector3) - (feet_list[i - 1] as Vector3)) - ((hips_track[i] as Vector3) - (hips_track[i - 1] as Vector3)))
+				feet_way += Vector3(step.x, 0.0, step.z)
+	if absf(feet_way.dot(side)) > absf(feet_way.dot(front)):
+		front = side * signf(feet_way.dot(side))
 	# The way the clip walks: a backward walk's planted foot goes forward against
 	# the hips. The low feet's mean way along the front sets the sign.
 	var way := 0.0
@@ -1275,6 +1419,11 @@ static func _cross_depth(node: Node3D, from: Vector3, to: Vector3) -> float:
 func _action_ends(look: Node3D, skeleton: Skeleton3D, bones: Dictionary, host: Node3D, info: Dictionary) -> void:
 	var player := look.get(&"animation_player") as AnimationPlayer
 	var idle := String(look.get(&"idle_animation"))
+	# A model of a list with no rest of its own: no stance to end in, the end of
+	# a blow not measured (it went to the rest pose, a jump of nothing real).
+	if not _models.is_empty() and not player.has_animation(idle):
+		info["action_ends"] = "not measured: no stance"
+		return
 	for clip: String in info["clips"]:
 		var lower := clip.to_lower()
 		if _locomotion(clip, info) or clip == idle or lower.contains("dead") or lower.contains("death") or lower.contains("idle") 				or lower.contains("stance") or lower.contains("seated") or not player.has_animation(clip):
@@ -1433,6 +1582,96 @@ func _walks(who: String, host: Node3D, look: Node3D, info: Dictionary) -> void:
 			"jump_m": jump, "jump_frame": jump_at, "jump_part": jump_part}
 		print("ANIM %s walk %s: %.2f m/s, speed_scale %.2f" % [who, label, speed, mean])
 		await _wait(0.4)
+
+
+## A list's model running at its game's speed (moving [{clip, speed, naturals}]):
+## its run as the game plays it - CharacterVisual's run at speed / natural - for
+## each natural speed tried. The planted foot's way over the floor in contact
+## (its lowest PLANTED_M, after the first half second): 0 when the natural speed
+## is the clip's own; forward (+) the clip too slow, back (-) too fast. Its frames
+## as a walk's (a GIF). Returns the walks' entries.
+func _model_runs(who: String, host: Node3D, look: Node3D, moving: Array) -> Dictionary:
+	var out := {}
+	var skeleton := look.get(&"skeleton") as Skeleton3D
+	var parts := _bones(skeleton)
+	var player := look.get(&"animation_player") as AnimationPlayer
+	var dir := Vector3.RIGHT
+	for entry: Variant in moving:
+		var spec := entry as Dictionary
+		var clip := str(spec.get("clip", ""))
+		if not player.has_animation(clip):
+			print("ANIM %s moving: no %s" % [who, clip])
+			continue
+		var speed := float(spec.get("speed", 0.0))
+		for natural: Variant in spec.get("naturals", []):
+			var label := "%s_at_%.1f" % [clip.get_file(), float(natural)]
+			look.call(&"_end_action")
+			look.set(&"run_animation", clip)
+			look.set(&"run_from", 0.5)
+			look.set(&"natural_run_speed", float(natural))
+			look.set(&"_moving", false)
+			look.set(&"_running", false)
+			# A bare look turns to nothing by itself (turn_self off): it faces its way.
+			look.set(&"turn_self", true)
+			look.call(&"face", dir)
+			host.global_position = Vector3(-speed * WALK_SEC * 0.5, 0.0, 0.0)
+			var folder := _out.path_join(who).path_join("walk_%s" % label)
+			DirAccess.make_dir_recursive_absolute(folder)
+			var feet := {"LeftFoot": [], "RightFoot": []}
+			var scales: Array[float] = []
+			var saved := 0
+			for i in int(WALK_SEC * FPS):
+				(host as CharacterBody3D).velocity = dir * speed
+				host.global_position += dir * speed / FPS
+				look.call(&"face", dir)
+				_follow(host.global_position)
+				await physics_frame
+				scales.append(player.speed_scale)
+				for part: String in feet:
+					var bone: int = parts[part]
+					if bone >= 0:
+						feet[part].append(skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin)
+				if i % WALK_EVERY == 0:
+					await RenderingServer.frame_post_draw
+					var a := _walk_view.get_texture().get_image()
+					var b := _side_view.get_texture().get_image()
+					var both := Image.create(a.get_width() + b.get_width(), a.get_height(), false, Image.FORMAT_RGBA8)
+					a.convert(Image.FORMAT_RGBA8)
+					b.convert(Image.FORMAT_RGBA8)
+					both.blit_rect(a, Rect2i(Vector2i.ZERO, a.get_size()), Vector2i.ZERO)
+					both.blit_rect(b, Rect2i(Vector2i.ZERO, b.get_size()), Vector2i(a.get_width(), 0))
+					both.convert(Image.FORMAT_RGB8)
+					both.save_jpg(folder.path_join("%03d.jpg" % saved), 0.85)
+					saved += 1
+			var way := 0.0
+			var pairs := 0
+			var settle := int(0.5 * FPS)
+			for part: String in feet:
+				var list: Array = feet[part]
+				var low := INF
+				for k in range(settle, list.size()):
+					low = minf(low, (list[k] as Vector3).y)
+				for k in range(settle + 1, list.size()):
+					var from := list[k - 1] as Vector3
+					var to := list[k] as Vector3
+					if from.y <= low + PLANTED_M and to.y <= low + PLANTED_M:
+						way += (to - from).dot(dir) * FPS
+						pairs += 1
+			var mean := 0.0
+			for value in scales:
+				mean += value
+			mean /= maxf(float(scales.size()), 1.0)
+			var contact := way / float(maxi(pairs, 1))
+			out[label] = {"speed": speed, "backwards": false, "calm": false, "speed_scale": mean, "frames": saved,
+				"jump_m": 0.0, "jump_frame": -1, "jump_part": "", "natural": float(natural), "contact_speed": contact, "contact_frames": pairs}
+			print("ANIM %s moving %s: %.1f m/s at natural %.2f (scale %.2f): the foot in contact %+.2f m/s over %d frames" % [who, clip, speed, float(natural), mean, contact, pairs])
+			await _wait(0.3)
+	(host as CharacterBody3D).velocity = Vector3.ZERO
+	host.global_position = Vector3.ZERO
+	look.call(&"_end_action")
+	look.set(&"_moving", false)
+	look.set(&"_running", false)
+	return out
 
 
 func _follow(at: Vector3) -> void:
