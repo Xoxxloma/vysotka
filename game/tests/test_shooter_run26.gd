@@ -1,13 +1,12 @@
 ## The plan 26 A1 sheet (the critic: «замедленная съёмка»; the lead; §8яд.6's
 ## window x0.8-1.4 for every role): the shooter's run fits its speed - its
 ## clip's own pace (the planted foot's, MixamoClip.planted_pace) at most 1.4 and
-## at least 0.8 of the way under its speed - for the shooter, and for the fixer
-## who wears its look (the welder on its own look since task 28: test_welder_look28).
+## at least 0.8 of the way under its speed - for the shooter (the welder and the
+## fixer on their own looks since task 28: test_welder_look28, test_fixer_look28).
 extends TestCase
 
 const SCENES := {
 	"shooter": ["res://enemies/shooter.tscn", &"shooter/speed"],
-	"fixer": ["res://enemies/fixer.tscn", &"fixer/speed"],
 }
 
 

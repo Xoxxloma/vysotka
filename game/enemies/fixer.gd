@@ -7,8 +7,11 @@
 ## in the telegraph breaks the setting, as a punch breaks the healer's beam
 ## (§7): the zone gone, the fixer stunned `fixer/interrupt_stun`, its period
 ## from the start. Health `fixer/hp` 60.
-## Its look: the shooter's model in a grey-blue robe (a tint over it), a box of a
-## pack on its back with an antenna - of primitives.
+## Task 28, §5: its look its own model (FixerLook: 1.85 m to its head, 2.36 with
+## its antennas; amber lights on their tips and a flat dish on a mast, §8як.14),
+## its body a capsule of radius 0.35; without the model (the capsules asked for,
+## a clone without LFS) the old primitives on the capsule - a grey-blue robe
+## over it, a box of a pack with an antenna.
 class_name Fixer
 extends Enemy
 
@@ -131,6 +134,9 @@ func _keep_spot() -> Vector3:
 ## The robe's grey-blue over its model, the pack and its antenna on its back.
 func _dress() -> void:
 	if visual == null:
+		return
+	var look := visual.get_node_or_null(^"Look") as CharacterVisual
+	if look != null and look.has_model():
 		return
 	var robe := StandardMaterial3D.new()
 	robe.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

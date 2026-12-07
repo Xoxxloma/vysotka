@@ -3,10 +3,10 @@
 [ext_resource type="Script" path="res://enemies/fixer.gd" id="1_script"]
 [ext_resource type="Script" path="res://core/health.gd" id="2_health"]
 [ext_resource type="Script" path="res://core/hurtbox.gd" id="3_hurtbox"]
-[ext_resource type="Script" path="res://art/shooter_look.gd" id="look_script"]
+[ext_resource type="Script" path="res://art/fixer_look.gd" id="look_script"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
-radius = 0.4
+radius = 0.35
 height = 1.8
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_body"]
@@ -17,7 +17,7 @@ emission_energy_multiplier = 0.4
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_body"]
 material = SubResource("StandardMaterial3D_body")
-radius = 0.36
+radius = 0.33
 height = 1.8
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gun"]
@@ -40,7 +40,7 @@ motion_mode = 1
 script = ExtResource("1_script")
 flash_mesh = NodePath("Visual/Mesh")
 visual = NodePath("Visual")
-body_radius = 0.4
+body_radius = 0.35
 display_name = "Наладчик"
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
@@ -63,13 +63,12 @@ mesh = SubResource("BoxMesh_drum")
 
 [node name="Look" type="Node3D" parent="Visual"]
 script = ExtResource("look_script")
-model_name = &"shooter"
-height = 1.8
+model_name = &"fixer"
+height = 2.36
 capsule_parts = Array[NodePath]([NodePath("Visual/Mesh"), NodePath("Visual/Gun"), NodePath("Visual/GunDrum")])
-walk_animation = "Unsteady_Walk"
-run_animation = "RunFast"
+walk_animation = "Armature|walking_man|baselayer"
+run_animation = "Armature|walking_man|baselayer"
 run_from = 3.0
-death_animation = "dying_backwards"
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("2_health")
