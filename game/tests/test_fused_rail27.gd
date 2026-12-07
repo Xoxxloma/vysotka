@@ -58,12 +58,20 @@ func test_he_rides_to_the_hero_and_strikes_standing() -> bool:
 	check(rode > 40, "§8як.9 he rides: %d frames" % rode)
 	check_near(moved, Fused.TUNING[&"fused/rail_speed"], "§8як.9 %.1f m a second" % Fused.TUNING[&"fused/rail_speed"], 0.2)
 	check_near(fused.global_position.z, -5.0, "on his rail", 0.02)
-	# (His period waits while he rides: there, its rest, then its telegraph.)
-	for i in roundi(7.0 / DT):
+	# The author («злее»): his period runs while he rides - there, his telegraph at once.
+	var stopped_at := -1
+	var warned_at := -1
+	for i in roundi(5.0 / DT):
 		await physics_frames(1)
 		if fused.riding and fused.is_winding_up():
 			struck_riding = true
+		if stopped_at < 0 and not fused.riding:
+			stopped_at = i
+		if warned_at < 0 and fused.is_winding_up():
+			warned_at = i
 	check(not struck_riding, "§8як.9 no blow riding")
+	check(stopped_at >= 0 and warned_at >= stopped_at and warned_at - stopped_at <= 12, "§8як.9 his period ran riding: the telegraph %d frames after he stopped" % (warned_at - stopped_at))
+	await seconds(1.0)
 	check_near(fused.global_position.x, 4.0, "§8як.9 stopped opposite the hero", 0.1)
 	check(fused.strikes >= 1, "§8як.9 standing, he strikes as before: %d" % fused.strikes)
 	return true

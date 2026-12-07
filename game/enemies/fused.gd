@@ -139,6 +139,9 @@ func _tick(delta: float) -> void:
 			_strike()
 		return
 	if _ride(delta):
+		# The author («злее»): his period runs while he rides - there, he
+		# strikes at once when it is out.
+		_period_left = maxf(_period_left - delta, 0.0)
 		return
 	_period_left -= delta
 	if _period_left > 0.0 or not has_live_target():
@@ -241,7 +244,7 @@ func rail_goal() -> Vector3:
 
 ## Rules §8як.9: rides his rail to the point opposite the hero - starts when it
 ## is RAIL_SLACK off, stops RAIL_STOP from it, never off the rail; a body in the
-## way stops the cart. True while he rides (no blow then).
+## way stops the cart. True while he rides (no blow then; his period runs).
 func _ride(delta: float) -> bool:
 	riding = false
 	if not on_rail() or not has_live_target():
