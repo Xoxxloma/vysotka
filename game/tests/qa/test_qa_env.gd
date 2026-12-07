@@ -299,15 +299,44 @@ func test_knocked_back_faster_than_6_mps_into_a_switchboard_is_out() -> bool:
 	return true
 
 
+## A room with a hatch: room 1 of seeds 3810-3819 and on through the run's next rooms (to the
+## 4th) - the hazards' places come by the room's template (EnvTargets.place: its id, size and
+## shaft), not the run's seed, and room 1's open has none since the gaps by the pits moved its
+## shaft (game-developer2, plan 26). Its waves stopped there (stage()). False for none.
+func _room_with_hatch() -> bool:
+	for run_seed in range(3810, 3820):
+		await start_main(run_seed, TOUGH.merged({&"env/count_min": 3.0, &"wave/spawn_telegraph": 0.0}, true))
+		no_hit_stop()
+		took = []
+		if not Events.env_took.is_connected(_on_took):
+			Events.env_took.connect(_on_took)
+		for room in 4:
+			if not arena.layout.hatches.is_empty():
+				await stage()
+				await physics_frames(2)
+				return true
+			await clear_room()
+			var kind := _open_door_kind()
+			if room == 3 or kind == &"" or not await walk_through(kind):
+				break
+		await _teardown()
+	return false
+
+
+## The kind of an open door of the room (the next fight's first, as the rooms go); &"" for none.
+func _open_door_kind() -> StringName:
+	for wanted: StringName in [Door.KIND_NEXT, Door.KIND_FIGHT]:
+		if door_of(wanted) != null:
+			return wanted
+	for door in arena.get_doors():
+		if door.is_open():
+			return door.kind
+	return &""
+
+
 ## The hatch works like the shaft, always; it is a wall to the hero.
 func test_the_hatch_takes_a_thrown_enemy_every_time_and_is_a_wall_to_the_hero() -> bool:
-	var found := false
-	for run_seed in range(3810, 3850):
-		await _setup(run_seed, {&"env/count_min": 3.0})
-		if not arena.layout.hatches.is_empty():
-			found = true
-			break
-		await _teardown()
+	var found := await _room_with_hatch()
 	check(found, "control: a room with a hatch")
 	if not found:
 		return true

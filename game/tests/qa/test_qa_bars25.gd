@@ -33,6 +33,8 @@ const DIM_MOST := 0.5
 ## Rules §7a.5: the Trio's thresholds - the early switch at 75 %, the breakdown under 35 %.
 const TRIO_MARKS: Array[float] = [0.75, 0.35]
 const TRIO_NAME := "Трёхликая"
+## Rules 8ya-d.7 (game-developer-3's a0786df): the HUD keeps the bar a boss told while a talk is open.
+const TALK_HIDES := "func is_talk_open"
 const ARMOR_CELLS := 10
 const PUNCH := 10.0
 
@@ -433,5 +435,35 @@ func test_the_trio_s_big_bar_at_the_bottom() -> bool:
 	check(marks.size() == wanted.size() and absf(float(marks[0]) - wanted[0]) < 0.005 and absf(float(marks[-1]) - wanted[-1]) < 0.005, "§10 marks at her phases' thresholds (75 %%, 35 %%): %s" % [marks])
 	var shown := big.get_children().filter(func(n: Node) -> bool: return n is ColorRect and n.name.begins_with("Mark") and (n as ColorRect).visible)
 	check_eq(shown.size(), wanted.size(), "§10 the marks drawn on the bar")
+	await _teardown()
+	return true
+
+
+## Rules 8ya-d.7 (the critic's check of task 25; game-developer-3's a0786df): a boss's bar hides with
+## the bottom HUD while a talk's window is open and comes back as it shuts - the Trio's short
+## entrance (met before), on the screen: the window shown, her bar not; the talk over, her bar.
+func test_the_trio_s_bar_hidden_while_her_entrance_talks() -> bool:
+	if not awaits_text(TALK_HIDES, "rules 8ya-d.7: the boss's bar under a talk (GameHud.is_talk_open)"):
+		return true
+	MetaStore.set_boss_met()
+	await start_main(25307, LOOP.merged({&"run/start_at_boss": 1.0, &"boss/intro": 1.0, &"boss/hp": 3000.0}, true))
+	no_hit_stop()
+	var intro: BossIntro = null
+	var until := clock.now + 6.0
+	while clock.now < until and (intro == null or intro.boss == null or not overlay.hud.is_talk_open()):
+		intro = director.boss_intro()
+		await physics_frames(1)
+	check(intro != null and intro.boss != null and not intro.full, "control: her short entrance")
+	check(overlay.hud.is_talk_open() and overlay.talk_panel.visible, "control: her talk's window on the screen")
+	check(overlay.hud.get_boss_bar() != null, "control: she told her bar")
+	check(not overlay.hud.is_boss_bar_shown(), "§8яд.7 her bar hidden while her talk's window is open")
+	var bar := overlay.hud.get_boss_bar()
+	check(bar == null or not bar.is_visible_in_tree(), "§8яд.7 not drawn under the window")
+	until = clock.now + 10.0
+	while clock.now < until and intro != null and intro.is_running():
+		await physics_frames(1)
+	await physics_frames(3)
+	check(intro == null or not intro.is_running(), "control: her talk over")
+	check(overlay.hud.is_boss_bar_shown(), "§8яд.7 her bar back as the window shuts")
 	await _teardown()
 	return true

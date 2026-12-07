@@ -1,5 +1,6 @@
 ## Acceptance, rules section 2.12-2.14: the lift shaft.
-## Room 1·1 (the first room of every run): the shaft is x 7.5..10.5, z -7..-4,
+## Room 1·1 (the first room of every run): the shaft is x 7.5..10.5 (7.35..10.35 after the gaps
+## by the pits, plan 26), z -7..-4,
 ## against the far (north) wall; a block stands at x 5..7, z -2.5..-0.5.
 extends "res://tests/qa/qa_base.gd"
 
@@ -17,7 +18,10 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await stage()
 	grab = player.weapon_mount.get_node(^"Grab") as Grab
 	var shaft := arena.get_shaft()
-	check(shaft.is_equal_approx(Rect2(7.5, -7.0, 3.0, 3.0)), "control: room 1·1 has its shaft where the test expects it: %s" % shaft)
+	# What the test leans on: its south rim at z -4 and the line x 9 across it with a metre and
+	# more of the pit either side (the shaft may move a little along the wall: game-developer2's
+	# gaps by the pits, plan 26 - x 7.5 then 7.35).
+	check(is_equal_approx(shaft.end.y, RIM_Z) and shaft.position.x <= RIM_X - 1.0 and shaft.end.x >= RIM_X + 1.0, "control: room 1·1 has its shaft where the test leans on it (rim z %.1f, x %.1f inside): %s" % [RIM_Z, RIM_X, shaft])
 
 
 ## Rules 2.12: the shaft is 3 x 3 m at the wall far from the entrance, black with

@@ -323,8 +323,12 @@ func test_the_order_of_choice_over_a_run() -> bool:
 				# layers of time) that no less used one could meet (QA's reading with
 				# game-developer2).
 				var needs := _needs_met(name, themes)
-				var early_ok := needs.any(func(need: String) -> bool:
-					return not rivals.any(func(o: String) -> bool: return float(used.get(o, 0)) < float(mine) and _needs_met(o, themes).has(need)))
+				# Its needs together (game-developer2's reading, plan 26): early is right when no
+				# less used one meets all of them at once - a cover and a thing of 2146 in one,
+				# with the place of the one that met the other taken, is one choice, not two.
+				var early_ok := not needs.is_empty() and not rivals.any(func(o: String) -> bool:
+					var theirs := _needs_met(o, themes)
+					return float(used.get(o, 0)) < float(mine) and needs.all(func(need: String) -> bool: return theirs.has(need)))
 				check(float(mine) <= least or early_ok, "§8d.4 (R-68) %s: %s set the %d-th time while %s were set %d times (it meets %s; none of them does)" % [label, name, mine + 1, rivals.filter(func(o: String) -> bool: return float(used.get(o, 0)) == least).slice(0, 4), int(least), needs])
 				# A variant unseen in the run, while one is left.
 				var seen_variants: Array = variants.get(name, [])

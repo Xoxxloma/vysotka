@@ -110,7 +110,8 @@ func _walk_down(screen: Node, ids: Array[StringName], step: Callable) -> Array[S
 
 
 ## 1: the engineer's 17 rows and the doctor's 9 on one screen: the panel within the virtual
-## 1600x900, every row inside it, no ScrollContainer; S, ↓ and the cross go down through
+## 1600x900, every row inside it, nothing scrolls (a ScrollContainer may be there, its content
+## fitting - dd3134a); S, ↓ and the cross go down through
 ## every row open to buy in the rules' order; Enter buys «Броня».
 func test_the_17_rows_on_one_screen_by_keys_and_the_cross() -> bool:
 	if not awaits_in(SCREEN_PATH, SCREEN, "rules 8m.1: the engineer's 17 rows (game-developer2's PerkShopScreen)"):
@@ -131,7 +132,13 @@ func test_the_17_rows_on_one_screen_by_keys_and_the_cross() -> bool:
 		if panel == null:
 			continue
 		check(panel.size.x <= VIRTUAL.x + 0.5 and panel.size.y <= VIRTUAL.y + 0.5, "§8м.1 the %s's screen fits 1280x720 (the virtual 1600x900): %s" % [who, panel.size])
-		check(screen.find_children("*", "ScrollContainer", true, false).is_empty(), "§8м.1 the %s's screen: no scrolling" % who)
+		# §8м.1 «без прокрутки»: nothing scrolls - a ScrollContainer may be there (game-developer2's
+		# dd3134a, the plan 26 A8: for strings longer than the table's), its content fits it.
+		for node in screen.find_children("*", "ScrollContainer", true, false):
+			var scroll := node as ScrollContainer
+			var down := scroll.get_v_scroll_bar()
+			var across := scroll.get_h_scroll_bar()
+			check(down.max_value - down.page <= 0.5 and across.max_value - across.page <= 0.5, "§8м.1 the %s's screen: nothing scrolls (%s: %.0f of %.0f down, %.0f of %.0f across)" % [who, scroll.name, down.max_value, down.page, across.max_value, across.page])
 		var frame := panel.get_global_rect().grow(0.5)
 		var open: Array[String] = []
 		for id: StringName in ids:

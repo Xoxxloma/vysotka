@@ -85,9 +85,14 @@ const FACING_CAMERA := 0.26
 ## lead's yes (5 December: a faster knob is another clip, not a wider window). The move's
 ## name is its file's (MIXAMO_FILES; the lead's longer strides walk_hurried_long and
 ## walk_hurried_long_quick too), its clip «mixamo/<move>»: the marker and the clip at once.
-const BRISK_WALKS: Array[String] = ["walk_hurried", "walk_forward"]
+## §8яд.6 (e4c2e97): the new shelter clip, Mixamo «Jog Forward» (game-developer-3) - jog_forward.
+const BRISK_WALKS: Array[String] = ["walk_hurried", "walk_forward", "jog_forward"]
 const SHELTER_SPEED_LEAST := 1.75
-const CLIP_PACE := Vector2(0.8, 1.25)
+## §8яд.6 (e4c2e97, it was §8к.10's 0.8-1.25): the clip at the shelter's speed x0.8-1.4 - its own
+## natural pace (x0.52 slow motion and x1.72 fuss the bad ends).
+const CLIP_PACE := Vector2(0.8, 1.4)
+## The shelter clips with a flight (both feet off the floor a moment): their slide by the planted foot.
+const FLIGHT_GAITS: Array[String] = ["jog"]
 ## §8яд.6 (hero/shelter_speed 2.6): over HeroLook.CALM_WALK_MAX_RATE the shelter plays the run
 ## slowed (game-developer2) - its pace x0.5-1.0.
 const CALM_RUN_MARK := "CALM_WALK_MAX_RATE"
@@ -999,10 +1004,12 @@ func test_the_hero_calm_in_the_shelter() -> bool:
 		if run_clip != "" and String(shelter[1]).contains(run_clip):
 			check(shelter[4] >= RUN_PACE.x and shelter[4] <= RUN_PACE.y, "§8яд.6 the run slowed to the shelter's speed (x%.1f-%.1f): played x%.2f" % [RUN_PACE.x, RUN_PACE.y, shelter[4]])
 		else:
-			check(shelter[4] >= CLIP_PACE.x and shelter[4] <= CLIP_PACE.y, "§8к.10 the walk's clip near its own pace (%.2f-%.2f, not twice as fast): played x%.2f" % [CLIP_PACE.x, CLIP_PACE.y, shelter[4]])
+			check(shelter[4] >= CLIP_PACE.x and shelter[4] <= CLIP_PACE.y, "§8яд.6 the shelter clip near its own pace (x%.2f-%.2f): played x%.2f" % [CLIP_PACE.x, CLIP_PACE.y, shelter[4]])
 		check(_one_of(shelter[2], CALM_STANDS), "§8к.7 a calm stance (%s): %s" % [CALM_STANDS, shelter[2]])
-		# A walk: the stiller foot; the slowed run (8ya-d.6): each foot only while on the floor.
-		var running := run_clip != "" and String(shelter[1]).contains(run_clip)
+		# A walk: the stiller foot; a gait with a flight - the slowed run (8ya-d.6), the jog (e4c2e97,
+		# game-developer-3's find: the stiller foot read 0.27 in its flight, planted 0.21) - each
+		# foot only while on the floor.
+		var running := (run_clip != "" and String(shelter[1]).contains(run_clip)) or _one_of(shelter[1], FLIGHT_GAITS)
 		var slid: float = shelter[5] if running else shelter[3]
 		check(slid >= 0.0 and slid <= SLIDE_MOST, "§8к.7 the feet not sliding: the planted foot goes %.2f of the body's way (%s)" % [slid, "on the floor only" if running else "the stiller foot"])
 	check(_hero_marks().is_empty(), "§8к.7 no teal spot under the hero in the shelter: %s" % _hero_marks())
