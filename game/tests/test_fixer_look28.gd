@@ -47,6 +47,18 @@ func _look(fixer: Fixer) -> FixerLook:
 	return fixer.get_node_or_null(^"Visual/Look") as FixerLook
 
 
+## Whether its model must load: its file in the game (b14288e left it in a
+## private copy - the "no model" branch passed with no file at all, the lead's
+## catch); only a clone without LFS (a pointer in its place) goes without.
+func _model_required() -> bool:
+	var path := ArtModel.character_path(&"fixer")
+	check(FileAccess.file_exists(path), "its model's file in the game: %s" % path)
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return false
+	return not file.get_buffer(24).get_string_from_ascii().begins_with("version https://git-lfs")
+
+
 func test_its_model_size_clips_lights_and_dish() -> bool:
 	_begin()
 	var fixer := _fixer()
@@ -56,8 +68,9 @@ func test_its_model_size_clips_lights_and_dish() -> bool:
 	check(look != null, "control: FixerLook")
 	if look == null:
 		return true
+	var required := _model_required()
 	if not look.has_model():
-		check(not ResourceLoader.exists(ArtModel.character_path(&"fixer")), "the model's file is there: it loads")
+		check(not required, "its model loads (a real file, not an LFS pointer)")
 		check(fixer.visual.get_node_or_null(^"Pack") != null, "without its model: the primitives")
 		return true
 	check(is_equal_approx(look.height, 2.36), "§3 its height 2.36 m with its antennas")
@@ -85,8 +98,9 @@ func test_it_sets_its_zone_at_its_console() -> bool:
 	var fixer := _fixer()
 	await frames(2)
 	var look := _look(fixer)
+	var required := _model_required()
 	if look == null or not look.has_model():
-		check(not ResourceLoader.exists(ArtModel.character_path(&"fixer")), "the model's file is there: it loads")
+		check(not required, "its model loads (a real file, not an LFS pointer)")
 		return true
 	var waited := 0
 	while not fixer.is_setting() and waited < 300:
