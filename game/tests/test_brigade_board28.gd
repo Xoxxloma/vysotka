@@ -1,7 +1,8 @@
 ## Task 28, §1 (the lead): the foreman's board - the House's amber text on its
 ## panel (BrigadeBoard on its model's BoardFace): «ПЛАН N %» as the boss bar has
 ## it, told as the plan moves, the whole panel; an event's slogan in its place a
-## moment (the scriptwriter's BOARD_BRIGADE_*, BOARD_FAIL_*: two lines, in turn),
+## moment (the scriptwriter's BOARD_BRIGADE_*, BOARD_FAIL_*: one line each when
+## the strings have its _SHORT, the lead's - else its two; in turn),
 ## then the plan again; «ПЛАН ВЫПОЛНЕН ДОСРОЧНО» when the plan is done, not cut by
 ## a slogan; the plan's failure at its fall, held. No board on a worker. The
 ## workshops' wall boards take the plan boards' lines (BOARD_PLAN_*) into T2's.
@@ -28,7 +29,7 @@ func _plan(brigade: Brigade) -> String:
 
 
 func _line(key: StringName) -> String:
-	return Strings.of(key).replace("\\n", "\n")
+	return BrigadeBoard.line_of(key)
 
 
 func test_the_board_tells_the_plan() -> bool:
@@ -72,7 +73,12 @@ func test_slogans_a_moment_in_turn() -> bool:
 		check_eq(board.text(), _plan(brigade), "no slogans in the strings: the plan alone")
 		return true
 	check_eq(board.text(), _line(lines[0]), "the line's start: its first slogan in the plan's place")
-	check(board.text().split("\n").size() == 2, "two lines (the scriptwriter's \\n)")
+	var short := StringName(String(lines[0]) + BrigadeBoard.SHORT)
+	if Strings.of(short) != String(short):
+		check_eq(board.text(), Strings.of(short), "its one line (_SHORT, the lead's: the size of «ПЛАН N %»)")
+		check(not board.text().contains("\n"), "one line")
+	else:
+		check(board.text().split("\n").size() == 2, "two lines (the scriptwriter's \\n)")
 	board._process(BrigadeBoard.MOMENT_SEC + 0.1)
 	check_eq(board.text(), _plan(brigade), "then the plan again")
 	brigade.formation_started.emit(Brigade.Form.LINE)
@@ -90,7 +96,6 @@ func test_the_fails() -> bool:
 	if board == null:
 		return true
 	var cuts := LedBoard.numbered(BrigadeBoard.PLAN_CUT)
-	var links := LedBoard.numbered(BrigadeBoard.LINK_LOST)
 	var downs := LedBoard.numbered(BrigadeBoard.FOREMAN_DOWN)
 	brigade.add_plan(30.0)
 	brigade.add_plan(-5.0)
@@ -99,10 +104,15 @@ func test_the_fails() -> bool:
 		brigade.formation_started.emit(Brigade.Form.RING)
 		check_eq(board.text(), _line(cuts[0]), "a slogan never cuts a fail")
 	board._process(BrigadeBoard.MOMENT_SEC + 0.1)
-	if not links.is_empty():
+	var torn := _line(BrigadeBoard.LINE_TORN)
+	if not torn.is_empty():
 		brigade.formation_torn.emit()
-		var lost := _line(links[0])
-		check_eq(board.text(), lost % 100 if lost.contains("%d") else lost, "the formation torn: a link lost (all standing: 100 %)")
+		check_eq(board.text(), torn, "the formation torn: its own (LINK_2)")
+	board._process(BrigadeBoard.MOMENT_SEC + 0.1)
+	var lost := _line(BrigadeBoard.LINK_LOST)
+	if not lost.is_empty():
+		brigade.worker_stunned.emit(brigade.workers[0])
+		check_eq(board.text(), lost % 100 if lost.contains("%d") else lost, "a worker stunned: a link lost (LINK_1; none stunned in fact: 100 %)")
 	board._process(BrigadeBoard.MOMENT_SEC + 0.1)
 	if not downs.is_empty():
 		brigade.worker_stunned.emit(brigade.foreman())

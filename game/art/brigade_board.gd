@@ -3,11 +3,12 @@
 ## normal, its +Y up the board; the panel PANEL of its file's metres, the model's
 ## scale on it). «ПЛАН N %» always, the whole panel, the boss bar's (HUD_PLAN, the
 ## Brigade's plan, told as it moves); an event's slogan in its place a moment
-## (MOMENT_SEC, two lines - the scriptwriter's, docs/tasks/t2_boards_texts.md, in
-## turn by kind while the strings have them): a formation's start (BOARD_BRIGADE_
-## LINE, RING, STAR), a break but the first (BOARD_BRIGADE_BREAK), the plan cut by its hurt
-## (BOARD_FAIL_PLAN), a worker stunned or the formation torn (BOARD_FAIL_LINK, its
-## %d the share still standing), the foreman stunned (BOARD_FAIL_FOREMAN);
+## (MOMENT_SEC; the scriptwriter's, docs/tasks/t2_boards_texts.md, in turn by kind
+## while the strings have them - each in its one line, <key>_SHORT, when they have
+## it, else its two): a formation's start (BOARD_BRIGADE_LINE, RING, STAR), a break
+## but the first (BOARD_BRIGADE_BREAK), the plan cut by its hurt (BOARD_FAIL_PLAN),
+## a worker stunned (BOARD_FAIL_LINK_1, its %d the share still standing), the
+## formation torn (BOARD_FAIL_LINK_2), the foreman stunned (BOARD_FAIL_FOREMAN);
 ## «ПЛАН ВЫПОЛНЕН ДОСРОЧНО» blinking when the plan is done (the wall's board's
 ## PLAN_DONE_SHOWN); at its fall the wall's LED_PLAN_FAILED, held. Its text sized to
 ## the panel by the font itself.
@@ -29,7 +30,11 @@ const PLAN_KEY := &"HUD_PLAN"
 const FORM_SLOGANS: Dictionary = {Brigade.Form.LINE: "BOARD_BRIGADE_LINE_%d", Brigade.Form.RING: "BOARD_BRIGADE_RING_%d", Brigade.Form.STAR: "BOARD_BRIGADE_STAR_%d"}
 const BREAK_SLOGANS := "BOARD_BRIGADE_BREAK_%d"
 const PLAN_CUT := "BOARD_FAIL_PLAN_%d"
-const LINK_LOST := "BOARD_FAIL_LINK_%d"
+## A worker stunned (a link lost: its %d the share standing); the formation torn.
+const LINK_LOST := &"BOARD_FAIL_LINK_1"
+const LINE_TORN := &"BOARD_FAIL_LINK_2"
+## A key's one-line form (the scriptwriter's, up to 12 letters).
+const SHORT := "_SHORT"
 const FOREMAN_DOWN := "BOARD_FAIL_FOREMAN_%d"
 const DONE_TEXT := &"LED_PLAN_DONE"
 const FAIL_TEXT := &"LED_PLAN_FAILED"
@@ -94,8 +99,12 @@ func _ready() -> void:
 		brigade.plan_done.connect(func() -> void: _say_text(Strings.of(DONE_TEXT), Weight.DONE, Brigade.PLAN_DONE_SHOWN, true))
 		brigade.formation_started.connect(func(form: Brigade.Form) -> void: _say(FORM_SLOGANS.get(form, ""), Weight.SLOGAN))
 		brigade.break_started.connect(_on_break)
-		brigade.formation_torn.connect(func() -> void: _say(LINK_LOST, Weight.FAIL))
-		brigade.worker_stunned.connect(func(worker: BrigadeWorker) -> void: _say(FOREMAN_DOWN if worker.foreman else LINK_LOST, Weight.FAIL))
+		brigade.formation_torn.connect(func() -> void: _say_key(LINE_TORN, Weight.FAIL))
+		brigade.worker_stunned.connect(func(worker: BrigadeWorker) -> void:
+			if worker.foreman:
+				_say(FOREMAN_DOWN, Weight.FAIL)
+			else:
+				_say_key(LINK_LOST, Weight.FAIL))
 		if brigade.health != null:
 			brigade.health.died.connect(func(_hit: HitInfo) -> void:
 				_failed = true
@@ -123,10 +132,28 @@ func _say(pattern: String, weight: Weight) -> void:
 		return
 	var at: int = _next.get(pattern, 0)
 	_next[pattern] = at + 1
-	var said := Strings.of(keys[at % keys.size()]).replace("\\n", "\n")
+	_say_key(keys[at % keys.size()], weight)
+
+
+## `key`'s text a moment, when the strings have it.
+func _say_key(key: StringName, weight: Weight) -> void:
+	var said := line_of(key)
+	if said.is_empty():
+		return
 	if said.contains("%d"):
 		said = said % _standing_share()
 	_say_text(said, weight, MOMENT_SEC, false)
+
+
+## `key`'s text on the board: its one line (<key>_SHORT, the lead: the size of
+## «ПЛАН N %») when the strings have it, else its own two (its literal \n a line
+## break); "" when they have neither.
+static func line_of(key: StringName) -> String:
+	for each: StringName in [StringName(String(key) + SHORT), key]:
+		var text := Strings.of(each)
+		if text != String(each):
+			return text.replace("\\n", "\n")
+	return ""
 
 
 func _say_text(said: String, weight: Weight, seconds: float, blink: bool) -> void:
