@@ -111,7 +111,7 @@ func test_the_figures_in_the_room() -> bool:
 	var arena := Arena.new()
 	arena.layout = layout
 	add_node(arena)
-	await frames(4)
+	await frames(6)
 	var figures := arena.find_children("MeatProxy", "Node3D", true, false)
 	check_eq(figures.size(), proxies.size(), "§5 a figure for each proxy")
 	for index in proxies:
@@ -129,7 +129,48 @@ func test_the_figures_in_the_room() -> bool:
 		check(not EnemyLine.is_lined(look.model), "§5 no enemy: no red line round it")
 		check(look.animation_player.is_playing() and String(look.animation_player.current_animation).ends_with(String(MeatProxies.STANCE_NAME)), "§5 standing in its stance: %s" % look.animation_player.current_animation)
 		phases.append(look.animation_player.current_animation_position)
+		await _check_cable_and_twitch(figure)
 	if phases.size() > 1:
 		phases.sort()
 		check(phases[-1] - phases[0] > 0.2, "§5 each at its own phase: %s" % [phases])
+	# Still breathing a second on (slice A's stood still: the look's hold of its
+	# walk's frame paused the stance a blend after it came).
+	await seconds(1.0)
+	for node in figures:
+		var looks := (node as Node3D).find_children("*", "CharacterVisual", true, false)
+		if not looks.is_empty() and (looks[0] as CharacterVisual).has_model():
+			var player := (looks[0] as CharacterVisual).animation_player
+			check(player.is_playing() and String(player.current_animation).ends_with(String(MeatProxies.STANCE_NAME)), "§5 breathing on, a second later: %s" % player.current_animation)
 	return true
+
+
+## Slice B: its cable from its nape's socket - a piece on the socket, the rest
+## down behind it to the floor and over the floor to its end; its head's twitch.
+func _check_cable_and_twitch(figure: Node3D) -> void:
+	var socket := figure.call(&"port") as Node3D
+	check(socket != null, "§5 its socket (CablePort on its head)")
+	if socket == null:
+		return
+	check(socket.find_child("CableTop", false, false) is MeshInstance3D, "§5 the cable's piece on the socket (it follows the head)")
+	var cable := figure.get(&"cable") as MeshInstance3D
+	check(cable != null and cable.mesh != null, "§5 its cable")
+	if cable == null or cable.mesh == null:
+		return
+	var box := cable.mesh.get_aabb()
+	check(box.position.y <= MeatProxies.CABLE_FLOOR_Y + MeatProxies.CABLE_RADIUS + 0.01, "§5 its cable down on the floor: %.3f" % box.position.y)
+	var start := cable.to_local(socket.global_transform * Vector3(0.0, 0.0, MeatProxies.CABLE_TOP * 0.8))
+	check(box.grow(0.05).has_point(start), "§5 the cable from its socket")
+	var to: Vector2 = figure.get(&"cable_to")
+	var room := figure.get_parent() as Node3D
+	var end := cable.to_local(room.to_global(Vector3(to.x, MeatProxies.CABLE_FLOOR_Y, to.y)))
+	check(box.grow(0.05).has_point(end), "§5 the cable to what it stands against")
+	var jerk := figure.get(&"jerk") as SkeletonModifier3D
+	check(jerk != null and jerk.get_parent() is Skeleton3D, "§5 its head's twitch on its skeleton")
+	if jerk == null:
+		return
+	check(float(jerk.get(&"period")) >= MeatProxies.TWITCH_SEC.x and float(jerk.get(&"period")) <= MeatProxies.TWITCH_SEC.y, "§5 a rare twitch: every %.1f s" % float(jerk.get(&"period")))
+	var before := socket.global_basis
+	jerk.set(&"into", MeatProxies.JERK_SEC * 0.5)
+	await frames(2)
+	var turned := rad_to_deg(before.get_rotation_quaternion().angle_to(socket.global_basis.get_rotation_quaternion()))
+	check(turned > MeatProxies.JERK_DEG * 0.5, "§5 its head turned in the twitch (the socket with it): %.1f°" % turned)
