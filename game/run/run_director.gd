@@ -909,6 +909,9 @@ func begin(run_seed: int, start_level: int = 0) -> void:
 	if run.tier != null and _tuned(&"run/basement") >= 0.5:
 		# Rules §8з.3 (task 15): the run begins in the basement.
 		_start_basement()
+		# Task 27 §1, §3: a new game's first start - the intro comic over it first.
+		if _first_run and _story != null and StoryDirector.intro_due():
+			_story.play_intro.call_deferred()
 		return
 	lay_meta()
 	# Rules §8л.4: with the purchases of §8л no screen «Перед подъёмом».

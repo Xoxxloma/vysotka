@@ -297,6 +297,18 @@ static func house_wipe() -> void:
 		_write(config)
 
 
+## Task 27 §3: a mark of the story's (the save's [story] <key>, true or false):
+## the intro comic seen (StoryDirector.INTRO_SEEN).
+static func story_flag(key: String) -> bool:
+	return bool(_read().get_value(STORY_SECTION, key, false))
+
+
+static func set_story_flag(key: String, on: bool) -> void:
+	var config := _read()
+	config.set_value(STORY_SECTION, key, on)
+	_write(config)
+
+
 static func story_returns() -> int:
 	return maxi(int(_read().get_value(STORY_SECTION, RETURNS_KEY, 0)), 0)
 

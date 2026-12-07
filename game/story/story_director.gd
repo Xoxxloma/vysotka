@@ -51,6 +51,8 @@ var cutscene: Cutscene
 var scene_set: BeforeTheJob
 ## Plan 26, А2: the comic playing now (null outside it).
 var comic: ComicPlayer
+## Task 27 §3: the lights _hide_world hid (_show_world puts them back).
+var _hidden_lights: Array[Node] = []
 var end_card: EndCard
 ## §8яд.7 (the critic): the scene or comic playing now (scene_started, till its
 ## scene_finished); &"" outside one. FightCursor draws nothing over a film.
@@ -253,6 +255,60 @@ func play_breakthrough(n: int) -> void:
 	scene_finished.emit(id)
 
 
+## Task 27 §1, §3 (the author): the intro comic - a new game's first start,
+## before he comes to in the shelter; its variant by story/intro_comic (3 the
+## scriptwriter's C, «intro_c» - the author's, a told noir story, 12 panels; 1 A
+## and 2 B, «intro» and «intro_b», the ones he turned down, kept in F1 to
+## compare; 0 none); seen once a save
+## (the save's [story] intro_seen), again from the main menu (MainMenu.press_intro).
+const INTRO_KEY := &"story/intro_comic"
+const INTRO_IDS: Array[StringName] = [&"", &"intro", &"intro_b", &"intro_c"]
+const INTRO_DEFAULT := 3.0
+const INTRO_SEEN := "intro_seen"
+
+
+## The intro's comic now (INTRO_IDS by story/intro_comic); &"" none.
+static func intro_id() -> StringName:
+	return INTRO_IDS[clampi(roundi(Tuning.f(INTRO_KEY, INTRO_DEFAULT)), 0, INTRO_IDS.size() - 1)]
+
+
+## True when the intro may play: the comics on, its file there.
+static func intro_playable() -> bool:
+	var id := intro_id()
+	return id != &"" and comics_on() and ComicBook.exists(id)
+
+
+## True when a run starting now plays the intro first: a new game's (no
+## return yet), not seen in this save.
+static func intro_due() -> bool:
+	return intro_playable() and not MetaStore.has_returned() and not MetaStore.story_flag(INTRO_SEEN)
+
+
+## Task 27 §3: the intro played over the shelter just built - the world and the
+## interface back after it, the shelter coming up out of its black; marked seen.
+## True when it played.
+func play_intro() -> bool:
+	var id := intro_id()
+	if not await play_comic(id):
+		return false
+	MetaStore.set_story_flag(INTRO_SEEN, true)
+	if is_instance_valid(comic):
+		comic.queue_free()
+	comic = null
+	_show_world()
+	var overlay := _director.get_parent().get(&"overlay") as CanvasLayer if _director != null and _director.get_parent() != null else null
+	if overlay != null:
+		overlay.visible = true
+		var hud: Variant = overlay.get(&"hud")
+		if hud is CanvasItem:
+			(hud as CanvasItem).visible = true
+	noise.rect.visible = true
+	noise.material.set_shader_parameter(&"dark", 1.0)
+	noise.material.set_shader_parameter(&"amount", 0.0)
+	noise.lift()
+	return true
+
+
 ## Plan 26, А2: true when the comics are on (story/comics 1).
 static func comics_on() -> bool:
 	return Tuning.f(COMICS_KEY, 1.0) >= 0.5
@@ -361,12 +417,26 @@ func play_before_the_job() -> void:
 
 ## The rooms and the day's lights out of the scene's yard once its camera is on.
 func _hide_world() -> void:
+	_hidden_lights.clear()
 	for light: Node in get_tree().root.find_children("*", "DirectionalLight3D", true, false):
 		if scene_set == null or not scene_set.is_ancestor_of(light):
+			if (light as Node3D).visible:
+				_hidden_lights.append(light)
 			(light as Node3D).visible = false
 	var arena := _director.get(&"_arena") as Node3D
 	if arena != null:
 		arena.visible = false
+
+
+## Task 27 §3: the world _hide_world hid shown again (the intro goes on into the game).
+func _show_world() -> void:
+	for light in _hidden_lights:
+		if is_instance_valid(light):
+			(light as Node3D).visible = true
+	_hidden_lights.clear()
+	var arena := _director.get(&"_arena") as Node3D if _director != null else null
+	if arena != null:
+		arena.visible = true
 
 
 func _on_state_changed(state: RunDirector.State) -> void:

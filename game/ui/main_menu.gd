@@ -78,6 +78,8 @@ func show_menu() -> void:
 	_root.visible = true
 	_show_question(false)
 	(_list.get_node(^"Continue") as Button).visible = can_continue()
+	# Task 27 §3: the intro again, while there is one to play.
+	(_list.get_node(^"Intro") as Button).visible = StoryDirector.intro_playable()
 	var done := _root.get_node_or_null(^"Done") as Label
 	if done != null:
 		done.visible = MetaStore.ending() == MetaStore.ENDING_WAKE
@@ -132,7 +134,7 @@ func is_done_shown() -> bool:
 	return done != null and done.visible
 
 
-## The buttons shown, in order (of "Continue", "NewGame", "Settings", "Quit").
+## The buttons shown, in order (of "Continue", "NewGame", "Intro", "Settings", "Quit").
 func buttons() -> Array[Button]:
 	var out: Array[Button] = []
 	for button: Button in _list.get_children():
@@ -178,6 +180,30 @@ func cancel_new_game() -> void:
 	(_list.get_node(^"NewGame") as Button).grab_focus()
 
 
+## Task 27 §3: «Вступление» - the intro comic again over the menu (its own
+## ComicPlayer: no game under it), the menu back after it.
+var intro: ComicPlayer
+
+
+func press_intro() -> void:
+	if not is_shown() or not StoryDirector.intro_playable() or (intro != null and is_instance_valid(intro)):
+		return
+	var book := ComicBook.load_id(StoryDirector.intro_id())
+	if book == null or book.pages.is_empty():
+		return
+	intro = ComicPlayer.new()
+	intro.name = "Intro"
+	add_child(intro)
+	intro.cover(book.fade_color)
+	await intro.play(book)
+	if is_instance_valid(intro):
+		intro.queue_free()
+	intro = null
+	var first := buttons()
+	if not first.is_empty() and is_inside_tree():
+		(_list.get_node(^"Intro") as Button).grab_focus()
+
+
 func press_settings() -> void:
 	if is_shown():
 		settings_requested.emit()
@@ -198,7 +224,7 @@ func _show_question(shown: bool) -> void:
 func _retext() -> void:
 	(_root.get_node(^"Title") as Label).text = tr(&"MENU_TITLE")
 	(_root.get_node(^"Done") as Label).text = tr(&"MENU_DONE")
-	for pair: Array in [["Continue", &"MENU_CONTINUE"], ["NewGame", &"MENU_NEW_GAME"], ["Settings", &"MENU_SETTINGS"], ["Quit", &"MENU_QUIT"]]:
+	for pair: Array in [["Continue", &"MENU_CONTINUE"], ["NewGame", &"MENU_NEW_GAME"], ["Intro", &"MENU_INTRO"], ["Settings", &"MENU_SETTINGS"], ["Quit", &"MENU_QUIT"]]:
 		(_list.get_node(NodePath(pair[0])) as Button).text = tr(pair[1])
 	(_question.get_node(^"Ask") as Label).text = tr(&"MENU_NEW_GAME_ASK")
 	(_question.get_node(^"Answers/Yes") as Button).text = tr(&"MENU_NEW_GAME_YES")
@@ -240,7 +266,7 @@ func _build_ui() -> void:
 	_list.offset_left = -BUTTON_SIZE.x * 0.5
 	_list.offset_right = BUTTON_SIZE.x * 0.5
 	_root.add_child(_list)
-	for pair: Array in [["Continue", press_continue], ["NewGame", press_new_game], ["Settings", press_settings], ["Quit", press_quit]]:
+	for pair: Array in [["Continue", press_continue], ["NewGame", press_new_game], ["Intro", press_intro], ["Settings", press_settings], ["Quit", press_quit]]:
 		_list.add_child(_button(pair[0], pair[1]))
 	_question = VBoxContainer.new()
 	_question.name = "Question"
