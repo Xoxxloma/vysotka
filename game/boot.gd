@@ -32,6 +32,8 @@ var menu: MainMenu
 var settings: SettingsScreen
 var board: LedBoard
 var camera: Camera3D
+## Task 27, §8: the way into the game from the menu (made at the first press).
+var loading: LoadingScreen
 ## Rules §8ы.5 (task 21): the launch's check of a run cut short done (once a launch).
 static var _launch_checked: bool = false
 
@@ -42,6 +44,9 @@ func _ready() -> void:
 		get_tree().change_scene_to_file.call_deferred(GAME_SCENE)
 		return
 	Settings.apply_screen()
+	# Task 27, §8: the props' models and pictures asked of the loader's threads
+	# while the menu stands (PropPreload; the game's start finds them in memory).
+	PropPreload.start()
 	_build_world()
 	menu = MainMenu.new()
 	add_child(menu)
@@ -98,8 +103,30 @@ func _on_settings_closed() -> void:
 
 
 func _on_play() -> void:
-	if leaves:
+	if not leaves:
+		return
+	# Task 27, §8: through the loading screen (not headless, not with the knob off).
+	if DisplayServer.get_name() == "headless" or Tuning.f(&"room/start_cover", 1.0) < 0.5:
 		get_tree().change_scene_to_file(GAME_SCENE)
+		return
+	if loading != null and loading.is_open():
+		return
+	menu.hide_menu()
+	if loading == null:
+		loading = LoadingScreen.new()
+		loading.name = "LoadingScreen"
+		add_child(loading)
+		loading.done.connect(_on_loaded)
+	loading.open(func() -> bool: return PropPreload.is_done(), func() -> float: return _loads_share())
+
+
+## The props' loads done, as a share (1 with none asked).
+static func _loads_share() -> float:
+	return float(PropPreload.held()) / float(PropPreload.asked()) if PropPreload.asked() > 0 else 1.0
+
+
+func _on_loaded() -> void:
+	get_tree().change_scene_to_file(GAME_SCENE)
 
 
 func _on_quit() -> void:

@@ -138,6 +138,9 @@ const DEFAULT_SCENES: Dictionary[StringName, PackedScene] = {
 	Tiers.WELDER: preload("res://enemies/welder.tscn"),
 	Tiers.INSPECTOR: preload("res://enemies/inspector.tscn"),
 }
+## Task 27, §8: a covered start lifts over this, and holds at most that long.
+const START_COVER_LIFT := 0.4
+const START_COVER_MAX_SEC := 6.0
 const PICKUP_SCENE := preload("res://pickups/module_pickup.tscn")
 ## The two things before the climb (rules §8а.14а), by the knob of their price.
 const CLIMB_MODULE := &"module"
@@ -284,6 +287,10 @@ const TUNING: Dictionary[StringName, float] = {
 	## it coming, the next room built in it, held over its first frames, half
 	## going; 0, none: the room at once, as before (the tests).
 	&"room/fade": 0.35,
+	## Task 27, §8: 1, a run's start under that dark too, lifted once the scene is
+	## ready (RoomFade.cover) and the menu's «Продолжить» / «Новая игра» through a
+	## loading screen (Boot); 0, off - the scene at once, as before.
+	&"room/start_cover": 1.0,
 	## Rules §8ч.1 (task 21, idea 9): a cleared fight room of a tier leaves one
 	## of the teacher's notes this often (NOTES_MAX a run; 0 none - the tests).
 	&"notes/chance": 0.15,
@@ -341,6 +348,9 @@ var _killer: String = ""
 var _room_info: Dictionary = {}
 ## Rules §8ю.4: the door's dark (made at the first with `room/fade` over 0).
 var _fade: RoomFade
+## Task 27, §8: the covered start waits for the shelter's warm-up (every kind
+## in the dark, one a frame).
+var _cover_waits_warm: bool = false
 ## Rules §8р.2: the house's reactions on the room's boards.
 var _voice: HouseVoice
 ## Rules §8у.7: the Brigade's entrance.
@@ -806,6 +816,7 @@ func bind_drum(controller: DrumController) -> void:
 
 ## Starts a new run in the first room of `start_level` (0: the level of `run/start_level`).
 func begin(run_seed: int, start_level: int = 0) -> void:
+	_cover_start()
 	_drop_resident()
 	run = RunState.start(run_seed)
 	_notes_dropped = 0
@@ -929,7 +940,8 @@ func _start_basement() -> void:
 	run.room = 0
 	_arena.build(RoomTemplates.make(RoomTemplates.BASEMENT))
 	# Plan 26, А7: the enemies' kinds warmed here while the hero stands, not in
-	# the first fight room's build.
+	# the first fight room's build; task 27, §8: under a covered start, one a frame in the dark.
+	_cover_waits_warm = _fade != null and _fade.is_covering()
 	_warm_in_shelter.call_deferred()
 	if _player.has_method(&"teleport"):
 		# Rules §8н.8 (task 20; the author, 82c55c8): with the story he comes to in
@@ -1576,9 +1588,15 @@ func room_info() -> Dictionary:
 	return _room_info.duplicate()
 
 
-## Asks the scene for a new run: with the same seed, or with a fresh one.
+## Asks the scene for a new run: with the same seed, or with a fresh one. Task 27,
+## §8: through the door's dark when the start is covered - the end screen not
+## frozen while the scene reloads, the new one comes up under its own dark.
 func request_restart(fresh_seed: bool) -> void:
-	restart_requested.emit(0 if fresh_seed or run == null else run.run_seed)
+	var next_seed := 0 if fresh_seed or run == null else run.run_seed
+	if DisplayServer.get_name() == "headless" or _tuned(&"room/fade") <= 0.0 or _tuned(&"room/start_cover") < 0.5 or not is_inside_tree():
+		restart_requested.emit(next_seed)
+		return
+	_fade_node().through(func() -> void: restart_requested.emit(next_seed), _tuned(&"room/fade"))
 
 
 ## Rules §8яж (A6): where the run's results come from - RunLog.end_stats (main
@@ -1802,6 +1820,16 @@ func _warm_enemies() -> void:
 ## stands there (EnemyWarmup.warm_idle); not headless (the tests' frames as before).
 func _warm_in_shelter() -> void:
 	if not is_inside_tree() or _player == null or not _player.is_inside_tree() or DisplayServer.get_name() == "headless":
+		_cover_waits_warm = false
+		return
+	if _cover_waits_warm and _warm_scenes().all(func(packed: PackedScene) -> bool: return EnemyWarmup.is_warmed(packed)):
+		_cover_waits_warm = false
+		return
+	if _cover_waits_warm:
+		# Task 27, §8: under the start's dark, one kind a frame (its bar breathing
+		# between them), the dark held till the last is built.
+		await EnemyWarmup.warm_idle(self, _warm_scenes(), _player, func() -> bool: return true, func() -> bool: return in_basement())
+		_cover_waits_warm = false
 		return
 	var body := _player as CharacterBody3D
 	EnemyWarmup.warm_idle(self, _warm_scenes(), _player,
@@ -2047,11 +2075,34 @@ func _through_dark(then: Callable) -> void:
 	if dark <= 0.0 and _fade == null:
 		then.call_deferred()
 		return
+	_fade_node().through(then, dark)
+
+
+## The dark of §8ю.4, made at its first use.
+func _fade_node() -> RoomFade:
 	if _fade == null:
 		_fade = RoomFade.new()
 		_fade.name = "RoomFade"
 		add_child(_fade)
-	_fade.through(then, dark)
+	return _fade
+
+
+## Task 27, §8 («Продолжить» froze the picture 4 s, the scene's build): a run's
+## start in the full dark - the scene built, its first frames drawn, the shelter's
+## enemies warmed, the props' loads done (PropPreload) - lifted once all is ready
+## (RoomFade.cover). Not headless (nothing drawn), not with `room/fade` 0 (the
+## tests) or `room/start_cover` 0. Nothing paused, no input waited for.
+func _cover_start() -> void:
+	if DisplayServer.get_name() == "headless" or _tuned(&"room/fade") <= 0.0 or _tuned(&"room/start_cover") < 0.5:
+		return
+	if not is_inside_tree():
+		return
+	_fade_node().cover(_start_ready, START_COVER_LIFT, START_COVER_MAX_SEC)
+
+
+## The covered start may lift: the loads done, the shelter's warm-up built.
+func _start_ready() -> bool:
+	return PropPreload.is_done() and not _cover_waits_warm
 
 
 ## The door's dark of §8ю.4 (null until the first with `room/fade` over 0).

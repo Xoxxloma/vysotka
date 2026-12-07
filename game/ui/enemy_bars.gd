@@ -1,6 +1,8 @@
 ## Rules §8яд (the author's task 25, section 10): puts a health bar
 ## (EnemyHealthBar) on every enemy that comes into the tree, once it is ready -
-## the bosses none. Made by GameHud: the bars are where a HUD is.
+## the bosses none, a warm-up's build none (task 27, §8: EnemyWarmup's enemies
+## under the shelter's floor showed their bars through it after «Продолжить»).
+## Made by GameHud: the bars are where a HUD is.
 class_name EnemyBars
 extends Node
 
@@ -33,5 +35,5 @@ func _adopt(node: Node) -> void:
 
 
 func _attach(node: Node) -> void:
-	if is_instance_valid(node) and node.is_inside_tree() and node is Enemy:
+	if is_instance_valid(node) and node.is_inside_tree() and node is Enemy and not EnemyWarmup.is_warmup(node):
 		EnemyHealthBar.attach(node as Enemy)
