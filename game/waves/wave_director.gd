@@ -82,7 +82,7 @@ var _arena: Arena
 ## Plan 26, §8яи: the ways' clear reaches of `_reach_layout` (index -> m), and
 ## the scenes' body widths (path -> m).
 var _reach_layout: RoomLayout
-var _reaches: Dictionary[int, float] = {}
+var _reaches: Dictionary[String, float] = {}
 var _widths: Dictionary[String, float] = {}
 var _target: Node3D
 var _target_health: Health
@@ -453,14 +453,15 @@ func _ways_in() -> Array[Dictionary]:
 
 ## Plan 26, §8яи (the lead; QA's seeds 5, 9, 102, 137: a brute or a loader stood
 ## where its way in's line met a pillar or a tank, the next one in pressing it
-## into it): of `ways`, the ones whose line is clear for the widest body
+## into it): of `ways`, the ones whose line is clear for a body of `radius`
 ## (EntryPoints.clear_reach to its line's end); with none such, the one clear
-## the farthest - the best there is (the net of ducts: none clear 4 m).
-func _wide_ways(ways: Array[Dictionary]) -> Array[Dictionary]:
+## the farthest - the best there is (the net of ducts: none clear 4 m; an
+## elite brute's 0.9 m where only the brute's 0.78 has a way).
+func _wide_ways(ways: Array[Dictionary], radius: float = EntryPoints.WIDE_BODY) -> Array[Dictionary]:
 	var reaches: Array[float] = []
 	var best := 0.0
 	for way in ways:
-		var reach := _way_reach(way)
+		var reach := _way_reach(way, radius)
 		reaches.append(reach)
 		best = maxf(best, reach)
 	var full := EntryPoints.line_end() - 0.001
@@ -476,39 +477,57 @@ func _wide_ways(ways: Array[Dictionary]) -> Array[Dictionary]:
 
 
 ## How far the line of the way in `way` (an entry of Arena.entry_points()) is
-## clear for the widest body; kept for the room's layout.
-func _way_reach(way: Dictionary) -> float:
+## clear for a body of `radius`; kept for the room's layout.
+func _way_reach(way: Dictionary, radius: float = EntryPoints.WIDE_BODY) -> float:
 	if _arena == null or _arena.layout == null:
 		return 0.0
 	if _reach_layout != _arena.layout:
 		_reach_layout = _arena.layout
 		_reaches.clear()
-	var index: int = way.get("index", -1)
-	if _reaches.has(index):
-		return _reaches[index]
+	var key := "%d@%.2f" % [way.get("index", -1), radius]
+	if _reaches.has(key):
+		return _reaches[key]
 	var floor_at := _arena.to_local(way["at"] as Vector3)
 	var inward3: Vector3 = way["inward"]
 	var inward := Vector2(inward3.x, inward3.z).normalized()
 	var at := Vector2(floor_at.x, floor_at.z) - inward * EntryPoint.DEPTH
-	var reach := EntryPoints.clear_reach(_arena.layout, at, inward)
-	_reaches[index] = reach
+	var reach := EntryPoints.clear_reach(_arena.layout, at, inward, radius)
+	# Its line clear all along, and no route on for that body from the walk's
+	# end (the courtyard's north vent for a brute): not quite clear - it would stand.
+	if reach >= EntryPoints.line_end() - 0.001 and _arena.nav != null:
+		var end := EntryPoints.walk_end(at, inward)
+		var spawn := _arena.layout.player_spawn
+		var route := _arena.nav.with_radius(radius + Enemy.NAV_MARGIN).find_path(Vector3(end.x, 0.0, end.y), Vector3(spawn.x, 0.0, spawn.y))
+		if route.is_empty():
+			reach = EntryPoints.line_end() - EntryPoints.WALK_STEP
+	_reaches[key] = reach
 	return reach
 
 
-## True when `scene`'s enemy is as wide as EntryPoints.WIDE_FROM or wider (its
-## root's body_radius, read off the scene, no instance made).
-func _is_wide(scene: PackedScene) -> bool:
+## §8яи (461a3de; QA: a brute grows in the game, §8ж.4): the radius of `scene`'s
+## enemy as it comes - its scene's body_radius times its growth (Enemy._grown_scale,
+## an elite's with it) - one instance made per kind, never in the tree; 0 for
+## no enemy. Kept per scene and elite.
+func _body_width(scene: PackedScene, elite: bool = false) -> float:
 	if scene == null:
-		return false
-	var path := scene.resource_path
-	if not _widths.has(path):
-		var radius := 0.0
-		var state := scene.get_state()
-		for property in state.get_node_property_count(0):
-			if state.get_node_property_name(0, property) == &"body_radius":
-				radius = float(state.get_node_property_value(0, property))
-		_widths[path] = radius
-	return float(_widths[path]) >= EntryPoints.WIDE_FROM
+		return 0.0
+	var key := "%s|%s" % [scene.resource_path, elite]
+	if not _widths.has(key):
+		var width := 0.0
+		var node := scene.instantiate()
+		if node is Enemy:
+			var enemy := node as Enemy
+			enemy.is_elite = elite
+			width = enemy.body_radius * enemy._grown_scale()
+		if node != null:
+			node.free()
+		_widths[key] = width
+	return _widths[key]
+
+
+## True when `scene`'s enemy comes as wide as EntryPoints.WIDE_FROM or wider.
+func _is_wide(scene: PackedScene, elite: bool = false) -> bool:
+	return _body_width(scene, elite) >= EntryPoints.WIDE_FROM
 
 
 ## The ways in that still have enemies to let in (index -> true).
@@ -535,8 +554,7 @@ func _send_through_ways_in(scenes: Array[PackedScene], elites: Array[bool], apar
 	var used: Dictionary[int, int] = {}
 	var next_way := 0
 	var apart_count := 0
-	# §8яи: the wide ones by the ways whose line is clear for them only.
-	var wide_ways := _wide_ways(ways)
+	# §8яи: the wide ones by the ways whose line is clear for their own body only.
 	var next_wide := 0
 	for i in scenes.size():
 		var way: Dictionary
@@ -546,9 +564,12 @@ func _send_through_ways_in(scenes: Array[PackedScene], elites: Array[bool], apar
 		else:
 			way = ways[next_way % ways.size()]
 			next_way += 1
-		if _is_wide(scenes[i]) and not wide_ways.has(way):
-			way = wide_ways[next_wide % wide_ways.size()]
-			next_wide += 1
+		var width := _body_width(scenes[i], elites[i])
+		if width >= EntryPoints.WIDE_FROM:
+			var wide_ways := _wide_ways(ways, width)
+			if not wide_ways.has(way):
+				way = wide_ways[next_wide % wide_ways.size()]
+				next_wide += 1
 		var index: int = way["index"]
 		var queued: int = used.get(index, 0)
 		used[index] = queued + 1

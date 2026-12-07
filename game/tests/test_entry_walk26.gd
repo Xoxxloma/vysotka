@@ -23,19 +23,22 @@ const WAVE_SCENES: Array[String] = [
 
 
 func test_the_rule_holds_the_widest_wave_body() -> bool:
+	# As they come in the game: grown (§8ж.4, Enemy._grown_scale; QA: a brute's
+	# scene says 0.65, it comes 0.78) - WaveDirector._body_width.
+	var director := WaveDirector.new()
 	var widest := 0.0
 	var who := ""
 	for path in WAVE_SCENES:
-		var enemy := (load(path) as PackedScene).instantiate() as Enemy
-		check(enemy != null, "control: %s is an enemy" % path)
-		if enemy == null:
-			continue
-		if enemy.body_radius > widest:
-			widest = enemy.body_radius
+		var width := director._body_width(load(path) as PackedScene)
+		check(width > 0.0, "control: %s has a body" % path)
+		if width > widest:
+			widest = width
 			who = path.get_file()
-		enemy.free()
-	check(widest > 0.0, "control: bodies read")
-	check(widest <= EntryPoints.WIDE_BODY + 0.001, "the widest wave body (%s, %.2f) fits EntryPoints.WIDE_BODY %.2f" % [who, widest, EntryPoints.WIDE_BODY])
+	check(widest <= EntryPoints.WIDE_BODY + 0.001, "the widest wave body as it comes (%s, %.3f) fits EntryPoints.WIDE_BODY %.2f" % [who, widest, EntryPoints.WIDE_BODY])
+	# An elite brute's wider still: the best way in there is for it (WaveDirector).
+	var elite := director._body_width(load("res://enemies/brute.tscn") as PackedScene, true)
+	check(elite > EntryPoints.WIDE_BODY, "control: an elite brute comes wider (%.3f)" % elite)
+	director.free()
 	return true
 
 
@@ -62,36 +65,36 @@ func test_every_way_in_walks_on_for_the_widest_body() -> bool:
 				var nav := RoomNav.new(layout, EntryPoints.WIDE_BODY + Enemy.NAV_MARGIN)
 				var clear_ways := 0
 				for index in layout.entry_points.size():
-					if EntryPoints.walk_clear(layout, layout.entry_points[index], layout.inward_normal(layout.entry_points[index])):
+					var way_at := layout.entry_points[index]
+					var way_in := layout.inward_normal(way_at)
+					if EntryPoints.walk_clear(layout, way_at, way_in) and _goes_on(nav, layout, EntryPoints.walk_end(way_at, way_in)):
 						clear_ways += 1
 				if clear_ways == 0 and not layout.entry_points.is_empty():
 					print("      NO CLEAR WAY: %s (%d ways in)" % [label, layout.entry_points.size()])
 					if not NO_CLEAR_WAY.has(id):
 						no_clear.append(label)
-				var spawn := Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y)
 				for index in layout.entry_points.size():
 					ways += 1
 					var at := layout.entry_points[index]
 					var inward := layout.inward_normal(at)
 					var why := ""
+					var line_blocked := false
 					if not EntryPoints.walk_clear(layout, at, inward):
 						why = "its walk or its line to %.1f m blocked" % EntryPoints.LINE_REACH
-					else:
-						var end := EntryPoints.walk_end(at, inward)
-						if nav._grid.is_point_solid(nav._to_cell(end)):
-							why = "its walk's end a closed cell"
-						elif nav.find_path(Vector3(end.x, 0.0, end.y), spawn).is_empty():
-							why = "no way on from its end"
-					var list := bad if _generated(id) else hand
+						line_blocked = true
+					elif not _goes_on(nav, layout, EntryPoints.walk_end(at, inward)):
+						why = "no way on from its walk's end for that body"
+					# A generated way's fault: its line. No way on: the wide go by another (WaveDirector).
+					var list := bad if _generated(id) and line_blocked else hand
 					if why != "" and list.size() < 40:
 						list.append("%s: way in %d at %s (%s): %s; in the way %s; shift along the wall %s" % [label, index, at, layout.entry_kinds[index], why, _in_the_way(layout, at, inward), _shift(layout, at, inward)])
 	check(ways > 200, "control: ways in looked at: %d" % ways)
 	check(thin.is_empty(), "two ways in at least: %s" % thin)
 	check(bad.is_empty(), "every generated way in walks on for the widest body: %d\n%s" % [bad.size(), "\n".join(bad)])
 	check(no_clear.is_empty(), "a way in clear for the wide in every room but the known ones: %s" % [no_clear])
-	# The hand-laid ones the wide never take (WaveDirector._wide_ways): told, no fault.
+	# The ones the wide never take (WaveDirector._wide_ways): told, no fault.
 	for line in hand:
-		print("      hand-laid, the wide go by another: " + line)
+		print("      the wide go by another: " + line)
 	return true
 
 
@@ -144,3 +147,14 @@ func _shift(layout: RoomLayout, at: Vector2, inward: Vector2) -> String:
 			if apart:
 				return "%+.2f m to %s" % [side * step * 0.25, moved]
 	return "none in 4 m"
+
+
+
+## From `end` that body's nav goes on to the hero's way in: an open cell within
+## half a metre of it (the nav's 0.5 m grid), a route from there.
+static func _goes_on(nav: RoomNav, layout: RoomLayout, end: Vector2) -> bool:
+	var cell := nav._nearest_open_cell(nav._to_cell(end))
+	if cell.x < 0 or nav._cell_centre(cell).distance_to(end) > 0.5:
+		return false
+	var from := nav._cell_centre(cell)
+	return not nav.find_path(Vector3(from.x, 0.0, from.y), Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y)).is_empty()

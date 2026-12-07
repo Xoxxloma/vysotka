@@ -24,9 +24,11 @@ const CLEAR_RADIUS := 0.5
 ## Rules §8яи (plan 26, the lead; QA's seed 5, room 1.11: a brute stood at the end of its way
 ## in with no way on, the next in by the same way pressed it into the wall - 50
 ## put-backs in 9 s): the way in's walk (from EntryPoint.DEPTH, Enemy.ENTRY_WALK
-## on) is clear for the widest body of the waves (the brute's, the loader's), its
+## on) is clear for the widest body of the waves as it is in the game - grown
+## (§8ж.4: the brute 0.65 x brute/scale 1.2; QA: the scene's 0.65 was too
+## narrow; an elite's wider still goes by the best there is, WaveDirector) - its
 ## floor looked at every WALK_STEP.
-const WIDE_BODY := 0.65
+const WIDE_BODY := 0.78
 const WALK_STEP := 0.25
 ## Its line on to here (m off the wall) clear too: the walk's end free is not
 ## enough - corridor_l's west way in met a pillar 3.5 m in, the next one in
@@ -176,23 +178,23 @@ static func _clear(layout: RoomLayout, at: Vector2, inward: Vector2) -> bool:
 ## its walk clear for WIDE_BODY: from where such a body starts (its radius and
 ## Enemy.ENTRY_CLEAR off the wall, EntryPoint.DEPTH at least) past the walk's
 ## end to LINE_REACH.
-static func walk_clear(layout: RoomLayout, at: Vector2, inward: Vector2) -> bool:
-	return clear_reach(layout, at, inward) >= line_end() - 0.001
+static func walk_clear(layout: RoomLayout, at: Vector2, inward: Vector2, radius: float = WIDE_BODY) -> bool:
+	return clear_reach(layout, at, inward, radius) >= line_end() - 0.001
 
 
-## Plan 26, §8яи: how far (m off the wall) the way in at `at` is clear for
-## WIDE_BODY from where such a body starts, to line_end() at most; 0 when not
-## even its start is.
-static func clear_reach(layout: RoomLayout, at: Vector2, inward: Vector2) -> float:
+## Plan 26, §8яи: how far (m off the wall) the way in at `at` is clear for a
+## body of `radius` from where such a body starts, to line_end() at most; 0 when
+## not even its start is.
+static func clear_reach(layout: RoomLayout, at: Vector2, inward: Vector2, radius: float = WIDE_BODY) -> float:
 	var end := line_end()
-	var along := maxf(EntryPoint.DEPTH, WIDE_BODY + Enemy.ENTRY_CLEAR)
+	var along := maxf(EntryPoint.DEPTH, radius + Enemy.ENTRY_CLEAR)
 	var reach := 0.0
 	while along <= end + 0.001:
-		if not layout.is_free(at + inward * along, WIDE_BODY):
+		if not layout.is_free(at + inward * along, radius):
 			return reach
 		reach = along
 		along += WALK_STEP
-	return end if layout.is_free(at + inward * end, WIDE_BODY) else reach
+	return end if layout.is_free(at + inward * end, radius) else reach
 
 
 ## Plan 26, §8яи: where a way in's line ends for the check (m off the wall).

@@ -88,3 +88,45 @@ func test_with_no_clear_way_the_farthest_clear() -> bool:
 	if wide.size() == 1:
 		check((wide[0]["at"] as Vector3).x < 0.0, "the west one, clear the farther: %s" % wide[0]["at"])
 	return true
+
+
+## §8яи (461a3de): each by its own body as it comes - an elite brute (0.9 m)
+## by the way clear for it, with none clear by the one clear the farthest, while
+## a brute (0.78 m) takes the way clear for its own.
+func test_an_elite_by_its_own_body() -> bool:
+	# The west line passes a pillar 0.82 m aside (3-4 m in): clear for a brute,
+	# not for an elite; the east line meets a pillar 2.5 m in.
+	_setup([Rect2(-9.0, 0.82, 1.0, 1.0), Rect2(9.0, -0.5, 1.0, 1.0)] as Array[Rect2])
+	await physics_frames(2)
+	_director._arena = _arena
+	var brute := _director._body_width(BRUTE_SCENE)
+	var elite := _director._body_width(BRUTE_SCENE, true)
+	check(brute < 0.82 and elite > 0.82, "control: a brute %.3f, an elite %.3f, the gap 0.82" % [brute, elite])
+	var for_brute := _director._wide_ways(_ways(), brute)
+	check_eq(for_brute.size(), 1, "one way clear for a brute")
+	if for_brute.size() == 1:
+		check((for_brute[0]["at"] as Vector3).x < 0.0, "the west one for a brute")
+	var for_elite := _director._wide_ways(_ways(), elite)
+	check_eq(for_elite.size(), 1, "the best there is for an elite: one")
+	if for_elite.size() == 1:
+		check((for_elite[0]["at"] as Vector3).x < 0.0, "the west one, clear the farther for it: %s" % for_elite[0]["at"])
+	check(_director._way_reach(_ways()[0], elite) < EntryPoints.line_end(), "control: no way clear all along for an elite")
+	return true
+
+
+## A way whose line is clear all along but whose walk ends in a pocket that
+## body's nav cannot leave (the courtyard's north vent for a brute) is no way
+## for it: the wide go by another.
+func test_a_clear_line_into_a_pocket_is_no_way() -> bool:
+	# The west way's line runs 4 m into a pocket closed but for 0.5 m gaps.
+	_setup([Rect2(-12.0, -2.5, 4.5, 1.0), Rect2(-12.0, 1.5, 4.5, 1.0), Rect2(-7.0, -2.5, 1.0, 5.0)] as Array[Rect2])
+	await physics_frames(2)
+	_director._arena = _arena
+	var brute := _director._body_width(BRUTE_SCENE)
+	var at := Vector2(-12.0, 0.0)
+	check(EntryPoints.walk_clear(_arena.layout, at, Vector2.RIGHT, brute), "control: the west line clear all along for a brute")
+	var wide := _director._wide_ways(_ways(), brute)
+	check_eq(wide.size(), 1, "one way for a brute")
+	if wide.size() == 1:
+		check((wide[0]["at"] as Vector3).x > 0.0, "the east one, not into the pocket: %s" % wide[0]["at"])
+	return true
