@@ -203,7 +203,8 @@ func test_the_shaft_room_and_the_dormitory() -> bool:
 	check_eq(_kinds(shaft, "winch"), 2, "its winches")
 	check(not _decor(shaft, "kit", "lift_cage").is_empty(), "the cage in it")
 	var dorm := RoomTemplates.make(&"t2_dormitory")
-	check_eq(_kinds(dorm, "basement_bed"), 6, "§8яв.4 the dormitory: tier 1's beds")
+	# Tier-2 props, batch A (cf5daa9): the workers' bunk beds in tier 1's beds' blocks.
+	check_eq(_kinds(dorm, "bunk_bed"), 6, "§8яв.4 the dormitory: its six beds, the workers' bunk beds")
 	for kit in ["lockers", "helmet_shelf", "battery_rack", "overall_rack"]:
 		check(_kinds(dorm, kit) >= 1, "its %s" % kit)
 	return true
