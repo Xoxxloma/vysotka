@@ -194,7 +194,28 @@ func _way_out(offset: Vector2, reach: float, radius: float, body: CharacterBody3
 		found = _free_way(_ways(offset, reach + further), radius, body, space)
 		if found.is_finite():
 			return found
-	return first[0]
+	# QA's seed 6 (boss_lobby, abdfe88): none free even further (a corner, the
+	# family's things, chunks lying) - she was set into a thing. The nav's open
+	# cell for the body's radius nearest a way out, out of this square.
+	found = _nav_way(first, reach, radius)
+	return found if found.is_finite() else first[0]
+
+
+## Of `ways` (from its centre), the nav's open cell for `radius` nearest each,
+## the first out of the square of half-side `reach`; INF when there is none.
+func _nav_way(ways: Array[Vector2], reach: float, radius: float) -> Vector2:
+	var arena := get_tree().get_first_node_in_group(Enemy.ARENA_GROUP) as Arena
+	if arena == null or arena.nav == null:
+		return Vector2.INF
+	var nav := arena.nav.with_radius(radius + Enemy.NAV_MARGIN)
+	for way in ways:
+		var local := arena.to_local(Vector3(at.x + way.x, 0.0, at.z + way.y))
+		var open := nav.nearest_open(Vector2(local.x, local.z))
+		var back := arena.to_global(Vector3(open.x, 0.0, open.y))
+		var out := Vector2(back.x - at.x, back.z - at.z)
+		if absf(out.x) >= reach - 0.01 or absf(out.y) >= reach - 0.01:
+			return out
+	return Vector2.INF
 
 
 ## SET_OUT_WAYS places on the square of half-side `reach`, nearest `offset` first.

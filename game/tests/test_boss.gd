@@ -490,6 +490,29 @@ func test_two_chunks_on_one_spot_never_shut_him_in() -> bool:
 	return true
 
 
+## QA's seed 6 (boss_lobby, abdfe88): no way out free even further (a corner of
+## things) - the last way out is the nav's open cell for the body's radius, out
+## of the chunk's square, free in the layout; never the nearest taken one.
+func test_the_last_way_out_is_an_open_cell_out_of_the_square() -> bool:
+	var boss := await _begin()
+	var spot := Vector3(-9.0, 0.0, -6.0)
+	var chunk := BossChunk.new().setup(boss, spot, 5.0, 0.0, 1.48, 30.0)
+	_arena.add_child(chunk)
+	await physics_frames(2)
+	var half := chunk.radius * BossChunk.FOOTPRINT * 0.5
+	var radius := boss.body_radius
+	var reach := half + radius + BossChunk.SET_OUT_GAP
+	var way := chunk._nav_way(chunk._ways(Vector2.ZERO, reach), reach, radius)
+	check(way.is_finite(), "an open cell found")
+	if way.is_finite():
+		check(absf(way.x) >= reach - 0.01 or absf(way.y) >= reach - 0.01, "out of the square: %s (reach %.2f)" % [way, reach])
+		var local := _arena.to_local(Vector3(spot.x + way.x, 0.0, spot.z + way.y))
+		check(_arena.layout.is_free(Vector2(local.x, local.z), radius), "free in the layout for her: %s" % local)
+	chunk.queue_free()
+	_end()
+	return true
+
+
 ## Task 7 (§7а.4), the concierge: her keys out and back (hit twice); her whistle
 ## (4-5 of her creeps, no more than 8 on the floor); her check of documents -
 ## her shield while its amber wave lives, nothing hurts her, broken by the wave
