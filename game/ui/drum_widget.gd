@@ -47,7 +47,9 @@ const COLOR_GLITCH := Palette.GLITCH_HOT
 const COLOR_RIM := Color(0.0, 0.0, 0.0, 0.7)
 const COLOR_HAMMER := Color(1.0, 1.0, 1.0)
 const COLOR_RING_BACK := Color(0.55, 0.62, 0.72, 0.3)
-const COLOR_RING := Palette.HERO
+## Rules §8як.8 (task 27, hud_B4): the recharge ring pale, a little apart from the
+## health's teal in the same dial (HudDial.COLOR_RING).
+const COLOR_RING := HudDial.COLOR_RING
 const COLOR_RING_FLASH := Color(1.0, 1.0, 1.0)
 const COLOR_RECHARGE := Color(Palette.GLITCH, 0.85)
 

@@ -1,10 +1,13 @@
-## In-fight HUD: the health bar with its number (and the armour's grey bar right
-## over it, §8м.2, with the armour bought), the casing charges and the dash
-## charges in the bottom-left corner, the drum with the psychosis scale in the
-## bottom-right one, the room line at the top centre, the controls hint, the
-## dark of the blindness glitch over all of it and the shot caption over the dark.
-## It only shows what it is told through its methods; RunOverlay feeds it from
-## game events, nothing is polled.
+## In-fight HUD. Rules §8як.8 (task 27, the author's pick hud_B4): one panel in
+## the bottom-left corner - a dial (HudDial) with the drum in its middle, the
+## health an arc on the left, the armour's steel plates outside its start (§8м.2,
+## with the armour bought), the dashes three arcs top right, the psychosis an arc
+## bottom right (PsychosisArc) - and a plate of numbers under it (the health, the
+## armour, the dashes, the psychosis, the ampoules); the casing's marks and the
+## other marks right of the plate. The room line at the top centre, the controls
+## hint, the dark of the blindness glitch over all of it and the shot caption over
+## the dark. It shows what it is told through its methods (RunOverlay feeds it
+## from game events); only the charging dash's share is read each frame.
 ## Rules §8к.8 (task 16): in the shelter none of the game's interface - no
 ## health, dash, psychosis, drum or controls hint (set_shelter); the room line
 ## says «Убежище». In a talk to the engineer or the doctor the drum and the
@@ -13,17 +16,17 @@ class_name GameHud
 extends Control
 
 const EDGE_MARGIN := 28
-const CAPTION_WIDTH := 110.0
-const HEALTH_BAR_SIZE := Vector2(320.0, 30.0)
-## Rules §8м.2 (task 18, «Броня»): the grey bar right over the health's, a
-## point of armour as wide as a point of health; thinner, its number beside it.
-const ARMOR_BAR_HEIGHT := 16.0
-const ARMOR_GAP := 2
-const COLOR_ARMOR := Palette.GREY
-const DASH_PIP_SIZE := Vector2(26.0, 14.0)
 const GRAB_BAR_SIZE := Vector2(58.0, 14.0)
 ## Health at or below this share of the maximum is shown in the alarm colour.
 const HEALTH_LOW_SHARE := 0.25
+## Rules §8як.8: the plate's fonts, the column right of it, its cells' widths.
+const PLATE_NUMBER_FONT := 30
+const PLATE_SMALL_FONT := 15
+const PLATE_CAPTION_FONT := 11
+const PLATE_VALUE_FONT := 20
+const SIDE_COLUMN := 150.0
+const PSY_SLOT_WIDTH := 56.0
+const AMPOULE_SLOT_WIDTH := 52.0
 const CASING_PIP_SIZE := Vector2(12.0, 26.0)
 const COLOR_CASING := Color(0.8, 0.9, 1.0)
 ## «Заслон» (task 8, rules §8б.11): its mark by the health while it is armed.
@@ -80,6 +83,19 @@ var shot_caption: ShotCaption
 var blind_overlay: BlindOverlay
 
 var _health_bar: ProgressBar
+## Rules §8як.8 (task 27, hud_B4): the dial, its dash arcs, the plate's cells.
+var _dial: HudDial
+var _dash_arcs: HudDial.DashArcs
+var _plate: PanelContainer
+var _health_max_label: Label
+var _health_text: String = ""
+var _armor_number: String = ""
+var _armor_seam: Control
+var _dash_label: Label
+var _psy_slot: Control
+var _amp_slot: Control
+## The dial's charging dash: the player's share of it (RunOverlay.bind_player).
+var dash_recharge := Callable()
 ## §8м.2: the armour's row (its caption, its bar, its number); hidden with none bought.
 var _armor_row: Control
 var _armor_bar: ProgressBar
@@ -92,7 +108,6 @@ var _casing: int = 0
 var _screen_mark: Label
 var _health_label: Label
 var _health_fill: StyleBoxFlat
-var _dash_row: HBoxContainer
 ## The grab's readiness (shown only with `grab/cooldown` on).
 var _grab_row: Control
 var _grab_bar: ProgressBar
@@ -179,6 +194,9 @@ func _ready() -> void:
 
 ## §8яв.3а: the mark «БРАК» seen at the health bar while the hero wears it.
 func _process(_delta: float) -> void:
+	if _dash_arcs != null:
+		var share := float(dash_recharge.call()) if dash_recharge.is_valid() else 0.0
+		_dash_arcs.show_charges(_dash_charges, _dash_maximum, share)
 	var on := false
 	for node in get_tree().get_nodes_in_group(Inspector.Mark.GROUP):
 		var mark := node as Inspector.Mark
@@ -194,8 +212,9 @@ func _show_defect(on: bool) -> void:
 		_defect_chip.text = DEFECT_TEXT % [Strings.of(Inspector.STAMP_KEY), roundi(Inspector.boost_share() * 100.0)]
 		_defect_chip.visible = on
 	if _health_back != null:
-		_health_back.border_color = Palette.DANGER if on else UiStyle.COLOR_PIP_EMPTY
+		_health_back.border_color = Palette.DANGER if on else Color(0.0, 0.0, 0.0, 0.0)
 		_health_back.set_border_width_all(DEFECT_BORDER if on else 2)
+		_health_bar.queue_redraw()
 
 
 ## True while the mark's frame and share show at the health bar.
@@ -212,17 +231,22 @@ func set_health(hp: float, max_hp: float) -> void:
 	var shown_max := ceili(max_hp - 0.001)
 	_health_bar.max_value = maxf(max_hp, 1.0)
 	_health_bar.value = clampf(hp, 0.0, _health_bar.max_value)
-	_health_label.text = "%d / %d" % [shown, shown_max]
+	_health_text = "%d / %d" % [shown, shown_max]
+	# §8як.8: the plate's number big, its maximum small after it.
+	_health_label.text = "%d" % shown
+	_health_max_label.text = "/%d" % shown_max
 	# The number stays a number: the colour only repeats what it says.
 	var low := max_hp > 0.0 and hp <= max_hp * HEALTH_LOW_SHARE
-	_health_fill.bg_color = UiStyle.COLOR_HEALTH_LOW if low else UiStyle.COLOR_HEALTH
+	_health_fill.bg_color = UiStyle.COLOR_HEALTH_LOW if low else HudDial.COLOR_HEALTH
+	_health_label.add_theme_color_override(&"font_color", _health_fill.bg_color)
+	_health_bar.queue_redraw()
 	if not is_equal_approx(max_hp, _max_hp):
 		_max_hp = max_hp
 		_refresh_armor()
 
 
 func get_health_text() -> String:
-	return _health_label.text
+	return _health_text
 
 
 func get_health_bar() -> ProgressBar:
@@ -236,29 +260,31 @@ func set_armor(armor: float, max_armor: float) -> void:
 	_refresh_armor()
 
 
-## The armour's number as shown («15»), "" without a bar.
+## The armour's number as shown («15»; the plate writes «+15»), "" without a bar.
 func get_armor_text() -> String:
-	return _armor_label.text if _armor_row.visible else ""
+	return _armor_number if _armor_row.visible else ""
 
 
 func get_armor_bar() -> ProgressBar:
 	return _armor_bar
 
 
-## The bar as long as the armour's maximum in the health's measure (the health
-## bar's width a whole maximum of health), the number of the armour beside it.
+## Rules §8як.8: the armour's steel plates outside the health arc's start, lit by
+## the share left; its number on the plate («+15»). None bought: neither.
 func _refresh_armor() -> void:
 	if _armor_bar == null:
 		return
-	_armor_row.visible = _max_armor > 0.0
-	if not _armor_row.visible:
+	var on := _max_armor > 0.0
+	_armor_row.visible = on
+	_armor_seam.visible = on
+	_armor_bar.visible = on
+	if not on:
 		return
-	var per_point := HEALTH_BAR_SIZE.x / maxf(_max_hp, 1.0)
-	_armor_bar.custom_minimum_size.x = maxf(_max_armor * per_point, 4.0)
-	_armor_bar.size.x = _armor_bar.custom_minimum_size.x
 	_armor_bar.max_value = _max_armor
 	_armor_bar.value = _armor
-	_armor_label.text = "%d" % ceili(_armor - 0.001)
+	_armor_number = "%d" % ceili(_armor - 0.001)
+	_armor_label.text = "+%s" % _armor_number
+	_armor_bar.queue_redraw()
 
 
 ## Charges of the casing module: one mark per hit it will still absorb.
@@ -306,21 +332,12 @@ func set_install_used(used: bool) -> void:
 func set_dash_charges(current: int, maximum: int) -> void:
 	maximum = maxi(maximum, 0)
 	current = clampi(current, 0, maximum)
-	if maximum != _dash_maximum:
-		for child in _dash_row.get_children():
-			_dash_row.remove_child(child)
-			child.queue_free()
-		for i in maximum:
-			var pip := ColorRect.new()
-			pip.custom_minimum_size = DASH_PIP_SIZE
-			pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_dash_row.add_child(pip)
 	_dash_charges = current
 	_dash_maximum = maximum
-	for i in _dash_row.get_child_count():
-		var pip := _dash_row.get_child(i) as ColorRect
-		pip.color = UiStyle.COLOR_DASH if i < current else UiStyle.COLOR_PIP_EMPTY
+	# §8як.8: the dial's arcs (the charging one's share each frame, _process) and the plate's «2 /3».
+	var share := float(dash_recharge.call()) if dash_recharge.is_valid() else 0.0
+	_dash_arcs.show_charges(current, maximum, share)
+	_dash_label.text = "%d /%d" % [current, maximum]
 
 
 ## Dash charges shown as ready and the charges there are places for.
@@ -536,24 +553,121 @@ func _refresh_room_line() -> void:
 	_room_label.text = _room_text + _wave_text + _next_text
 
 
+## Rules §8як.8 (task 27, the author's pick hud_B4): the bottom-left corner - the
+## dial (its disc, the health arc, the armour's plates, the dash arcs) and the
+## plate of numbers under it; to the right of the plate the casing's marks, the
+## screen's and the inspector's marks and the grab's line. The drum and the
+## psychosis arc lie over the same dial in the corner of their own (_build_drum):
+## the shelter shows them without the rest (§8к.8).
 func _build_resources() -> void:
-	var corner := UiStyle.margin(EDGE_MARGIN)
+	var corner := Control.new()
 	corner.name = "Resources"
-	corner.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	corner.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pin_bottom_left(corner, Vector2(HudDial.PLATE_WIDTH + SIDE_COLUMN, _panel_height()), 0.0)
 	add_child(corner)
 	_resources_corner = corner
 
-	var rows := VBoxContainer.new()
-	rows.add_theme_constant_override(&"separation", 10)
-	rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	corner.add_child(rows)
+	var dial_at := Vector2(_dial_left(), 0.0)
+	_dial = HudDial.new()
+	_dial.name = "Dial"
+	_dial.position = dial_at
+	_dial.size = Vector2(HudDial.SIDE, HudDial.SIDE)
+	corner.add_child(_dial)
 
-	_dash_row = HBoxContainer.new()
-	_dash_row.name = "Dash"
-	_dash_row.add_theme_constant_override(&"separation", 6)
-	_dash_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_add_row(rows, tr(&"HUD_DASH"), _dash_row)
+	var health := HudDial.HealthArc.new()
+	health.name = "Health"
+	health.position = dial_at
+	health.size = Vector2(HudDial.SIDE, HudDial.SIDE)
+	corner.add_child(health)
+	_health_bar = health
+	_health_fill = health.fill_box
+	_health_back = health.back_box
+
+	var armor := HudDial.ArmorArc.new()
+	armor.name = "Armor"
+	armor.position = dial_at
+	armor.size = Vector2(HudDial.SIDE, HudDial.SIDE)
+	armor.visible = false
+	corner.add_child(armor)
+	_armor_bar = armor
+
+	_dash_arcs = HudDial.DashArcs.new()
+	_dash_arcs.name = "Dash"
+	_dash_arcs.position = dial_at
+	_dash_arcs.size = Vector2(HudDial.SIDE, HudDial.SIDE)
+	corner.add_child(_dash_arcs)
+
+	_build_plate(corner)
+	_build_side(corner)
+
+
+## The plate under the dial: the health «76 /100», the armour «+20», the dashes
+## «2 /3»; the psychosis's and the ampoules' cells are PsychosisArc's (set_cells).
+func _build_plate(corner: Control) -> void:
+	_plate = PanelContainer.new()
+	_plate.name = "Plate"
+	_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_plate.position = Vector2(0.0, HudDial.SIDE + HudDial.PLATE_GAP)
+	_plate.size = Vector2(HudDial.PLATE_WIDTH, HudDial.PLATE_HEIGHT)
+	_plate.custom_minimum_size = _plate.size
+	var box := UiStyle.panel_box(HudDial.COLOR_EDGE, HudDial.COLOR_DISC, 2)
+	box.set_corner_radius_all(10)
+	box.content_margin_left = 14.0
+	box.content_margin_right = 10.0
+	_plate.add_theme_stylebox_override(&"panel", box)
+	corner.add_child(_plate)
+	var cells := HBoxContainer.new()
+	cells.name = "Cells"
+	cells.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cells.add_theme_constant_override(&"separation", 10)
+	cells.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_plate.add_child(cells)
+
+	var health_cell := HBoxContainer.new()
+	health_cell.name = "HealthCell"
+	health_cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	health_cell.add_theme_constant_override(&"separation", 2)
+	cells.add_child(health_cell)
+	_health_label = UiStyle.label("", PLATE_NUMBER_FONT, HudDial.COLOR_HEALTH)
+	_health_label.name = "Number"
+	_health_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	health_cell.add_child(_health_label)
+	_health_max_label = UiStyle.label("", PLATE_SMALL_FONT, UiStyle.COLOR_TEXT_DIM)
+	_health_max_label.name = "Max"
+	_health_max_label.size_flags_vertical = Control.SIZE_SHRINK_END
+	health_cell.add_child(_health_max_label)
+
+	_armor_seam = _seam(cells)
+	var armor_cell := _plate_cell(cells, "ArmorCell", tr(&"HUD_ARMOR"), UiStyle.COLOR_TEXT_DIM)
+	_armor_label = armor_cell.get_child(1) as Label
+	_armor_label.name = "ArmorNumber"
+	_armor_row = armor_cell
+	_armor_row.visible = false
+	_armor_seam.visible = false
+
+	_seam(cells)
+	var dash_cell := _plate_cell(cells, "DashCell", tr(&"HUD_DASH"), HudDial.COLOR_DASH)
+	_dash_label = dash_cell.get_child(1) as Label
+	_dash_label.add_theme_color_override(&"font_color", HudDial.COLOR_DASH)
+
+	_seam(cells)
+	_psy_slot = _slot(cells, "PsychosisSlot", PSY_SLOT_WIDTH)
+	_amp_slot = _slot(cells, "AmpouleSlot", AMPOULE_SLOT_WIDTH)
+	for slot: Control in [_psy_slot, _amp_slot]:
+		slot.item_rect_changed.connect(_place_psychosis_cells)
+
+
+## Right of the plate, its bottom on the plate's: the casing's marks, «Заслон»'s
+## mark, the inspector's mark, the grab's line.
+func _build_side(corner: Control) -> void:
+	var side := VBoxContainer.new()
+	side.name = "Side"
+	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	side.alignment = BoxContainer.ALIGNMENT_END
+	side.add_theme_constant_override(&"separation", 6)
+	side.position = Vector2(HudDial.PLATE_WIDTH + 12.0, 0.0)
+	side.size = Vector2(SIDE_COLUMN - 12.0, _panel_height())
+	corner.add_child(side)
 
 	_grab_bar = ProgressBar.new()
 	_grab_bar.name = "Grab"
@@ -569,133 +683,133 @@ func _build_resources() -> void:
 	var grab_back := StyleBoxFlat.new()
 	grab_back.bg_color = UiStyle.COLOR_PIP_EMPTY
 	_grab_bar.add_theme_stylebox_override(&"background", grab_back)
-	_add_row(rows, tr(&"HUD_GRAB"), _grab_bar)
-	_grab_row = _grab_bar.get_parent()
+	var grab_row := VBoxContainer.new()
+	grab_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	grab_row.add_child(UiStyle.label(tr(&"HUD_GRAB"), PLATE_CAPTION_FONT, UiStyle.COLOR_TEXT_DIM))
+	grab_row.add_child(_grab_bar)
+	side.add_child(grab_row)
+	_grab_row = grab_row
 	_grab_row.visible = false
 
-	# §8м.2: the armour right over the health, both their bars on one left edge.
-	var stack := VBoxContainer.new()
-	stack.name = "HealthStack"
-	stack.add_theme_constant_override(&"separation", ARMOR_GAP)
-	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rows.add_child(stack)
-	_armor_bar = ProgressBar.new()
-	_armor_bar.name = "Armor"
-	_armor_bar.custom_minimum_size = Vector2(4.0, ARMOR_BAR_HEIGHT)
-	_armor_bar.show_percentage = false
-	_armor_bar.step = 0.0
-	_armor_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_armor_bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var armor_fill := StyleBoxFlat.new()
-	armor_fill.bg_color = COLOR_ARMOR
-	armor_fill.set_corner_radius_all(2)
-	var armor_back := StyleBoxFlat.new()
-	armor_back.bg_color = Color(COLOR_ARMOR, 0.15)
-	armor_back.border_color = Color(COLOR_ARMOR, 0.6)
-	armor_back.set_border_width_all(1)
-	armor_back.set_corner_radius_all(2)
-	_armor_bar.add_theme_stylebox_override(&"fill", armor_fill)
-	_armor_bar.add_theme_stylebox_override(&"background", armor_back)
-	_armor_label = UiStyle.label("", UiStyle.FONT_SMALL)
-	_armor_label.name = "ArmorNumber"
-	_armor_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var armor_line := HBoxContainer.new()
-	armor_line.add_theme_constant_override(&"separation", 8)
-	armor_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	armor_line.add_child(_armor_bar)
-	armor_line.add_child(_armor_label)
-	_add_row(stack, tr(&"HUD_ARMOR"), armor_line)
-	# Its bar on the row's bottom: right over the health's, not in the middle of the words.
-	armor_line.size_flags_vertical = Control.SIZE_SHRINK_END
-	_armor_bar.size_flags_vertical = Control.SIZE_SHRINK_END
-	_armor_row = armor_line.get_parent()
-	_armor_row.name = "ArmorRow"
-	_armor_row.visible = false
-
-	_health_bar = ProgressBar.new()
-	_health_bar.name = "Health"
-	_health_bar.custom_minimum_size = HEALTH_BAR_SIZE
-	_health_bar.show_percentage = false
-	_health_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_health_fill = StyleBoxFlat.new()
-	_health_fill.bg_color = UiStyle.COLOR_HEALTH
-	_health_fill.set_corner_radius_all(3)
-	var back := StyleBoxFlat.new()
-	back.bg_color = Color(UiStyle.COLOR_PIP_EMPTY, 0.25)
-	back.border_color = UiStyle.COLOR_PIP_EMPTY
-	back.set_border_width_all(2)
-	back.set_corner_radius_all(3)
-	_health_bar.add_theme_stylebox_override(&"fill", _health_fill)
-	_health_bar.add_theme_stylebox_override(&"background", back)
-	_health_back = back
-	_health_label = UiStyle.label("", UiStyle.FONT_BODY)
-	_health_label.name = "Number"
-	_health_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_health_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_health_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_health_bar.add_child(_health_label)
-	var health_line := HBoxContainer.new()
-	health_line.add_theme_constant_override(&"separation", 10)
-	health_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	health_line.add_child(_health_bar)
 	_casing_row = HBoxContainer.new()
 	_casing_row.name = "Casing"
 	_casing_row.add_theme_constant_override(&"separation", 4)
 	_casing_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	health_line.add_child(_casing_row)
+	side.add_child(_casing_row)
 	# Task 8: the player tells it through Events, as he tells the casing's charges.
 	_screen_mark = UiStyle.chip(tr(SCREEN_TEXT), Palette.HERO)
 	_screen_mark.name = "Screen"
 	_screen_mark.visible = false
 	_screen_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	health_line.add_child(_screen_mark)
+	_screen_mark.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	side.add_child(_screen_mark)
 	Events.screen_changed.connect(set_screen)
-	# §8яв.3а: the inspector's mark - its share by the bar, red (a danger).
+	# §8яв.3а: the inspector's mark - its share by the health, red (a danger).
 	_defect_chip = UiStyle.chip(DEFECT_TEXT % [Strings.of(Inspector.STAMP_KEY), roundi(Inspector.boost_share() * 100.0)], Palette.DANGER)
 	_defect_chip.name = "Defect"
 	_defect_chip.visible = false
 	_defect_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	health_line.add_child(_defect_chip)
-	_add_row(stack, tr(&"HUD_HEALTH"), health_line)
+	_defect_chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	side.add_child(_defect_chip)
 
 
-func _add_row(rows: VBoxContainer, caption: String, content: Control) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 12)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rows.add_child(row)
+## A cell of the plate: its caption small over its value.
+func _plate_cell(cells: HBoxContainer, node_name: String, caption: String, caption_color: Color) -> VBoxContainer:
+	var cell := VBoxContainer.new()
+	cell.name = node_name
+	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cell.alignment = BoxContainer.ALIGNMENT_CENTER
+	cell.add_theme_constant_override(&"separation", -2)
+	cells.add_child(cell)
+	cell.add_child(UiStyle.label(caption.to_upper(), PLATE_CAPTION_FONT, caption_color))
+	var value := UiStyle.label("", PLATE_VALUE_FONT)
+	cell.add_child(value)
+	return cell
 
-	var label := UiStyle.label(caption, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
-	label.custom_minimum_size.x = CAPTION_WIDTH
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(label)
-	content.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(content)
+
+func _seam(cells: HBoxContainer) -> Control:
+	var seam := ColorRect.new()
+	seam.name = "Seam"
+	seam.color = Color(HudDial.COLOR_EDGE, 0.6)
+	seam.custom_minimum_size = Vector2(2.0, 30.0)
+	seam.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	seam.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cells.add_child(seam)
+	return seam
 
 
-## The drum over the psychosis scale in the bottom-right corner, above the hint line.
+func _slot(cells: HBoxContainer, node_name: String, width: float) -> Control:
+	var slot := Control.new()
+	slot.name = node_name
+	slot.custom_minimum_size = Vector2(width, 40.0)
+	slot.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cells.add_child(slot)
+	return slot
+
+
+## The plate's psychosis and ampoule cells, told to the arc in its own space.
+func _place_psychosis_cells() -> void:
+	if psychosis_bar is not PsychosisArc or _psy_slot == null or not is_inside_tree():
+		return
+	var origin := (psychosis_bar as Control).global_position
+	(psychosis_bar as PsychosisArc).set_cells(
+		Rect2(_psy_slot.global_position - origin, _psy_slot.size),
+		Rect2(_amp_slot.global_position - origin, _amp_slot.size))
+
+
+## The dial's left edge in the corner: centred over the plate.
+static func _dial_left() -> float:
+	return (HudDial.PLATE_WIDTH - HudDial.SIDE) * 0.5
+
+
+static func _panel_height() -> float:
+	return HudDial.SIDE + HudDial.PLATE_GAP + HudDial.PLATE_HEIGHT
+
+
+## Pins `node` of `node_size` to the bottom-left corner, `lift` over its margin.
+static func _pin_bottom_left(node: Control, node_size: Vector2, lift: float) -> void:
+	node.anchor_left = 0.0
+	node.anchor_right = 0.0
+	node.anchor_top = 1.0
+	node.anchor_bottom = 1.0
+	node.offset_left = EDGE_MARGIN
+	node.offset_right = EDGE_MARGIN + node_size.x
+	node.offset_bottom = -EDGE_MARGIN - lift
+	node.offset_top = node.offset_bottom - node_size.y
+
+
+## Rules §8як.8: the drum in the dial's middle and the psychosis arc over the
+## dial, a corner of their own over the same square as the dial.
 func _build_drum() -> void:
-	var corner := UiStyle.margin(EDGE_MARGIN)
+	var corner := Control.new()
 	corner.name = "Drum"
-	corner.add_theme_constant_override(&"margin_bottom", EDGE_MARGIN + HINT_LINE)
-	corner.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	corner.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pin_bottom_left(corner, Vector2(HudDial.SIDE, HudDial.SIDE), HudDial.PLATE_GAP + HudDial.PLATE_HEIGHT)
+	corner.offset_left += _dial_left()
+	corner.offset_right += _dial_left()
 	add_child(corner)
 	_drum_corner = corner
 
-	var rows := VBoxContainer.new()
-	rows.add_theme_constant_override(&"separation", 8)
+	var rows := Control.new()
+	rows.name = "DialDrum"
 	rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rows.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	corner.add_child(rows)
 
+	psychosis_bar = PsychosisArc.new()
+	psychosis_bar.name = "PsychosisBar"
+	psychosis_bar.position = Vector2.ZERO
+	psychosis_bar.size = Vector2(HudDial.SIDE, HudDial.SIDE)
+	rows.add_child(psychosis_bar)
 	drum_widget = DrumWidget.new()
 	drum_widget.name = "DrumWidget"
-	drum_widget.size_flags_horizontal = Control.SIZE_SHRINK_END
+	var side := HudDial.SIDE * HudDial.DRUM_SHARE
+	drum_widget.custom_minimum_size = Vector2(side, side)
+	drum_widget.size = Vector2(side, side)
+	drum_widget.position = Vector2.ONE * (HudDial.SIDE - side) * 0.5
 	rows.add_child(drum_widget)
-	psychosis_bar = PsychosisBar.new()
-	psychosis_bar.name = "PsychosisBar"
-	rows.add_child(psychosis_bar)
+	_place_psychosis_cells.call_deferred()
 
 
 ## Last children, so they draw over the rest: the dark hides the HUD too, and

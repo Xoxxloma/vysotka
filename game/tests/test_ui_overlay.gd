@@ -88,7 +88,7 @@ func test_health_bar_and_dash_follow_the_player() -> bool:
 	check_eq(overlay.hud.get_health_text(), "75 / 100", "a brute's slam takes 25")
 	check_near(bar.value, 75.0, "the bar follows")
 	var fill := bar.get_theme_stylebox(&"fill") as StyleBoxFlat
-	check(fill.bg_color.is_equal_approx(UiStyle.COLOR_HEALTH), "plenty of health: the usual colour")
+	check(fill.bg_color.is_equal_approx(HudDial.COLOR_HEALTH), "§8як.8 plenty of health: the hero's teal")
 	# Past the i-frames of the first hit: straight to Health.
 	player.health.invulnerable = false
 	player.health.apply_hit(HitInfo.make(55.0, HitInfo.KIND_AREA))
@@ -261,10 +261,13 @@ func test_layout_holds_at_other_window_sizes() -> bool:
 		check(resources.get_global_rect().end.y > ui_size.y - 60.0, "resources hug the bottom edge at %s" % ui_size)
 		check_near(room_line.get_global_rect().get_center().x, ui_size.x * 0.5, "room line is centred at %s" % ui_size, 1.0)
 		check(not resources.get_global_rect().intersects(room_line.get_global_rect()), "HUD blocks do not overlap at %s" % ui_size)
+		# Rules §8як.8: the health an arc of the dial, its number on the plate under it.
 		var bar := overlay.hud.get_health_bar()
-		var number := bar.get_node(^"Number") as Label
-		check(bar.get_global_rect().grow(0.5).encloses(number.get_global_rect()), "the number sits inside the bar at %s" % ui_size)
-		check(bar.get_global_rect().size.x >= 200.0, "the bar is wide enough to read at %s" % ui_size)
+		var plate := resources.find_child("Plate", true, false) as Control
+		var number := plate.find_child("Number", true, false) as Label
+		check(plate.get_global_rect().grow(0.5).encloses(number.get_global_rect()), "the number sits on the plate at %s" % ui_size)
+		check(plate.get_global_rect().position.y >= bar.get_global_rect().end.y - 0.5, "the plate under the dial at %s" % ui_size)
+		check(bar.get_global_rect().size.x >= 200.0, "the dial is big enough to read at %s" % ui_size)
 
 		overlay.end_screen.show_summary(_summary(false))
 		await frames(2)

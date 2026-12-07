@@ -49,25 +49,20 @@ func test_the_armour_bar_over_the_health() -> bool:
 	var health := hud.get_health_bar()
 	check(bar.is_visible_in_tree(), "§8м.2 bought: the bar")
 	check_eq(hud.get_armor_text(), "17", "§8м.2 its number")
-	var per_point := health.size.x / 120.0
-	check_near(bar.size.x, 25.0 * per_point, "§8м.2 a point of armour as wide as one of health", 0.6)
+	var number := hud.find_child("ArmorNumber", true, false) as Label
+	check(number != null and number.is_visible_in_tree() and number.text == "+17", "§8як.8 the plate says «+17»: %s" % (number.text if number != null else "none"))
 	check_near(bar.value / bar.max_value, 17.0 / 25.0, "the share left")
-	check_eq((bar.get_theme_stylebox(&"fill") as StyleBoxFlat).bg_color, Palette.GREY, "§8м.2 grey")
-	var bar_rect := bar.get_global_rect()
-	var health_rect := health.get_global_rect()
-	check_near(bar_rect.position.x, health_rect.position.x, "§8м.2 one left edge with the health's", 0.6)
-	var gap := health_rect.position.y - bar_rect.end.y
-	check(gap >= 0.0 and gap <= 6.0, "§8м.2 right over the health: a gap of %.1f px" % gap)
-	# More health: the same armour shorter, the measure the health's.
-	hud.set_health(150.0, 150.0)
-	await frames(2)
-	check_near(bar.size.x, 25.0 * health.size.x / 150.0, "the measure follows the health's maximum", 0.6)
+	check_eq((bar.get_theme_stylebox(&"fill") as StyleBoxFlat).bg_color, Palette.GREY, "§8м.2 grey: the steel of §8як.8")
+	# Rules §8як.8: the steel plates in the dial, outside the health arc's start - the same square.
+	check(bar.get_global_rect().position.distance_to(health.get_global_rect().position) < 0.6 and bar.get_global_rect().size.distance_to(health.get_global_rect().size) < 0.6,
+		"§8як.8 the plates on the dial's square, the health arc's")
 	Events.armor_changed.emit(0.0, 25.0)
 	await frames(1)
 	check(bar.is_visible_in_tree() and hud.get_armor_text() == "0", "spent: the empty bar, «0»")
 	Events.armor_changed.emit(0.0, 0.0)
 	await frames(1)
 	check(not bar.is_visible_in_tree(), "§8м.2 reset (max 0): no bar")
+	check(number != null and not number.is_visible_in_tree(), "and no number on the plate")
 	return true
 
 

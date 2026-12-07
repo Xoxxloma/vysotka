@@ -443,6 +443,13 @@ func get_dash_charges() -> int:
 	return _dash_charges
 
 
+## Rules §8як.8 (task 27): the charge being recharged, its share done (0 with all ready).
+func dash_recharge_share() -> float:
+	if _dash_charges >= _dash_max_charges:
+		return 0.0
+	return clampf(_dash_recharge / maxf(_tuned(&"player/dash_cooldown"), 0.001), 0.0, 1.0)
+
+
 func get_max_dash_charges() -> int:
 	return _dash_max_charges
 

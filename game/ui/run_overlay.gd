@@ -291,6 +291,9 @@ func bind_player(player: Node) -> void:
 		_on_dash_charges_changed(
 			player.call(&"get_dash_charges"), player.call(&"get_max_dash_charges")
 		)
+	# Rules §8як.8: the dial's charging dash arc fills with the recharge.
+	if player.has_method(&"dash_recharge_share"):
+		hud.dash_recharge = Callable(player, &"dash_recharge_share")
 	_grab = player.get_node_or_null(^"WeaponMount/Grab") as Grab
 
 

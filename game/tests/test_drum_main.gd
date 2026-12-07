@@ -149,20 +149,24 @@ func test_hud_layout_with_the_drum_at_every_size() -> bool:
 		await frames(3)  # containers sort a frame later
 		for line in _off_screen(hud, screen):
 			failures.append("HUD off-screen at %s: %s" % [ui_size, line])
+		# Rules §8як.8 (task 27, hud_B4): one panel bottom left - the drum in the
+		# dial's middle, the psychosis arc over the same square, the plate under it.
 		var drum := hud.drum_widget.get_global_rect()
 		var bar := hud.psychosis_bar.get_global_rect()
+		var dial := (hud.get_node(^"Resources/Dial") as Control).get_global_rect()
+		var plate := (hud.get_node(^"Resources/Plate") as Control).get_global_rect()
 		var resources := (hud.get_node(^"Resources") as Control).get_global_rect()
 		var hint := (hud.get_node(^"ControlsHint") as Control).get_global_rect()
 		var room_line := (hud.get_node(^"RoomLine") as Control).get_global_rect()
-		check(drum.end.x > ui_size.x - 60.0, "the drum hugs the right edge at %s" % ui_size)
-		check(bar.end.y > ui_size.y - 140.0, "the scale sits near the bottom at %s" % ui_size)
-		check(drum.end.y <= bar.position.y + 0.5, "the drum stands over the scale at %s" % ui_size)
-		# A third smaller since the critic's note after 0d5d4fd (it was 240 x 272).
-		check(drum.size.x >= 160.0 and drum.size.y >= 182.0, "the drum keeps its size at %s: %s" % [ui_size, drum.size])
-		check(bar.size.x >= 320.0, "the scale keeps its width at %s" % ui_size)
-		for other: Rect2 in [resources, hint, room_line]:
+		check(dial.position.x < 60.0 and plate.end.y > ui_size.y - 60.0, "§8як.8 the panel hugs the bottom-left corner at %s" % ui_size)
+		check(drum.get_center().distance_to(dial.get_center()) < 1.0, "§8як.8 the drum in the dial's middle at %s" % ui_size)
+		check(bar.position.distance_to(dial.position) < 1.0 and bar.size.distance_to(dial.size) < 1.0, "§8як.8 the psychosis arc over the dial's square at %s" % ui_size)
+		check(plate.position.y >= dial.end.y - 0.5, "§8як.8 the plate under the dial at %s" % ui_size)
+		check(drum.size.x >= 160.0 and drum.size.y >= 160.0, "the drum keeps its size at %s: %s" % [ui_size, drum.size])
+		check(dial.size.x >= 240.0, "the dial big enough at %s: %s" % [ui_size, dial.size])
+		for other: Rect2 in [hint, room_line]:
+			check(not resources.intersects(other), "the panel covers nothing at %s: %s" % [ui_size, other])
 			check(not drum.intersects(other), "the drum covers nothing at %s: %s" % [ui_size, other])
-			check(not bar.intersects(other), "the scale covers nothing at %s: %s" % [ui_size, other])
 		# The dark covers the whole screen and the caption is drawn over it.
 		check(hud.blind_overlay.visible, "the dark is on at %s" % ui_size)
 		check(hud.blind_overlay.get_global_rect().grow(0.5).encloses(screen), "and covers the screen at %s" % ui_size)
