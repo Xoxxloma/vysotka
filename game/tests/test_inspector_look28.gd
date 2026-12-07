@@ -1,7 +1,7 @@
 ## Task 28, §5: the inspector of quality control on its own model (InspectorLook):
 ## the model loaded at 2.7 m, its body a capsule 2.7 m, radius 0.35; its clips the
-## hero's Mixamo ones on its skeleton (the run, the breath, the stamp's uppercut,
-## the hurt, the death); the stamp's windup plays the uppercut up to the hand's
+## Mixamo ones on its skeleton, each from its folder (the warden's run, the breath,
+## the axe's blow from above, the hurt, the death); the windup plays the blow up to the hand's
 ## highest point and holds it, then the stamp comes down quick; no primitives on
 ## the model (its stamp, clipboard and goggles are its own); StampFace on its
 ## right hand. Without models (art/models 0) the capsule wears the primitives.
@@ -63,7 +63,7 @@ func test_its_model_its_size_its_clips() -> bool:
 	var shape := (inspector.get_node(^"CollisionShape3D") as CollisionShape3D).shape as CapsuleShape3D
 	check(absf(shape.height - 2.7) < 0.001 and absf(shape.radius - 0.35) < 0.001, "§5 its body 2.7 m, radius 0.35: %.2f, %.2f" % [shape.height, shape.radius])
 	check(absf(inspector.body_radius - 0.35) < 0.001, "its body_radius 0.35")
-	for clip: String in [InspectorLook.RUN_CLIP, InspectorLook.IDLE_CLIP, InspectorLook.STAMP_CLIP, InspectorLook.HURT_CLIP, InspectorLook.DEATH_CLIP]:
+	for clip: String in InspectorLook.CLIPS:
 		check(look.animation_player.has_animation("%s/%s" % [InspectorLook.LIBRARY, clip]), "its clip %s on its skeleton" % clip)
 	check(look.walk_animation.ends_with(InspectorLook.RUN_CLIP) and look.idle_animation.ends_with(InspectorLook.IDLE_CLIP), "it runs and breathes on them: %s, %s" % [look.walk_animation, look.idle_animation])
 	check(look.stamp_top > 0.0 and look.stamp_low > look.stamp_top, "the stamp's top and low found: %.2f, %.2f" % [look.stamp_top, look.stamp_low])
@@ -86,7 +86,7 @@ func test_the_stamp_raised_then_coming_down() -> bool:
 	await physics_frames(2)
 	check(inspector.is_stamping(), "control: its windup")
 	check_eq(look.mode, InspectorLook.Mode.RAISE, "§5 the windup: the stamp raised")
-	check(look.current_action().ends_with(InspectorLook.STAMP_CLIP), "on the uppercut: %s" % look.current_action())
+	check(look.current_action().ends_with(InspectorLook.STAMP_CLIP), "on the stamp's clip: %s" % look.current_action())
 	var waited := 0
 	while inspector.is_stamping() and waited < 120:
 		await physics_frames(1)

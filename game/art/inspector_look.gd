@@ -1,27 +1,36 @@
 ## Task 28, §5: the inspector of quality control on its model (assets/characters/
 ## inspector, fixed_t28.glb by game-developer-3: its claw cut off, the stamp «БРАК»
 ## on its right hand in the claw's place, the clipboard in its left, its goggles'
-## red a map of its own; 2.7 m). Its clips are the hero's Mixamo ones put on its
-## skeleton (MixamoClip; the anim sheet's marks: none on these): it runs
-## (RUN_CLIP, the runs' table's choice may replace it), stands breathing, a stun,
-## a throw and a hold are hurt_small, death death_knee. The stamp is the uppercut's
-## arm: the windup plays it up to the hand's highest point over the windup's time
-## and holds it there (Inspector.is_stamping); the stamp itself is the way back
-## down from there, quick (STRIKE_SEC) - a blow from above. The model's own walk
-## (Meshy's) slides its planted foot 23 cm: never played.
+## red a map of its own; 2.7 m). Its clips are Mixamo ones put on its skeleton
+## (MixamoClip), each from its own folder (CLIPS): it runs on the Trio warden's
+## run (the runs' table, dev1), stands breathing, a stun, a throw and a hold are
+## the hero's hurt_small, death his death_knee. The stamp is its own clip, an axe's
+## blow from above (melee_downward, the lead from the author's Mixamo; on the
+## sheet the stamp over its head, read from the game's camera): the windup plays it
+## up to the hand's highest point over the windup's time and holds it there
+## (Inspector.is_stamping); the stamp itself is the way down from there, quick
+## (STRIKE_SEC). The model's own walk (Meshy's) slides its planted foot 23 cm:
+## never played.
 class_name InspectorLook
 extends CharacterVisual
 
 enum Mode { MOVE, RAISE, STRIKE, STUN, HELD, THROWN }
 
 const LIBRARY := &"inspector"
-const CLIP_DIR := "res://art/characters/hero/anims/mixamo/%s.fbx"
-## The clips by their part; the run the one to swap (the runs' table).
-const RUN_CLIP := "jog_forward"
+const CLIP_DIR := "res://art/characters/%s/anims/mixamo/%s.fbx"
+## The clips by their part, and whose folder each is in.
+const RUN_CLIP := "run_warden"
 const IDLE_CLIP := "idle_breathing"
-const STAMP_CLIP := "uppercut"
+const STAMP_CLIP := "melee_downward"
 const HURT_CLIP := "hurt_small"
 const DEATH_CLIP := "death_knee"
+const CLIPS: Dictionary[String, String] = {
+	RUN_CLIP: "boss_triple",
+	IDLE_CLIP: "hero",
+	STAMP_CLIP: "inspector",
+	HURT_CLIP: "hero",
+	DEATH_CLIP: "hero",
+}
 ## The stamp coming down, and held at its lowest a moment.
 const STRIKE_SEC := 0.25
 const STRIKE_HOLD := 0.15
@@ -32,7 +41,7 @@ const HURT_BY := 0.6
 const RIGHT_HAND := "mixamorig_RightHand"
 
 var mode: Mode = Mode.MOVE
-## The uppercut's moments on this skeleton: the hand at its highest, then lowest.
+## The stamp clip's moments on this skeleton: the hand at its highest, then lowest.
 var stamp_top: float = -1.0
 var stamp_low: float = -1.0
 var _strike_left: float = 0.0
@@ -45,8 +54,8 @@ func _take_model(scene: Node3D) -> void:
 	var to_skeleton := animation_player.get_node(animation_player.root_node).get_path_to(skeleton)
 	var to_model := ArtModel.to_root(skeleton, model)
 	var library := AnimationLibrary.new()
-	for clip_name: String in [RUN_CLIP, IDLE_CLIP, STAMP_CLIP, HURT_CLIP, DEATH_CLIP]:
-		var path := CLIP_DIR % clip_name
+	for clip_name: String in CLIPS:
+		var path := CLIP_DIR % [CLIPS[clip_name], clip_name]
 		if not ResourceLoader.exists(path):
 			push_warning("art: the inspector's clip %s is missing" % path)
 			continue
@@ -76,7 +85,7 @@ func _named(clip_name: String) -> String:
 	return "%s/%s" % [LIBRARY, clip_name]
 
 
-## The right hand's highest moment in the uppercut, then its lowest after it.
+## The right hand's highest moment in the stamp clip, then its lowest after it.
 func _find_stamp(clip: Animation) -> void:
 	var hand := skeleton.find_bone(RIGHT_HAND)
 	if hand < 0:

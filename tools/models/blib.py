@@ -13,11 +13,14 @@ from mathutils import Matrix, Vector
 GREY = (0.42, 0.44, 0.47)
 DARK = (0.12, 0.12, 0.13)
 STEEL = (0.62, 0.64, 0.66)
-YELLOW = (0.92, 0.72, 0.08)
+# Pure yellow, hue 0.165 (the shock worker's pack, the Brigade's stripes): the
+# ochre band 0.10-0.145 is the allies' own (QA colours).
+YELLOW = (0.9, 0.892, 0.05)
 BLACK = (0.05, 0.05, 0.05)
-PAPER = (0.78, 0.77, 0.72)
+PAPER = (0.76, 0.76, 0.75)
 RUBBER = (0.08, 0.08, 0.09)
-BRASS = (0.55, 0.45, 0.22)
+# Dull brass, low saturation: not the allies' ochre.
+BRASS = (0.5, 0.46, 0.37)
 
 
 def load(path):
