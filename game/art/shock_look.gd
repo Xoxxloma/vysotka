@@ -19,6 +19,13 @@ enum Mode { MOVE, WINDUP, LUNGE, RECOVERY, FEINT, STUN, HELD, THROWN }
 const LIBRARY := &"shock"
 const RUN_SOURCE := "res://art/characters/shooter/fixed.glb"
 const RUN_CLIP := "RunFast"
+## RunFast's own pace on this model at RUN_PACE_HEIGHT - dev1's frames (its sole
+## on the floor at the game's speed, plan 26 A1): 8.4 m/s; the game plays it at
+## its speed over this (6.6 / 8.4 = x0.79). A borrowed clip has no travel of its
+## own for ArtModel.natural_speed (it fell back to 4.5 m/s: x1.43, the feet
+## slid).
+const RUN_PACE := 8.4
+const RUN_PACE_HEIGHT := 1.85
 const JAB_PATH := "res://art/characters/shock/anims/mixamo/lead_jab_long.fbx"
 const JAB_CLIP := "lead_jab_long"
 const FALL_PATH := "res://art/characters/loader/anims/mixamo/stunned.fbx"
@@ -73,7 +80,7 @@ func _take_model(scene: Node3D) -> void:
 	if library.has_animation(RUN_CLIP):
 		walk_animation = _named(RUN_CLIP)
 		run_animation = _named(RUN_CLIP)
-		natural_walk_speed = ArtModel.natural_speed(animation_player, walk_animation, model_scale, LIBRARY_RUN_SPEED)
+		natural_walk_speed = RUN_PACE * height / RUN_PACE_HEIGHT
 		natural_run_speed = natural_walk_speed
 	if library.has_animation(IDLE_CLIP):
 		idle_animation = _named(IDLE_CLIP)
