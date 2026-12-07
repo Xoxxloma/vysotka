@@ -57,6 +57,9 @@ func _ready() -> void:
 	super._ready()
 	separation_enabled = false
 	knockback_scale = 0.0
+	# Plan 26 (QA's trace of seed 204): grown into its machine - no step of its
+	# own, a body pressed into it pushed out by its own move (Enemy.rooted).
+	rooted = true
 	telegraph = make_telegraph()
 	_period_left = tune(&"fused/period") * 0.5
 	_dress()

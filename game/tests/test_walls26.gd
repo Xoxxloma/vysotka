@@ -278,3 +278,22 @@ func test_a_fused_pressed_after_standing_free_keeps_its_place() -> bool:
 	check_eq(fused.wall_rescues, 0, "the guard never put it back")
 	check(Enemy.flat_distance(fused.global_position, pressed) < 0.3, "at its place still: %s" % fused.global_position)
 	return true
+
+
+## QA's trace of seed 204 (room 2.8, a horde): the fused moved 1.17 m in a run, its
+## speed nil - its own move_and_slide pushing it out of a loader and a body pressed
+## into it. Rooted (Enemy.rooted) it takes no step: those go out of it, it stays.
+func test_a_body_pressed_into_a_fused_moves_not_it() -> bool:
+	_room()
+	await _physics(2)
+	var spot := Vector3(0.0, 0.0, -2.0)
+	var fused := _enemy(FUSED_SCENE, spot)
+	await _physics(3)
+	check(fused.rooted, "control: the fused is rooted")
+	var creep := _enemy(CREEP_SCENE, spot + Vector3(0.3, 0.0, 0.0))
+	var loader := _enemy(LOADER_SCENE, spot + Vector3(-0.2, 0.0, 0.4))
+	await _physics(40)
+	check(Enemy.flat_distance(fused.global_position, spot) < 0.01, "the fused at its spot: %.3f m off" % Enemy.flat_distance(fused.global_position, spot))
+	check(Enemy.flat_distance(creep.global_position, spot) > fused.body_radius + creep.body_radius - 0.1, "the creep out of it: %.2f m apart" % Enemy.flat_distance(creep.global_position, spot))
+	check(Enemy.flat_distance(loader.global_position, spot) > fused.body_radius + loader.body_radius - 0.1, "the loader out of it: %.2f m apart" % Enemy.flat_distance(loader.global_position, spot))
+	return true

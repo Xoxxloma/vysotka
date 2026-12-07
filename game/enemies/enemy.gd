@@ -194,6 +194,11 @@ var _press_probe: Shape3D
 ## Plan 26, A3 (the critic on 0890207): it has stood on free floor - one the
 ## game set in a thing of its own (the Host on his stage) is never put back.
 var _seen_free: bool = false
+## Plan 26 (QA's trace of seed 204): one that never moves - the fused, grown into
+## its machine (§8т.2) - takes no step of its own: no unstacking, no move_and_slide
+## (whose push out of a body pressed into it moved it 1.17 m in a run, its speed
+## nil); the body pressed in goes out by its own move. Out of the wall guard too.
+var rooted: bool = false
 var _told_set_in: bool = false
 ## Its last WALL_HISTORY frames: [x, z, push, thrown, held, stunned, spawning, neighbours' press].
 var _wall_history: Array[PackedFloat32Array] = []
@@ -345,8 +350,9 @@ func _physics_process(delta: float) -> void:
 		collision_mask |= Layers.RAIL
 	velocity = Vector3(total.x, 0.0, total.z)
 	var pushed := _knockback
-	_unstack()
-	move_and_slide()
+	if not rooted:
+		_unstack()
+		move_and_slide()
 	_keep_on_floor()
 	_out_of_walls()
 	# Flung into a switchboard or a pipe, it is out before it slams the wall (rules §2.17).
@@ -1523,7 +1529,7 @@ func _off_the_edge() -> void:
 ## Plan 26, A3: its middle in a wall or a thing of the room (the layout's
 ## geometry, no physics: RoomLayout.is_free at no radius) - put back on its nav's
 ## nearest open point, its push gone. Not the bosses, the roof's core and
-## antennas, a dummy, the Brigade's workers, the fused (moved by their own rules);
+## antennas, a dummy, the Brigade's workers, one rooted (moved by their own rules);
 ## never one that has not stood on free floor yet (the game set it in a thing:
 ## the Host on his stage - the critic on 0890207); never over a hole (it falls
 ## there). True when it was put back.
@@ -1534,9 +1540,9 @@ func _out_of_walls() -> bool:
 	if _wall_check < WALL_CHECK_FRAMES:
 		return false
 	_wall_check = 0
-	# (The fused too: grown into its machine, it never moves - §8т.2; QA's seed
-	# 46 caught it put back off its machine, its body pressed after looks free.)
-	if nav == null or self is Boss or self is HouseCore or self is RoofAntenna or self is Dummy or self is BrigadeWorker or self is Fused:
+	# (One rooted too - the fused, grown into its machine, never moves, §8т.2;
+	# QA's seed 46 caught it put back off its machine.)
+	if nav == null or self is Boss or self is HouseCore or self is RoofAntenna or self is Dummy or self is BrigadeWorker or rooted:
 		return false
 	var layout := nav.layout()
 	var at := Vector2(global_position.x, global_position.z)
