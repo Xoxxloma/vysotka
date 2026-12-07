@@ -186,3 +186,49 @@ func test_the_press_s_ram_follows_its_head_down() -> bool:
 	check(head.position.y < 0.5, "the head down at the blow: %.2f" % head.position.y)
 	check(ram.scale.y > rest_length + 2.0, "the ram stretched with it to the crown: %.2f (at rest %.2f)" % [ram.scale.y, rest_length])
 	return true
+
+
+## Nos. 50, 52, 53, 54 - the Housekeeper's things: the loudspeaker on its model;
+## the house's camera (a kit of its own on a column, and on the crane's bridge);
+## the workshops' LED board in the plan board's model (its dots its panel's, the
+## screen in front of its frame); the pendant lamp's shade the shop lamp's model
+## (no cone; the rod from its top; the light as before).
+func test_the_housekeeper_s_things_on_their_models() -> bool:
+	for pair: Array in [["loudspeaker", "loudspeaker"], ["house_camera", "house_camera"], ["crane_bridge", "house_camera"]]:
+		var prop: String = pair[1]
+		if ObstacleLook.scene_of(prop) == null:
+			continue
+		var kit := Kit.make(pair[0], 3)
+		add_node(kit)
+		await frames(1)
+		var drawn := _drawn(kit)
+		check(drawn.has(prop), "%s: its %s" % [pair[0], prop])
+		if drawn.has(prop):
+			var item := drawn[prop] as KitItem
+			check(item.find_children("*", "MeshInstance3D", true, false).all(func(m: Node) -> bool: return not ((m as MeshInstance3D).mesh is BoxMesh)), "%s's %s drawn by its model" % [pair[0], prop])
+	if ObstacleLook.scene_of(LedBoard.PLAN_MODEL) != null:
+		var board := LedBoard.new()
+		board.breakthroughs = 0
+		board.plan_case = true
+		add_node(board)
+		await frames(1)
+		var case_model := board.get_node_or_null(^"PlanCase")
+		check(case_model != null and board.get_node_or_null(^"Case") == null, "No. 50: the board in the plan board's model, no black case")
+		var panel := LedBoard.PLAN_PANEL.size * LedBoard.PLAN_SCALE
+		check(absf(board.columns * LedBoard.PITCH - panel.x) < LedBoard.PITCH * 1.5, "its dots across its panel: %d columns" % board.columns)
+		var screen := board.get_node(^"Screen") as MeshInstance3D
+		check(screen.position.z > (LedBoard.PLAN_FRONT - LedBoard.PLAN_BACK) * LedBoard.PLAN_SCALE, "the screen in front of its frame")
+		var plain := LedBoard.new()
+		plain.breakthroughs = 0
+		add_node(plain)
+		await frames(1)
+		check(plain.get_node_or_null(^"Case") != null and plain.get_node_or_null(^"PlanCase") == null, "tier 1's board its black case as ever")
+	if ObstacleLook.scene_of(PlaceLook.SHADE_LAMP) != null:
+		var shade := PlaceLook._shade(Color.WHITE)
+		add_node(shade)
+		check(shade.get_node_or_null(^"Lamp") != null and shade.get_node_or_null(^"Cone") == null, "No. 54: the shade the shop lamp's model")
+		var lamp := shade.get_node(^"Lamp") as Node3D
+		var rod := shade.get_node(^"Rod") as Node3D
+		check(rod.position.y - PlaceLook.SHADE_ROD * 0.5 > lamp.position.y, "the rod from its top up")
+		check(shade.get_node_or_null(^"Face") != null, "its glowing face as before")
+	return true

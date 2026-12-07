@@ -783,6 +783,15 @@ static func _column_cables(look: Node3D, item: Dictionary, index: int) -> int:
 const SHADE_RADIUS := 0.3
 const SHADE_HIGH := 0.24
 const SHADE_ROD := 1.8
+## Task 28 (batch A, No. 54): the shade the shop lamp's model when its file is
+## there (art/props/shop_lamp: its chain, its shade, its bulb) - its rim as wide
+## as the shade of primitives (SHADE_LAMP_RIM: its rim's radius of its file;
+## SHADE_LAMP_RIM_AT: the rim's height over its foot, of its file's height) at
+## the light, its bulb under it; the light, the glowing face and the rod as ever
+## (the lead: the same light; lighter and higher, §8як.11, by PropLight's lift).
+const SHADE_LAMP := "shop_lamp"
+const SHADE_LAMP_RIM := 0.338
+const SHADE_LAMP_RIM_AT := 0.174
 static var _shade_paint: StandardMaterial3D
 
 
@@ -795,17 +804,32 @@ static func _shade(tint: Color) -> Node3D:
 		_shade_paint.roughness = 0.45
 	var holder := Node3D.new()
 	holder.name = "Shade"
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.07
-	cone.bottom_radius = SHADE_RADIUS
-	cone.height = SHADE_HIGH
-	cone.material = _shade_paint
-	var shade := MeshInstance3D.new()
-	shade.name = "Cone"
-	shade.mesh = cone
-	shade.position.y = SHADE_HIGH * 0.5
-	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	holder.add_child(shade)
+	var rod_from := SHADE_HIGH
+	var lamp := ObstacleLook.scene_of(SHADE_LAMP)
+	if lamp != null:
+		var box := ObstacleLook.bounds_of(SHADE_LAMP)
+		var scale := SHADE_RADIUS / SHADE_LAMP_RIM
+		var model := lamp.instantiate() as Node3D
+		model.name = "Lamp"
+		model.scale = Vector3.ONE * scale
+		# Its rim just over the light, its bulb under it.
+		var foot := 0.02 - SHADE_LAMP_RIM_AT * box.size.y * scale
+		model.position = Vector3(-box.get_center().x * scale, foot - box.position.y * scale, -box.get_center().z * scale)
+		PropLight.lift(model)
+		holder.add_child(model)
+		rod_from = foot + box.size.y * scale
+	if lamp == null:
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.07
+		cone.bottom_radius = SHADE_RADIUS
+		cone.height = SHADE_HIGH
+		cone.material = _shade_paint
+		var shade := MeshInstance3D.new()
+		shade.name = "Cone"
+		shade.mesh = cone
+		shade.position.y = SHADE_HIGH * 0.5
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(shade)
 	var face := CylinderMesh.new()
 	face.top_radius = SHADE_RADIUS - 0.03
 	face.bottom_radius = SHADE_RADIUS - 0.03
@@ -828,7 +852,7 @@ static func _shade(tint: Color) -> Node3D:
 	var hang := MeshInstance3D.new()
 	hang.name = "Rod"
 	hang.mesh = rod
-	hang.position.y = SHADE_HIGH + SHADE_ROD * 0.5
+	hang.position.y = rod_from + SHADE_ROD * 0.5
 	hang.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	holder.add_child(hang)
 	# §8як.11 (the lead after task 28's frames: a shade at 3.6 m hides the head of

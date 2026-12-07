@@ -282,8 +282,12 @@ static func oil(layout: RoomLayout) -> void:
 ## колонне»): in a hall with columns its loudspeaker on one of them (a wall's
 ## moves there) and an eye on another (or another face of it) - a face whose
 ## floor before it is free, CUE_OUT off it, facing out. The plan's board is the
-## LED board over the north door (LedBoard, tier 1's).
+## LED board over the north door (LedBoard, tier 1's; task 28: in the plan
+## board's model). Task 28 (batch A, No. 53, the art bible: «камера-глаз на
+## кран-балке»): the eye is the house's camera (kit house_camera) - on the crane's
+## bridge where a hall has one (the bridge's own, overhead), else on a column.
 const CUE_OUT := 0.02
+const HOUSE_CAMERA := "house_camera"
 
 
 static func upravdom(layout: RoomLayout) -> void:
@@ -313,7 +317,7 @@ static func upravdom(layout: RoomLayout) -> void:
 	# The wall's ones give way to the columns'.
 	var kept: Array[Dictionary] = []
 	for item: Dictionary in layout.decor:
-		if not (String(item.get("kind", "")) == "kit" and ["loudspeaker", "upravdom_eye"].has(String(item.get("kit", "")))):
+		if not (String(item.get("kind", "")) == "kit" and ["loudspeaker", "upravdom_eye", HOUSE_CAMERA].has(String(item.get("kit", "")))):
 			kept.append(item)
 	layout.decor = kept
 	# (The south faces carry the cables up their middles: the sides first.)
@@ -328,7 +332,7 @@ static func upravdom(layout: RoomLayout) -> void:
 	if eye == speaker and faces.size() > 1:
 		eye = faces[1]
 	if eye != speaker:
-		layout.decor.append({"kind": "kit", "kit": "upravdom_eye", "at": eye["at"], "yaw": eye["yaw"]})
+		layout.decor.append({"kind": "kit", "kit": HOUSE_CAMERA, "at": eye["at"], "yaw": eye["yaw"]})
 
 
 ## Task 27, §4 (docs/levels/tier2.md «Итог»: «разметка пола (декали)»): the
@@ -483,6 +487,8 @@ static func overhead(layout: RoomLayout) -> void:
 		layout.decor.append({"kind": "kit", "kit": "truss_run", "at": Vector2(x, -half.y + TRUSS_IN), "yaw": 0.0, "lift": TRUSS_LIFT})
 	if layout.size.x >= CRANE_MIN:
 		layout.decor.append({"kind": "kit", "kit": "crane_bridge", "at": Vector2(0.0, -half.y + CRANE_IN), "yaw": 0.0, "lift": CRANE_LIFT})
+		# Task 28: the house's camera on the bridge (its own), not on a column.
+		layout.decor = layout.decor.filter(func(item: Dictionary) -> bool: return String(item.get("kit", "")) != HOUSE_CAMERA)
 
 
 ## §8с.12: the white lines of the aisles along a form's walls, LINE_IN inside

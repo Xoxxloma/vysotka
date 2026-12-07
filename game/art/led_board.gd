@@ -88,6 +88,18 @@ const WALL_HEIGHT := 2.45
 const WALL_OUT := 0.02
 ## Its length: 1.5-3 m (§8е.1); over a door the door's width and more.
 const LENGTH := Vector2(1.5, 3.0)
+## Task 28 (batch A, No. 50, the lead: «табло плана на LedBoard»): on tier 2's
+## workshops' floor (plan_case) the board's case is the plan board's model
+## (art/props/plan_board) - PLAN_SCALE times its file, its back on the wall; its
+## dots fill its dark panel (PLAN_PANEL: x, height of its file, glTF), the line in
+## its middle, the panel's other rows dark dots (the shader's margin); the screen
+## in front of its frame (PLAN_FRONT, PLAN_BACK: its depth). Without its file,
+## the black case as ever.
+const PLAN_MODEL := "plan_board"
+const PLAN_SCALE := 1.6
+const PLAN_PANEL := Rect2(-0.369, -0.058, 0.794, 0.315)
+const PLAN_FRONT := 0.154
+const PLAN_BACK := -0.145
 const OVER_DOOR_LENGTH := 2.4
 ## Art bible §2: at the hero's glitch the room's screens ripple violet - its line
 ## breaks up this long.
@@ -265,12 +277,16 @@ static func dress(layout: RoomLayout, look: Node3D, seed: int) -> Array[LedBoard
 		board.length = float(spots[index]["length"])
 		board.seed = rng.randi()
 		board.position = spots[index]["at"]
+		# Task 28: tier 2's workshops' boards in the plan board's model.
+		board.plan_case = layout.surface == RoomLayout.SURFACE_FACTORY
 		look.add_child(board)
 		boards.append(board)
 	return boards
 
 ## Its length (1.5-3 m).
 var length: float = 2.4
+## Tier 2's workshops: its case the plan board's model (PLAN_MODEL).
+var plan_case: bool = false
 var seed: int = 0
 ## Its queue of messages; the notices come round again when it is empty.
 var queue: Array[String] = []
@@ -319,27 +335,28 @@ func _ready() -> void:
 		_shader = Shader.new()
 		_shader.code = BOARD_CODE
 	columns = maxi(int(round(length / PITCH)), GLYPH_COLS * 4)
-	var rows := ROWS + 2 * MARGIN_ROWS
+	var margin := MARGIN_ROWS
+	var screen_z := CASE_DEPTH + 0.002
+	var plan := _plan_case() if plan_case else null
+	if plan != null:
+		# Its dots its panel's: as many columns as it is wide, the line in the middle.
+		var panel := PLAN_PANEL.size * PLAN_SCALE
+		columns = maxi(int(floor(panel.x / PITCH)), GLYPH_COLS * 4)
+		margin = maxi(int(floor(panel.y / PITCH)) - ROWS, 2 * MARGIN_ROWS) / 2
+		screen_z = (PLAN_FRONT - PLAN_BACK) * PLAN_SCALE + 0.003
+	var rows := ROWS + 2 * margin
 	var face := Vector2(columns, rows) * PITCH
-	var case_box := BoxMesh.new()
-	case_box.size = Vector3(face.x + CASE_RIM * 2.0, face.y + CASE_RIM * 2.0, CASE_DEPTH)
-	var case_material := StandardMaterial3D.new()
-	case_material.albedo_color = Color(0.02, 0.02, 0.022)
-	case_material.metallic = 0.5
-	case_material.roughness = 0.4
-	var shell := MeshInstance3D.new()
-	shell.name = "Case"
-	shell.mesh = case_box
-	shell.material_override = case_material
-	shell.position.z = CASE_DEPTH * 0.5
-	add_child(shell)
+	if plan != null:
+		add_child(plan)
+	else:
+		_black_case(face)
 	var quad := QuadMesh.new()
 	quad.size = face
 	material = ShaderMaterial.new()
 	material.shader = _shader
 	material.set_shader_parameter(&"cols", float(columns))
 	material.set_shader_parameter(&"rows", float(rows))
-	material.set_shader_parameter(&"margin", float(MARGIN_ROWS))
+	material.set_shader_parameter(&"margin", float(margin))
 	material.set_shader_parameter(&"amber", NeonLook.AMBER)
 	material.set_shader_parameter(&"violet", Palette.GLITCH)
 	material.set_shader_parameter(&"seed", float(seed % 101))
@@ -349,7 +366,7 @@ func _ready() -> void:
 	screen.mesh = quad
 	screen.material_override = material
 	screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	screen.position.z = CASE_DEPTH + 0.002
+	screen.position.z = screen_z
 	add_child(screen)
 	pool = SpotLight3D.new()
 	pool.name = "Pool"
@@ -370,6 +387,36 @@ func _ready() -> void:
 	Events.drum_fired.connect(_on_drum_fired)
 	_scroll = -START_EMPTY * chars_per_sec * float(GLYPH_COLS + GLYPH_GAP)
 	material.set_shader_parameter(&"message_cols", 0.0)
+
+
+## Its black case round `face` (tier 1's; tier 2's workshops' without the model).
+func _black_case(face: Vector2) -> void:
+	var case_box := BoxMesh.new()
+	case_box.size = Vector3(face.x + CASE_RIM * 2.0, face.y + CASE_RIM * 2.0, CASE_DEPTH)
+	var case_material := StandardMaterial3D.new()
+	case_material.albedo_color = Color(0.02, 0.02, 0.022)
+	case_material.metallic = 0.5
+	case_material.roughness = 0.4
+	var shell := MeshInstance3D.new()
+	shell.name = "Case"
+	shell.mesh = case_box
+	shell.material_override = case_material
+	shell.position.z = CASE_DEPTH * 0.5
+	add_child(shell)
+
+
+## Task 28: the plan board's model as its case (PLAN_MODEL): its panel's middle
+## at its middle, its back on the wall; null without its file.
+func _plan_case() -> Node3D:
+	var scene := ObstacleLook.scene_of(PLAN_MODEL)
+	if scene == null:
+		return null
+	var model := scene.instantiate() as Node3D
+	model.name = "PlanCase"
+	model.scale = Vector3.ONE * PLAN_SCALE
+	model.position = Vector3(-PLAN_PANEL.get_center().x, -PLAN_PANEL.get_center().y, -PLAN_BACK) * PLAN_SCALE
+	PropLight.lift(model)
+	return model
 
 
 ## The hero came into room `room` of floor `floor`: the reaction first (§8е.2);

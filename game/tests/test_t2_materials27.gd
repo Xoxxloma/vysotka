@@ -282,8 +282,15 @@ func test_the_housekeeper_in_every_workshop() -> bool:
 			if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
 				columns.append(layout.obstacles[index])
 		check(Array(layout.doors).any(func(door: Vector2) -> bool: return layout.inward_normal(door).is_equal_approx(Vector2(0.0, 1.0))), "§4 %s: a north door - the plan's board over it" % layout.id)
-		for kit: String in ["loudspeaker", "upravdom_eye"]:
+		# Task 28 (No. 53): the workshops' eye the house's camera - on a column, or
+		# on the crane's bridge where the hall has one; the checkpoint's as before.
+		var crane := layout.decor.any(func(item: Dictionary) -> bool: return item.get("kit", "") == "crane_bridge")
+		var eye := "upravdom_eye" if layout.id == Stairway.ID else Workshops.HOUSE_CAMERA
+		for kit: String in ["loudspeaker", eye]:
 			var found := layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "kit" and item.get("kit") == kit)
+			if kit == Workshops.HOUSE_CAMERA and crane:
+				check(found.is_empty(), "§4 %s: its camera on the crane's bridge, none on a column" % layout.id)
+				continue
 			check(not found.is_empty(), "§4 %s: its %s" % [layout.id, kit])
 			if columns.is_empty():
 				continue

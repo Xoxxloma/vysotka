@@ -79,3 +79,11 @@ size = Vector3(0.09, 0.09, 0.03)
 part = true
 color = Color(1.0, 0.62, 0.25, 1)
 glow = 3.0
+
+[node name="HouseCamera" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(2.5, -0.7, 0.735)
+rotation = Vector3(0, 1.5707964, 0.5)
+prop = "house_camera"
+size = Vector3(0.87, 0.75, 0.27)
+part = true
