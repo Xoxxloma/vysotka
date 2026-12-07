@@ -15,6 +15,9 @@
 extends "res://tests/qa/qa_base.gd"
 
 const MARK := "func throw_point"
+## 8ya-d.5v: «Импульс»'s chips (game-developer2's ChamberFx.chips); a chip lower than this is under the floor.
+const CHIPS_25 := "static func chips("
+const FLOOR_SLACK := 0.05
 const PRESETS := {
 	&"drum/preset": 3.0, &"psychosis/bonus_max": 0.0, &"creep/hp": 100000.0, &"creep/damage": 0.0,
 	&"brute/hp": 100000.0, &"brute/damage": 0.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
@@ -268,5 +271,32 @@ func test_a_setup_chamber_halves_the_recharge() -> bool:
 		await game_seconds(0.6)
 		check(fired.size() > shots, "control: the strike fired %s" % row[0])
 		check_near(float(drum.cooldown_total()), float(row[1]), "§8яб.7а (i) after %s the recharge %.0f s" % [row[0], float(row[1])], 0.01)
+	await finish()
+	return true
+
+
+## Rules 8ya-d.5v (the author: «более реалистичными»; the lead's «настоящая физика: обломки с весом,
+## отскоком»): «Импульс»'s chips fly out and up, then lie on the floor - a second after the shot
+## none is under it (the lead after the mutation E3 survived: chips through the floor, seen by a player).
+func test_the_wave_s_chips_fly_and_lie_on_the_floor() -> bool:
+	if not awaits_text(CHIPS_25, "rules 8ya-d.5v: «Импульс»'s chips (ChamberFx.chips)"):
+		return true
+	await _setup(2309, PRESETS)
+	var _bag := spawn(&"creep", _centre + Vector3(2.5, 0.0, 0.0))
+	await physics_frames(3)
+	effects.cast(&"wave")
+	var highest := -INF
+	var until := clock.now + 1.0
+	while clock.now < until:
+		await physics_frames(1)
+		for node in effects.find_children("*", "RigidBody3D", true, false):
+			highest = maxf(highest, (node as Node3D).global_position.y)
+	var chips: Array[Node3D] = []
+	for node in effects.find_children("*", "RigidBody3D", true, false):
+		chips.append(node as Node3D)
+	check(not chips.is_empty(), "control: «Импульс»'s chips there a second after the shot")
+	check(highest > 0.3, "§8яд.5в the chips fly up: %.2f m at most" % highest)
+	var under: Array = chips.filter(func(chip: Node3D) -> bool: return chip.global_position.y < -FLOOR_SLACK)
+	check(under.is_empty(), "§8яд.5в a second after the shot every chip on the floor (none under it): %d of %d under, the lowest %.2f m" % [under.size(), chips.size(), chips.map(func(c: Node3D) -> float: return c.global_position.y).min() if not chips.is_empty() else 0.0])
 	await finish()
 	return true
