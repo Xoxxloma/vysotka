@@ -115,6 +115,22 @@ var _unreadable: PackedStringArray = []
 var _see_through_codes: Dictionary = {}
 
 
+## §8як.13: EnemyLine's shaders' code by its script's constants - {"mask", "line"}; {} before its class.
+var _enemy_line: Dictionary = {}
+var _enemy_line_read := false
+
+
+func _enemy_line_codes() -> Dictionary:
+	if not _enemy_line_read:
+		_enemy_line_read = true
+		var path := "res://art/enemy_line.gd"
+		if ResourceLoader.exists(path):
+			var consts: Dictionary = (load(path) as Script).get_script_constant_map()
+			if consts.get("MASK_SHADER") is String and consts.get("LINE_SHADER") is String:
+				_enemy_line = {"mask": consts["MASK_SHADER"], "line": consts["LINE_SHADER"]}
+	return _enemy_line
+
+
 ## "body" (an enemy seen through a column), "mask" (a column's mark), "zone" (a telegraph's pass) or "".
 func _see_through(code: String) -> String:
 	if _see_through_codes.is_empty():
@@ -991,14 +1007,24 @@ func _toon_colours(geometry: GeometryInstance3D, material: Material, found: Arra
 ## §8яд.5г (task 25, the hero's look A): his toon followed by his mask (HeroLook's
 ## MASK_SHADER - the stencil only, nothing drawn: ALPHA 0) and then his silhouette line
 ## (OUTLINE_SHADER): the line's colour, as "line". False for any other pass.
+## §8як.13 (the author's «да», 1a01a76; game-developer's EnemyLine): an enemy's the same - its mask
+## (EnemyLine.MASK_SHADER, the stencil only) and its red line (EnemyLine.LINE_SHADER).
 func _silhouette_line(geometry: GeometryInstance3D, mask: ShaderMaterial, found: Array[Array]) -> bool:
-	if mask.shader == null or mask.shader.code != HeroLook.MASK_SHADER:
+	if mask.shader == null:
+		return false
+	var enemy := _enemy_line_codes()
+	var line_code := ""
+	if mask.shader.code == HeroLook.MASK_SHADER:
+		line_code = HeroLook.OUTLINE_SHADER
+	elif enemy.has("mask") and mask.shader.code == String(enemy["mask"]):
+		line_code = String(enemy.get("line", ""))
+	else:
 		return false
 	var line := mask.next_pass as ShaderMaterial
 	if line == null:
 		return true
-	if line.shader == null or line.shader.code != HeroLook.OUTLINE_SHADER:
-		_unreadable.append("%s (%s after his mask)" % [main.get_path_to(geometry), line.get_class()])
+	if line.shader == null or line.shader.code != line_code:
+		_unreadable.append("%s (%s after its mask)" % [main.get_path_to(geometry), line.get_class()])
 		return true
 	found.append(["line", shader_value(line, &"line_color")])
 	return true

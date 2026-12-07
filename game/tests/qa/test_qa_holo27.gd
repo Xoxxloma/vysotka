@@ -110,3 +110,94 @@ func test_two_holograms_of_a_room_two_ads() -> bool:
 		pending("§8як.12 no room of tier 1 with two holograms on these seeds - the «two ads» part unseen")
 	await finish()
 	return true
+
+
+## §8як.12 after 1a01a76 (the author): the product x1.4; in the product's phase the slogan goes out for
+## 3-4 s - but «Горизонт»'s (its glasses the product, its slogan stays). game-developer-3's names: the
+## product's Product/Tilt, the hologram's `phase` and phase_shows_slogan(), its `slogan`. Read without
+## the class's new names in this file (PENDING till they are in the code).
+const PRODUCT_PHASE := "slogan.visible = phase_shows_slogan()"
+const PRODUCT_SCALE := 1.4
+## The slogan dark while the product is seen: the product's phase (3-4 s, as it was) and its ripple
+## (0.5 s) - 3.5-4.5 s (the lead's rule after 1a01a76).
+const SLOGAN_OFF := Vector2(3.5, 4.5)
+
+
+func test_the_product_bigger_and_the_slogan_out_while_it_shows() -> bool:
+	if not awaits_text(PRODUCT_PHASE, "§8як.12 (1a01a76): the product x1.4, the slogan out in its phase (game-developer-3)"):
+		return true
+	await start_main(27122, {&"holo/chance": 1.0})
+	# Holograms of «Горизонт» and of another ad, in rooms of tier 1 by their seeds.
+	var watched: Dictionary[String, bool] = {}
+	for path: StringName in [RoomTemplates.PATH_STAIRS, RoomTemplates.PATH_VENT, RoomTemplates.PATH_FLATS]:
+		for id: StringName in RoomTemplates.tier_pool(path, 1):
+			if watched.has("horizon") and watched.size() >= 2:
+				break
+			for room_seed in 4:
+				var layout := RoomTemplates.make(id, false, null, room_seed)
+				layout.dress_seed = hash([id, room_seed, "qa_holo27_phase"])
+				arena.build(layout)
+				await physics_frames(2)
+				var holograms: Array[Node] = []
+				for node in arena.find_children("*", "", true, false):
+					if node is Hologram and not node.is_queued_for_deletion():
+						holograms.append(node)
+				var fresh := holograms.filter(func(holo: Node) -> bool: return not watched.has(_kind(holo)))
+				if fresh.is_empty():
+					continue
+				await _watch(id, holograms, watched)
+				break
+	check(watched.has("horizon"), "control: «Горизонт»'s hologram watched: %s" % [watched.keys()])
+	check(watched.has("other"), "control: another ad's hologram watched: %s" % [watched.keys()])
+	await finish()
+	return true
+
+
+static func _kind(holo: Node) -> String:
+	return "horizon" if String(holo.get(&"ad_id")) == "horizon" else "other"
+
+
+## Each of `holograms` for 20 s: its product x1.4; its slogan seen as phase_shows_slogan() says, out
+## only in the product's phases (GLASSES, RIPPLE_IN) and for 3-4 s - never for «Горизонт».
+func _watch(room: StringName, holograms: Array[Node], watched: Dictionary[String, bool]) -> void:
+	var phases: Dictionary = (Hologram as Script).get_script_constant_map().get("Phase", {})
+	var product_phases: Array[int] = [int(phases.get("GLASSES", -1)), int(phases.get("RIPPLE_IN", -1))]
+	var runs: Dictionary[Node, Array] = {}
+	var off_since: Dictionary[Node, float] = {}
+	var wrong: Dictionary[Node, String] = {}
+	for holo in holograms:
+		runs[holo] = []
+		var tilt := holo.get_node_or_null(^"Product/Tilt") as Node3D
+		check(tilt != null and tilt.scale.is_equal_approx(Vector3.ONE * PRODUCT_SCALE), "§8як.12 %s «%s»: the product x1.4: %s" % [room, holo.get(&"ad_id"), str(tilt.scale) if tilt != null else "no Product/Tilt"])
+	var until := clock.now + 20.0
+	while clock.now < until:
+		await physics_frames(1)
+		for holo in holograms:
+			if not is_instance_valid(holo) or wrong.has(holo):
+				continue
+			var slogan := holo.get(&"slogan") as Node3D
+			var says := bool(holo.call(&"phase_shows_slogan"))
+			var phase := int(holo.get(&"phase"))
+			var seen := slogan != null and slogan.visible
+			if seen != says:
+				wrong[holo] = "the slogan %s while phase_shows_slogan() is %s (phase %d)" % ["seen" if seen else "out", says, phase]
+			elif not seen and (_kind(holo) == "horizon" or not product_phases.has(phase)):
+				wrong[holo] = "the slogan out in phase %d (%s)" % [phase, holo.get(&"ad_id")]
+			if not seen and not off_since.has(holo):
+				off_since[holo] = clock.now
+			elif seen and off_since.has(holo):
+				(runs[holo] as Array).append(clock.now - float(off_since[holo]))
+				off_since.erase(holo)
+	for holo in holograms:
+		if not is_instance_valid(holo):
+			continue
+		var label := "%s «%s»" % [room, holo.get(&"ad_id")]
+		check(not wrong.has(holo), "§8як.12 %s: %s" % [label, wrong.get(holo, "")])
+		var outs: Array = runs[holo]
+		if _kind(holo) == "horizon":
+			check(outs.is_empty() and not off_since.has(holo), "§8як.12 %s: «Горизонт»'s slogan stays: out %s" % [label, outs])
+		else:
+			check(not outs.is_empty(), "§8як.12 %s: the slogan goes out in the product's phase (20 s watched)" % label)
+			for out: float in outs:
+				check(out >= SLOGAN_OFF.x - 0.1 and out <= SLOGAN_OFF.y + 0.1, "§8як.12 %s: the slogan out while the product shows, 3.5-4.5 s: %.2f s" % [label, out])
+		watched[_kind(holo)] = true

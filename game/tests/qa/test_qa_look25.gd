@@ -30,6 +30,8 @@ const LOOK_A := "static func silhouette_passes"
 ## 8ya-d.7's markers (game-developer's 3ca6768): the jam said by the mark, the story's films.
 const JAM_SHOWN := "\"crossed\": true, \"letters\": letters, \"cursed\": false, \"jammed\": true"
 const FILMS := "func in_film"
+## §8як.13 (1a01a76): the enemies' red line by the silhouette (game-developer's EnemyLine).
+const ENEMY_LINE := "class_name EnemyLine"
 ## «Тонкая» line and ring: the line this many pixels at most, the ring's teal band this wide (m).
 const THIN_PX := 3.0
 const THIN_RING := 0.1
@@ -457,19 +459,33 @@ func test_the_hero_s_look_a_in_a_fight() -> bool:
 		var way := Vector3(tip.x - player.global_position.x, 0.0, tip.z - player.global_position.z)
 		check(dark and way.length() > 0.3, "control: the arrow teal with a dark edge: tip %s" % [tip])
 		check(way.length() > 0.3 and rad_to_deg(way.angle_to(Vector3.RIGHT)) <= 20.0, "§8яд.5г the arrow along his aim (+X): %s" % [way])
-	# The enemies as they were (their rule only after the author agrees).
+	# The enemies: as they were till §8як.13 (the author's «да», 1a01a76) - then their red line by the
+	# silhouette like his (game-developer's EnemyLine: a mask after the toon, the line after it, red,
+	# his width); their spot underfoot stays.
 	var creep_look := creep.find_children("*", "Decal", true, false)
 	var creep_mask := false
+	var creep_lines: Array[ShaderMaterial] = []
 	for node in creep.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
-		if mesh.mesh == null:
+		if mesh.mesh == null or String(mesh.name).ends_with("BehindXray"):
 			continue
 		for surface in mesh.mesh.get_surface_count():
 			var material := mesh.get_active_material(surface)
 			var next := material.next_pass as ShaderMaterial if material != null else null
 			if next != null and next.shader != null and _stencil(next.shader.code).size() == 3:
 				creep_mask = true
-	check(not creep_mask, "§8яд.5г (section 9) the enemies' look unchanged: no mask on the creep")
+				if next.next_pass is ShaderMaterial:
+					creep_lines.append(next.next_pass as ShaderMaterial)
+	if code_holds(ENEMY_LINE):
+		if COLORS.has_model(creep):
+			check(creep_mask, "§8як.13 the creep's mask after its toon (its line by the silhouette)")
+			check(not creep_lines.is_empty(), "§8як.13 the creep's line after its mask")
+			for line in creep_lines.slice(0, 1):
+				var colour: Variant = COLORS.shader_value(line, &"line_color")
+				check(colour is Color and COLORS.signal_of(colour) == COLORS.RED, "§8як.13 the enemy's line red: %s" % [colour])
+				check(is_equal_approx(float(COLORS.shader_value(line, &"width_px")), float(HeroLook.OUTLINE_PX)), "§8як.13 the enemy's line his width: %s px against %s" % [COLORS.shader_value(line, &"width_px"), HeroLook.OUTLINE_PX])
+	else:
+		check(not creep_mask, "§8яд.5г (section 9) the enemies' look unchanged: no mask on the creep")
 	if COLORS.has_model(creep):
 		check(creep_look.any(func(decal: Node) -> bool: return (decal as Decal).is_visible_in_tree()), "§8яд.5г the creep keeps its spot")
 	await _teardown()
