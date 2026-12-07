@@ -15,7 +15,7 @@ class_name HostCopy
 extends Enemy
 
 ## Its fight (a state each).
-enum State { CHASE, WINDUP, SERIES, RECOVERY, DASH, WINDOW }
+enum State { CHASE, WINDUP, SERIES, RECOVERY, DASH, WINDOW, WARN, RAM }
 
 const ROLE := &"host_copy"
 const SCENE := "res://enemies/host_copy.tscn"
@@ -45,6 +45,22 @@ var _windup_at: float = -1.0
 var _age: float = 0.0
 ## The seconds of the series' first blow after its windup began (tests read it).
 var first_blow_after: float = -1.0
+## Slice B (§8яе.3): its drum - the hero's as its wave began (the Host's; null: no shots).
+var drum: CopyDrum
+## The shot it warns of now (CopyCasts.plan) and what it fired (tests, the record:
+## {module, class, inside}).
+var shot: Dictionary = {}
+var fired: Array[Dictionary] = []
+var broken_shots: int = 0
+## «Панцирь»'s plates: the next hits taken whole; «Ярость»'s seconds left.
+var casing_left: int = 0
+var rage_left: float = 0.0
+## «Стриж»: its ram's end, speed, damage; struck already.
+var _ram_to: Vector3 = Vector3.ZERO
+var _ram_speed: float = 0.0
+var _ram_damage: float = 0.0
+var _ram_struck: bool = false
+var _mark: Label3D
 
 
 func _init() -> void:
@@ -54,6 +70,9 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	telegraph = make_telegraph()
+	if health != null:
+		health.pre_hit = _pre_hit
+	_build_mark()
 
 
 func _tuning() -> Dictionary[StringName, float]:
@@ -86,6 +105,10 @@ func blow_numbers(index: int) -> Vector2:
 func _tick(delta: float) -> void:
 	_age += delta
 	_dash_ready_in = maxf(_dash_ready_in - delta, 0.0)
+	rage_left = maxf(rage_left - delta, 0.0)
+	if drum != null:
+		drum.advance(delta)
+	_show_mark()
 	if not has_live_target():
 		stop()
 		telegraph.clear()
@@ -94,7 +117,17 @@ func _tick(delta: float) -> void:
 		State.CHASE:
 			if _dodge():
 				return
+			if _shot_due():
+				_enter(State.WARN)
+				return
 			_chase(delta)
+		State.WARN:
+			stop()
+			face(shot.get("dir", direction_to_target()))
+			if _timer_done(delta):
+				_fire_shot()
+		State.RAM:
+			_ram(delta)
 		State.WINDUP:
 			face(_attack_direction)
 			if _timer_done(delta):
@@ -155,12 +188,143 @@ func _enter(next: State) -> void:
 			stop()
 			separation_enabled = true
 			_state_left = Host.tuned(&"host/copy_dash_window")
+		State.WARN:
+			# §8яе.3: its shot - the red form where it will strike, true, for host/copy_warn.
+			stop()
+			separation_enabled = false
+			shot = CopyCasts.plan(self, drum.next())
+			var outline: PackedVector3Array = shot["outline"]
+			if outline.size() >= 3:
+				telegraph.show_polygon(outline)
+			_state_left = shot["warn"] if shot["class"] != CopyCasts.MISFIRE else 0.0
+		State.RAM:
+			telegraph.clear()
+			separation_enabled = false
+			_ram_struck = false
 
 
-## Stunned, grabbed or thrown: the windup or the series is dropped.
+## Stunned, grabbed or thrown: the windup, the series or the shot's warning is
+## dropped (the charge kept).
 func _interrupt() -> void:
 	telegraph.clear()
+	shot = {}
 	_enter(State.CHASE)
+
+
+## Its drum charged and the hero within the shot's reach (a self one, a misfire,
+## the cursed one: anywhere).
+func _shot_due() -> bool:
+	if drum == null or not drum.is_charged():
+		return false
+	return distance_to_target() <= CopyCasts.reach(drum.next())
+
+
+## The warning over: the chamber fires (the drum turns, the charge spent) and acts.
+func _fire_shot() -> void:
+	var said := drum.fire()
+	var plan := shot if not shot.is_empty() else CopyCasts.plan(self, said)
+	telegraph.clear()
+	var inside := CopyCasts.cast(self, plan)
+	fired.append({"module": String(plan["module"]), "class": String(plan["class"]), "inside": inside})
+	shot = {}
+	if state == State.RAM:
+		return
+	if plan["class"] == CopyCasts.CURSED:
+		# Its own glitch: it stands - the hero's window.
+		_enter(State.WINDOW)
+		_state_left = Host.tuned(&"host/cursed_stand")
+		return
+	_enter(State.RECOVERY)
+
+
+## §8яе.3 (as the hero's strong strike is broken, §8яд.5б): a knock of
+## strike/break_push or more, or the series' finisher, breaks its shot's warning -
+## no shot, the charge kept, a short stagger.
+func _on_hit_taken(hit: HitInfo) -> void:
+	if state != State.WARN or hit == null:
+		return
+	if hit.knockback >= hero(&"strike/break_push") or hit.tag == Fists.FINISHER_TAG:
+		broken_shots += 1
+		_interrupt()
+		_enter(State.RECOVERY)
+
+
+## «Панцирь»: a hit taken whole by a plate (none of it through), the plate gone.
+func _pre_hit(hit: HitInfo) -> bool:
+	if casing_left <= 0 or hit == null or hit.true_damage:
+		return true
+	casing_left -= 1
+	ChamberFx.shatter(get_parent(), global_position + Vector3.UP)
+	return false
+
+
+## «Стриж»: it rams to `to` at `speed` along its red lane; the hero struck once for `damage`.
+func ram_to(to: Vector3, speed: float, damage: float) -> void:
+	_ram_to = Enemy.flat(to)
+	_ram_speed = speed
+	_ram_damage = damage
+	_enter(State.RAM)
+	telegraph.show_polygon(Telegraph.strip(Enemy.flat(global_position), _ram_to, CopyCasts.STRIP_WIDTH))
+
+
+func _ram(delta: float) -> void:
+	var left := _ram_to - Enemy.flat(global_position)
+	if left.length() <= _ram_speed * delta or left.length() < 0.2:
+		telegraph.clear()
+		_enter(State.RECOVERY)
+		return
+	move_velocity = left.normalized() * _ram_speed
+	face(left)
+	if _ram_struck:
+		return
+	for found in player_hurtboxes_near(global_position, body_radius + 0.6):
+		_ram_struck = true
+		found.take_hit(HitInfo.make(_ram_damage, HitInfo.KIND_AREA, self, left.normalized(), hero(&"fists/finisher_knockback"), &"lunge"))
+		break
+
+
+## A violet glow of its own glitch (the cursed shot, «Ярость»): a glitch's colour.
+func flash_glitch() -> void:
+	var look := visual.get_node_or_null(^"Look") as CharacterVisual if visual != null else null
+	if look != null:
+		look.flash_color(Palette.GLITCH, 0.4)
+
+
+## The icon over it (§8яе.3): its next chamber's letters, white (not the family's
+## colour: teal is the hero's alone); a misfire's grey and crossed. Slice C: the lie.
+func _build_mark() -> void:
+	_mark = Label3D.new()
+	_mark.name = "CopyMark"
+	_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_mark.no_depth_test = true
+	_mark.fixed_size = false
+	_mark.pixel_size = 0.01
+	_mark.font_size = ChamberMark.FONT
+	_mark.outline_size = ChamberMark.OUTLINE
+	_mark.position = Vector3(0.0, ChamberMark.HEIGHT, 0.0)
+	_mark.visible = false
+	add_child(_mark)
+
+
+## What its icon shows now: {text, color} ({} hidden: no drum).
+func mark() -> Dictionary:
+	if drum == null:
+		return {}
+	var said := drum.next()
+	var misfire: bool = said["kind"] == CopyDrum.MISFIRE
+	var text := CopyDrum.letters(said)
+	return {"text": "×" + text if misfire else text, "color": ChamberMark.GREY if misfire else Color.WHITE}
+
+
+func _show_mark() -> void:
+	if _mark == null:
+		return
+	var shown := mark()
+	_mark.visible = not shown.is_empty() and not health.is_dead()
+	if shown.is_empty():
+		return
+	_mark.text = shown["text"]
+	_mark.modulate = Color(shown["color"], 1.0 if drum.is_charged() else ChamberMark.DIM + 0.3)
 
 
 func _chase(delta: float) -> void:
@@ -208,12 +372,17 @@ func _strike_blow() -> void:
 		var offset := flat(found.global_position) - flat(global_position)
 		if offset.length() > 0.05 and _attack_direction.angle_to(offset) > half:
 			continue
-		var hit := HitInfo.make(numbers.x, HitInfo.KIND_MELEE, self, _attack_direction, numbers.y)
+		# «Ярость»: its blows harder a while (the hero's rage scale).
+		var amount := numbers.x * (CopyCasts.number(&"mod/rage_scale", 2.0) if rage_left > 0.0 else 1.0)
+		var hit := HitInfo.make(amount, HitInfo.KIND_MELEE, self, _attack_direction, numbers.y)
 		if found.health != null and found.health.invulnerable:
 			found.health.note_dodged(hit)
 			continue
 		found.take_hit(hit)
 		blows_struck += 1
+		# As the hero's loop: a blow that landed charges its drum.
+		if drum != null:
+			drum.charge_by_blow()
 
 
 func _half_arc() -> float:

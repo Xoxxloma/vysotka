@@ -502,6 +502,13 @@ func _on_room_started(info: Dictionary) -> void:
 		hud.set_place(tr(STAIRS_KEY) % [info.get("level", 2), tier_name])
 		_refresh_carried()
 		return
+	# Rules §8яе.1: the Host's arena by its name - «Студия» (its copies' waves after it).
+	if info.get("type", &"") == Host.ROLE:
+		hud.set_place(tr(STUDIO_KEY))
+		_refresh_carried()
+		_rooms_entered += 1
+		hud.set_controls_hint_visible(_rooms_entered <= HINT_ROOMS)
+		return
 	# §8ш (task 21): a resident's room is no rest - its type says what it is.
 	var rest: bool = not info.get("fight", true) and info.get("type", &"") != TierPlan.EVENT
 	hud.set_room(info.get("level", 1), info.get("room", 1), info.get("rooms", 1), rest, tier_name)
@@ -842,6 +849,8 @@ func _on_teacher_task_done(_id: StringName, text: String) -> void:
 const HALL_KEY := &"HUD_HALL"
 ## Rules §8с.2: the stairs' (HUD_STAIRS: «Ярус 2 · Цеха · лестница»).
 const STAIRS_KEY := &"HUD_STAIRS"
+## Rules §8яе.1: the Host's arena's line.
+const STUDIO_KEY := &"PLACE_STUDIO"
 ## The room before was a rest (its caption ends with it).
 var _left_rest: bool = false
 const ROOF_STAIRS_KEY := &"HUD_ROOF_STAIRS"

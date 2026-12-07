@@ -34,9 +34,12 @@ const ANTENNAS: Array[Vector2] = [Vector2(-5.5, -2.0), Vector2(5.5, -2.0), Vecto
 const COPY_SPOTS: Array[Vector2] = [Vector2(-6.5, -3.4), Vector2(6.5, -3.4)]
 ## The Host's spot is the room's one enemy spawn (the wave director stands him there).
 const ENEMY_SPAWNS: Array[Vector2] = [HOST]
-## The boards over the stage: the news (LED_T3_*) and the applause.
-const NEWS_AT := Vector3(-3.2, 3.4, -6.9)
-const APPLAUSE_AT := Vector3(4.2, 3.4, -6.9)
+## The boards over the stage: the news (LED_T3_*, up to ~51 signs: long enough to
+## stand whole, never run - the scriptwriter's 2.5 signs a second) and the applause.
+const NEWS_AT := Vector3(-2.5, 3.4, -6.9)
+const NEWS_LENGTH := 8.0
+const APPLAUSE_AT := Vector3(5.6, 3.4, -6.9)
+const APPLAUSE_LENGTH := 2.6
 ## The tenants on the stands: rows of dark silhouettes.
 const SILHOUETTE_ROWS := 2
 const SILHOUETTE_STEP := 0.9
@@ -107,14 +110,14 @@ static func build(geometry: Node3D) -> void:
 		geometry.add_child(camera)
 		_box(camera, "Tripod", Vector3(rect.get_center().x, 0.7, rect.get_center().y), Vector3(0.25, 1.4, 0.25), COLOR_CAMERA)
 		_box(camera, "Body", Vector3(rect.get_center().x, 1.55, rect.get_center().y), Vector3(0.7, 0.45, 0.45), COLOR_CAMERA)
-	var news := LedBoard.new()
-	news.name = NEWS_NODE
-	news.position = NEWS_AT
-	geometry.add_child(news)
-	var applause := LedBoard.new()
-	applause.name = APPLAUSE_NODE
-	applause.position = APPLAUSE_AT
-	geometry.add_child(applause)
+	# The boards dark till the Host's news or the audience's word (none of the house's notices).
+	for each: Array in [[NEWS_NODE, NEWS_AT, NEWS_LENGTH], [APPLAUSE_NODE, APPLAUSE_AT, APPLAUSE_LENGTH]]:
+		var board := LedBoard.new()
+		board.name = each[0]
+		board.position = each[1]
+		board.length = each[2]
+		geometry.add_child(board)
+		board.show_still("")
 
 
 ## The studio's news board (null off the studio).

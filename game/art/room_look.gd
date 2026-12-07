@@ -138,9 +138,10 @@ const CENTRE_LAMP_PULL := 0.25
 ## CharacterVisual.CHARACTER_LAYER alone): a figure stays a dark silhouette on a
 ## light floor. Every render layer but theirs. The tubes and the moon still light
 ## them (their volume).
-const PLAIN_LAMP_CULL := 0xFFFFF & ~(1 << (CharacterVisual.CHARACTER_LAYER - 1))
-## The figures' layer alone: the figures' moon and tubes.
-const FIGURES_ONLY := 1 << (CharacterVisual.CHARACTER_LAYER - 1)
+## Rules §8яе.3: the Host's copies on a layer of their own (CopyLook.LAYER) are figures too.
+const PLAIN_LAMP_CULL := 0xFFFFF & ~(1 << (CharacterVisual.CHARACTER_LAYER - 1)) & ~(1 << (CopyLook.LAYER - 1))
+## The figures' layers alone: the figures' moon and tubes.
+const FIGURES_ONLY := (1 << (CharacterVisual.CHARACTER_LAYER - 1)) | (1 << (CopyLook.LAYER - 1))
 
 ## False: dress() leaves every room grey (tests of the grey look).
 static var enabled: bool = true

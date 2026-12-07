@@ -46,7 +46,25 @@ static var _applied: bool = false
 ## Rules §8т.8 (task 21, the author): the hero in a field now - the drum jammed
 ## (DrumController.is_jammed: no recharge, a shot a misfire). The fixer's alone.
 static func holds_hero() -> bool:
-	return not _holding.is_empty()
+	return not _holding.is_empty() or jammed_by_copy()
+
+
+## Rules §8яе.3 (the Host's copies): a copy's «Помеха» jams the hero's drum
+## `seconds` as a field does («ПОМЕХИ») - no field, no slow. Its end, by its
+## source (instance id), in physics frames: a pause or a hit-stop do not eat it.
+static var _jams: Dictionary[int, int] = {}
+
+
+static func jam_hero(source: int, seconds: float) -> void:
+	_jams[source] = Engine.get_physics_frames() + ceili(seconds * Engine.physics_ticks_per_second)
+
+
+static func jammed_by_copy() -> bool:
+	var now := Engine.get_physics_frames()
+	for source: int in _jams.keys():
+		if _jams[source] <= now:
+			_jams.erase(source)
+	return not _jams.is_empty()
 
 
 static func tuned(key: StringName) -> float:

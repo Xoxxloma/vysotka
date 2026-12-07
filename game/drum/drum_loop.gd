@@ -119,6 +119,8 @@ func _ready() -> void:
 		light.omni_range = LIGHT_RANGE
 		light.light_energy = LIGHT_ENERGY
 		light.shadow_enabled = false
+		# Rules §8яе.3 (the lead): the Host's copies are never lit by his teal (CopyLook.LAYER).
+		light.light_cull_mask = 0xFFFFF & ~(1 << (CopyLook.LAYER - 1))
 		glow.add_child(light)
 		glow.visible = false
 		_player.add_child.call_deferred(glow)

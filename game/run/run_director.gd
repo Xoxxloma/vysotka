@@ -3959,7 +3959,10 @@ func _update_drum() -> void:
 	# §8ш.7: the foreman's duel on fists - the drum off while it lasts.
 	if _foreman_fight:
 		fighting = false
-	_drum.combat_active = fighting and _waves.alive_count() > 0
+	# Rules §8яе (the critic): in the studio the Host holds the room, not the fight -
+	# between the waves (the news) no live enemy for the drum.
+	var standing := 1 if _host_arena and host() != null and not host().is_fallen() else 0
+	_drum.combat_active = fighting and _waves.alive_count() - standing > 0
 	_drum.input_enabled = fighting and _player_acts()
 
 

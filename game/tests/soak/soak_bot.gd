@@ -1478,6 +1478,9 @@ func _nearest_enemy(player: Node3D, waves: WaveDirector, grabber: bool) -> Node3
 		# room's last wave is down.
 		if enemy is Fused:
 			continue
+		# Rules §8яе.2: the Host is no target - his copies are.
+		if enemy is Host:
+			continue
 		# §8ф.3: the core no target while an antenna shields it.
 		if enemy is HouseCore and (enemy as HouseCore).shielded():
 			continue

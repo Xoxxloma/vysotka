@@ -35,6 +35,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"host/copy_speed": 5.0,
 	## After its dash it stands this long (the hero's window).
 	&"host/copy_dash_window": 1.0,
+	## §8яе.3: its cursed shot - its own glitch: it stands this long (a window against it).
+	&"host/cursed_stand": 1.5,
 	## §8яе.4-5 (slice C): the lie's chance while an antenna stands; the strong strikes an antenna takes.
 	&"host/fake_chance": 0.35,
 	&"host/antenna_hits": 3.0,
@@ -79,6 +81,10 @@ func _init() -> void:
 
 func _ready() -> void:
 	super._ready()
+	# The critic's look at slice A: in the room's count (the wave director's) but no
+	# target - not in the enemies' group, which the drum's choices (ModuleEffects
+	# ._targets: «Разрядник» struck the stage's glass), the grab and the rest scan.
+	remove_from_group(GROUP)
 	separation_enabled = false
 	knockback_scale = 0.0
 	# §8яе.2: blows and shots go through him - his hurtbox in no layer of the world
@@ -202,11 +208,16 @@ func _call_wave() -> void:
 	for index in WAVES[wave - 1]:
 		strengths.append(wave_strength(wave))
 	var sent: Array = call_copies.call(strengths) if call_copies.is_valid() else []
+	# §8яе.3: «со сборкой игрока» - each copy the hero's drum as its wave begins.
+	var controller := get_tree().get_first_node_in_group(DrumController.GROUP) as DrumController
 	for copy: Variant in sent:
 		if copy is HostCopy:
+			(copy as HostCopy).drum = CopyDrum.of(controller)
 			copies.append(copy as HostCopy)
 			(copy as HostCopy).health.died.connect(_on_copy_died.bind(copy), CONNECT_ONE_SHOT)
 	wave_called.emit(wave, sent)
+	# The room's line: «Студия · волна N/3» (Events: its index from 0).
+	Events.wave_started.emit(wave - 1, WAVES.size())
 
 
 ## §8яе.2: a copy killed - the rating down by host/copy_damage; the audience silent.
@@ -312,3 +323,33 @@ func _dress() -> void:
 	var capsule := visual.get_node_or_null(^"Mesh") as Node3D
 	if capsule != null:
 		capsule.visible = false
+	_gesture(model)
+
+
+## He presents: the first of the ads' presenter's gestures there is (Hologram's),
+## round and round (no T-pose).
+func _gesture(model: Node3D) -> void:
+	var skeleton := ArtModel.skeleton_of(model)
+	if skeleton == null:
+		return
+	var player := ArtModel.animation_player_of(model)
+	if player == null:
+		player = AnimationPlayer.new()
+		player.name = "AnimationPlayer"
+		model.add_child(player)
+	var path := ""
+	for each in Hologram.GESTURE_CLIPS + [Hologram.GESTURE_CLIP]:
+		if ResourceLoader.exists(each):
+			path = each
+			break
+	if path.is_empty():
+		return
+	var to_skeleton := player.get_node(player.root_node).get_path_to(skeleton)
+	var clip := MixamoClip.retarget(load(path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), to_skeleton)
+	if clip == null:
+		return
+	clip.loop_mode = Animation.LOOP_LINEAR
+	var library := AnimationLibrary.new()
+	library.add_animation(&"present", clip)
+	player.add_animation_library(&"host", library)
+	player.play(&"host/present")
