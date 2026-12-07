@@ -110,6 +110,25 @@ const TOON_TEAL := Color(0.1, 0.6, 0.6)
 var _wrong: PackedStringArray = []
 ## Materials whose colour this test cannot read (a shader).
 var _unreadable: PackedStringArray = []
+## §8як.11: SeeThrough's shaders' code by its script's constants (read once; its class may not be in
+## the code yet - then none).
+var _see_through_codes: Dictionary = {}
+
+
+## "body" (an enemy seen through a column), "mask" (a column's mark), "zone" (a telegraph's pass) or "".
+func _see_through(code: String) -> String:
+	if _see_through_codes.is_empty():
+		_see_through_codes[&"_read"] = true
+		var path := "res://art/see_through.gd"
+		if ResourceLoader.exists(path):
+			var consts: Dictionary = (load(path) as Script).get_script_constant_map()
+			for pair: Array in [["body", "BODY_SHADER"], ["mask", "COLUMN_MASK_SHADER"], ["zone", "ZONE_SHADER"]]:
+				if consts.get(pair[1]) is String:
+					_see_through_codes[pair[0]] = consts[pair[1]]
+	for kind: Variant in _see_through_codes:
+		if kind is String and String(_see_through_codes[kind]) == code:
+			return String(kind)
+	return ""
 ## toon_read() per picture and tint: the pictures are large, the scans many.
 var _toon_cache: Dictionary[String, Dictionary] = {}
 
@@ -745,6 +764,15 @@ func _material_colours(geometry: GeometryInstance3D, found: Array[Array]) -> voi
 			if xray != null and xray.shader != null and xray.shader.code == HeroLook.XRAY_SHADER:
 				found.append(["xray", xray.get_shader_parameter(&"color")])
 				continue
+			# §8як.11 (game-developer's SeeThrough): an enemy behind a column - a copy of its mesh in one
+			# colour (`color`), the enemy's; a column's mark writes the stencil only (ALPHA 0, nothing drawn).
+			if xray != null and xray.shader != null:
+				var through := _see_through(xray.shader.code)
+				if through == "body":
+					found.append(["through a column", xray.get_shader_parameter(&"color")])
+					continue
+				if through == "mask":
+					continue
 			# An outline laid over a mesh (material_overlay with the toon's ink shader -
 			# §8и.6's ochre of the allies, which §8к.6 took away): its ink colour.
 			if xray != null and xray.shader == ArtToon.INK_SHADER:
