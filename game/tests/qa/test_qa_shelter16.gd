@@ -912,7 +912,12 @@ func _slide(frames: int) -> Array:
 ## flying with the body - so «the stiller foot» reads 0.48-0.65 though nothing slides. The way of
 ## each foot only while it is on the floor (within PLANTED_RISE of its own lowest point over the
 ## window) against the body's way over the same frames; -1 with none.
-const PLANTED_RISE := 0.04
+## 2 cm (it was 4): the «Foot» bone is the ankle - in a 4 cm band it caught the foot's roll (the
+## heel up, the toes still) and the low swing at take-off and landing, and the window's phase
+## decided: the jog 0.23-0.31 at 4 cm round the 0.25 limit, 0.13-0.15 at 2 cm at every phase
+## (game-developer-3's probe of the bare clip by MixamoClip.pose_at, 7 December; the fight's run
+## 0.20-0.26 -> 0.09-0.12; only run_sad slides at 2 cm too, 0.21-0.26).
+const PLANTED_RISE := 0.02
 
 
 static func _planted_slide(reads: Array) -> float:
@@ -1011,6 +1016,8 @@ func test_the_hero_calm_in_the_shelter() -> bool:
 		# foot only while on the floor.
 		var running := (run_clip != "" and String(shelter[1]).contains(run_clip)) or _one_of(shelter[1], FLIGHT_GAITS)
 		var slid: float = shelter[5] if running else shelter[3]
+		# The measures said each run (alone or in a long set: the window's phase must not decide).
+		print("NOTE §8яд.6 the shelter clip %s x%.3f at %.2f m/s: stiller %.3f, planted %.3f (band %.2f m)" % [shelter[1], float(shelter[4]), float(shelter[0]), float(shelter[3]), float(shelter[5]), PLANTED_RISE])
 		check(slid >= 0.0 and slid <= SLIDE_MOST, "§8к.7 the feet not sliding: the planted foot goes %.2f of the body's way (%s)" % [slid, "on the floor only" if running else "the stiller foot"])
 	check(_hero_marks().is_empty(), "§8к.7 no teal spot under the hero in the shelter: %s" % _hero_marks())
 	check(await _out_by_door(), "control: up into room 1")
