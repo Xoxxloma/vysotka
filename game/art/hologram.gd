@@ -223,6 +223,12 @@ static var _slogan_narrow: float = 1.0
 static var _meshes: Dictionary[String, TextMesh] = {}
 
 var seed: int = 0
+## Task 27: the ad it shows (HoloAds; a room's dressing picks it by the seed,
+## none another of the room shows) - «ГОРИЗОНТ» unless told.
+var ad_id: String = HoloAds.HORIZON
+## The ad's slogans' keys and the presenter's gesture for each (&"" any).
+var _slogans: Array[StringName] = []
+var _slogan_gestures: Array[StringName] = []
 ## A test's psychosis level (0, 1 at 40+, 2 at 70+); -1: the run's own.
 var level_override: int = -1
 ## His figure and his slogan, shaking together (R-71).
@@ -357,13 +363,21 @@ func _ready() -> void:
 		_shader.code = HOLO_CODE
 		_beam_shader = Shader.new()
 		_beam_shader.code = BEAM_CODE
+	_slogans = HoloAds.slogan_keys(ad_id)
+	_slogan_gestures = HoloAds.gestures(ad_id)
+	if _slogans.is_empty():
+		_slogans = SLOGANS.duplicate()
+		_slogan_gestures.clear()
 	projection = Node3D.new()
 	projection.name = "Projection"
 	add_child(projection)
 	_build_projector()
 	_build_slogan()
 	_build_figure()
-	_build_glasses()
+	if String(HoloAds.of(ad_id)["product"]) == HoloAds.GLASSES:
+		_build_glasses()
+	else:
+		_build_product(String(HoloAds.of(ad_id)["product"]))
 	_build_beam()
 	_phase_left = _rng.randf_range(PRESENTER_SEC.x, PRESENTER_SEC.y)
 	_glitch_wait = _rng.randf_range(GLITCH_EVERY.x, GLITCH_EVERY.y)
@@ -475,7 +489,8 @@ static func slogan_pixel_size() -> float:
 		return _slogan_pixel
 	_slogan_pixel = SLOGAN_LETTER / float(SLOGAN_FONT)
 	var probe := _text_mesh()
-	var words := slogans()
+	# Task 27: every ad's slogans alike (the widest of them all within WIDTH).
+	var words := HoloAds.all_slogans()
 	for i in words.size():
 		probe.text = words[i]
 		_slogan_box = probe.get_aabb() if i == 0 else _slogan_box.merge(probe.get_aabb())
@@ -529,8 +544,8 @@ func _build_slogan() -> void:
 	slogan_pixel_size()
 	slogan = Node3D.new()
 	slogan.name = "Slogan"
-	_slogan_at = _rng.randi_range(0, SLOGANS.size() - 1)
-	_text = slogan_mesh(Strings.of(SLOGANS[_slogan_at]))
+	_slogan_at = _rng.randi_range(0, _slogans.size() - 1)
+	_text = slogan_mesh(Strings.of(_slogans[_slogan_at]))
 	# R-71, R-73: in his plane, leaned back to the camera, its foot over the
 	# projector, facing +Z (and up).
 	slogan.position = Vector3(0.0, PROJECTOR_HEIGHT + SLOGAN_OVER_PROJECTOR + slogan_height() * 0.5, 0.0)
@@ -657,11 +672,16 @@ func _play_gestures(model: Node3D) -> void:
 	_next_gesture(false)
 
 
-## One of his gestures, another than the last (§8д.15: their round 4-6 s).
+## One of his gestures, another than the last (§8д.15: their round 4-6 s); task
+## 27: the one the ad's slogan shown now asks for (HoloAds) when it is there.
 func _next_gesture(blend: bool = true) -> void:
 	if animation_player == null or _gesture_names.is_empty():
 		return
 	var at := _rng.randi_range(0, _gesture_names.size() - 1)
+	var wanted: StringName = _slogan_gestures[_slogan_at] if _slogan_at < _slogan_gestures.size() else &""
+	if wanted != &"" and _gesture_names.has(wanted):
+		at = _gesture_names.find(wanted)
+		_gesture_at = -1
 	if at == _gesture_at and _gesture_names.size() > 1:
 		at = (at + 1) % _gesture_names.size()
 	_gesture_at = at
@@ -740,6 +760,132 @@ func _build_glasses() -> void:
 	tilt.add_child(strap)
 
 
+## Task 27: the ad's product in the glasses' place and round (turning slowly,
+## leaned back to the camera), Godot's geometry under the hologram's shader, the
+## brand's name under it - the scriptwriter's shapes (holo_ads.json's _note):
+## «ОБЕРЕГ» a square chip on a loop of cable, an amulet; a pillow with a socket and
+## its cable; a plate with a plug on it and its cable; a volume knob turned to
+## nought; a sun over three waves. «glasses» stays _build_glasses.
+func _build_product(kind: String) -> void:
+	glasses = Node3D.new()
+	glasses.name = "Product"
+	glasses.position = Vector3(0.0, feet_height() + HERO_HEIGHT * FIGURE_SCALE * GLASSES_UP, 0.0)
+	glasses.visible = false
+	projection.add_child(glasses)
+	var tilt := Node3D.new()
+	tilt.name = "Tilt"
+	tilt.rotation.x = -deg_to_rad(SLOGAN_LEAN_DEG)
+	glasses.add_child(tilt)
+	var body := _hologram_material(1.0)
+	var front := _hologram_material(1.6)
+	var dim := _hologram_material(0.6)
+	var face := Vector3(PI * 0.5, 0.0, 0.0)
+	match kind:
+		"amulet_chip":
+			_part(tilt, _box(Vector3(0.62, 0.62, 0.06)), Vector3.ZERO, Vector3.ZERO, body)
+			_part(tilt, _box(Vector3(0.36, 0.36, 0.02)), Vector3(0.0, 0.0, 0.04), Vector3.ZERO, front)
+			for i in 4:
+				var y := -0.21 + i * 0.14
+				_part(tilt, _box(Vector3(0.08, 0.04, 0.02)), Vector3(-0.29, y, 0.04), Vector3.ZERO, dim)
+				_part(tilt, _box(Vector3(0.08, 0.04, 0.02)), Vector3(0.29, y, 0.04), Vector3.ZERO, dim)
+			_part(tilt, _ring(0.3, 0.33), Vector3(0.0, 0.52, -0.02), face, dim, Vector3(1.0, 1.0, 1.35))
+		"pillow_plug":
+			var pillow := CapsuleMesh.new()
+			pillow.radius = 0.3
+			pillow.height = 1.2
+			_part(tilt, pillow, Vector3.ZERO, Vector3(0.0, 0.0, PI * 0.5), body, Vector3(1.0, 1.0, 0.45))
+			_part(tilt, _cylinder(0.1, 0.05), Vector3(0.32, 0.02, 0.14), face, front)
+			_strand(tilt, [Vector3(0.32, 0.02, 0.16), Vector3(0.5, -0.25, 0.18), Vector3(0.45, -0.55, 0.15), Vector3(0.62, -0.7, 0.1)], dim)
+		"plate_plug":
+			_part(tilt, _cylinder(0.56, 0.04), Vector3.ZERO, face, body)
+			_part(tilt, _ring(0.48, 0.52), Vector3(0.0, 0.0, 0.03), face, front)
+			_part(tilt, _box(Vector3(0.22, 0.3, 0.1)), Vector3(0.0, 0.02, 0.08), Vector3.ZERO, front)
+			for x: float in [-0.05, 0.05]:
+				_part(tilt, _box(Vector3(0.03, 0.14, 0.03)), Vector3(x, 0.24, 0.08), Vector3.ZERO, dim)
+			_strand(tilt, [Vector3(0.0, -0.13, 0.08), Vector3(0.1, -0.35, 0.1), Vector3(0.35, -0.5, 0.08), Vector3(0.6, -0.48, 0.05)], dim)
+		"volume_knob":
+			_part(tilt, _cylinder(0.4, 0.3), Vector3.ZERO, face, body)
+			_part(tilt, _ring(0.4, 0.44), Vector3(0.0, 0.0, 0.16), face, front)
+			# The notch turned to nought (down left), the scale's marks round it.
+			var notch := deg_to_rad(-135.0)
+			_part(tilt, _box(Vector3(0.05, 0.26, 0.03)), Vector3(sin(notch), cos(notch), 0.0) * 0.2 + Vector3(0.0, 0.0, 0.17), Vector3(0.0, 0.0, -notch), front)
+			for i in 7:
+				var angle := deg_to_rad(-135.0 + i * 45.0)
+				_part(tilt, _box(Vector3(0.03, 0.08, 0.02)), Vector3(sin(angle), cos(angle), 0.0) * 0.55, Vector3(0.0, 0.0, -angle), dim if i > 0 else front)
+		"sun_waves":
+			_part(tilt, _cylinder(0.26, 0.04), Vector3(0.0, 0.3, 0.0), face, front)
+			for w in 3:
+				var points: Array[Vector3] = []
+				for k in 13:
+					var x := -0.66 + k * 0.11
+					points.append(Vector3(x, -0.12 - w * 0.17 + 0.05 * sin(x * 9.0 + w), 0.0))
+				_strand(tilt, points, body if w == 0 else dim)
+	# Its brand under it, as the glasses wear their name.
+	var brand := MeshInstance3D.new()
+	brand.name = "Name"
+	var key := "brand " + Strings.of(StringName(HoloAds.of(ad_id)["brand"]))
+	if not _meshes.has(key):
+		var name_text := TextMesh.new()
+		name_text.font = ThemeDB.fallback_font
+		name_text.font_size = SLOGAN_FONT
+		name_text.pixel_size = 0.18 / float(SLOGAN_FONT)
+		name_text.depth = 0.0
+		name_text.text = Strings.of(StringName(HoloAds.of(ad_id)["brand"]))
+		_meshes[key] = name_text
+	brand.mesh = _meshes[key]
+	brand.position = Vector3(0.0, -0.78, 0.05)
+	brand.material_override = _hologram_material(2.0)
+	brand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tilt.add_child(brand)
+
+
+func _part(parent: Node3D, mesh: Mesh, at: Vector3, rotation_rad: Vector3, material: Material, scale_by: Vector3 = Vector3.ONE) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.position = at
+	part.rotation = rotation_rad
+	part.scale = scale_by
+	part.material_override = material
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(part)
+	return part
+
+
+## A cable through `points`: thin tubes from each to the next.
+func _strand(parent: Node3D, points: Array[Vector3], material: Material) -> void:
+	for i in range(1, points.size()):
+		var from := points[i - 1]
+		var to := points[i]
+		var tube := _cylinder(0.022, from.distance_to(to))
+		var direction := (to - from).normalized()
+		var part := _part(parent, tube, (from + to) * 0.5, Vector3.ZERO, material)
+		if absf(direction.dot(Vector3.UP)) < 0.999:
+			part.basis = Basis(Quaternion(Vector3.UP, direction))
+
+
+static func _box(size: Vector3) -> BoxMesh:
+	var box := BoxMesh.new()
+	box.size = size
+	return box
+
+
+static func _cylinder(radius: float, height: float) -> CylinderMesh:
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = radius
+	cylinder.bottom_radius = radius
+	cylinder.height = height
+	cylinder.radial_segments = 24
+	return cylinder
+
+
+## A thin ring in its plane facing the camera.
+static func _ring(inner: float, outer: float) -> TorusMesh:
+	var ring := TorusMesh.new()
+	ring.inner_radius = inner
+	ring.outer_radius = outer
+	return ring
+
+
 func _process(delta: float) -> void:
 	var level := _level()
 	_tick_phase(delta, level)
@@ -789,7 +935,7 @@ func _enter(next: Phase, gesture: bool = true) -> void:
 				glasses.rotation.y = 0.0
 		_:
 			_phase_left = RIPPLE_SEC
-			_slogan_at = (_slogan_at + 1 + _rng.randi_range(0, SLOGANS.size() - 2)) % SLOGANS.size()
+			_slogan_at = (_slogan_at + 1 + _rng.randi_range(0, maxi(_slogans.size() - 2, 0))) % _slogans.size()
 	# The ripple tears what is there; then the other is.
 	if figure != null:
 		figure.visible = next == Phase.PRESENTER or next == Phase.RIPPLE_OUT
@@ -803,7 +949,7 @@ func is_rippling() -> bool:
 
 
 func _tick_slogan(_delta: float, level: int) -> void:
-	var shown: String = Strings.of(SLOGANS[_slogan_at])
+	var shown: String = Strings.of(_slogans[_slogan_at])
 	var torn := false
 	# 70+: torn on its glitch, the same signs while it lasts.
 	if level >= 2 and _glitch_left > 0.0:

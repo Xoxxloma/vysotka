@@ -268,6 +268,8 @@ static func _hang_hologram(layout: RoomLayout, mounts: Array[Dictionary], look: 
 	var spot: Dictionary = spots[rng.randi_range(0, spots.size() - 1)]
 	var holo := Hologram.new()
 	holo.seed = rng.randi()
+	# Task 27: one of the ads by its seed, none another of the room shows.
+	holo.ad_id = HoloAds.pick(holo.seed, HoloAds.taken_in(look))
 	var at: Vector2 = spot["at"]
 	# Facing the camera wherever its wall (R-70).
 	holo.position = Vector3(at.x, 0.0, at.y)

@@ -64,6 +64,8 @@ static func dress(layout: RoomLayout, look: Node3D, seed: int, boards: Array[Led
 		_take(mounts, holo["wall"], mount["inward"], Hologram.WALL_RUN)
 		var hologram := Hologram.new()
 		hologram.seed = rng.randi()
+		# Task 27: one of the ads by its seed, none another of the room shows.
+		hologram.ad_id = HoloAds.pick(hologram.seed, HoloAds.taken_in(look))
 		var at: Vector2 = holo["at"]
 		# Built facing +Z, the camera, wherever its wall (R-70).
 		hologram.position = Vector3(at.x, 0.0, at.y)

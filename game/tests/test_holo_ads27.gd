@@ -1,0 +1,108 @@
+## Task 27: the ad holograms show one of six ads (HoloAds: «ГОРИЗОНТ» on its old
+## keys and the five of game/text/holo_ads.json) - by the room's seed, none another
+## hologram of the room shows; its slogans the ad's, the presenter's gesture the
+## one its slogan asks for, its product turning in the glasses' place with its
+## brand under it; every ad's slogans narrowed alike within the hologram's width.
+extends TestCase
+
+const PRODUCTS: Array[String] = ["glasses", "amulet_chip", "pillow_plug", "plate_plug", "volume_knob", "sun_waves"]
+
+
+func test_six_ads_their_keys_in_the_table() -> bool:
+	var ads := HoloAds.all()
+	check_eq(ads.size(), 6, "six ads: «ГОРИЗОНТ» and the json's five")
+	check_eq(String(ads[0]["id"]), HoloAds.HORIZON, "«ГОРИЗОНТ» first, on its old keys")
+	check_eq(HoloAds.slogan_keys(HoloAds.HORIZON), Hologram.SLOGANS, "its slogans HOLO_SLOGAN_1..6 (test_qa_holo13's)")
+	for ad in ads:
+		var id := String(ad["id"])
+		check(PRODUCTS.has(String(ad["product"])), "%s: a product of ours: %s" % [id, ad["product"]])
+		check(Strings.of(StringName(ad["brand"])) != String(ad["brand"]), "%s: its brand in the table" % id)
+		var keys := HoloAds.slogan_keys(id)
+		check(keys.size() >= 1, "%s: slogans" % id)
+		for key in keys:
+			var words := Strings.of(key)
+			check(words != String(key), "%s: %s in the table" % [id, key])
+			for line in words.split("\n"):
+				check(line.length() <= 15, "%s: a line of 15 signs at most: «%s»" % [id, line])
+	return true
+
+
+func test_a_pick_by_the_seed_none_the_room_shows() -> bool:
+	check_eq(HoloAds.pick(1234, []), HoloAds.pick(1234, []), "the same seed, the same ad")
+	var seen := {}
+	for seed in 60:
+		seen[HoloAds.pick(seed, [])] = true
+	check_eq(seen.size(), 6, "every ad comes up on some seed: %s" % [seen.keys()])
+	var first := HoloAds.pick(77, [])
+	check(HoloAds.pick(77, [first]) != first, "a room's other hologram shows another")
+	# Two holograms under one room's look.
+	var look := Node3D.new()
+	add_node(look)
+	var one := Hologram.new()
+	one.seed = 77
+	one.ad_id = HoloAds.pick(one.seed, HoloAds.taken_in(look))
+	look.add_child(one)
+	var two := Hologram.new()
+	two.seed = 77
+	two.ad_id = HoloAds.pick(two.seed, HoloAds.taken_in(look))
+	look.add_child(two)
+	check(one.ad_id != two.ad_id, "two of one room differ: %s, %s" % [one.ad_id, two.ad_id])
+	return true
+
+
+func test_a_hologram_shows_its_ad() -> bool:
+	for id in HoloAds.ids():
+		var holo := Hologram.new()
+		holo.seed = 5
+		holo.ad_id = id
+		add_node(holo)
+		await frames(1)
+		check_eq(holo.get(&"_slogans"), HoloAds.slogan_keys(id), "%s: its slogans" % id)
+		var product := holo.glasses
+		check(product != null and product.find_children("*", "MeshInstance3D", true, false).size() >= 2, "%s: its product built" % id)
+		if id != HoloAds.HORIZON:
+			var name := product.find_child("Name", true, false) as MeshInstance3D
+			check(name != null and (name.mesh as TextMesh).text == Strings.of(StringName(HoloAds.of(id)["brand"])), "%s: its brand under it" % id)
+		holo.queue_free()
+	return true
+
+
+## The presenter's gesture the one its slogan asks for (when his clips are there).
+func test_the_gesture_its_slogan_asks_for() -> bool:
+	var holo := Hologram.new()
+	holo.seed = 9
+	holo.ad_id = "obereg"
+	add_node(holo)
+	await frames(2)
+	var names: Array = holo.get(&"_gesture_names")
+	if names.size() < 2:
+		check(true, "no presenter's clips here: nothing to tell")
+		return true
+	var gestures := HoloAds.gestures("obereg")
+	for i in gestures.size():
+		if gestures[i] == &"" or not names.has(gestures[i]):
+			continue
+		holo.set(&"_slogan_at", i)
+		holo.call(&"_next_gesture", false)
+		check_eq(String(holo.animation_player.current_animation), "%s/%s" % [Hologram.GESTURE_LIBRARY, gestures[i]], "slogan %d: «%s»" % [i, gestures[i]])
+	return true
+
+
+## Every ad's slogans narrowed alike so the widest stands within the width.
+func test_every_slogan_within_the_width() -> bool:
+	var narrow := Hologram.slogan_narrow()
+	var widest := ""
+	var widest_x := 0.0
+	for words in HoloAds.all_slogans():
+		var mesh := Hologram.slogan_mesh(words)
+		var x := mesh.get_aabb().size.x * narrow
+		check(x <= Hologram.WIDTH + 0.01, "«%s» within %.1f m: %.2f" % [words.replace("\n", " / "), Hologram.WIDTH, x])
+		if x > widest_x:
+			widest_x = x
+			widest = words
+	var second := 0.0
+	for words in HoloAds.all_slogans():
+		if words != widest:
+			second = maxf(second, Hologram.slogan_mesh(words).get_aabb().size.x)
+	print("HOLO_ADS narrow %.3f, the widest «%s» %.2f m; without it the narrow would be %.3f" % [narrow, widest.replace("\n", " / "), widest_x, minf(1.0, Hologram.WIDTH / maxf(second, 0.001))])
+	return true
