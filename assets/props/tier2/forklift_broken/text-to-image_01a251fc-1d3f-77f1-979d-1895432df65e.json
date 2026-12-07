@@ -1,0 +1,16 @@
+{
+  "id": "01a251fc-1d3f-77f1-979d-1895432df65e",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A small broken electric forklift, grey with yellow-black striped edges, forks bent to the floor, a dented battery box, a flat tyre, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796671807164,
+  "started_at": 1796671807216,
+  "finished_at": 1796671833411,
+  "expires_at": 1796931033411,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251fc-1d3f-77f1-979d-1895432df65e_0.png?Expires=1796931033&Signature=CrNbegMNJvAjSfXbXfh8wcF4y7j6bkOh-1Q2KE9lxfBnJHIs03GQDm9KONiEzO9e-tHciof00ytiMvzQAtg0mns2DJS8hknluLDBvipbrAwR8XO1hxFWZmyH~tx-tnKGIBgdBE2X1lFuzEtf6SoeRHpgBbwiQqY2vXwMNMEkkatLtO8rv1gQPLyYP4qSu6fy3NfeFSTSUrn6mHXk0xDbiwhqdz1pQmMQFcgr8dL8cjdkCutBRZRlMFxZAkSh7Py6TL~ZZWeidlH57sSpRtiFFIIO53xB5VHP1jWAv~~y2D1~S3NWTOdlCKDxWFpJdpFMbY325Ce9ApfocrsIzQ2ztQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

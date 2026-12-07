@@ -1,0 +1,16 @@
+{
+  "id": "01a251fc-87b4-746c-8f2e-423a523ff8b9",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An industrial steam ironing press, grey painted steel body with a hinged pressing head and a small dim amber light, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796671834298,
+  "started_at": 1796671834359,
+  "finished_at": 1796671856032,
+  "expires_at": 1796931056032,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251fc-87b4-746c-8f2e-423a523ff8b9_0.png?Expires=1796931056&Signature=l-Jo6wWqUM-iGGLl5IAr5zf2ef4FyrvfzcZ3X2vz395eXUj-X1oig8pyI6OfsDfJvSmUIpeN4f5Rb9hekdqw2M2MsAC~dzWH3hNwiVNsM1eivzw38aZEgcM3E2a7hG2uddCGiqVlUopPUrzOYYZFPXPOLBv-Y8cT7sSmRrBXkQPc8kZl1vH8A6ExO6eCD3iWRaDjy9zazSI9uYeWX4g0XOsL8jtnJkSkqQ3JWDJiLe~4jyvr5kfekcwdZO3rH3UvTF7naNZybZNxGBdBKknSSvFca~oOLBWv-SX-rTm0qrt1PJvrwXiFyGZyHHUHamY-5TEaYFs1jO-DvA7h1I-~4g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
