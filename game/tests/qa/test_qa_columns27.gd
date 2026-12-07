@@ -31,6 +31,23 @@ const FLUSH := 0.5
 const SLOT_END := 1.6
 
 
+## R-55 as plan 26 reads it (8d2cf5b; test_qa_assemblyroom13, test_qa_shelter16): a gap is a trap only
+## across free floor - when the floor between the nearest points of `a` and `b` lies in a third body
+## (a row of chairs between a column and the next row), nothing walks into it.
+static func _shielded(a: Rect2, b: Rect2, bodies: Array[Rect2]) -> bool:
+	var pa := Vector2(clampf(b.get_center().x, a.position.x, a.end.x), clampf(b.get_center().y, a.position.y, a.end.y))
+	var pb := Vector2(clampf(pa.x, b.position.x, b.end.x), clampf(pa.y, b.position.y, b.end.y))
+	pa = Vector2(clampf(pb.x, a.position.x, a.end.x), clampf(pb.y, a.position.y, a.end.y))
+	for i in range(1, 8):
+		var point := pa.lerp(pb, float(i) / 8.0)
+		for body in bodies:
+			if body.is_equal_approx(a) or body.is_equal_approx(b):
+				continue
+			if body.grow(0.01).has_point(point):
+				return true
+	return false
+
+
 static func _gap(a: Rect2, b: Rect2) -> float:
 	var dx := maxf(0.0, maxf(a.position.x - b.end.x, b.position.x - a.end.x))
 	var dy := maxf(0.0, maxf(a.position.y - b.end.y, b.position.y - a.end.y))
@@ -137,6 +154,8 @@ func test_the_columns_of_tier_1_by_the_rule() -> bool:
 					if other == rect:
 						continue
 					var g := _gap(rect, other)
+					if g >= FLUSH and g < SLOT_END and _shielded(rect, other, layout.obstacles):
+						continue
 					check(g < FLUSH or g >= SLOT_END, "§8як.5 (R-55) %s: the column at %s to the %s at %s %.2f m - no slot of 0.5-1.6 m" % [label, rect.get_center(), layout.obstacle_kind(o), other.get_center(), g])
 	check(seen >= 4, "control: columns in the rooms of tier 1: %d" % seen)
 	return true

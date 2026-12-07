@@ -20,6 +20,10 @@
 extends "res://tests/qa/qa_base.gd"
 
 const MARK := "static func talk_value("
+## Task 27 §2-3, rules 8як.1-3 (game-developer's slice 3: the menu by the three, «Поговорить» plays
+## ShelterTalks.next_conv): the return's lines become the sets on coming in, the round the talks in
+## turn - those parts of §8о.2 replaced (test_qa_talks27 holds them now).
+const SLICE3 := "func menu_ally("
 const META := "res://run/meta_store.gd"
 const CHARACTERS := "../docs/characters.md"
 const WHO: Array[String] = ["TEACHER", "ENGINEER", "DOCTOR"]
@@ -202,7 +206,13 @@ func test_the_meeting_once_whole_then_the_return_and_the_round() -> bool:
 		meet.append("TALK_TEACHER_MEET_%d" % (n + 1))
 	check_eq(first, meet, "§8о.2 (e8a5d30) the first talk after the first death: the meeting whole, in a row")
 	var again := await _lines_of_a_talk(&"teacher")
-	check(again.is_empty(), "§8о.2 a talk again in the same return: at the choice at once: %s" % [again])
+	var talks27 := code_holds(SLICE3)
+	if talks27:
+		# Task 27 §2, §8як.3 (game-developer's slice 3): «Поговорить» plays the talks in turn - a talk
+		# again in the same return is the next talk, not the meeting again.
+		check(not again.is_empty() and not again.any(func(k: String) -> bool: return _group_of(k) == "MEET"), "§8як.3 a talk again in the same return: the next talk, not the meeting: %s" % [again])
+	else:
+		check(again.is_empty(), "§8о.2 a talk again in the same return: at the choice at once: %s" % [again])
 	await finish()
 	# The next return.
 	_another_return({"end": "death", "rooms": 2, "rooms_before": 2, "scrap": 0})
@@ -210,9 +220,12 @@ func test_the_meeting_once_whole_then_the_return_and_the_round() -> bool:
 	await physics_frames(5)
 	var second := await _lines_of_a_talk(&"teacher")
 	check(not second.any(func(k: String) -> bool: return _group_of(k) == "MEET"), "§8о.2 (M1) the meeting once: not again: %s" % [second])
-	check(second.size() == 2 and _group_of(second[0]) == "RETURN" and _group_of(second[1]) == "HOUSE", "§8о.2 (M4, e8a5d30) the first talk after a return: «the return», then the round's next (house 1): %s" % [second])
-	if second.size() == 2:
-		check_eq(second[1], "TALK_TEACHER_HOUSE_1", "§8о.2 the round opens on «о доме» 1")
+	if talks27:
+		pending("§8о.2 (M4) «the return» first in the first talk after a return - replaced by §8як.1: the return's lines are the sets on coming in (test_qa_talks27)")
+	else:
+		check(second.size() == 2 and _group_of(second[0]) == "RETURN" and _group_of(second[1]) == "HOUSE", "§8о.2 (M4, e8a5d30) the first talk after a return: «the return», then the round's next (house 1): %s" % [second])
+		if second.size() == 2:
+			check_eq(second[1], "TALK_TEACHER_HOUSE_1", "§8о.2 the round opens on «о доме» 1")
 	await _done()
 	return true
 
@@ -223,6 +236,9 @@ func test_the_meeting_once_whole_then_the_return_and_the_round() -> bool:
 ## house 2 (once game-developer2's line LORE_MARK is in the code).
 func test_the_round_goes_house_tries_shelter() -> bool:
 	if not awaits_text(MARK, "rules 8o.2: the round"):
+		return true
+	if code_holds(SLICE3):
+		pending("§8о.2 the round house / tries / shelter - replaced by §8як.3 and task 27 §2: the talks in turn, task 20's lines one-line talks among them (test_qa_talks27.test_a_talk_not_again_till_all_heard)")
 		return true
 	var lore := code_holds(LORE_MARK)
 	var groups: Array[String] = ROUND.duplicate()
@@ -257,6 +273,9 @@ func test_the_round_goes_house_tries_shelter() -> bool:
 func test_the_return_never_the_same_twice_in_a_row() -> bool:
 	if not awaits_text(MARK, "rules 8o.2: the return's line"):
 		return true
+	if code_holds(SLICE3):
+		pending("§8о.2 (M2) «the return» not twice in a row - replaced by §8як.1: the return's lines in the sets on coming in, two returns two sets (test_qa_talks27.test_a_return_s_line_never_twice_in_a_row)")
+		return true
 	_meta_with(1)
 	await start_main(20121, SHELTER)
 	await physics_frames(5)
@@ -290,6 +309,9 @@ func test_the_return_never_the_same_twice_in_a_row() -> bool:
 ## only with more rooms cleared than the time before.
 func test_the_return_s_line_is_true() -> bool:
 	if not awaits_text(MARK, "rules 8o.2: a true line"):
+		return true
+	if code_holds(SLICE3):
+		pending("§8о.2 (e8a5d30) a return's line true to the run - carried into the sets (§8як.3: their `when`; test_qa_talks27.test_a_set_said_only_when_its_when_holds)")
 		return true
 	var draft := characters_md()
 	var engineer: Array = draft["ENGINEER"]["RETURN"]
