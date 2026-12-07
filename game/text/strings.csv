@@ -1186,3 +1186,8 @@ COMIC_INTRO_C_9_1,"С крыш я всё хотел увидеть, где ко�
 COMIC_INTRO_C_10_1,"Одна высотка. Такая же, как сотни других.",
 COMIC_INTRO_C_11_1,Как я в неё вошёл — не помню.,
 COMIC_INTRO_C_12_1,Помню только темноту.,
+ALLY_MENU_TALK,Поговорить,
+ALLY_MENU_ACT_TEACHER,Тетрадь,
+ALLY_MENU_ACT_ENGINEER,Каморы,
+ALLY_MENU_ACT_DOCTOR,Лечение,
+DLG_ANSWER,{interact} — ответить,
