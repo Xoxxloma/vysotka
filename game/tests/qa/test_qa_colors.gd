@@ -142,6 +142,23 @@ func _lift_cut_colours(material: ShaderMaterial, found: Array[Array]) -> bool:
 	return true
 
 
+## §8як.18: AuraLook's shaders' code - {"ring", "glow"}; {} before its class.
+var _aura: Dictionary = {}
+var _aura_read := false
+
+
+func _aura_codes() -> Dictionary:
+	if not _aura_read:
+		_aura_read = true
+		var path := "res://art/aura_look.gd"
+		if ResourceLoader.exists(path):
+			var consts: Dictionary = (load(path) as Script).get_script_constant_map()
+			for pair: Array in [["ring", "RING_SHADER"], ["glow", "GLOW_SHADER"]]:
+				if consts.get(pair[1]) is String:
+					_aura[pair[0]] = consts[pair[1]]
+	return _aura
+
+
 ## §8як.13: EnemyLine's shaders' code by its script's constants - {"mask", "line"}; {} before its class.
 var _enemy_line: Dictionary = {}
 var _enemy_line_read := false
@@ -948,6 +965,16 @@ func _material_colours(geometry: GeometryInstance3D, found: Array[Array]) -> voi
 				continue
 			if xray != null and _lift_cut_colours(xray, found):
 				continue
+			# §8як.18 (game-developer's AuraLook): the healer's ring (its ring_color) and an enemy's glow in
+			# the aura (glow_color, a material_overlay) - red, the enemy's.
+			if xray != null and xray.shader != null:
+				var aura := _aura_codes()
+				if aura.has("ring") and xray.shader.code == String(aura["ring"]):
+					found.append(["aura ring", shader_value(xray, &"ring_color")])
+					continue
+				if aura.has("glow") and xray.shader.code == String(aura["glow"]):
+					found.append(["aura glow", shader_value(xray, &"glow_color")])
+					continue
 			if not _toon_colours(geometry, material, found):
 				_unreadable.append("%s (%s)" % [main.get_path_to(geometry), material.get_class()])
 			continue
@@ -1317,6 +1344,10 @@ func owner_of(node: Node) -> StringName:
 		# fixer's telegraph), beside the enemies in the wave.
 		if walker is FixerZone:
 			return &"danger"
+		# §8як.18: the healer's aura bursting at its death (AuraBurst in the room: its ring and light red)
+		# is the healer's, an enemy's.
+		if String(walker.name) == "AuraBurst":
+			return &"enemy"
 		# A workshop's press is a hazard: its beacon red while it warns (the art bible: its one signal -
 		# game-developer-3, the lead), the danger's.
 		if walker is MachinePress:

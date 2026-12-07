@@ -49,26 +49,6 @@ func _gains(enemies: Array[Enemy], seconds: float) -> Array[float]:
 	return out
 
 
-## The ring's meshes under the healer: their vertices' distances from the healer on the floor.
-static func _ring_reach(healer: Node3D) -> Vector2:
-	var ring := healer.find_child("AuraRing", true, false)
-	if ring == null:
-		return Vector2(-1.0, -1.0)
-	var near := INF
-	var far := 0.0
-	for node in [ring] + ring.find_children("*", "MeshInstance3D", true, false):
-		var mesh := node as MeshInstance3D
-		if mesh == null or mesh.mesh == null:
-			continue
-		for surface in mesh.mesh.get_surface_count():
-			for point: Vector3 in mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
-				var at := mesh.global_transform * point
-				var off := Vector2(at.x - healer.global_position.x, at.z - healer.global_position.z).length()
-				near = minf(near, off)
-				far = maxf(far, off)
-	return Vector2(near, far) if far > 0.0 else Vector2(-1.0, -1.0)
-
-
 ## Inside heals 4 % a second and is enraged (+25 % pace, the rest after an attack shorter); outside not;
 ## the healer's own: none; the ring red, about 5 m, a contour (no vertex near its middle), pulsing.
 func test_the_aura_heals_and_enrages_inside_only() -> bool:
@@ -93,34 +73,29 @@ func test_the_aura_heals_and_enrages_inside_only() -> bool:
 	var rest_in := float(inside.call(&"rest_scale"))
 	var rest_out := float(outside.call(&"rest_scale"))
 	check(rest_in > 0.0 and absf(rest_out / rest_in - (1.0 + RAGE)) <= 0.02, "§8як.18 enraged: its attacks' pace +25 %% (the rest after one shorter): %.3f against %.3f" % [rest_in, rest_out])
-	# The ring comes in game-developer's slice 2 (its look): checked once its name is in the code.
-	var reach := _ring_reach(healer)
-	print("AURA ring: nearest %.2f, farthest %.2f m" % [reach.x, reach.y])
+	# The ring comes in game-developer's slice 2 (AuraLook: a shader on a plane - its radius radius_m, its
+	# line width_m, its colour ring_color, its pulse the alpha between alpha.x and alpha.y on TIME with the
+	# period support/aura_pulse): checked once its name is in the code.
 	if not code_holds("\"AuraRing\""):
 		pending("§8як.18 the aura's ring - awaits \"AuraRing\" (game-developer's slice 2)")
 	else:
-		check(reach.y > 0.0, "§8як.18 a ring on the floor round the healer (AuraRing)")
-	if reach.y > 0.0:
-		check(absf(reach.y - RADIUS) <= 0.4, "§8як.18 the ring ~5 m: %.2f" % reach.y)
-		check(reach.x >= reach.y * 0.8, "§8як.18 a thin contour, no fill: its vertices %.2f-%.2f m off" % [reach.x, reach.y])
-		var ring := healer.find_child("AuraRing", true, false)
-		var colours: Array[Color] = []
-		var scales: Array[float] = []
-		for i in 6:
-			await game_seconds(0.15)
-			var meshes := ring.find_children("*", "MeshInstance3D", true, false)
-			var mesh := (ring if ring is MeshInstance3D else (meshes[0] if not meshes.is_empty() else null)) as GeometryInstance3D
-			var material := mesh.material_override as BaseMaterial3D if mesh != null else null
-			if material != null:
-				colours.append(material.albedo_color)
-			scales.append((ring as Node3D).global_basis.get_scale().x if ring is Node3D else 1.0)
-		check(not colours.is_empty() and colours.all(func(c: Color) -> bool: return COLORS.signal_of(Color(c.r, c.g, c.b, 1.0)) == COLORS.RED), "§8як.18 the ring red: %s" % [colours.slice(0, 3)])
-		var pulsing := false
-		for i in range(1, colours.size()):
-			pulsing = pulsing or not colours[i].is_equal_approx(colours[0])
-		for i in range(1, scales.size()):
-			pulsing = pulsing or not is_equal_approx(scales[i], scales[0])
-		check(pulsing, "§8як.18 the ring pulses (its colour or size): %s / %s" % [colours.slice(0, 3), scales.slice(0, 3)])
+		var ring := healer.find_child("AuraRing", true, false) as GeometryInstance3D
+		check(ring != null and ring.is_visible_in_tree(), "§8як.18 a ring on the floor round the healer (AuraRing)")
+		var material := ring.material_override as ShaderMaterial if ring != null else null
+		if material != null:
+			# (By a path in a variable: the reference check flags a literal path not in the code yet.)
+			var look_path := "res://art/aura_look.gd"
+			var look := load(look_path) as Script if ResourceLoader.exists(look_path) else null
+			var radius := float(look.call(&"radius_of", ring)) if look != null else -1.0
+			var width := float(COLORS.shader_value(material, &"width_m"))
+			var colour: Variant = COLORS.shader_value(material, &"ring_color")
+			var alpha: Variant = COLORS.shader_value(material, &"alpha")
+			var period := Tuning.f(&"support/aura_pulse", 0.0)
+			print("AURA ring: radius %.2f, width %.3f, colour %s, alpha %s, period %.2f" % [radius, width, colour, alpha, period])
+			check(absf(radius - RADIUS) <= 0.3, "§8як.18 the ring ~5 m: %.2f" % radius)
+			check(width > 0.0 and width <= radius * 0.2, "§8як.18 a thin contour, no fill: its line %.3f m of %.2f" % [width, radius])
+			check(colour is Color and COLORS.signal_of(Color((colour as Color).r, (colour as Color).g, (colour as Color).b, 1.0)) == COLORS.RED, "§8як.18 the ring red: %s" % [colour])
+			check(alpha is Vector2 and (alpha as Vector2).x < (alpha as Vector2).y and period > 0.0, "§8як.18 the ring pulses: alpha %s, period %.2f s" % [alpha, period])
 	# No attack of its own: the hero by it 3 s, nothing from it.
 	var from_hits := player_hits.size()
 	place_player(healer.global_position + Vector3(1.2, 0.0, 0.0))
