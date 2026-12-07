@@ -34,7 +34,8 @@ func test_the_kitchen_lobby_is_made_as_the_rules_ask() -> bool:
 		if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
 			columns += 1
 			check(layout.obstacle_break(index) == RoomLayout.BREAK_BEARING, "task 7: a column stays (her charge crashes into it)")
-	check(columns >= 2 and columns <= 3, "task 7: 2-3 columns for her charge: %d" % columns)
+	# (Task 27, §5, the lead: the three a grid of two pairs - a fourth.)
+	check(columns >= 2 and columns <= 4, "task 7: 2-4 columns for her charge: %d" % columns)
 	check_eq(doors, 4, "task 7: four doors to call the tenants through")
 	var stoves := 0
 	for kind in layout.obstacle_kinds:

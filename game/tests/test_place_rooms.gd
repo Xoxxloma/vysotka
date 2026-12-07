@@ -101,7 +101,8 @@ func test_the_kitchen_the_hall_and_the_gallery_have_their_own_things() -> bool:
 	for index in hall.obstacles.size():
 		if hall.obstacle_kind(index) == RoomTemplates.PILLAR:
 			widths[snappedf(hall.obstacles[index].size.x, 0.1)] = true
-	check(widths.size() >= 3, "columns of different thickness: %d" % widths.size())
+	# (Task 27, §5: one size of column a room - the different ones were the author's bug.)
+	check_eq(widths.size(), 1, "columns of one thickness")
 	var gallery := RoomTemplates.make(PlaceRooms.GALLERY, false)
 	check(gallery.drops.size() >= 2, "the gallery: its edge and pits")
 	check(gallery.decor.any(func(item: Dictionary) -> bool: return item.get("kind") == "railing"), "the broken railing along the edge")

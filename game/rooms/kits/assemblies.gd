@@ -223,6 +223,7 @@ static func dress(layout: RoomLayout, id: StringName, picks: AssemblyPicks, seed
 		var where: Callable = musts[turn][2] if (musts[turn] as Array).size() > 2 else Callable()
 		var relax: bool = musts[turn][3] if (musts[turn] as Array).size() > 3 else true
 		_ensure(layout, base, picks, chosen, spots, solids, rng, musts[turn][0], int(musts[turn][1]), keeps, where, relax)
+	_reoffer(layout, base, picks, chosen, spots, solids, rng, musts)
 	_pad(layout)
 	for index in layout.places.size():
 		var name := chosen[index]
@@ -337,6 +338,44 @@ static func _ensure(layout: RoomLayout, base: StringName, picks: AssemblyPicks, 
 					var name_again := _choose(layout, base, moved, picks, rest, again, Callable(), rng)
 					chosen[moved] = name_again
 					spots[moved] = _spot(name_again, layout.places[moved], layout, again, rng) if name_again != "" else []
+
+
+## R-68 (task 27, §5: QA's run 13701, the mirrored kitchen - its kitchen_pots
+## chosen first into its 4th place, flat_coats so into its 5th; a must took the
+## 4th, kitchen_pots set nowhere, flat_coats twice): a pick a must took the
+## place of is free again - each place chosen while it stood elsewhere takes the
+## less set one that fits there now, when it meets every must the one there
+## holds (their counts stay). No draw of `rng` but for a place that changes.
+static func _reoffer(layout: RoomLayout, base: StringName, picks: AssemblyPicks, chosen: Array[String], spots: Array, solids: Array[Rect2], rng: RandomNumberGenerator, musts: Array) -> void:
+	if picks == null:
+		return
+	for index in chosen.size():
+		var name := chosen[index]
+		if name == "" or (spots[index] as Array).is_empty():
+			continue
+		var held: Array[Callable] = []
+		for must: Array in musts:
+			var at: Callable = must[2] if must.size() > 2 else Callable()
+			if (must[0] as Callable).call(name) and (at.is_null() or at.call(index)):
+				held.append(must[0])
+		var meets := func(other: String) -> bool: return held.all(func(want: Callable) -> bool: return want.call(other))
+		var mine := _score(name, picks)
+		var stood: Array = picks.stood_in(base, index)
+		var taken := _taken(solids, spots, index)
+		var better := candidates(layout, base, index, taken).filter(func(other: String) -> bool:
+			return not chosen.has(other) and not stood.has(StringName(other)) and _score(other, picks) < mine and meets.call(other))
+		if better.is_empty():
+			continue
+		var others := chosen.duplicate()
+		others[index] = ""
+		var pick := _choose(layout, base, index, picks, others, taken, meets, rng, true)
+		if pick == "" or _score(pick, picks) >= mine:
+			continue
+		var spot := _spot(pick, layout.places[index], layout, taken, rng)
+		if spot.is_empty():
+			continue
+		chosen[index] = pick
+		spots[index] = spot
 
 
 ## §8д.4 (R-67, §8г.4): whether a cover standing in `rect` can hide the hero

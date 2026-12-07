@@ -434,10 +434,10 @@ static func _kitchen() -> RoomLayout:
 		Vector2(-8.0, 2.0), Vector2(8.0, 4.5), Vector2(-1.0, 4.0),
 	] as Array[Vector2])
 	_things(layout, [
-		# A column of the house's frame in the open part: bearing (rules 2a).
-		[Rect2(5.5, 2.0, 1.0, 1.0), RoomTemplates.PILLAR, 0.0],
-		# Another west of the middle: two bearing covers out in the open (§2a.7).
-		[Rect2(-7.0, -1.5, 1.0, 1.0), RoomTemplates.PILLAR, 0.0],
+		# Columns of the house's frame in the open part: two bearing covers out
+		# in the open (rules 2a, §2a.7) - task 27, §5: a pair of 1.2 about the axis.
+		[Rect2(5.4, -1.1, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(-6.6, -1.1, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 	])
 	# Task 13 (§8д.3-4, R-68): the islands are assemblies now. One large place
 	# where the tables stood north of the middle (about 4 x 5.6 m instead of
@@ -525,10 +525,13 @@ static func _hall() -> RoomLayout:
 	# The columns of the hall (bearing, rules 2a): each a full way of 2.5 m off
 	# the next thing (§8г.2).
 	_things(layout, [
-		[Rect2(0.3, -5.7, 1.4, 1.4), RoomTemplates.PILLAR, 0.0],
-		[Rect2(4.5, -7.4, 2.2, 2.2), RoomTemplates.PILLAR, 0.0],
-		[Rect2(9.5, 4.5, 1.6, 1.6), RoomTemplates.PILLAR, 0.0],
-		[Rect2(-8.0, 4.0, 1.8, 1.8), RoomTemplates.PILLAR, 0.0],
+		# Task 27, §5: two pairs of 1.4 about the hall's axis - the north one
+		# against the rows of chairs (§8г.2: a touch), both a full way and more
+		# (2.6 m) off the large place.
+		[Rect2(-5.0, -6.3, 1.4, 1.4), RoomTemplates.PILLAR, 0.0],
+		[Rect2(3.6, -6.3, 1.4, 1.4), RoomTemplates.PILLAR, 0.0],
+		[Rect2(-6.2, 4.3, 1.4, 1.4), RoomTemplates.PILLAR, 0.0],
+		[Rect2(4.8, 4.3, 1.4, 1.4), RoomTemplates.PILLAR, 0.0],
 	])
 	_kits(layout, [
 		# The stage of the assembly hall against the west wall.
@@ -556,8 +559,9 @@ static func _hall() -> RoomLayout:
 		[&"wall_portraits", Vector2(6.6, -9.98), 0.0],
 		[&"wall_stand", Vector2(-6.0, -9.98), 0.0],
 		[&"electrical", Vector2(-8.0, -9.98), 0.0],
-		[&"upravdom_eye", Vector2(10.3, 6.12), 0.0],
-		[&"wall_stand", Vector2(5.6, -5.18), 0.0],
+		# (On the columns' south faces, §5.)
+		[&"upravdom_eye", Vector2(5.5, 5.72), 0.0],
+		[&"wall_stand", Vector2(4.3, -4.88), 0.0],
 	])
 	layout.decor.append_array([
 		{"kind": "lamp", "at": Vector2(-12.2, 8.6), "height": 2.7, "energy": 6.0, "angle": 50.0},
@@ -684,8 +688,12 @@ static func _corridor_l() -> RoomLayout:
 	_things(layout, [
 		# The block of the flats the corridor goes round.
 		[Rect2(-7.0, -5.0, 22.0, 17.0), WALL, 0.0],
-		# A column at the way in.
-		[Rect2(-11.5, 6.0, 1.0, 1.0), RoomTemplates.PILLAR, 0.0],
+		# Task 27, §5 (R-56): the lone column at the way in (in its line, §8яи)
+		# is a row of two against the block south of its door (north of it the
+		# fight's 3 m by the collapse would close, rule 8): two bearing covers in
+		# the open part (rules 2a), the way past them 6.8 m, a full way apart.
+		[Rect2(-8.2, 3.6, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(-8.2, 7.3, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 	])
 	# The collapse against the west wall at the turn: the slab that came down,
 	# the corridor's own (the way narrow there), no island of the generator's.
@@ -714,7 +722,8 @@ static func _corridor_l() -> RoomLayout:
 		# What the tenants dropped as they fled round the corner (rules 6).
 		[&"fled", Vector2(-12.6, 0.4), -60.0],
 		# The things at the flats' doors; pipes and wires along the walls.
-		[&"threshold", Vector2(-7.4, 4.4), 90.0],
+		# (Task 27, §5: north of the door, the columns south of it.)
+		[&"threshold", Vector2(-7.4, 0.6), 90.0],
 		[&"wall_pipes", Vector2(-14.95, 1.0), -90.0],
 		[&"wall_pipes", Vector2(4.5, -11.98), 0.0],
 		[&"wall_pipes", Vector2(3.0, -4.98), 180.0],
@@ -727,7 +736,7 @@ static func _corridor_l() -> RoomLayout:
 		{"kind": "lamp", "at": Vector2(-11.0, -2.6), "height": 2.7, "energy": 7.0, "angle": 55.0},
 		{"kind": "lamp", "at": Vector2(-1.7, -10.4), "height": 2.7, "energy": 6.0, "angle": 50.0},
 		{"kind": "lamp", "at": Vector2(6.8, -11.0), "height": 2.7, "energy": 5.0, "angle": 50.0},
-		{"kind": "lamp", "at": Vector2(-8.0, 4.0), "height": 2.7, "energy": 5.0, "angle": 50.0},
+		{"kind": "lamp", "at": Vector2(-9.0, 2.5), "height": 2.7, "energy": 5.0, "angle": 50.0},
 		# The critic: a stand on the block.
 		{"kind": "kit", "kit": "wall_stand", "at": Vector2(-7.02, -1.5), "yaw": 90.0},
 	] as Array[Dictionary])
@@ -787,8 +796,9 @@ static func _corridor_kitchen() -> RoomLayout:
 	# A column of the frame in the kitchen's open part: bearing (rules 2a).
 	# The kitchen's columns out in the open: two bearing covers (§2a.7).
 	_things_more(layout, [
-		[Rect2(7.5, -4.5, 1.0, 1.0), RoomTemplates.PILLAR, 0.0],
-		[Rect2(3.0, 1.5, 1.0, 1.0), RoomTemplates.PILLAR, 0.0],
+		# (Task 27, §5: a pair of 1.2 about the room's axis z = 0.)
+		[Rect2(5.4, -3.6, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(5.4, 2.4, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 	])
 	_dress(layout, [
 		# In the corridor: coat racks and shoes, the things at a flat's door.
@@ -845,13 +855,17 @@ static func _corridor_t() -> RoomLayout:
 	_things(layout, [
 		# The blocks of the flats on both sides of the corridor of the way in.
 		# §8г.2: the stem 4 m wide - a narrow way, and the fight's 3 m.
-		[Rect2(-15.0, -4.0, 13.0, 15.0), WALL, 0.0],
-		[Rect2(2.0, -4.0, 13.0, 15.0), WALL, 0.0],
+		# (Task 27, §5: their faces at the crossing 0.2 m south - the fight's 3 m
+		# past the columns of 1.2, rule 8.)
+		[Rect2(-15.0, -3.8, 13.0, 14.8), WALL, 0.0],
+		[Rect2(2.0, -3.8, 13.0, 14.8), WALL, 0.0],
 		# A column before each island at the crossing: a cover that stays
 		# (rules 2a), its middle out in the open part (§2a.7), set against the
 		# island (§8г.2: the way round it full).
-		[Rect2(-7.0, -8.1, 1.0, 1.0), RoomTemplates.PILLAR, 0.0],
-		[Rect2(6.25, -8.1, 1.0, 1.0), RoomTemplates.PILLAR, 0.0],
+		# (Task 27, §5: a pair of 1.2 about the axis, against the places; the
+		# way past them 3.1 m, rule 8 and R-56.)
+		[Rect2(-7.2, -8.1, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(6.0, -8.1, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 	])
 	# Task 13 (§8д.3-4, R-56, R-68): the islands of junk by the far wall either
 	# side of the doors out are assemblies now, a column before each - a medium
@@ -866,7 +880,7 @@ static func _corridor_t() -> RoomLayout:
 	# R-75: the junk against the west block at the crossing's end, when the
 	# assemblies leave covers that break short of two.
 	layout.spare_junk.assign([
-		{"at": Vector2(-13.96, -4.52), "yaw": 180.0},
+		{"at": Vector2(-13.96, -4.32), "yaw": 180.0},
 	])
 	_dress(layout, [
 		# The things at the flats' doors; the switchboard on the corner.
@@ -875,7 +889,7 @@ static func _corridor_t() -> RoomLayout:
 		[&"threshold", Vector2(14.6, -4.6), 90.0],
 		[&"electrical", Vector2(-1.98, 5.0), -90.0],
 		# Pipes and wires along the blocks' faces; rubbish at the stairs.
-		[&"wall_pipes", Vector2(-9.0, -3.98), 180.0],
+		[&"wall_pipes", Vector2(-9.0, -3.78), 180.0],
 		[&"wall_pipes", Vector2(-1.5, -10.98), 0.0],
 		[&"edge_debris", Vector2(10.0, -8.6), 90.0],
 		# The Housekeeper's eye over the crossing.
@@ -1130,8 +1144,9 @@ static func _vent_box() -> RoomLayout:
 		[Rect2(5.6, -2.4, 7.4, 1.2), DUCT, 0.0],
 		[Rect2(-13.0, 2.6, 6.0, 1.2), DUCT, 0.0],
 		# Columns of the frame in the open south part: bearing (rules 2a).
-		[Rect2(-5.0, 5.0, 1.0, 1.0), RoomTemplates.PILLAR, 0.0],
-		[Rect2(3.8, 4.5, 1.0, 1.0), RoomTemplates.PILLAR, 0.0],
+		# (Task 27, §5: a pair of 1.2 about the axis, corner to corner with the camp's place.)
+		[Rect2(-4.8, 4.7, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(3.6, 4.7, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 	])
 	# Task 13 (§8д.3, R-59, R-68): the guides' camp and what they dragged out of
 	# the ducts are assemblies now - one large place in the south-east corner
@@ -1309,6 +1324,9 @@ static func _boss_lobby() -> RoomLayout:
 		[Rect2(-6.6, -3.6, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 		[Rect2(5.4, -3.6, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 		[Rect2(5.4, 4.0, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		# Task 27, §5: the fourth of the frame - a grid of two pairs (corner to
+		# corner with the floor that gave way).
+		[Rect2(-6.6, 4.0, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 	])
 	_kits(layout, [
 		# The families' stoves along the walls; one with the holo TV: the future.

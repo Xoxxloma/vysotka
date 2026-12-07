@@ -268,7 +268,8 @@ static func _made(id: StringName, mirrored: bool) -> RoomLayout:
 			layout = _room(id, Vector2(30.0, 20.0), [
 				Rect2(-13.0, -5.0, 2.5, 2.5), Rect2(10.5, -5.0, 2.5, 2.5),
 				Rect2(-13.0, 2.5, 2.5, 2.5), Rect2(10.5, 2.5, 2.5, 2.5),
-				Rect2(-7.0, -7.5, 2.0, 2.0), Rect2(6.5, -7.5, 2.0, 2.0),
+				# Task 27, §5: one size a room, the inner pair about the axis too.
+				Rect2(-7.5, -7.5, 2.5, 2.5), Rect2(5.0, -7.5, 2.5, 2.5),
 			], Vector2(0.0, 8.0), [
 				Vector2(0.0, -6.5), Vector2(-9.0, -1.0), Vector2(9.0, -1.0),
 				Vector2(-4.0, 2.0), Vector2(4.0, 2.0), Vector2(-11.0, -8.5), Vector2(12.0, 8.0),
