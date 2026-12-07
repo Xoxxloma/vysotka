@@ -5,3 +5,6 @@
 | Файл | В Mixamo | Для чего |
 | --- | --- | --- |
 | `lead_jab_long.fbx` | Lead Jab — «Long Body Jab» | тычок поршнем с выпадом |
+| `zombie_running.fbx` | Zombie Running — «Zombie Run», In Place | бег-кандидат: сутулый, рывками (разбор критика: свой бег стахановцу) |
+| `zombie_run.fbx` | Zombie Run — «Zombie Running», In Place | бег-кандидат: сутулый |
+| `running_lean.fbx` | Running — «Running Leaning Back Or Forth», In Place | бег-кандидат: с наклоном корпуса |

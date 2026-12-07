@@ -10,3 +10,6 @@
 | `run_to_stop.fbx` | Run To Stop — «Fast Stop From Full Run» | занос после промаха тарана; In Place у клипа нет — корень едет вперёд, по полу двигает игра |
 | `run_to_stop_wall.fbx` | Run To Stop — «Run To Stop Against Object» | таран в стену — остановка об препятствие; In Place нет |
 | `jogging_stumble.fbx` | Jogging Stumble — «Brief Stumble While Jogging», In Place | занос — запасной |
+| `running_carrying.fbx` | Running — «Running While Carrying Someone», In Place | бег-кандидат: руки вперёд и вниз, как на вилах |
+| `sprint_standard.fbx` | Sprint — «Standard Sprint», In Place | бег-кандидат (спринт; по гифкам dev1 бега быстрее нужного — скорее запас) |
+| `two_cycle_sprint.fbx` | Two Cycle Sprint — «Full Speed Sprint For Two Cycles», In Place | бег-кандидат (спринт, запас) |
