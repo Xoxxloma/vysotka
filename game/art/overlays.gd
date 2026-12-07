@@ -102,6 +102,7 @@ const PORT_LOW := Vector2(0.1, 0.45)
 const PORT_OFF := 0.1
 const PORT_FROM := 0.9
 const RISER_NAME := "PortRiser"
+const SOCKET_NAME := "PortSocket"
 ## A port goes on these only - machines (the lead: «у станков»; "" a lathe's
 ## grey stand-in, machine_stub): not a bin of blanks or a rack a proxy may
 ## stand against too.
@@ -308,6 +309,9 @@ static func ports(layout: RoomLayout, look: Node3D) -> int:
 			var foot := Vector2(socket.x, socket.z) + Vector2(face.x, face.z) * PORT_OFF
 			cable["to"] = foot
 			look.add_child(_riser(foot, socket, face, index))
+			# dev1's c9c1c80 (the lead: one light for the pair): the socket's amber
+			# ring at the port, as at the proxy's nape - its +Z the port's face.
+			look.add_child(_socket(socket, from_item.basis * (hit["normal"] as Vector3), index))
 			placed += 1
 			break
 	return placed
@@ -335,7 +339,7 @@ static func _item_near(holder: Node, look: Node3D, to: Vector2) -> KitItem:
 ## The cable's rise from its end on the floor (`foot`) into the port's socket.
 static func _riser(foot: Vector2, socket: Vector3, face: Vector3, index: int) -> MeshInstance3D:
 	var points := PackedVector3Array([
-		Vector3(foot.x, MeatProxies.CABLE_RADIUS, foot.y),
+		Vector3(foot.x, MeatProxies.CABLE_FLOOR_Y, foot.y),
 		Vector3(foot.x, socket.y * 0.45, foot.y) + face * 0.04,
 		socket + face * 0.08,
 		socket,
@@ -343,12 +347,23 @@ static func _riser(foot: Vector2, socket: Vector3, face: Vector3, index: int) ->
 	var riser := MeshInstance3D.new()
 	riser.name = "%s%d" % [RISER_NAME, index]
 	riser.mesh = MeatProxies.tube(points, MeatProxies.CABLE_RADIUS)
-	var rubber := StandardMaterial3D.new()
-	rubber.albedo_color = MeatProxies.CABLE_COLOR
-	rubber.roughness = 0.6
-	riser.material_override = rubber
+	# dev1's 304ad7b: the cable's own material (its narrow highlight; no toon).
+	riser.material_override = MeatProxies.cable_material()
 	riser.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return riser
+
+
+## The socket's amber ring (MeatProxies.socket_light: its axis +Z) at the
+## port's socket `at`, facing out of the port's face `normal`.
+static func _socket(at: Vector3, normal: Vector3, index: int) -> Node3D:
+	var out := normal.normalized()
+	var up := Vector3.UP if absf(out.dot(Vector3.UP)) < 0.9 else Vector3.BACK
+	var right := up.cross(out).normalized()
+	var holder := Node3D.new()
+	holder.name = "%s%d" % [SOCKET_NAME, index]
+	holder.transform = Transform3D(Basis(right, out.cross(right).normalized(), out), at)
+	holder.add_child(MeatProxies.socket_light())
+	return holder
 
 
 ## The overlay `name`'s model brought to its size, lifted; null without it.

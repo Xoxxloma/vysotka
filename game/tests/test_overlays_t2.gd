@@ -172,6 +172,10 @@ func test_ports_at_the_machines_and_the_cables_onto_them() -> bool:
 			var near := feet.filter(func(foot: Vector2) -> bool: return foot.distance_to(to) < Overlays.PORT_OFF + 0.2)
 			check(not near.is_empty(), "§D %s: the proxy %d's cable ends at a port: %s" % [id, index, to])
 			check(arena.find_child("%s%d" % [Overlays.RISER_NAME, index], true, false) != null, "§D %s: its cable rises into the port" % id)
+			var socket := arena.find_child("%s%d" % [Overlays.SOCKET_NAME, index], true, false)
+			check(socket != null and socket.find_child(MeatProxies.SOCKET_LIGHT, true, false) != null, "§D %s: the socket's amber ring at the port (dev1's, one light for the pair)" % id)
+			var riser := arena.find_child("%s%d" % [Overlays.RISER_NAME, index], true, false) as MeshInstance3D
+			check(riser != null and riser.material_override is StandardMaterial3D and is_equal_approx((riser.material_override as StandardMaterial3D).roughness, MeatProxies.cable_material().roughness), "§D %s: the riser of the cable's own material" % id)
 			if not near.is_empty():
 				ports += 1
 		arena.queue_free()
