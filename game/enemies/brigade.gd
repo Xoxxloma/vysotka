@@ -197,6 +197,9 @@ var _taken: float = 0.0
 var _torn_now: bool = false
 var _board_text: String = ""
 var _board_hold: float = 0.0
+## True while the hold is a moment of its own («досрочно», «опыт учтён»): the
+## foreman's board's events (show_on_wall) never cut it.
+var _board_own: bool = false
 var _audio: Node
 ## §8у.7: its entrance holds it (BrigadeIntro): it stands, its plan waits.
 var held: bool = false
@@ -482,6 +485,7 @@ func _begin(next: Form) -> void:
 	if _remembered_now:
 		remembered = Form.BREAK
 		_board_hold = EXPERIENCE_SHOWN
+		_board_own = true
 		var board := _board()
 		if board != null:
 			board.show_still(Strings.of(EXPERIENCE_TEXT))
@@ -959,6 +963,7 @@ func _plan_done() -> void:
 	_rush_left = RUSH_SEC
 	plan_done.emit()
 	_board_hold = PLAN_DONE_SHOWN
+	_board_own = true
 	var board := _board()
 	if board != null:
 		board.show_still(Strings.of(PLAN_DONE_TEXT))
@@ -978,6 +983,22 @@ func _tell_board() -> void:
 	if text != _board_text:
 		_board_text = text
 		board.show_still(text)
+
+
+## Task 28 (the lead): an event of the foreman's board on the wall's too - its
+## full text (BrigadeBoard: its lines joined by « · ») for `seconds`, a long one
+## run through; never over a moment of its own (_board_own) nor after its fall;
+## an `urgent` one (a fail) cuts another event's, a slogan never does.
+func show_on_wall(text: String, seconds: float, urgent: bool = false) -> void:
+	if text.is_empty() or _falling or (health != null and health.is_dead()) or (_board_hold > 0.0 and (_board_own or not urgent)):
+		return
+	var board := _board()
+	if board == null:
+		return
+	_board_hold = seconds if board.fits(text) else maxf(seconds, float(text.length()) / LedBoard.CHARS_PER_SEC)
+	_board_own = false
+	board.show_still(text)
+	_board_text = ""
 
 
 ## The room's board nearest it (the plan's), found once.

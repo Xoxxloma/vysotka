@@ -5,7 +5,9 @@
 ## the strings have its _SHORT, the lead's - else its two; in turn),
 ## then the plan again; «ПЛАН ВЫПОЛНЕН ДОСРОЧНО» when the plan is done, not cut by
 ## a slogan; the plan's failure at its fall, held. No board on a worker. The
-## workshops' wall boards take the plan boards' lines (BOARD_PLAN_*) into T2's.
+## workshops' wall boards take the plan boards' lines (BOARD_PLAN_*) into T2's;
+## the arena's wall board the same events in full, lines joined by « · », never
+## over «досрочно».
 extends TestCase
 
 
@@ -148,4 +150,51 @@ func test_the_wall_boards_take_the_plan_boards() -> bool:
 	for key in plans:
 		check(t2.has(key), "T2's boards take %s" % key)
 	check(t2.size() >= LedBoard.numbered("LED_T2_%d").size() + plans.size(), "T2's own and the plan boards' (%d)" % t2.size())
+	return true
+
+
+func test_the_wall_board_the_full_one() -> bool:
+	var wall := LedBoard.new()
+	wall.breakthroughs = 0
+	add_node(wall)
+	var brigade := _brigade()
+	await frames(2)
+	var board := _board(brigade)
+	if board == null:
+		return true
+	check(brigade.call(&"_board") == wall, "control: the arena's wall board")
+	var lines := LedBoard.numbered("BOARD_BRIGADE_LINE_%d")
+	if lines.is_empty():
+		return true
+	brigade.formation_started.emit(Brigade.Form.LINE)
+	var full := BrigadeBoard.wall_of(lines[0])
+	check(full.contains(BrigadeBoard.WALL_JOIN) and not full.contains("\n") and not full.contains("\\n"), "the full one's lines joined by « · »: %s" % full)
+	check_eq(wall.shown, full, "the formation's start: the wall shows the full one")
+	check(board.text() != full, "the back its one line")
+	brigade.add_plan(100.0)
+	check_eq(wall.shown, Strings.of(Brigade.PLAN_DONE_TEXT), "«досрочно» on the wall")
+	brigade.formation_torn.emit()
+	check_eq(wall.shown, Strings.of(Brigade.PLAN_DONE_TEXT), "an event never cuts it")
+	return true
+
+
+func test_on_the_wall_a_fail_cuts_a_slogan_not_a_slogan() -> bool:
+	var wall := LedBoard.new()
+	wall.breakthroughs = 0
+	add_node(wall)
+	var brigade := _brigade()
+	await frames(2)
+	var board := _board(brigade)
+	var lines := LedBoard.numbered("BOARD_BRIGADE_LINE_%d")
+	var rings := LedBoard.numbered("BOARD_BRIGADE_RING_%d")
+	var torn := BrigadeBoard.wall_of(BrigadeBoard.LINE_TORN)
+	if board == null or lines.is_empty() or rings.is_empty() or torn.is_empty():
+		return true
+	brigade.formation_started.emit(Brigade.Form.LINE)
+	var first := wall.shown
+	board._process(BrigadeBoard.MOMENT_SEC + 0.1)
+	brigade.formation_started.emit(Brigade.Form.RING)
+	check_eq(wall.shown, first, "a slogan never cuts another's on the wall (it runs through)")
+	brigade.formation_torn.emit()
+	check_eq(wall.shown, torn, "a fail does")
 	return true

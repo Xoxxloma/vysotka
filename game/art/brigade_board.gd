@@ -9,7 +9,8 @@
 ## but the first (BOARD_BRIGADE_BREAK), the plan cut by its hurt (BOARD_FAIL_PLAN),
 ## a worker stunned (BOARD_FAIL_LINK_1, its %d the share still standing), the
 ## formation torn (BOARD_FAIL_LINK_2), the foreman stunned (BOARD_FAIL_FOREMAN);
-## «ПЛАН ВЫПОЛНЕН ДОСРОЧНО» blinking when the plan is done (the wall's board's
+## the arena's wall board the same event in full (Brigade.show_on_wall: its two
+## lines joined by « · », the lead); «ПЛАН ВЫПОЛНЕН ДОСРОЧНО» blinking when the plan is done (the wall's board's
 ## PLAN_DONE_SHOWN); at its fall the wall's LED_PLAN_FAILED, held. Its text sized to
 ## the panel by the font itself.
 class_name BrigadeBoard
@@ -35,6 +36,8 @@ const LINK_LOST := &"BOARD_FAIL_LINK_1"
 const LINE_TORN := &"BOARD_FAIL_LINK_2"
 ## A key's one-line form (the scriptwriter's, up to 12 letters).
 const SHORT := "_SHORT"
+## The wall board's join of an event's two lines (the scriptwriter's).
+const WALL_JOIN := " · "
 const FOREMAN_DOWN := "BOARD_FAIL_FOREMAN_%d"
 const DONE_TEXT := &"LED_PLAN_DONE"
 const FAIL_TEXT := &"LED_PLAN_FAILED"
@@ -140,9 +143,21 @@ func _say_key(key: StringName, weight: Weight) -> void:
 	var said := line_of(key)
 	if said.is_empty():
 		return
+	var share := _standing_share()
 	if said.contains("%d"):
-		said = said % _standing_share()
-	_say_text(said, weight, MOMENT_SEC, false)
+		said = said % share
+	if _say_text(said, weight, MOMENT_SEC, false) and brigade != null:
+		brigade.show_on_wall(wall_of(key, share), MOMENT_SEC, weight >= Weight.FAIL)
+
+
+## `key`'s text on the arena's wall board (the lead): its full form, its lines
+## joined by WALL_JOIN, its %d the share standing.
+static func wall_of(key: StringName, share: int = 100) -> String:
+	var text := Strings.of(key)
+	if text == String(key):
+		return ""
+	text = text.replace("\\n", WALL_JOIN).replace("\n", WALL_JOIN)
+	return text % share if text.contains("%d") else text
 
 
 ## `key`'s text on the board: its one line (<key>_SHORT, the lead: the size of
@@ -156,14 +171,15 @@ static func line_of(key: StringName) -> String:
 	return ""
 
 
-func _say_text(said: String, weight: Weight, seconds: float, blink: bool) -> void:
+func _say_text(said: String, weight: Weight, seconds: float, blink: bool) -> bool:
 	if _moment_left > 0.0 and weight < _weight:
-		return
+		return false
 	_moment = said
 	_moment_left = seconds
 	_weight = weight
 	_blink = blink
 	_show()
+	return true
 
 
 ## The share of its workers standing (not stunned), in per cent.

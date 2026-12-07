@@ -63,7 +63,15 @@ func test_at_100_ahead_of_time_x1_3_for_10_s_down_to_40() -> bool:
 	check(board.is_flashing(), "§8у.13 its flash")
 	await seconds(10.3)
 	check_near(brigade.hurry, 1.0, "§8у.4 for 10 s")
-	check(board.shown.begins_with(Strings.of(Brigade.PLAN_SHIFT).get_slice("%", 0)), "the plan's line again")
+	# Task 28: the foreman's board's events on the wall a while too (their full
+	# lines, BrigadeBoard): the plan's line again between them.
+	var again := false
+	for i in 60 * 15:
+		again = board.shown.begins_with(Strings.of(Brigade.PLAN_SHIFT).get_slice("%", 0))
+		if again:
+			break
+		await physics_frames(1)
+	check(again, "the plan's line again")
 	return true
 
 
