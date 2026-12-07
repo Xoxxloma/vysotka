@@ -13,9 +13,11 @@
 ## (§8яд.5б, the critic: over his head stands the chamber's mark) - GameHud's red
 ## frame and «БРАК +25 %» (STAMP_DEFECT: a danger); nothing on the floor (the red
 ## outline there is the fixer's). His teal stays.
-## Health `inspector/hp` - the healer's 35 (tier 2 scales it). Its look till
-## its art: the healer's model drawn out ×1.15 tall, a clipboard stamp in its
-## hand, loupe goggles - primitives.
+## Health `inspector/hp` - the healer's 35 (tier 2 scales it). Task 28, §5: its
+## look its own model (InspectorLook: 2.7 m, the stamp in its right hand, the
+## clipboard in its left, the goggles), its body a capsule 2.7 m, radius 0.35;
+## without the model (the capsules asked for, a clone without LFS) the old
+## primitives - a clipboard stamp, loupe goggles - on the capsule.
 class_name Inspector
 extends Support
 
@@ -45,7 +47,9 @@ const HEROS: Array[StringName] = [HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInf
 ## Its look's parts: the stamp's board, the goggles (no signal colour).
 const BOARD := Color(0.62, 0.6, 0.55)
 const GOGGLES := Color(0.18, 0.19, 0.21)
-const TALL := 1.15
+## The capsule without the model (2.7 m): the primitives' heights the healer's
+## 1.8 m ones times this.
+const TALL := 1.5
 ## The board raised this much in the stamp's windup.
 const RAISED := 0.45
 
@@ -282,14 +286,15 @@ func _raise(up: bool) -> void:
 		_board.position = _board_at + (Vector3(0.0, RAISED, 0.0) if up else Vector3.ZERO)
 
 
-## Drawn out tall, the clipboard stamp in its hand, the loupe goggles.
+## Without its model only: the clipboard stamp in its hand, the loupe goggles on
+## the capsule (the model has its own stamp, clipboard and goggles).
 func _dress() -> void:
 	if visual == null:
 		return
-	var look := visual.get_node_or_null(^"Look") as Node3D
-	if look != null:
-		look.scale = Vector3(look.scale.x, look.scale.y * TALL, look.scale.z)
-	# The model faces -Z (Enemy.face).
+	var look := visual.get_node_or_null(^"Look") as CharacterVisual
+	if look != null and look.has_model():
+		return
+	# The capsule faces -Z (Enemy.face).
 	_board_at = Vector3(0.3, 1.15 * TALL, -0.3)
 	_board = _box("StampBoard", Vector3(0.26, 0.34, 0.03), _board_at, BOARD)
 	visual.add_child(_board)

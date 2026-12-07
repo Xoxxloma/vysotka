@@ -1,0 +1,155 @@
+## Task 28, §5: the inspector of quality control on its model (assets/characters/
+## inspector, fixed_t28.glb by game-developer-3: its claw cut off, the stamp «БРАК»
+## on its right hand in the claw's place, the clipboard in its left, its goggles'
+## red a map of its own; 2.7 m). Its clips are the hero's Mixamo ones put on its
+## skeleton (MixamoClip; the anim sheet's marks: none on these): it runs
+## (RUN_CLIP, the runs' table's choice may replace it), stands breathing, a stun,
+## a throw and a hold are hurt_small, death death_knee. The stamp is the uppercut's
+## arm: the windup plays it up to the hand's highest point over the windup's time
+## and holds it there (Inspector.is_stamping); the stamp itself is the way back
+## down from there, quick (STRIKE_SEC) - a blow from above. The model's own walk
+## (Meshy's) slides its planted foot 23 cm: never played.
+class_name InspectorLook
+extends CharacterVisual
+
+enum Mode { MOVE, RAISE, STRIKE, STUN, HELD, THROWN }
+
+const LIBRARY := &"inspector"
+const CLIP_DIR := "res://art/characters/hero/anims/mixamo/%s.fbx"
+## The clips by their part; the run the one to swap (the runs' table).
+const RUN_CLIP := "jog_forward"
+const IDLE_CLIP := "idle_breathing"
+const STAMP_CLIP := "uppercut"
+const HURT_CLIP := "hurt_small"
+const DEATH_CLIP := "death_knee"
+## The stamp coming down, and held at its lowest a moment.
+const STRIKE_SEC := 0.25
+const STRIKE_HOLD := 0.15
+const STUN_SEC := 0.35
+const THROWN_SEC := 0.45
+## A hurt played to this share of its clip (its flinch, not its recovery).
+const HURT_BY := 0.6
+const RIGHT_HAND := "mixamorig_RightHand"
+
+var mode: Mode = Mode.MOVE
+## The uppercut's moments on this skeleton: the hand at its highest, then lowest.
+var stamp_top: float = -1.0
+var stamp_low: float = -1.0
+var _strike_left: float = 0.0
+
+
+func _take_model(scene: Node3D) -> void:
+	super._take_model(scene)
+	if not has_model() or skeleton == null or animation_player == null:
+		return
+	var to_skeleton := animation_player.get_node(animation_player.root_node).get_path_to(skeleton)
+	var to_model := ArtModel.to_root(skeleton, model)
+	var library := AnimationLibrary.new()
+	for clip_name: String in [RUN_CLIP, IDLE_CLIP, STAMP_CLIP, HURT_CLIP, DEATH_CLIP]:
+		var path := CLIP_DIR % clip_name
+		if not ResourceLoader.exists(path):
+			push_warning("art: the inspector's clip %s is missing" % path)
+			continue
+		var clip := MixamoClip.retarget(load(path) as PackedScene, skeleton, to_model, to_skeleton, MixamoClip.HIPS_HEIGHT)
+		if clip == null:
+			continue
+		var looping := clip_name == RUN_CLIP or clip_name == IDLE_CLIP
+		clip.loop_mode = Animation.LOOP_LINEAR if looping else Animation.LOOP_NONE
+		ArtModel.pin_hips(clip, skeleton, model, ArtModel.Pin.DRIFT)
+		library.add_animation(clip_name, clip)
+	animation_player.add_animation_library(LIBRARY, library)
+	if library.has_animation(RUN_CLIP):
+		walk_animation = _named(RUN_CLIP)
+		run_animation = _named(RUN_CLIP)
+		natural_walk_speed = ArtModel.natural_speed(animation_player, walk_animation, model_scale, LIBRARY_WALK_SPEED)
+		natural_run_speed = natural_walk_speed
+	if library.has_animation(IDLE_CLIP):
+		idle_animation = _named(IDLE_CLIP)
+	if library.has_animation(DEATH_CLIP):
+		death_animation = _named(DEATH_CLIP)
+	if library.has_animation(STAMP_CLIP):
+		_find_stamp(library.get_animation(STAMP_CLIP))
+	_apply_movement(true)
+
+
+func _named(clip_name: String) -> String:
+	return "%s/%s" % [LIBRARY, clip_name]
+
+
+## The right hand's highest moment in the uppercut, then its lowest after it.
+func _find_stamp(clip: Animation) -> void:
+	var hand := skeleton.find_bone(RIGHT_HAND)
+	if hand < 0:
+		return
+	var steps := maxi(int(clip.length * 60.0), 2)
+	var heights: Array[float] = []
+	for i in steps + 1:
+		var pose := MixamoClip.pose_at(clip, skeleton, clip.length * i / steps)
+		heights.append((pose[hand] as Transform3D).origin.y)
+	var top := 0
+	for i in heights.size():
+		if heights[i] > heights[top]:
+			top = i
+	var low := top
+	for i in range(top, heights.size()):
+		if heights[i] < heights[low]:
+			low = i
+	if low > top:
+		stamp_top = clip.length * top / steps
+		stamp_low = clip.length * low / steps
+
+
+func _drive(delta: float) -> void:
+	var inspector := host as Inspector
+	if inspector != null and has_model():
+		if _strike_left > 0.0:
+			_strike_left -= delta
+		var next := _mode_of(inspector)
+		if next != mode:
+			var was := mode
+			mode = next
+			_enter(was, inspector)
+	super._drive(delta)
+
+
+func _mode_of(inspector: Inspector) -> Mode:
+	if inspector.is_thrown():
+		return Mode.THROWN
+	if inspector.is_held():
+		return Mode.HELD
+	if inspector.is_stunned():
+		return Mode.STUN
+	if inspector.is_stamping():
+		return Mode.RAISE
+	# The windup over and nothing broke it: the stamp comes down.
+	if mode == Mode.RAISE or (mode == Mode.STRIKE and _strike_left > 0.0):
+		return Mode.STRIKE
+	return Mode.MOVE
+
+
+func _enter(_was: Mode, inspector: Inspector) -> void:
+	var stamp := _named(STAMP_CLIP)
+	var hurt := _named(HURT_CLIP)
+	match mode:
+		Mode.RAISE:
+			if stamp_top > 0.0:
+				play_action(stamp, inspector.tune(&"inspector/warn"), 0.0, stamp_top, INF)
+		Mode.STRIKE:
+			_strike_left = STRIKE_SEC + STRIKE_HOLD
+			if stamp_low > stamp_top and stamp_top > 0.0:
+				play_action(stamp, STRIKE_SEC, stamp_top, stamp_low, STRIKE_HOLD)
+		Mode.STUN:
+			play_action(hurt, STUN_SEC, 0.0, _hurt_by(), INF)
+		Mode.THROWN:
+			play_action(hurt, THROWN_SEC, 0.0, _hurt_by(), INF)
+		Mode.HELD:
+			hold_pose(hurt, _hurt_by() * 0.5)
+		_:
+			end_action()
+
+
+func _hurt_by() -> float:
+	var clip_name := _named(HURT_CLIP)
+	if not animation_player.has_animation(clip_name):
+		return 0.0
+	return animation_player.get_animation(clip_name).length * HURT_BY
