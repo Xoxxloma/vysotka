@@ -82,6 +82,10 @@ const KITS: Dictionary[String, StringName] = {
 	"cable_trunks": NONE, "lift_cage": NONE, "lockers": NONE, "helmet_shelf": NONE,
 	"battery_rack": NONE, "turnstiles": NONE, "soda_machine": NONE, "honor_empty": NONE,
 	"locker_row": NONE, "soda_corner": NONE,
+	# Batches A and B's kits said late (test_prop_scale caught them): at their own size.
+	"bunk_bed": NONE, "punch_clock": NONE, "sewing_row_fallen": NONE, "shop_stand": NONE, "house_camera": NONE,
+	# Batch C: at their own size (the scanning gate's posts flush with the turnstiles).
+	"steam_press": NONE, "scrap_basket": NONE, "sand_box": NONE, "scan_gate": NONE, "scan_gate_post": NONE,
 }
 ## The kits that hang on a wall: their things grow where they hang, not up it.
 const ON_WALLS: Array[String] = [

@@ -120,10 +120,55 @@ static func make(id: StringName, mirrored: bool, picks: AssemblyPicks, seed: int
 	redress(layout, form)
 	Assemblies.dress(layout, layout.id, picks, seed)
 	layout.mounts = RoomMounts.of(layout)
+	# Tier-2 props, batch C (No. 57): a sand box against a wall - before the
+	# proxies (they took the shaft room's last wall), after all the rest.
+	sand_box(layout, form, seed)
 	# Task 28 §5: the meat proxies - after the hazards, the assemblies and the
 	# mounts (each as it was), by a seed of their own.
 	MeatProxies.place(layout, form, seed)
 	return layout
+
+
+## Tier-2 props, batch C (tier2.md No. 57: «по цехам у стен, 1 на цех»): the kit's
+## name; how far its back stands off the wall.
+const SAND_BOX := "sand_box"
+const SAND_BOX_GAP := 0.05
+
+
+## One sand box in workshop `layout` (form `form`, its room seed `seed`): against a
+## wall, facing in, by a seed of its own (laid before the meat proxies), at a spot a meat proxy could stand at
+## (MeatProxies' checks: R-55, the floor before it free, off the doors' fronts,
+## the spawns, the hazards, the floor's decor, the walls' mounts, the fused's
+## rails, the ways in kept). True when laid.
+static func sand_box(layout: RoomLayout, form: StringName, seed: int) -> bool:
+	if not FACTORY_FORMS.has(form):
+		return false
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([SAND_BOX, String(layout.id), seed])
+	var block := Kit.block_of(SAND_BOX)
+	var runs := rails(layout)
+	var clear_ways: Array[int] = []
+	for index in layout.entry_points.size():
+		var point := layout.entry_points[index]
+		if EntryPoints.walk_clear(layout, point, layout.inward_normal(point)):
+			clear_ways.append(index)
+	var spots := MeatProxies._wall_spots(layout)
+	for i in range(spots.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var swap := spots[i]
+		spots[i] = spots[j]
+		spots[j] = swap
+	for spot: Dictionary in spots:
+		var out_way: Vector2 = spot["out"]
+		var at: Vector2 = spot["back"] + out_way * (SAND_BOX_GAP + block.y * 0.5)
+		var box := Vector2(block.y, block.x) if absf(out_way.x) > 0.5 else block
+		var rect := Rect2(at - box * 0.5, box)
+		if not MeatProxies._fits(layout, rect, out_way, runs, clear_ways):
+			continue
+		# Its front (+Z) turned out of the wall (a kit's yaw turns by minus).
+		PlaceRooms._kits(layout, [[SAND_BOX, at, -rad_to_deg(atan2(out_way.x, out_way.y))]])
+		return true
+	return false
 
 
 ## Sets a form's `layout` as the workshops (§8с.4, §8с.12): its themes, the

@@ -1,0 +1,16 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="ScanGate" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.22, 0.4)
+break_class = &"bearing"
+cover = false
+
+[node name="Gate" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(2.133, 0.0, 0.0)
+prop = "scan_gate"
+size = Vector3(4.49, 2.3, 0.4)

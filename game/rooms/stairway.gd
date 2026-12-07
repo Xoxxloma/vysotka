@@ -3,7 +3,8 @@
 ## rest as the one in the middle of a tier (RunDirector); the way up - a door as
 ## the shelter's, shut, E at it (BasementExit) - in the middle of the north wall,
 ## the hero in at the south. Since task 24 the checkpoint (below). Between things
-## and walls flush (under 0.5 m) or a way (1.6 m and more): the soak bot's.
+## and walls flush (under 0.5 m) or a way (2.5 m and more: R-55, Assemblies.TOUCH
+## and WAY - the soak bot's).
 class_name Stairway
 extends RefCounted
 
@@ -19,8 +20,15 @@ const SPAWN := Vector2(-1.5, 3.6)
 ## The way up to tier 2's room 1, the north wall's middle.
 const DOOR := Vector2(0.0, -5.0)
 ## The cargo gate in the turnstiles' row: open, this wide (two turnstiles flush
-## with the west wall, one with the east; R-55: flush or 2.5 m).
-const GATE := Rect2(-0.8, -1.55, 4.7, 0.5)
+## with the west wall, one with the east; R-55: flush or 2.5 m) - between the
+## scanning gate's posts (SCAN_GATE).
+const GATE := Rect2(-0.58, -1.55, 4.26, 0.5)
+## Tier-2 props, batch C (No. 49, the lead): the scanning gate over the whole cargo
+## gate (4.7 m between the turnstiles' rows), its posts flush with the rows (their
+## blocks 0.22 m: the rows go on), its bar with its dim amber panel 2.07 m over the
+## way (the model cut, its bar alone stretched: tools/models/props/scan_gate.py).
+const SCAN_GATE := Vector2(-0.69, -1.3)
+const SCAN_POST := Vector2(3.79, -1.3)
 ## Its kits (game/rooms/kits): [name, centre, yaw (degrees, the kit's front from +Z)].
 const KITS: Array = [
 	["turnstiles", Vector2(-5.45, -1.3), 0.0],
@@ -38,6 +46,9 @@ const KITS: Array = [
 	["lockers", Vector2(6.7, -3.3), 90.0],
 	# Tier-2 props, batch B: the punch clock flush with the east turnstiles' end and the wall.
 	["punch_clock", Vector2(6.7, -0.45), 90.0],
+	# Batch C: the scanning gate's posts (SCAN_GATE, SCAN_POST: constants can't be read here).
+	["scan_gate", Vector2(-0.69, -1.3), 0.0],
+	["scan_gate_post", Vector2(3.79, -1.3), 0.0],
 ]
 ## The Housekeeper's eye and the honour board on the north wall east of the door.
 const EYE := Vector2(5.8, -4.98)

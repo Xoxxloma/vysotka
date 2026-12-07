@@ -437,6 +437,12 @@ static func _sewing_hall() -> RoomLayout:
 		[&"mannequins", Vector2(4.6, -8.7), 0.0],
 		[&"cutting_table", Vector2(-10.5, 8.3), 180.0],
 		[&"cloth_rolls", Vector2(11.1, 8.55), 180.0],
+		# Tier-2 props, batch C (tier2.md No. 37, No. 36): the steam ironing press
+		# flush with the cutting table at the near wall, a basket of scraps flush
+		# with it and one with the cloth rolls (R-55: flush with their neighbours).
+		[&"steam_press", Vector2(-8.3, 8.45), 180.0],
+		[&"scrap_basket", Vector2(-7.25, 8.65), 180.0],
+		[&"scrap_basket", Vector2(9.85, 8.65), 180.0],
 	])
 	PlaceRooms._kits(layout, kits)
 	PlaceRooms._dress(layout, [
