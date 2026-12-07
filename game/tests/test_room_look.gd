@@ -223,9 +223,31 @@ func test_the_obstacles_are_junk_on_a_plinth() -> bool:
 				if cut != null:
 					check_near((cut.mesh as PlaneMesh).size.x * (cut.mesh as PlaneMesh).size.y, rect.get_area(), "%s: all over its top" % label, 0.01)
 				continue
-			if layout.obstacle_kind(index) in [RoomTemplates.PILLAR, CorridorTemplate.WALL]:
-				# Task 3: a column of the walls' concrete, up to the ceiling (the corridor's walls too;
-				# task 10: the vents' net's of its steel).
+			if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
+				# Task 27, §5: a column of the house - its base wider, its chamfered shaft
+				# as its body, its cornice up to the walls' top, of the walls' material;
+				# its body's grey box hidden.
+				for node in body.find_children("*", "MeshInstance3D", false, false):
+					check(not (node as MeshInstance3D).visible, "%s: the column's body box hidden" % label)
+				var column := holder.get_node_or_null(^"Column")
+				check(column != null, "%s: a column" % label)
+				if column != null:
+					var shaft := column.get_node_or_null(^"Shaft") as MeshInstance3D
+					var base := column.get_node_or_null(^"Base") as MeshInstance3D
+					var cornice := column.get_node_or_null(^"Cornice") as MeshInstance3D
+					check(shaft != null and base != null and cornice != null, "%s: base, shaft, cornice" % label)
+					if shaft != null and base != null and cornice != null:
+						check(shaft.material_override == RoomLook.wall_material_of(layout), "%s: the shaft of the walls' material" % label)
+						var drawn := shaft.global_transform * shaft.get_aabb()
+						check_near(drawn.size.x, rect.size.x, "%s: the shaft as wide as its body" % label, 0.01)
+						var wide := base.global_transform * base.get_aabb()
+						check_near(wide.size.x - rect.size.x, ObstacleLook.COLUMN_PLINTH_OUT * 2.0, "%s: the base wider" % label, 0.01)
+						var cap := cornice.global_transform * cornice.get_aabb()
+						check_near(cap.end.y, Arena.WALL_HEIGHT, "%s: up to the walls' top" % label, 0.01)
+				continue
+			if layout.obstacle_kind(index) == CorridorTemplate.WALL:
+				# Task 3: the corridor's walls, up to the ceiling (task 10: the vents'
+				# net's of its steel).
 				for node in body.find_children("*", "MeshInstance3D", false, false):
 					var box := node as MeshInstance3D
 					check(box.visible and box.material_override == RoomLook.wall_material_of(layout), "%s: a column of the walls' concrete" % label)

@@ -29,6 +29,16 @@ const JITTER_DEG := 7.0
 const SEED := 1952
 ## A column of the hall reaches this high (the walls' height).
 const PILLAR_HEIGHT := 3.0
+## Task 27, §5: the column's plinth, chamfer, neck and cornice (m), the plinth's shade.
+const COLUMN_PLINTH_OUT := 0.15
+const COLUMN_PLINTH_HIGH := 0.45
+const COLUMN_CHAMFER := 0.12
+const COLUMN_NECK_OUT := 0.06
+const COLUMN_NECK_HIGH := 0.12
+const COLUMN_CORNICE_OUT := 0.14
+const COLUMN_CORNICE_HIGH := 0.22
+const COLUMN_PLINTH_SHADE := Color(0.62, 0.62, 0.64)
+static var _plinths: Dictionary = {}
 ## Task 6, the mains of the technical floor: painted pipe, its insulation, the
 ## steel of the supports and flanges (no signal colour), a support every this
 ## many metres, a flange every this many.
@@ -201,11 +211,15 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 			# duct of a chamber - cut low, the slab of the concrete on top.
 			placed += _duct_wall(holder, body, rect, RoomLook.wall_material_of(layout))
 			continue
-		if kind == RoomTemplates.PILLAR or kind == CorridorTemplate.WALL:
-			# A column of the walls' concrete (or the corridor's wall): the grey box painted, up to the ceiling.
+		if kind == RoomTemplates.PILLAR:
+			# Task 27, §5: a column of the house - plinth, chamfered shaft, cornice.
+			placed += _column(holder, body, rect, RoomLook.wall_material_of(layout))
+			continue
+		if kind == CorridorTemplate.WALL:
+			# The corridor's wall: the grey box painted, up to the ceiling.
 			# The corridor's walls cast no shadow of the moon: one 3 m high
 			# darkened half the corridor (the lead, after 89cdedc).
-			placed += _pillar(holder, body, rect, kind != CorridorTemplate.WALL, RoomLook.wall_material_of(layout))
+			placed += _pillar(holder, body, rect, false, RoomLook.wall_material_of(layout))
 			if kind == CorridorTemplate.WALL and minf(rect.size.x, rect.size.y) >= ROOF_FROM:
 				# A block of the flats, not a wall: its top is the dark of a roof,
 				# not stripes of the wall's picture (the lead, after 7da7ea0).
@@ -303,6 +317,93 @@ static func _pillar(holder: Node3D, body: Node3D, rect: Rect2, shadow: bool = tr
 	top.position = Vector3(rect.get_center().x, below + cap.size.y * 0.5, rect.get_center().y)
 	holder.add_child(top)
 	return 1
+
+
+## Task 27, §5 (the author's bugs/1_columns.png: bare dark bars of every size; the
+## walls beside them the model): a column of the Stalin house in the walls' own
+## language, up to the walls' top (Arena.WALL_HEIGHT) - a plinth COLUMN_PLINTH_OUT
+## wider each side, COLUMN_PLINTH_HIGH high, the walls' dark lower panel darker
+## still; the square shaft (the obstacle's rect - its body is the collision) with
+## its edges chamfered by COLUMN_CHAMFER, the walls' plaster and brick; a neck and
+## a cornice on top. Its body's own box hidden. Returns 1.
+static func _column(holder: Node3D, body: Node3D, rect: Rect2, paint: StandardMaterial3D = null) -> int:
+	if paint == null:
+		paint = RoomLook.wall_material()
+	for node in body.find_children("*", "MeshInstance3D", false, false):
+		(node as MeshInstance3D).visible = false
+	var top := Arena.WALL_HEIGHT
+	var centre := rect.get_center()
+	var column := Node3D.new()
+	column.name = "Column"
+	column.position = Vector3(centre.x, 0.0, centre.y)
+	holder.add_child(column)
+	var plinth_size := rect.size + Vector2.ONE * COLUMN_PLINTH_OUT * 2.0
+	# (Its base: no junk's plinth, §8g.3, under that name.)
+	column.add_child(_column_box("Base", plinth_size, 0.0, COLUMN_PLINTH_HIGH, _plinth_paint(paint)))
+	var shaft := MeshInstance3D.new()
+	shaft.name = "Shaft"
+	shaft.mesh = _chamfered_prism(rect.size, COLUMN_CHAMFER, COLUMN_PLINTH_HIGH, top - COLUMN_CORNICE_HIGH - COLUMN_NECK_HIGH)
+	shaft.material_override = paint
+	column.add_child(shaft)
+	var neck_size := rect.size + Vector2.ONE * COLUMN_NECK_OUT * 2.0
+	column.add_child(_column_box("Neck", neck_size, top - COLUMN_CORNICE_HIGH - COLUMN_NECK_HIGH, top - COLUMN_CORNICE_HIGH, paint))
+	var cornice_size := rect.size + Vector2.ONE * COLUMN_CORNICE_OUT * 2.0
+	column.add_child(_column_box("Cornice", cornice_size, top - COLUMN_CORNICE_HIGH, top, paint))
+	return 1
+
+
+static func _column_box(name: String, size: Vector2, from_y: float, to_y: float, paint: StandardMaterial3D) -> MeshInstance3D:
+	var box := BoxMesh.new()
+	box.size = Vector3(size.x, to_y - from_y, size.y)
+	var mesh := MeshInstance3D.new()
+	mesh.name = name
+	mesh.mesh = box
+	mesh.material_override = paint
+	mesh.position = Vector3(0.0, (from_y + to_y) * 0.5, 0.0)
+	return mesh
+
+
+## A square prism `size` (flat x, z) round its middle with its four edges cut by
+## `chamfer`, from `from_y` to `to_y`, its top closed (front faces clockwise).
+static func _chamfered_prism(size: Vector2, chamfer: float, from_y: float, to_y: float) -> ArrayMesh:
+	var hx := size.x * 0.5
+	var hz := size.y * 0.5
+	var c := minf(chamfer, minf(hx, hz) * 0.5)
+	var ring: Array[Vector2] = [
+		Vector2(-hx + c, -hz), Vector2(hx - c, -hz), Vector2(hx, -hz + c), Vector2(hx, hz - c),
+		Vector2(hx - c, hz), Vector2(-hx + c, hz), Vector2(-hx, hz - c), Vector2(-hx, -hz + c),
+	]
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in ring.size():
+		var a := ring[i]
+		var b := ring[(i + 1) % ring.size()]
+		var along := b - a
+		tool.set_normal(Vector3(along.y, 0.0, -along.x).normalized())
+		var a_low := Vector3(a.x, from_y, a.y)
+		var a_high := Vector3(a.x, to_y, a.y)
+		var b_low := Vector3(b.x, from_y, b.y)
+		var b_high := Vector3(b.x, to_y, b.y)
+		for corner: Vector3 in [b_high, a_high, a_low, b_high, a_low, b_low]:
+			tool.add_vertex(corner)
+	tool.set_normal(Vector3.UP)
+	for i in ring.size():
+		var a := ring[i]
+		var b := ring[(i + 1) % ring.size()]
+		for corner: Vector3 in [Vector3(0.0, to_y, 0.0), Vector3(a.x, to_y, a.y), Vector3(b.x, to_y, b.y)]:
+			tool.add_vertex(corner)
+	return tool.commit()
+
+
+## The walls' material darker (the plinth: the walls' dark lower panel); made once.
+static func _plinth_paint(paint: StandardMaterial3D) -> StandardMaterial3D:
+	if paint == null:
+		return null
+	if not _plinths.has(paint):
+		var copy := paint.duplicate() as StandardMaterial3D
+		copy.albedo_color = paint.albedo_color * COLUMN_PLINTH_SHADE
+		_plinths[paint] = copy
+	return _plinths[paint]
 
 
 ## How high the ducts' masses are cut now (MASS_HEIGHT; the next room reads it).
