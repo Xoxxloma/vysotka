@@ -164,8 +164,11 @@ func test_the_healer_s_death_bursts_its_aura_and_freezes_them() -> bool:
 	var from := clock.now
 	var stunned_to := -1.0
 	var stunned := false
+	# The freeze is its own state since game-developer's next commit (Enemy.is_frozen(): the pose paused,
+	# no walk, no attack - not a stun); before it a stun.
+	var frozen_by := &"is_frozen" if inside.has_method(&"is_frozen") else &"is_stunned"
 	while clock.now < from + 1.5:
-		var now := is_instance_valid(inside) and bool(inside.call(&"is_stunned"))
+		var now := is_instance_valid(inside) and bool(inside.call(frozen_by))
 		stunned = stunned or now
 		if stunned and not now and stunned_to < 0.0:
 			stunned_to = clock.now
