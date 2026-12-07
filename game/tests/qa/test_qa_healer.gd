@@ -12,6 +12,17 @@ const QaColors := preload("res://tests/qa/test_qa_colors.gd")
 
 const SPOT := Vector3(0.0, 0.0, 2.0)
 const TOUGH := {&"creep/hp": 200.0, &"brute/hp": 2000.0, &"creep/damage": 0.0, &"brute/damage": 0.0}
+## Rules 8як.18 (3544a65, the author): the beam replaced by an aura round the healer, the healer in the
+## crowd's middle (game-developer). These tests of the beam and of «behind its shield» stand till its
+## key is in the code; then test_qa_aura28.
+const AURA := "&\"support/aura_radius\""
+
+
+func _beam_gone() -> bool:
+	if code_holds(AURA):
+		check(true, "§7's beam replaced by §8як.18's aura (test_qa_aura28)")
+		return true
+	return false
 
 
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
@@ -39,6 +50,8 @@ func _gains(enemies: Array[Enemy], seconds: float) -> Array[float]:
 
 
 func test_health_35_the_beam_heals_the_most_wounded_within_8_m_10_a_second() -> bool:
+	if _beam_gone():
+		return true
 	await _setup(3501)
 	var healer := spawn(&"support", SPOT) as Support
 	var most := spawn(&"creep", SPOT + Vector3(4.0, 0.0, 0.0))
@@ -65,6 +78,8 @@ func test_health_35_the_beam_heals_the_most_wounded_within_8_m_10_a_second() -> 
 
 ## The order: a wounded brute first; else by the share lost, the nearer when equal.
 func test_a_wounded_brute_first_else_the_share_lost_the_nearer_when_equal() -> bool:
+	if _beam_gone():
+		return true
 	await _setup(3502)
 	var healer := spawn(&"support", SPOT) as Support
 	var brute := spawn(&"brute", SPOT + Vector3(7.0, 0.0, 0.0))
@@ -92,6 +107,8 @@ func test_a_wounded_brute_first_else_the_share_lost_the_nearer_when_equal() -> b
 
 ## Not through walls: room 1·1 has a block at x -7..-5, z -2.5..-0.5.
 func test_the_beam_goes_through_no_wall() -> bool:
+	if _beam_gone():
+		return true
 	await _setup(3504)
 	spawn(&"support", Vector3(-9.0, 0.0, -1.5))
 	var hidden := spawn(&"creep", Vector3(-3.0, 0.0, -1.5))
@@ -110,6 +127,8 @@ func test_the_beam_goes_through_no_wall() -> bool:
 ## A hit breaks the beam and stuns the healer 0.5 s; the next beam no sooner than
 ## 1.5 s after the hit.
 func test_a_hit_breaks_the_beam_stuns_0_5_s_and_the_next_beam_waits_1_5_s() -> bool:
+	if _beam_gone():
+		return true
 	await _setup(3505)
 	var healer := spawn(&"support", SPOT) as Support
 	var creep := spawn(&"creep", SPOT + Vector3(5.0, 0.0, 0.0))
@@ -145,6 +164,8 @@ func test_a_hit_breaks_the_beam_stuns_0_5_s_and_the_next_beam_waits_1_5_s() -> b
 
 ## Held, the healer heals nobody; the creep the hero holds is not healed.
 func test_held_it_heals_nobody_and_the_held_is_not_healed() -> bool:
+	if _beam_gone():
+		return true
 	await _setup(3506)
 	var healer := spawn(&"support", SPOT) as Support
 	var creep := spawn(&"creep", SPOT + Vector3(4.0, 0.0, 0.0))
@@ -181,6 +202,8 @@ func test_held_it_heals_nobody_and_the_held_is_not_healed() -> bool:
 ## Where it stands: 6-9 m from the hero, behind its shield - a brute if there is
 ## one, else a creep; never a shooter.
 func test_it_stands_behind_a_brute_else_a_creep_never_a_shooter() -> bool:
+	if _beam_gone():
+		return true
 	for row: Array in [[&"brute", &"creep"], [&"creep", &"shooter"]]:
 		await _setup(3508, {&"shooter/first_shot": 1000.0})
 		place_player(Vector3(-8.0, 0.0, 2.0))
@@ -207,6 +230,8 @@ static func _off_segment(point: Vector3, a: Vector3, b: Vector3) -> float:
 
 ## Rules 7.2, 10.8: the beam is no attack and not red - a dim green ribbon.
 func test_the_beam_is_a_dim_green_ribbon_not_red() -> bool:
+	if _beam_gone():
+		return true
 	await _setup(3509)
 	var healer := spawn(&"support", SPOT) as Support
 	var creep := spawn(&"creep", SPOT + Vector3(4.0, 0.0, 0.0))

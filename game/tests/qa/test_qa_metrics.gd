@@ -336,17 +336,27 @@ func test_the_roles() -> bool:
 	await physics_frames(2)
 	wounded.health.apply_hit(HitInfo.make(100.0, HitInfo.KIND_AREA))
 	await game_seconds(1.0)
-	check(healer.is_beaming(), "control: the healer beams")
+	# Rules 8як.18 (3544a65): the beam replaced by an aura (game-developer) - the metric a hit of the
+	# hero's on the healer while its aura holds someone (healers/hits_in_aura), was the beam broken.
+	var aura := code_holds("&\"support/aura_radius\"")
+	if aura:
+		check(int(healer.call(&"aura_count")) > 0, "control: the healer's aura holds the wounded one")
+	else:
+		check(healer.is_beaming(), "control: the healer beams")
 	place_player(healer.global_position + Vector3(-1.4, 0.0, 0.0))
 	aim(Vector3.RIGHT)
 	await physics_frames(2)
 	await tap(&"punch")
 	await game_seconds(0.3)
-	check(not healer.is_beaming(), "control: the punch broke the beam")
+	if not aura:
+		check(not healer.is_beaming(), "control: the punch broke the beam")
 	var healed := healer.healed_total
 	var room := _room0()
 	check_number(room, "healers/seen", 1.0, "one healer seen")
-	check_number(room, "healers/beams_broken", 1.0, "its beam broken by the hero once")
+	if aura:
+		check_number(room, "healers/hits_in_aura", 1.0, "the hero hit it once while its aura held one")
+	else:
+		check_number(room, "healers/beams_broken", 1.0, "its beam broken by the hero once")
 	check_number(room, "healers/healed", healed, "what it healed", 0.02)
 	await _end()
 	# The brute: a punch in its piston's windup, two in its jam.
