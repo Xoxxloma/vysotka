@@ -270,7 +270,10 @@ func test_a_cover_takes_3_heavy_blows_a_small_thing_one_a_bearing_none() -> bool
 		for i in 3:
 			await _series(bearing)
 		check(not bool(arena.layout.call(&"is_broken", int(bearing.get_meta(&"index")))), "§2a a load-bearing thing never breaks")
-		check(broken_log.is_empty(), "§2a nothing broke: %s" % [broken_log])
+		# Its own break never said; a cover beside it may break from the same series (§2a: a cover
+		# takes 3 heavy blows - b7d8599's room 5003 has one by it).
+		var its := broken_log.filter(func(entry: Array) -> bool: return entry[0] == bearing)
+		check(its.is_empty(), "§2a the load-bearing thing never said broken: %s" % [its])
 	await _done()
 	return true
 

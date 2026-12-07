@@ -201,12 +201,14 @@ func _open_shop(who: StringName) -> bool:
 	place_player(TRIO._ask(place, &"talk_from"))
 	await physics_frames(5)
 	var shop: Node = overlay.get(&"perk_shop")
-	for i in 8:
-		await tap(&"interact")
-		await game_seconds(0.5)
-		if shop != null and bool(shop.call(&"is_open")):
-			return true
-	return false
+	# §8н.14 (as test_qa_perks17): the talk opened, through its lines to the choice, then E - eight E's
+	# in a row no longer reach it (the talks' sets of §8як.1 are longer).
+	await tap(&"interact")
+	await game_seconds(0.5)
+	await to_the_choice()
+	await tap(&"interact")
+	await frames(3)
+	return shop != null and bool(shop.call(&"is_open"))
 
 
 ## Esc first closes what is open - the engineer's screen of purchases in the shelter; the
