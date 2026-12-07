@@ -1,7 +1,9 @@
-## Rules §8у.1 (task 21, idea 5): one of the Brigade's five - the brute's model
-## at 0.8 of its size in steel grey (the foreman, the middle one of the chain, at
-## the brute's own), a red visor (the author, 7 December, on its model: «среди
-## врагов единственный без сигнала» - the enemy's red now, VISOR_LIT). No mind of its
+## Rules §8у.1 (task 21, idea 5): one of the Brigade's five - task 28, §5: on its
+## own model (BrigadeLook: the worker's, the foreman's with its board), its body
+## the author's table's (task 28, §3; WORKER_BODY, FOREMAN_BODY) - the foreman,
+## the middle one of the chain, the bigger; a red visor (the author, 7 December,
+## on its model: «среди врагов единственный без сигнала» - the enemy's red now,
+## VISOR_LIT; a quad over its model's slit, BrigadeLook.visor_at). No mind of its
 ## own: the Brigade walks it to its place in the formation (`goal` at `speed`).
 ## Its own health a sink - every hit on it goes to the Brigade's one bar (Brigade).
 ## Not grabbed (on the chain), a thrown one stops on it (§8у.13: and stuns it).
@@ -10,11 +12,10 @@ extends Enemy
 
 const SCENE := "res://enemies/brigade_worker.tscn"
 const ROLE := &"brigade_worker"
-## The worker's size of a brute's; the foreman's.
-const WORKER_SCALE := 0.8
-const FOREMAN_SCALE := 1.0
-## Steel grey: the toon's tint and grey (no hue of the model's own kept).
-const STEEL := Color(0.62, 0.66, 0.7)
+## Task 28, §3 (the author's table, dev2's numbers): its body - height, radius
+## (metres): the worker's, the foreman's. Its look's model sized to them (BrigadeLook).
+const WORKER_BODY := Vector2(2.4, 0.6)
+const FOREMAN_BODY := Vector2(2.6, 0.75)
 ## Its body's health: a sink only, never down (the Brigade's bar takes the hits).
 const SINK_HP := 1000000.0
 
@@ -22,9 +23,6 @@ const SINK_HP := 1000000.0
 signal stunned
 ## A strong blow pushes it this much of an enemy's push (its chain holds it).
 const PUSH_SHARE := 0.35
-## The visor: a strip over its eyes on its head's bone (metres; its head's frame).
-const VISOR_SIZE := Vector3(0.26, 0.06, 0.08)
-const VISOR_AT := Vector3(0.0, 0.07, 0.13)
 ## Rules §8яд.7 (the critic's check of the Brigade): while it can't be stunned
 ## (stunned, then t2boss/stun_immune), its red visor dark grey; lit again as it
 ## may be. A drum's shot on it then - a dull clang (AudioDirector, `clanged`).
@@ -42,7 +40,6 @@ var look_at_way: Vector3 = Vector3.ZERO
 var visor: MeshInstance3D
 ## §8яд.7: the last drum's shot on it came while it couldn't be stunned (the clang).
 var clanged: bool = false
-var _steel: Array[ShaderMaterial] = []
 var _immune_left: float = 0.0
 ## §8у.14: its way round a thing to its place (_aim).
 const ROUND_REPATH_SEC := 0.25
@@ -72,15 +69,38 @@ func _ready() -> void:
 	# formation turns); the hero and the walls still stop them.
 	collision_mask &= ~Layers.ENEMY_BODY
 	goal = global_position
-	_paint()
+	_size_body()
+	_dress_visor()
 
 
 func _max_hp() -> float:
 	return SINK_HP
 
 
+## Its body the table's (task 28, §3), set by _size_body: never the brute's growth.
 func _grown_scale() -> float:
-	return Tuning.f(&"brute/scale", 1.2) * (FOREMAN_SCALE if foreman else WORKER_SCALE)
+	return 1.0
+
+
+## Its body's capsules (the body's and the hurtbox's own copies: the scene's are
+## shared) and its radius the role's: the worker's, the foreman's (task 28, §3).
+func _size_body() -> void:
+	var body := FOREMAN_BODY if foreman else WORKER_BODY
+	body_radius = body.y
+	for holder: Node in [self, get_node_or_null(^"Hurtbox")]:
+		if holder == null:
+			continue
+		for child in holder.get_children():
+			var shape_node := child as CollisionShape3D
+			if shape_node == null or not shape_node.shape is CapsuleShape3D:
+				continue
+			var capsule := shape_node.shape.duplicate() as CapsuleShape3D
+			capsule.height = body.x
+			capsule.radius = body.y
+			shape_node.shape = capsule
+			shape_node.position.y = body.x * 0.5
+	if room_nav != null:
+		nav = room_nav.with_radius(body_radius + NAV_MARGIN) if body_radius + NAV_MARGIN > room_nav.agent_radius else room_nav
 
 
 func _knockback_scale() -> float:
@@ -242,21 +262,11 @@ func _tick(delta: float) -> void:
 		face(look)
 
 
-## Steel grey over the brute's colours (its toon materials duplicated: they are
-## shared by every brute), the red visor on its head.
-func _paint() -> void:
-	var look := visual.get_node_or_null(^"Look") as CharacterVisual if visual != null else null
-	if look == null or not look.has_model():
-		return
-	for mesh in look.body_meshes():
-		if mesh.material_override is ShaderMaterial:
-			mesh.material_override = _steel_of(mesh.material_override as ShaderMaterial)
-			continue
-		for surface in mesh.get_surface_override_material_count():
-			var material := mesh.get_active_material(surface) as ShaderMaterial
-			if material != null:
-				mesh.set_surface_override_material(surface, _steel_of(material))
-	if look.skeleton == null:
+## §8яд.7: the red visor - a quad over its model's slit on its head's bone
+## (BrigadeLook.visor_at, visor_size: each model its own), lit or dark (_light_visor).
+func _dress_visor() -> void:
+	var look := visual.get_node_or_null(^"Look") as BrigadeLook if visual != null else null
+	if look == null or not look.has_model() or look.skeleton == null:
 		return
 	var head := look.skeleton.find_bone(MixamoClip.BONE_PREFIX + "Head")
 	if head < 0:
@@ -268,27 +278,12 @@ func _paint() -> void:
 	visor = MeshInstance3D.new()
 	visor.name = "Visor"
 	var box := BoxMesh.new()
-	box.size = VISOR_SIZE / maxf(look.model_scale, 0.001)
+	box.size = look.visor_size() / maxf(look.model_scale, 0.001)
 	visor.mesh = box
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	glow.albedo_color = VISOR_LIT
 	visor.material_override = glow
 	visor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	visor.position = VISOR_AT / maxf(look.model_scale, 0.001)
+	visor.position = look.visor_at() / maxf(look.model_scale, 0.001)
 	holder.add_child(visor)
-
-
-## A steel copy of a toon `material` (following the toon's knobs, ArtToon.adopt).
-func _steel_of(material: ShaderMaterial) -> ShaderMaterial:
-	var copy := material.duplicate() as ShaderMaterial
-	# Its own steel, not the brute's dark skin under it (a robot of one metal).
-	copy.set_shader_parameter(&"use_texture", false)
-	copy.set_shader_parameter(&"albedo_color", STEEL)
-	copy.set_shader_parameter(&"keep_hue", 0.0)
-	copy.set_shader_parameter(&"grey_tint", Vector3(STEEL.r, STEEL.g, STEEL.b))
-	# The brute's red no longer its signal: the amber visor is.
-	copy.set_shader_parameter(&"signal_glow", 0.0)
-	ArtToon.adopt(copy)
-	_steel.append(copy)
-	return copy

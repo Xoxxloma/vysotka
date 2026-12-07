@@ -85,8 +85,11 @@ func test_five_on_one_bar_the_foreman_in_the_middle() -> bool:
 	check(foreman != null and foreman.foreman and brigade.workers.find(foreman) == Brigade.FOREMAN_AT, "§8у.1 the foreman the middle one of the chain")
 	if foreman != null:
 		var worker := brigade.workers[0]
-		check(foreman.call(&"_grown_scale") > worker.call(&"_grown_scale"), "the foreman bigger")
-		check_near(worker.call(&"_grown_scale") / foreman.call(&"_grown_scale"), 0.8, "§8у.1 the workers at 0.8 of the brute, the foreman at 1.0")
+		# Task 28, §3 (the author's table on their models): the worker 2.4 m,
+		# radius 0.6, the foreman 2.6 m, radius 0.75 - the bigger.
+		check(foreman.body_radius > worker.body_radius, "the foreman bigger")
+		check_near(worker.body_radius, BrigadeWorker.WORKER_BODY.y, "§3 the worker's radius 0.6")
+		check_near(foreman.body_radius, BrigadeWorker.FOREMAN_BODY.y, "§3 the foreman's 0.75")
 	check_eq(brigade.chains.size(), 4, "§8у.2 a chain between neighbours")
 	for worker in brigade.workers:
 		check(not worker.can_be_grabbed(), "on the chain: not grabbed")

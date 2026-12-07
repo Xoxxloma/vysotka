@@ -9,7 +9,8 @@
 ## past 80 (control).
 extends TestCase
 
-const SCENES := ["res://enemies/brute.tscn", "res://enemies/brigade_worker.tscn", "res://enemies/loader.tscn"]
+## (Task 28: the Brigade's worker wears its own model and look now, BrigadeLook.)
+const SCENES := ["res://enemies/brute.tscn", "res://enemies/loader.tscn"]
 const SLACK := 0.5
 
 
