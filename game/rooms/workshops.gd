@@ -148,6 +148,9 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 			item = item.duplicate()
 			item["color"] = LAMP_COLOR
 			item["energy"] = float(item.get("energy", 7.0)) * LAMP_SHARE
+			if FACTORY_FORMS.has(form):
+				# Task 27, §4: the workshops' pendant lamps.
+				item["shade"] = true
 		elif kind == "aisle_line":
 			lined = true
 			# §8яв.6: the walkways' yellow (muted, not glowing).
@@ -187,6 +190,12 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 	layout.decor.append({"kind": "wainscot"})
 	if HAZY_FORMS.has(form):
 		overhead(layout)
+	if FACTORY_FORMS.has(form):
+		# Task 27, §4: the workshops' amber only of the melt and the screens -
+		# every wall and overhead thing's light off (its glow kept).
+		for item: Dictionary in layout.decor:
+			if String(item.get("kind", "")) == "kit":
+				item["dark"] = true
 
 
 ## Task 27, §4: `layout`'s stencils - each numbered machine's inventory number

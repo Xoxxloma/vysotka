@@ -86,6 +86,9 @@ var _spun: Node3D
 ## A stand-in that glows (a lens, a lamp): its colour times this; a flat
 ## picture glows by its own colours times `color` and this; 0 none.
 @export var glow: float = 0.0
+## Task 27, §4: a machine's screen - its paint dark, its amber in a map of its
+## own (T2Materials.screen), not the box's colour glowing.
+@export var screen: bool = false
 ## A small light of its colour at its middle; 0 none.
 @export var light_energy: float = 0.0
 ## How far its light reaches (rules §8г.19, art bible §2.7: a screen's amber
@@ -284,7 +287,7 @@ func _box(box_size: Vector3) -> MeshInstance3D:
 		material.emission_enabled = true
 		material.emission = color
 		material.emission_energy_multiplier = glow
-	mesh.material = material
+	mesh.material = T2Materials.screen() if screen else material
 	var box := MeshInstance3D.new()
 	box.name = "StandIn"
 	box.mesh = mesh

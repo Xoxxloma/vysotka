@@ -73,7 +73,8 @@ static func make() -> RoomLayout:
 	layout.floor_patches = [] as Array[Dictionary]
 	var decor: Array[Dictionary] = []
 	for at in LAMPS:
-		decor.append({"kind": "lamp", "at": at, "height": 3.0, "energy": 5.0, "angle": 65.0, "color": Workshops.LAMP_COLOR})
+		# (Task 27, §4: the lathe hall's pendant lamps.)
+		decor.append({"kind": "lamp", "at": at, "height": 3.0, "energy": 5.0, "angle": 65.0, "color": Workshops.LAMP_COLOR, "shade": true})
 	layout.decor = decor
 	for line: Array in Workshops.aisle_lines(layout):
 		layout.decor.append({"kind": "aisle_line", "from": line[0], "to": line[1], "yellow": true})

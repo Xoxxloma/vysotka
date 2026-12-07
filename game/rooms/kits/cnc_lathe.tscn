@@ -58,6 +58,7 @@ size = Vector3(0.44, 0.3, 0.04)
 part = true
 color = Color(1.0, 0.6, 0.22, 1)
 glow = 1.6
+screen = true
 light_energy = 0.25
 light_reach = 1.2
 

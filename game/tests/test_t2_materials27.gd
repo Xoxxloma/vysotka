@@ -4,7 +4,16 @@
 ## were (the author, §8як.6); the walls' lower band in the factory's chipped
 ## paint; the machines' inventory numbers stencilled on the floor, the shop's
 ## name on the far wall; a screen's amber in its own map; no red in any of them.
+## Slice 3: the workshops' light - pendant lamps, cold white; amber only of the
+## melt and the screens (the wall things' lights off); the machines' screens on
+## their own map; the press's plate in a yellow-black band.
 extends TestCase
+
+## The lights of a workshop that may be warm: the melt's, the screens', the
+## press's lamp (a danger's signal), the hazards' (EnvTarget: danger), the
+## plan's LED board (a screen). The house beyond the walls (a breach's, the
+## pocket next door) is not the workshop's light.
+const WARM_OF: Array[String] = ["Screen", "Port", "Molten", "Furnace", "Glow", "LedBoard"]
 
 
 func _layout(form: StringName, mirrored: bool = false) -> RoomLayout:
@@ -146,4 +155,60 @@ func test_the_walls_lower_band_is_the_factory_s_paint() -> bool:
 		check(paint != null and paint.albedo_texture == T2Materials.factory_paint().albedo_texture, "§4 the factory's chipped paint")
 	var stencils := arena.find_children("Stencil*", "MeshInstance3D", true, false)
 	check(stencils.size() >= 2, "§4 the stencils drawn: %d" % stencils.size())
+	return true
+
+
+func test_the_workshops_light_cold_amber_of_the_melt_and_screens() -> bool:
+	for form in Workshops.FACTORY_FORMS:
+		var layout := _layout(form)
+		for item: Dictionary in layout.decor:
+			match String(item.get("kind", "")):
+				"lamp":
+					check(item.get("color") == Workshops.LAMP_COLOR and bool(item.get("shade", false)), "§4 %s: a pendant lamp, cold white: %s" % [layout.id, item])
+				"kit":
+					check(bool(item.get("dark", false)), "§4 %s: %s's light off" % [layout.id, item.get("kit")])
+	if not RoomLook.available():
+		check(not RoomLook.available(), "no art in this clone")
+		return true
+	for form: StringName in [&"lathe_hall", &"foundry", &"sewing_hall"]:
+		var before := RoomLook.enabled
+		RoomLook.enabled = true
+		var arena := Arena.new()
+		arena.layout = _layout(form)
+		add_node(arena)
+		RoomLook.enabled = before
+		await physics_frames(1)
+		check(not arena.find_children("Shade", "Node3D", true, false).is_empty(), "§4 %s: the lamps' shades" % form)
+		var warm := 0
+		for node in arena.find_children("*", "Light3D", true, false):
+			var light := node as Light3D
+			var c := light.light_color
+			if c.s < 0.25 or (c.h > 0.17 and c.h < 0.9):
+				continue
+			var local := arena.to_local(light.global_position)
+			if not arena.layout.bounds().has_point(Vector2(local.x, local.z)):
+				continue
+			warm += 1
+			var allowed := false
+			var up: Node = light
+			while up != null and up != arena:
+				if up is MachinePress or up is EnvTarget or WARM_OF.any(func(name: String) -> bool: return String(up.name).begins_with(name)):
+					allowed = true
+				up = up.get_parent()
+			check(allowed, "§4 %s: a warm light only of the melt or a screen: %s" % [form, arena.get_path_to(light)])
+		if form == &"lathe_hall":
+			var screens := arena.find_children("Screen*", "", true, false).filter(func(n: Node) -> bool: return n is KitItem and (n as KitItem).screen)
+			check(not screens.is_empty(), "§4 control: the lathes' screens")
+			for item: Node in screens:
+				var meshes := item.find_children("*", "MeshInstance3D", true, false)
+				check(not meshes.is_empty() and (meshes[0] as MeshInstance3D).mesh.surface_get_material(0) == T2Materials.screen(), "§4 a screen's light in its own map")
+		arena.queue_free()
+		await physics_frames(1)
+	var press := MachinePress.new().setup(Rect2(-1.0, -1.0, 2.0, 2.0), 0.0)
+	add_node(press)
+	await physics_frames(1)
+	var band := press.get_node_or_null(^"Band")
+	check(band != null and band.get_child_count() == 4 and band.is_in_group(ShaftLook.MARKINGS_GROUP), "§4 the press's plate in a yellow-black band")
+	if band != null and band.get_child_count() > 0:
+		check(((band.get_child(0) as MeshInstance3D).mesh as BoxMesh).material == T2Materials.stripe(), "of the workshops' stripe")
 	return true

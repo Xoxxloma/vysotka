@@ -35,6 +35,8 @@ const MAX_VICTIMS := 32
 ## (no bodies: the plate is walked over) up past the head, and an amber lamp
 ## on the head blinking while the outline is lit (amber is the tech's).
 const POST := 0.1
+## Task 27, §4: the width of the striped band round its plate.
+const BAND := 0.18
 const POST_TOP := HEAD_REST + HEAD_THICK + 0.5
 const LAMP_RADIUS := 0.09
 const BLINK_HZ := 6.0
@@ -288,6 +290,28 @@ func _build() -> void:
 		block.name = "Hydraulics"
 		block.position = Vector3(size.x * 0.25, HEAD_THICK, 0.0)
 		_head.add_child(block)
+	# Task 27, §4: the yellow-black band round the plate on the floor - the
+	# workshops' markings (muted, ShaftLook.MARKINGS_GROUP): what moves is striped.
+	var band := Node3D.new()
+	band.name = "Band"
+	band.add_to_group(ShaftLook.MARKINGS_GROUP)
+	add_child(band)
+	var outer := Rect2(-size * 0.5 - Vector2.ONE * BAND, size + Vector2.ONE * BAND * 2.0)
+	for strip: Rect2 in [
+		Rect2(outer.position.x, outer.position.y, outer.size.x, BAND),
+		Rect2(outer.position.x, outer.end.y - BAND, outer.size.x, BAND),
+		Rect2(outer.position.x, outer.position.y + BAND, BAND, outer.size.y - BAND * 2.0),
+		Rect2(outer.end.x - BAND, outer.position.y + BAND, BAND, outer.size.y - BAND * 2.0),
+	]:
+		var box := BoxMesh.new()
+		box.size = Vector3(strip.size.x, 0.02, strip.size.y)
+		box.material = T2Materials.stripe()
+		var piece := MeshInstance3D.new()
+		piece.mesh = box
+		piece.position = Vector3(strip.get_center().x, 0.01, strip.get_center().y)
+		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		piece.add_to_group(ShaftLook.MARKINGS_GROUP)
+		band.add_child(piece)
 	# The frame: a post at each corner of the plate, up past the head.
 	for corner: Vector2 in [Vector2(-1.0, -1.0), Vector2(1.0, -1.0), Vector2(1.0, 1.0), Vector2(-1.0, 1.0)]:
 		var at := Vector2(corner.x * (size.x * 0.5 - POST * 0.5), corner.y * (size.y * 0.5 - POST * 0.5))

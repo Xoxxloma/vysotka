@@ -766,6 +766,62 @@ static func _column_cables(look: Node3D, item: Dictionary, index: int) -> int:
 	return 1
 
 
+## Task 27, §4 (docs/levels/tier2.md: «цеховая подвесная лампа»): the
+## workshops' pendant lamp - a steel shade over its light, its rim lit from
+## within, on its rod up to the trusses; no shadow of its own.
+const SHADE_RADIUS := 0.3
+const SHADE_HIGH := 0.24
+const SHADE_ROD := 1.8
+static var _shade_paint: StandardMaterial3D
+
+
+static func _shade(tint: Color) -> Node3D:
+	if _shade_paint == null:
+		_shade_paint = StandardMaterial3D.new()
+		_shade_paint.albedo_color = Color(0.22, 0.23, 0.25)
+		_shade_paint.metallic = 0.6
+		_shade_paint.roughness = 0.45
+	var holder := Node3D.new()
+	holder.name = "Shade"
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.07
+	cone.bottom_radius = SHADE_RADIUS
+	cone.height = SHADE_HIGH
+	cone.material = _shade_paint
+	var shade := MeshInstance3D.new()
+	shade.name = "Cone"
+	shade.mesh = cone
+	shade.position.y = SHADE_HIGH * 0.5
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(shade)
+	var face := CylinderMesh.new()
+	face.top_radius = SHADE_RADIUS - 0.03
+	face.bottom_radius = SHADE_RADIUS - 0.03
+	face.height = 0.01
+	var hot := StandardMaterial3D.new()
+	hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hot.albedo_color = Color(minf(tint.r * 1.4, 1.0), minf(tint.g * 1.4, 1.0), minf(tint.b * 1.4, 1.0))
+	face.material = hot
+	var glow := MeshInstance3D.new()
+	glow.name = "Face"
+	glow.mesh = face
+	glow.position.y = 0.01
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(glow)
+	var rod := CylinderMesh.new()
+	rod.top_radius = 0.015
+	rod.bottom_radius = 0.015
+	rod.height = SHADE_ROD
+	rod.material = _shade_paint
+	var hang := MeshInstance3D.new()
+	hang.name = "Rod"
+	hang.mesh = rod
+	hang.position.y = SHADE_HIGH + SHADE_ROD * 0.5
+	hang.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(hang)
+	return holder
+
+
 ## Task 27, §4: a stencilled number or name in the factory's paint
 ## (T2Materials.stencil) - on the floor (`floor`: flat, its top to the far
 ## wall, read from the camera's side) or on a wall's face `lift` up, `yaw` its face.
@@ -874,6 +930,8 @@ static func _lamp(look: Node3D, item: Dictionary) -> int:
 	# Q-34 (R-76): a plain lamp lights the floor and the things, not the figures.
 	light.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
 	holder.add_child(light)
+	if bool(item.get("shade", false)):
+		holder.add_child(_shade(tint))
 	if bool(item.get("bulb", false)):
 		# A bulb in its cage on the wall (the basement's cold lamp): seen, not a hole.
 		var bulb := MeshInstance3D.new()
@@ -1005,6 +1063,12 @@ static func _kit(look: Node3D, item: Dictionary, index: int) -> int:
 	if kit == null:
 		return 0
 	kit.name = "Kit%d_%s" % [index, item["kit"]]
+	if bool(item.get("dark", false)):
+		# Task 27, §4: the workshops' amber only of the melt and the screens -
+		# a wall thing's light off, its glow kept.
+		for light in kit.find_children("*", "OmniLight3D", true, false):
+			light.get_parent().remove_child(light)
+			light.free()
 	kit.position = Vector3(at.x, float(item.get("lift", 0.0)), at.y)
 	kit.rotation.y = deg_to_rad(-float(item.get("yaw", 0.0)))
 	if kit.position.y < 0.0:
