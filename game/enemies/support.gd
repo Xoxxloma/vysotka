@@ -114,26 +114,58 @@ func has_company() -> bool:
 
 ## The middle of the crowd (§8як.18): the mean of the room's living enemies on their
 ## feet but the supports, on the floor, inside the room; its own place when none.
+## Its own share of it (the critic, the lead): with another healer alive, those
+## nearer to it than to every other - two healers, two rings, two marks; the whole
+## crowd when none is nearer to it (it comes closer, and the crowd splits).
 func crowd_middle() -> Vector3:
-	var sum := Vector3.ZERO
-	var count := 0
+	var healers: Array[Vector3] = []
+	var crowd: Array[Vector3] = []
 	for node: Node in get_tree().get_nodes_in_group(GROUP):
-		if node == self or node is not Enemy or node is Support:
+		if node == self or node is not Enemy:
 			continue
 		var other: Enemy = node
-		if other.health == null or other.health.is_dead() or not other._takes_space():
+		if other.health == null or other.health.is_dead():
 			continue
-		sum += flat(other.global_position)
-		count += 1
-	if count == 0:
+		if other is Support:
+			if (other as Support).has_aura():
+				healers.append(flat(other.global_position))
+			continue
+		if other._takes_space():
+			crowd.append(flat(other.global_position))
+	if crowd.is_empty():
 		return flat(global_position)
-	var spot := sum / float(count)
+	var own := _own_share(crowd, healers)
+	var spot := _mean(own if not own.is_empty() else crowd)
 	if room_nav != null:
 		var room := room_nav.bounds().grow(-ROOM_MARGIN)
 		if room.has_area():
 			spot.x = clampf(spot.x, room.position.x, room.end.x)
 			spot.z = clampf(spot.z, room.position.y, room.end.y)
 	return spot
+
+
+## Of `crowd`, those nearer to it than to each of the other `healers` (a tie its).
+func _own_share(crowd: Array[Vector3], healers: Array[Vector3]) -> Array[Vector3]:
+	if healers.is_empty():
+		return crowd
+	var here := flat(global_position)
+	var out: Array[Vector3] = []
+	for at in crowd:
+		var mine := true
+		for healer in healers:
+			if healer.distance_squared_to(at) < here.distance_squared_to(at):
+				mine = false
+				break
+		if mine:
+			out.append(at)
+	return out
+
+
+static func _mean(points: Array[Vector3]) -> Vector3:
+	var sum := Vector3.ZERO
+	for at in points:
+		sum += at
+	return sum / float(points.size())
 
 
 ## Where it wants to stand: behind its shield as the hero sees it, 6-9 m from

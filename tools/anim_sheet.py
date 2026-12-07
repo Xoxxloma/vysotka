@@ -291,6 +291,11 @@ print("pages:", len(pages))
 
 
 # --- the GIFs in real tempo ----------------------------------------------------------------
+def gif_tempo(count):
+    """Each frame's ms for `count` frames at 30 fps as a GIF keeps them (hundredths)."""
+    return [40 if i % 3 == 2 else 30 for i in range(count)]
+
+
 gifs = []
 for who, info in REPORT.items():
     for label in info.get("walks", {}):
@@ -305,8 +310,9 @@ for who, info in REPORT.items():
             im = Image.open(os.path.join(folder, n)).convert("RGB")
             frames.append(im.convert("P", palette=Image.ADAPTIVE, colors=128))
         out = os.path.join(SHEET, "gif", f"{who}_{label}.gif")
-        # Every 2nd frame of 60 fps: 1/30 s each - the real tempo.
-        frames[0].save(out, save_all=True, append_images=frames[1:], duration=33, loop=0, optimize=False)
+        # Every 2nd frame of 60 fps: 1/30 s each - the real tempo. A GIF keeps
+        # hundredths (33 ms plays as 30: 11 % fast, the critic): 30, 30, 40 ms by turns.
+        frames[0].save(out, save_all=True, append_images=frames[1:], duration=gif_tempo(len(frames)), loop=0, optimize=False)
         gifs.append(out)
 print("gifs:", len(gifs))
 

@@ -331,3 +331,24 @@ func test_its_ring_cut_to_the_room_s_floor() -> bool:
 	check(holes.size() == AuraLook.HOLES and (holes[0] as Vector4).is_equal_approx(Vector4(3.0, -0.5, 5.0, 1.5)), "the shaft its first hole: %s" % [holes])
 	check(material.shader.code.contains("discard"), "nothing drawn past them")
 	return true
+
+
+
+## The critic, the lead (§8як.17: up to two healers a wave): each healer keeps to
+## the middle of its own share of the crowd - those nearer to it than to the
+## other - not both to one middle, their rings one on the other.
+func test_two_healers_split_the_crowd() -> bool:
+	_begin()
+	var west := _support(Vector3(-6.0, 0.0, 0.0))
+	var east := _support(Vector3(6.0, 0.0, 0.0))
+	check(west.global_position.distance_to(east.global_position) > west.aura_radius() * 2.0, "control: the two apart more than their rings")
+	for at: Vector3 in [Vector3(-9.0, 0.0, 2.0), Vector3(-7.0, 0.0, 4.0), Vector3(7.0, 0.0, 2.0), Vector3(9.0, 0.0, 4.0)]:
+		_enemy(CREEP_SCENE, at)
+	await physics_frames(2)
+	check(west.crowd_middle().distance_to(Vector3(-8.0, 0.0, 3.0)) < 0.3, "the west one to its own group: %s" % west.crowd_middle())
+	check(east.crowd_middle().distance_to(Vector3(8.0, 0.0, 3.0)) < 0.3, "the east one to its own: %s" % east.crowd_middle())
+	# One healer: the whole crowd as before.
+	east.health.apply_hit(HitInfo.make(999.0, HitInfo.KIND_MELEE))
+	await physics_frames(2)
+	check(west.crowd_middle().distance_to(Vector3(0.0, 0.0, 3.0)) < 0.3, "alone: the whole crowd's middle: %s" % west.crowd_middle())
+	return true
