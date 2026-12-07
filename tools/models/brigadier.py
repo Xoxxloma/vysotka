@@ -22,7 +22,6 @@ os.makedirs(out, exist_ok=True)
 arm, body = blib.load(src)
 SPINE = "mixamorig:Spine2"
 BOARD_Z = 2.095
-POSTS_Z = 1.96
 
 
 def on_board(p):
@@ -40,7 +39,7 @@ bm.from_mesh(body.data)
 bm.verts.ensure_lookup_table()
 mw = body.matrix_world
 stick = [f for f in bm.faces if all(on_stick(mw @ v.co) for v in f.verts)]
-if debug:
+if debug and (len(args) < 4 or args[3] == "stick"):
     dbg = bmesh.new()
     made = {}
     for f in stick:
@@ -114,16 +113,63 @@ board = blib.new_object("Board", board_bm, [body.data.materials[0], panel_mat])
 blib.finish(board)
 blib.bind(board, arm, SPINE)
 
-# The frame's posts under the board (behind the head, up to it): rigid to Spine2.
+# The frame's posts under the board: the two thin struts at its ends, up to it
+# (islands narrow across, reaching the board's foot, behind the head) - rigid to
+# Spine2 as the board is. Only them: a wide box took the coils and the shoulder
+# plates' rims too, and their seam with the shoulders tore in the rope's pull
+# (dev1's sheet: Spine2 +267 % in pulling_rope).
+STRUT_WIDE = 0.12
+bm = bmesh.new()
+bm.from_mesh(body.data)
+bm.verts.ensure_lookup_table()
+seen, struts = set(), []
+for v in bm.verts:
+    if v.index in seen:
+        continue
+    isl, todo = [], [v]
+    seen.add(v.index)
+    while todo:
+        x = todo.pop()
+        isl.append(x.index)
+        for e in x.link_edges:
+            o = e.other_vert(x)
+            if o.index not in seen:
+                seen.add(o.index)
+                todo.append(o)
+    ps = [mw @ bm.verts[i].co for i in isl]
+    xs, ys, zs = [q.x for q in ps], [q.y for q in ps], [q.z for q in ps]
+    mid_x = sum(xs) / len(xs)
+    if (max(xs) - min(xs) < STRUT_WIDE and max(zs) >= BOARD_Z - 0.06 and min(zs) < BOARD_Z - 0.04
+            and min(ys) > 0.05 and 0.15 < abs(mid_x + 0.075) < 0.5):
+        struts.append(isl)
+bm.free()
 spine = body.vertex_groups[SPINE]
 posts = 0
-for v in body.data.vertices:
-    p = mw @ v.co
-    if POSTS_Z <= p.z < BOARD_Z + 0.02 and 0.15 <= p.y <= 0.37 and -0.52 <= p.x <= 0.345:
+for isl in struts:
+    for i in isl:
+        v = body.data.vertices[i]
         for g in list(v.groups):
             body.vertex_groups[g.group].remove([v.index])
         spine.add([v.index], 1.0, "REPLACE")
         posts += 1
+if debug and len(args) > 3 and args[3] == "posts":
+    dbg = bmesh.new()
+    made = {}
+    chosen = {i for isl in struts for i in isl}
+    for poly in body.data.polygons:
+        if all(i in chosen for i in poly.vertices):
+            vs = []
+            for i in poly.vertices:
+                if i not in made:
+                    made[i] = dbg.verts.new(mw @ body.data.vertices[i].co + Vector((0, 0.004, 0)))
+                vs.append(made[i])
+            dbg.faces.new(vs)
+    cut_ob = blib.new_object("Cut", dbg, [])
+    blib.bind(cut_ob, arm, SPINE)
+    blib.export(os.path.join(out, "props.glb"), [body, cut_ob])
+    json.dump({"meshes": ["Cut"], "points": []}, open(os.path.join(out, "spec.json"), "w"))
+    print("DEBUG struts", len(struts), "verts", posts)
+    sys.exit(0)
 
 pts = [board.matrix_world @ v.co for v in board.data.vertices]
 lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
