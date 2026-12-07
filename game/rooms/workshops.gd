@@ -196,6 +196,7 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 		overhead(layout)
 	if FACTORY_FORMS.has(form):
 		wet(layout)
+		oil(layout)
 		# Task 27, §4: the workshops' amber only of the melt and the screens -
 		# every wall and overhead thing's light off (its glow kept).
 		for item: Dictionary in layout.decor:
@@ -243,6 +244,28 @@ static func windows(layout: RoomLayout) -> void:
 		x += 0.25
 	for at in placed:
 		layout.decor.append({"kind": "windows", "wall": "north", "from": at - 0.01, "to": at + 0.01, "count": 1, "tall": true})
+
+
+## Task 27, §4 (the critic after a09953c: the oil only by the machines and the
+## ways, no camouflage): a small dark glossy stain before each numbered
+## machine's south side, OIL_OFF out, OIL_SIZE, on free floor (PlaceLook's "wet"
+## with no glow - its glass dark).
+const OIL_OFF := 0.45
+const OIL_SIZE := Vector2(0.8, 1.2)
+
+
+static func oil(layout: RoomLayout) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([String(layout.id), &"oil"])
+	for index in layout.obstacles.size():
+		var kind := String(layout.obstacle_kind(index))
+		if not kind.begins_with(PlaceRooms.KIT_PREFIX) or not NUMBERED.has(kind.trim_prefix(PlaceRooms.KIT_PREFIX)):
+			continue
+		var rect := layout.obstacles[index]
+		var size := rng.randf_range(OIL_SIZE.x, OIL_SIZE.y)
+		var at := Vector2(rect.get_center().x + rng.randf_range(-rect.size.x, rect.size.x) * 0.3, rect.end.y + OIL_OFF)
+		if layout.is_free(at, size * WET_FREE) and not layout.on_machine(at, size * WET_FREE):
+			layout.decor.append({"kind": "wet", "at": at, "size": size, "yaw": rng.randf_range(0.0, 180.0), "oil": true})
 
 
 ## Task 27, §4 (docs/levels/tier2.md «Во всех комнатах яруса: Управдом - табло
@@ -380,7 +403,7 @@ static func floor_cables(layout: RoomLayout) -> void:
 ## WET_OFF off it by the room's seed, on free floor, its glass catching the
 ## lamp's cold (PlaceLook's decor "wet", "glow").
 const WET_OFF := 0.7
-const WET_SIZE := Vector2(1.4, 2.2)
+const WET_SIZE := Vector2(1.0, 1.5)
 const WET_FREE := 0.35
 
 

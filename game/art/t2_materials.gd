@@ -17,19 +17,20 @@ const SEED := 2091
 const FLOOR_TILE := 12.0
 const FLOOR_PIXELS := 256
 const POUR := 4.0
-## (The lead after slice 3: the references' wet dark concrete - darker, wetter;
-## R-76 keeps it lighter than the characters, so its gloss says the wet.)
-const COLOR_CONCRETE := Color(0.4, 0.4, 0.4)
-const COLOR_WORN := Color(0.47, 0.47, 0.47)
+## (The lead after slice 3: the references' wet concrete - its gloss says the
+## wet, not its tone: R-76 with a margin - lighter than the hero's torso by a
+## tenth at least (QA's floor13: 0.320 against 0.317 at 0.40). The critic: no
+## camouflage - the oil is no stain of the texture, only a machine's (Workshops.oil).)
+const COLOR_CONCRETE := Color(0.46, 0.46, 0.46)
+const COLOR_WORN := Color(0.52, 0.52, 0.52)
 const COLOR_JOINT := Color(0.36, 0.36, 0.36)
-## Oil: dark, a little warm, glossy (its roughness OIL_ROUGH, the rest FLOOR_ROUGH).
-const COLOR_OIL := Color(0.27, 0.26, 0.25)
-const OIL_ROUGH := 0.12
-const FLOOR_ROUGH := 0.5
+const FLOOR_ROUGH := 0.45
+## The wet sheen's play: the roughness this much either side.
+const ROUGH_PLAY := 0.08
 const FLOOR_SPECULAR := 0.65
 ## The shavings: bright steel specks, SHAVINGS of them in a texture.
 const COLOR_SHAVING := Color(0.66, 0.67, 0.69)
-const SHAVINGS := 110
+const SHAVINGS := 60
 ## The paint: grey-green oil paint, chipped to the primer and the rust.
 const PAINT_TILE := 2.0
 const PAINT_PIXELS := 128
@@ -62,20 +63,17 @@ static func factory_floor() -> StandardMaterial3D:
 		return _floor
 	var size := FLOOR_PIXELS
 	var wear := _noise(SEED, 0.01, 3).get_seamless_image(size, size)
-	var oil := _noise(SEED + 1, 0.022, 2).get_seamless_image(size, size)
+	var wet := _noise(SEED + 1, 0.02, 2).get_seamless_image(size, size)
 	var grain := _noise(SEED + 2, 0.12, 2).get_seamless_image(size, size)
 	var image := Image.create_empty(size, size, false, Image.FORMAT_RGB8)
 	var rough := Image.create_empty(size, size, false, Image.FORMAT_L8)
 	for x in size:
 		for y in size:
 			var tone := COLOR_CONCRETE.lerp(COLOR_WORN, smoothstep(0.55, 0.8, wear.get_pixel(x, y).r))
-			tone = tone * (0.94 + grain.get_pixel(x, y).r * 0.1)
-			# (The author's frame of slice 1: stains everywhere read a camouflage -
-			# fewer, softer.)
-			var stain := smoothstep(0.24, 0.14, oil.get_pixel(x, y).r)
-			tone = tone.lerp(COLOR_OIL, stain * 0.7)
+			tone = tone * (0.95 + grain.get_pixel(x, y).r * 0.08)
 			image.set_pixel(x, y, tone)
-			rough.set_pixel(x, y, Color.from_hsv(0.0, 0.0, lerpf(FLOOR_ROUGH, OIL_ROUGH, stain)))
+			# Its wet sheen: the gloss a little more or less, no stain of it.
+			rough.set_pixel(x, y, Color.from_hsv(0.0, 0.0, FLOOR_ROUGH + (wet.get_pixel(x, y).r - 0.5) * 2.0 * ROUGH_PLAY))
 	# The pours' joints.
 	var joint := int(size * POUR / FLOOR_TILE)
 	for at in range(0, size, joint):

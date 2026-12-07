@@ -35,31 +35,41 @@ func test_the_workshops_stand_on_the_factory_s_concrete() -> bool:
 
 
 func test_the_floor_is_worn_oiled_and_strewn_with_shavings() -> bool:
+	# The critic after a09953c: no camouflage - the floor's picture no oil stain,
+	# its wet sheen all over (its gloss FLOOR_ROUGH, a little either side); the
+	# oil a machine's (Workshops.oil). R-76 with a margin: its tone lifted.
 	var floor := T2Materials.factory_floor()
 	var albedo := floor.albedo_texture.get_image()
 	var rough := floor.roughness_texture.get_image() if floor.roughness_texture != null else null
-	check(rough != null, "§4 its gloss in a map: the oil's")
+	check(rough != null, "§4 its gloss in a map")
 	if rough == null:
 		return true
 	if albedo.is_compressed():
 		albedo.decompress()
-	var glossy := 0
-	var matte := 0
+	var darkest := 1.0
 	var bright := 0
-	for x in range(0, albedo.get_width(), 2):
-		for y in range(0, albedo.get_height(), 2):
-			var r := rough.get_pixel(x, y).r
-			# (The lead after slice 3: the wet concrete - its gloss lower all over, the oil's lower still.)
-			if r < 0.3:
-				glossy += 1
-			elif r > 0.4 and r < 0.6:
-				matte += 1
+	var glossiest := 1.0
+	var roughest := 0.0
 	for x in albedo.get_width():
 		for y in albedo.get_height():
-			if albedo.get_pixel(x, y).get_luminance() > 0.6:
+			var tone := albedo.get_pixel(x, y).get_luminance()
+			darkest = minf(darkest, tone)
+			if tone > 0.6:
 				bright += 1
-	check(glossy > 50 and matte > glossy, "§4 oil stains glossier than the concrete: %d glossy, %d matte" % [glossy, matte])
-	check(bright > 100, "§4 the shavings: %d bright specks" % bright)
+			var r := rough.get_pixel(x, y).r
+			glossiest = minf(glossiest, r)
+			roughest = maxf(roughest, r)
+	check(darkest > 0.33, "§4 no dark stain in its picture: the darkest %.2f" % darkest)
+	check(roughest < T2Materials.FLOOR_ROUGH + T2Materials.ROUGH_PLAY + 0.02 and glossiest > T2Materials.FLOOR_ROUGH - T2Materials.ROUGH_PLAY - 0.02, "§4 its wet sheen all over: %.2f-%.2f" % [glossiest, roughest])
+	check(bright > 40, "§4 the shavings: %d bright specks" % bright)
+	var stains := 0
+	for form in Workshops.FACTORY_FORMS:
+		var layout := _layout(form)
+		for item: Dictionary in layout.decor.filter(func(i: Dictionary) -> bool: return i.get("kind") == "wet" and bool(i.get("oil", false))):
+			stains += 1
+			var at: Vector2 = item["at"]
+			check(layout.obstacles.any(func(rect: Rect2) -> bool: return rect.grow(Workshops.OIL_OFF + 0.05).has_point(at)), "§4 %s: the oil by a machine" % layout.id)
+	check(stains >= 6, "§4 the oil stains by the machines: %d" % stains)
 	return true
 
 
@@ -226,7 +236,7 @@ func test_the_workshops_wet_floor_windows_cables_and_zones() -> bool:
 	for form in Workshops.FACTORY_FORMS:
 		var layout := _layout(form)
 		var lamps := layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "lamp")
-		var wet := layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "wet")
+		var wet := layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "wet" and not bool(item.get("oil", false)))
 		check(lamps.is_empty() or not wet.is_empty(), "§4 %s: puddles under its lamps: %d" % [layout.id, wet.size()])
 		for puddle: Dictionary in wet:
 			check(puddle.get("glow") == Workshops.LAMP_COLOR, "§4 %s: a puddle catching the lamps' cold" % layout.id)
