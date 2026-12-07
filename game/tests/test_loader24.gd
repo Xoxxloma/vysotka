@@ -4,7 +4,9 @@
 ## ram over there, unstunned; dodged into a wall - stunned 2 s and every hit ×2
 ## while it lasts; on the open floor (§8яв.3а) a skid, stunned 1 s, no ×2; its own
 ## on the strip knocked down as by the brute's charge; a hazard on its line takes
-## it; nearer than 3 m it backs off, no blow; the brute's armour in the drum's loop.
+## it; nearer than loader/thrust_from 2.5 m it lifts (§8як.15: its three attacks,
+## test_loader_attacks28), no ram; the brute's armour in the drum's loop. The
+## rams from further than loader/ram_from 6 m (§8як.15).
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -61,7 +63,7 @@ func _until(condition: Callable, limit: float) -> bool:
 func test_the_numbers_are_the_rules() -> bool:
 	var numbers := {
 		&"loader/aim": 1.0, &"loader/aim_track": 0.7, &"loader/ram_length": 10.0, &"loader/damage": 30.0,
-		&"loader/knock_m": 6.0, &"loader/stun": 2.0, &"loader/stun_taken": 2.0, &"loader/ram_min": 3.0,
+		&"loader/knock_m": 6.0, &"loader/stun": 2.0, &"loader/stun_taken": 2.0, &"loader/ram_from": 6.0,
 		&"loader/recover": 0.8, &"loader/cooldown": 2.5, &"loader/skid": 1.0,
 	}
 	for key: StringName in numbers:
@@ -104,7 +106,8 @@ func test_the_strip_follows_him_0_7_s_then_stands() -> bool:
 
 func test_dodged_into_a_wall_stunned_2_s_hits_x2() -> bool:
 	_begin(Vector3(0.0, 0.0, -11.0))
-	var loader := _loader(Vector3(0.0, 0.0, -6.0))
+	# (§8як.15: further than 6 m - the ram; its 10 m reach the wall.)
+	var loader := _loader(Vector3(0.0, 0.0, -4.5))
 	check(await _until(func() -> bool: return loader.state == Brute.State.CHARGE_WINDUP, 3.0), "control: it aims")
 	await _until(func() -> bool: return loader.aimed() > 0.75, 1.0)
 	_player.teleport(Vector3(5.0, 0.0, -11.0))
@@ -125,13 +128,14 @@ func test_dodged_into_a_wall_stunned_2_s_hits_x2() -> bool:
 
 func test_dodged_on_the_open_floor_a_skid_1_s_no_x2() -> bool:
 	_begin(Vector3(0.0, 0.0, 2.0), Vector2(24.0, 44.0))
-	var loader := _loader(Vector3(0.0, 0.0, 8.0))
+	# (§8як.15: further than 6 m - the ram.)
+	var loader := _loader(Vector3(0.0, 0.0, 9.0))
 	check(await _until(func() -> bool: return loader.state == Brute.State.CHARGE_WINDUP, 3.0), "control: it aims")
 	await _until(func() -> bool: return loader.aimed() > 0.75, 1.0)
 	_player.teleport(Vector3(6.0, 0.0, 2.0))
 	check(await _until(func() -> bool: return loader.rams_skidded > 0, 3.0), "the lead's 1: its 10 m run out in the open")
 	check(loader.rams_crashed == 0, "no wall")
-	check(absf(loader.global_position.z - (8.0 - 10.0)) < 1.0, "§8яв.1 about 10 m: z %.2f" % loader.global_position.z)
+	check(absf(loader.global_position.z - (9.0 - 10.0)) < 1.0, "§8яв.1 about 10 m: z %.2f" % loader.global_position.z)
 	check(loader.is_stunned() and not loader.is_open(), "§8яв.3а a skid: stunned, its back open, no ×2")
 	var hp := loader.health.hp
 	loader.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE, _player))
@@ -195,16 +199,17 @@ func test_a_hazard_on_its_line_takes_it_the_ram_over() -> bool:
 	return true
 
 
-func test_nearer_than_3_m_it_backs_off_no_blow() -> bool:
+func test_nearer_than_2_5_m_it_lifts_no_ram() -> bool:
 	_begin(Vector3(0.0, 0.0, 0.0))
 	var loader := _loader(Vector3(0.0, 0.0, 1.8))
-	var at_aim := -1.0
+	var lifted := false
 	for i in 120:
 		await physics_frames(1)
-		if loader.is_charging():
-			at_aim = Enemy.flat(loader.global_position).distance_to(Enemy.flat(_player.global_position))
+		check(not loader.is_charging(), "§8як.15 no ram from 1.8 m")
+		if loader.state == Brute.State.GRAB_WINDUP:
+			lifted = true
 			break
-	check(at_aim >= 2.9, "§8яв.3а no ram from under 3 m: it backs off first, aims from %.2f" % at_aim)
+	check(lifted, "§8як.15 nearer than 2.5 m: the lift")
 	return true
 
 

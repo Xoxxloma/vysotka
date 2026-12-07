@@ -16,14 +16,27 @@
 ## A hazard on its line - a panel, a pipe, a barrel (EnvTarget) - takes it as a
 ## knocked enemy (its harm, a panel's death), a press warning on its plate holds
 ## it there for the blow; the ram ends on it as on a wall, stunned. It rams
-## from `loader/ram_min` 3 m to `loader/ram_max` 11 m along a clear line, no
-## sooner than `loader/cooldown` 2.5 s after the last ram ended; nearer it
-## backs off to make room (no blow up close). The brute's front armour
+## from `loader/ram_from` 6 m (§8як.15) to `loader/ram_max` 11 m along a clear
+## line, no sooner than `loader/cooldown` 2.5 s after the last ram ended. The brute's front armour
 ## (BruteArmor, the drum's loop: a drum's shot breaks it), never grabbed, a
 ## thrown body stops at it. Health `loader/hp` - the brute's 120 (tier 2 scales it).
-## Its look till its art: the brute's model under a grey tint, two forks from
-## its hands of primitives and a battery block on its back (no yellow-black
-## stripes yet: gold on an enemy is the elite's, the art's list has it).
+## Rules §8як.15 (the author: three attacks as the brute's): by the distance to
+## the hero - further than `loader/ram_from` 6 m on a clear line, the ram; from
+## `loader/thrust_from` 2.5 m to 6 m, the forks' thrust (the brute's piston on
+## its own numbers: a strip `loader/thrust_width` 1.2 x `loader/thrust_length`
+## 6 m from its body, `loader/thrust_windup` 0.8 s, `loader/thrust_damage` 20,
+## `loader/thrust_knockback` 10, `loader/thrust_recovery` 0.8 s); nearer, the
+## lift (the brute's grab: a rectangle `loader/lift_length` 2.5 x `loader/lift_width`
+## 1.6 m before it, `loader/lift_windup` 0.7 s; caught - lifted over it and
+## thrown `loader/lift_toss` 5 m behind it, `loader/lift_damage` 20, the hero
+## `loader/lift_stun` 0.4 s without control; it stands `loader/lift_recovery`
+## 1.2 s with its back to him). The brute's piston and grab read its keys as
+## these (KEY_MAP); between attacks `loader/rest` 1.5 s, the ram no sooner
+## than `loader/cooldown`. No attack tokens (the brute's way). Task 28: the ram's
+## blow its body (r + FORK_BODY_MARGIN) and its forks' box ahead
+## (`loader/fork_reach`, `loader/fork_half_width`, its body's scale), the strip
+## as wide. Its look its own model (LoaderLook); without it (the capsules asked
+## for, a clone without LFS) the brute's model, grey, primitive forks and battery.
 class_name Loader
 extends Brute
 
@@ -35,7 +48,6 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"loader/aim_track": 0.7,
 	&"loader/ram_length": 10.0,
 	&"loader/ram_speed": 14.0,
-	&"loader/ram_min": 3.0,
 	&"loader/ram_max": 11.0,
 	&"loader/damage": 30.0,
 	&"loader/knock_m": 6.0,
@@ -44,11 +56,49 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"loader/stun_taken": 2.0,
 	&"loader/skid": 1.0,
 	&"loader/cooldown": 2.5,
+	# Rules §8як.15: the choice by distance, the thrust, the lift, the rest.
+	&"loader/ram_from": 6.0,
+	&"loader/thrust_from": 2.5,
+	&"loader/thrust_width": 1.2,
+	&"loader/thrust_length": 6.0,
+	&"loader/thrust_windup": 0.8,
+	&"loader/thrust_damage": 20.0,
+	&"loader/thrust_knockback": 10.0,
+	&"loader/thrust_recovery": 0.8,
+	&"loader/lift_length": 2.5,
+	&"loader/lift_width": 1.6,
+	&"loader/lift_windup": 0.7,
+	&"loader/lift_hold": 0.5,
+	&"loader/lift_toss": 5.0,
+	&"loader/lift_damage": 20.0,
+	&"loader/lift_stun": 0.4,
+	&"loader/lift_recovery": 1.2,
+	&"loader/rest": 1.5,
+	# Task 28: the ram's forks (its scene's metres, times its body's scale).
+	&"loader/fork_reach": 1.2,
+	&"loader/fork_half_width": 1.08,
 }
+## Rules §8як.15: the brute's piston and grab on the loader's keys (drawn at
+## these sizes, no growth: KEY_MAP's keys are no zones).
+const KEY_MAP: Dictionary[StringName, StringName] = {
+	&"brute/piston_windup": &"loader/thrust_windup",
+	&"brute/piston_length": &"loader/thrust_length",
+	&"brute/piston_width": &"loader/thrust_width",
+	&"brute/piston_damage": &"loader/thrust_damage",
+	&"brute/piston_knockback": &"loader/thrust_knockback",
+	&"brute/piston_stuck": &"loader/thrust_recovery",
+	&"brute/grab_windup": &"loader/lift_windup",
+	&"brute/grab_hold": &"loader/lift_hold",
+}
+## The ram's body margin round its radius (task 28: r + 0.1).
+const FORK_BODY_MARGIN := 0.1
+## The ram's dust under it, a puff every this many seconds.
+const DUST_EVERY := 0.12
+## The lift: the hero's highest over it (metres); its throw's tag the brute's
+## grab's (GRAB_TAG).
+const TOSS_HIGH := 2.6
 ## The tag of its ram (the run log: loader_ram).
 const RAM_TAG := &"ram"
-## Nearer than ram_min it backs off this far at a time.
-const BACK_OFF := 2.0
 ## The hero's slide when nobody reads his friction (player/friction).
 const HERO_FRICTION := 60.0
 ## Its tint and its parts (no signal colour: grey, dark steel).
@@ -62,6 +112,15 @@ var _aimed: float = 0.0
 ## Seconds left of the stun after a dodged ram (hits do ×loader/stun_taken).
 var _crash_left: float = 0.0
 ## Rams that ran into the hero, crashed (a wall, a machine), skidded, hazards met (tests, the record).
+## Seconds before its next attack (loader/rest after one).
+var _rest_left: float = 0.0
+var _dust_left: float = 0.0
+## The lift's start (flat) and its way (the throw lands behind).
+var _lift_from: Vector3 = Vector3.ZERO
+var _was: State = State.IDLE
+## Thrusts struck, lifts thrown (tests, the record).
+var thrusts: int = 0
+var lifts: int = 0
 var rams_hit: int = 0
 var rams_crashed: int = 0
 var rams_skidded: int = 0
@@ -83,6 +142,14 @@ func _tuning() -> Dictionary[StringName, float]:
 	var all: Dictionary[StringName, float] = Brute.TUNING.duplicate()
 	all.merge(TUNING_OWN, true)
 	return all
+
+
+func tune(key: StringName) -> float:
+	return super.tune(KEY_MAP.get(key, key))
+
+
+func _zone(key: StringName) -> float:
+	return tune(key) if KEY_MAP.has(key) else super._zone(key)
 
 
 func _max_hp() -> float:
@@ -114,6 +181,7 @@ func stops_thrown() -> bool:
 func _physics_process(delta: float) -> void:
 	if _crash_left > 0.0:
 		_crash_left = maxf(_crash_left - delta, 0.0) if is_stunned() else 0.0
+	_rest_left = maxf(_rest_left - delta, 0.0)
 	super._physics_process(delta)
 
 
@@ -126,17 +194,7 @@ func _tick(delta: float) -> void:
 		State.IDLE:
 			_enter(State.CHASE)
 		State.CHASE:
-			var distance := distance_to_target()
-			if distance < tune(&"loader/ram_min"):
-				# No blow up close: it backs off to make room for a ram.
-				var away := flat(global_position) - flat(target.global_position)
-				if away.length_squared() < 0.0001:
-					away = -facing
-				walk_to(global_position + away.normalized() * BACK_OFF, tune(&"loader/speed") * pace(), delta)
-				face(direction_to_target())
-				return
-			if distance <= tune(&"loader/ram_max") and _charge_cooldown_left <= 0.0 and charge_line_clear(target.global_position):
-				_enter(State.CHARGE_WINDUP)
+			if _rest_left <= 0.0 and _choose():
 				return
 			walk_to(target.global_position, tune(&"loader/speed") * pace(), delta)
 			if move_velocity.length_squared() > 0.0001:
@@ -152,16 +210,42 @@ func _tick(delta: float) -> void:
 				_draw_charge()
 		State.CHARGE:
 			_ram(delta)
-		State.RECOVERY:
-			_state_left -= delta
-			if _state_left <= TIMER_EPSILON:
-				_enter(State.CHASE)
+		State.PISTON, State.JAMMED, State.GRAB_WINDUP, State.GRAB_HOLD, State.RECOVERY:
+			# The brute's thrust (its piston) and lift (its grab) on these keys.
+			super._tick(delta)
 		_:
 			_enter(State.CHASE)
 
 
+## Rules §8як.15: its attack by the distance to the hero - the ram further than
+## loader/ram_from (a clear line, its cooldown over), the thrust from
+## loader/thrust_from (a clear line), the lift nearer (him in its rectangle, not
+## dashing). True when one began.
+func _choose() -> bool:
+	var distance := distance_to_target()
+	var hero := target as Player
+	if distance > tune(&"loader/ram_from"):
+		if distance <= tune(&"loader/ram_max") and _charge_cooldown_left <= 0.0 and charge_line_clear(target.global_position):
+			_enter(State.CHARGE_WINDUP)
+			return true
+		return false
+	if not has_clear_line(target.global_position):
+		return false
+	if distance >= tune(&"loader/thrust_from"):
+		_enter(State.PISTON)
+		return true
+	if hero != null and (hero.is_dashing() or hero.is_seized()):
+		return false
+	_enter(State.GRAB_WINDUP)
+	return true
+
+
 func _enter(next: State) -> void:
+	var was := state
+	_was = was
 	super._enter(next)
+	if next == State.CHASE and was != State.IDLE and was != State.CHASE:
+		_rest_left = tune(&"loader/rest")
 	match next:
 		State.CHARGE_WINDUP:
 			_aimed = 0.0
@@ -172,8 +256,19 @@ func _enter(next: State) -> void:
 		State.CHARGE:
 			move_velocity = _charge_direction * tune(&"loader/ram_speed")
 		State.RECOVERY:
-			_state_left = tune(&"loader/recover") * rest_scale()
-			_charge_cooldown_left = tune(&"loader/cooldown")
+			if was == State.GRAB_HOLD:
+				# §8як.15: its back to the hero it threw, a window for blows.
+				_state_left = tune(&"loader/lift_recovery") * rest_scale()
+			elif was == State.GRAB_WINDUP:
+				# The forks closed on air.
+				_state_left = tune(&"loader/thrust_recovery") * rest_scale()
+			else:
+				_state_left = tune(&"loader/recover") * rest_scale()
+				_charge_cooldown_left = tune(&"loader/cooldown")
+		State.GRAB_WINDUP:
+			_lift_from = flat(global_position)
+		State.JAMMED:
+			thrusts += 1
 
 
 ## The strip turned at the hero again from where it stands.
@@ -210,16 +305,20 @@ func _ram(delta: float) -> void:
 		_skid()
 		return
 	face(_charge_direction)
+	# Task 28 (the lead): no run keeps up with 14 m/s - the body slides, dust under it.
+	_dust_left -= delta
+	if _dust_left <= 0.0:
+		_dust_left = DUST_EVERY
+		DustCloud.puff(global_position, get_parent())
 	var speed := tune(&"loader/ram_speed")
 	move_velocity = _charge_direction * minf(speed, left / delta if delta > 0.0 else speed)
 	_draw_charge()
 
 
-## The hero within reach of its body, once a ram: loader/damage and thrown
-## loader/knock_m along the ram and aside; true when he was struck.
+## The hero within reach of its body or its forks, once a ram: loader/damage and
+## thrown loader/knock_m along the ram and aside; true when he was struck.
 func _strike_hero() -> bool:
-	var here := flat(global_position)
-	for found in player_hurtboxes_near(here, _charge_half_width()):
+	for found in _fork_hurtboxes():
 		var id := found.get_instance_id()
 		if _charge_struck.has(id):
 			continue
@@ -244,6 +343,91 @@ func _ram_hit(at: Vector3) -> HitInfo:
 func knock_speed() -> float:
 	var friction := Tuning.f(&"player/friction", HERO_FRICTION)
 	return sqrt(2.0 * maxf(friction, 0.0) * maxf(tune(&"loader/knock_m"), 0.0))
+
+
+## Task 28 (the lead): the ram's blow - its body (body_radius + FORK_BODY_MARGIN)
+## and its forks' box ahead to their tips (loader/fork_reach, loader/fork_half_width
+## times its body's scale), not round its back as the brute's charge.
+func _fork_hurtboxes() -> Array[Hurtbox]:
+	var here := flat(global_position)
+	var out := player_hurtboxes_near(here, body_radius + FORK_BODY_MARGIN)
+	var reach := tune(&"loader/fork_reach") * body_size
+	var box := BoxShape3D.new()
+	box.size = Vector3(_charge_half_width() * 2.0, 2.0, reach)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = box
+	var ahead := _charge_direction if _charge_direction.length_squared() > 0.0001 else facing
+	query.transform = Transform3D(Basis.looking_at(ahead, Vector3.UP), Vector3(here.x, EYE_HEIGHT, here.z) + ahead * reach * 0.5)
+	query.collision_mask = Layers.PLAYER_HURTBOX
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	for result: Dictionary in get_world_3d().direct_space_state.intersect_shape(query, MAX_ATTACK_TARGETS):
+		var found := result.get("collider") as Hurtbox
+		if found != null and not out.has(found):
+			out.append(found)
+	return out
+
+
+## The strip of the ram as wide as its forks (task 28: the telegraph the box's).
+func _charge_half_width() -> float:
+	return tune(&"loader/fork_half_width") * body_size
+
+
+## Rules §8як.15: the lift's rectangle before it (loader/lift_length x
+## loader/lift_width, no growth), for its telegraph.
+func grab_outline() -> PackedVector3Array:
+	var from := flat(global_position)
+	var side := _grab_direction.cross(Vector3.UP) * tune(&"loader/lift_width") * 0.5
+	var to := from + _grab_direction * tune(&"loader/lift_length")
+	return PackedVector3Array([from - side, from + side, to + side, to - side])
+
+
+## True when `point` is in the lift's rectangle along `along`.
+func in_grab_reach(point: Vector3, along: Vector3) -> bool:
+	var offset := flat(point) - flat(global_position)
+	var ahead := Vector3(along.x, 0.0, along.z).normalized()
+	if ahead.length_squared() < 0.0001:
+		return false
+	var distance := offset.dot(ahead)
+	var across := absf(offset.dot(ahead.cross(Vector3.UP)))
+	return distance >= -body_radius and distance <= tune(&"loader/lift_length") and across <= tune(&"loader/lift_width") * 0.5
+
+
+## The hero on its forks: up over it, from before it to behind it, through the
+## hold (loader/lift_hold) - landing loader/lift_toss behind where it lifted.
+func _carry() -> void:
+	if _held == null or not is_instance_valid(_held):
+		return
+	var done := clampf(1.0 - _state_left / maxf(_state_total, 0.001), 0.0, 1.0)
+	var start := _lift_from + _grab_direction * (body_radius + 0.6)
+	var land := _toss_point()
+	var at := start.lerp(land, done)
+	_held.carry_to(Vector3(at.x, sin(PI * done) * TOSS_HIGH * body_size, at.z))
+
+
+## Where the thrown hero lands: loader/lift_toss behind it, on its way back.
+func _toss_point() -> Vector3:
+	return _lift_from - _grab_direction * tune(&"loader/lift_toss")
+
+
+## Rules §8як.15: thrown behind it - loader/lift_damage, loader/lift_stun without
+## control; it stands with its back to him (RECOVERY, loader/lift_recovery).
+func _throw_down() -> void:
+	var hero := _release_hold()
+	if hero == null or not is_instance_valid(hero):
+		return
+	var land := _toss_point()
+	var at := flat(land)
+	if nav != null:
+		var open := nav.nearest_open(Vector2(at.x, at.z))
+		at = Vector3(open.x, 0.0, open.y)
+	hero.release_seized(at)
+	hero.hurtbox.take_hit(HitInfo.make(tune(&"loader/lift_damage"), HitInfo.KIND_AREA, self, -_grab_direction, 0.0, GRAB_TAG))
+	hero.stun(tune(&"loader/lift_stun"))
+	lifts += 1
+	DustCloud.puff(at, get_parent())
+	Events.camera_shake_requested.emit(GRAB_SHAKE)
+
 
 
 ## Its own run into: the brute's charge's blow (§8яв.3а: 20, down 1 s), its ram's tag.
@@ -308,10 +492,13 @@ func _stun_open() -> void:
 	_charge_cooldown_left = tune(&"loader/cooldown")
 
 
-## The grey tint over the brute's model, the forks from its hands, the battery
-## on its back - primitives till its art.
+## Without its model only: the grey tint over the brute's model, the forks from
+## its hands, the battery on its back - primitives (its model has its own).
 func _dress() -> void:
 	if visual == null:
+		return
+	var look := visual.get_node_or_null(^"Look") as CharacterVisual
+	if look != null and look.has_model():
 		return
 	var tint := StandardMaterial3D.new()
 	tint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
