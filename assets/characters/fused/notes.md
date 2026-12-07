@@ -27,3 +27,4 @@
 - Клипы приросшему — только руки, шея и голова: он сидит в тележке. Таз и позвоночник в клипах неподвижны, иначе торс рвётся у обода.
 - `stretch.py` на позах рук (левая 60° вбок, правая 60°): рёбер больше +100 % — 4 и 2, как у авторига или меньше. Тележка при этом не гнётся.
 - Эмиссия (огонь шарнира, глаза) — game-developer-3 поверх этого файла.
+- Эмиссия красного (game-developer-3, задание 28 §3, поверх `fixed_t28.glb` dev2 из 2eef90a): глаза и огонь шарнира у левого локтя — отдельной картой (`emission.png`, она же в glb как emissiveTexture, emissiveFactor 1). Скелет, кости Cart и Claw, меш и клипы — байт в байт как у dev2 (проверено); `EMISSION_SRC=assets/characters/fused/fixed_t28.glb python tools/models/emission.py .logs/models assets/characters fused`.

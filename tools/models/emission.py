@@ -5,7 +5,8 @@ the base colour where the mask is, black elsewhere (a pixel grown round it, no
 seam); emissiveFactor 1 (the game's brightness knob scales it). The meat proxy is
 no enemy: no red, no emission.
   python emission.py <t28 dir> <assets/characters> <model> [<model> ...]
-Writes <t28>/<model>/fixed_t28.glb (from its stage's fixed_geom.glb, or the original),
+Writes <t28>/<model>/fixed_t28.glb (from its stage's fixed_geom.glb, the original, or
+EMISSION_SRC - another's file, as the fused rigged by dev2),
 emission.png, board_emission.png, emission_preview.jpg; prints each mask's share.
 """
 import io
@@ -71,6 +72,10 @@ def main(t28, assets, models):
         geom = os.path.join(t28, model, "fixed_geom.glb")
         stage = os.path.join(t28, model, "fixed_t28.glb")
         src = geom if os.path.exists(geom) else os.path.join(assets, model, "fixed.glb")
+        # Another's file to light (the fused rigged by dev2: EMISSION_SRC=<glb>).
+        if os.environ.get("EMISSION_SRC"):
+            src = os.environ["EMISSION_SRC"]
+        os.makedirs(os.path.join(t28, model), exist_ok=True)
         os.makedirs(os.path.join(t28, model), exist_ok=True)
         g = Glb(src)
         body_mat = g.j["materials"][0]
