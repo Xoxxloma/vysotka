@@ -144,7 +144,9 @@ static func signal_of(color: Color) -> StringName:
 		return TEAL
 	if color.h >= 0.68 and color.h <= 0.9:
 		return VIOLET
-	if color.h >= 0.1 and color.h <= 0.16 and color.s >= 0.6 and color.v >= 0.6:
+	# The ochre of our own 0.10-0.145 (rules 8як.14, the art bible §2 after 1a01a76: the pure yellow of
+	# the stripes and the shock-worker's pack, 0.15-0.17, is no signal).
+	if color.h >= 0.1 and color.h <= 0.145 and color.s >= 0.6 and color.v >= 0.6:
 		return GOLD
 	return &""
 
@@ -625,6 +627,44 @@ func test_the_basement_wears_no_signal() -> bool:
 				_scan("the basement, talking to the %s" % place.get(&"who"))
 				await press_key(KEY_ESCAPE)
 				await physics_frames(20)
+	_report()
+	await finish()
+	return true
+
+
+## Rules 8як.14 (1a01a76, the author's choice for telling them apart; game-developer2 builds them in one
+## by one) and the art bible §2: the enemies of tier 2 wear red as theirs (the loader's beacon, the
+## welder's caps, the visors), no teal, no violet, no ochre of our own; the welder's torch cold white
+## and the shock-worker's pack pure yellow are no signal. Each role in a fight, scanned standing and
+## chasing; every material read.
+const TIER2_ROLES: Array[String] = ["shock", "welder", "loader", "fixer", "fused", "inspector"]
+
+
+func test_the_enemies_of_tier_2_wear_only_their_red() -> bool:
+	_wrong = PackedStringArray()
+	_unreadable = PackedStringArray()
+	await start_main(2707, {&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"t2/enemy_dmg": 0.0, &"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0})
+	no_hit_stop()
+	await stage()
+	place_player(HERO)
+	var spawned := 0
+	for n in TIER2_ROLES.size():
+		var path := "res://enemies/%s.tscn" % TIER2_ROLES[n]
+		if not ResourceLoader.exists(path):
+			continue
+		var enemy := (load(path) as PackedScene).instantiate() as Enemy
+		enemy.setup(player, arena.nav)
+		var angle := TAU * float(n) / float(TIER2_ROLES.size())
+		enemy.position = HERO + Vector3(cos(angle), 0.0, sin(angle)) * 5.0
+		waves.add_child(enemy)
+		if waves.has_method(&"_track"):
+			waves.call(&"_track", enemy)
+		spawned += 1
+	check_eq(spawned, TIER2_ROLES.size(), "control: the roles of tier 2 spawned")
+	await game_seconds(1.5)
+	_scan("tier 2's enemies standing up")
+	await game_seconds(2.5)
+	_scan("tier 2's enemies in a fight")
 	_report()
 	await finish()
 	return true
@@ -1119,6 +1159,14 @@ func owner_of(node: Node) -> StringName:
 		# Rules 8ya-v.3a (task 24, game-developer's 138238b): the controller's «БРАК» over the
 		# hero (Inspector.Mark, his sibling in the room) is a danger's red.
 		if walker.is_in_group(DEFECT_MARKS):
+			return &"danger"
+		# The same mark's chip in the HUD (§8яв.1 with 3а: «a red frame round the health bar and
+		# «+25 %» by it while it lasts» - a danger), while the HUD shows it.
+		if String(walker.name) == "Defect" and overlay != null and overlay.hud != null and overlay.hud.is_ancestor_of(walker) and overlay.hud.has_method(&"is_defect_shown") and bool(overlay.hud.call(&"is_defect_shown")):
+			return &"danger"
+		# The fixer's zone of interference (§8яв, п. 3а: its red outline where the hero stood - the
+		# fixer's telegraph), beside the enemies in the wave.
+		if walker is FixerZone:
 			return &"danger"
 		# Task 25 §2 (3f95581): the next chamber's mark over the hero (his child, top_level).
 		if String(walker.name) == "ChamberMark" and walker.get_parent() == player:
