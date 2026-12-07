@@ -262,3 +262,19 @@ func test_a_slam_whose_pusher_is_gone() -> bool:
 		_arena.queue_free()
 		await _physics(2)
 	return true
+
+
+## QA's seed 46 (room 2.7): a fused put back off its machine (why pressed, its
+## body against the machine after looks that found it free). Grown into its
+## machine it never moves (§8т.2): free first and then pressed, it keeps its place.
+func test_a_fused_pressed_after_standing_free_keeps_its_place() -> bool:
+	_room()
+	await _physics(2)
+	var fused := _enemy(FUSED_SCENE, Vector3(WEST + 2.0, 0.0, 0.0))
+	await _physics(14)
+	var pressed := Vector3(WEST + 0.2, 0.0, 0.0)
+	fused.global_position = pressed
+	await _physics(40)
+	check_eq(fused.wall_rescues, 0, "the guard never put it back")
+	check(Enemy.flat_distance(fused.global_position, pressed) < 0.3, "at its place still: %s" % fused.global_position)
+	return true

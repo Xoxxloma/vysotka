@@ -1504,7 +1504,7 @@ func _off_the_edge() -> void:
 ## Plan 26, A3: its middle in a wall or a thing of the room (the layout's
 ## geometry, no physics: RoomLayout.is_free at no radius) - put back on its nav's
 ## nearest open point, its push gone. Not the bosses, the roof's core and
-## antennas, a dummy, the Brigade's workers (they are moved by their own rules);
+## antennas, a dummy, the Brigade's workers, the fused (moved by their own rules);
 ## never one that has not stood on free floor yet (the game set it in a thing:
 ## the Host on his stage - the critic on 0890207); never over a hole (it falls
 ## there). True when it was put back.
@@ -1515,7 +1515,9 @@ func _out_of_walls() -> bool:
 	if _wall_check < WALL_CHECK_FRAMES:
 		return false
 	_wall_check = 0
-	if nav == null or self is Boss or self is HouseCore or self is RoofAntenna or self is Dummy or self is BrigadeWorker:
+	# (The fused too: grown into its machine, it never moves - §8т.2; QA's seed
+	# 46 caught it put back off its machine, its body pressed after looks free.)
+	if nav == null or self is Boss or self is HouseCore or self is RoofAntenna or self is Dummy or self is BrigadeWorker or self is Fused:
 		return false
 	var layout := nav.layout()
 	var at := Vector2(global_position.x, global_position.z)
