@@ -17,8 +17,9 @@ const OVERHANG := 0.3
 const KITS := {
 	"sewing_row": {"sewing_row": 3, "fabric_arm": 1}, "sewing_row_fallen": {"sewing_row": 2, "sewing_fallen": 1, "cloth_rolls": 1, "fabric_arm": 1},
 	"mannequins": {"mannequin": 3}, "cloth_rolls": {"cloth_rolls": 1}, "cutting_table": {"cutting_table": 1}, "overall_rack": {"overall_rack": 1},
-	"bunk_bed": {"bunk_bed": 1},
+	"bunk_bed": {"bunk_bed": 1}, "helmet_shelf": {"helmet_shelf": 1}, "battery_rack": {"battery_rack": 1},
 	"turnstiles": {"turnstiles": 3}, "guard_booth": {"guard_booth": 1}, "lockers": {"lockers": 1}, "locker_bench": {"locker_bench": 1},
+	"soda_machine": {"soda_machine": 1}, "honor_empty": {"honor_empty": 1},
 }
 ## The stand-ins' blocks and breaking (their bodies kept: R-55's ways as they were).
 const BLOCKS := {

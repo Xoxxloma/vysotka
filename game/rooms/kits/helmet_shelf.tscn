@@ -14,43 +14,6 @@ size_class = &"small"
 
 [node name="Shelf" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(0.0, 0.0, 0.0)
-prop = ""
-size = Vector3(1.6, 1.4, 0.45)
-color = Color(0.28, 0.28, 0.3, 1)
-
-[node name="Helmet0" type="Node3D" parent="."]
-script = ExtResource("2_item")
-position = Vector3(-0.6, 1.4, 0.0)
-prop = ""
-size = Vector3(0.3, 0.18, 0.3)
-part = true
-color = Color(0.5, 0.48, 0.44, 1)
-chance = 0.85
-
-[node name="Helmet1" type="Node3D" parent="."]
-script = ExtResource("2_item")
-position = Vector3(-0.2, 1.4, 0.0)
-prop = ""
-size = Vector3(0.3, 0.18, 0.3)
-part = true
-color = Color(0.5, 0.48, 0.44, 1)
-chance = 0.85
-
-[node name="Helmet2" type="Node3D" parent="."]
-script = ExtResource("2_item")
-position = Vector3(0.2, 1.4, 0.0)
-prop = ""
-size = Vector3(0.3, 0.18, 0.3)
-part = true
-color = Color(0.5, 0.48, 0.44, 1)
-chance = 0.85
-
-[node name="Helmet3" type="Node3D" parent="."]
-script = ExtResource("2_item")
-position = Vector3(0.6, 1.4, 0.0)
-prop = ""
-size = Vector3(0.3, 0.18, 0.3)
-part = true
-color = Color(0.5, 0.48, 0.44, 1)
-chance = 0.85
+position = Vector3(0.0, 0.0, -0.09)
+prop = "helmet_shelf"
+size = Vector3(1.48, 1.9, 0.32)

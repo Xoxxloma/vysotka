@@ -12,17 +12,8 @@ at_wall = true
 theme = &"store"
 size_class = &"small"
 
-[node name="Bank" type="Node3D" parent="."]
+[node name="Rack" type="Node3D" parent="."]
 script = ExtResource("2_item")
 position = Vector3(0.0, 0.0, 0.0)
-prop = "battery_bank"
-size = Vector3(1.5, 1.2, 0.55)
-
-[node name="Lamp" type="Node3D" parent="."]
-script = ExtResource("2_item")
-position = Vector3(0.5, 1.0, 0.29)
-prop = ""
-size = Vector3(0.06, 0.06, 0.02)
-part = true
-color = Color(1.0, 0.6, 0.22, 1)
-glow = 2.0
+prop = "battery_rack"
+size = Vector3(1.26, 1.55, 0.8)

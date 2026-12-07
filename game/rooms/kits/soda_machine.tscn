@@ -13,5 +13,5 @@ at_wall = true
 [node name="Machine" type="Node3D" parent="."]
 script = ExtResource("2_item")
 position = Vector3(0.0, 0.0, 0.0)
-prop = "aug_vending"
-size = Vector3(0.9, 1.8, 0.75)
+prop = "soda_machine"
+size = Vector3(0.8, 1.8, 0.68)
