@@ -86,6 +86,11 @@ const KITS: Dictionary[String, StringName] = {
 	"bunk_bed": NONE, "punch_clock": NONE, "sewing_row_fallen": NONE, "shop_stand": NONE, "house_camera": NONE,
 	# Batch C: at their own size (the scanning gate's posts flush with the turnstiles).
 	"steam_press": NONE, "scrap_basket": NONE, "sand_box": NONE, "scan_gate": NONE, "scan_gate_post": NONE,
+	# Batches B and C, the lathe hall's and the foundry's (task 28): at their own size
+	# (laid flush with their neighbours and walls - no gap of a trap).
+	"workbench": NONE, "blank_rack": NONE, "parts_pallet": NONE, "hand_cart": NONE, "forklift_broken": NONE,
+	"ingot_moulds": NONE, "ingot_pallet": NONE, "furnace_panel": NONE, "foundry_tools": NONE, "brick_stack": NONE,
+	"chain_hoist": NONE,
 }
 ## The kits that hang on a wall: their things grow where they hang, not up it.
 const ON_WALLS: Array[String] = [

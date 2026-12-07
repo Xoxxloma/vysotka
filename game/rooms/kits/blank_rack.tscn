@@ -1,0 +1,21 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="BlankRack" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.4, 0.8)
+break_class = &"cover"
+spill = "debris"
+spill_size = 1.4
+cover = false
+theme = &"store"
+size_class = &"medium"
+at_wall = true
+
+[node name="Rack" type="Node3D" parent="."]
+script = ExtResource("2_item")
+prop = "blank_rack"
+size = Vector3(1.3, 1.9, 0.74)
+break_class = &"cover"

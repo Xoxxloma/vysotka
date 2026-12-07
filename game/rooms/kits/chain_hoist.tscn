@@ -1,0 +1,31 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="ChainHoist" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0, 0)
+
+[node name="Bracket" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 2.9, 0.1)
+prop = ""
+size = Vector3(0.3, 0.9, 0.2)
+part = true
+color = Color(0.26, 0.27, 0.29, 1)
+
+[node name="Beam" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 3.43, 0.8)
+prop = ""
+size = Vector3(0.13, 0.17, 1.6)
+part = true
+color = Color(0.3, 0.31, 0.33, 1)
+
+[node name="Hoist" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 2.25, 0.75)
+rotation = Vector3(0, 1.5707964, 0)
+prop = "chain_hoist"
+size = Vector3(1.07, 1.35, 0.48)

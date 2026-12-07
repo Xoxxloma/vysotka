@@ -22,6 +22,26 @@ const FOUNDRY: Dictionary[String, Array] = {
 	"mould_row": ["mould_row"],
 	"ladle_hoist": ["ladle_hoist"],
 }
+## Batches B and C (the lead after batch A): the lathe hall's and the foundry's
+## props in their kits - the stand-ins of the lathes the broken lathe (No. 2).
+const BATCH_BC: Dictionary[String, Array] = {
+	"machine_stub": ["lathe_broken"],
+	"workbench": ["workbench"],
+	"blank_rack": ["blank_rack"],
+	"parts_pallet": ["parts_pallet"],
+	"hand_cart": ["hand_cart"],
+	"ingot_moulds": ["ingot_moulds"],
+	"ingot_pallet": ["ingot_pallet"],
+	"furnace_panel": ["furnace_panel"],
+	"foundry_tools": ["foundry_tools"],
+	"brick_stack": ["brick_stack"],
+	"slag_heap": ["slag_heap"],
+}
+## The rooms' new kits (batches B, C): their rooms.
+const BC_ROOMS: Dictionary[StringName, Array] = {
+	&"t2_lathe_hall": ["forklift_broken", "hand_cart", "workbench", "blank_rack", "parts_pallet"],
+	&"t2_foundry": ["furnace_panel", "brick_stack", "ingot_moulds", "ingot_pallet", "foundry_tools"],
+}
 const SLACK := 0.02
 
 
@@ -254,3 +274,134 @@ func test_the_worker_chair_s_points() -> bool:
 		check(seat_at > 0.3 and seat_at < 0.55, "the seat at %.2f of its height" % seat_at)
 		check(port_at > 0.8, "the socket near its top: %.2f" % port_at)
 	return true
+
+
+## Batches B and C: their kits' things on their models, inside their blocks, on
+## the floor (the forklift apart: it leans on its flat wheel).
+func test_batches_b_and_c_on_their_models() -> bool:
+	await _shop_on_models(BATCH_BC)
+	return true
+
+
+## No. 14: the broken forklift leans on its flat wheel - one corner sunk into the
+## floor (the floor cuts its tyre flat), the others on it or over it.
+func test_the_forklift_leans_on_its_flat_wheel() -> bool:
+	if ObstacleLook.scene_of("forklift_broken") == null:
+		return true
+	var kit := Kit.make("forklift_broken", 3)
+	add_node(kit)
+	await frames(1)
+	var item := kit.get_node(^"Forklift") as KitItem
+	var box := _box(kit, item)
+	check(box.position.y < -0.02 and box.position.y > -0.09, "a corner sunk 2-9 cm: %.3f" % box.position.y)
+	check(absf(item.rotation.x) > 0.03 or absf(item.rotation.z) > 0.03, "tilted")
+	var half := Vector2(kit.block.x, kit.block.y) * 0.5
+	check(box.position.x >= -half.x - 0.15 and box.end.x <= half.x + 0.15 and box.position.z >= -half.y - 0.15 and box.end.z <= half.y + 0.15, "in its block but for its mast's lean: %s" % box)
+	return true
+
+
+## No. 7: the crane's hook with its crate on its model - its rope and hook of
+## boxes hidden, a chain of links from its block's shackle up to the bridge.
+func test_the_crane_s_hook_hangs_on_its_chain() -> bool:
+	if ObstacleLook.scene_of("crane_bridge") == null:
+		return true
+	var kit := Kit.make("crane_bridge", 5)
+	add_node(kit)
+	await frames(1)
+	PlaceLook._crane(kit)
+	check(not (kit.get_node(^"Rope") as Node3D).visible and not (kit.get_node(^"Hook") as Node3D).visible, "no rope, no hook of boxes")
+	var anchors := PlaceLook._points_in(kit, kit.get_node(^"Load") as Node3D, PlaceLook.CRANE_POINT)
+	check_eq(anchors.size(), 1, "control: its chain's point")
+	if anchors.is_empty():
+		return true
+	var links := kit.find_children("Link*", "MeshInstance3D", false, false)
+	check(links.size() >= 3, "its chain: %d links" % links.size())
+	var first := kit.get_node_or_null(^"Link0_0") as Node3D
+	check(first != null and first.position.distance_to(anchors[0]) < 0.01, "from its shackle: %s" % anchors[0])
+	var top := 0.0
+	for link in links:
+		top = maxf(top, (link as Node3D).position.y)
+	check(top <= 0.01 and top > -PlaceLook.LINK * 1.5, "up to the bridge: %.2f" % top)
+	var crate := _box(kit, kit.get_node(^"Load") as KitItem)
+	check(absf(crate.position.y + 2.6) < 0.05, "its crate where the box was: %.2f" % crate.position.y)
+	return true
+
+
+## No. 24: the chain hoist on its jib - its hook lowered HOIST_DROP under its
+## body, a chain of links between; the hook over head height.
+func test_the_chain_hoist_s_hook_on_its_chain() -> bool:
+	if ObstacleLook.scene_of("chain_hoist") == null:
+		return true
+	var kit := Kit.make("chain_hoist", 5)
+	add_node(kit)
+	await frames(1)
+	var hoist := kit.get_node(^"Hoist") as Node3D
+	var hook := hoist.find_child("Hook", true, false) as Node3D
+	check(hook != null, "control: its hook apart")
+	if hook == null:
+		return true
+	var before := PlaceLook._in_kit(kit, hook).origin
+	PlaceLook._chain_hoist(kit)
+	var after := PlaceLook._in_kit(kit, hook).origin
+	check(absf(before.y - after.y - PlaceLook.HOIST_DROP) < 0.01, "its hook lowered %.2f m: %.3f" % [PlaceLook.HOIST_DROP, before.y - after.y])
+	var top := PlaceLook._points_in(kit, hoist, PlaceLook.HOIST_POINT)
+	var links := kit.find_children("Link*", "MeshInstance3D", false, false)
+	check(links.size() >= 4, "its chain: %d links" % links.size())
+	for link in links:
+		var y := (link as Node3D).position.y
+		check(y >= after.y - 0.01 and y <= top[0].y + 0.01, "a link between its hook and its body: %.2f" % y)
+	var bottom := INF
+	for mesh in [hook] + hook.find_children("*", "MeshInstance3D", true, false):
+		if mesh is MeshInstance3D:
+			var box := kit.global_transform.affine_inverse() * (mesh as MeshInstance3D).global_transform * (mesh as MeshInstance3D).get_aabb()
+			bottom = minf(bottom, box.position.y)
+	check(bottom > 1.3 and bottom < 2.2, "its hook over head height, over the moulds: %.2f" % bottom)
+	return true
+
+
+## Batches B and C in their rooms: the lathe hall's and the foundry's new kits
+## there, none on another, 1.3 m and more off the enemies' marks, the hero's, the
+## ways in (1.0 on a wall); R-55 (Assemblies.keeps_the_ways: flush or a full way
+## to the walls and the rest); each way in's line clear for the elite (the soak
+## bot's audit). The chain hoist over the foundry's south moulds.
+func test_batches_b_and_c_in_their_rooms() -> bool:
+	for id: StringName in BC_ROOMS:
+		for mirrored: bool in [false, true]:
+			var layout := RoomTemplates.make(id, mirrored)
+			var tag := "%s%s" % [id, " mirrored" if mirrored else ""]
+			var half := layout.size * 0.5
+			for name: String in BC_ROOMS[id]:
+				var mine: Array[Rect2] = []
+				for index in layout.obstacles.size():
+					if String(layout.obstacle_kind(index)) == "kit:" + name:
+						mine.append(layout.obstacles[index])
+				check_eq(mine.size(), 1, "%s: its %s" % [tag, name])
+				for rect in mine:
+					for index in layout.obstacles.size():
+						var other := layout.obstacles[index]
+						if other == rect:
+							continue
+						check(not other.grow(-0.01).intersects(rect), "%s: %s on %s" % [tag, name, layout.obstacle_kind(index)])
+					var others := Assemblies.solids_of(layout)
+					others.erase(rect)
+					check(Assemblies.keeps_the_ways(rect, layout, others), "%s: R-55 %s %s flush or a way off the rest" % [tag, name, rect])
+					var marks: Array[Vector2] = [layout.player_spawn]
+					marks.append_array(Array(layout.enemy_spawns))
+					marks.append_array(Array(layout.entry_points))
+					for mark in marks:
+						check(Assemblies.apart(rect, Rect2(mark, Vector2.ZERO)) >= 1.3 or _on_wall(mark, half) and Assemblies.apart(rect, Rect2(mark, Vector2.ZERO)) >= 1.0, "%s: %s off %s" % [tag, name, mark])
+	# The soak bot's audit (way_in_elite_short): each way in's line clear for the
+	# elite's body (r 0.9) as far as EntryPoints.LINE_REACH.
+	for id: StringName in BC_ROOMS:
+		for mirrored: bool in [false, true]:
+			var layout := RoomTemplates.make(id, mirrored)
+			for point in layout.entry_points:
+				var reach := EntryPoints.clear_reach(layout, point, layout.inward_normal(point), 0.9)
+				check(reach >= EntryPoints.line_end() - 0.001, "%s%s: the way in at %s clear for the elite: %.2f m" % [id, " mirrored" if mirrored else "", point, reach])
+	var foundry := RoomTemplates.make(&"t2_foundry")
+	check(foundry.decor.any(func(item: Dictionary) -> bool: return item.get("kit", "") == "chain_hoist"), "the foundry's chain hoist")
+	return true
+
+
+func _on_wall(mark: Vector2, half: Vector2) -> bool:
+	return absf(absf(mark.x) - half.x) < 0.1 or absf(absf(mark.y) - half.y) < 0.1

@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="IngotMoulds" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.7, 0.8)
+break_class = &"bearing"
+cover = false
+theme = &"store"
+size_class = &"medium"
+at_wall = true
+
+[node name="Moulds" type="Node3D" parent="."]
+script = ExtResource("2_item")
+prop = "ingot_moulds"
+size = Vector3(1.6, 0.9, 0.67)

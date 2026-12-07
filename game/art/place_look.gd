@@ -956,18 +956,77 @@ static func _ladle(kit: Node3D) -> void:
 ## The ladle's model's chain points (LADLE_POINTS) in `kit`'s space; none when its
 ## model is not drawn (no file: KitItem's box).
 static func _ladle_anchors(kit: Node3D, ladle: KitItem) -> Array[Vector3]:
+	return _points_in(kit, ladle, LADLE_POINTS)
+
+
+## `item`'s model's points `names` in `kit`'s space; none when one is missing
+## (no file: KitItem's box).
+static func _points_in(kit: Node3D, item: Node3D, names: Array[String]) -> Array[Vector3]:
 	var out: Array[Vector3] = []
-	for name in LADLE_POINTS:
-		var point := ladle.find_child(name, true, false) as Node3D
+	for name in names:
+		var point := item.find_child(name, true, false) as Node3D
 		if point == null:
 			return []
-		var place := Transform3D.IDENTITY
-		var node: Node = point
-		while node != null and node != kit:
-			place = (node as Node3D).transform * place
-			node = node.get_parent()
-		out.append(place.origin)
+		out.append(_in_kit(kit, point).origin)
 	return out
+
+
+## `node`'s place in `kit`'s space.
+static func _in_kit(kit: Node3D, node: Node3D) -> Transform3D:
+	var place := Transform3D.IDENTITY
+	var at: Node = node
+	while at != null and at != kit:
+		place = (at as Node3D).transform * place
+		at = at.get_parent()
+	return place
+
+
+## The chains' steel (the ladle's, the crane's hook's, the chain hoist's).
+static func _chain_steel() -> StandardMaterial3D:
+	if _ladle_steel == null:
+		_ladle_steel = StandardMaterial3D.new()
+		_ladle_steel.albedo_color = Color(0.2, 0.2, 0.22)
+		_ladle_steel.metallic = 0.6
+		_ladle_steel.roughness = 0.5
+	return _ladle_steel
+
+
+## Tier 2's props, batch B (task 28, No. 7): the crane's hook with its crate on
+## its model (tools/models/props/hoist.py: its point CRANE_POINT, its pulley
+## block's shackle) - the rope and the hook of boxes hidden, a chain of links from
+## the shackle up to the bridge (the kit's 0).
+const CRANE_POINT: Array[String] = ["Chain"]
+## Batch C (No. 24): the chain hoist's hook (its model's Hook, its origin its top)
+## lowered HOIST_DROP under its body, the chain from its body (ChainTop) to it.
+const HOIST_DROP := 0.7
+const HOIST_POINT: Array[String] = ["ChainTop"]
+
+
+static func _crane(kit: Node3D) -> void:
+	var crate := kit.get_node_or_null(^"Load") as Node3D
+	if crate == null:
+		return
+	var anchors := _points_in(kit, crate, CRANE_POINT)
+	if anchors.is_empty():
+		return
+	for name: String in ["Rope", "Hook"]:
+		var part := kit.get_node_or_null(NodePath(name)) as Node3D
+		if part != null:
+			part.visible = false
+	_ladle_chains(kit, anchors, 0.0)
+
+
+static func _chain_hoist(kit: Node3D) -> void:
+	var hoist := kit.get_node_or_null(^"Hoist") as Node3D
+	if hoist == null:
+		return
+	var hook := hoist.find_child("Hook", true, false) as Node3D
+	var top := _points_in(kit, hoist, HOIST_POINT)
+	if hook == null or top.is_empty():
+		return
+	var stretch := _in_kit(kit, hook.get_parent() as Node3D).basis.get_scale().y
+	hook.position.y -= HOIST_DROP / maxf(stretch, 0.001)
+	_ladle_chains(kit, [_in_kit(kit, hook).origin] as Array[Vector3], top[0].y)
 
 
 ## Its chains of links from each of `anchors` straight up to `to_y` (the hoist).
@@ -977,7 +1036,7 @@ static func _ladle_chains(kit: Node3D, anchors: Array[Vector3], to_y: float) -> 
 	ring.outer_radius = 0.085
 	ring.rings = 6
 	ring.ring_segments = 8
-	ring.material = _ladle_steel
+	ring.material = _chain_steel()
 	for chain in anchors.size():
 		var from := anchors[chain]
 		var links := int((to_y - from.y) / LINK)
@@ -1253,6 +1312,10 @@ static func _kit(look: Node3D, item: Dictionary, index: int) -> int:
 	kit.name = "Kit%d_%s" % [index, item["kit"]]
 	if String(item["kit"]) == "ladle_hoist":
 		_ladle(kit)
+	elif String(item["kit"]) == "crane_bridge":
+		_crane(kit)
+	elif String(item["kit"]) == "chain_hoist":
+		_chain_hoist(kit)
 	if bool(item.get("dark", false)):
 		# Task 27, §4: the workshops' amber only of the melt and the screens -
 		# a wall thing's light off, its glow kept.

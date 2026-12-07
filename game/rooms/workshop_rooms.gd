@@ -245,6 +245,18 @@ static func _lathe_hall() -> RoomLayout:
 	# them, R-55), off the niches between the lathes (their hazards), one a side.
 	kits.append([&"parts_bin", Vector2(-10.1, -1.6), -90.0])
 	kits.append([&"parts_bin", Vector2(10.1, 4.1), 90.0])
+	# Tier 2's props, batch B (docs/levels/tier2.md 2.1; the stand-ins above the
+	# broken lathe, No. 2): against the south wall east of the way in one row flush
+	# - the broken forklift (No. 14), the blanks' rack (No. 12), the workbench (No.
+	# 10), a hand cart (No. 13); a pallet of parts (No. 15) west of the way in. R-55
+	# (Assemblies.keeps_the_ways: flush or 2.5 m - the deep ones 2.5 m off the
+	# stand-ins), off the marks (1.3 m and more), each way in's line clear for the
+	# elite (r 0.9: the soak bot's audit found the rack in the east door's line).
+	kits.append([&"forklift_broken", Vector2(0.7, 8.425), 180.0])
+	kits.append([&"blank_rack", Vector2(3.0, 8.6), 180.0])
+	kits.append([&"workbench", Vector2(4.4, 8.6), 180.0])
+	kits.append([&"hand_cart", Vector2(6.05, 8.375), 180.0])
+	kits.append([&"parts_pallet", Vector2(-6.4, 8.35), 0.0])
 	PlaceRooms._kits(layout, kits)
 	PlaceRooms._dress(layout, [
 		[&"upravdom_eye", Vector2(-2.5, -8.98), 0.0],
@@ -312,6 +324,18 @@ static func _foundry() -> RoomLayout:
 		# for the knocked to fall.
 		[&"pouring_robot", Vector2(-2.4, -2.6), -90.0],
 		[&"pouring_robot", Vector2(2.4, -0.4), 90.0],
+		# Tier 2's props, batch C (docs/levels/tier2.md 2.2): the furnace's control
+		# panel (No. 27) on the east wall flush with the cupola's south face (off the
+		# north vent); the refractory bricks (No. 26) against the far wall flush with
+		# the slag; the ingot moulds (No. 21) on the east wall flush with the oil
+		# barrels and the ingots' pallet (No. 22) south of them; the foundry's tools
+		# on their rack (No. 25) between the moulds on the west wall (R-55: flush or
+		# 2.5 m).
+		[&"furnace_panel", Vector2(11.55, -5.8), 90.0],
+		[&"brick_stack", Vector2(2.55, -8.35), 0.0],
+		[&"ingot_moulds", Vector2(11.6, 1.7), 90.0],
+		[&"ingot_pallet", Vector2(11.45, 4.75), 0.0],
+		[&"foundry_tools", Vector2(-11.75, -1.15), -90.0],
 	])
 	PlaceRooms._dress(layout, [
 		[&"upravdom_eye", Vector2(-3.5, -8.98), 0.0],
@@ -320,6 +344,8 @@ static func _foundry() -> RoomLayout:
 		[&"loudspeaker", Vector2(-11.98, -0.85), -90.0],
 		# The ladle over the pit on its hoist (decor: it hangs, no body).
 		[&"ladle_hoist", FURNACE_PIT.get_center(), 0.0, 1.0],
+		# Batch C (No. 24): the chain hoist on its jib over the south moulds.
+		[&"chain_hoist", Vector2(-11.98, 1.7), -90.0],
 	])
 	_hazards(layout, [
 		[EnvTarget.KIND_PANEL, Vector2(12.0, -3.5)],

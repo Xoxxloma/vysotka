@@ -104,9 +104,9 @@ const PORT_FROM := 0.9
 const RISER_NAME := "PortRiser"
 const SOCKET_NAME := "PortSocket"
 ## A port goes on these only - machines (the lead: «у станков»; "" a lathe's
-## grey stand-in, machine_stub): not a bin of blanks or a rack a proxy may
-## stand against too.
-const PORT_HOSTS: Array[String] = ["cnc_lathe", "control_cabinet", "server_cabinet", "sewing_row", "fabric_arm", "assembly_line", "conveyor_end", "robot_arm", "manipulator_arm", "pouring_robot", "cupola", "electrical_panel", "engine_generator", ""]
+## grey stand-in, machine_stub, with no file; on its model since batch B the
+## broken lathe): not a bin of blanks or a rack a proxy may stand against too.
+const PORT_HOSTS: Array[String] = ["cnc_lathe", "control_cabinet", "server_cabinet", "sewing_row", "fabric_arm", "assembly_line", "conveyor_end", "robot_arm", "manipulator_arm", "pouring_robot", "cupola", "electrical_panel", "engine_generator", "lathe_broken", ""]
 ## The press's frame (its posts at the plate's sides): its servo and module.
 const PRESS: Array = [["servo", SIDES, 0.15, 0.6], ["ai_module_big", SIDES, 0.15, 0.6]]
 ## Rays start this far outside a model's box; an inner margin of its face; tries.
