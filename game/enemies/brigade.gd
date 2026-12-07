@@ -90,6 +90,8 @@ const PLAN_AFTER_DONE := 40.0
 const STUNNED_PACE := 0.7
 ## The strings of its plan on the wall's board and its sound ahead of time.
 const PLAN_SHIFT := &"LED_PLAN_SHIFT"
+## No. 51: the shift's board's line, the foreman's board's «ПЛАН N %».
+const SHIFT_PLAN := &"HUD_PLAN"
 const PLAN_DONE_TEXT := &"LED_PLAN_DONE"
 const PLAN_DONE_SOUND := &"elite"
 const PLAN_DONE_FLASH := 1.2
@@ -192,6 +194,12 @@ var rushes: int = 0
 var torn: int = 0
 ## The wall's board of the plan (the room's board nearest; null without one).
 var plan_board: LedBoard
+## No. 51: the shift's big board (ShiftBoard) when the room has it - the plan,
+## «досрочно» and the plan failed there; the wall's then the events and its own
+## slogans between them. Its moment's hold and the line it shows.
+var shift_board: ShiftBoard
+var _shift_hold: float = 0.0
+var _shift_text: String = ""
 var _rush_left: float = 0.0
 var _taken: float = 0.0
 var _torn_now: bool = false
@@ -939,6 +947,7 @@ func _tick_plan(delta: float) -> void:
 			hurry = 1.0
 	add_plan(tuned(&"t2boss/plan_rate") * delta)
 	_board_hold = maxf(_board_hold - delta, 0.0)
+	_shift_hold = maxf(_shift_hold - delta, 0.0)
 	_tell_board()
 
 
@@ -962,18 +971,36 @@ func _plan_done() -> void:
 	hurry = RUSH
 	_rush_left = RUSH_SEC
 	plan_done.emit()
-	_board_hold = PLAN_DONE_SHOWN
-	_board_own = true
-	var board := _board()
+	var board := _plan_board()
+	if board is ShiftBoard:
+		# No. 51: «досрочно» the shift's board's moment; the wall's events go on.
+		_shift_hold = PLAN_DONE_SHOWN
+		_shift_text = ""
+	else:
+		_board_hold = PLAN_DONE_SHOWN
+		_board_own = true
+		_board_text = ""
 	if board != null:
 		board.show_still(Strings.of(PLAN_DONE_TEXT))
 		board.flash(PLAN_DONE_FLASH)
-		_board_text = ""
 	_sound(PLAN_DONE_SOUND)
 
 
 ## The wall's board: «ПЛАН СМЕНЫ: N %», still (not after «досрочно» a moment).
+## No. 51: with the shift's board in the room «ПЛАН N %» (HUD_PLAN) there, and the
+## wall's board, its event over, back to its own slogans.
 func _tell_board() -> void:
+	var shift := _shift()
+	if shift != null:
+		if _shift_hold <= 0.0:
+			var line := Strings.of(SHIFT_PLAN) % roundi(plan)
+			if line != _shift_text:
+				_shift_text = line
+				shift.show_still(line)
+		var wall := _board()
+		if wall != null and _board_hold <= 0.0 and wall.still and not _falling:
+			wall.still = false
+		return
 	if _board_hold > 0.0:
 		return
 	var board := _board()
@@ -1001,7 +1028,29 @@ func show_on_wall(text: String, seconds: float, urgent: bool = false) -> void:
 	_board_text = ""
 
 
-## The room's board nearest it (the plan's), found once.
+## The board of the plan, «досрочно» and the plan failed: the shift's (No. 51) when
+## the room has it, else the wall's (dev3's: no branch of its own).
+func _plan_board() -> LedBoard:
+	var shift := _shift()
+	return shift if shift != null else _board()
+
+
+## No. 51: the room's shift board (ShiftBoard), found once; null without one.
+func _shift() -> ShiftBoard:
+	if shift_board != null and is_instance_valid(shift_board):
+		return shift_board
+	shift_board = null
+	if not is_inside_tree():
+		return null
+	for node in get_tree().get_nodes_in_group(LedBoard.GROUP):
+		if node is ShiftBoard and _flat((node as Node3D).global_position).distance_to(_flat(global_position)) < 30.0:
+			shift_board = node
+			break
+	return shift_board
+
+
+## The room's board nearest it (the wall's: the events; the plan's without a
+## shift board), found once.
 func _board() -> LedBoard:
 	if plan_board != null and is_instance_valid(plan_board):
 		return plan_board
@@ -1011,7 +1060,7 @@ func _board() -> LedBoard:
 	var best := INF
 	for node in get_tree().get_nodes_in_group(LedBoard.GROUP):
 		var board := node as LedBoard
-		if board == null or board is HallBoard:
+		if board == null or board is HallBoard or board is ShiftBoard:
 			continue
 		var distance := _flat(board.global_position).distance_to(_flat(global_position))
 		if distance < best and distance < 30.0:
@@ -1144,7 +1193,8 @@ func _on_died(_hit: HitInfo) -> void:
 		worker.speed = 0.0
 		worker.fall_down()
 	say(Strings.of(FALL_LINE))
-	var board := _board()
+	# (No. 51: the plan failed on the shift's board when the room has it.)
+	var board := _plan_board()
 	if board != null:
 		board.show_still(Strings.of(FALL_TEXT))
 		board.flash(PLAN_DONE_FLASH)

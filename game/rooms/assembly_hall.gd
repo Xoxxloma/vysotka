@@ -7,6 +7,9 @@
 ## door in the middle of the north wall (out after the victory); the hero in at
 ## the south. Things and walls flush (under 0.5 m) or a way (1.6 m and more): the
 ## soak bot's.
+## Tier 2, No. 51 (the lead): the shift's big plan board (ShiftBoard) by the north
+## wall beside the door, over the north-west lathe, its case's bottom SHIFT_LOW
+## over the floor - the wall's board over the door keeps the events.
 ## Rules §8яв.6а (task 24): the look of the lathe-assembly hall - its CNC lathes
 ## for the machine rows, cold white lamps, the yellow walkways, the walls in two
 ## tones, the trusses and the crane over the far wall, the loudspeaker on a
@@ -57,6 +60,9 @@ const KITS: Array = [
 const LAMPS: Array[Vector2] = [Vector2(-5.5, -2.0), Vector2(5.5, -2.0), Vector2(-5.5, 2.5), Vector2(5.5, 2.5)]
 ## §8яв.6а: the loudspeaker on the west wall's north pilaster's face.
 const LOUDSPEAKER := Vector2(-10.48, -5.5)
+## No. 51: the shift's board (its middle x, z) and its case's bottom.
+const SHIFT_BOARD := Vector2(-3.2, -6.5)
+const SHIFT_LOW := 3.4
 
 
 static func make() -> RoomLayout:

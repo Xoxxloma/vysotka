@@ -215,6 +215,11 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 	# Rules §8е.1 (task 13б): the Housekeeper's LED boards, 1-2 a room.
 	var boards := LedBoard.dress(layout, look, layout.dress_seed)
 	placed += boards.size()
+	# Tier 2, No. 51: the Brigade's arena - the shift's big plan board beside the door.
+	# (In the boards' list: the posters and the hologram keep clear of it.)
+	if layout.id == AssemblyHall.ID:
+		boards.append(ShiftBoard.hang(look, AssemblyHall.SHIFT_BOARD, AssemblyHall.SHIFT_LOW))
+		placed += 1
 	# Rules §8е.6в (R-77): the lit poster or the hologram's place, the paper ones.
 	placed += PosterLook.dress(layout, look, hash([layout.dress_seed, "posters"]), boards).size()
 	# Rules §8г.18: a red beacon by each hazard.

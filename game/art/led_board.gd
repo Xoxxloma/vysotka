@@ -287,6 +287,8 @@ static func dress(layout: RoomLayout, look: Node3D, seed: int) -> Array[LedBoard
 var length: float = 2.4
 ## Tier 2's workshops: its case the plan board's model (PLAN_MODEL).
 var plan_case: bool = false
+## Its case's scale on the plan board's file (PLAN_SCALE; No. 51's ShiftBoard its own).
+var plan_scale: float = PLAN_SCALE
 var seed: int = 0
 ## Its queue of messages; the notices come round again when it is empty.
 var queue: Array[String] = []
@@ -340,10 +342,10 @@ func _ready() -> void:
 	var plan := _plan_case() if plan_case else null
 	if plan != null:
 		# Its dots its panel's: as many columns as it is wide, the line in the middle.
-		var panel := PLAN_PANEL.size * PLAN_SCALE
+		var panel := PLAN_PANEL.size * plan_scale
 		columns = maxi(int(floor(panel.x / PITCH)), GLYPH_COLS * 4)
 		margin = maxi(int(floor(panel.y / PITCH)) - ROWS, 2 * MARGIN_ROWS) / 2
-		screen_z = (PLAN_FRONT - PLAN_BACK) * PLAN_SCALE + 0.003
+		screen_z = (PLAN_FRONT - PLAN_BACK) * plan_scale + 0.003
 	var rows := ROWS + 2 * margin
 	var face := Vector2(columns, rows) * PITCH
 	if plan != null:
@@ -413,8 +415,8 @@ func _plan_case() -> Node3D:
 		return null
 	var model := scene.instantiate() as Node3D
 	model.name = "PlanCase"
-	model.scale = Vector3.ONE * PLAN_SCALE
-	model.position = Vector3(-PLAN_PANEL.get_center().x, -PLAN_PANEL.get_center().y, -PLAN_BACK) * PLAN_SCALE
+	model.scale = Vector3.ONE * plan_scale
+	model.position = Vector3(-PLAN_PANEL.get_center().x, -PLAN_PANEL.get_center().y, -PLAN_BACK) * plan_scale
 	PropLight.lift(model)
 	return model
 
