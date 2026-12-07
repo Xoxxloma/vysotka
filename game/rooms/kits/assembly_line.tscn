@@ -11,68 +11,15 @@ cover = false
 theme = &"machines"
 size_class = &"medium"
 
-[node name="Frame" type="Node3D" parent="."]
+[node name="Line" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(0.0, 0.0, 0.0)
-prop = ""
-size = Vector3(4.6, 0.72, 1.3)
-color = Color(0.27, 0.28, 0.3, 1)
+position = Vector3(-0.933, 0.0, 0.136)
+prop = "assembly_line"
+size = Vector3(2.735, 0.724, 0.949)
 
-[node name="Belt" type="Node3D" parent="."]
+[node name="End" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(0.0, 0.72, 0.0)
-prop = ""
-size = Vector3(4.5, 0.04, 1.0)
+position = Vector3(1.269, 0.0, 0.0)
+prop = "conveyor_end"
+size = Vector3(2.061, 0.815, 1.273)
 part = true
-color = Color(0.1, 0.1, 0.11, 1)
-
-[node name="RailN" type="Node3D" parent="."]
-script = ExtResource("2_item")
-position = Vector3(0.0, 0.72, -0.6)
-prop = ""
-size = Vector3(4.6, 0.12, 0.08)
-part = true
-color = Color(0.24, 0.25, 0.27, 1)
-
-[node name="RailS" type="Node3D" parent="."]
-script = ExtResource("2_item")
-position = Vector3(0.0, 0.72, 0.6)
-prop = ""
-size = Vector3(4.6, 0.12, 0.08)
-part = true
-color = Color(0.24, 0.25, 0.27, 1)
-
-[node name="PartA" type="Node3D" parent="."]
-script = ExtResource("2_item")
-position = Vector3(-1.4, 0.76, 0.0)
-prop = ""
-size = Vector3(0.45, 0.3, 0.45)
-part = true
-color = Color(0.36, 0.37, 0.39, 1)
-chance = 0.8
-
-[node name="PartB" type="Node3D" parent="."]
-script = ExtResource("2_item")
-position = Vector3(0.3, 0.76, 0.1)
-prop = ""
-size = Vector3(0.4, 0.35, 0.4)
-part = true
-color = Color(0.36, 0.37, 0.39, 1)
-chance = 0.7
-
-[node name="PartC" type="Node3D" parent="."]
-script = ExtResource("2_item")
-position = Vector3(1.6, 0.76, -0.1)
-prop = ""
-size = Vector3(0.5, 0.25, 0.4)
-part = true
-color = Color(0.42, 0.42, 0.44, 1)
-chance = 0.8
-
-[node name="Motor" type="Node3D" parent="."]
-script = ExtResource("2_item")
-position = Vector3(2.0, 0.0, 0.85)
-prop = ""
-size = Vector3(0.5, 0.5, 0.4)
-part = true
-color = Color(0.17, 0.17, 0.18, 1)
