@@ -202,6 +202,14 @@
 					"TALK_TEACHER_RETURN_1",
 					"TALK_TEACHER_IN_GENERAL_1"
 				]
+			},
+			{
+				"id": "death_brigade_1",
+				"cond": "death_brigade",
+				"lines": [
+					"TALK_TEACHER_IN_DEATH_BRIGADE_1",
+					"TALK_TEACHER_IN_DEATH_BRIGADE_2"
+				]
 			}
 		],
 		"conv": [
@@ -706,6 +714,14 @@
 						0
 					]
 				}
+			},
+			{
+				"id": "death_brigade_1",
+				"cond": "death_brigade",
+				"lines": [
+					"TALK_ENGINEER_IN_DEATH_BRIGADE_1",
+					"TALK_ENGINEER_IN_DEATH_BRIGADE_2"
+				]
 			}
 		],
 		"conv": [
@@ -1177,6 +1193,14 @@
 				"when": {
 					"end": "death"
 				}
+			},
+			{
+				"id": "death_brigade_1",
+				"cond": "death_brigade",
+				"lines": [
+					"TALK_DOCTOR_IN_DEATH_BRIGADE_1",
+					"TALK_DOCTOR_IN_DEATH_BRIGADE_2"
+				]
 			}
 		],
 		"conv": [
