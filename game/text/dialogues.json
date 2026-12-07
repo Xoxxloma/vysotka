@@ -103,6 +103,108 @@
 					"task_done": true
 				}
 			}
+		],
+		"in": [
+			{
+				"text": "TALK_TEACHER_IN_FIRST_1",
+				"cond": "first"
+			},
+			{
+				"text": "TALK_TEACHER_IN_AFTER1_1",
+				"cond": "after1"
+			},
+			{
+				"text": "TALK_TEACHER_IN_AFTER2_1",
+				"cond": "after2"
+			},
+			{
+				"text": "TALK_TEACHER_IN_AFTER3_1",
+				"cond": "after3"
+			},
+			{
+				"text": "TALK_TEACHER_IN_AFTER4_1",
+				"cond": "after4"
+			},
+			{
+				"text": "TALK_TEACHER_IN_RECORD_1",
+				"cond": "record"
+			},
+			{
+				"text": "TALK_TEACHER_IN_RECORD_2",
+				"cond": "record"
+			},
+			{
+				"text": "TALK_TEACHER_IN_STREAK_1",
+				"cond": "streak"
+			},
+			{
+				"text": "TALK_TEACHER_IN_DEATH_CREEP_1",
+				"cond": "death_creep"
+			},
+			{
+				"text": "TALK_TEACHER_IN_DEATH_BRUTE_1",
+				"cond": "death_brute"
+			},
+			{
+				"text": "TALK_TEACHER_IN_DEATH_BRUTE_2",
+				"cond": "death_brute"
+			},
+			{
+				"text": "TALK_TEACHER_IN_DEATH_SHOOTER_1",
+				"cond": "death_shooter"
+			},
+			{
+				"text": "TALK_TEACHER_IN_DEATH_TRIO_1",
+				"cond": "death_trio"
+			},
+			{
+				"text": "TALK_TEACHER_IN_DEATH_TRIO_2",
+				"cond": "death_trio"
+			},
+			{
+				"text": "TALK_TEACHER_IN_DEATH_BREAKDOWN_1",
+				"cond": "death_breakdown"
+			},
+			{
+				"text": "TALK_TEACHER_IN_DEATH_FALL_1",
+				"cond": "death_fall"
+			},
+			{
+				"text": "TALK_TEACHER_IN_DEATH_WORKS_1",
+				"cond": "death_works"
+			},
+			{
+				"text": "TALK_TEACHER_IN_REACH_T1_1",
+				"cond": "reach_t1"
+			},
+			{
+				"text": "TALK_TEACHER_IN_REACH_TRIO_1",
+				"cond": "reach_trio"
+			},
+			{
+				"text": "TALK_TEACHER_IN_REACH_T2_1",
+				"cond": "reach_t2"
+			},
+			{
+				"text": "TALK_TEACHER_IN_PSY_LOW_1",
+				"cond": "psy_low"
+			},
+			{
+				"text": "TALK_TEACHER_IN_PSY_HIGH_1",
+				"cond": "psy_high"
+			},
+			{
+				"text": "TALK_TEACHER_IN_PSY_BREAK_1",
+				"cond": "psy_break"
+			},
+			{
+				"text": "TALK_TEACHER_IN_GENERAL_1",
+				"cond": "general"
+			},
+			{
+				"text": "TALK_TEACHER_IN_GENERAL_2",
+				"cond": "general"
+			}
 		]
 	},
 	"engineer": {
@@ -213,6 +315,108 @@
 				"when": {
 					"on": "bought"
 				}
+			}
+		],
+		"in": [
+			{
+				"text": "TALK_ENGINEER_IN_FIRST_1",
+				"cond": "first"
+			},
+			{
+				"text": "TALK_ENGINEER_IN_AFTER1_1",
+				"cond": "after1"
+			},
+			{
+				"text": "TALK_ENGINEER_IN_AFTER2_1",
+				"cond": "after2"
+			},
+			{
+				"text": "TALK_ENGINEER_IN_AFTER3_1",
+				"cond": "after3"
+			},
+			{
+				"text": "TALK_ENGINEER_IN_AFTER4_1",
+				"cond": "after4"
+			},
+			{
+				"text": "TALK_ENGINEER_IN_RECORD_1",
+				"cond": "record"
+			},
+			{
+				"text": "TALK_ENGINEER_IN_RECORD_2",
+				"cond": "record"
+			},
+			{
+				"text": "TALK_ENGINEER_IN_STREAK_1",
+				"cond": "streak"
+			},
+			{
+				"text": "TALK_ENGINEER_IN_DEATH_CREEP_1",
+				"cond": "death_creep"
+			},
+			{
+				"text": "TALK_ENGINEER_IN_DEATH_BRUTE_1",
+				"cond": "death_brute"
+			},
+			{
+				"text": "TALK_ENGINEER_IN_DEATH_BRUTE_2",
+				"cond": "death_brute"
+			},
+			{
+				"text": "TALK_ENGINEER_IN_DEATH_SHOOTER_1",
+				"cond": "death_shooter"
+			},
+			{
+				"text": "TALK_ENGINEER_IN_DEATH_TRIO_1",
+				"cond": "death_trio"
+			},
+			{
+				"text": "TALK_ENGINEER_IN_DEATH_TRIO_2",
+				"cond": "death_trio"
+			},
+			{
+				"text": "TALK_ENGINEER_IN_DEATH_BREAKDOWN_1",
+				"cond": "death_breakdown"
+			},
+			{
+				"text": "TALK_ENGINEER_IN_DEATH_FALL_1",
+				"cond": "death_fall"
+			},
+			{
+				"text": "TALK_ENGINEER_IN_DEATH_WORKS_1",
+				"cond": "death_works"
+			},
+			{
+				"text": "TALK_ENGINEER_IN_REACH_T1_1",
+				"cond": "reach_t1"
+			},
+			{
+				"text": "TALK_ENGINEER_IN_REACH_TRIO_1",
+				"cond": "reach_trio"
+			},
+			{
+				"text": "TALK_ENGINEER_IN_REACH_T2_1",
+				"cond": "reach_t2"
+			},
+			{
+				"text": "TALK_ENGINEER_IN_PSY_LOW_1",
+				"cond": "psy_low"
+			},
+			{
+				"text": "TALK_ENGINEER_IN_PSY_HIGH_1",
+				"cond": "psy_high"
+			},
+			{
+				"text": "TALK_ENGINEER_IN_PSY_BREAK_1",
+				"cond": "psy_break"
+			},
+			{
+				"text": "TALK_ENGINEER_IN_GENERAL_1",
+				"cond": "general"
+			},
+			{
+				"text": "TALK_ENGINEER_IN_GENERAL_2",
+				"cond": "general"
 			}
 		]
 	},
@@ -325,6 +529,108 @@
 				"when": {
 					"on": "bought"
 				}
+			}
+		],
+		"in": [
+			{
+				"text": "TALK_DOCTOR_IN_FIRST_1",
+				"cond": "first"
+			},
+			{
+				"text": "TALK_DOCTOR_IN_AFTER1_1",
+				"cond": "after1"
+			},
+			{
+				"text": "TALK_DOCTOR_IN_AFTER2_1",
+				"cond": "after2"
+			},
+			{
+				"text": "TALK_DOCTOR_IN_AFTER3_1",
+				"cond": "after3"
+			},
+			{
+				"text": "TALK_DOCTOR_IN_AFTER4_1",
+				"cond": "after4"
+			},
+			{
+				"text": "TALK_DOCTOR_IN_RECORD_1",
+				"cond": "record"
+			},
+			{
+				"text": "TALK_DOCTOR_IN_RECORD_2",
+				"cond": "record"
+			},
+			{
+				"text": "TALK_DOCTOR_IN_STREAK_1",
+				"cond": "streak"
+			},
+			{
+				"text": "TALK_DOCTOR_IN_DEATH_CREEP_1",
+				"cond": "death_creep"
+			},
+			{
+				"text": "TALK_DOCTOR_IN_DEATH_BRUTE_1",
+				"cond": "death_brute"
+			},
+			{
+				"text": "TALK_DOCTOR_IN_DEATH_BRUTE_2",
+				"cond": "death_brute"
+			},
+			{
+				"text": "TALK_DOCTOR_IN_DEATH_SHOOTER_1",
+				"cond": "death_shooter"
+			},
+			{
+				"text": "TALK_DOCTOR_IN_DEATH_TRIO_1",
+				"cond": "death_trio"
+			},
+			{
+				"text": "TALK_DOCTOR_IN_DEATH_TRIO_2",
+				"cond": "death_trio"
+			},
+			{
+				"text": "TALK_DOCTOR_IN_DEATH_BREAKDOWN_1",
+				"cond": "death_breakdown"
+			},
+			{
+				"text": "TALK_DOCTOR_IN_DEATH_FALL_1",
+				"cond": "death_fall"
+			},
+			{
+				"text": "TALK_DOCTOR_IN_DEATH_WORKS_1",
+				"cond": "death_works"
+			},
+			{
+				"text": "TALK_DOCTOR_IN_REACH_T1_1",
+				"cond": "reach_t1"
+			},
+			{
+				"text": "TALK_DOCTOR_IN_REACH_TRIO_1",
+				"cond": "reach_trio"
+			},
+			{
+				"text": "TALK_DOCTOR_IN_REACH_T2_1",
+				"cond": "reach_t2"
+			},
+			{
+				"text": "TALK_DOCTOR_IN_PSY_LOW_1",
+				"cond": "psy_low"
+			},
+			{
+				"text": "TALK_DOCTOR_IN_PSY_HIGH_1",
+				"cond": "psy_high"
+			},
+			{
+				"text": "TALK_DOCTOR_IN_PSY_BREAK_1",
+				"cond": "psy_break"
+			},
+			{
+				"text": "TALK_DOCTOR_IN_GENERAL_1",
+				"cond": "general"
+			},
+			{
+				"text": "TALK_DOCTOR_IN_GENERAL_2",
+				"cond": "general"
 			}
 		]
 	},
