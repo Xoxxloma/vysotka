@@ -55,6 +55,7 @@ static var _floor: StandardMaterial3D
 static var _paint: StandardMaterial3D
 static var _stripe: StandardMaterial3D
 static var _stencil: StandardMaterial3D
+static var _letters: Dictionary[String, TextMesh] = {}
 static var _screen: StandardMaterial3D
 static var _paints: Dictionary[Color, StandardMaterial3D] = {}
 
@@ -147,25 +148,62 @@ static func stripe() -> StandardMaterial3D:
 
 ## A stencilled `text`, `height` m tall, flat on the node's XY plane (its +Z the
 ## face): the paint's dull white, the cold tint on it.
+##
+## game-developer2's room bench (the lead, before the author's playtest): a
+## TextMesh lays out its letters anew each time it is made - the lathe hall's
+## dozen inventory numbers took ~240 ms of its ~280 ms build, on every entry,
+## and they differ room by room (a cache of whole texts would miss). A stencil is
+## now one TextMesh a letter, each letter's made once a run of the game (by
+## letter and height) and shared, set side by side by the font's advances (as
+## the hologram's slogans, §8н.6). Its root a MeshInstance3D named «Stencil»
+## that draws nothing (what looks for the stencils finds it), its text a meta.
 static func stencil(text: String, height: float = 0.22) -> MeshInstance3D:
 	if _stencil == null:
 		_stencil = StandardMaterial3D.new()
 		_stencil.albedo_color = COLOR_STENCIL * RoomLook.COLOR_COLD_TINT
 		_stencil.roughness = 0.9
+	var root := MeshInstance3D.new()
+	root.name = "Stencil"
+	root.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.set_meta(&"text", text)
+	var font := ThemeDB.fallback_font
+	var pixel := height / float(STENCIL_FONT)
+	var widths: Array[float] = []
+	var total := 0.0
+	for i in text.length():
+		var width := font.get_char_size(text.unicode_at(i), STENCIL_FONT).x * pixel
+		widths.append(width)
+		total += width
+	var x := -total * 0.5
+	for i in text.length():
+		var letter := text.substr(i, 1)
+		if letter.strip_edges() != "":
+			var glyph := MeshInstance3D.new()
+			glyph.name = "Letter%d" % i
+			glyph.mesh = _letter(letter, height)
+			glyph.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			glyph.position = Vector3(x, 0.0, 0.0)
+			root.add_child(glyph)
+		x += widths[i]
+	return root
+
+
+## The stencil's letter `letter` `height` high - made once, then shared.
+static func _letter(letter: String, height: float) -> TextMesh:
+	var key := "%s|%.3f" % [letter, height]
+	if _letters.has(key):
+		return _letters[key]
 	var mesh := TextMesh.new()
 	mesh.font = ThemeDB.fallback_font
 	mesh.font_size = STENCIL_FONT
-	mesh.text = text
+	mesh.text = letter
 	mesh.depth = STENCIL_DEPTH
 	mesh.pixel_size = height / float(STENCIL_FONT)
-	mesh.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mesh.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	mesh.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	mesh.material = _stencil
-	var node := MeshInstance3D.new()
-	node.name = "Stencil"
-	node.mesh = mesh
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return node
+	_letters[key] = mesh
+	return mesh
 
 
 ## The inventory number of the machine `index` of a room seeded `seed`: «Т-047».
