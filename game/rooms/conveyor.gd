@@ -8,6 +8,16 @@
 ## rails along its sides - the house's grey, no signal colour; §8яв.6а (task 24,
 ## the author's art bible): its rails yellow and black in stripes, muted, never
 ## glowing (the workshops' markings, ShaftLook.MARKINGS_GROUP).
+## Task 28 (the lead after batch A, the author: «конвейер — опасность, лента тащит
+## героя; детали — отдельные пропы, которые едут по ней»): when their files are
+## there, its look the assembly line's sections laid on the floor (art/props/
+## conveyor_floor, conveyor_floor_end: tools/models/props/conveyor_floor.py - the
+## legs cut, the belt's top FLOOR_TOP over the floor, apart as Belt) - straight
+## ones as many as its length takes, the end with its drive where it carries to;
+## across as wide as it is; ribs running over its belt at its speed (RIB_SHADER);
+## the parts K1 and K2 (conveyor_part_housing, conveyor_part_tote) riding it at
+## its speed, sinking into the drive at its end and coming up again at its start.
+## Its body (none: it is walked over) and its carrying as before.
 class_name Conveyor
 extends Node3D
 
@@ -23,6 +33,41 @@ const COLOR_BELT := Color(0.16, 0.16, 0.17)
 const COLOR_SLAT := Color(0.42, 0.42, 0.44)
 const COLOR_RAIL := Color(0.34, 0.35, 0.37)
 const RAIL_STRIPE := 0.5
+const LINE_MODEL := "conveyor_floor"
+const END_MODEL := "conveyor_floor_end"
+## The sections' belt width (their files, metres); a straight one's belt behind
+## its origin (its belt's end at it), the end's from its origin (its belt's start)
+## to its drive's far side; their joint's overlap.
+const MODEL_BELT := 0.85
+const LINE_BACK := 2.627
+const END_FRONT := 2.003
+const OVERLAP := 0.03
+## The riding parts: their props, one about every PART_EVERY metres of its belt,
+## PART_SIZE big; into the drive DRIVE_IN before its end, sinking over PART_SINK.
+const PARTS: Array[String] = ["conveyor_part_housing", "conveyor_part_tote"]
+const PART_EVERY := 2.4
+const PART_SIZE := 0.5
+const DRIVE_IN := 0.55
+const PART_SINK := 0.35
+const RIB_SHADER := """
+shader_type spatial;
+uniform vec3 belt_color : source_color = vec3(0.1, 0.1, 0.11);
+uniform vec3 rib_color : source_color = vec3(0.32, 0.32, 0.34);
+uniform vec2 way = vec2(1.0, 0.0);
+uniform float shift = 0.0;
+uniform float rib_step = 0.5;
+varying vec3 world;
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	float f = fract((dot(world.xz, way) - shift) / rib_step);
+	float rib = smoothstep(0.0, 0.05, f) * (1.0 - smoothstep(0.2, 0.25, f));
+	ALBEDO = mix(belt_color, rib_color, rib);
+	ROUGHNESS = 0.85;
+	SPECULAR = 0.2;
+}
+"""
 
 ## The strip in the room's XZ and the way it runs (a unit along x or z).
 var rect: Rect2 = Rect2()
@@ -30,6 +75,13 @@ var along: Vector2 = Vector2.RIGHT
 
 var _slats: Array[MeshInstance3D] = []
 var _shift: float = 0.0
+## On its models: its belt's ribs, its riding parts (each its start along its
+## run), how far it has carried, its run (from, to: along it, its middle 0).
+var _rib_material: ShaderMaterial
+var _parts: Array[Node3D] = []
+var _part_from: PackedFloat32Array = PackedFloat32Array()
+var _travel: float = 0.0
+var _run := Vector2.ZERO
 
 
 func setup(p_rect: Rect2, p_along: Vector2) -> Conveyor:
@@ -75,6 +127,10 @@ func direction() -> Vector3:
 func _physics_process(delta: float) -> void:
 	_shift = fposmod(_shift + speed() * delta, SLAT_STEP)
 	_move_slats()
+	_travel += speed() * delta
+	if _rib_material != null:
+		_rib_material.set_shader_parameter(&"shift", _shift)
+	_move_parts()
 	if not is_inside_tree():
 		return
 	var step := direction() * speed() * delta
@@ -102,6 +158,8 @@ func _carry(body: CharacterBody3D, step: Vector3) -> void:
 
 
 func _build() -> void:
+	if _build_model():
+		return
 	var size := Vector3(absf(rect.size.x), TOP, absf(rect.size.y))
 	add_child(_box("Belt", size, Vector3(0.0, TOP * 0.5, 0.0), COLOR_BELT))
 	var across := Vector3(-along.y, 0.0, along.x)
@@ -141,6 +199,114 @@ func _build() -> void:
 		add_child(slat)
 		_slats.append(slat)
 	_move_slats()
+
+
+## Task 28: its look of the sections on the floor (LINE_MODEL, END_MODEL), its
+## belts' ribs running (RIB_SHADER), its riding parts; false without their files.
+func _build_model() -> bool:
+	var line := ObstacleLook.scene_of(LINE_MODEL)
+	var end := ObstacleLook.scene_of(END_MODEL)
+	if line == null or end == null:
+		return false
+	var way := Vector3(along.x, 0.0, along.y)
+	var look := Node3D.new()
+	look.name = "Look"
+	# Its +x along the way it carries.
+	look.rotation.y = atan2(-way.z, way.x)
+	add_child(look)
+	var half := length() * 0.5
+	var across := width() / MODEL_BELT
+	var shader := Shader.new()
+	shader.code = RIB_SHADER
+	_rib_material = ShaderMaterial.new()
+	_rib_material.shader = shader
+	_rib_material.set_shader_parameter(&"way", along)
+	_rib_material.set_shader_parameter(&"rib_step", SLAT_STEP)
+	_rib_material.set_shader_parameter(&"shift", _shift)
+	# The end with its drive at the far end (squeezed when it is short).
+	var end_along := minf(1.0, length() / END_FRONT)
+	var end_at := half - END_FRONT * end_along
+	_section(look, end, Vector3(end_at, 0.0, 0.0), Vector3(end_along, 1.0, across))
+	# The straight ones behind it, as many as the rest takes, each stretched alike.
+	var rest := end_at + half + OVERLAP
+	if rest > 0.3:
+		var count := maxi(roundi(rest / LINE_BACK), 1)
+		var stretch := rest / (count * LINE_BACK)
+		for index in count:
+			_section(look, line, Vector3(end_at + OVERLAP - index * LINE_BACK * stretch, 0.0, 0.0), Vector3(stretch, 1.0, across))
+	_run = Vector2(-half + 0.2, half - DRIVE_IN)
+	_add_parts(look)
+	return true
+
+
+## A section of `scene` at `at` scaled `scale` in `look`: its frame lifted as a
+## prop's, its belt the running ribs.
+func _section(look: Node3D, scene: PackedScene, at: Vector3, scale: Vector3) -> void:
+	var piece := scene.instantiate() as Node3D
+	piece.position = at
+	piece.scale = scale
+	look.add_child(piece)
+	PropLight.lift(piece)
+	for node in piece.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if String(mesh.name).begins_with("Belt"):
+			mesh.material_override = _rib_material
+
+
+## K1 and K2 on its belt (their files there), about one every PART_EVERY metres,
+## by its rect's hash.
+func _add_parts(look: Node3D) -> void:
+	var scenes: Array[PackedScene] = []
+	for name in PARTS:
+		var scene := ObstacleLook.scene_of(name)
+		if scene != null:
+			scenes.append(scene)
+	if scenes.is_empty():
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([rect, along])
+	var run := _run.y - _run.x
+	var count := maxi(floori(run / PART_EVERY), 1)
+	for index in count:
+		var name: String = PARTS[index % PARTS.size()] if scenes.size() == PARTS.size() else PARTS[0]
+		var scene := ObstacleLook.scene_of(name)
+		if scene == null:
+			scene = scenes[0]
+			name = PARTS[0]
+		var box := ObstacleLook.bounds_of(name)
+		var size := PART_SIZE / maxf(maxf(box.size.x, box.size.z), 0.001)
+		var holder := Node3D.new()
+		holder.name = "Part%d" % index
+		var part := scene.instantiate() as Node3D
+		part.scale = Vector3.ONE * size
+		part.position = Vector3(-box.get_center().x, -box.position.y, -box.get_center().z) * size
+		part.rotation.y = rng.randf_range(-0.3, 0.3)
+		PropLight.lift(part)
+		holder.add_child(part)
+		var side := maxf(width() * 0.5 - 0.35, 0.0)
+		holder.position.z = rng.randf_range(-side, side)
+		look.add_child(holder)
+		_parts.append(holder)
+		_part_from.append(float(index) * run / count + rng.randf_range(0.0, run / count * 0.4))
+	_move_parts()
+
+
+## Its parts along its run, as far as it has carried: each sinks into the drive at
+## its end and comes up at its start.
+func _move_parts() -> void:
+	var run := _run.y - _run.x
+	if _parts.is_empty() or run <= 0.0:
+		return
+	for index in _parts.size():
+		var along_run := fposmod(_part_from[index] + _travel, run)
+		var holder := _parts[index]
+		holder.position.x = _run.x + along_run
+		var sink := clampf((along_run - (run - PART_SINK)) / PART_SINK, 0.0, 1.0)
+		var rise := clampf(1.0 - along_run / PART_SINK, 0.0, 1.0)
+		var down := maxf(sink, rise)
+		holder.position.y = TOP - down * PART_SIZE * 0.8
+		holder.scale = Vector3.ONE * (1.0 - down * 0.4)
 
 
 func _move_slats() -> void:
