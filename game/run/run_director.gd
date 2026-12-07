@@ -920,6 +920,9 @@ func _start_basement() -> void:
 	get_tree().paused = false
 	run.room = 0
 	_arena.build(RoomTemplates.make(RoomTemplates.BASEMENT))
+	# Plan 26, А7: the enemies' kinds warmed here while the hero stands, not in
+	# the first fight room's build.
+	_warm_in_shelter.call_deferred()
 	if _player.has_method(&"teleport"):
 		# Rules §8н.8 (task 20; the author, 82c55c8): with the story he comes to in
 		# the doctor's chair - every return and the first start; before it as before.
@@ -1784,6 +1787,22 @@ func _start_room(fight: bool) -> void:
 func _warm_enemies() -> void:
 	if not is_inside_tree() or _player == null or not _player.is_inside_tree():
 		return
+	EnemyWarmup.warm(self, _warm_scenes(), _player.global_position)
+
+
+## Plan 26, А7: the kinds warmed in the shelter, one a frame while the hero
+## stands there (EnemyWarmup.warm_idle); not headless (the tests' frames as before).
+func _warm_in_shelter() -> void:
+	if not is_inside_tree() or _player == null or not _player.is_inside_tree() or DisplayServer.get_name() == "headless":
+		return
+	var body := _player as CharacterBody3D
+	EnemyWarmup.warm_idle(self, _warm_scenes(), _player,
+		func() -> bool: return body == null or body.velocity.length() < 0.1,
+		func() -> bool: return in_basement())
+
+
+## Every kind of enemy a fight warms (EnemyWarmup), the phantoms too.
+func _warm_scenes() -> Array[PackedScene]:
 	var scenes: Array[PackedScene] = []
 	for role: StringName in _enemy_scenes:
 		# The bosses have their rooms' builds (the Brigade's workers are brutes, warmed).
@@ -1791,7 +1810,7 @@ func _warm_enemies() -> void:
 			scenes.append(_enemy_scenes[role])
 	scenes.append(Phantom.scene(false))
 	scenes.append(Phantom.scene(true))
-	EnemyWarmup.warm(self, scenes, _player.global_position)
+	return scenes
 
 
 ## One WaveDef per wave of the level table; a wave there is a list of {role,

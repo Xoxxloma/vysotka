@@ -42,6 +42,40 @@ static func warm(parent: Node, scenes: Array[PackedScene], at: Vector3) -> int:
 	return made.size()
 
 
+## Plan 26, А7 (the route in a window: the first fight room's build frame
+## 0.46-0.6 s, 276 ms of it 14 kinds warmed at once): in the shelter, one kind on
+## a frame `idle` allows (the hero standing - a kind's frame may pass 33 ms, his
+## walk would stutter), at `body` under the floor, till all are built or `alive`
+## says the place is left; each marked warmed as it is built - the first fight
+## room warms the rest at once, in its fade's dark.
+static func warm_idle(parent: Node, scenes: Array[PackedScene], body: Node3D, idle: Callable, alive: Callable) -> void:
+	var tree := parent.get_tree()
+	var made := 0
+	for packed in scenes:
+		if packed == null or packed.resource_path.is_empty():
+			continue
+		while true:
+			await tree.process_frame
+			if not is_instance_valid(parent) or not parent.is_inside_tree() or not is_instance_valid(body) or not alive.call():
+				return
+			if idle.call():
+				break
+		if _warmed.has(packed.resource_path):
+			continue
+		_warmed[packed.resource_path] = true
+		var node := packed.instantiate() as Node3D
+		if node == null:
+			continue
+		node.name = "Warmup_%s" % packed.resource_path.get_file().get_basename()
+		node.process_mode = Node.PROCESS_MODE_DISABLED
+		parent.add_child(node)
+		_leave_groups(node)
+		node.global_position = body.global_position + Vector3(float(made % 4) * APART, -DEPTH, 0.0)
+		made += 1
+		var one: Array[Node3D] = [node]
+		_free_after(tree, one)
+
+
 ## True once `packed` was warmed in this run of the game.
 static func is_warmed(packed: PackedScene) -> bool:
 	return packed != null and _warmed.has(packed.resource_path)
