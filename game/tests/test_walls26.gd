@@ -342,3 +342,23 @@ func test_pressed_again_on_the_spot_goes_further() -> bool:
 	check(moves[1] >= RoomNav.CELL * 0.5, "back on its spot, the nav's cell: %.3f m" % moves[1])
 	check(_in_from_wall(enemy) >= enemy.body_radius - Enemy.WALL_PRESS, "clear of the wall: %.3f m in" % _in_from_wall(enemy))
 	return true
+
+
+## The lead (QA's seeds 197, 204, 102: bodies pressed into a machine or a wall by
+## a neighbour in them and a push): the walls win - a body at the wall with
+## another pressed into it does not go into the wall deeper than WALL_PRESS,
+## the frames before the guard's two looks.
+func test_a_neighbour_pressed_in_does_not_put_it_into_the_wall() -> bool:
+	_room()
+	await _physics(2)
+	var at_wall := _enemy(CREEP_SCENE, Vector3(WEST + 2.0, 0.0, 0.0))
+	await _physics(3)
+	at_wall.global_position = Vector3(WEST + at_wall.body_radius + 0.01, 0.0, 0.0)
+	var neighbour := _enemy(CREEP_SCENE, at_wall.global_position + Vector3(0.3, 0.0, 0.0))
+	var deepest := 0.0
+	for frame in 10:
+		await _physics(1)
+		deepest = maxf(deepest, at_wall.body_radius - _in_from_wall(at_wall))
+	check(deepest <= Enemy.WALL_PRESS, "no deeper than %.2f into the wall: %.3f m" % [Enemy.WALL_PRESS, deepest])
+	check(Enemy.flat_distance(neighbour.global_position, at_wall.global_position) > 0.5, "control: they part (%.2f m)" % Enemy.flat_distance(neighbour.global_position, at_wall.global_position))
+	return true
