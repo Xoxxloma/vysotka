@@ -252,6 +252,9 @@ func _section(look: Node3D, scene: PackedScene, at: Vector3, scale: Vector3) -> 
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if String(mesh.name).begins_with("Belt"):
 			mesh.material_override = _rib_material
+		else:
+			# Its frame's rails yellow and black in its picture: the workshops' markings.
+			mesh.add_to_group(ShaftLook.MARKINGS_GROUP)
 
 
 ## K1 and K2 on its belt (their files there), about one every PART_EVERY metres,

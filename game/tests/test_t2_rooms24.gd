@@ -147,6 +147,32 @@ func test_the_belt_s_rails_are_yellow_and_black() -> bool:
 	belt.along = Vector2(1.0, 0.0)
 	add_node(belt)
 	await physics_frames(1)
+	# Task 28: on its sections' models (fb2becc) their frames' rails yellow and
+	# black in their picture, the frames the workshops' markings.
+	var look := belt.get_node_or_null(^"Look")
+	if look != null:
+		var frames := look.find_children("*", "MeshInstance3D", true, false).filter(func(node: Node) -> bool: return node.is_in_group(ShaftLook.MARKINGS_GROUP))
+		check(not frames.is_empty(), "§8яв.6а its sections' frames the workshops' markings")
+		if frames.is_empty():
+			return true
+		var paint := (frames[0] as MeshInstance3D).get_active_material(0) as StandardMaterial3D
+		var picture := paint.albedo_texture.get_image().duplicate() as Image if paint != null and paint.albedo_texture != null else null
+		check(picture != null, "control: its frame's picture")
+		if picture == null:
+			return true
+		if picture.is_compressed():
+			picture.decompress()
+		var yellow := 0
+		var black := 0
+		for y in range(0, picture.get_height(), 8):
+			for x in range(0, picture.get_width(), 8):
+				var c := picture.get_pixel(x, y)
+				if c.h > 0.14 and c.h < 0.19 and c.s > 0.6 and c.v > 0.6:
+					yellow += 1
+				elif c.v < 0.12:
+					black += 1
+		check(yellow > 20 and black > 20, "§8яв.6а its rails yellow and black in its picture: %d, %d" % [yellow, black])
+		return true
 	# (By their group: a child's name repeated is not kept.)
 	var rails := belt.get_children().filter(func(node: Node) -> bool: return node.is_in_group(ShaftLook.MARKINGS_GROUP))
 	check(rails.size() >= 4, "§8яв.6а its rails in stripes: %d" % rails.size())
