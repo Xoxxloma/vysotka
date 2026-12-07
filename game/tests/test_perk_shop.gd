@@ -197,7 +197,8 @@ func test_it_fits_the_screen() -> bool:
 				var label := node as Label
 				if label.is_visible_in_tree() and not label.text.is_empty():
 					check(panel.get_global_rect().grow(1.0).encloses(label.get_global_rect()), "«%s» inside the panel: %s" % [label.text, label.get_global_rect()])
-			check(screen.find_children("*", "ScrollContainer", true, false).is_empty(), "§8м.1 nothing scrolls")
+			# Plan 26, А8 (the lead): a list scrolls only with longer words (StringsStretch) - as written nothing does.
+			check(not screen.list_scrolls(), "§8м.1 nothing scrolls")
 			screen.close()
 	return true
 
@@ -367,7 +368,8 @@ func test_the_archive_fits_the_screen() -> bool:
 			if button.is_visible_in_tree():
 				check(panel.get_global_rect().grow(1.0).encloses(button.get_global_rect()), "«%s» inside the panel" % button.text)
 		print("  %s: the tallest panel %.0f px" % [tab_id, tallest])
-	check(screen.find_children("*", "ScrollContainer", true, false).is_empty(), "§8м.1 nothing scrolls")
+	# Plan 26, А8 (the lead): a list scrolls only with longer words - as written nothing does.
+	check(not screen.list_scrolls(), "§8м.1 nothing scrolls")
 	screen.close()
 	return true
 

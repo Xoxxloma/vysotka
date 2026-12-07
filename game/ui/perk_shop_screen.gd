@@ -141,6 +141,12 @@ const COLOR_ROW_FOCUS := Color(0.8, 0.63, 0.28, 0.12)
 ## screen a line each, the lock's «откроется после победы над Трёхликой» a line too.
 const WIDTH := 1560.0
 const PADDING := 24
+## Plan 26, А8: the panel within the screen, this much off its top and foot; a
+## list taller than that scrolls (the focus followed, the wheel, the right stick
+## STICK_SCROLL px a second).
+const SCREEN_MARGIN := 10.0
+const MIN_LIST := 120.0
+const STICK_SCROLL := 900.0
 const ROW_HEIGHT := 34.0
 const ROW_GAP := 2
 ## The space above and below a row's words, inside its height.
@@ -156,6 +162,9 @@ const ROW_MARGIN := 14
 ## The teacher's tasks and pages under his rows (§8л.12).
 const TASKS_WIDTH := 900.0
 const TASK_NOTE_WIDTH := 310.0
+## Plan 26: the teacher's observation in line with the task's words (its mark's
+## width and the gap after it).
+const OBSERVATION_INDENT := 30
 const PIP_RADIUS := 6.0
 const PIP_STEP := 19.0
 
@@ -180,6 +189,12 @@ var _bought: bool = false
 var _scrap: Label
 ## What the list shows: the rows, the reset, the teacher's tasks and pages.
 var _main: VBoxContainer
+## Plan 26, А8: the list's scroll (its height the screen's room at most) and
+## what it holds - the list (_main) and a page of lore read (_reading); the
+## frames its height is fitted again on (the containers' sizes settle a frame on).
+var _scroll: ScrollContainer
+var _body: VBoxContainer
+var _fit_left: int = 0
 var _list: VBoxContainer
 var _reset: Button
 var _notebook: HBoxContainer
@@ -550,6 +565,7 @@ func open_page(id: StringName) -> bool:
 			_main.visible = false
 			_tabs.visible = false
 			_refresh_keys()
+			fit_height()
 			return true
 	return false
 
@@ -562,6 +578,7 @@ func close_page() -> void:
 	_tabs.visible = _who == TEACHER
 	var button := page_button(_reading_id)
 	_reading_id = &""
+	fit_height()
 	if button != null:
 		button.grab_focus()
 	_refresh_keys()
@@ -660,6 +677,45 @@ func _apply_tab() -> void:
 		_clear(_archive_columns)
 		_archive_items.clear()
 		_shown_item = ""
+	fit_height()
+
+
+## Plan 26, А8: the list as tall as it is, the screen's room at most (SCREEN_MARGIN
+## off its top and foot): a longer one scrolls. Its min sizes are its children's
+## (they are taken out at once, not left to be freed): no frame to wait.
+func fit_height() -> void:
+	if _scroll == null:
+		return
+	_scroll.scroll_vertical = 0
+	_fit_now()
+	_fit_left = 2
+
+
+func _fit_now() -> void:
+	var content := _body.get_combined_minimum_size().y
+	_scroll.custom_minimum_size.y = content
+	var limit := get_viewport().get_visible_rect().size.y - SCREEN_MARGIN * 2.0
+	var excess := _panel.get_combined_minimum_size().y - limit
+	if excess > 0.0:
+		_scroll.custom_minimum_size.y = maxf(content - excess, MIN_LIST)
+
+
+## True when the list scrolls (taller than the room it has).
+func list_scrolls() -> bool:
+	return _scroll != null and _body.get_combined_minimum_size().y > _scroll.custom_minimum_size.y + 1.0
+
+
+## Plan 26, А8: the right stick (the aim's actions) scrolls a list taller than the
+## screen - the tasks are no buttons, the focus never comes to them.
+func _process(delta: float) -> void:
+	if _fit_left > 0 and _scroll != null:
+		_fit_left -= 1
+		_fit_now()
+	if not visible or _scroll == null or not _body.is_visible_in_tree():
+		return
+	var axis := Input.get_axis(&"aim_up", &"aim_down")
+	if absf(axis) > 0.25:
+		_scroll.scroll_vertical += roundi(axis * STICK_SCROLL * delta)
 
 
 ## The archive's tab shown: its items in columns (a dot on each unread), the
@@ -829,10 +885,13 @@ func _row(id: StringName, info: Dictionary) -> MarginContainer:
 
 
 ## A task: its mark, its words, what it gives (or that it is done), a line.
+## A task: the teacher's observation over it (plan 26, step 2, §8н.3 - an active
+## one's only, the whole column wide: the notebook fits the screen as written,
+## plan 26 А8), then its mark, its words and what it gives or its state.
 func _task(task: Dictionary) -> Control:
 	var state: StringName = task.get("state", TASK_ACTIVE)
 	var line := HBoxContainer.new()
-	line.name = "Task_%s" % task.get("id", &"")
+	line.name = "Line"
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.add_theme_constant_override(&"separation", 12)
 	var mark := Mark.new()
@@ -842,23 +901,9 @@ func _task(task: Dictionary) -> Control:
 	mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	line.add_child(mark)
 	var queued := state == TASK_QUEUED
-	var wide := TASKS_WIDTH - TASK_NOTE_WIDTH - 42.0
-	var words := _cell(task_line(task), UiStyle.FONT_BODY, COLOR_LOCKED if queued else UiStyle.COLOR_TEXT, wide)
+	var words := _cell(task_line(task), UiStyle.FONT_BODY, COLOR_LOCKED if queued else UiStyle.COLOR_TEXT, TASKS_WIDTH - TASK_NOTE_WIDTH - 42.0)
 	words.name = "Text"
-	# Plan 26, step 2: the teacher's observation (§8н.3) over the task's words.
-	var observation := str(task.get("note", ""))
-	if observation.is_empty():
-		line.add_child(words)
-	else:
-		var column := VBoxContainer.new()
-		column.name = "Column"
-		column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		column.add_theme_constant_override(&"separation", 2)
-		var seen := _wrapped(observation, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM, wide)
-		seen.name = "Observation"
-		column.add_child(seen)
-		column.add_child(words)
-		line.add_child(column)
+	line.add_child(words)
 	var perk := str(task.get("perk", ""))
 	var gives := Strings.of(TASK_PERK) % perk if not perk.is_empty() else Strings.of(TASK_LORE)
 	var note := gives
@@ -871,7 +916,21 @@ func _task(task: Dictionary) -> Control:
 	under.name = "Note"
 	under.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	line.add_child(under)
-	return line
+	var block := VBoxContainer.new()
+	block.name = "Task_%s" % task.get("id", &"")
+	block.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	block.add_theme_constant_override(&"separation", 2)
+	var observation := str(task.get("note", ""))
+	if not observation.is_empty() and state == TASK_ACTIVE:
+		var indent := UiStyle.margin(0)
+		indent.name = "Indent"
+		indent.add_theme_constant_override(&"margin_left", OBSERVATION_INDENT)
+		var seen := _wrapped(observation, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM, TASKS_WIDTH - OBSERVATION_INDENT - 12.0)
+		seen.name = "Observation"
+		indent.add_child(seen)
+		block.add_child(indent)
+	block.add_child(line)
+	return block
 
 
 func _state_color(state: StringName) -> Color:
@@ -1039,11 +1098,24 @@ func _build_ui() -> void:
 		button.add_child(dot)
 		_tabs.add_child(button)
 	# The list: the rows, the engineer's reset, the teacher's tasks and pages.
+	# Plan 26, А8: in a scroll - the teacher's tasks with his notes, an ally's
+	# rows of longer words grow past the screen.
+	_scroll = ScrollContainer.new()
+	_scroll.name = "Scroll"
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = true
+	column.add_child(_scroll)
+	_body = VBoxContainer.new()
+	_body.name = "Body"
+	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(_body)
 	_main = VBoxContainer.new()
 	_main.name = "Main"
 	_main.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_main.add_theme_constant_override(&"separation", BLOCK_GAP)
-	column.add_child(_main)
+	_body.add_child(_main)
 	_list = VBoxContainer.new()
 	_list.name = "Rows"
 	_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1070,7 +1142,8 @@ func _build_ui() -> void:
 	_tasks = VBoxContainer.new()
 	_tasks.name = "Tasks"
 	_tasks.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tasks.add_theme_constant_override(&"separation", 6)
+	# Plan 26, А8: his notes over the active tasks - the notebook fits as written.
+	_tasks.add_theme_constant_override(&"separation", 4)
 	tasks_column.add_child(_tasks)
 	var pages_column := VBoxContainer.new()
 	pages_column.name = "PagesColumn"
@@ -1164,7 +1237,8 @@ func _build_ui() -> void:
 	_reading.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_reading.add_theme_constant_override(&"separation", 14)
 	_reading.visible = false
-	column.add_child(_reading)
+	# Plan 26, А8: in the scroll too - a page of lore may be taller than the screen.
+	_body.add_child(_reading)
 	_reading_title = UiStyle.label("", UiStyle.FONT_HEADING, COLOR_OURS)
 	_reading_title.name = "PageTitle"
 	_reading.add_child(_reading_title)
@@ -1180,6 +1254,8 @@ func _build_ui() -> void:
 	_keys = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	_keys.name = "Keys"
 	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Plan 26, А8: longer words wrap, never widen the panel.
+	_keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_keys)
 
 

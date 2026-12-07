@@ -40,6 +40,9 @@ func test_the_note_over_the_task_in_his_notebook() -> bool:
 	check(words != null and words.text == TeacherTasks.task(id)["text"], "the task's words kept")
 	if seen != null and words != null:
 		check(seen.is_visible_in_tree() and seen.get_global_rect().end.y <= words.get_global_rect().position.y + 1.0, "over the task: %s, %s" % [seen.get_global_rect(), words.get_global_rect()])
+	# Plan 26 А8: an active task's only - the notebook fits the screen as written.
+	var queued := screen.find_child("Task_%s" % TeacherTasks.TEST_BOSS70, true, false) as Control
+	check(queued != null and queued.find_child("Observation", true, false) == null, "a task waiting its turn: its words alone")
 	screen.close()
 	return true
 

@@ -452,6 +452,8 @@ func _build_ui() -> void:
 	_keys = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	_keys.name = "Keys"
 	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Plan 26, А8: longer words wrap, never widen the panel past the screen.
+	_keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_keys)
 	_refresh_all()
 	_refresh_keys()

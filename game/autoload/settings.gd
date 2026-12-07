@@ -789,6 +789,8 @@ func _apply_all() -> void:
 	# The cap is the engine's, not the window's: a test's own goes with the defaults.
 	Engine.max_fps = fps_cap()
 	TranslationServer.set_locale(locale())
+	# The author's plan 26, А8: the strings stretched by the knob ui/strings_stretch.
+	StringsStretch.apply_knob()
 
 
 func _save() -> void:

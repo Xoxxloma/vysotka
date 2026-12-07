@@ -300,6 +300,9 @@ var _react_left: float = 0.0
 ## §8у.13 (task 21): a still board - its line stands in its middle, no queue (the
 ## Brigade's plan); a flash of its light.
 var still: bool = false
+## The author's plan 26, А8 (the lead): a still line wider than the board runs,
+## round and round, the same line (a still one stands only where it fits).
+var _still_runs: bool = false
 var _flash_left: float = 0.0
 
 
@@ -377,8 +380,11 @@ func intruder(floor: int, room: int, attempt: int = 0) -> void:
 
 
 ## §8у.13: the board still, `text` standing in its middle (no notices, no
-## queue) until shown again or let run (still false).
+## queue) until shown again or let run (still false). Plan 26, А8: wider than
+## the board it runs instead, round and round; a line shown again while one runs
+## (the plan's per cent, the roof's typed signs) runs on from where it was.
 func show_still(text: String) -> void:
+	var running := still and _still_runs
 	still = true
 	shown = text
 	if material == null:
@@ -387,8 +393,23 @@ func show_still(text: String) -> void:
 	_message_cols = made[1]
 	material.set_shader_parameter(&"message", ImageTexture.create_from_image(made[0]))
 	material.set_shader_parameter(&"message_cols", float(_message_cols))
-	_scroll = (float(columns) + float(_message_cols)) * 0.5
+	_still_runs = not fits(text)
+	if not _still_runs:
+		_scroll = (float(columns) + float(_message_cols)) * 0.5
+	elif not running:
+		_scroll = 0.0
 	material.set_shader_parameter(&"scroll", _scroll)
+
+
+## Plan 26, А8: true when `text` stands whole on the board (its signs' dots
+## no more than its columns).
+func fits(text: String) -> bool:
+	return text.length() * (GLYPH_COLS + GLYPH_GAP) <= columns
+
+
+## True while a still line runs (wider than the board).
+func still_runs() -> bool:
+	return still and _still_runs
 
 
 ## §8у.13: its light flashes `seconds` (the plan done ahead of time).
@@ -552,6 +573,12 @@ func _process(delta: float) -> void:
 	if pool != null:
 		pool.light_energy = POOL_ENERGY * (3.0 if _flash_left > 0.0 else 1.0)
 	if still:
+		if _still_runs:
+			# Plan 26, А8: wider than the board - round and round, the same line.
+			_scroll += delta * chars_per_sec * float(GLYPH_COLS + GLYPH_GAP)
+			if _scroll >= float(_message_cols + columns + EMPTY_RUN):
+				_scroll = 0.0
+			material.set_shader_parameter(&"scroll", _scroll)
 		_hero_glitch = maxf(_hero_glitch - delta, 0.0)
 		material.set_shader_parameter(&"glitch", 1.0 if _level() >= 1 or _hero_glitch > 0.0 else 0.0)
 		material.set_shader_parameter(&"flicker", 1.0 if flickers() else 0.0)
