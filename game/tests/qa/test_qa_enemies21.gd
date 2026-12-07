@@ -431,8 +431,11 @@ func test_tier_2_s_waves_and_their_roles() -> bool:
 			var plain_fixers: Dictionary = {}
 			var fused: Dictionary = {}
 			var inspectors: Dictionary = {}
+			# §8як.17: the inspector at most one a wave (not a room); by the wave it came in.
+			var inspectors_by_wave: Dictionary = {}
 			var until := clock.now + 150.0
 			while director.state == RunDirector.State.FIGHT and clock.now < until:
+				var wave_index := int(waves.get(&"wave_index"))
 				for enemy in waves.get_enemies():
 					if not is_instance_valid(enemy) or not (enemy is Enemy) or Phantom.is_phantom(enemy):
 						continue
@@ -447,6 +450,9 @@ func test_tier_2_s_waves_and_their_roles() -> bool:
 						&"fused":
 							fused[enemy.get_instance_id()] = true
 						&"inspector":
+							if not inspectors.has(enemy.get_instance_id()):
+								var in_wave: Dictionary = inspectors_by_wave.get_or_add(wave_index, {})
+								in_wave[enemy.get_instance_id()] = true
 							inspectors[enemy.get_instance_id()] = true
 					if (enemy as Enemy).is_active():
 						kill(enemy)
@@ -469,15 +475,30 @@ func test_tier_2_s_waves_and_their_roles() -> bool:
 						met[role] = number
 						new_here.append(role)
 				# An appointed role comes into any room; a random fixer only into fights and hordes, 1-2.
+				# §8як.17 (3544a65, game-developer-3): the fixer by the jumper's share - fighting rooms 2, 4,
+				# 6... of any type, 1-2; the fused by the kamikaze's - the second half, every third, 1.
+				var shares := code_holds("\"roles/healer_from\"")
+				var ordinal := int(info.get("ordinal", -1))
 				if not fixers.is_empty():
 					if number < 2:
 						problems.append("%s: a fixer before room 2" % tag)
-				if not plain_fixers.is_empty() and not new_here.has(&"fixer") and (not type in [&"fight", &"horde"] or plain_fixers.size() > 2):
+				if shares:
+					var fixer_room := ordinal >= 2 and (ordinal - 2) % 2 == 0
+					if not plain_fixers.is_empty() and not new_here.has(&"fixer") and (not fixer_room or plain_fixers.size() > 2):
+						problems.append("%s (fighting %d): %d fixers outside the jumper's share" % [tag, ordinal, plain_fixers.size()])
+					var fused_room := bool(info.get("second_half", false)) and ordinal > 0 and ordinal % 3 == 0
+					if not fused.is_empty() and not new_here.has(&"fused") and (not fused_room or fused.size() > 1):
+						problems.append("%s (fighting %d): %d fused outside the kamikaze's share" % [tag, ordinal, fused.size()])
+				elif not plain_fixers.is_empty() and not new_here.has(&"fixer") and (not type in [&"fight", &"horde"] or plain_fixers.size() > 2):
 					problems.append("%s: %d random fixers" % [tag, plain_fixers.size()])
 				var appointed_red := new_here.has(&"fixer") or new_here.has(&"fused")
 				if fused.size() + presses + fixers.size() > 3 and not appointed_red:
 					problems.append("%s: red sources %d fused + %d presses + %d fixers" % [tag, fused.size(), presses, fixers.size()])
-				if inspectors.size() > 1:
+				if shares:
+					for wave: int in inspectors_by_wave:
+						if (inspectors_by_wave[wave] as Dictionary).size() > 1:
+							problems.append("%s: %d inspectors in wave %d" % [tag, (inspectors_by_wave[wave] as Dictionary).size(), wave + 1])
+				elif inspectors.size() > 1:
 					problems.append("%s: %d inspectors" % [tag, inspectors.size()])
 				if new_here.has(&"inspector") and number < 3:
 					problems.append("%s: the inspector before room 3" % tag)

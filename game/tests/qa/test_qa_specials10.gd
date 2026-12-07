@@ -277,6 +277,101 @@ func test_the_late_specials_draw() -> bool:
 	return true
 
 
+## Rules 8як.17 (3544a65; the author: «хилера и прыгуна я практически не видел»; game-developer-3's
+## TierPlan.role_shares): each rare role its share of the tier's fighting rooms, in creeps' places -
+##   - the healer from the 3rd fighting room in every second one, in the second half in every one; in such
+##     a room at least one, at most roles/healer_per_wave a wave (how many a wave the author decides);
+##   - the jumper from the 2nd in every second one, 1-2 a room, one a wave from the second wave (both in
+##     the last when there are fewer);
+##   - the kamikaze in the second half in every third, 1, in the last wave;
+##   - nowhere else (elites apart: the room's elite as before).
+## The fighting rooms numbered in a walk (skirmish, fight, horde, elite; the first 1) - checked against
+## the director's room_info «ordinal» when it gives one.
+const SHARES := "\"roles/healer_from\""
+const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
+
+
+func _walk_the_shares() -> bool:
+	await start_main(10709, {
+		&"run/structure": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
+		&"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"jumper/damage": 0.0, &"kamikaze/blast_damage": 0.0,
+	})
+	no_hit_stop()
+	var ordinal := 0
+	var share_rooms := {"healer": 0, "jumper": 0, "kamikaze": 0}
+	for room in 14:
+		await physics_frames(3)
+		var info: Dictionary = director.call(&"room_info")
+		var type: StringName = info.get("type", &"")
+		var second: bool = info.get("second_half", false)
+		var waves_n := int(info.get("waves", 1))
+		var fighting := FIGHTING.has(type)
+		if fighting:
+			ordinal += 1
+			if info.has("ordinal"):
+				check_eq(int(info["ordinal"]), ordinal, "control: room_info's ordinal as the walk counts (%s)" % room_label())
+		# role -> wave index -> count (no elites, no phantoms)
+		var seen := {"support": {}, "jumper": {}, "kamikaze": {}}
+		var counted := {}
+		var until := clock.now + 150.0
+		while clock.now < until and director.state == RunDirector.State.FIGHT:
+			var index := int(waves.get(&"wave_index"))
+			for enemy in _live():
+				var role := String(enemy.get(&"role"))
+				if seen.has(role) and not enemy.is_elite and not Phantom.is_phantom(enemy) and not counted.has(enemy.get_instance_id()):
+					counted[enemy.get_instance_id()] = true
+					var by_wave: Dictionary = seen[role]
+					by_wave[index] = int(by_wave.get(index, 0)) + 1
+				if enemy.is_active():
+					kill(enemy)
+			await physics_frames(1)
+		var label := "room %s (%s%s, fighting %d)" % [room_label(), type, ", second half" if second else "", ordinal]
+		var healers: Dictionary = seen["support"]
+		var jumpers: Dictionary = seen["jumper"]
+		var kamikazes: Dictionary = seen["kamikaze"]
+		var healer_room := fighting and (second or (ordinal >= 3 and (ordinal - 3) % 2 == 0))
+		var jumper_room := fighting and ordinal >= 2 and (ordinal - 2) % 2 == 0
+		var kamikaze_room := fighting and second and ordinal % 3 == 0
+		print("SHARES %s: healers %s, jumpers %s, kamikazes %s" % [label, healers, jumpers, kamikazes])
+		if healer_room:
+			share_rooms["healer"] += 1
+			# How many a wave is the author's still (the lead): by the knob roles/healer_per_wave - at most
+			# that in a wave, at least one in the room.
+			var per_wave := roundi(Tuning.f(&"roles/healer_per_wave", 2.0))
+			var total := 0
+			for wave: int in healers:
+				total += int(healers[wave])
+				check(int(healers[wave]) <= per_wave, "§8як.17 %s: at most roles/healer_per_wave (%d) healers in wave %d: %d" % [label, per_wave, wave + 1, int(healers[wave])])
+			check(total >= 1, "§8як.17 %s: a healer's room has its healer" % label)
+		else:
+			check(healers.is_empty(), "§8як.17 %s: no healer here: %s" % [label, healers])
+		if jumper_room:
+			share_rooms["jumper"] += 1
+			var total := 0
+			for wave: int in jumpers:
+				total += int(jumpers[wave])
+				check(wave >= mini(1, waves_n - 1), "§8як.17 %s: a jumper from the second wave, seen in wave %d" % [label, wave + 1])
+				check(int(jumpers[wave]) <= 1 or wave == waves_n - 1, "§8як.17 %s: one jumper a wave (both in the last when fewer): %s" % [label, jumpers])
+			check(total >= 1 and total <= 2, "§8як.17 %s: a jumper's room - 1-2 jumpers: %d" % [label, total])
+		else:
+			check(jumpers.is_empty(), "§8як.17 %s: no jumper here: %s" % [label, jumpers])
+		if kamikaze_room:
+			share_rooms["kamikaze"] += 1
+			check(kamikazes.keys() == [waves_n - 1] and int(kamikazes.get(waves_n - 1, 0)) == 1, "§8як.17 %s: one kamikaze, in the last wave: %s" % [label, kamikazes])
+		else:
+			check(kamikazes.is_empty(), "§8як.17 %s: no kamikaze here: %s" % [label, kamikazes])
+		await physics_frames(5)
+		if type == &"rest_boss":
+			break
+		var kind := _a_door()
+		if kind == &"" or not await walk_through(kind):
+			break
+	for role: String in share_rooms:
+		check(int(share_rooms[role]) >= 1, "control: a %s's room met in the walk: %s" % [role, share_rooms])
+	await finish()
+	return true
+
+
 func _live() -> Array[Enemy]:
 	var out: Array[Enemy] = []
 	for node in waves.get_enemies():
@@ -298,6 +393,9 @@ func _a_door() -> StringName:
 func test_the_specials_come_in_the_last_wave_past_the_middle() -> bool:
 	if not awaits("jumper/hp", "rules 8c.15: the specials in the tier"):
 		return true
+	# Rules 8як.17 (3544a65) replace R-52's late specials (tier/late_specials 0) with the shares.
+	if code_holds(SHARES):
+		return await _walk_the_shares()
 	await start_main(10708, {
 		&"run/structure": 1.0, &"tier/late_specials": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0,
 		&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"jumper/damage": 0.0,
