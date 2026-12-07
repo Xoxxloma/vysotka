@@ -9,6 +9,12 @@
 ##     machine (a belt or a press: §8с.12 - the only way never over one);
 ##   - every enemy spawn, way in and fused's spot free of WORLD bodies; a spawn reaches
 ##     the hero;
+##   - rules 8я-и (after the night bot's seeds 5, 9 (corridor_l) and 102 (3.1), 7 Dec): every
+##     way in walked by the widest body of the waves (a brute's, a loader's, the Brigade's
+##     worker's): from its start (its radius and ENTRY_CLEAR off the wall) along the walk in
+##     (Enemy.enter_from: ENTRY_WALK) and on along that line to LINE_REACH from the wall free
+##     for its body in the layout, the walk's end free of WORLD bodies, and from there its nav
+##     finds a way to the hero (an empty way leaves it standing; the next one in presses it);
 ##   - points(): any points (a choice's things) free of WORLD bodies.
 ## Loaded at run time (tools/soak_many.gd names no project class); called as
 ## `load(path).room(arena)`. Not a test file: the runner takes test_*.gd only.
@@ -39,6 +45,25 @@ const BELT_CROSS := 1.0
 const BELT_DEAR := 25.0
 const WORLD := 1 << 0
 const EDGE := 1 << 7
+## The enemies that come in by a way and are the widest (their scenes' body_radius read at run
+## time). Rules 8я-и (461a3de): the width is the real one, grown by §8ж.4 - brute/scale (the brute,
+## the loader; the Brigade's worker no wider), the elite's elite/brute_scale more (BRUTE_SCRIPT's
+## TUNING, live through Tuning). WIDE_FALLBACK (the scenes') if none is read.
+const WIDE_SCENES: PackedStringArray = ["res://enemies/brute.tscn", "res://enemies/loader.tscn", "res://enemies/brigade_worker.tscn"]
+const WIDE_FALLBACK := 0.65
+const BRUTE_SCRIPT := "res://enemies/brute.gd"
+## Its walk in as Enemy.enter_from() takes it (constants read from these scripts at run time).
+const ENEMY_SCRIPT := "res://enemies/enemy.gd"
+const ENTRY_SCRIPT := "res://rooms/entry_point.gd"
+## The walk in sampled this often for the body's room in the layout.
+const WALK_STEP := 0.2
+## Rules 8я-и: the way's line this far from the wall free for the widest body too
+## (way_in_line_blocked; corridor_l's way at (-15, 6) has a column 3.5 m in).
+const LINE_REACH := 4.0
+## The walk's end on the body's nav: an open cell this near (RoomNav.CELL), else it stands cut off.
+const OPEN_CELL_REACH := 0.5
+
+static var _walk: Dictionary = {}
 
 
 ## Every problem of the room `arena` stands as now built (an empty array - none). `fought`: the
@@ -101,9 +126,24 @@ static func room(arena: Node3D, fought: bool = true) -> Array[Dictionary]:
 		var to_hero: PackedVector3Array = nav.call(&"find_path", spawn, hero)
 		if to_hero.is_empty():
 			_note(out, "enemy_spawn_cut_off", spawn, "nav")
-	for entry: Dictionary in arena.call(&"entry_points"):
+	var holding := 0
+	var entries: Array = arena.call(&"entry_points")
+	for entry: Dictionary in entries:
 		var at: Vector3 = entry["at"]
 		_note(out, "way_in_blocked_%s" % entry.get("kind", ""), at, _body_at(space, arena, at, BODY_PROBE, WORLD))
+		var problems := way_problems(arena, entry)
+		out.append_array(problems)
+		if problems.is_empty():
+			holding += 1
+			# Rules 8я-и (461a3de): an elite one (~0.90) with no way of its own comes by the best -
+			# the ways it does not fit said apart (way_in_elite_short_<kind>_<wall>).
+			var elite := way_problems(arena, entry, float(_walk_numbers()["elite"]))
+			if not elite.is_empty():
+				_note(out, "way_in_elite_short_%s_%s" % [entry.get("kind", ""), entry.get("wall", "")], elite[0]["at"], "r%.2f %s" % [float(_walk_numbers()["elite"]), str(elite[0]["what"]).trim_prefix("way_in_")])
+	# Rules 8я-и (b248d61): with no way holding it, the wide come by the best one and the room
+	# goes to the author's list.
+	if not entries.is_empty() and holding == 0:
+		_note(out, "room_no_wide_way", hero, "%d ways, none holds r%.2f" % [entries.size(), float(_walk_numbers()["radius"])])
 	var spots: PackedVector2Array = layout.get(&"fused_spots")
 	for spot in spots:
 		var at := arena.to_global(Vector3(spot.x, 0.0, spot.y))
@@ -151,6 +191,107 @@ static func rewards_of(director: Node) -> Array:
 		if pickup is Node3D and is_instance_valid(pickup):
 			out.append((pickup as Node3D).global_position)
 	return out
+
+
+## Rules 8я-и for one way in of `arena` (Arena.entry_points()' dictionary): its problems for a body
+## of `radius` (below 0: the widest plain one, grown - _walk_numbers()' radius); empty - the way
+## holds the rule. Also for the runtime check of the way a wide one came by (tools/soak_many.gd:
+## the rule checks a way by the radius of the one sent).
+static func way_problems(arena: Node3D, entry: Dictionary, radius: float = -1.0) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var layout: Variant = arena.get(&"layout")
+	var nav: Variant = arena.get(&"nav")
+	if layout == null or nav == null:
+		return out
+	var walk := _walk_numbers()
+	var r := radius if radius > 0.0 else float(walk["radius"])
+	var wide_nav: Object = (nav as Object).call(&"with_radius", r + float(walk["margin"]))
+	var hero: Vector3 = arena.call(&"get_player_spawn")
+	_walk_in(out, arena.get_world_3d().direct_space_state, arena, layout, wide_nav, entry, walk, hero, r)
+	return out
+
+
+## The way in `entry` walked by the widest body (`walk`: _walk_numbers()): way_in_walk_tight_<kind>_<wall>
+## where its walk in leaves it no room in the layout, way_in_end_blocked_... a WORLD body at its
+## walk's end, way_in_line_blocked_... its line on to LINE_REACH from the wall without room,
+## way_in_no_path_... its nav (`wide_nav`) with no way from there to the hero (rules 8я-и).
+static func _walk_in(out: Array[Dictionary], space: PhysicsDirectSpaceState3D, arena: Node3D, layout: Object, wide_nav: Object, entry: Dictionary, walk: Dictionary, hero: Vector3, radius: float) -> void:
+	var at: Vector3 = entry["at"]
+	var inward: Vector3 = entry.get("inward", Vector3.ZERO)
+	inward.y = 0.0
+	if inward.length_squared() < 0.0001:
+		return
+	inward = inward.normalized()
+	var tag := "%s_%s" % [entry.get("kind", ""), entry.get("wall", "")]
+	var start := at + inward * maxf(radius + float(walk["clear"]) - float(walk["depth"]), 0.0)
+	var end := start + inward * float(walk["length"])
+	var steps := maxi(ceili(float(walk["length"]) / WALK_STEP), 1)
+	for i in steps + 1:
+		var point := start.lerp(end, float(i) / float(steps))
+		var local := arena.to_local(point)
+		if not bool(layout.call(&"is_free", Vector2(local.x, local.z), radius)):
+			_note(out, "way_in_walk_tight_" + tag, point, "r%.2f %.1f m in" % [radius, start.distance_to(point)])
+			break
+	# On along its line to LINE_REACH from the wall (`at` stands DEPTH off it).
+	var line_end := at + inward * (LINE_REACH - float(walk["depth"]))
+	var more := ceili(end.distance_to(line_end) / WALK_STEP)
+	for i in range(1, more + 1):
+		var point := end.lerp(line_end, float(i) / float(more))
+		var local := arena.to_local(point)
+		if not bool(layout.call(&"is_free", Vector2(local.x, local.z), radius)):
+			_note(out, "way_in_line_blocked_" + tag, point, "r%.2f %.1f m from the wall" % [radius, at.distance_to(point) + float(walk["depth"])])
+			break
+	_note(out, "way_in_end_blocked_" + tag, end, _body_at(space, arena, end, radius, WORLD))
+	# Its nav starts from the open cell nearest the walk's end: one farther than a cell (RoomNav.CELL
+	# 0.5 m) is across a wall from it - no way from where it stands (game-developer2's reading too).
+	var open: Vector2 = wide_nav.call(&"nearest_open", Vector2(end.x, end.z))
+	if open.distance_to(Vector2(end.x, end.z)) > OPEN_CELL_REACH:
+		_note(out, "way_in_no_path_" + tag, end, "r%.2f no open cell within %.1f m" % [radius, OPEN_CELL_REACH])
+	elif (wide_nav.call(&"find_path", end, hero) as PackedVector3Array).is_empty():
+		_note(out, "way_in_no_path_" + tag, end, "r%.2f to the hero" % radius)
+
+
+## The widest coming-in body's radius and its walk in, read once from the game's scenes and
+## scripts: {radius (grown by brute/scale), elite (and by elite/brute_scale), scene (as in the
+## scenes), margin (Enemy.NAV_MARGIN), clear (ENTRY_CLEAR), depth (EntryPoint.DEPTH), length
+## (ENTRY_WALK)}.
+static func _walk_numbers() -> Dictionary:
+	if not _walk.is_empty():
+		return _walk
+	var widest := 0.0
+	for path in WIDE_SCENES:
+		var scene := load(path) as PackedScene
+		if scene == null:
+			continue
+		var state := scene.get_state()
+		for i in state.get_node_property_count(0):
+			if state.get_node_property_name(0, i) == &"body_radius":
+				widest = maxf(widest, float(state.get_node_property_value(0, i)))
+	var enemy: Dictionary = {}
+	var enemy_script := load(ENEMY_SCRIPT) as Script
+	if enemy_script != null:
+		enemy = enemy_script.get_script_constant_map()
+	var entry: Dictionary = {}
+	var entry_script := load(ENTRY_SCRIPT) as Script
+	if entry_script != null:
+		entry = entry_script.get_script_constant_map()
+	var brute: Dictionary = {}
+	var brute_script := load(BRUTE_SCRIPT) as Script
+	if brute_script != null:
+		brute = brute_script.get_script_constant_map().get("TUNING", {})
+	var grow := Tuning.f(&"brute/scale", float(brute.get(&"brute/scale", 1.2)))
+	var elite_grow := Tuning.f(&"elite/brute_scale", float(brute.get(&"elite/brute_scale", 1.15)))
+	var scene_radius := widest if widest > 0.0 else WIDE_FALLBACK
+	_walk = {
+		"radius": scene_radius * grow,
+		"elite": scene_radius * grow * elite_grow,
+		"scene": scene_radius,
+		"margin": float(enemy.get("NAV_MARGIN", 0.05)),
+		"clear": float(enemy.get("ENTRY_CLEAR", 0.05)),
+		"depth": float(entry.get("DEPTH", 0.7)),
+		"length": float(enemy.get("ENTRY_WALK", 1.2)),
+	}
+	return _walk
 
 
 static func _note(out: Array[Dictionary], what: String, at: Vector3, by: String) -> void:

@@ -67,6 +67,7 @@ class Watcher:
 	var bot: Object = null
 	var _trace_frame: int = 0
 	var _trace_last_t: float = 0.0
+	var _wide_at: float = -1.0
 	var _run: int = 1
 	## The arena's layout last audited; the frames left till the new one is (its props in).
 	var _audited: Object = null
@@ -117,6 +118,9 @@ class Watcher:
 		# stuck is no way on).
 		for name: StringName in [&"enemy_spawning", &"elite_spawned", &"drum_fired", &"hit_stop_requested"]:
 			_note_only(events, name)
+		# Rules 8я-и (b248d61): a wide one comes in only by a way that holds the rule.
+		if events.has_signal(&"enemy_spawning"):
+			events.connect(&"enemy_spawning", _on_spawning)
 		get_tree().node_added.connect(_on_node_added)
 
 	func _record(what: String) -> void:
@@ -161,6 +165,54 @@ class Watcher:
 		print("SPIKE seed=%d run=%d place=%s frame=%d t_room=%.2f ms=%.1f recent=[%s]" % [
 			seed_value, _run, place, 0 if new_room else _frames.size(), 0.0 if new_room else _time - _room_t0, ms, "; ".join(near),
 		])
+
+	## Rules 8я-и (b248d61, 461a3de): a wave body as wide as EntryPoints.WIDE_FROM or wider coming in
+	## by a way the audit says does not hold the rule for its own radius (QA's way_problems) while
+	## another way of the room holds it - an ENEMYCHECK wide_by_bad_way_<kind>_<wall>; with none
+	## holding (an elite in a room with no way for it: the best one is its), a WIDEWAY line, no check.
+	func _on_spawning(enemy: Variant, _seconds: Variant) -> void:
+		if audit == null or not (enemy is Node3D) or not is_instance_valid(enemy):
+			return
+		var body := enemy as Node3D
+		if not (body.has_method(&"is_entering") and bool(body.call(&"is_entering"))):
+			return
+		var radius: Variant = body.get(&"body_radius")
+		if not (radius is float) or float(radius) < _wide_from():
+			return
+		var arena: Variant = _scene.get(&"arena") if _scene != null else null
+		if arena == null or not is_instance_valid(arena) or not (arena as Object).has_method(&"entry_points"):
+			return
+		var entries: Array = (arena as Object).call(&"entry_points")
+		var nearest: Dictionary = {}
+		var best := INF
+		for entry: Dictionary in entries:
+			var at: Vector3 = entry["at"]
+			var d := Vector2(at.x - body.global_position.x, at.z - body.global_position.z).length()
+			if d < best:
+				best = d
+				nearest = entry
+		# Rules 8я-и (461a3de): a way checked by the radius of the one sent. One that holds: nothing to say.
+		var r := float(radius)
+		if nearest.is_empty() or (audit.call(&"way_problems", arena, nearest, r) as Array).is_empty():
+			return
+		var holding := 0
+		for entry: Dictionary in entries:
+			if (audit.call(&"way_problems", arena, entry, r) as Array).is_empty():
+				holding += 1
+		var tag := "%s_%s" % [nearest.get("kind", ""), nearest.get("wall", "")]
+		var role := str(body.get(&"role"))
+		if holding > 0:
+			_say("ENEMYCHECK", _place, "wide_by_bad_way_" + tag, nearest["at"], "%s r%.2f, %d of %d ways hold" % [role, float(radius), holding, entries.size()])
+		else:
+			print("WIDEWAY seed=%d run=%d place=%s role=%s way=%s none of %d ways holds t=%.1f" % [seed_value, _run, _place, role, tag, entries.size(), _time])
+
+	## EntryPoints.WIDE_FROM (29e57de) read off its script; 0.55 when not there.
+	func _wide_from() -> float:
+		if _wide_at < 0.0:
+			var script := load("res://rooms/entry_points.gd") as Script
+			var consts: Dictionary = script.get_script_constant_map() if script != null else {}
+			_wide_at = float(consts.get("WIDE_FROM", 0.55))
+		return _wide_at
 
 	func _on_unstuck(enemy: Variant, info: Variant) -> void:
 		var role := str((enemy as Node).get(&"role")) if enemy is Node and is_instance_valid(enemy) else "?"
@@ -333,7 +385,7 @@ class Watcher:
 			var normals := PackedStringArray()
 			for i in body.get_slide_collision_count():
 				var hit := body.get_slide_collision(i)
-				normals.append("(%.2f,%.2f) %s" % [hit.get_normal().x, hit.get_normal().z, (hit.get_collider() as Node).name if hit.get_collider() is Node else "?"])
+				normals.append("(%.2f,%.2f) %s" % [hit.get_normal().x, hit.get_normal().z, _who(hit.get_collider())])
 			# The belts carrying where it stands (Conveyor.carries_at), the events since the last line.
 			var belts := PackedStringArray()
 			for belt: Node in get_tree().get_nodes_in_group(&"conveyors"):
@@ -349,6 +401,10 @@ class Watcher:
 				var value: Variant = body.get(key)
 				if value is float:
 					own.append("%s=%.2f" % [String(key).trim_prefix("_"), value])
+			# The Trio's chunks of plaster within 3 m (their spot, lying or falling, size): which one fell where.
+			var near_chunks := _chunks_near(body.global_position, 3.0)
+			if not near_chunks.is_empty():
+				own.append("chunks=[%s]" % "; ".join(near_chunks))
 			print("TRACE f=%d t=%.2f id=%d pos=(%.2f,%.2f) vel=(%.2f,%.2f) move=%s kb=%s state=%s stun=%s thrown=%s held=%s active=%s path=%d@%d next=%s slides=[%s] belt=[%s] events=[%s] own=[%s]" % [
 				_trace_frame, _time, body.get_instance_id(), body.global_position.x, body.global_position.z, body.velocity.x, body.velocity.z,
 				str(body.get(&"move_velocity")), str(body.get(&"_knockback")), str(body.get(&"state")), str(body.get(&"_stun_left")),
@@ -364,6 +420,35 @@ class Watcher:
 				route = (bot.call(&"_route", arena, (player as Node3D).global_position, (aim as Node3D).global_position) as PackedVector3Array).size()
 			print("TRACEBOT f=%d hero=(%.2f,%.2f) target=%s route=%d" % [_trace_frame, (player as Node3D).global_position.x, (player as Node3D).global_position.z, ("%s@(%.2f,%.2f)" % [str((aim as Node).get(&"role")), (aim as Node3D).global_position.x, (aim as Node3D).global_position.z]) if aim is Node3D else "none", route])
 
+	## A slide's collider in a TRACE line: its name, and for a body with no name of its own (Godot's
+	## @CharacterBody3D@N) its script's class and its parent's path too (game-developer2: whose is it).
+	func _who(collider: Variant) -> String:
+		if not (collider is Node) or not is_instance_valid(collider):
+			return "?"
+		var node := collider as Node
+		var said := String(node.name)
+		if not said.begins_with("@"):
+			return said
+		var script: Variant = node.get_script()
+		var kind := (script as Script).get_global_name() if script is Script else &""
+		var shown := String(kind) if kind != &"" else (str((script as Script).resource_path.get_file()) if script is Script else node.get_class())
+		var parent := node.get_parent()
+		var where := "%s/%s" % [String(parent.get_parent().name) if parent != null and parent.get_parent() != null else "", String(parent.name)] if parent != null else "-"
+		var role: Variant = node.get(&"role")
+		return "%s[%s%s in %s]" % [said, shown, (" " + str(role)) if role != null else "", where]
+
+	## The Trio's chunks of plaster (group boss_chunks) within `reach` of `at`: their spot, lying or
+	## not, radius, instance id (to follow one chunk from line to line).
+	func _chunks_near(at: Vector3, reach: float) -> PackedStringArray:
+		var out := PackedStringArray()
+		for chunk: Node in get_tree().get_nodes_in_group(&"boss_chunks"):
+			if chunk is Node3D and is_instance_valid(chunk):
+				var spot: Variant = chunk.get(&"at")
+				var at3: Vector3 = spot if spot is Vector3 else (chunk as Node3D).global_position
+				if Vector2(at3.x - at.x, at3.z - at.z).length() <= reach:
+					out.append("#%d (%.2f,%.2f) lying=%s r=%.2f" % [chunk.get_instance_id() % 100000, at3.x, at3.z, str(chunk.call(&"is_lying")) if chunk.has_method(&"is_lying") else "?", float(chunk.get(&"radius"))])
+		return out
+
 	## trace=hero@<place>: the hero's body and motion, the WORLD body he is inside (if any), and
 	## the Trio's chunks of plaster near him (their place, phase, side) - every 2nd frame while one is there.
 	func _trace_hero(arena: Variant) -> void:
@@ -371,13 +456,7 @@ class Watcher:
 		if not (player is CharacterBody3D) or not is_instance_valid(player):
 			return
 		var hero := player as CharacterBody3D
-		var chunks := PackedStringArray()
-		for chunk: Node in get_tree().get_nodes_in_group(&"boss_chunks"):
-			if chunk is Node3D and is_instance_valid(chunk):
-				var spot: Variant = chunk.get(&"at")
-				var at3: Vector3 = spot if spot is Vector3 else (chunk as Node3D).global_position
-				if Vector2(at3.x - hero.global_position.x, at3.z - hero.global_position.z).length() <= 3.0:
-					chunks.append("(%.2f,%.2f) lying=%s r=%.2f" % [at3.x, at3.z, str(chunk.call(&"is_lying")) if chunk.has_method(&"is_lying") else "?", float(chunk.get(&"radius"))])
+		var chunks := _chunks_near(hero.global_position, 3.0)
 		if chunks.is_empty():
 			return
 		var inside: String = audit.call(&"body_at", arena, hero.global_position, 0.2, 1 << 0) if audit != null else "?"

@@ -38,6 +38,10 @@
 # A fused one (rules 8t.2: he never moves) more than 0.1 m from his first place in the room: a
 # FUSEDMOVE line once each (room type, how far, who is near). UNSTUCK's "went" is the body's path in
 # the half second before the guard's put-back; the jump itself is from -> to.
+# Rules 8я-и (ways in for the wide): the audit's way_in_walk_tight / line_blocked / end_blocked /
+# no_path / elite_short and room_no_wide_way per way (the widest grown body 0.78, the elite ~0.90);
+# in a fight a wide one (EntryPoints.WIDE_FROM) come in by a way that does not hold for its radius
+# while another does - ENEMYCHECK wide_by_bad_way_<kind>_<wall>; with none holding - a WIDEWAY line.
 #
 # Everything is written under the project: each seed's user:// (APPDATA) in its own folder of
 # -Out (the author's rule: nothing outside the project). Exit code 0 - every seed clean (won
