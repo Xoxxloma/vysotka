@@ -52,6 +52,8 @@ var healed_total: float = 0.0
 ## Remove with is_beaming() once QA's test_qa_healer and test_qa_metrics (typed
 ## Support, their beam checks) no longer call them (QA's rewrite of §8як.18).
 var beam_target: Enemy = null
+## Its aura's ring on the floor (AuraLook.RING_NAME).
+var _ring: MeshInstance3D
 
 
 func _init() -> void:
@@ -63,12 +65,17 @@ func _ready() -> void:
 	if health == null:
 		return
 	health.damaged.connect(_on_hit)
+	if has_aura():
+		# §8як.18: its ring on the floor (AuraLook).
+		_ring = AuraLook.ring_of(self)
 
 
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	if has_aura():
 		_aura_tick(delta)
+		if _ring != null:
+			_ring.visible = health != null and not health.is_dead() and _can_act()
 
 
 func _tuning() -> Dictionary[StringName, float]:
@@ -246,6 +253,11 @@ func _on_died(hit: HitInfo) -> void:
 				popped.append(other)
 		aura_members.clear()
 		aura_popped.emit(global_position, popped)
+		# The ring torn: a red ring flung out, a flash (AuraLook.BURST_NAME).
+		if _ring != null:
+			_ring.visible = false
+		if get_parent() != null:
+			AuraLook.burst(get_parent(), global_position, aura_radius())
 	super._on_died(hit)
 
 

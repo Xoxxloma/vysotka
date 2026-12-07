@@ -248,3 +248,35 @@ func test_enraged_it_walks_at_the_hero() -> bool:
 	await seconds(0.5)
 	check(support.distance_to_target() < 3.0, "after a second it is close, %.2f m" % support.distance_to_target())
 	return true
+
+
+## §8як.18 seen (AuraLook): its ring a contour of the danger's red at its reach,
+## never filled; the enemies in it wear the pulsing rim; its death a burst.
+func test_its_ring_the_rim_and_the_burst() -> bool:
+	_begin()
+	var creep := _enemy(CREEP_SCENE, Vector3(2.0, 0.0, 0.0))
+	var support := _support(Vector3.ZERO)
+	await physics_frames(3)
+	var ring := support.get_node_or_null(NodePath(AuraLook.RING_NAME)) as MeshInstance3D
+	check(ring != null and ring.visible, "§8як.18 its ring (AuraRing) under it")
+	if ring != null:
+		check_near(AuraLook.radius_of(ring), 5.0, "at its aura's reach", 0.001)
+		var shader := (ring.material_override as ShaderMaterial).shader
+		check(shader.code.contains("abs(d - reach)") and not shader.code.contains("d < reach"), "a contour, never filled (the telegraphs are)")
+		check(((ring.material_override as ShaderMaterial).get_shader_parameter(&"ring_color") as Color).is_equal_approx(Palette.DANGER), "the danger's red")
+	var looks := creep.find_children("*", "CharacterVisual", true, false)
+	if not looks.is_empty() and (looks[0] as CharacterVisual).has_model():
+		var mesh: MeshInstance3D = null
+		for node in (looks[0] as CharacterVisual).model.find_children("*", "MeshInstance3D", true, false):
+			if not String(node.name).ends_with("Xray"):
+				mesh = node
+				break
+		check(mesh != null and mesh.material_overlay == AuraLook.glow(), "§8як.18 in it the creep wears the pulsing rim")
+		check(AuraLook.glow().shader.code.contains("sin(TIME") and ring != null and (ring.material_override as ShaderMaterial).shader.code.contains("sin(TIME"), "the rim and the ring pulse on the same clock")
+	support.health.apply_hit(HitInfo.make(999.0, HitInfo.KIND_MELEE))
+	await physics_frames(2)
+	var burst := _world.get_node_or_null(NodePath(AuraLook.BURST_NAME))
+	check(burst != null, "§8як.18 its death: the ring torn (AuraBurst)")
+	await seconds(AuraLook.BURST_SEC + 0.2)
+	check(_world.get_node_or_null(NodePath(AuraLook.BURST_NAME)) == null, "and gone after %.1f s" % AuraLook.BURST_SEC)
+	return true
