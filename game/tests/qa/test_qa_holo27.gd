@@ -167,8 +167,13 @@ func _watch(room: StringName, holograms: Array[Node], watched: Dictionary[String
 	var wrong: Dictionary[Node, String] = {}
 	for holo in holograms:
 		runs[holo] = []
-		var tilt := holo.get_node_or_null(^"Product/Tilt") as Node3D
-		check(tilt != null and tilt.scale.is_equal_approx(Vector3.ONE * PRODUCT_SCALE), "§8як.12 %s «%s»: the product x1.4: %s" % [room, holo.get(&"ad_id"), str(tilt.scale) if tilt != null else "no Product/Tilt"])
+		# The product's node is the hologram's `glasses` (Projection/Product), its Tilt scaled; «Горизонт»'s
+		# product is its glasses as they were (no x1.4 - game-developer-3).
+		if _kind(holo) == "horizon":
+			continue
+		var product := holo.get(&"glasses") as Node3D
+		var tilt := product.get_node_or_null(^"Tilt") as Node3D if product != null else holo.get_node_or_null(^"Projection/Product/Tilt") as Node3D
+		check(tilt != null and tilt.scale.is_equal_approx(Vector3.ONE * PRODUCT_SCALE), "§8як.12 %s «%s»: the product x1.4: %s" % [room, holo.get(&"ad_id"), str(tilt.scale) if tilt != null else "no product's Tilt"])
 	var until := clock.now + 20.0
 	while clock.now < until:
 		await physics_frames(1)
