@@ -86,8 +86,9 @@ const SEAT_M := 0.03
 const SWING_SPEED := 0.3
 const FACING_DEG := 30.0
 const JUMP_M := 0.10
-## A planted foot: within this of its lowest in the clip.
-const PLANTED_M := 0.03
+## A planted foot: within this of its lowest in the clip (§8яд.6, game-developer-3's probe:
+## a 4 cm band by the ankle caught the heel-toe roll as a slide).
+const PLANTED_M := 0.02
 ## Edges of the skin sampled per mesh (CPU skinning is slow in GDScript).
 const EDGE_SAMPLES := 2500
 ## The walks' frames: seconds, every n-th physics frame kept (30 fps).
