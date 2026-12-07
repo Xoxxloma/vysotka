@@ -7,6 +7,17 @@
 ## Everything is laid out from the control's own `size`.
 ## Rules: docs/features/drum-brawl/design.md, sections 10.1-10.3.
 ##
+## Rules §8як.8 (task 27, hud_B4): `dial_look` - the HUD's dial's drum drawn as
+## the approved mock-up's (the lead's make_html.py, chamber() and drum(): its
+## pixels the dial's, its ring 78, the chambers 15 on a ring of 56): an active
+## chamber a teal disc #2E7875 rimmed #52C7C2, its letters white bold 0.72 of
+## its radius; a passive one a hexagon #173638 rimmed #3E8C88, its letters
+## #8FD3CF; an empty one a dark disc #252B33 rimmed #6B7380; the cursed one a
+## rounded square #381461 rimmed #C79EFF, its lock when sealed; the one under the
+## hammer a halo 5 out; in the middle «дальше» 8.5 grey and the name 12 bold
+## #BFEDEA, no quotes (the chances, out of the rewards' drum, 8 under it). The
+## other drums (the install's, the shelter's screens) as they were.
+##
 ## The drum of the rewards (task 8, rules §8б.20; DrumController.rewards()):
 ## the frames are drawn by the code (CardFrame.draw_frame) - an active chamber
 ## a teal circle with rivets, a passive one a muted teal nut, an empty one grey,
@@ -104,8 +115,26 @@ const RING_WIDTH_SHARE := 0.06
 ## Height kept under the circle for the install mark, as a share of the height.
 ## The mark wraps to two lines in the narrower widget (after 0d5d4fd).
 const MARK_SHARE := 0.22
+## Rules §8як.8: the dial's drum (the mock-up's chambers 15 on a ring of 56 in a
+## widget of radius 82, its ring 78) and its colours.
+const DIAL_ORBIT := 56.0 / 82.1
+const DIAL_CHAMBER := 30.0 / 82.1
+const DIAL_TEAL := Color("#52c7c2")
+const DIAL_ACTIVE := Color("#2e7875")
+const DIAL_PASSIVE := Color("#173638")
+const DIAL_PASSIVE_RIM := Color("#3e8c88")
+const DIAL_PASSIVE_TEXT := Color("#8fd3cf")
+const DIAL_EMPTY := Color("#252b33")
+const DIAL_EMPTY_RIM := Color("#6b7380")
+const DIAL_CURSED := Color("#381461")
+const DIAL_CURSED_RIM := Color("#c79eff")
+const DIAL_TEXT := Color("#ebedf2")
+const DIAL_WORD := Color("#99a1ad")
+const DIAL_NAME := Color("#bfedea")
 
 var _controller: DrumController
+## Rules §8як.8: drawn as the HUD's dial's mock-up (GameHud sets it).
+var dial_look: bool = false
 var _chambers: Array[Panel] = []
 var _boxes: Array[StyleBoxFlat] = []
 var _letters: Array[Label] = []
@@ -158,6 +187,8 @@ func _ready() -> void:
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		panel.add_theme_stylebox_override(&"panel", box)
 		add_child(panel)
+		# §8як.8: the dial's passive hexagon and the sealed one's lock on the chamber itself.
+		panel.draw.connect(_draw_chamber.bind(chamber))
 		var letters := UiStyle.label("", UiStyle.FONT_SMALL)
 		letters.name = "Letters"
 		letters.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -281,7 +312,18 @@ func refresh() -> void:
 			continue
 		var box := _boxes[chamber]
 		var under_hammer := chamber == hammer
-		if framed:
+		if dial_look:
+			# §8як.8: the mock-up's chamber in its panel's style (the colours read
+			# off it as before); the hexagon and the lock drawn on it (_draw_chamber).
+			_dial_box(box, chamber)
+			_chambers[chamber].queue_redraw()
+			var passive := dial_kind(chamber) == &"passive"
+			var letters := _letters[chamber]
+			letters.add_theme_color_override(&"font_color", DIAL_PASSIVE_TEXT if passive else DIAL_TEXT)
+			letters.add_theme_font_size_override(&"font_size", maxi(roundi(_dot * 0.5 * (0.62 if passive else 0.72)), 6))
+			letters.add_theme_font_override(&"font", HudDial.plate_font(true, false))
+			letters.add_theme_constant_override(&"outline_size", 0)
+		elif framed:
 			# §8б.20: the frame is drawn under the panel; the panel only rings the next one.
 			box.bg_color = Color.TRANSPARENT
 			box.border_color = COLOR_HAMMER if under_hammer else Color.TRANSPARENT
@@ -299,6 +341,8 @@ func refresh() -> void:
 		_pulse = 0.0
 	# One line in the rules, two lines in the middle of the drum.
 	_misfire.text = misfire_text().replace(FORECAST_SEPARATOR, "\n")
+	# §8як.8: the middle's lines drawn as the mock-up's (_draw_dial_middle); the label kept, unseen.
+	_misfire.self_modulate.a = 0.0 if dial_look else 1.0
 	_fit_middle(framed)
 	queue_redraw()
 
@@ -362,6 +406,8 @@ func middle_clearance() -> float:
 
 ## The radius the chambers' centres stand on.
 func _orbit() -> float:
+	if dial_look:
+		return _radius * DIAL_ORBIT
 	return _radius * (ORBIT_SHARE_FRAMED if _laid_framed else ORBIT_SHARE)
 
 
@@ -569,7 +615,9 @@ func _draw() -> void:
 	if glowing >= 0 and glowing < _chamber_centers.size():
 		var strength := _shot_left / SHOT_FLASH_SEC
 		draw_circle(_chamber_centers[glowing], _dot * SHOT_GLOW_SHARE, Color(_shot_color, strength))
-	if is_framed():
+	if dial_look:
+		_draw_dial()
+	elif is_framed():
 		_draw_frames()
 	# The recharge of the black chamber: a thin arc that closes when the glitch is in.
 	var recharge := recharge_fill()
@@ -587,6 +635,129 @@ func _draw() -> void:
 		var line := width * (1.6 if is_flashing() else 1.0)
 		# From twelve o'clock, clockwise.
 		draw_arc(_center, ring_radius, -PI / 2.0, -PI / 2.0 + TAU * fill, 64, color, line, true)
+
+
+## §8як.8: what a chamber is drawn as in the dial: &"active", &"passive",
+## &"empty", &"cursed" or &"sealed" (the cursed one with its lock).
+func dial_kind(chamber: int) -> StringName:
+	if not is_instance_valid(_controller):
+		return &"empty"
+	var drum := _controller.drum
+	if chamber == drum.black_chamber():
+		return &"sealed" if drum.sealed else &"cursed"
+	if drum.module_at(chamber) == ModuleDb.NONE:
+		return &"empty"
+	if drum.is_passive_chamber(chamber):
+		return &"passive"
+	return &"active"
+
+
+## §8як.8: the halo of the chamber under the hammer, the middle's lines (the
+## chambers are their panels, _dial_box and _draw_chamber).
+func _draw_dial() -> void:
+	var r := _dot * 0.5
+	var hammer := highlighted_chamber()
+	if hammer >= 0 and hammer < mini(_shown_count(), _chamber_centers.size()):
+		draw_arc(_chamber_centers[hammer], r + 5.0 * r / 15.0, 0.0, TAU, 40, Color(DIAL_TEAL, 0.45), 2.0, true)
+	var black := _black()
+	if is_black_pulsing() and black >= 0 and black < _boxes.size():
+		_boxes[black].bg_color = black_color()
+	_draw_dial_middle()
+
+
+## §8як.8: a chamber's panel style as the mock-up's chamber: an active one a teal
+## disc rimmed teal, an empty one a smaller dark disc, the cursed one a rounded
+## square a little inside its panel, the passive one bare (its hexagon drawn).
+func _dial_box(box: StyleBoxFlat, chamber: int) -> void:
+	var r := _dot * 0.5
+	var jammed := is_jammed()
+	box.set_expand_margin_all(0.0)
+	box.set_corner_radius_all(ceili(r))
+	match dial_kind(chamber):
+		&"active":
+			box.bg_color = COLOR_JAMMED if jammed else DIAL_ACTIVE
+			box.border_color = COLOR_JAMMED_RIM if jammed else DIAL_TEAL
+			box.set_border_width_all(2)
+		&"empty":
+			box.bg_color = DIAL_EMPTY
+			box.border_color = DIAL_EMPTY_RIM
+			box.set_border_width_all(1)
+			box.set_expand_margin_all(-r * 0.14)
+			box.set_corner_radius_all(ceili(r * 0.86))
+		&"passive":
+			box.bg_color = Color.TRANSPARENT
+			box.set_border_width_all(0)
+		_:
+			box.bg_color = COLOR_JAMMED if jammed else (black_color() if is_black_pulsing() else DIAL_CURSED)
+			box.border_color = COLOR_JAMMED_RIM if jammed else DIAL_CURSED_RIM
+			box.set_border_width_all(2)
+			box.set_expand_margin_all(-r * 0.1)
+			box.set_corner_radius_all(3)
+
+
+## §8як.8: drawn on a chamber's panel - the passive one's hexagon, the sealed one's lock.
+func _draw_chamber(chamber: int) -> void:
+	if not dial_look or chamber >= _chambers.size():
+		return
+	var panel := _chambers[chamber]
+	var at := panel.size * 0.5
+	var r := minf(panel.size.x, panel.size.y) * 0.5
+	match dial_kind(chamber):
+		&"passive":
+			var jammed := is_jammed()
+			var points := PackedVector2Array()
+			for i in 6:
+				var angle := deg_to_rad(60.0 * i + 30.0)
+				points.append(at + Vector2(cos(angle), sin(angle)) * r)
+			panel.draw_colored_polygon(points, COLOR_JAMMED if jammed else DIAL_PASSIVE)
+			points.append(points[0])
+			panel.draw_polyline(points, COLOR_JAMMED_RIM if jammed else DIAL_PASSIVE_RIM, 1.6, true)
+		&"sealed":
+			_draw_dial_lock(panel, at + Vector2(0.0, 1.0), r / 9.0)
+
+
+## The mock-up's lock: a body 8 x 6 (radius 1) and its shackle, pale violet.
+func _draw_dial_lock(item: CanvasItem, at: Vector2, s: float) -> void:
+	var body := StyleBoxFlat.new()
+	body.bg_color = DIAL_CURSED_RIM
+	body.set_corner_radius_all(maxi(roundi(s), 1))
+	item.draw_style_box(body, Rect2(at + Vector2(-4.0, -1.0) * s, Vector2(8.0, 6.0) * s))
+	item.draw_arc(at + Vector2(0.0, -3.0) * s, 2.6 * s, PI, TAU, 16, DIAL_CURSED_RIM, 1.4 * s, true)
+	item.draw_line(at + Vector2(-2.6, -3.0) * s, at + Vector2(-2.6, -1.0) * s, DIAL_CURSED_RIM, 1.4 * s, true)
+	item.draw_line(at + Vector2(2.6, -3.0) * s, at + Vector2(2.6, -1.0) * s, DIAL_CURSED_RIM, 1.4 * s, true)
+
+
+## The middle as the mock-up's: «дальше» over the next's name (the rewards'
+## drum), or the chances (the old drum), or the jam's word.
+func _draw_dial_middle() -> void:
+	if not is_instance_valid(_controller):
+		return
+	var k := _dot * 0.5 / 14.0
+	var font := HudDial.plate_font(false, false)
+	var bold := HudDial.plate_font(true, false)
+	if is_jammed():
+		_dial_line(misfire_text(), 0.0, 9.0 * k, font, DIAL_WORD)
+		return
+	if is_framed():
+		var text := next_text()
+		var parts := text.split(":", true, 1)
+		var word := parts[0].strip_edges() if parts.size() > 1 else ""
+		var name := (parts[1] if parts.size() > 1 else text).strip_edges().replace("«", "").replace("»", "")
+		_dial_line(word, -17.0 * k, 8.5 * k, font, DIAL_WORD)
+		_dial_line(name, -3.0 * k, 12.0 * k, bold, DIAL_NAME)
+		return
+	var lines := misfire_text().split(FORECAST_SEPARATOR)
+	for i in lines.size():
+		_dial_line(lines[i], (12.0 + 11.0 * i) * k - 14.0 * k, 8.0 * k, font, DIAL_WORD if i == 0 else HudDial.COLOR_VIOLET_PALE)
+
+
+## A line of the middle, centred, its baseline `down` from the circle's centre.
+func _dial_line(text: String, down: float, font_size: float, font: Font, color: Color) -> void:
+	if text.is_empty():
+		return
+	var px := maxi(roundi(font_size), 6)
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	draw_string(font, _center + Vector2(-width * 0.5, down), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
 
 
 ## §8б.20: the chambers of the rewards' drum, their frames by the code.
@@ -618,10 +789,16 @@ func _layout() -> void:
 		return
 	var mark_height := size.y * MARK_SHARE
 	var circle_height := size.y - mark_height
+	if dial_look:
+		# §8як.8: the dial's drum the whole square (the mock-up's ring 78 in 82);
+		# the install's mark over its foot, inside the ring.
+		circle_height = size.y
 	_radius = minf(size.x, circle_height) / 2.0
 	_center = Vector2(size.x / 2.0, circle_height / 2.0)
 	_laid_framed = is_framed()
 	_dot = _radius * (CHAMBER_SHARE_FRAMED if _laid_framed else CHAMBER_SHARE)
+	if dial_look:
+		_dot = _radius * DIAL_CHAMBER
 	_place_chambers()
 	var orbit := _orbit()
 	var dot := _dot
@@ -629,7 +806,7 @@ func _layout() -> void:
 	_misfire_side = inner
 	_misfire.position = _center - Vector2(inner, inner) / 2.0
 	_misfire.size = Vector2(inner, inner)
-	_mark.position = Vector2(0.0, circle_height)
+	_mark.position = Vector2(0.0, circle_height - (mark_height + _radius * 0.3 if dial_look else 0.0))
 	_mark.size = Vector2(size.x, mark_height)
 	_plan.position = _mark.position
 	_plan.size = _mark.size

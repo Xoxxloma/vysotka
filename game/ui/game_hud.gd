@@ -776,6 +776,8 @@ func _build_drum() -> void:
 	rows.add_child(psychosis_bar)
 	drum_widget = DrumWidget.new()
 	drum_widget.name = "DrumWidget"
+	# §8як.8: its chambers and middle as the approved mock-up's.
+	drum_widget.dial_look = true
 	var side := HudDial.SIDE * HudDial.DRUM_SHARE
 	drum_widget.custom_minimum_size = Vector2(side, side)
 	drum_widget.size = Vector2(side, side)
