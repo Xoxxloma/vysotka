@@ -164,8 +164,8 @@ def clip_block(who, clip, numbers):
     path = os.path.join(OUT, who, safe(clip) + ".jpg")
     if not os.path.exists(path):
         return None
-    grid = Image.open(path).convert("RGB")
-    grid = grid.resize((int(grid.width * SCALE), int(grid.height * SCALE)), Image.LANCZOS)
+    full = Image.open(path).convert("RGB")
+    grid = full.resize((int(full.width * SCALE), int(full.height * SCALE)), Image.LANCZOS)
     tile_w = grid.width // PER_CYCLE
     tile_h = grid.height // len(ANGLES)
     left = 110
@@ -175,7 +175,7 @@ def clip_block(who, clip, numbers):
         lines.append(f"[{m['severity']}] {m['what']}")
     if numbers.get("edge_stretch", 0.0) > 0.0:
         places = ", ".join(f"{b} +{v * 100:.0f} %" for b, v in numbers.get("edge_bones", {}).items())
-        lines.append(f"кожа (рёбра против стойки): {places or numbers.get('edge_bone', '?')}; рёбер больше +30 %: {numbers.get('edge_share', 0.0) * 100:.1f} %")
+        lines.append(f"кожа (ребро против своей обычной длины): {places or numbers.get('edge_bone', '?')}; рёбер больше +30 %: {numbers.get('edge_share', 0.0) * 100:.1f} %")
     if "own_speed" in numbers:
         extra = f"свой шаг {numbers['own_speed']:.2f} м/с, игра {numbers['natural']:.2f}"
         if "tempo" in numbers:
@@ -207,7 +207,59 @@ def clip_block(who, clip, numbers):
         k = min(range(len(numbers["shots"])), key=lambda c: abs(numbers["shots"][c] - m["frame"]))
         colour = SEVERITY.get(m["severity"], SOFT)
         draw.rectangle((left + k * tile_w, head, left + (k + 1) * tile_w - 1, head + grid.height - 1), outline=colour, width=3)
-    return block
+    crops = crop_row(full, numbers)
+    if crops is None:
+        return block
+    out = Image.new("RGB", (max(block.width, crops.width + left), block.height + crops.height + 8), BG)
+    out.paste(block, (0, 0))
+    out.paste(crops, (left, block.height + 8))
+    return out
+
+
+CROP = 50
+CROP_ZOOM = 4
+FULL_TILE = (240, 300)
+
+
+def crop_row(full, numbers):
+    """The critic: every hand and skin mark cut out x4 at its place (the bone's
+    place on the screen at the nearest shot), from the front and the game's
+    camera. None with nothing to cut."""
+    places = numbers.get("shot_px") or []
+    shots = numbers.get("shots") or []
+    if not places or not shots:
+        return None
+    wanted = []
+    for m in numbers.get("marks", []):
+        if m.get("bone") and m["frame"] >= 0:
+            wanted.append((m["bone"], m["frame"], m["what"]))
+    for bone, share in numbers.get("edge_bones", {}).items():
+        if share > EDGE_MARK and numbers.get("edge_stretch_frame", -1) >= 0:
+            wanted.append((bone, numbers["edge_stretch_frame"], f"кожа у {bone} +{share * 100:.0f} %"))
+    if not wanted:
+        return None
+    tiles = []
+    for bone, frame, what in wanted[:6]:
+        k = min(range(len(shots)), key=lambda c: abs(shots[c] - frame))
+        if k >= len(places):
+            continue
+        for row in (0, 3):
+            if row >= len(places[k]) or bone not in places[k][row]:
+                continue
+            x, y = places[k][row][bone]
+            x0 = k * FULL_TILE[0] + int(x) - CROP // 2
+            y0 = row * FULL_TILE[1] + int(y) - CROP // 2
+            piece = full.crop((x0, y0, x0 + CROP, y0 + CROP)).resize((CROP * CROP_ZOOM, CROP * CROP_ZOOM), Image.LANCZOS)
+            tiles.append((piece, f"{what} · №{k + 1} · {ANGLES[row]}"))
+    if not tiles:
+        return None
+    size = CROP * CROP_ZOOM
+    row_img = Image.new("RGB", (len(tiles) * (size + 8), size + 22), BG)
+    d = ImageDraw.Draw(row_img)
+    for i, (piece, label) in enumerate(tiles):
+        row_img.paste(piece, (i * (size + 8), 20))
+        d.text((i * (size + 8), 2), label[:38], font=SMALL, fill=SOFT)
+    return row_img
 
 
 pages = []

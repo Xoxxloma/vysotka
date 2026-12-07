@@ -259,6 +259,33 @@ static func _nearest_axis(along: Vector3) -> Vector3:
 
 ## The skeleton's global poses (its own space) with `clip` at `time` (its turns
 ## and its places where it has them): bone -> Transform3D.
+## The pace `clip`'s feet go over the floor (an In Place walk or run): the
+## planted (the lower) foot's mean backward speed along the model's front (+Z),
+## model units a second (times the model's scale: metres). The plan 26 A1
+## sheet's measure, for a clip a role's speed must fit (x0.8-1.4, §8яд.6).
+static func planted_pace(clip: Animation, skeleton: Skeleton3D, to_model: Transform3D) -> float:
+	var feet: Array[int] = [skeleton.find_bone(BONE_PREFIX + "LeftFoot"), skeleton.find_bone(BONE_PREFIX + "RightFoot")]
+	if feet.has(-1) or clip == null or clip.length <= 0.0:
+		return 0.0
+	var steps := maxi(int(clip.length * 60.0), 2)
+	var last := {}
+	var total := 0.0
+	var count := 0
+	for step in steps + 1:
+		var pose := pose_at(clip, skeleton, clip.length * step / steps)
+		var places := {}
+		for foot in feet:
+			places[foot] = to_model.basis * (pose[foot] as Transform3D).origin
+		if step > 0:
+			var planted: int = feet[0] if (places[feet[0]] as Vector3).y <= (places[feet[1]] as Vector3).y else feet[1]
+			var back := -((places[planted] as Vector3).z - (last[planted] as Vector3).z) * steps / clip.length
+			if back > 0.0:
+				total += back
+				count += 1
+		last = places
+	return total / count if count > 0 else 0.0
+
+
 static func pose_at(clip: Animation, skeleton: Skeleton3D, time: float) -> Dictionary:
 	var turns := {}
 	var places := {}

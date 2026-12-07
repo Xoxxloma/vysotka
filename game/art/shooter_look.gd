@@ -28,6 +28,44 @@ const THROWN_SEC := 0.45
 
 var mode: Mode = Mode.MOVE
 
+## The plan 26 A1 sheet (the critic: «замедленная съёмка»; §8яд.6's window
+## x0.8-1.4 for every role): its model's RunFast puts its feet 6-8 m/s back for
+## its 4.5 m/s body. Its run is Mixamo's «Run Forward» (the rifle at the chest,
+## the 8-way set; the lead's pick of four by the sheet: its planted foot 3.88 m/s,
+## x1.16 at 4.5), its natural speed its feet's (MixamoClip.planted_pace). The
+## fixer and the welder wear this look too.
+const RUN_FILE := "res://art/characters/shooter/anims/mixamo/rifle_run_forward.fbx"
+const RUN_LIBRARY := &"shooter_runs"
+const RUN_NAME := &"rifle_run_forward"
+## The run put on the shooter's skeleton and its pace (model units a second), once.
+static var _run: Animation
+static var _run_pace: float = 0.0
+
+
+func _ready() -> void:
+	super._ready()
+	if has_model():
+		_take_run()
+
+
+func _take_run() -> void:
+	if _run == null:
+		if not ResourceLoader.exists(RUN_FILE):
+			return
+		var to_model := ArtModel.to_root(skeleton, model)
+		var to_skeleton := animation_player.get_node(animation_player.root_node).get_path_to(skeleton)
+		_run = MixamoClip.retarget(load(RUN_FILE) as PackedScene, skeleton, to_model, to_skeleton, MixamoClip.HIPS_HEIGHT)
+		if _run == null:
+			return
+		_run.loop_mode = Animation.LOOP_LINEAR
+		_run_pace = MixamoClip.planted_pace(_run, skeleton, to_model)
+	var library := AnimationLibrary.new()
+	library.add_animation(RUN_NAME, _run)
+	animation_player.add_animation_library(RUN_LIBRARY, library)
+	run_animation = "%s/%s" % [RUN_LIBRARY, RUN_NAME]
+	if _run_pace > 0.05:
+		natural_run_speed = _run_pace * model_scale
+
 
 func _drive(delta: float) -> void:
 	var shooter := host as Shooter

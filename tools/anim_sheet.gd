@@ -65,8 +65,9 @@ const FOV := 30.0
 ## The critic's thresholds.
 const SLIDE_M := 0.04
 const SOLE_M := 0.03
-const TEMPO_LO := 0.85
-const TEMPO_HI := 1.15
+## The critic (after the first sheet): the shelter walk's window (§8яд.6) for every role.
+const TEMPO_LO := 0.8
+const TEMPO_HI := 1.4
 const SCALE_LO := 0.67
 const SCALE_HI := 1.5
 const WRIST_BEND_DEG := 80.0
@@ -356,9 +357,9 @@ func _role_speed(host: Node, key: StringName) -> float:
 ## The bones by their Mixamo names (short: "Hips", "LeftHand", ...): index or -1.
 func _bones(skeleton: Skeleton3D) -> Dictionary:
 	var found := {}
-	for short in ["Hips", "Spine", "Head", "LeftArm", "RightArm", "LeftForeArm", "RightForeArm", "LeftHand", "RightHand",
-			"LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg", "LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase",
-			"LeftHandMiddle1", "RightHandMiddle1"]:
+	for short in ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head", "LeftShoulder", "RightShoulder", "LeftArm", "RightArm",
+			"LeftForeArm", "RightForeArm", "LeftHand", "RightHand", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg", "LeftFoot",
+			"RightFoot", "LeftToeBase", "RightToeBase", "LeftHandMiddle1", "RightHandMiddle1"]:
 		found[short] = skeleton.find_bone(PREFIX + short)
 	return found
 
@@ -400,6 +401,11 @@ func _clip(who: String, look: Node3D, player: AnimationPlayer, skeleton: Skeleto
 	var length := minf(animation.length, MAX_CLIP_SEC)
 	var count := maxi(int(ceil(length * FPS)), 2)
 	look.call(&"hold_pose", clip, 0.0)
+	# A walk or a run lifted as the game lifts it moving by that clip
+	# (CharacterVisual.lift_of, since 3a91f58); a held pose keeps the stand's.
+	var flinch := look.get_node_or_null(^"Flinch") as Node3D
+	if flinch != null and look.has_method(&"lift_of") and _locomotion(clip, info) and look.call(&"_grounds"):
+		flinch.position.y = float(look.call(&"lift_of", clip))
 	for i in 30:
 		if not look.call(&"is_settling"):
 			break
@@ -421,6 +427,8 @@ func _clip(who: String, look: Node3D, player: AnimationPlayer, skeleton: Skeleto
 	var stretch := {"most": 0.0, "bone": "", "at": -1}
 	var edges := {"most": 0.0, "share": 0.0, "p99": 0.0, "at": -1, "bone": "", "bones": {}}
 	var edge_frames: Array = []
+	## Per shot, per side: the bones' places in the tile (the sheet's crops).
+	var shot_px: Array = []
 	var first_pose: Array = []
 	var still := 0.0
 	var t_pose_at := -1
@@ -472,11 +480,20 @@ func _clip(who: String, look: Node3D, player: AnimationPlayer, skeleton: Skeleto
 			if sheet != null:
 				await RenderingServer.frame_post_draw
 				var column := shots.find(i)
+				var on_screen: Array = []
 				for row in _views.size():
 					var image := _views[row].get_texture().get_image()
 					if image.get_format() != Image.FORMAT_RGBA8:
 						image.convert(Image.FORMAT_RGBA8)
 					sheet.blit_rect(image, Rect2i(Vector2i.ZERO, TILE), Vector2i(column * TILE.x, row * TILE.y))
+					var places := {}
+					for short: String in bones:
+						var bone: int = bones[short]
+						if bone >= 0:
+							var at := _cams[row].unproject_position(to_world * skeleton.get_bone_global_pose(bone).origin)
+							places[short] = [snappedf(at.x, 0.1), snappedf(at.y, 0.1)]
+					on_screen.append(places)
+				shot_px.append(on_screen)
 	if sheet != null:
 		# JPG: a run makes some hundred pictures (PNG filled the disk).
 		sheet.convert(Image.FORMAT_RGB8)
@@ -498,6 +515,10 @@ func _clip(who: String, look: Node3D, player: AnimationPlayer, skeleton: Skeleto
 		numbers.merge(_feet(track, front, clip, info))
 
 	numbers["_edge_frames"] = edge_frames
+	var lower := clip.to_lower()
+	numbers["calm_clip"] = info.get("scene", "") == "shelter" or _locomotion(clip, info) or lower.contains("idle") or lower.contains("stance") \
+		or lower.contains("talk") or lower.contains("sit") or lower.contains("breath")
+	numbers["shot_px"] = shot_px
 	numbers["marks"] = _marks(numbers)
 	if not (numbers["marks"] as Array).is_empty():
 		print("ANIM %s %s: %s" % [who, clip, numbers["marks"]])
@@ -738,12 +759,17 @@ func _marks(n: Dictionary) -> Array:
 		marks.append({"what": "кость %s растянута %+.0f %%" % [n["bone_stretch_bone"], n["bone_stretch"] * 100.0], "frame": n["bone_stretch_frame"], "value": n["bone_stretch"], "severity": "важно" if n["bone_stretch"] < 0.15 else "блокер"})
 	# The skin: marked per character and place on the sheet (tools/anim_sheet.py),
 	# not per clip - the same place stretches in every clip.
+	# The critic (after the first sheet): a wrist bent past 90° is the blocker (no
+	# wrist bends so); a twist against the rest is the palm turned (to 180° as a
+	# hand will) - only "look" with a spin in a calm clip; the spin only in calm
+	# clips (blows turn the fist 1500-2700°/s of themselves).
 	if n["wrist_bend_deg"] > WRIST_BEND_DEG:
-		marks.append({"what": "запястье (%s) согнуто %.0f°" % [n["wrist_side"], n["wrist_bend_deg"]], "frame": n["wrist_bend_frame"], "value": n["wrist_bend_deg"], "severity": "важно" if n["wrist_bend_deg"] < 110.0 else "блокер"})
-	if n["wrist_twist_deg"] > WRIST_TWIST_DEG:
-		marks.append({"what": "кисть повёрнута %.0f°" % n["wrist_twist_deg"], "frame": n["wrist_twist_frame"], "value": n["wrist_twist_deg"], "severity": "важно" if n["wrist_twist_deg"] < 130.0 else "блокер"})
-	if n["hand_spin_deg_s"] > HAND_SPIN_DEG_S:
-		marks.append({"what": "кисть (%s) крутится %.0f°/с" % [n["hand_spin_side"], n["hand_spin_deg_s"]], "frame": n["hand_spin_frame"], "value": n["hand_spin_deg_s"], "severity": "мелочь" if n["hand_spin_deg_s"] < 1440.0 else "важно"})
+		marks.append({"what": "запястье (%s) согнуто %.0f°" % [n["wrist_side"], n["wrist_bend_deg"]], "frame": n["wrist_bend_frame"], "value": n["wrist_bend_deg"], "severity": "важно" if n["wrist_bend_deg"] <= 90.0 else "блокер", "bone": n["wrist_side"] + "Hand"})
+	var calm: bool = n.get("calm_clip", false)
+	if calm and n["hand_spin_deg_s"] > HAND_SPIN_DEG_S:
+		marks.append({"what": "кисть (%s) крутится %.0f°/с" % [n["hand_spin_side"], n["hand_spin_deg_s"]], "frame": n["hand_spin_frame"], "value": n["hand_spin_deg_s"], "severity": "мелочь" if n["hand_spin_deg_s"] < 1440.0 else "важно", "bone": n["hand_spin_side"]})
+		if n["wrist_twist_deg"] > WRIST_TWIST_DEG:
+			marks.append({"what": "кисть повёрнута %.0f° (с вращением)" % n["wrist_twist_deg"], "frame": n["wrist_twist_frame"], "value": n["wrist_twist_deg"], "severity": "смотреть", "bone": n["hand_spin_side"]})
 	if n["pop_m"] > JUMP_M:
 		marks.append({"what": "%s прыгает %.0f см за кадр" % [n["pop_part"], n["pop_m"] * 100.0], "frame": n["pop_frame"], "value": n["pop_m"], "severity": "важно"})
 	if n["seam_m"] > JUMP_M:
