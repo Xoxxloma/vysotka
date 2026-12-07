@@ -6,7 +6,10 @@
 extends TestCase
 
 
+## The teacher's screen pauses the tree while open and puts it back only on
+## close(): a test that left one open left every test after it paused.
 func cleanup() -> void:
+	tree.paused = false
 	super.cleanup()
 
 
@@ -85,4 +88,5 @@ func test_the_card_tab_shows_a_picture_a_silhouette_when_unmet() -> bool:
 	screen.archive_button("1").grab_focus()
 	await frames(1)
 	check(not picture.visible, "§9 the notes no picture")
+	screen.close()
 	return true
