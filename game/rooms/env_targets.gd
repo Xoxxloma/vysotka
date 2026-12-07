@@ -91,7 +91,10 @@ const RAIL_NAME := "Rail%d"
 const RAIL_GAUGE := 0.8
 const RAIL_WIDE := 0.07
 const RAIL_HIGH := 0.04
-const RAIL_STOP := Vector3(0.3, 0.28, 0.3)
+## (The critic after 2a484bb: the stops seen from the game's camera - taller;
+## the runners' bright steel top, worn by the cart's wheels.)
+const RAIL_STOP := Vector3(0.3, 0.5, 0.36)
+const COLOR_RAIL_TOP := Color(0.78, 0.8, 0.84)
 const GAS_MODEL := "gas_cylinder"
 const DROP_NAME := "Drop%d"
 const COLOR_PIT := Color(0.02, 0.02, 0.025)
@@ -730,6 +733,20 @@ static func _rail(from: Vector2, to: Vector2, index: int) -> Node3D:
 		runner.position = Vector3(at.x, RAIL_HIGH * 0.5, at.y)
 		runner.rotation.y = turn
 		rail.add_child(runner)
+		var top := BoxMesh.new()
+		top.size = Vector3(RAIL_WIDE * 0.6, 0.006, length)
+		var bright := StandardMaterial3D.new()
+		bright.albedo_color = COLOR_RAIL_TOP
+		bright.metallic = 0.85
+		bright.roughness = 0.22
+		top.material = bright
+		var face := MeshInstance3D.new()
+		face.name = "Top%d" % (0 if gauge < 0.0 else 1)
+		face.mesh = top
+		face.position = Vector3(at.x, RAIL_HIGH + 0.003, at.y)
+		face.rotation.y = turn
+		face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		rail.add_child(face)
 	var sleeper_mesh := BoxMesh.new()
 	sleeper_mesh.size = Vector3(RAIL_GAUGE + 0.2, 0.02, 0.12)
 	sleeper_mesh.material = steel

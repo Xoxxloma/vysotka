@@ -118,6 +118,10 @@ func test_the_rail_is_drawn() -> bool:
 	if rail == null:
 		return true
 	check(rail.get_node_or_null(^"Runner0") != null and rail.get_node_or_null(^"Runner1") != null, "two runners")
+	# The critic after 2a484bb: their bright steel tops; the stops tall enough to be seen.
+	check(rail.get_node_or_null(^"Top0") != null and rail.get_node_or_null(^"Top1") != null, "their bright tops")
+	var stop_mesh := rail.get_node_or_null(^"Stop0") as MeshInstance3D
+	check(stop_mesh != null and (stop_mesh.mesh as BoxMesh).size.y >= 0.45, "the stops seen from the camera: tall")
 	for stop: String in ["Stop0", "Stop1"]:
 		var node := rail.get_node_or_null(NodePath(stop))
 		check(node != null and node.is_in_group(ShaftLook.MARKINGS_GROUP), "%s: yellow-black, the workshops' markings" % stop)
