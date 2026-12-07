@@ -48,6 +48,29 @@ static func _shielded(a: Rect2, b: Rect2, bodies: Array[Rect2]) -> bool:
 	return false
 
 
+## The same for the floor between a column and a wall: `strip` (the column's side to the wall, the column's
+## length) shielded when every line across it, at five places along it, passes through another body (a
+## machine standing between the column and the wall - game-developer2's lathe hall).
+static func _strip_shielded(column: Rect2, strip: Rect2, across_x: bool, bodies: Array[Rect2]) -> bool:
+	for k in 5:
+		var along := (float(k) + 0.5) / 5.0
+		var blocked := false
+		for i in range(1, 8):
+			var t := float(i) / 8.0
+			var point := strip.position + strip.size * (Vector2(t, along) if across_x else Vector2(along, t))
+			for body in bodies:
+				if body.is_equal_approx(column):
+					continue
+				if body.grow(0.01).has_point(point):
+					blocked = true
+					break
+			if blocked:
+				break
+		if not blocked:
+			return false
+	return true
+
+
 static func _gap(a: Rect2, b: Rect2) -> float:
 	var dx := maxf(0.0, maxf(a.position.x - b.end.x, b.position.x - a.end.x))
 	var dy := maxf(0.0, maxf(a.position.y - b.end.y, b.position.y - a.end.y))
@@ -150,8 +173,18 @@ func test_the_columns_of_tier_1_by_the_rule() -> bool:
 			# §8як.5 (R-55): no slot of 0.5-1.6 m from a column to a wall or to any other body.
 			var bounds := layout.bounds()
 			for rect in columns:
-				var to_wall := minf(minf(rect.position.x - bounds.position.x, bounds.end.x - rect.end.x), minf(rect.position.y - bounds.position.y, bounds.end.y - rect.end.y))
-				check(to_wall < FLUSH or to_wall >= SLOT_END, "§8як.5 (R-55) %s: the column at %s to the wall %.2f m - no slot of 0.5-1.6 m" % [label, rect.get_center(), to_wall])
+				# Each side to its wall: a slot unless the floor between is all in other bodies.
+				var strips: Array[Array] = [
+					[rect.position.x - bounds.position.x, Rect2(bounds.position.x, rect.position.y, rect.position.x - bounds.position.x, rect.size.y), true],
+					[bounds.end.x - rect.end.x, Rect2(rect.end.x, rect.position.y, bounds.end.x - rect.end.x, rect.size.y), true],
+					[rect.position.y - bounds.position.y, Rect2(rect.position.x, bounds.position.y, rect.size.x, rect.position.y - bounds.position.y), false],
+					[bounds.end.y - rect.end.y, Rect2(rect.position.x, rect.end.y, rect.size.x, bounds.end.y - rect.end.y), false],
+				]
+				for strip: Array in strips:
+					var to_wall: float = strip[0]
+					if to_wall >= FLUSH and to_wall < SLOT_END and _strip_shielded(rect, strip[1], strip[2], layout.obstacles):
+						continue
+					check(to_wall < FLUSH or to_wall >= SLOT_END, "§8як.5 (R-55) %s: the column at %s to the wall %.2f m - no slot of 0.5-1.6 m" % [label, rect.get_center(), to_wall])
 				for o in layout.obstacles.size():
 					var other := layout.obstacles[o]
 					if other == rect:
