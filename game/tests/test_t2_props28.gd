@@ -85,3 +85,56 @@ func test_the_conveyor_s_two_parts_join() -> bool:
 	check(absf(line.end.y - 0.72) < 0.02, "No. 4's belt at the stand-in's height, 0.72 m: %.3f" % line.end.y)
 	check(is_equal_approx(snappedf((drawn["assembly_line"] as KitItem).size.x, 0.001), 2.735) and is_equal_approx(snappedf(end.size.x, 0.01), snappedf((drawn["conveyor_end"] as KitItem).size.x, 0.01)), "drawn at the scale Blender fitted them to (1:1)")
 	return true
+
+
+## No. 6 and No. 55 (the lead's variant A): the press on its model - its frame
+## still, its posts outside the plate (no bodies), the die its head at HEAD_REST,
+## the ram from the head's top to the crown; no amber lamp; the beacon on its
+## crown clear glass and dark, red with its light turning while the outline is lit.
+func test_the_press_on_its_model_and_its_beacon() -> bool:
+	if ObstacleLook.scene_of(MachinePress.MODEL) == null:
+		check(not ResourceLoader.exists(ObstacleLook.model_path(MachinePress.MODEL)), "the press's model is there: it loads")
+		return true
+	var press := MachinePress.new().setup(Rect2(-1.0, -1.0, 2.0, 2.0), 0.0)
+	add_node(press)
+	await physics_frames(2)
+	check(press.find_child("Model", false, false) != null, "No. 6 on its model")
+	check(press.find_children("Post*", "MeshInstance3D", false, false).is_empty() and press.get_node(^"Head").find_child("Lamp", true, false) == null, "no posts of boxes, no amber lamp on the head (one signal)")
+	check(press.find_children("*", "CollisionObject3D", true, false).is_empty(), "no bodies: the plate is walked over")
+	var head := press.get_node(^"Head") as Node3D
+	check(head.find_children("*", "MeshInstance3D", true, false).size() >= 1, "the die its head")
+	check_near(head.position.y, MachinePress.HEAD_REST, "resting at HEAD_REST", 0.01)
+	var ram := press.get_node(^"Ram") as Node3D
+	check(ram.position.y > head.position.y and ram.scale.y > 0.0 and ram.scale.y < 1.0, "the ram from the head's top up to the crown: %.2f long" % ram.scale.y)
+	var beacon := press.find_child("Beacon", false, false) as Node3D
+	check(beacon != null and beacon.global_position.y > MachinePress.HEAD_REST, "No. 55 on its crown")
+	var beam := press.find_child("Beam", true, false) as SpotLight3D
+	var cap := press.find_child("Cap", true, false) as MeshInstance3D
+	var glass := cap.material_override as StandardMaterial3D if cap != null else null
+	check(beam != null and glass != null, "control: its light and its dome's glass")
+	if beam == null or glass == null:
+		return true
+	check(not press.is_warning() and not beam.visible and not glass.emission_enabled and glass.albedo_color.s < 0.2, "idle: clear glass, dark")
+	press.clock = MachinePress.period() - MachinePress.warn_sec() * 0.5
+	await physics_frames(2)
+	var turned := beam.rotation.y
+	await physics_frames(5)
+	check(press.is_warning() and beam.visible and glass.emission_enabled and glass.albedo_color.r > 0.8 and glass.albedo_color.g < 0.3, "the outline lit: red, lit")
+	check(not is_equal_approx(beam.rotation.y, turned), "its light turning")
+	return true
+
+
+func test_the_press_s_ram_follows_its_head_down() -> bool:
+	if ObstacleLook.scene_of(MachinePress.MODEL) == null:
+		return true
+	var press := MachinePress.new().setup(Rect2(-1.0, -1.0, 2.0, 2.0), 0.0)
+	add_node(press)
+	await physics_frames(2)
+	var rest_length := (press.get_node(^"Ram") as Node3D).scale.y
+	press.clock = MachinePress.period() - 0.01
+	await physics_frames(8)
+	var head := press.get_node(^"Head") as Node3D
+	var ram := press.get_node(^"Ram") as Node3D
+	check(head.position.y < 0.5, "the head down at the blow: %.2f" % head.position.y)
+	check(ram.scale.y > rest_length + 2.0, "the ram stretched with it to the crown: %.2f (at rest %.2f)" % [ram.scale.y, rest_length])
+	return true

@@ -9,6 +9,13 @@
 ## window for a throw (§8с.12), its slide stopped on the plate (§8с.13). Paired
 ## with a belt its plate is centred on the belt's end (Workshops). Of primitives
 ## and valve_manifold: the plate, the head on its ram, the hydraulic block on the head.
+## Task 28 (batch A, No. 6; the lead's variant A): on its model when its file is
+## there (art/props/hydraulic_press: tools/models/props/press.py - its frame on
+## two sides of the plate, the plate seen whole between its posts, no bodies;
+## its head the die; its ram stretched from the head to the crown) - the plate,
+## its band and its outline the game's as ever; and on its crown the warning
+## beacon (No. 55, art/props/warning_beacon: its dome clear glass, red and its
+## light turning only while the outline is lit - one signal: no amber lamp).
 class_name MachinePress
 extends Node3D
 
@@ -45,6 +52,15 @@ const COLOR_LAMP_ON := Color(1.0, 0.62, 0.3)
 const COLOR_PLATE := Color(0.27, 0.28, 0.3)
 const COLOR_HEAD := Color(0.36, 0.37, 0.4)
 const COLOR_RAM := Color(0.5, 0.52, 0.55)
+## Task 28: its model and the beacon's (art/props/<name>/model.glb), the beacon's
+## height and its light's turns a second; its dome's glass idle and lit (red:
+## danger, §10.8 - only while the outline is lit).
+const MODEL := "hydraulic_press"
+const BEACON := "warning_beacon"
+const BEACON_HEIGHT := 0.5
+const BEAM_TURNS := 1.5
+const COLOR_GLASS := Color(0.78, 0.8, 0.84, 0.35)
+const COLOR_BEACON := Color(1.0, 0.1, 0.06)
 
 ## The zone in the room's XZ.
 var rect: Rect2 = Rect2()
@@ -65,6 +81,13 @@ var _hissed: bool = false
 var _lamp: MeshInstance3D
 var _lamp_material: StandardMaterial3D
 var _lamp_light: OmniLight3D
+## On its model: the ram (stretched from the head's top to the crown), the head's
+## height, the crown's underside; the beacon's dome's glass and its turning light.
+var _ram: Node3D
+var _head_top: float = 0.0
+var _crown_at: float = 0.0
+var _cap_glass: StandardMaterial3D
+var _beam: SpotLight3D
 
 
 func setup(p_rect: Rect2, phase: float = 0.0) -> MachinePress:
@@ -242,10 +265,25 @@ func _move_head() -> void:
 	elif _since_blow < FALL_SEC + DOWN_SEC + RISE_SEC:
 		height = lerpf(HEAD_DOWN, HEAD_REST, (_since_blow - FALL_SEC - DOWN_SEC) / RISE_SEC)
 	_head.position.y = height
+	# On its model the ram from the head's top up to the crown's underside.
+	if _ram != null:
+		_ram.position.y = height + _head_top
+		_ram.scale.y = maxf(_crown_at - height - _head_top, 0.01)
 
 
-## The head's amber lamp: blinking while the outline is lit, dark otherwise.
+## The head's amber lamp: blinking while the outline is lit, dark otherwise. On
+## its model the beacon instead: its dome red and its light turning while the
+## outline is lit, clear glass and dark otherwise.
 func _blink() -> void:
+	if _cap_glass != null:
+		var lit := is_warning()
+		_cap_glass.albedo_color = Color(COLOR_BEACON, 0.6) if lit else COLOR_GLASS
+		_cap_glass.emission_enabled = lit
+		# No red on it but while its danger is on (its emission black otherwise).
+		_cap_glass.emission = COLOR_BEACON if lit else Color.BLACK
+		if _beam != null:
+			_beam.visible = lit
+			_beam.rotation.y = fposmod(clock * BEAM_TURNS, 1.0) * TAU
 	if _lamp_material == null:
 		return
 	var on := is_warning() and fposmod(clock * BLINK_HZ, 1.0) < 0.5
@@ -273,6 +311,97 @@ func _build() -> void:
 	_head.name = "Head"
 	_head.position.y = HEAD_REST
 	add_child(_head)
+	if not _build_model(size):
+		_build_primitives(size)
+	_build_band(size)
+	_mark = Telegraph.new()
+	_mark.name = "Outline"
+	add_child(_mark)
+	# Telegraph draws on the floor (its own FLOOR_Y): it is top_level, so its own
+	# height lifts it over the belt.
+	_mark.position = Vector3(0.0, OUTLINE_LIFT, 0.0)
+
+
+## Task 28: its model - the frame still, the die its head, the ram stretched
+## (_move_head), the beacon on its crown; false without its file.
+func _build_model(size: Vector2) -> bool:
+	var scene := ObstacleLook.scene_of(MODEL)
+	if scene == null:
+		return false
+	var model := scene.instantiate() as Node3D
+	model.name = "Model"
+	# Made for a plate of 2 x 2 m.
+	model.scale = Vector3.ONE * minf(size.x, size.y) * 0.5
+	PropLight.lift(model)
+	add_child(model)
+	var die := model.find_child("Head", true, false) as Node3D
+	var ram := model.find_child("Ram", true, false) as Node3D
+	var crown := model.find_child("Crown", true, false) as Node3D
+	var beacon_at := model.find_child("Beacon", true, false) as Node3D
+	if die == null or ram == null or crown == null:
+		model.queue_free()
+		return false
+	_crown_at = crown.position.y * model.scale.y
+	var head_box := AABB()
+	for mesh in [die] + die.find_children("*", "MeshInstance3D", true, false):
+		if mesh is MeshInstance3D:
+			head_box = head_box.merge((mesh as MeshInstance3D).get_aabb())
+	_head_top = head_box.end.y * model.scale.y
+	die.reparent(_head, false)
+	die.position = Vector3.ZERO
+	die.scale = model.scale
+	_ram = Node3D.new()
+	_ram.name = "Ram"
+	add_child(_ram)
+	ram.reparent(_ram, false)
+	ram.position = Vector3.ZERO
+	ram.scale = Vector3(model.scale.x, 1.0, model.scale.z)
+	if beacon_at != null:
+		_build_beacon(beacon_at.position * model.scale)
+	_move_head()
+	return true
+
+
+## No. 55: the warning beacon at `at` - its dome clear glass (Cap), lit red and
+## its light turning while the outline is lit (_blink).
+func _build_beacon(at: Vector3) -> void:
+	var scene := ObstacleLook.scene_of(BEACON)
+	if scene == null:
+		return
+	var box := ObstacleLook.bounds_of(BEACON)
+	var beacon := scene.instantiate() as Node3D
+	beacon.name = "Beacon"
+	var scale := BEACON_HEIGHT / maxf(box.size.y, 0.001)
+	beacon.scale = Vector3.ONE * scale
+	beacon.position = at - Vector3(box.get_center().x, box.position.y, box.get_center().z) * scale
+	PropLight.lift(beacon)
+	add_child(beacon)
+	_cap_glass = StandardMaterial3D.new()
+	_cap_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_cap_glass.albedo_color = COLOR_GLASS
+	_cap_glass.roughness = 0.1
+	_cap_glass.emission = Color.BLACK
+	_cap_glass.emission_energy_multiplier = 3.0
+	var cap := beacon.find_child("Cap", true, false) as MeshInstance3D
+	if cap != null:
+		cap.material_override = _cap_glass
+	var lamp := beacon.find_child("Lamp", true, false) as Node3D
+	_beam = SpotLight3D.new()
+	_beam.name = "Beam"
+	_beam.light_color = COLOR_BEACON
+	_beam.light_energy = 4.0
+	_beam.spot_range = 6.0
+	_beam.spot_angle = 25.0
+	_beam.shadow_enabled = false
+	_beam.visible = false
+	# Level, turning about the vertical (_blink).
+	if lamp != null:
+		lamp.add_child(_beam)
+	else:
+		beacon.add_child(_beam)
+
+
+func _build_primitives(size: Vector2) -> void:
 	_head.add_child(_box("Die", Vector3(size.x - 0.1, HEAD_THICK, size.y - 0.1), Vector3(0.0, HEAD_THICK * 0.5, 0.0), COLOR_HEAD))
 	var ram := MeshInstance3D.new()
 	ram.name = "Ram"
@@ -290,28 +419,6 @@ func _build() -> void:
 		block.name = "Hydraulics"
 		block.position = Vector3(size.x * 0.25, HEAD_THICK, 0.0)
 		_head.add_child(block)
-	# Task 27, §4: the yellow-black band round the plate on the floor - the
-	# workshops' markings (muted, ShaftLook.MARKINGS_GROUP): what moves is striped.
-	var band := Node3D.new()
-	band.name = "Band"
-	band.add_to_group(ShaftLook.MARKINGS_GROUP)
-	add_child(band)
-	var outer := Rect2(-size * 0.5 - Vector2.ONE * BAND, size + Vector2.ONE * BAND * 2.0)
-	for strip: Rect2 in [
-		Rect2(outer.position.x, outer.position.y, outer.size.x, BAND),
-		Rect2(outer.position.x, outer.end.y - BAND, outer.size.x, BAND),
-		Rect2(outer.position.x, outer.position.y + BAND, BAND, outer.size.y - BAND * 2.0),
-		Rect2(outer.end.x - BAND, outer.position.y + BAND, BAND, outer.size.y - BAND * 2.0),
-	]:
-		var box := BoxMesh.new()
-		box.size = Vector3(strip.size.x, 0.02, strip.size.y)
-		box.material = T2Materials.stripe()
-		var piece := MeshInstance3D.new()
-		piece.mesh = box
-		piece.position = Vector3(strip.get_center().x, 0.01, strip.get_center().y)
-		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		piece.add_to_group(ShaftLook.MARKINGS_GROUP)
-		band.add_child(piece)
 	# The frame: a post at each corner of the plate, up past the head.
 	for corner: Vector2 in [Vector2(-1.0, -1.0), Vector2(1.0, -1.0), Vector2(1.0, 1.0), Vector2(-1.0, 1.0)]:
 		var at := Vector2(corner.x * (size.x * 0.5 - POST * 0.5), corner.y * (size.y * 0.5 - POST * 0.5))
@@ -338,12 +445,31 @@ func _build() -> void:
 	_lamp_light.omni_range = 2.5
 	_lamp_light.visible = false
 	_lamp.add_child(_lamp_light)
-	_mark = Telegraph.new()
-	_mark.name = "Outline"
-	add_child(_mark)
-	# Telegraph draws on the floor (its own FLOOR_Y): it is top_level, so its own
-	# height lifts it over the belt.
-	_mark.position = Vector3(0.0, OUTLINE_LIFT, 0.0)
+
+
+func _build_band(size: Vector2) -> void:
+	# Task 27, §4: the yellow-black band round the plate on the floor - the
+	# workshops' markings (muted, ShaftLook.MARKINGS_GROUP): what moves is striped.
+	var band := Node3D.new()
+	band.name = "Band"
+	band.add_to_group(ShaftLook.MARKINGS_GROUP)
+	add_child(band)
+	var outer := Rect2(-size * 0.5 - Vector2.ONE * BAND, size + Vector2.ONE * BAND * 2.0)
+	for strip: Rect2 in [
+		Rect2(outer.position.x, outer.position.y, outer.size.x, BAND),
+		Rect2(outer.position.x, outer.end.y - BAND, outer.size.x, BAND),
+		Rect2(outer.position.x, outer.position.y + BAND, BAND, outer.size.y - BAND * 2.0),
+		Rect2(outer.end.x - BAND, outer.position.y + BAND, BAND, outer.size.y - BAND * 2.0),
+	]:
+		var box := BoxMesh.new()
+		box.size = Vector3(strip.size.x, 0.02, strip.size.y)
+		box.material = T2Materials.stripe()
+		var piece := MeshInstance3D.new()
+		piece.mesh = box
+		piece.position = Vector3(strip.get_center().x, 0.01, strip.get_center().y)
+		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		piece.add_to_group(ShaftLook.MARKINGS_GROUP)
+		band.add_child(piece)
 
 
 static func _box(box_name: String, size: Vector3, at: Vector3, color: Color) -> MeshInstance3D:
