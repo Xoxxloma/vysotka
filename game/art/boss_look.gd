@@ -67,14 +67,28 @@ const COLOR_GLITCH := Color(0.62, 0.3, 0.95)
 ## MixamoClip into the library MIXAMO_LIBRARY as "walk_<persona>",
 ## "idle_<persona>". The walk changes with the persona (set_persona(): at the
 ## reboot of the change). The clip's pace follows her speed: its natural speed
-## is its feet's stride (two strides of a foot's swing a cycle).
+## is its planted foot's (MixamoClip.planted_pace, §8яд.6's measure).
+##
+## The plan 26 A1 sheet (the author: «наверное клипы бега»): each persona moves
+## at a share of the hero's 7 m/s - the cook 7.0, the cleaner 4.2, the
+## concierge 5.6 - and her walk played x2.5 (its cap) and slid. Each her own
+## run (the lead's pick of nine Mixamo runs by their planted foot on her
+## skeleton): the cook Fast Run 4.87 m/s (x1.44 - 3 % past the window, the lead
+## takes it), the cleaner Slow Run 3.09 (x1.36), the concierge Female Run
+## Forward 4.76 (x1.18). The walk under run_from, the run over it: where the
+## two clips' windows meet (_handover).
 const MIXAMO_DIR := "res://art/characters/boss_triple/anims/mixamo"
 const MIXAMO_LIBRARY := &"mixamo"
 const WALK_FILES: Dictionary[StringName, String] = {
 	&"cook": "walk_cook.fbx", &"cleaner": "walk_cleaner.fbx", &"concierge": "walk_warden.fbx",
 }
+const RUN_FILES: Dictionary[StringName, String] = {
+	&"cook": "run_cook.fbx", &"cleaner": "run_cleaner.fbx", &"concierge": "run_warden.fbx",
+}
+## §8яд.6: a clip plays within x0.8-1.4 of its own pace.
+const PACE_LO := 0.8
+const PACE_HI := 1.4
 const IDLE_FILES: Dictionary[StringName, String] = {&"concierge": "idle_warden.fbx"}
-const FEET: Array[String] = ["mixamorig_LeftFoot", "mixamorig_RightFoot"]
 ## The clips put on her skeleton once a process: "walk_<persona>" -> [Animation,
 ## its natural speed in the model's units a second].
 static var _clips: Dictionary = {}
@@ -271,8 +285,8 @@ func _load_walks() -> void:
 	var to_skeleton := animation_player.get_node(animation_player.root_node).get_path_to(skeleton)
 	var to_model := ArtModel.to_root(skeleton, model)
 	var library := AnimationLibrary.new()
-	for kind: String in ["walk", "idle"]:
-		var files: Dictionary = WALK_FILES if kind == "walk" else IDLE_FILES
+	for kind: String in ["walk", "idle", "run"]:
+		var files: Dictionary = WALK_FILES if kind == "walk" else (RUN_FILES if kind == "run" else IDLE_FILES)
 		for persona: StringName in files:
 			var key := "%s_%s" % [kind, persona]
 			if not _clips.has(key):
@@ -283,30 +297,16 @@ func _load_walks() -> void:
 				if clip == null:
 					continue
 				clip.loop_mode = Animation.LOOP_LINEAR
-				_clips[key] = [clip, _stride_speed(clip)]
+				_clips[key] = [clip, MixamoClip.planted_pace(clip, skeleton, to_model)]
 			library.add_animation(key, _clips[key][0])
 	if not library.get_animation_list().is_empty():
 		animation_player.add_animation_library(MIXAMO_LIBRARY, library)
 
 
-## Model units a second her feet go over the floor in `clip` (In Place): a
-## foot's swing along her front, twice a cycle.
-func _stride_speed(clip: Animation) -> float:
-	var reach := 0.0
-	for foot_name in FEET:
-		var foot := skeleton.find_bone(foot_name)
-		if foot < 0:
-			continue
-		var front := INF
-		var back := -INF
-		var steps := maxi(int(clip.length * 30.0), 1)
-		for step in steps + 1:
-			var at: Vector3 = (MixamoClip.pose_at(clip, skeleton, clip.length * step / steps)[foot] as Transform3D).origin
-			var along := (ArtModel.to_root(skeleton, model).basis * at).z
-			front = minf(front, along)
-			back = maxf(back, along)
-		reach = maxf(reach, back - front)
-	return 2.0 * reach / clip.length if clip.length > 0.0 else 0.0
+## The speed the walk (natural `slow` m/s) hands over to the run (`fast`): the
+## middle of their windows' overlap, or of the gap between them (ShooterLook's).
+static func _handover(slow: float, fast: float) -> float:
+	return (slow * PACE_HI + fast * PACE_LO) * 0.5
 
 
 ## Rules §8г.22: the walk and the stance of `persona` from now on (her own
@@ -315,6 +315,7 @@ func set_persona(persona: StringName) -> void:
 	if not has_model():
 		return
 	var walk := "%s/walk_%s" % [MIXAMO_LIBRARY, persona]
+	var run := "%s/run_%s" % [MIXAMO_LIBRARY, persona]
 	if animation_player.has_animation(walk):
 		walk_animation = walk
 		run_animation = walk
@@ -322,6 +323,11 @@ func set_persona(persona: StringName) -> void:
 		if natural > 0.05:
 			natural_walk_speed = natural
 			natural_run_speed = natural
+		var running: float = _clips["run_%s" % persona][1] * model_scale if _clips.has("run_%s" % persona) else 0.0
+		if animation_player.has_animation(run) and running > 0.05 and natural > 0.05:
+			run_animation = run
+			natural_run_speed = running
+			run_from = _handover(natural, running)
 	var idle := "%s/idle_%s" % [MIXAMO_LIBRARY, persona]
 	idle_animation = idle if animation_player.has_animation(idle) else ""
 	if current_action().is_empty():
