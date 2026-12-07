@@ -377,6 +377,29 @@ static func reload() -> void:
 	_load()
 
 
+## Task 27 §3: the data a test plays with in place of the file (reload() puts
+## the file back); the scriptwriter's lines live in the file only.
+static func use_data(data: Dictionary) -> void:
+	_loaded = true
+	_data = data
+	_rng.randomize()
+
+
+## Task 27 §3 (ShelterTalks): `who`'s group `group` as the file has it (the new
+## groups: in, conv, after_conv - lists and dictionaries); null with none.
+static func raw(who: String, group: String) -> Variant:
+	_load()
+	var groups: Variant = _data.get(who, {})
+	return (groups as Dictionary).get(group) if groups is Dictionary else null
+
+
+## Task 27 §3: the scenes of the three among themselves (the file's root "scenes").
+static func scenes() -> Array:
+	_load()
+	var list: Variant = _data.get("scenes", [])
+	return list if list is Array else []
+
+
 static func _load() -> void:
 	if _loaded:
 		return

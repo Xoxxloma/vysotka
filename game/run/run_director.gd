@@ -693,6 +693,10 @@ var _story: StoryDirector
 var _boss_intro: BossIntro
 var _rooms_done: int = 0
 var _psychosis_at_end: float = 0.0
+## Task 27 §3 (ShelterTalks): the run's highest psychosis (0..100) and what
+## killed the hero (_killer_kind), for the three's lines as he comes back.
+var _psychosis_peak: float = 0.0
+var _killer_kind: String = ""
 ## Rules §8с.8: the rooms done on the tiers before this one (the summary's
 ## «комнат N» counts the whole run's).
 var _rooms_before_tier: int = 0
@@ -742,6 +746,8 @@ func _exit_tree() -> void:
 func _physics_process(delta: float) -> void:
 	if state == State.FIGHT:
 		elapsed += delta
+		if _drum != null:
+			_psychosis_peak = maxf(_psychosis_peak, _drum.psychosis_total())
 	_update_drum()
 	_tick_house_plate(delta)
 	_tick_nanorem(delta)
@@ -860,6 +866,8 @@ func begin(run_seed: int, start_level: int = 0) -> void:
 		run.path = TierPlan.PATHS[first.randi_range(0, TierPlan.PATHS.size() - 1)]
 	elapsed = 0.0
 	_killer = ""
+	_killer_kind = ""
+	_psychosis_peak = 0.0
 	_climb_bought.clear()
 	# Rules §8в.16г: the guards' whole words once a run.
 	Guards.new_run()
@@ -4457,9 +4465,25 @@ func _close_run(victory: bool) -> void:
 			_keep_brigade(brigade)
 	_rooms_done = _rooms_before_tier + maxi(run.room - (0 if victory or state != State.FIGHT else 1), 0)
 	_psychosis_at_end = _drum.psychosis_total() if _drum != null else 0.0
+	_psychosis_peak = maxf(_psychosis_peak, _psychosis_at_end)
 	MetaStore.add_story_return()
-	# Rules §8о.2 (the critic's review): what the run was, for the lines that must be true.
-	MetaStore.note_run_end("victory" if victory else "death", _rooms_done, run.scrap)
+	# Rules §8о.2 (the critic's review): what the run was, for the lines that must
+	# be true; task 27 §3: how it ended, for the three's lines (ShelterTalks).
+	MetaStore.note_run_end("victory" if victory else "death", _rooms_done, run.scrap, {
+		"killer": "" if victory else _killer_kind, "reach": _reach(), "psy": ShelterTalks.psy_of(_psychosis_peak),
+		"place": "%d:%d" % [tier_number(), run.room],
+	})
+
+
+## Task 27 §3: how far the run went - tier 2 and on "t2", the Trio's room "trio",
+## the rest of tier 1 "t1"; "" outside the tiers.
+func _reach() -> String:
+	var tier := tier_number()
+	if tier >= 2:
+		return "t2"
+	if tier == 1:
+		return "trio" if room_type() == TierPlan.BOSS else "t1"
+	return ""
 
 
 ## Rules §8н.8-12: the story's ends of a run (StoryDirector).
@@ -4488,10 +4512,29 @@ func _on_player_died(hit: HitInfo) -> void:
 	if state == State.DEAD or state == State.VICTORY or run == null:
 		return
 	_killer = _killer_name(hit)
+	_killer_kind = _kind_of_killer(hit)
 	_waves.stop()
 	_close_run(false)
 	_set_state(State.DEAD)
 	run_ended.emit(summary())
+
+
+## Task 27 §3 (ShelterTalks): what killed the hero - "fall" (a pit), "breakdown"
+## (the drum's glitch), "works" (any enemy of tier 2 and on, the lead: one
+## condition till the author asks for each), "trio" (the boss of tier 1), else
+## the enemy's role (creep, brute, shooter...); "" with nobody to blame.
+func _kind_of_killer(hit: HitInfo) -> String:
+	if hit.tag == Player.FALL_TAG:
+		return "fall"
+	if hit.kind == HitInfo.KIND_GLITCH:
+		return "breakdown"
+	if not is_instance_valid(hit.source) or hit.source is not Enemy:
+		return ""
+	if tier_number() >= 2:
+		return "works"
+	if hit.source is Boss:
+		return "trio"
+	return String((hit.source as Enemy).role)
 
 
 ## The name of whoever landed the hit; the kind of the hit when nobody is to blame.

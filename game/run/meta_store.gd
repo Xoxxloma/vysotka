@@ -473,10 +473,58 @@ static func clear_run_in_progress() -> void:
 	_write(config)
 
 
-static func note_run_end(end: String, rooms: int, scrap: int) -> void:
+## Task 27 §3 (ShelterTalks, the three's lines as the hero comes back): with
+## `facts` the run's own - killer (what killed him: a role, "works" on tier 2,
+## "breakdown", "fall"; "" none), reach ("t1", "trio", "t2"), psy ("low",
+## "high", "break"; "" between), place (where he died: "<tier>:<room>") - and
+## what follows from the save: record (more rooms than the best of all runs
+## before, a run before there), best_rooms, streak (deaths in a row at one
+## place; a victory or another place starts it over), reach_best (the furthest
+## of all: "t1" < "trio" < "t2").
+static func note_run_end(end: String, rooms: int, scrap: int, facts: Dictionary = {}) -> void:
 	var config := _read()
 	config.set_value(LAST_RUN_SECTION, "rooms_before", int(config.get_value(LAST_RUN_SECTION, "rooms", 0)))
 	config.set_value(LAST_RUN_SECTION, "end", end)
 	config.set_value(LAST_RUN_SECTION, "rooms", rooms)
 	config.set_value(LAST_RUN_SECTION, "scrap", scrap)
+	var best := int(config.get_value(LAST_RUN_SECTION, "best_rooms", -1))
+	config.set_value(LAST_RUN_SECTION, "record", best >= 0 and rooms > best)
+	config.set_value(LAST_RUN_SECTION, "best_rooms", maxi(best, rooms))
+	var place := str(facts.get("place", ""))
+	var before := str(config.get_value(LAST_RUN_SECTION, "place", ""))
+	var streak := int(config.get_value(LAST_RUN_SECTION, "streak", 0))
+	if end != "death" or place.is_empty():
+		streak = 0
+	elif place == before and streak > 0:
+		streak += 1
+	else:
+		streak = 1
+	config.set_value(LAST_RUN_SECTION, "streak", streak)
+	config.set_value(LAST_RUN_SECTION, "place", place if end == "death" else "")
+	for key: String in ["killer", "reach", "psy"]:
+		config.set_value(LAST_RUN_SECTION, key, str(facts.get(key, "")))
+	var reach := str(facts.get("reach", ""))
+	if REACHES.find(reach) > REACHES.find(str(config.get_value(LAST_RUN_SECTION, "reach_best", ""))):
+		config.set_value(LAST_RUN_SECTION, "reach_best", reach)
+	_write(config)
+
+
+## How far a run went, the nearer first (note_run_end's reach_best).
+const REACHES: Array[String] = ["t1", "trio", "t2"]
+
+
+## Task 27 §3: F1 «сбросить услышанное» - what the three have said forgotten
+## (the section [talks]: the first meeting, the lines and talks heard).
+static func reset_talks() -> void:
+	var config := _read()
+	if config.has_section(TALKS_SECTION):
+		config.erase_section(TALKS_SECTION)
+		_write(config)
+
+
+## Task 27 §3: one fact of the last run set as if a run had ended so
+## (ShelterTalks.pose: F1 and the tests).
+static func set_last_run_fact(key: String, value: Variant) -> void:
+	var config := _read()
+	config.set_value(LAST_RUN_SECTION, key, value)
 	_write(config)
