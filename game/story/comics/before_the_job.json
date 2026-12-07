@@ -2,7 +2,6 @@
   "id": "before_the_job",
   "glitch": true,
   "fade_color": "black",
-  "ambience_note": "гул ночного города, далёкий и ровный",
   "pages": [
     {
       "hold": 1.5,
@@ -36,7 +35,6 @@
             "zoom": 1.5
           },
           "sec": 3,
-          "sound_note": "шорох бумаги",
           "slot": [
             0,
             0.5,
@@ -55,7 +53,6 @@
             "zoom": 1.5
           },
           "sec": 3,
-          "sound_note": "щелчки барабана",
           "slot": [
             0.3333,
             0.5,
@@ -74,7 +71,6 @@
             "zoom": 1.6
           },
           "sec": 3.5,
-          "sound_note": "мотор на холостых",
           "slot": [
             0.6667,
             0.5,

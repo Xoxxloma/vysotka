@@ -2,7 +2,6 @@
   "id": "the_van",
   "glitch": true,
   "fade_color": "black",
-  "ambience_note": "ветер во дворе, далёкий гул города",
   "pages": [
     {
       "hold": 1.5,
