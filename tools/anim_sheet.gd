@@ -356,6 +356,13 @@ func _model_list(path: String) -> void:
 				look.set(&"idle_animation", "t28/" + label)
 		player.add_animation_library(&"t28", library)
 		print("ANIM %s: %d clips of the list, missing %s, holes %s" % [who, library.get_animation_list().size(), missing, model.get("holes", [])])
+		# The game's own measure of a step's pace (MixamoClip.planted_pace, what a
+		# look may take for its natural speed), beside the moving check's.
+		var scale_of := float(look.get(&"model_scale")) if look.get(&"model_scale") != null else 1.0
+		for step_clip: String in _steps:
+			if player.has_animation(step_clip):
+				var pace := float(mixamo.call(&"planted_pace", player.get_animation(step_clip), skeleton, to_model)) * scale_of
+				print("ANIM %s planted_pace %s: %.2f m/s" % [who, step_clip, pace])
 		var moved := {}
 		if _gifs and not (model.get("moving", []) as Array).is_empty():
 			moved = await _model_runs(who, host, look, model.get("moving", []))
