@@ -31,6 +31,9 @@ const RING_WIDTH := 0.2
 const SET_OUT_REACH := 0.9
 const SET_OUT_WAYS := 16
 const SET_OUT_GAP := 0.05
+## QA's seed 86: no way out free at the square's edge (chunks lying round) - the
+## ways looked for this much further out, step by step, before the nearest one.
+const SET_OUT_FURTHER: Array[float] = [0.5, 1.0, 1.5, 2.0]
 
 enum Phase { SHADOW, FALLING, LYING }
 
@@ -157,10 +160,17 @@ func _set_out() -> void:
 	query.collide_with_areas = false
 	query.collide_with_bodies = true
 	var space := get_world_3d().direct_space_state
+	var bodies: Array[CharacterBody3D] = []
 	for result: Dictionary in space.intersect_shape(query, 32):
-		var body := result.get("collider") as CharacterBody3D
-		if body == null:
-			continue
+		var found := result.get("collider") as CharacterBody3D
+		if found != null and not bodies.has(found):
+			bodies.append(found)
+	# QA's seed 86: his body off PLAYER_BODY (a dash's end held by a body near, a
+	# flight) is under it all the same - the hero found by his place, not his layer.
+	var hero := get_tree().get_first_node_in_group(&"player") as CharacterBody3D
+	if hero != null and not bodies.has(hero):
+		bodies.append(hero)
+	for body in bodies:
 		var reach := half + _radius_of(body) + SET_OUT_GAP
 		var offset := Vector2(body.global_position.x - at.x, body.global_position.z - at.z)
 		if absf(offset.x) >= reach or absf(offset.y) >= reach:
@@ -173,8 +183,22 @@ func _set_out() -> void:
 ## The nearest place out of the square of half-side `reach` round its spot from
 ## `offset` (both from its centre): of SET_OUT_WAYS directions, the shortest way
 ## to a place free for a circle of `radius` - in the room and clear of the walls,
-## columns and the chunks lying; the shortest of all when none is free.
+## columns and the chunks lying; none free at the square's edge, further out
+## (SET_OUT_FURTHER, QA's seed 86); the shortest of all when none is free at all.
 func _way_out(offset: Vector2, reach: float, radius: float, body: CharacterBody3D, space: PhysicsDirectSpaceState3D) -> Vector2:
+	var first := _ways(offset, reach)
+	var found := _free_way(first, radius, body, space)
+	if found.is_finite():
+		return found
+	for further in SET_OUT_FURTHER:
+		found = _free_way(_ways(offset, reach + further), radius, body, space)
+		if found.is_finite():
+			return found
+	return first[0]
+
+
+## SET_OUT_WAYS places on the square of half-side `reach`, nearest `offset` first.
+func _ways(offset: Vector2, reach: float) -> Array[Vector2]:
 	var ways: Array[Vector2] = []
 	for k in SET_OUT_WAYS:
 		var direction := Vector2.from_angle(TAU * float(k) / float(SET_OUT_WAYS))
@@ -185,6 +209,11 @@ func _way_out(offset: Vector2, reach: float, radius: float, body: CharacterBody3
 			along = minf(along, (reach - signf(direction.y) * offset.y) / absf(direction.y))
 		ways.append(offset + direction * maxf(along, 0.0))
 	ways.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_squared_to(offset) < b.distance_squared_to(offset))
+	return ways
+
+
+## The first of `ways` free for a circle of `radius`; INF when none is.
+func _free_way(ways: Array[Vector2], radius: float, body: CharacterBody3D, space: PhysicsDirectSpaceState3D) -> Vector2:
 	var probe := SphereShape3D.new()
 	probe.radius = radius
 	var query := PhysicsShapeQueryParameters3D.new()
@@ -203,7 +232,7 @@ func _way_out(offset: Vector2, reach: float, radius: float, body: CharacterBody3
 		query.transform = Transform3D(Basis.IDENTITY, spot + Vector3.UP * (radius + 0.3))
 		if space.intersect_shape(query, 1).is_empty():
 			return way
-	return ways[0]
+	return Vector2.INF
 
 
 ## The radius of a body: an enemy's own, the hero's capsule.

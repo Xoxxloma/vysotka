@@ -441,6 +441,55 @@ func test_a_chunk_does_not_shut_the_hero_in() -> bool:
 
 
 
+## QA's seed 86 (boss_lobby): two chunks on one spot - a small one, then a big
+## one - with three lying round, the hero standing there at a dash's end (his
+## body off PLAYER_BODY): each sets him out of its footprint, never inside one
+## lying - free to walk.
+func test_two_chunks_on_one_spot_never_shut_him_in() -> bool:
+	var boss := await _begin()
+	boss.become(Boss.CLEANER)
+	boss.global_position = AT + Vector3(-8.0, 0.0, -4.0)
+	var spot := Vector3(0.5, 0.0, 4.0)
+	# The three lying round, as at seed 86 (from the hero: +0.6/+1.8, -0.9/+1.5).
+	for lying_at: Array in [[Vector3(1.13, 0.0, 5.79), 1.39], [Vector3(1.13, 0.0, 5.79), 0.75], [Vector3(-0.43, 0.0, 5.51), 1.38]]:
+		var lying := BossChunk.new().setup(boss, lying_at[0], 0.05, 0.0, lying_at[1], 30.0)
+		_arena.add_child(lying)
+	await physics_frames(30)
+	_player.global_position = spot
+	_player.velocity = Vector3.ZERO
+	await physics_frames(2)
+	var small := BossChunk.new().setup(boss, spot, 0.2, 0.0, 0.74, 30.0)
+	var big := BossChunk.new().setup(boss, spot, 0.5, 0.0, 1.48, 30.0)
+	_arena.add_child(small)
+	_arena.add_child(big)
+	# At a dash's end held by a body near: his body off PLAYER_BODY.
+	_player.collision_layer = _player.collision_layer & ~Layers.PLAYER_BODY
+	var waited := 0.0
+	while waited < 1.0 and not small.is_lying():
+		await physics_frames(1)
+		waited += 1.0 / 60.0
+	await physics_frames(2)
+	# As at seed 86: the small one down, the big one still to come - he is out of it now.
+	check(small.is_lying() and not big.is_lying(), "control: the small one lies first")
+	var small_half := small.radius * BossChunk.FOOTPRINT * 0.5
+	var first := _player.global_position - spot
+	check(absf(first.x) >= small_half + 0.3 or absf(first.z) >= small_half + 0.3, "out of the small one as it lands: %.2f, %.2f off" % [first.x, first.z])
+	check(_player.blocking_body(_player.global_position) == null, "inside nothing as it lands: %s" % _player.blocking_body(_player.global_position))
+	_player.collision_layer = _player.collision_layer | Layers.PLAYER_BODY
+	while waited < 2.0 and not big.is_lying():
+		await physics_frames(1)
+		waited += 1.0 / 60.0
+	await physics_frames(2)
+	check(small.is_lying() and big.is_lying(), "control: both lie")
+	for chunk: BossChunk in [small, big]:
+		var half := chunk.radius * BossChunk.FOOTPRINT * 0.5
+		var off := _player.global_position - spot
+		check(absf(off.x) >= half + 0.3 or absf(off.z) >= half + 0.3, "out of the r %.2f one: %.2f, %.2f off" % [chunk.radius, off.x, off.z])
+	check(_player.blocking_body(_player.global_position) == null, "inside nothing: %s in %s" % [_player.global_position, _player.blocking_body(_player.global_position)])
+	_end()
+	return true
+
+
 ## Task 7 (§7а.4), the concierge: her keys out and back (hit twice); her whistle
 ## (4-5 of her creeps, no more than 8 on the floor); her check of documents -
 ## her shield while its amber wave lives, nothing hurts her, broken by the wave
