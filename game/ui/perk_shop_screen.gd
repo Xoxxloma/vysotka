@@ -223,6 +223,7 @@ var _archive_title: Label
 var _archive_text: Label
 ## Task 27, §9: the card's picture (EnemyPortraits) on its plate.
 var _archive_picture: Panel
+var _picture_plate: StyleBoxFlat
 var _portrait: TextureRect
 var _archive_items: Array[Control] = []
 var _shown_item: String = ""
@@ -798,6 +799,8 @@ func _show_picture(id: String, met: bool) -> void:
 	_archive_picture.visible = _tab == TAB_CARDS
 	_portrait.texture = null
 	_portrait.modulate = Color.WHITE if met else SILHOUETTE
+	# The elite's plate rimmed gold, once met (its mark in the game).
+	_picture_plate.border_color = Palette.ELITE if met and EnemyPortraits.gold_rim(StringName(id)) else PICTURE_EDGE
 	if _tab != TAB_CARDS:
 		return
 	EnemyPortraits.request(StringName(id), self, func(picture: Texture2D) -> void:
@@ -808,6 +811,11 @@ func _show_picture(id: String, met: bool) -> void:
 ## The picture of the card shown (null: none or not made yet), for checks.
 func shown_picture() -> Texture2D:
 	return _portrait.texture if _archive_picture.visible else null
+
+
+## The rim of the shown card's plate.
+func picture_rim() -> Color:
+	return _picture_plate.border_color
 
 
 func is_shown_silhouette() -> bool:
@@ -1227,12 +1235,12 @@ func _build_ui() -> void:
 	_archive_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_archive_picture.custom_minimum_size = PICTURE_SIZE
 	_archive_picture.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var plate := StyleBoxFlat.new()
-	plate.bg_color = PICTURE_PLATE
-	plate.border_color = PICTURE_EDGE
-	plate.set_border_width_all(2)
-	plate.set_corner_radius_all(8)
-	_archive_picture.add_theme_stylebox_override(&"panel", plate)
+	_picture_plate = StyleBoxFlat.new()
+	_picture_plate.bg_color = PICTURE_PLATE
+	_picture_plate.border_color = PICTURE_EDGE
+	_picture_plate.set_border_width_all(2)
+	_picture_plate.set_corner_radius_all(8)
+	_archive_picture.add_theme_stylebox_override(&"panel", _picture_plate)
 	_archive_picture.visible = false
 	text_side.add_child(_archive_picture)
 	_portrait = TextureRect.new()

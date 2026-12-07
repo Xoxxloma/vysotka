@@ -21,6 +21,11 @@ const SCENES: Dictionary[StringName, String] = {
 	&"brigade": "res://enemies/brigade_worker.tscn",
 }
 const ENEMIES_DIR := "res://enemies/%s.tscn"
+## Drawn at another's scale (its camera as far as that one's ended), centred by its
+## own pixels: the elite at the brute's, bigger by its own size (the lead).
+const SCALE_OF: Dictionary[StringName, StringName] = {&"elite": &"brute"}
+## Their card's plate rimmed gold (Palette.ELITE): the elite's mark in the game.
+const GOLD_RIM: Array[StringName] = [&"elite"]
 ## Not turned round to the camera: the core faces the room from its wall already.
 const FACING_CAMERA: Array[StringName] = [&"house_core"]
 const ELITE := &"elite"
@@ -49,12 +54,19 @@ const HIDDEN_NAMES: Array[String] = ["AimPivot", HeroLook.RING_NAME]
 
 static var _cache: Dictionary[StringName, Texture2D] = {}
 static var _waiting: Dictionary[StringName, Array] = {}
+## The camera's distance each picture ended at (SCALE_OF reads it).
+static var _distances: Dictionary[StringName, float] = {}
 
 
 ## The scene a card's picture is made of ("" none).
 static func scene_path(role: StringName) -> String:
 	var path: String = SCENES.get(role, ENEMIES_DIR % role)
 	return path if ResourceLoader.exists(path) else ""
+
+
+## True: `role`'s card plate rimmed gold (GOLD_RIM).
+static func gold_rim(role: StringName) -> bool:
+	return GOLD_RIM.has(role)
 
 
 ## The picture made for `role` (null: not yet, or none).
@@ -79,6 +91,16 @@ static func request(role: StringName, host: Node, done: Callable) -> void:
 
 
 static func _render(role: StringName, host: Node) -> void:
+	# At another's scale: that one's picture first (its camera's distance).
+	var scale_of: StringName = SCALE_OF.get(role, &"")
+	if not scale_of.is_empty() and not _distances.has(scale_of):
+		var done := [false]
+		request(scale_of, host, func(_picture: Texture2D) -> void: done[0] = true)
+		while not done[0]:
+			if not is_instance_valid(host) or not host.is_inside_tree():
+				_finish(role, null)
+				return
+			await host.get_tree().process_frame
 	var viewport := SubViewport.new()
 	viewport.name = "Portrait_%s" % role
 	viewport.size = SIZE
@@ -122,6 +144,12 @@ static func _render(role: StringName, host: Node) -> void:
 	camera.fov = FOV
 	viewport.add_child(camera)
 	_frame(camera, _bounds(body))
+	var fixed_scale := _distances.has(scale_of)
+	if fixed_scale:
+		var back := camera.global_basis.z
+		var target := camera.global_position - back * _distance(camera)
+		camera.global_position = target + back * _distances[scale_of]
+		camera.set_meta(&"distance", _distances[scale_of])
 	camera.make_current()
 	var image: Image = null
 	for i in FRAME_PASSES + 1:
@@ -134,7 +162,8 @@ static func _render(role: StringName, host: Node) -> void:
 		if image == null or i == FRAME_PASSES:
 			break
 		image = image.duplicate() as Image
-		_reframe(camera, image.get_used_rect())
+		_reframe(camera, image.get_used_rect(), not fixed_scale)
+	_distances[role] = _distance(camera)
 	var picture: Texture2D = null
 	if image != null:
 		picture = ImageTexture.create_from_image(image.duplicate() as Image)
@@ -149,9 +178,9 @@ static func _hide_extras(body: Node3D) -> void:
 				(node as Node3D).visible = false
 
 
-## Moves the camera in its own plane to centre `drawn` (px) and along its look to
-## make it FILL of the picture's side.
-static func _reframe(camera: Camera3D, drawn: Rect2i) -> void:
+## Moves the camera in its own plane to centre `drawn` (px) and, with `zoom`,
+## along its look to make it FILL of the picture's side.
+static func _reframe(camera: Camera3D, drawn: Rect2i, zoom: bool = true) -> void:
 	if not drawn.has_area():
 		return
 	var side := float(SIZE.y)
@@ -165,6 +194,8 @@ static func _reframe(camera: Camera3D, drawn: Rect2i) -> void:
 	var grow := FILL * side / float(maxi(drawn.size.x, drawn.size.y))
 	if drawn.position.x <= 0 or drawn.position.y <= 0 or drawn.end.x >= SIZE.x or drawn.end.y >= SIZE.y:
 		grow = minf(grow, CUT_STEP)
+	if not zoom:
+		grow = 1.0
 	camera.global_position = target + back * (distance / grow)
 	camera.set_meta(&"distance", distance / grow)
 

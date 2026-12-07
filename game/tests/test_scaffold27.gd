@@ -14,10 +14,10 @@ func test_the_gallery_s_scaffolds_are_big_and_solid() -> bool:
 				continue
 			found += 1
 			var rect := layout.obstacles[index]
-			var run := maxf(rect.size.x, rect.size.y)
-			var depth := minf(rect.size.x, rect.size.y)
-			check(run - ScaffoldLook.CORNER - ScaffoldLook.LADDER_ROOM >= 2.5 - 0.6 and depth >= 1.2 - 0.001,
-				"§7 a span of 2.5 x 1.2 m at least, its corner beside: %s" % rect)
+			# The scaffold itself (its standards), the ladder's room and the corner out.
+			var span := ScaffoldLook.span(rect)
+			check(span.x >= 2.5 - 0.001 and span.y >= 1.2 - 0.001,
+				"§7 a span of 2.5 x 1.2 m at least, its standards: %s in %s" % [span, rect])
 		check_eq(found, 2, "control: the gallery's two scaffolds (%s)" % ("mirrored" if mirrored else "as drawn"))
 	return true
 
@@ -36,7 +36,15 @@ func test_a_scaffold_is_built_whole_and_its_rect_is_solid() -> bool:
 	var frame := one.get_node_or_null(^"Frame") as MeshInstance3D
 	check(frame != null and frame.mesh.get_surface_count() >= 3, "§7 the tubes, couplers and boards in one mesh, a surface a material")
 	check(one.get_node_or_null(^"Net") != null, "§7 the net over the top")
-	check(one.find_children("Paint*", "MeshInstance3D", false, false).size() >= 5, "§7 paint spilt round it")
+	var paints := one.find_children("Paint*", "MeshInstance3D", false, false)
+	check(paints.size() >= 5, "§7 paint spilt round it")
+	# The critic: small ragged spots of dirty white, not clean white rounds.
+	for paint: MeshInstance3D in paints:
+		var colour := (paint.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color
+		check(colour.v <= 0.8 and colour.s >= 0.04, "§7 %s dirty white, not white: %s" % [paint.name, colour])
+		var box := paint.mesh.get_aabb()
+		check(maxf(box.size.x, box.size.z) <= 0.9, "§7 %s small: %.2f m" % [paint.name, maxf(box.size.x, box.size.z)])
+		check(paint.mesh.surface_get_array_len(0) >= 3 * 16, "§7 %s ragged (a fan of its edge), not a disc" % paint.name)
 	check(one.find_children("*", "Node3D", false, false).any(func(node: Node) -> bool: return node.has_meta(&"prop")) or ObstacleLook.scene_of("sack") == null,
 		"§7 the repair's props (the sacks, the buckets)")
 	var top := 0.0

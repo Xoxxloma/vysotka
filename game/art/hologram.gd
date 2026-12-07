@@ -48,6 +48,10 @@ const SIDE_GAP := 0.1
 ## R-71: the lens on the projector's top, the beam's cone from it up to his
 ## chest (BEAM_UP over his feet), gone by its top.
 const LENS_RADIUS := 0.08
+## Task 27 (the lead): its lit lens on the projector's front, this share of its
+## height up - on its top it stood in the slogan's lower line from the camera, a
+## bright dot over a letter; the beam still rises from the top.
+const LENS_UP := 0.4
 const BEAM_TOP_RADIUS := 0.75
 const BEAM_UP := 1.5
 const BEAM_STRENGTH := 0.4
@@ -402,7 +406,8 @@ func _build_projector() -> void:
 		projector = box
 	projector.name = "Projector"
 	add_child(projector)
-	# Its lens lit (R-71: the beam comes out of it).
+	# Its lens lit (R-71), on its front to the camera (LENS_UP).
+	var box := _local_box(projector)
 	var lens := MeshInstance3D.new()
 	lens.name = "Lens"
 	var disc := CylinderMesh.new()
@@ -415,8 +420,32 @@ func _build_projector() -> void:
 	lit.albedo_color = LENS
 	lens.material_override = lit
 	lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	lens.position = Vector3(0.0, PROJECTOR_HEIGHT + 0.01, 0.0)
+	lens.rotation.x = PI * 0.5
+	lens.position = Vector3(0.0, box.position.y + box.size.y * LENS_UP, box.end.z + 0.012)
 	add_child(lens)
+
+
+## The box of `node`'s meshes in this hologram's own space.
+func _local_box(node: Node3D) -> AABB:
+	var box := AABB(Vector3(-0.3, 0.0, -0.3), Vector3(0.6, PROJECTOR_HEIGHT, 0.6))
+	var first := true
+	var meshes: Array[Node] = node.find_children("*", "MeshInstance3D", true, false)
+	if node is MeshInstance3D:
+		meshes.append(node)
+	for each in meshes:
+		var mesh := each as MeshInstance3D
+		if mesh.mesh == null:
+			continue
+		var to_here := Transform3D.IDENTITY
+		var walker: Node = mesh
+		while walker != null and walker != self:
+			if walker is Node3D:
+				to_here = (walker as Node3D).transform * to_here
+			walker = walker.get_parent()
+		var its := to_here * mesh.get_aabb()
+		box = its if first else box.merge(its)
+		first = false
+	return box
 
 
 ## The projector's pictures turned amber (amber_picture()), its own materials left

@@ -609,10 +609,12 @@ static func _gallery() -> RoomLayout:
 	] as Array[Vector2])
 	_things(layout, [
 		# The scaffolding's two posts out in the open part: bearing covers
-		# (rules 2a); task 27, §7: Soviet tubular ones, a span of 2.6 m by 1.2
-		# and their repair's corner beside (ScaffoldLook), one rect each.
-		[Rect2(-6.7, -2.5, 3.4, 1.2), SCAFFOLD, 0.0],
-		[Rect2(4.9, -1.2, 3.4, 1.2), SCAFFOLD, 0.0],
+		# (rules 2a); task 27, §7: Soviet tubular ones, their standards 2.54 m
+		# by 1.34, their deck ~2.7 by 1.3 (ScaffoldLook.span: 2.5 x 1.2 at
+		# least), the ladder's room and their repair's corner beside, one rect
+		# each round the same middles.
+		[Rect2(-6.95, -2.65, 3.9, 1.5), SCAFFOLD, 0.0],
+		[Rect2(4.65, -1.35, 3.9, 1.5), SCAFFOLD, 0.0],
 	])
 	# Task 13 (§8д.3-4, R-68): the islands of the works are assemblies now. A
 	# large place in the west corner where the long scaffolding stood (the

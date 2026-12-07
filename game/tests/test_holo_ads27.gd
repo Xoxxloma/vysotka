@@ -68,6 +68,22 @@ func test_a_hologram_shows_its_ad() -> bool:
 
 
 ## The presenter's gesture the one its slogan asks for (when his clips are there).
+## Task 27 (the lead): its lit lens on the projector's front, low - on the top it
+## stood in the slogan's lower line from the camera, a bright dot over a letter.
+func test_the_lens_on_the_projector_s_front() -> bool:
+	var holo := Hologram.new()
+	add_node(holo)
+	await frames(1)
+	var lens := holo.get_node_or_null(^"Lens") as Node3D
+	check(lens != null, "control: the lens")
+	if lens == null:
+		return true
+	check(lens.position.y <= Hologram.PROJECTOR_HEIGHT * 0.7, "under the projector's top: %.2f m (the projector %.2f)" % [lens.position.y, Hologram.PROJECTOR_HEIGHT])
+	check(lens.position.z > 0.05, "on its front, to the camera: z %.2f" % lens.position.z)
+	check(lens.global_basis.y.dot(Vector3.BACK) > 0.9, "facing the camera (+Z)")
+	return true
+
+
 func test_the_gesture_its_slogan_asks_for() -> bool:
 	var holo := Hologram.new()
 	holo.seed = 9

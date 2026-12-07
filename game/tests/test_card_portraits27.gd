@@ -56,6 +56,30 @@ func test_the_card_tab_shows_a_picture_a_silhouette_when_unmet() -> bool:
 	await frames(1)
 	check(picture.visible and screen.is_shown_silhouette(), "§9 not met: a dark silhouette")
 	check(screen.archive_text().begins_with(Strings.of(Archive.UNKNOWN_TITLE)), "«%s», no text: %s" % [Strings.of(Archive.UNKNOWN_TITLE), screen.archive_text()])
+	check_eq(screen.picture_rim(), PerkShopScreen.PICTURE_EDGE, "§9 an unmet card's plate its plain rim")
+	screen.close()
+	# The elite's plate rimmed gold once met (the lead: its mark in the game).
+	var elite := add_node(PerkShopScreen.new()) as PerkShopScreen
+	var elites: Array[Dictionary] = [
+		{"id": "elite", "title": "Элита", "text": "Текст.", "read": true, "met": true},
+		{"id": "brute", "title": Strings.of(Archive.UNKNOWN_TITLE), "text": "", "read": true, "met": false},
+	]
+	elite.open({"who": PerkShopScreen.TEACHER, "title": "Учитель", "scrap": 0, "rows": [], "tasks": [], "pages": [],
+		"notes": [], "notes_total": 24, "cards": elites, "cards_total": 18})
+	await frames(1)
+	elite.show_tab(PerkShopScreen.TAB_CARDS)
+	await frames(1)
+	elite.archive_button("elite").grab_focus()
+	await frames(1)
+	check_eq(elite.picture_rim(), Palette.ELITE, "§9 the elite's plate rimmed gold")
+	check(EnemyPortraits.gold_rim(&"elite") and not EnemyPortraits.gold_rim(&"brute"), "the elite's alone")
+	check_eq(EnemyPortraits.SCALE_OF.get(&"elite", &""), &"brute", "§9 the elite drawn at the brute's scale (bigger)")
+	elite.close()
+	screen = add_node(PerkShopScreen.new()) as PerkShopScreen
+	screen.open({"who": PerkShopScreen.TEACHER, "title": "Учитель", "scrap": 0, "rows": [], "tasks": [], "pages": [],
+		"notes": notes, "notes_total": 24, "cards": cards, "cards_total": 18})
+	await frames(1)
+	picture = screen.find_child("ItemPicture", true, false) as Control
 	screen.show_tab(PerkShopScreen.TAB_NOTES)
 	await frames(1)
 	screen.archive_button("1").grab_focus()

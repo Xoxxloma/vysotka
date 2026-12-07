@@ -9,7 +9,7 @@
 ## buckets, plaster sacks, a roll of roofing felt; paint spilt round the feet.
 ## Built from the obstacle's `rect` (its long side the scaffold's run), all of it
 ## procedural but the props (ObstacleLook.scene_of). No signal colour: galvanised
-## grey tubes, timber, a grey-green net, white paint.
+## grey tubes, timber, a grey-green net, dirty white paint.
 class_name ScaffoldLook
 extends RefCounted
 
@@ -25,6 +25,9 @@ const CORNER := 0.8
 const CORNER_FROM := 3.1
 ## The ladder's foot inside the rect: the scaffold starts this far in from its end.
 const LADDER_ROOM := 0.4
+## The standards this far in from the rect's long sides and from the ends of the
+## scaffold's own part of it.
+const EDGE := 0.08
 const TUBE := 0.03
 const COUPLER := Vector3(0.1, 0.075, 0.1)
 const BOARD_WIDTH := 0.24
@@ -38,7 +41,13 @@ const COLOR_TUBE := Color(0.5, 0.53, 0.57)
 const COLOR_COUPLER := Color(0.27, 0.29, 0.32)
 const COLOR_TIMBER := Color(0.45, 0.4, 0.33)
 const COLOR_NET := Color(0.22, 0.29, 0.23, 0.85)
-const COLOR_PAINT := Color(0.88, 0.88, 0.84)
+## Dirty white (the critic: clean white rounds read as the interface's marks or
+## spots of light): greyed, a little yellow, each spot its own shade of it.
+const COLOR_PAINT := Color(0.7, 0.68, 0.62)
+const PAINT_SHADE := 0.07
+## A spot's radius (m) and how ragged its edge (share of the radius).
+const PAINT_RADIUS := Vector2(0.05, 0.16)
+const PAINT_RAGGED := 0.35
 const COLOR_FELT := Color(0.12, 0.12, 0.13)
 
 static var _net_texture: ImageTexture
@@ -74,6 +83,15 @@ class Parts:
 
 ## The scaffold and its repair's corner in `rect` (the holder's floor plane, its
 ## x and z): the number of parts made.
+## The scaffold's own span in `rect` (m): its standards' run along its long side
+## (the ladder's room and the repair's corner out) and their depth across.
+static func span(rect: Rect2) -> Vector2:
+	var run := maxf(rect.size.x, rect.size.y)
+	var depth := minf(rect.size.x, rect.size.y)
+	var corner := CORNER if run >= CORNER_FROM else 0.0
+	return Vector2(run - LADDER_ROOM - corner - EDGE * 2.0, depth - EDGE * 2.0)
+
+
 static func build(holder: Node3D, rect: Rect2, index: int) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([&"scaffold", index, rect])
@@ -89,8 +107,8 @@ static func build(holder: Node3D, rect: Rect2, index: int) -> int:
 	var corner := CORNER if run >= CORNER_FROM else 0.0
 	var left := -run * 0.5 + LADDER_ROOM
 	var right := run * 0.5 - corner
-	var front := -depth * 0.5 + 0.08
-	var back := depth * 0.5 - 0.08
+	var front := -depth * 0.5 + EDGE
+	var back := depth * 0.5 - EDGE
 	var tube := _material(COLOR_TUBE, 0.6, 0.45)
 	var coupler := _material(COLOR_COUPLER, 0.5, 0.55)
 	var timber := _material(COLOR_TIMBER, 0.0, 0.9)
@@ -98,7 +116,7 @@ static func build(holder: Node3D, rect: Rect2, index: int) -> int:
 	var bays := maxi(1, roundi((right - left) / BAY))
 	var xs: Array[float] = []
 	for i in bays + 1:
-		xs.append(lerpf(left + 0.08, right - 0.08, float(i) / bays))
+		xs.append(lerpf(left + EDGE, right - EDGE, float(i) / bays))
 	var parts := Parts.new()
 	var made := 0
 	# The standards on base plates, the plates on sole boards.
@@ -253,34 +271,57 @@ static func _repair(root: Node3D, from: float, to: float, front: float, back: fl
 	return made + 1
 
 
-## White paint spilt round the scaffold's feet and on its lower deck: flat spots
-## just over the floor (no collision of their own).
+## Dirty white paint spilt round the scaffold's feet and on its lower deck: small
+## ragged flat spots just over the floor, a drop or two beside some (no collision).
 static func _paint(root: Node3D, from: float, to: float, half_depth: float, rng: RandomNumberGenerator) -> int:
 	var made := 0
-	var material := _material(COLOR_PAINT, 0.0, 0.35)
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	for i in 7:
-		var spot := CylinderMesh.new()
-		var radius := rng.randf_range(0.08, 0.3)
-		spot.top_radius = radius
-		spot.bottom_radius = radius
-		spot.height = 0.004
-		spot.radial_segments = 14
-		spot.rings = 1
-		spot.material = material
+		var shade := rng.randf_range(-PAINT_SHADE, PAINT_SHADE)
+		var material := _material(Color(COLOR_PAINT.r + shade, COLOR_PAINT.g + shade, COLOR_PAINT.b + shade * 0.8), 0.0, 0.55)
 		var mesh := MeshInstance3D.new()
 		mesh.name = "Paint%d" % i
-		mesh.mesh = spot
+		mesh.mesh = _splash(rng.randf_range(PAINT_RADIUS.x, PAINT_RADIUS.y), rng, material)
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
 		var at := Vector3(rng.randf_range(from - 0.4, to + 0.4), 0.003 + 0.0008 * i, side * rng.randf_range(half_depth - 0.1, half_depth + 0.6))
 		if i == 6:
 			at = Vector3(rng.randf_range(from + 0.3, to - 0.3), DECKS[0] + BOARD_THICK + 0.003, 0.0)
 		mesh.position = at
-		mesh.scale = Vector3(rng.randf_range(0.7, 1.4), 1.0, rng.randf_range(0.6, 1.2))
+		mesh.rotation.y = rng.randf_range(0.0, TAU)
 		root.add_child(mesh)
 		made += 1
 	return made
+
+
+## A flat ragged spot of paint (radius `radius`, its edge noisy) on y = 0, with
+## up to two drops beside it: one mesh, triangle fans.
+static func _splash(radius: float, rng: RandomNumberGenerator, material: Material) -> ArrayMesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_normal(Vector3.UP)
+	_blob(surface, Vector2.ZERO, radius, Vector2(rng.randf_range(1.0, 1.5), rng.randf_range(0.7, 1.0)), rng)
+	for drop in rng.randi_range(0, 2):
+		var angle := rng.randf_range(0.0, TAU)
+		var at := Vector2(cos(angle), sin(angle)) * radius * rng.randf_range(1.3, 2.0)
+		_blob(surface, at, radius * rng.randf_range(0.12, 0.25), Vector2.ONE, rng)
+	surface.set_material(material)
+	return surface.commit()
+
+
+static func _blob(surface: SurfaceTool, at: Vector2, radius: float, stretch: Vector2, rng: RandomNumberGenerator) -> void:
+	const POINTS := 16
+	var edge: Array[Vector3] = []
+	var phase := rng.randf_range(0.0, TAU)
+	for k in POINTS:
+		var angle := TAU * k / POINTS
+		var ragged := 1.0 + PAINT_RAGGED * (0.6 * sin(3.0 * angle + phase) + 0.4 * rng.randf_range(-1.0, 1.0))
+		edge.append(Vector3(at.x + cos(angle) * radius * ragged * stretch.x, 0.0, at.y + sin(angle) * radius * ragged * stretch.y))
+	var middle := Vector3(at.x, 0.0, at.y)
+	# Clockwise seen from above: its front up.
+	for k in POINTS:
+		surface.add_vertex(middle)
+		surface.add_vertex(edge[k])
+		surface.add_vertex(edge[(k + 1) % POINTS])
 
 
 static func _prop(root: Node3D, name: String, at: Vector3, size: Vector3, yaw_deg: float) -> int:
