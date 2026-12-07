@@ -1,14 +1,15 @@
 ## Task 27 §2-3 (the author's plan; the lead's order of the conditions): what
 ## the three say as the hero comes back to the shelter, and their talks.
 ##
-## Entry lines (entry()): 1-2 of the three speak, never all - each the line of
+## Entry lines (entry(); the author's §8як.1, aac730d): one of the three speaks
+## a set of his - 2-3 lines in a row about one thing, a short monologue - of
 ## the first condition of the run that ended (conditions(), in LEVELS' order:
 ## a breakthrough > the first meeting > a record > deaths in a row at one place
 ## > what killed him > the psychosis's breakdown or peak > how far he went >
-## nothing special) that he has a line for, never the one he said last; the
-## first speaker the one whose condition ranks first, a second one too when his
-## is not «nothing special», else at SECOND_CHANCE. With nothing special (or how
-## far he went) a scene of the three among themselves plays instead, each once.
+## nothing special) that any of them has a set for (its `when` true of the
+## run); never the set said last, and another speaker than the last when there
+## is one. With nothing special (or how far he went) a scene of the three among
+## themselves plays instead, each once.
 ##
 ## Talks («Поговорить», next_conv()): the first meeting's (the old group meet),
 ## then «after the breakthrough N» (after_conv N; the old after<N> without it),
@@ -19,8 +20,9 @@
 ## The lines are the scriptwriter's (game/text/dialogues.json: in, conv,
 ## after_conv per ally, scenes; keys of the strings table); the old groups of
 ## task 20 count as the lead had it: meet the first talk, return's lines the
-## entry's (their `when`: more_rooms a record, end death any death, the rest
-## nothing special), after<N> the talk after breakthrough N. What was said is
+## entry's when no one has a set (their `when`: more_rooms a record, end death
+## any death, the rest nothing special; the scriptwriter's sets hold them all
+## since 4fe91c4), after<N> the talk after breakthrough N. What was said is
 ## the save's ([talks]; MetaStore.reset_talks).
 class_name ShelterTalks
 extends RefCounted
@@ -52,17 +54,17 @@ const STREAK_FROM := 3
 ## breakdown (Psychosis.MAX) a breakdown; between, none.
 const PSY_LOW := 40.0
 const PSY_HIGH := 70.0
-## The chance of a second speaker whose line is «nothing special».
-const SECOND_CHANCE := 0.5
 ## What the room as a whole keeps ([talks] shelter/...): the first meeting said,
 ## the breakthrough last greeted, a scene heard.
 const ROOM := &"shelter"
 const SAID_FIRST := "in_first"
 const SAID_AFTER := "in_after"
 const SCENE_HEARD := "scene_"
-## Per ally ([talks] <who>/...): the entry line said last (its key's hash), a
-## talk heard (conv_<id>), the breakthrough of the last talk after one.
-const IN_LAST := "in_last"
+## §8як.1: the entry set said last («who:id», hashed) and its speaker (hashed).
+const IN_SET_LAST := "in_set_last"
+const IN_WHO_LAST := "in_who_last"
+## Per ally ([talks] <who>/...): a talk heard (conv_<id>), the breakthrough of
+## the last talk after one.
 const CONV_HEARD := "conv_"
 const AFTER_TALK := "after_conv"
 ## Task 27 §2: F1 «Рыжий отвечает: да / нет» - the hero's answers in a talk.
@@ -148,9 +150,10 @@ static func rank_of(cond: StringName) -> int:
 	return LEVELS.size()
 
 
-## §2: the lines said as the hero comes in now - [{who, text, cond}], one or two
-## speakers (a scene: its lines, cond SCENE). The save moves on: each speaker's
-## line said last, the first meeting and the breakthrough greeted, the scene heard.
+## §8як.1: the lines said as the hero comes in now - one speaker's set,
+## [{who, text, cond, set}] in its order (a scene: its lines, cond SCENE, set
+## its id). The save moves on: the set and its speaker said last, the first
+## meeting and the breakthrough greeted, the scene heard.
 static func entry() -> Array[Dictionary]:
 	if not _seeded:
 		_rng.randomize()
@@ -168,44 +171,60 @@ static func entry() -> Array[Dictionary]:
 		if not scene.is_empty():
 			for line: Variant in scene.get("lines", []):
 				if line is Dictionary:
-					out.append({"who": StringName(str((line as Dictionary).get("who", ""))), "text": StringName(str((line as Dictionary).get("text", ""))), "cond": SCENE})
+					out.append({"who": StringName(str((line as Dictionary).get("who", ""))), "text": StringName(str((line as Dictionary).get("text", ""))), "cond": SCENE, "set": str(scene.get("id", ""))})
 			return out
-	var picks: Array = []
-	for who in WHO:
-		for at in conds.size():
-			var lines := entry_lines(who, conds[at], story)
-			if not lines.is_empty():
-				picks.append([rank_of(conds[at]), _rng.randf(), who, conds[at], lines[_rng.randi_range(0, lines.size() - 1)]])
-				break
-	picks.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
-	for pick: Array in picks:
-		if out.size() >= 2:
-			break
-		if out.size() == 1 and pick[3] == GENERAL and _rng.randf() >= SECOND_CHANCE:
-			break
-		out.append({"who": pick[2], "text": pick[4], "cond": pick[3]})
-		MetaStore.set_talk_value(pick[2], IN_LAST, _hash(pick[4]))
+	var last_set := MetaStore.talk_value(ROOM, IN_SET_LAST)
+	var last_who := MetaStore.talk_value(ROOM, IN_WHO_LAST)
+	for cond in conds:
+		var all: Array = []
+		for who in WHO:
+			for each in entry_sets(who, cond, story):
+				if _hash(StringName("%s:%s" % [who, each["id"]])) != last_set:
+					all.append([who, each])
+		if all.is_empty():
+			continue
+		var others := all.filter(func(pick: Array) -> bool: return _hash(pick[0]) != last_who)
+		var pool := others if not others.is_empty() else all
+		var pick: Array = pool[_rng.randi_range(0, pool.size() - 1)]
+		var who: StringName = pick[0]
+		var chosen: Dictionary = pick[1]
+		for text: StringName in chosen["lines"]:
+			out.append({"who": who, "text": text, "cond": cond, "set": chosen["id"]})
+		MetaStore.set_talk_value(ROOM, IN_SET_LAST, _hash(StringName("%s:%s" % [who, chosen["id"]])))
+		MetaStore.set_talk_value(ROOM, IN_WHO_LAST, _hash(who))
+		return out
 	return out
 
 
-## The entry lines of `who` for `cond` true of `story` (keys), not the one he
-## said last: the file's «in» of that cond, and the old «return» lines whose
-## `when` fits (more_rooms true - a record; end death - any death; else
-## nothing special).
-static func entry_lines(who: StringName, cond: StringName, story: Dictionary) -> Array[StringName]:
-	var out: Array[StringName] = []
-	var last := MetaStore.talk_value(who, IN_LAST)
+## The entry sets of `who` for `cond` whose `when` is true of `story`:
+## [{id, lines: [keys]}]. The file's «in» (a set {id, cond, lines, when}; a
+## line of before {text, cond} a set of one); with no «in» of his, task 20's
+## «return» lines, each a set of one (more_rooms true - a record; end death -
+## any death; else nothing special).
+static func entry_sets(who: StringName, cond: StringName, story: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	var listed: Variant = Dialogues.raw(String(who), "in")
-	if listed is Array:
+	if listed is Array and not (listed as Array).is_empty():
 		for entry: Variant in listed:
-			if entry is Dictionary and StringName(str((entry as Dictionary).get("cond", ""))) == cond:
-				var text := StringName(str((entry as Dictionary).get("text", "")))
-				if text != &"" and _hash(text) != last:
-					out.append(text)
+			if entry is not Dictionary:
+				continue
+			var item := entry as Dictionary
+			if StringName(str(item.get("cond", ""))) != cond or not Dialogues.fits(item.get("when", {}), story):
+				continue
+			var lines: Array[StringName] = []
+			if item.get("lines") is Array:
+				for key: Variant in item["lines"]:
+					lines.append(StringName(str(key)))
+			elif item.has("text"):
+				lines.append(StringName(str(item["text"])))
+			if not lines.is_empty():
+				out.append({"id": str(item.get("id", lines[0])), "lines": lines})
+		return out
 	for line in Dialogues.keys(who, Dialogues.RETURN):
 		var when: Variant = line.get("when", {})
-		if _old_cond_fits(when, cond) and Dialogues.fits(when, story) and _hash(line["text"]) != last:
-			out.append(line["text"])
+		if _old_cond_fits(when, cond) and Dialogues.fits(when, story):
+			var one: Array[StringName] = [line["text"]]
+			out.append({"id": String(line["text"]), "lines": one})
 	return out
 
 

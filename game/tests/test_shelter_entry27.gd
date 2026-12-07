@@ -1,5 +1,5 @@
 ## Task 27 §2-3, slice 2: as the hero comes back to the shelter (the story on,
-## the three there) 1-2 of them speak - each line over its speaker's head and
+## the three there) one of them speaks a set of his (§8як.1, aac730d) - each line over its head and
 ## as the subtitle with his portrait (TalkPanel.show_bark), one after another
 ## (BasementTalk.bark_seconds each), then quiet; E with no one in reach shows
 ## the next; a talk ends them. Without the story no entry lines.
@@ -8,9 +8,9 @@ extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
 const DATA := {
-	"teacher": {"in": [{"text": "T_BRUTE_LINE", "cond": "death_brute"}]},
-	"engineer": {"in": [{"text": "E_BRUTE_LINE", "cond": "death_brute"}]},
-	"doctor": {"in": [{"text": "D_BRUTE_LINE", "cond": "death_brute"}]},
+	"teacher": {"in": [{"id": "b1", "cond": "death_brute", "lines": ["T_BRUTE_LINE", "T_BRUTE_LINE_2"]}]},
+	"engineer": {"in": [{"id": "b1", "cond": "death_brute", "lines": ["E_BRUTE_LINE", "E_BRUTE_LINE_2"]}]},
+	"doctor": {"in": [{"id": "b1", "cond": "death_brute", "lines": ["D_BRUTE_LINE", "D_BRUTE_LINE_2"]}]},
 }
 ## Far from the three and the door (the basement's floor).
 const AWAY := Vector3(0.0, 0.0, 1.5)
@@ -65,7 +65,7 @@ func _until(done: Callable, most: float) -> bool:
 	return done.call()
 
 
-func test_one_or_two_speak_over_their_heads_and_as_the_subtitle() -> bool:
+func test_one_speaks_his_set_over_his_head_and_as_the_subtitle() -> bool:
 	var started: Array = await _start()
 	var director: RunDirector = started[1]
 	var overlay: RunOverlay = started[2]
@@ -75,7 +75,7 @@ func test_one_or_two_speak_over_their_heads_and_as_the_subtitle() -> bool:
 	var talk := director.basement_talk()
 	check(await _until(func() -> bool: return talk.barking(), 3.0), "§2 the three speak as he comes back")
 	var lines := talk.entry_lines()
-	check(lines.size() >= 1 and lines.size() <= 2, "§2 1-2 of the three, never all: %d" % lines.size())
+	check(lines.size() == 2 and lines[0]["who"] == lines[1]["who"], "§8як.1 one of the three, his set of two: %s" % [lines])
 	var said: Array[StringName] = []
 	for i in lines.size():
 		var line := talk.bark_line()
@@ -117,9 +117,7 @@ func test_e_shows_the_next_a_talk_ends_them() -> bool:
 	# Again from the start: a talk ends them.
 	talk.end_entry()
 	ShelterTalks.pose(&"death_brute")
-	MetaStore.set_talk_value(&"teacher", ShelterTalks.IN_LAST, 0)
-	MetaStore.set_talk_value(&"engineer", ShelterTalks.IN_LAST, 0)
-	MetaStore.set_talk_value(&"doctor", ShelterTalks.IN_LAST, 0)
+	MetaStore.set_talk_value(ShelterTalks.ROOM, ShelterTalks.IN_SET_LAST, 0)
 	talk.begin_entry()
 	check(await _until(func() -> bool: return talk.barking(), 3.0), "control: entry lines again")
 	var doctor := _ally(director, &"doctor")

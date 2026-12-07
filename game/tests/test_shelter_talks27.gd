@@ -1,8 +1,8 @@
 ## Task 27 §2-3 (ShelterTalks): what the three say as the hero comes back - the
 ## lead's order of the conditions (a breakthrough > the first meeting > a record
 ## > a streak at one place > what killed him > the psychosis > how far he went >
-## nothing special), 1-2 speakers never all three, an entry line never twice
-## running; the talks («Поговорить») - the meeting first, after a breakthrough
+## nothing special); §8як.1: one of them, a set of his whole in its order, never
+## the set said last, another speaker when there is one; the talks («Поговорить») - the meeting first, after a breakthrough
 ## its talk, then the open ones in order, none again till all open are heard;
 ## the scenes of the three once each; the run's facts kept in the save
 ## (MetaStore.note_run_end: record, streak, reach_best); F1's pose() and reset.
@@ -14,7 +14,8 @@ const DATA := {
 		"in": [
 			{"text": "T_FIRST", "cond": "first"}, {"text": "T_AFTER2", "cond": "after2"},
 			{"text": "T_RECORD", "cond": "record"}, {"text": "T_STREAK", "cond": "streak"},
-			{"text": "T_BRUTE", "cond": "death_brute"}, {"text": "T_PSY", "cond": "psy_break"},
+			{"id": "brute_1", "cond": "death_brute", "lines": ["T_BRUTE", "T_BRUTE_2", "T_BRUTE_3"]},
+			{"text": "T_PSY", "cond": "psy_break"},
 			{"text": "T_REACH", "cond": "reach_trio"}, {"text": "T_GEN_1", "cond": "general"}, {"text": "T_GEN_2", "cond": "general"},
 		],
 		"meet": ["T_MEET_1", "T_MEET_2"],
@@ -27,8 +28,9 @@ const DATA := {
 	},
 	"engineer": {
 		"in": [
-			{"text": "E_BRUTE", "cond": "death_brute"}, {"text": "E_RECORD", "cond": "record"},
-			{"text": "E_GEN_1", "cond": "general"}, {"text": "E_GEN_2", "cond": "general"},
+			{"id": "brute_1", "cond": "death_brute", "lines": ["E_BRUTE", "E_BRUTE_2"]}, {"text": "E_RECORD", "cond": "record"},
+			{"id": "gen_1", "cond": "general", "lines": ["E_GEN_1"], "when": {"end": "death"}},
+			{"id": "gen_2", "cond": "general", "lines": ["E_GEN_2"], "when": {"end": "victory"}},
 		],
 	},
 	"doctor": {
@@ -98,37 +100,50 @@ static func rank_ok(said: Array[Dictionary]) -> bool:
 	return said.size() < 2 or ShelterTalks.rank_of(said[0]["cond"]) <= ShelterTalks.rank_of(said[1]["cond"])
 
 
-func test_one_or_two_speak_never_all_three_never_the_same_line_twice_running() -> bool:
+func test_one_speaks_a_set_whole_never_the_same_set_twice_running() -> bool:
 	Dialogues.use_data(DATA)
 	ShelterTalks.seed_with(11)
-	MetaStore.set_talk_value(ShelterTalks.ROOM, ShelterTalks.SAID_FIRST, 1)
-	# A death by the brute: all three have its line - one or two of them speak.
-	var sizes := {}
-	for i in 40:
+	# A death by the brute: all three have a set of it - one of them, his set whole.
+	var whos := {}
+	for i in 30:
 		MetaStore.reset_talks()
 		ShelterTalks.pose(&"death_brute")
 		var said := ShelterTalks.entry()
-		sizes[said.size()] = true
-		check(said.size() >= 1 and said.size() <= 2, "§2 1-2 of the three speak: %d" % said.size())
-	check(sizes.has(2), "control: two speak at times (all three have the brute's line)")
-	# Nothing special, again and again: no one says his line twice running.
+		check(not said.is_empty() and said.all(func(l: Dictionary) -> bool: return l["who"] == said[0]["who"]), "§8як.1 one of the three speaks: %s" % [said])
+		var who: StringName = said[0]["who"]
+		whos[who] = true
+		var want: Array = {&"teacher": ["T_BRUTE", "T_BRUTE_2", "T_BRUTE_3"], &"engineer": ["E_BRUTE", "E_BRUTE_2"], &"doctor": ["D_BRUTE"]}[who]
+		check_eq(Array(_texts(said)), want, "§8як.1 %s's set whole, in its order" % who)
+		check(said.all(func(l: Dictionary) -> bool: return l["set"] == said[0]["set"]), "one set")
+	check(whos.size() >= 2, "control: the speaker by chance among those with a set: %s" % [whos.keys()])
+	# Nothing special again and again: never the same set twice running, another speaker when there is one.
 	MetaStore.reset_talks()
 	ShelterTalks.pose(&"general")
-	# The scenes heard (they come first when nothing special).
 	for scene in ["s1", "s2"]:
 		MetaStore.set_talk_value(ShelterTalks.ROOM, ShelterTalks.SCENE_HEARD + scene, 1)
-	var last := {}
-	for i in 30:
-		for line in ShelterTalks.entry():
-			var who: StringName = line["who"]
-			check(last.get(who, &"") != line["text"], "§2 %s never says %s twice running" % [who, line["text"]])
-			last[who] = line["text"]
-		# The other speakers' lines «said last» stay theirs.
-	# The doctor has one general line: said, then not again next time.
+	var last := ""
+	var last_who := &""
+	for i in 20:
+		var said := ShelterTalks.entry()
+		check(not said.is_empty(), "a set each time")
+		if said.is_empty():
+			continue
+		var this := "%s:%s" % [said[0]["who"], said[0]["set"]]
+		check(this != last, "§8як.1 never the same set twice running: %s" % this)
+		check(said[0]["who"] != last_who, "another speaker than the last (each has a set of it): %s" % said[0]["who"])
+		last = this
+		last_who = said[0]["who"]
+	# A set's `when`: the engineer's gen_2 only after a victory.
 	MetaStore.reset_talks()
-	MetaStore.set_talk_value(ShelterTalks.ROOM, ShelterTalks.SAID_FIRST, 1)
-	MetaStore.set_talk_value(&"doctor", ShelterTalks.IN_LAST, ShelterTalks._hash(&"D_GEN"))
-	check(ShelterTalks.entry_lines(&"doctor", &"general", ShelterTalks.facts()).is_empty(), "his only line said last: none now")
+	ShelterTalks.pose(&"general")
+	var sets := ShelterTalks.entry_sets(&"engineer", &"general", ShelterTalks.facts())
+	check_eq(sets.map(func(e: Dictionary) -> String: return e["id"]), ["gen_1"], "a set's `when` (end death): gen_1 only")
+	# Only the set said last of its condition: the next condition's.
+	MetaStore.reset_talks()
+	ShelterTalks.pose(&"psy_break")
+	MetaStore.set_talk_value(ShelterTalks.ROOM, ShelterTalks.IN_SET_LAST, ShelterTalks._hash(&"teacher:T_PSY"))
+	var said := ShelterTalks.entry()
+	check(not said.is_empty() and said[0]["cond"] != &"psy_break", "its only set said last: the next condition's: %s" % [said])
 	return true
 
 
