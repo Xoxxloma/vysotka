@@ -252,6 +252,7 @@ func bind(director: RunDirector) -> void:
 	director.chamber_offered.connect(_on_chamber_offered)
 	director.state_changed.connect(_on_director_state_changed)
 	director.talk_changed.connect(_on_talk_changed)
+	director.bark_changed.connect(_on_bark_changed)
 	director.ally_screen_asked.connect(open_ally_screen)
 	director.doors_opened.connect(_on_doors_opened)
 	# Rules §8ц.8: the house's summary on its own plate.
@@ -289,6 +290,12 @@ func bind_player(player: Node) -> void:
 
 
 func _process(_delta: float) -> void:
+	# Task 27 §2: the shelter gone under an entry line (a run begun, a scene
+	# changed) - its subtitle with it.
+	if talk_panel.is_bark():
+		var talk := _director.basement_talk() if _director != null else null
+		if talk == null or not talk.barking():
+			talk_panel.close()
 	var choosing := cards.is_open() or chambers.is_open()
 	if choosing != _choosing:
 		_mute_world(choosing)
@@ -664,6 +671,19 @@ func _on_talk_changed(ally: BasementAlly) -> void:
 	hud.set_shelter_drum(ally.sells() and not ally.offers_screen())
 	# Rules §8н.14 (task 19): the dialogue window shows the talk's lines, then the purchase.
 	talk_panel.open_talk(_director.basement_talk(), ally, _director.talk_offer(ally), ally.is_offer_open())
+
+
+## Task 27 §2: an entry line of the three as the subtitle with the speaker's
+## portrait (TalkPanel.show_bark); {} closes it - never a talk's window.
+func _on_bark_changed(line: Dictionary) -> void:
+	if _director != null and _director.talking_ally() != null:
+		return
+	if line.is_empty():
+		if talk_panel.is_bark():
+			talk_panel.close()
+		return
+	var who := StringName(line.get("who", &""))
+	talk_panel.show_bark(who, BasementAlly.title_of(who), tr(StringName(line.get("text", &""))))
 
 
 ## Rules §8л.5: E in a talk - the screen of `who`'s permanent purchases.

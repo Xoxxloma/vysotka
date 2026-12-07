@@ -28,6 +28,8 @@ extends Node3D
 
 ## A talk began (`ally`), its panel changed (the same ally) or it ended (null).
 signal talk_changed(ally: BasementAlly)
+## Task 27 §2: an entry line began ({who, text, cond}) or they are over ({}).
+signal bark_changed(line: Dictionary)
 ## E in a talk while the ally's line sells.
 signal buy_asked(ally: BasementAlly)
 ## §8к.5: E at the way out - up to the tier's first room.
@@ -41,6 +43,15 @@ const END_REACH := 2.5
 const TALK_HINT := &"HINT_TALK"
 ## §8н.14: the lines typed this fast, signs a second, no sound.
 const CHARS_PER_SEC := 60.0
+## Task 27 §2: the entry lines (ShelterTalks.entry) one after another, each
+## over its speaker's head and as the subtitle: BARK_BASE + its signs at
+## BARK_READ a second, BARK_MIN..BARK_MAX; ENTRY_DELAY after the shelter is
+## there (and no film on). E with no one in reach shows the next; a talk ends them.
+const BARK_BASE := 1.2
+const BARK_READ := 18.0
+const BARK_MIN := 3.0
+const BARK_MAX := 6.0
+const ENTRY_DELAY := 0.8
 
 var _allies: Array[BasementAlly] = []
 var _talking: BasementAlly
@@ -58,6 +69,12 @@ var _line: int = 0
 var _typed: float = 0.0
 ## The allies talked to this return (§8н.15б, §8о.2: their lines once a return).
 var _heard: Dictionary[StringName, bool] = {}
+## Task 27 §2: the entry lines to say, the one said now (-1 before the first),
+## its seconds left; the wait before the first.
+var _entry: Array[Dictionary] = []
+var _entry_at: int = -1
+var _entry_left: float = 0.0
+var _entry_wait: float = -1.0
 
 
 func _ready() -> void:
@@ -174,9 +191,93 @@ func _type(delta: float) -> void:
 		_typed = minf(_typed + delta * CHARS_PER_SEC, float(line_text().length()))
 
 
+# --- task 27 §2: the entry lines -------------------------------------------------
+
+## The three's lines as the hero comes back (ShelterTalks.entry, the save moved
+## on now), said once the shelter has stood ENTRY_DELAY with no film on.
+func begin_entry() -> void:
+	_entry = ShelterTalks.entry()
+	_entry_at = -1
+	_entry_wait = ENTRY_DELAY if not _entry.is_empty() else -1.0
+
+
+## True while an entry line is said.
+func barking() -> bool:
+	return _entry_at >= 0 and _entry_at < _entry.size()
+
+
+## The entry line said now ({who, text, cond}); {} with none.
+func bark_line() -> Dictionary:
+	return _entry[_entry_at] if barking() else {}
+
+
+## The entry lines of this return (said or to come).
+func entry_lines() -> Array[Dictionary]:
+	return _entry
+
+
+## Seconds an entry line of `text` (a key) stays.
+static func bark_seconds(text: String) -> float:
+	return clampf(BARK_BASE + float(text.length()) / BARK_READ, BARK_MIN, BARK_MAX)
+
+
+## The next entry line (the one said now off); past the last, over.
+func next_bark() -> void:
+	var said := _ally_of(StringName(bark_line().get("who", &"")))
+	if said != null:
+		said.say("")
+	_entry_at += 1
+	if not barking():
+		end_entry()
+		return
+	var line := bark_line()
+	var ally := _ally_of(StringName(line.get("who", &"")))
+	var text := tr(StringName(line.get("text", &"")))
+	_entry_left = bark_seconds(text)
+	if ally != null:
+		ally.say(text, get_tree().get_first_node_in_group(&"player") as Node3D)
+	bark_changed.emit(line)
+
+
+## The entry lines over: each one quiet and back to work.
+func end_entry() -> void:
+	var was := _entry_wait >= 0.0 or barking()
+	for ally in allies():
+		if ally.is_saying():
+			ally.say("")
+	_entry_at = _entry.size()
+	_entry_wait = -1.0
+	if was:
+		bark_changed.emit({})
+
+
+func _tick_entry(delta: float) -> void:
+	if _entry_wait >= 0.0:
+		var director := get_tree().get_first_node_in_group(StoryDirector.GROUP) as StoryDirector
+		if director != null and director.in_film():
+			return
+		_entry_wait -= delta
+		if _entry_wait < 0.0:
+			next_bark()
+		return
+	if barking():
+		_entry_left -= delta
+		if _entry_left <= 0.0:
+			next_bark()
+
+
+func _ally_of(who: StringName) -> BasementAlly:
+	for ally in allies():
+		if ally.who == who:
+			return ally
+	return null
+
+
 func _physics_process(_delta: float) -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Node3D
 	_exit_hinted = false
+	if talking_ally() == null:
+		_tick_entry(_delta)
 	if player == null or _dead(player):
 		end_talk()
 		_show_reach(null, player)
@@ -214,6 +315,9 @@ func _physics_process(_delta: float) -> void:
 			exit_asked.emit()
 	elif near != null:
 		_begin(near, player)
+	elif barking():
+		# Task 27 §2: E with no one in reach - the next entry line.
+		next_bark()
 
 
 ## §8к.5: «E — выйти» lit by the way out (§8ц.8: the house's plate shows then).
@@ -254,6 +358,8 @@ func refresh() -> void:
 
 
 func _begin(ally: BasementAlly, player: Node3D) -> void:
+	# Task 27 §2: a talk ends the entry lines.
+	end_entry()
 	_talking = ally
 	_lines.clear()
 	# Rules §8о.2 (task 20; the critic's review): the first talk with him in a

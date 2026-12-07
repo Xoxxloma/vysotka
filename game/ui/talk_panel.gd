@@ -47,6 +47,9 @@ var _ally: BasementAlly
 var _offer_text: String = ""
 var _offer_open: bool = false
 var _gamepad: bool = false
+## Task 27 §2: an entry line shown (show_bark), not a talk; its speaker.
+var _bark: bool = false
+var _bark_who: StringName = &""
 
 
 func _ready() -> void:
@@ -72,6 +75,7 @@ func _process(_delta: float) -> void:
 ## Shows the talk `talk` holds with `ally`: its lines, then `offer` (its key in
 ## it; `offer_open`: E takes it now). Called again (a purchase) it keeps the line.
 func open_talk(talk: BasementTalk, ally: BasementAlly, offer: String, offer_open: bool) -> void:
+	_bark = false
 	_talk = talk
 	_ally = ally
 	_offer_text = offer
@@ -107,6 +111,7 @@ func open(title: String, line: String, offer: String, offer_open: bool) -> void:
 ## integration look): the window's whole width (the dimmed hero alone read as
 ## the speaker).
 func show_speaker(who: StringName, title: String, text: String, shown: int, keys: String, title_color: Color = NAME_COLOR) -> void:
+	_bark = false
 	_talk = null
 	_ally = null
 	visible = true
@@ -130,8 +135,23 @@ func show_speaker(who: StringName, title: String, text: String, shown: int, keys
 
 func close() -> void:
 	visible = false
+	_bark = false
 	_talk = null
 	_ally = null
+
+
+## Task 27 §2: an entry line of `who` (BasementTalk.bark_line) as the subtitle
+## with his portrait - his name, the line whole; no hero, no keys.
+func show_bark(who: StringName, title: String, text: String) -> void:
+	show_speaker(who, title, text, -1, "")
+	_hero_frame.visible = false
+	_bark = true
+	_bark_who = who
+
+
+## True while an entry line shows (no talk).
+func is_bark() -> bool:
+	return visible and _bark
 
 
 func is_shown() -> bool:
@@ -165,6 +185,8 @@ func keys_text() -> String:
 
 ## Who speaks: &"hero" or the ally's; &"" at the choice.
 func speaker() -> StringName:
+	if _bark:
+		return _bark_who
 	if _talk == null or _talk.line().is_empty():
 		return &""
 	return StringName(_talk.line().get("who", &""))

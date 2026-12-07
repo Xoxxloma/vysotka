@@ -70,6 +70,8 @@ signal path_edited(path: StringName, change: String)
 ## Rules §8и.3 (task 15): a talk in the basement began (`ally`), its panel's line
 ## changed (the same ally, after a purchase) or it ended (null).
 signal talk_changed(ally: BasementAlly)
+## Task 27 §2: the shelter's entry line said now ({who, text, cond}), {} over.
+signal bark_changed(line: Dictionary)
 ## Rules §8л.5 (task 17): E in a talk opens the screen of `who` (BasementAlly.*).
 signal ally_screen_asked(who: StringName)
 ## Rules §8л.1, 9: the purchases laid at the shelter's door (lay_meta), for the
@@ -1081,6 +1083,10 @@ func _place_allies() -> void:
 		doors[0].add_child(way_out)
 	_talk.setup(get_allies(), way_out)
 	_talk.talk_changed.connect(_on_talk_changed)
+	_talk.bark_changed.connect(bark_changed.emit)
+	# Task 27 §2: with the story, the three speak as he comes back (ShelterTalks).
+	if story_on() and not _allies.is_empty():
+		_talk.begin_entry()
 	_talk.buy_asked.connect(_on_buy_asked)
 	_talk.exit_asked.connect(_on_exit_asked)
 	_refresh_offers()

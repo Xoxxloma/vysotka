@@ -31,6 +31,11 @@ const OCHRE := Palette.ALLY
 const OFFER_SCREEN := "%s — %s"
 const HINT_HEIGHT := 2.2
 const HINT_FONT := 40
+## Task 27 §2: its entry line over its head - higher than the hint, white,
+## wrapped at BARK_WIDTH pixels of the label.
+const BARK_HEIGHT := 2.6
+const BARK_FONT := 34
+const BARK_WIDTH := 640.0
 ## The stand-in while the figure is not there: a capsule of a dull grey.
 const STUB_HEIGHT := 1.7
 const STUB_RADIUS := 0.3
@@ -43,6 +48,7 @@ var figure: Node3D
 ## Where the reach of a talk is measured from, in the parent's space (on the floor).
 var talk_point: Vector3 = Vector3.ZERO
 var _hint: Label3D
+var _bark: Label3D
 var _reachable: bool = false
 var _talking: bool = false
 var _offer: String = ""
@@ -81,6 +87,21 @@ func _ready() -> void:
 	_hint.position = Vector3(0.0, HINT_HEIGHT, 0.0)
 	_hint.visible = false
 	add_child(_hint)
+	_bark = Label3D.new()
+	_bark.name = "Bark"
+	_bark.font_size = BARK_FONT
+	_bark.outline_size = 16
+	_bark.pixel_size = 0.008
+	_bark.modulate = Color(0.95, 0.94, 0.9)
+	_bark.outline_modulate = Color.BLACK
+	_bark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_bark.no_depth_test = true
+	_bark.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_bark.width = BARK_WIDTH
+	_bark.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_bark.position = Vector3(0.0, BARK_HEIGHT, 0.0)
+	_bark.visible = false
+	add_child(_bark)
 
 
 func _make_figure() -> Node3D:
@@ -147,6 +168,27 @@ func end_talk() -> void:
 
 func is_talking() -> bool:
 	return _talking
+
+
+## Task 27 §2: its entry line `text` over its head (BasementTalk), turned to
+## `hero` (its talk's clip); "" takes it off and back to work.
+func say(text: String, hero: Node3D = null) -> void:
+	_bark.text = text
+	_bark.visible = not text.is_empty()
+	if text.is_empty():
+		end_talk()
+	elif hero != null and not _talking:
+		_talking = true
+		if figure != null and figure.has_method(&"talk"):
+			figure.call(&"talk", hero)
+
+
+func is_saying() -> bool:
+	return _bark != null and _bark.visible
+
+
+func bark_text() -> String:
+	return _bark.text if _bark != null else ""
 
 
 # --- what the hero sees ------------------------------------------------------------
