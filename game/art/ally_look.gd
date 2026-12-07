@@ -48,6 +48,13 @@ const BODY_TURN_DEG := 45.0
 const ARM_CHAIN: Array[String] = ["Shoulder", "Arm", "ForeArm", "Hand"]
 const HEAD_TURN_DEG := 60.0
 const STANDING_HEAD_DEG := 35.0
+## The plan 26 A1 sheet (the lead after 41d713e): a clip whose hands end over
+## SEAM_M from where they begin - the engineer's picking_up and putting_down
+## 20 cm, the doctor's drinking 8 cm - jumped there at every loop and in every blend out of it
+## (the blend plays its end on past the loop). Its last SEAM_SEC go smoothly
+## (smoothstep) to its start pose, every bone (_close_seams).
+const SEAM_M := 0.05
+const SEAM_SEC := 0.8
 
 ## §8и.6, the art bible (one's own are warm): the toon (ArtToon) keeps the
 ## colour of their pictures - the teacher's brown tweed, the engineer's overalls
@@ -159,6 +166,7 @@ func _take_model(scene: Node3D) -> void:
 			for clip_name in library.get_animation_list():
 				_face_forward(library.get_animation(clip_name), frame, hips)
 	_still_arms(library)
+	_close_seams(library, to_model)
 	animation_player.add_animation_library(LIBRARY, library)
 	_frame = MixamoClip.frame_of(skeleton)
 	_head = skeleton.find_bone(MixamoClip.BONE_PREFIX + "Head")
@@ -360,6 +368,51 @@ func _still_arms(library: AnimationLibrary) -> void:
 					var at := clip.track_get_key_time(track, key)
 					if at > from and at < to:
 						clip.track_set_key_value(track, key, start.slerp(end, smoothstep(from, to, at)))
+
+
+## Each clip of `library` whose hands end over SEAM_M from their start: its last
+## SEAM_SEC (at most a third of it) blended to its start pose; see SEAM_M.
+func _close_seams(library: AnimationLibrary, to_model: Transform3D) -> void:
+	var hands: Array[int] = [skeleton.find_bone(MixamoClip.BONE_PREFIX + "LeftHand"), skeleton.find_bone(MixamoClip.BONE_PREFIX + "RightHand")]
+	if hands.has(-1):
+		return
+	var unit := to_model.basis.get_scale().x * model_scale
+	for clip_name in library.get_animation_list():
+		var clip := library.get_animation(clip_name)
+		if seam_of(clip, skeleton, hands) * unit > SEAM_M:
+			close_seam(clip, minf(SEAM_SEC, clip.length / 3.0))
+
+
+## How far a hand of `clip` (skeleton space) ends from where it begins.
+static func seam_of(clip: Animation, on: Skeleton3D, hands: Array[int]) -> float:
+	var start := MixamoClip.pose_at(clip, on, 0.0)
+	var end := MixamoClip.pose_at(clip, on, maxf(clip.length - 1.0 / 60.0, 0.0))
+	var most := 0.0
+	for hand in hands:
+		most = maxf(most, (start[hand] as Transform3D).origin.distance_to((end[hand] as Transform3D).origin))
+	return most
+
+
+## The last `window` seconds of `clip` blended (smoothstep) to its pose at 0,
+## every bone's turn and place: its loop and the blends out of it go on smoothly.
+static func close_seam(clip: Animation, window: float) -> void:
+	var from := clip.length - window
+	for track in clip.get_track_count():
+		var kind := clip.track_get_type(track)
+		if kind != Animation.TYPE_ROTATION_3D and kind != Animation.TYPE_POSITION_3D:
+			continue
+		var turn := kind == Animation.TYPE_ROTATION_3D
+		var start: Variant = clip.rotation_track_interpolate(track, 0.0) if turn else clip.position_track_interpolate(track, 0.0)
+		for key in clip.track_get_key_count(track):
+			var at := clip.track_get_key_time(track, key)
+			if at <= from:
+				continue
+			var weight := smoothstep(from, clip.length, at)
+			var value: Variant = clip.track_get_key_value(track, key)
+			if turn:
+				clip.track_set_key_value(track, key, (value as Quaternion).slerp(start as Quaternion, weight))
+			else:
+				clip.track_set_key_value(track, key, (value as Vector3).lerp(start as Vector3, weight))
 
 
 ## Fits its seated clips (in `library`) to one seat; see the top of the file.

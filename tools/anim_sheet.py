@@ -58,6 +58,9 @@ def severity_rank(marks):
 
 
 EDGE_MARK = 1.0
+# Rules §8и.2 (c3d2959): in a blend (0.3 s) a wrist may dip under the desk's top by
+# less than 2 cm (QA's trio15, test_ally_figure BLEND_DEPTH); the sheet marks past that.
+BLEND_DESK_M = 0.02
 
 
 def skin_places(info):
@@ -134,9 +137,9 @@ for who, info in REPORT.items():
         for row in skin_marks(role_label(who), info):
             rows.append(row)
     for pair, blend in info.get("transitions", {}).items():
-        if blend["forearm_depth_m"] > 0.0:
+        if blend["forearm_depth_m"] >= BLEND_DESK_M:
             depth = blend["forearm_depth_m"]
-            deep = f"на {depth * 100:.0f} см" if depth >= 0.01 else "меньше чем на 1 см (пересекает край)"
+            deep = f"на {depth * 100:.0f} см (правило §8и.2: меньше {BLEND_DESK_M * 100:.0f})"
             rows.append((0 if depth > 0.03 else 1, who, f"переход {pair}", f"предплечье сквозь стол {deep}",
                          "смешивание 0.3 с", f"{depth:.3g}", "блокер" if depth > 0.03 else "важно"))
         if blend["jump_m"] > 0.10:
