@@ -203,19 +203,26 @@ static func _cable_tunnel() -> RoomLayout:
 ## the loudspeaker on the east wall; the trusses and the crane over the far wall
 ## are the workshops' halls' (Workshops.redress). The Brigade's arena wears this
 ## look (AssemblyHall).
+## Task 27, §4: the lathe hall's columns' north ends (z) and its stand-ins' middles.
+## (Not by the north lathes: there 2.4 m off the shaft - no full way.)
+const LATHE_COLUMNS: Array[float] = [-3.3, 2.4]
+const LATHE_STUBS: Array[float] = [-2.7, 1.5, 3.1, 4.7]
+
+
 static func _lathe_hall() -> RoomLayout:
 	var layout := PlaceRooms._base(Vector2(24.0, 18.0), Vector2(-3.0, 7.6), [
-		Vector2(-6.0, -7.6), Vector2(8.8, -7.0), Vector2(-6.5, 1.2),
+		Vector2(-6.0, -7.6), Vector2(7.6, -7.0), Vector2(-6.5, 1.2),
 		Vector2(6.5, 1.2), Vector2(-8.0, 6.8), Vector2(8.0, 6.8),
 	] as Array[Vector2])
-	PlaceRooms._things(layout, [
-		# Task 27, §4: the hall's columns (§5) - a grid of two pairs between the
-		# line and the lathes, a full way (2.5 m) off the shaft.
-		[Rect2(-7.20, -3.50, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
-		[Rect2(6.00, -3.50, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
-		[Rect2(-7.20, 2.30, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
-		[Rect2(6.00, 2.30, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
-	])
+	# Task 27, §4 (the critic after a09953c, the lead: «колонны рядами вплотную к
+	# боковым стенам, центр свободен», as on lathe_hall_1.png): the hall's columns
+	# (§5) against the side walls' mass - each against a lathe's inner side at its
+	# north end (the lathes stand against the walls): a grid of 2 x 2, 5.7 m apart.
+	var columns: Array = []
+	for z: float in LATHE_COLUMNS:
+		columns.append([Rect2(-10.6, z, 1.2, 1.2), RoomTemplates.PILLAR, 0.0])
+		columns.append([Rect2(9.4, z, 1.2, 1.2), RoomTemplates.PILLAR, 0.0])
+	PlaceRooms._things(layout, columns)
 	var kits: Array = [
 		[&"assembly_line", Vector2(0.0, -4.2), 90.0],
 		[&"assembly_line", Vector2(0.0, 3.0), 90.0],
@@ -223,6 +230,14 @@ static func _lathe_hall() -> RoomLayout:
 	for z: float in [-7.4, -1.7, 4.0]:
 		kits.append([&"cnc_lathe", Vector2(-11.3, z), -90.0])
 		kits.append([&"cnc_lathe", Vector2(11.3, z), 90.0])
+	# Task 27, §4 (the critic): the grey stand-ins of the lathes in rows along the
+	# yellow walkways either side of the line - a full way (2.5 m) off it, the
+	# walkway down the middle of that way, the line's way across kept; the north
+	# piece one stand-in long, a full way off the shaft. Models of the author's
+	# batch take their place (docs/levels/tier2.md: the grey stand-ins).
+	for z: float in LATHE_STUBS:
+		kits.append([&"machine_stub", Vector2(-3.8, z), -90.0])
+		kits.append([&"machine_stub", Vector2(3.8, z), 90.0])
 	PlaceRooms._kits(layout, kits)
 	PlaceRooms._dress(layout, [
 		[&"upravdom_eye", Vector2(-2.5, -8.98), 0.0],

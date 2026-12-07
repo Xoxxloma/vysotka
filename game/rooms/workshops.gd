@@ -81,7 +81,7 @@ const VENT_FORMS: Array[StringName] = [&"vent_box", &"tech_floor", &"vent_ducts"
 ## the dormitory and the vents keep their look (the author, §8як.6).
 const FACTORY_FORMS: Array[StringName] = [&"shop_hall", &"lathe_hall", &"foundry", &"shaft_room", &"sewing_hall"]
 ## The machines whose numbers are stencilled (kits of the forms).
-const NUMBERED: Array[String] = ["cnc_lathe", "shop_machine_row", "sewing_row", "mould_row", "assembly_line", "cupola", "cutting_table", "winch"]
+const NUMBERED: Array[String] = ["cnc_lathe", "machine_stub", "shop_machine_row", "sewing_row", "mould_row", "assembly_line", "cupola", "cutting_table", "winch"]
 const NUMBER_HEIGHT := 0.32
 const NUMBER_OFF := 0.45
 const SHOP_NAME_HEIGHT := 0.55
@@ -437,7 +437,10 @@ static func stencil(layout: RoomLayout, shop: int) -> void:
 		if not kind.begins_with(PlaceRooms.KIT_PREFIX) or not NUMBERED.has(kind.trim_prefix(PlaceRooms.KIT_PREFIX)):
 			continue
 		var rect := layout.obstacles[index]
-		for at: Vector2 in [Vector2(rect.get_center().x, rect.end.y + NUMBER_OFF), Vector2(rect.get_center().x, rect.position.y - NUMBER_OFF)]:
+		# Before its south side, else its north one, else a side (a row of
+		# them flush: their fronts to the walkway).
+		for at: Vector2 in [Vector2(rect.get_center().x, rect.end.y + NUMBER_OFF), Vector2(rect.get_center().x, rect.position.y - NUMBER_OFF),
+				Vector2(rect.end.x + NUMBER_OFF, rect.get_center().y), Vector2(rect.position.x - NUMBER_OFF, rect.get_center().y)]:
 			if layout.is_free(at, NUMBER_HEIGHT):
 				layout.decor.append({"kind": "stencil", "at": at, "floor": true, "height": NUMBER_HEIGHT, "text": T2Materials.inventory_number(seed, index)})
 				break
