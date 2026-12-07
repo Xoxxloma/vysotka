@@ -189,7 +189,7 @@ func test_tier_2_s_shares_and_one_inspector_a_wave() -> bool:
 
 
 ## The lead's variants of the healer's count (till the author's word): (b) the
-## default - about half of a healer's room's waves have them; (a) healer_waves 1
+## default - about a third of a healer's room's waves have them, ~1.5-2 a room; (a) healer_waves 1
 ## - every wave; (c) healer_room_max 2 - at most two a room. A healer's room has
 ## one at least in each.
 func test_the_healer_s_variants() -> bool:
@@ -210,8 +210,8 @@ func test_the_healer_s_variants() -> bool:
 	mean /= maxf(per_room.size(), 1.0)
 	var share := float(waves[1]) / maxf(waves[0], 1.0)
 	print("ROLE SHARES (b): healers in %.0f %% of a healer's room's waves, %.2f a room (%d rooms)" % [100.0 * share, mean, per_room.size()])
-	check(share > 0.35 and share < 0.75, "(b) about half of its waves: %.2f" % share)
-	check(mean >= 1.2 and mean <= 2.6, "(b) ~1.5-2 a room: %.2f" % mean)
+	check(share > 0.25 and share < 0.6, "(b) about a third of its waves: %.2f" % share)
+	check(mean >= 1.4 and mean <= 2.2, "(b) ~1.5-2 a room: %.2f" % mean)
 	check(per_room.min() >= 1, "(b) one at least a room")
 	Tuning.add_modifier(&"test_role_shares28", &"roles/healer_room_max", Tuning.Op.SET, 2.0)
 	var over := 0

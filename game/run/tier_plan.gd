@@ -168,9 +168,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"roles/healer_per_wave": 2.0,
 	## The share of a healer's room's waves that have them (1: every wave; less -
 	## some waves none, its last one at least one when none came before). The
-	## lead's variant (b) till the author's word: 0.5 - about half of them, 1-2 in
-	## such a wave, ~1.5-2 a room; (a) every wave: 1.
-	&"roles/healer_waves": 0.5,
+	## lead's variant (b) till the author's word: 0.3 - about a third of them,
+	## 1-2 in such a wave, ~1.5-2 a room (0.5 gave 2.4, 0.35 2.04); (a) every wave: 1.
+	&"roles/healer_waves": 0.3,
 	## Variant (c): at most this many healers in a healer's room (0: no cap).
 	&"roles/healer_room_max": 0.0,
 	## The jumper from fighting room jumper_from in every jumper_every-th, 1..jumper_max a room.
