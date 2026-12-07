@@ -71,6 +71,11 @@ const TEMPO_HI := 1.4
 const SCALE_LO := 0.67
 const SCALE_HI := 1.5
 const WRIST_BEND_DEG := 80.0
+## Hands with no fingers inside a shell, by model: their bone bends with no break to
+## see (the brute's right in its piston's box: 112-131 degrees by the bone, ~140 px
+## of a frame by eye; clamped to 70 its fist came out of the box - the lead after
+## 701c019). Their wrist's bend is not measured, the mark says why.
+const SHEATHED := {"brute": {"Right": "кисть без пальцев в коробе поршня"}}
 const WRIST_TWIST_DEG := 90.0
 const HAND_SPIN_DEG_S := 720.0
 const BONE_STRETCH := 0.05
@@ -424,7 +429,7 @@ func _clip(who: String, look: Node3D, player: AnimationPlayer, skeleton: Skeleto
 		track["LeftSole"] = []
 		track["RightSole"] = []
 	var hand_basis := {"LeftHand": [], "RightHand": []}
-	var wrist := {"bend": 0.0, "twist": 0.0, "bend_at": -1, "twist_at": -1, "side": ""}
+	var wrist := {"bend": 0.0, "twist": 0.0, "bend_at": -1, "twist_at": -1, "side": "", "sheathed": 0.0, "sheathed_at": -1, "sheathed_side": ""}
 	var stretch := {"most": 0.0, "bone": "", "at": -1}
 	var edges := {"most": 0.0, "share": 0.0, "p99": 0.0, "at": -1, "bone": "", "bones": {}}
 	var edge_frames: Array = []
@@ -454,6 +459,12 @@ func _clip(who: String, look: Node3D, player: AnimationPlayer, skeleton: Skeleto
 			var global_hand := skeleton.get_bone_global_pose(hand).basis
 			hand_basis[side + "Hand"].append((to_world.basis * global_hand).orthonormalized())
 			var angles := _wrist(skeleton, forearm, hand)
+			if (SHEATHED.get(info.get("model", ""), {}) as Dictionary).has(side):
+				if angles.x > wrist["sheathed"]:
+					wrist["sheathed"] = angles.x
+					wrist["sheathed_at"] = i
+					wrist["sheathed_side"] = side
+				continue
 			if angles.x > wrist["bend"]:
 				wrist["bend"] = angles.x
 				wrist["bend_at"] = i
@@ -520,6 +531,10 @@ func _clip(who: String, look: Node3D, player: AnimationPlayer, skeleton: Skeleto
 	numbers["calm_clip"] = info.get("scene", "") == "shelter" or _locomotion(clip, info) or lower.contains("idle") or lower.contains("stance") \
 		or lower.contains("talk") or lower.contains("sit") or lower.contains("breath")
 	numbers["shot_px"] = shot_px
+	numbers["model"] = info.get("model", "")
+	numbers["sheathed_bend_deg"] = wrist["sheathed"]
+	numbers["sheathed_frame"] = wrist["sheathed_at"]
+	numbers["sheathed_side"] = wrist["sheathed_side"]
 	numbers["marks"] = _marks(numbers)
 	if not (numbers["marks"] as Array).is_empty():
 		print("ANIM %s %s: %s" % [who, clip, numbers["marks"]])
@@ -764,6 +779,10 @@ func _marks(n: Dictionary) -> Array:
 	# wrist bends so); a twist against the rest is the palm turned (to 180° as a
 	# hand will) - only "look" with a spin in a calm clip; the spin only in calm
 	# clips (blows turn the fist 1500-2700°/s of themselves).
+	var sheathed: Dictionary = SHEATHED.get(n.get("model", ""), {})
+	if n.get("sheathed_bend_deg", 0.0) > WRIST_BEND_DEG:
+		marks.append({"what": "запястье (%s) %.0f° по кости — не меряется: %s" % [n["sheathed_side"], n["sheathed_bend_deg"], sheathed.get(n["sheathed_side"], "")],
+			"frame": n["sheathed_frame"], "value": n["sheathed_bend_deg"], "severity": "мелочь"})
 	if n["wrist_bend_deg"] > WRIST_BEND_DEG:
 		marks.append({"what": "запястье (%s) согнуто %.0f°" % [n["wrist_side"], n["wrist_bend_deg"]], "frame": n["wrist_bend_frame"], "value": n["wrist_bend_deg"], "severity": "важно" if n["wrist_bend_deg"] <= 90.0 else "блокер", "bone": n["wrist_side"] + "Hand"})
 	var calm: bool = n.get("calm_clip", false)
