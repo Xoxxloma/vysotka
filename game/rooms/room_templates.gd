@@ -19,7 +19,9 @@ const SHAFT_SIZE := Vector2(3.0, 3.0)
 const DOOR_STEP := 3.5
 ## Where the west edge of the shaft is in each fight room (world X); it always touches the far wall.
 const SHAFT_X: Dictionary[StringName, float] = {
-	&"open": 7.5,
+	# Plan 26 (R-55, the lead): the shafts a way (1.6 m and more) off the side
+	# wall, toward the middle - thrown into from every side.
+	&"open": 7.35,
 	&"pillars": 2.0,
 	&"block": 3.5,
 	# Past the end of the lane wall: between that wall and the shaft there would be a slot a metre wide.
@@ -27,8 +29,8 @@ const SHAFT_X: Dictionary[StringName, float] = {
 	&"lanes": 10.0,
 	&"courtyard": 2.0,
 	&"bunkers": -7.0,
-	&"pillar_hall": 10.5,
-	&"kitchen": 10.0,
+	&"pillar_hall": 10.35,
+	&"kitchen": 9.35,
 	&"corridor": CorridorTemplate.SHAFT_X,
 	&"gallery": 12.0,
 	&"kitchen_v2": PlaceRooms.SHAFT_X[&"kitchen_v2"],
@@ -302,7 +304,9 @@ static func _made(id: StringName, mirrored: bool) -> RoomLayout:
 			layout = _room(id, Vector2(38.0, 16.0), [
 				Rect2(-14.0, -8.0, 1.2, 1.6), Rect2(-9.8, -8.0, 1.2, 1.6),
 				Rect2(5.0, -8.0, 1.2, 1.6), Rect2(9.2, -8.0, 1.2, 1.6),
-				Rect2(-8.5, 0.5, 2.0, 1.5), Rect2(8.0, 0.5, 2.0, 1.5),
+				# (Plan 26, R-55: the west crate 2 m off its pit, as the east one is -
+				# 1.5 m was a pocket.)
+				Rect2(-8.5, 0.0, 2.0, 1.5), Rect2(8.0, 0.5, 2.0, 1.5),
 			], Vector2(0.0, 4.5), [
 				Vector2(-11.0, -4.5), Vector2(-4.0, -3.5), Vector2(3.5, -3.5),
 				Vector2(16.5, -3.0), Vector2(14.0, 2.5), Vector2(-15.0, 2.0),

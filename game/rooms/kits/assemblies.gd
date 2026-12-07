@@ -32,6 +32,12 @@ const NAMES: Array[String] = [
 const TOUCH := 0.5
 ## Or a full way between them (§8г.2).
 const WAY := 2.5
+## Plan 26 (QA's trace of the night bot's seed 6): a hole's (a drop's, a hatch's,
+## the shaft's) touch is closer - a gap over this lets a body flung over the
+## hole's edge in, and the edge's body presses it into the thing.
+const HOLE_TOUCH := 0.3
+## Plan 26: sides overlapping by more than this face each other (facing_gap).
+const FACING_SPAN := 0.01
 ## R-75: covers that break whole (Kit.break_class cover) in a fighting room at
 ## least - assemblies, and where its places hold too few the template's junk
 ## (layout.spare_junk) makes them up.
@@ -518,10 +524,34 @@ static func _flush(rect: Rect2, size: Vector2, axis: int, wall: Vector2) -> Arra
 static func keeps_the_ways(rect: Rect2, layout: RoomLayout, solids: Array[Rect2]) -> bool:
 	var all := solids.duplicate()
 	all.append_array(walls_of(layout))
+	var holes := holes_of(layout)
 	for solid in all:
-		if not _touch_or_way(apart(rect, solid)) and not shielded(rect, solid, all):
+		var touch := HOLE_TOUCH if holes.has(solid) else TOUCH
+		if not _touch_or_way(apart(rect, solid), touch) and not shielded(rect, solid, all):
 			return false
 	return true
+
+
+## Plan 26 (R-55, the lead): how far apart `a` and `b` stand face to face -
+## their sides across from each other over more than FACING_SPAN; INF when
+## they meet corner to corner only (no pocket: a body slips out either way).
+static func facing_gap(a: Rect2, b: Rect2) -> float:
+	for axis in 2:
+		var across := 1 - axis
+		var low := maxf(a.position[across], b.position[across])
+		var high := minf(a.end[across], b.end[across])
+		if high - low > FACING_SPAN:
+			return maxf(0.0, maxf(a.position[axis] - b.end[axis], b.position[axis] - a.end[axis]))
+	return INF
+
+
+## The room's holes: its drops, its hatches, its shaft.
+static func holes_of(layout: RoomLayout) -> Array[Rect2]:
+	var out: Array[Rect2] = layout.drops.duplicate()
+	out.append_array(layout.hatches)
+	if layout.has_shaft():
+		out.append(layout.shaft)
+	return out
 
 
 ## The room's walls as solids a metre thick round its floor.
@@ -568,8 +598,8 @@ static func shielded(rect: Rect2, solid: Rect2, others: Array[Rect2]) -> bool:
 	return false
 
 
-static func _touch_or_way(gap: float) -> bool:
-	return gap < TOUCH or gap >= WAY - 0.001
+static func _touch_or_way(gap: float, touch: float = TOUCH) -> bool:
+	return gap < touch or gap >= WAY - 0.001
 
 
 ## The least distance between two rects (0 when they touch or overlap).

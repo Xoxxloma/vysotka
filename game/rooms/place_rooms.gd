@@ -168,7 +168,11 @@ const IDS: Array[StringName] = [KITCHEN, HALL, GALLERY, CORRIDOR_L, CORRIDOR_KIT
 const BOSS := &"boss_lobby"
 ## The west edge of each room's shaft (it touches the far wall).
 const SHAFT_X: Dictionary[StringName, float] = {
-	KITCHEN: -11.0, HALL: 9.0, GALLERY: 12.0, CORRIDOR_L: 9.0, CORRIDOR_KITCHEN: 10.0, CORRIDOR_T: -13.0,
+	# Plan 26 (R-55): corridor_l's 0.3 m east - the mail's place between it and
+	# the wall 2.7 m: the mail (2.34 m) against the shaft, 0.36 off the wall,
+	# one spot (the mirrored room's the same); nothing narrower fits there (as
+	# before: the hall's chute did not).
+	KITCHEN: -11.0, HALL: 9.0, GALLERY: 12.0, CORRIDOR_L: 9.3, CORRIDOR_KITCHEN: 10.0, CORRIDOR_T: -13.0,
 	VENT_BOX: 8.0, TECH_FLOOR: 9.0, VENT_DUCTS: 10.0,
 }
 const WALL := &"wall"
@@ -697,7 +701,7 @@ static func _corridor_l() -> RoomLayout:
 		[Rect2(-15.0, 3.0, 1.9, 2.0), SMALL, AT_WEST],
 		# (R-75: the corridor's own - the chute, the mail - by the far wall
 		# against the shaft's edge.)
-		[Rect2(12.45, -12.0, 2.4, 1.4), SMALL, AT_NORTH],
+		[Rect2(12.3, -12.0, 2.7, 1.4), SMALL, AT_NORTH],
 	])
 	# R-75: the tenants' junk against the block of the flats in the far leg,
 	# off its ways (they stay 3 m, rule 8), as many as the assemblies leave
@@ -967,7 +971,9 @@ static func _vent_ducts() -> RoomLayout:
 	# 10) - one medium place at the riser's chamber's far wall against the
 	# shaft's edge, a small one at the collector's far wall by the west duct.
 	_places(layout, [
-		[Rect2(6.2, -11.0, 3.4, 2.1), MEDIUM, AT_NORTH],
+		# (Plan 26, R-55: against the shaft's edge, 0.45 off the chamber's west
+		# wall - no pocket by the shaft; it was 0.42 off it.)
+		[Rect2(6.45, -11.0, 3.4, 2.1), MEDIUM, AT_NORTH],
 		[Rect2(-10.55, -11.0, 2.0, 1.5), SMALL, AT_NORTH],
 	])
 	# R-75: the climbers' junk off the ring - against the riser's chamber's
@@ -1316,7 +1322,9 @@ static func _boss_lobby() -> RoomLayout:
 		# The concierge's desk by the chute, flush with the far wall (task 21: its
 		# gap of 0.4 m to the wall caught the soak bot on the way to the door out
 		# when the run goes on to tier 2, rules §8с.1).
-		[&"dining_table", Vector2(3.0, -9.4), 0.0, &"bearing"],
+		# (Plan 26, R-55: 1.65 m off the chute - 1.15 was a pocket; the chute
+		# stays open to a throw from the west.)
+		[&"dining_table", Vector2(2.5, -9.4), 0.0, &"bearing"],
 		# Junk by the near curb.
 		[&"junk", Vector2(-9.0, 9.6), 180.0],
 		[&"junk", Vector2(9.0, 9.6), 180.0],

@@ -95,6 +95,8 @@ const WALL_HISTORY := 30
 const UNSTACK_DISTANCE := 0.005
 ## A spread round a way in that enter_from() keeps (across the way, not into the wall).
 const ENTRY_SPREAD_MAX := 1.5
+## Plan 26: a body coming in by a way clears the wall by this at least.
+const ENTRY_CLEAR := 0.05
 const BODY_MASK := Layers.WORLD | Layers.PLAYER_BODY | Layers.ENEMY_BODY | Layers.RAIL
 ## HitInfo.tag of the hit that kills an enemy fallen down the lift shaft.
 const SHAFT_TAG := &"shaft"
@@ -192,6 +194,7 @@ var _press_probe: Shape3D
 ## Plan 26, A3 (the critic on 0890207): it has stood on free floor - one the
 ## game set in a thing of its own (the Host on his stage) is never put back.
 var _seen_free: bool = false
+var _told_set_in: bool = false
 ## Its last WALL_HISTORY frames: [x, z, push, thrown, held, stunned, spawning, neighbours' press].
 var _wall_history: Array[PackedFloat32Array] = []
 var _last_separation: float = 0.0
@@ -384,6 +387,12 @@ func enter_from(entry: Dictionary, seconds: float) -> void:
 		return
 	var at: Vector3 = entry.get("at", global_position)
 	var inward: Vector3 = entry.get("inward", Vector3.ZERO)
+	# Plan 26 (the night bot: a loader pressed 7 cm into the wall as it came in):
+	# the way's spot is EntryPoint.DEPTH off the wall - a wider body starts as far
+	# in as its own radius and ENTRY_CLEAR.
+	var deeper := body_radius + ENTRY_CLEAR - EntryPoint.DEPTH
+	if deeper > 0.0 and inward.length_squared() > 0.0001:
+		at += Enemy.flat(inward).normalized() * deeper
 	# The spread the spawner gave round the way is kept, across the way only (Q-12).
 	var spread := flat(global_position) - flat(at)
 	var into := flat(inward).normalized()
@@ -1353,11 +1362,14 @@ func _slam_into_wall(normal: Vector3) -> void:
 	_slam_spent = true
 	_knockback -= normal * minf(_knockback.dot(normal), 0.0)
 	var amount := tune(&"enemy/wall_slam_damage")
+	# The night bot's seed 48: who pushed may be gone (dead, a kamikaze blown) -
+	# the blow is the wall's still, of no one.
+	var source: Node = _push_source if is_instance_valid(_push_source) else null
 	var hit: HitInfo
 	if PLAYER_KINDS.has(_push_kind):
-		hit = PlayerDamage.hit(amount, _push_kind, _push_source, -normal, 0.0, WALL_TAG)
+		hit = PlayerDamage.hit(amount, _push_kind, source, -normal, 0.0, WALL_TAG)
 	else:
-		hit = HitInfo.make(amount, _push_kind, _push_source, -normal, 0.0, WALL_TAG)
+		hit = HitInfo.make(amount, _push_kind, source, -normal, 0.0, WALL_TAG)
 	hurtbox.take_hit(hit)
 	if not health.is_dead():
 		stun(tune(&"enemy/wall_slam_stun"))
@@ -1477,6 +1489,12 @@ func _off_the_edge() -> void:
 		return
 	var info := _unstuck_info(nav.layout(), at, open)
 	info["why"] = "edge"
+	# How far its body lay over the pit's edge (its middle short of it).
+	var over := 0.0
+	for pit: Rect2 in Assemblies.holes_of(nav.layout()):
+		var nearest := at.clamp(pit.position, pit.end)
+		over = maxf(over, body_radius - nearest.distance_to(at))
+	info["depth"] = snappedf(over, 0.01)
 	global_position = Vector3(open.x, global_position.y, open.y)
 	velocity = Vector3.ZERO
 	wall_rescues += 1
@@ -1511,7 +1529,13 @@ func _out_of_walls() -> bool:
 		if _pressed_looks < 2 or not _seen_free:
 			return false
 	elif not _seen_free:
-		# Set there by the game itself (a stage, a dais), never on free floor yet: its place.
+		# Set there by the game itself (a stage, a dais), never on free floor yet:
+		# its place - told once (the critic: a spawn in a prop is the night bot's find).
+		if not _told_set_in:
+			_told_set_in = true
+			var info := _unstuck_info(layout, at, at)
+			info["why"] = "set_in"
+			Events.enemy_unstuck.emit(self, info)
 		return false
 	_pressed_looks = 0
 	var open := nav.nearest_open(at)

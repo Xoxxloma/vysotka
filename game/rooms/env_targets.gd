@@ -43,6 +43,8 @@ const CORNER := 2.0
 ## spawn points, and between the objects.
 const FROM_DOOR := 3.0
 const FROM_SHAFT := 1.5
+## Plan 26 (R-55, the lead): a hole's gap to a wall or a thing is a touch or this at least.
+const POCKET_WAY := 1.6
 const FROM_OBSTACLE := 1.2
 const FROM_PLAYER := 5.0
 const FROM_SPAWN := 2.0
@@ -294,10 +296,23 @@ static func _hatch_rect(at: Vector2, inward: Vector2, size: float) -> Rect2:
 	return Rect2(centre - Vector2(size, size) * 0.5, Vector2(size, size))
 
 
-## Inside the room, off the shaft, the obstacles and every spawn point.
+## Inside the room, off the shaft, the obstacles and every spawn point; no
+## pocket by it (plan 26: a wall or a thing across from it stands against it
+## or a way off it - POCKET_WAY; a corner's nook too; corner to corner, or with
+## a mass between them, is none).
 static func _hatch_fits(layout: RoomLayout, rect: Rect2) -> bool:
 	if not layout.bounds().grow(0.001).encloses(rect):
 		return false
+	var near: Array[Rect2] = Assemblies.walls_of(layout)
+	near.append_array(layout.obstacles)
+	near.append_array(layout.blocks)
+	near.append_array(layout.drops)
+	if layout.has_shaft():
+		near.append(layout.shaft)
+	for solid in near:
+		var gap := Assemblies.facing_gap(rect, solid)
+		if gap >= Assemblies.HOLE_TOUCH and gap < POCKET_WAY and not Assemblies.shielded(rect, solid, near):
+			return false
 	if layout.has_shaft() and layout.shaft.grow(FROM_SHAFT).intersects(rect):
 		return false
 	for drop in layout.drops:

@@ -9,6 +9,7 @@ extends TestCase
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const SHOCK_SCENE := preload("res://enemies/shock.tscn")
 const FUSED_SCENE := preload("res://enemies/fused.tscn")
+const LOADER_SCENE := preload("res://enemies/loader.tscn")
 const SOURCE := &"test_walls26"
 ## The room 24 x 18: its west wall's face at x = -12.
 const WEST := -12.0
@@ -126,17 +127,17 @@ func test_a_shock_worker_grown_at_the_wall() -> bool:
 	return true
 
 
-## The lead (QA's trace of seed 6): no pit - a drop, the shaft, a hatch - stands
-## off a wall by a gap a body is pressed into (a body 0.8 m wide: from WEDGE.x a
-## body gets in, under WEDGE.y it does not fit - the stairwell's 0.5 m held the
-## shock-worker). Every form of both tiers, the boss's arena, both ways round.
-## The gaps to the room's things (their assemblies by the run's picks) and the
-## soak bot's 0.8-1.6 m (R-55) are printed - the generator's (A4).
+## The lead (QA's trace of seed 6, R-55): no pit - a drop, the shaft, a hatch -
+## leaves a pocket: a wall or a thing of the room across from its edge stands
+## against it (under WEDGE.x: no body gets in) or a way off it (BOT_GAP and
+## more); corner to corner, or with a mass between them, is no pocket. Every form of both tiers, the boss's
+## arena, both ways round, on SEEDS of the assemblies.
 const WEDGE := Vector2(0.3, 0.8)
 const BOT_GAP := 1.6
+const SEEDS: Array[int] = [0, 1, 2, 3, 4]
 
 
-func test_no_pit_leaves_a_pocket_by_a_wall() -> bool:
+func test_no_pit_leaves_a_pocket() -> bool:
 	var ids: Array[StringName] = []
 	ids.append_array(RoomTemplates.IDS)
 	ids.append(RoomTemplates.TIER_BOSS)
@@ -145,38 +146,33 @@ func test_no_pit_leaves_a_pocket_by_a_wall() -> bool:
 			if not ids.has(id):
 				ids.append(id)
 	var pockets: Array[String] = []
-	var told: Array[String] = []
 	var checked := 0
 	for id in ids:
 		for mirrored: bool in [false, true]:
-			var layout := RoomTemplates.make(id, mirrored)
-			var pits: Array[Rect2] = []
-			pits.append_array(layout.drops)
-			pits.append_array(layout.hatches)
-			if layout.has_shaft():
-				pits.append(layout.shaft)
-			var name := "%s%s" % [id, " (mirrored)" if mirrored else ""]
-			for pit in pits:
-				checked += 1
-				var room := layout.bounds()
-				for gap: float in [pit.position.x - room.position.x, room.end.x - pit.end.x, pit.position.y - room.position.y, room.end.y - pit.end.y]:
-					if gap > WEDGE.x and gap < WEDGE.y:
-						pockets.append("%s: pit %s %.2f m off a wall" % [name, pit, gap])
-					elif gap >= WEDGE.y and gap < BOT_GAP:
-						told.append("%s: pit %s %.2f m off a wall" % [name, pit, gap])
-				for index in layout.obstacles.size():
-					var thing := layout.obstacles[index]
-					var dx := maxf(thing.position.x - pit.end.x, pit.position.x - thing.end.x)
-					var dz := maxf(thing.position.y - pit.end.y, pit.position.y - thing.end.y)
-					var gap := dx if dz < 0.0 else (dz if dx < 0.0 else -1.0)
-					if gap > WEDGE.x and gap < BOT_GAP:
-						told.append("%s: pit %s %.2f m off %s %s" % [name, pit, gap, layout.obstacle_kind(index), thing])
-	check(checked > 10, "control: pits looked at: %d" % checked)
-	check(pockets.is_empty(), "no pit leaves a pocket by a wall: %d
+			for seed in SEEDS:
+				var layout := RoomTemplates.make(id, mirrored, null, seed)
+				var pits: Array[Rect2] = []
+				pits.append_array(layout.drops)
+				pits.append_array(layout.hatches)
+				if layout.has_shaft():
+					pits.append(layout.shaft)
+				var name := "%s%s seed %d" % [id, " (mirrored)" if mirrored else "", seed]
+				var near: Array[Rect2] = Assemblies.walls_of(layout)
+				near.append_array(layout.obstacles)
+				near.append_array(layout.blocks)
+				for pit in pits:
+					checked += 1
+					for solid in near:
+						var gap := Assemblies.facing_gap(pit, solid)
+						if gap >= WEDGE.x and gap < BOT_GAP and not Assemblies.shielded(pit, solid, near) and pockets.size() < 200:
+							var index := layout.obstacles.find(solid)
+							var what := String(layout.obstacle_kind(index)) if index >= 0 else "a wall"
+							pockets.append("%s: pit %s %.2f m off %s %s" % [name, pit, gap, what, solid])
+	check(checked > 50, "control: pits looked at: %d" % checked)
+	check(pockets.is_empty(), "no pit leaves a pocket: %d
 %s" % [pockets.size(), "
 ".join(pockets)])
-	print("    pits off a wall or a thing by %.1f-%.1f m (the generator's, R-55): %d" % [WEDGE.x, BOT_GAP, told.size()])
-	for line in told:
+	for line in pockets:
 		print("      " + line)
 	return true
 
@@ -218,4 +214,51 @@ func test_a_fused_grown_into_its_machine_keeps_its_place() -> bool:
 	var fused := _enemy(FUSED_SCENE, Vector3(0.0, 0.0, -5.7))
 	await _physics(40)
 	check_eq(fused.wall_rescues, 0, "the guard never put it back")
+	return true
+
+
+## QA's seed 6 (a loader pressed 7 cm into the wall as it came in): a way's spot
+## is EntryPoint.DEPTH off the wall - a body wider than that starts its own
+## radius in, never pressed into the wall it comes through.
+func test_a_wide_body_comes_in_clear_of_the_wall() -> bool:
+	_room()
+	await _physics(2)
+	var loader := LOADER_SCENE.instantiate() as Enemy
+	loader.setup(null, _arena.nav)
+	loader.position = Vector3(WEST + EntryPoint.DEPTH, 0.0, 0.0)
+	add_node(loader)
+	await _physics(1)
+	check(loader.body_radius > EntryPoint.DEPTH, "control: a loader wider than the way's depth: %.2f" % loader.body_radius)
+	loader.enter_from({"at": Vector3(WEST + EntryPoint.DEPTH, 0.0, 0.0), "inward": Vector3.RIGHT}, 1.0)
+	check(_in_from_wall(loader) >= loader.body_radius + Enemy.ENTRY_CLEAR - 0.01, "it starts clear of the wall: %.2f m in" % _in_from_wall(loader))
+	await _physics(70)
+	check_eq(loader.wall_rescues, 0, "never put back")
+	return true
+
+
+## The night bot's seed 48 (SCRIPT ERROR: argument 3 previously freed in
+## _slam_into_wall): who pushed it is gone before it meets the wall - the slam
+## counts all the same (its damage, its stun, Events.wall_slammed), of no one.
+func test_a_slam_whose_pusher_is_gone() -> bool:
+	for kind: StringName in [HitInfo.KIND_MELEE, HitInfo.KIND_AREA]:
+		_room()
+		await _physics(2)
+		var slams: Array[HitInfo] = []
+		var on_slam := func(_enemy: Node3D, hit: HitInfo) -> void: slams.append(hit)
+		Events.wall_slammed.connect(on_slam)
+		var enemy := _enemy(CREEP_SCENE, Vector3(WEST + 2.0, 0.0, 0.0))
+		await _physics(3)
+		var pusher := Node3D.new()
+		add_node(pusher)
+		var speed := enemy.tune(&"enemy/wall_slam_speed") * 3.0
+		enemy.hurtbox.take_hit(HitInfo.make(0.1, kind, pusher, Vector3.LEFT, speed))
+		pusher.free()
+		await _physics(40)
+		Events.wall_slammed.disconnect(on_slam)
+		check_eq(slams.size(), 1, "%s: the slam counted" % kind)
+		if not slams.is_empty():
+			check(slams[0].source == null, "%s: of no one" % kind)
+		enemy.queue_free()
+		_arena.queue_free()
+		await _physics(2)
 	return true
