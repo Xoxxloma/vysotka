@@ -3,13 +3,14 @@
 ## round the hole in four thin slabs of its own material (the Floor's box is hidden;
 ## its body stays whole); the well's walls go PIT_DEPTH down, dark at the top
 ## and black below, onto a black bottom. Task 4 (rule 5, the lead after
-## 6120618): no white and black edge - the shaft is a thing: a steel edge of dark
-## angle iron round the hole, the remains of a fence on its sides that face the
-## room (railing_broken, posts without it), the cable of the lift hanging into it
-## and a faint cold light from below - but in the ventilation (rules §8г.20, no
-## railings there): a hole torn in the sheet steel, dark inside (_torn). It only
-## draws: the shaft's body, the edge that keeps walkers out and the fall stay
-## the Arena's.
+## 6120618): no white and black edge - the shaft is a thing. Task 29 (the
+## author): the freight lift's shaft on tiers 1-2 - the angle iron round the
+## hole, a yellow-black band and a low tube railing on its sides that face the
+## room, guide rails and cables down the well, the lift's amber lamp in it, a
+## faint cold light from below (_steel); but in the ventilation (rules §8г.20,
+## no railings there; kept by the lead on task 29): a hole torn in the sheet
+## steel, dark inside (_torn). It only draws: the shaft's body, the edge that
+## keeps walkers out and the fall stay the Arena's.
 class_name ShaftLook
 extends RefCounted
 
@@ -25,7 +26,6 @@ const EDGE_NAME := "SteelEdge"
 const COLOR_STEEL := Color(0.24, 0.25, 0.28)
 const ANGLE_WIDTH := 0.12
 const ANGLE_HEIGHT := 0.07
-const FENCE_HEIGHT := 1.0
 const COLOR_GLOW := Color(0.55, 0.62, 0.75)
 const GLOW_ENERGY := 0.8
 const GLOW_REACH := 4.5
@@ -39,6 +39,29 @@ const TORN_REACH := Vector2(0.12, 0.4)
 const TORN_BEND := Vector2(20.0, 70.0)
 const TORN_THICK := 0.02
 const COLOR_TORN := Color(0.36, 0.38, 0.41)
+## The four sides of a hole, outward.
+const SIDES: Array[Vector2] = [Vector2(0.0, -1.0), Vector2(0.0, 1.0), Vector2(-1.0, 0.0), Vector2(1.0, 0.0)]
+## Task 29, §1: a side faces the room when the floor goes on this far past it.
+const OPEN_PAST := 0.4
+## The band of yellow-black stripes outside the angle iron, its stripes this long.
+const LIFT_BAND := 0.16
+const LIFT_BAND_HEIGHT := 0.03
+const LIFT_STRIPE := 0.35
+## The low railing: its top rail this high, its tubes this thick, its posts about this far apart.
+const LIFT_RAIL_HEIGHT := 0.9
+const LIFT_TUBE := 0.025
+const LIFT_POST_STEP := 1.0
+const RAILING_NAME := "Railing"
+## The guide rails (x by z) down the well's side walls.
+const GUIDE_SIZE := Vector2(0.08, 0.14)
+## The lift's cables, this many, this far apart.
+const CABLES := 3
+const CABLE_APART := 0.12
+## The lift's lamp: its housing, how far under the floor, its lens dark till a lift comes.
+const LAMP_NAME := "LiftLamp"
+const LAMP_SIZE := Vector3(0.18, 0.14, 0.1)
+const LAMP_DROP := 0.35
+const LAMP_OFF := Color(0.3, 0.17, 0.04)
 
 
 ## Dresses the shaft of `layout` in `geometry` (with its Floor and Shaft
@@ -279,8 +302,16 @@ static func _sparks(hole: Rect2, low: float) -> GPUParticles3D:
 	return sparks
 
 
-## The shaft as a thing: the angle iron round the hole, what is left of a fence
-## on its sides that face the room, the lift's cable, a cold light from below.
+## Task 29, §1 (the author: the holes «как шахта» become the freight lift's
+## shafts): a square well with a frame - the angle iron round the hole, a muted
+## yellow-black band outside it on the sides that face the room (the workshops'
+## markings, MARK_YELLOW: never the elite's gold), a low tube railing past the
+## band on those sides (none against a wall), the guide rails down the well's
+## side walls, the lift's cables into the dark, its amber lamp on the well's far
+## wall under the floor (dark till a lift comes: FreightLift), the cold light
+## from below. It only draws: its body and fall stay the Arena's (the author on
+## task 29: «пусть пока умирают» - a body knocked over shaft/min_speed goes
+## over the railing, a walker is held by the edge).
 static func _steel(layout: RoomLayout, hole: Rect2, top: float) -> Node3D:
 	if not layout.railings:
 		return _torn(hole, top)
@@ -292,7 +323,7 @@ static func _steel(layout: RoomLayout, hole: Rect2, top: float) -> Node3D:
 	steel.roughness = 0.45
 	var half := hole.size * 0.5
 	var centre := hole.get_center()
-	for side: Vector2 in [Vector2(0.0, -1.0), Vector2(0.0, 1.0), Vector2(-1.0, 0.0), Vector2(1.0, 0.0)]:
+	for side: Vector2 in SIDES:
 		var along_x := side.y != 0.0
 		var length := hole.size.x if along_x else hole.size.y
 		var angle := BoxMesh.new()
@@ -303,36 +334,21 @@ static func _steel(layout: RoomLayout, hole: Rect2, top: float) -> Node3D:
 		var at := centre + side * (half + Vector2(ANGLE_WIDTH, ANGLE_WIDTH) * 0.5)
 		bar.position = Vector3(at.x, top + ANGLE_HEIGHT * 0.5, at.y)
 		edge.add_child(bar)
-	# The fence on the sides that face the room: the south one, and the one
-	# towards the middle of the room.
-	var sides: Array[Vector2] = [Vector2(0.0, 1.0), Vector2(-signf(centre.x) if absf(centre.x) > 0.01 else 1.0, 0.0)]
-	var scene := ObstacleLook.scene_of("railing_broken")
-	for side in sides:
-		var along_x := side.y != 0.0
-		var length := hole.size.x if along_x else hole.size.y
-		var at := centre + side * (half + Vector2(ANGLE_WIDTH, ANGLE_WIDTH))
-		if scene != null:
-			var box := ObstacleLook.bounds_of("railing_broken")
-			var scale := minf(length * 0.8 / maxf(box.size.x, 0.001), FENCE_HEIGHT / maxf(box.size.y, 0.001))
-			var fence := scene.instantiate() as Node3D
-			fence.name = "Fence"
-			fence.scale = Vector3.ONE * scale
-			fence.rotation = Vector3(0.12 * side.y, 0.0 if along_x else PI * 0.5, 0.08)
-			fence.position = Vector3(at.x, top - box.position.y * scale, at.y)
-			edge.add_child(fence)
-		else:
-			for i in 3:
-				var post := BoxMesh.new()
-				post.size = Vector3(0.06, FENCE_HEIGHT, 0.06)
-				post.material = steel
-				var mesh := MeshInstance3D.new()
-				mesh.mesh = post
-				var t := (float(i) - 1.0) * length * 0.4
-				var spot := at + (Vector2(t, 0.0) if along_x else Vector2(0.0, t))
-				mesh.position = Vector3(spot.x, top + FENCE_HEIGHT * 0.5, spot.y)
-				mesh.rotation.z = 0.15 * float(i - 1)
-				edge.add_child(mesh)
+	var open := open_sides(layout, hole)
+	_band(edge, hole, top, open)
+	var railing := _railing(hole, top, open, steel)
+	if railing.get_child_count() > 0:
+		edge.add_child(railing)
+	for guide in _guides(hole, top, steel):
+		edge.add_child(guide)
 	edge.add_child(_cable(hole, top, steel))
+	for index in range(1, CABLES):
+		var more := _cable(hole, top, steel)
+		more.name = "Cable%d" % (index + 1)
+		more.position.x += CABLE_APART * float(index)
+		more.rotation.z = -0.02 * float(index)
+		edge.add_child(more)
+	edge.add_child(_lamp(layout, hole, top, open))
 	var glow := OmniLight3D.new()
 	glow.name = "Glow"
 	glow.position = Vector3(centre.x, top - PIT_DEPTH * 0.6, centre.y)
@@ -342,6 +358,149 @@ static func _steel(layout: RoomLayout, hole: Rect2, top: float) -> Node3D:
 	glow.shadow_enabled = false
 	edge.add_child(glow)
 	return edge
+
+
+## The sides of `hole` (of SIDES) that face the room: past them is floor, not a
+## wall (the shafts by a far wall: three; in a corner: two; in the middle: four).
+static func open_sides(layout: RoomLayout, hole: Rect2) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var room := layout.bounds().grow(-0.05)
+	var half := hole.size * 0.5
+	for side: Vector2 in SIDES:
+		if room.has_point(hole.get_center() + side * (half + Vector2(OPEN_PAST, OPEN_PAST))):
+			out.append(side)
+	return out
+
+
+## Task 29: the yellow-black band round the frame on its `open` sides - stripes
+## LIFT_STRIPE long across it, the workshops' markings (MARKINGS_GROUP).
+static func _band(edge: Node3D, hole: Rect2, top: float, open: Array[Vector2]) -> void:
+	var yellow := StandardMaterial3D.new()
+	yellow.albedo_color = MARK_YELLOW
+	yellow.roughness = 0.9
+	var black := StandardMaterial3D.new()
+	black.albedo_color = MARK_BLACK
+	black.roughness = 0.9
+	var half := hole.size * 0.5
+	var out := ANGLE_WIDTH + LIFT_BAND
+	for side in open:
+		var along_x := side.y != 0.0
+		var axis := Vector2(1.0, 0.0) if along_x else Vector2(0.0, 1.0)
+		# Its ends run on round a corner whose next side is open too.
+		var low := -(hole.size.x if along_x else hole.size.y) * 0.5 - (out if open.has(-axis) else 0.0)
+		var high := (hole.size.x if along_x else hole.size.y) * 0.5 + (out if open.has(axis) else 0.0)
+		var count := maxi(roundi((high - low) / LIFT_STRIPE), 2)
+		var piece_length := (high - low) / count
+		for i in count:
+			var stripe := BoxMesh.new()
+			stripe.size = Vector3(piece_length, LIFT_BAND_HEIGHT, LIFT_BAND) if along_x else Vector3(LIFT_BAND, LIFT_BAND_HEIGHT, piece_length)
+			stripe.material = yellow if i % 2 == 0 else black
+			var piece := MeshInstance3D.new()
+			piece.name = "Mark%d" % edge.get_child_count()
+			piece.mesh = stripe
+			piece.add_to_group(MARKINGS_GROUP)
+			var at := hole.get_center() + side * (half + Vector2(ANGLE_WIDTH + LIFT_BAND * 0.5, ANGLE_WIDTH + LIFT_BAND * 0.5)) + axis * (low + (float(i) + 0.5) * piece_length)
+			piece.position = Vector3(at.x, top + LIFT_BAND_HEIGHT * 0.5, at.y)
+			edge.add_child(piece)
+
+
+## Task 29: the low railing of steel tubes past the band on the `open` sides -
+## posts about LIFT_POST_STEP apart, a top rail and a middle one.
+static func _railing(hole: Rect2, top: float, open: Array[Vector2], steel: Material) -> Node3D:
+	var railing := Node3D.new()
+	railing.name = RAILING_NAME
+	var half := hole.size * 0.5
+	var out := ANGLE_WIDTH + LIFT_BAND + LIFT_TUBE
+	for side in open:
+		var along_x := side.y != 0.0
+		var axis := Vector2(1.0, 0.0) if along_x else Vector2(0.0, 1.0)
+		# Round a corner to the next open side; against a wall, a tube's width off it.
+		var low := -(hole.size.x if along_x else hole.size.y) * 0.5 + (-out if open.has(-axis) else LIFT_TUBE)
+		var high := (hole.size.x if along_x else hole.size.y) * 0.5 + (out if open.has(axis) else -LIFT_TUBE)
+		var line := hole.get_center() + side * (half + Vector2(out, out))
+		for height: float in [LIFT_RAIL_HEIGHT, LIFT_RAIL_HEIGHT * 0.5]:
+			var tube := CylinderMesh.new()
+			tube.top_radius = LIFT_TUBE
+			tube.bottom_radius = LIFT_TUBE
+			tube.height = high - low
+			tube.radial_segments = 8
+			tube.material = steel
+			var rail := MeshInstance3D.new()
+			rail.name = "Rail%d" % railing.get_child_count()
+			rail.mesh = tube
+			var at := line + axis * (low + high) * 0.5
+			rail.position = Vector3(at.x, top + height, at.y)
+			# A cylinder stands along y: laid along x (z) by turning it about z (x).
+			rail.rotation = Vector3(0.0, 0.0, PI * 0.5) if along_x else Vector3(PI * 0.5, 0.0, 0.0)
+			railing.add_child(rail)
+		var posts := maxi(ceili((high - low) / LIFT_POST_STEP), 1)
+		for i in posts + 1:
+			var tube := CylinderMesh.new()
+			tube.top_radius = LIFT_TUBE
+			tube.bottom_radius = LIFT_TUBE
+			tube.height = LIFT_RAIL_HEIGHT
+			tube.radial_segments = 8
+			tube.material = steel
+			var post := MeshInstance3D.new()
+			post.name = "Post%d" % railing.get_child_count()
+			post.mesh = tube
+			var at := line + axis * lerpf(low, high, float(i) / posts)
+			post.position = Vector3(at.x, top + LIFT_RAIL_HEIGHT * 0.5, at.y)
+			railing.add_child(post)
+	return railing
+
+
+## Task 29: the lift's guide rails down the well's two side walls (across the
+## far one: the cabin runs between them).
+static func _guides(hole: Rect2, top: float, steel: Material) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	var centre := hole.get_center()
+	for x: float in [hole.position.x + GUIDE_SIZE.x * 0.5, hole.end.x - GUIDE_SIZE.x * 0.5]:
+		var rail := BoxMesh.new()
+		rail.size = Vector3(GUIDE_SIZE.x, PIT_DEPTH, GUIDE_SIZE.y)
+		rail.material = steel
+		var guide := MeshInstance3D.new()
+		# (Numbered: a second child of the same name would be renamed.)
+		guide.name = "Guide%d" % (out.size() + 1)
+		guide.mesh = rail
+		guide.position = Vector3(x, top - PIT_DEPTH * 0.5, centre.y)
+		out.append(guide)
+	return out
+
+
+## Task 29: the lift's amber lamp on the well's far wall just under the floor -
+## seen from the camera inside the well; its lens dark till a lift comes
+## (FreightLift lights and blinks it).
+static func _lamp(layout: RoomLayout, hole: Rect2, top: float, open: Array[Vector2]) -> Node3D:
+	var lamp := Node3D.new()
+	lamp.name = LAMP_NAME
+	# The far wall of the well: its north one unless the shaft is turned so that
+	# north is open and south a wall.
+	var far := Vector2(0.0, -1.0) if not open.has(Vector2(0.0, -1.0)) or open.has(Vector2(0.0, 1.0)) else Vector2(0.0, 1.0)
+	var at := hole.get_center() + far * (hole.size * 0.5 - Vector2(LAMP_SIZE.z, LAMP_SIZE.z) * 0.5)
+	lamp.position = Vector3(at.x, top - LAMP_DROP, at.y)
+	var housing := BoxMesh.new()
+	housing.size = LAMP_SIZE
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = COLOR_STEEL
+	housing.material = dark
+	var body := MeshInstance3D.new()
+	body.name = "Housing"
+	body.mesh = housing
+	lamp.add_child(body)
+	var glass := SphereMesh.new()
+	glass.radius = LAMP_SIZE.x * 0.38
+	glass.height = LAMP_SIZE.x * 0.76
+	var off := StandardMaterial3D.new()
+	off.albedo_color = LAMP_OFF
+	off.roughness = 0.3
+	glass.material = off
+	var lens := MeshInstance3D.new()
+	lens.name = "Lens"
+	lens.mesh = glass
+	lens.position = Vector3(0.0, 0.0, -far.y * LAMP_SIZE.z * 0.5)
+	lamp.add_child(lens)
+	return lamp
 
 
 ## Rules §8г.20 (the author: «перил в вентиляции нет совсем»): the shaft of
