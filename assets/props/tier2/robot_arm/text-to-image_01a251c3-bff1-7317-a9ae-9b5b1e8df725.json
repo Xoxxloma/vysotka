@@ -1,0 +1,16 @@
+{
+  "id": "01a251c3-bff1-7317-a9ae-9b5b1e8df725",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An industrial robotic arm on a short square base, dull grey steel, yellow-black striped joints, worn paint, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668113296,
+  "started_at": 1796668113452,
+  "finished_at": 1796668134196,
+  "expires_at": 1796927334196,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251c3-bff1-7317-a9ae-9b5b1e8df725_0.png?Expires=1796927334&Signature=RM-PbjRmvn6EILH58y7CMEVxijK-U9AXK-XklYmhZunAvSn4fI8vfMOePyIj43uPBJwfO9b5B5RTybmIiMGiN7cOUnDpxXC6eoGtqdBytJ4Zo-ltv-7OSM9~nX~S5myi~sU8x4nzXgbgY472-bY6YzSC8kCwoz139nVcwMOK2wFpbpNe91q9yeBvrIEiy8CJuuHPMOYdxdeFYMJ~AG-ZFgQOWD4xqSfu-mEho7fH0JumE8VpTxuxOoQR1I6kuJYujkmob~YLnemjsqE1e2kML8KIyr~GTeahh65sjiqybDvIjeR2bO46cHSrC~g25xts1Y2qxRrLNPJm9uABQW21YQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

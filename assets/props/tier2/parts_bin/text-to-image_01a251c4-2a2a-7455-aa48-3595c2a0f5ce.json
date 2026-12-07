@@ -1,0 +1,16 @@
+{
+  "id": "01a251c4-2a2a-7455-aa48-3595c2a0f5ce",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A steel mesh bin full of grey metal machine parts, grey steel frame, forklift slots at the bottom, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668140653,
+  "started_at": 1796668140739,
+  "finished_at": 1796668162374,
+  "expires_at": 1796927362374,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251c4-2a2a-7455-aa48-3595c2a0f5ce_0.png?Expires=1796927362&Signature=n9NP888Pv9N3PoPRTk-RqUN-4S1aiUlvaoW7K8PfqkqnnsMK1WcuSP-Hk8Ql8XyjB~uPO-FxWzrYkJLuLBlc9XoBjzo3qz9i7A6hYEaIdHOw5An3UerKiIEv~2F6I7niRBjbPNlXviPHbwPu42HIeRLA2BT90aZiKejCOzWI3wQiJhuRU5xiEK9lhfwFOMhzTki~TBP2zfga0kkQ7~VsdqmNj06LgVckUw7IcFHJna40eDGxsBDQQjnOgnCt3aqAKjAO80pdMlD20pTtqYsxDXwgX9vQX~ZxjvmCZ0OFVOfBaYeovml2EVvInitoK9oxFiMV6tr9hnKNGtJpmC3~Pw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

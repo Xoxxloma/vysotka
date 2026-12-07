@@ -1,0 +1,16 @@
+{
+  "id": "01a251c4-fef9-70b6-a6be-dea45d87e4ff",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A long cutting table with a sheet of grey fabric and pale paper sewing patterns, large scissors, grey steel legs, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668194844,
+  "started_at": 1796668194902,
+  "finished_at": 1796668217640,
+  "expires_at": 1796927417640,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251c4-fef9-70b6-a6be-dea45d87e4ff_0.png?Expires=1796927417&Signature=RhJnytj5Ty1~xDRlI3GZejzzRt6q~oDLNkMp~3GyeWyJvFK9X~vqyuJRebBmZql~vR7jVAE2IiZFKYGdq3CiAhmy~SJUiBUHakskZUllp2RTh1Vtv9pUPHx2MaiEXtxKb821r68ZHuOd~DPbH1UQ~zmopik202a9XskjBZCbKYKErtWkAyThJgD0bZgfCQMI~oznuMa6NjTQoEKbdGrirGYGZxJUmbkry-KEAZ5S-EI~1nKAXdRj3DF1zpMhAhzBFKvUR4jD6q53W3zxF03O9jGRvVONSAEjmz9uVZwyN9HnZCnnMaq5LneqiB9LwI3k~q1-0QDQAzXLq7owPiqqNg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

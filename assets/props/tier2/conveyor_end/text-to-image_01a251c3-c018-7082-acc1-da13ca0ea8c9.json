@@ -1,0 +1,16 @@
+{
+  "id": "01a251c3-c018-7082-acc1-da13ca0ea8c9",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "The end section of an assembly conveyor with a boxy grey motor housing, yellow-black striped edges, dark rubber belt, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668113469,
+  "started_at": 1796668113539,
+  "finished_at": 1796668134483,
+  "expires_at": 1796927334483,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251c3-c018-7082-acc1-da13ca0ea8c9_0.png?Expires=1796927334&Signature=nRISDWdK2bO22L0rDh6LwhLC9QFCvNozdVCpa-QPxqYcMJTjXaR4xTUgEJMvTcW5hoT-sHdw8jSLP6vECTTekLlEjRikbeFf87LrJnhQDepTn34adlO5DfpHagvyCl0yRiG3aJvqMVHXrdAydF~kZw48KaXVjY3qOr7VDC6x-8ps-k2EMU4Q84~-Yaw9h7IRX89yaUrF-d2lzvUVKkF34GDCdQz1uEpwPcuzez8FnYnaoEkQqYQpHkhna8S5XylYiCPfJBKBl7FiHPk7HLxu~k1OBGDgdbxDMoMV5CepEyhfBGfP-0~yGLIiMLTgXb~OJshd-cvU848qM593RQOYiQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

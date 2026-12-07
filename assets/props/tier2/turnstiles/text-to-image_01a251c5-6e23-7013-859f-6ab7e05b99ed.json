@@ -1,0 +1,16 @@
+{
+  "id": "01a251c5-6e23-7013-859f-6ab7e05b99ed",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A steel factory turnstile with three rotating arms and a grey card reader with a small amber light, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668223290,
+  "started_at": 1796668223315,
+  "finished_at": 1796668243803,
+  "expires_at": 1796927443803,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251c5-6e23-7013-859f-6ab7e05b99ed_0.png?Expires=1796927443&Signature=gDCwl0VnBZUgBeUVrt2gflNSdqO5nTgE4doGlSvg0FXipHolTvFaNzFXSl2Mzy5JY9usoORX3pgDRgofqlXZi8--6QtK41CyP~i~qW1sAmuQm7O9TZaDRdIAgRpAi8zlC1KQwi9ELtQPfWJu2rUIZjoZOfMXF-FMCH30st42gbE4VmCMkpIgyJ10qHiPGl6kXnYHmBFYTX81vVkjJT2g2N6DXMAA1RPi5o0kCEDfAmgSVNJMYAgKDia~8RLq1ugRj9wDLufpjhCOWjZFdb-zE~WhRLfS8mJimb8efeZ423iOvdcgi6m0cOJ0FDjkN3Q3o3J7fBq36GFTZ5aXmmBHMQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

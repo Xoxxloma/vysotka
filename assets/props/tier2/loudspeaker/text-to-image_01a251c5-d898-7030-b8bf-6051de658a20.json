@@ -1,0 +1,16 @@
+{
+  "id": "01a251c5-d898-7030-b8bf-6051de658a20",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A Soviet loudspeaker horn of grey steel mounted on a wall bracket, with a small grey AI-era receiver box and a cable, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668250614,
+  "started_at": 1796668250743,
+  "finished_at": 1796668272508,
+  "expires_at": 1796927472508,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251c5-d898-7030-b8bf-6051de658a20_0.png?Expires=1796927472&Signature=IolUJcrERG0Nn76BfDOy5vwvi3zV8n3Ed53F5ErpZvuAwH0A~uw98KNydNAHzHD2qilvuzJSDrZazVVQrxcvodCIFkzbl5qepbrJiIiMg6EqnnYTCzqWiCUQDZlr7Y49WEEuhdwuSkFg-BHI2oMqqYwWWvWpcmCTFS60qJNRwFD1aG2dF4ZKDPrT1XCk5uVPPTTUd6-CZAmlCqJ2feZoDRwBQkewSM5lMVsZSMHp-netLKOiwczh3wc54wdrz9~ewezV4Wzl~F~4sSZQk6ClcoghU~jB0CxHtVlAUo48w9x9TsWa4QzBoso505TjhltIYMDE4usDo8oiR3UMa1hW6A__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

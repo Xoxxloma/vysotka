@@ -1,0 +1,16 @@
+{
+  "id": "01a251ca-41f4-7363-9e63-023e71281943",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact conveyor section, its frame, legs, yellow-black striped edges, camera angle, background and style completely unchanged. Only remove every metal part and object lying on the belt: the dark rubber belt is clean and empty along its whole length.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668541176,
+  "started_at": 1796668541206,
+  "finished_at": 1796668554984,
+  "expires_at": 1796927754984,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251ca-41f4-7363-9e63-023e71281943_0.png?Expires=1796927754&Signature=i6pG94x-AfCjhSeSuatgjEL8f3DP-hCxv~rnWiKHaKl7RpxU3sfgfInnCtIeDAEfLJOrsv7WNEatzYEs94f7eja1k~thVTDypc4d6a9ft2zn~HOLZQV8~gOHIL-2OtzvEWhAh6aVwe1z6H~3V~akwEbMvubikBAl9N7OrjdSQtq4p0mQELXuhm1wKzHb12PiXQKU4oTWKt014cOl6STEu0W2z9OH3dDKom1ESW1neIOWLq3BKS--hKeeijFrN3jC7ycSjNegH9hcGCzfsSjJcpmOj5WnLe1n6VhOfQOk7fzI67nMtqbTVU4lyn7JemWhq-7nhaG5sH0wM07AdDRLoA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

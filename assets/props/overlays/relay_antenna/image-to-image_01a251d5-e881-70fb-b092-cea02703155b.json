@@ -1,0 +1,16 @@
+{
+  "id": "01a251d5-e881-70fb-b092-cea02703155b",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact relay unit, its box, antenna mast, cable, mounting plate, camera angle, background and style completely unchanged. Only remove the small satellite dish and its arm: nothing is attached where the dish was.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796669305788,
+  "started_at": 1796669307070,
+  "finished_at": 1796669321883,
+  "expires_at": 1796928521883,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251d5-e881-70fb-b092-cea02703155b_0.png?Expires=1796928521&Signature=djGh7pbPm7-3u5llG2QGpByFdWAUPCbmFGbU3UbLmEiM08TyUjBTFb7a1mXnvHhVqPeW2MMNhfR4kTUYYUcz7QLh6XvZVwHHTyzkAk1aFc-DTE9H4BCQ220JBX-i0stQQ7HCatIq-lCJldQDoV1L7tBEe7R9KTtz6rScGoilhHDTOS9IZk9b7I~kYCqg7zmE3YgcgPF6wXG4tIB0bzCtIW4ul4H2HzquHfLR5lxYyT6nKHm5erzwbYZY8BY3aVh416Ea9XMcfNommb3dAT468b4q-pRfY3yXx1eXi1lMdHbDnq2fJCmjUXiSMeJ6ZoBDU5JC91kg9mHilIbEahiqUQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

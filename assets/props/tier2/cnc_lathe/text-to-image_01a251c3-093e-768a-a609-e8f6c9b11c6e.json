@@ -1,0 +1,16 @@
+{
+  "id": "01a251c3-093e-768a-a609-e8f6c9b11c6e",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An old Soviet lathe retrofitted with a grey AI-era control module and a small dim amber screen, stenciled blank inventory plate, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668066420,
+  "started_at": 1796668066466,
+  "finished_at": 1796668092404,
+  "expires_at": 1796927292404,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251c3-093e-768a-a609-e8f6c9b11c6e_0.png?Expires=1796927292&Signature=kLsob2uDWkoj0NBzbntc7p2mS6Sgc1u~h~PLwbrb15pCtXojnnZ6~c4yUeAw~lH7kQA4dGmn35eZxZl5vW8oS6DqLda9ahDYKpnUayKCQC8K8HnWXjZ1pKh4z6O~hcLUHEMUBn4tNtygt8xfTV2w7AZx644GdhJtNicAC-nbvx1zmcG~bCIKtyBif2wzDKCsg-aMZ4-y1olLfh3zyvPkey-gZzp0i6FC8DibLHdOp-hrk7Gwk7IYfxjKPNPdRVPHW8clEXf5GbAh7DBMY3eHbfVE~dQXrFhd5lvjCTxxrmfG~2er-2nOxzJq47jKIORHKuiuLXyr8BpeDV9ryIdVqw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a251c6-3fa7-703b-8723-901fa69f2c13",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A grey surveillance camera with a single amber lens on a short wall bracket, a thin cable, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668276898,
+  "started_at": 1796668276931,
+  "finished_at": 1796668296253,
+  "expires_at": 1796927496253,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251c6-3fa7-703b-8723-901fa69f2c13_0.png?Expires=1796927496&Signature=bORBGW2P5nG8QDeniCp~bHO1up~EenaIarev9V4qD~bxAQplUv~r21wluuhW4bBjEir552~NlVzdY4QCv6NKElYZDHTNCt9JywuxQuzyqj7PXmkUmWyVA2UxnsCVOT~8J4pprT9~gbJ-FhMuNwVcnohBE8HVWlsiYm-mBlIp0-evsNpfN3reCnHjSmsmUuX4kQt3yDCdwWzhTBc1H4vwFK9v1OxnsgNbHT44oEHpw1wp1c4EnzWFuggAsVoBFlI26PkcXf5LHZnuyYq28VNcERHDkV--11Ys7bBqHgHpW7KJ~6RrE2wZUbJYi6d-BDZ38Mz2wry69fAlh5vmli9Z3g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

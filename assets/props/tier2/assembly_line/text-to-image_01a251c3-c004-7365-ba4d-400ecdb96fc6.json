@@ -1,0 +1,16 @@
+{
+  "id": "01a251c3-c004-7365-ba4d-400ecdb96fc6",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A straight 4-metre section of an assembly conveyor belt, grey steel frame with yellow-black striped edges, dark rubber belt, a few metal parts on it, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668113412,
+  "started_at": 1796668113533,
+  "finished_at": 1796668135535,
+  "expires_at": 1796927335535,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251c3-c004-7365-ba4d-400ecdb96fc6_0.png?Expires=1796927335&Signature=knYhqDxIFxD5PkHqzWB0-NvkMc3bh9AJ8ggzlkoYIkplZTLINYxH9aA3vj6aOF5F5as40njORGnEwUfyvdBvBDSML55sy0ju1i5vMY9aSU03oZeKv-jfJk15B1N10l~JjJZiIqOlgWPtM1prGHlgK2~8Y~RGHJtsATnLgzbcKZ~Ek5lpbIDG8097qJpXKplpHJbLbLuMYaFxl9eJuKrU6RD4zHXFgNS4qSeOviNFox4lk3QOsCqAn4zutACinyBdjffqky~-UeX2dPx1fj5gk-NlapfVv0TSyvKptKNdkjCzPe0xtVwfVCP7r2ApBTUlJkjnlN-g-248PM5JCaD7qQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

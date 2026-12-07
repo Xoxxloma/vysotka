@@ -1,0 +1,16 @@
+{
+  "id": "01a251c4-fe18-7783-9ccf-d25674b55dfb",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A pale cream headless tailor dress form on a thin dark metal stand, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668194598,
+  "started_at": 1796668194636,
+  "finished_at": 1796668213747,
+  "expires_at": 1796927413747,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251c4-fe18-7783-9ccf-d25674b55dfb_0.png?Expires=1796927413&Signature=NzVP5pT9VbFQNsYCnN5AQFiiFCtnAZCEZWtullwFmw4dyFfgsG0ymZJxfYWSd177lMtLWZp1HUun4cCQpO88nya4V2faDzzzw6ciiGWmayrK8RLdzLwBKOaES6Xrgi~CcHq1WgBH0M-D16Lk6101-Ode3wXlm3~L1hz7fTeBV0WpQaOLRNIU2kjqwyWjkMRk0p0WgAKRxS6dC0tYqsZkdpRzhQnTYx9d5p5~yoEEpMrwISCPMlgQoW7KRLekXzywJkmiRP4Kte9m6SwSNKonbu7iBhFMsTt1NWmYGOvdyc7Sv3uTDzHWItxuCMJrg3UUdObBW3nc9la8jYyT9GiHMg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

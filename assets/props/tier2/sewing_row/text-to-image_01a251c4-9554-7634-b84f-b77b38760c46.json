@@ -1,0 +1,16 @@
+{
+  "id": "01a251c4-9554-7634-b84f-b77b38760c46",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An old Soviet industrial sewing machine on a work table, retrofitted with a grey control module and a small dim amber screen, grey fabric under the needle, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668167686,
+  "started_at": 1796668167700,
+  "finished_at": 1796668192466,
+  "expires_at": 1796927392466,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251c4-9554-7634-b84f-b77b38760c46_0.png?Expires=1796927392&Signature=Z0Rvx3QckHTWMkettBidKOK~PUkRSFKyfBuO5KJH6BzJKNmZDD2cMDHOts6dRxXgyoeTl0oD2uW~~MHCYWGdhq8QplC6FZzqN2YND~h5CPeHdKTWTWjVrPKo-ddOhwePSu0J~RWekWQ20idsugmDSi-4Vc0WyVbn62cB6w-LwWK-nbitOXesgAfefggnEeui8xA0bNfEBpNiQ-2LNTUVmwoNqZeXWQPnuJBo0SELQ-fz6jAGyowhseySmb2WQP80KU88JGG4qvbU4fYaK3CUJIDV6F89BkkdThzYIZKGuR6e0pDqreCyn5rLJX4pWLVvMMFKR65d1OPhi4IJ-to7kA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

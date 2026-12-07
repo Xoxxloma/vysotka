@@ -1,0 +1,16 @@
+{
+  "id": "01a251c5-6a7a-70a0-9ec5-2c1848aa86a8",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A rolling steel rack of identical grey work overalls on hangers, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796668222329,
+  "started_at": 1796668222395,
+  "finished_at": 1796668247259,
+  "expires_at": 1796927447259,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251c5-6a7a-70a0-9ec5-2c1848aa86a8_0.png?Expires=1796927447&Signature=P-fkWWW-~-bBxJjpb27UWtbWQu7qc7TylhAUnoaCTg66LxfO0wrbkkP9W3mtSQjiciS5J-9z7C0MnGZpRwG5~z7OT-dYlMtEJXhOlr5LFfeaex86F5f8-vJY7Nad1RGuaTXat0synXAfle3BoRC46PBbpBlO2~opnBv~5-UQTxAf77ljzZR1p6iGKi-acVutlPrTaxkJDFKx7ydmTlIx07zB0xFCHmWR2T3D7fohLqPY2Q6bOanYozFhDSw-IhXIZ5wmc4tVy~c8mOjbi626HnSGyv9kO1wFGxXjq2SiDBWdY0J-Be4Sx9ejG2bIL~DTY08IQJKtcKc4rH-HZJM22A__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
