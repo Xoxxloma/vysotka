@@ -39,7 +39,7 @@ Style: painted photo-real graphic novel panel, noir, hard shadows, deep blacks, 
 **Хвост запроса — прорывы** (реальность):
 
 ```
-Style: painted photo-real graphic novel panel, noir, hard shadows, deep blacks, cold desaturated night palette; warm incandescent light is the only warmth, and the three companions wear warm ochre tones. Metal is grey steel. No red anywhere, no teal or cyan, no purple, no glowing outlines or rim light. Leave clean empty space for a caption box but do not draw it. No text, no letters, no numbers, no speech balloons.
+Style: painted photo-real graphic novel panel, noir, hard shadows, deep blacks, cold desaturated night palette; warm incandescent light is the only warmth, and the three companions wear warm ochre tones. The city's technology — screens and small lights — glows dim amber, as in the game. Metal is grey steel. No red anywhere, no teal or cyan, no purple, no glowing outlines or rim light. Leave clean empty space for a caption box but do not draw it. No text, no letters, no numbers, no speech balloons.
 ```
 
 Для панели 2.3 вместо «no purple» — «the only purple is the branching lightning discharge along his arm; the wall panel glows dim amber».
@@ -54,13 +54,13 @@ Style: painted photo-real graphic novel panel, noir, hard shadows, deep blacks, 
   - **бирюзы у Рыжего нет — ни во вступлении, ни в прорывах: линзы и барабан не светятся** (автор, 7 декабря 2026, задание 27);
   - сигналов дома нет: ни табло, ни глаза, ни плакатов, ни голограмм;
   - тепло — только у реальности: лампа салона, фары, тёплая охра одежды троих (арт-библия §2). Ночь холодная;
-  - янтарь — тусклые экраны города во вступлении и панель умного дома в «Дело» (2.3, 2.4).
+  - янтарь — техника города и в реальности: экраны и огни, тусклые, как в игре (автор, 7 декабря 2026); в «Деле» янтарём горит панель умного дома (2.3, 2.4).
 - **Облик:**
   - в каждом кадре должно читаться то, по чему троих узнают в подвале (story.md, «Подвал: трое»): у учителя очки с треснувшей линзой и бабочка из кабеля, у инженера механическая рука больше, чем у Рыжего, и сварочная маска на лбу, у врача перчатки водителя и куртка со светоотражающими полосами;
   - лицо Рыжего крупно не показываем;
   - **барабан в реальности — на шесть камор** (characters.md: «шесть камор, в каморах кассеты-отмычки»), серая сталь. Седьмой, фиолетовой, нет: проклятая камора — это психоз (story.md, «Механика = сюжет»);
   - **во вступлении барабана нет** — левой руки Рыжего на панелях не видно (автор, 7 декабря 2026): его собрали для дела, а дело открывают прорывы.
-- **Машина** — одна во всех прорывах: машина врача (story.md). Какая она — вопрос 2. На черновых кадрах — `van_half`, как в сценах на движке. По §8х.10 фары в комиксах 1, 3 и 4 горят одинаково: по ним на крыше узнают свет.
+- **Машина** — одна во всех прорывах: машина врача (story.md): старый ржавый фургон без опознавательных знаков, с кузовом сзади (автор, 7 декабря 2026). На черновых кадрах — `van_half`, как в сценах на движке. По §8х.10 фары в комиксах 1, 3 и 4 горят одинаково: по ним на крыше узнают свет.
 - **Двор** — один и тот же (story.md: «тот же двор»). Панели 1.1, 3.1 и три кадра двора в «Времени» сняты с одной точки: меняются машина, время суток и люди. Это рифма: игрок узнаёт кадр.
 - **Ночь.** Вступление и прорывы — ночью (автор, 7 декабря 2026: город ночью); день — только в кадрах 4.1 и 4.3 «Времени».
 - **Длительность.** Панель прорыва — 2,5–4 с, прорыв целиком — 13–15 с без входа и затемнения (story.md: «несколько секунд»; сцены на движке были по 12–15 с, §8х.2). Панель вступления — 4–7 с, всё вступление — около минуты (задание 27). Пропуск — удержание E или Esc.
@@ -161,10 +161,10 @@ Style: painted photo-real graphic novel panel, noir, hard shadows, deep blacks, 
 - 1.4 — постановка; люди и места — story.md («врач за рулём»).
 
 **Для генерации**
-1. *32:9.* A night courtyard enclosed by monumental Stalinist skyscrapers, seen from high above at a 45-degree angle, more towers behind them to the horizon; few windows are lit. Wet asphalt and one cold street lamp by the wall. A single old car stands right of centre in the lower half with both headlights on, throwing warm beams across the asphalt.
-2. *6:5.* Inside the car at night, from slightly above: a short intellectual in a patched tweed jacket, a bow tie made of cable and glasses with one cracked lens leans over a paper floor plan of an apartment. One small square on the plan is circled again and again in pencil. A handheld radio rests on his knee; dim warm cabin light.
-3. *6:5.* Close-up inside the car: a huge mechanical arm of grey steel holds the hero's left forearm and turns the drum mounted on it — a steel disc with six chambers, a lockpick cassette in each, nothing glowing. The hero's old iron fist is clenched, scraped skin over steel; his face is out of frame. At the edge, a welding mask pushed up on a big man's forehead.
-4. *6:5.* Over the driver's shoulder: in the rear-view mirror at the centre, the driver's eyes with a small implant beside one of them, and behind them the back of the car — the bespectacled man over his plan, the big man bent over the hero's arm, the hero in a pale hood with his face in shadow. The driver's gloved hand on the wheel and a sleeve with a reflective stripe frame the mirror; warm light inside, night outside.
+1. *32:9.* A night courtyard enclosed by monumental Stalinist skyscrapers, seen from high above at a 45-degree angle, more towers behind them to the horizon; few windows are lit. Wet asphalt and one cold street lamp by the wall. A single old rusty van with no markings and a cargo body at the back stands right of centre in the lower half with both headlights on, throwing warm beams across the asphalt.
+2. *6:5.* Inside the van at night, from slightly above: a short intellectual in a patched tweed jacket, a bow tie made of cable and glasses with one cracked lens leans over a paper floor plan of an apartment. One small square on the plan is circled again and again in pencil. A handheld radio rests on his knee; dim warm cabin light.
+3. *6:5.* Close-up inside the van: a huge mechanical arm of grey steel holds the hero's left forearm and turns the drum mounted on it — a steel disc with six chambers, a lockpick cassette in each, nothing glowing. The hero's old iron fist is clenched, scraped skin over steel; his face is out of frame. At the edge, a welding mask pushed up on a big man's forehead.
+4. *6:5.* Over the driver's shoulder: in the rear-view mirror at the centre, the driver's eyes with a small implant beside one of them, and behind them the back of the van — the bespectacled man over his plan, the big man bent over the hero's arm, the hero in a pale hood with his face in shadow. The driver's gloved hand on the wheel and a sleeve with a reflective stripe frame the mirror; warm light inside, night outside.
 
 ## 2. «Дело»
 
@@ -211,13 +211,13 @@ Style: painted photo-real graphic novel panel, noir, hard shadows, deep blacks, 
 Страница в конце — целиком, 1.5 с.
 
 **Откуда:**
-- 3.1 — story.md («тот же двор, остов той же машины»), колёса — characters.md («После дела»), фары — §8х.10 (вопрос 4);
+- 3.1 — story.md («тот же двор, остов той же машины»), колёса — characters.md («После дела»), фары — §8х.10 (автор: аккумулятор не продан, фары горят);
 - 3.2 — story.md (вся расстановка; «лечит, усаживая Рыжего в автомобильное сиденье»), characters.md (врач в реальности: «капельница, пульс, сиденье»);
 - 3.3 — story.md («учитель смотрит в окно»);
 - 3.4 — story.md (врач: «Ещё держится»).
 
 **Для генерации**
-1. *16:9 — правка кадра 1.1, двор и ракурс те же.* The same night courtyard from the same high viewpoint as panel 1.1. The car is now a rusted hulk with no wheels, propped on bricks, its bonnet raised. Both headlights are still on, throwing the same warm beams.
+1. *16:9 — правка кадра 1.1, двор и ракурс те же.* The same night courtyard from the same high viewpoint as panel 1.1. The van is now a rusted hulk with no wheels, propped on bricks, its bonnet raised. Both headlights are still on, throwing the same warm beams.
 2. *16:9.* The rusted hulk seen from above with its roof cut away. At the front, the big man leans into the raised bonnet, his mechanical arm inside; in the middle the hero half-lies in a car seat under a drip bag hung on a hook, the tube running to his arm, the six-chamber drum dark, while the lean man bends over him with long gloved fingers on his wrist. At the back the bespectacled man sits by a side window looking out; one warm lamp inside, the yard cold.
 3. *16:9.* Seen from outside through the hulk's side window: the bespectacled man sits with his face close to the glass, looking out into the yard. A crack across one lens, a bow tie made of cable. The night courtyard and the headlight glow are reflected in the glass.
 4. *16:9.* A close three-quarter portrait of the lean, wiry man in a jacket with reflective stripes, a small implant beside one eye. He has just raised his head from the patient and looks aside at the others, unsmiling. A warm lamp lights him from the side.
@@ -266,8 +266,8 @@ Style: painted photo-real graphic novel panel, noir, hard shadows, deep blacks, 
 - 5.3 — story.md; строка — characters.md («Очнуться — настоящий врач»).
 
 **Для генерации**
-1. *32:9.* Almost the whole frame is white glare. Inside it, two round warm headlights and the barely visible outline of the front of an old car.
-2. *16:9.* A first-person view from a car seat looking up, the top and bottom of the frame closed by dark blurred eyelid edges. Three faces lean over, out of focus: closest the lean man with an implant by his eye, behind him the big man with a mechanical arm and a welding mask on his forehead, and the bespectacled man with a cable bow tie. A rusted car roof, a warm lamp.
+1. *32:9.* Almost the whole frame is white glare. Inside it, two round warm headlights and the barely visible outline of the front of the old van.
+2. *16:9.* A first-person view from a car seat looking up, the top and bottom of the frame closed by dark blurred eyelid edges. Three faces lean over, out of focus: closest the lean man with an implant by his eye, behind him the big man with a mechanical arm and a welding mask on his forehead, and the bespectacled man with a cable bow tie. The rusted roof of the van, a warm lamp.
 3. *16:9.* The same first-person view, now sharp: the lean man's tired face close above, the implant beside his eye, the collar of his jacket with a reflective stripe. The edges of the other two faces behind him, a warm lamp.
 
 ---
@@ -284,17 +284,18 @@ Style: painted photo-real graphic novel panel, noir, hard shadows, deep blacks, 
 
 **Прорывы** (открыты с 7 декабря, ждут ответа):
 1. **Звук.** story.md: «голоса и звуки реального мира не используем». Это про то, как реальность просачивается в психоз, или и про прорывы тоже? В черновике в комиксах есть шумы места без речи. Если нельзя и их — комиксы идут в тишине или под музыку.
-2. **Машина врача.** Какая она? story.md: «машина, в которой лежит Рыжий, — его», «ржавый кузов». characters.md: «на своей старой машине возил кого придётся». Марки и облика нет. Нужен концепт — на заглушках `van_half` (автор: «возьми пока любую»).
-4. **Фары в «Кузове» и «Времени».** §8х.10: фары горят в комиксах 1, 3, 4, и по ним на крыше узнают свет. В черновике characters.md («После дела») инженер продал с машины аккумулятор. Предлагаю убрать аккумулятор из этого списка: это черновик сценариста, а фары нужны финалу. Иначе в 3 и 4 фары тёмные, и свет узнают только по комиксу 1.
 5. **«Остаться».** В story.md сцены для него нет: только «вернуться вниз, к ним». В черновике комикса нет: спуск в люк и строки троих `stay` (characters.md). Нужен ли комикс?
 6. **Ракурсы.** story.md писал сцены «на движке, камера сверху». В комиксах общие планы сверху под 45°, как в игре, а крупные планы — по сюжету кадра; в «Пробуждении» вид от лица Рыжего. Так годится?
 7. **Строка врача в «Пробуждении»** — черновик `END_WAKE_LINE` «Тише. Дыши ровно. Ты вернулся.» Оставить её или другую?
 
 **Вступление** (задание 27):
 
-8. **Монолог А или Б.** А — сухо, Б — с усмешкой. В Б панель 0.3 («У нас — какое по карману. Не все с ним в своём уме») ближе к правде о самом Рыжем, чем в А. Если это слишком прямо — взять 0.3 из А. Автор читает оба целиком по кадрам (lead показывает А и Б рядом).
+8. **Монолог А или Б.** А — сухо, Б — с усмешкой. В Б панель 0.3 («У нас — какое по карману. Не все с ним в своём уме») ближе к правде о самом Рыжем, чем в А. Если это слишком прямо — взять 0.3 из А. Автор: «проработаем дальше отдельно» — открыто, вернёмся к нему отдельно.
 
 **Решено автором** (7 декабря 2026):
 - (3) бирюзы у Рыжего в реальности нет — ни во вступлении, ни в прорывах: линзы и барабан не светятся. Внесено в «Правила для всех комиксов» и в хвосты запросов;
 - (9) барабан во вступлении не показываем;
-- (10) город — ночью.
+- (10) город — ночью;
+- (2) машина врача — старый ржавый фургон без опознавательных знаков, с кузовом сзади (внесено в «Правила» и в описания панелей с машиной);
+- (4) аккумулятор не продан: фары горят в «Перед делом», «Кузове» и «Времени» (characters.md, «После дела», поправлено);
+- янтарь техники светится и в реальном городе — экраны и огни, тусклые, как в игре (внесено в «Правила» и в хвост запроса прорывов).
