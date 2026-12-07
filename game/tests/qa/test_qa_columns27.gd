@@ -54,12 +54,15 @@ static func _gap(a: Rect2, b: Rect2) -> float:
 	return sqrt(dx * dx + dy * dy)
 
 
+## The rooms a run comes to: tier 1's pool, her arena, the rest - and tier 2's pool (task 27 §4: its
+## columns «по правилам раздела 5»; game-developer2's 322c7ff).
 static func _tier1_rooms() -> Array[StringName]:
 	var out: Array[StringName] = []
-	for path: StringName in [RoomTemplates.PATH_STAIRS, RoomTemplates.PATH_VENT, RoomTemplates.PATH_FLATS]:
-		for id: StringName in RoomTemplates.tier_pool(path, 1):
-			if not out.has(id):
-				out.append(id)
+	for tier: int in [1, 2]:
+		for path: StringName in [RoomTemplates.PATH_STAIRS, RoomTemplates.PATH_VENT, RoomTemplates.PATH_FLATS]:
+			for id: StringName in RoomTemplates.tier_pool(path, tier):
+				if not out.has(id):
+					out.append(id)
 	for id: StringName in [RoomTemplates.TIER_BOSS, RoomTemplates.TIER_REST]:
 		if not out.has(id):
 			out.append(id)
