@@ -65,6 +65,8 @@ func _ready() -> void:
 	red.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	red.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	red.albedo_color = COLOR_BEAM
+	# §8як.11: the beam seen through a column too.
+	SeeThrough.show_through(red, COLOR_BEAM)
 	bar.material = red
 	_beam.mesh = bar
 	_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

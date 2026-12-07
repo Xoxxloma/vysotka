@@ -645,6 +645,9 @@ func _take_model(scene: Node3D) -> void:
 	_drawn = box
 	_fit_culling(box)
 	ArtToon.attach(model)
+	# §8як.11: an enemy behind a column - its red silhouette through it.
+	if host is Enemy:
+		SeeThrough.add_body_copies(model)
 	_flash_material = StandardMaterial3D.new()
 	_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash_material.albedo_color = Color(1.0, 1.0, 1.0, 0.85)
@@ -705,6 +708,9 @@ func _on_damaged(hit: HitInfo) -> void:
 
 ## The model leaves the dying character as a corpse; see the top of the file.
 func _on_died(hit: HitInfo) -> void:
+	# §8як.11: the dead are no danger - no red silhouette through a column.
+	if has_model():
+		SeeThrough.drop_body_copies(model)
 	if not has_model() or death_animation.is_empty() or not animation_player.has_animation(death_animation):
 		return
 	if hit != null and hit.tag == Enemy.SHAFT_TAG:

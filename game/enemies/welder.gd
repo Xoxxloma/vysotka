@@ -269,6 +269,8 @@ func _beam_part(part_name: String, radius: float, color: Color) -> MeshInstance3
 	rod.height = 1.0
 	rod.radial_segments = 8
 	rod.material = _glow(color)
+	# §8як.11: its beam seen through a column too.
+	SeeThrough.show_through(rod.material, color)
 	part.mesh = rod
 	part.top_level = true
 	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

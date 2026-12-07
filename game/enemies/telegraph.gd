@@ -56,6 +56,8 @@ func _init() -> void:
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.vertex_color_use_as_albedo = true
+	# §8як.11: behind a column it shows through it (SeeThrough: paler, its rim red).
+	material.next_pass = SeeThrough.zone_pass()
 	material_override = material
 
 

@@ -460,6 +460,8 @@ func spawn_in(duration: float) -> void:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.albedo_color = SPAWN_MARK_COLOR
+	# §8як.11: an enemy coming behind a column - its mark seen through it.
+	SeeThrough.show_through(material, SPAWN_MARK_COLOR)
 	disc.material = material
 	_spawn_mark = MeshInstance3D.new()
 	_spawn_mark.name = "SpawnMark"

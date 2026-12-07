@@ -822,6 +822,8 @@ func _show_telegraph(on: bool) -> void:
 		var glow := StandardMaterial3D.new()
 		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		glow.albedo_color = Palette.DANGER
+		# §8як.11: seen through a column too.
+		SeeThrough.show_through(glow, Palette.DANGER)
 		_telegraph.material_override = glow
 		_telegraph.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_telegraph.top_level = true

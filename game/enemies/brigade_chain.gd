@@ -78,6 +78,8 @@ func _ready() -> void:
 	_taut_material.emission_enabled = true
 	_taut_material.emission = Palette.DANGER
 	_taut_material.emission_energy_multiplier = 2.0
+	# §8як.11: the taut chain (a danger) seen through a column too.
+	SeeThrough.show_through(_taut_material, Palette.DANGER)
 	links.material_override = _slack_material
 	add_child(links)
 

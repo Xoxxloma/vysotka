@@ -164,6 +164,9 @@ static func build(holder: Node3D, rect: Rect2, index: int) -> int:
 			made += _box(parts, high, COUPLER * 0.8, coupler, "Coupler")
 	made += _ladder(parts, xs[0], front, back, tube)
 	parts.commit(root)
+	# §8як.11 (the critic): its two decks hide the floor as a column does - what is
+	# behind them shows through (its tubes and boards marked: SeeThrough).
+	SeeThrough.mark_column(root.get_node(^"Frame") as Node3D)
 	made += _net(root, xs[0], xs[-1], front, back)
 	if corner > 0.0:
 		made += _repair(root, right, run * 0.5, front, back, rng)

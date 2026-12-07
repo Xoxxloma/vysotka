@@ -345,6 +345,8 @@ static func _column(holder: Node3D, body: Node3D, rect: Rect2, paint: StandardMa
 	column.add_child(_column_box("Neck", neck_size, top - COLUMN_CORNICE_HIGH - COLUMN_NECK_HIGH, top - COLUMN_CORNICE_HIGH, paint))
 	var cornice_size := rect.size + Vector2.ONE * COLUMN_CORNICE_OUT * 2.0
 	column.add_child(_column_box("Cornice", cornice_size, top - COLUMN_CORNICE_HIGH, top, paint))
+	# §8як.11: what is behind it shows through (its pixels marked: SeeThrough).
+	SeeThrough.mark_column(column)
 	return 1
 
 

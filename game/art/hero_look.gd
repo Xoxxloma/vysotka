@@ -64,7 +64,9 @@ void fragment() {
 ## the transparent pass after every body (their priorities under the x-ray's,
 ## over the floor's telegraphs).
 const MASK_REF := 2
-const MASK_PRIORITY := 118
+## §8як.11 (the critic): 116, so the red seen through a column (SeeThrough, 117)
+## lies after his mask - never on his body in front of it - and under his line.
+const MASK_PRIORITY := 116
 const OUTLINE_PRIORITY := 119
 const OUTLINE_COLOR := Palette.HERO
 const OUTLINE_PX := 2.0
