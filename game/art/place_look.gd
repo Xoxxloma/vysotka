@@ -177,6 +177,8 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 				placed += _wainscot(look, layout)
 			"stencil":
 				placed += _stencil(look, item, index)
+			"column_cables":
+				placed += _column_cables(look, item, index)
 			"wet":
 				placed += _wet(look, item, index)
 			"plan_screen":
@@ -712,6 +714,56 @@ static func _wainscot(look: Node3D, layout: RoomLayout) -> int:
 				placed += _wainscot_piece(holder, from.lerp(to, run_from), at, material)
 				run_from = -1.0
 	return placed
+
+
+## Task 27, §4 (docs/levels/tier2.md: «кабельные стволы по колоннам»): a
+## bundle of three cables up a column's south face (`at` its middle on that
+## face, `wide` its width) from its base's top to under its neck, in steel
+## clamps every CLAMP_EVERY.
+const CABLES_FROM := 0.45
+const CABLES_TO := 2.6
+const CLAMP_EVERY := 0.55
+static var _cable_paint: StandardMaterial3D
+static var _clamp_paint: StandardMaterial3D
+
+
+static func _column_cables(look: Node3D, item: Dictionary, index: int) -> int:
+	if _cable_paint == null:
+		_cable_paint = StandardMaterial3D.new()
+		_cable_paint.albedo_color = Color(0.09, 0.09, 0.1)
+		_cable_paint.roughness = 0.55
+		_clamp_paint = StandardMaterial3D.new()
+		_clamp_paint.albedo_color = Color(0.4, 0.41, 0.43)
+		_clamp_paint.metallic = 0.6
+		_clamp_paint.roughness = 0.4
+	var at: Vector2 = item.get("at", Vector2.ZERO)
+	var wide := float(item.get("wide", 1.2))
+	var holder := Node3D.new()
+	holder.name = "ColumnCables%d" % index
+	holder.position = Vector3(at.x, 0.0, at.y)
+	look.add_child(holder)
+	var length := CABLES_TO - CABLES_FROM
+	for cable: Array in [[-0.17, 0.05], [0.0, 0.035], [0.15, 0.045]]:
+		var tube := CylinderMesh.new()
+		tube.top_radius = cable[1]
+		tube.bottom_radius = cable[1]
+		tube.height = length
+		tube.radial_segments = 8
+		tube.material = _cable_paint
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = tube
+		mesh.position = Vector3(float(cable[0]) * wide / 1.2, CABLES_FROM + length * 0.5, 0.06 + float(cable[1]))
+		holder.add_child(mesh)
+	var clamps := int(length / CLAMP_EVERY)
+	for step in clamps + 1:
+		var box := BoxMesh.new()
+		box.size = Vector3(wide * 0.5, 0.04, 0.16)
+		box.material = _clamp_paint
+		var clamp := MeshInstance3D.new()
+		clamp.mesh = box
+		clamp.position = Vector3(0.0, CABLES_FROM + 0.1 + step * CLAMP_EVERY, 0.08)
+		holder.add_child(clamp)
+	return 1
 
 
 ## Task 27, §4: a stencilled number or name in the factory's paint

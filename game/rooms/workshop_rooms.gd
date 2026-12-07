@@ -140,12 +140,15 @@ static func _cable_tunnel() -> RoomLayout:
 	] as Array[Vector2])
 	# The frame's columns flush with the walls in turn: the niches between them.
 	PlaceRooms._things(layout, [
-		[Rect2(-11.0, -4.5, 1.0, 1.0), RoomTemplates.PILLAR, 0.0],
-		[Rect2(-3.0, -4.5, 1.0, 1.0), RoomTemplates.PILLAR, 0.0],
-		[Rect2(13.5, -4.5, 1.0, 1.0), RoomTemplates.PILLAR, 0.0],
-		[Rect2(-7.0, 3.5, 1.0, 1.0), RoomTemplates.PILLAR, 0.0],
-		[Rect2(1.0, 3.5, 1.0, 1.0), RoomTemplates.PILLAR, 0.0],
-		[Rect2(9.0, 3.5, 1.0, 1.0), RoomTemplates.PILLAR, 0.0],
+		# (Task 27, §4: three pairs of 1.2 against both walls, §5 - the six of 1.0
+		# in turn were of two sides; the west ones a full way off the scrap, the
+		# east north one against the shaft's edge.)
+		[Rect2(-14.2, -4.5, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(-14.2, 3.3, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(-5.1, -4.5, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(-5.1, 3.3, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(6.55, -4.5, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(6.55, 3.3, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 	])
 	# In the niches: the boiler's valves north, a charging post south; covers
 	# that break in the open (R-75).
@@ -205,7 +208,14 @@ static func _lathe_hall() -> RoomLayout:
 		Vector2(-6.0, -7.6), Vector2(8.8, -7.0), Vector2(-6.5, 1.2),
 		Vector2(6.5, 1.2), Vector2(-8.0, 6.8), Vector2(8.0, 6.8),
 	] as Array[Vector2])
-	PlaceRooms._things(layout, [])
+	PlaceRooms._things(layout, [
+		# Task 27, §4: the hall's columns (§5) - a grid of two pairs between the
+		# line and the lathes, a full way (2.5 m) off the shaft.
+		[Rect2(-7.20, -3.50, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(6.00, -3.50, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(-7.20, 2.30, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(6.00, 2.30, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+	])
 	var kits: Array = [
 		[&"assembly_line", Vector2(0.0, -4.2), 90.0],
 		[&"assembly_line", Vector2(0.0, 3.0), 90.0],
@@ -218,7 +228,8 @@ static func _lathe_hall() -> RoomLayout:
 		[&"upravdom_eye", Vector2(-2.5, -8.98), 0.0],
 		[&"electrical", Vector2(-6.5, -8.98), 0.0],
 		[&"wall_cables", Vector2(1.5, -8.98), 0.0],
-		[&"loudspeaker", Vector2(11.98, 1.15), 90.0],
+		# (Task 27, §4: on a column - docs/levels/tier2.md, the Housekeeper's.)
+		[&"loudspeaker", Vector2(5.98, -2.9), 90.0],
 	])
 	_hazards(layout, [
 		[EnvTarget.KIND_PANEL, Vector2(12.0, -4.55)],
@@ -258,7 +269,13 @@ static func _foundry() -> RoomLayout:
 		Vector2(-8.0, -7.6), Vector2(5.6, -7.0), Vector2(-8.6, 0.5),
 		Vector2(8.5, 0.0), Vector2(-6.5, 6.0), Vector2(6.0, 6.5),
 	] as Array[Vector2])
-	PlaceRooms._things(layout, [])
+	PlaceRooms._things(layout, [
+		# Task 27, §4: the hall's columns (§5) - a grid of two pairs either side of the pit.
+		[Rect2(-7.20, -3.70, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(6.00, -3.70, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(-7.20, 2.50, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(6.00, 2.50, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+	])
 	PlaceRooms._kits(layout, [
 		[&"cupola", Vector2(10.8, -7.8), 0.0],
 		[&"mould_row", Vector2(-11.45, -4.0), -90.0],
@@ -313,7 +330,13 @@ static func _shaft_room() -> RoomLayout:
 		Vector2(-6.0, -4.5), Vector2(6.0, -4.5), Vector2(-7.0, 1.5),
 		Vector2(7.0, 1.5), Vector2(-5.0, 5.5), Vector2(5.0, 5.5),
 	] as Array[Vector2])
-	PlaceRooms._things(layout, [])
+	PlaceRooms._things(layout, [
+		# Task 27, §4: the hall's columns (§5) - a grid of two pairs round the shaft.
+		[Rect2(-6.10, -3.30, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(4.90, -3.30, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(-6.10, 2.10, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(4.90, 2.10, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+	])
 	PlaceRooms._kits(layout, [
 		[&"winch", Vector2(-6.0, -7.4), 0.0],
 		[&"winch", Vector2(6.0, -7.4), 0.0],
@@ -365,7 +388,13 @@ static func _sewing_hall() -> RoomLayout:
 		Vector2(-6.75, -2.3), Vector2(0.0, -2.3), Vector2(-6.75, 1.5),
 		Vector2(6.75, 1.5), Vector2(-1.5, -6.5), Vector2(6.5, -6.5),
 	] as Array[Vector2])
-	PlaceRooms._things(layout, [])
+	PlaceRooms._things(layout, [
+		# Task 27, §4: the hall's columns (§5) - a pair against its side walls by
+		# the far one (free ones would stand in the ways across the rows; a
+		# second pair finds no full way between the rows and the tables).
+		[Rect2(-12.00, -7.95, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(10.80, -7.95, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+	])
 	var kits: Array = []
 	for z: float in [-4.2, -0.4, 3.4]:
 		for x: float in [-6.75, 0.0, 6.75]:

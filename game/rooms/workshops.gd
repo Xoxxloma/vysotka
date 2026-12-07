@@ -160,6 +160,12 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 	if FACTORY_FORMS.has(form):
 		layout.surface = RoomLayout.SURFACE_FACTORY
 		stencil(layout, FACTORY_FORMS.find(form) + 1)
+		# Task 27, §4 (docs/levels/tier2.md: «кабельные стволы по колоннам»): a
+		# bundle of cables up each column's south face, the one the camera sees.
+		for index in layout.obstacles.size():
+			if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
+				var column := layout.obstacles[index]
+				layout.decor.append({"kind": "column_cables", "at": Vector2(column.get_center().x, column.end.y), "wide": column.size.x})
 	var patches: Array[Dictionary] = []
 	for patch: Dictionary in layout.floor_patches:
 		if String(patch.get("surface", "")) == "concrete":

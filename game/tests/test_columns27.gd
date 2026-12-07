@@ -8,8 +8,8 @@ extends TestCase
 
 ## The corridors of tier 1 whose columns stand in the corridor itself.
 const CORRIDORS: Array[StringName] = [&"corridor_l", &"corridor_t", &"t2_corridor_l", &"t2_corridor_t"]
-## Tier 2's forms laid out in task 27's §4 (its geometry by docs/levels/tier2.md).
-const PENDING: Array[StringName] = [&"t2_cable_tunnel"]
+## (Task 27, §4: tier 2's halls and the cable tunnel laid by the rule too.)
+const PENDING: Array[StringName] = []
 
 
 func test_every_room_keeps_the_columns_rule() -> bool:

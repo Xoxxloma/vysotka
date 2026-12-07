@@ -97,6 +97,36 @@ func test_the_machines_are_numbered_and_the_shop_named() -> bool:
 	return true
 
 
+## Task 27, §4: the halls' columns (§5) with their cable bundles; the lathe
+## hall's loudspeaker on a column.
+func test_the_halls_columns_carry_their_cables() -> bool:
+	var columns := 0
+	for form in Workshops.FACTORY_FORMS:
+		var layout := _layout(form)
+		var bundles := layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "column_cables")
+		var here := 0
+		for index in layout.obstacles.size():
+			if layout.obstacle_kind(index) != RoomTemplates.PILLAR:
+				continue
+			here += 1
+			var face := Vector2(layout.obstacles[index].get_center().x, layout.obstacles[index].end.y)
+			check(bundles.any(func(item: Dictionary) -> bool: return (item["at"] as Vector2).distance_to(face) < 0.01), "§4 %s: the cables up its column at %s" % [layout.id, face])
+		columns += here
+		check(Columns.check(layout).is_empty(), "§5 %s: its columns by the rule: %s" % [layout.id, Columns.check(layout)])
+	check(columns >= 14, "control: the halls' columns: %d" % columns)
+	var lathe := _layout(&"lathe_hall")
+	var speaker := lathe.decor.filter(func(item: Dictionary) -> bool: return item.get("kit", "") == "loudspeaker")
+	check(speaker.size() == 1, "control: the lathe hall's loudspeaker")
+	if speaker.size() == 1:
+		var at: Vector2 = speaker[0]["at"]
+		var on := false
+		for index in lathe.obstacles.size():
+			if lathe.obstacle_kind(index) == RoomTemplates.PILLAR and lathe.obstacles[index].grow(0.05).has_point(at):
+				on = true
+		check(on, "§4 the loudspeaker on a column: %s" % at)
+	return true
+
+
 func test_the_walls_lower_band_is_the_factory_s_paint() -> bool:
 	if not RoomLook.available():
 		check(not RoomLook.available(), "no art in this clone")
