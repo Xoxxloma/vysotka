@@ -49,6 +49,9 @@ static func make() -> RoomLayout:
 		[&"upravdom_eye", EYE, 0.0],
 		[&"honor_empty", HONOR, 0.0],
 		[&"wall_pipes", Vector2(6.98, -2.6), 90.0],
+		# Task 27, §4 (tier2.md: the Housekeeper in every room of the tier): its
+		# loudspeaker on the west wall between the lockers and the turnstiles.
+		[&"loudspeaker", Vector2(-6.98, -3.0), -90.0],
 	])
 	layout.decor.append_array([
 		{"kind": "lamp", "name": "Lamp_Stairs", "at": Vector2(0.0, -2.6), "height": 2.7, "energy": 3.5, "angle": 80.0, "soft": 1.6, "color": "cold", "bulb": true},

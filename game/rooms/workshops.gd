@@ -166,6 +166,7 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 		windows(layout)
 		floor_cables(layout)
 		hatch_zones(layout)
+		upravdom(layout)
 		# Task 27, §4 (docs/levels/tier2.md: «кабельные стволы по колоннам»): a
 		# bundle of cables up each column's south face, the one the camera sees.
 		for index in layout.obstacles.size():
@@ -242,6 +243,60 @@ static func windows(layout: RoomLayout) -> void:
 		x += 0.25
 	for at in placed:
 		layout.decor.append({"kind": "windows", "wall": "north", "from": at - 0.01, "to": at + 0.01, "count": 1, "tall": true})
+
+
+## Task 27, §4 (docs/levels/tier2.md «Во всех комнатах яруса: Управдом - табло
+## плана на стене, громкоговоритель на колонне, камера-глаз на кран-балке или
+## колонне»): in a hall with columns its loudspeaker on one of them (a wall's
+## moves there) and an eye on another (or another face of it) - a face whose
+## floor before it is free, CUE_OUT off it, facing out. The plan's board is the
+## LED board over the north door (LedBoard, tier 1's).
+const CUE_OUT := 0.02
+
+
+static func upravdom(layout: RoomLayout) -> void:
+	var faces: Array[Dictionary] = []
+	for index in layout.obstacles.size():
+		if layout.obstacle_kind(index) != RoomTemplates.PILLAR:
+			continue
+		var column := layout.obstacles[index]
+		var centre := column.get_center()
+		# West, east, south (the north the camera never sees): [out, yaw as a wall's].
+		for face: Array in [[Vector2.LEFT, 90.0], [Vector2.RIGHT, -90.0], [Vector2.DOWN, 0.0]]:
+			var out: Vector2 = face[0]
+			var at := centre + out * (absf(out.x) * column.size.x + absf(out.y) * column.size.y) * 0.5
+			if layout.is_free(at + out * 0.35, 0.15):
+				faces.append({"column": index, "at": at + out * CUE_OUT, "yaw": float(face[1])})
+	if faces.is_empty():
+		# A hall with no column: its loudspeaker on a wall, the west one's middle
+		# (or the east one's) where its floor is free.
+		if not layout.decor.any(func(item: Dictionary) -> bool: return item.get("kit", "") == "loudspeaker"):
+			var half := layout.size * 0.5
+			for wall: Array in [[Vector2(-half.x + CUE_OUT, 0.0), -90.0, Vector2.RIGHT], [Vector2(half.x - CUE_OUT, 0.0), 90.0, Vector2.LEFT]]:
+				var at: Vector2 = wall[0]
+				if layout.is_free(at + (wall[2] as Vector2) * 0.6, 0.3):
+					layout.decor.append({"kind": "kit", "kit": "loudspeaker", "at": at, "yaw": float(wall[1])})
+					break
+		return
+	# The wall's ones give way to the columns'.
+	var kept: Array[Dictionary] = []
+	for item: Dictionary in layout.decor:
+		if not (String(item.get("kind", "")) == "kit" and ["loudspeaker", "upravdom_eye"].has(String(item.get("kit", "")))):
+			kept.append(item)
+	layout.decor = kept
+	# (The south faces carry the cables up their middles: the sides first.)
+	faces.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["yaw"]) != 0.0 and float(b["yaw"]) == 0.0)
+	var speaker: Dictionary = faces[0]
+	layout.decor.append({"kind": "kit", "kit": "loudspeaker", "at": speaker["at"], "yaw": speaker["yaw"]})
+	var eye: Dictionary = speaker
+	for face in faces:
+		if int(face["column"]) != int(speaker["column"]):
+			eye = face
+			break
+	if eye == speaker and faces.size() > 1:
+		eye = faces[1]
+	if eye != speaker:
+		layout.decor.append({"kind": "kit", "kit": "upravdom_eye", "at": eye["at"], "yaw": eye["yaw"]})
 
 
 ## Task 27, §4 (docs/levels/tier2.md «Итог»: «разметка пола (декали)»): the

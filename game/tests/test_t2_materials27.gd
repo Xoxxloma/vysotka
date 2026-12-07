@@ -250,3 +250,28 @@ func test_the_workshops_wet_floor_windows_cables_and_zones() -> bool:
 	check(cabled >= 4, "§4 cables on the floor: %d" % cabled)
 	check(zoned >= 2, "§4 hatched zones: %d" % zoned)
 	return true
+
+
+## Task 27, §4 (tier2.md «Во всех комнатах яруса»): the Housekeeper in every
+## workshop - its plan's LED board over the north door, its loudspeaker on a
+## column, its eye on a column (on the walls where a room has none: the checkpoint).
+func test_the_housekeeper_in_every_workshop() -> bool:
+	var rooms: Array[RoomLayout] = []
+	for form in Workshops.FACTORY_FORMS:
+		rooms.append(_layout(form))
+	rooms.append(RoomTemplates.make(Stairway.ID))
+	for layout in rooms:
+		var columns: Array[Rect2] = []
+		for index in layout.obstacles.size():
+			if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
+				columns.append(layout.obstacles[index])
+		check(Array(layout.doors).any(func(door: Vector2) -> bool: return layout.inward_normal(door).is_equal_approx(Vector2(0.0, 1.0))), "§4 %s: a north door - the plan's board over it" % layout.id)
+		for kit: String in ["loudspeaker", "upravdom_eye"]:
+			var found := layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "kit" and item.get("kit") == kit)
+			check(not found.is_empty(), "§4 %s: its %s" % [layout.id, kit])
+			if columns.is_empty():
+				continue
+			for item: Dictionary in found:
+				var at: Vector2 = item["at"]
+				check(columns.any(func(column: Rect2) -> bool: return column.grow(0.05).has_point(at)), "§4 %s: its %s on a column: %s" % [layout.id, kit, at])
+	return true
