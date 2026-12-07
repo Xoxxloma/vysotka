@@ -686,6 +686,38 @@ func test_the_enemies_of_tier_2_wear_only_their_red() -> bool:
 	return true
 
 
+## The same for the Brigade in its room (task 28 §5, game-developer-3's own models: the workers', the
+## brigadier's with his board - its emission map amber, the technics' ~0.085, not our ochre). As
+## test_qa_brigade21 reaches it: tier 2's boss room, the Brigade held standing.
+func test_the_brigade_wears_only_its_red() -> bool:
+	if not awaits_text("class_name BrigadeWorker", "the Brigade's colours (game-developer-3's models)"):
+		return true
+	_wrong = PackedStringArray()
+	_unreadable = PackedStringArray()
+	MetaStore.reach_tier(2)
+	await start_main(2708, {
+		&"run/structure": 1.0, &"run/tiers": 2.0, &"run/start_tier": 2.0, &"run/start_at_boss": 1.0,
+		&"t2boss/brigade": 1.0, &"boss2/intro": 0.0, &"wave/spawn_telegraph": 0.0,
+		&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0,
+	})
+	no_hit_stop()
+	var brigade: Node = null
+	var until := clock.now + 6.0
+	while brigade == null and clock.now < until:
+		await physics_frames(1)
+		for node in tree.get_nodes_in_group(&"brigades"):
+			if main.is_ancestor_of(node):
+				brigade = node
+	check(brigade != null, "control: the Brigade in its room")
+	if brigade != null:
+		brigade.set(&"held", true)
+		await physics_frames(3)
+		_scan("the Brigade standing")
+	_report()
+	await finish()
+	return true
+
+
 # --- what the scene shows ---------------------------------------------------------------
 
 ## Collects the colours of the scene, checks every signal against its owner and returns them.
@@ -995,6 +1027,17 @@ func _toon_colours(geometry: GeometryInstance3D, material: Material, found: Arra
 				found.append(["toon signal", TOON_RED])
 			if int(read["teal"]) > 0:
 				found.append(["toon signal", TOON_TEAL])
+	# Its emission map (game-developer-3's 52f42e5: the map x emission_energy added to EMISSION, no tint):
+	# a share of a signal's colour on it is the material's signal, its owner's to wear.
+	var map := toon.get_shader_parameter(&"emission_map") as Texture2D
+	if map != null and bool(shader_value(toon, &"use_emission_map")) and float(shader_value(toon, &"emission_energy")) > 0.0:
+		var glow := picture_read(map, Color.WHITE)
+		if glow.is_empty() or map.get_image() == null:
+			_unreadable.append("%s (the picture of its emission map cannot be read)" % main.get_path_to(geometry))
+		else:
+			for signal_name: StringName in SIGNALS:
+				if float(glow.get(signal_name, 0)) / float(glow["total"]) > SPECKS_SHARE:
+					found.append(["toon emission", SIGNAL_PROBES[signal_name]])
 	var ink := toon.next_pass as ShaderMaterial
 	if ink != null:
 		if ink.shader == ArtToon.INK_SHADER:
@@ -1194,6 +1237,9 @@ func owner_of(node: Node) -> StringName:
 		# fixer's telegraph), beside the enemies in the wave.
 		if walker is FixerZone:
 			return &"danger"
+		# A boss's bar in the HUD is its health («полоса красная, его здоровье», §8х): the enemy's.
+		if String(walker.name) == "BossBar" and overlay != null and overlay.hud != null and overlay.hud.is_ancestor_of(walker):
+			return &"enemy"
 		# Task 25 §2 (3f95581): the next chamber's mark over the hero (his child, top_level).
 		if String(walker.name) == "ChamberMark" and walker.get_parent() == player:
 			return &"chamber_mark"

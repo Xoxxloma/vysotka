@@ -32,6 +32,12 @@ const LIFT_RECOVERY := 1.2
 const REST := 1.5
 ## Time read by physics frames: this slack.
 const SLACK := 0.1
+## The hero takes a blow x player/damage_taken_scale (Player._before_hit; the drum's preset sets it in a run -
+## game-developer2): the rule's 20 is what the loader deals.
+static func _taken() -> float:
+	return Tuning.f(&"player/damage_taken_scale", 1.0)
+
+
 const ATTACKS: Array[int] = [Brute.State.PISTON, Brute.State.GRAB_WINDUP, Brute.State.CHARGE_WINDUP]
 
 
@@ -187,7 +193,7 @@ func test_the_thrust_of_its_forks_by_its_numbers() -> bool:
 	check(hit != null, "§8як.15 the thrust hits the hero standing in its strip")
 	if hit != null:
 		check(absf(hit_at - piston_at - THRUST_WINDUP) <= SLACK + 0.02, "§8як.15 the thrust wound up 0.8 s: %.2f" % (hit_at - piston_at))
-		check(absf(hit.amount - THRUST_DAMAGE) <= 0.5, "§8як.15 the thrust's damage 20: %.2f" % hit.amount)
+		check(absf(hit.amount - THRUST_DAMAGE * _taken()) <= 0.5, "§8як.15 the thrust's damage 20 (x the hero's damage_taken_scale %.3f): %.2f" % [_taken(), hit.amount])
 		check(absf(hit.knockback - THRUST_KNOCKBACK) <= 0.5, "§8як.15 the thrust's knockback 10 m/s: %.2f" % hit.knockback)
 	check(jammed_at >= 0.0 and jammed_end >= 0.0 and absf(jammed_end - jammed_at - THRUST_RECOVERY) <= SLACK, "§8як.15 0.8 s of recovery after it: %.2f" % (jammed_end - jammed_at))
 	if next_at >= 0.0:
@@ -280,7 +286,7 @@ func test_the_lift_onto_its_forks_by_its_numbers() -> bool:
 	if landed != Vector3.INF:
 		check(thrown.dot(facing) < 0.0, "§8як.15 thrown over it, back: %s against its facing %s" % [thrown, facing])
 		check(absf(thrown.length() - LIFT_TOSS) <= 0.6, "§8як.15 thrown 5 m behind it: %.2f" % thrown.length())
-	check(hit != null and absf(hit.amount - LIFT_DAMAGE) <= 0.5 and hit.tag == Brute.GRAB_TAG, "§8як.15 the lift's 20 (the grab's tag): %s" % (str([hit.amount, hit.tag]) if hit != null else "none"))
+	check(hit != null and absf(hit.amount - LIFT_DAMAGE * _taken()) <= 0.5 and hit.tag == Brute.GRAB_TAG, "§8як.15 the lift's 20 x damage_taken_scale (the grab's tag): %s" % (str([hit.amount, hit.tag]) if hit != null else "none"))
 	check(stunned_from >= 0.0 and stunned_to >= 0.0 and absf(stunned_to - stunned_from - LIFT_STUN) <= SLACK, "§8як.15 the hero stunned 0.4 s: %.2f" % (stunned_to - stunned_from))
 	check(recovery_at >= 0.0 and recovery_end >= 0.0 and absf(recovery_end - recovery_at - LIFT_RECOVERY) <= SLACK + 0.05, "§8як.15 then 1.2 s of recovery: %.2f" % (recovery_end - recovery_at))
 	check(faced > 0 and back_turned == faced, "§8як.15 its back to the hero through its recovery: %d of %d frames" % [back_turned, faced])
