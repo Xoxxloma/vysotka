@@ -32,6 +32,9 @@ const META_MODE := &"art_toon_mode"
 const META_TOON := &"art_toon_material_%d"
 ## On a texture of Meshy: its copy with mipmaps.
 const META_MIPMAPPED := &"art_toon_mipmapped"
+## A Callable(root) kept on a root: what it wears over its toon, put back after
+## every apply() (an enemy's red line, EnemyLine: a mode's change made its toons anew).
+const META_AFTER := &"art_toon_after"
 ## The inner ink of the INK mode (toon.gdshader): the edges of the forms and
 ## the strokes of the paint.
 const INK_RIM := 0.85
@@ -76,6 +79,8 @@ static func apply(root: Node3D, to_mode: Mode) -> int:
 			mesh.set_surface_override_material(surface, toon_material(source, to_mode))
 			toon_surfaces += 1
 	root.set_meta(META_MODE, to_mode)
+	if root.has_meta(META_AFTER):
+		(root.get_meta(META_AFTER) as Callable).call(root)
 	return toon_surfaces
 
 
@@ -180,7 +185,10 @@ static func _meshes(root: Node3D) -> Array[MeshInstance3D]:
 	if root is MeshInstance3D:
 		found.append(root as MeshInstance3D)
 	for node in root.find_children("*", "MeshInstance3D", true, false):
-		found.append(node as MeshInstance3D)
+		# A see-through copy ("...Xray": the hero's ghost, SeeThrough's enemy
+		# copies) wears its own pass; a mode's change made it a toon before.
+		if not String(node.name).ends_with("Xray"):
+			found.append(node as MeshInstance3D)
 	return found
 
 

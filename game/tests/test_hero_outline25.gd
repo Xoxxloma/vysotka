@@ -61,11 +61,11 @@ func test_his_line_round_the_silhouette_only() -> bool:
 	for ghost in look.xray_meshes():
 		var ghost_material := ghost.material_override as ShaderMaterial
 		check(ghost_material.shader.code.contains("stencil_mode read, compare_not_equal, %d" % HeroLook.MASK_REF), "§8яд.5г %s only where something not his hides him" % ghost.name)
-	# The enemies keep their ink (their line moves to the same rule only after the author's word).
+	# §8як.13 (the author's word, 7 December): the enemies' line on the same rule, red (EnemyLine).
 	var creep := CREEP_SCENE.instantiate() as Node3D
 	add_node(creep)
 	await frames(3)
-	var inked := false
+	var lined := false
 	for node in creep.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
 		if mesh.mesh == null:
@@ -73,8 +73,8 @@ func test_his_line_round_the_silhouette_only() -> bool:
 		for surface in mesh.mesh.get_surface_count():
 			var toon := mesh.get_active_material(surface) as ShaderMaterial
 			if toon != null and toon.shader == ArtToon.TOON_SHADER:
-				inked = inked or (toon.next_pass is ShaderMaterial and (toon.next_pass as ShaderMaterial).shader == ArtToon.INK_SHADER)
-	check(inked or not ArtModel.models_on(), "the creep keeps its ink line")
+				lined = lined or toon.next_pass == EnemyLine.passes()
+	check(lined or not ArtModel.models_on(), "§8як.13 the creep's line its red one round its silhouette")
 	return true
 
 
