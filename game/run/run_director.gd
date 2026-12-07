@@ -368,6 +368,99 @@ var _event_stray: StringName = &""
 func _on_wave_enemy_spawned(enemy: Node3D) -> void:
 	if run != null and run.bare_elites > 0 and is_instance_valid(enemy) and enemy.get(&"is_elite") == true:
 		run.bare_elites -= 1
+	# Rules §8яе: the Host stood on his stage - his copies the studio's, his fall the arena's end.
+	if enemy is Host and _host_arena:
+		_on_host_spawned(enemy as Host)
+
+
+# --- the Host's arena (rules §8яе, the author's plan 26, step 11) -----------------
+
+## The run is the Host's arena alone (run/start_at_host).
+var _host_arena: bool = false
+var _host: Host
+
+
+## Rules §8яе.0: «Студия» alone (run/start_at_host 1, F1 «Арена Ведущего») - no
+## tier and no shelter; the hero as he came (his drum, chambers, upgrades, F1's
+## preset). The Host is its one wave (he stands at the studio's spawn, his stage);
+## he calls his copies (_host_call_copies); his fall ends the arena (_on_host_fell).
+## A new run - the studio again, as run/start_at_boss is the Trio's room again.
+func _start_host() -> void:
+	_host_arena = true
+	_refill_armor()
+	for zone in get_tree().get_nodes_in_group(FixerZone.GROUP):
+		(zone as FixerZone).cancel()
+	var layout := RoomTemplates.make(StudioRoom.ID, false, run.assembly_picks, hash([run.run_seed, &"studio"]))
+	_arena.build(layout)
+	if _player.has_method(&"teleport"):
+		_player.call(&"teleport", _arena.get_player_spawn())
+	else:
+		_player.global_position = _arena.get_player_spawn()
+	for role: StringName in [Host.ROLE, HostCopy.ROLE]:
+		if not _enemy_scenes.has(role):
+			_enemy_scenes[role] = load(Host.SCENE if role == Host.ROLE else HostCopy.SCENE) as PackedScene
+	var wave := WaveDef.new().add(_enemy_scenes[Host.ROLE], 1, 0, false)
+	wave.from_world = false
+	_room_info = {
+		"level": run.level, "room": 1, "rooms": 1, "levels": run.level, "fight": true, "kind": LevelTable.FIGHT,
+		"choice": false, "layout": layout.id, "waves": 1, "type": Host.ROLE, "path": run.path, "place_path": run.path,
+		"template": StudioRoom.ID, "mirrored": false, "tier_room": 1, "tier_rooms": 1, "second_half": false, "next_type": &"",
+	}
+	_loot_rng = run.rng(STREAM_LOOT)
+	_set_state(State.FIGHT)
+	room_started.emit(_room_info.duplicate())
+	_waves.start([wave] as Array[WaveDef], _arena, _player, run.rng(STREAM_SPAWNS))
+	_update_drum()
+
+
+## The Host on his stage (the wave director stood him at the studio's spawn).
+func _on_host_spawned(host: Host) -> void:
+	_host = host
+	host.global_position = _arena.to_global(Vector3(StudioRoom.HOST.x, 0.0, StudioRoom.HOST.y))
+	host.face(Vector3.BACK)
+	host.call_copies = _host_call_copies
+	if not host.fell.is_connected(_on_host_fell):
+		host.fell.connect(_on_host_fell)
+
+
+## Rules §8яе.2-3: copies of `strengths` sent in off the stage's ends, in the room's count.
+func _host_call_copies(strengths: Array[float]) -> Array:
+	var out: Array = []
+	var scene: PackedScene = _enemy_scenes.get(HostCopy.ROLE)
+	if scene == null or state != State.FIGHT:
+		return out
+	var parent: Node = _waves.spawn_parent if _waves.spawn_parent != null else _waves
+	for index in strengths.size():
+		var copy := scene.instantiate() as HostCopy
+		copy.strength = strengths[index]
+		var spot := StudioRoom.COPY_SPOTS[index % StudioRoom.COPY_SPOTS.size()]
+		var at := _arena.to_global(Vector3(spot.x, 0.0, spot.y))
+		copy.position = (parent as Node3D).to_local(at) if parent is Node3D else at
+		copy.setup(_player, _arena.nav)
+		parent.add_child(copy)
+		_waves.adopt(copy)
+		out.append(copy)
+	return out
+
+
+## The Host's arena now (§8яе); the Host (null outside it or before he stands).
+func in_host_arena() -> bool:
+	return _host_arena
+
+
+func host() -> Host:
+	return _host if is_instance_valid(_host) else null
+
+
+## §8яе.2: four copies down, the Host falls - the arena won, «ЭФИР ОКОНЧЕН»; no
+## tier opened, no pass, no breakthrough counted.
+func _on_host_fell(_fallen: Host) -> void:
+	if state != State.FIGHT or not _host_arena:
+		return
+	# His copies are down already; the wave director's stop would free him too (his figure stays).
+	_close_run(true)
+	_set_state(State.VICTORY)
+	run_ended.emit(summary())
 
 
 ## Rules §8ц (task 21, idea 8): the house's memory (its count of the run).
@@ -760,6 +853,13 @@ func begin(run_seed: int, start_level: int = 0) -> void:
 	Guards.new_run()
 	if _drum != null:
 		_drum.setup(run.rng(STREAM_DRUM))
+	_host_arena = false
+	_host = null
+	if run.tier != null and TierPlan.tuned(&"run/start_at_host") >= 0.5:
+		# Rules §8яе.0 (plan 26, step 11): the Host's arena alone; every new run there again.
+		lay_meta()
+		_start_host()
+		return
 	if run.tier != null and Tiers.start_tier() >= 2:
 		# Rules §8с.1 (run/start_tier 2, the author's and the tests'): the run begins
 		# on the stairs before tier 2's room 1 - with run/start_at_boss in its boss's room.
@@ -1476,6 +1576,8 @@ func _summary() -> Dictionary:
 		"victory": state == State.VICTORY,
 		# Rules §8яг: a victory on the roof is a pass of the whole game (END_PASS).
 		"pass": state == State.VICTORY and on_roof(),
+		# Rules §8яе.0: the Host's arena (its end screen «ЭФИР ОКОНЧЕН», END_HOST).
+		"host": _host_arena,
 		"level": run.level,
 		"room": run.room,
 		"rooms": run.tier.size() if run.tier != null else LevelTable.room_count(),

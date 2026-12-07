@@ -391,6 +391,17 @@ func restart_run(same_seed: bool) -> void:
 		get_tree().reload_current_scene()
 
 
+## Rules §8яе.0 (plan 26, step 11): «Арена Ведущего» - run/start_at_host on, a new
+## run (the studio); the knob off in «Все ручки» takes the runs back to the house.
+const HOST_ARENA_TEXT := "Арена Ведущего"
+const HOST_ARENA_KEY := &"run/start_at_host"
+
+
+func host_arena() -> void:
+	Tuning.set_value(HOST_ARENA_KEY, 1.0)
+	restart_run(false)
+
+
 ## «Выйти из игры»: the host's way out, no question.
 func quit_game() -> void:
 	quit_confirmed.emit()
@@ -659,7 +670,8 @@ func _build_ui() -> void:
 	host.name = "Host"
 	host.columns = 2
 	column.add_child(host)
-	for each: Array in [["RestartSame", RESTART_SAME_TEXT, restart_run.bind(true)], ["RestartNew", RESTART_NEW_TEXT, restart_run.bind(false)], ["QuitGame", QUIT_TEXT, quit_game]]:
+	for each: Array in [["RestartSame", RESTART_SAME_TEXT, restart_run.bind(true)], ["RestartNew", RESTART_NEW_TEXT, restart_run.bind(false)], ["QuitGame", QUIT_TEXT, quit_game],
+			["HostArena", HOST_ARENA_TEXT, host_arena]]:
 		var host_button := _plain_button(each[1])
 		host_button.name = each[0]
 		host_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL

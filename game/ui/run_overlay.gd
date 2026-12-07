@@ -874,7 +874,8 @@ func _on_run_ended(summary: Dictionary) -> void:
 	hud.set_controls_hint_visible(false)
 	# Rules §8н.8 (task 19): run/end_screen 0 - no end screen; the story's noise
 	# and the summary over the shelter instead (StoryDirector).
-	if StoryDirector.story_ending():
+	# Rules §8яе.0: the Host's arena is no run of the story - its end screen always.
+	if StoryDirector.story_ending() and not bool(summary.get("host", false)):
 		return
 	# Rules §8г.22 (task 12): a death's screen waits DEATH_DELAY_KEY - it covered
 	# the hero's death; the input acts on the screen only, so not meanwhile.

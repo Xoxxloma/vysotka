@@ -53,9 +53,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"bars/cover_alpha": 0.15,
 }
 const SHORT_ROLES: Array[StringName] = [&"creep", &"shock", &"jumper", &"kamikaze"]
-const LONG_ROLES: Array[StringName] = [&"brute", &"loader"]
+## Rules §8яе.3: the Host's copy a long one, as an elite's.
+const LONG_ROLES: Array[StringName] = [&"brute", &"loader", &"host_copy"]
 ## No bar over them: the HUD's big one.
-const BOSS_ROLES: Array[StringName] = [&"boss", &"brigade", &"brigade_worker", &"house_core"]
+const BOSS_ROLES: Array[StringName] = [&"boss", &"brigade", &"brigade_worker", &"house_core", &"host"]
 const KIND_SHORT := &"short"
 const KIND_MIDDLE := &"middle"
 const KIND_LONG := &"long"

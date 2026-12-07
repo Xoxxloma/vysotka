@@ -112,6 +112,9 @@ func build(new_layout: RoomLayout) -> void:
 	# Rules §8ф (task 21): the roof's own nodes.
 	if layout.id == RoofRoom.ID:
 		RoofRoom.build(_geometry)
+	# Rules §8яе.1: the studio's stage, stands, cameras and boards.
+	if layout.id == StudioRoom.ID:
+		StudioRoom.build(_geometry)
 	# The look of the art bible over what was just built (D-037); grey without the art.
 	RoomLook.dress(self)
 	# The things that break (task 5 §3, game-developer): over their looks.

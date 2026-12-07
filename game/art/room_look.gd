@@ -227,6 +227,16 @@ static func add_lighting(parent: Node) -> bool:
 	return true
 
 
+## Rules §8яе.1: the grey blocks of `layout`'s obstacles hidden (their bodies stay).
+static func _hide_blocks(geometry: Node3D, layout: RoomLayout) -> void:
+	for index in layout.obstacles.size():
+		var body := geometry.get_node_or_null(NodePath("Obstacle%d" % index))
+		if body == null:
+			continue
+		for node in body.find_children("*", "MeshInstance3D", false, false):
+			(node as MeshInstance3D).visible = false
+
+
 ## Dresses `arena` (built a moment ago). Nothing happens without the art.
 static func dress(arena: Arena) -> void:
 	if not available():
@@ -285,7 +295,11 @@ static func dress(arena: Arena) -> void:
 		for light in arena.get_tree().get_nodes_in_group(FLOOR_FILL_GROUP):
 			if light is TunedLight:
 				(light as TunedLight).set_share(VENT_FLOOR_FILL if vent else BASEMENT_FILL if basement else 1.0)
-	ObstacleLook.dress(layout, geometry, look)
+	# Rules §8яе.1: the studio's obstacles wear its own look (StudioRoom.build) - no junk.
+	if layout.id == StudioRoom.ID:
+		_hide_blocks(geometry, layout)
+	else:
+		ObstacleLook.dress(layout, geometry, look)
 	PlaceLook.dress(layout, look)
 	# R-69: the north tube the neon's generator (in PlaceLook.dress) took the
 	# place of comes down, its light with it.

@@ -300,7 +300,8 @@ static func story_ending() -> bool:
 
 
 func _on_run_ended(summary: Dictionary) -> void:
-	if not story_ending():
+	# Rules §8яе.0: the Host's arena (run/start_at_host) - its end screen, no shelter.
+	if not story_ending() or bool(summary.get("host", false)):
 		return
 	var ending := summary.duplicate()
 	# §8х.5-6 (slice C): the roof's choice ended the run.
