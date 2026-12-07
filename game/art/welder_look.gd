@@ -40,10 +40,13 @@ const FLAME_COLOR := Color(0.78, 0.88, 1.0)
 ## (The lead after f7f2589: the author chose row 4 for its pool on the floor,
 ## seen even from behind - not weaker than there.) welder/torch_light (F1) its
 ## brightness's multiplier.
-const FLAME_RADIUS := 0.045
-const LIGHT_IDLE := 1.8
-const LIGHT_BEAM := 3.5
-const LIGHT_RANGE := 2.2
+## (The lead after b28962f's frames: a cold light on a cold floor shows little -
+## moderately more, the flame bigger to read as a spark; no pool decal under it:
+## a light spot under a figure is the hero's teal one's place.)
+const FLAME_RADIUS := 0.07
+const LIGHT_IDLE := 2.7
+const LIGHT_BEAM := 5.0
+const LIGHT_RANGE := 2.6
 const LIGHT_KEY := &"welder/torch_light"
 
 var mode: Mode = Mode.MOVE
