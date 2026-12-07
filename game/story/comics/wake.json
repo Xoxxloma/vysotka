@@ -4,35 +4,43 @@
   "fade_color": "white",
   "pages": [
     {
-      "hold": 0,
+      "hold": 2.0,
       "panels": [
         {
           "stub": "5.1 Белый свет. Из него проступают две фары — фары той машины.",
-          "camera": {"move": "pull", "from": [0.5, 0.5], "zoom": 1.6},
+          "camera": {
+            "move": "pull",
+            "from": [
+              0.5,
+              0.5
+            ],
+            "zoom": 1.6
+          },
           "sec": 3.5,
           "sound_note": "тишина"
-        }
-      ]
-    },
-    {
-      "hold": 0,
-      "panels": [
+        },
         {
           "stub": "5.2 Глазами Рыжего: веки открываются. Над ним, размыто, трое.",
-          "camera": {"move": "still"},
+          "camera": {
+            "move": "still"
+          },
           "sec": 3.5,
           "sound_note": "его дыхание"
-        }
-      ]
-    },
-    {
-      "hold": 1.5,
-      "panels": [
+        },
         {
           "stub": "5.3 Резко: лицо врача над ним, усталое.",
-          "camera": {"move": "still"},
+          "camera": {
+            "move": "still"
+          },
           "sec": 4.5,
-          "lines": [{"key": "END_WAKE_LINE", "as": "subtitle", "who": "doctor", "at": 0.8}]
+          "lines": [
+            {
+              "key": "END_WAKE_LINE",
+              "as": "subtitle",
+              "who": "doctor",
+              "at": 0.8
+            }
+          ]
         }
       ]
     }
