@@ -831,6 +831,10 @@ static func _shade(tint: Color) -> Node3D:
 	hang.position.y = SHADE_HIGH + SHADE_ROD * 0.5
 	hang.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	holder.add_child(hang)
+	# §8як.11 (the lead after task 28's frames: a shade at 3.6 m hides the head of
+	# a figure ~1.5 m north of it from the 55° camera): the shade marks the
+	# stencil as a column does - an enemy and its warnings show through it.
+	SeeThrough.mark_column(holder)
 	return holder
 
 

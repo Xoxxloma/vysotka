@@ -189,7 +189,13 @@ func test_the_workshops_light_cold_amber_of_the_melt_and_screens() -> bool:
 		add_node(arena)
 		RoomLook.enabled = before
 		await physics_frames(1)
-		check(not arena.find_children("Shade", "Node3D", true, false).is_empty(), "§4 %s: the lamps' shades" % form)
+		var shades := arena.find_children("Shade", "Node3D", true, false)
+		check(not shades.is_empty(), "§4 %s: the lamps' shades" % form)
+		# §8як.11 (the lead, task 28): a shade marks the stencil as a column - an
+		# enemy under it shows through.
+		for shade in shades:
+			for mesh in shade.find_children("*", "MeshInstance3D", true, false):
+				check((mesh as MeshInstance3D).material_overlay == SeeThrough.column_mask(), "§8як.11 %s: the shade's %s marked" % [form, mesh.name])
 		var warm := 0
 		for node in arena.find_children("*", "Light3D", true, false):
 			var light := node as Light3D
