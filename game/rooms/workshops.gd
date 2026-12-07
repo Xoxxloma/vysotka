@@ -75,6 +75,17 @@ const CRANE_MIN := 22.0
 ## again - their ducts keep the vents' look of tier 1, the workshops' dressing
 ## light: no two-tone walls, no walkways' lines laid on them.
 const VENT_FORMS: Array[StringName] = [&"vent_box", &"tech_floor", &"vent_ducts"]
+## Task 27, §4 (docs/levels/tier2.md «Итог»): the workshops' own forms on the
+## factory's concrete (T2Materials), their machines' inventory numbers stencilled
+## on the floor before them, the shop's name on the far wall. Tier 1's corridors,
+## the dormitory and the vents keep their look (the author, §8як.6).
+const FACTORY_FORMS: Array[StringName] = [&"shop_hall", &"lathe_hall", &"foundry", &"shaft_room", &"sewing_hall"]
+## The machines whose numbers are stencilled (kits of the forms).
+const NUMBERED: Array[String] = ["cnc_lathe", "shop_machine_row", "sewing_row", "mould_row", "assembly_line", "cupola", "cutting_table", "winch"]
+const NUMBER_HEIGHT := 0.32
+const NUMBER_OFF := 0.45
+const SHOP_NAME_HEIGHT := 0.55
+const SHOP_NAME_LIFT := 2.3
 ## The things of tier 1's flats on the walls, the workshops' in their place.
 const WALL_SWAPS: Dictionary[String, String] = {
 	"wall_kitchen": "wall_cables", "hangers": "wall_cables", "wall_stand": "electrical",
@@ -146,6 +157,9 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 	layout.decor = decor
 	if layout.surface == RoomLayout.SURFACE_TILES:
 		layout.surface = RoomLayout.SURFACE_CONCRETE
+	if FACTORY_FORMS.has(form):
+		layout.surface = RoomLayout.SURFACE_FACTORY
+		stencil(layout, FACTORY_FORMS.find(form) + 1)
 	var patches: Array[Dictionary] = []
 	for patch: Dictionary in layout.floor_patches:
 		if String(patch.get("surface", "")) == "concrete":
@@ -167,6 +181,41 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 	layout.decor.append({"kind": "wainscot"})
 	if HAZY_FORMS.has(form):
 		overhead(layout)
+
+
+## Task 27, §4: `layout`'s stencils - each numbered machine's inventory number
+## on the floor NUMBER_OFF before its south side (its north one when that is
+## not free), the shop's name «ЦЕХ № `shop`» on the far wall where no door
+## nor wall thing is.
+static func stencil(layout: RoomLayout, shop: int) -> void:
+	var seed := hash(String(layout.id))
+	for index in layout.obstacles.size():
+		var kind := String(layout.obstacle_kind(index))
+		if not kind.begins_with(PlaceRooms.KIT_PREFIX) or not NUMBERED.has(kind.trim_prefix(PlaceRooms.KIT_PREFIX)):
+			continue
+		var rect := layout.obstacles[index]
+		for at: Vector2 in [Vector2(rect.get_center().x, rect.end.y + NUMBER_OFF), Vector2(rect.get_center().x, rect.position.y - NUMBER_OFF)]:
+			if layout.is_free(at, NUMBER_HEIGHT):
+				layout.decor.append({"kind": "stencil", "at": at, "floor": true, "height": NUMBER_HEIGHT, "text": T2Materials.inventory_number(seed, index)})
+				break
+	var half := layout.size * 0.5
+	var best := NAN
+	var best_room := -1.0
+	for step in range(-int(half.x) + 3, int(half.x) - 2):
+		var x := float(step)
+		var room := INF
+		for door in layout.doors:
+			if door.y < -half.y + 0.5:
+				room = minf(room, absf(door.x - x))
+		for item: Dictionary in layout.decor:
+			var at: Variant = item.get("at")
+			if at is Vector2 and (at as Vector2).y < -half.y + 1.0 and String(item.get("kind", "")) != "lamp":
+				room = minf(room, absf((at as Vector2).x - x))
+		if room > best_room + 0.001:
+			best_room = room
+			best = x
+	if not is_nan(best) and best_room >= 2.0:
+		layout.decor.append({"kind": "stencil", "at": Vector2(best, -half.y + 0.03), "yaw": 0.0, "lift": SHOP_NAME_LIFT, "height": SHOP_NAME_HEIGHT, "text": "ЦЕХ № %d" % shop})
 
 
 ## Rules §8яв.6: the trusses along the far wall of a hall and, in a wide one,

@@ -100,6 +100,8 @@ var blocks: Array[Rect2] = []
 const SURFACE_TILES := &"tiles"
 const SURFACE_CONCRETE := &"concrete"
 const SURFACE_DUCT := &"duct"
+## Task 27, §4: the workshops' factory concrete - worn, oil, shavings (T2Materials).
+const SURFACE_FACTORY := &"factory"
 @export var surface: StringName = SURFACE_TILES
 ## What the doors out look like (DoorLook): EXIT_DOOR a flat's iron leaves;
 ## EXIT_GRATE a duct's steel grate (rules §8г.20: the ventilation's places, no

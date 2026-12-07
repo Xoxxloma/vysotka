@@ -175,6 +175,8 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 				placed += _aisle_line(look, item, index)
 			"wainscot":
 				placed += _wainscot(look, layout)
+			"stencil":
+				placed += _stencil(look, item, index)
 			"wet":
 				placed += _wet(look, item, index)
 			"plan_screen":
@@ -677,9 +679,8 @@ const WAINSCOT_THICK := 0.02
 
 static func _wainscot(look: Node3D, layout: RoomLayout) -> int:
 	var half := layout.size * 0.5
-	var material := StandardMaterial3D.new()
-	material.albedo_color = WAINSCOT_COLOR
-	material.roughness = 0.6
+	# (Task 27, §4: the factory's paint, chipped - T2Materials.)
+	var material := T2Materials.paint_of(WAINSCOT_COLOR)
 	var holder := Node3D.new()
 	holder.name = "Wainscot"
 	look.add_child(holder)
@@ -711,6 +712,23 @@ static func _wainscot(look: Node3D, layout: RoomLayout) -> int:
 				placed += _wainscot_piece(holder, from.lerp(to, run_from), at, material)
 				run_from = -1.0
 	return placed
+
+
+## Task 27, §4: a stencilled number or name in the factory's paint
+## (T2Materials.stencil) - on the floor (`floor`: flat, its top to the far
+## wall, read from the camera's side) or on a wall's face `lift` up, `yaw` its face.
+static func _stencil(look: Node3D, item: Dictionary, index: int) -> int:
+	var node := T2Materials.stencil(String(item.get("text", "")), float(item.get("height", 0.22)))
+	node.name = "Stencil%d" % index
+	var at: Vector2 = item.get("at", Vector2.ZERO)
+	if bool(item.get("floor", false)):
+		node.position = Vector3(at.x, 0.004, at.y)
+		node.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
+	else:
+		node.position = Vector3(at.x, float(item.get("lift", 2.2)), at.y)
+		node.rotation.y = deg_to_rad(float(item.get("yaw", 0.0)))
+	look.add_child(node)
+	return 1
 
 
 static func _wainscot_piece(holder: Node3D, from: Vector2, to: Vector2, material: Material) -> int:

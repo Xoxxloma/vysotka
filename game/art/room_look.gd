@@ -770,6 +770,8 @@ static func floor_material(layout: RoomLayout) -> StandardMaterial3D:
 			material = DuctSurfaces.duct_floor()
 		RoomLayout.SURFACE_CONCRETE:
 			material = DuctSurfaces.concrete()
+		RoomLayout.SURFACE_FACTORY:
+			material = T2Materials.factory_floor()
 		_:
 			material = _floor(layout.calm_floor)
 	return _tinted(material, layout.floor_tint)

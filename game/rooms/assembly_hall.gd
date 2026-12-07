@@ -66,7 +66,8 @@ static func make() -> RoomLayout:
 	PlaceRooms._kits(layout, KITS)
 	PlaceRooms._ways(layout, WAYS)
 	layout.doors = PackedVector2Array([DOOR])
-	layout.surface = RoomLayout.SURFACE_CONCRETE
+	# (Task 27, §4: the factory's concrete, as the lathe hall's.)
+	layout.surface = RoomLayout.SURFACE_FACTORY
 	layout.floor_tint = Workshops.FLOOR_TINT
 	layout.haze = 1.0
 	layout.floor_patches = [] as Array[Dictionary]

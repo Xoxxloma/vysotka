@@ -1,0 +1,119 @@
+## Task 27, §4 (docs/levels/tier2.md «Итог»): tier 2's materials made by code
+## (T2Materials) - the workshops' forms on the factory's concrete (worn, oil
+## glossier than the rest, shavings), tier 1's corridors and the vents as they
+## were (the author, §8як.6); the walls' lower band in the factory's chipped
+## paint; the machines' inventory numbers stencilled on the floor, the shop's
+## name on the far wall; a screen's amber in its own map; no red in any of them.
+extends TestCase
+
+
+func _layout(form: StringName, mirrored: bool = false) -> RoomLayout:
+	return RoomTemplates.make(StringName(RoomTemplates.T2_PREFIX + String(form)), mirrored, null, 1)
+
+
+func test_the_workshops_stand_on_the_factory_s_concrete() -> bool:
+	for form in Workshops.FACTORY_FORMS:
+		for mirrored: bool in [false, true]:
+			var layout := _layout(form, mirrored)
+			check_eq(layout.surface, RoomLayout.SURFACE_FACTORY, "§4 %s: the factory's concrete" % layout.id)
+			var drawn := RoomLook.floor_material(layout)
+			check(drawn.albedo_texture == T2Materials.factory_floor().albedo_texture, "§4 %s: its floor drawn so" % layout.id)
+	# Tier 1's corridors and the vents keep theirs.
+	for form: StringName in [&"corridor_t", &"corridor_l", &"corridor_kitchen", &"vent_box", &"dormitory"]:
+		check(_layout(form).surface != RoomLayout.SURFACE_FACTORY, "§8як.6 %s keeps its floor" % form)
+	check_eq(RoomTemplates.make(AssemblyHall.ID).surface, RoomLayout.SURFACE_FACTORY, "the Brigade's hall: the lathe hall's concrete")
+	return true
+
+
+func test_the_floor_is_worn_oiled_and_strewn_with_shavings() -> bool:
+	var floor := T2Materials.factory_floor()
+	var albedo := floor.albedo_texture.get_image()
+	var rough := floor.roughness_texture.get_image() if floor.roughness_texture != null else null
+	check(rough != null, "§4 its gloss in a map: the oil's")
+	if rough == null:
+		return true
+	if albedo.is_compressed():
+		albedo.decompress()
+	var glossy := 0
+	var matte := 0
+	var bright := 0
+	for x in range(0, albedo.get_width(), 2):
+		for y in range(0, albedo.get_height(), 2):
+			var r := rough.get_pixel(x, y).r
+			if r < 0.4:
+				glossy += 1
+			elif r > 0.8:
+				matte += 1
+	for x in albedo.get_width():
+		for y in albedo.get_height():
+			if albedo.get_pixel(x, y).get_luminance() > 0.6:
+				bright += 1
+	check(glossy > 50 and matte > glossy, "§4 oil stains glossier than the concrete: %d glossy, %d matte" % [glossy, matte])
+	check(bright > 100, "§4 the shavings: %d bright specks" % bright)
+	return true
+
+
+func test_no_red_in_tier_2_s_materials() -> bool:
+	var materials: Dictionary[String, StandardMaterial3D] = {
+		"floor": T2Materials.factory_floor(), "paint": T2Materials.factory_paint(), "stripe": T2Materials.stripe(),
+	}
+	for name: String in materials:
+		var image := materials[name].albedo_texture.get_image()
+		if image.is_compressed():
+			image.decompress()
+		var red := 0
+		for x in image.get_width():
+			for y in image.get_height():
+				var c := image.get_pixel(x, y)
+				if c.s > 0.35 and c.v > 0.2 and (c.h < 0.05 or c.h > 0.95):
+					red += 1
+		check_eq(red, 0, "§4 no red in the %s" % name)
+	var screen := T2Materials.screen()
+	check(screen.emission_enabled and screen.emission_texture != null, "§4 a screen's light in its own map")
+	check(screen.albedo_color.get_luminance() < 0.1, "its paint dark")
+	check(screen.emission.h > 0.05 and screen.emission.h < 0.16, "its amber, not red: hue %.3f" % screen.emission.h)
+	return true
+
+
+func test_the_machines_are_numbered_and_the_shop_named() -> bool:
+	var numbers := RegEx.create_from_string("^[ТСШП]-\\d{3}$")
+	var named := 0
+	for form in Workshops.FACTORY_FORMS:
+		var layout := _layout(form)
+		var machines := 0
+		for index in layout.obstacles.size():
+			var kind := String(layout.obstacle_kind(index))
+			if kind.begins_with(PlaceRooms.KIT_PREFIX) and Workshops.NUMBERED.has(kind.trim_prefix(PlaceRooms.KIT_PREFIX)):
+				machines += 1
+		var stencils := layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "stencil")
+		var on_floor := stencils.filter(func(item: Dictionary) -> bool: return bool(item.get("floor", false)))
+		check(on_floor.size() >= machines - 1 and on_floor.size() <= machines, "§4 %s: a number before each machine: %d of %d" % [layout.id, on_floor.size(), machines])
+		for item: Dictionary in on_floor:
+			check(numbers.search(String(item["text"])) != null, "§4 %s: an inventory number: %s" % [layout.id, item["text"]])
+			check(layout.is_free(item["at"], Workshops.NUMBER_HEIGHT), "§4 %s: on free floor" % layout.id)
+		if stencils.any(func(item: Dictionary) -> bool: return String(item.get("text", "")).begins_with("ЦЕХ")):
+			named += 1
+	check(named >= 3, "§4 the shops named on their far walls: %d" % named)
+	return true
+
+
+func test_the_walls_lower_band_is_the_factory_s_paint() -> bool:
+	if not RoomLook.available():
+		check(not RoomLook.available(), "no art in this clone")
+		return true
+	var before := RoomLook.enabled
+	RoomLook.enabled = true
+	var arena := Arena.new()
+	arena.layout = _layout(&"lathe_hall")
+	add_node(arena)
+	RoomLook.enabled = before
+	await physics_frames(1)
+	var band := arena.find_child("Wainscot", true, false)
+	check(band != null and band.get_child_count() > 0, "control: the lower band")
+	if band != null and band.get_child_count() > 0:
+		var piece := band.get_child(0) as MeshInstance3D
+		var paint := (piece.mesh as BoxMesh).material as StandardMaterial3D if piece.mesh is BoxMesh else piece.material_override as StandardMaterial3D
+		check(paint != null and paint.albedo_texture == T2Materials.factory_paint().albedo_texture, "§4 the factory's chipped paint")
+	var stencils := arena.find_children("Stencil*", "MeshInstance3D", true, false)
+	check(stencils.size() >= 2, "§4 the stencils drawn: %d" % stencils.size())
+	return true
