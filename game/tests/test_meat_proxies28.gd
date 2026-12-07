@@ -218,6 +218,8 @@ func _check_seated(figure: Node3D) -> void:
 	var socket := figure.call(&"port") as Node3D
 	var cable := figure.get(&"cable") as MeshInstance3D
 	check(socket != null and cable != null and cable.mesh != null, "its nape's cable")
+	if socket != null:
+		_check_socket_light(socket)
 	if socket != null and cable != null and cable.mesh != null:
 		var box := cable.mesh.get_aabb()
 		check(box.grow(0.05).has_point(cable.to_local(socket.global_transform * Vector3(0.0, 0.0, MeatProxies.CABLE_TOP * 0.8))), "from its socket")
@@ -241,6 +243,7 @@ func _check_cable_and_twitch(figure: Node3D) -> void:
 	if socket == null:
 		return
 	check(socket.find_child("CableTop", false, false) is MeshInstance3D, "§5 the cable's piece on the socket (it follows the head)")
+	_check_socket_light(socket)
 	var cable := figure.get(&"cable") as MeshInstance3D
 	check(cable != null and cable.mesh != null, "§5 its cable")
 	if cable == null or cable.mesh == null:
@@ -263,3 +266,18 @@ func _check_cable_and_twitch(figure: Node3D) -> void:
 	await frames(2)
 	var turned := rad_to_deg(before.get_rotation_quaternion().angle_to(socket.global_basis.get_rotation_quaternion()))
 	check(turned > MeatProxies.JERK_DEG * 0.5, "§5 its head turned in the twitch (the socket with it): %.1f°" % turned)
+
+
+
+## The lead (the author's concept): the socket's small amber light - steady, dim,
+## the tech's amber (no signal's hue, not the allies' ochre).
+func _check_socket_light(socket: Node3D) -> void:
+	var ring := socket.find_child(MeatProxies.SOCKET_LIGHT, false, false) as MeshInstance3D
+	check(ring != null, "its socket's amber light")
+	if ring == null:
+		return
+	var glow := ring.material_override as StandardMaterial3D
+	check(glow != null and glow.emission_enabled and glow.emission.is_equal_approx(NeonLook.AMBER), "the tech's amber, glowing")
+	var hue := NeonLook.AMBER.h
+	check(hue > 0.06 and hue < 0.1, "amber (hue %.3f), not the allies' ochre (0.10-0.145)" % hue)
+	check(glow != null and glow.emission_energy_multiplier <= 2.0, "dim: %.1f" % (glow.emission_energy_multiplier if glow != null else -1.0))

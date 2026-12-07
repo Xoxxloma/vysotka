@@ -353,6 +353,14 @@ const CABLE_SIDES := 6
 const CABLE_COLOR := Color(0.06, 0.06, 0.065)
 const CABLE_ROUGHNESS := 0.18
 const CABLE_SPECULAR := 0.5
+## The lead (the author's concept: «маленький янтарный огонёк разъёма»): a small
+## amber light round the cable's entry - in its nape's socket and on the machine's
+## port N1 (dev2's, the same socket_light()) - steady, dim, the tech's amber
+## (NeonLook.AMBER, hue ~0.08; the art bible's exception for the proxies' socket):
+## a ring SOCKET_RING wide round the cable, SOCKET_GLOW its emission.
+const SOCKET_RING := 0.012
+const SOCKET_GLOW := 1.3
+const SOCKET_LIGHT := "SocketLight"
 ## Its head's twitch: how long, how far (degrees about the neck's axis).
 const JERK_SEC := 0.35
 const JERK_DEG := 18.0
@@ -442,6 +450,32 @@ static func floor_run(points: PackedVector3Array, down: Vector3, end: Vector3) -
 	for i in range(1, steps + 1):
 		var t := float(i) / steps
 		points.append(down + run * t + aside * sin(PI * t))
+
+
+## The socket's light (SOCKET_LIGHT): an amber ring round a cable's entry, its
+## axis +Z (the cable's way out of the socket), steady and dim - the nape's
+## socket's and the port N1's alike.
+static func socket_light() -> MeshInstance3D:
+	var ring := MeshInstance3D.new()
+	ring.name = SOCKET_LIGHT
+	var torus := TorusMesh.new()
+	torus.inner_radius = CABLE_RADIUS
+	torus.outer_radius = CABLE_RADIUS + SOCKET_RING
+	torus.rings = 12
+	torus.ring_segments = 6
+	ring.mesh = torus
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = NeonLook.AMBER
+	glow.emission_enabled = true
+	glow.emission = NeonLook.AMBER
+	glow.emission_energy_multiplier = SOCKET_GLOW
+	ring.material_override = glow
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The torus's axis (+Y) along +Z, at the socket's face.
+	ring.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	ring.position = Vector3(0.0, 0.0, 0.004)
+	return ring
 
 
 ## A still cable through `points` (its node's space), its rubber's sheen (no toon), no shadow.
@@ -605,6 +639,7 @@ class Figure extends Node3D:
 		if socket != null and chair != null:
 			var top := MeatProxies.socket_piece(material)
 			socket.add_child(top)
+			socket.add_child(MeatProxies.socket_light())
 			var start := to_local(socket.global_transform * Vector3(0.0, 0.0, MeatProxies.CABLE_TOP * 0.8))
 			var end := chair_point("Port")
 			var bend := (start + end) * 0.5 - Vector3(0.0, MeatProxies.NAPE_SAG, 0.0)
@@ -643,6 +678,7 @@ class Figure extends Node3D:
 		var material := MeatProxies.cable_material()
 		var top := MeatProxies.socket_piece(material)
 		socket.add_child(top)
+		socket.add_child(MeatProxies.socket_light())
 		# Its still part from just inside the top piece's end (the stance's head
 		# moves a little; the overlap hides it).
 		var start := to_local(socket.global_transform * Vector3(0.0, 0.0, MeatProxies.CABLE_TOP * 0.8))
