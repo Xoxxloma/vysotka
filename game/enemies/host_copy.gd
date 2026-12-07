@@ -61,6 +61,14 @@ var _ram_speed: float = 0.0
 var _ram_damage: float = 0.0
 var _ram_struck: bool = false
 var _mark: Label3D
+## §8яе.4: its Host (his antennas, his record); the lie its icon shows now ({} the truth),
+## decided as its recharge begins; it lied at the warning now (the record's "lied").
+var host: Host
+var lie: Dictionary = {}
+var lies_told: int = 0
+var _lied_now: bool = false
+var _glitch_left: float = 0.0
+var _lie_rng := RandomNumberGenerator.new()
 
 
 func _init() -> void:
@@ -70,6 +78,7 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	telegraph = make_telegraph()
+	_lie_rng.seed = hash([get_instance_id(), &"copy_lie"])
 	if health != null:
 		health.pre_hit = _pre_hit
 	_build_mark()
@@ -192,6 +201,7 @@ func _enter(next: State) -> void:
 			# §8яе.3: its shot - the red form where it will strike, true, for host/copy_warn.
 			stop()
 			separation_enabled = false
+			_unmask_lie()
 			shot = CopyCasts.plan(self, drum.next())
 			var outline: PackedVector3Array = shot["outline"]
 			if outline.size() >= 3:
@@ -225,8 +235,13 @@ func _fire_shot() -> void:
 	var plan := shot if not shot.is_empty() else CopyCasts.plan(self, said)
 	telegraph.clear()
 	var inside := CopyCasts.cast(self, plan)
-	fired.append({"module": String(plan["module"]), "class": String(plan["class"]), "inside": inside})
+	var entry := {"module": String(plan["module"]), "class": String(plan["class"]), "inside": inside, "lied": _lied_now}
+	fired.append(entry)
+	if host != null:
+		host.note_shot(entry)
+	_lied_now = false
 	shot = {}
+	decide_lie()
 	if state == State.RAM:
 		return
 	if plan["class"] == CopyCasts.CURSED:
@@ -283,6 +298,43 @@ func _ram(delta: float) -> void:
 		break
 
 
+## §8яе.4: while an antenna of the Host stands, as its recharge begins its icon
+## lies with host/fake_chance - another chamber of its own drum (the player gets
+## ready for the wrong one); the red form on the floor stays true.
+func decide_lie() -> void:
+	lie = {}
+	if host == null or drum == null or host.standing().is_empty():
+		return
+	if _lie_rng.randf() >= Host.tuned(&"host/fake_chance"):
+		return
+	var truth: StringName = drum.next()["module"]
+	var others: Array[StringName] = []
+	for id in drum.layout():
+		if id != DrumPresets.EMPTY and id != DrumPresets.CURSED and id != truth and not others.has(id):
+			others.append(id)
+	if others.is_empty():
+		return
+	lie = {"kind": CopyDrum.SHOT, "module": others[_lie_rng.randi_range(0, others.size() - 1)]}
+
+
+## §8яе.4: its warning begins - a lie switches to the truth with a glitch's violet,
+## a violet line from the nearest standing antenna to it (where the lie came from).
+func _unmask_lie() -> void:
+	_lied_now = not lie.is_empty()
+	if not _lied_now:
+		return
+	lie = {}
+	lies_told += 1
+	_glitch_left = 0.3
+	var nearest: HostAntenna = null
+	if host != null:
+		for antenna in host.standing():
+			if nearest == null or flat_distance(antenna.global_position, global_position) < flat_distance(nearest.global_position, global_position):
+				nearest = antenna
+	if nearest != null:
+		ChamberFx.jagged(get_parent(), nearest.global_position + RoofAntenna.LIGHT_AT, global_position + Vector3(0.0, ChamberMark.HEIGHT, 0.0), Palette.GLITCH, 0.4)
+
+
 ## A violet glow of its own glitch (the cursed shot, «Ярость»): a glitch's colour.
 func flash_glitch() -> void:
 	var look := visual.get_node_or_null(^"Look") as CharacterVisual if visual != null else null
@@ -306,17 +358,21 @@ func _build_mark() -> void:
 	add_child(_mark)
 
 
-## What its icon shows now: {text, color} ({} hidden: no drum).
+## What its icon shows now: {text, color} ({} hidden: no drum); the lie while it
+## stands (§8яе.4), a glitch's violet as it switches to the truth.
 func mark() -> Dictionary:
 	if drum == null:
 		return {}
-	var said := drum.next()
+	var said := lie if not lie.is_empty() else drum.next()
+	if _glitch_left > 0.0:
+		return {"text": CopyDrum.letters(said), "color": Palette.GLITCH}
 	var misfire: bool = said["kind"] == CopyDrum.MISFIRE
 	var text := CopyDrum.letters(said)
 	return {"text": "×" + text if misfire else text, "color": ChamberMark.GREY if misfire else Color.WHITE}
 
 
 func _show_mark() -> void:
+	_glitch_left = maxf(_glitch_left - get_physics_process_delta_time(), 0.0)
 	if _mark == null:
 		return
 	var shown := mark()
@@ -396,6 +452,11 @@ func _dash_speed() -> float:
 func _timer_done(delta: float) -> bool:
 	_state_left -= delta
 	return _state_left <= TIMER_EPSILON
+
+
+## Seconds of its shot's warning left (0 out of it): the soak bot's circle to leave.
+func warn_left() -> float:
+	return maxf(_state_left, 0.0) if state == State.WARN else 0.0
 
 
 ## Seconds till its dash is ready again (0 ready).

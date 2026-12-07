@@ -40,6 +40,8 @@ const TUNING: Dictionary[StringName, float] = {
 	## §8яе.4-5 (slice C): the lie's chance while an antenna stands; the strong strikes an antenna takes.
 	&"host/fake_chance": 0.35,
 	&"host/antenna_hits": 3.0,
+	## §8яе.5: a copy flung or thrown into an antenna is stunned this long (as by a barrel).
+	&"host/antenna_stun": 1.5,
 	## Between the waves: the news on the board this long.
 	&"host/news_sec": 3.0,
 	## The audience's boards' words stay this long.
@@ -73,6 +75,13 @@ var _down: bool = false
 var _hud: Node
 var _figure: Node3D
 var _news_rng := RandomNumberGenerator.new()
+## §8яе.5: his broadcast antennas (the director's, at the studio's spots).
+var antennas: Array[HostAntenna] = []
+## §8яе.8: the arena's record (RunLog's result["host"]): its waves {index, strength,
+## copies, t}, the copies' shots {wave, module, class, lied, inside, t}, the antennas
+## broken {how, t}, the fight's seconds (fight_sec, at his fall).
+var record: Dictionary = {"waves": [], "shots": [], "antennas_broken": [], "fight_sec": -1.0}
+var _age: float = 0.0
 
 
 func _init() -> void:
@@ -173,6 +182,7 @@ func _pre_hit(hit: HitInfo) -> bool:
 
 func _tick(delta: float) -> void:
 	move_velocity = Vector3.ZERO
+	_age += delta
 	if _applause_left > 0.0:
 		_applause_left -= delta
 		if _applause_left <= 0.0:
@@ -192,6 +202,10 @@ func _tick(delta: float) -> void:
 		_call_wave()
 		return
 	if _news_left < 0.0:
+		# §8яе.5: all three antennas down - no more news (the board dark), the same pause.
+		if standing().is_empty() and not antennas.is_empty():
+			_news_left = tuned(&"host/news_sec")
+			return
 		_tell_news()
 		return
 	_news_left -= delta
@@ -213,11 +227,42 @@ func _call_wave() -> void:
 	for copy: Variant in sent:
 		if copy is HostCopy:
 			(copy as HostCopy).drum = CopyDrum.of(controller)
+			(copy as HostCopy).host = self
+			(copy as HostCopy).decide_lie()
 			copies.append(copy as HostCopy)
 			(copy as HostCopy).health.died.connect(_on_copy_died.bind(copy), CONNECT_ONE_SHOT)
+	(record["waves"] as Array).append({"index": wave, "strength": wave_strength(wave), "copies": sent.size(), "t": snappedf(_age, 0.01)})
 	wave_called.emit(wave, sent)
 	# The room's line: «Студия · волна N/3» (Events: its index from 0).
 	Events.wave_started.emit(wave - 1, WAVES.size())
+
+
+## §8яе.5: an antenna of his put up (the director's).
+func add_antenna(antenna: HostAntenna) -> void:
+	if antenna == null or antennas.has(antenna):
+		return
+	antennas.append(antenna)
+	antenna.health.died.connect(func(_hit: HitInfo) -> void:
+		(record["antennas_broken"] as Array).append({"how": antenna.broken_by, "t": snappedf(_age, 0.01)})
+		if standing().is_empty():
+			_board(StudioRoom.news_of(_arena_node()), ""))
+
+
+## His antennas still standing (§8яе.4: while one stands, the icons may lie).
+func standing() -> Array[HostAntenna]:
+	var out: Array[HostAntenna] = []
+	for antenna in antennas:
+		if is_instance_valid(antenna) and not antenna.broken and not antenna.health.is_dead():
+			out.append(antenna)
+	return out
+
+
+## A copy's shot for the record (§8яе.8).
+func note_shot(entry: Dictionary) -> void:
+	var shot := entry.duplicate()
+	shot["wave"] = wave
+	shot["t"] = snappedf(_age, 0.01)
+	(record["shots"] as Array).append(shot)
 
 
 ## §8яе.2: a copy killed - the rating down by host/copy_damage; the audience silent.
@@ -270,6 +315,7 @@ func _arena_node() -> Node:
 ## His fall (§8яе.2): the figure out, the bar gone; the director ends the arena (fell).
 func _die(_hit: HitInfo) -> void:
 	_down = true
+	record["fight_sec"] = snappedf(_age, 0.01)
 	_interrupt()
 	stop()
 	collision_layer = 0

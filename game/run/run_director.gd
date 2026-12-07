@@ -421,6 +421,18 @@ func _on_host_spawned(host: Host) -> void:
 	host.call_copies = _host_call_copies
 	if not host.fell.is_connected(_on_host_fell):
 		host.fell.connect(_on_host_fell)
+	# §8яе.5: his three broadcast antennas - his, not the room's count.
+	var scene := load(HostAntenna.SCENE_HOST) as PackedScene
+	var parent: Node = _waves.spawn_parent if _waves.spawn_parent != null else _waves
+	for spot in StudioRoom.ANTENNAS:
+		var antenna := scene.instantiate() as HostAntenna if scene != null else null
+		if antenna == null:
+			continue
+		var at := _arena.to_global(Vector3(spot.x, 0.0, spot.y))
+		antenna.position = (parent as Node3D).to_local(at) if parent is Node3D else at
+		antenna.setup(_player, _arena.nav)
+		parent.add_child(antenna)
+		host.add_antenna(antenna)
 
 
 ## Rules §8яе.2-3: copies of `strengths` sent in off the stage's ends, in the room's count.

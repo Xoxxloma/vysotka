@@ -32,8 +32,10 @@ const CAMERAS: Array[Rect2] = [Rect2(-10.0, 4.8, 0.9, 0.9), Rect2(9.1, 4.8, 0.9,
 const ANTENNAS: Array[Vector2] = [Vector2(-5.5, -2.0), Vector2(5.5, -2.0), Vector2(0.0, 2.5)]
 ## Where a copy comes in: the stage's two ends, down off it (§8яе.2).
 const COPY_SPOTS: Array[Vector2] = [Vector2(-6.5, -3.4), Vector2(6.5, -3.4)]
-## The Host's spot is the room's one enemy spawn (the wave director stands him there).
-const ENEMY_SPAWNS: Array[Vector2] = [HOST]
+## The room's one enemy spawn: on the floor before the ramp (the wave director stands the
+## Host there, the director puts him on his stage at once; QA's room audit: a spawn
+## inside the stage's block).
+const ENEMY_SPAWNS: Array[Vector2] = [Vector2(0.0, -3.8)]
 ## The boards over the stage: the news (LED_T3_*, up to ~51 signs: long enough to
 ## stand whole, never run - the scriptwriter's 2.5 signs a second) and the applause.
 const NEWS_AT := Vector3(-2.5, 3.4, -6.9)

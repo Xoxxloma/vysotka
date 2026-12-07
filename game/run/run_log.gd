@@ -470,7 +470,22 @@ func snapshot() -> Dictionary:
 	}
 	if not _tier.is_empty():
 		record["tier"] = tier_snapshot()
+	# Rules §8яе.8: the Host's arena's record (its waves, the copies' shots - lied or
+	# not, the hero in the true zone or not -, the antennas broken, the fight's time).
+	var host := host_record()
+	if not host.is_empty():
+		record["host"] = host
 	return record
+
+
+## §8яе.8: the Host's record ({} off his arena).
+func host_record() -> Dictionary:
+	if not is_instance_valid(_director) or not _director.has_method(&"in_host_arena") or not bool(_director.call(&"in_host_arena")):
+		return {}
+	var host: Variant = _director.call(&"host")
+	if host == null or not is_instance_valid(host):
+		return {}
+	return (host.get(&"record") as Dictionary).duplicate(true)
 
 
 ## The tier of task 6 so far (rules §8а; the lead's record): its time, forks,
@@ -984,6 +999,10 @@ func _end(outcome: String, summary: Dictionary) -> void:
 	_result.merge(_metrics.run_record())
 	# Rules §8яж (A6): the results the end screens show, the same sum.
 	_result["stats"] = end_stats()
+	# Rules §8яе.8: the Host's arena's record as it ended.
+	var host := host_record()
+	if not host.is_empty():
+		_result["host"] = host
 	_finished = true
 	_write()
 

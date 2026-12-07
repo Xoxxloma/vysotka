@@ -311,7 +311,8 @@ func run(
 		_failures.append("the strong strike was not exercised (rules §8в.1)")
 	if _failures.is_empty() and not seeds.is_empty() and _restarts != 1:
 		_failures.append("the restart from the end screen was not exercised")
-	if _failures.is_empty() and not seeds.is_empty() and _doors_total.get(Door.KIND_NEXT, 0) == 0:
+	# Rules §8яе.7: the Host's arena (run/start_at_host) has no door - the run ends at his fall.
+	if _failures.is_empty() and not seeds.is_empty() and _doors_total.get(Door.KIND_NEXT, 0) == 0 and Tuning.f(&"run/start_at_host", 0.0) < 0.5:
 		_failures.append("no door was walked through")
 	if _failures.is_empty():
 		print("SOAK DONE healed=%d raw=%d runs_won=%d rooms=%d punches=%d dashes=%d shots=%d grabs=%d throws=%d shaft_kills=%d env_kills=%d pickups=%d rests=%d restarts=%d upgrades=%d augments=%d strikes=%d" % [
@@ -976,6 +977,16 @@ func _danger(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> 
 		if fused != null and is_instance_valid(fused) and fused.is_winding_up():
 			_circles.append(Vector3(fused.global_position.x, fused.global_position.z, fused.tune(&"fused/reach") + SLAM_MARGIN))
 			_circles_left.append(fused.windup_left())
+		# Rules §8яе.3: a Host's copy warning of a zone shot - its red form (as far
+		# as it reaches from its centre) a circle to be out of.
+		var copy := enemy as HostCopy
+		if copy != null and is_instance_valid(copy) and copy.state == HostCopy.State.WARN and copy.shot.get("class") == CopyCasts.ZONE:
+			var centre: Vector3 = copy.shot["at"]
+			var reach := 0.0
+			for point: Vector3 in copy.shot["outline"]:
+				reach = maxf(reach, Vector2(point.x - centre.x, point.z - centre.z).length())
+			_circles.append(Vector3(centre.x, centre.z, reach + SLAM_MARGIN))
+			_circles_left.append(copy.warn_left())
 	for known: int in _telegraphs.keys():
 		if not is_instance_id_valid(known):
 			_telegraphs.erase(known)
