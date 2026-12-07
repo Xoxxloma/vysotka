@@ -14,6 +14,7 @@
 | прохождение 3 | 3. «Кузов» | `game/story/comics/the_van.json` |
 | прохождение 4 | 4. «Время» | `game/story/comics/the_time.json` |
 | прохождение 5 | выбор на крыше, в самом мире (§8х.4, §8х.10); «очнуться» → 5. «Пробуждение», затем титры | `game/story/comics/wake.json` |
+| прохождение 5, «остаться» | 6. «Остаться», потом подвал | `game/story/comics/stay.json` |
 
 ## Стиль (задание 27, раздел 1)
 
@@ -24,7 +25,7 @@
 
 Так сделаны и вступление, и все пять прорывов. Страниц из одной панели нет.
 
-В описаниях для генерации — только приёмы, без названий игр, фильмов и художников. Персонажи — по утверждённым концептам:
+В описаниях для генерации — только приёмы, без названий игр, фильмов и художников. **Ракурсы свободные, как в нуарном комиксе,** без привязки к игровой камере (автор, 7 декабря 2026). Персонажи — по утверждённым концептам:
 - Рыжий — `assets/characters/hero/concept.png`, лицо крупно не показываем;
 - учитель — `assets/characters/teacher/concept_v3_1.png`;
 - инженер — `assets/characters/engineer/concept_v1_1.png`;
@@ -209,7 +210,7 @@ Style: painted photo-real graphic novel panel, noir, hard shadows, deep blacks, 
 - 1.4 — постановка; люди и места — story.md («врач за рулём»).
 
 **Для генерации**
-1. *32:9.* A night courtyard enclosed by monumental Stalinist skyscrapers, seen from high above at a 45-degree angle, more towers behind them to the horizon; few windows are lit. Wet asphalt and one cold street lamp by the wall. A single old rusty van with no markings and a cargo body at the back stands right of centre in the lower half with both headlights on, throwing warm beams across the asphalt.
+1. *32:9.* A night courtyard enclosed by monumental Stalinist skyscrapers, seen steeply from a high window of a neighbouring tower, more towers behind them to the horizon; few windows are lit. Wet asphalt and one cold street lamp by the wall. A single old rusty van with no markings and a cargo body at the back stands right of centre in the lower half with both headlights on, throwing warm beams across the asphalt.
 2. *6:5.* Inside the van at night, from slightly above: a short intellectual in a patched tweed jacket, a bow tie made of cable and glasses with one cracked lens leans over a paper floor plan of an apartment. One small square on the plan is circled again and again in pencil. A handheld radio rests on his knee; dim warm cabin light.
 3. *6:5.* Close-up inside the van: a huge mechanical arm of grey steel holds the hero's left forearm and turns the drum mounted on it — a steel disc with six chambers, a lockpick cassette in each, nothing glowing. The hero's old iron fist is clenched, scraped skin over steel; his face is out of frame. At the edge, a welding mask pushed up on a big man's forehead.
 4. *6:5.* Over the driver's shoulder: in the rear-view mirror at the centre, the driver's eyes with a small implant beside one of them, and behind them the back of the van — the bespectacled man over his plan, the big man bent over the hero's arm, the hero in a pale hood with his face in shadow. The driver's gloved hand on the wheel and a sleeve with a reflective stripe frame the mirror; warm light inside, night outside.
@@ -238,7 +239,7 @@ Style: painted photo-real graphic novel panel, noir, hard shadows, deep blacks, 
 Искры в 2.2 белые: янтарь панели в 2.3 — первый сигнал дома.
 
 **Для генерации**
-1. *32:9.* A rich apartment in a Stalinist skyscraper at night, seen from above at a 45-degree angle: moulded ceiling, parquet, carpet, heavy curtains, tall windows full of city lights, glass cabinets displaying old technology as decor — a valve radio, a mechanical calculator, a film camera. Lower left, the hero kneels at a safe set into the wall; a lean man in a jacket with reflective stripes stands by the front door looking out; in the hall a big man with a mechanical arm works at an open electrical panel. The chandelier is off — the only light is the cold glow of the city through the windows.
+1. *32:9.* A rich apartment in a Stalinist skyscraper at night, a wide shot from a dark corner of the room a little above head height: moulded ceiling, parquet, carpet, heavy curtains, tall windows full of city lights, glass cabinets displaying old technology as decor — a valve radio, a mechanical calculator, a film camera. Lower left, the hero kneels at a safe set into the wall; a lean man in a jacket with reflective stripes stands by the front door looking out; in the hall a big man with a mechanical arm works at an open electrical panel. The chandelier is off — the only light is the cold glow of the city through the windows.
 2. *6:5.* Close side view: the hero's left forearm presses the six-chamber drum against the lock of an expensive steel safe door. The drum has just turned and a burst of white and pale yellow sparks sprays from one chamber. His iron fist is clenched.
 3. *6:5.* From above: the hero falls backwards onto the parquet as a branching purple lightning discharge crawls up his arm from the drum to the shoulder. High on the wall above him a flat smart-home panel lights up with a dim, even amber glow, its screen blank. The last sparks die on the floor.
 4. *6:5.* From above: the big man with the mechanical arm holds the unconscious hero under the arms, the lean man in the reflective-striped jacket holds his legs, and they carry him toward an open door onto a dark staircase at upper right. The hero's arm with the drum hangs limp. At lower left the safe stands closed, nothing taken; the smart-home panel on the wall still glows dim amber.
@@ -252,7 +253,7 @@ Style: painted photo-real graphic novel panel, noir, hard shadows, deep blacks, 
 | # | Место | Что на панели | Камера | Реплика | с |
 | --- | --- | --- | --- | --- | --- |
 | 3.1 | слева вверху | Тот же двор, тот же кадр, что 1.1. Вместо машины — её ржавый остов на кирпичах. Фары горят. | медленный наезд на остов | — | 3.5 |
-| 3.2 | справа вверху | Остов изнутри, без крыши. Рыжий в автомобильном сиденье под капельницей, над ним врач. Инженер у капота, учитель у окна. | проезд от капота к окну | — | 4 |
+| 3.2 | справа вверху | Остов через открытую боковую дверь. Рыжий в автомобильном сиденье под капельницей, над ним врач. Инженер у капота, учитель у окна. | проезд от капота к окну | — | 4 |
 | 3.3 | слева внизу | Учитель у окна остова смотрит во двор. Треснувшая линза. | наезд на лицо | — | 3 |
 | 3.4 | справа внизу | Врач крупно. Поднял голову от Рыжего к остальным. | неподвижно | «Ещё держится» (`SCENE_VAN_LINE`) — субтитр, врач | 3.5 |
 
@@ -266,7 +267,7 @@ Style: painted photo-real graphic novel panel, noir, hard shadows, deep blacks, 
 
 **Для генерации**
 1. *16:9 — правка кадра 1.1, двор и ракурс те же.* The same night courtyard from the same high viewpoint as panel 1.1. The van is now a rusted hulk with no wheels, propped on bricks, its bonnet raised. Both headlights are still on, throwing the same warm beams.
-2. *16:9.* The rusted hulk seen from above with its roof cut away. At the front, the big man leans into the raised bonnet, his mechanical arm inside; in the middle the hero half-lies in a car seat under a drip bag hung on a hook, the tube running to his arm, the six-chamber drum dark, while the lean man bends over him with long gloved fingers on his wrist. At the back the bespectacled man sits by a side window looking out; one warm lamp inside, the yard cold.
+2. *16:9.* The rusted hulk seen from outside through its open side door. Through the windscreen, the big man leans into the raised bonnet, his mechanical arm inside; in the middle the hero half-lies in a car seat under a drip bag hung on a hook, the tube running to his arm, the six-chamber drum dark, while the lean man bends over him with long gloved fingers on his wrist. At the back the bespectacled man sits by a side window looking out; one warm lamp inside, the yard cold.
 3. *16:9.* Seen from outside through the hulk's side window: the bespectacled man sits with his face close to the glass, looking out into the yard. A crack across one lens, a bow tie made of cable. The night courtyard and the headlight glow are reflected in the glass.
 4. *16:9.* A close three-quarter portrait of the lean, wiry man in a jacket with reflective stripes, a small implant beside one eye. He has just raised his head from the patient and looks aside at the others, unsmiling. A warm lamp lights him from the side.
 
@@ -304,7 +305,7 @@ Style: painted photo-real graphic novel panel, noir, hard shadows, deep blacks, 
 | --- | --- | --- | --- | --- | --- |
 | 5.1 | широкая сверху | Белый свет. Из него проступают две фары — фары той машины. | отъезд из середины света | — | 3.5 |
 | 5.2 | внизу слева | Глазами Рыжего: веки открываются. Над ним, размыто, трое. | неподвижно | — | 3.5 |
-| 5.3 | внизу справа | Резко: лицо врача над ним, усталое. | неподвижно | «Тише. Дыши ровно. Ты вернулся.» (`END_WAKE_LINE`) — субтитр, врач | 4.5 |
+| 5.3 | внизу справа | Резко: лицо врача над ним, усталое; он повернулся к остальным и говорит им. | неподвижно | «Тише. Дыши ровно. Ты вернулся.» (`END_WAKE_LINE`) — субтитр, врач | 4.5 |
 
 Страница в конце держится 2 с. Затем титры (`CREDITS_*`).
 
@@ -316,17 +317,58 @@ Style: painted photo-real graphic novel panel, noir, hard shadows, deep blacks, 
 **Для генерации**
 1. *32:9.* Almost the whole frame is white glare. Inside it, two round warm headlights and the barely visible outline of the front of the old van.
 2. *16:9.* A first-person view from a car seat looking up, the top and bottom of the frame closed by dark blurred eyelid edges. Three faces lean over, out of focus: closest the lean man with an implant by his eye, behind him the big man with a mechanical arm and a welding mask on his forehead, and the bespectacled man with a cable bow tie. The rusted roof of the van, a warm lamp.
-3. *16:9.* The same first-person view, now sharp: the lean man's tired face close above, the implant beside his eye, the collar of his jacket with a reflective stripe. The edges of the other two faces behind him, a warm lamp.
+3. *16:9.* The same first-person view, now sharp: the lean man's tired face close above, the implant beside his eye, the collar of his jacket with a reflective stripe; he has turned his head to the other two and is speaking to them. The edges of their faces behind him, a warm lamp.
+
+
+## 6. «Остаться»
+
+*Игрок видит: он выбрал подвал. Свет фар гаснет, дом снова в порядке.*
+
+Автор (7 декабря 2026): «Остаться» — комикс нужен, короткий. story.md: «Остаться — вернуться вниз, к ним. Стать таким же, как они: тем, кто пробовал и остался… игра продолжается бесконечно». Это не реальность, а дом. Поэтому палитра игры: янтарь дома, тёплый подвал троих, Рыжий как в игре. Комикс идёт после удержания «вниз» у люка. Потом — подвал и строки троих `stay` (characters.md, «Остаться»).
+
+Одна страница: широкая сверху и три под ней.
+
+| # | Место | Что на панели | Камера | Реплика | с |
+| --- | --- | --- | --- | --- | --- |
+| 6.1 | широкая сверху | Крыша ночью. Вдали, за основанием шпиля, тёплый столб света фар из-за парапета. Ближе — открытый люк, из него тёплый свет подвала. Рыжий у люка, спиной к свету фар. | проезд от света к люку | — | 3.5 |
+| 6.2 | внизу слева | Лестница вниз, вид в пролёт: марш за маршем, внизу тёплый свет. Рыжий маленький, на полпути. | наезд вниз | — | 3 |
+| 6.3 | внизу посередине | Подвал: учитель за столом под зелёной лампой с тетрадью, инженер у верстака возле генератора, врач у автомобильного сиденья. Все трое подняли глаза на дверь, в ней — силуэт Рыжего. | наезд на сиденье | — | 3.5 |
+| 6.4 | внизу справа | Та же крыша, пустая. Столб света за парапетом гаснет. На шпиле снова загорается табло. | неподвижно | «ПРОПИСКА НА ЯРУС ПОЖИЗНЕННАЯ · СПАСИБО ЗА ПОНИМАНИЕ» (`LED_T1_10`, строка табло дома, уже есть) — надписью на табло | 4 |
+
+Страница в конце — целиком, 1.5 с.
+
+**Откуда:**
+- 6.1 — выбор на крыше: свет фар на севере, люк на юге, из люка тёплый свет подвала (story.md «Крыша — выбор»; §8х.4, §8х.10);
+- 6.2 — «лестница вниз, в подвал» (story.md);
+- 6.3 — подвал троих: генератор и верстак инженера, стол, лампа и тетрадь учителя, автомобильное сиденье врача (characters.md, «Что трое знают о доме»; story.md, «Подвал: трое»); тёплый свет, зелёная лампа (арт-библия, «Трое из подвала»);
+- 6.4 — «свет фар больше не появляется» и «финала больше нет» (story.md; §8х.6). Строка табло — уже написанная строка дома яруса 1: «прими свой этаж» (characters.md, общий лор).
+
+**Хвост запроса** — палитра игры, не реальности:
+
+```
+Style: painted photo-real graphic novel panel, noir, hard shadows, deep blacks. The house's technology glows dim amber; the shelter is warm with incandescent lamps and the three companions wear warm ochre tones. No red anywhere, no purple. Leave clean empty space for a caption box but do not draw it. No text, no letters, no numbers, no speech balloons.
+```
+
+**Для генерации**
+1. *32:9.* A skyscraper roof at night after a battle: at the far end, beyond the broken base of a spire, a wide warm column of light rises from below the parapet like the beams of two headlights. In the foreground an open roof hatch glows with warm light from below; the hero stands at its edge with his back to the distant light, looking down into it.
+2. *6:5.* Looking straight down the narrow stairwell of an old Stalinist building: flight after flight of worn stairs spiralling down into warm light far below. The hero, small, is halfway down with one hand on the railing.
+3. *6:5.* A cosy basement shelter lit by warm lamps: a bespectacled man in a patched tweed jacket at a desk under a green lamp with a squared notebook, a big man with a mechanical arm at a workbench by a generator, a lean man in a jacket with reflective stripes standing beside an old car seat. All three look up toward the doorway, where the hero's dark silhouette stands with his back to us.
+4. *6:5.* The same roof, now empty: the warm column of light beyond the parapet is fading out. High on the spire a long dot-matrix board lights up again in dim amber, its letters blank — the engine writes the words.
 
 ---
 
 ## Вопросы автору
 
-**Прорывы** (открыты с 7 декабря, ждут ответа):
+**Открыто** (ждут ответа автора):
 
-5. **«Остаться».** В story.md сцены для него нет: только «вернуться вниз, к ним». В черновике комикса нет: спуск в люк и строки троих `stay` (characters.md). Нужен ли комикс?
-6. **Ракурсы.** story.md писал сцены «на движке, камера сверху». В комиксах общие планы сверху под 45°, как в игре, а крупные планы — по сюжету кадра; в «Пробуждении» вид от лица Рыжего. Так годится?
-7. **Строка врача в «Пробуждении»** — черновик `END_WAKE_LINE` «Тише. Дыши ровно. Ты вернулся.» Оставить её или другую?
+7. **Строка врача в «Пробуждении».** Автор: «там должно быть что-то „Он очнулся“» — врач говорит это двоим другим, а не Рыжему. Варианты на выбор:
+   - а) «Он очнулся.»
+   - б) «Очнулся. Слышите? Он очнулся.»
+   - в) «Тихо… Он открыл глаза. Очнулся.»
+   - г) «Он здесь. Очнулся.»
+
+   Пока стоит прежний черновик `END_WAKE_LINE` «Тише. Дыши ровно. Ты вернулся.»; выбранный вариант встанет на его место. Панель 5.3 уже нарисована так, что врач повернулся к остальным.
+11. **«Остаться».** В комиксе — палитра игры, не реальности: это дом, Рыжий в нём как в игре. Так годится? И строка табло на 6.4 — «ПРОПИСКА НА ЯРУС ПОЖИЗНЕННАЯ · СПАСИБО ЗА ПОНИМАНИЕ» (`LED_T1_10`) или другая из табло дома?
 
 **Решено автором** (7 декабря 2026):
 - (3) бирюзы у Рыжего в реальности нет — ни во вступлении, ни в прорывах: линзы и барабан не светятся. Внесено в «Правила для всех комиксов» и в хвосты запросов;
@@ -336,4 +378,6 @@ Style: painted photo-real graphic novel panel, noir, hard shadows, deep blacks, 
 - (4) аккумулятор не продан: фары горят в «Перед делом», «Кузове» и «Времени» (characters.md, «После дела», поправлено);
 - янтарь техники светится и в реальном городе — экраны и огни, тусклые, как в игре (внесено в «Правила» и в хвост запроса прорывов);
 - (1) звука в комиксах нет: голосов и звуков реального мира нет (задание 27, «Рамки для всех текстов»); в тишине или под музыку, шумов места тоже нет. Звуки убраны из правил, таблиц и JSON;
-- (8) монологи А и Б не подошли — Б «очень рвано и абстрактно»; вместо них вариант В, связный рассказ по библии. Показывается автору.
+- (8) монологи А и Б не подошли — Б «очень рвано и абстрактно»; вместо них вариант В, связный рассказ по библии. Показывается автору;
+- (5) «Остаться» — комикс нужен: черновик — раздел 6;
+- (6) ракурсы свободные, как в нуарном комиксе, без привязки к игровой камере: правило в «Стиле», описания 1.1, 2.1, 3.2 поправлены.
