@@ -319,3 +319,26 @@ func test_a_body_pressed_in_a_little_goes_out_a_little() -> bool:
 	check(moved <= 0.15, "the least way: %.3f m" % moved)
 	check(_in_from_wall(enemy) >= enemy.body_radius - 0.005, "clear of the wall: %.3f m in" % _in_from_wall(enemy))
 	return true
+
+
+## QA's seed 102 (the roof's 3.1): put out 0.1 m, the loader stood back on its
+## spot and was pressed again, 10 times in 3 s. Pressed again on the same spot
+## within a second: put back by the nav's cell - off its spot, once.
+func test_pressed_again_on_the_spot_goes_further() -> bool:
+	_room()
+	await _physics(2)
+	var enemy := _enemy(CREEP_SCENE, Vector3(WEST + 2.0, 0.0, 0.0))
+	await _physics(14)
+	var pressed := Vector3(WEST + enemy.body_radius - 0.1, 0.0, 0.0)
+	var moves: Array[float] = []
+	for time in 2:
+		enemy.global_position = pressed
+		for look in 2:
+			enemy._wall_check = Enemy.WALL_CHECK_FRAMES
+			enemy._out_of_walls()
+		moves.append(Enemy.flat_distance(enemy.global_position, pressed))
+		await _physics(5)
+	check(moves[0] <= 0.15, "the first time the least way: %.3f m" % moves[0])
+	check(moves[1] >= RoomNav.CELL * 0.5, "back on its spot, the nav's cell: %.3f m" % moves[1])
+	check(_in_from_wall(enemy) >= enemy.body_radius - Enemy.WALL_PRESS, "clear of the wall: %.3f m in" % _in_from_wall(enemy))
+	return true

@@ -99,6 +99,12 @@ const RESCUE_REACH := 0.6
 const RESCUE_WAYS := 16
 const RESCUE_GAP := 0.02
 const RESCUE_LIFT := 0.05
+## QA's seed 102 (f4cc007, the roof's 3.1): a loader put out 0.1 m stood back on
+## its spot 0.2 s later, pressed again - 10 times in 3 s. Pressed again within
+## RESCUE_AGAIN_FRAMES and RESCUE_AGAIN_NEAR of its last put-back: the nav's cell
+## (the way off its spot), not the least way.
+const RESCUE_AGAIN_FRAMES := 60
+const RESCUE_AGAIN_NEAR := 0.3
 const UNSTACK_DISTANCE := 0.005
 ## A spread round a way in that enter_from() keeps (across the way, not into the wall).
 const ENTRY_SPREAD_MAX := 1.5
@@ -206,6 +212,9 @@ var _seen_free: bool = false
 ## (whose push out of a body pressed into it moved it 1.17 m in a run, its speed
 ## nil); the body pressed in goes out by its own move. Out of the wall guard too.
 var rooted: bool = false
+## Where and when (physics frame) the guard last put it back (RESCUE_AGAIN_*).
+var _rescued_from: Vector2 = Vector2.INF
+var _rescued_frame: int = -1000000
 var _told_set_in: bool = false
 ## Its last WALL_HISTORY frames: [x, z, push, thrown, held, stunned, spawning, neighbours' press].
 var _wall_history: Array[PackedFloat32Array] = []
@@ -1573,10 +1582,15 @@ func _out_of_walls() -> bool:
 		return false
 	_pressed_looks = 0
 	# The least way out first (the lead: pressed 7 cm, put 0.5 m off by a nav
-	# cell's step - seen); the nav's nearest open cell when none is near.
-	var open := _free_near(layout, at)
+	# cell's step - seen); the nav's nearest open cell when none is near, or
+	# when it is back on the spot it was just put off (RESCUE_AGAIN_*).
+	var frame := Engine.get_physics_frames()
+	var again := frame - _rescued_frame <= RESCUE_AGAIN_FRAMES and _rescued_from.is_finite() and _rescued_from.distance_to(at) < RESCUE_AGAIN_NEAR
+	var open := Vector2.INF if again else _free_near(layout, at)
 	if not open.is_finite():
 		open = nav.nearest_open(at)
+	_rescued_from = at
+	_rescued_frame = frame
 	if open.is_equal_approx(at):
 		return false
 	var info := _unstuck_info(layout, at, open)
