@@ -158,6 +158,28 @@ const TUNING: Dictionary[StringName, float] = {
 	&"tier/late_specials": 0.0,
 	## 1: from the middle of the tier on, a healer in the second wave of a fight.
 	&"tier/fight_healer": 0.0,
+	## Rules §8як.17 (the author, 7 December, by his logs: «хилера и прыгуна я
+	## практически не видел»): the rare roles' shares of the tier's fighting rooms
+	## (role_shares; their number among the fighting rooms, the plan's ordinal).
+	## The healer from fighting room healer_from in every healer_every-th, in the
+	## second half in every one - 1..healer_per_wave in each wave of it.
+	&"roles/healer_from": 3.0,
+	&"roles/healer_every": 2.0,
+	&"roles/healer_per_wave": 2.0,
+	## The share of a healer's room's waves that have them (1: every wave; less -
+	## some waves none, its last one at least one when none came before). The
+	## lead's variant (b) till the author's word: 0.5 - about half of them, 1-2 in
+	## such a wave, ~1.5-2 a room; (a) every wave: 1.
+	&"roles/healer_waves": 0.5,
+	## Variant (c): at most this many healers in a healer's room (0: no cap).
+	&"roles/healer_room_max": 0.0,
+	## The jumper from fighting room jumper_from in every jumper_every-th, 1..jumper_max a room.
+	&"roles/jumper_from": 2.0,
+	&"roles/jumper_every": 2.0,
+	&"roles/jumper_max": 2.0,
+	## The kamikaze in the second half in every kamikaze_every-th, kamikaze_count a room.
+	&"roles/kamikaze_every": 3.0,
+	&"roles/kamikaze_count": 1.0,
 }
 ## The places of the paths while the room templates say none (rules §8а.7).
 const FALLBACK_POOL: Dictionary[StringName, Array] = {
@@ -594,8 +616,10 @@ static func first_place(path: StringName, tier: int = 1) -> StringName:
 ## | type     | wave 1    | wave 2      | wave 3           | wave 4    |
 ## | skirmish | 8 creeps  | 6 + shooter | -                | -         |
 ## | fight    | 8 creeps  | 6 + 2 shoot | 6 + brute        | -         |
-## | horde    | 10 creeps | 8 + 2 shoot | 8 + brute + heal | 10 + brute|
+## | horde    | 10 creeps | 8 + 2 shoot | 9 + brute        | 10 + brute|
 ## | elite    | elite + 6 | 5 + shooter | 6 + brute (2nd half) | -     |
+## §8як.17: the healers, jumpers and kamikazes come by their shares of the rooms
+## (role_shares, in the creeps' places) - the horde's healer of the table too.
 static func waves_of(type: StringName, second_half: bool, _brute_ok: bool, path: StringName, elite_role: StringName, specials: Array[StringName] = [], tier: int = 1) -> Array:
 	var rows: Array = []
 	match type:
@@ -608,7 +632,8 @@ static func waves_of(type: StringName, second_half: bool, _brute_ok: bool, path:
 			if second_half and tuned(&"tier/fight_healer") >= 0.5:
 				(rows[1] as Array).push_front({"role": LevelTable.SUPPORT, "elite": false})
 		HORDE:
-			rows = [_wave(10, 0, 0, 0), _wave(8, 2, 0, 0), _wave(8, 0, 1, 1), _wave(10, 0, 1, 0)]
+			# §8як.17: its third wave's healer a creep - the healer comes by its share.
+			rows = [_wave(10, 0, 0, 0), _wave(8, 2, 0, 0), _wave(9, 0, 1, 0), _wave(10, 0, 1, 0)]
 		ELITE:
 			var first := _wave(6, 0, 0, 0)
 			first.push_front({"role": elite_role, "elite": true})
@@ -630,6 +655,76 @@ static func waves_of(type: StringName, second_half: bool, _brute_ok: bool, path:
 			wave.append(creep)
 			creeps.append(creep)
 	return rows
+
+
+## Rules §8як.17: a healer's room - fighting room `ordinal` of the tier from
+## roles/healer_from on, every roles/healer_every-th, every one in the second half.
+static func healer_room(ordinal: int, second_half: bool) -> bool:
+	var from := roundi(tuned(&"roles/healer_from"))
+	if ordinal < from or ordinal <= 0:
+		return false
+	return second_half or (ordinal - from) % maxi(roundi(tuned(&"roles/healer_every")), 1) == 0
+
+
+## §8як.17: a jumper's room - from roles/jumper_from on, every roles/jumper_every-th.
+static func jumper_room(ordinal: int) -> bool:
+	var from := roundi(tuned(&"roles/jumper_from"))
+	if ordinal < from or ordinal <= 0:
+		return false
+	return (ordinal - from) % maxi(roundi(tuned(&"roles/jumper_every")), 1) == 0
+
+
+## §8як.17: a kamikaze's room - in the second half, every roles/kamikaze_every-th
+## fighting room of the tier.
+static func kamikaze_room(ordinal: int, second_half: bool) -> bool:
+	return second_half and ordinal > 0 and ordinal % maxi(roundi(tuned(&"roles/kamikaze_every")), 1) == 0
+
+
+## Rules §8як.17: the rare roles of fighting room `ordinal` put into `rows`, in
+## the creeps' places (never an elite's; the density as it was): a healer's room
+## 1..roles/healer_per_wave healers in each wave (roles/healer_waves of them; at
+## most roles/healer_room_max a room when set); a jumper's 1..roles/jumper_max
+## jumpers, one a wave from the second on; a kamikaze's roles/kamikaze_count in
+## its last wave. `healer_only`: tier 2's workshops (the healer's share its
+## inspector; the jumper's and the kamikaze's the fixer's and the fused's, by
+## the director). A wave with no creep left takes none.
+static func role_shares(rows: Array, ordinal: int, second_half: bool, rng: RandomNumberGenerator, healer_only: bool = false) -> Array:
+	if rows.is_empty():
+		return rows
+	if healer_room(ordinal, second_half):
+		var most := maxi(roundi(tuned(&"roles/healer_per_wave")), 1)
+		var share := clampf(tuned(&"roles/healer_waves"), 0.0, 1.0)
+		var cap := roundi(tuned(&"roles/healer_room_max"))
+		var put := 0
+		for index in rows.size():
+			var last := index == rows.size() - 1
+			if share < 1.0 and rng.randf() >= share and not (last and put == 0):
+				continue
+			for i in rng.randi_range(1, most):
+				if cap > 0 and put >= cap:
+					break
+				if _in_creep_place(rows[index], LevelTable.SUPPORT):
+					put += 1
+	if healer_only:
+		return rows
+	if jumper_room(ordinal):
+		var count := rng.randi_range(1, maxi(roundi(tuned(&"roles/jumper_max")), 1))
+		for i in count:
+			var at := 1 + i if rows.size() > 1 else 0
+			_in_creep_place(rows[mini(at, rows.size() - 1)], LevelTable.JUMPER)
+	if kamikaze_room(ordinal, second_half):
+		for i in maxi(roundi(tuned(&"roles/kamikaze_count")), 0):
+			_in_creep_place(rows[-1], LevelTable.KAMIKAZE)
+	return rows
+
+
+## `role` in the place of a creep of `wave` (not an elite); none left: not put.
+static func _in_creep_place(wave: Array, role: StringName) -> bool:
+	for enemy: Dictionary in wave:
+		if enemy["role"] == LevelTable.CREEP and not enemy.get("elite", false):
+			enemy["role"] = role
+			return true
+	return false
 
 
 ## The late specials of a room (rules §8в.15, R-52, `tier/late_specials` 1): in

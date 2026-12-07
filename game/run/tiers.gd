@@ -78,7 +78,7 @@ const TUNING: Dictionary[StringName, float] = {
 	## `t2/red_max` red sources on the floor of a room (§8т.7: the fused, the
 	## presses, the fixers - never cutting a role the guarantee assigned).
 	&"t2/shock_per_slot": 0.75,
-	&"t2/inspector_fights": 1.0,
+	&"t2/inspector_fights": 0.0,
 	&"t2/fixers_from": 2.0,
 	&"t2/fixers_max": 2.0,
 	&"t2/fused_max": 2.0,

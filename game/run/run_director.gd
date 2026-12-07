@@ -2334,7 +2334,7 @@ func _start_tier_room() -> void:
 			run.pair_laid = true
 		# Rules §8яв.2г: the vents' rooms tier 1's tables - no worker, no role met there.
 		if run.path != TierPlan.VENT:
-			roles = _workshop_roles(type, layout, run.rng(STREAM_TIER + 9))
+			roles = _workshop_roles(type, layout, run.rng(STREAM_TIER + 9), bool(slot["second_half"]))
 			layout.fused_spots = roles["fused_spots"]
 			# §8як.9: the rails they ride.
 			layout.rails = Workshops.rails_for(layout, layout.fused_spots)
@@ -2418,6 +2418,8 @@ func _start_tier_room() -> void:
 		"tier_room": run.room,
 		"tier_rooms": run.tier.size(),
 		"second_half": second,
+		# §8як.17: its number among the tier's fighting rooms (0 a rest, the boss).
+		"ordinal": _fighting_ordinal(),
 		# Rules §8а.16: the next room's type is known (a fork chooses its place, not
 		# its type); with §8б a fork's path may change it (§8б.18): not said there.
 		"next_type": &"" if slot["fork_after"] and rewards_on() else run.tier.type_of(run.room + 1),
@@ -3350,23 +3352,26 @@ func off_machines(at: Vector3) -> Vector3:
 ## assigned, fixers, fused, fused_spots}. The guarantee's roles first
 ## (Workforce.assign: the run's unmet ones this room must bring, by the
 ## fighting rooms of tier 2 left before the Brigade on the worst path still
-## possible); then the random ones: 1-2 fixers in a fight and a horde from the
-## fighting room t2/fixers_from on, 0-2 fused where the room has the
-## workshops' machines - a role the run has not met and this room was not
-## assigned none of them (one new a room). §8т.7: the presses and the random
-## fixers and fused no more than t2/red_max red sources - an assigned one never
-## cut. An assigned fused with no machine's spot stands at a wall (§8т.2).
-func _workshop_roles(type: StringName, layout: RoomLayout, rng: RandomNumberGenerator) -> Dictionary:
+## possible); then the shares (§8як.17: the fixers by the jumper's -
+## TierPlan.jumper_room, 1..roles/jumper_max; the fused by the kamikaze's -
+## TierPlan.kamikaze_room, roles/kamikaze_count where the room has the
+## workshops' machines, one a rail) - a role the run has not met and this room
+## was not assigned none of them (one new a room). §8т.7: the presses and the
+## shares' fixers and fused no more than t2/red_max red sources - an assigned one
+## never cut, the fused cut first, then the fixers (the lead). An assigned fused
+## with no machine's spot stands at a wall (§8т.2).
+func _workshop_roles(type: StringName, layout: RoomLayout, rng: RandomNumberGenerator, second_half: bool = false) -> Dictionary:
 	var ordinal := _fighting_ordinal()
 	var left := Workforce.rooms_left(run.tier, run.room, run.path, run.vent_offer)
 	var machine_spots := Workshops.fused_spots(layout, 1, run.rng(STREAM_TIER + 11))
 	var assigned := Workforce.assign(run.met_roles, ordinal, left, not machine_spots.is_empty())
 	var fixers := 0
 	var fused := 0
-	if (type == TierPlan.FIGHT or type == TierPlan.HORDE) and ordinal >= roundi(Tiers.tuned(&"t2/fixers_from")):
-		fixers = rng.randi_range(1, maxi(roundi(Tiers.tuned(&"t2/fixers_max")), 1))
-	if not Workshops.fused_machines(layout).is_empty():
-		fused = rng.randi_range(0, maxi(roundi(Tiers.tuned(&"t2/fused_max")), 0))
+	# §8як.17: the fixer by the jumper's share, the fused by the kamikaze's.
+	if TierPlan.jumper_room(ordinal):
+		fixers = rng.randi_range(1, maxi(roundi(TierPlan.tuned(&"roles/jumper_max")), 1))
+	if TierPlan.kamikaze_room(ordinal, second_half) and not Workshops.fused_machines(layout).is_empty():
+		fused = maxi(roundi(TierPlan.tuned(&"roles/kamikaze_count")), 0)
 	if not run.met_roles.has(Tiers.FIXER) and not assigned.has(Tiers.FIXER):
 		fixers = 0
 	if not run.met_roles.has(Tiers.FUSED) and not assigned.has(Tiers.FUSED):
@@ -3403,6 +3408,10 @@ func _tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, rol
 	var specials := TierPlan.late_specials(type, second, rng)
 	# Rules §8ж.3 (task 14): the brute from the first fight on.
 	var rows := TierPlan.waves_of(type, second, true, run.path, elite_role, specials, run.level)
+	# Rules §8як.17: the rare roles by their shares of the tier's fighting rooms (a
+	# stream of their own: the room's other draws as they were); on tier 2's
+	# workshops the healer's only (its inspector).
+	rows = TierPlan.role_shares(rows, _fighting_ordinal(), second, run.rng(STREAM_TIER + 14), workers)
 	if workers:
 		rows = _with_workshop_roles(rows, roles)
 	return rows

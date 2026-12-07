@@ -126,7 +126,7 @@ func test_the_waves_by_type_and_the_creeps_by_path() -> bool:
 	check_eq(horde.size(), 4, "§8ж.1 a horde: four waves")
 	check_eq(_count(horde[0], LevelTable.CREEP), 10, "a horde: 10")
 	check(_count(horde[1], LevelTable.CREEP) == 8 and _count(horde[1], LevelTable.SHOOTER) == 2, "then 8 + 2 shooters")
-	check(_count(horde[2], LevelTable.CREEP) == 8 and _count(horde[2], LevelTable.BRUTE) == 1 and _count(horde[2], LevelTable.SUPPORT) == 1, "then 8 + a brute + a healer")
+	check(_count(horde[2], LevelTable.CREEP) == 9 and _count(horde[2], LevelTable.BRUTE) == 1 and _count(horde[2], LevelTable.SUPPORT) == 0, "then 9 + a brute (§8як.17: its healer a creep - the healer by its share)")
 	check(_count(horde[3], LevelTable.CREEP) == 10 and _count(horde[3], LevelTable.BRUTE) == 1, "then 10 + a brute")
 	var elite := TierPlan.waves_of(TierPlan.ELITE, false, false, TierPlan.FLATS, LevelTable.SHOOTER)
 	check_eq(elite.size(), 2, "§8ж.1 an elite room in the first half: two waves")

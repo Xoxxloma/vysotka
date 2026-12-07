@@ -3,8 +3,10 @@
 ## its roles swapped - a creep's slot ×`t2/shock_per_slot` 0.75 shock-workers
 ## (8 → 6), the brute's the loader, the shooter's the welder, the healer's the
 ## inspector, the late jumper's and kamikaze's a shock-worker; an inspector's
-## slot in a fight's second wave too (`t2/inspector_fights`); one inspector a
-## room at most. Never tier 1's enemies there - but on the vents (§8яв.2г:
+## slot in a fight's second wave too (`t2/inspector_fights`, 0 since §8як.17:
+## the inspector comes by the healer's share, TierPlan.role_shares); one
+## inspector a wave at most (§8як.17, the lead by the author's share: its mark
+## does not stack; one a room before). Never tier 1's enemies there - but on the vents (§8яв.2г:
 ## tier 1's tables, no worker, no role met there).
 ##
 ## Every run meets all six before the Brigade (§8яв.2в, the author: «они
@@ -160,11 +162,12 @@ static func compose(rows: Array, type: StringName, ordinal: int, met: Dictionary
 	return rows
 
 
-## §8яв.1: one inspector a room - the first kept, the others shock-workers (the
-## critic: after any wave added too - the snitch's copy of the last).
+## §8яв.1 with §8як.17 (the lead by the author's share: its mark does not
+## stack): one inspector a wave - the first of each kept, the others
+## shock-workers (one a room before).
 static func one_inspector(rows: Array) -> void:
-	var inspectors := 0
 	for wave: Array in rows:
+		var inspectors := 0
 		for enemy: Dictionary in wave:
 			if enemy["role"] == Tiers.INSPECTOR and not enemy.get("elite", false):
 				inspectors += 1

@@ -341,6 +341,9 @@ func test_the_record_of_a_tier() -> bool:
 ## in the room and in the tier.
 func test_the_record_of_task_14() -> bool:
 	await _build()
+	# §8як.17: the record of the tables alone (the rare roles' shares off here).
+	for key: StringName in [&"roles/healer_from", &"roles/jumper_from", &"roles/kamikaze_every"]:
+		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, 99.0)
 	var health := _player.health
 	await _enter(TierPlan.SKIRMISH, TierPlan.FLATS)
 	var skirmish_room := _director.run.room

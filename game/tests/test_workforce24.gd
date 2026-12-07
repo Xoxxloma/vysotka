@@ -43,6 +43,8 @@ func _count(rows: Array, role: StringName) -> int:
 
 func test_the_swap_no_tier_1_enemy_and_0_75_a_creep_slot() -> bool:
 	var rows := TierPlan.waves_of(TierPlan.HORDE, true, true, TierPlan.STAIRS, LevelTable.SUPPORT, [LevelTable.JUMPER, LevelTable.KAMIKAZE], 2)
+	# §8як.17: the healer comes by its share (role_shares) - one put in its place here.
+	(rows[2] as Array).append({"role": LevelTable.SUPPORT, "elite": false})
 	var creeps := (rows[0] as Array).filter(func(enemy: Dictionary) -> bool: return enemy["role"] == LevelTable.CREEP).size()
 	Workforce.swap(rows)
 	for role in _roles(rows):
@@ -66,13 +68,17 @@ func test_one_new_a_room_and_the_assigned_in_the_second_wave() -> bool:
 	var met := {Tiers.SHOCK: true, Tiers.WELDER: true}
 	Workforce.compose(skirmish, TierPlan.SKIRMISH, 2, met, [Tiers.LOADER] as Array[StringName])
 	check_eq(_count([skirmish[1]], Tiers.LOADER), 1, "§8яв.2в the assigned loader in the second wave whatever the table")
-	# The fight's second wave from room 3: an inspector's slot; one a room.
+	# §8як.17: the inspector by the healer's share (no slot of its own in a fight's
+	# second wave, t2/inspector_fights 0); one a wave (the lead; one a room before).
 	var fight := TierPlan.waves_of(TierPlan.FIGHT, true, true, TierPlan.STAIRS, Tiers.SHOCK, [], 2)
 	var all_met := {Tiers.SHOCK: true, Tiers.WELDER: true, Tiers.LOADER: true, Tiers.FIXER: true, Tiers.FUSED: true, Tiers.INSPECTOR: true}
+	(fight[1] as Array).append({"role": LevelTable.SUPPORT, "elite": false})
+	(fight[2] as Array).append({"role": LevelTable.SUPPORT, "elite": false})
 	(fight[2] as Array).append({"role": LevelTable.SUPPORT, "elite": false})
 	Workforce.compose(fight, TierPlan.FIGHT, 3, all_met, [] as Array[StringName])
-	check_eq(_count([fight[1]], Tiers.INSPECTOR), 1, "§8яв.2б the inspector in a fight's second wave from room 3")
-	check_eq(_count(fight, Tiers.INSPECTOR), 1, "§8яв.1 one inspector a room")
+	check_eq(_count([fight[1]], Tiers.INSPECTOR), 1, "§8як.17 the healer's share an inspector")
+	check_eq(_count([fight[2]], Tiers.INSPECTOR), 1, "§8як.17 one inspector a wave (two healers' places: one)")
+	check_eq(_count(fight, Tiers.INSPECTOR), 2, "one a wave, not one a room")
 	return true
 
 
@@ -92,15 +98,18 @@ func test_the_assignment_s_order_and_rooms() -> bool:
 	return true
 
 
-## The critic: the snitch's wave (a copy of the last) keeps one inspector a room.
+## The critic: the snitch's wave (a copy of the last) keeps one inspector a wave
+## (§8як.17, the lead: one a wave; one a room before).
 func test_a_copied_wave_keeps_one_inspector() -> bool:
 	var rows := TierPlan.waves_of(TierPlan.SKIRMISH, false, true, TierPlan.STAIRS, Tiers.SHOCK, [], 2)
 	var met := {Tiers.SHOCK: true, Tiers.WELDER: true, Tiers.LOADER: true, Tiers.FIXER: true, Tiers.FUSED: true}
 	Workforce.compose(rows, TierPlan.SKIRMISH, 3, met, [Tiers.INSPECTOR] as Array[StringName])
 	check_eq(_count([rows[-1]], Tiers.INSPECTOR), 1, "control: the assigned inspector in the last of two waves")
+	(rows[-1] as Array).append({"role": Tiers.INSPECTOR, "elite": false})
 	rows.append((rows[-1] as Array).duplicate(true))
 	Workforce.one_inspector(rows)
-	check_eq(_count(rows, Tiers.INSPECTOR), 1, "§8яв.1 one a room after the copy")
+	for wave: Array in rows:
+		check(_count([wave], Tiers.INSPECTOR) <= 1, "§8як.17 one a wave after the copy")
 	return true
 
 
@@ -183,8 +192,10 @@ func _run_tier_2(seed: int) -> Dictionary:
 							out["tier1"] = int(out["tier1"]) + 1
 						if enemy.get("elite", false) and enemy["role"] != Tiers.SHOCK and not before.has(enemy["role"]):
 							out["elites"] = int(out["elites"]) + 1
-				if _count(rows, Tiers.INSPECTOR) > 1:
-					out["inspectors"] = int(out["inspectors"]) + 1
+				# §8як.17 (the lead): one inspector a wave (one a room before).
+				for wave: Array in rows:
+					if wave.filter(func(e: Dictionary) -> bool: return e["role"] == Tiers.INSPECTOR and not e.get("elite", false)).size() > 1:
+						out["inspectors"] = int(out["inspectors"]) + 1
 				for role in _roles(rows):
 					if Workforce.ALL.has(role):
 						met[role] = true
@@ -202,7 +213,7 @@ func _run_tier_2(seed: int) -> Dictionary:
 
 ## The guarantee (§8яв.2в, the critic's 500 seeds): every run meets all six of
 ## tier 2 before the Brigade; no tier 1's role off the vents; an elite of a role
-## met before; one inspector a room; tier 2's first stretch never the vents.
+## met before; one inspector a wave (§8як.17); tier 2's first stretch never the vents.
 func test_all_six_before_the_brigade_in_500_runs() -> bool:
 	# The critic: the author plays with the residents' event on (TestCase has it 0).
 	_knob(&"tier/event_rooms", 1.0)
@@ -222,7 +233,7 @@ func test_all_six_before_the_brigade_in_500_runs() -> bool:
 	check_eq(missed, 0, "§8яв.2в all six before the Brigade in every one of 500 runs")
 	check_eq(int(totals["tier1"]), 0, "§8яв.2 no tier 1's enemy off the vents")
 	check_eq(int(totals["elites"]), 0, "§8яв.3а an elite of a met role only")
-	check_eq(int(totals["inspectors"]), 0, "§8яв.1 one inspector a room")
+	check_eq(int(totals["inspectors"]), 0, "§8як.17 one inspector a wave")
 	check_eq(first_vents, 0, "§8яв.2г tier 2's first stretch never the vents")
 	check(vented > 50 and vented < 200, "§8яв.2г the vents at the door in about a quarter of the runs: %d of 500" % vented)
 	check(horde_events > 15 and horde_events < 70, "the critic: the event in the horde's place in about 7.7 %% of the plans: %d of 500" % horde_events)
