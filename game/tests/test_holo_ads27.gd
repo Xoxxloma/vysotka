@@ -63,6 +63,15 @@ func test_a_hologram_shows_its_ad() -> bool:
 		if id != HoloAds.HORIZON:
 			var name := product.find_child("Name", true, false) as MeshInstance3D
 			check(name != null and (name.mesh as TextMesh).text == Strings.of(StringName(HoloAds.of(id)["brand"])), "%s: its brand under it" % id)
+			# The author: x1.4, variant (b) - in the slogan's place, its foot on the
+			# slogan's foot as the camera sees them; the slogan out while it shows.
+			var tilt := product.get_node_or_null(^"Tilt") as Node3D
+			check(tilt != null and tilt.scale.is_equal_approx(Vector3.ONE * 1.4) and is_equal_approx(Hologram.PRODUCT_SCALE, 1.4), "%s: its product x1.4" % id)
+			check(absf(holo.product_foot_offset()) < 0.01, "%s: its product's foot on the slogan's foot: %.3f m" % [id, holo.product_foot_offset()])
+		for phase: Hologram.Phase in [Hologram.Phase.PRESENTER, Hologram.Phase.RIPPLE_OUT, Hologram.Phase.GLASSES, Hologram.Phase.RIPPLE_IN]:
+			holo.call(&"_enter", phase, false)
+			var out := id != HoloAds.HORIZON and (phase == Hologram.Phase.GLASSES or phase == Hologram.Phase.RIPPLE_IN)
+			check(holo.slogan.visible == (not out) and holo.phase_shows_slogan() == (not out), "%s, phase %d: the slogan %s" % [id, phase, "out (the product in its place)" if out else "shown"])
 		holo.queue_free()
 	return true
 

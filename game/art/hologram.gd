@@ -92,6 +92,17 @@ const GLASSES_WIDTH := 1.5
 const GLASSES_UP := 0.62
 const GLASSES_SWING := 0.75
 const GLASSES_TURN := 1.2
+## Task 27 (the author: «крупнее», then x1.4 and his variant (b)): the ads'
+## products (all but the glasses) this many times their shapes' size; shown, they
+## stand in the slogan's place - the slogan out while the product shows (GLASSES
+## and RIPPLE_IN: GLASSES_SEC and a ripple, 3.5-4.5 s), the product's foot (the
+## brand's name) where the slogan's foot is as the game's camera sees them
+## (camera/pitch_deg; at the worst of its turn: a leaned product turned brings its
+## foot forward, lower on the screen). The glasses («Горизонт») as they were: over
+## the slogan, the slogan staying.
+const PRODUCT_SCALE := 1.4
+const CAMERA_PITCH_KEY := &"camera/pitch_deg"
+const SWING_SAMPLES := 9
 ## Its slogans (§8д.15, R-72): two lines of 14 signs at most, the ad's. Rules
 ## §8н.13 (task 19): keys of the strings table, slogans() the words.
 const SLOGANS: Array[StringName] = [
@@ -804,6 +815,7 @@ func _build_product(kind: String) -> void:
 	var tilt := Node3D.new()
 	tilt.name = "Tilt"
 	tilt.rotation.x = -deg_to_rad(SLOGAN_LEAN_DEG)
+	tilt.scale = Vector3.ONE * PRODUCT_SCALE
 	glasses.add_child(tilt)
 	var body := _hologram_material(1.0)
 	var front := _hologram_material(1.6)
@@ -866,6 +878,61 @@ func _build_product(kind: String) -> void:
 	brand.material_override = _hologram_material(2.0)
 	brand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	tilt.add_child(brand)
+	# In the slogan's place: its foot (the worst of its turn) on the slogan's foot.
+	glasses.position.y += product_foot_offset() / cos(_camera_pitch())
+
+
+## Task 27: how far (m, up the game camera's screen) the slogan's foot is over the
+## product's lowest point at the worst of its turn (GLASSES_SWING each way); 0: the
+## product stands on the slogan's foot.
+func product_foot_offset() -> float:
+	if glasses == null or slogan == null:
+		return 0.0
+	var turned := glasses.rotation.y
+	var lowest := INF
+	for i in SWING_SAMPLES:
+		glasses.rotation.y = lerpf(-GLASSES_SWING, GLASSES_SWING, float(i) / (SWING_SAMPLES - 1))
+		lowest = minf(lowest, _screen_span(glasses).x)
+	glasses.rotation.y = turned
+	return _screen_span(slogan).x - lowest
+
+
+## Task 27 (the author's variant (b)): the slogan shows but while a product (not
+## the glasses) shows in its place - GLASSES and the ripple back.
+func phase_shows_slogan() -> bool:
+	if String(HoloAds.of(ad_id)["product"]) == HoloAds.GLASSES:
+		return true
+	return phase != Phase.GLASSES and phase != Phase.RIPPLE_IN
+
+
+static func _camera_pitch() -> float:
+	return deg_to_rad(Tuning.f(CAMERA_PITCH_KEY, 55.0))
+
+
+## The lowest and highest (x, y) of `node`'s meshes up the game camera's screen:
+## y cos(pitch) - z sin(pitch) in this hologram's space, every corner of each.
+func _screen_span(node: Node3D) -> Vector2:
+	var pitch := _camera_pitch()
+	var span := Vector2(INF, -INF)
+	var meshes: Array[Node] = node.find_children("*", "MeshInstance3D", true, false)
+	if node is MeshInstance3D:
+		meshes.append(node)
+	for each in meshes:
+		var mesh := each as MeshInstance3D
+		if mesh.mesh == null:
+			continue
+		var to_here := Transform3D.IDENTITY
+		var walker: Node = mesh
+		while walker != null and walker != self:
+			if walker is Node3D:
+				to_here = (walker as Node3D).transform * to_here
+			walker = walker.get_parent()
+		var box := mesh.get_aabb()
+		for corner in 8:
+			var point := to_here * box.get_endpoint(corner)
+			var up := point.y * cos(pitch) - point.z * sin(pitch)
+			span = Vector2(minf(span.x, up), maxf(span.y, up))
+	return span
 
 
 func _part(parent: Node3D, mesh: Mesh, at: Vector3, rotation_rad: Vector3, material: Material, scale_by: Vector3 = Vector3.ONE) -> MeshInstance3D:
@@ -970,6 +1037,8 @@ func _enter(next: Phase, gesture: bool = true) -> void:
 		figure.visible = next == Phase.PRESENTER or next == Phase.RIPPLE_OUT
 	if glasses != null:
 		glasses.visible = next == Phase.GLASSES or next == Phase.RIPPLE_IN
+	if slogan != null:
+		slogan.visible = phase_shows_slogan()
 
 
 ## A ripple between the presenter and the glasses.
