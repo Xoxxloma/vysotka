@@ -83,10 +83,6 @@ const THINGS_PREFIX := "props:"
 ## Task 5: an obstacle of kind "kit:<name>" is the kit `name` (Kit, game/rooms/kits).
 const KIT_PREFIX := "kit:"
 const THINGS_JITTER := 9.0
-## The scaffolding: poles this thick, planks at these heights.
-const SCAFFOLD_POLE := 0.07
-const SCAFFOLD_DECKS: Array[float] = [1.2, 2.4]
-const COLOR_SCAFFOLD := Color(0.42, 0.4, 0.37)
 const COLOR_PLANK := Color(0.45, 0.4, 0.33)
 ## A gas cylinder this near a row puts its stove next to it.
 const GAS_BY_ROW := 1.0
@@ -188,7 +184,7 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 			for node in body.find_children("*", "MeshInstance3D", false, false):
 				(node as MeshInstance3D).visible = false
 			if kind == PlaceRooms.SCAFFOLD:
-				placed += _scaffold(holder, rect)
+				placed += ScaffoldLook.build(holder, rect, index)
 			else:
 				# §8г.1: grown as its rect, its height too.
 				placed += _things(holder, rect, String(kind).trim_prefix(THINGS_PREFIX).split(","), layout.obstacle_yaw(index), layout.obstacle_height * layout.obstacle_scale(index), index)
@@ -618,51 +614,6 @@ static func _stage(rect: Rect2, height: float) -> MeshInstance3D:
 	stage.mesh = slab
 	stage.position = Vector3(rect.get_center().x, height * 0.5, rect.get_center().y)
 	return stage
-
-
-## The scaffolding of the brigade: poles at its corners and every 2 m, planks
-## at SCAFFOLD_DECKS, a diagonal brace. Returns 1.
-static func _scaffold(holder: Node3D, rect: Rect2) -> int:
-	var pole_material := StandardMaterial3D.new()
-	pole_material.albedo_color = COLOR_SCAFFOLD
-	pole_material.metallic = 0.5
-	pole_material.roughness = 0.5
-	var plank_material := StandardMaterial3D.new()
-	plank_material.albedo_color = COLOR_PLANK
-	plank_material.roughness = 0.9
-	var top := SCAFFOLD_DECKS[SCAFFOLD_DECKS.size() - 1] + 0.9
-	var bays := maxi(1, roundi(rect.size.x / 2.0))
-	for i in bays + 1:
-		var x := rect.position.x + rect.size.x * float(i) / bays
-		for y: float in [rect.position.y + 0.1, rect.end.y - 0.1]:
-			var pole := CylinderMesh.new()
-			pole.top_radius = SCAFFOLD_POLE
-			pole.bottom_radius = SCAFFOLD_POLE
-			pole.height = top
-			pole.material = pole_material
-			var mesh := MeshInstance3D.new()
-			mesh.mesh = pole
-			mesh.position = Vector3(x, top * 0.5, y)
-			holder.add_child(mesh)
-	for height in SCAFFOLD_DECKS:
-		var plank := BoxMesh.new()
-		plank.size = Vector3(rect.size.x, 0.05, rect.size.y - 0.1)
-		plank.material = plank_material
-		var deck := MeshInstance3D.new()
-		deck.mesh = plank
-		deck.position = Vector3(rect.get_center().x, height, rect.get_center().y)
-		holder.add_child(deck)
-	var brace := CylinderMesh.new()
-	brace.top_radius = SCAFFOLD_POLE * 0.7
-	brace.bottom_radius = SCAFFOLD_POLE * 0.7
-	brace.height = Vector2(rect.size.x, SCAFFOLD_DECKS[0]).length()
-	brace.material = pole_material
-	var diagonal := MeshInstance3D.new()
-	diagonal.mesh = brace
-	diagonal.position = Vector3(rect.get_center().x, SCAFFOLD_DECKS[0] * 0.5, rect.end.y - 0.1)
-	diagonal.rotation.z = atan2(rect.size.x, SCAFFOLD_DECKS[0])
-	holder.add_child(diagonal)
-	return 1
 
 
 ## The dark flat top of a block of the flats, over its column.

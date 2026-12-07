@@ -380,7 +380,7 @@ static func height_of(layout: RoomLayout, index: int) -> float:
 	if kind == PlaceRooms.MAINS:
 		return MAINS_TOP
 	if kind == PlaceRooms.SCAFFOLD:
-		return ObstacleLook.SCAFFOLD_DECKS[ObstacleLook.SCAFFOLD_DECKS.size() - 1] + 0.9
+		return ScaffoldLook.TOP
 	var text := String(kind)
 	if text.begins_with(PlaceRooms.KIT_PREFIX):
 		return _top_of(text.trim_prefix(PlaceRooms.KIT_PREFIX)) * scale
