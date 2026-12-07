@@ -49,9 +49,11 @@ func test_the_archive_s_pages_and_its_reads() -> bool:
 	check_eq(String(notes[0]["title"]), Archive.note_title(1), "its title")
 	check_eq(String(notes[0]["text"]), Archive.note_text(1), "its text")
 	check(not bool(notes[0]["read"]), "unread")
-	var cards := Archive.cards_page()
+	# Task 27, §9: every card listed, the met ones by `met`.
+	var cards := Archive.cards_page().filter(func(card: Dictionary) -> bool: return bool(card["met"]))
 	check_eq(cards.map(func(card: Dictionary) -> String: return card["id"]), ["hero", "creep"], "§8ч.3 the cards open: the stranger's first")
 	check(bool(cards[0]["read"]) and not bool(cards[1]["read"]), "the stranger's read from the first; the creep's not")
+	check_eq(Archive.cards_page().size(), Archive.CARDS.size(), "§9 every card listed")
 	var changed := [0]
 	var count := func() -> void: changed[0] += 1
 	Events.meta_changed.connect(count)

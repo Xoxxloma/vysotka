@@ -122,6 +122,12 @@ const ARCHIVE_COLUMN_GAP := 16
 const ARCHIVE_GAP := 40
 const ARCHIVE_TEXT_WIDTH := WIDTH - PADDING * 2.0 - ARCHIVE_ITEM_WIDTH * 2.0 - ARCHIVE_COLUMN_GAP - ARCHIVE_GAP
 const DOT_RADIUS := 5.0
+## Task 27, §9: the card's picture - this big, on this dark plate; a card not met
+## yet its picture darkened to this (a silhouette, no detail).
+const PICTURE_SIZE := Vector2(240.0, 240.0)
+const PICTURE_PLATE := Color(0.11, 0.12, 0.15, 1.0)
+const PICTURE_EDGE := Color(0.27, 0.31, 0.37)
+const SILHOUETTE := Color(0.0, 0.0, 0.0)
 ## A tab's own margins: its dot in the right one.
 const TAB_MARGIN := 10.0
 const TAB_MARGIN_RIGHT := 28.0
@@ -215,6 +221,9 @@ var _archive_count: Label
 var _archive_columns: HBoxContainer
 var _archive_title: Label
 var _archive_text: Label
+## Task 27, §9: the card's picture (EnemyPortraits) on its plate.
+var _archive_picture: Panel
+var _portrait: TextureRect
 var _archive_items: Array[Control] = []
 var _shown_item: String = ""
 
@@ -726,9 +735,12 @@ func _fill_archive() -> void:
 	_shown_item = ""
 	_archive_title.text = ""
 	_archive_text.text = ""
+	_archive_picture.visible = false
 	var items: Array = _page.get(String(_tab), [])
 	var total := int(_page.get("%s_total" % _tab, items.size()))
-	_archive_count.text = Strings.of(ARCHIVE_COUNT[_tab]) % [items.size(), total]
+	# §9: the cards not met yet are listed too - the count the met ones'.
+	var met := items.filter(func(item: Dictionary) -> bool: return bool(item.get("met", true))).size()
+	_archive_count.text = Strings.of(ARCHIVE_COUNT[_tab]) % [met, total]
 	if items.is_empty():
 		_archive_columns.add_child(_wrapped(Strings.of(NO_NOTES), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM, ARCHIVE_ITEM_WIDTH * 2.0))
 		return
@@ -769,6 +781,7 @@ func _show_item(id: String) -> void:
 		_shown_item = id
 		_archive_title.text = str(item.get("title", ""))
 		_archive_text.text = str(item.get("text", ""))
+		_show_picture(id, bool(item.get("met", true)))
 		if not bool(item.get("read", false)):
 			item["read"] = true
 			var button := archive_button(id)
@@ -777,6 +790,28 @@ func _show_item(id: String) -> void:
 			_refresh_tab_dots()
 			_tell_read.call_deferred(_tab, id)
 		return
+
+
+## §9: a card's picture (EnemyPortraits: rendered the first time), a silhouette
+## for one not met; no picture on the notes' tab.
+func _show_picture(id: String, met: bool) -> void:
+	_archive_picture.visible = _tab == TAB_CARDS
+	_portrait.texture = null
+	_portrait.modulate = Color.WHITE if met else SILHOUETTE
+	if _tab != TAB_CARDS:
+		return
+	EnemyPortraits.request(StringName(id), self, func(picture: Texture2D) -> void:
+		if _shown_item == id and is_instance_valid(_portrait):
+			_portrait.texture = picture)
+
+
+## The picture of the card shown (null: none or not made yet), for checks.
+func shown_picture() -> Texture2D:
+	return _portrait.texture if _archive_picture.visible else null
+
+
+func is_shown_silhouette() -> bool:
+	return _archive_picture.visible and _portrait.modulate != Color.WHITE
 
 
 func _tell_read(kind: StringName, id: String) -> void:
@@ -1186,6 +1221,27 @@ func _build_ui() -> void:
 	text_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text_side.add_theme_constant_override(&"separation", 12)
 	_archive.add_child(text_side)
+	# Task 27, §9: a card's picture over its title, on a dark plate.
+	_archive_picture = Panel.new()
+	_archive_picture.name = "ItemPicture"
+	_archive_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_archive_picture.custom_minimum_size = PICTURE_SIZE
+	_archive_picture.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var plate := StyleBoxFlat.new()
+	plate.bg_color = PICTURE_PLATE
+	plate.border_color = PICTURE_EDGE
+	plate.set_border_width_all(2)
+	plate.set_corner_radius_all(8)
+	_archive_picture.add_theme_stylebox_override(&"panel", plate)
+	_archive_picture.visible = false
+	text_side.add_child(_archive_picture)
+	_portrait = TextureRect.new()
+	_portrait.name = "Portrait"
+	_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_portrait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_archive_picture.add_child(_portrait)
 	_archive_title = UiStyle.label("", UiStyle.FONT_HEADING, COLOR_OURS)
 	_archive_title.name = "ItemTitle"
 	text_side.add_child(_archive_title)

@@ -46,6 +46,8 @@ const CARD_NAMES: Dictionary[StringName, String] = {
 }
 ## Open from the first (§8ч.2): the stranger - Рыжий himself.
 const OPEN_AT_ONCE: Array[StringName] = [&"hero"]
+## Task 27, §9: a card not met yet - its title (its picture a dark silhouette, no text).
+const UNKNOWN_TITLE := &"CARD_UNKNOWN_TITLE"
 
 
 static func notes_of_tier(tier: int) -> Array[int]:
@@ -241,10 +243,17 @@ static func notes_page() -> Array[Dictionary]:
 
 ## §8ч.3: its «Картотека» ("cards") - the cards open in the archive's order:
 ## [{"id" (the role), "title", "text", "read"}]; the stranger's read from the first.
+## Task 27, §9: every card in the archive's order - the met ones (`met`) their
+## title and text, read or not; the others «Наблюдений нет», no text, nothing to
+## read (their picture a silhouette, the screen's).
 static func cards_page() -> Array[Dictionary]:
 	var read := MetaStore.archive_list("cards_read")
+	var open := cards_open()
 	var out: Array[Dictionary] = []
-	for role in cards_open():
-		out.append({"id": String(role), "title": card_title(role), "text": card_text(role),
-			"read": OPEN_AT_ONCE.has(role) or read.has(String(role))})
+	for role in CARDS:
+		if open.has(role):
+			out.append({"id": String(role), "title": card_title(role), "text": card_text(role),
+				"read": OPEN_AT_ONCE.has(role) or read.has(String(role)), "met": true})
+		else:
+			out.append({"id": String(role), "title": Strings.of(UNKNOWN_TITLE), "text": "", "read": true, "met": false})
 	return out
