@@ -40,11 +40,26 @@ uniform vec2 alpha = vec2(0.35, 0.95);
 // The burst's: 0 a ring of the aura, then 0..1 its flight out and fading.
 uniform float burst = 0.0;
 uniform float burst_grow = 1.35;
+// The room's floor (world x, z: min.x, min.z, max.x, max.z) and its holes - the
+// shaft, the hatches, the drops (HOLES of them): no ring over them nor past the walls.
+uniform vec4 floor_rect = vec4(-1e6, -1e6, 1e6, 1e6);
+uniform vec4 holes[4];
 varying vec3 local;
+varying vec2 world_xz;
 void vertex() {
 	local = VERTEX;
+	world_xz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 }
 void fragment() {
+	if (world_xz.x < floor_rect.x || world_xz.y < floor_rect.y || world_xz.x > floor_rect.z || world_xz.y > floor_rect.w) {
+		discard;
+	}
+	for (int i = 0; i < 4; i++) {
+		vec4 hole = holes[i];
+		if (hole.z > hole.x && world_xz.x > hole.x && world_xz.y > hole.y && world_xz.x < hole.z && world_xz.y < hole.w) {
+			discard;
+		}
+	}
 	float reach = radius_m * mix(1.0, burst_grow, burst);
 	float d = length(local.xz);
 	float edge = abs(d - reach);
@@ -127,6 +142,35 @@ static func ring_of(healer: Support) -> MeshInstance3D:
 			material.set_shader_parameter(&"alpha", ELITE_ALPHA)
 		healer.add_child(ring)
 	return ring
+
+
+## How many of a room's holes the ring is cut over (the shaft first).
+const HOLES := 4
+
+
+## `ring` cut to `layout`'s floor (the room at `origin`): its bounds, the shaft,
+## its hatches and drops (HOLES at most) - the critic: no arc hangs over a pit or
+## past the near wall's cut.
+static func clip(ring: MeshInstance3D, layout: RoomLayout, origin: Vector3) -> void:
+	var material := ring.material_override as ShaderMaterial
+	if material == null or layout == null:
+		return
+	var shift := Vector2(origin.x, origin.z)
+	var bounds := layout.bounds()
+	material.set_shader_parameter(&"floor_rect", Vector4(bounds.position.x + shift.x, bounds.position.y + shift.y, bounds.end.x + shift.x, bounds.end.y + shift.y))
+	var holes: Array[Rect2] = []
+	if layout.has_shaft():
+		holes.append(layout.shaft)
+	holes.append_array(layout.hatches)
+	holes.append_array(layout.drops)
+	var packed: Array[Vector4] = []
+	for index in HOLES:
+		if index < holes.size():
+			var hole := holes[index]
+			packed.append(Vector4(hole.position.x + shift.x, hole.position.y + shift.y, hole.end.x + shift.x, hole.end.y + shift.y))
+		else:
+			packed.append(Vector4.ZERO)
+	material.set_shader_parameter(&"holes", packed)
 
 
 ## The ring's reach now (its shader's radius_m).

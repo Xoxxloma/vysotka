@@ -238,6 +238,9 @@ var _enrage_left: float = 0.0
 ## Rules §8як.18: in a healer's aura this long more - each healer's tick that
 ## covers it sets it again (AURA_HOLD): one aura or two the same (a time, no count).
 var _aura_left: float = 0.0
+## Rules §8як.18 (the critic, the lead): frozen this long more - its healer's aura
+## popped (freeze): no step, no blow; not a stun (its look holds its pose).
+var _freeze_left: float = 0.0
 ## «Конспект» (rules §8л.13): seconds left of the slow and how fast it walks then.
 var _slow_left: float = 0.0
 var _slow_scale: float = 1.0
@@ -344,6 +347,7 @@ func _physics_process(delta: float) -> void:
 	_enrage_left = maxf(_enrage_left - delta, 0.0)
 	_slow_left = maxf(_slow_left - delta, 0.0)
 	_tick_aura(delta)
+	_freeze_left = maxf(_freeze_left - delta, 0.0)
 	_tick_marks(delta)
 	if _holder != null:
 		_follow_holder()
@@ -353,6 +357,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if _stun_left > 0.0:
 		_stun_left = maxf(_stun_left - delta, 0.0)
+		stop()
+	elif _freeze_left > 0.0:
 		stop()
 	else:
 		_tick(delta)
@@ -646,6 +652,27 @@ func in_aura() -> bool:
 ## Its rage off at once (its healer died: the aura popped).
 func clear_aura() -> void:
 	_aura_left = 0.0
+
+
+## Its healer's aura popped (§8як.18, the critic, the lead): it stands as it is
+## for `seconds` - its pose held (CharacterVisual), a flinch away along `away` -
+## no step, no blow; an attack begun dropped. Not a stun: never knocked down.
+## Nothing happens to one held, thrown or under its spawn mark.
+func freeze(seconds: float, away: Vector3) -> void:
+	if seconds <= 0.0 or health == null or health.is_dead():
+		return
+	if _holder != null or _thrown or _spawn_left > 0.0:
+		return
+	_freeze_left = maxf(_freeze_left, seconds)
+	_interrupt()
+	stop()
+	var look := SkinShell.look_of(self) as CharacterVisual
+	if look != null:
+		look.flinch(away)
+
+
+func is_frozen() -> bool:
+	return _freeze_left > 0.0
 
 
 ## The rage of an aura: support/aura_rage (+25 %).

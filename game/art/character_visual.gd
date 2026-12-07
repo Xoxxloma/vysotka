@@ -142,6 +142,8 @@ var _freeze_left: float = -1.0
 ## The jerk back of a hit: seconds left (-1: none), which way (the world, flat).
 var _flinch: Node3D
 var _flinch_left: float = -1.0
+## Its player paused by its host's freeze (§8як.18): played on when it ends.
+var _paused_by_freeze: bool = false
 ## The plan 26 A1 sheet (the heavies' soles 8-14 cm in the floor as they stand,
 ## the Trio's walks 15 cm; the critic's frame with the floor's line): a model's
 ## skin is drawn from its clips' hips, which stand lower or higher than the
@@ -192,6 +194,16 @@ func _process(delta: float) -> void:
 	_flash_left = maxf(_flash_left - delta, 0.0)
 	_set_overlay(_wanted_overlay())
 	_tick_flinch(delta)
+	# §8як.18 (the critic, the lead): its host frozen (Enemy.freeze) - its pose held
+	# as it is, nothing driven nor ended; on again where it stood.
+	if host is Enemy and (host as Enemy).is_frozen():
+		if animation_player.is_playing():
+			animation_player.pause()
+			_paused_by_freeze = true
+		return
+	if _paused_by_freeze:
+		_paused_by_freeze = false
+		animation_player.play()
 	_drive(delta)
 	_follow_ground(delta)
 	if not _action.is_empty():

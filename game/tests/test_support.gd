@@ -79,7 +79,6 @@ func test_numbers_come_from_the_rules() -> bool:
 		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
 	for gone: StringName in [&"support/beam_heal", &"support/beam_range", &"support/beam_cooldown"]:
 		check(not Support.TUNING.has(gone), "§8як.18 the beam is gone: `%s`" % gone)
-	check(not support.is_beaming() and support.beam_target == null, "no beam, ever")
 	return true
 
 
@@ -193,7 +192,9 @@ func test_it_keeps_to_the_middle_of_the_crowd() -> bool:
 func test_its_death_pops_the_aura_and_stuns_them_half_a_second() -> bool:
 	_begin()
 	var target := _target(Vector3(0.0, 0.0, 20.0))
-	var near := _enemy(CREEP_SCENE, Vector3(2.0, 0.0, 0.0))
+	# It runs (a target far off): its look plays, its freeze holds a pose in motion.
+	var away := _target(Vector3(2.0, 0.0, -40.0))
+	var near := _enemy(CREEP_SCENE, Vector3(2.0, 0.0, 0.0), away)
 	var far := _enemy(CREEP_SCENE, Vector3(8.0, 0.0, 0.0))
 	var support := _support(Vector3.ZERO, target)
 	var popped: Array = []
@@ -203,10 +204,18 @@ func test_its_death_pops_the_aura_and_stuns_them_half_a_second() -> bool:
 	support.health.apply_hit(HitInfo.make(999.0, HitInfo.KIND_MELEE))
 	await physics_frames(1)
 	check(not near.in_aura(), "§8як.18 the rage off at once")
-	check(near.is_stunned() and not far.is_stunned(), "those in it stand; the one out of it not")
+	check(near.is_frozen() and not near.is_stunned(), "those in it freeze - never a stun's knocked-down look (the critic, the lead)")
+	check(not far.is_frozen(), "the one out of it not")
 	check_eq(popped, [1], "the aura popped once, with its one member")
+	var looks := near.find_children("*", "CharacterVisual", true, false)
+	if not looks.is_empty() and (looks[0] as CharacterVisual).has_model():
+		await physics_frames(2)
+		check(not (looks[0] as CharacterVisual).animation_player.is_playing(), "its pose held while frozen")
 	await seconds(0.55)
-	check(not near.is_stunned(), "for 0.5 s")
+	check(not near.is_frozen(), "for 0.5 s")
+	if not looks.is_empty() and (looks[0] as CharacterVisual).has_model():
+		await physics_frames(2)
+		check((looks[0] as CharacterVisual).animation_player.is_playing(), "and on again after")
 	return true
 
 
@@ -303,4 +312,22 @@ func test_an_elite_s_ring_and_the_held_seconds() -> bool:
 	var held := plain.held_sec
 	await seconds(1.0)
 	check_near(plain.held_sec - held, 1.0, "its aura held one enemy a second: one enemy-second", 0.1)
+	return true
+
+
+
+## The critic: no arc of the ring over a pit nor past the near wall's cut - it is
+## cut to the room's floor (its bounds, the shaft, the hatches, the drops).
+func test_its_ring_cut_to_the_room_s_floor() -> bool:
+	var layout := RoomLayout.new()
+	layout.size = Vector2(10.0, 8.0)
+	layout.shaft = Rect2(2.0, -1.0, 2.0, 2.0)
+	var ring := AuraLook.ring_mesh(5.0)
+	add_node(ring)
+	AuraLook.clip(ring, layout, Vector3(1.0, 0.0, 0.5))
+	var material := ring.material_override as ShaderMaterial
+	check((material.get_shader_parameter(&"floor_rect") as Vector4).is_equal_approx(Vector4(-4.0, -3.5, 6.0, 4.5)), "its floor the room's (moved with the room)")
+	var holes: Array = material.get_shader_parameter(&"holes")
+	check(holes.size() == AuraLook.HOLES and (holes[0] as Vector4).is_equal_approx(Vector4(3.0, -0.5, 5.0, 1.5)), "the shaft its first hole: %s" % [holes])
+	check(material.shader.code.contains("discard"), "nothing drawn past them")
 	return true

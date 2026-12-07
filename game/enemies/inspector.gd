@@ -152,11 +152,6 @@ func _max_hp() -> float:
 	return tune(&"inspector/hp")
 
 
-## It heals nobody.
-func can_beam(_other: Enemy) -> bool:
-	return false
-
-
 ## Rules §8як.18: the aura is the tier-1 healer's; its own mechanic the stamp
 ## (and a hit stuns it, as the healer's beam once did).
 func has_aura() -> bool:

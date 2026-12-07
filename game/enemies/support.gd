@@ -8,7 +8,8 @@
 ## attack; it keeps to the middle of the crowd (the mean of the room's living
 ## enemies but the supports) and never runs from the hero. A hit does not stop the
 ## aura (the lead: the answer is to kill it). Its death pops the aura: the rage off
-## those in it at once, they stand `support/death_stun` 0.5 s - the window.
+## those in it at once, they freeze `support/death_stun` 0.5 s (Enemy.freeze: their
+## pose held, a flinch from it - never knocked down) - the window.
 ## When nobody but supports is left alive in the room it stands (§8яз: Enemy.is_last_in_room,
 ## for every ranged role). Enraged by a glitch, it walks at the target.
 ## The inspector of tier 2 (Inspector) extends it with its own mechanic (the
@@ -50,10 +51,6 @@ var aura_members: Array[Enemy] = []
 var healed_total: float = 0.0
 ## Enemy-seconds its aura held, all in all (the run log: how much it covered).
 var held_sec: float = 0.0
-## The beam's of section 7 - no more (§8як.18): kept null for its old readers.
-## Remove with is_beaming() once QA's test_qa_healer and test_qa_metrics (typed
-## Support, their beam checks) no longer call them (QA's rewrite of §8як.18).
-var beam_target: Enemy = null
 ## Its aura's ring on the floor (AuraLook.RING_NAME).
 var _ring: MeshInstance3D
 
@@ -68,8 +65,13 @@ func _ready() -> void:
 		return
 	health.damaged.connect(_on_hit)
 	if has_aura():
-		# §8як.18: its ring on the floor (AuraLook).
+		# §8як.18: its ring on the floor (AuraLook), cut to the room's floor.
 		_ring = AuraLook.ring_of(self)
+		if not is_instance_valid(_arena):
+			_arena = get_tree().get_first_node_in_group(ARENA_GROUP)
+		var room := _arena as Arena
+		if room != null and room.layout != null:
+			AuraLook.clip(_ring, room.layout, room.global_position)
 
 
 func _physics_process(delta: float) -> void:
@@ -101,16 +103,6 @@ func aura_radius() -> float:
 ## How many its aura covers now.
 func aura_count() -> int:
 	return aura_members.size()
-
-
-## The beam is gone (§8як.18): never on. A stub - see beam_target for when it goes.
-func is_beaming() -> bool:
-	return false
-
-
-## The beam is gone (§8як.18): on nobody.
-func can_beam(_other: Enemy) -> bool:
-	return false
 
 
 ## True while an enemy that is not a support is alive in the room (one under its
@@ -252,7 +244,9 @@ func _on_died(hit: HitInfo) -> void:
 		for other in aura_members:
 			if is_instance_valid(other) and other.health != null and not other.health.is_dead():
 				other.clear_aura()
-				other.stun(tune(&"support/death_stun"))
+				# The critic, the lead: they freeze where they are (their pose held, a
+				# flinch from it), never knocked down as a stun's look has it.
+				other.freeze(tune(&"support/death_stun"), flat(other.global_position) - flat(global_position))
 				popped.append(other)
 		aura_members.clear()
 		aura_popped.emit(global_position, popped)

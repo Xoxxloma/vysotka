@@ -156,8 +156,7 @@ func _mode_of(healer: Support) -> Mode:
 		return Mode.HELD
 	if healer.is_stunned():
 		return Mode.STUN
-	if healer.is_beaming():
-		return Mode.SPRAY
+	# §8як.18: no beam - its sprayer as it walks and stands (the lead: the stance as it was).
 	return Mode.MOVE
 
 
@@ -254,12 +253,6 @@ func _place_props() -> void:
 	var wrist := _bone_at(RIGHT_HAND)
 	if lance != null and right.is_finite() and elbow.is_finite() and wrist.is_finite():
 		var along := (wrist - elbow).normalized()
-		# Spraying, from the hip at whom it heals.
-		var healer := host as Support
-		if mode == Mode.SPRAY and healer != null and is_instance_valid(healer.beam_target):
-			var aim := healer.beam_target.global_position + Vector3(0.0, AIM_HEIGHT, 0.0) - right
-			if aim.length_squared() > 0.01:
-				along = aim.normalized()
 		if along.length_squared() < 0.5:
 			along = -turn.z
 		var down := Vector3.DOWN - along * along.dot(Vector3.DOWN)
