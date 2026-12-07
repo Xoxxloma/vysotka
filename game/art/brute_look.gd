@@ -75,6 +75,13 @@ const HANDS: Array[String] = ["mixamorig_LeftHand", "mixamorig_RightHand"]
 const HEAD := "mixamorig_Head"
 const PISTON_BONES: Array[String] = ["mixamorig_RightShoulder", "mixamorig_RightArm", "mixamorig_RightForeArm", "mixamorig_RightHand"]
 const WINDUP_SUFFIX := "_windup"
+## The plan 26 A1 sheet (the lead after 4d7b83a): the author's «рука в бинтах
+## деформированная» in his «длинная атака» - in the grab his bandaged left fist
+## bent 102 degrees off its forearm and its skin folded; held to WRIST_MAX
+## (MixamoClip.clamp_bend) it goes on the forearm's line. Its wrist stays where it
+## was: the catch and the slam (found by the hands' places) are as before.
+const LEFT_HAND := "mixamorig_LeftHand"
+const WRIST_MAX := 70.0
 
 ## The clip on the brute's skeleton and its seconds, once a process.
 static var _grab: Animation
@@ -315,6 +322,7 @@ func _load_grab() -> void:
 				_grab = _cut(_grab, tops.x, tops.y, CUT_BLEND)
 				_grab_slam -= tops.y - tops.x - CUT_BLEND
 			_face_forward(_grab, skeleton, _grab_catch, _grab_slam)
+		MixamoClip.clamp_bend(_grab, skeleton, LEFT_HAND, WRIST_MAX)
 		# The piston's arm held at the clip's first frame (hanging down and
 		# forward): its keys but the first gone. (Removed tracks would leave the
 		# arm where the last animation put it.)

@@ -165,6 +165,36 @@ static func impact_low(clip: Animation, skeleton: Skeleton3D) -> float:
 	return at
 
 
+## The plan 26 A1 sheet (the lead after 4d7b83a; the author's «рука в бинтах
+## деформированная»): in every key of `clip` (retarget()'s, on `skeleton`) the
+## bone `bone_name`'s bend off its rest past `limit_deg` cut - its swing across
+## the bone; its twist along it (Y) kept. A hand folded past what its skin can
+## follow (the brute's bandaged fist, 102 degrees in his grab) stops at the limit.
+## The keys it changed.
+static func clamp_bend(clip: Animation, skeleton: Skeleton3D, bone_name: String, limit_deg: float) -> int:
+	var bone := skeleton.find_bone(bone_name) if skeleton != null else -1
+	if clip == null or bone < 0:
+		return 0
+	var rest := skeleton.get_bone_rest(bone).basis.orthonormalized().get_rotation_quaternion()
+	var limit := deg_to_rad(limit_deg)
+	var count := 0
+	for track in clip.get_track_count():
+		if clip.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+			continue
+		if String(clip.track_get_path(track).get_concatenated_subnames()) != bone_name:
+			continue
+		for key in clip.track_get_key_count(track):
+			var turn := (rest.inverse() * (clip.track_get_key_value(track, key) as Quaternion)).normalized()
+			var twist := Quaternion(0.0, turn.y, 0.0, turn.w).normalized()
+			var swing := turn * twist.inverse()
+			if 2.0 * acos(clampf(absf(swing.w), 0.0, 1.0)) <= limit:
+				continue
+			var axis := Vector3(swing.x, swing.y, swing.z).normalized() * (1.0 if swing.w >= 0.0 else -1.0)
+			clip.track_set_key_value(track, key, rest * Quaternion(axis, limit) * twist)
+			count += 1
+	return count
+
+
 ## Rules §8яб.7 (task 23; the lead's README of the clips: «a clip that throws
 ## with the other hand - mirror it»): `clip` (retarget()'s, on `skeleton`) left
 ## for right - each bone takes its mirror bone's turn away from that one's rest,
