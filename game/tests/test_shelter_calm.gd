@@ -183,18 +183,19 @@ func test_calm_walk_and_stance_in_the_shelter() -> bool:
 		return true
 	var calm_stance := "%s/%s" % [HeroLook.MIXAMO_LIBRARY, HeroLook.IDLE_CALM]
 	var player_anim := _look.animation_player
-	# §8яд.6 (2.6 m/s): past the brisk walk's pace, his fight run slowed to it.
-	var calm_walk := _look.run_animation
-	check(player_anim.has_animation("%s/%s" % [HeroLook.MIXAMO_LIBRARY, HeroLook.WALK_CALM]) and player_anim.has_animation(calm_stance), "the lead's calm clips on him")
-	check_eq(_look.walk_clip(), calm_walk, "§8яд.6 at 2.6 m/s his fight run")
+	# §8яд.6 (2.6 m/s): his calm jog (jog_forward), within its pace.
+	var calm_walk := "%s/%s" % [HeroLook.MIXAMO_LIBRARY, HeroLook.WALK_CALM]
+	check_eq(String(HeroLook.WALK_CALM), "jog_forward", "§8яд.6 the lead's pick: jog_forward")
+	check(player_anim.has_animation(calm_walk) and player_anim.has_animation(calm_stance), "the lead's calm clips on him")
+	check_eq(_look.walk_clip(), calm_walk, "§8яд.6 at 2.6 m/s his calm jog")
 	check_eq(_look.stance_clip(), calm_stance, "and his calm stance")
 	await physics_frames(10)
 	check_eq(String(player_anim.current_animation), calm_stance, "standing: the calm stance plays")
 	check_near(float(Player.TUNING_DEFAULTS[&"hero/shelter_speed"]), 2.6, "§8яд.6 the author's +50 %: 2.6 m/s", 0.001)
 	var speed := Tuning.f(&"hero/shelter_speed", Player.TUNING_DEFAULTS[&"hero/shelter_speed"])
 	var natural := _look.natural_walk_speed
-	check(natural > speed, "control: the run's own speed, its planted foot's (4.98 on him), over his: %.2f" % natural)
-	check(speed / natural >= 0.5 and speed / natural <= 1.0, "§8яд.6 the run slowed to his speed, within the clip's play range: x%.2f" % (speed / natural))
+	check(natural > 1.85 and natural < 2.1, "control: the jog's own speed, its planted foot's (1.98 on him): %.2f" % natural)
+	check(speed / natural >= 1.2 and speed / natural <= HeroLook.CALM_WALK_MAX_RATE, "§8яд.6 the jog played to his speed within its pace (x1.31): x%.2f" % (speed / natural))
 	Input.action_press(&"move_right")
 	await physics_frames(20)
 	var flat := Vector2(_player.velocity.x, _player.velocity.z).length()
@@ -215,8 +216,7 @@ func test_calm_walk_and_stance_in_the_shelter() -> bool:
 	return true
 
 
-## Rules §8яд.6: at the old 1.75 m/s (within the brisk walk's pace) his brisk
-## walk as before, its feet on the floor; past HeroLook.CALM_WALK_MAX_RATE the run.
+## Rules §8яд.6: at the old 1.75 m/s his calm jog slower (x0.88), its feet on the floor.
 func test_a_slower_shelter_knob_walks_the_brisk_walk() -> bool:
 	Tuning.add_modifier(SOURCE, &"hero/shelter_speed", Tuning.Op.SET, 1.75)
 	await _start()
@@ -224,12 +224,31 @@ func test_a_slower_shelter_knob_walks_the_brisk_walk() -> bool:
 		check(not ArtModel.models_on(), "control: his model there with the art on")
 		return true
 	var calm_walk := "%s/%s" % [HeroLook.MIXAMO_LIBRARY, HeroLook.WALK_CALM]
-	check_eq(_look.walk_clip(), calm_walk, "§8к.10 at 1.75 his brisk walk")
+	check_eq(_look.walk_clip(), calm_walk, "§8к.10 at 1.75 his calm jog")
 	check(1.75 / _look.natural_walk_speed <= HeroLook.CALM_WALK_MAX_RATE, "within its pace: x%.2f" % (1.75 / _look.natural_walk_speed))
 	Input.action_press(&"move_right")
 	await physics_frames(20)
 	var flat := Vector2(_player.velocity.x, _player.velocity.z).length()
 	check_near(flat, 1.75, "he walks at the knob", 0.1)
+	check_near(_look.animation_player.speed_scale * _look.natural_walk_speed, flat, "the feet on the floor", flat * 0.05)
+	Input.action_release(&"move_right")
+	return true
+
+
+## Rules §8яд.6: past HeroLook.CALM_WALK_MAX_RATE (a knob over 2.77 m/s) his fight
+## run plays in the shelter, slowed to his speed (no fussy steps), its feet on the floor.
+func test_past_the_jogs_pace_his_fight_run() -> bool:
+	Tuning.add_modifier(SOURCE, &"hero/shelter_speed", Tuning.Op.SET, 3.2)
+	await _start()
+	if _look == null or not _look.has_model():
+		check(not ArtModel.models_on(), "control: his model there with the art on")
+		return true
+	check_eq(_look.walk_clip(), _look.run_animation, "§8яд.6 at 3.2 his fight run")
+	check(3.2 / _look.natural_walk_speed >= 0.5 and 3.2 / _look.natural_walk_speed <= 1.0, "slowed within the clip's play range: x%.2f" % (3.2 / _look.natural_walk_speed))
+	Input.action_press(&"move_right")
+	await physics_frames(20)
+	var flat := Vector2(_player.velocity.x, _player.velocity.z).length()
+	check_near(flat, 3.2, "he runs at the knob", 0.15)
 	check_near(_look.animation_player.speed_scale * _look.natural_walk_speed, flat, "the feet on the floor", flat * 0.05)
 	Input.action_release(&"move_right")
 	return true

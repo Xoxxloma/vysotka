@@ -57,6 +57,12 @@
 | `walk_hurried_long.fbx` | Walking — «Male Hurried Walk», Stride 100 (на сайте; по умолчанию 50) | шаг длиннее: на герое `walk_hurried` идёт только 1.24–1.33 м/с в опоре |
 | `walk_hurried_long_quick.fbx` | то же, Stride 100, Speed 75 | шаг длиннее и чаще |
 
+7 декабря 2026 автор после второго плейтеста: «анимация передвижения по убежищу плохая, нужно видимо брать новую» (design.md §8яд.6). На `hero/shelter_speed` 2.6 м/с бодрая ходьба играла ×1.72 (суета), поэтому в убежище шёл боевой бег ×0.52 — замедленная съёмка. Ведущий скачал пять кандидатов со своей скоростью около 2.6 м/с (X Bot, In Place, FBX Binary, Without Skin, 30 кадров/с, без сокращения ключей; ползунки по умолчанию: Overdrive 50, Character Arm-Space 50). Без выбора автора до конца сессии плана 26 стоит `jog_forward`; остальные кандидаты лежат в `.logs/lead/shelter_clips/`.
+
+| Файл | В Mixamo | Для чего |
+| --- | --- | --- |
+| `jog_forward.fbx` | Jog Forward — «Soccer Jog Forward», ползунки по умолчанию | бег по убежищу, основной: своя скорость на герое 1.98 м/с, шаг 0.82 м; на 2.6 м/с играется ×1.31, 3.15 шага в секунду |
+
 Бег крипов — `assets/characters/creep_blades/anims/mixamo/README.md`, походки Трёхликой — `assets/characters/boss_triple/anims/mixamo/README.md`.
 
 ## Каморы барабана (задание 23, §8яб.7)

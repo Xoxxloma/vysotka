@@ -183,7 +183,7 @@ const MIXAMO_FILES: Dictionary[StringName, String] = {
 	&"idle": "idle_boxing.fbx", &"hurt_small": "hurt_small.fbx", &"hurt_large": "hurt_large.fbx",
 	&"death_knee": "death_knee.fbx", &"death_flyback": "death_flyback.fbx",
 	&"grab_fall": "death_flyback.fbx",
-	&"walk_hurried_long_quick": "walk_hurried_long_quick.fbx", &"idle_calm": "idle_breathing.fbx",
+	&"jog_forward": "jog_forward.fbx", &"idle_calm": "idle_breathing.fbx",
 	# Rules §8н.8 (the author, 82c55c8): he comes to seated in the doctor's chair -
 	# a seated clip of the doctor's (Mixamo, the three's: a path of its own).
 	&"seated": "res://art/characters/doctor/anims/mixamo/hands_thighs.fbx",
@@ -240,16 +240,22 @@ const BLOWS: Array[StringName] = [&"jab", &"cross", &"hook", &"strike", &"strike
 ## (Stride 100: 1.37, x1.28), walk_hurried (1.24: x1.41, 3.3 steps a second),
 ## walk_calm «Male Standard Walk» (0.81: x2.15, 3.5 steps a second, a
 ## fast-forward), walk_forward (1.29, hunched, his right fist up before him: a
-## fight's pose) and jog.
-const WALK_CALM := &"walk_hurried_long_quick"
+## fight's pose) and jog. §8яд.6 (2.6 m/s, the lead's pick for the author, plan 26):
+## jog_forward - Mixamo's «Jog Forward» (a soccer jog, arms low, 14 degrees
+## forward), 1.98 m/s of its own on him (steps of 0.82 m): x1.31 at 2.6, 3.15
+## steps a second. The other candidates (.logs/lead/shelter_clips): slow_run
+## (2.30: x1.13, the hips bounce), run_sad (2.09: x1.24, head down),
+## run_unarmed (2.05: x1.27), slow_jog (1.58: x1.64, mincing).
+const WALK_CALM := &"jog_forward"
 ## Rules §8яд.6 (the author, 6 December: «добавь ещё скорости передвижения в
-## убежище где-нибудь на 50 %» - hero/shelter_speed 2.6): the brisk walk played
-## no faster than this over its own speed. Past it (x1.72 at 2.6: 3.4 steps a
-## second, quicker than the fight run's own 3.2) his fight run plays in the
-## shelter, slowed to his speed (Running, 4.98 m/s of its own on him: x0.52) -
-## the lead's pick: no sliding beats fussy steps. Mixamo's jog on him goes 1.2 m/s
-## (steps of 0.5 m: x2.1, 4.9 steps a second) - no use.
-const CALM_WALK_MAX_RATE := 1.5
+## убежище где-нибудь на 50 %» - hero/shelter_speed 2.6): the calm clip played
+## no faster than this over its own speed - the jog's x1.31 at 2.6 within it.
+## Past it (a knob over 2.77 m/s) his fight run plays in the shelter, slowed to
+## his speed (Running, 4.98 m/s of its own on him: x0.56 at 2.77) - no sliding
+## beats fussy steps. The brisk walk before it (walk_hurried_long_quick, 1.51)
+## went x1.72 at 2.6, so the slowed run played there (x0.52: «slow motion»).
+## Mixamo's «Jogging» (jog.fbx) on him goes 1.2 m/s (x2.1) - no use.
+const CALM_WALK_MAX_RATE := 1.4
 const SHELTER_SPEED_KEY := &"hero/shelter_speed"
 const IDLE_CALM := &"idle_calm"
 ## Rules §8н.8: seated in the doctor's chair, held at this second of its clip.
@@ -260,7 +266,7 @@ const SEATED_AT := 1.0
 const STANCE_SAMPLES := 60
 const FOOT_LOW := 0.03
 const HIPS_OF: Dictionary[StringName, int] = {
-	&"walk_hurried_long_quick": MixamoClip.HIPS_HEIGHT, &"idle_calm": MixamoClip.HIPS_HEIGHT,
+	&"jog_forward": MixamoClip.HIPS_HEIGHT, &"idle_calm": MixamoClip.HIPS_HEIGHT,
 	&"walk_back": MixamoClip.HIPS_HEIGHT, &"run_back": MixamoClip.HIPS_HEIGHT,
 	&"strafe_left": MixamoClip.HIPS_HEIGHT, &"strafe_right": MixamoClip.HIPS_HEIGHT,
 	&"idle": MixamoClip.HIPS_HEIGHT, &"hurt_large": MixamoClip.HIPS_HEIGHT,
