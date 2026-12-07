@@ -1,0 +1,38 @@
+{
+  "id": "01a251e9-8590-77aa-9cda-13b3c904196b",
+  "type": "image-to-3d",
+  "name": "",
+  "art_style": "",
+  "object_prompt": "",
+  "style_prompt": "",
+  "negative_prompt": "",
+  "texture_prompt": "",
+  "texture_image_url": "",
+  "text_style_prompt": "",
+  "image_style_url": "",
+  "status": "SUCCEEDED",
+  "created_at": 1796670589554,
+  "progress": 100,
+  "started_at": 1796670589652,
+  "finished_at": 1796670648777,
+  "expires_at": 1796929848777,
+  "task_error": null,
+  "model_url": "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/tasks/01a251e9-8590-77aa-9cda-13b3c904196b/output/model.glb?Expires=1796929848&Signature=G-G9YdMZUrbiSUm1Cgv9-ozT--xwOVqvzhf6zruonXXt02kzLG1W7TSUSSMzP~72jcK5oHG0KFZTPJZhaUJvAmC95pzlEhtcO-7gBQlWQeWwq9krqZlXNFh3WiyIs0ptiyc29mpjilwlP2F-mKA9KUm7wDFrg5f~w-cCcqxtjt5YDYK69TxT1g0oJgyhmXVc~FHti68bRq18CymCN6TFUXZWIAV6ASrYU14367P9DtwfmWBJ8XFGXCl4ea~VO3wC9orrX~93FbYk9CCpVLvW32eagvMK~bpBstwCabHR8LE~ZdgSLhAmY9~oLkTQdvSxfqX6xLgeJlMN7zwh8-uGUA__&Key-Pair-Id=K1VGYTHIYLM9UM",
+  "model_urls": {
+    "glb": "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/tasks/01a251e9-8590-77aa-9cda-13b3c904196b/output/model.glb?Expires=1796929848&Signature=G-G9YdMZUrbiSUm1Cgv9-ozT--xwOVqvzhf6zruonXXt02kzLG1W7TSUSSMzP~72jcK5oHG0KFZTPJZhaUJvAmC95pzlEhtcO-7gBQlWQeWwq9krqZlXNFh3WiyIs0ptiyc29mpjilwlP2F-mKA9KUm7wDFrg5f~w-cCcqxtjt5YDYK69TxT1g0oJgyhmXVc~FHti68bRq18CymCN6TFUXZWIAV6ASrYU14367P9DtwfmWBJ8XFGXCl4ea~VO3wC9orrX~93FbYk9CCpVLvW32eagvMK~bpBstwCabHR8LE~ZdgSLhAmY9~oLkTQdvSxfqX6xLgeJlMN7zwh8-uGUA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  },
+  "thumbnail_url": "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/tasks/01a251e9-8590-77aa-9cda-13b3c904196b/output/preview.png?Expires=1796929848&Signature=IEMeSrxHKMRCDDvueTdXae2Dp~wX1loZ89hFfjshVIFeM4r4nFwhwcX03zl9iBQ5VKW-jteB4-ULPgDxqZtXgnLQAsjGJHtSksrQr9S9Zu59SuunwHRP2jQDBIN62tMrbQK-yerTP0x4E~SPIBWpTSjEgx36XyTViRpMyPKcdSlOL6VEiyzlJNTkCDzD3p0GYy1OnZzSf~V2Wf53mR4QCtA9USgpM12Q919J-vpo23hjldlJxsMo9JCYEMEm9R6gnELQrzFZjaqCFSttGqV15T9RrGrDKgz3rf9amOso7VjQNzbk-S0KpQQ2iPD-wojmsCVP5zMJgOPT9LsPS0PY0g__&Key-Pair-Id=K1VGYTHIYLM9UM",
+  "thumbnail_urls": {
+    "back": "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/tasks/01a251e9-8590-77aa-9cda-13b3c904196b/output/preview_back.png?Expires=1796929848&Signature=ARLRK5YQX7HtCdZt3PTwTwxex~Dmo~cnstJm8ek0t5qY2JKwJ4L1HoftgNswiR5hZecDz5d9Yr734JsWO5oOxdWjtOd8mHevmj-OVI5TSKnwjxUGBuPGbEbLfm03TKUWmMgsMz5JdQZ-K~R~Z~PY8dXd~h6lOxexuGKl62RTbSV6vjvnyKMZbMvswfiP0x0xnuJczKGcvmDWHtPDLAjnHnDhiodfXoOJpxuGETm55FTKnWFWwiqSKVN6MWgzJC6uEyAGjz6KzB52TZ2Vqu5ByPUzsCK~9H-3P1sXbgr9U8v7vl6DeLf7PR2MPflVtI7w45SmOuxX125jZfVafqnijQ__&Key-Pair-Id=K1VGYTHIYLM9UM",
+    "front": "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/tasks/01a251e9-8590-77aa-9cda-13b3c904196b/output/preview_front.png?Expires=1796929848&Signature=chcCMBd5McfWU3fzk6s4dwu04DYfqp5lTtfPiYn0Mdic1p2qzeFFmSp1rL7JYBtkDfGfEJY2cXPWwXJ1yB5-yyFc-F13xxmIFr~pV44QqtlufsOX-TntpiyCiQMh70wT-iqUHJ0XE3x2fZ0yncc4fU2~4kxFsDaYktqUwvrl0gVxq51C2Ag21hnMueKyysOmypROUB7LGLh7~jpn1ncNTv41u0JddCJeawlFr6ZYlgPl6Wrumjn5ejNgYX6h22CoC2zfmykdM4Nl1o1vkoj14zrNIZYEjrVJTOdgNgN4xy135YGd189EAyjbd-pxsVtfjv4P6rwLsRAEyM1iwDH8TA__&Key-Pair-Id=K1VGYTHIYLM9UM",
+    "left": "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/tasks/01a251e9-8590-77aa-9cda-13b3c904196b/output/preview_left.png?Expires=1796929848&Signature=lkW6WuSwBaTKku4D3da6K5nR4uZ5ZZ8utHy~dW1FsT3By3xamFm-3MDTSxROqORkzwp9wuemTaq158F6W7YDGZCM2-SkqM7iF3FHKoVpyNUyAN9vesimA7QnjYjjti5K5~63ESY0PVk0LmugwhBehWAaahKUeiRMhSkfX9atdnC9lDNF3z8A-dvN7AX1BjKT1XjMwXMviazb2dvpQ0TXI8QwPHwvxtp8eIltiBU3zfh6~SVwS8PoM10YeBmgxlfD15PKTsYv84TwF1rrc~RydzchzcTC9c4iV~8PYsyVLNXqrJZmfBHFYpt0VEpv2adaHKgnDvtbDVEOEAPEkPkJlg__&Key-Pair-Id=K1VGYTHIYLM9UM",
+    "right": "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/tasks/01a251e9-8590-77aa-9cda-13b3c904196b/output/preview_right.png?Expires=1796929848&Signature=prnlZnuyKNtxIj3M2dRFHRqbHfFevQixKU7npdiIyUzRy3QPwjHRw-6t2FiGMAclxIHCNofd74-CyestiUI4wx6HvI-7sDB8cMqzWVax09ikdTWhhHTe9I4Q7fY~lAV7zs9NHoYQEvHIMDe2ObzLHl~FckIfcN9UqSkTbfj~~sxlKqSCLkRkxvnO-rq-uSc4D29lpF6SJqt0SaFRMZuIreJMityrzBlFSDG2utgiwIG31yScDvs0xhA00VUNEFnG8Vwt15hidP-wBmmJI7ZHaNpgZC7nsHtoUtvmN~J~2jRrOADEevCm9EW~SkW04O0TX2W1SzK6bMMJS5iX6yFo8A__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  },
+  "texture_urls": [
+    {
+      "base_color": "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/tasks/01a251e9-8590-77aa-9cda-13b3c904196b/output/texture_0.png?Expires=1796929848&Signature=iJpyheZf7pKxqM2YD~nQBtKYvnh5kO8SE4p8A-2-PSuBQe4MI-yDBO8yZ9HmB3SOPlBHi4fAUpyVX0eEIxooCTsRRyg0L5URODtCBnqu7dV1CPrEYrvjQepBLuAbcFA~Lt2d4R~R5PcKHTl94BUdMHMDbBu7YtVSNZlV5I5JDt7RxkkuKr-XQRplHdCOOzrpesAzUMeZbszs6HxqZe0c~Fi3BdV~dcNTNFwlq7j-Tk-azy~OHlphaLbU8D4Ya6vxWcdgBhU~Auuq0CWV1NemSWlObU7phPDE3WS-ez~BVV-ox-bZYKESEXKhC0Fn9uuomRrdQS9BU9Ub609Yd3X0lg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+    }
+  ],
+  "consumed_credits": 15,
+  "target_polycount": 1500
+}

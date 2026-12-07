@@ -1,0 +1,16 @@
+{
+  "id": "01a251e4-7b1c-70b0-96e4-bba4eea84d87",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A heavy official worker connection chair: a massive grey steel frame bolted to the floor with big bolts on a steel base plate, a hard narrow seat, a huge armoured headrest with a round cable socket at the back of the head and a small amber status light, a thick black cable running from the headrest socket down the back of the frame into the floor, where people are plugged into the network, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796670258293,
+  "started_at": 1796670258369,
+  "finished_at": 1796670280616,
+  "expires_at": 1796929480616,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251e4-7b1c-70b0-96e4-bba4eea84d87_0.png?Expires=1796929480&Signature=mwWIpa~jHTGXSerOcPpVl2hYeTQp6KLq-OEiXp7jncAnkT69U6iJoPS0owPP0cPR~g5IU0QymTpsd7av0SYKxlDNyyfKgFJsvl7EBtBmCoONfl1ZjFPi-iWpWoO-Nj-ZLWWKmS6lyJGbiM1jaQnmvEb5I5UDEFd2ZPm-1uJzUdsHc06Pzy5qRoWiYhp-miJQHjPlJaY0oL09sw7HlqOSNbRrNWZOiUOExh6o1Y-M-mAZmIwgxECHGgIZ5xWKI~dmJaU0G2PH7~-~aq8r0xjWwGqq4K98EwdO5GvEvrnbZyAMggir9M918wrIdlGazG6Udhfja~SPmkal7yL-QpXTfA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
