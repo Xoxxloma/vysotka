@@ -115,6 +115,33 @@ var _unreadable: PackedStringArray = []
 var _see_through_codes: Dictionary = {}
 
 
+## Task 29 (game-developer2's freight lift): art/lift_cut.gdshader - a StandardMaterial3D's look dissolving
+## over 2 m: its colour albedo_color (x albedo_texture with use_texture), its glow emission_color x
+## emission_energy. False for any other shader.
+const LIFT_CUT := "res://art/lift_cut.gdshader"
+
+
+func _lift_cut_colours(material: ShaderMaterial, found: Array[Array]) -> bool:
+	if material.shader == null or material.shader.resource_path != LIFT_CUT:
+		return false
+	var tint: Variant = shader_value(material, &"albedo_color")
+	var colour: Color = tint if tint is Color else Color.WHITE
+	var texture := material.get_shader_parameter(&"albedo_texture") as Texture2D
+	if bool(shader_value(material, &"use_texture")) and texture != null:
+		var mean := texture_mean(texture)
+		found.append(["lift", mean * colour if mean.a >= 0.0 else colour])
+		var read := picture_read(texture, colour)
+		for signal_name: StringName in SIGNALS:
+			if float(read.get(signal_name, 0)) / float(read["total"]) > SPECKS_SHARE:
+				found.append(["lift picture signal", SIGNAL_PROBES[signal_name]])
+	else:
+		found.append(["lift", colour])
+	var glow: Variant = shader_value(material, &"emission_color")
+	if glow is Color and float(shader_value(material, &"emission_energy")) > 0.0:
+		found.append(["lift emission", glow])
+	return true
+
+
 ## §8як.13: EnemyLine's shaders' code by its script's constants - {"mask", "line"}; {} before its class.
 var _enemy_line: Dictionary = {}
 var _enemy_line_read := false
@@ -718,6 +745,57 @@ func test_the_brigade_wears_only_its_red() -> bool:
 	return true
 
 
+## Task 29 (game-developer2): the freight lift in the shafts - on in the player's game (the lead): room 1
+## (its shaft) with lift/on 1 scanned - the cabin, its cables, its panel on lift_cut, its lamp (amber
+## 0.075, the technics'), no signal. PENDING till the shader is in the code.
+func test_the_lift_wears_no_signal() -> bool:
+	if not ResourceLoader.exists(LIFT_CUT):
+		pending("task 29: the freight lift's colours - awaits art/lift_cut.gdshader (game-developer2)")
+		return true
+	_wrong = PackedStringArray()
+	_unreadable = PackedStringArray()
+	await start_main(2710, {&"lift/on": 1.0, &"player/max_hp": 100000.0})
+	no_hit_stop()
+	await stage()
+	await game_seconds(1.0)
+	_scan("room 1 with the lift on")
+	_report()
+	await finish()
+	return true
+
+
+## A workshop's press warning (game-developer-3's db655f6: its one signal a red beacon, lit only while it
+## warns - the lead's art bible): the room of tier 2 with presses scanned while one warns - its red the
+## danger's, nothing else of it a signal.
+func test_a_press_warns_in_its_red_only() -> bool:
+	if not awaits_text("class_name MachinePress", "the workshop's press (game-developer2, game-developer-3)"):
+		return true
+	_wrong = PackedStringArray()
+	_unreadable = PackedStringArray()
+	await start_main(2709, {&"player/max_hp": 100000.0})
+	no_hit_stop()
+	await stage()
+	# The run lays the presses in tier 2's rooms; here one stands on open floor away from the hero, on
+	# its own timer (a warning every period).
+	var open: Vector2 = arena.nav.nearest_open(Vector2(4.0, 3.0))
+	var press := (MachinePress.new() as MachinePress).setup(Rect2(open - Vector2(1.0, 1.0), Vector2(2.0, 2.0)), 0.0)
+	arena.add_child(press)
+	await physics_frames(3)
+	_scan("a press at rest")
+	var warned := false
+	var until := clock.now + MachinePress.period() + 1.0
+	while clock.now < until and not warned:
+		await physics_frames(1)
+		warned = press.is_warning()
+	check(warned, "control: the press seen warning")
+	if warned:
+		await physics_frames(2)
+		_scan("a press warning")
+	_report()
+	await finish()
+	return true
+
+
 # --- what the scene shows ---------------------------------------------------------------
 
 ## Collects the colours of the scene, checks every signal against its owner and returns them.
@@ -867,6 +945,8 @@ func _material_colours(geometry: GeometryInstance3D, found: Array[Array]) -> voi
 				found.append(["ink overlay", shader_value(xray, &"ink_color")])
 				continue
 			if _neon_colours(material, found):
+				continue
+			if xray != null and _lift_cut_colours(xray, found):
 				continue
 			if not _toon_colours(geometry, material, found):
 				_unreadable.append("%s (%s)" % [main.get_path_to(geometry), material.get_class()])
@@ -1236,6 +1316,10 @@ func owner_of(node: Node) -> StringName:
 		# The fixer's zone of interference (§8яв, п. 3а: its red outline where the hero stood - the
 		# fixer's telegraph), beside the enemies in the wave.
 		if walker is FixerZone:
+			return &"danger"
+		# A workshop's press is a hazard: its beacon red while it warns (the art bible: its one signal -
+		# game-developer-3, the lead), the danger's.
+		if walker is MachinePress:
 			return &"danger"
 		# A boss's bar in the HUD is its health («полоса красная, его здоровье», §8х): the enemy's.
 		if String(walker.name) == "BossBar" and overlay != null and overlay.hud != null and overlay.hud.is_ancestor_of(walker):
