@@ -29,6 +29,19 @@ const FROM_DOOR := 3.0
 const FROM_ENTRY := 2.5
 const FROM_ENEMY_SPAWN := 1.5
 const FROM_HAZARD := 1.5
+## Rules §8с.13 (plan 26, A4; the night bot's seed 46, t2_corridor_l mirrored:
+## its three doors behind a belt along a narrow bend and a press's plate): the
+## hero's way from where he comes in to the floor DOOR_FRONT before every door -
+## over the floor past the presses' plates; a belt only crossed (on it a step
+## goes across it: along it, it would be the whole way of a bend). A machine
+## that cuts a door off is laid elsewhere. Cells of WAY_CELL, his radius HERO_RADIUS.
+const HERO_RADIUS := 0.42
+const DOOR_FRONT := 1.0
+## The cells round the floor before a door that count as reaching it.
+const DOOR_NEAR := 0.75
+const WAY_CELL := 0.5
+## A step on the floor's cells: [dx, dz, its axis - 1 across x, 2 across z].
+const WAY_STEPS: Array[Vector3i] = [Vector3i(1, 0, 1), Vector3i(-1, 0, 1), Vector3i(0, 1, 2), Vector3i(0, -1, 2)]
 ## §8с.5: a press at the belt's end in one belt room of three.
 const PAIR_ONE_IN := 3
 
@@ -321,11 +334,13 @@ static func lay(layout: RoomLayout, ordinal: int, seed: int, pair_due: bool = fa
 		want_belt = true
 		pair = true
 	pair = pair and room_for >= 2
+	# §8с.13: the room's floor and its doors for the hero, before any machine.
+	var ways := ways_of(layout)
 	if want_belt:
 		# The sure pair looks for a belt whose end has the press's plate's room.
-		var belt := find_belt(layout, rng, pair)
+		var belt := find_belt(layout, rng, pair, ways)
 		if belt.is_empty() and pair:
-			belt = find_belt(layout, rng)
+			belt = find_belt(layout, rng, false, ways)
 		if not belt.is_empty():
 			layout.belts.append(belt)
 			laid["belt"] = true
@@ -333,10 +348,14 @@ static func lay(layout: RoomLayout, ordinal: int, seed: int, pair_due: bool = fa
 				var on_end := press_on_belt(belt)
 				if press_fits(layout, on_end, true):
 					layout.presses.append(on_end)
-					laid["press"] = true
-					laid["pair"] = true
+					# (A belt found for no pair: its press may cut a door off.)
+					if doors_reached(layout, ways):
+						laid["press"] = true
+						laid["pair"] = true
+					else:
+						layout.presses.pop_back()
 	if not laid["belt"]:
-		var press := find_press(layout, rng)
+		var press := find_press(layout, rng, ways)
 		if press != Rect2():
 			layout.presses.append(press)
 			laid["press"] = true
@@ -362,7 +381,9 @@ static func press_on_belt(belt: Dictionary) -> Rect2:
 
 ## A belt on free floor of `layout`: {rect, along}; {} when none fits. With
 ## `pair`, only one whose end has room for the press's plate (press_on_belt).
-static func find_belt(layout: RoomLayout, rng: RandomNumberGenerator, pair: bool = false) -> Dictionary:
+## §8с.13: none (with its press) that cuts a door off (doors_reached; `ways` the
+## room's floor, ways_of).
+static func find_belt(layout: RoomLayout, rng: RandomNumberGenerator, pair: bool = false, ways: Dictionary = {}) -> Dictionary:
 	for length in BELT_LENGTHS:
 		var found: Array[Dictionary] = []
 		for across_x: bool in [true, false]:
@@ -374,18 +395,169 @@ static func find_belt(layout: RoomLayout, rng: RandomNumberGenerator, pair: bool
 						var belt := {"rect": rect, "along": along}
 						if not pair or press_fits(layout, press_on_belt(belt), true):
 							found.append(belt)
-		if not found.is_empty():
-			return found[rng.randi_range(0, found.size() - 1)]
+		if found.is_empty():
+			continue
+		if ways.is_empty():
+			ways = ways_of(layout)
+		# Drawn as before; one that cuts a door off out, the next drawn.
+		while not found.is_empty():
+			var index := rng.randi_range(0, found.size() - 1)
+			var belt: Dictionary = found[index]
+			layout.belts.append(belt)
+			if pair:
+				layout.presses.append(press_on_belt(belt))
+			var reaches := doors_reached(layout, ways)
+			layout.belts.pop_back()
+			if pair:
+				layout.presses.pop_back()
+			if reaches:
+				return belt
+			found.remove_at(index)
 	return {}
 
 
-## A press's plate on free floor of `layout`; Rect2() when none fits.
-static func find_press(layout: RoomLayout, rng: RandomNumberGenerator) -> Rect2:
+## A press's plate on free floor of `layout`; Rect2() when none fits - §8с.13:
+## none that cuts a door off.
+static func find_press(layout: RoomLayout, rng: RandomNumberGenerator, ways: Dictionary = {}) -> Rect2:
 	var found: Array[Rect2] = []
 	for rect in _grid(layout, PRESS_SIZE):
 		if press_fits(layout, rect, false):
 			found.append(rect)
-	return found[rng.randi_range(0, found.size() - 1)] if not found.is_empty() else Rect2()
+	if not found.is_empty() and ways.is_empty():
+		ways = ways_of(layout)
+	while not found.is_empty():
+		var index := rng.randi_range(0, found.size() - 1)
+		layout.presses.append(found[index])
+		var reaches := doors_reached(layout, ways)
+		layout.presses.pop_back()
+		if reaches:
+			return found[index]
+		found.remove_at(index)
+	return Rect2()
+
+
+## §8с.13: the room's floor for the hero before any machine - {origin, cols,
+## free (a byte a cell: 1 walkable), start (his way in's cell), doors (each
+## door's cells by its front, only the doors this floor reaches)}.
+static func ways_of(layout: RoomLayout) -> Dictionary:
+	var room := layout.bounds()
+	var cols := ceili(room.size.x / WAY_CELL)
+	var rows := ceili(room.size.y / WAY_CELL)
+	var free := PackedByteArray()
+	free.resize(cols * rows)
+	var ways := {"origin": room.position, "cols": cols, "rows": rows, "free": free}
+	for index in free.size():
+		free[index] = 1 if layout.is_free(_way_cell(ways, index), HERO_RADIUS) else 0
+	ways["free"] = free
+	var start := -1
+	var nearest := INF
+	for index in free.size():
+		var distance := _way_cell(ways, index).distance_squared_to(layout.player_spawn)
+		if free[index] == 1 and distance < nearest:
+			nearest = distance
+			start = index
+	ways["start"] = start
+	var doors: Array[PackedInt32Array] = []
+	for door in layout.doors:
+		var inward := layout.inward_normal(door)
+		if inward == Vector2.ZERO:
+			inward = (room.get_center() - door).normalized()
+		var front := door + inward * DOOR_FRONT
+		var cells := PackedInt32Array()
+		for index in free.size():
+			if free[index] == 1 and _way_cell(ways, index).distance_to(front) <= DOOR_NEAR:
+				cells.append(index)
+		doors.append(cells)
+	# Only the doors its floor reaches are the machines' care (a door cut off
+	# by the room itself is no machine's doing).
+	var reached := _flood(ways, PackedByteArray(), PackedByteArray())
+	var kept: Array[PackedInt32Array] = []
+	for cells in doors:
+		if _any_reached(reached, cells):
+			kept.append(cells)
+	ways["doors"] = kept
+	return ways
+
+
+## §8с.13: every door `ways` (ways_of) holds reached with `layout`'s machines
+## laid - the presses' plates no floor, a belt's cells crossed only.
+static func doors_reached(layout: RoomLayout, ways: Dictionary = {}) -> bool:
+	if ways.is_empty():
+		ways = ways_of(layout)
+	var free: PackedByteArray = ways["free"]
+	var blocked := PackedByteArray()
+	blocked.resize(free.size())
+	var across := PackedByteArray()
+	across.resize(free.size())
+	for index in free.size():
+		if free[index] == 0:
+			continue
+		var at := _way_cell(ways, index)
+		for press in layout.presses:
+			if press.grow(HERO_RADIUS).has_point(at):
+				blocked[index] = 1
+		for belt: Dictionary in layout.belts:
+			if (belt["rect"] as Rect2).has_point(at):
+				var along: Vector2 = belt["along"]
+				across[index] = 2 if absf(along.x) > 0.5 else 1
+	var reached := _flood(ways, blocked, across)
+	for cells: PackedInt32Array in ways["doors"]:
+		if not _any_reached(reached, cells):
+			return false
+	return true
+
+
+## The cells reached from `ways`' start: 4 ways round, not `blocked`; on a belt's
+## cell (`across` its step's axis) only across it.
+static func _flood(ways: Dictionary, blocked: PackedByteArray, across: PackedByteArray) -> PackedByteArray:
+	var free: PackedByteArray = ways["free"]
+	var cols: int = ways["cols"]
+	var rows: int = ways["rows"]
+	var reached := PackedByteArray()
+	reached.resize(free.size())
+	var start: int = ways["start"]
+	if start < 0 or (not blocked.is_empty() and blocked[start] == 1):
+		return reached
+	reached[start] = 1
+	var queue := PackedInt32Array([start])
+	var head := 0
+	while head < queue.size():
+		var index := queue[head]
+		head += 1
+		var col := index % cols
+		@warning_ignore("integer_division")
+		var row := (index - col) / cols
+		for step in WAY_STEPS:
+			var next_col := col + step.x
+			var next_row := row + step.y
+			if next_col < 0 or next_col >= cols or next_row < 0 or next_row >= rows:
+				continue
+			var next := next_row * cols + next_col
+			if free[next] == 0 or reached[next] == 1:
+				continue
+			if not blocked.is_empty() and blocked[next] == 1:
+				continue
+			if not across.is_empty() and ((across[index] != 0 and across[index] != step.z) or (across[next] != 0 and across[next] != step.z)):
+				continue
+			reached[next] = 1
+			queue.append(next)
+	return reached
+
+
+static func _any_reached(reached: PackedByteArray, cells: PackedInt32Array) -> bool:
+	for index in cells:
+		if reached[index] == 1:
+			return true
+	return false
+
+
+static func _way_cell(ways: Dictionary, index: int) -> Vector2:
+	var cols: int = ways["cols"]
+	var col := index % cols
+	var origin: Vector2 = ways["origin"]
+	@warning_ignore("integer_division")
+	var row := (index - col) / cols
+	return origin + (Vector2(col, row) + Vector2(0.5, 0.5)) * WAY_CELL
 
 
 static func press_fits(layout: RoomLayout, rect: Rect2, on_belt: bool) -> bool:
