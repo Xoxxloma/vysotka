@@ -62,8 +62,25 @@ const DASH_CHECK_TEXT := "Автотест рывка"
 const NOTE_DASH_CHECK_RUNNING := "автотест рывка: %d/%d"
 const NOTE_DASH_CHECK_NO_HERO := "автотест рывка: нет героя в комнате"
 const NOTE_DASH_CHECK_BUSY := "автотест рывка уже идёт"
+## Task 27 §3: F1 «Разговоры» - a condition of the run that ended
+## (ShelterTalks.pose) and into the shelter with it (a new run begins there: as
+## he comes in, the three speak by it); what the three have said forgotten.
+const TALK_TITLE := "Разговоры"
+const TALK_ENTER_TEXT := "в убежище с условием"
+const TALK_RESET_TEXT := "сбросить услышанное"
+const TALK_CONDITIONS: Array = [
+	[&"first", "первая встреча"], [&"after1", "после прорыва 1"], [&"after2", "после прорыва 2"],
+	[&"after3", "после прорыва 3"], [&"after4", "после прорыва 4"], [&"record", "рекорд"],
+	[&"streak", "смерти подряд на месте"], [&"death_creep", "умер: крип"], [&"death_brute", "умер: громила"],
+	[&"death_shooter", "умер: стрелок"], [&"death_trio", "умер: Трёхликая"], [&"death_brigade", "умер: Бригада"],
+	[&"death_works", "умер: цеха (ярус 2)"], [&"death_breakdown", "умер: срыв психоза"], [&"death_fall", "умер: падение"],
+	[&"psy_low", "психоз низкий"], [&"psy_high", "психоз высокий"], [&"psy_break", "был срыв"],
+	[&"reach_t1", "дошёл: ярус 1"], [&"reach_trio", "дошёл: Трёхликая"], [&"reach_t2", "дошёл: ярус 2"],
+	[&"general", "ничего особенного"],
+]
 ## The knobs a host turns most, by group, in this order: [group, [[key, caption], ...]].
 const MAIN_KEYS: Array = [
+	["Разговоры", [[&"talk/hero_answers", "Рыжий отвечает (1 да, 0 нет)"]]],
 	["Громила", [
 		[&"brute/speed", "скорость"], [&"brute/slam_close", "круг вблизи (0 выкл.)"],
 		[&"brute/telegraph", "круг: замах"], [&"brute/recovery", "круг: пауза"],
@@ -216,6 +233,10 @@ var _main_spin_boxes: Dictionary[StringName, SpinBox] = {}
 var _all_toggle: Button
 var _preset_field: LineEdit
 var _preset_list: OptionButton
+## Task 27 §3: the condition F1's «в убежище с условием» poses; how it goes into
+## the shelter (a new run; a test's own).
+var _talk_condition: OptionButton
+var shelter_restart: Callable = Callable()
 var _rebuild_queued: bool = false
 ## Keys registered while the panel was closed: the rows are built when it opens.
 ## A new enemy brings a dozen keys with it, and building their rows in the
@@ -379,6 +400,20 @@ func _story_call(method: StringName) -> void:
 	var story: Variant = director.call(&"story") if director != null and director.has_method(&"story") else null
 	if story is StoryDirector:
 		(story as StoryDirector).call(method)
+
+
+## Task 27 §3: F1 «в убежище с условием» - the last run's facts posed as `cond`
+## (ShelterTalks.pose), a return counted if there was none (the three there),
+## and a new run (it begins in the shelter: they speak by it).
+func enter_shelter_with(cond: StringName) -> void:
+	ShelterTalks.pose(cond)
+	if not MetaStore.has_returned():
+		MetaStore.add_story_return()
+	_note.text = "%s: %s" % [TALK_TITLE, cond]
+	if shelter_restart.is_valid():
+		shelter_restart.call()
+	else:
+		restart_run(false)
 
 
 ## The run again (`same_seed`: the same run; else a new seed): the director asks
@@ -742,6 +777,7 @@ func _build_ui() -> void:
 		[META_ENDING_TEXT, func() -> void: MetaStore.set_ending("")],
 		[META_HOUSE_TEXT, func() -> void: HouseMemory.wipe()],
 		[META_HINTS_TEXT, func() -> void: FirstHints.reset_seen()],
+		[TALK_RESET_TEXT, func() -> void: MetaStore.reset_talks()],
 	]:
 		var button := _plain_button(action[0])
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -750,6 +786,22 @@ func _build_ui() -> void:
 			act.call()
 			_note.text = NOTE_META % [MetaStore.scrap(), MetaStore.tier_reached(), MetaStore.breakthroughs(), MetaStore.ending() if not MetaStore.ending().is_empty() else "—"])
 		meta.add_child(button)
+	# Task 27 §3: «Разговоры» - a condition and into the shelter with it.
+	var talks := HBoxContainer.new()
+	talks.name = "Talks"
+	column.add_child(talks)
+	_talk_condition = OptionButton.new()
+	_talk_condition.name = "TalkCondition"
+	_talk_condition.focus_mode = Control.FOCUS_NONE
+	_talk_condition.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for pair: Array in TALK_CONDITIONS:
+		_talk_condition.add_item(pair[1])
+	_talk_condition.select(TALK_CONDITIONS.size() - 1)
+	talks.add_child(_talk_condition)
+	var enter := _plain_button(TALK_ENTER_TEXT)
+	enter.name = "EnterShelter"
+	enter.pressed.connect(func() -> void: enter_shelter_with(TALK_CONDITIONS[maxi(_talk_condition.selected, 0)][0]))
+	talks.add_child(enter)
 	var save_preset_row := HBoxContainer.new()
 	save_preset_row.name = "PresetSave"
 	column.add_child(save_preset_row)

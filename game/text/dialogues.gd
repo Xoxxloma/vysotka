@@ -312,14 +312,27 @@ static func boss_lines(head: StringName) -> Array[StringName]:
 	return out
 
 
+## The author's 7а (7 December; was §8о.4's «the one chosen», the first): a line
+## of the boss's `head` at random of its five, never the one it said last (the
+## save's [talks] boss/<head>_last); the data's "chosen" no longer read.
 static func boss_line(head: StringName) -> StringName:
 	var lines := boss_lines(head)
 	if lines.is_empty():
 		return &""
-	var boss: Variant = _data.get("boss", {})
-	var entry: Variant = (boss as Dictionary).get(String(head), {}) if boss is Dictionary else {}
-	var chosen := int((entry as Dictionary).get("chosen", 1)) if entry is Dictionary else 1
-	return lines[clampi(chosen, 1, lines.size()) - 1]
+	var last := MetaStore.talk_value(BOSS_SAVE, "%s_last" % head, -1)
+	var pool: Array[int] = []
+	for index in lines.size():
+		if index != last:
+			pool.append(index)
+	if pool.is_empty():
+		pool.append(0)
+	var at := pool[_rng.randi_range(0, pool.size() - 1)]
+	MetaStore.set_talk_value(BOSS_SAVE, "%s_last" % head, at)
+	return lines[at]
+
+
+## What the save keeps of the boss's lines ([talks] boss/...).
+const BOSS_SAVE := &"boss"
 
 
 static func _line(who: StringName, entry: Dictionary) -> Dictionary:

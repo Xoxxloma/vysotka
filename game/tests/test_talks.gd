@@ -128,6 +128,15 @@ func test_the_shop_s_lines_on_opening_and_after() -> bool:
 func test_the_boss_heads() -> bool:
 	for head: StringName in Dialogues.HEADS:
 		check_eq(Dialogues.boss_lines(head).size(), 5, "§8о.4 %s: the author's five" % head)
-		check_eq(Dialogues.boss_line(head), StringName("BOSS_INTRO_%s_1" % String(head).to_upper()), "§8о.4 %s: the first till the author picks" % head)
+		# The author's 7а: at random of its five, never the one said last.
+		var said := {}
+		var last := &""
+		for i in 60:
+			var line := Dialogues.boss_line(head)
+			check(Dialogues.boss_lines(head).has(line), "7а %s: one of its five: %s" % [head, line])
+			check(line != last, "7а %s: never the one it said last: %s" % [head, line])
+			last = line
+			said[line] = true
+		check_eq(said.size(), 5, "7а %s: all five come up" % head)
 	check_eq(tr(&"BOSS_INTRO_WARDEN_1"), "Вы к кому?", "§8о.4 word for word")
 	return true

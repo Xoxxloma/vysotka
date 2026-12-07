@@ -71,7 +71,10 @@ func test_the_first_meeting_the_three_heads_round() -> bool:
 			heads.append(intro.head)
 			keys.append(intro.line_key())
 	check_eq(heads, [&"cook", &"cleaner", &"warden"] as Array[StringName], "§8о.4 cook, cleaner, warden")
-	check_eq(keys, [&"BOSS_INTRO_COOK_1", &"BOSS_INTRO_CLEANER_1", &"BOSS_INTRO_WARDEN_1"] as Array[StringName], "§8о.4 the first line each")
+	# The author's 7а (was §8о.4's first line each): a line of its own five each, at random.
+	check_eq(keys.size(), 3, "7а a line each head")
+	for at in mini(keys.size(), heads.size()):
+		check(Dialogues.boss_lines(heads[at]).has(keys[at]), "7а %s: one of its five: %s" % [heads[at], keys[at]])
 	check(not intro.is_running() and not intro.skipped, "§8о.4 done by E")
 	check_eq(StringName(boss.get(&"persona")), &"cook", "§8о.4 (M5) the fourth click: the fight with the cook")
 	check(not bool(boss.get(&"held")), "the fight: she free")
