@@ -8,6 +8,7 @@ extends TestCase
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const SHOCK_SCENE := preload("res://enemies/shock.tscn")
+const FUSED_SCENE := preload("res://enemies/fused.tscn")
 const SOURCE := &"test_walls26"
 ## The room 24 x 18: its west wall's face at x = -12.
 const WEST := -12.0
@@ -55,7 +56,10 @@ func test_a_middle_in_the_wall_is_put_back() -> bool:
 	var lines: Array[Dictionary] = []
 	var on_line := func(_enemy: Node3D, info: Dictionary) -> void: lines.append(info)
 	Events.enemy_unstuck.connect(on_line)
-	var enemy := _enemy(CREEP_SCENE, Vector3(WEST - 0.6, 0.0, 0.0))
+	# On free floor first, then into the wall (as a push would).
+	var enemy := _enemy(CREEP_SCENE, Vector3(WEST + 2.0, 0.0, 0.0))
+	await _physics(14)
+	enemy.global_position = Vector3(WEST - 0.6, 0.0, 0.0)
 	await _physics(30)
 	Events.enemy_unstuck.disconnect(on_line)
 	check(_in_from_wall(enemy) >= enemy.body_radius - Enemy.WALL_PRESS, "out of the wall: its middle %.2f m in from the face" % _in_from_wall(enemy))
@@ -74,7 +78,9 @@ func test_a_body_pressed_into_the_wall_is_put_back() -> bool:
 	_room()
 	await _physics(2)
 	# As the night bot found it: its middle 0.2 m from the face, a 0.4 m body - 0.2 m in.
-	var enemy := _enemy(CREEP_SCENE, Vector3(WEST + 0.2, 0.0, 0.0))
+	var enemy := _enemy(CREEP_SCENE, Vector3(WEST + 2.0, 0.0, 0.0))
+	await _physics(14)
+	enemy.global_position = Vector3(WEST + 0.2, 0.0, 0.0)
 	await _physics(40)
 	check(_in_from_wall(enemy) >= enemy.body_radius - Enemy.WALL_PRESS, "its body out of the wall: %.2f m in from the face" % _in_from_wall(enemy))
 	return true
@@ -172,4 +178,44 @@ func test_no_pit_leaves_a_pocket_by_a_wall() -> bool:
 	print("    pits off a wall or a thing by %.1f-%.1f m (the generator's, R-55): %d" % [WEDGE.x, BOT_GAP, told.size()])
 	for line in told:
 		print("      " + line)
+	return true
+
+
+## The critic on 0890207: one the game sets in a thing of its own (the Host on
+## his stage, an obstacle of the studio's) is never put back - its place.
+func test_one_set_in_a_thing_by_the_game_keeps_its_place() -> bool:
+	var layout := RoomLayout.new()
+	layout.id = &"walls26_stage"
+	layout.size = Vector2(24.0, 18.0)
+	layout.player_spawn = Vector2(0.0, 4.0)
+	layout.obstacles = [Rect2(-2.0, -8.0, 4.0, 3.0)] as Array[Rect2]
+	_arena = Arena.new()
+	_arena.layout = layout
+	add_node(_arena)
+	Tuning.add_modifier(SOURCE, &"creep/speed", Tuning.Op.SET, 0.0)
+	await _physics(2)
+	var on_stage := Vector3(0.0, 0.0, -6.5)
+	var enemy := _enemy(CREEP_SCENE, on_stage)
+	await _physics(40)
+	# (Its body may be moved by the physics; the guard never takes it.)
+	check_eq(enemy.wall_rescues, 0, "the guard never put it back")
+	return true
+
+
+## The lead: a fused grown into a machine (its body into the machine's side from
+## its first frame, §8т.2) is never put back either - it never stood free.
+func test_a_fused_grown_into_its_machine_keeps_its_place() -> bool:
+	var layout := RoomLayout.new()
+	layout.id = &"walls26_machine"
+	layout.size = Vector2(24.0, 18.0)
+	layout.player_spawn = Vector2(0.0, 4.0)
+	# The machine; the fused's middle 0.3 m off its side - its 0.4 m body in it.
+	layout.obstacles = [Rect2(-2.0, -8.0, 4.0, 2.0)] as Array[Rect2]
+	_arena = Arena.new()
+	_arena.layout = layout
+	add_node(_arena)
+	await _physics(2)
+	var fused := _enemy(FUSED_SCENE, Vector3(0.0, 0.0, -5.7))
+	await _physics(40)
+	check_eq(fused.wall_rescues, 0, "the guard never put it back")
 	return true

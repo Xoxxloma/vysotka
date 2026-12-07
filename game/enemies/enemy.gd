@@ -189,6 +189,9 @@ var _wall_check: int = -1
 var wall_rescues: int = 0
 var _pressed_looks: int = 0
 var _press_probe: Shape3D
+## Plan 26, A3 (the critic on 0890207): it has stood on free floor - one the
+## game set in a thing of its own (the Host on his stage) is never put back.
+var _seen_free: bool = false
 ## Its last WALL_HISTORY frames: [x, z, push, thrown, held, stunned, spawning, neighbours' press].
 var _wall_history: Array[PackedFloat32Array] = []
 var _last_separation: float = 0.0
@@ -1484,7 +1487,9 @@ func _off_the_edge() -> void:
 ## geometry, no physics: RoomLayout.is_free at no radius) - put back on its nav's
 ## nearest open point, its push gone. Not the bosses, the roof's core and
 ## antennas, a dummy, the Brigade's workers (they are moved by their own rules);
-## never over a hole (it falls there). True when it was put back.
+## never one that has not stood on free floor yet (the game set it in a thing:
+## the Host on his stage - the critic on 0890207); never over a hole (it falls
+## there). True when it was put back.
 func _out_of_walls() -> bool:
 	if _wall_check < 0:
 		_wall_check = get_instance_id() % WALL_CHECK_FRAMES
@@ -1500,9 +1505,14 @@ func _out_of_walls() -> bool:
 		return false
 	if layout.is_free(at, 0.0):
 		# Its middle out of the walls: is its body pressed into them, two looks running?
-		_pressed_looks = _pressed_looks + 1 if _pressed_into_walls() else 0
-		if _pressed_looks < 2:
+		var pressed := _pressed_into_walls()
+		_seen_free = _seen_free or not pressed
+		_pressed_looks = _pressed_looks + 1 if pressed else 0
+		if _pressed_looks < 2 or not _seen_free:
 			return false
+	elif not _seen_free:
+		# Set there by the game itself (a stage, a dais), never on free floor yet: its place.
+		return false
 	_pressed_looks = 0
 	var open := nav.nearest_open(at)
 	if open.is_equal_approx(at):
