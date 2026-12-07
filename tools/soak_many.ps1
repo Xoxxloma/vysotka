@@ -17,7 +17,10 @@
 # -StuckSec   game seconds with no progress in a room before the run is called stuck (60).
 # -TimeoutSec wall seconds a seed may take before it is killed (1200).
 # -Root       the project to run (a clean export, e.g. a gate copy); this repository by default.
-# -Tune       knobs before the run, "key:value,key:value" (as tools/soak.gd's tune=).
+# -Tune       knobs before the run, "key:value,key:value" (as tools/soak.gd's tune=); over the
+#             pins of the story's screens (story/comics 0, story/intro 0 - as TestCase pins them:
+#             since aeec61b a new game's first start plays the intro comic, and each seed's
+#             user:// is a new game - the bot stood in the shelter on every seed; the lead, 8 Dec).
 # -Out        the folder of the logs; .logs\soak_many\<date-time> by default.
 # -NoImport   no --import before the runs (it is run every time by default: about a minute).
 # -Summarize  a folder of an earlier run: its seeds' logs summed up again, no Godot started
@@ -166,7 +169,10 @@ foreach ($seed in $list) {
         $arguments = @("--path", $game, "--fixed-fps", "60", "--disable-vsync", "--resolution", "1600x900", "--script", $script, "--", "seed=$seed", "stuck=$StuckSec", "runs=$Runs", ("shots=" + ((Join-Path $Out "shots") -replace '\\', '/')))
     }
     if ($Raw) { $arguments += "raw" }
-    if ($Tune) { $arguments += "tune=$Tune" }
+    # The story's screens off by default (the bot needs none of them); -Tune over them.
+    $tuneArg = "story/comics:0,story/intro:0"
+    if ($Tune) { $tuneArg = "$tuneArg,$Tune" }
+    $arguments += "tune=$tuneArg"
     if ($NoFight) { $arguments += "nofight" }
     if ($Trace) { $arguments += "trace=$Trace" }
     Write-Host ("seed {0} ..." -f $seed) -NoNewline
