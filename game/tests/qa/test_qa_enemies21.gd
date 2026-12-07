@@ -34,7 +34,9 @@ const SHOCK_STEP_SEC := 4.0
 const SHOCK_STEP := 0.1
 const SHOCK_CAP := 0.6
 const SHOCK_SPEED_CAP := 0.05
-const SHOCK_SIZE_CAP := 1.1
+## §8т.7 (task 28 §3, the author): its look grows up to x1.25 (was x1.1); its body and radius as they are.
+const SHOCK_SIZE_CAP := 1.25
+const SHOCK_SIZE_MARK := "&\"shock/size_cap\": 0.25"
 const DASH := 3.5
 const PLAIN := {
 	&"wave/spawn_telegraph": 0.0, &"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0,
@@ -241,7 +243,7 @@ func _punched_three_times(enemy: Node3D) -> float:
 
 
 ## 3 with 7: the shock-worker - its blows 15, +10 % every 4 s of its life up to +60 % (24) and no
-## more; its speed at most +5 % (M3); its size at most x1.1.
+## more; its speed at most +5 % (M3); its look grows, at most x1.25 (task 28), its body and radius not.
 func test_the_shock_worker_grows_to_its_caps() -> bool:
 	if not awaits_text(MARK, "rules 8t.3: the shock-worker"):
 		return true
@@ -253,17 +255,25 @@ func test_the_shock_worker_grows_to_its_caps() -> bool:
 	var shock := _spawn_path(SHOCK, here + Vector3(6.0, 0.0, 0.0), true)
 	var born := clock.now
 	await physics_frames(2)
+	# Its look (the visual) against its scale at birth; its body (the root) and its collision's radius.
+	var look := shock.get(&"visual") as Node3D
+	var look_base := look.scale.x if look != null else 1.0
+	var radius_base := _radius_of(shock)
 	var early_speed := await _run_speed(shock, here)
 	var hits: Array = []
 	var from_hits := player_hits.size()
 	var biggest := 0.0
+	var body_most := 0.0
 	var until := born + SHOCK_STEP_SEC * 8.0
 	while clock.now < until and is_instance_valid(shock):
 		await physics_frames(1)
 		for i in range(from_hits, player_hits.size()):
 			hits.append([clock.now - born, player_hits[i].amount])
 		from_hits = player_hits.size()
-		biggest = maxf(biggest, shock.scale.x)
+		if look != null and is_instance_valid(look):
+			biggest = maxf(biggest, look.scale.x / maxf(look_base, 0.001))
+		body_most = maxf(body_most, shock.scale.x)
+	var radius_late := _radius_of(shock) if is_instance_valid(shock) else radius_base
 	var late_speed := await _run_speed(shock, here)
 	check(hits.size() >= 4, "control: the shock-worker's blows: %d" % hits.size())
 	var wrong: Array[String] = []
@@ -282,9 +292,31 @@ func test_the_shock_worker_grows_to_its_caps() -> bool:
 	check(early_speed > 1.0, "control: the shock-worker runs: %.2f m/s" % early_speed)
 	if early_speed > 1.0:
 		check(late_speed / early_speed <= 1.0 + SHOCK_SPEED_CAP + 0.02, "§8т.7 (M3) its speed at most +5 %%: %.2f -> %.2f m/s" % [early_speed, late_speed])
-	check(biggest <= SHOCK_SIZE_CAP + 0.01, "§8т.7 its size at most x1.1: %.3f" % biggest)
+	check(look != null, "control: the shock-worker's look (its visual)")
+	check(biggest > 1.02, "§8т.7 its growth seen in its size: its look x%.3f" % biggest)
+	check(biggest <= SHOCK_SIZE_CAP + 0.01, "§8т.7 (task 28) its look at most x1.25: x%.3f" % biggest)
+	# Full grown (+60 % by 8 steps) its look at the cap - once game-developer2's knob is 0.25 (rules 32142b9).
+	if awaits_text(SHOCK_SIZE_MARK, "§8т.7 (task 28): the shock-worker's look grown to x1.25"):
+		check(biggest >= SHOCK_SIZE_CAP - 0.01, "§8т.7 (task 28) full grown its look x1.25: x%.3f" % biggest)
+	check(body_most <= 1.01, "§8т.7 (task 28) its body not grown: the root x%.3f" % body_most)
+	check(absf(radius_late - radius_base) <= 0.005, "§8т.7 (task 28) its radius as it was: %.3f -> %.3f m" % [radius_base, radius_late])
 	await finish()
 	return true
+
+
+## The radius of `enemy`'s own collision (its first capsule, cylinder or sphere shape); 0 for none.
+static func _radius_of(enemy: Node) -> float:
+	for node in enemy.get_children():
+		var holder := node as CollisionShape3D
+		if holder == null or holder.shape == null:
+			continue
+		if holder.shape is CapsuleShape3D:
+			return (holder.shape as CapsuleShape3D).radius * holder.global_basis.get_scale().x
+		if holder.shape is CylinderShape3D:
+			return (holder.shape as CylinderShape3D).radius * holder.global_basis.get_scale().x
+		if holder.shape is SphereShape3D:
+			return (holder.shape as SphereShape3D).radius * holder.global_basis.get_scale().x
+	return 0.0
 
 
 ## The shock-worker's run toward the hero from 8 m (0.5 s): its speed.
