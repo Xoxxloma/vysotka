@@ -4,7 +4,9 @@
 ## folded. BruteLook holds it to WRIST_MAX (MixamoClip.clamp_bend): in his grab
 ## and its windup the left hand bends at most that (the sheet's measure: its
 ## swing off its rest against the forearm), the clip as made past 90 (control).
-## The brute, the Brigade worker and the loader wear his look.
+## The brute, the Brigade worker and the loader wear his look. The lead after
+## 95dabcb: his own clips of OWN_HELD (his walk, his deaths) held as well, as made
+## past 80 (control).
 extends TestCase
 
 const SCENES := ["res://enemies/brute.tscn", "res://enemies/brigade_worker.tscn", "res://enemies/loader.tscn"]
@@ -48,7 +50,7 @@ func test_the_bandaged_fist_bends_no_more_than_its_skin_follows() -> bool:
 			continue
 		var skeleton := look.skeleton
 		check(skeleton.find_bone(BruteLook.LEFT_HAND) >= 0, "control: %s has its left hand" % path.get_file())
-		for clip_name in [look.grab_clip, look.grab_windup_clip]:
+		for clip_name in [look.grab_clip, look.grab_windup_clip] + Array(BruteLook.OWN_HELD):
 			check(not clip_name.is_empty() and look.animation_player.has_animation(clip_name), "control: %s has its grab clip %s" % [path.get_file(), clip_name])
 			if clip_name.is_empty() or not look.animation_player.has_animation(clip_name):
 				continue
@@ -86,4 +88,28 @@ func test_the_clip_as_made_bends_it_past_90() -> bool:
 	var changed := MixamoClip.clamp_bend(held, skeleton, BruteLook.LEFT_HAND, BruteLook.WRIST_MAX)
 	check(changed > 0, "clamp_bend changed its keys past the limit: %d" % changed)
 	check(_worst_bend(held, skeleton) <= BruteLook.WRIST_MAX + SLACK, "clamp_bend holds it to %.0f: %.0f" % [BruteLook.WRIST_MAX, _worst_bend(held, skeleton)])
+	return true
+
+
+func test_his_own_clips_as_made_bend_it_past_80() -> bool:
+	if not ArtModel.models_on() or not ResourceLoader.exists(ArtModel.character_path(&"brute")):
+		return true
+	var host := (load(SCENES[0]) as PackedScene).instantiate() as Node3D
+	add_node(host)
+	await frames(3)
+	var look := _look_of(host)
+	check(look != null and look.has_model(), "control: the brute on his model")
+	if look == null or not look.has_model():
+		return true
+	# The model as imported, not the one his look holds (its clips clamped in place).
+	var made := (ResourceLoader.load(ArtModel.character_path(&"brute"), "", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene).instantiate()
+	var player := ArtModel.animation_player_of(made)
+	check(player != null, "control: the model as made has its player")
+	if player != null:
+		for clip_name: String in BruteLook.OWN_HELD:
+			check(player.has_animation(clip_name), "control: the model as made has %s" % clip_name)
+			if player.has_animation(clip_name):
+				var worst := _worst_bend(player.get_animation(clip_name), look.skeleton)
+				check(worst > 80.0, "control: his %s as made bends the bandaged fist past 80: %.0f" % [clip_name, worst])
+	made.free()
 	return true

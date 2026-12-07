@@ -82,6 +82,12 @@ const WINDUP_SUFFIX := "_windup"
 ## was: the catch and the slam (found by the hands' places) are as before.
 const LEFT_HAND := "mixamorig_LeftHand"
 const WRIST_MAX := 70.0
+## The lead after 95dabcb: his own (Meshy) clips the fist bends past it in - his
+## walk (on screen most of the time; 89 degrees), his deaths (89, 83) - held as
+## well. The probe: the fist's lowest point over the floor the same in each, the
+## clamp taking it lower by 4 cm at most, a metre up. One import of the model
+## for every wearer: clamped in place, once more a no-op.
+const OWN_HELD: Array[String] = ["Walking", "Dead", "Fall_Dead_from_Abdominal_Injury"]
 
 ## The clip on the brute's skeleton and its seconds, once a process.
 static var _grab: Animation
@@ -117,9 +123,17 @@ func _ready() -> void:
 			_arms_raise.front = self
 			skeleton.add_child(_arms_raise)
 			_load_grab()
+			_hold_left_wrist()
 			_add_steam()
 			# Standing from the start: his stance now (it is set after the base's first look).
 			_apply_movement(true)
+
+
+## His own clips of OWN_HELD with the bandaged fist held to WRIST_MAX.
+func _hold_left_wrist() -> void:
+	for clip_name in OWN_HELD:
+		if animation_player.has_animation(clip_name):
+			MixamoClip.clamp_bend(animation_player.get_animation(clip_name), skeleton, LEFT_HAND, WRIST_MAX)
 
 
 ## The modifier that raises the arms; null without a model.
