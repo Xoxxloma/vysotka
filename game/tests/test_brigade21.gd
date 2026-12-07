@@ -1,5 +1,5 @@
 ## Rules §8у (task 21, idea 5), slice A: the Brigade - five workers (the brute
-## at 0.8 in steel, the foreman in the middle at 1.0, amber visors), one bar
+## at 0.8 in steel, the foreman in the middle at 1.0, red visors), one bar
 ## «Бригада» t2boss/hp 3600 for all (§8у.14); §8у.13: one action of the hero's takes from
 ## it once, the most of those it touched (one kind and tag in one physics frame;
 ## a throw's or a ram's within 0.25 s; a body twice opens a new action); the
@@ -93,7 +93,7 @@ func test_five_on_one_bar_the_foreman_in_the_middle() -> bool:
 		check(worker.is_in_group(Enemy.GROUP), "an enemy for the fists and the drum")
 		var look := worker.visual.get_node_or_null(^"Look") as CharacterVisual
 		if look != null and look.has_model():
-			check(worker.visor != null and (worker.visor.material_override as StandardMaterial3D).albedo_color == NeonLook.AMBER, "§8у.1 the amber visor")
+			check(worker.visor != null and (worker.visor.material_override as StandardMaterial3D).albedo_color == BrigadeWorker.VISOR_LIT, "§8у.1 (the author, 7 Dec: red) the red visor")
 	return true
 
 

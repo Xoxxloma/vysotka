@@ -1,6 +1,7 @@
 ## Rules §8у.1 (task 21, idea 5): one of the Brigade's five - the brute's model
 ## at 0.8 of its size in steel grey (the foreman, the middle one of the chain, at
-## the brute's own), an amber visor (technics, not the signal red). No mind of its
+## the brute's own), a red visor (the author, 7 December, on its model: «среди
+## врагов единственный без сигнала» - the enemy's red now, VISOR_LIT). No mind of its
 ## own: the Brigade walks it to its place in the formation (`goal` at `speed`).
 ## Its own health a sink - every hit on it goes to the Brigade's one bar (Brigade).
 ## Not grabbed (on the chain), a thrown one stops on it (§8у.13: and stuns it).
@@ -25,9 +26,11 @@ const PUSH_SHARE := 0.35
 const VISOR_SIZE := Vector3(0.26, 0.06, 0.08)
 const VISOR_AT := Vector3(0.0, 0.07, 0.13)
 ## Rules §8яд.7 (the critic's check of the Brigade): while it can't be stunned
-## (stunned, then t2boss/stun_immune), its amber visor dark grey; lit again as it
+## (stunned, then t2boss/stun_immune), its red visor dark grey; lit again as it
 ## may be. A drum's shot on it then - a dull clang (AudioDirector, `clanged`).
 const VISOR_DARK := Color(0.2, 0.21, 0.22)
+## Its visor lit: the enemy's red (Palette.DANGER).
+const VISOR_LIT := Palette.DANGER
 
 ## The middle one of the chain, bigger.
 var foreman: bool = false
@@ -136,12 +139,12 @@ func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 
 
-## §8яд.7: amber while it may be stunned, dark grey while not.
+## §8яд.7: red while it may be stunned, dark grey while not.
 func _light_visor() -> void:
 	if visor == null:
 		return
 	var glow := visor.material_override as StandardMaterial3D
-	var colour := NeonLook.AMBER if can_be_stunned() else VISOR_DARK
+	var colour := VISOR_LIT if can_be_stunned() else VISOR_DARK
 	if glow != null and glow.albedo_color != colour:
 		glow.albedo_color = colour
 
@@ -240,7 +243,7 @@ func _tick(delta: float) -> void:
 
 
 ## Steel grey over the brute's colours (its toon materials duplicated: they are
-## shared by every brute), the amber visor on its head.
+## shared by every brute), the red visor on its head.
 func _paint() -> void:
 	var look := visual.get_node_or_null(^"Look") as CharacterVisual if visual != null else null
 	if look == null or not look.has_model():
@@ -263,13 +266,13 @@ func _paint() -> void:
 	holder.bone_idx = head
 	look.skeleton.add_child(holder)
 	visor = MeshInstance3D.new()
-	visor.name = "AmberVisor"
+	visor.name = "Visor"
 	var box := BoxMesh.new()
 	box.size = VISOR_SIZE / maxf(look.model_scale, 0.001)
 	visor.mesh = box
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = NeonLook.AMBER
+	glow.albedo_color = VISOR_LIT
 	visor.material_override = glow
 	visor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	visor.position = VISOR_AT / maxf(look.model_scale, 0.001)
