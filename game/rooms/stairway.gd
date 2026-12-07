@@ -36,10 +36,14 @@ const KITS: Array = [
 	["guard_booth", Vector2(-6.1, 0.275), -90.0],
 	["locker_bench", Vector2(-6.1, -4.23), 0.0],
 	["lockers", Vector2(6.7, -3.3), 90.0],
+	# Tier-2 props, batch B: the punch clock flush with the east turnstiles' end and the wall.
+	["punch_clock", Vector2(6.7, -0.45), 90.0],
 ]
 ## The Housekeeper's eye and the honour board on the north wall east of the door.
 const EYE := Vector2(5.8, -4.98)
 const HONOR := Vector2(3.4, -4.98)
+## No. 58's stand: on the north wall between the lockers and the door (seen from above).
+const STAND := Vector2(-2.6, -4.98)
 
 
 static func make() -> RoomLayout:
@@ -55,6 +59,8 @@ static func make() -> RoomLayout:
 	PlaceRooms._dress(layout, [
 		[&"upravdom_eye", EYE, 0.0],
 		[&"honor_empty", HONOR, 0.0],
+		# Tier-2 props, No. 58 (tier2.md §7): the shop's stand, its posters lit by goosenecks.
+		[&"shop_stand", STAND, 0.0],
 		[&"wall_pipes", Vector2(6.98, 2.2), 90.0],
 		# Task 27, §4 (tier2.md: the Housekeeper in every room of the tier): its
 		# loudspeaker on the west wall between the lockers and the turnstiles.

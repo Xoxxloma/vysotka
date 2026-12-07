@@ -19,7 +19,7 @@ const KITS := {
 	"mannequins": {"mannequin": 3}, "cloth_rolls": {"cloth_rolls": 1}, "cutting_table": {"cutting_table": 1}, "overall_rack": {"overall_rack": 1},
 	"bunk_bed": {"bunk_bed": 1}, "helmet_shelf": {"helmet_shelf": 1}, "battery_rack": {"battery_rack": 1},
 	"turnstiles": {"turnstiles": 3}, "guard_booth": {"guard_booth": 1}, "lockers": {"lockers": 1}, "locker_bench": {"locker_bench": 1},
-	"soda_machine": {"soda_machine": 1}, "honor_empty": {"honor_empty": 1},
+	"soda_machine": {"soda_machine": 1}, "honor_empty": {"honor_empty": 1}, "punch_clock": {"punch_clock": 1},
 }
 ## The stand-ins' blocks and breaking (their bodies kept: R-55's ways as they were).
 const BLOCKS := {
@@ -27,7 +27,7 @@ const BLOCKS := {
 	"cutting_table": Vector2(3.0, 1.4), "overall_rack": Vector2(2.4, 0.6), "bunk_bed": Vector2(2.6, 1.7),
 	"helmet_shelf": Vector2(1.6, 0.5), "battery_rack": Vector2(1.6, 0.6),
 	"turnstiles": Vector2(3.1, 0.5), "guard_booth": Vector2(2.65, 1.8), "lockers": Vector2(3.0, 0.6), "locker_bench": Vector2(1.8, 0.34),
-	"soda_machine": Vector2(1.0, 0.8), "honor_empty": Vector2.ZERO,
+	"soda_machine": Vector2(1.0, 0.8), "honor_empty": Vector2.ZERO, "punch_clock": Vector2(1.2, 0.6),
 }
 ## A wall's kit with no block: drawn within its stand-in's measure (the board's).
 const MEASURES := {"honor_empty": Vector2(2.6, 0.05)}
@@ -105,4 +105,45 @@ func test_the_sewing_hall_s_tipped_machines() -> bool:
 		check_eq(rows + fallen, 9, "the sewing hall%s: its nine rows" % (" mirrored" if mirrored else ""))
 		check_eq(fallen, 2, "two of them with a machine tipped over")
 	check(Kit.block_of("sewing_row_fallen") == Kit.block_of("sewing_row"), "its row's block (R-55's ways as they were)")
+	return true
+
+
+## The checkpoint (Stairway): the punch clock flush with the east turnstiles and
+## the wall (R-55 by the rooms' own check); No. 58's stand on the north wall -
+## Godot's board and frames, the tier-1 workers' posters on it (pictures, not
+## boxes), two goosenecks' lamps of cold white (tier2.md §7: no neon box).
+func test_the_checkpoint_s_clock_and_stand() -> bool:
+	var layout := RoomTemplates.make(Stairway.ID)
+	var clocks: Array[Rect2] = []
+	for index in layout.obstacles.size():
+		if String(layout.obstacle_kind(index)) == ObstacleLook.KIT_PREFIX + "punch_clock":
+			clocks.append(layout.obstacles[index])
+	check_eq(clocks.size(), 1, "the checkpoint's punch clock")
+	if clocks.size() == 1:
+		var others := Assemblies.solids_of(layout)
+		others.erase(clocks[0])
+		check(Assemblies.keeps_the_ways(clocks[0], layout, others), "R-55: the clock a touch or a way off the rest: %s" % clocks[0])
+	var stands := layout.decor.filter(func(item: Dictionary) -> bool: return String(item.get("kit", "")) == "shop_stand")
+	check_eq(stands.size(), 1, "No. 58: the stand on the checkpoint's wall")
+	var stand := Kit.make("shop_stand", 5)
+	check(stand != null, "its kit")
+	if stand == null:
+		return true
+	add_node(stand)
+	await frames(1)
+	var posters := 0
+	var lamps := 0
+	for node in stand.find_children("*", "", true, false):
+		var item := node as KitItem
+		if item != null and item.flat and String(item.prop).begins_with("poster_worker"):
+			var plane := item.get_child(0) as MeshInstance3D if item.get_child_count() > 0 else null
+			var picture := ((plane.mesh as QuadMesh).material as StandardMaterial3D).albedo_texture if plane != null and plane.mesh is QuadMesh else null
+			check(picture != null, "%s: its poster's picture (%s)" % [item.name, item.prop])
+			posters += 1
+		if node is OmniLight3D:
+			var light := node as OmniLight3D
+			check(light.light_color.b >= light.light_color.r and light.light_color.r > 0.8, "a lamp's light cold white: %s" % light.light_color)
+			lamps += 1
+	check_eq(posters, 3, "the tier-1 workers' three posters on it")
+	check_eq(lamps, 2, "two goosenecks' lamps over it")
 	return true
