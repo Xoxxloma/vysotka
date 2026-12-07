@@ -49,9 +49,10 @@ func test_the_floor_is_worn_oiled_and_strewn_with_shavings() -> bool:
 	for x in range(0, albedo.get_width(), 2):
 		for y in range(0, albedo.get_height(), 2):
 			var r := rough.get_pixel(x, y).r
-			if r < 0.4:
+			# (The lead after slice 3: the wet concrete - its gloss lower all over, the oil's lower still.)
+			if r < 0.3:
 				glossy += 1
-			elif r > 0.8:
+			elif r > 0.4 and r < 0.6:
 				matte += 1
 	for x in albedo.get_width():
 		for y in albedo.get_height():
@@ -211,4 +212,41 @@ func test_the_workshops_light_cold_amber_of_the_melt_and_screens() -> bool:
 	check(band != null and band.get_child_count() == 4 and band.is_in_group(ShaftLook.MARKINGS_GROUP), "§4 the press's plate in a yellow-black band")
 	if band != null and band.get_child_count() > 0:
 		check(((band.get_child(0) as MeshInstance3D).mesh as BoxMesh).material == T2Materials.stripe(), "of the workshops' stripe")
+	return true
+
+
+## The lead after slice 3 (the references): the workshops' wet floor - a
+## puddle catching each lamp's cold under it; their far walls' tall windows,
+## clear of the doors; cables on the floor from the columns' bundles to the
+## machines; the yellow-black hatched zones at the lines' ends and the
+## cupola's front, on free floor.
+func test_the_workshops_wet_floor_windows_cables_and_zones() -> bool:
+	var cabled := 0
+	var zoned := 0
+	for form in Workshops.FACTORY_FORMS:
+		var layout := _layout(form)
+		var lamps := layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "lamp")
+		var wet := layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "wet")
+		check(lamps.is_empty() or not wet.is_empty(), "§4 %s: puddles under its lamps: %d" % [layout.id, wet.size()])
+		for puddle: Dictionary in wet:
+			check(puddle.get("glow") == Workshops.LAMP_COLOR, "§4 %s: a puddle catching the lamps' cold" % layout.id)
+			check(lamps.any(func(lamp: Dictionary) -> bool: return (lamp["at"] as Vector2).distance_to(puddle["at"]) <= Workshops.WET_OFF + 0.01), "§4 %s: under a lamp" % layout.id)
+			check(layout.is_free(puddle["at"], float(puddle["size"]) * Workshops.WET_FREE), "§4 %s: on free floor" % layout.id)
+		var windows := layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "windows" and bool(item.get("tall", false)))
+		check(windows.size() >= 2, "§4 %s: tall windows on its far wall: %d" % [layout.id, windows.size()])
+		for window: Dictionary in windows:
+			var x := (float(window["from"]) + float(window["to"])) * 0.5
+			for door in layout.doors:
+				if door.y < -layout.size.y * 0.5 + 1.0:
+					check(absf(door.x - x) >= Workshops.WINDOW_FROM_DOOR - 0.01, "§4 %s: a window clear of the door: %.1f" % [layout.id, x])
+		for cable: Dictionary in layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "floor_cable"):
+			cabled += 1
+			var points: PackedVector2Array = cable["points"]
+			var from := points[0]
+			check(layout.obstacles.any(func(rect: Rect2) -> bool: return rect.grow(0.2).has_point(from)), "§4 %s: a cable from a column" % layout.id)
+		for zone: Dictionary in layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "hatch_zone"):
+			zoned += 1
+			check(layout.is_free((zone["rect"] as Rect2).get_center(), 0.02), "§4 %s: a hatched zone on free floor" % layout.id)
+	check(cabled >= 4, "§4 cables on the floor: %d" % cabled)
+	check(zoned >= 2, "§4 hatched zones: %d" % zoned)
 	return true

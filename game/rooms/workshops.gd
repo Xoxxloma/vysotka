@@ -163,6 +163,9 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 	if FACTORY_FORMS.has(form):
 		layout.surface = RoomLayout.SURFACE_FACTORY
 		stencil(layout, FACTORY_FORMS.find(form) + 1)
+		windows(layout)
+		floor_cables(layout)
+		hatch_zones(layout)
 		# Task 27, §4 (docs/levels/tier2.md: «кабельные стволы по колоннам»): a
 		# bundle of cables up each column's south face, the one the camera sees.
 		for index in layout.obstacles.size():
@@ -191,11 +194,158 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 	if HAZY_FORMS.has(form):
 		overhead(layout)
 	if FACTORY_FORMS.has(form):
+		wet(layout)
 		# Task 27, §4: the workshops' amber only of the melt and the screens -
 		# every wall and overhead thing's light off (its glow kept).
 		for item: Dictionary in layout.decor:
 			if String(item.get("kind", "")) == "kit":
 				item["dark"] = true
+
+
+## Task 27, §4 (docs/levels/tier2.md: «Здание: ... высокие окна»): the tall
+## windows of `layout`'s far wall - WINDOWS_MAX at most, WINDOW_APART apart,
+## where no door (WINDOW_FROM_DOOR), no wall thing nor the shop's name
+## (WINDOW_FROM_THING), no thing or hole against the wall stands; dark glass,
+## the cold light behind it (PlaceLook's decor "windows", "tall").
+const WINDOWS_MAX := 5
+const WINDOW_APART := 2.6
+const WINDOW_FROM_DOOR := 1.5
+const WINDOW_FROM_THING := 1.1
+const WINDOW_FROM_END := 1.6
+
+
+static func windows(layout: RoomLayout) -> void:
+	var half := layout.size * 0.5
+	var near := -half.y + 1.0
+	var blocked: Array[Vector2] = []
+	for door in layout.doors:
+		if door.y < near:
+			blocked.append(Vector2(door.x - WINDOW_FROM_DOOR, door.x + WINDOW_FROM_DOOR))
+	for item: Dictionary in layout.decor:
+		var at: Variant = item.get("at")
+		if at is Vector2 and (at as Vector2).y < near and String(item.get("kind", "")) != "lamp":
+			var reach := WINDOW_FROM_THING + (0.6 if String(item.get("kind", "")) == "stencil" else 0.0)
+			blocked.append(Vector2((at as Vector2).x - reach, (at as Vector2).x + reach))
+	var against: Array[Rect2] = layout.obstacles.duplicate()
+	if layout.has_shaft():
+		against.append(layout.shaft)
+	against.append_array(layout.hatches)
+	for rect in against:
+		if rect.position.y < near:
+			blocked.append(Vector2(rect.position.x - 0.9, rect.end.x + 0.9))
+	var placed: Array[float] = []
+	var x := -half.x + WINDOW_FROM_END
+	while x <= half.x - WINDOW_FROM_END and placed.size() < WINDOWS_MAX:
+		var free := not blocked.any(func(span: Vector2) -> bool: return x > span.x and x < span.y)
+		if free and (placed.is_empty() or x - placed[-1] >= WINDOW_APART):
+			placed.append(x)
+		x += 0.25
+	for at in placed:
+		layout.decor.append({"kind": "windows", "wall": "north", "from": at - 0.01, "to": at + 0.01, "count": 1, "tall": true})
+
+
+## Task 27, §4 (docs/levels/tier2.md «Итог»: «разметка пола (декали)»): the
+## yellow-black hatched zones of the floor where the work is - each assembly
+## line's ends (its loading), the cupola's front (its pouring), ZONE_DEEP deep,
+## on free floor only (PlaceLook's decor "hatch_zone", the workshops' markings).
+const ZONE_DEEP := 0.9
+const ZONED: Array[String] = ["assembly_line", "cupola"]
+
+
+static func hatch_zones(layout: RoomLayout) -> void:
+	for index in layout.obstacles.size():
+		var kind := String(layout.obstacle_kind(index)).trim_prefix(PlaceRooms.KIT_PREFIX)
+		if not ZONED.has(kind):
+			continue
+		var rect := layout.obstacles[index]
+		var zones: Array[Rect2] = []
+		if kind == "assembly_line":
+			if rect.size.y >= rect.size.x:
+				zones = [Rect2(rect.position.x, rect.position.y - ZONE_DEEP - 0.1, rect.size.x, ZONE_DEEP), Rect2(rect.position.x, rect.end.y + 0.1, rect.size.x, ZONE_DEEP)]
+			else:
+				zones = [Rect2(rect.position.x - ZONE_DEEP - 0.1, rect.position.y, ZONE_DEEP, rect.size.y), Rect2(rect.end.x + 0.1, rect.position.y, ZONE_DEEP, rect.size.y)]
+		else:
+			zones = [Rect2(rect.position.x, rect.end.y + 0.1, rect.size.x, ZONE_DEEP)]
+		for zone in zones:
+			var free := true
+			for corner: Vector2 in [zone.position, zone.end, Vector2(zone.position.x, zone.end.y), Vector2(zone.end.x, zone.position.y), zone.get_center()]:
+				if not layout.is_free(corner, 0.02):
+					free = false
+			if free:
+				layout.decor.append({"kind": "hatch_zone", "rect": zone})
+
+
+## Task 27, §4 (docs/levels/tier2.md: «кабели по полу»): a cable on the floor
+## from each column's bundle (its south face) to the nearest numbered machine,
+## CABLE_REACH at most, bent a little, across free floor only (no thing, no hole).
+const CABLE_REACH := 9.0
+const CABLE_BEND := 0.35
+
+
+static func floor_cables(layout: RoomLayout) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([String(layout.id), &"cables"])
+	var machines: Array[Rect2] = []
+	for index in layout.obstacles.size():
+		var kind := String(layout.obstacle_kind(index))
+		if kind.begins_with(PlaceRooms.KIT_PREFIX) and NUMBERED.has(kind.trim_prefix(PlaceRooms.KIT_PREFIX)):
+			machines.append(layout.obstacles[index])
+	for index in layout.obstacles.size():
+		if layout.obstacle_kind(index) != RoomTemplates.PILLAR:
+			continue
+		var column := layout.obstacles[index]
+		var from := Vector2(column.get_center().x, column.end.y + 0.25)
+		var best := Vector2.INF
+		for rect in machines:
+			# The point of its side nearest the column.
+			var to := Vector2(clampf(from.x, rect.position.x, rect.end.x), clampf(from.y, rect.position.y, rect.end.y))
+			if to.distance_to(from) < best.distance_to(from):
+				best = to
+		if best == Vector2.INF or best.distance_to(from) > CABLE_REACH:
+			continue
+		var side := (best - from).orthogonal().normalized() * rng.randf_range(-CABLE_BEND, CABLE_BEND)
+		# (It comes down the column's bundle: from its face, out, across.)
+		var face := Vector2(from.x, column.end.y + 0.08)
+		var points := PackedVector2Array([face, from, from.lerp(best, 0.35) + side, from.lerp(best, 0.7) - side * 0.5, best])
+		var clear := true
+		var length := from.distance_to(best)
+		for step in range(1, 10):
+			var at := from.lerp(best, float(step) / 10.0)
+			# (Off both its ends' things by its own lie.)
+			if at.distance_to(from) > 0.4 and at.distance_to(best) > 0.4 and not layout.is_free(at, 0.12):
+				clear = false
+		if length < 1.0:
+			clear = false
+		if clear:
+			layout.decor.append({"kind": "floor_cable", "points": points})
+
+
+## Task 27, §4 (the lead after slice 3: the references' wet concrete, the
+## lamps' light in its puddles): a puddle under each of `layout`'s lamps,
+## WET_OFF off it by the room's seed, on free floor, its glass catching the
+## lamp's cold (PlaceLook's decor "wet", "glow").
+const WET_OFF := 0.7
+const WET_SIZE := Vector2(1.4, 2.2)
+const WET_FREE := 0.35
+
+
+static func wet(layout: RoomLayout) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([String(layout.id), &"wet"])
+	var puddles: Array[Dictionary] = []
+	for item: Dictionary in layout.decor:
+		if String(item.get("kind", "")) != "lamp":
+			continue
+		var at: Vector2 = item["at"]
+		var size := rng.randf_range(WET_SIZE.x, WET_SIZE.y)
+		var turn := rng.randf() * TAU
+		# (Round the lamp till a spot is free: the puddle's picture is its middle.)
+		for attempt in 8:
+			var spot := at + Vector2.from_angle(turn + attempt * TAU / 8.0) * WET_OFF
+			if layout.is_free(spot, size * WET_FREE) and not layout.on_machine(spot, size * WET_FREE):
+				puddles.append({"kind": "wet", "at": spot, "size": size, "yaw": rng.randf_range(0.0, 180.0), "glow": LAMP_COLOR})
+				break
+	layout.decor.append_array(puddles)
 
 
 ## Task 27, §4: `layout`'s stencils - each numbered machine's inventory number

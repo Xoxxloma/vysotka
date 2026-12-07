@@ -44,6 +44,10 @@ const COLOR_PANE := Color(0.62, 0.7, 0.82)
 const COLOR_WINDOW_FRAME := Color(0.22, 0.23, 0.26)
 const WINDOW_SIZE := Vector2(1.6, 1.5)
 const WINDOW_SILL := 1.0
+## Task 27, §4: the workshops' tall windows - their size, sill and darker glass.
+const WINDOW_TALL := Vector2(1.3, 2.2)
+const WINDOW_TALL_SILL := 0.55
+const COLOR_PANE_DARK := Color(0.34, 0.4, 0.5)
 const WINDOW_ENERGY := 1.3
 const WINDOW_REACH := 7.0
 ## The railing: a piece every RAIL_STEP, some missing, every one bent.
@@ -179,6 +183,8 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 				placed += _stencil(look, item, index)
 			"column_cables":
 				placed += _column_cables(look, item, index)
+			"hatch_zone":
+				placed += _hatch_zone(look, item, index)
 			"wet":
 				placed += _wet(look, item, index)
 			"plan_screen":
@@ -566,9 +572,14 @@ static func _windows(look: Node3D, item: Dictionary, layout: RoomLayout) -> int:
 	var from := float(item.get("from", -half.x))
 	var to := float(item.get("to", half.x))
 	var count := maxi(1, int(item.get("count", 3)))
+	# Task 27, §4 (docs/levels/tier2.md: «высокие окна»): a workshop's tall
+	# windows - taller, from lower, their glass darker, the cold light behind it.
+	var tall := bool(item.get("tall", false))
+	var window_size := WINDOW_TALL if tall else WINDOW_SIZE
+	var sill := WINDOW_TALL_SILL if tall else WINDOW_SILL
 	var pane := StandardMaterial3D.new()
 	pane.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	pane.albedo_color = COLOR_PANE
+	pane.albedo_color = COLOR_PANE_DARK if tall else COLOR_PANE
 	var frame_material := StandardMaterial3D.new()
 	frame_material.albedo_color = COLOR_WINDOW_FRAME
 	var placed := 0
@@ -592,18 +603,18 @@ static func _windows(look: Node3D, item: Dictionary, layout: RoomLayout) -> int:
 		holder.rotation.y = atan2(inward.x, inward.z)
 		look.add_child(holder)
 		var glass := QuadMesh.new()
-		glass.size = WINDOW_SIZE
+		glass.size = window_size
 		glass.material = pane
 		var mesh := MeshInstance3D.new()
 		mesh.mesh = glass
-		mesh.position = Vector3(0.0, WINDOW_SILL + WINDOW_SIZE.y * 0.5, 0.01)
+		mesh.position = Vector3(0.0, sill + window_size.y * 0.5, 0.01)
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		holder.add_child(mesh)
-		for bar: Array in [[Vector3(WINDOW_SIZE.x + 0.12, 0.08, 0.06), Vector3(0.0, WINDOW_SILL, 0.03)],
-				[Vector3(WINDOW_SIZE.x + 0.12, 0.08, 0.06), Vector3(0.0, WINDOW_SILL + WINDOW_SIZE.y, 0.03)],
-				[Vector3(0.08, WINDOW_SIZE.y, 0.06), Vector3(-WINDOW_SIZE.x * 0.5, WINDOW_SILL + WINDOW_SIZE.y * 0.5, 0.03)],
-				[Vector3(0.08, WINDOW_SIZE.y, 0.06), Vector3(WINDOW_SIZE.x * 0.5, WINDOW_SILL + WINDOW_SIZE.y * 0.5, 0.03)],
-				[Vector3(0.05, WINDOW_SIZE.y, 0.05), Vector3(0.0, WINDOW_SILL + WINDOW_SIZE.y * 0.5, 0.03)]]:
+		for bar: Array in [[Vector3(window_size.x + 0.12, 0.08, 0.06), Vector3(0.0, sill, 0.03)],
+				[Vector3(window_size.x + 0.12, 0.08, 0.06), Vector3(0.0, sill + window_size.y, 0.03)],
+				[Vector3(0.08, window_size.y, 0.06), Vector3(-window_size.x * 0.5, sill + window_size.y * 0.5, 0.03)],
+				[Vector3(0.08, window_size.y, 0.06), Vector3(window_size.x * 0.5, sill + window_size.y * 0.5, 0.03)],
+				[Vector3(0.05, window_size.y, 0.05), Vector3(0.0, sill + window_size.y * 0.5, 0.03)]]:
 			var box := BoxMesh.new()
 			box.size = bar[0]
 			box.material = frame_material
@@ -613,7 +624,7 @@ static func _windows(look: Node3D, item: Dictionary, layout: RoomLayout) -> int:
 			holder.add_child(piece)
 		var light := OmniLight3D.new()
 		light.name = "WindowLight"
-		light.position = Vector3(0.0, WINDOW_SILL + WINDOW_SIZE.y * 0.5, 0.9)
+		light.position = Vector3(0.0, sill + window_size.y * 0.5, 0.9)
 		light.light_color = COLOR_PANE
 		light.light_energy = WINDOW_ENERGY * 0.4
 		light.omni_range = WINDOW_REACH * 0.5
@@ -622,7 +633,7 @@ static func _windows(look: Node3D, item: Dictionary, layout: RoomLayout) -> int:
 		# The window's pool of light on the floor (task 4: the light leads the eye).
 		var pool := SpotLight3D.new()
 		pool.name = "WindowPool"
-		pool.position = Vector3(0.0, WINDOW_SILL + WINDOW_SIZE.y, -0.4)
+		pool.position = Vector3(0.0, sill + window_size.y, -0.4)
 		pool.rotation = Vector3(-0.75, 0.0, 0.0)
 		pool.light_color = COLOR_PANE
 		pool.light_energy = POOL_ENERGY
@@ -820,6 +831,25 @@ static func _shade(tint: Color) -> Node3D:
 	hang.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	holder.add_child(hang)
 	return holder
+
+
+## Task 27, §4: a hatched zone of the floor (`rect`), the workshops'
+## yellow-black (T2Materials.stripe, muted; ShaftLook.MARKINGS_GROUP).
+static func _hatch_zone(look: Node3D, item: Dictionary, index: int) -> int:
+	var rect: Rect2 = item.get("rect", Rect2())
+	if not rect.has_area():
+		return 0
+	var plane := PlaneMesh.new()
+	plane.size = rect.size
+	plane.material = T2Materials.stripe()
+	var zone := MeshInstance3D.new()
+	zone.name = "HatchZone%d" % index
+	zone.mesh = plane
+	zone.position = Vector3(rect.get_center().x, 0.005, rect.get_center().y)
+	zone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	zone.add_to_group(ShaftLook.MARKINGS_GROUP)
+	look.add_child(zone)
+	return 1
 
 
 ## Task 27, §4: a stencilled number or name in the factory's paint

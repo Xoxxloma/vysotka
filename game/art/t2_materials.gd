@@ -17,13 +17,16 @@ const SEED := 2091
 const FLOOR_TILE := 12.0
 const FLOOR_PIXELS := 256
 const POUR := 4.0
-const COLOR_CONCRETE := Color(0.44, 0.44, 0.43)
-const COLOR_WORN := Color(0.52, 0.52, 0.51)
+## (The lead after slice 3: the references' wet dark concrete - darker, wetter;
+## R-76 keeps it lighter than the characters, so its gloss says the wet.)
+const COLOR_CONCRETE := Color(0.4, 0.4, 0.4)
+const COLOR_WORN := Color(0.47, 0.47, 0.47)
 const COLOR_JOINT := Color(0.36, 0.36, 0.36)
 ## Oil: dark, a little warm, glossy (its roughness OIL_ROUGH, the rest FLOOR_ROUGH).
 const COLOR_OIL := Color(0.27, 0.26, 0.25)
-const OIL_ROUGH := 0.25
-const FLOOR_ROUGH := 0.85
+const OIL_ROUGH := 0.12
+const FLOOR_ROUGH := 0.5
+const FLOOR_SPECULAR := 0.65
 ## The shavings: bright steel specks, SHAVINGS of them in a texture.
 const COLOR_SHAVING := Color(0.66, 0.67, 0.69)
 const SHAVINGS := 110
@@ -87,6 +90,7 @@ static func factory_floor() -> StandardMaterial3D:
 			var p := Vector2i(posmod(at.x + step, size), posmod(at.y + (step % 2), size))
 			image.set_pixel(p.x, p.y, COLOR_SHAVING)
 	_floor = _material(image, FLOOR_TILE, 1.0, 0.0)
+	_floor.metallic_specular = FLOOR_SPECULAR
 	rough.generate_mipmaps()
 	_floor.roughness_texture = ImageTexture.create_from_image(rough)
 	_floor.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
