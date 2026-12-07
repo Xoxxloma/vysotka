@@ -28,6 +28,8 @@ class_name MixamoClip
 extends RefCounted
 
 const BONE_PREFIX := "mixamorig_"
+## planted_pace's band: x the hips' rest height (1.4 cm on a 0.95 m hip).
+const PLANTED_BAND := 0.015
 const HIPS := "mixamorig_Hips"
 enum { HIPS_NONE, HIPS_HEIGHT, HIPS_ALL }
 ## The bone each bone points to at rest (its direction), where it has one.
@@ -291,35 +293,60 @@ static func _nearest_axis(along: Vector3) -> Vector3:
 	return out
 
 
-## The skeleton's global poses (its own space) with `clip` at `time` (its turns
-## and its places where it has them): bone -> Transform3D.
 ## The pace `clip`'s feet go over the floor (an In Place walk or run): the
 ## planted (the lower) foot's mean backward speed along the model's front (+Z),
 ## model units a second (times the model's scale: metres). The plan 26 A1
 ## sheet's measure, for a clip a role's speed must fit (x0.8-1.4, §8яд.6).
-static func planted_pace(clip: Animation, skeleton: Skeleton3D, to_model: Transform3D) -> float:
+## Only where that foot stands flat on the floor - within PLANTED_BAND x the
+## hips' rest height of its own lowest: its rolling off its toes and the flight
+## read runs 13-36 % slow (task 28: against the moving check, the model run at
+## its game speed from the side - tools/anim_sheet models= moving - 27 walks and
+## runs on 9 models: as before a median of 0.81 of it, 0.64-1.30; in the band
+## 1.005, 0.95-1.12, 25 within 5 %). No sample in the band: every sample.
+static func planted_pace(clip: Animation, skeleton: Skeleton3D, to_model: Transform3D, band: float = PLANTED_BAND) -> float:
 	var feet: Array[int] = [skeleton.find_bone(BONE_PREFIX + "LeftFoot"), skeleton.find_bone(BONE_PREFIX + "RightFoot")]
 	if feet.has(-1) or clip == null or clip.length <= 0.0:
 		return 0.0
 	var steps := maxi(int(clip.length * 60.0), 2)
-	var last := {}
-	var total := 0.0
-	var count := 0
+	var samples: Array[Dictionary] = []
+	var low := {feet[0]: INF, feet[1]: INF}
 	for step in steps + 1:
 		var pose := pose_at(clip, skeleton, clip.length * step / steps)
 		var places := {}
 		for foot in feet:
 			places[foot] = to_model.basis * (pose[foot] as Transform3D).origin
-		if step > 0:
-			var planted: int = feet[0] if (places[feet[0]] as Vector3).y <= (places[feet[1]] as Vector3).y else feet[1]
-			var back := -((places[planted] as Vector3).z - (last[planted] as Vector3).z) * steps / clip.length
-			if back > 0.0:
-				total += back
-				count += 1
-		last = places
+			low[foot] = minf(float(low[foot]), (places[foot] as Vector3).y)
+		samples.append(places)
+	var hips := skeleton.find_bone(BONE_PREFIX + "Hips")
+	var within := INF
+	if hips >= 0 and band < INF:
+		within = band * absf((to_model.basis * skeleton.get_bone_global_rest(hips).origin).y)
+	var pace := _planted_back(samples, feet, low, within, steps / clip.length)
+	if pace <= 0.0 and within < INF:
+		pace = _planted_back(samples, feet, low, INF, steps / clip.length)
+	return pace
+
+
+## The mean backward speed of the lower foot over `samples` (a second's
+## `per_second` of them), where it stands within `within` of its own lowest.
+static func _planted_back(samples: Array[Dictionary], feet: Array[int], low: Dictionary, within: float, per_second: float) -> float:
+	var total := 0.0
+	var count := 0
+	for step in range(1, samples.size()):
+		var now := samples[step]
+		var last := samples[step - 1]
+		var planted: int = feet[0] if (now[feet[0]] as Vector3).y <= (now[feet[1]] as Vector3).y else feet[1]
+		if (now[planted] as Vector3).y > float(low[planted]) + within or (last[planted] as Vector3).y > float(low[planted]) + within:
+			continue
+		var back := -((now[planted] as Vector3).z - (last[planted] as Vector3).z) * per_second
+		if back > 0.0:
+			total += back
+			count += 1
 	return total / count if count > 0 else 0.0
 
 
+## The skeleton's global poses (its own space) with `clip` at `time` (its turns
+## and its places where it has them): bone -> Transform3D.
 static func pose_at(clip: Animation, skeleton: Skeleton3D, time: float) -> Dictionary:
 	var turns := {}
 	var places := {}

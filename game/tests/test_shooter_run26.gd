@@ -32,7 +32,7 @@ func test_their_run_fits_their_speed() -> bool:
 		check(look.animation_player.has_animation(run), "§8яд A1: %s has Mixamo's Run Forward" % who)
 		var speed := float(host.call(&"tune", SCENES[who][1]))
 		var pace := ShooterLook._run_pace * look.model_scale
-		check(pace > 3.0 and pace < 5.0, "%s: its run's pace as measured (3.88 on the sheet): %.2f m/s" % [who, pace])
+		check(pace > 3.0 and pace < 5.0, "%s: its run's pace as measured (4.64 by the foot flat on the floor, task 28; 3.88 before): %.2f m/s" % [who, pace])
 		var rate := speed / pace
 		check(rate >= 0.8 and rate <= 1.4, "§8яд.6 %s runs at x%.2f of its run's pace (%.1f m/s over %.2f)" % [who, rate, speed, pace])
 		# Running it plays that run at that rate: nothing but its look moving it.

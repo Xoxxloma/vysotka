@@ -65,12 +65,15 @@ func test_the_heavies_lifted_out_of_the_floor() -> bool:
 	if lifts.size() < SCENES.size():
 		return true
 	# The frame's floor line (the 5th percentile of their soles): the brute 11.8 cm
-	# under, the Brigade's worker 9.5, the Trio 7.7, the hero 3.3, the shooter on it.
+	# under, the Brigade's worker 9.5, the Trio 7.7, the hero 3.3. The shooter has no
+	# stance: it stands in its walk's pose - its model's Unsteady_Walk was on the
+	# floor; the hero's hurried walk on its skeleton (task 28, its walk since the
+	# corrected planted_pace) is 6.5 cm under it, lifted.
 	check(lifts["brute"] > 0.08, "§8яд A1: the brute out of the floor: %.3f" % lifts["brute"])
 	check(lifts["brigade_worker"] > 0.06, "the Brigade's worker: %.3f" % lifts["brigade_worker"])
 	check(lifts["boss"] > 0.05, "the Trio: %.3f" % lifts["boss"])
 	check(lifts["hero"] > 0.015 and lifts["hero"] < 0.07, "the hero, a little: %.3f" % lifts["hero"])
-	check(absf(lifts["shooter"]) < 0.025, "the shooter, on the floor, near none: %.3f" % lifts["shooter"])
+	check(lifts["shooter"] > 0.03 and lifts["shooter"] < 0.09, "the shooter in the hero's hurried walk, lifted out of the floor: %.3f" % lifts["shooter"])
 	return true
 
 
