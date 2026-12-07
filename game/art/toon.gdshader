@@ -80,6 +80,13 @@ uniform float signal_value : hint_range(0.0, 1.0) = 0.22;
 uniform float signal_glow : hint_range(0.0, 4.0) = 1.4;
 
 // The inner ink: 0 off. Facing (|N.V|) below ink_rim_to darkens towards ink.
+// Task 28, §3: the red of eyes, visors and lamps a map of its own (the model's
+// emission texture, ArtToon): it glows by the map at emission_energy (the knob
+// light/enemy_emission), and that material's signal_glow is lowered (ArtToon) so
+// the texture's rust and dull reds stay dull. Without a map, as ever.
+uniform sampler2D emission_map : source_color, hint_default_black, filter_linear_mipmap, repeat_enable;
+uniform bool use_emission_map = false;
+uniform float emission_energy : hint_range(0.0, 8.0) = 0.0;
 uniform float ink_rim : hint_range(0.0, 1.0) = 0.0;
 uniform float ink_rim_from : hint_range(0.0, 1.0) = 0.12;
 uniform float ink_rim_to : hint_range(0.0, 1.0) = 0.32;
@@ -164,6 +171,9 @@ void fragment() {
 	ALBEDO = albedo;
 	EMISSION = albedo * key_color * key_energy * key * (1.0 - paint)
 		+ to_linear(sharp_srgb) * signal * signal_glow;
+	if (use_emission_map) {
+		EMISSION += texture(emission_map, UV).rgb * emission_energy;
+	}
 	ROUGHNESS = 1.0;
 	METALLIC = 0.0;
 	SPECULAR = 0.0;

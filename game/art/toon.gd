@@ -51,6 +51,14 @@ static var mode: Mode = Mode.INK
 ## every toon material made.
 const KEY_ENERGY_KEY := &"light/figure_key"
 const KEY_ENERGY := 0.6
+## Task 28, §3 (the lead): a model's material with an emission texture (the red
+## of eyes, visors and lamps a map of its own: tools/models/emission.py) glows by
+## that map - its strength a knob in F1, live on every toon made; its texture's own
+## red glow (signal_glow, 1.4 in the shader) lowered to MAP_SIGNAL_GLOW there, so
+## the rust and dull reds of the paint stay dull. Without a map, as ever.
+const EMISSION_KEY := &"light/enemy_emission"
+const EMISSION_ENERGY := 2.0
+const MAP_SIGNAL_GLOW := 0.25
 static var _made: Array[ShaderMaterial] = []
 
 
@@ -121,6 +129,10 @@ static func _on_tuning(key: StringName, value: float) -> void:
 	if key == KEY_ENERGY_KEY:
 		for toon in _made:
 			toon.set_shader_parameter(&"key_energy", value)
+	elif key == EMISSION_KEY:
+		for toon in _made:
+			if bool(toon.get_shader_parameter(&"use_emission_map")):
+				toon.set_shader_parameter(&"emission_energy", value)
 
 
 ## The toon material standing for `source` in `to_mode` (BANDS or INK), made
@@ -143,6 +155,13 @@ static func toon_material(source: Material, to_mode: Mode) -> ShaderMaterial:
 	if texture != null:
 		toon.set_shader_parameter(&"albedo_texture", with_mipmaps(texture))
 	toon.set_shader_parameter(&"key_energy", Tuning.f(KEY_ENERGY_KEY, KEY_ENERGY))
+	# The red by its own map, when the model has one (its material's emission).
+	var emission: Texture2D = base.emission_texture if base != null and base.emission_enabled else null
+	toon.set_shader_parameter(&"use_emission_map", emission != null)
+	if emission != null:
+		toon.set_shader_parameter(&"emission_map", emission)
+		toon.set_shader_parameter(&"emission_energy", Tuning.f(EMISSION_KEY, EMISSION_ENERGY))
+		toon.set_shader_parameter(&"signal_glow", MAP_SIGNAL_GLOW)
 	if _made.is_empty() and not Tuning.value_changed.is_connected(_on_tuning):
 		Tuning.value_changed.connect(_on_tuning)
 	_made.append(toon)
