@@ -401,10 +401,15 @@ func test_the_shaft_is_a_well_through_the_floor() -> bool:
 				var drawn := mesh.global_transform * mesh.get_aabb()
 				var piece := Rect2(drawn.position.x, drawn.position.z, drawn.size.x, drawn.size.z)
 				check(not piece.intersects(hole.grow(-0.001)), "%s: no slab over the hole" % id)
+				for hatch in layout.hatches:
+					check(not piece.intersects(hatch.grow(-0.001)), "%s: no slab over a hatch (task 27, §6)" % id)
 				check_near(drawn.end.y, 0.0, "%s: the slabs are the floor's top" % id, 0.001)
 				area += piece.get_area()
 			var floor_area := (layout.size.x + Arena.WALL_THICKNESS * 2.0) * (layout.size.y + Arena.WALL_THICKNESS * 2.0)
-			check_near(area, floor_area - hole.get_area(), "%s: and cover all of it but the hole" % id, 0.01)
+			var holes_area := hole.get_area()
+			for hatch in layout.hatches:
+				holes_area += hatch.get_area()
+			check_near(area, floor_area - holes_area, "%s: and cover all of it but the hole and the hatches" % id, 0.01)
 		var well := geometry.get_node(NodePath(RoomLook.LOOK_NAME)).get_node_or_null(NodePath(ShaftLook.WELL_NAME)) as MeshInstance3D
 		check(well != null, "%s: the well goes down" % id)
 		if well != null:

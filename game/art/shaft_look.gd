@@ -42,13 +42,15 @@ const COLOR_TORN := Color(0.36, 0.38, 0.41)
 
 
 ## Dresses the shaft of `layout` in `geometry` (with its Floor and Shaft
-## bodies): the floor gets its hole, `look` the well. Nothing without a shaft.
+## bodies): the floor gets its hole, `look` the well. Task 27, §6: the floor
+## gets the chute hatches' holes too, their black sheets give way to their
+## wells (EnvTargets._hatch). Nothing without a shaft or a hatch.
 static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> bool:
-	if not layout.has_shaft():
+	if not layout.has_shaft() and layout.hatches.is_empty():
 		return false
 	var floor_body := geometry.get_node_or_null(^"Floor") as Node3D
 	var shaft_body := geometry.get_node_or_null(^"Shaft") as Node3D
-	if floor_body == null or shaft_body == null:
+	if floor_body == null or (layout.has_shaft() and shaft_body == null):
 		return false
 	var floor_meshes := floor_body.find_children("*", "MeshInstance3D", false, false)
 	if floor_meshes.is_empty():
@@ -62,12 +64,15 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> bool:
 	var floor_centre := floor_body.position + floor_mesh.position
 	var top := floor_centre.y + floor_size.y * 0.5
 	var outer := Rect2(floor_centre.x - floor_size.x * 0.5, floor_centre.z - floor_size.z * 0.5, floor_size.x, floor_size.z)
-	var hole := layout.shaft
+	var holes: Array[Rect2] = []
+	if layout.has_shaft():
+		holes.append(layout.shaft)
+	holes.append_array(layout.hatches)
 	# The slabs hang under the Floor's body, in its space, the floor's material on them.
 	var around := Node3D.new()
 	around.name = FLOOR_NAME
 	floor_body.add_child(around)
-	for piece: Rect2 in _around(outer, hole):
+	for piece: Rect2 in _around(outer, holes):
 		if piece.size.x <= 0.001 or piece.size.y <= 0.001:
 			continue
 		var box := BoxMesh.new()
@@ -80,6 +85,13 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> bool:
 		)
 		around.add_child(mesh)
 	floor_mesh.visible = false
+	for index in layout.hatches.size():
+		var hatch := geometry.get_node_or_null(NodePath(EnvTargets.HATCH_NAME % index))
+		if hatch != null and hatch.get_node_or_null(^"Pit") is MeshInstance3D:
+			(hatch.get_node(^"Pit") as MeshInstance3D).visible = false
+	if not layout.has_shaft():
+		return true
+	var hole := layout.shaft
 	# The black sheet the grey room draws over the hole gives way to the well.
 	var pit := shaft_body.get_node_or_null(^"Pit") as MeshInstance3D
 	if pit != null:
@@ -326,15 +338,42 @@ static func _cable(hole: Rect2, top: float, steel: Material) -> MeshInstance3D:
 	return rope
 
 
-## The floor round `hole` inside `outer`: the strips north and south of it the
-## whole width, the pieces west and east of it its depth.
-static func _around(outer: Rect2, hole: Rect2) -> Array[Rect2]:
-	return [
-		Rect2(outer.position.x, outer.position.y, outer.size.x, hole.position.y - outer.position.y),
-		Rect2(outer.position.x, hole.end.y, outer.size.x, outer.end.y - hole.end.y),
-		Rect2(outer.position.x, hole.position.y, hole.position.x - outer.position.x, hole.size.y),
-		Rect2(hole.end.x, hole.position.y, outer.end.x - hole.end.x, hole.size.y),
-	]
+## The floor round `holes` inside `outer`: cut along every hole's sides into
+## cells, those under no hole kept and joined along each row (one hole: the
+## strips north and south of it the whole width, the pieces west and east).
+static func _around(outer: Rect2, holes: Array[Rect2]) -> Array[Rect2]:
+	var xs: Array[float] = [outer.position.x, outer.end.x]
+	var zs: Array[float] = [outer.position.y, outer.end.y]
+	for hole in holes:
+		var cut := hole.intersection(outer)
+		if cut.has_area():
+			xs.append_array([cut.position.x, cut.end.x])
+			zs.append_array([cut.position.y, cut.end.y])
+	xs = _levels(xs)
+	zs = _levels(zs)
+	var out: Array[Rect2] = []
+	for row in zs.size() - 1:
+		var run := Rect2()
+		for column in xs.size() - 1:
+			var cell := Rect2(xs[column], zs[row], xs[column + 1] - xs[column], zs[row + 1] - zs[row])
+			var under := holes.any(func(hole: Rect2) -> bool: return hole.has_point(cell.get_center()))
+			if not under:
+				run = cell if not run.has_area() else run.merge(cell)
+			elif run.has_area():
+				out.append(run)
+				run = Rect2()
+		if run.has_area():
+			out.append(run)
+	return out
+
+
+static func _levels(values: Array[float]) -> Array[float]:
+	values.sort()
+	var out: Array[float] = []
+	for value in values:
+		if out.is_empty() or value - out[-1] > 0.0001:
+			out.append(value)
+	return out
 
 
 ## Four walls down from the edge of `hole` at height `top`, `depth` deep, facing
