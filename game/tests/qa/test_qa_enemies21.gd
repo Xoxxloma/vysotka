@@ -299,6 +299,66 @@ func _run_speed(shock: Node3D, here: Vector3) -> float:
 	return flat_distance(shock.global_position, from) / 0.5 if is_instance_valid(shock) else 0.0
 
 
+## Rules 8як.9 (the author: «рельс, по которому он ездит»; game-developer2's 2a484bb): a fused on a
+## rail along a wall rides to the point opposite the hero at fused/rail_speed 1.5 m/s, never strikes
+## riding, stops and strikes as before; a knock back moves him neither off his rail nor along it; the
+## rail drawn with its stops at both ends. Its rail laid by hand along the north wall of «open».
+const RAIL := "func rail_goal("
+const RAIL_SPEED := 1.5
+func test_the_fused_rides_his_rail_and_strikes_standing() -> bool:
+	if not awaits_text(RAIL, "rules 8як.9: the fused on a rail (game-developer2's Fused.rail_goal)"):
+		return true
+	await start_main(27901, PLAIN)
+	no_hit_stop()
+	var layout := RoomTemplates.make(&"open", false)
+	var north := layout.bounds().position.y + 1.0
+	layout.rails = PackedVector2Array([Vector2(-6.0, north), Vector2(6.0, north)])
+	arena.build(layout)
+	await physics_frames(3)
+	var rail := arena.get_node_or_null("Geometry/Rail0")
+	check(rail != null and rail.find_child("Stop0", true, false) != null and rail.find_child("Stop1", true, false) != null, "§8як.9 the rail drawn, its stops at both ends")
+	var from := arena.to_global(Vector3(-6.0, 0.0, north))
+	var to := arena.to_global(Vector3(6.0, 0.0, north))
+	place_player(arena.to_global(Vector3(4.0, 0.0, north + 2.4)))
+	var fused := _spawn_path(FUSED, arena.to_global(Vector3(-5.0, 0.0, north)), true)
+	await physics_frames(3)
+	var hp := player.health.hp
+	var struck_riding := false
+	var off := 0.0
+	var ridden := 0.0
+	var riding_frames := 0
+	var last := fused.global_position
+	for i in 150:
+		await physics_frames(1)
+		off = maxf(off, Geometry3D.get_closest_point_to_segment(fused.global_position, from, to).distance_to(Vector3(fused.global_position.x, from.y, fused.global_position.z)))
+		if bool(fused.get(&"riding")):
+			riding_frames += 1
+			ridden += Vector2(fused.global_position.x - last.x, fused.global_position.z - last.z).length()
+			if player.health.hp < hp:
+				struck_riding = true
+		last = fused.global_position
+	var speed := ridden / (float(riding_frames) / 60.0) if riding_frames > 0 else 0.0
+	check(riding_frames >= 30, "control: he rode (%d frames)" % riding_frames)
+	check(absf(speed - RAIL_SPEED) <= 0.2, "§8як.9 he rides at %.1f m/s: %.2f m/s" % [RAIL_SPEED, speed])
+	check(off <= 0.05, "§8як.9 never off his rail: %.2f m" % off)
+	check(not struck_riding, "§8як.9 he never strikes riding")
+	# At the point opposite the hero he stops and strikes (fused/warn 0.9 s, reach 3 m).
+	var until := clock.now + 12.0
+	while clock.now < until and player.health.hp >= hp:
+		await physics_frames(1)
+	check(player.health.hp < hp, "§8як.9 stopped opposite the hero he strikes as before")
+	check(not bool(fused.get(&"riding")), "§8як.9 he strikes standing")
+	# A knock back: neither off his rail nor along it.
+	var before := fused.global_position
+	(fused.get(&"hurtbox") as Object).call(&"take_hit", HitInfo.make(1.0, HitInfo.KIND_MELEE, player, Vector3(0.0, 0.0, 1.0), 12.0))
+	await physics_frames(20)
+	var shifted := Geometry3D.get_closest_point_to_segment(fused.global_position, from, to).distance_to(Vector3(fused.global_position.x, from.y, fused.global_position.z))
+	check(shifted <= 0.05, "§8як.9 a knock back does not move him off his rail: %.2f m" % shifted)
+	check(Vector2(fused.global_position.x - before.x, fused.global_position.z - before.z).length() <= 0.1 or bool(fused.get(&"riding")), "§8як.9 nor along it")
+	await finish()
+	return true
+
+
 ## Rules 8ya-v (task 24, D-075; game-developer's slice G) over 8t.4: tier 2's six roles.
 const T2_ROLES: Array[StringName] = [&"shock", &"welder", &"loader", &"inspector", &"fixer", &"fused"]
 ## The roles new to the player on tier 2 (the stakhanovite is the mass, met from room 1).
