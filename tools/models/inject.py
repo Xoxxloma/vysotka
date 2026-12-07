@@ -79,7 +79,10 @@ def main(original, stage, out):
         mesh = mesh_named(name)
         prims = []
         for pr in mesh["primitives"]:
-            mat = body_copy(overrides[name]) if name in overrides else material_of(pr.get("material"))
+            source = p.j["materials"][pr["material"]]["name"] if "material" in pr else ""
+            # The body's own material (its texture) under its own name; any other
+            # (a flat one: the board's panel) copied as it is.
+            mat = body_copy(overrides[name]) if name in overrides and source == g.j["materials"][0].get("name") else material_of(pr.get("material"))
             prims.append(g.add_prim(arrays_of(pr), mat))
         g.add_mesh_node(name, prims)
     for point in spec.get("points", []):
