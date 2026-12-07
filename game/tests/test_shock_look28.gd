@@ -1,6 +1,6 @@
 ## Task 28, §5: the shock worker on its own model (ShockLook): the model loaded at
-## 1.85 m; its clips borrowed onto its skeleton - the shooter's RunFast for its run
-## (the runs' table), lead_jab_long for its blow struck with its right hand (the
+## 1.85 m; its clips borrowed onto its skeleton - running_lean for its run (dev1's
+## frames), lead_jab_long for its blow struck with its right hand (the
 ## piston; mirrored if the clip's is the left), the loader's «stunned» for a stun
 ## held at its lowest, the hero's idle_fight, hurt_body, death_knee; the creep's
 ## states drive its actions. Rules §8як.14: its pack painted pure yellow (hue
@@ -74,7 +74,7 @@ func test_its_model_and_clips() -> bool:
 	check(is_equal_approx(look.height, 1.85), "§3 its height 1.85 m: %.2f" % look.height)
 	for clip_name: String in [ShockLook.RUN_CLIP, ShockLook.JAB_CLIP, ShockLook.FALL_CLIP, ShockLook.IDLE_CLIP, ShockLook.HURT_CLIP, ShockLook.DEATH_CLIP]:
 		check(look.animation_player.has_animation(look._named(clip_name)), "its clip %s on its skeleton" % clip_name)
-	check_eq(look.run_animation, look._named(ShockLook.RUN_CLIP), "it runs on RunFast")
+	check_eq(look.run_animation, look._named(ShockLook.RUN_CLIP), "it runs on running_lean")
 	check(look.natural_run_speed > 3.0, "its run's own speed: %.2f m/s" % look.natural_run_speed)
 	check(look.jab_blow > 0.0, "the jab's blow found: %.2f s" % look.jab_blow)
 	check(look.fall_down > 0.0, "the fall's lowest found: %.2f s" % look.fall_down)

@@ -19,10 +19,8 @@ enum Mode { MOVE, AIM, STAND, STUN, HELD, THROWN }
 const LIBRARY := &"welder"
 const RUN_PATH := "res://art/characters/creep_blades/anims/mixamo/run_fast.fbx"
 const RUN_CLIP := "run_fast"
-## run_fast's own pace on this model at RUN_PACE_HEIGHT - dev1's frames (plan 26
-## A1): 4.8 m/s; the game plays it at its speed over this (4.5 / 4.8 = x0.93).
-const RUN_PACE := 4.8
-const RUN_PACE_HEIGHT := 1.85
+## (Its run's own pace: MixamoClip.planted_pace on this model, a56d360 - dev1's
+## frames' 4.8 m/s; x0.93 at 4.5.)
 const AIM_PATH := "res://art/characters/welder/anims/mixamo/rifle_aiming_idle.fbx"
 const AIM_CLIP := "rifle_aiming_idle"
 const HERO_DIR := "res://art/characters/hero/anims/mixamo/%s.fbx"
@@ -39,10 +37,14 @@ const THROWN_SEC := 0.45
 ## The torch: its node in the model, its flame and light.
 const TORCH_TIP := "TorchTip"
 const FLAME_COLOR := Color(0.78, 0.88, 1.0)
-const FLAME_RADIUS := 0.03
-const LIGHT_IDLE := 0.8
-const LIGHT_BEAM := 3.0
-const LIGHT_RANGE := 1.8
+## (The lead after f7f2589: the author chose row 4 for its pool on the floor,
+## seen even from behind - not weaker than there.) welder/torch_light (F1) its
+## brightness's multiplier.
+const FLAME_RADIUS := 0.045
+const LIGHT_IDLE := 1.8
+const LIGHT_BEAM := 3.5
+const LIGHT_RANGE := 2.2
+const LIGHT_KEY := &"welder/torch_light"
 
 var mode: Mode = Mode.MOVE
 var torch: Node3D
@@ -64,7 +66,7 @@ func _take_model(scene: Node3D) -> void:
 	if library.has_animation(RUN_CLIP):
 		walk_animation = _named(RUN_CLIP)
 		run_animation = _named(RUN_CLIP)
-		natural_walk_speed = RUN_PACE * height / RUN_PACE_HEIGHT
+		natural_walk_speed = _pace_of(RUN_CLIP) * model_scale
 		natural_run_speed = natural_walk_speed
 	if library.has_animation(IDLE_CLIP):
 		idle_animation = _named(IDLE_CLIP)
@@ -98,6 +100,15 @@ func _clip(clip_name: String) -> Animation:
 	return clip
 
 
+## `clip_name`'s own pace (model units a second), measured once for them all.
+func _pace_of(clip_name: String) -> float:
+	var key := "pace|" + clip_name
+	if not _made.has(key):
+		var clip := animation_player.get_animation(_named(clip_name))
+		_made[key] = MixamoClip.planted_pace(clip, skeleton, ArtModel.to_root(skeleton, model))
+	return float(_made[key])
+
+
 ## The flame at the nozzle and its light (on the floor and the things, not the
 ## figures: a plain lamp's cull, R-76).
 func _light_torch() -> void:
@@ -119,7 +130,7 @@ func _light_torch() -> void:
 	torch_light = OmniLight3D.new()
 	torch_light.name = "TorchLight"
 	torch_light.light_color = FLAME_COLOR
-	torch_light.light_energy = LIGHT_IDLE
+	torch_light.light_energy = LIGHT_IDLE * Tuning.f(LIGHT_KEY, 1.0)
 	torch_light.omni_range = LIGHT_RANGE
 	torch_light.shadow_enabled = false
 	torch_light.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
@@ -139,7 +150,8 @@ func _drive(delta: float) -> void:
 			mode = next
 			_enter()
 		if torch_light != null:
-			torch_light.light_energy = LIGHT_BEAM if welder.is_beaming() else LIGHT_IDLE
+			var bright := Tuning.f(LIGHT_KEY, 1.0)
+			torch_light.light_energy = (LIGHT_BEAM if welder.is_beaming() else LIGHT_IDLE) * bright
 	super._drive(delta)
 
 

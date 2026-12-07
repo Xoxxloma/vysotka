@@ -2,7 +2,7 @@
 ## fixed_t28.glb: stooped, a piston for its right hand, a claw for its left, a
 ## pack with hoses; its pack painted pure yellow, rules §8як.14 - the author's
 ## choice of the three alike from above). Its clips are borrowed (MixamoClip):
-## it runs on the shooter's RunFast (Meshy's; the runs' table: x1.10 at 6.6 m/s),
+## it runs on running_lean (Mixamo, af409aa: a stooped run; dev1's frames),
 ## its blow is lead_jab_long (a jab with a lunge; mirrored when its striking
 ## hand is the left - the piston is its right), stands in the hero's
 ## idle_fight, a stun knocks it down (the loader's «stunned», held at its lowest),
@@ -17,15 +17,11 @@ extends CharacterVisual
 enum Mode { MOVE, WINDUP, LUNGE, RECOVERY, FEINT, STUN, HELD, THROWN }
 
 const LIBRARY := &"shock"
-const RUN_SOURCE := "res://art/characters/shooter/fixed.glb"
-const RUN_CLIP := "RunFast"
-## RunFast's own pace on this model at RUN_PACE_HEIGHT - dev1's frames (its sole
-## on the floor at the game's speed, plan 26 A1): 8.4 m/s; the game plays it at
-## its speed over this (6.6 / 8.4 = x0.79). A borrowed clip has no travel of its
-## own for ArtModel.natural_speed (it fell back to 4.5 m/s: x1.43, the feet
-## slid).
-const RUN_PACE := 8.4
-const RUN_PACE_HEIGHT := 1.85
+const RUN_PATH := "res://art/characters/shock/anims/mixamo/running_lean.fbx"
+const RUN_CLIP := "running_lean"
+## (Its run's own pace: MixamoClip.planted_pace on this model, a56d360 - dev1's
+## frames' 4.71 m/s; x1.40 at 6.6, its height's window's edge, §8як.14. A
+## borrowed clip has no travel of its own for ArtModel.natural_speed.)
 const JAB_PATH := "res://art/characters/shock/anims/mixamo/lead_jab_long.fbx"
 const JAB_CLIP := "lead_jab_long"
 const FALL_PATH := "res://art/characters/loader/anims/mixamo/stunned.fbx"
@@ -80,7 +76,7 @@ func _take_model(scene: Node3D) -> void:
 	if library.has_animation(RUN_CLIP):
 		walk_animation = _named(RUN_CLIP)
 		run_animation = _named(RUN_CLIP)
-		natural_walk_speed = RUN_PACE * height / RUN_PACE_HEIGHT
+		natural_walk_speed = _pace_of(RUN_CLIP) * model_scale
 		natural_run_speed = natural_walk_speed
 	if library.has_animation(IDLE_CLIP):
 		idle_animation = _named(IDLE_CLIP)
@@ -110,8 +106,8 @@ func _clip(clip_name: String) -> Array:
 	var clip: Animation = null
 	match clip_name:
 		RUN_CLIP:
-			if ResourceLoader.exists(RUN_SOURCE):
-				clip = MixamoClip.retarget(load(RUN_SOURCE) as PackedScene, skeleton, to_model, to_skeleton, MixamoClip.HIPS_HEIGHT, RUN_CLIP)
+			if ResourceLoader.exists(RUN_PATH):
+				clip = MixamoClip.retarget(load(RUN_PATH) as PackedScene, skeleton, to_model, to_skeleton, MixamoClip.HIPS_HEIGHT)
 		JAB_CLIP:
 			if ResourceLoader.exists(JAB_PATH):
 				clip = MixamoClip.retarget(load(JAB_PATH) as PackedScene, skeleton, to_model, to_skeleton, MixamoClip.HIPS_HEIGHT)
@@ -142,6 +138,15 @@ func _clip(clip_name: String) -> Array:
 	ArtModel.pin_hips(clip, skeleton, model, ArtModel.Pin.DRIFT)
 	_made[clip_name] = [clip, moment, mirrored]
 	return _made[clip_name]
+
+
+## `clip_name`'s own pace (model units a second), measured once for them all.
+func _pace_of(clip_name: String) -> float:
+	var key := "pace|" + clip_name
+	if not _made.has(key):
+		var clip := animation_player.get_animation(_named(clip_name))
+		_made[key] = MixamoClip.planted_pace(clip, skeleton, ArtModel.to_root(skeleton, model))
+	return float(_made[key])
 
 
 ## How far `hand` gets out in front of the chest in `clip` (the skeleton's front).

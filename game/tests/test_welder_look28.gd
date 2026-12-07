@@ -97,7 +97,8 @@ func test_it_aims_with_its_torch_and_beams_from_it() -> bool:
 		waited += 1
 	check(welder.is_beaming(), "control: it welds")
 	await frames(2)
-	check(is_equal_approx(look.torch_light.light_energy, WelderLook.LIGHT_BEAM), "welding: its torch brighter")
+	check(is_equal_approx(look.torch_light.light_energy, WelderLook.LIGHT_BEAM * Tuning.f(WelderLook.LIGHT_KEY, 1.0)), "welding: its torch brighter")
+	check(look.torch_light.omni_range >= 2.0, "its pool on the floor as wide as row 4's (the author's choice)")
 	check(welder._beam_from().distance_to(look.torch_tip()) < 0.01, "its beam drawn from the nozzle")
 	return true
 
