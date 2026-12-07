@@ -120,28 +120,20 @@ func test_brute_and_an_enemy_under_its_spawn_mark_cannot_be_grabbed() -> bool:
 	return true
 
 
-func test_held_enemy_does_nothing_is_not_healed_pushed_or_stunned_but_is_hurt() -> bool:
+func test_held_enemy_does_nothing_is_not_pushed_or_stunned_but_is_hurt() -> bool:
 	# The creeps must outlive a wound and a module: their health is raised for this test only.
 	await _setup(1304, {&"creep/hp": 200.0})
-	# The healer's beam (rules 7, D-039) reaches 8 m: everyone is within it.
-	var support := spawn(&"support", _ahead(2.0, 90.0))
-	await game_seconds(1.0)
+	# The healer is no part of this any more: «not healed by the support» was its beam's (D-039: never the
+	# one held); its aura (§8як.18, 3544a65) heals all inside and has a suite of its own (test_qa_aura28).
 	var held := spawn(&"creep", _ahead(1.5, 0.0), true)
-	var other := spawn(&"creep", _ahead(2.5, -90.0))
 	await physics_frames(1)
 	var taken := await _take(held)
 	check(taken, "control: the chasing creep is grabbed")
 	held.health.apply_hit(HitInfo.make(20.0, HitInfo.KIND_MELEE, player))
-	other.health.apply_hit(HitInfo.make(20.0, HitInfo.KIND_MELEE, player))
-	var held_hp := held.health.hp
-	var other_hp := other.health.hp
 	var hp := player.health.hp
-	# The hold lasts 3 s from the grab: the beam has 2 s on the free one.
+	# The hold lasts 3 s from the grab.
 	await game_seconds(2.0)
 	check(grab.is_holding(), "control: still held")
-	check(is_instance_valid(support), "control: the healer is there")
-	check(other.health.hp > other_hp + 5.0, "§7 the healer's beam heals the free wounded creep: +%.1f" % (other.health.hp - other_hp))
-	check_near(held.health.hp, held_hp, "§2.7 the held creep is not healed by the support")
 	check_near(player.health.hp, hp, "§2.7 the held creep does not attack")
 	check_eq(held.state, Creep.State.IDLE, "§2.7 the held creep does nothing")
 	# Hits go through; no push, no stun.

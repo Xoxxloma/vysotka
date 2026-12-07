@@ -333,16 +333,17 @@ func _state_time(enemy: Enemy, state: int, limit: float) -> float:
 	return clock.now - start
 
 
-func test_enrage_speeds_enemies_1_5_shortens_their_rests_0_6_and_sends_supports_in() -> bool:
-	# The enemies do no damage here; the hero stands still and takes the shock.
-	var knobs := {&"drum/mode": 1.0, &"psychosis/start_accumulated": 61.0, &"creep/damage": 0.0, &"brute/damage": 0.0}.merged(NO_PISTON)
+func test_enrage_speeds_enemies_1_5_shortens_their_rests_0_6_and_enrages_the_healer() -> bool:
+	# The enemies do no damage here; the hero stands still and takes the shock. The healer's aura off
+	# (§8як.18: its own rage +25 % would add to psychosis's - test_qa_aura28 has it); where it stands is
+	# §8як.18's now (the crowd's middle), not «6-9 m off, in at 70».
+	var knobs := {&"drum/mode": 1.0, &"psychosis/start_accumulated": 61.0, &"creep/damage": 0.0, &"brute/damage": 0.0, &"support/aura_radius": 0.0}.merged(NO_PISTON)
 	await start_main(1721, knobs)
 	no_hit_stop()
 	await stage()
 	place_player(Vector3(-10.0, 0.0, 2.0))
 	var creep := spawn(&"creep", Vector3(8.0, 0.0, 2.0), true)
 	var brute := spawn(&"brute", Vector3(6.0, 0.0, 5.0), true)
-	var support := spawn(&"support", Vector3(-3.0, 0.0, 5.0), true)
 	await game_seconds(0.6)
 	# Both in one window: since D-041 the brute walks 6 m/s and, measured after the
 	# creep, it is in the crowd round the hero by then.
@@ -353,7 +354,10 @@ func test_enrage_speeds_enemies_1_5_shortens_their_rests_0_6_and_sends_supports_
 	var brute_wanted: float = RULES[&"brute/speed"]
 	check_near(creep_speed, creep_wanted, "§7 a creep runs %s m/s" % creep_wanted, 0.3)
 	check_near(brute_speed, brute_wanted, "§7 a brute walks %s m/s" % brute_wanted, 0.25)
-	check(flat_distance(support.global_position, player.global_position) >= 5.8, "§7 a support keeps 6-9 m from the hero")
+	# The healer after the walk measured and off its line: it goes to the crowd's middle now (§8як.18) and
+	# met the brute head on (2.8 m/s).
+	var support := spawn(&"support", Vector3(0.0, 0.0, -7.0), true)
+	await physics_frames(2)
 	await _glitch()
 	check(creep.is_enraged() and brute.is_enraged() and support.is_enraged(), "§6 at 70 every enemy of the room is enraged")
 	var enraged_at := clock.now
@@ -365,12 +369,8 @@ func test_enrage_speeds_enemies_1_5_shortens_their_rests_0_6_and_sends_supports_
 	brute_speed = speeds[1]
 	check_near(creep_speed, creep_wanted * 1.5, "§6 enraged, a creep runs 1.5 x %s m/s" % creep_wanted, 0.45)
 	check_near(brute_speed, brute_wanted * 1.5, "§6 enraged, a brute walks 1.5 x %s m/s" % brute_wanted, 0.35)
-	var closest := INF
-	while clock.now - enraged_at < 3.0:
-		await physics_frames(1)
-		closest = minf(closest, flat_distance(support.global_position, player.global_position))
-	check(closest < 3.0, "§6 enraged, the support stops keeping away and comes to the hero: %.2f m" % closest)
-	# The rest after an attack: the creep is at the hero by now.
+	# The rest after an attack: the creep at the hero (3 s after the rage, as before).
+	await game_seconds(maxf(0.0, 3.0 - (clock.now - enraged_at)))
 	var rest := await _state_time(creep, Creep.State.RECOVERY, 1.9)
 	check(clock.now - enraged_at < 5.0, "control: the rest was measured inside the 5 s")
 	check_near(rest, 0.6 * RULES[&"creep/recovery"], "§6 enraged, a creep rests 0.6 x %s s after its attack" % RULES[&"creep/recovery"], 2.0 * TICK)
