@@ -148,6 +148,13 @@ signal strike_refused(reason: StringName)
 ## Rules §8яд (task 25, section 6): a rest took psychosis down to the floor,
 ## `from` -> `to` (the bar drains it in 1 s, a sigh, «Отдых: психоз до дна»).
 signal psychosis_drained(from: float, to: float)
+## Task 29 (FreightLift): a freight lift's warning began - `at` the shaft's
+## middle on the room's floor, the cabin coming `up` or down (the motor's hum).
+signal lift_warned(at: Vector3, up: bool)
+## Its pass began (the cage's clang).
+signal lift_passed(at: Vector3, up: bool)
+## Its cabin's floor went by the room's floor (the joint's thud).
+signal lift_clanged(at: Vector3)
 ## §8яд.4 (task 25): the strong strike's blow came out (`charged`: the drum fired with it).
 signal strike_struck(charged: bool)
 ## §8яд.5б (task 25): an aim chamber's aim - &"opened", then how it closed

@@ -7,58 +7,9 @@
 script = ExtResource("1_kit")
 block = Vector2(0, 0)
 
-[node name="Floor" type="Node3D" parent="."]
+[node name="Cabin" type="Node3D" parent="."]
 script = ExtResource("2_item")
 position = Vector3(0.0, 0.0, 0.0)
-prop = ""
-size = Vector3(2.4, 0.1, 2.4)
-part = true
-color = Color(0.2, 0.2, 0.21, 1)
-
-[node name="PostA" type="Node3D" parent="."]
-script = ExtResource("2_item")
-position = Vector3(-1.15, 0.0, -1.15)
-prop = ""
-size = Vector3(0.08, 2.4, 0.08)
-part = true
+prop = "lift_cabin"
+size = Vector3(3.2, 3.26, 3.2)
 color = Color(0.24, 0.25, 0.27, 1)
-
-[node name="PostB" type="Node3D" parent="."]
-script = ExtResource("2_item")
-position = Vector3(1.15, 0.0, -1.15)
-prop = ""
-size = Vector3(0.08, 2.4, 0.08)
-part = true
-color = Color(0.24, 0.25, 0.27, 1)
-
-[node name="PostC" type="Node3D" parent="."]
-script = ExtResource("2_item")
-position = Vector3(-1.15, 0.0, 1.15)
-prop = ""
-size = Vector3(0.08, 2.4, 0.08)
-part = true
-color = Color(0.24, 0.25, 0.27, 1)
-
-[node name="PostD" type="Node3D" parent="."]
-script = ExtResource("2_item")
-position = Vector3(1.15, 0.0, 1.15)
-prop = ""
-size = Vector3(0.08, 2.4, 0.08)
-part = true
-color = Color(0.24, 0.25, 0.27, 1)
-
-[node name="Roof" type="Node3D" parent="."]
-script = ExtResource("2_item")
-position = Vector3(0.0, 2.4, 0.0)
-prop = ""
-size = Vector3(2.4, 0.08, 2.4)
-part = true
-color = Color(0.24, 0.25, 0.27, 1)
-
-[node name="Rope" type="Node3D" parent="."]
-script = ExtResource("2_item")
-position = Vector3(0.0, 2.48, 0.0)
-prop = ""
-size = Vector3(0.05, 3.0, 0.05)
-part = true
-color = Color(0.14, 0.14, 0.15, 1)

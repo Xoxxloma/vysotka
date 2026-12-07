@@ -55,6 +55,10 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"audio/drum_denied": 0.5,
 	&"audio/drum_spin": 0.7,
 	&"audio/hiss": 0.6,
+	# Task 29: the freight lift (FreightLift) - its motor's hum, the cage's clang, the joint's thud.
+	&"audio/lift_hum": 0.45,
+	&"audio/lift_clang": 0.55,
+	&"audio/lift_thud": 0.6,
 	&"audio/boss_cook": 0.7,
 	&"audio/boss_cleaner": 0.8,
 	&"audio/boss_whistle": 0.7,
@@ -137,6 +141,10 @@ func _ready() -> void:
 	Events.player_stunned.connect(_on_player_stunned)
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.drum_ready.connect(play.bind(&"drum_ready"))
+	# Task 29: the freight lift's stand-ins till its sounds come (SfxSynth).
+	Events.lift_warned.connect(play.bind(&"lift_hum").unbind(2))
+	Events.lift_passed.connect(play.bind(&"lift_clang").unbind(2))
+	Events.lift_clanged.connect(play.bind(&"lift_thud").unbind(1))
 	Events.drum_denied.connect(play.bind(&"drum_denied"))
 	Events.drum_spun.connect(play.bind(&"drum_spin"))
 	# Task 11 (§13.8): the recorded sounds.

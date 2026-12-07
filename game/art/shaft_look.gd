@@ -357,6 +357,10 @@ static func _steel(layout: RoomLayout, hole: Rect2, top: float) -> Node3D:
 	glow.omni_range = GLOW_REACH
 	glow.shadow_enabled = false
 	edge.add_child(glow)
+	# Task 29, §2: the freight lift through it now and then (not the shaft room's,
+	# whose cabin hangs still).
+	if FreightLift.runs_in(layout):
+		edge.add_child(FreightLift.make(layout, hole, top))
 	return edge
 
 

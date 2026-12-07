@@ -17,6 +17,7 @@ const SOUNDS: Array[StringName] = [
 	&"shaft_fall", &"elite", &"stun", &"drum_module", &"drum_misfire", &"drum_glitch",
 	&"drum_skip", &"drum_ready", &"drum_denied", &"drum_spin", &"hiss",
 	&"boss_cook", &"boss_cleaner", &"boss_whistle",
+	&"lift_hum", &"lift_clang", &"lift_thud",
 ]
 
 
@@ -140,6 +141,25 @@ static func render(sound: StringName) -> PackedFloat32Array:
 			buffer = _buffer(1.0)
 			_add_noise(buffer, rng, 0.0, 1.0, 0.9, 1.2, 0.95, 0.85, false)
 			_add_tone(buffer, 0.0, 1.0, 70.0, 55.0, 0.3, 1.0, Wave.SAW)
+		&"lift_hum":
+			# Task 29: the freight lift coming - a motor's low drone swelling, its
+			# whine over it, the shaft's rumble (a stand-in: a second, as every
+			# synth's effect; its file may hum the whole warning).
+			buffer = _buffer(1.0)
+			_add_tone(buffer, 0.0, 1.0, 48.0, 58.0, 0.45, 0.0, Wave.SAW)
+			_add_tone(buffer, 0.0, 1.0, 190.0, 240.0, 0.08, 0.0, Wave.SINE)
+			_add_noise(buffer, rng, 0.0, 1.0, 0.5, 0.0, 0.03, 0.08, true)
+		&"lift_clang":
+			# Its cage's clang as it passes: steel on steel, inharmonic and quick.
+			buffer = _buffer(0.6)
+			for hz: float in [410.0, 655.0, 1020.0, 1530.0]:
+				_add_tone(buffer, 0.0, 0.6, hz, hz * 0.98, 0.22, 7.0, Wave.SINE)
+			_add_noise(buffer, rng, 0.0, 0.08, 0.6, 9.0, 0.7, 0.3, false)
+		&"lift_thud":
+			# The joint of the floors as its floor goes by: a dull thump.
+			buffer = _buffer(0.4)
+			_add_tone(buffer, 0.0, 0.4, 95.0, 42.0, 0.9, 6.0, Wave.SINE)
+			_add_noise(buffer, rng, 0.0, 0.15, 0.4, 8.0, 0.2, 0.05, false)
 		&"drum_spin":
 			# The drum spins: a ratchet of quick clicks.
 			buffer = _buffer(0.36)
