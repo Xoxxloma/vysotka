@@ -50,6 +50,8 @@ const MENU := &"MENU"
 const SETS: Array[StringName] = [T1, T2, STAIRS, BOSS1, BOSS2, ROOF, MENU]
 ## The most lines a set is looked for.
 const SET_MAX := 60
+## Task 28: the workshops' plan boards' lines, T2's too (docs/tasks/t2_boards_texts.md).
+const T2_PLANS := "BOARD_PLAN_%d"
 ## §8р.2: in room 1 of each tier the intruder's attempt (story/returns + 1).
 const INTRUDER_RUN := &"LED_INTRUDER_RUN"
 ## §8р.2: the reactions to the intruder - keys LED_REACT_<KIND>_<N> (HouseVoice
@@ -451,12 +453,15 @@ static func notices_text() -> Array[String]:
 
 
 ## §8р.1: the keys of the set `set_name` - LED_<SET>_1, 2... as long as the
-## strings table has them; T1 the author's four (NOTICES) first.
+## strings table has them; T1 the author's four (NOTICES) first; T2's with the
+## workshops' plan boards' after them (task 28: BOARD_PLAN_1, 2..., the scriptwriter's).
 static func set_keys(set_name: StringName) -> Array[StringName]:
 	var out: Array[StringName] = []
 	if set_name == T1:
 		out.append_array(NOTICES)
 	out.append_array(numbered("LED_%s_%%d" % set_name))
+	if set_name == T2:
+		out.append_array(numbered(T2_PLANS))
 	return out
 
 

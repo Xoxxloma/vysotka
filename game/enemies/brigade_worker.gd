@@ -38,6 +38,8 @@ var speed: float = 0.0
 ## Where its formation has it look (flat; Enemy.face); its walk's way while none.
 var look_at_way: Vector3 = Vector3.ZERO
 var visor: MeshInstance3D
+## The foreman's: the House's text on its board (task 28, §1; BrigadeBoard).
+var board: BrigadeBoard
 ## §8яд.7: the last drum's shot on it came while it couldn't be stunned (the clang).
 var clanged: bool = false
 var _immune_left: float = 0.0
@@ -71,6 +73,7 @@ func _ready() -> void:
 	goal = global_position
 	_size_body()
 	_dress_visor()
+	_dress_board()
 
 
 func _max_hp() -> float:
@@ -264,6 +267,18 @@ func _tick(delta: float) -> void:
 
 ## §8яд.7: the red visor - a quad over its model's slit on its head's bone
 ## (BrigadeLook.visor_at, visor_size: each model its own), lit or dark (_light_visor).
+## The foreman's board's text (task 28, §1): on its model's BoardFace, telling
+## its Brigade's plan (its parent's).
+func _dress_board() -> void:
+	var brigade := get_parent() as Brigade
+	var look := visual.get_node_or_null(^"Look") as BrigadeLook if visual != null else null
+	if not foreman or brigade == null or look == null or not look.has_model():
+		return
+	var face := look.find_child("BoardFace", true, false) as Node3D
+	if face != null:
+		board = BrigadeBoard.dress(face, brigade)
+
+
 func _dress_visor() -> void:
 	var look := visual.get_node_or_null(^"Look") as BrigadeLook if visual != null else null
 	if look == null or not look.has_model() or look.skeleton == null:

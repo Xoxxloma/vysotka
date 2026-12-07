@@ -31,10 +31,8 @@ const CLIPS: Dictionary[String, String] = {
 	HURT_CLIP: "hero",
 	DEATH_CLIP: "hero",
 }
-## run_warden's own pace on this model at RUN_PACE_HEIGHT - dev1's frames (its
-## sole on the floor at the game's speed; at 4.9 m/s x0.65, the window's low edge).
-const RUN_PACE := 7.5
-const RUN_PACE_HEIGHT := 2.7
+## run_warden's pace (its file's metres a second) when its clip shows none.
+const RUN_FALLBACK := 5.0
 ## The stamp coming down, and held at its lowest a moment.
 const STRIKE_SEC := 0.25
 const STRIKE_HOLD := 0.15
@@ -74,10 +72,12 @@ func _take_model(scene: Node3D) -> void:
 	if library.has_animation(RUN_CLIP):
 		walk_animation = _named(RUN_CLIP)
 		run_animation = _named(RUN_CLIP)
-		# Its pace dev1's frames' (dev2's catch, dd56d71: a borrowed clip has no
-		# travel of its own for ArtModel.natural_speed, its fallback 4.5 m/s scaled
-		# spun the feet faster than the floor).
-		natural_walk_speed = RUN_PACE * height / RUN_PACE_HEIGHT
+		# Its pace measured on the clip as it plays here (MixamoClip.planted_pace,
+		# the foot flat on the floor - dev1's a56d360: 7.38 m/s at 2.7 m against his
+		# frames' 7.54; a borrowed clip has no travel of its own for
+		# ArtModel.natural_speed, dev2's dd56d71).
+		var pace := MixamoClip.planted_pace(library.get_animation(RUN_CLIP), skeleton, to_model)
+		natural_walk_speed = (pace if pace > 0.01 else RUN_FALLBACK) * model_scale
 		natural_run_speed = natural_walk_speed
 	if library.has_animation(IDLE_CLIP):
 		idle_animation = _named(IDLE_CLIP)

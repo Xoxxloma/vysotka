@@ -9,10 +9,11 @@
 ## table: x0.93 the worker, x0.98 the foreman at the formation's 3.5 m/s - one
 ## clip, the chain in step; from RUN_FROM), walks slow on the warden's walk, stands
 ## on her idle; a stun is the hero's hurt_small, its fall his
-## death_knee (BrigadeWorker.fall_down). Their run's pace dev1's frames' (RUN_PACE:
-## a borrowed clip has no travel of its own for ArtModel.natural_speed, dd56d71),
-## the slow walk's measured on the clip as it plays here (MixamoClip.planted_pace). The visor's place on each model (VISOR) for the
-## worker's visor quad (§8яд.7: dark while it can't be stunned).
+## death_knee (BrigadeWorker.fall_down). Their paces measured on the clips as
+## they play here (MixamoClip.planted_pace, the foot flat on the floor - dev1's
+## a56d360: within 1 % of his frames on these clips; a borrowed clip has no travel
+## of its own for ArtModel.natural_speed, dd56d71). The visor's place on each
+## model (VISOR) for the worker's visor quad (§8яд.7: dark while it can't be stunned).
 class_name BrigadeLook
 extends CharacterVisual
 
@@ -48,12 +49,8 @@ const VISOR: Dictionary[StringName, Array] = {
 }
 ## Over this speed the run (the formation walks at 3.5 m/s: a run, not a walk).
 const RUN_FROM := 1.5
-## run_cleaner's own pace on each model at the height dev1 measured it (metres a
-## second, metres): the worker's, the foreman's.
-const RUN_PACE: Dictionary[StringName, Vector2] = {
-	WORKER_MODEL: Vector2(3.76, 2.4),
-	FOREMAN_MODEL: Vector2(3.56, 2.6),
-}
+## The run's pace (its file's metres a second) when its clip shows none.
+const RUN_FALLBACK := 3.0
 const STUN_SEC := 0.45
 const HURT_BY := 0.6
 
@@ -100,8 +97,7 @@ func _take_model(scene: Node3D) -> void:
 		natural_walk_speed = _pace(library.get_animation(WALK_CLIP), to_model, LIBRARY_WALK_SPEED)
 	if library.has_animation(RUN_CLIP):
 		run_animation = _named(RUN_CLIP)
-		var pace: Vector2 = RUN_PACE.get(model_name, RUN_PACE[WORKER_MODEL])
-		natural_run_speed = pace.x * height / pace.y
+		natural_run_speed = _pace(library.get_animation(RUN_CLIP), to_model, RUN_FALLBACK)
 	if library.has_animation(IDLE_CLIP):
 		idle_animation = _named(IDLE_CLIP)
 	if library.has_animation(DEATH_CLIP):
