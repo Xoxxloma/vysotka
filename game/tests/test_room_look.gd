@@ -235,27 +235,15 @@ func test_the_obstacles_are_junk_on_a_plinth() -> bool:
 					var shaft := column.get_node_or_null(^"Shaft") as MeshInstance3D
 					var base := column.get_node_or_null(^"Base") as MeshInstance3D
 					var cornice := column.get_node_or_null(^"Cornice") as MeshInstance3D
-					var cut := column.get_node_or_null(^"Cut") as MeshInstance3D
-					check(shaft != null and base != null, "%s: base, shaft" % label)
-					if shaft != null and base != null:
+					check(shaft != null and base != null and cornice != null, "%s: base, shaft, cornice" % label)
+					if shaft != null and base != null and cornice != null:
 						check(shaft.material_override == RoomLook.wall_material_of(layout), "%s: the shaft of the walls' material" % label)
 						var drawn := shaft.global_transform * shaft.get_aabb()
 						check_near(drawn.size.x, rect.size.x, "%s: the shaft as wide as its body" % label, 0.01)
 						var wide := base.global_transform * base.get_aabb()
 						check_near(wide.size.x - rect.size.x, ObstacleLook.COLUMN_PLINTH_OUT * 2.0, "%s: the base wider" % label, 0.01)
-						if rect.get_center().y > 0.0:
-							# The author (7 December, the critic): south of the middle cut, the
-							# ducts' concrete on it (the walls' dark read a hole); its body whole.
-							check(cornice == null and cut != null, "%s: south of the middle - cut, no cornice" % label)
-							check_near(drawn.end.y, ObstacleLook.COLUMN_CUT, "%s: cut %.1f m high" % [label, ObstacleLook.COLUMN_CUT], 0.01)
-							check(cut != null and cut.material_override == DuctSurfaces.concrete(), "%s: the concrete on the cut, not a hole's dark" % label)
-							var whole := (body.find_children("*", "CollisionShape3D", false, false)[0] as CollisionShape3D).shape as BoxShape3D
-							check(whole != null and whole.size.y >= layout.obstacle_height - 0.01, "%s: its body whole (%.1f m), not cut" % [label, layout.obstacle_height])
-						else:
-							check(cornice != null and cut == null, "%s: north of the middle - its cornice" % label)
-							if cornice != null:
-								var cap := cornice.global_transform * cornice.get_aabb()
-								check_near(cap.end.y, Arena.WALL_HEIGHT, "%s: up to the walls' top" % label, 0.01)
+						var cap := cornice.global_transform * cornice.get_aabb()
+						check_near(cap.end.y, Arena.WALL_HEIGHT, "%s: up to the walls' top" % label, 0.01)
 				continue
 			if layout.obstacle_kind(index) == CorridorTemplate.WALL:
 				# Task 3: the corridor's walls, up to the ceiling (task 10: the vents'

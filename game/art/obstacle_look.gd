@@ -38,12 +38,6 @@ const COLUMN_NECK_HIGH := 0.12
 const COLUMN_CORNICE_OUT := 0.14
 const COLUMN_CORNICE_HIGH := 0.22
 const COLUMN_PLINTH_SHADE := Color(0.62, 0.62, 0.64)
-## The author (7 December, the critic: a near column hid the floor behind it,
-## and what comes on it, from the camera at 55°): the columns south of the
-## room's middle cut this high; their bodies whole. On the cut the concrete of
-## the ducts' (the lead: the walls' dark cut read a black hole on the frame, as
-## the ducts' did after task 12).
-const COLUMN_CUT := 1.2
 static var _plinths: Dictionary = {}
 ## Task 6, the mains of the technical floor: painted pipe, its insulation, the
 ## steel of the supports and flanges (no signal colour), a support every this
@@ -331,8 +325,7 @@ static func _pillar(holder: Node3D, body: Node3D, rect: Rect2, shadow: bool = tr
 ## wider each side, COLUMN_PLINTH_HIGH high, the walls' dark lower panel darker
 ## still; the square shaft (the obstacle's rect - its body is the collision) with
 ## its edges chamfered by COLUMN_CHAMFER, the walls' plaster and brick; a neck and
-## a cornice on top. Its body's own box hidden. South of the room's middle cut
-## at COLUMN_CUT, the concrete on the cut ("Cut"), no neck nor cornice. Returns 1.
+## a cornice on top. Its body's own box hidden. Returns 1.
 static func _column(holder: Node3D, body: Node3D, rect: Rect2, paint: StandardMaterial3D = null) -> int:
 	if paint == null:
 		paint = RoomLook.wall_material()
@@ -349,28 +342,14 @@ static func _column(holder: Node3D, body: Node3D, rect: Rect2, paint: StandardMa
 	column.add_child(_column_box("Base", plinth_size, 0.0, COLUMN_PLINTH_HIGH, _plinth_paint(paint)))
 	var shaft := MeshInstance3D.new()
 	shaft.name = "Shaft"
+	shaft.mesh = _chamfered_prism(rect.size, COLUMN_CHAMFER, COLUMN_PLINTH_HIGH, top - COLUMN_CORNICE_HIGH - COLUMN_NECK_HIGH)
 	shaft.material_override = paint
 	column.add_child(shaft)
-	if is_cut(rect):
-		shaft.mesh = _chamfered_prism(rect.size, COLUMN_CHAMFER, COLUMN_PLINTH_HIGH, COLUMN_CUT)
-		var cut := MeshInstance3D.new()
-		cut.name = "Cut"
-		cut.mesh = _chamfered_prism(rect.size, COLUMN_CHAMFER, COLUMN_CUT, COLUMN_CUT + 0.004)
-		cut.material_override = DuctSurfaces.concrete()
-		cut.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		column.add_child(cut)
-		return 1
-	shaft.mesh = _chamfered_prism(rect.size, COLUMN_CHAMFER, COLUMN_PLINTH_HIGH, top - COLUMN_CORNICE_HIGH - COLUMN_NECK_HIGH)
 	var neck_size := rect.size + Vector2.ONE * COLUMN_NECK_OUT * 2.0
 	column.add_child(_column_box("Neck", neck_size, top - COLUMN_CORNICE_HIGH - COLUMN_NECK_HIGH, top - COLUMN_CORNICE_HIGH, paint))
 	var cornice_size := rect.size + Vector2.ONE * COLUMN_CORNICE_OUT * 2.0
 	column.add_child(_column_box("Cornice", cornice_size, top - COLUMN_CORNICE_HIGH, top, paint))
 	return 1
-
-
-## Whether the column at `rect` is cut (COLUMN_CUT): its middle south of the room's.
-static func is_cut(rect: Rect2) -> bool:
-	return rect.get_center().y > 0.0
 
 
 static func _column_box(name: String, size: Vector2, from_y: float, to_y: float, paint: StandardMaterial3D) -> MeshInstance3D:
