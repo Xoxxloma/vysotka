@@ -161,7 +161,7 @@ func test_hud_layout_with_the_drum_at_every_size() -> bool:
 		check(dial.position.x < 60.0 and plate.end.y > ui_size.y - 60.0, "§8як.8 the panel hugs the bottom-left corner at %s" % ui_size)
 		check(drum.get_center().distance_to(dial.get_center()) < 1.0, "§8як.8 the drum in the dial's middle at %s" % ui_size)
 		check(bar.position.distance_to(dial.position) < 1.0 and bar.size.distance_to(dial.size) < 1.0, "§8як.8 the psychosis arc over the dial's square at %s" % ui_size)
-		check(plate.position.y >= dial.end.y - 0.5, "§8як.8 the plate under the dial at %s" % ui_size)
+		check(plate.position.y >= dial.end.y - 12.0 and plate.position.y < dial.end.y, "§8як.8 the plate over the dial's foot (the mock-up's 11 px) at %s" % ui_size)
 		check(drum.size.x >= 160.0 and drum.size.y >= 160.0, "the drum keeps its size at %s: %s" % [ui_size, drum.size])
 		check(dial.size.x >= 240.0, "the dial big enough at %s: %s" % [ui_size, dial.size])
 		for other: Rect2 in [hint, room_line]:

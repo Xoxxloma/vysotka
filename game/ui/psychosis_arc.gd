@@ -1,34 +1,32 @@
-## Rules §8як.8 (task 27, hud_B4): the psychosis in the HUD's dial - an arc bottom
-## right (HudDial.PSY_FROM..PSY_TO), filled from its top end by the share of 100,
-## its colour PsychosisBar's (by the glitch's tier), the thresholds crossing it,
-## the base's (or the floor's) mark longer and paler, the loop's 100 marked; the
-## floor's part dark. Its number and the ampoules (×N, grey when none may be
-## pricked; the hold's ring by them) in their cells of the plate under the dial
-## (set_cells). Everything else is PsychosisBar's: what is shown, its numbers, the
-## bonus line out of the loop, the events it listens to; its horizontal bar, its
-## marks and their signs hidden here.
+## Rules §8як.8 (task 27, hud_B4): the psychosis in the HUD's dial as the approved
+## mock-up has it - an arc bottom right (HudDial.PSY_FROM..PSY_TO, its radius 104,
+## 10 wide) on its deep violet, filled from its top end by the share of 100 in
+## PsychosisBar's colour (by the glitch's tier), its thresholds marked across it
+## (pale violet), the floor's part dark (§8яа.1); on the plate «ПСИХОЗ» over its
+## number and the ampoule - the mock-up's glass (a rounded outline, its violet
+## liquid in its lower half) and «×N» after it, all grey when none may be pricked.
+## Everything else is PsychosisBar's: what is shown, its numbers, the bonus line
+## out of the loop, the events it listens to; its horizontal bar, marks and signs
+## hidden here, and its readiness ring (the glass's colour says it).
 class_name PsychosisArc
 extends PsychosisBar
 
-## The plate's sizes (GameHud.PLATE_VALUE_FONT, PLATE_CAPTION_FONT): one size of value.
-const NUMBER_FONT := 19
-const SMALL_CAPTION_FONT := 10
-const AMPOULE_FONT := 15
-## The capsule's sign before the ampoules' count, and the gap after it.
-const ICON_SIZE := Vector2(8.0, 16.0)
-const ICON_GAP := 8.0
-const COLOR_NUMBER := Palette.GLITCH_PALE
-const COLOR_CAPTION := Palette.GLITCH
-const TICK_WIDTH := 2.0
+## The plate's sizes (the mock-up's values_row): the number 15 bold, the caption 7.
+const NUMBER_FONT := 15
+const SMALL_CAPTION_FONT := 7
+## The ampoule (the mock-up's ampoule(x, y, s) with s 0.85): from the values' left
+## 216, 9 over the baseline; its glass 8 x 16 (radius 4), the liquid 4.8 x 7.4
+## (radius 2) at 1.6 in and 1 down from its anchor, «×N» 12 at 12 to the right.
+const AMPOULE_X := 216.0
+const AMPOULE_UP := 9.0
+const AMPOULE_S := 0.85
+const GLASS_LINE := 1.6
+const PSY_X := 168.0
+const CAPTION_UP := 13.0
 
-## The plate's cells in this control's space (set by GameHud).
-var _psy_cell := Rect2()
-var _amp_cell := Rect2()
-## The plate's caption line's top and its value line (GameHud, from the dashes' cell).
-var _caption_y: float = -1.0
-var _value_row := Rect2()
-var _icon := Rect2()
 var _small_caption: Label
+## The ampoule's anchor in this control's space.
+var _glass_at := Vector2.ZERO
 
 
 func _init() -> void:
@@ -38,22 +36,23 @@ func _init() -> void:
 
 func _ready() -> void:
 	super._ready()
-	_small_caption = UiStyle.label(tr(CAPTION).to_upper(), SMALL_CAPTION_FONT, COLOR_CAPTION)
+	_small_caption = UiStyle.label(tr(CAPTION).to_upper(), SMALL_CAPTION_FONT, HudDial.COLOR_VIOLET_PALE)
 	_small_caption.name = "SmallCaption"
 	add_child(_small_caption)
+	for label: Label in [_small_caption, _caption, _ampoule]:
+		label.add_theme_constant_override(&"outline_size", 0)
+	_small_caption.add_theme_font_override(&"font", HudDial.plate_font(false, true))
+	_caption.add_theme_font_override(&"font", HudDial.plate_font(true, false))
 	_caption.add_theme_font_size_override(&"font_size", NUMBER_FONT)
-	_caption.add_theme_color_override(&"font_color", COLOR_NUMBER)
+	_caption.add_theme_color_override(&"font_color", HudDial.COLOR_VIOLET_PALE)
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_ampoule.add_theme_font_size_override(&"font_size", roundi(12.0 * AMPOULE_S))
 	_layout()
 
 
-## Where the plate's psychosis and ampoule cells are, in this control's space.
-func set_cells(psy_cell: Rect2, amp_cell: Rect2, caption_y: float = -1.0, value_row: Rect2 = Rect2()) -> void:
-	_psy_cell = psy_cell
-	_amp_cell = amp_cell
-	_caption_y = caption_y
-	_value_row = value_row
-	_layout()
+## A point of the mock-up's panel in this control's space (its origin the dial's).
+static func _local(x: float, y: float) -> Vector2:
+	return Vector2(x, y) - HudDial.DIAL_AT
 
 
 func _layout() -> void:
@@ -61,31 +60,22 @@ func _layout() -> void:
 		return
 	for part: CanvasItem in [_backing, _back, _fill, _floor_fill, _mid_mark, _high_mark, _base_mark, _top_mark, _mid_label, _high_label, _base_label, _top_label]:
 		part.visible = false
-	var cell := _psy_cell if _psy_cell.has_area() else Rect2(size.x * 0.52, size.y + HudDial.PLATE_GAP, 70.0, HudDial.PLATE_HEIGHT)
 	_caption.text = VALUE_TEXT % roundi(drawn_total())
-	# The caption's and the value's lines the plate's others' (the dashes' cell's).
-	var caption_top := _caption_y if _caption_y >= 0.0 else cell.position.y + 6.0
+	var left := HudDial.VALUES_LEFT
+	var base := HudDial.VALUES_BASELINE
 	if _small_caption != null:
-		_small_caption.reset_size()
-		_small_caption.position = Vector2(cell.position.x, caption_top)
-	_caption.reset_size()
-	var row := _value_row if _value_row.has_area() else Rect2(cell.position.x, caption_top + 12.0, 40.0, _caption.get_minimum_size().y)
-	_caption.position = Vector2(cell.position.x, row.end.y - _caption.get_minimum_size().y)
-	# The bonus line (out of the loop) under the number's cell.
+		HudDial.on_baseline(_small_caption, _local(left + PSY_X, base - CAPTION_UP))
+	HudDial.on_baseline(_caption, _local(left + PSY_X, base))
+	# The bonus line (out of the loop) over the dial's top right (the panel's foot
+	# is the screen's).
 	_bonus.reset_size()
-	_bonus.position = Vector2(cell.position.x, cell.end.y + 2.0)
+	_bonus.position = Vector2(size.x * 0.5, -_bonus.get_minimum_size().y - 2.0)
 	_bonus.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	# The ampoules: the capsule's sign on the value line, «×N» after it with a gap.
-	var amp := _amp_cell if _amp_cell.has_area() else Rect2(cell.end.x + 8.0, cell.position.y, 50.0, cell.size.y)
+	_glass_at = _local(left + AMPOULE_X, base - AMPOULE_UP)
 	if _ampoule.visible and is_instance_valid(_controller):
 		_ampoule.text = "×%d" % _controller.ampoules_left()
-	_ampoule.add_theme_font_size_override(&"font_size", AMPOULE_FONT)
-	_ampoule.reset_size()
-	var count := _ampoule.get_minimum_size()
-	var middle := row.get_center().y
-	_icon = Rect2(Vector2(amp.position.x + 2.0, middle - ICON_SIZE.y * 0.5), ICON_SIZE)
-	_ampoule.position = Vector2(_icon.end.x + ICON_GAP, middle - count.y * 0.5)
-	_ring.position = _icon.get_center() - Vector2.ONE * RING_SIZE * 0.5
+	HudDial.on_baseline(_ampoule, _glass_at + Vector2(12.0, 7.0) * AMPOULE_S)
+	_ring.position = _glass_at
 	queue_redraw()
 
 
@@ -98,10 +88,10 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var half := minf(size.x, size.y) * 0.5
-	var center := Vector2(half, half)
-	var radius := half * HudDial.PSY_RADIUS
-	var width := half * HudDial.PSY_WIDTH
+	var k := HudDial.unit(self)
+	var center := size * 0.5
+	var radius := HudDial.PSY_RADIUS * k
+	var width := HudDial.PSY_WIDTH * k
 	var span := HudDial.PSY_TO - HudDial.PSY_FROM
 	HudDial.band(self, center, radius, width, HudDial.PSY_FROM, HudDial.PSY_TO, HudDial.COLOR_PSY_BACK)
 	# §8яа.1: the floor's part dark.
@@ -109,20 +99,26 @@ func _draw() -> void:
 		HudDial.band(self, center, radius, width, HudDial.PSY_FROM, HudDial.PSY_FROM + span * clampf(_base / SCALE_MAX, 0.0, 1.0), COLOR_FLOOR_FILL)
 	var lit := clampf(drawn_total() / SCALE_MAX, 0.0, 1.0)
 	HudDial.band(self, center, radius, width, HudDial.PSY_FROM, HudDial.PSY_FROM + span * lit, fill_color())
-	var inner := radius - width * 0.5 - 2.0
-	var outer := radius + width * 0.5 + 2.0
 	for value in [_threshold(&"psychosis/glitch_mid"), _threshold(&"psychosis/glitch_high")]:
-		HudDial.tick(self, center, inner, outer, HudDial.PSY_FROM + span * clampf(value / SCALE_MAX, 0.0, 1.0), COLOR_THRESHOLD, TICK_WIDTH)
-	if _base > 0.0:
-		HudDial.tick(self, center, inner - 3.0, outer + 3.0, HudDial.PSY_FROM + span * clampf(_base / SCALE_MAX, 0.0, 1.0), COLOR_BASE, TICK_WIDTH)
-	if _loop:
-		HudDial.tick(self, center, inner, outer, HudDial.PSY_TO, COLOR_THRESHOLD, TICK_WIDTH)
-	# The ampoule's sign before its count: a small capsule, pale violet (grey when it may not be pricked).
+		HudDial.tick(self, center, HudDial.PSY_MARK_IN * k, HudDial.PSY_MARK_OUT * k, HudDial.PSY_FROM + span * clampf(value / SCALE_MAX, 0.0, 1.0), HudDial.COLOR_PSY_MARK, 1.6)
 	if _ampoule.visible:
-		var color := _ampoule.get_theme_color(&"font_color")
-		var capsule := StyleBoxFlat.new()
-		capsule.draw_center = false
-		capsule.border_color = color
-		capsule.set_border_width_all(2)
-		capsule.set_corner_radius_all(int(ICON_SIZE.x * 0.5))
-		draw_style_box(capsule, _icon)
+		_draw_ampoule()
+
+
+## The mock-up's ampoule at its anchor: the glass's rounded outline, the liquid
+## in its lower half; grey (the count's grey) when none may be pricked.
+func _draw_ampoule() -> void:
+	var s := AMPOULE_S
+	var off := _ampoule.get_theme_color(&"font_color") != COLOR_AMPOULE
+	var glass := StyleBoxFlat.new()
+	glass.draw_center = false
+	glass.border_color = COLOR_AMPOULE_OFF if off else HudDial.COLOR_VIOLET_PALE
+	glass.set_border_width_all(roundi(GLASS_LINE))
+	glass.set_corner_radius_all(roundi(4.0 * s))
+	glass.anti_aliasing = true
+	draw_style_box(glass, Rect2(_glass_at + Vector2(0.0, -6.0 * s), Vector2(8.0, 16.0) * s))
+	var liquid := StyleBoxFlat.new()
+	liquid.bg_color = COLOR_AMPOULE_OFF if off else HudDial.COLOR_VIOLET
+	liquid.set_corner_radius_all(roundi(2.0 * s))
+	liquid.anti_aliasing = true
+	draw_style_box(liquid, Rect2(_glass_at + Vector2(1.6, 1.0) * s, Vector2(4.8, 7.4) * s))

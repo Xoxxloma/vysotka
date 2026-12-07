@@ -52,7 +52,7 @@ func test_the_armour_bar_over_the_health() -> bool:
 	var number := hud.find_child("ArmorNumber", true, false) as Label
 	check(number != null and number.is_visible_in_tree() and number.text == "+17", "§8як.8 the plate says «+17»: %s" % (number.text if number != null else "none"))
 	check_near(bar.value / bar.max_value, 17.0 / 25.0, "the share left")
-	check_eq((bar.get_theme_stylebox(&"fill") as StyleBoxFlat).bg_color, Palette.GREY, "§8м.2 grey: the steel of §8як.8")
+	check_eq((bar.get_theme_stylebox(&"fill") as StyleBoxFlat).bg_color, HudDial.COLOR_ARMOR, "§8м.2 grey: the mock-up's steel of §8як.8")
 	# Rules §8як.8: the steel plates in the dial, outside the health arc's start - the same square.
 	check(bar.get_global_rect().position.distance_to(health.get_global_rect().position) < 0.6 and bar.get_global_rect().size.distance_to(health.get_global_rect().size) < 0.6,
 		"§8як.8 the plates on the dial's square, the health arc's")

@@ -23,12 +23,17 @@ const HEALTH_LOW_SHARE := 0.25
 ## The author on the panel in the game (7 December): «цифры слишком большие» -
 ## one size for every value, the captions over them smaller, the maxima («/100»,
 ## «/3») smaller still beside their values.
-const PLATE_SMALL_FONT := 13
-const PLATE_CAPTION_FONT := 10
-const PLATE_VALUE_FONT := 19
+## The plate's sizes, the mock-up's (hud_B4, its values_row): the health 22, its
+## maximum 12; the armour 12; the dashes and the psychosis 15, the dashes'
+## maximum 11; the captions 7.
+const PLATE_HEALTH_FONT := 22
+const PLATE_MAX_FONT := 12
+const PLATE_ARMOR_FONT := 12
+const PLATE_VALUE_FONT := 15
+const PLATE_DASH_MAX_FONT := 11
+const PLATE_CAPTION_FONT := 7
+const PANEL_MARGIN := 14.0
 const SIDE_COLUMN := 150.0
-const PSY_SLOT_WIDTH := 56.0
-const AMPOULE_SLOT_WIDTH := 52.0
 const CASING_PIP_SIZE := Vector2(12.0, 26.0)
 const COLOR_CASING := Color(0.8, 0.9, 1.0)
 ## «Заслон» (task 8, rules §8б.11): its mark by the health while it is armed.
@@ -88,14 +93,13 @@ var _health_bar: ProgressBar
 ## Rules §8як.8 (task 27, hud_B4): the dial, its dash arcs, the plate's cells.
 var _dial: HudDial
 var _dash_arcs: HudDial.DashArcs
-var _plate: PanelContainer
+var _plate: Panel
 var _health_max_label: Label
 var _health_text: String = ""
 var _armor_number: String = ""
 var _armor_seam: Control
 var _dash_label: Label
-var _psy_slot: Control
-var _amp_slot: Control
+var _dash_max_label: Label
 ## The dial's charging dash: the player's share of it (RunOverlay.bind_player).
 var dash_recharge := Callable()
 ## §8м.2: the armour's row (its caption, its bar, its number); hidden with none bought.
@@ -237,6 +241,9 @@ func set_health(hp: float, max_hp: float) -> void:
 	# §8як.8: the plate's number big, its maximum small after it.
 	_health_label.text = "%d" % shown
 	_health_max_label.text = "/%d" % shown_max
+	HudDial.after(_health_max_label, _health_label, 3.0)
+	(_armor_bar as HudDial.ArmorArc).health_max = max_hp
+	_armor_bar.queue_redraw()
 	# The number stays a number: the colour only repeats what it says.
 	var low := max_hp > 0.0 and hp <= max_hp * HEALTH_LOW_SHARE
 	_health_fill.bg_color = UiStyle.COLOR_HEALTH_LOW if low else HudDial.COLOR_HEALTH
@@ -278,7 +285,6 @@ func _refresh_armor() -> void:
 		return
 	var on := _max_armor > 0.0
 	_armor_row.visible = on
-	_armor_seam.visible = on
 	_armor_bar.visible = on
 	if not on:
 		return
@@ -339,7 +345,9 @@ func set_dash_charges(current: int, maximum: int) -> void:
 	# §8як.8: the dial's arcs (the charging one's share each frame, _process) and the plate's «2 /3».
 	var share := float(dash_recharge.call()) if dash_recharge.is_valid() else 0.0
 	_dash_arcs.show_charges(current, maximum, share)
-	_dash_label.text = "%d /%d" % [current, maximum]
+	_dash_label.text = "%d" % current
+	_dash_max_label.text = "/%d" % maximum
+	HudDial.after(_dash_max_label, _dash_label, 2.0)
 
 
 ## Dash charges shown as ready and the charges there are places for.
@@ -555,30 +563,30 @@ func _refresh_room_line() -> void:
 	_room_label.text = _room_text + _wave_text + _next_text
 
 
-## Rules §8як.8 (task 27, the author's pick hud_B4): the bottom-left corner - the
-## dial (its disc, the health arc, the armour's plates, the dash arcs) and the
-## plate of numbers under it; to the right of the plate the casing's marks, the
-## screen's and the inspector's marks and the grab's line. The drum and the
-## psychosis arc lie over the same dial in the corner of their own (_build_drum):
-## the shelter shows them without the rest (§8к.8).
+## Rules §8як.8 (task 27, the author's pick hud_B4): the bottom-left corner as
+## the approved mock-up has it (HudDial's numbers, its pixels the UI's) - the dial
+## (its disc, the health arc, the armour's plates, the dash arcs) and the plate of
+## numbers over its foot; right of the plate the casing's marks, the screen's and
+## the inspector's marks and the grab's line. The drum and the psychosis arc lie
+## over the same dial in the corner of their own (_build_drum): the shelter shows
+## them without the rest (§8к.8).
 func _build_resources() -> void:
 	var corner := Control.new()
 	corner.name = "Resources"
 	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pin_bottom_left(corner, Vector2(HudDial.PLATE_WIDTH + SIDE_COLUMN, _panel_height()), 0.0)
+	_pin_bottom_left(corner, HudDial.PANEL + Vector2(SIDE_COLUMN, 0.0))
 	add_child(corner)
 	_resources_corner = corner
 
-	var dial_at := Vector2(_dial_left(), 0.0)
 	_dial = HudDial.new()
 	_dial.name = "Dial"
-	_dial.position = dial_at
+	_dial.position = HudDial.DIAL_AT
 	_dial.size = Vector2(HudDial.SIDE, HudDial.SIDE)
 	corner.add_child(_dial)
 
 	var health := HudDial.HealthArc.new()
 	health.name = "Health"
-	health.position = dial_at
+	health.position = HudDial.DIAL_AT
 	health.size = Vector2(HudDial.SIDE, HudDial.SIDE)
 	corner.add_child(health)
 	_health_bar = health
@@ -587,7 +595,7 @@ func _build_resources() -> void:
 
 	var armor := HudDial.ArmorArc.new()
 	armor.name = "Armor"
-	armor.position = dial_at
+	armor.position = HudDial.DIAL_AT
 	armor.size = Vector2(HudDial.SIDE, HudDial.SIDE)
 	armor.visible = false
 	corner.add_child(armor)
@@ -595,7 +603,7 @@ func _build_resources() -> void:
 
 	_dash_arcs = HudDial.DashArcs.new()
 	_dash_arcs.name = "Dash"
-	_dash_arcs.position = dial_at
+	_dash_arcs.position = HudDial.DIAL_AT
 	_dash_arcs.size = Vector2(HudDial.SIDE, HudDial.SIDE)
 	corner.add_child(_dash_arcs)
 
@@ -603,68 +611,71 @@ func _build_resources() -> void:
 	_build_side(corner)
 
 
-## The plate under the dial: the health «76 /100», the armour «+20», the dashes
-## «2 /3»; the psychosis's and the ampoules' cells are PsychosisArc's (set_cells).
+## The plate over the dial's foot, the mock-up's: «76 /100», «БРОНЯ +20» |
+## «РЫВОК 2 /3» | the psychosis's and the ampoules' (PsychosisArc's, over it).
 func _build_plate(corner: Control) -> void:
-	_plate = PanelContainer.new()
+	_plate = PlatePanel.new()
 	_plate.name = "Plate"
 	_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_plate.position = Vector2(0.0, HudDial.SIDE + HudDial.PLATE_GAP)
-	_plate.size = Vector2(HudDial.PLATE_WIDTH, HudDial.PLATE_HEIGHT)
-	_plate.custom_minimum_size = _plate.size
-	var box := UiStyle.panel_box(HudDial.COLOR_EDGE, HudDial.COLOR_DISC, 2)
-	box.set_corner_radius_all(10)
-	box.content_margin_left = 14.0
-	box.content_margin_right = 10.0
+	_plate.position = HudDial.PLATE_AT
+	_plate.size = HudDial.PLATE_SIZE
+	var box := StyleBoxFlat.new()
+	box.bg_color = HudDial.COLOR_DISC
+	box.border_color = HudDial.COLOR_EDGE
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(HudDial.PLATE_RADIUS)
 	_plate.add_theme_stylebox_override(&"panel", box)
 	corner.add_child(_plate)
-	var cells := HBoxContainer.new()
-	cells.name = "Cells"
-	cells.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cells.add_theme_constant_override(&"separation", 10)
-	cells.alignment = BoxContainer.ALIGNMENT_BEGIN
-	_plate.add_child(cells)
-
-	# The health's value on the others' line: an empty caption's room over it.
-	var health_cell := VBoxContainer.new()
-	health_cell.name = "HealthCell"
-	health_cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	health_cell.alignment = BoxContainer.ALIGNMENT_CENTER
-	health_cell.add_theme_constant_override(&"separation", -2)
-	cells.add_child(health_cell)
-	health_cell.add_child(UiStyle.label(" ", PLATE_CAPTION_FONT, UiStyle.COLOR_TEXT_DIM))
-	var health_line := HBoxContainer.new()
-	health_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	health_line.add_theme_constant_override(&"separation", 2)
-	health_cell.add_child(health_line)
-	_health_label = UiStyle.label("", PLATE_VALUE_FONT, HudDial.COLOR_HEALTH)
-	_health_label.name = "Number"
-	_health_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	health_line.add_child(_health_label)
-	_health_max_label = UiStyle.label("", PLATE_SMALL_FONT, UiStyle.COLOR_TEXT_DIM)
-	_health_max_label.name = "Max"
-	_health_max_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	_health_max_label.size_flags_vertical = Control.SIZE_SHRINK_END
-	health_line.add_child(_health_max_label)
-
-	_armor_seam = _seam(cells)
-	var armor_cell := _plate_cell(cells, "ArmorCell", tr(&"HUD_ARMOR"), UiStyle.COLOR_TEXT_DIM)
-	_armor_label = armor_cell.get_child(1) as Label
-	_armor_label.name = "ArmorNumber"
+	# The mock-up's x of each (from the values' left) and its line's baseline.
+	var left := HudDial.VALUES_LEFT - HudDial.PLATE_AT.x
+	var base := HudDial.VALUES_BASELINE - HudDial.PLATE_AT.y
+	_health_label = _plate_text("Number", PLATE_HEALTH_FONT, HudDial.COLOR_HEALTH, true, Vector2(left, base))
+	_health_max_label = _plate_text("Max", PLATE_MAX_FONT, HudDial.COLOR_WORD, false, Vector2(left + 28.0, base))
+	var armor_cell := Control.new()
+	armor_cell.name = "ArmorCell"
+	armor_cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_plate.add_child(armor_cell)
+	_plate_text("Caption", PLATE_CAPTION_FONT, HudDial.COLOR_WORD, false, Vector2(left + 62.0, base - 13.0), tr(&"HUD_ARMOR").to_upper(), armor_cell)
+	_armor_label = _plate_text("ArmorNumber", PLATE_ARMOR_FONT, HudDial.COLOR_ARMOR, true, Vector2(left + 62.0, base), "", armor_cell)
 	_armor_row = armor_cell
 	_armor_row.visible = false
-	_armor_seam.visible = false
+	_armor_seam = _plate_seam(left + 100.0, base)
+	_plate_seam(left + 156.0, base)
+	_plate_text("DashCaption", PLATE_CAPTION_FONT, HudDial.COLOR_WORD, false, Vector2(left + 112.0, base - 13.0), tr(&"HUD_DASH").to_upper())
+	_dash_label = _plate_text("DashNumber", PLATE_VALUE_FONT, HudDial.COLOR_DASH, true, Vector2(left + 112.0, base))
+	_dash_max_label = _plate_text("DashMax", PLATE_DASH_MAX_FONT, HudDial.COLOR_WORD, false, Vector2(left + 124.0, base))
 
-	_seam(cells)
-	var dash_cell := _plate_cell(cells, "DashCell", tr(&"HUD_DASH"), HudDial.COLOR_DASH)
-	_dash_label = dash_cell.get_child(1) as Label
-	_dash_label.add_theme_color_override(&"font_color", HudDial.COLOR_DASH)
 
-	_seam(cells)
-	_psy_slot = _slot(cells, "PsychosisSlot", PSY_SLOT_WIDTH)
-	_amp_slot = _slot(cells, "AmpouleSlot", AMPOULE_SLOT_WIDTH)
-	for slot: Control in [_psy_slot, _amp_slot, _dash_label]:
-		slot.item_rect_changed.connect(_place_psychosis_cells)
+## A word or a number of the plate, its baseline at `at` (the mock-up's).
+func _plate_text(node_name: String, font_size: int, color: Color, bold: bool, at: Vector2, text: String = "", parent: Node = null) -> Label:
+	var label := UiStyle.label(text, font_size, color)
+	label.name = node_name
+	label.add_theme_constant_override(&"outline_size", 0)
+	label.add_theme_font_override(&"font", HudDial.plate_font(bold, font_size <= PLATE_CAPTION_FONT))
+	(parent if parent != null else _plate).add_child(label)
+	HudDial.on_baseline(label, at)
+	return label
+
+
+## A seam between two cells: the mock-up's steel line from 18 over the baseline to 4 under.
+func _plate_seam(x: float, base: float) -> Control:
+	var seam := ColorRect.new()
+	seam.name = "Seam"
+	seam.color = HudDial.COLOR_EDGE
+	seam.position = Vector2(x - 0.75, base - 18.0)
+	seam.size = Vector2(1.5, 22.0)
+	seam.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_plate.add_child(seam)
+	return seam
+
+
+## The plate's back and its two rivets (the mock-up's).
+class PlatePanel:
+	extends Panel
+
+	func _draw() -> void:
+		for rivet: Vector2 in HudDial.RIVETS:
+			draw_circle(rivet, HudDial.RIVET_RADIUS, HudDial.COLOR_RIVET)
 
 
 ## Right of the plate, its bottom on the plate's: the casing's marks, «Заслон»'s
@@ -675,8 +686,8 @@ func _build_side(corner: Control) -> void:
 	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	side.alignment = BoxContainer.ALIGNMENT_END
 	side.add_theme_constant_override(&"separation", 6)
-	side.position = Vector2(HudDial.PLATE_WIDTH + 12.0, 0.0)
-	side.size = Vector2(SIDE_COLUMN - 12.0, _panel_height())
+	side.position = Vector2(HudDial.PANEL.x + 6.0, 0.0)
+	side.size = Vector2(SIDE_COLUMN - 6.0, HudDial.PANEL.y)
 	corner.add_child(side)
 
 	_grab_bar = ProgressBar.new()
@@ -695,7 +706,7 @@ func _build_side(corner: Control) -> void:
 	_grab_bar.add_theme_stylebox_override(&"background", grab_back)
 	var grab_row := VBoxContainer.new()
 	grab_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	grab_row.add_child(UiStyle.label(tr(&"HUD_GRAB"), PLATE_CAPTION_FONT, UiStyle.COLOR_TEXT_DIM))
+	grab_row.add_child(UiStyle.label(tr(&"HUD_GRAB"), UiStyle.FONT_SMALL - 6, UiStyle.COLOR_TEXT_DIM))
 	grab_row.add_child(_grab_bar)
 	side.add_child(grab_row)
 	_grab_row = grab_row
@@ -723,73 +734,15 @@ func _build_side(corner: Control) -> void:
 	side.add_child(_defect_chip)
 
 
-## A cell of the plate: its caption small over its value.
-func _plate_cell(cells: HBoxContainer, node_name: String, caption: String, caption_color: Color) -> VBoxContainer:
-	var cell := VBoxContainer.new()
-	cell.name = node_name
-	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cell.alignment = BoxContainer.ALIGNMENT_CENTER
-	cell.add_theme_constant_override(&"separation", -2)
-	cells.add_child(cell)
-	cell.add_child(UiStyle.label(caption.to_upper(), PLATE_CAPTION_FONT, caption_color))
-	var value := UiStyle.label("", PLATE_VALUE_FONT)
-	cell.add_child(value)
-	return cell
-
-
-func _seam(cells: HBoxContainer) -> Control:
-	var seam := ColorRect.new()
-	seam.name = "Seam"
-	seam.color = Color(HudDial.COLOR_EDGE, 0.6)
-	seam.custom_minimum_size = Vector2(2.0, 30.0)
-	seam.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	seam.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cells.add_child(seam)
-	return seam
-
-
-func _slot(cells: HBoxContainer, node_name: String, width: float) -> Control:
-	var slot := Control.new()
-	slot.name = node_name
-	slot.custom_minimum_size = Vector2(width, 40.0)
-	slot.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cells.add_child(slot)
-	return slot
-
-
-## The plate's psychosis and ampoule cells, told to the arc in its own space.
-func _place_psychosis_cells() -> void:
-	if psychosis_bar is not PsychosisArc or _psy_slot == null or not is_inside_tree():
-		return
-	var origin := (psychosis_bar as Control).global_position
-	# The caption's and the value's lines of the plate (the dashes' cell's).
-	var caption := (_dash_label.get_parent() as Control).get_child(0) as Control
-	(psychosis_bar as PsychosisArc).set_cells(
-		Rect2(_psy_slot.global_position - origin, _psy_slot.size),
-		Rect2(_amp_slot.global_position - origin, _amp_slot.size),
-		caption.global_position.y - origin.y,
-		Rect2(_dash_label.global_position - origin, _dash_label.size))
-
-
-## The dial's left edge in the corner: centred over the plate.
-static func _dial_left() -> float:
-	return (HudDial.PLATE_WIDTH - HudDial.SIDE) * 0.5
-
-
-static func _panel_height() -> float:
-	return HudDial.SIDE + HudDial.PLATE_GAP + HudDial.PLATE_HEIGHT
-
-
-## Pins `node` of `node_size` to the bottom-left corner, `lift` over its margin.
-static func _pin_bottom_left(node: Control, node_size: Vector2, lift: float) -> void:
+## Pins `node` of `node_size` to the bottom-left corner (the mock-up's margin).
+static func _pin_bottom_left(node: Control, node_size: Vector2) -> void:
 	node.anchor_left = 0.0
 	node.anchor_right = 0.0
 	node.anchor_top = 1.0
 	node.anchor_bottom = 1.0
-	node.offset_left = EDGE_MARGIN
-	node.offset_right = EDGE_MARGIN + node_size.x
-	node.offset_bottom = -EDGE_MARGIN - lift
+	node.offset_left = PANEL_MARGIN
+	node.offset_right = PANEL_MARGIN + node_size.x
+	node.offset_bottom = -PANEL_MARGIN
 	node.offset_top = node.offset_bottom - node_size.y
 
 
@@ -799,9 +752,14 @@ func _build_drum() -> void:
 	var corner := Control.new()
 	corner.name = "Drum"
 	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pin_bottom_left(corner, Vector2(HudDial.SIDE, HudDial.SIDE), HudDial.PLATE_GAP + HudDial.PLATE_HEIGHT)
-	corner.offset_left += _dial_left()
-	corner.offset_right += _dial_left()
+	corner.anchor_left = 0.0
+	corner.anchor_right = 0.0
+	corner.anchor_top = 1.0
+	corner.anchor_bottom = 1.0
+	corner.offset_left = PANEL_MARGIN + HudDial.DIAL_AT.x
+	corner.offset_right = corner.offset_left + HudDial.SIDE
+	corner.offset_top = -PANEL_MARGIN - HudDial.PANEL.y + HudDial.DIAL_AT.y
+	corner.offset_bottom = corner.offset_top + HudDial.SIDE
 	add_child(corner)
 	_drum_corner = corner
 
@@ -823,7 +781,6 @@ func _build_drum() -> void:
 	drum_widget.size = Vector2(side, side)
 	drum_widget.position = Vector2.ONE * (HudDial.SIDE - side) * 0.5
 	rows.add_child(drum_widget)
-	_place_psychosis_cells.call_deferred()
 
 
 ## Last children, so they draw over the rest: the dark hides the HUD too, and

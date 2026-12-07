@@ -266,7 +266,7 @@ func test_layout_holds_at_other_window_sizes() -> bool:
 		var plate := resources.find_child("Plate", true, false) as Control
 		var number := plate.find_child("Number", true, false) as Label
 		check(plate.get_global_rect().grow(0.5).encloses(number.get_global_rect()), "the number sits on the plate at %s" % ui_size)
-		check(plate.get_global_rect().position.y >= bar.get_global_rect().end.y - 0.5, "the plate under the dial at %s" % ui_size)
+		check(plate.get_global_rect().position.y >= bar.get_global_rect().end.y - 12.0, "the plate over the dial's foot at %s" % ui_size)
 		check(bar.get_global_rect().size.x >= 200.0, "the dial is big enough to read at %s" % ui_size)
 
 		overlay.end_screen.show_summary(_summary(false))
