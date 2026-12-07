@@ -84,6 +84,28 @@ const TABLE: Dictionary[String, Array] = {
 	"punch_clock": [["pass_reader", FRONT, 0.4, 0.7]],
 	"soda_machine": [["pass_reader", FRONT, 0.4, 0.6]],
 }
+## Slice C (the lead): the pass reader H2 on every turnstile and on lockers'
+## doors - always, not by the share; the broken module H5 on the broken lathe
+## (when its model comes). [kind, side, low, high, how many along its width].
+const ALWAYS: Dictionary[String, Array] = {
+	"turnstiles": [["pass_reader", FRONT, 0.72, 0.95, 1]],
+	"lockers": [["pass_reader", FRONT, 0.5, 0.62, 2]],
+	"lathe_broken": [["ai_module_broken", FRONT, 0.4, 0.8, 1]],
+}
+## Slice D: the worker's port H1 on the machine a meat proxy stands against:
+## its height's band there, the cable's end this far before its face, the ray
+## from this far out towards the machine.
+const PORT := "worker_port"
+const PORT_BAND := Vector2(0.45, 0.75)
+## When that band misses (a robot's base under its arm, a low stand-in): this one.
+const PORT_LOW := Vector2(0.1, 0.45)
+const PORT_OFF := 0.1
+const PORT_FROM := 0.9
+const RISER_NAME := "PortRiser"
+## A port goes on these only - machines (the lead: «у станков»; "" a lathe's
+## grey stand-in, machine_stub): not a bin of blanks or a rack a proxy may
+## stand against too.
+const PORT_HOSTS: Array[String] = ["cnc_lathe", "control_cabinet", "server_cabinet", "sewing_row", "fabric_arm", "assembly_line", "conveyor_end", "robot_arm", "manipulator_arm", "pouring_robot", "cupola", "electrical_panel", "engine_generator", ""]
 ## The press's frame (its posts at the plate's sides): its servo and module.
 const PRESS: Array = [["servo", SIDES, 0.15, 0.6], ["ai_module_big", SIDES, 0.15, 0.6]]
 ## Rays start this far outside a model's box; an inner margin of its face; tries.
@@ -118,10 +140,13 @@ static func dress_room(layout: RoomLayout, look: Node3D) -> int:
 	var placed := 0
 	for node in look.find_children("*", "Node3D", true, false):
 		var item := node as KitItem
-		if item == null or not TABLE.has(item.prop) or item.get_child_count() == 0:
+		if item == null or item.get_child_count() == 0 or not (TABLE.has(item.prop) or ALWAYS.has(item.prop)):
 			continue
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([layout.dress_seed, String(layout.id), String(look.get_path_to(item))])
+		if ALWAYS.has(item.prop):
+			placed += _dress_always(item, rng)
+			continue
 		if rng.randf() >= tuned(&"overlays/share"):
 			continue
 		placed += dress_item(item, rng)
@@ -163,7 +188,11 @@ static func _dress_model(space: Node3D, model: Node3D, rows: Array, rng: RandomN
 		order[j] = keep
 	order.push_front(first)
 	var count := rng.randi_range(1, clampi(most, 1, order.size()))
+	# Not on top of one already there (a port, slice D).
 	var spots: Array[Vector3] = []
+	for child in model.get_children():
+		if String(child.name).begins_with(NODE_PREFIX):
+			spots.append(_relative(child as Node3D, item).origin)
 	var placed := 0
 	for row: Array in order:
 		if placed >= count:
@@ -171,20 +200,155 @@ static func _dress_model(space: Node3D, model: Node3D, rows: Array, rng: RandomN
 		var hit := _find(meshes, box, row, rng, spots)
 		if hit.is_empty():
 			continue
-		var overlay := make(String(row[0]))
-		if overlay == null:
+		if _attach(item, model, String(row[0]), hit["at"], hit["normal"], rng) == null:
 			continue
-		_seat(overlay, String(row[0]), hit["at"], hit["normal"], rng)
-		# Under the prop's model node: it breaks and hides with it.
-		var holder := Node3D.new()
-		holder.name = NODE_PREFIX + String(row[0])
-		holder.transform = _relative(model, item).affine_inverse() * overlay.transform
-		overlay.transform = Transform3D.IDENTITY
-		holder.add_child(overlay)
-		model.add_child(holder)
 		spots.append(hit["at"])
 		placed += 1
 	return placed
+
+
+## The overlay `name` on `model` (of `item`) at `at` on the face of `normal`
+## (the item's space), under the model's node: it breaks and hides with it.
+static func _attach(item: Node3D, model: Node3D, name: String, at: Vector3, normal: Vector3, rng: RandomNumberGenerator) -> Node3D:
+	var overlay := make(name)
+	if overlay == null:
+		return null
+	_seat(overlay, name, at, normal, rng)
+	var holder := Node3D.new()
+	# Numbered: a second child of the same name would be renamed «@Node3D@…»
+	# and lost to whoever looks for the prefix.
+	holder.name = "%s%s-%d" % [NODE_PREFIX, name, model.get_child_count()]
+	holder.transform = _relative(model, item).affine_inverse() * overlay.transform
+	overlay.transform = Transform3D.IDENTITY
+	holder.add_child(overlay)
+	model.add_child(holder)
+	return holder
+
+
+## Slice C: ALWAYS's rows on `item` - each `count` along its width, evenly.
+static func _dress_always(item: KitItem, rng: RandomNumberGenerator) -> int:
+	var model := _model_of(item)
+	if model == null:
+		return 0
+	var meshes := _meshes(model, item)
+	if meshes.is_empty():
+		return 0
+	var box := _box(meshes)
+	var placed := 0
+	for row: Array in ALWAYS[item.prop]:
+		var count := int(row[4])
+		for i in count:
+			var x := box.position.x + box.size.x * (float(i) + 0.5) / count
+			for attempt in TRIES * 2:
+				var y := rng.randf_range(box.position.y + box.size.y * float(row[2]), box.position.y + box.size.y * float(row[3]))
+				var hit := _ray(meshes, Vector3(x + rng.randf_range(-0.14, 0.14), y, box.end.z + RAY_OUT), Vector3.FORWARD)
+				if hit.is_empty() or (hit["normal"] as Vector3).dot(Vector3.BACK) < SQUARE:
+					continue
+				if _attach(item, model, String(row[0]), hit["at"], hit["normal"], rng) != null:
+					placed += 1
+				break
+	return placed
+
+
+## Slice D (the lead): the worker's port H1 on the machine each meat proxy
+## stands against, and its cable's end ("to", MeatProxies' decor) moved onto
+## it - run between ObstacleLook (the machines' kits) and PlaceLook (which lays
+## the cables); a riser of the cable's own tube from the floor into the port.
+## Proxies at walls keep theirs. Returns how many ports.
+static func ports(layout: RoomLayout, look: Node3D) -> int:
+	if tuned(&"overlays/on") < 0.5 or not room_takes(layout):
+		return 0
+	var machines := Workshops.fused_machines(layout)
+	var placed := 0
+	for index in MeatProxies.of(layout):
+		var cable := MeatProxies.cable_of(layout, index)
+		if cable.is_empty() or not cable.has("to"):
+			continue
+		var to: Vector2 = cable["to"]
+		var machine := -1
+		for j in layout.obstacles.size():
+			if machines.has(layout.obstacles[j]) and layout.obstacles[j].grow(0.3).has_point(to):
+				machine = j
+				break
+		if machine < 0:
+			continue
+		var item := _item_near(look.get_node_or_null(NodePath("Obstacle%d" % machine)), look, to)
+		if item == null:
+			continue
+		var model := _model_of(item)
+		var meshes := _meshes(model, item)
+		if meshes.is_empty():
+			continue
+		var out := layout.obstacles[index].get_center() - to
+		if out.length() < 0.01:
+			continue
+		out = out.normalized()
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([layout.dress_seed, String(layout.id), "port", index])
+		var to_item := _relative(item, look).affine_inverse()
+		var box := _box(meshes)
+		var way := to_item.basis * Vector3(-out.x, 0.0, -out.y)
+		way.y = 0.0
+		way = way.normalized()
+		for attempt in TRIES * 3:
+			var band := PORT_BAND if attempt < TRIES else PORT_LOW
+			var along := Vector2(-out.y, out.x) * rng.randf_range(-0.45, 0.45)
+			var start := to_item * Vector3(to.x + out.x * PORT_FROM + along.x, 0.0, to.y + out.y * PORT_FROM + along.y)
+			start.y = box.position.y + box.size.y * rng.randf_range(band.x, band.y)
+			var hit := _ray(meshes, start, way)
+			if hit.is_empty() or (hit["normal"] as Vector3).dot(-way) < SQUARE:
+				continue
+			if _attach(item, model, PORT, hit["at"], hit["normal"], rng) == null:
+				break
+			var from_item := _relative(item, look)
+			var socket: Vector3 = from_item * ((hit["at"] as Vector3) + (hit["normal"] as Vector3) * 0.06)
+			var face := (from_item.basis * (hit["normal"] as Vector3))
+			face.y = 0.0
+			face = face.normalized()
+			var foot := Vector2(socket.x, socket.z) + Vector2(face.x, face.z) * PORT_OFF
+			cable["to"] = foot
+			look.add_child(_riser(foot, socket, face, index))
+			placed += 1
+			break
+	return placed
+
+
+## Of the kits' things under `holder` (an obstacle's), the one with a model
+## nearest to `to` (the room's floor).
+static func _item_near(holder: Node, look: Node3D, to: Vector2) -> KitItem:
+	if holder == null:
+		return null
+	var best: KitItem = null
+	var best_distance := INF
+	for node in holder.find_children("*", "Node3D", true, false):
+		var item := node as KitItem
+		if item == null or _model_of(item) == null or not PORT_HOSTS.has(item.prop):
+			continue
+		var at := _relative(item, look).origin
+		var distance := Vector2(at.x, at.z).distance_to(to)
+		if distance < best_distance:
+			best_distance = distance
+			best = item
+	return best
+
+
+## The cable's rise from its end on the floor (`foot`) into the port's socket.
+static func _riser(foot: Vector2, socket: Vector3, face: Vector3, index: int) -> MeshInstance3D:
+	var points := PackedVector3Array([
+		Vector3(foot.x, MeatProxies.CABLE_RADIUS, foot.y),
+		Vector3(foot.x, socket.y * 0.45, foot.y) + face * 0.04,
+		socket + face * 0.08,
+		socket,
+	])
+	var riser := MeshInstance3D.new()
+	riser.name = "%s%d" % [RISER_NAME, index]
+	riser.mesh = MeatProxies.tube(points, MeatProxies.CABLE_RADIUS)
+	var rubber := StandardMaterial3D.new()
+	rubber.albedo_color = MeatProxies.CABLE_COLOR
+	rubber.roughness = 0.6
+	riser.material_override = rubber
+	riser.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return riser
 
 
 ## The overlay `name`'s model brought to its size, lifted; null without it.
@@ -300,6 +464,11 @@ static func _seat(overlay: Node3D, name: String, at: Vector3, normal: Vector3, r
 	overlay.transform = Transform3D(basis, at + normal * 0.005)
 
 
+## The overlay's kind by its holder's name ("Overlay_<kind>-<n>").
+static func kind_of(holder: Node) -> String:
+	return String(holder.name).trim_prefix(NODE_PREFIX).get_slice("-", 0)
+
+
 ## The prop's model node of `item` (KitItem's drawn child).
 static func _model_of(item: KitItem) -> Node3D:
 	for child in item.get_children():
@@ -311,7 +480,11 @@ static func _model_of(item: KitItem) -> Node3D:
 ## Its meshes with their transforms in the item's space.
 static func _meshes(model: Node3D, item: Node3D) -> Array:
 	var out: Array = []
-	for node in model.find_children("*", "MeshInstance3D", true, false):
+	# (A stand-in's model node is its mesh itself: a machine_stub's box.)
+	var found: Array[Node] = model.find_children("*", "MeshInstance3D", true, false)
+	if model is MeshInstance3D:
+		found.push_front(model)
+	for node in found:
 		var mesh := node as MeshInstance3D
 		if mesh.mesh == null or String(mesh.name).ends_with("Xray") or String(mesh.get_parent().name).begins_with(NODE_PREFIX):
 			continue

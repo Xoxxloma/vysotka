@@ -301,6 +301,9 @@ static func dress(arena: Arena) -> void:
 		_hide_blocks(geometry, layout)
 	else:
 		ObstacleLook.dress(layout, geometry, look)
+	# Tier 2's ports (H1) on the machines the meat proxies stand against, their
+	# cables' ends moved onto them - before PlaceLook lays the cables.
+	Overlays.ports(layout, look)
 	PlaceLook.dress(layout, look)
 	# R-69: the north tube the neon's generator (in PlaceLook.dress) took the
 	# place of comes down, its light with it.

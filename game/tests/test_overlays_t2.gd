@@ -4,6 +4,9 @@
 ## room's seed. Each sits in its place: on the prop's own mesh (a ray), the
 ## sensor and the relay on top, a moving thing's on its fixed base, the
 ## ladle's servo on its traverse. Each lives under the prop's model node.
+## Slice C: the pass reader H2 on every turnstile and on the lockers' doors,
+## always. Slice D: the worker's port H1 on the machine each meat proxy stands
+## against, its cable's end moved onto it, a riser of the cable up into it.
 extends TestCase
 
 const SOURCE := &"test_overlays_t2"
@@ -17,7 +20,7 @@ func cleanup() -> void:
 
 func _arena(id: StringName) -> Arena:
 	var arena := Arena.new()
-	arena.layout = AssemblyHall.make() if id == AssemblyHall.ID else RoomTemplates.make(id)
+	arena.layout = AssemblyHall.make() if id == AssemblyHall.ID else (Stairway.make() if id == Stairway.ID else RoomTemplates.make(id))
 	add_node(arena)
 	return arena
 
@@ -53,13 +56,17 @@ func test_about_sixty_percent_each_in_its_place() -> bool:
 			if on.is_empty():
 				continue
 			dressed += 1
-			check(on.size() <= int(Overlays.tuned(&"overlays/most")), "%s: 1-3 on its %s: %d" % [id, item.prop, on.size()])
+			var own := on.filter(func(holder: Node) -> bool: return Overlays.kind_of(holder) != Overlays.PORT)
+			check(own.size() <= int(Overlays.tuned(&"overlays/most")), "%s: 1-3 on its %s: %d" % [id, item.prop, own.size()])
 			var kinds: Array = (Overlays.TABLE[item.prop] as Array).map(func(row: Array) -> String: return String(row[0]))
 			var model := Overlays._model_of(item)
 			var meshes := Overlays._meshes(model, item)
 			var box := Overlays._box(meshes)
 			for holder: Node3D in on:
-				var kind := String(holder.name).trim_prefix(Overlays.NODE_PREFIX)
+				var kind := Overlays.kind_of(holder)
+				# (A port is a proxy's, slice D: on any machine one stands against.)
+				if kind == Overlays.PORT:
+					continue
 				check(kinds.has(kind), "%s: %s a %s's own kind" % [id, kind, item.prop])
 				check(holder.get_parent() == model, "under its prop's model node: it breaks with it")
 				var at := Overlays._relative(holder, item).origin
@@ -116,7 +123,67 @@ func test_the_press_on_its_frame_never_its_head() -> bool:
 	var on := model.find_children(Overlays.NODE_PREFIX + "*", "Node3D", false, false)
 	check(on.size() >= 1 and on.size() <= 2, "the lead: its servo and module on its frame: %d" % on.size())
 	for holder: Node in on:
-		var kind := String(holder.name).trim_prefix(Overlays.NODE_PREFIX)
+		var kind := Overlays.kind_of(holder)
 		check(kind == "servo" or kind == "ai_module_big", "H4 or H7: %s" % kind)
 	check(press.find_children(Overlays.NODE_PREFIX + "*", "Node3D", true, false).size() == on.size(), "none on its head or its ram")
+	return true
+
+
+func test_readers_on_every_turnstile_and_the_lockers() -> bool:
+	var arena := _arena(Stairway.ID)
+	await physics_frames(1)
+	var turnstiles := 0
+	var lockers := 0
+	for node: Node in arena.find_children("*", "Node3D", true, false):
+		var item := node as KitItem
+		if item == null or item.get_child_count() == 0:
+			continue
+		var readers := item.find_children(Overlays.NODE_PREFIX + "pass_reader-*", "Node3D", true, false)
+		if item.prop == "turnstiles":
+			turnstiles += 1
+			check_eq(readers.size(), 1, "§C a reader on each turnstile")
+		elif item.prop == "lockers":
+			lockers += 1
+			check_eq(readers.size(), 2, "§C readers on the lockers' doors")
+	check(turnstiles >= 3 and lockers >= 1, "control: the checkpoint's turnstiles %d, lockers %d" % [turnstiles, lockers])
+	return true
+
+
+func test_ports_at_the_machines_and_the_cables_onto_them() -> bool:
+	var ports := 0
+	for id: StringName in [&"t2_lathe_hall", &"t2_sewing_hall", &"t2_foundry", &"t2_shaft_room"]:
+		var arena := _arena(id)
+		await physics_frames(1)
+		var layout := arena.layout
+		var machines := Workshops.fused_machines(layout)
+		var feet: Array[Vector2] = []
+		for holder: Node in arena.find_children(Overlays.NODE_PREFIX + Overlays.PORT + "-*", "Node3D", true, false):
+			var at := arena.to_local((holder as Node3D).global_position)
+			feet.append(Vector2(at.x, at.z))
+		for index in MeatProxies.of(layout):
+			var cable := MeatProxies.cable_of(layout, index)
+			var to: Vector2 = cable.get("to", Vector2.INF)
+			var at_machine := false
+			for j in layout.obstacles.size():
+				if machines.has(layout.obstacles[j]) and layout.obstacles[j].grow(0.45).has_point(to) and String(layout.obstacle_kind(j)).trim_prefix(PlaceRooms.KIT_PREFIX) in ["cnc_lathe", "machine_stub", "sewing_row", "assembly_line", "pouring_robot"]:
+					at_machine = true
+			if not at_machine:
+				continue
+			var near := feet.filter(func(foot: Vector2) -> bool: return foot.distance_to(to) < Overlays.PORT_OFF + 0.2)
+			check(not near.is_empty(), "§D %s: the proxy %d's cable ends at a port: %s" % [id, index, to])
+			check(arena.find_child("%s%d" % [Overlays.RISER_NAME, index], true, false) != null, "§D %s: its cable rises into the port" % id)
+			if not near.is_empty():
+				ports += 1
+		arena.queue_free()
+		await physics_frames(1)
+	check(ports >= 1, "control: ports at machines in the workshops: %d" % ports)
+	return true
+
+
+func test_no_port_on_a_bin_of_blanks() -> bool:
+	var arena := _arena(&"t2_lathe_hall")
+	await physics_frames(1)
+	for node: Node in arena.find_children("*", "Node3D", true, false):
+		if node is KitItem and (node as KitItem).prop == "parts_bin":
+			check(node.find_children(Overlays.NODE_PREFIX + Overlays.PORT + "-*", "Node3D", true, false).is_empty(), "§D the lead: ports at machines, not on a bin")
 	return true
