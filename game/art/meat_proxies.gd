@@ -13,6 +13,12 @@
 ## the doors' fronts, the hero's and the enemies' spawn points, the hazards, the
 ## fused's rails and the walls' mounts (the neon's, the hologram's: laid before,
 ## kept); facing away from what it stands against, its cable to it.
+## No. 62 (the lead): 1-2 of a workshop's seated in a connection chair (No. 9,
+## worker_chair) at a machine - the chair's back to it, the sitter facing the
+## room, its nape on the chair's head unit's socket by a short cable, the chair's
+## own cable from its foot over the floor to the machine (the decor's "to": a
+## point of its own, to move onto the machine's port N1 later); one body, the
+## chair's and the legs' (SEATED_SIZE).
 class_name MeatProxies
 extends RefCounted
 
@@ -47,6 +53,10 @@ const CABLE_SIDE := 0.45
 ## (its head's twitch every this many seconds)}.
 const CABLE := "meat_cable"
 const TWITCH_SEC := Vector2(6.0, 12.0)
+## No. 62: how many of a workshop's seated (at machines only; none in the
+## checkpoint), by a seed of their own; their body (width, depth along its facing).
+const SEATED_COUNT := Vector2i(1, 2)
+const SEATED_SIZE := Vector2(0.6, 1.0)
 
 
 ## How many proxies a tier-2 room of form `form` takes (0: none).
@@ -76,20 +86,51 @@ static func place(layout: RoomLayout, form: StringName, seed: int) -> int:
 		if EntryPoints.walk_clear(layout, point, layout.inward_normal(point)):
 			clear_ways.append(index)
 	var machines := _shuffled(_spots_of(layout, Workshops.fused_machines(layout)), rng)
+	for spot in machines:
+		spot["machine"] = true
 	var walls := _shuffled(_wall_spots(layout), rng)
+	# No. 62: the seated first, at machines (their own seed: the rest's draws kept).
+	var seated_left := 0
+	if Workshops.FACTORY_FORMS.has(form):
+		var seat_rng := RandomNumberGenerator.new()
+		seat_rng.seed = hash(["meat_seated", String(layout.id), seed])
+		seated_left = mini(seat_rng.randi_range(SEATED_COUNT.x, SEATED_COUNT.y), count)
 	var placed := 0
 	for spot: Dictionary in machines + walls:
 		if placed >= count:
 			break
-		var rect := Rect2(spot["at"] - SIZE * 0.5, SIZE)
+		var seated := seated_left > 0 and bool(spot.get("machine", false))
+		var rect := _rect_at(spot, seated)
+		if seated and not _fits(layout, rect, spot["out"], rails, clear_ways):
+			seated = false
+			rect = _rect_at(spot, false)
 		if not _fits(layout, rect, spot["out"], rails, clear_ways):
 			continue
 		var index := _add(layout, rect, spot["out"])
-		layout.decor.append({"kind": CABLE, "obstacle": index,
+		var item := {"kind": CABLE, "obstacle": index,
 			"to": spot["back"] + Vector2(-spot["out"].y, spot["out"].x) * rng.randf_range(-CABLE_SIDE, CABLE_SIDE),
-			"phase": rng.randf(), "twitch": rng.randf_range(TWITCH_SEC.x, TWITCH_SEC.y)})
+			"phase": rng.randf(), "twitch": rng.randf_range(TWITCH_SEC.x, TWITCH_SEC.y)}
+		if seated:
+			item["seated"] = true
+			seated_left -= 1
+		layout.decor.append(item)
 		placed += 1
 	return placed
+
+
+## The body of a proxy at `spot`: its back BACK_GAP off what it stands against,
+## SIZE standing, SEATED_SIZE seated (its depth along `spot`'s out).
+static func _rect_at(spot: Dictionary, seated: bool) -> Rect2:
+	var out_way: Vector2 = spot["out"]
+	var size := SEATED_SIZE if seated else Vector2(SIZE.x, SIZE.x)
+	var at: Vector2 = spot["back"] + out_way * (BACK_GAP + size.y * 0.5)
+	var box := Vector2(size.y, size.x) if absf(out_way.x) > 0.5 else size
+	return Rect2(at - box * 0.5, box)
+
+
+## True when `layout`'s proxy obstacle `index` is seated (No. 62).
+static func is_seated(layout: RoomLayout, index: int) -> bool:
+	return bool(cable_of(layout, index).get("seated", false))
 
 
 ## The indices of `layout`'s proxies (obstacles of KIND).
@@ -155,12 +196,17 @@ static func _along(from: Vector2, to: Vector2, out_way: Vector2, off: float) -> 
 ## `rails` and the other proxies.
 static func _fits(layout: RoomLayout, rect: Rect2, out_way: Vector2, rails: PackedVector2Array, clear_ways: Array[int]) -> bool:
 	var at := rect.get_center()
-	if not layout.is_free(at, SIZE.x * 0.5 + 0.02) or layout.on_machine(at, SIZE.x * 0.5):
-		return false
+	# Its half depth along its facing and half width (a seated one's longer).
+	var half := absf(rect.size.dot(out_way.abs())) * 0.5
+	var side := minf(rect.size.x, rect.size.y) * 0.5
+	for t: float in [-1.0, 0.0, 1.0]:
+		var point := at + out_way * (half - side) * t
+		if not layout.is_free(point, side + 0.02) or layout.on_machine(point, side):
+			return false
 	# The floor before it free (the lead's plan: a slot between a column and a
 	# machine's face is R-55's "touch" both ways, but a face 0.3 m before his).
-	var ahead := SIZE.x * 0.5 + FRONT_STEP
-	while ahead <= SIZE.x * 0.5 + PASSAGE + 0.001:
+	var ahead := half + FRONT_STEP
+	while ahead <= half + PASSAGE + 0.001:
 		if not layout.is_free(at + out_way * ahead, FRONT_RADIUS):
 			return false
 		ahead += FRONT_STEP
@@ -277,6 +323,21 @@ const STANCE_NAME := &"stance"
 static var _stance: Animation
 
 
+## No. 62: the seated one's chair (its model, its height: its seat 0.55 m, its
+## head unit's socket at the head - the clip's own seat, 0.48, put the socket at
+## the neck) and its clip (Mixamo «Sitting With Breathing Idle», the README's
+## main), its hips over the chair's Seat point this high and back.
+const CHAIR := "worker_chair"
+const CHAIR_HEIGHT := 1.35
+const SEATED_FILE := "res://art/characters/meat_proxy/anims/mixamo/sitting_breathing.fbx"
+const SEATED_NAME := &"seated"
+const SEAT_HIPS_UP := 0.1
+const SEAT_HIPS_BACK := 0.0
+## Its nape's cable to the chair's socket: how far it sags under the straight line.
+const NAPE_SAG := 0.12
+static var _seated_clip: Animation
+
+
 ## Its cable (a tube): its width, the piece fixed to the nape's socket
 ## (CablePort's +Z: the way the cable left it, down) - it follows the head - and
 ## where it meets the floor behind the figure.
@@ -302,6 +363,7 @@ static func build(holder: Node3D, layout: RoomLayout, index: int) -> int:
 	figure.phase = float(item.get("phase", 0.0))
 	figure.twitch = float(item.get("twitch", TWITCH_SEC.x))
 	figure.cable_to = item.get("to", rect.get_center()) as Vector2
+	figure.seated = bool(item.get("seated", false))
 	figure.position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
 	figure.rotation.y = deg_to_rad(-layout.obstacle_yaw(index))
 	holder.add_child(figure)
@@ -339,6 +401,61 @@ static func tube(points: PackedVector3Array, radius: float) -> ArrayMesh:
 	return surface.commit()
 
 
+## The cables' rubber.
+static func cable_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = CABLE_COLOR
+	material.roughness = 0.85
+	return material
+
+
+## The cable's piece on a nape's socket (it follows the head): CABLE_TOP long
+## along the socket's +Z, from it out.
+static func socket_piece(material: Material) -> MeshInstance3D:
+	var top := MeshInstance3D.new()
+	top.name = "CableTop"
+	var piece := CylinderMesh.new()
+	piece.top_radius = CABLE_RADIUS
+	piece.bottom_radius = CABLE_RADIUS
+	piece.height = CABLE_TOP
+	piece.radial_segments = CABLE_SIDES
+	top.mesh = piece
+	top.material_override = material
+	# The cylinder's axis (+Y) along the socket's +Z, from it out.
+	top.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	top.position = Vector3(0.0, 0.0, CABLE_TOP * 0.5)
+	return top
+
+
+## `points` on from `down` over the floor to `end` (a slight bend on the way).
+static func floor_run(points: PackedVector3Array, down: Vector3, end: Vector3) -> void:
+	var run := end - down
+	var steps := maxi(int(run.length() / 0.25), 1)
+	var aside := Vector3(-run.z, 0.0, run.x).normalized() * 0.08
+	for i in range(1, steps + 1):
+		var t := float(i) / steps
+		points.append(down + run * t + aside * sin(PI * t))
+
+
+## A still cable through `points` (its node's space), toon-lit, no shadow.
+static func cable_mesh(name: String, points: PackedVector3Array, material: Material) -> MeshInstance3D:
+	var cable := MeshInstance3D.new()
+	cable.name = name
+	cable.mesh = tube(points, CABLE_RADIUS)
+	cable.material_override = material
+	cable.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ArtToon.attach(cable)
+	return cable
+
+
+## No. 62: a seated proxy's look - stood by its clip and its chair, never put on
+## the floor by its soles (its feet hang a little: the chair's seat is the clip's
+## and 7 cm).
+class SeatedLook extends CharacterVisual:
+	func _grounds() -> bool:
+		return false
+
+
 ## One proxy: its model on a CharacterVisual (no host, no spot: no enemy), its
 ## stance at its own phase, its head's rare twitch (HeadJerk), its cable from
 ## its nape's socket down to the floor behind it (its +Z: a look faces -Z) and
@@ -349,12 +466,20 @@ class Figure extends Node3D:
 	var twitch: float = 8.0
 	## Its cable's end on the floor (the room's x, z).
 	var cable_to: Vector2 = Vector2.ZERO
+	## No. 62: seated in its chair (built at its back, its +Z).
+	var seated: bool = false
 	var look: CharacterVisual
 	var jerk: HeadJerk
+	## Its cable: from its nape down to the floor and to `cable_to` - seated, from
+	## its nape to its chair's socket (the chair's own: chair_cable).
 	var cable: MeshInstance3D
+	var chair: Node3D
+	var chair_cable: MeshInstance3D
 
 	func _ready() -> void:
-		look = CharacterVisual.new()
+		if seated:
+			_build_chair()
+		look = SeatedLook.new() if seated else CharacterVisual.new()
 		look.name = "Look"
 		look.model_name = MeatProxies.MODEL
 		look.height = MeatProxies.HEIGHT
@@ -368,6 +493,9 @@ class Figure extends Node3D:
 
 	func _stand() -> void:
 		if look == null or not look.has_model():
+			return
+		if seated:
+			_sit()
 			return
 		var player := look.animation_player
 		if MeatProxies._stance == null and ResourceLoader.exists(MeatProxies.STANCE_FILE):
@@ -399,6 +527,104 @@ class Figure extends Node3D:
 		await get_tree().process_frame
 		_lay_cable()
 
+	## No. 62: the chair at its back (its front +Z turned to the figure's front,
+	## -Z), its back on the body's back edge.
+	func _build_chair() -> void:
+		var scene := ObstacleLook.scene_of(MeatProxies.CHAIR)
+		if scene == null:
+			return
+		var box := ObstacleLook.bounds_of(MeatProxies.CHAIR)
+		var size := MeatProxies.CHAIR_HEIGHT / maxf(box.size.y, 0.001)
+		chair = scene.instantiate() as Node3D
+		chair.name = "Chair"
+		chair.set_meta(&"prop", MeatProxies.CHAIR)
+		PropLight.lift(chair)
+		chair.scale = Vector3.ONE * size
+		chair.rotation.y = PI
+		var middle_z := MeatProxies.SEATED_SIZE.y * 0.5 - box.size.z * size * 0.5
+		var shift := Basis(Vector3.UP, PI) * Vector3(-box.get_center().x, 0.0, -box.get_center().z) * size
+		chair.position = Vector3(shift.x, -box.position.y * size, middle_z + shift.z)
+		add_child(chair)
+
+	## Its chair's point `name` (Seat, Port, Floor) in its own space; ZERO if none.
+	func chair_point(name: String) -> Vector3:
+		var point := chair.find_child(name, true, false) as Node3D if chair != null else null
+		return to_local(point.global_position) if point != null else Vector3.ZERO
+
+	## No. 62: its seated clip at its own phase, its hips put over the chair's
+	## seat (the look moved: no grounding - SeatedLook), its twitch, its cables.
+	func _sit() -> void:
+		var player := look.animation_player
+		if MeatProxies._seated_clip == null and ResourceLoader.exists(MeatProxies.SEATED_FILE):
+			var to_model := ArtModel.to_root(look.skeleton, look.model)
+			var to_skeleton := player.get_node(player.root_node).get_path_to(look.skeleton)
+			MeatProxies._seated_clip = MixamoClip.retarget(load(MeatProxies.SEATED_FILE) as PackedScene, look.skeleton, to_model, to_skeleton, MixamoClip.HIPS_HEIGHT)
+			if MeatProxies._seated_clip != null:
+				MeatProxies._seated_clip.loop_mode = Animation.LOOP_LINEAR
+		var clip := MeatProxies._seated_clip
+		if clip != null:
+			var library := AnimationLibrary.new()
+			library.add_animation(MeatProxies.SEATED_NAME, clip)
+			player.add_animation_library(MeatProxies.STANCE_LIBRARY, library)
+			look.idle_animation = "%s/%s" % [MeatProxies.STANCE_LIBRARY, MeatProxies.SEATED_NAME]
+			# Seated at once - no blend in from the look's standing frame (it sat
+			# down at the room's start; the look plays it on as its idle after).
+			look.set(&"_freeze_left", -1.0)
+			player.speed_scale = 1.0
+			player.play(look.idle_animation, 0.0)
+			var time := phase * clip.length
+			player.seek(time, true)
+			# Its hips (as the clip has them at its phase) over the chair's seat.
+			var hips := look.skeleton.find_bone(MixamoClip.HIPS)
+			if hips >= 0 and chair != null:
+				var pose: Dictionary = MixamoClip.pose_at(clip, look.skeleton, time)
+				var drawn := to_local(look.skeleton.global_transform * (pose[hips] as Transform3D).origin)
+				var wanted := chair_point("Seat") + Vector3(0.0, MeatProxies.SEAT_HIPS_UP, MeatProxies.SEAT_HIPS_BACK)
+				look.position += wanted - drawn
+		jerk = HeadJerk.new()
+		jerk.name = "HeadJerk"
+		jerk.period = twitch
+		jerk.left = twitch * phase
+		jerk.sign_seed = hash([phase, twitch])
+		look.skeleton.add_child(jerk)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_lay_seated_cables()
+
+	## Seated: the nape's cable (its piece on the socket, then a short sag to the
+	## chair's Port) and the chair's own from its Floor point to `cable_to`.
+	func _lay_seated_cables() -> void:
+		var material := MeatProxies.cable_material()
+		var socket := port()
+		if socket != null and chair != null:
+			var top := MeatProxies.socket_piece(material)
+			socket.add_child(top)
+			ArtToon.attach(top)
+			var start := to_local(socket.global_transform * Vector3(0.0, 0.0, MeatProxies.CABLE_TOP * 0.8))
+			var end := chair_point("Port")
+			var bend := (start + end) * 0.5 - Vector3(0.0, MeatProxies.NAPE_SAG, 0.0)
+			var points := PackedVector3Array()
+			for i in 13:
+				var t := float(i) / 12.0
+				points.append(start.lerp(bend, t).lerp(bend.lerp(end, t), t))
+			cable = MeatProxies.cable_mesh("Cable", points, material)
+			add_child(cable)
+		if chair != null:
+			var foot := chair_point("Floor")
+			var down := Vector3(foot.x, MeatProxies.CABLE_FLOOR_Y, foot.z + 0.08)
+			var points := PackedVector3Array([foot, down])
+			MeatProxies.floor_run(points, down, _end_here())
+			chair_cable = MeatProxies.cable_mesh("ChairCable", points, material)
+			add_child(chair_cable)
+
+	## `cable_to` in its own space, on the floor.
+	func _end_here() -> Vector3:
+		var room := get_parent() as Node3D
+		var end_in_room := Vector3(cable_to.x, MeatProxies.CABLE_FLOOR_Y, cable_to.y)
+		var end := to_local(room.to_global(end_in_room) if room != null else end_in_room)
+		end.y = MeatProxies.CABLE_FLOOR_Y
+		return end
+
 	## The socket (CablePort, a BoneAttachment3D on the head) or null.
 	func port() -> Node3D:
 		return look.model.find_child("CablePort", true, false) as Node3D if look != null and look.has_model() else null
@@ -409,50 +635,23 @@ class Figure extends Node3D:
 		var socket := port()
 		if socket == null:
 			return
-		var material := StandardMaterial3D.new()
-		material.albedo_color = MeatProxies.CABLE_COLOR
-		material.roughness = 0.85
-		var top := MeshInstance3D.new()
-		top.name = "CableTop"
-		var piece := CylinderMesh.new()
-		piece.top_radius = MeatProxies.CABLE_RADIUS
-		piece.bottom_radius = MeatProxies.CABLE_RADIUS
-		piece.height = MeatProxies.CABLE_TOP
-		piece.radial_segments = MeatProxies.CABLE_SIDES
-		top.mesh = piece
-		top.material_override = material
-		# The cylinder's axis (+Y) along the socket's +Z, from it out.
-		top.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-		top.position = Vector3(0.0, 0.0, MeatProxies.CABLE_TOP * 0.5)
+		var material := MeatProxies.cable_material()
+		var top := MeatProxies.socket_piece(material)
 		socket.add_child(top)
 		# Its still part from just inside the top piece's end (the stance's head
 		# moves a little; the overlap hides it).
 		var start := to_local(socket.global_transform * Vector3(0.0, 0.0, MeatProxies.CABLE_TOP * 0.8))
 		var down := Vector3(0.0, MeatProxies.CABLE_FLOOR_Y, MeatProxies.CABLE_FLOOR_BACK)
-		var room := get_parent() as Node3D
-		var end_in_room := Vector3(cable_to.x, MeatProxies.CABLE_FLOOR_Y, cable_to.y)
-		var end := to_local(room.to_global(end_in_room) if room != null else end_in_room)
-		end.y = MeatProxies.CABLE_FLOOR_Y
+		var end := _end_here()
 		var points := PackedVector3Array()
 		# Hanging: a curve from the socket down, sagging back off the body.
 		var bend := Vector3((start.x + down.x) * 0.5, down.y + (start.y - down.y) * 0.25, maxf(start.z, down.z) + 0.12)
 		for i in 13:
 			var t := float(i) / 12.0
 			points.append(start.lerp(bend, t).lerp(bend.lerp(down, t), t))
-		# Over the floor to its end (a slight bend on the way).
-		var floor_run := end - down
-		var steps := maxi(int(floor_run.length() / 0.25), 1)
-		var aside := Vector3(-floor_run.z, 0.0, floor_run.x).normalized() * 0.08
-		for i in range(1, steps + 1):
-			var t := float(i) / steps
-			points.append(down + floor_run * t + aside * sin(PI * t))
-		cable = MeshInstance3D.new()
-		cable.name = "Cable"
-		cable.mesh = MeatProxies.tube(points, MeatProxies.CABLE_RADIUS)
-		cable.material_override = material
-		cable.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		MeatProxies.floor_run(points, down, end)
+		cable = MeatProxies.cable_mesh("Cable", points, material)
 		add_child(cable)
-		ArtToon.attach(cable)
 		ArtToon.attach(top)
 
 

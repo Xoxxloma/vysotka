@@ -127,9 +127,12 @@ func test_the_figures_in_the_room() -> bool:
 			continue
 		var look := looks[0] as CharacterVisual
 		check(not EnemyLine.is_lined(look.model), "§5 no enemy: no red line round it")
-		check(look.animation_player.is_playing() and String(look.animation_player.current_animation).ends_with(String(MeatProxies.STANCE_NAME)), "§5 standing in its stance: %s" % look.animation_player.current_animation)
+		check(look.animation_player.is_playing() and String(look.animation_player.current_animation).ends_with(String(_clip_of(figure))), "§5 in its stance (No. 62: seated in its chair): %s" % look.animation_player.current_animation)
 		phases.append(look.animation_player.current_animation_position)
-		await _check_cable_and_twitch(figure)
+		if bool(figure.get(&"seated")):
+			await _check_seated(figure)
+		else:
+			await _check_cable_and_twitch(figure)
 	if phases.size() > 1:
 		phases.sort()
 		check(phases[-1] - phases[0] > 0.2, "§5 each at its own phase: %s" % [phases])
@@ -140,8 +143,94 @@ func test_the_figures_in_the_room() -> bool:
 		var looks := (node as Node3D).find_children("*", "CharacterVisual", true, false)
 		if not looks.is_empty() and (looks[0] as CharacterVisual).has_model():
 			var player := (looks[0] as CharacterVisual).animation_player
-			check(player.is_playing() and String(player.current_animation).ends_with(String(MeatProxies.STANCE_NAME)), "§5 breathing on, a second later: %s" % player.current_animation)
+			check(player.is_playing() and String(player.current_animation).ends_with(String(_clip_of(node))), "§5 breathing on, a second later: %s" % player.current_animation)
 	return true
+
+
+func _clip_of(figure: Node) -> StringName:
+	return MeatProxies.SEATED_NAME if bool(figure.get(&"seated")) else MeatProxies.STANCE_NAME
+
+
+## No. 62 (the lead): 1-2 of each workshop's seated, each at a machine - its
+## chair's back to it (under FLUSH), facing the room, its body the chair's and its
+## legs' (SEATED_SIZE along its facing); none seated in the checkpoint nor where
+## no machine is (the shaft room's winches and trunks are none).
+func test_the_seated_at_machines() -> bool:
+	var seen := 0
+	for id in _places():
+		var form := _form(id)
+		if MeatProxies.count_range(form).y == 0:
+			continue
+		for mirrored: bool in [false, true]:
+			for seed in SEEDS:
+				var layout := RoomTemplates.make(id, mirrored, AssemblyPicks.new(), seed)
+				var label := "%s%s seed %d" % [id, " mirrored" if mirrored else "", seed]
+				var seated: Array[int] = []
+				for index in MeatProxies.of(layout):
+					if MeatProxies.is_seated(layout, index):
+						seated.append(index)
+				if not Workshops.FACTORY_FORMS.has(form) or Workshops.fused_machines(layout).is_empty():
+					check(seated.is_empty(), "No. 62 %s: none seated here (no machines)" % label)
+					continue
+				# The shaft room's four small machines stand flush by its walls and its
+				# shaft: a chair and the legs before it leave no 2.5 m way (R-55) - none
+				# seated there may be (the probe: every spot of theirs fails it).
+				var least := 0 if id == &"t2_shaft_room" else MeatProxies.SEATED_COUNT.x
+				check(seated.size() >= least and seated.size() <= MeatProxies.SEATED_COUNT.y, "No. 62 %s: %d-%d seated (%d)" % [label, least, MeatProxies.SEATED_COUNT.y, seated.size()])
+				for index in seated:
+					seen += 1
+					var rect := layout.obstacles[index]
+					check(is_equal_approx(maxf(rect.size.x, rect.size.y), MeatProxies.SEATED_SIZE.y) and is_equal_approx(minf(rect.size.x, rect.size.y), MeatProxies.SEATED_SIZE.x), "%s: its body the chair's and its legs': %s" % [label, rect.size])
+					var yaw := deg_to_rad(-layout.obstacle_yaw(index))
+					# Its front (a look's -Z) turned by its yaw; its back the other way.
+					var front := Vector2(-sin(yaw), -cos(yaw))
+					var back_edge := rect.get_center() - front * (MeatProxies.SEATED_SIZE.y * 0.5 + MeatProxies.BACK_GAP)
+					var at_machine := false
+					for machine in Workshops.fused_machines(layout):
+						at_machine = at_machine or machine.grow(0.05).has_point(back_edge)
+					check(at_machine, "No. 62 %s: its chair's back to a machine (%s)" % [label, back_edge])
+	check(seen > 0, "control: seated proxies seen")
+	return true
+
+
+## No. 62 in a room: its chair at its back, the sitter's hips over the chair's
+## seat, its feet over the floor, its nape's cable to the chair's socket, the
+## chair's own over the floor to its end (to the machine).
+func _check_seated(figure: Node3D) -> void:
+	var chair := figure.get(&"chair") as Node3D
+	check(chair != null and not chair.find_children("*", "MeshInstance3D", true, false).is_empty(), "No. 62 its chair (No. 9)")
+	if chair == null:
+		return
+	var look := figure.get(&"look") as CharacterVisual
+	var skeleton := look.skeleton
+	var hips := skeleton.find_bone(MixamoClip.HIPS)
+	var drawn := figure.to_local(skeleton.global_transform * skeleton.get_bone_global_pose(hips).origin)
+	var seat: Vector3 = figure.call(&"chair_point", "Seat")
+	check(absf(drawn.y - seat.y - MeatProxies.SEAT_HIPS_UP) < 0.04, "No. 62 its hips on the seat: %.2f over it" % (drawn.y - seat.y))
+	check(Vector2(drawn.x - seat.x, drawn.z - seat.z).length() < 0.06, "and over its middle: %s" % (drawn - seat))
+	check(seat.z > -MeatProxies.SEATED_SIZE.y * 0.5 and chair.position.z > 0.0, "the chair behind, the sitter facing out (its -Z)")
+	for bone_name: String in ["LeftToeBase", "RightToeBase"]:
+		var toe := skeleton.find_bone(MixamoClip.BONE_PREFIX + bone_name)
+		if toe >= 0:
+			var at := figure.to_local(skeleton.global_transform * skeleton.get_bone_global_pose(toe).origin)
+			check(at.y > -0.03 and at.y < 0.15, "its %s over the floor, not in it: %.2f" % [bone_name, at.y])
+			check(at.z > -MeatProxies.SEATED_SIZE.y * 0.5 - 0.05, "its feet in its body: %.2f" % at.z)
+	var socket := figure.call(&"port") as Node3D
+	var cable := figure.get(&"cable") as MeshInstance3D
+	check(socket != null and cable != null and cable.mesh != null, "its nape's cable")
+	if socket != null and cable != null and cable.mesh != null:
+		var box := cable.mesh.get_aabb()
+		check(box.grow(0.05).has_point(cable.to_local(socket.global_transform * Vector3(0.0, 0.0, MeatProxies.CABLE_TOP * 0.8))), "from its socket")
+		var port_at: Vector3 = figure.call(&"chair_point", "Port")
+		check(box.grow(0.05).has_point(cable.to_local(figure.to_global(port_at))), "to the chair's socket (Port)")
+	var chair_cable := figure.get(&"chair_cable") as MeshInstance3D
+	check(chair_cable != null and chair_cable.mesh != null, "the chair's own cable")
+	if chair_cable != null and chair_cable.mesh != null:
+		var box := chair_cable.mesh.get_aabb()
+		check(box.position.y <= MeatProxies.CABLE_FLOOR_Y + MeatProxies.CABLE_RADIUS + 0.01, "down on the floor: %.3f" % box.position.y)
+		var to: Vector2 = figure.get(&"cable_to")
+		var room := figure.get_parent() as Node3D
+		check(box.grow(0.05).has_point(chair_cable.to_local(room.to_global(Vector3(to.x, MeatProxies.CABLE_FLOOR_Y, to.y)))), "to its end at the machine (later its port N1)")
 
 
 ## Slice B: its cable from its nape's socket - a piece on the socket, the rest
