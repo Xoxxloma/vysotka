@@ -5,8 +5,9 @@
 ## recovery shorter; §8яв.3а: never the windup) grow by `shock/step` 10 %, up to
 ## `shock/cap` +60 %; its speed only up to `shock/speed_cap` +5 % (about 6.9 m/s,
 ## slower than the hero's 7). The growth is seen: redder (a red overlay on its
-## model, red is the enemy's) and bigger (up to `shock/size_cap` x1.1); the line
-## «ПЛАН N %» over an elite one only. Killed early is cheaper.
+## model, red is the enemy's) and bigger (up to `shock/size_cap` x1.25, task 28:
+## its look only, its body and radius as they were); the line «ПЛАН N %» over
+## an elite one only. Killed early is cheaper.
 ## Its look: the creep's model.
 class_name Shock
 extends Creep
@@ -19,7 +20,7 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"shock/step": 0.1,
 	&"shock/cap": 0.6,
 	&"shock/speed_cap": 0.05,
-	&"shock/size_cap": 0.1,
+	&"shock/size_cap": 0.25,
 }
 ## Its line over an elite one (the strings' SHOCK_PLAN «ПЛАН %d %%»).
 const PLAN_KEY := &"SHOCK_PLAN"
