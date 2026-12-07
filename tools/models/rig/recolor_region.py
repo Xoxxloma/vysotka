@@ -45,8 +45,13 @@ w, h = image.size
 mask = Image.new('L', (w, h), 0)
 draw = ImageDraw.Draw(mask)
 count = 0
+material_index = js['materials'].index(mat)
 for mesh in js['meshes']:
     for prim in mesh['primitives']:
+        # Only the primitives painted by this texture (a prop's own material has
+        # UVs of its own).
+        if prim.get('material', 0) != material_index:
+            continue
         a = prim['attributes']
         v = glb.read(a['POSITION'])
         uv = glb.read(a['TEXCOORD_0'])

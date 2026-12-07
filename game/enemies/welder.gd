@@ -15,9 +15,11 @@
 ## `welder/first` 2 s after it comes, then `welder/cooldown` 3 s between them.
 ## Health `welder/hp` - the shooter's 40 (tier 2 scales it). The beam's look:
 ## an amber arc (orange, not the elite's gold) with a red core of the harm,
-## amber sparks at its end. Its look till its art: the shooter's model, a
-## welding mask before its face, two tanks on its back, a torch in its hand -
-## primitives (no yellow-black stripes: gold on an enemy is the elite's).
+## amber sparks at its end. Task 28, §5: its look its own model (WelderLook:
+## the mask, the torch at TorchTip burning white-blue, the tanks light steel with
+## red caps; its body a capsule of radius 0.35), the beam drawn from the
+## torch's nozzle; without the model (the capsules asked for, a clone without
+## LFS) the old primitives - a mask, two tanks, a torch - on the capsule.
 class_name Welder
 extends Shooter
 
@@ -249,7 +251,7 @@ func _show_beam(on: bool) -> void:
 	_sparks.visible = on
 	if not on:
 		return
-	var from := muzzle()
+	var from := _beam_from()
 	var end := beam_end()
 	var to := Vector3(end.x, from.y, end.z)
 	var length := maxf(from.distance_to(to), 0.05)
@@ -289,9 +291,24 @@ static func _glow(color: Color) -> StandardMaterial3D:
 	return glow
 
 
-## The mask before its face, the tanks on its back, the torch in its hand.
+## Where the beam is drawn from: its torch's nozzle when its model has one, the
+## muzzle otherwise (its harm is the muzzle's line either way).
+func _beam_from() -> Vector3:
+	var look := visual.get_node_or_null(^"Look") as WelderLook if visual != null else null
+	if look != null:
+		var tip := look.torch_tip()
+		if tip.is_finite():
+			return tip
+	return muzzle()
+
+
+## Without its model only: the mask before its face, the tanks on its back, the
+## torch in its hand (the model has its own).
 func _dress() -> void:
 	if visual == null:
+		return
+	var look := visual.get_node_or_null(^"Look") as CharacterVisual
+	if look != null and look.has_model():
 		return
 	# The model faces -Z (Enemy.face).
 	visual.add_child(_box("Mask", Vector3(0.34, 0.3, 0.06), Vector3(0.0, 1.62, -0.2), MASK))

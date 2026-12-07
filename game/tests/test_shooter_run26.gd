@@ -2,13 +2,12 @@
 ## window x0.8-1.4 for every role): the shooter's run fits its speed - its
 ## clip's own pace (the planted foot's, MixamoClip.planted_pace) at most 1.4 and
 ## at least 0.8 of the way under its speed - for the shooter, and for the fixer
-## and the welder who wear its look.
+## who wears its look (the welder on its own look since task 28: test_welder_look28).
 extends TestCase
 
 const SCENES := {
 	"shooter": ["res://enemies/shooter.tscn", &"shooter/speed"],
 	"fixer": ["res://enemies/fixer.tscn", &"fixer/speed"],
-	"welder": ["res://enemies/welder.tscn", &"welder/speed"],
 }
 
 
