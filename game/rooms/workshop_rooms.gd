@@ -240,6 +240,11 @@ static func _lathe_hall() -> RoomLayout:
 	for z: float in LATHE_STUBS:
 		kits.append([&"machine_stub", Vector2(-3.8, z), -90.0])
 		kits.append([&"machine_stub", Vector2(3.8, z), 90.0])
+	# Tier 2's props, batch A (docs/levels/tier2.md #11): a mesh bin of blanks by a
+	# lathe - flush with its inner side and its column's south face (one mass with
+	# them, R-55), off the niches between the lathes (their hazards), one a side.
+	kits.append([&"parts_bin", Vector2(-10.1, -1.6), -90.0])
+	kits.append([&"parts_bin", Vector2(10.1, 4.1), 90.0])
 	PlaceRooms._kits(layout, kits)
 	PlaceRooms._dress(layout, [
 		[&"upravdom_eye", Vector2(-2.5, -8.98), 0.0],
@@ -300,6 +305,13 @@ static func _foundry() -> RoomLayout:
 		[&"slag_heap", Vector2(4.0, -8.2), 0.0],
 		[&"slag_heap", Vector2(-8.2, 8.2), 0.0],
 		[&"oil_barrels", Vector2(11.3, 3.5), 0.0],
+		# Tier 2's props, batch A (docs/levels/tier2.md 1.2, #19: «у края - два
+		# робота-разливщика»): their bases flush with the pit's west and east edges
+		# (their blocks the bases only), their arms over the pit beside the ladle -
+		# one by its north half, one by its south; the pit's edge between them free
+		# for the knocked to fall.
+		[&"pouring_robot", Vector2(-2.4, -2.6), -90.0],
+		[&"pouring_robot", Vector2(2.4, -0.4), 90.0],
 	])
 	PlaceRooms._dress(layout, [
 		[&"upravdom_eye", Vector2(-3.5, -8.98), 0.0],
@@ -464,8 +476,9 @@ static func _dormitory() -> RoomLayout:
 	PlaceRooms._things(layout, [])
 	var kits: Array = []
 	for z: float in [-6.7, -1.6, 3.5]:
-		kits.append([&"basement_bed", Vector2(-10.15, z), -90.0])
-		kits.append([&"basement_bed", Vector2(10.15, z), 90.0])
+		# Tier-2 props, batch A: the workers' bunk beds (bunk_bed: basement_bed's block, tier 1's own kept).
+		kits.append([&"bunk_bed", Vector2(-10.15, z), -90.0])
+		kits.append([&"bunk_bed", Vector2(10.15, z), 90.0])
 	kits.append_array([
 		[&"overall_rack", Vector2(-8.1, -7.7), 0.0],
 		[&"lockers", Vector2(-5.4, 7.7), 180.0],

@@ -48,6 +48,11 @@ const KITS: Array = [
 	["shop_bench", Vector2(-10.5, -2.5), 90.0],
 	["shop_bench", Vector2(-10.5, 2.5), 90.0],
 	["tech_cabinets", Vector2(10.0, 0.0), -90.0],
+	# Tier 2's props, batch A (docs/levels/tier2.md #16: «ворота цеха»): the shop's
+	# sliding gates flush with the north wall between the door out (its frame,
+	# PlaceRooms.DOOR_HALF) and the north-east lathe - the far wall, the camera at
+	# 55° draws them above it, never across the fight; the ways in kept.
+	["factory_gates", Vector2(3.15, -7.75), 0.0],
 ]
 const LAMPS: Array[Vector2] = [Vector2(-5.5, -2.0), Vector2(5.5, -2.0), Vector2(-5.5, 2.5), Vector2(5.5, 2.5)]
 ## §8яв.6а: the loudspeaker on the west wall's north pilaster's face.

@@ -75,6 +75,8 @@ const KITS: Dictionary[String, StringName] = {
 	# halls' ways are measured on them: flush or 2.5 m) - none grows.
 	"cnc_lathe": NONE, "machine_stub": NONE, "guard_booth": NONE, "locker_bench": NONE, "assembly_line": NONE, "cupola": NONE, "mould_row": NONE,
 	"slag_heap": NONE, "oil_barrels": NONE, "ladle_hoist": NONE, "crane_bridge": NONE,
+	# Tier 2's props, batch A without stand-ins: at their own size too.
+	"factory_gates": NONE, "parts_bin": NONE, "pouring_robot": NONE,
 	"truss_run": NONE, "loudspeaker": NONE, "sewing_row": NONE, "mannequins": NONE,
 	"cloth_rolls": NONE, "overall_rack": NONE, "cutting_table": NONE, "winch": NONE,
 	"cable_trunks": NONE, "lift_cage": NONE, "lockers": NONE, "helmet_shelf": NONE,
