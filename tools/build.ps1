@@ -14,6 +14,12 @@
 # build\commit.txt naming the commit. Then the junction is removed (only the
 # link: cmd /c rmdir) and so is the worktree.
 #
+# Before the export tools\art_gaps.py looks for what the game asks for that its
+# game\ does not hold (a model, a clip, a prop left in assets\ only: build
+# task-28's fixer) - a gap stops the build with its name. Its python is this
+# folder's .venv; with -Commit the outer build checks the commit's worktree
+# before the inner build (told -ArtChecked).
+#
 # Everything stays inside the project folder: Godot runs in self-contained mode
 # (.tools\godot\_sc_), so export templates live in .tools\godot\editor_data\ and
 # nothing is installed for the whole machine.
@@ -32,7 +38,9 @@ param(
     # commit's worktree, never in the shared folder. It stops if the strings table
     # (game\text\strings.csv) still holds a [TODO] stub, unless -AllowTodo.
     [switch]$Slice,
-    [switch]$AllowTodo
+    [switch]$AllowTodo,
+    # Set by the outer -Commit build: its worktree's art gaps are checked already.
+    [switch]$ArtChecked
 )
 
 $ErrorActionPreference = "Stop"
@@ -120,6 +128,28 @@ function Set-SliceExport([string]$dir) {
     return $true
 }
 
+# The art gaps of the project folder $dir (tools\art_gaps.py with this folder's
+# .venv): $true when none; else $false with them in $script:gapFailure.
+$script:gapFailure = ""
+function Test-ArtGaps([string]$dir) {
+    $python = Join-Path $root ".venv\Scripts\python.exe"
+    $checker = Join-Path $PSScriptRoot "art_gaps.py"
+    if (-not (Test-Path $python) -or -not (Test-Path $checker)) {
+        $script:gapFailure = "the art gaps check needs $python and $checker"
+        return $false
+    }
+    $lines = Invoke-Native $python @("-X", "utf8", $checker, "--root", $dir)
+    $code = $LASTEXITCODE
+    $lines | ForEach-Object { Write-Host "       $_" }
+    if ($code -ne 0) {
+        $gaps = @($lines | Where-Object { $_ -like "GAP *" })
+        $script:gapFailure = "art gaps: the game asks for what its game\ does not hold ($($gaps.Count)): " + (($gaps | Select-Object -First 3) -join " | ")
+        return $false
+    }
+    Write-Host "[ ok ] art gaps: none"
+    return $true
+}
+
 if ($Slice -and -not $Commit) { Fail "-Slice builds a commit only: add -Commit <hash> (the preset is changed in its worktree, not in the shared folder)" }
 
 # 0. A commit: built in a worktree of its own, see the top of the file.
@@ -151,11 +181,13 @@ if ($Commit) {
             $failure = "$($pointers.Count) Git LFS file(s) of $short are not here, only their pointers (run 'git lfs pull'): $($pointers[0])"
         } elseif ($Slice -and -not (Set-SliceExport $work)) {
             $failure = $script:sliceFailure
+        } elseif (-not (Test-ArtGaps $work)) {
+            $failure = $script:gapFailure
         } else {
             New-Item -ItemType Directory -Force (Split-Path -Parent $innerScript) | Out-Null
             Copy-Item $PSCommandPath $innerScript -Force
             New-Item -ItemType Junction -Path $link -Target (Join-Path $root ".tools") | Out-Null
-            $inner = @("-ExecutionPolicy", "Bypass", "-File", $innerScript, "-SmokeFrames", "$SmokeFrames")
+            $inner = @("-ExecutionPolicy", "Bypass", "-File", $innerScript, "-SmokeFrames", "$SmokeFrames", "-ArtChecked")
             if ($SkipCheck) { $inner += "-SkipCheck" }
             & powershell @inner
             $innerCode = $LASTEXITCODE
@@ -227,6 +259,9 @@ if ($missing) {
 }
 $version = (Get-Content (Join-Path $templatesDir "version.txt") -TotalCount 1).Trim()
 if ($version -ne $templateVersion) { Fail "templates are version '$version', the editor needs '$templateVersion'" }
+
+# 2b. What the game asks for and its game\ lacks: no build with a gap.
+if (-not $ArtChecked -and -not (Test-ArtGaps $root)) { Fail $script:gapFailure }
 
 # 3. Export. Only the files of the last export go: the author's logs and settings stay.
 New-Item -ItemType Directory -Force $outDir | Out-Null
