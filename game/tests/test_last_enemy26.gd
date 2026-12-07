@@ -68,7 +68,8 @@ static func _attacked(enemy: Enemy) -> bool:
 	if enemy is Fixer:
 		return (enemy as Fixer).zones_set > 0
 	if enemy is Support:
-		return (enemy as Support).is_beaming()
+		# §8як.18: its aura holds somebody (the healer's «attack»).
+		return (enemy as Support).aura_count() > 0
 	return false
 
 

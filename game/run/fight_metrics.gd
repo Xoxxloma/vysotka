@@ -20,7 +20,7 @@
 ##     (rules 2.16-2.19), thrown or knocked in;
 ##   hits_together {"1", "2", "3+"}: for each hit the hero took, how many came
 ##     within SIMULTANEOUS_SEC up to it (itself too); hits_together_max;
-##   healers {seen, lived_sec, healed, beams_broken (by the hero)},
+##   healers {seen, lived_sec, healed, hits_in_aura (the hero's on a healer whose aura held somebody, §8як.18)},
 ##   brutes {seen, hits_in_windup, hits_in_jam (the hero's blows)},
 ##   shooters {seen, bursts, rivets_hero, rivets_own, rivets_shield};
 ##   creeps {poised (how many times a creep turned hard, rules 2.4),
@@ -158,7 +158,7 @@ func begin_room(label: String = "") -> void:
 		"shield_rivets": 0,
 		"hits_together": {"1": 0, "2": 0, "3+": 0},
 		"hits_together_max": 0,
-		"healers": {"seen": 0, "lived_sec": 0.0, "healed": 0.0, "beams_broken": 0},
+		"healers": {"seen": 0, "lived_sec": 0.0, "healed": 0.0, "hits_in_aura": 0},
 		"brutes": {
 			"seen": 0, "hits_in_windup": 0, "hits_in_jam": 0,
 			"friendly_hits": _zeros(BRUTE_ATTACKS), "friendly_kills": _zeros(BRUTE_ATTACKS),
@@ -371,9 +371,9 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 			_room["brutes"]["hits_in_windup"] += 1
 		elif state == Brute.State.JAMMED:
 			_room["brutes"]["hits_in_jam"] += 1
-	elif victim.role == ROLE_SUPPORT and victim.has_method(&"is_beaming") and victim.call(&"is_beaming"):
-		# The healer drops its beam on the same hit, after this signal.
-		_room["healers"]["beams_broken"] += 1
+	elif victim is Support and (victim as Support).has_aura() and (victim as Support).aura_count() > 0:
+		# §8як.18: the hero at a healer while its aura holds somebody (was: its beam broken).
+		_room["healers"]["hits_in_aura"] += 1
 
 
 func _on_player_hit(hit: HitInfo) -> void:

@@ -206,9 +206,10 @@ func test_the_roles() -> bool:
 		_wait(0.1)
 	Events.player_hit.emit(HitInfo.make(5.0, HitInfo.KIND_AREA, shooter, Vector3.ZERO, 0.0, Rivet.TAG))
 	Events.enemy_hit.emit(creep, HitInfo.make(5.0, HitInfo.KIND_AREA, shooter, Vector3.ZERO, 0.0, Rivet.TAG))
-	healer.beam_target = creep
+	# §8як.18: a hit while its aura holds somebody counts, one while it holds nobody not.
+	healer.aura_members.assign([creep])
 	Events.enemy_hit.emit(healer, _by_hero(10.0))
-	healer.beam_target = null
+	healer.aura_members.clear()
 	Events.enemy_hit.emit(healer, _by_hero(10.0))
 	healer.healed_total = 12.5
 	# A creep turned hard twice (rules 2.4); the hero hit it once hard, once soft.
@@ -226,7 +227,7 @@ func test_the_roles() -> bool:
 	check_eq([shooters["seen"], shooters["bursts"], shooters["rivets_hero"], shooters["rivets_own"], shooters["rivets_shield"]], [1, 2, 1, 1, 0], "the shooter's bursts and where its rivets went")
 	var healers: Dictionary = room["healers"]
 	check_eq(healers["seen"], 1, "one healer")
-	check_eq(healers["beams_broken"], 1, "the hero broke one beam (the second hit found none)")
+	check_eq(healers["hits_in_aura"], 1, "§8як.18 the hero hit it once while its aura held somebody (the second hit found it alone)")
 	check_near(healers["healed"], 12.5, "it healed 12.5, alive still")
 	check_near(healers["lived_sec"], 2.5, "and has lived 2.5 s so far", 0.05)
 	Events.enemy_died.emit(healer, _by_hero(10.0))

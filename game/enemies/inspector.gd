@@ -157,6 +157,12 @@ func can_beam(_other: Enemy) -> bool:
 	return false
 
 
+## Rules §8як.18: the aura is the tier-1 healer's; its own mechanic the stamp
+## (and a hit stuns it, as the healer's beam once did).
+func has_aura() -> bool:
+	return false
+
+
 ## True while its stamp is raised.
 func is_stamping() -> bool:
 	return _warn_left > 0.0

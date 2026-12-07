@@ -175,6 +175,8 @@ const BASE_TUNING: Dictionary[StringName, float] = {
 ## What kind of enemy this is: &"creep", &"brute" (later &"support"). Loot and the
 ## run log read it. Set by the subclass in _init().
 var role: StringName = &""
+## Rules §8як.18: an aura's touch lasts this long (a healer touches every tick).
+const AURA_HOLD := 0.15
 ## Set by make_elite() before the enemy enters the tree.
 var is_elite: bool = false
 ## What guards it (rules §8в.13-14, add_guard): the brute's armour, an elite's shield.
@@ -234,6 +236,9 @@ var _path_goal: Vector3 = Vector3.INF
 var _repath_left: float = 0.0
 var _stun_left: float = 0.0
 var _enrage_left: float = 0.0
+## Rules §8як.18: in a healer's aura this long more - each healer's tick that
+## covers it sets it again (AURA_HOLD): one aura or two the same (a time, no count).
+var _aura_left: float = 0.0
 ## «Конспект» (rules §8л.13): seconds left of the slow and how fast it walks then.
 var _slow_left: float = 0.0
 var _slow_scale: float = 1.0
@@ -339,6 +344,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_enrage_left = maxf(_enrage_left - delta, 0.0)
 	_slow_left = maxf(_slow_left - delta, 0.0)
+	_tick_aura(delta)
 	_tick_marks(delta)
 	if _holder != null:
 		_follow_holder()
@@ -609,15 +615,53 @@ func is_slowed() -> bool:
 	return _slow_left > 0.0
 
 
-## Multiplier of the walking speed: more than 1 while enraged, less while slowed.
+## Multiplier of the walking speed: more than 1 while enraged or raged in a
+## healer's aura (§8як.18: ×(1 + support/aura_rage)), less while slowed.
 func pace() -> float:
 	var enraged := tune(&"glitch/enrage_speed") if is_enraged() else 1.0
-	return enraged * (_slow_scale if is_slowed() else 1.0)
+	var raged := 1.0 + aura_rage() if in_aura() else 1.0
+	return enraged * raged * (_slow_scale if is_slowed() else 1.0)
 
 
-## Multiplier of the pause after an attack: less than 1 while enraged.
+## Multiplier of the pause after an attack: less than 1 while enraged, and in a
+## healer's aura (§8як.18: its attacks ×(1 + support/aura_rage) as often - the
+## pauses between them, never a windup: the telegraphs read as ever).
 func rest_scale() -> float:
-	return tune(&"glitch/enrage_recovery") if is_enraged() else 1.0
+	var enraged := tune(&"glitch/enrage_recovery") if is_enraged() else 1.0
+	return enraged / (1.0 + aura_rage() if in_aura() else 1.0)
+
+
+# --- a healer's aura (rules §8як.18) -------------------------------------------
+
+## A healer's aura covers it now (Support, each of its ticks): AURA_HOLD more.
+func touch_aura() -> void:
+	if health != null and not health.is_dead():
+		_aura_left = AURA_HOLD
+
+
+## True while a healer's aura covers it: healed, raged.
+func in_aura() -> bool:
+	return _aura_left > 0.0
+
+
+## Its rage off at once (its healer died: the aura popped).
+func clear_aura() -> void:
+	_aura_left = 0.0
+
+
+## The rage of an aura: support/aura_rage (+25 %).
+static func aura_rage() -> float:
+	return Tuning.f(&"support/aura_rage", Support.TUNING[&"support/aura_rage"])
+
+
+## In an aura: its health back support/aura_heal of its most a second (never
+## the armour: Health.heal).
+func _tick_aura(delta: float) -> void:
+	if _aura_left <= 0.0:
+		return
+	_aura_left = maxf(_aura_left - delta, 0.0)
+	if health != null and not health.is_dead():
+		health.heal(health.max_hp * Tuning.f(&"support/aura_heal", Support.TUNING[&"support/aura_heal"]) * delta)
 
 
 ## True when the player's grab can take this enemy now.

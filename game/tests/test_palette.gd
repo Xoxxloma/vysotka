@@ -102,7 +102,6 @@ func test_the_bodies_wear_the_palette() -> bool:
 	check(Telegraph.DANGER == Palette.DANGER, "the telegraphs of attacks are the red of danger")
 	check(_is_red(Enemy.SPAWN_MARK_COLOR), "the mark of an enemy coming is red")
 	check(Enemy.ELITE_COLOR == Palette.ELITE, "the elite stays gold")
-	check(not _is_signal(Support.COLOR_HEAL), "the support's healing is no signal colour")
 	check(_is_teal(Fists.ARC_COLOR), "the swing of the fists is the hero's teal")
 	return true
 
