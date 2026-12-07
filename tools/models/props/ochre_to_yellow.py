@@ -7,7 +7,11 @@ stamp was: paint, stripes, bodies. What glows (the lead: «отсвет раск
 металла — янтарный, не красный») - the bright ones (value >= GLOW_V) of a prop
 that glows (GLOW_PROPS: the ladle's melt, the cupola's tapping spout) - to the
 tech's amber (hue AMBER) instead; brightness alone tells no glow from paint (the
-gates' and the conveyor's stripes are as bright). Both the textures inside model.glb (its BIN packed anew, no stale
+gates' and the conveyor's stripes are as bright). And as the game draws them:
+PropLight lifts a prop's colours x LIFT 1.8, a channel stopping at 1 - a rusty
+brown (hue under 0.10) lifted clips its red and turns ochre (QA's colours reads
+the picture x its albedo colour): such pixels lose a little saturation till,
+lifted, they are out of the window. Both the textures inside model.glb (its BIN packed anew, no stale
 bytes) and those Godot took out of it beside it (model_0.jpg, model_Image_0.jpg,
 ...: what the game draws). Checked again after the JPEG's encoding.
     python ochre_to_yellow.py [--check] <prop folder or model.glb> ...
@@ -28,6 +32,10 @@ YELLOW = 0.165
 AMBER = 0.085
 GLOW_V = 0.9
 GLOW_PROPS = {"ladle_hoist", "cupola"}
+# PropLight.LIFT: the colours of a prop as drawn.
+LIFT = 1.8
+# The fix's window wider by this (hue; saturation and value x5) than QA's.
+MARGIN = 0.015
 # QA's window (test_qa_colors: «gold picture signal» over 0.05 % of pixels).
 QA_FLOOR = 0.6
 QA_SHARE = 0.0005
@@ -39,11 +47,41 @@ def _hsv(image):
     return np.asarray(image.convert("RGB").convert("HSV"), dtype=np.float32) / 255.0
 
 
+def _lifted_hit(rgb, margin=0.0):
+    """QA's window on the pixels as drawn: x LIFT, each channel stopping at 1
+    (`margin` widens it: the fix aims past the JPEG's wobble)."""
+    up = np.clip(rgb * LIFT, 0.0, 1.0)
+    top = up.max(axis=-1)
+    low = up.min(axis=-1)
+    span = top - low
+    r, g, b = up[..., 0], up[..., 1], up[..., 2]
+    safe = np.where(span > 1e-6, span, 1.0)
+    h = np.where(top == r, ((g - b) / safe) % 6.0, np.where(top == g, (b - r) / safe + 2.0, (r - g) / safe + 4.0)) / 6.0
+    h = np.where(span > 1e-6, h, 0.0)
+    s = np.where(top > 1e-6, span / np.where(top > 1e-6, top, 1.0), 0.0)
+    return (h >= FROM - margin) & (h <= TO + margin) & (s >= QA_FLOOR - margin * 5.0) & (top >= QA_FLOOR - margin * 5.0)
+
+
 def qa_share(image):
-    hsv = _hsv(image)
-    h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
-    hit = (h >= FROM) & (h <= TO) & (s >= QA_FLOOR) & (v >= QA_FLOOR)
-    return float(hit.mean())
+    rgb = np.asarray(image.convert("RGB"), dtype=np.float32) / 255.0
+    return float(_lifted_hit(rgb).mean())
+
+
+def unlift(image):
+    """Its pixels that turn ochre lifted (x LIFT, clipped) a little less saturated
+    till they do not; the share of pixels touched."""
+    rgb = np.asarray(image.convert("RGB"), dtype=np.float32) / 255.0
+    touched = np.zeros(rgb.shape[:2], dtype=bool)
+    for _ in range(16):
+        hit = _lifted_hit(rgb, MARGIN)
+        if not hit.any():
+            break
+        touched |= hit
+        grey = rgb.mean(axis=-1, keepdims=True)
+        rgb = np.where(hit[..., None], grey + (rgb - grey) * 0.85, rgb)
+    if not touched.any():
+        return image, 0.0
+    return Image.fromarray((rgb * 255.0).round().clip(0, 255).astype(np.uint8), "RGB"), float(touched.mean())
 
 
 def recolour(image, glow=False):
@@ -71,15 +109,19 @@ def encode(image, mime):
 
 
 def settled(image, mime, glow=False):
-    """Recoloured and encoded till the encoding leaves no ochre in QA's window."""
+    """Recoloured, unlifted and encoded till the encoding leaves no ochre in QA's
+    window (as drawn)."""
     out, turned = recolour(image, glow)
+    out, eased = unlift(out)
+    turned += eased
     data = encode(out, mime)
-    for _ in range(3):
+    for _ in range(4):
         again = Image.open(io.BytesIO(data))
         if qa_share(again) < QA_SHARE * 0.2:
             break
         out, more = recolour(again, glow)
-        turned += more
+        out, eased = unlift(out)
+        turned += more + eased
         data = encode(out, mime)
     return data, turned
 
