@@ -1,0 +1,16 @@
+{
+  "id": "01a251d9-302f-7021-bdd0-f8e8b38f87cf",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A heavy grey steel workbench with a bench vise, scattered wrenches and files, a drawer unit, oil stains, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796669518277,
+  "started_at": 1796669518325,
+  "finished_at": 1796669541667,
+  "expires_at": 1796928741667,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251d9-302f-7021-bdd0-f8e8b38f87cf_0.png?Expires=1796928741&Signature=fnZKufYQB5s7XBGJKpW2nY873TCpLtu6SJsUs1n8hNHtnkkZJ~Uko4-JuPxjj7A90LBm1wT1Fzo9ppjUUNwmcAlM~Y8qA8g3Ww2P-3dscIk72TJbm6YiRHxLcxeivhDaV1NEwCZEQGzEeXBwju88~cr3vf57pPYrFFQa4VIWnl80QceRVlGBRWtYzBmyvIgnHZQJUyHsyZZqPROqfl9GEVAm3LTjUqHPLkpfow5s9dRDlAgM8Fiscxxzn~qLbJGwAeHk-akS9OFFSyjn0MPwA~lJ6m2ZXL8Q6oGjFMtVho6KJ4v7vu7Pu5qaRIX-r8pUZlcIcCj~zdlkrI0sIWgQkw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

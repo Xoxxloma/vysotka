@@ -1,0 +1,16 @@
+{
+  "id": "01a251da-fe86-7164-9559-39b6bd96873b",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A small grey steel parts tote box with handles, a few metal parts inside, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796669636483,
+  "started_at": 1796669636545,
+  "finished_at": 1796669658480,
+  "expires_at": 1796928858480,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251da-fe86-7164-9559-39b6bd96873b_0.png?Expires=1796928858&Signature=Zx2vzTrK4L0-zxCS9ME2rHKY2H5kZwXgiPrRhOYA3yqXtrljOy3dTHr8MrMRrFMZrU89s~8YiZUvi9KTviHK6gXorEydcv~nUdOtzsdtUYmosVdomUbP5exvfPgySTkAOQMN-~KLstXLN~N0YNW9Bff5cPFCLkymOOUAEMRB9YeVk2uarDCCUOFBT8iDhldVdX8GDy86ItDzyxYuK43T0rmF6~Cm3cDhiGPJm~k5O4AEY~t~JCpg~uM~MgDJ-ClmICY4pasQHmoz0ieREf9-oAEaHvg~LNXgdnWobxRQPET77EB6Kq5AGWDtXeS6-Kynr2-P~VRGG3UtZ19eytUJxw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a251da-9587-7605-b287-1931a3678218",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A wall honor board with a row of empty picture frames under a blank header panel, grey and dark wood, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796669609663,
+  "started_at": 1796669609736,
+  "finished_at": 1796669631374,
+  "expires_at": 1796928831374,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251da-9587-7605-b287-1931a3678218_0.png?Expires=1796928831&Signature=DotWLdo87BTp4zx-uM7GYVva1piPe2rOArb~KdkLxeWnBbWRmA1kFVYvhXRnpt6FYo8D9WusMp3l4TlRUCGbvm3oSeA0EMoEh~Y2nJX-bPhF5P~dqBx3n6nSAEXkDKQbD01yKioBHTnpjFOC7ytTZlouL4tnTvdk0V1aP7~mD4LLKi4HR3j-jiu8S9uU6BXnsOXmgmJuECzq314araYNSGuOzJNFhJr~0lV3J02V9TfnhVvE1qUER8x1WK-CIOopyBD0s8axs4dS~NB0VgLT9dwGaSDSVqsuLGBHe17cDfaZWtSXECfmAoDa1dhYDzZYyukL4uRuB3lSbkhJ4znzcw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

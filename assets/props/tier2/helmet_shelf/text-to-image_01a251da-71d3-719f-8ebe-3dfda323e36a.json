@@ -1,0 +1,16 @@
+{
+  "id": "01a251da-71d3-719f-8ebe-3dfda323e36a",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A wall row of steel hooks with grey work overalls and grey hard hats hanging on them, a short shelf above, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796669600574,
+  "started_at": 1796669600657,
+  "finished_at": 1796669624442,
+  "expires_at": 1796928824442,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251da-71d3-719f-8ebe-3dfda323e36a_0.png?Expires=1796928824&Signature=M09R7t2NBub-Oo7TsV1URjxMsT-75Fy0~r1R3M7tA81Hc5GO1k4PONTtbVxdOSOWMdlerWDpVTlwTffoxKYnmM8QMZvnn6cXiAdAY6qT-y0bPhVqcKeXIyddcpduLG3rHYCTePZx9u~~dunewMK-uzAbhjgKXuW08Ll0O-NhwyR5Val8zVCRs78fCqBtn9E8tKwVXD47tQFH0FV8V7Tc9fYgWu6zl4CwWoZG5ebcSNDX9Qjr~rNZSl~1mMk2Re3x1UaSlKePLOLihleN1OKtYE8tW~CTh22qVhONXtsJ9gPHYXU96jUrdKd5c9s0HI271TZQ1S0VClqJgBI0wGNiug__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

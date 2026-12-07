@@ -1,0 +1,16 @@
+{
+  "id": "01a251da-db73-7777-9ace-444aec4a14a2",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An old wall punch clock in a grey steel case next to a rack of empty time card slots, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796669627466,
+  "started_at": 1796669627617,
+  "finished_at": 1796669650123,
+  "expires_at": 1796928850123,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251da-db73-7777-9ace-444aec4a14a2_0.png?Expires=1796928850&Signature=ct8hvKgErbzUyqxMF8FdsafJhsTf1hT4lSA4zpM8sgc0vdk5WJveKvvg8xCzoxnrDqDjILMM3q4REPlljtR-OZY4O8xoZ~G9VJtkKrVIdMAjFsEoxd8XipH77jCFZ-DtSbfLRxGJBSewpN5c0W-P1ivb---eCJ~7fjw~8E8S3MULjrs~uHdmYnHSt0RdqbjzsOJs9KMhrGBKaizAtihaZxbkKTq7kMJKgncCAzZpRIwMIohyavyj9VHNL3mINpMDOynT9IH5NKcS5bx2~er2oaCDTdXqlWxbvJMBFFQcvYeL6hywD6UM1xBr07jaFV7K4JzMFFAYK19Y1EbQis6ftA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

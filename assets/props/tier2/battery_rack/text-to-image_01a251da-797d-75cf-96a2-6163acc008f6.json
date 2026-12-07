@@ -1,0 +1,16 @@
+{
+  "id": "01a251da-797d-75cf-96a2-6163acc008f6",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A grey steel rack of standard-issue battery packs charging, each with a small amber light and a cable, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796669602497,
+  "started_at": 1796669602521,
+  "finished_at": 1796669624944,
+  "expires_at": 1796928824944,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251da-797d-75cf-96a2-6163acc008f6_0.png?Expires=1796928824&Signature=SgNG2ZLOYYvfGPGZsurzgRC9mBEZf-rH82vagYxzMsG9lR1~KshyVok6CJLvYw9vyQtOUBoXBP-Yajorpl1I7zfqDU9xWbYfAMPeShNHLn~J~0AqIPpFd42Z8IxgsIoseR03Ssy0aZeqGsD7M8heRdwjTr-8c1bDid8IWJmBRatAHcsYFhR7wxEqOV~PToy8KIBDytb83Ckin7BEslDpduQyIIctWS9ImAi5kVKWYg5jSWT4H8eulxl3fccrm3PrVQrrn6YJkFjAxYpf83Ukl0nHq6FKPTb2J0Fy9N7HSqe6dzoF3-bnh6iFPGvDYKZA~3DJI61xEm6jICwJvC7qbA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

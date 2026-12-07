@@ -1,0 +1,16 @@
+{
+  "id": "01a251da-8f88-778f-a694-03fc25064701",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "An old Soviet soda water vending machine, grey painted steel cabinet, a glass niche with a single glass, a coin slot, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796669608095,
+  "started_at": 1796669608157,
+  "finished_at": 1796669631075,
+  "expires_at": 1796928831075,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251da-8f88-778f-a694-03fc25064701_0.png?Expires=1796928831&Signature=Gb0~y~CsoOcpS4ZTbdsEjziFjLsasCgjZlWSBai5Nia~CrbQmGTUmQrHVL3hqu0r8FqOUd3Z9y2FI00opE7EgA~mHdMwmD~hpQUQJ-vrNgmbZ9vTFdXRD~1orb8OTXTUw8sLuhQzievTwPQmRAreOc3ULKAKHbaYXPVjwYTtpb~ddNMWOZyqkI2F4WLJDu5Cax5xnbXdAANb~ufIjP4tZoGMCtCTZAVgkkDpenk5e6617lLXo0uOw64TbTM8Ntv8Li7XIbQIRAE3396hQHORI2gGZHqvBtrCiuuzwoB7MI03bfp-ITJUz1u7Gt~jju1BX2mhOIwGGHMFyerp8njmhg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

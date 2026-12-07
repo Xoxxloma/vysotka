@@ -1,0 +1,16 @@
+{
+  "id": "01a251da-0f80-7579-bab4-cc4209c88043",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A grey control panel on legs for a furnace, two dim amber screens, gauges and big switches, soot, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796669575317,
+  "started_at": 1796669575478,
+  "finished_at": 1796669598864,
+  "expires_at": 1796928798864,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251da-0f80-7579-bab4-cc4209c88043_0.png?Expires=1796928798&Signature=jf5gwdHootlCZhugxbw9~OKBQQJV-QE1VXVACCkx~XVmfoxFzWXHCZLh8NmI-PP1vDvN2tHEJlhNTyceOz24rkpSD9RVPftqdzBDovjHe~Ils~xq3slvg084nfCq5Vha9~gwR8ufMRZMdqC597VWEHs3auThG49aWqbC8G6ZrPg4jIpiZ7g8mp1mSnYm8~INf4QT9q-7-7s0fZt1hxc5fw6a2Pi2FdZ7Ml3BwK5kmJT9-SpEqtGHRCGOmf4qZBRD88Mwf9gEMtVnt-YiN93FOoqghyfGyRZXbKFHtsEoehL7aK3VXmWymLW~LaFykzBuGb8cfCcHoz7Y5KhzhqaRNA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a251da-07f7-712c-b981-c99784e32871",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A grey chain hoist block hanging from a trolley on a short steel I-beam, the hook below, no long chains, from a factory floor inside a Soviet megablock in the year 2091, after the fall of the old AI government. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text, no letters, no numbers, no red color. Clean flat readable materials, ink outlines, dark graphic noir game art.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1796669573431,
+  "started_at": 1796669573455,
+  "finished_at": 1796669594705,
+  "expires_at": 1796928794705,
+  "image_urls": [
+    "https://assets.meshy.ai/adcbc0fd-bfb5-46b1-b431-e2bbb6e3c101/uploads/image_01a251da-07f7-712c-b981-c99784e32871_0.png?Expires=1796928794&Signature=GSUjNeF0UXkyA8MSaEkYXvgex~GVLHnrnaf2YBO-n5ptfL5WeGfufNlAfOBw7~lqFU0s6oCjXg2eRUB3F7btbtRJv-NbEnjOtK0RYt03AtATWlS1ATf-RpN3hR63Q-g5utCwL4GL8fKcW9K~CkhhtUHhCvuPOvUlK6zpbBAI33UYNXQrAYOsoX3jaVEdhqJ~A~Lprdoyx91UTA7~MxbzArmH9U8yzinVkTvvkwv6cnUmAH9qkW1R9RZl1Ef039~epqUzMRZ-oX2jKVyTYZEevAA6W4NvZP1Hyy~DOLlTVg4nhFAaLgXht4nNNKzehEkIOv7kEAcNiPGme0YKujCMbQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
