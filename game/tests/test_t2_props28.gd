@@ -5,13 +5,22 @@
 ## the ways of R-55 unchanged), its foot on the floor. The lathe shop: the CNC
 ## lathe with its control cabinet and the robot arm on its bed; the conveyor of
 ## two parts (Nos. 4 and 5: their belts one width at one height, joined with no
-## gap - fitted in Blender, tools/models/props/conveyor.py).
+## gap - fitted in Blender, tools/models/props/conveyor.py). The foundry: the
+## cupola turned with its tapping spout to the front, the mould stacks, the ladle
+## (its glued chains cut in Blender) hanging on Godot's chains of links from its
+## trunnions (PlaceLook._ladle).
 extends TestCase
 
 ## The kits of the lathe shop and their things drawn by models.
 const LATHE_SHOP: Dictionary[String, Array] = {
 	"cnc_lathe": ["cnc_lathe", "control_cabinet", "robot_arm"],
 	"assembly_line": ["assembly_line", "conveyor_end"],
+}
+## The foundry's kits.
+const FOUNDRY: Dictionary[String, Array] = {
+	"cupola": ["cupola"],
+	"mould_row": ["mould_row"],
+	"ladle_hoist": ["ladle_hoist"],
 }
 const SLACK := 0.02
 
@@ -39,7 +48,19 @@ func _box(kit: Kit, node: Node3D) -> AABB:
 
 
 func test_the_lathe_shop_on_its_models() -> bool:
-	for kit_name: String in LATHE_SHOP:
+	await _shop_on_models(LATHE_SHOP)
+	return true
+
+
+func test_the_foundry_on_its_models() -> bool:
+	await _shop_on_models(FOUNDRY)
+	return true
+
+
+## Each kit of `shop` (kit -> its props): its things by their models, inside its
+## block (a kit with none, the ladle's, unbounded), on the floor.
+func _shop_on_models(shop: Dictionary[String, Array]) -> void:
+	for kit_name: String in shop:
 		var kit := Kit.make(kit_name, 7)
 		check(kit != null, "control: the kit %s" % kit_name)
 		if kit == null:
@@ -48,7 +69,7 @@ func test_the_lathe_shop_on_its_models() -> bool:
 		await frames(1)
 		var drawn := _drawn(kit)
 		var half := Vector2(kit.block.x, kit.block.y) * 0.5
-		for prop: String in LATHE_SHOP[kit_name]:
+		for prop: String in shop[kit_name]:
 			check(drawn.has(prop), "%s: its %s" % [kit_name, prop])
 			if not drawn.has(prop):
 				continue
@@ -57,18 +78,45 @@ func test_the_lathe_shop_on_its_models() -> bool:
 				check(not ResourceLoader.exists(ObstacleLook.model_path(prop)), "%s's model is there: it loads" % prop)
 				continue
 			check(item.find_children("*", "MeshInstance3D", true, false).all(func(m: Node) -> bool: return not ((m as MeshInstance3D).mesh is BoxMesh)), "%s drawn by its model, no box" % prop)
-			var box := _box(kit, item)
-			check(box.position.x >= -half.x - SLACK and box.end.x <= half.x + SLACK and box.position.z >= -half.y - SLACK and box.end.z <= half.y + SLACK,
-				"%s inside its kit's block %s: %s" % [prop, kit.block, box])
+			if kit.block == Vector2.ZERO:
+				continue
+			for node in kit.find_children("*", "KitItem", true, false):
+				var each := node as KitItem
+				if not each.visible or each.prop != prop:
+					continue
+				var box := _box(kit, each)
+				check(box.position.x >= -half.x - SLACK and box.end.x <= half.x + SLACK and box.position.z >= -half.y - SLACK and box.end.z <= half.y + SLACK,
+					"%s's %s inside its kit's block %s: %s" % [kit_name, each.name, kit.block, box])
 		var whole := AABB()
 		var first := true
-		for prop: String in LATHE_SHOP[kit_name]:
+		for prop: String in shop[kit_name]:
 			if drawn.has(prop) and ObstacleLook.scene_of(prop) != null:
 				var box := _box(kit, drawn[prop] as KitItem)
 				whole = box if first else whole.merge(box)
 				first = false
 		if not first:
 			check(absf(whole.position.y) < 0.03, "%s on the floor: %.3f" % [kit_name, whole.position.y])
+
+
+## No. 17: the ladle on its model hangs on Godot's chains of links from its
+## trunnions' tops (its points), no bucket of primitives.
+func test_the_ladle_hangs_from_its_trunnions() -> bool:
+	if ObstacleLook.scene_of(PlaceLook.LADLE_MODEL) == null:
+		return true
+	var kit := Kit.make("ladle_hoist", 5)
+	add_node(kit)
+	await frames(1)
+	PlaceLook._ladle(kit)
+	var ladle := kit.get_node(^"Ladle") as KitItem
+	check(ladle.visible and kit.find_child("LadleBody", true, false) == null, "on its model, no bucket of primitives")
+	var links := kit.find_children("Link*", "MeshInstance3D", false, false)
+	check(links.size() >= 30, "its chains of links: %d" % links.size())
+	var anchors := PlaceLook._ladle_anchors(kit, ladle)
+	check_eq(anchors.size(), 2, "control: its two chain points")
+	for chain in anchors.size():
+		var first := kit.get_node_or_null(NodePath("Link%d_0" % chain)) as Node3D
+		check(first != null and first.position.distance_to(anchors[chain]) < 0.01, "chain %d from its trunnion's top: %s" % [chain, anchors[chain]])
+		check(absf(anchors[chain].x) > 0.5 and anchors[chain].y > 1.7, "a trunnion's top beside the ladle, near its top: %s" % anchors[chain])
 	return true
 
 

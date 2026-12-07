@@ -841,8 +841,13 @@ static func _shade(tint: Color) -> Node3D:
 ## Task 27, §4 (the critic after a09953c: «ковш на цепях из примитивов»): the
 ## ladle on its hoist made of primitives - its stand-in barrel and bar chains
 ## hidden: a tapered steel bucket with its rim and spout (its molten kept), two
-## chains of links LINK apart up to the hoist.
+## chains of links LINK apart up to the hoist. Task 28 (batch A, No. 17): on its
+## model when the kit's Ladle wears it (LADLE_MODEL: its glued chains cut in
+## Blender, tools/models/props/ladle.py) - no bucket of primitives, the chains of
+## links from its trunnions' tops (its points ChainL, ChainR) up to the hoist.
 const LINK := 0.14
+const LADLE_MODEL := "ladle_hoist"
+const LADLE_POINTS: Array[String] = ["ChainL", "ChainR"]
 static var _ladle_steel: StandardMaterial3D
 
 
@@ -855,13 +860,22 @@ static func _ladle(kit: Node3D) -> void:
 	var chain_xs: Array[float] = []
 	var from_y := 1.9
 	var to_y := 4.9
+	var ladle := kit.get_node_or_null(^"Ladle") as KitItem
+	var anchors: Array[Vector3] = []
+	if ladle != null and ladle.prop == LADLE_MODEL:
+		anchors = _ladle_anchors(kit, ladle)
 	for name: String in ["Ladle", "ChainW", "ChainE"]:
 		var part := kit.get_node_or_null(NodePath(name)) as Node3D
 		if part == null:
 			continue
+		if name == "Ladle" and not anchors.is_empty():
+			continue
 		part.visible = false
 		if name != "Ladle":
 			chain_xs.append(part.position.x)
+	if not anchors.is_empty():
+		_ladle_chains(kit, anchors, to_y)
+		return
 	var bucket := CylinderMesh.new()
 	bucket.top_radius = 0.78
 	bucket.bottom_radius = 0.58
@@ -905,6 +919,44 @@ static func _ladle(kit: Node3D) -> void:
 			link.mesh = ring
 			link.position = Vector3(x, from_y + step * LINK, 0.0)
 			# Each upright, each turned a quarter from the one before.
+			link.rotation = Vector3(0.0, PI * 0.5 * (step % 2), PI * 0.5)
+			link.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			kit.add_child(link)
+
+
+## The ladle's model's chain points (LADLE_POINTS) in `kit`'s space; none when its
+## model is not drawn (no file: KitItem's box).
+static func _ladle_anchors(kit: Node3D, ladle: KitItem) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for name in LADLE_POINTS:
+		var point := ladle.find_child(name, true, false) as Node3D
+		if point == null:
+			return []
+		var place := Transform3D.IDENTITY
+		var node: Node = point
+		while node != null and node != kit:
+			place = (node as Node3D).transform * place
+			node = node.get_parent()
+		out.append(place.origin)
+	return out
+
+
+## Its chains of links from each of `anchors` straight up to `to_y` (the hoist).
+static func _ladle_chains(kit: Node3D, anchors: Array[Vector3], to_y: float) -> void:
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.045
+	ring.outer_radius = 0.085
+	ring.rings = 6
+	ring.ring_segments = 8
+	ring.material = _ladle_steel
+	for chain in anchors.size():
+		var from := anchors[chain]
+		var links := int((to_y - from.y) / LINK)
+		for step in links + 1:
+			var link := MeshInstance3D.new()
+			link.name = "Link%d_%d" % [chain, step]
+			link.mesh = ring
+			link.position = Vector3(from.x, from.y + step * LINK, from.z)
 			link.rotation = Vector3(0.0, PI * 0.5 * (step % 2), PI * 0.5)
 			link.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			kit.add_child(link)

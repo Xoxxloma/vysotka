@@ -320,7 +320,9 @@ func test_the_foundry_pit_glows_sparks_and_its_ladle_hangs_on_chains() -> bool:
 			var edge := glow.get_pixel(1, glow.get_height() / 2).r
 			check(middle > edge + 0.3, "§4 from the middle (%.2f) to the edge (%.2f)" % [middle, edge])
 	check(arena.find_child("Sparks", true, false) is GPUParticles3D, "§4 the melt's sparks")
-	check(arena.find_child("LadleBody", true, false) != null and arena.find_child("LadleRim", true, false) != null, "§4 the ladle of primitives")
+	# Task 28 (batch A, No. 17): the ladle on its model when its file is there.
+	var on_model := ObstacleLook.scene_of(PlaceLook.LADLE_MODEL) != null
+	check(on_model or (arena.find_child("LadleBody", true, false) != null and arena.find_child("LadleRim", true, false) != null), "§4 the ladle of primitives (or on its model)")
 	var links := arena.find_children("Link*", "MeshInstance3D", true, false).size()
 	check(links >= 30, "§4 its chains of links: %d" % links)
 	return true

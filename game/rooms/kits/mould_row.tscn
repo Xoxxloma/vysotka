@@ -13,41 +13,24 @@ size_class = &"medium"
 
 [node name="MouldA" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(-1.2, 0.0, 0.0)
-prop = ""
-size = Vector3(0.7, 0.45, 0.95)
-color = Color(0.2, 0.2, 0.21, 1)
+position = Vector3(-1.05, 0.0, 0.0)
+prop = "mould_row"
+size = Vector3(1.0, 0.99, 0.75)
+yaw_jitter = 4.0
 
 [node name="MouldB" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(-0.4, 0.0, 0.0)
-prop = ""
-size = Vector3(0.7, 0.45, 0.95)
+position = Vector3(0.0, 0.0, 0.0)
+prop = "mould_row"
+size = Vector3(1.0, 0.99, 0.75)
 part = true
-color = Color(0.22, 0.22, 0.23, 1)
+yaw_jitter = 4.0
 
 [node name="MouldC" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(0.4, 0.0, 0.0)
-prop = ""
-size = Vector3(0.7, 0.45, 0.95)
+position = Vector3(1.05, 0.0, 0.0)
+prop = "mould_row"
+size = Vector3(1.0, 0.99, 0.75)
 part = true
-color = Color(0.2, 0.2, 0.21, 1)
-
-[node name="MouldD" type="Node3D" parent="."]
-script = ExtResource("2_item")
-position = Vector3(1.2, 0.0, 0.0)
-prop = ""
-size = Vector3(0.7, 0.45, 0.95)
-part = true
-color = Color(0.22, 0.22, 0.23, 1)
-
-[node name="Hot" type="Node3D" parent="."]
-script = ExtResource("2_item")
-position = Vector3(0.4, 0.46, 0.0)
-prop = ""
-size = Vector3(0.5, 0.02, 0.7)
-part = true
-color = Color(1.0, 0.55, 0.18, 1)
-glow = 1.8
-chance = 0.6
+yaw_jitter = 4.0
+chance = 0.8

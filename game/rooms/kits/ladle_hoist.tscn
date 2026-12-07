@@ -10,32 +10,23 @@ block = Vector2(0, 0)
 [node name="Ladle" type="Node3D" parent="."]
 script = ExtResource("2_item")
 position = Vector3(0.0, 0.0, 0.0)
-prop = "barrel"
-size = Vector3(1.5, 1.3, 1.5)
-tint = Color(0.38, 0.38, 0.4, 1)
+prop = "ladle_hoist"
+size = Vector3(1.78, 1.89, 1.95)
 
 [node name="Molten" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(0.0, 1.3, 0.0)
+position = Vector3(0.0, 1.16, 0.0)
 prop = ""
-size = Vector3(1.15, 0.03, 1.15)
+size = Vector3(0.9, 0.03, 0.9)
 part = true
 color = Color(1.0, 0.55, 0.18, 1)
 glow = 2.0
 light_energy = 0.5
 light_reach = 2.0
 
-[node name="Bail" type="Node3D" parent="."]
-script = ExtResource("2_item")
-position = Vector3(0.0, 1.9, 0.0)
-prop = ""
-size = Vector3(1.9, 0.12, 0.12)
-part = true
-color = Color(0.17, 0.17, 0.18, 1)
-
 [node name="ChainW" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(-0.85, 1.9, 0.0)
+position = Vector3(-0.71, 1.9, 0.0)
 prop = ""
 size = Vector3(0.06, 3.0, 0.06)
 part = true
@@ -43,7 +34,7 @@ color = Color(0.14, 0.14, 0.15, 1)
 
 [node name="ChainE" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(0.85, 1.9, 0.0)
+position = Vector3(0.71, 1.9, 0.0)
 prop = ""
 size = Vector3(0.06, 3.0, 0.06)
 part = true
