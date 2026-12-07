@@ -118,6 +118,12 @@ func _ready() -> void:
 		spot = null
 
 
+## Its clips are fitted to its seat or its floor by its own hips (_seat_clips):
+## no lift of CharacterVisual's (_ground).
+func _grounds() -> bool:
+	return false
+
+
 func _take_model(scene: Node3D) -> void:
 	# Its own clip (Meshy's free walk, "Armature|walking_man|baselayer") is the
 	# walk CharacterVisual stands on till the work clips are in.

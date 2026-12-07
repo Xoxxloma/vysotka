@@ -142,6 +142,24 @@ var _freeze_left: float = -1.0
 ## The jerk back of a hit: seconds left (-1: none), which way (the world, flat).
 var _flinch: Node3D
 var _flinch_left: float = -1.0
+## The plan 26 A1 sheet (the heavies' soles 8-14 cm in the floor as they stand,
+## the Trio's walks 15 cm; the critic's frame with the floor's line): a model's
+## skin is drawn from its clips' hips, which stand lower or higher than the
+## file's rest the model was placed by - and each clip its own. Its stand
+## (idle_animation), its walk and its run are measured each as its skin draws
+## them (_clip_lift: 12 moments of the clip, the median of their lowest points)
+## and the model lifted by the clip it plays (eased, GROUND_LIFT_SPEED) - on the
+## Flinch node, the model's parent (BruteLook and JumperLook move the model
+## itself every frame). Metres, the look's space (its scale counted: a brute and
+## a Brigade worker of one model measured each); one model at one height once.
+var ground_lift: float = 0.0
+## The lift of each clip measured (idle, walk, run -> metres).
+var ground_lifts: Dictionary = {}
+static var _lifts: Dictionary = {}
+const GROUND_LIFT_SPEED := 0.5
+const GROUND_SAMPLES := 12
+## The lift's limits: a model off by more is wrong some other way.
+const GROUND_LIFT_MAX := 0.3
 var _flinch_way: Vector3 = Vector3.ZERO
 
 
@@ -153,6 +171,7 @@ func _ready() -> void:
 	anim_phase = fposmod(float(get_instance_id() % 9973) * 0.6180339, 1.0)
 	if ArtModel.models_on() and not model_name.is_empty():
 		_take_model(ArtModel.load_scene(ArtModel.character_path(model_name)))
+		_ground()
 	# The capsule stays as it was, with no spot: the spot would tint its foot.
 	if has_model():
 		spot_color = SPOT_COLOR_HERO if spot_kind == SpotKind.HERO else SPOT_COLOR_ENEMY
@@ -174,6 +193,7 @@ func _process(delta: float) -> void:
 	_set_overlay(_wanted_overlay())
 	_tick_flinch(delta)
 	_drive(delta)
+	_follow_ground(delta)
 	if not _action.is_empty():
 		if _settle_left >= 0.0:
 			# A held pose blending in: kept at its second till the blend is done.
@@ -249,7 +269,159 @@ func flinch(direction: Vector3) -> void:
 
 ## How far the model is jerked back now (the world, metres).
 func flinch_offset() -> Vector3:
-	return _flinch.global_position - global_position if _flinch != null else Vector3.ZERO
+	return to_global(_flinch.position - Vector3(0.0, ground_lift, 0.0)) - global_position if _flinch != null else Vector3.ZERO
+
+
+## True when the model is stood on the floor by its stand's drawn skin (_ground);
+## a look seated by its own clips' fit says no (AllyLook).
+func _grounds() -> bool:
+	return true
+
+
+## The model's lowest drawn point in its stand put on the floor (ground_lift).
+func _ground() -> void:
+	if not has_model() or _flinch == null or not _grounds():
+		return
+	ground_lift = _wanted_lift()
+	_flinch.position.y = ground_lift
+
+
+## The lift of `clip` (metres, up +): measured the first time it is asked, once
+## a model, a clip and a height (a subclass's clips come after _ready: the hero's
+## Mixamo, the Trio's personas).
+func lift_of(clip: String) -> float:
+	if not ground_lifts.has(clip):
+		var key := "%s|%s|%.3f" % [model_name, clip, height]
+		if not _lifts.has(key):
+			_lifts[key] = _clip_lift(clip)
+		ground_lifts[clip] = float(_lifts[key])
+	return float(ground_lifts[clip])
+
+
+## The lift of the clip the movement plays now (the run's, the walk's, the
+## stand's - the walk's with no stand of its own); an action keeps the last.
+func _wanted_lift() -> float:
+	var clip := run_animation if _running else (walk_animation if _moving else idle_animation)
+	if clip.is_empty() or not animation_player.has_animation(clip):
+		clip = walk_animation
+	if not animation_player.has_animation(clip):
+		return ground_lift
+	return lift_of(clip)
+
+
+func _follow_ground(delta: float) -> void:
+	if _flinch == null or not _grounds() or not _action.is_empty():
+		return
+	ground_lift = move_toward(ground_lift, _wanted_lift(), GROUND_LIFT_SPEED * delta)
+	if _flinch_left < 0.0:
+		_flinch.position.y = ground_lift
+
+
+## How far `clip`'s lowest point is under the floor (metres, up +), as its skin
+## draws it: the feet's and shins' vertices (the lowest are there) skinned over
+## the clip's own poses (MixamoClip.pose_at - the player and its state untouched;
+## no engine bake: it has no skin headless) - the median of GROUND_SAMPLES
+## moments' lowest (a walk's planted sole rises and falls with its step).
+func _clip_lift(clip: String) -> float:
+	var animation := animation_player.get_animation(clip)
+	if animation == null or skeleton == null:
+		return 0.0
+	var skins := _foot_skins()
+	if skins.is_empty():
+		return 0.0
+	var length := maxf(animation.length, 0.001)
+	# The skeleton's space in the look's, the flinch's own lift left out.
+	var to_look := global_transform.affine_inverse() * skeleton.global_transform
+	var lows: Array[float] = []
+	for k in GROUND_SAMPLES:
+		var pose := MixamoClip.pose_at(animation, skeleton, length * float(k) / float(GROUND_SAMPLES))
+		var lowest := INF
+		for item: Dictionary in skins:
+			var binds: PackedInt32Array = item["binds"]
+			var bind_poses: Array = item["bind_poses"]
+			var matrices: Array[Transform3D] = []
+			for b in binds.size():
+				matrices.append((pose[binds[b]] as Transform3D) * (bind_poses[b] as Transform3D) if binds[b] >= 0 and pose.has(binds[b]) else Transform3D.IDENTITY)
+			var vertices: PackedVector3Array = item["vertices"]
+			var bones: PackedInt32Array = item["bones"]
+			var weights: PackedFloat32Array = item["weights"]
+			var per: int = item["per"]
+			for v in vertices.size():
+				var at := Vector3.ZERO
+				for w in per:
+					var weight := weights[v * per + w]
+					if weight > 0.0:
+						at += (matrices[bones[v * per + w]] * vertices[v]) * weight
+				lowest = minf(lowest, (to_look * at).y)
+		if lowest < INF:
+			lows.append(lowest - _flinch.position.y)
+	if lows.is_empty():
+		return 0.0
+	lows.sort()
+	return clampf(-lows[lows.size() / 2], -GROUND_LIFT_MAX, GROUND_LIFT_MAX)
+
+
+## The skinned meshes' feet and shins: their vertices (led by a Foot, Toe or Leg
+## bone - every vertex of a mesh with none), bones, weights, the skin's binds.
+## Kept per mesh resource for every copy of the model.
+static var _foot_cache: Dictionary = {}
+
+
+func _foot_skins() -> Array:
+	var found: Array = []
+	for mesh in _meshes:
+		if not is_instance_valid(mesh) or mesh.skin == null or not mesh.mesh is ArrayMesh:
+			continue
+		var key := "%d|%d" % [mesh.mesh.get_instance_id(), mesh.skin.get_instance_id()]
+		if not _foot_cache.has(key):
+			_foot_cache[key] = _foot_skin(mesh)
+		found.append_array(_foot_cache[key])
+	return found
+
+
+func _foot_skin(mesh: MeshInstance3D) -> Array:
+	var binds := PackedInt32Array()
+	var bind_poses: Array = []
+	for b in mesh.skin.get_bind_count():
+		var bone := mesh.skin.get_bind_bone(b)
+		if bone < 0:
+			bone = skeleton.find_bone(mesh.skin.get_bind_name(b))
+		binds.append(bone)
+		bind_poses.append(mesh.skin.get_bind_pose(b))
+	var out: Array = []
+	var array_mesh := mesh.mesh as ArrayMesh
+	for surface in array_mesh.get_surface_count():
+		var arrays := array_mesh.surface_get_arrays(surface)
+		if arrays[Mesh.ARRAY_BONES] == null:
+			continue
+		var all: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var all_weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		var all_bones := PackedInt32Array(arrays[Mesh.ARRAY_BONES])
+		var per := int(all_weights.size() / maxi(all.size(), 1))
+		var picked := PackedInt32Array()
+		for v in all.size():
+			var lead := 0
+			for w in per:
+				if all_weights[v * per + w] > all_weights[v * per + lead]:
+					lead = w
+			var bind := all_bones[v * per + lead]
+			var bone := binds[bind] if bind < binds.size() else -1
+			var bone_name := skeleton.get_bone_name(bone) if bone >= 0 else ""
+			if bone_name.contains("Foot") or bone_name.contains("Toe") or (bone_name.contains("Leg") and not bone_name.contains("UpLeg")):
+				picked.append(v)
+		if picked.is_empty():
+			for v in all.size():
+				picked.append(v)
+		var vertices := PackedVector3Array()
+		var bones := PackedInt32Array()
+		var weights := PackedFloat32Array()
+		for v in picked:
+			vertices.append(all[v])
+			for w in per:
+				bones.append(all_bones[v * per + w])
+				weights.append(all_weights[v * per + w])
+		out.append({"binds": binds, "bind_poses": bind_poses, "vertices": vertices, "bones": bones, "weights": weights, "per": per})
+	return out
 
 
 func _tick_flinch(delta: float) -> void:
@@ -263,7 +435,7 @@ func _tick_flinch(delta: float) -> void:
 		_flinch_left = -1.0
 		amount = 0.0
 	var local := to_local(global_position + _flinch_way)
-	_flinch.position = local * FLINCH_BACK * amount
+	_flinch.position = local * FLINCH_BACK * amount + Vector3(0.0, ground_lift, 0.0)
 	var axis := Vector3.UP.cross(local)
 	_flinch.basis = Basis(axis.normalized(), FLINCH_TILT * amount) if axis.length() > 0.0001 else Basis.IDENTITY
 

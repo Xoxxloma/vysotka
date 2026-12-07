@@ -13,8 +13,10 @@ extends TestCase
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 
 const WHO: Array[StringName] = [&"teacher", &"engineer", &"doctor"]
+## The plan 26 A1 sheet (the critic, the lead): the engineer's talk_one_hand
+## left out - his right forearm swells into a lump at its 56th frame.
 const CLIPS := {
-	&"teacher": [5, 2], &"engineer": [5, 2], &"doctor": [5, 2],
+	&"teacher": [5, 2], &"engineer": [5, 1], &"doctor": [5, 2],
 }
 
 const SOURCE := &"test_ally_figure"

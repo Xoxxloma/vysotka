@@ -28,13 +28,22 @@ extends CharacterVisual
 ## teal over his whole body (the author's «мешанина»).
 const XRAY_COLOR := Color(Palette.HERO, 0.9)
 const XRAY_PRIORITY := 120
+## The x-ray drawn only over his floor by this much (metres).
+const XRAY_FLOOR := 0.01
 const XRAY_SHADER := """
 shader_type spatial;
 render_mode unshaded, depth_test_disabled, depth_draw_never, cull_back, shadows_disabled;
 stencil_mode read, compare_not_equal, 2;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest;
 uniform vec4 color : source_color = vec4(0.32, 0.78, 0.76, 0.75);
+// The floor he stands on (the world's y): what is under it is the floor's to hide.
+uniform float floor_y = -1000.0;
 void fragment() {
+	// The plan 26 A1 sheet: a foot dipping under the floor flickered teal through
+	// it - never drawn under his own floor.
+	if ((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y < floor_y) {
+		discard;
+	}
 	// Forward+ keeps a reversed depth: nearer is larger. Something nearer than his
 	// body here hides him: only there the silhouette is drawn.
 	float scene = texture(depth_texture, SCREEN_UV).r;
@@ -125,6 +134,8 @@ const HERO_SPOT_STRENGTH := 0.85
 const HERO_SPOT_GLOW := 1.4
 
 var _xray: Array[MeshInstance3D] = []
+## Their one material (its floor_y follows his floor: _drive).
+var _xray_material: ShaderMaterial
 ## §8к.7: calm (the shelter) as he was last told (Player.calm); his fight's walk,
 ## stance and walk speed kept while he is calm; the calm walk's own speed.
 var _calm: bool = false
@@ -390,6 +401,8 @@ func _ready() -> void:
 	Tuning.f(STRIKE_CLIP_KEY, 0.0)
 	if has_model():
 		_load_mixamo()
+		# His stance and walks came with the Mixamo clips: their lifts (A1 sheet).
+		_ground()
 	if host == null:
 		return
 	Events.enemy_hit.connect(_on_enemy_hit)
@@ -408,6 +421,8 @@ func _ready() -> void:
 
 
 func _drive(delta: float) -> void:
+	if _xray_material != null and host != null:
+		_xray_material.set_shader_parameter(&"floor_y", host.global_position.y + XRAY_FLOOR)
 	var player := host as Player
 	if player != null and player.calm != _calm:
 		_set_calm(player.calm)
@@ -1213,6 +1228,7 @@ func _build_xray() -> void:
 	material.shader = shader
 	material.set_shader_parameter(&"color", XRAY_COLOR)
 	material.render_priority = XRAY_PRIORITY
+	_xray_material = material
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		var ghost := mesh.duplicate() as MeshInstance3D
 		ghost.name = "%sXray" % mesh.name

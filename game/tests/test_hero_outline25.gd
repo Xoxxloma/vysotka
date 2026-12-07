@@ -126,3 +126,48 @@ func test_a_ring_under_his_feet_and_the_arrow_at_it() -> bool:
 	for node: VisualInstance3D in [ring, arrow]:
 		check(node.layers & 1 == 0 and node.layers == 1 << (CharacterVisual.CHARACTER_LAYER - 1), "§8яд.7 %s on the characters' layer: no decal paints it" % node.name)
 	return true
+
+
+## The plan 26 A1 sheet (the author's first find: his feet walking back): his
+## legs' layer under a blow's stance puts the walk's legs and the walk's hips'
+## height - his feet as high as the walk itself has them (they went 5 cm into
+## the floor under the stance's crouched hips); his see-through never under his
+## own floor (a foot dipping in flickered teal through it).
+func test_walking_back_his_feet_keep_the_walk_s_height() -> bool:
+	var player := PLAYER_SCENE.instantiate() as Player
+	add_node(player)
+	await frames(3)
+	var look := _look_of(player)
+	if look == null or not look.has_model():
+		check(not ArtModel.models_on(), "control: his model there with the art on")
+		return true
+	var back := String(look.call(&"_clip_name", HeroLook.WALK_BACK))
+	check(look.animation_player.has_animation(back) and look.animation_player.has_animation(look.idle_animation), "control: his walk back and his stance")
+	if not look.animation_player.has_animation(back):
+		return true
+	var skeleton := look.skeleton
+	var feet: Array[int] = [skeleton.find_bone("mixamorig_LeftFoot"), skeleton.find_bone("mixamorig_RightFoot")]
+	var lowest := func() -> float:
+		var low := INF
+		for bone in feet:
+			low = minf(low, (skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin).y)
+		return low
+	for at: float in [0.2, 0.5, 0.8]:
+		look.hold_pose(back, at)
+		await frames(2)
+		var walking: float = lowest.call()
+		look.hold_pose(look.idle_animation, 0.0)
+		await frames(2)
+		var legs := look.legs()
+		legs.clip = look.animation_player.get_animation(back)
+		legs.time = at
+		legs.weight = 1.0
+		legs._process_modification()
+		var layered: float = lowest.call()
+		check_near(layered, walking, "§8яд A1: at %.1f s walking back under the stance his feet as the walk has them (%.3f, the walk %.3f)" % [at, layered, walking], 0.03)
+		legs.weight = 0.0
+	await frames(2)
+	var ghost := look.xray_meshes()[0].material_override as ShaderMaterial
+	check(ghost.shader.code.contains("floor_y"), "§8яд A1: his see-through cut at his floor")
+	check_near(float(ghost.get_shader_parameter(&"floor_y")), player.global_position.y + HeroLook.XRAY_FLOOR, "its floor follows his", 0.001)
+	return true
