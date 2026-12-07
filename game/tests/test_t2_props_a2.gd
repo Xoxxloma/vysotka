@@ -14,6 +14,7 @@ const OVERHANG := 0.3
 const KITS := {
 	"sewing_row": ["sewing_row", 4], "mannequins": ["mannequin", 3], "cloth_rolls": ["cloth_rolls", 1],
 	"cutting_table": ["cutting_table", 1], "overall_rack": ["overall_rack", 1],
+	"bunk_bed": ["bunk_bed", 1],
 }
 ## The stand-ins' blocks and breaking (their bodies kept: R-55's ways as they were).
 const BLOCKS := {
@@ -60,4 +61,20 @@ func test_each_thing_a_model_within_its_block() -> bool:
 		check(drawn.size.x <= block.x + OVERHANG and drawn.size.z <= block.y + OVERHANG, "%s: drawn within its block %s (+%.1f): %.2f x %.2f" % [kit_name, block, OVERHANG, drawn.size.x, drawn.size.z])
 		kit.queue_free()
 		await frames(1)
+	return true
+
+
+## The dormitory's beds the bunk beds; tier 1's basement and flats keep theirs.
+func test_the_dormitory_s_bunk_beds() -> bool:
+	for mirrored: bool in [false, true]:
+		var layout := RoomTemplates.make(&"t2_dormitory", mirrored)
+		var bunks := 0
+		var basement_beds := 0
+		for index in layout.obstacles.size():
+			var kind := String(layout.obstacle_kind(index))
+			bunks += 1 if kind == ObstacleLook.KIT_PREFIX + "bunk_bed" else 0
+			basement_beds += 1 if kind == ObstacleLook.KIT_PREFIX + "basement_bed" else 0
+		check_eq(bunks, 6, "the dormitory%s: its six bunk beds" % (" mirrored" if mirrored else ""))
+		check_eq(basement_beds, 0, "no basement bed in it")
+	check(Kit.scene_of("basement_bed") != null and Kit.block_of("basement_bed") == Kit.block_of("bunk_bed"), "tier 1's basement_bed kept, the bunk bed in its block")
 	return true
