@@ -106,104 +106,102 @@
 		],
 		"in": [
 			{
-				"text": "TALK_TEACHER_IN_FIRST_1",
-				"cond": "first"
+				"id": "first_1",
+				"cond": "first",
+				"lines": [
+					"TALK_TEACHER_IN_FIRST_1",
+					"TALK_TEACHER_IN_FIRST_2"
+				]
 			},
 			{
-				"text": "TALK_TEACHER_IN_AFTER1_1",
-				"cond": "after1"
+				"id": "after2_1",
+				"cond": "after2",
+				"lines": [
+					"TALK_TEACHER_IN_AFTER2_1",
+					"TALK_TEACHER_IN_AFTER2_2"
+				]
 			},
 			{
-				"text": "TALK_TEACHER_IN_AFTER2_1",
-				"cond": "after2"
+				"id": "after3_1",
+				"cond": "after3",
+				"lines": [
+					"TALK_TEACHER_IN_AFTER3_1",
+					"TALK_TEACHER_IN_AFTER3_2"
+				]
 			},
 			{
-				"text": "TALK_TEACHER_IN_AFTER3_1",
-				"cond": "after3"
+				"id": "after4_1",
+				"cond": "after4",
+				"lines": [
+					"TALK_TEACHER_IN_AFTER4_1",
+					"TALK_TEACHER_IN_AFTER4_2"
+				]
 			},
 			{
-				"text": "TALK_TEACHER_IN_AFTER4_1",
-				"cond": "after4"
+				"id": "record_1",
+				"cond": "record",
+				"lines": [
+					"TALK_TEACHER_RETURN_3",
+					"TALK_TEACHER_IN_RECORD_1"
+				]
 			},
 			{
-				"text": "TALK_TEACHER_IN_RECORD_1",
-				"cond": "record"
+				"id": "streak_1",
+				"cond": "streak",
+				"lines": [
+					"TALK_TEACHER_IN_STREAK_1",
+					"TALK_TEACHER_IN_STREAK_2",
+					"TALK_TEACHER_IN_STREAK_3"
+				]
 			},
 			{
-				"text": "TALK_TEACHER_IN_RECORD_2",
-				"cond": "record"
+				"id": "death_trio_1",
+				"cond": "death_trio",
+				"lines": [
+					"TALK_TEACHER_IN_DEATH_TRIO_1",
+					"TALK_TEACHER_IN_DEATH_TRIO_2"
+				]
 			},
 			{
-				"text": "TALK_TEACHER_IN_STREAK_1",
-				"cond": "streak"
+				"id": "death_fall_1",
+				"cond": "death_fall",
+				"lines": [
+					"TALK_TEACHER_IN_DEATH_FALL_1",
+					"TALK_TEACHER_IN_DEATH_FALL_2",
+					"TALK_TEACHER_IN_DEATH_FALL_3"
+				]
 			},
 			{
-				"text": "TALK_TEACHER_IN_DEATH_CREEP_1",
-				"cond": "death_creep"
+				"id": "death_breakdown_1",
+				"cond": "death_breakdown",
+				"lines": [
+					"TALK_TEACHER_IN_DEATH_BREAKDOWN_1",
+					"TALK_TEACHER_IN_DEATH_BREAKDOWN_2"
+				]
 			},
 			{
-				"text": "TALK_TEACHER_IN_DEATH_BRUTE_1",
-				"cond": "death_brute"
+				"id": "reach_t1_1",
+				"cond": "reach_t1",
+				"lines": [
+					"TALK_TEACHER_RETURN_2",
+					"TALK_TEACHER_IN_REACH_T1_1"
+				]
 			},
 			{
-				"text": "TALK_TEACHER_IN_DEATH_BRUTE_2",
-				"cond": "death_brute"
+				"id": "psy_high_1",
+				"cond": "psy_high",
+				"lines": [
+					"TALK_TEACHER_IN_PSY_HIGH_1",
+					"TALK_TEACHER_IN_PSY_HIGH_2"
+				]
 			},
 			{
-				"text": "TALK_TEACHER_IN_DEATH_SHOOTER_1",
-				"cond": "death_shooter"
-			},
-			{
-				"text": "TALK_TEACHER_IN_DEATH_TRIO_1",
-				"cond": "death_trio"
-			},
-			{
-				"text": "TALK_TEACHER_IN_DEATH_TRIO_2",
-				"cond": "death_trio"
-			},
-			{
-				"text": "TALK_TEACHER_IN_DEATH_BREAKDOWN_1",
-				"cond": "death_breakdown"
-			},
-			{
-				"text": "TALK_TEACHER_IN_DEATH_FALL_1",
-				"cond": "death_fall"
-			},
-			{
-				"text": "TALK_TEACHER_IN_DEATH_WORKS_1",
-				"cond": "death_works"
-			},
-			{
-				"text": "TALK_TEACHER_IN_REACH_T1_1",
-				"cond": "reach_t1"
-			},
-			{
-				"text": "TALK_TEACHER_IN_REACH_TRIO_1",
-				"cond": "reach_trio"
-			},
-			{
-				"text": "TALK_TEACHER_IN_REACH_T2_1",
-				"cond": "reach_t2"
-			},
-			{
-				"text": "TALK_TEACHER_IN_PSY_LOW_1",
-				"cond": "psy_low"
-			},
-			{
-				"text": "TALK_TEACHER_IN_PSY_HIGH_1",
-				"cond": "psy_high"
-			},
-			{
-				"text": "TALK_TEACHER_IN_PSY_BREAK_1",
-				"cond": "psy_break"
-			},
-			{
-				"text": "TALK_TEACHER_IN_GENERAL_1",
-				"cond": "general"
-			},
-			{
-				"text": "TALK_TEACHER_IN_GENERAL_2",
-				"cond": "general"
+				"id": "general_1",
+				"cond": "general",
+				"lines": [
+					"TALK_TEACHER_RETURN_1",
+					"TALK_TEACHER_IN_GENERAL_1"
+				]
 			}
 		],
 		"conv": [
@@ -604,104 +602,110 @@
 		],
 		"in": [
 			{
-				"text": "TALK_ENGINEER_IN_FIRST_1",
-				"cond": "first"
+				"id": "after1_1",
+				"cond": "after1",
+				"lines": [
+					"TALK_ENGINEER_IN_AFTER1_1",
+					"TALK_ENGINEER_IN_AFTER1_2"
+				]
 			},
 			{
-				"text": "TALK_ENGINEER_IN_AFTER1_1",
-				"cond": "after1"
+				"id": "after2_1",
+				"cond": "after2",
+				"lines": [
+					"TALK_ENGINEER_IN_AFTER2_1",
+					"TALK_ENGINEER_IN_AFTER2_2"
+				]
 			},
 			{
-				"text": "TALK_ENGINEER_IN_AFTER2_1",
-				"cond": "after2"
+				"id": "record_1",
+				"cond": "record",
+				"lines": [
+					"TALK_ENGINEER_IN_RECORD_1",
+					"TALK_ENGINEER_IN_RECORD_2"
+				]
 			},
 			{
-				"text": "TALK_ENGINEER_IN_AFTER3_1",
-				"cond": "after3"
+				"id": "streak_1",
+				"cond": "streak",
+				"lines": [
+					"TALK_ENGINEER_IN_STREAK_1",
+					"TALK_ENGINEER_IN_STREAK_2"
+				]
 			},
 			{
-				"text": "TALK_ENGINEER_IN_AFTER4_1",
-				"cond": "after4"
+				"id": "death_brute_1",
+				"cond": "death_brute",
+				"lines": [
+					"TALK_ENGINEER_IN_DEATH_BRUTE_1",
+					"TALK_ENGINEER_IN_DEATH_BRUTE_2"
+				]
 			},
 			{
-				"text": "TALK_ENGINEER_IN_RECORD_1",
-				"cond": "record"
+				"id": "death_shooter_1",
+				"cond": "death_shooter",
+				"lines": [
+					"TALK_ENGINEER_IN_DEATH_SHOOTER_1",
+					"TALK_ENGINEER_IN_DEATH_SHOOTER_2"
+				]
 			},
 			{
-				"text": "TALK_ENGINEER_IN_RECORD_2",
-				"cond": "record"
+				"id": "death_breakdown_1",
+				"cond": "death_breakdown",
+				"lines": [
+					"TALK_ENGINEER_RETURN_3",
+					"TALK_ENGINEER_IN_DEATH_BREAKDOWN_1"
+				]
 			},
 			{
-				"text": "TALK_ENGINEER_IN_STREAK_1",
-				"cond": "streak"
+				"id": "death_works_1",
+				"cond": "death_works",
+				"lines": [
+					"TALK_ENGINEER_IN_DEATH_WORKS_1",
+					"TALK_ENGINEER_IN_DEATH_WORKS_2"
+				]
 			},
 			{
-				"text": "TALK_ENGINEER_IN_DEATH_CREEP_1",
-				"cond": "death_creep"
+				"id": "reach_trio_1",
+				"cond": "reach_trio",
+				"lines": [
+					"TALK_ENGINEER_IN_REACH_TRIO_1",
+					"TALK_ENGINEER_IN_REACH_TRIO_2",
+					"TALK_ENGINEER_IN_REACH_TRIO_3"
+				]
 			},
 			{
-				"text": "TALK_ENGINEER_IN_DEATH_BRUTE_1",
-				"cond": "death_brute"
+				"id": "psy_break_1",
+				"cond": "psy_break",
+				"lines": [
+					"TALK_ENGINEER_IN_PSY_BREAK_1",
+					"TALK_ENGINEER_IN_PSY_BREAK_2"
+				]
 			},
 			{
-				"text": "TALK_ENGINEER_IN_DEATH_BRUTE_2",
-				"cond": "death_brute"
+				"id": "general_1",
+				"cond": "general",
+				"lines": [
+					"TALK_ENGINEER_RETURN_1",
+					"TALK_ENGINEER_IN_GENERAL_1"
+				],
+				"when": {
+					"end": "death"
+				}
 			},
 			{
-				"text": "TALK_ENGINEER_IN_DEATH_SHOOTER_1",
-				"cond": "death_shooter"
-			},
-			{
-				"text": "TALK_ENGINEER_IN_DEATH_TRIO_1",
-				"cond": "death_trio"
-			},
-			{
-				"text": "TALK_ENGINEER_IN_DEATH_TRIO_2",
-				"cond": "death_trio"
-			},
-			{
-				"text": "TALK_ENGINEER_IN_DEATH_BREAKDOWN_1",
-				"cond": "death_breakdown"
-			},
-			{
-				"text": "TALK_ENGINEER_IN_DEATH_FALL_1",
-				"cond": "death_fall"
-			},
-			{
-				"text": "TALK_ENGINEER_IN_DEATH_WORKS_1",
-				"cond": "death_works"
-			},
-			{
-				"text": "TALK_ENGINEER_IN_REACH_T1_1",
-				"cond": "reach_t1"
-			},
-			{
-				"text": "TALK_ENGINEER_IN_REACH_TRIO_1",
-				"cond": "reach_trio"
-			},
-			{
-				"text": "TALK_ENGINEER_IN_REACH_T2_1",
-				"cond": "reach_t2"
-			},
-			{
-				"text": "TALK_ENGINEER_IN_PSY_LOW_1",
-				"cond": "psy_low"
-			},
-			{
-				"text": "TALK_ENGINEER_IN_PSY_HIGH_1",
-				"cond": "psy_high"
-			},
-			{
-				"text": "TALK_ENGINEER_IN_PSY_BREAK_1",
-				"cond": "psy_break"
-			},
-			{
-				"text": "TALK_ENGINEER_IN_GENERAL_1",
-				"cond": "general"
-			},
-			{
-				"text": "TALK_ENGINEER_IN_GENERAL_2",
-				"cond": "general"
+				"id": "general_2",
+				"cond": "general",
+				"lines": [
+					"TALK_ENGINEER_RETURN_2",
+					"TALK_ENGINEER_IN_GENERAL_2"
+				],
+				"when": {
+					"scrap": [
+						0,
+						0
+					]
+				}
 			}
 		],
 		"conv": [
@@ -1075,104 +1079,104 @@
 		],
 		"in": [
 			{
-				"text": "TALK_DOCTOR_IN_FIRST_1",
-				"cond": "first"
+				"id": "first_1",
+				"cond": "first",
+				"lines": [
+					"TALK_DOCTOR_IN_FIRST_1",
+					"TALK_DOCTOR_IN_FIRST_2"
+				]
 			},
 			{
-				"text": "TALK_DOCTOR_IN_AFTER1_1",
-				"cond": "after1"
+				"id": "after1_1",
+				"cond": "after1",
+				"lines": [
+					"TALK_DOCTOR_IN_AFTER1_1",
+					"TALK_DOCTOR_IN_AFTER1_2"
+				]
 			},
 			{
-				"text": "TALK_DOCTOR_IN_AFTER2_1",
-				"cond": "after2"
+				"id": "after3_1",
+				"cond": "after3",
+				"lines": [
+					"TALK_DOCTOR_IN_AFTER3_1",
+					"TALK_DOCTOR_IN_AFTER3_2"
+				]
 			},
 			{
-				"text": "TALK_DOCTOR_IN_AFTER3_1",
-				"cond": "after3"
+				"id": "after4_1",
+				"cond": "after4",
+				"lines": [
+					"TALK_DOCTOR_IN_AFTER4_1",
+					"TALK_DOCTOR_IN_AFTER4_2"
+				]
 			},
 			{
-				"text": "TALK_DOCTOR_IN_AFTER4_1",
-				"cond": "after4"
+				"id": "streak_1",
+				"cond": "streak",
+				"lines": [
+					"TALK_DOCTOR_IN_STREAK_1",
+					"TALK_DOCTOR_IN_STREAK_2"
+				]
 			},
 			{
-				"text": "TALK_DOCTOR_IN_RECORD_1",
-				"cond": "record"
+				"id": "death_creep_1",
+				"cond": "death_creep",
+				"lines": [
+					"TALK_DOCTOR_IN_DEATH_CREEP_1",
+					"TALK_DOCTOR_IN_DEATH_CREEP_2"
+				]
 			},
 			{
-				"text": "TALK_DOCTOR_IN_RECORD_2",
-				"cond": "record"
+				"id": "death_brute_1",
+				"cond": "death_brute",
+				"lines": [
+					"TALK_DOCTOR_IN_DEATH_BRUTE_1",
+					"TALK_DOCTOR_IN_DEATH_BRUTE_2"
+				]
 			},
 			{
-				"text": "TALK_DOCTOR_IN_STREAK_1",
-				"cond": "streak"
+				"id": "death_trio_1",
+				"cond": "death_trio",
+				"lines": [
+					"TALK_DOCTOR_IN_DEATH_TRIO_1",
+					"TALK_DOCTOR_IN_DEATH_TRIO_2",
+					"TALK_DOCTOR_IN_DEATH_TRIO_3"
+				]
 			},
 			{
-				"text": "TALK_DOCTOR_IN_DEATH_CREEP_1",
-				"cond": "death_creep"
+				"id": "reach_t2_1",
+				"cond": "reach_t2",
+				"lines": [
+					"TALK_DOCTOR_IN_REACH_T2_1",
+					"TALK_DOCTOR_IN_REACH_T2_2"
+				]
 			},
 			{
-				"text": "TALK_DOCTOR_IN_DEATH_BRUTE_1",
-				"cond": "death_brute"
+				"id": "psy_low_1",
+				"cond": "psy_low",
+				"lines": [
+					"TALK_DOCTOR_IN_PSY_LOW_1",
+					"TALK_DOCTOR_IN_PSY_LOW_2"
+				]
 			},
 			{
-				"text": "TALK_DOCTOR_IN_DEATH_BRUTE_2",
-				"cond": "death_brute"
+				"id": "general_1",
+				"cond": "general",
+				"lines": [
+					"TALK_DOCTOR_RETURN_1",
+					"TALK_DOCTOR_IN_GENERAL_1"
+				]
 			},
 			{
-				"text": "TALK_DOCTOR_IN_DEATH_SHOOTER_1",
-				"cond": "death_shooter"
-			},
-			{
-				"text": "TALK_DOCTOR_IN_DEATH_TRIO_1",
-				"cond": "death_trio"
-			},
-			{
-				"text": "TALK_DOCTOR_IN_DEATH_TRIO_2",
-				"cond": "death_trio"
-			},
-			{
-				"text": "TALK_DOCTOR_IN_DEATH_BREAKDOWN_1",
-				"cond": "death_breakdown"
-			},
-			{
-				"text": "TALK_DOCTOR_IN_DEATH_FALL_1",
-				"cond": "death_fall"
-			},
-			{
-				"text": "TALK_DOCTOR_IN_DEATH_WORKS_1",
-				"cond": "death_works"
-			},
-			{
-				"text": "TALK_DOCTOR_IN_REACH_T1_1",
-				"cond": "reach_t1"
-			},
-			{
-				"text": "TALK_DOCTOR_IN_REACH_TRIO_1",
-				"cond": "reach_trio"
-			},
-			{
-				"text": "TALK_DOCTOR_IN_REACH_T2_1",
-				"cond": "reach_t2"
-			},
-			{
-				"text": "TALK_DOCTOR_IN_PSY_LOW_1",
-				"cond": "psy_low"
-			},
-			{
-				"text": "TALK_DOCTOR_IN_PSY_HIGH_1",
-				"cond": "psy_high"
-			},
-			{
-				"text": "TALK_DOCTOR_IN_PSY_BREAK_1",
-				"cond": "psy_break"
-			},
-			{
-				"text": "TALK_DOCTOR_IN_GENERAL_1",
-				"cond": "general"
-			},
-			{
-				"text": "TALK_DOCTOR_IN_GENERAL_2",
-				"cond": "general"
+				"id": "general_2",
+				"cond": "general",
+				"lines": [
+					"TALK_DOCTOR_RETURN_2",
+					"TALK_DOCTOR_RETURN_3"
+				],
+				"when": {
+					"end": "death"
+				}
 			}
 		],
 		"conv": [
