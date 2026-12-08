@@ -141,13 +141,14 @@ func test_the_inspector_marks_every_4_s_from_5_6_m() -> bool:
 	return true
 
 
-## 8yal.3: his own blow close up - the hero standing 1.6 m in front of him (his marks off: their +25 % is
-## another rule): 15 damage and a knock-back; put back after each, the next blow 2.6 s after (the rest 2 s
-## and the warning 0.6 s); the hero 2.6 m off - no blow.
+## 8yal.3: his own blow close up - the hero standing 1.6 m in front of him (his marks off, the first one too:
+## a marked hero takes every worker's blow in 8 m x1.25, his own as well - game-developer: blow 3 was 18.75):
+## 15 damage and a knock-back; put back after each, the next blow 2.6 s after (the rest 2 s and the warning
+## 0.6 s); the hero 2.6 m off - no blow.
 func test_the_inspector_strikes_with_his_stamp_close_up() -> bool:
 	if not awaits_text(BLOW_31, "rules 8ял.3: the inspector's own blow"):
 		return true
-	await _start(31203, {&"inspector/period": 1000.0})
+	await _start(31203, {&"inspector/period": 1000.0, &"inspector/first": 1000.0})
 	var inspector := _enemy(INSPECTOR, HERO + Vector3(0.0, 0.0, -1.6))
 	var hits: Array[float] = []
 	var damage: Array[float] = []
