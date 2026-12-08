@@ -130,3 +130,91 @@ func test_a_clear_line_into_a_pocket_is_no_way() -> bool:
 	if wide.size() == 1:
 		check((wide[0]["at"] as Vector3).x > 0.0, "the east one, not into the pocket: %s" % wide[0]["at"])
 	return true
+
+
+## The lead after QA's ways and walls run (the T corridors' side doors: brutes by
+## the way that does not hold while the room's other held): the one clear way
+## too near the hero (wave/entry_min_distance) - a brute comes by it all the
+## same, not by the blocked one far off.
+func test_wide_bodies_by_the_clear_way_even_near_the_hero() -> bool:
+	_setup([Rect2(9.0, -0.5, 1.0, 1.0)] as Array[Rect2])
+	await physics_frames(2)
+	_target.global_position = Vector3(-9.0, 0.0, 0.0)
+	_director._arena = _arena
+	_director._target = _target
+	check_eq(_director._ways_in().size(), 1, "control: the west way too near the hero, the east one alone open")
+	var wave := WaveDef.new().add(BRUTE_SCENE, 2).add(CREEP_SCENE, 2)
+	wave.from_world = true
+	var waves: Array[WaveDef] = [wave]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	_director.start(waves, _arena, _target, rng)
+	var seen := {}
+	for i in roundi(8.0 / DT):
+		_director.advance(DT)
+		for enemy in _director.get_enemies():
+			if not seen.has(enemy):
+				seen[enemy] = (enemy as Node3D).global_position
+	var brutes := 0
+	for enemy: Node3D in seen:
+		if enemy is Brute:
+			brutes += 1
+			check((seen[enemy] as Vector3).x < 0.0, "§8яи a brute by the clear west way, near the hero as it is: %s" % seen[enemy])
+		else:
+			check((seen[enemy] as Vector3).x > 0.0, "a creep by the open east way (the distance rule for the narrow): %s" % seen[enemy])
+	check_eq(brutes, 2, "control: the two brutes came in")
+	_director.stop()
+	return true
+
+
+## Every fight place of tiers 1-2.
+func _places() -> Array[StringName]:
+	var out: Array[StringName] = []
+	out.assign(RoomTemplates.IDS)
+	for path: StringName in RoomTemplates.TIER2_POOL:
+		for id: StringName in RoomTemplates.TIER2_POOL[path]:
+			if not out.has(id):
+				out.append(id)
+	return out
+
+
+## The lead after QA's ways and walls run on a6af39f (wide ones by ways QA's
+## audit does not hold): no way the director lets a brute (EntryPoints.WIDE_BODY)
+## by where QA's audit (way_problems) finds a problem for it - in every fight
+## place, each side. Save the audit's reading of its nav's nearest open cell
+## (OPEN_CELL_REACH, addf803: «no open cell within 0.5 m» - the kitchen's west
+## door, the cable tunnel's east vent): the line clear for the body all along, its
+## nav grown square at the corner; 0 put-backs there in the run - the lead's and
+## QA's call, the director's find_path starts from the nearest open cell.
+func test_the_director_holds_no_way_qa_s_audit_does_not() -> bool:
+	var audit := load("res://tests/qa/qa_room_audit.gd") as GDScript
+	var full := EntryPoints.line_end() - 0.001
+	var ways_seen := 0
+	var stricter := PackedStringArray()
+	for id in _places():
+		for mirrored: bool in [false, true]:
+			var arena := Arena.new()
+			arena.layout = RoomTemplates.make(id, mirrored)
+			add_node(arena)
+			await physics_frames(2)
+			var director := WaveDirector.new()
+			director._arena = arena
+			var all: Array[Dictionary] = arena.entry_points()
+			for index in all.size():
+				var way := all[index].duplicate()
+				way["index"] = index
+				var held := director._way_reach(way, EntryPoints.WIDE_BODY) >= full
+				var problems: Array = (audit.call(&"way_problems", arena, all[index], EntryPoints.WIDE_BODY) as Array).filter(func(p: Dictionary) -> bool: return not String(p["by"]).contains("no open cell"))
+				var name := "%s%s %s_%s" % [id, "_mirrored" if mirrored else "", way.get("kind", ""), way.get("wall", "")]
+				ways_seen += 1
+				if held:
+					check(problems.is_empty(), "§8яи %s: the director holds it, QA's audit: %s" % [name, problems.map(func(p: Dictionary) -> String: return String(p["what"]))])
+				elif problems.is_empty():
+					stricter.append(name)
+			director.free()
+			arena.queue_free()
+			await frames(1)
+	check(ways_seen > 100, "control: the ways looked at: %d" % ways_seen)
+	if not stricter.is_empty():
+		print("  the director stricter than the audit (no wide one there; QA's audit holds): %s" % ", ".join(stricter))
+	return true

@@ -504,6 +504,19 @@ func _way_reach(way: Dictionary, radius: float = EntryPoints.WIDE_BODY) -> float
 	return reach
 
 
+## The room's ways in, all (Arena.entry_points(), each with its "index").
+func _all_ways() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if _arena == null or not _arena.has_method(&"entry_points"):
+		return out
+	var all: Array[Dictionary] = _arena.call(&"entry_points")
+	for index in all.size():
+		var way := all[index].duplicate()
+		way["index"] = index
+		out.append(way)
+	return out
+
+
 ## §8яи (461a3de; QA: a brute grows in the game, §8ж.4): the radius of `scene`'s
 ## enemy as it comes - its scene's body_radius times its growth (Enemy._grown_scale,
 ## an elite's with it) - one instance made per kind, never in the tree; 0 for
@@ -567,6 +580,15 @@ func _send_through_ways_in(scenes: Array[PackedScene], elites: Array[bool], apar
 		var width := _body_width(scenes[i], elites[i])
 		if width >= EntryPoints.WIDE_FROM:
 			var wide_ways := _wide_ways(ways, width)
+			# None of the ways open now holds it while one of the room's does (that
+			# one too near the hero, or past ways_at_once): by that one - §8яи over
+			# the distance (the lead: the director never sends a wide one by a way
+			# that does not hold while another holds).
+			var full := EntryPoints.line_end() - 0.001
+			if _way_reach(wide_ways[0], width) < full:
+				var room_ways := _wide_ways(_all_ways(), width)
+				if not room_ways.is_empty() and _way_reach(room_ways[0], width) >= full:
+					wide_ways = room_ways
 			if not wide_ways.has(way):
 				way = wide_ways[next_wide % wide_ways.size()]
 				next_wide += 1
